@@ -30,7 +30,7 @@ Rotas e cabeçalhos para todas as páginas do menu, com páginas provisórias e 
 - Sair da conta em Configurações › Dados e conta.
 - Testes: 29 unitários/integração + 12 ponta a ponta; teste real contra o Supabase (`e2e/supabase.spec.ts`) aprovado com conta de teste: login, salvar, recarregar, sincronizar entre dois aparelhos, queda de internet e aparência.
 
-## Página 1 — Dashboard (em avaliação)
+## Página 1 — Dashboard ✔ (aprovado em 03/12/2026)
 - Fase da Lua de hoje (nome e % iluminada), com detalhes e próximas fases; cálculo mais preciso e desenho do hemisfério sul.
 - Resumo do dia com 7 indicadores clicáveis, calculados dos dados reais.
 - Registro de conexão espiritual (tipos fixos + tipos próprios).
