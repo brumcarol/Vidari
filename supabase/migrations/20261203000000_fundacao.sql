@@ -3,8 +3,11 @@
 -- Entidades centrais compartilhadas + aparência + visualizações.
 -- Todas as tabelas: user_id preenchido automaticamente (auth.uid()),
 -- Row Level Security ativado e exclusão suave (deleted_at).
--- Será aplicada quando o projeto Supabase for conectado.
+-- Executar UMA vez no SQL Editor do Supabase. Roda dentro de uma transação:
+-- se qualquer comando falhar, nada é criado.
 -- =====================================================================
+
+begin;
 
 create extension if not exists "pgcrypto";
 
@@ -33,7 +36,7 @@ create table public.tasks (
   pillar pillar_key,
   status stored_status not null default 'pendente',
   due_date date,
-  due_time time,
+  due_time text check (due_time ~ '^[0-2][0-9]:[0-5][0-9]$'),
   project_id uuid,
   goal_id uuid,
   recurrence text,
@@ -51,8 +54,8 @@ create table public.events (
   notes text,
   pillar pillar_key,
   date date not null,
-  start_time time,
-  end_time time,
+  start_time text check (start_time ~ '^[0-2][0-9]:[0-5][0-9]$'),
+  end_time text check (end_time ~ '^[0-2][0-9]:[0-5][0-9]$'),
   all_day boolean not null default false,
   location text,
   recurrence text,
@@ -90,8 +93,8 @@ create table public.routine_blocks (
   id uuid primary key default gen_random_uuid(),
   user_id uuid not null default auth.uid() references auth.users(id) on delete cascade,
   title text not null check (char_length(title) between 1 and 200),
-  start_time time not null,
-  end_time time,
+  start_time text not null check (start_time ~ '^[0-2][0-9]:[0-5][0-9]$'),
+  end_time text check (end_time ~ '^[0-2][0-9]:[0-5][0-9]$'),
   weekdays smallint[] not null default '{}',
   pillar pillar_key,
   habit_id uuid references public.habits(id) on delete set null,
@@ -201,6 +204,8 @@ begin
   foreach t in array array['tasks','events','habits','habit_logs','routine_blocks','goals','projects','entity_links','views','appearance_layers','dashboard_layouts']
   loop
     execute format('alter table public.%I enable row level security', t);
+    execute format('revoke all on public.%I from anon', t);
+    execute format('grant select, insert, update, delete on public.%I to authenticated', t);
     execute format('create policy "%1$s_select_own" on public.%1$I for select using (user_id = auth.uid())', t);
     execute format('create policy "%1$s_insert_own" on public.%1$I for insert with check (user_id = auth.uid())', t);
     execute format('create policy "%1$s_update_own" on public.%1$I for update using (user_id = auth.uid()) with check (user_id = auth.uid())', t);
@@ -209,3 +214,5 @@ begin
     execute format('alter publication supabase_realtime add table public.%I', t);
   end loop;
 end $$;
+
+commit;

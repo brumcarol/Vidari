@@ -6,8 +6,10 @@ O VIDARI já está pronto para o Supabase. Quando for a hora:
 2. Em **SQL Editor**, execute `supabase/migrations/20261203000000_fundacao.sql`.
 3. Em **Authentication › Providers**, mantenha **Email** ativo. Desative cadastros públicos depois de criar sua conta (uso individual).
 4. Em **Authentication › Users**, crie seu usuário.
-5. Em **Project Settings › API**, copie a *Project URL* e a chave *anon public*.
+5. Em **Project Settings › API Keys**, copie a *Project URL* e a chave pública **publishable** (`sb_publishable_…`; em projetos antigos, *anon public*).
 6. Crie `.env.local` (nunca versionado) a partir de `.env.example` e preencha os dois valores. Na hospedagem, cadastre as mesmas variáveis no painel.
 7. Reinicie o app: o aviso de “modo local” some e a tela de login aparece.
 
-A chave *anon* é pública por natureza; a proteção vem do Row Level Security, ativado em todas as tabelas. **Nunca** use a chave *service_role* no app.
+A chave *publishable* é pública por natureza; a proteção vem do Row Level Security, ativado em todas as tabelas, e visitantes sem login não têm permissão em nenhuma tabela. **Nunca** use a chave *secret* / *service_role* no app (o VIDARI se recusa a iniciar se detectar uma).
+
+A migração roda numa transação: se algo falhar, nada é criado e ela pode ser executada de novo.
