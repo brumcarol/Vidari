@@ -34,6 +34,7 @@
   --v-text-scale: 1;
   --v-density: 1;
   --v-radius: 8px;
+  --v-on-solid: #fff;
   color-scheme: light;
 }
 
@@ -97,7 +98,7 @@ h1, h2, h3, .font-display { font-family: var(--font-display, Georgia, serif); }
   font-size: .75rem; font-weight: 600; padding: .1rem .5rem .1rem .4rem; border-radius: 999px;
   color: color-mix(in srgb, var(--c) 82%, #000); background: color-mix(in srgb, var(--c) 14%, transparent);
 }
-.status-badge.is-solid { background: var(--c); color: #fff; }
+.status-badge.is-solid { background: var(--c); color: var(--v-on-solid); }
 
 /* ---------- etiqueta de pilar (contorno) ---------- */
 .pillar-tag {
@@ -110,7 +111,7 @@ h1, h2, h3, .font-display { font-family: var(--font-display, Georgia, serif); }
 /* ---------- caixa de seleção ---------- */
 .check {
   width: 1.125rem; height: 1.125rem; flex: none; padding: 0; cursor: pointer; display: grid; place-items: center;
-  border: 1.5px solid var(--v-muted); border-radius: 4px; background: transparent; color: #fff;
+  border: 1.5px solid var(--v-muted); border-radius: 4px; background: transparent; color: var(--v-on-solid);
 }
 .check.is-on { background: var(--v-status-concluido); border-color: var(--v-status-concluido); }
 .check.is-on::after {
@@ -131,7 +132,7 @@ h1, h2, h3, .font-display { font-family: var(--font-display, Georgia, serif); }
 .btn svg { width: 1rem; height: 1rem; }
 .btn-sm { min-height: 2rem; padding: .35rem .7rem; font-size: .8125rem; }
 .btn-primary { background: var(--v-brand); color: var(--v-brand-ink); }
-.btn-strong { background: var(--v-strong); color: #fff; }
+.btn-strong { background: var(--v-strong); color: var(--v-on-solid); }
 .btn-secondary { background: var(--v-surface); border-color: var(--v-line); color: var(--v-ink); }
 .btn-ghost { background: transparent; color: var(--v-brand); padding-inline: .5rem; }
 .btn-danger { background: color-mix(in srgb, var(--v-status-atrasado) 12%, var(--v-surface)); color: var(--v-status-atrasado); }
@@ -433,7 +434,7 @@ button.tl-item-title:hover { text-decoration: underline; }
 .prio-badge.is-media { background: color-mix(in srgb, #d9a520 18%, var(--v-surface)); color: color-mix(in srgb, #8a6510 85%, var(--v-ink)); }
 .prio-badge.is-baixa { background: var(--v-surface-2); color: var(--v-muted); }
 .tag { display: inline-flex; align-items: center; padding: .1rem .5rem; border-radius: 999px; font-size: .6875rem; font-weight: 600; background: var(--v-surface-2); color: var(--v-muted); white-space: nowrap; }
-.late-pill { padding: .1rem .45rem; border-radius: 999px; font-size: .6875rem; font-weight: 700; background: var(--v-status-atrasado); color: #fff; white-space: nowrap; }
+.late-pill { padding: .1rem .45rem; border-radius: 999px; font-size: .6875rem; font-weight: 700; background: var(--v-status-atrasado); color: var(--v-on-solid); white-space: nowrap; }
 
 .pend-table { width: 100%; border-collapse: separate; border-spacing: 0 5px; font-size: .8125rem; }
 .pend-table th { text-align: left; font-size: .6875rem; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--v-muted); padding: 0 .5rem .2rem; white-space: nowrap; }
@@ -482,14 +483,14 @@ button.tl-item-title:hover { text-decoration: underline; }
 .h-row { position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: .6rem .8rem; padding: .55rem .7rem .55rem .95rem; border-radius: 12px; background: color-mix(in srgb, var(--v-surface-2) 70%, transparent); }
 .h-row::before { content: ''; position: absolute; left: 4px; top: 9px; bottom: 9px; width: 3px; border-radius: 3px; background: var(--p); }
 .h-row.is-done .pend-title { text-decoration: line-through; color: var(--v-muted); }
-.h-check { display: grid; place-items: center; width: 1.75rem; height: 1.75rem; flex: none; border-radius: 8px; border: 2px solid var(--p); background: var(--v-surface); color: #fff; cursor: pointer; padding: 0; }
+.h-check { display: grid; place-items: center; width: 1.75rem; height: 1.75rem; flex: none; border-radius: 8px; border: 2px solid var(--p); background: var(--v-surface); color: var(--v-on-solid); cursor: pointer; padding: 0; }
 .h-check.is-on { background: var(--p); }
 .h-check:disabled { opacity: .45; cursor: not-allowed; }
 .h-bar { display: block; flex: 1 1 6rem; min-width: 5rem; height: .5rem; border-radius: 99px; background: var(--v-surface); overflow: hidden; box-shadow: inset 0 0 0 1px var(--v-line); }
 .h-bar.is-wide { min-width: 0; }
 .h-bar i { display: block; height: 100%; border-radius: 99px; background: var(--p, var(--v-brand)); }
 .h-day { display: grid; place-items: center; width: 1.85rem; height: 1.85rem; border-radius: 50%; padding: 0; border: 0; box-shadow: inset 0 0 0 1.5px var(--p); background: var(--v-surface); font: 700 .6875rem var(--font-body); color: var(--v-muted); cursor: pointer; }
-.h-day.is-on { background: var(--p); color: #fff; box-shadow: none; }
+.h-day.is-on { background: var(--p); color: var(--v-on-solid); box-shadow: none; }
 .h-day.is-off { box-shadow: inset 0 0 0 1px var(--v-line); color: color-mix(in srgb, var(--v-muted) 50%, transparent); background: transparent; }
 .h-day.is-today { outline: 2px solid var(--v-brand); outline-offset: 2px; }
 .h-day:disabled { cursor: not-allowed; }
@@ -554,3 +555,10 @@ button.tl-item-title:hover { text-decoration: underline; }
 .routine-sub { margin: 1rem 0 .4rem; font-size: .6875rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--v-muted); }
 .routine-dots { display: flex; flex-wrap: wrap; gap: .25rem; margin-left: auto; }
 .routine-spiritual { color: color-mix(in srgb, var(--v-pillar-espiritualidade) 80%, var(--v-ink)); }
+
+/* ---------- modo escuro (paletas escuras; o motor marca data-scheme="dark") ---------- */
+[data-scheme='light'] { color-scheme: light; --v-on-solid: #fff; }
+[data-scheme='dark'] { color-scheme: dark; --v-on-solid: var(--v-bg); }
+[data-scheme='dark'] .status-badge:not(.is-solid) { color: var(--c); background: color-mix(in srgb, var(--c) 18%, transparent); }
+[data-scheme='dark'] .prio-badge.is-media { background: color-mix(in srgb, #d9a520 20%, var(--v-surface)); color: color-mix(in srgb, #e6bd4a 85%, var(--v-ink)); }
+[data-scheme='dark'] :is(.dialog-overlay, .chat-overlay) { background: rgb(0 0 0 / .55); }

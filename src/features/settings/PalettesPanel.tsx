@@ -4,8 +4,11 @@ import { PhotoPaletteDialog } from './PhotoPaletteDialog'
 import { Button, Dialog, TextField } from '@/design-system/components'
 import { toast } from '@/design-system/components/Toaster'
 import { useCollection, useInsert, useRemove, useUpdate } from '@/data/hooks'
+import { SelectField, Toggle } from '@/design-system/components/Field'
 import { useAppearanceDraft } from '@/design-system/theme/store'
-import { pickPalette, PRESETS } from '@/design-system/tokens/presets'
+import { useAppearanceLayers, useIsNight, usePaletteChoices, useSaveAppearance } from '@/design-system/theme/hooks'
+import { AUTO_KEYS, autoSettings, DAY_START, NIGHT_START } from '@/design-system/theme/auto-scheme'
+import { pickPalette, PRESETS, type Preset } from '@/design-system/tokens/presets'
 import type { TokenValues } from '@/design-system/tokens/definitions'
 
 const SWATCH = ['color.bg', 'menu.bg', 'color.brand', 'color.strong', 'color.ornament'] as const
@@ -36,18 +39,18 @@ export function PalettesPanel({ current }: { current: TokenValues }) {
 
   return (
     <div className="flex flex-col gap-6">
+      <AutoScheme />
+
       <section>
-        <h3 className="mb-1 mt-0 text-sm font-semibold">Paletas prontas</h3>
+        <h3 className="mb-1 mt-0 text-sm font-semibold">Paletas claras</h3>
         <p className="mt-0 text-sm text-muted">Mudam fundo, textos, menu e cards. As cores dos pilares e dos status não mudam. Clique para ver na prévia.</p>
-        <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,12rem),1fr))] gap-3">
-          {PRESETS.map((p) => (
-            <button key={p.id} type="button" onClick={() => setMany(p.tokens)} className="cursor-pointer rounded-[var(--v-radius)] border border-line bg-surface p-3 text-left text-ink hover:border-ornament">
-              <Swatches tokens={p.tokens} />
-              <span className="block text-sm font-semibold">{p.name}</span>
-              <span className="block text-xs text-muted">{p.description}</span>
-            </button>
-          ))}
-        </div>
+        <PresetGrid presets={PRESETS.filter((p) => p.scheme === 'light')} onPick={setMany} />
+      </section>
+
+      <section>
+        <h3 className="mb-1 mt-0 text-sm font-semibold">Paletas escuras</h3>
+        <p className="mt-0 text-sm text-muted">Nas escuras, as cores dos pilares e dos status ficam um pouco mais claras para continuar fáceis de ler.</p>
+        <PresetGrid presets={PRESETS.filter((p) => p.scheme === 'dark')} onPick={setMany} />
       </section>
 
       <section>
@@ -110,6 +113,48 @@ export function PalettesPanel({ current }: { current: TokenValues }) {
         }}
       />
     </div>
+  )
+}
+
+function PresetGrid({ presets, onPick }: { presets: Preset[]; onPick: (t: TokenValues) => void }) {
+  return (
+    <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,12rem),1fr))] gap-3">
+      {presets.map((p) => (
+        <button key={p.id} type="button" onClick={() => onPick(p.tokens)} className="cursor-pointer rounded-[var(--v-radius)] border border-line bg-surface p-3 text-left text-ink hover:border-ornament">
+          <Swatches tokens={p.tokens} />
+          <span className="block text-sm font-semibold">{p.name}</span>
+          {p.description && <span className="block text-xs text-muted">{p.description}</span>}
+        </button>
+      ))}
+    </div>
+  )
+}
+
+/** Modo Automático: paleta clara de dia e escura à noite (horário de Brasília). Vale para todas as páginas. */
+function AutoScheme() {
+  const { layers } = useAppearanceLayers()
+  const save = useSaveAppearance()
+  const choices = usePaletteChoices()
+  const night = useIsNight()
+  const settings = autoSettings(layers.find((l) => l.scope === 'global')?.tokens ?? {})
+  const set = (patch: Partial<Record<'on' | 'day' | 'night', string>>) =>
+    save(Object.fromEntries(Object.entries(patch).map(([k, v]) => [AUTO_KEYS[k as keyof typeof AUTO_KEYS], v!])), { mode: 'global' }, 'keep')
+  const opts = (scheme: 'light' | 'dark') => choices.filter((c) => c.scheme === scheme || c.id === (scheme === 'light' ? settings.day : settings.night)).map((c) => ({ value: c.id, label: c.mine ? `${c.name} (minha)` : c.name }))
+
+  return (
+    <section className="rounded-[var(--v-radius)] border border-line bg-surface-2 p-3">
+      <h3 className="mb-1 mt-0 text-sm font-semibold">Automático</h3>
+      <p className="mt-0 text-sm text-muted">
+        Clara de dia ({DAY_START}h às {NIGHT_START}h) e escura à noite, no horário de Brasília. Vale para todas as páginas. Escolher outra paleta para todas as páginas desliga o automático.
+      </p>
+      <Toggle checked={settings.on} onChange={(on) => set({ on: on ? 'on' : 'off', day: settings.day, night: settings.night })} label={settings.on ? `Ligado: agora está na paleta ${night ? 'da noite' : 'do dia'}` : 'Desligado'} />
+      {settings.on && (
+        <div className="mt-3 grid grid-cols-[repeat(auto-fit,minmax(min(100%,13rem),1fr))] gap-3">
+          <SelectField label="De dia" value={settings.day} onChange={(e) => set({ day: e.target.value })} options={opts('light')} />
+          <SelectField label="À noite" value={settings.night} onChange={(e) => set({ night: e.target.value })} options={opts('dark')} />
+        </div>
+      )}
+    </section>
   )
 }
 

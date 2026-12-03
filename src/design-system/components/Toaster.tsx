@@ -47,7 +47,7 @@ function ToastItem({ t }: { t: Toast }) {
       {t.action && (
         <button
           type="button"
-          className="cursor-pointer border-0 bg-transparent p-0 font-semibold text-[color:color-mix(in_srgb,var(--v-brand)_45%,white)] underline-offset-2 hover:underline"
+          className="cursor-pointer border-0 bg-transparent p-0 font-semibold text-[color:color-mix(in_srgb,var(--v-brand)_45%,var(--v-bg))] underline-offset-2 hover:underline"
           onClick={() => {
             t.action!.onClick()
             dismissToast(t.id)

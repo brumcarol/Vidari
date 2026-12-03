@@ -1,6 +1,6 @@
 import { PILLAR_KEYS, PILLARS } from '@/domain/pillars'
 import { DISPLAY_STATUS_KEYS, STATUSES } from '@/domain/statuses'
-import { FONT_OPTIONS } from './fonts'
+import { fontChoices } from './fonts'
 
 /**
  * CATÁLOGO DE TOKENS DE APARÊNCIA.
@@ -34,7 +34,6 @@ export const TOKEN_GROUPS: { key: TokenGroup; label: string; description: string
   { key: 'status', label: 'Cores dos status', description: 'Estados das tarefas, metas e projetos.' },
 ]
 
-const fontOptions = FONT_OPTIONS.map((f) => ({ value: f.id, label: f.label }))
 
 const PILLAR_DEFAULTS: Record<string, string> = {
   financas: '#3a9a72',
@@ -74,8 +73,8 @@ export const TOKENS: TokenDef[] = [
     options: [ { value: 'etereo', label: 'Etéreo' }, { value: 'bordered', label: 'Borda fina' }, { value: 'elevated', label: 'Sombra suave' }, { value: 'flat', label: 'Sem borda' } ],
   },
 
-  { key: 'font.display', label: 'Fonte dos títulos', group: 'tipografia', type: 'font', cssVar: '--font-display', default: 'cormorant', options: fontOptions },
-  { key: 'font.body', label: 'Fonte do texto', group: 'tipografia', type: 'font', cssVar: '--font-body', default: 'manrope', options: fontOptions },
+  { key: 'font.display', label: 'Fonte dos títulos', group: 'tipografia', type: 'font', cssVar: '--font-display', default: 'cormorant', options: fontChoices('title') },
+  { key: 'font.body', label: 'Fonte do texto', group: 'tipografia', type: 'font', cssVar: '--font-body', default: 'manrope', options: fontChoices('text') },
   {
     key: 'font.scale', label: 'Tamanho dos textos', group: 'tipografia', type: 'choice', cssVar: '--v-text-scale', default: '1',
     options: [ { value: '0.9375', label: 'Menor' }, { value: '1', label: 'Padrão' }, { value: '1.0625', label: 'Maior' }, { value: '1.125', label: 'Bem maior' } ],

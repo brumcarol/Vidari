@@ -160,7 +160,7 @@ test('Lua do dia e mini calendário', async ({ page }) => {
 test('paletas próprias: criar, editar, duplicar e excluir', async ({ page }) => {
   await page.goto('/configuracoes?secao=aparencia')
   await page.getByRole('tab', { name: 'Paletas' }).click()
-  await page.getByRole('button', { name: /Lavanda/ }).click()
+  await page.getByRole('button', { name: /^Lavanda Lilás/ }).click()
   await page.getByRole('button', { name: 'Criar com as cores atuais' }).click()
   await page.getByLabel('Nome da paleta').fill('Minha lavanda')
   await page.getByRole('dialog').getByRole('button', { name: 'Salvar' }).click()

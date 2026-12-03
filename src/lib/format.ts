@@ -55,14 +55,13 @@ export function weekdayOfISO(iso: string): number {
   return new Date(Date.UTC(y, m - 1, d)).getUTCDay()
 }
 
+/** Hora (0–23) no horário de Brasília. */
+export function hourInBrasilia(now: Date = new Date()): number {
+  return Number(new Intl.DateTimeFormat('en-US', { hour: 'numeric', hourCycle: 'h23', timeZone: LOCALE.timeZone }).format(now))
+}
+
 export function greeting(now: Date = new Date()): string {
-  const hour = Number(
-    new Intl.DateTimeFormat('en-US', {
-      hour: 'numeric',
-      hourCycle: 'h23',
-      timeZone: LOCALE.timeZone,
-    }).format(now),
-  )
+  const hour = hourInBrasilia(now)
   if (hour < 5) return 'Boa noite'
   if (hour < 12) return 'Bom dia'
   if (hour < 18) return 'Boa tarde'

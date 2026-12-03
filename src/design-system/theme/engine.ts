@@ -7,23 +7,48 @@ export function resolveTokens(
   layers: Pick<AppearanceLayer, 'scope' | 'pageKey' | 'tokens'>[],
   pageKey: string | null,
   draft?: TokenValues,
+  /** paleta do modo Automático (dia ou noite), entre a global e a da página */
+  auto?: TokenValues,
 ): TokenValues {
   const global = layers.find((l) => l.scope === 'global')?.tokens ?? {}
   const page = pageKey ? (layers.find((l) => l.scope === 'page' && l.pageKey === pageKey)?.tokens ?? {}) : {}
-  return { ...DEFAULT_TOKENS, ...global, ...page, ...(draft ?? {}) }
+  return { ...DEFAULT_TOKENS, ...global, ...(auto ?? {}), ...page, ...(draft ?? {}) }
 }
 
 /** Converte tokens em variáveis CSS e atributos data-* aplicados a um elemento. */
 export function tokensToStyle(values: TokenValues): { vars: Record<string, string>; data: Record<string, string> } {
   const vars: Record<string, string> = {}
-  const data: Record<string, string> = {}
+  const dark = isDarkColor(values['color.bg'] ?? DEFAULT_TOKENS['color.bg']!)
+  const surface = values['card.bg'] ?? DEFAULT_TOKENS['card.bg']!
+  const data: Record<string, string> = { scheme: dark ? 'dark' : 'light' }
   for (const [key, value] of Object.entries(values)) {
     const def = TOKEN_MAP.get(key)
     if (!def) continue
-    vars[def.cssVar] = def.type === 'font' ? fontById(value).stack : value
-    if (def.dataAttr) data[def.dataAttr] = value
+    // no escuro, pilares e status ficam mais claros para continuar legíveis
+    const v = dark && def.type === 'color' && (def.group === 'pilares' || def.group === 'status') ? readableOn(value, surface) : value
+    vars[def.cssVar] = def.type === 'font' ? fontById(v).stack : v
+    if (def.dataAttr) data[def.dataAttr] = v
   }
   return { vars, data }
+}
+
+/** Fundo escuro? (decide o modo escuro de qualquer paleta, inclusive as criadas por ela) */
+export const isDarkColor = (hex: string) => /^#[0-9a-f]{6}$/i.test(hex) && luminance(hex) < 0.2
+
+/** Mistura duas cores hex (t = quanto da segunda). */
+export function mixHex(a: string, b: string, t: number): string {
+  const ch = (h: string) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16))
+  const [x, y] = [ch(a), ch(b)]
+  return '#' + x.map((v, i) => Math.round(v * (1 - t) + y[i]! * t).toString(16).padStart(2, '0')).join('')
+}
+
+/** Clareia uma cor (no mínimo 20%) até ler bem sobre um fundo escuro. */
+export function readableOn(color: string, bg: string): string {
+  if (!/^#[0-9a-f]{6}$/i.test(color) || !/^#[0-9a-f]{6}$/i.test(bg)) return color
+  let t = 0.2
+  let out = mixHex(color, '#ffffff', t)
+  while (contrastRatio(out, bg) < 4.5 && t < 0.9) out = mixHex(color, '#ffffff', (t += 0.05))
+  return out
 }
 
 export function applyTokens(el: HTMLElement, values: TokenValues) {
@@ -93,15 +118,16 @@ function prune(tokens: TokenValues, base: TokenValues): TokenValues {
 
 /** Contraste WCAG entre duas cores hex (para avisos no editor). */
 export function contrastRatio(a: string, b: string): number {
-  const lum = (hex: string) => {
-    const n = hex.replace('#', '')
-    const full = n.length === 3 ? n.split('').map((c) => c + c).join('') : n
-    const [r, g, bl] = [0, 2, 4].map((i) => {
-      const c = parseInt(full.slice(i, i + 2), 16) / 255
-      return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4
-    }) as [number, number, number]
-    return 0.2126 * r + 0.7152 * g + 0.0722 * bl
-  }
-  const [l1, l2] = [lum(a), lum(b)].sort((x, y) => y - x) as [number, number]
+  const [l1, l2] = [luminance(a), luminance(b)].sort((x, y) => y - x) as [number, number]
   return (l1 + 0.05) / (l2 + 0.05)
+}
+
+function luminance(hex: string): number {
+  const n = hex.replace('#', '')
+  const full = n.length === 3 ? n.split('').map((c) => c + c).join('') : n
+  const [r, g, bl] = [0, 2, 4].map((i) => {
+    const c = parseInt(full.slice(i, i + 2), 16) / 255
+    return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4
+  }) as [number, number, number]
+  return 0.2126 * r + 0.7152 * g + 0.0722 * bl
 }

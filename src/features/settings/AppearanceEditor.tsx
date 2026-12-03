@@ -4,10 +4,12 @@ import { PAGES, pageByKey } from '@/config/navigation'
 import { Button, Card } from '@/design-system/components'
 import { Segmented, SelectField, Toggle } from '@/design-system/components/Field'
 import { contrastRatio, resolveTokens } from '@/design-system/theme/engine'
-import { useAppearanceLayers, useResetAppearance, useSaveAppearance } from '@/design-system/theme/hooks'
+import { useAppearanceLayers, useAutoPalette, useResetAppearance, useSaveAppearance } from '@/design-system/theme/hooks'
+import { AUTO_KEYS } from '@/design-system/theme/auto-scheme'
+import { PALETTE_KEYS, pickPalette } from '@/design-system/tokens/presets'
 import { useAppearanceDraft } from '@/design-system/theme/store'
 import { TOKEN_GROUPS, tokensInGroup, type TokenDef, type TokenGroup } from '@/design-system/tokens/definitions'
-import { FONT_OPTIONS } from '@/design-system/tokens/fonts'
+import { fontChoices } from '@/design-system/tokens/fonts'
 import { AppearancePreview } from './AppearancePreview'
 import { SaveAppearanceDialog } from './SaveAppearanceDialog'
 import { EditingPaletteBar, PalettesPanel } from './PalettesPanel'
@@ -27,7 +29,8 @@ export function AppearanceEditor({ initialPage }: { initialPage: string | null }
   const [basePage, setBasePage] = useState<string | null>(initialPage)
   const [saveOpen, setSaveOpen] = useState(false)
 
-  const base = useMemo(() => resolveTokens(layers, basePage), [layers, basePage])
+  const auto = useAutoPalette(layers)
+  const base = useMemo(() => resolveTokens(layers, basePage, undefined, auto), [layers, basePage, auto])
   const preview = useMemo(() => ({ ...base, ...draft }), [base, draft])
   const changes = useMemo(() => Object.fromEntries(Object.entries(draft).filter(([k, v]) => base[k] !== v)), [draft, base])
   const changed = Object.keys(changes).length
@@ -132,7 +135,9 @@ export function AppearanceEditor({ initialPage }: { initialPage: string | null }
         layers={layers}
         currentPage={initialPage}
         onConfirm={async (scope, onConflict) => {
-          save(changes, scope, onConflict)
+          // escolher cores fixas para todas as páginas desliga o modo Automático
+          const fixed = auto && scope.mode === 'global' && Object.keys(changes).some((k) => (PALETTE_KEYS as readonly string[]).includes(k))
+          save(fixed ? { ...pickPalette(preview), ...changes, [AUTO_KEYS.on]: 'off' } : changes, scope, onConflict)
           reset()
         }}
       />
@@ -180,7 +185,7 @@ function TokenControl({ def, value, onChange }: { def: TokenDef; value: string; 
         label={def.label}
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        options={FONT_OPTIONS.map((f) => ({ value: f.id, label: f.label }))}
+        options={fontChoices(def.key === 'font.display' ? 'title' : 'text', value)}
       />
     )
   }

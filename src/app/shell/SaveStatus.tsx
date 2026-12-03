@@ -38,7 +38,7 @@ export function SaveStatus() {
         aria-live="polite"
         className={cn(
           'flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-semibold shadow-sm',
-          state === 'error' && 'border-transparent bg-[color:var(--v-status-atrasado)] text-white',
+          state === 'error' && 'border-transparent bg-[color:var(--v-status-atrasado)] text-[color:var(--v-on-solid)]',
           state === 'offline' && 'border-[color:color-mix(in_srgb,var(--v-status-pendente)_50%,transparent)] bg-surface text-ink',
           (state === 'saving' || state === 'saved') && 'border-line bg-surface text-muted',
         )}
@@ -47,10 +47,10 @@ export function SaveStatus() {
         <span>{label}</span>
         {state === 'error' && (
           <>
-            <button type="button" className="ml-1 cursor-pointer border-0 bg-transparent p-0 font-bold text-white underline" onClick={retryFailed}>
+            <button type="button" className="ml-1 cursor-pointer border-0 bg-transparent p-0 font-bold text-[color:var(--v-on-solid)] underline" onClick={retryFailed}>
               Tentar de novo
             </button>
-            <button type="button" className="cursor-pointer border-0 bg-transparent p-0 text-white/80 underline" onClick={() => setShowFailed((v) => !v)}>
+            <button type="button" className="cursor-pointer border-0 bg-transparent p-0 text-[color:var(--v-on-solid)] opacity-80 underline" onClick={() => setShowFailed((v) => !v)}>
               Detalhes
             </button>
           </>

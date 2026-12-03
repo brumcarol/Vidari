@@ -3,9 +3,9 @@
 Prévia aprovada: https://claude.ai/artifact/6Uaf8cgMZ3JUmCsFKEXuK8 (arquivos Paletas-Fontes, Menu, Botoes, Main, Ornamentos, Visualizacoes).
 Não é preciso nova prévia: implementar, testar (vitest + e2e nos 3 tamanhos) e publicar direto na `main`.
 Se precisar de SQL novo: mandar o SQL para ela rodar no Supabase e só fazer o push depois que ela confirmar.
-Ordem combinada: Parte 4, depois 3, depois 5 (uma por conversa). Tudo em português do Brasil.
+Ordem combinada: Parte 4 (feita), depois 3, depois 5. Depois delas: as páginas que faltam, incluindo 4 páginas novas criadas do zero (a usuária vai explicar quais). Tudo em português do Brasil.
 
-## Parte 4 — Paletas e fontes
+## Parte 4 — Paletas e fontes ✔ FEITA (ver CHANGELOG)
 - 16 paletas claras novas: Pêssego e sálvia, Lavanda e creme, Céu da manhã, Terracota suave, Chá verde, Areia e ouro, Quartzo rosa, Nuvem, Lilás e prata, Coral e creme, Menta e lavanda, Baunilha, Ameixa clara, Azul porcelana, Oliva e linho, Pôr do sol.
 - 10 paletas escuras: Noite de lua, Ametista profunda, Vinho e ouro, Floresta noturna, Oceano à meia-noite, Grafite e rosa, Céu estrelado, Chocolate e cobre, Musgo e ouro, Berinjela.
 - Modo "Automático": claro de dia, escuro à noite (horário de Brasília).

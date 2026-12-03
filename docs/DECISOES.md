@@ -123,5 +123,14 @@ A pedido da usuária, o destaque (anel dourado, nome e horário) vai para o dia 
 ## D40 — Hábitos no color code
 Anel do dia segmentado pela cor do pilar de cada hábito feito; barras "Semana a semana" da Evolução divididas por pilar; legendas com as cores reais. Sem pilar usa `--v-no-pillar`.
 
+## D41 — Paletas escuras e modo escuro
+O modo escuro é decidido pela cor de fundo (luminância < 0,2), então vale também para paletas criadas por ela. O motor marca `data-scheme="dark"` e clareia pilares e status (mistura com branco, no mínimo 20%, até contraste 4,5 sobre o card); os valores salvos não mudam. Textos sobre cor sólida usam `--v-on-solid` (branco no claro, cor do fundo no escuro). Das cores aprovadas, cada paleta usa fundo, card, linha, texto e cor principal; texto secundário, bordas, menu e cor forte são derivados com contraste conferido nos testes. Para os botões principais lerem bem (4,5), algumas cores principais ficaram um pouco mais escuras (claras: Pêssego e sálvia, Céu da manhã, Chá verde, Areia e ouro, Lilás e prata, Coral e creme, Menta e lavanda, Baunilha, Oliva e linho, Pôr do sol) ou mais claras (escuras: Vinho e ouro, Oceano à meia-noite, Grafite e rosa, Berinjela). Nas escuras, o texto dos botões principais é escuro.
+
+## D42 — Modo Automático
+Guardado na camada global de aparência (`scheme.auto`, `scheme.day`, `scheme.night`, sem migração). De dia = 6h às 17h59; noite = 18h às 5h59, horário de Brasília, conferido a cada minuto. A paleta do automático entra entre a camada global e as exceções de página. Aplicar uma paleta para todas as páginas desliga o automático (salvando a paleta inteira).
+
+## D43 — Fontes por papel
+Cada fonte tem `role` (título ou texto); cada seletor mostra só as do seu papel, mais a fonte escolhida hoje se for de outra lista. Todas pelo fontsource, carregadas sob demanda.
+
 ## Pedidos anotados para depois
 - Espiritualidade: escolher uma cor para cada fase da Lua (nova, crescente, cheia, minguante), usada no Calendário e no mini calendário do Dashboard.

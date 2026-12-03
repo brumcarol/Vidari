@@ -78,3 +78,13 @@ Rotas e cabeçalhos para todas as páginas do menu, com páginas provisórias e 
 - Migração `20261207000000_rotina_excecoes.sql` (datas puladas, frequência da rotina, `event_logs`).
 - Guia: seção Rotina; Calendário, Pendências e Hábitos atualizados.
 - Testes: 102 unitários + 3 novos ponta a ponta (Rotina, mini página do item, sem prazo); 63 ponta a ponta em 3 tamanhos de tela.
+
+## Parte 4 — Paletas e fontes ✔ (aprovada em 03/12/2026)
+- 16 paletas claras novas (Pêssego e sálvia, Lavanda e creme, Céu da manhã, Terracota suave, Chá verde, Areia e ouro, Quartzo rosa, Nuvem, Lilás e prata, Coral e creme, Menta e lavanda, Baunilha, Ameixa clara, Azul porcelana, Oliva e linho, Pôr do sol). "Terracota suave" já existia e passou a usar as cores aprovadas.
+- 10 paletas escuras (Noite de lua, Ametista profunda, Vinho e ouro, Floresta noturna, Oceano à meia-noite, Grafite e rosa, Céu estrelado, Chocolate e cobre, Musgo e ouro, Berinjela).
+- Modo escuro: qualquer paleta de fundo escuro (inclusive as dela) liga o modo escuro; pilares e status ficam mais claros para dar leitura; textos sobre cor sólida ficam escuros.
+- Automático: paleta clara de dia (6h–18h) e escura à noite, horário de Brasília, com as duas paletas escolhidas por ela.
+- Paletas separadas em Claras e Escuras.
+- 13 fontes de título novas e 13 de texto; listas separadas para títulos e para textos.
+- Guia: Aparência atualizada.
+- Testes: 135 unitários + 1 ponta a ponta novo (paleta escura e Automático); 66 ponta a ponta em 3 tamanhos de tela.
