@@ -44,7 +44,7 @@ export function RoutineWidget() {
         <EmptyState ornament={filter === 'espiritual' ? 'moon' : 'laurel'} title={filter === 'espiritual' ? 'Nenhuma atividade espiritual na rotina de hoje' : 'Nenhuma atividade na rotina de hoje'} />
       ) : (
         list.map(({ block, log }, i) => (
-          <ItemRow key={block.id} pillar={block.pillar} done={!!log?.done} className={cn(i === currentIdx && 'font-semibold')}>
+          <ItemRow key={block.id} pillar={block.pillar} done={!!log?.done} className={cn('is-tinted', i === currentIdx && 'font-semibold')}>
             <Checkbox checked={!!log?.done} onChange={(v) => toggle(block.id, today, log?.id ?? null, v)} label={`Concluir: ${block.title}`} />
             <span className="item-meta w-11">{block.startTime ?? ''}</span>
             <span className="item-title">

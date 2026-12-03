@@ -145,4 +145,5 @@ Prévia aprovada (Jeito A): https://claude.ai/artifact/RaJgUGHxis4MAYShkpn88B
 - Visão Diária refeita como lista por período: sem a grade de horas, tudo numa lista só dividida em Manhã (até 12h), Tarde (12h–18h), Noite (18h em diante) e Sem horário (no fim). Em cima, etiquetas "x de y feitos", "N conflitos" e "livre Xh"; o item em conflito ganha a etiqueta "conflito". Rotina com passos abre e fecha ali mesmo; as etiquetas tracejadas e o check continuam. Os hábitos do dia vêm no fim, como pílulas com check. O início e o fim do seu dia (para o tempo livre) ficam numa linha no fim do card.
 - O que não tem horário aparece nas duas: na Semanal, no dia certo; na Diária, no grupo "Sem horário".
 - Saiu "toque num horário vazio para criar" (não há mais grade); para criar, use "+ Novo".
+- Cor do pilar: as atividades do bloco "Rotina de hoje" (página principal) ganharam o fundo na cor do pilar, como na Agenda. Na Diária, o item em conflito mantém a cor do pilar (o conflito fica na etiqueta e numa borda fina).
 - Sem migração nova.
