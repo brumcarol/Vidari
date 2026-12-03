@@ -89,3 +89,6 @@ Virar tarefa = mudar `area` (e prazo, pilar, projeto) do mesmo registro; página
 
 ## D29 — Processo das próximas páginas
 A pedido da usuária: antes de construir ou mudar uma página, mostrar uma prévia visual (artefato) para aprovação. Só depois implementar, testar e publicar direto na versão principal, sem rodadas de versões de teste.
+
+## Pedidos anotados para depois
+- Espiritualidade: escolher uma cor para cada fase da Lua (nova, crescente, cheia, minguante), usada no Calendário e no mini calendário do Dashboard.
