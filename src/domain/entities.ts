@@ -28,12 +28,20 @@ export type TaskArea = z.infer<typeof taskArea>
 /** Prioridade das tarefas (vazio = sem prioridade). */
 export const TASK_PRIORITIES = ['alta', 'media', 'baixa'] as const
 export type TaskPriority = (typeof TASK_PRIORITIES)[number]
-export const PRIORITY_LABELS: Record<TaskPriority, string> = { alta: 'Alta', media: 'Média', baixa: 'Baixa' }
+export const PRIORITY_LABELS: Record<TaskPriority, string> = {
+  alta: 'Alta',
+  media: 'Média',
+  baixa: 'Baixa',
+}
 
 /** Visões do Calendário em que um compromisso ou tarefa aparece. */
 export const CALENDAR_VIEWS = ['mes', 'semana', 'dia'] as const
 export type CalendarView = (typeof CALENDAR_VIEWS)[number]
-export const CALENDAR_VIEW_LABELS: Record<CalendarView, string> = { mes: 'Mensal', semana: 'Semanal', dia: 'Diária' }
+export const CALENDAR_VIEW_LABELS: Record<CalendarView, string> = {
+  mes: 'Mensal',
+  semana: 'Semanal',
+  dia: 'Diária',
+}
 
 export const taskSchema = baseSchema.extend({
   title: z.string().min(1).max(500),
@@ -52,6 +60,8 @@ export const taskSchema = baseSchema.extend({
   priority: z.enum(TASK_PRIORITIES).nullable().optional(),
   /** visões do Calendário em que aparece; vazio ou ausente = nas 3 */
   views: z.array(z.enum(CALENDAR_VIEWS)).optional(),
+  /** datas puladas de uma tarefa que se repete */
+  exdates: z.array(isoDate).optional(),
 })
 export type Task = z.infer<typeof taskSchema>
 
@@ -75,12 +85,26 @@ export const eventSchema = baseSchema.extend({
   recurrence: z.string().nullable().optional(),
   /** visões em que aparece; vazio ou ausente = nas 3 */
   views: z.array(z.enum(CALENDAR_VIEWS)).optional(),
+  /** datas puladas de um compromisso que se repete */
+  exdates: z.array(isoDate).optional(),
 })
 export type CalendarEvent = z.infer<typeof eventSchema>
 
+/** "Feito" de um compromisso num dia (marcar o que já aconteceu). */
+export const eventLogSchema = baseSchema.extend({
+  eventId: z.string().uuid(),
+  date: isoDate,
+  done: z.boolean(),
+})
+export type EventLog = z.infer<typeof eventLogSchema>
+
 export const HABIT_FREQUENCIES = ['diario', 'semanal', 'mensal'] as const
 export type HabitFrequency = (typeof HABIT_FREQUENCIES)[number]
-export const HABIT_FREQUENCY_LABELS: Record<HabitFrequency, string> = { diario: 'Diário', semanal: 'Semanal', mensal: 'Mensal' }
+export const HABIT_FREQUENCY_LABELS: Record<HabitFrequency, string> = {
+  diario: 'Diário',
+  semanal: 'Semanal',
+  mensal: 'Mensal',
+}
 
 export const habitSchema = baseSchema.extend({
   name: z.string().min(1).max(200),
@@ -106,11 +130,25 @@ export const habitLogSchema = baseSchema.extend({
 })
 export type HabitLog = z.infer<typeof habitLogSchema>
 
+export const ROUTINE_FREQUENCIES = ['diario', 'semanal', 'mensal'] as const
+export type RoutineFrequency = (typeof ROUTINE_FREQUENCIES)[number]
+
 export const routineBlockSchema = baseSchema.extend({
   title: z.string().min(1).max(200),
-  startTime: hhmm,
+  /** opcional: atividades do mês "X vezes" podem não ter horário */
+  startTime: hhmm.nullable().optional(),
   endTime: hhmm.nullable().optional(),
+  /** diário: dias da semana (vazio = todos); semanal: dias fixos (vazio = X vezes na semana) */
   weekdays: z.array(z.number().int().min(0).max(6)).default([]),
+  /** ausente = diário (atividades criadas antes da frequência existir) */
+  frequency: z.enum(ROUTINE_FREQUENCIES).optional(),
+  /** mensal: dias do mês (vazio = X vezes no mês) */
+  monthDays: z.array(z.number().int().min(1).max(31)).optional(),
+  /** meta de vezes na semana ou no mês, quando não há dias fixos */
+  target: z.number().int().min(1).max(31).nullable().optional(),
+  exdates: z.array(isoDate).optional(),
+  /** cópia de um dia só, criada ao "editar só este dia" */
+  onlyDate: isoDate.nullable().optional(),
   pillar: pillarKey.nullable().optional(),
   habitId: z.string().uuid().nullable().optional(),
   /** classificada como rotina espiritual (não é a página de Espiritualidade) */
@@ -184,7 +222,9 @@ export const spiritualConnectionSchema = baseSchema.extend({
 })
 export type SpiritualConnection = z.infer<typeof spiritualConnectionSchema>
 
-export const spiritualTypeSchema = baseSchema.extend({ name: z.string().min(1).max(80) })
+export const spiritualTypeSchema = baseSchema.extend({
+  name: z.string().min(1).max(80),
+})
 export type SpiritualType = z.infer<typeof spiritualTypeSchema>
 
 export type BaseRecord = z.infer<typeof baseSchema>

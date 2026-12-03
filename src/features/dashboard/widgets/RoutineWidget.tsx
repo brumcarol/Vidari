@@ -14,17 +14,25 @@ export function RoutineWidget() {
   const [filter, setFilter] = useState<Filter>('todas')
   const now = formatTime(new Date())
   const list = filter === 'espiritual' ? items.filter((i) => i.block.spiritual) : items
-  const currentIdx = list.findLastIndex((i) => i.block.startTime <= now && !i.log?.done)
+  const currentIdx = list.findLastIndex((i) => !!i.block.startTime && i.block.startTime <= now && !i.log?.done)
   const done = list.filter((i) => i.log?.done).length
 
   return (
     <Card
       icon="sunrise"
       title={list.length ? `Rotina de hoje · ${done}/${list.length}` : 'Rotina de hoje'}
-      action={{ label: 'Ver o dia', to: '/calendario', search: { visao: 'dia', data: today } }}
+      action={{ label: 'Ver rotina', to: '/rotina' }}
       tools={
         <div className="filter-seg">
-          <Segmented<Filter> label="Filtrar rotina" value={filter} onChange={setFilter} options={[{ value: 'todas', label: 'Todas' }, { value: 'espiritual', label: 'Espiritual' }]} />
+          <Segmented<Filter>
+            label="Filtrar rotina"
+            value={filter}
+            onChange={setFilter}
+            options={[
+              { value: 'todas', label: 'Todas' },
+              { value: 'espiritual', label: 'Espiritual' },
+            ]}
+          />
         </div>
       }
     >
@@ -36,9 +44,13 @@ export function RoutineWidget() {
         list.map(({ block, log }, i) => (
           <ItemRow key={block.id} pillar={block.pillar} done={!!log?.done} className={cn(i === currentIdx && 'font-semibold')}>
             <Checkbox checked={!!log?.done} onChange={(v) => toggle(block.id, today, log?.id ?? null, v)} label={`Concluir: ${block.title}`} />
-            <span className="item-meta w-11">{block.startTime}</span>
+            <span className="item-meta w-11">{block.startTime ?? ''}</span>
             <span className="item-title">{block.title}</span>
-            {block.spiritual && filter === 'todas' && <span className="item-meta" title="Rotina espiritual">✦</span>}
+            {block.spiritual && filter === 'todas' && (
+              <span className="item-meta" title="Rotina espiritual">
+                ✦
+              </span>
+            )}
             {i === currentIdx && <span className="text-xs text-strong">agora</span>}
           </ItemRow>
         ))

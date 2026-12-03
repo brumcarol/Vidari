@@ -1,0 +1,207 @@
+import { useState } from 'react'
+import { Button, Dialog, Segmented, SelectField, TextField, Toggle } from '@/design-system/components'
+import { useInsert, useRemove, useUpdate } from '@/data/hooks'
+import type { RoutineBlock, RoutineFrequency } from '@/domain/entities'
+import { PILLAR_KEYS, PILLARS, type PillarKey } from '@/domain/pillars'
+import { routineFrequencyOf } from '@/domain/routine'
+import { dayMonth } from '@/lib/format'
+import { WeekdayPicker } from '../common/WeekdayPicker'
+
+const PILLAR_OPTIONS = [{ value: '', label: 'Sem pilar' }, ...PILLAR_KEYS.map((k) => ({ value: k, label: PILLARS[k].name }))]
+const FREQ_OPTIONS: { value: RoutineFrequency; label: string }[] = [
+  { value: 'diario', label: 'Diária' },
+  { value: 'semanal', label: 'Semanal' },
+  { value: 'mensal', label: 'Mensal' },
+]
+const HHMM = /^\d{2}:\d{2}$/
+type Mode = 'dias' | 'vezes'
+
+export type RoutineDraft = {
+  frequency?: RoutineFrequency
+  spiritual?: boolean
+}
+
+/**
+ * Criar ou editar uma atividade da rotina.
+ * Com `occurrence`, edita "só este dia": cria uma cópia que vale só naquela data e pula a data na original.
+ */
+export function RoutineDialog({ block, draft, occurrence, onOpenChange }: { block: RoutineBlock | null; draft: RoutineDraft | null; occurrence?: string | null; onOpenChange: (o: boolean) => void }) {
+  const open = !!block || !!draft
+  const title = block ? (occurrence ? `Editar só ${dm(occurrence)}` : 'Editar atividade') : 'Nova atividade'
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange} title={title}>
+      {open && <Form key={`${block?.id ?? 'nova'}-${occurrence ?? ''}`} block={block} draft={draft ?? {}} occurrence={occurrence ?? null} onDone={() => onOpenChange(false)} />}
+    </Dialog>
+  )
+}
+
+const dm = dayMonth
+
+function Form({ block, draft, occurrence, onDone }: { block: RoutineBlock | null; draft: RoutineDraft; occurrence: string | null; onDone: () => void }) {
+  const insert = useInsert('routine_blocks')
+  const update = useUpdate('routine_blocks')
+  const remove = useRemove('routine_blocks')
+  const single = !!occurrence || !!block?.onlyDate
+  const [title, setTitle] = useState(block?.title ?? '')
+  const [start, setStart] = useState(block?.startTime ?? '')
+  const [end, setEnd] = useState(block?.endTime ?? '')
+  const [pillar, setPillar] = useState<string>(block?.pillar ?? '')
+  const [spiritual, setSpiritual] = useState(block?.spiritual ?? draft.spiritual ?? false)
+  const [frequency, setFrequency] = useState<RoutineFrequency>(block ? routineFrequencyOf(block) : (draft.frequency ?? 'diario'))
+  const [weekdays, setWeekdays] = useState<number[]>(block?.weekdays ?? [])
+  const [monthDays, setMonthDays] = useState<number[]>(block?.monthDays ?? [])
+  const initialMode: Mode = !block ? 'dias' : frequency === 'semanal' ? (block.weekdays.length ? 'dias' : 'vezes') : frequency === 'mensal' ? (block.monthDays?.length ? 'dias' : 'vezes') : 'dias'
+  const [mode, setMode] = useState<Mode>(initialMode)
+  const [target, setTarget] = useState(String(block?.target ?? 1))
+  const [error, setError] = useState<string | null>(null)
+
+  const submit = (e: React.FormEvent) => {
+    e.preventDefault()
+    const t = title.trim()
+    if (!t) return setError('Dê um nome à atividade.')
+    if (start && !HHMM.test(start)) return setError('Informe um horário válido.')
+    if (end && HHMM.test(start) && end <= start) return setError('O fim precisa ser depois do início.')
+    const base = {
+      title: t,
+      startTime: HHMM.test(start) ? start : null,
+      endTime: HHMM.test(start) && HHMM.test(end) ? end : null,
+      pillar: (pillar || null) as PillarKey | null,
+      spiritual,
+    }
+    if (single) {
+      if (occurrence && block) {
+        // "só este dia": cópia para a data e a original pula esse dia
+        insert.mutate({
+          ...base,
+          frequency: 'diario',
+          weekdays: [],
+          monthDays: [],
+          target: null,
+          onlyDate: occurrence,
+          exdates: [],
+          position: block.position,
+        })
+        update.mutate({
+          id: block.id,
+          patch: {
+            exdates: [...new Set([...(block.exdates ?? []), occurrence])],
+          },
+        })
+      } else if (block) update.mutate({ id: block.id, patch: base })
+      return onDone()
+    }
+    const n = Number(target)
+    const flexible = frequency !== 'diario' && mode === 'vezes'
+    const max = frequency === 'mensal' ? 31 : 7
+    if (flexible && (!Number.isInteger(n) || n < 1 || n > max)) return setError(`A meta precisa ser de 1 a ${max} vezes.`)
+    if (frequency === 'semanal' && mode === 'dias' && !weekdays.length) return setError('Escolha os dias da semana.')
+    if (frequency === 'mensal' && mode === 'dias' && !monthDays.length) return setError('Escolha os dias do mês.')
+    const data = {
+      ...base,
+      frequency,
+      weekdays: frequency === 'mensal' || flexible ? [] : weekdays,
+      monthDays: frequency === 'mensal' && !flexible ? monthDays : [],
+      target: flexible ? n : null,
+    }
+    if (block) update.mutate({ id: block.id, patch: data })
+    else insert.mutate({ ...data, exdates: [], position: Date.now() })
+    onDone()
+  }
+
+  return (
+    <form onSubmit={submit} className="flex flex-col gap-3">
+      <TextField label="Atividade" value={title} onChange={(e) => setTitle(e.target.value)} autoFocus={!block} required />
+      <div className="grid grid-cols-2 gap-3">
+        <TextField label="Início" type="time" value={start} onChange={(e) => setStart(e.target.value)} hint="Opcional" />
+        <TextField label="Fim" type="time" value={end} onChange={(e) => setEnd(e.target.value)} disabled={!start} />
+      </div>
+      <SelectField label="Pilar" value={pillar} onChange={(e) => setPillar(e.target.value)} options={PILLAR_OPTIONS} />
+      <Toggle checked={spiritual} onChange={setSpiritual} label="Rotina espiritual" />
+      {single ? (
+        <p className="m-0 text-xs text-muted">{occurrence ? `Muda só o dia ${dm(occurrence)}. Os outros dias continuam como estão.` : `Vale só para o dia ${dm(block!.onlyDate!)}.`}</p>
+      ) : (
+        <>
+          <div className="field">
+            <span className="field-label">Frequência</span>
+            <Segmented label="Frequência" value={frequency} onChange={setFrequency} options={FREQ_OPTIONS} />
+          </div>
+          {frequency === 'diario' && <WeekdayPicker value={weekdays} onChange={setWeekdays} label="Dias" hint="Sem nenhum marcado, vale todos os dias." />}
+          {frequency !== 'diario' && (
+            <div className="field">
+              <span className="field-label">Como conta</span>
+              <Segmented
+                label="Como conta"
+                value={mode}
+                onChange={setMode}
+                options={[
+                  {
+                    value: 'dias',
+                    label: frequency === 'semanal' ? 'Em dias fixos' : 'Em dias fixos do mês',
+                  },
+                  {
+                    value: 'vezes',
+                    label: frequency === 'semanal' ? 'X vezes por semana' : 'X vezes no mês',
+                  },
+                ]}
+              />
+            </div>
+          )}
+          {frequency === 'semanal' && mode === 'dias' && <WeekdayPicker value={weekdays} onChange={setWeekdays} label="Dias fixos" />}
+          {frequency === 'mensal' && mode === 'dias' && <MonthDayPicker value={monthDays} onChange={setMonthDays} />}
+          {frequency !== 'diario' && mode === 'vezes' && (
+            <TextField
+              label={frequency === 'semanal' ? 'Vezes por semana' : 'Vezes no mês'}
+              type="number"
+              min={1}
+              max={frequency === 'semanal' ? 7 : 31}
+              value={target}
+              onChange={(e) => setTarget(e.target.value)}
+              hint={frequency === 'semanal' ? 'Em qualquer dia da semana.' : 'Em qualquer dia do mês.'}
+            />
+          )}
+        </>
+      )}
+      {error && (
+        <p role="alert" className="m-0 text-sm text-[color:var(--v-status-atrasado)]">
+          {error}
+        </p>
+      )}
+      <div className="flex flex-wrap items-center justify-end gap-2">
+        {block && !occurrence && (
+          <Button
+            variant="ghost"
+            className="mr-auto"
+            onClick={() => {
+              remove.mutate(block, 'Atividade excluída')
+              onDone()
+            }}
+          >
+            Excluir
+          </Button>
+        )}
+        <Button variant="secondary" onClick={onDone}>
+          Cancelar
+        </Button>
+        <Button type="submit">{block ? 'Salvar' : 'Criar atividade'}</Button>
+      </div>
+    </form>
+  )
+}
+
+/** Dias do mês (1 a 31). Dias 29–31 caem no último dia dos meses mais curtos. */
+function MonthDayPicker({ value, onChange }: { value: number[]; onChange: (v: number[]) => void }) {
+  const toggle = (d: number) => onChange(value.includes(d) ? value.filter((x) => x !== d) : [...value, d].sort((a, b) => a - b))
+  return (
+    <fieldset className="m-0 border-0 p-0">
+      <legend className="field-label mb-1.5">Dias do mês</legend>
+      <div className="month-day-picker">
+        {Array.from({ length: 31 }, (_, i) => i + 1).map((d) => (
+          <button key={d} type="button" className="chip weekday-chip" aria-pressed={value.includes(d)} aria-label={`dia ${d}`} onClick={() => toggle(d)}>
+            {d}
+          </button>
+        ))}
+      </div>
+      <p className="m-0 mt-1 text-xs text-muted">Dias 29, 30 e 31 caem no último dia nos meses mais curtos.</p>
+    </fieldset>
+  )
+}

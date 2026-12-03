@@ -1,8 +1,9 @@
 import { useMemo } from 'react'
 import { useCollection, useInsert, useUpdate } from '@/data/hooks'
 import { occursOn } from '@/lib/recurrence'
-import { todayISO, weekdayOfISO } from '@/lib/format'
+import { todayISO } from '@/lib/format'
 import type { CalendarEvent, CalendarView, RoutineBlock } from './entities'
+import { routineDueOn } from './routine'
 
 /**
  * Consultas "do dia" compartilhadas pelo Dashboard, mini calendário e
@@ -29,7 +30,8 @@ export function useEventsForDay(iso: string = todayISO()) {
   return { events, all: q.data ?? [], isLoading: q.isLoading }
 }
 
-export const routineAppliesOn = (b: Pick<RoutineBlock, 'weekdays'>, iso: string) => b.weekdays.length === 0 || b.weekdays.includes(weekdayOfISO(iso))
+/** A atividade da rotina cai nesta data? (dias fixos; as soltas ficam na página Rotina) */
+export const routineAppliesOn = (b: RoutineBlock, iso: string) => routineDueOn(b, iso)
 
 /** Atividades da rotina de uma data, com o registro de conclusão daquele dia. */
 export function useRoutineForDay(iso: string = todayISO()) {
@@ -39,8 +41,11 @@ export function useRoutineForDay(iso: string = todayISO()) {
     () =>
       (blocks.data ?? [])
         .filter((b) => routineAppliesOn(b, iso))
-        .sort((a, b) => a.startTime.localeCompare(b.startTime) || a.position - b.position)
-        .map((block) => ({ block, log: (logs.data ?? []).find((l) => l.routineBlockId === block.id) ?? null })),
+        .sort((a, b) => byTime(a.startTime, b.startTime) || a.position - b.position)
+        .map((block) => ({
+          block,
+          log: (logs.data ?? []).find((l) => l.routineBlockId === block.id) ?? null,
+        })),
     [blocks.data, logs.data, iso],
   )
   return { items, isLoading: blocks.isLoading || logs.isLoading }

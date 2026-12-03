@@ -105,5 +105,23 @@ Cada página guarda quais visões aparecem como abas, uma linha por visão ativa
 ## D34 — Pendências reúnem todas as páginas
 Pendências mostra tarefas de todas as áreas (menos a Caixa de entrada, que ainda não foi organizada). Prioridade é opcional (`tasks.priority`: alta, media, baixa) e cada tarefa escolhe em quais visões do Calendário aparece (`tasks.views`, como em D28).
 
+## D35 — Exceções de itens que se repetem ("só este dia")
+Compromissos, tarefas e rotina têm `exdates` (datas puladas). Excluir "só este dia" adiciona a data em `exdates`; "Todos" exclui o item (Lixeira). Editar "só este dia" cria um item avulso naquela data com as mudanças (compromisso ou tarefa sem repetição; na rotina, uma atividade com `only_date`) e adiciona a data em `exdates` da original. Preferimos uma coluna simples a regras RRULE com EXDATE para manter o código e as consultas legíveis.
+
+## D36 — "Feito" dos compromissos
+Compromissos ganham check do dia, guardado em `event_logs` (uma linha por compromisso e dia), como em D31.
+
+## D37 — Frequência da rotina
+`routine_blocks.frequency` (diario, semanal, mensal), `month_days` (dias do mês) e `target` (vezes no período). Semanal sem dias = X vezes por semana; mensal sem dias = X vezes no mês, marcadas em qualquer dia. Dias 29–31 caem no último dia dos meses mais curtos. O horário da rotina passa a ser opcional. A rotina mensal aparece também na visão mensal do Calendário.
+
+## D38 — Lua no dia exato (substitui o destaque do 1º dia de D30)
+A pedido da usuária, o destaque (anel dourado, nome e horário) vai para o dia do momento exato das 4 fases principais. O 1º dia de cada uma das 8 fases continua calculado como em D30, mas aparece só na dica ao passar o mouse.
+
+## D39 — Pendências sem prazo
+"Sem prazo" = `tasks.due_date` vazio, escolhido explicitamente no diálogo. Ficam no grupo "Quando der", nunca atrasam e não vão ao Calendário.
+
+## D40 — Hábitos no color code
+Anel do dia segmentado pela cor do pilar de cada hábito feito; barras "Semana a semana" da Evolução divididas por pilar; legendas com as cores reais. Sem pilar usa `--v-no-pillar`.
+
 ## Pedidos anotados para depois
 - Espiritualidade: escolher uma cor para cada fase da Lua (nova, crescente, cheia, minguante), usada no Calendário e no mini calendário do Dashboard.

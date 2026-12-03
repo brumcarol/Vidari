@@ -11,8 +11,17 @@ import { cn } from '@/lib/cn'
 import { DayDialog } from '@/features/day/DayDialog'
 import { MoonDialog } from '@/features/moon/MoonDialog'
 
-const monthFmt = new Intl.DateTimeFormat(LOCALE.language, { month: 'long', year: 'numeric', timeZone: 'UTC' })
-const longFmt = new Intl.DateTimeFormat(LOCALE.language, { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' })
+const monthFmt = new Intl.DateTimeFormat(LOCALE.language, {
+  month: 'long',
+  year: 'numeric',
+  timeZone: 'UTC',
+})
+const longFmt = new Intl.DateTimeFormat(LOCALE.language, {
+  weekday: 'long',
+  day: 'numeric',
+  month: 'long',
+  timeZone: 'UTC',
+})
 const WEEK = ['D', 'S', 'T', 'Q', 'Q', 'S', 'S']
 
 /** Mini calendário mensal: dias com compromissos, fase da Lua em todos os dias (1º dia de cada fase com anel discreto) e acesso à mini página do dia. */
@@ -77,7 +86,7 @@ export function MiniCalendarWidget() {
                 type="button"
                 onClick={() => setOpenDay(iso)}
                 className={cn('minical-day', iso === today && 'is-today')}
-                aria-label={`${longFmt.format(new Date(iso + 'T12:00:00Z'))}${busy.has(iso) ? ', com compromissos' : ''}${moon.isStart ? `, começa ${moon.name}` : ''}`}
+                aria-label={`${longFmt.format(new Date(iso + 'T12:00:00Z'))}${busy.has(iso) ? ', com compromissos' : ''}${moon.exact ? `, ${moon.exact.name} às ${formatTime(moon.exact.at)}` : ''}`}
                 aria-current={iso === today ? 'date' : undefined}
               >
                 {i + 1}
@@ -85,7 +94,7 @@ export function MiniCalendarWidget() {
               </button>
               <button
                 type="button"
-                className={cn('minical-moon', moon.isStart && 'is-principal')}
+                className={cn('minical-moon', moon.exact && 'is-principal')}
                 onClick={() => setMoonAt(moon.exact?.at ?? new Date(iso + 'T12:00:00-03:00'))}
                 aria-label={`${moonLabel}: ver detalhes`}
                 title={moonLabel}

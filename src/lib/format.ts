@@ -1,6 +1,9 @@
 import { LOCALE } from '@/config/locale'
 
-const currencyFmt = new Intl.NumberFormat(LOCALE.language, { style: 'currency', currency: LOCALE.currency })
+const currencyFmt = new Intl.NumberFormat(LOCALE.language, {
+  style: 'currency',
+  currency: LOCALE.currency,
+})
 const timeFmt = new Intl.DateTimeFormat(LOCALE.language, {
   hour: '2-digit',
   minute: '2-digit',
@@ -54,10 +57,17 @@ export function weekdayOfISO(iso: string): number {
 
 export function greeting(now: Date = new Date()): string {
   const hour = Number(
-    new Intl.DateTimeFormat('en-US', { hour: 'numeric', hourCycle: 'h23', timeZone: LOCALE.timeZone }).format(now),
+    new Intl.DateTimeFormat('en-US', {
+      hour: 'numeric',
+      hourCycle: 'h23',
+      timeZone: LOCALE.timeZone,
+    }).format(now),
   )
   if (hour < 5) return 'Boa noite'
   if (hour < 12) return 'Bom dia'
   if (hour < 18) return 'Boa tarde'
   return 'Boa noite'
 }
+
+/** "2026-12-03" → "3/12" */
+export const dayMonth = (iso: string) => `${Number(iso.slice(8))}/${Number(iso.slice(5, 7))}`

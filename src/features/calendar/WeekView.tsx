@@ -3,12 +3,16 @@ import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { Checkbox } from '@/design-system/components'
 import { calendarItemsOn, type CalendarData, type CalendarItem } from '@/domain/calendar'
 import { weekStartOf } from '@/domain/habits'
-import { addDaysISO, toISODateInTZ } from '@/lib/format'
+import { addDaysISO, formatTime, toISODateInTZ } from '@/lib/format'
 import { moonDay, principalPhasesBetween } from '@/lib/moon'
 import { cn } from '@/lib/cn'
 import { MoonMark, pillarStyle, WEEKDAY_NAMES } from './shared'
 
-const rangeFmt = new Intl.DateTimeFormat('pt-BR', { day: 'numeric', month: 'short', timeZone: 'UTC' })
+const rangeFmt = new Intl.DateTimeFormat('pt-BR', {
+  day: 'numeric',
+  month: 'short',
+  timeZone: 'UTC',
+})
 
 /**
  * Visão semanal: os 7 dias lado a lado com tudo o que foi marcado para a semanal
@@ -22,7 +26,7 @@ export function WeekView({
   onOpenDay,
   onOpenMoon,
   onToggle,
-  onOpenEvent,
+  onOpenItem,
 }: {
   data: CalendarData
   date: string
@@ -31,7 +35,7 @@ export function WeekView({
   onOpenDay: (iso: string) => void
   onOpenMoon: (at: Date) => void
   onToggle: (item: CalendarItem, date: string, done: boolean) => void
-  onOpenEvent: (id: string) => void
+  onOpenItem: (item: CalendarItem, date: string) => void
 }) {
   const start = weekStartOf(date)
   const end = addDaysISO(start, 6)
@@ -40,7 +44,11 @@ export function WeekView({
     () =>
       Array.from({ length: 7 }, (_, i) => {
         const iso = addDaysISO(start, i)
-        return { iso, moon: moonDay(iso, exact), items: calendarItemsOn(data, iso, 'semana') }
+        return {
+          iso,
+          moon: moonDay(iso, exact),
+          items: calendarItemsOn(data, iso, 'semana'),
+        }
       }),
     [start, exact, data],
   )
@@ -79,7 +87,11 @@ export function WeekView({
               </button>
               <MoonMark moon={moon} size="md" onOpen={() => onOpenMoon(moon.exact?.at ?? new Date(iso + 'T12:00:00-03:00'))} />
             </header>
-            {moon.isStart && <span className="phase-start">✦ {moon.name}</span>}
+            {moon.exact && (
+              <span className="phase-start">
+                {moon.exact.name} · {formatTime(moon.exact.at)}
+              </span>
+            )}
             {items.length === 0 && <p className="m-0 text-xs text-muted">Nada marcado.</p>}
             <div className="flex flex-col gap-1.5">
               {items.map((it) => (
@@ -92,13 +104,9 @@ export function WeekView({
                         {it.end ? `–${it.end}` : ''}
                       </span>
                     )}
-                    {it.kind === 'event' ? (
-                      <button type="button" className="week-item-title text-left" onClick={() => onOpenEvent(it.id)}>
-                        {it.title}
-                      </button>
-                    ) : (
-                      <span className="week-item-title">{it.title}</span>
-                    )}
+                    <button type="button" className="week-item-title text-left" onClick={() => onOpenItem(it, iso)}>
+                      {it.title}
+                    </button>
                     <span className="text-[0.6875rem] text-muted">{it.origin}</span>
                   </span>
                 </div>

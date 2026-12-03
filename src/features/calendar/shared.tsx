@@ -6,11 +6,26 @@ import { moonDayLabel, type MoonDay } from '@/lib/moon'
 import { cn } from '@/lib/cn'
 
 /** Cor do item: a do pilar; sem pilar, um cinza-lavanda neutro. */
-export const pillarStyle = (pillar: PillarKey | null | undefined) => ({ '--p': pillar ? pillarVar(pillar) : 'var(--v-no-pillar)' }) as React.CSSProperties
+export const pillarStyle = (pillar: PillarKey | null | undefined) =>
+  ({
+    '--p': pillar ? pillarVar(pillar) : 'var(--v-no-pillar)',
+  }) as React.CSSProperties
 
-export const longDayFmt = new Intl.DateTimeFormat(LOCALE.language, { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' })
-export const monthFmt = new Intl.DateTimeFormat(LOCALE.language, { month: 'long', year: 'numeric', timeZone: 'UTC' })
-export const weekdayShortFmt = new Intl.DateTimeFormat(LOCALE.language, { weekday: 'short', timeZone: 'UTC' })
+export const longDayFmt = new Intl.DateTimeFormat(LOCALE.language, {
+  weekday: 'long',
+  day: 'numeric',
+  month: 'long',
+  timeZone: 'UTC',
+})
+export const monthFmt = new Intl.DateTimeFormat(LOCALE.language, {
+  month: 'long',
+  year: 'numeric',
+  timeZone: 'UTC',
+})
+export const weekdayShortFmt = new Intl.DateTimeFormat(LOCALE.language, {
+  weekday: 'short',
+  timeZone: 'UTC',
+})
 export const capitalize = (s: string) => s.charAt(0).toUpperCase() + s.slice(1)
 export const noon = (iso: string) => new Date(iso + 'T12:00:00Z')
 export const WEEKDAY_NAMES = ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado']
@@ -22,7 +37,7 @@ export const WEEKDAY_NAMES = ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta'
 export function MoonMark({ moon, onOpen, size = 'sm' }: { moon: MoonDay; onOpen?: () => void; size?: 'sm' | 'md' }) {
   const label = moonDayLabel(moon, formatTime)
   const icon = <MoonPhaseIcon phase={moon.phase} className={size === 'md' ? 'h-5 w-5' : 'h-4 w-4'} />
-  const cls = cn('moon-mark', moon.isStart && 'is-start')
+  const cls = cn('moon-mark', moon.exact && 'is-exact')
   return onOpen ? (
     <button type="button" className={cls} title={label} aria-label={`${label}: ver detalhes da Lua`} onClick={onOpen}>
       {icon}

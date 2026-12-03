@@ -11,6 +11,7 @@ const EMPTY: never[] = []
 /** Tudo o que o Calendário e a mini página do dia leem, de uma vez. */
 export function useCalendarData(): { data: CalendarData; isLoading: boolean } {
   const events = useCollection('events')
+  const eventLogs = useCollection('event_logs')
   const tasks = useCollection('tasks')
   const taskLogs = useCollection('task_logs')
   const routine = useCollection('routine_blocks')
@@ -20,6 +21,8 @@ export function useCalendarData(): { data: CalendarData; isLoading: boolean } {
   const data = useMemo(
     () => ({
       events: events.data ?? EMPTY,
+      // antes da migração, a tabela pode não existir: segue sem registros
+      eventLogs: eventLogs.data ?? EMPTY,
       tasks: tasks.data ?? EMPTY,
       // antes da migração das tarefas repetidas, a tabela pode não existir: segue sem registros
       taskLogs: taskLogs.data ?? EMPTY,
@@ -28,9 +31,12 @@ export function useCalendarData(): { data: CalendarData; isLoading: boolean } {
       habits: habits.data ?? EMPTY,
       habitLogs: habitLogs.data ?? EMPTY,
     }),
-    [events.data, tasks.data, taskLogs.data, routine.data, routineLogs.data, habits.data, habitLogs.data],
+    [events.data, eventLogs.data, tasks.data, taskLogs.data, routine.data, routineLogs.data, habits.data, habitLogs.data],
   )
-  return { data, isLoading: events.isLoading || tasks.isLoading || routine.isLoading || habits.isLoading }
+  return {
+    data,
+    isLoading: events.isLoading || tasks.isLoading || routine.isLoading || habits.isLoading,
+  }
 }
 
 /** Marcar uma tarefa como feita num dia: as repetidas guardam o dia; as outras mudam o status. */
@@ -47,13 +53,25 @@ export function useToggleTaskOn() {
   }
 }
 
-/** Check de qualquer item do Calendário (tarefa, rotina ou hábito). */
+/** "Feito" de um compromisso num dia. */
+export function useToggleEvent() {
+  const insert = useInsert('event_logs')
+  const update = useUpdate('event_logs')
+  return (eventId: string, date: string, logId: string | null, done: boolean) => {
+    if (logId) update.mutate({ id: logId, patch: { done } })
+    else insert.mutate({ eventId, date, done })
+  }
+}
+
+/** Check de qualquer item do Calendário (compromisso, tarefa, rotina ou hábito). */
 export function useToggleCalendarItem(tasks: Task[]) {
+  const toggleEvent = useToggleEvent()
   const toggleTaskOn = useToggleTaskOn()
   const toggleRoutine = useToggleRoutine()
   const toggleHabit = useToggleHabit()
   return (item: CalendarItem, date: string, done: boolean) => {
-    if (item.kind === 'task') {
+    if (item.kind === 'event') toggleEvent(item.id, date, item.logId, done)
+    else if (item.kind === 'task') {
       const t = tasks.find((x) => x.id === item.id)
       if (t) toggleTaskOn(t, date, done)
     } else if (item.kind === 'routine') toggleRoutine(item.id, date, item.logId, done)

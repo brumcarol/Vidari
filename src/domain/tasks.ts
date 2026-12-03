@@ -24,7 +24,7 @@ export const AREA_LABELS: Record<TaskArea, string> = {
 export const isRecurring = (t: Pick<Task, 'recurrence'>) => !!parseRule(t.recurrence)
 
 /** A tarefa cai nesta data? (prazo, ou uma das repetições a partir do prazo) */
-export const taskOccursOn = (t: Pick<Task, 'dueDate' | 'recurrence'>, iso: string) => !!t.dueDate && occursOn({ date: t.dueDate, recurrence: t.recurrence }, iso)
+export const taskOccursOn = (t: Pick<Task, 'dueDate' | 'recurrence' | 'exdates'>, iso: string) => !!t.dueDate && occursOn({ date: t.dueDate, recurrence: t.recurrence, exdates: t.exdates }, iso)
 
 /** A tarefa aparece nesta visão do Calendário? (sem escolha = nas 3) */
 export const taskShowsIn = (t: Pick<Task, 'views'>, view: CalendarView) => !t.views?.length || t.views.includes(view)
@@ -38,7 +38,7 @@ export function taskDoneOn(t: Task, iso: string, logs: TaskLog[]) {
 }
 
 /** Próxima data (a partir de `from`) em que a tarefa cai, procurando até um ano à frente. */
-export function nextOccurrence(t: Pick<Task, 'dueDate' | 'recurrence'>, from: string): string | null {
+export function nextOccurrence(t: Pick<Task, 'dueDate' | 'recurrence' | 'exdates'>, from: string): string | null {
   if (!t.dueDate) return null
   if (!isRecurring(t)) return t.dueDate
   const start = t.dueDate > from ? t.dueDate : from
@@ -49,7 +49,11 @@ export function nextOccurrence(t: Pick<Task, 'dueDate' | 'recurrence'>, from: st
   return null
 }
 
-export const PRIORITY_RANK: Record<TaskPriority, number> = { alta: 0, media: 1, baixa: 2 }
+export const PRIORITY_RANK: Record<TaskPriority, number> = {
+  alta: 0,
+  media: 1,
+  baixa: 2,
+}
 export const priorityRank = (p?: TaskPriority | null) => (p ? PRIORITY_RANK[p] : 3)
 
 /* ---------- Repetição (formulário) ---------- */
@@ -74,7 +78,12 @@ export function buildRepeat(kind: RepeatKind, weekdays: number[] = []): string |
     case 'diario':
       return 'FREQ=DAILY'
     case 'semanal':
-      return weekdays.length ? `FREQ=WEEKLY;BYDAY=${[...weekdays].sort().map((d) => DAY_CODES[d]).join(',')}` : 'FREQ=WEEKLY'
+      return weekdays.length
+        ? `FREQ=WEEKLY;BYDAY=${[...weekdays]
+            .sort()
+            .map((d) => DAY_CODES[d])
+            .join(',')}`
+        : 'FREQ=WEEKLY'
     case 'mensal':
       return 'FREQ=MONTHLY'
     case 'anual':
@@ -86,7 +95,14 @@ export function buildRepeat(kind: RepeatKind, weekdays: number[] = []): string |
 export function readRepeat(rrule: string | null | undefined, dueDate?: string | null): { kind: RepeatKind; weekdays: number[] } {
   const r = parseRule(rrule)
   if (!r) return { kind: 'nao', weekdays: [] }
-  const kind = ({ DAILY: 'diario', WEEKLY: 'semanal', MONTHLY: 'mensal', YEARLY: 'anual' } as const)[r.freq]
+  const kind = (
+    {
+      DAILY: 'diario',
+      WEEKLY: 'semanal',
+      MONTHLY: 'mensal',
+      YEARLY: 'anual',
+    } as const
+  )[r.freq]
   const weekdays = r.byDay ?? (kind === 'semanal' && dueDate ? [new Date(dueDate + 'T12:00:00Z').getUTCDay()] : [])
   return { kind, weekdays }
 }
@@ -115,12 +131,13 @@ export function describeRepeat(t: Pick<Task, 'recurrence' | 'dueDate'>): string 
 
 /* ---------- Pendências: escopos da lista ---------- */
 
-export type PendingScope = 'hoje' | 'semana' | 'mes' | 'atrasadas' | 'todas'
+export type PendingScope = 'hoje' | 'semana' | 'mes' | 'atrasadas' | 'semprazo' | 'todas'
 export const PENDING_SCOPES: { value: PendingScope; label: string }[] = [
   { value: 'hoje', label: 'Hoje' },
   { value: 'semana', label: 'Próximos 7 dias' },
   { value: 'mes', label: 'Este mês' },
   { value: 'atrasadas', label: 'Atrasadas' },
+  { value: 'semprazo', label: 'Sem prazo' },
   { value: 'todas', label: 'Todas' },
 ]
 
@@ -137,7 +154,12 @@ export interface PendingGroup {
   entries: PendingEntry[]
 }
 
-const dayLabelFmt = new Intl.DateTimeFormat('pt-BR', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' })
+const dayLabelFmt = new Intl.DateTimeFormat('pt-BR', {
+  weekday: 'long',
+  day: 'numeric',
+  month: 'long',
+  timeZone: 'UTC',
+})
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1)
 export function dayLabel(iso: string, today: string) {
   if (iso === today) return 'Hoje'
@@ -146,7 +168,10 @@ export function dayLabel(iso: string, today: string) {
 }
 
 const byPriority = (a: PendingEntry, b: PendingEntry) =>
-  Number(a.done) - Number(b.done) || priorityRank(a.task.priority) - priorityRank(b.task.priority) || (a.task.dueTime ?? '99').localeCompare(b.task.dueTime ?? '99') || a.task.position - b.task.position
+  Number(a.done) - Number(b.done) ||
+  priorityRank(a.task.priority) - priorityRank(b.task.priority) ||
+  (a.task.dueTime ?? '99').localeCompare(b.task.dueTime ?? '99') ||
+  a.task.position - b.task.position
 
 /** Tarefas abertas com prazo vencido (as repetidas nunca ficam atrasadas: cada dia é uma ocorrência). */
 export const isLate = (t: Task, today: string) => effectiveStatus(t, today) === 'atrasado'
@@ -154,7 +179,12 @@ export const isLate = (t: Task, today: string) => effectiveStatus(t, today) === 
 /** Monta os grupos da lista de Pendências para o escopo escolhido. */
 export function pendingGroups(tasks: Task[], logs: TaskLog[], scope: PendingScope, today: string): PendingGroup[] {
   const live = tasks.filter((t) => t.area !== 'inbox' && t.status !== 'cancelado')
-  const late: PendingGroup = { key: 'late', label: 'Atrasadas', tone: 'late', entries: live.filter((t) => isLate(t, today)).map((task) => ({ task, date: task.dueDate ?? null, done: false })) }
+  const late: PendingGroup = {
+    key: 'late',
+    label: 'Atrasadas',
+    tone: 'late',
+    entries: live.filter((t) => isLate(t, today)).map((task) => ({ task, date: task.dueDate ?? null, done: false })),
+  }
   late.entries.sort((a, b) => (a.date ?? '').localeCompare(b.date ?? '') || byPriority(a, b))
   if (scope === 'atrasadas') return [late]
 
@@ -162,8 +192,19 @@ export function pendingGroups(tasks: Task[], logs: TaskLog[], scope: PendingScop
     const out: PendingGroup[] = []
     for (let i = 0; i < count; i++) {
       const iso = addDaysISO(from, i)
-      const entries = live.filter((t) => taskOccursOn(t, iso)).map((task) => ({ task, date: iso, done: taskDoneOn(task, iso, logs) }))
-      if (entries.length || iso === today) out.push({ key: iso, label: dayLabel(iso, today), entries: entries.sort(byPriority) })
+      const entries = live
+        .filter((t) => taskOccursOn(t, iso))
+        .map((task) => ({
+          task,
+          date: iso,
+          done: taskDoneOn(task, iso, logs),
+        }))
+      if (entries.length || iso === today)
+        out.push({
+          key: iso,
+          label: dayLabel(iso, today),
+          entries: entries.sort(byPriority),
+        })
     }
     return out
   }
@@ -176,22 +217,24 @@ export function pendingGroups(tasks: Task[], logs: TaskLog[], scope: PendingScop
     return [late, ...daysGroup(today, last - Number(today.slice(8)) + 1)].filter((g) => g.entries.length || g.key === today)
   }
 
-  // todas: atrasadas, com prazo (na próxima data), sem prazo, concluídas
+  // todas: atrasadas, com prazo (na próxima data), sem prazo ("Quando der", nunca atrasa), concluídas
   const open = live.filter((t) => !STATUSES[t.status].closed && !isLate(t, today))
+  const whenever = () => open.filter((t) => !t.dueDate).map((task) => ({ task, date: null, done: false })).sort(byPriority)
+  if (scope === 'semprazo') return [{ key: 'undated', label: 'Quando der', entries: whenever() }]
   const dated = open
     .filter((t) => t.dueDate)
-    .map((task) => ({ task, date: nextOccurrence(task, today) ?? task.dueDate!, done: false }))
+    .map((task) => ({
+      task,
+      date: nextOccurrence(task, today) ?? task.dueDate!,
+      done: false,
+    }))
     .sort((a, b) => a.date.localeCompare(b.date) || byPriority(a, b))
-  const undated = open.filter((t) => !t.dueDate).map((task) => ({ task, date: null, done: false }))
-  undated.sort(byPriority)
+  const undated = whenever()
   const done = live
     .filter((t) => t.status === 'concluido')
     .sort((a, b) => (b.completedAt ?? '').localeCompare(a.completedAt ?? ''))
     .map((task) => ({ task, date: task.dueDate ?? null, done: true }))
-  return [
-    late,
-    { key: 'dated', label: 'Com prazo', entries: dated },
-    { key: 'undated', label: 'Sem prazo', entries: undated },
-    { key: 'done', label: 'Concluídas', entries: done },
-  ].filter((g) => g.entries.length)
+  return [late, { key: 'dated', label: 'Com prazo', entries: dated }, { key: 'undated', label: 'Quando der', entries: undated }, { key: 'done', label: 'Concluídas', entries: done }].filter(
+    (g) => g.entries.length,
+  )
 }

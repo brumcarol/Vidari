@@ -2,6 +2,8 @@ import { useMemo, useState } from 'react'
 import type { Habit, HabitFrequency, HabitLog } from '@/domain/entities'
 import { completion, doneDates, frequencyOf, monthStartOf, streakOf, weekStartOf } from '@/domain/habits'
 import { addDaysISO } from '@/lib/format'
+import { PILLAR_KEYS, PILLARS, type PillarKey } from '@/domain/pillars'
+import { cn } from '@/lib/cn'
 import { pillarStyle } from '../calendar/shared'
 
 type Period = 'semana' | 'mes' | 'ano'
@@ -44,23 +46,31 @@ export function ProgressView({ habits, logs, today }: { habits: Habit[]; logs: H
   const longest = [...stats].sort((a, b) => b.streak.value - a.streak.value)[0]
 
   const weeks = useMemo(() => {
-    const out: { label: string; value: number | null; tip: string }[] = []
+    const out: { label: string; value: number | null; tip: string; parts: { pillar: PillarKey | null; pct: number }[] }[] = []
     const thisWeek = weekStartOf(today)
     for (let i = 7; i >= 0; i--) {
       const ws = addDaysISO(thisWeek, -7 * i)
       const we = addDaysISO(ws, 6)
       let d = 0
       let e = 0
+      const byPillar = new Map<PillarKey | null, number>()
       for (const h of list) {
         const start = h.createdAt?.slice(0, 10) ?? ws
         if (start > we) continue
         const c = completion(h, doneDates(logs, h.id), start > ws ? start : ws, we, today)
         d += c.done
         e += c.expected
+        const k = h.pillar ?? null
+        byPillar.set(k, (byPillar.get(k) ?? 0) + Math.min(c.done, c.expected))
       }
       const v = pct(d, e)
       const label = weekFmt.format(new Date(ws + 'T12:00:00Z'))
-      out.push({ label, value: v, tip: `Semana de ${label}: ${v == null ? 'sem hábitos' : `${v}% (${d} de ${e})`}` })
+      // a barra é dividida na cor do pilar de cada hábito feito
+      const order: (PillarKey | null)[] = [...PILLAR_KEYS, null]
+      const raw = order.filter((k) => byPillar.get(k)).map((k) => ({ pillar: k, n: byPillar.get(k)! }))
+      const sum = raw.reduce((a, x) => a + x.n, 0)
+      const parts = raw.map((x) => ({ pillar: x.pillar, pct: sum ? ((v ?? 0) * x.n) / sum : 0 }))
+      out.push({ label, value: v, parts, tip: `Semana de ${label}: ${v == null ? 'sem hábitos' : `${v}% (${d} de ${e})`}` })
     }
     return out
   }, [list, logs, today])
@@ -114,12 +124,23 @@ export function ProgressView({ habits, logs, today }: { habits: Habit[]; logs: H
           <header className="card-head">
             <h2 className="card-title">Semana a semana</h2>
           </header>
-          <p className="mb-3 mt-0 text-xs text-muted">% dos hábitos feitos em cada uma das últimas 8 semanas</p>
+          <p className="mb-2 mt-0 text-xs text-muted">% dos hábitos feitos em cada uma das últimas 8 semanas, dividido pela cor do pilar</p>
+          <div className="mb-3 flex flex-wrap gap-3 text-xs font-semibold text-muted">
+            {legendOf(list).map((p) => (
+              <span key={p ?? 'none'} className="inline-flex items-center gap-1.5" style={pillarStyle(p)}>
+                <i className="legend-dot" /> {p ? PILLARS[p].name : 'Sem pilar'}
+              </span>
+            ))}
+          </div>
           <div className="bars" role="list">
             {weeks.map((w, i) => (
               <span key={w.label} className="bar-col" role="listitem" title={w.tip} aria-label={w.tip}>
                 <span className="text-[0.6875rem] font-bold tabular-nums">{w.value == null ? '' : `${w.value}%`}</span>
-                <i className={i === weeks.length - 1 ? 'is-now' : undefined} style={{ height: `${(w.value ?? 0) * 1.3}px` }} />
+                <span className={cn('bar-stack', i === weeks.length - 1 && 'is-now')} style={{ height: `${(w.value ?? 0) * 1.3}px` }}>
+                  {w.parts.map((p) => (
+                    <i key={p.pillar ?? 'none'} style={{ ...pillarStyle(p.pillar), flexGrow: p.pct }} />
+                  ))}
+                </span>
               </span>
             ))}
           </div>
@@ -145,4 +166,9 @@ function Tile({ label, value, sub, text }: { label: string; value: string; sub: 
       <span className="text-xs text-muted">{sub}</span>
     </div>
   )
+}
+
+function legendOf(habits: Habit[]): (PillarKey | null)[] {
+  const used = new Set(habits.map((h) => h.pillar ?? null))
+  return [...PILLAR_KEYS.filter((k) => used.has(k)), ...(used.has(null) ? [null] : [])]
 }

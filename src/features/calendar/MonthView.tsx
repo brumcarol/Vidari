@@ -1,6 +1,7 @@
 import { useMemo } from 'react'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
-import { calendarItemsOn, type CalendarData } from '@/domain/calendar'
+import { calendarItemsOn, type CalendarData, type CalendarItem } from '@/domain/calendar'
+import { Checkbox } from '@/design-system/components'
 import { monthEndOf, monthStartOf } from '@/domain/habits'
 import { addDaysISO, formatTime, toISODateInTZ, weekdayOfISO } from '@/lib/format'
 import { moonDay, phaseStartsBetween, principalPhasesBetween } from '@/lib/moon'
@@ -10,13 +11,35 @@ import { capitalize, longDayFmt, monthFmt, MoonMark, noon, pillarStyle } from '.
 
 const WEEK = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb']
 const MAX_ITEMS = 3
-const shortDay = new Intl.DateTimeFormat('pt-BR', { day: '2-digit', month: '2-digit', timeZone: 'UTC' })
+const shortDay = new Intl.DateTimeFormat('pt-BR', {
+  day: '2-digit',
+  month: '2-digit',
+  timeZone: 'UTC',
+})
 
 /**
  * Visão mensal: os compromissos e tarefas marcados para o mensal, a Lua de cada dia
- * (1º dia de cada fase com marca discreta) e, ao tocar num dia, a mini página do dia.
+ * (anel e nome no dia exato das 4 fases principais), check em cada item e, ao tocar, a mini página do dia ou do item.
  */
-export function MonthView({ data, date, today, onDate, onOpenDay, onOpenMoon }: { data: CalendarData; date: string; today: string; onDate: (iso: string) => void; onOpenDay: (iso: string) => void; onOpenMoon: (at: Date) => void }) {
+export function MonthView({
+  data,
+  date,
+  today,
+  onDate,
+  onOpenDay,
+  onOpenMoon,
+  onToggle,
+  onOpenItem,
+}: {
+  data: CalendarData
+  date: string
+  today: string
+  onDate: (iso: string) => void
+  onOpenDay: (iso: string) => void
+  onOpenMoon: (at: Date) => void
+  onToggle: (item: CalendarItem, date: string, done: boolean) => void
+  onOpenItem: (item: CalendarItem, date: string) => void
+}) {
   const first = monthStartOf(date)
   const last = monthEndOf(date)
   const gridStart = addDaysISO(first, -weekdayOfISO(first))
@@ -28,7 +51,12 @@ export function MonthView({ data, date, today, onDate, onOpenDay, onOpenMoon }: 
       Array.from({ length: weeks * 7 }, (_, i) => {
         const iso = addDaysISO(gridStart, i)
         const inMonth = iso >= first && iso <= last
-        return { iso, inMonth, moon: moonDay(iso, exact), items: inMonth ? calendarItemsOn(data, iso, 'mes') : [] }
+        return {
+          iso,
+          inMonth,
+          moon: moonDay(iso, exact),
+          items: inMonth ? calendarItemsOn(data, iso, 'mes') : [],
+        }
       }),
     [weeks, gridStart, first, last, exact, data],
   )
@@ -69,7 +97,7 @@ export function MonthView({ data, date, today, onDate, onOpenDay, onOpenMoon }: 
                 type="button"
                 className="month-day"
                 onClick={() => onOpenDay(iso)}
-                aria-label={`${capitalize(longDayFmt.format(noon(iso)))}${items.length ? `, ${items.length} ${items.length === 1 ? 'item' : 'itens'}` : ''}${moon.isStart ? `, começa ${moon.name}` : ''}. Abrir o dia`}
+                aria-label={`${capitalize(longDayFmt.format(noon(iso)))}${items.length ? `, ${items.length} ${items.length === 1 ? 'item' : 'itens'}` : ''}${moon.exact ? `, ${moon.exact.name} às ${formatTime(moon.exact.at)}` : ''}. Abrir o dia`}
               >
                 <span className="month-num" aria-current={iso === today ? 'date' : undefined}>
                   {Number(iso.slice(8))}
@@ -78,13 +106,20 @@ export function MonthView({ data, date, today, onDate, onOpenDay, onOpenMoon }: 
               <span className="month-moon">
                 <MoonMark moon={moon} onOpen={() => onOpenMoon(moon.exact?.at ?? new Date(iso + 'T12:00:00-03:00'))} />
               </span>
-              {inMonth && moon.isStart && <span className="phase-start">✦ {moon.name}</span>}
+              {inMonth && moon.exact && (
+                <span className="phase-start">
+                  {moon.exact.name} · {formatTime(moon.exact.at)}
+                </span>
+              )}
               {items.length > 0 && (
-                <span className="month-items" aria-hidden="true">
+                <span className="month-items">
                   {items.slice(0, MAX_ITEMS).map((i) => (
                     <span key={i.key} className={cn('month-item', i.done && 'is-done')} style={pillarStyle(i.pillar)}>
-                      {i.start && <b>{i.start} </b>}
-                      {i.title}
+                      <Checkbox checked={i.done} onChange={(v) => onToggle(i, iso, v)} label={`Concluir: ${i.title}`} />
+                      <button type="button" className="month-item-title" onClick={() => onOpenItem(i, iso)}>
+                        {i.start && <b>{i.start} </b>}
+                        {i.title}
+                      </button>
                     </span>
                   ))}
                   {items.length > MAX_ITEMS && <span className="month-more">+{items.length - MAX_ITEMS} mais</span>}
@@ -125,11 +160,14 @@ export function MonthView({ data, date, today, onDate, onOpenDay, onOpenMoon }: 
               )
             })}
           </ul>
-          <p className="mb-0 mt-2 text-xs text-muted">O 1º dia de cada fase tem um anel fino em volta da Lua. Passe o mouse sobre a Lua de qualquer dia para ver a fase; toque nela para os detalhes.</p>
+          <p className="mb-0 mt-2 text-xs text-muted">
+            No dia exato de cada fase principal, a Lua ganha um anel dourado, com o nome e o horário. Passe o mouse sobre a Lua de qualquer dia para ver a fase; toque nela para os detalhes.
+          </p>
         </section>
         <Legend />
         <p className="m-0 text-xs text-muted">
-          Aparecem aqui os compromissos e tarefas marcados para a visão mensal. Toque num dia para abrir a mini página dele. Mês exibido: {shortDay.format(noon(first))} a {shortDay.format(noon(last))}.
+          Aparecem aqui os compromissos e tarefas marcados para a visão mensal. Toque no espaço vazio de um dia para abrir a mini página dele; num item, para abrir a mini página do item. Mês exibido:{' '}
+          {shortDay.format(noon(first))} a {shortDay.format(noon(last))}.
         </p>
       </aside>
     </div>

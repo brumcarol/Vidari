@@ -2,7 +2,7 @@ import { useMemo } from 'react'
 import { Check, ChevronLeft, ChevronRight } from 'lucide-react'
 import type { Habit, HabitFrequency, HabitLog } from '@/domain/entities'
 import { completion, countDone, describeHabit, doneDates, frequencyOf, habitDueOn, isFlexible, monthEndOf, monthStartOf, periodOf, streakLabel, streakOf, targetOf, weekStartOf, daysBetween } from '@/domain/habits'
-import { PILLARS } from '@/domain/pillars'
+import { PILLAR_KEYS, PILLARS, pillarVar, type PillarKey } from '@/domain/pillars'
 import { addDaysISO } from '@/lib/format'
 import { cn } from '@/lib/cn'
 import { capitalize, longDayFmt, monthFmt, noon, pillarStyle } from '../calendar/shared'
@@ -31,7 +31,7 @@ function useDone(logs: HabitLog[], habits: Habit[]) {
   return useMemo(() => new Map(habits.map((h) => [h.id, doneDates(logs, h.id)])), [logs, habits])
 }
 
-function Nav({ label, onPrev, onNext, prevLabel, nextLabel, extra }: { label: string; onPrev: () => void; onNext: () => void; prevLabel: string; nextLabel: string; extra?: React.ReactNode }) {
+export function Nav({ label, onPrev, onNext, prevLabel, nextLabel, extra }: { label: string; onPrev: () => void; onNext: () => void; prevLabel: string; nextLabel: string; extra?: React.ReactNode }) {
   return (
     <div className="cal-nav">
       <button type="button" className="icon-btn" onClick={onPrev} aria-label={prevLabel}>
@@ -150,7 +150,7 @@ export function DayHabits({ habits, logs, today, date, onDate, onToggle, onEdit 
             <h2 className="card-title">{date === today ? 'Hoje' : 'Neste dia'}</h2>
           </header>
           <div className="flex items-center gap-4">
-            <Ring value={doneToday} max={dueToday.length} />
+            <Ring value={doneToday} max={dueToday.length} pillars={dueToday.filter((h) => done.get(h.id)!.has(date)).map((h) => h.pillar ?? null)} />
             <p className="m-0 text-sm text-muted">
               {dueToday.length === 0
                 ? 'Nenhum hábito com dia marcado.'
@@ -169,14 +169,29 @@ export function DayHabits({ habits, logs, today, date, onDate, onToggle, onEdit 
   )
 }
 
-export function Ring({ value, max }: { value: number; max: number }) {
+/** Anel do dia: um pedaço na cor do pilar de cada hábito feito (sem pilar = cinza-lavanda). */
+export function Ring({ value, max, pillars }: { value: number; max: number; pillars: (PillarKey | null)[] }) {
   const r = 32
   const c = 2 * Math.PI * r
-  const pct = max ? value / max : 0
+  const step = max ? c / max : 0
+  const gap = max > 1 ? 3 : 0
   return (
     <svg viewBox="0 0 80 80" width="88" height="88" role="img" aria-label={`${value} de ${max} feitos`} className="shrink-0">
       <circle cx="40" cy="40" r={r} fill="none" stroke="var(--v-surface-2)" strokeWidth="9" />
-      <circle cx="40" cy="40" r={r} fill="none" stroke="var(--v-brand)" strokeWidth="9" strokeLinecap="round" strokeDasharray={`${pct * c} ${c}`} transform="rotate(-90 40 40)" />
+      {pillars.slice(0, max).map((p, i) => (
+        <circle
+          key={i}
+          cx="40"
+          cy="40"
+          r={r}
+          fill="none"
+          stroke={p ? pillarVar(p) : 'var(--v-no-pillar)'}
+          strokeWidth="9"
+          strokeDasharray={`${Math.max(step - gap, 1)} ${c}`}
+          strokeDashoffset={-i * step}
+          transform="rotate(-90 40 40)"
+        />
+      ))}
       <text x="40" y="45" textAnchor="middle" fontWeight="700" fontSize="16" fill="var(--v-ink)" fontFamily="var(--font-body)">
         {value}/{max}
       </text>
@@ -293,9 +308,11 @@ export function MonthHabits({ habits, logs, today, date, onDate, onToggle, onEdi
       />
       <section className="card min-w-0">
         <div className="mb-2 flex flex-wrap gap-3 text-xs font-semibold text-muted">
-          <span className="inline-flex items-center gap-1.5">
-            <i className="m-cell m-legend is-on" style={pillarStyle('financas')} /> feito (cor do pilar)
-          </span>
+          {legendPillars(habits).map((p) => (
+            <span key={p ?? 'none'} className="inline-flex items-center gap-1.5">
+              <i className="m-cell m-legend is-on" style={pillarStyle(p)} /> {p ? PILLARS[p].name : 'Sem pilar'}
+            </span>
+          ))}
           <span className="inline-flex items-center gap-1.5">
             <i className="m-cell m-legend" /> não feito
           </span>
@@ -364,4 +381,10 @@ export function MonthHabits({ habits, logs, today, date, onDate, onToggle, onEdi
       <p className="m-0 text-xs text-muted">Cada quadradinho é um dia: toque para marcar ou desmarcar. Total = feitos / dias do hábito até hoje (nos de “X vezes”, quantas vezes no mês).</p>
     </div>
   )
+}
+
+/** Pilares dos hábitos mostrados, na ordem dos pilares (sem pilar por último). */
+function legendPillars(habits: Habit[]): (PillarKey | null)[] {
+  const used = new Set(habits.map((h) => h.pillar ?? null))
+  return [...PILLAR_KEYS.filter((k) => used.has(k)), ...(used.has(null) ? [null] : [])]
 }

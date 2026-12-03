@@ -34,7 +34,11 @@ export function parseRule(rrule: string | null | undefined): Rule | null {
   return {
     freq,
     interval: Math.max(1, Number(parts.INTERVAL) || 1),
-    byDay: parts.BYDAY ? parts.BYDAY.split(',').map((d) => DAY_CODES.indexOf(d.slice(-2))).filter((d) => d >= 0) : null,
+    byDay: parts.BYDAY
+      ? parts.BYDAY.split(',')
+          .map((d) => DAY_CODES.indexOf(d.slice(-2)))
+          .filter((d) => d >= 0)
+      : null,
     byMonthDay: parts.BYMONTHDAY ? Number(parts.BYMONTHDAY) || null : null,
     until: until ? `${until[1]}-${until[2]}-${until[3]}` : null,
   }
@@ -44,7 +48,9 @@ const daysBetween = (a: string, b: string) => Math.round((Date.parse(b + 'T00:00
 const ymd = (iso: string) => iso.split('-').map(Number) as [number, number, number]
 
 /** O compromisso acontece nesta data? */
-export function occursOn(item: { date: string; recurrence?: string | null }, iso: string): boolean {
+export function occursOn(item: { date: string; recurrence?: string | null; exdates?: string[] | null }, iso: string): boolean {
+  // datas puladas ("excluir só este dia")
+  if (item.exdates?.includes(iso)) return false
   if (iso === item.date) return true
   const rule = parseRule(item.recurrence)
   if (!rule || iso < item.date || (rule.until && iso > rule.until)) return false

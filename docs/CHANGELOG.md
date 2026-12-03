@@ -69,3 +69,12 @@ Rotas e cabeçalhos para todas as páginas do menu, com páginas provisórias e 
 - Guia: seções de Calendário, Pendências e Hábitos.
 - Testes: 95 unitários + 3 novos ponta a ponta (Calendário, Pendências, Hábitos); 54 ponta a ponta em 3 tamanhos de tela.
 
+## Melhorias — Parte 1 e Parte 2 (aprovadas em 03/12/2026)
+- Calendário: tocar num compromisso, tarefa ou atividade da rotina abre a mini página do item (detalhes, conflitos, check "Feito", Editar, Ver o dia, Excluir). Nos itens que se repetem, Editar e Excluir perguntam "Só este dia" ou "Todos". Check também na visão Mensal. Compromissos ganham check do dia.
+- Lua: anel dourado, nome e horário no dia exato das 4 fases principais; o 1º dia de cada fase fica só na dica.
+- Pendências: "Sem prazo" no diálogo, filtro "Sem prazo" e grupo "Quando der".
+- Hábitos: anel do dia, barras da Evolução e legendas na cor do pilar de cada hábito.
+- Rotina: página nova (menu Organização, depois do Calendário) com abas Diária, Semanal e Mensal, check de cada vez, filtro Espiritual e "Nova atividade" (diária, semanal em dias fixos ou X vezes, mensal em dias do mês ou X vezes). A rotina mensal aparece também na visão Mensal do Calendário. O bloco e o indicador de Rotina do Dashboard levam para a página.
+- Migração `20261207000000_rotina_excecoes.sql` (datas puladas, frequência da rotina, `event_logs`).
+- Guia: seção Rotina; Calendário, Pendências e Hábitos atualizados.
+- Testes: 102 unitários + 3 novos ponta a ponta (Rotina, mini página do item, sem prazo); 63 ponta a ponta em 3 tamanhos de tela.

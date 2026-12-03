@@ -1,8 +1,9 @@
-import { useMemo, useState } from 'react'
+import { useState } from 'react'
 import { useNavigate, useSearch } from '@tanstack/react-router'
 import { CalendarDays, CalendarRange, Clock, Plus } from 'lucide-react'
 import { pageByKey } from '@/config/navigation'
 import { Button } from '@/design-system/components'
+import type { CalendarItem } from '@/domain/calendar'
 import { useCalendarData, useToggleCalendarItem } from '@/domain/calendar-hooks'
 import { todayISO } from '@/lib/format'
 import { PageHeader } from '../common/PageHeader'
@@ -11,6 +12,7 @@ import { DayDialog } from '../day/DayDialog'
 import { MoonDialog } from '../moon/MoonDialog'
 import { DayView } from './DayView'
 import { EventDialog, type EventDraft } from './EventDialog'
+import { ItemDialog, type ItemTarget } from './ItemDialog'
 import { MonthView } from './MonthView'
 import { WeekView } from './WeekView'
 
@@ -48,15 +50,19 @@ export function CalendarPage() {
   const view: CalView = wanted && views.enabled.includes(wanted) ? wanted : (views.enabled[0] ?? 'month')
   const date = search.data ?? today
   const go = (next: { view?: CalView; date?: string }) =>
-    void navigate({ to: '/calendario', search: { visao: VIEW_URL[next.view ?? view], data: next.date ?? date }, replace: true })
+    void navigate({
+      to: '/calendario',
+      search: { visao: VIEW_URL[next.view ?? view], data: next.date ?? date },
+      replace: true,
+    })
 
   const { data } = useCalendarData()
   const toggle = useToggleCalendarItem(data.tasks)
   const [openDay, setOpenDay] = useState<string | null>(null)
   const [moonAt, setMoonAt] = useState<Date | null>(null)
-  const [editingId, setEditingId] = useState<string | null>(null)
   const [draft, setDraft] = useState<EventDraft | null>(null)
-  const editing = useMemo(() => data.events.find((e) => e.id === editingId) ?? null, [data.events, editingId])
+  const [target, setTarget] = useState<ItemTarget | null>(null)
+  const openItem = (item: CalendarItem, d: string) => setTarget({ kind: item.kind, id: item.id, date: d })
 
   const dayOpts = views.optionsOf('day')
   const dayStart = typeof dayOpts.dayStart === 'number' ? dayOpts.dayStart : DAY_START
@@ -70,16 +76,21 @@ export function CalendarPage() {
           <ViewTabs label="Visão do calendário" options={OPTIONS} enabled={views.enabled} value={view} onChange={(v) => go({ view: v })} />
           <div className="ml-auto flex flex-wrap items-center gap-2">
             <ViewsMenu pageLabel="Calendário" options={OPTIONS} enabled={views.enabled} onToggle={views.toggle} />
-            <Button size="sm" onClick={() => setDraft({ date: view === 'month' && date.slice(0, 7) !== today.slice(0, 7) ? `${date.slice(0, 7)}-01` : date })}>
+            <Button
+              size="sm"
+              onClick={() =>
+                setDraft({
+                  date: view === 'month' && date.slice(0, 7) !== today.slice(0, 7) ? `${date.slice(0, 7)}-01` : date,
+                })
+              }
+            >
               <Plus /> Novo compromisso
             </Button>
           </div>
         </div>
 
-        {view === 'month' && <MonthView data={data} date={date} today={today} onDate={(d) => go({ date: d })} onOpenDay={setOpenDay} onOpenMoon={setMoonAt} />}
-        {view === 'week' && (
-          <WeekView data={data} date={date} today={today} onDate={(d) => go({ date: d })} onOpenDay={setOpenDay} onOpenMoon={setMoonAt} onToggle={toggle} onOpenEvent={setEditingId} />
-        )}
+        {view === 'month' && <MonthView data={data} date={date} today={today} onDate={(d) => go({ date: d })} onOpenDay={setOpenDay} onOpenMoon={setMoonAt} onToggle={toggle} onOpenItem={openItem} />}
+        {view === 'week' && <WeekView data={data} date={date} today={today} onDate={(d) => go({ date: d })} onOpenDay={setOpenDay} onOpenMoon={setMoonAt} onToggle={toggle} onOpenItem={openItem} />}
         {view === 'day' && (
           <DayView
             data={data}
@@ -91,23 +102,15 @@ export function CalendarPage() {
             onDate={(d) => go({ date: d })}
             onOpenMoon={setMoonAt}
             onToggle={toggle}
-            onOpenEvent={setEditingId}
+            onOpenItem={openItem}
             onNewAt={(t) => setDraft({ date, startTime: t })}
           />
         )}
       </div>
       <DayDialog date={openDay} onOpenChange={(o) => !o && setOpenDay(null)} />
       {moonAt && <MoonDialog open onOpenChange={(o) => !o && setMoonAt(null)} date={moonAt} />}
-      <EventDialog
-        event={editing}
-        draft={draft}
-        onOpenChange={(o) => {
-          if (!o) {
-            setEditingId(null)
-            setDraft(null)
-          }
-        }}
-      />
+      <EventDialog event={null} draft={draft} onOpenChange={(o) => !o && setDraft(null)} />
+      <ItemDialog target={target} onClose={() => setTarget(null)} onOpenDay={setOpenDay} />
     </>
   )
 }

@@ -1,7 +1,7 @@
 import { forwardRef, type ButtonHTMLAttributes } from 'react'
 import { cn } from '@/lib/cn'
 
-export type ButtonVariant = 'primary' | 'strong' | 'secondary' | 'ghost'
+export type ButtonVariant = 'primary' | 'strong' | 'secondary' | 'ghost' | 'danger'
 
 /** Botão único do app. A aparência acompanha o token "Estilo dos botões". */
 export const Button = forwardRef<HTMLButtonElement, ButtonHTMLAttributes<HTMLButtonElement> & { variant?: ButtonVariant; size?: 'sm' | 'md' }>(

@@ -6,6 +6,7 @@ import { PILLAR_KEYS, PILLARS, type PillarKey } from '@/domain/pillars'
 import { buildRepeat, readRepeat, REPEAT_OPTIONS, type RepeatKind } from '@/domain/tasks'
 import { CalendarViewsPicker } from '../common/CalendarViewsPicker'
 import { WeekdayPicker } from '../common/WeekdayPicker'
+import { dayMonth as dm } from '@/lib/format'
 
 const PILLAR_OPTIONS = [{ value: '', label: 'Sem pilar' }, ...PILLAR_KEYS.map((k) => ({ value: k, label: PILLARS[k].name }))]
 const HHMM = /^\d{2}:\d{2}$/
@@ -13,22 +14,36 @@ const HHMM = /^\d{2}:\d{2}$/
 export type EventDraft = { date: string; startTime?: string }
 
 /** Criar ou editar um compromisso do Calendário. */
-export function EventDialog({ event, draft, onOpenChange }: { event: CalendarEvent | null; draft: EventDraft | null; onOpenChange: (o: boolean) => void }) {
+export function EventDialog({
+  event,
+  draft,
+  occurrence,
+  onOpenChange,
+}: {
+  event: CalendarEvent | null
+  draft: EventDraft | null
+  /** editar "só este dia" de um compromisso que se repete */
+  occurrence?: string | null
+  onOpenChange: (o: boolean) => void
+}) {
   const open = !!event || !!draft
+  const title = event ? (occurrence ? `Editar só ${dm(occurrence)}` : 'Editar compromisso') : 'Novo compromisso'
   return (
-    <Dialog open={open} onOpenChange={onOpenChange} title={event ? 'Editar compromisso' : 'Novo compromisso'}>
-      {open && <Form key={event?.id ?? `${draft?.date}-${draft?.startTime}`} event={event} draft={draft} onDone={() => onOpenChange(false)} />}
+    <Dialog open={open} onOpenChange={onOpenChange} title={title}>
+      {open && (
+        <Form key={event ? `${event.id}-${occurrence ?? ''}` : `${draft?.date}-${draft?.startTime}`} event={event} draft={draft} occurrence={occurrence ?? null} onDone={() => onOpenChange(false)} />
+      )}
     </Dialog>
   )
 }
 
-function Form({ event, draft, onDone }: { event: CalendarEvent | null; draft: EventDraft | null; onDone: () => void }) {
+function Form({ event, draft, occurrence, onDone }: { event: CalendarEvent | null; draft: EventDraft | null; occurrence: string | null; onDone: () => void }) {
   const insert = useInsert('events')
   const update = useUpdate('events')
   const remove = useRemove('events')
   const rep = readRepeat(event?.recurrence, event?.date)
   const [title, setTitle] = useState(event?.title ?? '')
-  const [date, setDate] = useState(event?.date ?? draft?.date ?? '')
+  const [date, setDate] = useState(occurrence ?? event?.date ?? draft?.date ?? '')
   const [allDay, setAllDay] = useState(event?.allDay ?? false)
   const [start, setStart] = useState(event?.startTime ?? draft?.startTime ?? '')
   const [end, setEnd] = useState(event?.endTime ?? '')
@@ -60,7 +75,16 @@ function Form({ event, draft, onDone }: { event: CalendarEvent | null; draft: Ev
       location: location.trim() || null,
       notes: notes.trim() || null,
     }
-    if (event) update.mutate({ id: event.id, patch: data })
+    if (event && occurrence) {
+      // "só este dia": um compromisso avulso nesta data e a série pula o dia
+      insert.mutate({ ...data, recurrence: null, exdates: [] })
+      update.mutate({
+        id: event.id,
+        patch: {
+          exdates: [...new Set([...(event.exdates ?? []), occurrence])],
+        },
+      })
+    } else if (event) update.mutate({ id: event.id, patch: data })
     else insert.mutate(data)
     onDone()
   }
@@ -79,8 +103,12 @@ function Form({ event, draft, onDone }: { event: CalendarEvent | null; draft: Ev
           <TextField label="Fim" type="time" value={end} onChange={(e) => setEnd(e.target.value)} />
         </div>
       )}
-      <SelectField label="Repetir" value={repeat} onChange={(e) => setRepeat(e.target.value as RepeatKind)} options={REPEAT_OPTIONS} />
-      {repeat === 'semanal' && <WeekdayPicker value={weekdays} onChange={setWeekdays} label="Em quais dias" hint="Sem nenhum marcado, repete no mesmo dia da semana da data." />}
+      {occurrence ? (
+        <p className="m-0 text-xs text-muted">Muda só o dia {dm(occurrence)}. Os outros dias continuam como estão.</p>
+      ) : (
+        <SelectField label="Repetir" value={repeat} onChange={(e) => setRepeat(e.target.value as RepeatKind)} options={REPEAT_OPTIONS} />
+      )}
+      {!occurrence && repeat === 'semanal' && <WeekdayPicker value={weekdays} onChange={setWeekdays} label="Em quais dias" hint="Sem nenhum marcado, repete no mesmo dia da semana da data." />}
       <CalendarViewsPicker value={views} onChange={setViews} />
       <TextField label="Local" value={location} onChange={(e) => setLocation(e.target.value)} />
       <TextArea label="Observações" value={notes} onChange={(e) => setNotes(e.target.value)} />
@@ -90,7 +118,7 @@ function Form({ event, draft, onDone }: { event: CalendarEvent | null; draft: Ev
         </p>
       )}
       <div className="flex flex-wrap items-center justify-end gap-2">
-        {event && (
+        {event && !occurrence && (
           <Button
             variant="ghost"
             className="mr-auto"

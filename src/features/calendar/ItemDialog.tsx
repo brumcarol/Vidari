@@ -1,0 +1,203 @@
+import { useMemo, useState, type ReactNode } from 'react'
+import { AlertTriangle, CalendarDays, Pencil, Trash2 } from 'lucide-react'
+import { Button, Checkbox, Dialog, PillarTag } from '@/design-system/components'
+import { LOCALE } from '@/config/locale'
+import { useRemove, useUpdate } from '@/data/hooks'
+import { calendarItemsOn, conflictsOf, layoutDay, type CalendarItem, type CalendarItemKind } from '@/domain/calendar'
+import { useCalendarData, useToggleCalendarItem } from '@/domain/calendar-hooks'
+import { CALENDAR_VIEW_LABELS, CALENDAR_VIEWS, type CalendarView } from '@/domain/entities'
+import { describeHabit } from '@/domain/habits'
+import { routineRepeats } from '@/domain/routine'
+import { AREA_LABELS, isRecurring } from '@/domain/tasks'
+import { dayMonth, todayISO } from '@/lib/format'
+import { parseRule } from '@/lib/recurrence'
+import { HabitDialog } from '../habits/HabitDialog'
+import { TaskDialog } from '../pending/TaskDialog'
+import { RoutineDialog } from '../routine/RoutineDialog'
+import { EventDialog } from './EventDialog'
+
+export type ItemTarget = { kind: CalendarItemKind; id: string; date: string }
+
+const KIND_LABEL: Record<CalendarItemKind, string> = {
+  event: 'Compromisso',
+  task: 'Tarefa',
+  routine: 'Rotina',
+  habit: 'Hábito',
+}
+const whenFmt = new Intl.DateTimeFormat(LOCALE.language, {
+  weekday: 'long',
+  day: 'numeric',
+  month: 'long',
+  timeZone: 'UTC',
+})
+const capitalize = (s: string) => s.charAt(0).toUpperCase() + s.slice(1)
+const viewsText = (v: CalendarView[] | null | undefined) =>
+  (v?.length ? v : [...CALENDAR_VIEWS])
+    .map((x) => CALENDAR_VIEW_LABELS[x])
+    .join(', ')
+    .replace(/, ([^,]*)$/, ' e $1')
+
+type Step = { ask: 'edit' | 'delete' } | { edit: 'all' | 'day' } | null
+
+/**
+ * Mini página de um item do Calendário (compromisso, tarefa, rotina ou hábito):
+ * detalhes, check do dia, Editar, Ver o dia e Excluir.
+ * Nos que se repetem, editar e excluir perguntam: "Só este dia" ou "Todos".
+ */
+export function ItemDialog({ target, onClose, onOpenDay }: { target: ItemTarget | null; onClose: () => void; onOpenDay?: (date: string) => void }) {
+  const { data } = useCalendarData()
+  const toggle = useToggleCalendarItem(data.tasks)
+  const updEvent = useUpdate('events')
+  const updTask = useUpdate('tasks')
+  const updRoutine = useUpdate('routine_blocks')
+  const rmEvent = useRemove('events')
+  const rmTask = useRemove('tasks')
+  const rmRoutine = useRemove('routine_blocks')
+  const [step, setStep] = useState<Step>(null)
+
+  const date = target?.date ?? ''
+  const dayItems = useMemo(() => (target ? calendarItemsOn(data, date, null) : []), [data, date, target])
+  const item = target ? (dayItems.find((i) => i.kind === target.kind && i.id === target.id) ?? null) : null
+  const event = target?.kind === 'event' ? (data.events.find((e) => e.id === target.id) ?? null) : null
+  const task = target?.kind === 'task' ? (data.tasks.find((t) => t.id === target.id) ?? null) : null
+  const block = target?.kind === 'routine' ? (data.routine.find((b) => b.id === target.id) ?? null) : null
+  const habit = target?.kind === 'habit' ? (data.habits.find((h) => h.id === target.id) ?? null) : null
+  const repeats = event ? !!parseRule(event.recurrence) : task ? isRecurring(task) : block ? routineRepeats(block) : false
+
+  const close = () => {
+    setStep(null)
+    onClose()
+  }
+
+  const editing = step && 'edit' in step ? step.edit : null
+  const occurrence = editing === 'day' ? date : null
+  if (editing) {
+    const done = (o: boolean) => !o && close()
+    if (event) return <EventDialog event={event} draft={null} occurrence={occurrence} onOpenChange={done} />
+    if (task) return <TaskDialog task={task} draft={null} occurrence={occurrence} onOpenChange={done} />
+    if (block) return <RoutineDialog block={block} draft={null} occurrence={occurrence} onOpenChange={done} />
+    if (habit) return <HabitDialog habit={habit} creating={false} onOpenChange={done} />
+  }
+
+  const remove = (scope: 'day' | 'all') => {
+    const skip = (list: string[] | undefined) => [...new Set([...(list ?? []), date])]
+    if (event) {
+      if (scope === 'day') updEvent.mutate({ id: event.id, patch: { exdates: skip(event.exdates) } })
+      else rmEvent.mutate(event, 'Compromisso excluído')
+    } else if (task) {
+      if (scope === 'day') updTask.mutate({ id: task.id, patch: { exdates: skip(task.exdates) } })
+      else rmTask.mutate(task, 'Tarefa excluída')
+    } else if (block) {
+      if (scope === 'day') updRoutine.mutate({ id: block.id, patch: { exdates: skip(block.exdates) } })
+      else rmRoutine.mutate(block, 'Atividade excluída')
+    }
+    close()
+  }
+  const onEdit = () => (repeats ? setStep({ ask: 'edit' }) : setStep({ edit: 'all' }))
+  const onDelete = () => (repeats ? setStep({ ask: 'delete' }) : remove('all'))
+
+  const open = !!target && !!item
+  const asking = step && 'ask' in step ? step.ask : null
+  return (
+    <Dialog open={open} onOpenChange={(o) => !o && close()} title={item?.title ?? ''}>
+      {item && target && (
+        <div className="flex flex-col gap-4 text-sm">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="item-kind">{KIND_LABEL[item.kind]}</span>
+            {item.pillar && <PillarTag pillar={item.pillar} />}
+          </div>
+          <dl className="item-facts">
+            <Fact label="Quando">
+              {capitalize(whenFmt.format(new Date(date + 'T12:00:00Z')))}
+              {item.start ? ` · ${item.start}${item.end ? `–${item.end}` : ''}` : event?.allDay ? ' · dia todo' : ''}
+            </Fact>
+            {repeatText(item, habit ? describeHabit(habit) : null) && <Fact label="Repete">{repeatText(item, habit ? describeHabit(habit) : null)}</Fact>}
+            {task && <Fact label="Página">{AREA_LABELS[task.area]}</Fact>}
+            {event?.location && <Fact label="Local">{event.location}</Fact>}
+            {(event || task) && <Fact label="Aparece em">{viewsText(event?.views ?? task?.views)}</Fact>}
+            {(event?.notes || task?.notes) && <Fact label="Observações">{event?.notes ?? task?.notes}</Fact>}
+          </dl>
+          <Conflicts item={item} items={dayItems} />
+          <div className="item-done">
+            <Checkbox checked={item.done} onChange={(v) => toggle(item, date, v)} label={date === todayISO() ? 'Feito hoje' : `Feito em ${dayMonth(date)}`} />
+            <span aria-hidden="true">{date === todayISO() ? 'Feito hoje' : `Feito em ${dayMonth(date)}`}</span>
+          </div>
+
+          {asking ? (
+            <div className="scope-ask" role="group" aria-label={asking === 'edit' ? 'Editar quais dias' : 'Excluir quais dias'}>
+              <p className="m-0 font-semibold">{asking === 'edit' ? 'Editar' : 'Excluir'} só este dia ou todos?</p>
+              <div className="flex flex-wrap gap-2">
+                <Button variant="secondary" onClick={() => (asking === 'edit' ? setStep({ edit: 'day' }) : remove('day'))}>
+                  Só este dia ({dayMonth(date)})
+                </Button>
+                <Button variant={asking === 'delete' ? 'danger' : 'primary'} onClick={() => (asking === 'edit' ? setStep({ edit: 'all' }) : remove('all'))}>
+                  Todos
+                </Button>
+                <Button variant="ghost" onClick={() => setStep(null)}>
+                  Voltar
+                </Button>
+              </div>
+            </div>
+          ) : (
+            <div className="flex flex-wrap items-center gap-2">
+              <Button onClick={onEdit}>
+                <Pencil /> {habit ? 'Editar hábito' : 'Editar'}
+              </Button>
+              {onOpenDay && (
+                <Button
+                  variant="secondary"
+                  onClick={() => {
+                    close()
+                    onOpenDay(date)
+                  }}
+                >
+                  <CalendarDays /> Ver o dia
+                </Button>
+              )}
+              {!habit && (
+                <Button variant="danger" className="ml-auto" onClick={onDelete}>
+                  <Trash2 /> Excluir
+                </Button>
+              )}
+            </div>
+          )}
+        </div>
+      )}
+    </Dialog>
+  )
+}
+
+function repeatText(item: CalendarItem, habitRule: string | null) {
+  if (habitRule) return habitRule
+  const parts = item.origin.split(' · ')
+  return parts.length > 1 ? parts.slice(1).join(' · ') : null
+}
+
+function Fact({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <div className="item-fact">
+      <dt>{label}</dt>
+      <dd>{children}</dd>
+    </div>
+  )
+}
+
+function Conflicts({ item, items }: { item: CalendarItem; items: CalendarItem[] }) {
+  const list = conflictsOf(layoutDay(items)).filter((c) => c.a.key === item.key || c.b.key === item.key)
+  if (!list.length) return null
+  return (
+    <p className="item-conflict" role="note">
+      <AlertTriangle aria-hidden="true" />
+      <span>
+        Conflita com{' '}
+        {list
+          .map((c) => {
+            const o = c.a.key === item.key ? c.b : c.a
+            return `${o.title} (${o.start}${o.end ? `–${o.end}` : ''})`
+          })
+          .join(', ')}
+        .
+      </span>
+    </p>
+  )
+}

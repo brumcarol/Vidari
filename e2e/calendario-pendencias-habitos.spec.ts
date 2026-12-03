@@ -18,11 +18,11 @@ test('calendário: visão diária com conflito, mensal com fases da Lua e escolh
 
   await page.getByRole('tab', { name: 'Mensal' }).click()
   await expect(page.getByRole('heading', { name: 'Fases da Lua no mês' })).toBeVisible()
-  // o 1º dia de cada fase é anunciado no próprio dia
-  expect(await page.getByRole('button', { name: /, começa / }).count()).toBeGreaterThan(0)
+  // o dia exato de cada fase principal é anunciado no próprio dia, com o horário
+  expect(await page.getByRole('button', { name: /, (Lua nova|Lua cheia|Quarto crescente|Quarto minguante) às \d{2}:\d{2}/ }).count()).toBeGreaterThan(2)
 
   await page.getByRole('button', { name: 'Escolher as visualizações desta página' }).click()
-  await page.getByRole('checkbox', { name: 'Semanal' }).uncheck()
+  await page.getByRole('checkbox', { name: 'Semanal', exact: true }).uncheck()
   await page.keyboard.press('Escape')
   await expect(page.getByRole('tab', { name: 'Semanal' })).toHaveCount(0)
   await page.reload()

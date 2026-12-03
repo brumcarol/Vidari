@@ -31,7 +31,7 @@ export function DaySummary() {
 
   return (
     <section aria-label="Resumo do dia" className="mb-5 grid grid-cols-2 gap-2 min-[30rem]:grid-cols-3 tablet:grid-cols-4 desktop:grid-cols-7">
-      <Indicator to="/calendario" search={{ visao: 'dia', data: today }} icon="sunrise" label="Rotina" value={routine.items.length - rDone} unit="pendentes" sub={<Done n={rDone} />} />
+      <Indicator to="/rotina" icon="sunrise" label="Rotina" value={routine.items.length - rDone} unit="pendentes" sub={<Done n={rDone} />} />
       <Indicator to="/calendario" icon="calendar" label="Agenda" value={events.length} unit={events.length === 1 ? 'compromisso' : 'compromissos'} />
       <Indicator to="/pendencias" icon="list-todo" label="Pendências" value={openIn('pendencias').length} unit="pendentes" sub={<Late n={lateIn('pendencias')} />} />
       <Indicator to="/casa" icon="house" label="Casa" value={openIn('casa').length} unit="pendentes" sub={<Late n={lateIn('casa')} />} />

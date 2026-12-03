@@ -1,8 +1,8 @@
-import { describeRule } from '@/lib/recurrence'
-import type { CalendarEvent, CalendarView, Habit, HabitLog, RoutineBlock, RoutineLog, Task, TaskLog } from './entities'
+import type { CalendarEvent, CalendarView, EventLog, Habit, HabitLog, RoutineBlock, RoutineLog, Task, TaskLog } from './entities'
 import type { PillarKey } from './pillars'
 import { eventsOn, routineAppliesOn } from './day'
 import { describeHabit, habitDueOn } from './habits'
+import { describeRoutine, routineFrequencyOf } from './routine'
 import { AREA_LABELS, describeRepeat, taskDoneOn, taskOccursOn, taskShowsIn } from './tasks'
 
 /**
@@ -10,7 +10,7 @@ import { AREA_LABELS, describeRepeat, taskDoneOn, taskOccursOn, taskShowsIn } fr
  *  • compromissos (events), conforme as visões escolhidas em cada um;
  *  • tarefas com prazo de todas as páginas (Casa, Beleza, Finanças…), inclusive as que se repetem,
  *    conforme as visões escolhidas em cada tarefa;
- *  • na semanal e na diária, a rotina e os hábitos com dias fixos.
+ *  • a rotina (a do mês também na mensal) e, na semanal e na diária, os hábitos com dias fixos.
  */
 export type CalendarItemKind = 'event' | 'task' | 'routine' | 'habit'
 
@@ -24,7 +24,7 @@ export interface CalendarItem {
   end: string | null
   /** de onde vem, ex.: "Casa · toda terça" */
   origin: string
-  /** pode receber check (tarefas, rotina e hábitos) */
+  /** pode receber check (todos os tipos) */
   checkable: boolean
   done: boolean
   /** registro existente de conclusão do dia (rotina/hábito/tarefa repetida) */
@@ -33,6 +33,7 @@ export interface CalendarItem {
 
 export interface CalendarData {
   events: CalendarEvent[]
+  eventLogs: EventLog[]
   tasks: Task[]
   taskLogs: TaskLog[]
   routine: RoutineBlock[]
@@ -47,6 +48,7 @@ const withRule = (base: string, rule: string | null) => (rule ? `${base} · ${ru
 export function calendarItemsOn(data: CalendarData, iso: string, view: CalendarView | null): CalendarItem[] {
   const out: CalendarItem[] = []
   for (const e of eventsOn(data.events, iso, view ?? undefined)) {
+    const log = data.eventLogs.find((l) => l.eventId === e.id && l.date === iso) ?? null
     out.push({
       key: `e:${e.id}`,
       kind: 'event',
@@ -55,10 +57,10 @@ export function calendarItemsOn(data: CalendarData, iso: string, view: CalendarV
       pillar: e.pillar ?? null,
       start: e.allDay ? null : (e.startTime ?? null),
       end: e.allDay ? null : (e.endTime ?? null),
-      origin: withRule('Compromisso', describeRule(e.recurrence)),
-      checkable: false,
-      done: false,
-      logId: null,
+      origin: withRule('Compromisso', describeRepeat({ recurrence: e.recurrence, dueDate: e.date })),
+      checkable: true,
+      done: !!log?.done,
+      logId: log?.id ?? null,
     })
   }
   for (const t of data.tasks) {
@@ -78,24 +80,25 @@ export function calendarItemsOn(data: CalendarData, iso: string, view: CalendarV
       logId: log?.id ?? null,
     })
   }
+  for (const b of data.routine) {
+    // a rotina do mês aparece também na visão mensal; a diária e a semanal, na semanal e na diária
+    if (!routineAppliesOn(b, iso) || (view === 'mes' && routineFrequencyOf(b) !== 'mensal')) continue
+    const log = data.routineLogs.find((l) => l.routineBlockId === b.id && l.date === iso) ?? null
+    out.push({
+      key: `r:${b.id}`,
+      kind: 'routine',
+      id: b.id,
+      title: b.title,
+      pillar: b.pillar ?? null,
+      start: b.startTime ?? null,
+      end: b.endTime ?? null,
+      origin: `Rotina · ${describeRoutine(b)}`,
+      checkable: true,
+      done: !!log?.done,
+      logId: log?.id ?? null,
+    })
+  }
   if (view !== 'mes') {
-    for (const b of data.routine) {
-      if (!routineAppliesOn(b, iso)) continue
-      const log = data.routineLogs.find((l) => l.routineBlockId === b.id && l.date === iso) ?? null
-      out.push({
-        key: `r:${b.id}`,
-        kind: 'routine',
-        id: b.id,
-        title: b.title,
-        pillar: b.pillar ?? null,
-        start: b.startTime,
-        end: b.endTime ?? null,
-        origin: 'Rotina',
-        checkable: true,
-        done: !!log?.done,
-        logId: log?.id ?? null,
-      })
-    }
     for (const h of data.habits) {
       // só hábitos com dias fixos: os de todo dia ficam na página Hábitos e na mini página do dia
       if (h.archived || h.weekdays.length === 0 || !habitDueOn(h, iso)) continue
@@ -146,7 +149,14 @@ export function layoutDay(items: CalendarItem[]): TimedItem[] {
     .map((item) => {
       const start = toMinutes(item.start!)
       const endRaw = item.end ? toMinutes(item.end) : start + DEFAULT_DURATION
-      return { item, start, end: Math.max(endRaw, start + 15), col: 0, cols: 1, conflict: false }
+      return {
+        item,
+        start,
+        end: Math.max(endRaw, start + 15),
+        col: 0,
+        cols: 1,
+        conflict: false,
+      }
     })
     .sort((a, b) => a.start - b.start || b.end - a.end)
   // grupos de itens que se encostam no tempo
@@ -190,14 +200,23 @@ export function conflictsOf(timed: TimedItem[]): Conflict[] {
     for (let j = i + 1; j < timed.length; j++) {
       const x = timed[i]!
       const y = timed[j]!
-      if (x.start < y.end && y.start < x.end) out.push({ a: x.item, b: y.item, from: Math.max(x.start, y.start), to: Math.min(x.end, y.end) })
+      if (x.start < y.end && y.start < x.end)
+        out.push({
+          a: x.item,
+          b: y.item,
+          from: Math.max(x.start, y.start),
+          to: Math.min(x.end, y.end),
+        })
     }
   return out
 }
 
 /** Horários livres dentro do dia (entre o início e o fim escolhidos), com pelo menos `min` minutos. */
 export function freeSlots(timed: TimedItem[], dayStart: number, dayEnd: number, min = 30): { from: number; to: number }[] {
-  const busy = timed.map((t) => [Math.max(t.start, dayStart), Math.min(t.end, dayEnd)] as const).filter(([a, b]) => b > a).sort((a, b) => a[0] - b[0])
+  const busy = timed
+    .map((t) => [Math.max(t.start, dayStart), Math.min(t.end, dayEnd)] as const)
+    .filter(([a, b]) => b > a)
+    .sort((a, b) => a[0] - b[0])
   const out: { from: number; to: number }[] = []
   let cursor = dayStart
   for (const [a, b] of busy) {

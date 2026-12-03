@@ -1,4 +1,4 @@
-import type { CalendarEvent, EntityLink, Goal, Habit, HabitLog, Project, RoutineBlock, RoutineLog, SpiritualConnection, SpiritualType, Task, TaskLog } from '@/domain/entities'
+import type { CalendarEvent, EntityLink, EventLog, Goal, Habit, HabitLog, Project, RoutineBlock, RoutineLog, SpiritualConnection, SpiritualType, Task, TaskLog } from '@/domain/entities'
 import type { Palette } from '@/design-system/theme/types'
 import type { AppearanceLayer } from '@/design-system/theme/types'
 import type { SavedView } from '@/views/types'
@@ -25,6 +25,7 @@ export interface CollectionMap {
   spiritual_types: SpiritualType
   palettes: Palette
   task_logs: TaskLog
+  event_logs: EventLog
 }
 export type CollectionName = keyof CollectionMap
 export type RecordOf<C extends CollectionName> = CollectionMap[C]
@@ -50,4 +51,5 @@ export const COLLECTION_TABLES: Record<CollectionName, string> = {
   spiritual_types: 'spiritual_types',
   palettes: 'palettes',
   task_logs: 'task_logs',
+  event_logs: 'event_logs',
 }

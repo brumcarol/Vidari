@@ -35,7 +35,7 @@ export function DayView({
   onDate,
   onOpenMoon,
   onToggle,
-  onOpenEvent,
+  onOpenItem,
   onNewAt,
 }: {
   data: CalendarData
@@ -47,7 +47,7 @@ export function DayView({
   onDate: (iso: string) => void
   onOpenMoon: (at: Date) => void
   onToggle: (item: CalendarItem, date: string, done: boolean) => void
-  onOpenEvent: (id: string) => void
+  onOpenItem: (item: CalendarItem, date: string) => void
   onNewAt: (time: string) => void
 }) {
   const items = useMemo(() => calendarItemsOn(data, date, 'dia'), [data, date])
@@ -82,7 +82,7 @@ export function DayView({
           </button>
           <span className="cal-nav-extra inline-flex items-center gap-1.5 text-xs font-semibold text-muted">
             <MoonMark moon={moon} size="md" onOpen={() => onOpenMoon(moon.exact?.at ?? new Date(date + 'T12:00:00-03:00'))} />
-            {moon.isStart ? `1º dia: ${moon.name}` : moon.name} · {moon.illumination}%
+            {moon.exact ? `${moon.exact.name} às ${formatTime(moon.exact.at)}` : moon.name} · {moon.illumination}%
           </span>
           {date !== today && (
             <button type="button" className="btn btn-secondary btn-sm" onClick={() => onDate(today)}>
@@ -105,7 +105,15 @@ export function DayView({
             </div>
           ))}
           {HOURS.filter((h) => h >= fromH && h < toH).map((h) => (
-            <button key={`n${h}`} type="button" className="tl-slot" style={{ top: y(h * 60), height: HOUR }} onClick={() => onNewAt(`${String(h).padStart(2, '0')}:00`)} aria-label={`Novo compromisso às ${h}h`} tabIndex={-1} />
+            <button
+              key={`n${h}`}
+              type="button"
+              className="tl-slot"
+              style={{ top: y(h * 60), height: HOUR }}
+              onClick={() => onNewAt(`${String(h).padStart(2, '0')}:00`)}
+              aria-label={`Novo compromisso às ${h}h`}
+              tabIndex={-1}
+            />
           ))}
           {free.map((f) => (
             <div key={f.from} className="tl-free" style={{ top: y(f.from) + 2, height: y(f.to) - y(f.from) - 4 }}>
@@ -119,17 +127,19 @@ export function DayView({
               <div
                 key={it.key}
                 className={cn('tl-item', it.done && 'is-done', t.conflict && 'is-conflict', h < 44 && 'is-short')}
-                style={{ ...pillarStyle(it.pillar), top: y(t.start) + 1, height: h, left: `calc(var(--tl-left) + (100% - var(--tl-left)) * ${t.col} / ${t.cols})`, width: `calc((100% - var(--tl-left)) / ${t.cols} - 4px)` }}
+                style={{
+                  ...pillarStyle(it.pillar),
+                  top: y(t.start) + 1,
+                  height: h,
+                  left: `calc(var(--tl-left) + (100% - var(--tl-left)) * ${t.col} / ${t.cols})`,
+                  width: `calc((100% - var(--tl-left)) / ${t.cols} - 4px)`,
+                }}
               >
                 {it.checkable && <Checkbox checked={it.done} onChange={(v) => onToggle(it, date, v)} label={`Concluir: ${it.title}`} />}
                 <span className="flex min-w-0 flex-col">
-                  {it.kind === 'event' ? (
-                    <button type="button" className="tl-item-title text-left" onClick={() => onOpenEvent(it.id)}>
-                      {it.title}
-                    </button>
-                  ) : (
-                    <span className="tl-item-title">{it.title}</span>
-                  )}
+                  <button type="button" className="tl-item-title text-left" onClick={() => onOpenItem(it, date)}>
+                    {it.title}
+                  </button>
                   <span className="tl-item-meta">
                     {fromMinutes(t.start)}
                     {it.end ? `–${it.end}` : ''} · {it.origin}
@@ -171,7 +181,9 @@ export function DayView({
                 <div key={it.key} className={cn('week-item', it.done && 'is-done')} style={pillarStyle(it.pillar)}>
                   {it.checkable ? <Checkbox checked={it.done} onChange={(v) => onToggle(it, date, v)} label={`Concluir: ${it.title}`} /> : <span className="week-item-dot" aria-hidden="true" />}
                   <span className="flex min-w-0 flex-col">
-                    <span className="week-item-title">{it.title}</span>
+                    <button type="button" className="week-item-title text-left" onClick={() => onOpenItem(it, date)}>
+                      {it.title}
+                    </button>
                     <span className="text-[0.6875rem] text-muted">{it.origin}</span>
                   </span>
                 </div>
@@ -180,7 +192,8 @@ export function DayView({
           )}
         </section>
         <p className="m-0 text-xs text-muted">
-          A visão diária junta compromissos, rotina, hábitos de dias fixos e tarefas de todas as páginas marcadas para aparecer no diário. Itens sem horário de fim contam como {30} minutos. Toque num horário vazio para criar um compromisso.
+          A visão diária junta compromissos, rotina, hábitos de dias fixos e tarefas de todas as páginas marcadas para aparecer no diário. Itens sem horário de fim contam como {30} minutos. Toque num
+          horário vazio para criar um compromisso.
         </p>
       </aside>
     </div>

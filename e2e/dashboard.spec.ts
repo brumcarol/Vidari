@@ -12,10 +12,12 @@ const indicator = (page: Page, label: string) => page.getByRole('link', { name: 
 /** Dia da semana de hoje no fuso do app (0 = domingo). A "Academia (exemplo)" é seg, qua e sex. */
 const weekdayBR = () => ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].indexOf(new Intl.DateTimeFormat('en-US', { weekday: 'short', timeZone: 'America/Sao_Paulo' }).format(new Date()))
 const habitsToday = () => 3 + ([1, 3, 5].includes(weekdayBR()) ? 1 : 0)
+/** Rotina de hoje: as 3 diárias + a "Feira (exemplo)", que é aos sábados. */
+const routineToday = () => 3 + (weekdayBR() === 6 ? 1 : 0)
 
 test('indicadores vêm dos dados reais e atualizam ao concluir', async ({ page }) => {
   await withDemo(page)
-  await expect(indicator(page, 'Rotina')).toHaveAccessibleName('Rotina: 3 pendentes')
+  await expect(indicator(page, 'Rotina')).toHaveAccessibleName(`Rotina: ${routineToday()} pendentes`)
   await expect(indicator(page, 'Agenda')).toHaveAccessibleName(/Agenda: 3 compromissos/) // aula e reunião de hoje + terapia semanal
   await expect(indicator(page, 'Pendências')).toHaveAccessibleName('Pendências: 3 pendentes')
   await expect(indicator(page, 'Casa')).toHaveAccessibleName('Casa: 2 pendentes')
@@ -24,7 +26,7 @@ test('indicadores vêm dos dados reais e atualizam ao concluir', async ({ page }
   await expect(indicator(page, 'Conexão espiritual')).toHaveAccessibleName('Conexão espiritual: 0 registros hoje')
 
   await page.getByRole('checkbox', { name: 'Concluir: Estudos (exemplo)' }).click()
-  await expect(indicator(page, 'Rotina')).toHaveAccessibleName('Rotina: 2 pendentes')
+  await expect(indicator(page, 'Rotina')).toHaveAccessibleName(`Rotina: ${routineToday() - 1} pendentes`)
   await page.getByRole('checkbox', { name: 'Marcar hábito: Leitura (exemplo)' }).click()
   await expect(indicator(page, 'Hábitos')).toHaveAccessibleName(`Hábitos: ${habitsToday() - 1} a fazer`)
   await page.getByRole('checkbox', { name: 'Concluir: Regar as plantas (exemplo)' }).click()

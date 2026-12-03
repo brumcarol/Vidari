@@ -1,4 +1,4 @@
-import { useMemo } from 'react'
+import { useMemo, useState } from 'react'
 import { Link } from '@tanstack/react-router'
 import { Checkbox, Dialog, ItemRow, StatusBadge } from '@/design-system/components'
 import { MoonPhaseIcon } from '@/design-system/icons/ornaments'
@@ -12,8 +12,14 @@ import { effectiveStatus } from '@/domain/statuses'
 import { formatTime, todayISO, toISODateInTZ } from '@/lib/format'
 import { moonDay, moonDayLabel, principalPhasesBetween } from '@/lib/moon'
 import type { ReactNode } from 'react'
+import { ItemDialog, type ItemTarget } from '../calendar/ItemDialog'
 
-const titleFmt = new Intl.DateTimeFormat(LOCALE.language, { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' })
+const titleFmt = new Intl.DateTimeFormat(LOCALE.language, {
+  weekday: 'long',
+  day: 'numeric',
+  month: 'long',
+  timeZone: 'UTC',
+})
 
 /** Mini página do dia: tudo daquela data, com check no que foi feito. */
 export function DayDialog({ date, onOpenChange }: { date: string | null; onOpenChange: (o: boolean) => void }) {
@@ -43,12 +49,17 @@ function DayContent({ date }: { date: string }) {
       data.habits
         .filter((h) => !h.archived && habitDueOn(h, date))
         .sort((a, b) => a.position - b.position)
-        .map((h) => ({ habit: h, log: data.habitLogs.find((l) => l.habitId === h.id && l.date === date) ?? null })),
+        .map((h) => ({
+          habit: h,
+          log: data.habitLogs.find((l) => l.habitId === h.id && l.date === date) ?? null,
+        })),
     [data.habits, data.habitLogs, date],
   )
   const exact = useMemo(() => principalPhasesBetween(date, date, toISODateInTZ), [date])
   const moon = moonDay(date, exact)
   const future = date > today
+  const [target, setTarget] = useState<ItemTarget | null>(null)
+  const open = (i: CalendarItem) => setTarget({ kind: i.kind, id: i.id, date })
 
   return (
     <div className="flex flex-col gap-4 text-sm">
@@ -59,7 +70,7 @@ function DayContent({ date }: { date: string }) {
         {events.map((e) => (
           <ItemRow key={e.key} pillar={e.pillar}>
             <span className="item-meta min-w-[4.5rem] shrink-0 whitespace-nowrap">{timeOf(e) || 'Dia todo'}</span>
-            <span className="item-title">{e.title}</span>
+            <ItemTitle item={e} onOpen={open} />
             {e.origin !== 'Compromisso' && <span className="item-meta">{e.origin.replace('Compromisso · ', '')}</span>}
           </ItemRow>
         ))}
@@ -72,7 +83,7 @@ function DayContent({ date }: { date: string }) {
             <ItemRow key={i.key} pillar={i.pillar} done={i.done}>
               <Checkbox checked={i.done} onChange={(v) => toggle(i, date, v)} label={`Concluir: ${i.title}`} />
               {i.start && <span className="item-meta w-11">{i.start}</span>}
-              <span className="item-title">{i.title}</span>
+              <ItemTitle item={i} onOpen={open} />
               <span className="item-meta">{i.origin}</span>
               {status === 'atrasado' && <StatusBadge status={status} />}
             </ItemRow>
@@ -84,7 +95,7 @@ function DayContent({ date }: { date: string }) {
           <ItemRow key={i.key} pillar={i.pillar} done={i.done}>
             <Checkbox checked={i.done} onChange={(v) => toggle(i, date, v)} label={`Concluir: ${i.title}`} />
             <span className="item-meta w-11">{i.start}</span>
-            <span className="item-title">{i.title}</span>
+            <ItemTitle item={i} onOpen={open} />
           </ItemRow>
         ))}
       </Section>
@@ -117,6 +128,7 @@ function DayContent({ date }: { date: string }) {
       <Link to="/calendario" search={{ visao: 'dia', data: date }} className="self-end text-sm text-brand no-underline hover:underline">
         Abrir no Calendário
       </Link>
+      <ItemDialog target={target} onClose={() => setTarget(null)} />
     </div>
   )
 }
@@ -127,5 +139,13 @@ function Section({ title, empty, count, children }: { title: string; empty: stri
       <h3 className="mb-1 mt-0 text-[0.8125rem] font-semibold text-muted">{title}</h3>
       {count === 0 ? <p className="m-0 text-muted">{empty}</p> : children}
     </section>
+  )
+}
+
+function ItemTitle({ item, onOpen }: { item: CalendarItem; onOpen: (i: CalendarItem) => void }) {
+  return (
+    <button type="button" className="item-title item-title-btn" onClick={() => onOpen(item)}>
+      {item.title}
+    </button>
   )
 }
