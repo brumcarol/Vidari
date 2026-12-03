@@ -31,13 +31,12 @@ export const WIDGETS: WidgetDef[] = [
   { id: 'beleza', label: 'Beleza', width: 'third', component: () => <TaskListWidget title="Beleza" icon="sparkles" areas={['beleza']} to="/pilares/beleza" empty="Nenhum cuidado pendente" ornament="blossom" limit={5} /> },
   { id: 'metas', label: 'Metas e projetos', width: 'third', component: GoalsWidget },
   { id: 'minicalendario', label: 'Mini calendário', width: 'third', component: MiniCalendarWidget },
-  { id: 'pilares', label: 'Resumo dos pilares', width: 'full', component: PillarsWidget },
+  { id: 'pilares', label: 'Pilares da vida (atalhos)', width: 'full', component: PillarsWidget },
 ]
 
 /** Ordem padrão: 1ª linha rotina+hábitos · 2ª agenda+pendências · 3ª casa+beleza+metas · 4ª mini calendário. */
 export const DEFAULT_LAYOUT: WidgetPlacement[] = WIDGETS.map((w) => ({
   widgetId: w.id,
-  // fora da nova composição; continua disponível em "Organizar blocos"
-  visible: w.id !== 'pilares',
+  visible: true,
   size: w.width,
 }))

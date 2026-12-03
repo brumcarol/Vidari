@@ -296,3 +296,10 @@ h1, h2, h3, .font-display { font-family: var(--font-display, Georgia, serif); }
 }
 [data-card='etereo'] .indicator:hover { background: color-mix(in srgb, var(--v-brand) 9%, var(--v-surface)); }
 [data-card='etereo'] .indicator[style*='--p']::before { top: .8rem; bottom: .8rem; left: .25rem; border-radius: 3px; }
+
+/* mini calendário: Lua em todos os dias, logo abaixo do número */
+.minical-cell { display: flex; flex-direction: column; align-items: center; gap: 1px; padding-bottom: .2rem; }
+.minical-moon { position: static; padding: 2px; color: var(--v-ornament); opacity: .9; }
+.minical-moon svg { width: .875rem; height: .875rem; display: block; }
+.minical-moon.is-principal { opacity: 1; box-shadow: 0 0 0 1px color-mix(in srgb, var(--v-ornament) 55%, transparent); }
+.minical-moon:hover { opacity: 1; }

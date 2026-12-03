@@ -35,7 +35,8 @@ export function MoonPhaseIcon({ phase, className, southern = LOCALE.southernHemi
   const c = 20
   const rx = Math.abs(Math.cos(2 * Math.PI * phase)) * r
   const waxing = phase < 0.5
-  const crescent = phase % 0.5 < 0.25
+  // crescente/minguante finas (menos da metade iluminada) × gibosas
+  const crescent = waxing ? phase < 0.25 : phase > 0.75
   const lit = waxing
     ? `M${c} ${c - r}A${r} ${r} 0 0 1 ${c} ${c + r}A${rx} ${r} 0 0 ${crescent ? 0 : 1} ${c} ${c - r}Z`
     : `M${c} ${c - r}A${r} ${r} 0 0 0 ${c} ${c + r}A${rx} ${r} 0 0 ${crescent ? 1 : 0} ${c} ${c - r}Z`

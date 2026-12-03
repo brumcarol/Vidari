@@ -15,7 +15,10 @@ export function sizeOf(w: WidgetPlacement): WidgetSize {
 export function resolveLayout(saved: WidgetPlacement[] | undefined): WidgetPlacement[] {
   if (!saved) return DEFAULT_LAYOUT
   const isLegacy = !saved.some((w) => w.widgetId === 'minicalendario')
-  const base = isLegacy ? DEFAULT_LAYOUT.map((d) => ({ ...d, visible: saved.find((w) => w.widgetId === d.widgetId)?.visible ?? d.visible })) : saved.map((w) => ({ ...w, size: sizeOf(w) }))
+  // layouts da 1ª versão de teste (ainda com "Próximos acontecimentos") voltam a mostrar o resumo dos pilares
+  const fromFirstPreview = saved.some((w) => w.widgetId === 'proximos')
+  const base0 = isLegacy ? DEFAULT_LAYOUT.map((d) => ({ ...d, visible: saved.find((w) => w.widgetId === d.widgetId)?.visible ?? d.visible })) : saved.map((w) => ({ ...w, size: sizeOf(w) }))
+  const base = fromFirstPreview ? base0.map((w) => (w.widgetId === 'pilares' ? { ...w, visible: true } : w)) : base0
   const known = new Set(base.map((w) => w.widgetId))
   return [
     ...base.filter((w) => WIDGETS.some((d) => d.id === w.widgetId)),

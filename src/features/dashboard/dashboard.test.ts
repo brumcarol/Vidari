@@ -30,6 +30,16 @@ describe('layout do Dashboard', () => {
     expect(out.find((w) => w.widgetId === 'casa')!.visible).toBe(false)
     expect(out.find((w) => w.widgetId === 'pilares')!.visible).toBe(true)
   })
+  it('layout da 1ª versão de teste volta a mostrar os pilares e descarta Próximos', () => {
+    const saved = [
+      { widgetId: 'minicalendario', visible: true, size: 'third' as const },
+      { widgetId: 'proximos', visible: true, size: 'wide' as const },
+      { widgetId: 'pilares', visible: false, size: 'full' as const },
+    ]
+    const out = resolveLayout(saved)
+    expect(out.find((w) => w.widgetId === 'pilares')!.visible).toBe(true)
+    expect(out.some((w) => w.widgetId === 'proximos')).toBe(false)
+  })
   it('layout novo é respeitado como salvo', () => {
     const saved = [...DEFAULT_LAYOUT].reverse()
     expect(resolveLayout(saved).map((w) => w.widgetId)).toEqual(saved.map((w) => w.widgetId))

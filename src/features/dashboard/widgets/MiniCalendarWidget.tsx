@@ -6,7 +6,7 @@ import { MoonPhaseIcon } from '@/design-system/icons/ornaments'
 import { LOCALE } from '@/config/locale'
 import { eventsOn } from '@/domain/day'
 import { addDaysISO, todayISO, toISODateInTZ, weekdayOfISO } from '@/lib/format'
-import { principalPhasesBetween } from '@/lib/moon'
+import { moonIllumination, moonPhase, moonPhaseName, principalPhasesBetween } from '@/lib/moon'
 import { cn } from '@/lib/cn'
 import { DayDialog } from '@/features/day/DayDialog'
 import { MoonDialog } from '@/features/moon/MoonDialog'
@@ -16,7 +16,7 @@ const longFmt = new Intl.DateTimeFormat(LOCALE.language, { weekday: 'long', day:
 const WEEK = ['D', 'S', 'T', 'Q', 'Q', 'S', 'S']
 const PHASE_FRACTION = { 'Lua nova': 0, 'Quarto crescente': 0.25, 'Lua cheia': 0.5, 'Quarto minguante': 0.75 } as const
 
-/** Mini calendário mensal: dias com compromissos, fases principais da Lua e acesso à mini página do dia. */
+/** Mini calendário mensal: dias com compromissos, fase da Lua em todos os dias (principais em destaque) e acesso à mini página do dia. */
 export function MiniCalendarWidget() {
   const today = todayISO()
   const [month, setMonth] = useState(today.slice(0, 7))
@@ -71,24 +71,32 @@ export function MiniCalendarWidget() {
         ))}
         {Array.from({ length: daysInMonth }, (_, i) => {
           const iso = addDaysISO(first, i)
-          const phase = phases.get(iso)
+          const principal = phases.get(iso)
+          const noon = new Date(iso + 'T12:00:00Z')
+          const frac = principal ? PHASE_FRACTION[principal.name] : moonPhase(noon)
+          const moonName = principal?.name ?? moonPhaseName(frac)
+          const moonLabel = `${moonName}, ${Math.round(moonIllumination(frac) * 100)}% iluminada`
           return (
             <div key={iso} className="minical-cell">
               <button
                 type="button"
                 onClick={() => setOpenDay(iso)}
                 className={cn('minical-day', iso === today && 'is-today')}
-                aria-label={`${longFmt.format(new Date(iso + 'T12:00:00Z'))}${busy.has(iso) ? ', com compromissos' : ''}${phase ? `, ${phase.name}` : ''}`}
+                aria-label={`${longFmt.format(new Date(iso + 'T12:00:00Z'))}${busy.has(iso) ? ', com compromissos' : ''}${principal ? `, ${principal.name}` : ''}`}
                 aria-current={iso === today ? 'date' : undefined}
               >
                 {i + 1}
                 {busy.has(iso) && <span className="minical-dot" aria-hidden="true" />}
               </button>
-              {phase && (
-                <button type="button" className="minical-moon" onClick={() => setMoonAt(phase.at)} aria-label={`${phase.name}: ver detalhes`} title={phase.name}>
-                  <MoonPhaseIcon phase={PHASE_FRACTION[phase.name]} className="h-2.5 w-2.5" />
-                </button>
-              )}
+              <button
+                type="button"
+                className={cn('minical-moon', principal && 'is-principal')}
+                onClick={() => setMoonAt(principal?.at ?? noon)}
+                aria-label={`${moonLabel}: ver detalhes`}
+                title={moonLabel}
+              >
+                <MoonPhaseIcon phase={frac} />
+              </button>
             </div>
           )
         })}
