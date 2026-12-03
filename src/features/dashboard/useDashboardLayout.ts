@@ -18,7 +18,7 @@ export function resolveLayout(saved: WidgetPlacement[] | undefined): WidgetPlace
   // layouts da 1ª versão de teste (ainda com "Próximos acontecimentos") voltam a mostrar o resumo dos pilares
   const fromFirstPreview = saved.some((w) => w.widgetId === 'proximos')
   const base0 = isLegacy ? DEFAULT_LAYOUT.map((d) => ({ ...d, visible: saved.find((w) => w.widgetId === d.widgetId)?.visible ?? d.visible })) : saved.map((w) => ({ ...w, size: sizeOf(w) }))
-  const base = fromFirstPreview ? base0.map((w) => (w.widgetId === 'pilares' ? { ...w, visible: true } : w)) : base0
+  const base = fromFirstPreview ? base0.map((w) => (w.widgetId === 'pilares' ? { ...w, visible: true, size: 'wide' as const } : w)) : base0
   const known = new Set(base.map((w) => w.widgetId))
   return [
     ...base.filter((w) => WIDGETS.some((d) => d.id === w.widgetId)),

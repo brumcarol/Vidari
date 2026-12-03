@@ -303,3 +303,9 @@ h1, h2, h3, .font-display { font-family: var(--font-display, Georgia, serif); }
 .minical-moon svg { width: .875rem; height: .875rem; display: block; }
 .minical-moon.is-principal { opacity: 1; box-shadow: 0 0 0 1px color-mix(in srgb, var(--v-ornament) 55%, transparent); }
 .minical-moon:hover { opacity: 1; }
+
+/* Dashboard: blocos da mesma linha com a mesma altura */
+.dash-cell { display: flex; flex-direction: column; }
+.dash-cell > .card { flex: 1 1 auto; }
+.dash-cell > .card { display: flex; flex-direction: column; }
+.pillar-link:hover { background: color-mix(in srgb, var(--v-brand) 7%, var(--v-surface-2)); }

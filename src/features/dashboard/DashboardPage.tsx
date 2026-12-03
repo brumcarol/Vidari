@@ -65,7 +65,7 @@ export function DashboardPage() {
               const def = WIDGETS.find((d) => d.id === w.widgetId)!
               const C = def.component
               return (
-                <div key={w.widgetId} className={cn('min-w-0', SPAN[sizeOf(w)])}>
+                <div key={w.widgetId} className={cn('dash-cell min-w-0', SPAN[sizeOf(w)])}>
                   <C />
                 </div>
               )
