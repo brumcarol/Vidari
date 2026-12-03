@@ -1,0 +1,49 @@
+import { useState } from 'react'
+import { Outlet, useMatches } from '@tanstack/react-router'
+import { useMediaQuery, BREAKPOINTS } from '@/lib/useMediaQuery'
+import { useUI } from '../ui-store'
+import { Sidebar } from './Sidebar'
+import { MobileNav } from './MobileNav'
+import { ThemeApplier } from './ThemeApplier'
+import { DevModeBanner } from './DevModeBanner'
+import { UpdatePrompt } from './UpdatePrompt'
+
+/**
+ * Estrutura geral:
+ * - computador (≥1280px): menu lateral expandido, recolhível
+ * - tablet (768–1279px): trilho de ícones (pode expandir)
+ * - celular (<768px): barra inferior + menu em tela cheia
+ */
+export function AppShell() {
+  const matches = useMatches()
+  const pageKey = [...matches].reverse().find((m) => m.staticData?.pageKey)?.staticData.pageKey ?? null
+  const isTablet = useMediaQuery(BREAKPOINTS.tablet)
+  const isDesktop = useMediaQuery(BREAKPOINTS.desktop)
+  const { sidebarCollapsed, toggleSidebar } = useUI()
+  // No tablet o padrão é o trilho recolhido; expandir ali não altera a preferência do computador.
+  const [tabletExpanded, setTabletExpanded] = useState(false)
+  const collapsed = isDesktop ? sidebarCollapsed : !tabletExpanded
+  const onToggle = isDesktop ? toggleSidebar : () => setTabletExpanded((v) => !v)
+
+  return (
+    <div className="flex min-h-dvh bg-bg text-ink">
+      <ThemeApplier pageKey={pageKey} />
+      <a href="#conteudo" className="sr-only focus:not-sr-only focus:fixed focus:left-2 focus:top-2 focus:z-50 focus:rounded focus:bg-surface focus:px-3 focus:py-2">
+        Pular para o conteúdo
+      </a>
+      {isTablet && (
+        <aside className="sticky top-0 h-dvh shrink-0 border-r border-line">
+          <Sidebar collapsed={collapsed} onToggle={onToggle} />
+        </aside>
+      )}
+      <div className="flex min-w-0 flex-1 flex-col">
+        <DevModeBanner />
+        <main id="conteudo" className="flex-1 pb-24 tablet:pb-0" data-page={pageKey ?? undefined}>
+          <Outlet />
+        </main>
+      </div>
+      {!isTablet && <MobileNav />}
+      <UpdatePrompt />
+    </div>
+  )
+}

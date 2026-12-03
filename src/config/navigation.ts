@@ -1,0 +1,64 @@
+import type { PillarKey } from '@/domain/pillars'
+
+/**
+ * FONTE ÚNICA DO MENU.
+ * Menu lateral, trilho recolhido, barra inferior do celular, rotas,
+ * escopos de personalização e o Guia leem esta lista.
+ */
+export type NavGroupKey = 'organizacao' | 'interesses' | 'pilares' | 'sistema'
+
+export interface PageDef {
+  key: string
+  path: string
+  label: string
+  icon: string
+  group: NavGroupKey
+  pillar?: PillarKey
+  /** Frase curta usada no cabeçalho e no Guia. */
+  summary: string
+  /** 'ready' = funcional; 'planned' = estrutura pronta, aguardando especificação */
+  stage: 'ready' | 'planned'
+}
+
+export const NAV_GROUPS: { key: NavGroupKey; label: string }[] = [
+  { key: 'organizacao', label: 'Organização' },
+  { key: 'interesses', label: 'Interesses e descobertas' },
+  { key: 'pilares', label: 'Pilares da vida' },
+  { key: 'sistema', label: 'Sistema' },
+]
+
+export const PAGES: PageDef[] = [
+  { key: 'dashboard', path: '/', label: 'Dashboard', icon: 'layout-dashboard', group: 'organizacao', stage: 'ready', summary: 'Centro de comando: o que está acontecendo hoje na sua vida.' },
+  { key: 'inbox', path: '/caixa-de-entrada', label: 'Caixa de entrada', icon: 'inbox', group: 'organizacao', stage: 'planned', summary: 'Captura rápida de tudo que ainda vai ser organizado.' },
+  { key: 'calendario', path: '/calendario', label: 'Calendário', icon: 'calendar', group: 'organizacao', stage: 'planned', summary: 'Agenda, compromissos e acontecimentos.' },
+  { key: 'habitos', path: '/habitos', label: 'Hábitos', icon: 'repeat', group: 'organizacao', stage: 'planned', summary: 'Hábitos acompanhados diariamente, com histórico e estatísticas.' },
+  { key: 'pendencias', path: '/pendencias', label: 'Pendências', icon: 'list-todo', group: 'organizacao', stage: 'planned', summary: 'Tarefas e pendências de todas as áreas.' },
+  { key: 'casa', path: '/casa', label: 'Casa', icon: 'house', group: 'organizacao', stage: 'planned', summary: 'Tarefas e cuidados da casa.' },
+  { key: 'metas', path: '/metas-e-projetos', label: 'Metas e projetos', icon: 'target', group: 'organizacao', stage: 'planned', summary: 'Metas, projetos e o progresso de cada um.' },
+  { key: 'mercado', path: '/mercado-e-cardapio', label: 'Mercado e cardápio', icon: 'shopping-basket', group: 'organizacao', stage: 'planned', summary: 'Lista de compras e planejamento de refeições.' },
+
+  { key: 'wishlist', path: '/wishlist', label: 'Wishlist', icon: 'gift', group: 'interesses', stage: 'planned', summary: 'Desejos e coisas que você quer ter ou viver.' },
+  { key: 'explorar', path: '/explorar', label: 'Explorar', icon: 'compass', group: 'interesses', stage: 'planned', summary: 'Lugares, experiências e descobertas.' },
+  { key: 'inspiracoes', path: '/inspiracoes', label: 'Inspirações', icon: 'feather', group: 'interesses', stage: 'planned', summary: 'Referências, ideias e moodboards.' },
+  { key: 'assistir', path: '/assistir', label: 'Assistir', icon: 'clapperboard', group: 'interesses', stage: 'planned', summary: 'Filmes, séries e o que você quer assistir.' },
+  { key: 'hobbies', path: '/hobbies', label: 'Hobbies', icon: 'palette', group: 'interesses', stage: 'planned', summary: 'Seus hobbies e projetos criativos.' },
+  { key: 'biblioteca', path: '/biblioteca', label: 'Biblioteca', icon: 'library', group: 'interesses', stage: 'planned', summary: 'Livros e leituras.' },
+  { key: 'generos', path: '/generos', label: 'Gêneros', icon: 'tags', group: 'interesses', stage: 'planned', summary: 'Gêneros que organizam livros, filmes e interesses.' },
+
+  { key: 'financas', path: '/pilares/financas', label: 'Finanças', icon: 'wallet', group: 'pilares', pillar: 'financas', stage: 'planned', summary: 'Pilar Finanças: dinheiro, orçamento e metas financeiras.' },
+  { key: 'saude', path: '/pilares/saude', label: 'Saúde', icon: 'heart-pulse', group: 'pilares', pillar: 'saude', stage: 'planned', summary: 'Pilar Saúde: corpo, consultas e bem-estar.' },
+  { key: 'estudos', path: '/pilares/estudos', label: 'Estudos', icon: 'book-open', group: 'pilares', pillar: 'estudos', stage: 'planned', summary: 'Pilar Estudos: cursos, leituras e aprendizados.' },
+  { key: 'espiritualidade', path: '/pilares/espiritualidade', label: 'Espiritualidade', icon: 'moon-star', group: 'pilares', pillar: 'espiritualidade', stage: 'planned', summary: 'Pilar Espiritualidade: práticas, rituais e fé.' },
+  { key: 'beleza', path: '/pilares/beleza', label: 'Beleza', icon: 'sparkles', group: 'pilares', pillar: 'beleza', stage: 'planned', summary: 'Pilar Beleza: cuidados e cronogramas.' },
+
+  { key: 'cofre', path: '/cofre', label: 'Cofre de acesso', icon: 'key-round', group: 'sistema', stage: 'planned', summary: 'Senhas e dados de acesso, com criptografia no próprio dispositivo.' },
+  { key: 'configuracoes', path: '/configuracoes', label: 'Configurações', icon: 'settings', group: 'sistema', stage: 'ready', summary: 'Aparência, região e dados.' },
+  { key: 'guia', path: '/guia', label: 'Guia', icon: 'book-marked', group: 'sistema', stage: 'ready', summary: 'Como usar cada página do VIDARI.' },
+  { key: 'ajuda', path: '/ajuda', label: 'Ajuda', icon: 'circle-help', group: 'sistema', stage: 'ready', summary: 'Dúvidas frequentes e atalhos.' },
+]
+
+export const pageByKey = (key: string) => PAGES.find((p) => p.key === key)
+export const pagesInGroup = (g: NavGroupKey) => PAGES.filter((p) => p.group === g)
+
+/** Atalhos padrão da barra inferior do celular (4 + botão Menu). */
+export const DEFAULT_MOBILE_SHORTCUTS = ['dashboard', 'calendario', 'pendencias', 'habitos']

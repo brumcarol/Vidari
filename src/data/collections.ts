@@ -1,0 +1,42 @@
+import type { CalendarEvent, EntityLink, Goal, Habit, HabitLog, Project, RoutineBlock, Task } from '@/domain/entities'
+import type { AppearanceLayer } from '@/design-system/theme/types'
+import type { SavedView } from '@/views/types'
+import type { DashboardLayout } from '@/features/dashboard/types'
+
+/**
+ * Mapa de coleções → tipo do registro → tabela no Supabase.
+ * Adicionar uma nova área = adicionar uma linha aqui + a migração SQL.
+ */
+export interface CollectionMap {
+  tasks: Task
+  events: CalendarEvent
+  habits: Habit
+  habit_logs: HabitLog
+  routine_blocks: RoutineBlock
+  goals: Goal
+  projects: Project
+  entity_links: EntityLink
+  views: SavedView
+  appearance_layers: AppearanceLayer
+  dashboard_layouts: DashboardLayout
+}
+export type CollectionName = keyof CollectionMap
+export type RecordOf<C extends CollectionName> = CollectionMap[C]
+export type NewRecord<C extends CollectionName> = Omit<RecordOf<C>, 'id' | 'createdAt' | 'updatedAt'> & {
+  id?: string
+}
+export type Patch<C extends CollectionName> = Partial<Omit<RecordOf<C>, 'id' | 'createdAt'>>
+
+export const COLLECTION_TABLES: Record<CollectionName, string> = {
+  tasks: 'tasks',
+  events: 'events',
+  habits: 'habits',
+  habit_logs: 'habit_logs',
+  routine_blocks: 'routine_blocks',
+  goals: 'goals',
+  projects: 'projects',
+  entity_links: 'entity_links',
+  views: 'views',
+  appearance_layers: 'appearance_layers',
+  dashboard_layouts: 'dashboard_layouts',
+}

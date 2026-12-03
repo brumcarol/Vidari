@@ -1,0 +1,59 @@
+/**
+ * SISTEMA DE VISUALIZAÇÕES
+ * Uma visualização é uma forma de olhar para dados — nunca uma cópia deles.
+ * Cada página declara as fontes de dados e os tipos de visualização que aceita;
+ * cada visualização salva guarda filtros, ordenação, agrupamento e opções próprias.
+ */
+export type ViewTypeId =
+  | 'table'
+  | 'list'
+  | 'diary'
+  | 'kanban'
+  | 'calendar'
+  | 'gallery'
+  | 'moodboard'
+  | 'cards'
+  | 'posters'
+  | 'board'
+  | 'dashboard'
+  | 'history'
+
+export type FilterOperator = 'eq' | 'neq' | 'in' | 'contains' | 'empty' | 'notEmpty' | 'before' | 'after'
+
+export interface FilterRule {
+  field: string
+  op: FilterOperator
+  value?: unknown
+}
+
+export interface SortRule {
+  field: string
+  dir: 'asc' | 'desc'
+}
+
+export interface ViewConfig {
+  filters: FilterRule[]
+  /** como combinar os filtros */
+  match: 'all' | 'any'
+  sorts: SortRule[]
+  groupBy?: string | null
+  visibleFields?: string[]
+  /** opções específicas de cada tipo (tamanho do card, colunas do kanban…) */
+  options?: Record<string, unknown>
+}
+
+export interface SavedView {
+  id: string
+  pageKey: string
+  /** fonte de dados (ex.: 'tasks') */
+  source: string
+  type: ViewTypeId
+  name: string
+  position: number
+  config: ViewConfig
+  createdAt: string
+  updatedAt: string
+  deletedAt?: string | null
+}
+
+export const emptyConfig = (): ViewConfig => ({ filters: [], match: 'all', sorts: [], groupBy: null })

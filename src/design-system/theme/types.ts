@@ -1,0 +1,24 @@
+import type { TokenValues } from '../tokens/definitions'
+
+/**
+ * Uma camada de aparência. Guarda apenas os tokens que foram alterados.
+ * Ordem de aplicação: padrão do VIDARI → camada global → camada da página → rascunho.
+ */
+export interface AppearanceLayer {
+  id: string
+  scope: 'global' | 'page'
+  pageKey: string | null
+  tokens: TokenValues
+  createdAt: string
+  updatedAt: string
+  deletedAt?: string | null
+}
+
+export type SaveScope =
+  | { mode: 'global' }
+  | { mode: 'pages'; pages: string[] }
+
+export interface SaveConflict {
+  pageKey: string
+  keys: string[]
+}

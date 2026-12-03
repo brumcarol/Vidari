@@ -1,0 +1,54 @@
+import type { ReactNode } from 'react'
+import type { PageDef } from '@/config/navigation'
+import { Icon } from '@/design-system/icons/Icon'
+import { Constellation, Crescent, Crystal, RoseIllustration, Sprig, TripleMoon } from '@/design-system/icons/ornaments'
+import { pillarVar } from '@/domain/pillars'
+
+/**
+ * Cabeçalho compartilhado das páginas. A estrutura é a mesma, mas cada
+ * página recebe seu próprio ornamento; Espiritualidade tem ilustração própria.
+ */
+const ORNAMENT_BY_PAGE: Record<string, ReactNode> = {
+  espiritualidade: <RoseIllustration className="h-full max-h-56 w-full" />,
+  calendario: <Crescent level="subtle" className="h-20 w-20" />,
+  habitos: <TripleMoon level="subtle" className="h-12 w-32" />,
+  casa: <Sprig level="subtle" className="h-16 w-36" />,
+  biblioteca: <Crystal level="subtle" className="h-20 w-16" />,
+  estudos: <Crystal level="subtle" className="h-20 w-16" />,
+  beleza: <Sprig level="subtle" className="h-16 w-36" />,
+  saude: <Sprig level="subtle" className="h-16 w-36" />,
+  financas: <TripleMoon level="subtle" className="h-12 w-32" />,
+}
+
+export function PageHeader({ page, children }: { page: PageDef; children?: ReactNode }) {
+  const accent = page.pillar ? pillarVar(page.pillar) : 'var(--v-ornament)'
+  const special = page.key === 'espiritualidade'
+  return (
+    <header
+      className={
+        special
+          ? 'relative overflow-hidden border-b border-line bg-[linear-gradient(160deg,color-mix(in_srgb,var(--v-strong)_6%,var(--v-bg)),color-mix(in_srgb,var(--v-pillar-beleza)_12%,var(--v-bg))_60%,color-mix(in_srgb,var(--v-pillar-espiritualidade)_10%,var(--v-bg)))]'
+          : 'relative overflow-hidden border-b border-line'
+      }
+    >
+      <Constellation seed={page.key.length * 13 + 5} className="pointer-events-none absolute inset-0 h-full w-full opacity-60" />
+      <div className="relative mx-auto grid max-w-[1240px] items-center gap-6 px-4 py-8 tablet:grid-cols-[minmax(0,1fr)_auto] tablet:px-8 tablet:py-10">
+        <div>
+          <div className="mb-2 flex items-center gap-2 text-[0.8125rem] font-semibold" style={{ color: accent }}>
+            <Icon name={page.icon} className="h-4 w-4" />
+            {page.pillar ? 'Pilar da vida' : groupLabel(page.group)}
+          </div>
+          <h1 className="m-0 text-[clamp(2.25rem,5vw,3.25rem)] font-semibold leading-none tracking-[-0.01em]">{page.label}</h1>
+          <p className="mb-0 mt-3 max-w-[60ch] text-muted">{page.summary}</p>
+          {children}
+        </div>
+        {ORNAMENT_BY_PAGE[page.key] && <div className={special ? 'h-48 w-full tablet:w-72' : 'hidden tablet:block'}>{ORNAMENT_BY_PAGE[page.key]}</div>}
+      </div>
+      {page.pillar && <div className="h-[3px]" style={{ background: accent }} />}
+    </header>
+  )
+}
+
+function groupLabel(g: PageDef['group']) {
+  return { organizacao: 'Organização', interesses: 'Interesses e descobertas', pilares: 'Pilares da vida', sistema: 'Sistema' }[g]
+}
