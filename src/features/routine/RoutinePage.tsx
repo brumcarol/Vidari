@@ -1,5 +1,5 @@
-import { useMemo, useState } from 'react'
-import { CalendarDays, CalendarRange, Check, Clock, Plus } from 'lucide-react'
+import { useCallback, useMemo, useState } from 'react'
+import { Check, Plus } from 'lucide-react'
 import { pageByKey } from '@/config/navigation'
 import { useCollection } from '@/data/hooks'
 import { Button, EmptyState } from '@/design-system/components'
@@ -13,19 +13,22 @@ import { cn } from '@/lib/cn'
 import { capitalize, longDayFmt, monthFmt, noon, pillarStyle } from '../calendar/shared'
 import { ItemDialog, type ItemTarget } from '../calendar/ItemDialog'
 import { PageHeader } from '../common/PageHeader'
-import { usePageViews, ViewsMenu, ViewTabs, type ViewOption } from '../common/PageViews'
+import { calendarItemsOn } from '@/domain/calendar'
+import { onlyRoutine } from '@/domain/catalog'
+import { ChainView } from '../catalog/Chain'
+import { catalogOptions } from '../catalog/options'
+import { TimelineView } from '../catalog/Timeline'
+import { usePageViews, ViewsMenu, ViewTabs } from '../common/PageViews'
 import { Nav } from '../habits/views'
 import { RoutineDialog, type RoutineDraft } from './RoutineDialog'
+import { RoutineListView, RoutineTableView } from './views-more'
 
-type RView = 'day' | 'week' | 'month'
+const IDS = ['day', 'week', 'month', 'timeline', 'list', 'table', 'chain'] as const
+type RView = (typeof IDS)[number]
 type Filter = 'todas' | 'espiritual'
-const OPTIONS: ViewOption<RView>[] = [
-  { id: 'day', label: 'Diária', icon: Clock },
-  { id: 'week', label: 'Semanal', icon: CalendarRange },
-  { id: 'month', label: 'Mensal', icon: CalendarDays },
-]
+const OPTIONS = catalogOptions(IDS)
 const DEFAULTS: RView[] = ['day', 'week', 'month']
-const VIEW_FREQ: Record<RView, RoutineFrequency> = { day: 'diario', week: 'semanal', month: 'mensal' }
+const VIEW_FREQ: Record<RView, RoutineFrequency> = { day: 'diario', week: 'semanal', month: 'mensal', timeline: 'diario', list: 'diario', table: 'diario', chain: 'diario' }
 const WD = ['D', 'S', 'T', 'Q', 'Q', 'S', 'S']
 const WD_NAME = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb']
 const shortFmt = new Intl.DateTimeFormat('pt-BR', { day: 'numeric', month: 'short', timeZone: 'UTC' })
@@ -68,6 +71,23 @@ export function RoutinePage() {
     const log = logs.find((l) => l.routineBlockId === b.id && l.date === iso)
     toggle(b.id, iso, log?.id ?? null, done)
   }
+  const calData = useMemo(() => onlyRoutine(blocks, logs), [blocks, logs])
+  const itemsOn = useCallback((iso: string) => calendarItemsOn(calData, iso, null), [calData])
+  const byId = new Map(all.map((b) => [b.id, b]))
+  const chainRows = blocks
+    .filter((b) => !b.onlyDate)
+    .map((b) => {
+      const d = routineDoneDates(logs, b.id)
+      return {
+        id: b.id,
+        name: b.title,
+        sub: [b.pillar ? PILLARS[b.pillar].name : null, describeRoutine(b)].filter(Boolean).join(' · '),
+        pillar: b.pillar ?? null,
+        isDone: (iso: string) => d.has(iso),
+        isDue: (iso: string) => routineDueOn(b, iso),
+        streak: routineIsFlexible(b) ? `${[...d].filter((x) => x > addDaysISO(today, -30)).length} vezes nos últimos 30 dias` : undefined,
+      }
+    })
   const ctx: Ctx = { blocks, logs, today, date, onDate: setDate, onToggle, onEdit: setEditing, onOpen: (b, iso) => setTarget({ kind: 'routine', id: b.id, date: iso }) }
 
   return (
@@ -107,6 +127,10 @@ export function RoutinePage() {
             {view === 'day' && <DayRoutine {...ctx} />}
             {view === 'week' && <WeekRoutine {...ctx} />}
             {view === 'month' && <MonthRoutine {...ctx} />}
+            {view === 'timeline' && <TimelineView itemsOn={itemsOn} date={date} today={today} onDate={setDate} onOpenItem={(it, iso) => setTarget({ kind: 'routine', id: it.id, date: iso })} empty="Nenhuma atividade com horário nesta semana." />}
+            {view === 'list' && <RoutineListView blocks={blocks} logs={logs} today={today} onToggle={onToggle} onEdit={setEditing} />}
+            {view === 'table' && <RoutineTableView blocks={blocks} logs={logs} today={today} onToggle={onToggle} onEdit={setEditing} />}
+            {view === 'chain' && <ChainView rows={chainRows} today={today} onToggle={(id, iso, v) => byId.get(id) && onToggle(byId.get(id)!, iso, v)} onOpen={(id) => byId.get(id) && setEditing(byId.get(id)!)} />}
           </>
         )}
       </div>

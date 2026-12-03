@@ -1,0 +1,68 @@
+import {
+  CalendarDays,
+  CalendarFold,
+  CalendarRange,
+  ChartGantt,
+  CircleDot,
+  Clock,
+  Columns3,
+  Columns4,
+  GalleryHorizontalEnd,
+  Grid2x2,
+  Grid3x3,
+  Hourglass,
+  Image,
+  LayoutGrid,
+  Link2,
+  List,
+  ListOrdered,
+  Orbit,
+  Radar,
+  Shapes,
+  SquareKanban,
+  Table,
+  Target,
+  TrendingUp,
+} from 'lucide-react'
+import type { ViewTypeId } from '@/views/types'
+import type { ViewOption } from '../common/PageViews'
+
+/**
+ * Catálogo de visualizações: o mesmo nome e ícone em todas as páginas.
+ * Cada página escolhe quais fazem sentido (e algumas trocam a dica).
+ */
+export const CATALOG: Record<ViewTypeId, Omit<ViewOption, 'id'>> = {
+  list: { label: 'Lista', icon: List },
+  table: { label: 'Tabela', icon: Table },
+  kanban: { label: 'Kanban', icon: SquareKanban, hint: 'por status' },
+  board: { label: 'Board', icon: Columns3, hint: 'por página' },
+  cards: { label: 'Cards', icon: LayoutGrid },
+  calendar: { label: 'Calendário', icon: CalendarDays, hint: 'por prazo' },
+  gallery: { label: 'Galeria', icon: GalleryHorizontalEnd },
+  moodboard: { label: 'Moodboard', icon: Shapes },
+  posters: { label: 'Pôsteres', icon: Image },
+  month: { label: 'Mensal', icon: CalendarDays },
+  week: { label: 'Semanal', icon: CalendarRange },
+  day: { label: 'Diária', icon: Clock },
+  progress: { label: 'Evolução', icon: TrendingUp },
+  timeline: { label: 'Linha do tempo', icon: ChartGantt, hint: 'a semana em faixas' },
+  agenda: { label: 'Agenda corrida', icon: ListOrdered, hint: 'próximos 30 dias' },
+  year: { label: 'Ano inteiro', icon: CalendarFold, hint: '12 meses' },
+  moonwheel: { label: 'Roda lunar', icon: Orbit, hint: 'o mês e as fases' },
+  matrix: { label: 'Matriz', icon: Grid2x2, hint: 'importante × urgente' },
+  focus: { label: 'Foco do dia', icon: Target, hint: 'as 3 mais importantes' },
+  bullet: { label: 'Diário de bolinhas', icon: CircleDot, hint: '• × ○ >' },
+  pillars: { label: 'Por pilar', icon: Columns4, hint: 'uma coluna por pilar' },
+  heatmap: { label: 'Mapa de calor', icon: Grid3x3, hint: 'o ano em quadradinhos' },
+  chain: { label: 'Corrente', icon: Link2, hint: 'dias seguidos' },
+  balance: { label: 'Equilíbrio dos pilares', icon: Radar, hint: 'a semana em 5 pontas' },
+  countdown: { label: 'Contagem regressiva', icon: Hourglass, hint: 'quantos dias faltam' },
+  diary: { label: 'Diário' },
+  dashboard: { label: 'Painel' },
+  history: { label: 'Histórico' },
+}
+
+/** Monta a lista de opções de uma página, na ordem dada. */
+export function catalogOptions<Id extends ViewTypeId>(ids: readonly Id[], hints: Partial<Record<Id, string>> = {}): ViewOption<Id>[] {
+  return ids.map((id) => ({ id, ...CATALOG[id], ...(id in hints ? { hint: hints[id] } : {}) }))
+}

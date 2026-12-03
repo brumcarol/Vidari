@@ -110,10 +110,14 @@ export function ViewsMenu<Id extends ViewTypeId>({ pageLabel, options, enabled, 
               const I = o.icon
               return (
                 <label key={o.id} className={cn('views-option', on && 'is-on')}>
-                  <input type="checkbox" checked={on} onChange={() => onToggle(o.id)} />
+                  <input type="checkbox" checked={on} onChange={() => onToggle(o.id)} aria-label={o.label} aria-describedby={o.hint ? `hint-${o.id}` : undefined} />
                   {I && <I className="h-4 w-4 text-muted" />}
                   <span className="flex-1">{o.label}</span>
-                  {o.hint && <span className="text-xs text-muted">{o.hint}</span>}
+                  {o.hint && (
+                    <span id={`hint-${o.id}`} className="text-xs text-muted">
+                      {o.hint}
+                    </span>
+                  )}
                 </label>
               )
             })}

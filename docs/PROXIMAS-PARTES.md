@@ -3,7 +3,7 @@
 Prévia aprovada: https://claude.ai/artifact/6Uaf8cgMZ3JUmCsFKEXuK8 (arquivos Paletas-Fontes, Menu, Botoes, Main, Ornamentos, Visualizacoes).
 Não é preciso nova prévia: implementar, testar (vitest + e2e nos 3 tamanhos) e publicar direto na `main`.
 Se precisar de SQL novo: mandar o SQL para ela rodar no Supabase e só fazer o push depois que ela confirmar.
-Ordem combinada: Parte 4 (feita), 3 (feita), depois 5. Depois delas: as páginas que faltam, incluindo 4 páginas novas criadas do zero (a usuária vai explicar quais). Tudo em português do Brasil.
+Ordem combinada: Parte 4 (feita), 3 (feita), 5 (feita). Depois delas: as páginas que faltam, incluindo 4 páginas novas criadas do zero (a usuária vai explicar quais). Tudo em português do Brasil.
 
 ## Parte 4 — Paletas e fontes ✔ FEITA (ver CHANGELOG)
 - 16 paletas claras novas: Pêssego e sálvia, Lavanda e creme, Céu da manhã, Terracota suave, Chá verde, Areia e ouro, Quartzo rosa, Nuvem, Lilás e prata, Coral e creme, Menta e lavanda, Baunilha, Ameixa clara, Azul porcelana, Oliva e linho, Pôr do sol.
@@ -48,7 +48,7 @@ Ordem combinada: Parte 4 (feita), 3 (feita), depois 5. Depois delas: as páginas
   - "Adicionar o seu" (PNG/SVG do aparelho);
   - escolher por página (cabeçalho e estado vazio) em Personalizar › Ornamentos.
 
-## Parte 5 — Catálogo de visualizações
+## Parte 5 — Catálogo de visualizações ✔ FEITA (ver CHANGELOG)
 - 12 novas, no mesmo catálogo das atuais: Linha do tempo, Agenda corrida, Roda lunar, Ano inteiro, Matriz importante×urgente, Foco do dia, Diário de bolinhas, Por pilar, Mapa de calor do ano, Corrente, Equilíbrio dos pilares, Contagem regressiva.
 - O botão "Visualizações" de cada página lista todas as que fazem sentido; ela escolhe quais viram abas.
 - Calendário: Mensal, Semanal, Diária, Linha do tempo, Agenda, Ano, Roda lunar, Contagem, Lista, Tabela.

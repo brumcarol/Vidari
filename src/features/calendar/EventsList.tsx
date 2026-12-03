@@ -1,0 +1,94 @@
+import { useMemo, useState } from 'react'
+import { nextEventDate } from '@/domain/catalog'
+import { CALENDAR_VIEW_LABELS, type CalendarEvent } from '@/domain/entities'
+import { PILLARS } from '@/domain/pillars'
+import { describeRepeat } from '@/domain/tasks'
+import { cn } from '@/lib/cn'
+import { agendaDay, shortDay } from '../catalog/shared'
+import { pillarStyle } from './shared'
+
+type Row = { e: CalendarEvent; next: string | null }
+const time = (e: CalendarEvent) => (e.allDay || !e.startTime ? 'dia todo' : `${e.startTime}${e.endTime ? `–${e.endTime}` : ''}`)
+
+function useRows(events: CalendarEvent[], today: string) {
+  return useMemo(() => {
+    const rows: Row[] = events.map((e) => ({ e, next: nextEventDate(e, today) }))
+    const upcoming = rows.filter((r) => r.next).sort((a, b) => a.next!.localeCompare(b.next!) || (a.e.startTime ?? '').localeCompare(b.e.startTime ?? ''))
+    const past = rows.filter((r) => !r.next).sort((a, b) => b.e.date.localeCompare(a.e.date))
+    return { upcoming, past }
+  }, [events, today])
+}
+
+/** Lista dos compromissos: os próximos primeiro (na próxima data), depois os que já passaram. */
+export function EventsListView({ events, today, onOpen }: { events: CalendarEvent[]; today: string; onOpen: (e: CalendarEvent, date: string) => void }) {
+  const { upcoming, past } = useRows(events, today)
+  const [showPast, setShowPast] = useState(false)
+  if (!events.length) return <p className="m-0 py-6 text-center text-sm text-muted">Nenhum compromisso ainda.</p>
+  const item = ({ e, next }: Row) => (
+    <li key={e.id} className="agenda-item" style={pillarStyle(e.pillar)}>
+      <span className="agenda-time">{agendaDay(next ?? e.date)}</span>
+      <span className="flex min-w-0 flex-col">
+        <button type="button" className="pend-title text-left" onClick={() => onOpen(e, next ?? e.date)}>
+          {e.title}
+        </button>
+        <span className="text-[0.6875rem] text-muted">{[shortDay(next ?? e.date), time(e), describeRepeat({ recurrence: e.recurrence, dueDate: e.date }), e.location].filter(Boolean).join(' · ')}</span>
+      </span>
+    </li>
+  )
+  return (
+    <section className="card min-w-0">
+      <h2 className="mb-2 mt-0 text-base font-bold">Próximos compromissos</h2>
+      {upcoming.length ? <ul className="m-0 flex list-none flex-col gap-1 p-0">{upcoming.map(item)}</ul> : <p className="m-0 text-sm text-muted">Nada pela frente.</p>}
+      {past.length > 0 && (
+        <>
+          <button type="button" className="btn btn-ghost btn-sm mt-3" aria-expanded={showPast} onClick={() => setShowPast((v) => !v)}>
+            {showPast ? 'Esconder' : 'Ver'} os que já passaram ({past.length})
+          </button>
+          {showPast && <ul className="m-0 mt-1 flex list-none flex-col gap-1 p-0 opacity-80">{past.map(item)}</ul>}
+        </>
+      )}
+    </section>
+  )
+}
+
+/** Tabela dos compromissos, com as colunas de cada um. */
+export function EventsTableView({ events, today, onOpen }: { events: CalendarEvent[]; today: string; onOpen: (e: CalendarEvent, date: string) => void }) {
+  const { upcoming, past } = useRows(events, today)
+  if (!events.length) return <p className="m-0 py-6 text-center text-sm text-muted">Nenhum compromisso ainda.</p>
+  return (
+    <section className="card min-w-0">
+      <div className="overflow-x-auto">
+        <table className="pend-table">
+          <thead>
+            <tr>
+              <th scope="col">Compromisso</th>
+              <th scope="col">Próxima data</th>
+              <th scope="col">Horário</th>
+              <th scope="col">Repete</th>
+              <th scope="col">Pilar</th>
+              <th scope="col">Local</th>
+              <th scope="col">Aparece em</th>
+            </tr>
+          </thead>
+          <tbody>
+            {[...upcoming, ...past].map(({ e, next }) => (
+              <tr key={e.id} className={cn(!next && 'opacity-60')} style={pillarStyle(e.pillar)}>
+                <td>
+                  <button type="button" className="pend-title text-left" onClick={() => onOpen(e, next ?? e.date)}>
+                    {e.title}
+                  </button>
+                </td>
+                <td className="whitespace-nowrap">{next ? shortDay(next) : `passou (${shortDay(e.date)})`}</td>
+                <td className="whitespace-nowrap tabular-nums">{time(e)}</td>
+                <td>{describeRepeat({ recurrence: e.recurrence, dueDate: e.date }) ?? '—'}</td>
+                <td>{e.pillar ? PILLARS[e.pillar].name : '—'}</td>
+                <td>{e.location ?? '—'}</td>
+                <td>{e.views?.length ? e.views.map((v) => CALENDAR_VIEW_LABELS[v]).join(', ') : 'todas'}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </section>
+  )
+}

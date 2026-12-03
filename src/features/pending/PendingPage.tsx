@@ -1,46 +1,60 @@
-import { useMemo, useState } from 'react'
-import { CalendarDays, Columns3, GalleryHorizontalEnd, Image, LayoutGrid, List, Plus, Shapes, SquareKanban, Table } from 'lucide-react'
+import { useCallback, useMemo, useState } from 'react'
+import { Plus } from 'lucide-react'
 import { pageByKey } from '@/config/navigation'
 import { useCollection, useUpdate } from '@/data/hooks'
 import { Button, Card } from '@/design-system/components'
+import { calendarItemsOn, type CalendarItem } from '@/domain/calendar'
 import { useToggleTaskOn } from '@/domain/calendar-hooks'
+import { onlyTasks } from '@/domain/catalog'
 import type { Task, TaskArea } from '@/domain/entities'
 import { PILLAR_KEYS, PILLARS } from '@/domain/pillars'
-import { AREA_LABELS, PENDING_SCOPES, pendingGroups, type PendingScope } from '@/domain/tasks'
+import { AREA_LABELS, describeRepeat, nextOccurrence, PENDING_SCOPES, pendingGroups, type PendingScope } from '@/domain/tasks'
 import { todayISO } from '@/lib/format'
+import { DayView } from '../calendar/DayView'
+import { MonthView } from '../calendar/MonthView'
+import { WeekView } from '../calendar/WeekView'
+import { AgendaView } from '../catalog/Agenda'
+import { CountdownView, type CountdownCandidate } from '../catalog/Countdown'
+import { catalogOptions } from '../catalog/options'
+import { TimelineView } from '../catalog/Timeline'
+import { YearView } from '../catalog/YearView'
 import { PageHeader } from '../common/PageHeader'
-import { usePageViews, ViewsMenu, ViewTabs, type ViewOption } from '../common/PageViews'
+import { usePageViews, ViewsMenu, ViewTabs } from '../common/PageViews'
+import { DayDialog } from '../day/DayDialog'
 import { DESTINATIONS } from '../inbox/inbox'
+import { MoonDialog } from '../moon/MoonDialog'
 import { TaskDialog, type TaskDraft } from './TaskDialog'
 import { BoardView, CalendarGridView, CardsView, GalleryView, KanbanView, ListView, MoodboardView, PostersView, TableView, type PendingViewProps } from './views'
+import { BulletView, FocusView, MatrixView, PillarColumnsView } from './views-more'
 
-type PView = 'list' | 'table' | 'kanban' | 'cards' | 'calendar' | 'gallery' | 'moodboard' | 'posters' | 'board'
-const OPTIONS: ViewOption<PView>[] = [
-  { id: 'list', label: 'Lista', icon: List },
-  { id: 'table', label: 'Tabela', icon: Table },
-  { id: 'kanban', label: 'Kanban', icon: SquareKanban, hint: 'por status' },
-  { id: 'cards', label: 'Cards', icon: LayoutGrid },
-  { id: 'calendar', label: 'Calendário', icon: CalendarDays, hint: 'por prazo' },
-  { id: 'gallery', label: 'Galeria', icon: GalleryHorizontalEnd },
-  { id: 'moodboard', label: 'Moodboard', icon: Shapes },
-  { id: 'posters', label: 'Pôsteres', icon: Image },
-  { id: 'board', label: 'Board', icon: Columns3, hint: 'por página' },
-]
+const IDS = ['list', 'table', 'kanban', 'board', 'cards', 'gallery', 'moodboard', 'posters', 'calendar', 'month', 'week', 'day', 'timeline', 'agenda', 'year', 'matrix', 'focus', 'bullet', 'pillars', 'countdown'] as const
+type PView = (typeof IDS)[number]
+const OPTIONS = catalogOptions(IDS)
 const DEFAULTS: PView[] = ['list', 'table', 'kanban']
-const VIEWS: Record<PView, (p: PendingViewProps) => React.JSX.Element> = {
+/** visualizações que usam os grupos (e por isso mostram os botões de período) */
+const LISTS: Partial<Record<PView, (p: PendingViewProps) => React.JSX.Element>> = {
   list: ListView,
   table: TableView,
   kanban: KanbanView,
   cards: CardsView,
-  calendar: CalendarGridView,
   gallery: GalleryView,
   moodboard: MoodboardView,
   posters: PostersView,
   board: BoardView,
+  matrix: MatrixView,
+  pillars: PillarColumnsView,
+}
+/** visualizações com a própria navegação de datas */
+const OWN: Partial<Record<PView, (p: PendingViewProps) => React.JSX.Element>> = {
+  calendar: CalendarGridView,
+  focus: FocusView,
+  bullet: BulletView,
 }
 /** A lista abre no dia; as outras visualizações mostram tudo. */
-const DEFAULT_SCOPE: Record<PView, PendingScope> = { list: 'hoje', table: 'todas', kanban: 'todas', cards: 'todas', calendar: 'todas', gallery: 'todas', moodboard: 'todas', posters: 'todas', board: 'todas' }
+const scopeFor = (v: PView): PendingScope => (v === 'list' ? 'hoje' : 'todas')
 const AREAS = DESTINATIONS.map((d) => d.value)
+const DAY_START = 7 * 60
+const DAY_END = 23 * 60
 
 /** Pendências: tudo o que precisa ser feito, de todas as páginas. */
 export function PendingPage() {
@@ -55,11 +69,15 @@ export function PendingPage() {
   const [picked, setPicked] = useState<PView | null>(null)
   const view: PView = picked && views.enabled.includes(picked) ? picked : (views.enabled[0] ?? 'list')
   const [scope, setScope] = useState<PendingScope | null>(null)
-  const activeScope = scope ?? DEFAULT_SCOPE[view]
+  const activeScope = scope ?? scopeFor(view)
   const [areas, setAreas] = useState<TaskArea[]>([])
   const [pillar, setPillar] = useState('')
   const [editing, setEditing] = useState<Task | null>(null)
   const [draft, setDraft] = useState<TaskDraft | null>(null)
+  const [date, setDate] = useState(today)
+  const [year, setYear] = useState(Number(today.slice(0, 4)))
+  const [openDay, setOpenDay] = useState<string | null>(null)
+  const [moonAt, setMoonAt] = useState<Date | null>(null)
 
   const tasks = useMemo(
     () => (tasksQ.data ?? []).filter((t) => t.area !== 'inbox' && (!areas.length || areas.includes(t.area)) && (!pillar || (pillar === 'none' ? !t.pillar : t.pillar === pillar))),
@@ -72,7 +90,28 @@ export function PendingPage() {
     return { late: g.find((x) => x.key === 'late')?.entries.length ?? 0, today: g.find((x) => x.key === today)?.entries.filter((e) => !e.done).length ?? 0 }
   }, [tasksQ.data, logs, today])
 
-  const View = VIEWS[view]
+  const calData = useMemo(() => onlyTasks(tasks, logs), [tasks, logs])
+  const itemsOn = useCallback((iso: string) => calendarItemsOn(calData, iso, null), [calData])
+  const countOn = useCallback((iso: string) => calendarItemsOn(calData, iso, null).filter((i) => !i.done).length, [calData])
+  const toggleItem = (item: CalendarItem, d: string, done: boolean) => {
+    const t = tasks.find((x) => x.id === item.id)
+    if (t) toggleOn(t, d, done)
+  }
+  const openItem = (item: CalendarItem) => setEditing(tasks.find((x) => x.id === item.id) ?? null)
+  const candidates = useMemo<CountdownCandidate[]>(
+    () =>
+      tasks
+        .filter((t) => t.status !== 'cancelado' && t.status !== 'concluido')
+        .map((t) => ({ t, d: nextOccurrence(t, today) }))
+        .filter((x): x is { t: Task; d: string } => !!x.d && x.d >= today)
+        .sort((a, b) => a.d.localeCompare(b.d))
+        .map(({ t, d }) => ({ key: `t:${t.id}`, title: t.title, date: d, pillar: t.pillar ?? null, origin: [AREA_LABELS[t.area], describeRepeat(t)].filter(Boolean).join(' · ') })),
+    [tasks, today],
+  )
+  const opts = views.optionsOf(view)
+  const dayOpts = views.optionsOf('day')
+  const List = LISTS[view]
+  const Own = OWN[view]
   const props: PendingViewProps = {
     groups,
     tasks,
@@ -82,6 +121,8 @@ export function PendingPage() {
     onOpen: setEditing,
     onPatch: (t, patch) => update.mutate({ id: t.id, patch }),
     onNew: (d) => setDraft({ ...d, area: d.area && d.area !== 'inbox' ? d.area : undefined }),
+    options: opts,
+    setOptions: (patch) => views.setOptions(view, patch),
   }
   const toggleArea = (a: TaskArea) => setAreas((list) => (list.includes(a) ? list.filter((x) => x !== a) : [...list, a]))
 
@@ -114,7 +155,7 @@ export function PendingPage() {
         </div>
 
         <div className="flex flex-col gap-2">
-          {view !== 'calendar' && (
+          {List && (
             <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Período">
               {PENDING_SCOPES.map((s) => (
                 <button key={s.value} type="button" className="chip" aria-pressed={activeScope === s.value} onClick={() => setScope(s.value)}>
@@ -145,11 +186,72 @@ export function PendingPage() {
           </div>
         </div>
 
-        <Card>
-          {tasksQ.isLoading ? <p className="m-0 text-sm text-muted">Carregando…</p> : <View {...props} />}
-        </Card>
+        {tasksQ.isLoading ? (
+          <Card>
+            <p className="m-0 text-sm text-muted">Carregando…</p>
+          </Card>
+        ) : (
+          <>
+            {List && (
+              <Card>
+                <List {...props} />
+              </Card>
+            )}
+            {Own && (
+              <Card>
+                <Own {...props} />
+              </Card>
+            )}
+            {view === 'month' && <MonthView data={calData} date={date} today={today} onDate={setDate} onOpenDay={setOpenDay} onOpenMoon={setMoonAt} onToggle={toggleItem} onOpenItem={openItem} />}
+            {view === 'week' && <WeekView data={calData} date={date} today={today} onDate={setDate} onOpenDay={setOpenDay} onOpenMoon={setMoonAt} onToggle={toggleItem} onOpenItem={openItem} />}
+            {view === 'day' && (
+              <DayView
+                data={calData}
+                date={date}
+                today={today}
+                dayStart={typeof dayOpts.dayStart === 'number' ? dayOpts.dayStart : DAY_START}
+                dayEnd={typeof dayOpts.dayEnd === 'number' ? dayOpts.dayEnd : DAY_END}
+                onChangeWindow={(s, e) => views.setOptions('day', { dayStart: s, dayEnd: e })}
+                onDate={setDate}
+                onOpenMoon={setMoonAt}
+                onToggle={toggleItem}
+                onOpenItem={openItem}
+                onNewAt={() => setDraft({ dueDate: date })}
+              />
+            )}
+            {view === 'timeline' && <TimelineView itemsOn={itemsOn} date={date} today={today} onDate={setDate} onOpenItem={openItem} onOpenDay={setOpenDay} empty="Nenhuma pendência com horário nesta semana." />}
+            {view === 'agenda' && <AgendaView itemsOn={itemsOn} today={today} onToggle={toggleItem} onOpenItem={openItem} onOpenDay={setOpenDay} onOpenMoon={setMoonAt} />}
+            {view === 'year' && (
+              <YearView
+                year={year}
+                today={today}
+                onYear={setYear}
+                valueOf={countOn}
+                describe={(n) => (n === 0 ? 'nada pendente' : n === 1 ? '1 pendência' : `${n} pendências`)}
+                onOpenDay={setOpenDay}
+                unit="pendências"
+                note="Cada dia fica mais escuro quanto mais pendências em aberto ele tem."
+              />
+            )}
+            {view === 'countdown' && (
+              <Card>
+                <CountdownView
+                  candidates={candidates}
+                  marked={Array.isArray(opts.marked) ? (opts.marked as string[]) : []}
+                  onMarked={(keys) => views.setOptions('countdown', { marked: keys })}
+                  showMoon={opts.moon === true}
+                  onShowMoon={(v) => views.setOptions('countdown', { moon: v })}
+                  today={today}
+                  onOpen={(c) => setEditing(tasks.find((t) => `t:${t.id}` === c.key) ?? null)}
+                />
+              </Card>
+            )}
+          </>
+        )}
         <p className="m-0 text-xs text-muted">A faixa colorida é a cor do pilar (sem pilar fica cinza-lavanda). Prioridade com seta: ↑ Alta, = Média, ↓ Baixa. Itens da Caixa de entrada só aparecem aqui depois de organizados.</p>
       </div>
+      <DayDialog date={openDay} onOpenChange={(o) => !o && setOpenDay(null)} />
+      {moonAt && <MoonDialog open onOpenChange={(o) => !o && setMoonAt(null)} date={moonAt} />}
       <TaskDialog
         task={editing}
         draft={draft}

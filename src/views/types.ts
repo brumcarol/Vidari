@@ -22,6 +22,19 @@ export type ViewTypeId =
   | 'week'
   | 'day'
   | 'progress'
+  // catálogo da Parte 5
+  | 'timeline'
+  | 'agenda'
+  | 'year'
+  | 'moonwheel'
+  | 'matrix'
+  | 'focus'
+  | 'bullet'
+  | 'pillars'
+  | 'heatmap'
+  | 'chain'
+  | 'balance'
+  | 'countdown'
 
 export type FilterOperator = 'eq' | 'neq' | 'in' | 'contains' | 'empty' | 'notEmpty' | 'before' | 'after'
 

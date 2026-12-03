@@ -98,3 +98,13 @@ Rotas e cabeçalhos para todas as páginas do menu, com páginas provisórias e 
 - Migração `20261208000000_ornamentos.sql` (tabela `custom_ornaments`).
 - Guia: Dashboard, Navegação e Aparência atualizados.
 - Testes: 140 unitários + 3 ponta a ponta novos (menu, ícone e ornamento, relógio); 75 ponta a ponta em 3 tamanhos de tela.
+
+## Parte 5 — Catálogo de visualizações ✔ (aprovada em 03/12/2026)
+- 12 visualizações novas, no mesmo catálogo das que já existiam (mesmo nome e ícone em todas as páginas): Linha do tempo, Agenda corrida, Roda lunar, Ano inteiro, Matriz importante × urgente, Foco do dia, Diário de bolinhas, Por pilar, Mapa de calor do ano, Corrente, Equilíbrio dos pilares e Contagem regressiva.
+- Calendário: Mensal, Semanal, Diária, Linha do tempo, Agenda corrida, Ano inteiro, Roda lunar, Contagem regressiva, Lista e Tabela (dos compromissos). A visão escolhida vai no endereço (ex.: `?visao=roda`).
+- Pendências: as 9 de antes + Mensal, Semanal, Diária, Linha do tempo, Agenda corrida, Ano inteiro, Matriz, Foco do dia, Diário de bolinhas, Por pilar e Contagem regressiva.
+- Hábitos: Diária, Semanal, Mensal, Evolução, Mapa de calor, Corrente, Ano inteiro, Equilíbrio dos pilares, Tabela e Cards.
+- Rotina: Diária, Semanal, Mensal, Linha do tempo, Lista, Tabela e Corrente.
+- O que ela escolhe na Matriz, no Foco do dia e na Contagem regressiva fica guardado na própria visualização (sincroniza entre aparelhos, sem migração nova).
+- O menu "Visualizações" agora rola quando a lista é grande; cada opção tem uma dica curta.
+- Testes: 151 unitários/integração + 93 ponta a ponta nos 3 tamanhos (novo `e2e/catalogo.spec.ts`).

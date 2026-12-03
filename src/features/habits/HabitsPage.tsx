@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { CalendarDays, CalendarRange, Clock, Plus, TrendingUp } from 'lucide-react'
+import { Plus } from 'lucide-react'
 import { pageByKey } from '@/config/navigation'
 import { useCollection } from '@/data/hooks'
 import { Button, EmptyState } from '@/design-system/components'
@@ -7,18 +7,16 @@ import type { Habit } from '@/domain/entities'
 import { useToggleHabit } from '@/domain/hooks'
 import { todayISO } from '@/lib/format'
 import { PageHeader } from '../common/PageHeader'
-import { usePageViews, ViewsMenu, ViewTabs, type ViewOption } from '../common/PageViews'
+import { catalogOptions } from '../catalog/options'
+import { usePageViews, ViewsMenu, ViewTabs } from '../common/PageViews'
 import { HabitDialog } from './HabitDialog'
 import { ProgressView } from './ProgressView'
 import { DayHabits, MonthHabits, WeekHabits } from './views'
+import { BalanceHabits, CardsHabits, ChainHabits, HeatmapHabits, TableHabits, YearHabits } from './views-more'
 
-type HView = 'day' | 'week' | 'month' | 'progress'
-const OPTIONS: ViewOption<HView>[] = [
-  { id: 'day', label: 'Diária', icon: Clock },
-  { id: 'week', label: 'Semanal', icon: CalendarRange },
-  { id: 'month', label: 'Mensal', icon: CalendarDays },
-  { id: 'progress', label: 'Evolução', icon: TrendingUp },
-]
+const IDS = ['day', 'week', 'month', 'progress', 'heatmap', 'chain', 'year', 'balance', 'table', 'cards'] as const
+type HView = (typeof IDS)[number]
+const OPTIONS = catalogOptions(IDS, { balance: 'a semana em 5 pontas' })
 const DEFAULTS: HView[] = ['day', 'week', 'month', 'progress']
 
 /** Hábitos: diários, semanais e mensais, com check e evolução. */
@@ -78,6 +76,12 @@ export function HabitsPage() {
             {view === 'week' && <WeekHabits {...props} />}
             {view === 'month' && <MonthHabits {...props} />}
             {view === 'progress' && <ProgressView habits={habits} logs={logs} today={today} />}
+            {view === 'heatmap' && <HeatmapHabits {...props} />}
+            {view === 'chain' && <ChainHabits {...props} />}
+            {view === 'year' && <YearHabits {...props} />}
+            {view === 'balance' && <BalanceHabits {...props} />}
+            {view === 'table' && <TableHabits {...props} />}
+            {view === 'cards' && <CardsHabits {...props} />}
           </>
         )}
 

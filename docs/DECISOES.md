@@ -141,5 +141,18 @@ Subpáginas usam `parent` em `navigation.ts` (rota própria, fora da lista do gr
 ## D46 — Ornamentos próprios
 Tabela `custom_ornaments` com a imagem como data URL base64 (PNG ou SVG, até ~400 KB; o banco recusa outros formatos). São mostrados sempre com `<img>`, então um SVG não executa código. Excluir vai para a Lixeira.
 
+## D47 — Catálogo de visualizações
+Um só catálogo (`src/features/catalog/options.ts`) com nome, ícone e dica de cada tipo; cada página escolhe a lista dela. As visualizações de datas (Linha do tempo, Agenda, Ano, Roda lunar, Contagem, Corrente, Equilíbrio) são componentes únicos em `src/features/catalog/`, alimentados por cada página (Pendências só com as tarefas, Rotina só com a rotina). Nas Pendências, Mensal, Semanal e Diária reaproveitam as do Calendário mostrando todas as tarefas, sem a escolha "aparece em" do Calendário.
+
+## D48 — Regras das visualizações novas
+- Matriz: importante = prioridade Alta; urgente = atrasada ou prazo até amanhã. Arrastar guarda só a exceção (`options.quadrants` da visualização); voltar ao quadro automático apaga a exceção.
+- Foco do dia: guarda `{ data, ids }`; vale só para o dia (no dia seguinte começa vazio).
+- Diário de bolinhas: ">" = tarefa atrasada (venceu antes e não foi feita), mostrada em Hoje. Os compromissos do Calendário entram como "○" para o dia ficar completo.
+- Corrente: dias que não são do item não quebram a corrente. Hábitos e atividades "X vezes por semana/mês" mostram a sequência em semanas/meses (ou vezes nos últimos 30 dias, na Rotina).
+- Ano inteiro do Calendário conta compromissos e tarefas; a rotina e os hábitos ficam de fora para não deixar todo dia igual. A Roda lunar inclui também a rotina espiritual (rituais).
+- Equilíbrio dos pilares (Hábitos): vezes que os hábitos de cada pilar foram feitos na semana; hábitos sem pilar ficam de fora.
+- Contagem regressiva: ela marca com a estrela (`options.marked`); no Calendário as fases principais da Lua aparecem por padrão, nas Pendências não (dá para ligar/desligar).
+- Tudo isso fica em `views.config.options`, então não precisou de migração.
+
 ## Pedidos anotados para depois
 - Espiritualidade: escolher uma cor para cada fase da Lua (nova, crescente, cheia, minguante), usada no Calendário e no mini calendário do Dashboard.

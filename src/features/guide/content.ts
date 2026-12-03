@@ -81,7 +81,8 @@ export const GENERAL_TOPICS: GuideTopic[] = [
     id: 'calendario',
     title: 'Calendário',
     body: [
-      'Três visões: Mensal, Semanal e Diária. Em “Visualizações” você escolhe quais aparecem como abas; a escolha fica salva.',
+      'Visualizações: Mensal, Semanal, Diária, Linha do tempo (a semana em faixas, do tamanho que cada coisa dura), Agenda corrida (os próximos 30 dias, um embaixo do outro), Ano inteiro (12 meses; dias mais cheios mais escuros), Roda lunar (o mês num círculo com a Lua de cada dia), Contagem regressiva, Lista e Tabela dos compromissos. Em “Visualizações” você escolhe quais aparecem como abas; a escolha fica salva.',
+      'Contagem regressiva: toque em “Escolher acontecimentos” e marque com a estrela o que quer acompanhar; cada um mostra quantos dias faltam. As fases principais da Lua aparecem junto (dá para desligar).',
       'Junta compromissos, tarefas de todas as páginas (Pendências, Casa, Beleza, Saúde…), rotina e hábitos de dias fixos. Cada tarefa e compromisso pode escolher em quais visões aparece (Mensal, Semanal, Diária).',
       'Toque num compromisso, tarefa ou atividade da rotina para abrir a mini página dele: detalhes, conflitos, o check “Feito”, Editar, Ver o dia e Excluir. Se ele se repete, Editar e Excluir perguntam: “Só este dia” ou “Todos”. Toque no espaço vazio de um dia (na Mensal) para abrir a mini página do dia.',
       'O check funciona nas três visões, inclusive na Mensal.',
@@ -96,7 +97,11 @@ export const GENERAL_TOPICS: GuideTopic[] = [
     body: [
       'Tudo o que precisa ser feito, de todas as páginas. A Lista abre no dia (atrasadas primeiro); use Próximos 7 dias, Este mês, Atrasadas ou Todas para ver mais.',
       'Filtre por página (Casa, Beleza, Finanças…) e por pilar. A faixa colorida é a cor do pilar; a prioridade aparece como ↑ Alta, = Média e ↓ Baixa.',
-      'Visualizações: Lista, Tabela (edite pilar, status, prioridade e prazo direto na célula, ordene e esconda colunas), Kanban por status, Board por página, Cards, Calendário por prazo, Galeria, Moodboard e Pôsteres. Escolha quais aparecem em “Visualizações”.',
+      'Visualizações: Lista, Tabela (edite pilar, status, prioridade e prazo direto na célula, ordene e esconda colunas), Kanban por status, Board por página, Cards, Galeria, Moodboard, Pôsteres, Calendário por prazo, Mensal, Semanal, Diária, Linha do tempo, Agenda corrida, Ano inteiro, Matriz, Foco do dia, Diário de bolinhas, Por pilar e Contagem regressiva. Escolha quais aparecem em “Visualizações”.',
+      'Matriz importante × urgente: 4 quadros (Fazer já, Agendar, Delegar / rápido, Depois). Sozinha, ela considera importante a prioridade Alta e urgente o que está atrasado ou vence até amanhã; arraste um card (ou use a lista no card) para mudar de quadro, e a escolha fica guardada.',
+      'Foco do dia: escolha as 3 coisas mais importantes de hoje; o resto fica escondido (toque em “Ver o resto”). Amanhã você escolhe de novo.',
+      'Diário de bolinhas: o dia no estilo bullet journal. • tarefa, × feita, ○ compromisso do Calendário, > o que venceu antes e passou para hoje. Toque no símbolo para marcar como feito.',
+      'Por pilar: uma coluna para cada pilar; arraste um card para mudar o pilar dele.',
       'Ao criar ou editar, escolha o prazo: “Com data” (com horário, repetição e em quais visões do Calendário aparece) ou “Sem prazo”.',
       'Sem prazo: a pendência fica no grupo “Quando der”, nunca fica atrasada e não aparece no Calendário. O filtro “Sem prazo” mostra só essas.',
     ],
@@ -109,6 +114,7 @@ export const GENERAL_TOPICS: GuideTopic[] = [
       'Diária: as atividades do dia, mais as da semana e do mês marcadas para aquele dia. Semanal: os 7 dias para marcar. Mensal: os dias do mês para marcar. Dias que ainda não chegaram ficam bloqueados.',
       'Nova atividade: horário (opcional), pilar, se é rotina espiritual e a frequência: diária (todo dia ou dias escolhidos), semanal (dias fixos ou X vezes por semana) ou mensal (dias fixos do mês ou X vezes no mês). Dias 29, 30 e 31 caem no último dia nos meses mais curtos.',
       'Filtro Espiritual: mostra só a rotina espiritual.',
+      'Outras visualizações (escolha em “Visualizações”): Linha do tempo (a semana em faixas de horário), Lista (todas as atividades por frequência, com o check de hoje), Tabela e Corrente (os dias seguidos feitos viram elos ligados).',
       'No Calendário, a rotina diária e a semanal aparecem na Semanal e na Diária; a mensal também na Mensal. Dá para dar check em qualquer uma delas.',
     ],
   },
@@ -121,6 +127,7 @@ export const GENERAL_TOPICS: GuideTopic[] = [
       'Evolução: percentual feito na semana, no mês ou no ano, sequências, o hábito mais constante, o que precisa de atenção e a tendência das últimas 8 semanas.',
       'Tudo segue a cor do pilar de cada hábito: o anel do dia ganha um pedaço na cor de cada hábito feito, as barras da Evolução são divididas pelas cores, e as legendas mostram as cores de verdade. Sem pilar = cinza-lavanda.',
       'Hábitos de dias fixos também aparecem nas visões semanal e diária do Calendário.',
+      'Outras visualizações (escolha em “Visualizações”): Mapa de calor (cada quadradinho é um dia do ano, na cor do pilar), Corrente (“não quebre a corrente”: dias seguidos viram elos; dias que não são do hábito não quebram), Ano inteiro (dias com mais hábitos feitos mais escuros), Equilíbrio dos pilares (gráfico de 5 pontas com quanto cada pilar recebeu de atenção na semana), Tabela e Cards.',
     ],
   },
   {

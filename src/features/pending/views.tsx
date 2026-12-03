@@ -20,6 +20,9 @@ export interface PendingViewProps {
   onOpen: (task: Task) => void
   onPatch: (task: Task, patch: Partial<Task>) => void
   onNew: (draft: { status?: StoredStatus; dueDate?: string; area?: Task['area'] }) => void
+  /** opções guardadas nesta visualização (Foco do dia, Matriz…) */
+  options: Record<string, unknown>
+  setOptions: (patch: Record<string, unknown>) => void
 }
 
 const dateFmt = new Intl.DateTimeFormat('pt-BR', { day: '2-digit', month: '2-digit', timeZone: 'UTC' })
@@ -269,7 +272,7 @@ export function TableView({ groups, today, onToggle, onOpen, onPatch }: PendingV
 
 const KANBAN: StoredStatus[] = ['pendente', 'em_andamento', 'pausado', 'concluido']
 
-function TaskCard({ e, today, onOpen, draggable, extra }: { e: PendingEntry; today: string; onOpen: (t: Task) => void; draggable?: boolean; extra?: React.ReactNode }) {
+export function TaskCard({ e, today, onOpen, draggable, extra }: { e: PendingEntry; today: string; onOpen: (t: Task) => void; draggable?: boolean; extra?: React.ReactNode }) {
   const status = effectiveStatus(e.task, today)
   return (
     <article
@@ -296,7 +299,7 @@ function TaskCard({ e, today, onOpen, draggable, extra }: { e: PendingEntry; tod
   )
 }
 
-function Columns<K extends string>({
+export function Columns<K extends string>({
   cols,
   entryKey,
   label,
@@ -313,7 +316,7 @@ function Columns<K extends string>({
   onDropTo: (task: Task, key: K) => void
   today: string
   onOpen: (t: Task) => void
-  onNew: (k: K) => void
+  onNew?: (k: K) => void
   statusSelect?: boolean
   onPatch: PendingViewProps['onPatch']
 }) {
@@ -361,9 +364,11 @@ function Columns<K extends string>({
               }
             />
           ))}
-          <button type="button" className="k-add" onClick={() => onNew(c.key)}>
-            <Plus className="h-3.5 w-3.5" /> Adicionar
-          </button>
+          {onNew && (
+            <button type="button" className="k-add" onClick={() => onNew(c.key)}>
+              <Plus className="h-3.5 w-3.5" /> Adicionar
+            </button>
+          )}
         </section>
       ))}
     </div>

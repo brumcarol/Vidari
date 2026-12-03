@@ -1,13 +1,22 @@
-import { useState } from 'react'
+import { useCallback, useMemo, useState } from 'react'
 import { useNavigate, useSearch } from '@tanstack/react-router'
-import { CalendarDays, CalendarRange, Clock, Plus } from 'lucide-react'
+import { Plus } from 'lucide-react'
 import { pageByKey } from '@/config/navigation'
 import { Button } from '@/design-system/components'
-import type { CalendarItem } from '@/domain/calendar'
+import { calendarItemsOn, type CalendarItem } from '@/domain/calendar'
+import { nextEventDate } from '@/domain/catalog'
+import { AREA_LABELS, describeRepeat, nextOccurrence } from '@/domain/tasks'
 import { useCalendarData, useToggleCalendarItem } from '@/domain/calendar-hooks'
 import { todayISO } from '@/lib/format'
 import { PageHeader } from '../common/PageHeader'
-import { usePageViews, ViewsMenu, ViewTabs, type ViewOption } from '../common/PageViews'
+import { usePageViews, ViewsMenu, ViewTabs } from '../common/PageViews'
+import { AgendaView } from '../catalog/Agenda'
+import { CountdownView, type CountdownCandidate } from '../catalog/Countdown'
+import { MoonWheelView } from '../catalog/MoonWheel'
+import { catalogOptions } from '../catalog/options'
+import { TimelineView } from '../catalog/Timeline'
+import { YearView } from '../catalog/YearView'
+import { EventsListView, EventsTableView } from './EventsList'
 import { DayDialog } from '../day/DayDialog'
 import { MoonDialog } from '../moon/MoonDialog'
 import { DayView } from './DayView'
@@ -16,9 +25,10 @@ import { ItemDialog, type ItemTarget } from './ItemDialog'
 import { MonthView } from './MonthView'
 import { WeekView } from './WeekView'
 
-type CalView = 'month' | 'week' | 'day'
-const URL_VIEW = { mes: 'month', semana: 'week', dia: 'day' } as const
-const VIEW_URL = { month: 'mes', week: 'semana', day: 'dia' } as const
+const IDS = ['month', 'week', 'day', 'timeline', 'agenda', 'year', 'moonwheel', 'countdown', 'list', 'table'] as const
+type CalView = (typeof IDS)[number]
+const URL_VIEW = { mes: 'month', semana: 'week', dia: 'day', linha: 'timeline', agenda: 'agenda', ano: 'year', roda: 'moonwheel', contagem: 'countdown', lista: 'list', tabela: 'table' } as const
+const VIEW_URL = Object.fromEntries(Object.entries(URL_VIEW).map(([k, v]) => [v, k])) as Record<CalView, keyof typeof URL_VIEW>
 type UrlView = keyof typeof URL_VIEW
 
 export type CalendarSearch = {
@@ -30,11 +40,7 @@ export const validateCalendarSearch = (s: Record<string, unknown>): CalendarSear
   data: typeof s.data === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(s.data) ? s.data : undefined,
 })
 
-const OPTIONS: ViewOption<CalView>[] = [
-  { id: 'month', label: 'Mensal', icon: CalendarDays },
-  { id: 'week', label: 'Semanal', icon: CalendarRange },
-  { id: 'day', label: 'Diária', icon: Clock },
-]
+const OPTIONS = catalogOptions(IDS, { list: 'compromissos', table: 'compromissos' })
 const DEFAULTS: CalView[] = ['month', 'week', 'day']
 const DAY_START = 7 * 60
 const DAY_END = 23 * 60
@@ -64,6 +70,25 @@ export function CalendarPage() {
   const [target, setTarget] = useState<ItemTarget | null>(null)
   const openItem = (item: CalendarItem, d: string) => setTarget({ kind: item.kind, id: item.id, date: d })
 
+  const itemsOn = useCallback((iso: string) => calendarItemsOn(data, iso, null), [data])
+  // roda lunar: compromissos, tarefas e rituais; ano: só compromissos e tarefas (a rotina e os hábitos deixariam todo dia igual)
+  const busyData = useMemo(() => ({ ...data, routine: data.routine.filter((b) => b.spiritual), habits: [] }), [data])
+  const busyOn = useCallback((iso: string) => calendarItemsOn(busyData, iso, null), [busyData])
+  const countOn = useCallback((iso: string) => busyOn(iso).filter((i) => i.kind !== 'routine').length, [busyOn])
+  const candidates = useMemo<CountdownCandidate[]>(() => {
+    const out: CountdownCandidate[] = []
+    for (const e of data.events) {
+      const d = nextEventDate(e, today)
+      if (d) out.push({ key: `e:${e.id}`, title: e.title, date: d, pillar: e.pillar ?? null, origin: ['Compromisso', describeRepeat({ recurrence: e.recurrence, dueDate: e.date })].filter(Boolean).join(' · ') })
+    }
+    for (const t of data.tasks) {
+      if (t.area === 'inbox' || t.status === 'cancelado' || t.status === 'concluido') continue
+      const d = nextOccurrence(t, today)
+      if (d && d >= today) out.push({ key: `t:${t.id}`, title: t.title, date: d, pillar: t.pillar ?? null, origin: [AREA_LABELS[t.area], describeRepeat(t)].filter(Boolean).join(' · ') })
+    }
+    return out.sort((a, b) => a.date.localeCompare(b.date))
+  }, [data.events, data.tasks, today])
+  const cdOpts = views.optionsOf('countdown')
   const dayOpts = views.optionsOf('day')
   const dayStart = typeof dayOpts.dayStart === 'number' ? dayOpts.dayStart : DAY_START
   const dayEnd = typeof dayOpts.dayEnd === 'number' ? dayOpts.dayEnd : DAY_END
@@ -106,6 +131,36 @@ export function CalendarPage() {
             onNewAt={(t) => setDraft({ date, startTime: t })}
           />
         )}
+        {view === 'timeline' && <TimelineView itemsOn={itemsOn} date={date} today={today} onDate={(d) => go({ date: d })} onOpenItem={openItem} onOpenDay={setOpenDay} />}
+        {view === 'agenda' && <AgendaView itemsOn={itemsOn} today={today} onToggle={toggle} onOpenItem={openItem} onOpenDay={setOpenDay} onOpenMoon={setMoonAt} />}
+        {view === 'year' && (
+          <YearView
+            year={Number(date.slice(0, 4))}
+            today={today}
+            onYear={(y) => go({ date: y === Number(today.slice(0, 4)) ? today : `${y}-01-01` })}
+            valueOf={countOn}
+            describe={(n) => (n === 0 ? 'nada marcado' : n === 1 ? '1 coisa marcada' : `${n} coisas marcadas`)}
+            onOpenDay={setOpenDay}
+            unit="coisas"
+            note="Conta compromissos e tarefas. A rotina e os hábitos ficam de fora para não deixar todo dia igual."
+          />
+        )}
+        {view === 'moonwheel' && <MoonWheelView date={date} today={today} onDate={(d) => go({ date: d })} itemsOn={busyOn} onOpenDay={setOpenDay} onOpenMoon={setMoonAt} onOpenItem={openItem} />}
+        {view === 'countdown' && (
+          <section className="card">
+            <CountdownView
+              candidates={candidates}
+              marked={Array.isArray(cdOpts.marked) ? (cdOpts.marked as string[]) : []}
+              onMarked={(keys) => views.setOptions('countdown', { marked: keys })}
+              showMoon={cdOpts.moon !== false}
+              onShowMoon={(v) => views.setOptions('countdown', { moon: v })}
+              today={today}
+              onOpen={(c) => setTarget({ kind: c.key.startsWith('e:') ? 'event' : 'task', id: c.key.slice(2), date: c.date })}
+            />
+          </section>
+        )}
+        {view === 'list' && <EventsListView events={data.events} today={today} onOpen={(e, d) => setTarget({ kind: 'event', id: e.id, date: d })} />}
+        {view === 'table' && <EventsTableView events={data.events} today={today} onOpen={(e, d) => setTarget({ kind: 'event', id: e.id, date: d })} />}
       </div>
       <DayDialog date={openDay} onOpenChange={(o) => !o && setOpenDay(null)} />
       {moonAt && <MoonDialog open onOpenChange={(o) => !o && setMoonAt(null)} date={moonAt} />}

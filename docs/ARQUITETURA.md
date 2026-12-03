@@ -91,7 +91,8 @@ O Dashboard é um registro de blocos (`features/dashboard/registry.tsx`). Cada b
 - Tipos são registrados em `views/builtin.ts` via `registerViewType`; páginas escolhem quais permitem.
 - `views/engine.ts` aplica filtros/ordenação/agrupamento como funções puras (nunca altera dados).
 - `useViews(pageKey)` cria, renomeia, configura, reordena e exclui visualizações.
-- Nesta etapa existem Lista e Tabela básicas; os demais tipos chegam com as páginas.
+- As páginas usam `usePageViews` (`features/common/PageViews.tsx`): cada visualização ligada é uma linha em `views`; as escolhas de cada uma (horário do dia, Matriz, Foco do dia, Contagem) ficam em `config.options`.
+- O catálogo (nome, ícone, dica) fica em `features/catalog/options.ts`; as visualizações de datas reaproveitáveis (Linha do tempo, Agenda, Ano, Mapa de calor, Roda lunar, Contagem, Corrente, Equilíbrio) ficam em `features/catalog/`, com as regras sem tela em `domain/catalog.ts`.
 
 ## Responsividade
 
