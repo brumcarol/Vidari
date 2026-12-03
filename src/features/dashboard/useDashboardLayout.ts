@@ -1,6 +1,11 @@
 import { useCollection, useInsert, useUpdate } from '@/data/hooks'
 import { DEFAULT_LAYOUT, WIDGETS } from './registry'
-import type { WidgetPlacement } from './types'
+import { WIDGET_SIZES, type WidgetPlacement, type WidgetSize } from './types'
+
+/** Largura efetiva de um bloco: a escolhida pela usuária ou a padrão do registro. */
+export function sizeOf(w: WidgetPlacement): WidgetSize {
+  return (WIDGET_SIZES as string[]).includes(w.size) ? (w.size as WidgetSize) : (WIDGETS.find((d) => d.id === w.widgetId)?.width ?? 'half')
+}
 
 /**
  * Layout salvo do Dashboard.
@@ -10,11 +15,11 @@ import type { WidgetPlacement } from './types'
 export function resolveLayout(saved: WidgetPlacement[] | undefined): WidgetPlacement[] {
   if (!saved) return DEFAULT_LAYOUT
   const isLegacy = !saved.some((w) => w.widgetId === 'minicalendario')
-  const base = isLegacy ? DEFAULT_LAYOUT.map((d) => ({ ...d, visible: saved.find((w) => w.widgetId === d.widgetId)?.visible ?? d.visible })) : saved
+  const base = isLegacy ? DEFAULT_LAYOUT.map((d) => ({ ...d, visible: saved.find((w) => w.widgetId === d.widgetId)?.visible ?? d.visible })) : saved.map((w) => ({ ...w, size: sizeOf(w) }))
   const known = new Set(base.map((w) => w.widgetId))
   return [
     ...base.filter((w) => WIDGETS.some((d) => d.id === w.widgetId)),
-    ...WIDGETS.filter((d) => !known.has(d.id)).map((d) => ({ widgetId: d.id, visible: true, size: 'md' as const })),
+    ...WIDGETS.filter((d) => !known.has(d.id)).map((d) => ({ widgetId: d.id, visible: true, size: d.width })),
   ]
 }
 

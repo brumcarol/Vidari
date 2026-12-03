@@ -1,5 +1,6 @@
 import { useState } from 'react'
-import { Copy, Pencil, Plus, Trash2 } from 'lucide-react'
+import { Copy, ImagePlus, Pencil, Plus, Trash2 } from 'lucide-react'
+import { PhotoPaletteDialog } from './PhotoPaletteDialog'
 import { Button, Dialog, TextField } from '@/design-system/components'
 import { toast } from '@/design-system/components/Toaster'
 import { useCollection, useInsert, useRemove, useUpdate } from '@/data/hooks'
@@ -30,6 +31,7 @@ export function PalettesPanel({ current }: { current: TokenValues }) {
   const update = useUpdate('palettes')
   const remove = useRemove('palettes')
   const [naming, setNaming] = useState<null | { mode: 'create' } | { mode: 'rename'; id: string; name: string }>(null)
+  const [photoOpen, setPhotoOpen] = useState(false)
   const list = [...(mine.data ?? [])].sort((a, b) => a.name.localeCompare(b.name, 'pt-BR'))
 
   return (
@@ -51,6 +53,9 @@ export function PalettesPanel({ current }: { current: TokenValues }) {
       <section>
         <div className="mb-1 flex flex-wrap items-center gap-2">
           <h3 className="m-0 mr-auto text-sm font-semibold">Minhas paletas</h3>
+          <Button size="sm" variant="secondary" onClick={() => setPhotoOpen(true)}>
+            <ImagePlus /> Criar a partir de uma foto
+          </Button>
           <Button size="sm" variant="secondary" onClick={() => setNaming({ mode: 'create' })}>
             <Plus /> Criar com as cores atuais
           </Button>
@@ -91,6 +96,7 @@ export function PalettesPanel({ current }: { current: TokenValues }) {
         )}
       </section>
 
+      <PhotoPaletteDialog open={photoOpen} onOpenChange={setPhotoOpen} />
       <NameDialog
         state={naming}
         onClose={() => setNaming(null)}

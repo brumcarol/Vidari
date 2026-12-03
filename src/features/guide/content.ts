@@ -30,7 +30,7 @@ export const GENERAL_TOPICS: GuideTopic[] = [
       'Ao aplicar, escolha onde: todas as páginas, somente a página atual, uma página específica ou várias páginas.',
       'Mudanças gerais nunca apagam as personalizações próprias de uma página sem perguntar. Você decide se mantém ou substitui.',
       'Paletas prontas mudam fundo, textos, menu e cards, mas nunca as cores dos pilares e dos status.',
-      'Em Minhas paletas você salva as cores atuais com um nome, e depois pode editar, duplicar ou excluir. Para aplicar, escolha a paleta e use “Aplicar…”: em todas as páginas ou só nas que quiser.',
+      'Em Minhas paletas você cria uma paleta a partir de uma foto (por exemplo, uma paleta do Pinterest: baixe ou copie a imagem e escolha ou cole aqui) ou salva as cores atuais com um nome, e depois pode editar, duplicar ou excluir. Para aplicar, escolha a paleta e use “Aplicar…”: em todas as páginas ou só nas que quiser.',
     ],
   },
   {
@@ -55,8 +55,8 @@ export const GENERAL_TOPICS: GuideTopic[] = [
       'Os blocos mostram rotina (com o filtro Espiritual), hábitos, agenda, pendências (filtros Hoje, Semana, Mês e Atrasadas), casa, beleza, metas e projetos, mini calendário e próximos acontecimentos.',
       'A Agenda mostra só compromissos: os marcados para hoje e os que se repetem toda semana ou todo mês. A rotina fica no bloco dela.',
       'No mini calendário, os pontinhos indicam dias com compromissos e as luas pequenas marcam as fases principais. Toque em um dia para ver a mini página dele.',
-      'O botão de pena, no canto inferior direito, é a captura rápida: anote algo e organize depois na Caixa de entrada.',
-      'Tudo o que você marca aqui atualiza a página de origem, e vice-versa. Use “Organizar blocos” para escolher quais blocos aparecem e em que ordem.',
+      'O botão de pena, no canto inferior direito, abre a captura rápida em forma de conversa: escreva e envie (Enter). A 1ª linha vira o título e as outras, a descrição. Tudo vai para a Caixa de entrada.',
+      'Tudo o que você marca aqui atualiza a página de origem, e vice-versa. Use “Organizar blocos” para escolher quais blocos aparecem, em que ordem e o tamanho de cada um (P, M, G ou Inteiro).',
     ],
   },
   {

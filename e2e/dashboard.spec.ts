@@ -78,7 +78,7 @@ test('registrar conexão espiritual atualiza o indicador e aparece no dia', asyn
   await expect(page.getByRole('dialog').getByRole('option', { name: 'Banho de ervas' })).toHaveCount(1)
 })
 
-test('captura rápida salva na Caixa de entrada e não cobre a navegação', async ({ page }) => {
+test('captura rápida em formato de chat salva na Caixa de entrada', async ({ page }) => {
   await withDemo(page)
   const fab = page.getByRole('button', { name: 'Captura rápida' })
   const nav = page.getByRole('navigation', { name: 'Atalhos' })
@@ -88,14 +88,43 @@ test('captura rápida salva na Caixa de entrada e não cobre a navegação', asy
     expect(f.y + f.height).toBeLessThanOrEqual(n.y)
   }
   await fab.click()
-  await page.getByLabel('O que você não quer esquecer?').fill('Ligar para a costureira')
-  await page.getByLabel('Descrição (opcional)').fill('Ajustar o vestido')
-  await page.getByRole('button', { name: 'Salvar na Caixa de entrada' }).click()
-  await expect(page.getByText('Salvo na Caixa de entrada.')).toBeVisible()
-  const inbox = await page.evaluate(() => (JSON.parse(localStorage.getItem('vidari:dev:tasks') ?? '[]') as { title: string; area: string; notes: string }[]).filter((t) => t.area === 'inbox'))
-  expect(inbox).toEqual([expect.objectContaining({ title: 'Ligar para a costureira', notes: 'Ajustar o vestido' })])
+  const chat = page.getByRole('dialog', { name: 'Captura rápida' })
+  await expect(chat.getByText('A caixa de entrada está vazia')).toBeVisible()
+  const input = chat.getByLabel('O que você não quer esquecer?')
+  await input.fill('Ligar para a costureira')
+  await input.press('Shift+Enter')
+  await input.pressSequentially('Ajustar o vestido')
+  await input.press('Enter')
+  await expect(input).toHaveValue('')
+  await expect(chat.getByText('Ligar para a costureira')).toBeVisible()
+  await expect(chat.getByText('Ajustar o vestido')).toBeVisible()
+  await expect(chat.getByText('Hoje')).toBeVisible()
+  await input.fill('Comprar velas')
+  await chat.getByRole('button', { name: 'Enviar para a Caixa de entrada' }).click()
+  await expect(chat.getByText('Comprar velas')).toBeVisible()
+  const inbox = await page.evaluate(() => (JSON.parse(localStorage.getItem('vidari:dev:tasks') ?? '[]') as { title: string; area: string; notes: string | null }[]).filter((t) => t.area === 'inbox'))
+  expect(inbox).toEqual([expect.objectContaining({ title: 'Ligar para a costureira', notes: 'Ajustar o vestido' }), expect.objectContaining({ title: 'Comprar velas', notes: null })])
+  // as mensagens continuam lá ao reabrir
+  await page.keyboard.press('Escape')
+  await fab.click()
+  await expect(page.getByRole('dialog', { name: 'Captura rápida' }).getByText('Comprar velas')).toBeVisible()
+  await page.keyboard.press('Escape')
   // não entra em Pendências
   await expect(page.getByText('Ligar para a costureira')).toHaveCount(0)
+})
+
+test('tamanho de cada bloco é escolhido individualmente', async ({ page }) => {
+  await withDemo(page)
+  await page.getByRole('button', { name: 'Organizar blocos' }).click()
+  await page.getByRole('radiogroup', { name: 'Tamanho de Hábitos de hoje' }).getByRole('radio', { name: 'Inteiro' }).click()
+  await page.getByRole('button', { name: 'Salvar' }).click()
+  const habits = page.locator('section.card', { has: page.getByRole('heading', { name: /Hábitos de hoje/ }) })
+  const main = page.locator('main')
+  const hw = (await habits.boundingBox())!.width
+  const mw = (await main.boundingBox())!.width
+  expect(hw).toBeGreaterThan(mw * 0.8)
+  await page.reload()
+  expect((await habits.boundingBox())!.width).toBeGreaterThan(mw * 0.8)
 })
 
 test('Lua do dia e mini calendário', async ({ page }) => {
@@ -148,4 +177,32 @@ test('paletas próprias: criar, editar, duplicar e excluir', async ({ page }) =>
   await page.getByRole('button', { name: 'Excluir Lavanda escura (cópia)' }).click()
   await expect(page.getByRole('button', { name: 'Ver a paleta Lavanda escura (cópia) na prévia' })).toHaveCount(0)
   await expect(page.getByRole('button', { name: 'Desfazer' })).toBeVisible()
+})
+
+test('paleta a partir de uma foto', async ({ page }) => {
+  await page.goto('/configuracoes?secao=aparencia')
+  await page.getByRole('tab', { name: 'Paletas' }).click()
+  await page.getByRole('button', { name: 'Criar a partir de uma foto' }).click()
+  // imagem de teste com três faixas de cor, gerada no navegador
+  const png = await page.evaluate(async () => {
+    const c = document.createElement('canvas')
+    c.width = 90
+    c.height = 30
+    const x = c.getContext('2d')!
+    ;['#f2e6ea', '#b04a82', '#3c6e52'].forEach((col, i) => {
+      x.fillStyle = col
+      x.fillRect(i * 30, 0, 30, 30)
+    })
+    return c.toDataURL('image/png').split(',')[1]!
+  })
+  await page.locator('input[type=file]').setInputFiles({ name: 'paleta.png', mimeType: 'image/png', buffer: Buffer.from(png, 'base64') })
+  const dlg = page.getByRole('dialog')
+  await expect(dlg.getByText('Paleta gerada')).toBeVisible()
+  await expect(dlg.getByRole('button', { name: /como cor principal/ })).toHaveCount(3)
+  await dlg.getByRole('button', { name: 'Usar #3c6e52 como cor principal' }).click()
+  await dlg.getByLabel('Nome da paleta').fill('Do Pinterest')
+  await dlg.getByRole('button', { name: 'Salvar em Minhas paletas' }).click()
+  await expect(page.getByRole('button', { name: 'Ver a paleta Do Pinterest na prévia' })).toBeVisible()
+  const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('vidari:dev:palettes') ?? '[]'))
+  expect(saved[0].tokens['color.brand']).toBe('#3c6e52')
 })

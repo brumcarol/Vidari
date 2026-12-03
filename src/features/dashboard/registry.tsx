@@ -1,5 +1,5 @@
 import type { ComponentType } from 'react'
-import type { WidgetPlacement } from './types'
+import type { WidgetPlacement, WidgetSize } from './types'
 import { AgendaWidget } from './widgets/AgendaWidget'
 import { GoalsWidget } from './widgets/GoalsWidget'
 import { HabitsWidget } from './widgets/HabitsWidget'
@@ -12,9 +12,9 @@ import { UpcomingWidget } from './widgets/UpcomingWidget'
 /**
  * Registro de blocos do Dashboard. Novos blocos (de páginas futuras)
  * são adicionados aqui e passam a poder ser exibidos, ocultados e reordenados.
- * Largura no computador (grade de 6 colunas): half = 3, third = 2, wide = 4, full = 6.
+ * `width` é a largura padrão; a usuária pode mudar a de cada bloco em "Organizar blocos".
  */
-export type WidgetWidth = 'half' | 'third' | 'wide' | 'full'
+export type WidgetWidth = WidgetSize
 
 export interface WidgetDef {
   id: string
@@ -37,16 +37,9 @@ export const WIDGETS: WidgetDef[] = [
 ]
 
 /** Ordem padrão: 1ª linha rotina+hábitos · 2ª agenda+pendências · 3ª casa+beleza+metas · 4ª mini calendário+próximos. */
-export const DEFAULT_LAYOUT: WidgetPlacement[] = [
-  { widgetId: 'rotina', visible: true, size: 'md' },
-  { widgetId: 'habitos', visible: true, size: 'md' },
-  { widgetId: 'agenda', visible: true, size: 'md' },
-  { widgetId: 'pendencias', visible: true, size: 'md' },
-  { widgetId: 'casa', visible: true, size: 'md' },
-  { widgetId: 'beleza', visible: true, size: 'md' },
-  { widgetId: 'metas', visible: true, size: 'md' },
-  { widgetId: 'minicalendario', visible: true, size: 'md' },
-  { widgetId: 'proximos', visible: true, size: 'md' },
+export const DEFAULT_LAYOUT: WidgetPlacement[] = WIDGETS.map((w) => ({
+  widgetId: w.id,
   // fora da nova composição; continua disponível em "Organizar blocos"
-  { widgetId: 'pilares', visible: false, size: 'full' },
-]
+  visible: w.id !== 'pilares',
+  size: w.width,
+}))

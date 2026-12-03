@@ -74,3 +74,6 @@ A rotina é um modelo (dias da semana e horário); a conclusão de cada dia fica
 ## D24 — Paletas próprias guardam só cores gerais
 `palettes` guarda apenas fundo, textos, menu e cards (`pickPalette`). Aplicar uma paleta continua passando pelo "Aplicar…", com escolha de páginas.
 
+## D25 — Paleta de foto lida no aparelho
+A imagem é processada no navegador (k-means sobre os pixels) e nunca é enviada. Links do Pinterest não são lidos diretamente: o Pinterest bloqueia esse acesso e a política de segurança do app só permite imagens locais. A usuária baixa ou copia a imagem.
+

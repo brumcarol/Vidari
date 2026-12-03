@@ -40,4 +40,5 @@ Rotas e cabeçalhos para todas as páginas do menu, com páginas provisórias e 
 - 13 novas paletas claras (17 no total) e paletas próprias (criar, editar, duplicar, excluir).
 - Migração `20261204000000_dashboard.sql`.
 - Testes: 65 unitários + 18 de Dashboard e 12 de fundação em 3 tamanhos de tela.
+- Ajustes pedidos na avaliação: tamanho individual de cada bloco (P, M, G, Inteiro); captura rápida em formato de chat; paleta a partir de foto (cores lidas no aparelho, ajustadas para tema claro legível).
 
