@@ -102,3 +102,4 @@ Anotados como ela pediu. Cada página: prévia visual → aprovação → implem
 - Sorteio NÃO é página: é um botão na página principal (Geral sem filtro, ou escolher Livro, Filme, Série ou Hobby) e um botão pequenininho dentro de Filmes, Séries, Livros e Hobbies.
 - Escrita guiada (preencher depois de consumir) em filmes, séries e livros. Subpágina "Avaliações" em Assistir (filtra Filmes/Séries) e outra "Avaliações" na Biblioteca.
 - Assistir no menu: Filmes, Séries, Avaliações. Biblioteca no menu: Livros, Estante, Avaliações.
+- Estante (2º ajuste): realismo máximo, sem livros sobrepostos. Cada livro escolhe a posição: em pé, inclinado (→ ou ←, abre o espaço certo apoiado no vizinho) ou deitado (pilha; escolher quem fica em cima de quem). Textura de papel/tecido, luz arredondada, desgaste, dourado na capa dura, madeira com veios. Sugestão: opção de enviar a foto da lombada para ficar 100% real.
