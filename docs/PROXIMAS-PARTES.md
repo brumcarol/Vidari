@@ -95,3 +95,10 @@ Anotados como ela pediu. Cada página: prévia visual → aprovação → implem
   - Estante: estante realista com prateleiras. Os livros marcados como lidos vão para a estante na ordem em que foram lidos, com lombadas realistas de larguras e alturas diferentes. Passar o mouse mostra o nome; clicar abre a página do livro com informações, avaliações e a escrita guiada sobre o livro. Ornamentos na estante (vasos de flores, velas, cristais e outros) com posição e tamanho escolhidos, e dá para adicionar os próprios.
   - Livros: contadores Quero ler, Lendo e Lido. Várias visualizações com as tabelas e as informações de cada livro, mais uma visão de capas (estilo Skoob).
 - Gêneros: ligada a Filmes, Séries e Livros. Todos os gêneros e subgêneros; vincular aos títulos e marcar favoritos. Cada um tem descrição, exemplos de títulos da vibe, referências visuais e quantos ela já consumiu daquele gênero e subgênero.
+
+### Prévia das próximas páginas (https://claude.ai/artifact/1eQDvYjFRyPvm5iRZU6qqp) — ajustes pedidos em 04/12/2026
+- Estante: lombadas realistas no tamanho real (grossura pelas páginas e tipo de capa; altura e largura pelo formato do livro), com cor, letra, título e autora na vertical, marca da editora, filetes na capa dura, sombra arredondada; livros podem ficar inclinados ou deitados.
+- Filmes e Séries aparecem no menu lateral como subpáginas de Assistir.
+- Sorteio NÃO é página: é um botão na página principal (Geral sem filtro, ou escolher Livro, Filme, Série ou Hobby) e um botão pequenininho dentro de Filmes, Séries, Livros e Hobbies.
+- Escrita guiada (preencher depois de consumir) em filmes, séries e livros. Subpágina "Avaliações" em Assistir (filtra Filmes/Séries) e outra "Avaliações" na Biblioteca.
+- Assistir no menu: Filmes, Séries, Avaliações. Biblioteca no menu: Livros, Estante, Avaliações.
