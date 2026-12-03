@@ -1,11 +1,12 @@
 import { useState } from 'react'
 import { Button, Dialog, Segmented, SelectField, TextField, Toggle } from '@/design-system/components'
-import { useInsert, useRemove, useUpdate } from '@/data/hooks'
-import type { RoutineBlock, RoutineFrequency } from '@/domain/entities'
+import { useCollection, useInsert, useRemove, useUpdate } from '@/data/hooks'
+import type { RoutineBlock, RoutineFrequency, RoutineStep } from '@/domain/entities'
 import { PILLAR_KEYS, PILLARS, type PillarKey } from '@/domain/pillars'
 import { routineFrequencyOf } from '@/domain/routine'
 import { dayMonth } from '@/lib/format'
 import { WeekdayPicker } from '../common/WeekdayPicker'
+import { cleanSteps, StepsEditor } from './StepsEditor'
 
 const PILLAR_OPTIONS = [{ value: '', label: 'Sem pilar' }, ...PILLAR_KEYS.map((k) => ({ value: k, label: PILLARS[k].name }))]
 const FREQ_OPTIONS: { value: RoutineFrequency; label: string }[] = [
@@ -53,6 +54,8 @@ function Form({ block, draft, occurrence, onDone }: { block: RoutineBlock | null
   const initialMode: Mode = !block ? 'dias' : frequency === 'semanal' ? (block.weekdays.length ? 'dias' : 'vezes') : frequency === 'mensal' ? (block.monthDays?.length ? 'dias' : 'vezes') : 'dias'
   const [mode, setMode] = useState<Mode>(initialMode)
   const [target, setTarget] = useState(String(block?.target ?? 1))
+  const [steps, setSteps] = useState<RoutineStep[]>(block?.steps ?? [])
+  const minis = useCollection('mini_routines').data ?? []
   const [error, setError] = useState<string | null>(null)
 
   const submit = (e: React.FormEvent) => {
@@ -67,6 +70,7 @@ function Form({ block, draft, occurrence, onDone }: { block: RoutineBlock | null
       endTime: HHMM.test(start) && HHMM.test(end) ? end : null,
       pillar: (pillar || null) as PillarKey | null,
       spiritual,
+      steps: cleanSteps(steps),
     }
     if (single) {
       if (occurrence && block) {
@@ -117,6 +121,7 @@ function Form({ block, draft, occurrence, onDone }: { block: RoutineBlock | null
       </div>
       <SelectField label="Pilar" value={pillar} onChange={(e) => setPillar(e.target.value)} options={PILLAR_OPTIONS} />
       <Toggle checked={spiritual} onChange={setSpiritual} label="Rotina espiritual" />
+      <StepsEditor value={steps} onChange={setSteps} minis={minis} allMinis={minis} label="Passos (opcional)" />
       {single ? (
         <p className="m-0 text-xs text-muted">{occurrence ? `Muda só o dia ${dm(occurrence)}. Os outros dias continuam como estão.` : `Vale só para o dia ${dm(block!.onlyDate!)}.`}</p>
       ) : (

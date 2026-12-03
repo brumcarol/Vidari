@@ -1,6 +1,6 @@
 import { useMemo, useState, type ReactNode } from 'react'
 import { AlertTriangle, CalendarDays, Pencil, Trash2 } from 'lucide-react'
-import { Button, Checkbox, Dialog, PillarTag } from '@/design-system/components'
+import { Button, Checkbox, Dialog } from '@/design-system/components'
 import { LOCALE } from '@/config/locale'
 import { useRemove, useUpdate } from '@/data/hooks'
 import { calendarItemsOn, conflictsOf, layoutDay, type CalendarItem, type CalendarItemKind } from '@/domain/calendar'
@@ -8,6 +8,11 @@ import { useCalendarData, useToggleCalendarItem } from '@/domain/calendar-hooks'
 import { CALENDAR_VIEW_LABELS, CALENDAR_VIEWS, type CalendarView } from '@/domain/entities'
 import { describeHabit } from '@/domain/habits'
 import { routineRepeats } from '@/domain/routine'
+import { pillarVar, PILLARS } from '@/domain/pillars'
+import { useCollection } from '@/data/hooks'
+import { durationLabel, leafKeys, routineMinutes, stepTree, toggleStep } from '@/domain/mini-routines'
+import { useToggleRoutine } from '@/domain/day'
+import { StepsChecklist } from '../routine/StepsChecklist'
 import { AREA_LABELS, isRecurring } from '@/domain/tasks'
 import { dayMonth, todayISO } from '@/lib/format'
 import { parseRule } from '@/lib/recurrence'
@@ -99,13 +104,9 @@ export function ItemDialog({ target, onClose, onOpenDay }: { target: ItemTarget 
   const open = !!target && !!item
   const asking = step && 'ask' in step ? step.ask : null
   return (
-    <Dialog open={open} onOpenChange={(o) => !o && close()} title={item?.title ?? ''}>
+    <Dialog open={open} onOpenChange={(o) => !o && close()} title={item?.title ?? ''} accent={item?.pillar ? pillarVar(item.pillar) : undefined} eyebrow={item ? [item.pillar ? PILLARS[item.pillar].name : null, KIND_LABEL[item.kind]].filter(Boolean).join(' · ') : undefined}>
       {item && target && (
         <div className="flex flex-col gap-4 text-sm">
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="item-kind">{KIND_LABEL[item.kind]}</span>
-            {item.pillar && <PillarTag pillar={item.pillar} />}
-          </div>
           <dl className="item-facts">
             <Fact label="Quando">
               {capitalize(whenFmt.format(new Date(date + 'T12:00:00Z')))}
@@ -118,6 +119,7 @@ export function ItemDialog({ target, onClose, onOpenDay }: { target: ItemTarget 
             {(event?.notes || task?.notes) && <Fact label="Observações">{event?.notes ?? task?.notes}</Fact>}
           </dl>
           <Conflicts item={item} items={dayItems} />
+          {block && <RoutineSteps blockId={block.id} date={date} />}
           <div className="item-done">
             <Checkbox checked={item.done} onChange={(v) => toggle(item, date, v)} label={date === todayISO() ? 'Feito hoje' : `Feito em ${dayMonth(date)}`} />
             <span aria-hidden="true">{date === todayISO() ? 'Feito hoje' : `Feito em ${dayMonth(date)}`}</span>
@@ -140,11 +142,12 @@ export function ItemDialog({ target, onClose, onOpenDay }: { target: ItemTarget 
             </div>
           ) : (
             <div className="flex flex-wrap items-center gap-2">
-              <Button onClick={onEdit}>
+              <Button size="sm" onClick={onEdit}>
                 <Pencil /> {habit ? 'Editar hábito' : 'Editar'}
               </Button>
               {onOpenDay && (
                 <Button
+                  size="sm"
                   variant="secondary"
                   onClick={() => {
                     close()
@@ -155,7 +158,7 @@ export function ItemDialog({ target, onClose, onOpenDay }: { target: ItemTarget 
                 </Button>
               )}
               {!habit && (
-                <Button variant="danger" className="ml-auto" onClick={onDelete}>
+                <Button size="sm" variant="ghost" className="ml-auto !text-[color:var(--v-status-atrasado)]" onClick={onDelete}>
                   <Trash2 /> Excluir
                 </Button>
               )}
@@ -164,6 +167,34 @@ export function ItemDialog({ target, onClose, onOpenDay }: { target: ItemTarget 
         </div>
       )}
     </Dialog>
+  )
+}
+
+/** Passos da atividade da rotina naquele dia, com check em cada um. */
+function RoutineSteps({ blockId, date }: { blockId: string; date: string }) {
+  const { data } = useCalendarData()
+  const minis = useCollection('mini_routines').data
+  const toggle = useToggleRoutine()
+  const block = data.routine.find((b) => b.id === blockId)
+  const nodes = useMemo(() => stepTree(block?.steps, minis ?? []), [block?.steps, minis])
+  if (!block || !nodes.length) return null
+  const log = data.routineLogs.find((l) => l.routineBlockId === blockId && l.date === date)
+  const done = new Set(log?.done ? leafKeys(nodes) : (log?.stepsDone ?? []))
+  const dur = durationLabel(routineMinutes(block, nodes))
+  return (
+    <section className="flex flex-col gap-1.5">
+      <b className="text-xs text-muted">Passos{dur ? ` · ${dur}` : ''}</b>
+      <StepsChecklist
+        nodes={nodes}
+        done={done}
+        disabled={date > todayISO()}
+        label={`Passos de ${block.title}`}
+        onToggle={(n, v) => {
+          const r = toggleStep(nodes, [...done], n, v)
+          toggle(block.id, date, log?.id ?? null, r.done, r.stepsDone)
+        }}
+      />
+    </section>
   )
 }
 

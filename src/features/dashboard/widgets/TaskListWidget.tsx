@@ -6,6 +6,7 @@ import type { OrnamentName } from '@/design-system/icons/ornaments'
 import { effectiveStatus, STATUSES } from '@/domain/statuses'
 import { sortTasksForDisplay, useTasks, useToggleTask } from '@/domain/hooks'
 import { addDaysISO, formatShortDate, todayISO, toISODateInTZ, weekdayOfISO } from '@/lib/format'
+import { ItemDialog, type ItemTarget } from '@/features/calendar/ItemDialog'
 
 export type TaskFilter = 'todas' | 'hoje' | 'semana' | 'mes' | 'atrasadas'
 export const TASK_FILTERS: { value: TaskFilter; label: string }[] = [
@@ -52,6 +53,7 @@ export function TaskListWidget({ title, icon, areas, to, empty, ornament, withFi
   const toggle = useToggleTask()
   const today = todayISO()
   const [filter, setFilter] = useState<TaskFilter>('todas')
+  const [target, setTarget] = useState<ItemTarget | null>(null)
   // abertas + as concluídas hoje (para poder desmarcar)
   const base = tasks.filter((t) => areas.includes(t.area) && t.status !== 'cancelado' && (!STATUSES[t.status].closed || (t.completedAt != null && toISODateInTZ(new Date(t.completedAt)) === today)))
   const all = sortTasksForDisplay(withFilters ? filterTasks(base, filter, today) : base, today)
@@ -83,7 +85,9 @@ export function TaskListWidget({ title, icon, areas, to, empty, ornament, withFi
               <ItemRow key={t.id} pillar={t.pillar} done={done}>
                 <Checkbox checked={done} onChange={(v) => toggle(t, v)} label={`Concluir: ${t.title}`} />
                 <span className="item-title min-w-0">
-                  {t.title}
+                  <button type="button" className="item-open" onClick={() => setTarget({ kind: 'task', id: t.id, date: t.dueDate && t.dueDate >= today ? t.dueDate : today })}>
+                    {t.title}
+                  </button>
                   {t.dueDate && !done && <span className="block text-xs font-normal text-muted">prazo {formatShortDate(new Date(t.dueDate + 'T12:00:00'))}</span>}
                 </span>
                 {!done && <StatusBadge status={status} />}
@@ -97,6 +101,7 @@ export function TaskListWidget({ title, icon, areas, to, empty, ornament, withFi
           )}
         </>
       )}
+      <ItemDialog target={target} onClose={() => setTarget(null)} />
     </Card>
   )
 }

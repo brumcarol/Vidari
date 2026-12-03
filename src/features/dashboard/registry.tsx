@@ -25,13 +25,13 @@ export interface WidgetDef {
 export const WIDGETS: WidgetDef[] = [
   { id: 'rotina', label: 'Rotina de hoje', width: 'half', component: RoutineWidget },
   { id: 'habitos', label: 'Hábitos de hoje', width: 'half', component: HabitsWidget },
-  { id: 'agenda', label: 'Agenda de hoje', width: 'half', component: AgendaWidget },
+  { id: 'agenda', label: 'Agenda', width: 'half', component: AgendaWidget },
   { id: 'pendencias', label: 'Pendências', width: 'half', component: () => <TaskListWidget title="Pendências" icon="list-todo" areas={['pendencias']} to="/pendencias" empty="Nenhuma pendência aberta" ornament="lattice" withFilters /> },
   { id: 'casa', label: 'Casa', width: 'third', component: () => <TaskListWidget title="Casa" icon="house" areas={['casa']} to="/casa" empty="Nenhuma tarefa da casa" ornament="sprig" limit={5} /> },
   { id: 'beleza', label: 'Beleza', width: 'third', component: () => <TaskListWidget title="Beleza" icon="sparkles" areas={['beleza']} to="/pilares/beleza" empty="Nenhum cuidado pendente" ornament="blossom" limit={5} /> },
   { id: 'metas', label: 'Metas e projetos', width: 'third', component: GoalsWidget },
   { id: 'minicalendario', label: 'Mini calendário', width: 'third', component: MiniCalendarWidget },
-  { id: 'pilares', label: 'Pilares da vida (atalhos)', width: 'wide', component: PillarsWidget },
+  { id: 'pilares', label: 'Pilares da vida', width: 'full', component: PillarsWidget },
 ]
 
 /** Ordem padrão: 1ª linha rotina+hábitos · 2ª agenda+pendências · 3ª casa+beleza+metas · 4ª mini calendário. */

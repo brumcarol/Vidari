@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react'
-import { ImagePlus, RotateCcw, Trash2 } from 'lucide-react'
+import { ImagePlus, Plus, RotateCcw, Trash2 } from 'lucide-react'
 import { PAGES, pageByKey, type PageDef } from '@/config/navigation'
 import { Button, Dialog } from '@/design-system/components'
 import { SelectField } from '@/design-system/components/Field'
@@ -7,27 +7,33 @@ import { toast } from '@/design-system/components/Toaster'
 import { DuoIcon, ICON_LIBRARY } from '@/design-system/icons/Icon'
 import { ORNAMENT_CATALOG } from '@/design-system/icons/ornaments'
 import { CUSTOM_PREFIX, NO_ORNAMENT, OrnamentView } from '@/design-system/icons/OrnamentView'
-import { DECOR, iconOf, pageColor, useGlobalTokens, useSaveDecor } from '@/design-system/theme/decor'
+import { chosenPageColor, DECOR, iconOf, pageIconColor, useGlobalTokens, useSaveDecor } from '@/design-system/theme/decor'
+import { MoonCycle } from '@/app/shell/Sidebar'
+import { MoonPhaseIcon } from '@/design-system/icons/ornaments'
+import { moonPhase } from '@/lib/moon'
 import { useCollection, useInsert, useRemove } from '@/data/hooks'
 import { cn } from '@/lib/cn'
 
 const pageLabel = (p: PageDef) => (p.parent ? `${pageByKey(p.parent)?.label} › ${p.label}` : p.label)
 
-/** Personalizar › Ícones: trocar o ícone de qualquer página. Vale na hora, no menu e nos cabeçalhos. */
+/** Cores sugeridas para as páginas (e qualquer outra no seletor). */
+const PAGE_COLORS = ['#b04a82', '#7a1f3d', '#8a4f9e', '#3f6fa8', '#2a7f8f', '#3c8a5c', '#a8851c', '#c0703f', '#c2416f', '#4b4259']
+
+/** Personalizar › Ícones e cores: trocar o ícone e a cor de qualquer página. Vale na hora, no menu e nos cabeçalhos. */
 export function IconsPanel() {
   const tokens = useGlobalTokens()
   const saveDecor = useSaveDecor()
   const [editing, setEditing] = useState<PageDef | null>(null)
   return (
     <div>
-      <p className="mt-0 text-sm text-muted">Ícones duotom: na cor do pilar nas páginas de pilar e na cor principal da paleta nas outras. Toque numa página para trocar o ícone; muda na hora, para todas as páginas.</p>
+      <p className="mt-0 text-sm text-muted">Toque numa página para trocar o ícone e a cor dela. A cor aparece no ícone e no destaque do menu quando a página está aberta. Sem cor escolhida, vale a do pilar (nas páginas de pilar) ou a cor principal da paleta.</p>
       <ul className="m-0 grid list-none grid-cols-[repeat(auto-fill,minmax(min(100%,14rem),1fr))] gap-2 p-0">
         {PAGES.map((p) => {
-          const changed = !!tokens[DECOR.icon(p.key)]
+          const changed = !!tokens[DECOR.icon(p.key)] || !!chosenPageColor(p, tokens)
           return (
             <li key={p.key}>
-              <button type="button" className="decor-row" onClick={() => setEditing(p)} aria-label={`Trocar o ícone de ${pageLabel(p)}`}>
-                <DuoIcon name={iconOf(p, tokens)} color={pageColor(p)} />
+              <button type="button" className="decor-row" onClick={() => setEditing(p)} aria-label={`Trocar o ícone e a cor de ${pageLabel(p)}`}>
+                <DuoIcon name={iconOf(p, tokens)} color={pageIconColor(p, tokens)} />
                 <span className="min-w-0 flex-1 truncate">{pageLabel(p)}</span>
                 {changed && <span className="text-[0.6875rem] text-muted">trocado</span>}
               </button>
@@ -35,9 +41,11 @@ export function IconsPanel() {
           )
         })}
       </ul>
-      <Dialog open={!!editing} onOpenChange={(o) => !o && setEditing(null)} title={editing ? `Ícone de ${editing.label}` : ''} description="Escolha um ícone da biblioteca.">
+      <Dialog open={!!editing} onOpenChange={(o) => !o && setEditing(null)} title={editing ? `Ícone e cor de ${editing.label}` : ''} description="A cor muda na hora; o ícone, ao tocar nele.">
         {editing && (
           <>
+            <PageColorPicker page={editing} />
+            <h4 className="mb-2 mt-4 text-sm font-semibold">Ícone</h4>
             <div className="icon-grid" role="group" aria-label="Ícones">
               {ICON_LIBRARY.map((i) => {
                 const on = iconOf(editing, tokens) === i.name
@@ -54,13 +62,13 @@ export function IconsPanel() {
                       setEditing(null)
                     }}
                   >
-                    <DuoIcon name={i.name} color={pageColor(editing)} size="lg" />
+                    <DuoIcon name={i.name} color={pageIconColor(editing, tokens)} size="lg" />
                   </button>
                 )
               })}
             </div>
             <div className="mt-4 flex justify-end gap-2">
-              <Button variant="secondary" onClick={() => (saveDecor({ [DECOR.icon(editing.key)]: '' }), setEditing(null))}>
+              <Button variant="secondary" onClick={() => (saveDecor({ [DECOR.icon(editing.key)]: '', [DECOR.color(editing.key)]: '' }), setEditing(null))}>
                 <RotateCcw /> Voltar ao padrão
               </Button>
             </div>
@@ -68,6 +76,66 @@ export function IconsPanel() {
         )}
       </Dialog>
     </div>
+  )
+}
+
+/** Cor de uma página: sugestões e qualquer outra. */
+function PageColorPicker({ page }: { page: PageDef }) {
+  const tokens = useGlobalTokens()
+  const saveDecor = useSaveDecor()
+  const key = DECOR.color(page.key)
+  const value = chosenPageColor(page, tokens)
+  return (
+    <section>
+      <h4 className="mb-2 mt-0 text-sm font-semibold">Cor da página</h4>
+      <div className="flex flex-wrap items-center gap-2" role="radiogroup" aria-label={`Cor de ${page.label}`}>
+        <button type="button" role="radio" aria-checked={!value} className="swatch-choice is-default" onClick={() => saveDecor({ [key]: '' })} title="Padrão">
+          <span className="sr-only">Padrão</span>
+        </button>
+        {PAGE_COLORS.map((c) => (
+          <button key={c} type="button" role="radio" aria-checked={value === c} aria-label={`Cor ${c}`} className="swatch-choice" style={{ background: c }} onClick={() => saveDecor({ [key]: c })} />
+        ))}
+        <label className="swatch-custom" title="Outra cor">
+          <span className="sr-only">Outra cor</span>
+          <input type="color" value={value ?? '#b04a82'} onChange={(e) => saveDecor({ [key]: e.target.value })} aria-label={`Outra cor para ${page.label}`} />
+        </label>
+      </div>
+    </section>
+  )
+}
+
+const ORNAMENT_COLORS: [string, string][] = [
+  ['Dourado', '#9a7432'],
+  ['Preto', '#2b2433'],
+  ['Prata', '#8f96a3'],
+  ['Vinho', '#7a1f3d'],
+  ['Malva', '#b04a82'],
+  ['Lilás', '#8a6bb8'],
+  ['Verde-musgo', '#5f7350'],
+]
+
+/** Cor dos ornamentos: atalhos e qualquer cor. Vale para o app todo, na hora. */
+function OrnamentColor() {
+  const tokens = useGlobalTokens()
+  const saveDecor = useSaveDecor()
+  const value = (tokens['color.ornament'] ?? '').toLowerCase()
+  return (
+    <section>
+      <h4 className="mb-2 mt-0 text-sm font-semibold">Cor dos ornamentos</h4>
+      <div className="flex flex-wrap items-center gap-2" role="radiogroup" aria-label="Cor dos ornamentos">
+        {ORNAMENT_COLORS.map(([label, c]) => (
+          <button key={c} type="button" role="radio" aria-checked={value === c} className="swatch-labeled" onClick={() => saveDecor({ 'color.ornament': c })}>
+            <i style={{ background: c }} />
+            {label}
+          </button>
+        ))}
+        <label className="swatch-labeled">
+          <input type="color" value={/^#[0-9a-f]{6}$/i.test(value) ? value : '#9a7432'} onChange={(e) => saveDecor({ 'color.ornament': e.target.value })} aria-label="Outra cor para os ornamentos" />
+          Outra
+        </label>
+      </div>
+      <p className="mb-0 mt-1.5 text-xs text-muted">Muda as fases da Lua do menu, os enfeites das páginas e os detalhes. Também fica em Cores gerais › Ornamentos.</p>
+    </section>
   )
 }
 
@@ -84,7 +152,8 @@ export function OrnamentsPanel({ initialPage }: { initialPage: string | null }) 
   const [pageKey, setPageKey] = useState(initialPage && pageByKey(initialPage) ? initialPage : 'dashboard')
   const mine = (custom.data ?? []).filter((c) => !c.deletedAt)
 
-  const upload = (f: File) => {
+  /** Envia uma imagem; com `selectFor`, já escolhe ela nesse lugar. */
+  const upload = (f: File, selectFor?: string) => {
     if (!['image/png', 'image/svg+xml'].includes(f.type)) return toast({ message: 'Escolha uma imagem PNG ou SVG.' })
     if (f.size > MAX_BYTES) return toast({ message: 'A imagem é grande demais. Use uma de até 400 KB.' })
     const reader = new FileReader()
@@ -94,7 +163,9 @@ export function OrnamentsPanel({ initialPage }: { initialPage: string | null }) 
       const dataUrl = raw.startsWith('data:image/svg+xml;base64,') || raw.startsWith('data:image/png;base64,') ? raw : null
       if (!dataUrl) return toast({ message: 'Não consegui ler essa imagem. Tente outra.' })
       const name = f.name.replace(/\.(png|svg)$/i, '').slice(0, 80) || 'Meu ornamento'
-      insert.mutate({ name, dataUrl })
+      const id = crypto.randomUUID()
+      insert.mutate({ id, name, dataUrl })
+      if (selectFor) saveDecor({ [selectFor]: CUSTOM_PREFIX + id })
       toast({ message: `Ornamento “${name}” adicionado.` })
     }
     reader.readAsDataURL(f)
@@ -107,27 +178,69 @@ export function OrnamentsPanel({ initialPage }: { initialPage: string | null }) 
     ...mine.map((c) => ({ value: CUSTOM_PREFIX + c.id, label: `${c.name} (meu)` })),
   ]
 
-  const picker = (which: 'header' | 'empty', title: string) => {
-    const key = which === 'header' ? DECOR.headerOrnament(pageKey) : DECOR.emptyOrnament(pageKey)
-    const value = tokens[key] ?? ''
+  const [uploadFor, setUploadFor] = useState<string | null>(null)
+  /** Botão "+": envia uma imagem sua e já escolhe ela neste lugar. */
+  const plusTile = (key: string, title: string) => (
+    <button
+      type="button"
+      className="orn-choice is-add"
+      aria-label={`Adicionar um seu em ${title}`}
+      onClick={() => {
+        setUploadFor(key)
+        file.current?.click()
+      }}
+    >
+      <span className="orn-choice-art">
+        <Plus className="h-6 w-6" />
+      </span>
+      <span className="orn-choice-label">Seu</span>
+    </button>
+  )
+  const grid = (key: string, title: string, opts: { value: string; label: string; art?: React.ReactNode }[], fallback = '') => {
+    const value = tokens[key] || fallback
     return (
       <section>
         <h4 className="mb-2 mt-0 text-sm font-semibold">{title}</h4>
         <div className="orn-grid" role="radiogroup" aria-label={title}>
-          {options.map((o) => (
+          {opts.map((o) => (
             <button key={o.value || 'padrao'} type="button" role="radio" aria-checked={value === o.value} className="orn-choice" onClick={() => saveDecor({ [key]: o.value })}>
-              <span className="orn-choice-art">{o.value && o.value !== NO_ORNAMENT ? <OrnamentView value={o.value} className="h-12 w-14" /> : <span className="text-xs text-muted">{o.value ? '—' : 'Aa'}</span>}</span>
+              <span className="orn-choice-art">{o.art ?? (o.value && o.value !== NO_ORNAMENT ? <OrnamentView value={o.value} className="h-12 w-14" /> : <span className="text-xs text-muted">{o.value ? '—' : 'Aa'}</span>)}</span>
               <span className="orn-choice-label">{o.label}</span>
             </button>
           ))}
+          {plusTile(key, title)}
         </div>
       </section>
     )
   }
+  const picker = (which: 'header' | 'empty', title: string) => grid(which === 'header' ? DECOR.headerOrnament(pageKey) : DECOR.emptyOrnament(pageKey), title, options)
+  const mineOptions = mine.map((c) => ({ value: CUSTOM_PREFIX + c.id, label: `${c.name} (meu)` }))
+  const today = moonPhase()
+  const menuOptions = [
+    { value: 'moon-cycle', label: 'Fases da Lua', art: <MoonCycle /> },
+    { value: 'moon-today', label: 'Lua de hoje', art: <MoonPhaseIcon phase={today} className="h-9 w-9" /> },
+    { value: 'stars', label: 'Estrelinhas' },
+    { value: 'sprig', label: 'Raminho' },
+    { value: 'laurel', label: 'Louros' },
+    { value: NO_ORNAMENT, label: 'Nenhum' },
+    ...mineOptions,
+  ]
+  const backdropOptions = [
+    { value: 'lua-estrelas', label: 'Lua e estrelas' },
+    { value: 'sprig', label: 'Raminho' },
+    { value: 'mariposa', label: 'Mariposa' },
+    { value: 'crescente', label: 'Lua crescente' },
+    { value: 'blossom', label: 'Flor' },
+    { value: NO_ORNAMENT, label: 'Nenhum' },
+    ...mineOptions,
+  ]
 
   return (
     <div className="flex flex-col gap-5">
-      <p className="m-0 text-sm text-muted">Escolha o ornamento do topo e o da página vazia de cada página. Muda na hora.</p>
+      <OrnamentColor />
+      {grid(DECOR.menuOrnament, 'Enfeite do menu', menuOptions, 'moon-cycle')}
+      {grid(DECOR.headerBackdrop, 'Enfeite padrão do topo das páginas', backdropOptions, 'lua-estrelas')}
+      <p className="m-0 text-sm text-muted">Abaixo, o ornamento do topo e o da página vazia de cada página (“Padrão da página” usa o enfeite padrão acima, ou o próprio da página). Muda na hora.</p>
       <SelectField label="Página" value={pageKey} onChange={(e) => setPageKey(e.target.value)} options={PAGES.map((p) => ({ value: p.key, label: pageLabel(p) }))} className="max-w-sm" />
       {picker('header', 'No cabeçalho (topo da página)')}
       {picker('empty', 'Na página vazia')}
@@ -135,7 +248,14 @@ export function OrnamentsPanel({ initialPage }: { initialPage: string | null }) 
       <section>
         <div className="mb-2 flex flex-wrap items-center gap-2">
           <h4 className="m-0 mr-auto text-sm font-semibold">Meus ornamentos</h4>
-          <Button size="sm" variant="secondary" onClick={() => file.current?.click()}>
+          <Button
+            size="sm"
+            variant="secondary"
+            onClick={() => {
+              setUploadFor(null)
+              file.current?.click()
+            }}
+          >
             <ImagePlus /> Adicionar o seu
           </Button>
           <input
@@ -146,7 +266,8 @@ export function OrnamentsPanel({ initialPage }: { initialPage: string | null }) 
             aria-label="Escolher imagem PNG ou SVG"
             onChange={(e) => {
               const f = e.target.files?.[0]
-              if (f) upload(f)
+              if (f) upload(f, uploadFor ?? undefined)
+              setUploadFor(null)
               e.target.value = ''
             }}
           />

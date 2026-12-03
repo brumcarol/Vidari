@@ -5,7 +5,7 @@ test('abre o Dashboard sem erros e sem rolagem lateral', async ({ page }) => {
   page.on('pageerror', (e) => errors.push(String(e)))
   await page.goto('/')
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
-  await expect(page.getByText('Agenda de hoje')).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Agenda', exact: true })).toBeVisible()
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
   expect(errors).toEqual([])
 })
@@ -52,7 +52,7 @@ test('personalização por página não afeta as outras', async ({ page }) => {
 test('paleta escura clareia os pilares e o modo automático liga e desliga', async ({ page }) => {
   await page.goto('/configuracoes?secao=aparencia')
   await page.getByRole('tab', { name: 'Paletas' }).click()
-  await expect(page.getByRole('heading', { name: 'Paletas escuras' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Paletas prontas' })).toBeVisible()
   await page.getByRole('button', { name: /Noite de lua/ }).click()
   await page.getByRole('button', { name: 'Aplicar…' }).click()
   await page.getByLabel(/Todas as páginas/).check()
@@ -106,8 +106,8 @@ test('menu: grupos recolhem e lembram, Espiritualidade tem subpáginas em constr
 
 test('trocar o ícone e o ornamento de uma página', async ({ page }, info) => {
   await page.goto('/configuracoes?secao=aparencia&pagina=casa')
-  await page.getByRole('tab', { name: 'Ícones' }).click()
-  await page.getByRole('button', { name: 'Trocar o ícone de Casa' }).click()
+  await page.getByRole('tab', { name: 'Ícones e cores' }).click()
+  await page.getByRole('button', { name: 'Trocar o ícone e a cor de Casa' }).click()
   await page.getByRole('dialog').getByRole('button', { name: 'Gato' }).click()
   await expect(page.getByRole('dialog')).toHaveCount(0)
   await page.getByRole('tab', { name: 'Ornamentos' }).click()

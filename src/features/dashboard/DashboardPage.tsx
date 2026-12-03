@@ -3,7 +3,7 @@ import { Link } from '@tanstack/react-router'
 import { ArrowDown, ArrowUp, LayoutGrid, SlidersHorizontal } from 'lucide-react'
 import { Button, Dialog } from '@/design-system/components'
 import { Segmented, Toggle } from '@/design-system/components/Field'
-import { Constellation, Corners, MoonPhaseIcon } from '@/design-system/icons/ornaments'
+import { MoonPhaseIcon } from '@/design-system/icons/ornaments'
 import { dayMonth, formatLongDate, formatTime, greeting, toISODateInTZ } from '@/lib/format'
 import { moonInfo, upcomingPhases, type PrincipalPhase } from '@/lib/moon'
 import { cn } from '@/lib/cn'
@@ -48,13 +48,12 @@ export function DashboardPage() {
 
   return (
     <div className="relative">
-      <Constellation seed={11} stars={50} className="pointer-events-none absolute inset-x-0 top-0 h-48 w-full opacity-70" />
       <div className="relative mx-auto max-w-[1320px] px-4 pb-28 pt-6 tablet:px-8 tablet:pb-24 tablet:pt-8">
         <header className="mb-5">
           <div className="dash-top">
             <div>
-              <p className="m-0 text-[0.8125rem] font-semibold text-ornament first-letter:uppercase">{formatLongDate(now)}</p>
-              <h1 className="m-0 mt-1 text-[clamp(2.5rem,5vw,3.4rem)] font-semibold leading-none">{greeting(now)}</h1>
+              <p className="m-0 text-[0.78rem] font-semibold text-ornament first-letter:uppercase">{formatLongDate(now)}</p>
+              <h1 className="m-0 mt-0.5 text-[clamp(1.75rem,3.4vw,2.15rem)] font-semibold leading-none">{greeting(now)}</h1>
             </div>
             <div className="dash-clock" role="timer" aria-label={`Agora são ${formatTime(now)}, horário de Brasília`}>
               <span className="dash-clock-time">{formatTime(now)}</span>
@@ -71,10 +70,10 @@ export function DashboardPage() {
             </button>
             <Candle onClick={() => setConnecting(true)} />
             <div className="ml-auto flex flex-wrap gap-2">
-              <Button variant="secondary" onClick={() => setEditing(true)}>
+              <Button size="sm" variant="secondary" onClick={() => setEditing(true)}>
                 <LayoutGrid /> Organizar blocos
               </Button>
-              <Link to="/configuracoes" search={{ secao: 'aparencia', pagina: 'dashboard' }} className="btn btn-secondary no-underline">
+              <Link to="/configuracoes" search={{ secao: 'aparencia', pagina: 'dashboard' }} className="btn btn-secondary btn-sm no-underline">
                 <SlidersHorizontal /> Personalizar
               </Link>
             </div>
@@ -84,7 +83,6 @@ export function DashboardPage() {
         <DaySummary />
 
         <div className="relative">
-          <Corners />
           <div className="grid grid-cols-1 gap-3.5 tablet:grid-cols-2 desktop:grid-cols-6">
             {visible.map((w) => {
               const def = WIDGETS.find((d) => d.id === w.widgetId)!

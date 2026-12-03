@@ -1,6 +1,5 @@
-import { useState, type ReactNode } from 'react'
+import type { ReactNode } from 'react'
 import { Link } from '@tanstack/react-router'
-import { Plus } from 'lucide-react'
 import { Icon } from '@/design-system/icons/Icon'
 import { pillarVar } from '@/domain/pillars'
 import { effectiveStatus, statusVar } from '@/domain/statuses'
@@ -9,7 +8,6 @@ import { useEventsForDay, useRoutineForDay, useSpiritualForDay } from '@/domain/
 import type { TaskArea } from '@/domain/entities'
 import { todayISO } from '@/lib/format'
 import { cn } from '@/lib/cn'
-import { SpiritualConnectionDialog } from '@/features/spirituality/SpiritualConnectionDialog'
 
 /**
  * Resumo numérico do dia. Todos os números são calculados das mesmas
@@ -22,7 +20,6 @@ export function DaySummary() {
   const { tasks } = useTasks()
   const { items: habits } = useHabitsForDay(today)
   const { items: spiritual } = useSpiritualForDay(today)
-  const [registering, setRegistering] = useState(false)
 
   const openIn = (area: TaskArea) => tasks.filter((t) => t.area === area && isOpen(t))
   const lateIn = (area: TaskArea) => openIn(area).filter((t) => effectiveStatus(t, today) === 'atrasado').length
@@ -31,19 +28,16 @@ export function DaySummary() {
 
   return (
     <section aria-label="Resumo do dia" className="mb-5 grid grid-cols-2 gap-2 min-[30rem]:grid-cols-3 tablet:grid-cols-4 desktop:grid-cols-7">
-      <Indicator to="/rotina" icon="sunrise" label="Rotina" value={routine.items.length - rDone} unit="pendentes" sub={<Done n={rDone} />} />
+      <Indicator to="/calendario" search={{ aba: 'rotina' }} icon="sunrise" label="Rotina" value={routine.items.length - rDone} unit="pendentes" sub={<Done n={rDone} />} />
       <Indicator to="/calendario" icon="calendar" label="Agenda" value={events.length} unit={events.length === 1 ? 'compromisso' : 'compromissos'} />
       <Indicator to="/pendencias" icon="list-todo" label="Pendências" value={openIn('pendencias').length} unit="pendentes" sub={<Late n={lateIn('pendencias')} />} />
       <Indicator to="/casa" icon="house" label="Casa" value={openIn('casa').length} unit="pendentes" sub={<Late n={lateIn('casa')} />} />
       <Indicator to="/pilares/beleza" icon="sparkles" label="Beleza" pillar="beleza" value={openIn('beleza').length} unit="pendentes" sub={<Late n={lateIn('beleza')} />} />
       <Indicator to="/habitos" icon="repeat" label="Hábitos" value={habits.length - hDone} unit="a fazer" sub={<Done n={hDone} />} />
-      <div className="relative col-span-2 min-[30rem]:col-span-1">
-        <Indicator to="/pilares/espiritualidade" icon="moon-star" label="Conexão espiritual" pillar="espiritualidade" value={spiritual.length} unit={spiritual.length === 1 ? 'registro hoje' : 'registros hoje'} neutral padRight />
-        <button type="button" onClick={() => setRegistering(true)} className="indicator-add" aria-label="Registrar conexão espiritual" title="Registrar conexão espiritual">
-          <Plus className="h-4 w-4" />
-        </button>
+      {/* o registro fica só na vela, ao lado da Lua */}
+      <div className="col-span-2 min-[30rem]:col-span-1">
+        <Indicator to="/pilares/espiritualidade" icon="moon-star" label="Conexão espiritual" pillar="espiritualidade" value={spiritual.length} unit={spiritual.length === 1 ? 'registro hoje' : 'registros hoje'} neutral />
       </div>
-      <SpiritualConnectionDialog open={registering} onOpenChange={setRegistering} />
     </section>
   )
 }

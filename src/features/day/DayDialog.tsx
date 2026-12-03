@@ -9,7 +9,7 @@ import { useSpiritualForDay } from '@/domain/day'
 import { describeHabit, habitDueOn } from '@/domain/habits'
 import { useToggleHabit } from '@/domain/hooks'
 import { effectiveStatus } from '@/domain/statuses'
-import { formatTime, todayISO, toISODateInTZ } from '@/lib/format'
+import { addDaysISO, formatTime, todayISO, toISODateInTZ } from '@/lib/format'
 import { moonDay, moonDayLabel, principalPhasesBetween } from '@/lib/moon'
 import type { ReactNode } from 'react'
 import { ItemDialog, type ItemTarget } from '../calendar/ItemDialog'
@@ -24,7 +24,7 @@ const titleFmt = new Intl.DateTimeFormat(LOCALE.language, {
 /** Mini página do dia: tudo daquela data, com check no que foi feito. */
 export function DayDialog({ date, onOpenChange }: { date: string | null; onOpenChange: (o: boolean) => void }) {
   return (
-    <Dialog open={!!date} onOpenChange={onOpenChange} title={date ? capitalize(titleFmt.format(new Date(date + 'T12:00:00Z'))) : ''}>
+    <Dialog open={!!date} onOpenChange={onOpenChange} title={date ? capitalize(titleFmt.format(new Date(date + 'T12:00:00Z'))) : ''} eyebrow={date === todayISO() ? 'Hoje' : date === addDaysISO(todayISO(), 1) ? 'Amanhã' : undefined}>
       {date && <DayContent date={date} />}
     </Dialog>
   )

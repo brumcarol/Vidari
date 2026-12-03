@@ -4,18 +4,12 @@ import { calendarItemsOn, type CalendarData, type CalendarItem } from '@/domain/
 import { Checkbox } from '@/design-system/components'
 import { monthEndOf, monthStartOf } from '@/domain/habits'
 import { addDaysISO, formatTime, toISODateInTZ, weekdayOfISO } from '@/lib/format'
-import { moonDay, phaseStartsBetween, principalPhasesBetween } from '@/lib/moon'
+import { moonDay, principalPhasesBetween } from '@/lib/moon'
 import { cn } from '@/lib/cn'
-import { MoonPhaseIcon } from '@/design-system/icons/ornaments'
 import { capitalize, longDayFmt, monthFmt, MoonMark, noon, pillarStyle } from './shared'
 
 const WEEK = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb']
 const MAX_ITEMS = 3
-const shortDay = new Intl.DateTimeFormat('pt-BR', {
-  day: '2-digit',
-  month: '2-digit',
-  timeZone: 'UTC',
-})
 
 /**
  * Visão mensal: os compromissos e tarefas marcados para o mensal, a Lua de cada dia
@@ -45,7 +39,6 @@ export function MonthView({
   const gridStart = addDaysISO(first, -weekdayOfISO(first))
   const weeks = Math.ceil((weekdayOfISO(first) + Number(last.slice(8))) / 7)
   const exact = useMemo(() => principalPhasesBetween(first, last, toISODateInTZ), [first, last])
-  const starts = useMemo(() => phaseStartsBetween(first, last), [first, last])
   const days = useMemo(
     () =>
       Array.from({ length: weeks * 7 }, (_, i) => {
@@ -67,7 +60,7 @@ export function MonthView({
   }
 
   return (
-    <div className="cal-layout">
+    <div className="flex flex-col gap-3">
       <section className="card min-w-0">
         <div className="cal-nav">
           <button type="button" className="icon-btn" onClick={() => shift(-1)} aria-label="Mês anterior">
@@ -136,66 +129,9 @@ export function MonthView({
           ))}
         </div>
       </section>
-      <aside className="flex min-w-0 flex-col gap-5">
-        <section className="card">
-          <header className="card-head">
-            <h2 className="card-title">Fases da Lua no mês</h2>
-          </header>
-          <ul className="m-0 flex list-none flex-col gap-1 p-0 text-sm">
-            {starts.map((s, i) => {
-              const m = moonDay(s.date)
-              const until = starts[i + 1]?.date ?? addDaysISO(last, 1)
-              const ex = [...exact.entries()].find(([d, v]) => v.name === s.name && d >= s.date && d < until)
-              return (
-                <li key={s.date} className="phase-row">
-                  <MoonPhaseIcon phase={m.phase} className="h-4 w-4 shrink-0" />
-                  <b className="tabular-nums">{s.date.slice(8)}</b>
-                  <span className="flex-1">{s.name}</span>
-                  {ex && (
-                    <span className="text-xs text-muted">
-                      exata dia {Number(ex[0].slice(8))}, {formatTime(ex[1].at)}
-                    </span>
-                  )}
-                </li>
-              )
-            })}
-          </ul>
-          <p className="mb-0 mt-2 text-xs text-muted">
-            No dia exato de cada fase principal, a Lua ganha um anel dourado, com o nome e o horário. Passe o mouse sobre a Lua de qualquer dia para ver a fase; toque nela para os detalhes.
-          </p>
-        </section>
-        <Legend />
-        <p className="m-0 text-xs text-muted">
-          Aparecem aqui os compromissos e tarefas marcados para a visão mensal. Toque no espaço vazio de um dia para abrir a mini página dele; num item, para abrir a mini página do item. Mês exibido:{' '}
-          {shortDay.format(noon(first))} a {shortDay.format(noon(last))}.
-        </p>
-      </aside>
+      <p className="m-0 text-xs text-muted">
+        Toque no espaço vazio de um dia para abrir a mini página dele; num item, para abrir a mini página do item. No dia exato de cada fase principal, a Lua ganha um anel, com o nome e o horário.
+      </p>
     </div>
-  )
-}
-
-export function Legend() {
-  const items: [string, string | null][] = [
-    ['Finanças', 'financas'],
-    ['Estudos', 'estudos'],
-    ['Espiritualidade', 'espiritualidade'],
-    ['Saúde', 'saude'],
-    ['Beleza', 'beleza'],
-    ['Sem pilar', null],
-  ]
-  return (
-    <section className="card">
-      <header className="card-head">
-        <h2 className="card-title">Cores dos pilares</h2>
-      </header>
-      <div className="flex flex-wrap gap-x-3 gap-y-1.5 text-xs font-semibold">
-        {items.map(([label, key]) => (
-          <span key={label} className="inline-flex items-center gap-1.5">
-            <i className="legend-dot" style={pillarStyle(key as never)} />
-            {label}
-          </span>
-        ))}
-      </div>
-    </section>
   )
 }

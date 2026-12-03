@@ -270,7 +270,8 @@ export function TableView({ groups, today, onToggle, onOpen, onPatch }: PendingV
 
 /* ---------------- Kanban (por status) e Board (por página) ---------------- */
 
-const KANBAN: StoredStatus[] = ['pendente', 'em_andamento', 'pausado', 'concluido']
+/** Sem coluna Pausado: as pausadas ficam em Pendente, com a etiqueta "pausada". */
+const KANBAN: StoredStatus[] = ['pendente', 'em_andamento', 'concluido']
 
 export function TaskCard({ e, today, onOpen, draggable, extra }: { e: PendingEntry; today: string; onOpen: (t: Task) => void; draggable?: boolean; extra?: React.ReactNode }) {
   const status = effectiveStatus(e.task, today)
@@ -286,6 +287,7 @@ export function TaskCard({ e, today, onOpen, draggable, extra }: { e: PendingEnt
       </button>
       <div className="flex flex-wrap items-center gap-1.5">
         <span className="tag">{AREA_LABELS[e.task.area]}</span>
+        {e.task.status === 'pausado' && <span className="tag tag-paused">pausada</span>}
         <PriorityBadge priority={e.task.priority} />
         {e.task.dueDate &&
           (status === 'atrasado' ? (
@@ -382,12 +384,12 @@ export function KanbanView({ groups, today, onOpen, onPatch, onNew }: PendingVie
   const cols = KANBAN.map((s) => ({
     key: s,
     label: <StatusBadge status={s} />,
-    entries: list.filter((e) => e.task.status === s),
+    entries: list.filter((e) => e.task.status === s || (s === 'pendente' && e.task.status === 'pausado')),
   }))
   return (
     <>
       <Columns cols={cols} entryKey="k" label="Kanban por status" today={today} onOpen={onOpen} onPatch={onPatch} statusSelect onDropTo={(t, s) => t.status !== s && onPatch(t, statusPatch(s))} onNew={(s) => onNew({ status: s })} />
-      <p className="m-0 text-xs text-muted">Arraste um card para outra coluna (ou use a lista no card) para mudar o status. Atrasado não é coluna: aparece como selo vermelho no prazo. Canceladas ficam fora do kanban.</p>
+      <p className="m-0 text-xs text-muted">Arraste um card para outra coluna (ou use a lista no card) para mudar o status. Atrasado não é coluna: aparece como selo vermelho no prazo. As pausadas ficam em Pendente com a etiqueta “pausada”. Canceladas ficam fora do kanban.</p>
     </>
   )
 }

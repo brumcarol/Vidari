@@ -154,5 +154,20 @@ Um só catálogo (`src/features/catalog/options.ts`) com nome, ícone e dica de 
 - Contagem regressiva: ela marca com a estrela (`options.marked`); no Calendário as fases principais da Lua aparecem por padrão, nas Pendências não (dá para ligar/desligar).
 - Tudo isso fica em `views.config.options`, então não precisou de migração.
 
+## D49 — Rotina dentro do Calendário
+A Rotina continua sendo uma página (`PageDef` com `inside: 'calendario'`) para guardar as visualizações e a aparência dela, mas não aparece no menu. `/rotina` redireciona para `/calendario?aba=rotina` (`beforeLoad` + `redirect`).
+
+## D50 — Mini rotinas
+Tabela `mini_routines` (título, pilar, `steps` jsonb). Os passos de uma atividade ficam em `routine_blocks.steps` (jsonb: `{ id, title, product?, minutes?, miniId? }`); um passo com `miniId` é uma mini rotina. Até 2 níveis de mini rotina dentro de mini rotina; ciclos e minis excluídas são cortados. O que foi feito em cada dia fica em `routine_logs.steps_done` (caminhos como `a`, `a/b`); a atividade fica feita quando todos os passos estão feitos. Marcar a atividade inteira em outro lugar (Dashboard, Calendário) conta como todos os passos feitos. Duração = fim − início, ou a soma dos minutos dos passos.
+
+## D51 — Todas as visualizações em todas as páginas
+`allViewOptions` junta as visualizações próprias da página (grupo "Combinam com esta página") com todas as outras (grupo "Outras do app"). As outras usam `ForeignView` com os dados só daquela página (Pendências: tarefas; Hábitos: hábitos, com os de todo dia em todos os dias; Rotina: rotina; Calendário: tudo menos a Caixa de entrada; Caixa de entrada: as capturas no dia em que foram registradas, sem sair da caixa). Visualizações de tarefas numa página sem tarefas mostram um aviso e a Agenda corrida. No Calendário, as outras usam o próprio nome no endereço (`?visao=kanban`).
+
+## D52 — Kanban, cores e enfeites
+Kanban com 3 colunas (Pendente, Em andamento, Concluído); "Pausado" continua sendo um status e a tarefa pausada fica em Pendente com etiqueta. Cor de cada página: `color.page.<página>` na camada global (vale na hora). Enfeite do menu: `ornament.menu` (padrão: ciclo da Lua); enfeite padrão do topo: `ornament.backdrop` (padrão: Lua e estrelas). Descrições dos pilares: `pillar.desc.<pilar>`. O estilo de bloco "Suave" mantém o valor guardado `etereo`, para não perder o que já estava salvo.
+
+## D53 — Paletas temáticas e fontes de caligrafia
+As 40 paletas temáticas guardam só as 5 cores da prancha (fundo, card, texto, principal, ornamento); linhas, menu, texto suave e cor forte são derivados em `presets-themed.ts`, empurrando a cor até passar no teste de contraste (texto 7:1, texto suave e botões 4,5:1). Fontes de caligrafia (Pinyon Script, Great Vibes, Tangerine) têm `script: true`: valem só no `h1` (título da página e saudação, `--font-hero`); o resto dos títulos usa a Cormorant.
+
 ## Pedidos anotados para depois
 - Espiritualidade: escolher uma cor para cada fase da Lua (nova, crescente, cheia, minguante), usada no Calendário e no mini calendário do Dashboard.

@@ -17,7 +17,6 @@ test('calendário: visão diária com conflito, mensal com fases da Lua e escolh
   await expect(page.getByRole('heading', { name: 'Resumo do dia' })).toBeVisible()
 
   await page.getByRole('tab', { name: 'Mensal' }).click()
-  await expect(page.getByRole('heading', { name: 'Fases da Lua no mês' })).toBeVisible()
   // o dia exato de cada fase principal é anunciado no próprio dia, com o horário
   expect(await page.getByRole('button', { name: /, (Lua nova|Lua cheia|Quarto crescente|Quarto minguante) às \d{2}:\d{2}/ }).count()).toBeGreaterThan(2)
 

@@ -1,43 +1,101 @@
+import { useState } from 'react'
 import { Link } from '@tanstack/react-router'
+import { Pencil } from 'lucide-react'
 import { useCollection } from '@/data/hooks'
-import { Card } from '@/design-system/components'
-import { Icon } from '@/design-system/icons/Icon'
-import { pillarList, pillarVar } from '@/domain/pillars'
+import { Button, Card, Dialog, TextField } from '@/design-system/components'
+import { DuoIcon } from '@/design-system/icons/Icon'
+import { useGlobalTokens, useSaveDecor } from '@/design-system/theme/decor'
+import { pillarList, pillarVar, type PillarKey } from '@/domain/pillars'
 import { effectiveStatus, STATUSES } from '@/domain/statuses'
 import { useHabitsForDay } from '@/domain/hooks'
 import { todayISO } from '@/lib/format'
 
-/** Resumo dos pilares calculado a partir de tarefas, metas e hábitos reais. */
+/** O que tem na página de cada pilar (dá para trocar no lápis do bloco). */
+export const PILLAR_DESCRIPTIONS: Record<PillarKey, string> = {
+  financas: 'Contas, orçamento, metas de dinheiro e comprovantes.',
+  estudos: 'Cursos, leituras, revisões e o que está aprendendo.',
+  espiritualidade: 'Rituais, Lua, Bruxaria, Pombagira e conexão.',
+  saude: 'Consultas, exames, treinos e cuidados do corpo.',
+  beleza: 'Skincare, cabelo, unhas e autocuidado.',
+}
+const descKey = (k: PillarKey) => `pillar.desc.${k}`
+
+/** Pilares da vida em mini blocos: cor do pilar, descrição curta e o resumo do dia (dos seus dados reais). */
 export function PillarsWidget() {
   const tasks = useCollection('tasks').data ?? []
   const goals = useCollection('goals').data ?? []
   const today = todayISO()
   const { items: habits } = useHabitsForDay(today)
+  const tokens = useGlobalTokens()
+  const [editing, setEditing] = useState(false)
 
   return (
     <Card icon="compass" title="Pilares da vida" action={{ label: 'Metas e projetos', to: '/metas-e-projetos' }}>
-      <div className="flex flex-1 flex-col gap-1.5">
+      <ul className="pillar-tiles">
         {pillarList().map((p) => {
-          const open = tasks.filter((t) => t.pillar === p.key && !STATUSES[t.status].closed)
+          const open = tasks.filter((t) => t.pillar === p.key && t.area !== 'inbox' && !STATUSES[t.status].closed)
           const late = open.filter((t) => effectiveStatus(t, today) === 'atrasado').length
           const activeGoals = goals.filter((g) => g.pillar === p.key && !STATUSES[g.status].closed).length
           const h = habits.filter((x) => x.habit.pillar === p.key)
-          const hDone = h.filter((x) => x.log?.done).length
+          const hLeft = h.filter((x) => !x.log?.done).length
+          const facts = [
+            open.length ? `${open.length} ${open.length === 1 ? 'pendência' : 'pendências'}` : null,
+            late ? `${late} ${late === 1 ? 'atrasada' : 'atrasadas'}` : null,
+            hLeft ? `${hLeft} ${hLeft === 1 ? 'hábito hoje' : 'hábitos hoje'}` : null,
+            activeGoals ? `${activeGoals} ${activeGoals === 1 ? 'meta' : 'metas'}` : null,
+          ].filter(Boolean)
           return (
-            <Link key={p.key} to={p.path} className="item-row pillar-link flex-1 text-ink no-underline" style={{ '--p': pillarVar(p.key) } as React.CSSProperties}>
-              <Icon name={p.icon} className="h-4 w-4 shrink-0" style={{ color: pillarVar(p.key) }} />
-              <span className="shrink-0 font-semibold">{p.name}</span>
-              <span className="ml-auto min-w-0 text-right text-xs text-muted">
-                {open.length} {open.length === 1 ? 'tarefa aberta' : 'tarefas abertas'}
-                {late > 0 && <strong className="text-[color:var(--v-status-atrasado)]"> · {late} atrasada{late > 1 ? 's' : ''}</strong>}
-                {' · '}
-                {activeGoals} {activeGoals === 1 ? 'meta ativa' : 'metas ativas'}
-                {h.length > 0 && ` · hábitos ${hDone}/${h.length}`}
-              </span>
-            </Link>
+            <li key={p.key}>
+              <Link to={p.path} className="pillar-tile" style={{ '--p': pillarVar(p.key) } as React.CSSProperties}>
+                <span className="flex items-center gap-2">
+                  <DuoIcon name={p.icon} color={pillarVar(p.key)} />
+                  <b className="pillar-tile-name">{p.name}</b>
+                </span>
+                <span className="pillar-tile-desc">{tokens[descKey(p.key)] || PILLAR_DESCRIPTIONS[p.key]}</span>
+                <span className="pillar-tile-facts">{facts.length ? facts.join(' · ') : 'Tudo em dia'}</span>
+              </Link>
+            </li>
           )
         })}
+      </ul>
+      <div className="mt-2 flex justify-end">
+        <Button size="sm" variant="ghost" onClick={() => setEditing(true)}>
+          <Pencil /> Editar descrições
+        </Button>
       </div>
+      <DescriptionsDialog open={editing} onOpenChange={setEditing} />
     </Card>
+  )
+}
+
+function DescriptionsDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (o: boolean) => void }) {
+  const tokens = useGlobalTokens()
+  const save = useSaveDecor()
+  const [draft, setDraft] = useState<Record<string, string>>({})
+  const close = () => {
+    setDraft({})
+    onOpenChange(false)
+  }
+  return (
+    <Dialog open={open} onOpenChange={(o) => (o ? onOpenChange(true) : close())} title="Descrições dos pilares" description="Uma frase curta do que tem em cada página. Em branco, volta à descrição padrão.">
+      <form
+        className="flex flex-col gap-3"
+        onSubmit={(e) => {
+          e.preventDefault()
+          save(Object.fromEntries(Object.entries(draft).map(([k, v]) => [k, v.trim()])))
+          close()
+        }}
+      >
+        {pillarList().map((p) => (
+          <TextField key={p.key} label={p.name} maxLength={120} placeholder={PILLAR_DESCRIPTIONS[p.key]} value={draft[descKey(p.key)] ?? tokens[descKey(p.key)] ?? ''} onChange={(e) => setDraft({ ...draft, [descKey(p.key)]: e.target.value })} />
+        ))}
+        <div className="flex justify-end gap-2">
+          <Button variant="secondary" onClick={close}>
+            Cancelar
+          </Button>
+          <Button type="submit">Salvar</Button>
+        </div>
+      </form>
+    </Dialog>
   )
 }

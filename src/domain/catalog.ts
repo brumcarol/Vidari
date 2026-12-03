@@ -3,6 +3,7 @@ import { occursOn } from '@/lib/recurrence'
 import type { CalendarData } from './calendar'
 import type { CalendarEvent, Habit, HabitLog, RoutineBlock, RoutineLog, Task, TaskLog } from './entities'
 import { PILLAR_KEYS, type PillarKey } from './pillars'
+import { isFlexible } from './habits'
 import { isLate } from './tasks'
 
 /**
@@ -20,6 +21,15 @@ export function onlyTasks(tasks: Task[], taskLogs: TaskLog[]): CalendarData {
 /** Só a rotina. */
 export function onlyRoutine(routine: RoutineBlock[], routineLogs: RoutineLog[]): CalendarData {
   return { events: NONE, eventLogs: NONE, tasks: NONE, taskLogs: NONE, routine, routineLogs, habits: NONE, habitLogs: NONE }
+}
+
+/**
+ * Só os hábitos (para as visualizações de outras páginas na página Hábitos).
+ * No calendário só aparecem hábitos com dias fixos; aqui os de todo dia também entram.
+ */
+export function onlyHabits(habits: Habit[], habitLogs: HabitLog[]): CalendarData {
+  const all = habits.map((h) => (h.weekdays.length === 0 && !isFlexible(h) ? { ...h, weekdays: [0, 1, 2, 3, 4, 5, 6] } : h))
+  return { events: NONE, eventLogs: NONE, tasks: NONE, taskLogs: NONE, routine: NONE, routineLogs: NONE, habits: all, habitLogs }
 }
 
 /* ---------- Ano inteiro e mapa de calor ---------- */

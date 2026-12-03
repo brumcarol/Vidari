@@ -10,7 +10,7 @@ export const isInboxItem = (t: Task) => t.area === 'inbox' && isOpen(t)
 
 export type InboxFilter = 'todos' | 'hoje' | 'semana' | 'parados'
 export const INBOX_FILTERS: { value: InboxFilter; label: string }[] = [
-  { value: 'todos', label: 'Todos' },
+  { value: 'todos', label: 'Todas' },
   { value: 'hoje', label: 'Hoje' },
   { value: 'semana', label: 'Esta semana' },
   { value: 'parados', label: 'Parados há mais de 7 dias' },

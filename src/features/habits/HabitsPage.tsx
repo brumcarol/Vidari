@@ -7,7 +7,9 @@ import type { Habit } from '@/domain/entities'
 import { useToggleHabit } from '@/domain/hooks'
 import { todayISO } from '@/lib/format'
 import { PageHeader } from '../common/PageHeader'
-import { catalogOptions } from '../catalog/options'
+import { ForeignView } from '../catalog/ForeignView'
+import { allViewOptions, type AnyView } from '../catalog/options'
+import { onlyHabits } from '@/domain/catalog'
 import { usePageViews, ViewsMenu, ViewTabs } from '../common/PageViews'
 import { HabitDialog } from './HabitDialog'
 import { ProgressView } from './ProgressView'
@@ -15,8 +17,9 @@ import { DayHabits, MonthHabits, WeekHabits } from './views'
 import { BalanceHabits, CardsHabits, ChainHabits, HeatmapHabits, TableHabits, YearHabits } from './views-more'
 
 const IDS = ['day', 'week', 'month', 'progress', 'heatmap', 'chain', 'year', 'balance', 'table', 'cards'] as const
-type HView = (typeof IDS)[number]
-const OPTIONS = catalogOptions(IDS, { balance: 'a semana em 5 pontas' })
+type HView = (typeof IDS)[number] | AnyView
+const OPTIONS = allViewOptions(IDS, { balance: 'a semana em 5 pontas' })
+const isOwn = (v: HView) => (IDS as readonly string[]).includes(v)
 const DEFAULTS: HView[] = ['day', 'week', 'month', 'progress']
 
 /** Hábitos: diários, semanais e mensais, com check e evolução. */
@@ -44,6 +47,7 @@ export function HabitsPage() {
     toggle(h.id, iso, log?.id ?? null, done)
   }
   const props = { habits, logs, today, date, onDate: setDate, onToggle, onEdit: setEditing }
+  const habitsData = useMemo(() => onlyHabits(all.filter((h) => !h.archived), logs), [all, logs])
 
   return (
     <>
@@ -82,6 +86,7 @@ export function HabitsPage() {
             {view === 'balance' && <BalanceHabits {...props} />}
             {view === 'table' && <TableHabits {...props} />}
             {view === 'cards' && <CardsHabits {...props} />}
+            {!isOwn(view) && <ForeignView key={view} id={view} data={habitsData} today={today} options={views.optionsOf(view)} setOptions={(p) => views.setOptions(view, p)} />}
           </>
         )}
 

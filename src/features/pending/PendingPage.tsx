@@ -15,7 +15,8 @@ import { MonthView } from '../calendar/MonthView'
 import { WeekView } from '../calendar/WeekView'
 import { AgendaView } from '../catalog/Agenda'
 import { CountdownView, type CountdownCandidate } from '../catalog/Countdown'
-import { catalogOptions } from '../catalog/options'
+import { ForeignView } from '../catalog/ForeignView'
+import { allViewOptions, type AnyView } from '../catalog/options'
 import { TimelineView } from '../catalog/Timeline'
 import { YearView } from '../catalog/YearView'
 import { PageHeader } from '../common/PageHeader'
@@ -28,8 +29,9 @@ import { BoardView, CalendarGridView, CardsView, GalleryView, KanbanView, ListVi
 import { BulletView, FocusView, MatrixView, PillarColumnsView } from './views-more'
 
 const IDS = ['list', 'table', 'kanban', 'board', 'cards', 'gallery', 'moodboard', 'posters', 'calendar', 'month', 'week', 'day', 'timeline', 'agenda', 'year', 'matrix', 'focus', 'bullet', 'pillars', 'countdown'] as const
-type PView = (typeof IDS)[number]
-const OPTIONS = catalogOptions(IDS)
+type PView = (typeof IDS)[number] | AnyView
+const OPTIONS = allViewOptions(IDS)
+const isOwn = (v: PView) => (IDS as readonly string[]).includes(v)
 const DEFAULTS: PView[] = ['list', 'table', 'kanban']
 /** visualizações que usam os grupos (e por isso mostram os botões de período) */
 const LISTS: Partial<Record<PView, (p: PendingViewProps) => React.JSX.Element>> = {
@@ -246,6 +248,7 @@ export function PendingPage() {
                 />
               </Card>
             )}
+            {!isOwn(view) && <ForeignView key={view} id={view} data={calData} today={today} options={opts} setOptions={(p) => views.setOptions(view, p)} />}
           </>
         )}
         <p className="m-0 text-xs text-muted">A faixa colorida é a cor do pilar (sem pilar fica cinza-lavanda). Prioridade com seta: ↑ Alta, = Média, ↓ Baixa. Itens da Caixa de entrada só aparecem aqui depois de organizados.</p>

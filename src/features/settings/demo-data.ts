@@ -53,6 +53,30 @@ export async function loadDemo() {
     if ([1, 3, 5].includes(weekdayOfISO(day)) && d % 5 !== 0) await add('habit_logs', { habitId: academia.id, date: day, done: true })
     if (d === 2 || d === 6) await add('habit_logs', { habitId: ingles.id, date: day, done: true })
   }
+  const skin = await add('mini_routines', {
+    title: 'Skincare da manhã (exemplo)',
+    pillar: 'beleza',
+    position: 0,
+    steps: [
+      { id: 'sk1', title: 'Lavar o rosto', product: 'sabonete facial', minutes: 2 },
+      { id: 'sk2', title: 'Tônico', product: 'tônico de rosas', minutes: 1 },
+      { id: 'sk3', title: 'Hidratante', product: 'gel-creme', minutes: 2 },
+      { id: 'sk4', title: 'Protetor solar', product: 'FPS 50', minutes: 1 },
+    ],
+  })
+  await add('routine_blocks', {
+    title: 'Rotina matinal (exemplo)',
+    startTime: '07:15',
+    weekdays: [],
+    position: 0,
+    pillar: 'beleza',
+    spiritual: false,
+    steps: [
+      { id: 'rm1', title: 'Escovar os dentes', minutes: 3 },
+      { id: 'rm2', title: '', miniId: skin.id },
+      { id: 'rm3', title: 'Meditar', minutes: 10 },
+    ],
+  })
   await add('routine_blocks', { title: 'Despertar e alongar (exemplo)', startTime: '07:00', weekdays: [], position: 0, habitId: agua.id, pillar: 'saude', spiritual: false })
   await add('routine_blocks', { title: 'Estudos (exemplo)', startTime: '09:30', weekdays: [], position: 1, pillar: 'estudos', spiritual: false })
   await add('routine_blocks', { title: 'Momento espiritual (exemplo)', startTime: '21:00', weekdays: [], position: 2, pillar: 'espiritualidade', spiritual: true })

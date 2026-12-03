@@ -1,4 +1,5 @@
 import type { TokenValues } from './definitions'
+import { THEMED_PRESETS } from './presets-themed'
 
 /**
  * Paletas prontas. Alteram SOMENTE cores gerais, menu e cards.
@@ -10,6 +11,8 @@ export interface Preset {
   description?: string
   /** clara ou escura: as escuras clareiam as cores dos pilares e status para dar leitura */
   scheme: 'light' | 'dark'
+  /** tema da paleta (Místicos, Natureza…); sem tema = clássicas do VIDARI */
+  group?: string
   tokens: TokenValues
 }
 
@@ -97,4 +100,7 @@ export const PRESETS: Preset[] = [
   dark('chocolate-e-cobre-escura', 'Chocolate e cobre', { bg: '#1c1512', s2: '#352b26', card: '#2a201b', ink: '#f5ece6', muted: '#b4aca6', line: '#3a3331', brand: '#c27a4f', brandInk: '#1c1512', strong: '#d4a284', orn: '#d8b46a', menu: '#16110e' }),
   dark('musgo-e-ouro-escura', 'Musgo e ouro', { bg: '#151a12', s2: '#2b3227', card: '#20271c', ink: '#eef2e7', muted: '#adb1a7', line: '#333831', brand: '#9aa85a', brandInk: '#151a12', strong: '#b8c28c', orn: '#d8b46a', menu: '#11150e' }),
   dark('berinjela-escura', 'Berinjela', { bg: '#1d1320', s2: '#37283b', card: '#2c1d31', ink: '#f4eaf6', muted: '#b3a9b6', line: '#3a323d', brand: '#b3669e', brandInk: '#1d1320', strong: '#ca94bb', orn: '#d8b46a', menu: '#170f1a' }), // aprovada #b0609a
+
+  // ---- temáticas (Místicos, Natureza, Roda do Ano, Whimsical, Estéticas) ----
+  ...THEMED_PRESETS,
 ]

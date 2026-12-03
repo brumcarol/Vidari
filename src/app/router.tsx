@@ -1,4 +1,4 @@
-import { createRootRoute, createRoute, createRouter, Link } from '@tanstack/react-router'
+import { createRootRoute, createRoute, createRouter, Link, redirect } from '@tanstack/react-router'
 import { PAGES } from '@/config/navigation'
 import { AppShell } from './shell/AppShell'
 import { DashboardPage } from '@/features/dashboard/DashboardPage'
@@ -11,7 +11,6 @@ import { PlaceholderPage } from '@/features/placeholder/PlaceholderPage'
 import { CalendarPage, validateCalendarSearch } from '@/features/calendar/CalendarPage'
 import { PendingPage } from '@/features/pending/PendingPage'
 import { HabitsPage } from '@/features/habits/HabitsPage'
-import { RoutinePage } from '@/features/routine/RoutinePage'
 
 declare module '@tanstack/react-router' {
   interface StaticDataRouteOption {
@@ -46,7 +45,9 @@ const settingsRoute = createRoute({
   }),
 })
 
-const SPECIAL: Record<string, () => React.JSX.Element> = { inbox: InboxPage, guia: GuidePage, ajuda: HelpPage, cofre: VaultPage, calendario: CalendarPage, pendencias: PendingPage, habitos: HabitsPage, rotina: RoutinePage }
+const SPECIAL: Record<string, () => React.JSX.Element> = { inbox: InboxPage, guia: GuidePage, ajuda: HelpPage, cofre: VaultPage, calendario: CalendarPage, pendencias: PendingPage, habitos: HabitsPage }
+/** Páginas que viraram aba de outra: o endereço antigo leva para a aba (ex.: /rotina → Calendário, aba Rotina). */
+const INSIDE: Record<string, { to: string; search: Record<string, string> }> = { rotina: { to: '/calendario', search: { aba: 'rotina' } } }
 /** Páginas que guardam a visão e a data na URL (ex.: /calendario?visao=dia&data=2026-12-03). */
 const SEARCH: Record<string, (s: Record<string, unknown>) => Record<string, unknown>> = { calendario: validateCalendarSearch }
 
@@ -58,6 +59,11 @@ const pageRoutes = PAGES.filter((p) => !['dashboard', 'configuracoes'].includes(
     path: p.path,
     staticData: { pageKey: p.key },
     validateSearch: SEARCH[p.key],
+    beforeLoad: INSIDE[p.key]
+      ? () => {
+          throw redirect({ ...(INSIDE[p.key] as { to: '/' }), replace: true })
+        }
+      : undefined,
     component: Special ?? (() => <PlaceholderPage pageKey={p.key} />),
   })
 })

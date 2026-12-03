@@ -15,22 +15,25 @@ async function openView(page: Page, label: string) {
   await page.getByRole('tab', { name: label }).click()
 }
 
-test('cada página lista o catálogo certo de visualizações', async ({ page }) => {
+test('cada página lista todas as visualizações do app, primeiro as que combinam', async ({ page }) => {
   const expected: [string, string[]][] = [
     ['/calendario', ['Mensal', 'Semanal', 'Diária', 'Linha do tempo', 'Agenda corrida', 'Ano inteiro', 'Roda lunar', 'Contagem regressiva', 'Lista', 'Tabela']],
     ['/habitos', ['Diária', 'Semanal', 'Mensal', 'Evolução', 'Mapa de calor', 'Corrente', 'Ano inteiro', 'Equilíbrio dos pilares', 'Tabela', 'Cards']],
-    ['/rotina', ['Diária', 'Semanal', 'Mensal', 'Linha do tempo', 'Lista', 'Tabela', 'Corrente']],
+    ['/calendario?aba=rotina', ['Diária', 'Semanal', 'Mensal', 'Linha do tempo', 'Lista', 'Tabela', 'Corrente']],
   ]
   for (const [path, labels] of expected) {
     await page.goto(path)
     await page.getByRole('button', { name: 'Escolher as visualizações desta página' }).click()
-    await expect(page.locator('.popover .views-option')).toHaveCount(labels.length)
-    for (const l of labels) await expect(page.getByRole('checkbox', { name: l, exact: true })).toBeAttached()
+    await expect(page.locator('.popover .views-option')).toHaveCount(25)
+    // as que combinam vêm primeiro, depois "Outras do app"
+    await expect(page.locator('.popover .views-group')).toHaveText(['Combinam com esta página', 'Outras do app'])
+    const own = await page.locator('.popover .views-option').evaluateAll((els, n) => els.slice(0, n).map((e) => e.textContent ?? ''), labels.length)
+    for (const [i, l] of labels.entries()) expect(own[i]).toContain(l)
     await page.keyboard.press('Escape')
   }
   await page.goto('/pendencias')
   await page.getByRole('button', { name: 'Escolher as visualizações desta página' }).click()
-  await expect(page.locator('.popover .views-option')).toHaveCount(20)
+  await expect(page.locator('.popover .views-option')).toHaveCount(25)
   // a lista longa rola dentro do menu
   await page.getByRole('checkbox', { name: 'Contagem regressiva', exact: true }).check()
   await expect(page.getByRole('tab', { name: 'Contagem regressiva' })).toBeVisible()
@@ -136,7 +139,7 @@ test('Hábitos: mapa de calor, corrente, ano, equilíbrio, tabela e cards', asyn
 
 test('Rotina: linha do tempo, lista, tabela e corrente', async ({ page }) => {
   await withDemo(page)
-  await page.goto('/rotina')
+  await page.goto('/calendario?aba=rotina')
   await openView(page, 'Linha do tempo')
   await expect(page.locator('.wl-bar').first()).toBeVisible()
   await openView(page, 'Lista')

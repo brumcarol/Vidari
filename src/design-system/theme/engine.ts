@@ -29,6 +29,12 @@ export function tokensToStyle(values: TokenValues): { vars: Record<string, strin
     vars[def.cssVar] = def.type === 'font' ? fontById(v).stack : v
     if (def.dataAttr) data[def.dataAttr] = v
   }
+  // caligrafia só nos títulos grandes (página e saudação); o resto usa a Cormorant
+  const display = fontById(values['font.display'] ?? DEFAULT_TOKENS['font.display']!)
+  if (values['font.display']) {
+    vars['--font-hero'] = display.stack
+    if (display.script) vars['--font-display'] = fontById('cormorant').stack
+  }
   return { vars, data }
 }
 

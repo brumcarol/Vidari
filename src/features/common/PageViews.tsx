@@ -19,6 +19,8 @@ export interface ViewOption<Id extends ViewTypeId = ViewTypeId> {
   label: string
   icon?: React.ComponentType<{ className?: string }>
   hint?: string
+  /** 'own' = combina com esta página; 'other' = vem de outra página do app */
+  group?: 'own' | 'other'
 }
 
 export function usePageViews<Id extends ViewTypeId>(pageKey: string, source: string, options: ViewOption<Id>[], defaults: Id[]) {
@@ -104,25 +106,29 @@ export function ViewsMenu<Id extends ViewTypeId>({ pageLabel, options, enabled, 
         <Popover.Content className="popover" align="end" sideOffset={6} collisionPadding={12}>
           <p className="m-0 font-display text-xl font-semibold">Visualizações desta página</p>
           <p className="mb-2 mt-1 text-xs text-muted">Escolha quais aparecem como abas em {pageLabel}.</p>
-          <div className="flex flex-col">
-            {options.map((o) => {
+          <div className="views-list flex flex-col">
+            {options.map((o, i) => {
               const on = enabled.includes(o.id)
               const I = o.icon
+              const head = o.group && o.group !== options[i - 1]?.group ? (o.group === 'own' ? 'Combinam com esta página' : 'Outras do app') : null
               return (
-                <label key={o.id} className={cn('views-option', on && 'is-on')}>
-                  <input type="checkbox" checked={on} onChange={() => onToggle(o.id)} aria-label={o.label} aria-describedby={o.hint ? `hint-${o.id}` : undefined} />
-                  {I && <I className="h-4 w-4 text-muted" />}
-                  <span className="flex-1">{o.label}</span>
-                  {o.hint && (
-                    <span id={`hint-${o.id}`} className="text-xs text-muted">
-                      {o.hint}
-                    </span>
-                  )}
-                </label>
+                <div key={o.id} className="contents">
+                  {head && <p className="views-group">{head}</p>}
+                  <label className={cn('views-option', on && 'is-on')}>
+                    <input type="checkbox" checked={on} onChange={() => onToggle(o.id)} aria-label={o.label} aria-describedby={o.hint ? `hint-${o.id}` : undefined} />
+                    {I && <I className="h-4 w-4 text-muted" />}
+                    <span className="flex-1">{o.label}</span>
+                    {o.hint && (
+                      <span id={`hint-${o.id}`} className="text-xs text-muted">
+                        {o.hint}
+                      </span>
+                    )}
+                  </label>
+                </div>
               )
             })}
           </div>
-          <p className="mb-0 mt-2 text-xs text-muted">Cada página tem o seu botão e guarda a sua escolha.</p>
+          <p className="mb-0 mt-2 text-xs text-muted">Cada página guarda a sua escolha. As “outras do app” mostram os dados desta página do jeito delas.</p>
         </Popover.Content>
       </Popover.Portal>
     </Popover.Root>

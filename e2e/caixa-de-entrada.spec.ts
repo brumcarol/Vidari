@@ -27,7 +27,7 @@ test('capturar, buscar, editar, resolver e excluir com desfazer', async ({ page 
   await page.getByPlaceholder('Buscar…').fill('')
   await page.getByRole('radio', { name: 'Parados há mais de 7 dias' }).click()
   await expect(page.getByText('Nada encontrado')).toBeVisible()
-  await page.getByRole('radio', { name: 'Todos' }).click()
+  await page.getByRole('radio', { name: 'Todas' }).click()
 
   // editar
   await page.getByRole('button', { name: 'Editar: Ligar para a ótica' }).click()
@@ -73,7 +73,7 @@ test('organizar como tarefa e como compromisso aparece no Dashboard', async ({ p
   await expect(dlg.getByRole('button', { name: 'Nas 3' })).toHaveAttribute('aria-pressed', 'true')
   await dlg.getByRole('button', { name: 'Criar compromisso' }).click()
 
-  // só na visão mensal: fica fora da Agenda de hoje (visão diária)
+  // só na visão mensal: fica fora da Agenda da semana
   await page.getByRole('button', { name: 'Organizar: Aniversário da prima' }).click()
   await dlg.getByRole('radio', { name: 'Compromisso no Calendário' }).click()
   await dlg.getByRole('button', { name: 'Mensal' }).click()
@@ -88,7 +88,7 @@ test('organizar como tarefa e como compromisso aparece no Dashboard', async ({ p
 
   await page.goto('/')
   await expect(page.locator('section.card', { has: page.getByRole('heading', { name: 'Casa' }) }).getByText('Trocar a lâmpada da sala')).toBeVisible()
-  const agenda = page.locator('section.card', { has: page.getByRole('heading', { name: 'Agenda de hoje' }) })
+  const agenda = page.locator('section.card', { has: page.getByRole('heading', { name: 'Agenda', exact: true }) })
   await expect(agenda.getByText('Consulta com a dermatologista')).toBeVisible()
   await expect(agenda.getByText('Aniversário da prima')).toHaveCount(0)
   // o mini calendário (visão mensal) marca o dia

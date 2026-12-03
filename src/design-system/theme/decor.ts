@@ -13,7 +13,22 @@ export const DECOR = {
   icon: (pageKey: string) => `icon.${pageKey}`,
   headerOrnament: (pageKey: string) => `ornament.header.${pageKey}`,
   emptyOrnament: (pageKey: string) => `ornament.empty.${pageKey}`,
+  /** cor da página: destaque no menu quando ela está aberta e cor do ícone */
+  color: (pageKey: string) => `color.page.${pageKey}`,
+  /** enfeite do menu, abaixo do nome VIDARI */
+  menuOrnament: 'ornament.menu',
+  /** fundo do topo das páginas (antes era sempre a constelação) */
+  headerBackdrop: 'ornament.backdrop',
 } as const
+
+const HEX = /^#[0-9a-f]{6}$/i
+/** Cor escolhida para a página, se houver. */
+export const chosenPageColor = (page: Pick<PageDef, 'key'>, tokens: TokenValues): string | null => {
+  const v = tokens[DECOR.color(page.key)]
+  return typeof v === 'string' && HEX.test(v) ? v : null
+}
+/** Cor do ícone: a escolhida para a página, ou a padrão (pilar ou cor principal). */
+export const pageIconColor = (page: Pick<PageDef, 'key' | 'pillar'>, tokens: TokenValues) => chosenPageColor(page, tokens) ?? pageColor(page)
 
 /** Cor do ícone duotom: a do pilar nas páginas de pilar; malva (cor principal da paleta) nas outras. */
 export const pageColor = (page: Pick<PageDef, 'pillar'>) => (page.pillar ? pillarVar(page.pillar) : 'var(--v-brand)')

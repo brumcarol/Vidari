@@ -70,7 +70,7 @@ export const TOKENS: TokenDef[] = [
   { key: 'card.border', label: 'Borda dos cards', group: 'cards', type: 'color', cssVar: '--v-card-border', default: '#e2d6e4' },
   {
     key: 'card.style', label: 'Estilo dos cards', group: 'cards', type: 'choice', cssVar: '--v-card-style', default: 'etereo', dataAttr: 'card',
-    options: [ { value: 'etereo', label: 'Etéreo' }, { value: 'bordered', label: 'Borda fina' }, { value: 'elevated', label: 'Sombra suave' }, { value: 'flat', label: 'Sem borda' } ],
+    options: [ { value: 'etereo', label: 'Suave' }, { value: 'bordered', label: 'Borda fina' }, { value: 'elevated', label: 'Sombra' }, { value: 'flat', label: 'Sem borda' } ],
   },
 
   { key: 'font.display', label: 'Fonte dos títulos', group: 'tipografia', type: 'font', cssVar: '--font-display', default: 'cormorant', options: fontChoices('title') },

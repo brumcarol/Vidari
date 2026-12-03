@@ -56,5 +56,11 @@ Ordem combinada: Parte 4 (feita), 3 (feita), 5 (feita). Depois delas: as página
 - Hábitos: Diária, Semanal, Mensal, Evolução, Mapa de calor, Corrente, Ano, Equilíbrio, Tabela, Cards.
 - Rotina: Diária, Semanal, Mensal, Linha do tempo, Lista, Tabela, Corrente.
 
+## Melhorias ✔ FEITAS (ver CHANGELOG)
+Prévia aprovada: https://claude.ai/artifact/3ZGM1rKev7gKhCGEuvLgXL
+
+## Próximo
+- As páginas que faltam, incluindo 4 páginas novas criadas do zero (a usuária vai explicar quais).
+
 ## Depois (não agora)
 - Espiritualidade: cor de cada fase da Lua.

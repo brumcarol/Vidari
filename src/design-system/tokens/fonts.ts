@@ -8,6 +8,8 @@ export interface FontOption {
   label: string
   kind: 'serif' | 'sans' | 'display'
   role: 'title' | 'text'
+  /** caligrafia: bonita só em títulos grandes */
+  script?: boolean
   stack: string
   load: () => Promise<unknown>
 }
@@ -35,6 +37,23 @@ export const FONT_OPTIONS: FontOption[] = [
   { id: 'playfair', label: 'Playfair Display', kind: 'serif', role: 'title', stack: `"Playfair Display Variable", ${SERIF}`, load: () => import('@fontsource-variable/playfair-display') },
   { id: 'lora', label: 'Lora', kind: 'serif', role: 'title', stack: `"Lora Variable", ${SERIF}`, load: () => import('@fontsource-variable/lora') },
   { id: 'cinzel', label: 'Cinzel', kind: 'display', role: 'title', stack: `Cinzel, ${SERIF}`, load: () => Promise.all([import('@fontsource/cinzel/500.css'), import('@fontsource/cinzel/600.css')]) },
+  // novas (03/12/2026): mágicas, antigas e de caligrafia
+  { id: 'cinzel-decorative', label: 'Cinzel Decorative', kind: 'display', role: 'title', stack: `"Cinzel Decorative", ${SERIF}`, load: () => Promise.all([import('@fontsource/cinzel-decorative/400.css'), import('@fontsource/cinzel-decorative/700.css')]) },
+  { id: 'italiana', label: 'Italiana', kind: 'display', role: 'title', stack: `"Italiana", ${SERIF}`, load: () => import('@fontsource/italiana/400.css') },
+  { id: 'forum', label: 'Forum', kind: 'display', role: 'title', stack: `"Forum", ${SERIF}`, load: () => import('@fontsource/forum/400.css') },
+  { id: 'uncial-antiqua', label: 'Uncial Antiqua', kind: 'display', role: 'title', stack: `"Uncial Antiqua", ${SERIF}`, load: () => import('@fontsource/uncial-antiqua/400.css') },
+  { id: 'im-fell-english', label: 'IM Fell English', kind: 'serif', role: 'title', stack: `"IM Fell English", ${SERIF}`, load: () => import('@fontsource/im-fell-english/400.css') },
+  { id: 'pinyon-script', label: 'Pinyon Script', kind: 'display', role: 'title', script: true, stack: `"Pinyon Script", ${SERIF}`, load: () => import('@fontsource/pinyon-script/400.css') },
+  { id: 'great-vibes', label: 'Great Vibes', kind: 'display', role: 'title', script: true, stack: `"Great Vibes", ${SERIF}`, load: () => import('@fontsource/great-vibes/400.css') },
+  { id: 'cormorant-upright', label: 'Cormorant Upright', kind: 'serif', role: 'title', stack: `"Cormorant Upright", ${SERIF}`, load: () => Promise.all([import('@fontsource/cormorant-upright/500.css'), import('@fontsource/cormorant-upright/600.css'), import('@fontsource/cormorant-upright/700.css')]) },
+  { id: 'philosopher', label: 'Philosopher', kind: 'display', role: 'title', stack: `"Philosopher", ${SERIF}`, load: () => Promise.all([import('@fontsource/philosopher/400.css'), import('@fontsource/philosopher/700.css')]) },
+  { id: 'yeseva-one', label: 'Yeseva One', kind: 'display', role: 'title', stack: `"Yeseva One", ${SERIF}`, load: () => import('@fontsource/yeseva-one/400.css') },
+  { id: 'almendra', label: 'Almendra', kind: 'serif', role: 'title', stack: `"Almendra", ${SERIF}`, load: () => Promise.all([import('@fontsource/almendra/400.css'), import('@fontsource/almendra/700.css')]) },
+  { id: 'alice', label: 'Alice', kind: 'serif', role: 'title', stack: `"Alice", ${SERIF}`, load: () => import('@fontsource/alice/400.css') },
+  { id: 'tangerine', label: 'Tangerine', kind: 'display', role: 'title', script: true, stack: `"Tangerine", ${SERIF}`, load: () => Promise.all([import('@fontsource/tangerine/400.css'), import('@fontsource/tangerine/700.css')]) },
+  { id: 'marcellus-sc', label: 'Marcellus SC', kind: 'display', role: 'title', stack: `"Marcellus SC", ${SERIF}`, load: () => import('@fontsource/marcellus-sc/400.css') },
+  { id: 'rozha-one', label: 'Rozha One', kind: 'display', role: 'title', stack: `"Rozha One", ${SERIF}`, load: () => import('@fontsource/rozha-one/400.css') },
+  { id: 'sorts-mill-goudy', label: 'Sorts Mill Goudy', kind: 'serif', role: 'title', stack: `"Sorts Mill Goudy", ${SERIF}`, load: () => import('@fontsource/sorts-mill-goudy/400.css') },
 
   // ---- para textos ----
   { id: 'manrope', label: 'Manrope', kind: 'sans', role: 'text', stack: `"Manrope Variable", ${SANS}`, load: () => import('@fontsource-variable/manrope') },
@@ -53,12 +72,25 @@ export const FONT_OPTIONS: FontOption[] = [
   { id: 'open-sans', label: 'Open Sans', kind: 'sans', role: 'text', stack: `"Open Sans Variable", ${SANS}`, load: () => import('@fontsource-variable/open-sans') },
   { id: 'inter', label: 'Inter', kind: 'sans', role: 'text', stack: `"Inter Variable", ${SANS}`, load: () => import('@fontsource-variable/inter') },
   { id: 'nunito-sans', label: 'Nunito Sans', kind: 'sans', role: 'text', stack: `"Nunito Sans Variable", ${SANS}`, load: () => import('@fontsource-variable/nunito-sans') },
+  // novas (03/12/2026)
+  { id: 'quicksand', label: 'Quicksand', kind: 'sans', role: 'text', stack: `"Quicksand Variable", ${SANS}`, load: () => import('@fontsource-variable/quicksand') },
+  { id: 'raleway', label: 'Raleway', kind: 'sans', role: 'text', stack: `"Raleway Variable", ${SANS}`, load: () => import('@fontsource-variable/raleway') },
+  { id: 'poppins', label: 'Poppins', kind: 'sans', role: 'text', stack: `"Poppins", ${SANS}`, load: () => Promise.all([import('@fontsource/poppins/400.css'), import('@fontsource/poppins/500.css'), import('@fontsource/poppins/600.css'), import('@fontsource/poppins/700.css')]) },
+  { id: 'josefin-sans', label: 'Josefin Sans', kind: 'sans', role: 'text', stack: `"Josefin Sans Variable", ${SANS}`, load: () => import('@fontsource-variable/josefin-sans') },
+  { id: 'comfortaa', label: 'Comfortaa', kind: 'sans', role: 'text', stack: `"Comfortaa Variable", ${SANS}`, load: () => import('@fontsource-variable/comfortaa') },
+  { id: 'lato', label: 'Lato', kind: 'sans', role: 'text', stack: `"Lato", ${SANS}`, load: () => Promise.all([import('@fontsource/lato/400.css'), import('@fontsource/lato/700.css')]) },
+  { id: 'montserrat', label: 'Montserrat', kind: 'sans', role: 'text', stack: `"Montserrat Variable", ${SANS}`, load: () => import('@fontsource-variable/montserrat') },
+  { id: 'sora', label: 'Sora', kind: 'sans', role: 'text', stack: `"Sora Variable", ${SANS}`, load: () => import('@fontsource-variable/sora') },
+  { id: 'urbanist', label: 'Urbanist', kind: 'sans', role: 'text', stack: `"Urbanist Variable", ${SANS}`, load: () => import('@fontsource-variable/urbanist') },
+  { id: 'albert-sans', label: 'Albert Sans', kind: 'sans', role: 'text', stack: `"Albert Sans Variable", ${SANS}`, load: () => import('@fontsource-variable/albert-sans') },
+  { id: 'cabin', label: 'Cabin', kind: 'sans', role: 'text', stack: `"Cabin Variable", ${SANS}`, load: () => import('@fontsource-variable/cabin') },
+  { id: 'alegreya-sans', label: 'Alegreya Sans', kind: 'sans', role: 'text', stack: `"Alegreya Sans", ${SANS}`, load: () => Promise.all([import('@fontsource/alegreya-sans/400.css'), import('@fontsource/alegreya-sans/500.css'), import('@fontsource/alegreya-sans/700.css')]) },
   { id: 'system', label: 'Fonte do sistema', kind: 'sans', role: 'text', stack: 'system-ui, -apple-system, "Segoe UI", Roboto, sans-serif', load: async () => undefined },
 ]
 
 /** Lista para um seletor: as fontes daquele papel e, se for outra, a fonte escolhida hoje. */
 export function fontChoices(role: FontOption['role'], current?: string) {
-  return FONT_OPTIONS.filter((f) => f.role === role || f.id === current).map((f) => ({ value: f.id, label: f.label }))
+  return FONT_OPTIONS.filter((f) => f.role === role || f.id === current).map((f) => ({ value: f.id, label: f.script ? `${f.label} (caligrafia, só títulos grandes)` : f.label }))
 }
 
 const loaded = new Set<string>()
@@ -68,6 +100,8 @@ export function fontById(id: string): FontOption {
 export async function ensureFontLoaded(id: string) {
   if (loaded.has(id)) return
   loaded.add(id)
+  // caligrafia vem com a fonte de apoio dos títulos pequenos
+  if (fontById(id).script) void ensureFontLoaded('cormorant')
   try {
     await fontById(id).load()
   } catch {

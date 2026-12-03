@@ -3,6 +3,7 @@ import { Card, Checkbox, EmptyState, ItemRow, Segmented } from '@/design-system/
 import { useRoutineForDay, useToggleRoutine } from '@/domain/day'
 import { formatTime, todayISO } from '@/lib/format'
 import { cn } from '@/lib/cn'
+import { ItemDialog, type ItemTarget } from '@/features/calendar/ItemDialog'
 
 type Filter = 'todas' | 'espiritual'
 
@@ -12,6 +13,7 @@ export function RoutineWidget() {
   const { items, isLoading } = useRoutineForDay(today)
   const toggle = useToggleRoutine()
   const [filter, setFilter] = useState<Filter>('todas')
+  const [target, setTarget] = useState<ItemTarget | null>(null)
   const now = formatTime(new Date())
   const list = filter === 'espiritual' ? items.filter((i) => i.block.spiritual) : items
   const currentIdx = list.findLastIndex((i) => !!i.block.startTime && i.block.startTime <= now && !i.log?.done)
@@ -21,7 +23,7 @@ export function RoutineWidget() {
     <Card
       icon="sunrise"
       title={list.length ? `Rotina de hoje · ${done}/${list.length}` : 'Rotina de hoje'}
-      action={{ label: 'Ver rotina', to: '/rotina' }}
+      action={{ label: 'Ver rotina', to: '/calendario', search: { aba: 'rotina' } }}
       tools={
         <div className="filter-seg">
           <Segmented<Filter>
@@ -45,7 +47,11 @@ export function RoutineWidget() {
           <ItemRow key={block.id} pillar={block.pillar} done={!!log?.done} className={cn(i === currentIdx && 'font-semibold')}>
             <Checkbox checked={!!log?.done} onChange={(v) => toggle(block.id, today, log?.id ?? null, v)} label={`Concluir: ${block.title}`} />
             <span className="item-meta w-11">{block.startTime ?? ''}</span>
-            <span className="item-title">{block.title}</span>
+            <span className="item-title">
+              <button type="button" className="item-open" onClick={() => setTarget({ kind: 'routine', id: block.id, date: today })}>
+                {block.title}
+              </button>
+            </span>
             {block.spiritual && filter === 'todas' && (
               <span className="item-meta" title="Rotina espiritual">
                 ✦
@@ -55,6 +61,7 @@ export function RoutineWidget() {
           </ItemRow>
         ))
       )}
+      <ItemDialog target={target} onClose={() => setTarget(null)} />
     </Card>
   )
 }

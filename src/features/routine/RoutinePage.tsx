@@ -1,9 +1,10 @@
-import { useCallback, useMemo, useState } from 'react'
-import { Check, Plus } from 'lucide-react'
+import { useCallback, useMemo, useState, type ReactNode } from 'react'
+import { Check, ChevronDown, ListChecks, Plus } from 'lucide-react'
 import { pageByKey } from '@/config/navigation'
 import { useCollection } from '@/data/hooks'
 import { Button, EmptyState } from '@/design-system/components'
-import type { RoutineBlock, RoutineFrequency, RoutineLog } from '@/domain/entities'
+import type { MiniRoutine, RoutineBlock, RoutineFrequency, RoutineLog } from '@/domain/entities'
+import { durationLabel, leafKeys, routineMinutes, stepTree, toggleStep, type StepNode } from '@/domain/mini-routines'
 import { daysBetween, monthEndOf, monthStartOf, weekStartOf } from '@/domain/habits'
 import { PILLARS } from '@/domain/pillars'
 import { describeRoutine, routineDoneDates, routineDueOn, routineFrequencyOf, routineIsFlexible, routinePeriodOf, routineTargetOf } from '@/domain/routine'
@@ -16,19 +17,23 @@ import { PageHeader } from '../common/PageHeader'
 import { calendarItemsOn } from '@/domain/calendar'
 import { onlyRoutine } from '@/domain/catalog'
 import { ChainView } from '../catalog/Chain'
-import { catalogOptions } from '../catalog/options'
+import { ForeignView } from '../catalog/ForeignView'
+import { allViewOptions, type AnyView } from '../catalog/options'
 import { TimelineView } from '../catalog/Timeline'
 import { usePageViews, ViewsMenu, ViewTabs } from '../common/PageViews'
 import { Nav } from '../habits/views'
 import { RoutineDialog, type RoutineDraft } from './RoutineDialog'
 import { RoutineListView, RoutineTableView } from './views-more'
+import { MiniRoutinesDialog } from './MiniRoutinesDialog'
+import { leafCount, leafDoneCount, StepsChecklist } from './StepsChecklist'
 
 const IDS = ['day', 'week', 'month', 'timeline', 'list', 'table', 'chain'] as const
-type RView = (typeof IDS)[number]
+type RView = (typeof IDS)[number] | AnyView
+const isOwn = (v: RView) => (IDS as readonly string[]).includes(v)
 type Filter = 'todas' | 'espiritual'
-const OPTIONS = catalogOptions(IDS)
+const OPTIONS = allViewOptions(IDS)
 const DEFAULTS: RView[] = ['day', 'week', 'month']
-const VIEW_FREQ: Record<RView, RoutineFrequency> = { day: 'diario', week: 'semanal', month: 'mensal', timeline: 'diario', list: 'diario', table: 'diario', chain: 'diario' }
+const VIEW_FREQ: Partial<Record<RView, RoutineFrequency>> = { day: 'diario', week: 'semanal', month: 'mensal' }
 const WD = ['D', 'S', 'T', 'Q', 'Q', 'S', 'S']
 const WD_NAME = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb']
 const shortFmt = new Intl.DateTimeFormat('pt-BR', { day: 'numeric', month: 'short', timeZone: 'UTC' })
@@ -38,6 +43,9 @@ const byTime = (a: RoutineBlock, b: RoutineBlock) => (a.startTime ?? '99').local
 interface Ctx {
   blocks: RoutineBlock[]
   logs: RoutineLog[]
+  minis: MiniRoutine[]
+  /** marcar/desmarcar um passo (ou mini rotina) num dia */
+  onToggleStep: (b: RoutineBlock, iso: string, nodes: StepNode[], node: StepNode, v: boolean) => void
   today: string
   date: string
   onDate: (iso: string) => void
@@ -47,13 +55,16 @@ interface Ctx {
   onOpen: (b: RoutineBlock, iso: string) => void
 }
 
-/** Rotina: o que se faz todo dia, toda semana e todo mês, com check de cada vez. */
-export function RoutinePage() {
-  const page = pageByKey('rotina')!
+/** Rotina (aba do Calendário): o que se faz todo dia, toda semana e todo mês, com check de cada vez. */
+export function RoutinePage({ top }: { top?: ReactNode }) {
+  const page = pageByKey('calendario')!
   const today = todayISO()
   const blocksQ = useCollection('routine_blocks')
   const logsData = useCollection('routine_logs').data
   const logs = useMemo(() => logsData ?? [], [logsData])
+  const minisData = useCollection('mini_routines').data
+  const minis = useMemo(() => minisData ?? [], [minisData])
+  const [minisOpen, setMinisOpen] = useState(false)
   const toggle = useToggleRoutine()
   const views = usePageViews('rotina', 'routine_blocks', OPTIONS, DEFAULTS)
   const [picked, setPicked] = useState<RView | null>(null)
@@ -69,7 +80,14 @@ export function RoutinePage() {
   const onToggle = (b: RoutineBlock, iso: string, done: boolean) => {
     if (iso > today) return
     const log = logs.find((l) => l.routineBlockId === b.id && l.date === iso)
-    toggle(b.id, iso, log?.id ?? null, done)
+    const leaves = b.steps?.length ? leafKeys(stepTree(b.steps, minis)) : []
+    toggle(b.id, iso, log?.id ?? null, done, leaves.length ? (done ? leaves : []) : undefined)
+  }
+  const onToggleStep = (b: RoutineBlock, iso: string, nodes: StepNode[], node: StepNode, v: boolean) => {
+    if (iso > today) return
+    const log = logs.find((l) => l.routineBlockId === b.id && l.date === iso)
+    const r = toggleStep(nodes, stepsDoneOf(log, nodes), node, v)
+    toggle(b.id, iso, log?.id ?? null, r.done, r.stepsDone)
   }
   const calData = useMemo(() => onlyRoutine(blocks, logs), [blocks, logs])
   const itemsOn = useCallback((iso: string) => calendarItemsOn(calData, iso, null), [calData])
@@ -88,12 +106,13 @@ export function RoutinePage() {
         streak: routineIsFlexible(b) ? `${[...d].filter((x) => x > addDaysISO(today, -30)).length} vezes nos últimos 30 dias` : undefined,
       }
     })
-  const ctx: Ctx = { blocks, logs, today, date, onDate: setDate, onToggle, onEdit: setEditing, onOpen: (b, iso) => setTarget({ kind: 'routine', id: b.id, date: iso }) }
+  const ctx: Ctx = { blocks, logs, minis, onToggleStep, today, date, onDate: setDate, onToggle, onEdit: setEditing, onOpen: (b, iso) => setTarget({ kind: 'routine', id: b.id, date: iso }) }
 
   return (
     <>
       <PageHeader page={page} />
       <div className="mx-auto flex max-w-[1240px] flex-col gap-5 px-4 pb-32 pt-6 tablet:px-8 tablet:pb-24">
+        {top}
         <div className="page-toolbar">
           <ViewTabs label="Visualização da rotina" options={OPTIONS} enabled={views.enabled} value={view} onChange={setPicked} />
           <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Filtrar rotina">
@@ -105,7 +124,10 @@ export function RoutinePage() {
           </div>
           <div className="ml-auto flex flex-wrap items-center gap-2">
             <ViewsMenu pageLabel="Rotina" options={OPTIONS} enabled={views.enabled} onToggle={views.toggle} />
-            <Button size="sm" onClick={() => setDraft({ frequency: VIEW_FREQ[view], spiritual: filter === 'espiritual' })}>
+            <Button size="sm" variant="secondary" onClick={() => setMinisOpen(true)}>
+              <ListChecks /> Mini rotinas
+            </Button>
+            <Button size="sm" onClick={() => setDraft({ frequency: VIEW_FREQ[view] ?? 'diario', spiritual: filter === 'espiritual' })}>
               <Plus /> Nova atividade
             </Button>
           </div>
@@ -117,7 +139,7 @@ export function RoutinePage() {
           <div className="card">
             <EmptyState title="Nenhuma atividade na rotina ainda" ornament="laurel">
               <p className="m-0">Crie a primeira: diária, semanal (em dias fixos ou X vezes por semana) ou mensal (em dias do mês ou X vezes no mês).</p>
-              <Button className="mt-3" onClick={() => setDraft({ frequency: VIEW_FREQ[view] })}>
+              <Button className="mt-3" onClick={() => setDraft({ frequency: VIEW_FREQ[view] ?? 'diario' })}>
                 Criar atividade
               </Button>
             </EmptyState>
@@ -130,6 +152,7 @@ export function RoutinePage() {
             {view === 'timeline' && <TimelineView itemsOn={itemsOn} date={date} today={today} onDate={setDate} onOpenItem={(it, iso) => setTarget({ kind: 'routine', id: it.id, date: iso })} empty="Nenhuma atividade com horário nesta semana." />}
             {view === 'list' && <RoutineListView blocks={blocks} logs={logs} today={today} onToggle={onToggle} onEdit={setEditing} />}
             {view === 'table' && <RoutineTableView blocks={blocks} logs={logs} today={today} onToggle={onToggle} onEdit={setEditing} />}
+            {!isOwn(view) && <ForeignView key={view} id={view} data={calData} today={today} options={views.optionsOf(view)} setOptions={(p) => views.setOptions(view, p)} />}
             {view === 'chain' && <ChainView rows={chainRows} today={today} onToggle={(id, iso, v) => byId.get(id) && onToggle(byId.get(id)!, iso, v)} onOpen={(id) => byId.get(id) && setEditing(byId.get(id)!)} />}
           </>
         )}
@@ -145,6 +168,7 @@ export function RoutinePage() {
         }}
       />
       <ItemDialog target={target} onClose={() => setTarget(null)} />
+      <MiniRoutinesDialog open={minisOpen} onOpenChange={setMinisOpen} />
     </>
   )
 }
@@ -178,7 +202,7 @@ const timeOf = (b: RoutineBlock) => (b.startTime ? `${b.startTime}${b.endTime ? 
 
 /* ---------------- Diária ---------------- */
 
-function DayRoutine({ blocks, logs, today, date, onDate, onToggle, onOpen }: Ctx) {
+function DayRoutine({ blocks, logs, minis, today, date, onDate, onToggle, onToggleStep, onOpen }: Ctx) {
   const future = date > today
   const due = blocks.filter((b) => routineDueOn(b, date))
   const doneOn = (b: RoutineBlock) => logs.some((l) => l.routineBlockId === b.id && l.date === date && l.done)
@@ -187,16 +211,7 @@ function DayRoutine({ blocks, logs, today, date, onDate, onToggle, onOpen }: Ctx
   const monthly = due.filter((b) => routineFrequencyOf(b) === 'mensal')
   const doneCount = due.filter(doneOn).length
 
-  const row = (b: RoutineBlock) => {
-    const isDone = doneOn(b)
-    return (
-      <div key={b.id} className={cn('h-row', isDone && 'is-done')} style={pillarStyle(b.pillar)}>
-        <BigCheck done={isDone} disabled={future} label={`Feito: ${b.title}`} onChange={(v) => onToggle(b, date, v)} />
-        <span className="w-12 shrink-0 text-sm font-semibold tabular-nums text-muted">{b.startTime ?? ''}</span>
-        <Name b={b} sub={describeRoutine(b)} onClick={() => onOpen(b, date)} />
-      </div>
-    )
-  }
+  const row = (b: RoutineBlock) => <DayRow key={b.id} b={b} log={logs.find((l) => l.routineBlockId === b.id && l.date === date) ?? null} minis={minis} date={date} future={future} onToggle={onToggle} onToggleStep={onToggleStep} onOpen={onOpen} />
 
   return (
     <div className="flex flex-col gap-5">
@@ -228,6 +243,41 @@ function DayRoutine({ blocks, logs, today, date, onDate, onToggle, onOpen }: Ctx
         {monthly.length ? <div className="flex flex-col gap-1.5">{monthly.map(row)}</div> : <p className="m-0 text-sm text-muted">Nada do mês marcado para este dia.</p>}
       </section>
       <p className="m-0 text-xs text-muted">As de “X vezes por semana” e “X vezes no mês” ficam nas abas Semanal e Mensal, onde dá para marcar em qualquer dia.</p>
+    </div>
+  )
+}
+
+/** Passos feitos num dia: com a atividade marcada inteira, todos. */
+function stepsDoneOf(log: RoutineLog | null | undefined, nodes: StepNode[]) {
+  if (log?.done) return leafKeys(nodes)
+  return log?.stepsDone ?? []
+}
+
+/** Uma atividade na visão diária: horário, duração e os passos (que abrem e fecham). */
+function DayRow({ b, log, minis, date, future, onToggle, onToggleStep, onOpen }: { b: RoutineBlock; log: RoutineLog | null; minis: MiniRoutine[]; date: string; future: boolean } & Pick<Ctx, 'onToggle' | 'onToggleStep' | 'onOpen'>) {
+  const [open, setOpen] = useState(false)
+  const nodes = useMemo(() => stepTree(b.steps, minis), [b.steps, minis])
+  const isDone = !!log?.done
+  const done = new Set(stepsDoneOf(log, nodes))
+  const total = leafCount(nodes)
+  const dur = durationLabel(routineMinutes(b, nodes))
+  return (
+    <div className={cn('h-row routine-day-row', isDone && 'is-done', nodes.length > 0 && 'has-steps')} style={pillarStyle(b.pillar)}>
+      <div className="routine-day-head">
+        <BigCheck done={isDone} disabled={future} label={`Feito: ${b.title}`} onChange={(v) => onToggle(b, date, v)} />
+        <span className="w-12 shrink-0 text-sm font-semibold tabular-nums text-muted">{b.startTime ?? ''}</span>
+        <Name b={b} sub={describeRoutine(b)} onClick={() => onOpen(b, date)} />
+        <span className="ml-auto flex shrink-0 items-center gap-1.5">
+          {dur && <span className="dur-chip">{dur}</span>}
+          {total > 0 && (
+            <button type="button" className="step-toggle" aria-expanded={open} aria-label={`${open ? 'Fechar' : 'Ver'} os passos de ${b.title}`} onClick={() => setOpen(!open)}>
+              {leafDoneCount(nodes, done)} de {total}
+              <ChevronDown className={cn('h-3.5 w-3.5 transition-transform', open && 'rotate-180')} aria-hidden />
+            </button>
+          )}
+        </span>
+      </div>
+      {open && total > 0 && <StepsChecklist nodes={nodes} done={done} disabled={future} label={`Passos de ${b.title}`} onToggle={(n, v) => onToggleStep(b, date, nodes, n, v)} />}
     </div>
   )
 }

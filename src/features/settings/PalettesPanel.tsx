@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Copy, ImagePlus, Pencil, Plus, Trash2 } from 'lucide-react'
+import { Copy, ImagePlus, Pencil, Plus, Search, Trash2 } from 'lucide-react'
 import { PhotoPaletteDialog } from './PhotoPaletteDialog'
 import { Button, Dialog, TextField } from '@/design-system/components'
 import { toast } from '@/design-system/components/Toaster'
@@ -9,6 +9,7 @@ import { useAppearanceDraft } from '@/design-system/theme/store'
 import { useAppearanceLayers, useIsNight, usePaletteChoices, useSaveAppearance } from '@/design-system/theme/hooks'
 import { AUTO_KEYS, autoSettings, DAY_START, NIGHT_START } from '@/design-system/theme/auto-scheme'
 import { pickPalette, PRESETS, type Preset } from '@/design-system/tokens/presets'
+import { THEME_GROUPS } from '@/design-system/tokens/presets-themed'
 import type { TokenValues } from '@/design-system/tokens/definitions'
 
 const SWATCH = ['color.bg', 'menu.bg', 'color.brand', 'color.strong', 'color.ornament'] as const
@@ -41,17 +42,7 @@ export function PalettesPanel({ current }: { current: TokenValues }) {
     <div className="flex flex-col gap-6">
       <AutoScheme />
 
-      <section>
-        <h3 className="mb-1 mt-0 text-sm font-semibold">Paletas claras</h3>
-        <p className="mt-0 text-sm text-muted">Mudam fundo, textos, menu e cards. As cores dos pilares e dos status não mudam. Clique para ver na prévia.</p>
-        <PresetGrid presets={PRESETS.filter((p) => p.scheme === 'light')} onPick={setMany} />
-      </section>
-
-      <section>
-        <h3 className="mb-1 mt-0 text-sm font-semibold">Paletas escuras</h3>
-        <p className="mt-0 text-sm text-muted">Nas escuras, as cores dos pilares e dos status ficam um pouco mais claras para continuar fáceis de ler.</p>
-        <PresetGrid presets={PRESETS.filter((p) => p.scheme === 'dark')} onPick={setMany} />
-      </section>
+      <ReadyPalettes onPick={setMany} />
 
       <section>
         <div className="mb-1 flex flex-wrap items-center gap-2">
@@ -124,6 +115,7 @@ function PresetGrid({ presets, onPick }: { presets: Preset[]; onPick: (t: TokenV
           <Swatches tokens={p.tokens} />
           <span className="block text-sm font-semibold">{p.name}</span>
           {p.description && <span className="block text-xs text-muted">{p.description}</span>}
+          {p.group && p.scheme === 'dark' && <span className="block text-xs text-muted">escura</span>}
         </button>
       ))}
     </div>
@@ -219,5 +211,59 @@ function EditingBar({ current, editingPalette }: { current: TokenValues; editing
         Salvar paleta
       </Button>
     </div>
+  )
+}
+
+const fold = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
+
+/** Paletas prontas por tema, com busca pelo nome ou pelo tema. */
+function ReadyPalettes({ onPick }: { onPick: (t: TokenValues) => void }) {
+  const [q, setQ] = useState('')
+  const [scheme, setScheme] = useState<'todas' | 'light' | 'dark'>('todas')
+  const match = (p: Preset) => (scheme === 'todas' || p.scheme === scheme) && (!q.trim() || fold(`${p.name} ${p.group ?? ''} ${p.description ?? ''}`).includes(fold(q.trim())))
+  const sections = [
+    ...THEME_GROUPS.map((g) => ({ title: g, list: PRESETS.filter((p) => p.group === g) })),
+    { title: 'Clássicas claras', list: PRESETS.filter((p) => !p.group && p.scheme === 'light') },
+    { title: 'Clássicas escuras', list: PRESETS.filter((p) => !p.group && p.scheme === 'dark') },
+  ].map((x) => ({ ...x, list: x.list.filter(match) }))
+  const total = sections.reduce((n, x) => n + x.list.length, 0)
+  return (
+    <section className="flex flex-col gap-3">
+      <div>
+        <h3 className="mb-1 mt-0 text-sm font-semibold">Paletas prontas</h3>
+        <p className="m-0 text-sm text-muted">Mudam fundo, textos, menu e cards. As cores dos pilares e dos status não mudam (nas escuras, ficam um pouco mais claras para continuar fáceis de ler). Clique para ver na prévia.</p>
+      </div>
+      <div className="flex flex-wrap items-center gap-2">
+        <label className="inbox-search">
+          <Search className="h-4 w-4 shrink-0 text-muted" aria-hidden="true" />
+          <span className="sr-only">Buscar paleta</span>
+          <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Buscar paleta ou tema…" maxLength={60} />
+        </label>
+        <div className="flex gap-1.5" role="group" aria-label="Claras ou escuras">
+          {(
+            [
+              ['todas', 'Todas'],
+              ['light', 'Claras'],
+              ['dark', 'Escuras'],
+            ] as const
+          ).map(([v, l]) => (
+            <button key={v} type="button" className="chip" aria-pressed={scheme === v} onClick={() => setScheme(v)}>
+              {l}
+            </button>
+          ))}
+        </div>
+      </div>
+      {total === 0 && <p className="m-0 text-sm text-muted">Nenhuma paleta com esse nome.</p>}
+      {sections
+        .filter((x) => x.list.length)
+        .map((x) => (
+          <div key={x.title}>
+            <h4 className="mb-2 mt-1 text-xs font-bold uppercase tracking-[0.06em] text-muted">
+              {x.title} <span className="font-normal normal-case tracking-normal">· {x.list.length}</span>
+            </h4>
+            <PresetGrid presets={x.list} onPick={onPick} />
+          </div>
+        ))}
+    </section>
   )
 }

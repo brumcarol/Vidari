@@ -66,3 +66,17 @@ export const CATALOG: Record<ViewTypeId, Omit<ViewOption, 'id'>> = {
 export function catalogOptions<Id extends ViewTypeId>(ids: readonly Id[], hints: Partial<Record<Id, string>> = {}): ViewOption<Id>[] {
   return ids.map((id) => ({ id, ...CATALOG[id], ...(id in hints ? { hint: hints[id] } : {}) }))
 }
+
+/** Todas as visualizações do app (cada página pode ligar qualquer uma). */
+export const ALL_VIEW_IDS = ['list', 'table', 'cards', 'kanban', 'board', 'gallery', 'moodboard', 'posters', 'calendar', 'month', 'week', 'day', 'timeline', 'agenda', 'year', 'moonwheel', 'countdown', 'progress', 'heatmap', 'chain', 'balance', 'matrix', 'focus', 'bullet', 'pillars'] as const satisfies readonly ViewTypeId[]
+export type AnyView = (typeof ALL_VIEW_IDS)[number]
+
+/**
+ * Opções do menu de uma página: primeiro as que combinam com ela (na ordem dada),
+ * depois todas as outras do app, que mostram os dados desta página do jeito delas.
+ */
+export function allViewOptions<Own extends ViewTypeId>(own: readonly Own[], hints: Partial<Record<ViewTypeId, string>> = {}): ViewOption<Own | AnyView>[] {
+  const mine = catalogOptions<Own | AnyView>(own, hints).map((o) => ({ ...o, group: 'own' as const }))
+  const rest = catalogOptions<Own | AnyView>(ALL_VIEW_IDS.filter((id) => !(own as readonly ViewTypeId[]).includes(id))).map((o) => ({ ...o, group: 'other' as const }))
+  return [...mine, ...rest]
+}

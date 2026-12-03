@@ -41,8 +41,8 @@ describe('modo automático', () => {
 })
 
 describe('paletas escuras', () => {
-  it('há 10 escuras e todas têm fundo escuro; as claras têm fundo claro', () => {
-    expect(PRESETS.filter((p) => p.scheme === 'dark')).toHaveLength(10)
+  it('há 21 escuras (10 clássicas + 11 temáticas) e todas têm fundo escuro; as claras têm fundo claro', () => {
+    expect(PRESETS.filter((p) => p.scheme === 'dark')).toHaveLength(21)
     for (const p of PRESETS) expect(isDarkColor(p.tokens['color.bg']!)).toBe(p.scheme === 'dark')
   })
 

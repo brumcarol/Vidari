@@ -108,3 +108,21 @@ Rotas e cabeçalhos para todas as páginas do menu, com páginas provisórias e 
 - O que ela escolhe na Matriz, no Foco do dia e na Contagem regressiva fica guardado na própria visualização (sincroniza entre aparelhos, sem migração nova).
 - O menu "Visualizações" agora rola quando a lista é grande; cada opção tem uma dica curta.
 - Testes: 151 unitários/integração + 93 ponta a ponta nos 3 tamanhos (novo `e2e/catalogo.spec.ts`).
+
+## Melhorias ✔ (aprovadas em 03/12/2026)
+Prévia aprovada: https://claude.ai/artifact/3ZGM1rKev7gKhCGEuvLgXL
+- Visual: botões menores e mais leves; blocos no estilo B (Suave: cantos maiores, sombra leve); abas e chips menores; botão de encolher o menu com duas setinhas discretas.
+- Cores: cor de cada página escolhida por ela (Personalizar › Ícones e cores) e cor dos ornamentos com amostras (Dourado, Preto, Prata, Vinho, Malva, Lilás, Verde-musgo ou outra).
+- Lua no menu: as 8 fases em ordem com a de hoje marcada (era a decoração com fases erradas); dá para trocar por só a Lua de hoje, um ornamento, um seu ou nada. Enfeite padrão do topo das páginas escolhido por ela (a constelação saiu). Onde aparecia "Um seu" agora há um "+" que envia e já escolhe a imagem.
+- Página principal: relógio e saudação menores; Agenda com Hoje / Semana / Mês e check em tudo; Pilares da vida em mini blocos com descrição (editável) e o resumo de cada pilar; tocar no nome de uma tarefa, atividade ou hábito abre a mini página; a conexão espiritual ficou só na vela (o "+" do número saiu).
+- Mini página (janela) mais leve: cantos arredondados, faixa fina na cor do pilar, alça para arrastar e fechar no celular.
+- Rotina dentro do Calendário (abas Agenda / Rotina); saiu do menu e o endereço antigo leva para lá. No Calendário, o bloco "Fases da Lua no mês / Cores dos pilares" saiu.
+- Rotina diária com horário, duração e passos. Mini rotinas (ex.: skincare) com passos, produto e minutos, que entram dentro de qualquer atividade (até 2 níveis de mini rotina dentro de mini rotina), com check em cada passo.
+- Todas as visualizações do app em todas as páginas: o botão "Visualizações" mostra primeiro as que combinam com a página e depois "Outras do app", que mostram os dados da página do jeito delas (quando não combinam, aparece um aviso e a lista dos próximos 30 dias).
+- Caixa de entrada: visualizações (Lista, Cards, Tabela, Kanban e todas as outras); filtro Todas / Hoje / Esta semana / Parados há mais de 7 dias.
+- Kanban sem a coluna Pausado: as pausadas ficam em Pendente com a etiqueta "pausada".
+- 40 paletas temáticas em 5 grupos (Místicos, Natureza, Roda do Ano, Whimsical, Estéticas), com busca e filtro Claras/Escuras. "Algodão-doce" da prancha virou "Algodão-doce encantado" porque já existia uma paleta com esse nome.
+- 28 fontes novas: 16 de título (Cinzel Decorative, Italiana, Forum, Uncial Antiqua, IM Fell English, Pinyon Script, Great Vibes, Cormorant Upright, Philosopher, Yeseva One, Almendra, Alice, Tangerine, Marcellus SC, Rozha One, Sorts Mill Goudy) e 12 de texto (Quicksand, Raleway, Poppins, Josefin Sans, Comfortaa, Lato, Montserrat, Sora, Urbanist, Albert Sans, Cabin, Alegreya Sans). As de caligrafia valem só nos títulos grandes.
+- Migração `20261209000000_mini_rotinas.sql` (tabela `mini_routines`, passos da rotina e passos feitos em cada dia).
+- Guia atualizado.
+- Testes: 198 unitários/integração + 111 ponta a ponta nos 3 tamanhos (novo `e2e/melhorias.spec.ts`).

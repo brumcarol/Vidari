@@ -13,7 +13,8 @@ const indicator = (page: Page, label: string) => page.getByRole('link', { name: 
 const weekdayBR = () => ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].indexOf(new Intl.DateTimeFormat('en-US', { weekday: 'short', timeZone: 'America/Sao_Paulo' }).format(new Date()))
 const habitsToday = () => 3 + ([1, 3, 5].includes(weekdayBR()) ? 1 : 0)
 /** Rotina de hoje: as 3 diárias + a "Feira (exemplo)", que é aos sábados. */
-const routineToday = () => 3 + (weekdayBR() === 6 ? 1 : 0)
+// 4 diárias (com a Rotina matinal, que tem mini rotina) + a de sábado
+const routineToday = () => 4 + (weekdayBR() === 6 ? 1 : 0)
 
 test('indicadores vêm dos dados reais e atualizam ao concluir', async ({ page }) => {
   await withDemo(page)
@@ -29,7 +30,7 @@ test('indicadores vêm dos dados reais e atualizam ao concluir', async ({ page }
   await expect(indicator(page, 'Rotina')).toHaveAccessibleName(`Rotina: ${routineToday() - 1} pendentes`)
   await page.getByRole('checkbox', { name: 'Marcar hábito: Leitura (exemplo)' }).click()
   await expect(indicator(page, 'Hábitos')).toHaveAccessibleName(`Hábitos: ${habitsToday() - 1} a fazer`)
-  await page.getByRole('checkbox', { name: 'Concluir: Regar as plantas (exemplo)' }).click()
+  await page.locator('section.card', { has: page.getByRole('heading', { name: 'Casa' }) }).getByRole('checkbox', { name: 'Concluir: Regar as plantas (exemplo)' }).click()
   await expect(indicator(page, 'Casa')).toHaveAccessibleName('Casa: 1 pendentes')
 
   // indicador leva à página de origem
@@ -60,8 +61,8 @@ test('filtros da rotina e das pendências', async ({ page }) => {
 
 test('registrar conexão espiritual atualiza o indicador e aparece no dia', async ({ page }) => {
   await withDemo(page)
-  // a vela acesa ao lado da Lua abre o registro (o "+" do indicador também)
-  await expect(page.getByRole('button', { name: 'Registrar conexão espiritual' })).toHaveCount(2)
+  // a vela acesa ao lado da Lua abre o registro (o indicador não tem mais "+")
+  await expect(page.getByRole('button', { name: 'Registrar conexão espiritual' })).toHaveCount(1)
   await page.locator('.candle').click()
   const dlg = page.getByRole('dialog')
   await dlg.getByLabel('Tipo de conexão').selectOption('Tarô')
@@ -81,7 +82,7 @@ test('registrar conexão espiritual atualiza o indicador e aparece no dia', asyn
   await expect(page.getByRole('dialog').getByText('15 min')).toBeVisible()
   // o novo tipo continua disponível
   await page.keyboard.press('Escape')
-  await page.locator('.indicator-add').click()
+  await page.locator('.candle').click()
   await expect(page.getByRole('dialog').getByRole('option', { name: 'Banho de ervas' })).toHaveCount(1)
 })
 

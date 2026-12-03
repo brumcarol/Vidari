@@ -20,6 +20,7 @@ const TRASHABLE: { c: CollectionName; label: string; title: string; fallback?: s
   { c: 'spiritual_types', label: 'Tipo de conexão', title: 'name' },
   { c: 'palettes', label: 'Paleta', title: 'name' },
   { c: 'custom_ornaments', label: 'Ornamento', title: 'name' },
+  { c: 'mini_routines', label: 'Mini rotina', title: 'title' },
 ]
 
 type Item = { c: CollectionName; label: string; title: string; record: Record<string, unknown> & { id: string; deletedAt: string } }

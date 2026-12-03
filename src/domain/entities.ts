@@ -133,6 +133,25 @@ export type HabitLog = z.infer<typeof habitLogSchema>
 export const ROUTINE_FREQUENCIES = ['diario', 'semanal', 'mensal'] as const
 export type RoutineFrequency = (typeof ROUTINE_FREQUENCIES)[number]
 
+/** Um passo de uma atividade da rotina ou de uma mini rotina. Com `miniId`, o passo é uma mini rotina inteira. */
+export const routineStepSchema = z.object({
+  id: z.string().min(1).max(40),
+  title: z.string().max(200).default(''),
+  product: z.string().max(200).nullable().optional(),
+  minutes: z.number().int().min(0).max(600).nullable().optional(),
+  miniId: z.string().uuid().nullable().optional(),
+})
+export type RoutineStep = z.infer<typeof routineStepSchema>
+
+/** Mini rotina reutilizável (ex.: "Skincare da manhã"), que pode entrar em várias atividades. */
+export const miniRoutineSchema = baseSchema.extend({
+  title: z.string().min(1).max(200),
+  pillar: pillarKey.nullable().optional(),
+  steps: z.array(routineStepSchema).default([]),
+  position: z.number().default(0),
+})
+export type MiniRoutine = z.infer<typeof miniRoutineSchema>
+
 export const routineBlockSchema = baseSchema.extend({
   title: z.string().min(1).max(200),
   /** opcional: atividades do mês "X vezes" podem não ter horário */
@@ -153,6 +172,8 @@ export const routineBlockSchema = baseSchema.extend({
   habitId: z.string().uuid().nullable().optional(),
   /** classificada como rotina espiritual (não é a página de Espiritualidade) */
   spiritual: z.boolean().default(false),
+  /** passos (soltos ou mini rotinas) */
+  steps: z.array(routineStepSchema).optional(),
   position: z.number().default(0),
 })
 export type RoutineBlock = z.infer<typeof routineBlockSchema>
@@ -193,6 +214,8 @@ export const routineLogSchema = baseSchema.extend({
   routineBlockId: z.string().uuid(),
   date: isoDate,
   done: z.boolean(),
+  /** chaves dos passos feitos naquele dia (ex.: "a1" ou "a1/b2" dentro de uma mini rotina) */
+  stepsDone: z.array(z.string()).optional(),
 })
 export type RoutineLog = z.infer<typeof routineLogSchema>
 

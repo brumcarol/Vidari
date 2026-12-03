@@ -12,6 +12,10 @@ import { addDaysISO, todayISO } from '@/lib/format'
 import { nowISO } from '@/lib/id'
 import { cn } from '@/lib/cn'
 import { PageHeader } from '../common/PageHeader'
+import { usePageViews, ViewsMenu, ViewTabs } from '../common/PageViews'
+import { ForeignView } from '../catalog/ForeignView'
+import { allViewOptions, type AnyView } from '../catalog/options'
+import { onlyTasks } from '@/domain/catalog'
 import { splitCapture } from './QuickCapture'
 import { OrganizeDialog } from './OrganizeDialog'
 import { capturedOn, DESTINATIONS, destinationLabel, filterInbox, INBOX_FILTERS, isInboxItem, isStale, taskPatch, type InboxFilter, type TaskDestination } from './inbox'
@@ -28,6 +32,11 @@ function capturedLabel(t: Task, today: string) {
   return `Registrado em ${dayFmt.format(new Date(day + 'T12:00:00Z')).replace('.', '')} às ${time}`
 }
 
+const IDS = ['list', 'cards', 'table', 'kanban'] as const
+type IView = (typeof IDS)[number] | AnyView
+const OPTIONS = allViewOptions(IDS, { list: 'com organizar', cards: 'capturas em cartões', kanban: 'por status' })
+const DEFAULTS: IView[] = ['list']
+
 /** Caixa de entrada: tudo o que foi capturado e ainda vai ser organizado. */
 export function InboxPage() {
   const page = pageByKey('inbox')!
@@ -38,6 +47,11 @@ export function InboxPage() {
   const [filter, setFilter] = useState<InboxFilter>('todos')
   const [search, setSearch] = useState('')
   const items = useMemo(() => filterInbox(all, filter, search, today), [all, filter, search, today])
+  const views = usePageViews('inbox', 'tasks', OPTIONS, DEFAULTS)
+  const [picked, setPicked] = useState<IView | null>(null)
+  const view: IView = picked && views.enabled.includes(picked) ? picked : (views.enabled[0] ?? 'list')
+  // nas outras visualizações, cada captura aparece no dia em que foi registrada (sem sair da Caixa de entrada)
+  const viewData = useMemo(() => onlyTasks(items.map((t) => ({ ...t, area: 'pendencias' as const, dueDate: t.dueDate ?? capturedOn(t) })), []), [items])
 
   const [organizing, setOrganizing] = useState<Task | null>(null)
   const [editing, setEditing] = useState<Task | null>(null)
@@ -87,6 +101,7 @@ export function InboxPage() {
               <input type="search" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Buscar…" maxLength={200} />
             </label>
             {all.length > 0 &&
+              view === 'list' &&
               (selecting ? (
                 <Button variant="secondary" size="sm" onClick={stopSelecting}>
                   <X className="h-4 w-4" /> Cancelar seleção
@@ -100,8 +115,26 @@ export function InboxPage() {
           <div className="filter-seg">
             <Segmented label="Filtrar capturas" value={filter} onChange={setFilter} options={INBOX_FILTERS} />
           </div>
+          <div className="page-toolbar">
+            <ViewTabs label="Visualização da Caixa de entrada" options={OPTIONS} enabled={views.enabled} value={view} onChange={setPicked} />
+            <div className="ml-auto">
+              <ViewsMenu pageLabel="Caixa de entrada" options={OPTIONS} enabled={views.enabled} onToggle={views.toggle} />
+            </div>
+          </div>
         </div>
 
+        {view !== 'list' &&
+          (items.length ? (
+            <ForeignView key={view} id={view} data={viewData} today={today} options={views.optionsOf(view)} setOptions={(p) => views.setOptions(view, p)} onOpenTask={(id) => setEditing(all.find((t) => t.id === id) ?? null)} />
+          ) : (
+            <Card>
+              <EmptyState title={all.length ? 'Nada encontrado' : 'Tudo organizado'} ornament={all.length ? 'stars' : 'fern'}>
+                {all.length ? 'Nenhum item com esse filtro ou busca.' : 'Sua Caixa de entrada está vazia.'}
+              </EmptyState>
+            </Card>
+          ))}
+
+        {view === 'list' && (
         <Card icon="inbox" title={filter === 'todos' && !search ? 'Para organizar' : `Resultado · ${items.length}`}>
           {items.length === 0 ? (
             all.length === 0 ? (
@@ -162,6 +195,7 @@ export function InboxPage() {
             </>
           )}
         </Card>
+        )}
       </div>
 
       {selecting && chosen.length > 0 && (

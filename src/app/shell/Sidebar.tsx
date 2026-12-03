@@ -1,11 +1,12 @@
 import { useRef, useState } from 'react'
 import { Link } from '@tanstack/react-router'
-import { ChevronDown, ChevronRight, PanelLeftClose, PanelLeftOpen } from 'lucide-react'
+import { ChevronDown, ChevronRight, ChevronsLeft, ChevronsRight } from 'lucide-react'
 import { childrenOf, NAV_GROUPS, pagesInGroup, type PageDef } from '@/config/navigation'
 import { DuoIcon } from '@/design-system/icons/Icon'
 import { MoonPhaseIcon, Pentagram, Sprig } from '@/design-system/icons/ornaments'
-import { pageColor, usePageIcon } from '@/design-system/theme/decor'
-import { moonPhase } from '@/lib/moon'
+import { NO_ORNAMENT, OrnamentView } from '@/design-system/icons/OrnamentView'
+import { chosenPageColor, DECOR, pageIconColor, useGlobalTokens, usePageIcon } from '@/design-system/theme/decor'
+import { moonPhase, moonPhaseName } from '@/lib/moon'
 import { useInboxCount } from '@/features/inbox/inbox'
 import { cn } from '@/lib/cn'
 import { useUI } from '../ui-store'
@@ -16,7 +17,6 @@ import { useUI } from '../ui-store'
  * ou tocar numa página com subpáginas mostra as subpáginas ao lado.
  */
 export function Sidebar({ collapsed, onToggle, onNavigate, className }: { collapsed: boolean; onToggle?: () => void; onNavigate?: () => void; className?: string }) {
-  const phase = moonPhase()
   const { closedGroups, toggleGroup } = useUI()
   return (
     <nav aria-label="Menu principal" className={cn('menu-a flex h-full flex-col overflow-y-auto overflow-x-hidden text-menu-ink', collapsed ? 'is-collapsed w-[4.25rem] items-center px-2 py-4' : 'w-64 px-3 py-4', className)}>
@@ -26,18 +26,12 @@ export function Sidebar({ collapsed, onToggle, onNavigate, className }: { collap
           {!collapsed && <span className="font-display text-[1.6rem] font-bold tracking-[0.14em]">VIDARI</span>}
         </Link>
         {onToggle && (
-          <button type="button" className="icon-btn !h-9 !w-9" onClick={onToggle} aria-label={collapsed ? 'Expandir menu' : 'Recolher menu'} aria-expanded={!collapsed}>
-            {collapsed ? <PanelLeftOpen className="h-4 w-4" /> : <PanelLeftClose className="h-4 w-4" />}
+          <button type="button" className="menu-toggle" onClick={onToggle} aria-label={collapsed ? 'Expandir menu' : 'Encolher menu'} title={collapsed ? 'Expandir menu' : 'Encolher menu'} aria-expanded={!collapsed}>
+            {collapsed ? <ChevronsRight className="h-4 w-4" /> : <ChevronsLeft className="h-4 w-4" />}
           </button>
         )}
       </div>
-      {!collapsed && (
-        <div className="orn mb-1 flex gap-1.5 px-2 pb-1" title="Fases da Lua ao longo do ciclo">
-          {Array.from({ length: 8 }, (_, i) => (
-            <MoonPhaseIcon key={i} phase={(phase + (i - 3) / 8 + 1) % 1} className={cn('h-3.5 w-3.5', i === 3 && 'h-4 w-4')} />
-          ))}
-        </div>
-      )}
+      {!collapsed && <MenuOrnament />}
 
       {NAV_GROUPS.map((g) => {
         const open = collapsed || !closedGroups.includes(g.key)
@@ -65,8 +59,46 @@ export function Sidebar({ collapsed, onToggle, onNavigate, className }: { collap
   )
 }
 
+/** Enfeite abaixo do nome VIDARI: escolhido em Personalizar › Ornamentos. */
+function MenuOrnament() {
+  const tokens = useGlobalTokens()
+  const v = tokens[DECOR.menuOrnament] || 'moon-cycle'
+  if (v === NO_ORNAMENT) return null
+  if (v === 'moon-cycle') return <MoonCycle />
+  if (v === 'moon-today') {
+    const phase = moonPhase()
+    return (
+      <div className="orn menu-moon-today" title="Lua de hoje">
+        <MoonPhaseIcon phase={phase} className="h-7 w-7" />
+        <span>{moonPhaseName(phase)}</span>
+      </div>
+    )
+  }
+  return (
+    <div className="orn mb-1 flex justify-center px-2">
+      <OrnamentView value={v} className="h-9 w-36" />
+    </div>
+  )
+}
+
+/** As 8 fases da Lua na ordem do ciclo (nova → minguante), desenhadas como se vê no hemisfério sul; a de hoje fica com um anel. */
+export function MoonCycle() {
+  const today = Math.round(moonPhase() * 8) % 8
+  return (
+    <ol className="orn moon-cycle" aria-label={`Fases da Lua. Hoje: ${moonPhaseName(today / 8)}`}>
+      {Array.from({ length: 8 }, (_, i) => (
+        <li key={i} className={cn(i === today && 'is-today')} title={moonPhaseName(i / 8) + (i === today ? ' (hoje)' : '')}>
+          <MoonPhaseIcon phase={i / 8} className="h-3.5 w-3.5" />
+        </li>
+      ))}
+    </ol>
+  )
+}
+
 function NavItem({ page, collapsed, onNavigate }: { page: PageDef; collapsed: boolean; onNavigate?: () => void }) {
   const iconOf = usePageIcon()
+  const tokens = useGlobalTokens()
+  const accent = chosenPageColor(page, tokens)
   const subs = childrenOf(page.key)
   const { closedSubs, toggleSubs } = useUI()
   const link = (
@@ -77,8 +109,9 @@ function NavItem({ page, collapsed, onNavigate }: { page: PageDef; collapsed: bo
       activeOptions={{ exact: true }}
       title={collapsed ? page.label : undefined}
       aria-label={collapsed ? page.label : undefined}
+      style={accent ? ({ '--nav-c': accent } as React.CSSProperties) : undefined}
     >
-      <DuoIcon name={iconOf(page)} color={pageColor(page)} />
+      <DuoIcon name={iconOf(page)} color={pageIconColor(page, tokens)} />
       {!collapsed && <span className="truncate">{page.label}</span>}
       {page.key === 'inbox' && <InboxBadge collapsed={collapsed} />}
     </Link>
@@ -111,9 +144,11 @@ function NavItem({ page, collapsed, onNavigate }: { page: PageDef; collapsed: bo
 
 function SubLink({ page, onNavigate }: { page: PageDef; onNavigate?: () => void }) {
   const iconOf = usePageIcon()
+  const tokens = useGlobalTokens()
+  const accent = chosenPageColor(page, tokens)
   return (
-    <Link to={page.path} onClick={onNavigate} className="nav-item is-sub" activeOptions={{ exact: true }}>
-      <DuoIcon name={iconOf(page)} color={pageColor(page)} size="sm" />
+    <Link to={page.path} onClick={onNavigate} className="nav-item is-sub" activeOptions={{ exact: true }} style={accent ? ({ '--nav-c': accent } as React.CSSProperties) : undefined}>
+      <DuoIcon name={iconOf(page)} color={pageIconColor(page, tokens)} size="sm" />
       <span className="flex min-w-0 flex-col leading-tight">
         <span className="truncate">{page.label}</span>
         {page.construction && <span className="nav-soon">em construção</span>}
@@ -125,6 +160,7 @@ function SubLink({ page, onNavigate }: { page: PageDef; onNavigate?: () => void 
 /** Menu recolhido: a página e as subpáginas aparecem ao lado (passar o mouse, focar ou tocar). */
 function FlyoutItem({ page, subs, onNavigate }: { page: PageDef; subs: PageDef[]; onNavigate?: () => void }) {
   const iconOf = usePageIcon()
+  const tokens = useGlobalTokens()
   const ref = useRef<HTMLLIElement>(null)
   const [pos, setPos] = useState<{ top: number; left: number } | null>(null)
   const show = () => {
@@ -142,12 +178,12 @@ function FlyoutItem({ page, subs, onNavigate }: { page: PageDef; subs: PageDef[]
       onKeyDown={(e) => e.key === 'Escape' && hide()}
     >
       <button type="button" className="nav-item is-icon w-full border-0 bg-transparent" aria-label={`${page.label} e subpáginas`} aria-expanded={!!pos} onClick={() => (pos ? hide() : show())}>
-        <DuoIcon name={iconOf(page)} color={pageColor(page)} />
+        <DuoIcon name={iconOf(page)} color={pageIconColor(page, tokens)} />
       </button>
       {pos && (
         <div className="nav-flyout" style={{ top: pos.top, left: pos.left }} role="group" aria-label={`${page.label} e subpáginas`}>
           <Link to={page.path} onClick={() => (hide(), onNavigate?.())} className="nav-item" activeOptions={{ exact: true }}>
-            <DuoIcon name={iconOf(page)} color={pageColor(page)} />
+            <DuoIcon name={iconOf(page)} color={pageIconColor(page, tokens)} />
             <span className="truncate">{page.label}</span>
           </Link>
           <ul className="nav-sub">

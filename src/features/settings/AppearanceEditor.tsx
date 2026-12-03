@@ -44,7 +44,7 @@ export function AppearanceEditor({ initialPage }: { initialPage: string | null }
     contrastRatio(preview['menu.ink']!, preview['menu.bg']!) < 3 && 'O texto do menu está com pouco contraste.',
   ].filter(Boolean) as string[]
 
-  const tabs: { value: Tab; label: string }[] = [{ value: 'paletas', label: 'Paletas' }, ...TOKEN_GROUPS.map((g) => ({ value: g.key as Tab, label: g.label })), { value: 'icones', label: 'Ícones' }, { value: 'ornamentos', label: 'Ornamentos' }]
+  const tabs: { value: Tab; label: string }[] = [{ value: 'paletas', label: 'Paletas' }, ...TOKEN_GROUPS.map((g) => ({ value: g.key as Tab, label: g.label })), { value: 'icones', label: 'Ícones e cores' }, { value: 'ornamentos', label: 'Ornamentos' }]
 
   return (
     <div className="grid gap-6 desktop:grid-cols-[minmax(0,1fr)_minmax(0,26rem)]">

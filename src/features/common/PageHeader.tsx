@@ -1,9 +1,9 @@
 import type { ReactNode } from 'react'
 import { pageByKey, type PageDef } from '@/config/navigation'
 import { DuoIcon } from '@/design-system/icons/Icon'
-import { Constellation, Crescent, Crystal, Grimoire, RoseIllustration, Sprig, TripleMoon } from '@/design-system/icons/ornaments'
+import { Crescent, Crystal, Grimoire, RoseIllustration, Sprig, TripleMoon } from '@/design-system/icons/ornaments'
 import { NO_ORNAMENT, OrnamentView } from '@/design-system/icons/OrnamentView'
-import { DECOR, pageColor, useGlobalTokens, iconOf } from '@/design-system/theme/decor'
+import { DECOR, iconOf, pageIconColor, useGlobalTokens } from '@/design-system/theme/decor'
 
 /**
  * Cabeçalho compartilhado das páginas. A estrutura é a mesma, mas cada
@@ -23,12 +23,18 @@ const ORNAMENT_BY_PAGE: Record<string, ReactNode> = {
 }
 
 export function PageHeader({ page, children }: { page: PageDef; children?: ReactNode }) {
-  const accent = page.pillar ? pageColor(page) : 'var(--v-ornament)'
   const tokens = useGlobalTokens()
+  const accent = page.pillar || tokens[DECOR.color(page.key)] ? pageIconColor(page, tokens) : 'var(--v-ornament)'
   // ornamento escolhido em Personalizar › Ornamentos (vazio = o padrão da página)
   const chosen = tokens[DECOR.headerOrnament(page.key)]
   const special = page.key === 'espiritualidade' && !chosen
-  const ornament = chosen ? (chosen === NO_ORNAMENT ? null : <OrnamentView value={chosen} className="h-24 w-28" />) : ORNAMENT_BY_PAGE[page.key]
+  // sem escolha para a página: o ornamento próprio dela, ou o enfeite padrão do topo (Lua e estrelas)
+  const fallback = tokens[DECOR.headerBackdrop] || 'lua-estrelas'
+  const ornament = chosen
+    ? chosen === NO_ORNAMENT
+      ? null
+      : <OrnamentView value={chosen} className="h-24 w-28" />
+    : (ORNAMENT_BY_PAGE[page.key] ?? (fallback === NO_ORNAMENT ? null : <OrnamentView value={fallback} className="h-24 w-28" />))
   return (
     <header
       className={
@@ -37,11 +43,10 @@ export function PageHeader({ page, children }: { page: PageDef; children?: React
           : 'relative overflow-hidden border-b border-line'
       }
     >
-      <Constellation seed={page.key.length * 13 + 5} className="pointer-events-none absolute inset-0 h-full w-full opacity-60" />
       <div className="relative mx-auto grid max-w-[1240px] items-center gap-6 px-4 py-8 tablet:grid-cols-[minmax(0,1fr)_auto] tablet:px-8 tablet:py-10">
         <div>
           <div className="mb-2 flex items-center gap-2 text-[0.8125rem] font-semibold" style={{ color: accent }}>
-            <DuoIcon name={iconOf(page, tokens)} color={pageColor(page)} size="sm" />
+            <DuoIcon name={iconOf(page, tokens)} color={pageIconColor(page, tokens)} size="sm" />
             {page.parent ? (pageByKey(page.parent)?.label ?? 'Pilar da vida') : page.pillar ? 'Pilar da vida' : groupLabel(page.group)}
           </div>
           <h1 className="m-0 text-[clamp(2.25rem,5vw,3.25rem)] font-semibold leading-none tracking-[-0.01em]">{page.label}</h1>

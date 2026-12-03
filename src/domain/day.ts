@@ -54,9 +54,11 @@ export function useRoutineForDay(iso: string = todayISO()) {
 export function useToggleRoutine() {
   const insert = useInsert('routine_logs')
   const update = useUpdate('routine_logs')
-  return (routineBlockId: string, date: string, existingLogId: string | null, done: boolean) => {
-    if (existingLogId) update.mutate({ id: existingLogId, patch: { done } })
-    else insert.mutate({ routineBlockId, date, done })
+  /** `stepsDone`: os passos feitos naquele dia (quando a atividade tem passos) */
+  return (routineBlockId: string, date: string, existingLogId: string | null, done: boolean, stepsDone?: string[]) => {
+    const extra = stepsDone ? { stepsDone } : {}
+    if (existingLogId) update.mutate({ id: existingLogId, patch: { done, ...extra } })
+    else insert.mutate({ routineBlockId, date, done, ...extra })
   }
 }
 
