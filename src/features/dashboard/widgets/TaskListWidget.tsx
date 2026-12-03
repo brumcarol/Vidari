@@ -82,7 +82,7 @@ export function TaskListWidget({ title, icon, areas, to, empty, ornament, withFi
             const status = effectiveStatus(t, today)
             const done = t.status === 'concluido'
             return (
-              <ItemRow key={t.id} pillar={t.pillar} done={done}>
+              <ItemRow key={t.id} pillar={t.pillar} done={done} className="is-tinted">
                 <Checkbox checked={done} onChange={(v) => toggle(t, v)} label={`Concluir: ${t.title}`} />
                 <span className="item-title min-w-0">
                   <button type="button" className="item-open" onClick={() => setTarget({ kind: 'task', id: t.id, date: t.dueDate && t.dueDate >= today ? t.dueDate : today })}>

@@ -18,7 +18,7 @@ export function HabitsWidget() {
         <EmptyState ornament="fern" title="Nenhum hábito para hoje" />
       ) : (
         items.map(({ habit, log }) => (
-          <ItemRow key={habit.id} pillar={habit.pillar} done={!!log?.done}>
+          <ItemRow key={habit.id} pillar={habit.pillar} done={!!log?.done} className="is-tinted">
             <Checkbox checked={!!log?.done} onChange={(v) => toggle(habit.id, today, log?.id ?? null, v)} label={`Marcar hábito: ${habit.name}`} />
             <span className="item-title">
               <button type="button" className="item-open" onClick={() => setTarget({ kind: 'habit', id: habit.id, date: today })}>

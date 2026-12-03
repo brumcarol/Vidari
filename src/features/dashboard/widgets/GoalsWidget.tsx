@@ -39,7 +39,7 @@ export function GoalsWidget() {
               .sort((a, b) => (a.dueDate ?? '9').localeCompare(b.dueDate ?? '9'))
               .slice(0, 2)
             return (
-              <li key={g.id} className="border-t border-line pt-3 first:border-0 first:pt-0">
+              <li key={g.id} className="goal-item" style={{ '--p': g.pillar ? pillarVar(g.pillar) : 'var(--v-no-pillar)' } as React.CSSProperties}>
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="min-w-0 flex-1 text-sm font-semibold">{g.title}</span>
                   <StatusBadge status={effectiveStatus({ status: g.status, dueDate: g.due }, today)} />
