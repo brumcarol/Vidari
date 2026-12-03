@@ -77,3 +77,6 @@ A rotina é um modelo (dias da semana e horário); a conclusão de cada dia fica
 ## D25 — Paleta de foto lida no aparelho
 A imagem é processada no navegador (k-means sobre os pixels) e nunca é enviada. Links do Pinterest não são lidos diretamente: o Pinterest bloqueia esse acesso e a política de segurança do app só permite imagens locais. A usuária baixa ou copia a imagem.
 
+
+## D26 — Estilo de bloco Etéreo como padrão
+Escolhido pela usuária entre 5 estilos. É uma opção do token `card.style` (`data-card='etereo'`), feita só com variáveis de cor, então funciona com qualquer paleta. Borda fina, Sombra suave e Sem borda continuam disponíveis. O bloco "Próximos acontecimentos" foi retirado a pedido; layouts salvos que ainda o citam são limpos por `resolveLayout`.

@@ -2,6 +2,7 @@ import type { ReactNode } from 'react'
 import { Link } from '@tanstack/react-router'
 import { cn } from '@/lib/cn'
 import { StarGlyph } from '../icons/ornaments'
+import { Icon } from '../icons/Icon'
 
 export interface CardAction {
   label: string
@@ -11,6 +12,8 @@ export interface CardAction {
 
 interface CardProps {
   title?: ReactNode
+  /** ícone do bloco (nome do catálogo de ícones) */
+  icon?: string
   /** link para a página de origem; o título também leva para lá */
   action?: CardAction
   /** controles extras no cabeçalho (ex.: filtros) */
@@ -21,12 +24,18 @@ interface CardProps {
   accent?: string
 }
 
-export function Card({ title, action, tools, children, className, accent }: CardProps) {
+export function Card({ title, icon, action, tools, children, className, accent }: CardProps) {
   return (
     <section className={cn('card', className)} style={accent ? ({ '--card-accent': accent } as React.CSSProperties) : undefined}>
       {title && (
         <header className="card-head flex-wrap">
-          <StarGlyph className="h-2.5 w-2.5 shrink-0" />
+          {icon ? (
+            <span className="card-icon" aria-hidden="true">
+              <Icon name={icon} />
+            </span>
+          ) : (
+            <StarGlyph className="card-star h-2.5 w-2.5 shrink-0" />
+          )}
           <h2 className="card-title">
             {action ? (
               <Link to={action.to} search={action.search} className="text-inherit no-underline hover:text-ink hover:underline">

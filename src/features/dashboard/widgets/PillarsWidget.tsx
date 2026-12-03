@@ -15,7 +15,7 @@ export function PillarsWidget() {
   const { items: habits } = useHabitsForDay(today)
 
   return (
-    <Card title="Pilares da vida" action={{ label: 'Metas e projetos', to: '/metas-e-projetos' }}>
+    <Card icon="compass" title="Pilares da vida" action={{ label: 'Metas e projetos', to: '/metas-e-projetos' }}>
       <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,10rem),1fr))] gap-2.5">
         {pillarList().map((p) => {
           const open = tasks.filter((t) => t.pillar === p.key && !STATUSES[t.status].closed)

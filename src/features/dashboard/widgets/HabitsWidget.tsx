@@ -8,7 +8,7 @@ export function HabitsWidget() {
   const toggle = useToggleHabit()
   const done = items.filter((i) => i.log?.done).length
   return (
-    <Card title={items.length ? `Hábitos de hoje · ${done}/${items.length}` : 'Hábitos de hoje'} action={{ label: 'Hábitos', to: '/habitos' }}>
+    <Card icon="repeat" title={items.length ? `Hábitos de hoje · ${done}/${items.length}` : 'Hábitos de hoje'} action={{ label: 'Hábitos', to: '/habitos' }}>
       {isLoading ? (
         <p className="text-sm text-muted">Carregando…</p>
       ) : items.length === 0 ? (

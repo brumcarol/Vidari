@@ -35,10 +35,12 @@ Rotas e cabeçalhos para todas as páginas do menu, com páginas provisórias e 
 - Resumo do dia com 7 indicadores clicáveis, calculados dos dados reais.
 - Registro de conexão espiritual (tipos fixos + tipos próprios).
 - Captura rápida (botão flutuante) para a Caixa de entrada.
-- Blocos reorganizados: rotina com filtro Espiritual e conclusão do dia, hábitos, agenda com compromissos recorrentes, pendências com filtros, casa, beleza, metas com próximas etapas, mini calendário com fases da Lua e mini página do dia, próximos acontecimentos.
+- Blocos reorganizados: rotina com filtro Espiritual e conclusão do dia, hábitos, agenda com compromissos recorrentes, pendências com filtros, casa, beleza, metas com próximas etapas, mini calendário com fases da Lua e mini página do dia.
 - Coleção de ornamentos para estados vazios.
 - 13 novas paletas claras (17 no total) e paletas próprias (criar, editar, duplicar, excluir).
 - Migração `20261204000000_dashboard.sql`.
 - Testes: 65 unitários + 18 de Dashboard e 12 de fundação em 3 tamanhos de tela.
 - Ajustes pedidos na avaliação: tamanho individual de cada bloco (P, M, G, Inteiro); captura rápida em formato de chat; paleta a partir de foto (cores lidas no aparelho, ajustadas para tema claro legível).
+- Segunda rodada: estilo de blocos "Etéreo" (escolhido entre 5 opções) como padrão — fundo com degradê suave da cor principal, cantos mais redondos, sombra leve, ícone em círculo e título em serifa, filtros em pílula, linhas suaves e indicadores no mesmo estilo; os estilos antigos continuam em Personalizar › Cards. Bloco "Próximos acontecimentos" removido.
+- Testes: 71 unitários + 24 de Dashboard e 12 de fundação em 3 tamanhos de tela.
 

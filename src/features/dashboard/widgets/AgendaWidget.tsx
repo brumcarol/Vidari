@@ -7,7 +7,7 @@ import { todayISO } from '@/lib/format'
 export function AgendaWidget() {
   const { events, isLoading } = useEventsForDay(todayISO())
   return (
-    <Card title="Agenda de hoje" action={{ label: 'Calendário', to: '/calendario' }}>
+    <Card icon="calendar" title="Agenda de hoje" action={{ label: 'Calendário', to: '/calendario' }}>
       {isLoading ? (
         <p className="text-sm text-muted">Carregando…</p>
       ) : events.length === 0 ? (

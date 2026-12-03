@@ -19,6 +19,7 @@ export function RoutineWidget() {
 
   return (
     <Card
+      icon="sunrise"
       title={list.length ? `Rotina de hoje · ${done}/${list.length}` : 'Rotina de hoje'}
       action={{ label: 'Ver o dia', to: '/calendario', search: { visao: 'dia', data: today } }}
       tools={

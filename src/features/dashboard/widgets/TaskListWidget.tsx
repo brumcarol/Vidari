@@ -47,7 +47,7 @@ const EMPTY: Record<TaskFilter, string> = {
 }
 
 /** Bloco de tarefas de uma ou mais áreas (Pendências, Casa, Beleza…). */
-export function TaskListWidget({ title, areas, to, empty, ornament, withFilters = false, limit = 6 }: { title: string; areas: TaskArea[]; to: string; empty: string; ornament: OrnamentName; withFilters?: boolean; limit?: number }) {
+export function TaskListWidget({ title, icon, areas, to, empty, ornament, withFilters = false, limit = 6 }: { title: string; icon: string; areas: TaskArea[]; to: string; empty: string; ornament: OrnamentName; withFilters?: boolean; limit?: number }) {
   const { tasks, isLoading } = useTasks()
   const toggle = useToggleTask()
   const today = todayISO()
@@ -59,6 +59,7 @@ export function TaskListWidget({ title, areas, to, empty, ornament, withFilters 
 
   return (
     <Card
+      icon={icon}
       title={title}
       action={{ label: 'Abrir', to }}
       tools={

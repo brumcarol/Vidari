@@ -26,7 +26,7 @@ export function GoalsWidget() {
     .sort((a, b) => (a.due ?? '9').localeCompare(b.due ?? '9'))
 
   return (
-    <Card title="Metas e projetos" action={{ label: 'Abrir', to: '/metas-e-projetos' }}>
+    <Card icon="target" title="Metas e projetos" action={{ label: 'Abrir', to: '/metas-e-projetos' }}>
       {goals.isLoading || projects.isLoading ? (
         <p className="text-sm text-muted">Carregando…</p>
       ) : active.length === 0 ? (

@@ -46,7 +46,7 @@ export function MiniCalendarWidget() {
   }
 
   return (
-    <Card title="Calendário" action={{ label: 'Abrir', to: '/calendario' }}>
+    <Card icon="moon-star" title="Calendário" action={{ label: 'Abrir', to: '/calendario' }}>
       <div className="mb-1.5 flex items-center justify-between">
         <button type="button" className="icon-btn" onClick={() => shift(-1)} aria-label="Mês anterior">
           <ChevronLeft className="h-4 w-4" />
