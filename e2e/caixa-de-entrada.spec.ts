@@ -56,6 +56,7 @@ test('organizar como tarefa e como compromisso aparece no Dashboard', async ({ p
   await page.goto('/caixa-de-entrada')
   await capture(page, 'Trocar a lâmpada da sala')
   await capture(page, 'Consulta com a dermatologista')
+  await capture(page, 'Aniversário da prima')
 
   await page.getByRole('button', { name: 'Organizar: Trocar a lâmpada da sala' }).click()
   const dlg = page.getByRole('dialog')
@@ -63,18 +64,35 @@ test('organizar como tarefa e como compromisso aparece no Dashboard', async ({ p
   await dlg.getByLabel('Prazo (opcional)').fill(await page.evaluate(() => new Date().toLocaleDateString('sv-SE', { timeZone: 'America/Sao_Paulo' })))
   await dlg.getByRole('button', { name: 'Mover' }).click()
   await expect(page.getByText('Movido para Casa.')).toBeVisible()
-  await expect(list(page).getByRole('listitem')).toHaveCount(1)
+  await expect(list(page).getByRole('listitem')).toHaveCount(2)
 
   await page.getByRole('button', { name: 'Organizar: Consulta com a dermatologista' }).click()
   await dlg.getByRole('radio', { name: 'Compromisso no Calendário' }).click()
   await dlg.getByLabel('Início (opcional)').fill('23:30')
   await dlg.getByLabel('Local (opcional)').fill('Clínica')
+  await expect(dlg.getByRole('button', { name: 'Nas 3' })).toHaveAttribute('aria-pressed', 'true')
+  await dlg.getByRole('button', { name: 'Criar compromisso' }).click()
+
+  // só na visão mensal: fica fora da Agenda de hoje (visão diária)
+  await page.getByRole('button', { name: 'Organizar: Aniversário da prima' }).click()
+  await dlg.getByRole('radio', { name: 'Compromisso no Calendário' }).click()
+  await dlg.getByRole('button', { name: 'Mensal' }).click()
+  await expect(dlg.getByRole('button', { name: 'Nas 3' })).toHaveAttribute('aria-pressed', 'false')
+  await expect(dlg.getByRole('button', { name: 'Diária' })).toHaveAttribute('aria-pressed', 'false')
+  await dlg.getByRole('button', { name: 'Mensal' }).click()
+  await dlg.getByRole('button', { name: 'Criar compromisso' }).click()
+  await expect(dlg.getByText('Escolha pelo menos uma visão do Calendário.')).toBeVisible()
+  await dlg.getByRole('button', { name: 'Mensal' }).click()
   await dlg.getByRole('button', { name: 'Criar compromisso' }).click()
   await expect(page.getByText('Tudo organizado')).toBeVisible()
 
   await page.goto('/')
   await expect(page.locator('section.card', { has: page.getByRole('heading', { name: 'Casa' }) }).getByText('Trocar a lâmpada da sala')).toBeVisible()
-  await expect(page.locator('section.card', { has: page.getByRole('heading', { name: 'Agenda de hoje' }) }).getByText('Consulta com a dermatologista')).toBeVisible()
+  const agenda = page.locator('section.card', { has: page.getByRole('heading', { name: 'Agenda de hoje' }) })
+  await expect(agenda.getByText('Consulta com a dermatologista')).toBeVisible()
+  await expect(agenda.getByText('Aniversário da prima')).toHaveCount(0)
+  // o mini calendário (visão mensal) marca o dia
+  await expect(page.locator('section.card', { has: page.getByRole('heading', { name: 'Calendário' }) }).locator('.minical-day.is-today')).toHaveAttribute('aria-label', /com compromissos/)
 })
 
 test('selecionar vários itens e mover de uma vez; contador no menu', async ({ page }, info) => {

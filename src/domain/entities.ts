@@ -42,6 +42,11 @@ export const taskSchema = baseSchema.extend({
 })
 export type Task = z.infer<typeof taskSchema>
 
+/** Visões do Calendário em que um compromisso aparece. */
+export const CALENDAR_VIEWS = ['mes', 'semana', 'dia'] as const
+export type CalendarView = (typeof CALENDAR_VIEWS)[number]
+export const CALENDAR_VIEW_LABELS: Record<CalendarView, string> = { mes: 'Mensal', semana: 'Semanal', dia: 'Diária' }
+
 export const eventSchema = baseSchema.extend({
   title: z.string().min(1).max(500),
   notes: z.string().nullable().optional(),
@@ -52,6 +57,8 @@ export const eventSchema = baseSchema.extend({
   allDay: z.boolean().default(false),
   location: z.string().nullable().optional(),
   recurrence: z.string().nullable().optional(),
+  /** visões em que aparece; vazio ou ausente = nas 3 */
+  views: z.array(z.enum(CALENDAR_VIEWS)).optional(),
 })
 export type CalendarEvent = z.infer<typeof eventSchema>
 

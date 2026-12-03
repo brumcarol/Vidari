@@ -83,3 +83,6 @@ Escolhido pela usuária entre 5 estilos. É uma opção do token `card.style` (`
 
 ## D27 — Organizar um item da Caixa de entrada
 Virar tarefa = mudar `area` (e prazo, pilar, projeto) do mesmo registro; páginas de pilar definem o pilar. Virar compromisso = criar um `event` e marcar o item como concluído (fica no histórico, não vai para a Lixeira). "Parado" = registrado há mais de 7 dias. O contador do menu lê o mesmo cache de tarefas, sem consulta extra.
+
+## D28 — Visões do Calendário por compromisso
+`events.views` (text[], padrão as 3: `mes`, `semana`, `dia`) diz em quais visões o compromisso aparece. Vazio ou ausente = nas 3. Telas de um dia (Agenda de hoje, indicador Agenda, mini página do dia) usam a visão diária; o mini calendário usa a mensal; a visão semanal será usada pela página Calendário.

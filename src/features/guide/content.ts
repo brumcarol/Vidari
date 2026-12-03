@@ -65,7 +65,7 @@ export const GENERAL_TOPICS: GuideTopic[] = [
     body: [
       'É onde fica tudo o que você capturou para não esquecer, pela captura rápida (botão de pena) ou pelo campo no topo desta página. A 1ª linha vira o título e as outras, a descrição.',
       'Os itens aparecem do mais recente para o mais antigo, com a data e a hora em que foram registrados. Use a busca e os filtros Hoje, Esta semana e Parados há mais de 7 dias.',
-      'Organizar: transforma o item em tarefa de uma página (Pendências, Casa, Beleza, Saúde, Estudos, Finanças, Espiritualidade ou um projeto), com prazo e pilar opcionais, ou em compromisso no Calendário. Depois disso ele sai da Caixa de entrada e aparece na página escolhida.',
+      'Organizar: transforma o item em tarefa de uma página (Pendências, Casa, Beleza, Saúde, Estudos, Finanças, Espiritualidade ou um projeto), com prazo e pilar opcionais, ou em compromisso no Calendário, escolhendo se ele aparece na visão mensal, semanal, diária ou nas 3. Depois disso ele sai da Caixa de entrada e aparece na página escolhida.',
       'Resolvido (✓): para o que não precisa ir para lugar nenhum. Editar (lápis) e Excluir (lixeira) também ficam em cada item, sempre com Desfazer.',
       'Selecionar: escolha vários itens para mover, resolver ou excluir de uma vez.',
       'O número ao lado de “Caixa de entrada” no menu mostra quantos itens estão esperando.',

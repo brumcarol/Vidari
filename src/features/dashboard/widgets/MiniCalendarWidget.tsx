@@ -35,7 +35,7 @@ export function MiniCalendarWidget() {
     const s = new Set<string>()
     for (let d = 0; d < daysInMonth; d++) {
       const iso = addDaysISO(first, d)
-      if (eventsOn(events, iso).length) s.add(iso)
+      if (eventsOn(events, iso, 'mes').length) s.add(iso) // o mini calendário é uma visão mensal
     }
     return s
   }, [eventsData, first, daysInMonth])

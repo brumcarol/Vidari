@@ -52,7 +52,8 @@ Rotas e cabeçalhos para todas as páginas do menu, com páginas provisórias e 
 - Campo de captura no topo, igual ao chat da captura rápida.
 - Organizar: vira tarefa de uma página (Pendências, Casa, Beleza, Saúde, Estudos, Finanças, Espiritualidade ou um projeto), com prazo, horário e pilar opcionais, ou compromisso no Calendário (data, dia inteiro ou horário, local, pilar). Tudo com Desfazer.
 - Resolvido, Editar e Excluir (Lixeira de 30 dias) em cada item; seleção de vários itens para mover, resolver ou excluir de uma vez.
+- Ao virar compromisso, escolha em qual visão do Calendário ele aparece: Mensal, Semanal, Diária ou nas 3 (padrão). A Agenda de hoje e a mini página do dia seguem a visão diária; o mini calendário, a mensal. Migração `20261205000000_eventos_visoes.sql`.
 - Contador de itens esperando ao lado de "Caixa de entrada" no menu.
 - Estado vazio com ornamento; ornamento no cabeçalho da página.
 - Guia: seção da Caixa de entrada; textos do Dashboard atualizados (Lua em todos os dias, atalhos dos pilares).
-- Testes: 79 unitários + 9 de Caixa de entrada, 24 de Dashboard e 12 de fundação em 3 tamanhos de tela.
+- Testes: 81 unitários + 9 de Caixa de entrada, 24 de Dashboard e 12 de fundação em 3 tamanhos de tela.

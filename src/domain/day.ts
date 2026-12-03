@@ -2,7 +2,7 @@ import { useMemo } from 'react'
 import { useCollection, useInsert, useUpdate } from '@/data/hooks'
 import { occursOn } from '@/lib/recurrence'
 import { todayISO, weekdayOfISO } from '@/lib/format'
-import type { CalendarEvent, RoutineBlock } from './entities'
+import type { CalendarEvent, CalendarView, RoutineBlock } from './entities'
 
 /**
  * Consultas "do dia" compartilhadas pelo Dashboard, mini calendário e
@@ -11,14 +11,21 @@ import type { CalendarEvent, RoutineBlock } from './entities'
 
 const byTime = (a?: string | null, b?: string | null) => (a ?? '00:00').localeCompare(b ?? '00:00')
 
-/** Compromissos de uma data: pontuais daquele dia + recorrências que caem nele. */
-export function eventsOn(events: CalendarEvent[], iso: string) {
-  return events.filter((e) => occursOn(e, iso)).sort((a, b) => (a.allDay === b.allDay ? byTime(a.startTime, b.startTime) : a.allDay ? -1 : 1))
+/** O compromisso aparece nesta visão do Calendário? (sem escolha = nas 3) */
+export const eventShowsIn = (e: Pick<CalendarEvent, 'views'>, view: CalendarView) => !e.views?.length || e.views.includes(view)
+
+/**
+ * Compromissos de uma data: pontuais daquele dia + recorrências que caem nele.
+ * Com `view`, só os que a usuária escolheu mostrar nessa visão.
+ */
+export function eventsOn(events: CalendarEvent[], iso: string, view?: CalendarView) {
+  return events.filter((e) => occursOn(e, iso) && (!view || eventShowsIn(e, view))).sort((a, b) => (a.allDay === b.allDay ? byTime(a.startTime, b.startTime) : a.allDay ? -1 : 1))
 }
 
+/** Compromissos de um dia como aparecem na visão diária (Agenda de hoje, mini página do dia). */
 export function useEventsForDay(iso: string = todayISO()) {
   const q = useCollection('events')
-  const events = useMemo(() => eventsOn(q.data ?? [], iso), [q.data, iso])
+  const events = useMemo(() => eventsOn(q.data ?? [], iso, 'dia'), [q.data, iso])
   return { events, all: q.data ?? [], isLoading: q.isLoading }
 }
 
