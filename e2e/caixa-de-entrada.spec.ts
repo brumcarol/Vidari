@@ -70,14 +70,14 @@ test('organizar como tarefa e como compromisso aparece no Dashboard', async ({ p
   await dlg.getByRole('radio', { name: 'Compromisso no Calendário' }).click()
   await dlg.getByLabel('Início (opcional)').fill('23:30')
   await dlg.getByLabel('Local (opcional)').fill('Clínica')
-  await expect(dlg.getByRole('button', { name: 'Nas 3' })).toHaveAttribute('aria-pressed', 'true')
+  await expect(dlg.getByRole('button', { name: 'Automático' })).toHaveAttribute('aria-pressed', 'true')
   await dlg.getByRole('button', { name: 'Criar compromisso' }).click()
 
   // só na visão mensal: fica fora da Agenda da semana
   await page.getByRole('button', { name: 'Organizar: Aniversário da prima' }).click()
   await dlg.getByRole('radio', { name: 'Compromisso no Calendário' }).click()
   await dlg.getByRole('button', { name: 'Mensal' }).click()
-  await expect(dlg.getByRole('button', { name: 'Nas 3' })).toHaveAttribute('aria-pressed', 'false')
+  await expect(dlg.getByRole('button', { name: 'Automático' })).toHaveAttribute('aria-pressed', 'false')
   await expect(dlg.getByRole('button', { name: 'Diária' })).toHaveAttribute('aria-pressed', 'false')
   await dlg.getByRole('button', { name: 'Mensal' }).click()
   await dlg.getByRole('button', { name: 'Criar compromisso' }).click()

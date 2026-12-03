@@ -1,16 +1,15 @@
 import type { CalendarEvent, CalendarView, EventLog, Habit, HabitLog, RoutineBlock, RoutineLog, Task, TaskLog } from './entities'
 import type { PillarKey } from './pillars'
 import { eventsOn, routineAppliesOn } from './day'
-import { describeHabit, habitDueOn } from './habits'
-import { describeRoutine, routineFrequencyOf } from './routine'
+import { describeHabit, habitDueOn, isFlexible, periodOf, targetOf } from './habits'
+import { describeRoutine, routineIsFlexible, routinePeriodOf, routineTargetOf } from './routine'
+import { routineViews } from './calendar-rules'
 import { AREA_LABELS, describeRepeat, taskDoneOn, taskOccursOn, taskShowsIn } from './tasks'
 
 /**
- * O Calendário junta, sem copiar nada:
- *  • compromissos (events), conforme as visões escolhidas em cada um;
- *  • tarefas com prazo de todas as páginas (Casa, Beleza, Finanças…), inclusive as que se repetem,
- *    conforme as visões escolhidas em cada tarefa;
- *  • a rotina (a do mês também na mensal) e, na semanal e na diária, os hábitos com dias fixos.
+ * O Calendário junta, sem copiar nada, compromissos, tarefas com prazo de todas as páginas
+ * (Casa, Beleza, Finanças…), a rotina e os hábitos. Em qual visão cada um aparece segue a regra
+ * automática de `calendar-rules.ts` (ou a escolha manual de tarefas e compromissos).
  */
 export type CalendarItemKind = 'event' | 'task' | 'routine' | 'habit'
 
@@ -81,9 +80,17 @@ export function calendarItemsOn(data: CalendarData, iso: string, view: CalendarV
     })
   }
   for (const b of data.routine) {
-    // a rotina do mês aparece também na visão mensal; a diária e a semanal, na semanal e na diária
-    if (!routineAppliesOn(b, iso) || (view === 'mes' && routineFrequencyOf(b) !== 'mensal')) continue
     const log = data.routineLogs.find((l) => l.routineBlockId === b.id && l.date === iso) ?? null
+    // "X vezes na semana/no mês" (sem dia fixo): na diária, enquanto falta para a meta (ou se já foi feita neste dia)
+    if (view === 'dia' && routineIsFlexible(b) && !b.exdates?.includes(iso)) {
+      const p = routinePeriodOf(b, iso)
+      const count = data.routineLogs.filter((l) => l.routineBlockId === b.id && l.done && l.date >= p.from && l.date <= p.to).length
+      if (log?.done || count < routineTargetOf(b))
+        out.push({ key: `r:${b.id}`, kind: 'routine', id: b.id, title: b.title, pillar: b.pillar ?? null, start: b.startTime ?? null, end: b.endTime ?? null, origin: `Rotina · ${describeRoutine(b)} · ${count} de ${routineTargetOf(b)}`, checkable: true, done: !!log?.done, logId: log?.id ?? null })
+      continue
+    }
+    // mensal: em todas; de dias da semana: semanal e diária; de todo dia: só na diária
+    if (!routineAppliesOn(b, iso) || (view && !routineViews(b).includes(view))) continue
     out.push({
       key: `r:${b.id}`,
       kind: 'routine',
@@ -100,9 +107,17 @@ export function calendarItemsOn(data: CalendarData, iso: string, view: CalendarV
   }
   if (view !== 'mes') {
     for (const h of data.habits) {
-      // só hábitos com dias fixos: os de todo dia ficam na página Hábitos e na mini página do dia
-      if (h.archived || h.weekdays.length === 0 || !habitDueOn(h, iso)) continue
       const log = data.habitLogs.find((l) => l.habitId === h.id && l.date === iso) ?? null
+      // "X vezes" (sem dia fixo): na diária, enquanto falta para a meta (ou se já foi feito neste dia)
+      if (view === 'dia' && !h.archived && isFlexible(h)) {
+        const p = periodOf(h, iso)
+        const count = data.habitLogs.filter((l) => l.habitId === h.id && l.done && l.date >= p.from && l.date <= p.to).length
+        if (log?.done || count < targetOf(h))
+          out.push({ key: `h:${h.id}`, kind: 'habit', id: h.id, title: h.name, pillar: h.pillar ?? null, start: null, end: null, origin: `Hábito · ${describeHabit(h)} · ${count} de ${targetOf(h)}`, checkable: true, done: !!log?.done, logId: log?.id ?? null })
+        continue
+      }
+      // dias fixos: semanal e diária; os de todo dia, só na diária
+      if (h.archived || !habitDueOn(h, iso) || (view === 'semana' && h.weekdays.length === 0)) continue
       out.push({
         key: `h:${h.id}`,
         kind: 'habit',

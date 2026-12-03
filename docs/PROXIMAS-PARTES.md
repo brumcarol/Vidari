@@ -54,10 +54,13 @@ Ordem combinada: Parte 4 (feita), 3 (feita), 5 (feita). Depois delas: as página
 - Calendário: Mensal, Semanal, Diária, Linha do tempo, Agenda, Ano, Roda lunar, Contagem, Lista, Tabela.
 - Pendências: as 9 atuais + Mensal, Semanal, Diária, Linha do tempo, Agenda, Ano, Matriz, Foco, Bolinhas, Por pilar, Contagem.
 - Hábitos: Diária, Semanal, Mensal, Evolução, Mapa de calor, Corrente, Ano, Equilíbrio, Tabela, Cards.
-- Rotina: Diária, Semanal, Mensal, Linha do tempo, Lista, Tabela, Corrente.
+- Rotina: agora dentro do Calendário (Melhorias 2), com Lista e Tabela da rotina nas do Calendário.
 
 ## Melhorias ✔ FEITAS (ver CHANGELOG)
 Prévia aprovada: https://claude.ai/artifact/3ZGM1rKev7gKhCGEuvLgXL
+
+## Melhorias 2 ✔ FEITAS (ver CHANGELOG)
+Prévia aprovada: https://claude.ai/artifact/VHqbdegz7WaaYGrnm7jrvX
 
 ## Próximo
 - As páginas que faltam, incluindo 4 páginas novas criadas do zero (a usuária vai explicar quais).

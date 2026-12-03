@@ -5,6 +5,7 @@ import { PILLARS } from '@/domain/pillars'
 import { describeRoutine, routineDoneDates, routineDueOn, routineFrequencyOf, routineIsFlexible } from '@/domain/routine'
 import { cn } from '@/lib/cn'
 import { pillarStyle } from '../calendar/shared'
+import { RoutineChips } from '../common/EditChips'
 
 interface Props {
   blocks: RoutineBlock[]
@@ -53,10 +54,7 @@ export function RoutineListView({ blocks, logs, today, onToggle, onEdit }: Props
                     <button type="button" className="pend-title text-left" onClick={() => onEdit(b)}>
                       {b.title}
                     </button>
-                    <span className="text-[0.6875rem] text-muted">
-                      {[b.pillar ? PILLARS[b.pillar].name : null, describeRoutine(b)].filter(Boolean).join(' · ')}
-                      {b.spiritual && <span className="routine-spiritual"> · ✦ espiritual</span>}
-                    </span>
+                    <RoutineChips block={b} />
                   </span>
                 </li>
               ))}
@@ -99,6 +97,7 @@ export function RoutineTableView({ blocks, logs, today, onToggle, onEdit }: Prop
                       <button type="button" className="pend-title text-left" onClick={() => onEdit(b)}>
                         {b.title}
                       </button>
+                      <RoutineChips block={b} />
                     </td>
                     <td>
                       <TodayCheck b={b} logs={logs} today={today} onToggle={onToggle} />

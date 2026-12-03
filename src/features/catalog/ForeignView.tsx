@@ -23,6 +23,7 @@ import { TaskDialog, type TaskDraft } from '../pending/TaskDialog'
 import { BoardView, CalendarGridView, CardsView, GalleryView, KanbanView, ListView, MoodboardView, PostersView, TableView, type PendingViewProps } from '../pending/views'
 import { BulletView, FocusView, MatrixView, PillarColumnsView } from '../pending/views-more'
 import { AgendaView } from './Agenda'
+import { ItemChips } from '../common/EditChips'
 import { ChainView, type ChainRow } from './Chain'
 import { CountdownView, type CountdownCandidate } from './Countdown'
 import { MoonWheelView } from './MoonWheel'
@@ -150,7 +151,7 @@ export function ForeignView({
         <Info aria-hidden="true" />
         <span>{why}</span>
       </p>
-      <AgendaView itemsOn={itemsOn} today={today} onToggle={toggle} onOpenItem={openItem} onOpenDay={setOpenDay} onOpenMoon={setMoonAt} />
+      <AgendaView data={data} itemsOn={itemsOn} today={today} onToggle={toggle} onOpenItem={openItem} onOpenDay={setOpenDay} onOpenMoon={setMoonAt} />
     </div>
   )
 
@@ -171,7 +172,7 @@ export function ForeignView({
     const e = typeof options.dayEnd === 'number' ? options.dayEnd : 23 * 60
     body = <DayView data={data} date={date} today={today} dayStart={s} dayEnd={e} onChangeWindow={(a, b) => setOptions({ dayStart: a, dayEnd: b })} onDate={setDate} onOpenMoon={setMoonAt} onToggle={toggle} onOpenItem={openItem} onNewAt={() => setOpenDay(date)} />
   } else if (id === 'timeline') body = <TimelineView itemsOn={itemsOn} date={date} today={today} onDate={setDate} onOpenItem={openItem} onOpenDay={setOpenDay} />
-  else if (id === 'agenda' || id === 'list') body = <AgendaView itemsOn={itemsOn} today={today} onToggle={toggle} onOpenItem={openItem} onOpenDay={setOpenDay} onOpenMoon={setMoonAt} />
+  else if (id === 'agenda' || id === 'list') body = <AgendaView data={data} itemsOn={itemsOn} today={today} onToggle={toggle} onOpenItem={openItem} onOpenDay={setOpenDay} onOpenMoon={setMoonAt} />
   else if (id === 'year') body = <YearView year={year} today={today} onYear={setYear} valueOf={countOn} describe={(n) => (n === 0 ? 'nada marcado' : n === 1 ? '1 item' : `${n} itens`)} onOpenDay={setOpenDay} unit="itens" note="Cada dia fica mais escuro quanto mais coisas marcadas ele tem (sem contar rotina e hábitos)." />
   else if (id === 'heatmap')
     body = (
@@ -216,7 +217,7 @@ export function ForeignView({
       </Card>
     )
   else if (id === 'table') body = <ItemsTable data={data} itemsOn={itemsOn} today={today} onToggle={toggle} onOpen={openItem} />
-  else if (id === 'cards') body = <ItemsCards itemsOn={itemsOn} today={today} onToggle={toggle} onOpen={openItem} />
+  else if (id === 'cards') body = <ItemsCards data={data} itemsOn={itemsOn} today={today} onToggle={toggle} onOpen={openItem} />
   else body = fallback('A Evolução acompanha hábitos, e esta página não tem hábitos. Mostrando os itens com data dos próximos 30 dias.')
 
   return (
@@ -247,7 +248,7 @@ function upcoming(itemsOn: (iso: string) => CalendarItem[], today: string) {
 const KIND = { event: 'Compromisso', task: 'Tarefa', routine: 'Rotina', habit: 'Hábito' } as const
 const dayLabel = (iso: string, today: string) => (iso === today ? 'Hoje' : iso === addDaysISO(today, 1) ? 'Amanhã' : capitalize(longDayFmt.format(noon(iso))))
 
-function ItemsTable({ itemsOn, today, onToggle, onOpen }: { data: CalendarData; itemsOn: (iso: string) => CalendarItem[]; today: string; onToggle: (i: CalendarItem, iso: string, v: boolean) => void; onOpen: (i: CalendarItem, iso: string) => void }) {
+function ItemsTable({ data, itemsOn, today, onToggle, onOpen }: { data: CalendarData; itemsOn: (iso: string) => CalendarItem[]; today: string; onToggle: (i: CalendarItem, iso: string, v: boolean) => void; onOpen: (i: CalendarItem, iso: string) => void }) {
   const rows = upcoming(itemsOn, today).slice(0, 200)
   return (
     <Card>
@@ -270,6 +271,7 @@ function ItemsTable({ itemsOn, today, onToggle, onOpen }: { data: CalendarData; 
                   <button type="button" className="pend-title" onClick={() => onOpen(item, iso)}>
                     {item.title}
                   </button>
+                  <ItemChips kind={item.kind} id={item.id} data={data} />
                 </td>
                 <td className="whitespace-nowrap">
                   {dayLabel(iso, today)}
@@ -287,7 +289,7 @@ function ItemsTable({ itemsOn, today, onToggle, onOpen }: { data: CalendarData; 
   )
 }
 
-function ItemsCards({ itemsOn, today, onToggle, onOpen }: { itemsOn: (iso: string) => CalendarItem[]; today: string; onToggle: (i: CalendarItem, iso: string, v: boolean) => void; onOpen: (i: CalendarItem, iso: string) => void }) {
+function ItemsCards({ data, itemsOn, today, onToggle, onOpen }: { data: CalendarData; itemsOn: (iso: string) => CalendarItem[]; today: string; onToggle: (i: CalendarItem, iso: string, v: boolean) => void; onOpen: (i: CalendarItem, iso: string) => void }) {
   const rows = upcoming(itemsOn, today).slice(0, 120)
   if (!rows.length) return <p className="m-0 text-sm text-muted">Nada com data nos próximos 30 dias.</p>
   return (
@@ -301,6 +303,7 @@ function ItemsCards({ itemsOn, today, onToggle, onOpen }: { itemsOn: (iso: strin
           <button type="button" className="pend-title text-left" onClick={() => onOpen(item, iso)}>
             {item.title}
           </button>
+          <ItemChips kind={item.kind} id={item.id} data={data} />
           {item.checkable && (
             <span className="flex items-center gap-2 text-xs text-muted">
               <Checkbox checked={item.done} onChange={(v) => onToggle(item, iso, v)} label={`Concluir: ${item.title}`} />

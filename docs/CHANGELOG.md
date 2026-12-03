@@ -126,3 +126,15 @@ Prévia aprovada: https://claude.ai/artifact/3ZGM1rKev7gKhCGEuvLgXL
 - Migração `20261209000000_mini_rotinas.sql` (tabela `mini_routines`, passos da rotina e passos feitos em cada dia).
 - Guia atualizado.
 - Testes: 198 unitários/integração + 111 ponta a ponta nos 3 tamanhos (novo `e2e/melhorias.spec.ts`).
+
+## Melhorias 2 ✔ (aprovadas em 03/12/2026)
+Prévia aprovada: https://claude.ai/artifact/VHqbdegz7WaaYGrnm7jrvX
+- Vela da prática espiritual: começa o dia apagada (pavio e fio de fumaça); acende quando há conexão espiritual registrada ou atividade espiritual da rotina feita no dia, fica acesa com a chama mexendo até a meia-noite e apaga no dia seguinte.
+- Bloco Agenda da página principal: só o dia de hoje, com a escolha Semanal (padrão: o que tem data hoje + o que se repete neste dia da semana) ou Mensal (só o que tem data hoje). Check em tudo; o nome abre a mini página. Saiu o Hoje / Semana / Mês de vários dias.
+- Calendário tudo junto, sem as abas Agenda e Rotina. Regra automática: Mensal = o que tem data; Semanal = Mensal + o que é de um dia da semana; Diária = tudo, com a rotina do dia (passos e mini rotinas abrem ali) e os hábitos de todo dia. "+ Novo" (Compromisso, Tarefa, Atividade da rotina), "Mini rotinas" e filtros Tudo / Compromissos / Rotina / Espiritual. A Diária ganhou "O dia em lista" (no celular, antes da grade de horas). As atividades e hábitos "X vezes por semana/no mês" aparecem na Diária enquanto falta para a meta. `/rotina` abre a Diária.
+- "Aparece no Calendário": Automático por padrão (segue a regra), com a opção de escolher à mão Mensal, Semanal e/ou Diária. A mini página mostra "(automático)".
+- Editar direto em todas as visualizações: etiquetas tracejadas que abrem uma listinha (ou o calendário pequeno). Tarefas: pilar, status, prioridade, prazo e página. Compromissos: pilar, data, horário e repetição. Rotina: pilar, horário, frequência, meta e espiritual. Hábitos: pilar, frequência e meta. Caixa de entrada: Organizar e pilar. No Kanban, a lista de status do card virou a etiqueta de status. Nas grades pequenas (mês e semana do Calendário, linha do tempo) o nome abre a mini página.
+- Hábitos: Semanal em grade como a Mensal (Diários e Semanais, quadradinhos de 30 px na cor do pilar e Total); os mensais ganham um calendário do mês para marcar, com barra. Diária em mini blocos: quadradão do check, sequência, a semana em quadradinhos (diários) ou a barra "1 de 2" (os de X vezes), anel "x/y feitos hoje", feitos no fim riscados e "+ Novo hábito".
+- Sem migração nova.
+- Guia atualizado (Dashboard, Calendário, Rotina, Pendências, Hábitos).
+- Testes: 202 unitários/integração + 117 ponta a ponta nos 3 tamanhos.

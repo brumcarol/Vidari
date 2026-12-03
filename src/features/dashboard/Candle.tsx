@@ -1,15 +1,22 @@
 import { useId } from 'react'
 
 /**
- * Vela de cera acesa num castiçal de ferro simples, com alça e filete dourado.
- * A chama balança e o brilho pulsa (CSS; param com "reduzir movimento").
+ * Vela de cera num castiçal de ferro simples, com alça e filete dourado.
+ * Começa o dia apagada (pavio e um fio de fumaça); acende quando há prática espiritual no dia
+ * e fica acesa até a meia-noite: a chama balança e o brilho pulsa (CSS; param com "reduzir movimento").
  * Tocar abre o registro da conexão espiritual.
  */
-export function Candle({ onClick }: { onClick: () => void }) {
+export function Candle({ onClick, lit }: { onClick: () => void; lit: boolean }) {
   const id = useId().replace(/:/g, '')
   const g = (n: string) => `${n}-${id}`
   return (
-    <button type="button" className="candle" onClick={onClick} aria-label="Registrar conexão espiritual" title="Registrar conexão espiritual">
+    <button
+      type="button"
+      className={lit ? 'candle is-lit' : 'candle'}
+      onClick={onClick}
+      aria-label={lit ? 'Registrar conexão espiritual (vela acesa: já houve prática espiritual hoje)' : 'Registrar conexão espiritual (vela apagada: nada espiritual hoje ainda)'}
+      title={lit ? 'Acesa hoje · registrar outra conexão espiritual' : 'Acender: registrar conexão espiritual'}
+    >
       <svg viewBox="0 0 80 120" width="54" height="68" aria-hidden="true">
         <defs>
           <radialGradient id={g('glw')} cx="50%" cy="50%" r="50%">
@@ -31,9 +38,15 @@ export function Candle({ onClick }: { onClick: () => void }) {
             <stop offset="1" stopColor="#2c2129" />
           </linearGradient>
         </defs>
-        <circle className="candle-glow" cx="40" cy="30" r="30" fill={`url(#${g('glw')})`} />
-        <path className="candle-flame" d="M40 6C47 17 50 25 46 33C44 37 36 37 34 33C30 25 33 17 40 6Z" fill={`url(#${g('flm')})`} />
-        <path className="candle-flame is-inner" d="M40 19C43 25 44 29 42 33C41 35 39 35 38 33C36 29 37 25 40 19Z" fill="#fffbe9" />
+        {lit ? (
+          <>
+            <circle className="candle-glow" cx="40" cy="30" r="30" fill={`url(#${g('glw')})`} />
+            <path className="candle-flame" d="M40 6C47 17 50 25 46 33C44 37 36 37 34 33C30 25 33 17 40 6Z" fill={`url(#${g('flm')})`} />
+            <path className="candle-flame is-inner" d="M40 19C43 25 44 29 42 33C41 35 39 35 38 33C36 29 37 25 40 19Z" fill="#fffbe9" />
+          </>
+        ) : (
+          <path className="candle-smoke" d="M40 33C38 27 43 24 40 18C38 14 41 10 39 6" stroke="#b9adb8" strokeWidth="1.4" fill="none" strokeLinecap="round" />
+        )}
         <path d="M40 34V41" stroke="#2e2219" strokeWidth="2" strokeLinecap="round" />
         <path d="M33 42Q40 39 47 42V86H33Z" fill={`url(#${g('wax')})`} />
         <path d="M33 42Q35 41 37 42V53Q35 56 33.5 53Z" fill="#fbf3e3" />

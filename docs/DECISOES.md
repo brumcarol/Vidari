@@ -169,5 +169,17 @@ Kanban com 3 colunas (Pendente, Em andamento, Concluído); "Pausado" continua se
 ## D53 — Paletas temáticas e fontes de caligrafia
 As 40 paletas temáticas guardam só as 5 cores da prancha (fundo, card, texto, principal, ornamento); linhas, menu, texto suave e cor forte são derivados em `presets-themed.ts`, empurrando a cor até passar no teste de contraste (texto 7:1, texto suave e botões 4,5:1). Fontes de caligrafia (Pinyon Script, Great Vibes, Tangerine) têm `script: true`: valem só no `h1` (título da página e saudação, `--font-hero`); o resto dos títulos usa a Cormorant.
 
+## D54 — Regra automática do Calendário
+`domain/calendar-rules.ts`: sem repetição, todo mês ou todo ano = Mensal, Semanal e Diária; toda semana ou a cada N dias = Semanal e Diária; todo dia = só Diária. Rotina: mensal ou de um dia só = nas 3; semanal ou com dias da semana = Semanal e Diária; todo dia = Diária. Hábitos de dias fixos: Semanal e Diária; de todo dia: Diária. "X vezes" (sem dia fixo): só na Diária, enquanto a meta do período não foi cumprida (ou no dia em que foi feito). A escolha manual continua em `views`; guardar as 3 (ou nenhuma) = Automático, para os itens antigos (que guardavam as 3 por padrão) seguirem a regra nova. Por isso marcar as 3 à mão é o mesmo que Automático. Sem migração.
+
+## D55 — Calendário de uma página só
+Saíram as abas e o `?aba=rotina` (o endereço antigo abre `?visao=dia`); a página Rotina continua existindo só para o redirecionamento (D49). O que era exclusivo da Rotina foi para o Calendário: Mini rotinas, "+ Novo › Atividade da rotina", filtros (Espiritual = rotina espiritual ou itens do pilar Espiritualidade) e Lista/Tabela da rotina abaixo das dos compromissos. As visões Semanal e Mensal próprias da Rotina saíram: a Semanal e a Mensal do Calendário já mostram a rotina pela regra, e os de "X vezes" ficam na Diária.
+
+## D56 — Bloco Agenda e vela
+Agenda do Dashboard: `calendarItemsOn(hoje, 'semana' | 'mes')`, só compromissos e tarefas (rotina e hábitos têm blocos próprios); a escolha antiga "Hoje" vira Semanal. Vela: acesa se houver conexão espiritual registrada ou atividade espiritual da rotina marcada no dia (horário de Brasília); muda sozinha à meia-noite.
+
+## D57 — Etiquetas editáveis
+`features/common/EditChips.tsx`: `PickChip` (listinha), `InputChip` (data/horário) e os conjuntos `TaskChips`, `EventChips`, `RoutineChips`, `HabitChips` e `ItemChips` (qualquer item do Calendário). Salvam direto pela fila de gravação; nas Pendências usam o `onPatch` da página. Mudar a frequência pela etiqueta usa um padrão simples (semanal sem dias fixos = 3 vezes; mensal = 1 vez); dias fixos e detalhes continuam na mini página. Na Caixa de entrada, as outras visualizações mostram os itens como tarefas; um contexto (`InboxChipsContext`) troca as etiquetas por "Organizar" e pilar.
+
 ## Pedidos anotados para depois
 - Espiritualidade: escolher uma cor para cada fase da Lua (nova, crescente, cheia, minguante), usada no Calendário e no mini calendário do Dashboard.

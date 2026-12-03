@@ -19,7 +19,6 @@ test('cada página lista todas as visualizações do app, primeiro as que combin
   const expected: [string, string[]][] = [
     ['/calendario', ['Mensal', 'Semanal', 'Diária', 'Linha do tempo', 'Agenda corrida', 'Ano inteiro', 'Roda lunar', 'Contagem regressiva', 'Lista', 'Tabela']],
     ['/habitos', ['Diária', 'Semanal', 'Mensal', 'Evolução', 'Mapa de calor', 'Corrente', 'Ano inteiro', 'Equilíbrio dos pilares', 'Tabela', 'Cards']],
-    ['/calendario?aba=rotina', ['Diária', 'Semanal', 'Mensal', 'Linha do tempo', 'Lista', 'Tabela', 'Corrente']],
   ]
   for (const [path, labels] of expected) {
     await page.goto(path)
@@ -137,9 +136,9 @@ test('Hábitos: mapa de calor, corrente, ano, equilíbrio, tabela e cards', asyn
   await expect(page.locator('.p-card').first()).toBeVisible()
 })
 
-test('Rotina: linha do tempo, lista, tabela e corrente', async ({ page }) => {
+test('Rotina no Calendário: linha do tempo, lista, tabela e corrente', async ({ page }) => {
   await withDemo(page)
-  await page.goto('/calendario?aba=rotina')
+  await page.goto('/calendario')
   await openView(page, 'Linha do tempo')
   await expect(page.locator('.wl-bar').first()).toBeVisible()
   await openView(page, 'Lista')

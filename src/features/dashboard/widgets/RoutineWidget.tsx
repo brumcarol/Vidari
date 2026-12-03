@@ -23,7 +23,7 @@ export function RoutineWidget() {
     <Card
       icon="sunrise"
       title={list.length ? `Rotina de hoje · ${done}/${list.length}` : 'Rotina de hoje'}
-      action={{ label: 'Ver rotina', to: '/calendario', search: { aba: 'rotina' } }}
+      action={{ label: 'Ver rotina', to: '/calendario', search: { visao: 'dia' } }}
       tools={
         <div className="filter-seg">
           <Segmented<Filter>

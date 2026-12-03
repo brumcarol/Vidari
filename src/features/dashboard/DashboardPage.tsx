@@ -13,6 +13,7 @@ import { QuickCapture } from '@/features/inbox/QuickCapture'
 import { MoonDialog } from '@/features/moon/MoonDialog'
 import { SpiritualConnectionDialog } from '@/features/spirituality/SpiritualConnectionDialog'
 import { Candle } from './Candle'
+import { useRoutineForDay, useSpiritualForDay } from '@/domain/day'
 import { useDashboardLayout } from './useDashboardLayout'
 import type { WidgetPlacement, WidgetSize } from './types'
 import { sizeOf } from './useDashboardLayout'
@@ -36,6 +37,13 @@ function useNow() {
   return now
 }
 
+/** Houve prática espiritual no dia? Conexão registrada ou atividade espiritual da rotina feita. (A data muda à meia-noite e a vela apaga.) */
+function useSpiritualDone(iso: string) {
+  const { items: connections } = useSpiritualForDay(iso)
+  const { items: routine } = useRoutineForDay(iso)
+  return connections.length > 0 || routine.some((r) => r.block.spiritual && !!r.log?.done)
+}
+
 export function DashboardPage() {
   const now = useNow()
   const moon = moonInfo(now)
@@ -45,6 +53,7 @@ export function DashboardPage() {
   const [editing, setEditing] = useState(false)
   const [moonOpen, setMoonOpen] = useState(false)
   const visible = widgets.filter((w) => w.visible)
+  const litToday = useSpiritualDone(toISODateInTZ(now))
 
   return (
     <div className="relative">
@@ -68,7 +77,7 @@ export function DashboardPage() {
                 {moon.illumination}% · {SHORT[next.name]} em {dayMonth(toISODateInTZ(next.at))}
               </span>
             </button>
-            <Candle onClick={() => setConnecting(true)} />
+            <Candle onClick={() => setConnecting(true)} lit={litToday} />
             <div className="ml-auto flex flex-wrap gap-2">
               <Button size="sm" variant="secondary" onClick={() => setEditing(true)}>
                 <LayoutGrid /> Organizar blocos

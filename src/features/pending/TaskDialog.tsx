@@ -152,7 +152,7 @@ function Form({ task, draft, occurrence, onDone }: { task: Task | null; draft: T
           )}
           {!occurrence && repeat === 'semanal' && <WeekdayPicker value={weekdays} onChange={setWeekdays} label="Em quais dias" hint="Sem nenhum marcado, repete no mesmo dia da semana do prazo." />}
           {!occurrence && repeat !== 'nao' && <p className="m-0 text-xs text-muted">Cada repetição tem o seu próprio check: marcar hoje não marca a próxima.</p>}
-          <CalendarViewsPicker value={views} onChange={setViews} />
+          <CalendarViewsPicker value={views} onChange={setViews} recurrence={noDeadline ? null : buildRepeat(repeat, repeat === 'semanal' ? weekdays : [])} />
         </>
       )}
       <TextArea label="Observações" value={notes} onChange={(e) => setNotes(e.target.value)} />

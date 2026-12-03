@@ -10,8 +10,9 @@ interface UIState {
   /** páginas com subpáginas recolhidas no menu */
   closedSubs: string[]
   /** bloco Agenda da página principal: hoje, semana ou mês */
-  agendaRange: 'hoje' | 'semana' | 'mes'
-  setAgendaRange: (r: 'hoje' | 'semana' | 'mes') => void
+  /** bloco Agenda: o dia de hoje como na visão semanal ou na mensal do Calendário */
+  agendaRange: 'semana' | 'mes'
+  setAgendaRange: (r: 'semana' | 'mes') => void
   toggleSidebar: () => void
   setMobileMenu: (open: boolean) => void
   toggleGroup: (key: string) => void

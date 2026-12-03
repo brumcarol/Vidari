@@ -4,6 +4,8 @@ import { CALENDAR_VIEW_LABELS, type CalendarEvent } from '@/domain/entities'
 import { PILLARS } from '@/domain/pillars'
 import { describeRepeat } from '@/domain/tasks'
 import { cn } from '@/lib/cn'
+import { isManualViews } from '@/domain/calendar-rules'
+import { EventChips } from '../common/EditChips'
 import { agendaDay, shortDay } from '../catalog/shared'
 import { pillarStyle } from './shared'
 
@@ -32,6 +34,7 @@ export function EventsListView({ events, today, onOpen }: { events: CalendarEven
           {e.title}
         </button>
         <span className="text-[0.6875rem] text-muted">{[shortDay(next ?? e.date), time(e), describeRepeat({ recurrence: e.recurrence, dueDate: e.date }), e.location].filter(Boolean).join(' · ')}</span>
+        <EventChips event={e} />
       </span>
     </li>
   )
@@ -77,13 +80,14 @@ export function EventsTableView({ events, today, onOpen }: { events: CalendarEve
                   <button type="button" className="pend-title text-left" onClick={() => onOpen(e, next ?? e.date)}>
                     {e.title}
                   </button>
+                  <EventChips event={e} />
                 </td>
                 <td className="whitespace-nowrap">{next ? shortDay(next) : `passou (${shortDay(e.date)})`}</td>
                 <td className="whitespace-nowrap tabular-nums">{time(e)}</td>
                 <td>{describeRepeat({ recurrence: e.recurrence, dueDate: e.date }) ?? '—'}</td>
                 <td>{e.pillar ? PILLARS[e.pillar].name : '—'}</td>
                 <td>{e.location ?? '—'}</td>
-                <td>{e.views?.length ? e.views.map((v) => CALENDAR_VIEW_LABELS[v]).join(', ') : 'todas'}</td>
+                <td>{isManualViews(e.views) ? e.views!.map((v) => CALENDAR_VIEW_LABELS[v]).join(', ') : 'Automático'}</td>
               </tr>
             ))}
           </tbody>

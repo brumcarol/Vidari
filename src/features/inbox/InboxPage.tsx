@@ -11,6 +11,7 @@ import { isOpen } from '@/domain/hooks'
 import { addDaysISO, todayISO } from '@/lib/format'
 import { nowISO } from '@/lib/id'
 import { cn } from '@/lib/cn'
+import { InboxChipsContext, PillarChip } from '../common/EditChips'
 import { PageHeader } from '../common/PageHeader'
 import { usePageViews, ViewsMenu, ViewTabs } from '../common/PageViews'
 import { ForeignView } from '../catalog/ForeignView'
@@ -125,7 +126,9 @@ export function InboxPage() {
 
         {view !== 'list' &&
           (items.length ? (
-            <ForeignView key={view} id={view} data={viewData} today={today} options={views.optionsOf(view)} setOptions={(p) => views.setOptions(view, p)} onOpenTask={(id) => setEditing(all.find((t) => t.id === id) ?? null)} />
+            <InboxChipsContext.Provider value={{ ids: new Set(all.map((t) => t.id)), onOrganize: (id) => setOrganizing(all.find((t) => t.id === id) ?? null) }}>
+              <ForeignView key={view} id={view} data={viewData} today={today} options={views.optionsOf(view)} setOptions={(p) => views.setOptions(view, p)} onOpenTask={(id) => setEditing(all.find((t) => t.id === id) ?? null)} />
+            </InboxChipsContext.Provider>
           ) : (
             <Card>
               <EmptyState title={all.length ? 'Nada encontrado' : 'Tudo organizado'} ornament={all.length ? 'stars' : 'fern'}>
@@ -170,6 +173,7 @@ export function InboxPage() {
                         <p className="m-0 mt-1 flex flex-wrap items-center gap-x-2 text-xs text-muted">
                           <span>{capturedLabel(t, today)}</span>
                           {stale && <span className="inbox-stale">parado há {daysBetween(capturedOn(t), today)} dias</span>}
+                          <PillarChip value={t.pillar} onPick={(p) => update.mutate({ id: t.id, patch: { pillar: p } })} />
                         </p>
                       </div>
                       {!selecting && (

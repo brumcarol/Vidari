@@ -109,7 +109,7 @@ function Form({ event, draft, occurrence, onDone }: { event: CalendarEvent | nul
         <SelectField label="Repetir" value={repeat} onChange={(e) => setRepeat(e.target.value as RepeatKind)} options={REPEAT_OPTIONS} />
       )}
       {!occurrence && repeat === 'semanal' && <WeekdayPicker value={weekdays} onChange={setWeekdays} label="Em quais dias" hint="Sem nenhum marcado, repete no mesmo dia da semana da data." />}
-      <CalendarViewsPicker value={views} onChange={setViews} />
+      <CalendarViewsPicker value={views} onChange={setViews} recurrence={buildRepeat(repeat, repeat === 'semanal' ? weekdays : [])} />
       <TextField label="Local" value={location} onChange={(e) => setLocation(e.target.value)} />
       <TextArea label="Observações" value={notes} onChange={(e) => setNotes(e.target.value)} />
       {error && (

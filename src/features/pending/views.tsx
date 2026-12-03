@@ -9,6 +9,7 @@ import { AREA_LABELS, describeRepeat, priorityRank, taskDoneOn, taskOccursOn, ty
 import { addDaysISO, weekdayOfISO } from '@/lib/format'
 import { cn } from '@/lib/cn'
 import { capitalize, monthFmt, noon, pillarStyle } from '../calendar/shared'
+import { TaskChips } from '../common/EditChips'
 
 /** O que todas as visualizações recebem. */
 export interface PendingViewProps {
@@ -67,7 +68,7 @@ const Empty = ({ text = 'Nada por aqui com esses filtros.' }: { text?: string })
 
 /* ---------------- Lista ---------------- */
 
-export function ListView({ groups, today, onToggle, onOpen }: PendingViewProps) {
+export function ListView({ groups, today, onToggle, onOpen, onPatch }: PendingViewProps) {
   if (!groups.some((g) => g.entries.length)) return <Empty text="Nenhuma pendência aqui. Aproveite!" />
   return (
     <div className="flex flex-col gap-4">
@@ -81,7 +82,6 @@ export function ListView({ groups, today, onToggle, onOpen }: PendingViewProps) 
           ) : (
             <div className="flex flex-col gap-1.5">
               {g.entries.map((e) => {
-                const status = effectiveStatus(e.task, today)
                 return (
                   <div key={`${e.task.id}-${e.date}`} className={cn('pend-row', e.done && 'is-done')} style={pillarStyle(e.task.pillar)}>
                     <Checkbox checked={e.done} onChange={(v) => onToggle(e.task, e.date ?? today, v)} label={`Concluir: ${e.task.title}`} />
@@ -90,9 +90,8 @@ export function ListView({ groups, today, onToggle, onOpen }: PendingViewProps) 
                         {e.task.title}
                       </button>
                       <span className="text-xs text-muted">{taskMeta(e.task, e.date, today)}</span>
+                      <TaskChips task={e.task} onPatch={onPatch} />
                     </span>
-                    <PriorityBadge priority={e.task.priority} />
-                    {!e.done && status !== 'pendente' && <StatusBadge status={status} className="hidden tablet:inline-flex" />}
                   </div>
                 )
               })}
@@ -255,7 +254,7 @@ export function TableView({ groups, today, onToggle, onOpen, onPatch }: PendingV
                       </td>
                     )}
                     {show('repeat') && <td className="text-xs text-muted">{describeRepeat(t) ?? '—'}</td>}
-                    {show('views') && <td className="text-xs text-muted">{!t.views?.length || t.views.length === 3 ? 'Nas 3' : t.views.map((v) => VIEW_SHORT[v]).join(', ')}</td>}
+                    {show('views') && <td className="text-xs text-muted">{!t.views?.length || t.views.length === 3 ? 'Automático' : t.views.map((v) => VIEW_SHORT[v]).join(', ')}</td>}
                   </tr>
                 )
               })}
@@ -273,7 +272,7 @@ export function TableView({ groups, today, onToggle, onOpen, onPatch }: PendingV
 /** Sem coluna Pausado: as pausadas ficam em Pendente, com a etiqueta "pausada". */
 const KANBAN: StoredStatus[] = ['pendente', 'em_andamento', 'concluido']
 
-export function TaskCard({ e, today, onOpen, draggable, extra }: { e: PendingEntry; today: string; onOpen: (t: Task) => void; draggable?: boolean; extra?: React.ReactNode }) {
+export function TaskCard({ e, today, onOpen, onPatch, draggable, extra }: { e: PendingEntry; today: string; onOpen: (t: Task) => void; onPatch?: PendingViewProps['onPatch']; draggable?: boolean; extra?: React.ReactNode }) {
   const status = effectiveStatus(e.task, today)
   return (
     <article
@@ -286,15 +285,10 @@ export function TaskCard({ e, today, onOpen, draggable, extra }: { e: PendingEnt
         {e.task.title}
       </button>
       <div className="flex flex-wrap items-center gap-1.5">
-        <span className="tag">{AREA_LABELS[e.task.area]}</span>
         {e.task.status === 'pausado' && <span className="tag tag-paused">pausada</span>}
-        <PriorityBadge priority={e.task.priority} />
-        {e.task.dueDate &&
-          (status === 'atrasado' ? (
-            <span className="late-pill">venceu {shortDate(e.task.dueDate)}</span>
-          ) : (
-            <span className="text-xs font-semibold text-muted">{describeRepeat(e.task) ?? (e.task.dueDate === today ? 'hoje' : shortDate(e.task.dueDate))}</span>
-          ))}
+        {status === 'atrasado' && e.task.dueDate && <span className="late-pill">venceu {shortDate(e.task.dueDate)}</span>}
+        {describeRepeat(e.task) && <span className="text-xs font-semibold text-muted">{describeRepeat(e.task)}</span>}
+        <TaskChips task={e.task} onPatch={onPatch} />
       </div>
       {extra}
     </article>
@@ -309,7 +303,6 @@ export function Columns<K extends string>({
   today,
   onOpen,
   onNew,
-  statusSelect,
   onPatch,
 }: {
   cols: { key: K; label: React.ReactNode; entries: PendingEntry[] }[]
@@ -319,7 +312,6 @@ export function Columns<K extends string>({
   today: string
   onOpen: (t: Task) => void
   onNew?: (k: K) => void
-  statusSelect?: boolean
   onPatch: PendingViewProps['onPatch']
 }) {
   const [over, setOver] = useState<K | null>(null)
@@ -352,18 +344,8 @@ export function Columns<K extends string>({
               e={e}
               today={today}
               onOpen={onOpen}
+              onPatch={onPatch}
               draggable
-              extra={
-                statusSelect && (
-                  <select className="cell-select self-start text-xs" aria-label={`Mover “${e.task.title}” para`} value={e.task.status} onChange={(ev) => onPatch(e.task, statusPatch(ev.target.value as StoredStatus))}>
-                    {STORED_STATUS_KEYS.map((s) => (
-                      <option key={s} value={s}>
-                        {STATUSES[s].label}
-                      </option>
-                    ))}
-                  </select>
-                )
-              }
             />
           ))}
           {onNew && (
@@ -388,8 +370,8 @@ export function KanbanView({ groups, today, onOpen, onPatch, onNew }: PendingVie
   }))
   return (
     <>
-      <Columns cols={cols} entryKey="k" label="Kanban por status" today={today} onOpen={onOpen} onPatch={onPatch} statusSelect onDropTo={(t, s) => t.status !== s && onPatch(t, statusPatch(s))} onNew={(s) => onNew({ status: s })} />
-      <p className="m-0 text-xs text-muted">Arraste um card para outra coluna (ou use a lista no card) para mudar o status. Atrasado não é coluna: aparece como selo vermelho no prazo. As pausadas ficam em Pendente com a etiqueta “pausada”. Canceladas ficam fora do kanban.</p>
+      <Columns cols={cols} entryKey="k" label="Kanban por status" today={today} onOpen={onOpen} onPatch={onPatch} onDropTo={(t, s) => t.status !== s && onPatch(t, statusPatch(s))} onNew={(s) => onNew({ status: s })} />
+      <p className="m-0 text-xs text-muted">Arraste um card para outra coluna (ou toque no status do card) para mudar. Atrasado não é coluna: aparece como selo vermelho no prazo. As pausadas ficam em Pendente com a etiqueta “pausada”. Canceladas ficam fora do kanban.</p>
     </>
   )
 }
@@ -418,7 +400,7 @@ export function BoardView({ groups, today, onOpen, onPatch, onNew }: PendingView
 
 /* ---------------- Cards, Galeria, Moodboard e Pôsteres ---------------- */
 
-export function CardsView({ groups, today, onOpen, onToggle }: PendingViewProps) {
+export function CardsView({ groups, today, onOpen, onToggle, onPatch }: PendingViewProps) {
   const list = uniqueEntries(groups)
   if (!list.length) return <Empty />
   return (
@@ -432,70 +414,70 @@ export function CardsView({ groups, today, onOpen, onToggle }: PendingViewProps)
             </button>
           </div>
           <span className="text-xs text-muted">{taskMeta(e.task, e.date, today)}</span>
-          <div className="flex flex-wrap items-center gap-1.5">
-            <PriorityBadge priority={e.task.priority} />
-            <StatusBadge status={effectiveStatus(e.task, today)} />
-          </div>
+          <TaskChips task={e.task} onPatch={onPatch} />
         </article>
       ))}
     </div>
   )
 }
 
-export function GalleryView({ groups, today, onOpen }: PendingViewProps) {
+export function GalleryView({ groups, today, onOpen, onPatch }: PendingViewProps) {
   const list = uniqueEntries(groups)
   if (!list.length) return <Empty />
   return (
     <div className="gallery-grid">
       {list.map((e) => (
-        <button key={e.task.id} type="button" className={cn('g-card', e.done && 'is-done')} style={pillarStyle(e.task.pillar)} onClick={() => onOpen(e.task)}>
+        <article key={e.task.id} className={cn('g-card', e.done && 'is-done')} style={pillarStyle(e.task.pillar)}>
           <span className="g-band">
             <span>{e.task.pillar ? PILLARS[e.task.pillar].name : AREA_LABELS[e.task.area]}</span>
           </span>
           <span className="g-body">
-            <b>{e.task.title}</b>
+            <button type="button" className="pend-title text-left" onClick={() => onOpen(e.task)}>
+              {e.task.title}
+            </button>
             <span className="text-xs text-muted">{taskMeta(e.task, e.date, today)}</span>
-            <span className="flex flex-wrap gap-1.5">
-              <PriorityBadge priority={e.task.priority} />
-              <StatusBadge status={effectiveStatus(e.task, today)} />
-            </span>
+            <TaskChips task={e.task} onPatch={onPatch} />
           </span>
-        </button>
+        </article>
       ))}
     </div>
   )
 }
 
-export function MoodboardView({ groups, today, onOpen }: PendingViewProps) {
+export function MoodboardView({ groups, today, onOpen, onPatch }: PendingViewProps) {
   const list = uniqueEntries(groups)
   if (!list.length) return <Empty />
   return (
     <div className="moodboard">
       {list.map((e, i) => (
-        <button key={e.task.id} type="button" className={cn('mood-card', `is-${e.task.priority ?? 'none'}`, i % 3 === 1 && 'is-tall', e.done && 'is-done')} style={pillarStyle(e.task.pillar)} onClick={() => onOpen(e.task)}>
-          <b>{e.task.title}</b>
+        <article key={e.task.id} className={cn('mood-card', `is-${e.task.priority ?? 'none'}`, i % 3 === 1 && 'is-tall', e.done && 'is-done')} style={pillarStyle(e.task.pillar)}>
+          <button type="button" className="pend-title text-left" onClick={() => onOpen(e.task)}>
+            {e.task.title}
+          </button>
           {e.task.notes && <span className="mood-notes">{e.task.notes}</span>}
           <span className="text-xs">{taskMeta(e.task, e.date, today)}</span>
-        </button>
+          <TaskChips task={e.task} onPatch={onPatch} />
+        </article>
       ))}
     </div>
   )
 }
 
-export function PostersView({ groups, onOpen }: PendingViewProps) {
+export function PostersView({ groups, onOpen, onPatch }: PendingViewProps) {
   const list = uniqueEntries(groups)
   if (!list.length) return <Empty />
   return (
     <div className="posters-grid">
       {list.map((e) => (
-        <button key={e.task.id} type="button" className={cn('poster', e.done && 'is-done')} style={pillarStyle(e.task.pillar)} onClick={() => onOpen(e.task)}>
+        <article key={e.task.id} className={cn('poster', e.done && 'is-done')} style={pillarStyle(e.task.pillar)}>
           <span className="poster-top">{AREA_LABELS[e.task.area]}</span>
-          <b className="poster-title">{e.task.title}</b>
+          <button type="button" className="poster-title" onClick={() => onOpen(e.task)}>
+            {e.task.title}
+          </button>
           <span className="poster-foot">
-            {e.task.dueDate ? (describeRepeat(e.task) ?? shortDate(e.task.dueDate)) : 'sem prazo'}
-            {e.task.priority && ` · ${PRIORITY_LABELS[e.task.priority]}`}
+            <TaskChips task={e.task} onPatch={onPatch} hide={['area']} />
           </span>
-        </button>
+        </article>
       ))}
     </div>
   )

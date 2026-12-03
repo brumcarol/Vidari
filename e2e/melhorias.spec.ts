@@ -14,18 +14,24 @@ async function openView(page: Page, label: string) {
   await page.getByRole('tab', { name: label }).click()
 }
 
-test('Rotina mora no Calendário e /rotina leva para lá', async ({ page }) => {
+test('Calendário tudo junto: /rotina leva para a diária, sem abas Agenda e Rotina', async ({ page }) => {
   await page.goto('/rotina')
-  await expect(page).toHaveURL(/\/calendario\?aba=rotina/)
-  await expect(page.getByRole('radio', { name: 'Rotina' })).toBeChecked()
-  await page.getByRole('radio', { name: 'Agenda' }).click()
-  await expect(page.getByRole('tab', { name: 'Mensal' })).toBeVisible()
+  await expect(page).toHaveURL(/\/calendario\?visao=dia/)
+  await expect(page.getByRole('tab', { name: 'Diária' })).toHaveAttribute('aria-selected', 'true')
+  await expect(page.getByRole('radio', { name: 'Agenda' })).toHaveCount(0)
+  for (const f of ['Tudo', 'Compromissos', 'Rotina', 'Espiritual']) await expect(page.getByRole('button', { name: f, exact: true })).toBeVisible()
+  await page.getByRole('button', { name: 'Novo', exact: true }).click()
+  for (const m of ['Compromisso', 'Tarefa', 'Atividade da rotina']) await expect(page.getByRole('menuitem', { name: new RegExp(`^${m}`) })).toBeVisible()
+  await page.keyboard.press('Escape')
+  await page.getByRole('button', { name: 'Mini rotinas' }).click()
+  await expect(page.getByRole('dialog')).toBeVisible()
+  await page.keyboard.press('Escape')
   // fora do menu
   await expect(page.locator('nav').getByRole('link', { name: 'Rotina', exact: true })).toHaveCount(0)
 })
 
 test('mini rotina dentro da atividade: duração, passos e check em cada passo', async ({ page }) => {
-  await withDemo(page, '/calendario?aba=rotina')
+  await withDemo(page, '/calendario?visao=dia')
   const toggle = page.getByRole('button', { name: /os passos de Rotina matinal \(exemplo\)/ })
   await expect(toggle).toContainText('0 de 6')
   await toggle.click()
@@ -64,20 +70,23 @@ test('Kanban sem a coluna Pausado: a pausada fica em Pendente com etiqueta', asy
   await expect(page.locator('.k-col')).toHaveCount(3)
   const card = page.locator('.k-card').first()
   const title = (await card.locator('.pend-title').textContent()) ?? ''
-  await card.getByRole('combobox').selectOption('pausado')
+  await card.getByRole('button', { name: /^Status:/ }).click()
+  await page.getByRole('menuitemradio', { name: 'Pausado' }).click()
   const paused = page.locator('.k-card', { hasText: title })
   await expect(paused.getByText('pausada', { exact: true })).toBeVisible()
   await expect(page.locator('.k-col').first()).toContainText(title)
 })
 
-test('Agenda da página principal: hoje, semana e mês, com check', async ({ page }) => {
+test('Agenda da página principal: só hoje, Semanal ou Mensal, com check', async ({ page }) => {
   await withDemo(page)
   const agenda = page.locator('section.card', { has: page.getByRole('heading', { name: 'Agenda', exact: true }) })
-  await agenda.getByRole('radio', { name: 'Mês' }).click()
-  await expect(agenda.getByRole('grid', { name: 'Agenda do mês' })).toBeVisible()
-  await agenda.getByRole('radio', { name: 'Semana' }).click()
-  await expect(agenda.getByRole('list', { name: 'Agenda da semana' })).toBeVisible()
-  await agenda.getByRole('radio', { name: 'Hoje' }).click()
+  await expect(agenda.getByRole('radio', { name: 'Semanal' })).toBeChecked()
+  // Semanal: também o que se repete neste dia da semana (a Terapia do exemplo cai sempre no dia de hoje)
+  await expect(agenda.getByRole('list', { name: 'Agenda de hoje, visão semanal' })).toBeVisible()
+  await expect(agenda.getByText('Aula on-line (exemplo)')).toBeVisible()
+  await agenda.getByRole('radio', { name: 'Mensal' }).click()
+  await expect(agenda.getByRole('list', { name: 'Agenda de hoje, visão mensal' })).toBeVisible()
+  await expect(agenda.getByText('Terapia semanal (exemplo)')).toHaveCount(0)
   const first = agenda.getByRole('checkbox').first()
   await first.click()
   await expect(first).toBeChecked()
@@ -90,4 +99,32 @@ test('paletas por tema, com busca', async ({ page }) => {
   await page.getByRole('searchbox', { name: 'Buscar paleta' }).fill('samhain')
   await expect(page.getByRole('button', { name: /Samhain/ })).toBeVisible()
   await expect(page.getByRole('heading', { name: /^Místicos/ })).toHaveCount(0)
+})
+
+/* ---------- Melhorias 2 ---------- */
+
+test('vela apagada até haver prática espiritual no dia', async ({ page }) => {
+  await withDemo(page)
+  await expect(page.getByRole('button', { name: /vela apagada/ })).toBeVisible()
+  await page.goto('/calendario?visao=dia')
+  const list = page.locator('section.card', { has: page.getByRole('heading', { name: 'O dia em lista' }) })
+  await list.getByRole('checkbox', { name: 'Concluir: Momento espiritual (exemplo)' }).click()
+  await page.goto('/')
+  await expect(page.getByRole('button', { name: /vela acesa/ })).toBeVisible()
+})
+
+test('etiquetas editam ali mesmo: rotina no Calendário e hábito na diária', async ({ page }) => {
+  await withDemo(page, '/calendario?visao=dia')
+  const row = page.locator('.day-list-item', { hasText: 'Estudos (exemplo)' })
+  await row.getByRole('button', { name: /^Espiritual:/ }).click()
+  await page.getByRole('menuitemradio', { name: 'Sim, é espiritual' }).click()
+  await expect(row.getByRole('button', { name: /^Espiritual: ✦ espiritual/ })).toBeVisible()
+
+  await page.goto('/habitos')
+  const leitura = page.locator('.hd-card', { hasText: 'Leitura (exemplo)' })
+  await leitura.getByRole('button', { name: /^Frequência:/ }).click()
+  await page.getByRole('menuitemradio', { name: 'Semanal' }).click()
+  const moved = page.locator('.hd-card', { hasText: 'Leitura (exemplo)' })
+  await expect(moved.getByRole('button', { name: /^Meta: 3×\/sem|^Vezes na semana/ })).toBeVisible()
+  await expect(moved).toContainText('3 vezes por semana')
 })

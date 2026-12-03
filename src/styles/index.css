@@ -667,9 +667,11 @@ button.tl-item-title:hover { text-decoration: underline; }
 .candle-flame { transform-box: fill-box; transform-origin: 50% 100%; animation: candle-flicker 1.6s ease-in-out infinite; }
 .candle-flame.is-inner { animation-duration: 1.1s; animation-direction: reverse; }
 .candle-glow { animation: candle-glow 2.4s ease-in-out infinite; }
+.candle-smoke { opacity: .6; stroke-dasharray: 3 4; animation: candle-smoke 3s linear infinite; }
+@keyframes candle-smoke { to { stroke-dashoffset: -14; } }
 @keyframes candle-flicker { 0%, 100% { transform: scale(1, 1) skewX(0); } 25% { transform: scale(.94, 1.06) skewX(2deg); } 50% { transform: scale(1.04, .95) skewX(-2deg); } 75% { transform: scale(.97, 1.03) skewX(1deg); } }
 @keyframes candle-glow { 0%, 100% { opacity: .75; } 50% { opacity: 1; } }
-@media (prefers-reduced-motion: reduce) { .candle-flame, .candle-glow { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .candle-flame, .candle-glow, .candle-smoke { animation: none; } }
 
 /* ---------- Catálogo de visualizações (Parte 5) ---------- */
 /* Linha do tempo */
@@ -815,8 +817,6 @@ button.cd-title:hover { text-decoration: underline; }
 .bj-sym-inline { display: inline-block; min-width: .9rem; color: var(--v-ink); text-align: center; }
 
 /* ---------- Calendário: abas Agenda e Rotina ---------- */
-.cal-tabs .segmented { padding: .2rem; }
-.cal-tabs .segmented button { padding: .38rem 1.1rem; font-size: .84rem; }
 
 /* ---------- Rotina: duração, passos e mini rotinas ---------- */
 .dur-chip { display: inline-flex; align-items: center; height: 1.25rem; padding: 0 .45rem; border-radius: 999px; background: color-mix(in srgb, var(--v-ink) 6%, var(--v-surface)); color: var(--v-muted); font-size: .6875rem; font-weight: 600; white-space: nowrap; }
@@ -880,22 +880,7 @@ button.cd-title:hover { text-decoration: underline; }
 .agw-item .check { margin-top: 1px; }
 .agw-title { min-width: 0; border: 0; background: transparent; padding: 0; font: inherit; color: var(--v-ink); text-align: left; cursor: pointer; overflow-wrap: anywhere; }
 .agw-title b { font-weight: 600; color: var(--v-muted); }
-.agw-week { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: .4rem; }
-.agw-day { display: flex; flex-direction: column; gap: .3rem; min-width: 0; padding: .35rem; border-radius: 10px; }
-.agw-day.is-today { box-shadow: inset 0 0 0 1.5px var(--v-brand); }
-.agw-day-name { font-size: .6875rem; color: var(--v-muted); }
-.agw-day.is-today .agw-day-name { color: var(--v-brand); }
-.agw-wrap { container-type: inline-size; }
 /* bloco estreito (celular ou meia largura): a semana vira lista por dia, sem os dias vazios */
-@container (max-width: 36rem) { .agw-week { grid-template-columns: 1fr; gap: .25rem; } .agw-day.is-empty { display: none; } }
-.agw-month { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: .2rem; }
-.agw-month-head { text-align: center; font-size: .6875rem; font-weight: 600; color: var(--v-muted); }
-.agw-month-day { display: flex; flex-direction: column; align-items: center; gap: .15rem; padding: .3rem 0; border: 0; border-radius: 9px; background: transparent; font: 500 .78rem var(--font-body); color: var(--v-ink); cursor: pointer; }
-.agw-month-day:hover { background: var(--v-surface-2); }
-.agw-month-day.is-today { background: color-mix(in srgb, var(--v-brand) 12%, var(--v-surface)); color: var(--v-brand); font-weight: 700; }
-.agw-dots { display: flex; gap: 2px; height: 5px; }
-.agw-dots i { width: 5px; height: 5px; border-radius: 999px; background: var(--p, var(--v-brand)); }
-.agw-dots i.is-done { opacity: .35; }
 .pillar-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 10.5rem), 1fr)); gap: .6rem; margin: 0; padding: 0; list-style: none; }
 .pillar-tile { display: flex; flex-direction: column; gap: .45rem; height: 100%; padding: .8rem .85rem; border-radius: 14px; background: color-mix(in srgb, var(--p) 9%, var(--v-surface)); color: var(--v-ink); text-decoration: none; transition: background .15s, transform .15s; }
 .pillar-tile:hover { background: color-mix(in srgb, var(--p) 15%, var(--v-surface)); }
@@ -909,3 +894,70 @@ button.cd-title:hover { text-decoration: underline; }
 .dialog-content .item-row { border-top: 0; margin-top: .3rem; padding: .5rem .6rem .5rem .85rem; border-radius: 10px; background: var(--v-surface-2); }
 .dialog-content .item-row::before { left: .3rem; }
 .dialog-content section > h3 { font-weight: 600; font-size: .75rem; }
+
+/* ---------- Calendário: o dia em lista, filtros e "+ Novo" ---------- */
+.day-list-item { align-items: center; }
+.day-list-item.has-steps { flex-direction: column; align-items: stretch; gap: .35rem; }
+.day-list-head { display: flex; align-items: center; gap: .45rem; min-width: 0; }
+.day-list-time { width: 2.6rem; flex: none; font-size: .75rem; font-weight: 600; color: var(--v-muted); font-variant-numeric: tabular-nums; }
+.day-list-item.is-done .week-item-title { text-decoration: line-through; color: var(--v-muted); }
+.check:disabled { opacity: .45; cursor: not-allowed; }
+.new-menu-list { z-index: 60; min-width: 14rem; display: flex; flex-direction: column; padding: .3rem; border-radius: 12px; background: var(--v-surface); border: 1px solid var(--v-line); box-shadow: 0 10px 30px -12px color-mix(in srgb, var(--v-ink) 35%, transparent); }
+.new-menu-list button { display: flex; flex-direction: column; align-items: flex-start; gap: .05rem; padding: .5rem .65rem; border: 0; border-radius: 8px; background: transparent; color: var(--v-ink); font: inherit; font-size: .85rem; font-weight: 600; text-align: left; cursor: pointer; }
+.new-menu-list button:hover, .new-menu-list button:focus-visible { background: color-mix(in srgb, var(--v-brand) 10%, var(--v-surface)); }
+.new-menu-list button small { font-size: .7rem; font-weight: 500; color: var(--v-muted); }
+
+/* ---------- Hábitos: semanal em grade, mensais em calendário, diária em mini blocos ---------- */
+.w-grid { grid-template-columns: minmax(9rem, 15rem) repeat(7, 30px) 3.2rem; min-width: 0; width: max-content; gap: 5px; }
+.w-grid .m-head { line-height: 1.2; }
+.w-grid .m-cell { width: 30px; height: 30px; border-radius: 7px; }
+.m-cell.is-today:not(.is-on) { box-shadow: inset 0 0 0 2px var(--v-brand); }
+.hm-grid { display: grid; gap: .75rem; grid-template-columns: repeat(auto-fill, minmax(15.5rem, 1fr)); }
+.hm-card { display: flex; flex-direction: column; gap: .5rem; padding: .8rem .9rem; border-radius: 14px; background: var(--v-surface); border-left: 3px solid var(--p); box-shadow: inset 0 0 0 1px var(--v-line); }
+.hm-card .h-bar { flex: none; min-width: 0; }
+.hm-cal { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 3px; }
+.hm-head { text-align: center; font-size: .625rem; font-weight: 700; color: var(--v-muted); }
+.hm-day { aspect-ratio: 1; display: grid; place-items: center; padding: 0; border: 0; border-radius: 6px; background: var(--v-surface); box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--p) 55%, transparent); font: inherit; font-size: .6875rem; font-variant-numeric: tabular-nums; color: var(--v-ink); cursor: pointer; }
+.hm-day.is-on { background: var(--p); color: var(--v-on-solid); box-shadow: none; font-weight: 700; }
+.hm-day.is-off { box-shadow: inset 0 0 0 1px var(--v-line); color: var(--v-muted); }
+.hm-day.is-today { outline: 2px solid var(--v-brand); outline-offset: 1px; }
+.hm-day:disabled { opacity: .4; cursor: not-allowed; }
+.hd-grid { display: grid; gap: .75rem; grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr)); }
+.hd-card { display: flex; flex-direction: column; gap: .65rem; padding: .85rem .9rem; border-radius: 16px; background: color-mix(in srgb, var(--p) 9%, var(--v-surface)); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--p) 25%, var(--v-line)); }
+.hd-card.is-done { opacity: .7; }
+.hd-card.is-done .pend-title { text-decoration: line-through; color: var(--v-muted); }
+.hd-top { display: flex; align-items: center; gap: .75rem; min-width: 0; }
+.hd-check { display: grid; place-items: center; width: 52px; height: 52px; flex: none; padding: 0; border-radius: 14px; border: 2.5px solid var(--p); background: var(--v-surface); color: var(--v-on-solid); cursor: pointer; }
+.hd-check.is-on { background: var(--p); }
+.hd-check:disabled { opacity: .45; cursor: not-allowed; }
+.hd-dot { display: inline-block; width: .5rem; height: .5rem; border-radius: 50%; background: var(--p); vertical-align: 1px; }
+.hd-bottom { display: flex; align-items: center; gap: .6rem; }
+.hd-week { display: flex; gap: 4px; }
+.hd-wday { display: grid; place-items: center; width: 1.45rem; height: 1.45rem; border-radius: 5px; font-size: .625rem; font-weight: 700; color: var(--v-muted); box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--p) 50%, transparent); background: var(--v-surface); }
+.hd-wday.is-on { background: var(--p); color: var(--v-on-solid); box-shadow: none; }
+.hd-wday.is-off { box-shadow: inset 0 0 0 1px var(--v-line); opacity: .55; }
+.hd-wday.is-today { outline: 2px solid var(--v-brand); outline-offset: 1px; }
+.hd-new { display: inline-flex; align-items: center; justify-content: center; gap: .4rem; align-self: flex-start; min-width: 15rem; padding: .9rem 1rem; border-radius: 16px; border: 1.5px dashed var(--v-line); background: transparent; color: var(--v-muted); font: inherit; font-weight: 600; cursor: pointer; }
+.hd-new:hover { color: var(--v-brand); border-color: var(--v-brand); }
+
+/* ---------- Etiquetas editáveis (tocar e trocar ali mesmo) ---------- */
+.edit-chips { display: inline-flex; flex-wrap: wrap; align-items: center; gap: .3rem; min-width: 0; }
+.edit-chip { display: inline-flex; align-items: center; gap: .3rem; height: 1.45rem; padding: 0 .5rem; border-radius: 999px; border: 1px dashed color-mix(in srgb, var(--v-muted) 45%, var(--v-line)); background: var(--v-surface); color: var(--v-ink); font: inherit; font-size: .6875rem; font-weight: 600; white-space: nowrap; cursor: pointer; }
+.edit-chip::after { content: '▾'; font-size: .55rem; opacity: .55; }
+.edit-chip:hover, .edit-chip:focus-visible, .edit-chip[data-state='open'] { border-color: var(--v-brand); color: var(--v-brand); }
+.edit-chip.is-empty { color: var(--v-muted); font-weight: 500; }
+.edit-chip.is-late { color: var(--v-status-atrasado); border-color: color-mix(in srgb, var(--v-status-atrasado) 50%, transparent); }
+.edit-chip.is-status { color: var(--c, var(--v-ink)); }
+.edit-chip.is-prio-alta { color: var(--v-status-atrasado); }
+.edit-chip-dot { display: inline-block; width: .5rem; height: .5rem; border-radius: 50%; background: var(--p, var(--v-no-pillar, var(--v-muted))); }
+.chip-menu { z-index: 70; min-width: 11rem; max-height: min(22rem, 70vh); overflow-y: auto; display: flex; flex-direction: column; padding: .35rem; border-radius: 12px; background: var(--v-surface); border: 1px solid var(--v-line); box-shadow: 0 10px 30px -12px color-mix(in srgb, var(--v-ink) 35%, transparent); }
+.chip-menu-title { margin: .1rem .45rem .3rem; font-size: .625rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--v-ornament); }
+.chip-menu > button { display: flex; align-items: center; justify-content: space-between; gap: .75rem; padding: .4rem .5rem; border: 0; border-radius: 7px; background: transparent; color: var(--v-ink); font: inherit; font-size: .8125rem; text-align: left; cursor: pointer; }
+.chip-menu > button:hover, .chip-menu > button:focus-visible { background: color-mix(in srgb, var(--v-brand) 10%, var(--v-surface)); }
+.chip-menu > button[aria-checked='true'] { font-weight: 700; color: var(--v-brand); }
+.g-card, .mood-card, .poster { cursor: default; }
+.g-card.is-done .pend-title { text-decoration: line-through; color: var(--v-muted); }
+.mood-card .pend-title { font-family: var(--font-display); font-size: 1.25rem; font-weight: 600; line-height: 1.2; }
+.poster-title { padding: 0; border: 0; background: transparent; color: inherit; text-align: left; cursor: pointer; }
+.poster-title:hover { text-decoration: underline; }
+.poster .edit-chip { background: color-mix(in srgb, #fff 88%, transparent); color: #2a1f33; border-color: #fff8; }

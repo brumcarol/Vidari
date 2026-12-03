@@ -4,6 +4,7 @@ import { occursOn } from '@/lib/recurrence'
 import { todayISO } from '@/lib/format'
 import type { CalendarEvent, CalendarView, RoutineBlock } from './entities'
 import { routineDueOn } from './routine'
+import { showsIn } from './calendar-rules'
 
 /**
  * Consultas "do dia" compartilhadas pelo Dashboard, mini calendário e
@@ -12,8 +13,8 @@ import { routineDueOn } from './routine'
 
 const byTime = (a?: string | null, b?: string | null) => (a ?? '00:00').localeCompare(b ?? '00:00')
 
-/** O compromisso aparece nesta visão do Calendário? (sem escolha = nas 3) */
-export const eventShowsIn = (e: Pick<CalendarEvent, 'views'>, view: CalendarView) => !e.views?.length || e.views.includes(view)
+/** Aparece nesta visão do Calendário? (automático pela repetição, ou a escolha manual) */
+export const eventShowsIn = (e: Pick<CalendarEvent, 'views' | 'recurrence'>, view: CalendarView) => showsIn(e, view)
 
 /**
  * Compromissos de uma data: pontuais daquele dia + recorrências que caem nele.

@@ -8,6 +8,7 @@ import { PILLARS, pillarVar } from '@/domain/pillars'
 import { addDaysISO } from '@/lib/format'
 import { cn } from '@/lib/cn'
 import { pillarStyle } from '../calendar/shared'
+import { HabitChips } from '../common/EditChips'
 import { ChainView } from '../catalog/Chain'
 import { PillarRadar } from '../catalog/Radar'
 import { rangeLabel } from '../catalog/shared'
@@ -185,6 +186,7 @@ export function TableHabits(props: HabitViewProps) {
                     <button type="button" className="pend-title text-left" onClick={() => onEdit(h)}>
                       {h.name}
                     </button>
+                    <HabitChips habit={h} />
                   </td>
                   <td>
                     {due ? (
@@ -237,7 +239,7 @@ export function CardsHabits(props: HabitViewProps) {
                 {h.name}
               </button>
             </div>
-            <span className="text-xs text-muted">{[h.pillar ? PILLARS[h.pillar].name : null, describeHabit(h)].filter(Boolean).join(' · ')}</span>
+            <HabitChips habit={h} />
             <span className="text-sm font-semibold">{streakLabel(streakOf(h, d, today))}</span>
             <span className="h-bar" role="img" aria-label={`Este mês: ${c.done} de ${c.expected}`}>
               <i style={{ width: `${pct}%` }} />

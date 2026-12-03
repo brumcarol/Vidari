@@ -8,6 +8,7 @@ import { cn } from '@/lib/cn'
 import { MoonMark, pillarStyle } from '../calendar/shared'
 import { Nav } from '../habits/views'
 import { rangeLabel } from './shared'
+import { ItemChips, type ItemLists } from '../common/EditChips'
 
 const DAYS = 30
 
@@ -19,7 +20,10 @@ export function AgendaView({
   onOpenItem,
   onOpenDay,
   onOpenMoon,
+  data,
 }: {
+  /** com os dados, cada item ganha as etiquetas para editar ali mesmo */
+  data?: ItemLists
   itemsOn: (iso: string) => CalendarItem[]
   today: string
   onToggle: (item: CalendarItem, iso: string, done: boolean) => void
@@ -85,6 +89,7 @@ export function AgendaView({
                         {it.title}
                       </button>
                       <span className="text-[0.6875rem] text-muted">{it.origin}</span>
+                      {data && <ItemChips kind={it.kind} id={it.id} data={data} />}
                     </span>
                   </li>
                 ))}

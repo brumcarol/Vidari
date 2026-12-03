@@ -45,7 +45,11 @@ test('pendências: lista do dia, tabela editável e kanban', async ({ page }) =>
   await expect(prio).toHaveValue('alta')
 
   await page.getByRole('tab', { name: 'Kanban' }).click()
-  await expect(page.getByRole('combobox', { name: 'Mover “Hidratação capilar (exemplo)” para' })).toBeVisible()
+  // no card, as etiquetas trocam ali mesmo
+  const card = page.locator('.k-card', { hasText: 'Hidratação capilar (exemplo)' })
+  await card.getByRole('button', { name: /^Status:/ }).click()
+  await page.getByRole('menuitemradio', { name: 'Em andamento' }).click()
+  await expect(page.locator('.k-col').nth(1)).toContainText('Hidratação capilar (exemplo)')
 })
 
 test('hábitos: diária, semanal, mensal, evolução e hábito semanal novo', async ({ page }) => {
@@ -55,8 +59,11 @@ test('hábitos: diária, semanal, mensal, evolução e hábito semanal novo', as
   await expect(leitura).toHaveAttribute('aria-checked', 'true')
 
   await page.getByRole('tab', { name: 'Semanal' }).click()
-  // domingo nunca é dia de Academia (seg, qua, sex), então fica bloqueado
-  await expect(page.getByRole('group', { name: 'Dias de Academia (exemplo)' }).getByRole('checkbox').first()).toBeDisabled()
+  // grade da semana: domingo não é dia de Academia (seg, qua, sex)
+  await expect(page.getByRole('table', { name: /^Hábitos da semana/ })).toBeVisible()
+  await expect(page.getByRole('checkbox', { name: /^Academia \(exemplo\), domingo \d+: não é dia/ })).toBeVisible()
+  // os mensais ganham um calendário do mês
+  await expect(page.getByRole('group', { name: /^Dias de Dia de spa \(exemplo\)/ })).toBeVisible()
 
   await page.getByRole('tab', { name: 'Mensal' }).click()
   await expect(page.getByRole('table', { name: /^Hábitos de / })).toBeVisible()
@@ -71,6 +78,6 @@ test('hábitos: diária, semanal, mensal, evolução e hábito semanal novo', as
   await dlg.getByLabel('Vezes por semana').fill('3')
   await dlg.getByRole('button', { name: 'Criar hábito' }).click()
   await page.getByRole('tab', { name: 'Diária' }).click()
-  await expect(page.getByText('Caminhar (teste)')).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Caminhar (teste)' })).toBeVisible()
   await expect(page.getByText(/3 vezes por semana/).first()).toBeVisible()
 })

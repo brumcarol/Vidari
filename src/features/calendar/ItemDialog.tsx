@@ -5,7 +5,8 @@ import { LOCALE } from '@/config/locale'
 import { useRemove, useUpdate } from '@/data/hooks'
 import { calendarItemsOn, conflictsOf, layoutDay, type CalendarItem, type CalendarItemKind } from '@/domain/calendar'
 import { useCalendarData, useToggleCalendarItem } from '@/domain/calendar-hooks'
-import { CALENDAR_VIEW_LABELS, CALENDAR_VIEWS, type CalendarView } from '@/domain/entities'
+import { CALENDAR_VIEW_LABELS, type CalendarView } from '@/domain/entities'
+import { isManualViews, viewsOf } from '@/domain/calendar-rules'
 import { describeHabit } from '@/domain/habits'
 import { routineRepeats } from '@/domain/routine'
 import { pillarVar, PILLARS } from '@/domain/pillars'
@@ -36,11 +37,12 @@ const whenFmt = new Intl.DateTimeFormat(LOCALE.language, {
   timeZone: 'UTC',
 })
 const capitalize = (s: string) => s.charAt(0).toUpperCase() + s.slice(1)
-const viewsText = (v: CalendarView[] | null | undefined) =>
-  (v?.length ? v : [...CALENDAR_VIEWS])
+/** "Mensal, Semanal e Diária (automático)" ou a escolha feita à mão */
+const viewsText = (item: { views?: CalendarView[] | null; recurrence?: string | null }) =>
+  viewsOf({ views: item.views ?? undefined, recurrence: item.recurrence })
     .map((x) => CALENDAR_VIEW_LABELS[x])
     .join(', ')
-    .replace(/, ([^,]*)$/, ' e $1')
+    .replace(/, ([^,]*)$/, ' e $1') + (isManualViews(item.views ?? undefined) ? '' : ' (automático)')
 
 type Step = { ask: 'edit' | 'delete' } | { edit: 'all' | 'day' } | null
 
@@ -115,7 +117,7 @@ export function ItemDialog({ target, onClose, onOpenDay }: { target: ItemTarget 
             {repeatText(item, habit ? describeHabit(habit) : null) && <Fact label="Repete">{repeatText(item, habit ? describeHabit(habit) : null)}</Fact>}
             {task && <Fact label="Página">{AREA_LABELS[task.area]}</Fact>}
             {event?.location && <Fact label="Local">{event.location}</Fact>}
-            {(event || task) && <Fact label="Aparece em">{viewsText(event?.views ?? task?.views)}</Fact>}
+            {(event || task) && <Fact label="Aparece em">{viewsText((event ?? task)!)}</Fact>}
             {(event?.notes || task?.notes) && <Fact label="Observações">{event?.notes ?? task?.notes}</Fact>}
           </dl>
           <Conflicts item={item} items={dayItems} />

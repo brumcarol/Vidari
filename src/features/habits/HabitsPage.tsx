@@ -46,7 +46,7 @@ export function HabitsPage() {
     const log = logs.find((l) => l.habitId === h.id && l.date === iso)
     toggle(h.id, iso, log?.id ?? null, done)
   }
-  const props = { habits, logs, today, date, onDate: setDate, onToggle, onEdit: setEditing }
+  const props = { habits, logs, today, date, onDate: setDate, onToggle, onEdit: setEditing, onNew: () => setCreating(true) }
   const habitsData = useMemo(() => onlyHabits(all.filter((h) => !h.archived), logs), [all, logs])
 
   return (

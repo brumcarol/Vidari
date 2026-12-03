@@ -10,6 +10,7 @@ import { STATUSES } from '@/domain/statuses'
 import { dayLabel, isLate, taskDoneOn, taskOccursOn } from '@/domain/tasks'
 import { addDaysISO } from '@/lib/format'
 import { cn } from '@/lib/cn'
+import { TaskChips } from '../common/EditChips'
 import { pillarStyle } from '../calendar/shared'
 import { Nav } from '../habits/views'
 import { Columns, PriorityBadge, shortDate, TaskCard, taskMeta, uniqueEntries, type PendingViewProps } from './views'
@@ -20,7 +21,7 @@ const record = (v: unknown): Record<string, string> => (v && typeof v === 'objec
 
 /* ---------------- Matriz importante × urgente ---------------- */
 
-export function MatrixView({ groups, today, onOpen, options, setOptions }: PendingViewProps) {
+export function MatrixView({ groups, today, onOpen, onPatch, options, setOptions }: PendingViewProps) {
   const list = uniqueEntries(groups).filter((e) => !e.done && !STATUSES[e.task.status].closed)
   const chosen = record(options.quadrants)
   const [over, setOver] = useState<Quadrant | null>(null)
@@ -72,6 +73,7 @@ export function MatrixView({ groups, today, onOpen, options, setOptions }: Pendi
                   e={e}
                   today={today}
                   onOpen={onOpen}
+                  onPatch={onPatch}
                   draggable
                   extra={
                     <select className="cell-select self-start text-xs" aria-label={`Mover “${e.task.title}” para`} value={key} onChange={(ev) => move(e.task, ev.target.value as Quadrant)}>
@@ -98,7 +100,7 @@ export function MatrixView({ groups, today, onOpen, options, setOptions }: Pendi
 
 /* ---------------- Foco do dia ---------------- */
 
-export function FocusView({ tasks, logs, today, onToggle, onOpen, options, setOptions }: PendingViewProps) {
+export function FocusView({ tasks, logs, today, onToggle, onOpen, onPatch, options, setOptions }: PendingViewProps) {
   const saved = (options.focus ?? {}) as { date?: string; ids?: unknown }
   const ids = useMemo(() => (saved.date === today ? strings(saved.ids) : []), [saved.date, saved.ids, today])
   const [showRest, setShowRest] = useState(false)
@@ -135,6 +137,7 @@ export function FocusView({ tasks, logs, today, onToggle, onOpen, options, setOp
                       {t.title}
                     </button>
                     <span className="text-xs text-muted">{taskMeta(t, t.dueDate ?? null, today)}</span>
+                    <TaskChips task={t} onPatch={onPatch} />
                   </span>
                   <button type="button" className="icon-btn" aria-label={`Tirar do foco: ${t.title}`} onClick={() => save(ids.filter((x) => x !== t.id))}>
                     <X className="h-4 w-4" />
@@ -207,7 +210,7 @@ export function FocusView({ tasks, logs, today, onToggle, onOpen, options, setOp
 
 /* ---------------- Diário de bolinhas ---------------- */
 
-export function BulletView({ tasks, logs, today, onToggle, onOpen }: PendingViewProps) {
+export function BulletView({ tasks, logs, today, onToggle, onOpen, onPatch }: PendingViewProps) {
   const [date, setDate] = useState(today)
   const { data } = useCalendarData()
   const toggleEvent = useToggleEvent()
@@ -216,7 +219,7 @@ export function BulletView({ tasks, logs, today, onToggle, onOpen }: PendingView
   // o que venceu antes e ainda não foi feito "passa" para hoje
   const moved = date === today ? live.filter((t) => isLate(t, today)) : []
   const events = calendarItemsOn({ ...data, tasks: [], routine: [], habits: [] }, date, null)
-  type Line = { key: string; sym: string; symLabel: string; title: string; meta: string; done: boolean; open: () => void; toggle: () => void; pillar: PillarKey | null }
+  type Line = { key: string; sym: string; symLabel: string; title: string; meta: string; done: boolean; open: () => void; toggle: () => void; pillar: PillarKey | null; task?: Task }
   const lines: Line[] = [
     ...moved.map((t) => ({
       key: `m-${t.id}`,
@@ -228,10 +231,11 @@ export function BulletView({ tasks, logs, today, onToggle, onOpen }: PendingView
       open: () => onOpen(t),
       toggle: () => onToggle(t, t.dueDate!, true),
       pillar: t.pillar ?? null,
+      task: t,
     })),
     ...dayTasks.map((t) => {
       const done = taskDoneOn(t, date, logs)
-      return { key: `t-${t.id}`, sym: done ? '×' : '•', symLabel: done ? 'tarefa feita' : 'tarefa', title: t.title, meta: taskMeta(t, date, today), done, open: () => onOpen(t), toggle: () => onToggle(t, date, !done), pillar: t.pillar ?? null }
+      return { key: `t-${t.id}`, sym: done ? '×' : '•', symLabel: done ? 'tarefa feita' : 'tarefa', title: t.title, meta: taskMeta(t, date, today), done, open: () => onOpen(t), toggle: () => onToggle(t, date, !done), pillar: t.pillar ?? null, task: t }
     }),
     ...events.map((e) => ({
       key: `e-${e.id}`,
@@ -293,6 +297,7 @@ export function BulletView({ tasks, logs, today, onToggle, onOpen }: PendingView
                   </button>
                 )}
                 <span className="text-[0.6875rem] text-muted">{l.meta}</span>
+                {l.task && <TaskChips task={l.task} onPatch={onPatch} />}
               </span>
             </li>
           ))}

@@ -1,4 +1,5 @@
 import { addDaysISO } from '@/lib/format'
+import { showsIn } from './calendar-rules'
 import { occursOn, parseRule } from '@/lib/recurrence'
 import type { CalendarView, Task, TaskArea, TaskLog, TaskPriority } from './entities'
 import { effectiveStatus, STATUSES } from './statuses'
@@ -27,7 +28,8 @@ export const isRecurring = (t: Pick<Task, 'recurrence'>) => !!parseRule(t.recurr
 export const taskOccursOn = (t: Pick<Task, 'dueDate' | 'recurrence' | 'exdates'>, iso: string) => !!t.dueDate && occursOn({ date: t.dueDate, recurrence: t.recurrence, exdates: t.exdates }, iso)
 
 /** A tarefa aparece nesta visão do Calendário? (sem escolha = nas 3) */
-export const taskShowsIn = (t: Pick<Task, 'views'>, view: CalendarView) => !t.views?.length || t.views.includes(view)
+/** Aparece nesta visão do Calendário? (automático pela repetição, ou a escolha manual) */
+export const taskShowsIn = (t: Pick<Task, 'views' | 'recurrence'>, view: CalendarView) => showsIn(t, view)
 
 export const logFor = (logs: TaskLog[], taskId: string, iso: string) => logs.find((l) => l.taskId === taskId && l.date === iso) ?? null
 

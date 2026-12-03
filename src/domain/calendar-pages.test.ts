@@ -202,10 +202,14 @@ describe('Calendário junta tudo', () => {
     habits: [habit('academia', { frequency: 'semanal', weekdays: [2, 4] }), habit('agua', {})],
     habitLogs: [],
   }
-  it('respeita as visões de cada item; rotina e hábitos de dias fixos só na semanal e na diária', () => {
+  it('regra automática: mensal = datas; semanal = + dias da semana; diária = tudo; a escolha manual vale', () => {
     expect(calendarItemsOn(data, TODAY, 'mes').map((i) => i.id)).toEqual(['so-mes', 'aula'])
-    expect(calendarItemsOn(data, TODAY, 'dia').map((i) => i.id)).toEqual(['academia', 'alongar', 'aula', 'reuniao'])
-    expect(calendarItemsOn(data, '2026-12-08', 'semana').map((i) => i.origin)).toEqual(['Hábito · ter, qui', 'Casa · toda terça', 'Rotina · todo dia'])
+    // a diária tem também a rotina e os hábitos de todo dia
+    expect(calendarItemsOn(data, TODAY, 'dia').map((i) => i.id)).toEqual(['academia', 'agua', 'alongar', 'aula', 'reuniao'])
+    // terça: hábito e tarefa de dia da semana; a rotina de todo dia fica só na diária
+    expect(calendarItemsOn(data, '2026-12-08', 'semana').map((i) => i.origin)).toEqual(['Hábito · ter, qui', 'Casa · toda terça'])
+    // a tarefa de toda terça não aparece na mensal
+    expect(calendarItemsOn(data, '2026-12-08', 'mes').map((i) => i.id)).toEqual([])
   })
   it('rotina do mês aparece na mensal; datas puladas somem; compromisso recebe check', () => {
     const faxina = {
@@ -246,6 +250,19 @@ describe('Calendário junta tudo', () => {
       'dia',
     ).find((i) => i.id === 'aula')!
     expect(aula.checkable && aula.done).toBe(true)
+  })
+  it('"X vezes" aparece na diária enquanto falta para a meta', () => {
+    const caminhar = { id: 'caminhar', title: 'Caminhar', weekdays: [], frequency: 'semanal', target: 2, spiritual: false, position: 2, ...base } as RoutineBlock
+    const ingles = habit('ingles', { frequency: 'semanal', target: 1 })
+    const flex = { ...data, routine: [caminhar], habits: [ingles], routineLogs: [{ id: 'r1', routineBlockId: 'caminhar', date: '2026-12-01', done: true, ...base }] }
+    const dia = calendarItemsOn(flex, TODAY, 'dia')
+    expect(dia.find((i) => i.id === 'caminhar')?.origin).toBe('Rotina · 2 vezes por semana · 1 de 2')
+    expect(dia.map((i) => i.id)).toContain('ingles')
+    expect(calendarItemsOn(flex, TODAY, 'semana').map((i) => i.id)).not.toContain('caminhar')
+    // meta cumprida: some dos outros dias, mas fica no dia em que foi feito
+    const cumprida = { ...flex, habitLogs: [hlog('ingles', '2026-12-02')] }
+    expect(calendarItemsOn(cumprida, TODAY, 'dia').map((i) => i.id)).not.toContain('ingles')
+    expect(calendarItemsOn(cumprida, '2026-12-02', 'dia').map((i) => i.id)).toContain('ingles')
   })
   it('conflitos e horários livres', () => {
     const timed = layoutDay(calendarItemsOn(data, TODAY, 'dia'))

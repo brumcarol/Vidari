@@ -1,10 +1,18 @@
 import { useCallback, useMemo, useState } from 'react'
 import { useNavigate, useSearch } from '@tanstack/react-router'
-import { Plus } from 'lucide-react'
+import * as Popover from '@radix-ui/react-popover'
+import { ChevronDown, ListChecks, Plus } from 'lucide-react'
 import { pageByKey } from '@/config/navigation'
-import { Button, Segmented } from '@/design-system/components'
-import { RoutinePage } from '../routine/RoutinePage'
-import { calendarItemsOn, type CalendarItem } from '@/domain/calendar'
+import { useCollection } from '@/data/hooks'
+import { Button } from '@/design-system/components'
+import { calendarItemsOn, type CalendarData, type CalendarItem } from '@/domain/calendar'
+import type { RoutineBlock } from '@/domain/entities'
+import { leafKeys, stepTree } from '@/domain/mini-routines'
+import { useToggleRoutine } from '@/domain/day'
+import { TaskDialog, type TaskDraft } from '../pending/TaskDialog'
+import { RoutineDialog, type RoutineDraft } from '../routine/RoutineDialog'
+import { MiniRoutinesDialog } from '../routine/MiniRoutinesDialog'
+import { RoutineListView, RoutineTableView } from '../routine/views-more'
 import { nextEventDate } from '@/domain/catalog'
 import { AREA_LABELS, describeRepeat, nextOccurrence } from '@/domain/tasks'
 import { useCalendarData, useToggleCalendarItem } from '@/domain/calendar-hooks'
@@ -39,13 +47,11 @@ const isOwn = (v: CalView): v is OwnView => (IDS as readonly string[]).includes(
 export type CalendarSearch = {
   visao?: string
   data?: string
-  /** aba: sem nada = Agenda; 'rotina' = Rotina */
-  aba?: 'rotina'
 }
 export const validateCalendarSearch = (s: Record<string, unknown>): CalendarSearch => ({
-  visao: typeof s.visao === 'string' && s.visao in URL_VIEW ? s.visao : undefined,
+  // o endereço antigo da aba Rotina (?aba=rotina) abre a diária, onde a rotina do dia mora agora
+  visao: typeof s.visao === 'string' && s.visao in URL_VIEW ? s.visao : s.aba === 'rotina' ? 'dia' : undefined,
   data: typeof s.data === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(s.data) ? s.data : undefined,
-  aba: s.aba === 'rotina' ? 'rotina' : undefined,
 })
 
 const OPTIONS = allViewOptions(IDS, { list: 'compromissos', table: 'compromissos' })
@@ -53,32 +59,37 @@ const DEFAULTS: CalView[] = ['month', 'week', 'day']
 const DAY_START = 7 * 60
 const DAY_END = 23 * 60
 
-/** Calendário: duas abas, Agenda (compromissos e tudo com data) e Rotina. */
+type Filter = 'tudo' | 'compromissos' | 'rotina' | 'espiritual'
+const FILTERS: { value: Filter; label: string }[] = [
+  { value: 'tudo', label: 'Tudo' },
+  { value: 'compromissos', label: 'Compromissos' },
+  { value: 'rotina', label: 'Rotina' },
+  { value: 'espiritual', label: 'Espiritual' },
+]
+const SPIRIT = 'espiritualidade'
+
+/** Só o que o filtro pede: compromissos e tarefas; rotina e hábitos; ou o que é espiritual (de qualquer tipo). */
+function filterData(data: CalendarData, f: Filter): CalendarData {
+  if (f === 'compromissos') return { ...data, routine: [], habits: [] }
+  if (f === 'rotina') return { ...data, events: [], tasks: [] }
+  if (f === 'espiritual')
+    return {
+      ...data,
+      events: data.events.filter((e) => e.pillar === SPIRIT),
+      tasks: data.tasks.filter((t) => t.pillar === SPIRIT),
+      routine: data.routine.filter((b) => b.spiritual || b.pillar === SPIRIT),
+      habits: data.habits.filter((h) => h.pillar === SPIRIT),
+    }
+  return data
+}
+
+const byTime = (a: RoutineBlock, b: RoutineBlock) => (a.startTime ?? '99').localeCompare(b.startTime ?? '99') || a.position - b.position
+
+/**
+ * Calendário: tudo junto, de todas as páginas, sem abas.
+ * Mensal = o que tem data; Semanal = + o que é de um dia da semana; Diária = tudo, com a rotina do dia e os passos.
+ */
 export function CalendarPage() {
-  const search = useSearch({ strict: false }) as CalendarSearch
-  return search.aba === 'rotina' ? <RoutinePage top={<CalendarTabs value="rotina" />} /> : <CalendarAgenda />
-}
-
-/** Agenda ou Rotina, no topo do Calendário. */
-function CalendarTabs({ value }: { value: 'agenda' | 'rotina' }) {
-  const navigate = useNavigate()
-  return (
-    <div className="cal-tabs">
-      <Segmented
-        label="Parte do calendário"
-        value={value}
-        onChange={(v) => void navigate({ to: '/calendario', search: v === 'rotina' ? { aba: 'rotina' } : {} })}
-        options={[
-          { value: 'agenda', label: 'Agenda' },
-          { value: 'rotina', label: 'Rotina' },
-        ]}
-      />
-    </div>
-  )
-}
-
-/** Agenda: visão mensal, semanal e diária e as outras, conectada a todas as páginas. */
-function CalendarAgenda() {
   const page = pageByKey('calendario')!
   const today = todayISO()
   const search = useSearch({ strict: false }) as CalendarSearch
@@ -94,8 +105,24 @@ function CalendarAgenda() {
       replace: true,
     })
 
-  const { data } = useCalendarData()
-  const toggle = useToggleCalendarItem(data.tasks)
+  const { data: allData } = useCalendarData()
+  const [filter, setFilter] = useState<Filter>('tudo')
+  const data = useMemo(() => filterData(allData, filter), [allData, filter])
+  const toggle = useToggleCalendarItem(allData.tasks)
+  const [taskDraft, setTaskDraft] = useState<TaskDraft | null>(null)
+  const [routineDraft, setRoutineDraft] = useState<RoutineDraft | null>(null)
+  const [editingBlock, setEditingBlock] = useState<RoutineBlock | null>(null)
+  const [minisOpen, setMinisOpen] = useState(false)
+  const toggleRoutine = useToggleRoutine()
+  const minisData = useCollection('mini_routines').data
+  const routineBlocks = useMemo(() => [...data.routine].sort(byTime), [data.routine])
+  const onToggleBlock = (b: RoutineBlock, iso: string, done: boolean) => {
+    if (iso > today) return
+    const log = data.routineLogs.find((l) => l.routineBlockId === b.id && l.date === iso)
+    const leaves = b.steps?.length ? leafKeys(stepTree(b.steps, minisData ?? [])) : []
+    toggleRoutine(b.id, iso, log?.id ?? null, done, leaves.length ? (done ? leaves : []) : undefined)
+  }
+  const newDate = view === 'month' && date.slice(0, 7) !== today.slice(0, 7) ? `${date.slice(0, 7)}-01` : date
   const [openDay, setOpenDay] = useState<string | null>(null)
   const [moonAt, setMoonAt] = useState<Date | null>(null)
   const [draft, setDraft] = useState<EventDraft | null>(null)
@@ -131,21 +158,25 @@ function CalendarAgenda() {
     <>
       <PageHeader page={page} />
       <div className="mx-auto flex max-w-[1240px] flex-col gap-5 px-4 pb-32 pt-6 tablet:px-8 tablet:pb-24">
-        <CalendarTabs value="agenda" />
         <div className="page-toolbar">
           <ViewTabs label="Visão do calendário" options={OPTIONS} enabled={views.enabled} value={view} onChange={(v) => go({ view: v })} />
+          <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Filtrar o calendário">
+            {FILTERS.map((f) => (
+              <button key={f.value} type="button" className="chip" aria-pressed={filter === f.value} onClick={() => setFilter(f.value)}>
+                {f.label}
+              </button>
+            ))}
+          </div>
           <div className="ml-auto flex flex-wrap items-center gap-2">
             <ViewsMenu pageLabel="Calendário" options={OPTIONS} enabled={views.enabled} onToggle={views.toggle} />
-            <Button
-              size="sm"
-              onClick={() =>
-                setDraft({
-                  date: view === 'month' && date.slice(0, 7) !== today.slice(0, 7) ? `${date.slice(0, 7)}-01` : date,
-                })
-              }
-            >
-              <Plus /> Novo compromisso
+            <Button size="sm" variant="secondary" onClick={() => setMinisOpen(true)}>
+              <ListChecks /> Mini rotinas
             </Button>
+            <NewMenu
+              onEvent={() => setDraft({ date: newDate })}
+              onTask={() => setTaskDraft({ dueDate: newDate, ...(filter === 'espiritual' ? { pillar: SPIRIT } : {}) })}
+              onRoutine={() => setRoutineDraft({ frequency: view === 'month' ? 'mensal' : view === 'week' ? 'semanal' : 'diario', spiritual: filter === 'espiritual' })}
+            />
           </div>
         </div>
 
@@ -167,7 +198,7 @@ function CalendarAgenda() {
           />
         )}
         {view === 'timeline' && <TimelineView itemsOn={itemsOn} date={date} today={today} onDate={(d) => go({ date: d })} onOpenItem={openItem} onOpenDay={setOpenDay} />}
-        {view === 'agenda' && <AgendaView itemsOn={itemsOn} today={today} onToggle={toggle} onOpenItem={openItem} onOpenDay={setOpenDay} onOpenMoon={setMoonAt} />}
+        {view === 'agenda' && <AgendaView data={data} itemsOn={itemsOn} today={today} onToggle={toggle} onOpenItem={openItem} onOpenDay={setOpenDay} onOpenMoon={setMoonAt} />}
         {view === 'year' && (
           <YearView
             year={Number(date.slice(0, 4))}
@@ -194,14 +225,70 @@ function CalendarAgenda() {
             />
           </section>
         )}
-        {view === 'list' && <EventsListView events={data.events} today={today} onOpen={(e, d) => setTarget({ kind: 'event', id: e.id, date: d })} />}
-        {view === 'table' && <EventsTableView events={data.events} today={today} onOpen={(e, d) => setTarget({ kind: 'event', id: e.id, date: d })} />}
+        {view === 'list' && filter !== 'rotina' && <EventsListView events={data.events} today={today} onOpen={(e, d) => setTarget({ kind: 'event', id: e.id, date: d })} />}
+        {view === 'table' && filter !== 'rotina' && <EventsTableView events={data.events} today={today} onOpen={(e, d) => setTarget({ kind: 'event', id: e.id, date: d })} />}
+        {(view === 'list' || view === 'table') && filter !== 'compromissos' && routineBlocks.length > 0 && (
+          <>
+            <h2 className="m-0 font-display text-2xl font-semibold">Rotina</h2>
+            {view === 'list' ? (
+              <RoutineListView blocks={routineBlocks} logs={data.routineLogs} today={today} onToggle={onToggleBlock} onEdit={setEditingBlock} />
+            ) : (
+              <RoutineTableView blocks={routineBlocks} logs={data.routineLogs} today={today} onToggle={onToggleBlock} onEdit={setEditingBlock} />
+            )}
+          </>
+        )}
         {!isOwn(view) && <ForeignView key={view} id={view} data={foreignData} today={today} options={views.optionsOf(view)} setOptions={(p) => views.setOptions(view, p)} />}
       </div>
       <DayDialog date={openDay} onOpenChange={(o) => !o && setOpenDay(null)} />
       {moonAt && <MoonDialog open onOpenChange={(o) => !o && setMoonAt(null)} date={moonAt} />}
       <EventDialog event={null} draft={draft} onOpenChange={(o) => !o && setDraft(null)} />
+      <TaskDialog task={null} draft={taskDraft} onOpenChange={(o) => !o && setTaskDraft(null)} />
+      <RoutineDialog
+        block={editingBlock}
+        draft={routineDraft}
+        onOpenChange={(o) => {
+          if (!o) {
+            setEditingBlock(null)
+            setRoutineDraft(null)
+          }
+        }}
+      />
+      <MiniRoutinesDialog open={minisOpen} onOpenChange={setMinisOpen} />
       <ItemDialog target={target} onClose={() => setTarget(null)} onOpenDay={setOpenDay} />
     </>
+  )
+}
+
+/** "+ Novo": compromisso, tarefa ou atividade da rotina. */
+function NewMenu({ onEvent, onTask, onRoutine }: { onEvent: () => void; onTask: () => void; onRoutine: () => void }) {
+  const [open, setOpen] = useState(false)
+  const item = (label: string, hint: string, fn: () => void) => (
+    <button
+      type="button"
+      role="menuitem"
+      onClick={() => {
+        setOpen(false)
+        fn()
+      }}
+    >
+      {label}
+      <small>{hint}</small>
+    </button>
+  )
+  return (
+    <Popover.Root open={open} onOpenChange={setOpen}>
+      <Popover.Trigger asChild>
+        <button type="button" className="btn btn-primary btn-sm" aria-haspopup="menu">
+          <Plus /> Novo <ChevronDown className="h-3.5 w-3.5" aria-hidden />
+        </button>
+      </Popover.Trigger>
+      <Popover.Portal>
+        <Popover.Content className="new-menu-list" role="menu" aria-label="Criar no calendário" align="end" sideOffset={6} collisionPadding={12}>
+          {item('Compromisso', 'consulta, aula, aniversário…', onEvent)}
+          {item('Tarefa', 'com prazo; escolha a página', onTask)}
+          {item('Atividade da rotina', 'todo dia, dias da semana ou do mês', onRoutine)}
+        </Popover.Content>
+      </Popover.Portal>
+    </Popover.Root>
   )
 }
