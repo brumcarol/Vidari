@@ -79,6 +79,8 @@ export const routineBlockSchema = baseSchema.extend({
   weekdays: z.array(z.number().int().min(0).max(6)).default([]),
   pillar: pillarKey.nullable().optional(),
   habitId: z.string().uuid().nullable().optional(),
+  /** classificada como rotina espiritual (não é a página de Espiritualidade) */
+  spiritual: z.boolean().default(false),
   position: z.number().default(0),
 })
 export type RoutineBlock = z.infer<typeof routineBlockSchema>
@@ -113,5 +115,42 @@ export const entityLinkSchema = baseSchema.extend({
   relation: z.string().default('related'),
 })
 export type EntityLink = z.infer<typeof entityLinkSchema>
+
+/** Conclusão de uma atividade da rotina num dia. */
+export const routineLogSchema = baseSchema.extend({
+  routineBlockId: z.string().uuid(),
+  date: isoDate,
+  done: z.boolean(),
+})
+export type RoutineLog = z.infer<typeof routineLogSchema>
+
+/** Tipos de conexão espiritual que já vêm no VIDARI. A usuária pode criar outros (spiritual_types). */
+export const BUILTIN_SPIRITUAL_TYPES = [
+  'Oração',
+  'Meditação',
+  'Ritual',
+  'Feitiço',
+  'Bruxaria natural',
+  'Conexão com Pombagira',
+  'Tarô',
+  'Baralho Cigano',
+  'Estudo espiritual',
+  'Outra prática',
+] as const
+
+/** Registro de conexão espiritual (histórico da área de Espiritualidade). */
+export const spiritualConnectionSchema = baseSchema.extend({
+  type: z.string().min(1).max(80),
+  title: z.string().max(300).nullable().optional(),
+  notes: z.string().max(20000).nullable().optional(),
+  date: isoDate,
+  time: hhmm.nullable().optional(),
+  durationMinutes: z.number().int().min(0).max(1440).nullable().optional(),
+  extraNotes: z.string().max(20000).nullable().optional(),
+})
+export type SpiritualConnection = z.infer<typeof spiritualConnectionSchema>
+
+export const spiritualTypeSchema = baseSchema.extend({ name: z.string().min(1).max(80) })
+export type SpiritualType = z.infer<typeof spiritualTypeSchema>
 
 export type BaseRecord = z.infer<typeof baseSchema>

@@ -1,4 +1,4 @@
-import { forwardRef, useId, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes } from 'react'
+import { forwardRef, useId, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes, type TextareaHTMLAttributes } from 'react'
 import { cn } from '@/lib/cn'
 
 export const TextField = forwardRef<HTMLInputElement, InputHTMLAttributes<HTMLInputElement> & { label: string; hint?: ReactNode }>(
@@ -14,6 +14,18 @@ export const TextField = forwardRef<HTMLInputElement, InputHTMLAttributes<HTMLIn
     )
   },
 )
+
+export function TextArea({ label, hint, className, id, ...props }: TextareaHTMLAttributes<HTMLTextAreaElement> & { label: string; hint?: ReactNode }) {
+  const autoId = useId()
+  const fid = id ?? autoId
+  return (
+    <label htmlFor={fid} className={cn('field', className)}>
+      <span className="field-label">{label}</span>
+      <textarea id={fid} className="input min-h-20 resize-y" rows={3} {...props} />
+      {hint && <span className="text-xs text-muted">{hint}</span>}
+    </label>
+  )
+}
 
 export function SelectField({ label, options, className, id, ...props }: SelectHTMLAttributes<HTMLSelectElement> & { label: string; options: { value: string; label: string }[] }) {
   const autoId = useId()

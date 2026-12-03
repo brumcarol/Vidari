@@ -57,7 +57,9 @@ O indicador `SaveStatus` (canto superior direito) mostra **Salvando… / Salvo /
 
 ### Entidades centrais
 
-`tasks` (todas as tarefas, separadas por `area`), `events`, `habits`, `habit_logs`, `routine_blocks`, `goals`, `projects`, `entity_links`, `views`, `appearance_layers`, `dashboard_layouts`.
+`tasks` (todas as tarefas, separadas por `area`; a Caixa de entrada é `area = inbox`), `events` (com recorrência RRULE), `habits`, `habit_logs`, `routine_blocks` (com `spiritual`), `routine_logs`, `spiritual_connections`, `spiritual_types`, `goals`, `projects`, `entity_links`, `views`, `appearance_layers`, `palettes`, `dashboard_layouts`.
+
+Consultas "do dia" compartilhadas: `src/domain/day.ts` (compromissos com recorrência, rotina com conclusão, conexões espirituais).
 
 - “Atrasado” é **calculado** (`effectiveStatus`), nunca gravado.
 - Datas de calendário são `AAAA-MM-DD` interpretadas no fuso de Brasília.

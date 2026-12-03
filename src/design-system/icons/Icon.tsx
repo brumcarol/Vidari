@@ -1,7 +1,7 @@
 import {
   BookMarked, BookOpen, Calendar, Circle, CircleCheck, CircleDashed, CircleHelp, CirclePause, CircleSlash,
   Clapperboard, Compass, Feather, Gift, HeartPulse, House, Inbox, KeyRound, LayoutDashboard, Library, ListTodo,
-  MoonStar, Palette, Repeat, Settings, ShoppingBasket, Sparkles, Tags, Target, TriangleAlert, Wallet,
+  MoonStar, Palette, Repeat, Settings, ShoppingBasket, Sparkles, Sunrise, Tags, Target, TriangleAlert, Wallet,
   type LucideIcon, type LucideProps,
 } from 'lucide-react'
 
@@ -12,7 +12,7 @@ const ICONS: Record<string, LucideIcon> = {
   clapperboard: Clapperboard, compass: Compass, feather: Feather, gift: Gift, 'heart-pulse': HeartPulse, house: House,
   inbox: Inbox, 'key-round': KeyRound, 'layout-dashboard': LayoutDashboard, library: Library, 'list-todo': ListTodo,
   'moon-star': MoonStar, palette: Palette, repeat: Repeat, settings: Settings, 'shopping-basket': ShoppingBasket,
-  sparkles: Sparkles, tags: Tags, target: Target, 'triangle-alert': TriangleAlert, wallet: Wallet,
+  sparkles: Sparkles, sunrise: Sunrise, tags: Tags, target: Target, 'triangle-alert': TriangleAlert, wallet: Wallet,
 }
 
 export function Icon({ name, ...props }: { name: string } & LucideProps) {

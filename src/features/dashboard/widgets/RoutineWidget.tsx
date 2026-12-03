@@ -1,28 +1,43 @@
-import { useCollection } from '@/data/hooks'
-import { Card, EmptyState, ItemRow } from '@/design-system/components'
-import { formatTime, todayISO, weekdayOfISO } from '@/lib/format'
+import { useState } from 'react'
+import { Card, Checkbox, EmptyState, ItemRow, Segmented } from '@/design-system/components'
+import { useRoutineForDay, useToggleRoutine } from '@/domain/day'
+import { formatTime, todayISO } from '@/lib/format'
 import { cn } from '@/lib/cn'
 
+type Filter = 'todas' | 'espiritual'
+
+/** Rotina de hoje: atividades da rotina diária, com conclusão direto no Dashboard. */
 export function RoutineWidget() {
-  const { data, isLoading } = useCollection('routine_blocks')
-  const wd = weekdayOfISO(todayISO())
+  const today = todayISO()
+  const { items, isLoading } = useRoutineForDay(today)
+  const toggle = useToggleRoutine()
+  const [filter, setFilter] = useState<Filter>('todas')
   const now = formatTime(new Date())
-  const blocks = (data ?? [])
-    .filter((b) => b.weekdays.length === 0 || b.weekdays.includes(wd))
-    .sort((a, b) => a.startTime.localeCompare(b.startTime))
-  const currentIdx = blocks.findLastIndex((b) => b.startTime <= now)
+  const list = filter === 'espiritual' ? items.filter((i) => i.block.spiritual) : items
+  const currentIdx = list.findLastIndex((i) => i.block.startTime <= now && !i.log?.done)
+  const done = list.filter((i) => i.log?.done).length
 
   return (
-    <Card title="Rotina de hoje" action={{ label: 'Abrir', to: '/habitos' }}>
+    <Card
+      title={list.length ? `Rotina de hoje · ${done}/${list.length}` : 'Rotina de hoje'}
+      action={{ label: 'Ver o dia', to: '/calendario', search: { visao: 'dia', data: today } }}
+      tools={
+        <div className="filter-seg">
+          <Segmented<Filter> label="Filtrar rotina" value={filter} onChange={setFilter} options={[{ value: 'todas', label: 'Todas' }, { value: 'espiritual', label: 'Espiritual' }]} />
+        </div>
+      }
+    >
       {isLoading ? (
         <p className="text-sm text-muted">Carregando…</p>
-      ) : blocks.length === 0 ? (
-        <EmptyState title="Nenhuma rotina definida" />
+      ) : list.length === 0 ? (
+        <EmptyState ornament={filter === 'espiritual' ? 'moon' : 'laurel'} title={filter === 'espiritual' ? 'Nenhuma atividade espiritual na rotina de hoje' : 'Nenhuma atividade na rotina de hoje'} />
       ) : (
-        blocks.map((b, i) => (
-          <ItemRow key={b.id} pillar={b.pillar} className={cn(i === currentIdx && 'font-semibold')}>
-            <span className="item-meta w-11">{b.startTime}</span>
-            <span className="item-title">{b.title}</span>
+        list.map(({ block, log }, i) => (
+          <ItemRow key={block.id} pillar={block.pillar} done={!!log?.done} className={cn(i === currentIdx && 'font-semibold')}>
+            <Checkbox checked={!!log?.done} onChange={(v) => toggle(block.id, today, log?.id ?? null, v)} label={`Concluir: ${block.title}`} />
+            <span className="item-meta w-11">{block.startTime}</span>
+            <span className="item-title">{block.title}</span>
+            {block.spiritual && filter === 'todas' && <span className="item-meta" title="Rotina espiritual">✦</span>}
             {i === currentIdx && <span className="text-xs text-strong">agora</span>}
           </ItemRow>
         ))

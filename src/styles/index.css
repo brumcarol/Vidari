@@ -180,3 +180,47 @@ h1, h2, h3, .font-display { font-family: var(--font-display, Georgia, serif); }
 @media (min-width: 48rem) { [aria-live='polite'].fixed { bottom: 1.25rem !important; } }
 
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+
+/* ---------- Dashboard v2 ---------- */
+.chip { border: 1px solid var(--v-line); background: var(--v-surface); color: var(--v-muted); border-radius: 999px; padding: .2rem .65rem; font: 500 .75rem var(--font-body); cursor: pointer; }
+.chip[aria-pressed='true'] { border-color: var(--v-brand); color: var(--v-ink); background: var(--v-surface-2); }
+.fab {
+  display: grid; place-items: center; width: 3.25rem; height: 3.25rem; border-radius: 50%;
+  border: 0; cursor: pointer; color: var(--v-brand-ink); background: var(--v-brand);
+  box-shadow: 0 6px 18px -6px color-mix(in srgb, var(--v-brand) 70%, transparent), 0 0 0 4px color-mix(in srgb, var(--v-surface) 70%, transparent);
+}
+.fab:hover { filter: brightness(1.06); }
+.fab:focus-visible { outline: 2px solid var(--v-ornament); outline-offset: 3px; }
+.filter-seg button { padding: .25rem .6rem; font-size: .75rem; }
+.indicator {
+  position: relative; display: block; height: 100%; overflow: hidden;
+  padding: .6rem .75rem .55rem; border: 1px solid var(--v-card-border); border-radius: calc(var(--v-radius) * .8);
+  background: var(--v-surface); color: var(--v-ink); text-decoration: none;
+}
+.indicator:hover { background: var(--v-surface-2); }
+/* pilar = faixa à esquerda (mesma linguagem das linhas de item) */
+.indicator[style*='--p']::before { content: ''; position: absolute; left: 0; top: .55rem; bottom: .55rem; width: 3px; border-radius: 0 3px 3px 0; background: var(--p); }
+.indicator-add {
+  position: absolute; bottom: .5rem; right: .5rem; display: grid; place-items: center; width: 1.75rem; height: 1.75rem;
+  border-radius: 50%; border: 1px solid color-mix(in srgb, var(--v-pillar-espiritualidade) 45%, transparent);
+  background: var(--v-surface); color: var(--v-pillar-espiritualidade); cursor: pointer;
+}
+.indicator-add:hover { background: color-mix(in srgb, var(--v-pillar-espiritualidade) 10%, var(--v-surface)); }
+.minical-day {
+  position: relative; width: 100%; aspect-ratio: 1; max-height: 2.1rem; display: grid; place-items: center;
+  border: 0; border-radius: calc(var(--v-radius) * .5); background: transparent; color: var(--v-ink);
+  font: 500 .75rem var(--font-body); cursor: pointer;
+}
+.minical-day:hover { background: var(--v-surface-2); }
+.minical-day.is-today { background: var(--v-brand); color: var(--v-brand-ink); font-weight: 700; }
+.minical-dot { position: absolute; bottom: 3px; left: 50%; width: 4px; height: 4px; margin-left: -2px; border-radius: 50%; background: var(--v-brand); }
+.minical-day.is-today .minical-dot { background: var(--v-brand-ink); }
+.minical-moon { position: absolute; top: -1px; right: -1px; padding: 1px; border: 0; background: transparent; cursor: pointer; line-height: 0; border-radius: 50%; }
+.minical-moon:hover { background: var(--v-surface-2); }
+.moon-chip { display: inline-flex; align-items: center; gap: .6rem; padding: .3rem .8rem .3rem .35rem; border: 1px solid var(--v-line); border-radius: 999px; background: color-mix(in srgb, var(--v-surface) 80%, transparent); cursor: pointer; }
+.moon-chip:hover { border-color: var(--v-ornament); }
+.indicator-number { font-family: var(--font-body); font-weight: 700; font-size: 1.375rem; letter-spacing: -.01em; line-height: 1; font-variant-numeric: lining-nums tabular-nums; }
+@media (min-width: 48rem) { .indicator-number { font-size: 1.5rem; } }
+.minical-cell { position: relative; display: grid; place-items: center; }
+.minical-day { width: 2rem; height: 2rem; aspect-ratio: auto; max-height: none; border-radius: 50%; font-variant-numeric: lining-nums tabular-nums; }
+.minical-moon { top: -2px; right: auto; left: calc(50% + .55rem); padding: 3px; }

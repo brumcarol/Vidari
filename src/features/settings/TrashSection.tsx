@@ -8,7 +8,7 @@ import { addDaysISO, formatShortDate, toISODateInTZ } from '@/lib/format'
 import { TRASH_DAYS } from '@/data/trash'
 
 /** Coleções que aparecem na Lixeira, com o nome amigável e o campo de título. */
-const TRASHABLE: { c: CollectionName; label: string; title: string }[] = [
+const TRASHABLE: { c: CollectionName; label: string; title: string; fallback?: string }[] = [
   { c: 'tasks', label: 'Tarefa', title: 'title' },
   { c: 'events', label: 'Compromisso', title: 'title' },
   { c: 'habits', label: 'Hábito', title: 'name' },
@@ -16,6 +16,9 @@ const TRASHABLE: { c: CollectionName; label: string; title: string }[] = [
   { c: 'goals', label: 'Meta', title: 'title' },
   { c: 'projects', label: 'Projeto', title: 'title' },
   { c: 'views', label: 'Visualização', title: 'name' },
+  { c: 'spiritual_connections', label: 'Conexão espiritual', title: 'title', fallback: 'type' },
+  { c: 'spiritual_types', label: 'Tipo de conexão', title: 'name' },
+  { c: 'palettes', label: 'Paleta', title: 'name' },
 ]
 
 type Item = { c: CollectionName; label: string; title: string; record: Record<string, unknown> & { id: string; deletedAt: string } }
@@ -28,7 +31,7 @@ export function TrashSection() {
       const all: Item[] = []
       for (const t of TRASHABLE) {
         const rows = (await getAdapter().listDeleted(t.c)) as unknown as Item['record'][]
-        rows.forEach((r) => all.push({ c: t.c, label: t.label, title: String(r[t.title] ?? ''), record: r }))
+        rows.forEach((r) => all.push({ c: t.c, label: t.label, title: String(r[t.title] ?? (t.fallback ? r[t.fallback] : '') ?? ''), record: r }))
       }
       return all.sort((a, b) => b.record.deletedAt.localeCompare(a.record.deletedAt))
     },

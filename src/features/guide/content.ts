@@ -30,6 +30,7 @@ export const GENERAL_TOPICS: GuideTopic[] = [
       'Ao aplicar, escolha onde: todas as páginas, somente a página atual, uma página específica ou várias páginas.',
       'Mudanças gerais nunca apagam as personalizações próprias de uma página sem perguntar. Você decide se mantém ou substitui.',
       'Paletas prontas mudam fundo, textos, menu e cards, mas nunca as cores dos pilares e dos status.',
+      'Em Minhas paletas você salva as cores atuais com um nome, e depois pode editar, duplicar ou excluir. Para aplicar, escolha a paleta e use “Aplicar…”: em todas as páginas ou só nas que quiser.',
     ],
   },
   {
@@ -48,9 +49,14 @@ export const GENERAL_TOPICS: GuideTopic[] = [
     id: 'dashboard',
     title: 'Dashboard',
     body: [
-      'O Dashboard mostra a rotina, os hábitos, a agenda, as pendências, a casa, os cuidados de beleza, as metas e projetos, os próximos acontecimentos e o resumo dos pilares.',
-      'Os blocos leem as informações direto das páginas de origem. Marcar uma tarefa ou um hábito aqui atualiza a página correspondente, e vice-versa.',
-      'Use “Organizar blocos” para escolher quais blocos aparecem e em que ordem.',
+      'No topo ficam a data e a fase da Lua de hoje, com a porcentagem iluminada. Toque na Lua para ver os detalhes e as próximas fases.',
+      'Logo abaixo, os números do dia: rotina, agenda, pendências, casa, beleza, hábitos e conexões espirituais. Toque em um número para abrir a página dele.',
+      'O botão + no número de conexão espiritual registra uma oração, meditação, ritual, leitura de tarô ou qualquer outra prática. Você pode criar novos tipos. O histórico fica na área de Espiritualidade.',
+      'Os blocos mostram rotina (com o filtro Espiritual), hábitos, agenda, pendências (filtros Hoje, Semana, Mês e Atrasadas), casa, beleza, metas e projetos, mini calendário e próximos acontecimentos.',
+      'A Agenda mostra só compromissos: os marcados para hoje e os que se repetem toda semana ou todo mês. A rotina fica no bloco dela.',
+      'No mini calendário, os pontinhos indicam dias com compromissos e as luas pequenas marcam as fases principais. Toque em um dia para ver a mini página dele.',
+      'O botão de pena, no canto inferior direito, é a captura rápida: anote algo e organize depois na Caixa de entrada.',
+      'Tudo o que você marca aqui atualiza a página de origem, e vice-versa. Use “Organizar blocos” para escolher quais blocos aparecem e em que ordem.',
     ],
   },
   {

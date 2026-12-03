@@ -10,4 +10,6 @@ export const LOCALE = {
   /** 0 = domingo */
   weekStartsOn: 0 as const,
   hourCycle: 'h23' as const,
+  /** Hemisfério sul: a Lua crescente aparece iluminada do lado esquerdo. */
+  southernHemisphere: true,
 }

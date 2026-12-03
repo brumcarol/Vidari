@@ -25,8 +25,8 @@ export function Toaster() {
   const toasts = useToasts((s) => s.toasts)
   return (
     <div
-      className="pointer-events-none fixed inset-x-0 z-[60] flex flex-col items-center gap-2 px-4 tablet:items-end"
-      style={{ bottom: 'calc(5.5rem + env(safe-area-inset-bottom))' }}
+      // no celular fica acima da barra inferior e do botão de captura rápida
+      className="pointer-events-none fixed inset-x-0 bottom-[calc(9.5rem+env(safe-area-inset-bottom))] z-[60] flex flex-col items-center gap-2 px-4 tablet:bottom-[5.5rem] tablet:items-end"
       aria-live="polite"
     >
       {toasts.map((t) => (

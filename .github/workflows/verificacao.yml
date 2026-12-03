@@ -1,11 +1,10 @@
 name: Verificação
 
-# Roda em toda proposta de mudança (pull request) e em todo envio para a main.
+# Roda em todo envio (main e versões de teste) e em propostas de mudança.
 # Não usa nenhuma chave: os testes de interface rodam no modo local temporário.
 on:
   pull_request:
   push:
-    branches: [main]
 
 permissions:
   contents: read

@@ -14,6 +14,16 @@ export interface AppearanceLayer {
   deletedAt?: string | null
 }
 
+/** Paleta criada pela usuária (só cores gerais, menu e cards). */
+export interface Palette {
+  id: string
+  name: string
+  tokens: TokenValues
+  createdAt: string
+  updatedAt: string
+  deletedAt?: string | null
+}
+
 export type SaveScope =
   | { mode: 'global' }
   | { mode: 'pages'; pages: string[] }

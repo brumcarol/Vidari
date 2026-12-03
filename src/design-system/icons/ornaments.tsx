@@ -1,5 +1,6 @@
 import type { SVGProps } from 'react'
 import { cn } from '@/lib/cn'
+import { LOCALE } from '@/config/locale'
 
 /**
  * Ornamentos místicos do VIDARI, desenhados em SVG próprio.
@@ -29,7 +30,7 @@ export function StarGlyph({ level = 'subtle', className, ...p }: OrnProps) {
 }
 
 /** Desenha a Lua na fase indicada (0 = nova, 0.5 = cheia). */
-export function MoonPhaseIcon({ phase, className, ...p }: { phase: number } & SVGProps<SVGSVGElement>) {
+export function MoonPhaseIcon({ phase, className, southern = LOCALE.southernHemisphere, ...p }: { phase: number; southern?: boolean } & SVGProps<SVGSVGElement>) {
   const r = 18
   const c = 20
   const rx = Math.abs(Math.cos(2 * Math.PI * phase)) * r
@@ -41,7 +42,8 @@ export function MoonPhaseIcon({ phase, className, ...p }: { phase: number } & SV
   return (
     <svg viewBox="0 0 40 40" className={cn('text-ornament', className)} aria-hidden="true" {...p}>
       <circle cx={c} cy={c} r={r} fill="var(--v-menu)" stroke="currentColor" strokeOpacity=".5" />
-      <path d={lit} fill="currentColor" />
+      {/* no hemisfério sul o lado iluminado é o oposto do hemisfério norte */}
+      <path d={lit} fill="currentColor" transform={southern ? `translate(${2 * c} 0) scale(-1 1)` : undefined} />
     </svg>
   )
 }
@@ -182,3 +184,149 @@ export function RoseIllustration({ className }: { className?: string }) {
     </svg>
   )
 }
+
+/* ---------------------------------------------------------------------
+ * Coleção de ornamentos para estados vazios e detalhes (Dashboard v2).
+ * Traço fino, currentColor, sem símbolos religiosos específicos.
+ * ------------------------------------------------------------------- */
+
+/** Ramo de samambaia. */
+export function Fern({ level = 'subtle', className, ...p }: OrnProps) {
+  const leaves = Array.from({ length: 7 }, (_, i) => i)
+  return (
+    <svg viewBox="0 0 120 64" className={base(level, cn('text-ornament', className))} aria-hidden="true" {...p}>
+      <path d="M10 54 Q60 40 112 14" fill="none" stroke="currentColor" strokeWidth="1.4" />
+      <g fill="none" stroke="currentColor" strokeWidth="1.1" strokeLinecap="round" opacity=".85">
+        {leaves.map((i) => {
+          const t = (i + 1) / 8
+          const x = 10 + 102 * t
+          const y = 54 - 40 * t - 6 * Math.sin(Math.PI * t)
+          const s = 11 - i
+          return <path key={i} d={`M${x} ${y} q${-s * 0.3} ${-s} ${-s * 0.9} ${-s * 1.1} M${x} ${y} q${s * 0.2} ${s * 0.9} ${s * 0.9} ${s * 0.9}`} />
+        })}
+      </g>
+    </svg>
+  )
+}
+
+/** Flor delicada com caule e duas folhas. */
+export function Blossom({ level = 'subtle', className, ...p }: OrnProps) {
+  return (
+    <svg viewBox="0 0 80 72" className={base(level, cn('text-ornament', className))} aria-hidden="true" {...p}>
+      <path d="M40 70 C40 54 42 44 40 32" fill="none" stroke="currentColor" strokeWidth="1.4" />
+      <path d="M40 56 C30 54 24 48 22 42 C30 42 37 47 40 56Z M41 50 C50 48 55 43 57 37 C49 37 43 42 41 50Z" fill="currentColor" opacity=".7" />
+      <g fill="none" stroke="currentColor" strokeWidth="1.3">
+        {[0, 72, 144, 216, 288].map((a) => (
+          <ellipse key={a} cx="40" cy="15" rx="5.5" ry="10" transform={`rotate(${a} 40 24)`} />
+        ))}
+      </g>
+      <circle cx="40" cy="24" r="3.2" fill="currentColor" />
+    </svg>
+  )
+}
+
+/** Ramo de louros em arco. */
+export function Laurel({ level = 'subtle', className, ...p }: OrnProps) {
+  const side = (flip: boolean) => (
+    <g transform={flip ? 'translate(120 0) scale(-1 1)' : undefined}>
+      <path d="M58 58 Q24 52 14 20" fill="none" stroke="currentColor" strokeWidth="1.3" />
+      {[0, 1, 2, 3, 4].map((i) => {
+        const t = 0.15 + i * 0.18
+        const x = 58 - 44 * t - 10 * Math.sin(Math.PI * t)
+        const y = 58 - 38 * t * t - 6 * t
+        return <ellipse key={i} cx={x} cy={y} rx="6.5" ry="2.6" transform={`rotate(${-30 - i * 14} ${x} ${y})`} fill="currentColor" opacity=".8" />
+      })}
+    </g>
+  )
+  return (
+    <svg viewBox="0 0 120 64" className={base(level, cn('text-ornament', className))} aria-hidden="true" {...p}>
+      {side(false)}
+      {side(true)}
+      <path transform="translate(55 4) scale(.5)" d="M10 0 L11.6 8.4 L20 10 L11.6 11.6 L10 20 L8.4 11.6 L0 10 L8.4 8.4Z" fill="currentColor" />
+    </svg>
+  )
+}
+
+/** Pequena constelação de cinco estrelas ligadas. */
+export function StarCluster({ level = 'subtle', className, ...p }: OrnProps) {
+  const pts: [number, number, number][] = [
+    [14, 44, 1],
+    [38, 26, 1.4],
+    [62, 36, 1],
+    [84, 14, 1.6],
+    [106, 30, 1],
+  ]
+  const star = 'M10 0 L11.6 8.4 L20 10 L11.6 11.6 L10 20 L8.4 11.6 L0 10 L8.4 8.4Z'
+  return (
+    <svg viewBox="0 0 120 56" className={base(level, cn('text-ornament', className))} aria-hidden="true" {...p}>
+      <polyline points={pts.map(([x, y]) => `${x},${y}`).join(' ')} fill="none" stroke="currentColor" strokeWidth=".8" strokeDasharray="2 3" opacity=".7" />
+      {pts.map(([x, y, s], i) => (
+        <path key={i} d={star} transform={`translate(${x - 5 * s} ${y - 5 * s}) scale(${0.5 * s})`} fill="currentColor" />
+      ))}
+      <circle cx="26" cy="12" r="1" fill="currentColor" opacity=".6" />
+      <circle cx="96" cy="48" r="1" fill="currentColor" opacity=".6" />
+    </svg>
+  )
+}
+
+/** Grimório aberto. */
+export function Grimoire({ level = 'subtle', className, ...p }: OrnProps) {
+  return (
+    <svg viewBox="0 0 100 64" className={base(level, cn('text-ornament', className))} aria-hidden="true" {...p}>
+      <g fill="none" stroke="currentColor" strokeWidth="1.3" strokeLinejoin="round">
+        <path d="M50 16 C40 10 24 10 10 14 V54 C24 50 40 50 50 56 C60 50 76 50 90 54 V14 C76 10 60 10 50 16Z" />
+        <path d="M50 16 V56" />
+        <path d="M18 24 C26 22 34 22 42 24 M18 32 C26 30 34 30 42 32 M18 40 C26 38 32 38 38 40" opacity=".55" />
+      </g>
+      <path transform="translate(63 26) scale(.7)" d="M10 0 L11.6 8.4 L20 10 L11.6 11.6 L10 20 L8.4 11.6 L0 10 L8.4 8.4Z" fill="currentColor" />
+      <path d="M68 4 V18 L71 15 L74 18 V4" fill="currentColor" opacity=".8" />
+    </svg>
+  )
+}
+
+/** Chave antiga. */
+export function OldKey({ level = 'subtle', className, ...p }: OrnProps) {
+  return (
+    <svg viewBox="0 0 120 48" className={base(level, cn('text-ornament', className))} aria-hidden="true" {...p}>
+      <g fill="none" stroke="currentColor" strokeWidth="1.4">
+        <circle cx="22" cy="24" r="12" />
+        <circle cx="22" cy="24" r="5" />
+        <path d="M34 24 H108 M92 24 V34 M100 24 V31 M108 24 V34" />
+      </g>
+      <circle cx="22" cy="10" r="1.6" fill="currentColor" />
+      <circle cx="22" cy="38" r="1.6" fill="currentColor" />
+    </svg>
+  )
+}
+
+/** Losangos geométricos encadeados. */
+export function Lattice({ level = 'subtle', className, ...p }: OrnProps) {
+  return (
+    <svg viewBox="0 0 120 40" className={base(level, cn('text-ornament', className))} aria-hidden="true" {...p}>
+      <g fill="none" stroke="currentColor" strokeWidth="1.1">
+        {[20, 40, 60, 80, 100].map((x, i) => (
+          <path key={x} d={`M${x} ${i === 2 ? 4 : 10} L${x + (i === 2 ? 14 : 10)} 20 L${x} ${i === 2 ? 36 : 30} L${x - (i === 2 ? 14 : 10)} 20Z`} />
+        ))}
+        <path d="M2 20 H10 M110 20 H118" />
+      </g>
+      <circle cx="60" cy="20" r="2.4" fill="currentColor" />
+    </svg>
+  )
+}
+
+/** Crescente com pequenas estrelas, em versão horizontal. */
+export function MoonStars({ level = 'subtle', className, ...p }: OrnProps) {
+  const star = 'M10 0 L11.6 8.4 L20 10 L11.6 11.6 L10 20 L8.4 11.6 L0 10 L8.4 8.4Z'
+  return (
+    <svg viewBox="0 0 120 56" className={base(level, cn('text-ornament', className))} aria-hidden="true" {...p}>
+      <path d="M64 6 A22 22 0 1 0 82 42 A18 18 0 1 1 64 6Z" fill="none" stroke="currentColor" strokeWidth="1.4" />
+      <path d={star} transform="translate(22 14) scale(.45)" fill="currentColor" />
+      <path d={star} transform="translate(92 10) scale(.6)" fill="currentColor" />
+      <path d={star} transform="translate(100 36) scale(.35)" fill="currentColor" />
+      <circle cx="34" cy="40" r="1.2" fill="currentColor" />
+    </svg>
+  )
+}
+
+export const ORNAMENTS = { sprig: Sprig, fern: Fern, blossom: Blossom, laurel: Laurel, stars: StarCluster, grimoire: Grimoire, key: OldKey, lattice: Lattice, moon: MoonStars, crystal: Crystal } as const
+export type OrnamentName = keyof typeof ORNAMENTS

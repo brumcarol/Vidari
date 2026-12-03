@@ -56,3 +56,21 @@ Exclusões são suaves e limpas definitivamente após 30 dias. Motivo: proteçã
 ## D18 — Última gravação vence
 Se o mesmo item for editado em dois aparelhos ao mesmo tempo, vale a última gravação. Motivo: simples e suficiente para uso pessoal. Para textos longos (Diário) poderá ser adicionada uma verificação de conflito quando a página for desenvolvida.
 
+## D19 — Fase da Lua por posição do Sol e da Lua
+A fase é calculada pelos termos principais de Meeus (iluminação com cerca de 1% de precisão) e o desenho segue o hemisfério sul (crescente iluminada à esquerda).
+
+## D20 — Recorrência de compromissos em RRULE
+Compromissos repetidos usam o formato padrão RRULE (semanal, mensal, diário, anual, intervalo, dias da semana, dia do mês, data final). Uma única linha no banco gera todas as ocorrências; nada é duplicado.
+
+## D21 — Conexões espirituais em tabela própria da área de Espiritualidade
+O registro rápido do Dashboard grava em `spiritual_connections`, a mesma tabela que a página de Espiritualidade vai usar como histórico. Tipos fixos ficam no código; os criados pela usuária, em `spiritual_types`.
+
+## D22 — Captura rápida = tarefa na Caixa de entrada
+A captura grava uma tarefa com área `inbox`, sem categoria nem prazo. Organizar depois é só mudar a área.
+
+## D23 — Conclusão da rotina por dia
+A rotina é um modelo (dias da semana e horário); a conclusão de cada dia fica em `routine_logs`, como nos hábitos. A classificação "rotina espiritual" é um campo da atividade, não a página de Espiritualidade.
+
+## D24 — Paletas próprias guardam só cores gerais
+`palettes` guarda apenas fundo, textos, menu e cards (`pickPalette`). Aplicar uma paleta continua passando pelo "Aplicar…", com escolha de páginas.
+

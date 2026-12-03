@@ -8,9 +8,9 @@ import { useAppearanceLayers, useResetAppearance, useSaveAppearance } from '@/de
 import { useAppearanceDraft } from '@/design-system/theme/store'
 import { TOKEN_GROUPS, tokensInGroup, type TokenDef, type TokenGroup } from '@/design-system/tokens/definitions'
 import { FONT_OPTIONS } from '@/design-system/tokens/fonts'
-import { PRESETS } from '@/design-system/tokens/presets'
 import { AppearancePreview } from './AppearancePreview'
 import { SaveAppearanceDialog } from './SaveAppearanceDialog'
+import { EditingPaletteBar, PalettesPanel } from './PalettesPanel'
 
 type Tab = 'paletas' | TokenGroup
 
@@ -20,7 +20,7 @@ type Tab = 'paletas' | TokenGroup
  */
 export function AppearanceEditor({ initialPage }: { initialPage: string | null }) {
   const { layers } = useAppearanceLayers()
-  const { draft, setToken, setMany, reset, livePreview, setLivePreview } = useAppearanceDraft()
+  const { draft, setToken, reset, livePreview, setLivePreview } = useAppearanceDraft()
   const save = useSaveAppearance()
   const resetLayer = useResetAppearance()
   const [tab, setTab] = useState<Tab>('paletas')
@@ -45,6 +45,7 @@ export function AppearanceEditor({ initialPage }: { initialPage: string | null }
   return (
     <div className="grid gap-6 desktop:grid-cols-[minmax(0,1fr)_minmax(0,26rem)]">
       <div className="flex flex-col gap-4">
+        <EditingPaletteBar current={preview} />
         <Card>
           <div className="flex flex-wrap items-end gap-3">
             <SelectField
@@ -74,22 +75,7 @@ export function AppearanceEditor({ initialPage }: { initialPage: string | null }
 
         <Card>
           {tab === 'paletas' ? (
-            <div>
-              <p className="mt-0 text-sm text-muted">Paletas prontas mudam fundo, textos, menu e cards. As cores dos pilares e dos status não mudam.</p>
-              <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,13rem),1fr))] gap-3">
-                {PRESETS.map((p) => (
-                  <button key={p.id} type="button" onClick={() => setMany(p.tokens)} className="cursor-pointer rounded-[var(--v-radius)] border border-line bg-surface p-3 text-left text-ink hover:border-ornament">
-                    <span className="mb-2 flex h-8 overflow-hidden rounded">
-                      {['color.bg', 'menu.bg', 'color.brand', 'color.strong', 'color.ornament'].map((k) => (
-                        <span key={k} className="flex-1" style={{ background: p.tokens[k] }} />
-                      ))}
-                    </span>
-                    <span className="block text-sm font-semibold">{p.name}</span>
-                    <span className="block text-xs text-muted">{p.description}</span>
-                  </button>
-                ))}
-              </div>
-            </div>
+            <PalettesPanel current={preview} />
           ) : (
             <TokenGroupEditor group={tab} values={preview} onChange={setToken} />
           )}
