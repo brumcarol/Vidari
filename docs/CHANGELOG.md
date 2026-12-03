@@ -28,5 +28,5 @@ Rotas e cabeçalhos para todas as páginas do menu, com páginas provisórias e 
 - Sincronização entre aparelhos em tempo real.
 - Proteção contra exclusão: Desfazer, Lixeira de 30 dias, confirmação na exclusão definitiva.
 - Sair da conta em Configurações › Dados e conta.
-- Testes: 29 unitários/integração + 12 ponta a ponta; teste real contra o Supabase preparado (`e2e/supabase.spec.ts`), aguardando conta de teste.
+- Testes: 29 unitários/integração + 12 ponta a ponta; teste real contra o Supabase (`e2e/supabase.spec.ts`) aprovado com conta de teste: login, salvar, recarregar, sincronizar entre dois aparelhos, queda de internet e aparência.
 

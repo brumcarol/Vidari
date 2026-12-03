@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test'
 
 /**
- * TESTE REAL CONTRA O SUPABASE (salvar, recuperar, sincronizar, sem conexão, lixeira).
+ * TESTE REAL CONTRA O SUPABASE (salvar, recuperar, sincronizar, sem conexão, aparência).
  * Só roda quando recebe uma conta de TESTE pelas variáveis de ambiente
  * VIDARI_TEST_EMAIL e VIDARI_TEST_PASSWORD (nunca gravadas em arquivo).
  * Use uma conta descartável, nunca a sua conta pessoal.
@@ -19,7 +19,7 @@ async function login(page: Page) {
   await expect(page.getByText('Agenda de hoje')).toBeVisible({ timeout: 15_000 })
 }
 
-test('login, salvamento automático, sincronização entre aparelhos, sem conexão e lixeira', async ({ browser }) => {
+test('login, salvamento automático, sincronização entre aparelhos, sem conexão e aparência', async ({ browser }) => {
   // dois "aparelhos" independentes
   const a = await (await browser.newContext()).newPage()
   const b = await (await browser.newContext({ viewport: { width: 412, height: 915 } })).newPage()
