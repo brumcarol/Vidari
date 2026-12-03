@@ -86,3 +86,6 @@ Virar tarefa = mudar `area` (e prazo, pilar, projeto) do mesmo registro; página
 
 ## D28 — Visões do Calendário por compromisso
 `events.views` (text[], padrão as 3: `mes`, `semana`, `dia`) diz em quais visões o compromisso aparece. Vazio ou ausente = nas 3. Telas de um dia (Agenda de hoje, indicador Agenda, mini página do dia) usam a visão diária; o mini calendário usa a mensal; a visão semanal será usada pela página Calendário.
+
+## D29 — Processo das próximas páginas
+A pedido da usuária: antes de construir ou mudar uma página, mostrar uma prévia visual (artefato) para aprovação. Só depois implementar, testar e publicar direto na versão principal, sem rodadas de versões de teste.
