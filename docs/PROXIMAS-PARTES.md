@@ -3,7 +3,7 @@
 Prévia aprovada: https://claude.ai/artifact/6Uaf8cgMZ3JUmCsFKEXuK8 (arquivos Paletas-Fontes, Menu, Botoes, Main, Ornamentos, Visualizacoes).
 Não é preciso nova prévia: implementar, testar (vitest + e2e nos 3 tamanhos) e publicar direto na `main`.
 Se precisar de SQL novo: mandar o SQL para ela rodar no Supabase e só fazer o push depois que ela confirmar.
-Ordem combinada: Parte 4 (feita), depois 3, depois 5. Depois delas: as páginas que faltam, incluindo 4 páginas novas criadas do zero (a usuária vai explicar quais). Tudo em português do Brasil.
+Ordem combinada: Parte 4 (feita), 3 (feita), depois 5. Depois delas: as páginas que faltam, incluindo 4 páginas novas criadas do zero (a usuária vai explicar quais). Tudo em português do Brasil.
 
 ## Parte 4 — Paletas e fontes ✔ FEITA (ver CHANGELOG)
 - 16 paletas claras novas: Pêssego e sálvia, Lavanda e creme, Céu da manhã, Terracota suave, Chá verde, Areia e ouro, Quartzo rosa, Nuvem, Lilás e prata, Coral e creme, Menta e lavanda, Baunilha, Ameixa clara, Azul porcelana, Oliva e linho, Pôr do sol.
@@ -15,7 +15,7 @@ Ordem combinada: Parte 4 (feita), depois 3, depois 5. Depois delas: as páginas 
 - Fontes de texto novas: Jost, DM Sans, Lexend, Nunito, Work Sans, Source Sans 3, Figtree, Karla, Mulish, Outfit, Plus Jakarta Sans, Rubik, Open Sans (além das atuais).
 - Fontes em `src/design-system/tokens/fonts.ts` (fontsource, carregadas sob demanda); paletas em `src/design-system/tokens/presets.ts`.
 
-## Parte 3 — Visual
+## Parte 3 — Visual ✔ FEITA (ver CHANGELOG)
 - Botões estilo B:
   - principal: pílula, `linear-gradient(135deg,#c96aa0 0%,#9c3570 60%,#7a1f52 100%)`, texto branco, sombra `inset 0 1px 0 rgba(255,255,255,.35), 0 10px 22px -10px rgba(122,31,82,.8)`;
   - secundário: pílula, `linear-gradient(180deg,#fff,#f6eef5)`, sombra `inset 0 1px 0 #fff, 0 0 0 1px #e6d4e6`;

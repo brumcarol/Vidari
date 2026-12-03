@@ -13,8 +13,9 @@ import { fontChoices } from '@/design-system/tokens/fonts'
 import { AppearancePreview } from './AppearancePreview'
 import { SaveAppearanceDialog } from './SaveAppearanceDialog'
 import { EditingPaletteBar, PalettesPanel } from './PalettesPanel'
+import { IconsPanel, OrnamentsPanel } from './DecorPanels'
 
-type Tab = 'paletas' | TokenGroup
+type Tab = 'paletas' | 'icones' | 'ornamentos' | TokenGroup
 
 /**
  * Editor de aparência: edita um rascunho, mostra a prévia e só grava
@@ -43,7 +44,7 @@ export function AppearanceEditor({ initialPage }: { initialPage: string | null }
     contrastRatio(preview['menu.ink']!, preview['menu.bg']!) < 3 && 'O texto do menu está com pouco contraste.',
   ].filter(Boolean) as string[]
 
-  const tabs: { value: Tab; label: string }[] = [{ value: 'paletas', label: 'Paletas' }, ...TOKEN_GROUPS.map((g) => ({ value: g.key as Tab, label: g.label }))]
+  const tabs: { value: Tab; label: string }[] = [{ value: 'paletas', label: 'Paletas' }, ...TOKEN_GROUPS.map((g) => ({ value: g.key as Tab, label: g.label })), { value: 'icones', label: 'Ícones' }, { value: 'ornamentos', label: 'Ornamentos' }]
 
   return (
     <div className="grid gap-6 desktop:grid-cols-[minmax(0,1fr)_minmax(0,26rem)]">
@@ -62,14 +63,14 @@ export function AppearanceEditor({ initialPage }: { initialPage: string | null }
           </div>
         </Card>
 
-        <div className="flex gap-1 overflow-x-auto pb-1" role="tablist" aria-label="Grupos de personalização">
+        <div className="view-tabs self-start" role="tablist" aria-label="Grupos de personalização">
           {tabs.map((t) => (
             <button
               key={t.value}
               role="tab"
               aria-selected={tab === t.value}
               onClick={() => setTab(t.value)}
-              className="shrink-0 cursor-pointer rounded-md border border-transparent bg-transparent px-3 py-1.5 text-sm text-muted aria-selected:border-line aria-selected:bg-surface aria-selected:font-semibold aria-selected:text-ink"
+              className="view-tab"
             >
               {t.label}
             </button>
@@ -79,6 +80,10 @@ export function AppearanceEditor({ initialPage }: { initialPage: string | null }
         <Card>
           {tab === 'paletas' ? (
             <PalettesPanel current={preview} />
+          ) : tab === 'icones' ? (
+            <IconsPanel />
+          ) : tab === 'ornamentos' ? (
+            <OrnamentsPanel initialPage={basePage} />
           ) : (
             <TokenGroupEditor group={tab} values={preview} onChange={setToken} />
           )}

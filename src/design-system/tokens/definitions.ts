@@ -93,6 +93,10 @@ export const TOKENS: TokenDef[] = [
     options: [ { value: '0.8', label: 'Compacta' }, { value: '1', label: 'Confortável' }, { value: '1.2', label: 'Espaçosa' } ],
   },
   {
+    key: 'dashboard.clock', label: 'Relógio no Dashboard', group: 'componentes', type: 'choice', cssVar: '--v-clock', default: 'on', dataAttr: 'clock',
+    options: [ { value: 'on', label: 'Mostrar' }, { value: 'off', label: 'Esconder' } ],
+  },
+  {
     key: 'ornaments', label: 'Ornamentos', group: 'componentes', type: 'choice', cssVar: '--v-ornaments', default: 'rich', dataAttr: 'ornaments',
     options: [ { value: 'none', label: 'Nenhum' }, { value: 'subtle', label: 'Discretos' }, { value: 'rich', label: 'Muitos' } ],
   },

@@ -60,7 +60,9 @@ test('filtros da rotina e das pendências', async ({ page }) => {
 
 test('registrar conexão espiritual atualiza o indicador e aparece no dia', async ({ page }) => {
   await withDemo(page)
-  await page.getByRole('button', { name: 'Registrar conexão espiritual' }).click()
+  // a vela acesa ao lado da Lua abre o registro (o "+" do indicador também)
+  await expect(page.getByRole('button', { name: 'Registrar conexão espiritual' })).toHaveCount(2)
+  await page.locator('.candle').click()
   const dlg = page.getByRole('dialog')
   await dlg.getByLabel('Tipo de conexão').selectOption('Tarô')
   await dlg.getByLabel('Nome ou título (opcional)').fill('Leitura da semana')
@@ -79,7 +81,7 @@ test('registrar conexão espiritual atualiza o indicador e aparece no dia', asyn
   await expect(page.getByRole('dialog').getByText('15 min')).toBeVisible()
   // o novo tipo continua disponível
   await page.keyboard.press('Escape')
-  await page.getByRole('button', { name: 'Registrar conexão espiritual' }).click()
+  await page.locator('.indicator-add').click()
   await expect(page.getByRole('dialog').getByRole('option', { name: 'Banho de ervas' })).toHaveCount(1)
 })
 

@@ -88,3 +88,13 @@ Rotas e cabeçalhos para todas as páginas do menu, com páginas provisórias e 
 - 13 fontes de título novas e 13 de texto; listas separadas para títulos e para textos.
 - Guia: Aparência atualizada.
 - Testes: 135 unitários + 1 ponta a ponta novo (paleta escura e Automático); 66 ponta a ponta em 3 tamanhos de tela.
+
+## Parte 3 — Visual ✔ (aprovada em 03/12/2026)
+- Botões estilo B: principal em pílula com brilho de joia, secundário em pílula clara, discreto, pequeno, só ícone, perigo e perigo principal (confirmações). Abas em caixa com a ativa em branco; filtros em chips de raio 12. Tudo segue as cores da paleta.
+- Menu A: fundo em degradê suave, item ativo em pílula, grupos que recolhem na setinha (estado salvo no aparelho), Sistema virou grupo. Espiritualidade com as subpáginas Bruxaria, Pombagira, Calendário espiritual e Conexão espiritual (em construção, com rota própria). Menu recolhido mostra só ícones e as subpáginas aparecem ao lado. No celular, o mesmo menu numa gaveta.
+- Ícones duotom em todas as páginas (menu, cabeçalhos, prévia), na cor do pilar ou na cor principal. Personalizar › Ícones troca o ícone de qualquer página (biblioteca com ~100 ícones).
+- Dashboard: saudação, relógio grande no horário de Brasília (pode ser escondido em Componentes), faixa fina da Lua com a próxima fase principal e vela acesa animada que abre o registro da conexão espiritual.
+- Ornamentos: 11 novos em linha dourada (Lua e estrelas, Olho místico, Lavanda, Vela, Cristais, Mariposa, Lótus, Sol e Lua, Carta de tarô, Constelação, Rosa dos ventos). Personalizar › Ornamentos escolhe o do cabeçalho e o da página vazia de cada página, e "Adicionar o seu" (PNG/SVG até 400 KB).
+- Migração `20261208000000_ornamentos.sql` (tabela `custom_ornaments`).
+- Guia: Dashboard, Navegação e Aparência atualizados.
+- Testes: 140 unitários + 3 ponta a ponta novos (menu, ícone e ornamento, relógio); 75 ponta a ponta em 3 tamanhos de tela.

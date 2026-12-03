@@ -18,7 +18,7 @@ export const PILLARS: Record<PillarKey, PillarDef> = {
   financas: { key: 'financas', name: 'Finanças', icon: 'wallet', path: '/pilares/financas' },
   estudos: { key: 'estudos', name: 'Estudos', icon: 'book-open', path: '/pilares/estudos' },
   espiritualidade: { key: 'espiritualidade', name: 'Espiritualidade', icon: 'moon-star', path: '/pilares/espiritualidade' },
-  saude: { key: 'saude', name: 'Saúde', icon: 'heart-pulse', path: '/pilares/saude' },
+  saude: { key: 'saude', name: 'Saúde', icon: 'heart', path: '/pilares/saude' },
   beleza: { key: 'beleza', name: 'Beleza', icon: 'sparkles', path: '/pilares/beleza' },
 }
 

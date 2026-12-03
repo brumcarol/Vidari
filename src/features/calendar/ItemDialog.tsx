@@ -130,7 +130,7 @@ export function ItemDialog({ target, onClose, onOpenDay }: { target: ItemTarget 
                 <Button variant="secondary" onClick={() => (asking === 'edit' ? setStep({ edit: 'day' }) : remove('day'))}>
                   Só este dia ({dayMonth(date)})
                 </Button>
-                <Button variant={asking === 'delete' ? 'danger' : 'primary'} onClick={() => (asking === 'edit' ? setStep({ edit: 'all' }) : remove('all'))}>
+                <Button variant={asking === 'delete' ? 'danger-solid' : 'primary'} onClick={() => (asking === 'edit' ? setStep({ edit: 'all' }) : remove('all'))}>
                   Todos
                 </Button>
                 <Button variant="ghost" onClick={() => setStep(null)}>

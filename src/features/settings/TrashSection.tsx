@@ -19,6 +19,7 @@ const TRASHABLE: { c: CollectionName; label: string; title: string; fallback?: s
   { c: 'spiritual_connections', label: 'Conexão espiritual', title: 'title', fallback: 'type' },
   { c: 'spiritual_types', label: 'Tipo de conexão', title: 'name' },
   { c: 'palettes', label: 'Paleta', title: 'name' },
+  { c: 'custom_ornaments', label: 'Ornamento', title: 'name' },
 ]
 
 type Item = { c: CollectionName; label: string; title: string; record: Record<string, unknown> & { id: string; deletedAt: string } }
@@ -75,7 +76,7 @@ export function TrashSection() {
             Cancelar
           </Button>
           <Button
-            variant="strong"
+            variant="danger-solid"
             onClick={async () => {
               if (!confirm) return
               await getAdapter().purge(confirm.c, confirm.record.id)

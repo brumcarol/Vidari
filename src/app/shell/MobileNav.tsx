@@ -3,13 +3,15 @@ import { Link } from '@tanstack/react-router'
 import { Menu, X } from 'lucide-react'
 import { DEFAULT_MOBILE_SHORTCUTS, pageByKey } from '@/config/navigation'
 import { Icon } from '@/design-system/icons/Icon'
+import { usePageIcon } from '@/design-system/theme/decor'
 import { useUI } from '../ui-store'
 import { Sidebar } from './Sidebar'
 
-/** Celular: barra inferior com 4 atalhos + botão Menu que abre todos os grupos. */
+/** Celular: barra inferior com 4 atalhos + botão Menu que abre o mesmo menu numa gaveta. */
 export function MobileNav() {
   const { mobileMenuOpen, setMobileMenu } = useUI()
   const shortcuts = DEFAULT_MOBILE_SHORTCUTS.map(pageByKey).filter((p) => !!p)
+  const iconOf = usePageIcon()
   return (
     <>
       <nav
@@ -24,7 +26,7 @@ export function MobileNav() {
             activeOptions={{ exact: p.path === '/' }}
             className="flex min-h-12 flex-col items-center justify-center gap-0.5 rounded-md text-menu-ink no-underline data-[status=active]:text-strong"
           >
-            <Icon name={p.icon} className="h-5 w-5" />
+            <Icon name={iconOf(p)} className="h-5 w-5" />
             <span className="max-w-full truncate">{p.label === 'Dashboard' ? 'Início' : p.label}</span>
           </Link>
         ))}
@@ -36,12 +38,12 @@ export function MobileNav() {
       <RD.Root open={mobileMenuOpen} onOpenChange={setMobileMenu}>
         <RD.Portal>
           <RD.Overlay className="dialog-overlay" />
-          <RD.Content className="fixed inset-0 z-[51] flex flex-col bg-menu" aria-describedby={undefined}>
+          <RD.Content className="menu-drawer fixed inset-y-0 left-0 z-[51] flex w-[min(20rem,88vw)] flex-col" aria-describedby={undefined}>
             <RD.Title className="sr-only">Menu</RD.Title>
             <RD.Close className="icon-btn absolute right-3 top-3 z-10" aria-label="Fechar menu" style={{ top: 'max(0.75rem, env(safe-area-inset-top))' }}>
               <X className="h-5 w-5" />
             </RD.Close>
-            <Sidebar collapsed={false} onNavigate={() => setMobileMenu(false)} className="w-full pb-8 [&_.nav-item]:min-h-11 [&_.nav-item]:text-base" />
+            <Sidebar collapsed={false} onNavigate={() => setMobileMenu(false)} className="w-full pb-8 [&_.nav-item]:min-h-11" />
           </RD.Content>
         </RD.Portal>
       </RD.Root>

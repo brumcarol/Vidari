@@ -329,5 +329,44 @@ export function MoonStars({ level = 'subtle', className, ...p }: OrnProps) {
   )
 }
 
-export const ORNAMENTS = { sprig: Sprig, fern: Fern, blossom: Blossom, laurel: Laurel, stars: StarCluster, grimoire: Grimoire, key: OldKey, lattice: Lattice, moon: MoonStars, crystal: Crystal } as const
+/* ---------------------------------------------------------------------
+ * Ornamentos em linha dourada fina (aprovados em 03/12/2026).
+ * ------------------------------------------------------------------- */
+const line = (children: React.ReactNode) =>
+  function LineOrnament({ level = 'subtle', className, ...p }: OrnProps) {
+    return (
+      <svg viewBox="0 0 120 120" className={base(level, cn('text-ornament', className))} fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" {...p}>
+        {children}
+      </svg>
+    )
+  }
+
+export const LineMoonStars = line(<><path d="M74 18a42 42 0 1 0 30 72A34 34 0 1 1 74 18z" /><path d="M92 30l2 6 6 2-6 2-2 6-2-6-6-2 6-2z" /><path d="M100 58l1.2 3.6 3.6 1.2-3.6 1.2-1.2 3.6-1.2-3.6-3.6-1.2 3.6-1.2z" /><circle cx="82" cy="50" r="1.4" /></>)
+export const MysticEye = line(<><path d="M16 66c22-26 66-26 88 0-22 26-66 26-88 0z" /><circle cx="60" cy="66" r="14" /><circle cx="60" cy="66" r="5" /><path d="M60 24v12M38 30l6 10M82 30l-6 10M22 42l9 7M98 42l-9 7" /></>)
+export const Lavender = line(<><path d="M60 108C60 80 56 52 66 18" /><path d="M64 34c-8-2-10-8-8-12 6 0 9 5 8 12zM66 34c8-3 12 0 12 4-5 3-9 1-12-4zM63 50c-8-1-11-7-9-11 6 0 9 5 9 11zM64 50c8-3 12 0 12 4-5 3-9 1-12-4zM61 66c-8-1-11-7-9-11 6 0 9 5 9 11zM62 66c8-3 12 0 12 4-5 3-9 1-12-4z" /><path d="M60 108c-10-6-20-6-26-2M60 108c8-8 18-10 26-6" /></>)
+export const LineCandle = line(<><path d="M60 22c6 8 9 13 9 18a9 9 0 0 1-18 0c0-5 3-10 9-18z" /><path d="M60 34v10" /><path d="M46 52h28v50H46z" /><path d="M46 60c4 0 4 8 8 8s3-8 8-8" /><path d="M36 104h48" /><circle cx="60" cy="38" r="22" strokeDasharray="2 5" /></>)
+export const Crystals = line(<><path d="M60 14l14 22-6 60H52l-6-60z" /><path d="M46 36h28M60 14v82" /><path d="M38 46l10 14-4 36h-8l-8-34z" /><path d="M82 46l-10 14 4 36h8l8-34z" /><path d="M24 98h72" /></>)
+export const Moth = line(<><path d="M60 40v46" /><path d="M60 46C48 24 20 22 18 40s20 28 42 14z" /><path d="M60 46c12-22 40-24 42-6s-20 28-42 14z" /><path d="M60 62c-12 2-30 10-28 24s20 8 28-6zM60 62c12 2 30 10 28 24s-20 8-28-6z" /><path d="M60 40c-2-8-8-14-12-16M60 40c2-8 8-14 12-16" /><circle cx="34" cy="38" r="4" /><circle cx="86" cy="38" r="4" /></>)
+export const Lotus = line(<><path d="M60 92C46 76 46 50 60 28c14 22 14 48 0 64z" /><path d="M60 92C40 86 28 66 32 46c14 8 24 26 28 46zM60 92c20-6 32-26 28-46-14 8-24 26-28 46z" /><path d="M60 92c-20 2-38-8-46-22 16-4 34 4 46 22zM60 92c20 2 38-8 46-22-16-4-34 4-46 22z" /><path d="M30 100h60" /></>)
+export const SunMoon = line(<><circle cx="60" cy="60" r="24" /><path d="M66 40a20 20 0 1 0 0 40 24 24 0 0 1 0-40z" /><path d="M60 14v12M60 94v12M14 60h12M94 60h12M27 27l9 9M84 84l9 9M27 93l9-9M84 36l9-9" /></>)
+export const TarotCard = line(<><rect x="32" y="14" width="56" height="92" rx="6" /><rect x="38" y="20" width="44" height="80" rx="3" /><path d="M60 40l5 12 13 1-10 8 3 13-11-7-11 7 3-13-10-8 13-1z" /><path d="M48 88h24" /></>)
+export const LineConstellation = line(<><path d="M20 82l22-26 24 8 18-30 18 10" /><circle cx="20" cy="82" r="3" /><circle cx="42" cy="56" r="4" /><circle cx="66" cy="64" r="3" /><circle cx="84" cy="34" r="5" /><circle cx="102" cy="44" r="3" /><path d="M30 26l1.5 4 4 1.5-4 1.5-1.5 4-1.5-4-4-1.5 4-1.5z" /></>)
+export const CompassRose = line(<><circle cx="60" cy="60" r="40" /><circle cx="60" cy="60" r="30" strokeDasharray="1 4" /><path d="M60 20v80M20 60h80" /><path d="M60 30l6 24 24 6-24 6-6 24-6-24-24-6 24-6z" /></>)
+
+export const ORNAMENTS = {
+  sprig: Sprig, fern: Fern, blossom: Blossom, laurel: Laurel, stars: StarCluster, grimoire: Grimoire, key: OldKey, lattice: Lattice, moon: MoonStars, crystal: Crystal,
+  'lua-estrelas': LineMoonStars, 'olho-mistico': MysticEye, lavanda: Lavender, vela: LineCandle, cristais: Crystals, mariposa: Moth, lotus: Lotus,
+  'sol-lua': SunMoon, taro: TarotCard, constelacao: LineConstellation, 'rosa-dos-ventos': CompassRose, crescente: Crescent, 'lua-tripla': TripleMoon,
+} as const
 export type OrnamentName = keyof typeof ORNAMENTS
+
+/** Catálogo para escolher em Personalizar › Ornamentos (novos primeiro). */
+export const ORNAMENT_CATALOG: { id: OrnamentName; label: string; square?: boolean }[] = [
+  { id: 'lua-estrelas', label: 'Lua e estrelas', square: true }, { id: 'olho-mistico', label: 'Olho místico', square: true }, { id: 'lavanda', label: 'Lavanda', square: true },
+  { id: 'vela', label: 'Vela', square: true }, { id: 'cristais', label: 'Cristais', square: true }, { id: 'mariposa', label: 'Mariposa', square: true }, { id: 'lotus', label: 'Lótus', square: true },
+  { id: 'sol-lua', label: 'Sol e Lua', square: true }, { id: 'taro', label: 'Carta de tarô', square: true }, { id: 'constelacao', label: 'Constelação', square: true },
+  { id: 'rosa-dos-ventos', label: 'Rosa dos ventos', square: true },
+  { id: 'sprig', label: 'Raminho' }, { id: 'fern', label: 'Samambaia' }, { id: 'blossom', label: 'Flor' }, { id: 'laurel', label: 'Louros' }, { id: 'stars', label: 'Estrelas' },
+  { id: 'moon', label: 'Lua com estrelas (faixa)' }, { id: 'grimoire', label: 'Grimório' }, { id: 'key', label: 'Chave antiga' }, { id: 'lattice', label: 'Treliça' },
+  { id: 'crystal', label: 'Cristal' }, { id: 'crescente', label: 'Lua crescente', square: true }, { id: 'lua-tripla', label: 'Lua tripla' },
+]

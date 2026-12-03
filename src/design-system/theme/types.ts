@@ -32,3 +32,13 @@ export interface SaveConflict {
   pageKey: string
   keys: string[]
 }
+
+/** Ornamento enviado por ela (PNG ou SVG guardado como data URL). */
+export interface CustomOrnament {
+  id: string
+  name: string
+  dataUrl: string
+  createdAt: string
+  updatedAt: string
+  deletedAt?: string | null
+}

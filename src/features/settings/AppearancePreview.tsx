@@ -1,6 +1,6 @@
 import { useLayoutEffect, useRef } from 'react'
 import { Button, Card, Checkbox, ItemRow, PillarTag, StatusBadge } from '@/design-system/components'
-import { Icon } from '@/design-system/icons/Icon'
+import { DuoIcon } from '@/design-system/icons/Icon'
 import { Pentagram, StarGlyph } from '@/design-system/icons/ornaments'
 import { applyTokens } from '@/design-system/theme/engine'
 import { ensureFontLoaded } from '@/design-system/tokens/fonts'
@@ -25,17 +25,17 @@ export function AppearancePreview({ tokens }: { tokens: TokenValues }) {
       aria-label="Prévia da aparência"
     >
       <div className="grid grid-cols-[8.5rem_minmax(0,1fr)] max-[420px]:grid-cols-1">
-        <div className="flex flex-col gap-0.5 bg-menu p-2.5 text-[0.75rem] text-menu-ink max-[420px]:hidden">
+        <div className="menu-a flex flex-col gap-0.5 p-2.5 text-[0.75rem] text-menu-ink max-[420px]:hidden">
           <div className="mb-2 flex items-center gap-1.5 text-ink">
             <Pentagram className="h-4 w-4" />
             <span className="font-display text-base font-bold tracking-[0.12em]">VIDARI</span>
           </div>
-          <span className="nav-item active !text-[0.75rem]">
-            <Icon name="layout-dashboard" className="h-3.5 w-3.5" />
+          <span className="nav-item active !min-h-0 !gap-1.5 !py-0.5 !pl-0.5 !text-[0.75rem]">
+            <DuoIcon name="layout-grid" size="sm" />
             Dashboard
           </span>
-          <span className="nav-item !text-[0.75rem]">
-            <Icon name="calendar" className="h-3.5 w-3.5" />
+          <span className="nav-item !min-h-0 !gap-1.5 !py-0.5 !pl-0.5 !text-[0.75rem]">
+            <DuoIcon name="calendar" size="sm" />
             Calendário
           </span>
           <div className="flex items-center gap-1 px-1 pt-2 text-[0.6875rem]">
@@ -43,10 +43,9 @@ export function AppearancePreview({ tokens }: { tokens: TokenValues }) {
             Pilares
           </div>
           {pillarList().map((p) => (
-            <span key={p.key} className="nav-item !py-1 !text-[0.75rem]">
-              <Icon name={p.icon} className="h-3.5 w-3.5" />
-              {p.name}
-              <span className="ml-auto h-1.5 w-1.5 rounded-full" style={{ background: pillarVar(p.key) }} />
+            <span key={p.key} className="nav-item !min-h-0 !gap-1.5 !py-0.5 !pl-0.5 !text-[0.75rem]">
+              <DuoIcon name={p.icon} color={pillarVar(p.key)} size="sm" />
+              <span className="truncate">{p.name}</span>
             </span>
           ))}
         </div>

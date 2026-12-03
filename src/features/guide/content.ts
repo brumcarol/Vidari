@@ -32,6 +32,8 @@ export const GENERAL_TOPICS: GuideTopic[] = [
       'Paletas prontas mudam fundo, textos, menu e cards, mas nunca as cores dos pilares e dos status. Há paletas claras e escuras; nas escuras, as cores dos pilares e dos status ficam um pouco mais claras para continuar fáceis de ler (o color code é o mesmo).',
       'Automático (no topo das Paletas): uma paleta clara de dia (6h às 18h) e uma escura à noite, no horário de Brasília. Você escolhe as duas, inclusive entre as suas. Vale para todas as páginas; aplicar outra paleta para todas as páginas desliga o automático.',
       'Em Tipografia, a fonte dos títulos e a do texto são escolhidas separadas, cada uma com a sua lista de fontes clássicas e fáceis de ler.',
+      'Em Ícones, toque numa página para trocar o ícone dela (no menu e no cabeçalho). Muda na hora; “Voltar ao padrão” desfaz.',
+      'Em Ornamentos, escolha o ornamento do topo e o da página vazia de cada página, entre os ornamentos em linha dourada ou os seus. “Adicionar o seu” aceita uma imagem PNG ou SVG do aparelho, de até 400 KB.',
       'Em Minhas paletas você cria uma paleta a partir de uma foto (por exemplo, uma paleta do Pinterest: baixe ou copie a imagem e escolha ou cole aqui) ou salva as cores atuais com um nome, e depois pode editar, duplicar ou excluir. Para aplicar, escolha a paleta e use “Aplicar…”: em todas as páginas ou só nas que quiser.',
     ],
   },
@@ -51,7 +53,9 @@ export const GENERAL_TOPICS: GuideTopic[] = [
     id: 'dashboard',
     title: 'Dashboard',
     body: [
-      'No topo ficam a data e a fase da Lua de hoje, com a porcentagem iluminada. Toque na Lua para ver os detalhes e as próximas fases.',
+      'No topo ficam a data, a saudação (Bom dia das 5h às 12h, Boa tarde das 12h às 18h, Boa noite das 18h às 5h) e um relógio grande no horário de Brasília. O relógio pode ser escondido em Configurações › Aparência › Componentes.',
+      'Logo abaixo, a faixa da Lua mostra a fase de hoje, a porcentagem iluminada e a próxima fase principal (ex.: “nova em 8/12”). Toque nela para ver os detalhes e as próximas fases.',
+      'Ao lado da Lua fica uma vela acesa: tocar nela abre o registro da conexão espiritual.',
       'Logo abaixo, os números do dia: rotina, agenda, pendências, casa, beleza, hábitos e conexões espirituais. Toque em um número para abrir a página dele.',
       'O botão + no número de conexão espiritual registra uma oração, meditação, ritual, leitura de tarô ou qualquer outra prática. Você pode criar novos tipos. O histórico fica na área de Espiritualidade.',
       'Os blocos mostram rotina (com o filtro Espiritual), hábitos, agenda, pendências (filtros Hoje, Semana, Mês e Atrasadas), casa, beleza, metas e projetos, mini calendário e os atalhos dos Pilares da vida. Blocos da mesma linha ficam sempre com a mesma altura.',
@@ -124,8 +128,11 @@ export const GENERAL_TOPICS: GuideTopic[] = [
     title: 'Navegação no computador, tablet e celular',
     body: [
       'No computador, o menu lateral fica expandido e pode ser recolhido para mostrar só os ícones.',
+      'Cada grupo do menu abre e fecha na setinha, e o menu lembra como você deixou neste aparelho.',
+      'Espiritualidade tem as subpáginas Bruxaria, Pombagira, Calendário espiritual e Conexão espiritual (em construção). Com o menu recolhido, passe o mouse ou toque no ícone da Espiritualidade para ver as subpáginas ao lado.',
+      'Cada página tem um ícone duotom: na cor do pilar nas páginas de pilar e na cor principal da paleta nas outras.',
       'No tablet, o menu começa recolhido e pode ser expandido pelo botão no topo.',
-      'No celular, a barra inferior traz Início, Calendário, Pendências e Hábitos, e o botão Menu abre todas as páginas.',
+      'No celular, a barra inferior traz Início, Calendário, Pendências e Hábitos, e o botão Menu abre o mesmo menu numa gaveta.',
     ],
   },
   {

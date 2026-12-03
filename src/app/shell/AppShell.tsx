@@ -8,6 +8,7 @@ import { ThemeApplier } from './ThemeApplier'
 import { DevModeBanner } from './DevModeBanner'
 import { SaveStatus } from './SaveStatus'
 import { Toaster } from '@/design-system/components/Toaster'
+import { PageKeyContext } from '@/design-system/icons/OrnamentView'
 
 /**
  * Estrutura geral:
@@ -33,7 +34,7 @@ export function AppShell() {
         Pular para o conteúdo
       </a>
       {isTablet && (
-        <aside className="sticky top-0 h-dvh shrink-0 border-r border-line">
+        <aside className="sticky top-0 z-[35] h-dvh shrink-0 border-r border-line">
           <Sidebar collapsed={collapsed} onToggle={onToggle} />
         </aside>
       )}
@@ -45,7 +46,9 @@ export function AppShell() {
           </div>
         </div>
         <main id="conteudo" className="flex-1 pb-24 tablet:pb-0" data-page={pageKey ?? undefined}>
-          <Outlet />
+          <PageKeyContext.Provider value={pageKey}>
+            <Outlet />
+          </PageKeyContext.Provider>
         </main>
       </div>
       {!isTablet && <MobileNav />}

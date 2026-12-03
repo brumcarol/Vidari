@@ -5,8 +5,14 @@ import { persist, createJSONStorage } from 'zustand/middleware'
 interface UIState {
   sidebarCollapsed: boolean
   mobileMenuOpen: boolean
+  /** grupos do menu fechados (setinha) */
+  closedGroups: string[]
+  /** páginas com subpáginas recolhidas no menu */
+  closedSubs: string[]
   toggleSidebar: () => void
   setMobileMenu: (open: boolean) => void
+  toggleGroup: (key: string) => void
+  toggleSubs: (key: string) => void
 }
 
 const safeStorage = createJSONStorage(() => {
@@ -17,14 +23,20 @@ const safeStorage = createJSONStorage(() => {
   }
 })
 
+const flip = (list: string[], key: string) => (list.includes(key) ? list.filter((k) => k !== key) : [...list, key])
+
 export const useUI = create<UIState>()(
   persist(
     (set) => ({
       sidebarCollapsed: false,
       mobileMenuOpen: false,
+      closedGroups: [],
+      closedSubs: [],
       toggleSidebar: () => set((s) => ({ sidebarCollapsed: !s.sidebarCollapsed })),
       setMobileMenu: (open) => set({ mobileMenuOpen: open }),
+      toggleGroup: (key) => set((s) => ({ closedGroups: flip(s.closedGroups, key) })),
+      toggleSubs: (key) => set((s) => ({ closedSubs: flip(s.closedSubs, key) })),
     }),
-    { name: 'vidari:ui', storage: safeStorage, partialize: (s) => ({ sidebarCollapsed: s.sidebarCollapsed }) },
+    { name: 'vidari:ui', storage: safeStorage, partialize: (s) => ({ sidebarCollapsed: s.sidebarCollapsed, closedGroups: s.closedGroups, closedSubs: s.closedSubs }) },
   ),
 )

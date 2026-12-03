@@ -132,5 +132,14 @@ Guardado na camada global de aparência (`scheme.auto`, `scheme.day`, `scheme.ni
 ## D43 — Fontes por papel
 Cada fonte tem `role` (título ou texto); cada seletor mostra só as do seu papel, mais a fonte escolhida hoje se for de outra lista. Todas pelo fontsource, carregadas sob demanda.
 
+## D44 — Botões estilo B a partir da paleta
+Os degradês da prévia (#c96aa0→#9c3570→#7a1f52 etc.) viram misturas da cor principal, da cor forte e da superfície, para acompanhar qualquer paleta (inclusive as escuras). `danger-solid` é o perigo principal das confirmações. O token "Estilo dos botões" (suave/contorno) continua valendo.
+
+## D45 — Menu, subpáginas e enfeites por página
+Subpáginas usam `parent` em `navigation.ts` (rota própria, fora da lista do grupo). Grupos e subpáginas recolhidos ficam no aparelho (`vidari:ui`), como o menu recolhido. Ícone e ornamentos de cada página ficam na camada global de aparência (`icon.<página>`, `ornament.header.<página>`, `ornament.empty.<página>`; vazio = padrão; `none` = nenhum) e valem na hora, sem "Aplicar…". O relógio do Dashboard é um token (`dashboard.clock`) e segue o fluxo normal de aplicar.
+
+## D46 — Ornamentos próprios
+Tabela `custom_ornaments` com a imagem como data URL base64 (PNG ou SVG, até ~400 KB; o banco recusa outros formatos). São mostrados sempre com `<img>`, então um SVG não executa código. Excluir vai para a Lixeira.
+
 ## Pedidos anotados para depois
 - Espiritualidade: escolher uma cor para cada fase da Lua (nova, crescente, cheia, minguante), usada no Calendário e no mini calendário do Dashboard.

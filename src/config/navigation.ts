@@ -18,6 +18,10 @@ export interface PageDef {
   summary: string
   /** 'ready' = funcional; 'planned' = estrutura pronta, aguardando especificação */
   stage: 'ready' | 'planned'
+  /** subpágina: chave da página-mãe (aparece dentro dela no menu) */
+  parent?: string
+  /** mostra "em construção" no menu */
+  construction?: boolean
 }
 
 export const NAV_GROUPS: { key: NavGroupKey; label: string }[] = [
@@ -28,12 +32,12 @@ export const NAV_GROUPS: { key: NavGroupKey; label: string }[] = [
 ]
 
 export const PAGES: PageDef[] = [
-  { key: 'dashboard', path: '/', label: 'Dashboard', icon: 'layout-dashboard', group: 'organizacao', stage: 'ready', summary: 'Centro de comando: o que está acontecendo hoje na sua vida.' },
+  { key: 'dashboard', path: '/', label: 'Dashboard', icon: 'layout-grid', group: 'organizacao', stage: 'ready', summary: 'Centro de comando: o que está acontecendo hoje na sua vida.' },
   { key: 'inbox', path: '/caixa-de-entrada', label: 'Caixa de entrada', icon: 'inbox', group: 'organizacao', stage: 'ready', summary: 'Captura rápida de tudo que ainda vai ser organizado.' },
   { key: 'calendario', path: '/calendario', label: 'Calendário', icon: 'calendar', group: 'organizacao', stage: 'ready', summary: 'Visão mensal, semanal e diária de tudo: compromissos, tarefas das páginas, rotina e fases da Lua.' },
   { key: 'rotina', path: '/rotina', label: 'Rotina', icon: 'sun', group: 'organizacao', stage: 'ready', summary: 'O que você faz todo dia, toda semana e todo mês, com check de cada vez.' },
   { key: 'habitos', path: '/habitos', label: 'Hábitos', icon: 'repeat', group: 'organizacao', stage: 'ready', summary: 'Hábitos diários, semanais e mensais, com check do dia e a evolução de cada um.' },
-  { key: 'pendencias', path: '/pendencias', label: 'Pendências', icon: 'list-todo', group: 'organizacao', stage: 'ready', summary: 'Tudo o que precisa ser feito, de todas as páginas: lista, tabela, kanban e mais.' },
+  { key: 'pendencias', path: '/pendencias', label: 'Pendências', icon: 'list-checks', group: 'organizacao', stage: 'ready', summary: 'Tudo o que precisa ser feito, de todas as páginas: lista, tabela, kanban e mais.' },
   { key: 'casa', path: '/casa', label: 'Casa', icon: 'house', group: 'organizacao', stage: 'planned', summary: 'Tarefas e cuidados da casa.' },
   { key: 'metas', path: '/metas-e-projetos', label: 'Metas e projetos', icon: 'target', group: 'organizacao', stage: 'planned', summary: 'Metas, projetos e o progresso de cada um.' },
   { key: 'mercado', path: '/mercado-e-cardapio', label: 'Mercado e cardápio', icon: 'shopping-basket', group: 'organizacao', stage: 'planned', summary: 'Lista de compras e planejamento de refeições.' },
@@ -47,19 +51,25 @@ export const PAGES: PageDef[] = [
   { key: 'generos', path: '/generos', label: 'Gêneros', icon: 'tags', group: 'interesses', stage: 'planned', summary: 'Gêneros que organizam livros, filmes e interesses.' },
 
   { key: 'financas', path: '/pilares/financas', label: 'Finanças', icon: 'wallet', group: 'pilares', pillar: 'financas', stage: 'planned', summary: 'Pilar Finanças: dinheiro, orçamento e metas financeiras.' },
-  { key: 'saude', path: '/pilares/saude', label: 'Saúde', icon: 'heart-pulse', group: 'pilares', pillar: 'saude', stage: 'planned', summary: 'Pilar Saúde: corpo, consultas e bem-estar.' },
+  { key: 'saude', path: '/pilares/saude', label: 'Saúde', icon: 'heart', group: 'pilares', pillar: 'saude', stage: 'planned', summary: 'Pilar Saúde: corpo, consultas e bem-estar.' },
   { key: 'estudos', path: '/pilares/estudos', label: 'Estudos', icon: 'book-open', group: 'pilares', pillar: 'estudos', stage: 'planned', summary: 'Pilar Estudos: cursos, leituras e aprendizados.' },
   { key: 'espiritualidade', path: '/pilares/espiritualidade', label: 'Espiritualidade', icon: 'moon-star', group: 'pilares', pillar: 'espiritualidade', stage: 'planned', summary: 'Pilar Espiritualidade: práticas, rituais e fé.' },
+  { key: 'bruxaria', path: '/pilares/espiritualidade/bruxaria', label: 'Bruxaria', icon: 'cauldron', group: 'pilares', pillar: 'espiritualidade', parent: 'espiritualidade', construction: true, stage: 'planned', summary: 'Subpágina da Espiritualidade, em construção.' },
+  { key: 'pombagira', path: '/pilares/espiritualidade/pombagira', label: 'Pombagira', icon: 'rose', group: 'pilares', pillar: 'espiritualidade', parent: 'espiritualidade', construction: true, stage: 'planned', summary: 'Subpágina da Espiritualidade, em construção.' },
+  { key: 'calendario-espiritual', path: '/pilares/espiritualidade/calendario-espiritual', label: 'Calendário espiritual', icon: 'calendar-moon', group: 'pilares', pillar: 'espiritualidade', parent: 'espiritualidade', construction: true, stage: 'planned', summary: 'Subpágina da Espiritualidade, em construção.' },
+  { key: 'conexao-espiritual', path: '/pilares/espiritualidade/conexao-espiritual', label: 'Conexão espiritual', icon: 'candle', group: 'pilares', pillar: 'espiritualidade', parent: 'espiritualidade', construction: true, stage: 'planned', summary: 'Subpágina da Espiritualidade, em construção.' },
   { key: 'beleza', path: '/pilares/beleza', label: 'Beleza', icon: 'sparkles', group: 'pilares', pillar: 'beleza', stage: 'planned', summary: 'Pilar Beleza: cuidados e cronogramas.' },
 
   { key: 'cofre', path: '/cofre', label: 'Cofre de acesso', icon: 'key-round', group: 'sistema', stage: 'planned', summary: 'Senhas e dados de acesso, com criptografia no próprio dispositivo.' },
   { key: 'configuracoes', path: '/configuracoes', label: 'Configurações', icon: 'settings', group: 'sistema', stage: 'ready', summary: 'Aparência, região e dados.' },
   { key: 'guia', path: '/guia', label: 'Guia', icon: 'book-marked', group: 'sistema', stage: 'ready', summary: 'Como usar cada página do VIDARI.' },
-  { key: 'ajuda', path: '/ajuda', label: 'Ajuda', icon: 'circle-help', group: 'sistema', stage: 'ready', summary: 'Dúvidas frequentes e atalhos.' },
+  { key: 'ajuda', path: '/ajuda', label: 'Ajuda', icon: 'message-circle-question', group: 'sistema', stage: 'ready', summary: 'Dúvidas frequentes e atalhos.' },
 ]
 
 export const pageByKey = (key: string) => PAGES.find((p) => p.key === key)
-export const pagesInGroup = (g: NavGroupKey) => PAGES.filter((p) => p.group === g)
+/** Páginas de primeiro nível do grupo (as subpáginas ficam dentro da página-mãe). */
+export const pagesInGroup = (g: NavGroupKey) => PAGES.filter((p) => p.group === g && !p.parent)
+export const childrenOf = (key: string) => PAGES.filter((p) => p.parent === key)
 
 /** Atalhos padrão da barra inferior do celular (4 + botão Menu). */
 export const DEFAULT_MOBILE_SHORTCUTS = ['dashboard', 'calendario', 'pendencias', 'habitos']

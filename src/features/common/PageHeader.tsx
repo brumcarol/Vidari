@@ -1,8 +1,9 @@
 import type { ReactNode } from 'react'
-import type { PageDef } from '@/config/navigation'
-import { Icon } from '@/design-system/icons/Icon'
+import { pageByKey, type PageDef } from '@/config/navigation'
+import { DuoIcon } from '@/design-system/icons/Icon'
 import { Constellation, Crescent, Crystal, Grimoire, RoseIllustration, Sprig, TripleMoon } from '@/design-system/icons/ornaments'
-import { pillarVar } from '@/domain/pillars'
+import { NO_ORNAMENT, OrnamentView } from '@/design-system/icons/OrnamentView'
+import { DECOR, pageColor, useGlobalTokens, iconOf } from '@/design-system/theme/decor'
 
 /**
  * Cabeçalho compartilhado das páginas. A estrutura é a mesma, mas cada
@@ -22,8 +23,12 @@ const ORNAMENT_BY_PAGE: Record<string, ReactNode> = {
 }
 
 export function PageHeader({ page, children }: { page: PageDef; children?: ReactNode }) {
-  const accent = page.pillar ? pillarVar(page.pillar) : 'var(--v-ornament)'
-  const special = page.key === 'espiritualidade'
+  const accent = page.pillar ? pageColor(page) : 'var(--v-ornament)'
+  const tokens = useGlobalTokens()
+  // ornamento escolhido em Personalizar › Ornamentos (vazio = o padrão da página)
+  const chosen = tokens[DECOR.headerOrnament(page.key)]
+  const special = page.key === 'espiritualidade' && !chosen
+  const ornament = chosen ? (chosen === NO_ORNAMENT ? null : <OrnamentView value={chosen} className="h-24 w-28" />) : ORNAMENT_BY_PAGE[page.key]
   return (
     <header
       className={
@@ -36,14 +41,14 @@ export function PageHeader({ page, children }: { page: PageDef; children?: React
       <div className="relative mx-auto grid max-w-[1240px] items-center gap-6 px-4 py-8 tablet:grid-cols-[minmax(0,1fr)_auto] tablet:px-8 tablet:py-10">
         <div>
           <div className="mb-2 flex items-center gap-2 text-[0.8125rem] font-semibold" style={{ color: accent }}>
-            <Icon name={page.icon} className="h-4 w-4" />
-            {page.pillar ? 'Pilar da vida' : groupLabel(page.group)}
+            <DuoIcon name={iconOf(page, tokens)} color={pageColor(page)} size="sm" />
+            {page.parent ? (pageByKey(page.parent)?.label ?? 'Pilar da vida') : page.pillar ? 'Pilar da vida' : groupLabel(page.group)}
           </div>
           <h1 className="m-0 text-[clamp(2.25rem,5vw,3.25rem)] font-semibold leading-none tracking-[-0.01em]">{page.label}</h1>
           <p className="mb-0 mt-3 max-w-[60ch] text-muted">{page.summary}</p>
           {children}
         </div>
-        {ORNAMENT_BY_PAGE[page.key] && <div className={special ? 'h-48 w-full tablet:w-72' : 'hidden tablet:block'}>{ORNAMENT_BY_PAGE[page.key]}</div>}
+        {ornament && <div className={special ? 'h-48 w-full tablet:w-72' : 'hidden tablet:block'}>{ornament}</div>}
       </div>
       {page.pillar && <div className="h-[3px]" style={{ background: accent }} />}
     </header>

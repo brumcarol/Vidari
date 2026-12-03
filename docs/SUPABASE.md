@@ -9,6 +9,7 @@ O VIDARI já está pronto para o Supabase. Quando for a hora:
    - `supabase/migrations/20261205000000_eventos_visoes.sql` (compromissos que se repetem e visões do Calendário)
    - `supabase/migrations/20261206000000_calendario_pendencias_habitos.sql` (prioridade, repetição e visões das tarefas, conclusão das tarefas repetidas, frequência dos hábitos)
    - `supabase/migrations/20261207000000_rotina_excecoes.sql` (frequência da rotina, "só este dia", check dos compromissos)
+   - `supabase/migrations/20261208000000_ornamentos.sql` (ornamentos enviados por você)
 3. Em **Authentication › Providers**, mantenha **Email** ativo. Desative cadastros públicos depois de criar sua conta (uso individual).
 4. Em **Authentication › Users**, crie seu usuário.
 5. Em **Project Settings › API Keys**, copie a *Project URL* e a chave pública **publishable** (`sb_publishable_…`; em projetos antigos, *anon public*).

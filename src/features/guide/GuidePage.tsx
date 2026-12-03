@@ -2,11 +2,13 @@ import { Link } from '@tanstack/react-router'
 import { NAV_GROUPS, pageByKey, pagesInGroup } from '@/config/navigation'
 import { Card } from '@/design-system/components'
 import { Icon } from '@/design-system/icons/Icon'
+import { usePageIcon } from '@/design-system/theme/decor'
 import { Divider } from '@/design-system/icons/ornaments'
 import { PageHeader } from '../common/PageHeader'
 import { GENERAL_TOPICS } from './content'
 
 export function GuidePage() {
+  const iconOf = usePageIcon()
   return (
     <>
       <PageHeader page={pageByKey('guia')!} />
@@ -33,7 +35,7 @@ export function GuidePage() {
                 <ul className="m-0 list-none p-0 text-sm">
                   {pagesInGroup(g.key).map((p) => (
                     <li key={p.key} className="flex items-center gap-2 py-1">
-                      <Icon name={p.icon} className="h-3.5 w-3.5 text-muted" />
+                      <Icon name={iconOf(p)} className="h-3.5 w-3.5 text-muted" />
                       <Link to={p.path} className="text-ink no-underline hover:underline">
                         {p.label}
                       </Link>
