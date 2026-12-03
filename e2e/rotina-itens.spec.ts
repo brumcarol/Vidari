@@ -10,21 +10,20 @@ async function withDemo(page: Page, path: string) {
 }
 const todayBR = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' }).format(new Date())
 
-test('rotina no Calendário: check na diária, filtros e atividade "X vezes" nova', async ({ page }) => {
+test('rotina no Calendário: diária por período, check e atividade "X vezes" nova', async ({ page }) => {
   await withDemo(page, '/rotina')
   await expect(page).toHaveURL(/\/calendario\?visao=dia/)
-  const list = page.locator('section.card', { has: page.getByRole('heading', { name: 'O dia em lista' }) })
+  const list = page.getByRole('region', { name: 'O dia em lista' })
   const estudos = list.getByRole('checkbox', { name: 'Concluir: Estudos (exemplo)' })
   await estudos.click()
   await expect(estudos).toBeChecked()
   // a de "1 vez no mês" fica na diária até ser feita
   await expect(list.getByText('Cortar o cabelo (exemplo)')).toBeVisible()
 
-  // filtro espiritual
-  await page.getByRole('button', { name: 'Espiritual', exact: true }).click()
-  await expect(list.getByText('Momento espiritual (exemplo)')).toBeVisible()
-  await expect(list.getByText('Estudos (exemplo)')).toHaveCount(0)
-  await page.getByRole('button', { name: 'Tudo', exact: true }).click()
+  // a lista é dividida por período; o que não tem horário fica em "Sem horário" e os hábitos viram pílulas
+  await expect(list.getByRole('heading', { name: 'Manhã' })).toBeVisible()
+  await expect(list.getByRole('region', { name: 'Noite' }).getByText('Momento espiritual (exemplo)')).toBeVisible()
+  await expect(list.getByRole('region', { name: 'Hábitos de hoje' })).toBeVisible()
 
   // nova atividade "X vezes por semana", pelo + Novo
   await page.getByRole('button', { name: 'Novo', exact: true }).click()

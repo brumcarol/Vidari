@@ -218,7 +218,6 @@ export function PendingPage() {
                 onOpenMoon={setMoonAt}
                 onToggle={toggleItem}
                 onOpenItem={openItem}
-                onNewAt={() => setDraft({ dueDate: date })}
               />
             )}
             {view === 'timeline' && <TimelineView itemsOn={itemsOn} date={date} today={today} onDate={setDate} onOpenItem={openItem} onOpenDay={setOpenDay} empty="Nenhuma pendência com horário nesta semana." />}

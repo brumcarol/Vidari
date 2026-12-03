@@ -19,7 +19,8 @@ test('Calendário tudo junto: /rotina leva para a diária, sem abas Agenda e Rot
   await expect(page).toHaveURL(/\/calendario\?visao=dia/)
   await expect(page.getByRole('tab', { name: 'Diária' })).toHaveAttribute('aria-selected', 'true')
   await expect(page.getByRole('radio', { name: 'Agenda' })).toHaveCount(0)
-  for (const f of ['Tudo', 'Compromissos', 'Rotina', 'Espiritual']) await expect(page.getByRole('button', { name: f, exact: true })).toBeVisible()
+  // sem filtros: só Mensal, Semanal e Diária
+  for (const f of ['Tudo', 'Compromissos', 'Espiritual']) await expect(page.getByRole('button', { name: f, exact: true })).toHaveCount(0)
   await page.getByRole('button', { name: 'Novo', exact: true }).click()
   for (const m of ['Compromisso', 'Tarefa', 'Atividade da rotina']) await expect(page.getByRole('menuitem', { name: new RegExp(`^${m}`) })).toBeVisible()
   await page.keyboard.press('Escape')
@@ -107,7 +108,7 @@ test('vela apagada até haver prática espiritual no dia', async ({ page }) => {
   await withDemo(page)
   await expect(page.getByRole('button', { name: /vela apagada/ })).toBeVisible()
   await page.goto('/calendario?visao=dia')
-  const list = page.locator('section.card', { has: page.getByRole('heading', { name: 'O dia em lista' }) })
+  const list = page.getByRole('region', { name: 'O dia em lista' })
   await list.getByRole('checkbox', { name: 'Concluir: Momento espiritual (exemplo)' }).click()
   await page.goto('/')
   await expect(page.getByRole('button', { name: /vela acesa/ })).toBeVisible()

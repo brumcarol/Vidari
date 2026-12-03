@@ -138,3 +138,11 @@ Prévia aprovada: https://claude.ai/artifact/VHqbdegz7WaaYGrnm7jrvX
 - Sem migração nova.
 - Guia atualizado (Dashboard, Calendário, Rotina, Pendências, Hábitos).
 - Testes: 202 unitários/integração + 117 ponta a ponta nos 3 tamanhos.
+
+## Melhorias 2 — ajustes do Calendário ✔ (aprovados em 03/12/2026)
+Prévia aprovada (Jeito A): https://claude.ai/artifact/RaJgUGHxis4MAYShkpn88B
+- Saíram os filtros Tudo / Compromissos / Rotina / Espiritual. Ficam Mensal, Semanal e Diária, mais Visualizações, Mini rotinas e "+ Novo".
+- Visão Diária refeita como lista por período: sem a grade de horas, tudo numa lista só dividida em Manhã (até 12h), Tarde (12h–18h), Noite (18h em diante) e Sem horário (no fim). Em cima, etiquetas "x de y feitos", "N conflitos" e "livre Xh"; o item em conflito ganha a etiqueta "conflito". Rotina com passos abre e fecha ali mesmo; as etiquetas tracejadas e o check continuam. Os hábitos do dia vêm no fim, como pílulas com check. O início e o fim do seu dia (para o tempo livre) ficam numa linha no fim do card.
+- O que não tem horário aparece nas duas: na Semanal, no dia certo; na Diária, no grupo "Sem horário".
+- Saiu "toque num horário vazio para criar" (não há mais grade); para criar, use "+ Novo".
+- Sem migração nova.

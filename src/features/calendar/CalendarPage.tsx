@@ -5,7 +5,7 @@ import { ChevronDown, ListChecks, Plus } from 'lucide-react'
 import { pageByKey } from '@/config/navigation'
 import { useCollection } from '@/data/hooks'
 import { Button } from '@/design-system/components'
-import { calendarItemsOn, type CalendarData, type CalendarItem } from '@/domain/calendar'
+import { calendarItemsOn, type CalendarItem } from '@/domain/calendar'
 import type { RoutineBlock } from '@/domain/entities'
 import { leafKeys, stepTree } from '@/domain/mini-routines'
 import { useToggleRoutine } from '@/domain/day'
@@ -59,30 +59,6 @@ const DEFAULTS: CalView[] = ['month', 'week', 'day']
 const DAY_START = 7 * 60
 const DAY_END = 23 * 60
 
-type Filter = 'tudo' | 'compromissos' | 'rotina' | 'espiritual'
-const FILTERS: { value: Filter; label: string }[] = [
-  { value: 'tudo', label: 'Tudo' },
-  { value: 'compromissos', label: 'Compromissos' },
-  { value: 'rotina', label: 'Rotina' },
-  { value: 'espiritual', label: 'Espiritual' },
-]
-const SPIRIT = 'espiritualidade'
-
-/** Só o que o filtro pede: compromissos e tarefas; rotina e hábitos; ou o que é espiritual (de qualquer tipo). */
-function filterData(data: CalendarData, f: Filter): CalendarData {
-  if (f === 'compromissos') return { ...data, routine: [], habits: [] }
-  if (f === 'rotina') return { ...data, events: [], tasks: [] }
-  if (f === 'espiritual')
-    return {
-      ...data,
-      events: data.events.filter((e) => e.pillar === SPIRIT),
-      tasks: data.tasks.filter((t) => t.pillar === SPIRIT),
-      routine: data.routine.filter((b) => b.spiritual || b.pillar === SPIRIT),
-      habits: data.habits.filter((h) => h.pillar === SPIRIT),
-    }
-  return data
-}
-
 const byTime = (a: RoutineBlock, b: RoutineBlock) => (a.startTime ?? '99').localeCompare(b.startTime ?? '99') || a.position - b.position
 
 /**
@@ -105,10 +81,8 @@ export function CalendarPage() {
       replace: true,
     })
 
-  const { data: allData } = useCalendarData()
-  const [filter, setFilter] = useState<Filter>('tudo')
-  const data = useMemo(() => filterData(allData, filter), [allData, filter])
-  const toggle = useToggleCalendarItem(allData.tasks)
+  const { data } = useCalendarData()
+  const toggle = useToggleCalendarItem(data.tasks)
   const [taskDraft, setTaskDraft] = useState<TaskDraft | null>(null)
   const [routineDraft, setRoutineDraft] = useState<RoutineDraft | null>(null)
   const [editingBlock, setEditingBlock] = useState<RoutineBlock | null>(null)
@@ -160,13 +134,6 @@ export function CalendarPage() {
       <div className="mx-auto flex max-w-[1240px] flex-col gap-5 px-4 pb-32 pt-6 tablet:px-8 tablet:pb-24">
         <div className="page-toolbar">
           <ViewTabs label="Visão do calendário" options={OPTIONS} enabled={views.enabled} value={view} onChange={(v) => go({ view: v })} />
-          <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Filtrar o calendário">
-            {FILTERS.map((f) => (
-              <button key={f.value} type="button" className="chip" aria-pressed={filter === f.value} onClick={() => setFilter(f.value)}>
-                {f.label}
-              </button>
-            ))}
-          </div>
           <div className="ml-auto flex flex-wrap items-center gap-2">
             <ViewsMenu pageLabel="Calendário" options={OPTIONS} enabled={views.enabled} onToggle={views.toggle} />
             <Button size="sm" variant="secondary" onClick={() => setMinisOpen(true)}>
@@ -174,8 +141,8 @@ export function CalendarPage() {
             </Button>
             <NewMenu
               onEvent={() => setDraft({ date: newDate })}
-              onTask={() => setTaskDraft({ dueDate: newDate, ...(filter === 'espiritual' ? { pillar: SPIRIT } : {}) })}
-              onRoutine={() => setRoutineDraft({ frequency: view === 'month' ? 'mensal' : view === 'week' ? 'semanal' : 'diario', spiritual: filter === 'espiritual' })}
+              onTask={() => setTaskDraft({ dueDate: newDate })}
+              onRoutine={() => setRoutineDraft({ frequency: view === 'month' ? 'mensal' : view === 'week' ? 'semanal' : 'diario' })}
             />
           </div>
         </div>
@@ -194,7 +161,6 @@ export function CalendarPage() {
             onOpenMoon={setMoonAt}
             onToggle={toggle}
             onOpenItem={openItem}
-            onNewAt={(t) => setDraft({ date, startTime: t })}
           />
         )}
         {view === 'timeline' && <TimelineView itemsOn={itemsOn} date={date} today={today} onDate={(d) => go({ date: d })} onOpenItem={openItem} onOpenDay={setOpenDay} />}
@@ -225,9 +191,9 @@ export function CalendarPage() {
             />
           </section>
         )}
-        {view === 'list' && filter !== 'rotina' && <EventsListView events={data.events} today={today} onOpen={(e, d) => setTarget({ kind: 'event', id: e.id, date: d })} />}
-        {view === 'table' && filter !== 'rotina' && <EventsTableView events={data.events} today={today} onOpen={(e, d) => setTarget({ kind: 'event', id: e.id, date: d })} />}
-        {(view === 'list' || view === 'table') && filter !== 'compromissos' && routineBlocks.length > 0 && (
+        {view === 'list' && <EventsListView events={data.events} today={today} onOpen={(e, d) => setTarget({ kind: 'event', id: e.id, date: d })} />}
+        {view === 'table' && <EventsTableView events={data.events} today={today} onOpen={(e, d) => setTarget({ kind: 'event', id: e.id, date: d })} />}
+        {(view === 'list' || view === 'table') && routineBlocks.length > 0 && (
           <>
             <h2 className="m-0 font-display text-2xl font-semibold">Rotina</h2>
             {view === 'list' ? (

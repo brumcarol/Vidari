@@ -59,7 +59,7 @@ Ordem combinada: Parte 4 (feita), 3 (feita), 5 (feita). Depois delas: as página
 ## Melhorias ✔ FEITAS (ver CHANGELOG)
 Prévia aprovada: https://claude.ai/artifact/3ZGM1rKev7gKhCGEuvLgXL
 
-## Melhorias 2 ✔ FEITAS (ver CHANGELOG)
+## Melhorias 2 ✔ FEITAS (ver CHANGELOG), com os ajustes do Calendário (sem filtros, Diária em lista por período)
 Prévia aprovada: https://claude.ai/artifact/VHqbdegz7WaaYGrnm7jrvX
 
 ## Próximo

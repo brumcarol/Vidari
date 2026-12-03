@@ -13,8 +13,10 @@ test('calendário: visão diária com conflito, mensal com fases da Lua e escolh
   await withDemo(page, '/calendario?visao=dia')
   await expect(page.getByRole('tab', { name: 'Diária' })).toHaveAttribute('aria-selected', 'true')
   // a aula (9:30–11:00) e a reunião (10:30–11:30) se sobrepõem
-  await expect(page.getByRole('alert').filter({ hasText: 'Reunião do projeto (exemplo)' })).toBeVisible()
-  await expect(page.getByRole('heading', { name: 'Resumo do dia' })).toBeVisible()
+  const day = page.getByRole('region', { name: 'O dia em lista' })
+  await expect(day.getByRole('list', { name: 'Resumo do dia' })).toContainText(/\d+ conflitos?/)
+  await expect(day.locator('.day-list-item').filter({ has: page.getByRole('button', { name: 'Reunião do projeto (exemplo)', exact: true }) })).toContainText('conflito com Aula')
+  await expect(day.getByRole('list', { name: 'Resumo do dia' })).toContainText(/livre/)
 
   await page.getByRole('tab', { name: 'Mensal' }).click()
   // o dia exato de cada fase principal é anunciado no próprio dia, com o horário
