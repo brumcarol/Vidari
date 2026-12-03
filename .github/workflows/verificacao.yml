@@ -1,0 +1,37 @@
+name: Verificação
+
+# Roda em toda proposta de mudança (pull request) e em todo envio para a main.
+# Não usa nenhuma chave: os testes de interface rodam no modo local temporário.
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: verificacao-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verificar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - name: Tipos
+        run: npm run typecheck
+      - name: Padrões de código
+        run: npm run lint
+      - name: Testes unitários
+        run: npm test
+      - name: Navegador para testes
+        run: npx playwright install --with-deps chromium
+      - name: Testes de interface (computador, tablet, celular)
+        run: npx playwright test --trace off
