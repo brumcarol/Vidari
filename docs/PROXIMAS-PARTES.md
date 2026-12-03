@@ -71,7 +71,11 @@ Prévia aprovada: https://claude.ai/artifact/VHqbdegz7WaaYGrnm7jrvX
 ## Próximas páginas — pedidos de 03/12/2026 (AINDA PRECISAM DE PRÉVIA)
 Anotados como ela pediu. Cada página: prévia visual → aprovação → implementar.
 - Títulos das páginas do mesmo tamanho da página principal (feito, vale para as novas também).
-- Casa: dividida em 2 subpáginas. A Casa principal tem um resumo, botões para as 2 subpáginas e uma tabela do Wishlist filtrada só nas coisas da casa.
+- Casa ✔ PRÉVIA APROVADA (https://claude.ai/artifact/AFiKys3f7mXatiYcrmUHpQ), com estes ajustes pedidos por ela:
+  - Catálogo de cômodos e Rotina da casa aparecem no menu lateral, como subpáginas da Casa.
+  - No Catálogo, os cômodos também se editam (nome, ícone, excluir).
+  - Em cada tarefa do Catálogo dá para editar quando é feita: semanal = o dia da semana; mensal = o dia do mês; todo dia = horário ou período (manhã, tarde, noite).
+- Casa (pedido original): dividida em 2 subpáginas. A Casa principal tem um resumo, botões para as 2 subpáginas e uma tabela do Wishlist filtrada só nas coisas da casa.
   - Catálogo de cômodos: todos os cômodos e o que fazer em cada um por dia, semana e mês. Cada tarefa tem descrição, produtos usados, frequência e outras informações úteis.
   - Rotina da casa: pega as tarefas do catálogo e coloca na rotina; aparecem no Calendário geral e nas visões Diária, Semanal e Mensal da própria Rotina da casa.
 - Metas e projetos: bem integrada com todas as outras páginas. Ela pediu sugestão.
