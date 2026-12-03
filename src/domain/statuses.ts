@@ -30,13 +30,14 @@ export const statusVar = (key: DisplayStatus) => `var(--v-status-${key.replace('
 
 /**
  * Status exibido: se o item tem prazo vencido e não está finalizado
- * nem pausado, aparece como "atrasado".
+ * nem pausado, aparece como "atrasado". Tarefas que se repetem nunca
+ * ficam atrasadas: o prazo delas é só a data em que a repetição começa.
  */
 export function effectiveStatus(
-  item: { status: StoredStatus; dueDate?: string | null },
+  item: { status: StoredStatus; dueDate?: string | null; recurrence?: string | null },
   todayISO: string,
 ): DisplayStatus {
   const def = STATUSES[item.status]
-  if (!def.closed && item.status !== 'pausado' && item.dueDate && item.dueDate < todayISO) return 'atrasado'
+  if (!def.closed && item.status !== 'pausado' && !item.recurrence && item.dueDate && item.dueDate < todayISO) return 'atrasado'
   return item.status
 }

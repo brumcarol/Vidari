@@ -1,0 +1,77 @@
+import { expect, test, type Page } from '@playwright/test'
+
+/** Calendário, Pendências e Hábitos no modo local, com os exemplos de demonstração. */
+async function withDemo(page: Page, path: string) {
+  await page.goto('/configuracoes?secao=dados')
+  await page.getByRole('button', { name: 'Carregar exemplos' }).click()
+  await page.getByRole('button', { name: 'Apagar exemplos' }).waitFor()
+  await page.goto(path)
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+}
+
+test('calendário: visão diária com conflito, mensal com fases da Lua e escolha de visualizações', async ({ page }) => {
+  await withDemo(page, '/calendario?visao=dia')
+  await expect(page.getByRole('tab', { name: 'Diária' })).toHaveAttribute('aria-selected', 'true')
+  // a aula (9:30–11:00) e a reunião (10:30–11:30) se sobrepõem
+  await expect(page.getByRole('alert').filter({ hasText: 'Reunião do projeto (exemplo)' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Resumo do dia' })).toBeVisible()
+
+  await page.getByRole('tab', { name: 'Mensal' }).click()
+  await expect(page.getByRole('heading', { name: 'Fases da Lua no mês' })).toBeVisible()
+  // o 1º dia de cada fase é anunciado no próprio dia
+  expect(await page.getByRole('button', { name: /, começa / }).count()).toBeGreaterThan(0)
+
+  await page.getByRole('button', { name: 'Escolher as visualizações desta página' }).click()
+  await page.getByRole('checkbox', { name: 'Semanal' }).uncheck()
+  await page.keyboard.press('Escape')
+  await expect(page.getByRole('tab', { name: 'Semanal' })).toHaveCount(0)
+  await page.reload()
+  await expect(page.getByRole('tab', { name: 'Mensal' })).toBeVisible()
+  await expect(page.getByRole('tab', { name: 'Semanal' })).toHaveCount(0)
+})
+
+test('pendências: lista do dia, tabela editável e kanban', async ({ page }) => {
+  await withDemo(page, '/pendencias')
+  await expect(page.getByRole('tab', { name: 'Lista' })).toHaveAttribute('aria-selected', 'true')
+  const conta = page.getByRole('checkbox', { name: 'Concluir: Pagar conta de luz (exemplo)' })
+  await expect(conta).not.toBeChecked()
+  await conta.click()
+  await expect(conta).toBeChecked()
+  await page.reload()
+  await expect(page.getByRole('checkbox', { name: 'Concluir: Pagar conta de luz (exemplo)' })).toBeChecked()
+
+  await page.getByRole('tab', { name: 'Tabela' }).click()
+  const prio = page.getByRole('combobox', { name: 'Prioridade de Hidratação capilar (exemplo)' })
+  await prio.selectOption('alta')
+  await expect(prio).toHaveValue('alta')
+
+  await page.getByRole('tab', { name: 'Kanban' }).click()
+  await expect(page.getByRole('combobox', { name: 'Mover “Hidratação capilar (exemplo)” para' })).toBeVisible()
+})
+
+test('hábitos: diária, semanal, mensal, evolução e hábito semanal novo', async ({ page }) => {
+  await withDemo(page, '/habitos')
+  const leitura = page.getByRole('checkbox', { name: 'Feito: Leitura (exemplo)' })
+  await leitura.click()
+  await expect(leitura).toHaveAttribute('aria-checked', 'true')
+
+  await page.getByRole('tab', { name: 'Semanal' }).click()
+  // domingo nunca é dia de Academia (seg, qua, sex), então fica bloqueado
+  await expect(page.getByRole('group', { name: 'Dias de Academia (exemplo)' }).getByRole('checkbox').first()).toBeDisabled()
+
+  await page.getByRole('tab', { name: 'Mensal' }).click()
+  await expect(page.getByRole('table', { name: /^Hábitos de / })).toBeVisible()
+
+  await page.getByRole('tab', { name: 'Evolução' }).click()
+  await expect(page.getByText('Feitos no período')).toBeVisible()
+
+  await page.getByRole('button', { name: 'Novo hábito' }).click()
+  const dlg = page.getByRole('dialog')
+  await dlg.getByLabel('Nome').fill('Caminhar (teste)')
+  await dlg.getByRole('radio', { name: 'Semanal' }).click()
+  await dlg.getByLabel('Vezes por semana').fill('3')
+  await dlg.getByRole('button', { name: 'Criar hábito' }).click()
+  await page.getByRole('tab', { name: 'Diária' }).click()
+  await expect(page.getByText('Caminhar (teste)')).toBeVisible()
+  await expect(page.getByText(/3 vezes por semana/).first()).toBeVisible()
+})

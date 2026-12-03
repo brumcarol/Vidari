@@ -1,18 +1,21 @@
+import { useMemo } from 'react'
 import { Link } from '@tanstack/react-router'
 import { Checkbox, Dialog, ItemRow, StatusBadge } from '@/design-system/components'
 import { MoonPhaseIcon } from '@/design-system/icons/ornaments'
 import { LOCALE } from '@/config/locale'
-import { useEventsForDay, useRoutineForDay, useSpiritualForDay, useToggleRoutine } from '@/domain/day'
-import { isOpen, useHabitsForDay, useTasks, useToggleTask } from '@/domain/hooks'
+import { calendarItemsOn, type CalendarItem } from '@/domain/calendar'
+import { useCalendarData, useToggleCalendarItem } from '@/domain/calendar-hooks'
+import { useSpiritualForDay } from '@/domain/day'
+import { describeHabit, habitDueOn } from '@/domain/habits'
+import { useToggleHabit } from '@/domain/hooks'
 import { effectiveStatus } from '@/domain/statuses'
-import { todayISO } from '@/lib/format'
-import { moonInfo } from '@/lib/moon'
-import { describeRule } from '@/lib/recurrence'
+import { formatTime, todayISO, toISODateInTZ } from '@/lib/format'
+import { moonDay, moonDayLabel, principalPhasesBetween } from '@/lib/moon'
 import type { ReactNode } from 'react'
 
 const titleFmt = new Intl.DateTimeFormat(LOCALE.language, { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' })
 
-/** Mini página do dia: compromissos, rotina, tarefas com prazo, hábitos e conexões espirituais daquela data. */
+/** Mini página do dia: tudo daquela data, com check no que foi feito. */
 export function DayDialog({ date, onOpenChange }: { date: string | null; onOpenChange: (o: boolean) => void }) {
   return (
     <Dialog open={!!date} onOpenChange={onOpenChange} title={date ? capitalize(titleFmt.format(new Date(date + 'T12:00:00Z'))) : ''}>
@@ -22,49 +25,66 @@ export function DayDialog({ date, onOpenChange }: { date: string | null; onOpenC
 }
 
 const capitalize = (s: string) => s.charAt(0).toUpperCase() + s.slice(1)
+const timeOf = (i: CalendarItem) => (i.start ? `${i.start}${i.end ? `–${i.end}` : ''}` : '')
 
 function DayContent({ date }: { date: string }) {
   const today = todayISO()
-  const { events } = useEventsForDay(date)
-  const routine = useRoutineForDay(date)
-  const toggleRoutine = useToggleRoutine()
-  const { tasks } = useTasks()
-  const toggleTask = useToggleTask()
-  const { items: habits } = useHabitsForDay(date)
+  const { data } = useCalendarData()
+  const toggle = useToggleCalendarItem(data.tasks)
+  const toggleHabit = useToggleHabit()
   const { items: spiritual } = useSpiritualForDay(date)
-  const due = tasks.filter((t) => t.dueDate === date && t.status !== 'cancelado')
-  const moon = moonInfo(new Date(date + 'T12:00:00-03:00'))
-  const isPast = date < today
+  const items = useMemo(() => calendarItemsOn(data, date, null), [data, date])
+  const events = items.filter((i) => i.kind === 'event')
+  const tasks = items.filter((i) => i.kind === 'task')
+  const routine = items.filter((i) => i.kind === 'routine')
+  // hábitos do dia: os diários e os de dia fixo (os "X vezes" ficam na página Hábitos)
+  const habits = useMemo(
+    () =>
+      data.habits
+        .filter((h) => !h.archived && habitDueOn(h, date))
+        .sort((a, b) => a.position - b.position)
+        .map((h) => ({ habit: h, log: data.habitLogs.find((l) => l.habitId === h.id && l.date === date) ?? null })),
+    [data.habits, data.habitLogs, date],
+  )
+  const exact = useMemo(() => principalPhasesBetween(date, date, toISODateInTZ), [date])
+  const moon = moonDay(date, exact)
+  const future = date > today
 
   return (
     <div className="flex flex-col gap-4 text-sm">
       <p className="m-0 flex items-center gap-2 text-muted">
-        <MoonPhaseIcon phase={moon.phase} className="h-5 w-5" /> {moon.name} · {moon.illumination}% iluminada
+        <MoonPhaseIcon phase={moon.phase} className="h-5 w-5" /> {moonDayLabel(moon, formatTime)}
       </p>
       <Section title="Compromissos" empty="Nenhum compromisso" count={events.length}>
         {events.map((e) => (
-          <ItemRow key={e.id} pillar={e.pillar}>
-            <span className="item-meta min-w-[4.5rem] shrink-0 whitespace-nowrap">{e.allDay ? 'Dia todo' : `${e.startTime ?? ''}${e.endTime ? `–${e.endTime}` : ''}`}</span>
+          <ItemRow key={e.key} pillar={e.pillar}>
+            <span className="item-meta min-w-[4.5rem] shrink-0 whitespace-nowrap">{timeOf(e) || 'Dia todo'}</span>
             <span className="item-title">{e.title}</span>
-            {describeRule(e.recurrence) && <span className="item-meta">{describeRule(e.recurrence)}</span>}
+            {e.origin !== 'Compromisso' && <span className="item-meta">{e.origin.replace('Compromisso · ', '')}</span>}
           </ItemRow>
         ))}
       </Section>
-      <Section title="Rotina" empty="Nenhuma atividade na rotina" count={routine.items.length}>
-        {routine.items.map(({ block, log }) => (
-          <ItemRow key={block.id} pillar={block.pillar} done={!!log?.done}>
-            <Checkbox checked={!!log?.done} onChange={(v) => toggleRoutine(block.id, date, log?.id ?? null, v)} label={`Concluir: ${block.title}`} />
-            <span className="item-meta w-11">{block.startTime}</span>
-            <span className="item-title">{block.title}</span>
-          </ItemRow>
-        ))}
+      <Section title="Tarefas" empty="Nenhuma tarefa neste dia" count={tasks.length}>
+        {tasks.map((i) => {
+          const t = data.tasks.find((x) => x.id === i.id)!
+          const status = effectiveStatus(t, today)
+          return (
+            <ItemRow key={i.key} pillar={i.pillar} done={i.done}>
+              <Checkbox checked={i.done} onChange={(v) => toggle(i, date, v)} label={`Concluir: ${i.title}`} />
+              {i.start && <span className="item-meta w-11">{i.start}</span>}
+              <span className="item-title">{i.title}</span>
+              <span className="item-meta">{i.origin}</span>
+              {status === 'atrasado' && <StatusBadge status={status} />}
+            </ItemRow>
+          )
+        })}
       </Section>
-      <Section title="Tarefas com prazo" empty="Nenhuma tarefa com prazo neste dia" count={due.length}>
-        {due.map((t) => (
-          <ItemRow key={t.id} pillar={t.pillar} done={t.status === 'concluido'}>
-            <Checkbox checked={t.status === 'concluido'} onChange={(v) => toggleTask(t, v)} label={`Concluir: ${t.title}`} />
-            <span className="item-title">{t.title}</span>
-            {isOpen(t) && <StatusBadge status={effectiveStatus(t, today)} />}
+      <Section title="Rotina" empty="Nenhuma atividade na rotina" count={routine.length}>
+        {routine.map((i) => (
+          <ItemRow key={i.key} pillar={i.pillar} done={i.done}>
+            <Checkbox checked={i.done} onChange={(v) => toggle(i, date, v)} label={`Concluir: ${i.title}`} />
+            <span className="item-meta w-11">{i.start}</span>
+            <span className="item-title">{i.title}</span>
           </ItemRow>
         ))}
       </Section>
@@ -72,8 +92,13 @@ function DayContent({ date }: { date: string }) {
         <Section title="Hábitos" empty="" count={habits.length}>
           {habits.map(({ habit, log }) => (
             <ItemRow key={habit.id} pillar={habit.pillar} done={!!log?.done}>
+              {future ? (
+                <span className="inline-block h-[1.125rem] w-[1.125rem] shrink-0" aria-hidden="true" />
+              ) : (
+                <Checkbox checked={!!log?.done} onChange={(v) => toggleHabit(habit.id, date, log?.id ?? null, v)} label={`Feito: ${habit.name}`} />
+              )}
               <span className="item-title">{habit.name}</span>
-              <span className="item-meta">{log?.done ? 'feito' : isPast ? 'não feito' : 'a fazer'}</span>
+              <span className="item-meta">{future ? describeHabit(habit) : log?.done ? 'feito' : date < today ? 'não feito' : 'a fazer'}</span>
             </ItemRow>
           ))}
         </Section>

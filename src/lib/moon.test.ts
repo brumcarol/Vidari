@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { moonIllumination, moonInfo, moonPhase, nextPhaseAt, principalPhasesBetween } from './moon'
+import { moonDay, moonDayLabel, moonIllumination, moonInfo, moonPhase, nextPhaseAt, phaseStartsBetween, principalPhasesBetween } from './moon'
 import { toISODateInTZ } from './format'
 
 describe('fase da Lua', () => {
@@ -22,5 +22,27 @@ describe('fase da Lua', () => {
     const m = principalPhasesBetween('2026-03-01', '2026-03-31', toISODateInTZ)
     expect(m.get('2026-03-03')?.name).toBe('Lua cheia')
     expect([...m.values()].map((x) => x.name)).toEqual(['Lua cheia', 'Quarto minguante', 'Lua nova', 'Quarto crescente'])
+  })
+})
+
+describe('as 8 fases por dia', () => {
+  it('dezembro de 2026: 1º dia de cada fase', () => {
+    expect(phaseStartsBetween('2026-12-01', '2026-12-31')).toEqual([
+      { date: '2026-12-03', name: 'Lua minguante' },
+      { date: '2026-12-07', name: 'Lua nova' },
+      { date: '2026-12-11', name: 'Lua crescente' },
+      { date: '2026-12-15', name: 'Quarto crescente' },
+      { date: '2026-12-19', name: 'Crescente gibosa' },
+      { date: '2026-12-22', name: 'Lua cheia' },
+      { date: '2026-12-26', name: 'Minguante gibosa' },
+      { date: '2026-12-29', name: 'Quarto minguante' },
+    ])
+  })
+  it('conta o dia da fase e mostra o horário exato da fase principal', () => {
+    const exact = principalPhasesBetween('2026-12-01', '2026-12-31', toISODateInTZ)
+    const d = moonDay('2026-12-23', exact)
+    expect(d).toMatchObject({ name: 'Lua cheia', dayOfPhase: 2, isStart: false })
+    expect(moonDayLabel(d, () => '22:52')).toBe('Lua cheia · 2º dia · Lua cheia exata às 22:52 · 100% iluminada')
+    expect(moonDayLabel(moonDay('2026-12-22'), () => '')).toBe('1º dia: Lua cheia · 97% iluminada')
   })
 })

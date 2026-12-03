@@ -1,12 +1,12 @@
 import { useMemo, useState } from 'react'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
-import { useCollection } from '@/data/hooks'
 import { Card } from '@/design-system/components'
 import { MoonPhaseIcon } from '@/design-system/icons/ornaments'
 import { LOCALE } from '@/config/locale'
-import { eventsOn } from '@/domain/day'
-import { addDaysISO, todayISO, toISODateInTZ, weekdayOfISO } from '@/lib/format'
-import { moonIllumination, moonPhase, moonPhaseName, principalPhasesBetween } from '@/lib/moon'
+import { calendarItemsOn } from '@/domain/calendar'
+import { useCalendarData } from '@/domain/calendar-hooks'
+import { addDaysISO, formatTime, todayISO, toISODateInTZ, weekdayOfISO } from '@/lib/format'
+import { moonDay, moonDayLabel, principalPhasesBetween } from '@/lib/moon'
 import { cn } from '@/lib/cn'
 import { DayDialog } from '@/features/day/DayDialog'
 import { MoonDialog } from '@/features/moon/MoonDialog'
@@ -14,15 +14,14 @@ import { MoonDialog } from '@/features/moon/MoonDialog'
 const monthFmt = new Intl.DateTimeFormat(LOCALE.language, { month: 'long', year: 'numeric', timeZone: 'UTC' })
 const longFmt = new Intl.DateTimeFormat(LOCALE.language, { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' })
 const WEEK = ['D', 'S', 'T', 'Q', 'Q', 'S', 'S']
-const PHASE_FRACTION = { 'Lua nova': 0, 'Quarto crescente': 0.25, 'Lua cheia': 0.5, 'Quarto minguante': 0.75 } as const
 
-/** Mini calendário mensal: dias com compromissos, fase da Lua em todos os dias (principais em destaque) e acesso à mini página do dia. */
+/** Mini calendário mensal: dias com compromissos, fase da Lua em todos os dias (1º dia de cada fase com anel discreto) e acesso à mini página do dia. */
 export function MiniCalendarWidget() {
   const today = todayISO()
   const [month, setMonth] = useState(today.slice(0, 7))
   const [openDay, setOpenDay] = useState<string | null>(null)
   const [moonAt, setMoonAt] = useState<Date | null>(null)
-  const eventsData = useCollection('events').data
+  const { data } = useCalendarData()
 
   const first = `${month}-01`
   const [y, m] = month.split('-').map(Number) as [number, number]
@@ -31,14 +30,13 @@ export function MiniCalendarWidget() {
   const lead = weekdayOfISO(first)
   const phases = useMemo(() => principalPhasesBetween(first, last, toISODateInTZ), [first, last])
   const busy = useMemo(() => {
-    const events = eventsData ?? []
     const s = new Set<string>()
     for (let d = 0; d < daysInMonth; d++) {
       const iso = addDaysISO(first, d)
-      if (eventsOn(events, iso, 'mes').length) s.add(iso) // o mini calendário é uma visão mensal
+      if (calendarItemsOn(data, iso, 'mes').length) s.add(iso) // o mini calendário é uma visão mensal
     }
     return s
-  }, [eventsData, first, daysInMonth])
+  }, [data, first, daysInMonth])
 
   const shift = (delta: number) => {
     const d = new Date(Date.UTC(y, m - 1 + delta, 1))
@@ -71,18 +69,15 @@ export function MiniCalendarWidget() {
         ))}
         {Array.from({ length: daysInMonth }, (_, i) => {
           const iso = addDaysISO(first, i)
-          const principal = phases.get(iso)
-          const noon = new Date(iso + 'T12:00:00Z')
-          const frac = principal ? PHASE_FRACTION[principal.name] : moonPhase(noon)
-          const moonName = principal?.name ?? moonPhaseName(frac)
-          const moonLabel = `${moonName}, ${Math.round(moonIllumination(frac) * 100)}% iluminada`
+          const moon = moonDay(iso, phases)
+          const moonLabel = moonDayLabel(moon, formatTime)
           return (
             <div key={iso} className="minical-cell">
               <button
                 type="button"
                 onClick={() => setOpenDay(iso)}
                 className={cn('minical-day', iso === today && 'is-today')}
-                aria-label={`${longFmt.format(new Date(iso + 'T12:00:00Z'))}${busy.has(iso) ? ', com compromissos' : ''}${principal ? `, ${principal.name}` : ''}`}
+                aria-label={`${longFmt.format(new Date(iso + 'T12:00:00Z'))}${busy.has(iso) ? ', com compromissos' : ''}${moon.isStart ? `, começa ${moon.name}` : ''}`}
                 aria-current={iso === today ? 'date' : undefined}
               >
                 {i + 1}
@@ -90,12 +85,12 @@ export function MiniCalendarWidget() {
               </button>
               <button
                 type="button"
-                className={cn('minical-moon', principal && 'is-principal')}
-                onClick={() => setMoonAt(principal?.at ?? noon)}
+                className={cn('minical-moon', moon.isStart && 'is-principal')}
+                onClick={() => setMoonAt(moon.exact?.at ?? new Date(iso + 'T12:00:00-03:00'))}
                 aria-label={`${moonLabel}: ver detalhes`}
                 title={moonLabel}
               >
-                <MoonPhaseIcon phase={frac} />
+                <MoonPhaseIcon phase={moon.phase} />
               </button>
             </div>
           )

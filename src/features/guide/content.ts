@@ -54,7 +54,7 @@ export const GENERAL_TOPICS: GuideTopic[] = [
       'O botão + no número de conexão espiritual registra uma oração, meditação, ritual, leitura de tarô ou qualquer outra prática. Você pode criar novos tipos. O histórico fica na área de Espiritualidade.',
       'Os blocos mostram rotina (com o filtro Espiritual), hábitos, agenda, pendências (filtros Hoje, Semana, Mês e Atrasadas), casa, beleza, metas e projetos, mini calendário e os atalhos dos Pilares da vida. Blocos da mesma linha ficam sempre com a mesma altura.',
       'A Agenda mostra só compromissos: os marcados para hoje e os que se repetem toda semana ou todo mês. A rotina fica no bloco dela.',
-      'No mini calendário, os pontinhos indicam dias com compromissos e cada dia mostra a fase da Lua; as fases principais (nova, crescente, cheia e minguante) têm um anel em volta. Toque em um dia para ver a mini página dele, ou na Lua para ver os detalhes da fase.',
+      'No mini calendário, os pontinhos indicam dias com compromissos e cada dia mostra a fase da Lua; o 1º dia de cada uma das 8 fases tem um anel fino em volta. Passe o mouse (ou segure o dedo) sobre a Lua para ver a fase, o dia da fase e o horário exato das fases principais. Toque em um dia para ver a mini página dele, ou na Lua para ver os detalhes da fase.',
       'O botão de pena, no canto inferior direito, abre a captura rápida em forma de conversa: escreva e envie (Enter). A 1ª linha vira o título e as outras, a descrição. Tudo vai para a Caixa de entrada.',
       'Tudo o que você marca aqui atualiza a página de origem, e vice-versa. Use “Organizar blocos” para escolher quais blocos aparecem, em que ordem e o tamanho de cada um (P, M, G ou Inteiro).',
     ],
@@ -69,6 +69,37 @@ export const GENERAL_TOPICS: GuideTopic[] = [
       'Resolvido (✓): para o que não precisa ir para lugar nenhum. Editar (lápis) e Excluir (lixeira) também ficam em cada item, sempre com Desfazer.',
       'Selecionar: escolha vários itens para mover, resolver ou excluir de uma vez.',
       'O número ao lado de “Caixa de entrada” no menu mostra quantos itens estão esperando.',
+    ],
+  },
+  {
+    id: 'calendario',
+    title: 'Calendário',
+    body: [
+      'Três visões: Mensal, Semanal e Diária. Em “Visualizações” você escolhe quais aparecem como abas; a escolha fica salva.',
+      'Junta compromissos, tarefas de todas as páginas (Pendências, Casa, Beleza, Saúde…), rotina e hábitos de dias fixos. Cada tarefa e compromisso pode escolher em quais visões aparece (Mensal, Semanal, Diária).',
+      'Fases da Lua: todas as 8 fases (nova, crescente, quarto crescente, crescente gibosa, cheia, minguante gibosa, quarto minguante e minguante). O 1º dia de cada fase tem um anel fino na Lua e o nome da fase em letra pequena. A lateral da visão mensal mostra os dias e horários exatos das fases principais.',
+      'Visão diária: o dia hora a hora, com alerta de conflito quando dois itens ocupam o mesmo horário e os horários livres. Escolha em “Resumo do dia” de que horas a que horas contar o seu dia. Toque num horário vazio para criar um compromisso.',
+      'Tarefas que se repetem (ex.: toda terça) são marcadas como feitas em cada dia, separadamente, e nunca ficam “atrasadas”.',
+    ],
+  },
+  {
+    id: 'pendencias',
+    title: 'Pendências',
+    body: [
+      'Tudo o que precisa ser feito, de todas as páginas. A Lista abre no dia (atrasadas primeiro); use Próximos 7 dias, Este mês, Atrasadas ou Todas para ver mais.',
+      'Filtre por página (Casa, Beleza, Finanças…) e por pilar. A faixa colorida é a cor do pilar; a prioridade aparece como ↑ Alta, = Média e ↓ Baixa.',
+      'Visualizações: Lista, Tabela (edite pilar, status, prioridade e prazo direto na célula, ordene e esconda colunas), Kanban por status, Board por página, Cards, Calendário por prazo, Galeria, Moodboard e Pôsteres. Escolha quais aparecem em “Visualizações”.',
+      'Ao criar ou editar, escolha se repete (todo dia, toda semana em dias escolhidos, todo mês) e em quais visões do Calendário aparece.',
+    ],
+  },
+  {
+    id: 'habitos',
+    title: 'Hábitos',
+    body: [
+      'Hábitos diários (todo dia ou em dias escolhidos), semanais (X vezes por semana ou em dias fixos) e mensais (X vezes no mês).',
+      'Diária: o check do dia. Semanal: os 7 dias para marcar; dias apagados não são dias do hábito. Mensal: um quadradinho por dia. Dias que ainda não chegaram ficam bloqueados.',
+      'Evolução: percentual feito na semana, no mês ou no ano, sequências, o hábito mais constante, o que precisa de atenção e a tendência das últimas 8 semanas.',
+      'Hábitos de dias fixos também aparecem nas visões semanal e diária do Calendário.',
     ],
   },
   {

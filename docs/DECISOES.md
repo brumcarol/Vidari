@@ -90,5 +90,20 @@ Virar tarefa = mudar `area` (e prazo, pilar, projeto) do mesmo registro; página
 ## D29 — Processo das próximas páginas
 A pedido da usuária: antes de construir ou mudar uma página, mostrar uma prévia visual (artefato) para aprovação. Só depois implementar, testar e publicar direto na versão principal, sem rodadas de versões de teste.
 
+## D30 — 8 fases da Lua com 1º dia discreto
+A fase de cada dia é calculada ao meio-dia de Brasília e dividida em 8 fases. O 1º dia de uma fase é o dia em que o nome muda em relação ao dia anterior; recebe só um anel fino e o nome pequeno (sem fundo de destaque), a pedido da usuária, porque a página de Espiritualidade vai ganhar rituais ligados às fases.
+
+## D31 — Conclusão de tarefas que se repetem
+Uma tarefa com repetição (RRULE) é um modelo; a conclusão de cada dia fica em `task_logs` (uma linha por tarefa e dia). Ela nunca fica "atrasada". Tarefas sem repetição continuam usando o status.
+
+## D32 — Visualizações por página na tabela `views`
+Cada página guarda quais visões aparecem como abas, uma linha por visão ativa em `views` (`page_key`, `type`). Enquanto nada foi mudado, valem as visões padrão; a primeira mudança grava a escolha. Opções de uma visão (ex.: início e fim do dia na visão diária) ficam em `config.options`.
+
+## D33 — Frequência e meta dos hábitos
+`habits.frequency` (diario, semanal, mensal) e `habits.target` (vezes no período). Semanal com dias fixos usa `weekdays`; sem dias, conta X vezes de domingo a sábado. Percentual da Evolução = marcações ÷ esperadas até hoje, sem contar dias antes da criação do hábito.
+
+## D34 — Pendências reúnem todas as páginas
+Pendências mostra tarefas de todas as áreas (menos a Caixa de entrada, que ainda não foi organizada). Prioridade é opcional (`tasks.priority`: alta, media, baixa) e cada tarefa escolhe em quais visões do Calendário aparece (`tasks.views`, como em D28).
+
 ## Pedidos anotados para depois
 - Espiritualidade: escolher uma cor para cada fase da Lua (nova, crescente, cheia, minguante), usada no Calendário e no mini calendário do Dashboard.

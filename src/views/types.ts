@@ -17,6 +17,11 @@ export type ViewTypeId =
   | 'board'
   | 'dashboard'
   | 'history'
+  // visões por período (Calendário e Hábitos)
+  | 'month'
+  | 'week'
+  | 'day'
+  | 'progress'
 
 export type FilterOperator = 'eq' | 'neq' | 'in' | 'contains' | 'empty' | 'notEmpty' | 'before' | 'after'
 

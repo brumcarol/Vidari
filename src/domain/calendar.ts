@@ -1,0 +1,216 @@
+import { describeRule } from '@/lib/recurrence'
+import type { CalendarEvent, CalendarView, Habit, HabitLog, RoutineBlock, RoutineLog, Task, TaskLog } from './entities'
+import type { PillarKey } from './pillars'
+import { eventsOn, routineAppliesOn } from './day'
+import { describeHabit, habitDueOn } from './habits'
+import { AREA_LABELS, describeRepeat, taskDoneOn, taskOccursOn, taskShowsIn } from './tasks'
+
+/**
+ * O Calendário junta, sem copiar nada:
+ *  • compromissos (events), conforme as visões escolhidas em cada um;
+ *  • tarefas com prazo de todas as páginas (Casa, Beleza, Finanças…), inclusive as que se repetem,
+ *    conforme as visões escolhidas em cada tarefa;
+ *  • na semanal e na diária, a rotina e os hábitos com dias fixos.
+ */
+export type CalendarItemKind = 'event' | 'task' | 'routine' | 'habit'
+
+export interface CalendarItem {
+  key: string
+  kind: CalendarItemKind
+  id: string
+  title: string
+  pillar: PillarKey | null
+  start: string | null
+  end: string | null
+  /** de onde vem, ex.: "Casa · toda terça" */
+  origin: string
+  /** pode receber check (tarefas, rotina e hábitos) */
+  checkable: boolean
+  done: boolean
+  /** registro existente de conclusão do dia (rotina/hábito/tarefa repetida) */
+  logId: string | null
+}
+
+export interface CalendarData {
+  events: CalendarEvent[]
+  tasks: Task[]
+  taskLogs: TaskLog[]
+  routine: RoutineBlock[]
+  routineLogs: RoutineLog[]
+  habits: Habit[]
+  habitLogs: HabitLog[]
+}
+
+const withRule = (base: string, rule: string | null) => (rule ? `${base} · ${rule}` : base)
+
+/** `view` null = tudo do dia, sem filtro de visão (mini página do dia). */
+export function calendarItemsOn(data: CalendarData, iso: string, view: CalendarView | null): CalendarItem[] {
+  const out: CalendarItem[] = []
+  for (const e of eventsOn(data.events, iso, view ?? undefined)) {
+    out.push({
+      key: `e:${e.id}`,
+      kind: 'event',
+      id: e.id,
+      title: e.title,
+      pillar: e.pillar ?? null,
+      start: e.allDay ? null : (e.startTime ?? null),
+      end: e.allDay ? null : (e.endTime ?? null),
+      origin: withRule('Compromisso', describeRule(e.recurrence)),
+      checkable: false,
+      done: false,
+      logId: null,
+    })
+  }
+  for (const t of data.tasks) {
+    if (t.area === 'inbox' || t.status === 'cancelado' || (view && !taskShowsIn(t, view)) || !taskOccursOn(t, iso)) continue
+    const log = data.taskLogs.find((l) => l.taskId === t.id && l.date === iso) ?? null
+    out.push({
+      key: `t:${t.id}`,
+      kind: 'task',
+      id: t.id,
+      title: t.title,
+      pillar: t.pillar ?? null,
+      start: t.dueTime ?? null,
+      end: null,
+      origin: withRule(AREA_LABELS[t.area], describeRepeat(t)),
+      checkable: true,
+      done: taskDoneOn(t, iso, data.taskLogs),
+      logId: log?.id ?? null,
+    })
+  }
+  if (view !== 'mes') {
+    for (const b of data.routine) {
+      if (!routineAppliesOn(b, iso)) continue
+      const log = data.routineLogs.find((l) => l.routineBlockId === b.id && l.date === iso) ?? null
+      out.push({
+        key: `r:${b.id}`,
+        kind: 'routine',
+        id: b.id,
+        title: b.title,
+        pillar: b.pillar ?? null,
+        start: b.startTime,
+        end: b.endTime ?? null,
+        origin: 'Rotina',
+        checkable: true,
+        done: !!log?.done,
+        logId: log?.id ?? null,
+      })
+    }
+    for (const h of data.habits) {
+      // só hábitos com dias fixos: os de todo dia ficam na página Hábitos e na mini página do dia
+      if (h.archived || h.weekdays.length === 0 || !habitDueOn(h, iso)) continue
+      const log = data.habitLogs.find((l) => l.habitId === h.id && l.date === iso) ?? null
+      out.push({
+        key: `h:${h.id}`,
+        kind: 'habit',
+        id: h.id,
+        title: h.name,
+        pillar: h.pillar ?? null,
+        start: null,
+        end: null,
+        origin: `Hábito · ${describeHabit(h)}`,
+        checkable: true,
+        done: !!log?.done,
+        logId: log?.id ?? null,
+      })
+    }
+  }
+  return out.sort((a, b) => (a.start ?? '').localeCompare(b.start ?? '') || a.title.localeCompare(b.title, 'pt-BR'))
+}
+
+/* ---------- Visão diária: horários ---------- */
+
+export const toMinutes = (hhmm: string) => {
+  const [h, m] = hhmm.split(':').map(Number) as [number, number]
+  return h * 60 + m
+}
+export const fromMinutes = (min: number) => `${String(Math.floor(min / 60)).padStart(2, '0')}:${String(min % 60).padStart(2, '0')}`
+
+/** Duração assumida para itens com horário de início e sem fim. */
+export const DEFAULT_DURATION = 30
+
+export interface TimedItem {
+  item: CalendarItem
+  start: number
+  end: number
+  /** coluna e total de colunas do grupo em que se sobrepõe */
+  col: number
+  cols: number
+  conflict: boolean
+}
+
+/** Posiciona os itens com horário e marca os que se sobrepõem. */
+export function layoutDay(items: CalendarItem[]): TimedItem[] {
+  const timed = items
+    .filter((i) => i.start)
+    .map((item) => {
+      const start = toMinutes(item.start!)
+      const endRaw = item.end ? toMinutes(item.end) : start + DEFAULT_DURATION
+      return { item, start, end: Math.max(endRaw, start + 15), col: 0, cols: 1, conflict: false }
+    })
+    .sort((a, b) => a.start - b.start || b.end - a.end)
+  // grupos de itens que se encostam no tempo
+  let group: TimedItem[] = []
+  let groupEnd = -1
+  const close = () => {
+    const colsEnd: number[] = []
+    for (const t of group) {
+      let c = colsEnd.findIndex((e) => e <= t.start)
+      if (c === -1) c = colsEnd.length
+      colsEnd[c] = t.end
+      t.col = c
+    }
+    for (const t of group) {
+      t.cols = colsEnd.length
+      t.conflict = group.some((o) => o !== t && o.start < t.end && t.start < o.end)
+    }
+  }
+  for (const t of timed) {
+    if (t.start >= groupEnd && group.length) {
+      close()
+      group = []
+    }
+    group.push(t)
+    groupEnd = Math.max(groupEnd, t.end)
+  }
+  if (group.length) close()
+  return timed
+}
+
+export interface Conflict {
+  a: CalendarItem
+  b: CalendarItem
+  from: number
+  to: number
+}
+
+export function conflictsOf(timed: TimedItem[]): Conflict[] {
+  const out: Conflict[] = []
+  for (let i = 0; i < timed.length; i++)
+    for (let j = i + 1; j < timed.length; j++) {
+      const x = timed[i]!
+      const y = timed[j]!
+      if (x.start < y.end && y.start < x.end) out.push({ a: x.item, b: y.item, from: Math.max(x.start, y.start), to: Math.min(x.end, y.end) })
+    }
+  return out
+}
+
+/** Horários livres dentro do dia (entre o início e o fim escolhidos), com pelo menos `min` minutos. */
+export function freeSlots(timed: TimedItem[], dayStart: number, dayEnd: number, min = 30): { from: number; to: number }[] {
+  const busy = timed.map((t) => [Math.max(t.start, dayStart), Math.min(t.end, dayEnd)] as const).filter(([a, b]) => b > a).sort((a, b) => a[0] - b[0])
+  const out: { from: number; to: number }[] = []
+  let cursor = dayStart
+  for (const [a, b] of busy) {
+    if (a - cursor >= min) out.push({ from: cursor, to: a })
+    cursor = Math.max(cursor, b)
+  }
+  if (dayEnd - cursor >= min) out.push({ from: cursor, to: dayEnd })
+  return out
+}
+
+export function durationLabel(min: number) {
+  const h = Math.floor(min / 60)
+  const m = min % 60
+  if (!h) return `${m} min`
+  return m ? `${h}h${String(m).padStart(2, '0')}` : `${h}h`
+}

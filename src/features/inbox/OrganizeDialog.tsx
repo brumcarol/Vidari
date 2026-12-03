@@ -3,12 +3,13 @@ import { Button, Dialog, Segmented, SelectField, TextArea, TextField, Toggle } f
 import { toast } from '@/design-system/components/Toaster'
 import { useCollection, useInsert, useUpdate } from '@/data/hooks'
 import { enqueue } from '@/data/write-queue'
-import { CALENDAR_VIEW_LABELS, CALENDAR_VIEWS, type CalendarView, type Task } from '@/domain/entities'
+import { CALENDAR_VIEWS, type CalendarView, type Task } from '@/domain/entities'
 import { isOpen } from '@/domain/hooks'
 import { PILLAR_KEYS, PILLARS, type PillarKey } from '@/domain/pillars'
 import { todayISO } from '@/lib/format'
 import { nowISO } from '@/lib/id'
 import { DESTINATIONS, destinationLabel, taskPatch, type TaskDestination } from './inbox'
+import { CalendarViewsPicker } from '../common/CalendarViewsPicker'
 
 type Kind = 'tarefa' | 'compromisso'
 const PILLAR_OPTIONS = [{ value: '', label: 'Sem pilar' }, ...PILLAR_KEYS.map((k) => ({ value: k, label: PILLARS[k].name }))]
@@ -144,7 +145,7 @@ function Form({ item, onDone }: { item: Task; onDone: () => void }) {
               <TextField label="Fim (opcional)" type="time" value={endTime} onChange={(e) => setEndTime(e.target.value)} disabled={!time} />
             </div>
           )}
-          <ViewsPicker value={views} onChange={setViews} />
+          <CalendarViewsPicker value={views} onChange={setViews} />
           <TextField label="Local (opcional)" value={location} maxLength={300} onChange={(e) => setLocation(e.target.value)} />
           <SelectField label="Pilar (opcional)" value={pillar} onChange={(e) => setPillar(e.target.value)} options={PILLAR_OPTIONS} />
         </>
@@ -162,34 +163,5 @@ function Form({ item, onDone }: { item: Task; onDone: () => void }) {
         <Button type="submit">{kind === 'tarefa' ? 'Mover' : 'Criar compromisso'}</Button>
       </div>
     </form>
-  )
-}
-
-/**
- * Em quais visões do Calendário o compromisso aparece: uma, duas ou as 3.
- * Com "Nas 3" marcado, tocar numa visão deixa só ela.
- */
-function ViewsPicker({ value, onChange }: { value: CalendarView[]; onChange: (v: CalendarView[]) => void }) {
-  const all = value.length === CALENDAR_VIEWS.length
-  const pick = (v: CalendarView) => {
-    if (all) return onChange([v])
-    const next = value.includes(v) ? value.filter((x) => x !== v) : CALENDAR_VIEWS.filter((x) => x === v || value.includes(x))
-    onChange(next)
-  }
-  return (
-    <fieldset className="m-0 border-0 p-0">
-      <legend className="field-label mb-1.5">Aparece no Calendário na visão</legend>
-      <div className="flex flex-wrap gap-1.5">
-        <button type="button" className="chip" aria-pressed={all} onClick={() => onChange([...CALENDAR_VIEWS])}>
-          Nas 3
-        </button>
-        {CALENDAR_VIEWS.map((v) => (
-          <button key={v} type="button" className="chip" aria-pressed={!all && value.includes(v)} onClick={() => pick(v)}>
-            {CALENDAR_VIEW_LABELS[v]}
-          </button>
-        ))}
-      </div>
-      {!value.length && <p className="m-0 mt-1 text-xs text-muted">Escolha pelo menos uma.</p>}
-    </fieldset>
   )
 }

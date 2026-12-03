@@ -1,8 +1,9 @@
 import { useMemo } from 'react'
 import { useCollection, useInsert, useUpdate } from '@/data/hooks'
-import { todayISO, weekdayOfISO } from '@/lib/format'
+import { todayISO } from '@/lib/format'
 import { nowISO } from '@/lib/id'
 import type { Habit, Task } from './entities'
+import { habitDueOn } from './habits'
 import { effectiveStatus, STATUSES } from './statuses'
 
 /**
@@ -34,7 +35,8 @@ export function sortTasksForDisplay(tasks: Task[], today: string) {
   return [...tasks].sort((a, b) => rank(a) - rank(b) || (a.dueDate ?? '9').localeCompare(b.dueDate ?? '9') || a.position - b.position)
 }
 
-export const habitAppliesOn = (h: Pick<Habit, 'weekdays'>, iso: string) => h.weekdays.length === 0 || h.weekdays.includes(weekdayOfISO(iso))
+/** O hábito tem dia marcado nesta data (diários e semanais em dias fixos). */
+export const habitAppliesOn = (h: Pick<Habit, 'weekdays' | 'frequency'>, iso: string) => habitDueOn(h, iso)
 
 export function useHabitsForDay(date: string = todayISO()) {
   const habits = useCollection('habits')

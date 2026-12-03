@@ -8,6 +8,9 @@ import { HelpPage } from '@/features/help/HelpPage'
 import { VaultPage } from '@/features/vault/VaultPage'
 import { InboxPage } from '@/features/inbox/InboxPage'
 import { PlaceholderPage } from '@/features/placeholder/PlaceholderPage'
+import { CalendarPage, validateCalendarSearch } from '@/features/calendar/CalendarPage'
+import { PendingPage } from '@/features/pending/PendingPage'
+import { HabitsPage } from '@/features/habits/HabitsPage'
 
 declare module '@tanstack/react-router' {
   interface StaticDataRouteOption {
@@ -42,7 +45,9 @@ const settingsRoute = createRoute({
   }),
 })
 
-const SPECIAL: Record<string, () => React.JSX.Element> = { inbox: InboxPage, guia: GuidePage, ajuda: HelpPage, cofre: VaultPage }
+const SPECIAL: Record<string, () => React.JSX.Element> = { inbox: InboxPage, guia: GuidePage, ajuda: HelpPage, cofre: VaultPage, calendario: CalendarPage, pendencias: PendingPage, habitos: HabitsPage }
+/** Páginas que guardam a visão e a data na URL (ex.: /calendario?visao=dia&data=2026-12-03). */
+const SEARCH: Record<string, (s: Record<string, unknown>) => Record<string, unknown>> = { calendario: validateCalendarSearch }
 
 /** Páginas provisórias: rotas geradas a partir do menu, prontas para receber o conteúdo real. */
 const pageRoutes = PAGES.filter((p) => !['dashboard', 'configuracoes'].includes(p.key)).map((p) => {
@@ -51,6 +56,7 @@ const pageRoutes = PAGES.filter((p) => !['dashboard', 'configuracoes'].includes(
     getParentRoute: () => rootRoute,
     path: p.path,
     staticData: { pageKey: p.key },
+    validateSearch: SEARCH[p.key],
     component: Special ?? (() => <PlaceholderPage pageKey={p.key} />),
   })
 })

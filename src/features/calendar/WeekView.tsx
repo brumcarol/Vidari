@@ -1,0 +1,112 @@
+import { useMemo } from 'react'
+import { ChevronLeft, ChevronRight } from 'lucide-react'
+import { Checkbox } from '@/design-system/components'
+import { calendarItemsOn, type CalendarData, type CalendarItem } from '@/domain/calendar'
+import { weekStartOf } from '@/domain/habits'
+import { addDaysISO, toISODateInTZ } from '@/lib/format'
+import { moonDay, principalPhasesBetween } from '@/lib/moon'
+import { cn } from '@/lib/cn'
+import { MoonMark, pillarStyle, WEEKDAY_NAMES } from './shared'
+
+const rangeFmt = new Intl.DateTimeFormat('pt-BR', { day: 'numeric', month: 'short', timeZone: 'UTC' })
+
+/**
+ * Visão semanal: os 7 dias lado a lado com tudo o que foi marcado para a semanal
+ * (compromissos, tarefas de todas as páginas, rotina e hábitos de dias fixos), com check.
+ */
+export function WeekView({
+  data,
+  date,
+  today,
+  onDate,
+  onOpenDay,
+  onOpenMoon,
+  onToggle,
+  onOpenEvent,
+}: {
+  data: CalendarData
+  date: string
+  today: string
+  onDate: (iso: string) => void
+  onOpenDay: (iso: string) => void
+  onOpenMoon: (at: Date) => void
+  onToggle: (item: CalendarItem, date: string, done: boolean) => void
+  onOpenEvent: (id: string) => void
+}) {
+  const start = weekStartOf(date)
+  const end = addDaysISO(start, 6)
+  const exact = useMemo(() => principalPhasesBetween(start, end, toISODateInTZ), [start, end])
+  const days = useMemo(
+    () =>
+      Array.from({ length: 7 }, (_, i) => {
+        const iso = addDaysISO(start, i)
+        return { iso, moon: moonDay(iso, exact), items: calendarItemsOn(data, iso, 'semana') }
+      }),
+    [start, exact, data],
+  )
+  const fmt = (iso: string) => rangeFmt.format(new Date(iso + 'T12:00:00Z')).replace('.', '')
+
+  return (
+    <section className="card min-w-0">
+      <div className="cal-nav">
+        <button type="button" className="icon-btn" onClick={() => onDate(addDaysISO(start, -7))} aria-label="Semana anterior">
+          <ChevronLeft className="h-5 w-5" />
+        </button>
+        <h2 className="cal-title" aria-live="polite">
+          {fmt(start)} a {fmt(end)}
+        </h2>
+        <button type="button" className="icon-btn" onClick={() => onDate(addDaysISO(start, 7))} aria-label="Próxima semana">
+          <ChevronRight className="h-5 w-5" />
+        </button>
+        {(today < start || today > end) && (
+          <button type="button" className="btn btn-secondary btn-sm ml-auto" onClick={() => onDate(today)}>
+            Esta semana
+          </button>
+        )}
+      </div>
+      <div className="week-grid">
+        {days.map(({ iso, moon, items }, i) => (
+          <section key={iso} className={cn('week-col', iso === today && 'is-today')} aria-label={`${WEEKDAY_NAMES[i]}, dia ${Number(iso.slice(8))}`}>
+            <header className="week-head">
+              <button type="button" className="week-day" onClick={() => onOpenDay(iso)} aria-label={`Abrir ${WEEKDAY_NAMES[i]}, dia ${Number(iso.slice(8))}`}>
+                <span className="week-wd">
+                  {WEEKDAY_NAMES[i]}
+                  {iso === today ? ' · hoje' : ''}
+                </span>
+                <span className="week-num" aria-current={iso === today ? 'date' : undefined}>
+                  {Number(iso.slice(8))}
+                </span>
+              </button>
+              <MoonMark moon={moon} size="md" onOpen={() => onOpenMoon(moon.exact?.at ?? new Date(iso + 'T12:00:00-03:00'))} />
+            </header>
+            {moon.isStart && <span className="phase-start">✦ {moon.name}</span>}
+            {items.length === 0 && <p className="m-0 text-xs text-muted">Nada marcado.</p>}
+            <div className="flex flex-col gap-1.5">
+              {items.map((it) => (
+                <div key={it.key} className={cn('week-item', it.done && 'is-done')} style={pillarStyle(it.pillar)}>
+                  {it.checkable ? <Checkbox checked={it.done} onChange={(v) => onToggle(it, iso, v)} label={`Concluir: ${it.title}`} /> : <span className="week-item-dot" aria-hidden="true" />}
+                  <span className="flex min-w-0 flex-col gap-0.5">
+                    {it.start && (
+                      <span className="text-[0.6875rem] font-semibold tabular-nums text-muted">
+                        {it.start}
+                        {it.end ? `–${it.end}` : ''}
+                      </span>
+                    )}
+                    {it.kind === 'event' ? (
+                      <button type="button" className="week-item-title text-left" onClick={() => onOpenEvent(it.id)}>
+                        {it.title}
+                      </button>
+                    ) : (
+                      <span className="week-item-title">{it.title}</span>
+                    )}
+                    <span className="text-[0.6875rem] text-muted">{it.origin}</span>
+                  </span>
+                </div>
+              ))}
+            </div>
+          </section>
+        ))}
+      </div>
+    </section>
+  )
+}

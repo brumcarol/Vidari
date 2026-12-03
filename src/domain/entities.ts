@@ -25,6 +25,16 @@ export const TASK_AREAS = ['inbox', 'pendencias', 'casa', 'beleza', 'saude', 'es
 export const taskArea = z.enum(TASK_AREAS)
 export type TaskArea = z.infer<typeof taskArea>
 
+/** Prioridade das tarefas (vazio = sem prioridade). */
+export const TASK_PRIORITIES = ['alta', 'media', 'baixa'] as const
+export type TaskPriority = (typeof TASK_PRIORITIES)[number]
+export const PRIORITY_LABELS: Record<TaskPriority, string> = { alta: 'Alta', media: 'Média', baixa: 'Baixa' }
+
+/** Visões do Calendário em que um compromisso ou tarefa aparece. */
+export const CALENDAR_VIEWS = ['mes', 'semana', 'dia'] as const
+export type CalendarView = (typeof CALENDAR_VIEWS)[number]
+export const CALENDAR_VIEW_LABELS: Record<CalendarView, string> = { mes: 'Mensal', semana: 'Semanal', dia: 'Diária' }
+
 export const taskSchema = baseSchema.extend({
   title: z.string().min(1).max(500),
   notes: z.string().max(20000).nullable().optional(),
@@ -39,13 +49,19 @@ export const taskSchema = baseSchema.extend({
   recurrence: z.string().nullable().optional(),
   completedAt: z.string().nullable().optional(),
   position: z.number().default(0),
+  priority: z.enum(TASK_PRIORITIES).nullable().optional(),
+  /** visões do Calendário em que aparece; vazio ou ausente = nas 3 */
+  views: z.array(z.enum(CALENDAR_VIEWS)).optional(),
 })
 export type Task = z.infer<typeof taskSchema>
 
-/** Visões do Calendário em que um compromisso aparece. */
-export const CALENDAR_VIEWS = ['mes', 'semana', 'dia'] as const
-export type CalendarView = (typeof CALENDAR_VIEWS)[number]
-export const CALENDAR_VIEW_LABELS: Record<CalendarView, string> = { mes: 'Mensal', semana: 'Semanal', dia: 'Diária' }
+/** Conclusão de uma ocorrência de tarefa que se repete. */
+export const taskLogSchema = baseSchema.extend({
+  taskId: z.string().uuid(),
+  date: isoDate,
+  done: z.boolean(),
+})
+export type TaskLog = z.infer<typeof taskLogSchema>
 
 export const eventSchema = baseSchema.extend({
   title: z.string().min(1).max(500),
@@ -62,11 +78,22 @@ export const eventSchema = baseSchema.extend({
 })
 export type CalendarEvent = z.infer<typeof eventSchema>
 
+export const HABIT_FREQUENCIES = ['diario', 'semanal', 'mensal'] as const
+export type HabitFrequency = (typeof HABIT_FREQUENCIES)[number]
+export const HABIT_FREQUENCY_LABELS: Record<HabitFrequency, string> = { diario: 'Diário', semanal: 'Semanal', mensal: 'Mensal' }
+
 export const habitSchema = baseSchema.extend({
   name: z.string().min(1).max(200),
   pillar: pillarKey.nullable().optional(),
-  /** Dias da semana em que o hábito vale (0 = domingo). Vazio = todos. */
+  /**
+   * Dias da semana em que o hábito vale (0 = domingo). Vazio = todos.
+   * Semanal: dias fixos; sem dias fixos, vale a meta de vezes na semana.
+   */
   weekdays: z.array(z.number().int().min(0).max(6)).default([]),
+  /** ausente = diário (hábitos criados antes da frequência existir) */
+  frequency: z.enum(HABIT_FREQUENCIES).optional(),
+  /** meta de vezes por semana (semanal sem dias fixos) ou por mês (mensal) */
+  target: z.number().int().min(1).max(31).nullable().optional(),
   archived: z.boolean().default(false),
   position: z.number().default(0),
 })

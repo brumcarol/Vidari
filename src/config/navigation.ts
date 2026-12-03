@@ -30,9 +30,9 @@ export const NAV_GROUPS: { key: NavGroupKey; label: string }[] = [
 export const PAGES: PageDef[] = [
   { key: 'dashboard', path: '/', label: 'Dashboard', icon: 'layout-dashboard', group: 'organizacao', stage: 'ready', summary: 'Centro de comando: o que está acontecendo hoje na sua vida.' },
   { key: 'inbox', path: '/caixa-de-entrada', label: 'Caixa de entrada', icon: 'inbox', group: 'organizacao', stage: 'ready', summary: 'Captura rápida de tudo que ainda vai ser organizado.' },
-  { key: 'calendario', path: '/calendario', label: 'Calendário', icon: 'calendar', group: 'organizacao', stage: 'planned', summary: 'Agenda, compromissos e acontecimentos.' },
-  { key: 'habitos', path: '/habitos', label: 'Hábitos', icon: 'repeat', group: 'organizacao', stage: 'planned', summary: 'Hábitos acompanhados diariamente, com histórico e estatísticas.' },
-  { key: 'pendencias', path: '/pendencias', label: 'Pendências', icon: 'list-todo', group: 'organizacao', stage: 'planned', summary: 'Tarefas e pendências de todas as áreas.' },
+  { key: 'calendario', path: '/calendario', label: 'Calendário', icon: 'calendar', group: 'organizacao', stage: 'ready', summary: 'Visão mensal, semanal e diária de tudo: compromissos, tarefas das páginas, rotina e fases da Lua.' },
+  { key: 'habitos', path: '/habitos', label: 'Hábitos', icon: 'repeat', group: 'organizacao', stage: 'ready', summary: 'Hábitos diários, semanais e mensais, com check do dia e a evolução de cada um.' },
+  { key: 'pendencias', path: '/pendencias', label: 'Pendências', icon: 'list-todo', group: 'organizacao', stage: 'ready', summary: 'Tudo o que precisa ser feito, de todas as páginas: lista, tabela, kanban e mais.' },
   { key: 'casa', path: '/casa', label: 'Casa', icon: 'house', group: 'organizacao', stage: 'planned', summary: 'Tarefas e cuidados da casa.' },
   { key: 'metas', path: '/metas-e-projetos', label: 'Metas e projetos', icon: 'target', group: 'organizacao', stage: 'planned', summary: 'Metas, projetos e o progresso de cada um.' },
   { key: 'mercado', path: '/mercado-e-cardapio', label: 'Mercado e cardápio', icon: 'shopping-basket', group: 'organizacao', stage: 'planned', summary: 'Lista de compras e planejamento de refeições.' },

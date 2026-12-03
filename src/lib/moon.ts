@@ -135,3 +135,56 @@ export function moonInfo(date: Date = new Date()): MoonInfo {
 }
 
 export const southernHemisphere = LOCALE.southernHemisphere
+
+/** Meio-dia (horário de Brasília) de uma data AAAA-MM-DD: referência para a fase "do dia". */
+const noonOf = (iso: string) => new Date(iso + 'T12:00:00-03:00')
+const shiftISO = (iso: string, days: number) => {
+  const [y, m, d] = iso.split('-').map(Number) as [number, number, number]
+  return new Date(Date.UTC(y, m - 1, d + days)).toISOString().slice(0, 10)
+}
+
+/** Nome da fase da Lua de um dia (ao meio-dia de Brasília). */
+export const phaseNameOn = (iso: string): MoonPhaseName => moonPhaseName(moonPhase(noonOf(iso)))
+
+export interface MoonDay {
+  name: MoonPhaseName
+  /** fração do ciclo, para desenhar o ícone */
+  phase: number
+  illumination: number
+  /** 1 = primeiro dia desta fase */
+  dayOfPhase: number
+  isStart: boolean
+  /** instante exato de uma fase principal que acontece neste dia, se houver */
+  exact: { name: PrincipalPhase; at: Date } | null
+}
+
+/**
+ * Informações da Lua para um dia do calendário: fase (entre as 8), em que dia
+ * da fase estamos e o horário exato quando uma fase principal cai nesse dia.
+ */
+export function moonDay(iso: string, exactByDay?: Map<string, { name: PrincipalPhase; at: Date }>): MoonDay {
+  const phase = moonPhase(noonOf(iso))
+  const name = moonPhaseName(phase)
+  let dayOfPhase = 1
+  while (dayOfPhase < 8 && phaseNameOn(shiftISO(iso, -dayOfPhase)) === name) dayOfPhase++
+  return { name, phase, illumination: moonIllumination(phase), dayOfPhase, isStart: dayOfPhase === 1, exact: exactByDay?.get(iso) ?? null }
+}
+
+/** Texto do aviso ao passar o mouse sobre a Lua de um dia. */
+export function moonDayLabel(d: MoonDay, formatTime: (at: Date) => string): string {
+  const first = d.isStart ? `1º dia: ${d.name}` : `${d.name} · ${d.dayOfPhase}º dia`
+  const exact = d.exact ? ` · ${d.exact.name} ${d.exact.name.startsWith('Lua') ? 'exata' : 'exato'} às ${formatTime(d.exact.at)}` : ''
+  return `${first}${exact} · ${d.illumination}% iluminada`
+}
+
+/** Dias (AAAA-MM-DD) em que começa cada uma das 8 fases, entre duas datas. */
+export function phaseStartsBetween(startISO: string, endISO: string): { date: string; name: MoonPhaseName }[] {
+  const out: { date: string; name: MoonPhaseName }[] = []
+  let prev = phaseNameOn(shiftISO(startISO, -1))
+  for (let iso = startISO; iso <= endISO; iso = shiftISO(iso, 1)) {
+    const name = phaseNameOn(iso)
+    if (name !== prev) out.push({ date: iso, name })
+    prev = name
+  }
+  return out
+}

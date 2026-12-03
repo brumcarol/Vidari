@@ -1,0 +1,115 @@
+import { useMemo, useState } from 'react'
+import { CalendarDays, CalendarRange, Clock, Plus, TrendingUp } from 'lucide-react'
+import { pageByKey } from '@/config/navigation'
+import { useCollection } from '@/data/hooks'
+import { Button, EmptyState } from '@/design-system/components'
+import type { Habit } from '@/domain/entities'
+import { useToggleHabit } from '@/domain/hooks'
+import { todayISO } from '@/lib/format'
+import { PageHeader } from '../common/PageHeader'
+import { usePageViews, ViewsMenu, ViewTabs, type ViewOption } from '../common/PageViews'
+import { HabitDialog } from './HabitDialog'
+import { ProgressView } from './ProgressView'
+import { DayHabits, MonthHabits, WeekHabits } from './views'
+
+type HView = 'day' | 'week' | 'month' | 'progress'
+const OPTIONS: ViewOption<HView>[] = [
+  { id: 'day', label: 'Diária', icon: Clock },
+  { id: 'week', label: 'Semanal', icon: CalendarRange },
+  { id: 'month', label: 'Mensal', icon: CalendarDays },
+  { id: 'progress', label: 'Evolução', icon: TrendingUp },
+]
+const DEFAULTS: HView[] = ['day', 'week', 'month', 'progress']
+
+/** Hábitos: diários, semanais e mensais, com check e evolução. */
+export function HabitsPage() {
+  const page = pageByKey('habitos')!
+  const today = todayISO()
+  const habitsQ = useCollection('habits')
+  const logsData = useCollection('habit_logs').data
+  const logs = useMemo(() => logsData ?? [], [logsData])
+  const toggle = useToggleHabit()
+  const views = usePageViews('habitos', 'habits', OPTIONS, DEFAULTS)
+  const [picked, setPicked] = useState<HView | null>(null)
+  const view: HView = picked && views.enabled.includes(picked) ? picked : (views.enabled[0] ?? 'day')
+  const [date, setDate] = useState(today)
+  const [editing, setEditing] = useState<Habit | null>(null)
+  const [creating, setCreating] = useState(false)
+  const [showArchived, setShowArchived] = useState(false)
+
+  const all = useMemo(() => [...(habitsQ.data ?? [])].sort((a, b) => a.position - b.position), [habitsQ.data])
+  const habits = all.filter((h) => !h.archived)
+  const archived = all.filter((h) => h.archived)
+  const onToggle = (h: Habit, iso: string, done: boolean) => {
+    if (iso > today) return
+    const log = logs.find((l) => l.habitId === h.id && l.date === iso)
+    toggle(h.id, iso, log?.id ?? null, done)
+  }
+  const props = { habits, logs, today, date, onDate: setDate, onToggle, onEdit: setEditing }
+
+  return (
+    <>
+      <PageHeader page={page} />
+      <div className="mx-auto flex max-w-[1240px] flex-col gap-5 px-4 pb-32 pt-6 tablet:px-8 tablet:pb-24">
+        <div className="page-toolbar">
+          <ViewTabs label="Visualização dos hábitos" options={OPTIONS} enabled={views.enabled} value={view} onChange={setPicked} />
+          <div className="ml-auto flex flex-wrap items-center gap-2">
+            <ViewsMenu pageLabel="Hábitos" options={OPTIONS} enabled={views.enabled} onToggle={views.toggle} />
+            <Button size="sm" onClick={() => setCreating(true)}>
+              <Plus /> Novo hábito
+            </Button>
+          </div>
+        </div>
+
+        {habitsQ.isLoading ? (
+          <p className="m-0 text-sm text-muted">Carregando…</p>
+        ) : habits.length === 0 ? (
+          <div className="card">
+            <EmptyState title="Nenhum hábito ainda" ornament="moon">
+              <p className="m-0">Crie o primeiro hábito: diário, semanal (X vezes ou em dias fixos) ou mensal.</p>
+              <Button className="mt-3" onClick={() => setCreating(true)}>
+                Criar hábito
+              </Button>
+            </EmptyState>
+          </div>
+        ) : (
+          <>
+            {view === 'day' && <DayHabits {...props} />}
+            {view === 'week' && <WeekHabits {...props} />}
+            {view === 'month' && <MonthHabits {...props} />}
+            {view === 'progress' && <ProgressView habits={habits} logs={logs} today={today} />}
+          </>
+        )}
+
+        {archived.length > 0 && (
+          <div className="text-sm">
+            <button type="button" className="btn btn-ghost btn-sm" onClick={() => setShowArchived((v) => !v)} aria-expanded={showArchived}>
+              {showArchived ? 'Esconder' : 'Ver'} hábitos arquivados ({archived.length})
+            </button>
+            {showArchived && (
+              <ul className="m-0 mt-1 flex list-none flex-wrap gap-2 p-0">
+                {archived.map((h) => (
+                  <li key={h.id}>
+                    <button type="button" className="chip" onClick={() => setEditing(h)}>
+                      {h.name}
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        )}
+      </div>
+      <HabitDialog
+        habit={editing}
+        creating={creating}
+        onOpenChange={(o) => {
+          if (!o) {
+            setEditing(null)
+            setCreating(false)
+          }
+        }}
+      />
+    </>
+  )
+}

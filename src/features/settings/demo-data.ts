@@ -1,6 +1,6 @@
 import { getAdapter } from '@/data'
 import { LocalDevAdapter } from '@/data/local-dev-adapter'
-import { addDaysISO, todayISO } from '@/lib/format'
+import { addDaysISO, todayISO, weekdayOfISO } from '@/lib/format'
 
 /**
  * EXEMPLOS DE DEMONSTRAÇÃO (apenas no modo local temporário).
@@ -29,19 +29,30 @@ export async function loadDemo() {
     ids.push([c, (r as { id: string }).id])
     return r as { id: string }
   }
-  await add('tasks', { title: 'Revisar orçamento do mês (exemplo)', area: 'pendencias', pillar: 'financas', status: 'pendente', dueDate: addDaysISO(t, -2), position: 0 })
+  await add('tasks', { title: 'Revisar orçamento do mês (exemplo)', area: 'pendencias', pillar: 'financas', status: 'pendente', priority: 'alta', dueDate: addDaysISO(t, -2), position: 0 })
   await add('tasks', { title: 'Resumo do capítulo 4 (exemplo)', area: 'pendencias', pillar: 'estudos', status: 'em_andamento', dueDate: addDaysISO(t, 3), position: 1 })
   await add('tasks', { title: 'Marcar exame (exemplo)', area: 'pendencias', pillar: 'saude', status: 'pendente', position: 2 })
   await add('tasks', { title: 'Regar as plantas (exemplo)', area: 'casa', status: 'pendente', dueDate: t, position: 0 })
-  await add('tasks', { title: 'Trocar roupa de cama (exemplo)', area: 'casa', status: 'pendente', dueDate: addDaysISO(t, 2), position: 1 })
+  await add('tasks', { title: 'Trocar roupa de cama (exemplo)', area: 'casa', status: 'pendente', priority: 'media', dueDate: addDaysISO(t, -weekdayOfISO(t) + 2), recurrence: 'FREQ=WEEKLY;BYDAY=TU', views: ['semana', 'dia'], position: 1 })
+  await add('tasks', { title: 'Pagar conta de luz (exemplo)', area: 'financas', pillar: 'financas', status: 'pendente', priority: 'alta', dueDate: t, recurrence: 'FREQ=MONTHLY', position: 1 })
   await add('tasks', { title: 'Hidratação capilar (exemplo)', area: 'beleza', pillar: 'beleza', status: 'pendente', dueDate: t, position: 0 })
   await add('events', { title: 'Aula on-line (exemplo)', pillar: 'estudos', date: t, startTime: '09:30', endTime: '11:00', allDay: false })
+  await add('events', { title: 'Reunião do projeto (exemplo)', date: t, startTime: '10:30', endTime: '11:30', allDay: false, views: ['semana', 'dia'] })
   await add('events', { title: 'Consulta de rotina (exemplo)', pillar: 'saude', date: addDaysISO(t, 1), startTime: '15:00', allDay: false })
   await add('events', { title: 'Terapia semanal (exemplo)', pillar: 'saude', date: addDaysISO(t, -7), startTime: '18:00', allDay: false, recurrence: 'FREQ=WEEKLY' })
   await add('events', { title: 'Ritual da lua (exemplo)', pillar: 'espiritualidade', date: addDaysISO(t, 4), startTime: '21:00', allDay: false })
   const agua = await add('habits', { name: 'Beber 2 L de água (exemplo)', pillar: 'saude', weekdays: [], archived: false, position: 0 })
   await add('habits', { name: 'Leitura (exemplo)', pillar: 'estudos', weekdays: [], archived: false, position: 1 })
   await add('habits', { name: 'Meditação (exemplo)', pillar: 'espiritualidade', weekdays: [], archived: false, position: 2 })
+  const academia = await add('habits', { name: 'Academia (exemplo)', pillar: 'saude', frequency: 'semanal', weekdays: [1, 3, 5], archived: false, position: 3 })
+  const ingles = await add('habits', { name: 'Estudar inglês (exemplo)', pillar: 'estudos', frequency: 'semanal', target: 2, weekdays: [], archived: false, position: 4 })
+  await add('habits', { name: 'Dia de spa (exemplo)', pillar: 'beleza', frequency: 'mensal', target: 2, weekdays: [], archived: false, position: 5 })
+  for (let d = 1; d <= 12; d++) {
+    const day = addDaysISO(t, -d)
+    if (d % 4 !== 0) await add('habit_logs', { habitId: agua.id, date: day, done: true })
+    if ([1, 3, 5].includes(weekdayOfISO(day)) && d % 5 !== 0) await add('habit_logs', { habitId: academia.id, date: day, done: true })
+    if (d === 2 || d === 6) await add('habit_logs', { habitId: ingles.id, date: day, done: true })
+  }
   await add('routine_blocks', { title: 'Despertar e alongar (exemplo)', startTime: '07:00', weekdays: [], position: 0, habitId: agua.id, pillar: 'saude', spiritual: false })
   await add('routine_blocks', { title: 'Estudos (exemplo)', startTime: '09:30', weekdays: [], position: 1, pillar: 'estudos', spiritual: false })
   await add('routine_blocks', { title: 'Momento espiritual (exemplo)', startTime: '21:00', weekdays: [], position: 2, pillar: 'espiritualidade', spiritual: true })

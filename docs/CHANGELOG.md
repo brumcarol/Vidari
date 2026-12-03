@@ -57,3 +57,15 @@ Rotas e cabeçalhos para todas as páginas do menu, com páginas provisórias e 
 - Estado vazio com ornamento; ornamento no cabeçalho da página.
 - Guia: seção da Caixa de entrada; textos do Dashboard atualizados (Lua em todos os dias, atalhos dos pilares).
 - Testes: 81 unitários + 9 de Caixa de entrada, 24 de Dashboard e 12 de fundação em 3 tamanhos de tela.
+
+## Páginas 3, 4 e 5 — Calendário, Pendências e Hábitos ✔ (aprovadas em 03/12/2026)
+- Calendário: visões Mensal, Semanal e Diária; junta compromissos, tarefas de todas as páginas, rotina e hábitos de dias fixos. Visão diária hora a hora com alerta de conflito, horários livres (início e fim do dia escolhidos e salvos) e criação de compromisso ao tocar num horário vazio. Criar, editar e excluir compromissos.
+- Lua: as 8 fases; o 1º dia de cada fase tem marca discreta (anel fino e nome em letra pequena). Dica sobre a Lua com o dia da fase e o horário exato das fases principais, também no mini calendário do Dashboard (que agora marca o 1º dia de cada fase).
+- Pendências: lista do dia (atrasadas primeiro), períodos, filtros por página e pilar, prioridade Alta/Média/Baixa, repetição (diária, semanal em dias escolhidos, mensal) e visões do Calendário por tarefa. Visualizações Lista, Tabela editável, Kanban, Board, Cards, Calendário, Galeria, Moodboard e Pôsteres.
+- Hábitos: diários, semanais (X vezes ou dias fixos) e mensais; visões Diária, Semanal, Mensal e Evolução.
+- Botão "Visualizações" em cada página para escolher quais visões aparecem como abas.
+- Tarefas que se repetem guardam a conclusão de cada dia em `task_logs` e não ficam atrasadas.
+- Migração `20261206000000_calendario_pendencias_habitos.sql`.
+- Guia: seções de Calendário, Pendências e Hábitos.
+- Testes: 95 unitários + 3 novos ponta a ponta (Calendário, Pendências, Hábitos); 54 ponta a ponta em 3 tamanhos de tela.
+
