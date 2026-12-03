@@ -10,7 +10,9 @@ const rx = (s) => new RegExp('^' + s.replace(/\(\.\*\)/g, '(.*)') + '$')
 
 createServer(async (req, res) => {
   let path = decodeURIComponent(new URL(req.url, 'http://x').pathname)
-  for (const r of cfg.rewrites) if (new RegExp('^' + r.source + '$').test(path)) path = r.destination
+  // como na Vercel: arquivo existente é servido; senão aplica os redirecionamentos internos
+  const exists = await stat(join(dir, normalize(path))).then((s) => s.isFile(), () => false)
+  if (!exists) for (const r of cfg.rewrites) if (rx(r.source).test(path)) path = r.destination
   for (const h of cfg.headers) if (rx(h.source).test(path)) for (const { key, value } of h.headers) res.setHeader(key, value)
   const file = join(dir, normalize(path === '/' ? '/index.html' : path))
   try {
