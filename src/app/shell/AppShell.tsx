@@ -6,7 +6,6 @@ import { Sidebar } from './Sidebar'
 import { MobileNav } from './MobileNav'
 import { ThemeApplier } from './ThemeApplier'
 import { DevModeBanner } from './DevModeBanner'
-import { UpdatePrompt } from './UpdatePrompt'
 import { SaveStatus } from './SaveStatus'
 import { Toaster } from '@/design-system/components/Toaster'
 
@@ -50,7 +49,6 @@ export function AppShell() {
         </main>
       </div>
       {!isTablet && <MobileNav />}
-      <UpdatePrompt />
       <Toaster />
     </div>
   )
