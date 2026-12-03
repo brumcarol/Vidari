@@ -6,6 +6,7 @@ import { SettingsPage, type SettingsSection } from '@/features/settings/Settings
 import { GuidePage } from '@/features/guide/GuidePage'
 import { HelpPage } from '@/features/help/HelpPage'
 import { VaultPage } from '@/features/vault/VaultPage'
+import { InboxPage } from '@/features/inbox/InboxPage'
 import { PlaceholderPage } from '@/features/placeholder/PlaceholderPage'
 
 declare module '@tanstack/react-router' {
@@ -41,7 +42,7 @@ const settingsRoute = createRoute({
   }),
 })
 
-const SPECIAL: Record<string, () => React.JSX.Element> = { guia: GuidePage, ajuda: HelpPage, cofre: VaultPage }
+const SPECIAL: Record<string, () => React.JSX.Element> = { inbox: InboxPage, guia: GuidePage, ajuda: HelpPage, cofre: VaultPage }
 
 /** Páginas provisórias: rotas geradas a partir do menu, prontas para receber o conteúdo real. */
 const pageRoutes = PAGES.filter((p) => !['dashboard', 'configuracoes'].includes(p.key)).map((p) => {

@@ -5,6 +5,7 @@ import { Icon } from '@/design-system/icons/Icon'
 import { MoonPhaseIcon, Pentagram, Sprig, StarGlyph } from '@/design-system/icons/ornaments'
 import { pillarVar } from '@/domain/pillars'
 import { moonPhase } from "@/lib/moon"
+import { useInboxCount } from '@/features/inbox/inbox'
 import { cn } from '@/lib/cn'
 
 /** Menu lateral: expandido (nomes + grupos) ou recolhido (trilho de ícones). */
@@ -75,6 +76,7 @@ function NavItem({ page, collapsed, onNavigate }: { page: PageDef; collapsed: bo
       >
         <Icon name={page.icon} className="h-4 w-4 shrink-0" />
         {!collapsed && <span className="truncate">{page.label}</span>}
+        {page.key === 'inbox' && <InboxBadge collapsed={collapsed} />}
         {page.pillar && (
           <span
             className={cn('h-[7px] w-[7px] rounded-full', collapsed ? 'absolute right-1.5 top-1.5 h-[5px] w-[5px]' : 'ml-auto')}
@@ -83,5 +85,17 @@ function NavItem({ page, collapsed, onNavigate }: { page: PageDef; collapsed: bo
         )}
       </Link>
     </li>
+  )
+}
+
+/** Quantos itens esperam na Caixa de entrada. */
+function InboxBadge({ collapsed }: { collapsed: boolean }) {
+  const n = useInboxCount()
+  if (!n) return null
+  const text = n > 99 ? '99+' : String(n)
+  return (
+    <span className={cn('nav-badge', collapsed && 'is-collapsed')} aria-label={`${n} ${n === 1 ? 'item esperando' : 'itens esperando'}`}>
+      {text}
+    </span>
   )
 }

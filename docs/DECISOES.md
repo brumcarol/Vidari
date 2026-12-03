@@ -80,3 +80,6 @@ A imagem é processada no navegador (k-means sobre os pixels) e nunca é enviada
 
 ## D26 — Estilo de bloco Etéreo como padrão
 Escolhido pela usuária entre 5 estilos. É uma opção do token `card.style` (`data-card='etereo'`), feita só com variáveis de cor, então funciona com qualquer paleta. Borda fina, Sombra suave e Sem borda continuam disponíveis. O bloco "Próximos acontecimentos" foi retirado a pedido; layouts salvos que ainda o citam são limpos por `resolveLayout`.
+
+## D27 — Organizar um item da Caixa de entrada
+Virar tarefa = mudar `area` (e prazo, pilar, projeto) do mesmo registro; páginas de pilar definem o pilar. Virar compromisso = criar um `event` e marcar o item como concluído (fica no histórico, não vai para a Lixeira). "Parado" = registrado há mais de 7 dias. O contador do menu lê o mesmo cache de tarefas, sem consulta extra.

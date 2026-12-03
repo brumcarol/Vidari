@@ -29,7 +29,7 @@ export const NAV_GROUPS: { key: NavGroupKey; label: string }[] = [
 
 export const PAGES: PageDef[] = [
   { key: 'dashboard', path: '/', label: 'Dashboard', icon: 'layout-dashboard', group: 'organizacao', stage: 'ready', summary: 'Centro de comando: o que está acontecendo hoje na sua vida.' },
-  { key: 'inbox', path: '/caixa-de-entrada', label: 'Caixa de entrada', icon: 'inbox', group: 'organizacao', stage: 'planned', summary: 'Captura rápida de tudo que ainda vai ser organizado.' },
+  { key: 'inbox', path: '/caixa-de-entrada', label: 'Caixa de entrada', icon: 'inbox', group: 'organizacao', stage: 'ready', summary: 'Captura rápida de tudo que ainda vai ser organizado.' },
   { key: 'calendario', path: '/calendario', label: 'Calendário', icon: 'calendar', group: 'organizacao', stage: 'planned', summary: 'Agenda, compromissos e acontecimentos.' },
   { key: 'habitos', path: '/habitos', label: 'Hábitos', icon: 'repeat', group: 'organizacao', stage: 'planned', summary: 'Hábitos acompanhados diariamente, com histórico e estatísticas.' },
   { key: 'pendencias', path: '/pendencias', label: 'Pendências', icon: 'list-todo', group: 'organizacao', stage: 'planned', summary: 'Tarefas e pendências de todas as áreas.' },

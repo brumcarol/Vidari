@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
 import type { PageDef } from '@/config/navigation'
 import { Icon } from '@/design-system/icons/Icon'
-import { Constellation, Crescent, Crystal, RoseIllustration, Sprig, TripleMoon } from '@/design-system/icons/ornaments'
+import { Constellation, Crescent, Crystal, Grimoire, RoseIllustration, Sprig, TripleMoon } from '@/design-system/icons/ornaments'
 import { pillarVar } from '@/domain/pillars'
 
 /**
@@ -10,6 +10,7 @@ import { pillarVar } from '@/domain/pillars'
  */
 const ORNAMENT_BY_PAGE: Record<string, ReactNode> = {
   espiritualidade: <RoseIllustration className="h-full max-h-56 w-full" />,
+  inbox: <Grimoire className="h-20 w-40 opacity-80" />,
   calendario: <Crescent level="subtle" className="h-20 w-20" />,
   habitos: <TripleMoon level="subtle" className="h-12 w-32" />,
   casa: <Sprig level="subtle" className="h-16 w-36" />,

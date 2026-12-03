@@ -1,0 +1,100 @@
+import { expect, test, type Page } from '@playwright/test'
+
+/** Testes da Caixa de entrada no modo local (cada teste começa com o navegador vazio). */
+const capture = async (page: Page, text: string) => {
+  const box = page.getByLabel('Capturar algo novo')
+  await box.fill(text)
+  await box.press('Enter')
+}
+const list = (page: Page) => page.getByRole('list', { name: 'Itens da Caixa de entrada' })
+const counter = (page: Page) => page.locator('header p[aria-live]')
+
+test('capturar, buscar, editar, resolver e excluir com desfazer', async ({ page }) => {
+  await page.goto('/caixa-de-entrada')
+  await expect(page.getByText('Tudo organizado')).toBeVisible()
+
+  await capture(page, 'Comprar presente da Ana\nalgo de cerâmica')
+  await capture(page, 'Ligar para a ótica')
+  await expect(list(page).getByRole('listitem')).toHaveCount(2)
+  await expect(list(page).getByRole('listitem').first()).toContainText('Ligar para a ótica') // mais recente primeiro
+  await expect(list(page).getByText('algo de cerâmica')).toBeVisible()
+  await expect(list(page).getByText(/Registrado hoje às/).first()).toBeVisible()
+  await expect(counter(page)).toHaveText('2 itens esperando para ser organizados.')
+
+  // busca sem acento encontra a descrição
+  await page.getByPlaceholder('Buscar…').fill('ceramica')
+  await expect(list(page).getByRole('listitem')).toHaveCount(1)
+  await page.getByPlaceholder('Buscar…').fill('')
+  await page.getByRole('radio', { name: 'Parados há mais de 7 dias' }).click()
+  await expect(page.getByText('Nada encontrado')).toBeVisible()
+  await page.getByRole('radio', { name: 'Todos' }).click()
+
+  // editar
+  await page.getByRole('button', { name: 'Editar: Ligar para a ótica' }).click()
+  await page.getByRole('dialog').getByLabel('Título').fill('Ligar para a ótica Bella')
+  await page.getByRole('dialog').getByRole('button', { name: 'Salvar' }).click()
+  await expect(list(page).getByText('Ligar para a ótica Bella')).toBeVisible()
+
+  // resolver e desfazer
+  await page.getByRole('button', { name: 'Marcar como resolvido: Ligar para a ótica Bella' }).click()
+  await expect(list(page).getByRole('listitem')).toHaveCount(1)
+  await page.getByRole('button', { name: 'Desfazer' }).click()
+  await expect(list(page).getByRole('listitem')).toHaveCount(2)
+
+  // excluir e desfazer
+  await page.getByRole('button', { name: 'Excluir: Comprar presente da Ana' }).click()
+  await expect(list(page).getByRole('listitem')).toHaveCount(1)
+  await page.getByRole('button', { name: 'Desfazer' }).click()
+  await expect(list(page).getByRole('listitem')).toHaveCount(2)
+
+  // continua salvo depois de recarregar
+  await page.reload()
+  await expect(list(page).getByRole('listitem')).toHaveCount(2)
+})
+
+test('organizar como tarefa e como compromisso aparece no Dashboard', async ({ page }) => {
+  await page.goto('/caixa-de-entrada')
+  await capture(page, 'Trocar a lâmpada da sala')
+  await capture(page, 'Consulta com a dermatologista')
+
+  await page.getByRole('button', { name: 'Organizar: Trocar a lâmpada da sala' }).click()
+  const dlg = page.getByRole('dialog')
+  await dlg.getByLabel('Vai para').selectOption('casa')
+  await dlg.getByLabel('Prazo (opcional)').fill(await page.evaluate(() => new Date().toLocaleDateString('sv-SE', { timeZone: 'America/Sao_Paulo' })))
+  await dlg.getByRole('button', { name: 'Mover' }).click()
+  await expect(page.getByText('Movido para Casa.')).toBeVisible()
+  await expect(list(page).getByRole('listitem')).toHaveCount(1)
+
+  await page.getByRole('button', { name: 'Organizar: Consulta com a dermatologista' }).click()
+  await dlg.getByRole('radio', { name: 'Compromisso no Calendário' }).click()
+  await dlg.getByLabel('Início (opcional)').fill('23:30')
+  await dlg.getByLabel('Local (opcional)').fill('Clínica')
+  await dlg.getByRole('button', { name: 'Criar compromisso' }).click()
+  await expect(page.getByText('Tudo organizado')).toBeVisible()
+
+  await page.goto('/')
+  await expect(page.locator('section.card', { has: page.getByRole('heading', { name: 'Casa' }) }).getByText('Trocar a lâmpada da sala')).toBeVisible()
+  await expect(page.locator('section.card', { has: page.getByRole('heading', { name: 'Agenda de hoje' }) }).getByText('Consulta com a dermatologista')).toBeVisible()
+})
+
+test('selecionar vários itens e mover de uma vez; contador no menu', async ({ page }, info) => {
+  await page.goto('/caixa-de-entrada')
+  for (const t of ['Item um', 'Item dois', 'Item três']) await capture(page, t)
+  await expect(counter(page)).toHaveText('3 itens esperando para ser organizados.')
+  if (info.project.name === 'computador') await expect(page.getByRole('link', { name: /Caixa de entrada/ }).locator('.nav-badge')).toHaveText('3')
+
+  await page.getByRole('button', { name: 'Selecionar', exact: true }).click()
+  await page.getByRole('checkbox', { name: 'Selecionar: Item um' }).click()
+  await page.getByRole('checkbox', { name: 'Selecionar: Item dois' }).click()
+  await page.getByRole('toolbar', { name: 'Ações para os itens selecionados' }).getByRole('button', { name: 'Mover para…' }).click()
+  await page.getByRole('dialog').getByLabel('Vai para').selectOption('pendencias')
+  await page.getByRole('dialog').getByRole('button', { name: 'Mover' }).click()
+  await expect(page.getByText('2 itens movidos para Pendências.')).toBeVisible()
+  await expect(list(page).getByRole('listitem')).toHaveCount(1)
+  await expect(counter(page)).toHaveText('1 item esperando para ser organizado.')
+  if (info.project.name === 'computador') await expect(page.getByRole('link', { name: /Caixa de entrada/ }).locator('.nav-badge')).toHaveText('1')
+
+  // sem rolagem lateral no celular
+  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
+  expect(overflow).toBeLessThanOrEqual(0)
+})

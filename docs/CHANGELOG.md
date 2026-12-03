@@ -46,3 +46,13 @@ Rotas e cabeçalhos para todas as páginas do menu, com páginas provisórias e 
 - Quarta rodada: blocos da mesma linha com a mesma altura; "Pilares da vida" ao lado do mini calendário, em lista de atalhos que acompanha a altura do calendário.
 - Testes: 72 unitários + 24 de Dashboard e 12 de fundação em 3 tamanhos de tela.
 
+
+## Página 2 — Caixa de entrada (em avaliação)
+- Lista do que foi capturado (mais recentes primeiro), com data e hora do registro, busca sem acentos e filtros Todos, Hoje, Esta semana e Parados há mais de 7 dias.
+- Campo de captura no topo, igual ao chat da captura rápida.
+- Organizar: vira tarefa de uma página (Pendências, Casa, Beleza, Saúde, Estudos, Finanças, Espiritualidade ou um projeto), com prazo, horário e pilar opcionais, ou compromisso no Calendário (data, dia inteiro ou horário, local, pilar). Tudo com Desfazer.
+- Resolvido, Editar e Excluir (Lixeira de 30 dias) em cada item; seleção de vários itens para mover, resolver ou excluir de uma vez.
+- Contador de itens esperando ao lado de "Caixa de entrada" no menu.
+- Estado vazio com ornamento; ornamento no cabeçalho da página.
+- Guia: seção da Caixa de entrada; textos do Dashboard atualizados (Lua em todos os dias, atalhos dos pilares).
+- Testes: 79 unitários + 9 de Caixa de entrada, 24 de Dashboard e 12 de fundação em 3 tamanhos de tela.
