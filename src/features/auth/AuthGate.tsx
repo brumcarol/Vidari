@@ -3,6 +3,7 @@ import type { Session } from '@supabase/supabase-js'
 import { supabase } from '@/data/supabase-client'
 import { Button, TextField } from '@/design-system/components'
 import { Constellation, Pentagram } from '@/design-system/icons/ornaments'
+import { purgeOldTrash } from '@/data/trash'
 
 /**
  * Exige login quando o Supabase está conectado. No modo local temporário,
@@ -17,6 +18,10 @@ export function AuthGate({ children }: { children: ReactNode }) {
     const { data } = supabase.auth.onAuthStateChange((_e, s) => setSession(s))
     return () => data.subscription.unsubscribe()
   }, [])
+
+  useEffect(() => {
+    if (session) void purgeOldTrash()
+  }, [session])
 
   if (!supabase) return <>{children}</>
   if (session === undefined) return <div className="grid min-h-dvh place-items-center text-muted">Carregando…</div>

@@ -20,3 +20,13 @@ Tema claro, Cormorant Garamond + Manrope, malva como cor principal, Beleza em fr
 
 ## Etapa C — Preparação das páginas ✔
 Rotas e cabeçalhos para todas as páginas do menu, com páginas provisórias e personalização por página.
+
+## Etapa 1 — Supabase (em andamento)
+- Projeto Supabase criado; migração com 11 tabelas, RLS em todas, acesso anônimo bloqueado, cadastro público desativado.
+- App conectado com a chave pública (publishable); chave guardada só em `.env.local` (fora do Git).
+- Salvamento automático: fila de gravação, indicador Salvando/Salvo/Sem conexão/Não salvo, reenvio automático, aviso ao fechar com pendências.
+- Sincronização entre aparelhos em tempo real.
+- Proteção contra exclusão: Desfazer, Lixeira de 30 dias, confirmação na exclusão definitiva.
+- Sair da conta em Configurações › Dados e conta.
+- Testes: 29 unitários/integração + 12 ponta a ponta; teste real contra o Supabase preparado (`e2e/supabase.spec.ts`), aguardando conta de teste.
+

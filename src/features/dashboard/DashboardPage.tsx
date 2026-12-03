@@ -76,7 +76,7 @@ export function DashboardPage() {
   )
 }
 
-function LayoutDialog({ open, onOpenChange, widgets, onSave }: { open: boolean; onOpenChange: (o: boolean) => void; widgets: WidgetPlacement[]; onSave: (w: WidgetPlacement[]) => Promise<void> }) {
+function LayoutDialog({ open, onOpenChange, widgets, onSave }: { open: boolean; onOpenChange: (o: boolean) => void; widgets: WidgetPlacement[]; onSave: (w: WidgetPlacement[]) => void }) {
   const [draft, setDraft] = useState<WidgetPlacement[] | null>(null)
   const list = draft ?? widgets
   const move = (i: number, d: -1 | 1) => {
@@ -119,8 +119,8 @@ function LayoutDialog({ open, onOpenChange, widgets, onSave }: { open: boolean; 
           Cancelar
         </Button>
         <Button
-          onClick={async () => {
-            await onSave(list)
+          onClick={() => {
+            onSave(list)
             setDraft(null)
             onOpenChange(false)
           }}

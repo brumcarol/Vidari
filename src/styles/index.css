@@ -176,4 +176,7 @@ h1, h2, h3, .font-display { font-family: var(--font-display, Georgia, serif); }
 .nav-item:hover { background: color-mix(in srgb, var(--v-menu-active) 60%, transparent); color: var(--v-ink); }
 .nav-item[data-status='active'], .nav-item.active { background: var(--v-menu-active); color: var(--v-ink); box-shadow: inset 2px 0 0 var(--v-ornament); }
 
+/* tablet+: avisos ficam no canto, acima do conteúdo */
+@media (min-width: 48rem) { [aria-live='polite'].fixed { bottom: 1.25rem !important; } }
+
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }

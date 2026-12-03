@@ -48,8 +48,11 @@ export class LocalDevAdapter implements DataAdapter {
   }
   async insert<C extends CollectionName>(c: C, data: NewRecord<C>): Promise<RecordOf<C>> {
     const now = nowISO()
-    const row = { ...data, id: data.id ?? newId(), createdAt: now, updatedAt: now } as unknown as Row
-    this.write(c, [...this.read(c), row])
+    const id = data.id ?? newId()
+    const rows = this.read(c)
+    const existing = rows.find((r) => r.id === id)
+    const row = { ...data, id, createdAt: (existing?.createdAt as string) ?? now, updatedAt: now } as unknown as Row
+    this.write(c, existing ? rows.map((r) => (r.id === id ? row : r)) : [...rows, row])
     return row as unknown as RecordOf<C>
   }
   async update<C extends CollectionName>(c: C, id: string, patch: Patch<C>): Promise<RecordOf<C>> {
@@ -63,6 +66,18 @@ export class LocalDevAdapter implements DataAdapter {
   }
   async remove<C extends CollectionName>(c: C, id: string): Promise<void> {
     await this.update(c, id, { deletedAt: nowISO() } as Patch<C>)
+  }
+  async listDeleted<C extends CollectionName>(c: C): Promise<RecordOf<C>[]> {
+    return this.read(c).filter((r) => r.deletedAt) as unknown as RecordOf<C>[]
+  }
+  async restore<C extends CollectionName>(c: C, id: string): Promise<RecordOf<C>> {
+    return this.update(c, id, { deletedAt: null } as Patch<C>)
+  }
+  async purge(c: CollectionName, id: string): Promise<void> {
+    this.write(c, this.read(c).filter((r) => r.id !== id))
+  }
+  async purgeDeletedBefore(c: CollectionName, isoDate: string): Promise<void> {
+    this.write(c, this.read(c).filter((r) => !(r.deletedAt && r.deletedAt < isoDate)))
   }
   subscribe(c: CollectionName, onChange: () => void) {
     if (!this.listeners.has(c)) this.listeners.set(c, new Set())

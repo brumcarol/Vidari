@@ -1,12 +1,37 @@
 import { defineConfig, devices } from '@playwright/test'
 
+/**
+ * Dois servidores de teste:
+ *  - 4173: modo local temporário (sem Supabase) — testes de interface em 3 tamanhos de tela.
+ *  - 4174: Supabase real — só sobe quando há uma conta de TESTE em
+ *    VIDARI_TEST_EMAIL / VIDARI_TEST_PASSWORD (nunca gravadas em arquivo).
+ */
+const withSupabase = Boolean(process.env.VIDARI_TEST_EMAIL && process.env.VIDARI_TEST_PASSWORD)
+
+const localServer = {
+  // variáveis vazias têm prioridade sobre o .env.local → app em modo local
+  command: 'VITE_SUPABASE_URL= VITE_SUPABASE_PUBLISHABLE_KEY= npx vite build --outDir dist-e2e-local && npx vite preview --outDir dist-e2e-local --port 4173 --strictPort',
+  port: 4173,
+  reuseExistingServer: false,
+  timeout: 120_000,
+}
+const supabaseServer = {
+  command: 'npx vite build --outDir dist-e2e-supabase && npx vite preview --outDir dist-e2e-supabase --port 4174 --strictPort',
+  port: 4174,
+  reuseExistingServer: false,
+  timeout: 120_000,
+}
+
+const local = { baseURL: 'http://localhost:4173' }
+
 export default defineConfig({
   testDir: './e2e',
-  use: { baseURL: 'http://localhost:4173', trace: 'off' },
-  webServer: { command: 'npm run build && npx vite preview --port 4173 --strictPort', port: 4173, reuseExistingServer: true, timeout: 120_000 },
+  use: { trace: 'off' },
+  webServer: withSupabase ? [localServer, supabaseServer] : [localServer],
   projects: [
-    { name: 'computador', use: { viewport: { width: 1440, height: 900 } } },
-    { name: 'tablet', use: { viewport: { width: 900, height: 1180 } } },
-    { name: 'celular', use: { ...devices['Pixel 7'] } },
+    { name: 'computador', testIgnore: /supabase/, use: { ...local, viewport: { width: 1440, height: 900 } } },
+    { name: 'tablet', testIgnore: /supabase/, use: { ...local, viewport: { width: 900, height: 1180 } } },
+    { name: 'celular', testIgnore: /supabase/, use: { ...local, ...devices['Pixel 7'] } },
+    { name: 'supabase', testMatch: /supabase/, use: { baseURL: 'http://localhost:4174', viewport: { width: 1440, height: 900 } } },
   ],
 })

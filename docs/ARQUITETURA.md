@@ -27,9 +27,33 @@ Princípio central: **cada informação existe uma única vez**. Páginas, Dashb
 
 - `DataAdapter` (`src/data/adapter.ts`) é o único caminho até o banco.
 - `SupabaseAdapter` é o definitivo. `LocalDevAdapter` é **temporário**, usado só enquanto o Supabase não está conectado (a interface mostra aviso).
-- `useCollection / useInsert / useUpdate / useRemove` (`src/data/hooks.ts`) compartilham um único cache (TanStack Query). Atualizações são otimistas e revertem em caso de erro.
-- Mudanças de outros dispositivos chegam por Supabase Realtime e invalidam o cache.
-- Exclusão é sempre suave (`deletedAt`).
+- `useCollection / useInsert / useUpdate / useRemove / useRestore` (`src/data/hooks.ts`) compartilham um único cache (TanStack Query).
+- Mudanças de outros dispositivos chegam por Supabase Realtime e atualizam a tela sem recarregar.
+- Exclusão é sempre suave (`deletedAt`): o item vai para a Lixeira.
+
+### Salvamento automático (fila de gravação)
+
+Não existe botão “salvar”. Toda escrita passa por `src/data/write-queue.ts`:
+
+1. A mudança entra na **fila** e aparece na tela na hora (a fila é sobreposta aos dados do servidor em `useCollection`).
+2. A fila envia uma operação por vez. Edições seguidas no mesmo registro são **agrupadas** em uma só.
+3. **Falha de conexão:** a operação fica na fila e é reenviada sozinha (1 s, 3 s, 8 s, 15 s, 30 s) e quando a internet volta. A fila é guardada no navegador (`vidari:fila`) para sobreviver a um fechamento acidental, e o navegador avisa se você tentar fechar com algo pendente.
+4. **Recusa do servidor** (dado inválido, permissão): a operação vai para “não salvos”, com opção de tentar de novo ou descartar. Nada é perdido em silêncio.
+5. Inserções usam `upsert` por `id` (gerado no aparelho), então um reenvio nunca duplica o registro.
+
+Campos de texto usam `useAutosave` (`src/data/useAutosave.ts`): salva 0,8 s depois que você para de digitar, e ao sair da página.
+O indicador `SaveStatus` (canto superior direito) mostra **Salvando… / Salvo / Sem conexão / Não salvo**.
+
+### Proteção contra exclusão
+
+- Excluir mostra um aviso com **Desfazer**.
+- Itens excluídos ficam em Configurações › Lixeira por **30 dias** (`src/data/trash.ts`), podendo ser restaurados. Exclusão definitiva pede confirmação.
+- Ao sair da conta com alterações pendentes, o app avisa antes.
+
+### Dados do app × código do projeto
+
+- **Dados do app** (tarefas, hábitos, aparência, layout do Dashboard…) ficam no banco Supabase, protegidos por RLS. Publicar uma nova versão do app **não** altera nem apaga esses dados.
+- **Código** fica no GitHub. Mudanças de estrutura do banco são feitas por migrações versionadas em `supabase/migrations`.
 
 ### Entidades centrais
 

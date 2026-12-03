@@ -33,6 +33,18 @@ export const GENERAL_TOPICS: GuideTopic[] = [
     ],
   },
   {
+    id: 'salvamento',
+    title: 'Salvamento automático e Lixeira',
+    body: [
+      'Não existe botão salvar: tudo o que você muda é salvo sozinho, em poucos instantes.',
+      'No canto superior direito aparece “Salvando…”, “Salvo”, “Sem conexão” ou “Não salvo”.',
+      'Se a internet cair, suas alterações ficam guardadas e são enviadas quando a conexão voltar. Evite fechar o app enquanto aparece “Sem conexão”.',
+      'Se algo não puder ser salvo, o aviso “Não salvo” mostra o motivo e as opções Tentar de novo ou Descartar.',
+      'O que você altera em um aparelho aparece nos outros sem precisar recarregar.',
+      'Ao excluir algo, aparece a opção Desfazer. Itens excluídos ficam 30 dias em Configurações › Lixeira, onde podem ser restaurados.',
+    ],
+  },
+  {
     id: 'dashboard',
     title: 'Dashboard',
     body: [

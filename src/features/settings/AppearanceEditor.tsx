@@ -101,7 +101,7 @@ export function AppearanceEditor({ initialPage }: { initialPage: string | null }
               {hasGlobal && (
                 <li className="flex items-center gap-2 border-t border-line py-2 first:border-0">
                   <span className="flex-1">Aparência geral</span>
-                  <Button size="sm" variant="ghost" onClick={() => void resetLayer({ scope: 'global' })}>
+                  <Button size="sm" variant="ghost" onClick={() => resetLayer({ scope: 'global' })}>
                     <RotateCcw /> Restaurar padrão
                   </Button>
                 </li>
@@ -111,7 +111,7 @@ export function AppearanceEditor({ initialPage }: { initialPage: string | null }
                   <span className="flex-1">
                     {pageByKey(l.pageKey!)?.label ?? l.pageKey} <span className="text-muted">· {Object.keys(l.tokens).length} itens próprios</span>
                   </span>
-                  <Button size="sm" variant="ghost" onClick={() => void resetLayer({ scope: 'page', pageKey: l.pageKey! })}>
+                  <Button size="sm" variant="ghost" onClick={() => resetLayer({ scope: 'page', pageKey: l.pageKey! })}>
                     <RotateCcw /> Remover exceção
                   </Button>
                 </li>
@@ -146,7 +146,7 @@ export function AppearanceEditor({ initialPage }: { initialPage: string | null }
         layers={layers}
         currentPage={initialPage}
         onConfirm={async (scope, onConflict) => {
-          await save(changes, scope, onConflict)
+          save(changes, scope, onConflict)
           reset()
         }}
       />

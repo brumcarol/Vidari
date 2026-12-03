@@ -29,7 +29,7 @@ const rootRoute = createRootRoute({
 
 const dashboardRoute = createRoute({ getParentRoute: () => rootRoute, path: '/', component: DashboardPage, staticData: { pageKey: 'dashboard' } })
 
-const SECTIONS: SettingsSection[] = ['aparencia', 'regiao', 'dados', 'sobre']
+const SECTIONS: SettingsSection[] = ['aparencia', 'regiao', 'dados', 'lixeira', 'sobre']
 const settingsRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/configuracoes',

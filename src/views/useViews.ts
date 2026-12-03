@@ -19,10 +19,10 @@ export function useViews(pageKey: string, defaults: Omit<SavedView, 'id' | 'crea
     views,
     isLoading: q.isLoading,
     create: (source: string, type: ViewTypeId, name: string, config: ViewConfig = emptyConfig()) =>
-      insert.mutateAsync({ pageKey, source, type, name, config, position: views.length }),
+      insert.mutate({ pageKey, source, type, name, config, position: views.length }),
     rename: (id: string, name: string) => update.mutate({ id, patch: { name } }),
     configure: (id: string, config: ViewConfig) => update.mutate({ id, patch: { config } }),
     reorder: (ids: string[]) => ids.forEach((id, position) => update.mutate({ id, patch: { position } })),
-    remove: (id: string) => remove.mutate(id),
+    remove: (view: SavedView) => remove.mutate(view, 'Visualização excluída (os dados continuam intactos)'),
   }
 }

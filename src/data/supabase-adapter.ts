@@ -1,4 +1,4 @@
-import type { SupabaseClient } from '@supabase/supabase-js'
+import type { PostgrestError, SupabaseClient } from '@supabase/supabase-js'
 import { AppError } from '@/lib/errors'
 import { nowISO } from '@/lib/id'
 import type { DataAdapter, Where } from './adapter'
@@ -16,8 +16,18 @@ export class SupabaseAdapter implements DataAdapter {
   private table(c: CollectionName) {
     return this.client.from(COLLECTION_TABLES[c])
   }
-  private fail(action: string, error: unknown): never {
-    throw new AppError(`Não foi possível ${action}. Tente novamente.`, { cause: error })
+
+  /** Separa falhas de conexão (reenviáveis) de recusas do servidor. */
+  private fail(action: string, error: PostgrestError | Error): never {
+    const msg = 'message' in error ? error.message : ''
+    const code = 'code' in error ? String(error.code ?? '') : ''
+    const network =
+      (typeof navigator !== 'undefined' && navigator.onLine === false) ||
+      /fetch|network|load failed|timeout/i.test(msg) ||
+      code === '' ||
+      code === 'PGRST301' || // sessão expirada: o cliente renova e a fila tenta de novo
+      /^5\d\d$/.test(code)
+    throw new AppError(network ? 'Sem conexão com o servidor.' : `Não foi possível ${action}.`, network ? 'network' : 'rejected', { cause: error })
   }
 
   async list<C extends CollectionName>(c: C, where?: Where<C>): Promise<RecordOf<C>[]> {
@@ -33,7 +43,7 @@ export class SupabaseAdapter implements DataAdapter {
     return data ? (toCamel(data) as RecordOf<C>) : null
   }
   async insert<C extends CollectionName>(c: C, record: NewRecord<C>): Promise<RecordOf<C>> {
-    const { data, error } = await this.table(c).insert(toSnake(record)).select('*').single()
+    const { data, error } = await this.table(c).upsert(toSnake(record), { onConflict: 'id' }).select('*').single()
     if (error) this.fail('salvar', error)
     return toCamel(data) as RecordOf<C>
   }
@@ -42,17 +52,37 @@ export class SupabaseAdapter implements DataAdapter {
       .update({ ...toSnake(patch), updated_at: nowISO() })
       .eq('id', id)
       .select('*')
-      .single()
+      .maybeSingle()
     if (error) this.fail('atualizar', error)
+    if (!data) throw new AppError('Este item não existe mais.', 'rejected')
     return toCamel(data) as RecordOf<C>
   }
   async remove<C extends CollectionName>(c: C, id: string): Promise<void> {
     const { error } = await this.table(c).update({ deleted_at: nowISO() }).eq('id', id)
     if (error) this.fail('excluir', error)
   }
+  async listDeleted<C extends CollectionName>(c: C): Promise<RecordOf<C>[]> {
+    const { data, error } = await this.table(c).select('*').not('deleted_at', 'is', null).order('deleted_at', { ascending: false })
+    if (error) this.fail('carregar a lixeira', error)
+    return (data ?? []).map((r) => toCamel(r) as RecordOf<C>)
+  }
+  async restore<C extends CollectionName>(c: C, id: string): Promise<RecordOf<C>> {
+    const { data, error } = await this.table(c).update({ deleted_at: null, updated_at: nowISO() }).eq('id', id).select('*').maybeSingle()
+    if (error) this.fail('restaurar', error)
+    if (!data) throw new AppError('Este item não existe mais.', 'rejected')
+    return toCamel(data) as RecordOf<C>
+  }
+  async purge(c: CollectionName, id: string): Promise<void> {
+    const { error } = await this.table(c).delete().eq('id', id).not('deleted_at', 'is', null)
+    if (error) this.fail('excluir definitivamente', error)
+  }
+  async purgeDeletedBefore(c: CollectionName, isoDate: string): Promise<void> {
+    const { error } = await this.table(c).delete().lt('deleted_at', isoDate)
+    if (error) this.fail('limpar a lixeira', error)
+  }
   subscribe(c: CollectionName, onChange: () => void) {
     const channel = this.client
-      .channel(`vidari:${c}`)
+      .channel(`vidari:${c}:${Math.random().toString(36).slice(2)}`)
       .on('postgres_changes', { event: '*', schema: 'public', table: COLLECTION_TABLES[c] }, onChange)
       .subscribe()
     return () => {

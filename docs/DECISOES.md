@@ -43,3 +43,16 @@ Senha-mestra → derivação de chave (Argon2id/PBKDF2) → AES-GCM via WebCrypt
 
 ## D14 — Rotas geradas a partir do menu
 `config/navigation.ts` é a fonte única; páginas provisórias são geradas automaticamente e substituídas quando especificadas.
+
+## D15 — Fila de gravação única para o salvamento automático
+Todas as escritas passam por uma fila persistida no navegador, com reenvio automático e separação entre falha de rede e recusa do servidor. Motivo: salvar tudo sem botão e sem perda silenciosa. Isso **não** é edição offline (D6): a fila só guarda o que estava sendo salvo quando a conexão caiu.
+
+## D16 — IDs gerados no aparelho e inserção idempotente
+Registros novos recebem `id` no aparelho e são gravados com `upsert`. Motivo: reenvios depois de falha de conexão nunca criam duplicatas.
+
+## D17 — Lixeira de 30 dias
+Exclusões são suaves e limpas definitivamente após 30 dias. Motivo: proteção contra exclusão acidental sem acumular dados para sempre.
+
+## D18 — Última gravação vence
+Se o mesmo item for editado em dois aparelhos ao mesmo tempo, vale a última gravação. Motivo: simples e suficiente para uso pessoal. Para textos longos (Diário) poderá ser adicionada uma verificação de conflito quando a página for desenvolvida.
+

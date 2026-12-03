@@ -9,12 +9,16 @@ import { formatCurrency, formatLongDate, formatTime } from '@/lib/format'
 import { PageHeader } from '../common/PageHeader'
 import { AppearanceEditor } from './AppearanceEditor'
 import { canUseDemo, clearDemo, hasDemo, loadDemo } from './demo-data'
+import { TrashSection } from './TrashSection'
+import { supabase } from '@/data/supabase-client'
+import { hasUnsavedChanges, resetWriteQueue } from '@/data/write-queue'
 
-export type SettingsSection = 'aparencia' | 'regiao' | 'dados' | 'sobre'
+export type SettingsSection = 'aparencia' | 'regiao' | 'dados' | 'lixeira' | 'sobre'
 const SECTIONS: { key: SettingsSection; label: string }[] = [
   { key: 'aparencia', label: 'Aparência' },
   { key: 'regiao', label: 'Idioma e região' },
-  { key: 'dados', label: 'Dados e conexão' },
+  { key: 'dados', label: 'Dados e conta' },
+  { key: 'lixeira', label: 'Lixeira' },
   { key: 'sobre', label: 'Sobre' },
 ]
 
@@ -38,6 +42,7 @@ export function SettingsPage() {
         {section === 'aparencia' && <AppearanceEditor initialPage={search.pagina ?? null} />}
         {section === 'regiao' && <RegionSection />}
         {section === 'dados' && <DataSection />}
+        {section === 'lixeira' && <TrashSection />}
         {section === 'sobre' && <AboutSection />}
       </div>
     </>
@@ -75,7 +80,20 @@ function DataSection() {
     <div className="grid max-w-3xl gap-4">
       <Card title="Conexão">
         {kind === 'supabase' ? (
-          <p className="m-0 text-sm">Conectado ao Supabase. Seus dados ficam guardados na nuvem e sincronizam entre todos os seus dispositivos.</p>
+          <div className="text-sm">
+            <p className="mt-0">Conectado ao Supabase. Seus dados ficam guardados na nuvem, são salvos automaticamente e sincronizam entre todos os seus dispositivos.</p>
+            <Button
+              variant="secondary"
+              onClick={async () => {
+                if (hasUnsavedChanges() && !window.confirm('Há alterações ainda não salvas. Sair mesmo assim?')) return
+                resetWriteQueue()
+                qc.clear()
+                await supabase?.auth.signOut()
+              }}
+            >
+              Sair da conta neste aparelho
+            </Button>
+          </div>
         ) : (
           <div className="text-sm">
             <p className="mt-0">

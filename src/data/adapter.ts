@@ -5,18 +5,27 @@ export type Where<C extends CollectionName> = Partial<Record<keyof RecordOf<C> &
 
 /**
  * Contrato único de acesso a dados. A interface nunca conversa com o banco
- * diretamente: tudo passa por um adaptador. Hoje existem dois:
+ * diretamente: tudo passa por um adaptador (e as gravações, pela fila em write-queue.ts).
  *  - SupabaseAdapter: o definitivo (PostgreSQL + RLS).
- *  - LocalDevAdapter: TEMPORÁRIO, só para desenvolver antes de conectar o Supabase.
+ *  - LocalDevAdapter: TEMPORÁRIO, só para desenvolver sem o Supabase.
  */
 export interface DataAdapter {
   readonly kind: 'supabase' | 'local-dev'
   list<C extends CollectionName>(collection: C, where?: Where<C>): Promise<RecordOf<C>[]>
   get<C extends CollectionName>(collection: C, id: string): Promise<RecordOf<C> | null>
+  /** Cria o registro; se o id já existir, sobrescreve (torna o reenvio seguro, sem duplicar). */
   insert<C extends CollectionName>(collection: C, data: NewRecord<C>): Promise<RecordOf<C>>
   update<C extends CollectionName>(collection: C, id: string, patch: Patch<C>): Promise<RecordOf<C>>
-  /** Exclusão suave (deletedAt), permitindo lixeira e desfazer. */
+  /** Exclusão suave (vai para a Lixeira). */
   remove<C extends CollectionName>(collection: C, id: string): Promise<void>
+  /** Itens na Lixeira. */
+  listDeleted<C extends CollectionName>(collection: C): Promise<RecordOf<C>[]>
+  /** Tira da Lixeira. */
+  restore<C extends CollectionName>(collection: C, id: string): Promise<RecordOf<C>>
+  /** Exclusão definitiva (só a partir da Lixeira). */
+  purge(collection: CollectionName, id: string): Promise<void>
+  /** Remove definitivamente itens que estão na Lixeira desde antes da data informada. */
+  purgeDeletedBefore(collection: CollectionName, isoDate: string): Promise<void>
   /** Notifica mudanças vindas de outros dispositivos/abas. Retorna função para cancelar. */
   subscribe(collection: CollectionName, onChange: () => void): () => void
 }

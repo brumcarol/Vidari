@@ -7,6 +7,8 @@ import { MobileNav } from './MobileNav'
 import { ThemeApplier } from './ThemeApplier'
 import { DevModeBanner } from './DevModeBanner'
 import { UpdatePrompt } from './UpdatePrompt'
+import { SaveStatus } from './SaveStatus'
+import { Toaster } from '@/design-system/components/Toaster'
 
 /**
  * Estrutura geral:
@@ -38,12 +40,18 @@ export function AppShell() {
       )}
       <div className="flex min-w-0 flex-1 flex-col">
         <DevModeBanner />
+        <div className="pointer-events-none sticky z-30 flex h-0 justify-end px-3" style={{ top: 'max(0.5rem, env(safe-area-inset-top))' }}>
+          <div className="pointer-events-auto">
+            <SaveStatus />
+          </div>
+        </div>
         <main id="conteudo" className="flex-1 pb-24 tablet:pb-0" data-page={pageKey ?? undefined}>
           <Outlet />
         </main>
       </div>
       {!isTablet && <MobileNav />}
       <UpdatePrompt />
+      <Toaster />
     </div>
   )
 }
