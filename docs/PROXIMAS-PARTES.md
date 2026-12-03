@@ -67,3 +67,27 @@ Prévia aprovada: https://claude.ai/artifact/VHqbdegz7WaaYGrnm7jrvX
 
 ## Depois (não agora)
 - Espiritualidade: cor de cada fase da Lua.
+
+## Próximas páginas — pedidos de 03/12/2026 (AINDA PRECISAM DE PRÉVIA)
+Anotados como ela pediu. Cada página: prévia visual → aprovação → implementar.
+- Títulos das páginas do mesmo tamanho da página principal (feito, vale para as novas também).
+- Casa: dividida em 2 subpáginas. A Casa principal tem um resumo, botões para as 2 subpáginas e uma tabela do Wishlist filtrada só nas coisas da casa.
+  - Catálogo de cômodos: todos os cômodos e o que fazer em cada um por dia, semana e mês. Cada tarefa tem descrição, produtos usados, frequência e outras informações úteis.
+  - Rotina da casa: pega as tarefas do catálogo e coloca na rotina; aparecem no Calendário geral e nas visões Diária, Semanal e Mensal da própria Rotina da casa.
+- Metas e projetos: bem integrada com todas as outras páginas. Ela pediu sugestão.
+- Mercado e cardápio: vai virar 2 páginas — Cardápio (dentro de Saúde) e Mercado (dentro de Finanças). DEPOIS.
+- Wishlist: vai para Finanças. DEPOIS.
+- Explorar (lugares que quero conhecer): contadores Quero conhecer (todos os não visitados), Planejado (com visita marcada no Calendário, nas 3 visões) e Visitados. Visão em cards. Cada lugar tem foto, endereço, botão "Agendar visita" e outras informações úteis.
+- Inspirações: separada por pilares, categorias e subcategorias (ex.: Beleza › Penteados, Maquiagem). Cada subcategoria é um bloco com links das playlists do Instagram, TikTok, Pinterest e YouTube, mais um link extra. Dá para favoritar categorias e subcategorias.
+- Assistir: página principal com resumos e 2 subpáginas, Filmes e Séries.
+  - Contadores: Todos, Quero assistir, Assistindo e Finalizado.
+  - Visão pôster com um bloco de informação ao lado: título, ano, gênero, subgênero e plataforma.
+  - Ao clicar, abre a página do título, com review, perguntinhas, estrelas, personagens, favoritos, trilha sonora e autores.
+  - Séries têm temporadas e episódios; a review é da série, de cada temporada e de cada episódio.
+  - Filmes de uma franquia têm review por filme e da série de filmes.
+- Sorteio (joguinho para escolher o que ver, ler ou praticar): em Filmes, Séries, Livros e Hobbies. Na página principal também, geral ou escolhendo o tipo (filme, série, livro ou hobby).
+- Hobbies: segue o modelo de Filmes — catálogo de hobbies com descrições, o que for útil e espaço para fotos (ex.: foto do desenho feito).
+- Biblioteca: 2 subpáginas.
+  - Estante: estante realista com prateleiras. Os livros marcados como lidos vão para a estante na ordem em que foram lidos, com lombadas realistas de larguras e alturas diferentes. Passar o mouse mostra o nome; clicar abre a página do livro com informações, avaliações e a escrita guiada sobre o livro. Ornamentos na estante (vasos de flores, velas, cristais e outros) com posição e tamanho escolhidos, e dá para adicionar os próprios.
+  - Livros: contadores Quero ler, Lendo e Lido. Várias visualizações com as tabelas e as informações de cada livro, mais uma visão de capas (estilo Skoob).
+- Gêneros: ligada a Filmes, Séries e Livros. Todos os gêneros e subgêneros; vincular aos títulos e marcar favoritos. Cada um tem descrição, exemplos de títulos da vibe, referências visuais e quantos ela já consumiu daquele gênero e subgênero.

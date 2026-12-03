@@ -43,14 +43,14 @@ export function PageHeader({ page, children }: { page: PageDef; children?: React
           : 'relative overflow-hidden border-b border-line'
       }
     >
-      <div className="relative mx-auto grid max-w-[1240px] items-center gap-6 px-4 py-8 tablet:grid-cols-[minmax(0,1fr)_auto] tablet:px-8 tablet:py-10">
+      <div className="relative mx-auto grid max-w-[1240px] items-center gap-6 px-4 py-6 tablet:grid-cols-[minmax(0,1fr)_auto] tablet:px-8 tablet:py-7">
         <div>
           <div className="mb-2 flex items-center gap-2 text-[0.8125rem] font-semibold" style={{ color: accent }}>
             <DuoIcon name={iconOf(page, tokens)} color={pageIconColor(page, tokens)} size="sm" />
             {page.parent ? (pageByKey(page.parent)?.label ?? 'Pilar da vida') : page.pillar ? 'Pilar da vida' : groupLabel(page.group)}
           </div>
-          <h1 className="m-0 text-[clamp(2.25rem,5vw,3.25rem)] font-semibold leading-none tracking-[-0.01em]">{page.label}</h1>
-          <p className="mb-0 mt-3 max-w-[60ch] text-muted">{page.summary}</p>
+          <h1 className="m-0 text-[clamp(1.75rem,3.4vw,2.15rem)] font-semibold leading-none">{page.label}</h1>
+          <p className="mb-0 mt-2 max-w-[60ch] text-sm text-muted">{page.summary}</p>
           {children}
         </div>
         {ornament && <div className={special ? 'h-48 w-full tablet:w-72' : 'hidden tablet:block'}>{ornament}</div>}
