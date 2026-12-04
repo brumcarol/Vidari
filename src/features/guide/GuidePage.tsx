@@ -3,7 +3,6 @@ import { NAV_GROUPS, pageByKey, pagesInGroup } from '@/config/navigation'
 import { Card } from '@/design-system/components'
 import { Icon } from '@/design-system/icons/Icon'
 import { usePageIcon } from '@/design-system/theme/decor'
-import { Divider } from '@/design-system/icons/ornaments'
 import { PageHeader } from '../common/PageHeader'
 import { GENERAL_TOPICS } from './content'
 
@@ -45,7 +44,6 @@ export function GuidePage() {
                 </ul>
               </div>
             ))}
-            <Divider className="mt-2" />
           </Card>
         </aside>
       </div>

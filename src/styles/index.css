@@ -1475,3 +1475,30 @@ button.review-row:hover { background: color-mix(in srgb, var(--v-brand) 7%, var(
 .hobby-log-form input[type='date'] { width: 9.75rem; flex: none; }
 .hobby-log-form input[inputmode='numeric'] { width: 4.75rem; flex: none; }
 .hobby-log-form input[aria-label='Nota da prática'] { flex: 1 1 10rem; }
+
+/* ---------- Estilo padrão novo (ajustes de 04/12): blocos A, botões em pílula, chips redondos, rolagem fina ---------- */
+[data-card='etereo'] .card {
+  border-radius: 22px;
+  box-shadow: 0 1px 2px color-mix(in srgb, var(--v-ink) 4%, transparent), 0 14px 34px -18px color-mix(in srgb, var(--v-ink) 25%, transparent);
+}
+[data-card='etereo'] .indicator { border-radius: 18px; }
+.btn { border-radius: 999px; min-height: 2rem; padding: .45rem 1rem; font-size: .8125rem; }
+.btn-sm { min-height: 1.875rem; padding: .3rem .85rem; font-size: .78125rem; }
+.btn-secondary:hover, .btn-ghost:hover { background: color-mix(in srgb, var(--v-brand) 9%, var(--v-surface)); filter: none; }
+.chip { display: inline-flex; align-items: center; gap: .375rem; min-height: 1.75rem; padding: 0 .75rem; font-size: .78125rem; }
+.chip[aria-pressed='true'], .chip.is-on { color: var(--v-surface); background: var(--v-ink); box-shadow: none; font-weight: 700; }
+.menu-a { scrollbar-width: thin; scrollbar-color: color-mix(in srgb, var(--v-brand) 35%, transparent) transparent; }
+.menu-a::-webkit-scrollbar { width: 4px; }
+.menu-a::-webkit-scrollbar-thumb, .menu-a:hover::-webkit-scrollbar-thumb { background: color-mix(in srgb, var(--v-brand) 35%, transparent); border-radius: 4px; }
+.segmented, .view-tabs { border-radius: 999px; padding: 3px; background: var(--v-surface); box-shadow: inset 0 0 0 1px var(--v-line); }
+.segmented button, .view-tab, .seg-btn { border-radius: 999px; }
+.segmented button[aria-checked='true'], .segmented button[aria-pressed='true'], .view-tab[aria-selected='true'], .view-tab[aria-pressed='true'] { background: var(--v-ink); color: var(--v-surface); box-shadow: none; font-weight: 600; }
+.filter-seg .segmented { background: transparent; box-shadow: none; padding: 0; }
+.filter-seg .segmented button { border-radius: 999px; min-height: 1.75rem; background: var(--v-surface); box-shadow: inset 0 0 0 1px var(--v-line); }
+.filter-seg .segmented button[aria-checked='true'] { background: var(--v-ink); color: var(--v-surface); box-shadow: none; }
+.select-sm, .cell-select { border-radius: 999px; padding-left: .7rem; padding-right: .7rem; }
+.icon-btn-sm { border-radius: 999px; }
+.color-field { display: flex; flex-wrap: wrap; align-items: center; gap: .45rem; }
+.swatch-custom { background: conic-gradient(red, #ff0, lime, cyan, blue, #f0f, red); box-shadow: 0 0 0 2px var(--v-surface), 0 0 0 3.5px color-mix(in srgb, var(--v-brand) 60%, transparent); }
+.swatch-custom > span { display: grid; place-items: center; width: 100%; height: 100%; color: #fff; font-weight: 700; text-shadow: 0 0 3px #0009; pointer-events: none; }
+.swatch-custom.is-on { box-shadow: 0 0 0 2px var(--v-surface), 0 0 0 4px var(--v-ink); }

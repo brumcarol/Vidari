@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react'
 import { ImagePlus, Plus, RotateCcw, Trash2 } from 'lucide-react'
 import { PAGES, pageByKey, type PageDef } from '@/config/navigation'
-import { Button, Dialog } from '@/design-system/components'
+import { Button, ColorField, Dialog } from '@/design-system/components'
 import { toast } from '@/design-system/components/Toaster'
 import { DuoIcon, ICON_LIBRARY } from '@/design-system/icons/Icon'
 
@@ -87,18 +87,7 @@ function PageColorPicker({ page }: { page: PageDef }) {
   return (
     <section>
       <h4 className="mb-2 mt-0 text-sm font-semibold">Cor da página</h4>
-      <div className="flex flex-wrap items-center gap-2" role="radiogroup" aria-label={`Cor de ${page.label}`}>
-        <button type="button" role="radio" aria-checked={!value} className="swatch-choice is-default" onClick={() => saveDecor({ [key]: '' })} title="Padrão">
-          <span className="sr-only">Padrão</span>
-        </button>
-        {PAGE_COLORS.map((c) => (
-          <button key={c} type="button" role="radio" aria-checked={value === c} aria-label={`Cor ${c}`} className="swatch-choice" style={{ background: c }} onClick={() => saveDecor({ [key]: c })} />
-        ))}
-        <label className="swatch-custom" title="Outra cor">
-          <span className="sr-only">Outra cor</span>
-          <input type="color" value={value ?? '#b04a82'} onChange={(e) => saveDecor({ [key]: e.target.value })} aria-label={`Outra cor para ${page.label}`} />
-        </label>
-      </div>
+      <ColorField label={`Cor de ${page.label}`} value={value} onChange={(c) => saveDecor({ [key]: c ?? '' })} colors={PAGE_COLORS.map((c) => ({ hex: c, name: c }))} allowNone noneLabel="Padrão" />
     </section>
   )
 }
@@ -188,7 +177,7 @@ export function OrnamentsPanel() {
       <span className="orn-choice-label">Seu</span>
     </button>
   )
-  const grid = (key: string, title: string, opts: { value: string; label: string; art?: React.ReactNode }[], fallback = '') => {
+  const grid = (key: string, title: string, opts: { value: string; label: string; art?: React.ReactNode }[], fallback = '', withPlus = true) => {
     const value = tokens[key] || fallback
     return (
       <section>
@@ -200,27 +189,22 @@ export function OrnamentsPanel() {
               <span className="orn-choice-label">{o.label}</span>
             </button>
           ))}
-          {plusTile(key, title)}
+          {withPlus && plusTile(key, title)}
         </div>
       </section>
     )
   }
-  const mineOptions = mine.map((c) => ({ value: CUSTOM_PREFIX + c.id, label: `${c.name} (meu)` }))
   const today = moonPhase()
   const menuOptions = [
     { value: 'moon-cycle', label: 'Fases da Lua', art: <MoonCycle /> },
     { value: 'moon-today', label: 'Lua de hoje', art: <MoonPhaseIcon phase={today} className="h-9 w-9" /> },
-    { value: 'stars', label: 'Estrelinhas' },
-    { value: 'sprig', label: 'Raminho' },
-    { value: 'laurel', label: 'Louros' },
     { value: NO_ORNAMENT, label: 'Nenhum' },
-    ...mineOptions,
   ]
 
   return (
     <div className="flex flex-col gap-5">
       <OrnamentColor />
-      {grid(DECOR.menuOrnament, 'Enfeite do menu', menuOptions, 'moon-cycle')}
+      {grid(DECOR.menuOrnament, 'Enfeite do menu (só a Lua)', menuOptions, 'moon-cycle', false)}
 
       <section>
         <div className="mb-2 flex flex-wrap items-center gap-2">

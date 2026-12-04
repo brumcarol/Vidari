@@ -3,8 +3,8 @@ import { Link } from '@tanstack/react-router'
 import { ChevronDown, ChevronRight, ChevronsLeft, ChevronsRight } from 'lucide-react'
 import { childrenOf, NAV_GROUPS, pagesInGroup, type PageDef } from '@/config/navigation'
 import { DuoIcon } from '@/design-system/icons/Icon'
-import { MoonPhaseIcon, Pentagram, Sprig } from '@/design-system/icons/ornaments'
-import { NO_ORNAMENT, OrnamentView } from '@/design-system/icons/OrnamentView'
+import { MoonPhaseIcon, Pentagram } from '@/design-system/icons/ornaments'
+import { NO_ORNAMENT } from '@/design-system/icons/OrnamentView'
 import { chosenPageColor, DECOR, pageIconColor, useGlobalTokens, usePageIcon } from '@/design-system/theme/decor'
 import { moonPhase, moonPhaseName } from '@/lib/moon'
 import { useInboxCount } from '@/features/inbox/inbox'
@@ -54,17 +54,15 @@ export function Sidebar({ collapsed, onToggle, onNavigate, className }: { collap
           </div>
         )
       })}
-      {!collapsed && <Sprig level="rich" className="mx-auto mt-3 h-12 w-36 shrink-0 opacity-40" />}
     </nav>
   )
 }
 
-/** Enfeite abaixo do nome VIDARI: escolhido em Personalizar › Ornamentos. */
+/** Enfeite abaixo do nome VIDARI: só a Lua (o ciclo ou a de hoje), o único ornamento que ela quis manter. */
 function MenuOrnament() {
   const tokens = useGlobalTokens()
   const v = tokens[DECOR.menuOrnament] || 'moon-cycle'
   if (v === NO_ORNAMENT) return null
-  if (v === 'moon-cycle') return <MoonCycle />
   if (v === 'moon-today') {
     const phase = moonPhase()
     return (
@@ -74,11 +72,7 @@ function MenuOrnament() {
       </div>
     )
   }
-  return (
-    <div className="orn mb-1 flex justify-center px-2">
-      <OrnamentView value={v} className="h-9 w-36" />
-    </div>
-  )
+  return <MoonCycle />
 }
 
 /** As 8 fases da Lua na ordem do ciclo (nova → minguante), desenhadas como se vê no hemisfério sul; a de hoje fica com um anel. */

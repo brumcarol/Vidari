@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Button, Dialog, TextField } from '@/design-system/components'
+import { Button, ColorField, Dialog, TextField } from '@/design-system/components'
 import { useInsert, useRemove, useUpdate } from '@/data/hooks'
 import type { HouseRoom } from '@/domain/entities'
 import { ROOM_COLORS, ROOM_ICONS } from '@/domain/house'
@@ -48,12 +48,7 @@ function Form({ room, taskCount, onDone, onCreated }: { room: HouseRoom | null; 
       <fieldset className="m-0 border-0 p-0">
         <legend className="field-label mb-1.5">Cor</legend>
         <p className="mb-2 mt-0 text-xs text-muted">As tarefas deste cômodo aparecem nessa cor no Calendário, na Rotina da casa e na página principal.</p>
-        <div className="flex flex-wrap items-center gap-2">
-          <button type="button" className="room-swatch is-none" aria-pressed={!color} aria-label="Sem cor" onClick={() => setColor(null)} />
-          {ROOM_COLORS.map((c) => (
-            <button key={c.hex} type="button" className="room-swatch" style={{ background: c.hex }} aria-pressed={color === c.hex} aria-label={`Cor ${c.name}`} title={c.name} onClick={() => setColor(c.hex)} />
-          ))}
-        </div>
+        <ColorField label="Cor do cômodo" value={color} onChange={setColor} colors={ROOM_COLORS} allowNone />
       </fieldset>
       {error && (
         <p role="alert" className="m-0 text-sm text-[color:var(--v-status-atrasado)]">
