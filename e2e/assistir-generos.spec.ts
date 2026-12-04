@@ -1,0 +1,165 @@
+import { expect, test } from '@playwright/test'
+
+test('Gêneros: lista pronta, subgêneros, favorito e tabela', async ({ page }) => {
+  await page.goto('/generos')
+  await expect(page.getByRole('heading', { level: 1, name: 'Gêneros' })).toBeVisible()
+  await page.getByRole('button', { name: 'Começar com a lista pronta' }).click()
+
+  const cards = page.getByRole('list', { name: 'Gêneros' })
+  await cards.getByRole('button', { name: /Suspense/ }).click()
+  const subs = page.getByRole('region', { name: 'Subgêneros de Suspense' })
+  await subs.getByRole('button', { name: /Psicológico/ }).click()
+  await expect(page.getByRole('heading', { level: 2, name: 'Suspense › Psicológico' })).toBeVisible()
+  await page.getByRole('button', { name: 'Favoritar Psicológico' }).click()
+  await expect(page.getByRole('button', { name: 'Tirar Psicológico dos favoritos' })).toHaveAttribute('aria-pressed', 'true')
+
+  // editar: a vibe e a descrição aparecem no detalhe
+  await page.getByRole('region', { name: 'Sobre Psicológico' }).getByRole('button', { name: 'Editar' }).click()
+  const dialog = page.getByRole('dialog')
+  await dialog.getByLabel('Descrição').fill('A tensão vem da mente dos personagens.')
+  await dialog.getByRole('textbox', { name: /^A vibe/ }).fill('narrador não confiável, reviravolta')
+  await dialog.getByRole('button', { name: 'Salvar' }).click()
+  await expect(page.getByText('A tensão vem da mente dos personagens.')).toBeVisible()
+  await expect(page.getByText('narrador não confiável', { exact: true })).toBeVisible()
+
+  // filtro de favoritos e tabela
+  await page.getByRole('button', { name: '★ Favoritos' }).click()
+  await expect(cards.getByRole('button', { name: /Suspense/ })).toBeVisible()
+  await expect(cards.getByRole('button', { name: /Romance/ })).toHaveCount(0)
+  await page.getByRole('tab', { name: 'Tabela' }).click()
+  await expect(page.getByRole('button', { name: 'Psicológico', exact: true })).toBeVisible()
+})
+
+test('Séries: temporadas e episódios, continuar assistindo e avaliação guiada', async ({ page }) => {
+  await page.goto('/assistir/series')
+  await expect(page.getByRole('heading', { level: 1, name: 'Séries' })).toBeVisible()
+  await expect(page.getByText('Nenhuma série ainda')).toBeVisible()
+  await page.getByRole('button', { name: 'Nova série' }).click()
+  const dialog = page.getByRole('dialog')
+  await dialog.getByLabel('Nome da série').fill('Série A')
+  await dialog.getByLabel('Ano').fill('2022')
+  await dialog.getByLabel('Onde assistir').fill('Netflix')
+  await dialog.getByLabel('Temporadas').fill('2')
+  await dialog.getByLabel('Episódios por temporada').fill('3')
+  await dialog.getByLabel('Nome do gênero novo').fill('Suspense')
+  await dialog.getByRole('button', { name: 'Gênero', exact: true }).click()
+  await expect(dialog.getByRole('group', { name: 'Gêneros' }).getByRole('button', { name: 'Suspense' })).toHaveAttribute('aria-pressed', 'true')
+  await dialog.getByRole('button', { name: 'Criar série' }).click()
+
+  // abre a página da série
+  await expect(page.getByRole('heading', { level: 1, name: 'Série A' })).toBeVisible()
+  await expect(page.getByLabel('Status')).toHaveValue('quero')
+  await page.getByRole('tab', { name: 'Temporadas e episódios' }).click()
+  await page.getByRole('checkbox', { name: 'Vi T1 E1' }).check()
+  await expect(page.getByLabel('Status')).toHaveValue('assistindo')
+  await page.getByRole('checkbox', { name: 'Vi T1 E2' }).check()
+  await page.getByRole('checkbox', { name: 'Vi T1 E3' }).check()
+
+  // na página Assistir: continuar assistindo e +1 episódio
+  await page.goto('/assistir')
+  const cont = page.getByRole('region', { name: 'Continuar assistindo' })
+  await expect(cont.getByText('Série A')).toBeVisible()
+  await expect(cont.getByText('T2 E1 de 3 · Netflix')).toBeVisible()
+  await cont.getByRole('button', { name: 'Marcar T2 E1 de Série A como visto' }).click()
+  await expect(cont.getByText('T2 E2 de 3 · Netflix')).toBeVisible()
+
+  // a temporada 1 vista inteira pede avaliação
+  await page.getByRole('link', { name: /Avaliações/ }).first().click()
+  await expect(page.getByRole('heading', { level: 1, name: 'Avaliações' })).toBeVisible()
+  const todo = page.getByRole('region', { name: 'Para escrever' })
+  await expect(todo.getByText('Série A · Temporada 1')).toBeVisible()
+  await todo.getByRole('button', { name: 'Escrever' }).click()
+  const w = page.getByRole('dialog')
+  await w.getByLabel('Em uma frase: o que achou?').fill('Tensa do começo ao fim')
+  await w.getByRole('button', { name: 'surpresa' }).click()
+  await w.getByRole('button', { name: 'Superou' }).click()
+  await w.getByRole('button', { name: 'Próximo passo →' }).click()
+  await expect(w.getByLabel('O que aconteceu nesta temporada (sem spoiler)?')).toBeVisible()
+  await w.getByRole('button', { name: /Detalhes/ }).click()
+  await w.getByLabel('Criar uma pergunta sua').fill('Qual foi o melhor episódio?')
+  await w.getByRole('button', { name: 'Pergunta' }).click()
+  await w.getByRole('textbox', { name: 'Qual foi o melhor episódio?' }).fill('O terceiro')
+  await w.getByRole('button', { name: /Nota/ }).click()
+  await w.getByRole('group', { name: 'Sua nota' }).getByRole('button', { name: '5 estrelas' }).click()
+  await w.getByRole('group', { name: 'Nota de história' }).getByRole('button', { name: '4 estrelas' }).click()
+  await w.getByRole('button', { name: 'Concluir avaliação' }).click()
+  await expect(todo.getByText('Série A · Temporada 1')).toHaveCount(0)
+  const done = page.getByRole('region', { name: 'Escritas' })
+  await expect(done.getByText('“Tensa do começo ao fim”')).toBeVisible()
+  await expect(done.getByLabel('nota 5 de 5')).toBeVisible()
+  await page.getByLabel('Buscar nas reviews').fill('terceiro')
+  await expect(done.getByText('“Tensa do começo ao fim”')).toBeVisible()
+  await page.getByLabel('Buscar nas reviews').fill('nada disso')
+  await expect(done.getByText('Nada com este filtro')).toBeVisible()
+
+  // terminar a série: vira Finalizada e pede a review da série
+  await page.goto('/assistir/series')
+  await page.getByRole('button', { name: 'Abrir Série A' }).click()
+  await page.getByRole('tab', { name: 'Temporadas e episódios' }).click()
+  await page.getByRole('checkbox', { name: 'Vi T2 E2' }).check()
+  await page.getByRole('checkbox', { name: 'Vi T2 E3' }).check()
+  await expect(page.getByLabel('Status')).toHaveValue('finalizado')
+  await page.goto('/assistir/avaliacoes')
+  await expect(page.getByRole('region', { name: 'Para escrever' }).getByText('Série A', { exact: true })).toBeVisible()
+  // lembrete na página principal
+  await page.goto('/')
+  await expect(page.getByRole('link', { name: 'Avaliações: 1 para escrever' })).toBeVisible()
+})
+
+test('Filmes: nota com meia estrela, personagens, franquia e kanban', async ({ page }) => {
+  await page.goto('/assistir/filmes')
+  for (const [name, order] of [
+    ['Filme Um', '1'],
+    ['Filme Dois', '2'],
+  ]) {
+    await page.getByRole('button', { name: 'Novo filme' }).click()
+    const d = page.getByRole('dialog')
+    await d.getByLabel('Nome do filme').fill(name)
+    await d.getByLabel('Status').selectOption('finalizado')
+    await d.getByLabel('Faz parte de uma franquia?').selectOption(order === '1' ? 'nova' : { label: 'Saga X' })
+    if (order === '1') await d.getByLabel('Nome da franquia').fill('Saga X')
+    await d.getByLabel('Ordem na franquia').fill(order)
+    await d.getByRole('button', { name: 'Criar filme' }).click()
+    await expect(page.getByRole('heading', { level: 1, name })).toBeVisible()
+    if (order === '1') {
+      const stars = page.getByRole('group', { name: 'Nota do filme' })
+      await stars.getByRole('button', { name: '4 estrelas' }).click()
+      await stars.getByRole('button', { name: '4 estrelas' }).click()
+      await expect(stars.getByText('3,5')).toBeVisible()
+      await page.getByRole('tab', { name: 'Personagens' }).click()
+      await page.getByRole('button', { name: 'Personagem' }).click()
+      const c = page.getByRole('dialog')
+      await c.getByLabel('Nome').fill('Ana')
+      await c.getByRole('button', { name: 'favorita' }).click()
+      await c.getByLabel('Por quê?').fill('Corajosa')
+      await c.getByRole('button', { name: 'Adicionar' }).click()
+      await expect(page.getByRole('button', { name: 'Editar Ana' })).toContainText('favorita')
+    }
+    await page.getByRole('button', { name: '‹ Filmes' }).click()
+  }
+
+  // a franquia: os dois filmes na ordem e a review geral (vista inteira → pede avaliação)
+  await page.getByRole('group', { name: 'Franquias' }).getByRole('button', { name: 'Saga X ›' }).click()
+  await expect(page.getByRole('heading', { level: 1, name: 'Saga X' })).toBeVisible()
+  const order = page.getByRole('list', { name: 'Filmes da franquia' })
+  await expect(order.getByRole('listitem').first()).toContainText('Filme Um')
+  await expect(order.getByRole('listitem').nth(1)).toContainText('Filme Dois')
+  await page.getByRole('button', { name: 'Escrever a review geral' }).click()
+  await page.getByRole('dialog').getByRole('button', { name: /História/ }).click()
+  await expect(page.getByRole('dialog').getByLabel('Qual filme é o melhor? E o pior?')).toBeVisible()
+  await page.keyboard.press('Escape')
+
+  await page.goto('/assistir/avaliacoes')
+  const todo = page.getByRole('region', { name: 'Para escrever' })
+  await expect(todo.getByText('Saga X', { exact: true })).toBeVisible()
+  await expect(todo.getByText('Filme Dois', { exact: true })).toBeVisible()
+
+  // kanban por status: mudar o status direto
+  await page.goto('/assistir/filmes')
+  await page.getByRole('tab', { name: 'Kanban' }).click()
+  const col = page.getByRole('region', { name: 'Finalizado' })
+  await expect(col.getByText('Filme Um')).toBeVisible()
+  await col.getByLabel('Status de Filme Dois').selectOption('quero')
+  await expect(page.getByRole('region', { name: 'Quero assistir' }).getByText('Filme Dois')).toBeVisible()
+  await expect(page.getByRole('group', { name: 'Contadores' }).getByRole('button', { name: /Quero assistir\s*1/ })).toBeVisible()
+})

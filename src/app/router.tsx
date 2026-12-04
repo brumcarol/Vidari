@@ -17,6 +17,13 @@ import { HouseRoutinePage } from '@/features/house/HouseRoutinePage'
 import { GoalsPage } from '@/features/goals/GoalsPage'
 import { ExplorePage } from '@/features/explore/ExplorePage'
 import { InspirationsPage } from '@/features/inspirations/InspirationsPage'
+import { GenresPage } from '@/features/genres/GenresPage'
+import { WatchPage } from '@/features/watch/WatchPage'
+import { ReviewsPage } from '@/features/watch/ReviewsPage'
+import { validateWatchSearch, WatchListPage } from '@/features/watch/WatchListPage'
+
+const FilmsPage = () => <WatchListPage kind="filme" />
+const SeriesPage = () => <WatchListPage kind="serie" />
 
 declare module '@tanstack/react-router' {
   interface StaticDataRouteOption {
@@ -51,11 +58,11 @@ const settingsRoute = createRoute({
   }),
 })
 
-const SPECIAL: Record<string, () => React.JSX.Element> = { inbox: InboxPage, guia: GuidePage, ajuda: HelpPage, cofre: VaultPage, calendario: CalendarPage, pendencias: PendingPage, habitos: HabitsPage, casa: HousePage, 'casa-catalogo': CatalogPage, 'casa-rotina': HouseRoutinePage, metas: GoalsPage, explorar: ExplorePage, inspiracoes: InspirationsPage }
+const SPECIAL: Record<string, () => React.JSX.Element> = { inbox: InboxPage, guia: GuidePage, ajuda: HelpPage, cofre: VaultPage, calendario: CalendarPage, pendencias: PendingPage, habitos: HabitsPage, casa: HousePage, 'casa-catalogo': CatalogPage, 'casa-rotina': HouseRoutinePage, metas: GoalsPage, explorar: ExplorePage, inspiracoes: InspirationsPage, generos: GenresPage, assistir: WatchPage, 'assistir-filmes': FilmsPage, 'assistir-series': SeriesPage, 'assistir-avaliacoes': ReviewsPage }
 /** Páginas que viraram aba de outra: o endereço antigo leva para a aba (ex.: /rotina → Calendário, visão diária). */
 const INSIDE: Record<string, { to: string; search: Record<string, string> }> = { rotina: { to: '/calendario', search: { visao: 'dia' } } }
 /** Páginas que guardam a visão e a data na URL (ex.: /calendario?visao=dia&data=2026-12-03). */
-const SEARCH: Record<string, (s: Record<string, unknown>) => Record<string, unknown>> = { calendario: validateCalendarSearch }
+const SEARCH: Record<string, (s: Record<string, unknown>) => Record<string, unknown>> = { calendario: validateCalendarSearch, 'assistir-filmes': validateWatchSearch, 'assistir-series': validateWatchSearch }
 
 /** Páginas provisórias: rotas geradas a partir do menu, prontas para receber o conteúdo real. */
 const pageRoutes = PAGES.filter((p) => !['dashboard', 'configuracoes'].includes(p.key)).map((p) => {

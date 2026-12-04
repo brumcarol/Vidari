@@ -424,3 +424,169 @@ export const musicLinkSchema = baseSchema.extend({
   position: z.number().default(0),
 })
 export type MusicLink = z.infer<typeof musicLinkSchema>
+
+/* ---------- Gêneros ---------- */
+export const MEDIA_KINDS = ['filme', 'serie', 'livro'] as const
+export type MediaKind = (typeof MEDIA_KINDS)[number]
+export const MEDIA_KIND_LABELS: Record<MediaKind, string> = { filme: 'Filmes', serie: 'Séries', livro: 'Livros' }
+
+/** Gênero (parentId vazio) ou subgênero. Os títulos e livros guardam os ids em genreIds. */
+export const genreSchema = baseSchema.extend({
+  parentId: z.string().uuid().nullable().optional(),
+  name: z.string().min(1).max(120),
+  appliesTo: z.array(z.enum(MEDIA_KINDS)).default(['filme', 'serie', 'livro']),
+  description: z.string().max(4000).nullable().optional(),
+  /** palavras da vibe (ex.: narrador não confiável) */
+  vibe: z.array(z.string().max(60)).default([]),
+  /** exemplos de títulos da vibe, mesmo os que ela ainda não viu */
+  examples: z.string().max(4000).nullable().optional(),
+  /** referências visuais (fotos) */
+  refs: z.array(z.string()).default([]),
+  favorite: z.boolean().default(false),
+  position: z.number().default(0),
+})
+export type Genre = z.infer<typeof genreSchema>
+
+/* ---------- Filmes e Séries ---------- */
+export const TITLE_KINDS = ['filme', 'serie'] as const
+export type TitleKind = (typeof TITLE_KINDS)[number]
+export const TITLE_STATUSES = ['quero', 'assistindo', 'finalizado', 'pausado', 'abandonado'] as const
+export type TitleStatus = (typeof TITLE_STATUSES)[number]
+
+/** Série de filmes (franquia): cada filme tem a sua review e a franquia tem a review geral. */
+export const franchiseSchema = baseSchema.extend({
+  name: z.string().min(1).max(200),
+  notes: z.string().max(4000).nullable().optional(),
+  position: z.number().default(0),
+})
+export type Franchise = z.infer<typeof franchiseSchema>
+
+export const episodeSchema = z.object({
+  id: z.string().min(1).max(40),
+  number: z.number().int().min(0).max(5000),
+  name: z.string().max(200).optional(),
+  watched: z.boolean().default(false),
+  watchedOn: isoDate.nullable().optional(),
+})
+export type Episode = z.infer<typeof episodeSchema>
+export const seasonSchema = z.object({
+  id: z.string().min(1).max(40),
+  number: z.number().int().min(0).max(500),
+  name: z.string().max(200).optional(),
+  episodes: z.array(episodeSchema).default([]),
+})
+export type Season = z.infer<typeof seasonSchema>
+export const characterSchema = z.object({
+  id: z.string().min(1).max(40),
+  name: z.string().max(200),
+  photo: z.string().nullable().optional(),
+  /** ex.: favorita, odiei amar */
+  tag: z.string().max(60).optional(),
+  note: z.string().max(2000).optional(),
+})
+export type Character = z.infer<typeof characterSchema>
+export const songSchema = z.object({
+  id: z.string().min(1).max(40),
+  title: z.string().max(200),
+  artist: z.string().max(200).optional(),
+  /** onde toca (ex.: T1 E3, cena final) */
+  where: z.string().max(200).optional(),
+  url: z.string().max(2000).optional(),
+})
+export type Song = z.infer<typeof songSchema>
+export const FAVORITE_KINDS = ['cena', 'frase', 'momento', 'outro'] as const
+export const FAVORITE_KIND_LABELS: Record<(typeof FAVORITE_KINDS)[number], string> = { cena: 'Cena', frase: 'Frase', momento: 'Momento', outro: 'Outro' }
+export const favoriteSchema = z.object({
+  id: z.string().min(1).max(40),
+  kind: z.enum(FAVORITE_KINDS).catch('outro'),
+  text: z.string().max(2000),
+  where: z.string().max(200).optional(),
+})
+export type Favorite = z.infer<typeof favoriteSchema>
+
+export const titleSchema = baseSchema.extend({
+  kind: z.enum(TITLE_KINDS),
+  title: z.string().min(1).max(300),
+  originalTitle: z.string().max(300).nullable().optional(),
+  year: z.number().int().min(1870).max(2200).nullable().optional(),
+  genreIds: z.array(z.string().uuid()).default([]),
+  platform: z.string().max(80).nullable().optional(),
+  status: z.enum(TITLE_STATUSES),
+  /** pôster: "midia:<caminho>", data URL (modo local) ou link */
+  poster: z.string().nullable().optional(),
+  synopsis: z.string().max(6000).nullable().optional(),
+  creators: z.string().max(1000).nullable().optional(),
+  castList: z.string().max(2000).nullable().optional(),
+  minutes: z.number().int().min(0).max(1500).nullable().optional(),
+  /** nota (0,5 a 5, meia estrela) */
+  rating: z.number().min(0).max(5).nullable().optional(),
+  startedOn: isoDate.nullable().optional(),
+  finishedOn: isoDate.nullable().optional(),
+  watchedWith: z.string().max(200).nullable().optional(),
+  franchiseId: z.string().uuid().nullable().optional(),
+  franchiseOrder: z.number().int().nullable().optional(),
+  seasons: z.array(seasonSchema).default([]),
+  characters: z.array(characterSchema).default([]),
+  soundtrack: z.array(songSchema).default([]),
+  favorites: z.array(favoriteSchema).default([]),
+  position: z.number().default(0),
+})
+export type Title = z.infer<typeof titleSchema>
+
+/* ---------- Avaliações (escrita guiada) ---------- */
+export const REVIEW_TARGETS = ['filme', 'serie', 'temporada', 'episodio', 'franquia', 'livro'] as const
+export type ReviewTarget = (typeof REVIEW_TARGETS)[number]
+export const reviewSchema = baseSchema.extend({
+  targetType: z.enum(REVIEW_TARGETS),
+  /** o título, a franquia ou o livro (temporada e episódio apontam para a série) */
+  targetId: z.string().uuid(),
+  season: z.number().int().nullable().optional(),
+  episode: z.number().int().nullable().optional(),
+  status: z.enum(['rascunho', 'feita']),
+  rating: z.number().min(0).max(5).nullable().optional(),
+  feelings: z.array(z.string().max(60)).default([]),
+  /** respostas: id da pergunta → texto. As perguntas criadas por ela usam a chave "q:<pergunta>". */
+  answers: z.record(z.string(), z.string()).default({}),
+  /** notas por aspecto (história, personagens…) */
+  aspects: z.record(z.string(), z.number()).default({}),
+  finishedOn: isoDate.nullable().optional(),
+})
+export type Review = z.infer<typeof reviewSchema>
+
+/* ---------- Biblioteca ---------- */
+export const BOOK_STATUSES = ['quero', 'lendo', 'lido', 'abandonado'] as const
+export type BookStatus = (typeof BOOK_STATUSES)[number]
+export const bookSchema = baseSchema.extend({
+  title: z.string().min(1).max(300),
+  author: z.string().max(300).nullable().optional(),
+  publisher: z.string().max(200).nullable().optional(),
+  year: z.number().int().min(0).max(2200).nullable().optional(),
+  isbn: z.string().max(20).nullable().optional(),
+  pages: z.number().int().min(1).max(30000).nullable().optional(),
+  format: z.enum(['bolso', 'padrao', 'grande', 'outro']).nullable().optional(),
+  widthCm: z.number().nullable().optional(),
+  heightCm: z.number().nullable().optional(),
+  thicknessCm: z.number().nullable().optional(),
+  coverType: z.enum(['brochura', 'capa_dura']).nullable().optional(),
+  cover: z.string().nullable().optional(),
+  spine: z.record(z.string(), z.unknown()).default({}),
+  genreIds: z.array(z.string().uuid()).default([]),
+  status: z.enum(BOOK_STATUSES),
+  currentPage: z.number().int().min(0).nullable().optional(),
+  startedOn: isoDate.nullable().optional(),
+  finishedOn: isoDate.nullable().optional(),
+  rating: z.number().min(0).max(5).nullable().optional(),
+  bookFormat: z.enum(['fisico', 'ebook', 'audio']).nullable().optional(),
+  language: z.string().max(40).nullable().optional(),
+  seriesName: z.string().max(200).nullable().optional(),
+  seriesOrder: z.number().int().nullable().optional(),
+  boughtAt: z.string().max(200).nullable().optional(),
+  lentTo: z.string().max(200).nullable().optional(),
+  shelfPose: z.enum(['em_pe', 'inclinado_dir', 'inclinado_esq', 'deitado']).default('em_pe'),
+  stackOn: z.string().uuid().nullable().optional(),
+  quotes: z.array(z.record(z.string(), z.unknown())).default([]),
+  readingLog: z.array(z.record(z.string(), z.unknown())).default([]),
+  synopsis: z.string().max(6000).nullable().optional(),
+  position: z.number().default(0),
+})
+export type Book = z.infer<typeof bookSchema>

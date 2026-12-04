@@ -65,4 +65,28 @@ export const PAGE_HELP: Record<string, HelpTip[]> = {
     { title: 'Categorias', text: 'Toque num cartão para entrar. “‹ Todas as categorias” volta.' },
     { title: 'Links', text: 'As bolinhas coloridas abrem o link. As apagadas são redes sem link: tocar põe um.' },
   ],
+  generos: [
+    { title: 'Gênero e subgênero', text: 'Toque num cartão para ver os subgêneros, a descrição, a vibe, as referências e o que você já viu e leu dele.' },
+    { title: 'Ligar aos títulos', text: 'Na página do filme ou da série, em Editar informações, escolha o gênero e o subgênero. Eles aparecem aqui sozinhos.' },
+    { title: 'Favoritos', text: 'A estrela favorita um gênero ou subgênero; “★ Favoritos” mostra só eles.' },
+  ],
+  assistir: [
+    { title: 'O resumo', text: 'Atalhos para Filmes, Séries e Avaliações, o que você está assistindo e os números do seu ano.' },
+    { title: '+1 episódio', text: 'Em “Continuar assistindo”, o botão marca o próximo episódio como visto.' },
+  ],
+  'assistir-filmes': [
+    { title: 'Contadores', text: 'Os números do topo também filtram: Todos, Quero assistir, Assistindo e Finalizados.' },
+    { title: 'A página do filme', text: 'Toque no pôster para abrir: nota (com meia estrela), review guiada, personagens, trilha sonora, favoritos e créditos.' },
+    { title: 'Franquias', text: 'Em Editar informações, diga de qual franquia o filme faz parte e a ordem. A franquia tem a página dela, com a review geral.' },
+  ],
+  'assistir-series': [
+    { title: 'Temporadas e episódios', text: 'Na página da série, marque cada episódio visto. No primeiro ela vira Assistindo; no último, Finalizada.' },
+    { title: 'Reviews', text: 'A série inteira, cada temporada e cada episódio têm nota e review próprias.' },
+    { title: 'Contadores', text: 'Os números do topo também filtram: Todas, Quero assistir, Assistindo e Finalizadas.' },
+  ],
+  'assistir-avaliacoes': [
+    { title: 'Para escrever', text: 'O que você terminou e ainda não avaliou: filmes, séries, temporadas e franquias inteiras.' },
+    { title: 'A escrita guiada', text: 'Abre em 5 passos de perguntinhas. Pule o que quiser, crie as suas perguntas. Salva sozinha.' },
+    { title: 'Escritas', text: 'As avaliações prontas, com filtros de tipo, nota, ano e gênero, e a busca dentro do texto.' },
+  ],
 }

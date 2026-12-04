@@ -1,0 +1,341 @@
+import { useState } from 'react'
+import { Info, Pencil, Plus, Star } from 'lucide-react'
+import { useNavigate } from '@tanstack/react-router'
+import { pageByKey } from '@/config/navigation'
+import { useCollection, useInsert, useUpdate } from '@/data/hooks'
+import { Button, EmptyState } from '@/design-system/components'
+import type { CalendarData } from '@/domain/calendar'
+import { MEDIA_KIND_LABELS, type Book, type Genre, type MediaKind, type Title } from '@/domain/entities'
+import { appliesFromCode, countLine, genreCount, genreHue, STARTER_GENRES, subsOf, topGenres } from '@/domain/genres'
+import { fmtRating } from '@/domain/watch'
+import { cn } from '@/lib/cn'
+import { todayISO } from '@/lib/format'
+import { PageHeader } from '../common/PageHeader'
+import { ForeignView } from '../catalog/ForeignView'
+import { allViewOptions, type AnyView } from '../catalog/options'
+import { usePageViews, ViewsMenu, ViewTabs } from '../common/PageViews'
+import { Photo } from '../explore/PhotoField'
+import { Poster } from '../watch/parts'
+import { GenreDialog, type GenreDraft } from './GenreDialog'
+
+type Filter = 'tudo' | 'favoritos' | MediaKind
+const IDS = ['cards', 'list', 'table'] as const
+type GView = (typeof IDS)[number] | AnyView
+const OPTIONS = allViewOptions(IDS, { cards: 'cartões coloridos', list: 'em árvore' })
+const isOwn = (v: GView) => (IDS as readonly string[]).includes(v)
+const DEFAULTS: GView[] = ['cards', 'list', 'table']
+const EMPTY: never[] = []
+const NO_DATES: CalendarData = { events: EMPTY, eventLogs: EMPTY, tasks: EMPTY, taskLogs: EMPTY, routine: EMPTY, routineLogs: EMPTY, habits: EMPTY, habitLogs: EMPTY }
+const bg = (name: string) => ({ '--h': genreHue(name) }) as React.CSSProperties
+
+/** Gêneros: todos os gêneros e subgêneros, ligados aos filmes, séries e livros. */
+export function GenresPage() {
+  const page = pageByKey('generos')!
+  const today = todayISO()
+  const navigate = useNavigate()
+  const q = useCollection('genres')
+  const raw = q.data ?? EMPTY
+  const titles = useCollection('titles').data ?? EMPTY
+  const books = useCollection('books').data ?? EMPTY
+  const insert = useInsert('genres')
+  const update = useUpdate('genres')
+  const [filter, setFilter] = useState<Filter>('tudo')
+  const [selected, setSelected] = useState<string | null>(null)
+  const [detail, setDetail] = useState<string | null>(null)
+  const [editing, setEditing] = useState<Genre | null>(null)
+  const [draft, setDraft] = useState<GenreDraft | null>(null)
+  const views = usePageViews('generos', 'genres', OPTIONS, DEFAULTS)
+  const [picked, setPicked] = useState<GView | null>(null)
+  const view: GView = picked && views.enabled.includes(picked) ? picked : (views.enabled[0] ?? 'cards')
+
+  // subgêneros de um gênero excluído saem junto da lista
+  const tops = topGenres(raw)
+  const all = raw.filter((g) => !g.parentId || tops.some((t) => t.id === g.parentId))
+  const pass = (g: Genre) => (filter === 'tudo' ? true : filter === 'favoritos' ? g.favorite || subsOf(all, g.id).some((s) => s.favorite) : g.appliesTo.includes(filter))
+  const visible = tops.filter(pass)
+  const current = tops.find((g) => g.id === selected) ?? null
+  const shownDetail = all.find((g) => g.id === detail && (g.id === current?.id || g.parentId === current?.id)) ?? current
+  const count = (g: Genre) => genreCount(all, g.id, titles, books)
+  const toggleFav = (g: Genre) => update.mutate({ id: g.id, patch: { favorite: !g.favorite } })
+  const pick = (g: Genre) => {
+    setSelected(g.id)
+    setDetail(g.id)
+  }
+  const openTitle = (t: Title) => void navigate({ to: t.kind === 'filme' ? '/assistir/filmes' : '/assistir/series', search: { t: t.id } })
+
+  const seed = () => {
+    let pos = Date.now()
+    for (const s of STARTER_GENRES) {
+      if (raw.some((g) => !g.parentId && g.name.toLowerCase() === s.name.toLowerCase())) continue
+      const appliesTo = appliesFromCode(s.applies)
+      const id = insert.mutate({ name: s.name, appliesTo, vibe: [], refs: [], favorite: false, position: pos++ })
+      for (const sub of s.subs) insert.mutate({ name: sub, parentId: id, appliesTo, vibe: [], refs: [], favorite: false, position: pos++ })
+    }
+  }
+
+  return (
+    <>
+      <PageHeader page={page} />
+      <div className="mx-auto flex max-w-[1240px] flex-col gap-5 px-4 pb-48 pt-6 tablet:px-8 tablet:pb-36">
+        <div className="page-toolbar">
+          <ViewTabs label="Visualização dos gêneros" options={OPTIONS} enabled={views.enabled} value={view} onChange={setPicked} />
+          <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Filtrar">
+            {(['tudo', 'filme', 'serie', 'livro', 'favoritos'] as const).map((f) => (
+              <button key={f} type="button" className="chip" aria-pressed={filter === f} onClick={() => setFilter(f)}>
+                {f === 'tudo' ? 'Tudo' : f === 'favoritos' ? '★ Favoritos' : MEDIA_KIND_LABELS[f]}
+              </button>
+            ))}
+          </div>
+          <div className="ml-auto flex flex-wrap items-center gap-2">
+            <ViewsMenu pageLabel="Gêneros" options={OPTIONS} enabled={views.enabled} onToggle={views.toggle} />
+            <Button size="sm" onClick={() => (setEditing(null), setDraft({ parentId: null }))}>
+              <Plus /> Gênero
+            </Button>
+          </div>
+        </div>
+
+        {!isOwn(view) ? (
+          <>
+            <p className="foreign-note" role="note">
+              <Info aria-hidden="true" />
+              <span>Os gêneros não têm datas, então esta visualização fica vazia aqui. Para ver os gêneros, use Cards, Lista ou Tabela.</span>
+            </p>
+            <ForeignView key={view} id={view} data={NO_DATES} today={today} options={views.optionsOf(view)} setOptions={(p) => views.setOptions(view, p)} />
+          </>
+        ) : q.isLoading ? (
+          <p className="m-0 text-sm text-muted">Carregando…</p>
+        ) : tops.length === 0 ? (
+          <div className="card">
+            <EmptyState title="Nenhum gênero ainda">
+              <p className="m-0">Comece com a lista pronta dos gêneros mais comuns (só os nomes, com os subgêneros) e depois edite, apague ou crie os seus. Ou crie do zero.</p>
+              <div className="mt-3 flex flex-wrap justify-center gap-2">
+                <Button onClick={seed}>Começar com a lista pronta</Button>
+                <Button variant="secondary" onClick={() => setDraft({ parentId: null })}>
+                  Criar gênero
+                </Button>
+              </div>
+            </EmptyState>
+          </div>
+        ) : view === 'cards' ? (
+          <>
+            <ul className="genre-cards" aria-label="Gêneros">
+              {visible.map((g) => {
+                const c = count(g)
+                return (
+                  <li key={g.id}>
+                    <button type="button" className={cn('genre-card', current?.id === g.id && 'is-on')} style={bg(g.name)} onClick={() => pick(g)} aria-pressed={current?.id === g.id}>
+                      <b>
+                        {g.name}
+                        {g.favorite && <span aria-label="favorito"> ★</span>}
+                      </b>
+                      <span className="genre-card-sub">
+                        {subsOf(all, g.id).length} {subsOf(all, g.id).length === 1 ? 'subgênero' : 'subgêneros'}
+                      </span>
+                      <span className="genre-card-sub mt-auto">{countLine(c, g.appliesTo)}</span>
+                    </button>
+                  </li>
+                )
+              })}
+            </ul>
+            {current ? (
+              <div className="genre-detail">
+                <section className="card flex flex-col gap-1" aria-label={`Subgêneros de ${current.name}`}>
+                  <span className="lab">{current.name} › subgêneros</span>
+                  <button type="button" className={cn('genre-sub', shownDetail?.id === current.id && 'is-on')} onClick={() => setDetail(current.id)}>
+                    <span>{current.name} (geral)</span>
+                    <span className="text-xs text-muted">{count(current).titles.length + count(current).books.length}</span>
+                  </button>
+                  {subsOf(all, current.id).map((s) => {
+                    const c = count(s)
+                    return (
+                      <button key={s.id} type="button" className={cn('genre-sub', shownDetail?.id === s.id && 'is-on')} onClick={() => setDetail(s.id)}>
+                        <span>
+                          {s.name}
+                          {s.favorite && <span className="text-[#c9a227]"> ★</span>}
+                        </span>
+                        <span className="text-xs text-muted">{c.titles.length + c.books.length}</span>
+                      </button>
+                    )
+                  })}
+                  <button type="button" className="genre-sub is-add" onClick={() => (setEditing(null), setDraft({ parentId: current.id }))}>
+                    + subgênero
+                  </button>
+                </section>
+                {shownDetail && <GenreDetail g={shownDetail} parent={shownDetail.parentId ? current : null} all={all} titles={titles} books={books} onFav={toggleFav} onEdit={() => (setDraft(null), setEditing(shownDetail))} onOpenTitle={openTitle} />}
+              </div>
+            ) : (
+              <p className="m-0 text-sm text-muted">Toque num gênero para ver os subgêneros, a descrição, a vibe e o que você já viu e leu dele.</p>
+            )}
+          </>
+        ) : view === 'list' ? (
+          <ul className="card m-0 flex list-none flex-col gap-0.5 p-2" aria-label="Árvore de gêneros">
+            {visible.map((g) => (
+              <li key={g.id}>
+                <TreeRow g={g} all={all} count={count(g)} onFav={toggleFav} onEdit={(x) => (setDraft(null), setEditing(x))} />
+                <ul className="m-0 list-none pl-6">
+                  {subsOf(all, g.id).map((s) => (
+                    <li key={s.id}>
+                      <TreeRow g={s} all={all} count={count(s)} onFav={toggleFav} onEdit={(x) => (setDraft(null), setEditing(x))} />
+                    </li>
+                  ))}
+                  <li>
+                    <button type="button" className="genre-sub is-add" onClick={() => (setEditing(null), setDraft({ parentId: g.id }))}>
+                      + subgênero de {g.name}
+                    </button>
+                  </li>
+                </ul>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <section className="card min-w-0">
+            <div className="overflow-x-auto">
+              <table className="pend-table">
+                <thead>
+                  <tr>
+                    <th scope="col">Gênero</th>
+                    <th scope="col">Subgênero de</th>
+                    <th scope="col">Vale para</th>
+                    <th scope="col">Filmes</th>
+                    <th scope="col">Séries</th>
+                    <th scope="col">Livros</th>
+                    <th scope="col">Favorito</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {visible.flatMap((g) => [g, ...subsOf(all, g.id)]).map((g) => {
+                    const c = count(g)
+                    return (
+                      <tr key={g.id}>
+                        <td>
+                          <button type="button" className="pend-title text-left" onClick={() => (setDraft(null), setEditing(g))}>
+                            {g.name}
+                          </button>
+                        </td>
+                        <td>{g.parentId ? (all.find((x) => x.id === g.parentId)?.name ?? '—') : '—'}</td>
+                        <td>{g.appliesTo.map((k) => MEDIA_KIND_LABELS[k]).join(', ')}</td>
+                        <td>{c.filmes}</td>
+                        <td>{c.series}</td>
+                        <td>{c.livros}</td>
+                        <td>
+                          <FavButton g={g} onFav={toggleFav} />
+                        </td>
+                      </tr>
+                    )
+                  })}
+                </tbody>
+              </table>
+            </div>
+          </section>
+        )}
+      </div>
+      <GenreDialog
+        genre={editing}
+        draft={draft}
+        onOpenChange={(o) => {
+          if (!o) {
+            setEditing(null)
+            setDraft(null)
+          }
+        }}
+      />
+    </>
+  )
+}
+
+function FavButton({ g, onFav }: { g: Genre; onFav: (g: Genre) => void }) {
+  return (
+    <button type="button" className={cn('inspo-star', g.favorite && 'is-on')} aria-pressed={g.favorite} aria-label={g.favorite ? `Tirar ${g.name} dos favoritos` : `Favoritar ${g.name}`} onClick={() => onFav(g)}>
+      <Star className="h-4 w-4" fill={g.favorite ? 'currentColor' : 'none'} />
+    </button>
+  )
+}
+
+function TreeRow({ g, count, onFav, onEdit }: { g: Genre; all: Genre[]; count: ReturnType<typeof genreCount>; onFav: (g: Genre) => void; onEdit: (g: Genre) => void }) {
+  return (
+    <div className="inspo-row">
+      <span className="inspo-row-dot" style={{ '--p': `oklch(.5 .1 ${genreHue(g.name)})` } as React.CSSProperties} />
+      <button type="button" className="pend-title min-w-0 flex-1 truncate text-left" onClick={() => onEdit(g)}>
+        {g.name}
+      </button>
+      <span className="hidden text-xs text-muted tablet:inline">{countLine(count, g.appliesTo)}</span>
+      <FavButton g={g} onFav={onFav} />
+    </div>
+  )
+}
+
+function GenreDetail({ g, parent, all, titles, books, onFav, onEdit, onOpenTitle }: { g: Genre; parent: Genre | null; all: Genre[]; titles: Title[]; books: Book[]; onFav: (g: Genre) => void; onEdit: () => void; onOpenTitle: (t: Title) => void }) {
+  const c = genreCount(all, g.id, titles, books)
+  const linked = [...c.titles].sort((a, b) => (b.finishedOn ?? '').localeCompare(a.finishedOn ?? ''))
+  return (
+    <section className="card flex flex-col gap-3" aria-label={`Sobre ${g.name}`}>
+      <div className="flex flex-wrap items-center gap-2">
+        <h2 className="m-0 text-2xl font-semibold leading-tight">{parent ? `${parent.name} › ${g.name}` : g.name}</h2>
+        <FavButton g={g} onFav={onFav} />
+        {g.favorite && <span className="tag">favorito</span>}
+        <Button size="sm" variant="ghost" className="ml-auto" onClick={onEdit}>
+          <Pencil /> Editar
+        </Button>
+      </div>
+      <p className="m-0 max-w-[80ch] whitespace-pre-line text-sm text-muted">{g.description || 'Sem descrição ainda. Toque em Editar para escrever com as suas palavras.'}</p>
+      <div className="grid gap-4 tablet:grid-cols-2">
+        <div className="flex flex-col gap-2">
+          <span className="lab">A vibe</span>
+          {g.vibe.length ? (
+            <div className="flex flex-wrap gap-1">
+              {g.vibe.map((v) => (
+                <span key={v} className="tag">
+                  {v}
+                </span>
+              ))}
+            </div>
+          ) : (
+            <span className="text-xs text-muted">—</span>
+          )}
+          <span className="lab">Exemplos de títulos da vibe</span>
+          <span className="whitespace-pre-line text-sm text-muted">{g.examples || '—'}</span>
+          <span className="lab">Referências visuais</span>
+          {g.refs.length ? (
+            <div className="genre-refs">
+              {g.refs.map((r, i) => (
+                <span key={r.slice(-40) + i} className="genre-ref">
+                  <Photo src={r} alt={`Referência ${i + 1}`} />
+                </span>
+              ))}
+            </div>
+          ) : (
+            <span className="text-xs text-muted">Envie fotos em Editar.</span>
+          )}
+        </div>
+        <div className="flex flex-col gap-2">
+          <span className="lab">Quanto você já consumiu</span>
+          <div className="grid grid-cols-3 gap-2">
+            {(['filme', 'serie', 'livro'] as const)
+              .filter((k) => g.appliesTo.includes(k))
+              .map((k) => {
+                const n = k === 'filme' ? c.vistos.filmes : k === 'serie' ? c.vistos.series : c.vistos.livros
+                return (
+                  <div key={k} className="watch-stat">
+                    <b>{n}</b>
+                    <span>{k === 'filme' ? (n === 1 ? 'filme visto' : 'filmes vistos') : k === 'serie' ? (n === 1 ? 'série vista' : 'séries vistas') : n === 1 ? 'livro lido' : 'livros lidos'}</span>
+                  </div>
+                )
+              })}
+          </div>
+          {c.media && <span className="text-xs text-muted">Nota média {fmtRating(c.media)}★</span>}
+          <span className="lab">Ligados aqui</span>
+          {linked.length ? (
+            <div className="flex flex-wrap gap-1.5">
+              {linked.slice(0, 18).map((t) => (
+                <button key={t.id} type="button" className="poster-btn" onClick={() => onOpenTitle(t)} aria-label={`Abrir ${t.title}`} title={t.title}>
+                  <Poster src={t.poster} title={t.title} className="poster-xs" />
+                </button>
+              ))}
+            </div>
+          ) : null}
+          <span className="text-xs text-muted">Para ligar: na página do filme ou da série, em Editar informações, escolha o gênero e o subgênero. Ele aparece aqui sozinho.</span>
+        </div>
+      </div>
+    </section>
+  )
+}

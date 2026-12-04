@@ -106,7 +106,7 @@ function NavItem({ page, collapsed, onNavigate }: { page: PageDef; collapsed: bo
       to={page.path}
       onClick={onNavigate}
       className={cn('nav-item relative', collapsed && 'is-icon')}
-      activeOptions={{ exact: true }}
+      activeOptions={{ exact: true, includeSearch: false }}
       title={collapsed ? page.label : undefined}
       aria-label={collapsed ? page.label : undefined}
       style={accent ? ({ '--nav-c': accent } as React.CSSProperties) : undefined}
@@ -147,7 +147,7 @@ function SubLink({ page, onNavigate }: { page: PageDef; onNavigate?: () => void 
   const tokens = useGlobalTokens()
   const accent = chosenPageColor(page, tokens)
   return (
-    <Link to={page.path} onClick={onNavigate} className="nav-item is-sub" activeOptions={{ exact: true }} style={accent ? ({ '--nav-c': accent } as React.CSSProperties) : undefined}>
+    <Link to={page.path} onClick={onNavigate} className="nav-item is-sub" activeOptions={{ exact: true, includeSearch: false }} style={accent ? ({ '--nav-c': accent } as React.CSSProperties) : undefined}>
       <DuoIcon name={iconOf(page)} color={pageIconColor(page, tokens)} size="sm" />
       <span className="flex min-w-0 flex-col leading-tight">
         <span className="truncate">{page.label}</span>
@@ -182,7 +182,7 @@ function FlyoutItem({ page, subs, onNavigate }: { page: PageDef; subs: PageDef[]
       </button>
       {pos && (
         <div className="nav-flyout" style={{ top: pos.top, left: pos.left }} role="group" aria-label={`${page.label} e subpáginas`}>
-          <Link to={page.path} onClick={() => (hide(), onNavigate?.())} className="nav-item" activeOptions={{ exact: true }}>
+          <Link to={page.path} onClick={() => (hide(), onNavigate?.())} className="nav-item" activeOptions={{ exact: true, includeSearch: false }}>
             <DuoIcon name={iconOf(page)} color={pageIconColor(page, tokens)} />
             <span className="truncate">{page.label}</span>
           </Link>

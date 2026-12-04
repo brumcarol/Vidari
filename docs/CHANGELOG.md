@@ -215,3 +215,15 @@ Prévia aprovada: https://claude.ai/artifact/AFiKys3f7mXatiYcrmUHpQ (com os ajus
 - Os sons só baixam quando ela liga, e depois ficam guardados no aparelho (tocam sem internet).
 - Ajuda "Como usar" mais leve (jeito A, escolhido por ela): uma linha discreta embaixo do título que abre e encolhe; "Não mostrar" fecha e o ⓘ ao lado do título traz de volta. Cada página lembra como ficou.
 - Botões flutuantes em todas as páginas: captura rápida (pena, vai para a Caixa de entrada) embaixo e música logo acima. As páginas ganharam espaço no fim para os botões não cobrirem nada.
+
+## Próximas páginas — Parte 4: Gêneros e Assistir ✔ (prévia aprovada: https://claude.ai/artifact/1eQDvYjFRyPvm5iRZU6qqp)
+- Gêneros: cartões coloridos com subgêneros e quantos filmes, séries e livros estão ligados; tocar abre os subgêneros e o detalhe (descrição, vibe, exemplos de títulos, referências visuais em fotos, quanto ela já consumiu, nota média e os pôsteres ligados). Favoritos, filtros (Filmes, Séries, Livros, ★ Favoritos) e as visualizações Cards, Lista (em árvore) e Tabela. "Começar com a lista pronta" cria os gêneros mais comuns (só os nomes).
+- Assistir com 3 subpáginas no menu: Filmes, Séries e Avaliações. O resumo tem atalhos, "Continuar assistindo" (com "+1 episódio") e o seu ano (filmes vistos, séries finalizadas, nota média e gêneros mais vistos).
+- Filmes e Séries: contadores que filtram (Todos, Quero assistir, Assistindo, Finalizados), visualizações Pôsteres (com ano, gênero, subgênero e onde assistir), Tabela, Kanban por status e Galeria, filtros de Gênero e Plataforma.
+- Página do título: status, nota com meia estrela, sinopse, datas, com quem viu, e as abas Review, Temporadas e episódios (séries), Personagens (com foto), Trilha sonora (com link), Favoritos (cenas, frases, momentos) e Criação/Direção e elenco. Pôster enviado ou por link.
+- Séries: temporadas e episódios com check e data; o primeiro episódio passa a série para Assistindo e o último para Finalizada. Review da série, de cada temporada e de cada episódio.
+- Franquias (séries de filmes): cada filme tem a sua review e a franquia tem a página dela, com os filmes na ordem e a review geral.
+- Avaliações: escrita guiada em 5 passos (Primeira impressão, História, Personagens, Detalhes, Nota com notas por aspecto), que salva sozinha e aceita perguntas criadas por ela. "Para escrever" junta o que terminou e não foi avaliado; "Escritas" tem filtros de tipo, nota, ano e gênero e busca dentro do texto. A página principal mostra "Avaliações: N para escrever" quando há algo pendente.
+- Menu: a página aberta continua marcada mesmo com informações no endereço (ex.: a página de uma série).
+- Banco: nenhuma migração nova (as tabelas foram criadas na D59).
+- Testes: 251 unitários/integração + 168 ponta a ponta nos 3 tamanhos.

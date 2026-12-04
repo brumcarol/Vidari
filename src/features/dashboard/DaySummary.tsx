@@ -6,6 +6,8 @@ import { useEventsForDay, useRoutineForDay, useSpiritualForDay } from '@/domain/
 import type { TaskArea } from '@/domain/entities'
 import { todayISO } from '@/lib/format'
 import { useHouseToday } from '@/features/house/HouseToday'
+import { useCollection } from '@/data/hooks'
+import { toWrite } from '@/domain/watch'
 
 /**
  * Resumo numérico do dia. Todos os números são calculados das mesmas
@@ -21,6 +23,11 @@ export function DaySummary() {
   // Casa = tarefas soltas da área Casa + o que falta da Rotina da casa hoje (e as atrasadas dela)
   const house = useHouseToday()
   const housePending = house.items.filter((i) => !i.done).length + house.late.length
+  // lembrete das avaliações: só aparece quando há algo terminado para avaliar
+  const titles = useCollection('titles').data ?? []
+  const franchises = useCollection('franchises').data ?? []
+  const reviews = useCollection('reviews').data ?? []
+  const toReview = toWrite(titles, franchises, reviews).length
 
   const openIn = (area: TaskArea) => tasks.filter((t) => t.area === area && isOpen(t))
   const lateIn = (area: TaskArea) => openIn(area).filter((t) => effectiveStatus(t, today) === 'atrasado').length
@@ -56,6 +63,7 @@ export function DaySummary() {
           item('Hábitos', '/habitos', habits.length - hDone, 'a fazer', done(hDone)),
           // o registro fica só na vela, ao lado da Lua
           item('Conexão espiritual', '/pilares/espiritualidade', spiritual.length, spiritual.length === 1 ? 'registro hoje' : 'registros hoje', null),
+          ...(toReview > 0 ? [item('Avaliações', '/assistir/avaliacoes', toReview, 'para escrever', null)] : []),
         ]}
       />
     </div>

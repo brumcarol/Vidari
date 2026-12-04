@@ -1,0 +1,106 @@
+import type { Book, Genre, MediaKind, Title } from './entities'
+
+/**
+ * Gêneros e subgêneros. Filmes, séries e livros guardam os ids em `genreIds` (gênero e subgênero juntos);
+ * a página Gêneros conta o que está ligado a cada um e quanto ela já consumiu (filmes e séries finalizados, livros lidos).
+ */
+
+export const topGenres = (all: Genre[]) => all.filter((g) => !g.parentId).sort(byPos)
+export const subsOf = (all: Genre[], id: string) => all.filter((g) => g.parentId === id).sort(byPos)
+const byPos = (a: Genre, b: Genre) => a.position - b.position || a.name.localeCompare(b.name, 'pt-BR')
+
+/** Ids que contam para um gênero: ele e, se for gênero principal, os subgêneros. */
+export function familyIds(all: Genre[], id: string): Set<string> {
+  return new Set([id, ...all.filter((g) => g.parentId === id).map((g) => g.id)])
+}
+
+type Linked = { genreIds: string[] }
+const linkedTo = <T extends Linked>(items: T[], ids: Set<string>) => items.filter((i) => i.genreIds.some((g) => ids.has(g)))
+
+export interface GenreCount {
+  filmes: number
+  series: number
+  livros: number
+  /** já consumidos: filmes e séries finalizados, livros lidos */
+  vistos: { filmes: number; series: number; livros: number }
+  media: number | null
+  titles: Title[]
+  books: Book[]
+}
+
+export function genreCount(all: Genre[], id: string, titles: Title[], books: Book[]): GenreCount {
+  const ids = familyIds(all, id)
+  const t = linkedTo(titles, ids)
+  const b = linkedTo(books, ids)
+  const done = [...t.filter((x) => x.status === 'finalizado'), ...b.filter((x) => x.status === 'lido')]
+  const rated = done.filter((x) => x.rating)
+  return {
+    filmes: t.filter((x) => x.kind === 'filme').length,
+    series: t.filter((x) => x.kind === 'serie').length,
+    livros: b.length,
+    vistos: { filmes: t.filter((x) => x.kind === 'filme' && x.status === 'finalizado').length, series: t.filter((x) => x.kind === 'serie' && x.status === 'finalizado').length, livros: b.filter((x) => x.status === 'lido').length },
+    media: rated.length ? rated.reduce((n, x) => n + (x.rating ?? 0), 0) / rated.length : null,
+    titles: t,
+    books: b,
+  }
+}
+
+/** "9 filmes · 4 séries · 7 livros" (só o que vale para o gênero). */
+export function countLine(c: Pick<GenreCount, 'filmes' | 'series' | 'livros'>, applies: MediaKind[] = ['filme', 'serie', 'livro']) {
+  const parts: string[] = []
+  if (applies.includes('filme')) parts.push(`${c.filmes} ${c.filmes === 1 ? 'filme' : 'filmes'}`)
+  if (applies.includes('serie')) parts.push(`${c.series} ${c.series === 1 ? 'série' : 'séries'}`)
+  if (applies.includes('livro')) parts.push(`${c.livros} ${c.livros === 1 ? 'livro' : 'livros'}`)
+  return parts.join(' · ')
+}
+
+/** Gênero principal e subgênero de um título (os primeiros escolhidos), para mostrar no cartão. */
+export function genrePair(all: Genre[], ids: string[]): { genre: Genre | null; sub: Genre | null } {
+  const chosen = ids.map((id) => all.find((g) => g.id === id)).filter((g): g is Genre => !!g)
+  const sub = chosen.find((g) => g.parentId) ?? null
+  const genre = chosen.find((g) => !g.parentId) ?? (sub ? (all.find((g) => g.id === sub.parentId) ?? null) : null)
+  return { genre, sub }
+}
+
+/** Os gêneros que mais aparecem entre estes títulos (o principal de cada um). */
+export function topGenresOf(all: Genre[], items: Linked[], n = 3): { genre: Genre; count: number }[] {
+  const counts = new Map<string, number>()
+  for (const i of items) {
+    const tops = new Set(i.genreIds.map((id) => all.find((g) => g.id === id)).filter((g): g is Genre => !!g).map((g) => g.parentId ?? g.id))
+    for (const id of tops) counts.set(id, (counts.get(id) ?? 0) + 1)
+  }
+  return [...counts.entries()]
+    .map(([id, count]) => ({ genre: all.find((g) => g.id === id)!, count }))
+    .filter((x) => x.genre)
+    .sort((a, b) => b.count - a.count || a.genre.name.localeCompare(b.genre.name, 'pt-BR'))
+    .slice(0, n)
+}
+
+/** Cor do cartão do gênero (a partir do nome), em degradê escuro. */
+export function genreHue(name: string) {
+  return [...name].reduce((n, c) => n * 31 + c.charCodeAt(0), 7) % 360
+}
+
+/**
+ * Lista pronta (só os nomes, sem títulos): ela edita, apaga ou cria os seus.
+ * Cada linha: nome, onde vale (f = filme, s = série, l = livro) e subgêneros.
+ */
+export const STARTER_GENRES: { name: string; applies: string; subs: string[] }[] = [
+  { name: 'Suspense', applies: 'fsl', subs: ['Psicológico', 'Policial', 'Thriller doméstico', 'Mistério aconchegante', 'Espionagem', 'Gótico'] },
+  { name: 'Romance', applies: 'fsl', subs: ['Comédia romântica', 'Romance de época', 'Dark romance', 'Jovem adulto', 'Inimigos que se apaixonam', 'Romance lento'] },
+  { name: 'Fantasia', applies: 'fsl', subs: ['Alta fantasia', 'Fantasia urbana', 'Romantasia', 'Mitologia', 'Contos de fadas'] },
+  { name: 'Ficção científica', applies: 'fsl', subs: ['Distopia', 'Space opera', 'Cyberpunk', 'Viagem no tempo'] },
+  { name: 'Terror', applies: 'fsl', subs: ['Sobrenatural', 'Slasher', 'Terror psicológico', 'Folk horror'] },
+  { name: 'Drama', applies: 'fsl', subs: ['Familiar', 'Histórico', 'Biográfico', 'Amadurecimento'] },
+  { name: 'Comédia', applies: 'fs', subs: ['Sitcom', 'Comédia dramática', 'Paródia'] },
+  { name: 'Aventura', applies: 'fsl', subs: [] },
+  { name: 'Ação', applies: 'fs', subs: [] },
+  { name: 'Animação', applies: 'fs', subs: ['Anime'] },
+  { name: 'Documentário', applies: 'fs', subs: ['True crime', 'Natureza'] },
+  { name: 'Musical', applies: 'fs', subs: [] },
+  { name: 'Clássicos', applies: 'l', subs: [] },
+  { name: 'Não ficção', applies: 'l', subs: ['Autoajuda', 'Biografia', 'História', 'Ensaios'] },
+  { name: 'Poesia', applies: 'l', subs: [] },
+]
+
+export const appliesFromCode = (code: string): MediaKind[] => [...(code.includes('f') ? ['filme' as const] : []), ...(code.includes('s') ? ['serie' as const] : []), ...(code.includes('l') ? ['livro' as const] : [])]

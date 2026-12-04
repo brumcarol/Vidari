@@ -213,5 +213,12 @@ Os sons gerados por síntese soavam artificiais; ela pediu sons limpos e reais. 
 Ajuda "Como usar": três estados por página (aberta, encolhida, fechada) em `useUI.help`; o padrão é aberta.
 Captura rápida e música agora ficam no `AppShell` (todas as páginas), uma em cima da outra; os conteúdos das páginas têm `pb-48` / `tablet:pb-36` para os botões não cobrirem o fim.
 
+## D66 — Gêneros, Assistir e Avaliações
+Filmes e séries numa tabela só (`titles`, `kind` filme|serie); as temporadas, episódios, personagens, trilha e favoritos ficam em `jsonb` dentro do título (uma série é um registro só; marcar um episódio é uma edição). O status segue os episódios: o primeiro visto passa para Assistindo, o último para Finalizada, desmarcar volta (`toggleEpisode`). A troca de status põe as datas de começo/fim sem apagar as que existem (`statusPatch`).
+Gêneros: `genres` com `parentId` (subgênero); títulos e livros guardam todos os ids escolhidos em `genreIds`. Gênero principal e subgênero do cartão = o primeiro de cada um (`genrePair`). Um gênero conta ele e os subgêneros (`familyIds`); "consumido" = filme/série finalizado ou livro lido. A lista pronta só é criada quando ela toca no botão (nunca sozinha, para não duplicar entre aparelhos).
+Avaliações: `reviews` com `targetType` filme|serie|temporada|episodio|franquia|livro; temporada e episódio apontam para a série e usam `season`/`episode`. Respostas em `answers` (id da pergunta → texto); perguntas dela com a chave `q:<pergunta>`. As perguntas ficam em `domain/review-questions.ts` (o livro já tem a versão dele, para a Biblioteca). A escrita salva sozinha ~0,7 s depois de cada mudança (rascunho); "Concluir" vira `feita` e a nota vai também para o título (filme ou série inteira). "Para escrever" é calculado (`toWrite`), sem guardar nada: finalizados sem avaliação feita, temporadas vistas inteiras em séries com 2+ temporadas, franquias com 2+ filmes todos vistos, e os rascunhos.
+A página do título e a da franquia moram dentro de Filmes/Séries pelo endereço (`?t=<id>`, `?f=<id>`), assim o menu continua marcando a subpágina e o voltar do navegador funciona. O menu agora ignora o `?` ao marcar a página ativa (`includeSearch: false`).
+Pôster: a mesma pasta privada das fotos (`midia`, pasta "posteres") ou um link http(s) colado.
+
 ## Pedidos anotados para depois
 - Espiritualidade: escolher uma cor para cada fase da Lua (nova, crescente, cheia, minguante), usada no Calendário e no mini calendário do Dashboard.

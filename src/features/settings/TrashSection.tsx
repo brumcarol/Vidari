@@ -21,6 +21,10 @@ const TRASHABLE: { c: CollectionName; label: string; title: string; fallback?: s
   { c: 'palettes', label: 'Paleta', title: 'name' },
   { c: 'custom_ornaments', label: 'Ornamento', title: 'name' },
   { c: 'mini_routines', label: 'Mini rotina', title: 'title' },
+  { c: 'titles', label: 'Filme ou série', title: 'title' },
+  { c: 'franchises', label: 'Franquia', title: 'name' },
+  { c: 'reviews', label: 'Avaliação', title: 'targetType' },
+  { c: 'genres', label: 'Gênero', title: 'name' },
 ]
 
 type Item = { c: CollectionName; label: string; title: string; record: Record<string, unknown> & { id: string; deletedAt: string } }

@@ -198,6 +198,38 @@ export const GENERAL_TOPICS: GuideTopic[] = [
     ],
   },
   {
+    id: 'generos',
+    title: 'Gêneros',
+    body: [
+      'Todos os gêneros e subgêneros, ligados aos seus filmes, séries e livros. Na primeira vez, “Começar com a lista pronta” cria os gêneros mais comuns (só os nomes, com subgêneros). Depois você edita, apaga ou cria os seus em “+ Gênero”.',
+      'Cada cartão mostra quantos subgêneros e quantos filmes, séries e livros estão ligados. Toque num cartão: à esquerda aparecem os subgêneros (com “+ subgênero”); à direita, o detalhe do escolhido: descrição, a vibe (palavras), exemplos de títulos da vibe (mesmo os que você ainda não viu), referências visuais (fotos), quanto você já consumiu, a nota média e os pôsteres ligados.',
+      'Cada gênero diz para onde vale: Filmes, Séries e/ou Livros. Os filtros do topo mostram só os de cada tipo, e “★ Favoritos” os favoritos. Visualizações: Cards, Lista (em árvore) e Tabela.',
+      'Para ligar um título a um gênero: na página do filme ou da série, “Editar informações” › Gênero e subgênero. Dá para escolher vários e criar um gênero novo ali mesmo.',
+    ],
+  },
+  {
+    id: 'assistir',
+    title: 'Assistir: Filmes e Séries',
+    body: [
+      'Assistir tem um resumo e 3 subpáginas no menu: Filmes, Séries e Avaliações. O resumo mostra atalhos, “Continuar assistindo” (com “+1 episódio”, que marca o próximo episódio) e o seu ano: filmes vistos, séries finalizadas, nota média e os gêneros mais vistos.',
+      'Em Filmes e em Séries, os números do topo (Todos, Quero assistir, Assistindo, Finalizados) também filtram. Visualizações: Pôsteres (pôster com ano, gênero, subgênero e onde assistir), Tabela, Kanban (por status, dá para mudar o status ali) e Galeria. Filtre por Gênero e Plataforma.',
+      '“+ Novo filme” ou “+ Nova série”: nome, ano, status, onde assistir, gênero e subgênero, pôster (enviar a imagem ou colar o link), sinopse, criação/direção, elenco, datas e com quem viu. Numa série nova, diga quantas temporadas e episódios por temporada (dá para mudar depois).',
+      'A página do título: o status muda ali mesmo (Assistindo põe a data de começo; Finalizado, a de fim). A nota tem meia estrela: toque numa estrela para a nota cheia e de novo para meia a menos. Abas: Review, Temporadas e episódios (séries), Personagens (com foto e por quê), Trilha sonora (com link para ouvir), Favoritos (cenas, frases, momentos) e Criação/Direção e elenco.',
+      'Séries: marque cada episódio visto (fica a data). No primeiro, a série vira Assistindo; no último, Finalizada. Cada episódio e cada temporada tem nota e review própria. Dá para pôr ou tirar episódios e temporadas e dar nome aos episódios.',
+      'Franquias: em “Editar informações” de um filme, escolha a franquia (ou crie uma) e a ordem. Em Filmes aparece o atalho da franquia: a página dela mostra os filmes na ordem e a review da franquia inteira.',
+    ],
+  },
+  {
+    id: 'avaliacoes',
+    title: 'Avaliações (escrita guiada)',
+    body: [
+      'Quando você termina um filme, uma série, uma temporada (em séries com 2 ou mais) ou todos os filmes de uma franquia, ele aparece em “Para escrever”, em Assistir › Avaliações e no resumo de Assistir.',
+      'A escrita guiada abre em 5 passos: Primeira impressão, História, Personagens, Detalhes e Nota (com notas por aspecto: história, personagens, visual, trilha e final). Pule qualquer pergunta; em Detalhes, “Criar uma pergunta sua” põe perguntas suas. Salva sozinha: dá para fechar e continuar depois. “Concluir avaliação” leva para “Escritas”.',
+      'As perguntas mudam um pouco: episódio tem uma versão curta; temporada pergunta sobre a temporada; franquia pergunta qual filme é o melhor e o pior.',
+      'Em “Escritas”: filtre por Filmes ou Séries, nota, ano e gênero, ou busque palavras dentro das reviews. Tocar numa avaliação abre para ler ou mudar.',
+    ],
+  },
+  {
     id: 'musica',
     title: 'Música e sons de ambiente',
     body: [
