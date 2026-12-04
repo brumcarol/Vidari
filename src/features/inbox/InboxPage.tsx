@@ -91,7 +91,7 @@ export function InboxPage() {
           {all.length === 0 ? 'Nada esperando para ser organizado.' : all.length === 1 ? '1 item esperando para ser organizado.' : `${all.length} itens esperando para ser organizados.`}
         </p>
       </PageHeader>
-      <div className="mx-auto flex max-w-[960px] flex-col gap-4 px-4 pb-32 pt-6 tablet:px-8 tablet:pb-24">
+      <div className="mx-auto flex max-w-[960px] flex-col gap-4 px-4 pb-48 pt-6 tablet:px-8 tablet:pb-36">
         <Composer />
 
         <div className="flex flex-col gap-2.5">

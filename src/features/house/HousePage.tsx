@@ -109,7 +109,7 @@ export function HousePage() {
   return (
     <>
       <PageHeader page={page} />
-      <div className="mx-auto flex max-w-[1240px] flex-col gap-5 px-4 pb-32 pt-6 tablet:px-8 tablet:pb-24">
+      <div className="mx-auto flex max-w-[1240px] flex-col gap-5 px-4 pb-48 pt-6 tablet:px-8 tablet:pb-36">
         <div className="grid grid-cols-1 gap-3 tablet:grid-cols-2">
           <Link to="/casa/catalogo" className="card house-link">
             <DuoIcon name="notebook-pen" color="var(--v-brand)" />

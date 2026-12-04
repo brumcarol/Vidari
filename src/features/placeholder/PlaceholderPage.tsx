@@ -14,7 +14,7 @@ export function PlaceholderPage({ pageKey }: { pageKey: string }) {
   return (
     <>
       <PageHeader page={page} />
-      <div className="mx-auto max-w-[1240px] px-4 py-8 tablet:px-8">
+      <div className="mx-auto max-w-[1240px] px-4 pt-8 pb-48 tablet:px-8 tablet:pb-36">
         <Card className="mx-auto max-w-xl text-center">
           <Sprig className="mx-auto h-14 w-32" />
           <h2 className="mb-2 mt-2 text-2xl font-semibold">Em construção</h2>

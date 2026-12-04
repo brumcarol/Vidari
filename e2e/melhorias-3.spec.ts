@@ -7,21 +7,26 @@ async function withDemo(page: Page, path = '/') {
   await page.goto(path)
 }
 
-test('Como usar: aparece aberto, "Entendi" fecha, o botão reabre e a escolha fica guardada', async ({ page }) => {
+test('Como usar: abre, encolhe, fecha, o ⓘ traz de volta e cada página lembra', async ({ page }) => {
   await page.goto('/metas-e-projetos')
-  const help = page.getByRole('region', { name: 'Como usar esta página' })
-  await expect(help.getByText('Projeto', { exact: true })).toBeVisible()
-  await expect(help.getByText(/Um trabalho com começo e fim/)).toBeVisible()
-  await help.getByRole('button', { name: 'Entendi' }).click()
-  await expect(help).toHaveCount(0)
+  const line = page.getByRole('button', { name: 'Como usar esta página', exact: true }).and(page.locator('.page-help-sum'))
+  await expect(line).toHaveAttribute('aria-expanded', 'true')
+  await expect(page.getByText(/Um trabalho com começo e fim/)).toBeVisible()
+  // encolher
+  await line.click()
+  await expect(line).toHaveAttribute('aria-expanded', 'false')
+  await expect(page.getByText(/Um trabalho com começo e fim/)).toHaveCount(0)
   await page.reload()
-  await expect(help).toHaveCount(0)
-  // outras páginas continuam com a caixa aberta
+  await expect(line).toHaveAttribute('aria-expanded', 'false')
+  // outras páginas continuam abertas
   await page.goto('/calendario')
-  await expect(page.getByRole('region', { name: 'Como usar esta página' }).getByText('Semanal', { exact: true })).toBeVisible()
+  await expect(page.getByText(/O mês inteiro com o que tem data marcada/)).toBeVisible()
+  // fechar e trazer de volta pelo ⓘ ao lado do título
   await page.goto('/metas-e-projetos')
-  await page.getByRole('button', { name: 'Como usar' }).click()
-  await expect(help).toBeVisible()
+  await page.getByRole('button', { name: 'Não mostrar' }).click()
+  await expect(line).toHaveCount(0)
+  await page.locator('.help-reopen').click()
+  await expect(line).toHaveAttribute('aria-expanded', 'true')
 })
 
 test('cor do cômodo: escolhida no Catálogo, aparece no Calendário', async ({ page }) => {

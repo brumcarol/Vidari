@@ -12,7 +12,7 @@ export function GuidePage() {
   return (
     <>
       <PageHeader page={pageByKey('guia')!} />
-      <div className="mx-auto grid max-w-[1240px] gap-6 px-4 py-8 tablet:px-8 desktop:grid-cols-[minmax(0,1fr)_20rem]">
+      <div className="mx-auto grid max-w-[1240px] gap-6 px-4 pt-8 pb-48 tablet:px-8 tablet:pb-36 desktop:grid-cols-[minmax(0,1fr)_20rem]">
         <div className="flex flex-col gap-4">
           {GENERAL_TOPICS.map((t) => (
             <Card key={t.id}>

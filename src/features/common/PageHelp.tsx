@@ -1,47 +1,49 @@
-import { Info, X } from 'lucide-react'
+import { ChevronDown, Info } from 'lucide-react'
 import { useUI } from '@/app/ui-store'
+import { cn } from '@/lib/cn'
 import { PAGE_HELP } from './page-help'
 
-/** Botão "Como usar" (aparece quando a caixa está fechada). */
+const useHelpState = (pageKey: string) => useUI((s) => s.help[pageKey] ?? 'aberta')
+
+/** O ⓘ ao lado do título: só aparece quando ela fechou a ajuda, e traz de volta. */
 export function PageHelpToggle({ pageKey }: { pageKey: string }) {
-  const closed = useUI((s) => s.helpClosed.includes(pageKey))
-  const toggle = useUI((s) => s.toggleHelp)
-  if (!PAGE_HELP[pageKey] || !closed) return null
+  const state = useHelpState(pageKey)
+  const setHelp = useUI((s) => s.setHelp)
+  if (!PAGE_HELP[pageKey] || state !== 'fechada') return null
   return (
-    <button type="button" className="help-toggle" onClick={() => toggle(pageKey)}>
-      <Info className="h-3.5 w-3.5" aria-hidden /> Como usar
+    <button type="button" className="help-reopen" aria-label="Como usar esta página" title="Como usar" onClick={() => setHelp(pageKey, 'aberta')}>
+      <Info className="h-4 w-4" />
     </button>
   )
 }
 
-/** Caixa "Como usar esta página": aberta até ela tocar em "Entendi"; o botão "Como usar" abre de novo. */
+/** Ajuda "Como usar" (jeito A): uma linha que abre e encolhe; "Não mostrar" fecha. Cada página lembra como ficou. */
 export function PageHelp({ pageKey }: { pageKey: string }) {
-  const closed = useUI((s) => s.helpClosed.includes(pageKey))
-  const toggle = useUI((s) => s.toggleHelp)
+  const state = useHelpState(pageKey)
+  const setHelp = useUI((s) => s.setHelp)
   const tips = PAGE_HELP[pageKey]
-  if (!tips || closed) return null
+  if (!tips || state === 'fechada') return null
+  const open = state === 'aberta'
+  const id = `ajuda-${pageKey}`
   return (
-    <section className="page-help" aria-label="Como usar esta página">
-      <header className="flex items-center gap-2">
-        <Info className="h-4 w-4 text-[color:var(--v-brand)]" aria-hidden />
-        <h2 className="m-0 flex-1 text-sm font-semibold">Como usar esta página</h2>
-        <button type="button" className="icon-btn icon-btn-sm" aria-label="Fechar Como usar" onClick={() => toggle(pageKey)}>
-          <X className="h-4 w-4" />
+    <div className="page-help">
+      <div className="page-help-bar">
+        <button type="button" className="page-help-sum" aria-expanded={open} aria-controls={id} onClick={() => setHelp(pageKey, open ? 'encolhida' : 'aberta')}>
+          <Info className="h-4 w-4" aria-hidden /> Como usar esta página <ChevronDown className={cn('page-help-chev h-4 w-4', open && 'is-open')} aria-hidden />
         </button>
-      </header>
-      <dl className="page-help-list">
-        {tips.map((t) => (
-          <div key={t.title}>
-            <dt>{t.title}</dt>
-            <dd>{t.text}</dd>
-          </div>
-        ))}
-      </dl>
-      <div className="flex justify-end">
-        <button type="button" className="btn btn-secondary btn-sm" onClick={() => toggle(pageKey)}>
-          Entendi
+        <button type="button" className="page-help-x" onClick={() => setHelp(pageKey, 'fechada')}>
+          Não mostrar
         </button>
       </div>
-    </section>
+      {open && (
+        <div id={id} className="page-help-body">
+          {tips.map((t) => (
+            <p key={t.title}>
+              <b>{t.title}.</b> {t.text}
+            </p>
+          ))}
+        </div>
+      )}
+    </div>
   )
 }

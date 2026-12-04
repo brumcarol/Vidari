@@ -31,7 +31,7 @@ export function SettingsPage() {
   return (
     <>
       <PageHeader page={page} />
-      <div className="mx-auto max-w-[1240px] px-4 py-6 tablet:px-8">
+      <div className="mx-auto max-w-[1240px] px-4 pt-6 pb-48 tablet:px-8 tablet:pb-36">
         <div className="segmented mb-6" role="tablist" aria-label="Seções">
           {SECTIONS.map((s) => (
             <button key={s.key} role="tab" aria-checked={section === s.key} onClick={() => void navigate({ search: { secao: s.key } })}>

@@ -14,7 +14,7 @@ export function HelpPage() {
   return (
     <>
       <PageHeader page={pageByKey('ajuda')!} />
-      <div className="mx-auto max-w-3xl px-4 py-8 tablet:px-8">
+      <div className="mx-auto max-w-3xl px-4 pt-8 pb-48 tablet:px-8 tablet:pb-36">
         <Card title="Perguntas frequentes">
           {FAQ.map((f) => (
             <details key={f.q} className="border-t border-line py-3 first:border-0">

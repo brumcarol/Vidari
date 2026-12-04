@@ -12,7 +12,7 @@ export function VaultPage() {
   return (
     <>
       <PageHeader page={pageByKey('cofre')!} />
-      <div className="mx-auto max-w-2xl px-4 py-8 tablet:px-8">
+      <div className="mx-auto max-w-2xl px-4 pt-8 pb-48 tablet:px-8 tablet:pb-36">
         <Card>
           <div className="flex gap-4">
             <ShieldCheck className="h-8 w-8 shrink-0 text-ornament" aria-hidden="true" />

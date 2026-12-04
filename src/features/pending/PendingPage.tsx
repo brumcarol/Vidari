@@ -136,7 +136,7 @@ export function PendingPage() {
           {counts.late > 0 && <span className="text-[color:var(--v-status-atrasado)]"> {counts.late === 1 ? '1 atrasada.' : `${counts.late} atrasadas.`}</span>}
         </p>
       </PageHeader>
-      <div className="mx-auto flex max-w-[1240px] flex-col gap-4 px-4 pb-32 pt-6 tablet:px-8 tablet:pb-24">
+      <div className="mx-auto flex max-w-[1240px] flex-col gap-4 px-4 pb-48 pt-6 tablet:px-8 tablet:pb-36">
         <div className="page-toolbar">
           <ViewTabs
             label="Visualização"

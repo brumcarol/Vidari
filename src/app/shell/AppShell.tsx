@@ -10,6 +10,7 @@ import { SaveStatus } from './SaveStatus'
 import { Toaster } from '@/design-system/components/Toaster'
 import { PageKeyContext } from '@/design-system/icons/OrnamentView'
 import { MusicDock } from '@/features/music/MusicDock'
+import { QuickCapture } from '@/features/inbox/QuickCapture'
 
 /**
  * Estrutura geral:
@@ -53,6 +54,8 @@ export function AppShell() {
         </main>
       </div>
       {!isTablet && <MobileNav />}
+      {/* botões flutuantes em todas as páginas: captura rápida embaixo, música logo acima */}
+      <QuickCapture />
       <MusicDock />
       <Toaster />
     </div>

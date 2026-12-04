@@ -9,7 +9,6 @@ import { moonInfo } from '@/lib/moon'
 import { cn } from '@/lib/cn'
 import { WIDGETS } from './registry'
 import { DaySummary } from './DaySummary'
-import { QuickCapture } from '@/features/inbox/QuickCapture'
 import { MoonDialog } from '@/features/moon/MoonDialog'
 import { SpiritualConnectionDialog } from '@/features/spirituality/SpiritualConnectionDialog'
 import { Candle } from './Candle'
@@ -55,7 +54,7 @@ export function DashboardPage() {
 
   return (
     <div className="relative">
-      <div className="relative mx-auto max-w-[1320px] px-4 pb-28 pt-6 tablet:px-8 tablet:pb-24 tablet:pt-8">
+      <div className="relative mx-auto max-w-[1320px] px-4 pb-48 pt-6 tablet:px-8 tablet:pb-36 tablet:pt-8">
         <header className="mb-5">
           <div className="dash-top">
             <div>
@@ -108,7 +107,6 @@ export function DashboardPage() {
         </div>
       </div>
 
-      <QuickCapture />
       <MoonDialog open={moonOpen} onOpenChange={setMoonOpen} date={now} />
       <SpiritualConnectionDialog open={connecting} onOpenChange={setConnecting} />
       <LayoutDialog open={editing} onOpenChange={setEditing} widgets={widgets} onSave={save} />
