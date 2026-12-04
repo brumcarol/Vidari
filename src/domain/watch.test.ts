@@ -97,9 +97,14 @@ describe('Gêneros', () => {
 })
 
 describe('Escrita guiada', () => {
-  it('5 passos; episódio tem a versão curta; livro pergunta da escrita', () => {
-    expect(stepsFor('filme')).toHaveLength(5)
-    expect(stepsFor('episodio')).toHaveLength(3)
+  it('12 etapas; episódio tem a versão curta; lugar tem as suas; livro pergunta da escrita', () => {
+    expect(stepsFor('filme')).toHaveLength(12)
+    expect(stepsFor('lugar')).toHaveLength(12)
+    expect(stepsFor('episodio')).toHaveLength(4)
+    expect(stepsFor('lugar').flatMap((s) => s.questions.map((q) => q.id))).toContain('atendimento')
+    // os ids antigos continuam (avaliações já escritas não perdem respostas)
+    const ids = stepsFor('filme').flatMap((s) => s.questions.map((q) => q.id))
+    for (const id of ['frase', 'sobre', 'gostou', 'nao_gostou', 'personagens', 'cena', 'nota', 'recomendaria']) expect(ids).toContain(id)
     expect(stepsFor('livro').flatMap((s) => s.questions.map((q) => q.id))).toContain('escrita')
     expect(stepsFor('franquia').flatMap((s) => s.questions.map((q) => q.id))).toContain('melhor')
   })
