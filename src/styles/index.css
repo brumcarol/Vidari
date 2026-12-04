@@ -1048,14 +1048,6 @@ button.cd-title:hover { text-decoration: underline; }
 .inspo-search { display: inline-flex; align-items: center; gap: .4rem; padding: .3rem .8rem; border-radius: 999px; background: var(--v-surface); box-shadow: inset 0 0 0 1px var(--v-line); }
 .inspo-search input { border: 0; outline: 0; background: transparent; font: 500 .8125rem var(--font-body); color: var(--v-ink); width: 11rem; max-width: 50vw; }
 .inspo-search:focus-within { box-shadow: inset 0 0 0 2px var(--v-brand); }
-.inspo-layout { display: grid; gap: 1rem; align-items: start; }
-@media (min-width: 64rem) { .inspo-layout:has(.inspo-side) { grid-template-columns: 15rem minmax(0, 1fr); } }
-.inspo-side { display: flex; flex-direction: column; gap: .7rem; }
-@media (max-width: 63.99rem) { .inspo-side { flex-direction: row; flex-wrap: wrap; } .inspo-side-group { flex-direction: row !important; flex-wrap: wrap; align-items: center; } }
-.inspo-side-group { display: flex; flex-direction: column; gap: 2px; }
-.inspo-side-item { display: flex; justify-content: space-between; gap: .5rem; padding: .4rem .6rem; border: 0; border-radius: 9px; background: transparent; text-align: left; font: 500 .8125rem var(--font-body); color: var(--v-ink); cursor: pointer; }
-.inspo-side-item:hover { background: var(--v-surface-2); }
-.inspo-side-item.is-on { background: color-mix(in srgb, var(--v-brand) 12%, var(--v-surface)); font-weight: 700; }
 .inspo-fav-mini { color: #c9a227; }
 .inspo-title { font-family: var(--font-display); font-size: clamp(1.75rem, 3vw, 2.15rem); font-weight: 700; line-height: 1.05; letter-spacing: -.01em; }
 .inspo-grid { display: grid; gap: .9rem; align-items: start; grid-template-columns: repeat(auto-fill, minmax(min(100%, 16rem), 1fr)); }
@@ -1086,3 +1078,46 @@ button.cd-title:hover { text-decoration: underline; }
 .inspo-youtube { background: #e00; }
 .inspo-outro, .inspo-bubble.inspo-outro { background: #8a8398; }
 .inspo-outro { background: #8a8398; }
+
+/* Catálogo de cômodos: visualização em cards */
+.catalog-cards { display: grid; gap: .75rem; grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr)); }
+.house-task-card { display: flex; flex-direction: column; gap: .4rem; }
+.house-bars-row { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: .6rem; }
+
+/* Explorar: galeria, moodboard e lista */
+.place-gallery { list-style: none; margin: 0; padding: 0; display: grid; gap: 1rem; grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr)); }
+.place-gallery-item { display: flex; flex-direction: column; gap: .3rem; width: 100%; padding: 0; border: 0; background: transparent; text-align: left; cursor: pointer; color: var(--v-ink); font: inherit; }
+.place-gallery-photo { height: auto; aspect-ratio: 4 / 5; border-radius: var(--v-radius); overflow: hidden; }
+.place-gallery-name { font-weight: 600; font-size: .875rem; }
+.place-gallery-item:hover .place-gallery-name { color: var(--v-brand); }
+.place-mood { list-style: none; margin: 0; padding: 0; columns: 10rem 4; column-gap: .75rem; }
+.place-mood li { break-inside: avoid; margin-bottom: .75rem; }
+.place-mood-item { position: relative; display: grid; place-items: center; width: 100%; padding: 0; border: 0; border-radius: var(--v-radius); overflow: hidden; cursor: pointer; color: #fff; background: linear-gradient(135deg, oklch(.78 .07 var(--h)), oklch(.5 .09 var(--h))); }
+.place-mood-item img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.place-mood-name { position: absolute; left: 0; right: 0; bottom: 0; padding: 1.4rem .7rem .55rem; text-align: left; font: 600 .8125rem var(--font-body); background: linear-gradient(transparent, rgb(0 0 0 / .55)); }
+.place-row { display: flex; align-items: center; gap: .7rem; padding: .45rem .5rem; border-radius: 12px; }
+.place-row:hover { background: var(--v-surface-2); }
+.place-row-thumb { width: 2.6rem; height: 2.6rem; flex: none; border-radius: 10px; overflow: hidden; cursor: default; }
+
+/* Inspirações: a página começa pelas categorias em cartões (jeito B) */
+.inspo-cats { display: grid; gap: .9rem; grid-template-columns: repeat(auto-fill, minmax(min(100%, 14rem), 1fr)); }
+.inspo-cat { position: relative; overflow: hidden; padding: 0 !important; display: flex; }
+.inspo-cat-btn { display: flex; flex-direction: column; width: 100%; padding: 0; border: 0; background: transparent; text-align: left; cursor: pointer; color: var(--v-ink); font: inherit; }
+.inspo-cat-cover { display: flex; flex-direction: column; justify-content: flex-end; gap: .15rem; min-height: 6.5rem; padding: .85rem 1rem; background: linear-gradient(135deg, color-mix(in srgb, var(--p) 50%, #fff), var(--p)); color: #fff; }
+.inspo-cat-group { font: 700 .6875rem var(--font-body); letter-spacing: .04em; text-transform: uppercase; opacity: .9; }
+.inspo-cat-name { font-family: var(--font-display); font-size: 1.5rem; font-weight: 700; line-height: 1.05; text-shadow: 0 1px 8px rgb(0 0 0 / .2); }
+.inspo-cat-btn:hover .inspo-cat-name { text-decoration: underline; }
+.inspo-cat-body { display: flex; flex-direction: column; gap: .2rem; padding: .7rem 1rem .9rem; font-size: .8125rem; }
+.inspo-cat-star { position: absolute; top: .55rem; right: .55rem; }
+.inspo-cat-star .inspo-star { width: 1.9rem; height: 1.9rem; background: rgb(255 255 255 / .9); color: var(--v-muted); }
+.inspo-cat-star .inspo-star.is-on { color: #c9a227; }
+.inspo-cat-add { display: flex; align-items: center; justify-content: center; gap: .35rem; width: 100%; height: 100%; min-height: 9.5rem; border: 1.5px dashed color-mix(in srgb, var(--v-muted) 50%, var(--v-line)); border-radius: var(--v-radius); background: transparent; font: 600 .875rem var(--font-body); color: var(--v-muted); cursor: pointer; }
+.inspo-cat-add:hover { color: var(--v-brand); border-color: var(--v-brand); }
+.inspo-crumb { align-self: flex-start; margin-bottom: .35rem; padding: 0; border: 0; background: transparent; font: 700 .8125rem var(--font-body); color: var(--v-brand); cursor: pointer; }
+.inspo-crumb:hover { text-decoration: underline; }
+.inspo-row { display: flex; align-items: center; gap: .6rem; padding: .4rem .5rem; border-radius: 12px; }
+.inspo-row:hover { background: var(--v-surface-2); }
+.inspo-row-dot { width: .6rem; height: .6rem; flex: none; border-radius: 50%; background: var(--p); }
+.inspo-bubbles-sm { gap: .3rem; flex-wrap: nowrap; }
+.inspo-bubbles-sm .inspo-bubble { width: 1.75rem; height: 1.75rem; }
+.inspo-bubbles-sm .inspo-bubble svg { width: .95rem; height: .95rem; }

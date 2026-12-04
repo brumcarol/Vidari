@@ -3,6 +3,10 @@ import { Link } from '@tanstack/react-router'
 import { ChevronLeft, ChevronRight, Plus } from 'lucide-react'
 import { pageByKey } from '@/config/navigation'
 import { Button, Checkbox, Dialog, EmptyState, Segmented } from '@/design-system/components'
+import { ForeignView } from '../catalog/ForeignView'
+import { allViewOptions, type AnyView } from '../catalog/options'
+import { usePageViews, ViewsMenu, ViewTabs } from '../common/PageViews'
+import { useHouseViewData } from './houseViewData'
 import type { HouseTask } from '@/domain/entities'
 import { monthEndOf, monthStartOf, weekStartOf } from '@/domain/habits'
 import { describeWhen, houseItemsOn, houseLate, lateLabel, periodOfTask, roomLabel, type HouseDayItem } from '@/domain/house'
@@ -15,12 +19,11 @@ import { HouseTaskDialog } from './HouseTaskDialog'
 import { HouseCheckItem } from './HouseItem'
 import { useHouse, type House } from './useHouse'
 
-type View = 'mes' | 'semana' | 'dia'
-const VIEWS: { value: View; label: string }[] = [
-  { value: 'mes', label: 'Mensal' },
-  { value: 'semana', label: 'Semanal' },
-  { value: 'dia', label: 'Diária' },
-]
+const IDS = ['day', 'week', 'month', 'chain', 'list'] as const
+type RView = (typeof IDS)[number] | AnyView
+const OPTIONS = allViewOptions(IDS, { chain: 'dias seguidos de cada tarefa', list: 'os próximos 30 dias' })
+const OWN_DRAWN: readonly string[] = ['day', 'week', 'month']
+const DEFAULTS: RView[] = ['day', 'week', 'month']
 const rangeFmt = new Intl.DateTimeFormat('pt-BR', { day: 'numeric', month: 'short', timeZone: 'UTC' })
 const short = (iso: string) => rangeFmt.format(noon(iso)).replace('.', '')
 
@@ -29,7 +32,14 @@ export function HouseRoutinePage() {
   const page = pageByKey('casa-rotina')!
   const house = useHouse()
   const today = todayISO()
-  const [view, setView] = useState<View>('semana')
+  const views = usePageViews('casa-rotina', 'house', OPTIONS, DEFAULTS)
+  const [picked, setPicked] = useState<RView | null>(null)
+  const view: RView = picked && views.enabled.includes(picked) ? picked : (views.enabled[0] ?? 'day')
+  const viewData = useHouseViewData()
+  const openDay = (iso: string) => {
+    setDate(iso)
+    if (views.enabled.includes('day')) setPicked('day')
+  }
   const [date, setDate] = useState(today)
   const [editing, setEditing] = useState<HouseTask | null>(null)
   const [adding, setAdding] = useState(false)
@@ -46,8 +56,9 @@ export function HouseRoutinePage() {
       <PageHeader page={page} />
       <div className="mx-auto flex max-w-[1240px] flex-col gap-5 px-4 pb-32 pt-6 tablet:px-8 tablet:pb-24">
         <div className="page-toolbar">
-          <Segmented label="Visão da rotina da casa" value={view} onChange={setView} options={VIEWS} />
+          <ViewTabs label="Visão da rotina da casa" options={OPTIONS} enabled={views.enabled} value={view} onChange={setPicked} />
           <div className="ml-auto flex flex-wrap items-center gap-2">
+            <ViewsMenu pageLabel="Rotina da casa" options={OPTIONS} enabled={views.enabled} onToggle={views.toggle} />
             <Button size="sm" onClick={() => setAdding(true)}>
               <Plus /> Do catálogo
             </Button>
@@ -69,9 +80,10 @@ export function HouseRoutinePage() {
           </div>
         ) : (
           <>
-            {view === 'dia' && <DayHouse {...common} />}
-            {view === 'semana' && <WeekHouse {...common} onOpenDay={(iso) => (setDate(iso), setView('dia'))} />}
-            {view === 'mes' && <MonthHouse {...common} onOpenDay={(iso) => (setDate(iso), setView('dia'))} />}
+            {view === 'day' && <DayHouse {...common} />}
+            {view === 'week' && <WeekHouse {...common} onOpenDay={openDay} />}
+            {view === 'month' && <MonthHouse {...common} onOpenDay={openDay} />}
+            {!OWN_DRAWN.includes(view) && <ForeignView key={view} id={view} data={viewData} today={today} options={views.optionsOf(view)} setOptions={(p) => views.setOptions(view, p)} />}
           </>
         )}
       </div>

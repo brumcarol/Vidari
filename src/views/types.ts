@@ -35,6 +35,12 @@ export type ViewTypeId =
   | 'chain'
   | 'balance'
   | 'countdown'
+  // visualizações próprias de uma página (Casa, Explorar, Inspirações)
+  | 'summary'
+  | 'rooms'
+  | 'frequency'
+  | 'blocks'
+  | 'cities'
 
 export type FilterOperator = 'eq' | 'neq' | 'in' | 'contains' | 'empty' | 'notEmpty' | 'before' | 'after'
 

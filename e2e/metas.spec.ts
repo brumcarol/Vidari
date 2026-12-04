@@ -75,9 +75,9 @@ test('Metas e projetos: meta que conta sozinha, meta manual, projeto com etapas 
 
   // visualizações
   await expect(page.getByRole('region', { name: 'Estudos' })).toBeVisible()
-  await page.getByRole('radio', { name: 'Linha do tempo' }).click()
+  await page.getByRole('tab', { name: 'Linha do tempo' }).click()
   await expect(page.getByRole('region', { name: 'Linha do tempo' }).getByRole('button', { name: 'Planejar a viagem' })).toBeVisible()
-  await page.getByRole('radio', { name: 'Tabela' }).click()
+  await page.getByRole('tab', { name: 'Tabela' }).click()
   await expect(page.getByRole('cell', { name: 'ligada a Hábitos' })).toBeVisible()
   await expect(page.getByRole('cell', { name: '1 de 2 etapas' })).toBeVisible()
 

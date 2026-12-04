@@ -155,6 +155,7 @@ export const GENERAL_TOPICS: GuideTopic[] = [
       'Rotina da casa: Mensal, Semanal e Diária, com check. A Diária agrupa por cômodo ou por período e mostra as atrasadas (semanais e mensais cujo dia passou sem check). Na Semanal, as de todo dia ficam numa linha só, para não repetir 7 vezes.',
       'As tarefas da Rotina da casa aparecem também no Calendário (com “Casa” embaixo do nome) e no bloco Casa da página principal. Mudar o nome ou o dia pelo Calendário muda no Catálogo também.',
       'A Casa principal mostra os números (feitas hoje e na semana, atrasadas, desejos), Hoje na casa, as outras tarefas da área Casa (as que vêm da Caixa de entrada e de Pendências), a semana por cômodo, o que é do mês e a Wishlist da casa, em tabela: cômodo, prioridade e status trocam ali mesmo.',
+      'As 3 páginas têm o botão “Visualizações”. Casa: Resumo, Por cômodo e Lista. Catálogo: Por frequência, Por cômodo, Tabela e Cards. Rotina da casa: Diária, Semanal, Mensal, Corrente e Lista. Também dá para ligar qualquer visualização do app (Calendário, Agenda, Kanban…), que mostra as coisas da casa do jeito dela.',
     ],
   },
   {
@@ -165,7 +166,7 @@ export const GENERAL_TOPICS: GuideTopic[] = [
       'Em “Como mede”, escolha também o período: até o prazo, por semana ou por mês. Ponha o número da meta e a unidade (livros, dias, R$). O card mostra “2 de 20 dias neste mês” e o ritmo até o prazo.',
       'Dentro da meta ainda tem: por que é importante, início e prazo, marcos (ex.: metade do caminho) e reflexões.',
       'Projeto tem etapas. Cada etapa é uma pendência de verdade: aparece em Pendências (área Metas e projetos) e, com prazo, no Calendário. Marcar a etapa em qualquer lugar faz o projeto andar. Um projeto pode ser ligado a uma meta.',
-      'Visualizações: Por pilar, Cards, Linha do tempo (pelo prazo) e Tabela. O filtro mostra Em andamento, Este ano, Concluídas ou Todas.',
+      'Visualizações: Por pilar, Cards, Linha do tempo (pelo prazo) e Tabela. Em “Visualizações” você liga também as do app (Kanban, Calendário, Agenda…), que mostram as etapas dos projetos. O filtro mostra Em andamento, Este ano, Concluídas ou Todas.',
       'No hábito e na atividade da rotina aparece “Conta para a meta …” quando eles alimentam uma meta.',
     ],
   },
@@ -174,7 +175,7 @@ export const GENERAL_TOPICS: GuideTopic[] = [
     title: 'Explorar',
     body: [
       'Guarde os lugares que você quer conhecer em “+ Novo lugar”: fotos, tipo, cidade, endereço, funcionamento, preço, melhor época, com quem, etiquetas, links e notas. A primeira foto é a principal; a estrela numa foto a torna principal.',
-      'Os números no topo também são filtros: Quero conhecer (todos os que você ainda não visitou), Planejados, Visitados e Todos. Dá para ver em Cards, Por cidade ou Tabela e filtrar por Tipo.',
+      'Os números no topo também são filtros: Quero conhecer (todos os que você ainda não visitou), Planejados, Visitados e Todos. Dá para ver em Cards, Por cidade, Tabela, Galeria (fotos grandes), Moodboard (mural de fotos) ou Lista, e filtrar por Tipo. Em “Visualizações” você escolhe quais aparecem; as do app (Calendário, Agenda…) mostram as visitas agendadas.',
       '“Agendar visita” cria um compromisso no Calendário (aparece na Mensal, Semanal e Diária) e o lugar vira Planejado. Quando você marca a visita como feita no Calendário, o lugar vira Visitado e aparece “Avaliar”. Se o dia passou sem check, o card pergunta: “Fui!” ou “Remarcar”.',
       'Depois de ir: marque “Já visitei” no lugar e ponha a nota (estrelas), o que mais gostou, se voltaria e como foi.',
       '“abrir no mapa” procura o endereço no Google Maps, ou abre o link do mapa que você colou.',
@@ -186,6 +187,8 @@ export const GENERAL_TOPICS: GuideTopic[] = [
     title: 'Inspirações',
     body: [
       'Organize as pastas e playlists que você salva nas redes: pilar (ou Casa/Outros) › categoria › subcategoria. Ex.: Beleza › Cabelo › Penteados.',
+      'A página abre com as categorias em cartões. Toque num cartão para entrar na categoria; “‹ Todas as categorias” volta. Os filtros de pilar mostram só os cartões daquele pilar.',
+      'Visualizações: Blocos, Lista (uma linha por item, com as bolinhas dos links) e Tabela. Em “Visualizações” dá para ligar outras do app, mas as inspirações não têm data, então elas ficam vazias aqui.',
       '“+ Categoria” cria uma categoria e escolhe o pilar. Dentro dela, “+ Subcategoria”. Cada bloco tem os links do Instagram, TikTok, Pinterest e YouTube (com um nome, se quiser) e quantos outros links precisar. Tocar num link abre a pasta ou playlist.',
       'Cada bloco tem uma capa na cor do pilar. Os links são bolinhas coloridas: tocar abre. As bolinhas apagadas são as redes sem link: tocar põe o link. O “+” põe outro link. O lápis ao lado do nome da categoria edita a categoria.',
       'A estrela favorita uma categoria ou subcategoria; o filtro “★ Favoritos” mostra todos juntos. A busca acha pelo nome ou descrição, mesmo sem acento.',

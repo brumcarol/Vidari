@@ -5,7 +5,12 @@ import { useInsert } from '@/data/hooks'
 import { Button, EmptyState } from '@/design-system/components'
 import type { HouseRoom, HouseTask, RoutineFrequency } from '@/domain/entities'
 import { describeWhen, roomLabel, SUGGESTED_ROOMS } from '@/domain/house'
+import { todayISO } from '@/lib/format'
 import { PageHeader } from '../common/PageHeader'
+import { ForeignView } from '../catalog/ForeignView'
+import { allViewOptions, type AnyView } from '../catalog/options'
+import { usePageViews, ViewsMenu, ViewTabs } from '../common/PageViews'
+import { useHouseViewData } from './houseViewData'
 import { HouseTaskDialog, type HouseTaskDraft } from './HouseTaskDialog'
 import { RoomDialog } from './RoomDialog'
 import { useHouse, type House } from './useHouse'
@@ -15,6 +20,12 @@ const COLUMNS: { freq: RoutineFrequency; label: string }[] = [
   { freq: 'semanal', label: 'Toda semana' },
   { freq: 'mensal', label: 'Todo mês' },
 ]
+const IDS = ['frequency', 'rooms', 'table', 'cards'] as const
+type CView = (typeof IDS)[number] | AnyView
+const OPTIONS = allViewOptions(IDS)
+const isOwn = (v: CView) => (IDS as readonly string[]).includes(v)
+const DEFAULTS: CView[] = ['frequency', 'rooms', 'table', 'cards']
+const FREQ_LABEL = Object.fromEntries(COLUMNS.map((c) => [c.freq, c.label])) as Record<RoutineFrequency, string>
 const ALL = '__todos'
 const NONE = '__sem'
 
@@ -27,6 +38,11 @@ export function CatalogPage() {
   const [creatingRoom, setCreatingRoom] = useState(false)
   const [editing, setEditing] = useState<HouseTask | null>(null)
   const [draft, setDraft] = useState<HouseTaskDraft | null>(null)
+  const views = usePageViews('casa-catalogo', 'house', OPTIONS, DEFAULTS)
+  const [picked, setPicked] = useState<CView | null>(null)
+  const view: CView = picked && views.enabled.includes(picked) ? picked : (views.enabled[0] ?? 'frequency')
+  const viewData = useHouseViewData()
+  const today = todayISO()
 
   const roomExists = (id: string | null | undefined) => !!id && house.rooms.some((r) => r.id === id)
   const orphans = house.tasks.filter((t) => !roomExists(t.roomId))
@@ -46,6 +62,12 @@ export function CatalogPage() {
           <FirstRooms onCustom={() => setCreatingRoom(true)} />
         ) : (
           <>
+            <div className="page-toolbar">
+              <ViewTabs label="Visualização do catálogo" options={OPTIONS} enabled={views.enabled} value={view} onChange={setPicked} />
+              <div className="ml-auto">
+                <ViewsMenu pageLabel="Catálogo de cômodos" options={OPTIONS} enabled={views.enabled} onToggle={views.toggle} />
+              </div>
+            </div>
             <div className="page-toolbar">
               <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Cômodos">
                 <button type="button" className="chip" aria-pressed={pick === ALL} onClick={() => setRoomPick(ALL)}>
@@ -77,6 +99,7 @@ export function CatalogPage() {
               </div>
             </div>
 
+            {view === 'frequency' && (
             <div className="house-cols">
               {COLUMNS.map((c) => {
                 const items = shown.filter((t) => t.frequency === c.freq)
@@ -98,6 +121,35 @@ export function CatalogPage() {
                 )
               })}
             </div>
+            )}
+            {view === 'rooms' && (
+              <div className="house-cols">
+                {[...house.rooms.filter((r) => pick === ALL || pick === r.id).map((r) => ({ id: r.id as string | null, label: roomLabel(r), items: shown.filter((t) => t.roomId === r.id) })), ...((pick === ALL || pick === NONE) && orphans.length ? [{ id: null, label: 'Sem cômodo', items: orphans }] : [])].map((g) => (
+                  <section key={g.id ?? NONE} className="card flex min-w-0 flex-col gap-2" aria-label={g.label}>
+                    <div className="flex items-center gap-2">
+                      <h2 className="group-label m-0">{g.label}</h2>
+                      <span className="text-xs text-muted">{g.items.length}</span>
+                      <button type="button" className="icon-btn icon-btn-sm ml-auto" aria-label={`Nova tarefa em ${g.label}`} onClick={() => setDraft({ roomId: g.id })}>
+                        <Plus className="h-4 w-4" />
+                      </button>
+                    </div>
+                    {g.items.length === 0 ? <p className="m-0 text-sm text-muted">Nada aqui ainda.</p> : g.items.map((t) => <TaskCard key={t.id} task={t} house={house} showRoom={false} showFreq onOpen={() => setEditing(t)} />)}
+                  </section>
+                ))}
+              </div>
+            )}
+            {view === 'table' && <CatalogTable tasks={shown} house={house} onOpen={setEditing} />}
+            {view === 'cards' &&
+              (shown.length ? (
+                <div className="catalog-cards">
+                  {shown.map((t) => (
+                    <TaskCard key={t.id} task={t} house={house} showRoom showFreq card onOpen={() => setEditing(t)} />
+                  ))}
+                </div>
+              ) : (
+                <p className="m-0 text-sm text-muted">Nada aqui ainda.</p>
+              ))}
+            {!isOwn(view) && <ForeignView key={view} id={view} data={viewData} today={today} options={views.optionsOf(view)} setOptions={(p) => views.setOptions(view, p)} />}
             <p className="m-0 text-xs text-muted">O Catálogo é a lista de tudo o que existe para fazer. Só o que está “na rotina” entra na Rotina da casa e no Calendário.</p>
           </>
         )}
@@ -129,18 +181,20 @@ export function CatalogPage() {
   )
 }
 
-function TaskCard({ task, house, showRoom, onOpen }: { task: HouseTask; house: House; showRoom: boolean; onOpen: () => void }) {
+const minutesLabel = (m: number) => (m >= 60 ? `${Math.floor(m / 60)}h${m % 60 ? String(m % 60).padStart(2, '0') : ''}` : `${m} min`)
+
+function TaskCard({ task, house, showRoom, showFreq, card, onOpen }: { task: HouseTask; house: House; showRoom: boolean; showFreq?: boolean; card?: boolean; onOpen: () => void }) {
   const on = house.inRoutine(task)
   const room = house.rooms.find((r) => r.id === task.roomId)
   return (
-    <article className="house-task">
+    <article className={card ? 'card house-task-card' : 'house-task'}>
       <div className="flex items-start gap-2">
         <button type="button" className="pend-title flex-1" onClick={onOpen}>
           {task.title}
         </button>
-        {task.minutes ? <span className="tag">{task.minutes >= 60 ? `${Math.floor(task.minutes / 60)}h${task.minutes % 60 ? String(task.minutes % 60).padStart(2, '0') : ''}` : `${task.minutes} min`}</span> : null}
+        {task.minutes ? <span className="tag">{minutesLabel(task.minutes)}</span> : null}
       </div>
-      {showRoom && room && <span className="text-xs text-muted">{roomLabel(room)}</span>}
+      {(showRoom && room) || showFreq ? <span className="text-xs text-muted">{[showRoom && room ? roomLabel(room) : null, showFreq ? FREQ_LABEL[task.frequency] : null].filter(Boolean).join(' · ')}</span> : null}
       {task.products.length > 0 && (
         <ul className="m-0 flex list-none flex-wrap gap-1 p-0" aria-label="Produtos">
           {task.products.map((p) => (
@@ -158,6 +212,50 @@ function TaskCard({ task, house, showRoom, onOpen }: { task: HouseTask; house: H
         </button>
       )}
     </article>
+  )
+}
+
+function CatalogTable({ tasks, house, onOpen }: { tasks: HouseTask[]; house: House; onOpen: (t: HouseTask) => void }) {
+  if (!tasks.length) return <p className="m-0 text-sm text-muted">Nada aqui ainda.</p>
+  return (
+    <div className="card overflow-x-auto">
+      <table className="pend-table" aria-label="Tarefas do catálogo">
+        <thead>
+          <tr>
+            <th scope="col">Tarefa</th>
+            <th scope="col">Cômodo</th>
+            <th scope="col">Quando</th>
+            <th scope="col">Tempo</th>
+            <th scope="col">Produtos</th>
+            <th scope="col">Rotina</th>
+          </tr>
+        </thead>
+        <tbody>
+          {tasks.map((t) => (
+            <tr key={t.id} style={{ '--p': 'var(--v-no-pillar)' } as React.CSSProperties}>
+              <td>
+                <button type="button" className="pend-title text-left" onClick={() => onOpen(t)}>
+                  {t.title}
+                </button>
+              </td>
+              <td>{roomLabel(house.rooms.find((r) => r.id === t.roomId))}</td>
+              <td className="whitespace-nowrap">{describeWhen(t)}</td>
+              <td className="whitespace-nowrap">{t.minutes ? minutesLabel(t.minutes) : <span className="text-muted">—</span>}</td>
+              <td>{t.products.length ? t.products.join(', ') : <span className="text-muted">—</span>}</td>
+              <td className="whitespace-nowrap">
+                {house.inRoutine(t) ? (
+                  <span className="house-task-when">✓ na rotina</span>
+                ) : (
+                  <button type="button" className="house-task-add" onClick={() => house.putOnRoutine(t)} aria-label={`Pôr ${t.title} na rotina`}>
+                    + pôr na rotina
+                  </button>
+                )}
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
   )
 }
 

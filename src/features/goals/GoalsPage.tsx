@@ -1,25 +1,29 @@
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { Minus, Plus } from 'lucide-react'
 import { pageByKey } from '@/config/navigation'
 import { useUpdate } from '@/data/hooks'
-import { Button, EmptyState, Segmented, StatusBadge } from '@/design-system/components'
+import { Button, EmptyState, StatusBadge } from '@/design-system/components'
+import type { CalendarData } from '@/domain/calendar'
+import { useCalendarData } from '@/domain/calendar-hooks'
 import type { Goal, Project } from '@/domain/entities'
 import { describeMeasure, goalPace, goalProgress, isActive, measureOf, projectProgress, sourceLabel, type GoalProgress } from '@/domain/goals'
 import { PILLAR_KEYS, PILLARS, pillarVar, type PillarKey } from '@/domain/pillars'
 import { effectiveStatus } from '@/domain/statuses'
 import { dayMonth, todayISO } from '@/lib/format'
 import { PageHeader } from '../common/PageHeader'
+import { ForeignView } from '../catalog/ForeignView'
+import { allViewOptions, type AnyView } from '../catalog/options'
+import { usePageViews, ViewsMenu, ViewTabs } from '../common/PageViews'
 import { GoalDialog } from './GoalDialog'
 import { ProjectDialog } from './ProjectDialog'
 import { useGoals } from './useGoals'
 
-type View = 'pilar' | 'cards' | 'tempo' | 'tabela'
-const VIEWS: { value: View; label: string }[] = [
-  { value: 'pilar', label: 'Por pilar' },
-  { value: 'cards', label: 'Cards' },
-  { value: 'tempo', label: 'Linha do tempo' },
-  { value: 'tabela', label: 'Tabela' },
-]
+const IDS = ['pillars', 'cards', 'timeline', 'table'] as const
+type GView = (typeof IDS)[number] | AnyView
+const OPTIONS = allViewOptions(IDS, { timeline: 'até o prazo de cada uma' })
+const isOwn = (v: GView) => (IDS as readonly string[]).includes(v)
+const DEFAULTS: GView[] = ['pillars', 'cards', 'timeline', 'table']
+const NONE: never[] = []
 type Show = 'ativas' | 'ano' | 'concluidas' | 'todas'
 const SHOWS: { value: Show; label: string }[] = [
   { value: 'ativas', label: 'Em andamento' },
@@ -41,7 +45,17 @@ export function GoalsPage() {
   const page = pageByKey('metas')!
   const today = todayISO()
   const { goals, projects, src, isLoading } = useGoals()
-  const [view, setView] = useState<View>('pilar')
+  const views = usePageViews('metas', 'goals', OPTIONS, DEFAULTS)
+  const [picked, setPicked] = useState<GView | null>(null)
+  const view: GView = picked && views.enabled.includes(picked) ? picked : (views.enabled[0] ?? 'pillars')
+  // nas outras visualizações, os dados com data desta página são as etapas dos projetos (pendências de verdade)
+  const { data: cal } = useCalendarData()
+  const viewData = useMemo<CalendarData>(() => {
+    const ids = new Set(projects.map((p) => p.id))
+    const tasks = cal.tasks.filter((t) => !!t.projectId && ids.has(t.projectId))
+    const tids = new Set(tasks.map((t) => t.id))
+    return { events: NONE, eventLogs: NONE, tasks, taskLogs: cal.taskLogs.filter((l) => tids.has(l.taskId)), routine: NONE, routineLogs: NONE, habits: NONE, habitLogs: NONE }
+  }, [projects, cal.tasks, cal.taskLogs])
   const [show, setShow] = useState<Show>('ativas')
   const [goal, setGoal] = useState<Goal | null>(null)
   const [newGoal, setNewGoal] = useState(false)
@@ -67,8 +81,9 @@ export function GoalsPage() {
       <PageHeader page={page} />
       <div className="mx-auto flex max-w-[1240px] flex-col gap-5 px-4 pb-32 pt-6 tablet:px-8 tablet:pb-24">
         <div className="page-toolbar">
-          <Segmented label="Visualização das metas" value={view} onChange={setView} options={VIEWS} />
+          <ViewTabs label="Visualização das metas" options={OPTIONS} enabled={views.enabled} value={view} onChange={setPicked} />
           <div className="ml-auto flex flex-wrap items-center gap-2">
+            <ViewsMenu pageLabel="Metas e projetos" options={OPTIONS} enabled={views.enabled} onToggle={views.toggle} />
             <Button size="sm" onClick={() => setNewGoal(true)}>
               <Plus /> Nova meta
             </Button>
@@ -109,6 +124,13 @@ export function GoalsPage() {
 
         {isLoading ? (
           <p className="m-0 text-sm text-muted">Carregando…</p>
+        ) : !isOwn(view) ? (
+          <>
+            <p className="foreign-note" role="note">
+              <span>Aqui aparecem as etapas dos projetos (elas são pendências de verdade). As metas têm as visualizações próprias.</span>
+            </p>
+            <ForeignView key={view} id={view} data={viewData} today={today} options={views.optionsOf(view)} setOptions={(p) => views.setOptions(view, p)} />
+          </>
         ) : entries.length === 0 ? (
           <div className="card">
             <EmptyState title={goals.length || projects.length ? 'Nada aqui com este filtro' : 'Nenhuma meta ainda'}>
@@ -120,10 +142,10 @@ export function GoalsPage() {
           </div>
         ) : (
           <>
-            {view === 'pilar' && <ByPillar entries={entries} src={src} today={today} onOpen={open} />}
+            {view === 'pillars' && <ByPillar entries={entries} src={src} today={today} onOpen={open} />}
             {view === 'cards' && <Cards entries={entries} src={src} today={today} onOpen={open} />}
-            {view === 'tempo' && <Timeline entries={entries} today={today} onOpen={open} />}
-            {view === 'tabela' && <Table entries={entries} today={today} onOpen={open} />}
+            {view === 'timeline' && <Timeline entries={entries} today={today} onOpen={open} />}
+            {view === 'table' && <Table entries={entries} today={today} onOpen={open} />}
           </>
         )}
       </div>

@@ -55,9 +55,9 @@ test('Explorar: lugar com foto, visita no Calendário, check vira Visitado e ava
   await expect(card.getByLabel('nota 4 de 5')).toBeVisible()
 
   // tabela e por cidade
-  await page.getByRole('radio', { name: 'Tabela' }).click()
+  await page.getByRole('tab', { name: 'Tabela' }).click()
   await expect(page.getByRole('cell', { name: 'Natureza' })).toBeVisible()
-  await page.getByRole('radio', { name: 'Por cidade' }).click()
+  await page.getByRole('tab', { name: 'Por cidade' }).click()
   await expect(page.getByRole('region', { name: 'Rio' })).toBeVisible()
 })
 

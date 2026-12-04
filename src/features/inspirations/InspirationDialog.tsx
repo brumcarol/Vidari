@@ -9,19 +9,19 @@ import { newId } from '@/lib/id'
 export type InspirationDraft = { parentId: string | null; group?: InspirationGroup }
 
 /** Criar ou editar uma categoria (com pilar) ou uma subcategoria (dentro de uma categoria), com os 5 tipos de link. */
-export function InspirationDialog({ item, draft, categories, onOpenChange }: { item: Inspiration | null; draft: InspirationDraft | null; categories: Inspiration[]; onOpenChange: (o: boolean) => void }) {
+export function InspirationDialog({ item, draft, categories, onOpenChange, onCreated }: { item: Inspiration | null; draft: InspirationDraft | null; categories: Inspiration[]; onOpenChange: (o: boolean) => void; onCreated?: (id: string, isCategory: boolean) => void }) {
   const open = !!item || !!draft
   const isSub = item ? !!item.parentId : !!draft?.parentId
   return (
     <Dialog open={open} onOpenChange={onOpenChange} title={item ? item.name : isSub ? 'Nova subcategoria' : 'Nova categoria'} eyebrow="Inspirações">
-      {open && <Form key={item?.id ?? 'nova'} item={item} draft={draft ?? { parentId: null }} categories={categories} onDone={() => onOpenChange(false)} />}
+      {open && <Form key={item?.id ?? 'nova'} item={item} draft={draft ?? { parentId: null }} categories={categories} onCreated={onCreated} onDone={() => onOpenChange(false)} />}
     </Dialog>
   )
 }
 
 const http = (u: string) => !u.trim() || !!safeUrl(u)
 
-function Form({ item, draft, categories, onDone }: { item: Inspiration | null; draft: InspirationDraft; categories: Inspiration[]; onDone: () => void }) {
+function Form({ item, draft, categories, onCreated, onDone }: { item: Inspiration | null; draft: InspirationDraft; categories: Inspiration[]; onCreated?: (id: string, isCategory: boolean) => void; onDone: () => void }) {
   const insert = useInsert('inspirations')
   const update = useUpdate('inspirations')
   const remove = useRemove('inspirations')
@@ -61,7 +61,10 @@ function Form({ item, draft, categories, onDone }: { item: Inspiration | null; d
       update.mutate({ id: item.id, patch: data })
       // a categoria mudou de pilar: as subcategorias acompanham
       if (!data.parentId) for (const c of categories.filter((x) => x.parentId === item.id)) update.mutate({ id: c.id, patch: { pillar: data.pillar, area: data.area } })
-    } else insert.mutate({ ...data, position: Date.now() })
+    } else {
+      const id = insert.mutate({ ...data, position: Date.now() })
+      onCreated?.(id, !data.parentId)
+    }
     onDone()
   }
 

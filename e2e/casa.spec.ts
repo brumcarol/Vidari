@@ -54,7 +54,7 @@ test('Casa: cômodos, catálogo com o "quando", rotina da casa e Calendário', a
 
   // Rotina da casa: Diária com check
   await page.goto('/casa/rotina')
-  await page.getByRole('radio', { name: 'Diária' }).click()
+  await page.getByRole('tab', { name: 'Diária' }).click()
   const hoje = page.getByRole('region', { name: 'O dia da casa' })
   await expect(hoje.getByText('0 de 2 feitas')).toBeVisible()
   await hoje.getByRole('checkbox', { name: 'Concluir: Lavar a louça' }).click()

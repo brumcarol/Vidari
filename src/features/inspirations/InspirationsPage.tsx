@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Pencil, Plus, Search, Star } from 'lucide-react'
+import { Info, Pencil, Plus, Search, Star } from 'lucide-react'
 import { pageByKey } from '@/config/navigation'
 import { useCollection, useUpdate } from '@/data/hooks'
 import { Button, EmptyState } from '@/design-system/components'
@@ -7,17 +7,32 @@ import { INSPIRATION_NETWORK_LABELS, INSPIRATION_NETWORKS, type Inspiration } fr
 import { categoriesOf, childrenOf, groupLabel, groupOf, INSPIRATION_GROUPS, linkCount, matches, safeUrl, type InspirationGroup } from '@/domain/inspirations'
 import { pillarVar } from '@/domain/pillars'
 import { cn } from '@/lib/cn'
+import { todayISO } from '@/lib/format'
+import type { CalendarData } from '@/domain/calendar'
 import { PageHeader } from '../common/PageHeader'
+import { ForeignView } from '../catalog/ForeignView'
+import { allViewOptions, type AnyView } from '../catalog/options'
+import { usePageViews, ViewsMenu, ViewTabs } from '../common/PageViews'
 import { InspirationDialog, type InspirationDraft } from './InspirationDialog'
 import { NetIcon } from './NetIcon'
 
 type Filter = 'todos' | 'favoritos' | InspirationGroup
 const EMPTY: never[] = []
 const colorOf = (i: Inspiration) => (i.pillar ? pillarVar(i.pillar) : 'var(--v-brand)')
+const IDS = ['blocks', 'list', 'table'] as const
+type IView = (typeof IDS)[number] | AnyView
+const OPTIONS = allViewOptions(IDS, { blocks: 'capas na cor do pilar', list: 'compacta, com as bolinhas' })
+const isOwn = (v: IView) => (IDS as readonly string[]).includes(v)
+const DEFAULTS: IView[] = ['blocks', 'list', 'table']
+const NO_DATES: CalendarData = { events: EMPTY, eventLogs: EMPTY, tasks: EMPTY, taskLogs: EMPTY, routine: EMPTY, routineLogs: EMPTY, habits: EMPTY, habitLogs: EMPTY }
 
-/** Inspirações: pilar (ou Casa/Outros) › categoria › subcategoria; cada bloco junta os links das playlists e pastas. */
+/**
+ * Inspirações: pilar (ou Casa/Outros) › categoria › subcategoria; cada bloco junta os links das playlists e pastas.
+ * A página abre com as categorias em cartões; tocar entra nela e "‹ Todas as categorias" volta.
+ */
 export function InspirationsPage() {
   const page = pageByKey('inspiracoes')!
+  const today = todayISO()
   const q = useCollection('inspirations')
   const all = q.data ?? EMPTY
   const [filter, setFilter] = useState<Filter>('todos')
@@ -25,54 +40,81 @@ export function InspirationsPage() {
   const [selected, setSelected] = useState<string | null>(null)
   const [editing, setEditing] = useState<Inspiration | null>(null)
   const [draft, setDraft] = useState<InspirationDraft | null>(null)
+  const views = usePageViews('inspiracoes', 'inspirations', OPTIONS, DEFAULTS)
+  const [picked, setPicked] = useState<IView | null>(null)
+  const view: IView = picked && views.enabled.includes(picked) ? picked : (views.enabled[0] ?? 'blocks')
 
   const cats = categoriesOf(all)
   const groupsUsed = INSPIRATION_GROUPS.filter((g) => cats.some((c) => groupOf(c) === g))
   const visibleCats = cats.filter((c) => (filter === 'todos' || filter === 'favoritos' ? true : groupOf(c) === filter))
-  const current = visibleCats.find((c) => c.id === selected) ?? visibleCats[0] ?? null
+  const current = cats.find((c) => c.id === selected) ?? null
   const searching = search.trim().length > 0
   const pathOf = (i: Inspiration) => {
     const parent = i.parentId ? all.find((c) => c.id === i.parentId) : null
     return parent ? `${groupLabel(groupOf(parent))} › ${parent.name}` : groupLabel(groupOf(i))
   }
   const alive = (i: Inspiration) => !i.parentId || cats.some((c) => c.id === i.parentId)
-  const blockList: Inspiration[] = searching
-    ? all.filter((i) => alive(i) && matches(i, search))
-    : filter === 'favoritos'
-      ? all.filter((i) => alive(i) && i.favorite)
-      : current
-        ? [...(linkCount(current.links) || current.description ? [current] : []), ...childrenOf(all, current.id)]
-        : []
+  // o que aparece: uma busca, os favoritos, os blocos de uma categoria ou (null) os cartões das categorias
+  const mode: 'busca' | 'favoritos' | 'categoria' | 'inicio' = searching ? 'busca' : filter === 'favoritos' ? 'favoritos' : current ? 'categoria' : 'inicio'
+  const blockList: Inspiration[] =
+    mode === 'busca'
+      ? all.filter((i) => alive(i) && matches(i, search))
+      : mode === 'favoritos'
+        ? all.filter((i) => alive(i) && i.favorite)
+        : current
+          ? [...(linkCount(current.links) || current.description ? [current] : []), ...childrenOf(all, current.id)]
+          : []
   const openNew = (d: InspirationDraft) => (setEditing(null), setDraft(d))
+  const edit = (i: Inspiration) => (setDraft(null), setEditing(i))
+  const newCategory = () => openNew({ parentId: null, group: filter !== 'todos' && filter !== 'favoritos' ? filter : current ? groupOf(current) : 'outros' })
+  const pickFilter = (f: Filter) => {
+    setFilter(f)
+    setSelected(null)
+  }
+  const showPath = (i: Inspiration) => (mode === 'busca' || mode === 'favoritos' || i.id === current?.id ? pathOf(i) : null)
 
   return (
     <>
       <PageHeader page={page} />
       <div className="mx-auto flex max-w-[1240px] flex-col gap-4 px-4 pb-32 pt-6 tablet:px-8 tablet:pb-24">
         <div className="page-toolbar">
+          <ViewTabs label="Visualização das inspirações" options={OPTIONS} enabled={views.enabled} value={view} onChange={setPicked} />
+          <div className="ml-auto flex flex-wrap items-center gap-2">
+            <ViewsMenu pageLabel="Inspirações" options={OPTIONS} enabled={views.enabled} onToggle={views.toggle} />
+            <Button size="sm" onClick={newCategory}>
+              <Plus /> Categoria
+            </Button>
+          </div>
+        </div>
+        <div className="page-toolbar">
           <label className="inspo-search">
             <Search className="h-4 w-4 text-muted" aria-hidden />
             <input type="search" aria-label="Buscar inspirações" placeholder="Buscar" value={search} onChange={(e) => setSearch(e.target.value)} />
           </label>
-          <Button size="sm" className="ml-auto" onClick={() => openNew({ parentId: null, group: filter !== 'todos' && filter !== 'favoritos' ? filter : 'outros' })}>
-            <Plus /> Categoria
-          </Button>
-        </div>
-        <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Filtrar">
-          <button type="button" className="chip" aria-pressed={filter === 'todos'} onClick={() => setFilter('todos')}>
-            Todos
-          </button>
-          <button type="button" className="chip" aria-pressed={filter === 'favoritos'} onClick={() => setFilter('favoritos')}>
-            ★ Favoritos
-          </button>
-          {groupsUsed.map((g) => (
-            <button key={g} type="button" className="chip" aria-pressed={filter === g} onClick={() => setFilter(g)}>
-              {groupLabel(g)}
+          <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Filtrar">
+            <button type="button" className="chip" aria-pressed={filter === 'todos'} onClick={() => pickFilter('todos')}>
+              Todos
             </button>
-          ))}
+            <button type="button" className="chip" aria-pressed={filter === 'favoritos'} onClick={() => pickFilter('favoritos')}>
+              ★ Favoritos
+            </button>
+            {groupsUsed.map((g) => (
+              <button key={g} type="button" className="chip" aria-pressed={filter === g} onClick={() => pickFilter(g)}>
+                {groupLabel(g)}
+              </button>
+            ))}
+          </div>
         </div>
 
-        {q.isLoading ? (
+        {!isOwn(view) ? (
+          <>
+            <p className="foreign-note" role="note">
+              <Info aria-hidden="true" />
+              <span>As inspirações não têm datas, então esta visualização fica vazia aqui. Para ver os links, use Blocos, Lista ou Tabela.</span>
+            </p>
+            <ForeignView key={view} id={view} data={NO_DATES} today={today} options={views.optionsOf(view)} setOptions={(p) => views.setOptions(view, p)} />
+          </>
+        ) : q.isLoading ? (
           <p className="m-0 text-sm text-muted">Carregando…</p>
         ) : cats.length === 0 ? (
           <div className="card">
@@ -83,64 +125,61 @@ export function InspirationsPage() {
               </Button>
             </EmptyState>
           </div>
-        ) : (
-          <div className="inspo-layout">
-            {!searching && filter !== 'favoritos' && (
-              <nav className="card inspo-side" aria-label="Categorias">
-                {INSPIRATION_GROUPS.filter((g) => visibleCats.some((c) => groupOf(c) === g)).map((g) => (
-                  <div key={g} className="inspo-side-group">
-                    <span className="group-label">{groupLabel(g)}</span>
-                    {visibleCats
-                      .filter((c) => groupOf(c) === g)
-                      .map((c) => (
-                        <button key={c.id} type="button" className={cn('inspo-side-item', current?.id === c.id && 'is-on')} aria-current={current?.id === c.id ? 'true' : undefined} onClick={() => setSelected(c.id)}>
-                          <span className="min-w-0 truncate">
-                            {c.name}
-                            {c.favorite && <span className="inspo-fav-mini"> ★</span>}
-                          </span>
-                          <span className="text-xs text-muted">{childrenOf(all, c.id).length}</span>
-                        </button>
-                      ))}
-                  </div>
-                ))}
-              </nav>
-            )}
-
-            <div className="flex min-w-0 flex-col gap-3">
-              {searching || filter === 'favoritos' ? (
-                <h2 className="inspo-title m-0">{searching ? `Busca: “${search.trim()}”` : 'Favoritos'}</h2>
-              ) : (
-                current && (
-                  <div className="flex flex-col" style={{ '--p': colorOf(current) } as React.CSSProperties}>
-                    <span className="inspo-eyebrow">
-                      <i aria-hidden /> {groupLabel(groupOf(current))}
-                    </span>
-                    <div className="flex flex-wrap items-center gap-2">
-                      <h2 className="inspo-title m-0">{current.name}</h2>
-                      <FavButton item={current} />
-                      <button type="button" className="icon-btn" aria-label={`Editar ${current.name}`} onClick={() => (setDraft(null), setEditing(current))}>
-                        <Pencil className="h-4 w-4" />
-                      </button>
-                      <Button size="sm" variant="secondary" className="ml-auto" onClick={() => openNew({ parentId: current.id })}>
-                        <Plus /> Subcategoria
-                      </Button>
-                    </div>
-                    <p className="m-0 mt-1 text-xs text-muted">
-                      {plural(childrenOf(all, current.id).length, 'subcategoria', 'subcategorias')} · {plural([current, ...childrenOf(all, current.id)].reduce((n, i) => n + linkCount(i.links), 0), 'link', 'links')}
-                    </p>
-                  </div>
-                )
-              )}
-              {blockList.length === 0 ? (
-                <p className="m-0 text-sm text-muted">{searching ? 'Nada encontrado.' : filter === 'favoritos' ? 'Toque na estrela de uma categoria ou subcategoria para ela aparecer aqui.' : 'Nenhuma subcategoria ainda. Use “+ Subcategoria”.'}</p>
-              ) : (
-                <div className="inspo-grid">
-                  {blockList.map((i) => (
-                    <InspoBlock key={i.id} item={i} path={searching || filter === 'favoritos' || i.id === current?.id ? pathOf(i) : null} onEdit={() => (setDraft(null), setEditing(i))} />
-                  ))}
-                </div>
-              )}
+        ) : mode === 'inicio' ? (
+          view === 'blocks' ? (
+            <div className="inspo-cats" role="list" aria-label="Categorias">
+              {visibleCats.map((c) => (
+                <CategoryCard key={c.id} cat={c} subs={childrenOf(all, c.id)} onEnter={() => setSelected(c.id)} />
+              ))}
+              <div role="listitem">
+                <button type="button" className="inspo-cat-add" onClick={newCategory}>
+                  <Plus className="h-4 w-4" /> Categoria
+                </button>
+              </div>
             </div>
+          ) : view === 'list' ? (
+            <InspoList items={visibleCats} all={all} pathOf={pathOf} onName={(c) => setSelected(c.id)} onEdit={edit} enter />
+          ) : (
+            <InspoTable items={visibleCats} all={all} pathOf={pathOf} onName={(c) => setSelected(c.id)} enter />
+          )
+        ) : (
+          <div className="flex min-w-0 flex-col gap-3">
+            {mode === 'categoria' && current ? (
+              <div className="flex flex-col" style={{ '--p': colorOf(current) } as React.CSSProperties}>
+                <button type="button" className="inspo-crumb" onClick={() => setSelected(null)}>
+                  ‹ Todas as categorias
+                </button>
+                <span className="inspo-eyebrow">
+                  <i aria-hidden /> {groupLabel(groupOf(current))}
+                </span>
+                <div className="flex flex-wrap items-center gap-2">
+                  <h2 className="inspo-title m-0">{current.name}</h2>
+                  <FavButton item={current} />
+                  <button type="button" className="icon-btn" aria-label={`Editar ${current.name}`} onClick={() => edit(current)}>
+                    <Pencil className="h-4 w-4" />
+                  </button>
+                  <Button size="sm" variant="secondary" className="ml-auto" onClick={() => openNew({ parentId: current.id })}>
+                    <Plus /> Subcategoria
+                  </Button>
+                </div>
+                <p className="m-0 mt-1 text-xs text-muted">{countsOf(current, all)}</p>
+              </div>
+            ) : (
+              <h2 className="inspo-title m-0">{mode === 'busca' ? `Busca: “${search.trim()}”` : 'Favoritos'}</h2>
+            )}
+            {blockList.length === 0 ? (
+              <p className="m-0 text-sm text-muted">{mode === 'busca' ? 'Nada encontrado.' : mode === 'favoritos' ? 'Toque na estrela de uma categoria ou subcategoria para ela aparecer aqui.' : 'Nenhuma subcategoria ainda. Use “+ Subcategoria”.'}</p>
+            ) : view === 'blocks' ? (
+              <div className="inspo-grid">
+                {blockList.map((i) => (
+                  <InspoBlock key={i.id} item={i} path={showPath(i)} onEdit={() => edit(i)} />
+                ))}
+              </div>
+            ) : view === 'list' ? (
+              <InspoList items={blockList} all={all} pathOf={showPath} onName={edit} onEdit={edit} />
+            ) : (
+              <InspoTable items={blockList} all={all} pathOf={pathOf} onName={edit} />
+            )}
           </div>
         )}
       </div>
@@ -148,6 +187,14 @@ export function InspirationsPage() {
         item={editing}
         draft={draft}
         categories={cats}
+        onCreated={(id, isCategory) => {
+          // categoria nova: entra nela para já pôr as subcategorias
+          if (isCategory) {
+            setSearch('')
+            if (filter === 'favoritos') setFilter('todos')
+            setSelected(id)
+          }
+        }}
         onOpenChange={(o) => {
           if (!o) {
             setEditing(null)
@@ -156,6 +203,115 @@ export function InspirationsPage() {
         }}
       />
     </>
+  )
+}
+
+const countsOf = (c: Inspiration, all: Inspiration[]) => {
+  const subs = childrenOf(all, c.id)
+  return `${plural(subs.length, 'subcategoria', 'subcategorias')} · ${plural([c, ...subs].reduce((n, i) => n + linkCount(i.links), 0), 'link', 'links')}`
+}
+
+/** Cartão de uma categoria (a página começa por eles). */
+function CategoryCard({ cat, subs, onEnter }: { cat: Inspiration; subs: Inspiration[]; onEnter: () => void }) {
+  const links = [cat, ...subs].reduce((n, i) => n + linkCount(i.links), 0)
+  const names = subs.slice(0, 3).map((s) => s.name).join(', ') + (subs.length > 3 ? '…' : '')
+  return (
+    <div role="listitem" className="card inspo-cat" style={{ '--p': colorOf(cat) } as React.CSSProperties}>
+      <button type="button" className="inspo-cat-btn" onClick={onEnter} aria-label={`Abrir ${cat.name}`}>
+        <span className="inspo-cat-cover">
+          <span className="inspo-cat-group">{groupLabel(groupOf(cat))}</span>
+          <span className="inspo-cat-name">{cat.name}</span>
+        </span>
+        <span className="inspo-cat-body">
+          <b>
+            {plural(subs.length, 'subcategoria', 'subcategorias')} · {plural(links, 'link', 'links')}
+          </b>
+          <span className="text-muted">{names || 'Nenhuma subcategoria ainda'}</span>
+        </span>
+      </button>
+      <span className="inspo-cat-star">
+        <FavButton item={cat} />
+      </span>
+    </div>
+  )
+}
+
+function linksOf(item: Inspiration) {
+  const filled = INSPIRATION_NETWORKS.filter((k) => safeUrl(item.links[k]?.url))
+  const others = (item.links.outros ?? []).filter((o) => safeUrl(o.url))
+  return [...filled.map((k) => ({ key: k, icon: k, name: INSPIRATION_NETWORK_LABELS[k], label: item.links[k]?.label, url: safeUrl(item.links[k]?.url)! })), ...others.map((o) => ({ key: o.id, icon: 'outro' as const, name: 'Outro', label: o.label || new URL(o.url).hostname, url: safeUrl(o.url)! }))]
+}
+
+function SmallBubbles({ item }: { item: Inspiration }) {
+  const named = linksOf(item)
+  if (!named.length) return <span className="text-xs text-muted">sem links</span>
+  return (
+    <span className="inspo-bubbles inspo-bubbles-sm">
+      {named.map((n) => (
+        <a key={n.key} className={`inspo-bubble inspo-${n.icon}`} href={n.url} target="_blank" rel="noopener noreferrer" aria-label={`Abrir ${n.name}${n.label ? ` · ${n.label}` : ''}`} title={n.label ? `${n.name} · ${n.label}` : n.name}>
+          <NetIcon kind={n.icon} />
+        </a>
+      ))}
+    </span>
+  )
+}
+
+/** Lista compacta: uma linha por item, com as bolinhas dos links. */
+function InspoList({ items, all, pathOf, onName, onEdit, enter }: { items: Inspiration[]; all: Inspiration[]; pathOf: (i: Inspiration) => string | null; onName: (i: Inspiration) => void; onEdit: (i: Inspiration) => void; enter?: boolean }) {
+  return (
+    <ul className="card m-0 flex list-none flex-col gap-1 p-2" aria-label="Lista de inspirações">
+      {items.map((i) => (
+        <li key={i.id} className="inspo-row" style={{ '--p': colorOf(i) } as React.CSSProperties}>
+          <i className="inspo-row-dot" aria-hidden />
+          <span className="flex min-w-0 flex-1 flex-col">
+            <button type="button" className="pend-title text-left" onClick={() => onName(i)}>
+              {i.name}
+            </button>
+            <span className="truncate text-xs text-muted">{enter ? countsOf(i, all) : pathOf(i)}</span>
+          </span>
+          {!enter && <SmallBubbles item={i} />}
+          <FavButton item={i} />
+          {!enter && (
+            <button type="button" className="icon-btn icon-btn-sm" aria-label={`Editar ${i.name}`} onClick={() => onEdit(i)}>
+              <Pencil className="h-3.5 w-3.5" />
+            </button>
+          )}
+        </li>
+      ))}
+    </ul>
+  )
+}
+
+function InspoTable({ items, all, pathOf, onName, enter }: { items: Inspiration[]; all: Inspiration[]; pathOf: (i: Inspiration) => string | null; onName: (i: Inspiration) => void; enter?: boolean }) {
+  return (
+    <div className="card overflow-x-auto">
+      <table className="pend-table" aria-label="Tabela de inspirações">
+        <thead>
+          <tr>
+            <th scope="col">Nome</th>
+            <th scope="col">Onde</th>
+            <th scope="col">{enter ? 'Subcategorias' : 'Links'}</th>
+            <th scope="col">Favorito</th>
+          </tr>
+        </thead>
+        <tbody>
+          {items.map((i) => (
+            <tr key={i.id} style={{ '--p': colorOf(i) } as React.CSSProperties}>
+              <td>
+                <button type="button" className="pend-title text-left" onClick={() => onName(i)}>
+                  {i.name}
+                </button>
+              </td>
+              <td className="whitespace-nowrap">{pathOf(i)}</td>
+              <td>{enter ? countsOf(i, all) : <SmallBubbles item={i} />}</td>
+              <td>
+                <FavButton item={i} />
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
   )
 }
 
@@ -171,10 +327,8 @@ function FavButton({ item }: { item: Inspiration }) {
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`
 
 function InspoBlock({ item, path, onEdit }: { item: Inspiration; path: string | null; onEdit: () => void }) {
-  const filled = INSPIRATION_NETWORKS.filter((k) => safeUrl(item.links[k]?.url))
   const missing = INSPIRATION_NETWORKS.filter((k) => !safeUrl(item.links[k]?.url))
-  const others = (item.links.outros ?? []).filter((o) => safeUrl(o.url))
-  const named = [...filled.map((k) => ({ key: k, icon: k, name: INSPIRATION_NETWORK_LABELS[k], label: item.links[k]?.label, url: safeUrl(item.links[k]?.url)! })), ...others.map((o) => ({ key: o.id, icon: 'outro' as const, name: 'Outro', label: o.label || new URL(o.url).hostname, url: safeUrl(o.url)! }))]
+  const named = linksOf(item)
   return (
     <section className="card inspo-block" style={{ '--p': colorOf(item) } as React.CSSProperties} aria-label={item.name}>
       <div className="inspo-cover">

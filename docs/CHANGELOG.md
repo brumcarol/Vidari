@@ -184,3 +184,12 @@ Prévia aprovada: https://claude.ai/artifact/AFiKys3f7mXatiYcrmUHpQ (com os ajus
 - Testes: 228 unitários/integração + 135 ponta a ponta nos 3 tamanhos.
 - Ajuste pedido por ela: Explorar ficou sem o filtro de Cidade (continua o de Tipo e a visualização Por cidade).
 - Ajuste pedido por ela (escolheu "C com as bolinhas do A" na prévia https://claude.ai/artifact/DqC8un9RcZprsPFaL4Z3nS): Inspirações com título novo (pilar pequeno na cor dele, nome grande, linha com quantas subcategorias e links) e blocos com capa na cor do pilar; os links viram bolinhas coloridas (as que faltam ficam apagadas e servem para pôr o link) e os nomes dos links ficam embaixo.
+
+## Visualizações em todas as páginas novas ✔ (prévia: https://claude.ai/artifact/Ewg1teWtbQsKNwc25bVhTT)
+- Casa, Catálogo de cômodos, Rotina da casa, Metas e projetos, Explorar e Inspirações ganharam o botão "Visualizações", igual às outras páginas: dá para ligar e desligar qualquer visualização (as que combinam com a página primeiro e todas as "Outras do app"); a escolha fica salva.
+- Casa: Resumo (o de antes), Por cômodo (um cartão por cômodo com a semana e o que é de hoje) e Lista (hoje, outras tarefas e o mês numa lista só). A Wishlist da casa continua embaixo.
+- Catálogo de cômodos: Por frequência (o de antes), Por cômodo, Tabela e Cards.
+- Rotina da casa: Diária, Semanal e Mensal, mais Corrente e Lista para ligar. Abre na Diária.
+- Metas e projetos: Por pilar, Cards, Linha do tempo e Tabela; nas visualizações do app (Kanban, Calendário…) aparecem as etapas dos projetos.
+- Explorar: Cards, Por cidade e Tabela, mais Galeria (fotos em destaque), Moodboard (mural de fotos) e Lista compacta; nas visualizações do app aparecem as visitas agendadas.
+- Inspirações (jeito B, escolhido por ela): a página abre com as categorias em cartões (capa na cor do pilar, quantas subcategorias e links, e os nomes das primeiras); tocar entra na categoria e "‹ Todas as categorias" volta. Categoria nova já abre por dentro. Visualizações Blocos, Lista (com as bolinhas) e Tabela. O painel de categorias ao lado saiu.

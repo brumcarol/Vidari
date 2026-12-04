@@ -2,23 +2,26 @@ import { useEffect, useMemo, useState } from 'react'
 import { Compass, MapPin, Plus } from 'lucide-react'
 import { pageByKey } from '@/config/navigation'
 import { useCollection, useUpdate } from '@/data/hooks'
-import { Button, EmptyState, Segmented } from '@/design-system/components'
+import { Button, EmptyState } from '@/design-system/components'
+import type { CalendarData } from '@/domain/calendar'
 import { PLACE_AGAIN_LABELS, PLACE_STATUS_LABELS, type Place } from '@/domain/entities'
 import { citiesOf, kindsOf, mapLink, placeCounts, placeState, stars, type PlaceState } from '@/domain/places'
 import { todayISO } from '@/lib/format'
 import { PageHeader } from '../common/PageHeader'
+import { ForeignView } from '../catalog/ForeignView'
+import { allViewOptions, type AnyView } from '../catalog/options'
+import { usePageViews, ViewsMenu, ViewTabs } from '../common/PageViews'
 import { Photo } from './PhotoField'
 import { PlaceDialog } from './PlaceDialog'
 import { VisitDialog } from './VisitDialog'
 import { shortDate, visitLabel } from './visit'
 
 type Show = 'quero' | 'planejado' | 'visitado' | 'todos'
-type View = 'cards' | 'cidade' | 'tabela'
-const VIEWS: { value: View; label: string }[] = [
-  { value: 'cards', label: 'Cards' },
-  { value: 'cidade', label: 'Por cidade' },
-  { value: 'tabela', label: 'Tabela' },
-]
+const IDS = ['cards', 'cities', 'table', 'gallery', 'moodboard', 'list'] as const
+type EView = (typeof IDS)[number] | AnyView
+const OPTIONS = allViewOptions(IDS, { gallery: 'as fotos em destaque', moodboard: 'mural de fotos', list: 'compacta' })
+const isOwn = (v: EView) => (IDS as readonly string[]).includes(v)
+const DEFAULTS: EView[] = ['cards', 'cities', 'table']
 const EMPTY: never[] = []
 type Row = { p: Place; s: PlaceState }
 
@@ -32,7 +35,9 @@ export function ExplorePage() {
   const logs = useCollection('event_logs').data ?? EMPTY
   const update = useUpdate('places')
   const [show, setShow] = useState<Show>('quero')
-  const [view, setView] = useState<View>('cards')
+  const views = usePageViews('explorar', 'places', OPTIONS, DEFAULTS)
+  const [picked, setPicked] = useState<EView | null>(null)
+  const view: EView = picked && views.enabled.includes(picked) ? picked : (views.enabled[0] ?? 'cards')
   const [kind, setKind] = useState<string | null>(null)
   const [openId, setOpenId] = useState<string | null>(null)
   const [creating, setCreating] = useState(false)
@@ -44,6 +49,12 @@ export function ExplorePage() {
     for (const { p, s } of rows) if (s.doneByCalendar) update.mutate({ id: p.id, patch: { status: 'visitado', visitedOn: s.visit?.date ?? today } })
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [rows])
+
+  // as visitas (compromissos do Calendário) são os dados com data desta página
+  const viewData = useMemo<CalendarData>(() => {
+    const ids = new Set(places.map((p) => p.visitEventId).filter(Boolean))
+    return { events: events.filter((e) => ids.has(e.id)), eventLogs: logs.filter((l) => ids.has(l.eventId)), tasks: EMPTY, taskLogs: EMPTY, routine: EMPTY, routineLogs: EMPTY, habits: EMPTY, habitLogs: EMPTY }
+  }, [places, events, logs])
 
   const counts = placeCounts(rows.map((r) => r.s))
   const kinds = kindsOf(places)
@@ -81,14 +92,24 @@ export function ExplorePage() {
         </div>
 
         <div className="page-toolbar">
-          <Segmented label="Visualização dos lugares" value={view} onChange={setView} options={VIEWS} />
-          <Button size="sm" className="ml-auto" onClick={() => setCreating(true)}>
-            <Plus /> Novo lugar
-          </Button>
+          <ViewTabs label="Visualização dos lugares" options={OPTIONS} enabled={views.enabled} value={view} onChange={setPicked} />
+          <div className="ml-auto flex flex-wrap items-center gap-2">
+            <ViewsMenu pageLabel="Explorar" options={OPTIONS} enabled={views.enabled} onToggle={views.toggle} />
+            <Button size="sm" onClick={() => setCreating(true)}>
+              <Plus /> Novo lugar
+            </Button>
+          </div>
         </div>
         {kinds.length > 1 && <ChipRow label="Tipo" values={kinds} value={kind} onChange={setKind} />}
 
-        {placesQ.isLoading ? (
+        {!isOwn(view) ? (
+          <>
+            <p className="foreign-note" role="note">
+              <span>Aqui aparecem as visitas agendadas (elas ficam no Calendário).</span>
+            </p>
+            <ForeignView key={view} id={view} data={viewData} today={today} options={views.optionsOf(view)} setOptions={(p) => views.setOptions(view, p)} />
+          </>
+        ) : placesQ.isLoading ? (
           <p className="m-0 text-sm text-muted">Carregando…</p>
         ) : shown.length === 0 ? (
           <div className="card">
@@ -105,8 +126,14 @@ export function ExplorePage() {
               <PlaceCard key={r.p.id} r={r} {...actions} />
             ))}
           </div>
-        ) : view === 'cidade' ? (
+        ) : view === 'cities' ? (
           <ByCity rows={shown} {...actions} />
+        ) : view === 'gallery' ? (
+          <PlaceGallery rows={shown} onOpen={actions.onOpen} />
+        ) : view === 'moodboard' ? (
+          <PlaceMoodboard rows={shown} onOpen={actions.onOpen} />
+        ) : view === 'list' ? (
+          <PlaceList rows={shown} {...actions} />
         ) : (
           <PlaceTable rows={shown} onOpen={actions.onOpen} />
         )}
@@ -309,5 +336,66 @@ function PlaceTable({ rows, onOpen }: { rows: Row[]; onOpen: (r: Row) => void })
         </table>
       </div>
     </section>
+  )
+}
+
+/** Galeria: a foto em destaque, o nome e o status embaixo. */
+function PlaceGallery({ rows, onOpen }: { rows: Row[]; onOpen: (r: Row) => void }) {
+  return (
+    <ul className="place-gallery" aria-label="Galeria de lugares">
+      {rows.map((r) => (
+        <li key={r.p.id}>
+          <button type="button" className="place-gallery-item" onClick={() => onOpen(r)}>
+            <span className="place-photo place-gallery-photo" style={{ '--h': hueOf(r.p.kind ?? r.p.name) } as React.CSSProperties}>
+              <Photo src={r.p.photo} alt="" fallback={<Compass className="h-8 w-8 opacity-70" aria-hidden />} />
+            </span>
+            <span className="place-gallery-name">{r.p.name}</span>
+            <span className="text-xs text-muted">{[r.p.city, PLACE_STATUS_LABELS[r.s.status]].filter(Boolean).join(' · ')}</span>
+          </button>
+        </li>
+      ))}
+    </ul>
+  )
+}
+
+/** Moodboard: um mural de fotos de alturas diferentes, com o nome por cima. */
+function PlaceMoodboard({ rows, onOpen }: { rows: Row[]; onOpen: (r: Row) => void }) {
+  const tall = [1.25, 0.8, 1, 1.4, 0.9]
+  return (
+    <ul className="place-mood" aria-label="Moodboard de lugares">
+      {rows.map((r, i) => (
+        <li key={r.p.id}>
+          <button type="button" className="place-mood-item" style={{ '--h': hueOf(r.p.kind ?? r.p.name), aspectRatio: `1 / ${tall[i % tall.length]}` } as React.CSSProperties} onClick={() => onOpen(r)} aria-label={`Abrir ${r.p.name}`}>
+            <Photo src={r.p.photo} alt="" fallback={<Compass className="h-8 w-8 opacity-70" aria-hidden />} />
+            <span className="place-mood-name">{r.p.name}</span>
+          </button>
+        </li>
+      ))}
+    </ul>
+  )
+}
+
+/** Lista compacta: uma linha por lugar, com a próxima ação. */
+function PlaceList({ rows, ...a }: { rows: Row[] } & Actions) {
+  return (
+    <ul className="card m-0 flex list-none flex-col gap-1 p-2" aria-label="Lista de lugares">
+      {rows.map((r) => (
+        <li key={r.p.id} className="place-row">
+          <span className="place-photo place-row-thumb" style={{ '--h': hueOf(r.p.kind ?? r.p.name) } as React.CSSProperties}>
+            <Photo src={r.p.photo} alt="" fallback={<Compass className="h-4 w-4 opacity-70" aria-hidden />} />
+          </span>
+          <span className="flex min-w-0 flex-1 flex-col">
+            <button type="button" className="pend-title text-left" onClick={() => a.onOpen(r)}>
+              {r.p.name}
+            </button>
+            <span className="truncate text-xs text-muted">{[r.p.kind, r.p.city].filter(Boolean).join(' · ')}</span>
+          </span>
+          <span className="hidden tablet:inline">
+            <StatusTag r={r} />
+          </span>
+          <PlaceActions r={r} {...a} />
+        </li>
+      ))}
+    </ul>
   )
 }
