@@ -68,13 +68,6 @@ export function GoalsPage() {
       <div className="mx-auto flex max-w-[1240px] flex-col gap-5 px-4 pb-32 pt-6 tablet:px-8 tablet:pb-24">
         <div className="page-toolbar">
           <Segmented label="Visualização das metas" value={view} onChange={setView} options={VIEWS} />
-          <select className="input" style={{ width: 'auto' }} aria-label="Quais mostrar" value={show} onChange={(e) => setShow(e.target.value as Show)}>
-            {SHOWS.map((s) => (
-              <option key={s.value} value={s.value}>
-                {s.label}
-              </option>
-            ))}
-          </select>
           <div className="ml-auto flex flex-wrap items-center gap-2">
             <Button size="sm" onClick={() => setNewGoal(true)}>
               <Plus /> Nova meta
@@ -83,6 +76,14 @@ export function GoalsPage() {
               <Plus /> Novo projeto
             </Button>
           </div>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Quais mostrar">
+          {SHOWS.map((s) => (
+            <button key={s.value} type="button" className="chip" aria-pressed={show === s.value} onClick={() => setShow(s.value)}>
+              {s.label}
+            </button>
+          ))}
         </div>
 
         <ul className="house-stats m-0 list-none p-0" aria-label="Resumo das metas">

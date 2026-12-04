@@ -171,3 +171,4 @@ Prévia aprovada: https://claude.ai/artifact/AFiKys3f7mXatiYcrmUHpQ (com os ajus
 - Exemplos do modo local: a meta da reserva ganhou valor (2.100 de 6.000 reais) e há uma meta ligada ao hábito de água.
 - Livros, filmes, séries e lugares entram em "O que conta" quando essas páginas ficarem prontas.
 - Testes: 219 unitários/integração + 129 ponta a ponta nos 3 tamanhos.
+- Ajuste pedido por ela: o filtro Em andamento / Este ano / Concluídas / Todas virou pílulas, iguais às de Pendências (antes era uma caixa de seleção).

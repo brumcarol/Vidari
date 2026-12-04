@@ -67,6 +67,12 @@ test('Metas e projetos: meta que conta sozinha, meta manual, projeto com etapas 
   await expect(stats.getByText('metas ativas')).toBeVisible()
   await expect(stats.getByText('projeto em andamento')).toBeVisible()
 
+  // filtro em pílulas
+  const filtro = page.getByRole('group', { name: 'Quais mostrar' })
+  await filtro.getByRole('button', { name: 'Concluídas' }).click()
+  await expect(page.getByText('Nada aqui com este filtro')).toBeVisible()
+  await filtro.getByRole('button', { name: 'Em andamento' }).click()
+
   // visualizações
   await expect(page.getByRole('region', { name: 'Estudos' })).toBeVisible()
   await page.getByRole('radio', { name: 'Linha do tempo' }).click()
