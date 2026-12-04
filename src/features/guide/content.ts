@@ -187,7 +187,7 @@ export const GENERAL_TOPICS: GuideTopic[] = [
     body: [
       'Organize as pastas e playlists que você salva nas redes: pilar (ou Casa/Outros) › categoria › subcategoria. Ex.: Beleza › Cabelo › Penteados.',
       '“+ Categoria” cria uma categoria e escolhe o pilar. Dentro dela, “+ Subcategoria”. Cada bloco tem os links do Instagram, TikTok, Pinterest e YouTube (com um nome, se quiser) e quantos outros links precisar. Tocar num link abre a pasta ou playlist.',
-      'Para pôr um link que falta, toque em “+ link do …” no bloco. O lápis ao lado do nome da categoria edita a categoria.',
+      'Cada bloco tem uma capa na cor do pilar. Os links são bolinhas coloridas: tocar abre. As bolinhas apagadas são as redes sem link: tocar põe o link. O “+” põe outro link. O lápis ao lado do nome da categoria edita a categoria.',
       'A estrela favorita uma categoria ou subcategoria; o filtro “★ Favoritos” mostra todos juntos. A busca acha pelo nome ou descrição, mesmo sem acento.',
     ],
   },

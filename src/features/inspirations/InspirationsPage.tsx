@@ -8,7 +8,8 @@ import { categoriesOf, childrenOf, groupLabel, groupOf, INSPIRATION_GROUPS, link
 import { pillarVar } from '@/domain/pillars'
 import { cn } from '@/lib/cn'
 import { PageHeader } from '../common/PageHeader'
-import { DOT, InspirationDialog, type InspirationDraft } from './InspirationDialog'
+import { InspirationDialog, type InspirationDraft } from './InspirationDialog'
+import { NetIcon } from './NetIcon'
 
 type Filter = 'todos' | 'favoritos' | InspirationGroup
 const EMPTY: never[] = []
@@ -110,18 +111,23 @@ export function InspirationsPage() {
                 <h2 className="inspo-title m-0">{searching ? `Busca: “${search.trim()}”` : 'Favoritos'}</h2>
               ) : (
                 current && (
-                  <div className="flex flex-wrap items-center gap-2">
-                    <h2 className="inspo-title m-0">
-                      <span className="text-muted">{groupLabel(groupOf(current))} › </span>
-                      {current.name}
-                    </h2>
-                    <FavButton item={current} />
-                    <button type="button" className="icon-btn" aria-label={`Editar ${current.name}`} onClick={() => (setDraft(null), setEditing(current))}>
-                      <Pencil className="h-4 w-4" />
-                    </button>
-                    <Button size="sm" variant="secondary" className="ml-auto" onClick={() => openNew({ parentId: current.id })}>
-                      <Plus /> Subcategoria
-                    </Button>
+                  <div className="flex flex-col" style={{ '--p': colorOf(current) } as React.CSSProperties}>
+                    <span className="inspo-eyebrow">
+                      <i aria-hidden /> {groupLabel(groupOf(current))}
+                    </span>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <h2 className="inspo-title m-0">{current.name}</h2>
+                      <FavButton item={current} />
+                      <button type="button" className="icon-btn" aria-label={`Editar ${current.name}`} onClick={() => (setDraft(null), setEditing(current))}>
+                        <Pencil className="h-4 w-4" />
+                      </button>
+                      <Button size="sm" variant="secondary" className="ml-auto" onClick={() => openNew({ parentId: current.id })}>
+                        <Plus /> Subcategoria
+                      </Button>
+                    </div>
+                    <p className="m-0 mt-1 text-xs text-muted">
+                      {plural(childrenOf(all, current.id).length, 'subcategoria', 'subcategorias')} · {plural([current, ...childrenOf(all, current.id)].reduce((n, i) => n + linkCount(i.links), 0), 'link', 'links')}
+                    </p>
                   </div>
                 )
               )}
@@ -162,60 +168,55 @@ function FavButton({ item }: { item: Inspiration }) {
   )
 }
 
+const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`
+
 function InspoBlock({ item, path, onEdit }: { item: Inspiration; path: string | null; onEdit: () => void }) {
-  const others = item.links.outros ?? []
+  const filled = INSPIRATION_NETWORKS.filter((k) => safeUrl(item.links[k]?.url))
+  const missing = INSPIRATION_NETWORKS.filter((k) => !safeUrl(item.links[k]?.url))
+  const others = (item.links.outros ?? []).filter((o) => safeUrl(o.url))
+  const named = [...filled.map((k) => ({ key: k, icon: k, name: INSPIRATION_NETWORK_LABELS[k], label: item.links[k]?.label, url: safeUrl(item.links[k]?.url)! })), ...others.map((o) => ({ key: o.id, icon: 'outro' as const, name: 'Outro', label: o.label || new URL(o.url).hostname, url: safeUrl(o.url)! }))]
   return (
     <section className="card inspo-block" style={{ '--p': colorOf(item) } as React.CSSProperties} aria-label={item.name}>
-      {path && <span className="goal-card-eyebrow">{path}</span>}
-      <div className="flex items-center gap-1.5">
-        <h3 className="inspo-block-title m-0 min-w-0 flex-1">
-          <button type="button" className="goal-card-title" onClick={onEdit}>
+      <div className="inspo-cover">
+        <h3 className="m-0 min-w-0">
+          <button type="button" className="inspo-cover-title" onClick={onEdit}>
             {item.name}
           </button>
         </h3>
         <FavButton item={item} />
       </div>
-      {item.description && <p className="m-0 text-xs text-muted">{item.description}</p>}
-      {INSPIRATION_NETWORKS.map((k) => {
-        const url = safeUrl(item.links[k]?.url)
-        return url ? (
-          <a key={k} className="inspo-link" href={url} target="_blank" rel="noopener noreferrer">
-            <span className={`inspo-dot inspo-${k}`} aria-hidden>
-              {DOT[k]}
-            </span>
-            <span className="min-w-0 flex-1 truncate">
-              {INSPIRATION_NETWORK_LABELS[k]}
-              {item.links[k]?.label ? ` · ${item.links[k]!.label}` : ''}
-            </span>
-            <span aria-hidden>↗</span>
-          </a>
-        ) : (
-          <button key={k} type="button" className="inspo-link is-empty" onClick={onEdit}>
-            <span className="inspo-dot" aria-hidden>
-              {DOT[k]}
-            </span>
-            + link do {INSPIRATION_NETWORK_LABELS[k]}
+      <div className="inspo-body">
+        {path && <span className="text-xs font-semibold text-muted">{path}</span>}
+        {item.description && <p className="m-0 text-sm text-muted">{item.description}</p>}
+        <div className="inspo-bubbles">
+          {named.map((n) => (
+            <a key={n.key} className={`inspo-bubble inspo-${n.icon}`} href={n.url} target="_blank" rel="noopener noreferrer" aria-label={`Abrir ${n.name}`} title={n.label ? `${n.name} · ${n.label}` : n.name}>
+              <NetIcon kind={n.icon} />
+            </a>
+          ))}
+          {missing.map((k) => (
+            <button key={k} type="button" className="inspo-bubble is-off" aria-label={`Pôr link do ${INSPIRATION_NETWORK_LABELS[k]}`} title={`Pôr link do ${INSPIRATION_NETWORK_LABELS[k]}`} onClick={onEdit}>
+              <NetIcon kind={k} />
+            </button>
+          ))}
+          <button type="button" className="inspo-bubble is-off" aria-label="Pôr outro link" title="Pôr outro link" onClick={onEdit}>
+            <NetIcon kind="mais" />
           </button>
-        )
-      })}
-      {others.map((o) => {
-        const url = safeUrl(o.url)
-        return url ? (
-          <a key={o.id} className="inspo-link" href={url} target="_blank" rel="noopener noreferrer">
-            <span className="inspo-dot inspo-outro" aria-hidden>
-              +
-            </span>
-            <span className="min-w-0 flex-1 truncate">Outro · {o.label || new URL(url).hostname}</span>
-            <span aria-hidden>↗</span>
-          </a>
-        ) : null
-      })}
-      <button type="button" className="inspo-link is-empty" onClick={onEdit}>
-        <span className="inspo-dot" aria-hidden>
-          +
-        </span>
-        + outro link
-      </button>
+        </div>
+        {named.length > 0 && (
+          <ul className="inspo-names m-0 list-none p-0">
+            {named.map((n) => (
+              <li key={n.key}>
+                <a href={n.url} target="_blank" rel="noopener noreferrer">
+                  <b>{n.name}</b>
+                  {n.label && <span> {n.label}</span>}
+                  <span aria-hidden> ↗</span>
+                </a>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
     </section>
   )
 }

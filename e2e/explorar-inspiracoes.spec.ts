@@ -69,7 +69,8 @@ test('Inspirações: categoria, subcategoria com links, favoritos e busca', asyn
   await dialog.getByLabel('Nome', { exact: true }).fill('Cabelo')
   await expect(dialog.getByLabel('Pilar ou área')).toHaveValue('beleza')
   await dialog.getByRole('button', { name: 'Criar' }).click()
-  await expect(page.getByRole('heading', { name: /Beleza › Cabelo/ })).toBeVisible()
+  await expect(page.getByRole('heading', { level: 2, name: 'Cabelo' })).toBeVisible()
+  await expect(page.getByText('0 subcategorias · 0 links')).toBeVisible()
 
   await page.getByRole('button', { name: 'Subcategoria' }).click()
   dialog = page.getByRole('dialog')
@@ -87,9 +88,11 @@ test('Inspirações: categoria, subcategoria com links, favoritos e busca', asyn
   await dialog.getByRole('button', { name: 'Criar' }).click()
 
   const block = page.getByRole('region', { name: 'Penteados' })
-  await expect(block.getByRole('link', { name: /Pinterest · pasta penteados/ })).toHaveAttribute('href', 'https://www.pinterest.com/minhapasta/')
-  await expect(block.getByRole('link', { name: /Outro · blog de tranças/ })).toBeVisible()
-  await expect(block.getByRole('button', { name: '+ link do Instagram' })).toBeVisible()
+  await expect(block.getByRole('link', { name: 'Abrir Pinterest' })).toHaveAttribute('href', 'https://www.pinterest.com/minhapasta/')
+  await expect(block.getByRole('link', { name: /Pinterest pasta penteados/ })).toBeVisible()
+  await expect(block.getByRole('link', { name: /Outro blog de tranças/ })).toBeVisible()
+  await expect(block.getByRole('button', { name: 'Pôr link do Instagram' })).toBeVisible()
+  await expect(page.getByText('1 subcategoria · 2 links')).toBeVisible()
 
   // favoritar e ver no filtro
   await block.getByRole('button', { name: 'Favoritar Penteados' }).click()

@@ -183,3 +183,4 @@ Prévia aprovada: https://claude.ai/artifact/AFiKys3f7mXatiYcrmUHpQ (com os ajus
 - Ficaram de fora da prévia (a combinar com ela): filtro por Distância e Lembrete da visita.
 - Testes: 228 unitários/integração + 135 ponta a ponta nos 3 tamanhos.
 - Ajuste pedido por ela: Explorar ficou sem o filtro de Cidade (continua o de Tipo e a visualização Por cidade).
+- Ajuste pedido por ela (escolheu "C com as bolinhas do A" na prévia https://claude.ai/artifact/DqC8un9RcZprsPFaL4Z3nS): Inspirações com título novo (pilar pequeno na cor dele, nome grande, linha com quantas subcategorias e links) e blocos com capa na cor do pilar; os links viram bolinhas coloridas (as que faltam ficam apagadas e servem para pôr o link) e os nomes dos links ficam embaixo.

@@ -1057,19 +1057,32 @@ button.cd-title:hover { text-decoration: underline; }
 .inspo-side-item:hover { background: var(--v-surface-2); }
 .inspo-side-item.is-on { background: color-mix(in srgb, var(--v-brand) 12%, var(--v-surface)); font-weight: 700; }
 .inspo-fav-mini { color: #c9a227; }
-.inspo-title { font-family: var(--font-display); font-size: 1.6rem; font-weight: 600; line-height: 1.1; }
-.inspo-grid { display: grid; gap: .8rem; align-items: start; grid-template-columns: repeat(auto-fill, minmax(min(100%, 16rem), 1fr)); }
-.inspo-block { display: flex; flex-direction: column; gap: .4rem; background: linear-gradient(180deg, color-mix(in srgb, var(--p) 8%, var(--v-surface)), var(--v-surface) 40%); }
-.inspo-block-title .goal-card-title { font-size: 1.2rem; }
+.inspo-title { font-family: var(--font-display); font-size: clamp(1.75rem, 3vw, 2.15rem); font-weight: 700; line-height: 1.05; letter-spacing: -.01em; }
+.inspo-grid { display: grid; gap: .9rem; align-items: start; grid-template-columns: repeat(auto-fill, minmax(min(100%, 16rem), 1fr)); }
+.inspo-eyebrow { display: inline-flex; align-items: center; gap: .4rem; font: 700 .75rem var(--font-body); color: color-mix(in srgb, var(--p) 85%, var(--v-ink)); }
+.inspo-eyebrow i { width: .5rem; height: .5rem; border-radius: 50%; background: var(--p); }
+.inspo-block { display: flex; flex-direction: column; overflow: hidden; padding: 0 !important; }
+.inspo-cover { position: relative; display: flex; align-items: flex-end; gap: .4rem; min-height: 6rem; padding: .85rem .9rem .85rem 1rem; background: linear-gradient(135deg, color-mix(in srgb, var(--p) 50%, #fff), var(--p)); }
+.inspo-cover-title { border: 0; background: transparent; padding: 0; text-align: left; cursor: pointer; font-family: var(--font-display); font-size: 1.45rem; font-weight: 700; line-height: 1.05; color: #fff; text-shadow: 0 1px 8px rgb(0 0 0 / .2); }
+.inspo-cover-title:hover { text-decoration: underline; }
+.inspo-cover .inspo-star { position: absolute; top: .55rem; right: .55rem; width: 1.9rem; height: 1.9rem; background: rgb(255 255 255 / .9); color: var(--v-muted); }
+.inspo-cover .inspo-star.is-on { color: #c9a227; }
+.inspo-body { display: flex; flex-direction: column; gap: .6rem; padding: .8rem .95rem 1rem; }
+.inspo-bubbles { display: flex; flex-wrap: wrap; gap: .45rem; }
+.inspo-bubble { display: grid; place-items: center; width: 2.35rem; height: 2.35rem; flex: none; border: 0; border-radius: 50%; color: #fff; cursor: pointer; text-decoration: none; transition: transform .12s; }
+.inspo-bubble:hover { transform: translateY(-1px); }
+.inspo-bubble.is-off { background: var(--v-surface-2); color: var(--v-muted); box-shadow: inset 0 0 0 1.5px var(--v-line); }
+.inspo-names { display: flex; flex-direction: column; gap: .15rem; font-size: .8125rem; }
+.inspo-names a { color: var(--v-ink); text-decoration: none; }
+.inspo-names a:hover b { text-decoration: underline; }
+.inspo-names span { color: var(--v-muted); }
 .inspo-star { display: grid; place-items: center; width: 2rem; height: 2rem; border: 0; border-radius: 50%; background: transparent; color: var(--v-line); cursor: pointer; }
 .inspo-star:hover { background: var(--v-surface-2); }
 .inspo-star.is-on { color: #c9a227; }
-.inspo-link { display: flex; align-items: center; gap: .5rem; padding: .35rem .55rem; border-radius: 10px; background: var(--v-surface-2); border: 0; font: 500 .8125rem var(--font-body); color: var(--v-ink); text-decoration: none; text-align: left; cursor: pointer; }
-.inspo-link:hover { filter: brightness(.97); }
-.inspo-link.is-empty { background: transparent; box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--v-line) 80%, transparent); color: var(--v-muted); border-style: dashed; }
 .inspo-dot { display: grid; place-items: center; width: 1.4rem; height: 1.4rem; flex: none; border-radius: 7px; font-size: .5625rem; font-weight: 800; color: #fff; background: color-mix(in srgb, var(--v-muted) 45%, var(--v-surface)); }
 .inspo-instagram { background: #c13584; }
 .inspo-tiktok { background: #111; }
 .inspo-pinterest { background: #e60023; }
 .inspo-youtube { background: #e00; }
+.inspo-outro, .inspo-bubble.inspo-outro { background: #8a8398; }
 .inspo-outro { background: #8a8398; }
