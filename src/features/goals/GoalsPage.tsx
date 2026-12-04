@@ -11,6 +11,7 @@ import { PILLAR_KEYS, PILLARS, pillarVar, type PillarKey } from '@/domain/pillar
 import { effectiveStatus } from '@/domain/statuses'
 import { dayMonth, todayISO } from '@/lib/format'
 import { PageHeader } from '../common/PageHeader'
+import { StatStrip } from '../common/StatStrip'
 import { ForeignView } from '../catalog/ForeignView'
 import { allViewOptions, type AnyView } from '../catalog/options'
 import { usePageViews, ViewsMenu, ViewTabs } from '../common/PageViews'
@@ -24,10 +25,10 @@ const OPTIONS = allViewOptions(IDS, { timeline: 'até o prazo de cada uma' })
 const isOwn = (v: GView) => (IDS as readonly string[]).includes(v)
 const DEFAULTS: GView[] = ['pillars', 'cards', 'timeline', 'table']
 const NONE: never[] = []
-type Show = 'ativas' | 'ano' | 'concluidas' | 'todas'
+type Show = 'pendentes' | 'progresso' | 'concluidas' | 'todas'
 const SHOWS: { value: Show; label: string }[] = [
-  { value: 'ativas', label: 'Em andamento' },
-  { value: 'ano', label: 'Este ano' },
+  { value: 'pendentes', label: 'Pendentes' },
+  { value: 'progresso', label: 'Em progresso' },
   { value: 'concluidas', label: 'Concluídas' },
   { value: 'todas', label: 'Todas' },
 ]
@@ -56,19 +57,18 @@ export function GoalsPage() {
     const tids = new Set(tasks.map((t) => t.id))
     return { events: NONE, eventLogs: NONE, tasks, taskLogs: cal.taskLogs.filter((l) => tids.has(l.taskId)), routine: NONE, routineLogs: NONE, habits: NONE, habitLogs: NONE }
   }, [projects, cal.tasks, cal.taskLogs])
-  const [show, setShow] = useState<Show>('ativas')
+  const [show, setShow] = useState<Show>('progresso')
   const [goal, setGoal] = useState<Goal | null>(null)
   const [newGoal, setNewGoal] = useState(false)
   const [project, setProject] = useState<Project | null>(null)
   // undefined = fechado; null = novo projeto sem meta; id = novo projeto para essa meta
   const [newProject, setNewProject] = useState<string | null | undefined>(undefined)
 
-  const year = today.slice(0, 4)
-  const keep = (status: Goal['status'], due: string | null | undefined) =>
-    show === 'todas' ? true : show === 'concluidas' ? status === 'concluido' : show === 'ano' ? isActive({ status }) && (!due || due.startsWith(year)) : isActive({ status })
+  // Pendentes = ainda não começou; Em progresso = em andamento
+  const keep = (status: Goal['status']) => (show === 'todas' ? true : show === 'concluidas' ? status === 'concluido' : show === 'pendentes' ? status === 'pendente' : status === 'em_andamento')
   const entries: Entry[] = [
-    ...goals.filter((g) => keep(g.status, g.targetDate)).map((g) => ({ kind: 'meta' as const, goal: g, p: goalProgress(g, src, today) })),
-    ...projects.filter((p) => keep(p.status, p.dueDate)).map((p) => ({ kind: 'projeto' as const, project: p, p: projectProgress(p, src.tasks, today) })),
+    ...goals.filter((g) => keep(g.status)).map((g) => ({ kind: 'meta' as const, goal: g, p: goalProgress(g, src, today) })),
+    ...projects.filter((p) => keep(p.status)).map((p) => ({ kind: 'projeto' as const, project: p, p: projectProgress(p, src.tasks, today) })),
   ]
   const activeGoals = goals.filter(isActive)
   const activeProjects = projects.filter(isActive)
@@ -101,26 +101,15 @@ export function GoalsPage() {
           ))}
         </div>
 
-        <ul className="house-stats m-0 list-none p-0" aria-label="Resumo das metas">
-          <li className="stat-box">
-            <b className="house-stat-num">{activeGoals.length}</b>
-            <span className="text-xs text-muted">{activeGoals.length === 1 ? 'meta ativa' : 'metas ativas'}</span>
-          </li>
-          <li className="stat-box">
-            <b className="house-stat-num">{activeProjects.length}</b>
-            <span className="text-xs text-muted">{activeProjects.length === 1 ? 'projeto em andamento' : 'projetos em andamento'}</span>
-          </li>
-          <li className="stat-box">
-            <b className="house-stat-num">{avg}%</b>
-            <span className="text-xs text-muted">progresso médio</span>
-          </li>
-          <li className="stat-box">
-            <b className="house-stat-num" style={lateSteps ? { color: 'var(--v-status-atrasado)' } : undefined}>
-              {lateSteps}
-            </b>
-            <span className="text-xs text-muted">{lateSteps === 1 ? 'etapa atrasada' : 'etapas atrasadas'}</span>
-          </li>
-        </ul>
+        <StatStrip
+          label="Resumo das metas"
+          items={[
+            { label: activeGoals.length === 1 ? 'Meta ativa' : 'Metas ativas', value: activeGoals.length },
+            { label: activeProjects.length === 1 ? 'Projeto em andamento' : 'Projetos em andamento', value: activeProjects.length },
+            { label: 'Progresso médio', value: `${avg}%`, pct: avg },
+            { label: lateSteps === 1 ? 'Etapa atrasada' : 'Etapas atrasadas', value: lateSteps, tone: 'late', pct: lateSteps ? 100 : 0 },
+          ]}
+        />
 
         {isLoading ? (
           <p className="m-0 text-sm text-muted">Carregando…</p>

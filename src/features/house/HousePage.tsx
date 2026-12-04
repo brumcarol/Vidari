@@ -7,6 +7,7 @@ import { DuoIcon } from '@/design-system/icons/Icon'
 import { PRIORITY_LABELS, TASK_PRIORITIES, WISH_STATUS_LABELS, WISH_STATUSES, type HouseTask, type WishlistItem } from '@/domain/entities'
 import { houseCount, houseItemsOn, houseLate, lateLabel, monthRange, roomLabel, weekRange } from '@/domain/house'
 import { PageHeader } from '../common/PageHeader'
+import { StatStrip } from '../common/StatStrip'
 import { ForeignView } from '../catalog/ForeignView'
 import { allViewOptions, type AnyView } from '../catalog/options'
 import { usePageViews, ViewsMenu, ViewTabs } from '../common/PageViews'
@@ -18,7 +19,7 @@ import { Button, Checkbox, EmptyState, StatusBadge } from '@/design-system/compo
 import { formatShortDate, todayISO } from '@/lib/format'
 import { PickChip } from '../common/EditChips'
 import { HouseTaskDialog } from './HouseTaskDialog'
-import { HouseCheckItem } from './HouseItem'
+import { HouseCheckItem, roomColor } from './HouseItem'
 import { useHouse } from './useHouse'
 import { priceLabel, WishDialog } from './WishDialog'
 
@@ -95,12 +96,12 @@ export function HousePage() {
       {items
         .filter((it) => only === undefined || (it.task.roomId ?? null) === only)
         .map((it) => (
-          <HouseCheckItem key={it.block.id} task={it.task} done={it.done} onToggle={(v) => house.toggle(it.block.id, today, it.logId, v)} onOpen={() => setEditing(it.task)} meta={only === undefined ? roomLabel(house.rooms.find((r) => r.id === it.task.roomId)) : undefined} />
+          <HouseCheckItem key={it.block.id} task={it.task} color={roomColor(house.rooms, it.task)} done={it.done} onToggle={(v) => house.toggle(it.block.id, today, it.logId, v)} onOpen={() => setEditing(it.task)} meta={only === undefined ? roomLabel(house.rooms.find((r) => r.id === it.task.roomId)) : undefined} />
         ))}
       {late
         .filter((l) => only === undefined || (l.task.roomId ?? null) === only)
         .map((l) => (
-          <HouseCheckItem key={l.block.id} task={l.task} done={false} late onToggle={(v) => house.toggle(l.block.id, today, null, v)} onOpen={() => setEditing(l.task)} meta={`atrasada · ${lateLabel(l)}`} />
+          <HouseCheckItem key={l.block.id} task={l.task} color={roomColor(house.rooms, l.task)} done={false} late onToggle={(v) => house.toggle(l.block.id, today, null, v)} onOpen={() => setEditing(l.task)} meta={`atrasada · ${lateLabel(l)}`} />
         ))}
     </>
   )
@@ -140,30 +141,15 @@ export function HousePage() {
         </div>
         {view === 'summary' && (
           <>
-        <ul className="house-stats m-0 list-none p-0" aria-label="Resumo da casa">
-          <li className="stat-box">
-            <b className="house-stat-num">
-              {doneToday}/{items.length}
-            </b>
-            <span className="text-xs text-muted">feitas hoje</span>
-          </li>
-          <li className="stat-box">
-            <b className="house-stat-num">
-              {weekCount.done}/{weekCount.total}
-            </b>
-            <span className="text-xs text-muted">feitas na semana</span>
-          </li>
-          <li className="stat-box">
-            <b className="house-stat-num" style={late.length ? { color: 'var(--v-status-atrasado)' } : undefined}>
-              {late.length}
-            </b>
-            <span className="text-xs text-muted">{late.length === 1 ? 'atrasada' : 'atrasadas'}</span>
-          </li>
-          <li className="stat-box">
-            <b className="house-stat-num">{openWishes}</b>
-            <span className="text-xs text-muted">{openWishes === 1 ? 'item na wishlist da casa' : 'itens na wishlist da casa'}</span>
-          </li>
-        </ul>
+            <StatStrip
+              label="Resumo da casa"
+              items={[
+                { label: 'Feitas hoje', value: `${doneToday} de ${items.length}`, pct: items.length ? (doneToday / items.length) * 100 : 0 },
+                { label: 'Feitas na semana', value: `${weekCount.done} de ${weekCount.total}`, pct: weekCount.total ? (weekCount.done / weekCount.total) * 100 : 0 },
+                { label: late.length === 1 ? 'Atrasada' : 'Atrasadas', value: late.length, tone: 'late', pct: late.length ? 100 : 0 },
+                { label: 'Na wishlist da casa', value: openWishes, sub: openWishes === 1 ? 'item' : 'itens' },
+              ]}
+            />
 
         <div className="grid grid-cols-1 items-start gap-4 desktop:grid-cols-[1.1fr_1fr]">
           <section className="card flex min-w-0 flex-col gap-2" aria-label="Hoje na casa">
@@ -222,14 +208,17 @@ export function HousePage() {
         )}
         {view === 'rooms' && (
           <div className="house-cols">
-            {[...house.rooms.map((r) => ({ id: r.id as string | null, label: roomLabel(r) })), { id: null, label: 'Sem cômodo' }]
+            {[...house.rooms.map((r) => ({ id: r.id as string | null, label: roomLabel(r), color: r.color ?? null })), { id: null, label: 'Sem cômodo', color: null }]
               .map((g) => ({ ...g, c: houseCount(house.tasks.filter((t) => (house.rooms.some((r) => r.id === t.roomId) ? t.roomId : null) === g.id), house.blocks, house.logs, week.from, week.to) }))
               .filter((g) => g.c.total > 0 || (g.id !== null && house.tasks.some((t) => t.roomId === g.id)))
               .map((g) => {
                 const roomItems = items.filter((i) => (i.task.roomId ?? null) === g.id).length + late.filter((l) => (l.task.roomId ?? null) === g.id).length
                 return (
                   <section key={g.id ?? 'sem'} className="card flex min-w-0 flex-col gap-2" aria-label={g.label}>
-                    <h2 className="house-h2">{g.label}</h2>
+                    <h2 className="house-h2">
+                      {g.color && <i className="room-dot" style={{ background: g.color }} aria-hidden />}
+                      {g.label}
+                    </h2>
                     <div className="house-bars-row">
                       <span className="house-bar" role="img" aria-label={`Semana: ${g.c.done} de ${g.c.total}`}>
                         <i style={{ width: `${g.c.total ? Math.round((g.c.done / g.c.total) * 100) : 0}%` }} />
@@ -309,56 +298,74 @@ export function HousePage() {
 function WishTable({ wishes, house, onOpen }: { wishes: WishlistItem[]; house: ReturnType<typeof useHouse>; onOpen: (w: WishlistItem) => void }) {
   const update = useUpdate('wishlist_items')
   const patch = (w: WishlistItem, p: Partial<WishlistItem>) => update.mutate({ id: w.id, patch: p })
-  const roomOptions = [{ value: '', label: 'Sem cômodo' }, ...house.rooms.map((r) => ({ value: r.id, label: roomLabel(r) }))]
+  // separada por cômodo (na ordem dos cômodos); o que não tem cômodo fica no fim
+  const known = (id: string | null | undefined) => !!id && house.rooms.some((r) => r.id === id)
+  const groups = [
+    ...house.rooms.map((r) => ({ key: r.id, label: roomLabel(r), color: r.color ?? null, items: wishes.filter((w) => w.roomId === r.id) })),
+    { key: 'sem', label: 'Sem cômodo', color: null, items: wishes.filter((w) => !known(w.roomId)) },
+  ].filter((g) => g.items.length > 0)
   return (
     <div className="overflow-x-auto">
       <table className="pend-table">
         <thead>
           <tr>
             <th scope="col">Item</th>
-            <th scope="col">Cômodo</th>
             <th scope="col">Prioridade</th>
             <th scope="col">Preço</th>
             <th scope="col">Onde comprar</th>
             <th scope="col">Status</th>
           </tr>
         </thead>
-        <tbody>
-          {wishes.map((w) => (
-            <tr key={w.id} className={w.status === 'comprado' ? 'is-done' : undefined} style={{ '--p': 'var(--v-no-pillar)' } as React.CSSProperties}>
-              <td>
-                <button type="button" className="pend-title text-left" onClick={() => onOpen(w)}>
-                  {w.title}
-                </button>
-              </td>
-              <td>
-                <PickChip label="Cômodo" display={roomLabel(house.rooms.find((r) => r.id === w.roomId))} value={w.roomId && house.rooms.some((r) => r.id === w.roomId) ? w.roomId : ''} options={roomOptions} onPick={(v) => patch(w, { roomId: v || null })} />
-              </td>
-              <td>
-                <PickChip
-                  label="Prioridade"
-                  display={w.priority ? PRIORITY_LABELS[w.priority] : 'Sem'}
-                  value={w.priority ?? ''}
-                  options={[{ value: '', label: 'Sem prioridade' }, ...TASK_PRIORITIES.map((k) => ({ value: k, label: PRIORITY_LABELS[k] }))]}
-                  onPick={(v) => patch(w, { priority: (v || null) as WishlistItem['priority'] })}
-                />
-              </td>
-              <td>{priceLabel(w.price) || <span className="text-muted">—</span>}</td>
-              <td>
-                {w.url ? (
-                  <a href={w.url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 font-semibold text-brand">
-                    {w.store || 'link'} <ExternalLink className="h-3.5 w-3.5" aria-hidden />
-                  </a>
-                ) : (
-                  (w.store ?? <span className="text-muted">—</span>)
-                )}
-              </td>
-              <td>
-                <PickChip label="Status" display={WISH_STATUS_LABELS[w.status]} value={w.status} options={WISH_STATUSES.map((k) => ({ value: k, label: WISH_STATUS_LABELS[k] }))} onPick={(v) => patch(w, { status: v })} />
-              </td>
-            </tr>
-          ))}
-        </tbody>
+        {groups.map((g) => {
+          const open = g.items.filter((w) => w.status !== 'comprado')
+          const sum = open.reduce((n, w) => n + (w.price ?? 0), 0)
+          return (
+            <tbody key={g.key} aria-label={g.label}>
+              <tr className="wish-group">
+                <th scope="rowgroup" colSpan={5}>
+                  {g.color && <i className="room-dot" style={{ background: g.color }} aria-hidden />}
+                  {g.label}
+                  <span>
+                    {' '}
+                    · {g.items.length} {g.items.length === 1 ? 'item' : 'itens'}
+                    {sum > 0 ? ` · ${priceLabel(sum)} a comprar` : ''}
+                  </span>
+                </th>
+              </tr>
+              {g.items.map((w) => (
+                <tr key={w.id} className={w.status === 'comprado' ? 'is-done' : undefined} style={{ '--p': g.color ?? 'var(--v-no-pillar)' } as React.CSSProperties}>
+                  <td>
+                    <button type="button" className="pend-title text-left" onClick={() => onOpen(w)}>
+                      {w.title}
+                    </button>
+                  </td>
+                  <td>
+                    <PickChip
+                      label="Prioridade"
+                      display={w.priority ? PRIORITY_LABELS[w.priority] : 'Sem'}
+                      value={w.priority ?? ''}
+                      options={[{ value: '', label: 'Sem prioridade' }, ...TASK_PRIORITIES.map((k) => ({ value: k, label: PRIORITY_LABELS[k] }))]}
+                      onPick={(v) => patch(w, { priority: (v || null) as WishlistItem['priority'] })}
+                    />
+                  </td>
+                  <td>{priceLabel(w.price) || <span className="text-muted">—</span>}</td>
+                  <td>
+                    {w.url ? (
+                      <a href={w.url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 font-semibold text-brand">
+                        {w.store || 'link'} <ExternalLink className="h-3.5 w-3.5" aria-hidden />
+                      </a>
+                    ) : (
+                      (w.store ?? <span className="text-muted">—</span>)
+                    )}
+                  </td>
+                  <td>
+                    <PickChip label="Status" display={WISH_STATUS_LABELS[w.status]} value={w.status} options={WISH_STATUSES.map((k) => ({ value: k, label: WISH_STATUS_LABELS[k] }))} onPick={(v) => patch(w, { status: v })} />
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          )
+        })}
       </table>
     </div>
   )

@@ -83,7 +83,7 @@ export function AppearanceEditor({ initialPage }: { initialPage: string | null }
           ) : tab === 'icones' ? (
             <IconsPanel />
           ) : tab === 'ornamentos' ? (
-            <OrnamentsPanel initialPage={basePage} />
+            <OrnamentsPanel />
           ) : (
             <TokenGroupEditor group={tab} values={preview} onChange={setToken} />
           )}

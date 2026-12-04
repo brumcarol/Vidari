@@ -75,6 +75,7 @@ export function CatalogPage() {
                 </button>
                 {house.rooms.map((r) => (
                   <button key={r.id} type="button" className="chip" aria-pressed={pick === r.id} onClick={() => setRoomPick(r.id)}>
+                    {r.color && <i className="room-dot" style={{ background: r.color }} aria-hidden />}
                     {roomLabel(r)} · {house.tasks.filter((t) => t.roomId === r.id).length}
                   </button>
                 ))}

@@ -19,6 +19,7 @@ export function useCalendarData(): { data: CalendarData; isLoading: boolean } {
   const habits = useCollection('habits')
   const habitLogs = useCollection('habit_logs')
   const houseTasks = useCollection('house_tasks')
+  const houseRooms = useCollection('house_rooms')
   const data = useMemo(
     () => ({
       events: events.data ?? EMPTY,
@@ -32,8 +33,9 @@ export function useCalendarData(): { data: CalendarData; isLoading: boolean } {
       habits: habits.data ?? EMPTY,
       habitLogs: habitLogs.data ?? EMPTY,
       houseTasks: houseTasks.data ?? EMPTY,
+      houseRooms: houseRooms.data ?? EMPTY,
     }),
-    [events.data, eventLogs.data, tasks.data, taskLogs.data, routine.data, routineLogs.data, habits.data, habitLogs.data, houseTasks.data],
+    [events.data, eventLogs.data, tasks.data, taskLogs.data, routine.data, routineLogs.data, habits.data, habitLogs.data, houseTasks.data, houseRooms.data],
   )
   return {
     data,

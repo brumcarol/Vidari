@@ -64,14 +64,14 @@ test('Metas e projetos: meta que conta sozinha, meta manual, projeto com etapas 
 
   // resumo
   const stats = page.getByRole('list', { name: 'Resumo das metas' })
-  await expect(stats.getByText('metas ativas')).toBeVisible()
-  await expect(stats.getByText('projeto em andamento')).toBeVisible()
+  await expect(stats.getByText('Metas ativas')).toBeVisible()
+  await expect(stats.getByText('Projeto em andamento')).toBeVisible()
 
   // filtro em pílulas
   const filtro = page.getByRole('group', { name: 'Quais mostrar' })
   await filtro.getByRole('button', { name: 'Concluídas' }).click()
   await expect(page.getByText('Nada aqui com este filtro')).toBeVisible()
-  await filtro.getByRole('button', { name: 'Em andamento' }).click()
+  await filtro.getByRole('button', { name: 'Em progresso' }).click()
 
   // visualizações
   await expect(page.getByRole('region', { name: 'Estudos' })).toBeVisible()

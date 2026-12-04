@@ -91,8 +91,8 @@ export async function loadDemo() {
   const proj = await add('projects', { title: 'Organizar documentos (exemplo)', pillar: 'financas', status: 'em_andamento', goalId: goal.id, dueDate: addDaysISO(t, 20) })
   await add('tasks', { title: 'Separar comprovantes (exemplo)', area: 'projetos', pillar: 'financas', status: 'pendente', projectId: proj.id, dueDate: addDaysISO(t, 5), position: 0 })
   // Casa: cômodos, catálogo (parte na rotina) e wishlist da casa
-  const cozinha = await add('house_rooms', { name: 'Cozinha (exemplo)', icon: '🍳', position: 0 })
-  const banheiro = await add('house_rooms', { name: 'Banheiro (exemplo)', icon: '🛁', position: 1 })
+  const cozinha = await add('house_rooms', { name: 'Cozinha (exemplo)', icon: '🍳', color: '#d0874a', position: 0 })
+  const banheiro = await add('house_rooms', { name: 'Banheiro (exemplo)', icon: '🛁', color: '#4a8fb8', position: 1 })
   const houseTask = async (data: NewRecord<'house_tasks'>, onRoutine: boolean) => {
     const r = await add('house_tasks', data)
     if (onRoutine) await add('routine_blocks', { ...routineFieldsOf({ ...data, id: r.id } as HouseTask), spiritual: false, pillar: null, exdates: [], position: 10 })

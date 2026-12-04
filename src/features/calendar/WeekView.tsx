@@ -6,7 +6,7 @@ import { weekStartOf } from '@/domain/habits'
 import { addDaysISO, formatTime, toISODateInTZ } from '@/lib/format'
 import { moonDay, principalPhasesBetween } from '@/lib/moon'
 import { cn } from '@/lib/cn'
-import { MoonMark, pillarStyle, WEEKDAY_NAMES } from './shared'
+import { MoonMark, itemStyle, WEEKDAY_NAMES } from './shared'
 
 const rangeFmt = new Intl.DateTimeFormat('pt-BR', {
   day: 'numeric',
@@ -95,7 +95,7 @@ export function WeekView({
             {items.length === 0 && <p className="m-0 text-xs text-muted">Nada marcado.</p>}
             <div className="flex flex-col gap-1.5">
               {items.map((it) => (
-                <div key={it.key} className={cn('week-item', it.done && 'is-done')} style={pillarStyle(it.pillar)}>
+                <div key={it.key} className={cn('week-item', it.done && 'is-done')} style={itemStyle(it)}>
                   {it.checkable ? <Checkbox checked={it.done} onChange={(v) => onToggle(it, iso, v)} label={`Concluir: ${it.title}`} /> : <span className="week-item-dot" aria-hidden="true" />}
                   <span className="flex min-w-0 flex-col gap-0.5">
                     {it.start && (

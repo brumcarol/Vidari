@@ -68,7 +68,7 @@ test('Casa: cômodos, catálogo com o "quando", rotina da casa e Calendário', a
 
   // a Casa principal resume e a Wishlist da casa recebe um desejo
   await page.goto('/casa')
-  await expect(page.getByRole('list', { name: 'Resumo da casa' }).getByText('1/2')).toBeVisible()
+  await expect(page.getByRole('list', { name: 'Resumo da casa' }).getByText('1 de 2')).toBeVisible()
   await page.getByRole('button', { name: 'Novo desejo' }).click()
   dialog = page.getByRole('dialog')
   await dialog.getByLabel('O que você quer').fill('Tapete do banheiro')
@@ -76,7 +76,7 @@ test('Casa: cômodos, catálogo com o "quando", rotina da casa e Calendário', a
   await dialog.getByRole('button', { name: 'Criar desejo' }).click()
   const wish = page.getByRole('region', { name: 'Wishlist da casa' })
   await expect(wish.getByRole('button', { name: 'Tapete do banheiro' })).toBeVisible()
-  await expect(wish.getByText('R$ 89,90')).toBeVisible()
+  await expect(wish.getByRole('cell', { name: 'R$ 89,90' })).toBeVisible()
   await wish.getByRole('button', { name: /Status: Quero/ }).click()
   await page.getByRole('menuitemradio', { name: 'Comprado' }).click()
   await expect(wish.getByRole('button', { name: /Status: Comprado/ })).toBeVisible()

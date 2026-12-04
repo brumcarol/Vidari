@@ -289,6 +289,8 @@ export type SpiritualType = z.infer<typeof spiritualTypeSchema>
 export const houseRoomSchema = baseSchema.extend({
   name: z.string().min(1).max(80),
   icon: z.string().max(40).nullable().optional(),
+  /** cor do cômodo (#rrggbb): as tarefas dele aparecem nessa cor no Calendário e na página principal */
+  color: z.string().regex(/^#[0-9a-fA-F]{6}$/).nullable().optional(),
   position: z.number().default(0),
 })
 export type HouseRoom = z.infer<typeof houseRoomSchema>
@@ -414,3 +416,11 @@ export const inspirationSchema = baseSchema.extend({
 export type Inspiration = z.infer<typeof inspirationSchema>
 
 export type BaseRecord = z.infer<typeof baseSchema>
+
+/** Link de playlist (Spotify, YouTube ou outro) do botão de música. */
+export const musicLinkSchema = baseSchema.extend({
+  name: z.string().min(1).max(120),
+  url: z.string().max(2000),
+  position: z.number().default(0),
+})
+export type MusicLink = z.infer<typeof musicLinkSchema>

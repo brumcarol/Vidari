@@ -5,7 +5,7 @@ test('abre o Dashboard sem erros e sem rolagem lateral', async ({ page }) => {
   page.on('pageerror', (e) => errors.push(String(e)))
   await page.goto('/')
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
-  await expect(page.getByRole('heading', { name: 'Agenda', exact: true })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Música', exact: true })).toBeVisible()
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
   expect(errors).toEqual([])
 })
@@ -104,20 +104,18 @@ test('menu: grupos recolhem e lembram, Espiritualidade tem subpáginas em constr
   await expect(page.getByRole('navigation', { name: 'Menu principal' }).getByRole('button', { name: 'Interesses e descobertas' })).toHaveAttribute('aria-expanded', 'false')
 })
 
-test('trocar o ícone e o ornamento de uma página', async ({ page }, info) => {
+test('trocar o ícone de uma página', async ({ page }) => {
   await page.goto('/configuracoes?secao=aparencia&pagina=casa')
   await page.getByRole('tab', { name: 'Ícones e cores' }).click()
   await page.getByRole('button', { name: 'Trocar o ícone e a cor de Casa', exact: true }).click()
   await page.getByRole('dialog').getByRole('button', { name: 'Gato' }).click()
   await expect(page.getByRole('dialog')).toHaveCount(0)
-  await page.getByRole('tab', { name: 'Ornamentos' }).click()
-  await page.getByRole('radiogroup', { name: 'No cabeçalho (topo da página)' }).getByRole('radio', { name: 'Mariposa' }).click()
   await page.goto('/casa')
-  if (info.project.name !== 'celular') await expect(page.locator('header svg.orn').last()).toBeVisible()
+  // o canto do cabeçalho não tem mais ornamento
+  await expect(page.locator('header svg.orn')).toHaveCount(0)
   const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('vidari:dev:appearance_layers') ?? '[]'))
   const global = saved.find((l: { scope: string }) => l.scope === 'global')
   expect(global.tokens['icon.casa']).toBe('cat')
-  expect(global.tokens['ornament.header.casa']).toBe('mariposa')
 })
 
 test('Dashboard: relógio pode ser escondido', async ({ page }) => {

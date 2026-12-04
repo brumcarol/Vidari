@@ -2,10 +2,9 @@ import { useRef, useState } from 'react'
 import { ImagePlus, Plus, RotateCcw, Trash2 } from 'lucide-react'
 import { PAGES, pageByKey, type PageDef } from '@/config/navigation'
 import { Button, Dialog } from '@/design-system/components'
-import { SelectField } from '@/design-system/components/Field'
 import { toast } from '@/design-system/components/Toaster'
 import { DuoIcon, ICON_LIBRARY } from '@/design-system/icons/Icon'
-import { ORNAMENT_CATALOG } from '@/design-system/icons/ornaments'
+
 import { CUSTOM_PREFIX, NO_ORNAMENT, OrnamentView } from '@/design-system/icons/OrnamentView'
 import { chosenPageColor, DECOR, iconOf, pageIconColor, useGlobalTokens, useSaveDecor } from '@/design-system/theme/decor'
 import { MoonCycle } from '@/app/shell/Sidebar'
@@ -141,15 +140,14 @@ function OrnamentColor() {
 
 const MAX_BYTES = 400 * 1024
 
-/** Personalizar › Ornamentos: o ornamento de cada página (cabeçalho e página vazia) e os enviados por ela. */
-export function OrnamentsPanel({ initialPage }: { initialPage: string | null }) {
+/** Personalizar › Ornamentos: a cor, o enfeite do menu e os ornamentos enviados por ela. */
+export function OrnamentsPanel() {
   const tokens = useGlobalTokens()
   const saveDecor = useSaveDecor()
   const custom = useCollection('custom_ornaments')
   const insert = useInsert('custom_ornaments')
   const remove = useRemove('custom_ornaments')
   const file = useRef<HTMLInputElement>(null)
-  const [pageKey, setPageKey] = useState(initialPage && pageByKey(initialPage) ? initialPage : 'dashboard')
   const mine = (custom.data ?? []).filter((c) => !c.deletedAt)
 
   /** Envia uma imagem; com `selectFor`, já escolhe ela nesse lugar. */
@@ -171,12 +169,6 @@ export function OrnamentsPanel({ initialPage }: { initialPage: string | null }) 
     reader.readAsDataURL(f)
   }
 
-  const options = [
-    { value: '', label: 'Padrão da página' },
-    { value: NO_ORNAMENT, label: 'Nenhum' },
-    ...ORNAMENT_CATALOG.map((o) => ({ value: o.id as string, label: o.label })),
-    ...mine.map((c) => ({ value: CUSTOM_PREFIX + c.id, label: `${c.name} (meu)` })),
-  ]
 
   const [uploadFor, setUploadFor] = useState<string | null>(null)
   /** Botão "+": envia uma imagem sua e já escolhe ela neste lugar. */
@@ -213,7 +205,6 @@ export function OrnamentsPanel({ initialPage }: { initialPage: string | null }) 
       </section>
     )
   }
-  const picker = (which: 'header' | 'empty', title: string) => grid(which === 'header' ? DECOR.headerOrnament(pageKey) : DECOR.emptyOrnament(pageKey), title, options)
   const mineOptions = mine.map((c) => ({ value: CUSTOM_PREFIX + c.id, label: `${c.name} (meu)` }))
   const today = moonPhase()
   const menuOptions = [
@@ -225,25 +216,11 @@ export function OrnamentsPanel({ initialPage }: { initialPage: string | null }) 
     { value: NO_ORNAMENT, label: 'Nenhum' },
     ...mineOptions,
   ]
-  const backdropOptions = [
-    { value: 'lua-estrelas', label: 'Lua e estrelas' },
-    { value: 'sprig', label: 'Raminho' },
-    { value: 'mariposa', label: 'Mariposa' },
-    { value: 'crescente', label: 'Lua crescente' },
-    { value: 'blossom', label: 'Flor' },
-    { value: NO_ORNAMENT, label: 'Nenhum' },
-    ...mineOptions,
-  ]
 
   return (
     <div className="flex flex-col gap-5">
       <OrnamentColor />
       {grid(DECOR.menuOrnament, 'Enfeite do menu', menuOptions, 'moon-cycle')}
-      {grid(DECOR.headerBackdrop, 'Enfeite padrão do topo das páginas', backdropOptions, 'lua-estrelas')}
-      <p className="m-0 text-sm text-muted">Abaixo, o ornamento do topo e o da página vazia de cada página (“Padrão da página” usa o enfeite padrão acima, ou o próprio da página). Muda na hora.</p>
-      <SelectField label="Página" value={pageKey} onChange={(e) => setPageKey(e.target.value)} options={PAGES.map((p) => ({ value: p.key, label: pageLabel(p) }))} className="max-w-sm" />
-      {picker('header', 'No cabeçalho (topo da página)')}
-      {picker('empty', 'Na página vazia')}
 
       <section>
         <div className="mb-2 flex flex-wrap items-center gap-2">

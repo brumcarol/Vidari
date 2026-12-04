@@ -23,7 +23,7 @@ test('Explorar: lugar com foto, visita no Calendário, check vira Visitado e ava
   const card = page.getByRole('article', { name: 'Jardim botânico' })
   await expect(card.getByText('Quero conhecer')).toBeVisible()
   await expect(card.getByRole('link', { name: /abrir no mapa/ })).toHaveAttribute('href', /google\.com\/maps\/search.*Jardim/)
-  await expect(page.getByRole('group', { name: 'Contadores' }).getByRole('button', { name: /1\s*Quero conhecer/ })).toBeVisible()
+  await expect(page.getByRole('group', { name: 'Contadores' }).getByRole('button', { name: /Quero conhecer\s*1/ })).toBeVisible()
 
   // agendar a visita para hoje
   await card.getByRole('button', { name: 'Agendar visita' }).click()
@@ -33,7 +33,7 @@ test('Explorar: lugar com foto, visita no Calendário, check vira Visitado e ava
   await dialog.getByLabel('Fim').fill('12:00')
   await dialog.getByRole('button', { name: 'Agendar', exact: true }).click()
   await expect(card.getByText(/Planejado · .* às 10:00/)).toBeVisible()
-  await expect(page.getByRole('group', { name: 'Contadores' }).getByRole('button', { name: /1\s*Planejado/ })).toBeVisible()
+  await expect(page.getByRole('group', { name: 'Contadores' }).getByRole('button', { name: /Planejado\s*1/ })).toBeVisible()
 
   // a visita está no Calendário; o check lá faz o lugar virar Visitado
   await page.goto('/calendario?visao=dia')
@@ -54,11 +54,10 @@ test('Explorar: lugar com foto, visita no Calendário, check vira Visitado e ava
   await expect(card.getByText('“O orquidário” · Voltaria')).toBeVisible()
   await expect(card.getByLabel('nota 4 de 5')).toBeVisible()
 
-  // tabela e por cidade
+  // tabela (a visualização Por cidade saiu a pedido dela)
   await page.getByRole('tab', { name: 'Tabela' }).click()
   await expect(page.getByRole('cell', { name: 'Natureza' })).toBeVisible()
-  await page.getByRole('tab', { name: 'Por cidade' }).click()
-  await expect(page.getByRole('region', { name: 'Rio' })).toBeVisible()
+  await expect(page.getByRole('tab', { name: 'Por cidade' })).toHaveCount(0)
 })
 
 test('Inspirações: categoria, subcategoria com links, favoritos e busca', async ({ page }) => {

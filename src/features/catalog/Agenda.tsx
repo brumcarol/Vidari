@@ -5,7 +5,7 @@ import { dayLabel } from '@/domain/tasks'
 import { addDaysISO, formatTime, toISODateInTZ } from '@/lib/format'
 import { moonDay, principalPhasesBetween } from '@/lib/moon'
 import { cn } from '@/lib/cn'
-import { MoonMark, pillarStyle } from '../calendar/shared'
+import { MoonMark, itemStyle } from '../calendar/shared'
 import { Nav } from '../habits/views'
 import { rangeLabel } from './shared'
 import { ItemChips, type ItemLists } from '../common/EditChips'
@@ -81,7 +81,7 @@ export function AgendaView({
             ) : (
               <ul className="m-0 flex list-none flex-col gap-1 p-0">
                 {items.map((it) => (
-                  <li key={it.key} className={cn('agenda-item', it.done && 'is-done')} style={pillarStyle(it.pillar)}>
+                  <li key={it.key} className={cn('agenda-item', it.done && 'is-done')} style={itemStyle(it)}>
                     <Checkbox checked={it.done} onChange={(v) => onToggle(it, iso, v)} label={`Concluir: ${it.title}`} />
                     <span className="agenda-time tabular-nums">{it.start ?? '—'}</span>
                     <span className="flex min-w-0 flex-col">

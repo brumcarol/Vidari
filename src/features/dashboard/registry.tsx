@@ -1,9 +1,9 @@
 import type { ComponentType } from 'react'
 import type { WidgetPlacement, WidgetSize } from './types'
-import { AgendaWidget } from './widgets/AgendaWidget'
 import { GoalsWidget } from './widgets/GoalsWidget'
 import { HabitsWidget } from './widgets/HabitsWidget'
 import { MiniCalendarWidget } from './widgets/MiniCalendarWidget'
+import { MusicWidget } from './widgets/MusicWidget'
 import { PillarsWidget } from './widgets/PillarsWidget'
 import { RoutineWidget } from './widgets/RoutineWidget'
 import { TaskListWidget } from './widgets/TaskListWidget'
@@ -30,18 +30,18 @@ export interface WidgetDef {
 }
 
 export const WIDGETS: WidgetDef[] = [
-  { id: 'rotina', label: 'Rotina de hoje', width: 'half', component: RoutineWidget },
+  { id: 'rotina', label: 'Rotina', width: 'half', component: RoutineWidget },
   { id: 'habitos', label: 'Hábitos de hoje', width: 'half', component: HabitsWidget },
-  { id: 'agenda', label: 'Agenda', width: 'half', component: AgendaWidget },
   { id: 'pendencias', label: 'Pendências', width: 'half', component: () => <TaskListWidget title="Pendências" icon="list-todo" areas={['pendencias']} to="/pendencias" empty="Nenhuma pendência aberta" ornament="lattice" withFilters /> },
   { id: 'casa', label: 'Casa', width: 'third', component: CasaWidget },
   { id: 'beleza', label: 'Beleza', width: 'third', component: () => <TaskListWidget title="Beleza" icon="sparkles" areas={['beleza']} to="/pilares/beleza" empty="Nenhum cuidado pendente" ornament="blossom" limit={5} /> },
   { id: 'metas', label: 'Metas e projetos', width: 'third', component: GoalsWidget },
   { id: 'minicalendario', label: 'Mini calendário', width: 'third', component: MiniCalendarWidget },
+  { id: 'musica', label: 'Música', width: 'third', component: MusicWidget },
   { id: 'pilares', label: 'Pilares da vida', width: 'full', component: PillarsWidget },
 ]
 
-/** Ordem padrão: 1ª linha rotina+hábitos · 2ª agenda+pendências · 3ª casa+beleza+metas · 4ª mini calendário. */
+/** Ordem padrão: 1ª linha rotina+hábitos · 2ª pendências · 3ª casa+beleza+metas · 4ª mini calendário. */
 export const DEFAULT_LAYOUT: WidgetPlacement[] = WIDGETS.map((w) => ({
   widgetId: w.id,
   visible: true,

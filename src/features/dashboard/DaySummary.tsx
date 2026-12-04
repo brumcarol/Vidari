@@ -1,13 +1,10 @@
 import type { ReactNode } from 'react'
-import { Link } from '@tanstack/react-router'
-import { Icon } from '@/design-system/icons/Icon'
-import { pillarVar } from '@/domain/pillars'
-import { effectiveStatus, statusVar } from '@/domain/statuses'
+import { effectiveStatus } from '@/domain/statuses'
+import { StatStrip, type StatItem } from '@/features/common/StatStrip'
 import { isOpen, useHabitsForDay, useTasks } from '@/domain/hooks'
 import { useEventsForDay, useRoutineForDay, useSpiritualForDay } from '@/domain/day'
 import type { TaskArea } from '@/domain/entities'
 import { todayISO } from '@/lib/format'
-import { cn } from '@/lib/cn'
 import { useHouseToday } from '@/features/house/HouseToday'
 
 /**
@@ -30,45 +27,37 @@ export function DaySummary() {
   const rDone = routine.items.filter((i) => i.log?.done).length
   const hDone = habits.filter((i) => i.log?.done).length
 
-  return (
-    <section aria-label="Resumo do dia" className="mb-5 grid grid-cols-2 gap-2 min-[30rem]:grid-cols-3 tablet:grid-cols-4 desktop:grid-cols-7">
-      <Indicator to="/calendario" search={{ visao: 'dia' }} icon="sunrise" label="Rotina" value={routine.items.length - rDone} unit="pendentes" sub={<Done n={rDone} />} />
-      <Indicator to="/calendario" icon="calendar" label="Agenda" value={events.length} unit={events.length === 1 ? 'compromisso' : 'compromissos'} />
-      <Indicator to="/pendencias" icon="list-todo" label="Pendências" value={openIn('pendencias').length} unit="pendentes" sub={<Late n={lateIn('pendencias')} />} />
-      <Indicator to="/casa" icon="house" label="Casa" value={openIn('casa').length + housePending} unit="pendentes" sub={<Late n={lateIn('casa') + house.late.length} />} />
-      <Indicator to="/pilares/beleza" icon="sparkles" label="Beleza" pillar="beleza" value={openIn('beleza').length} unit="pendentes" sub={<Late n={lateIn('beleza')} />} />
-      <Indicator to="/habitos" icon="repeat" label="Hábitos" value={habits.length - hDone} unit="a fazer" sub={<Done n={hDone} />} />
-      {/* o registro fica só na vela, ao lado da Lua */}
-      <div className="col-span-2 min-[30rem]:col-span-1">
-        <Indicator to="/pilares/espiritualidade" icon="moon-star" label="Conexão espiritual" pillar="espiritualidade" value={spiritual.length} unit={spiritual.length === 1 ? 'registro hoje' : 'registros hoje'} neutral />
-      </div>
-    </section>
-  )
-}
+  const late = (n: number) => (n > 0 ? <strong className="text-[color:var(--v-status-atrasado)]">{n} {n === 1 ? 'atrasada' : 'atrasadas'}</strong> : null)
+  const done = (n: number) => `${n} ${n === 1 ? 'concluída' : 'concluídas'}`
+  const item = (label: string, to: string, value: number, unit: string, extra: ReactNode, search?: Record<string, string>): StatItem => ({
+    label,
+    to,
+    search,
+    value,
+    ariaLabel: `${label}: ${value} ${unit}`,
+    sub: (
+      <>
+        {unit}
+        {extra && <> · {extra}</>}
+      </>
+    ),
+  })
 
-function Done({ n }: { n: number }) {
-  return <span style={{ color: statusVar('concluido') }}>{n} {n === 1 ? 'concluída' : 'concluídas'}</span>
-}
-function Late({ n }: { n: number }) {
-  return n > 0 ? <strong style={{ color: statusVar('atrasado') }}>{n} {n === 1 ? 'atrasada' : 'atrasadas'}</strong> : null
-}
-
-function Indicator({ to, search, icon, label, value, unit, sub, pillar, neutral, padRight }: { padRight?: boolean; to: string; search?: Record<string, string>; icon: string; label: string; value: number; unit: string; sub?: ReactNode; pillar?: 'beleza' | 'espiritualidade'; neutral?: boolean }) {
-  // número pendente usa a cor do status "pendente"; registros (conexão) usam cor neutra
-  const numberColor = neutral || value === 0 ? 'var(--v-ink)' : statusVar('pendente')
   return (
-    <Link to={to} search={search} className="indicator" style={pillar ? ({ '--p': pillarVar(pillar) } as React.CSSProperties) : undefined} aria-label={`${label}: ${value} ${unit}`}>
-      <span className={cn('flex items-center gap-1.5 truncate text-xs font-semibold text-muted', padRight && 'pr-0')}>
-        <Icon name={icon} className="h-3.5 w-3.5 shrink-0" style={{ color: pillar ? pillarVar(pillar) : 'var(--v-ornament)' }} />
-        <span className="truncate">{label}</span>
-      </span>
-      <span className={cn('mt-1 flex items-baseline gap-1', padRight && 'pr-8')}>
-        <span className="indicator-number" style={{ color: numberColor }}>
-          {value}
-        </span>
-        <span className="truncate text-xs text-muted">{unit}</span>
-      </span>
-      <span className="mt-0.5 block min-h-4 truncate text-[0.6875rem]">{sub}</span>
-    </Link>
+    <div className="mb-5">
+      <StatStrip
+        label="Resumo do dia"
+        items={[
+          item('Rotina', '/calendario', routine.items.length - rDone, 'pendentes', done(rDone), { visao: 'dia' }),
+          item('Agenda', '/calendario', events.length, events.length === 1 ? 'compromisso' : 'compromissos', null),
+          item('Pendências', '/pendencias', openIn('pendencias').length, 'pendentes', late(lateIn('pendencias'))),
+          item('Casa', '/casa', openIn('casa').length + housePending, 'pendentes', late(lateIn('casa') + house.late.length)),
+          item('Beleza', '/pilares/beleza', openIn('beleza').length, 'pendentes', late(lateIn('beleza'))),
+          item('Hábitos', '/habitos', habits.length - hDone, 'a fazer', done(hDone)),
+          // o registro fica só na vela, ao lado da Lua
+          item('Conexão espiritual', '/pilares/espiritualidade', spiritual.length, spiritual.length === 1 ? 'registro hoje' : 'registros hoje', null),
+        ]}
+      />
+    </div>
   )
 }

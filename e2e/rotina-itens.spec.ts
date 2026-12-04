@@ -64,6 +64,6 @@ test('pendências: criar sem prazo e ver em "Quando der"', async ({ page }) => {
   await expect(dialog.getByText('nunca atrasa')).toBeVisible()
   await dialog.getByRole('button', { name: 'Adicionar' }).click()
   await page.getByRole('button', { name: 'Sem prazo', exact: true }).click()
-  await expect(page.getByText(/Quando der/i)).toBeVisible()
+  await expect(page.getByRole('heading', { name: /Quando der/ })).toBeVisible()
   await expect(page.getByText('Organizar fotos antigas')).toBeVisible()
 })

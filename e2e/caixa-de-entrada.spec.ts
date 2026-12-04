@@ -88,9 +88,8 @@ test('organizar como tarefa e como compromisso aparece no Dashboard', async ({ p
 
   await page.goto('/')
   await expect(page.locator('section.card', { has: page.getByRole('heading', { name: 'Casa' }) }).getByText('Trocar a lâmpada da sala')).toBeVisible()
-  const agenda = page.locator('section.card', { has: page.getByRole('heading', { name: 'Agenda', exact: true }) })
-  await expect(agenda.getByText('Consulta com a dermatologista')).toBeVisible()
-  await expect(agenda.getByText('Aniversário da prima')).toHaveCount(0)
+  // o compromisso de hoje conta no resumo do dia (o bloco Agenda saiu da página principal)
+  await expect(page.getByRole('link', { name: /^Agenda: 1 compromisso$/ })).toBeVisible()
   // o mini calendário (visão mensal) marca o dia
   await expect(page.locator('section.card', { has: page.getByRole('heading', { name: 'Calendário' }) }).locator('.minical-day.is-today')).toHaveAttribute('aria-label', /com compromissos/)
 })

@@ -171,3 +171,17 @@ export const SUGGESTED_ROOMS: { name: string; icon: string }[] = [
 ]
 
 export const ROOM_ICONS = ['🍳', '🛁', '🚿', '🛏️', '🛋️', '🧺', '🌿', '🏠', '🚪', '🪴', '🧸', '💻', '📚', '🍽️', '🚗', '🐾', '👗', '🧹', '🪟', '✨']
+
+/** Cores dos cômodos: tons médios, que ficam legíveis no tema claro e no escuro. */
+export const ROOM_COLORS: { hex: string; name: string }[] = [
+  { hex: '#d0874a', name: 'Terracota' },
+  { hex: '#c9a43a', name: 'Mostarda' },
+  { hex: '#7fa14a', name: 'Oliva' },
+  { hex: '#4f9e86', name: 'Verde-água' },
+  { hex: '#4a8fb8', name: 'Azul' },
+  { hex: '#6f7fd0', name: 'Lavanda' },
+  { hex: '#a26fc4', name: 'Violeta' },
+  { hex: '#d0668f', name: 'Rosa' },
+  { hex: '#c45656', name: 'Vermelho' },
+  { hex: '#8a7d6b', name: 'Taupe' },
+]

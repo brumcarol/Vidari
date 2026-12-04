@@ -9,6 +9,7 @@ import { DevModeBanner } from './DevModeBanner'
 import { SaveStatus } from './SaveStatus'
 import { Toaster } from '@/design-system/components/Toaster'
 import { PageKeyContext } from '@/design-system/icons/OrnamentView'
+import { MusicDock } from '@/features/music/MusicDock'
 
 /**
  * Estrutura geral:
@@ -52,6 +53,7 @@ export function AppShell() {
         </main>
       </div>
       {!isTablet && <MobileNav />}
+      <MusicDock />
       <Toaster />
     </div>
   )

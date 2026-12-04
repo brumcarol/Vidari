@@ -19,7 +19,7 @@ test('todas as páginas novas têm o botão Visualizações, com as próprias pr
     ['/casa/catalogo', ['Por frequência', 'Por cômodo', 'Tabela', 'Cards']],
     ['/casa/rotina', ['Diária', 'Semanal', 'Mensal', 'Corrente', 'Lista']],
     ['/metas-e-projetos', ['Por pilar', 'Cards', 'Linha do tempo', 'Tabela']],
-    ['/explorar', ['Cards', 'Por cidade', 'Tabela', 'Galeria', 'Moodboard', 'Lista']],
+    ['/explorar', ['Cards', 'Tabela', 'Galeria', 'Moodboard', 'Lista']],
     ['/inspiracoes', ['Blocos', 'Lista', 'Tabela']],
   ]
   await withDemo(page)
@@ -70,7 +70,7 @@ test('Explorar: galeria, moodboard e lista; Metas: Kanban com as etapas', async 
   await withDemo(page)
   await page.goto('/explorar')
   await page.getByRole('group', { name: 'Contadores' }).getByRole('button', { name: /Todos/ }).click()
-  await openView(page, 'Galeria')
+  await page.getByRole('tab', { name: 'Galeria' }).click()
   await expect(page.getByRole('list', { name: 'Galeria de lugares' }).getByText('Café com jardim (exemplo)')).toBeVisible()
   await openView(page, 'Moodboard')
   await expect(page.getByRole('list', { name: 'Moodboard de lugares' }).getByRole('button', { name: 'Abrir Livraria antiga (exemplo)' })).toBeVisible()

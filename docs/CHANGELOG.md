@@ -193,3 +193,18 @@ Prévia aprovada: https://claude.ai/artifact/AFiKys3f7mXatiYcrmUHpQ (com os ajus
 - Metas e projetos: Por pilar, Cards, Linha do tempo e Tabela; nas visualizações do app (Kanban, Calendário…) aparecem as etapas dos projetos.
 - Explorar: Cards, Por cidade e Tabela, mais Galeria (fotos em destaque), Moodboard (mural de fotos) e Lista compacta; nas visualizações do app aparecem as visitas agendadas.
 - Inspirações (jeito B, escolhido por ela): a página abre com as categorias em cartões (capa na cor do pilar, quantas subcategorias e links, e os nomes das primeiras); tocar entra na categoria e "‹ Todas as categorias" volta. Categoria nova já abre por dentro. Visualizações Blocos, Lista (com as bolinhas) e Tabela. O painel de categorias ao lado saiu.
+
+## Melhorias 3 ✔ (prévia: https://claude.ai/artifact/5MsDtE56JKByRptdfaq1Ti)
+- Menu lateral: barra de rolagem fininha e discreta (só aparece ao passar o mouse).
+- Música: botão redondo no canto de baixo (em todas as páginas) e bloco "Música" na página principal. 12 sons de ambiente feitos pelo próprio app, sem internet (chuva, tempestade, mar, rio, vento, lareira, floresta, noite com grilos, cafeteria e ruídos branco, rosa e marrom), que podem tocar juntos, com volume. "Minhas músicas": cole o link de uma playlist, álbum ou vídeo do Spotify ou do YouTube e ele toca dentro do app; fechar o painel ou trocar de página não para a música. Na página principal o botão fica acima do botão de pena.
+- Catálogo de cômodos: cada cômodo tem uma cor (10 opções ou sem cor). As tarefas da casa aparecem nessa cor no Calendário, na Rotina da casa, no bloco Casa e na página Casa.
+- Visões semanais (Calendário e Rotina da casa): o número do dia ficou pequeno, na mesma linha do nome do dia; hoje ganha uma pílula na cor principal.
+- "Como usar": as páginas prontas têm uma caixa explicando o que vai em cada lugar (ex.: as 3 visões do Calendário, a diferença entre meta e projeto). "Entendi" fecha; o botão "Como usar" ao lado do título abre de novo. A escolha fica guardada no aparelho.
+- Casa: a Wishlist da casa é separada por cômodo, com quantos itens e quanto falta comprar em cada um.
+- Contadores no estilo C em todas as páginas que tinham (página principal, Casa, Metas, Explorar e Evolução dos Hábitos): um cartão só, com nome pequeno, número e barrinha quando faz sentido. Na página principal, cada número continua abrindo a página dele; no Explorar, continuam filtrando.
+- Metas e projetos: filtros Pendentes, Em progresso (padrão), Concluídas e Todas.
+- Ornamentos do canto do topo das páginas e dos blocos vazios saíram (a Espiritualidade mantém o fundo dela). As opções deles saíram de Personalizar › Ornamentos.
+- Página principal: a faixa da Lua mostra só a fase de hoje e quanto está iluminada (sem a próxima fase). O bloco Agenda saiu; o bloco Rotina ganhou Diária, Semanal (a semana em quadradinhos, com check) e Mensal (o mês, cada dia mais forte quanto mais foi feito; tocar abre o dia), e lembra a escolha.
+- Explorar: a visualização Por cidade saiu. Distância e lembrete de visita não entram (decisão dela).
+- Banco: migração `20261211000000_cores_e_musicas.sql` (cor do cômodo e tabela das músicas).
+- Testes: 232 unitários/integração + 159 ponta a ponta nos 3 tamanhos.

@@ -16,7 +16,7 @@ import { DayView } from '../calendar/DayView'
 import { ItemDialog, type ItemTarget } from '../calendar/ItemDialog'
 import { MonthView } from '../calendar/MonthView'
 import { WeekView } from '../calendar/WeekView'
-import { capitalize, longDayFmt, noon, pillarStyle } from '../calendar/shared'
+import { capitalize, longDayFmt, noon, itemStyle } from '../calendar/shared'
 import { DayDialog } from '../day/DayDialog'
 import { MoonDialog } from '../moon/MoonDialog'
 import { TaskDialog, type TaskDraft } from '../pending/TaskDialog'
@@ -265,7 +265,7 @@ function ItemsTable({ data, itemsOn, today, onToggle, onOpen }: { data: Calendar
           </thead>
           <tbody>
             {rows.map(({ iso, item }) => (
-              <tr key={`${iso}-${item.key}`} style={pillarStyle(item.pillar)}>
+              <tr key={`${iso}-${item.key}`} style={itemStyle(item)}>
                 <td>{item.checkable && <Checkbox checked={item.done} onChange={(v) => onToggle(item, iso, v)} label={`Concluir: ${item.title}`} />}</td>
                 <td>
                   <button type="button" className="pend-title" onClick={() => onOpen(item, iso)}>
@@ -295,7 +295,7 @@ function ItemsCards({ data, itemsOn, today, onToggle, onOpen }: { data: Calendar
   return (
     <ul className="foreign-cards">
       {rows.map(({ iso, item }) => (
-        <li key={`${iso}-${item.key}`} className="foreign-card" style={pillarStyle(item.pillar)}>
+        <li key={`${iso}-${item.key}`} className="foreign-card" style={itemStyle(item)}>
           <span className="text-xs text-muted">
             {dayLabel(iso, today)}
             {item.start ? ` · ${item.start}` : ''} · {KIND[item.kind]}

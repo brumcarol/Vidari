@@ -1,0 +1,68 @@
+/** Textos curtos da caixa "Como usar" de cada página (o Guia tem tudo em detalhe). */
+export interface HelpTip {
+  title: string
+  text: string
+}
+
+export const PAGE_HELP: Record<string, HelpTip[]> = {
+  dashboard: [
+    { title: 'O resumo do seu dia', text: 'Os números do topo e os blocos puxam das outras páginas. Marcar algo aqui marca lá também, e vice-versa.' },
+    { title: 'Rotina', text: 'No bloco Rotina, escolha Diária (o que é de hoje), Semanal (a semana em quadradinhos) ou Mensal (o mês, com quanto foi feito em cada dia).' },
+    { title: 'Vela e Lua', text: 'A vela acende quando você registra uma prática espiritual no dia. Toque na Lua para ver os detalhes da fase.' },
+    { title: 'Organizar', text: '“Organizar blocos” escolhe quais blocos aparecem, a ordem e o tamanho. O botão de pena guarda uma ideia rápida na Caixa de entrada.' },
+  ],
+  inbox: [
+    { title: 'Para não esquecer', text: 'Tudo o que você anota rápido (no campo do topo ou no botão de pena) cai aqui, sem precisar decidir na hora onde vai.' },
+    { title: 'Organizar', text: 'Depois, “Organizar” transforma o item numa tarefa de uma página ou num compromisso do Calendário, e ele sai daqui.' },
+    { title: 'Resolvido', text: 'O ✓ é para o que não precisa ir para lugar nenhum.' },
+  ],
+  calendario: [
+    { title: 'Mensal', text: 'O mês inteiro com o que tem data marcada: compromissos, tarefas com prazo e o que é mensal (rotina do mês, coisas de todo mês ou todo ano).' },
+    { title: 'Semanal', text: 'Tudo da Mensal mais o que é de um dia da semana: “toda segunda”, rotina e hábitos de dias fixos.' },
+    { title: 'Diária', text: 'Tudo, inclusive a rotina do dia (com os passos) e os hábitos de todo dia, separado em Manhã, Tarde, Noite e Sem horário.' },
+    { title: 'Você escolhe', text: 'Ao criar ou editar, “Aparece no Calendário” fica em Automático (a regra acima). Se quiser, marque à mão em quais das 3 visões o item aparece.' },
+  ],
+  habitos: [
+    { title: 'Hábito', text: 'O que você quer fazer com frequência (todo dia, X vezes por semana ou no mês) e acompanhar a constância.' },
+    { title: 'Diária, Semanal e Mensal', text: 'O check de hoje, a semana em grade e o mês em quadradinhos. Dias que não são do hábito ficam cinza.' },
+    { title: 'Evolução', text: 'Quanto foi feito na semana, no mês ou no ano, as sequências e o que precisa de atenção.' },
+    { title: 'Diferente da rotina', text: 'Rotina é o que já faz parte do seu dia (com horário e passos). Hábito é o que você está construindo e quer ver a sequência.' },
+  ],
+  pendencias: [
+    { title: 'Tudo o que falta fazer', text: 'Junta as tarefas de todas as páginas. A Lista abre no dia, com as atrasadas primeiro.' },
+    { title: 'Prazo', text: '“Com data” aparece no Calendário e pode atrasar. “Sem prazo” fica em “Quando der” e nunca atrasa.' },
+    { title: 'Trocar na hora', text: 'As etiquetas com borda tracejada (pilar, status, prioridade, prazo) trocam ali mesmo. O nome abre a mini página.' },
+    { title: 'Jeitos de ver', text: 'Kanban por status, Matriz importante × urgente, Foco do dia (as 3 mais importantes) e outras, em “Visualizações”.' },
+  ],
+  casa: [
+    { title: 'O resumo da casa', text: 'O que fazer hoje, a semana por cômodo, o que é do mês e a wishlist da casa, separada por cômodo.' },
+    { title: 'Catálogo de cômodos', text: 'É a lista de tudo o que existe para fazer em cada cômodo. Lá você também escolhe a cor de cada cômodo.' },
+    { title: 'Rotina da casa', text: 'Só o que está “na rotina” entra lá, no Calendário e aqui, com check.' },
+  ],
+  'casa-catalogo': [
+    { title: 'Tudo o que existe para fazer', text: 'Cada cômodo tem tarefas de todo dia, toda semana e todo mês, com passo a passo, produtos, tempo e dicas.' },
+    { title: 'Pôr na rotina', text: 'Uma tarefa só entra na Rotina da casa e no Calendário quando você toca em “+ pôr na rotina”.' },
+    { title: 'Cor do cômodo', text: 'Escolha o cômodo › Editar › Cor. As tarefas dele aparecem nessa cor no Calendário e na página principal.' },
+  ],
+  'casa-rotina': [
+    { title: 'O que você faz na casa', text: 'As tarefas do Catálogo que estão na rotina, com check. “+ Do catálogo” traz mais.' },
+    { title: 'Diária, Semanal e Mensal', text: 'A Diária agrupa por cômodo ou por período e mostra as atrasadas. Na Semanal, as de todo dia ficam numa linha só.' },
+    { title: 'No Calendário', text: 'Essas tarefas aparecem também no Calendário, na cor do cômodo.' },
+  ],
+  metas: [
+    { title: 'Meta', text: 'Um resultado que você quer alcançar (ex.: ler 20 livros, guardar R$ 5.000). Pode contar sozinha pelo que você já faz: hábitos, rotina, pendências ou tarefas da casa.' },
+    { title: 'Projeto', text: 'Um trabalho com começo e fim, dividido em etapas (ex.: organizar a festa). Cada etapa vira uma pendência e, com prazo, aparece no Calendário.' },
+    { title: 'Juntos', text: 'Um projeto pode ser ligado a uma meta: ele é o caminho, a meta é o resultado.' },
+    { title: 'Filtros', text: 'Pendentes (ainda não começou), Em progresso, Concluídas e Todas.' },
+  ],
+  explorar: [
+    { title: 'Lugares para conhecer', text: '“+ Novo lugar” guarda fotos, tipo, cidade, endereço, preço e notas.' },
+    { title: 'Os números são filtros', text: 'Quero conhecer, Planejados, Visitados e Todos: toque num número para ver só aqueles.' },
+    { title: 'Visita', text: '“Agendar visita” põe no Calendário. Depois de ir, marque “Já visitei” e dê a nota.' },
+  ],
+  inspiracoes: [
+    { title: 'Suas pastas e playlists', text: 'Organize o que você salva no Instagram, TikTok, Pinterest e YouTube: categoria › subcategoria.' },
+    { title: 'Categorias', text: 'Toque num cartão para entrar. “‹ Todas as categorias” volta.' },
+    { title: 'Links', text: 'As bolinhas coloridas abrem o link. As apagadas são redes sem link: tocar põe um.' },
+  ],
+}

@@ -200,5 +200,13 @@ Inspirações: uma tabela só (`inspirations`), categoria = sem `parentId`, subc
 ## D63 — Visualizações próprias de cada página
 Os ids `summary`, `rooms`, `frequency`, `blocks` e `cities` entraram no catálogo (`features/catalog/options.ts`) mas não em `ALL_VIEW_IDS`: são visualizações que só fazem sentido na página delas. Cada página usa `usePageViews` (registro na tabela `views`, sem migração: o tipo é texto livre). As "Outras do app" usam `ForeignView` com os dados com data da página: Casa = rotina com `houseTaskId` + tarefas da área Casa (`useHouseViewData`); Metas = etapas dos projetos; Explorar = os compromissos das visitas; Inspirações não têm data (a visualização avisa e fica vazia). Inspirações: estado `selected` nulo = cartões das categorias; busca e Favoritos continuam mostrando os blocos de qualquer lugar.
 
+## D64 — Melhorias 3: cor do cômodo, música, contadores e "Como usar"
+Cor do cômodo: `house_rooms.color` (hex, opcional). O Calendário recebe os cômodos (`houseRooms`) e o item da rotina que vem de uma tarefa da casa ganha `CalendarItem.color`; `itemStyle` usa essa cor no lugar da do pilar em todas as visões, então nenhuma visão precisou de regra própria.
+Música: links em `music_links` (nome, url http(s), ordem), sincronizados como as outras coleções. Spotify e YouTube tocam por incorporação oficial (`open.spotify.com/embed`, `youtube-nocookie.com`), liberadas no CSP (`frame-src`); outros links só abrem no site. O player fica no botão redondo (montado no `AppShell`, painel escondido sem desmontar), por isso a música continua ao trocar de página; o bloco da página principal controla o mesmo estado (`useMusic`). Sons de ambiente gerados com Web Audio (ruído filtrado, osciladores lentos e eventos aleatórios), sem arquivos de áudio nem internet; o navegador só deixa tocar depois de um toque dela.
+Contadores: `StatStrip` (`features/common`) substitui os blocos de números; vira botões de filtro (`buttons`) ou links (`to`).
+Rotina da página principal: o período (Diária/Semanal/Mensal) fica na tabela `views` (`pageKey` "dashboard-rotina"), como as outras escolhas de visualização. O bloco Agenda saiu (o número de compromissos continua no resumo do dia).
+"Como usar": textos curtos em `features/common/page-help.ts`, mostrados pelo `PageHeader`; o fechado/aberto é preferência do aparelho (`useUI.helpClosed`, localStorage), não dado pessoal. O Guia continua com tudo em detalhe.
+Ornamentos de cabeçalho e de estado vazio saíram a pedido dela; tokens antigos `ornament.header.*` e `ornament.empty.*` ficam ignorados.
+
 ## Pedidos anotados para depois
 - Espiritualidade: escolher uma cor para cada fase da Lua (nova, crescente, cheia, minguante), usada no Calendário e no mini calendário do Dashboard.

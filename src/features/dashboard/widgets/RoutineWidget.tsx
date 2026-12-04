@@ -1,11 +1,125 @@
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
+import { Check } from 'lucide-react'
 import { Card, Checkbox, EmptyState, ItemRow, Segmented } from '@/design-system/components'
+import { calendarItemsOn, type CalendarData, type CalendarItem } from '@/domain/calendar'
+import { useCalendarData, useToggleCalendarItem } from '@/domain/calendar-hooks'
 import { useRoutineForDay, useToggleRoutine } from '@/domain/day'
-import { formatTime, todayISO } from '@/lib/format'
+import { monthEndOf, monthStartOf, weekStartOf } from '@/domain/habits'
+import { pillarVar } from '@/domain/pillars'
+import { useCollection } from '@/data/hooks'
+import { enqueue } from '@/data/write-queue'
+import { addDaysISO, formatTime, todayISO } from '@/lib/format'
+import { newId, nowISO } from '@/lib/id'
 import { cn } from '@/lib/cn'
+import { emptyConfig } from '@/views/types'
 import { ItemDialog, type ItemTarget } from '@/features/calendar/ItemDialog'
+import { DayDialog } from '@/features/day/DayDialog'
 
 type Filter = 'todas' | 'espiritual'
+type Period = 'day' | 'week' | 'month'
+const PERIODS: { value: Period; label: string }[] = [
+  { value: 'day', label: 'Diária' },
+  { value: 'week', label: 'Semanal' },
+  { value: 'month', label: 'Mensal' },
+]
+const WD = ['D', 'S', 'T', 'Q', 'Q', 'S', 'S']
+const WD_NAMES = ['domingo', 'segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado']
+
+/** A escolha Diária/Semanal/Mensal fica salva (tabela `views`, página "dashboard-rotina"), em todos os aparelhos. */
+function useRoutinePeriod(): [Period, (p: Period) => void] {
+  const q = useCollection('views', { pageKey: 'dashboard-rotina' })
+  const row = (q.data ?? []).find((v) => !v.deletedAt)
+  const value: Period = row && (['day', 'week', 'month'] as string[]).includes(row.type) ? (row.type as Period) : 'day'
+  const set = (p: Period) => {
+    if (row) return enqueue('views', 'update', row.id, { type: p, name: p, updatedAt: nowISO() })
+    const id = newId()
+    const now = nowISO()
+    enqueue('views', 'insert', id, { id, pageKey: 'dashboard-rotina', source: 'routine', type: p, name: p, position: 0, config: emptyConfig(), createdAt: now, updatedAt: now })
+  }
+  return [value, set]
+}
+
+/** Só a rotina (e a rotina da casa) do Calendário. */
+function routineOn(data: CalendarData, iso: string, filter: Filter) {
+  return calendarItemsOn(data, iso, null).filter((i) => i.kind === 'routine' && (filter === 'todas' || data.routine.find((b) => b.id === i.id)?.spiritual))
+}
+
+/** Semanal: uma linha por atividade, um quadradinho por dia (com check até hoje). */
+function RoutineWeek({ data, filter, today }: { data: CalendarData; filter: Filter; today: string }) {
+  const toggle = useToggleCalendarItem(data.tasks)
+  const start = weekStartOf(today)
+  const days = Array.from({ length: 7 }, (_, i) => addDaysISO(start, i))
+  const byDay = useMemo(() => days.map((d) => routineOn(data, d, filter)), [data, filter, start]) // eslint-disable-line react-hooks/exhaustive-deps
+  const rows: { id: string; title: string; pillar: CalendarItem['pillar'] }[] = []
+  for (const list of byDay) for (const it of list) if (!rows.some((r) => r.id === it.id)) rows.push({ id: it.id, title: it.title, pillar: it.pillar })
+  if (!rows.length) return <EmptyState title="Nada na rotina desta semana" />
+  return (
+    <div className="rt-week" role="table" aria-label="Rotina da semana">
+      <div className="rt-week-row rt-week-head" role="row">
+        <span role="columnheader" />
+        {days.map((d, i) => (
+          <span key={d} role="columnheader" className={cn(d === today && 'is-today')} aria-label={WD_NAMES[i]}>
+            {WD[i]}
+          </span>
+        ))}
+      </div>
+      {rows.map((r) => (
+        <div key={r.id} className="rt-week-row" role="row" style={{ '--p': r.pillar ? pillarVar(r.pillar) : 'var(--v-brand)' } as React.CSSProperties}>
+          <span role="rowheader" className="truncate text-sm">
+            {r.title}
+          </span>
+          {days.map((d, i) => {
+            const it = byDay[i]!.find((x) => x.id === r.id)
+            return (
+              <span key={d} role="cell">
+                {it && (
+                  <button type="button" className={cn('rt-cell', it.done && 'is-on')} disabled={d > today} aria-pressed={it.done} aria-label={`${r.title}, ${WD_NAMES[i]}: ${it.done ? 'feita' : 'a fazer'}`} onClick={() => toggle(it, d, !it.done)}>
+                    {it.done && <Check className="h-3 w-3" strokeWidth={3} />}
+                  </button>
+                )}
+              </span>
+            )
+          })}
+        </div>
+      ))}
+    </div>
+  )
+}
+
+/** Mensal: o mês em quadradinhos; quanto mais da rotina feita, mais forte a cor. Tocar abre o dia. */
+function RoutineMonth({ data, filter, today }: { data: CalendarData; filter: Filter; today: string }) {
+  const [open, setOpen] = useState<string | null>(null)
+  const first = monthStartOf(today)
+  const last = monthEndOf(today)
+  const lead = new Date(first + 'T12:00:00Z').getUTCDay()
+  const days: string[] = []
+  for (let d = first; d <= last; d = addDaysISO(d, 1)) days.push(d)
+  const stats = useMemo(() => days.map((d) => { const l = routineOn(data, d, filter); return { total: l.length, done: l.filter((x) => x.done).length } }), [data, filter, first]) // eslint-disable-line react-hooks/exhaustive-deps
+  return (
+    <>
+      <div className="rt-month" aria-label="Rotina do mês">
+        {WD.map((w, i) => (
+          <span key={i} className="rt-month-wd" aria-hidden>
+            {w}
+          </span>
+        ))}
+        {Array.from({ length: lead }, (_, i) => (
+          <span key={`v${i}`} />
+        ))}
+        {days.map((d, i) => {
+          const s = stats[i]!
+          const pct = s.total ? s.done / s.total : 0
+          return (
+            <button key={d} type="button" className={cn('rt-day', d === today && 'is-today', d > today && 'is-future')} style={{ '--f': `${Math.round(pct * 55)}%` } as React.CSSProperties} onClick={() => setOpen(d)} aria-label={`Dia ${Number(d.slice(8))}: ${s.done} de ${s.total} feitas. Abrir o dia`}>
+              {Number(d.slice(8))}
+            </button>
+          )
+        })}
+      </div>
+      <DayDialog date={open} onOpenChange={(o) => !o && setOpen(null)} />
+    </>
+  )
+}
 
 /** Rotina de hoje: atividades da rotina diária, com conclusão direto no Dashboard. */
 export function RoutineWidget() {
@@ -13,6 +127,8 @@ export function RoutineWidget() {
   const { items, isLoading } = useRoutineForDay(today)
   const toggle = useToggleRoutine()
   const [filter, setFilter] = useState<Filter>('todas')
+  const [period, setPeriod] = useRoutinePeriod()
+  const { data } = useCalendarData()
   const [target, setTarget] = useState<ItemTarget | null>(null)
   const now = formatTime(new Date())
   const list = filter === 'espiritual' ? items.filter((i) => i.block.spiritual) : items
@@ -22,23 +138,22 @@ export function RoutineWidget() {
   return (
     <Card
       icon="sunrise"
-      title={list.length ? `Rotina de hoje · ${done}/${list.length}` : 'Rotina de hoje'}
-      action={{ label: 'Ver rotina', to: '/calendario', search: { visao: 'dia' } }}
+      title={period !== 'day' ? (period === 'week' ? 'Rotina da semana' : 'Rotina do mês') : list.length ? `Rotina de hoje · ${done}/${list.length}` : 'Rotina de hoje'}
+      action={{ label: 'Ver rotina', to: '/calendario', search: { visao: period === 'day' ? 'dia' : period === 'week' ? 'semana' : 'mes' } }}
       tools={
-        <div className="filter-seg">
-          <Segmented<Filter>
-            label="Filtrar rotina"
-            value={filter}
-            onChange={setFilter}
-            options={[
-              { value: 'todas', label: 'Todas' },
-              { value: 'espiritual', label: 'Espiritual' },
-            ]}
-          />
+        <div className="filter-seg flex flex-wrap items-center gap-1.5">
+          <Segmented<Period> label="Período da rotina" value={period} onChange={setPeriod} options={PERIODS} />
+          <button type="button" className="chip" aria-pressed={filter === 'espiritual'} onClick={() => setFilter(filter === 'espiritual' ? 'todas' : 'espiritual')}>
+            ✦ Espiritual
+          </button>
         </div>
       }
     >
-      {isLoading ? (
+      {period === 'week' ? (
+        <RoutineWeek data={data} filter={filter} today={today} />
+      ) : period === 'month' ? (
+        <RoutineMonth data={data} filter={filter} today={today} />
+      ) : isLoading ? (
         <p className="text-sm text-muted">Carregando…</p>
       ) : list.length === 0 ? (
         <EmptyState ornament={filter === 'espiritual' ? 'moon' : 'laurel'} title={filter === 'espiritual' ? 'Nenhuma atividade espiritual na rotina de hoje' : 'Nenhuma atividade na rotina de hoje'} />

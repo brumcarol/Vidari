@@ -5,6 +5,7 @@ import { addDaysISO } from '@/lib/format'
 import { PILLAR_KEYS, PILLARS, type PillarKey } from '@/domain/pillars'
 import { cn } from '@/lib/cn'
 import { pillarStyle } from '../calendar/shared'
+import { StatStrip } from '../common/StatStrip'
 
 type Period = 'semana' | 'mes' | 'ano'
 const PERIODS: { value: Period; label: string }[] = [
@@ -93,12 +94,15 @@ export function ProgressView({ habits, logs, today }: { habits: Habit[]; logs: H
         ))}
       </div>
 
-      <div className="grid grid-cols-2 gap-3 desktop:grid-cols-4">
-        <Tile label="Feitos no período" value={total.expected ? `${pct(total.done, total.expected)}%` : '—'} sub={`${total.done} de ${total.expected} marcações`} />
-        <Tile label="Maior sequência atual" value={longest && longest.streak.value ? `${longest.streak.value} ${longest.streak.unit === 'dia' ? (longest.streak.value === 1 ? 'dia' : 'dias') : longest.streak.unit === 'semana' ? (longest.streak.value === 1 ? 'semana' : 'semanas') : longest.streak.value === 1 ? 'mês' : 'meses'}` : '—'} sub={longest?.streak.value ? longest.h.name : 'nenhuma sequência ainda'} />
-        <Tile label="Mais constante" value={best?.h.name ?? '—'} sub={best ? `${best.pct}% do esperado` : 'ainda sem dados'} text />
-        <Tile label="Precisa de atenção" value={worst?.h.name ?? '—'} sub={worst ? `${worst.pct}% do esperado` : 'ainda sem dados'} text />
-      </div>
+      <StatStrip
+        label="Resumo dos hábitos"
+        items={[
+          { label: 'Feitos no período', value: total.expected ? `${pct(total.done, total.expected)}%` : '—', sub: `${total.done} de ${total.expected} marcações`, pct: total.expected ? pct(total.done, total.expected) : 0 },
+          { label: 'Maior sequência atual', value: longest && longest.streak.value ? `${longest.streak.value} ${longest.streak.unit === 'dia' ? (longest.streak.value === 1 ? 'dia' : 'dias') : longest.streak.unit === 'semana' ? (longest.streak.value === 1 ? 'semana' : 'semanas') : longest.streak.value === 1 ? 'mês' : 'meses'}` : '—', sub: longest?.streak.value ? longest.h.name : 'nenhuma sequência ainda' },
+          { label: 'Mais constante', value: best?.h.name ?? '—', sub: best ? `${best.pct}% do esperado` : 'ainda sem dados', pct: best?.pct },
+          { label: 'Precisa de atenção', value: worst?.h.name ?? '—', sub: worst ? `${worst.pct}% do esperado` : 'ainda sem dados', pct: worst?.pct },
+        ]}
+      />
 
       <div className="cal-layout">
         <section className="card min-w-0">
@@ -158,15 +162,6 @@ export function ProgressView({ habits, logs, today }: { habits: Habit[]; logs: H
   )
 }
 
-function Tile({ label, value, sub, text }: { label: string; value: string; sub: string; text?: boolean }) {
-  return (
-    <div className="stat-box">
-      <span className="text-xs font-semibold text-muted">{label}</span>
-      <b className={text ? 'text-lg leading-snug' : 'text-3xl tabular-nums'}>{value}</b>
-      <span className="text-xs text-muted">{sub}</span>
-    </div>
-  )
-}
 
 function legendOf(habits: Habit[]): (PillarKey | null)[] {
   const used = new Set(habits.map((h) => h.pillar ?? null))

@@ -6,7 +6,7 @@ import { monthEndOf, monthStartOf } from '@/domain/habits'
 import { addDaysISO, formatTime, toISODateInTZ, weekdayOfISO } from '@/lib/format'
 import { moonDay, principalPhasesBetween } from '@/lib/moon'
 import { cn } from '@/lib/cn'
-import { capitalize, longDayFmt, monthFmt, MoonMark, noon, pillarStyle } from './shared'
+import { capitalize, longDayFmt, monthFmt, MoonMark, noon, itemStyle } from './shared'
 
 const WEEK = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb']
 const MAX_ITEMS = 3
@@ -107,7 +107,7 @@ export function MonthView({
               {items.length > 0 && (
                 <span className="month-items">
                   {items.slice(0, MAX_ITEMS).map((i) => (
-                    <span key={i.key} className={cn('month-item', i.done && 'is-done')} style={pillarStyle(i.pillar)}>
+                    <span key={i.key} className={cn('month-item', i.done && 'is-done')} style={itemStyle(i)}>
                       <Checkbox checked={i.done} onChange={(v) => onToggle(i, iso, v)} label={`Concluir: ${i.title}`} />
                       <button type="button" className="month-item-title" onClick={() => onOpenItem(i, iso)}>
                         {i.start && <b>{i.start} </b>}
@@ -121,7 +121,7 @@ export function MonthView({
               {items.length > 0 && (
                 <span className="month-dots" aria-hidden="true">
                   {items.slice(0, 4).map((i) => (
-                    <i key={i.key} style={pillarStyle(i.pillar)} />
+                    <i key={i.key} style={itemStyle(i)} />
                   ))}
                 </span>
               )}

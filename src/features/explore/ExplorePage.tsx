@@ -8,6 +8,7 @@ import { PLACE_AGAIN_LABELS, PLACE_STATUS_LABELS, type Place } from '@/domain/en
 import { citiesOf, kindsOf, mapLink, placeCounts, placeState, stars, type PlaceState } from '@/domain/places'
 import { todayISO } from '@/lib/format'
 import { PageHeader } from '../common/PageHeader'
+import { StatStrip } from '../common/StatStrip'
 import { ForeignView } from '../catalog/ForeignView'
 import { allViewOptions, type AnyView } from '../catalog/options'
 import { usePageViews, ViewsMenu, ViewTabs } from '../common/PageViews'
@@ -17,11 +18,11 @@ import { VisitDialog } from './VisitDialog'
 import { shortDate, visitLabel } from './visit'
 
 type Show = 'quero' | 'planejado' | 'visitado' | 'todos'
-const IDS = ['cards', 'cities', 'table', 'gallery', 'moodboard', 'list'] as const
+const IDS = ['cards', 'table', 'gallery', 'moodboard', 'list'] as const
 type EView = (typeof IDS)[number] | AnyView
 const OPTIONS = allViewOptions(IDS, { gallery: 'as fotos em destaque', moodboard: 'mural de fotos', list: 'compacta' })
 const isOwn = (v: EView) => (IDS as readonly string[]).includes(v)
-const DEFAULTS: EView[] = ['cards', 'cities', 'table']
+const DEFAULTS: EView[] = ['cards', 'table', 'gallery']
 const EMPTY: never[] = []
 type Row = { p: Place; s: PlaceState }
 
@@ -82,14 +83,7 @@ export function ExplorePage() {
     <>
       <PageHeader page={page} />
       <div className="mx-auto flex max-w-[1240px] flex-col gap-5 px-4 pb-32 pt-6 tablet:px-8 tablet:pb-24">
-        <div className="place-stats" role="group" aria-label="Contadores">
-          {STATS.map((st) => (
-            <button key={st.key} type="button" className="stat-box place-stat" aria-pressed={show === st.key} onClick={() => setShow(st.key)}>
-              <b className="house-stat-num">{st.n}</b>
-              <span className="text-xs text-muted">{st.label}</span>
-            </button>
-          ))}
-        </div>
+        <StatStrip label="Contadores" buttons items={STATS.map((st) => ({ key: st.key, label: st.label, value: st.n, pct: counts.todos ? (st.n / counts.todos) * 100 : 0, pressed: show === st.key, onClick: () => setShow(st.key) }))} />
 
         <div className="page-toolbar">
           <ViewTabs label="Visualização dos lugares" options={OPTIONS} enabled={views.enabled} value={view} onChange={setPicked} />
@@ -126,8 +120,6 @@ export function ExplorePage() {
               <PlaceCard key={r.p.id} r={r} {...actions} />
             ))}
           </div>
-        ) : view === 'cities' ? (
-          <ByCity rows={shown} {...actions} />
         ) : view === 'gallery' ? (
           <PlaceGallery rows={shown} onOpen={actions.onOpen} />
         ) : view === 'moodboard' ? (
@@ -274,31 +266,6 @@ function PlaceCard({ r, ...a }: { r: Row } & Actions) {
         <PlaceActions r={r} {...a} />
       </div>
     </article>
-  )
-}
-
-function ByCity({ rows, ...a }: { rows: Row[] } & Actions) {
-  const groups = new Map<string, Row[]>()
-  for (const r of rows) {
-    const c = r.p.city?.trim() || 'Sem cidade'
-    groups.set(c, [...(groups.get(c) ?? []), r])
-  }
-  const keys = [...groups.keys()].sort((x, y) => (x === 'Sem cidade' ? 1 : y === 'Sem cidade' ? -1 : x.localeCompare(y, 'pt-BR')))
-  return (
-    <div className="flex flex-col gap-5">
-      {keys.map((k) => (
-        <section key={k} aria-label={k} className="flex flex-col gap-2">
-          <h2 className="group-label m-0">
-            {k} · {groups.get(k)!.length}
-          </h2>
-          <div className="place-grid">
-            {groups.get(k)!.map((r) => (
-              <PlaceCard key={r.p.id} r={r} {...a} />
-            ))}
-          </div>
-        </section>
-      ))}
-    </div>
   )
 }
 

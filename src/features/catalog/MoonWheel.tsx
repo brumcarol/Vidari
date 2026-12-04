@@ -5,7 +5,7 @@ import { daysBetween, monthEndOf, monthStartOf } from '@/domain/habits'
 import { formatTime, toISODateInTZ } from '@/lib/format'
 import { moonDay, moonDayLabel, principalPhasesBetween } from '@/lib/moon'
 import { cn } from '@/lib/cn'
-import { capitalize, monthFmt, noon, pillarStyle } from '../calendar/shared'
+import { capitalize, monthFmt, noon, itemStyle, pillarStyle } from '../calendar/shared'
 import { Nav } from '../habits/views'
 import { agendaDay } from './shared'
 
@@ -108,7 +108,7 @@ export function MoonWheelView({
         <ul className="m-0 flex list-none flex-col gap-1 p-0">
           {listed.flatMap(({ iso, moon, items }) =>
             items.map((it) => (
-              <li key={`${iso}-${it.key}`} className={cn('agenda-item', it.done && 'is-done')} style={pillarStyle(it.pillar)}>
+              <li key={`${iso}-${it.key}`} className={cn('agenda-item', it.done && 'is-done')} style={itemStyle(it)}>
                 <span className="wheel-list-moon" title={moon.name}>
                   <MoonPhaseIcon phase={moon.phase} className="h-4 w-4" />
                 </span>

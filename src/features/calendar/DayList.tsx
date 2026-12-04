@@ -8,7 +8,7 @@ import { durationLabel, leafKeys, routineMinutes, stepTree, toggleStep, type Ste
 import { useToggleRoutine } from '@/domain/day'
 import { cn } from '@/lib/cn'
 import { leafCount, leafDoneCount, StepsChecklist } from '../routine/StepsChecklist'
-import { pillarStyle } from './shared'
+import { itemStyle, pillarStyle } from './shared'
 import { ItemChips, RoutineChips } from '../common/EditChips'
 
 /** Passos feitos num dia: com a atividade marcada inteira, todos. */
@@ -99,7 +99,7 @@ export function DayList({
                 )
               }
               return (
-                <div key={it.key} className={cn('week-item day-list-item', it.done && 'is-done', conflictWith.has(it.key) && 'is-conflict')} style={pillarStyle(it.pillar)}>
+                <div key={it.key} className={cn('week-item day-list-item', it.done && 'is-done', conflictWith.has(it.key) && 'is-conflict')} style={itemStyle(it)}>
                   {it.checkable ? <Checkbox checked={it.done} onChange={(v) => onToggle(it, date, v)} label={`Concluir: ${it.title}`} /> : <span className="week-item-dot" aria-hidden="true" />}
                   <span className="day-list-time">{it.start ?? '—'}</span>
                   <span className="flex min-w-0 flex-col">
@@ -177,7 +177,7 @@ function RoutineRow({
   const dur = durationLabel(routineMinutes(b, nodes))
   const isDone = !!log?.done
   return (
-    <div className={cn('week-item day-list-item has-steps', isDone && 'is-done', conflict && 'is-conflict')} style={pillarStyle(it.pillar)}>
+    <div className={cn('week-item day-list-item has-steps', isDone && 'is-done', conflict && 'is-conflict')} style={itemStyle(it)}>
       <div className="day-list-head">
         <Checkbox checked={isDone} disabled={disabled} onChange={(v) => onToggle(v, v ? leafKeys(nodes) : [])} label={`Feito: ${b.title}`} />
         <span className="day-list-time">{it.start ?? '—'}</span>

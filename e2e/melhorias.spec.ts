@@ -78,19 +78,21 @@ test('Kanban sem a coluna Pausado: a pausada fica em Pendente com etiqueta', asy
   await expect(page.locator('.k-col').first()).toContainText(title)
 })
 
-test('Agenda da página principal: só hoje, Semanal ou Mensal, com check', async ({ page }) => {
+test('Rotina da página principal: Diária, Semanal ou Mensal', async ({ page }) => {
   await withDemo(page)
-  const agenda = page.locator('section.card', { has: page.getByRole('heading', { name: 'Agenda', exact: true }) })
-  await expect(agenda.getByRole('radio', { name: 'Semanal' })).toBeChecked()
-  // Semanal: também o que se repete neste dia da semana (a Terapia do exemplo cai sempre no dia de hoje)
-  await expect(agenda.getByRole('list', { name: 'Agenda de hoje, visão semanal' })).toBeVisible()
-  await expect(agenda.getByText('Aula on-line (exemplo)')).toBeVisible()
-  await agenda.getByRole('radio', { name: 'Mensal' }).click()
-  await expect(agenda.getByRole('list', { name: 'Agenda de hoje, visão mensal' })).toBeVisible()
-  await expect(agenda.getByText('Terapia semanal (exemplo)')).toHaveCount(0)
-  const first = agenda.getByRole('checkbox').first()
-  await first.click()
-  await expect(first).toBeChecked()
+  const card = (name: RegExp) => page.locator('section.card', { has: page.getByRole('heading', { name }) })
+  await expect(card(/Rotina de hoje/).getByRole('radio', { name: 'Diária' })).toBeChecked()
+  await card(/Rotina de hoje/).getByRole('radio', { name: 'Semanal' }).click()
+  const week = card(/Rotina da semana/)
+  // o último dia que já chegou (os seguintes ficam bloqueados)
+  await week.getByRole('button', { name: /^Estudos \(exemplo\), .*: a fazer$/ }).and(week.locator('.rt-cell:enabled')).last().click()
+  await expect(week.getByRole('button', { name: /^Estudos \(exemplo\), .*: feita$/ })).toHaveCount(1)
+  await week.getByRole('radio', { name: 'Mensal' }).click()
+  const month = card(/Rotina do mês/)
+  await expect(month.getByRole('button', { name: /^Dia \d+: \d+ de \d+ feitas/ }).first()).toBeVisible()
+  // a escolha fica guardada
+  await page.reload()
+  await expect(card(/Rotina do mês/)).toBeVisible()
 })
 
 test('paletas por tema, com busca', async ({ page }) => {
