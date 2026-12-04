@@ -106,8 +106,8 @@ Anotados como ela pediu. Cada página: prévia visual → aprovação → implem
 - Estante (2º ajuste): realismo máximo, sem livros sobrepostos. Cada livro escolhe a posição: em pé, inclinado (→ ou ←, abre o espaço certo apoiado no vizinho) ou deitado (pilha; escolher quem fica em cima de quem). Textura de papel/tecido, luz arredondada, desgaste, dourado na capa dura, madeira com veios. Sugestão: opção de enviar a foto da lombada para ficar 100% real.
 
 ## Pedidos de 04/12/2026 (depois da Parte 6) — ainda sem prévia aprovada
-- Sons novos: acampamento, fogueira, floresta, estudo, relógio.
-- Inspirações: as categorias (ex.: Beleza › Cabelo) também têm links, não só as subcategorias (Penteados).
+- Sons novos: acampamento, fogueira, floresta, estudo, relógio; e poder escolher (adicionar) sons novos ela mesma.
+- Inspirações: as categorias (ex.: Beleza › Cabelo) NÃO têm links; só as subcategorias (ex.: Penteados) têm.
 - Avaliações guiadas de filme, série e livro com muito mais perguntas, bem guiadas; falar dos gêneros/subgêneros que mais gosta e por quê.
 - Rotina e página principal: as tarefas da casa com a cor do cômodo.
 - Filmes, Séries e Livros: filtro de gênero e subgênero (no mesmo estilo das outras páginas), ligado à página Gêneros.
@@ -121,7 +121,7 @@ Anotados como ela pediu. Cada página: prévia visual → aprovação → implem
 - Explorar: avaliação guiada (muitas perguntas) quando marcar que foi; subpágina de Avaliações só dos lugares.
 - Ornamentos em estados vazios: tirar (confirmar quais).
 - Música vira página em Interesses e descobertas, com subpáginas Músicas, Álbuns, Playlists, Sons e Frequências (uma frequência para cada coisa); editar e organizar playlists; classificar por gênero, artista/banda; botão flutuante mais completo; ver integração com Spotify/YouTube.
-- Vela da conexão espiritual: depois de acesa vira botão flutuante em todas as páginas, sem conflitar com os outros.
+- Vela da conexão espiritual: depois de acesa vira botão flutuante em todas as páginas, sem conflitar com os outros; poder escolher sons e frequências novos.
 - Página principal: "Organizar blocos" e "Personalizar" juntos e bem pequenos; tirar a % de iluminação da Lua; o botão da Lua abre tudo sobre a lua (propriedades, correspondências, feitiços, rituais, banhos).
 - Hobbies: "Pôr no Calendário" com mais formas de repetir; editar os materiais ali mesmo; tabela da wishlist melhor; diário com perguntas guiadas.
 - "Não sei se gosto dos blocos das coisas assim" (confirmar quais blocos).
