@@ -104,3 +104,24 @@ Anotados como ela pediu. Cada página: prévia visual → aprovação → implem
 - Escrita guiada (preencher depois de consumir) em filmes, séries e livros. Subpágina "Avaliações" em Assistir (filtra Filmes/Séries) e outra "Avaliações" na Biblioteca.
 - Assistir no menu: Filmes, Séries, Avaliações. Biblioteca no menu: Livros, Estante, Avaliações.
 - Estante (2º ajuste): realismo máximo, sem livros sobrepostos. Cada livro escolhe a posição: em pé, inclinado (→ ou ←, abre o espaço certo apoiado no vizinho) ou deitado (pilha; escolher quem fica em cima de quem). Textura de papel/tecido, luz arredondada, desgaste, dourado na capa dura, madeira com veios. Sugestão: opção de enviar a foto da lombada para ficar 100% real.
+
+## Pedidos de 04/12/2026 (depois da Parte 6) — ainda sem prévia aprovada
+- Sons novos: acampamento, fogueira, floresta, estudo, relógio.
+- Inspirações: as categorias (ex.: Beleza › Cabelo) também têm links, não só as subcategorias (Penteados).
+- Avaliações guiadas de filme, série e livro com muito mais perguntas, bem guiadas; falar dos gêneros/subgêneros que mais gosta e por quê.
+- Rotina e página principal: as tarefas da casa com a cor do cômodo.
+- Filmes, Séries e Livros: filtro de gênero e subgênero (no mesmo estilo das outras páginas), ligado à página Gêneros.
+- Gêneros: descrições detalhadas (gêneros e subgêneros), perguntas guiadas para escrever, identidade visual, música/álbum que lembra e mais coisas da "vibe"; editar gêneros e subgêneros e escolher a cor de cada um.
+- Escolha de cor em todo o site: além das cores prontas, o círculo para escolher qualquer cor.
+- Barra de rolagem do menu lateral mais delicada.
+- Filmes e Séries: direção, elenco e "vi com" como etiquetas (adicionar um por um, como ingredientes); bloco dos pôsteres mais bonito.
+- Avaliações: filtros de filme/série, gênero e subgênero; "Para escrever" e "Escritas" com visual melhor; botões no estilo do resto do site.
+- Padronizar botões e estilo em todas as páginas.
+- Página "Avaliações" no fim de Organização, com filmes, séries e livros juntos.
+- Explorar: avaliação guiada (muitas perguntas) quando marcar que foi; subpágina de Avaliações só dos lugares.
+- Ornamentos em estados vazios: tirar (confirmar quais).
+- Música vira página em Interesses e descobertas, com subpáginas Músicas, Álbuns, Playlists, Sons e Frequências (uma frequência para cada coisa); editar e organizar playlists; classificar por gênero, artista/banda; botão flutuante mais completo; ver integração com Spotify/YouTube.
+- Vela da conexão espiritual: depois de acesa vira botão flutuante em todas as páginas, sem conflitar com os outros.
+- Página principal: "Organizar blocos" e "Personalizar" juntos e bem pequenos; tirar a % de iluminação da Lua; o botão da Lua abre tudo sobre a lua (propriedades, correspondências, feitiços, rituais, banhos).
+- Hobbies: "Pôr no Calendário" com mais formas de repetir; editar os materiais ali mesmo; tabela da wishlist melhor; diário com perguntas guiadas.
+- "Não sei se gosto dos blocos das coisas assim" (confirmar quais blocos).
