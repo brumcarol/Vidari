@@ -101,9 +101,9 @@ test('Séries: temporadas e episódios, continuar assistindo e avaliação guiad
   await expect(page.getByLabel('Status')).toHaveValue('finalizado')
   await page.goto('/assistir/avaliacoes')
   await expect(page.getByRole('region', { name: 'Para escrever' }).getByText('Série A', { exact: true })).toBeVisible()
-  // lembrete na página principal
+  // lembrete na página principal (a série e a temporada 2)
   await page.goto('/')
-  await expect(page.getByRole('link', { name: 'Avaliações: 1 para escrever' })).toBeVisible()
+  await expect(page.getByRole('link', { name: 'Avaliações: 2 para escrever' })).toBeVisible()
 })
 
 test('Filmes: nota com meia estrela, personagens, franquia e kanban', async ({ page }) => {
