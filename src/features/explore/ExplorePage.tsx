@@ -34,7 +34,6 @@ export function ExplorePage() {
   const [show, setShow] = useState<Show>('quero')
   const [view, setView] = useState<View>('cards')
   const [kind, setKind] = useState<string | null>(null)
-  const [city, setCity] = useState<string | null>(null)
   const [openId, setOpenId] = useState<string | null>(null)
   const [creating, setCreating] = useState(false)
   const [visitId, setVisitId] = useState<string | null>(null)
@@ -51,7 +50,7 @@ export function ExplorePage() {
   const cities = citiesOf(places)
   const shown = rows
     .filter(({ s }) => show === 'todos' || (show === 'quero' ? s.status !== 'visitado' : s.status === show))
-    .filter(({ p }) => (!kind || p.kind?.trim() === kind) && (!city || p.city?.trim() === city))
+    .filter(({ p }) => !kind || p.kind?.trim() === kind)
     .sort((a, b) => (a.s.visit?.date ?? '9').localeCompare(b.s.visit?.date ?? '9') || (b.p.visitedOn ?? '').localeCompare(a.p.visitedOn ?? '') || a.p.position - b.p.position)
   const open = rows.find((r) => r.p.id === openId) ?? null
   const visiting = rows.find((r) => r.p.id === visitId) ?? null
@@ -87,12 +86,7 @@ export function ExplorePage() {
             <Plus /> Novo lugar
           </Button>
         </div>
-        {(kinds.length > 1 || cities.length > 1) && (
-          <div className="flex flex-col gap-2">
-            {kinds.length > 1 && <ChipRow label="Tipo" values={kinds} value={kind} onChange={setKind} />}
-            {cities.length > 1 && <ChipRow label="Cidade" values={cities} value={city} onChange={setCity} />}
-          </div>
-        )}
+        {kinds.length > 1 && <ChipRow label="Tipo" values={kinds} value={kind} onChange={setKind} />}
 
         {placesQ.isLoading ? (
           <p className="m-0 text-sm text-muted">Carregando…</p>

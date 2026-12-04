@@ -174,7 +174,7 @@ export const GENERAL_TOPICS: GuideTopic[] = [
     title: 'Explorar',
     body: [
       'Guarde os lugares que você quer conhecer em “+ Novo lugar”: fotos, tipo, cidade, endereço, funcionamento, preço, melhor época, com quem, etiquetas, links e notas. A primeira foto é a principal; a estrela numa foto a torna principal.',
-      'Os números no topo também são filtros: Quero conhecer (todos os que você ainda não visitou), Planejados, Visitados e Todos. Dá para ver em Cards, Por cidade ou Tabela e filtrar por Tipo e Cidade.',
+      'Os números no topo também são filtros: Quero conhecer (todos os que você ainda não visitou), Planejados, Visitados e Todos. Dá para ver em Cards, Por cidade ou Tabela e filtrar por Tipo.',
       '“Agendar visita” cria um compromisso no Calendário (aparece na Mensal, Semanal e Diária) e o lugar vira Planejado. Quando você marca a visita como feita no Calendário, o lugar vira Visitado e aparece “Avaliar”. Se o dia passou sem check, o card pergunta: “Fui!” ou “Remarcar”.',
       'Depois de ir: marque “Já visitei” no lugar e ponha a nota (estrelas), o que mais gostou, se voltaria e como foi.',
       '“abrir no mapa” procura o endereço no Google Maps, ou abre o link do mapa que você colou.',
