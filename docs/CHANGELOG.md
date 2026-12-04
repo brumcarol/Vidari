@@ -159,4 +159,5 @@ Prévia aprovada: https://claude.ai/artifact/AFiKys3f7mXatiYcrmUHpQ (com os ajus
 - Calendário: as tarefas da Rotina da casa aparecem com a origem "Casa", pela regra de sempre; as de período (sem horário) entram em Manhã, Tarde ou Noite na Diária. Editar uma delas pelo Calendário muda o Catálogo também.
 - Dashboard: o bloco Casa e o número Casa contam a Rotina da casa de hoje (e as atrasadas) além das tarefas soltas da área Casa.
 - Exemplos do modo local ganharam cômodos, tarefas e um desejo da casa, marcados "(exemplo)".
-- Testes: 209 unitários/integração + 123 ponta a ponta nos 3 tamanhos.
+- Conferido com testes que a Casa segue a regra do Calendário principal: toda semana (ex.: toda quinta) → Semanal e Diária, só naquele dia; todo mês → Mensal, Semanal e Diária, no dia do mês; todo dia → só na Diária.
+- Testes: 212 unitários/integração + 126 ponta a ponta nos 3 tamanhos.

@@ -102,3 +102,48 @@ test('Casa: os exemplos aparecem no bloco Casa do Dashboard e abrem a tarefa', a
   await expect(dialog.getByRole('heading', { name: 'Limpar o fogão (exemplo)' })).toBeVisible()
   await expect(dialog.getByLabel('Cuidados')).toHaveValue(/Fogão frio/)
 })
+
+test('Casa no Calendário principal: semanal na Semanal e Diária; mensal nas 3; todo dia só na Diária', async ({ page }, info) => {
+  const today = todayBR()
+  const wd = new Date(today + 'T12:00:00Z').getUTCDay()
+  const day = Number(today.slice(8))
+  await page.goto('/casa/catalogo')
+  await page.getByRole('group', { name: 'Cômodos sugeridos' }).getByRole('button', { name: /Cozinha/ }).click()
+  await page.getByRole('button', { name: 'Criar 1 cômodo' }).click()
+  const nova = async (title: string, freq: 'Todo dia' | 'Toda semana' | 'Todo mês') => {
+    await page.getByRole('button', { name: 'Nova tarefa', exact: true }).click()
+    const d = page.getByRole('dialog')
+    await d.getByLabel('Tarefa').fill(title)
+    await d.getByRole('radio', { name: freq }).click()
+    if (freq === 'Toda semana') await d.getByRole('button', { name: WEEKDAYS[wd]!, exact: true }).click()
+    if (freq === 'Todo mês') await d.getByRole('button', { name: `dia ${day}`, exact: true }).click()
+    await d.getByRole('button', { name: 'Criar tarefa' }).click()
+    await expect(d).toHaveCount(0)
+  }
+  await nova('Semanal da casa', 'Toda semana')
+  await nova('Mensal da casa', 'Todo mês')
+  await nova('Diária da casa', 'Todo dia')
+
+  // Semanal: no dia de hoje, a semanal e a mensal; a de todo dia não
+  await page.goto('/calendario?visao=semana')
+  const col = page.getByRole('region', { name: new RegExp(`, dia ${day}$`) })
+  await expect(col.getByText('Semanal da casa')).toBeVisible()
+  await expect(col.getByText('Mensal da casa')).toBeVisible()
+  await expect(page.getByText('Diária da casa')).toHaveCount(0)
+  // na semana que vem, a semanal volta no mesmo dia da semana
+  await page.getByRole('button', { name: 'Próxima semana' }).click()
+  await expect(page.getByRole('region', { name: new RegExp(`^${['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'][wd]}`) }).getByText('Semanal da casa')).toBeVisible()
+
+  // Diária: as 3
+  await page.goto('/calendario?visao=dia')
+  const list = page.getByRole('region', { name: 'O dia em lista' })
+  for (const t of ['Semanal da casa', 'Mensal da casa', 'Diária da casa']) await expect(list.getByText(t, { exact: true })).toBeVisible()
+
+  // Mensal: só a mensal (no celular, o mês mostra só os pontinhos)
+  if (info.project.name !== 'celular') {
+    await page.goto('/calendario?visao=mes')
+    await expect(page.getByRole('button', { name: 'Mensal da casa' })).toBeVisible()
+    await expect(page.getByText('Semanal da casa')).toHaveCount(0)
+    await expect(page.getByText('Diária da casa')).toHaveCount(0)
+  }
+})

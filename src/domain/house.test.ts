@@ -67,3 +67,37 @@ describe('Casa: dia, atrasadas e contagem', () => {
     expect(item.period).toBe('noite')
   })
 })
+
+describe('Casa no Calendário principal: em quais visões aparece', () => {
+  const quinta = task(11, { frequency: 'semanal', weekdays: [4] })
+  const mensal = task(12, { frequency: 'mensal', monthDays: [10] })
+  const diaria = task(13, { frequency: 'diario', period: 'manha' })
+  const tasks = [quinta, mensal, diaria]
+  const blocks = [block(quinta, 11), block(mensal, 12), block(diaria, 13)]
+  const data = { events: [], eventLogs: [], tasks: [], taskLogs: [], routine: blocks, routineLogs: [], habits: [], habitLogs: [], houseTasks: tasks }
+  const on = (iso: string, view: 'mes' | 'semana' | 'dia') => calendarItemsOn(data, iso, view).map((i) => i.title)
+
+  it('toda quinta: na Semanal e na Diária, só às quintas (não na Mensal)', () => {
+    for (const qui of ['2026-12-03', '2026-12-10', '2026-12-17']) {
+      expect(on(qui, 'semana')).toContain('Tarefa 11')
+      expect(on(qui, 'dia')).toContain('Tarefa 11')
+      expect(on(qui, 'mes')).not.toContain('Tarefa 11')
+    }
+    expect(on('2026-12-04', 'semana')).not.toContain('Tarefa 11')
+    expect(on('2026-12-04', 'dia')).not.toContain('Tarefa 11')
+  })
+  it('todo dia 10: na Mensal, na Semanal e na Diária, só no dia 10', () => {
+    for (const v of ['mes', 'semana', 'dia'] as const) {
+      expect(on('2026-12-10', v)).toContain('Tarefa 12')
+      expect(on('2027-01-10', v)).toContain('Tarefa 12')
+      expect(on('2026-12-11', v)).not.toContain('Tarefa 12')
+    }
+  })
+  it('todo dia: só na Diária, todos os dias', () => {
+    for (const d of ['2026-12-03', '2026-12-04', '2026-12-05']) {
+      expect(on(d, 'dia')).toContain('Tarefa 13')
+      expect(on(d, 'semana')).not.toContain('Tarefa 13')
+      expect(on(d, 'mes')).not.toContain('Tarefa 13')
+    }
+  })
+})
