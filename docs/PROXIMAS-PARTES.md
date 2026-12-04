@@ -105,7 +105,7 @@ Anotados como ela pediu. Cada página: prévia visual → aprovação → implem
 - Assistir no menu: Filmes, Séries, Avaliações. Biblioteca no menu: Livros, Estante, Avaliações.
 - Estante (2º ajuste): realismo máximo, sem livros sobrepostos. Cada livro escolhe a posição: em pé, inclinado (→ ou ←, abre o espaço certo apoiado no vizinho) ou deitado (pilha; escolher quem fica em cima de quem). Textura de papel/tecido, luz arredondada, desgaste, dourado na capa dura, madeira com veios. Sugestão: opção de enviar a foto da lombada para ficar 100% real.
 
-## Pedidos de 04/12/2026 (depois da Parte 6) — ainda sem prévia aprovada
+## Pedidos de 04/12/2026 (depois da Parte 6) — ✔ FEITOS (ver CHANGELOG "Ajustes de 04/12"), MENOS a página Música (com os sons novos, escolher sons e frequências), que vem por último, com prévia própria
 - Sons novos: acampamento, fogueira, floresta, estudo, relógio; e poder escolher (adicionar) sons novos ela mesma.
 - Inspirações: as categorias (ex.: Beleza › Cabelo) NÃO têm links; só as subcategorias (ex.: Penteados) têm.
 - Avaliações guiadas de filme, série e livro com muito mais perguntas, bem guiadas; falar dos gêneros/subgêneros que mais gosta e por quê.

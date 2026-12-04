@@ -248,3 +248,18 @@ Prévia aprovada: https://claude.ai/artifact/AFiKys3f7mXatiYcrmUHpQ (com os ajus
 - Metas: novo "Dias praticando um hobby", que conta sozinho pelo diário do hobby; a meta aparece na página do hobby.
 - Banco: nenhuma migração nova (as tabelas `hobbies` e `draws` foram criadas na D59).
 - Testes: 270 unitários/integração + 186 ponta a ponta nos 3 tamanhos.
+
+## Ajustes de 04/12 ✔ (prévia aprovada: https://claude.ai/artifact/NxHig6xbLQ8qsdRNPEVMMG, com as 2 respostas dela)
+- Estilo: blocos "papel macio" no site todo; botões, abas, chips e seletores em pílula; barra de rolagem do menu mais fina; escolher cor com as prontas ou o círculo para qualquer cor (páginas, cômodos, gêneros, fases da Lua, etiquetas); o enfeite do menu agora é só a Lua (as fases, a de hoje ou nada). Chips escolhidos sempre destacados.
+- Página principal: "Personalizar" num botão só, com as abas Organizar blocos e Aparência; o Sorteio virou um dadinho; a Lua sem a %, na cor da fase. Painel da Lua: fase, signo da Lua de hoje e, para cada fase, Energia, Correspondências, Feitiços, Rituais e Banhos em etiquetas (editar, excluir e escolher a cor), e uma cor para cada fase.
+- Vela: acesa, acompanha todas as páginas no castiçal pequeno, em cima do botão de música, sem cobrir nada.
+- Rotina e página principal: as tarefas da casa na cor do cômodo. Inspirações: as categorias não têm links, só as subcategorias (as que já tinham continuam editáveis, com um aviso).
+- Gêneros: cor, "Vale para", identidade visual e vibe, música que lembra e exemplos de títulos em etiquetas; 9 perguntas guiadas para descrever o gênero; títulos ligados que abrem a página deles. Filtro Gênero › Subgênero em 2 passos em Filmes, Séries, Livros e Avaliações; Hobbies com Categoria › Subcategoria.
+- Filmes e Séries: Direção e roteiro (ou Criação), Elenco principal e Vi com em etiquetas, com sugestão dos nomes já usados, editáveis direto na página; cartão do pôster mais leve.
+- Avaliações: escrita guiada em 12 etapas (muitas perguntas), os 3 jeitos de escrever (Folha de diário, Conversa, Cartão com etiqueta) com o botãozinho para trocar, esconder perguntas, criar as suas ("+ minha pergunta") e "me lembra" em cada pergunta (música, álbum, playlist, filme, série, livro, lugar, hobby ou outro, com link). Abas "Para escrever" e "Escritas" no topo, com chips de tipo, Gênero › Subgênero, Nota, Ano e busca. Nova página Avaliações no fim de Organização (filmes, séries e livros juntos).
+- Explorar: "Fui!" e "Avaliar" abrem a avaliação guiada do lugar (12 etapas próprias), com a nota indo para o cartão; nova subpágina Explorar › Avaliações.
+- Hobbies: "Pôr no Calendário" com Só uma vez, Dias da semana, A cada N dias e Todo mês, horário e "até"; materiais em etiquetas na própria página; diário guiado (o que fez, o que aprendeu, como se sentiu, tempo, próxima coisa, foto) nos 3 jeitos de escrever.
+- Wishlist virou página (Interesses e descobertas): Casa, cada Hobby e Outros, contadores, total a comprar e busca. Mini página do item (status em chips, preço e loja, link, de onde é, editar, excluir), a mesma na Casa, nos Hobbies e na Wishlist.
+- Caixas de escrever com o visual novo (sem o quadrado rosa): avaliações, franquias, favoritos, citações e diário do hobby.
+- Banco: migração 0010 (`20261212000000_ajustes.sql`): cor, respostas e músicas dos gêneros; avaliação de lugar e links "me lembra"; tabela `preferences` (Lua, jeito de escrever, perguntas escondidas e próprias).
+
