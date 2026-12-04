@@ -6,7 +6,7 @@ import { useCollection, useUpdate } from '@/data/hooks'
 import { Button, EmptyState } from '@/design-system/components'
 import type { CalendarData } from '@/domain/calendar'
 import { HOBBY_STATUSES, type Hobby, type HobbyStatus } from '@/domain/entities'
-import { agoLabel, categoriesOf, coverOf, fmtMinutes, HOBBY_STATUS_LABELS, hobbyCounts, hobbyStatusPatch, minutesInMonth, photosInOrder } from '@/domain/hobbies'
+import { agoLabel, categoryTree, coverOf, fmtMinutes, HOBBY_STATUS_LABELS, hobbyCounts, hobbyStatusPatch, minutesInMonth, photosInOrder, splitCategory } from '@/domain/hobbies'
 import { dayMonth, todayISO } from '@/lib/format'
 import { ForeignView } from '../catalog/ForeignView'
 import { allViewOptions, type AnyView } from '../catalog/options'
@@ -43,6 +43,7 @@ export function HobbiesPage() {
   const update = useUpdate('hobbies')
   const [show, setShow] = useState<Show>('todos')
   const [category, setCategory] = useState('')
+  const [subcat, setSubcat] = useState('')
   const [creating, setCreating] = useState(false)
   const views = usePageViews('hobbies', 'hobbies', OPTIONS, DEFAULTS)
   const [picked, setPicked] = useState<HView | null>(null)
@@ -59,7 +60,10 @@ export function HobbiesPage() {
   const c = hobbyCounts(hobbies)
   const shown = hobbies
     .filter((h) => show === 'todos' || h.status === show)
-    .filter((h) => !category || h.category?.trim() === category)
+    .filter((h) => {
+      const c = splitCategory(h.category)
+      return (!category || c.cat === category) && (!subcat || c.sub === subcat)
+    })
     .sort((a, b) => ORDER[a.status] - ORDER[b.status] || (b.lastPracticed ?? '').localeCompare(a.lastPracticed ?? '') || b.position - a.position)
   const STATS: { key: Show; n: number; label: string }[] = [
     { key: 'todos', n: c.todos, label: 'Todos' },
@@ -68,7 +72,8 @@ export function HobbiesPage() {
     { key: 'pausado', n: c.pausado, label: 'Pausados' },
   ]
   const setStatus = (h: Hobby, s: HobbyStatus) => update.mutate({ id: h.id, patch: hobbyStatusPatch(h, s, today) })
-  const cats = categoriesOf(hobbies)
+  const cats = categoryTree(hobbies)
+  const subs = cats.find((x) => x.cat === category)?.subs ?? []
 
   return (
     <>
@@ -87,8 +92,16 @@ export function HobbiesPage() {
           </div>
         </div>
         {cats.length > 0 && (
-          <div className="flex flex-wrap items-center gap-3">
-            <FilterSelect label="Categoria" value={category} onChange={setCategory} options={cats.map((x) => ({ value: x, label: x }))} />
+          <div className="flex flex-wrap items-center gap-2">
+            <FilterSelect label="Categoria" value={category} onChange={(v) => (setCategory(v), setSubcat(''))} options={cats.map((x) => ({ value: x.cat, label: x.cat }))} />
+            {subs.length > 0 && (
+              <>
+                <span className="text-muted" aria-hidden="true">
+                  ›
+                </span>
+                <FilterSelect label="Subcategoria" value={subcat} onChange={setSubcat} options={subs.map((x) => ({ value: x, label: x }))} />
+              </>
+            )}
           </div>
         )}
 

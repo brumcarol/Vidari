@@ -5,10 +5,10 @@ import { useCollection } from '@/data/hooks'
 import { EmptyState, Button } from '@/design-system/components'
 import type { Book, Review } from '@/domain/entities'
 import { booksToReview } from '@/domain/books'
-import { familyIds, topGenres } from '@/domain/genres'
+import { familyIds } from '@/domain/genres'
 import { dayMonth, todayISO } from '@/lib/format'
 import { PageHeader } from '../common/PageHeader'
-import { FilterSelect, Poster, Stars } from '../watch/parts'
+import { FilterSelect, Poster, Stars, GenreFilter, genreFilterId, NO_GENRE, type GenreFilterValue } from '../watch/parts'
 import { endedLabel } from '../watch/ReviewsPage'
 import { ReviewWriter, type WriterTarget } from '../watch/ReviewWriter'
 
@@ -24,7 +24,8 @@ export function BookReviewsPage() {
   const reviews = (rq.data ?? EMPTY).filter((r) => r.targetType === 'livro')
   const [stars, setStars] = useState('')
   const [year, setYear] = useState('')
-  const [genre, setGenre] = useState('')
+  const [genreF, setGenreF] = useState<GenreFilterValue>(NO_GENRE)
+  const genre = genreFilterId(genreF)
   const [search, setSearch] = useState('')
   const [writer, setWriter] = useState<WriterTarget | null>(null)
 
@@ -49,7 +50,7 @@ export function BookReviewsPage() {
         <div className="page-toolbar">
           <FilterSelect label="Nota" value={stars} onChange={setStars} options={[5, 4, 3, 2, 1].map((n) => ({ value: String(n), label: n === 5 ? '5 estrelas' : `${n} ou mais` }))} />
           {years.length > 0 && <FilterSelect label="Ano" value={year} onChange={setYear} options={years.map((y) => ({ value: y, label: y }))} />}
-          <FilterSelect label="Gênero" value={genre} onChange={setGenre} options={topGenres(genres).filter((g) => g.appliesTo.includes('livro')).map((g) => ({ value: g.id, label: g.name }))} />
+          <GenreFilter genres={genres} kind={'livro'} value={genreF} onChange={setGenreF} />
           <label className="inspo-search ml-auto">
             <Search className="h-4 w-4 text-muted" aria-hidden />
             <input type="search" aria-label="Buscar nas reviews" placeholder="Buscar nas reviews" value={search} onChange={(e) => setSearch(e.target.value)} />

@@ -1,11 +1,11 @@
 import { useRef, useState } from 'react'
 import { Link } from '@tanstack/react-router'
 import { CalendarPlus, ImagePlus, Pencil } from 'lucide-react'
-import { Button, Dialog, TextField } from '@/design-system/components'
+import { Button, Dialog, TagInput, TextField } from '@/design-system/components'
 import { useCollection, useInsert, useRemove, useUpdate } from '@/data/hooks'
 import { deletePhoto, MediaError, uploadPhoto } from '@/data/media'
 import { HOBBY_STATUSES, type Hobby, type HobbyLink, type HobbyLog, type HobbyPhoto, type HobbyStatus } from '@/domain/entities'
-import { agoLabel, coverOf, fmtMinutes, HOBBY_STATUS_LABELS, hobbyStatusPatch, hobbyWishArea, logPractice, logsInOrder, minutesInMonth, photosInOrder, removePractice } from '@/domain/hobbies'
+import { agoLabel, coverOf, fmtMinutes, HOBBY_STATUS_LABELS, hobbyStatusPatch, hobbyWishArea, logPractice, logsInOrder, materialsOf, materialsToText, minutesInMonth, photosInOrder, removePractice } from '@/domain/hobbies'
 import { PILLARS } from '@/domain/pillars'
 import { dayMonth, todayISO, weekdayOfISO } from '@/lib/format'
 import { newId } from '@/lib/id'
@@ -66,8 +66,7 @@ export function HobbyPage({ hobby, onBack }: { hobby: Hobby; onBack: () => void 
         <div className="flex min-w-0 flex-col gap-5">
           <Journal hobby={hobby} patch={patch} today={today} />
           <section className="card flex flex-col gap-2" aria-label="Materiais">
-            <span className="lab">Materiais</span>
-            {hobby.materials ? <p className="m-0 whitespace-pre-line text-sm">{hobby.materials}</p> : <p className="m-0 text-sm text-muted">O que você usa (ex.: bloco A5, aquarela 24 cores). Anote em “Editar informações”.</p>}
+            <TagInput label="Materiais" values={materialsOf(hobby.materials)} onChange={(v) => patch({ materials: materialsToText(v) })} max={80} maxLength={200} placeholder="+ material e Enter" />
           </section>
           <Wishlist hobby={hobby} />
         </div>

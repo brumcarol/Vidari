@@ -6,7 +6,7 @@ import { useCollection, useUpdate } from '@/data/hooks'
 import { Button, EmptyState } from '@/design-system/components'
 import type { CalendarData } from '@/domain/calendar'
 import { TITLE_STATUSES, type Genre, type Title, type TitleKind, type TitleStatus } from '@/domain/entities'
-import { familyIds, genrePair, topGenres } from '@/domain/genres'
+import { familyIds, genrePair } from '@/domain/genres'
 import { episodeProgress, platformsOf, statusLabel, statusPatch, titleCounts, TITLE_KIND_LABELS } from '@/domain/watch'
 import { todayISO } from '@/lib/format'
 import { PageHeader } from '../common/PageHeader'
@@ -16,7 +16,7 @@ import { allViewOptions, type AnyView } from '../catalog/options'
 import { usePageViews, ViewsMenu, ViewTabs } from '../common/PageViews'
 import { DrawButton } from '../draw/DrawDialog'
 import { FranchisePage } from './FranchisePage'
-import { FilterSelect, Poster, Stars } from './parts'
+import { FilterSelect, Poster, Stars, GenreFilter, genreFilterId, NO_GENRE, type GenreFilterValue } from './parts'
 import { StatusTag } from './StatusTag'
 import { TitleDialog } from './TitleDialog'
 import { TitlePage } from './TitlePage'
@@ -48,7 +48,8 @@ export function WatchListPage({ kind }: { kind: TitleKind }) {
   const franchises = useCollection('franchises').data ?? EMPTY
   const update = useUpdate('titles')
   const [show, setShow] = useState<Show>('todos')
-  const [genre, setGenre] = useState('')
+  const [genreF, setGenreF] = useState<GenreFilterValue>(NO_GENRE)
+  const genre = genreFilterId(genreF)
   const [platform, setPlatform] = useState('')
   const [creating, setCreating] = useState(false)
   const views = usePageViews(pageKey, 'titles', OPTIONS, DEFAULTS)
@@ -102,7 +103,7 @@ export function WatchListPage({ kind }: { kind: TitleKind }) {
         </div>
         {titles.length > 0 && (
           <div className="flex flex-wrap items-center gap-3">
-            <FilterSelect label="Gênero" value={genre} onChange={setGenre} options={topGenres(genres).filter((g) => g.appliesTo.includes(kind)).map((g) => ({ value: g.id, label: g.name }))} />
+            <GenreFilter genres={genres} kind={kind} value={genreF} onChange={setGenreF} />
             {platformsOf(titles).length > 0 && <FilterSelect label="Plataforma" value={platform} onChange={setPlatform} options={platformsOf(titles).map((p) => ({ value: p, label: p }))} />}
             {kindFranchises.length > 0 && (
               <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Franquias">

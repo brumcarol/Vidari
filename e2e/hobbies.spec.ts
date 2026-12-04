@@ -8,9 +8,13 @@ async function newHobby(page: Page, name: string, status = 'quero') {
   await page.getByRole('button', { name: 'Novo hobby' }).click()
   const d = page.getByRole('dialog')
   await d.getByLabel('Nome do hobby').fill(name)
-  await d.getByLabel('Categoria').fill('Arte · aquarela')
+  await d.getByLabel('Categoria', { exact: true }).fill('Arte')
+  await d.getByLabel('Subcategoria', { exact: true }).fill('aquarela')
   await d.getByLabel('Status').selectOption(status)
-  await d.getByLabel('Materiais').fill('bloco A5 e aquarela')
+  await d.getByRole('textbox', { name: 'Materiais' }).fill('bloco A5')
+  await page.keyboard.press('Enter')
+  await d.getByRole('textbox', { name: 'Materiais' }).fill('aquarela 24 cores')
+  await page.keyboard.press('Enter')
   await d.getByRole('button', { name: 'Criar hobby' }).click()
   await expect(page.getByRole('heading', { level: 1, name })).toBeVisible()
 }
@@ -18,6 +22,14 @@ async function newHobby(page: Page, name: string, status = 'quero') {
 test('Hobbies: criar, diário, fotos com legenda e capa, wishlist, links, Calendário e meta', async ({ page }) => {
   await newHobby(page, 'Desenho')
   await expect(page.getByLabel('Status')).toHaveValue('quero')
+  // materiais em etiquetas, editáveis direto na página
+  const mats = page.getByRole('region', { name: 'Materiais' })
+  await expect(mats.getByText('aquarela 24 cores', { exact: true })).toBeVisible()
+  await mats.getByRole('button', { name: 'Tirar bloco A5' }).click()
+  await mats.getByRole('textbox', { name: 'Materiais' }).fill('pincel 6')
+  await page.keyboard.press('Enter')
+  await expect(mats.getByText('pincel 6', { exact: true })).toBeVisible()
+  await expect(mats.getByText('bloco A5', { exact: true })).toHaveCount(0)
 
   // diário: anotar passa para Praticando
   await page.getByLabel('Minutos de prática').fill('90')

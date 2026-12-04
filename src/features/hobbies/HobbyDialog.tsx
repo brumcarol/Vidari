@@ -1,9 +1,9 @@
 import { useRef, useState } from 'react'
-import { Button, Dialog, SelectField, TextArea, TextField } from '@/design-system/components'
+import { Button, Dialog, SelectField, TagInput, TextArea, TextField } from '@/design-system/components'
 import { useCollection, useInsert, useRemove, useUpdate } from '@/data/hooks'
 import { deletePhoto } from '@/data/media'
 import { HOBBY_STATUSES, type Hobby, type HobbyStatus } from '@/domain/entities'
-import { categoriesOf, HOBBY_STATUS_LABELS, hobbyStatusPatch } from '@/domain/hobbies'
+import { categoryTree, HOBBY_STATUS_LABELS, hobbyStatusPatch, materialsOf, materialsToText, splitCategory } from '@/domain/hobbies'
 import { PILLAR_KEYS, PILLARS, type PillarKey } from '@/domain/pillars'
 import { todayISO } from '@/lib/format'
 import { PosterField } from '../watch/parts'
@@ -19,17 +19,19 @@ export function HobbyDialog({ hobby, open, onOpenChange, onCreated }: { hobby: H
 
 function Form({ hobby, onDone, onCreated }: { hobby: Hobby | null; onDone: () => void; onCreated?: (id: string) => void }) {
   const all = useCollection('hobbies').data ?? []
+  const tree = categoryTree(all)
   const insert = useInsert('hobbies')
   const update = useUpdate('hobbies')
   const remove = useRemove('hobbies')
   const uploaded = useRef<string[]>([])
   const [name, setName] = useState(hobby?.name ?? '')
-  const [category, setCategory] = useState(hobby?.category ?? '')
+  const [category, setCategory] = useState(splitCategory(hobby?.category).cat)
+  const [subcat, setSubcat] = useState(splitCategory(hobby?.category).sub)
   const [status, setStatus] = useState<HobbyStatus>(hobby?.status ?? 'quero')
   const [pillar, setPillar] = useState<string>(hobby?.pillar ?? '')
   const [cover, setCover] = useState<string | null>(hobby?.cover ?? null)
   const [description, setDescription] = useState(hobby?.description ?? '')
-  const [materials, setMaterials] = useState(hobby?.materials ?? '')
+  const [materials, setMaterials] = useState<string[]>(materialsOf(hobby?.materials))
   const [startedOn, setStartedOn] = useState(hobby?.startedOn ?? '')
   const [error, setError] = useState<string | null>(null)
 
@@ -44,12 +46,12 @@ function Form({ hobby, onDone, onCreated }: { hobby: Hobby | null; onDone: () =>
     const dates = hobbyStatusPatch({ startedOn: startedOn || null }, status, todayISO())
     const data = {
       name: n,
-      category: category.trim() || null,
+      category: [category.trim(), subcat.trim()].filter(Boolean).join(' · ') || null,
       status,
       pillar: (pillar || null) as PillarKey | null,
       cover,
       description: description.trim() || null,
-      materials: materials.trim() || null,
+      materials: materialsToText(materials),
       startedOn: dates.startedOn ?? (startedOn || null),
     }
     // a capa enviada aqui é só dela; uma foto da galeria escolhida como capa não é apagada
@@ -63,18 +65,24 @@ function Form({ hobby, onDone, onCreated }: { hobby: Hobby | null; onDone: () =>
     <form onSubmit={submit} className="flex flex-col gap-3">
       <TextField label="Nome do hobby" value={name} onChange={(e) => setName(e.target.value)} maxLength={120} autoFocus={!hobby} required placeholder="ex.: Desenho" />
       <div className="grid grid-cols-2 gap-3">
-        <TextField label="Categoria" value={category} onChange={(e) => setCategory(e.target.value)} maxLength={80} list="hobby-categories" placeholder="ex.: Arte · aquarela" />
+        <TextField label="Categoria" value={category} onChange={(e) => setCategory(e.target.value)} maxLength={40} list="hobby-categories" placeholder="ex.: Arte" />
+        <TextField label="Subcategoria" value={subcat} onChange={(e) => setSubcat(e.target.value)} maxLength={39} list="hobby-subcategories" placeholder="ex.: aquarela" disabled={!category.trim()} />
         <SelectField label="Status" value={status} onChange={(e) => setStatus(e.target.value as HobbyStatus)} options={HOBBY_STATUSES.map((s) => ({ value: s, label: HOBBY_STATUS_LABELS[s] }))} />
         <SelectField label="Pilar" value={pillar} onChange={(e) => setPillar(e.target.value)} options={[{ value: '', label: 'Sem pilar' }, ...PILLAR_KEYS.map((k) => ({ value: k, label: PILLARS[k].name }))]} />
         <TextField label="Comecei em" type="date" value={startedOn} onChange={(e) => setStartedOn(e.target.value)} />
       </div>
       <datalist id="hobby-categories">
-        {categoriesOf(all).map((c) => (
+        {tree.map((c) => (
+          <option key={c.cat} value={c.cat} />
+        ))}
+      </datalist>
+      <datalist id="hobby-subcategories">
+        {(tree.find((c) => c.cat === category.trim())?.subs ?? []).map((c) => (
           <option key={c} value={c} />
         ))}
       </datalist>
       <TextArea label="Descrição" value={description} onChange={(e) => setDescription(e.target.value)} maxLength={4000} placeholder="O que é, do que você gosta nele…" />
-      <TextArea label="Materiais" value={materials} onChange={(e) => setMaterials(e.target.value)} maxLength={4000} placeholder="ex.: bloco A5 300 g · aquarela 24 cores · pincéis 2, 6 e 10" />
+      <TagInput label="Materiais" values={materials} onChange={setMaterials} max={80} maxLength={200} placeholder="ex.: bloco A5 300 g e Enter" />
       <PosterField label="Foto de capa" value={cover} onChange={setCover} folder="hobbies" onUploaded={(r) => uploaded.current.push(r)} />
       <p className="m-0 -mt-1 text-xs text-muted">Opcional. Sem capa, o card mostra a foto mais nova do que você fez.</p>
       {error && (

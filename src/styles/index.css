@@ -1533,3 +1533,14 @@ button.tag-chip-text:hover { text-decoration: underline; }
 .moon-row dd { margin: 0; display: flex; flex-direction: column; gap: .5rem; }
 .moon-edit { display: flex; flex-direction: column; gap: .6rem; padding: .75rem; border-radius: 14px; background: var(--v-surface-2); }
 .moon-strip[style*='--c'] { box-shadow: 0 0 0 1px color-mix(in srgb, var(--c) 45%, var(--v-line)); }
+/* Gêneros: cor própria, etiquetas e respostas */
+.genre-card[style*='--gc'] { background: linear-gradient(150deg, var(--gc), color-mix(in srgb, var(--gc) 45%, #000)); }
+.genre-dot { width: .8rem; height: .8rem; border-radius: 50%; background: var(--p); flex: none; }
+.link-chip { display: inline-flex; align-items: center; gap: .35rem; min-height: 1.625rem; padding: 0 .65rem; border: 0; border-radius: 999px; background: color-mix(in srgb, var(--v-brand) 10%, var(--v-surface)); color: var(--v-ink); font: 500 .75rem var(--font-body); cursor: pointer; }
+.link-chip em { font-style: normal; font-weight: 700; color: var(--v-brand); }
+.link-chip:hover { background: color-mix(in srgb, var(--v-brand) 16%, var(--v-surface)); }
+.genre-questions summary { cursor: pointer; font-weight: 600; font-size: .875rem; color: var(--v-brand); }
+.genre-answers { display: grid; gap: .75rem; margin: 0; grid-template-columns: repeat(auto-fill, minmax(min(100%, 16rem), 1fr)); }
+.genre-answers dt { font: 600 1rem/1.2 var(--font-display); }
+.genre-answers dd { margin: .2rem 0 0; font-size: .8125rem; color: var(--v-muted); white-space: pre-line; }
+.genre-filter { display: inline-flex; flex-wrap: wrap; align-items: center; gap: .4rem; }

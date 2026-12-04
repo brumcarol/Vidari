@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Book, Genre, Hobby, Title } from './entities'
-import { coverOf, fmtMinutes, hobbyCounts, logPractice, minutesInMonth, photosInOrder, removePractice } from './hobbies'
+import { categoryTree, coverOf, splitCategory, fmtMinutes, hobbyCounts, logPractice, minutesInMonth, photosInOrder, removePractice } from './hobbies'
 import { drawCards, drawPool, pickCard } from './draw'
 
 const base = { createdAt: '2026-12-01T00:00:00Z', updatedAt: '2026-12-01T00:00:00Z', position: 0 }
@@ -71,5 +71,16 @@ describe('sorteio', () => {
     expect(cards.find((c) => c.type === 'livro')!.info).toBe('Livro · Suspense · 320 páginas')
     expect(pickCard(['a', 'b', 'c'], 0.99)).toBe('c')
     expect(pickCard([], 0.5)).toBeNull()
+  })
+})
+
+describe('categoria e subcategoria', () => {
+  it('separa e monta a árvore', () => {
+    expect(splitCategory('Arte · aquarela')).toEqual({ cat: 'Arte', sub: 'aquarela' })
+    expect(splitCategory('Música')).toEqual({ cat: 'Música', sub: '' })
+    expect(categoryTree([{ category: 'Arte · aquarela' }, { category: 'Arte › bordado' }, { category: 'Música' }, { category: null }])).toEqual([
+      { cat: 'Arte', subs: ['aquarela', 'bordado'] },
+      { cat: 'Música', subs: [] },
+    ])
   })
 })

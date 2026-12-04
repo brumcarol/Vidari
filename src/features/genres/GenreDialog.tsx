@@ -1,9 +1,9 @@
 import { useRef, useState } from 'react'
-import { Button, Dialog, SelectField, TextArea, TextField } from '@/design-system/components'
+import { Button, ColorField, Dialog, SelectField, TagInput, tagsFromText, tagsToText, TextArea, TextField } from '@/design-system/components'
 import { useCollection, useInsert, useRemove, useUpdate } from '@/data/hooks'
 import { deletePhoto } from '@/data/media'
 import { MEDIA_KIND_LABELS, MEDIA_KINDS, type Genre, type MediaKind } from '@/domain/entities'
-import { topGenres } from '@/domain/genres'
+import { GENRE_QUESTIONS, topGenres } from '@/domain/genres'
 import { PhotoField } from '../explore/PhotoField'
 
 export type GenreDraft = { parentId: string | null }
@@ -30,11 +30,15 @@ function Form({ genre, parentId: initialParent, onDone }: { genre: Genre | null;
   const [parentId, setParentId] = useState(initialParent ?? '')
   const [applies, setApplies] = useState<MediaKind[]>(genre?.appliesTo ?? parent?.appliesTo ?? [...MEDIA_KINDS])
   const [description, setDescription] = useState(genre?.description ?? '')
-  const [vibe, setVibe] = useState((genre?.vibe ?? []).join(', '))
-  const [examples, setExamples] = useState(genre?.examples ?? '')
+  const [vibe, setVibe] = useState<string[]>(genre?.vibe ?? [])
+  const [music, setMusic] = useState<string[]>(genre?.music ?? [])
+  const [examples, setExamples] = useState<string[]>(tagsFromText(genre?.examples))
+  const [color, setColor] = useState<string | null>(genre?.color ?? null)
+  const [answers, setAnswers] = useState<Record<string, string>>(genre?.answers ?? {})
   const [refs, setRefs] = useState<string[]>(genre?.refs ?? [])
   const [error, setError] = useState<string | null>(null)
   const hasSubs = !!genre && all.some((g) => g.parentId === genre.id)
+  const isSubForm = !!parentId
   const parents = topGenres(all).filter((g) => g.id !== genre?.id)
 
   const submit = (e: React.FormEvent) => {
@@ -47,13 +51,16 @@ function Form({ genre, parentId: initialParent, onDone }: { genre: Genre | null;
       parentId: parentId || null,
       appliesTo: applies,
       description: description.trim() || null,
-      vibe: [...new Set(vibe.split(',').map((v) => v.trim()).filter(Boolean))].slice(0, 40),
-      examples: examples.trim() || null,
+      vibe: vibe.slice(0, 40),
+      music: music.slice(0, 40),
+      examples: tagsToText(examples),
+      color,
+      answers: Object.fromEntries(Object.entries(answers).map(([k, v]) => [k, v.trim()]).filter(([, v]) => v)),
       refs,
     }
     for (const r of genre?.refs ?? []) if (!refs.includes(r)) void deletePhoto(r)
     if (genre) update.mutate({ id: genre.id, patch: data })
-    else insert.mutate({ ...data, answers: {}, music: [], favorite: false, position: Date.now() })
+    else insert.mutate({ ...data, favorite: false, position: Date.now() })
     onDone()
   }
 
@@ -63,17 +70,32 @@ function Form({ genre, parentId: initialParent, onDone }: { genre: Genre | null;
       {!hasSubs && (
         <SelectField label="É subgênero de" value={parentId} onChange={(e) => setParentId(e.target.value)} options={[{ value: '', label: 'Nenhum (é um gênero principal)' }, ...parents.map((g) => ({ value: g.id, label: g.name }))]} />
       )}
-      <fieldset className="m-0 flex flex-wrap items-center gap-3 border-0 p-0">
-        <legend className="field-label mb-1">Vale para</legend>
-        {MEDIA_KINDS.map((k) => (
-          <label key={k} className="flex items-center gap-1.5 text-sm">
-            <input type="checkbox" checked={applies.includes(k)} onChange={(e) => setApplies(e.target.checked ? [...applies, k] : applies.filter((x) => x !== k))} /> {MEDIA_KIND_LABELS[k]}
-          </label>
-        ))}
-      </fieldset>
+      <div className="flex flex-col gap-1.5" role="group" aria-label="Vale para">
+        <span className="field-label">Vale para</span>
+        <div className="flex flex-wrap gap-1.5">
+          {MEDIA_KINDS.map((k) => (
+            <button key={k} type="button" className="chip" aria-pressed={applies.includes(k)} onClick={() => setApplies(applies.includes(k) ? applies.filter((x) => x !== k) : [...applies, k])}>
+              {MEDIA_KIND_LABELS[k]}
+            </button>
+          ))}
+        </div>
+      </div>
+      <div className="flex flex-col gap-1.5">
+        <span className="field-label">Cor</span>
+        <ColorField label={`Cor de ${name || 'gênero'}`} value={color} onChange={setColor} allowNone noneLabel={isSubForm ? 'A cor do gênero principal' : 'Cor automática'} />
+      </div>
       <TextArea label="Descrição" value={description} onChange={(e) => setDescription(e.target.value)} maxLength={4000} placeholder="Do que se trata, com as suas palavras." />
-      <TextField label="A vibe" value={vibe} onChange={(e) => setVibe(e.target.value)} hint="Palavras separadas por vírgula, ex.: narrador não confiável, reviravolta, clima frio" />
-      <TextArea label="Exemplos de títulos da vibe" value={examples} onChange={(e) => setExamples(e.target.value)} maxLength={4000} placeholder="Filmes, séries e livros, mesmo os que você ainda não viu." />
+      <TagInput label="Identidade visual e vibe" values={vibe} onChange={setVibe} max={40} maxLength={60} placeholder="ex.: velas, tweed, e Enter" />
+      <TagInput label="Música que lembra" values={music} onChange={setMusic} max={40} maxLength={200} placeholder="música, álbum, artista e Enter" />
+      <TagInput label="Exemplos de títulos da vibe" values={examples} onChange={setExamples} max={60} placeholder="filme, série ou livro e Enter" />
+      <details className="genre-questions" open={Object.keys(answers).length > 0 || undefined}>
+        <summary>Perguntas para descrever {isSubForm ? 'o subgênero' : 'o gênero'}</summary>
+        <div className="flex flex-col gap-2.5 pt-2">
+          {GENRE_QUESTIONS.map((q) => (
+            <TextArea key={q.id} label={q.q} value={answers[q.id] ?? ''} rows={2} maxLength={2000} onChange={(e) => setAnswers({ ...answers, [q.id]: e.target.value })} />
+          ))}
+        </div>
+      </details>
       <PhotoField label="Referências visuais" value={refs} onChange={setRefs} folder="generos" onUploaded={(r) => uploaded.current.push(r)} />
       {error && (
         <p role="alert" className="m-0 text-sm text-[color:var(--v-status-atrasado)]">

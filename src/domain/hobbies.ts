@@ -65,3 +65,25 @@ export const categoriesOf = (hobbies: Pick<Hobby, 'category'>[]) => [...new Set(
 
 /** Itens da Wishlist ligados a um hobby guardam a área "h:<id do hobby>". */
 export const hobbyWishArea = (hobbyId: string) => `h:${hobbyId}`
+
+/** "Arte · aquarela" → categoria "Arte", subcategoria "aquarela" (também aceita "›" e "/"). */
+export function splitCategory(c: string | null | undefined): { cat: string; sub: string } {
+  const [cat = '', ...rest] = (c ?? '').split(/\s*[·›/]\s*/)
+  return { cat: cat.trim(), sub: rest.join(' · ').trim() }
+}
+/** As categorias e, para cada uma, as subcategorias usadas. */
+export function categoryTree(hobbies: Pick<Hobby, 'category'>[]): { cat: string; subs: string[] }[] {
+  const map = new Map<string, Set<string>>()
+  for (const h of hobbies) {
+    const { cat, sub } = splitCategory(h.category)
+    if (!cat) continue
+    if (!map.has(cat)) map.set(cat, new Set())
+    if (sub) map.get(cat)!.add(sub)
+  }
+  const cmp = (a: string, b: string) => a.localeCompare(b, 'pt-BR')
+  return [...map.entries()].map(([cat, subs]) => ({ cat, subs: [...subs].sort(cmp) })).sort((a, b) => cmp(a.cat, b.cat))
+}
+
+/** Materiais como etiquetas: guardados no texto separados por " · " (vírgula fica dentro do material, ex.: "pincéis 2, 6 e 10"). */
+export const materialsOf = (s: string | null | undefined) => (s ?? '').split(/\s*·\s*|\n|;/).map((x) => x.trim()).filter(Boolean)
+export const materialsToText = (v: string[]) => (v.length ? v.join(' · ') : null)

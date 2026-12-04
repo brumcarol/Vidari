@@ -7,7 +7,7 @@ import { Button, EmptyState } from '@/design-system/components'
 import type { CalendarData } from '@/domain/calendar'
 import { BOOK_MEDIA, BOOK_STATUSES, type Book, type BookStatus, type Genre } from '@/domain/entities'
 import { BOOK_MEDIA_LABELS, BOOK_STATUS_LABELS, bookCounts, bookStatusPatch, pagesADay, readingPct } from '@/domain/books'
-import { familyIds, genrePair, topGenres } from '@/domain/genres'
+import { familyIds, genrePair } from '@/domain/genres'
 import { dayMonth, todayISO } from '@/lib/format'
 import { DrawButton } from '../draw/DrawDialog'
 import { PageHeader } from '../common/PageHeader'
@@ -15,7 +15,7 @@ import { StatStrip } from '../common/StatStrip'
 import { ForeignView } from '../catalog/ForeignView'
 import { allViewOptions, type AnyView } from '../catalog/options'
 import { usePageViews, ViewsMenu, ViewTabs } from '../common/PageViews'
-import { FilterSelect, Poster, Stars } from '../watch/parts'
+import { FilterSelect, Poster, Stars, GenreFilter, genreFilterId, NO_GENRE, type GenreFilterValue } from '../watch/parts'
 import { BookDialog } from './BookDialog'
 import { BookPage } from './BookPage'
 
@@ -56,7 +56,8 @@ export function BooksPage() {
   const genres = useCollection('genres').data ?? EMPTY
   const update = useUpdate('books')
   const [show, setShow] = useState<Show>('todos')
-  const [genre, setGenre] = useState('')
+  const [genreF, setGenreF] = useState<GenreFilterValue>(NO_GENRE)
+  const genre = genreFilterId(genreF)
   const [media, setMedia] = useState('')
   const [creating, setCreating] = useState(false)
   const views = usePageViews('biblioteca-livros', 'books', OPTIONS, DEFAULTS)
@@ -106,7 +107,7 @@ export function BooksPage() {
         </div>
         {books.length > 0 && (
           <div className="flex flex-wrap items-center gap-3">
-            <FilterSelect label="Gênero" value={genre} onChange={setGenre} options={topGenres(genres).filter((g) => g.appliesTo.includes('livro')).map((g) => ({ value: g.id, label: g.name }))} />
+            <GenreFilter genres={genres} kind={'livro'} value={genreF} onChange={setGenreF} />
             <FilterSelect label="Tipo" value={media} onChange={setMedia} options={BOOK_MEDIA.map((m) => ({ value: m, label: BOOK_MEDIA_LABELS[m] }))} />
             {view === 'table' && <ColumnsMenu cols={cols} onChange={(c) => views.setOptions('table', { cols: c })} />}
           </div>

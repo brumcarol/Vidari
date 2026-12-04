@@ -149,3 +149,28 @@ export function FilterSelect({ label, value, options, onChange }: { label: strin
     </label>
   )
 }
+
+export type GenreFilterValue = { genre: string; sub: string }
+export const NO_GENRE: GenreFilterValue = { genre: '', sub: '' }
+/** O id que vale no filtro: o subgênero, se escolhido; senão o gênero (com todos os subgêneros). */
+export const genreFilterId = (v: GenreFilterValue) => v.sub || v.genre
+
+/** Filtro em 2 passos: escolhe o gênero e, se ele tiver subgêneros, aparece a escolha do subgênero. */
+export function GenreFilter({ genres, kind, value, onChange }: { genres: Genre[]; kind?: MediaKind | MediaKind[]; value: GenreFilterValue; onChange: (v: GenreFilterValue) => void }) {
+  const kinds = kind ? (Array.isArray(kind) ? kind : [kind]) : null
+  const tops = topGenres(genres).filter((g) => !kinds || g.appliesTo.some((k) => kinds.includes(k)))
+  const subs = value.genre ? subsOf(genres, value.genre) : []
+  return (
+    <span className="genre-filter">
+      <FilterSelect label="Gênero" value={value.genre} onChange={(g) => onChange({ genre: g, sub: '' })} options={tops.map((g) => ({ value: g.id, label: g.name }))} />
+      {subs.length > 0 && (
+        <>
+          <span className="text-muted" aria-hidden="true">
+            ›
+          </span>
+          <FilterSelect label="Subgênero" value={value.sub} onChange={(s) => onChange({ ...value, sub: s })} options={subs.map((g) => ({ value: g.id, label: g.name }))} />
+        </>
+      )}
+    </span>
+  )
+}

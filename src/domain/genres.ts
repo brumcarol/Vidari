@@ -104,3 +104,24 @@ export const STARTER_GENRES: { name: string; applies: string; subs: string[] }[]
 ]
 
 export const appliesFromCode = (code: string): MediaKind[] => [...(code.includes('f') ? ['filme' as const] : []), ...(code.includes('s') ? ['serie' as const] : []), ...(code.includes('l') ? ['livro' as const] : [])]
+
+/** Perguntas guiadas para descrever um gênero ou subgênero (as respostas ficam em `answers`). */
+export const GENRE_QUESTIONS: { id: string; q: string }[] = [
+  { id: 'explicar', q: 'Como você explicaria este gênero para alguém?' },
+  { id: 'sentimento', q: 'Qual sentimento ele te dá?' },
+  { id: 'estetica', q: 'Que cores, lugares e roupas lembram ele?' },
+  { id: 'sentidos', q: 'Que cheiro, estação do ano e hora do dia?' },
+  { id: 'essencial', q: 'Quais elementos não podem faltar?' },
+  { id: 'nao-gosto', q: 'O que você não gosta nele?' },
+  { id: 'primeiro', q: 'Qual foi o primeiro que você viu ou leu?' },
+  { id: 'humor', q: 'Para qual humor ele é bom?' },
+  { id: 'diferenca', q: 'Como ele se diferencia dos parecidos?' },
+]
+
+/** Cor do gênero: a escolhida, senão a do gênero principal, senão uma cor calma a partir do nome. */
+export function genreColor(all: Genre[], g: Genre): string {
+  if (g.color) return g.color
+  const parent = g.parentId ? all.find((x) => x.id === g.parentId) : null
+  if (parent?.color) return parent.color
+  return `oklch(.55 .09 ${genreHue(parent?.name ?? g.name)})`
+}

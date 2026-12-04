@@ -4,11 +4,11 @@ import { pageByKey } from '@/config/navigation'
 import { useCollection } from '@/data/hooks'
 import { Button, EmptyState } from '@/design-system/components'
 import type { Review, Title } from '@/domain/entities'
-import { familyIds, topGenres } from '@/domain/genres'
+import { familyIds } from '@/domain/genres'
 import { reviewLabel, toWrite, type ToWrite } from '@/domain/watch'
 import { dayMonth, todayISO, addDaysISO } from '@/lib/format'
 import { PageHeader } from '../common/PageHeader'
-import { FilterSelect, Poster, Stars } from './parts'
+import { FilterSelect, Poster, Stars, GenreFilter, genreFilterId, NO_GENRE, type GenreFilterValue } from './parts'
 import { ReviewWriter, type WriterTarget } from './ReviewWriter'
 
 type Kind = 'tudo' | 'filme' | 'serie'
@@ -36,7 +36,8 @@ export function ReviewsPage() {
   const [kind, setKind] = useState<Kind>('tudo')
   const [stars, setStars] = useState('')
   const [year, setYear] = useState('')
-  const [genre, setGenre] = useState('')
+  const [genreF, setGenreF] = useState<GenreFilterValue>(NO_GENRE)
+  const genre = genreFilterId(genreF)
   const [search, setSearch] = useState('')
   const [writer, setWriter] = useState<WriterTarget | null>(null)
 
@@ -84,7 +85,7 @@ export function ReviewsPage() {
           </div>
           <FilterSelect label="Nota" value={stars} onChange={setStars} options={[5, 4, 3, 2, 1].map((n) => ({ value: String(n), label: n === 5 ? '5 estrelas' : `${n} ou mais` }))} />
           {years.length > 0 && <FilterSelect label="Ano" value={year} onChange={setYear} options={years.map((y) => ({ value: y, label: y }))} />}
-          <FilterSelect label="Gênero" value={genre} onChange={setGenre} options={topGenres(genres).map((g) => ({ value: g.id, label: g.name }))} />
+          <GenreFilter genres={genres} kind={['filme', 'serie']} value={genreF} onChange={setGenreF} />
           <label className="inspo-search ml-auto">
             <Search className="h-4 w-4 text-muted" aria-hidden />
             <input type="search" aria-label="Buscar nas reviews" placeholder="Buscar nas reviews" value={search} onChange={(e) => setSearch(e.target.value)} />

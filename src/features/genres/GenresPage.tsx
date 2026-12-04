@@ -6,7 +6,8 @@ import { useCollection, useInsert, useUpdate } from '@/data/hooks'
 import { Button, EmptyState } from '@/design-system/components'
 import type { CalendarData } from '@/domain/calendar'
 import { MEDIA_KIND_LABELS, type Book, type Genre, type MediaKind, type Title } from '@/domain/entities'
-import { appliesFromCode, countLine, genreCount, genreHue, STARTER_GENRES, subsOf, topGenres } from '@/domain/genres'
+import { appliesFromCode, countLine, GENRE_QUESTIONS, genreColor, genreCount, genreHue, STARTER_GENRES, subsOf, topGenres } from '@/domain/genres'
+import { tagsFromText } from '@/design-system/components'
 import { fmtRating } from '@/domain/watch'
 import { cn } from '@/lib/cn'
 import { todayISO } from '@/lib/format'
@@ -15,7 +16,6 @@ import { ForeignView } from '../catalog/ForeignView'
 import { allViewOptions, type AnyView } from '../catalog/options'
 import { usePageViews, ViewsMenu, ViewTabs } from '../common/PageViews'
 import { Photo } from '../explore/PhotoField'
-import { Poster } from '../watch/parts'
 import { GenreDialog, type GenreDraft } from './GenreDialog'
 
 type Filter = 'tudo' | 'favoritos' | MediaKind
@@ -26,7 +26,7 @@ const isOwn = (v: GView) => (IDS as readonly string[]).includes(v)
 const DEFAULTS: GView[] = ['cards', 'list', 'table']
 const EMPTY: never[] = []
 const NO_DATES: CalendarData = { events: EMPTY, eventLogs: EMPTY, tasks: EMPTY, taskLogs: EMPTY, routine: EMPTY, routineLogs: EMPTY, habits: EMPTY, habitLogs: EMPTY }
-const bg = (name: string) => ({ '--h': genreHue(name) }) as React.CSSProperties
+const bg = (g: Genre) => (g.color ? { '--h': genreHue(g.name), '--gc': g.color } : { '--h': genreHue(g.name) }) as unknown as React.CSSProperties
 
 /** Gêneros: todos os gêneros e subgêneros, ligados aos filmes, séries e livros. */
 export function GenresPage() {
@@ -124,7 +124,7 @@ export function GenresPage() {
                 const c = count(g)
                 return (
                   <li key={g.id}>
-                    <button type="button" className={cn('genre-card', current?.id === g.id && 'is-on')} style={bg(g.name)} onClick={() => pick(g)} aria-pressed={current?.id === g.id}>
+                    <button type="button" className={cn('genre-card', current?.id === g.id && 'is-on')} style={bg(g)} onClick={() => pick(g)} aria-pressed={current?.id === g.id}>
                       <b>
                         {g.name}
                         {g.favorite && <span aria-label="favorito"> ★</span>}
@@ -252,10 +252,10 @@ function FavButton({ g, onFav }: { g: Genre; onFav: (g: Genre) => void }) {
   )
 }
 
-function TreeRow({ g, count, onFav, onEdit }: { g: Genre; all: Genre[]; count: ReturnType<typeof genreCount>; onFav: (g: Genre) => void; onEdit: (g: Genre) => void }) {
+function TreeRow({ g, all, count, onFav, onEdit }: { g: Genre; all: Genre[]; count: ReturnType<typeof genreCount>; onFav: (g: Genre) => void; onEdit: (g: Genre) => void }) {
   return (
     <div className="inspo-row">
-      <span className="inspo-row-dot" style={{ '--p': `oklch(.5 .1 ${genreHue(g.name)})` } as React.CSSProperties} />
+      <span className="inspo-row-dot" style={{ '--p': genreColor(all, g) } as React.CSSProperties} />
       <button type="button" className="pend-title min-w-0 flex-1 truncate text-left" onClick={() => onEdit(g)}>
         {g.name}
       </button>
@@ -272,6 +272,7 @@ function GenreDetail({ g, parent, all, titles, books, onFav, onEdit, onOpenTitle
   return (
     <section className="card flex flex-col gap-3" aria-label={`Sobre ${g.name}`}>
       <div className="flex flex-wrap items-center gap-2">
+        <span className="genre-dot" style={{ '--p': genreColor(all, g) } as React.CSSProperties} aria-hidden="true" />
         <h2 className="m-0 text-2xl font-semibold leading-tight">{parent ? `${parent.name} › ${g.name}` : g.name}</h2>
         <FavButton g={g} onFav={onFav} />
         {g.favorite && <span className="tag">favorito</span>}
@@ -282,20 +283,9 @@ function GenreDetail({ g, parent, all, titles, books, onFav, onEdit, onOpenTitle
       <p className="m-0 max-w-[80ch] whitespace-pre-line text-sm text-muted">{g.description || 'Sem descrição ainda. Toque em Editar para escrever com as suas palavras.'}</p>
       <div className="grid gap-4 tablet:grid-cols-2">
         <div className="flex flex-col gap-2">
-          <span className="lab">A vibe</span>
-          {g.vibe.length ? (
-            <div className="flex flex-wrap gap-1">
-              {g.vibe.map((v) => (
-                <span key={v} className="tag">
-                  {v}
-                </span>
-              ))}
-            </div>
-          ) : (
-            <span className="text-xs text-muted">—</span>
-          )}
-          <span className="lab">Exemplos de títulos da vibe</span>
-          <span className="whitespace-pre-line text-sm text-muted">{g.examples || '—'}</span>
+          <ChipRow label="Identidade visual e vibe" items={g.vibe ?? []} />
+          <ChipRow label="Música que lembra" items={g.music ?? []} icon="♪" />
+          <ChipRow label="Exemplos de títulos da vibe" items={tagsFromText(g.examples)} />
           <span className="lab">Referências visuais</span>
           {g.refs.length ? (
             <div className="genre-refs">
@@ -328,14 +318,14 @@ function GenreDetail({ g, parent, all, titles, books, onFav, onEdit, onOpenTitle
           <span className="lab">Ligados aqui</span>
           {linked.length || linkedBooks.length ? (
             <div className="flex flex-wrap gap-1.5">
-              {linked.slice(0, 18).map((t) => (
-                <button key={t.id} type="button" className="poster-btn" onClick={() => onOpenTitle(t)} aria-label={`Abrir ${t.title}`} title={t.title}>
-                  <Poster src={t.poster} title={t.title} className="poster-xs" />
+              {linked.slice(0, 30).map((t) => (
+                <button key={t.id} type="button" className="link-chip" onClick={() => onOpenTitle(t)}>
+                  <em aria-hidden="true">▶</em> {t.title}
                 </button>
               ))}
-              {linkedBooks.slice(0, 18).map((b) => (
-                <button key={b.id} type="button" className="poster-btn" onClick={() => onOpenBook(b)} aria-label={`Abrir ${b.title}`} title={b.title}>
-                  <Poster src={b.cover} title={b.title} className="poster-xs" />
+              {linkedBooks.slice(0, 30).map((b) => (
+                <button key={b.id} type="button" className="link-chip" onClick={() => onOpenBook(b)}>
+                  <em aria-hidden="true">❧</em> {b.title}
                 </button>
               ))}
             </div>
@@ -343,6 +333,38 @@ function GenreDetail({ g, parent, all, titles, books, onFav, onEdit, onOpenTitle
           <span className="text-xs text-muted">Para ligar: na página do filme, da série ou do livro, em Editar informações, escolha o gênero e o subgênero. Ele aparece aqui sozinho.</span>
         </div>
       </div>
+      {GENRE_QUESTIONS.some((q) => g.answers?.[q.id]) ? (
+        <dl className="genre-answers">
+          {GENRE_QUESTIONS.filter((q) => g.answers?.[q.id]).map((q) => (
+            <div key={q.id}>
+              <dt>{q.q}</dt>
+              <dd>{g.answers[q.id]}</dd>
+            </div>
+          ))}
+        </dl>
+      ) : (
+        <p className="m-0 text-xs text-muted">Em Editar há perguntas para descrever {g.parentId ? 'o subgênero' : 'o gênero'} com as suas palavras (sentimento, cores, cheiro, humor…).</p>
+      )}
     </section>
+  )
+}
+
+function ChipRow({ label, items, icon }: { label: string; items: string[]; icon?: string }) {
+  return (
+    <>
+      <span className="lab">{label}</span>
+      {items.length ? (
+        <ul className="tag-list" aria-label={label}>
+          {items.map((v) => (
+            <li key={v} className="tag-chip pr-3">
+              {icon && <span aria-hidden="true">{icon}</span>}
+              {v}
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <span className="text-xs text-muted">—</span>
+      )}
+    </>
   )
 }
