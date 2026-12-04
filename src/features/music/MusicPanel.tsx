@@ -45,7 +45,7 @@ function SoundButton({ s }: { s: SoundInfo }) {
 
 /**
  * Os sons de ambiente: tocar liga e desliga; dá para misturar vários.
- * `grouped` (página Música) mostra todos por grupo; no painel, chips escolhem o grupo.
+ * `grouped` (página Sons) mostra por grupo, com chips para ver um grupo só; no painel, chips filtram a grade.
  */
 export function SoundGrid({ compact, grouped }: { compact?: boolean; grouped?: boolean }) {
   const infos = useSoundInfos()
@@ -56,18 +56,29 @@ export function SoundGrid({ compact, grouped }: { compact?: boolean; grouped?: b
   return (
     <div className="flex flex-col gap-2.5">
       {grouped ? (
-        groups.map((g) => (
-          <section key={g.key} className="flex flex-col gap-1.5" aria-label={g.label}>
-            <h3 className="amb-now-title">{g.label}</h3>
-            <div className="amb-grid is-wide" role="group" aria-label={`Sons: ${g.label}`}>
-              {infos
-                .filter((s) => s.group === g.key)
-                .map((s) => (
-                  <SoundButton key={s.key} s={s} />
-                ))}
-            </div>
-          </section>
-        ))
+        <>
+          <div className="chip-scroll" role="group" aria-label="Grupo de sons">
+            {[{ key: 'todos' as const, label: 'Todos' }, ...groups].map((g) => (
+              <button key={g.key} type="button" className="chip chip-sm" aria-pressed={group === g.key} onClick={() => setGroup(g.key)}>
+                {g.label}
+              </button>
+            ))}
+          </div>
+          {groups
+            .filter((g) => group === 'todos' || g.key === group)
+            .map((g) => (
+              <section key={g.key} className="flex flex-col gap-1.5" aria-label={g.label}>
+                <h3 className="amb-now-title">{g.label}</h3>
+                <div className="amb-grid is-wide" role="group" aria-label={`Sons: ${g.label}`}>
+                  {infos
+                    .filter((s) => s.group === g.key)
+                    .map((s) => (
+                      <SoundButton key={s.key} s={s} />
+                    ))}
+                </div>
+              </section>
+            ))}
+        </>
       ) : (
         <>
           <div className="chip-scroll" role="group" aria-label="Grupo de sons">

@@ -146,3 +146,11 @@ Anotados como ela pediu. Cada página: prévia visual → aprovação → implem
 - Frequências: mais, para coisas específicas.
 - Frequências ligadas à Lua e à vela: não precisa.
 - Menu: B (só "Música" no menu; Músicas, Álbuns, Playlists, Sons e Frequências em abas dentro da página).
+
+## Melhorias 4 — pedidos de 04/12/2026 (prévia: https://claude.ai/artifact/JaH6phVU7PJm72GFtR66Hs)
+- ✔ Ícones: muitos mais, com busca e grupos, e 12 desenhados para o VIDARI.
+- ✔ Aparência por partes (ela aprovou). Falta: o "Personalizar" da página principal no mesmo jeito (vai junto com a grade).
+- ✔ Editar e excluir ambientes (e favoritar, criar do zero, trazer de volta).
+- ✔ Ouvir › Música (Resumo, Músicas, Álbuns, Playlists) e Ouvir › Sons (Sons, Ambientes, Frequências).
+- ✔ Sons novos em mais categorias (praia, bruxaria, macumba, pombagira, escola, restaurantes, cidade, templo…) e ambientes novos.
+- AGUARDANDO A APROVAÇÃO DA PRÉVIA v2: página principal em grade (3 colunas; largura 1, 1,5, 2 ou 3; altura 1 a 3; mover e redimensionar só com "Editar página" ligado), blocos de todas as páginas (e das futuras) com o color code e checkbox que some ao concluir, contadores nos estilos Pílulas, Cartões (número em Manrope), Cores das páginas, Com a semana e Mistura (troca em Personalizar), botões flutuantes, layouts (Manhã/Noite/Domingo) e o Personalizar novo.

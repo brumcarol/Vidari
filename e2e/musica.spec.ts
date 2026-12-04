@@ -109,6 +109,10 @@ test('Música: ambientes, volume de cada som, timer, salvar ambiente e frequênc
   // o endereço antigo leva para Ouvir › Sons
   await page.goto('/musica?aba=sons')
   await expect(page).toHaveURL(/\/ouvir\/sons/)
+  // os chips mostram um grupo de sons só
+  await page.getByRole('main').getByRole('group', { name: 'Grupo de sons' }).getByRole('button', { name: 'Pombagira' }).click()
+  await expect(page.getByRole('group', { name: 'Sons: Pombagira' })).toContainText('Pulseiras balançando')
+  await expect(page.getByRole('group', { name: 'Sons: Chuva e água' })).toHaveCount(0)
   await page.getByRole('tablist', { name: 'Partes de Sons' }).getByRole('tab', { name: /^Ambientes/ }).click()
   const aside = page.getByRole('complementary', { name: 'Tocando agora (página)' })
   const mixes = page.getByRole('list', { name: 'Lista de ambientes' })

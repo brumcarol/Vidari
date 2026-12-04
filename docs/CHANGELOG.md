@@ -275,3 +275,12 @@ Prévia aprovada: https://claude.ai/artifact/AFiKys3f7mXatiYcrmUHpQ (com os ajus
 - Gêneros: filtro "Músicas" e a contagem de músicas e álbuns em cada gênero; lista pronta com gêneros de música. "Me lembra" das avaliações liga também músicas e álbuns da página Música (tocar abre a música).
 - Banco: migração 0011 (`20261213000000_musica.sql`): tabelas `music_tracks` e `music_albums`; as playlists (`music_links`) ganham descrição, capa, clima, favorita e a lista de músicas, e o link passou a ser opcional; gêneros valem para músicas; a pasta privada aceita áudio.
 
+
+## Melhorias 4 (parte 1) ✔ (prévia: https://claude.ai/artifact/JaH6phVU7PJm72GFtR66Hs)
+- Ouvir: Música virou Ouvir, com as subpáginas Música (Resumo, Músicas, Álbuns, Playlists) e Sons (Sons, Ambientes, Frequências). A página Ouvir tem atalhos com a contagem, Favoritos ★ e "Tocados há pouco". Os endereços antigos de Música continuam funcionando.
+- Ambientes: ★ favoritar, Editar (nome, símbolo, cada som com volume e intensidade, frequências, nota; "Voltar ao original" nos prontos), "+ Ambiente" do zero e Excluir com confirmação; "Ambientes tirados" traz de volta ou apaga de vez. Filtros Todos, Favoritos, Meus e Prontos.
+- Sons: SONS_N sons em 13 grupos (novos: Praia e mar, Bruxaria, Macumba e Umbanda, Pombagira, Templo e meditação, Restaurantes e lugares, Cidade e viagem, Escola e estudo), com chips para ver um grupo só. NOVOS_N sons novos, gravados de verdade (CC0).
+- Ambientes prontos novos: Praia de manhã, Praia tropical, Fundo do mar, Gira de Umbanda, Roda com berimbau, Maracatu, Pombagira na encruzilhada, Bruxa no caldeirão, Noite de Samhain, Cabana da bruxa, Templo budista, Banho de som, Dia de aula, Hora do recreio, Jantar no restaurante, Cantina italiana com chuva, Cozinhando em casa, Feira de domingo, Cidade com chuva, Esperando o voo, Chuva no carro, Manhã na fazenda, Tarde de verão e Caverna secreta. O Pombagira ganhou pulseiras e taças.
+- Ícones: mais de 300, com busca e grupos, e 12 desenhados para o VIDARI (lua tripla, pentagrama, ankh, espiral, bola de cristal, tarô, olho místico, cálice, vassoura, triquetra, cristal, hamsá).
+- Aparência: 6 partes (Tema e paletas, Cores, Letras, Menu e blocos, Símbolos e enfeites, Página por página), barra fixa com contagem, Desfazer e "Salvar…"; paletas com busca, grupos e "Ver mais".
+- Banco: nenhuma migração nova (tudo em `preferences`).

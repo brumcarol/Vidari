@@ -48,7 +48,7 @@ export default defineConfig({
             // sons de ambiente: baixam só quando ela liga o som e depois ficam guardados (tocam sem internet)
             urlPattern: ({ url }) => url.pathname.startsWith('/sons/'),
             handler: 'CacheFirst',
-            options: { cacheName: 'vidari-sons', expiration: { maxEntries: 120, maxAgeSeconds: 60 * 60 * 24 * 365 } },
+            options: { cacheName: 'vidari-sons', expiration: { maxEntries: 260, maxAgeSeconds: 60 * 60 * 24 * 365 } },
           },
         ],
       },
