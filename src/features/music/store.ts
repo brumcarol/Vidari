@@ -32,6 +32,8 @@ interface MusicState {
   timerEnd: number | null
   /** o último ambiente tocado (marca o botão dele) */
   mixId: string | null
+  /** o que ela tocou por último (`mix:<id>`, `link:<id>`, `track:<id>`, `album:<id>`), o mais novo primeiro */
+  recent: string[]
   setOpen: (o: boolean) => void
   setTab: (t: PanelTab) => void
   toggleSound: (id: SoundKey) => void
@@ -90,6 +92,7 @@ export const useMusic = create<MusicState>()(
         playing: null,
         timerEnd: null,
         mixId: null,
+        recent: [],
         setOpen: (open) => set({ open }),
         setTab: (tab) => set({ tab }),
         toggleSound: (id) => {
@@ -126,6 +129,7 @@ export const useMusic = create<MusicState>()(
             tones: m.tones.filter((t) => toneCatalog.has(t)),
             failed: null,
             mixId: m.id,
+            recent: pushRecent(get().recent, `mix:${m.id}`),
           })
           setAmbientVolume(get().volume)
           syncSounds()
@@ -145,7 +149,7 @@ export const useMusic = create<MusicState>()(
           set({ volume })
           setAmbientVolume(volume)
         },
-        play: (playing) => set({ playing, open: playing ? true : get().open, tab: playing ? 'playlists' : get().tab }),
+        play: (playing) => set({ playing, open: playing ? true : get().open, tab: playing ? 'playlists' : get().tab, recent: playing ? pushRecent(get().recent, playing) : get().recent }),
         setTimer: (minutes) => {
           window.clearTimeout(timer)
           if (!minutes) return set({ timerEnd: null })
@@ -160,7 +164,7 @@ export const useMusic = create<MusicState>()(
       version: 2,
       storage: safeStorage,
       // ao abrir o app de novo, nada toca sozinho: guarda só o volume, a aba, as intensidades e os volumes
-      partialize: (s) => ({ volume: s.volume, tab: s.tab, levels: s.levels, vols: s.vols, toneVols: s.toneVols }),
+      partialize: (s) => ({ volume: s.volume, tab: s.tab, levels: s.levels, vols: s.vols, toneVols: s.toneVols, recent: s.recent }),
       migrate: (old) => {
         const o = (old ?? {}) as Record<string, unknown>
         return { ...o, tab: o.tab === 'musicas' ? 'playlists' : 'sons' } as unknown as MusicState
@@ -169,6 +173,7 @@ export const useMusic = create<MusicState>()(
   ),
 )
 
+const pushRecent = (xs: string[], ref: string) => [ref, ...xs.filter((x) => x !== ref)].slice(0, 8)
 const clamp = (v: number) => Math.max(0, Math.min(1, v))
 /** Intensidade padrão: a do meio. */
 export const levelOf = (levels: Record<SoundKey, Level>, id: SoundKey): Level => levels[id] ?? 1

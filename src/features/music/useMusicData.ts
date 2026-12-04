@@ -5,7 +5,7 @@ import type { MusicAlbum, MusicLink, MusicTrack } from '@/domain/entities'
 import { usePreference } from '../prefs/usePreference'
 import { setCustomSounds } from './ambient'
 import { allFrequencies, FREQ_PREFS, type FreqPrefs } from './frequencies'
-import { MIX_PREFS, READY_MIXES, type MixPrefs } from './mixes'
+import { MIX_PREFS, resolveMixes, type MixPrefs } from './mixes'
 import { setToneCatalog, type PlayRef } from './store'
 
 const EMPTY: never[] = []
@@ -44,10 +44,10 @@ export function useFrequencies() {
   return allFrequencies(value)
 }
 
-/** Os ambientes prontos e os dela. */
+/** Os ambientes prontos (com as mudanças dela) e os dela. */
 export function useMixes() {
   const { value } = useMixPrefs()
-  return { ready: READY_MIXES, own: value.mixes.map((m) => ({ ...m, own: true })) }
+  return resolveMixes(value)
 }
 
 /** Conta ao tocador quais são os sons e as frequências dela. Fica montado sempre (no botão de música). */

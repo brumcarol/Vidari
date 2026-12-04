@@ -29,6 +29,8 @@ import { AllReviewsPage, PlaceReviewsPage } from '@/features/reviews/AllReviewsP
 import { WishlistPage } from '@/features/wishlist/WishlistPage'
 import { HobbiesPage, validateHobbySearch } from '@/features/hobbies/HobbiesPage'
 import { MusicPage, validateMusicSearch } from '@/features/music/MusicPage'
+import { ListenPage } from '@/features/music/ListenPage'
+import { SoundsPage, validateSoundSearch } from '@/features/music/SoundsPage'
 
 const FilmsPage = () => <WatchListPage kind="filme" />
 const SeriesPage = () => <WatchListPage kind="serie" />
@@ -66,11 +68,11 @@ const settingsRoute = createRoute({
   }),
 })
 
-const SPECIAL: Record<string, () => React.JSX.Element> = { inbox: InboxPage, guia: GuidePage, ajuda: HelpPage, cofre: VaultPage, calendario: CalendarPage, pendencias: PendingPage, habitos: HabitsPage, casa: HousePage, 'casa-catalogo': CatalogPage, 'casa-rotina': HouseRoutinePage, metas: GoalsPage, explorar: ExplorePage, 'explorar-avaliacoes': PlaceReviewsPage, avaliacoes: AllReviewsPage, inspiracoes: InspirationsPage, generos: GenresPage, assistir: WatchPage, 'assistir-filmes': FilmsPage, 'assistir-series': SeriesPage, 'assistir-avaliacoes': ReviewsPage, biblioteca: LibraryPage, 'biblioteca-livros': BooksPage, 'biblioteca-estante': ShelfPage, 'biblioteca-avaliacoes': BookReviewsPage, hobbies: HobbiesPage, wishlist: WishlistPage, musica: MusicPage }
+const SPECIAL: Record<string, () => React.JSX.Element> = { inbox: InboxPage, guia: GuidePage, ajuda: HelpPage, cofre: VaultPage, calendario: CalendarPage, pendencias: PendingPage, habitos: HabitsPage, casa: HousePage, 'casa-catalogo': CatalogPage, 'casa-rotina': HouseRoutinePage, metas: GoalsPage, explorar: ExplorePage, 'explorar-avaliacoes': PlaceReviewsPage, avaliacoes: AllReviewsPage, inspiracoes: InspirationsPage, generos: GenresPage, assistir: WatchPage, 'assistir-filmes': FilmsPage, 'assistir-series': SeriesPage, 'assistir-avaliacoes': ReviewsPage, biblioteca: LibraryPage, 'biblioteca-livros': BooksPage, 'biblioteca-estante': ShelfPage, 'biblioteca-avaliacoes': BookReviewsPage, hobbies: HobbiesPage, wishlist: WishlistPage, ouvir: ListenPage, musica: MusicPage, sons: SoundsPage }
 /** Páginas que viraram aba de outra: o endereço antigo leva para a aba (ex.: /rotina → Calendário, visão diária). */
 const INSIDE: Record<string, { to: string; search: Record<string, string> }> = { rotina: { to: '/calendario', search: { visao: 'dia' } } }
 /** Páginas que guardam a visão e a data na URL (ex.: /calendario?visao=dia&data=2026-12-03). */
-const SEARCH: Record<string, (s: Record<string, unknown>) => Record<string, unknown>> = { calendario: validateCalendarSearch, 'assistir-filmes': validateWatchSearch, 'assistir-series': validateWatchSearch, 'biblioteca-livros': validateBookSearch, hobbies: validateHobbySearch, musica: validateMusicSearch }
+const SEARCH: Record<string, (s: Record<string, unknown>) => Record<string, unknown>> = { calendario: validateCalendarSearch, 'assistir-filmes': validateWatchSearch, 'assistir-series': validateWatchSearch, 'biblioteca-livros': validateBookSearch, hobbies: validateHobbySearch, musica: validateMusicSearch, sons: validateSoundSearch }
 
 /** Páginas provisórias: rotas geradas a partir do menu, prontas para receber o conteúdo real. */
 const pageRoutes = PAGES.filter((p) => !['dashboard', 'configuracoes'].includes(p.key)).map((p) => {
@@ -89,6 +91,18 @@ const pageRoutes = PAGES.filter((p) => !['dashboard', 'configuracoes'].includes(
   })
 })
 
-const routeTree = rootRoute.addChildren([dashboardRoute, settingsRoute, ...pageRoutes])
+/** O endereço antigo /musica (antes de Ouvir) leva para Música ou Sons, na mesma aba. */
+const oldMusicRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/musica',
+  validateSearch: (s: Record<string, unknown>) => s,
+  beforeLoad: ({ search }) => {
+    const aba = typeof search.aba === 'string' ? search.aba : undefined
+    if (aba === 'sons' || aba === 'frequencias') throw redirect({ to: '/ouvir/sons', search: aba === 'sons' ? {} : { aba }, replace: true } as never)
+    throw redirect({ to: '/ouvir/musica', search: { ...(aba ? { aba } : {}), ...(typeof search.item === 'string' ? { item: search.item } : {}) }, replace: true } as never)
+  },
+})
+
+const routeTree = rootRoute.addChildren([dashboardRoute, settingsRoute, oldMusicRoute, ...pageRoutes])
 
 export const router = createRouter({ routeTree, defaultPreload: 'intent', scrollRestoration: true })

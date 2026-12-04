@@ -3,7 +3,7 @@ import { ImagePlus, Plus, RotateCcw, Trash2 } from 'lucide-react'
 import { PAGES, pageByKey, type PageDef } from '@/config/navigation'
 import { Button, ColorField, Dialog } from '@/design-system/components'
 import { toast } from '@/design-system/components/Toaster'
-import { DuoIcon, ICON_LIBRARY } from '@/design-system/icons/Icon'
+import { DuoIcon, ICON_GROUPS, ICON_LIBRARY } from '@/design-system/icons/Icon'
 
 import { CUSTOM_PREFIX, NO_ORNAMENT, OrnamentView } from '@/design-system/icons/OrnamentView'
 import { chosenPageColor, DECOR, iconOf, pageIconColor, useGlobalTokens, useSaveDecor } from '@/design-system/theme/decor'
@@ -45,27 +45,14 @@ export function IconsPanel() {
           <>
             <PageColorPicker page={editing} />
             <h4 className="mb-2 mt-4 text-sm font-semibold">Ícone</h4>
-            <div className="icon-grid" role="group" aria-label="Ícones">
-              {ICON_LIBRARY.map((i) => {
-                const on = iconOf(editing, tokens) === i.name
-                return (
-                  <button
-                    key={i.name}
-                    type="button"
-                    aria-pressed={on}
-                    title={i.label}
-                    aria-label={i.label}
-                    className={cn('icon-choice', on && 'is-on')}
-                    onClick={() => {
-                      saveDecor({ [DECOR.icon(editing.key)]: i.name === editing.icon ? '' : i.name })
-                      setEditing(null)
-                    }}
-                  >
-                    <DuoIcon name={i.name} color={pageIconColor(editing, tokens)} size="lg" />
-                  </button>
-                )
-              })}
-            </div>
+            <IconPicker
+              value={iconOf(editing, tokens)}
+              color={pageIconColor(editing, tokens)}
+              onPick={(name) => {
+                saveDecor({ [DECOR.icon(editing.key)]: name === editing.icon ? '' : name })
+                setEditing(null)
+              }}
+            />
             <div className="mt-4 flex justify-end gap-2">
               <Button variant="secondary" onClick={() => (saveDecor({ [DECOR.icon(editing.key)]: '', [DECOR.color(editing.key)]: '' }), setEditing(null))}>
                 <RotateCcw /> Voltar ao padrão
@@ -250,6 +237,34 @@ export function OrnamentsPanel() {
           </ul>
         )}
       </section>
+    </div>
+  )
+}
+
+/** Seletor de ícones com busca e grupos. */
+export function IconPicker({ value, color, onPick }: { value: string; color: string; onPick: (name: string) => void }) {
+  const [group, setGroup] = useState<string>('todos')
+  const [q, setQ] = useState('')
+  const norm = (x: string) => x.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
+  const list = ICON_LIBRARY.filter((i) => (group === 'todos' || i.group === group) && (!q.trim() || norm(i.label).includes(norm(q.trim()))))
+  return (
+    <div className="flex flex-col gap-2">
+      <input className="input" type="search" aria-label="Buscar ícone" placeholder={`Buscar entre ${ICON_LIBRARY.length} ícones…`} value={q} onChange={(e) => setQ(e.target.value)} />
+      <div className="chip-scroll" role="group" aria-label="Grupos de ícones">
+        {['todos', ...ICON_GROUPS].map((g) => (
+          <button key={g} type="button" className="chip chip-sm" aria-pressed={group === g} onClick={() => setGroup(g)}>
+            {g === 'todos' ? 'Todos' : g}
+          </button>
+        ))}
+      </div>
+      <div className="icon-grid" role="group" aria-label="Ícones">
+        {list.map((i) => (
+          <button key={i.name} type="button" aria-pressed={value === i.name} title={i.label} aria-label={i.label} className={cn('icon-choice', value === i.name && 'is-on')} onClick={() => onPick(i.name)}>
+            <DuoIcon name={i.name} color={color} size="lg" />
+          </button>
+        ))}
+        {list.length === 0 && <p className="col-span-full m-0 text-sm text-muted">Nenhum ícone com esse nome.</p>}
+      </div>
     </div>
   )
 }

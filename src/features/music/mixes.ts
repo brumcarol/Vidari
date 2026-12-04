@@ -38,7 +38,26 @@ export const READY_MIXES: Mix[] = [
 /** Uma mistura vira o mapa que o tocador usa. */
 export const mixSounds = (m: Mix) => Object.fromEntries(Object.entries(m.sounds).map(([k, [level, vol]]) => [k, { level, vol }]))
 
+/**
+ * Os ambientes dela e o que ela mudou nos prontos.
+ * `edited`: a versão dela de um pronto; `hidden`: prontos que ela tirou; `trash`: os dela que ela excluiu (dá para trazer de volta).
+ */
 export interface MixPrefs extends Record<string, unknown> {
   mixes: Mix[]
+  edited?: Record<string, Mix>
+  hidden?: string[]
+  trash?: Mix[]
+  favorites?: string[]
 }
 export const MIX_PREFS: MixPrefs = { mixes: [] }
+
+/** Os prontos com as mudanças dela, os dela, e os tirados. */
+export function resolveMixes(p: MixPrefs) {
+  const hidden = new Set(p.hidden ?? [])
+  const fav = new Set(p.favorites ?? [])
+  const ready = READY_MIXES.filter((m) => !hidden.has(m.id)).map((m) => ({ ...(p.edited?.[m.id] ?? m), id: m.id, own: false, favorite: fav.has(m.id), changed: !!p.edited?.[m.id] }))
+  const own = p.mixes.map((m) => ({ ...m, own: true, favorite: fav.has(m.id), changed: false }))
+  const hiddenReady = READY_MIXES.filter((m) => hidden.has(m.id))
+  return { ready, own, hiddenReady, trash: p.trash ?? [] }
+}
+export type ShownMix = ReturnType<typeof resolveMixes>['ready'][number]

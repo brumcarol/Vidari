@@ -127,11 +127,19 @@ export const PAGE_HELP: Record<string, HelpTip[]> = {
     { title: 'Pôr no Calendário', text: 'Só uma vez, dias da semana, a cada N dias ou todo mês, com horário e “até” quando quiser.' },
     { title: '✦ Sortear', text: 'Não sabe o que praticar? O Sorteio tira uma carta entre os seus hobbies. “Bora!” passa para Praticando.' },
   ],
+  ouvir: [
+    { title: 'Duas páginas', text: 'Ouvir tem a Música (suas músicas, álbuns e playlists) e os Sons (sons, ambientes e frequências). Os atalhos levam direto para cada parte.' },
+    { title: 'Favoritos', text: 'Os ambientes, playlists e músicas com ★ ficam aqui para tocar com um toque.' },
+    { title: 'Tocados há pouco', text: 'O que você tocou por último, para tocar de novo.' },
+  ],
   musica: [
-    { title: 'Abas', text: 'Resumo, Músicas, Álbuns, Playlists, Sons e Frequências. O número ao lado de cada aba é quantos você tem.' },
+    { title: 'Abas', text: 'Resumo, Músicas, Álbuns e Playlists. O número ao lado de cada aba é quantos você tem.' },
     { title: 'Tocar', text: 'Com o link do Spotify ou do YouTube, o ▶ toca aqui dentro, no player do botão de música. Trocar de página não para.' },
     { title: 'Playlists', text: 'Junte as suas músicas na ordem que quiser: arraste pelo ⋮⋮ ou use ↑ ↓.' },
-    { title: 'Sons e ambientes', text: 'Toque nos sons para misturar; os Ambientes tocam uma mistura pronta. Em “Tocando agora”: volume de cada um, timer e “Salvar ambiente”.' },
+  ],
+  sons: [
+    { title: 'Sons', text: 'Toque nos sons para misturar, separados por grupos. Em “Tocando agora”: volume de cada um, timer e “Salvar ambiente”.' },
+    { title: 'Ambientes', text: 'Misturas prontas e as suas. Todos podem ser editados (até os prontos) e excluídos; os tirados ficam em “Tirados” para trazer de volta. ★ favorita.' },
     { title: 'Frequências', text: 'Geradas pelo app. As marcadas “fone” precisam de fone. “Editar” troca o texto; “+ Frequência sua” cria a sua.' },
   ],
   wishlist: [

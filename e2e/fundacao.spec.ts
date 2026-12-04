@@ -32,9 +32,10 @@ test('concluir tarefa no Dashboard persiste depois de recarregar', async ({ page
 
 test('personalização por página não afeta as outras', async ({ page }) => {
   await page.goto('/configuracoes?secao=aparencia&pagina=estudos')
-  await page.getByRole('tab', { name: 'Paletas' }).click()
+  await page.getByRole('tab', { name: 'Tema e paletas' }).click()
+  await page.getByRole('searchbox', { name: 'Buscar paleta' }).fill('Jardim botânico')
   await page.getByRole('button', { name: /Jardim botânico/ }).click()
-  await page.getByRole('button', { name: 'Aplicar…' }).click()
+  await page.getByRole('button', { name: 'Salvar…' }).click()
   await page.getByLabel(/Somente a página atual/).check()
   await page.getByRole('button', { name: 'Aplicar', exact: true }).click()
   await expect(page.getByRole('dialog')).toHaveCount(0)
@@ -51,10 +52,11 @@ test('personalização por página não afeta as outras', async ({ page }) => {
 
 test('paleta escura clareia os pilares e o modo automático liga e desliga', async ({ page }) => {
   await page.goto('/configuracoes?secao=aparencia')
-  await page.getByRole('tab', { name: 'Paletas' }).click()
+  await page.getByRole('tab', { name: 'Tema e paletas' }).click()
   await expect(page.getByRole('heading', { name: 'Paletas prontas' })).toBeVisible()
+  await page.getByRole('searchbox', { name: 'Buscar paleta' }).fill('Noite de lua')
   await page.getByRole('button', { name: /Noite de lua/ }).click()
-  await page.getByRole('button', { name: 'Aplicar…' }).click()
+  await page.getByRole('button', { name: 'Salvar…' }).click()
   await page.getByLabel(/Todas as páginas/).check()
   await page.getByRole('button', { name: 'Aplicar', exact: true }).click()
   await expect(page.getByRole('dialog')).toHaveCount(0)
@@ -67,7 +69,7 @@ test('paleta escura clareia os pilares e o modo automático liga e desliga', asy
 
   // Automático: liga, escolhe as paletas e volta a desligar ao escolher uma paleta fixa
   await page.goto('/configuracoes?secao=aparencia')
-  await page.getByRole('tab', { name: 'Paletas' }).click()
+  await page.getByRole('tab', { name: 'Tema e paletas' }).click()
   await page.getByRole('switch', { name: /Desligado/ }).click()
   await expect(page.getByLabel('De dia')).toBeVisible()
   await page.getByLabel('De dia').selectOption('nuvem')
@@ -77,8 +79,9 @@ test('paleta escura clareia os pilares e o modo automático liga e desliga', asy
     return h < 6 || h >= 18
   })
   await expect.poll(() => cssVar('--v-bg')).toBe(night ? '#1d1320' : '#f0f0f3')
+  await page.getByRole('searchbox', { name: 'Buscar paleta' }).fill('Céu da manhã')
   await page.getByRole('button', { name: /Céu da manhã/ }).click()
-  await page.getByRole('button', { name: 'Aplicar…' }).click()
+  await page.getByRole('button', { name: 'Salvar…' }).click()
   await page.getByLabel(/Todas as páginas/).check()
   await page.getByRole('button', { name: 'Aplicar', exact: true }).click()
   await expect(page.getByRole('switch', { name: /Desligado/ })).toBeVisible()
@@ -106,7 +109,7 @@ test('menu: grupos recolhem e lembram, Espiritualidade tem subpáginas em constr
 
 test('trocar o ícone de uma página', async ({ page }) => {
   await page.goto('/configuracoes?secao=aparencia&pagina=casa')
-  await page.getByRole('tab', { name: 'Ícones e cores' }).click()
+  await page.getByRole('tab', { name: 'Símbolos e enfeites' }).click()
   await page.getByRole('button', { name: 'Trocar o ícone e a cor de Casa', exact: true }).click()
   await page.getByRole('dialog').getByRole('button', { name: 'Gato' }).click()
   await expect(page.getByRole('dialog')).toHaveCount(0)
@@ -122,9 +125,9 @@ test('Dashboard: relógio pode ser escondido', async ({ page }) => {
   await page.goto('/')
   await expect(page.getByText('horário de Brasília')).toBeVisible()
   await page.goto('/configuracoes?secao=aparencia')
-  await page.getByRole('tab', { name: 'Componentes' }).click()
+  await page.getByRole('tab', { name: 'Menu e blocos' }).click()
   await page.getByRole('radio', { name: 'Esconder' }).click()
-  await page.getByRole('button', { name: 'Aplicar…' }).click()
+  await page.getByRole('button', { name: 'Salvar…' }).click()
   await page.getByLabel(/Todas as páginas/).check()
   await page.getByRole('button', { name: 'Aplicar', exact: true }).click()
   await page.goto('/')

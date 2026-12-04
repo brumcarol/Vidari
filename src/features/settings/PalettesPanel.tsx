@@ -54,7 +54,7 @@ export function PalettesPanel({ current }: { current: TokenValues }) {
             <Plus /> Criar com as cores atuais
           </Button>
         </div>
-        <p className="mt-0 text-sm text-muted">Ajuste as cores nas abas Cores gerais, Menu e Cards e salve como uma paleta sua para usar quando quiser.</p>
+        <p className="mt-0 text-sm text-muted">Ajuste as cores em Cores e em Menu e blocos e salve como uma paleta sua para usar quando quiser.</p>
         {list.length === 0 ? (
           <p className="text-sm text-muted">Você ainda não criou paletas.</p>
         ) : (
@@ -194,7 +194,7 @@ function EditingBar({ current, editingPalette }: { current: TokenValues; editing
   return (
     <div role="status" className="card flex flex-wrap items-end gap-3 border-brand">
       <p className="m-0 basis-full text-sm">
-        Editando a paleta <strong>{editingPalette.name}</strong>. Ajuste as cores nas abas Cores gerais, Menu e Cards e salve.
+        Editando a paleta <strong>{editingPalette.name}</strong>. Ajuste as cores em Cores e em Menu e blocos e salve.
       </p>
       <TextField label="Nome" className="min-w-48 flex-1" value={name} maxLength={80} onChange={(e) => setName(e.target.value)} />
       <Button variant="secondary" onClick={() => setEditingPalette(null)}>
@@ -216,54 +216,45 @@ function EditingBar({ current, editingPalette }: { current: TokenValues; editing
 
 const fold = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
 
-/** Paletas prontas por tema, com busca pelo nome ou pelo tema. */
+/** Paletas prontas: grupos em botões, busca e 9 por vez (com "Ver mais"). */
 function ReadyPalettes({ onPick }: { onPick: (t: TokenValues) => void }) {
   const [q, setQ] = useState('')
-  const [scheme, setScheme] = useState<'todas' | 'light' | 'dark'>('todas')
-  const match = (p: Preset) => (scheme === 'todas' || p.scheme === scheme) && (!q.trim() || fold(`${p.name} ${p.group ?? ''} ${p.description ?? ''}`).includes(fold(q.trim())))
+  const [group, setGroup] = useState<string>('todas')
+  const [limit, setLimit] = useState(9)
   const sections = [
-    ...THEME_GROUPS.map((g) => ({ title: g, list: PRESETS.filter((p) => p.group === g) })),
+    ...THEME_GROUPS.map((g) => ({ title: g as string, list: PRESETS.filter((p) => p.group === g) })),
     { title: 'Clássicas claras', list: PRESETS.filter((p) => !p.group && p.scheme === 'light') },
     { title: 'Clássicas escuras', list: PRESETS.filter((p) => !p.group && p.scheme === 'dark') },
-  ].map((x) => ({ ...x, list: x.list.filter(match) }))
-  const total = sections.reduce((n, x) => n + x.list.length, 0)
+  ]
+  const pool = group === 'todas' ? PRESETS : group === 'escuras' ? PRESETS.filter((p) => p.scheme === 'dark') : (sections.find((x) => x.title === group)?.list ?? [])
+  const list = pool.filter((p) => !q.trim() || fold(`${p.name} ${p.group ?? ''} ${p.description ?? ''}`).includes(fold(q.trim())))
+  const pick = (g: string) => (setGroup(g), setLimit(9))
   return (
     <section className="flex flex-col gap-3">
       <div>
-        <h3 className="mb-1 mt-0 text-sm font-semibold">Paletas prontas</h3>
-        <p className="m-0 text-sm text-muted">Mudam fundo, textos, menu e cards. As cores dos pilares e dos status não mudam (nas escuras, ficam um pouco mais claras para continuar fáceis de ler). Clique para ver na prévia.</p>
+        <h3 className="mb-1 mt-0 text-sm font-semibold">Paletas prontas · {PRESETS.length}</h3>
+        <p className="m-0 text-sm text-muted">Mudam fundo, textos, menu e cards. As cores dos pilares e dos status não mudam. Toque numa para ver na prévia.</p>
       </div>
-      <div className="flex flex-wrap items-center gap-2">
+      <div className="flex">
         <label className="inbox-search">
           <Search className="h-4 w-4 shrink-0 text-muted" aria-hidden="true" />
           <span className="sr-only">Buscar paleta</span>
-          <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Buscar paleta ou tema…" maxLength={60} />
+          <input type="search" value={q} onChange={(e) => (setQ(e.target.value), setLimit(9))} placeholder="Buscar paleta ou tema…" maxLength={60} />
         </label>
-        <div className="flex gap-1.5" role="group" aria-label="Claras ou escuras">
-          {(
-            [
-              ['todas', 'Todas'],
-              ['light', 'Claras'],
-              ['dark', 'Escuras'],
-            ] as const
-          ).map(([v, l]) => (
-            <button key={v} type="button" className="chip" aria-pressed={scheme === v} onClick={() => setScheme(v)}>
-              {l}
-            </button>
-          ))}
-        </div>
       </div>
-      {total === 0 && <p className="m-0 text-sm text-muted">Nenhuma paleta com esse nome.</p>}
-      {sections
-        .filter((x) => x.list.length)
-        .map((x) => (
-          <div key={x.title}>
-            <h4 className="mb-2 mt-1 text-xs font-bold uppercase tracking-[0.06em] text-muted">
-              {x.title} <span className="font-normal normal-case tracking-normal">· {x.list.length}</span>
-            </h4>
-            <PresetGrid presets={x.list} onPick={onPick} />
-          </div>
+      <div className="chip-scroll" role="group" aria-label="Grupos de paletas">
+        {['todas', ...sections.map((x) => x.title), 'escuras'].map((g) => (
+          <button key={g} type="button" className="chip chip-sm" aria-pressed={group === g} onClick={() => pick(g)}>
+            {g === 'todas' ? 'Todas' : g === 'escuras' ? 'Todas as escuras' : g}
+          </button>
         ))}
+      </div>
+      {list.length === 0 ? <p className="m-0 text-sm text-muted">Nenhuma paleta com esse nome.</p> : <PresetGrid presets={list.slice(0, limit)} onPick={onPick} />}
+      {list.length > limit && (
+        <Button variant="secondary" size="sm" className="self-start" onClick={() => setLimit((n) => n + 18)}>
+          Ver mais ({list.length - limit})
+        </Button>
+      )}
     </section>
   )
 }

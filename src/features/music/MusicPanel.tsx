@@ -273,6 +273,15 @@ export function NowPlaying() {
   )
 }
 
+/** Coluna "Tocando agora" das páginas Ouvir, Música e Sons. */
+export function PlayingAside() {
+  return (
+    <aside className="card music-aside flex flex-col gap-3 self-start desktop:sticky desktop:top-4" aria-label="Tocando agora (página)">
+      <NowPlaying />
+    </aside>
+  )
+}
+
 /** Guarda a mistura que está tocando como um ambiente dela. */
 function SaveMix() {
   const { sounds, levels, vols, tones } = useMusic()
@@ -465,8 +474,8 @@ export function MusicTabs({ compact }: { compact?: boolean }) {
       ) : (
         <PlaylistList />
       )}
-      <Link to="/musica" className="text-xs font-semibold text-brand">
-        Abrir a página Música ›
+      <Link to="/ouvir" className="text-xs font-semibold text-brand">
+        Abrir Ouvir (Música e Sons) ›
       </Link>
     </div>
   )

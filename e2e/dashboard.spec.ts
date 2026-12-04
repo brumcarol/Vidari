@@ -164,7 +164,8 @@ test('Lua do dia e mini calendário', async ({ page }) => {
 
 test('paletas próprias: criar, editar, duplicar e excluir', async ({ page }) => {
   await page.goto('/configuracoes?secao=aparencia')
-  await page.getByRole('tab', { name: 'Paletas' }).click()
+  await page.getByRole('tab', { name: 'Tema e paletas' }).click()
+  await page.getByRole('searchbox', { name: 'Buscar paleta' }).fill('Lavanda')
   await page.getByRole('button', { name: /^Lavanda Lilás/ }).click()
   await page.getByRole('button', { name: 'Criar com as cores atuais' }).click()
   await page.getByLabel('Nome da paleta').fill('Minha lavanda')
@@ -172,11 +173,11 @@ test('paletas próprias: criar, editar, duplicar e excluir', async ({ page }) =>
   await expect(page.getByRole('button', { name: 'Ver a paleta Minha lavanda na prévia' })).toBeVisible()
 
   await page.getByRole('button', { name: 'Editar Minha lavanda' }).click()
-  await page.getByRole('tab', { name: 'Cores gerais' }).click()
+  await page.getByRole('tab', { name: 'Cores', exact: true }).click()
   await page.getByLabel('Cor principal (código)', { exact: true }).fill('#7a3fa0')
   await page.getByRole('status').getByLabel('Nome').fill('Lavanda escura')
   await page.getByRole('button', { name: 'Salvar paleta' }).click()
-  await page.getByRole('tab', { name: 'Paletas' }).click()
+  await page.getByRole('tab', { name: 'Tema e paletas' }).click()
   await expect(page.getByRole('button', { name: 'Ver a paleta Lavanda escura na prévia' })).toBeVisible()
   const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('vidari:dev:palettes') ?? '[]'))
   expect(saved[0].tokens['color.brand']).toBe('#7a3fa0')
@@ -191,7 +192,7 @@ test('paletas próprias: criar, editar, duplicar e excluir', async ({ page }) =>
 
 test('paleta a partir de uma foto', async ({ page }) => {
   await page.goto('/configuracoes?secao=aparencia')
-  await page.getByRole('tab', { name: 'Paletas' }).click()
+  await page.getByRole('tab', { name: 'Tema e paletas' }).click()
   await page.getByRole('button', { name: 'Criar a partir de uma foto' }).click()
   // imagem de teste com três faixas de cor, gerada no navegador
   const png = await page.evaluate(async () => {

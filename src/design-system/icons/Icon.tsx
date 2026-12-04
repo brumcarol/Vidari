@@ -9,6 +9,7 @@ import {
   type LucideProps,
 } from 'lucide-react'
 import { cn } from '@/lib/cn'
+import { DRAWN_ICONS, MORE_ICONS, OLD_ICON_GROUP, type IconGroup } from './moreIcons'
 
 type IconComponent = React.ComponentType<LucideProps>
 
@@ -31,7 +32,7 @@ const Candle = custom(<><path d="M12 3c1.5 2 2.5 3.4 2.5 5a2.5 2.5 0 0 1-5 0c0-1
  * Ícones referenciados por nome (configurações e banco guardam só o nome).
  * `label` aparece no seletor de ícones em Personalizar › Ícones.
  */
-export const ICON_LIBRARY: { name: string; label: string; C: IconComponent }[] = [
+const BASE_ICONS: { name: string; label: string; C: IconComponent }[] = [
   { name: 'layout-grid', label: 'Grade', C: LayoutGrid }, { name: 'inbox', label: 'Bandeja', C: Inbox }, { name: 'calendar', label: 'Calendário', C: Calendar },
   { name: 'sun', label: 'Sol', C: Sun }, { name: 'repeat', label: 'Repetir', C: Repeat }, { name: 'list-checks', label: 'Checklist', C: ListChecks },
   { name: 'house', label: 'Casa', C: House }, { name: 'target', label: 'Alvo', C: Target }, { name: 'shopping-basket', label: 'Cesta', C: ShoppingBasket },
@@ -62,6 +63,14 @@ export const ICON_LIBRARY: { name: string; label: string; C: IconComponent }[] =
   { name: 'smile', label: 'Sorriso', C: Smile }, { name: 'hourglass', label: 'Ampulheta', C: Hourglass }, { name: 'clock', label: 'Relógio', C: Clock }, { name: 'lock', label: 'Cadeado', C: Lock },
   { name: 'shield', label: 'Escudo', C: Shield },
 ]
+
+/** Todos os ícones que dá para escolher, cada um com o seu grupo no seletor. */
+export const ICON_LIBRARY: { name: string; label: string; C: IconComponent; group: IconGroup }[] = [
+  ...BASE_ICONS.map((i) => ({ ...i, group: OLD_ICON_GROUP[i.name] ?? ('Básicos' as const) })),
+  ...MORE_ICONS,
+  ...DRAWN_ICONS,
+]
+export { ICON_GROUPS } from './moreIcons'
 
 /** Nomes usados em outras partes do app (status, avisos) e nomes antigos. */
 const OTHER: Record<string, IconComponent> = {

@@ -51,9 +51,9 @@ export function LinkChips({ links, onRemove }: { links: ReviewLink[]; onRemove?:
     if (l.refId && l.kind === 'livro') return void navigate({ to: '/biblioteca/livros', search: { b: l.refId } })
     if (l.refId && l.kind === 'hobby') return void navigate({ to: '/hobbies', search: { h: l.refId } })
     if (l.refId && l.kind === 'lugar') return void navigate({ to: '/explorar' })
-    if (l.refId && l.kind === 'musica') return void navigate({ to: '/musica', search: { aba: 'musicas', item: l.refId } })
-    if (l.refId && l.kind === 'album') return void navigate({ to: '/musica', search: { aba: 'albuns', item: l.refId } })
-    if (l.refId && l.kind === 'playlist') return void navigate({ to: '/musica', search: { aba: 'playlists', item: l.refId } })
+    if (l.refId && l.kind === 'musica') return void navigate({ to: '/ouvir/musica', search: { aba: 'musicas', item: l.refId } })
+    if (l.refId && l.kind === 'album') return void navigate({ to: '/ouvir/musica', search: { aba: 'albuns', item: l.refId } })
+    if (l.refId && l.kind === 'playlist') return void navigate({ to: '/ouvir/musica', search: { aba: 'playlists', item: l.refId } })
     if (l.url && http(l.url)) window.open(l.url, '_blank', 'noopener,noreferrer')
   }
   return (

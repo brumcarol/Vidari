@@ -97,11 +97,17 @@ test('Rotina da página principal: Diária, Semanal ou Mensal', async ({ page })
 
 test('paletas por tema, com busca', async ({ page }) => {
   await page.goto('/configuracoes?secao=aparencia')
-  await page.getByRole('tab', { name: 'Paletas' }).click()
-  for (const g of ['Místicos', 'Natureza', 'Roda do Ano', 'Whimsical', 'Estéticas']) await expect(page.getByRole('heading', { name: new RegExp(`^${g}`) })).toBeVisible()
-  await page.getByRole('searchbox', { name: 'Buscar paleta' }).fill('samhain')
+  await page.getByRole('tab', { name: 'Tema e paletas' }).click()
+  const groups = page.getByRole('group', { name: 'Grupos de paletas' })
+  for (const g of ['Místicos', 'Natureza', 'Roda do Ano', 'Whimsical', 'Estéticas']) await expect(groups.getByRole('button', { name: g })).toBeVisible()
+  // 9 por vez, com "Ver mais"
+  await expect(page.getByRole('button', { name: /^Ver mais/ })).toBeVisible()
+  await groups.getByRole('button', { name: 'Roda do Ano' }).click()
   await expect(page.getByRole('button', { name: /Samhain/ })).toBeVisible()
-  await expect(page.getByRole('heading', { name: /^Místicos/ })).toHaveCount(0)
+  await groups.getByRole('button', { name: 'Todas', exact: true }).click()
+  await page.getByRole('searchbox', { name: 'Buscar paleta' }).fill('tarô')
+  await expect(page.getByRole('button', { name: /Tarô/ })).toBeVisible()
+  await expect(page.getByRole('button', { name: /Samhain/ })).toHaveCount(0)
 })
 
 /* ---------- Melhorias 2 ---------- */

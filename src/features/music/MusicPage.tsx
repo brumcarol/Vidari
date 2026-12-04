@@ -9,21 +9,17 @@ import { cn } from '@/lib/cn'
 import { familyIds } from '@/domain/genres'
 import { PageHeader } from '../common/PageHeader'
 import { FilterSelect, genreFilterId, GenreFilter, NO_GENRE, Poster, type GenreFilterValue } from '../watch/parts'
-import { AMBIENT_SOUNDS } from './ambient'
 import { embedUrl } from './embed'
-import type { Frequency } from './frequencies'
-import { AlbumDialog, CustomSoundDialog, FrequencyDialog, PlaylistDialog, TrackDialog, useGenreNames } from './MusicDialogs'
-import { FrequencyGrid, MixList, NowPlaying, SoundGrid } from './MusicPanel'
+import { AlbumDialog, PlaylistDialog, TrackDialog, useGenreNames } from './MusicDialogs'
+import { PlayingAside } from './MusicPanel'
 import { useMusic, type PlayRef } from './store'
-import { useAlbums, useCustomSounds, useFrequencies, useMixes, useMusicLinks, useTracks, type CustomSound } from './useMusicData'
+import { useAlbums, useMusicLinks, useTracks } from './useMusicData'
 
 export const MUSIC_TABS = [
   { key: 'resumo', label: 'Resumo' },
   { key: 'musicas', label: 'Músicas' },
   { key: 'albuns', label: 'Álbuns' },
   { key: 'playlists', label: 'Playlists' },
-  { key: 'sons', label: 'Sons' },
-  { key: 'frequencias', label: 'Frequências' },
 ] as const
 export type MusicTab = (typeof MUSIC_TABS)[number]['key']
 export type MusicSearch = { aba?: MusicTab; item?: string }
@@ -34,7 +30,7 @@ export const validateMusicSearch = (s: Record<string, unknown>): MusicSearch => 
 
 const EMPTY: never[] = []
 
-/** Música: Resumo, Músicas, Álbuns, Playlists, Sons e Frequências, em abas dentro da página (só "Música" no menu). */
+/** Ouvir › Música: Resumo, Músicas, Álbuns e Playlists, em abas. */
 export function MusicPage() {
   const page = pageByKey('musica')!
   const search = useSearch({ strict: false }) as MusicSearch
@@ -58,31 +54,17 @@ export function MusicPage() {
         {tab === 'musicas' && <TracksTab openId={search.item} onClear={() => go({ aba: 'musicas' })} />}
         {tab === 'albuns' && <AlbumsTab openId={search.item} onClear={() => go({ aba: 'albuns' })} />}
         {tab === 'playlists' && <PlaylistsTab openId={search.item} onClear={() => go({ aba: 'playlists' })} />}
-        {tab === 'sons' && <SoundsTab />}
-        {tab === 'frequencias' && <FrequenciesTab />}
       </div>
     </>
   )
 }
 
 function useCounts(): Record<Exclude<MusicTab, 'resumo'>, number> {
-  const own = useCustomSounds().value.sounds
   return {
     musicas: useTracks().length,
     albuns: useAlbums().length,
     playlists: useMusicLinks().length,
-    sons: AMBIENT_SOUNDS.length + own.length,
-    frequencias: useFrequencies().length,
   }
-}
-
-/** Coluna "Tocando agora" que acompanha as abas de tocar. */
-function PlayingAside() {
-  return (
-    <aside className="card music-aside flex flex-col gap-3 self-start desktop:sticky desktop:top-4" aria-label="Tocando agora (página)">
-      <NowPlaying />
-    </aside>
-  )
 }
 
 /* ---------- Resumo ---------- */
@@ -91,7 +73,6 @@ function Summary({ counts, onTab }: { counts: Record<Exclude<MusicTab, 'resumo'>
   const tracks = useTracks()
   const albums = useAlbums()
   const genreNames = useGenreNames()
-  const { ready, own } = useMixes()
   const [openTrack, setOpenTrack] = useState<MusicTrack | null>(null)
   const items = [...tracks, ...albums]
   const genreCount = new Map<string, { name: string; n: number }>()
@@ -114,12 +95,6 @@ function Summary({ counts, onTab }: { counts: Record<Exclude<MusicTab, 'resumo'>
               </button>
             ))}
           </div>
-        </section>
-        <section className="card flex flex-col gap-2" aria-label="Ambientes">
-          <span className="lab">Ambientes</span>
-          <p className="m-0 text-xs text-muted">Misturas de gravações reais (não são gravações daquele lugar) que tocam juntas com um toque. {own.length === 0 && 'Salve as suas no “Tocando agora”.'}</p>
-          <MixList />
-          <span className="sr-only">{ready.length} ambientes prontos</span>
         </section>
         <section className="card flex flex-col gap-2" aria-label="Seus gêneros e artistas">
           <span className="lab">Seus gêneros e artistas</span>
@@ -409,75 +384,6 @@ function PlaylistsTab({ openId, onClear }: { openId?: string; onClear: () => voi
       <PlayingAside />
       <PlaylistDialog playlist={current} open={!!current} onOpenChange={(o) => !o && (setEditing(null), openId && onClear())} />
       <PlaylistDialog playlist={null} open={creating} onOpenChange={setCreating} />
-    </div>
-  )
-}
-
-/* ---------- Sons ---------- */
-
-function SoundsTab() {
-  const own = useCustomSounds().value.sounds
-  const [editing, setEditing] = useState<CustomSound | null>(null)
-  const [creating, setCreating] = useState(false)
-  return (
-    <div className="grid gap-5 desktop:grid-cols-[1fr_22rem]">
-      <div className="flex min-w-0 flex-col gap-4">
-        <section className="card flex flex-col gap-2" aria-label="Ambientes prontos">
-          <span className="lab">Ambientes</span>
-          <p className="m-0 text-xs text-muted">Cada ambiente é uma mistura de gravações reais (floresta, fogo, tambores, coruja…) e às vezes uma frequência. Depois de tocar, dá para mexer no volume de cada som e salvar do seu jeito.</p>
-          <MixList removable />
-        </section>
-        <section className="card flex flex-col gap-3" aria-label="Sons">
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="lab">Sons</span>
-            <span className="text-xs text-muted">Toque para ligar; dá para misturar vários. Cada um tem 3 intensidades.</span>
-            <Button size="sm" variant="secondary" className="ml-auto" onClick={() => setCreating(true)}>
-              <Plus /> Som seu
-            </Button>
-          </div>
-          <SoundGrid grouped />
-          {own.length > 0 && (
-            <div className="flex flex-wrap items-center gap-1.5">
-              <span className="text-xs font-semibold text-muted">Editar os seus:</span>
-              {own.map((s) => (
-                <button key={s.id} type="button" className="chip chip-sm" onClick={() => setEditing(s)}>
-                  {s.glyph} {s.name}
-                </button>
-              ))}
-            </div>
-          )}
-          <p className="m-0 text-xs text-muted">Gravações reais do Freesound, livres para uso (créditos em /sons/CREDITOS.txt). Os ruídos são gerados pelo app.</p>
-        </section>
-      </div>
-      <PlayingAside />
-      <CustomSoundDialog sound={editing} open={!!editing} onOpenChange={(o) => !o && setEditing(null)} />
-      <CustomSoundDialog sound={null} open={creating} onOpenChange={setCreating} />
-    </div>
-  )
-}
-
-/* ---------- Frequências ---------- */
-
-function FrequenciesTab() {
-  const [editing, setEditing] = useState<Frequency | null>(null)
-  const [creating, setCreating] = useState(false)
-  return (
-    <div className="grid gap-5 desktop:grid-cols-[1fr_22rem]">
-      <section className="card flex min-w-0 flex-col gap-3" aria-label="Frequências (página)">
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="lab">Frequências</span>
-          <Button size="sm" variant="secondary" className="ml-auto" onClick={() => setCreating(true)}>
-            <Plus /> Frequência sua
-          </Button>
-        </div>
-        <p className="m-0 text-xs text-muted">
-          Os tons são gerados pelo próprio app (não precisa de internet). As ondas binaurais (marcadas “fone”) só funcionam com fone. O “para quê” de cada uma vem da tradição de uso, não é comprovado: você pode trocar o texto e criar as suas. Comece com o volume baixo.
-        </p>
-        <FrequencyGrid onEdit={setEditing} />
-      </section>
-      <PlayingAside />
-      <FrequencyDialog freq={editing} open={!!editing} onOpenChange={(o) => !o && setEditing(null)} />
-      <FrequencyDialog freq={null} open={creating} onOpenChange={setCreating} />
     </div>
   )
 }

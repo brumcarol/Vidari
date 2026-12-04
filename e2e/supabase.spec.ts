@@ -56,8 +56,9 @@ test('login, salvamento automático, sincronização entre aparelhos, sem conex�
 
   // 5) aparência: aplicar na página atual e conferir no outro aparelho
   await a.goto('/configuracoes?secao=aparencia&pagina=estudos')
+  await a.getByRole('searchbox', { name: 'Buscar paleta' }).fill('Jardim botânico')
   await a.getByRole('button', { name: /Jardim botânico/ }).click()
-  await a.getByRole('button', { name: 'Aplicar…' }).click()
+  await a.getByRole('button', { name: 'Salvar…' }).click()
   await a.getByLabel(/Somente a página atual/).check()
   await a.getByRole('button', { name: 'Aplicar', exact: true }).click()
   await expect(a.getByText('Salvo', { exact: true })).toBeVisible({ timeout: 15_000 })

@@ -1,0 +1,248 @@
+import { useState } from 'react'
+import { useNavigate, useSearch } from '@tanstack/react-router'
+import { Pause, Pencil, Play, Plus, RotateCcw, Star, Trash2 } from 'lucide-react'
+import { pageByKey } from '@/config/navigation'
+import { Button } from '@/design-system/components'
+import { cn } from '@/lib/cn'
+import { PageHeader } from '../common/PageHeader'
+import { AMBIENT_SOUNDS } from './ambient'
+import type { Frequency } from './frequencies'
+import { MixDialog } from './MixDialog'
+import type { Mix, ShownMix } from './mixes'
+import { CustomSoundDialog, FrequencyDialog } from './MusicDialogs'
+import { FrequencyGrid, PlayingAside, SoundGrid, useSoundInfos } from './MusicPanel'
+import { useMusic } from './store'
+import { useCustomSounds, useFrequencies, useMixes, useMixPrefs, type CustomSound } from './useMusicData'
+
+export const SOUND_TABS = [
+  { key: 'sons', label: 'Sons' },
+  { key: 'ambientes', label: 'Ambientes' },
+  { key: 'frequencias', label: 'Frequências' },
+] as const
+export type SoundTab = (typeof SOUND_TABS)[number]['key']
+export type SoundSearch = { aba?: SoundTab }
+export const validateSoundSearch = (s: Record<string, unknown>): SoundSearch => ({ aba: SOUND_TABS.some((t) => t.key === s.aba) ? (s.aba as SoundTab) : undefined })
+
+/** Contagens das abas de Sons (também usadas no resumo de Ouvir). */
+export function useSoundCounts(): Record<SoundTab, number> {
+  const own = useCustomSounds().value.sounds
+  const { ready, own: mixes } = useMixes()
+  return { sons: AMBIENT_SOUNDS.length + own.length, ambientes: ready.length + mixes.length, frequencias: useFrequencies().length }
+}
+
+/** Ouvir › Sons: os sons de ambiente, os ambientes (misturas) e as frequências. */
+export function SoundsPage() {
+  const page = pageByKey('sons')!
+  const search = useSearch({ strict: false }) as SoundSearch
+  const navigate = useNavigate()
+  const tab = search.aba ?? 'sons'
+  const counts = useSoundCounts()
+  return (
+    <>
+      <PageHeader page={page} />
+      <div className="mx-auto flex max-w-[1240px] flex-col gap-5 px-4 pb-48 pt-6 tablet:px-8 tablet:pb-36">
+        <div className="view-tabs music-tabs self-start" role="tablist" aria-label="Partes de Sons">
+          {SOUND_TABS.map((t) => (
+            <button key={t.key} type="button" role="tab" aria-selected={tab === t.key} className="view-tab" onClick={() => void navigate({ to: page.path, search: t.key === 'sons' ? {} : { aba: t.key } })}>
+              {t.label}
+              <span className="text-muted"> · {counts[t.key]}</span>
+            </button>
+          ))}
+        </div>
+        <div className="grid gap-5 desktop:grid-cols-[1fr_22rem]">
+          <div className="flex min-w-0 flex-col gap-4">
+            {tab === 'sons' && <SoundsTab />}
+            {tab === 'ambientes' && <MixesTab />}
+            {tab === 'frequencias' && <FrequenciesTab />}
+          </div>
+          <PlayingAside />
+        </div>
+      </div>
+    </>
+  )
+}
+
+function SoundsTab() {
+  const own = useCustomSounds().value.sounds
+  const [editing, setEditing] = useState<CustomSound | null>(null)
+  const [creating, setCreating] = useState(false)
+  return (
+    <section className="card flex flex-col gap-3" aria-label="Sons">
+      <div className="flex flex-wrap items-center gap-2">
+        <span className="lab">Sons</span>
+        <span className="text-xs text-muted">Toque para ligar; dá para misturar vários. Cada um tem 3 intensidades.</span>
+        <Button size="sm" variant="secondary" className="ml-auto" onClick={() => setCreating(true)}>
+          <Plus /> Som seu
+        </Button>
+      </div>
+      <SoundGrid grouped />
+      {own.length > 0 && (
+        <div className="flex flex-wrap items-center gap-1.5">
+          <span className="text-xs font-semibold text-muted">Editar os seus:</span>
+          {own.map((s) => (
+            <button key={s.id} type="button" className="chip chip-sm" onClick={() => setEditing(s)}>
+              {s.glyph} {s.name}
+            </button>
+          ))}
+        </div>
+      )}
+      <p className="m-0 text-xs text-muted">Gravações reais do Freesound, livres para uso (créditos em /sons/CREDITOS.txt). Os ruídos são gerados pelo app.</p>
+      <CustomSoundDialog sound={editing} open={!!editing} onOpenChange={(o) => !o && setEditing(null)} />
+      <CustomSoundDialog sound={null} open={creating} onOpenChange={setCreating} />
+    </section>
+  )
+}
+
+type MixFilter = 'todos' | 'favoritos' | 'meus' | 'prontos'
+
+/** Ambientes: tocar, favoritar, editar (até os prontos) e excluir; os tirados podem voltar. */
+function MixesTab() {
+  const { ready, own, hiddenReady, trash } = useMixes()
+  const { value, save } = useMixPrefs()
+  const infos = useSoundInfos()
+  const freqs = useFrequencies()
+  const { mixId, playMix, stopAll } = useMusic()
+  const [filter, setFilter] = useState<MixFilter>('todos')
+  const [editing, setEditing] = useState<ShownMix | null>(null)
+  const [creating, setCreating] = useState(false)
+  const [confirm, setConfirm] = useState<string | null>(null)
+  const all = [...own, ...ready]
+  const list = all.filter((m) => (filter === 'favoritos' ? m.favorite : filter === 'meus' ? m.own : filter === 'prontos' ? !m.own : true))
+  const favs = new Set(value.favorites ?? [])
+  const toggleFav = (id: string) => save({ favorites: favs.has(id) ? [...favs].filter((x) => x !== id) : [...favs, id] })
+  const remove = (m: ShownMix) => {
+    if (mixId === m.id) stopAll()
+    if (m.own) save({ mixes: value.mixes.filter((x) => x.id !== m.id), trash: [...(value.trash ?? []), value.mixes.find((x) => x.id === m.id)!] })
+    else save({ hidden: [...(value.hidden ?? []), m.id] })
+    setConfirm(null)
+  }
+  const describe = (m: Mix) => {
+    const names = Object.keys(m.sounds).map((k) => infos.find((i) => i.key === k)?.label ?? k)
+    const tones = m.tones.map((t) => freqs.find((f) => f.id === t)?.name).filter(Boolean)
+    return [...names, ...tones].join(' · ')
+  }
+  return (
+    <>
+      <section className="card flex flex-col gap-3" aria-label="Ambientes prontos">
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="lab">Ambientes</span>
+          <div className="chip-scroll" role="group" aria-label="Mostrar ambientes">
+            {(
+              [
+                ['todos', 'Todos'],
+                ['favoritos', 'Favoritos ★'],
+                ['meus', 'Meus'],
+                ['prontos', 'Prontos'],
+              ] as const
+            ).map(([k, l]) => (
+              <button key={k} type="button" className="chip chip-sm" aria-pressed={filter === k} onClick={() => setFilter(k)}>
+                {l}
+              </button>
+            ))}
+          </div>
+          <Button size="sm" variant="secondary" className="ml-auto" onClick={() => setCreating(true)}>
+            <Plus /> Ambiente
+          </Button>
+        </div>
+        <p className="m-0 text-xs text-muted">Misturas de gravações reais (não são gravações daquele lugar) e às vezes uma frequência. Dá para editar todos, até os prontos: a sua versão fica guardada e você pode voltar ao original.</p>
+        {list.length === 0 && <p className="m-0 text-sm text-muted">{filter === 'favoritos' ? 'Toque na ★ de um ambiente para ele aparecer aqui.' : 'Nenhum ambiente aqui ainda.'}</p>}
+        <ul className="mix-cards" aria-label="Lista de ambientes">
+          {list.map((m) => (
+            <li key={m.id} className={cn('mix-card', mixId === m.id && 'is-on')}>
+              <div className="mix-card-top">
+                <span className="mix-card-glyph" aria-hidden>
+                  {m.glyph ?? '★'}
+                </span>
+                <div className="min-w-0 flex-1">
+                  <b className="mix-card-name">{m.name}</b>
+                  <span className="mix-card-sub">{m.own ? 'Seu' : m.changed ? 'Pronto, do seu jeito' : 'Pronto'}</span>
+                </div>
+                <button type="button" className="icon-btn icon-btn-sm" aria-pressed={m.favorite} aria-label={`Favoritar ${m.name}`} onClick={() => toggleFav(m.id)}>
+                  <Star className={cn('h-4 w-4', m.favorite && 'fill-current text-brand')} />
+                </button>
+              </div>
+              <p className="mix-card-desc">{m.note || describe(m)}</p>
+              <div className="mix-card-actions">
+                <Button size="sm" variant={mixId === m.id ? 'primary' : 'secondary'} aria-pressed={mixId === m.id} onClick={() => (mixId === m.id ? stopAll() : playMix(m))}>
+                  {mixId === m.id ? <Pause /> : <Play />} {mixId === m.id ? 'Parar' : 'Tocar'}
+                </Button>
+                <Button size="sm" variant="ghost" onClick={() => setEditing(m)} aria-label={`Editar ${m.name}`}>
+                  <Pencil /> Editar
+                </Button>
+                <Button size="sm" variant="ghost" onClick={() => setConfirm(m.id)} aria-label={`Excluir ${m.name}`}>
+                  <Trash2 /> Excluir
+                </Button>
+              </div>
+              {confirm === m.id && (
+                <div className="mix-confirm" role="alertdialog" aria-label={`Excluir ${m.name}?`}>
+                  <span>{m.own ? `Excluir “${m.name}”? Ele fica em “Tirados” e dá para trazer de volta.` : `Tirar “${m.name}” da lista? Dá para trazer de volta em “Tirados”.`}</span>
+                  <span className="flex gap-1.5">
+                    <Button size="sm" onClick={() => remove(m)}>
+                      Excluir
+                    </Button>
+                    <Button size="sm" variant="secondary" onClick={() => setConfirm(null)}>
+                      Cancelar
+                    </Button>
+                  </span>
+                </div>
+              )}
+            </li>
+          ))}
+        </ul>
+      </section>
+      {(hiddenReady.length > 0 || trash.length > 0) && (
+        <section className="card flex flex-col gap-2" aria-label="Ambientes tirados">
+          <span className="lab">Tirados</span>
+          <ul className="m-0 flex list-none flex-col gap-1.5 p-0">
+            {hiddenReady.map((m) => (
+              <li key={m.id} className="flex flex-wrap items-center gap-2 text-sm">
+                <span className="flex-1">
+                  {m.glyph} {m.name} <span className="text-xs text-muted">· pronto</span>
+                </span>
+                <Button size="sm" variant="secondary" onClick={() => save({ hidden: (value.hidden ?? []).filter((x) => x !== m.id) })}>
+                  <RotateCcw /> Trazer de volta
+                </Button>
+              </li>
+            ))}
+            {trash.map((m) => (
+              <li key={m.id} className="flex flex-wrap items-center gap-2 text-sm">
+                <span className="flex-1">
+                  {m.glyph} {m.name} <span className="text-xs text-muted">· seu</span>
+                </span>
+                <Button size="sm" variant="secondary" onClick={() => save({ mixes: [...value.mixes, m], trash: trash.filter((x) => x.id !== m.id) })}>
+                  <RotateCcw /> Trazer de volta
+                </Button>
+                <Button size="sm" variant="ghost" onClick={() => save({ trash: trash.filter((x) => x.id !== m.id) })}>
+                  Apagar de vez
+                </Button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+      <MixDialog mix={editing} open={!!editing} onOpenChange={(o) => !o && setEditing(null)} />
+      <MixDialog mix={null} open={creating} onOpenChange={setCreating} />
+    </>
+  )
+}
+
+function FrequenciesTab() {
+  const [editing, setEditing] = useState<Frequency | null>(null)
+  const [creating, setCreating] = useState(false)
+  return (
+    <section className="card flex min-w-0 flex-col gap-3" aria-label="Frequências (página)">
+      <div className="flex flex-wrap items-center gap-2">
+        <span className="lab">Frequências</span>
+        <Button size="sm" variant="secondary" className="ml-auto" onClick={() => setCreating(true)}>
+          <Plus /> Frequência sua
+        </Button>
+      </div>
+      <p className="m-0 text-xs text-muted">
+        Os tons são gerados pelo próprio app (não precisa de internet). As ondas binaurais (marcadas “fone”) só funcionam com fone. O “para quê” de cada uma vem da tradição de uso, não é comprovado: você pode trocar o texto e criar as suas. Comece com o volume baixo.
+      </p>
+      <FrequencyGrid onEdit={setEditing} />
+      <FrequencyDialog freq={editing} open={!!editing} onOpenChange={(o) => !o && setEditing(null)} />
+      <FrequencyDialog freq={null} open={creating} onOpenChange={setCreating} />
+    </section>
+  )
+}
