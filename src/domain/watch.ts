@@ -171,3 +171,19 @@ export function yearStats(titles: Title[], year: string) {
 export const fmtRating = (n: number) => n.toLocaleString('pt-BR', { maximumFractionDigits: 1 })
 
 export const platformsOf = (titles: Pick<Title, 'platform'>[]) => [...new Set(titles.map((t) => t.platform?.trim()).filter((x): x is string => !!x))].sort((a, b) => a.localeCompare(b, 'pt-BR'))
+
+/** Pessoas (direção, elenco, "vi com") como etiquetas: guardadas no texto separadas por vírgula. */
+export const peopleOf = (s: string | null | undefined) => (s ?? '').split(/[,;\n]/).map((x) => x.trim()).filter(Boolean)
+/** Junta as etiquetas cabendo no limite do campo (as que passam ficam de fora). */
+export function peopleToText(v: string[], max: number): string | null {
+  let out = ''
+  for (const p of v) {
+    const next = out ? `${out}, ${p}` : p
+    if (next.length > max) break
+    out = next
+  }
+  return out || null
+}
+/** Todos os nomes já usados num campo, para sugerir. */
+export const peopleUsed = (titles: { creators?: string | null; castList?: string | null; watchedWith?: string | null }[], field: 'creators' | 'castList' | 'watchedWith') =>
+  [...new Set(titles.flatMap((t) => peopleOf(t[field])))].sort((a, b) => a.localeCompare(b, 'pt-BR'))

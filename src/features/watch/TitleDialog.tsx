@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react'
-import { Button, Dialog, SelectField, TextArea, TextField } from '@/design-system/components'
+import { Button, Dialog, SelectField, TagInput, TextArea, TextField } from '@/design-system/components'
+import { peopleOf, peopleToText, peopleUsed } from '@/domain/watch'
 import { useCollection, useInsert, useRemove, useUpdate } from '@/data/hooks'
 import { deletePhoto } from '@/data/media'
 import { TITLE_STATUSES, type Season, type Title, type TitleKind, type TitleStatus } from '@/domain/entities'
@@ -44,11 +45,11 @@ function Form({ kind, title, onDone, onCreated }: { kind: TitleKind; title: Titl
   const [genreIds, setGenreIds] = useState<string[]>(title?.genreIds ?? [])
   const [poster, setPoster] = useState<string | null>(title?.poster ?? null)
   const [synopsis, setSynopsis] = useState(title?.synopsis ?? '')
-  const [creators, setCreators] = useState(title?.creators ?? '')
-  const [cast, setCast] = useState(title?.castList ?? '')
+  const [creators, setCreators] = useState<string[]>(peopleOf(title?.creators))
+  const [cast, setCast] = useState<string[]>(peopleOf(title?.castList))
   const [startedOn, setStartedOn] = useState(title?.startedOn ?? '')
   const [finishedOn, setFinishedOn] = useState(title?.finishedOn ?? '')
-  const [withWhom, setWithWhom] = useState(title?.watchedWith ?? '')
+  const [withWhom, setWithWhom] = useState<string[]>(peopleOf(title?.watchedWith))
   const [franchiseId, setFranchiseId] = useState(title?.franchiseId ?? '')
   const [newFranchise, setNewFranchise] = useState('')
   const [order, setOrder] = useState(title?.franchiseOrder ? String(title.franchiseOrder) : '')
@@ -84,11 +85,11 @@ function Form({ kind, title, onDone, onCreated }: { kind: TitleKind; title: Titl
       genreIds,
       poster,
       synopsis: synopsis.trim() || null,
-      creators: creators.trim() || null,
-      castList: cast.trim() || null,
+      creators: peopleToText(creators, 1000),
+      castList: peopleToText(cast, 2000),
       startedOn: dates.startedOn ?? (startedOn || null),
       finishedOn: dates.finishedOn ?? (finishedOn || null),
-      watchedWith: withWhom.trim() || null,
+      watchedWith: peopleToText(withWhom, 200),
       franchiseId: kind === 'filme' ? fid : null,
       franchiseOrder: kind === 'filme' && fid ? num(order) : null,
       status,
@@ -131,15 +132,13 @@ function Form({ kind, title, onDone, onCreated }: { kind: TitleKind; title: Titl
       <GenrePicker kind={kind} value={genreIds} onChange={setGenreIds} />
       <PosterField label="Pôster" value={poster} onChange={setPoster} folder="posteres" onUploaded={(r) => uploaded.current.push(r)} />
       <TextArea label="Sinopse" value={synopsis} onChange={(e) => setSynopsis(e.target.value)} maxLength={6000} />
-      <div className="grid grid-cols-1 gap-3 tablet:grid-cols-2">
-        <TextField label={kind === 'serie' ? 'Criação' : 'Direção e roteiro'} value={creators} onChange={(e) => setCreators(e.target.value)} maxLength={1000} />
-        <TextField label="Elenco principal" value={cast} onChange={(e) => setCast(e.target.value)} maxLength={2000} />
-      </div>
-      <div className="grid grid-cols-2 gap-3 tablet:grid-cols-3">
+      <TagInput label={kind === 'serie' ? 'Criação' : 'Direção e roteiro'} values={creators} onChange={setCreators} suggestions={peopleUsed(titles, 'creators')} placeholder="+ nome e Enter" />
+      <TagInput label="Elenco principal" values={cast} onChange={setCast} suggestions={peopleUsed(titles, 'castList')} placeholder="+ nome e Enter" />
+      <div className="grid grid-cols-2 gap-3">
         <TextField label="Comecei" type="date" value={startedOn} onChange={(e) => setStartedOn(e.target.value)} />
         <TextField label="Terminei" type="date" value={finishedOn} onChange={(e) => setFinishedOn(e.target.value)} />
-        <TextField label="Vi com" value={withWhom} onChange={(e) => setWithWhom(e.target.value)} maxLength={200} placeholder="ex.: sozinha" />
       </div>
+      <TagInput label="Vi com" values={withWhom} onChange={setWithWhom} suggestions={peopleUsed(titles, 'watchedWith')} placeholder="ex.: sozinha e Enter" />
       {kind === 'filme' && (
         <div className="grid grid-cols-1 gap-3 tablet:grid-cols-[2fr_1fr]">
           <SelectField

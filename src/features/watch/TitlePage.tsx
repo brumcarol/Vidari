@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { ChevronDown, Pencil, Plus } from 'lucide-react'
-import { Button } from '@/design-system/components'
+import { Button, TagInput } from '@/design-system/components'
+import { peopleOf, peopleToText, peopleUsed } from '@/domain/watch'
 import { useCollection, useUpdate } from '@/data/hooks'
 import { FAVORITE_KIND_LABELS, FAVORITE_KINDS, TITLE_STATUSES, type Character, type Favorite, type Season, type Song, type Title, type TitleStatus } from '@/domain/entities'
 import { genrePair } from '@/domain/genres'
@@ -82,7 +83,11 @@ export function TitlePage({ title, onBack, onFranchise }: { title: Title; onBack
           <div className="flex flex-wrap gap-1.5">
             <span className="tag">Comecei: {title.startedOn ? dayMonth(title.startedOn) : '—'}</span>
             <span className="tag">Terminei: {title.finishedOn ? dayMonth(title.finishedOn) : '—'}</span>
-            {title.watchedWith && <span className="tag">Vi com: {title.watchedWith}</span>}
+            {peopleOf(title.watchedWith).map((p) => (
+              <span key={p} className="tag">
+                Vi com {p}
+              </span>
+            ))}
             {franchise && (
               <button type="button" className="tag tag-link" onClick={() => onFranchise(franchise.id)}>
                 Franquia: {franchise.name}
@@ -106,7 +111,7 @@ export function TitlePage({ title, onBack, onFranchise }: { title: Title; onBack
       {tab === 'personagens' && <CharactersTab title={title} patch={patch} />}
       {tab === 'trilha' && <SoundtrackTab title={title} patch={patch} />}
       {tab === 'favoritos' && <FavoritesTab title={title} patch={patch} />}
-      {tab === 'creditos' && <CreditsTab title={title} onEdit={() => setEditing(true)} />}
+      {tab === 'creditos' && <CreditsTab title={title} patch={patch} />}
 
       <TitleDialog kind={title.kind} title={title} open={editing} onOpenChange={setEditing} />
       <ReviewWriter target={writer} onClose={() => setWriter(null)} />
@@ -390,21 +395,13 @@ function FavoritesTab({ title, patch }: { title: Title; patch: (p: Partial<Title
   )
 }
 
-function CreditsTab({ title, onEdit }: { title: Title; onEdit: () => void }) {
+function CreditsTab({ title, patch }: { title: Title; patch: (p: Partial<Title>) => void }) {
+  const all = useCollection('titles').data ?? []
   return (
-    <section className="card flex flex-col gap-3">
-      <span className="lab">{title.kind === 'serie' ? 'Criação e elenco' : 'Direção e elenco'}</span>
-      <div className="writer-q">
-        <b className="text-sm">{title.kind === 'serie' ? 'Criação' : 'Direção e roteiro'}</b>
-        <span className="text-sm text-muted">{title.creators || '—'}</span>
-      </div>
-      <div className="writer-q">
-        <b className="text-sm">Elenco principal</b>
-        <span className="whitespace-pre-line text-sm text-muted">{title.castList || '—'}</span>
-      </div>
-      <Button size="sm" variant="ghost" className="self-start" onClick={onEdit}>
-        <Pencil /> Editar
-      </Button>
+    <section className="card flex flex-col gap-4" aria-label={title.kind === 'serie' ? 'Criação e elenco' : 'Direção e elenco'}>
+      <TagInput label={title.kind === 'serie' ? 'Criação' : 'Direção e roteiro'} values={peopleOf(title.creators)} onChange={(v) => patch({ creators: peopleToText(v, 1000) })} suggestions={peopleUsed(all, 'creators')} placeholder="+ nome e Enter" />
+      <TagInput label="Elenco principal" values={peopleOf(title.castList)} onChange={(v) => patch({ castList: peopleToText(v, 2000) })} suggestions={peopleUsed(all, 'castList')} placeholder="+ nome e Enter" />
+      <TagInput label="Vi com" values={peopleOf(title.watchedWith)} onChange={(v) => patch({ watchedWith: peopleToText(v, 200) })} suggestions={peopleUsed(all, 'watchedWith')} placeholder="+ quem e Enter" />
     </section>
   )
 }

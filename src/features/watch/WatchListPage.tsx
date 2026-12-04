@@ -226,16 +226,7 @@ function PosterCard({ t, genres, onOpen }: { t: Title; genres: Genre[]; onOpen: 
         <button type="button" className="goal-card-title" onClick={() => onOpen(t)}>
           {t.title}
         </button>
-        <dl className="poster-kv">
-          <dt>Ano</dt>
-          <dd>{t.year ?? '—'}</dd>
-          <dt>Gênero</dt>
-          <dd>{genre?.name ?? '—'}</dd>
-          <dt>Subgênero</dt>
-          <dd>{sub?.name ?? '—'}</dd>
-          <dt>Onde</dt>
-          <dd>{t.platform ?? '—'}</dd>
-        </dl>
+        <span className="text-xs text-muted">{[t.year, [genre?.name, sub?.name].filter(Boolean).join(' › '), t.platform].filter(Boolean).join(' · ') || 'Sem ano, gênero ou plataforma ainda'}</span>
         <span className="self-start">
           <StatusTag t={t} />
         </span>
