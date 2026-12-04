@@ -125,3 +125,14 @@ Anotados como ela pediu. Cada página: prévia visual → aprovação → implem
 - Página principal: "Organizar blocos" e "Personalizar" juntos e bem pequenos; tirar a % de iluminação da Lua; o botão da Lua abre tudo sobre a lua (propriedades, correspondências, feitiços, rituais, banhos).
 - Hobbies: "Pôr no Calendário" com mais formas de repetir; editar os materiais ali mesmo; tabela da wishlist melhor; diário com perguntas guiadas.
 - "Não sei se gosto dos blocos das coisas assim" (confirmar quais blocos).
+
+### Respostas dela à prévia https://claude.ai/artifact/NxHig6xbLQ8qsdRNPEVMMG (04/12/2026)
+- Blocos: estilo A (papel macio) no site todo.
+- Página principal: "Organizar blocos" vira uma aba dentro de "Personalizar" (um botão só); o Sortear vira um dadinho pequeno separado.
+- Lua: fase, energia, correspondências, feitiços, rituais, banhos e signo, e o que ela escrever vira etiquetas redondinhas (estilo "ingredientes").
+- Vela que acompanha as páginas: a vela de verdade no castiçal (como no topo), não um botão redondo.
+- Gêneros: tirar "por que eu amo"; identidade visual, música e exemplos de títulos ligados como etiquetas redondinhas. Daqui para frente, usar esse estilo de etiquetas sempre que der.
+- Gênero e subgênero (e categoria/subcategoria) sempre em 2 escolhas separadas: escolhe o gênero, aí aparece o subgênero. Em todas as páginas.
+- Avaliações de livros, filmes e séries: o mais completas e extensas possível, muitas perguntas, caixas de pergunta mais bonitas, dá para personalizar e ligar "me lembra" a músicas, filmes, livros, séries, playlists, álbuns (e as músicas da futura página de Música).
+- Caixas de escrever (diário, rotina, hobby…) no formato "quadrado rosa com caixa branca e título em negrito": trocar todas por um visual mais bonito.
+- Wishlist (da Casa, dos Hobbies…): link para a página Wishlist; tocar num item abre a mini página flutuante do item, que também existe na página Wishlist.
