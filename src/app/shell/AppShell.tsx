@@ -11,6 +11,7 @@ import { Toaster } from '@/design-system/components/Toaster'
 import { PageKeyContext } from '@/design-system/icons/OrnamentView'
 import { MusicDock } from '@/features/music/MusicDock'
 import { QuickCapture } from '@/features/inbox/QuickCapture'
+import { PageFabs } from '@/features/dashboard/PageFabs'
 
 /**
  * Estrutura geral:
@@ -54,9 +55,10 @@ export function AppShell() {
         </main>
       </div>
       {!isTablet && <MobileNav />}
-      {/* botões flutuantes em todas as páginas: captura rápida embaixo, música logo acima */}
+      {/* botões flutuantes em todas as páginas: captura rápida embaixo, música logo acima, os das páginas por cima (ou do lado esquerdo) */}
       <QuickCapture />
       <MusicDock />
+      <PageFabs />
       <Toaster />
     </div>
   )

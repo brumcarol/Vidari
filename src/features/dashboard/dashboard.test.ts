@@ -3,6 +3,7 @@ import { filterTasks } from './widgets/TaskListWidget'
 import { resolveLayout } from './useDashboardLayout'
 import { DEFAULT_LAYOUT } from './registry'
 import type { Task } from '@/domain/entities'
+import { DEFAULT_BLOCKS, describeWhen, fromLegacy, matchesWhen, pickArrangement, type ArrangementWhen } from './prefs'
 
 const t = (id: string, dueDate: string | null, status: Task['status'] = 'pendente') => ({ id, title: id, area: 'pendencias', status, dueDate, position: 0, createdAt: '', updatedAt: '' }) as Task
 
@@ -43,5 +44,41 @@ describe('layout do Dashboard', () => {
   it('layout novo é respeitado como salvo', () => {
     const saved = [...DEFAULT_LAYOUT].reverse()
     expect(resolveLayout(saved).map((w) => w.widgetId)).toEqual(saved.map((w) => w.widgetId))
+  })
+})
+
+describe('arrumações da página principal', () => {
+  const a = (id: string, when?: ArrangementWhen) => ({ id, name: id, when, blocks: [] })
+  const list = [a('principal'), a('manha', { from: 5, to: 12 }), a('noite', { from: 18, to: 5 }), a('domingo', { days: [0] })]
+  const at = (day: number, hour: number) => new Date(2026, 11, 6 + day, hour) // 06/12/2026 é domingo
+  it('troca sozinho pelo horário', () => {
+    expect(pickArrangement(list, 'principal', true, at(1, 8)).id).toBe('manha')
+    expect(pickArrangement(list, 'principal', true, at(1, 23)).id).toBe('noite')
+    expect(pickArrangement(list, 'principal', true, at(1, 2)).id).toBe('noite')
+    expect(pickArrangement(list, 'principal', true, at(1, 14)).id).toBe('principal')
+    expect(pickArrangement(list, 'principal', true, at(0, 14)).id).toBe('domingo')
+  })
+  it('sem "Trocar sozinho" fica a escolhida', () => expect(pickArrangement(list, 'noite', false, at(1, 8)).id).toBe('noite'))
+  it('horário e dia juntos', () => {
+    expect(matchesWhen({ from: 9, to: 11, days: [6] }, 10, 6)).toBe(true)
+    expect(matchesWhen({ from: 9, to: 11, days: [6] }, 10, 5)).toBe(false)
+  })
+  it('descreve o quando', () => {
+    expect(describeWhen(null)).toBe('quando você escolher')
+    expect(describeWhen({ from: 18, to: 5 })).toBe('18h às 5h')
+    expect(describeWhen({ days: [0] })).toBe('aos domingos')
+    expect(describeWhen({ days: [3] })).toBe('às quartas')
+  })
+  it('a arrumação antiga vira a Principal com as larguras', () => {
+    const p = fromLegacy([
+      { widgetId: 'rotina', visible: true, size: 'full' },
+      { widgetId: 'casa', visible: false, size: 'half' },
+      { widgetId: 'pilares', visible: true, size: 'third' },
+    ])
+    expect(p.blocks).toEqual([
+      { id: 'rotina', w: 3, h: 2 },
+      { id: 'pilares', w: 1, h: 2 },
+    ])
+    expect(fromLegacy(undefined).blocks.map((b) => b.id)).toEqual(DEFAULT_BLOCKS)
   })
 })

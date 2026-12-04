@@ -8,7 +8,7 @@ import { cn } from '@/lib/cn'
  * e arrastar a alça para baixo fecha. `accent` pinta uma faixa fina no topo (ex.: cor do pilar);
  * `eyebrow` é a linha pequena acima do título.
  */
-export function Dialog({ open, onOpenChange, title, description, eyebrow, accent, children }: { open: boolean; onOpenChange: (o: boolean) => void; title: string; description?: string; eyebrow?: ReactNode; accent?: string; children: ReactNode }) {
+export function Dialog({ open, onOpenChange, title, description, eyebrow, accent, side, children }: { open: boolean; onOpenChange: (o: boolean) => void; title: string; description?: string; eyebrow?: ReactNode; accent?: string; /** no computador, abre como painel do lado direito */ side?: boolean; children: ReactNode }) {
   const start = useRef<number | null>(null)
   const [drag, setDrag] = useState(0)
   const end = () => {
@@ -20,7 +20,7 @@ export function Dialog({ open, onOpenChange, title, description, eyebrow, accent
     <RD.Root open={open} onOpenChange={onOpenChange}>
       <RD.Portal>
         <RD.Overlay className="dialog-overlay" />
-        <RD.Content className={cn('dialog-content', accent && 'has-accent')} style={{ ...(accent ? { '--dlg-accent': accent } : {}), ...(drag ? { translate: `0 ${drag}px` } : {}) } as React.CSSProperties}>
+        <RD.Content className={cn('dialog-content', accent && 'has-accent', side && 'dialog-side')} style={{ ...(accent ? { '--dlg-accent': accent } : {}), ...(drag ? { translate: `0 ${drag}px` } : {}) } as React.CSSProperties}>
           <div
             className="dialog-grab"
             aria-hidden="true"

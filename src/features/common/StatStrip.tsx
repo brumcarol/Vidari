@@ -1,12 +1,14 @@
-import type { ReactNode } from 'react'
+import type { CSSProperties, ReactNode } from 'react'
 import { Link } from '@tanstack/react-router'
+import { Icon } from '@/design-system/icons/Icon'
 import { cn } from '@/lib/cn'
+import { useCounterStyle, type CounterStyle } from './counterStyles'
 
 export interface StatItem {
   key?: string
   label: string
   value: string | number
-  /** 0–100: desenha a barrinha (sem isso, não tem barrinha) */
+  /** 0–100: quanto já foi feito (barra, meia-lua, bolinhas) */
   pct?: number | null
   /** linha pequena embaixo */
   sub?: ReactNode
@@ -17,42 +19,97 @@ export interface StatItem {
   to?: string
   search?: Record<string, string>
   ariaLabel?: string
+  /** símbolo e cor da página (sem eles, usa a cor principal) */
+  icon?: string
+  color?: string
+  /** os últimos 7 dias, do mais antigo para hoje (jeito "Com a semana") */
+  week?: number[]
+  /** feitas e total (jeito "Bolinhas") */
+  done?: number
+  total?: number
+}
+
+const ARC = Math.PI * 40
+
+/** O que cada jeito desenha além do nome e do número. */
+function Extras({ it, style }: { it: StatItem; style: CounterStyle }) {
+  const pct = it.pct == null ? null : Math.max(0, Math.min(100, Math.round(it.pct)))
+  if (style === 'barra' && pct != null) return <i className="stat-bar" aria-hidden style={{ '--w': `${pct}%` } as CSSProperties} />
+  if (style === 'semana' && it.week?.length) {
+    const max = Math.max(1, ...it.week)
+    return (
+      <span className="stat-week" aria-hidden>
+        {it.week.map((v, i) => (
+          <i key={i} className={cn(i === it.week!.length - 1 && 'is-today')} style={{ height: `${Math.max(12, (v / max) * 100)}%` }} />
+        ))}
+      </span>
+    )
+  }
+  if (style === 'bolinhas' && it.total) {
+    const total = Math.min(10, it.total)
+    const done = Math.min(total, Math.round(it.done != null ? (it.done / it.total) * total : ((pct ?? 0) / 100) * total))
+    return (
+      <span className="stat-dots" aria-hidden>
+        {Array.from({ length: total }, (_, i) => (
+          <i key={i} className={cn(i < done && 'is-full')} />
+        ))}
+      </span>
+    )
+  }
+  if (style === 'meialua')
+    return (
+      <svg className="stat-arc" viewBox="0 0 100 56" aria-hidden>
+        <path d="M10 50a40 40 0 0 1 80 0" />
+        <path d="M10 50a40 40 0 0 1 80 0" className="is-fill" strokeDasharray={`${(ARC * (pct ?? 0)) / 100} ${ARC}`} />
+      </svg>
+    )
+  if (style === 'lista') return <span className="stat-leader" aria-hidden />
+  return null
 }
 
 /**
- * Contadores no estilo escolhido por ela (C): um cartão só, com nome pequeno,
- * o número e uma barrinha de progresso quando faz sentido.
+ * Os contadores do topo das páginas, no jeito que ela escolheu (Personalizar › Números; vale para o app todo).
  * Com `onClick`, cada contador vira um botão de filtro (aria-pressed); com `to`, um link.
+ * `look` força um jeito (as miniaturas do Personalizar).
  */
-export function StatStrip({ label, items, buttons }: { label: string; items: StatItem[]; buttons?: boolean }) {
+export function StatStrip({ label, items, buttons, look }: { label: string; items: StatItem[]; buttons?: boolean; look?: CounterStyle }) {
+  const saved = useCounterStyle().style
+  const style = look ?? saved
   const body = (it: StatItem) => (
     <>
+      {it.icon && (
+        <span className="stat-ic" aria-hidden>
+          <Icon name={it.icon} />
+        </span>
+      )}
       <span className="stat-label">{it.label}</span>
       <b className={cn('stat-value', it.tone === 'late' && Number(it.value) > 0 && 'is-late')}>{it.value}</b>
       {it.sub && <span className="stat-sub">{it.sub}</span>}
-      {it.pct != null && <i className="stat-bar" aria-hidden style={{ '--w': `${Math.max(0, Math.min(100, Math.round(it.pct)))}%` } as React.CSSProperties} />}
+      <Extras it={it} style={style} />
     </>
   )
+  const css = (it: StatItem) => (it.color ? ({ '--stat-c': it.color } as CSSProperties) : undefined)
+  const cls = cn('stat-strip', `st-${style}`)
   if (buttons)
     return (
-      <div className="stat-strip" role="group" aria-label={label}>
+      <div className={cls} role="group" aria-label={label}>
         {items.map((it) => (
-          <button key={it.key ?? it.label} type="button" className={cn('stat-item stat-btn', it.tone === 'late' && 'is-late-tone')} aria-pressed={it.pressed} onClick={it.onClick}>
+          <button key={it.key ?? it.label} type="button" className={cn('stat-item stat-btn', it.tone === 'late' && 'is-late-tone')} style={css(it)} aria-pressed={it.pressed} onClick={it.onClick}>
             {body(it)}
           </button>
         ))}
       </div>
     )
   return (
-    <ul className="stat-strip" aria-label={label}>
+    <ul className={cls} aria-label={label}>
       {items.map((it) => (
-        <li key={it.key ?? it.label} className={cn('stat-item', it.tone === 'late' && 'is-late-tone')}>
+        <li key={it.key ?? it.label} className={cn('stat-item', it.tone === 'late' && 'is-late-tone')} style={css(it)}>
           {it.to ? (
             <Link to={it.to} search={it.search} className="stat-link" aria-label={it.ariaLabel}>
               {body(it)}
             </Link>
           ) : (
-            body(it)
+            <span className="stat-link">{body(it)}</span>
           )}
         </li>
       ))}

@@ -9,7 +9,7 @@ export const PAGE_HELP: Record<string, HelpTip[]> = {
     { title: 'O resumo do seu dia', text: 'Os números do topo e os blocos puxam das outras páginas. Marcar algo aqui marca lá também, e vice-versa.' },
     { title: 'Rotina', text: 'No bloco Rotina, escolha Diária (o que é de hoje), Semanal (a semana em quadradinhos) ou Mensal (o mês, com quanto foi feito em cada dia).' },
     { title: 'Vela e Lua', text: 'A vela acende quando você registra uma prática espiritual no dia e, acesa, acompanha todas as páginas em cima dos botões redondos. Toque na Lua para ver a fase, o signo da Lua e as suas etiquetas de cada fase (energia, correspondências, feitiços, rituais e banhos), com uma cor para cada fase.' },
-    { title: 'Personalizar', text: 'Em “Personalizar”, a aba “Organizar blocos” escolhe quais blocos aparecem, a ordem e o tamanho. O dadinho abre o Sorteio. O botão de pena guarda uma ideia rápida na Caixa de entrada.' },
+    { title: 'Personalizar e editar', text: 'O botão redondo dividido tem a engrenagem (Personalizar: blocos de qualquer página, os números do topo e o jeito deles, botões redondos, arrumações salvas e aparência) e o lápis (Editar página: arraste a alça para mover, puxe a borda para mudar o tamanho, ⋯ para mais opções). O dadinho abre o Sorteio.' },
   ],
   inbox: [
     { title: 'Para não esquecer', text: 'Tudo o que você anota rápido (no campo do topo ou no botão de pena) cai aqui, sem precisar decidir na hora onde vai.' },

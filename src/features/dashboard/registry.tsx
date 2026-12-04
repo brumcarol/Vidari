@@ -8,6 +8,8 @@ import { PillarsWidget } from './widgets/PillarsWidget'
 import { RoutineWidget } from './widgets/RoutineWidget'
 import { TaskListWidget } from './widgets/TaskListWidget'
 import { HouseToday, useHouseToday } from '@/features/house/HouseToday'
+import { blockLabel, genericPages, ownBlockOf, PageBlock } from './pageBlocks'
+import { pageByKey } from '@/config/navigation'
 
 /** Casa: a Rotina da casa de hoje e, embaixo, as tarefas soltas da área Casa. */
 function CasaWidget() {
@@ -47,3 +49,39 @@ export const DEFAULT_LAYOUT: WidgetPlacement[] = WIDGETS.map((w) => ({
   visible: true,
   size: w.width,
 }))
+
+/** Caixa de entrada: o que ainda vai ser organizado. */
+function InboxWidget() {
+  return <TaskListWidget title="Caixa de entrada" icon="inbox" areas={['inbox']} to="/caixa-de-entrada" empty="Nada esperando para ser organizado" ornament="sprig" limit={6} />
+}
+
+/**
+ * Todos os blocos que a página principal pode mostrar: os próprios (acima) e um para cada página do menu
+ * (`page:<chave>`), inclusive as que forem criadas depois. `page` é a página que o bloco abre.
+ */
+export interface BlockDef {
+  id: string
+  label: string
+  /** página do bloco (cor, símbolo, Abrir, botão redondo) */
+  page: string | null
+  group: 'Dia a dia' | 'Pilares e casa' | 'Interesses'
+  component: ComponentType<{ mode?: 'lista' | 'numero' }>
+}
+
+const OWN_GROUP: Record<string, BlockDef['group']> = { inbox: 'Dia a dia', rotina: 'Dia a dia', minicalendario: 'Dia a dia', pendencias: 'Dia a dia', habitos: 'Dia a dia', metas: 'Dia a dia', casa: 'Pilares e casa', beleza: 'Pilares e casa', pilares: 'Pilares e casa', musica: 'Interesses' }
+const OWN_PAGE: Record<string, string | null> = { rotina: 'rotina', habitos: 'habitos', pendencias: 'pendencias', casa: 'casa', beleza: 'beleza', metas: 'metas', minicalendario: 'calendario', musica: 'ouvir', inbox: 'inbox', pilares: null }
+
+export const BLOCKS: BlockDef[] = [
+  ...[...WIDGETS.map((w) => ({ id: w.id, label: w.label, component: w.component })), { id: 'inbox', label: 'Caixa de entrada', component: InboxWidget }].map((w) => ({ ...w, page: OWN_PAGE[w.id] ?? null, group: OWN_GROUP[w.id] ?? 'Dia a dia' })),
+  ...genericPages().map((p) => ({
+    id: `page:${p.key}`,
+    label: blockLabel(p),
+    page: p.key,
+    group: (p.group === 'pilares' ? 'Pilares e casa' : p.group === 'interesses' ? 'Interesses' : 'Dia a dia') as BlockDef['group'],
+    component: ({ mode }: { mode?: 'lista' | 'numero' }) => <PageBlock pageKey={p.key} mode={mode} />,
+  })),
+]
+export const blockById = (id: string) => BLOCKS.find((b) => b.id === id)
+/** O bloco que representa uma página (o próprio, se tiver). */
+export const blockOfPage = (pageKey: string) => blockById(ownBlockOf(pageKey) ?? `page:${pageKey}`)
+export const pageOfBlock = (b: BlockDef) => (b.page ? pageByKey(b.page) : undefined)

@@ -27,11 +27,10 @@ test('login, salvamento automático, sincronização entre aparelhos, sem conex�
   await login(b)
   await expect(a.getByText('Modo local temporário')).toHaveCount(0)
 
-  // 1) aparelho A muda a organização dos blocos (grava em dashboard_layouts)
+  // 1) aparelho A tira um bloco da página principal (grava nas preferências)
   await a.getByRole('button', { name: 'Personalizar', exact: true }).click()
-  const agendaToggle = a.getByRole('switch', { name: 'Hábitos de hoje' })
-  await agendaToggle.click()
-  await a.getByRole('button', { name: 'Salvar' }).click()
+  await a.getByRole('button', { name: 'Hábitos de hoje: bloco' }).click()
+  await a.getByRole('button', { name: 'Pronto' }).click()
   await expect(a.getByText('Salvo', { exact: true })).toBeVisible({ timeout: 15_000 })
   await expect(a.getByText('Hábitos de hoje')).toHaveCount(0)
 
@@ -46,8 +45,8 @@ test('login, salvamento automático, sincronização entre aparelhos, sem conex�
   // 4) sem conexão: a alteração aguarda e é enviada quando a internet volta
   await a.context().setOffline(true)
   await a.getByRole('button', { name: 'Personalizar', exact: true }).click()
-  await a.getByRole('switch', { name: 'Hábitos de hoje' }).click()
-  await a.getByRole('button', { name: 'Salvar' }).click()
+  await a.getByRole('button', { name: 'Hábitos de hoje: bloco' }).click()
+  await a.getByRole('button', { name: 'Pronto' }).click()
   await expect(a.getByText(/Sem conexão · 1 alteração aguardando/)).toBeVisible({ timeout: 15_000 })
   await expect(a.getByText('Hábitos de hoje')).toBeVisible() // a tela já mostra a mudança
   await a.context().setOffline(false)

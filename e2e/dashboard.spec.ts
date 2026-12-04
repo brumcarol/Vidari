@@ -123,18 +123,81 @@ test('captura rápida em formato de chat salva na Caixa de entrada', async ({ pa
   await expect(page.getByText('Ligar para a costureira')).toHaveCount(0)
 })
 
-test('tamanho de cada bloco é escolhido individualmente', async ({ page }) => {
+test('editar página: mudar o tamanho e a ordem de um bloco, e desfazer', async ({ page, isMobile }) => {
   await withDemo(page)
-  await page.getByRole('button', { name: 'Personalizar', exact: true }).click()
-  await page.getByRole('radiogroup', { name: 'Tamanho de Hábitos de hoje' }).getByRole('radio', { name: 'Inteiro' }).click()
-  await page.getByRole('button', { name: 'Salvar' }).click()
-  const habits = page.locator('section.card', { has: page.getByRole('heading', { name: /Hábitos de hoje/ }) })
+  const habits = page.locator('[data-block="habitos"]')
   const main = page.locator('main')
-  const hw = (await habits.boundingBox())!.width
   const mw = (await main.boundingBox())!.width
-  expect(hw).toBeGreaterThan(mw * 0.8)
+  await page.getByRole('button', { name: 'Editar página' }).click()
+  if (!isMobile) {
+    // a borda da direita, pelo teclado: 1½ → 2 → 3 (largura toda)
+    const rx = page.getByRole('button', { name: /^Largura de Hábitos de hoje/ })
+    await rx.focus()
+    await page.keyboard.press('ArrowRight')
+    await page.keyboard.press('ArrowRight')
+    await expect(rx).toHaveAccessibleName('Largura de Hábitos de hoje: 3')
+  }
+  await page.getByRole('button', { name: /^Altura de Hábitos de hoje/ }).focus()
+  await page.keyboard.press('ArrowRight')
+  await expect(page.getByRole('button', { name: /^Altura de Hábitos de hoje/ })).toHaveAccessibleName('Altura de Hábitos de hoje: 2')
+  // a alça, pelo teclado: Hábitos vai para o começo
+  await page.getByRole('button', { name: /^Mover Hábitos de hoje/ }).focus()
+  await page.keyboard.press('ArrowUp')
+  await expect(page.locator('.dash-cell').first()).toHaveAttribute('data-block', 'habitos')
+  await page.getByRole('button', { name: 'Desfazer' }).click()
+  await expect(page.locator('.dash-cell').first()).toHaveAttribute('data-block', 'rotina')
+  await page.getByRole('button', { name: 'Pronto' }).click()
+  await expect(page.getByRole('button', { name: /^Mover/ })).toHaveCount(0)
   await page.reload()
   expect((await habits.boundingBox())!.width).toBeGreaterThan(mw * 0.8)
+  expect((await habits.boundingBox())!.height).toBeGreaterThan(300)
+})
+
+test('Personalizar: bloco de qualquer página, números, jeito dos números e botão redondo', async ({ page }) => {
+  await withDemo(page)
+  await page.getByRole('button', { name: 'Personalizar', exact: true }).click()
+  const panel = page.getByRole('dialog', { name: 'Personalizar' })
+  await panel.getByRole('searchbox', { name: 'Buscar página' }).or(panel.getByRole('textbox', { name: 'Buscar página' })).fill('wish')
+  await panel.getByRole('button', { name: 'Wishlist: bloco' }).click()
+  await panel.getByRole('button', { name: 'Wishlist: número no topo' }).click()
+  await panel.getByRole('button', { name: 'Wishlist: botão redondo' }).click()
+  await panel.getByRole('tab', { name: 'Números' }).click()
+  await panel.getByRole('radio', { name: /Selos/ }).click()
+  await panel.getByRole('button', { name: 'Tirar Agenda' }).click()
+  await panel.getByRole('button', { name: 'Pronto' }).click()
+  await expect(page.locator('.stat-strip.st-selos').first()).toBeVisible()
+  await expect(page.getByRole('link', { name: /^Agenda:/ })).toHaveCount(0)
+  await expect(page.getByRole('link', { name: 'Wishlist: 1 desejo' })).toBeVisible()
+  await expect(page.locator('[data-block="page:wishlist"]').getByText('Organizador de gaveta (exemplo)')).toBeVisible()
+  // o botão redondo aparece em outra página e abre a mini página
+  await page.goto('/pendencias')
+  await page.getByRole('button', { name: 'Abrir a mini página de Wishlist' }).click()
+  const mini = page.getByRole('dialog', { name: 'Wishlist' })
+  await expect(mini.getByText('Organizador de gaveta (exemplo)')).toBeVisible()
+  await mini.getByRole('link', { name: 'Abrir a página Wishlist' }).click()
+  await expect(page).toHaveURL(/\/wishlist/)
+})
+
+test('arrumações salvas: criar a da noite e trocar', async ({ page }) => {
+  await withDemo(page)
+  await page.getByRole('button', { name: 'Personalizar', exact: true }).click()
+  const panel = page.getByRole('dialog', { name: 'Personalizar' })
+  await panel.getByRole('tab', { name: 'Layouts' }).click()
+  await panel.getByRole('button', { name: 'Salvar a arrumação de agora' }).click()
+  await panel.getByRole('button', { name: 'Domingo' }).click()
+  await panel.getByLabel('Nome').fill('Calmo')
+  await panel.getByRole('button', { name: 'Salvar', exact: true }).click()
+  await expect(panel.getByRole('button', { name: 'Usar a arrumação Calmo' })).toHaveAttribute('aria-pressed', 'true')
+  await expect(panel.getByText('aos domingos')).toBeVisible()
+  await panel.getByRole('tab', { name: 'Blocos' }).click()
+  await panel.getByRole('button', { name: 'Pendências: bloco' }).click()
+  await panel.getByRole('button', { name: 'Pronto' }).click()
+  await expect(page.locator('[data-block="pendencias"]')).toHaveCount(0)
+  await page.getByRole('button', { name: 'Personalizar', exact: true }).click()
+  await panel.getByRole('tab', { name: 'Layouts' }).click()
+  await panel.getByRole('button', { name: 'Usar a arrumação Principal' }).click()
+  await panel.getByRole('button', { name: 'Pronto' }).click()
+  await expect(page.locator('[data-block="pendencias"]')).toHaveCount(1)
 })
 
 test('Lua do dia e mini calendário', async ({ page }) => {
@@ -187,7 +250,7 @@ test('paletas próprias: criar, editar, duplicar e excluir', async ({ page }) =>
   await expect(page.getByRole('button', { name: 'Ver a paleta Lavanda escura (cópia) na prévia' })).toBeVisible()
   await page.getByRole('button', { name: 'Excluir Lavanda escura (cópia)' }).click()
   await expect(page.getByRole('button', { name: 'Ver a paleta Lavanda escura (cópia) na prévia' })).toHaveCount(0)
-  await expect(page.getByRole('button', { name: 'Desfazer' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Desfazer', exact: true })).toBeVisible()
 })
 
 test('paleta a partir de uma foto', async ({ page }) => {
