@@ -4,9 +4,9 @@ import { useCollection, useInsert, useRemove } from '@/data/hooks'
 import { Button, Segmented, TextField } from '@/design-system/components'
 import type { MusicLink } from '@/domain/entities'
 import { cn } from '@/lib/cn'
-import { AMBIENT_SOUNDS } from './ambient'
+import { AMBIENT_SOUNDS, type Level } from './ambient'
 import { embedUrl, sourceOf } from './embed'
-import { useMusic } from './store'
+import { levelOf, useMusic } from './store'
 
 const EMPTY: never[] = []
 const SOURCE_LABEL = { spotify: 'Spotify', youtube: 'YouTube', outro: 'Link' } as const
@@ -16,20 +16,53 @@ export function useMusicLinks() {
   return [...(q.data ?? EMPTY)].filter((l) => !l.deletedAt).sort((a, b) => a.position - b.position)
 }
 
-/** Os sons de ambiente: tocar liga/desliga (dá para misturar), volume e parar tudo. */
+/** Os sons de ambiente (jeito B): os botões ligam e desligam; "Tocando agora" mostra cada som ligado com a intensidade e o X. */
 export function AmbientGrid({ compact }: { compact?: boolean }) {
-  const { sounds, toggleSound, stopSounds, volume, setVolume } = useMusic()
+  const { sounds, levels, loading, failed, toggleSound, setLevel, stopSounds, volume, setVolume } = useMusic()
+  const on = sounds.map((id) => AMBIENT_SOUNDS.find((s) => s.id === id)!).filter(Boolean)
   return (
     <div className="flex flex-col gap-2.5">
       <div className={cn('amb-grid', compact && 'is-compact')} role="group" aria-label="Sons de ambiente">
         {AMBIENT_SOUNDS.map((s) => (
-          <button key={s.id} type="button" className="amb-btn" aria-pressed={sounds.includes(s.id)} onClick={() => toggleSound(s.id)}>
+          <button key={s.id} type="button" className="amb-btn" aria-pressed={sounds.includes(s.id)} aria-busy={loading.includes(s.id)} onClick={() => toggleSound(s.id)}>
             <span className="amb-glyph" aria-hidden>
               {s.glyph}
             </span>
             {s.label}
           </button>
         ))}
+      </div>
+      {failed && (
+        <p role="alert" className="m-0 text-sm text-[color:var(--v-status-atrasado)]">
+          Não consegui carregar {AMBIENT_SOUNDS.find((s) => s.id === failed)?.label.toLowerCase()}. Confira a internet e toque de novo.
+        </p>
+      )}
+      <div className="amb-now">
+        <h3 className="amb-now-title">Tocando agora</h3>
+        {on.length === 0 ? (
+          <p className="m-0 text-xs text-muted">Nada tocando. Toque num som acima; dá para misturar vários.</p>
+        ) : (
+          <ul className="m-0 flex list-none flex-col gap-1.5 p-0" aria-label="Tocando agora">
+            {on.map((s) => (
+              <li key={s.id} className="amb-row">
+                <span className="amb-row-name">
+                  <span aria-hidden>{s.glyph}</span> {s.label}
+                  {loading.includes(s.id) && <span className="text-xs font-normal text-muted"> carregando…</span>}
+                </span>
+                <span className="amb-seg" role="group" aria-label={`Intensidade de ${s.label}`}>
+                  {s.levels.map((n, i) => (
+                    <button key={n} type="button" aria-pressed={levelOf(levels, s.id) === i} onClick={() => setLevel(s.id, i as Level)}>
+                      {n}
+                    </button>
+                  ))}
+                </span>
+                <button type="button" className="icon-btn icon-btn-sm" aria-label={`Desligar ${s.label}`} onClick={() => toggleSound(s.id)}>
+                  <X className="h-4 w-4" />
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
       </div>
       <div className="flex items-center gap-2">
         <label className="flex flex-1 items-center gap-2 text-xs text-muted">
@@ -38,7 +71,7 @@ export function AmbientGrid({ compact }: { compact?: boolean }) {
         </label>
         {sounds.length > 0 && (
           <Button size="sm" variant="secondary" onClick={stopSounds}>
-            <Pause /> Parar
+            <Pause /> Parar tudo
           </Button>
         )}
       </div>

@@ -44,6 +44,12 @@ export default defineConfig({
             handler: 'CacheFirst',
             options: { cacheName: 'vidari-fonts', expiration: { maxEntries: 60, maxAgeSeconds: 60 * 60 * 24 * 365 } },
           },
+          {
+            // sons de ambiente: baixam só quando ela liga o som e depois ficam guardados (tocam sem internet)
+            urlPattern: ({ url }) => url.pathname.startsWith('/sons/'),
+            handler: 'CacheFirst',
+            options: { cacheName: 'vidari-sons', expiration: { maxEntries: 60, maxAgeSeconds: 60 * 60 * 24 * 365 } },
+          },
         ],
       },
     }),

@@ -208,5 +208,10 @@ Rotina da página principal: o período (Diária/Semanal/Mensal) fica na tabela 
 "Como usar": textos curtos em `features/common/page-help.ts`, mostrados pelo `PageHeader`; o fechado/aberto é preferência do aparelho (`useUI.helpClosed`, localStorage), não dado pessoal. O Guia continua com tudo em detalhe.
 Ornamentos de cabeçalho e de estado vazio saíram a pedido dela; tokens antigos `ornament.header.*` e `ornament.empty.*` ficam ignorados.
 
+## D65 — Sons gravados, intensidade e botões em todas as páginas
+Os sons gerados por síntese soavam artificiais; ela pediu sons limpos e reais. Agora são gravações do Freesound só com licença CC0 (sem crédito obrigatório; mesmo assim, `public/sons/CREDITOS.txt` lista a origem). Preparadas com ffmpeg: até ~70 s, volume igualado (−23 LUFS), emenda de 3 s em que o fim se mistura com o começo (o loop não tem corte), MP3 96 kbps. Ficam em `public/sons/` (~26 MB no total), fora do pré-cache do PWA; o service worker guarda cada uma na primeira vez que toca (`vidari-sons`, CacheFirst). `planFor` decide a intensidade: 3 gravações = uma por intensidade; menos = volume e um filtro que deixa o som mais distante. A intensidade escolhida fica no aparelho (`useMusic.levels`).
+Ajuda "Como usar": três estados por página (aberta, encolhida, fechada) em `useUI.help`; o padrão é aberta.
+Captura rápida e música agora ficam no `AppShell` (todas as páginas), uma em cima da outra; os conteúdos das páginas têm `pb-48` / `tablet:pb-36` para os botões não cobrirem o fim.
+
 ## Pedidos anotados para depois
 - Espiritualidade: escolher uma cor para cada fase da Lua (nova, crescente, cheia, minguante), usada no Calendário e no mini calendário do Dashboard.

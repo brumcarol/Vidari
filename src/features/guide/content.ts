@@ -65,7 +65,7 @@ export const GENERAL_TOPICS: GuideTopic[] = [
       'Toque no nome de uma tarefa, atividade ou hábito para abrir a mini página dele.',
       'Pilares da vida: um mini bloco por pilar, na cor dele, com uma frase do que tem na página e o resumo de hoje (pendências, atrasadas, hábitos, metas). “Editar descrições” troca as frases.',
       'No mini calendário, os pontinhos indicam dias com compromissos e cada dia mostra a fase da Lua; o 1º dia de cada uma das 8 fases tem um anel fino em volta. Passe o mouse (ou segure o dedo) sobre a Lua para ver a fase, o dia da fase e o horário exato das fases principais. Toque em um dia para ver a mini página dele, ou na Lua para ver os detalhes da fase.',
-      'O botão de pena, no canto inferior direito, abre a captura rápida em forma de conversa: escreva e envie (Enter). A 1ª linha vira o título e as outras, a descrição. Tudo vai para a Caixa de entrada.',
+      'O botão de pena, no canto inferior direito de todas as páginas, abre a captura rápida em forma de conversa: escreva e envie (Enter). A 1ª linha vira o título e as outras, a descrição. Tudo vai para a Caixa de entrada.',
       'Tudo o que você marca aqui atualiza a página de origem, e vice-versa. Use “Organizar blocos” para escolher quais blocos aparecem, em que ordem e o tamanho de cada um (P, M, G ou Inteiro).',
     ],
   },
@@ -201,8 +201,10 @@ export const GENERAL_TOPICS: GuideTopic[] = [
     id: 'musica',
     title: 'Música e sons de ambiente',
     body: [
-      'O botão redondo com a nota musical, no canto de baixo de todas as páginas, abre a música. O bloco Música da página principal tem as mesmas opções.',
-      'Ambiente: 12 sons feitos pelo próprio app, sem internet: chuva, tempestade, mar, rio, vento, lareira, floresta, noite com grilos, cafeteria e ruídos branco, rosa e marrom. Toque para ligar ou desligar; dá para misturar vários. O volume vale para todos e “Parar” desliga tudo.',
+      'O botão redondo com a nota musical, no canto de baixo de todas as páginas (logo acima do botão de pena), abre a música. O bloco Música da página principal tem as mesmas opções.',
+      'Ambiente: 16 sons, gravados de verdade (de uso livre): chuva, tempestade, mar, rio, vento, lareira, floresta, noite com grilos, cafeteria, biblioteca, escrevendo (caneta no papel), páginas virando, livros e os ruídos branco, rosa e marrom. Toque para ligar ou desligar; dá para misturar vários.',
+      'Em “Tocando agora” aparece cada som ligado, com 3 intensidades (ex.: chuva fraca, média ou forte; biblioteca e cafeteria vazia, média ou cheia) e o X para desligar. O app lembra a intensidade de cada som. O volume vale para todos e “Parar tudo” desliga tudo.',
+      'Cada som baixa só na primeira vez que você liga; depois fica guardado no aparelho e toca mesmo sem internet.',
       'Minhas músicas: “Colar link de playlist” guarda o link de uma playlist, álbum, música ou vídeo do Spotify ou do YouTube, com um nome. O ▶ toca dentro do app. No Spotify, a música inteira toca se você estiver logada nele no mesmo navegador; sem login, toca 30 segundos de cada. Links de outros sites abrem no site.',
       'Fechar o painel ou trocar de página não para a música. Quando algo está tocando, o botão ganha um anel em volta.',
     ],
@@ -211,7 +213,7 @@ export const GENERAL_TOPICS: GuideTopic[] = [
     id: 'como-usar',
     title: 'Caixa “Como usar”',
     body: [
-      'As páginas prontas mostram, embaixo do título, uma caixa curta explicando como usar a página. “Entendi” (ou o X) fecha; o botão “Como usar”, ao lado do título, abre de novo. Cada página lembra a sua escolha neste aparelho.',
+      'As páginas prontas mostram, embaixo do título, a linha “Como usar esta página”. Toque nela para abrir ou encolher as dicas. “Não mostrar” fecha; o ⓘ ao lado do título traz de volta. Cada página lembra como você deixou, neste aparelho.',
     ],
   },
   {

@@ -13,7 +13,7 @@ export function MusicDock() {
   return (
     <div className="music-dock">
       <section className={cn('music-panel card', !open && 'is-closed')} aria-label="Música e sons de ambiente" aria-hidden={!open} inert={!open}>
-        <header className="mb-3 flex items-center gap-2">
+        <header className="flex items-center gap-2">
           <h2 className="m-0 flex-1 text-lg font-semibold">Música</h2>
           <button type="button" className="icon-btn icon-btn-sm" aria-label="Fechar música" onClick={() => setOpen(false)}>
             <X className="h-4 w-4" />

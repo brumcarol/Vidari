@@ -208,3 +208,10 @@ Prévia aprovada: https://claude.ai/artifact/AFiKys3f7mXatiYcrmUHpQ (com os ajus
 - Explorar: a visualização Por cidade saiu. Distância e lembrete de visita não entram (decisão dela).
 - Banco: migração `20261211000000_cores_e_musicas.sql` (cor do cômodo e tabela das músicas).
 - Testes: 232 unitários/integração + 159 ponta a ponta nos 3 tamanhos.
+
+## Ajustes depois das Melhorias 3 ✔ (prévias: sons https://claude.ai/artifact/1UL89xnr8ZWQ662xDttheZ · ajuda https://claude.ai/artifact/F3ZdV71B3hXsj5c9HoYYRB)
+- Sons de ambiente com gravações reais (Freesound, licença CC0), no lugar dos sons gerados: 33 gravações de ~1 minuto com emenda suave (repetem sem corte), volume igualado. Sons novos: Escrevendo (caneta no papel), Páginas virando, Livros e Biblioteca. Os ruídos branco, rosa e marrom continuam gerados pelo app.
+- Intensidade em todos os sons (jeito B, escolhido por ela): a lista "Tocando agora" mostra cada som ligado com 3 intensidades (ex.: chuva fraca/média/forte, biblioteca e cafeteria vazia/média/cheia, escrita devagar/média/rápida) e o X para desligar. Na maioria dos sons cada intensidade é uma gravação diferente. A intensidade de cada som fica lembrada.
+- Os sons só baixam quando ela liga, e depois ficam guardados no aparelho (tocam sem internet).
+- Ajuda "Como usar" mais leve (jeito A, escolhido por ela): uma linha discreta embaixo do título que abre e encolhe; "Não mostrar" fecha e o ⓘ ao lado do título traz de volta. Cada página lembra como ficou.
+- Botões flutuantes em todas as páginas: captura rápida (pena, vai para a Caixa de entrada) embaixo e música logo acima. As páginas ganharam espaço no fim para os botões não cobrirem nada.

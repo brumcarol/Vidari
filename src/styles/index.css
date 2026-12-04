@@ -1212,3 +1212,16 @@ button.cd-title:hover { text-decoration: underline; }
 @media (prefers-reduced-motion: reduce) { .page-help-chev { transition: none; } }
 .stat-link { display: flex; flex-direction: column; gap: .15rem; min-width: 0; padding: .35rem .5rem; margin: -.35rem -.5rem; border-radius: 10px; color: inherit; text-decoration: none; }
 .stat-link:hover { background: var(--v-surface-2); }
+/* Música: "Tocando agora" com a intensidade de cada som */
+.amb-btn[aria-busy='true'] { opacity: .65; }
+.amb-now { display: flex; flex-direction: column; gap: .4rem; padding-top: .6rem; border-top: 1px solid var(--v-line); }
+.amb-now-title { margin: 0; font: 700 .75rem/1.2 var(--font-body); color: var(--v-muted); }
+.amb-row { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem; padding: .3rem .3rem .3rem .6rem; border-radius: 12px; background: var(--v-surface-2); }
+.amb-row-name { flex: 1 1 6.5rem; font-size: .8125rem; font-weight: 600; }
+.amb-seg { display: flex; gap: 2px; padding: 2px; border-radius: 9px; background: var(--v-surface); }
+.amb-seg button { border: 0; border-radius: 7px; background: transparent; color: var(--v-muted); font: 600 .71875rem/1 var(--font-body); padding: .45rem .5rem; cursor: pointer; }
+.amb-seg button[aria-pressed='true'] { background: var(--v-brand); color: var(--v-brand-ink); }
+.amb-seg button:focus-visible { outline: 2px solid var(--v-brand); outline-offset: 1px; }
+/* o título do painel de música fica fixo enquanto a lista rola */
+.music-panel { padding: 1rem; }
+.music-panel > header { position: sticky; top: -1rem; z-index: 1; margin: -1rem -1rem .75rem; padding: 1rem 1rem .5rem; background: var(--v-surface); }
