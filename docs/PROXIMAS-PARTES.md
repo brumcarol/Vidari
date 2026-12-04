@@ -136,3 +136,6 @@ Anotados como ela pediu. Cada página: prévia visual → aprovação → implem
 - Avaliações de livros, filmes e séries: o mais completas e extensas possível, muitas perguntas, caixas de pergunta mais bonitas, dá para personalizar e ligar "me lembra" a músicas, filmes, livros, séries, playlists, álbuns (e as músicas da futura página de Música).
 - Caixas de escrever (diário, rotina, hobby…) no formato "quadrado rosa com caixa branca e título em negrito": trocar todas por um visual mais bonito.
 - Wishlist (da Casa, dos Hobbies…): link para a página Wishlist; tocar num item abre a mini página flutuante do item, que também existe na página Wishlist.
+- (2ª resposta) Vela: manter o castiçal de ferro que já existe (a mesma vela do topo, pequena) também no botão que acompanha as páginas.
+- (2ª resposta) Lua: editar e excluir as etiquetas, escolher uma cor para cada etiqueta e uma cor para cada fase da Lua.
+- (2ª resposta) O jeito de escrever (perguntas) ainda estava feio: na prévia v3 há 3 opções para ela escolher.
