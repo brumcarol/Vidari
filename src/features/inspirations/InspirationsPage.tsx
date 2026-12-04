@@ -348,14 +348,16 @@ function InspoBlock({ item, path, onEdit }: { item: Inspiration; path: string | 
               <NetIcon kind={n.icon} />
             </a>
           ))}
-          {missing.map((k) => (
+          {item.parentId && missing.map((k) => (
             <button key={k} type="button" className="inspo-bubble is-off" aria-label={`Pôr link do ${INSPIRATION_NETWORK_LABELS[k]}`} title={`Pôr link do ${INSPIRATION_NETWORK_LABELS[k]}`} onClick={onEdit}>
               <NetIcon kind={k} />
             </button>
           ))}
-          <button type="button" className="inspo-bubble is-off" aria-label="Pôr outro link" title="Pôr outro link" onClick={onEdit}>
-            <NetIcon kind="mais" />
-          </button>
+          {item.parentId && (
+            <button type="button" className="inspo-bubble is-off" aria-label="Pôr outro link" title="Pôr outro link" onClick={onEdit}>
+              <NetIcon kind="mais" />
+            </button>
+          )}
         </div>
         {named.length > 0 && (
           <ul className="inspo-names m-0 list-none p-0">

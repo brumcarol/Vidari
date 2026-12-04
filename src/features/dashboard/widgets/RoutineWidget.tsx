@@ -50,8 +50,8 @@ function RoutineWeek({ data, filter, today }: { data: CalendarData; filter: Filt
   const start = weekStartOf(today)
   const days = Array.from({ length: 7 }, (_, i) => addDaysISO(start, i))
   const byDay = useMemo(() => days.map((d) => routineOn(data, d, filter)), [data, filter, start]) // eslint-disable-line react-hooks/exhaustive-deps
-  const rows: { id: string; title: string; pillar: CalendarItem['pillar'] }[] = []
-  for (const list of byDay) for (const it of list) if (!rows.some((r) => r.id === it.id)) rows.push({ id: it.id, title: it.title, pillar: it.pillar })
+  const rows: { id: string; title: string; pillar: CalendarItem['pillar']; color?: string | null }[] = []
+  for (const list of byDay) for (const it of list) if (!rows.some((r) => r.id === it.id)) rows.push({ id: it.id, title: it.title, pillar: it.pillar, color: it.color })
   if (!rows.length) return <EmptyState title="Nada na rotina desta semana" />
   return (
     <div className="rt-week" role="table" aria-label="Rotina da semana">
@@ -64,7 +64,7 @@ function RoutineWeek({ data, filter, today }: { data: CalendarData; filter: Filt
         ))}
       </div>
       {rows.map((r) => (
-        <div key={r.id} className="rt-week-row" role="row" style={{ '--p': r.pillar ? pillarVar(r.pillar) : 'var(--v-brand)' } as React.CSSProperties}>
+        <div key={r.id} className="rt-week-row" role="row" style={{ '--p': r.color ?? (r.pillar ? pillarVar(r.pillar) : 'var(--v-brand)') } as React.CSSProperties}>
           <span role="rowheader" className="truncate text-sm">
             {r.title}
           </span>
@@ -134,6 +134,11 @@ export function RoutineWidget() {
   const list = filter === 'espiritual' ? items.filter((i) => i.block.spiritual) : items
   const currentIdx = list.findLastIndex((i) => !!i.block.startTime && i.block.startTime <= now && !i.log?.done)
   const done = list.filter((i) => i.log?.done).length
+  /** tarefa da Rotina da casa: a cor do cômodo */
+  const roomColorOf = (houseTaskId: string | null | undefined) => {
+    const roomId = houseTaskId ? data.houseTasks?.find((t) => t.id === houseTaskId)?.roomId : null
+    return (roomId && data.houseRooms?.find((r) => r.id === roomId)?.color) || null
+  }
 
   return (
     <Card
@@ -159,7 +164,7 @@ export function RoutineWidget() {
         <EmptyState ornament={filter === 'espiritual' ? 'moon' : 'laurel'} title={filter === 'espiritual' ? 'Nenhuma atividade espiritual na rotina de hoje' : 'Nenhuma atividade na rotina de hoje'} />
       ) : (
         list.map(({ block, log }, i) => (
-          <ItemRow key={block.id} pillar={block.pillar} done={!!log?.done} className={cn('is-tinted', i === currentIdx && 'font-semibold')}>
+          <ItemRow key={block.id} pillar={block.pillar} color={roomColorOf(block.houseTaskId)} done={!!log?.done} className={cn('is-tinted', i === currentIdx && 'font-semibold')}>
             <Checkbox checked={!!log?.done} onChange={(v) => toggle(block.id, today, log?.id ?? null, v)} label={`Concluir: ${block.title}`} />
             <span className="item-meta w-11">{block.startTime ?? ''}</span>
             <span className="item-title">

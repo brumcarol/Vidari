@@ -67,6 +67,8 @@ test('Inspirações: categoria, subcategoria com links, favoritos e busca', asyn
   let dialog = page.getByRole('dialog')
   await dialog.getByLabel('Nome', { exact: true }).fill('Cabelo')
   await expect(dialog.getByLabel('Pilar ou área')).toHaveValue('beleza')
+  // categoria não tem links (só as subcategorias)
+  await expect(dialog.getByLabel('Link do Instagram', { exact: true })).toHaveCount(0)
   await dialog.getByRole('button', { name: 'Criar' }).click()
   await expect(page.getByRole('heading', { level: 2, name: 'Cabelo' })).toBeVisible()
   await expect(page.getByText('0 subcategorias · 0 links')).toBeVisible()

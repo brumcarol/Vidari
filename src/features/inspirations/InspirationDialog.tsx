@@ -34,6 +34,8 @@ function Form({ item, draft, categories, onCreated, onDone }: { item: Inspiratio
   const [favorite, setFavorite] = useState(item?.favorite ?? false)
   const [error, setError] = useState<string | null>(null)
   const isSub = !!parentId
+  /** categoria criada antes da regra "categoria não tem link": mostra os links para ela poder tirar */
+  const hadLinks = !!item && !item.parentId && (Object.keys(item.links ?? {}).length > 0)
   const setNet = (n: InspirationNetwork, field: 'url' | 'label', v: string) => setLinks({ ...links, [n]: { url: links[n]?.url ?? '', label: links[n]?.label, [field]: v } })
 
   const submit = (e: React.FormEvent) => {
@@ -78,8 +80,11 @@ function Form({ item, draft, categories, onCreated, onDone }: { item: Inspiratio
       )}
       <TextArea label="Descrição" value={description} onChange={(e) => setDescription(e.target.value)} maxLength={2000} />
 
+      {!isSub && !hadLinks && <p className="m-0 text-xs text-muted">As categorias não têm links: crie subcategorias dentro dela (ex.: Penteados, em Cabelo) e guarde os links nelas.</p>}
+      {(isSub || hadLinks) && (
       <fieldset className="m-0 flex flex-col gap-2 border-0 p-0">
         <legend className="field-label mb-1">Links das playlists e pastas</legend>
+        {!isSub && <p className="m-0 text-xs text-muted">Esta categoria tem links de antes. As categorias não têm mais links: passe estes para uma subcategoria e apague daqui.</p>}
         {INSPIRATION_NETWORKS.map((k) => (
           <div key={k} className="flex flex-wrap items-center gap-2">
             <span className={`inspo-dot inspo-${k}`} aria-hidden>
@@ -105,6 +110,7 @@ function Form({ item, draft, categories, onCreated, onDone }: { item: Inspiratio
           <Plus /> Outro link
         </Button>
       </fieldset>
+      )}
       <Toggle checked={favorite} onChange={setFavorite} label="Favorito" />
 
       {error && (
