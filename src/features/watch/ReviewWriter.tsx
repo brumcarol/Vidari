@@ -1,9 +1,13 @@
 import { useEffect, useRef, useState } from 'react'
-import { Plus, X } from 'lucide-react'
+import { EyeOff, Link2, Plus, X } from 'lucide-react'
 import { Button, Dialog } from '@/design-system/components'
 import { useCollection, useInsert, useRemove, useUpdate } from '@/data/hooks'
-import type { Review } from '@/domain/entities'
-import { aspectsFor, CUSTOM_PREFIX, FEELINGS, stepsFor, type Question } from '@/domain/review-questions'
+import type { Review, ReviewLink, ReviewTarget } from '@/domain/entities'
+import { aspectsFor, CUSTOM_PREFIX, FEELINGS, groupOf, PLACE_FEELINGS, stepsFor, type Question } from '@/domain/review-questions'
+import { LinkChips, LinkPicker } from '../reviews/MeLembra'
+import { useReviewPrefs } from '../reviews/useReviewPrefs'
+import { WriteQ, WritingArea, WritingStyleToggle } from '../reviews/WritingBox'
+import { useWritingStyle } from '../reviews/writing'
 import { findReview, type ReviewRef } from '@/domain/watch'
 import { cn } from '@/lib/cn'
 import { Poster, StarInput } from './parts'
@@ -19,6 +23,8 @@ export interface WriterTarget {
   ratingTitleId?: string | null
   /** o livro cuja nota acompanha a desta avaliação */
   ratingBookId?: string | null
+  /** chamado a cada salvamento (ex.: o lugar guarda a nota) */
+  onSaved?: (d: Pick<Review, 'rating'>, status: Review['status']) => void
 }
 
 /** A escrita guiada: abre em passos, salva sozinha e pode parar e continuar depois. */
@@ -30,7 +36,7 @@ export function ReviewWriter({ target, onClose }: { target: WriterTarget | null;
   )
 }
 
-type Draft = Pick<Review, 'answers' | 'feelings' | 'rating' | 'aspects'>
+type Draft = Pick<Review, 'answers' | 'feelings' | 'rating' | 'aspects' | 'links'>
 
 function Writer({ target, onClose }: { target: WriterTarget; onClose: () => void }) {
   const reviews = useCollection('reviews').data ?? []
@@ -42,13 +48,21 @@ function Writer({ target, onClose }: { target: WriterTarget; onClose: () => void
   const existing = findReview(reviews, target.ref)
   const idRef = useRef<string | null>(existing?.id ?? null)
   const statusRef = useRef<Review['status']>(existing?.status ?? 'rascunho')
-  const [draft, setDraft] = useState<Draft>({ answers: existing?.answers ?? {}, feelings: existing?.feelings ?? [], rating: existing?.rating ?? null, aspects: existing?.aspects ?? {} })
+  const [draft, setDraft] = useState<Draft>({ answers: existing?.answers ?? {}, feelings: existing?.feelings ?? [], rating: existing?.rating ?? null, aspects: existing?.aspects ?? {}, links: existing?.links ?? [] })
   const [step, setStep] = useState(0)
   const [saved, setSaved] = useState<boolean | null>(null)
+  const [style, setStyle] = useWritingStyle()
+  const type = target.ref.targetType
+  const prefs = useReviewPrefs(groupOf(type))
+  const [picking, setPicking] = useState<string | null>(null)
+  const [asking, setAsking] = useState(false)
+  const [newQ, setNewQ] = useState('')
   const dirty = useRef(false)
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null)
-  const steps = stepsFor(target.ref.targetType)
+  const steps = stepsFor(type)
   const last = step === steps.length - 1
+  const cur = steps[step]!
+  const feelingsList = type === 'lugar' ? PLACE_FEELINGS : FEELINGS
 
   const persist = (d: Draft, status: Review['status'] = statusRef.current) => {
     if (timer.current) clearTimeout(timer.current)
@@ -57,9 +71,10 @@ function Writer({ target, onClose }: { target: WriterTarget; onClose: () => void
     statusRef.current = status
     const data = { ...d, status, finishedOn: target.finishedOn ?? null }
     if (idRef.current) update.mutate({ id: idRef.current, patch: data })
-    else idRef.current = insert.mutate({ targetType: target.ref.targetType, targetId: target.ref.targetId, season: target.ref.season ?? null, episode: target.ref.episode ?? null, links: [], ...data })
+    else idRef.current = insert.mutate({ targetType: target.ref.targetType, targetId: target.ref.targetId, season: target.ref.season ?? null, episode: target.ref.episode ?? null, ...data })
     if (target.ratingTitleId && status === 'feita') updateTitle.mutate({ id: target.ratingTitleId, patch: { rating: d.rating ?? null } })
     if (target.ratingBookId && status === 'feita') updateBook.mutate({ id: target.ratingBookId, patch: { rating: d.rating ?? null } })
+    target.onSaved?.(d, status)
     setSaved(true)
   }
   const draftRef = useRef(draft)
@@ -74,45 +89,152 @@ function Writer({ target, onClose }: { target: WriterTarget; onClose: () => void
   )
 
   const change = (p: Partial<Draft>) => {
-    const d = { ...draft, ...p }
+    const d = { ...draftRef.current, ...p }
+    draftRef.current = d
     setDraft(d)
     setSaved(false)
     dirty.current = true
     if (timer.current) clearTimeout(timer.current)
     timer.current = setTimeout(() => persist(draftRef.current), 700)
   }
-  const answer = (id: string, v: string) => change({ answers: { ...draft.answers, [id]: v } })
-
+  const answer = (id: string, v: string) => change({ answers: { ...draftRef.current.answers, [id]: v } })
+  const addLink = (l: ReviewLink) => change({ links: [...draftRef.current.links, l] })
+  const removeLink = (id: string) => change({ links: draftRef.current.links.filter((l) => l.id !== id) })
+  const go = (i: number) => {
+    setStep(i)
+    setPicking(null)
+    setAsking(false)
+  }
   const finish = () => {
-    persist(draft, 'feita')
+    persist(draftRef.current, 'feita')
     onClose()
   }
 
+  // numeração contínua (a etiqueta "Personagens · 7")
+  const numberOf = new Map<string, number>()
+  let n = 0
+  for (const s of steps) for (const q of s.questions) if (!prefs.hidden.includes(q.id)) numberOf.set(q.id, ++n)
+  const visible = cur.questions.filter((q) => !prefs.hidden.includes(q.id))
+  const hiddenHere = cur.questions.filter((q) => prefs.hidden.includes(q.id))
+  const mineHere = prefs.custom.filter((c) => c.step === cur.key || (!steps.some((s) => s.key === c.step) && last))
+  // perguntas criadas só numa avaliação antiga (sem estar nas preferências): aparecem no fim
+  const legacy = last ? Object.keys(draft.answers).filter((k) => k.startsWith(CUSTOM_PREFIX) && !prefs.custom.some((c) => CUSTOM_PREFIX + c.label === k)) : []
+  const linksOf = (qid: string) => draft.links.filter((l) => (l.questionId ?? 'me_lembra') === qid)
+  const addMine = () => {
+    const label = newQ.trim().slice(0, 200)
+    if (!label) return
+    prefs.addCustom({ step: cur.key, label })
+    if (draftRef.current.answers[CUSTOM_PREFIX + label] === undefined) answer(CUSTOM_PREFIX + label, '')
+    setNewQ('')
+    setAsking(false)
+  }
+
+  const lembra = (qid: string) => (
+    <>
+      <LinkChips links={linksOf(qid)} onRemove={removeLink} />
+      {picking === qid && <LinkPicker questionId={qid} onAdd={addLink} onClose={() => setPicking(null)} />}
+    </>
+  )
+  const tools = (qid: string, label: string, canHide = true) => (
+    <>
+      <button type="button" className="wq-tool" onClick={() => setPicking(picking === qid ? null : qid)} aria-label={`Me lembra: ligar algo a “${label}”`} title="Me lembra…">
+        <Link2 aria-hidden="true" /> me lembra
+      </button>
+      {canHide && (
+        <button type="button" className="wq-tool" onClick={() => prefs.hide(qid)} aria-label={`Esconder a pergunta “${label}”`} title="Esconder esta pergunta">
+          <EyeOff aria-hidden="true" />
+        </button>
+      )}
+    </>
+  )
+
   return (
     <div className="flex flex-col gap-4">
-      <div className="flex items-center gap-3">
+      <div className="flex flex-wrap items-center gap-3">
         <Poster src={target.poster} title={target.label} className="poster-sm" />
-        <div className="min-w-0 text-sm text-muted">
+        <div className="min-w-0 flex-1 text-sm text-muted">
           {existing?.status === 'feita' ? 'Avaliação pronta: você pode mudar o que quiser.' : 'Responda o que quiser e pule o resto. Fica salvo sozinho, dá para parar e continuar depois.'}
         </div>
+        <WritingStyleToggle value={style} onChange={setStyle} />
       </div>
-      <ol className="writer-steps" aria-label="Passos">
-        {steps.map((s, i) => (
-          <li key={s.key}>
-            <button type="button" className={cn('writer-step', i === step && 'is-on', i < step && 'is-done')} aria-current={i === step ? 'step' : undefined} aria-label={`Passo ${i + 1}: ${s.label}`} onClick={() => setStep(i)}>
-              <span className="writer-step-n">{i + 1}</span>
-              <span className="writer-step-label">{s.label}</span>
-            </button>
-          </li>
-        ))}
-      </ol>
+      <div className="flex flex-col gap-1">
+        <ol className="step-bars" aria-label="Etapas">
+          {steps.map((s, i) => (
+            <li key={s.key}>
+              <button type="button" className={cn('step-bar', i === step && 'is-on', i < step && 'is-done')} aria-current={i === step ? 'step' : undefined} aria-label={`Etapa ${i + 1}: ${s.label}`} title={s.label} onClick={() => go(i)} />
+            </li>
+          ))}
+        </ol>
+        <span className="text-xs text-muted">
+          Etapa {step + 1} de {steps.length} · <b className="text-ink">{cur.label}</b>
+        </span>
+      </div>
 
-      <section className="flex flex-col gap-3" aria-label={steps[step]!.label}>
-        {steps[step]!.questions.map((q) => (
-          <QuestionBox key={q.id} q={q} draft={draft} target={target} onAnswer={answer} onChange={change} />
+      <WritingArea style={style} label={cur.label}>
+        {visible.map((q) => (
+          <QuestionBox key={q.id} q={q} kicker={`${cur.label} · ${numberOf.get(q.id)}`} draft={draft} type={type} feelingsList={feelingsList} tools={tools(q.id, q.label, q.type !== 'rating')} extra={lembra(q.id)} onAnswer={answer} onChange={change} onPick={() => setPicking(q.id)} />
         ))}
-        {steps[step]!.key === 'detalhes' && <CustomQuestions answers={draft.answers} onChange={(answers) => change({ answers })} />}
-      </section>
+        {[...mineHere.map((c) => c.label), ...legacy.map((k) => k.slice(CUSTOM_PREFIX.length))].map((label) => {
+          const key = CUSTOM_PREFIX + label
+          return (
+            <WriteQ
+              key={key}
+              kicker="minha pergunta"
+              title={label}
+              htmlFor={`cq-${label}`}
+              tools={
+                <>
+                  {tools(key, label, false)}
+                  <button
+                    type="button"
+                    className="wq-tool"
+                    aria-label={`Tirar a pergunta ${label}`}
+                    title="Tirar esta pergunta"
+                    onClick={() => {
+                      prefs.removeCustom(label)
+                      const next = { ...draftRef.current.answers }
+                      delete next[key]
+                      change({ answers: next })
+                    }}
+                  >
+                    <X aria-hidden="true" />
+                  </button>
+                </>
+              }
+              extra={lembra(key)}
+            >
+              <textarea id={`cq-${label}`} value={draft.answers[key] ?? ''} maxLength={8000} placeholder="Escreva aqui…" onChange={(e) => answer(key, e.target.value)} />
+            </WriteQ>
+          )
+        })}
+        {asking && (
+          <div className="flex flex-wrap items-center gap-2">
+            <input
+              className="input min-w-0 flex-1"
+              aria-label="Criar uma pergunta sua"
+              placeholder="Sua pergunta (fica em todas as avaliações deste tipo)"
+              value={newQ}
+              maxLength={200}
+              autoFocus
+              onChange={(e) => setNewQ(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') {
+                  e.preventDefault()
+                  addMine()
+                }
+              }}
+            />
+            <Button size="sm" onClick={addMine} disabled={!newQ.trim()}>
+              Criar pergunta
+            </Button>
+          </div>
+        )}
+        {hiddenHere.length > 0 && (
+          <button type="button" className="self-start text-xs font-semibold text-brand" onClick={() => prefs.unhide(hiddenHere.map((q) => q.id))}>
+            Mostrar {hiddenHere.length === 1 ? 'a pergunta escondida' : `as ${hiddenHere.length} perguntas escondidas`}
+          </button>
+        )}
+      </WritingArea>
 
       <div className="flex flex-wrap items-center gap-2">
         <span className="mr-auto text-xs text-muted" aria-live="polite">
@@ -131,27 +253,33 @@ function Writer({ target, onClose }: { target: WriterTarget; onClose: () => void
             Excluir
           </Button>
         )}
+        <Button variant="ghost" onClick={() => setAsking(!asking)} aria-expanded={asking}>
+          <Plus /> minha pergunta
+        </Button>
         {step > 0 && (
-          <Button variant="secondary" onClick={() => setStep(step - 1)}>
-            ← Voltar
+          <Button variant="secondary" onClick={() => go(step - 1)}>
+            Voltar
           </Button>
         )}
-        {last ? <Button onClick={finish}>Concluir avaliação</Button> : <Button onClick={() => setStep(step + 1)}>Próximo passo →</Button>}
+        {!last && (
+          <Button variant="ghost" onClick={() => go(step + 1)}>
+            Pular
+          </Button>
+        )}
+        {last ? <Button onClick={finish}>Concluir avaliação</Button> : <Button onClick={() => go(step + 1)}>Próxima</Button>}
       </div>
     </div>
   )
 }
 
-function QuestionBox({ q, draft, target, onAnswer, onChange }: { q: Question; draft: Draft; target: WriterTarget; onAnswer: (id: string, v: string) => void; onChange: (p: Partial<Draft>) => void }) {
+function QuestionBox({ q, kicker, draft, type, feelingsList, tools, extra, onAnswer, onChange, onPick }: { q: Question; kicker: string; draft: Draft; type: ReviewTarget; feelingsList: string[]; tools: React.ReactNode; extra: React.ReactNode; onAnswer: (id: string, v: string) => void; onChange: (p: Partial<Draft>) => void; onPick: () => void }) {
   const [feeling, setFeeling] = useState('')
   const id = `q-${q.id}`
+  const text = ['short', 'long'].includes(q.type)
   return (
-    <div className="writer-q">
-      <label className="writer-q-label" htmlFor={['short', 'long'].includes(q.type) ? id : undefined} id={`${id}-l`}>
-        {q.label}
-      </label>
-      {q.type === 'short' && <input id={id} className="input" value={draft.answers[q.id] ?? ''} placeholder={q.placeholder ?? 'Escreva aqui…'} maxLength={500} onChange={(e) => onAnswer(q.id, e.target.value)} />}
-      {q.type === 'long' && <textarea id={id} className="input min-h-[4.5rem]" value={draft.answers[q.id] ?? ''} placeholder={q.placeholder ?? 'Escreva aqui…'} maxLength={8000} onChange={(e) => onAnswer(q.id, e.target.value)} />}
+    <WriteQ kicker={kicker} title={q.label} hint={q.hint} htmlFor={text ? id : undefined} labelId={`${id}-l`} tools={tools} extra={extra}>
+      {q.type === 'short' && <input id={id} type="text" value={draft.answers[q.id] ?? ''} placeholder={q.placeholder ?? 'Escreva aqui…'} maxLength={500} onChange={(e) => onAnswer(q.id, e.target.value)} />}
+      {q.type === 'long' && <textarea id={id} value={draft.answers[q.id] ?? ''} placeholder={q.placeholder ?? 'Escreva aqui…'} maxLength={8000} onChange={(e) => onAnswer(q.id, e.target.value)} />}
       {q.type === 'choice' && (
         <div className="flex flex-wrap gap-1.5" role="group" aria-labelledby={`${id}-l`}>
           {q.options!.map((o) => (
@@ -163,33 +291,34 @@ function QuestionBox({ q, draft, target, onAnswer, onChange }: { q: Question; dr
       )}
       {q.type === 'feelings' && (
         <div className="flex flex-wrap items-center gap-1.5" role="group" aria-labelledby={`${id}-l`}>
-          {[...FEELINGS, ...draft.feelings.filter((f) => !FEELINGS.includes(f))].map((f) => (
+          {[...feelingsList, ...draft.feelings.filter((f) => !feelingsList.includes(f))].map((f) => (
             <button key={f} type="button" className="chip" aria-pressed={draft.feelings.includes(f)} onClick={() => onChange({ feelings: draft.feelings.includes(f) ? draft.feelings.filter((x) => x !== f) : [...draft.feelings, f] })}>
               {f}
             </button>
           ))}
-          <input
-            className="input input-sm w-32"
-            aria-label="Outro sentimento"
-            placeholder="+ sentimento"
-            value={feeling}
-            maxLength={60}
-            onChange={(e) => setFeeling(e.target.value)}
-            onKeyDown={(e) => {
-              const f = feeling.trim().toLowerCase()
-              if (e.key === 'Enter' && f) {
-                e.preventDefault()
-                if (!draft.feelings.includes(f)) onChange({ feelings: [...draft.feelings, f] })
-                setFeeling('')
-              }
-            }}
-          />
+          <span className="tag-new">
+            <input
+              aria-label="Outro sentimento"
+              placeholder="+ sentimento"
+              value={feeling}
+              maxLength={60}
+              onChange={(e) => setFeeling(e.target.value)}
+              onKeyDown={(e) => {
+                const f = feeling.trim().toLowerCase()
+                if (e.key === 'Enter' && f) {
+                  e.preventDefault()
+                  if (!draft.feelings.includes(f)) onChange({ feelings: [...draft.feelings, f] })
+                  setFeeling('')
+                }
+              }}
+            />
+          </span>
         </div>
       )}
       {q.type === 'rating' && <StarInput value={draft.rating} onChange={(rating) => onChange({ rating })} label={q.label} />}
       {q.type === 'aspects' && (
         <div className="writer-aspects">
-          {aspectsFor(target.ref.targetType).map((a) => (
+          {aspectsFor(type).map((a) => (
             <div key={a.id} className="contents">
               <span className="text-sm">{a.label}</span>
               <StarInput
@@ -207,63 +336,11 @@ function QuestionBox({ q, draft, target, onAnswer, onChange }: { q: Question; dr
           ))}
         </div>
       )}
-    </div>
-  )
-}
-
-/** As perguntas criadas por ela (ficam só nesta avaliação). */
-function CustomQuestions({ answers, onChange }: { answers: Record<string, string>; onChange: (a: Record<string, string>) => void }) {
-  const [q, setQ] = useState('')
-  const mine = Object.keys(answers).filter((k) => k.startsWith(CUSTOM_PREFIX))
-  const add = () => {
-    const t = q.trim().slice(0, 200)
-    if (!t || answers[CUSTOM_PREFIX + t] !== undefined) return
-    onChange({ ...answers, [CUSTOM_PREFIX + t]: '' })
-    setQ('')
-  }
-  return (
-    <>
-      {mine.map((k) => (
-        <div key={k} className="writer-q">
-          <div className="flex items-center gap-2">
-            <label className="writer-q-label flex-1" htmlFor={`cq-${k}`}>
-              {k.slice(CUSTOM_PREFIX.length)}
-            </label>
-            <button
-              type="button"
-              className="icon-btn icon-btn-sm"
-              aria-label={`Tirar a pergunta ${k.slice(CUSTOM_PREFIX.length)}`}
-              onClick={() => {
-                const next = { ...answers }
-                delete next[k]
-                onChange(next)
-              }}
-            >
-              <X className="h-4 w-4" />
-            </button>
-          </div>
-          <textarea id={`cq-${k}`} className="input min-h-[3.5rem]" value={answers[k] ?? ''} maxLength={8000} placeholder="Escreva aqui…" onChange={(e) => onChange({ ...answers, [k]: e.target.value })} />
-        </div>
-      ))}
-      <div className="flex items-center gap-2">
-        <input
-          className="input input-sm min-w-0 flex-1"
-          aria-label="Criar uma pergunta sua"
-          placeholder="Criar uma pergunta sua…"
-          value={q}
-          maxLength={200}
-          onChange={(e) => setQ(e.target.value)}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter') {
-              e.preventDefault()
-              add()
-            }
-          }}
-        />
-        <Button variant="ghost" size="sm" onClick={add} disabled={!q.trim()}>
-          <Plus /> Pergunta
+      {q.type === 'links' && (
+        <Button size="sm" variant="secondary" className="self-start" onClick={onPick}>
+          <Link2 /> Ligar algo que me lembra
         </Button>
-      </div>
-    </>
+      )}
+    </WriteQ>
   )
 }

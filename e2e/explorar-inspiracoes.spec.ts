@@ -43,16 +43,51 @@ test('Explorar: lugar com foto, visita no Calendário, check vira Visitado e ava
   await page.getByRole('group', { name: 'Contadores' }).getByRole('button', { name: /Visitado/ }).click()
   await expect(card.getByText(/^Visitado/)).toBeVisible()
 
-  // avaliar
+  // avaliar: a escrita guiada do lugar
   await card.getByRole('button', { name: 'Avaliar' }).click()
+  const w = page.getByRole('dialog')
+  await expect(w.getByText('Avaliação · Lugar')).toBeVisible()
+  await w.getByRole('button', { name: /Etapa \d+: Primeira impressão/ }).click()
+  await w.getByLabel('Em uma frase: como foi?', { exact: true }).fill('Um respiro no meio da cidade')
+  // jeito de escrever: Conversa
+  await w.getByRole('radio', { name: 'Conversa' }).click()
+  await expect(w.locator('section.wbox.ws-conversa')).toBeVisible()
+  // esconder uma pergunta e mostrar de volta
+  await w.getByRole('button', { name: 'Esconder a pergunta “Em três palavras”' }).click()
+  await expect(w.getByLabel('Em três palavras', { exact: true })).toHaveCount(0)
+  await w.getByRole('button', { name: 'Mostrar a pergunta escondida' }).click()
+  await expect(w.getByLabel('Em três palavras', { exact: true })).toBeVisible()
+  // me lembra
+  await w.getByRole('button', { name: /Etapa \d+: Me lembra/ }).click()
+  await w.getByRole('button', { name: 'Me lembra: ligar algo a “O lugar te lembra o quê?”' }).click()
+  await w.getByRole('radio', { name: 'Música' }).click()
+  await w.getByLabel('Nome do que me lembra', { exact: true }).fill('Garota de Ipanema')
+  await w.getByRole('button', { name: 'Ligar', exact: true }).click()
+  await expect(w.getByRole('list', { name: 'Me lembra' }).getByText('Garota de Ipanema')).toBeVisible()
+  await w.getByRole('button', { name: /Etapa \d+: Fechamento/ }).click()
+  await w.getByRole('group', { name: 'Sua nota' }).getByRole('button', { name: '4 estrelas' }).click()
+  await w.getByRole('button', { name: 'Concluir avaliação' }).click()
+  await expect(card.getByLabel('nota 4 de 5')).toBeVisible()
+  await expect(card.getByRole('button', { name: 'Ver a avaliação' })).toBeVisible()
+
+  // as anotações rápidas continuam na ficha do lugar
+  await card.getByRole('button', { name: 'Abrir Jardim botânico' }).click()
   dialog = page.getByRole('dialog')
   await expect(dialog.getByRole('checkbox', { name: 'Já visitei' })).toBeChecked()
-  await dialog.getByRole('button', { name: '4 estrelas' }).click()
   await dialog.getByLabel('O que mais gostei').fill('O orquidário')
   await dialog.getByRole('group', { name: 'Voltaria?' }).getByRole('button', { name: 'Voltaria', exact: true }).click()
   await dialog.getByRole('button', { name: 'Salvar' }).click()
   await expect(card.getByText('“O orquidário” · Voltaria')).toBeVisible()
-  await expect(card.getByLabel('nota 4 de 5')).toBeVisible()
+
+  // Explorar › Avaliações: a escrita pronta, com o "me lembra"
+  await page.goto('/explorar/avaliacoes')
+  await expect(page.getByRole('heading', { level: 1, name: 'Avaliações' })).toBeVisible()
+  await page.getByRole('tab', { name: /Escritas · 1/ }).click()
+  await expect(page.getByRole('region', { name: 'Escritas' }).getByText('“Um respiro no meio da cidade”')).toBeVisible()
+  await page.getByLabel('Buscar nas reviews').fill('ipanema')
+  await expect(page.getByRole('region', { name: 'Escritas' }).getByText('Jardim botânico')).toBeVisible()
+  await page.goto('/explorar')
+  await page.getByRole('group', { name: 'Contadores' }).getByRole('button', { name: /Todos/ }).click()
 
   // tabela (a visualização Por cidade saiu a pedido dela)
   await page.getByRole('tab', { name: 'Tabela' }).click()

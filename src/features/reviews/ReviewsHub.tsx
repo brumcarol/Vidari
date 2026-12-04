@@ -1,0 +1,233 @@
+import { useState } from 'react'
+import { Search } from 'lucide-react'
+import { useCollection, useUpdate } from '@/data/hooks'
+import { Button, EmptyState } from '@/design-system/components'
+import type { Book, Place, Review, Title } from '@/domain/entities'
+import { booksToReview } from '@/domain/books'
+import { familyIds } from '@/domain/genres'
+import { reviewLabel, toWrite } from '@/domain/watch'
+import { addDaysISO, dayMonth, todayISO } from '@/lib/format'
+import { FilterSelect, Poster, Stars, GenreFilter, genreFilterId, NO_GENRE, type GenreFilterValue } from '../watch/parts'
+import { ReviewWriter, type WriterTarget } from '../watch/ReviewWriter'
+
+/** Os tipos de avaliação que uma página de Avaliações mostra. */
+export type HubKind = 'filme' | 'serie' | 'livro' | 'lugar'
+const KIND_LABELS: Record<HubKind, string> = { filme: 'Filmes', serie: 'Séries', livro: 'Livros', lugar: 'Lugares' }
+const KIND_OF: Record<Review['targetType'], HubKind> = { filme: 'filme', franquia: 'filme', serie: 'serie', temporada: 'serie', episodio: 'serie', livro: 'livro', lugar: 'lugar' }
+const EMPTY: never[] = []
+
+/** "terminou ontem", "terminou há 3 dias", "terminou em 2/11". */
+export function endedLabel(date: string | null, today: string, verb = 'terminou') {
+  if (!date) return ''
+  if (date === today) return `${verb} hoje`
+  if (date === addDaysISO(today, -1)) return `${verb} ontem`
+  for (let d = 2; d <= 6; d++) if (date === addDaysISO(today, -d)) return `${verb} há ${d} dias`
+  return `${verb} em ${dayMonth(date)}`
+}
+
+interface Item {
+  key: string
+  kind: HubKind
+  label: string
+  sub: string
+  poster: string | null | undefined
+  date: string | null
+  draft: boolean
+  target: WriterTarget
+}
+interface Done extends Item {
+  review: Review
+  genreIds: string[]
+  words: string
+}
+
+/** O alvo da escrita guiada de um lugar do Explorar (a nota vai também para o lugar). */
+export function placeTarget(p: Place, updatePlace: (id: string, rating: number | null) => void): WriterTarget {
+  return { ref: { targetType: 'lugar', targetId: p.id }, label: p.name, kindLabel: 'Lugar', poster: p.photo, finishedOn: p.visitedOn ?? null, onSaved: (d, status) => status === 'feita' && updatePlace(p.id, d.rating ?? null) }
+}
+
+/**
+ * Página de Avaliações (Assistir, Biblioteca, Explorar e a geral da Organização):
+ * abas "Para escrever" e "Escritas" no topo; filtros de tipo, gênero, nota, ano e busca.
+ */
+export function ReviewsHub({ scope, emptyPending }: { scope: HubKind[]; emptyPending: string }) {
+  const today = todayISO()
+  const titles = useCollection('titles').data ?? EMPTY
+  const franchises = useCollection('franchises').data ?? EMPTY
+  const books = useCollection('books').data ?? EMPTY
+  const places = useCollection('places').data ?? EMPTY
+  const genres = useCollection('genres').data ?? EMPTY
+  const rq = useCollection('reviews')
+  const updatePlace = useUpdate('places')
+  const all = (rq.data ?? EMPTY).filter((r) => scope.includes(KIND_OF[r.targetType]))
+  const [tab, setTab] = useState<'escrever' | 'escritas'>('escrever')
+  const [kind, setKind] = useState<HubKind | ''>('')
+  const [stars, setStars] = useState('')
+  const [year, setYear] = useState('')
+  const [genreF, setGenreF] = useState<GenreFilterValue>(NO_GENRE)
+  const [search, setSearch] = useState('')
+  const [writer, setWriter] = useState<WriterTarget | null>(null)
+  const savePlaceRating = (id: string, rating: number | null) => updatePlace.mutate({ id, patch: { rating } })
+
+  const titleOf = (r: Pick<Review, 'targetType' | 'targetId'>): Title | null => (r.targetType === 'franquia' ? null : (titles.find((t) => t.id === r.targetId) ?? null))
+  const franchisePoster = (id: string) => titles.find((x) => x.franchiseId === id)?.poster
+  const bookOf = (id: string): Book | null => books.find((b) => b.id === id) ?? null
+  const placeOf = (id: string): Place | null => places.find((p) => p.id === id) ?? null
+
+  /* ---------- para escrever ---------- */
+  const pending: Item[] = []
+  for (const k of ['filme', 'serie'] as const)
+    if (scope.includes(k))
+      for (const p of toWrite(titles, franchises, all, k)) {
+        const t = 'kind' in p.source ? p.source : null
+        pending.push({ key: JSON.stringify(p.ref), kind: k, label: p.label, sub: p.kindLabel, poster: t?.poster ?? franchisePoster(p.source.id), date: p.date, draft: p.draft, target: { ref: p.ref, label: p.label, kindLabel: p.kindLabel, poster: t?.poster ?? franchisePoster(p.source.id), finishedOn: p.date, ratingTitleId: p.ref.targetType === 'filme' || p.ref.targetType === 'serie' ? p.ref.targetId : null } })
+      }
+  if (scope.includes('livro'))
+    for (const p of booksToReview(books, all))
+      pending.push({ key: `livro:${p.book.id}`, kind: 'livro', label: p.book.title, sub: 'Livro', poster: p.book.cover, date: p.date, draft: p.draft, target: { ref: { targetType: 'livro', targetId: p.book.id }, label: p.book.title, kindLabel: 'Livro', poster: p.book.cover, finishedOn: p.book.finishedOn ?? null, ratingBookId: p.book.id } })
+  if (scope.includes('lugar'))
+    for (const p of places) {
+      if (p.status !== 'visitado') continue
+      const r = all.find((x) => x.targetType === 'lugar' && x.targetId === p.id)
+      if (r?.status === 'feita') continue
+      pending.push({ key: `lugar:${p.id}`, kind: 'lugar', label: p.name, sub: p.kind || 'Lugar', poster: p.photo, date: p.visitedOn ?? null, draft: r?.status === 'rascunho', target: placeTarget(p, savePlaceRating) })
+    }
+  pending.sort((a, b) => Number(b.draft) - Number(a.draft) || (b.date ?? '').localeCompare(a.date ?? ''))
+
+  /* ---------- escritas ---------- */
+  const done: Done[] = all
+    .filter((r) => r.status === 'feita')
+    .map((r): Done => {
+      const k = KIND_OF[r.targetType]
+      const date = r.finishedOn ?? r.updatedAt.slice(0, 10)
+      const base = { review: r, kind: k, date, draft: false, key: r.id }
+      const words = [...Object.values(r.answers), ...Object.keys(r.answers), ...r.feelings, ...(r.links ?? []).map((l) => l.label)]
+      if (k === 'livro') {
+        const b = bookOf(r.targetId)
+        const label = b?.title ?? 'Livro excluído'
+        return { ...base, label, sub: b?.author ? `livro · ${b.author}` : 'livro', poster: b?.cover, genreIds: b?.genreIds ?? [], words: [label, b?.author ?? '', ...words].join(' ').toLowerCase(), target: { ref: { targetType: 'livro', targetId: r.targetId }, label, kindLabel: 'Livro', poster: b?.cover, finishedOn: b?.finishedOn ?? r.finishedOn ?? null, ratingBookId: b?.id ?? null } }
+      }
+      if (k === 'lugar') {
+        const p = placeOf(r.targetId)
+        const label = p?.name ?? 'Lugar excluído'
+        const target: WriterTarget = p ? placeTarget(p, savePlaceRating) : { ref: { targetType: 'lugar', targetId: r.targetId }, label, kindLabel: 'Lugar', finishedOn: r.finishedOn }
+        return { ...base, label, sub: [p?.kind || 'lugar', p?.city].filter(Boolean).join(' · '), poster: p?.photo, genreIds: [], words: [label, p?.city ?? '', ...words].join(' ').toLowerCase(), target }
+      }
+      const info = reviewLabel(r, titles, franchises)
+      const t = titleOf(r)
+      const ts = r.targetType === 'franquia' ? titles.filter((x) => x.franchiseId === r.targetId) : t ? [t] : []
+      const poster = t?.poster ?? franchisePoster(r.targetId)
+      return {
+        ...base,
+        label: info.label,
+        sub: info.kind,
+        poster,
+        genreIds: ts.flatMap((x) => x.genreIds),
+        words: [info.label, ...words].join(' ').toLowerCase(),
+        target: { ref: { targetType: r.targetType, targetId: r.targetId, season: r.season ?? null, episode: r.episode ?? null }, label: info.label, kindLabel: info.kind, poster, finishedOn: r.finishedOn, ratingTitleId: r.targetType === 'filme' || r.targetType === 'serie' ? r.targetId : null },
+      }
+    })
+
+  const genre = genreFilterId(genreF)
+  const gIds = genre ? familyIds(genres, genre) : null
+  const q = search.trim().toLowerCase()
+  const pendingShown = pending.filter((p) => (!kind || p.kind === kind) && (!q || p.label.toLowerCase().includes(q)))
+  const doneShown = done
+    .filter((d) => !kind || d.kind === kind)
+    .filter((d) => !stars || (d.review.rating ?? 0) >= Number(stars))
+    .filter((d) => !year || (d.date ?? '').startsWith(year))
+    .filter((d) => !gIds || d.genreIds.some((id) => gIds.has(id)))
+    .filter((d) => !q || d.words.includes(q))
+    .sort((a, b) => (b.date ?? '').localeCompare(a.date ?? ''))
+  const years = [...new Set(done.map((d) => (d.date ?? '').slice(0, 4)).filter(Boolean))].sort().reverse()
+  const mediaKinds = scope.filter((k): k is 'filme' | 'serie' | 'livro' => k !== 'lugar')
+  const showGenre = mediaKinds.length > 0 && kind !== 'lugar'
+  const verb = (k: HubKind) => (k === 'lugar' ? 'foi' : 'terminou')
+
+  return (
+    <>
+      <div className="view-tabs reviews-tabs self-start" role="tablist" aria-label="Avaliações">
+        <button type="button" role="tab" aria-selected={tab === 'escrever'} className="view-tab" onClick={() => setTab('escrever')}>
+          Para escrever · {pendingShown.length}
+        </button>
+        <button type="button" role="tab" aria-selected={tab === 'escritas'} className="view-tab" onClick={() => setTab('escritas')}>
+          Escritas · {doneShown.length}
+        </button>
+      </div>
+
+      <div className="page-toolbar">
+        {scope.length > 1 && (
+          <div className="flex flex-wrap gap-1.5" role="group" aria-label="Tipo">
+            <button type="button" className="chip" aria-pressed={!kind} onClick={() => setKind('')}>
+              Tudo
+            </button>
+            {scope.map((k) => (
+              <button key={k} type="button" className="chip" aria-pressed={kind === k} onClick={() => setKind(k)}>
+                {KIND_LABELS[k]}
+              </button>
+            ))}
+          </div>
+        )}
+        {tab === 'escritas' && (
+          <>
+            {showGenre && <GenreFilter genres={genres} kind={kind || mediaKinds} value={genreF} onChange={setGenreF} />}
+            <FilterSelect label="Nota" value={stars} onChange={setStars} options={[5, 4, 3, 2, 1].map((n) => ({ value: String(n), label: n === 5 ? '5 estrelas' : `${n} ou mais` }))} />
+            {years.length > 0 && <FilterSelect label="Ano" value={year} onChange={setYear} options={years.map((y) => ({ value: y, label: y }))} />}
+          </>
+        )}
+        <label className="inspo-search ml-auto">
+          <Search className="h-4 w-4 text-muted" aria-hidden />
+          <input type="search" aria-label="Buscar nas reviews" placeholder="Buscar nas reviews" value={search} onChange={(e) => setSearch(e.target.value)} />
+        </label>
+      </div>
+
+      {tab === 'escrever' ? (
+        <section className="card reviews-todo flex flex-col gap-2" aria-label="Para escrever">
+          {rq.isLoading ? (
+            <p className="m-0 text-sm text-muted">Carregando…</p>
+          ) : pendingShown.length === 0 ? (
+            <p className="m-0 text-sm text-muted">{pending.length ? 'Nada com este filtro.' : emptyPending}</p>
+          ) : (
+            pendingShown.map((p) => (
+              <div key={p.key} className="review-row is-white">
+                <Poster src={p.poster} title={p.label} className="poster-xs" />
+                <div className="flex min-w-0 flex-1 flex-col">
+                  <b className="truncate text-sm">{p.label}</b>
+                  <span className="text-xs text-muted">{[p.sub, p.draft ? 'começada' : endedLabel(p.date, today, verb(p.kind))].filter(Boolean).join(' · ')}</span>
+                </div>
+                <Button size="sm" onClick={() => setWriter(p.target)}>
+                  {p.draft ? 'Continuar' : 'Escrever'}
+                </Button>
+              </div>
+            ))
+          )}
+        </section>
+      ) : (
+        <section className="card flex flex-col gap-2" aria-label="Escritas">
+          {rq.isLoading ? (
+            <p className="m-0 text-sm text-muted">Carregando…</p>
+          ) : doneShown.length === 0 ? (
+            <EmptyState title={done.length ? 'Nada com este filtro' : 'Nenhuma avaliação escrita ainda'}>
+              <p className="m-0">As avaliações concluídas aparecem aqui, da mais nova para a mais antiga.</p>
+            </EmptyState>
+          ) : (
+            doneShown.map((d) => (
+              <button key={d.key} type="button" className="review-row" onClick={() => setWriter(d.target)}>
+                <Poster src={d.poster} title={d.label} className="poster-xs" />
+                <span className="flex min-w-0 flex-1 flex-col gap-0.5 text-left">
+                  <span className="truncate text-sm">
+                    <b>{d.label}</b> <span className="text-xs text-muted">· {d.sub}</span>
+                  </span>
+                  <Stars value={d.review.rating} className="stars-sm" />
+                  {d.review.answers.frase && <span className="truncate text-xs text-muted">“{d.review.answers.frase}”</span>}
+                </span>
+                <span className="text-xs text-muted">{d.date ? dayMonth(d.date) : ''}</span>
+              </button>
+            ))
+          )}
+        </section>
+      )}
+      <ReviewWriter target={writer} onClose={() => setWriter(null)} />
+    </>
+  )
+}

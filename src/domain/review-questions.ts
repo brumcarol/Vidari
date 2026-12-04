@@ -1,17 +1,20 @@
 import type { ReviewTarget } from './entities'
 
 /**
- * A escrita guiada: 5 passos de perguntinhas. Todas podem ser puladas.
- * As perguntas mudam um pouco para cada tipo (livro, série, temporada, episódio, filme e franquia).
- * Ela também pode criar as próprias perguntas (guardadas em answers com a chave "q:<pergunta>").
+ * A escrita guiada: 12 etapas de perguntas (filme, série, temporada, franquia e livro), uma versão curta para
+ * episódio e uma própria para lugares do Explorar. Todas podem ser puladas ou escondidas.
+ * As perguntas criadas por ela ficam nas preferências e as respostas em answers com a chave "q:<pergunta>".
+ * Os ids antigos (frase, sentimentos, expectativa, sobre, gostou…) continuam, para as avaliações já escritas.
  */
-export type QuestionType = 'short' | 'long' | 'choice' | 'feelings' | 'rating' | 'aspects'
+export type QuestionType = 'short' | 'long' | 'choice' | 'feelings' | 'rating' | 'aspects' | 'links'
 export interface Question {
   id: string
   label: string
   type: QuestionType
   options?: string[]
   placeholder?: string
+  /** dica pequena embaixo da pergunta */
+  hint?: string
 }
 export interface Step {
   key: string
@@ -20,11 +23,24 @@ export interface Step {
 }
 
 export const FEELINGS = ['emocionada', 'surpresa', 'pensativa', 'feliz', 'apaixonada', 'ansiosa', 'assustada', 'chocada', 'nostálgica', 'triste', 'confortável', 'entediada']
+export const PLACE_FEELINGS = ['acolhida', 'feliz', 'em paz', 'animada', 'inspirada', 'romântica', 'nostálgica', 'cansada', 'desconfortável', 'decepcionada']
 export const CUSTOM_PREFIX = 'q:'
+
+/** Grupo de perguntas próprias e escondidas (guardadas nas preferências). */
+export type ReviewGroup = 'filme' | 'serie' | 'livro' | 'lugar'
+export const groupOf = (t: ReviewTarget): ReviewGroup => (t === 'livro' ? 'livro' : t === 'lugar' ? 'lugar' : t === 'filme' || t === 'franquia' ? 'filme' : 'serie')
 
 const isBook = (t: ReviewTarget) => t === 'livro'
 
 export function aspectsFor(t: ReviewTarget): { id: string; label: string }[] {
+  if (t === 'lugar')
+    return [
+      { id: 'ambiente', label: 'Ambiente' },
+      { id: 'atendimento', label: 'Atendimento' },
+      { id: 'qualidade', label: 'Comida ou experiência' },
+      { id: 'preco', label: 'Preço' },
+      { id: 'localizacao', label: 'Localização' },
+    ]
   if (isBook(t))
     return [
       { id: 'historia', label: 'História' },
@@ -42,42 +58,83 @@ export function aspectsFor(t: ReviewTarget): { id: string; label: string }[] {
   ]
 }
 
+const choice = (id: string, label: string, options: string[], hint?: string): Question => ({ id, label, type: 'choice', options, hint })
+const long = (id: string, label: string, hint?: string, placeholder?: string): Question => ({ id, label, type: 'long', hint, placeholder })
+const short = (id: string, label: string, hint?: string, placeholder?: string): Question => ({ id, label, type: 'short', hint, placeholder })
+const YES = ['Sim', 'Talvez', 'Não']
+
+function placeSteps(): Step[] {
+  return [
+    { key: 'antes', label: 'Antes', questions: [long('por_que', 'Por que você quis ir?', 'Indicação, foto, vontade antiga…'), short('com_quem', 'Com quem você foi?'), short('quando', 'Quando foi? Que dia e horário?'), choice('expectativa', 'Correspondeu ao que você esperava?', ['Superou', 'Foi o esperado', 'Decepcionou'])] },
+    { key: 'impressao', label: 'Primeira impressão', questions: [short('frase', 'Em uma frase: como foi?'), short('tres_palavras', 'Em três palavras', undefined, 'ex.: aconchegante, cheiroso, calmo'), long('chegada', 'Como foi a chegada?', 'Fachada, recepção, a primeira coisa que você notou.')] },
+    { key: 'ambiente', label: 'Ambiente', questions: [long('ambiente', 'Como é o ambiente?', 'Luz, barulho, decoração, cheiro, música.'), long('lugar_favorito', 'Qual o melhor cantinho do lugar?'), choice('barulho', 'Barulho', ['Silencioso', 'Agradável', 'Barulhento'])] },
+    { key: 'atendimento', label: 'Atendimento', questions: [long('atendimento', 'Como foi o atendimento?'), choice('espera', 'Esperou muito?', ['Nada', 'Um pouco', 'Bastante'])] },
+    { key: 'experiencia', label: 'O que fez ou pediu', questions: [long('pediu', 'O que você pediu ou fez?'), long('melhor', 'O que foi o melhor?'), long('nao_gostou', 'O que não gostou?')] },
+    { key: 'sentimentos', label: 'Sentimentos', questions: [{ id: 'sentimentos', label: 'Como você se sentiu lá?', type: 'feelings' }, long('momento', 'Um momento que você quer lembrar')] },
+    { key: 'preco', label: 'Preço', questions: [short('gastou', 'Quanto gastou, mais ou menos?', undefined, 'ex.: R$ 80 para duas pessoas'), choice('vale', 'Vale o preço?', ['Vale muito', 'Vale', 'Caro para o que é'])] },
+    { key: 'dicas', label: 'Dicas', questions: [short('horario', 'Melhor dia e horário para ir'), short('ir_com', 'Com quem ir?', undefined, 'ex.: com amigas, sozinha, a dois'), long('dicas', 'Dicas para a próxima vez', 'Reserva, estacionamento, o que pedir, o que evitar.')] },
+    { key: 'fotos', label: 'Fotos e detalhes', questions: [long('detalhes', 'Detalhes que você não quer esquecer', 'As fotos ficam na página do lugar.')] },
+    { key: 'me_lembra', label: 'Me lembra', questions: [{ id: 'me_lembra', label: 'O lugar te lembra o quê?', type: 'links', hint: 'Músicas, filmes, livros, séries, outros lugares, pessoas, épocas.' }, long('lembra_texto', 'Por que lembra?')] },
+    { key: 'criticas', label: 'Críticas', questions: [long('mudaria', 'O que mudaria no lugar?')] },
+    {
+      key: 'fechamento',
+      label: 'Fechamento',
+      questions: [
+        choice('voltaria', 'Voltaria?', YES),
+        choice('recomendaria', 'Recomendaria?', YES),
+        short('para_quem', 'Para quem?', undefined, 'ex.: para quem gosta de café especial'),
+        { id: 'aspectos', label: 'Notas por aspecto', type: 'aspects' },
+        { id: 'nota', label: 'Sua nota', type: 'rating' },
+      ],
+    },
+  ]
+}
+
 export function stepsFor(t: ReviewTarget): Step[] {
+  if (t === 'lugar') return placeSteps()
   const book = isBook(t)
+  const serie = t === 'serie' || t === 'temporada'
+  const what = book ? 'o livro' : t === 'franquia' ? 'a franquia' : t === 'temporada' ? 'a temporada' : serie ? 'a série' : 'o filme'
   const again = book ? 'Leria de novo?' : 'Assistiria de novo?'
   if (t === 'episodio')
     return [
-      { key: 'impressao', label: 'Primeira impressão', questions: [{ id: 'frase', label: 'Em uma frase: o que achou do episódio?', type: 'short' }, { id: 'sentimentos', label: 'Como se sentiu?', type: 'feelings' }] },
-      { key: 'detalhes', label: 'Detalhes', questions: [{ id: 'cena', label: 'Cena favorita', type: 'long' }, { id: 'frase_marcante', label: 'Frase marcante', type: 'short' }] },
-      { key: 'nota', label: 'Nota', questions: [{ id: 'nota', label: 'Nota do episódio', type: 'rating' }] },
+      { key: 'impressao', label: 'Primeira impressão', questions: [short('frase', 'Em uma frase: o que achou do episódio?'), { id: 'sentimentos', label: 'Como se sentiu?', type: 'feelings' }] },
+      { key: 'cenas', label: 'Cenas', questions: [long('cena', 'Cena favorita'), short('frase_marcante', 'Frase marcante'), long('reviravolta', 'Teve alguma reviravolta?')] },
+      { key: 'me_lembra', label: 'Me lembra', questions: [{ id: 'me_lembra', label: 'Este episódio te lembra o quê?', type: 'links' }] },
+      { key: 'fechamento', label: 'Nota', questions: [{ id: 'nota', label: 'Nota do episódio', type: 'rating' }] },
     ]
   const historia: Question[] =
     t === 'franquia'
-      ? [
-          { id: 'sobre', label: 'Do que se trata a franquia (sem spoiler)?', type: 'long' },
-          { id: 'melhor', label: 'Qual filme é o melhor? E o pior?', type: 'long' },
-          { id: 'gostou', label: 'O que mais gostou na franquia?', type: 'long' },
-          { id: 'nao_gostou', label: 'O que não gostou?', type: 'long' },
-        ]
+      ? [long('sobre', 'Do que se trata a franquia (sem spoiler)?'), long('melhor', 'Qual filme é o melhor? E o pior?'), long('gostou', 'O que mais gostou na franquia?'), long('nao_gostou', 'O que não gostou?'), long('evolucao', 'A história melhorou ou piorou ao longo dos filmes?')]
       : [
-          { id: 'sobre', label: t === 'temporada' ? 'O que aconteceu nesta temporada (sem spoiler)?' : 'Do que se trata (sem spoiler)?', type: 'long' },
-          { id: 'gostou', label: 'O que mais gostou?', type: 'long' },
-          { id: 'nao_gostou', label: 'O que não gostou?', type: 'long' },
-          ...(book
-            ? [
-                { id: 'escrita', label: 'Como é a escrita?', type: 'long' as const },
-                { id: 'ritmo', label: 'E o ritmo?', type: 'choice' as const, options: ['Rápido', 'No ponto', 'Lento'] },
-              ]
-            : []),
+          long('sobre', t === 'temporada' ? 'O que aconteceu nesta temporada (sem spoiler)?' : 'Do que se trata (sem spoiler)?'),
+          long('prendeu', 'O que te prendeu?', 'O mistério, um personagem, o clima…'),
+          long('gostou', 'O que mais gostou?'),
+          long('nao_gostou', 'O que não gostou?'),
+          choice('ritmo', 'E o ritmo?', ['Rápido', 'No ponto', 'Lento']),
+          long('reviravoltas', 'Reviravoltas: alguma te pegou?'),
+          long('final', 'E o final?', 'Satisfeita, revoltada, querendo mais?'),
+          ...(book ? [long('escrita', 'Como é a escrita?', 'Simples, poética, densa, engraçada…'), short('narracao', 'Quem narra? Funcionou?'), long('capitulos', 'Algum capítulo especial?')] : []),
+          ...(serie ? [long('episodios', 'Episódios favoritos'), choice('enrolou', 'Enrolou em algum momento?', ['Não', 'Um pouco', 'Muito'])] : []),
         ]
   return [
+    {
+      key: 'antes',
+      label: 'Antes',
+      questions: [
+        long('por_que', `Por que você escolheu ${what}?`, 'Indicação, capa, trailer, vontade antiga…'),
+        long('esperava', 'O que você esperava?'),
+        short('com_quem', book ? 'Leu sozinha, num clube ou junto com alguém?' : 'Com quem você viu?'),
+        short('onde_quando', book ? 'Onde e quando leu?' : 'Onde e quando viu?', undefined, book ? 'ex.: nas férias, no Kindle' : 'ex.: domingo à noite, no sofá'),
+      ],
+    },
     {
       key: 'impressao',
       label: 'Primeira impressão',
       questions: [
-        { id: 'frase', label: 'Em uma frase: o que achou?', type: 'short' },
-        { id: 'sentimentos', label: 'Como se sentiu ao terminar?', type: 'feelings' },
-        { id: 'expectativa', label: 'Correspondeu ao que você esperava?', type: 'choice', options: ['Superou', 'Foi o esperado', 'Decepcionou'] },
+        short('frase', 'Em uma frase: o que achou?'),
+        short('tres_palavras', 'Em três palavras', undefined, 'ex.: tenso, lindo, inesquecível'),
+        choice('expectativa', 'Correspondeu ao que você esperava?', ['Superou', 'Foi o esperado', 'Decepcionou']),
       ],
     },
     { key: 'historia', label: 'História', questions: historia },
@@ -85,47 +142,96 @@ export function stepsFor(t: ReviewTarget): Step[] {
       key: 'personagens',
       label: 'Personagens',
       questions: [
-        { id: 'personagens', label: 'Personagens favoritos, e por quê?', type: 'long' },
-        { id: 'odiei', label: 'Quem você odiou (ou odiou amar)?', type: 'long' },
+        long('personagens', 'Personagens favoritos, e por quê?', 'Pense em uma cena, uma fala ou um gesto.'),
+        long('odiei', 'Quem você odiou (ou odiou amar)?'),
+        long('mudou', 'Alguém mudou ao longo da história? Como?'),
+        long('identificou', 'Com quem você se identificou?'),
+        short('casal', 'Algum casal ou amizade favorita?'),
       ],
     },
     {
-      key: 'detalhes',
-      label: 'Detalhes',
+      key: 'cenas',
+      label: book ? 'Trechos' : 'Cenas',
       questions: [
-        { id: 'cena', label: book ? 'Trecho ou página favorita' : 'Cena favorita', type: 'long' },
-        { id: 'frase_marcante', label: 'Frase marcante', type: 'short' },
-        ...(book ? [] : [{ id: 'trilha', label: 'Alguma música da trilha marcou?', type: 'short' as const }]),
+        long('cena', book ? 'Trecho ou página favorita' : 'Cena favorita'),
+        long('cena_forte', book ? 'O trecho mais forte' : 'A cena mais forte'),
+        short('frase_marcante', book ? 'Frase marcante' : 'Frase ou diálogo marcante'),
       ],
     },
     {
-      key: 'nota',
-      label: 'Nota',
+      key: 'sentimentos',
+      label: 'Sentimentos',
       questions: [
-        { id: 'nota', label: 'Sua nota', type: 'rating' },
+        { id: 'sentimentos', label: 'Como se sentiu ao terminar?', type: 'feelings' },
+        choice('chorou', 'Chorou, riu ou arrepiou?', ['Chorei', 'Ri', 'Arrepiei', 'Nada disso']),
+        long('depois', 'Como você ficou depois?', 'Pensando nele por dias? Leve? Com vontade de mais?'),
+      ],
+    },
+    {
+      key: 'estetica',
+      label: 'Estética',
+      questions: book
+        ? [long('capa', 'E a capa? E a edição?'), long('imagens', 'Que imagens ficaram na sua cabeça?'), short('cores', 'Que cores ele tem para você?')]
+        : [long('fotografia', 'Fotografia e cores'), short('trilha', 'Alguma música da trilha marcou?'), long('cenarios', 'Cenários e figurino'), short('cores', 'Que cores ele tem para você?')],
+    },
+    {
+      key: 'genero',
+      label: 'Gênero e vibe',
+      questions: [
+        long('genero', 'Combina com o gênero dele? É o que você mais gosta?', 'Fale dos gêneros e subgêneros que você ama e por quê.'),
+        short('vibe', 'Que vibe ele tem?', undefined, 'ex.: outono, chuva, chá quente'),
+        short('sentidos', 'Que cheiro, estação do ano e hora do dia ele tem?'),
+      ],
+    },
+    {
+      key: 'temas',
+      label: 'Temas',
+      questions: [long('tema', 'Sobre o que ele realmente fala?'), long('mensagem', 'Que mensagem fica?'), long('pensar', 'O que te fez pensar?')],
+    },
+    {
+      key: 'me_lembra',
+      label: 'Me lembra',
+      questions: [
+        { id: 'me_lembra', label: 'Ele te lembra o quê?', type: 'links', hint: 'Músicas, álbuns, playlists, filmes, livros, séries, lugares.' },
+        long('lembra_texto', 'Pessoas, épocas ou momentos da sua vida que ele lembra'),
+      ],
+    },
+    {
+      key: 'criticas',
+      label: 'Críticas',
+      questions: [long('tiraria', 'O que você tiraria?'), long('mudaria', 'O que você mudaria?'), long('furos', 'Algum furo ou coisa que não fez sentido?')],
+    },
+    {
+      key: 'fechamento',
+      label: 'Fechamento',
+      questions: [
+        choice('recomendaria', 'Recomendaria?', YES),
+        short('para_quem', 'Para quem?', undefined, 'ex.: para quem gosta de mistério lento'),
+        choice('de_novo', again, YES),
         { id: 'aspectos', label: 'Notas por aspecto', type: 'aspects' },
-        { id: 'recomendaria', label: 'Recomendaria?', type: 'choice', options: ['Sim', 'Talvez', 'Não'] },
-        { id: 'para_quem', label: 'Para quem?', type: 'short', placeholder: 'ex.: para quem gosta de mistério lento' },
-        { id: 'de_novo', label: again, type: 'choice', options: ['Sim', 'Talvez', 'Não'] },
+        { id: 'nota', label: 'Sua nota', type: 'rating' },
       ],
     },
   ]
 }
 
+type Answerable = { answers: Record<string, string>; feelings: string[]; rating?: number | null; aspects: Record<string, number>; links?: { questionId?: string | null }[] }
+
 /** Quantas perguntas já têm resposta (para mostrar o andamento). */
-export function answeredCount(t: ReviewTarget, r: { answers: Record<string, string>; feelings: string[]; rating?: number | null; aspects: Record<string, number> }) {
+export function answeredCount(t: ReviewTarget, r: Answerable) {
   let n = 0
   for (const s of stepsFor(t))
     for (const q of s.questions) {
       if (q.type === 'feelings') n += r.feelings.length ? 1 : 0
       else if (q.type === 'rating') n += r.rating ? 1 : 0
       else if (q.type === 'aspects') n += Object.keys(r.aspects).length ? 1 : 0
+      else if (q.type === 'links') n += (r.links ?? []).some((l) => l.questionId === q.id) ? 1 : 0
       else n += r.answers[q.id]?.trim() ? 1 : 0
     }
   return n + Object.keys(r.answers).filter((k) => k.startsWith(CUSTOM_PREFIX) && r.answers[k]?.trim()).length
 }
 
-/** As perguntas e respostas para mostrar a review pronta (na ordem dos passos; as dela no fim). */
+/** As perguntas e respostas para mostrar a review pronta (na ordem das etapas; as dela no fim). */
 export function answeredList(t: ReviewTarget, answers: Record<string, string>): { q: string; a: string }[] {
   const out: { q: string; a: string }[] = []
   for (const s of stepsFor(t)) for (const q of s.questions) if (['short', 'long', 'choice'].includes(q.type) && answers[q.id]?.trim()) out.push({ q: q.label, a: answers[q.id]! })

@@ -15,6 +15,8 @@ import { usePageViews, ViewsMenu, ViewTabs } from '../common/PageViews'
 import { Photo } from './PhotoField'
 import { PlaceDialog } from './PlaceDialog'
 import { VisitDialog } from './VisitDialog'
+import { placeTarget } from '../reviews/ReviewsHub'
+import { ReviewWriter, type WriterTarget } from '../watch/ReviewWriter'
 import { shortDate, visitLabel } from './visit'
 
 type Show = 'quero' | 'planejado' | 'visitado' | 'todos'
@@ -35,6 +37,8 @@ export function ExplorePage() {
   const events = useCollection('events').data ?? EMPTY
   const logs = useCollection('event_logs').data ?? EMPTY
   const update = useUpdate('places')
+  const reviews = useCollection('reviews').data ?? EMPTY
+  const [writer, setWriter] = useState<WriterTarget | null>(null)
   const [show, setShow] = useState<Show>('quero')
   const views = usePageViews('explorar', 'places', OPTIONS, DEFAULTS)
   const [picked, setPicked] = useState<EView | null>(null)
@@ -66,11 +70,15 @@ export function ExplorePage() {
     .sort((a, b) => (a.s.visit?.date ?? '9').localeCompare(b.s.visit?.date ?? '9') || (b.p.visitedOn ?? '').localeCompare(a.p.visitedOn ?? '') || a.p.position - b.p.position)
   const open = rows.find((r) => r.p.id === openId) ?? null
   const visiting = rows.find((r) => r.p.id === visitId) ?? null
+  const reviewOf = (p: Place) => reviews.find((x) => x.targetType === 'lugar' && x.targetId === p.id) ?? null
+  const review = (p: Place) => setWriter(placeTarget(p, (id, rating) => update.mutate({ id, patch: { rating } })))
+  // "Fui!" → o lugar vira Visitado e já abre a avaliação guiada
   const markVisited = (r: Row) => {
-    update.mutate({ id: r.p.id, patch: { status: 'visitado', visitedOn: r.s.visit?.date ?? today } })
-    setOpenId(r.p.id)
+    const visitedOn = r.s.visit?.date ?? today
+    update.mutate({ id: r.p.id, patch: { status: 'visitado', visitedOn } })
+    review({ ...r.p, status: 'visitado', visitedOn })
   }
-  const actions = { onOpen: (r: Row) => setOpenId(r.p.id), onSchedule: (r: Row) => setVisitId(r.p.id), onVisited: markVisited }
+  const actions = { onOpen: (r: Row) => setOpenId(r.p.id), onSchedule: (r: Row) => setVisitId(r.p.id), onVisited: markVisited, onReview: (r: Row) => review(r.p), reviewStatus: (p: Place) => reviewOf(p)?.status ?? null }
 
   const STATS: { key: Show; n: number; label: string }[] = [
     { key: 'quero', n: counts.quero, label: 'Quero conhecer' },
@@ -146,6 +154,7 @@ export function ExplorePage() {
         onSchedule={(p) => (setOpenId(null), setVisitId(p.id))}
       />
       <VisitDialog place={visiting?.p ?? null} visit={visiting?.s.visit ?? null} onOpenChange={(o) => !o && setVisitId(null)} />
+      <ReviewWriter target={writer} onClose={() => setWriter(null)} />
     </>
   )
 }
@@ -166,7 +175,7 @@ function ChipRow({ label, values, value, onChange }: { label: string; values: st
   )
 }
 
-type Actions = { onOpen: (r: Row) => void; onSchedule: (r: Row) => void; onVisited: (r: Row) => void }
+type Actions = { onOpen: (r: Row) => void; onSchedule: (r: Row) => void; onVisited: (r: Row) => void; onReview: (r: Row) => void; reviewStatus: (p: Place) => 'rascunho' | 'feita' | null }
 
 const HUES = [28, 200, 130, 330, 260, 50]
 const hueOf = (s: string) => HUES[[...s].reduce((n, c) => n + c.charCodeAt(0), 0) % HUES.length]
@@ -184,7 +193,7 @@ function StatusTag({ r }: { r: Row }) {
   return <span className="tag">Quero conhecer</span>
 }
 
-function PlaceActions({ r, onSchedule, onVisited, onOpen }: { r: Row } & Actions) {
+function PlaceActions({ r, onSchedule, onVisited, onReview, reviewStatus }: { r: Row } & Actions) {
   const { p, s } = r
   if (s.status === 'quero')
     return (
@@ -205,10 +214,17 @@ function PlaceActions({ r, onSchedule, onVisited, onOpen }: { r: Row } & Actions
         </Button>
       </div>
     )
-  if (!p.rating && !p.review.liked && !p.review.text)
+  const st = reviewStatus(p)
+  if (st === 'feita')
     return (
-      <Button size="sm" variant="secondary" className="self-start" onClick={() => onOpen(r)}>
-        Avaliar
+      <Button size="sm" variant="secondary" className="self-start" onClick={() => onReview(r)}>
+        Ver a avaliação
+      </Button>
+    )
+  if (st === 'rascunho' || (!p.review.liked && !p.review.text))
+    return (
+      <Button size="sm" variant={st ? 'secondary' : 'primary'} className="self-start" onClick={() => onReview(r)}>
+        {st ? 'Continuar a avaliação' : 'Avaliar'}
       </Button>
     )
   return null

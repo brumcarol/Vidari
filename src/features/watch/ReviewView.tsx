@@ -2,11 +2,15 @@ import { Button, EmptyState } from '@/design-system/components'
 import type { Review, ReviewTarget } from '@/domain/entities'
 import { answeredList } from '@/domain/review-questions'
 import { Stars } from './parts'
+import { LinkChips } from '../reviews/MeLembra'
+import { WriteQ, WritingArea, WritingStyleToggle } from '../reviews/WritingBox'
+import { useWritingStyle } from '../reviews/writing'
 
-const ASPECT_NAMES: Record<string, string> = { historia: 'História', personagens: 'Personagens', visual: 'Visual', trilha: 'Trilha sonora', final: 'Final', escrita: 'Escrita', ritmo: 'Ritmo' }
+const ASPECT_NAMES: Record<string, string> = { historia: 'História', personagens: 'Personagens', visual: 'Visual', trilha: 'Trilha sonora', final: 'Final', escrita: 'Escrita', ritmo: 'Ritmo', ambiente: 'Ambiente', atendimento: 'Atendimento', qualidade: 'Comida ou experiência', preco: 'Preço', localizacao: 'Localização' }
 
 /** A avaliação escrita (ou o convite para escrever), na página do filme, da série ou do livro. */
 export function ReviewView({ type, review: r, heading, empty, onWrite }: { type: ReviewTarget; review: Review | null; heading: string; empty: string; onWrite: () => void }) {
+  const [style, setStyle] = useWritingStyle()
   if (!r)
     return (
       <section className="card">
@@ -38,14 +42,24 @@ export function ReviewView({ type, review: r, heading, empty, onWrite }: { type:
           ))}
         </div>
       )}
-      <div className="grid gap-2 tablet:grid-cols-2">
-        {qa.map((x) => (
-          <div key={x.q} className="writer-q">
-            <b className="text-sm">{x.q}</b>
-            <span className="whitespace-pre-line text-sm text-muted">{x.a}</span>
-          </div>
-        ))}
-      </div>
+      {(r.links ?? []).length > 0 && (
+        <div className="flex flex-col gap-1.5">
+          <span className="lab">Me lembra</span>
+          <LinkChips links={r.links} />
+        </div>
+      )}
+      {qa.length > 0 && (
+        <>
+          <WritingStyleToggle value={style} onChange={setStyle} />
+          <WritingArea style={style} label="Respostas">
+            {qa.map((x) => (
+              <WriteQ key={x.q} title={x.q}>
+                <p className="review-answer">{x.a}</p>
+              </WriteQ>
+            ))}
+          </WritingArea>
+        </>
+      )}
       {Object.keys(r.aspects).length > 0 && (
         <div className="writer-q">
           <b className="text-sm">Notas por aspecto</b>

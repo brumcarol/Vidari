@@ -45,9 +45,11 @@ export const PAGES: PageDef[] = [
   { key: 'casa-rotina', path: '/casa/rotina', label: 'Rotina da casa', icon: 'clock', group: 'organizacao', parent: 'casa', stage: 'ready', summary: 'As tarefas do Catálogo que estão na rotina, com check. Elas aparecem também no Calendário.' },
   { key: 'metas', path: '/metas-e-projetos', label: 'Metas e projetos', icon: 'target', group: 'organizacao', stage: 'ready', summary: 'A meta se liga ao que você já faz nas outras páginas e o progresso anda sozinho. Projetos têm etapas que são pendências.' },
   { key: 'mercado', path: '/mercado-e-cardapio', label: 'Mercado e cardápio', icon: 'shopping-basket', group: 'organizacao', stage: 'planned', summary: 'Lista de compras e planejamento de refeições.' },
+  { key: 'avaliacoes', path: '/avaliacoes', label: 'Avaliações', icon: 'notebook-pen', group: 'organizacao', stage: 'ready', summary: 'Todas as suas escritas guiadas num lugar só: filmes, séries e livros, o que falta escrever e o que já escreveu.' },
 
   { key: 'wishlist', path: '/wishlist', label: 'Wishlist', icon: 'gift', group: 'interesses', stage: 'planned', summary: 'Desejos e coisas que você quer ter ou viver.' },
   { key: 'explorar', path: '/explorar', label: 'Explorar', icon: 'compass', group: 'interesses', stage: 'ready', summary: 'Os lugares que você quer conhecer, os que já planejou e os que já visitou.' },
+  { key: 'explorar-avaliacoes', path: '/explorar/avaliacoes', label: 'Avaliações', icon: 'notebook-pen', group: 'interesses', parent: 'explorar', stage: 'ready', summary: 'As escritas guiadas dos lugares que você visitou: o que falta escrever e o que você já escreveu.' },
   { key: 'inspiracoes', path: '/inspiracoes', label: 'Inspirações', icon: 'feather', group: 'interesses', stage: 'ready', summary: 'As playlists e pastas do que você salva, por pilar, categoria e subcategoria.' },
   { key: 'assistir', path: '/assistir', label: 'Assistir', icon: 'clapperboard', group: 'interesses', stage: 'ready', summary: 'O resumo dos seus filmes e séries: o que está assistindo, o que falta avaliar e o seu ano.' },
   { key: 'assistir-filmes', path: '/assistir/filmes', label: 'Filmes', icon: 'film', group: 'interesses', parent: 'assistir', stage: 'ready', summary: 'Os filmes que você quer ver, está vendo e já viu, com pôster, review e franquias.' },

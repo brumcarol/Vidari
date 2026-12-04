@@ -85,9 +85,22 @@ export const PAGE_HELP: Record<string, HelpTip[]> = {
     { title: 'Contadores', text: 'Os números do topo também filtram: Todas, Quero assistir, Assistindo e Finalizadas.' },
   ],
   'assistir-avaliacoes': [
-    { title: 'Para escrever', text: 'O que você terminou e ainda não avaliou: filmes, séries, temporadas e franquias inteiras.' },
-    { title: 'A escrita guiada', text: 'Abre em 5 passos de perguntinhas. Pule o que quiser, crie as suas perguntas. Salva sozinha.' },
-    { title: 'Escritas', text: 'As avaliações prontas, com filtros de tipo, nota, ano e gênero, e a busca dentro do texto.' },
+    { title: 'Duas abas', text: 'Em cima: Para escrever (o que você terminou e ainda não avaliou) e Escritas (as prontas, com filtros de gênero, nota e ano).' },
+    { title: 'A escrita guiada', text: 'Abre em etapas de perguntas. Pule, esconda as que não quiser e crie as suas em “+ minha pergunta”. Salva sozinha.' },
+    { title: 'Jeito de escrever', text: 'Diário, Conversa ou Cartão: escolha no botãozinho “Jeito de escrever”. Vale para todas as avaliações.' },
+    { title: 'Me lembra', text: 'Em cada pergunta, “me lembra” liga uma música, um filme, um livro, um lugar ou o que quiser.' },
+  ],
+  'biblioteca-avaliacoes': [
+    { title: 'Duas abas', text: 'Para escrever (os livros lidos sem avaliação) e Escritas (as prontas, com filtros de gênero, nota e ano).' },
+    { title: 'A escrita guiada', text: 'Etapas de perguntas que você pode pular, esconder ou trocar pelas suas. O jeito de escrever muda no botãozinho.' },
+  ],
+  avaliacoes: [
+    { title: 'Tudo junto', text: 'Filmes, séries e livros num lugar só. Os chips Tudo, Filmes, Séries e Livros filtram.' },
+    { title: 'Duas abas', text: 'Para escrever (o que falta avaliar) e Escritas (as prontas, com filtros de gênero, nota, ano e busca).' },
+  ],
+  'explorar-avaliacoes': [
+    { title: 'Lugares visitados', text: 'Quando você marca “Fui!”, o lugar aparece aqui pedindo a avaliação guiada.' },
+    { title: 'A escrita guiada', text: 'Ambiente, atendimento, preço, dicas e o que o lugar te lembra. A nota vai também para o cartão do lugar.' },
   ],
   biblioteca: [
     { title: 'Atalhos', text: 'Livros, Estante e Avaliações, com os números de cada uma.' },
@@ -105,11 +118,6 @@ export const PAGE_HELP: Record<string, HelpTip[]> = {
     { title: 'Arrumar a estante', text: 'Escolha se cada livro fica em pé, inclinado ou deitado em pilha (e em cima de qual).' },
     { title: 'Enfeites', text: '“+ Enfeite” põe vaso, vela, cristais, plantinha ou uma foto sua, na prateleira, no lugar e no tamanho que quiser. Toque num enfeite para mudar ou tirar.' },
     { title: 'Lombada', text: 'A cor vem da capa. Na página do livro, em “Na estante”, troque a cor, a letra ou mande uma foto da lombada de verdade.' },
-  ],
-  'biblioteca-avaliacoes': [
-    { title: 'Para escrever', text: 'Os livros que você terminou e ainda não avaliou, e as avaliações começadas.' },
-    { title: 'A escrita guiada', text: 'Abre em 5 passos de perguntinhas, com perguntas de livro (escrita, ritmo, trecho favorito). Salva sozinha.' },
-    { title: 'Escritas', text: 'As avaliações prontas, com filtros de nota, ano e gênero, e a busca dentro do texto.' },
   ],
   hobbies: [
     { title: 'Contadores', text: 'Os números do topo também filtram: Todos, Quero aprender, Praticando e Pausados.' },
