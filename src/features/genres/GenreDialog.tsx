@@ -28,7 +28,7 @@ function Form({ genre, parentId: initialParent, onDone }: { genre: Genre | null;
   const uploaded = useRef<string[]>([])
   const [name, setName] = useState(genre?.name ?? '')
   const [parentId, setParentId] = useState(initialParent ?? '')
-  const [applies, setApplies] = useState<MediaKind[]>(genre?.appliesTo ?? parent?.appliesTo ?? [...MEDIA_KINDS])
+  const [applies, setApplies] = useState<MediaKind[]>(genre?.appliesTo ?? parent?.appliesTo ?? ['filme', 'serie', 'livro'])
   const [description, setDescription] = useState(genre?.description ?? '')
   const [vibe, setVibe] = useState<string[]>(genre?.vibe ?? [])
   const [music, setMusic] = useState<string[]>(genre?.music ?? [])

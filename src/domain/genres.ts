@@ -21,6 +21,8 @@ export interface GenreCount {
   filmes: number
   series: number
   livros: number
+  /** músicas e álbuns da página Música */
+  musicas: number
   /** já consumidos: filmes e séries finalizados, livros lidos */
   vistos: { filmes: number; series: number; livros: number }
   media: number | null
@@ -28,7 +30,7 @@ export interface GenreCount {
   books: Book[]
 }
 
-export function genreCount(all: Genre[], id: string, titles: Title[], books: Book[]): GenreCount {
+export function genreCount(all: Genre[], id: string, titles: Title[], books: Book[], music: Linked[] = []): GenreCount {
   const ids = familyIds(all, id)
   const t = linkedTo(titles, ids)
   const b = linkedTo(books, ids)
@@ -38,6 +40,7 @@ export function genreCount(all: Genre[], id: string, titles: Title[], books: Boo
     filmes: t.filter((x) => x.kind === 'filme').length,
     series: t.filter((x) => x.kind === 'serie').length,
     livros: b.length,
+    musicas: linkedTo(music, ids).length,
     vistos: { filmes: t.filter((x) => x.kind === 'filme' && x.status === 'finalizado').length, series: t.filter((x) => x.kind === 'serie' && x.status === 'finalizado').length, livros: b.filter((x) => x.status === 'lido').length },
     media: rated.length ? rated.reduce((n, x) => n + (x.rating ?? 0), 0) / rated.length : null,
     titles: t,
@@ -46,11 +49,12 @@ export function genreCount(all: Genre[], id: string, titles: Title[], books: Boo
 }
 
 /** "9 filmes · 4 séries · 7 livros" (só o que vale para o gênero). */
-export function countLine(c: Pick<GenreCount, 'filmes' | 'series' | 'livros'>, applies: MediaKind[] = ['filme', 'serie', 'livro']) {
+export function countLine(c: Pick<GenreCount, 'filmes' | 'series' | 'livros'> & { musicas?: number }, applies: MediaKind[] = ['filme', 'serie', 'livro']) {
   const parts: string[] = []
   if (applies.includes('filme')) parts.push(`${c.filmes} ${c.filmes === 1 ? 'filme' : 'filmes'}`)
   if (applies.includes('serie')) parts.push(`${c.series} ${c.series === 1 ? 'série' : 'séries'}`)
   if (applies.includes('livro')) parts.push(`${c.livros} ${c.livros === 1 ? 'livro' : 'livros'}`)
+  if (applies.includes('musica')) parts.push(`${c.musicas ?? 0} ${c.musicas === 1 ? 'música' : 'músicas'}`)
   return parts.join(' · ')
 }
 
@@ -83,7 +87,7 @@ export function genreHue(name: string) {
 
 /**
  * Lista pronta (só os nomes, sem títulos): ela edita, apaga ou cria os seus.
- * Cada linha: nome, onde vale (f = filme, s = série, l = livro) e subgêneros.
+ * Cada linha: nome, onde vale (f = filme, s = série, l = livro, m = música) e subgêneros.
  */
 export const STARTER_GENRES: { name: string; applies: string; subs: string[] }[] = [
   { name: 'Suspense', applies: 'fsl', subs: ['Psicológico', 'Policial', 'Thriller doméstico', 'Mistério aconchegante', 'Espionagem', 'Gótico'] },
@@ -101,9 +105,20 @@ export const STARTER_GENRES: { name: string; applies: string; subs: string[] }[]
   { name: 'Clássicos', applies: 'l', subs: [] },
   { name: 'Não ficção', applies: 'l', subs: ['Autoajuda', 'Biografia', 'História', 'Ensaios'] },
   { name: 'Poesia', applies: 'l', subs: [] },
+  { name: 'MPB', applies: 'm', subs: ['Bossa nova', 'Tropicália', 'Nova MPB'] },
+  { name: 'Rock', applies: 'm', subs: ['Indie', 'Alternativo', 'Clássico'] },
+  { name: 'Pop', applies: 'm', subs: [] },
+  { name: 'Folk', applies: 'm', subs: ['Indie folk'] },
+  { name: 'Lo-fi', applies: 'm', subs: [] },
+  { name: 'Clássica', applies: 'm', subs: ['Piano', 'Orquestra'] },
+  { name: 'Jazz', applies: 'm', subs: [] },
+  { name: 'Eletrônica', applies: 'm', subs: ['Ambient', 'House'] },
+  { name: 'Samba e pagode', applies: 'm', subs: [] },
+  { name: 'Rap e hip-hop', applies: 'm', subs: [] },
+  { name: 'Trilha sonora', applies: 'm', subs: [] },
 ]
 
-export const appliesFromCode = (code: string): MediaKind[] => [...(code.includes('f') ? ['filme' as const] : []), ...(code.includes('s') ? ['serie' as const] : []), ...(code.includes('l') ? ['livro' as const] : [])]
+export const appliesFromCode = (code: string): MediaKind[] => [...(code.includes('f') ? ['filme' as const] : []), ...(code.includes('s') ? ['serie' as const] : []), ...(code.includes('l') ? ['livro' as const] : []), ...(code.includes('m') ? ['musica' as const] : [])]
 
 /** Perguntas guiadas para descrever um gênero ou subgênero (as respostas ficam em `answers`). */
 export const GENRE_QUESTIONS: { id: string; q: string }[] = [

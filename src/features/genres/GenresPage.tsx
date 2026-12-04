@@ -19,6 +19,13 @@ import { Photo } from '../explore/PhotoField'
 import { GenreDialog, type GenreDraft } from './GenreDialog'
 
 type Filter = 'tudo' | 'favoritos' | MediaKind
+
+/** Músicas e álbuns da página Música (contam nos gêneros de música). */
+function useMusicItems() {
+  const tracks = useCollection('music_tracks').data ?? EMPTY
+  const albums = useCollection('music_albums').data ?? EMPTY
+  return [...tracks, ...albums].filter((x) => !x.deletedAt)
+}
 const IDS = ['cards', 'list', 'table'] as const
 type GView = (typeof IDS)[number] | AnyView
 const OPTIONS = allViewOptions(IDS, { cards: 'cartões coloridos', list: 'em árvore' })
@@ -37,6 +44,7 @@ export function GenresPage() {
   const raw = q.data ?? EMPTY
   const titles = useCollection('titles').data ?? EMPTY
   const books = useCollection('books').data ?? EMPTY
+  const music = useMusicItems()
   const insert = useInsert('genres')
   const update = useUpdate('genres')
   const [filter, setFilter] = useState<Filter>('tudo')
@@ -55,7 +63,7 @@ export function GenresPage() {
   const visible = tops.filter(pass)
   const current = tops.find((g) => g.id === selected) ?? null
   const shownDetail = all.find((g) => g.id === detail && (g.id === current?.id || g.parentId === current?.id)) ?? current
-  const count = (g: Genre) => genreCount(all, g.id, titles, books)
+  const count = (g: Genre) => genreCount(all, g.id, titles, books, music)
   const toggleFav = (g: Genre) => update.mutate({ id: g.id, patch: { favorite: !g.favorite } })
   const pick = (g: Genre) => {
     setSelected(g.id)
@@ -81,7 +89,7 @@ export function GenresPage() {
         <div className="page-toolbar">
           <ViewTabs label="Visualização dos gêneros" options={OPTIONS} enabled={views.enabled} value={view} onChange={setPicked} />
           <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Filtrar">
-            {(['tudo', 'filme', 'serie', 'livro', 'favoritos'] as const).map((f) => (
+            {(['tudo', 'filme', 'serie', 'livro', 'musica', 'favoritos'] as const).map((f) => (
               <button key={f} type="button" className="chip" aria-pressed={filter === f} onClick={() => setFilter(f)}>
                 {f === 'tudo' ? 'Tudo' : f === 'favoritos' ? '★ Favoritos' : MEDIA_KIND_LABELS[f]}
               </button>
@@ -266,7 +274,8 @@ function TreeRow({ g, all, count, onFav, onEdit }: { g: Genre; all: Genre[]; cou
 }
 
 function GenreDetail({ g, parent, all, titles, books, onFav, onEdit, onOpenTitle, onOpenBook }: { g: Genre; parent: Genre | null; all: Genre[]; titles: Title[]; books: Book[]; onFav: (g: Genre) => void; onEdit: () => void; onOpenTitle: (t: Title) => void; onOpenBook: (b: Book) => void }) {
-  const c = genreCount(all, g.id, titles, books)
+  const music = useMusicItems()
+  const c = genreCount(all, g.id, titles, books, music)
   const linked = [...c.titles].sort((a, b) => (b.finishedOn ?? '').localeCompare(a.finishedOn ?? ''))
   const linkedBooks = [...c.books].sort((a, b) => (b.finishedOn ?? '').localeCompare(a.finishedOn ?? ''))
   return (

@@ -28,12 +28,16 @@ function useLinkables() {
   const places = useCollection('places').data ?? []
   const hobbies = useCollection('hobbies').data ?? []
   const music = useCollection('music_links').data ?? []
+  const tracks = useCollection('music_tracks').data ?? []
+  const albums = useCollection('music_albums').data ?? []
   return (k: ReviewLinkKind): { id: string; label: string; url?: string }[] => {
     if (k === 'filme' || k === 'serie') return titles.filter((t) => t.kind === k).map((t) => ({ id: t.id, label: t.title }))
     if (k === 'livro') return books.map((b) => ({ id: b.id, label: b.title }))
     if (k === 'lugar') return places.map((p) => ({ id: p.id, label: p.name }))
     if (k === 'hobby') return hobbies.map((h) => ({ id: h.id, label: h.name }))
-    if (k === 'playlist') return music.map((m) => ({ id: m.id, label: m.name, url: m.url }))
+    if (k === 'playlist') return music.map((m) => ({ id: m.id, label: m.name, url: m.url ?? undefined }))
+    if (k === 'musica') return tracks.map((t) => ({ id: t.id, label: [t.title, t.artist].filter(Boolean).join(' · '), url: t.url ?? undefined }))
+    if (k === 'album') return albums.map((a) => ({ id: a.id, label: [a.title, a.artist].filter(Boolean).join(' · '), url: a.url ?? undefined }))
     return []
   }
 }
@@ -47,6 +51,9 @@ export function LinkChips({ links, onRemove }: { links: ReviewLink[]; onRemove?:
     if (l.refId && l.kind === 'livro') return void navigate({ to: '/biblioteca/livros', search: { b: l.refId } })
     if (l.refId && l.kind === 'hobby') return void navigate({ to: '/hobbies', search: { h: l.refId } })
     if (l.refId && l.kind === 'lugar') return void navigate({ to: '/explorar' })
+    if (l.refId && l.kind === 'musica') return void navigate({ to: '/musica', search: { aba: 'musicas', item: l.refId } })
+    if (l.refId && l.kind === 'album') return void navigate({ to: '/musica', search: { aba: 'albuns', item: l.refId } })
+    if (l.refId && l.kind === 'playlist') return void navigate({ to: '/musica', search: { aba: 'playlists', item: l.refId } })
     if (l.url && http(l.url)) window.open(l.url, '_blank', 'noopener,noreferrer')
   }
   return (

@@ -263,3 +263,15 @@ Prévia aprovada: https://claude.ai/artifact/AFiKys3f7mXatiYcrmUHpQ (com os ajus
 - Caixas de escrever com o visual novo (sem o quadrado rosa): avaliações, franquias, favoritos, citações e diário do hobby.
 - Banco: migração 0010 (`20261212000000_ajustes.sql`): cor, respostas e músicas dos gêneros; avaliação de lugar e links "me lembra"; tabela `preferences` (Lua, jeito de escrever, perguntas escondidas e próprias).
 
+## Música ✔ (prévia aprovada: https://claude.ai/artifact/8wYXzvEhS2rAJ1xvzwxaBs, com as respostas dela)
+- Música virou página em Interesses e descobertas (só "Música" no menu), com as abas Resumo, Músicas, Álbuns, Playlists, Sons e Frequências.
+- Resumo: atalhos com a contagem de cada parte, Ambientes, seus gêneros e artistas mais frequentes, favoritas e "Tocando agora".
+- Músicas: nome, artista ou banda, álbum, Gênero › Subgênero (os gêneros agora valem também para Músicas), clima em etiquetas, nota, favorita, notinha e link do Spotify ou YouTube (toca dentro do app). Filtros Todas/Favoritas, Gênero › Subgênero, Artista/banda, Clima e busca.
+- Álbuns: capas (estante de discos), artista, ano, gênero, clima, link e as músicas do álbum. Playlists: capa, descrição, clima, link opcional e as músicas dela na ordem escolhida (arrastar ou ↑ ↓).
+- Sons: 19 sons reais novos (CC0, Freesound), 35 no total, em grupos: chuva no telhado, chuva na barraca, cachoeira, sapos, sinos de vento, mata à noite, floresta sombria, coruja, lobo uivando, tambores, guizos, tigela tibetana, ressonância sagrada, fogueira, relógio, gatinho ronronando, cidade à noite (com carros passando e rua com chuva), trem e teclado. "+ Som seu": enviar um áudio (até 5 MB) para a pasta privada.
+- Ambientes prontos (misturas de gravações reais, com um toque): Acampamento, Estudo, Ler à noite, Chuva na cabana, Floresta encantada, Floresta mística à noite, Bruxas em ritual na floresta, Lua cheia, Pombagira, Ritual à noite, Carros passando à noite, Viagem de trem, Dormir com gatinho, Banho de cachoeira e Meditar. "Salvar ambiente" guarda a mistura dela.
+- Frequências: 35 geradas pelo app (binaurais, solfeggio, 432 Hz, planetas e outras para coisas específicas), em grupos, com o "para quê" editável e "+ Frequência sua".
+- Botão de música mais completo: abas Sons, Frequências e Playlists; "Tocando agora" com o volume de cada som e de cada frequência, volume geral, timer (15, 30, 60 ou os minutos dela) e "Salvar ambiente".
+- Gêneros: filtro "Músicas" e a contagem de músicas e álbuns em cada gênero; lista pronta com gêneros de música. "Me lembra" das avaliações liga também músicas e álbuns da página Música (tocar abre a música).
+- Banco: migração 0011 (`20261213000000_musica.sql`): tabelas `music_tracks` e `music_albums`; as playlists (`music_links`) ganham descrição, capa, clima, favorita e a lista de músicas, e o link passou a ser opcional; gêneros valem para músicas; a pasta privada aceita áudio.
+

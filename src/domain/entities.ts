@@ -417,18 +417,55 @@ export type Inspiration = z.infer<typeof inspirationSchema>
 
 export type BaseRecord = z.infer<typeof baseSchema>
 
-/** Link de playlist (Spotify, YouTube ou outro) do botão de música. */
+/** Playlist: o link (Spotify, YouTube ou outro) e/ou as músicas dela, na ordem escolhida. */
 export const musicLinkSchema = baseSchema.extend({
   name: z.string().min(1).max(120),
-  url: z.string().max(2000),
+  url: z.string().max(2000).nullable().optional(),
+  description: z.string().max(2000).nullable().optional(),
+  cover: z.string().max(2000).nullable().optional(),
+  /** as músicas da página Músicas, na ordem da playlist */
+  trackIds: z.array(z.string().uuid()).max(500).default([]),
+  moods: z.array(z.string().max(60)).max(30).default([]),
+  favorite: z.boolean().default(false),
   position: z.number().default(0),
 })
 export type MusicLink = z.infer<typeof musicLinkSchema>
 
+/** Álbum da página Música. */
+export const musicAlbumSchema = baseSchema.extend({
+  title: z.string().min(1).max(200),
+  artist: z.string().max(200).nullable().optional(),
+  year: z.number().int().min(1000).max(2200).nullable().optional(),
+  cover: z.string().max(2000).nullable().optional(),
+  url: z.string().max(2000).nullable().optional(),
+  genreIds: z.array(z.string().uuid()).max(20).default([]),
+  moods: z.array(z.string().max(60)).max(30).default([]),
+  notes: z.string().max(4000).nullable().optional(),
+  rating: z.number().min(0).max(5).nullable().optional(),
+  favorite: z.boolean().default(false),
+  position: z.number().default(0),
+})
+export type MusicAlbum = z.infer<typeof musicAlbumSchema>
+
+/** Música da página Música. */
+export const musicTrackSchema = baseSchema.extend({
+  title: z.string().min(1).max(200),
+  artist: z.string().max(200).nullable().optional(),
+  albumId: z.string().uuid().nullable().optional(),
+  url: z.string().max(2000).nullable().optional(),
+  genreIds: z.array(z.string().uuid()).max(20).default([]),
+  moods: z.array(z.string().max(60)).max(30).default([]),
+  notes: z.string().max(4000).nullable().optional(),
+  rating: z.number().min(0).max(5).nullable().optional(),
+  favorite: z.boolean().default(false),
+  position: z.number().default(0),
+})
+export type MusicTrack = z.infer<typeof musicTrackSchema>
+
 /* ---------- Gêneros ---------- */
-export const MEDIA_KINDS = ['filme', 'serie', 'livro'] as const
+export const MEDIA_KINDS = ['filme', 'serie', 'livro', 'musica'] as const
 export type MediaKind = (typeof MEDIA_KINDS)[number]
-export const MEDIA_KIND_LABELS: Record<MediaKind, string> = { filme: 'Filmes', serie: 'Séries', livro: 'Livros' }
+export const MEDIA_KIND_LABELS: Record<MediaKind, string> = { filme: 'Filmes', serie: 'Séries', livro: 'Livros', musica: 'Músicas' }
 
 /** Gênero (parentId vazio) ou subgênero. Os títulos e livros guardam os ids em genreIds. */
 export const genreSchema = baseSchema.extend({

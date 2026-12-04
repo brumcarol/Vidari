@@ -2,6 +2,7 @@ import { Music, X } from 'lucide-react'
 import { cn } from '@/lib/cn'
 import { MusicPlayer, MusicTabs } from './MusicPanel'
 import { useMusic } from './store'
+import { MusicBridge } from './useMusicData'
 import { FloatingCandle } from '../spirituality/FloatingCandle'
 
 /**
@@ -9,10 +10,11 @@ import { FloatingCandle } from '../spirituality/FloatingCandle'
  * O painel fecha só visualmente: o player continua montado e a música não para ao trocar de página.
  */
 export function MusicDock() {
-  const { open, setOpen, sounds, playlistId } = useMusic()
-  const playing = sounds.length > 0 || !!playlistId
+  const { open, setOpen, sounds, tones, playing: current } = useMusic()
+  const playing = sounds.length > 0 || tones.length > 0 || !!current
   return (
     <div className="music-dock">
+      <MusicBridge />
       <FloatingCandle />
       <section className={cn('music-panel card', !open && 'is-closed')} aria-label="Música e sons de ambiente" aria-hidden={!open} inert={!open}>
         <header className="flex items-center gap-2">

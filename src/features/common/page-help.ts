@@ -127,6 +127,13 @@ export const PAGE_HELP: Record<string, HelpTip[]> = {
     { title: 'Pôr no Calendário', text: 'Só uma vez, dias da semana, a cada N dias ou todo mês, com horário e “até” quando quiser.' },
     { title: '✦ Sortear', text: 'Não sabe o que praticar? O Sorteio tira uma carta entre os seus hobbies. “Bora!” passa para Praticando.' },
   ],
+  musica: [
+    { title: 'Abas', text: 'Resumo, Músicas, Álbuns, Playlists, Sons e Frequências. O número ao lado de cada aba é quantos você tem.' },
+    { title: 'Tocar', text: 'Com o link do Spotify ou do YouTube, o ▶ toca aqui dentro, no player do botão de música. Trocar de página não para.' },
+    { title: 'Playlists', text: 'Junte as suas músicas na ordem que quiser: arraste pelo ⋮⋮ ou use ↑ ↓.' },
+    { title: 'Sons e ambientes', text: 'Toque nos sons para misturar; os Ambientes tocam uma mistura pronta. Em “Tocando agora”: volume de cada um, timer e “Salvar ambiente”.' },
+    { title: 'Frequências', text: 'Geradas pelo app. As marcadas “fone” precisam de fone. “Editar” troca o texto; “+ Frequência sua” cria a sua.' },
+  ],
   wishlist: [
     { title: 'Tudo junto', text: 'Os desejos da Casa, de cada Hobby e os outros, separados por área. Os chips Casa, Hobbies e Outros filtram.' },
     { title: 'Contadores', text: 'Quero, Pesquisando, Comprado e Todos também filtram. O total mostra quanto falta comprar.' },

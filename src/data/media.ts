@@ -72,3 +72,36 @@ export function usePhotoUrl(ref: string | null | undefined): string | null {
   if (isPrivate) return q.data ?? null
   return /^(data:image\/|https:\/\/)/.test(ref) ? ref : null
 }
+
+/* ---------- Áudio ("+ Som seu" na página Música) ---------- */
+const AUDIO_TYPES = ['audio/mpeg', 'audio/mp3', 'audio/mp4', 'audio/x-m4a', 'audio/aac', 'audio/ogg', 'audio/wav', 'audio/webm']
+const AUDIO_MAX = 5 * 1024 * 1024
+/** No modo local o áudio fica no próprio navegador, que tem pouco espaço. */
+const AUDIO_LOCAL_MAX = 1.5 * 1024 * 1024
+
+/** Envia um áudio (até 5 MB) para a pasta privada e devolve o que guardar no registro. */
+export async function uploadAudio(file: File, folder: string): Promise<string> {
+  const type = file.type === 'audio/mp3' ? 'audio/mpeg' : file.type
+  if (!AUDIO_TYPES.includes(file.type) && !/\.(mp3|m4a|aac|ogg|wav|webm)$/i.test(file.name)) throw new MediaError('Use um áudio MP3, M4A, OGG ou WAV.')
+  if (file.size > AUDIO_MAX) throw new MediaError('O áudio passa de 5 MB. Corte um trecho menor (1 a 2 minutos bastam: ele repete sozinho).')
+  if (!supabase) {
+    if (file.size > AUDIO_LOCAL_MAX) throw new MediaError('No modo local, use um áudio de até 1,5 MB.')
+    return toDataUrl(file)
+  }
+  const { data } = await supabase.auth.getUser()
+  if (!data.user) throw new MediaError('Entre na sua conta para enviar sons.')
+  const ext = (file.name.match(/\.(\w{2,4})$/)?.[1] ?? 'mp3').toLowerCase()
+  const path = `${data.user.id}/${folder}/${newId()}.${ext}`
+  const { error } = await supabase.storage.from('midia').upload(path, file, { contentType: AUDIO_TYPES.includes(type) ? type : 'audio/mpeg', upsert: false })
+  if (error) throw new MediaError('Não deu para enviar o som. Tente de novo.')
+  return MEDIA_PREFIX + path
+}
+
+/** Endereço para tocar um arquivo guardado (link temporário de 1 h para os da pasta privada). */
+export async function mediaUrl(ref: string): Promise<string> {
+  if (!ref.startsWith(MEDIA_PREFIX)) return ref
+  if (!supabase) throw new MediaError('Sem conexão com a sua conta.')
+  const { data, error } = await supabase.storage.from('midia').createSignedUrl(ref.slice(MEDIA_PREFIX.length), 3600)
+  if (error) throw error
+  return data.signedUrl
+}

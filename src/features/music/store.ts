@@ -1,29 +1,50 @@
 import { create } from 'zustand'
 import { persist, createJSONStorage } from 'zustand/middleware'
-import { onAmbientChange, setAmbientVolume, syncAmbient, type AmbientId, type Level } from './ambient'
+import { onAmbientChange, setAmbientVolume, syncAmbient, syncTones, type Level, type SoundKey } from './ambient'
+import type { Frequency } from './frequencies'
+import { mixSounds, type Mix } from './mixes'
 
-/** O que está tocando (vale para o botão e para o bloco da página principal). Fica só neste aparelho. */
+export type PanelTab = 'sons' | 'frequencias' | 'playlists'
+/** O que está no player: `link:<id>` (playlist), `track:<id>` ou `album:<id>`. */
+export type PlayRef = `${'link' | 'track' | 'album'}:${string}`
+
+/** O que está tocando (vale para o botão, o bloco da página principal e a página Música). Fica só neste aparelho. */
 interface MusicState {
   open: boolean
-  tab: 'ambiente' | 'musicas'
-  /** sons de ambiente ligados agora, na ordem em que ela ligou */
-  sounds: AmbientId[]
+  tab: PanelTab
+  /** sons ligados agora, na ordem em que ela ligou */
+  sounds: SoundKey[]
   /** a intensidade escolhida de cada som (fica lembrada) */
-  levels: Partial<Record<AmbientId, Level>>
+  levels: Record<SoundKey, Level>
+  /** o volume próprio de cada som, 0 a 1 (fica lembrado) */
+  vols: Record<SoundKey, number>
+  /** frequências ligadas agora */
+  tones: string[]
+  toneVols: Record<string, number>
   /** sons carregando agora */
-  loading: AmbientId[]
+  loading: SoundKey[]
   /** som que não carregou (mostra um aviso) */
-  failed: AmbientId | null
+  failed: SoundKey | null
   volume: number
-  /** playlist aberta no player */
-  playlistId: string | null
+  /** música, álbum ou playlist aberta no player */
+  playing: PlayRef | null
+  /** hora (ms) em que tudo desliga sozinho */
+  timerEnd: number | null
+  /** o último ambiente tocado (marca o botão dele) */
+  mixId: string | null
   setOpen: (o: boolean) => void
-  setTab: (t: MusicState['tab']) => void
-  toggleSound: (id: AmbientId) => void
-  setLevel: (id: AmbientId, level: Level) => void
+  setTab: (t: PanelTab) => void
+  toggleSound: (id: SoundKey) => void
+  setLevel: (id: SoundKey, level: Level) => void
+  setVol: (id: SoundKey, v: number) => void
+  toggleTone: (id: string) => void
+  setToneVol: (id: string, v: number) => void
+  playMix: (m: Mix) => void
   stopSounds: () => void
+  stopAll: () => void
   setVolume: (v: number) => void
-  play: (id: string | null) => void
+  play: (ref: PlayRef | null) => void
+  setTimer: (minutes: number | null) => void
 }
 
 const safeStorage = createJSONStorage(() => {
@@ -34,53 +55,125 @@ const safeStorage = createJSONStorage(() => {
   }
 })
 
+/** As frequências conhecidas (as prontas e as dela), para saber o tom de cada id. */
+const toneCatalog = new Map<string, Frequency>()
+export function setToneCatalog(list: Frequency[]) {
+  toneCatalog.clear()
+  for (const f of list) toneCatalog.set(f.id, f)
+  const s = useMusic.getState()
+  syncTones(toneList(s.tones, s.toneVols))
+}
+const toneList = (ids: string[], vols: Record<string, number>) =>
+  ids
+    .map((id) => toneCatalog.get(id))
+    .filter((f): f is Frequency => !!f)
+    .map((f) => ({ id: f.id, hz: f.hz, beat: f.beat, vol: vols[f.id] ?? 0.7 }))
+
+let timer: number | undefined
+
 export const useMusic = create<MusicState>()(
   persist(
-    (set, get) => ({
-      open: false,
-      tab: 'ambiente',
-      sounds: [],
-      levels: {},
-      loading: [],
-      failed: null,
-      volume: 0.6,
-      playlistId: null,
-      setOpen: (open) => set({ open }),
-      setTab: (tab) => set({ tab }),
-      toggleSound: (id) => {
-        const sounds = get().sounds.includes(id) ? get().sounds.filter((s) => s !== id) : [...get().sounds, id]
-        set({ sounds, failed: null })
-        // o toque é o clique dela: o navegador deixa o som começar
-        setAmbientVolume(get().volume)
-        syncAmbient(playingMap(sounds, get().levels))
-      },
-      setLevel: (id, level) => {
-        const levels = { ...get().levels, [id]: level }
-        set({ levels })
-        syncAmbient(playingMap(get().sounds, levels))
-      },
-      stopSounds: () => {
-        set({ sounds: [], failed: null })
-        syncAmbient({})
-      },
-      setVolume: (volume) => {
-        set({ volume })
-        setAmbientVolume(volume)
-      },
-      play: (playlistId) => set({ playlistId, open: playlistId ? true : get().open, tab: playlistId ? 'musicas' : get().tab }),
-    }),
+    (set, get) => {
+      const syncSounds = () => syncAmbient(playingMap(get().sounds, get().levels, get().vols))
+      const syncT = () => syncTones(toneList(get().tones, get().toneVols))
+      return {
+        open: false,
+        tab: 'sons',
+        sounds: [],
+        levels: {},
+        vols: {},
+        tones: [],
+        toneVols: {},
+        loading: [],
+        failed: null,
+        volume: 0.6,
+        playing: null,
+        timerEnd: null,
+        mixId: null,
+        setOpen: (open) => set({ open }),
+        setTab: (tab) => set({ tab }),
+        toggleSound: (id) => {
+          const sounds = get().sounds.includes(id) ? get().sounds.filter((s) => s !== id) : [...get().sounds, id]
+          set({ sounds, failed: null, mixId: null })
+          // o toque é o clique dela: o navegador deixa o som começar
+          setAmbientVolume(get().volume)
+          syncSounds()
+        },
+        setLevel: (id, level) => {
+          set({ levels: { ...get().levels, [id]: level }, mixId: null })
+          syncSounds()
+        },
+        setVol: (id, v) => {
+          set({ vols: { ...get().vols, [id]: clamp(v) } })
+          syncSounds()
+        },
+        toggleTone: (id) => {
+          const tones = get().tones.includes(id) ? get().tones.filter((t) => t !== id) : [...get().tones, id]
+          set({ tones, mixId: null })
+          setAmbientVolume(get().volume)
+          syncT()
+        },
+        setToneVol: (id, v) => {
+          set({ toneVols: { ...get().toneVols, [id]: clamp(v) } })
+          syncT()
+        },
+        playMix: (m) => {
+          const map = mixSounds(m)
+          set({
+            sounds: Object.keys(map),
+            levels: { ...get().levels, ...Object.fromEntries(Object.entries(map).map(([k, s]) => [k, s.level])) },
+            vols: { ...get().vols, ...Object.fromEntries(Object.entries(map).map(([k, s]) => [k, s.vol])) },
+            tones: m.tones.filter((t) => toneCatalog.has(t)),
+            failed: null,
+            mixId: m.id,
+          })
+          setAmbientVolume(get().volume)
+          syncSounds()
+          syncT()
+        },
+        stopSounds: () => {
+          set({ sounds: [], failed: null, mixId: null })
+          syncAmbient({})
+        },
+        stopAll: () => {
+          window.clearTimeout(timer)
+          set({ sounds: [], tones: [], playing: null, failed: null, timerEnd: null, mixId: null })
+          syncAmbient({})
+          syncTones([])
+        },
+        setVolume: (volume) => {
+          set({ volume })
+          setAmbientVolume(volume)
+        },
+        play: (playing) => set({ playing, open: playing ? true : get().open, tab: playing ? 'playlists' : get().tab }),
+        setTimer: (minutes) => {
+          window.clearTimeout(timer)
+          if (!minutes) return set({ timerEnd: null })
+          const ms = minutes * 60_000
+          set({ timerEnd: Date.now() + ms })
+          timer = window.setTimeout(() => get().stopAll(), ms)
+        },
+      }
+    },
     {
       name: 'vidari-musica',
+      version: 2,
       storage: safeStorage,
-      // ao abrir o app de novo, nada toca sozinho: guarda só o volume, a aba e as intensidades
-      partialize: (s) => ({ volume: s.volume, tab: s.tab, levels: s.levels }),
+      // ao abrir o app de novo, nada toca sozinho: guarda só o volume, a aba, as intensidades e os volumes
+      partialize: (s) => ({ volume: s.volume, tab: s.tab, levels: s.levels, vols: s.vols, toneVols: s.toneVols }),
+      migrate: (old) => {
+        const o = (old ?? {}) as Record<string, unknown>
+        return { ...o, tab: o.tab === 'musicas' ? 'playlists' : 'sons' } as unknown as MusicState
+      },
     },
   ),
 )
 
+const clamp = (v: number) => Math.max(0, Math.min(1, v))
 /** Intensidade padrão: a do meio. */
-export const levelOf = (levels: Partial<Record<AmbientId, Level>>, id: AmbientId): Level => levels[id] ?? 1
-const playingMap = (sounds: AmbientId[], levels: Partial<Record<AmbientId, Level>>) => Object.fromEntries(sounds.map((id) => [id, levelOf(levels, id)])) as Partial<Record<AmbientId, Level>>
+export const levelOf = (levels: Record<SoundKey, Level>, id: SoundKey): Level => levels[id] ?? 1
+export const volOf = (vols: Record<string, number>, id: string, fallback = 0.8) => vols[id] ?? fallback
+const playingMap = (sounds: SoundKey[], levels: Record<SoundKey, Level>, vols: Record<SoundKey, number>) => Object.fromEntries(sounds.map((id) => [id, { level: levelOf(levels, id), vol: volOf(vols, id) }]))
 
 onAmbientChange((loading, failed) => {
   const s = useMusic.getState()

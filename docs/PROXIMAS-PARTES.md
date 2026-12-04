@@ -105,7 +105,7 @@ Anotados como ela pediu. Cada página: prévia visual → aprovação → implem
 - Assistir no menu: Filmes, Séries, Avaliações. Biblioteca no menu: Livros, Estante, Avaliações.
 - Estante (2º ajuste): realismo máximo, sem livros sobrepostos. Cada livro escolhe a posição: em pé, inclinado (→ ou ←, abre o espaço certo apoiado no vizinho) ou deitado (pilha; escolher quem fica em cima de quem). Textura de papel/tecido, luz arredondada, desgaste, dourado na capa dura, madeira com veios. Sugestão: opção de enviar a foto da lombada para ficar 100% real.
 
-## Pedidos de 04/12/2026 (depois da Parte 6) — ✔ FEITOS (ver CHANGELOG "Ajustes de 04/12"), MENOS a página Música (com os sons novos, escolher sons e frequências), que vem por último, com prévia própria
+## Pedidos de 04/12/2026 (depois da Parte 6) — ✔ FEITOS (ver CHANGELOG "Ajustes de 04/12" e "Música")
 - Sons novos: acampamento, fogueira, floresta, estudo, relógio; e poder escolher (adicionar) sons novos ela mesma.
 - Inspirações: as categorias (ex.: Beleza › Cabelo) NÃO têm links; só as subcategorias (ex.: Penteados) têm.
 - Avaliações guiadas de filme, série e livro com muito mais perguntas, bem guiadas; falar dos gêneros/subgêneros que mais gosta e por quê.
@@ -139,3 +139,10 @@ Anotados como ela pediu. Cada página: prévia visual → aprovação → implem
 - (2ª resposta) Vela: manter o castiçal de ferro que já existe (a mesma vela do topo, pequena) também no botão que acompanha as páginas.
 - (2ª resposta) Lua: editar e excluir as etiquetas, escolher uma cor para cada etiqueta e uma cor para cada fase da Lua.
 - (2ª resposta) O jeito de escrever (perguntas) ainda estava feio: na prévia v3 há 3 opções para ela escolher.
+
+### Respostas dela à prévia da Música https://claude.ai/artifact/8wYXzvEhS2rAJ1xvzwxaBs (04/12/2026) — APROVADA ✔ FEITA (ver CHANGELOG "Música" e D70)
+- Spotify e YouTube: A (colar o link; toca dentro do app). Conectar a conta fica para depois.
+- Sons novos: todos os sugeridos (acampamento, fogueira, relógio, estudo, trem, gatinho ronronando, cachoeira, sinos, chuva no telhado, cidade à noite) e mais: floresta encantada, floresta mística à noite, bruxas fazendo ritual na floresta, lua cheia, pombagira, ritual à noite, carros passando à noite "e mais".
+- Frequências: mais, para coisas específicas.
+- Frequências ligadas à Lua e à vela: não precisa.
+- Menu: B (só "Música" no menu; Músicas, Álbuns, Playlists, Sons e Frequências em abas dentro da página).

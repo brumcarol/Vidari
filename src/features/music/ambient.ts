@@ -4,39 +4,76 @@
  * então repete sem corte. Os ruídos branco, rosa e marrom são gerados pelo app.
  * Cada som tem 3 intensidades: quando há 3 gravações, cada intensidade é uma gravação;
  * com menos, a intensidade muda o volume e deixa o som mais distante.
+ * Também toca os sons que ela enviou ("+ Som seu", chave `u:<id>`) e as frequências (tons gerados).
  */
 
 export type Level = 0 | 1 | 2
 
+export const SOUND_GROUPS = [
+  { key: 'agua', label: 'Chuva e água' },
+  { key: 'natureza', label: 'Natureza' },
+  { key: 'noite', label: 'Noite e mistério' },
+  { key: 'casa', label: 'Casa e aconchego' },
+  { key: 'lugares', label: 'Lugares' },
+  { key: 'estudo', label: 'Estudo' },
+  { key: 'ruidos', label: 'Ruídos' },
+] as const
+export type SoundGroup = (typeof SOUND_GROUPS)[number]['key']
+
 export const AMBIENT_SOUNDS = [
-  { id: 'chuva', label: 'Chuva', glyph: '☂', levels: ['Fraca', 'Média', 'Forte'], files: [96729, 200273, 200272] },
-  { id: 'tempestade', label: 'Tempestade', glyph: 'ϟ', levels: ['Fraca', 'Média', 'Forte'], files: [501242, 278867, 237036] },
-  { id: 'mar', label: 'Mar', glyph: '≈', levels: ['Calmo', 'Médio', 'Agitado'], files: [176617, 534916, 867645] },
-  { id: 'rio', label: 'Rio', glyph: '∿', levels: ['Calmo', 'Médio', 'Forte'], files: [637960, 333987, 178734] },
-  { id: 'vento', label: 'Vento', glyph: '~', levels: ['Brisa', 'Médio', 'Forte'], files: [864385, 627880, 182123] },
-  { id: 'lareira', label: 'Lareira', glyph: '♨', levels: ['Baixa', 'Média', 'Alta'], files: [387128] },
-  { id: 'floresta', label: 'Floresta', glyph: '❦', levels: ['Calma', 'Média', 'Viva'], files: [757868, 275989, 691572] },
-  { id: 'noite', label: 'Noite com grilos', glyph: '☾', levels: ['Poucos', 'Médio', 'Muitos'], files: [522299, 479041, 177687] },
-  { id: 'cafe', label: 'Cafeteria', glyph: '☕', levels: ['Vazia', 'Média', 'Cheia'], files: [454169, 746428, 482990] },
-  { id: 'biblioteca', label: 'Biblioteca', glyph: '⌂', levels: ['Vazia', 'Média', 'Cheia'], files: [620683, 173344, 767305] },
-  { id: 'escrita', label: 'Escrevendo', glyph: '✎', levels: ['Devagar', 'Médio', 'Rápido'], files: [540567, 186914, 565206] },
-  { id: 'paginas', label: 'Páginas virando', glyph: '¶', levels: ['Poucas', 'Médio', 'Muitas'], files: [465260, 196577, 220828] },
-  { id: 'livros', label: 'Livros', glyph: '▥', levels: ['Poucos', 'Médio', 'Muitos'], files: [481077, 734547] },
-  { id: 'branco', label: 'Ruído branco', glyph: '○', levels: ['Suave', 'Médio', 'Forte'], files: [] },
-  { id: 'rosa', label: 'Ruído rosa', glyph: '◐', levels: ['Suave', 'Médio', 'Forte'], files: [] },
-  { id: 'marrom', label: 'Ruído marrom', glyph: '●', levels: ['Suave', 'Médio', 'Forte'], files: [] },
+  { id: 'chuva', label: 'Chuva', glyph: '☂', group: 'agua', levels: ['Fraca', 'Média', 'Forte'], files: [96729, 200273, 200272] },
+  { id: 'telhado', label: 'Chuva no telhado', glyph: '⌒', group: 'agua', levels: ['Fraca', 'Média', 'Forte'], files: [669487, 527499, 833924] },
+  { id: 'barraca', label: 'Chuva na barraca', glyph: '⋀', group: 'agua', levels: ['Fraca', 'Média', 'Forte'], files: [397916, 174874] },
+  { id: 'tempestade', label: 'Tempestade', glyph: 'ϟ', group: 'agua', levels: ['Fraca', 'Média', 'Forte'], files: [501242, 278867, 237036] },
+  { id: 'mar', label: 'Mar', glyph: '≈', group: 'agua', levels: ['Calmo', 'Médio', 'Agitado'], files: [176617, 534916, 867645] },
+  { id: 'rio', label: 'Rio', glyph: '∿', group: 'agua', levels: ['Calmo', 'Médio', 'Forte'], files: [637960, 333987, 178734] },
+  { id: 'cachoeira', label: 'Cachoeira', glyph: '⫶', group: 'agua', levels: ['Longe', 'Média', 'Perto'], files: [650699, 632107] },
+  { id: 'floresta', label: 'Floresta', glyph: '❦', group: 'natureza', levels: ['Calma', 'Média', 'Viva'], files: [757868, 275989, 691572] },
+  { id: 'vento', label: 'Vento', glyph: '~', group: 'natureza', levels: ['Brisa', 'Médio', 'Forte'], files: [864385, 627880, 182123] },
+  { id: 'sapos', label: 'Sapos', glyph: '◉', group: 'natureza', levels: ['Poucos', 'Médio', 'Muitos'], files: [391437, 687212] },
+  { id: 'sinos', label: 'Sinos de vento', glyph: '♪', group: 'natureza', levels: ['Leves', 'Médios', 'Mais vento'], files: [437337, 695627] },
+  { id: 'noite', label: 'Noite com grilos', glyph: '☾', group: 'noite', levels: ['Poucos', 'Médio', 'Muitos'], files: [522299, 479041, 177687] },
+  { id: 'mata_noite', label: 'Mata à noite', glyph: '✶', group: 'noite', levels: ['Calma', 'Média', 'Viva'], files: [776081, 670329, 410357] },
+  { id: 'sombria', label: 'Floresta sombria', glyph: '⸙', group: 'noite', levels: ['Longe', 'Média', 'Perto'], files: [617747] },
+  { id: 'coruja', label: 'Coruja', glyph: 'ᴥ', group: 'noite', levels: ['Longe', 'Média', 'Perto'], files: [475376, 559100] },
+  { id: 'lobo', label: 'Lobo uivando', glyph: '◭', group: 'noite', levels: ['Longe', 'Médio', 'Perto'], files: [500646] },
+  { id: 'tambores', label: 'Tambores', glyph: '◎', group: 'noite', levels: ['Longe', 'Roda', 'Forte'], files: [455766, 198491] },
+  { id: 'guizos', label: 'Guizos', glyph: '⁂', group: 'noite', levels: ['Longe', 'Médios', 'Perto'], files: [700521] },
+  { id: 'tigela', label: 'Tigela tibetana', glyph: '◡', group: 'noite', levels: ['Suave', 'Média', 'Forte'], files: [400819, 573805] },
+  { id: 'drone', label: 'Ressonância sagrada', glyph: '✧', group: 'noite', levels: ['Suave', 'Média', 'Forte'], files: [854871] },
+  { id: 'lareira', label: 'Lareira', glyph: '♨', group: 'casa', levels: ['Baixa', 'Média', 'Alta'], files: [387128] },
+  { id: 'fogueira', label: 'Fogueira', glyph: '♆', group: 'casa', levels: ['Baixa', 'Média', 'Alta'], files: [248303, 453784] },
+  { id: 'relogio', label: 'Relógio', glyph: '◷', group: 'casa', levels: ['Longe', 'Médio', 'Perto'], files: [434841, 171043] },
+  { id: 'gato', label: 'Gatinho ronronando', glyph: 'ᓚ', group: 'casa', levels: ['Baixinho', 'Médio', 'Pertinho'], files: [846064] },
+  { id: 'cafe', label: 'Cafeteria', glyph: '☕', group: 'lugares', levels: ['Vazia', 'Média', 'Cheia'], files: [454169, 746428, 482990] },
+  { id: 'biblioteca', label: 'Biblioteca', glyph: '⌂', group: 'lugares', levels: ['Vazia', 'Média', 'Cheia'], files: [620683, 173344, 767305] },
+  { id: 'cidade', label: 'Cidade à noite', glyph: '▦', group: 'lugares', levels: ['Quieta', 'Carros passando', 'Rua com chuva'], files: [427841, 434668, 506933] },
+  { id: 'trem', label: 'Trem', glyph: '⊟', group: 'lugares', levels: ['Suave', 'Médio', 'A vapor'], files: [525058, 576962, 133099] },
+  { id: 'escrita', label: 'Escrevendo', glyph: '✎', group: 'estudo', levels: ['Devagar', 'Médio', 'Rápido'], files: [540567, 186914, 565206] },
+  { id: 'teclado', label: 'Teclado', glyph: '⌨', group: 'estudo', levels: ['Devagar', 'Médio', 'Rápido'], files: [489424, 450282] },
+  { id: 'paginas', label: 'Páginas virando', glyph: '¶', group: 'estudo', levels: ['Poucas', 'Médio', 'Muitas'], files: [465260, 196577, 220828] },
+  { id: 'livros', label: 'Livros', glyph: '▥', group: 'estudo', levels: ['Poucos', 'Médio', 'Muitos'], files: [481077, 734547] },
+  { id: 'branco', label: 'Ruído branco', glyph: '○', group: 'ruidos', levels: ['Suave', 'Médio', 'Forte'], files: [] },
+  { id: 'rosa', label: 'Ruído rosa', glyph: '◐', group: 'ruidos', levels: ['Suave', 'Médio', 'Forte'], files: [] },
+  { id: 'marrom', label: 'Ruído marrom', glyph: '●', group: 'ruidos', levels: ['Suave', 'Médio', 'Forte'], files: [] },
 ] as const
 export type AmbientId = (typeof AMBIENT_SOUNDS)[number]['id']
 const BY_ID = Object.fromEntries(AMBIENT_SOUNDS.map((s) => [s.id, s])) as Record<AmbientId, (typeof AMBIENT_SOUNDS)[number]>
+export const isAmbientId = (k: string): k is AmbientId => k in BY_ID
+
+/** Um som: um dos prontos (id) ou um dela (`u:<id>`). */
+export type SoundKey = string
+export const CUSTOM_LEVELS = ['Longe', 'Médio', 'Perto'] as const
 
 interface Plan {
-  file: number | null
+  file: number | string | null
   gain: number
   lowpass?: number
 }
 
 /** Qual gravação, volume e filtro usar em cada intensidade. */
-export function planFor(id: AmbientId, level: Level): Plan {
+export function planFor(id: SoundKey, level: Level): Plan {
+  if (!isAmbientId(id)) return { file: id, gain: [0.4, 0.7, 1][level]!, lowpass: level === 0 ? 2500 : undefined }
   const files: readonly number[] = BY_ID[id].files
   if (files.length === 0) return { file: null, gain: [0.18, 0.32, 0.5][level]! * (id === 'branco' ? 0.6 : 1) }
   if (files.length === 3) return { file: files[level]!, gain: [0.75, 0.88, 1][level]! }
@@ -44,15 +81,28 @@ export function planFor(id: AmbientId, level: Level): Plan {
   return { file: files[0]!, gain: [0.4, 0.7, 1][level]!, lowpass: level === 0 ? 2500 : undefined }
 }
 
+/** O que tocar de cada som: intensidade e volume próprio (0 a 1). */
+export interface SoundState {
+  level: Level
+  vol: number
+}
+
 let ctx: AudioContext | null = null
 let master: GainNode | null = null
 let volume = 0.6
-const buffers = new Map<number, Promise<AudioBuffer>>()
+const buffers = new Map<number | string, Promise<AudioBuffer>>()
 const noises: Partial<Record<AmbientId, AudioBuffer>> = {}
-const playing = new Map<string, () => void>()
-const loading = new Set<AmbientId>()
-let wanted: Partial<Record<AmbientId, Level>> = {}
-let onChange: (loading: AmbientId[], failed: AmbientId | null) => void = () => {}
+interface Playing {
+  stop: () => void
+  gain: GainNode
+  base: number
+}
+const playing = new Map<string, Playing>()
+const loading = new Set<SoundKey>()
+let wanted: Record<SoundKey, SoundState> = {}
+let onChange: (loading: SoundKey[], failed: SoundKey | null) => void = () => {}
+/** Como achar o endereço de um som dela (link temporário da pasta privada ou o arquivo guardado no aparelho). */
+const customUrl = new Map<string, () => Promise<string>>()
 
 function audio() {
   if (!ctx) {
@@ -66,10 +116,12 @@ function audio() {
   return { ctx, master: master! }
 }
 
-function recording(file: number) {
+function recording(file: number | string) {
   let p = buffers.get(file)
   if (!p) {
-    p = fetch(`/sons/${file}.mp3`)
+    const url = typeof file === 'number' ? Promise.resolve(`/sons/${file}.mp3`) : (customUrl.get(file)?.() ?? Promise.reject(new Error('sem som')))
+    p = url
+      .then((u) => fetch(u))
       .then((r) => {
         if (!r.ok) throw new Error(String(r.status))
         return r.arrayBuffer()
@@ -79,6 +131,12 @@ function recording(file: number) {
     buffers.set(file, p)
   }
   return p
+}
+
+/** Os sons que ela enviou: chave `u:<id>` e como pegar o arquivo. */
+export function setCustomSounds(list: { key: string; url: () => Promise<string> }[]) {
+  customUrl.clear()
+  for (const s of list) customUrl.set(s.key, s.url)
 }
 
 /** Ruído de 6 segundos em loop (branco, rosa ou marrom). */
@@ -110,13 +168,29 @@ function noise(id: AmbientId) {
   return buf
 }
 
-const notify = (failed: AmbientId | null = null) => onChange([...loading], failed)
+const notify = (failed: SoundKey | null = null) => onChange([...loading], failed)
 
-async function start(id: AmbientId, level: Level) {
-  const key = `${id}:${level}`
+/** Para o som com transição suave. */
+function fadeOut(ctx: AudioContext, g: GainNode, stop: () => void) {
+  const t = ctx.currentTime
+  g.gain.cancelScheduledValues(t)
+  g.gain.setValueAtTime(g.gain.value, t)
+  g.gain.linearRampToValueAtTime(0, t + 1.2)
+  window.setTimeout(() => {
+    try {
+      stop()
+    } catch {
+      /* já parado */
+    }
+    g.disconnect()
+  }, 1300)
+}
+
+async function start(id: SoundKey, level: Level) {
+  const key = `${id}|${level}`
   const plan = planFor(id, level)
   let buf: AudioBuffer
-  if (plan.file === null) buf = noise(id)
+  if (plan.file === null) buf = noise(id as AmbientId)
   else {
     loading.add(id)
     notify()
@@ -131,7 +205,7 @@ async function start(id: AmbientId, level: Level) {
     notify()
   }
   // ela pode ter desligado ou trocado a intensidade enquanto carregava
-  if (wanted[id] !== level || playing.has(key)) return
+  if (wanted[id]?.level !== level || playing.has(key)) return
   const { ctx, master } = audio()
   const src = ctx.createBufferSource()
   src.buffer = buf
@@ -147,41 +221,98 @@ async function start(id: AmbientId, level: Level) {
   node.connect(g).connect(master)
   const now = ctx.currentTime
   g.gain.setValueAtTime(0, now)
-  g.gain.linearRampToValueAtTime(plan.gain, now + 1.5)
+  g.gain.linearRampToValueAtTime(plan.gain * (wanted[id]?.vol ?? 1), now + 1.5)
   // começa num ponto qualquer, para não ouvir sempre o mesmo começo
   src.start(0, Math.random() * buf.duration)
-  playing.set(key, () => {
-    const t = ctx.currentTime
-    g.gain.cancelScheduledValues(t)
-    g.gain.setValueAtTime(g.gain.value, t)
-    g.gain.linearRampToValueAtTime(0, t + 1.2)
-    window.setTimeout(() => {
-      try {
-        src.stop()
-      } catch {
-        /* já parado */
-      }
-      g.disconnect()
-    }, 1300)
-  })
+  playing.set(key, { gain: g, base: plan.gain, stop: () => fadeOut(ctx, g, () => src.stop()) })
 }
 
-/** Deixa tocando exatamente estes sons, cada um na sua intensidade (troca com transição suave). */
-export function syncAmbient(sounds: Partial<Record<AmbientId, Level>>) {
+/** Deixa tocando exatamente estes sons, cada um na sua intensidade e volume (troca com transição suave). */
+export function syncAmbient(sounds: Record<SoundKey, SoundState>) {
   wanted = { ...sounds }
-  for (const [key, stop] of playing) {
-    const [id, l] = key.split(':') as [AmbientId, string]
-    if (wanted[id] !== Number(l)) {
-      stop()
+  for (const [key, p] of playing) {
+    const [id, l] = key.split('|') as [string, string]
+    if (wanted[id]?.level !== Number(l)) {
+      p.stop()
       playing.delete(key)
+    } else if (ctx) {
+      p.gain.gain.cancelScheduledValues(ctx.currentTime)
+      p.gain.gain.setTargetAtTime(p.base * wanted[id]!.vol, ctx.currentTime, 0.08)
     }
   }
-  for (const [id, level] of Object.entries(wanted) as [AmbientId, Level][]) {
-    if (playing.has(`${id}:${level}`)) continue
+  for (const [id, s] of Object.entries(wanted)) {
+    if (playing.has(`${id}|${s.level}`)) continue
     try {
-      void start(id, level)
+      void start(id, s.level)
     } catch {
       /* navegador sem Web Audio: segue sem o som */
+    }
+  }
+}
+
+/* ---------- Frequências (tons gerados aqui mesmo, sem internet) ---------- */
+
+/** Um tom: `hz` no ouvido esquerdo; com `beat`, o direito toca hz + beat (onda binaural, precisa de fone). */
+export interface ToneSpec {
+  id: string
+  hz: number
+  beat?: number | null
+  vol: number
+}
+const tones = new Map<string, { gain: GainNode; stop: () => void; spec: string }>()
+const TONE_GAIN = 0.16
+
+function startTone(t: ToneSpec) {
+  const { ctx, master } = audio()
+  const g = ctx.createGain()
+  const oscs: OscillatorNode[] = []
+  if (t.beat) {
+    const merge = ctx.createChannelMerger(2)
+    for (const [ch, hz] of [
+      [0, t.hz],
+      [1, t.hz + t.beat],
+    ] as const) {
+      const o = ctx.createOscillator()
+      o.type = 'sine'
+      o.frequency.value = hz
+      o.connect(merge, 0, ch)
+      oscs.push(o)
+    }
+    merge.connect(g)
+  } else {
+    const o = ctx.createOscillator()
+    o.type = 'sine'
+    o.frequency.value = t.hz
+    o.connect(g)
+    oscs.push(o)
+  }
+  g.connect(master)
+  const now = ctx.currentTime
+  g.gain.setValueAtTime(0, now)
+  g.gain.linearRampToValueAtTime(TONE_GAIN * t.vol, now + 2)
+  for (const o of oscs) o.start()
+  tones.set(t.id, { gain: g, spec: `${t.hz}|${t.beat ?? ''}`, stop: () => fadeOut(ctx, g, () => oscs.forEach((o) => o.stop())) })
+}
+
+/** Deixa tocando exatamente estas frequências. */
+export function syncTones(list: ToneSpec[]) {
+  const want = new Map(list.map((t) => [t.id, t]))
+  for (const [id, p] of tones) {
+    const t = want.get(id)
+    if (!t || p.spec !== `${t.hz}|${t.beat ?? ''}`) {
+      p.stop()
+      tones.delete(id)
+    } else if (ctx) {
+      p.gain.gain.cancelScheduledValues(ctx.currentTime)
+      p.gain.gain.setTargetAtTime(TONE_GAIN * t.vol, ctx.currentTime, 0.08)
+    }
+  }
+  for (const t of list) {
+    if (tones.has(t.id)) continue
+    try {
+      startTone(t)
+    } catch {
+      /* navegador sem Web Audio */
     }
   }
 }

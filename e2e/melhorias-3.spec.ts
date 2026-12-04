@@ -56,7 +56,7 @@ test('música: botão abre, liga um som de ambiente e guarda uma playlist', asyn
   await fab.click()
   await expect(fab).toHaveAttribute('aria-expanded', 'true')
   const panel = page.getByRole('region', { name: 'Música e sons de ambiente' })
-  const chuva = panel.getByRole('group', { name: 'Sons de ambiente' }).getByRole('button', { name: /Chuva/ })
+  const chuva = panel.getByRole('group', { name: 'Sons de ambiente' }).getByRole('button', { name: 'Chuva', exact: true })
   await chuva.click()
   await expect(chuva).toHaveAttribute('aria-pressed', 'true')
   await expect(fab).toHaveAccessibleName('Música e sons de ambiente (tocando)')
@@ -76,7 +76,7 @@ test('música: botão abre, liga um som de ambiente e guarda uma playlist', asyn
   await now.getByRole('button', { name: 'Desligar Chuva' }).click()
   await expect(chuva).toHaveAttribute('aria-pressed', 'false')
 
-  await panel.getByRole('radio', { name: 'Minhas músicas' }).click()
+  await panel.getByRole('radio', { name: 'Playlists' }).click()
   await panel.getByRole('button', { name: 'Colar link de playlist' }).click()
   await panel.getByLabel('Link da playlist').fill('spotify playlist')
   await panel.getByRole('button', { name: 'Pôr', exact: true }).click()
@@ -84,7 +84,7 @@ test('música: botão abre, liga um som de ambiente e guarda uma playlist', asyn
   await panel.getByLabel('Nome').fill('Foco')
   await panel.getByLabel('Link da playlist').fill('https://open.spotify.com/playlist/37i9dQZF1DX8NTLI2TtZa6')
   await panel.getByRole('button', { name: 'Pôr', exact: true }).click()
-  await expect(panel.getByRole('list', { name: 'Minhas músicas' })).toContainText('Foco')
+  await expect(panel.getByRole('list', { name: 'Minhas playlists' })).toContainText('Foco')
   await expect(panel.locator('iframe[title="Tocando: Foco"]')).toHaveAttribute('src', 'https://open.spotify.com/embed/playlist/37i9dQZF1DX8NTLI2TtZa6')
   // fechar o painel não para a música
   await page.getByRole('button', { name: 'Fechar música' }).click()

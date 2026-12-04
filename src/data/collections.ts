@@ -1,4 +1,4 @@
-import type { Book, CalendarEvent, EntityLink, EventLog, Franchise, Genre, Goal, Habit, HabitLog, HouseRoom, HouseTask, Inspiration, MiniRoutine, MusicLink, Place, Project, RoutineBlock, RoutineLog, SpiritualConnection, SpiritualType, Task, TaskLog, Review, ShelfItem, Title, WishlistItem, Hobby, Draw, Preference } from '@/domain/entities'
+import type { Book, CalendarEvent, EntityLink, EventLog, Franchise, Genre, Goal, Habit, HabitLog, HouseRoom, HouseTask, Inspiration, MiniRoutine, MusicAlbum, MusicLink, MusicTrack, Place, Project, RoutineBlock, RoutineLog, SpiritualConnection, SpiritualType, Task, TaskLog, Review, ShelfItem, Title, WishlistItem, Hobby, Draw, Preference } from '@/domain/entities'
 import type { Palette } from '@/design-system/theme/types'
 import type { AppearanceLayer, CustomOrnament } from '@/design-system/theme/types'
 import type { SavedView } from '@/views/types'
@@ -34,6 +34,8 @@ export interface CollectionMap {
   places: Place
   inspirations: Inspiration
   music_links: MusicLink
+  music_albums: MusicAlbum
+  music_tracks: MusicTrack
   genres: Genre
   franchises: Franchise
   titles: Title
@@ -77,6 +79,8 @@ export const COLLECTION_TABLES: Record<CollectionName, string> = {
   places: 'places',
   inspirations: 'inspirations',
   music_links: 'music_links',
+  music_albums: 'music_albums',
+  music_tracks: 'music_tracks',
   genres: 'genres',
   franchises: 'franchises',
   titles: 'titles',
