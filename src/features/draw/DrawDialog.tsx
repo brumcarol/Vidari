@@ -1,0 +1,262 @@
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { useNavigate } from '@tanstack/react-router'
+import { CalendarPlus, Sparkles } from 'lucide-react'
+import { Button, Dialog } from '@/design-system/components'
+import { useCollection, useInsert, useUpdate } from '@/data/hooks'
+import type { DrawTarget } from '@/domain/entities'
+import { bookStatusPatch } from '@/domain/books'
+import { DRAW_KIND_LABELS, DRAW_VERB, drawCards, drawPool, pickCard, recentDraws, type DrawCard, type DrawKind } from '@/domain/draw'
+import { topGenres } from '@/domain/genres'
+import { hobbyStatusPatch } from '@/domain/hobbies'
+import { platformsOf, statusPatch } from '@/domain/watch'
+import { todayISO } from '@/lib/format'
+import { cn } from '@/lib/cn'
+import { newId } from '@/lib/id'
+import { ScheduleDialog } from '../common/ScheduleDialog'
+import { Poster } from '../watch/parts'
+
+const EMPTY: never[] = []
+const KINDS: DrawKind[] = ['geral', 'filme', 'serie', 'livro', 'hobby']
+const TIMES = [
+  { value: '', label: 'Tempo: qualquer' },
+  { value: '90', label: 'até 1h30' },
+  { value: '120', label: 'até 2h' },
+  { value: '150', label: 'até 2h30' },
+]
+const PATH: Record<DrawTarget, { to: string; key: 't' | 'b' | 'h' }> = {
+  filme: { to: '/assistir/filmes', key: 't' },
+  serie: { to: '/assistir/series', key: 't' },
+  livro: { to: '/biblioteca/livros', key: 'b' },
+  hobby: { to: '/hobbies', key: 'h' },
+}
+const reduced = () => typeof window !== 'undefined' && !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+
+/** Botão "✦ Sortear": pequeno dentro de Filmes, Séries, Livros e Hobbies (já com o tipo), ou na página principal (Geral). */
+export function DrawButton({ kind = 'geral', size = 'sm', variant = 'ghost' }: { kind?: DrawKind; size?: 'sm'; variant?: 'ghost' | 'secondary' }) {
+  const [open, setOpen] = useState(false)
+  return (
+    <>
+      <Button size={size} variant={variant} className="draw-btn" onClick={() => setOpen(true)}>
+        <Sparkles /> Sortear
+      </Button>
+      <DrawDialog open={open} onOpenChange={setOpen} kind={kind} />
+    </>
+  )
+}
+
+/** A janelinha do Sorteio: escolher entre o quê, filtros, o baralho e a carta escolhida. */
+export function DrawDialog({ open, onOpenChange, kind }: { open: boolean; onOpenChange: (o: boolean) => void; kind: DrawKind }) {
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange} title="Sorteio" eyebrow="O que ver, ler ou praticar">
+      {open && <Game initial={kind} onClose={() => onOpenChange(false)} />}
+    </Dialog>
+  )
+}
+
+function Game({ initial, onClose }: { initial: DrawKind; onClose: () => void }) {
+  const navigate = useNavigate()
+  const today = todayISO()
+  const titles = useCollection('titles').data ?? EMPTY
+  const books = useCollection('books').data ?? EMPTY
+  const hobbies = useCollection('hobbies').data ?? EMPTY
+  const genres = useCollection('genres').data ?? EMPTY
+  const draws = useCollection('draws').data ?? EMPTY
+  const insertDraw = useInsert('draws')
+  const updateDraw = useUpdate('draws')
+  const updateTitle = useUpdate('titles')
+  const updateBook = useUpdate('books')
+  const updateHobby = useUpdate('hobbies')
+  const [kind, setKind] = useState<DrawKind>(initial)
+  const [onlyWant, setOnlyWant] = useState(true)
+  const [genreId, setGenreId] = useState('')
+  const [time, setTime] = useState('')
+  const [platform, setPlatform] = useState('')
+  const [removed, setRemoved] = useState<Set<string>>(new Set())
+  const [card, setCard] = useState<DrawCard | null>(null)
+  const [drawId, setDrawId] = useState<string | null>(null)
+  const [accepted, setAccepted] = useState(false)
+  const [shuffling, setShuffling] = useState(false)
+  const [count, setCount] = useState(0)
+  const [scheduling, setScheduling] = useState(false)
+  const timer = useRef<number | null>(null)
+  useEffect(() => () => void (timer.current && window.clearTimeout(timer.current)), [])
+
+  const cards = useMemo(() => drawCards({ titles, books, hobbies, genres }, today), [titles, books, hobbies, genres, today])
+  const filters = { kind, onlyWant, genreId: kind === 'hobby' ? '' : genreId, maxMinutes: (kind === 'geral' || kind === 'filme') && time ? Number(time) : null, platform: kind === 'geral' || kind === 'filme' || kind === 'serie' ? platform : '' }
+  const pool = drawPool(cards, filters, genres, removed)
+  const genreOptions = topGenres(genres).filter((g) => (kind === 'geral' ? true : g.appliesTo.includes(kind as never)))
+  const platforms = platformsOf(titles.filter((t) => kind === 'geral' || t.kind === kind))
+  const recent = recentDraws(draws).map((d) => ({ d, c: cards.find((c) => c.id === d.targetId) })).filter((x) => !!x.c)
+
+  const reset = () => {
+    setRemoved(new Set())
+    setCard(null)
+    setDrawId(null)
+    setCount(0)
+  }
+  const draw = (again: boolean) => {
+    const out = new Set(removed)
+    if (again && card) out.add(card.id)
+    setRemoved(out)
+    const next = pickCard(drawPool(cards, filters, genres, out))
+    setCard(null)
+    setAccepted(false)
+    if (!next) return setDrawId(null)
+    setShuffling(true)
+    timer.current = window.setTimeout(
+      () => {
+        setShuffling(false)
+        setCard(next)
+        setCount((n) => n + 1)
+        setDrawId(insertDraw.mutate({ targetType: next.type, targetId: next.id, accepted: false }))
+      },
+      reduced() ? 0 : 650,
+    )
+  }
+  const bora = () => {
+    if (!card) return
+    if (card.type === 'filme' || card.type === 'serie') {
+      const t = titles.find((x) => x.id === card.id)
+      if (t && t.status !== 'assistindo') updateTitle.mutate({ id: t.id, patch: statusPatch(t, 'assistindo', today) })
+    } else if (card.type === 'livro') {
+      const b = books.find((x) => x.id === card.id)
+      if (b && b.status !== 'lendo') updateBook.mutate({ id: b.id, patch: bookStatusPatch(b, 'lendo', today) })
+    } else {
+      const h = hobbies.find((x) => x.id === card.id)
+      if (h && h.status !== 'praticando') updateHobby.mutate({ id: h.id, patch: hobbyStatusPatch(h, 'praticando', today) })
+    }
+    if (drawId) updateDraw.mutate({ id: drawId, patch: { accepted: true } })
+    setAccepted(true)
+  }
+  /** a prática de hobby marcada daqui também aparece em "Na rotina", na página do hobby */
+  const linkHobbyEvent = (c: DrawCard, eventId: string) => {
+    const h = c.type === 'hobby' ? hobbies.find((x) => x.id === c.id) : null
+    if (h) updateHobby.mutate({ id: h.id, patch: { links: [...h.links, { id: newId().slice(0, 8), kind: 'agenda', label: '', url: '', eventId }] } })
+  }
+  const openPage = (c: DrawCard) => {
+    const p = PATH[c.type]
+    onClose()
+    void navigate({ to: p.to, search: { [p.key]: c.id } })
+  }
+
+  return (
+    <div className="flex flex-col gap-4">
+      <div className="flex flex-col gap-2">
+        <span className="lab" id="draw-kinds">
+          Sortear entre
+        </span>
+        <div className="flex flex-wrap gap-1.5" role="group" aria-labelledby="draw-kinds">
+          {KINDS.map((k) => (
+            <button key={k} type="button" className="chip" aria-pressed={kind === k} onClick={() => (setKind(k), setGenreId(''), setPlatform(''), reset())}>
+              {DRAW_KIND_LABELS[k]}
+            </button>
+          ))}
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <label className="chip draw-check">
+            <input type="checkbox" checked={onlyWant} onChange={(e) => (setOnlyWant(e.target.checked), reset())} /> Só o que está em “Quero”
+          </label>
+          {kind !== 'hobby' && genreOptions.length > 0 && (
+            <select className="select-sm" aria-label="Gênero do sorteio" value={genreId} onChange={(e) => (setGenreId(e.target.value), reset())}>
+              <option value="">Gênero: qualquer</option>
+              {genreOptions.map((g) => (
+                <option key={g.id} value={g.id}>
+                  {g.name}
+                </option>
+              ))}
+            </select>
+          )}
+          {(kind === 'geral' || kind === 'filme') && (
+            <select className="select-sm" aria-label="Tempo do filme" value={time} onChange={(e) => (setTime(e.target.value), reset())}>
+              {TIMES.map((t) => (
+                <option key={t.value} value={t.value}>
+                  {t.label}
+                </option>
+              ))}
+            </select>
+          )}
+          {(kind === 'geral' || kind === 'filme' || kind === 'serie') && platforms.length > 0 && (
+            <select className="select-sm" aria-label="Plataforma do sorteio" value={platform} onChange={(e) => (setPlatform(e.target.value), reset())}>
+              <option value="">Plataforma: qualquer</option>
+              {platforms.map((p) => (
+                <option key={p} value={p}>
+                  {p}
+                </option>
+              ))}
+            </select>
+          )}
+        </div>
+      </div>
+
+      <div className={cn('draw-table', card && 'has-card')}>
+        <div className={cn('draw-deck', shuffling && 'is-shuffling')} aria-hidden>
+          <span />
+          <span />
+          <span />
+        </div>
+        <div className="draw-result" aria-live="polite">
+          {card ? (
+            <div className="draw-card" role="group" aria-label={`A carta escolhida: ${card.title}`}>
+              <Poster src={card.image} title={card.title} className="draw-card-art" />
+              <div className="flex min-w-0 flex-col gap-1.5">
+                <span className="lab">A carta escolheu</span>
+                <b className="draw-card-title">{card.title}</b>
+                <span className="text-xs text-muted">{card.info}</span>
+                {accepted ? (
+                  <span className="text-sm font-semibold text-brand">Bora! Agora está em {DRAW_VERB[card.type]}.</span>
+                ) : (
+                  <Button size="sm" className="self-start" onClick={bora}>
+                    Bora! (marcar como {DRAW_VERB[card.type]})
+                  </Button>
+                )}
+                <div className="flex flex-wrap gap-1.5">
+                  <Button size="sm" variant="secondary" onClick={() => setScheduling(true)}>
+                    <CalendarPlus /> Pôr no Calendário
+                  </Button>
+                  <Button size="sm" variant="ghost" onClick={() => openPage(card)}>
+                    Abrir a página
+                  </Button>
+                </div>
+              </div>
+            </div>
+          ) : shuffling ? (
+            <p className="m-0 text-sm text-muted">Embaralhando…</p>
+          ) : pool.length === 0 ? (
+            <p className="m-0 text-sm text-muted">
+              {count > 0 ? 'Acabaram as cartas desta rodada. ' : 'Nenhuma carta com estes filtros. '}
+              {onlyWant ? 'Tente desmarcar “Só o que está em Quero” ou trocar os filtros.' : 'Adicione filmes, séries, livros ou hobbies nas páginas deles.'}
+            </p>
+          ) : (
+            <p className="m-0 text-sm text-muted">
+              {pool.length} {pool.length === 1 ? 'carta' : 'cartas'} no baralho. Toque em “Sortear”.
+            </p>
+          )}
+        </div>
+      </div>
+
+      <div className="flex flex-wrap items-center gap-2">
+        <Button className="draw-go" onClick={() => draw(!!card)} disabled={shuffling || (pool.length === 0 && !card)}>
+          <Sparkles /> {card ? 'Sortear de novo' : 'Sortear'}
+        </Button>
+        <span className="text-xs text-muted">Sorteios: {count} · “Sortear de novo” tira essa carta da rodada.</span>
+      </div>
+
+      {recent.length > 0 && (
+        <div className="flex flex-col gap-1">
+          <span className="lab">Últimos sorteios</span>
+          <ul className="m-0 flex list-none flex-wrap gap-1.5 p-0" aria-label="Últimos sorteios">
+            {recent.map(({ d, c }) => (
+              <li key={d.id}>
+                <button type="button" className="chip" onClick={() => openPage(c!)}>
+                  {c!.title}
+                  {d.accepted ? ' ✓' : ''}
+                </button>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+      {card && <ScheduleDialog open={scheduling} onOpenChange={setScheduling} title={`${DRAW_KIND_LABELS[card.type]}: ${card.title}`} notes="Sorteio" eyebrow="Sorteio" repeat={card.type === 'hobby'} onCreated={(eventId) => linkHobbyEvent(card, eventId)} />}
+    </div>
+  )
+}

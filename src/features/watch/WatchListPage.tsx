@@ -14,6 +14,7 @@ import { StatStrip } from '../common/StatStrip'
 import { ForeignView } from '../catalog/ForeignView'
 import { allViewOptions, type AnyView } from '../catalog/options'
 import { usePageViews, ViewsMenu, ViewTabs } from '../common/PageViews'
+import { DrawButton } from '../draw/DrawDialog'
 import { FranchisePage } from './FranchisePage'
 import { FilterSelect, Poster, Stars } from './parts'
 import { StatusTag } from './StatusTag'
@@ -93,6 +94,7 @@ export function WatchListPage({ kind }: { kind: TitleKind }) {
           <ViewTabs label={`Visualização d${kind === 'serie' ? 'as séries' : 'os filmes'}`} options={OPTIONS} enabled={views.enabled} value={view} onChange={setPicked} />
           <div className="ml-auto flex flex-wrap items-center gap-2">
             <ViewsMenu pageLabel={L.many} options={OPTIONS} enabled={views.enabled} onToggle={views.toggle} />
+            <DrawButton kind={kind} />
             <Button size="sm" onClick={() => setCreating(true)}>
               <Plus /> {L.novo}
             </Button>

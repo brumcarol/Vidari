@@ -1,5 +1,5 @@
 import { addDaysISO, dayMonth, todayISO } from '@/lib/format'
-import type { Book, Goal, GoalMeasure, GoalPeriod, Habit, HabitLog, HouseTask, Place, Project, RoutineBlock, RoutineLog, Task, Title } from './entities'
+import type { Book, Goal, GoalMeasure, GoalPeriod, Habit, HabitLog, Hobby, HouseTask, Place, Project, RoutineBlock, RoutineLog, Task, Title } from './entities'
 import { monthEndOf, monthStartOf, weekStartOf } from './habits'
 import { effectiveStatus, STATUSES } from './statuses'
 import { AREA_LABELS } from './tasks'
@@ -21,6 +21,8 @@ export interface GoalSources {
   books?: Book[]
   titles?: Title[]
   places?: Place[]
+  /** Hobbies (dias com prática anotada no diário) */
+  hobbies?: Hobby[]
 }
 
 export const measureOf = (g: Pick<Goal, 'measure'>): GoalMeasure => g.measure ?? { kind: 'manual' }
@@ -61,6 +63,8 @@ export function autoCount(g: Goal, src: GoalSources, today: string = todayISO())
       return (src.titles ?? []).filter((t) => t.kind === (m.kind === 'filmes' ? 'filme' : 'serie') && t.status === 'finalizado' && inRange(t.finishedOn, r)).length
     case 'lugares':
       return (src.places ?? []).filter((p) => p.status === 'visitado' && inRange(p.visitedOn, r)).length
+    case 'hobby':
+      return new Set((src.hobbies ?? []).find((h) => h.id === m.refId)?.journal.filter((l) => inRange(l.date, r)).map((l) => l.date) ?? []).size
   }
 }
 
@@ -94,7 +98,7 @@ export function goalProgress(g: Goal, src: GoalSources, today: string = todayISO
 }
 
 /** "conta sozinho: dias com o hábito Meditação feito". */
-export function describeMeasure(g: Pick<Goal, 'measure'>, src: Pick<GoalSources, 'habits' | 'routine' | 'houseTasks'>): string {
+export function describeMeasure(g: Pick<Goal, 'measure'>, src: Pick<GoalSources, 'habits' | 'routine' | 'houseTasks' | 'hobbies'>): string {
   const m = measureOf(g)
   const per = m.per === 'semana' ? ' (por semana)' : m.per === 'mes' ? ' (por mês)' : ''
   switch (m.kind) {
@@ -116,12 +120,14 @@ export function describeMeasure(g: Pick<Goal, 'measure'>, src: Pick<GoalSources,
       return `conta sozinho: séries finalizadas${per}`
     case 'lugares':
       return `conta sozinho: lugares visitados${per}`
+    case 'hobby':
+      return `conta sozinho: dias praticando ${src.hobbies?.find((h) => h.id === m.refId)?.name ?? '(hobby excluído)'}${per}`
   }
 }
 
 /** Etiqueta curta da ligação ("ligada a Hábitos"). */
 export function sourceLabel(g: Pick<Goal, 'measure'>): string {
-  return { manual: 'valor manual', habito: 'ligada a Hábitos', rotina: 'ligada à Rotina', tarefas: 'ligada às Pendências', casa: 'ligada à Casa', livros: 'ligada à Biblioteca', filmes: 'ligada a Filmes', series: 'ligada a Séries', lugares: 'ligada a Explorar' }[measureOf(g).kind]
+  return { manual: 'valor manual', habito: 'ligada a Hábitos', rotina: 'ligada à Rotina', tarefas: 'ligada às Pendências', casa: 'ligada à Casa', livros: 'ligada à Biblioteca', filmes: 'ligada a Filmes', series: 'ligada a Séries', lugares: 'ligada a Explorar', hobby: 'ligada a Hobbies' }[measureOf(g).kind]
 }
 
 /** Metas que contam a partir deste item (para a etiqueta "conta para"). */

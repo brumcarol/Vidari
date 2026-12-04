@@ -27,6 +27,7 @@ const TRASHABLE: { c: CollectionName; label: string; title: string; fallback?: s
   { c: 'genres', label: 'Gênero', title: 'name' },
   { c: 'books', label: 'Livro', title: 'title' },
   { c: 'shelf_items', label: 'Enfeite da estante', title: 'kind' },
+  { c: 'hobbies', label: 'Hobby', title: 'name' },
 ]
 
 type Item = { c: CollectionName; label: string; title: string; record: Record<string, unknown> & { id: string; deletedAt: string } }

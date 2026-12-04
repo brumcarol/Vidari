@@ -240,7 +240,20 @@ export const GENERAL_TOPICS: GuideTopic[] = [
       'Página do livro: status, nota (com meia estrela), “Estou na página” com a barrinha, as datas e quantas páginas por dia. Abas: Review (a escrita guiada), Diário de leitura (cada dia em que você anotou a página, com quantas leu e uma notinha), Citações (o trecho e a página) e Na estante (posição, cor da lombada, cor das letras, letra do título, foto da lombada de verdade e o link da playlist do livro).',
       'Estante: os lidos entram sozinhos, na ordem em que você leu, no tamanho de verdade, com a lombada desenhada (cor da capa, título e autora na vertical, marca da editora, filetes dourados na capa dura). Passe o mouse para ver o nome; toque para abrir o livro. “Arrumar a estante”: em pé, inclinado (→ ou ←, ele se apoia no vizinho e a estante abre o espaço) ou deitado (forma uma pilha; escolha em cima de qual livro ele fica). “Madeira” troca a cor da estante. “+ Enfeite”: vaso de flores, vela, cristais, plantinha ou uma foto sua (de preferência PNG sem fundo), com a prateleira, o lugar (começo, meio ou fim) e o tamanho.',
       'Avaliações da Biblioteca: os livros lidos sem avaliação aparecem em “Para escrever” (e no resumo do dia, na página principal). A escrita guiada é a mesma de Assistir, com perguntas de livro: a escrita, o ritmo e o trecho favorito. A nota que você der vai também para o livro.',
-      'Metas: uma meta pode contar sozinha os livros lidos (ex.: ler 12 livros no ano), e também filmes e séries finalizados e lugares visitados.',
+      'Metas: uma meta pode contar sozinha os livros lidos (ex.: ler 12 livros no ano), e também filmes e séries finalizados, lugares visitados e dias praticando um hobby.',
+    ],
+  },
+  {
+    id: 'hobbies',
+    title: 'Hobbies e o Sorteio',
+    body: [
+      'Hobbies segue o jeito de Filmes: os números do topo também filtram (Todos, Quero aprender, Praticando, Pausados) e as visualizações são Cards (com a foto de capa e o andamento), Tabela (com o status para trocar ali mesmo) e Galeria de fotos (todas as fotos do que você fez, juntas). Filtro por Categoria.',
+      'Hobby novo: “+ Novo hobby”, com nome, categoria (ex.: Arte · aquarela), status, pilar, descrição, materiais e uma foto de capa (opcional).',
+      'Página do hobby: Diário (o dia, quantos minutos e como foi; anotar passa o hobby para Praticando e mostra a última vez e as horas do mês), Materiais, Wishlist (o que quer comprar para ele; fica guardado também na Wishlist), Aprender (links de cursos e vídeos), Na rotina (“Pôr no Calendário”, com a opção de repetir toda semana) e Fotos do que você fez.',
+      'Fotos: “+ foto” envia uma ou várias. Toque numa foto para pôr a data e a legenda, usar como capa ou tirar. Elas ficam em ordem de data, para ver a evolução. Sem capa escolhida, o card mostra a foto mais nova.',
+      'Metas: uma meta pode contar sozinha os dias praticando um hobby (em “O que conta”, escolha “Dias praticando um hobby”). A meta aparece na página do hobby.',
+      'Sorteio (✦ Sortear): um joguinho de cartas para escolher o que ver, ler ou praticar. Na página principal ele abre em Geral (filmes, séries, livros e hobbies); em Filmes, Séries, Livros e Hobbies já vem com o tipo da página. Filtros: só o que está em “Quero” (ligado no começo), gênero, tempo do filme e plataforma.',
+      '“Sortear” embaralha e vira uma carta. “Bora!” passa para Assistindo, Lendo ou Praticando. “Pôr no Calendário” marca o dia. “Abrir a página” leva até ele. “Sortear de novo” tira essa carta da rodada. Os últimos sorteios ficam guardados embaixo (com ✓ nos que você aceitou).',
     ],
   },
   {

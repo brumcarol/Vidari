@@ -1,0 +1,242 @@
+import { useState } from 'react'
+import { Info, Plus } from 'lucide-react'
+import { useNavigate, useSearch } from '@tanstack/react-router'
+import { pageByKey } from '@/config/navigation'
+import { useCollection, useUpdate } from '@/data/hooks'
+import { Button, EmptyState } from '@/design-system/components'
+import type { CalendarData } from '@/domain/calendar'
+import { HOBBY_STATUSES, type Hobby, type HobbyStatus } from '@/domain/entities'
+import { agoLabel, categoriesOf, coverOf, fmtMinutes, HOBBY_STATUS_LABELS, hobbyCounts, hobbyStatusPatch, minutesInMonth, photosInOrder } from '@/domain/hobbies'
+import { dayMonth, todayISO } from '@/lib/format'
+import { ForeignView } from '../catalog/ForeignView'
+import { allViewOptions, type AnyView } from '../catalog/options'
+import { PageHeader } from '../common/PageHeader'
+import { usePageViews, ViewsMenu, ViewTabs } from '../common/PageViews'
+import { StatStrip } from '../common/StatStrip'
+import { DrawButton } from '../draw/DrawDialog'
+import { Photo } from '../explore/PhotoField'
+import { FilterSelect, Poster } from '../watch/parts'
+import { HobbyDialog } from './HobbyDialog'
+import { HobbyPage } from './HobbyPage'
+
+type Show = 'todos' | HobbyStatus
+const IDS = ['cards', 'table', 'photos'] as const
+type HView = (typeof IDS)[number] | AnyView
+const OPTIONS = allViewOptions(IDS, { cards: 'foto de capa e o andamento', photos: 'todas as fotos do que você fez' })
+const isOwn = (v: HView) => (IDS as readonly string[]).includes(v)
+const DEFAULTS: HView[] = ['cards', 'table', 'photos']
+const EMPTY: never[] = []
+const NO_DATES: CalendarData = { events: EMPTY, eventLogs: EMPTY, tasks: EMPTY, taskLogs: EMPTY, routine: EMPTY, routineLogs: EMPTY, habits: EMPTY, habitLogs: EMPTY }
+const ORDER: Record<HobbyStatus, number> = { praticando: 0, quero: 1, pausado: 2 }
+
+export type HobbySearch = { h?: string }
+export const validateHobbySearch = (s: Record<string, unknown>): HobbySearch => ({ h: typeof s.h === 'string' ? s.h : undefined })
+
+/** Hobbies: contadores, cards, tabela e a galeria de fotos. Com ?h= abre a página do hobby. */
+export function HobbiesPage() {
+  const page = pageByKey('hobbies')!
+  const search = useSearch({ strict: false }) as HobbySearch
+  const navigate = useNavigate()
+  const today = todayISO()
+  const q = useCollection('hobbies')
+  const hobbies = q.data ?? EMPTY
+  const update = useUpdate('hobbies')
+  const [show, setShow] = useState<Show>('todos')
+  const [category, setCategory] = useState('')
+  const [creating, setCreating] = useState(false)
+  const views = usePageViews('hobbies', 'hobbies', OPTIONS, DEFAULTS)
+  const [picked, setPicked] = useState<HView | null>(null)
+  const view: HView = picked && views.enabled.includes(picked) ? picked : (views.enabled[0] ?? 'cards')
+  const go = (s: HobbySearch) => void navigate({ to: page.path, search: s })
+  const open = (h: Hobby) => go({ h: h.id })
+
+  if (search.h) {
+    const h = hobbies.find((x) => x.id === search.h)
+    if (h) return <HobbyPage hobby={h} onBack={() => go({})} />
+    if (!q.isLoading) return <Missing onBack={() => go({})} />
+  }
+
+  const c = hobbyCounts(hobbies)
+  const shown = hobbies
+    .filter((h) => show === 'todos' || h.status === show)
+    .filter((h) => !category || h.category?.trim() === category)
+    .sort((a, b) => ORDER[a.status] - ORDER[b.status] || (b.lastPracticed ?? '').localeCompare(a.lastPracticed ?? '') || b.position - a.position)
+  const STATS: { key: Show; n: number; label: string }[] = [
+    { key: 'todos', n: c.todos, label: 'Todos' },
+    { key: 'quero', n: c.quero, label: 'Quero aprender' },
+    { key: 'praticando', n: c.praticando, label: 'Praticando' },
+    { key: 'pausado', n: c.pausado, label: 'Pausados' },
+  ]
+  const setStatus = (h: Hobby, s: HobbyStatus) => update.mutate({ id: h.id, patch: hobbyStatusPatch(h, s, today) })
+  const cats = categoriesOf(hobbies)
+
+  return (
+    <>
+      <PageHeader page={page} />
+      <div className="mx-auto flex max-w-[1240px] flex-col gap-5 px-4 pb-48 pt-6 tablet:px-8 tablet:pb-36">
+        <StatStrip label="Contadores" buttons items={STATS.map((st) => ({ key: st.key, label: st.label, value: st.n, pct: c.todos ? (st.n / c.todos) * 100 : 0, pressed: show === st.key, onClick: () => setShow(st.key) }))} />
+
+        <div className="page-toolbar">
+          <ViewTabs label="Visualização dos hobbies" options={OPTIONS} enabled={views.enabled} value={view} onChange={setPicked} />
+          <div className="ml-auto flex flex-wrap items-center gap-2">
+            <ViewsMenu pageLabel="Hobbies" options={OPTIONS} enabled={views.enabled} onToggle={views.toggle} />
+            <DrawButton kind="hobby" />
+            <Button size="sm" onClick={() => setCreating(true)}>
+              <Plus /> Novo hobby
+            </Button>
+          </div>
+        </div>
+        {cats.length > 0 && (
+          <div className="flex flex-wrap items-center gap-3">
+            <FilterSelect label="Categoria" value={category} onChange={setCategory} options={cats.map((x) => ({ value: x, label: x }))} />
+          </div>
+        )}
+
+        {!isOwn(view) ? (
+          <>
+            <p className="foreign-note" role="note">
+              <Info aria-hidden="true" />
+              <span>Os hobbies não ficam no Calendário, então esta visualização fica vazia aqui. Para ver os hobbies, use Cards, Tabela ou Galeria de fotos.</span>
+            </p>
+            <ForeignView key={view} id={view} data={NO_DATES} today={today} options={views.optionsOf(view)} setOptions={(p) => views.setOptions(view, p)} />
+          </>
+        ) : q.isLoading ? (
+          <p className="m-0 text-sm text-muted">Carregando…</p>
+        ) : shown.length === 0 ? (
+          <div className="card">
+            <EmptyState title={hobbies.length ? 'Nada aqui com este filtro' : 'Nenhum hobby ainda'}>
+              <p className="m-0">Guarde os hobbies que você pratica e os que quer aprender, com descrição, materiais, links, um diário dos dias de prática e as fotos do que você fez.</p>
+              <Button className="mt-3" onClick={() => setCreating(true)}>
+                Adicionar hobby
+              </Button>
+            </EmptyState>
+          </div>
+        ) : view === 'cards' ? (
+          <div className="hobby-cards">
+            {shown.map((h) => (
+              <HobbyCard key={h.id} h={h} today={today} onOpen={() => open(h)} />
+            ))}
+          </div>
+        ) : view === 'photos' ? (
+          <Gallery hobbies={shown} onOpen={open} />
+        ) : (
+          <section className="card min-w-0">
+            <div className="overflow-x-auto">
+              <table className="pend-table">
+                <thead>
+                  <tr>
+                    <th scope="col">Hobby</th>
+                    <th scope="col">Categoria</th>
+                    <th scope="col">Status</th>
+                    <th scope="col">Desde</th>
+                    <th scope="col">Última vez</th>
+                    <th scope="col">Este mês</th>
+                    <th scope="col">Fotos</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {shown.map((h) => {
+                    const m = minutesInMonth(h.journal, today.slice(0, 7))
+                    return (
+                      <tr key={h.id}>
+                        <td>
+                          <button type="button" className="pend-title text-left" onClick={() => open(h)}>
+                            {h.name}
+                          </button>
+                        </td>
+                        <td>{h.category ?? '—'}</td>
+                        <td>
+                          <select className="cell-select" aria-label={`Status de ${h.name}`} value={h.status} onChange={(e) => setStatus(h, e.target.value as HobbyStatus)}>
+                            {HOBBY_STATUSES.map((s) => (
+                              <option key={s} value={s}>
+                                {HOBBY_STATUS_LABELS[s]}
+                              </option>
+                            ))}
+                          </select>
+                        </td>
+                        <td>{h.startedOn ? dayMonth(h.startedOn) + '/' + h.startedOn.slice(2, 4) : '—'}</td>
+                        <td>{agoLabel(h.lastPracticed, today) ?? '—'}</td>
+                        <td>{m ? fmtMinutes(m) : '—'}</td>
+                        <td>{h.photos.length || '—'}</td>
+                      </tr>
+                    )
+                  })}
+                </tbody>
+              </table>
+            </div>
+          </section>
+        )}
+      </div>
+      <HobbyDialog hobby={null} open={creating} onOpenChange={setCreating} onCreated={(id) => go({ h: id })} />
+    </>
+  )
+}
+
+function HobbyCard({ h, today, onOpen }: { h: Hobby; today: string; onOpen: () => void }) {
+  const ago = agoLabel(h.lastPracticed, today)
+  const m = minutesInMonth(h.journal, today.slice(0, 7))
+  const extra = [h.photos.length ? `${h.photos.length} ${h.photos.length === 1 ? 'foto' : 'fotos'}` : null, m ? `${fmtMinutes(m)} este mês` : null].filter(Boolean)
+  return (
+    <article className="hobby-card" aria-label={h.name}>
+      <button type="button" className="hobby-card-cover" onClick={onOpen} aria-label={`Abrir ${h.name}`}>
+        <Poster src={coverOf(h)} title={h.name} className="poster-fill" />
+      </button>
+      <div className="flex min-w-0 flex-col gap-1 p-3.5">
+        <button type="button" className="goal-card-title text-left" onClick={onOpen}>
+          {h.name}
+        </button>
+        {h.category && <span className="text-xs text-muted">{h.category}</span>}
+        <span className="flex flex-wrap items-center gap-1.5">
+          <span className={`tag hobby-tag is-${h.status}`}>{HOBBY_STATUS_LABELS[h.status]}</span>
+          {h.status === 'praticando' && ago && <span className="text-xs text-muted">última vez {ago}</span>}
+        </span>
+        {extra.length > 0 && <span className="text-xs text-muted">{extra.join(' · ')}</span>}
+        {h.status === 'quero' && h.materials && <span className="line-clamp-2 text-xs text-muted">materiais: {h.materials}</span>}
+      </div>
+    </article>
+  )
+}
+
+/** Todas as fotos do que ela fez, da mais nova para a mais antiga. */
+function Gallery({ hobbies, onOpen }: { hobbies: Hobby[]; onOpen: (h: Hobby) => void }) {
+  const all = hobbies.flatMap((h) => photosInOrder(h.photos).map((p) => ({ h, p }))).sort((a, b) => (b.p.date ?? '').localeCompare(a.p.date ?? ''))
+  if (!all.length)
+    return (
+      <div className="card">
+        <EmptyState title="Nenhuma foto ainda">
+          <p className="m-0">Abra um hobby e use “+ foto” em “Fotos do que você fez”. Todas as fotos aparecem aqui juntas.</p>
+        </EmptyState>
+      </div>
+    )
+  return (
+    <ul className="hobby-gallery" aria-label="Galeria de fotos dos hobbies">
+      {all.map(({ h, p }) => (
+        <li key={h.id + p.id}>
+          <button type="button" className="hobby-photo" onClick={() => onOpen(h)} aria-label={`${h.name}${p.date ? `, ${dayMonth(p.date)}` : ''}${p.caption ? `: ${p.caption}` : ''}`}>
+            <Photo src={p.ref} alt="" />
+            <span className="hobby-photo-cap">
+              <b>{h.name}</b>
+              {p.date ? ` · ${dayMonth(p.date)}` : ''}
+              {p.caption ? ` · ${p.caption}` : ''}
+            </span>
+          </button>
+        </li>
+      ))}
+    </ul>
+  )
+}
+
+function Missing({ onBack }: { onBack: () => void }) {
+  return (
+    <div className="mx-auto max-w-xl px-4 py-16">
+      <div className="card">
+        <EmptyState title="Este hobby não existe mais">
+          <p className="m-0">Ele pode ter sido excluído (fica na Lixeira por 30 dias).</p>
+          <Button className="mt-3" onClick={onBack}>
+            Voltar
+          </Button>
+        </EmptyState>
+      </div>
+    </div>
+  )
+}

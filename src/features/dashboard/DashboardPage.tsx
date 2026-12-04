@@ -17,6 +17,7 @@ import { useRoutineForDay, useSpiritualForDay } from '@/domain/day'
 import { useDashboardLayout } from './useDashboardLayout'
 import type { WidgetPlacement, WidgetSize } from './types'
 import { sizeOf } from './useDashboardLayout'
+import { DrawButton } from '../draw/DrawDialog'
 
 const SPAN: Record<WidgetSize, string> = {
   half: 'desktop:col-span-3',
@@ -79,6 +80,7 @@ export function DashboardPage() {
             </button>
             <Candle onClick={() => setConnecting(true)} lit={litToday} />
             <div className="ml-auto flex flex-wrap gap-2">
+              <DrawButton variant="secondary" />
               <Button size="sm" variant="secondary" onClick={() => setEditing(true)}>
                 <LayoutGrid /> Organizar blocos
               </Button>

@@ -111,4 +111,10 @@ export const PAGE_HELP: Record<string, HelpTip[]> = {
     { title: 'A escrita guiada', text: 'Abre em 5 passos de perguntinhas, com perguntas de livro (escrita, ritmo, trecho favorito). Salva sozinha.' },
     { title: 'Escritas', text: 'As avaliações prontas, com filtros de nota, ano e gênero, e a busca dentro do texto.' },
   ],
+  hobbies: [
+    { title: 'Contadores', text: 'Os números do topo também filtram: Todos, Quero aprender, Praticando e Pausados.' },
+    { title: 'Visualizações', text: 'Cards (com a foto de capa), Tabela e Galeria de fotos (tudo o que você fez, junto).' },
+    { title: 'Página do hobby', text: 'Toque no hobby: diário dos dias de prática, materiais, wishlist, links para aprender, horário no Calendário e as fotos do que você fez, com data e legenda.' },
+    { title: '✦ Sortear', text: 'Não sabe o que praticar? O Sorteio tira uma carta entre os seus hobbies. “Bora!” passa para Praticando.' },
+  ],
 }

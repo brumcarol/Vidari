@@ -186,7 +186,7 @@ export type RoutineBlock = z.infer<typeof routineBlockSchema>
  * e tarefas da Rotina da casa feitas. `per`: no prazo todo, por semana ou por mês.
  * (Livros, filmes/séries e lugares entram quando essas páginas existirem.)
  */
-export const GOAL_MEASURE_KINDS = ['manual', 'habito', 'rotina', 'tarefas', 'casa', 'livros', 'filmes', 'series', 'lugares'] as const
+export const GOAL_MEASURE_KINDS = ['manual', 'habito', 'rotina', 'tarefas', 'casa', 'livros', 'filmes', 'series', 'lugares', 'hobby'] as const
 export type GoalMeasureKind = (typeof GOAL_MEASURE_KINDS)[number]
 export const GOAL_PERIODS = ['total', 'semana', 'mes'] as const
 export type GoalPeriod = (typeof GOAL_PERIODS)[number]
@@ -635,3 +635,40 @@ export const shelfItemSchema = baseSchema.extend({
   data: z.record(z.string(), z.unknown()).default({}),
 })
 export type ShelfItem = z.infer<typeof shelfItemSchema>
+
+/* ---------- Hobbies ---------- */
+export const HOBBY_STATUSES = ['quero', 'praticando', 'pausado'] as const
+export type HobbyStatus = (typeof HOBBY_STATUSES)[number]
+/** Foto do que ela fez: a referência da imagem, a data e uma legenda. */
+export const hobbyPhotoSchema = z.object({ id: z.string().min(1).max(40), ref: z.string().max(2000), date: isoDate.nullable().optional(), caption: z.string().max(300).optional() })
+export type HobbyPhoto = z.infer<typeof hobbyPhotoSchema>
+/** Um dia de prática no diário: tempo (minutos) e uma notinha. */
+export const hobbyLogSchema = z.object({ id: z.string().min(1).max(40), date: isoDate, minutes: z.number().int().min(0).max(1440).nullable().optional(), note: z.string().max(2000).optional() })
+export type HobbyLog = z.infer<typeof hobbyLogSchema>
+/** Link para aprender (curso, vídeo…) ou a prática marcada no Calendário (`agenda`, com o id do compromisso). */
+export const hobbyLinkSchema = z.object({ id: z.string().min(1).max(40), kind: z.enum(['aprender', 'agenda']).catch('aprender'), label: z.string().max(120).default(''), url: z.string().max(2000).default(''), eventId: z.string().uuid().nullable().optional() })
+export type HobbyLink = z.infer<typeof hobbyLinkSchema>
+export const hobbySchema = baseSchema.extend({
+  name: z.string().min(1).max(120),
+  category: z.string().max(80).nullable().optional(),
+  pillar: pillarKey.nullable().optional(),
+  status: z.enum(HOBBY_STATUSES),
+  /** capa: "midia:<caminho>", data URL (modo local) ou link */
+  cover: z.string().max(2000).nullable().optional(),
+  description: z.string().max(4000).nullable().optional(),
+  materials: z.string().max(4000).nullable().optional(),
+  links: z.array(hobbyLinkSchema).default([]),
+  photos: z.array(hobbyPhotoSchema).default([]),
+  journal: z.array(hobbyLogSchema).default([]),
+  startedOn: isoDate.nullable().optional(),
+  lastPracticed: isoDate.nullable().optional(),
+  rating: z.number().min(0).max(5).nullable().optional(),
+  position: z.number().default(0),
+})
+export type Hobby = z.infer<typeof hobbySchema>
+
+/* ---------- Sorteio ---------- */
+export const DRAW_TARGETS = ['filme', 'serie', 'livro', 'hobby'] as const
+export type DrawTarget = (typeof DRAW_TARGETS)[number]
+export const drawSchema = baseSchema.extend({ targetType: z.enum(DRAW_TARGETS), targetId: z.string().uuid(), accepted: z.boolean().default(false) })
+export type Draw = z.infer<typeof drawSchema>

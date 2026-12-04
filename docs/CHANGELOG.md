@@ -240,3 +240,11 @@ Prévia aprovada: https://claude.ai/artifact/AFiKys3f7mXatiYcrmUHpQ (com os ajus
 - Correção no site publicado: as fotos guardadas no Supabase e as imagens por link eram bloqueadas pela regra de segurança do site (só mostrava imagens do próprio site). Agora as imagens https aparecem, e a busca de livros pode falar com o Google Livros e o Open Library.
 - Banco: nenhuma migração nova (as tabelas `books` e `shelf_items` foram criadas na D59).
 - Testes: 262 unitários/integração + 177 ponta a ponta nos 3 tamanhos.
+
+## Próximas páginas — Parte 6: Hobbies + botão de Sorteio ✔ (prévia aprovada: https://claude.ai/artifact/1eQDvYjFRyPvm5iRZU6qqp)
+- Hobbies (no menu, em Interesses e descobertas): contadores que filtram (Todos, Quero aprender, Praticando, Pausados), visualizações Cards (foto de capa, categoria, status, última vez, fotos e horas do mês), Tabela (status muda ali mesmo) e Galeria de fotos (todas as fotos juntas), filtro de Categoria e as outras visualizações do app.
+- Página do hobby: status, pilar, descrição, "desde", última vez, horas do mês; Diário (dia, minutos e nota; anotar passa para Praticando), Materiais, Wishlist do hobby (com check de comprado; vai também para a Wishlist), Aprender (links), Na rotina ("Pôr no Calendário", com repetir toda semana) e Fotos do que você fez (data e legenda, em ordem, uma vira a capa).
+- Sorteio: botão "✦ Sortear" na página principal (abre em Geral) e pequenininho em Filmes, Séries, Livros e Hobbies (já com o tipo). Janelinha com baralho de cartas: escolher entre Geral, Filme, Série, Livro ou Hobby; filtros "Só o que está em Quero", Gênero, Tempo do filme e Plataforma. "Bora!" passa para Assistindo, Lendo ou Praticando; "Pôr no Calendário"; "Abrir a página"; "Sortear de novo" tira a carta da rodada. Os últimos sorteios ficam guardados.
+- Metas: novo "Dias praticando um hobby", que conta sozinho pelo diário do hobby; a meta aparece na página do hobby.
+- Banco: nenhuma migração nova (as tabelas `hobbies` e `draws` foram criadas na D59).
+- Testes: 270 unitários/integração + 186 ponta a ponta nos 3 tamanhos.

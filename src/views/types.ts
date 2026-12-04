@@ -44,6 +44,8 @@ export type ViewTypeId =
   // Biblioteca
   | 'covers'
   | 'byyear'
+  // Hobbies
+  | 'photos'
 
 export type FilterOperator = 'eq' | 'neq' | 'in' | 'contains' | 'empty' | 'notEmpty' | 'before' | 'after'
 

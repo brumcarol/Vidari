@@ -39,6 +39,14 @@ describe('Metas: período e contagem automática', () => {
     expect(sourceLabel(goal({ measure: { kind: 'livros' } }))).toBe('ligada à Biblioteca')
     expect(describeMeasure(goal({ measure: { kind: 'livros', per: 'mes' } }), more)).toBe('conta sozinho: livros marcados como lidos (por mês)')
   })
+  it('dias praticando um hobby: um por dia anotado no diário, dentro do período', () => {
+    const h = { id: '00000000-0000-4000-8000-000000000001', name: 'Desenho', journal: [{ id: 'a', date: '2026-12-02' }, { id: 'b', date: '2026-12-02' }, { id: 'c', date: '2026-12-03' }, { id: 'd', date: '2026-11-20' }] }
+    const more: GoalSources = { ...src, hobbies: [h] as never }
+    expect(autoCount(goal({ measure: { kind: 'hobby', refId: h.id, per: 'mes' } }), more, today)).toBe(2)
+    expect(autoCount(goal({ measure: { kind: 'hobby', refId: h.id }, startDate: '2026-11-01' }), more, today)).toBe(3)
+    expect(describeMeasure(goal({ measure: { kind: 'hobby', refId: h.id } }), more)).toBe('conta sozinho: dias praticando Desenho')
+    expect(sourceLabel(goal({ measure: { kind: 'hobby' } }))).toBe('ligada a Hobbies')
+  })
   it('semana, mês ou do início ao prazo', () => {
     expect(goalRange(goal({ measure: { kind: 'habito', per: 'semana' } }), today)).toEqual({ from: '2026-11-29', to: '2026-12-05' })
     expect(goalRange(goal({ measure: { kind: 'habito', per: 'mes' } }), today)).toEqual({ from: '2026-12-01', to: '2026-12-31' })

@@ -1426,3 +1426,52 @@ button.review-row:hover { background: color-mix(in srgb, var(--v-brand) 7%, var(
 .spine.is-lying.is-hard::after { top: 0; bottom: 0; left: 10px; right: 10px; border: 0; border-left: 3px double #d9b25d99; border-right: 3px double #d9b25d99; }
 .spine.has-photo { padding: 0; }
 .spine-photo { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+
+/* ---------- Hobbies e Sorteio (Parte 6) ---------- */
+.hobby-cards { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fill, minmax(13.5rem, 1fr)); }
+.hobby-card { display: flex; flex-direction: column; overflow: hidden; border-radius: 18px; background: var(--v-surface); box-shadow: 0 1px 2px color-mix(in srgb, var(--v-ink) 6%, transparent), 0 8px 28px -12px color-mix(in srgb, var(--v-ink) 14%, transparent); }
+.hobby-card-cover { display: block; width: 100%; padding: 0; border: 0; background: transparent; cursor: pointer; }
+.hobby-card-cover .poster { aspect-ratio: 16 / 10; border-radius: 0; box-shadow: none; }
+.hobby-card-cover .poster-name { padding: .7rem .8rem; font-size: 1.15rem; }
+.hobby-poster { aspect-ratio: 1 / 1; }
+.hobby-tag.is-praticando { background: color-mix(in srgb, var(--v-brand) 14%, var(--v-surface)); color: color-mix(in srgb, var(--v-brand) 80%, var(--v-ink)); }
+.hobby-tag.is-pausado { background: var(--v-surface-2); color: var(--v-muted); }
+.hobby-log-form { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem; }
+.hobby-photos, .hobby-gallery { list-style: none; margin: 0; padding: 0; display: grid; gap: .6rem; grid-template-columns: repeat(auto-fill, minmax(6.5rem, 1fr)); }
+.hobby-gallery { gap: .9rem; grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr)); }
+.hobby-photo { position: relative; display: block; width: 100%; aspect-ratio: 1 / 1; padding: 0; border: 0; border-radius: 12px; overflow: hidden; cursor: pointer; background: var(--v-surface-2); color: #fff; font: inherit; }
+.hobby-photo img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transition: transform .25s ease; }
+.hobby-photo:hover img { transform: scale(1.04); }
+.hobby-photo.is-cover { box-shadow: 0 0 0 2px var(--v-brand); }
+.hobby-photo-cap { position: absolute; inset: auto 0 0 0; padding: 1.2rem .5rem .4rem; text-align: left; font-size: .6875rem; font-weight: 600; line-height: 1.25; background: linear-gradient(transparent, #0009); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hobby-photo-cap:empty { display: none; }
+.hobby-photo-add { width: 100%; height: auto; aspect-ratio: 1 / 1; }
+.hobby-photo-big { display: block; width: 100%; max-height: 55vh; object-fit: contain; border-radius: 12px; background: var(--v-surface-2); }
+
+.draw-btn svg { color: var(--v-ornament); }
+.draw-check { display: inline-flex; align-items: center; gap: .35rem; cursor: pointer; }
+.draw-check input { accent-color: var(--v-brand); margin: 0; }
+.draw-table { display: flex; flex-wrap: wrap; align-items: center; gap: 1.25rem; padding: 1rem; border-radius: 18px; background: radial-gradient(120% 120% at 20% 0%, color-mix(in srgb, var(--v-brand) 10%, var(--v-surface)), var(--v-surface-2)); }
+.draw-deck { position: relative; flex: none; width: 6.5rem; aspect-ratio: 2 / 3; }
+.draw-deck span { position: absolute; inset: 0; border-radius: 12px; border: 3px solid #f2d27a; background: linear-gradient(160deg, #6d3b82, #2e1438); box-shadow: 0 10px 24px -12px #231a3399; }
+.draw-deck span::after { content: '✦'; position: absolute; inset: 0; display: grid; place-items: center; color: #f2d27a; font-size: 1.6rem; }
+.draw-deck span:nth-child(1) { transform: rotate(-7deg) translate(-6px, 2px); }
+.draw-deck span:nth-child(2) { transform: rotate(5deg) translate(5px, 1px); }
+.draw-deck.is-shuffling span:nth-child(1) { animation: draw-shuffle-a .65s ease-in-out; }
+.draw-deck.is-shuffling span:nth-child(2) { animation: draw-shuffle-b .65s ease-in-out; }
+.draw-deck.is-shuffling span:nth-child(3) { animation: draw-shuffle-c .65s ease-in-out; }
+@keyframes draw-shuffle-a { 0%, 100% { transform: rotate(-7deg) translate(-6px, 2px); } 30% { transform: rotate(-18deg) translate(-38px, -6px); } 60% { transform: rotate(4deg) translate(10px, 0); } }
+@keyframes draw-shuffle-b { 0%, 100% { transform: rotate(5deg) translate(5px, 1px); } 30% { transform: rotate(16deg) translate(36px, -4px); } 60% { transform: rotate(-6deg) translate(-12px, 0); } }
+@keyframes draw-shuffle-c { 0%, 100% { transform: none; } 50% { transform: translateY(-14px) rotate(2deg); } }
+.draw-result { flex: 1 1 16rem; min-width: 0; }
+.draw-card { display: flex; gap: .9rem; align-items: flex-start; animation: draw-flip .45s ease-out; }
+.draw-card-art { width: 5.5rem; border-radius: 10px; box-shadow: 0 0 0 3px #f2d27a, 0 12px 24px -12px #231a3399; }
+.draw-card-title { font: 600 1.35rem/1.1 var(--font-display); overflow-wrap: anywhere; }
+@keyframes draw-flip { from { opacity: 0; transform: perspective(600px) rotateY(70deg); } to { opacity: 1; transform: none; } }
+.draw-go { background: linear-gradient(135deg, #c96aa0, #9c3570 60%, #7a1f52); color: #fff; border: 0; }
+@media (prefers-reduced-motion: reduce) { .draw-deck span, .draw-card { animation: none !important; } }
+.draw-card-art .poster-name { font-size: .75rem; hyphens: none; }
+@media (max-width: 40rem) { .draw-table.has-card .draw-deck { display: none; } .draw-table { padding: .85rem; } }
+.hobby-log-form input[type='date'] { width: 9.75rem; flex: none; }
+.hobby-log-form input[inputmode='numeric'] { width: 4.75rem; flex: none; }
+.hobby-log-form input[aria-label='Nota da prática'] { flex: 1 1 10rem; }

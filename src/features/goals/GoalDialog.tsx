@@ -23,6 +23,7 @@ const KIND_OPTIONS: { value: Exclude<GoalMeasureKind, 'manual'>; label: string }
   { value: 'filmes', label: 'Filmes finalizados' },
   { value: 'series', label: 'Séries finalizadas' },
   { value: 'lugares', label: 'Lugares visitados' },
+  { value: 'hobby', label: 'Dias praticando um hobby' },
 ]
 const PER_OPTIONS: { value: GoalPeriod; label: string }[] = [
   { value: 'total', label: 'Até o prazo' },
@@ -77,10 +78,12 @@ function Form({ goal, src, projects, onDone, onOpenProject, onNewProject }: { go
         ? src.routine.filter((b) => !b.onlyDate && !b.houseTaskId).map((b) => ({ value: b.id, label: b.title }))
         : kind === 'casa'
           ? [{ value: '', label: 'Todas as tarefas da casa' }, ...src.houseTasks.map((t) => ({ value: t.id, label: t.title }))]
-          : []
+          : kind === 'hobby'
+            ? (src.hobbies ?? []).map((h) => ({ value: h.id, label: h.name }))
+            : []
 
   const buildMeasure = (): GoalMeasure =>
-    auto === 'manual' ? { kind: 'manual' } : { kind, refId: kind === 'habito' || kind === 'rotina' || kind === 'casa' ? refId || null : null, area: kind === 'tarefas' ? area || null : null, per }
+    auto === 'manual' ? { kind: 'manual' } : { kind, refId: kind === 'habito' || kind === 'rotina' || kind === 'casa' || kind === 'hobby' ? refId || null : null, area: kind === 'tarefas' ? area || null : null, per }
 
   const submit = (e: React.FormEvent) => {
     e.preventDefault()
@@ -90,7 +93,7 @@ function Form({ goal, src, projects, onDone, onOpenProject, onNewProject }: { go
     const cur = num(current)
     if (Number.isNaN(tg) || (tg !== null && tg <= 0)) return setError('A meta precisa ser um número maior que zero, ex.: 12.')
     if (Number.isNaN(cur)) return setError('O valor atual precisa ser um número.')
-    if (auto === 'auto' && (kind === 'habito' || kind === 'rotina') && !refId) return setError(kind === 'habito' ? 'Escolha o hábito.' : 'Escolha a atividade da rotina.')
+    if (auto === 'auto' && (kind === 'habito' || kind === 'rotina' || kind === 'hobby') && !refId) return setError(kind === 'habito' ? 'Escolha o hábito.' : kind === 'hobby' ? 'Escolha o hobby.' : 'Escolha a atividade da rotina.')
     if (start && due && due < start) return setError('O prazo precisa ser depois do início.')
     const data = {
       title: t,
@@ -140,7 +143,7 @@ function Form({ goal, src, projects, onDone, onOpenProject, onNewProject }: { go
             {kind === 'tarefas' ? (
               <SelectField label="De qual página" value={area} onChange={(e) => setArea(e.target.value)} options={[{ value: '', label: 'Todas as páginas' }, ...AREAS.map((a) => ({ value: a, label: AREA_LABELS[a] }))]} />
             ) : kind === 'livros' || kind === 'filmes' || kind === 'series' || kind === 'lugares' ? null : (
-              <SelectField label={kind === 'habito' ? 'Hábito' : kind === 'rotina' ? 'Atividade da rotina' : 'Tarefa da casa'} value={refId} onChange={(e) => setRefId(e.target.value)} options={[...(kind === 'casa' ? [] : [{ value: '', label: 'Escolha…' }]), ...refOptions]} />
+              <SelectField label={kind === 'habito' ? 'Hábito' : kind === 'rotina' ? 'Atividade da rotina' : kind === 'hobby' ? 'Hobby' : 'Tarefa da casa'} value={refId} onChange={(e) => setRefId(e.target.value)} options={[...(kind === 'casa' ? [] : [{ value: '', label: 'Escolha…' }]), ...refOptions]} />
             )}
             <div className="field">
               <span className="field-label">Conta</span>

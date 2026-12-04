@@ -1,5 +1,6 @@
 import {
   BookImage,
+  Images,
   Blocks,
   DoorOpen,
   LayoutDashboard,
@@ -70,6 +71,7 @@ export const CATALOG: Record<ViewTypeId, Omit<ViewOption, 'id'>> = {
   cities: { label: 'Por cidade', icon: MapPinned },
   covers: { label: 'Capas', icon: BookImage },
   byyear: { label: 'Por ano', icon: CalendarFold, hint: 'os lidos de cada ano' },
+  photos: { label: 'Galeria de fotos', icon: Images },
   diary: { label: 'Diário' },
   dashboard: { label: 'Painel' },
   history: { label: 'Histórico' },

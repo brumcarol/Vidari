@@ -9,6 +9,7 @@ import { BOOK_MEDIA, BOOK_STATUSES, type Book, type BookStatus, type Genre } fro
 import { BOOK_MEDIA_LABELS, BOOK_STATUS_LABELS, bookCounts, bookStatusPatch, pagesADay, readingPct } from '@/domain/books'
 import { familyIds, genrePair, topGenres } from '@/domain/genres'
 import { dayMonth, todayISO } from '@/lib/format'
+import { DrawButton } from '../draw/DrawDialog'
 import { PageHeader } from '../common/PageHeader'
 import { StatStrip } from '../common/StatStrip'
 import { ForeignView } from '../catalog/ForeignView'
@@ -97,6 +98,7 @@ export function BooksPage() {
           <ViewTabs label="Visualização dos livros" options={OPTIONS} enabled={views.enabled} value={view} onChange={setPicked} />
           <div className="ml-auto flex flex-wrap items-center gap-2">
             <ViewsMenu pageLabel="Livros" options={OPTIONS} enabled={views.enabled} onToggle={views.toggle} />
+            <DrawButton kind="livro" />
             <Button size="sm" onClick={() => setCreating(true)}>
               <Plus /> Novo livro
             </Button>
