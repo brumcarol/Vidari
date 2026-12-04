@@ -149,8 +149,9 @@ Anotados como ela pediu. Cada página: prévia visual → aprovação → implem
 
 ## Melhorias 4 — pedidos de 04/12/2026 (prévia: https://claude.ai/artifact/JaH6phVU7PJm72GFtR66Hs)
 - ✔ Ícones: muitos mais, com busca e grupos, e 12 desenhados para o VIDARI.
-- ✔ Aparência por partes (ela aprovou). Falta: o "Personalizar" da página principal no mesmo jeito (vai junto com a grade).
+- ✔ Aparência por partes (ela aprovou).
 - ✔ Editar e excluir ambientes (e favoritar, criar do zero, trazer de volta).
 - ✔ Ouvir › Música (Resumo, Músicas, Álbuns, Playlists) e Ouvir › Sons (Sons, Ambientes, Frequências).
 - ✔ Sons novos em mais categorias (praia, bruxaria, macumba, pombagira, escola, restaurantes, cidade, templo…) e ambientes novos.
-- AGUARDANDO A APROVAÇÃO DA PRÉVIA v2: página principal em grade (3 colunas; largura 1, 1,5, 2 ou 3; altura 1 a 3; mover e redimensionar só com "Editar página" ligado), blocos de todas as páginas (e das futuras) com o color code e checkbox que some ao concluir, contadores nos estilos Pílulas, Cartões (número em Manrope), Cores das páginas, Com a semana e Mistura (troca em Personalizar), botões flutuantes, layouts (Manhã/Noite/Domingo) e o Personalizar novo.
+- ✔ Barra de rolagem fina (uma linha de 4 px).
+- ✔ PRÉVIA v3 APROVADA ("perfeito", https://claude.ai/artifact/4hAQCxDSNwUmmau3bDCuga): pílulas na largura toda, Mistura sem gráfico, 15 jeitos de números, Personalizar com abas Blocos/Números/Botões/Layouts/Aparência, botão redondo dividido (engrenagem = Personalizar, lápis = Editar página) e Pilares em mini blocos grandes. Feito: página principal em grade (3 colunas; largura 1, 1,5, 2 ou 3; altura 1 a 3; mover e redimensionar só com "Editar página" ligado), blocos de todas as páginas (e das futuras) com o color code e checkbox que some ao concluir, contadores nos 15 jeitos, até 4 botões redondos, layouts (Manhã/Noite/Domingo) e o Personalizar novo.
