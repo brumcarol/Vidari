@@ -107,7 +107,7 @@ test('menu: grupos recolhem e lembram, Espiritualidade tem subpáginas em constr
 test('trocar o ícone e o ornamento de uma página', async ({ page }, info) => {
   await page.goto('/configuracoes?secao=aparencia&pagina=casa')
   await page.getByRole('tab', { name: 'Ícones e cores' }).click()
-  await page.getByRole('button', { name: 'Trocar o ícone e a cor de Casa' }).click()
+  await page.getByRole('button', { name: 'Trocar o ícone e a cor de Casa', exact: true }).click()
   await page.getByRole('dialog').getByRole('button', { name: 'Gato' }).click()
   await expect(page.getByRole('dialog')).toHaveCount(0)
   await page.getByRole('tab', { name: 'Ornamentos' }).click()

@@ -1,0 +1,69 @@
+import { describe, expect, it } from 'vitest'
+import type { HouseTask, RoutineBlock, RoutineLog } from './entities'
+import { calendarItemsOn } from './calendar'
+import { describeWhen, houseCount, houseItemsOn, houseLate, lateLabel, periodOfTask, routineFieldsOf } from './house'
+
+const id = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`
+const stamp = { createdAt: '2026-12-01T00:00:00Z', updatedAt: '2026-12-01T00:00:00Z' }
+const task = (n: number, p: Partial<HouseTask>): HouseTask => ({ id: id(n), title: `Tarefa ${n}`, frequency: 'semanal', weekdays: [], monthDays: [], steps: [], products: [], position: n, ...stamp, ...p })
+const block = (t: HouseTask, n: number): RoutineBlock => ({ id: id(100 + n), ...routineFieldsOf(t), spiritual: false, pillar: null, exdates: [], position: n, ...stamp }) as RoutineBlock
+const log = (b: RoutineBlock, date: string, n: number): RoutineLog => ({ id: id(200 + n), routineBlockId: b.id, date, done: true, ...stamp })
+
+describe('Casa: o "quando" de cada tarefa', () => {
+  it('descreve todo dia (horário ou período), toda semana e todo mês', () => {
+    expect(describeWhen(task(1, { frequency: 'diario', timeOfDay: '20:00' }))).toBe('todo dia · 20:00')
+    expect(describeWhen(task(1, { frequency: 'diario', period: 'manha' }))).toBe('todo dia · manhã')
+    expect(describeWhen(task(1, { frequency: 'semanal', weekdays: [4] }))).toBe('toda quinta')
+    expect(describeWhen(task(1, { frequency: 'semanal', weekdays: [1, 4] }))).toBe('seg e qui')
+    expect(describeWhen(task(1, { frequency: 'mensal', monthDays: [10] }))).toBe('todo dia 10')
+    expect(describeWhen(task(1, { frequency: 'mensal', monthDays: [25, 10] }))).toBe('dias 10 e 25')
+  })
+  it('o período vem do horário, ou do escolhido', () => {
+    expect(periodOfTask({ timeOfDay: '20:00', period: 'manha' })).toBe('noite')
+    expect(periodOfTask({ timeOfDay: null, period: 'tarde' })).toBe('tarde')
+  })
+  it('na rotina, vira atividade com o mesmo dia, horário e passos (sem dia = 1 vez no período)', () => {
+    const t = task(1, { frequency: 'semanal', weekdays: [4], timeOfDay: '10:00', minutes: 25, steps: [{ id: 'a', title: 'Grades de molho' }, { id: 'b', title: ' ' }] })
+    const f = routineFieldsOf(t)
+    expect(f).toMatchObject({ frequency: 'semanal', weekdays: [4], startTime: '10:00', endTime: '10:25', houseTaskId: t.id, target: null })
+    expect(f.steps).toEqual([{ id: 'a', title: 'Grades de molho' }])
+    expect(routineFieldsOf(task(2, { frequency: 'mensal' })).target).toBe(1)
+  })
+})
+
+describe('Casa: dia, atrasadas e contagem', () => {
+  const louca = task(1, { frequency: 'diario', period: 'noite', roomId: id(900) })
+  const fogao = task(2, { frequency: 'semanal', weekdays: [4], roomId: id(900) }) // quinta
+  const banheiro = task(3, { frequency: 'semanal', weekdays: [2] }) // terça
+  const livre = task(4, { frequency: 'semanal' }) // 1 vez na semana, sem dia
+  const fora = task(5, { frequency: 'diario' }) // não está na rotina
+  const tasks = [louca, fogao, banheiro, livre, fora]
+  const blocks = [block(louca, 1), block(fogao, 2), block(banheiro, 3), block(livre, 4)]
+
+  it('o dia mostra só o que está na rotina e cai naquele dia', () => {
+    const qui = houseItemsOn(tasks, blocks, [], '2026-12-03').map((i) => i.task.title)
+    expect(qui).toEqual(['Tarefa 1', 'Tarefa 2'])
+    // a "1 vez na semana" entra na Diária até ser feita
+    expect(houseItemsOn(tasks, blocks, [], '2026-12-03', true).map((i) => i.task.title)).toContain('Tarefa 4')
+    expect(houseItemsOn(tasks, blocks, [log(blocks[3]!, '2026-12-01', 1)], '2026-12-03', true).map((i) => i.task.title)).not.toContain('Tarefa 4')
+  })
+  it('atrasada: passou o dia na semana sem check; feita depois, sai', () => {
+    const late = houseLate(tasks, blocks, [], '2026-12-03')
+    expect(late.map((l) => l.task.title)).toEqual(['Tarefa 3'])
+    expect(lateLabel(late[0]!)).toBe('era terça')
+    expect(houseLate(tasks, blocks, [log(blocks[2]!, '2026-12-03', 2)], '2026-12-03')).toEqual([])
+    // na semana seguinte, recomeça
+    expect(houseLate(tasks, blocks, [], '2026-12-06')).toEqual([])
+  })
+  it('conta o que a casa pedia e o que foi feito, também por cômodo', () => {
+    const logs = [log(blocks[0]!, '2026-12-01', 3), log(blocks[1]!, '2026-12-03', 4)]
+    expect(houseCount(tasks, blocks, logs, '2026-11-29', '2026-12-05')).toEqual({ total: 7 + 1 + 1, done: 2 })
+    expect(houseCount(tasks, blocks, logs, '2026-11-29', '2026-12-05', id(900))).toEqual({ total: 8, done: 2 })
+  })
+  it('no Calendário, vem como "Casa" e no período escolhido', () => {
+    const data = { events: [], eventLogs: [], tasks: [], taskLogs: [], routine: blocks, routineLogs: [], habits: [], habitLogs: [], houseTasks: tasks }
+    const item = calendarItemsOn(data, '2026-12-03', 'dia').find((i) => i.id === blocks[0]!.id)!
+    expect(item.origin).toBe('Casa · todo dia')
+    expect(item.period).toBe('noite')
+  })
+})

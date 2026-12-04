@@ -1,0 +1,277 @@
+import { useState } from 'react'
+import { Link } from '@tanstack/react-router'
+import { ExternalLink, Plus } from 'lucide-react'
+import { pageByKey } from '@/config/navigation'
+import { useCollection, useUpdate } from '@/data/hooks'
+import { DuoIcon } from '@/design-system/icons/Icon'
+import { PRIORITY_LABELS, TASK_PRIORITIES, WISH_STATUS_LABELS, WISH_STATUSES, type HouseTask, type WishlistItem } from '@/domain/entities'
+import { houseCount, houseItemsOn, houseLate, lateLabel, monthRange, roomLabel, weekRange } from '@/domain/house'
+import { PageHeader } from '../common/PageHeader'
+import { ItemDialog, type ItemTarget } from '../calendar/ItemDialog'
+import { isOpen, sortTasksForDisplay, useTasks, useToggleTask } from '@/domain/hooks'
+import { effectiveStatus } from '@/domain/statuses'
+import { Button, Checkbox, EmptyState, StatusBadge } from '@/design-system/components'
+import { formatShortDate, todayISO } from '@/lib/format'
+import { PickChip } from '../common/EditChips'
+import { HouseTaskDialog } from './HouseTaskDialog'
+import { HouseCheckItem } from './HouseItem'
+import { useHouse } from './useHouse'
+import { priceLabel, WishDialog } from './WishDialog'
+
+/** Casa: o resumo, atalhos para o Catálogo de cômodos e a Rotina da casa, e a Wishlist da casa. */
+export function HousePage() {
+  const page = pageByKey('casa')!
+  const house = useHouse()
+  const today = todayISO()
+  const [editing, setEditing] = useState<HouseTask | null>(null)
+  const wishes = (useCollection('wishlist_items').data ?? []).filter((w) => w.area === 'casa').sort((a, b) => a.position - b.position)
+  const [wish, setWish] = useState<WishlistItem | null>(null)
+  const [newWish, setNewWish] = useState(false)
+  // tarefas soltas da área Casa (vindas da Caixa de entrada, de Pendências…)
+  const { tasks } = useTasks()
+  const toggleTask = useToggleTask()
+  const [target, setTarget] = useState<ItemTarget | null>(null)
+  const loose = sortTasksForDisplay(tasks.filter((t) => t.area === 'casa' && isOpen(t)), today)
+
+  const items = houseItemsOn(house.tasks, house.blocks, house.logs, today, true)
+  const late = houseLate(house.tasks, house.blocks, house.logs, today).filter((l) => !items.some((i) => i.block.id === l.block.id))
+  const week = weekRange(today)
+  const weekCount = houseCount(house.tasks, house.blocks, house.logs, week.from, week.to)
+  const month = monthRange(today)
+  const monthly = house.tasks
+    .filter((t) => t.frequency === 'mensal' && house.inRoutine(t))
+    .flatMap((t) => (t.monthDays.length ? t.monthDays.map((d) => ({ t, d })) : [{ t, d: 0 }]))
+    .sort((a, b) => (a.d || 99) - (b.d || 99))
+  // só as mensais (as de todo dia e da semana ficam na semana)
+  const monthTasks = house.tasks.filter((t) => t.frequency === 'mensal')
+  const monthCount = houseCount(monthTasks, house.blocks, house.logs, month.from, month.to)
+  const doneToday = items.filter((i) => i.done).length
+  const rooms = house.rooms
+    .map((r) => ({ r, c: houseCount(house.tasks, house.blocks, house.logs, week.from, week.to, r.id) }))
+    .filter((x) => x.c.total > 0)
+  const openWishes = wishes.filter((w) => w.status !== 'comprado').length
+
+  return (
+    <>
+      <PageHeader page={page} />
+      <div className="mx-auto flex max-w-[1240px] flex-col gap-5 px-4 pb-32 pt-6 tablet:px-8 tablet:pb-24">
+        <div className="grid grid-cols-1 gap-3 tablet:grid-cols-2">
+          <Link to="/casa/catalogo" className="card house-link">
+            <DuoIcon name="notebook-pen" color="var(--v-brand)" />
+            <span className="min-w-0 flex-1">
+              <span className="house-link-title">Catálogo de cômodos</span>
+              <span className="house-link-sub">
+                {house.rooms.length} {house.rooms.length === 1 ? 'cômodo' : 'cômodos'} · {house.tasks.length} {house.tasks.length === 1 ? 'tarefa' : 'tarefas'}
+              </span>
+            </span>
+            <span className="btn btn-primary btn-sm">Abrir →</span>
+          </Link>
+          <Link to="/casa/rotina" className="card house-link">
+            <DuoIcon name="clock" color="var(--v-brand)" />
+            <span className="min-w-0 flex-1">
+              <span className="house-link-title">Rotina da casa</span>
+              <span className="house-link-sub">
+                Hoje: {doneToday} de {items.length} · semana {weekCount.done} de {weekCount.total}
+              </span>
+            </span>
+            <span className="btn btn-primary btn-sm">Abrir →</span>
+          </Link>
+        </div>
+
+        <ul className="house-stats m-0 list-none p-0" aria-label="Resumo da casa">
+          <li className="stat-box">
+            <b className="house-stat-num">
+              {doneToday}/{items.length}
+            </b>
+            <span className="text-xs text-muted">feitas hoje</span>
+          </li>
+          <li className="stat-box">
+            <b className="house-stat-num">
+              {weekCount.done}/{weekCount.total}
+            </b>
+            <span className="text-xs text-muted">feitas na semana</span>
+          </li>
+          <li className="stat-box">
+            <b className="house-stat-num" style={late.length ? { color: 'var(--v-status-atrasado)' } : undefined}>
+              {late.length}
+            </b>
+            <span className="text-xs text-muted">{late.length === 1 ? 'atrasada' : 'atrasadas'}</span>
+          </li>
+          <li className="stat-box">
+            <b className="house-stat-num">{openWishes}</b>
+            <span className="text-xs text-muted">{openWishes === 1 ? 'item na wishlist da casa' : 'itens na wishlist da casa'}</span>
+          </li>
+        </ul>
+
+        <div className="grid grid-cols-1 items-start gap-4 desktop:grid-cols-[1.1fr_1fr]">
+          <section className="card flex min-w-0 flex-col gap-2" aria-label="Hoje na casa">
+            <h2 className="house-h2">Hoje na casa</h2>
+            {items.length === 0 && late.length === 0 && loose.length === 0 ? (
+              <p className="m-0 text-sm text-muted">
+                Nada da casa para hoje.{' '}
+                {house.tasks.length === 0 ? (
+                  <Link to="/casa/catalogo" className="font-semibold text-brand">
+                    Comece pelo Catálogo de cômodos.
+                  </Link>
+                ) : null}
+              </p>
+            ) : (
+              <div className="flex flex-col gap-1.5">
+                {items.map((it) => (
+                  <HouseCheckItem key={it.block.id} task={it.task} done={it.done} onToggle={(v) => house.toggle(it.block.id, today, it.logId, v)} onOpen={() => setEditing(it.task)} meta={roomLabel(house.rooms.find((r) => r.id === it.task.roomId))} />
+                ))}
+                {late.map((l) => (
+                  <HouseCheckItem key={l.block.id} task={l.task} done={false} late onToggle={(v) => house.toggle(l.block.id, today, null, v)} onOpen={() => setEditing(l.task)} meta={`atrasada · ${lateLabel(l)}`} />
+                ))}
+              </div>
+            )}
+            {loose.length > 0 && (
+              <>
+                <h3 className="group-label mb-0 mt-2">Outras tarefas da casa</h3>
+                <ul className="m-0 flex list-none flex-col gap-1.5 p-0" aria-label="Outras tarefas da casa">
+                  {loose.map((t) => (
+                    <li key={t.id} className="pend-row" style={{ '--p': 'var(--v-no-pillar)' } as React.CSSProperties}>
+                      <Checkbox checked={false} onChange={(v) => toggleTask(t, v)} label={`Concluir: ${t.title}`} />
+                      <button type="button" className="pend-title flex-1" onClick={() => setTarget({ kind: 'task', id: t.id, date: t.dueDate && t.dueDate >= today ? t.dueDate : today })}>
+                        {t.title}
+                      </button>
+                      {t.dueDate && <span className="text-xs text-muted">{formatShortDate(new Date(t.dueDate + 'T12:00:00'))}</span>}
+                      <StatusBadge status={effectiveStatus(t, today)} />
+                    </li>
+                  ))}
+                </ul>
+              </>
+            )}
+            {rooms.length > 0 && (
+              <>
+                <h3 className="group-label mb-0 mt-2">A semana por cômodo</h3>
+                <ul className="house-bars m-0 list-none p-0" aria-label="A semana por cômodo">
+                  {rooms.map(({ r, c }) => (
+                    <li key={r.id}>
+                      <span className="truncate text-sm">{roomLabel(r)}</span>
+                      <span className="house-bar" role="img" aria-label={`${c.done} de ${c.total}`}>
+                        <i style={{ width: `${Math.round((c.done / c.total) * 100)}%` }} />
+                      </span>
+                      <span className="text-xs text-muted">
+                        {c.done}/{c.total}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              </>
+            )}
+          </section>
+
+          <section className="card flex min-w-0 flex-col gap-2" aria-label="Este mês">
+            <h2 className="house-h2">Este mês</h2>
+            {monthly.length === 0 ? (
+              <p className="m-0 text-sm text-muted">Nenhuma tarefa mensal na rotina.</p>
+            ) : (
+              <ul className="m-0 flex list-none flex-col gap-1 p-0">
+                {monthly.map(({ t, d }) => (
+                  <li key={`${t.id}-${d}`} className="pend-row" style={{ '--p': 'var(--v-no-pillar)' } as React.CSSProperties}>
+                    <button type="button" className="pend-title flex-1" onClick={() => setEditing(t)}>
+                      {t.title}
+                    </button>
+                    <span className="text-xs text-muted">{d ? `dia ${d}` : '1 vez no mês'}</span>
+                  </li>
+                ))}
+              </ul>
+            )}
+            <p className="m-0 text-xs text-muted">
+              {monthly.length > 0 && `Feitas no mês: ${monthCount.done} de ${monthCount.total}. `}O que é mensal aparece aqui e no Calendário (Mensal, Semanal e Diária).
+            </p>
+          </section>
+        </div>
+
+        <section className="card min-w-0" aria-label="Wishlist da casa">
+          <div className="mb-2 flex flex-wrap items-center gap-2">
+            <h2 className="house-h2">Wishlist da casa</h2>
+            <span className="text-xs text-muted">a mesma Wishlist, filtrada só nas coisas da casa</span>
+            <Button size="sm" variant="secondary" className="ml-auto" onClick={() => setNewWish(true)}>
+              <Plus /> Novo desejo
+            </Button>
+          </div>
+          {wishes.length === 0 ? (
+            <EmptyState title="Nenhum desejo da casa ainda">
+              <p className="m-0">Anote o que quer comprar para a casa: o cômodo, o preço e onde comprar.</p>
+            </EmptyState>
+          ) : (
+            <WishTable wishes={wishes} house={house} onOpen={setWish} />
+          )}
+        </section>
+      </div>
+      <HouseTaskDialog house={house} task={editing} draft={null} onOpenChange={(o) => !o && setEditing(null)} />
+      <ItemDialog target={target} onClose={() => setTarget(null)} />
+      <WishDialog
+        item={wish}
+        creating={newWish}
+        rooms={house.rooms}
+        onOpenChange={(o) => {
+          if (!o) {
+            setWish(null)
+            setNewWish(false)
+          }
+        }}
+      />
+    </>
+  )
+}
+
+function WishTable({ wishes, house, onOpen }: { wishes: WishlistItem[]; house: ReturnType<typeof useHouse>; onOpen: (w: WishlistItem) => void }) {
+  const update = useUpdate('wishlist_items')
+  const patch = (w: WishlistItem, p: Partial<WishlistItem>) => update.mutate({ id: w.id, patch: p })
+  const roomOptions = [{ value: '', label: 'Sem cômodo' }, ...house.rooms.map((r) => ({ value: r.id, label: roomLabel(r) }))]
+  return (
+    <div className="overflow-x-auto">
+      <table className="pend-table">
+        <thead>
+          <tr>
+            <th scope="col">Item</th>
+            <th scope="col">Cômodo</th>
+            <th scope="col">Prioridade</th>
+            <th scope="col">Preço</th>
+            <th scope="col">Onde comprar</th>
+            <th scope="col">Status</th>
+          </tr>
+        </thead>
+        <tbody>
+          {wishes.map((w) => (
+            <tr key={w.id} className={w.status === 'comprado' ? 'is-done' : undefined} style={{ '--p': 'var(--v-no-pillar)' } as React.CSSProperties}>
+              <td>
+                <button type="button" className="pend-title text-left" onClick={() => onOpen(w)}>
+                  {w.title}
+                </button>
+              </td>
+              <td>
+                <PickChip label="Cômodo" display={roomLabel(house.rooms.find((r) => r.id === w.roomId))} value={w.roomId && house.rooms.some((r) => r.id === w.roomId) ? w.roomId : ''} options={roomOptions} onPick={(v) => patch(w, { roomId: v || null })} />
+              </td>
+              <td>
+                <PickChip
+                  label="Prioridade"
+                  display={w.priority ? PRIORITY_LABELS[w.priority] : 'Sem'}
+                  value={w.priority ?? ''}
+                  options={[{ value: '', label: 'Sem prioridade' }, ...TASK_PRIORITIES.map((k) => ({ value: k, label: PRIORITY_LABELS[k] }))]}
+                  onPick={(v) => patch(w, { priority: (v || null) as WishlistItem['priority'] })}
+                />
+              </td>
+              <td>{priceLabel(w.price) || <span className="text-muted">—</span>}</td>
+              <td>
+                {w.url ? (
+                  <a href={w.url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 font-semibold text-brand">
+                    {w.store || 'link'} <ExternalLink className="h-3.5 w-3.5" aria-hidden />
+                  </a>
+                ) : (
+                  (w.store ?? <span className="text-muted">—</span>)
+                )}
+              </td>
+              <td>
+                <PickChip label="Status" display={WISH_STATUS_LABELS[w.status]} value={w.status} options={WISH_STATUSES.map((k) => ({ value: k, label: WISH_STATUS_LABELS[k] }))} onPick={(v) => patch(w, { status: v })} />
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  )
+}

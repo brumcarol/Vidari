@@ -7,6 +7,13 @@ import { MiniCalendarWidget } from './widgets/MiniCalendarWidget'
 import { PillarsWidget } from './widgets/PillarsWidget'
 import { RoutineWidget } from './widgets/RoutineWidget'
 import { TaskListWidget } from './widgets/TaskListWidget'
+import { HouseToday, useHouseToday } from '@/features/house/HouseToday'
+
+/** Casa: a Rotina da casa de hoje e, embaixo, as tarefas soltas da área Casa. */
+function CasaWidget() {
+  const house = useHouseToday()
+  return <TaskListWidget title="Casa" icon="house" areas={['casa']} to="/casa" empty="Nada da casa para hoje" ornament="sprig" limit={5} top={<HouseToday data={house} />} topCount={house.count} />
+}
 
 /**
  * Registro de blocos do Dashboard. Novos blocos (de páginas futuras)
@@ -27,7 +34,7 @@ export const WIDGETS: WidgetDef[] = [
   { id: 'habitos', label: 'Hábitos de hoje', width: 'half', component: HabitsWidget },
   { id: 'agenda', label: 'Agenda', width: 'half', component: AgendaWidget },
   { id: 'pendencias', label: 'Pendências', width: 'half', component: () => <TaskListWidget title="Pendências" icon="list-todo" areas={['pendencias']} to="/pendencias" empty="Nenhuma pendência aberta" ornament="lattice" withFilters /> },
-  { id: 'casa', label: 'Casa', width: 'third', component: () => <TaskListWidget title="Casa" icon="house" areas={['casa']} to="/casa" empty="Nenhuma tarefa da casa" ornament="sprig" limit={5} /> },
+  { id: 'casa', label: 'Casa', width: 'third', component: CasaWidget },
   { id: 'beleza', label: 'Beleza', width: 'third', component: () => <TaskListWidget title="Beleza" icon="sparkles" areas={['beleza']} to="/pilares/beleza" empty="Nenhum cuidado pendente" ornament="blossom" limit={5} /> },
   { id: 'metas', label: 'Metas e projetos', width: 'third', component: GoalsWidget },
   { id: 'minicalendario', label: 'Mini calendário', width: 'third', component: MiniCalendarWidget },

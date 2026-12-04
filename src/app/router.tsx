@@ -11,6 +11,9 @@ import { PlaceholderPage } from '@/features/placeholder/PlaceholderPage'
 import { CalendarPage, validateCalendarSearch } from '@/features/calendar/CalendarPage'
 import { PendingPage } from '@/features/pending/PendingPage'
 import { HabitsPage } from '@/features/habits/HabitsPage'
+import { HousePage } from '@/features/house/HousePage'
+import { CatalogPage } from '@/features/house/CatalogPage'
+import { HouseRoutinePage } from '@/features/house/HouseRoutinePage'
 
 declare module '@tanstack/react-router' {
   interface StaticDataRouteOption {
@@ -45,7 +48,7 @@ const settingsRoute = createRoute({
   }),
 })
 
-const SPECIAL: Record<string, () => React.JSX.Element> = { inbox: InboxPage, guia: GuidePage, ajuda: HelpPage, cofre: VaultPage, calendario: CalendarPage, pendencias: PendingPage, habitos: HabitsPage }
+const SPECIAL: Record<string, () => React.JSX.Element> = { inbox: InboxPage, guia: GuidePage, ajuda: HelpPage, cofre: VaultPage, calendario: CalendarPage, pendencias: PendingPage, habitos: HabitsPage, casa: HousePage, 'casa-catalogo': CatalogPage, 'casa-rotina': HouseRoutinePage }
 /** Páginas que viraram aba de outra: o endereço antigo leva para a aba (ex.: /rotina → Calendário, visão diária). */
 const INSIDE: Record<string, { to: string; search: Record<string, string> }> = { rotina: { to: '/calendario', search: { visao: 'dia' } } }
 /** Páginas que guardam a visão e a data na URL (ex.: /calendario?visao=dia&data=2026-12-03). */

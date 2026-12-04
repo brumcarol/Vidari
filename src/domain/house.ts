@@ -1,0 +1,173 @@
+import { addDaysISO, weekdayOfISO } from '@/lib/format'
+import type { DayPeriod, HouseRoom, HouseTask, RoutineBlock, RoutineLog, RoutineStep } from './entities'
+import { DAY_PERIOD_LABELS } from './entities'
+import { monthEndOf, monthStartOf, weekStartOf } from './habits'
+import { routineDueOn, routineIsFlexible, routinePeriodOf, routineTargetOf } from './routine'
+import { WEEKDAY_SHORT } from './tasks'
+
+/**
+ * Regras da Casa (Casa, Catálogo de cômodos e Rotina da casa).
+ * O Catálogo guarda o "quando" de cada tarefa. Pôr na rotina cria uma atividade da rotina ligada a ela
+ * (`houseTaskId`): é ela que aparece no Calendário e recebe o check. Mudar a tarefa muda a atividade.
+ */
+
+const WEEKDAY_LONG = ['domingo', 'segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado']
+
+const list = (xs: string[]) => (xs.length <= 1 ? (xs[0] ?? '') : `${xs.slice(0, -1).join(', ')} e ${xs[xs.length - 1]}`)
+
+/** "todo dia · 20:00", "todo dia · manhã", "toda quinta", "seg e qui", "todo dia 10", "dias 10 e 25". */
+export function describeWhen(t: Pick<HouseTask, 'frequency' | 'weekdays' | 'monthDays' | 'timeOfDay' | 'period'>): string {
+  if (t.frequency === 'diario') {
+    const when = t.timeOfDay ?? (t.period ? DAY_PERIOD_LABELS[t.period].toLowerCase() : null)
+    return when ? `todo dia · ${when}` : 'todo dia'
+  }
+  if (t.frequency === 'semanal') {
+    const days = [...t.weekdays].sort()
+    if (!days.length) return 'toda semana'
+    const base = days.length === 1 ? `toda ${WEEKDAY_LONG[days[0]!]}` : list(days.map((d) => WEEKDAY_SHORT[d]!))
+    return t.timeOfDay ? `${base} · ${t.timeOfDay}` : base
+  }
+  const md = [...t.monthDays].sort((a, b) => a - b)
+  if (!md.length) return 'todo mês'
+  const base = md.length === 1 ? `todo dia ${md[0]}` : `dias ${list(md.map(String))}`
+  return t.timeOfDay ? `${base} · ${t.timeOfDay}` : base
+}
+
+/** Período do dia da tarefa: pelo horário, ou o período escolhido. */
+export function periodOfTask(t: Pick<HouseTask, 'timeOfDay' | 'period'>): DayPeriod | null {
+  if (t.timeOfDay) {
+    const h = Number(t.timeOfDay.slice(0, 2))
+    return h < 12 ? 'manha' : h < 18 ? 'tarde' : 'noite'
+  }
+  return t.period ?? null
+}
+
+const addMinutes = (hhmm: string, min: number) => {
+  const total = Math.min(23 * 60 + 59, Number(hhmm.slice(0, 2)) * 60 + Number(hhmm.slice(3)) + min)
+  return `${String(Math.floor(total / 60)).padStart(2, '0')}:${String(total % 60).padStart(2, '0')}`
+}
+
+/** Campos da atividade da rotina que vêm da tarefa (usados ao pôr na rotina e ao editar a tarefa). */
+export function routineFieldsOf(t: HouseTask): Pick<RoutineBlock, 'title' | 'frequency' | 'weekdays' | 'monthDays' | 'target' | 'startTime' | 'endTime' | 'steps' | 'houseTaskId'> {
+  const steps: RoutineStep[] = t.steps.filter((s) => s.title.trim()).map((s) => ({ id: s.id, title: s.title.trim() }))
+  return {
+    title: t.title,
+    frequency: t.frequency,
+    weekdays: t.frequency === 'semanal' ? t.weekdays : [],
+    monthDays: t.frequency === 'mensal' ? t.monthDays : [],
+    // sem dia marcado: 1 vez na semana ou no mês, em qualquer dia
+    target: (t.frequency === 'semanal' && !t.weekdays.length) || (t.frequency === 'mensal' && !t.monthDays.length) ? 1 : null,
+    startTime: t.timeOfDay ?? null,
+    endTime: t.timeOfDay && t.minutes ? addMinutes(t.timeOfDay, t.minutes) : null,
+    steps,
+    houseTaskId: t.id,
+  }
+}
+
+/** Atividade da rotina ligada à tarefa (a que vale para todos os dias, não as cópias de um dia só). */
+export const blockOfTask = (blocks: RoutineBlock[], taskId: string) => blocks.find((b) => b.houseTaskId === taskId && !b.onlyDate) ?? null
+
+export interface HouseDayItem {
+  task: HouseTask
+  block: RoutineBlock
+  done: boolean
+  logId: string | null
+}
+
+/**
+ * O que a casa pede neste dia (só o que está na rotina).
+ * `flexible`: inclui as de "1 vez na semana/no mês" sem dia marcado, enquanto não foram feitas no período (Diária).
+ */
+export function houseItemsOn(tasks: HouseTask[], blocks: RoutineBlock[], logs: RoutineLog[], iso: string, flexible = false): HouseDayItem[] {
+  const out: HouseDayItem[] = []
+  for (const b of blocks) {
+    if (!b.houseTaskId) continue
+    if (!routineDueOn(b, iso)) {
+      if (!flexible || !routineIsFlexible(b) || b.exdates?.includes(iso)) continue
+      const p = routinePeriodOf(b, iso)
+      const count = logs.filter((l) => l.routineBlockId === b.id && l.done && l.date >= p.from && l.date <= p.to && l.date !== iso).length
+      if (count >= routineTargetOf(b)) continue
+    }
+    const task = tasks.find((t) => t.id === b.houseTaskId)
+    if (!task) continue
+    const log = logs.find((l) => l.routineBlockId === b.id && l.date === iso) ?? null
+    out.push({ task, block: b, done: !!log?.done, logId: log?.id ?? null })
+  }
+  return out.sort((a, b) => (a.block.startTime ?? '99').localeCompare(b.block.startTime ?? '99') || a.task.title.localeCompare(b.task.title, 'pt-BR'))
+}
+
+export interface HouseLate {
+  task: HouseTask
+  block: RoutineBlock
+  /** o dia em que era para ter sido feita */
+  date: string
+}
+
+/**
+ * Atrasadas: semanais e mensais com dia marcado que passaram, nesta semana ou neste mês, sem check
+ * (e sem check depois, no mesmo período). As de todo dia não acumulam.
+ */
+export function houseLate(tasks: HouseTask[], blocks: RoutineBlock[], logs: RoutineLog[], today: string): HouseLate[] {
+  const out: HouseLate[] = []
+  for (const b of blocks) {
+    if (!b.houseTaskId || b.onlyDate || (b.frequency !== 'semanal' && b.frequency !== 'mensal')) continue
+    const task = tasks.find((t) => t.id === b.houseTaskId)
+    if (!task) continue
+    const from = b.frequency === 'semanal' ? weekStartOf(today) : monthStartOf(today)
+    const done = logs.filter((l) => l.routineBlockId === b.id && l.done && l.date >= from && l.date <= today).map((l) => l.date)
+    let missed: string | null = null
+    for (let d = from; d < today; d = addDaysISO(d, 1)) if (routineDueOn(b, d) && !done.some((x) => x >= d)) missed = d
+    if (missed) out.push({ task, block: b, date: missed })
+  }
+  return out.sort((a, b) => a.date.localeCompare(b.date))
+}
+
+/** "era terça", "era dia 10". */
+export const lateLabel = (l: HouseLate) => (l.block.frequency === 'mensal' ? `era dia ${Number(l.date.slice(8))}` : `era ${WEEKDAY_LONG[weekdayOfISO(l.date)]}`)
+
+/** Quantas vezes a casa pedia e quantas foram feitas, de `from` até `to`. */
+export function houseCount(tasks: HouseTask[], blocks: RoutineBlock[], logs: RoutineLog[], from: string, to: string, roomId?: string | null) {
+  let total = 0
+  let done = 0
+  for (let d = from; d <= to; d = addDaysISO(d, 1)) {
+    for (const it of houseItemsOn(tasks, blocks, logs, d)) {
+      if (roomId !== undefined && (it.task.roomId ?? null) !== roomId) continue
+      total++
+      if (it.done) done++
+    }
+  }
+  return { total, done }
+}
+
+export const weekRange = (today: string) => ({ from: weekStartOf(today), to: addDaysISO(weekStartOf(today), 6) })
+export const monthRange = (today: string) => ({ from: monthStartOf(today), to: monthEndOf(today) })
+
+/** Última vez feita (pelos checks da rotina). */
+export function lastDoneOf(block: RoutineBlock | null, logs: RoutineLog[]): string | null {
+  if (!block) return null
+  let last: string | null = null
+  for (const l of logs) if (l.routineBlockId === block.id && l.done && (!last || l.date > last)) last = l.date
+  return last
+}
+
+/** Próxima vez marcada, a partir de hoje (até 62 dias à frente). */
+export function nextDueOf(block: RoutineBlock | null, today: string): string | null {
+  if (!block) return null
+  for (let i = 0, d = today; i < 62; i++, d = addDaysISO(d, 1)) if (routineDueOn(block, d)) return d
+  return null
+}
+
+export const roomLabel = (r: HouseRoom | undefined | null) => (r ? `${r.icon ? `${r.icon} ` : ''}${r.name}` : 'Sem cômodo')
+
+/** Cômodos sugeridos para começar (ela escolhe quais criar). */
+export const SUGGESTED_ROOMS: { name: string; icon: string }[] = [
+  { name: 'Cozinha', icon: '🍳' },
+  { name: 'Banheiro', icon: '🛁' },
+  { name: 'Quarto', icon: '🛏️' },
+  { name: 'Sala', icon: '🛋️' },
+  { name: 'Lavanderia', icon: '🧺' },
+  { name: 'Área externa', icon: '🌿' },
+  { name: 'Casa toda', icon: '🏠' },
+]
+
+export const ROOM_ICONS = ['🍳', '🛁', '🚿', '🛏️', '🛋️', '🧺', '🌿', '🏠', '🚪', '🪴', '🧸', '💻', '📚', '🍽️', '🚗', '🐾', '👗', '🧹', '🪟', '✨']

@@ -174,6 +174,8 @@ export const routineBlockSchema = baseSchema.extend({
   spiritual: z.boolean().default(false),
   /** passos (soltos ou mini rotinas) */
   steps: z.array(routineStepSchema).optional(),
+  /** veio do Catálogo de cômodos (Rotina da casa) */
+  houseTaskId: z.string().uuid().nullable().optional(),
   position: z.number().default(0),
 })
 export type RoutineBlock = z.infer<typeof routineBlockSchema>
@@ -249,5 +251,71 @@ export const spiritualTypeSchema = baseSchema.extend({
   name: z.string().min(1).max(80),
 })
 export type SpiritualType = z.infer<typeof spiritualTypeSchema>
+
+/* ---------- Casa ---------- */
+
+/** Cômodo da casa (o ícone é um emoji). */
+export const houseRoomSchema = baseSchema.extend({
+  name: z.string().min(1).max(80),
+  icon: z.string().max(40).nullable().optional(),
+  position: z.number().default(0),
+})
+export type HouseRoom = z.infer<typeof houseRoomSchema>
+
+export const DAY_PERIODS = ['manha', 'tarde', 'noite'] as const
+export type DayPeriod = (typeof DAY_PERIODS)[number]
+export const DAY_PERIOD_LABELS: Record<DayPeriod, string> = { manha: 'Manhã', tarde: 'Tarde', noite: 'Noite' }
+
+export const HOUSE_EFFORTS = ['leve', 'medio', 'pesado'] as const
+export type HouseEffort = (typeof HOUSE_EFFORTS)[number]
+export const HOUSE_EFFORT_LABELS: Record<HouseEffort, string> = { leve: 'Leve', medio: 'Médio', pesado: 'Pesado' }
+
+/** Um passo de uma tarefa da casa. */
+export const houseStepSchema = z.object({ id: z.string().min(1).max(40), title: z.string().max(200).default('') })
+export type HouseStep = z.infer<typeof houseStepSchema>
+
+/**
+ * Tarefa do Catálogo de cômodos. "Quando": todo dia (horário ou período), toda semana (dias da semana)
+ * ou todo mês (dias do mês). Ao ir para a rotina, vira uma atividade da rotina ligada a ela.
+ */
+export const houseTaskSchema = baseSchema.extend({
+  roomId: z.string().uuid().nullable().optional(),
+  title: z.string().min(1).max(200),
+  frequency: z.enum(ROUTINE_FREQUENCIES),
+  weekdays: z.array(z.number().int().min(0).max(6)).default([]),
+  monthDays: z.array(z.number().int().min(1).max(31)).default([]),
+  timeOfDay: hhmm.nullable().optional(),
+  period: z.enum(DAY_PERIODS).nullable().optional(),
+  minutes: z.number().int().min(0).max(1440).nullable().optional(),
+  effort: z.enum(HOUSE_EFFORTS).nullable().optional(),
+  description: z.string().max(4000).nullable().optional(),
+  steps: z.array(houseStepSchema).default([]),
+  products: z.array(z.string().max(120)).default([]),
+  cautions: z.string().max(2000).nullable().optional(),
+  tips: z.string().max(2000).nullable().optional(),
+  lastDone: isoDate.nullable().optional(),
+  position: z.number().default(0),
+})
+export type HouseTask = z.infer<typeof houseTaskSchema>
+
+export const WISH_STATUSES = ['quero', 'pesquisando', 'comprado'] as const
+export type WishStatus = (typeof WISH_STATUSES)[number]
+export const WISH_STATUS_LABELS: Record<WishStatus, string> = { quero: 'Quero', pesquisando: 'Pesquisando', comprado: 'Comprado' }
+
+/** Item da Wishlist (a Casa mostra só os de área "casa"). */
+export const wishlistItemSchema = baseSchema.extend({
+  title: z.string().min(1).max(200),
+  area: z.string().max(40).nullable().optional(),
+  roomId: z.string().uuid().nullable().optional(),
+  priority: z.enum(TASK_PRIORITIES).nullable().optional(),
+  price: z.number().min(0).nullable().optional(),
+  url: z.string().max(2000).nullable().optional(),
+  store: z.string().max(120).nullable().optional(),
+  status: z.enum(WISH_STATUSES),
+  image: z.string().max(2000).nullable().optional(),
+  notes: z.string().max(4000).nullable().optional(),
+  position: z.number().default(0),
+})
+export type WishlistItem = z.infer<typeof wishlistItemSchema>
 
 export type BaseRecord = z.infer<typeof baseSchema>

@@ -25,12 +25,17 @@ export interface DayGroup {
 /** Separa os itens do dia em Manhã (até 12h), Tarde (12h–18h), Noite (18h em diante) e Sem horário. Hábitos ficam de fora (vão como pílulas). */
 export function groupDay(items: CalendarItem[]): DayGroup[] {
   const sorted = items.filter((i) => i.kind !== 'habit').sort((a, b) => (a.start ?? '99').localeCompare(b.start ?? '99'))
-  const at = (i: CalendarItem) => toMinutes(i.start!)
+  // sem horário, mas com período escolhido (tarefas da casa): vai para o fim do período
+  const periodOf = (i: CalendarItem) => {
+    if (!i.start) return i.period ?? null
+    const m = toMinutes(i.start)
+    return m < 12 * 60 ? 'manha' : m < 18 * 60 ? 'tarde' : 'noite'
+  }
   const groups: DayGroup[] = [
-    { label: 'Manhã', items: sorted.filter((i) => i.start && at(i) < 12 * 60) },
-    { label: 'Tarde', items: sorted.filter((i) => i.start && at(i) >= 12 * 60 && at(i) < 18 * 60) },
-    { label: 'Noite', items: sorted.filter((i) => i.start && at(i) >= 18 * 60) },
-    { label: 'Sem horário', items: sorted.filter((i) => !i.start) },
+    { label: 'Manhã', items: sorted.filter((i) => periodOf(i) === 'manha') },
+    { label: 'Tarde', items: sorted.filter((i) => periodOf(i) === 'tarde') },
+    { label: 'Noite', items: sorted.filter((i) => periodOf(i) === 'noite') },
+    { label: 'Sem horário', items: sorted.filter((i) => !periodOf(i)) },
   ]
   return groups.filter((g) => g.items.length > 0)
 }

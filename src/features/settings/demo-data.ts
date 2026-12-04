@@ -1,6 +1,9 @@
 import { getAdapter } from '@/data'
 import { LocalDevAdapter } from '@/data/local-dev-adapter'
 import { addDaysISO, todayISO, weekdayOfISO } from '@/lib/format'
+import type { NewRecord } from '@/data/collections'
+import type { HouseTask } from '@/domain/entities'
+import { routineFieldsOf } from '@/domain/house'
 
 /**
  * EXEMPLOS DE DEMONSTRAÇÃO (apenas no modo local temporário).
@@ -86,6 +89,40 @@ export async function loadDemo() {
   const goal = await add('goals', { title: 'Reserva de emergência (exemplo)', pillar: 'financas', status: 'em_andamento', progress: 35 })
   const proj = await add('projects', { title: 'Organizar documentos (exemplo)', pillar: 'financas', status: 'em_andamento', goalId: goal.id, dueDate: addDaysISO(t, 20) })
   await add('tasks', { title: 'Separar comprovantes (exemplo)', area: 'projetos', pillar: 'financas', status: 'pendente', projectId: proj.id, dueDate: addDaysISO(t, 5), position: 0 })
+  // Casa: cômodos, catálogo (parte na rotina) e wishlist da casa
+  const cozinha = await add('house_rooms', { name: 'Cozinha (exemplo)', icon: '🍳', position: 0 })
+  const banheiro = await add('house_rooms', { name: 'Banheiro (exemplo)', icon: '🛁', position: 1 })
+  const houseTask = async (data: NewRecord<'house_tasks'>, onRoutine: boolean) => {
+    const r = await add('house_tasks', data)
+    if (onRoutine) await add('routine_blocks', { ...routineFieldsOf({ ...data, id: r.id } as HouseTask), spiritual: false, pillar: null, exdates: [], position: 10 })
+  }
+  const wd = weekdayOfISO(t)
+  const houseBase = { weekdays: [], monthDays: [], steps: [], products: [] }
+  await houseTask({ ...houseBase, title: 'Lavar a louça (exemplo)', roomId: cozinha.id, frequency: 'diario', period: 'noite', minutes: 15, products: ['detergente', 'esponja'], position: 0 }, true)
+  await houseTask(
+    {
+      ...houseBase,
+      title: 'Limpar o fogão (exemplo)',
+      roomId: cozinha.id,
+      frequency: 'semanal',
+      weekdays: [wd],
+      minutes: 25,
+      effort: 'medio',
+      description: 'Tirar as grades e deixar de molho em água quente com detergente.',
+      steps: [
+        { id: 'f1', title: 'Grades de molho' },
+        { id: 'f2', title: 'Bicarbonato na mesa' },
+        { id: 'f3', title: 'Esfregar e secar' },
+      ],
+      products: ['desengordurante', 'bicarbonato'],
+      cautions: 'Fogão frio. Não misturar cloro com vinagre.',
+      position: 1,
+    },
+    true,
+  )
+  if (wd >= 2) await houseTask({ ...houseBase, title: 'Lavar o banheiro (exemplo)', roomId: banheiro.id, frequency: 'semanal', weekdays: [wd - 2], minutes: 40, position: 2 }, true)
+  await houseTask({ ...houseBase, title: 'Limpar a geladeira (exemplo)', roomId: cozinha.id, frequency: 'mensal', monthDays: [10], minutes: 40, position: 3 }, false)
+  await add('wishlist_items', { title: 'Organizador de gaveta (exemplo)', area: 'casa', roomId: cozinha.id, priority: 'alta', price: 59, status: 'quero', position: 0 })
   localStorage.setItem(KEY, JSON.stringify(ids))
 }
 

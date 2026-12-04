@@ -1,4 +1,4 @@
-import type { CalendarEvent, CalendarView, EventLog, Habit, HabitLog, RoutineBlock, RoutineLog, Task, TaskLog } from './entities'
+import type { CalendarEvent, CalendarView, DayPeriod, EventLog, Habit, HabitLog, HouseTask, RoutineBlock, RoutineLog, Task, TaskLog } from './entities'
 import type { PillarKey } from './pillars'
 import { eventsOn, routineAppliesOn } from './day'
 import { describeHabit, habitDueOn, isFlexible, periodOf, targetOf } from './habits'
@@ -28,6 +28,8 @@ export interface CalendarItem {
   done: boolean
   /** registro existente de conclusão do dia (rotina/hábito/tarefa repetida) */
   logId: string | null
+  /** período do dia sem horário (tarefas da casa: manhã, tarde ou noite) */
+  period?: DayPeriod | null
 }
 
 export interface CalendarData {
@@ -39,6 +41,8 @@ export interface CalendarData {
   routineLogs: RoutineLog[]
   habits: Habit[]
   habitLogs: HabitLog[]
+  /** tarefas do Catálogo de cômodos (dão o período e a origem "Casa" às atividades da rotina da casa) */
+  houseTasks?: HouseTask[]
 }
 
 const withRule = (base: string, rule: string | null) => (rule ? `${base} · ${rule}` : base)
@@ -79,6 +83,8 @@ export function calendarItemsOn(data: CalendarData, iso: string, view: CalendarV
       logId: log?.id ?? null,
     })
   }
+  const routineOrigin = (b: RoutineBlock) => (b.houseTaskId ? `Casa · ${describeRoutine(b)}` : `Rotina · ${describeRoutine(b)}`)
+  const housePeriod = (b: RoutineBlock): DayPeriod | null => (b.houseTaskId && !b.startTime ? (data.houseTasks?.find((t) => t.id === b.houseTaskId)?.period ?? null) : null)
   for (const b of data.routine) {
     const log = data.routineLogs.find((l) => l.routineBlockId === b.id && l.date === iso) ?? null
     // "X vezes na semana/no mês" (sem dia fixo): na diária, enquanto falta para a meta (ou se já foi feita neste dia)
@@ -86,7 +92,7 @@ export function calendarItemsOn(data: CalendarData, iso: string, view: CalendarV
       const p = routinePeriodOf(b, iso)
       const count = data.routineLogs.filter((l) => l.routineBlockId === b.id && l.done && l.date >= p.from && l.date <= p.to).length
       if (log?.done || count < routineTargetOf(b))
-        out.push({ key: `r:${b.id}`, kind: 'routine', id: b.id, title: b.title, pillar: b.pillar ?? null, start: b.startTime ?? null, end: b.endTime ?? null, origin: `Rotina · ${describeRoutine(b)} · ${count} de ${routineTargetOf(b)}`, checkable: true, done: !!log?.done, logId: log?.id ?? null })
+        out.push({ key: `r:${b.id}`, kind: 'routine', id: b.id, title: b.title, pillar: b.pillar ?? null, start: b.startTime ?? null, end: b.endTime ?? null, origin: `${routineOrigin(b)} · ${count} de ${routineTargetOf(b)}`, checkable: true, done: !!log?.done, logId: log?.id ?? null, period: housePeriod(b) })
       continue
     }
     // mensal: em todas; de dias da semana: semanal e diária; de todo dia: só na diária
@@ -99,10 +105,11 @@ export function calendarItemsOn(data: CalendarData, iso: string, view: CalendarV
       pillar: b.pillar ?? null,
       start: b.startTime ?? null,
       end: b.endTime ?? null,
-      origin: `Rotina · ${describeRoutine(b)}`,
+      origin: routineOrigin(b),
       checkable: true,
       done: !!log?.done,
       logId: log?.id ?? null,
+      period: housePeriod(b),
     })
   }
   if (view !== 'mes') {

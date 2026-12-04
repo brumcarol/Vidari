@@ -148,3 +148,15 @@ Prévia aprovada (Jeito A): https://claude.ai/artifact/RaJgUGHxis4MAYShkpn88B
 - Títulos das páginas do mesmo tamanho da saudação da página principal, com o cabeçalho mais baixo e o resumo em letra menor (vale para todas as páginas, inclusive as novas).
 - Cor do pilar: na página principal, os itens dos blocos Rotina de hoje, Hábitos de hoje, Agenda, Pendências, Casa, Beleza e Metas e projetos ficam com o fundo na cor do pilar (itens sem pilar ficam em cinza claro). Na Diária, o item em conflito mantém a cor do pilar (o conflito fica na etiqueta e numa borda fina).
 - Sem migração nova.
+
+## Próximas páginas — Parte 1: Casa ✔ (aprovada em 03/12/2026)
+Prévia aprovada: https://claude.ai/artifact/AFiKys3f7mXatiYcrmUHpQ (com os ajustes pedidos).
+- Migração `20261210000000_novas_paginas.sql` (rodada no Supabase em 04/12/2026): tabelas de todas as páginas novas (Casa, Wishlist, Metas, Explorar, Inspirações, Gêneros, Filmes e Séries, Biblioteca, Avaliações, Hobbies, Sorteio) e a pasta privada de fotos "midia". Só adiciona; nada existente muda.
+- Menu: Catálogo de cômodos e Rotina da casa aparecem dentro da Casa.
+- Casa (principal): atalhos para as 2 subpáginas, números (feitas hoje, feitas na semana, atrasadas, itens na wishlist da casa), Hoje na casa (com check e as atrasadas), outras tarefas da área Casa, a semana por cômodo, Este mês e a Wishlist da casa em tabela (cômodo, prioridade e status trocam ali mesmo; preço; link de onde comprar).
+- Catálogo de cômodos: primeiro uso escolhendo os cômodos; criar, editar (nome e ícone) e excluir cômodos; tarefas em Todo dia, Toda semana e Todo mês; cada tarefa tem descrição, passo a passo, produtos, tempo, esforço, cuidados e dicas. O "quando" se edita: todo dia = horário ou período (manhã, tarde, noite); toda semana = o dia da semana; todo mês = o dia do mês. "+ pôr na rotina" em cada tarefa.
+- Rotina da casa: Mensal, Semanal e Diária com check; a Diária agrupa por cômodo ou por período e mostra as atrasadas; "+ Do catálogo" põe várias tarefas na rotina de uma vez.
+- Calendário: as tarefas da Rotina da casa aparecem com a origem "Casa", pela regra de sempre; as de período (sem horário) entram em Manhã, Tarde ou Noite na Diária. Editar uma delas pelo Calendário muda o Catálogo também.
+- Dashboard: o bloco Casa e o número Casa contam a Rotina da casa de hoje (e as atrasadas) além das tarefas soltas da área Casa.
+- Exemplos do modo local ganharam cômodos, tarefas e um desejo da casa, marcados "(exemplo)".
+- Testes: 209 unitários/integração + 123 ponta a ponta nos 3 tamanhos.

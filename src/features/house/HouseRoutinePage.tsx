@@ -1,0 +1,374 @@
+import { useMemo, useState } from 'react'
+import { Link } from '@tanstack/react-router'
+import { ChevronLeft, ChevronRight, Plus } from 'lucide-react'
+import { pageByKey } from '@/config/navigation'
+import { Button, Checkbox, Dialog, EmptyState, Segmented } from '@/design-system/components'
+import type { HouseTask } from '@/domain/entities'
+import { monthEndOf, monthStartOf, weekStartOf } from '@/domain/habits'
+import { describeWhen, houseItemsOn, houseLate, lateLabel, periodOfTask, roomLabel, type HouseDayItem } from '@/domain/house'
+import { durationLabel } from '@/domain/calendar'
+import { addDaysISO, todayISO, weekdayOfISO } from '@/lib/format'
+import { cn } from '@/lib/cn'
+import { PageHeader } from '../common/PageHeader'
+import { capitalize, longDayFmt, monthFmt, noon, WEEKDAY_NAMES } from '../calendar/shared'
+import { HouseTaskDialog } from './HouseTaskDialog'
+import { HouseCheckItem } from './HouseItem'
+import { useHouse, type House } from './useHouse'
+
+type View = 'mes' | 'semana' | 'dia'
+const VIEWS: { value: View; label: string }[] = [
+  { value: 'mes', label: 'Mensal' },
+  { value: 'semana', label: 'Semanal' },
+  { value: 'dia', label: 'Diária' },
+]
+const rangeFmt = new Intl.DateTimeFormat('pt-BR', { day: 'numeric', month: 'short', timeZone: 'UTC' })
+const short = (iso: string) => rangeFmt.format(noon(iso)).replace('.', '')
+
+/** Rotina da casa: as tarefas do Catálogo que estão na rotina, com check. Também aparecem no Calendário geral. */
+export function HouseRoutinePage() {
+  const page = pageByKey('casa-rotina')!
+  const house = useHouse()
+  const today = todayISO()
+  const [view, setView] = useState<View>('semana')
+  const [date, setDate] = useState(today)
+  const [editing, setEditing] = useState<HouseTask | null>(null)
+  const [adding, setAdding] = useState(false)
+  const onRoutine = house.tasks.filter((t) => house.inRoutine(t))
+
+  const toggleItem = (it: HouseDayItem, iso: string, v: boolean) => {
+    if (iso > today) return
+    house.toggle(it.block.id, iso, it.logId, v)
+  }
+  const common = { house, today, date, onDate: setDate, onOpen: setEditing, onToggle: toggleItem }
+
+  return (
+    <>
+      <PageHeader page={page} />
+      <div className="mx-auto flex max-w-[1240px] flex-col gap-5 px-4 pb-32 pt-6 tablet:px-8 tablet:pb-24">
+        <div className="page-toolbar">
+          <Segmented label="Visão da rotina da casa" value={view} onChange={setView} options={VIEWS} />
+          <div className="ml-auto flex flex-wrap items-center gap-2">
+            <Button size="sm" onClick={() => setAdding(true)}>
+              <Plus /> Do catálogo
+            </Button>
+          </div>
+        </div>
+        {house.isLoading ? (
+          <p className="m-0 text-sm text-muted">Carregando…</p>
+        ) : onRoutine.length === 0 ? (
+          <div className="card">
+            <EmptyState title="Nada na rotina da casa ainda">
+              <p className="m-0">Escolha tarefas do Catálogo de cômodos para pôr na rotina. Elas aparecem aqui e no Calendário.</p>
+              <div className="mt-3 flex flex-wrap justify-center gap-2">
+                <Button onClick={() => setAdding(true)}>Pôr do catálogo</Button>
+                <Link to="/casa/catalogo" className="btn btn-secondary">
+                  Abrir o Catálogo
+                </Link>
+              </div>
+            </EmptyState>
+          </div>
+        ) : (
+          <>
+            {view === 'dia' && <DayHouse {...common} />}
+            {view === 'semana' && <WeekHouse {...common} onOpenDay={(iso) => (setDate(iso), setView('dia'))} />}
+            {view === 'mes' && <MonthHouse {...common} onOpenDay={(iso) => (setDate(iso), setView('dia'))} />}
+          </>
+        )}
+      </div>
+      <AddFromCatalog house={house} open={adding} onOpenChange={setAdding} onOpenTask={(t) => (setAdding(false), setEditing(t))} />
+      <HouseTaskDialog house={house} task={editing} draft={null} onOpenChange={(o) => !o && setEditing(null)} />
+    </>
+  )
+}
+
+type ViewProps = { house: House; today: string; date: string; onDate: (iso: string) => void; onOpen: (t: HouseTask) => void; onToggle: (it: HouseDayItem, iso: string, v: boolean) => void }
+
+function Nav({ title, onPrev, onNext, prevLabel, nextLabel, showToday, onToday, todayLabel }: { title: string; onPrev: () => void; onNext: () => void; prevLabel: string; nextLabel: string; showToday: boolean; onToday: () => void; todayLabel: string }) {
+  return (
+    <div className="cal-nav">
+      <button type="button" className="icon-btn" onClick={onPrev} aria-label={prevLabel}>
+        <ChevronLeft className="h-5 w-5" />
+      </button>
+      <h2 className="cal-title" aria-live="polite">
+        {title}
+      </h2>
+      <button type="button" className="icon-btn" onClick={onNext} aria-label={nextLabel}>
+        <ChevronRight className="h-5 w-5" />
+      </button>
+      {showToday && (
+        <button type="button" className="btn btn-secondary btn-sm ml-auto" onClick={onToday}>
+          {todayLabel}
+        </button>
+      )}
+    </div>
+  )
+}
+
+/** Diária: agrupada por cômodo (ou por período), com as atrasadas no fim. */
+function DayHouse({ house, today, date, onDate, onOpen, onToggle }: ViewProps) {
+  const [by, setBy] = useState<'comodo' | 'periodo'>('comodo')
+  const items = houseItemsOn(house.tasks, house.blocks, house.logs, date, true)
+  const late = date === today ? houseLate(house.tasks, house.blocks, house.logs, today).filter((l) => !items.some((i) => i.block.id === l.block.id)) : []
+  const done = items.filter((i) => i.done).length
+  const minutes = items.reduce((s, i) => s + (i.task.minutes ?? 0), 0)
+  const groups: { key: string; label: string; items: HouseDayItem[] }[] = []
+  if (by === 'comodo') {
+    for (const it of items) {
+      const room = house.rooms.find((r) => r.id === it.task.roomId)
+      const key = room?.id ?? 'sem'
+      let g = groups.find((x) => x.key === key)
+      if (!g) groups.push((g = { key, label: roomLabel(room), items: [] }))
+      g.items.push(it)
+    }
+  } else {
+    for (const [key, label] of [['manha', 'Manhã'], ['tarde', 'Tarde'], ['noite', 'Noite'], ['', 'Sem horário']] as const) {
+      const gi = items.filter((i) => (periodOfTask(i.task) ?? '') === key)
+      if (gi.length) groups.push({ key: key || 'livre', label, items: gi })
+    }
+  }
+  return (
+    <section className="card day-card min-w-0" aria-label="O dia da casa">
+      <Nav
+        title={capitalize(longDayFmt.format(noon(date)))}
+        onPrev={() => onDate(addDaysISO(date, -1))}
+        onNext={() => onDate(addDaysISO(date, 1))}
+        prevLabel="Dia anterior"
+        nextLabel="Próximo dia"
+        showToday={date !== today}
+        onToday={() => onDate(today)}
+        todayLabel="Hoje"
+      />
+      <div className="mb-3 flex flex-wrap items-center gap-2">
+        <ul className="day-tags m-0" aria-label="Resumo do dia">
+          <li className="day-tag">
+            {done} de {items.length} {items.length === 1 ? 'feita' : 'feitas'}
+          </li>
+          {minutes > 0 && <li className="day-tag">≈ {durationLabel(minutes)}</li>}
+          {late.length > 0 && <li className="day-tag is-conflict">{late.length === 1 ? '1 atrasada' : `${late.length} atrasadas`}</li>}
+        </ul>
+        <div className="ml-auto">
+          <Segmented
+            label="Agrupar por"
+            value={by}
+            onChange={setBy}
+            options={[
+              { value: 'comodo', label: 'Por cômodo' },
+              { value: 'periodo', label: 'Por período' },
+            ]}
+          />
+        </div>
+      </div>
+      {items.length === 0 && late.length === 0 && <p className="m-0 text-sm text-muted">Nada da casa neste dia.</p>}
+      <div className="flex flex-col gap-3">
+        {groups.map((g) => (
+          <section key={g.key} className="day-group" aria-label={g.label}>
+            <h3 className="day-group-title">{g.label}</h3>
+            <div className="flex flex-col gap-1.5">
+              {g.items.map((it) => (
+                <HouseCheckItem key={it.block.id} task={it.task} done={it.done} onToggle={(v) => onToggle(it, date, v)} onOpen={() => onOpen(it.task)} meta={metaOf(it.task, by === 'periodo' ? roomLabel(house.rooms.find((r) => r.id === it.task.roomId)) : null)} />
+              ))}
+            </div>
+          </section>
+        ))}
+        {late.length > 0 && (
+          <section className="day-group" aria-label="Atrasadas">
+            <h3 className="day-group-title is-late">Atrasadas</h3>
+            <div className="flex flex-col gap-1.5">
+              {late.map((l) => (
+                // marcar hoje conta para o período (semana ou mês) e tira das atrasadas
+                <HouseCheckItem key={l.block.id} task={l.task} done={false} late onToggle={(v) => onToggle({ task: l.task, block: l.block, done: false, logId: null }, today, v)} onOpen={() => onOpen(l.task)} meta={lateLabel(l)} />
+              ))}
+            </div>
+          </section>
+        )}
+      </div>
+    </section>
+  )
+}
+
+function metaOf(t: HouseTask, extra: string | null) {
+  return [extra, describeWhen(t), t.minutes ? `${t.minutes} min` : null].filter(Boolean).join(' · ')
+}
+
+/** Semanal: os 7 dias com as tarefas de dia marcado; as de todo dia viram uma linha "+ N de todo dia". */
+function WeekHouse({ house, today, date, onDate, onOpen, onToggle, onOpenDay }: ViewProps & { onOpenDay: (iso: string) => void }) {
+  const start = weekStartOf(date)
+  const end = addDaysISO(start, 6)
+  const days = useMemo(() => Array.from({ length: 7 }, (_, i) => addDaysISO(start, i)).map((iso) => ({ iso, items: houseItemsOn(house.tasks, house.blocks, house.logs, iso) })), [start, house.tasks, house.blocks, house.logs])
+  return (
+    <section className="card min-w-0">
+      <Nav
+        title={`${short(start)} a ${short(end)}`}
+        onPrev={() => onDate(addDaysISO(start, -7))}
+        onNext={() => onDate(addDaysISO(start, 7))}
+        prevLabel="Semana anterior"
+        nextLabel="Próxima semana"
+        showToday={today < start || today > end}
+        onToday={() => onDate(today)}
+        todayLabel="Esta semana"
+      />
+      <div className="week-grid">
+        {days.map(({ iso, items }, i) => {
+          const daily = items.filter((it) => it.task.frequency === 'diario')
+          const fixed = items.filter((it) => it.task.frequency !== 'diario')
+          return (
+            <section key={iso} className={cn('week-col', iso === today && 'is-today')} aria-label={`${WEEKDAY_NAMES[i]}, dia ${Number(iso.slice(8))}`}>
+              <header className="week-head">
+                <button type="button" className="week-day" onClick={() => onOpenDay(iso)} aria-label={`Abrir ${WEEKDAY_NAMES[i]}, dia ${Number(iso.slice(8))}`}>
+                  <span className="week-wd">{WEEKDAY_NAMES[i]!.slice(0, 3)}</span>
+                  <span className="week-num">{Number(iso.slice(8))}</span>
+                </button>
+              </header>
+              {fixed.map((it) => (
+                <HouseCheckItem key={it.block.id} task={it.task} done={it.done} onToggle={(v) => onToggle(it, iso, v)} onOpen={() => onOpen(it.task)} compact />
+              ))}
+              {daily.length > 0 && (
+                <button type="button" className="house-daily-more" onClick={() => onOpenDay(iso)}>
+                  + {daily.length} de todo dia{daily.some((d) => d.done) ? ` · ${daily.filter((d) => d.done).length} ✓` : ''}
+                </button>
+              )}
+            </section>
+          )
+        })}
+      </div>
+      <p className="m-0 mt-3 text-xs text-muted">As tarefas de todo dia ficam numa linha só para não repetir 7 vezes. Toque no dia para ver tudo na Diária.</p>
+    </section>
+  )
+}
+
+/** Mensal: as tarefas do mês em destaque; as semanais em letra pequena. */
+function MonthHouse({ house, today, date, onDate, onOpen, onToggle, onOpenDay }: ViewProps & { onOpenDay: (iso: string) => void }) {
+  const first = monthStartOf(date)
+  const last = monthEndOf(date)
+  const gridStart = addDaysISO(first, -weekdayOfISO(first))
+  const weeks = Math.ceil((weekdayOfISO(first) + Number(last.slice(8))) / 7)
+  const shift = (delta: number) => {
+    const [y, m] = first.split('-').map(Number) as [number, number]
+    onDate(new Date(Date.UTC(y, m - 1 + delta, 1)).toISOString().slice(0, 10))
+  }
+  const monthly = house.tasks.filter((t) => t.frequency === 'mensal' && house.inRoutine(t))
+  return (
+    <div className="flex flex-col gap-3">
+      <section className="card min-w-0">
+        <Nav title={capitalize(monthFmt.format(noon(first)))} onPrev={() => shift(-1)} onNext={() => shift(1)} prevLabel="Mês anterior" nextLabel="Próximo mês" showToday={today < first || today > last} onToday={() => onDate(today)} todayLabel="Hoje" />
+        <div className="month-grid" role="grid" aria-label="Dias do mês">
+          {['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'].map((w) => (
+            <span key={w} className="month-head" role="columnheader">
+              {w}
+            </span>
+          ))}
+          {Array.from({ length: weeks * 7 }, (_, i) => addDaysISO(gridStart, i)).map((iso) => {
+            const inMonth = iso >= first && iso <= last
+            const items = inMonth ? houseItemsOn(house.tasks, house.blocks, house.logs, iso).filter((it) => it.task.frequency !== 'diario') : []
+            const mon = items.filter((it) => it.task.frequency === 'mensal')
+            const wk = items.filter((it) => it.task.frequency === 'semanal')
+            return (
+              <div key={iso} className={cn('month-cell', !inMonth && 'is-out', iso === today && 'is-today')} role="gridcell">
+                <button type="button" className="month-day" onClick={() => onOpenDay(iso)} aria-label={`${capitalize(longDayFmt.format(noon(iso)))}${items.length ? `, ${items.length} da casa` : ''}. Abrir o dia`}>
+                  <span className="month-num">{Number(iso.slice(8))}</span>
+                </button>
+                {mon.length > 0 && (
+                  <span className="month-items">
+                    {mon.map((it) => (
+                      <span key={it.block.id} className={cn('month-item', it.done && 'is-done')} style={{ '--p': 'var(--v-no-pillar)' } as React.CSSProperties}>
+                        <Checkbox checked={it.done} onChange={(v) => onToggle(it, iso, v)} label={`Concluir: ${it.task.title}`} />
+                        <button type="button" className="month-item-title" onClick={() => onOpen(it.task)}>
+                          {it.task.title}
+                        </button>
+                      </span>
+                    ))}
+                  </span>
+                )}
+                {wk.length > 0 && <span className={cn('house-month-week', !mon.length && 'is-first')}>{wk.map((it) => it.task.title).join(' · ')}</span>}
+                {items.length > 0 && (
+                  <span className="month-dots" aria-hidden="true">
+                    {items.slice(0, 4).map((it) => (
+                      <i key={it.block.id} style={{ '--p': it.task.frequency === 'mensal' ? 'var(--v-brand)' : 'var(--v-no-pillar)' } as React.CSSProperties} />
+                    ))}
+                  </span>
+                )}
+              </div>
+            )
+          })}
+        </div>
+      </section>
+      {monthly.length > 0 && (
+        <section className="card" aria-label="Do mês">
+          <h2 className="group-label">Do mês</h2>
+          <ul className="m-0 flex list-none flex-col gap-1 p-0">
+            {monthly.map((t) => (
+              <li key={t.id} className="flex items-center gap-2 text-sm">
+                <button type="button" className="pend-title" onClick={() => onOpen(t)}>
+                  {t.title}
+                </button>
+                <span className="ml-auto text-xs text-muted">{describeWhen(t)}</span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+      <p className="m-0 text-xs text-muted">As tarefas do mês aparecem em destaque; as da semana, em letra pequena. As de todo dia ficam na Diária.</p>
+    </div>
+  )
+}
+
+/** "+ Do catálogo": escolher tarefas do Catálogo que ainda não estão na rotina. */
+function AddFromCatalog({ house, open, onOpenChange, onOpenTask }: { house: House; open: boolean; onOpenChange: (o: boolean) => void; onOpenTask: (t: HouseTask) => void }) {
+  const [query, setQuery] = useState('')
+  const [picked, setPicked] = useState<string[]>([])
+  const available = house.tasks.filter((t) => !house.inRoutine(t))
+  const q = query.trim().toLowerCase()
+  const shown = q ? available.filter((t) => t.title.toLowerCase().includes(q)) : available
+  const close = (o: boolean) => {
+    if (!o) {
+      setPicked([])
+      setQuery('')
+    }
+    onOpenChange(o)
+  }
+  return (
+    <Dialog open={open} onOpenChange={close} title="Pôr na rotina" eyebrow="Do Catálogo de cômodos">
+      {available.length === 0 ? (
+        <div className="flex flex-col gap-3">
+          <p className="m-0 text-sm text-muted">Todas as tarefas do Catálogo já estão na rotina.</p>
+          <Link to="/casa/catalogo" className="btn btn-secondary self-start" onClick={() => close(false)}>
+            Abrir o Catálogo
+          </Link>
+        </div>
+      ) : (
+        <div className="flex flex-col gap-3">
+          <input className="input" aria-label="Buscar no catálogo" placeholder="Buscar no catálogo…" value={query} onChange={(e) => setQuery(e.target.value)} />
+          <ul className="m-0 flex max-h-[45vh] list-none flex-col gap-1.5 overflow-y-auto p-0" aria-label="Tarefas fora da rotina">
+            {shown.map((t) => (
+              <li key={t.id} className="pend-row" style={{ '--p': 'var(--v-no-pillar)' } as React.CSSProperties}>
+                <Checkbox checked={picked.includes(t.id)} onChange={(v) => setPicked((p) => (v ? [...p, t.id] : p.filter((x) => x !== t.id)))} label={`Escolher: ${t.title}`} />
+                <button type="button" className="pend-title flex-1" onClick={() => onOpenTask(t)}>
+                  {t.title}
+                </button>
+                <span className="text-xs text-muted">
+                  {roomLabel(house.rooms.find((r) => r.id === t.roomId))} · {describeWhen(t)}
+                </span>
+              </li>
+            ))}
+            {shown.length === 0 && <li className="text-sm text-muted">Nada encontrado.</li>}
+          </ul>
+          <p className="m-0 text-xs text-muted">O dia e o horário vêm do Catálogo. Toque no nome para mudar antes de pôr.</p>
+          <div className="flex justify-end gap-2">
+            <Button variant="secondary" onClick={() => close(false)}>
+              Cancelar
+            </Button>
+            <Button
+              disabled={!picked.length}
+              onClick={() => {
+                available.filter((t) => picked.includes(t.id)).forEach((t) => house.putOnRoutine(t))
+                close(false)
+              }}
+            >
+              Pôr na rotina{picked.length ? ` (${picked.length})` : ''}
+            </Button>
+          </div>
+        </div>
+      )}
+    </Dialog>
+  )
+}

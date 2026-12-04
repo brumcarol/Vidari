@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { Link } from '@tanstack/react-router'
 import type { TaskArea, Task } from '@/domain/entities'
 import { Card, Checkbox, EmptyState, ItemRow, Segmented, StatusBadge } from '@/design-system/components'
@@ -48,7 +48,7 @@ const EMPTY: Record<TaskFilter, string> = {
 }
 
 /** Bloco de tarefas de uma ou mais áreas (Pendências, Casa, Beleza…). */
-export function TaskListWidget({ title, icon, areas, to, empty, ornament, withFilters = false, limit = 6 }: { title: string; icon: string; areas: TaskArea[]; to: string; empty: string; ornament: OrnamentName; withFilters?: boolean; limit?: number }) {
+export function TaskListWidget({ title, icon, areas, to, empty, ornament, withFilters = false, limit = 6, top, topCount = 0 }: { title: string; icon: string; areas: TaskArea[]; to: string; empty: string; ornament: OrnamentName; withFilters?: boolean; limit?: number; /** itens de outra fonte mostrados antes das tarefas (ex.: a Rotina da casa) */ top?: ReactNode; topCount?: number }) {
   const { tasks, isLoading } = useTasks()
   const toggle = useToggleTask()
   const today = todayISO()
@@ -74,10 +74,11 @@ export function TaskListWidget({ title, icon, areas, to, empty, ornament, withFi
     >
       {isLoading ? (
         <p className="text-sm text-muted">Carregando…</p>
-      ) : list.length === 0 ? (
+      ) : list.length === 0 && topCount === 0 ? (
         <EmptyState ornament={ornament} title={filter === 'todas' ? empty : EMPTY[filter]} />
       ) : (
         <>
+          {top}
           {list.map((t) => {
             const status = effectiveStatus(t, today)
             const done = t.status === 'concluido'

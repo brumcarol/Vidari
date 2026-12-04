@@ -145,6 +145,19 @@ export const GENERAL_TOPICS: GuideTopic[] = [
     ],
   },
   {
+    id: 'casa',
+    title: 'Casa, Catálogo de cômodos e Rotina da casa',
+    body: [
+      'A Casa tem duas subpáginas, que aparecem no menu dentro dela: Catálogo de cômodos e Rotina da casa.',
+      'Catálogo de cômodos: na primeira vez, toque nos cômodos da sua casa e em “Criar”. Para editar um cômodo (nome e ícone) ou excluir, escolha o cômodo e toque em “Editar”. “+ Cômodo” cria outro.',
+      'Cada tarefa fica em Todo dia, Toda semana ou Todo mês e tem descrição, passo a passo, produtos usados, tempo, esforço, cuidados e dicas. Toque no nome para abrir e mudar tudo, inclusive quando é feita: todo dia = um horário ou um período (manhã, tarde ou noite); toda semana = o dia da semana; todo mês = o dia do mês.',
+      'O Catálogo é a lista de tudo o que existe para fazer. Só o que está “na rotina” entra na Rotina da casa e no Calendário: use “+ pôr na rotina” na tarefa, a chave “Na Rotina da casa” dentro dela, ou “+ Do catálogo” na Rotina da casa.',
+      'Rotina da casa: Mensal, Semanal e Diária, com check. A Diária agrupa por cômodo ou por período e mostra as atrasadas (semanais e mensais cujo dia passou sem check). Na Semanal, as de todo dia ficam numa linha só, para não repetir 7 vezes.',
+      'As tarefas da Rotina da casa aparecem também no Calendário (com “Casa” embaixo do nome) e no bloco Casa da página principal. Mudar o nome ou o dia pelo Calendário muda no Catálogo também.',
+      'A Casa principal mostra os números (feitas hoje e na semana, atrasadas, desejos), Hoje na casa, as outras tarefas da área Casa (as que vêm da Caixa de entrada e de Pendências), a semana por cômodo, o que é do mês e a Wishlist da casa, em tabela: cômodo, prioridade e status trocam ali mesmo.',
+    ],
+  },
+  {
     id: 'navegacao',
     title: 'Navegação no computador, tablet e celular',
     body: [

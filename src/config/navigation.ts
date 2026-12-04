@@ -40,7 +40,9 @@ export const PAGES: PageDef[] = [
   { key: 'rotina', path: '/rotina', label: 'Rotina', icon: 'sun', group: 'organizacao', stage: 'ready', inside: 'calendario', summary: 'O que você faz todo dia, toda semana e todo mês, com check de cada vez.' },
   { key: 'habitos', path: '/habitos', label: 'Hábitos', icon: 'repeat', group: 'organizacao', stage: 'ready', summary: 'Hábitos diários, semanais e mensais, com check do dia e a evolução de cada um.' },
   { key: 'pendencias', path: '/pendencias', label: 'Pendências', icon: 'list-checks', group: 'organizacao', stage: 'ready', summary: 'Tudo o que precisa ser feito, de todas as páginas: lista, tabela, kanban e mais.' },
-  { key: 'casa', path: '/casa', label: 'Casa', icon: 'house', group: 'organizacao', stage: 'planned', summary: 'Tarefas e cuidados da casa.' },
+  { key: 'casa', path: '/casa', label: 'Casa', icon: 'house', group: 'organizacao', stage: 'ready', summary: 'O resumo da casa, com atalhos para o Catálogo de cômodos e a Rotina da casa.' },
+  { key: 'casa-catalogo', path: '/casa/catalogo', label: 'Catálogo de cômodos', icon: 'notebook-pen', group: 'organizacao', parent: 'casa', stage: 'ready', summary: 'Tudo o que a casa pede, cômodo por cômodo: todo dia, toda semana e todo mês.' },
+  { key: 'casa-rotina', path: '/casa/rotina', label: 'Rotina da casa', icon: 'clock', group: 'organizacao', parent: 'casa', stage: 'ready', summary: 'As tarefas do Catálogo que estão na rotina, com check. Elas aparecem também no Calendário.' },
   { key: 'metas', path: '/metas-e-projetos', label: 'Metas e projetos', icon: 'target', group: 'organizacao', stage: 'planned', summary: 'Metas, projetos e o progresso de cada um.' },
   { key: 'mercado', path: '/mercado-e-cardapio', label: 'Mercado e cardápio', icon: 'shopping-basket', group: 'organizacao', stage: 'planned', summary: 'Lista de compras e planejamento de refeições.' },
 

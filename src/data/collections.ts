@@ -1,4 +1,4 @@
-import type { CalendarEvent, EntityLink, EventLog, Goal, Habit, HabitLog, MiniRoutine, Project, RoutineBlock, RoutineLog, SpiritualConnection, SpiritualType, Task, TaskLog } from '@/domain/entities'
+import type { CalendarEvent, EntityLink, EventLog, Goal, Habit, HabitLog, HouseRoom, HouseTask, MiniRoutine, Project, RoutineBlock, RoutineLog, SpiritualConnection, SpiritualType, Task, TaskLog, WishlistItem } from '@/domain/entities'
 import type { Palette } from '@/design-system/theme/types'
 import type { AppearanceLayer, CustomOrnament } from '@/design-system/theme/types'
 import type { SavedView } from '@/views/types'
@@ -28,6 +28,9 @@ export interface CollectionMap {
   event_logs: EventLog
   custom_ornaments: CustomOrnament
   mini_routines: MiniRoutine
+  house_rooms: HouseRoom
+  house_tasks: HouseTask
+  wishlist_items: WishlistItem
 }
 export type CollectionName = keyof CollectionMap
 export type RecordOf<C extends CollectionName> = CollectionMap[C]
@@ -56,4 +59,7 @@ export const COLLECTION_TABLES: Record<CollectionName, string> = {
   event_logs: 'event_logs',
   custom_ornaments: 'custom_ornaments',
   mini_routines: 'mini_routines',
+  house_rooms: 'house_rooms',
+  house_tasks: 'house_tasks',
+  wishlist_items: 'wishlist_items',
 }

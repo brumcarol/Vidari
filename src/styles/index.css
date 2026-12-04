@@ -967,3 +967,37 @@ button.cd-title:hover { text-decoration: underline; }
 .item-row.is-tinted, [data-card] .card .item-row.is-tinted { background: color-mix(in srgb, var(--p, var(--v-no-pillar)) 10%, var(--v-surface)); border-radius: 10px; }
 .goal-item { position: relative; padding: .6rem .7rem .6rem .95rem; border-radius: 10px; background: color-mix(in srgb, var(--p) 10%, var(--v-surface)); }
 .goal-item::before { content: ''; position: absolute; left: .3rem; top: .55rem; bottom: .55rem; width: 3px; border-radius: 3px; background: var(--p); }
+
+/* ---------- Casa ---------- */
+.house-link { display: flex; align-items: center; gap: .85rem; text-decoration: none; color: var(--v-ink); background: linear-gradient(135deg, var(--v-surface), color-mix(in srgb, var(--v-brand) 6%, var(--v-surface))); }
+.house-link:hover .house-link-title { color: var(--v-brand); }
+.house-link-title { display: block; font-family: var(--font-display); font-size: 1.3rem; font-weight: 600; line-height: 1.15; }
+.house-link-sub { display: block; margin-top: .15rem; font-size: .8125rem; color: var(--v-muted); }
+.house-stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .6rem; }
+@media (min-width: 48rem) { .house-stats { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.house-stat-num { font-family: var(--font-display); font-size: 1.6rem; font-weight: 600; line-height: 1; font-variant-numeric: lining-nums tabular-nums; }
+.house-h2 { margin: 0; font-family: var(--font-display); font-size: 1.3rem; font-weight: 600; line-height: 1.15; }
+.house-bars { display: flex; flex-direction: column; gap: .4rem; }
+.house-bars li { display: grid; grid-template-columns: minmax(5rem, 9rem) 1fr auto; align-items: center; gap: .6rem; }
+.house-bar { height: 7px; border-radius: 9px; background: color-mix(in srgb, var(--v-brand) 10%, var(--v-surface-2)); overflow: hidden; }
+.house-bar i { display: block; height: 100%; border-radius: inherit; background: var(--v-brand); }
+.house-cols { display: grid; gap: 1rem; align-items: start; }
+@media (min-width: 64rem) { .house-cols { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.house-task { display: flex; flex-direction: column; gap: .35rem; padding: .6rem .7rem; border-radius: 12px; background: color-mix(in srgb, var(--v-surface-2) 70%, transparent); }
+.house-task-when { font-size: .75rem; color: var(--v-muted); }
+.house-task-add { align-self: flex-start; border: 0; background: transparent; padding: 0; font: 600 .75rem var(--font-body); color: var(--v-brand); cursor: pointer; text-align: left; }
+.house-task-add:hover { text-decoration: underline; }
+.chip-dashed { box-shadow: none; border: 1px dashed color-mix(in srgb, var(--v-muted) 50%, var(--v-line)); }
+.room-icon-chip { font-size: 1.05rem; padding: .2rem .5rem; }
+.house-item { align-items: center; }
+.house-item.is-late { background: color-mix(in srgb, var(--v-status-atrasado) 9%, var(--v-surface)); --p: var(--v-status-atrasado) !important; }
+.house-item.is-compact .week-item-title { font-size: .75rem; }
+.house-item-meta { font-size: .75rem; color: var(--v-muted); }
+.house-item.is-late .house-item-meta { color: var(--v-status-atrasado); font-weight: 600; }
+.house-daily-more { border: 0; background: transparent; padding: .1rem .2rem; font: 600 .6875rem var(--font-body); color: var(--v-muted); text-align: left; cursor: pointer; }
+.house-daily-more:hover { color: var(--v-brand); text-decoration: underline; }
+.house-month-week { position: relative; pointer-events: none; display: none; font-size: .625rem; line-height: 1.25; color: var(--v-muted); overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.house-month-week.is-first { margin-top: 1.55rem; }
+@media (max-width: 47.99rem) { .house-month-week { display: none; } }
+.day-group-title.is-late { color: var(--v-status-atrasado); }
+.pend-table tr.is-done .pend-title { text-decoration: line-through; color: var(--v-muted); }

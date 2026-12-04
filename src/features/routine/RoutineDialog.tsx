@@ -42,6 +42,7 @@ function Form({ block, draft, occurrence, onDone }: { block: RoutineBlock | null
   const insert = useInsert('routine_blocks')
   const update = useUpdate('routine_blocks')
   const remove = useRemove('routine_blocks')
+  const updateHouse = useUpdate('house_tasks')
   const single = !!occurrence || !!block?.onlyDate
   const [title, setTitle] = useState(block?.title ?? '')
   const [start, setStart] = useState(block?.startTime ?? '')
@@ -109,12 +110,19 @@ function Form({ block, draft, occurrence, onDone }: { block: RoutineBlock | null
     }
     if (block) update.mutate({ id: block.id, patch: data })
     else insert.mutate({ ...data, exdates: [], position: Date.now() })
+    // atividade da Rotina da casa: o Catálogo de cômodos acompanha a mudança
+    if (block?.houseTaskId)
+      updateHouse.mutate({
+        id: block.houseTaskId,
+        patch: { title: t, frequency, weekdays: data.weekdays, monthDays: data.monthDays ?? [], timeOfDay: base.startTime, ...(base.startTime ? { period: null } : {}) },
+      })
     onDone()
   }
 
   return (
     <form onSubmit={submit} className="flex flex-col gap-3">
       <TextField label="Atividade" value={title} onChange={(e) => setTitle(e.target.value)} autoFocus={!block} required />
+      {block?.houseTaskId && <p className="m-0 text-xs text-muted">Vem do Catálogo de cômodos. O nome e o “quando” mudam lá também.</p>}
       <div className="grid grid-cols-2 gap-3">
         <TextField label="Início" type="time" value={start} onChange={(e) => setStart(e.target.value)} hint="Opcional" />
         <TextField label="Fim" type="time" value={end} onChange={(e) => setEnd(e.target.value)} disabled={!start} />
@@ -194,7 +202,7 @@ function Form({ block, draft, occurrence, onDone }: { block: RoutineBlock | null
 }
 
 /** Dias do mês (1 a 31). Dias 29–31 caem no último dia dos meses mais curtos. */
-function MonthDayPicker({ value, onChange }: { value: number[]; onChange: (v: number[]) => void }) {
+export function MonthDayPicker({ value, onChange }: { value: number[]; onChange: (v: number[]) => void }) {
   const toggle = (d: number) => onChange(value.includes(d) ? value.filter((x) => x !== d) : [...value, d].sort((a, b) => a - b))
   return (
     <fieldset className="m-0 border-0 p-0">
