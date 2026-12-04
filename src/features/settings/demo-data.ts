@@ -86,7 +86,8 @@ export async function loadDemo() {
   await add('routine_blocks', { title: 'Feira (exemplo)', startTime: '08:00', frequency: 'semanal', weekdays: [6], position: 3, pillar: null, spiritual: false })
   await add('routine_blocks', { title: 'Faxina geral (exemplo)', frequency: 'mensal', weekdays: [], monthDays: [(Number(t.slice(8)) % 28) + 1], position: 4, pillar: null, spiritual: false })
   await add('routine_blocks', { title: 'Cortar o cabelo (exemplo)', frequency: 'mensal', weekdays: [], target: 1, position: 5, pillar: 'beleza', spiritual: false })
-  const goal = await add('goals', { title: 'Reserva de emergência (exemplo)', pillar: 'financas', status: 'em_andamento', progress: 35 })
+  const goal = await add('goals', { title: 'Reserva de emergência (exemplo)', pillar: 'financas', status: 'em_andamento', progress: 0, measure: { kind: 'manual' }, target: 6000, current: 2100, unit: 'reais', why: 'Ter tranquilidade para imprevistos. (exemplo)', targetDate: addDaysISO(t, 180) })
+  await add('goals', { title: 'Beber água 20 dias no mês (exemplo)', pillar: 'saude', status: 'em_andamento', progress: 0, measure: { kind: 'habito', refId: agua.id, per: 'mes' }, target: 20, unit: 'dias' })
   const proj = await add('projects', { title: 'Organizar documentos (exemplo)', pillar: 'financas', status: 'em_andamento', goalId: goal.id, dueDate: addDaysISO(t, 20) })
   await add('tasks', { title: 'Separar comprovantes (exemplo)', area: 'projetos', pillar: 'financas', status: 'pendente', projectId: proj.id, dueDate: addDaysISO(t, 5), position: 0 })
   // Casa: cômodos, catálogo (parte na rotina) e wishlist da casa

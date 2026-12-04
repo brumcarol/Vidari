@@ -1,0 +1,137 @@
+import { addDaysISO, dayMonth, todayISO } from '@/lib/format'
+import type { Goal, GoalMeasure, GoalPeriod, Habit, HabitLog, HouseTask, Project, RoutineBlock, RoutineLog, Task } from './entities'
+import { monthEndOf, monthStartOf, weekStartOf } from './habits'
+import { effectiveStatus, STATUSES } from './statuses'
+import { AREA_LABELS } from './tasks'
+
+/**
+ * Metas e projetos (sugestão aprovada em 04/12/2026).
+ * A meta mede sozinha pelo que já existe nas outras páginas, ou por um valor manual.
+ * O projeto tem etapas, e cada etapa é uma pendência de verdade (área "projetos", `projectId`).
+ */
+
+export interface GoalSources {
+  habits: Habit[]
+  habitLogs: HabitLog[]
+  routine: RoutineBlock[]
+  routineLogs: RoutineLog[]
+  tasks: Task[]
+  houseTasks: HouseTask[]
+}
+
+export const measureOf = (g: Pick<Goal, 'measure'>): GoalMeasure => g.measure ?? { kind: 'manual' }
+export const isAuto = (g: Pick<Goal, 'measure'>) => measureOf(g).kind !== 'manual'
+
+/** De quando a quando a meta conta: o período (semana/mês atual) ou do início ao prazo. */
+export function goalRange(g: Pick<Goal, 'measure' | 'startDate' | 'targetDate' | 'createdAt'>, today: string = todayISO()) {
+  const per: GoalPeriod = measureOf(g).per ?? 'total'
+  if (per === 'semana') return { from: weekStartOf(today), to: addDaysISO(weekStartOf(today), 6) }
+  if (per === 'mes') return { from: monthStartOf(today), to: monthEndOf(today) }
+  return { from: g.startDate ?? g.createdAt.slice(0, 10), to: g.targetDate ?? '9999-12-31' }
+}
+
+const inRange = (d: string | null | undefined, r: { from: string; to: string }) => !!d && d >= r.from && d <= r.to
+const dateOf = (isoTime: string | null | undefined) => (isoTime ? isoTime.slice(0, 10) : null)
+
+/** Quanto já foi feito, contando sozinho (null = valor manual). */
+export function autoCount(g: Goal, src: GoalSources, today: string = todayISO()): number | null {
+  const m = measureOf(g)
+  const r = goalRange(g, today)
+  switch (m.kind) {
+    case 'manual':
+      return null
+    case 'habito':
+      return new Set(src.habitLogs.filter((l) => l.habitId === m.refId && l.done && inRange(l.date, r)).map((l) => l.date)).size
+    case 'rotina':
+      return src.routineLogs.filter((l) => l.routineBlockId === m.refId && l.done && inRange(l.date, r)).length
+    case 'tarefas':
+      return src.tasks.filter((t) => t.status === 'concluido' && (!m.area || t.area === m.area) && inRange(dateOf(t.completedAt), r)).length
+    case 'casa': {
+      const blocks = new Set(src.routine.filter((b) => b.houseTaskId && (!m.refId || b.houseTaskId === m.refId)).map((b) => b.id))
+      return src.routineLogs.filter((l) => blocks.has(l.routineBlockId) && l.done && inRange(l.date, r)).length
+    }
+  }
+}
+
+export interface GoalProgress {
+  /** valor atual (null quando a meta é só em %) */
+  current: number | null
+  target: number | null
+  /** 0 a 100 */
+  pct: number
+  /** "5 de 12 livros", "35%" */
+  label: string
+}
+
+const fmt = (n: number) => n.toLocaleString('pt-BR', { maximumFractionDigits: 2 })
+const withUnit = (n: number, unit: string | null | undefined) => (unit ? `${fmt(n)} ${unit}` : fmt(n))
+
+export function goalProgress(g: Goal, src: GoalSources, today: string = todayISO()): GoalProgress {
+  const auto = autoCount(g, src, today)
+  const current = auto ?? g.current ?? null
+  const target = g.target ?? null
+  if (target && target > 0) {
+    const c = current ?? 0
+    const pct = Math.max(0, Math.min(100, Math.round((c / target) * 100)))
+    const per = measureOf(g).per
+    const suffix = per === 'semana' ? ' nesta semana' : per === 'mes' ? ' neste mês' : ''
+    return { current: c, target, pct, label: `${fmt(c)} de ${withUnit(target, g.unit)}${suffix}` }
+  }
+  if (auto !== null) return { current: auto, target: null, pct: 0, label: withUnit(auto, g.unit) }
+  // metas antigas: só a porcentagem
+  return { current: null, target: null, pct: g.status === 'concluido' ? 100 : g.progress, label: `${g.status === 'concluido' ? 100 : g.progress}%` }
+}
+
+/** "conta sozinho: dias com o hábito Meditação feito". */
+export function describeMeasure(g: Pick<Goal, 'measure'>, src: Pick<GoalSources, 'habits' | 'routine' | 'houseTasks'>): string {
+  const m = measureOf(g)
+  const per = m.per === 'semana' ? ' (por semana)' : m.per === 'mes' ? ' (por mês)' : ''
+  switch (m.kind) {
+    case 'manual':
+      return 'você atualiza o valor'
+    case 'habito':
+      return `conta sozinho: dias com o hábito ${src.habits.find((h) => h.id === m.refId)?.name ?? '(excluído)'} feito${per}`
+    case 'rotina':
+      return `conta sozinho: vezes que a atividade ${src.routine.find((b) => b.id === m.refId)?.title ?? '(excluída)'} foi feita${per}`
+    case 'tarefas':
+      return `conta sozinho: pendências concluídas${m.area ? ` de ${AREA_LABELS[m.area as keyof typeof AREA_LABELS] ?? m.area}` : ''}${per}`
+    case 'casa':
+      return `conta sozinho: ${m.refId ? `vezes que “${src.houseTasks.find((t) => t.id === m.refId)?.title ?? '(excluída)'}” foi feita` : 'tarefas da Rotina da casa feitas'}${per}`
+  }
+}
+
+/** Etiqueta curta da ligação ("ligada a Hábitos"). */
+export function sourceLabel(g: Pick<Goal, 'measure'>): string {
+  return { manual: 'valor manual', habito: 'ligada a Hábitos', rotina: 'ligada à Rotina', tarefas: 'ligada às Pendências', casa: 'ligada à Casa' }[measureOf(g).kind]
+}
+
+/** Metas que contam a partir deste item (para a etiqueta "conta para"). */
+export function goalsCountingFrom(goals: Goal[], kind: GoalMeasure['kind'], refId: string) {
+  return goals.filter((g) => !STATUSES[g.status].closed && measureOf(g).kind === kind && measureOf(g).refId === refId)
+}
+
+/** Ritmo: quanto falta e em quantos dias. */
+export function goalPace(g: Goal, p: GoalProgress, today: string = todayISO()): string | null {
+  if (!g.targetDate) return null
+  const days = Math.round((Date.parse(g.targetDate) - Date.parse(today)) / 86400000)
+  if (days < 0) return `prazo passou em ${dayMonth(g.targetDate)}`
+  const base = days === 0 ? 'prazo hoje' : `faltam ${days} ${days === 1 ? 'dia' : 'dias'}`
+  if (p.target && p.current !== null && p.current < p.target && (measureOf(g).per ?? 'total') === 'total') return `${base} · faltam ${fmt(p.target - p.current)}${g.unit ? ` ${g.unit}` : ''}`
+  return base
+}
+
+/* ---------- Projetos ---------- */
+
+export const stepsOf = (tasks: Task[], projectId: string) => tasks.filter((t) => t.projectId === projectId && t.status !== 'cancelado').sort((a, b) => a.position - b.position || (a.dueDate ?? '9').localeCompare(b.dueDate ?? '9'))
+
+export function projectProgress(p: Project, tasks: Task[], today: string = todayISO()) {
+  const steps = stepsOf(tasks, p.id)
+  const done = steps.filter((t) => t.status === 'concluido').length
+  const open = steps.filter((t) => !STATUSES[t.status].closed)
+  const next = [...open].sort((a, b) => (a.dueDate ?? '9').localeCompare(b.dueDate ?? '9'))[0] ?? null
+  const late = open.filter((t) => effectiveStatus(t, today) === 'atrasado').length
+  return { steps, done, total: steps.length, pct: steps.length ? Math.round((done / steps.length) * 100) : p.status === 'concluido' ? 100 : 0, next, late }
+}
+
+/** Ativo = nem concluído nem cancelado. */
+export const isActive = (x: { status: Goal['status'] }) => !STATUSES[x.status].closed

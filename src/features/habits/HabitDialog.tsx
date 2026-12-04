@@ -5,6 +5,7 @@ import { HABIT_FREQUENCY_LABELS, HABIT_FREQUENCIES, type Habit, type HabitFreque
 import { frequencyOf } from '@/domain/habits'
 import { PILLAR_KEYS, PILLARS, type PillarKey } from '@/domain/pillars'
 import { WeekdayPicker } from '../common/WeekdayPicker'
+import { CountsFor } from '../goals/CountsFor'
 
 const PILLAR_OPTIONS = [{ value: '', label: 'Sem pilar' }, ...PILLAR_KEYS.map((k) => ({ value: k, label: PILLARS[k].name }))]
 type WeeklyMode = 'vezes' | 'dias'
@@ -83,6 +84,7 @@ function Form({ habit, onDone }: { habit: Habit | null; onDone: () => void }) {
         </>
       )}
       {frequency === 'mensal' && <TextField label="Vezes no mês" type="number" min={1} max={31} value={target} onChange={(e) => setTarget(e.target.value)} hint="Em qualquer dia do mês." />}
+      <CountsFor kind="habito" refId={habit?.id} />
       {error && (
         <p role="alert" className="m-0 text-sm text-[color:var(--v-status-atrasado)]">
           {error}

@@ -1001,3 +1001,19 @@ button.cd-title:hover { text-decoration: underline; }
 @media (max-width: 47.99rem) { .house-month-week { display: none; } }
 .day-group-title.is-late { color: var(--v-status-atrasado); }
 .pend-table tr.is-done .pend-title { text-decoration: line-through; color: var(--v-muted); }
+
+/* ---------- Metas e projetos ---------- */
+.goal-grid { display: grid; gap: .9rem; align-items: start; }
+@media (min-width: 48rem) { .goal-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (min-width: 64rem) { .goal-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.goal-card { display: flex; flex-direction: column; gap: .45rem; background: linear-gradient(180deg, color-mix(in srgb, var(--p) 9%, var(--v-surface)), var(--v-surface) 45%); }
+.goal-card-eyebrow { font-size: .6875rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: color-mix(in srgb, var(--p) 80%, var(--v-ink)); }
+.goal-card-title { border: 0; background: transparent; padding: 0; text-align: left; font-family: var(--font-display); font-size: 1.3rem; font-weight: 600; line-height: 1.15; color: var(--v-ink); cursor: pointer; }
+.goal-card-title:hover { text-decoration: underline; }
+.goal-bar { height: 7px; border-radius: 9px; overflow: hidden; background: color-mix(in srgb, var(--p) 14%, var(--v-surface-2)); }
+.goal-bar i { display: block; height: 100%; border-radius: inherit; background: var(--p); transition: width .3s; }
+.goal-tl { display: flex; flex-direction: column; }
+.goal-tl-item { position: relative; display: flex; align-items: center; gap: .7rem; padding: .5rem 0; }
+.goal-tl-item + .goal-tl-item::before { content: ''; position: absolute; left: 4.35rem; top: -.5rem; height: 1rem; width: 2px; background: var(--v-line); }
+.goal-tl-date { width: 3.6rem; flex: none; text-align: right; font-size: .75rem; font-weight: 700; color: var(--v-muted); font-variant-numeric: tabular-nums; }
+.goal-tl-dot { width: .75rem; height: .75rem; flex: none; border-radius: 50%; background: var(--p); box-shadow: 0 0 0 3px color-mix(in srgb, var(--p) 20%, var(--v-surface)); }

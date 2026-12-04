@@ -161,3 +161,13 @@ Prévia aprovada: https://claude.ai/artifact/AFiKys3f7mXatiYcrmUHpQ (com os ajus
 - Exemplos do modo local ganharam cômodos, tarefas e um desejo da casa, marcados "(exemplo)".
 - Conferido com testes que a Casa segue a regra do Calendário principal: toda semana (ex.: toda quinta) → Semanal e Diária, só naquele dia; todo mês → Mensal, Semanal e Diária, no dia do mês; todo dia → só na Diária.
 - Testes: 212 unitários/integração + 126 ponta a ponta nos 3 tamanhos.
+
+## Próximas páginas — Parte 2: Metas e projetos ✔ (sugestão aprovada em 04/12/2026)
+- Meta com "Como mede": conta sozinha (dias de um hábito feito, vezes de uma atividade da rotina, pendências concluídas de uma página ou de todas, tarefas da Rotina da casa) ou valor manual. Período: até o prazo, por semana ou por mês. Número da meta, unidade, valor atual, por que é importante, início, prazo, marcos e reflexões.
+- Projeto com etapas: cada etapa é uma pendência de verdade (área Metas e projetos), aparece em Pendências e, com prazo, no Calendário. Projeto pode ser ligado a uma meta.
+- Página: números (metas ativas, projetos em andamento, progresso médio, etapas atrasadas), visualizações Por pilar, Cards, Linha do tempo e Tabela, filtro Em andamento / Este ano / Concluídas / Todas, "+1" e "−1" nas metas de valor manual, ritmo ("faltam 10 dias · faltam 6 livros").
+- Hábitos e Rotina: dentro do hábito / da atividade aparece "Conta para a meta …".
+- Dashboard: o bloco Metas e projetos usa o mesmo progresso da página ("2 de 20 dias neste mês", "1 de 3 etapas").
+- Exemplos do modo local: a meta da reserva ganhou valor (2.100 de 6.000 reais) e há uma meta ligada ao hábito de água.
+- Livros, filmes, séries e lugares entram em "O que conta" quando essas páginas ficarem prontas.
+- Testes: 219 unitários/integração + 129 ponta a ponta nos 3 tamanhos.

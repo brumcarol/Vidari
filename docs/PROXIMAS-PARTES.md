@@ -69,7 +69,7 @@ Prévia aprovada: https://claude.ai/artifact/VHqbdegz7WaaYGrnm7jrvX
 - Espiritualidade: cor de cada fase da Lua.
 
 ## Próximas páginas — pedidos de 03/12/2026 (prévias aprovadas em 04/12/2026)
-Ordem combinada, cada parte testada e publicada: 1) Casa ✔ · 2) Metas e projetos · 3) Explorar + Inspirações · 4) Gêneros e Assistir (Filmes, Séries, Avaliações) · 5) Biblioteca (Livros, Estante, Avaliações; busca automática dos dados do livro pelo ISBN ou título; lombada desenhada no tamanho real com as cores da capa, foto própria opcional) · 6) Hobbies + botão de Sorteio. O banco de todas já foi criado (D59).
+Ordem combinada, cada parte testada e publicada: 1) Casa ✔ · 2) Metas e projetos ✔ · 3) Explorar + Inspirações · 4) Gêneros e Assistir (Filmes, Séries, Avaliações) · 5) Biblioteca (Livros, Estante, Avaliações; busca automática dos dados do livro pelo ISBN ou título; lombada desenhada no tamanho real com as cores da capa, foto própria opcional) · 6) Hobbies + botão de Sorteio. O banco de todas já foi criado (D59).
 Anotados como ela pediu. Cada página: prévia visual → aprovação → implementar.
 - Títulos das páginas do mesmo tamanho da página principal (feito, vale para as novas também).
 - Casa ✔ FEITA (ver CHANGELOG). Prévia aprovada (https://claude.ai/artifact/AFiKys3f7mXatiYcrmUHpQ), com estes ajustes pedidos por ela:
@@ -79,7 +79,7 @@ Anotados como ela pediu. Cada página: prévia visual → aprovação → implem
 - Casa (pedido original): dividida em 2 subpáginas. A Casa principal tem um resumo, botões para as 2 subpáginas e uma tabela do Wishlist filtrada só nas coisas da casa.
   - Catálogo de cômodos: todos os cômodos e o que fazer em cada um por dia, semana e mês. Cada tarefa tem descrição, produtos usados, frequência e outras informações úteis.
   - Rotina da casa: pega as tarefas do catálogo e coloca na rotina; aparecem no Calendário geral e nas visões Diária, Semanal e Mensal da própria Rotina da casa.
-- Metas e projetos: bem integrada com todas as outras páginas. Ela pediu sugestão.
+- Metas e projetos ✔ FEITA (ver CHANGELOG e D61). Pedido original: bem integrada com todas as outras páginas; ela pediu sugestão e aprovou.
 - Mercado e cardápio: vai virar 2 páginas — Cardápio (dentro de Saúde) e Mercado (dentro de Finanças). DEPOIS.
 - Wishlist: vai para Finanças. DEPOIS.
 - Explorar (lugares que quero conhecer): contadores Quero conhecer (todos os não visitados), Planejado (com visita marcada no Calendário, nas 3 visões) e Visitados. Visão em cards. Cada lugar tem foto, endereço, botão "Agendar visita" e outras informações úteis.

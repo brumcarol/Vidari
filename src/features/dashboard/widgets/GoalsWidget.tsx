@@ -1,8 +1,9 @@
-import { useCollection } from '@/data/hooks'
 import { Card, EmptyState, PillarTag, StatusBadge } from '@/design-system/components'
 import { effectiveStatus, STATUSES } from '@/domain/statuses'
 import { pillarVar } from '@/domain/pillars'
-import { isOpen, useTasks } from '@/domain/hooks'
+import { isOpen } from '@/domain/hooks'
+import { goalProgress, projectProgress } from '@/domain/goals'
+import { useGoals } from '@/features/goals/useGoals'
 import { formatShortDate, todayISO } from '@/lib/format'
 
 /**
@@ -10,16 +11,18 @@ import { formatShortDate, todayISO } from '@/lib/format'
  * à meta ou ao projeto. Progresso: o da meta; no projeto, calculado pelas tarefas ligadas.
  */
 export function GoalsWidget() {
-  const goals = useCollection('goals')
-  const projects = useCollection('projects')
-  const { tasks } = useTasks()
+  const { goals, projects, src, isLoading } = useGoals()
+  const tasks = src.tasks
   const today = todayISO()
   const linked = (id: string, kind: 'Meta' | 'Projeto') => tasks.filter((t) => t.status !== 'cancelado' && (kind === 'Meta' ? t.goalId === id : t.projectId === id))
   const active = [
-    ...(goals.data ?? []).map((g) => ({ id: g.id, title: g.title, pillar: g.pillar, status: g.status, kind: 'Meta' as const, due: g.targetDate, progress: g.progress as number | undefined })),
-    ...(projects.data ?? []).map((p) => {
-      const ts = linked(p.id, 'Projeto')
-      return { id: p.id, title: p.title, pillar: p.pillar, status: p.status, kind: 'Projeto' as const, due: p.dueDate, progress: ts.length ? Math.round((ts.filter((t) => t.status === 'concluido').length / ts.length) * 100) : undefined }
+    ...goals.map((g) => {
+      const p = goalProgress(g, src, today)
+      return { id: g.id, title: g.title, pillar: g.pillar, status: g.status, kind: 'Meta' as const, due: g.targetDate, progress: p.pct as number | undefined, label: p.label }
+    }),
+    ...projects.map((p) => {
+      const pr = projectProgress(p, tasks, today)
+      return { id: p.id, title: p.title, pillar: p.pillar, status: p.status, kind: 'Projeto' as const, due: p.dueDate, progress: pr.total ? pr.pct : undefined, label: `${pr.done} de ${pr.total} ${pr.total === 1 ? 'etapa' : 'etapas'}` }
     }),
   ]
     .filter((g) => !STATUSES[g.status].closed)
@@ -27,7 +30,7 @@ export function GoalsWidget() {
 
   return (
     <Card icon="target" title="Metas e projetos" action={{ label: 'Abrir', to: '/metas-e-projetos' }}>
-      {goals.isLoading || projects.isLoading ? (
+      {isLoading ? (
         <p className="text-sm text-muted">Carregando…</p>
       ) : active.length === 0 ? (
         <EmptyState ornament="key" title="Nenhuma meta ou projeto em andamento" />
@@ -47,7 +50,7 @@ export function GoalsWidget() {
                 <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-muted">
                   <span>{g.kind}</span>
                   {g.pillar && <PillarTag pillar={g.pillar} />}
-                  {typeof g.progress === 'number' && <span>{g.progress}%</span>}
+                  {typeof g.progress === 'number' && <span>{g.kind === 'Meta' ? g.label : `${g.progress}% · ${g.label}`}</span>}
                 </div>
                 {typeof g.progress === 'number' && (
                   <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-surface-2" role="progressbar" aria-label={`Progresso de ${g.title}`} aria-valuenow={g.progress} aria-valuemin={0} aria-valuemax={100}>

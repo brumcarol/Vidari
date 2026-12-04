@@ -158,6 +158,18 @@ export const GENERAL_TOPICS: GuideTopic[] = [
     ],
   },
   {
+    id: 'metas',
+    title: 'Metas e projetos',
+    body: [
+      'Uma meta pode contar sozinha pelo que você já faz: dias de um hábito feito, vezes de uma atividade da rotina, pendências concluídas (de uma página ou de todas) ou tarefas da Rotina da casa. Ou pode ter um valor que você atualiza (ex.: reais guardados), com “+” e “−” no próprio card.',
+      'Em “Como mede”, escolha também o período: até o prazo, por semana ou por mês. Ponha o número da meta e a unidade (livros, dias, R$). O card mostra “2 de 20 dias neste mês” e o ritmo até o prazo.',
+      'Dentro da meta ainda tem: por que é importante, início e prazo, marcos (ex.: metade do caminho) e reflexões.',
+      'Projeto tem etapas. Cada etapa é uma pendência de verdade: aparece em Pendências (área Metas e projetos) e, com prazo, no Calendário. Marcar a etapa em qualquer lugar faz o projeto andar. Um projeto pode ser ligado a uma meta.',
+      'Visualizações: Por pilar, Cards, Linha do tempo (pelo prazo) e Tabela. O filtro mostra Em andamento, Este ano, Concluídas ou Todas.',
+      'No hábito e na atividade da rotina aparece “Conta para a meta …” quando eles alimentam uma meta.',
+    ],
+  },
+  {
     id: 'navegacao',
     title: 'Navegação no computador, tablet e celular',
     body: [

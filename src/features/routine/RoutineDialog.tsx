@@ -6,6 +6,7 @@ import { PILLAR_KEYS, PILLARS, type PillarKey } from '@/domain/pillars'
 import { routineFrequencyOf } from '@/domain/routine'
 import { dayMonth } from '@/lib/format'
 import { WeekdayPicker } from '../common/WeekdayPicker'
+import { CountsFor } from '../goals/CountsFor'
 import { cleanSteps, StepsEditor } from './StepsEditor'
 
 const PILLAR_OPTIONS = [{ value: '', label: 'Sem pilar' }, ...PILLAR_KEYS.map((k) => ({ value: k, label: PILLARS[k].name }))]
@@ -174,6 +175,7 @@ function Form({ block, draft, occurrence, onDone }: { block: RoutineBlock | null
           )}
         </>
       )}
+      <CountsFor kind="rotina" refId={block?.id} />
       {error && (
         <p role="alert" className="m-0 text-sm text-[color:var(--v-status-atrasado)]">
           {error}

@@ -180,13 +180,44 @@ export const routineBlockSchema = baseSchema.extend({
 })
 export type RoutineBlock = z.infer<typeof routineBlockSchema>
 
+/**
+ * Como a meta mede o progresso. "manual": ela atualiza o valor. As outras contam sozinhas:
+ * dias de um hábito, vezes de uma atividade da rotina, pendências concluídas (de uma área ou todas)
+ * e tarefas da Rotina da casa feitas. `per`: no prazo todo, por semana ou por mês.
+ * (Livros, filmes/séries e lugares entram quando essas páginas existirem.)
+ */
+export const GOAL_MEASURE_KINDS = ['manual', 'habito', 'rotina', 'tarefas', 'casa'] as const
+export type GoalMeasureKind = (typeof GOAL_MEASURE_KINDS)[number]
+export const GOAL_PERIODS = ['total', 'semana', 'mes'] as const
+export type GoalPeriod = (typeof GOAL_PERIODS)[number]
+export const goalMeasureSchema = z.object({
+  kind: z.enum(GOAL_MEASURE_KINDS).catch('manual'),
+  refId: z.string().uuid().nullable().optional(),
+  area: z.string().max(40).nullable().optional(),
+  per: z.enum(GOAL_PERIODS).optional(),
+})
+export type GoalMeasure = z.infer<typeof goalMeasureSchema>
+
+/** Marco da meta (ex.: "6 livros" quando chegar a 6). */
+export const goalMilestoneSchema = z.object({ id: z.string().min(1).max(40), label: z.string().max(200).default(''), value: z.number() })
+export type GoalMilestone = z.infer<typeof goalMilestoneSchema>
+
 export const goalSchema = baseSchema.extend({
   title: z.string().min(1).max(300),
   pillar: pillarKey.nullable().optional(),
   status: storedStatus,
   targetDate: isoDate.nullable().optional(),
+  /** progresso manual em % (metas antigas, sem número de meta) */
   progress: z.number().min(0).max(100).default(0),
   notes: z.string().nullable().optional(),
+  measure: goalMeasureSchema.optional(),
+  target: z.number().nullable().optional(),
+  current: z.number().nullable().optional(),
+  unit: z.string().max(30).nullable().optional(),
+  why: z.string().max(4000).nullable().optional(),
+  startDate: isoDate.nullable().optional(),
+  milestones: z.array(goalMilestoneSchema).optional(),
+  reflections: z.string().max(20000).nullable().optional(),
 })
 export type Goal = z.infer<typeof goalSchema>
 
