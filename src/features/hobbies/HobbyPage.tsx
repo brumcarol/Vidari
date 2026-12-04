@@ -5,18 +5,22 @@ import { Button, Dialog, TagInput, TextField } from '@/design-system/components'
 import { useCollection, useInsert, useRemove, useUpdate } from '@/data/hooks'
 import { deletePhoto, MediaError, uploadPhoto } from '@/data/media'
 import { HOBBY_STATUSES, type Hobby, type HobbyLink, type HobbyLog, type HobbyPhoto, type HobbyStatus } from '@/domain/entities'
-import { agoLabel, coverOf, fmtMinutes, HOBBY_STATUS_LABELS, hobbyStatusPatch, hobbyWishArea, logPractice, logsInOrder, materialsOf, materialsToText, minutesInMonth, photosInOrder, removePractice } from '@/domain/hobbies'
+import { agoLabel, coverOf, fmtMinutes, HOBBY_FEELINGS, HOBBY_STATUS_LABELS, hobbyStatusPatch, hobbyWishArea, logPractice, logsInOrder, materialsOf, materialsToText, minutesInMonth, photosInOrder, removePractice } from '@/domain/hobbies'
 import { PILLARS } from '@/domain/pillars'
-import { dayMonth, todayISO, weekdayOfISO } from '@/lib/format'
+import { dayMonth, todayISO } from '@/lib/format'
+import { describeRuleLong } from '@/lib/recurrence'
 import { newId } from '@/lib/id'
 import { ScheduleDialog } from '../common/ScheduleDialog'
 import { Photo } from '../explore/PhotoField'
 import { CountsFor } from '../goals/CountsFor'
 import { Poster } from '../watch/parts'
 import { HobbyDialog } from './HobbyDialog'
+import { priceLabel } from '../house/WishDialog'
+import { WishItemDialog } from '../wishlist/WishItemDialog'
+import { WriteQ, WritingArea, WritingStyleToggle } from '../reviews/WritingBox'
+import { useWritingStyle } from '../reviews/writing'
 
 const sid = () => newId().slice(0, 8)
-const EVERY = ['todo domingo', 'toda segunda', 'toda terça', 'toda quarta', 'toda quinta', 'toda sexta', 'todo sábado']
 
 /** A página do hobby: informações, materiais, wishlist, links para aprender, agenda, metas, diário e as fotos do que ela fez. */
 export function HobbyPage({ hobby, onBack }: { hobby: Hobby; onBack: () => void }) {
@@ -82,45 +86,141 @@ export function HobbyPage({ hobby, onBack }: { hobby: Hobby; onBack: () => void 
   )
 }
 
-/** Diário: um dia de prática por linha, com o tempo e uma notinha. */
+/** Diário guiado: o que fez, o que aprendeu, como se sentiu, o tempo, a próxima coisa e uma foto. No jeito de escrever escolhido. */
 function Journal({ hobby, patch, today }: { hobby: Hobby; patch: (p: Partial<Hobby>) => void; today: string }) {
+  const [style, setStyle] = useWritingStyle()
   const [date, setDate] = useState(today)
   const [minutes, setMinutes] = useState('')
   const [note, setNote] = useState('')
+  const [learned, setLearned] = useState('')
+  const [feelings, setFeelings] = useState<string[]>([])
+  const [next, setNext] = useState('')
+  const [photo, setPhoto] = useState<string | null>(null)
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const input = useRef<HTMLInputElement>(null)
+  const pick = async (f: File | undefined) => {
+    if (!f) return
+    setBusy(true)
+    setError(null)
+    try {
+      setPhoto(await uploadPhoto(f, 'hobbies'))
+    } catch (e) {
+      setError(e instanceof MediaError ? e.message : 'Não deu para enviar a foto.')
+    }
+    setBusy(false)
+    if (input.current) input.current.value = ''
+  }
+  const empty = !minutes.trim() && !note.trim() && !learned.trim() && !feelings.length && !next.trim() && !photo
   const add = (e: React.FormEvent) => {
     e.preventDefault()
     if (!date) return
     const m = minutes.trim() ? Math.min(1440, Number(minutes)) : null
-    const entry: HobbyLog = { id: sid(), date, minutes: m, note: note.trim() || undefined }
-    patch(logPractice(hobby, entry, today))
+    const entry: HobbyLog = { id: sid(), date, minutes: m, note: note.trim() || undefined, learned: learned.trim() || undefined, feelings: feelings.length ? feelings : undefined, next: next.trim() || undefined, photo: photo ?? undefined }
+    const p = logPractice(hobby, entry, today)
+    // a foto do dia entra também nas fotos do hobby (a evolução)
+    if (photo) p.photos = [...hobby.photos, { id: sid(), ref: photo, date, caption: note.trim().slice(0, 300) || undefined }]
+    patch(p)
     setMinutes('')
     setNote('')
+    setLearned('')
+    setFeelings([])
+    setNext('')
+    setPhoto(null)
     setDate(today)
   }
   const rows = logsInOrder(hobby.journal)
+  const lastNext = rows.find((l) => l.next)?.next
   return (
-    <section className="card flex flex-col gap-2.5" aria-label="Diário">
-      <span className="lab">Diário</span>
-      <form onSubmit={add} className="hobby-log-form">
-        <input className="input input-sm" type="date" aria-label="Dia da prática" value={date} max={today} onChange={(e) => setDate(e.target.value)} />
-        <input className="input input-sm w-20" inputMode="numeric" placeholder="min" aria-label="Minutos de prática" value={minutes} onChange={(e) => setMinutes(e.target.value.replace(/\D/g, '').slice(0, 4))} />
-        <input className="input input-sm min-w-0 flex-1" placeholder="Como foi? (opcional)" aria-label="Nota da prática" maxLength={2000} value={note} onChange={(e) => setNote(e.target.value)} />
-        <Button size="sm" type="submit">
-          Anotar
+    <section className="card flex flex-col gap-3" aria-label="Diário">
+      <div className="flex flex-wrap items-center gap-2">
+        <span className="lab">Diário</span>
+        <span className="ml-auto">
+          <WritingStyleToggle value={style} onChange={setStyle} />
+        </span>
+      </div>
+      {lastNext && (
+        <p className="m-0 text-sm">
+          <b>Da última vez você quis tentar:</b> {lastNext}
+        </p>
+      )}
+      <form onSubmit={add} className="flex flex-col gap-3">
+        <WritingArea style={style} label="Anotar um dia">
+          <WriteQ kicker="Diário · 1" title="O que você fez hoje?" htmlFor={`hj-fez-${hobby.id}`}>
+            <textarea id={`hj-fez-${hobby.id}`} value={note} maxLength={2000} placeholder="Escreva aqui…" onChange={(e) => setNote(e.target.value)} />
+          </WriteQ>
+          <WriteQ kicker="Diário · 2" title="O que aprendeu? O que foi difícil?" htmlFor={`hj-apr-${hobby.id}`}>
+            <textarea id={`hj-apr-${hobby.id}`} value={learned} maxLength={2000} placeholder="Escreva aqui…" onChange={(e) => setLearned(e.target.value)} />
+          </WriteQ>
+          <WriteQ kicker="Diário · 3" title="Como se sentiu?">
+            <div className="flex flex-wrap gap-1.5" role="group" aria-label="Como se sentiu?">
+              {HOBBY_FEELINGS.map((f) => (
+                <button key={f} type="button" className="chip" aria-pressed={feelings.includes(f)} onClick={() => setFeelings((c) => (c.includes(f) ? c.filter((x) => x !== f) : [...c, f]))}>
+                  {f}
+                </button>
+              ))}
+            </div>
+          </WriteQ>
+          <WriteQ kicker="Diário · 4" title="Quando e quanto tempo?">
+            <div className="flex flex-wrap items-center gap-2">
+              <input className="input input-sm" type="date" aria-label="Dia da prática" value={date} max={today} onChange={(e) => setDate(e.target.value)} />
+              <input className="input input-sm w-20" inputMode="numeric" placeholder="min" aria-label="Minutos de prática" value={minutes} onChange={(e) => setMinutes(e.target.value.replace(/\D/g, '').slice(0, 4))} />
+              <span className="text-xs text-muted">minutos</span>
+            </div>
+          </WriteQ>
+          <WriteQ kicker="Diário · 5" title="Próxima coisa para tentar" htmlFor={`hj-prox-${hobby.id}`}>
+            <input id={`hj-prox-${hobby.id}`} value={next} maxLength={500} placeholder="ex.: misturar verde com marrom" onChange={(e) => setNext(e.target.value)} />
+          </WriteQ>
+          <WriteQ kicker="Diário · 6" title="Foto do que fez">
+            <div className="flex flex-wrap items-center gap-2">
+              {photo && <Photo src={photo} alt="Foto do dia" className="hobby-log-photo" />}
+              <Button size="sm" variant="secondary" onClick={() => input.current?.click()} disabled={busy}>
+                <ImagePlus /> {busy ? 'Enviando…' : photo ? 'Trocar a foto' : 'Pôr uma foto'}
+              </Button>
+              {photo && (
+                <Button size="sm" variant="ghost" onClick={() => (void deletePhoto(photo), setPhoto(null))}>
+                  Tirar
+                </Button>
+              )}
+              <input ref={input} type="file" accept="image/jpeg,image/png,image/webp" hidden aria-label="Foto do dia no diário" onChange={(e) => void pick(e.target.files?.[0])} />
+            </div>
+          </WriteQ>
+        </WritingArea>
+        {error && (
+          <p role="alert" className="m-0 text-xs text-[color:var(--v-status-atrasado)]">
+            {error}
+          </p>
+        )}
+        <Button size="sm" type="submit" className="self-end" disabled={empty}>
+          Anotar o dia
         </Button>
       </form>
       {rows.length === 0 ? (
-        <p className="m-0 text-sm text-muted">Anote os dias em que praticou, com o tempo e como foi. Anotar passa o hobby para Praticando e conta para as metas ligadas a ele.</p>
+        <p className="m-0 text-sm text-muted">Anote os dias em que praticou. Anotar passa o hobby para Praticando e conta para as metas ligadas a ele.</p>
       ) : (
-        <ul className="m-0 flex list-none flex-col gap-1 p-0" aria-label="Dias de prática">
+        <ul className="m-0 flex list-none flex-col gap-1.5 p-0" aria-label="Dias de prática">
           {rows.map((l) => (
-            <li key={l.id} className="ep flex-wrap">
-              <b className="w-12 text-sm">{dayMonth(l.date)}</b>
-              {l.minutes ? <span className="text-xs font-semibold text-muted">{fmtMinutes(l.minutes)}</span> : null}
-              <span className="min-w-0 flex-1 text-sm">{l.note ? `“${l.note}”` : ''}</span>
-              <button type="button" className="icon-btn icon-btn-sm" aria-label={`Tirar o dia ${dayMonth(l.date)}`} onClick={() => patch(removePractice(hobby, l.id))}>
-                ×
-              </button>
+            <li key={l.id} className="hobby-log">
+              <div className="flex flex-wrap items-center gap-2">
+                <b className="text-sm">{dayMonth(l.date)}</b>
+                {l.minutes ? <span className="text-xs font-semibold text-muted">{fmtMinutes(l.minutes)}</span> : null}
+                {(l.feelings ?? []).map((f) => (
+                  <span key={f} className="tag">
+                    {f}
+                  </span>
+                ))}
+                <button type="button" className="icon-btn icon-btn-sm ml-auto" aria-label={`Tirar o dia ${dayMonth(l.date)}`} onClick={() => patch(removePractice(hobby, l.id))}>
+                  ×
+                </button>
+              </div>
+              <div className="flex gap-2">
+                {l.photo && <Photo src={l.photo} alt="" className="hobby-log-photo" />}
+                <div className="flex min-w-0 flex-col gap-0.5 text-sm">
+                  {l.note && <span>“{l.note}”</span>}
+                  {l.learned && <span className="text-muted">Aprendi: {l.learned}</span>}
+                  {l.next && <span className="text-muted">Próxima: {l.next}</span>}
+                </div>
+              </div>
             </li>
           ))}
         </ul>
@@ -236,14 +336,14 @@ function PhotoForm({ hobby, photo, onDone, patch }: { hobby: Hobby; photo: Hobby
   )
 }
 
-/** Wishlist do hobby: o que ela quer comprar para ele. Vai para a Wishlist com a área do hobby. */
+/** Wishlist do hobby: o que ela quer comprar para ele. Fica na Wishlist com a área do hobby; tocar abre a mini página do item. */
 function Wishlist({ hobby }: { hobby: Hobby }) {
   const area = hobbyWishArea(hobby.id)
-  const items = (useCollection('wishlist_items').data ?? []).filter((w) => w.area === area)
+  const items = (useCollection('wishlist_items').data ?? []).filter((w) => w.area === area).sort((a, b) => a.position - b.position)
   const insert = useInsert('wishlist_items')
   const update = useUpdate('wishlist_items')
-  const remove = useRemove('wishlist_items')
   const [text, setText] = useState('')
+  const [openId, setOpenId] = useState<string | null>(null)
   const add = (e: React.FormEvent) => {
     e.preventDefault()
     const t = text.trim()
@@ -253,16 +353,22 @@ function Wishlist({ hobby }: { hobby: Hobby }) {
   }
   return (
     <section className="card flex flex-col gap-2" aria-label="Wishlist do hobby">
-      <span className="lab">Wishlist</span>
+      <div className="flex flex-wrap items-baseline gap-2">
+        <span className="lab">Wishlist</span>
+        <Link to="/wishlist" className="ml-auto text-xs font-semibold text-brand">
+          ver na Wishlist ›
+        </Link>
+      </div>
       {items.length === 0 && <p className="m-0 text-sm text-muted">O que você quer comprar para este hobby. Fica guardado também na Wishlist.</p>}
       <ul className="m-0 flex list-none flex-col gap-1 p-0">
         {items.map((w) => (
           <li key={w.id} className="ep">
             <input type="checkbox" className="ep-check" checked={w.status === 'comprado'} aria-label={`Comprei ${w.title}`} onChange={(e) => update.mutate({ id: w.id, patch: { status: e.target.checked ? 'comprado' : 'quero' } })} />
-            <span className={w.status === 'comprado' ? 'min-w-0 flex-1 text-sm text-muted line-through' : 'min-w-0 flex-1 text-sm'}>{w.title}</span>
-            <button type="button" className="icon-btn icon-btn-sm" aria-label={`Tirar ${w.title}`} onClick={() => remove.mutate(w, 'Item da wishlist excluído')}>
-              ×
+            <button type="button" className={w.status === 'comprado' ? 'wish-row-title is-done' : 'wish-row-title'} onClick={() => setOpenId(w.id)}>
+              {w.title}
             </button>
+            {w.status === 'pesquisando' && <span className="tag">pesquisando</span>}
+            {w.price != null && <span className="text-xs font-semibold text-muted">{priceLabel(w.price)}</span>}
           </li>
         ))}
       </ul>
@@ -272,6 +378,7 @@ function Wishlist({ hobby }: { hobby: Hobby }) {
           Adicionar
         </Button>
       </form>
+      <WishItemDialog itemId={openId} onClose={() => setOpenId(null)} />
     </section>
   )
 }
@@ -337,12 +444,12 @@ function Schedule({ hobby, patch }: { hobby: Hobby; patch: (p: Partial<Hobby>) =
   return (
     <section className="card flex flex-col gap-2" aria-label="Na rotina">
       <span className="lab">Na rotina</span>
-      {marks.length === 0 && <p className="m-0 text-sm text-muted">Marque um horário para praticar. Aparece no Calendário e pode repetir toda semana.</p>}
+      {marks.length === 0 && <p className="m-0 text-sm text-muted">Marque quando praticar: um dia só, dias da semana, a cada N dias ou todo mês. Aparece no Calendário.</p>}
       <ul className="m-0 flex list-none flex-col gap-1 p-0">
         {marks.map(({ l, e }) => (
           <li key={l.id} className="ep">
             <span className="min-w-0 flex-1 text-sm">
-              {e!.recurrence ? EVERY[weekdayOfISO(e!.date)] : dayMonth(e!.date)} · {timeOf(e!)}
+              {e!.recurrence ? (describeRuleLong(e!.recurrence, e!.date) ?? dayMonth(e!.date)) : dayMonth(e!.date)} · {timeOf(e!)}
             </span>
             <button
               type="button"

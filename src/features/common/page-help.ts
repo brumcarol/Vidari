@@ -122,7 +122,14 @@ export const PAGE_HELP: Record<string, HelpTip[]> = {
   hobbies: [
     { title: 'Contadores', text: 'Os números do topo também filtram: Todos, Quero aprender, Praticando e Pausados.' },
     { title: 'Visualizações', text: 'Cards (com a foto de capa), Tabela e Galeria de fotos (tudo o que você fez, junto).' },
-    { title: 'Página do hobby', text: 'Toque no hobby: diário dos dias de prática, materiais, wishlist, links para aprender, horário no Calendário e as fotos do que você fez, com data e legenda.' },
+    { title: 'Página do hobby', text: 'Toque no hobby: diário guiado, materiais em etiquetas, wishlist, links para aprender, horário no Calendário e as fotos do que você fez, com data e legenda.' },
+    { title: 'Diário guiado', text: 'O que fez, o que aprendeu, como se sentiu, o tempo, a próxima coisa para tentar e uma foto. O jeito de escrever muda no botãozinho.' },
+    { title: 'Pôr no Calendário', text: 'Só uma vez, dias da semana, a cada N dias ou todo mês, com horário e “até” quando quiser.' },
     { title: '✦ Sortear', text: 'Não sabe o que praticar? O Sorteio tira uma carta entre os seus hobbies. “Bora!” passa para Praticando.' },
+  ],
+  wishlist: [
+    { title: 'Tudo junto', text: 'Os desejos da Casa, de cada Hobby e os outros, separados por área. Os chips Casa, Hobbies e Outros filtram.' },
+    { title: 'Contadores', text: 'Quero, Pesquisando, Comprado e Todos também filtram. O total mostra quanto falta comprar.' },
+    { title: 'Mini página', text: 'Toque num item: status, preço e loja, link, de onde ele é. “Editar” muda tudo; a mesma mini página abre na Casa e nos Hobbies.' },
   ],
 }

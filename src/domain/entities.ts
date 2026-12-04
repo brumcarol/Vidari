@@ -672,7 +672,17 @@ export type HobbyStatus = (typeof HOBBY_STATUSES)[number]
 export const hobbyPhotoSchema = z.object({ id: z.string().min(1).max(40), ref: z.string().max(2000), date: isoDate.nullable().optional(), caption: z.string().max(300).optional() })
 export type HobbyPhoto = z.infer<typeof hobbyPhotoSchema>
 /** Um dia de prática no diário: tempo (minutos) e uma notinha. */
-export const hobbyLogSchema = z.object({ id: z.string().min(1).max(40), date: isoDate, minutes: z.number().int().min(0).max(1440).nullable().optional(), note: z.string().max(2000).optional() })
+/** Um dia no diário do hobby: o que fez (note), o que aprendeu ou achou difícil, como se sentiu, a próxima coisa a tentar e uma foto. */
+export const hobbyLogSchema = z.object({
+  id: z.string().min(1).max(40),
+  date: isoDate,
+  minutes: z.number().int().min(0).max(1440).nullable().optional(),
+  note: z.string().max(2000).optional(),
+  learned: z.string().max(2000).optional(),
+  feelings: z.array(z.string().max(40)).max(20).optional(),
+  next: z.string().max(500).optional(),
+  photo: z.string().max(2000).optional(),
+})
 export type HobbyLog = z.infer<typeof hobbyLogSchema>
 /** Link para aprender (curso, vídeo…) ou a prática marcada no Calendário (`agenda`, com o id do compromisso). */
 export const hobbyLinkSchema = z.object({ id: z.string().min(1).max(40), kind: z.enum(['aprender', 'agenda']).catch('aprender'), label: z.string().max(120).default(''), url: z.string().max(2000).default(''), eventId: z.string().uuid().nullable().optional() })

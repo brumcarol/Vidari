@@ -22,6 +22,7 @@ import { HouseTaskDialog } from './HouseTaskDialog'
 import { HouseCheckItem, roomColor } from './HouseItem'
 import { useHouse } from './useHouse'
 import { priceLabel, WishDialog } from './WishDialog'
+import { WishItemDialog } from '../wishlist/WishItemDialog'
 
 const IDS = ['summary', 'rooms', 'list'] as const
 type HView = (typeof IDS)[number] | AnyView
@@ -36,7 +37,7 @@ export function HousePage() {
   const today = todayISO()
   const [editing, setEditing] = useState<HouseTask | null>(null)
   const wishes = (useCollection('wishlist_items').data ?? []).filter((w) => w.area === 'casa').sort((a, b) => a.position - b.position)
-  const [wish, setWish] = useState<WishlistItem | null>(null)
+  const [wishId, setWishId] = useState<string | null>(null)
   const [newWish, setNewWish] = useState(false)
   // tarefas soltas da área Casa (vindas da Caixa de entrada, de Pendências…)
   const { tasks } = useTasks()
@@ -264,7 +265,9 @@ export function HousePage() {
         <section className="card min-w-0" aria-label="Wishlist da casa">
           <div className="mb-2 flex flex-wrap items-center gap-2">
             <h2 className="house-h2">Wishlist da casa</h2>
-            <span className="text-xs text-muted">a mesma Wishlist, filtrada só nas coisas da casa</span>
+            <Link to="/wishlist" className="text-xs font-semibold text-brand">
+              ver na Wishlist ›
+            </Link>
             <Button size="sm" variant="secondary" className="ml-auto" onClick={() => setNewWish(true)}>
               <Plus /> Novo desejo
             </Button>
@@ -274,23 +277,14 @@ export function HousePage() {
               <p className="m-0">Anote o que quer comprar para a casa: o cômodo, o preço e onde comprar.</p>
             </EmptyState>
           ) : (
-            <WishTable wishes={wishes} house={house} onOpen={setWish} />
+            <WishTable wishes={wishes} house={house} onOpen={(w) => setWishId(w.id)} />
           )}
         </section>
       </div>
       <HouseTaskDialog house={house} task={editing} draft={null} onOpenChange={(o) => !o && setEditing(null)} />
       <ItemDialog target={target} onClose={() => setTarget(null)} />
-      <WishDialog
-        item={wish}
-        creating={newWish}
-        rooms={house.rooms}
-        onOpenChange={(o) => {
-          if (!o) {
-            setWish(null)
-            setNewWish(false)
-          }
-        }}
-      />
+      <WishDialog item={null} creating={newWish} area="casa" onOpenChange={(o) => !o && setNewWish(false)} />
+      <WishItemDialog itemId={wishId} onClose={() => setWishId(null)} />
     </>
   )
 }

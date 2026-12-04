@@ -31,11 +31,18 @@ test('Hobbies: criar, diário, fotos com legenda e capa, wishlist, links, Calend
   await expect(mats.getByText('pincel 6', { exact: true })).toBeVisible()
   await expect(mats.getByText('bloco A5', { exact: true })).toHaveCount(0)
 
-  // diário: anotar passa para Praticando
+  // diário guiado: anotar passa para Praticando
+  await page.getByLabel('O que você fez hoje?', { exact: true }).fill('Primeira rosa')
+  await page.getByLabel('O que aprendeu? O que foi difícil?', { exact: true }).fill('Misturar o vermelho')
+  await page.getByRole('group', { name: 'Como se sentiu?' }).getByRole('button', { name: 'orgulhosa' }).click()
   await page.getByLabel('Minutos de prática').fill('90')
-  await page.getByLabel('Nota da prática').fill('Primeira rosa')
-  await page.getByRole('button', { name: 'Anotar' }).click()
-  await expect(page.getByRole('list', { name: 'Dias de prática' }).getByText('“Primeira rosa”')).toBeVisible()
+  await page.getByLabel('Próxima coisa para tentar', { exact: true }).fill('folhas verdes')
+  await page.getByRole('button', { name: 'Anotar o dia' }).click()
+  const days = page.getByRole('list', { name: 'Dias de prática' })
+  await expect(days.getByText('“Primeira rosa”')).toBeVisible()
+  await expect(days.getByText('orgulhosa')).toBeVisible()
+  await expect(days.getByText('Aprendi: Misturar o vermelho')).toBeVisible()
+  await expect(page.getByText('Da última vez você quis tentar:')).toBeVisible()
   await expect(page.getByLabel('Status')).toHaveValue('praticando')
   await expect(page.getByText(/última vez hoje · 1h30 este mês/)).toBeVisible()
 
@@ -49,6 +56,14 @@ test('Hobbies: criar, diário, fotos com legenda e capa, wishlist, links, Calend
   // wishlist e link para aprender
   await page.getByLabel('Item da wishlist do hobby').fill('pincel chato')
   await page.getByRole('region', { name: 'Wishlist do hobby' }).getByRole('button', { name: 'Adicionar' }).click()
+  // a mini página do item (a mesma da página Wishlist)
+  await page.getByRole('region', { name: 'Wishlist do hobby' }).getByRole('button', { name: 'pincel chato' }).click()
+  const md = page.getByRole('dialog')
+  await md.getByRole('radio', { name: 'Pesquisando' }).click()
+  await expect(md.getByRole('radio', { name: 'Pesquisando' })).toHaveAttribute('aria-checked', 'true')
+  await expect(md.getByRole('button', { name: /Hobby: Desenho/ })).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(page.getByRole('region', { name: 'Wishlist do hobby' }).getByText('pesquisando')).toBeVisible()
   await page.getByLabel('Comprei pincel chato').check()
   await expect(page.getByLabel('Comprei pincel chato')).toBeChecked()
   await page.getByLabel('Link para aprender').fill('aula de aquarela')
@@ -59,13 +74,35 @@ test('Hobbies: criar, diário, fotos com legenda e capa, wishlist, links, Calend
   await page.getByRole('region', { name: 'Aprender' }).getByRole('button', { name: 'Adicionar' }).click()
   await expect(page.getByRole('link', { name: 'Curso de aquarela' })).toBeVisible()
 
-  // na rotina: toda semana no Calendário
+  // na rotina: repetir do jeito exato (a cada 3 dias, até uma data)
   await page.getByRole('button', { name: 'Pôr no Calendário' }).click()
   const sd = page.getByRole('dialog')
   await sd.getByLabel('Início').fill('15:00')
-  await sd.getByLabel(/Repetir toda semana/).check()
+  await sd.getByRole('radio', { name: 'A cada N dias' }).click()
+  await sd.getByLabel('De quantos em quantos dias').fill('3')
+  await sd.getByLabel('Até (opcional)').fill('2099-12-31')
+  await expect(sd.getByText('Repete: a cada 3 dias até 31/12, às 15:00')).toBeVisible()
   await sd.getByRole('button', { name: 'Pôr no Calendário' }).click()
-  await expect(page.getByRole('region', { name: 'Na rotina' }).getByText(/^tod[ao] .* · 15:00$/)).toBeVisible()
+  await expect(page.getByRole('region', { name: 'Na rotina' }).getByText('a cada 3 dias até 31/12 · 15:00')).toBeVisible()
+  // dias da semana escolhidos
+  await page.getByRole('button', { name: 'Pôr no Calendário' }).click()
+  await sd.getByRole('radio', { name: 'Dias da semana' }).click()
+  const wd = sd.getByRole('group', { name: 'Dias da semana' })
+  for (const d of ['domingo', 'segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado']) if ((await wd.getByRole('button', { name: d, exact: true }).getAttribute('aria-pressed')) === 'true') await wd.getByRole('button', { name: d, exact: true }).click()
+  await wd.getByRole('button', { name: 'segunda', exact: true }).click()
+  await wd.getByRole('button', { name: 'quarta', exact: true }).click()
+  await sd.getByRole('button', { name: 'Pôr no Calendário' }).click()
+  await expect(page.getByRole('region', { name: 'Na rotina' }).getByText('toda seg e qua · dia todo')).toBeVisible()
+
+  // a página Wishlist junta tudo, por área
+  await page.getByRole('link', { name: 'ver na Wishlist ›' }).click()
+  await expect(page.getByRole('heading', { level: 1, name: 'Wishlist' })).toBeVisible()
+  await page.getByRole('group', { name: 'Contadores' }).getByRole('button', { name: /Todos/ }).click()
+  await expect(page.getByRole('region', { name: 'Hobby: Desenho' }).getByRole('button', { name: 'pincel chato' })).toBeVisible()
+  await page.getByRole('group', { name: 'Área' }).getByRole('button', { name: 'Casa' }).click()
+  await expect(page.getByRole('region', { name: 'Hobby: Desenho' })).toHaveCount(0)
+  await page.goto('/hobbies')
+  await page.getByRole('button', { name: 'Abrir Desenho' }).click()
 
   // meta: dias praticando o hobby
   await page.goto('/metas-e-projetos')

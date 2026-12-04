@@ -8,6 +8,8 @@ import { byFranchiseOrder, findReview } from '@/domain/watch'
 import { Poster, Stars } from './parts'
 import { ReviewWriter, type WriterTarget } from './ReviewWriter'
 import { StatusTag } from './StatusTag'
+import { WriteQ, WritingArea, WritingStyleToggle } from '../reviews/WritingBox'
+import { useWritingStyle } from '../reviews/writing'
 
 /** A página da franquia (série de filmes): a ordem dos filmes, a review de cada um e a review geral. */
 export function FranchisePage({ franchise, onBack, onOpen }: { franchise: Franchise; onBack: () => void; onOpen: (t: Title) => void }) {
@@ -18,6 +20,7 @@ export function FranchisePage({ franchise, onBack, onOpen }: { franchise: Franch
   const films = titles.filter((t) => t.franchiseId === franchise.id).sort(byFranchiseOrder)
   const r = findReview(reviews, { targetType: 'franquia', targetId: franchise.id })
   const qa = r ? answeredList('franquia', r.answers) : []
+  const [style, setStyle] = useWritingStyle()
   const done = films.filter((t) => t.status === 'finalizado').length
   const write = () => setWriter({ ref: { targetType: 'franquia', targetId: franchise.id }, label: franchise.name, kindLabel: 'Franquia', poster: films[0]?.poster, finishedOn: films.map((t) => t.finishedOn ?? '').sort().pop() || null })
 
@@ -75,12 +78,18 @@ export function FranchisePage({ franchise, onBack, onOpen }: { franchise: Franch
             {!r ? 'Escrever a review geral' : r.status === 'rascunho' ? 'Continuar a review' : 'Editar a review'}
           </Button>
         </div>
-        {qa.map((x) => (
-          <div key={x.q} className="writer-q">
-            <b className="text-sm">{x.q}</b>
-            <span className="whitespace-pre-line text-sm text-muted">{x.a}</span>
-          </div>
-        ))}
+        {qa.length > 0 && (
+          <>
+            <WritingStyleToggle value={style} onChange={setStyle} />
+            <WritingArea style={style} label="Respostas">
+              {qa.map((x) => (
+                <WriteQ key={x.q} title={x.q}>
+                  <p className="review-answer">{x.a}</p>
+                </WriteQ>
+              ))}
+            </WritingArea>
+          </>
+        )}
         {!r && <p className="m-0 text-sm text-muted">Cada filme tem a sua review; aqui vai a review da série de filmes inteira (qual é o melhor, o pior, o que achou da história toda).</p>}
       </section>
 

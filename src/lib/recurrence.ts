@@ -92,3 +92,32 @@ export function describeRule(rrule: string | null | undefined): string | null {
       return every('anual', 'anos')
   }
 }
+
+export type RepeatMode = 'uma' | 'semana' | 'dias' | 'mes'
+const DAY_SHORT = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb']
+
+/** Monta a regra a partir das escolhas do "Pôr no Calendário": só uma vez, dias da semana, a cada N dias ou todo mês; com "até" opcional. */
+export function buildRule(mode: RepeatMode, opts: { start: string; weekdays?: number[]; every?: number; until?: string | null }): string | null {
+  if (mode === 'uma') return null
+  const until = opts.until ? `;UNTIL=${opts.until.replace(/-/g, '')}` : ''
+  if (mode === 'dias') return `FREQ=DAILY${(opts.every ?? 1) > 1 ? `;INTERVAL=${Math.min(365, Math.floor(opts.every!))}` : ''}${until}`
+  if (mode === 'mes') return `FREQ=MONTHLY;BYMONTHDAY=${Number(opts.start.slice(8, 10))}${until}`
+  const days = [...new Set(opts.weekdays?.length ? opts.weekdays : [weekdayOfISO(opts.start)])].sort((a, b) => a - b)
+  return `FREQ=WEEKLY;BYDAY=${days.map((d) => DAY_CODES[d]).join(',')}${until}`
+}
+
+/** "toda seg e qua", "a cada 3 dias", "todo dia 5", "todo dia" — com "até 20/12" quando tem fim. */
+export function describeRuleLong(rrule: string | null | undefined, start: string): string | null {
+  const r = parseRule(rrule)
+  if (!r) return null
+  const until = r.until ? ` até ${r.until.slice(8, 10)}/${r.until.slice(5, 7)}` : ''
+  let base: string
+  if (r.freq === 'DAILY') base = r.interval === 1 ? 'todo dia' : `a cada ${r.interval} dias`
+  else if (r.freq === 'WEEKLY') {
+    const days = (r.byDay?.length ? r.byDay : [weekdayOfISO(start)]).map((d) => DAY_SHORT[d]!)
+    const list = days.length > 1 ? `${days.slice(0, -1).join(', ')} e ${days.at(-1)}` : days[0]!
+    base = `${r.interval > 1 ? `a cada ${r.interval} semanas, ` : ''}${days.length === 7 ? 'todo dia' : `toda ${list}`}`
+  } else if (r.freq === 'MONTHLY') base = `todo dia ${r.byMonthDay ?? Number(start.slice(8, 10))} do mês`
+  else base = 'todo ano'
+  return base + until
+}

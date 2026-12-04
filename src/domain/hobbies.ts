@@ -6,6 +6,9 @@ import type { Hobby, HobbyLog, HobbyPhoto, HobbyStatus } from './entities'
  * - As fotos ficam em ordem de data (a evolução); a capa é a escolhida ou a foto mais nova.
  */
 
+/** Como se sentiu praticando (chips do diário). */
+export const HOBBY_FEELINGS = ['relaxada', 'focada', 'orgulhosa', 'inspirada', 'feliz', 'desafiada', 'frustrada', 'cansada'] as const
+
 export const HOBBY_STATUS_LABELS: Record<HobbyStatus, string> = { quero: 'Quero aprender', praticando: 'Praticando', pausado: 'Pausado' }
 
 export function hobbyCounts(hobbies: Pick<Hobby, 'status'>[]) {

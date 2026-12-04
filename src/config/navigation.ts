@@ -47,7 +47,7 @@ export const PAGES: PageDef[] = [
   { key: 'mercado', path: '/mercado-e-cardapio', label: 'Mercado e cardápio', icon: 'shopping-basket', group: 'organizacao', stage: 'planned', summary: 'Lista de compras e planejamento de refeições.' },
   { key: 'avaliacoes', path: '/avaliacoes', label: 'Avaliações', icon: 'notebook-pen', group: 'organizacao', stage: 'ready', summary: 'Todas as suas escritas guiadas num lugar só: filmes, séries e livros, o que falta escrever e o que já escreveu.' },
 
-  { key: 'wishlist', path: '/wishlist', label: 'Wishlist', icon: 'gift', group: 'interesses', stage: 'planned', summary: 'Desejos e coisas que você quer ter ou viver.' },
+  { key: 'wishlist', path: '/wishlist', label: 'Wishlist', icon: 'gift', group: 'interesses', stage: 'ready', summary: 'Tudo o que você quer comprar: da Casa, dos Hobbies e o resto, com preço, loja e link.' },
   { key: 'explorar', path: '/explorar', label: 'Explorar', icon: 'compass', group: 'interesses', stage: 'ready', summary: 'Os lugares que você quer conhecer, os que já planejou e os que já visitou.' },
   { key: 'explorar-avaliacoes', path: '/explorar/avaliacoes', label: 'Avaliações', icon: 'notebook-pen', group: 'interesses', parent: 'explorar', stage: 'ready', summary: 'As escritas guiadas dos lugares que você visitou: o que falta escrever e o que você já escreveu.' },
   { key: 'inspiracoes', path: '/inspiracoes', label: 'Inspirações', icon: 'feather', group: 'interesses', stage: 'ready', summary: 'As playlists e pastas do que você salva, por pilar, categoria e subcategoria.' },
