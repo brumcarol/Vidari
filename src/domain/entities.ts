@@ -349,4 +349,68 @@ export const wishlistItemSchema = baseSchema.extend({
 })
 export type WishlistItem = z.infer<typeof wishlistItemSchema>
 
+/* ---------- Explorar ---------- */
+export const PLACE_STATUSES = ['quero', 'planejado', 'visitado'] as const
+export type PlaceStatus = (typeof PLACE_STATUSES)[number]
+export const PLACE_STATUS_LABELS: Record<PlaceStatus, string> = { quero: 'Quero conhecer', planejado: 'Planejado', visitado: 'Visitado' }
+export const PLACE_AGAIN = ['sim', 'talvez', 'nao'] as const
+export const PLACE_AGAIN_LABELS: Record<(typeof PLACE_AGAIN)[number], string> = { sim: 'Voltaria', talvez: 'Talvez', nao: 'Não voltaria' }
+export const placeLinkSchema = z.object({ id: z.string().min(1).max(40), label: z.string().max(80).default(''), url: z.string().max(2000) })
+export type PlaceLink = z.infer<typeof placeLinkSchema>
+export const placeReviewSchema = z.object({ liked: z.string().max(4000).optional(), again: z.enum(PLACE_AGAIN).optional(), text: z.string().max(20000).optional() })
+export type PlaceReview = z.infer<typeof placeReviewSchema>
+
+export const placeSchema = baseSchema.extend({
+  name: z.string().min(1).max(200),
+  kind: z.string().max(60).nullable().optional(),
+  /** foto principal: "midia:<caminho>" (Supabase), data URL (modo local) ou link */
+  photo: z.string().nullable().optional(),
+  photos: z.array(z.string()).default([]),
+  address: z.string().max(400).nullable().optional(),
+  city: z.string().max(120).nullable().optional(),
+  mapUrl: z.string().max(2000).nullable().optional(),
+  hours: z.string().max(300).nullable().optional(),
+  price: z.string().max(200).nullable().optional(),
+  bestTime: z.string().max(300).nullable().optional(),
+  withWhom: z.string().max(200).nullable().optional(),
+  links: z.array(placeLinkSchema).default([]),
+  tags: z.array(z.string().max(40)).default([]),
+  notes: z.string().max(4000).nullable().optional(),
+  status: z.enum(PLACE_STATUSES),
+  visitEventId: z.string().uuid().nullable().optional(),
+  visitedOn: isoDate.nullable().optional(),
+  rating: z.number().min(0).max(5).nullable().optional(),
+  review: placeReviewSchema.default({}),
+  position: z.number().default(0),
+})
+export type Place = z.infer<typeof placeSchema>
+
+/* ---------- Inspirações ---------- */
+export const INSPIRATION_NETWORKS = ['instagram', 'tiktok', 'pinterest', 'youtube'] as const
+export type InspirationNetwork = (typeof INSPIRATION_NETWORKS)[number]
+export const INSPIRATION_NETWORK_LABELS: Record<InspirationNetwork, string> = { instagram: 'Instagram', tiktok: 'TikTok', pinterest: 'Pinterest', youtube: 'YouTube' }
+export const inspirationLinkSchema = z.object({ url: z.string().max(2000), label: z.string().max(80).optional() })
+export type InspirationLink = z.infer<typeof inspirationLinkSchema>
+export const inspirationLinksSchema = z.object({
+  instagram: inspirationLinkSchema.optional(),
+  tiktok: inspirationLinkSchema.optional(),
+  pinterest: inspirationLinkSchema.optional(),
+  youtube: inspirationLinkSchema.optional(),
+  outros: z.array(placeLinkSchema).optional(),
+})
+export type InspirationLinks = z.infer<typeof inspirationLinksSchema>
+
+/** Categoria (parentId vazio) ou subcategoria. Pilar, ou área "casa", ou nenhum. */
+export const inspirationSchema = baseSchema.extend({
+  parentId: z.string().uuid().nullable().optional(),
+  name: z.string().min(1).max(120),
+  pillar: pillarKey.nullable().optional(),
+  area: z.string().max(40).nullable().optional(),
+  description: z.string().max(2000).nullable().optional(),
+  links: inspirationLinksSchema.default({}),
+  favorite: z.boolean().default(false),
+  position: z.number().default(0),
+})
+export type Inspiration = z.infer<typeof inspirationSchema>
+
 export type BaseRecord = z.infer<typeof baseSchema>

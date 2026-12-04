@@ -1,0 +1,319 @@
+import { useEffect, useMemo, useState } from 'react'
+import { Compass, MapPin, Plus } from 'lucide-react'
+import { pageByKey } from '@/config/navigation'
+import { useCollection, useUpdate } from '@/data/hooks'
+import { Button, EmptyState, Segmented } from '@/design-system/components'
+import { PLACE_AGAIN_LABELS, PLACE_STATUS_LABELS, type Place } from '@/domain/entities'
+import { citiesOf, kindsOf, mapLink, placeCounts, placeState, stars, type PlaceState } from '@/domain/places'
+import { todayISO } from '@/lib/format'
+import { PageHeader } from '../common/PageHeader'
+import { Photo } from './PhotoField'
+import { PlaceDialog } from './PlaceDialog'
+import { VisitDialog } from './VisitDialog'
+import { shortDate, visitLabel } from './visit'
+
+type Show = 'quero' | 'planejado' | 'visitado' | 'todos'
+type View = 'cards' | 'cidade' | 'tabela'
+const VIEWS: { value: View; label: string }[] = [
+  { value: 'cards', label: 'Cards' },
+  { value: 'cidade', label: 'Por cidade' },
+  { value: 'tabela', label: 'Tabela' },
+]
+const EMPTY: never[] = []
+type Row = { p: Place; s: PlaceState }
+
+/** Explorar: lugares que quero conhecer, os planejados (visita no Calendário) e os visitados. */
+export function ExplorePage() {
+  const page = pageByKey('explorar')!
+  const today = todayISO()
+  const placesQ = useCollection('places')
+  const places = placesQ.data ?? EMPTY
+  const events = useCollection('events').data ?? EMPTY
+  const logs = useCollection('event_logs').data ?? EMPTY
+  const update = useUpdate('places')
+  const [show, setShow] = useState<Show>('quero')
+  const [view, setView] = useState<View>('cards')
+  const [kind, setKind] = useState<string | null>(null)
+  const [city, setCity] = useState<string | null>(null)
+  const [openId, setOpenId] = useState<string | null>(null)
+  const [creating, setCreating] = useState(false)
+  const [visitId, setVisitId] = useState<string | null>(null)
+
+  const rows: Row[] = useMemo(() => places.map((p) => ({ p, s: placeState(p, events, logs, today) })), [places, events, logs, today])
+  // visita marcada como feita no Calendário → guarda como Visitado
+  useEffect(() => {
+    for (const { p, s } of rows) if (s.doneByCalendar) update.mutate({ id: p.id, patch: { status: 'visitado', visitedOn: s.visit?.date ?? today } })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [rows])
+
+  const counts = placeCounts(rows.map((r) => r.s))
+  const kinds = kindsOf(places)
+  const cities = citiesOf(places)
+  const shown = rows
+    .filter(({ s }) => show === 'todos' || (show === 'quero' ? s.status !== 'visitado' : s.status === show))
+    .filter(({ p }) => (!kind || p.kind?.trim() === kind) && (!city || p.city?.trim() === city))
+    .sort((a, b) => (a.s.visit?.date ?? '9').localeCompare(b.s.visit?.date ?? '9') || (b.p.visitedOn ?? '').localeCompare(a.p.visitedOn ?? '') || a.p.position - b.p.position)
+  const open = rows.find((r) => r.p.id === openId) ?? null
+  const visiting = rows.find((r) => r.p.id === visitId) ?? null
+  const markVisited = (r: Row) => {
+    update.mutate({ id: r.p.id, patch: { status: 'visitado', visitedOn: r.s.visit?.date ?? today } })
+    setOpenId(r.p.id)
+  }
+  const actions = { onOpen: (r: Row) => setOpenId(r.p.id), onSchedule: (r: Row) => setVisitId(r.p.id), onVisited: markVisited }
+
+  const STATS: { key: Show; n: number; label: string }[] = [
+    { key: 'quero', n: counts.quero, label: 'Quero conhecer' },
+    { key: 'planejado', n: counts.planejado, label: counts.planejado === 1 ? 'Planejado' : 'Planejados' },
+    { key: 'visitado', n: counts.visitado, label: counts.visitado === 1 ? 'Visitado' : 'Visitados' },
+    { key: 'todos', n: counts.todos, label: 'Todos' },
+  ]
+
+  return (
+    <>
+      <PageHeader page={page} />
+      <div className="mx-auto flex max-w-[1240px] flex-col gap-5 px-4 pb-32 pt-6 tablet:px-8 tablet:pb-24">
+        <div className="place-stats" role="group" aria-label="Contadores">
+          {STATS.map((st) => (
+            <button key={st.key} type="button" className="stat-box place-stat" aria-pressed={show === st.key} onClick={() => setShow(st.key)}>
+              <b className="house-stat-num">{st.n}</b>
+              <span className="text-xs text-muted">{st.label}</span>
+            </button>
+          ))}
+        </div>
+
+        <div className="page-toolbar">
+          <Segmented label="Visualização dos lugares" value={view} onChange={setView} options={VIEWS} />
+          <Button size="sm" className="ml-auto" onClick={() => setCreating(true)}>
+            <Plus /> Novo lugar
+          </Button>
+        </div>
+        {(kinds.length > 1 || cities.length > 1) && (
+          <div className="flex flex-col gap-2">
+            {kinds.length > 1 && <ChipRow label="Tipo" values={kinds} value={kind} onChange={setKind} />}
+            {cities.length > 1 && <ChipRow label="Cidade" values={cities} value={city} onChange={setCity} />}
+          </div>
+        )}
+
+        {placesQ.isLoading ? (
+          <p className="m-0 text-sm text-muted">Carregando…</p>
+        ) : shown.length === 0 ? (
+          <div className="card">
+            <EmptyState title={places.length ? 'Nada aqui com este filtro' : 'Nenhum lugar ainda'}>
+              <p className="m-0">Guarde os lugares que você quer conhecer: foto, endereço, preço, horário e o que for útil. Depois é só agendar a visita.</p>
+              <Button className="mt-3" onClick={() => setCreating(true)}>
+                Adicionar lugar
+              </Button>
+            </EmptyState>
+          </div>
+        ) : view === 'cards' ? (
+          <div className="place-grid">
+            {shown.map((r) => (
+              <PlaceCard key={r.p.id} r={r} {...actions} />
+            ))}
+          </div>
+        ) : view === 'cidade' ? (
+          <ByCity rows={shown} {...actions} />
+        ) : (
+          <PlaceTable rows={shown} onOpen={actions.onOpen} />
+        )}
+      </div>
+
+      <PlaceDialog
+        place={open?.p ?? null}
+        state={open?.s ?? null}
+        creating={creating}
+        kinds={kinds}
+        cities={cities}
+        onOpenChange={(o) => {
+          if (!o) {
+            setOpenId(null)
+            setCreating(false)
+          }
+        }}
+        onSchedule={(p) => (setOpenId(null), setVisitId(p.id))}
+      />
+      <VisitDialog place={visiting?.p ?? null} visit={visiting?.s.visit ?? null} onOpenChange={(o) => !o && setVisitId(null)} />
+    </>
+  )
+}
+
+function ChipRow({ label, values, value, onChange }: { label: string; values: string[]; value: string | null; onChange: (v: string | null) => void }) {
+  return (
+    <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label={label}>
+      <span className="mr-1 text-xs font-semibold text-muted">{label}</span>
+      <button type="button" className="chip" aria-pressed={!value} onClick={() => onChange(null)}>
+        Todos
+      </button>
+      {values.map((v) => (
+        <button key={v} type="button" className="chip" aria-pressed={value === v} onClick={() => onChange(value === v ? null : v)}>
+          {v}
+        </button>
+      ))}
+    </div>
+  )
+}
+
+type Actions = { onOpen: (r: Row) => void; onSchedule: (r: Row) => void; onVisited: (r: Row) => void }
+
+const HUES = [28, 200, 130, 330, 260, 50]
+const hueOf = (s: string) => HUES[[...s].reduce((n, c) => n + c.charCodeAt(0), 0) % HUES.length]
+
+function StatusTag({ r }: { r: Row }) {
+  const { p, s } = r
+  if (s.status === 'visitado')
+    return (
+      <span className="tag place-tag-visitado">
+        Visitado{p.visitedOn ? ` · ${shortDate(p.visitedOn)}` : ''}
+        {p.rating ? <span aria-label={`nota ${p.rating} de 5`}> · {stars(p.rating)}</span> : null}
+      </span>
+    )
+  if (s.status === 'planejado') return <span className={s.overdue ? 'tag place-tag-late' : 'tag place-tag-planejado'}>Planejado · {visitLabel(s.visit!)}</span>
+  return <span className="tag">Quero conhecer</span>
+}
+
+function PlaceActions({ r, onSchedule, onVisited, onOpen }: { r: Row } & Actions) {
+  const { p, s } = r
+  if (s.status === 'quero')
+    return (
+      <Button size="sm" className="self-start" onClick={() => onSchedule(r)}>
+        Agendar visita
+      </Button>
+    )
+  if (s.status === 'planejado')
+    return (
+      <div className="flex flex-wrap gap-1.5">
+        {s.overdue && (
+          <Button size="sm" onClick={() => onVisited(r)}>
+            Fui!
+          </Button>
+        )}
+        <Button size="sm" variant="secondary" onClick={() => onSchedule(r)}>
+          {s.overdue ? 'Remarcar' : 'Mudar a data'}
+        </Button>
+      </div>
+    )
+  if (!p.rating && !p.review.liked && !p.review.text)
+    return (
+      <Button size="sm" variant="secondary" className="self-start" onClick={() => onOpen(r)}>
+        Avaliar
+      </Button>
+    )
+  return null
+}
+
+function PlaceCard({ r, ...a }: { r: Row } & Actions) {
+  const { p } = r
+  const map = mapLink(p)
+  const where = [p.address, p.city].filter(Boolean).join(' · ')
+  return (
+    <article className="card place-card" aria-label={p.name}>
+      <button type="button" className="place-photo" style={{ '--h': hueOf(p.kind ?? p.name) } as React.CSSProperties} onClick={() => a.onOpen(r)} aria-label={`Abrir ${p.name}`}>
+        <Photo src={p.photo} alt="" fallback={<Compass className="h-8 w-8 opacity-70" aria-hidden />} />
+      </button>
+      <div className="place-body">
+        <button type="button" className="goal-card-title" onClick={() => a.onOpen(r)}>
+          {p.name}
+        </button>
+        {where && (
+          <span className="flex items-start gap-1 text-xs text-muted">
+            <MapPin className="mt-0.5 h-3 w-3 flex-none" aria-hidden />
+            <span>
+              {where}
+              {map && (
+                <>
+                  {' · '}
+                  <a href={map} target="_blank" rel="noopener noreferrer" className="text-brand">
+                    abrir no mapa ↗
+                  </a>
+                </>
+              )}
+            </span>
+          </span>
+        )}
+        {(p.kind || p.price || p.tags.length > 0) && (
+          <div className="flex flex-wrap gap-1">
+            {p.kind && <span className="tag">{p.kind}</span>}
+            {p.price && <span className="tag">{p.price}</span>}
+            {p.tags.slice(0, 3).map((t) => (
+              <span key={t} className="tag">
+                {t}
+              </span>
+            ))}
+          </div>
+        )}
+        <div className="self-start">
+          <StatusTag r={r} />
+        </div>
+        {r.s.status === 'visitado' && (p.review.liked || p.review.again) && (
+          <span className="text-xs italic text-muted">
+            {p.review.liked ? `“${p.review.liked}”` : ''}
+            {p.review.again ? `${p.review.liked ? ' · ' : ''}${PLACE_AGAIN_LABELS[p.review.again]}` : ''}
+          </span>
+        )}
+        <PlaceActions r={r} {...a} />
+      </div>
+    </article>
+  )
+}
+
+function ByCity({ rows, ...a }: { rows: Row[] } & Actions) {
+  const groups = new Map<string, Row[]>()
+  for (const r of rows) {
+    const c = r.p.city?.trim() || 'Sem cidade'
+    groups.set(c, [...(groups.get(c) ?? []), r])
+  }
+  const keys = [...groups.keys()].sort((x, y) => (x === 'Sem cidade' ? 1 : y === 'Sem cidade' ? -1 : x.localeCompare(y, 'pt-BR')))
+  return (
+    <div className="flex flex-col gap-5">
+      {keys.map((k) => (
+        <section key={k} aria-label={k} className="flex flex-col gap-2">
+          <h2 className="group-label m-0">
+            {k} · {groups.get(k)!.length}
+          </h2>
+          <div className="place-grid">
+            {groups.get(k)!.map((r) => (
+              <PlaceCard key={r.p.id} r={r} {...a} />
+            ))}
+          </div>
+        </section>
+      ))}
+    </div>
+  )
+}
+
+function PlaceTable({ rows, onOpen }: { rows: Row[]; onOpen: (r: Row) => void }) {
+  return (
+    <section className="card min-w-0">
+      <div className="overflow-x-auto">
+        <table className="pend-table">
+          <thead>
+            <tr>
+              <th scope="col">Lugar</th>
+              <th scope="col">Tipo</th>
+              <th scope="col">Cidade</th>
+              <th scope="col">Status</th>
+              <th scope="col">Visita</th>
+              <th scope="col">Nota</th>
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((r) => (
+              <tr key={r.p.id}>
+                <td>
+                  <button type="button" className="pend-title text-left" onClick={() => onOpen(r)}>
+                    {r.p.name}
+                  </button>
+                </td>
+                <td>{r.p.kind ?? '—'}</td>
+                <td>{r.p.city ?? '—'}</td>
+                <td>{PLACE_STATUS_LABELS[r.s.status]}</td>
+                <td>{r.s.status === 'visitado' ? (r.p.visitedOn ? shortDate(r.p.visitedOn) : '—') : r.s.visit ? visitLabel(r.s.visit) : '—'}</td>
+                <td>{r.p.rating ? <span aria-label={`nota ${r.p.rating} de 5`}>{stars(r.p.rating)}</span> : '—'}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </section>
+  )
+}

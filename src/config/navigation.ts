@@ -47,8 +47,8 @@ export const PAGES: PageDef[] = [
   { key: 'mercado', path: '/mercado-e-cardapio', label: 'Mercado e cardápio', icon: 'shopping-basket', group: 'organizacao', stage: 'planned', summary: 'Lista de compras e planejamento de refeições.' },
 
   { key: 'wishlist', path: '/wishlist', label: 'Wishlist', icon: 'gift', group: 'interesses', stage: 'planned', summary: 'Desejos e coisas que você quer ter ou viver.' },
-  { key: 'explorar', path: '/explorar', label: 'Explorar', icon: 'compass', group: 'interesses', stage: 'planned', summary: 'Lugares, experiências e descobertas.' },
-  { key: 'inspiracoes', path: '/inspiracoes', label: 'Inspirações', icon: 'feather', group: 'interesses', stage: 'planned', summary: 'Referências, ideias e moodboards.' },
+  { key: 'explorar', path: '/explorar', label: 'Explorar', icon: 'compass', group: 'interesses', stage: 'ready', summary: 'Os lugares que você quer conhecer, os que já planejou e os que já visitou.' },
+  { key: 'inspiracoes', path: '/inspiracoes', label: 'Inspirações', icon: 'feather', group: 'interesses', stage: 'ready', summary: 'As playlists e pastas do que você salva, por pilar, categoria e subcategoria.' },
   { key: 'assistir', path: '/assistir', label: 'Assistir', icon: 'clapperboard', group: 'interesses', stage: 'planned', summary: 'Filmes, séries e o que você quer assistir.' },
   { key: 'hobbies', path: '/hobbies', label: 'Hobbies', icon: 'palette', group: 'interesses', stage: 'planned', summary: 'Seus hobbies e projetos criativos.' },
   { key: 'biblioteca', path: '/biblioteca', label: 'Biblioteca', icon: 'library', group: 'interesses', stage: 'planned', summary: 'Livros e leituras.' },

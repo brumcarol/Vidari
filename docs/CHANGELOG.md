@@ -172,3 +172,13 @@ Prévia aprovada: https://claude.ai/artifact/AFiKys3f7mXatiYcrmUHpQ (com os ajus
 - Livros, filmes, séries e lugares entram em "O que conta" quando essas páginas ficarem prontas.
 - Testes: 219 unitários/integração + 129 ponta a ponta nos 3 tamanhos.
 - Ajuste pedido por ela: o filtro Em andamento / Este ano / Concluídas / Todas virou pílulas, iguais às de Pendências (antes era uma caixa de seleção).
+
+## Próximas páginas — Parte 3: Explorar e Inspirações ✔ (prévia aprovada: https://claude.ai/artifact/1eQDvYjFRyPvm5iRZU6qqp)
+- Explorar: contadores Quero conhecer (todos os não visitados), Planejados, Visitados e Todos, que também filtram; visualizações Cards, Por cidade e Tabela; filtros de Tipo e Cidade em pílulas.
+- Cada lugar: fotos (a primeira é a principal), tipo, cidade, endereço com "abrir no mapa", link do mapa, funcionamento, preço, melhor época, com quem, etiquetas, links e notas. Depois de ir: data, nota em estrelas, o que mais gostei, voltaria? e como foi.
+- "Agendar visita" cria um compromisso no Calendário (Mensal, Semanal e Diária) e o lugar vira Planejado. Marcar a visita como feita no Calendário faz o lugar virar Visitado e aparece "Avaliar". Visita que passou sem check: "Fui!" ou "Remarcar". Desmarcar apaga o compromisso e o lugar volta para Quero conhecer.
+- Fotos: no Supabase vão para a pasta privada "midia" (só você vê; links temporários de 1 hora); no modo local ficam no navegador. A foto é reduzida no aparelho antes de enviar.
+- Inspirações: filtro Todos, ★ Favoritos e um por pilar (e Casa/Outros); busca sem acento; categorias ao lado (no celular, em cima) e os blocos das subcategorias; cada bloco tem Instagram, TikTok, Pinterest, YouTube (cada um com nome opcional) e quantos "outros" links quiser; estrela para favoritar categoria ou subcategoria.
+- Exemplos do modo local ganharam lugares e inspirações marcados "(exemplo)".
+- Ficaram de fora da prévia (a combinar com ela): filtro por Distância e Lembrete da visita.
+- Testes: 228 unitários/integração + 135 ponta a ponta nos 3 tamanhos.

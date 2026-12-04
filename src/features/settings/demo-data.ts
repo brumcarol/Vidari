@@ -124,6 +124,17 @@ export async function loadDemo() {
   if (wd >= 2) await houseTask({ ...houseBase, title: 'Lavar o banheiro (exemplo)', roomId: banheiro.id, frequency: 'semanal', weekdays: [wd - 2], minutes: 40, position: 2 }, true)
   await houseTask({ ...houseBase, title: 'Limpar a geladeira (exemplo)', roomId: cozinha.id, frequency: 'mensal', monthDays: [10], minutes: 40, position: 3 }, false)
   await add('wishlist_items', { title: 'Organizador de gaveta (exemplo)', area: 'casa', roomId: cozinha.id, priority: 'alta', price: 59, status: 'quero', position: 0 })
+  // Explorar: um lugar para conhecer, um com visita marcada (no Calendário) e um visitado
+  const placeBase = { photos: [], links: [], tags: [], review: {} }
+  await add('places', { ...placeBase, name: 'Café com jardim (exemplo)', kind: 'Café', city: 'Centro', price: '$$', tags: ['ótimo de manhã'], status: 'quero', position: 0 })
+  const visita = await add('events', { title: 'Visita: Museu de arte (exemplo)', date: addDaysISO(t, 9), startTime: '14:00', endTime: '16:00', allDay: false, notes: 'Explorar' })
+  await add('places', { ...placeBase, name: 'Museu de arte (exemplo)', kind: 'Museu', city: 'Centro', hours: 'ter a dom, 10h–18h', price: 'grátis às terças', status: 'planejado', visitEventId: visita.id, position: 1 })
+  await add('places', { ...placeBase, name: 'Livraria antiga (exemplo)', kind: 'Livraria', city: 'Bairro Alto', status: 'visitado', visitedOn: addDaysISO(t, -30), rating: 5, review: { liked: 'O café do segundo andar.', again: 'sim' }, position: 2 })
+  // Inspirações: Beleza › Cabelo › Penteados (links de exemplo, sem conta de ninguém)
+  const cabelo = await add('inspirations', { name: 'Cabelo (exemplo)', pillar: 'beleza', links: {}, favorite: false, position: 0 })
+  await add('inspirations', { name: 'Penteados (exemplo)', parentId: cabelo.id, pillar: 'beleza', description: 'Para festas e para o dia a dia.', links: { pinterest: { url: 'https://www.pinterest.com/', label: 'pasta (exemplo)' }, youtube: { url: 'https://www.youtube.com/', label: 'playlist (exemplo)' } }, favorite: true, position: 0 })
+  await add('inspirations', { name: 'Cortes (exemplo)', parentId: cabelo.id, pillar: 'beleza', links: {}, favorite: false, position: 1 })
+  await add('inspirations', { name: 'Decoração (exemplo)', area: 'casa', links: {}, favorite: false, position: 1 })
   localStorage.setItem(KEY, JSON.stringify(ids))
 }
 

@@ -69,7 +69,7 @@ Prévia aprovada: https://claude.ai/artifact/VHqbdegz7WaaYGrnm7jrvX
 - Espiritualidade: cor de cada fase da Lua.
 
 ## Próximas páginas — pedidos de 03/12/2026 (prévias aprovadas em 04/12/2026)
-Ordem combinada, cada parte testada e publicada: 1) Casa ✔ · 2) Metas e projetos ✔ · 3) Explorar + Inspirações · 4) Gêneros e Assistir (Filmes, Séries, Avaliações) · 5) Biblioteca (Livros, Estante, Avaliações; busca automática dos dados do livro pelo ISBN ou título; lombada desenhada no tamanho real com as cores da capa, foto própria opcional) · 6) Hobbies + botão de Sorteio. O banco de todas já foi criado (D59).
+Ordem combinada, cada parte testada e publicada: 1) Casa ✔ · 2) Metas e projetos ✔ · 3) Explorar + Inspirações ✔ · 4) Gêneros e Assistir (Filmes, Séries, Avaliações) · 5) Biblioteca (Livros, Estante, Avaliações; busca automática dos dados do livro pelo ISBN ou título; lombada desenhada no tamanho real com as cores da capa, foto própria opcional) · 6) Hobbies + botão de Sorteio. O banco de todas já foi criado (D59).
 Anotados como ela pediu. Cada página: prévia visual → aprovação → implementar.
 - Títulos das páginas do mesmo tamanho da página principal (feito, vale para as novas também).
 - Casa ✔ FEITA (ver CHANGELOG). Prévia aprovada (https://claude.ai/artifact/AFiKys3f7mXatiYcrmUHpQ), com estes ajustes pedidos por ela:
@@ -82,8 +82,8 @@ Anotados como ela pediu. Cada página: prévia visual → aprovação → implem
 - Metas e projetos ✔ FEITA (ver CHANGELOG e D61). Pedido original: bem integrada com todas as outras páginas; ela pediu sugestão e aprovou.
 - Mercado e cardápio: vai virar 2 páginas — Cardápio (dentro de Saúde) e Mercado (dentro de Finanças). DEPOIS.
 - Wishlist: vai para Finanças. DEPOIS.
-- Explorar (lugares que quero conhecer): contadores Quero conhecer (todos os não visitados), Planejado (com visita marcada no Calendário, nas 3 visões) e Visitados. Visão em cards. Cada lugar tem foto, endereço, botão "Agendar visita" e outras informações úteis.
-- Inspirações: separada por pilares, categorias e subcategorias (ex.: Beleza › Penteados, Maquiagem). Cada subcategoria é um bloco com links das playlists do Instagram, TikTok, Pinterest e YouTube, mais um link extra. Dá para favoritar categorias e subcategorias.
+- ✔ FEITA (ver CHANGELOG e D62). Explorar (lugares que quero conhecer): contadores Quero conhecer (todos os não visitados), Planejado (com visita marcada no Calendário, nas 3 visões) e Visitados. Visão em cards. Cada lugar tem foto, endereço, botão "Agendar visita" e outras informações úteis.
+- ✔ FEITA. Inspirações: separada por pilares, categorias e subcategorias (ex.: Beleza › Penteados, Maquiagem). Cada subcategoria é um bloco com links das playlists do Instagram, TikTok, Pinterest e YouTube, mais um link extra. Dá para favoritar categorias e subcategorias.
 - Assistir: página principal com resumos e 2 subpáginas, Filmes e Séries.
   - Contadores: Todos, Quero assistir, Assistindo e Finalizado.
   - Visão pôster com um bloco de informação ao lado: título, ano, gênero, subgênero e plataforma.

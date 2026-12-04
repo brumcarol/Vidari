@@ -170,6 +170,28 @@ export const GENERAL_TOPICS: GuideTopic[] = [
     ],
   },
   {
+    id: 'explorar',
+    title: 'Explorar',
+    body: [
+      'Guarde os lugares que você quer conhecer em “+ Novo lugar”: fotos, tipo, cidade, endereço, funcionamento, preço, melhor época, com quem, etiquetas, links e notas. A primeira foto é a principal; a estrela numa foto a torna principal.',
+      'Os números no topo também são filtros: Quero conhecer (todos os que você ainda não visitou), Planejados, Visitados e Todos. Dá para ver em Cards, Por cidade ou Tabela e filtrar por Tipo e Cidade.',
+      '“Agendar visita” cria um compromisso no Calendário (aparece na Mensal, Semanal e Diária) e o lugar vira Planejado. Quando você marca a visita como feita no Calendário, o lugar vira Visitado e aparece “Avaliar”. Se o dia passou sem check, o card pergunta: “Fui!” ou “Remarcar”.',
+      'Depois de ir: marque “Já visitei” no lugar e ponha a nota (estrelas), o que mais gostou, se voltaria e como foi.',
+      '“abrir no mapa” procura o endereço no Google Maps, ou abre o link do mapa que você colou.',
+      'As fotos ficam numa pasta privada: só você vê.',
+    ],
+  },
+  {
+    id: 'inspiracoes',
+    title: 'Inspirações',
+    body: [
+      'Organize as pastas e playlists que você salva nas redes: pilar (ou Casa/Outros) › categoria › subcategoria. Ex.: Beleza › Cabelo › Penteados.',
+      '“+ Categoria” cria uma categoria e escolhe o pilar. Dentro dela, “+ Subcategoria”. Cada bloco tem os links do Instagram, TikTok, Pinterest e YouTube (com um nome, se quiser) e quantos outros links precisar. Tocar num link abre a pasta ou playlist.',
+      'Para pôr um link que falta, toque em “+ link do …” no bloco. O lápis ao lado do nome da categoria edita a categoria.',
+      'A estrela favorita uma categoria ou subcategoria; o filtro “★ Favoritos” mostra todos juntos. A busca acha pelo nome ou descrição, mesmo sem acento.',
+    ],
+  },
+  {
     id: 'navegacao',
     title: 'Navegação no computador, tablet e celular',
     body: [
