@@ -41,6 +41,9 @@ export type ViewTypeId =
   | 'frequency'
   | 'blocks'
   | 'cities'
+  // Biblioteca
+  | 'covers'
+  | 'byyear'
 
 export type FilterOperator = 'eq' | 'neq' | 'in' | 'contains' | 'empty' | 'notEmpty' | 'before' | 'after'
 

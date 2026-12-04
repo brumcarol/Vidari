@@ -1,0 +1,179 @@
+import { expect, test, type Page } from '@playwright/test'
+
+/** Busca de livro simulada (o teste não depende do Google Livros nem do Open Library). */
+async function mockLookup(page: Page) {
+  await page.route('https://www.googleapis.com/books/v1/volumes**', (route) =>
+    route.fulfill({
+      json: {
+        items: [
+          {
+            id: 'abc',
+            volumeInfo: {
+              title: 'O Livro de Teste',
+              authors: ['Autora Teste'],
+              publisher: 'Editora Exemplo',
+              publishedDate: '2019-05-01',
+              pageCount: 320,
+              language: 'pt',
+              description: 'Uma sinopse de teste.',
+              industryIdentifiers: [{ type: 'ISBN_13', identifier: '9788535914849' }],
+            },
+          },
+        ],
+      },
+    }),
+  )
+  await page.route('https://openlibrary.org/**', (route) => route.fulfill({ json: { docs: [] } }))
+}
+
+async function newBook(page: Page, title: string, status = 'quero', pages = '200') {
+  await page.goto('/biblioteca/livros')
+  await page.getByRole('button', { name: 'Novo livro' }).click()
+  const d = page.getByRole('dialog')
+  await d.getByLabel('Nome do livro').fill(title)
+  await d.getByLabel('Páginas', { exact: true }).fill(pages)
+  await d.getByLabel('Status').selectOption(status)
+  await d.getByRole('button', { name: 'Criar livro' }).click()
+  await expect(page.getByRole('heading', { level: 1, name: title })).toBeVisible()
+}
+
+test('Livros: busca pelo ISBN, leitura, diário, citação e avaliação guiada', async ({ page }) => {
+  await mockLookup(page)
+  await page.goto('/biblioteca/livros')
+  await expect(page.getByRole('heading', { level: 1, name: 'Livros' })).toBeVisible()
+  await expect(page.getByText('Nenhum livro ainda')).toBeVisible()
+  await page.getByRole('button', { name: 'Novo livro' }).click()
+  const d = page.getByRole('dialog')
+  await d.getByLabel('ISBN ou título do livro').fill('978-85-359-1484-9')
+  await d.getByRole('button', { name: 'Buscar' }).click()
+  await d.getByRole('list', { name: 'Resultados' }).getByRole('button', { name: /O Livro de Teste/ }).click()
+  await expect(d.getByLabel('Nome do livro')).toHaveValue('O Livro de Teste')
+  await expect(d.getByLabel('Autora ou autor')).toHaveValue('Autora Teste')
+  await expect(d.getByLabel('Páginas', { exact: true })).toHaveValue('320')
+  await expect(d.getByLabel('Ano', { exact: true })).toHaveValue('2019')
+  await expect(d.getByLabel('Idioma')).toHaveValue('Português')
+  await d.getByRole('button', { name: 'Criar livro' }).click()
+
+  // página do livro: estou na página → vira Lendo e entra no diário
+  await expect(page.getByRole('heading', { level: 1, name: 'O Livro de Teste' })).toBeVisible()
+  await page.getByLabel('Página em que estou').fill('80')
+  await page.getByLabel('Página em que estou').press('Enter')
+  await expect(page.getByLabel('Status')).toHaveValue('lendo')
+  await expect(page.getByText('25%')).toBeVisible()
+  await page.getByRole('tab', { name: 'Diário de leitura' }).click()
+  await expect(page.getByRole('list', { name: 'Dias de leitura' }).getByText('80 páginas')).toBeVisible()
+
+  // citação
+  await page.getByRole('tab', { name: 'Citações' }).click()
+  await page.getByRole('button', { name: 'Citação' }).click()
+  await page.getByRole('dialog').getByLabel('O trecho').fill('Uma frase bonita.')
+  await page.getByRole('dialog').getByLabel('Página').fill('112')
+  await page.getByRole('dialog').getByRole('button', { name: 'Adicionar' }).click()
+  await expect(page.getByText('“Uma frase bonita.”')).toBeVisible()
+  await expect(page.getByText('pág. 112')).toBeVisible()
+
+  // na Biblioteca: lendo agora, anotar e terminar
+  await page.goto('/biblioteca')
+  const reading = page.getByRole('region', { name: 'Lendo agora' })
+  await reading.getByLabel('Página em que estou em O Livro de Teste').fill('160')
+  await reading.getByRole('button', { name: 'Anotar' }).click()
+  await expect(reading.getByText('página 160 de 320 · 50%')).toBeVisible()
+  await reading.getByRole('button', { name: 'Terminei' }).click()
+  await expect(reading.getByText('Nenhum livro em andamento.', { exact: false })).toBeVisible()
+
+  // lembrete na página principal e escrita guiada
+  await page.goto('/')
+  await expect(page.getByRole('link', { name: 'Livros: 1 para avaliar' })).toBeVisible()
+  await page.goto('/biblioteca/avaliacoes')
+  const todo = page.getByRole('region', { name: 'Para escrever' })
+  await todo.getByRole('button', { name: 'Escrever' }).click()
+  const w = page.getByRole('dialog')
+  await w.getByLabel('Em uma frase: o que achou?').fill('Lindo e triste.')
+  await w.getByRole('button', { name: 'Passo 2: História' }).click()
+  await expect(w.getByLabel('Como é a escrita?')).toBeVisible()
+  await w.getByRole('button', { name: 'Passo 5: Nota' }).click()
+  await w.getByRole('group', { name: 'Sua nota' }).getByRole('button', { name: '4 estrelas' }).click()
+  await w.getByRole('button', { name: 'Concluir avaliação' }).click()
+  await expect(todo.getByText('Nada pendente.', { exact: false })).toBeVisible()
+  await expect(page.getByRole('region', { name: 'Escritas' }).getByText('“Lindo e triste.”')).toBeVisible()
+  // a nota vai para o livro
+  await page.goto('/biblioteca/livros')
+  await page.getByRole('tab', { name: 'Tabela' }).click()
+  await expect(page.getByRole('img', { name: 'nota 4 de 5' })).toBeVisible()
+})
+
+test('Estante: lidos na estante, arrumar em pilha, enfeite e abrir o livro', async ({ page }) => {
+  await newBook(page, 'Primeiro lido', 'lido', '300')
+  await newBook(page, 'Segundo lido', 'lido', '150')
+  await newBook(page, 'Ainda vou ler', 'quero')
+  await page.goto('/biblioteca/estante')
+  const shelf = page.getByRole('list', { name: 'Prateleira 1' })
+  await expect(shelf.getByRole('button', { name: 'Primeiro lido' })).toBeVisible()
+  await expect(shelf.getByRole('button', { name: 'Segundo lido' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Ainda vou ler' })).toHaveCount(0)
+  await expect(page.getByText('2 livros lidos, na ordem em que você leu')).toBeVisible()
+
+  // arrumar: os dois deitados, o segundo em cima do primeiro
+  await page.getByRole('button', { name: 'Arrumar a estante' }).click()
+  const arrange = page.getByRole('region', { name: 'Arrumar a estante' })
+  await arrange.getByRole('group', { name: 'Posição de Primeiro lido' }).getByRole('button', { name: 'Deitado' }).click()
+  await arrange.getByRole('group', { name: 'Posição de Segundo lido' }).getByRole('button', { name: 'Deitado' }).click()
+  await arrange.getByLabel('Segundo lido fica em cima de').selectOption({ label: 'em cima de: Primeiro lido' })
+  await expect(shelf.getByRole('group', { name: 'Pilha com 2 livros' })).toBeVisible()
+  await arrange.getByRole('button', { name: 'Pronto' }).click()
+
+  // enfeite
+  await page.getByRole('button', { name: 'Enfeite', exact: true }).click()
+  const d = page.getByRole('dialog')
+  await d.getByRole('button', { name: 'Vela' }).click()
+  await d.getByRole('button', { name: 'No começo' }).click()
+  await d.getByRole('button', { name: 'Pôr na estante' }).click()
+  await expect(shelf.getByRole('button', { name: 'Enfeite: Vela' })).toBeVisible()
+  await shelf.getByRole('button', { name: 'Enfeite: Vela' }).click()
+  await page.getByRole('dialog').getByRole('button', { name: 'Tirar da estante' }).click()
+  await expect(shelf.getByRole('button', { name: 'Enfeite: Vela' })).toHaveCount(0)
+
+  // madeira e abrir o livro
+  await page.getByLabel('Madeira').selectOption('escura')
+  await expect(page.locator('.shelf-case.wood-escura')).toBeVisible()
+  await shelf.getByRole('button', { name: 'Primeiro lido' }).click()
+  await expect(page.getByRole('heading', { level: 1, name: 'Primeiro lido' })).toBeVisible()
+  await page.getByRole('tab', { name: 'Na estante' }).click()
+  await expect(page.getByRole('group', { name: 'Posição na estante' }).getByRole('button', { name: 'Deitado' })).toHaveAttribute('aria-pressed', 'true')
+  await page.getByRole('group', { name: 'Letra do título' }).getByRole('button', { name: 'Romana' }).click()
+  await expect(page.getByRole('group', { name: 'Letra do título' }).getByRole('button', { name: 'Romana' })).toHaveAttribute('aria-pressed', 'true')
+})
+
+test('Livros: visualizações, colunas da tabela e meta que conta livros lidos', async ({ page }) => {
+  await newBook(page, 'Livro A', 'lido')
+  await newBook(page, 'Livro B', 'lendo')
+  await page.goto('/biblioteca/livros')
+  await expect(page.getByRole('button', { name: /Lidos/ })).toContainText('1')
+  await page.getByRole('button', { name: /Quero ler/ }).click()
+  await expect(page.getByText('Nada aqui com este filtro')).toBeVisible()
+  await page.getByRole('button', { name: /Todos os livros/ }).click()
+
+  await page.getByRole('tab', { name: 'Tabela' }).click()
+  await page.getByText('Colunas', { exact: true }).click()
+  await page.getByRole('group', { name: 'Colunas da tabela' }).getByLabel('Editora').check()
+  await expect(page.getByRole('columnheader', { name: 'Editora' })).toBeVisible()
+
+  await page.getByRole('tab', { name: 'Kanban' }).click()
+  await page.getByRole('region', { name: 'Lendo' }).getByLabel('Status de Livro B').selectOption('lido')
+  await expect(page.getByRole('region', { name: 'Lido' }).getByRole('button', { name: 'Livro B' })).toBeVisible()
+  await page.getByRole('tab', { name: 'Por ano' }).click()
+  const year = new Date().getFullYear().toString()
+  await expect(page.getByRole('region', { name: year }).getByText('2 livros')).toBeVisible()
+
+  // meta que conta sozinha
+  await page.goto('/metas-e-projetos')
+  await page.getByRole('button', { name: 'Nova meta' }).first().click()
+  const d = page.getByRole('dialog')
+  await d.getByLabel('Meta', { exact: true }).fill('Ler 12 livros')
+  await d.getByRole('radio', { name: 'Conta sozinho' }).click()
+  await d.getByLabel('O que conta').selectOption('livros')
+  await d.getByLabel('Meta (número)').fill('12')
+  await d.getByLabel('Unidade').fill('livros')
+  await d.getByRole('button', { name: 'Criar meta' }).click()
+  await expect(page.getByText('2 de 12 livros').first()).toBeVisible()
+})

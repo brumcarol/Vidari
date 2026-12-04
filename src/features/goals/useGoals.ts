@@ -14,6 +14,9 @@ export function useGoals() {
   const routineLogs = useCollection('routine_logs')
   const tasks = useCollection('tasks')
   const houseTasks = useCollection('house_tasks')
+  const books = useCollection('books')
+  const titles = useCollection('titles')
+  const places = useCollection('places')
   const src: GoalSources = useMemo(
     () => ({
       habits: habits.data ?? EMPTY,
@@ -22,8 +25,11 @@ export function useGoals() {
       routineLogs: routineLogs.data ?? EMPTY,
       tasks: tasks.data ?? EMPTY,
       houseTasks: houseTasks.data ?? EMPTY,
+      books: books.data ?? EMPTY,
+      titles: titles.data ?? EMPTY,
+      places: places.data ?? EMPTY,
     }),
-    [habits.data, habitLogs.data, routine.data, routineLogs.data, tasks.data, houseTasks.data],
+    [habits.data, habitLogs.data, routine.data, routineLogs.data, tasks.data, houseTasks.data, books.data, titles.data, places.data],
   )
   return {
     goals: goals.data ?? EMPTY,

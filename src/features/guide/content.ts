@@ -165,7 +165,7 @@ export const GENERAL_TOPICS: GuideTopic[] = [
     title: 'Metas e projetos',
     body: [
       'Diferença: meta é um resultado que você quer alcançar (ex.: ler 20 livros, guardar R$ 5.000). Projeto é um trabalho com começo e fim, dividido em etapas (ex.: organizar a festa). Um projeto pode ser ligado a uma meta: ele é o caminho, a meta é o resultado.',
-      'Uma meta pode contar sozinha pelo que você já faz: dias de um hábito feito, vezes de uma atividade da rotina, pendências concluídas (de uma página ou de todas) ou tarefas da Rotina da casa. Ou pode ter um valor que você atualiza (ex.: reais guardados), com “+” e “−” no próprio card.',
+      'Uma meta pode contar sozinha pelo que você já faz: dias de um hábito feito, vezes de uma atividade da rotina, pendências concluídas (de uma página ou de todas), tarefas da Rotina da casa, livros lidos, filmes ou séries finalizados e lugares visitados. Ou pode ter um valor que você atualiza (ex.: reais guardados), com “+” e “−” no próprio card.',
       'Em “Como mede”, escolha também o período: até o prazo, por semana ou por mês. Ponha o número da meta e a unidade (livros, dias, R$). O card mostra “2 de 20 dias neste mês” e o ritmo até o prazo.',
       'Dentro da meta ainda tem: por que é importante, início e prazo, marcos (ex.: metade do caminho) e reflexões.',
       'Projeto tem etapas. Cada etapa é uma pendência de verdade: aparece em Pendências (área Metas e projetos) e, com prazo, no Calendário. Marcar a etapa em qualquer lugar faz o projeto andar. Um projeto pode ser ligado a uma meta.',
@@ -227,6 +227,20 @@ export const GENERAL_TOPICS: GuideTopic[] = [
       'A escrita guiada abre em 5 passos: Primeira impressão, História, Personagens, Detalhes e Nota (com notas por aspecto: história, personagens, visual, trilha e final). Pule qualquer pergunta; em Detalhes, “Criar uma pergunta sua” põe perguntas suas. Salva sozinha: dá para fechar e continuar depois. “Concluir avaliação” leva para “Escritas”.',
       'As perguntas mudam um pouco: episódio tem uma versão curta; temporada pergunta sobre a temporada; franquia pergunta qual filme é o melhor e o pior.',
       'Em “Escritas”: filtre por Filmes ou Séries, nota, ano e gênero, ou busque palavras dentro das reviews. Tocar numa avaliação abre para ler ou mudar.',
+    ],
+  },
+  {
+    id: 'biblioteca',
+    title: 'Biblioteca: Livros, Estante e Avaliações',
+    body: [
+      'No menu, Biblioteca tem 3 subpáginas: Livros, Estante e Avaliações. A própria Biblioteca é o resumo: o que você está lendo (com o campo para anotar a página), o que falta avaliar e o seu ano de leitura (livros, páginas, nota média e gêneros mais lidos).',
+      'Livro novo: em Livros, “+ Novo livro”. No alto da janelinha, busque pelo ISBN (o número perto do código de barras, atrás do livro) ou pelo nome. A busca usa o Google Livros e, se ele não achar, o Open Library; só vai para eles o que você digitou na busca. Toque no resultado certo e o nome, a autora, a editora, o ano, as páginas, a sinopse e a capa se preenchem. Dá para mudar tudo, ou preencher à mão.',
+      'Em “O livro de verdade” você diz o tamanho (bolso, padrão, grande ou as medidas) e se é brochura ou capa dura. A grossura vem do número de páginas, se você não disser.',
+      'Os números do topo de Livros também filtram (Todos, Quero ler, Lendo, Lidos). Visualizações: Capas (como numa livraria, com a nota ou o andamento), Tabela (em “Colunas” você liga editora, ano, tipo, idioma, série, onde comprei, datas, páginas por dia e emprestado para), Lista, Kanban e Por ano. Filtros de Gênero e Tipo (físico, e-book, áudio).',
+      'Página do livro: status, nota (com meia estrela), “Estou na página” com a barrinha, as datas e quantas páginas por dia. Abas: Review (a escrita guiada), Diário de leitura (cada dia em que você anotou a página, com quantas leu e uma notinha), Citações (o trecho e a página) e Na estante (posição, cor da lombada, cor das letras, letra do título, foto da lombada de verdade e o link da playlist do livro).',
+      'Estante: os lidos entram sozinhos, na ordem em que você leu, no tamanho de verdade, com a lombada desenhada (cor da capa, título e autora na vertical, marca da editora, filetes dourados na capa dura). Passe o mouse para ver o nome; toque para abrir o livro. “Arrumar a estante”: em pé, inclinado (→ ou ←, ele se apoia no vizinho e a estante abre o espaço) ou deitado (forma uma pilha; escolha em cima de qual livro ele fica). “Madeira” troca a cor da estante. “+ Enfeite”: vaso de flores, vela, cristais, plantinha ou uma foto sua (de preferência PNG sem fundo), com a prateleira, o lugar (começo, meio ou fim) e o tamanho.',
+      'Avaliações da Biblioteca: os livros lidos sem avaliação aparecem em “Para escrever” (e no resumo do dia, na página principal). A escrita guiada é a mesma de Assistir, com perguntas de livro: a escrita, o ritmo e o trecho favorito. A nota que você der vai também para o livro.',
+      'Metas: uma meta pode contar sozinha os livros lidos (ex.: ler 12 livros no ano), e também filmes e séries finalizados e lugares visitados.',
     ],
   },
   {

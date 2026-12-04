@@ -89,4 +89,26 @@ export const PAGE_HELP: Record<string, HelpTip[]> = {
     { title: 'A escrita guiada', text: 'Abre em 5 passos de perguntinhas. Pule o que quiser, crie as suas perguntas. Salva sozinha.' },
     { title: 'Escritas', text: 'As avaliações prontas, com filtros de tipo, nota, ano e gênero, e a busca dentro do texto.' },
   ],
+  biblioteca: [
+    { title: 'Atalhos', text: 'Livros, Estante e Avaliações, com os números de cada uma.' },
+    { title: 'Lendo agora', text: 'Anote a página em que parou e ela entra no diário de leitura. “Terminei” marca o livro como lido.' },
+    { title: 'O seu ano', text: 'Livros lidos, páginas e nota média deste ano, e os gêneros que você mais leu.' },
+  ],
+  'biblioteca-livros': [
+    { title: 'Novo livro', text: 'Busque pelo ISBN (atrás do livro, perto do código de barras) ou pelo título: os dados e a capa se preenchem sozinhos.' },
+    { title: 'Contadores', text: 'Os números do topo também filtram: Todos, Quero ler, Lendo e Lidos.' },
+    { title: 'Visualizações', text: 'Capas, Tabela (com colunas que você liga e desliga), Lista, Kanban e Por ano.' },
+    { title: 'Página do livro', text: 'Toque no livro: status, nota, a página em que está, review guiada, diário de leitura, citações e o jeito dele na Estante.' },
+  ],
+  'biblioteca-estante': [
+    { title: 'Sozinha', text: 'Os livros marcados como Lido entram aqui na ordem em que você leu, no tamanho de verdade.' },
+    { title: 'Arrumar a estante', text: 'Escolha se cada livro fica em pé, inclinado ou deitado em pilha (e em cima de qual).' },
+    { title: 'Enfeites', text: '“+ Enfeite” põe vaso, vela, cristais, plantinha ou uma foto sua, na prateleira, no lugar e no tamanho que quiser. Toque num enfeite para mudar ou tirar.' },
+    { title: 'Lombada', text: 'A cor vem da capa. Na página do livro, em “Na estante”, troque a cor, a letra ou mande uma foto da lombada de verdade.' },
+  ],
+  'biblioteca-avaliacoes': [
+    { title: 'Para escrever', text: 'Os livros que você terminou e ainda não avaliou, e as avaliações começadas.' },
+    { title: 'A escrita guiada', text: 'Abre em 5 passos de perguntinhas, com perguntas de livro (escrita, ritmo, trecho favorito). Salva sozinha.' },
+    { title: 'Escritas', text: 'As avaliações prontas, com filtros de nota, ano e gênero, e a busca dentro do texto.' },
+  ],
 }

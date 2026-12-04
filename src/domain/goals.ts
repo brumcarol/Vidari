@@ -1,5 +1,5 @@
 import { addDaysISO, dayMonth, todayISO } from '@/lib/format'
-import type { Goal, GoalMeasure, GoalPeriod, Habit, HabitLog, HouseTask, Project, RoutineBlock, RoutineLog, Task } from './entities'
+import type { Book, Goal, GoalMeasure, GoalPeriod, Habit, HabitLog, HouseTask, Place, Project, RoutineBlock, RoutineLog, Task, Title } from './entities'
 import { monthEndOf, monthStartOf, weekStartOf } from './habits'
 import { effectiveStatus, STATUSES } from './statuses'
 import { AREA_LABELS } from './tasks'
@@ -17,6 +17,10 @@ export interface GoalSources {
   routineLogs: RoutineLog[]
   tasks: Task[]
   houseTasks: HouseTask[]
+  /** Biblioteca, Assistir e Explorar (livros lidos, filmes e séries finalizados, lugares visitados) */
+  books?: Book[]
+  titles?: Title[]
+  places?: Place[]
 }
 
 export const measureOf = (g: Pick<Goal, 'measure'>): GoalMeasure => g.measure ?? { kind: 'manual' }
@@ -50,6 +54,13 @@ export function autoCount(g: Goal, src: GoalSources, today: string = todayISO())
       const blocks = new Set(src.routine.filter((b) => b.houseTaskId && (!m.refId || b.houseTaskId === m.refId)).map((b) => b.id))
       return src.routineLogs.filter((l) => blocks.has(l.routineBlockId) && l.done && inRange(l.date, r)).length
     }
+    case 'livros':
+      return (src.books ?? []).filter((b) => b.status === 'lido' && inRange(b.finishedOn, r)).length
+    case 'filmes':
+    case 'series':
+      return (src.titles ?? []).filter((t) => t.kind === (m.kind === 'filmes' ? 'filme' : 'serie') && t.status === 'finalizado' && inRange(t.finishedOn, r)).length
+    case 'lugares':
+      return (src.places ?? []).filter((p) => p.status === 'visitado' && inRange(p.visitedOn, r)).length
   }
 }
 
@@ -97,12 +108,20 @@ export function describeMeasure(g: Pick<Goal, 'measure'>, src: Pick<GoalSources,
       return `conta sozinho: pendências concluídas${m.area ? ` de ${AREA_LABELS[m.area as keyof typeof AREA_LABELS] ?? m.area}` : ''}${per}`
     case 'casa':
       return `conta sozinho: ${m.refId ? `vezes que “${src.houseTasks.find((t) => t.id === m.refId)?.title ?? '(excluída)'}” foi feita` : 'tarefas da Rotina da casa feitas'}${per}`
+    case 'livros':
+      return `conta sozinho: livros marcados como lidos${per}`
+    case 'filmes':
+      return `conta sozinho: filmes finalizados${per}`
+    case 'series':
+      return `conta sozinho: séries finalizadas${per}`
+    case 'lugares':
+      return `conta sozinho: lugares visitados${per}`
   }
 }
 
 /** Etiqueta curta da ligação ("ligada a Hábitos"). */
 export function sourceLabel(g: Pick<Goal, 'measure'>): string {
-  return { manual: 'valor manual', habito: 'ligada a Hábitos', rotina: 'ligada à Rotina', tarefas: 'ligada às Pendências', casa: 'ligada à Casa' }[measureOf(g).kind]
+  return { manual: 'valor manual', habito: 'ligada a Hábitos', rotina: 'ligada à Rotina', tarefas: 'ligada às Pendências', casa: 'ligada à Casa', livros: 'ligada à Biblioteca', filmes: 'ligada a Filmes', series: 'ligada a Séries', lugares: 'ligada a Explorar' }[measureOf(g).kind]
 }
 
 /** Metas que contam a partir deste item (para a etiqueta "conta para"). */

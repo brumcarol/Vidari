@@ -62,6 +62,7 @@ export function GenresPage() {
     setDetail(g.id)
   }
   const openTitle = (t: Title) => void navigate({ to: t.kind === 'filme' ? '/assistir/filmes' : '/assistir/series', search: { t: t.id } })
+  const openBook = (b: Book) => void navigate({ to: '/biblioteca/livros', search: { b: b.id } })
 
   const seed = () => {
     let pos = Date.now()
@@ -161,7 +162,7 @@ export function GenresPage() {
                     + subgênero
                   </button>
                 </section>
-                {shownDetail && <GenreDetail g={shownDetail} parent={shownDetail.parentId ? current : null} all={all} titles={titles} books={books} onFav={toggleFav} onEdit={() => (setDraft(null), setEditing(shownDetail))} onOpenTitle={openTitle} />}
+                {shownDetail && <GenreDetail g={shownDetail} parent={shownDetail.parentId ? current : null} all={all} titles={titles} books={books} onFav={toggleFav} onEdit={() => (setDraft(null), setEditing(shownDetail))} onOpenTitle={openTitle} onOpenBook={openBook} />}
               </div>
             ) : (
               <p className="m-0 text-sm text-muted">Toque num gênero para ver os subgêneros, a descrição, a vibe e o que você já viu e leu dele.</p>
@@ -264,9 +265,10 @@ function TreeRow({ g, count, onFav, onEdit }: { g: Genre; all: Genre[]; count: R
   )
 }
 
-function GenreDetail({ g, parent, all, titles, books, onFav, onEdit, onOpenTitle }: { g: Genre; parent: Genre | null; all: Genre[]; titles: Title[]; books: Book[]; onFav: (g: Genre) => void; onEdit: () => void; onOpenTitle: (t: Title) => void }) {
+function GenreDetail({ g, parent, all, titles, books, onFav, onEdit, onOpenTitle, onOpenBook }: { g: Genre; parent: Genre | null; all: Genre[]; titles: Title[]; books: Book[]; onFav: (g: Genre) => void; onEdit: () => void; onOpenTitle: (t: Title) => void; onOpenBook: (b: Book) => void }) {
   const c = genreCount(all, g.id, titles, books)
   const linked = [...c.titles].sort((a, b) => (b.finishedOn ?? '').localeCompare(a.finishedOn ?? ''))
+  const linkedBooks = [...c.books].sort((a, b) => (b.finishedOn ?? '').localeCompare(a.finishedOn ?? ''))
   return (
     <section className="card flex flex-col gap-3" aria-label={`Sobre ${g.name}`}>
       <div className="flex flex-wrap items-center gap-2">
@@ -324,16 +326,21 @@ function GenreDetail({ g, parent, all, titles, books, onFav, onEdit, onOpenTitle
           </div>
           {c.media && <span className="text-xs text-muted">Nota média {fmtRating(c.media)}★</span>}
           <span className="lab">Ligados aqui</span>
-          {linked.length ? (
+          {linked.length || linkedBooks.length ? (
             <div className="flex flex-wrap gap-1.5">
               {linked.slice(0, 18).map((t) => (
                 <button key={t.id} type="button" className="poster-btn" onClick={() => onOpenTitle(t)} aria-label={`Abrir ${t.title}`} title={t.title}>
                   <Poster src={t.poster} title={t.title} className="poster-xs" />
                 </button>
               ))}
+              {linkedBooks.slice(0, 18).map((b) => (
+                <button key={b.id} type="button" className="poster-btn" onClick={() => onOpenBook(b)} aria-label={`Abrir ${b.title}`} title={b.title}>
+                  <Poster src={b.cover} title={b.title} className="poster-xs" />
+                </button>
+              ))}
             </div>
           ) : null}
-          <span className="text-xs text-muted">Para ligar: na página do filme ou da série, em Editar informações, escolha o gênero e o subgênero. Ele aparece aqui sozinho.</span>
+          <span className="text-xs text-muted">Para ligar: na página do filme, da série ou do livro, em Editar informações, escolha o gênero e o subgênero. Ele aparece aqui sozinho.</span>
         </div>
       </div>
     </section>

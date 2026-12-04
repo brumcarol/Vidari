@@ -186,7 +186,7 @@ export type RoutineBlock = z.infer<typeof routineBlockSchema>
  * e tarefas da Rotina da casa feitas. `per`: no prazo todo, por semana ou por mês.
  * (Livros, filmes/séries e lugares entram quando essas páginas existirem.)
  */
-export const GOAL_MEASURE_KINDS = ['manual', 'habito', 'rotina', 'tarefas', 'casa'] as const
+export const GOAL_MEASURE_KINDS = ['manual', 'habito', 'rotina', 'tarefas', 'casa', 'livros', 'filmes', 'series', 'lugares'] as const
 export type GoalMeasureKind = (typeof GOAL_MEASURE_KINDS)[number]
 export const GOAL_PERIODS = ['total', 'semana', 'mes'] as const
 export type GoalPeriod = (typeof GOAL_PERIODS)[number]
@@ -556,6 +556,31 @@ export type Review = z.infer<typeof reviewSchema>
 /* ---------- Biblioteca ---------- */
 export const BOOK_STATUSES = ['quero', 'lendo', 'lido', 'abandonado'] as const
 export type BookStatus = (typeof BOOK_STATUSES)[number]
+export const BOOK_FORMATS = ['bolso', 'padrao', 'grande', 'outro'] as const
+export type BookSize = (typeof BOOK_FORMATS)[number]
+export const BOOK_MEDIA = ['fisico', 'ebook', 'audio'] as const
+export type BookMedia = (typeof BOOK_MEDIA)[number]
+export const SHELF_POSES = ['em_pe', 'inclinado_dir', 'inclinado_esq', 'deitado'] as const
+export type ShelfPose = (typeof SHELF_POSES)[number]
+/** O visual da lombada na Estante (e o link da playlist do livro). */
+export const bookSpineSchema = z.object({
+  /** cor da lombada (#rrggbb); sem ela, vem da capa ou do nome */
+  color: z.string().max(9).optional(),
+  /** cor das letras */
+  ink: z.string().max(9).optional(),
+  /** letra do título (índice em SPINE_FONTS) */
+  font: z.number().int().min(0).max(20).optional(),
+  /** foto da lombada de verdade */
+  photo: z.string().max(2000).nullable().optional(),
+  /** link da playlist do livro */
+  playlist: z.string().max(500).optional(),
+})
+export type BookSpine = z.infer<typeof bookSpineSchema>
+export const bookQuoteSchema = z.object({ id: z.string().min(1).max(40), text: z.string().max(2000), page: z.string().max(20).optional(), note: z.string().max(1000).optional() })
+export type BookQuote = z.infer<typeof bookQuoteSchema>
+/** Diário de leitura: em que página parou naquele dia. */
+export const readingLogSchema = z.object({ id: z.string().min(1).max(40), date: isoDate, page: z.number().int().min(0).max(30000), note: z.string().max(1000).optional() })
+export type ReadingLog = z.infer<typeof readingLogSchema>
 export const bookSchema = baseSchema.extend({
   title: z.string().min(1).max(300),
   author: z.string().max(300).nullable().optional(),
@@ -563,30 +588,50 @@ export const bookSchema = baseSchema.extend({
   year: z.number().int().min(0).max(2200).nullable().optional(),
   isbn: z.string().max(20).nullable().optional(),
   pages: z.number().int().min(1).max(30000).nullable().optional(),
-  format: z.enum(['bolso', 'padrao', 'grande', 'outro']).nullable().optional(),
+  /** tamanho do livro físico */
+  format: z.enum(BOOK_FORMATS).nullable().optional(),
   widthCm: z.number().nullable().optional(),
   heightCm: z.number().nullable().optional(),
   thicknessCm: z.number().nullable().optional(),
   coverType: z.enum(['brochura', 'capa_dura']).nullable().optional(),
+  /** capa: "midia:<caminho>", data URL (modo local) ou link */
   cover: z.string().nullable().optional(),
-  spine: z.record(z.string(), z.unknown()).default({}),
+  spine: bookSpineSchema.default({}),
   genreIds: z.array(z.string().uuid()).default([]),
   status: z.enum(BOOK_STATUSES),
   currentPage: z.number().int().min(0).nullable().optional(),
   startedOn: isoDate.nullable().optional(),
   finishedOn: isoDate.nullable().optional(),
   rating: z.number().min(0).max(5).nullable().optional(),
-  bookFormat: z.enum(['fisico', 'ebook', 'audio']).nullable().optional(),
+  /** físico, e-book ou áudio */
+  bookFormat: z.enum(BOOK_MEDIA).nullable().optional(),
   language: z.string().max(40).nullable().optional(),
   seriesName: z.string().max(200).nullable().optional(),
   seriesOrder: z.number().int().nullable().optional(),
   boughtAt: z.string().max(200).nullable().optional(),
   lentTo: z.string().max(200).nullable().optional(),
-  shelfPose: z.enum(['em_pe', 'inclinado_dir', 'inclinado_esq', 'deitado']).default('em_pe'),
+  shelfPose: z.enum(SHELF_POSES).default('em_pe'),
+  /** deitado: o livro de baixo na pilha */
   stackOn: z.string().uuid().nullable().optional(),
-  quotes: z.array(z.record(z.string(), z.unknown())).default([]),
-  readingLog: z.array(z.record(z.string(), z.unknown())).default([]),
+  quotes: z.array(bookQuoteSchema).default([]),
+  readingLog: z.array(readingLogSchema).default([]),
   synopsis: z.string().max(6000).nullable().optional(),
   position: z.number().default(0),
 })
 export type Book = z.infer<typeof bookSchema>
+
+/** Enfeite da Estante (vaso, vela, cristais, planta ou foto dela). O registro "_estante" guarda a madeira. */
+export const SHELF_ORNAMENTS = ['vaso', 'vela', 'cristais', 'planta', 'foto'] as const
+export type ShelfOrnamentKind = (typeof SHELF_ORNAMENTS)[number]
+export const shelfItemSchema = baseSchema.extend({
+  kind: z.string().min(1).max(40),
+  image: z.string().nullable().optional(),
+  /** prateleira (0 = a de cima) */
+  shelf: z.number().int().min(0).max(200).default(0),
+  /** lugar na prateleira: 0 = começo, 1 = fim */
+  position: z.number().default(0),
+  /** tamanho: 1 = normal */
+  size: z.number().min(0.2).max(4).default(1),
+  data: z.record(z.string(), z.unknown()).default({}),
+})
+export type ShelfItem = z.infer<typeof shelfItemSchema>

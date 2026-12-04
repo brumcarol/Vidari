@@ -19,6 +19,10 @@ const KIND_OPTIONS: { value: Exclude<GoalMeasureKind, 'manual'>; label: string }
   { value: 'rotina', label: 'Vezes de uma atividade da rotina' },
   { value: 'tarefas', label: 'Pendências concluídas' },
   { value: 'casa', label: 'Tarefas da Rotina da casa feitas' },
+  { value: 'livros', label: 'Livros lidos' },
+  { value: 'filmes', label: 'Filmes finalizados' },
+  { value: 'series', label: 'Séries finalizadas' },
+  { value: 'lugares', label: 'Lugares visitados' },
 ]
 const PER_OPTIONS: { value: GoalPeriod; label: string }[] = [
   { value: 'total', label: 'Até o prazo' },
@@ -135,14 +139,13 @@ function Form({ goal, src, projects, onDone, onOpenProject, onNewProject }: { go
             <SelectField label="O que conta" value={kind} onChange={(e) => (setKind(e.target.value as typeof kind), setRefId(''))} options={KIND_OPTIONS} />
             {kind === 'tarefas' ? (
               <SelectField label="De qual página" value={area} onChange={(e) => setArea(e.target.value)} options={[{ value: '', label: 'Todas as páginas' }, ...AREAS.map((a) => ({ value: a, label: AREA_LABELS[a] }))]} />
-            ) : (
+            ) : kind === 'livros' || kind === 'filmes' || kind === 'series' || kind === 'lugares' ? null : (
               <SelectField label={kind === 'habito' ? 'Hábito' : kind === 'rotina' ? 'Atividade da rotina' : 'Tarefa da casa'} value={refId} onChange={(e) => setRefId(e.target.value)} options={[...(kind === 'casa' ? [] : [{ value: '', label: 'Escolha…' }]), ...refOptions]} />
             )}
             <div className="field">
               <span className="field-label">Conta</span>
               <Segmented label="Período da contagem" value={per} onChange={setPer} options={PER_OPTIONS} />
             </div>
-            <p className="m-0 text-xs text-muted">Livros lidos, filmes e séries finalizados e lugares visitados entram aqui quando essas páginas estiverem prontas.</p>
           </>
         )}
         <div className="grid grid-cols-2 gap-3 tablet:grid-cols-3">

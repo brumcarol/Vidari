@@ -8,6 +8,7 @@ import { todayISO } from '@/lib/format'
 import { useHouseToday } from '@/features/house/HouseToday'
 import { useCollection } from '@/data/hooks'
 import { toWrite } from '@/domain/watch'
+import { booksToReview } from '@/domain/books'
 
 /**
  * Resumo numérico do dia. Todos os números são calculados das mesmas
@@ -28,6 +29,8 @@ export function DaySummary() {
   const franchises = useCollection('franchises').data ?? []
   const reviews = useCollection('reviews').data ?? []
   const toReview = toWrite(titles, franchises, reviews).length
+  const books = useCollection('books').data ?? []
+  const booksToWrite = booksToReview(books, reviews).length
 
   const openIn = (area: TaskArea) => tasks.filter((t) => t.area === area && isOpen(t))
   const lateIn = (area: TaskArea) => openIn(area).filter((t) => effectiveStatus(t, today) === 'atrasado').length
@@ -64,6 +67,7 @@ export function DaySummary() {
           // o registro fica só na vela, ao lado da Lua
           item('Conexão espiritual', '/pilares/espiritualidade', spiritual.length, spiritual.length === 1 ? 'registro hoje' : 'registros hoje', null),
           ...(toReview > 0 ? [item('Avaliações', '/assistir/avaliacoes', toReview, 'para escrever', null)] : []),
+          ...(booksToWrite > 0 ? [item('Livros', '/biblioteca/avaliacoes', booksToWrite, 'para avaliar', null)] : []),
         ]}
       />
     </div>

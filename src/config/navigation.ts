@@ -54,7 +54,10 @@ export const PAGES: PageDef[] = [
   { key: 'assistir-series', path: '/assistir/series', label: 'Séries', icon: 'tv', group: 'interesses', parent: 'assistir', stage: 'ready', summary: 'As suas séries, com temporadas e episódios, e review da série, de cada temporada e de cada episódio.' },
   { key: 'assistir-avaliacoes', path: '/assistir/avaliacoes', label: 'Avaliações', icon: 'notebook-pen', group: 'interesses', parent: 'assistir', stage: 'ready', summary: 'As suas escritas guiadas de filmes e séries: o que falta escrever e o que você já escreveu.' },
   { key: 'hobbies', path: '/hobbies', label: 'Hobbies', icon: 'palette', group: 'interesses', stage: 'planned', summary: 'Seus hobbies e projetos criativos.' },
-  { key: 'biblioteca', path: '/biblioteca', label: 'Biblioteca', icon: 'library', group: 'interesses', stage: 'planned', summary: 'Livros e leituras.' },
+  { key: 'biblioteca', path: '/biblioteca', label: 'Biblioteca', icon: 'library', group: 'interesses', stage: 'ready', summary: 'O resumo das suas leituras: o que está lendo, o que falta avaliar e o seu ano.' },
+  { key: 'biblioteca-livros', path: '/biblioteca/livros', label: 'Livros', icon: 'book', group: 'interesses', parent: 'biblioteca', stage: 'ready', summary: 'Os livros que você quer ler, está lendo e já leu, com capa, diário de leitura, citações e review.' },
+  { key: 'biblioteca-estante', path: '/biblioteca/estante', label: 'Estante', icon: 'book-heart', group: 'interesses', parent: 'biblioteca', stage: 'ready', summary: 'Os livros lidos numa estante de verdade, na ordem em que você leu, com enfeites.' },
+  { key: 'biblioteca-avaliacoes', path: '/biblioteca/avaliacoes', label: 'Avaliações', icon: 'notebook-pen', group: 'interesses', parent: 'biblioteca', stage: 'ready', summary: 'As suas escritas guiadas dos livros: o que falta escrever e o que você já escreveu.' },
   { key: 'generos', path: '/generos', label: 'Gêneros', icon: 'tags', group: 'interesses', stage: 'ready', summary: 'Todos os gêneros e subgêneros, ligados aos seus filmes, séries e livros.' },
 
   { key: 'financas', path: '/pilares/financas', label: 'Finanças', icon: 'wallet', group: 'pilares', pillar: 'financas', stage: 'planned', summary: 'Pilar Finanças: dinheiro, orçamento e metas financeiras.' },

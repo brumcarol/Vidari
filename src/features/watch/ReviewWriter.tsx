@@ -17,6 +17,8 @@ export interface WriterTarget {
   finishedOn?: string | null
   /** o título cuja nota acompanha a desta avaliação (filme ou série inteira) */
   ratingTitleId?: string | null
+  /** o livro cuja nota acompanha a desta avaliação */
+  ratingBookId?: string | null
 }
 
 /** A escrita guiada: abre em passos, salva sozinha e pode parar e continuar depois. */
@@ -36,6 +38,7 @@ function Writer({ target, onClose }: { target: WriterTarget; onClose: () => void
   const update = useUpdate('reviews')
   const remove = useRemove('reviews')
   const updateTitle = useUpdate('titles')
+  const updateBook = useUpdate('books')
   const existing = findReview(reviews, target.ref)
   const idRef = useRef<string | null>(existing?.id ?? null)
   const statusRef = useRef<Review['status']>(existing?.status ?? 'rascunho')
@@ -56,6 +59,7 @@ function Writer({ target, onClose }: { target: WriterTarget; onClose: () => void
     if (idRef.current) update.mutate({ id: idRef.current, patch: data })
     else idRef.current = insert.mutate({ targetType: target.ref.targetType, targetId: target.ref.targetId, season: target.ref.season ?? null, episode: target.ref.episode ?? null, ...data })
     if (target.ratingTitleId && status === 'feita') updateTitle.mutate({ id: target.ratingTitleId, patch: { rating: d.rating ?? null } })
+    if (target.ratingBookId && status === 'feita') updateBook.mutate({ id: target.ratingBookId, patch: { rating: d.rating ?? null } })
     setSaved(true)
   }
   const draftRef = useRef(draft)

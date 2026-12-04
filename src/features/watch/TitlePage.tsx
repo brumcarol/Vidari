@@ -1,10 +1,9 @@
 import { useState } from 'react'
 import { ChevronDown, Pencil, Plus } from 'lucide-react'
-import { Button, EmptyState } from '@/design-system/components'
+import { Button } from '@/design-system/components'
 import { useCollection, useUpdate } from '@/data/hooks'
 import { FAVORITE_KIND_LABELS, FAVORITE_KINDS, TITLE_STATUSES, type Character, type Favorite, type Season, type Song, type Title, type TitleStatus } from '@/domain/entities'
 import { genrePair } from '@/domain/genres'
-import { answeredList } from '@/domain/review-questions'
 import { episodeLabel, episodeProgress, findReview, nextEpisode, seasonDone, statusLabel, statusPatch, toggleEpisode, TITLE_KIND_LABELS } from '@/domain/watch'
 import { cn } from '@/lib/cn'
 import { dayMonth, todayISO } from '@/lib/format'
@@ -12,6 +11,7 @@ import { newId } from '@/lib/id'
 import { Photo } from '../explore/PhotoField'
 import { EntryDialog, type Entry, type EntryField } from './EntryDialog'
 import { Poster, StarInput, Stars } from './parts'
+import { ReviewView } from './ReviewView'
 import { ReviewWriter, type WriterTarget } from './ReviewWriter'
 import { makeSeasons, TitleDialog } from './TitleDialog'
 
@@ -118,63 +118,16 @@ const fmtMinutes = (m: number) => (m >= 60 ? `${Math.floor(m / 60)}h${m % 60 ? S
 
 function ReviewTab({ title, onWrite }: { title: Title; onWrite: () => void }) {
   const reviews = useCollection('reviews').data ?? []
-  const r = findReview(reviews, { targetType: title.kind, targetId: title.id })
-  const qa = r ? answeredList(title.kind, r.answers) : []
-  if (!r)
-    return (
-      <section className="card">
-        <EmptyState title="Ainda sem review">
-          <p className="m-0">Quando terminar, escreva com as perguntinhas guiadas: o que achou, como se sentiu, cena favorita, notas por aspecto e mais. Você pode pular qualquer pergunta.</p>
-          <Button className="mt-3" onClick={onWrite}>
-            Escrever a review
-          </Button>
-        </EmptyState>
-      </section>
-    )
   return (
-    <section className="card flex flex-col gap-3">
-      <div className="flex flex-wrap items-center gap-2">
-        <span className="lab">Review {title.kind === 'serie' ? 'da série' : 'do filme'}</span>
-        {r.status === 'rascunho' && <span className="tag">começada</span>}
-        <Stars value={r.rating} />
-        <Button size="sm" variant="secondary" className="ml-auto" onClick={onWrite}>
-          {r.status === 'rascunho' ? 'Continuar a review' : 'Editar a review'}
-        </Button>
-      </div>
-      {r.feelings.length > 0 && (
-        <div className="flex flex-wrap gap-1.5" aria-label="Como se sentiu">
-          {r.feelings.map((f) => (
-            <span key={f} className="tag">
-              {f}
-            </span>
-          ))}
-        </div>
-      )}
-      <div className="grid gap-2 tablet:grid-cols-2">
-        {qa.map((x) => (
-          <div key={x.q} className="writer-q">
-            <b className="text-sm">{x.q}</b>
-            <span className="whitespace-pre-line text-sm text-muted">{x.a}</span>
-          </div>
-        ))}
-      </div>
-      {Object.keys(r.aspects).length > 0 && (
-        <div className="writer-q">
-          <b className="text-sm">Notas por aspecto</b>
-          <div className="writer-aspects">
-            {Object.entries(r.aspects).map(([k, v]) => (
-              <div key={k} className="contents">
-                <span className="text-sm">{ASPECT_NAMES[k] ?? k}</span>
-                <Stars value={v} />
-              </div>
-            ))}
-          </div>
-        </div>
-      )}
-    </section>
+    <ReviewView
+      type={title.kind}
+      review={findReview(reviews, { targetType: title.kind, targetId: title.id })}
+      heading={`Review ${title.kind === 'serie' ? 'da série' : 'do filme'}`}
+      empty="Quando terminar, escreva com as perguntinhas guiadas: o que achou, como se sentiu, cena favorita, notas por aspecto e mais. Você pode pular qualquer pergunta."
+      onWrite={onWrite}
+    />
   )
 }
-const ASPECT_NAMES: Record<string, string> = { historia: 'História', personagens: 'Personagens', visual: 'Visual', trilha: 'Trilha sonora', final: 'Final', escrita: 'Escrita', ritmo: 'Ritmo' }
 
 function SeasonsTab({ title, patch, today, onWrite }: { title: Title; patch: (p: Partial<Title>) => void; today: string; onWrite: (w: Omit<WriterTarget, 'poster'>) => void }) {
   const reviews = useCollection('reviews').data ?? []

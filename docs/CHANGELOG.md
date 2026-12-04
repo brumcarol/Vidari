@@ -227,3 +227,16 @@ Prévia aprovada: https://claude.ai/artifact/AFiKys3f7mXatiYcrmUHpQ (com os ajus
 - Menu: a página aberta continua marcada mesmo com informações no endereço (ex.: a página de uma série).
 - Banco: nenhuma migração nova (as tabelas foram criadas na D59).
 - Testes: 251 unitários/integração + 168 ponta a ponta nos 3 tamanhos.
+
+## Próximas páginas — Parte 5: Biblioteca ✔ (prévia aprovada: https://claude.ai/artifact/1eQDvYjFRyPvm5iRZU6qqp)
+- Biblioteca com 3 subpáginas no menu: Livros, Estante e Avaliações. O resumo tem atalhos, "Lendo agora" (anotar a página e "Terminei") e o seu ano (livros lidos, páginas, nota média e gêneros mais lidos).
+- Livro novo com busca automática pelo ISBN ou pelo título (Google Livros e, se não achar, Open Library): nome, autora, editora, ano, páginas, idioma, sinopse e capa se preenchem. Tamanho de verdade (bolso, padrão, grande ou medidas) e brochura ou capa dura, para a Estante.
+- Livros: contadores que filtram (Todos, Quero ler, Lendo, Lidos), visualizações Capas (estilo livraria, com nota ou andamento), Tabela (com colunas que liga e desliga: editora, ano, tipo, idioma, série, onde comprei, datas, páginas por dia, emprestado para), Lista, Kanban e Por ano; filtros de Gênero e Tipo (físico, e-book, áudio).
+- Página do livro: status, nota com meia estrela, "Estou na página" com a barrinha (vira Lendo sozinho), datas, dias e páginas por dia; abas Review (escrita guiada de livro), Diário de leitura (um dia por linha, com páginas lidas e notinha), Citações (trecho e página) e Na estante (posição, cor da lombada e das letras, 8 letras de título, foto da lombada de verdade e link da playlist do livro).
+- Estante realista: os lidos na ordem da leitura, no tamanho de verdade (altura pelo formato, grossura pelas páginas e pela capa), lombada desenhada com a cor da capa, título e autora na vertical, marca da editora, filetes dourados e letras douradas na capa dura, luz arredondada, textura de papel, sombra e madeira com veios. Em pé, inclinado (→ ou ←, abre o espaço certo apoiado no vizinho) ou deitado em pilha (escolhe em cima de quem), sem sobrepor. Passar o mouse mostra o nome; tocar abre o livro. Madeira clara, média, escura ou branca. Enfeites: vaso de flores, vela (com chama que balança), cristais, plantinha ou foto dela, com prateleira, lugar e tamanho.
+- Avaliações da Biblioteca: "Para escrever" (lidos sem avaliação e as começadas) e "Escritas" com filtros de nota, ano e gênero e busca. A página principal mostra "Livros: N para avaliar".
+- Metas: agora contam sozinhas livros lidos, filmes finalizados, séries finalizadas e lugares visitados (como a página de Metas já prometia).
+- Gêneros: os livros ligados aparecem no detalhe do gênero.
+- Correção no site publicado: as fotos guardadas no Supabase e as imagens por link eram bloqueadas pela regra de segurança do site (só mostrava imagens do próprio site). Agora as imagens https aparecem, e a busca de livros pode falar com o Google Livros e o Open Library.
+- Banco: nenhuma migração nova (as tabelas `books` e `shelf_items` foram criadas na D59).
+- Testes: 262 unitários/integração + 177 ponta a ponta nos 3 tamanhos.

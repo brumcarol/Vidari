@@ -23,6 +23,22 @@ const src: GoalSources = {
 }
 
 describe('Metas: período e contagem automática', () => {
+  it('livros lidos, filmes e séries finalizados e lugares visitados contam sozinhos', () => {
+    const more: GoalSources = {
+      ...src,
+      books: [{ status: 'lido', finishedOn: '2026-12-02' }, { status: 'lido', finishedOn: '2026-10-02' }, { status: 'lendo' }] as never,
+      titles: [{ kind: 'filme', status: 'finalizado', finishedOn: '2026-12-03' }, { kind: 'serie', status: 'finalizado', finishedOn: '2026-12-01' }, { kind: 'serie', status: 'assistindo' }] as never,
+      places: [{ status: 'visitado', visitedOn: '2026-12-04' }, { status: 'quero' }] as never,
+    }
+    expect(autoCount(goal({ measure: { kind: 'livros', per: 'mes' } }), more, today)).toBe(1)
+    expect(autoCount(goal({ measure: { kind: 'livros' } }), more, today)).toBe(1)
+    expect(autoCount(goal({ measure: { kind: 'livros' }, startDate: '2026-01-01' }), more, today)).toBe(2)
+    expect(autoCount(goal({ measure: { kind: 'filmes', per: 'mes' } }), more, today)).toBe(1)
+    expect(autoCount(goal({ measure: { kind: 'series', per: 'mes' } }), more, today)).toBe(1)
+    expect(autoCount(goal({ measure: { kind: 'lugares', per: 'semana' } }), more, today)).toBe(1)
+    expect(sourceLabel(goal({ measure: { kind: 'livros' } }))).toBe('ligada à Biblioteca')
+    expect(describeMeasure(goal({ measure: { kind: 'livros', per: 'mes' } }), more)).toBe('conta sozinho: livros marcados como lidos (por mês)')
+  })
   it('semana, mês ou do início ao prazo', () => {
     expect(goalRange(goal({ measure: { kind: 'habito', per: 'semana' } }), today)).toEqual({ from: '2026-11-29', to: '2026-12-05' })
     expect(goalRange(goal({ measure: { kind: 'habito', per: 'mes' } }), today)).toEqual({ from: '2026-12-01', to: '2026-12-31' })
