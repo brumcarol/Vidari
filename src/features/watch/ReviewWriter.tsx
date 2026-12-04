@@ -57,7 +57,7 @@ function Writer({ target, onClose }: { target: WriterTarget; onClose: () => void
     statusRef.current = status
     const data = { ...d, status, finishedOn: target.finishedOn ?? null }
     if (idRef.current) update.mutate({ id: idRef.current, patch: data })
-    else idRef.current = insert.mutate({ targetType: target.ref.targetType, targetId: target.ref.targetId, season: target.ref.season ?? null, episode: target.ref.episode ?? null, ...data })
+    else idRef.current = insert.mutate({ targetType: target.ref.targetType, targetId: target.ref.targetId, season: target.ref.season ?? null, episode: target.ref.episode ?? null, links: [], ...data })
     if (target.ratingTitleId && status === 'feita') updateTitle.mutate({ id: target.ratingTitleId, patch: { rating: d.rating ?? null } })
     if (target.ratingBookId && status === 'feita') updateBook.mutate({ id: target.ratingBookId, patch: { rating: d.rating ?? null } })
     setSaved(true)

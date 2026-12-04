@@ -53,7 +53,7 @@ function Form({ genre, parentId: initialParent, onDone }: { genre: Genre | null;
     }
     for (const r of genre?.refs ?? []) if (!refs.includes(r)) void deletePhoto(r)
     if (genre) update.mutate({ id: genre.id, patch: data })
-    else insert.mutate({ ...data, favorite: false, position: Date.now() })
+    else insert.mutate({ ...data, answers: {}, music: [], favorite: false, position: Date.now() })
     onDone()
   }
 

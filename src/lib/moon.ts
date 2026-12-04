@@ -188,3 +188,27 @@ export function phaseStartsBetween(startISO: string, endISO: string): { date: st
   }
   return out
 }
+
+/* ---------- Signo da Lua (zodíaco tropical) ---------- */
+export const ZODIAC: { name: string; symbol: string }[] = [
+  { name: 'Áries', symbol: '♈' }, { name: 'Touro', symbol: '♉' }, { name: 'Gêmeos', symbol: '♊' }, { name: 'Câncer', symbol: '♋' },
+  { name: 'Leão', symbol: '♌' }, { name: 'Virgem', symbol: '♍' }, { name: 'Libra', symbol: '♎' }, { name: 'Escorpião', symbol: '♏' },
+  { name: 'Sagitário', symbol: '♐' }, { name: 'Capricórnio', symbol: '♑' }, { name: 'Aquário', symbol: '♒' }, { name: 'Peixes', symbol: '♓' },
+]
+const rad = (deg: number) => (deg * Math.PI) / 180
+
+/** Longitude eclíptica da Lua em graus (fórmula curta de Meeus, erro de ~0,5°). */
+export function moonLongitude(date: Date): number {
+  const d = date.getTime() / 86_400_000 + 2440587.5 - 2451545.0
+  const L = 218.316 + 13.176396 * d
+  const M = rad(134.963 + 13.064993 * d)
+  const D = rad(297.85 + 12.190749 * d)
+  const Ms = rad(357.529 + 0.98560028 * d)
+  const F = rad(93.272 + 13.22935 * d)
+  const lon =
+    L + 6.289 * Math.sin(M) - 1.274 * Math.sin(M - 2 * D) + 0.658 * Math.sin(2 * D) - 0.186 * Math.sin(Ms) - 0.059 * Math.sin(2 * M - 2 * D) - 0.057 * Math.sin(M - 2 * D + Ms) + 0.053 * Math.sin(M + 2 * D) + 0.046 * Math.sin(2 * D - Ms) + 0.041 * Math.sin(M - Ms) - 0.035 * Math.sin(D) - 0.031 * Math.sin(M + Ms) - 0.015 * Math.sin(2 * F - 2 * D) + 0.011 * Math.sin(M - 4 * D)
+  return ((lon % 360) + 360) % 360
+}
+
+/** Em que signo a Lua está neste momento. */
+export const moonSign = (date: Date = new Date()) => ZODIAC[Math.floor(moonLongitude(date) / 30) % 12]!

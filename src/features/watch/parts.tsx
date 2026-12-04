@@ -83,7 +83,7 @@ export function GenrePicker({ kind, value, onChange }: { kind: MediaKind; value:
     const n = name.trim()
     if (!n) return
     const existing = all.find((g) => !g.parentId && g.name.toLowerCase() === n.toLowerCase())
-    const id = existing?.id ?? insert.mutate({ name: n, appliesTo: [kind], vibe: [], refs: [], favorite: false, position: Date.now() })
+    const id = existing?.id ?? insert.mutate({ name: n, appliesTo: [kind], vibe: [], refs: [], answers: {}, music: [], favorite: false, position: Date.now() })
     if (!value.includes(id)) onChange([...value, id])
     setName('')
   }

@@ -8,8 +8,8 @@ const ID = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')
 const base = { createdAt: '2026-01-01T00:00:00Z', updatedAt: '2026-01-01T00:00:00Z' }
 const seasons = (...eps: number[]): Season[] => eps.map((n, i) => ({ id: `s${i + 1}`, number: i + 1, episodes: Array.from({ length: n }, (_, j) => ({ id: `s${i + 1}e${j + 1}`, number: j + 1, watched: false })) }))
 const title = (n: number, p: Partial<Title> = {}): Title => ({ ...base, id: ID(n), kind: 'filme', title: `T${n}`, status: 'quero', genreIds: [], seasons: [], characters: [], soundtrack: [], favorites: [], position: n, ...p })
-const review = (p: Partial<Review>): Review => ({ ...base, id: ID(900 + Math.floor(Math.random() * 99)), targetType: 'filme', targetId: ID(1), status: 'feita', feelings: [], answers: {}, aspects: {}, ...p })
-const genre = (n: number, name: string, parentId: string | null = null): Genre => ({ ...base, id: ID(500 + n), name, parentId, appliesTo: ['filme', 'serie', 'livro'], vibe: [], refs: [], favorite: false, position: n })
+const review = (p: Partial<Review>): Review => ({ ...base, id: ID(900 + Math.floor(Math.random() * 99)), targetType: 'filme', targetId: ID(1), status: 'feita', feelings: [], answers: {}, aspects: {}, links: [], ...p })
+const genre = (n: number, name: string, parentId: string | null = null): Genre => ({ ...base, id: ID(500 + n), name, parentId, appliesTo: ['filme', 'serie', 'livro'], vibe: [], refs: [], answers: {}, music: [], favorite: false, position: n })
 
 describe('Assistir: status e episódios', () => {
   it('conta os status', () => {

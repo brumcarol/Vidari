@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { moonDay, moonDayLabel, moonIllumination, moonInfo, moonPhase, nextPhaseAt, phaseStartsBetween, principalPhasesBetween } from './moon'
+import { moonDay, moonLongitude, moonSign, moonDayLabel, moonIllumination, moonInfo, moonPhase, nextPhaseAt, phaseStartsBetween, principalPhasesBetween } from './moon'
 import { toISODateInTZ } from './format'
 
 describe('fase da Lua', () => {
@@ -44,5 +44,17 @@ describe('as 8 fases por dia', () => {
     expect(d).toMatchObject({ name: 'Lua cheia', dayOfPhase: 2, isStart: false })
     expect(moonDayLabel(d, () => '22:52')).toBe('Lua cheia · 2º dia · Lua cheia exata às 22:52 · 100% iluminada')
     expect(moonDayLabel(moonDay('2026-12-22'), () => '')).toBe('1º dia: Lua cheia · 97% iluminada')
+  })
+})
+
+describe('signo da Lua', () => {
+  it('Lua nova de 6/1/2000 em Capricórnio (junto do Sol, ~285°)', () => {
+    const lon = moonLongitude(new Date('2000-01-06T18:14:00Z'))
+    expect(Math.abs(lon - 285.6)).toBeLessThan(1.5)
+    expect(moonSign(new Date('2000-01-06T18:14:00Z')).name).toBe('Capricórnio')
+  })
+  it('Lua cheia de 23/4/2024 em Escorpião (~4°)', () => {
+    expect(moonSign(new Date('2024-04-23T23:49:00Z')).name).toBe('Escorpião')
+    expect(Math.abs(moonLongitude(new Date('2024-04-23T23:49:00Z')) - 214)).toBeLessThan(1.5)
   })
 })

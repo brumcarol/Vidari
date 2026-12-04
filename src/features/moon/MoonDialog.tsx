@@ -2,6 +2,7 @@ import { Dialog } from '@/design-system/components'
 import { MoonPhaseIcon } from '@/design-system/icons/ornaments'
 import { LOCALE } from '@/config/locale'
 import { moonInfo, upcomingPhases } from '@/lib/moon'
+import { MoonPanel } from './MoonPanel'
 
 const dayFmt = new Intl.DateTimeFormat(LOCALE.language, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: LOCALE.timeZone })
 const phaseFmt = new Intl.DateTimeFormat(LOCALE.language, { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', hourCycle: LOCALE.hourCycle, timeZone: LOCALE.timeZone })
@@ -23,6 +24,7 @@ export function MoonDialog({ open, onOpenChange, date }: { open: boolean; onOpen
         </div>
       </div>
       <p className="mb-0 mt-4 text-sm leading-relaxed">{info.description}</p>
+      {open && <MoonPanel key={info.name} phase={info.name} date={date} />}
       <h3 className="mb-1.5 mt-5 text-[0.8125rem] font-semibold text-muted">Próximas fases principais</h3>
       <ul className="m-0 grid list-none grid-cols-2 gap-2 p-0">
         {next.map((p) => (

@@ -125,7 +125,7 @@ test('captura rápida em formato de chat salva na Caixa de entrada', async ({ pa
 
 test('tamanho de cada bloco é escolhido individualmente', async ({ page }) => {
   await withDemo(page)
-  await page.getByRole('button', { name: 'Organizar blocos' }).click()
+  await page.getByRole('button', { name: 'Personalizar', exact: true }).click()
   await page.getByRole('radiogroup', { name: 'Tamanho de Hábitos de hoje' }).getByRole('radio', { name: 'Inteiro' }).click()
   await page.getByRole('button', { name: 'Salvar' }).click()
   const habits = page.locator('section.card', { has: page.getByRole('heading', { name: /Hábitos de hoje/ }) })
@@ -139,7 +139,7 @@ test('tamanho de cada bloco é escolhido individualmente', async ({ page }) => {
 
 test('Lua do dia e mini calendário', async ({ page }) => {
   await withDemo(page)
-  await page.getByRole('button', { name: /iluminada\. Ver detalhes da fase da Lua/ }).click()
+  await page.getByRole('button', { name: /Ver o painel da Lua/ }).click()
   await expect(page.getByRole('dialog').getByText('Próximas fases principais')).toBeVisible()
   await page.keyboard.press('Escape')
 

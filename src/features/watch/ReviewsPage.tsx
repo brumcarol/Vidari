@@ -13,7 +13,7 @@ import { ReviewWriter, type WriterTarget } from './ReviewWriter'
 
 type Kind = 'tudo' | 'filme' | 'serie'
 const EMPTY: never[] = []
-const KIND_OF: Record<Review['targetType'], Exclude<Kind, 'tudo'> | null> = { filme: 'filme', franquia: 'filme', serie: 'serie', temporada: 'serie', episodio: 'serie', livro: null }
+const KIND_OF: Record<Review['targetType'], Exclude<Kind, 'tudo'> | null> = { filme: 'filme', franquia: 'filme', serie: 'serie', temporada: 'serie', episodio: 'serie', livro: null, lugar: null }
 
 /** "terminou ontem", "terminou há 3 dias", "terminou em 2/11". */
 export function endedLabel(date: string | null, today: string) {

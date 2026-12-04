@@ -56,7 +56,7 @@ describe('livros', () => {
     const c = book({ status: 'lido', finishedOn: '2025-06-01', pages: 50 })
     const y = readingYear([a, b, c], '2026')
     expect([y.lidos, y.paginas, y.media]).toEqual([2, 400, 4.5])
-    const r: Review = { id: id(), createdAt: '', updatedAt: '', targetType: 'livro', targetId: a.id, status: 'feita', feelings: [], answers: {}, aspects: {} }
+    const r: Review = { id: id(), createdAt: '', updatedAt: '', targetType: 'livro', targetId: a.id, status: 'feita', feelings: [], answers: {}, aspects: {}, links: [] }
     const draft: Review = { ...r, id: id(), targetId: c.id, status: 'rascunho' }
     expect(booksToReview([a, b, c], [r, draft]).map((x) => [x.book.id, x.draft])).toEqual([
       [c.id, true],

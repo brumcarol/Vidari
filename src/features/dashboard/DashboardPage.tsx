@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link } from '@tanstack/react-router'
-import { ArrowDown, ArrowUp, LayoutGrid, SlidersHorizontal } from 'lucide-react'
+import { ArrowDown, ArrowUp, SlidersHorizontal } from 'lucide-react'
 import { Button, Dialog } from '@/design-system/components'
 import { Segmented, Toggle } from '@/design-system/components/Field'
 import { MoonPhaseIcon } from '@/design-system/icons/ornaments'
@@ -10,10 +10,11 @@ import { cn } from '@/lib/cn'
 import { WIDGETS } from './registry'
 import { DaySummary } from './DaySummary'
 import { MoonDialog } from '@/features/moon/MoonDialog'
+import { phaseColor, useMoonPrefs } from '@/features/moon/MoonPanel'
 import { SpiritualConnectionDialog } from '@/features/spirituality/SpiritualConnectionDialog'
 import { Candle } from './Candle'
 import { PageHelp, PageHelpToggle } from '@/features/common/PageHelp'
-import { useRoutineForDay, useSpiritualForDay } from '@/domain/day'
+import { useSpiritualDone } from '@/features/spirituality/useSpiritualDone'
 import { useDashboardLayout } from './useDashboardLayout'
 import type { WidgetPlacement, WidgetSize } from './types'
 import { sizeOf } from './useDashboardLayout'
@@ -36,16 +37,10 @@ function useNow() {
   return now
 }
 
-/** Houve prática espiritual no dia? Conexão registrada ou atividade espiritual da rotina feita. (A data muda à meia-noite e a vela apaga.) */
-function useSpiritualDone(iso: string) {
-  const { items: connections } = useSpiritualForDay(iso)
-  const { items: routine } = useRoutineForDay(iso)
-  return connections.length > 0 || routine.some((r) => r.block.spiritual && !!r.log?.done)
-}
-
 export function DashboardPage() {
   const now = useNow()
   const moon = moonInfo(now)
+  const { value: moonPrefs } = useMoonPrefs()
   const [connecting, setConnecting] = useState(false)
   const { widgets, save } = useDashboardLayout()
   const [editing, setEditing] = useState(false)
@@ -71,22 +66,16 @@ export function DashboardPage() {
             </div>
           </div>
           <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-3">
-            <button type="button" onClick={() => setMoonOpen(true)} className="moon-strip" aria-label={`${moon.name}, ${moon.illumination}% iluminada. Ver detalhes da fase da Lua`}>
+            <button type="button" onClick={() => setMoonOpen(true)} className="moon-strip" style={{ '--c': phaseColor(moonPrefs, moon.name) } as React.CSSProperties} aria-label={`${moon.name}. Ver o painel da Lua`}>
               <MoonPhaseIcon phase={moon.phase} className="h-[30px] w-[30px] shrink-0" />
               <span className="moon-strip-name">{moon.name}</span>
-              <span className="moon-strip-meta">
-                {moon.illumination}% iluminada
-              </span>
             </button>
             <Candle onClick={() => setConnecting(true)} lit={litToday} />
-            <div className="ml-auto flex flex-wrap gap-2">
-              <DrawButton variant="secondary" />
+            <div className="ml-auto flex flex-wrap items-center gap-2">
+              <DrawButton dice />
               <Button size="sm" variant="secondary" onClick={() => setEditing(true)}>
-                <LayoutGrid /> Organizar blocos
-              </Button>
-              <Link to="/configuracoes" search={{ secao: 'aparencia', pagina: 'dashboard' }} className="btn btn-secondary btn-sm no-underline">
                 <SlidersHorizontal /> Personalizar
-              </Link>
+              </Button>
             </div>
           </div>
           <PageHelp pageKey="dashboard" />
@@ -125,6 +114,7 @@ const SIZE_OPTIONS: { value: WidgetSize; label: string }[] = [
 
 function LayoutDialog({ open, onOpenChange, widgets, onSave }: { open: boolean; onOpenChange: (o: boolean) => void; widgets: WidgetPlacement[]; onSave: (w: WidgetPlacement[]) => void }) {
   const [draft, setDraft] = useState<WidgetPlacement[] | null>(null)
+  const [tab, setTab] = useState<'blocos' | 'aparencia'>('blocos')
   const list = draft ?? widgets
   const move = (i: number, d: -1 | 1) => {
     const next = [...list]
@@ -140,9 +130,21 @@ function LayoutDialog({ open, onOpenChange, widgets, onSave }: { open: boolean; 
         onOpenChange(o)
         if (!o) setDraft(null)
       }}
-      title="Organizar blocos"
-      description="Escolha quais blocos aparecem, a ordem e o tamanho de cada um (P = 1/3, M = metade, G = 2/3 da largura). No celular todos ocupam a largura toda."
+      title="Personalizar a página principal"
     >
+      <div className="filter-seg mb-3">
+        <Segmented<'blocos' | 'aparencia'> label="Parte da personalização" value={tab} onChange={setTab} options={[{ value: 'blocos', label: 'Organizar blocos' }, { value: 'aparencia', label: 'Aparência' }]} />
+      </div>
+      {tab === 'aparencia' ? (
+        <div className="flex flex-col items-start gap-3">
+          <p className="m-0 text-sm text-muted">Cores, fontes, cantos, ícone e cor desta página ficam na tela de Aparência.</p>
+          <Link to="/configuracoes" search={{ secao: 'aparencia', pagina: 'dashboard' }} className="btn btn-primary btn-sm no-underline" onClick={() => onOpenChange(false)}>
+            Abrir a Aparência da página principal
+          </Link>
+        </div>
+      ) : (
+      <>
+      <p className="mb-2 mt-0 text-sm text-muted">Escolha quais blocos aparecem, a ordem e o tamanho de cada um (P = 1/3, M = metade, G = 2/3 da largura). No celular todos ocupam a largura toda.</p>
       <ul className="m-0 flex list-none flex-col gap-1 p-0">
         {list.map((w, i) => {
           const def = WIDGETS.find((d) => d.id === w.widgetId)!
@@ -178,6 +180,8 @@ function LayoutDialog({ open, onOpenChange, widgets, onSave }: { open: boolean; 
           Salvar
         </Button>
       </div>
+      </>
+      )}
     </Dialog>
   )
 }

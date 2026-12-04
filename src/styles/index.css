@@ -1502,3 +1502,34 @@ button.review-row:hover { background: color-mix(in srgb, var(--v-brand) 7%, var(
 .swatch-custom { background: conic-gradient(red, #ff0, lime, cyan, blue, #f0f, red); box-shadow: 0 0 0 2px var(--v-surface), 0 0 0 3.5px color-mix(in srgb, var(--v-brand) 60%, transparent); }
 .swatch-custom > span { display: grid; place-items: center; width: 100%; height: 100%; color: #fff; font-weight: 700; text-shadow: 0 0 3px #0009; pointer-events: none; }
 .swatch-custom.is-on { box-shadow: 0 0 0 2px var(--v-surface), 0 0 0 4px var(--v-ink); }
+/* Etiquetas "ingrediente" (padrão do app para listas curtas) */
+.tag-input { display: flex; flex-direction: column; gap: .35rem; }
+.tag-list { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem; margin: 0; padding: 0; list-style: none; }
+.tag-chip { display: inline-flex; align-items: center; gap: .3rem; min-height: 1.75rem; padding: 0 .3rem 0 .75rem; border-radius: 999px; background: var(--v-surface); box-shadow: inset 0 0 0 1px var(--v-line); font: 500 .78125rem var(--font-body); color: var(--v-ink); }
+.tag-chip[style*='--c'] { padding-left: .55rem; background: color-mix(in srgb, var(--c) 10%, var(--v-surface)); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--c) 35%, var(--v-line)); }
+.tag-dot { width: .5625rem; height: .5625rem; border-radius: 50%; background: var(--c); flex: none; }
+.tag-chip-text { padding: 0; border: 0; background: transparent; font: inherit; color: inherit; text-align: left; }
+button.tag-chip-text { cursor: pointer; }
+button.tag-chip-text:hover { text-decoration: underline; }
+.tag-chip-x { display: grid; place-items: center; width: 1.25rem; height: 1.25rem; padding: 0; border: 0; border-radius: 50%; background: transparent; color: var(--v-muted); cursor: pointer; }
+.tag-chip-x:hover { background: var(--v-surface-2); color: var(--v-ink); }
+.tag-chip-x svg { width: .75rem; height: .75rem; }
+.tag-new input { height: 1.75rem; width: 10.5rem; max-width: 100%; padding: 0 .75rem; border: 1px dashed color-mix(in srgb, var(--v-muted) 45%, var(--v-line)); border-radius: 999px; background: transparent; font: .8125rem var(--font-body); color: var(--v-ink); }
+.tag-new input:focus { outline: none; border-style: solid; border-color: var(--v-brand); }
+@media (pointer: coarse) { .tag-chip, .tag-new input { min-height: 2rem; } .tag-chip-x { width: 1.5rem; height: 1.5rem; } }
+/* Vela flutuante: a mesma vela do castiçal, pequena, em cima do botão de música (centralizada com ele) */
+.floating-candle { display: flex; justify-content: center; width: 3rem; }
+.candle.is-small { width: 44px; height: 54px; border-radius: 14px; filter: drop-shadow(0 4px 8px color-mix(in srgb, var(--v-ink) 18%, transparent)); }
+.dice-btn { display: grid; place-items: center; width: 2rem; height: 2rem; padding: 0; border: 0; border-radius: 10px; background: var(--v-surface); box-shadow: inset 0 0 0 1px var(--v-line); color: var(--v-ink); cursor: pointer; }
+.dice-btn:hover { background: color-mix(in srgb, var(--v-brand) 9%, var(--v-surface)); color: var(--v-brand); }
+.dice-btn svg { width: 1.05rem; height: 1.05rem; }
+/* Painel da Lua: cor de cada fase e etiquetas por fase */
+.moon-panel { display: flex; flex-direction: column; gap: .9rem; margin-top: 1rem; padding-top: 1rem; border-top: 1px solid var(--v-line); }
+.moon-phases { display: flex; flex-wrap: wrap; gap: .35rem; }
+.moon-phase-chip { display: inline-flex; align-items: center; gap: .35rem; min-height: 1.75rem; padding: 0 .65rem 0 .35rem; border: 0; border-radius: 999px; background: color-mix(in srgb, var(--c) 9%, var(--v-surface)); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--c) 30%, var(--v-line)); font: 500 .75rem var(--font-body); color: var(--v-ink); cursor: pointer; }
+.moon-phase-chip[aria-checked='true'] { box-shadow: inset 0 0 0 2px var(--c); font-weight: 700; }
+.moon-rows { display: flex; flex-direction: column; gap: .7rem; margin: 0; }
+.moon-row dt { margin-bottom: .3rem; font-size: .75rem; font-weight: 700; color: var(--v-ornament); }
+.moon-row dd { margin: 0; display: flex; flex-direction: column; gap: .5rem; }
+.moon-edit { display: flex; flex-direction: column; gap: .6rem; padding: .75rem; border-radius: 14px; background: var(--v-surface-2); }
+.moon-strip[style*='--c'] { box-shadow: 0 0 0 1px color-mix(in srgb, var(--c) 45%, var(--v-line)); }

@@ -2,6 +2,7 @@ import { Music, X } from 'lucide-react'
 import { cn } from '@/lib/cn'
 import { MusicPlayer, MusicTabs } from './MusicPanel'
 import { useMusic } from './store'
+import { FloatingCandle } from '../spirituality/FloatingCandle'
 
 /**
  * Botão redondo de música no canto de baixo (em todas as páginas) e o painel dele.
@@ -12,6 +13,7 @@ export function MusicDock() {
   const playing = sounds.length > 0 || !!playlistId
   return (
     <div className="music-dock">
+      <FloatingCandle />
       <section className={cn('music-panel card', !open && 'is-closed')} aria-label="Música e sons de ambiente" aria-hidden={!open} inert={!open}>
         <header className="flex items-center gap-2">
           <h2 className="m-0 flex-1 text-lg font-semibold">Música</h2>

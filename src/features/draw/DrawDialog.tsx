@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate } from '@tanstack/react-router'
-import { CalendarPlus, Sparkles } from 'lucide-react'
+import { CalendarPlus, Dices, Sparkles } from 'lucide-react'
 import { Button, Dialog } from '@/design-system/components'
 import { useCollection, useInsert, useUpdate } from '@/data/hooks'
 import type { DrawTarget } from '@/domain/entities'
@@ -32,13 +32,19 @@ const PATH: Record<DrawTarget, { to: string; key: 't' | 'b' | 'h' }> = {
 const reduced = () => typeof window !== 'undefined' && !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
 
 /** Botão "✦ Sortear": pequeno dentro de Filmes, Séries, Livros e Hobbies (já com o tipo), ou na página principal (Geral). */
-export function DrawButton({ kind = 'geral', size = 'sm', variant = 'ghost' }: { kind?: DrawKind; size?: 'sm'; variant?: 'ghost' | 'secondary' }) {
+export function DrawButton({ kind = 'geral', size = 'sm', variant = 'ghost', dice = false }: { kind?: DrawKind; size?: 'sm'; variant?: 'ghost' | 'secondary'; /** só um dadinho, sem texto */ dice?: boolean }) {
   const [open, setOpen] = useState(false)
   return (
     <>
+      {dice ? (
+        <button type="button" className="dice-btn" onClick={() => setOpen(true)} aria-label="Sortear" title="Sortear">
+          <Dices aria-hidden="true" />
+        </button>
+      ) : (
       <Button size={size} variant={variant} className="draw-btn" onClick={() => setOpen(true)}>
         <Sparkles /> Sortear
       </Button>
+      )}
       <DrawDialog open={open} onOpenChange={setOpen} kind={kind} />
     </>
   )

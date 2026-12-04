@@ -69,8 +69,8 @@ export function GenresPage() {
     for (const s of STARTER_GENRES) {
       if (raw.some((g) => !g.parentId && g.name.toLowerCase() === s.name.toLowerCase())) continue
       const appliesTo = appliesFromCode(s.applies)
-      const id = insert.mutate({ name: s.name, appliesTo, vibe: [], refs: [], favorite: false, position: pos++ })
-      for (const sub of s.subs) insert.mutate({ name: sub, parentId: id, appliesTo, vibe: [], refs: [], favorite: false, position: pos++ })
+      const id = insert.mutate({ name: s.name, appliesTo, vibe: [], refs: [], answers: {}, music: [], favorite: false, position: pos++ })
+      for (const sub of s.subs) insert.mutate({ name: sub, parentId: id, appliesTo, vibe: [], refs: [], answers: {}, music: [], favorite: false, position: pos++ })
     }
   }
 

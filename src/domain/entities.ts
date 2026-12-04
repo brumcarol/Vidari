@@ -444,6 +444,12 @@ export const genreSchema = baseSchema.extend({
   refs: z.array(z.string()).default([]),
   favorite: z.boolean().default(false),
   position: z.number().default(0),
+  /** cor do gênero (#rrggbb), usada nas etiquetas e filtros */
+  color: z.string().regex(/^#[0-9a-fA-F]{6}$/).nullable().optional(),
+  /** respostas das perguntas guiadas do gênero: id da pergunta → texto */
+  answers: z.record(z.string(), z.string()).default({}),
+  /** músicas e artistas que combinam com o gênero */
+  music: z.array(z.string().max(200)).default([]),
 })
 export type Genre = z.infer<typeof genreSchema>
 
@@ -534,8 +540,22 @@ export const titleSchema = baseSchema.extend({
 export type Title = z.infer<typeof titleSchema>
 
 /* ---------- Avaliações (escrita guiada) ---------- */
-export const REVIEW_TARGETS = ['filme', 'serie', 'temporada', 'episodio', 'franquia', 'livro'] as const
+export const REVIEW_TARGETS = ['filme', 'serie', 'temporada', 'episodio', 'franquia', 'livro', 'lugar'] as const
 export type ReviewTarget = (typeof REVIEW_TARGETS)[number]
+export const REVIEW_LINK_KINDS = ['filme', 'serie', 'livro', 'lugar', 'hobby', 'playlist', 'album', 'musica', 'outro'] as const
+export type ReviewLinkKind = (typeof REVIEW_LINK_KINDS)[number]
+/** Uma ligação "me lembra": a um item do app (refId) ou só um nome/link (playlist, música…). */
+export const reviewLinkSchema = z.object({
+  id: z.string(),
+  kind: z.enum(REVIEW_LINK_KINDS).catch('outro'),
+  label: z.string().max(200),
+  refId: z.string().nullable().optional(),
+  url: z.string().max(2000).nullable().optional(),
+  /** a etapa/pergunta onde a ligação foi feita */
+  questionId: z.string().max(120).nullable().optional(),
+})
+export type ReviewLink = z.infer<typeof reviewLinkSchema>
+
 export const reviewSchema = baseSchema.extend({
   targetType: z.enum(REVIEW_TARGETS),
   /** o título, a franquia ou o livro (temporada e episódio apontam para a série) */
@@ -550,8 +570,17 @@ export const reviewSchema = baseSchema.extend({
   /** notas por aspecto (história, personagens…) */
   aspects: z.record(z.string(), z.number()).default({}),
   finishedOn: isoDate.nullable().optional(),
+  /** "me lembra": ligações a outros itens (filme, série, livro, lugar, playlist, álbum, música) */
+  links: z.array(reviewLinkSchema).default([]),
 })
 export type Review = z.infer<typeof reviewSchema>
+
+/* ---------- Preferências (escolhas guardadas por chave: cores da Lua, perguntas próprias…) ---------- */
+export const preferenceSchema = baseSchema.extend({
+  key: z.string().min(1).max(80),
+  data: z.record(z.string(), z.unknown()).default({}),
+})
+export type Preference = z.infer<typeof preferenceSchema>
 
 /* ---------- Biblioteca ---------- */
 export const BOOK_STATUSES = ['quero', 'lendo', 'lido', 'abandonado'] as const

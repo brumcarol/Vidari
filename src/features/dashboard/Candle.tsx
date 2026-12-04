@@ -6,18 +6,18 @@ import { useId } from 'react'
  * e fica acesa até a meia-noite: a chama balança e o brilho pulsa (CSS; param com "reduzir movimento").
  * Tocar abre o registro da conexão espiritual.
  */
-export function Candle({ onClick, lit }: { onClick: () => void; lit: boolean }) {
+export function Candle({ onClick, lit, small = false }: { onClick: () => void; lit: boolean; small?: boolean }) {
   const id = useId().replace(/:/g, '')
   const g = (n: string) => `${n}-${id}`
   return (
     <button
       type="button"
-      className={lit ? 'candle is-lit' : 'candle'}
+      className={`candle${lit ? ' is-lit' : ''}${small ? ' is-small' : ''}`}
       onClick={onClick}
       aria-label={lit ? 'Registrar conexão espiritual (vela acesa: já houve prática espiritual hoje)' : 'Registrar conexão espiritual (vela apagada: nada espiritual hoje ainda)'}
       title={lit ? 'Acesa hoje · registrar outra conexão espiritual' : 'Acender: registrar conexão espiritual'}
     >
-      <svg viewBox="0 0 80 120" width="54" height="68" aria-hidden="true">
+      <svg viewBox="0 0 80 120" width={small ? 40 : 54} height={small ? 50 : 68} aria-hidden="true">
         <defs>
           <radialGradient id={g('glw')} cx="50%" cy="50%" r="50%">
             <stop offset="0" stopColor="#ffd98a" stopOpacity=".7" />
