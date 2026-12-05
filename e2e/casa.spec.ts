@@ -35,6 +35,8 @@ test('Casa: cômodos, catálogo com o "quando", rotina da casa e Calendário', a
   await dialog.getByLabel('Novo produto').fill('bicarbonato')
   await dialog.getByRole('button', { name: 'Pôr', exact: true }).click()
   await dialog.getByRole('button', { name: 'Criar tarefa' }).click()
+  // o catálogo abre Por cômodo; Por frequência separa todo dia, toda semana e todo mês
+  await page.getByRole('tab', { name: 'Por frequência' }).click()
   const semana = page.getByRole('region', { name: 'Toda semana' })
   await expect(semana.getByRole('button', { name: 'Limpar o fogão' })).toBeVisible()
   await expect(semana.getByText(/✓ na rotina/)).toBeVisible()

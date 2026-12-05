@@ -43,7 +43,9 @@ test('Música: abas, músicas com gênero e clima, tocar, favoritar e filtrar', 
   await list.getByRole('button', { name: 'Tocar Música 1 (exemplo)' }).click()
   await expect(page.locator('iframe[title="Tocando: Música 1 (exemplo) · Artista A (exemplo)"]')).toHaveAttribute('src', 'https://open.spotify.com/embed/track/4uLU6hMCjMI75M1A2tKUQC')
   await page.getByRole('button', { name: 'Fechar música', exact: true }).click()
-  await page.getByRole('complementary', { name: 'Tocando agora (página)' }).getByRole('button', { name: 'Ver o player' }).click()
+  // a pílula mostra a música tocando e abre o player de novo
+  await page.getByRole('button', { name: 'Música e sons de ambiente (tocando: Música 1 (exemplo))' }).click()
+  await expect(page.locator('iframe[title="Tocando: Música 1 (exemplo) · Artista A (exemplo)"]')).toBeVisible()
   await page.getByRole('button', { name: 'Fechar música', exact: true }).click()
 
   // favoritar e filtrar
@@ -114,9 +116,12 @@ test('Música: ambientes, volume de cada som, timer, salvar ambiente e frequênc
   await expect(page.getByRole('group', { name: 'Sons: Pombagira' })).toContainText('Pulseiras balançando')
   await expect(page.getByRole('group', { name: 'Sons: Chuva e água' })).toHaveCount(0)
   await page.getByRole('tablist', { name: 'Partes de Sons' }).getByRole('tab', { name: /^Ambientes/ }).click()
-  const aside = page.getByRole('complementary', { name: 'Tocando agora (página)' })
+  const aside = page.getByRole('region', { name: 'Música e sons de ambiente' })
   const mixes = page.getByRole('list', { name: 'Lista de ambientes' })
   await mixes.getByRole('listitem').filter({ hasText: 'Lua cheia' }).getByRole('button', { name: 'Tocar' }).click()
+  // “Tocando agora” fica na pílula de música (aba Tocando), não mais no meio da página
+  await page.getByRole('button', { name: /^Música e sons de ambiente \(tocando/ }).click()
+  await aside.getByRole('radio', { name: 'Tocando' }).click()
   const now = aside.getByRole('list', { name: 'Tocando agora' })
   await expect(now).toContainText('Noite com grilos')
   await expect(now).toContainText('Lua 210,42 Hz')
@@ -134,6 +139,7 @@ test('Música: ambientes, volume de cada som, timer, salvar ambiente e frequênc
   await expect(mixes.getByText('Minha lua (exemplo)', { exact: true })).toBeVisible()
   await aside.getByRole('button', { name: 'Parar tudo' }).click()
   await expect(aside).toContainText('Nada tocando')
+  await page.getByRole('button', { name: 'Fechar música', exact: true }).click()
 
   // frequências: não tem "criar" (só ambientes); dá para tocar e trocar o texto de uma pronta
   await page.getByRole('tablist', { name: 'Partes de Sons' }).getByRole('tab', { name: /^Frequências/ }).click()
@@ -145,12 +151,11 @@ test('Música: ambientes, volume de cada som, timer, salvar ambiente e frequênc
   await page.getByRole('dialog').getByRole('button', { name: 'Salvar' }).click()
   await expect(grid).toContainText('Autoestima (exemplo)')
 
-  // o botão flutuante tem as mesmas abas
+  // a pílula de música: Tocando, Ambientes (ambientes, sons e frequências) e Músicas
   await page.getByRole('button', { name: /^Música e sons de ambiente/ }).click()
   const panel = page.getByRole('region', { name: 'Música e sons de ambiente' })
-  await panel.getByRole('radio', { name: 'Frequências' }).click()
+  await panel.getByRole('radio', { name: 'Ambientes' }).click()
   await expect(panel.getByRole('list', { name: 'Frequências' })).toBeVisible()
-  await panel.getByRole('radio', { name: 'Sons' }).click()
   await expect(panel.getByRole('list', { name: 'Ambientes' })).toContainText('Minha lua (exemplo)')
 })
 
@@ -167,7 +172,10 @@ test('Ouvir: editar, favoritar, excluir e trazer de volta um ambiente; atalhos e
   await expect(card).toContainText('Pronto, do seu jeito')
   await card.getByRole('button', { name: 'Favoritar Estudo calmo (exemplo)' }).click()
   await card.getByRole('button', { name: 'Tocar' }).click()
-  await expect(page.getByRole('complementary', { name: 'Tocando agora (página)' }).getByRole('list', { name: 'Tocando agora' })).not.toContainText('Teclado')
+  await page.getByRole('button', { name: /^Música e sons de ambiente \(tocando/ }).click()
+  await page.getByRole('region', { name: 'Música e sons de ambiente' }).getByRole('radio', { name: 'Tocando' }).click()
+  await expect(page.getByRole('region', { name: 'Música e sons de ambiente' }).getByRole('list', { name: 'Tocando agora' })).not.toContainText('Teclado')
+  await page.getByRole('button', { name: 'Fechar música', exact: true }).click()
   await card.getByRole('button', { name: 'Parar' }).click()
   // voltar ao original
   await page.getByRole('button', { name: 'Editar Estudo calmo (exemplo)' }).click()

@@ -11,7 +11,6 @@ import { PageHeader } from '../common/PageHeader'
 import { FilterSelect, genreFilterId, GenreFilter, NO_GENRE, Poster, type GenreFilterValue } from '../watch/parts'
 import { embedUrl } from './embed'
 import { AlbumDialog, PlaylistDialog, TrackDialog, useGenreNames } from './MusicDialogs'
-import { PlayingAside } from './MusicPanel'
 import { useMusic, type PlayRef } from './store'
 import { useAlbums, useMusicLinks, useTracks } from './useMusicData'
 
@@ -83,7 +82,7 @@ function Summary({ counts, onTab }: { counts: Record<Exclude<MusicTab, 'resumo'>
   const topArtists = [...artistCount.entries()].sort((a, b) => b[1] - a[1]).slice(0, 8)
   const favs = tracks.filter((t) => t.favorite).slice(0, 8)
   return (
-    <div className="grid gap-5 desktop:grid-cols-[1fr_22rem]">
+    <div className="grid gap-5">
       <div className="flex min-w-0 flex-col gap-5">
         <section className="card flex flex-col gap-3" aria-label="Atalhos">
           <span className="lab">Atalhos</span>
@@ -121,7 +120,6 @@ function Summary({ counts, onTab }: { counts: Record<Exclude<MusicTab, 'resumo'>
         </section>
         <p className="m-0 text-xs text-muted">A música que lembra um gênero, a playlist de um livro e o “me lembra” das avaliações apontam para cá.</p>
       </div>
-      <PlayingAside />
       <TrackDialog track={openTrack} open={!!openTrack} onOpenChange={(o) => !o && setOpenTrack(null)} />
     </div>
   )
@@ -232,7 +230,7 @@ function TracksTab({ openId, onClear }: { openId?: string; onClear: () => void }
   const linked = openId ? (tracks.find((t) => t.id === openId) ?? null) : null
   const current = editing ?? linked
   return (
-    <div className="grid gap-5 desktop:grid-cols-[1fr_22rem]">
+    <div className="grid gap-5">
       <div className="flex min-w-0 flex-col gap-3">
         <div className="page-toolbar">
           <p className="m-0 text-sm text-muted">Nome, artista ou banda, álbum, gênero, clima e o link do Spotify ou YouTube.</p>
@@ -256,7 +254,6 @@ function TracksTab({ openId, onClear }: { openId?: string; onClear: () => void }
           <TrackList tracks={shown} onOpen={setEditing} />
         )}
       </div>
-      <PlayingAside />
       <TrackDialog track={current} open={!!current} onOpenChange={(o) => !o && (setEditing(null), openId && onClear())} />
       <TrackDialog track={null} open={creating} onOpenChange={setCreating} />
     </div>
@@ -333,7 +330,7 @@ function PlaylistsTab({ openId, onClear }: { openId?: string; onClear: () => voi
   const linked = openId ? (lists.find((l) => l.id === openId) ?? null) : null
   const current = editing ?? linked
   return (
-    <div className="grid gap-5 desktop:grid-cols-[1fr_22rem]">
+    <div className="grid gap-5">
       <div className="flex min-w-0 flex-col gap-3">
         <div className="page-toolbar">
           <p className="m-0 text-sm text-muted">Capa, descrição, o link da playlist no Spotify ou YouTube e as suas músicas, na ordem que você quiser.</p>
@@ -381,7 +378,6 @@ function PlaylistsTab({ openId, onClear }: { openId?: string; onClear: () => voi
           </ul>
         )}
       </div>
-      <PlayingAside />
       <PlaylistDialog playlist={current} open={!!current} onOpenChange={(o) => !o && (setEditing(null), openId && onClear())} />
       <PlaylistDialog playlist={null} open={creating} onOpenChange={setCreating} />
     </div>

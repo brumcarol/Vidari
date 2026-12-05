@@ -2,7 +2,7 @@ import { useMemo } from 'react'
 import { Check, ChevronLeft, ChevronRight, Plus } from 'lucide-react'
 import type { Habit, HabitFrequency, HabitLog } from '@/domain/entities'
 import { completion, countDone, describeHabit, doneDates, frequencyOf, habitDueOn, isFlexible, monthEndOf, monthStartOf, periodOf, streakLabel, streakOf, targetOf, weekStartOf, daysBetween } from '@/domain/habits'
-import { PILLAR_KEYS, PILLARS, pillarVar, type PillarKey } from '@/domain/pillars'
+import { PILLAR_KEYS, PILLARS, type PillarKey } from '@/domain/pillars'
 import { addDaysISO, dateShort } from '@/lib/format'
 import { cn } from '@/lib/cn'
 import { capitalize, longDayFmt, monthFmt, noon, pillarStyle } from '../calendar/shared'
@@ -129,19 +129,29 @@ export function DayHabits({ habits, logs, today, date, onDate, onToggle, onEdit,
           )
         }
       />
-      <section className="card">
-        <div className="flex flex-wrap items-center gap-4">
-          <Ring value={doneNow.length} max={shown.length} pillars={doneNow.map((h) => h.pillar ?? null)} />
-          <div className="flex min-w-0 flex-col gap-1">
-            <b className="font-display text-2xl">
-              {doneNow.length}/{shown.length} feitos {date === today ? 'hoje' : 'neste dia'}
-            </b>
-            <p className="m-0 text-sm text-muted">
-              {shown.length === 0 ? 'Nenhum hábito para este dia.' : doneNow.length === shown.length ? 'Tudo feito. Que dia!' : `Faltam: ${shown.filter((h) => !done.get(h.id)!.has(date)).map((h) => h.name).join(', ')}.`}
-            </p>
-          </div>
+      <section className="card hb-today" aria-label={date === today ? 'Hábitos de hoje' : 'Hábitos do dia'}>
+        <div className="hb-today-head">
+          <h2 className="m-0">{date === today ? 'Hoje' : 'Neste dia'}</h2>
+          <span className="hb-today-count">
+            <b>{doneNow.length}</b> de {shown.length} feitos
+          </span>
         </div>
-        {future && <p className="mb-0 mt-3 text-sm text-muted">Dia que ainda não chegou: dá para ver, mas o check fica para o dia.</p>}
+        {shown.length > 0 && (
+          <div className="hb-strip" role="group" aria-label="Faixa do dia">
+            {shown.map((h) => {
+              const isDone = done.get(h.id)!.has(date)
+              return (
+                <button key={h.id} type="button" role="checkbox" aria-checked={isDone} aria-label={`Faixa: ${h.name}`} disabled={future} className={cn('hb-chip', isDone && 'is-on')} style={pillarStyle(h.pillar)} onClick={() => onToggle(h, date, !isDone)}>
+                  {h.name}
+                </button>
+              )
+            })}
+          </div>
+        )}
+        <p className="m-0 text-sm text-muted">
+          {shown.length === 0 ? 'Nenhum hábito para este dia.' : doneNow.length === shown.length ? 'Tudo feito. Que dia!' : `Faltam: ${shown.filter((h) => !done.get(h.id)!.has(date)).map((h) => h.name).join(', ')}.`}
+        </p>
+        {future && <p className="m-0 text-sm text-muted">Dia que ainda não chegou: dá para ver, mas o check fica para o dia.</p>}
       </section>
       {[
         { label: 'Diários', list: daily },
@@ -163,36 +173,6 @@ export function DayHabits({ habits, logs, today, date, onDate, onToggle, onEdit,
         </button>
       )}
     </div>
-  )
-}
-
-/** Anel do dia: um pedaço na cor do pilar de cada hábito feito (sem pilar = cinza-lavanda). */
-export function Ring({ value, max, pillars }: { value: number; max: number; pillars: (PillarKey | null)[] }) {
-  const r = 32
-  const c = 2 * Math.PI * r
-  const step = max ? c / max : 0
-  const gap = max > 1 ? 3 : 0
-  return (
-    <svg viewBox="0 0 80 80" width="88" height="88" role="img" aria-label={`${value} de ${max} feitos`} className="shrink-0">
-      <circle cx="40" cy="40" r={r} fill="none" stroke="var(--v-surface-2)" strokeWidth="9" />
-      {pillars.slice(0, max).map((p, i) => (
-        <circle
-          key={i}
-          cx="40"
-          cy="40"
-          r={r}
-          fill="none"
-          stroke={p ? pillarVar(p) : 'var(--v-no-pillar)'}
-          strokeWidth="9"
-          strokeDasharray={`${Math.max(step - gap, 1)} ${c}`}
-          strokeDashoffset={-i * step}
-          transform="rotate(-90 40 40)"
-        />
-      ))}
-      <text x="40" y="45" textAnchor="middle" fontWeight="700" fontSize="16" fill="var(--v-ink)" fontFamily="var(--font-body)">
-        {value}/{max}
-      </text>
-    </svg>
   )
 }
 

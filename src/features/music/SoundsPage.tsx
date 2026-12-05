@@ -10,7 +10,7 @@ import type { Frequency } from './frequencies'
 import { MixDialog } from './MixDialog'
 import type { Mix, ShownMix } from './mixes'
 import { CustomSoundDialog, FrequencyDialog } from './MusicDialogs'
-import { FrequencyGrid, PlayingAside, SoundGrid, useSoundInfos } from './MusicPanel'
+import { FrequencyGrid, SoundGrid, useSoundInfos } from './MusicPanel'
 import { useMusic } from './store'
 import { useCustomSounds, useFrequencies, useMixes, useMixPrefs, type CustomSound } from './useMusicData'
 
@@ -49,13 +49,12 @@ export function SoundsPage() {
             </button>
           ))}
         </div>
-        <div className="grid gap-5 desktop:grid-cols-[1fr_22rem]">
+        <div className="grid gap-5">
           <div className="flex min-w-0 flex-col gap-4">
             {tab === 'sons' && <SoundsTab />}
             {tab === 'ambientes' && <MixesTab />}
             {tab === 'frequencias' && <FrequenciesTab />}
           </div>
-          <PlayingAside />
         </div>
       </div>
     </>

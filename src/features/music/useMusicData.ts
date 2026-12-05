@@ -68,7 +68,7 @@ export function MusicBridge() {
 }
 
 /** Qual link tocar e o nome do que está no player. */
-export function usePlaying(ref: PlayRef | null): { name: string; url: string | null; kind: 'link' | 'track' | 'album' } | null {
+export function usePlaying(ref: PlayRef | null): { name: string; url: string | null; kind: 'link' | 'track' | 'album'; cover: string | null } | null {
   const links = useMusicLinks()
   const tracks = useTracks()
   const albums = useAlbums()
@@ -76,12 +76,12 @@ export function usePlaying(ref: PlayRef | null): { name: string; url: string | n
   const [kind, id] = ref.split(':') as ['link' | 'track' | 'album', string]
   if (kind === 'link') {
     const l = links.find((x) => x.id === id)
-    return l ? { name: l.name, url: l.url ?? null, kind } : null
+    return l ? { name: l.name, url: l.url ?? null, kind, cover: l.cover ?? null } : null
   }
   if (kind === 'track') {
     const t = tracks.find((x) => x.id === id)
-    return t ? { name: [t.title, t.artist].filter(Boolean).join(' · '), url: t.url ?? null, kind } : null
+    return t ? { name: [t.title, t.artist].filter(Boolean).join(' · '), url: t.url ?? null, kind, cover: albums.find((a) => a.id === t.albumId)?.cover ?? null } : null
   }
   const a = albums.find((x) => x.id === id)
-  return a ? { name: [a.title, a.artist].filter(Boolean).join(' · '), url: a.url ?? null, kind } : null
+  return a ? { name: [a.title, a.artist].filter(Boolean).join(' · '), url: a.url ?? null, kind, cover: a.cover ?? null } : null
 }

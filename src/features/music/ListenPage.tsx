@@ -2,7 +2,6 @@ import { Link } from '@tanstack/react-router'
 import { pageByKey } from '@/config/navigation'
 import { DuoIcon } from '@/design-system/icons/Icon'
 import { PageHeader } from '../common/PageHeader'
-import { PlayingAside } from './MusicPanel'
 import { useSoundCounts } from './SoundsPage'
 import { useMusic, type PlayRef } from './store'
 import { useAlbums, useMixes, useMusicLinks, useTracks } from './useMusicData'
@@ -42,8 +41,24 @@ export function ListenPage() {
   return (
     <>
       <PageHeader page={page} />
-      <div className="mx-auto grid max-w-[1240px] gap-5 px-4 pb-48 pt-6 tablet:px-8 tablet:pb-36 desktop:grid-cols-[1fr_22rem]">
+      <div className="mx-auto grid max-w-[1240px] gap-5 px-4 pb-48 pt-6 tablet:px-8 tablet:pb-36">
         <div className="flex min-w-0 flex-col gap-5">
+          <nav className="listen-hub" aria-label="Partes de Ouvir">
+            <Link to="/ouvir/musica" className="listen-hub-card is-music">
+              <DuoIcon name="music" />
+              <b>Música</b>
+              <span>
+                {tracks.length} {tracks.length === 1 ? 'música' : 'músicas'} · {albums.length} {albums.length === 1 ? 'álbum' : 'álbuns'} · {links.length} {links.length === 1 ? 'playlist' : 'playlists'}
+              </span>
+            </Link>
+            <Link to="/ouvir/sons" className="listen-hub-card is-sounds">
+              <DuoIcon name="audio-waveform" />
+              <b>Sons</b>
+              <span>
+                {sounds.sons} sons · {sounds.ambientes} ambientes · {sounds.frequencias} frequências
+              </span>
+            </Link>
+          </nav>
           <section className="card flex flex-col gap-3" aria-label="Atalhos">
             <span className="lab">Atalhos</span>
             <div className="listen-shortcuts">
@@ -98,7 +113,6 @@ export function ListenPage() {
             )}
           </section>
         </div>
-        <PlayingAside />
       </div>
     </>
   )

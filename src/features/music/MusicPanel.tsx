@@ -460,28 +460,34 @@ export function MusicPlayer() {
 }
 
 const TABS: { value: PanelTab; label: string }[] = [
-  { value: 'sons', label: 'Sons' },
-  { value: 'frequencias', label: 'Frequências' },
-  { value: 'playlists', label: 'Playlists' },
+  { value: 'tocando', label: 'Tocando' },
+  { value: 'ambientes', label: 'Ambientes' },
+  { value: 'musicas', label: 'Músicas' },
 ]
 
-/** Abas Sons / Frequências / Playlists, com o que está tocando em cima. O player fica fora daqui (no botão), para não parar quando fecha. */
+/** Abas Tocando / Ambientes (ambientes, sons e frequências) / Músicas (playlists). O player fica fora daqui (no botão), para não parar quando fecha. */
 export function MusicTabs({ compact }: { compact?: boolean }) {
   const { tab, setTab } = useMusic()
   return (
     <div className="flex flex-col gap-3">
       <Segmented label="Tipo de som" value={tab} onChange={setTab} options={TABS} />
-      <NowPlaying />
-      {tab === 'sons' ? (
+      {tab === 'tocando' ? (
+        <NowPlaying />
+      ) : tab === 'ambientes' ? (
         <>
           <div className="flex flex-col gap-1.5">
             <h3 className="amb-now-title">Ambientes</h3>
             <MixList scroll />
           </div>
-          <SoundGrid compact={compact} />
+          <div className="flex flex-col gap-1.5">
+            <h3 className="amb-now-title">Sons</h3>
+            <SoundGrid compact={compact} />
+          </div>
+          <div className="flex flex-col gap-1.5">
+            <h3 className="amb-now-title">Frequências</h3>
+            <FrequencyGrid compact />
+          </div>
         </>
-      ) : tab === 'frequencias' ? (
-        <FrequencyGrid compact />
       ) : (
         <PlaylistList />
       )}

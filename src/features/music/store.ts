@@ -4,7 +4,7 @@ import { onAmbientChange, setAmbientVolume, syncAmbient, syncTones, type Level, 
 import type { Frequency } from './frequencies'
 import { mixSounds, type Mix } from './mixes'
 
-export type PanelTab = 'sons' | 'frequencias' | 'playlists'
+export type PanelTab = 'tocando' | 'ambientes' | 'musicas'
 /** O que está no player: `link:<id>` (playlist), `track:<id>` ou `album:<id>`. */
 export type PlayRef = `${'link' | 'track' | 'album'}:${string}`
 
@@ -80,7 +80,7 @@ export const useMusic = create<MusicState>()(
       const syncT = () => syncTones(toneList(get().tones, get().toneVols))
       return {
         open: false,
-        tab: 'sons',
+        tab: 'ambientes',
         sounds: [],
         levels: {},
         vols: {},
@@ -149,7 +149,7 @@ export const useMusic = create<MusicState>()(
           set({ volume })
           setAmbientVolume(volume)
         },
-        play: (playing) => set({ playing, open: playing ? true : get().open, tab: playing ? 'playlists' : get().tab, recent: playing ? pushRecent(get().recent, playing) : get().recent }),
+        play: (playing) => set({ playing, open: playing ? true : get().open, tab: playing ? 'tocando' : get().tab, recent: playing ? pushRecent(get().recent, playing) : get().recent }),
         setTimer: (minutes) => {
           window.clearTimeout(timer)
           if (!minutes) return set({ timerEnd: null })
@@ -161,13 +161,13 @@ export const useMusic = create<MusicState>()(
     },
     {
       name: 'vidari-musica',
-      version: 2,
+      version: 3,
       storage: safeStorage,
       // ao abrir o app de novo, nada toca sozinho: guarda só o volume, a aba, as intensidades e os volumes
       partialize: (s) => ({ volume: s.volume, tab: s.tab, levels: s.levels, vols: s.vols, toneVols: s.toneVols, recent: s.recent }),
       migrate: (old) => {
         const o = (old ?? {}) as Record<string, unknown>
-        return { ...o, tab: o.tab === 'musicas' ? 'playlists' : 'sons' } as unknown as MusicState
+        return { ...o, tab: o.tab === 'musicas' || o.tab === 'playlists' ? 'musicas' : 'ambientes' } as unknown as MusicState
       },
     },
   ),
