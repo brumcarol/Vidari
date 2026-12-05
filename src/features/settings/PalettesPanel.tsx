@@ -12,7 +12,7 @@ import { pickPalette, PRESETS, type Preset } from '@/design-system/tokens/preset
 import { THEME_GROUPS } from '@/design-system/tokens/presets-themed'
 import type { TokenValues } from '@/design-system/tokens/definitions'
 
-const SWATCH = ['color.bg', 'menu.bg', 'color.brand', 'color.strong', 'color.ornament'] as const
+const SWATCH = ['color.bg', 'card.bg', 'color.brand', 'color.strong', 'color.ornament'] as const
 
 function Swatches({ tokens }: { tokens: TokenValues }) {
   return (

@@ -207,7 +207,7 @@ h1 { font-family: var(--font-hero, var(--font-display, Georgia, serif)); }
 @keyframes sheet-in { from { transform: translateY(30%); opacity: .4; } to { transform: none; opacity: 1; } }
 
 /* ---------- navegação (menu A, claro e etéreo) ---------- */
-.menu-a { background: linear-gradient(180deg, color-mix(in srgb, var(--v-menu) 40%, var(--v-surface)), color-mix(in srgb, var(--v-menu) 80%, var(--v-surface))); }
+.menu-a { background: var(--v-menu); }
 .nav-group {
   display: flex; align-items: center; justify-content: space-between; width: 100%; padding: .9rem .6rem .35rem; border: 0; background: transparent; cursor: pointer;
   font: 700 .6875rem var(--font-body); letter-spacing: .08em; text-transform: uppercase; color: var(--v-ornament); text-align: left;

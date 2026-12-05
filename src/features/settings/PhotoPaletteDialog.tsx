@@ -4,6 +4,7 @@ import { Button, Dialog, TextField } from '@/design-system/components'
 import { toast } from '@/design-system/components/Toaster'
 import { useInsert } from '@/data/hooks'
 import { useAppearanceDraft } from '@/design-system/theme/store'
+import { isDarkColor, menuColor } from '@/design-system/theme/engine'
 import { extractColors, paletteFromColors, type Swatch } from '@/lib/palette-from-image'
 
 /**
@@ -102,7 +103,7 @@ function Body({ onDone }: { onDone: () => void }) {
             <p className="m-0 mb-1.5 text-sm font-semibold">Paleta gerada</p>
             <div className="overflow-hidden rounded-md border border-line" style={{ background: tokens['color.bg'] }}>
               <div className="flex">
-                <div className="w-16 shrink-0 p-2 text-[0.625rem]" style={{ background: tokens['menu.bg'], color: tokens['menu.ink'] }}>
+                <div className="w-16 shrink-0 p-2 text-[0.625rem]" style={{ background: menuColor(tokens['card.bg']!, tokens['color.ink']!, isDarkColor(tokens['color.bg']!)), color: tokens['menu.ink'] }}>
                   Menu
                 </div>
                 <div className="flex-1 p-2.5">

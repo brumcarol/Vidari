@@ -304,3 +304,15 @@ Prévia aprovada: https://claude.ai/artifact/AFiKys3f7mXatiYcrmUHpQ (com os ajus
 - Ouvir: só dá para criar ambientes (sem "+ Som seu" e "+ Frequência sua"; os sons já enviados continuam em "Editar os seus").
 - Barra de rolagem um pouco mais grossa (7 px).
 - Correção: meta criada depois das 21h (horário de Brasília) não contava o que foi feito naquele mesmo dia.
+
+## Ajustes 6 (parte 1) ✔
+- Página principal: tudo o que é marcado como feito some na hora (a opção de deixar riscado saiu).
+- Barra de rolagem bem fina (3 px).
+- Letra Manrope também nos títulos (a Cormorant continua como opção em Aparência › Letras).
+- Números sem negrito; datas como 03/12 e "qui 03/12", ano sem ponto (2048) e só quando não é o ano atual.
+- Metas: "Marco" virou "Ponto de checagem".
+- Catálogo de cômodos abre só com Por cômodo e Por frequência, em blocos com a cor no topo; Tabela e Cards ficam em Visualizações.
+- Filtros e abas ovais, com a cor deslizando entre as opções.
+- Hábitos: a faixa "Hoje" com um botão por hábito no lugar do anel.
+- Ouvir: pílula no canto com a capa girando como disco, nome, barrinhas e parar; painel com Tocando, Ambientes e Músicas; a página Ouvir com cartões para Música e Sons; a coluna "Tocando agora" saiu das páginas.
+- Paletas: o menu tem sempre a cor dos blocos, um tom mais escuro; o fundo da página fica com a cor própria.

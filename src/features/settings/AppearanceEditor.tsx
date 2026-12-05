@@ -5,7 +5,7 @@ import { Button, Card } from '@/design-system/components'
 import { Icon } from '@/design-system/icons/Icon'
 import { cn } from '@/lib/cn'
 import { Segmented, SelectField, Toggle } from '@/design-system/components/Field'
-import { contrastRatio, resolveTokens } from '@/design-system/theme/engine'
+import { contrastRatio, isDarkColor, menuColor, resolveTokens } from '@/design-system/theme/engine'
 import { useAppearanceLayers, useAutoPalette, useResetAppearance, useSaveAppearance } from '@/design-system/theme/hooks'
 import { AUTO_KEYS } from '@/design-system/theme/auto-scheme'
 import { PALETTE_KEYS, pickPalette } from '@/design-system/tokens/presets'
@@ -52,7 +52,7 @@ export function AppearanceEditor({ initialPage }: { initialPage: string | null }
   const warnings = [
     contrastRatio(preview['color.ink']!, preview['color.bg']!) < 4.5 && 'O texto está com pouco contraste sobre o fundo.',
     contrastRatio(preview['color.brandInk']!, preview['color.brand']!) < 3 && 'O texto dos botões principais está com pouco contraste.',
-    contrastRatio(preview['menu.ink']!, preview['menu.bg']!) < 3 && 'O texto do menu está com pouco contraste.',
+    contrastRatio(preview['menu.ink']!, menuColor(preview['card.bg']!, preview['color.ink']!, isDarkColor(preview['color.bg']!))) < 3 && 'O texto do menu está com pouco contraste.',
   ].filter(Boolean) as string[]
 
   return (
@@ -199,7 +199,7 @@ function TokenGroupEditor({ group, values, onChange, titled }: { group: TokenGro
       {titled && <h3 className="mb-1 mt-0 text-sm font-semibold">{meta.label}</h3>}
       <p className="mt-0 text-sm text-muted">{meta.description}</p>
       <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,15rem),1fr))] gap-4">
-        {tokensInGroup(group).map((t) => (
+        {tokensInGroup(group).filter((t) => t.key !== 'menu.bg').map((t) => (
           <TokenControl key={t.key} def={t} value={values[t.key]!} onChange={(v) => onChange(t.key, v)} />
         ))}
       </div>

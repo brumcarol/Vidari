@@ -33,6 +33,6 @@ describe('rotina: diária, semanal e mensal', () => {
     const copy = { ...base, frequency: 'diario' as const, onlyDate: '2026-12-03' }
     expect(routineDueOn(copy, '2026-12-03')).toBe(true)
     expect(routineDueOn(copy, '2026-12-04')).toBe(false)
-    expect(describeRoutine(copy)).toBe('só em 3/12')
+    expect(describeRoutine(copy)).toBe('só em 03/12')
   })
 })

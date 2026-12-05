@@ -89,7 +89,7 @@ describe('Metas: progresso, texto e ritmo', () => {
   it('ritmo: dias até o prazo e quanto falta', () => {
     const g = goal({ target: 10, current: 4, unit: 'livros', targetDate: '2026-12-14' })
     expect(goalPace(g, goalProgress(g, src, today), today)).toBe('faltam 10 dias · faltam 6 livros')
-    expect(goalPace(goal({ targetDate: '2026-12-01' }), goalProgress(goal({}), src, today), today)).toBe('prazo passou em 1/12')
+    expect(goalPace(goal({ targetDate: '2026-12-01' }), goalProgress(goal({}), src, today), today)).toBe('prazo passou em 01/12')
     expect(goalPace(goal({}), goalProgress(goal({}), src, today), today)).toBeNull()
   })
 })

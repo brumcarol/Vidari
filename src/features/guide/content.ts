@@ -25,6 +25,9 @@ export const GENERAL_TOPICS: GuideTopic[] = [
     id: 'aparencia',
     title: 'Personalizar a aparência',
     body: [
+      'Letras: os títulos e o texto usam a mesma letra (Manrope), redonda e fácil de ler. Dá para trocar a dos títulos em Aparência › Letras. Datas aparecem como 03/12 ou qui 03/12 (e o ano só quando não é o ano de agora), e os números não ficam em negrito.',
+      'Filtros e abas (Todas, Hoje, Semana…) são ovais por inteiro; ao trocar, a cor desliza de um para o outro.',
+      'Cores: em todas as paletas, o menu tem a cor dos blocos, um tom mais escuro, e o fundo da página tem a cor própria da paleta.',
       'Em Configurações › Aparência, as abas do lado (no celular, em cima) separam tudo em partes: Tema e paletas, Cores, Letras, Menu e blocos, Símbolos e enfeites e Página por página. Abre sempre em Tema e paletas.',
       'Página por página: escolha uma página para mexer só nela (aparece “Editando com base em …”, e “Voltar para a aparência geral” volta). As páginas com aparência própria ficam marcadas “própria”, com Restaurar e Remover.',
       'A barra de baixo mostra quantas mudanças você fez, Desfazer e “Salvar…”. No celular, “Ver prévia” leva até a prévia.',
@@ -67,7 +70,7 @@ export const GENERAL_TOPICS: GuideTopic[] = [
       'A vela registra uma oração, meditação, ritual, leitura de tarô ou qualquer outra prática. Você pode criar novos tipos. O histórico fica na área de Espiritualidade.',
       'Os blocos começam com rotina (com o filtro Espiritual), hábitos, pendências (filtros Hoje, Semana, Mês e Atrasadas), casa, beleza, metas e projetos, mini calendário, música e os Pilares da vida. Qualquer página do app pode virar bloco, inclusive as que forem criadas depois: em Personalizar › Blocos, cada página tem 3 botões (bloco, número no topo e botão redondo). O bloco de uma página mostra as coisas dela em linhas com a cor, e as tarefas com o quadradinho de marcar.',
       'O botão redondo dividido, ao lado do dadinho, tem a engrenagem (Personalizar) e o lápis (Editar página). Com o lápis ligado, cada bloco ganha a alça ⠿ para arrastar e mudar de lugar, as bordas da direita e de baixo para puxar e mudar o tamanho (sem limite: a largura anda de ¼ em ¼, de ½ até a página toda, e a altura é livre). O que tem dentro do bloco se ajusta ao tamanho: num bloco estreito as letras e o espaço diminuem, num grande o calendário e os pilares se espalham e o ⋯ com mais opções: Lista ou Só o número, cor do fundo (normal, a cor da página ou outra cor), recolher, botão redondo e tirar da página. “Desfazer” volta a última mudança e “Pronto” termina. Fora do modo editar, a setinha no canto do bloco recolhe ou abre.',
-      'Coisas marcadas como feitas: escolha em Personalizar › Blocos se elas somem na hora ou ficam riscadas até o dia seguinte. Uma pendência atrasada que você marca hoje também fica riscada, no grupo das atrasadas, até amanhã.',
+      'Tudo o que você marca como feito na página principal (rotina, casa, beleza, pendências, hábitos…) some de lá na hora, com uma animação curtinha. Continua feito na página de origem.',
       'O nome do bloco abre a página dele. O quadradinho de marcar fica na cor do pilar da coisa, em todas as páginas e blocos.',
       'Hábitos: a semana toda (domingo a sábado), um quadradinho por dia para marcar; o número ao lado do nome diz quantos de hoje já foram feitos.',
       'Botões redondos: até 4 páginas podem ganhar um botão redondo no canto, em todas as páginas do app. Ele abre a mini página (o bloco da página e “Abrir a página”). Em Personalizar › Botões você escolhe a ordem, o lado da tela (esquerda ou direita) e o tamanho (pequeno ou médio).',
@@ -148,7 +151,7 @@ export const GENERAL_TOPICS: GuideTopic[] = [
     title: 'Hábitos',
     body: [
       'Hábitos diários (todo dia ou em dias escolhidos), semanais (X vezes por semana ou em dias fixos) e mensais (X vezes no mês).',
-      'Diária: um mini bloco por hábito, com o quadradão do check (fica cheio na cor do pilar), a sequência e, embaixo, a semana (diários) ou quanto falta na semana/no mês (os de X vezes). O anel no topo mostra quantos foram feitos hoje; os feitos descem para o fim, riscados. “+ Novo hábito” no fim.',
+      'Diária: um mini bloco por hábito, com o quadradão do check (fica cheio na cor do pilar), a sequência e, embaixo, a semana (diários) ou quanto falta na semana/no mês (os de X vezes). No topo, “Hoje” mostra quantos foram feitos e uma faixa com um botão por hábito para marcar ali mesmo; os feitos descem para o fim, riscados. “+ Novo hábito” no fim.',
       'Semanal: grade igual à Mensal, com os 7 dias (Diários e Semanais) e o Total. Os mensais ganham um calendário do mês para marcar os dias, com a barra de quanto falta. Mensal: um quadradinho por dia. Cinza = não é dia do hábito; dias que ainda não chegaram ficam bloqueados.',
       'Etiquetas tracejadas em cada hábito trocam ali mesmo: pilar, frequência e meta.',
       'Evolução: percentual feito na semana, no mês ou no ano, sequências, o hábito mais constante, o que precisa de atenção e a tendência das últimas 8 semanas.',
@@ -169,7 +172,7 @@ export const GENERAL_TOPICS: GuideTopic[] = [
       'As tarefas da Rotina da casa aparecem também no Calendário (com “Casa” embaixo do nome) e no bloco Casa da página principal. Mudar o nome ou o dia pelo Calendário muda no Catálogo também.',
       'A Casa principal mostra os números (feitas hoje e na semana, atrasadas, desejos), Hoje na casa, as outras tarefas da área Casa (as que vêm da Caixa de entrada e de Pendências), a semana por cômodo, o que é do mês e a Wishlist da casa, separada por cômodo (com quantos itens e quanto falta comprar em cada um): prioridade e status trocam ali mesmo. Tocar no nome abre a mini página do item; “ver na Wishlist ›” leva para a página Wishlist.',
       'Cor do cômodo: no Catálogo, escolha o cômodo › Editar › Cor. As tarefas dele aparecem nessa cor no Calendário, na Rotina da casa, na página Casa e no bloco Casa da página principal.',
-      'As 3 páginas têm o botão “Visualizações”. Casa: Resumo, Por cômodo e Lista. Catálogo: Por frequência, Por cômodo, Tabela e Cards. Rotina da casa: Diária, Semanal, Mensal, Corrente e Lista. Também dá para ligar qualquer visualização do app (Calendário, Agenda, Kanban…), que mostra as coisas da casa do jeito dela.',
+      'As 3 páginas têm o botão “Visualizações”. Casa: Resumo, Por cômodo e Lista. Catálogo: abre com Por cômodo e Por frequência (cada cômodo ou frequência num bloco com a cor dele no topo); Tabela e Cards podem ser ligados em Visualizações. Rotina da casa: Diária, Semanal, Mensal, Corrente e Lista. Também dá para ligar qualquer visualização do app (Calendário, Agenda, Kanban…), que mostra as coisas da casa do jeito dela.',
     ],
   },
   {
@@ -290,7 +293,7 @@ export const GENERAL_TOPICS: GuideTopic[] = [
     id: 'musica',
     title: 'Ouvir: Música, sons de ambiente e frequências',
     body: [
-      'Ouvir fica no menu, em Interesses e descobertas, com duas subpáginas: Música (Resumo, Músicas, Álbuns e Playlists) e Sons (Sons, Ambientes e Frequências). A página Ouvir tem os atalhos com a contagem de cada parte, os seus favoritos ★ e “Tocados há pouco”, para tocar de novo com um toque. O botão redondo com a nota musical, no canto de baixo de todas as páginas, abre o painel com Sons, Frequências e Playlists. O bloco Música da página principal tem o mesmo painel.',
+      'Ouvir fica no menu, em Interesses e descobertas, com duas subpáginas: Música (Resumo, Músicas, Álbuns e Playlists) e Sons (Sons, Ambientes e Frequências). A página Ouvir tem os atalhos com a contagem de cada parte, os seus favoritos ★ e “Tocados há pouco”, para tocar de novo com um toque. No canto de baixo de todas as páginas fica a pílula “Ouvir”: tocando, ela mostra a capa da música ou do álbum girando como um disco (ou o símbolo do ambiente), o nome, as barrinhas e o ■ para parar tudo. Ela abre o painel com 3 abas: Tocando (o que está tocando agora), Ambientes (ambientes prontos e seus, sons e frequências) e Músicas (as playlists). O bloco Música da página principal tem o mesmo painel. A página Ouvir tem dois cartões grandes para entrar em Música e em Sons.',
       'Músicas: “+ Música” guarda o nome, o artista ou banda, o álbum, o gênero e o subgênero (crie ali mesmo ou na página Gêneros, em “Vale para: Músicas”), o clima em etiquetas (calma, estudo, ritual…), a nota, a favorita e o link do Spotify ou do YouTube. O ▶ toca dentro do app. Filtros: Todas ou Favoritas ★, Gênero › Subgênero, Artista/banda, Clima e a busca.',
       'Álbuns: capas, como uma estante de discos, com artista, ano, gênero, clima e o link para tocar o álbum. Dentro do álbum, “Música neste álbum” já liga a música a ele.',
       'Playlists: capa, descrição, clima, o link (opcional) e as suas músicas na ordem que você quiser: “Pôr música” escolhe da sua lista; arraste pelo ⋮⋮ ou use ↑ ↓ para mudar a ordem; o X tira da playlist. As playlists coladas no painel aparecem aqui também.',

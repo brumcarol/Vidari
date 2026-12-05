@@ -267,5 +267,13 @@ Pendências: uma atrasada concluída hoje (`doneLateToday`) continua no grupo At
 Avaliações: a página geral inclui lugares e fica no grupo Interesses; a aba padrão é Escritas; o jeito de ver fica em `preferences` (`reviews-view`). O estilo "Folha de diário" só existe nos Hobbies (`REVIEW_STYLES`); quem tinha escolhido diário vê Conversa nas avaliações.
 Ouvir: criar sons e frequências saiu da interface (os enviados antes continuam editáveis); criar, só ambientes.
 
+## D75 — Some ao marcar, Manrope, datas, filtros ovais e menu na cor dos blocos
+Página principal: a grade tem sempre `done-vanish`; nos primeiros 1,5 s também `is-fresh`, para o que já estava feito sumir sem animar. A preferência `doneMode` ficou sem uso.
+Letras: o padrão de `font.display` é `manrope`. As fontes sem serifa parecem maiores, então o motor põe `--dz` (0,8 para sem serifa, 1 para as outras) e todo `font-size` com `var(--font-display)` vira `calc(X * var(--dz, 1))`.
+Datas: só pelos ajudantes de `src/lib/format.ts` (`dayMonth`, `dateShort`, `dateWithWeekday`, `relativeDay`), sempre com 2 dígitos e ano sem separador de milhar. Números grandes com peso 500.
+Filtros: `useSlidingPill` mede a opção ativa (`aria-checked`/`aria-selected`/`aria-pressed`) e move um `.seg-pill` atrás dela; usado no `Segmented` e no `ViewTabs`.
+Música: as abas do painel são `tocando | ambientes | musicas` (store versão 3, com migração das antigas); `usePlaying` devolve a capa (a do álbum para uma faixa).
+Menu: `--v-menu` não vem mais da paleta; o motor calcula `menuColor(card.bg, ink, escuro)` (5% do texto no claro, 12% de preto no escuro), então vale para todas as paletas, inclusive as já salvas e as criadas por ela. O campo "Fundo do menu" saiu da Aparência.
+
 ## Pedidos anotados para depois
 - Espiritualidade: escolher uma cor para cada fase da Lua (nova, crescente, cheia, minguante), usada no Calendário e no mini calendário do Dashboard.
