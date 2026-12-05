@@ -35,3 +35,10 @@ export function monthStats(days: ItemDay[], today: string) {
   const due = inMonth.filter((d) => d.state === 'done' || d.state === 'missed').length
   return { done, pct: due ? Math.round((done / due) * 100) : 0 }
 }
+
+/** Dias antes de a coisa existir não contam como “não feito”. */
+export function sinceCreated(days: ItemDay[], createdAt: string | null | undefined): ItemDay[] {
+  const from = createdAt?.slice(0, 10)
+  if (!from) return days
+  return days.map((d) => (d.date < from && d.state === 'missed' ? { ...d, state: 'off' } : d))
+}

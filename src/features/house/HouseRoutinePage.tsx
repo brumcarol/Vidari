@@ -15,7 +15,7 @@ import { addDaysISO, todayISO, weekdayOfISO, dateShort } from '@/lib/format'
 import { cn } from '@/lib/cn'
 import { PageHeader } from '../common/PageHeader'
 import { capitalize, longDayFmt, monthFmt, noon, WEEKDAY_NAMES } from '../calendar/shared'
-import { HouseTaskDialog } from './HouseTaskDialog'
+import { useOpenItem } from '../item/useOpenItem'
 import { HouseCheckItem, roomColor } from './HouseItem'
 import { useHouse, type House } from './useHouse'
 
@@ -40,7 +40,8 @@ export function HouseRoutinePage() {
     if (views.enabled.includes('day')) setPicked('day')
   }
   const [date, setDate] = useState(today)
-  const [editing, setEditing] = useState<HouseTask | null>(null)
+  const openItem = useOpenItem()
+  const openTask = (t: HouseTask) => openItem('casa', t.id)
   const [adding, setAdding] = useState(false)
   const onRoutine = house.tasks.filter((t) => house.inRoutine(t))
 
@@ -48,7 +49,7 @@ export function HouseRoutinePage() {
     if (iso > today) return
     house.toggle(it.block.id, iso, it.logId, v)
   }
-  const common = { house, today, date, onDate: setDate, onOpen: setEditing, onToggle: toggleItem }
+  const common = { house, today, date, onDate: setDate, onOpen: openTask, onToggle: toggleItem }
 
   return (
     <>
@@ -86,8 +87,7 @@ export function HouseRoutinePage() {
           </>
         )}
       </div>
-      <AddFromCatalog house={house} open={adding} onOpenChange={setAdding} onOpenTask={(t) => (setAdding(false), setEditing(t))} />
-      <HouseTaskDialog house={house} task={editing} draft={null} onOpenChange={(o) => !o && setEditing(null)} />
+      <AddFromCatalog house={house} open={adding} onOpenChange={setAdding} onOpenTask={(t) => (setAdding(false), openTask(t))} />
     </>
   )
 }

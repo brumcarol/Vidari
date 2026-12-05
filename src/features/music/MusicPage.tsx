@@ -4,7 +4,7 @@ import { Pause, Play, Plus, Search, Star } from 'lucide-react'
 import { pageByKey } from '@/config/navigation'
 import { useCollection, useUpdate } from '@/data/hooks'
 import { Button, EmptyState } from '@/design-system/components'
-import type { MusicAlbum, MusicLink, MusicTrack } from '@/domain/entities'
+import type { MusicAlbum, MusicTrack } from '@/domain/entities'
 import { cn } from '@/lib/cn'
 import { familyIds } from '@/domain/genres'
 import { PageHeader } from '../common/PageHeader'
@@ -13,6 +13,7 @@ import { embedUrl } from './embed'
 import { AlbumDialog, PlaylistDialog, TrackDialog, useGenreNames } from './MusicDialogs'
 import { useMusic, type PlayRef } from './store'
 import { useAlbums, useMusicLinks, useTracks } from './useMusicData'
+import { useOpenItem } from '../item/useOpenItem'
 
 export const MUSIC_TABS = [
   { key: 'resumo', label: 'Resumo' },
@@ -224,10 +225,10 @@ function TracksTab({ openId, onClear }: { openId?: string; onClear: () => void }
   const q = useCollection('music_tracks')
   const tracks = useTracks()
   const { shown, bar } = useFilters(tracks)
-  const [editing, setEditing] = useState<MusicTrack | null>(null)
+  const open = useOpenItem()
   const [creating, setCreating] = useState(false)
   const linked = openId ? (tracks.find((t) => t.id === openId) ?? null) : null
-  const current = editing ?? linked
+  const current = linked
   return (
     <div className="grid gap-5">
       <div className="flex min-w-0 flex-col gap-3">
@@ -250,10 +251,10 @@ function TracksTab({ openId, onClear }: { openId?: string; onClear: () => void }
             </EmptyState>
           </div>
         ) : (
-          <TrackList tracks={shown} onOpen={setEditing} />
+          <TrackList tracks={shown} onOpen={(t) => open('musica', t.id)} />
         )}
       </div>
-      <TrackDialog track={current} open={!!current} onOpenChange={(o) => !o && (setEditing(null), openId && onClear())} />
+      <TrackDialog track={current} open={!!current} onOpenChange={(o) => !o && openId && onClear()} />
       <TrackDialog track={null} open={creating} onOpenChange={setCreating} />
     </div>
   )
@@ -266,10 +267,10 @@ function AlbumsTab({ openId, onClear }: { openId?: string; onClear: () => void }
   const albums = useAlbums()
   const tracks = useTracks()
   const { shown, bar } = useFilters(albums)
-  const [editing, setEditing] = useState<MusicAlbum | null>(null)
+  const open = useOpenItem()
   const [creating, setCreating] = useState(false)
   const linked = openId ? (albums.find((a) => a.id === openId) ?? null) : null
-  const current = editing ?? linked
+  const current = linked
   return (
     <div className="flex flex-col gap-3">
       <div className="page-toolbar">
@@ -296,7 +297,7 @@ function AlbumsTab({ openId, onClear }: { openId?: string; onClear: () => void }
             const n = tracks.filter((t) => t.albumId === a.id).length
             return (
               <li key={a.id}>
-                <button type="button" className="album-card" onClick={() => setEditing(a)}>
+                <button type="button" className="album-card" onClick={() => open('album', a.id)}>
                   <span className="album-cover">
                     <Poster src={a.cover} title={a.title} />
                   </span>
@@ -311,7 +312,7 @@ function AlbumsTab({ openId, onClear }: { openId?: string; onClear: () => void }
           })}
         </ul>
       )}
-      <AlbumDialog album={current} open={!!current} onOpenChange={(o) => !o && (setEditing(null), openId && onClear())} />
+      <AlbumDialog album={current} open={!!current} onOpenChange={(o) => !o && openId && onClear()} />
       <AlbumDialog album={null} open={creating} onOpenChange={setCreating} />
     </div>
   )
@@ -324,10 +325,10 @@ function PlaylistsTab({ openId, onClear }: { openId?: string; onClear: () => voi
   const lists = useMusicLinks()
   const tracks = useTracks()
   const { playing, play } = useMusic()
-  const [editing, setEditing] = useState<MusicLink | null>(null)
+  const open = useOpenItem()
   const [creating, setCreating] = useState(false)
   const linked = openId ? (lists.find((l) => l.id === openId) ?? null) : null
-  const current = editing ?? linked
+  const current = linked
   return (
     <div className="grid gap-5">
       <div className="flex min-w-0 flex-col gap-3">
@@ -356,7 +357,7 @@ function PlaylistsTab({ openId, onClear }: { openId?: string; onClear: () => voi
               const n = l.trackIds.filter((id) => tracks.some((t) => t.id === id)).length
               return (
                 <li key={l.id} className="flex items-center gap-1.5">
-                  <button type="button" className="playlist-card" onClick={() => setEditing(l)}>
+                  <button type="button" className="playlist-card" onClick={() => open('playlist', l.id)}>
                     <Poster src={l.cover} title={l.name} className="poster-sm" />
                     <span className="flex min-w-0 flex-col">
                       <span className="track-title">
@@ -377,7 +378,7 @@ function PlaylistsTab({ openId, onClear }: { openId?: string; onClear: () => voi
           </ul>
         )}
       </div>
-      <PlaylistDialog playlist={current} open={!!current} onOpenChange={(o) => !o && (setEditing(null), openId && onClear())} />
+      <PlaylistDialog playlist={current} open={!!current} onOpenChange={(o) => !o && openId && onClear()} />
       <PlaylistDialog playlist={null} open={creating} onOpenChange={setCreating} />
     </div>
   )

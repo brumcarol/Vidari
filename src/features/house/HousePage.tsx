@@ -18,8 +18,8 @@ import { effectiveStatus } from '@/domain/statuses'
 import { Button, Checkbox, EmptyState, StatusBadge } from '@/design-system/components'
 import { formatShortDate, todayISO } from '@/lib/format'
 import { PickChip } from '../common/EditChips'
-import { HouseTaskDialog } from './HouseTaskDialog'
 import { HouseCheckItem, roomColor } from './HouseItem'
+import { useOpenItem } from '../item/useOpenItem'
 import { useHouse } from './useHouse'
 import { priceLabel, WishDialog } from './WishDialog'
 import { WishItemDialog } from '../wishlist/WishItemDialog'
@@ -35,7 +35,8 @@ export function HousePage() {
   const page = pageByKey('casa')!
   const house = useHouse()
   const today = todayISO()
-  const [editing, setEditing] = useState<HouseTask | null>(null)
+  const openItem = useOpenItem()
+  const openTask = (t: HouseTask) => openItem('casa', t.id)
   const wishes = (useCollection('wishlist_items').data ?? []).filter((w) => w.area === 'casa').sort((a, b) => a.position - b.position)
   const [wishId, setWishId] = useState<string | null>(null)
   const [newWish, setNewWish] = useState(false)
@@ -84,7 +85,7 @@ export function HousePage() {
     <ul className="m-0 flex list-none flex-col gap-1 p-0" aria-label="Tarefas do mês">
       {monthly.map(({ t, d }) => (
         <li key={`${t.id}-${d}`} className="pend-row" style={{ '--p': 'var(--v-no-pillar)' } as React.CSSProperties}>
-          <button type="button" className="pend-title flex-1" onClick={() => setEditing(t)}>
+          <button type="button" className="pend-title flex-1" onClick={() => openTask(t)}>
             {t.title}
           </button>
           <span className="text-xs text-muted">{d ? `dia ${d}` : '1 vez no mês'}</span>
@@ -97,12 +98,12 @@ export function HousePage() {
       {items
         .filter((it) => only === undefined || (it.task.roomId ?? null) === only)
         .map((it) => (
-          <HouseCheckItem key={it.block.id} task={it.task} color={roomColor(house.rooms, it.task)} done={it.done} onToggle={(v) => house.toggle(it.block.id, today, it.logId, v)} onOpen={() => setEditing(it.task)} meta={only === undefined ? roomLabel(house.rooms.find((r) => r.id === it.task.roomId)) : undefined} />
+          <HouseCheckItem key={it.block.id} task={it.task} color={roomColor(house.rooms, it.task)} done={it.done} onToggle={(v) => house.toggle(it.block.id, today, it.logId, v)} onOpen={() => openTask(it.task)} meta={only === undefined ? roomLabel(house.rooms.find((r) => r.id === it.task.roomId)) : undefined} />
         ))}
       {late
         .filter((l) => only === undefined || (l.task.roomId ?? null) === only)
         .map((l) => (
-          <HouseCheckItem key={l.block.id} task={l.task} color={roomColor(house.rooms, l.task)} done={false} late onToggle={(v) => house.toggle(l.block.id, today, null, v)} onOpen={() => setEditing(l.task)} meta={`atrasada · ${lateLabel(l)}`} />
+          <HouseCheckItem key={l.block.id} task={l.task} color={roomColor(house.rooms, l.task)} done={false} late onToggle={(v) => house.toggle(l.block.id, today, null, v)} onOpen={() => openTask(l.task)} meta={`atrasada · ${lateLabel(l)}`} />
         ))}
     </>
   )
@@ -281,7 +282,6 @@ export function HousePage() {
           )}
         </section>
       </div>
-      <HouseTaskDialog house={house} task={editing} draft={null} onOpenChange={(o) => !o && setEditing(null)} />
       <ItemDialog target={target} onClose={() => setTarget(null)} />
       <WishDialog item={null} creating={newWish} area="casa" onOpenChange={(o) => !o && setNewWish(false)} />
       <WishItemDialog itemId={wishId} onClose={() => setWishId(null)} />

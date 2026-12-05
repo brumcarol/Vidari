@@ -2220,6 +2220,18 @@ body.is-dragging, body.is-dragging * { cursor: grabbing !important; user-select:
 .item-notes { width: 100%; min-height: 10rem; resize: vertical; padding: .8rem .9rem; border: 1px solid var(--v-line); border-radius: 14px; background: var(--v-surface); font: 1rem/1.6 var(--font-body); color: var(--v-ink); }
 .item-notes:focus { outline: none; border-color: var(--c); }
 .item-prose { margin: 0; white-space: pre-line; font-size: 1rem; line-height: 1.7; max-width: 68ch; }
+.item-ol { margin: 0; padding-left: 1.3rem; display: flex; flex-direction: column; gap: .45rem; line-height: 1.55; }
+.item-ol li::marker { color: var(--c); font-weight: 700; }
+.item-chips { display: flex; flex-wrap: wrap; gap: .4rem; }
+.item-badge-emoji { font-size: 1.9rem; line-height: 1; }
+.item-tracks { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.item-tracks li { display: flex; align-items: center; gap: .7rem; padding: .5rem 0; border-bottom: 1px solid color-mix(in srgb, var(--v-line) 60%, transparent); }
+.item-tracks li:last-child { border-bottom: 0; }
+.item-tracks .n { width: 1.4rem; text-align: right; color: var(--v-muted); font-size: .8rem; font-variant-numeric: tabular-nums; }
+.item-tracks button.t { flex: 1; min-width: 0; text-align: left; background: none; border: 0; padding: 0; color: inherit; font: inherit; font-weight: 600; cursor: pointer; }
+.item-tracks button.t:hover { color: var(--c); }
+.item-tracks small { color: var(--v-muted); }
+.item-lyrics { margin: 0; white-space: pre-line; font-size: 1.02rem; line-height: 1.85; font-family: var(--font-display); }
 .item-dot-label { display: inline-flex; align-items: center; gap: .4rem; }
 .item-dot-label i { width: .6rem; height: .6rem; border-radius: 50%; flex: none; }
 .item-page .scope-ask { background: var(--v-surface); border: 1px solid var(--v-card-border); border-radius: var(--v-radius); padding: .9rem 1rem; display: flex; flex-direction: column; gap: .6rem; }
@@ -2236,3 +2248,10 @@ body.is-dragging, body.is-dragging * { cursor: grabbing !important; user-select:
 .item-steps-list li.is-done .item-step-name { text-decoration: line-through; color: var(--v-muted); }
 .item-step-name { border: 0; background: transparent; padding: 0; font: inherit; font-weight: 600; color: inherit; text-align: left; cursor: pointer; overflow-wrap: anywhere; }
 .item-step-name:hover { color: var(--c); }
+.item-inline-link { background: none; border: 0; padding: 0; font: inherit; color: var(--c); font-weight: 600; cursor: pointer; text-align: right; }
+.item-inline-link:hover { text-decoration: underline; }
+.item-quote { margin: 0; padding: .4rem 0 .4rem 1.1rem; border-left: 3px solid var(--c); font-family: var(--font-display); font-size: clamp(1.2rem, 2.4vw, 1.55rem); line-height: 1.35; }
+.item-qa { display: flex; flex-direction: column; gap: .35rem; }
+.item-qa > span { font-weight: 600; font-size: .9rem; }
+.item-notes.is-short { min-height: 4.5rem; }
+.item-media .poster.is-square { aspect-ratio: 1; }

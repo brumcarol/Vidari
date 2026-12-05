@@ -1,6 +1,8 @@
 import { useParams, useSearch } from '@tanstack/react-router'
 import { CalendarItemPage } from './CalendarItemPage'
 import { GoalPage, ProjectPage } from './GoalPage'
+import { HouseTaskPage } from './HouseTaskPage'
+import { AlbumPage, PlaylistPage, TrackPage } from './MusicItemPages'
 import { ItemHero, ItemPage, useGoBack } from './ItemShell'
 import { useNavigate } from '@tanstack/react-router'
 
@@ -22,6 +24,10 @@ export function ItemRoutePage() {
   if (tipo in CAL) return <CalendarItemPage key={`${tipo}-${id}`} kind={CAL[tipo as keyof typeof CAL]} id={id} date={search.data} />
   if (tipo === 'meta') return <GoalPage key={id} id={id} />
   if (tipo === 'projeto') return <ProjectPage key={id} id={id} />
+  if (tipo === 'casa') return <HouseTaskPage key={id} id={id} />
+  if (tipo === 'musica') return <TrackPage key={id} id={id} />
+  if (tipo === 'album') return <AlbumPage key={id} id={id} />
+  if (tipo === 'playlist') return <PlaylistPage key={id} id={id} />
   return <Unknown />
 }
 

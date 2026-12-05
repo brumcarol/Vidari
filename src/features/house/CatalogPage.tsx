@@ -13,6 +13,7 @@ import { usePageViews, ViewsMenu, ViewTabs } from '../common/PageViews'
 import { useHouseViewData } from './houseViewData'
 import { HouseTaskDialog, type HouseTaskDraft } from './HouseTaskDialog'
 import { RoomDialog } from './RoomDialog'
+import { useOpenItem } from '../item/useOpenItem'
 import { useHouse, type House } from './useHouse'
 
 const COLUMNS: { freq: RoutineFrequency; label: string }[] = [
@@ -39,6 +40,8 @@ export function CatalogPage() {
   const [editingRoom, setEditingRoom] = useState<HouseRoom | null>(null)
   const [creatingRoom, setCreatingRoom] = useState(false)
   const [editing, setEditing] = useState<HouseTask | null>(null)
+  const openItem = useOpenItem()
+  const openTask = (t: HouseTask) => openItem('casa', t.id)
   const [draft, setDraft] = useState<HouseTaskDraft | null>(null)
   const views = usePageViews('casa-catalogo', 'house', OPTIONS, DEFAULTS)
   const [picked, setPicked] = useState<CView | null>(null)
@@ -119,7 +122,7 @@ export function CatalogPage() {
                       {items.length === 0 ? (
                         <p className="m-0 text-sm text-muted">Nada aqui ainda.</p>
                       ) : (
-                        items.map((t) => <TaskCard key={t.id} task={t} house={house} showRoom={pick === ALL} onOpen={() => setEditing(t)} />)
+                        items.map((t) => <TaskCard key={t.id} task={t} house={house} showRoom={pick === ALL} onOpen={() => openTask(t)} />)
                       )}
                     </div>
                   </section>
@@ -138,17 +141,17 @@ export function CatalogPage() {
                         <Plus className="h-4 w-4" />
                       </button>
                     </div>
-                    <div className="room-block-body">{g.items.length === 0 ? <p className="m-0 text-sm text-muted">Nada aqui ainda.</p> : g.items.map((t) => <TaskCard key={t.id} task={t} house={house} showRoom={false} showFreq onOpen={() => setEditing(t)} />)}</div>
+                    <div className="room-block-body">{g.items.length === 0 ? <p className="m-0 text-sm text-muted">Nada aqui ainda.</p> : g.items.map((t) => <TaskCard key={t.id} task={t} house={house} showRoom={false} showFreq onOpen={() => openTask(t)} />)}</div>
                   </section>
                 ))}
               </div>
             )}
-            {view === 'table' && <CatalogTable tasks={shown} house={house} onOpen={setEditing} />}
+            {view === 'table' && <CatalogTable tasks={shown} house={house} onOpen={openTask} />}
             {view === 'cards' &&
               (shown.length ? (
                 <div className="catalog-cards">
                   {shown.map((t) => (
-                    <TaskCard key={t.id} task={t} house={house} showRoom showFreq card onOpen={() => setEditing(t)} />
+                    <TaskCard key={t.id} task={t} house={house} showRoom showFreq card onOpen={() => openTask(t)} />
                   ))}
                 </div>
               ) : (

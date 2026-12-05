@@ -9,7 +9,7 @@ import { useCalendarData, useToggleCalendarItem } from '@/domain/calendar-hooks'
 import { CALENDAR_VIEW_LABELS, PRIORITY_LABELS, type CalendarView } from '@/domain/entities'
 import { isManualViews, viewsOf } from '@/domain/calendar-rules'
 import { describeHabit } from '@/domain/habits'
-import { itemDays, monthStats, streakOf } from '@/domain/item-days'
+import { itemDays, monthStats, sinceCreated, streakOf } from '@/domain/item-days'
 import { measureOf } from '@/domain/goals'
 import { describeRoutine, routineRepeats } from '@/domain/routine'
 import { pillarVar, PILLARS } from '@/domain/pillars'
@@ -68,7 +68,7 @@ export function CalendarItemPage({ kind, id, date: dateParam }: { kind: Calendar
   const entity = event ?? task ?? block ?? habit
   const dayItems = useMemo(() => calendarItemsOn(data, date, null), [data, date])
   const item = dayItems.find((i) => i.kind === kind && i.id === id) ?? null
-  const days = useMemo(() => (entity ? itemDays(data, kind, id, addDaysISO(today, -89), today, today) : []), [data, kind, id, today, entity])
+  const days = useMemo(() => (entity ? sinceCreated(itemDays(data, kind, id, addDaysISO(today, -89), today, today), entity.createdAt) : []), [data, kind, id, today, entity])
   const repeats = event ? !!parseRule(event.recurrence) : task ? isRecurring(task) : block ? routineRepeats(block) : !!habit
 
   if (!entity) {
