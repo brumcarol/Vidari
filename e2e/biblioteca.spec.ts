@@ -85,6 +85,7 @@ test('Livros: busca pelo ISBN, leitura, diário, citação e avaliação guiada'
   await page.goto('/')
   await expect(page.getByRole('link', { name: 'Livros: 1 para avaliar' })).toBeVisible()
   await page.goto('/biblioteca/avaliacoes')
+  await page.getByRole('tab', { name: /Para escrever/ }).click()
   const todo = page.getByRole('region', { name: 'Para escrever' })
   await todo.getByRole('button', { name: 'Escrever' }).click()
   const w = page.getByRole('dialog')

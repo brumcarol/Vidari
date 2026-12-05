@@ -16,7 +16,7 @@ async function login(page: Page) {
   await page.getByLabel('E-mail').fill(email!)
   await page.getByLabel('Senha').fill(password!)
   await page.getByRole('button', { name: 'Entrar' }).click()
-  await expect(page.getByText('Hábitos de hoje')).toBeVisible({ timeout: 15_000 })
+  await expect(page.getByRole('heading', { name: /^Hábitos/ })).toBeVisible({ timeout: 15_000 })
 }
 
 test('login, salvamento automático, sincronização entre aparelhos, sem conexão e aparência', async ({ browser }) => {
@@ -29,29 +29,29 @@ test('login, salvamento automático, sincronização entre aparelhos, sem conex�
 
   // 1) aparelho A tira um bloco da página principal (grava nas preferências)
   await a.getByRole('button', { name: 'Personalizar', exact: true }).click()
-  await a.getByRole('button', { name: 'Hábitos de hoje: bloco' }).click()
+  await a.getByRole('button', { name: 'Hábitos: bloco' }).click()
   await a.getByRole('button', { name: 'Pronto' }).click()
   await expect(a.getByText('Salvo', { exact: true })).toBeVisible({ timeout: 15_000 })
-  await expect(a.getByText('Hábitos de hoje')).toHaveCount(0)
+  await expect(a.getByRole('heading', { name: /^Hábitos/ })).toHaveCount(0)
 
   // 2) aparelho B recebe a mudança sozinho, sem recarregar
-  await expect(b.getByText('Hábitos de hoje')).toHaveCount(0, { timeout: 20_000 })
+  await expect(b.getByRole('heading', { name: /^Hábitos/ })).toHaveCount(0, { timeout: 20_000 })
 
   // 3) recarregar mostra o dado salvo no servidor
   await a.reload()
   await expect(a.getByText('Pendências').first()).toBeVisible()
-  await expect(a.getByText('Hábitos de hoje')).toHaveCount(0)
+  await expect(a.getByRole('heading', { name: /^Hábitos/ })).toHaveCount(0)
 
   // 4) sem conexão: a alteração aguarda e é enviada quando a internet volta
   await a.context().setOffline(true)
   await a.getByRole('button', { name: 'Personalizar', exact: true }).click()
-  await a.getByRole('button', { name: 'Hábitos de hoje: bloco' }).click()
+  await a.getByRole('button', { name: 'Hábitos: bloco' }).click()
   await a.getByRole('button', { name: 'Pronto' }).click()
   await expect(a.getByText(/Sem conexão · 1 alteração aguardando/)).toBeVisible({ timeout: 15_000 })
-  await expect(a.getByText('Hábitos de hoje')).toBeVisible() // a tela já mostra a mudança
+  await expect(a.getByRole('heading', { name: /^Hábitos/ })).toBeVisible() // a tela já mostra a mudança
   await a.context().setOffline(false)
   await expect(a.getByText('Salvo', { exact: true })).toBeVisible({ timeout: 30_000 })
-  await expect(b.getByText('Hábitos de hoje')).toBeVisible({ timeout: 20_000 })
+  await expect(b.getByRole('heading', { name: /^Hábitos/ })).toBeVisible({ timeout: 20_000 })
 
   // 5) aparência: aplicar na página atual e conferir no outro aparelho
   await a.goto('/configuracoes?secao=aparencia&pagina=estudos')

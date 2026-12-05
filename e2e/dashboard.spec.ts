@@ -30,7 +30,7 @@ test('indicadores vêm dos dados reais e atualizam ao concluir', async ({ page }
 
   await page.getByRole('checkbox', { name: 'Concluir: Estudos (exemplo)' }).click()
   await expect(indicator(page, 'Rotina')).toHaveAccessibleName(`Rotina: ${routineToday() - 1} pendentes`)
-  await page.getByRole('checkbox', { name: 'Marcar hábito: Leitura (exemplo)' }).click()
+  await page.getByRole('checkbox', { name: /^Leitura \(exemplo\), / }).and(page.locator('.is-today')).click()
   await expect(indicator(page, 'Hábitos')).toHaveAccessibleName(`Hábitos: ${habitsToday() - 1} a fazer`)
   await page.locator('section.card', { has: page.getByRole('heading', { name: 'Casa' }) }).getByRole('checkbox', { name: 'Concluir: Regar as plantas (exemplo)' }).click()
   await expect(indicator(page, 'Casa')).toHaveAccessibleName(`Casa: ${casaToday() - 1} pendentes`)
@@ -42,7 +42,7 @@ test('indicadores vêm dos dados reais e atualizam ao concluir', async ({ page }
 
 test('filtros da rotina e das pendências', async ({ page }) => {
   await withDemo(page)
-  const routine = page.locator('section.card', { has: page.getByRole('heading', { name: /Rotina de hoje/ }) })
+  const routine = page.locator('section.card', { has: page.getByRole('heading', { name: /^Rotina/ }) })
   await routine.getByRole('button', { name: '✦ Espiritual' }).click()
   await expect(routine.getByText('Momento espiritual (exemplo)')).toBeVisible()
   await expect(routine.getByText('Estudos (exemplo)')).toHaveCount(0)
@@ -130,18 +130,18 @@ test('editar página: mudar o tamanho e a ordem de um bloco, e desfazer', async 
   const mw = (await main.boundingBox())!.width
   await page.getByRole('button', { name: 'Editar página' }).click()
   if (!isMobile) {
-    // a borda da direita, pelo teclado: 1½ → 2 → 3 (largura toda)
-    const rx = page.getByRole('button', { name: /^Largura de Hábitos de hoje/ })
+    // a borda da direita, pelo teclado: anda de ¼ em ¼ (1½ → 1¾ → 2)
+    const rx = page.getByRole('button', { name: /^Largura de Hábitos/ })
     await rx.focus()
     await page.keyboard.press('ArrowRight')
     await page.keyboard.press('ArrowRight')
-    await expect(rx).toHaveAccessibleName('Largura de Hábitos de hoje: 3')
+    await expect(rx).toHaveAccessibleName('Largura de Hábitos: 2')
   }
-  await page.getByRole('button', { name: /^Altura de Hábitos de hoje/ }).focus()
+  await page.getByRole('button', { name: /^Altura de Hábitos/ }).focus()
   await page.keyboard.press('ArrowRight')
-  await expect(page.getByRole('button', { name: /^Altura de Hábitos de hoje/ })).toHaveAccessibleName('Altura de Hábitos de hoje: 2')
+  await expect(page.getByRole('button', { name: /^Altura de Hábitos/ })).toHaveAccessibleName('Altura de Hábitos: 1,2')
   // a alça, pelo teclado: Hábitos vai para o começo
-  await page.getByRole('button', { name: /^Mover Hábitos de hoje/ }).focus()
+  await page.getByRole('button', { name: /^Mover Hábitos/ }).focus()
   await page.keyboard.press('ArrowUp')
   await expect(page.locator('.dash-cell').first()).toHaveAttribute('data-block', 'habitos')
   await page.getByRole('button', { name: 'Desfazer' }).click()
@@ -149,8 +149,8 @@ test('editar página: mudar o tamanho e a ordem de um bloco, e desfazer', async 
   await page.getByRole('button', { name: 'Pronto' }).click()
   await expect(page.getByRole('button', { name: /^Mover/ })).toHaveCount(0)
   await page.reload()
-  expect((await habits.boundingBox())!.width).toBeGreaterThan(mw * 0.8)
-  expect((await habits.boundingBox())!.height).toBeGreaterThan(300)
+  expect((await habits.boundingBox())!.width).toBeGreaterThan(mw * 0.55)
+  expect((await habits.boundingBox())!.height).toBeGreaterThan(190)
 })
 
 test('Personalizar: bloco de qualquer página, números, jeito dos números e botão redondo', async ({ page }) => {

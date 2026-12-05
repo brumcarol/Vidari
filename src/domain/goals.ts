@@ -1,4 +1,4 @@
-import { addDaysISO, dayMonth, todayISO } from '@/lib/format'
+import { addDaysISO, dayMonth, todayISO, toISODateInTZ } from '@/lib/format'
 import type { Book, Goal, GoalMeasure, GoalPeriod, Habit, HabitLog, Hobby, HouseTask, Place, Project, RoutineBlock, RoutineLog, Task, Title } from './entities'
 import { monthEndOf, monthStartOf, weekStartOf } from './habits'
 import { effectiveStatus, STATUSES } from './statuses'
@@ -33,7 +33,7 @@ export function goalRange(g: Pick<Goal, 'measure' | 'startDate' | 'targetDate' |
   const per: GoalPeriod = measureOf(g).per ?? 'total'
   if (per === 'semana') return { from: weekStartOf(today), to: addDaysISO(weekStartOf(today), 6) }
   if (per === 'mes') return { from: monthStartOf(today), to: monthEndOf(today) }
-  return { from: g.startDate ?? g.createdAt.slice(0, 10), to: g.targetDate ?? '9999-12-31' }
+  return { from: g.startDate ?? toISODateInTZ(new Date(g.createdAt)), to: g.targetDate ?? '9999-12-31' }
 }
 
 const inRange = (d: string | null | undefined, r: { from: string; to: string }) => !!d && d >= r.from && d <= r.to

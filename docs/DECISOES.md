@@ -260,5 +260,12 @@ A grade tem 6 colunas (largura 1 = 2 colunas, 1½ = 3, 2 = 4, 3 = 6) e linhas de
 Blocos: os prontos (Rotina, Hábitos…) continuam; toda página que não tem bloco próprio (menos as do Sistema e a própria Dashboard) ganha o bloco `page:<chave>`, montado das mesmas coleções da página (`pageSummary`) — por isso páginas novas entram sozinhas. Os números do topo vêm da mesma conta (`useDashCounters`).
 O jeito dos números é a preferência `counter-style` e vale para o `StatStrip` de todas as páginas (15 jeitos, só CSS: `.st-<jeito>`). Os botões redondos ficam no `AppShell`, acima da música (ou à esquerda), e abrem o bloco da página num Dialog.
 
+## D74 — Blocos sem limite, check na cor do pilar e avaliações juntas
+A grade da página principal passou para 12 colunas: a largura `w` continua em "terços da página" (1 = ⅓), mas anda de 0,25 em 0,25 (`span = round(w*4)`, de 2 a 12 colunas) e a altura `h` é livre (linhas de 1rem; `h = linhas/11`). As arrumações salvas continuam valendo (1, 1½, 2 e 3 dão o mesmo tamanho de antes). O conteúdo se ajusta por container queries no bloco (`.dash-cell > .card`, `container: blk`), no mini calendário e nos mini blocos dos Pilares — nada de JavaScript medindo tamanho.
+Check: `.check` usa `--pc` (cor do pilar) antes de `--p`; quem pinta o item com a cor do cômodo passa também `--pc`, então o quadradinho fica sempre na cor do pilar.
+Pendências: uma atrasada concluída hoje (`doneLateToday`) continua no grupo Atrasadas, riscada, até o dia seguinte — antes ela sumia porque o prazo já tinha passado.
+Avaliações: a página geral inclui lugares e fica no grupo Interesses; a aba padrão é Escritas; o jeito de ver fica em `preferences` (`reviews-view`). O estilo "Folha de diário" só existe nos Hobbies (`REVIEW_STYLES`); quem tinha escolhido diário vê Conversa nas avaliações.
+Ouvir: criar sons e frequências saiu da interface (os enviados antes continuam editáveis); criar, só ambientes.
+
 ## Pedidos anotados para depois
 - Espiritualidade: escolher uma cor para cada fase da Lua (nova, crescente, cheia, minguante), usada no Calendário e no mini calendário do Dashboard.

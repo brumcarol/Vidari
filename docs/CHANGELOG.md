@@ -291,3 +291,16 @@ Prévia aprovada: https://claude.ai/artifact/AFiKys3f7mXatiYcrmUHpQ (com os ajus
 - Personalizar em painel do lado (folha de baixo no celular) com 5 abas: Blocos, Números, Botões, Layouts e Aparência (saudação, relógio, Lua e vela).
 - Barra de rolagem fina (4 px) em todo o app.
 - Banco: nenhuma migração nova (tudo em `preferences`: `dashboard` e `counter-style`). A arrumação antiga vira a "Principal" sozinha.
+
+## Ajustes 5 (parte direta) ✔
+- Página principal: blocos sem limite de tamanho (largura de ¼ em ¼, de ½ até a página toda; altura livre); a grade agora tem 12 colunas. O conteúdo se ajusta ao tamanho do bloco (letras e espaços menores em blocos estreitos; mini calendário e Pilares se espalham nos grandes).
+- Sem os links "Abrir"/"Ver rotina" nos blocos: o nome do bloco abre a página. Nomes curtos: "Hábitos" e "Rotina", com o número de feitas ao lado.
+- Rotina (Diária) em cartõezinhos como os da Casa, com horário, cômodo e a cor do cômodo/pilar.
+- Hábitos: a semana toda (domingo a sábado), um quadradinho por dia.
+- O quadradinho de marcar fica na cor do pilar em todas as páginas e blocos (mesmo quando o item tem a cor do cômodo).
+- Pendências atrasadas marcadas hoje não somem: ficam riscadas no grupo das atrasadas até amanhã.
+- Avaliações: a página geral também tem lugares e foi para o grupo Interesses do menu; "Escritas" vem antes de "Para escrever"; jeitos de ver Lista, Tabela, Pôsteres e Cartões.
+- A "Folha de diário" saiu das avaliações (ficam Conversa e Cartão); os Hobbies continuam com ela.
+- Ouvir: só dá para criar ambientes (sem "+ Som seu" e "+ Frequência sua"; os sons já enviados continuam em "Editar os seus").
+- Barra de rolagem um pouco mais grossa (7 px).
+- Correção: meta criada depois das 21h (horário de Brasília) não contava o que foi feito naquele mesmo dia.

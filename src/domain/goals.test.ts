@@ -36,6 +36,8 @@ describe('Metas: período e contagem automática', () => {
     expect(autoCount(goal({ measure: { kind: 'filmes', per: 'mes' } }), more, today)).toBe(1)
     expect(autoCount(goal({ measure: { kind: 'series', per: 'mes' } }), more, today)).toBe(1)
     expect(autoCount(goal({ measure: { kind: 'lugares', per: 'semana' } }), more, today)).toBe(1)
+    // criada às 22h de Brasília (já é o dia seguinte em UTC): o livro lido nesse dia conta
+    expect(autoCount(goal({ measure: { kind: 'livros' }, createdAt: '2026-12-03T01:00:00Z' }), more, today)).toBe(1)
     expect(sourceLabel(goal({ measure: { kind: 'livros' } }))).toBe('ligada à Biblioteca')
     expect(describeMeasure(goal({ measure: { kind: 'livros', per: 'mes' } }), more)).toBe('conta sozinho: livros marcados como lidos (por mês)')
   })
@@ -51,7 +53,7 @@ describe('Metas: período e contagem automática', () => {
     expect(goalRange(goal({ measure: { kind: 'habito', per: 'semana' } }), today)).toEqual({ from: '2026-11-29', to: '2026-12-05' })
     expect(goalRange(goal({ measure: { kind: 'habito', per: 'mes' } }), today)).toEqual({ from: '2026-12-01', to: '2026-12-31' })
     expect(goalRange(goal({ startDate: '2026-11-15', targetDate: '2027-01-01' }), today)).toEqual({ from: '2026-11-15', to: '2027-01-01' })
-    expect(goalRange(goal({}), today).from).toBe('2026-11-01')
+    expect(goalRange(goal({}), today).from).toBe('2026-10-31') // 00:00 UTC ainda é 31/10 em Brasília
   })
   it('hábito conta dias distintos feitos; rotina conta vezes; pendências concluídas no período; casa', () => {
     expect(autoCount(goal({ measure: { kind: 'habito', refId: habit.id, per: 'mes' } }), src, today)).toBe(2)

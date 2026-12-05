@@ -81,18 +81,18 @@ test('Kanban sem a coluna Pausado: a pausada fica em Pendente com etiqueta', asy
 test('Rotina da página principal: Diária, Semanal ou Mensal', async ({ page }) => {
   await withDemo(page)
   const card = (name: RegExp) => page.locator('section.card', { has: page.getByRole('heading', { name }) })
-  await expect(card(/Rotina de hoje/).getByRole('radio', { name: 'Diária' })).toBeChecked()
-  await card(/Rotina de hoje/).getByRole('radio', { name: 'Semanal' }).click()
-  const week = card(/Rotina da semana/)
+  await expect(card(/^Rotina/).getByRole('radio', { name: 'Diária' })).toBeChecked()
+  await card(/^Rotina/).getByRole('radio', { name: 'Semanal' }).click()
+  const week = card(/^Rotina/)
   // o último dia que já chegou (os seguintes ficam bloqueados)
   await week.getByRole('button', { name: /^Estudos \(exemplo\), .*: a fazer$/ }).and(week.locator('.rt-cell:enabled')).last().click()
   await expect(week.getByRole('button', { name: /^Estudos \(exemplo\), .*: feita$/ })).toHaveCount(1)
   await week.getByRole('radio', { name: 'Mensal' }).click()
-  const month = card(/Rotina do mês/)
+  const month = card(/^Rotina/)
   await expect(month.getByRole('button', { name: /^Dia \d+: \d+ de \d+ feitas/ }).first()).toBeVisible()
   // a escolha fica guardada
   await page.reload()
-  await expect(card(/Rotina do mês/)).toBeVisible()
+  await expect(card(/^Rotina/)).toBeVisible()
 })
 
 test('paletas por tema, com busca', async ({ page }) => {

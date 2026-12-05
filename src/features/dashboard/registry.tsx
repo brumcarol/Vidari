@@ -33,7 +33,7 @@ export interface WidgetDef {
 
 export const WIDGETS: WidgetDef[] = [
   { id: 'rotina', label: 'Rotina', width: 'half', component: RoutineWidget },
-  { id: 'habitos', label: 'Hábitos de hoje', width: 'half', component: HabitsWidget },
+  { id: 'habitos', label: 'Hábitos', width: 'half', component: HabitsWidget },
   { id: 'pendencias', label: 'Pendências', width: 'half', component: () => <TaskListWidget title="Pendências" icon="list-todo" areas={['pendencias']} to="/pendencias" empty="Nenhuma pendência aberta" ornament="lattice" withFilters /> },
   { id: 'casa', label: 'Casa', width: 'third', component: CasaWidget },
   { id: 'beleza', label: 'Beleza', width: 'third', component: () => <TaskListWidget title="Beleza" icon="sparkles" areas={['beleza']} to="/pilares/beleza" empty="Nenhum cuidado pendente" ornament="blossom" limit={5} /> },
