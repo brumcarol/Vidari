@@ -316,3 +316,4 @@ Prévia aprovada: https://claude.ai/artifact/AFiKys3f7mXatiYcrmUHpQ (com os ajus
 - Hábitos: a faixa "Hoje" com um botão por hábito no lugar do anel.
 - Ouvir: pílula no canto com a capa girando como disco, nome, barrinhas e parar; painel com Tocando, Ambientes e Músicas; a página Ouvir com cartões para Música e Sons; a coluna "Tocando agora" saiu das páginas.
 - Paletas: o menu tem sempre a cor dos blocos, um tom mais escuro; o fundo da página fica com a cor própria.
+- Janelas de criar e editar no jeito novo (todas): nome grande sem caixa, linhas com símbolo, botões fixos embaixo; na pendência, “+ mais detalhes” guarda status, prioridade, Calendário e observações.

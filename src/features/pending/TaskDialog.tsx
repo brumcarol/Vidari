@@ -1,8 +1,8 @@
 import { useState } from 'react'
-import { Button, Dialog, Segmented, SelectField, TextArea, TextField } from '@/design-system/components'
+import { Button, Dialog, MoreDetails, Segmented, SelectField, TextArea, TextField } from '@/design-system/components'
 import { useInsert, useRemove, useUpdate } from '@/data/hooks'
 import { CALENDAR_VIEWS, PRIORITY_LABELS, TASK_PRIORITIES, type CalendarView, type Task, type TaskPriority } from '@/domain/entities'
-import { PILLAR_KEYS, PILLARS, type PillarKey } from '@/domain/pillars'
+import { PILLAR_KEYS, PILLARS, pillarVar, type PillarKey } from '@/domain/pillars'
 import { STATUSES, STORED_STATUS_KEYS, type StoredStatus } from '@/domain/statuses'
 import { buildRepeat, readRepeat, REPEAT_OPTIONS, type RepeatKind } from '@/domain/tasks'
 import { nowISO } from '@/lib/id'
@@ -45,7 +45,7 @@ export function TaskDialog({
   const open = !!task || !!draft
   const title = task ? (occurrence ? `Editar só ${dm(occurrence)}` : 'Editar pendência') : 'Nova pendência'
   return (
-    <Dialog open={open} onOpenChange={onOpenChange} title={title}>
+    <Dialog open={open} onOpenChange={onOpenChange} title={title} accent={task?.pillar ? pillarVar(task.pillar) : undefined}>
       {open && <Form key={`${task?.id ?? 'novo'}-${occurrence ?? ''}`} task={task} draft={draft ?? {}} occurrence={occurrence ?? null} onDone={() => onOpenChange(false)} />}
     </Dialog>
   )
@@ -112,7 +112,7 @@ function Form({ task, draft, occurrence, onDone }: { task: Task | null; draft: T
 
   return (
     <form onSubmit={submit} className="flex flex-col gap-3">
-      <TextField label="Título" value={title} onChange={(e) => setTitle(e.target.value)} autoFocus={!task} required />
+      <TextField label="Título" value={title} onChange={(e) => setTitle(e.target.value)} autoFocus={!task} required placeholder="O que precisa ser feito?" />
       <div className="grid grid-cols-2 gap-3">
         <SelectField label="Página" value={area} onChange={(e) => setArea(e.target.value as TaskDestination)} options={AREA_OPTIONS} />
         {fixedPillar ? (
@@ -120,8 +120,6 @@ function Form({ task, draft, occurrence, onDone }: { task: Task | null; draft: T
         ) : (
           <SelectField label="Pilar" value={pillar} onChange={(e) => setPillar(e.target.value)} options={PILLAR_OPTIONS} />
         )}
-        <SelectField label="Status" value={status} onChange={(e) => setStatus(e.target.value as StoredStatus)} options={STATUS_OPTIONS} />
-        <SelectField label="Prioridade" value={priority} onChange={(e) => setPriority(e.target.value)} options={PRIORITY_OPTIONS} />
       </div>
       {!occurrence && (
         <div className="field">
@@ -152,10 +150,14 @@ function Form({ task, draft, occurrence, onDone }: { task: Task | null; draft: T
           )}
           {!occurrence && repeat === 'semanal' && <WeekdayPicker value={weekdays} onChange={setWeekdays} label="Em quais dias" hint="Sem nenhum marcado, repete no mesmo dia da semana do prazo." />}
           {!occurrence && repeat !== 'nao' && <p className="m-0 text-xs text-muted">Cada repetição tem o seu próprio check: marcar hoje não marca a próxima.</p>}
-          <CalendarViewsPicker value={views} onChange={setViews} recurrence={noDeadline ? null : buildRepeat(repeat, repeat === 'semanal' ? weekdays : [])} />
         </>
       )}
-      <TextArea label="Observações" value={notes} onChange={(e) => setNotes(e.target.value)} />
+      <MoreDetails summary="status, prioridade, Calendário, observações" filled={!!task && (status !== 'pendente' || !!priority || !!task.notes)}>
+        <SelectField label="Status" value={status} onChange={(e) => setStatus(e.target.value as StoredStatus)} options={STATUS_OPTIONS} />
+        <SelectField label="Prioridade" value={priority} onChange={(e) => setPriority(e.target.value)} options={PRIORITY_OPTIONS} />
+        {!noDeadline && <CalendarViewsPicker value={views} onChange={setViews} recurrence={buildRepeat(repeat, repeat === 'semanal' ? weekdays : [])} />}
+        <TextArea label="Observações" value={notes} onChange={(e) => setNotes(e.target.value)} />
+      </MoreDetails>
       {error && (
         <p role="alert" className="m-0 text-sm text-[color:var(--v-status-atrasado)]">
           {error}

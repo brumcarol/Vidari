@@ -26,6 +26,7 @@ export const GENERAL_TOPICS: GuideTopic[] = [
     title: 'Personalizar a aparência',
     body: [
       'Letras: os títulos e o texto usam a mesma letra (Manrope), redonda e fácil de ler. Dá para trocar a dos títulos em Aparência › Letras. Datas aparecem como 03/12 ou qui 03/12 (e o ano só quando não é o ano de agora), e os números não ficam em negrito.',
+      'Janelas de criar e editar: o nome fica grande no topo, sem caixa; cada informação é uma linha com símbolo (Página, Pilar, Data, Horário, Repetir…); o que é pouco usado fica em “+ mais detalhes”; Cancelar e Salvar ficam fixos embaixo. Quando a coisa tem pilar, a faixa de cima fica na cor dele.',
       'Filtros e abas (Todas, Hoje, Semana…) são ovais por inteiro; ao trocar, a cor desliza de um para o outro.',
       'Cores: em todas as paletas, o menu tem a cor dos blocos, um tom mais escuro, e o fundo da página tem a cor própria da paleta.',
       'Em Configurações › Aparência, as abas do lado (no celular, em cima) separam tudo em partes: Tema e paletas, Cores, Letras, Menu e blocos, Símbolos e enfeites e Página por página. Abre sempre em Tema e paletas.',

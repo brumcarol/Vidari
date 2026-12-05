@@ -274,6 +274,7 @@ Datas: só pelos ajudantes de `src/lib/format.ts` (`dayMonth`, `dateShort`, `dat
 Filtros: `useSlidingPill` mede a opção ativa (`aria-checked`/`aria-selected`/`aria-pressed`) e move um `.seg-pill` atrás dela; usado no `Segmented` e no `ViewTabs`.
 Música: as abas do painel são `tocando | ambientes | musicas` (store versão 3, com migração das antigas); `usePlaying` devolve a capa (a do álbum para uma faixa).
 Menu: `--v-menu` não vem mais da paleta; o motor calcula `menuColor(card.bg, ink, escuro)` (5% do texto no claro, 12% de preto no escuro), então vale para todas as paletas, inclusive as já salvas e as criadas por ela. O campo "Fundo do menu" saiu da Aparência.
+Janelas: o jeito novo é só CSS sobre os campos de sempre (`.dialog-content .field` vira linha em grade, `fieldIcon(label)` escolhe o símbolo pelo nome do campo, "Nome"/"Título" ganham `is-title`, a última linha de botões do form fica `sticky`), então vale para toda janela atual e futura. `MoreDetails` (details/summary) abre sozinho quando já tem algo preenchido.
 
 ## Pedidos anotados para depois
 - Espiritualidade: escolher uma cor para cada fase da Lua (nova, crescente, cheia, minguante), usada no Calendário e no mini calendário do Dashboard.
