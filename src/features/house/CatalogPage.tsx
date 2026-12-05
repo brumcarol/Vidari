@@ -20,11 +20,13 @@ const COLUMNS: { freq: RoutineFrequency; label: string }[] = [
   { freq: 'semanal', label: 'Toda semana' },
   { freq: 'mensal', label: 'Todo mês' },
 ]
-const IDS = ['frequency', 'rooms', 'table', 'cards'] as const
+const IDS = ['rooms', 'frequency', 'table', 'cards'] as const
 type CView = (typeof IDS)[number] | AnyView
 const OPTIONS = allViewOptions(IDS)
 const isOwn = (v: CView) => (IDS as readonly string[]).includes(v)
-const DEFAULTS: CView[] = ['frequency', 'rooms', 'table', 'cards']
+/** Abrem só Por cômodo e Por frequência; as outras ela liga em “Visualizações” se quiser. */
+const DEFAULTS: CView[] = ['rooms', 'frequency']
+const FREQ_COLOR: Record<RoutineFrequency, string> = { diario: 'var(--v-brand)', semanal: 'var(--v-strong)', mensal: 'var(--v-muted)' }
 const FREQ_LABEL = Object.fromEntries(COLUMNS.map((c) => [c.freq, c.label])) as Record<RoutineFrequency, string>
 const ALL = '__todos'
 const NONE = '__sem'
@@ -40,7 +42,7 @@ export function CatalogPage() {
   const [draft, setDraft] = useState<HouseTaskDraft | null>(null)
   const views = usePageViews('casa-catalogo', 'house', OPTIONS, DEFAULTS)
   const [picked, setPicked] = useState<CView | null>(null)
-  const view: CView = picked && views.enabled.includes(picked) ? picked : (views.enabled[0] ?? 'frequency')
+  const view: CView = picked && views.enabled.includes(picked) ? picked : (views.enabled[0] ?? 'rooms')
   const viewData = useHouseViewData()
   const today = todayISO()
 
@@ -105,19 +107,21 @@ export function CatalogPage() {
               {COLUMNS.map((c) => {
                 const items = shown.filter((t) => t.frequency === c.freq)
                 return (
-                  <section key={c.freq} className="card flex min-w-0 flex-col gap-2" aria-label={c.label}>
-                    <div className="flex items-center gap-2">
-                      <h2 className="group-label m-0">{c.label}</h2>
-                      <span className="text-xs text-muted">{items.length}</span>
+                  <section key={c.freq} className="card room-block" aria-label={c.label} style={{ '--c': FREQ_COLOR[c.freq] } as React.CSSProperties}>
+                    <div className="room-block-head">
+                      <h2 className="m-0">{c.label}</h2>
+                      <span className="room-block-n">{items.length}</span>
                       <button type="button" className="icon-btn icon-btn-sm ml-auto" aria-label={`Nova tarefa de ${c.label.toLowerCase()}`} onClick={() => setDraft({ roomId: draftRoom, frequency: c.freq })}>
                         <Plus className="h-4 w-4" />
                       </button>
                     </div>
-                    {items.length === 0 ? (
-                      <p className="m-0 text-sm text-muted">Nada aqui ainda.</p>
-                    ) : (
-                      items.map((t) => <TaskCard key={t.id} task={t} house={house} showRoom={pick === ALL} onOpen={() => setEditing(t)} />)
-                    )}
+                    <div className="room-block-body">
+                      {items.length === 0 ? (
+                        <p className="m-0 text-sm text-muted">Nada aqui ainda.</p>
+                      ) : (
+                        items.map((t) => <TaskCard key={t.id} task={t} house={house} showRoom={pick === ALL} onOpen={() => setEditing(t)} />)
+                      )}
+                    </div>
                   </section>
                 )
               })}
@@ -125,16 +129,16 @@ export function CatalogPage() {
             )}
             {view === 'rooms' && (
               <div className="house-cols">
-                {[...house.rooms.filter((r) => pick === ALL || pick === r.id).map((r) => ({ id: r.id as string | null, label: roomLabel(r), items: shown.filter((t) => t.roomId === r.id) })), ...((pick === ALL || pick === NONE) && orphans.length ? [{ id: null, label: 'Sem cômodo', items: orphans }] : [])].map((g) => (
-                  <section key={g.id ?? NONE} className="card flex min-w-0 flex-col gap-2" aria-label={g.label}>
-                    <div className="flex items-center gap-2">
-                      <h2 className="group-label m-0">{g.label}</h2>
-                      <span className="text-xs text-muted">{g.items.length}</span>
+                {[...house.rooms.filter((r) => pick === ALL || pick === r.id).map((r) => ({ id: r.id as string | null, label: roomLabel(r), color: r.color, items: shown.filter((t) => t.roomId === r.id) })), ...((pick === ALL || pick === NONE) && orphans.length ? [{ id: null, label: 'Sem cômodo', color: null, items: orphans }] : [])].map((g) => (
+                  <section key={g.id ?? NONE} className="card room-block" aria-label={g.label} style={{ '--c': g.color ?? 'var(--v-muted)' } as React.CSSProperties}>
+                    <div className="room-block-head">
+                      <h2 className="m-0">{g.label}</h2>
+                      <span className="room-block-n">{g.items.length}</span>
                       <button type="button" className="icon-btn icon-btn-sm ml-auto" aria-label={`Nova tarefa em ${g.label}`} onClick={() => setDraft({ roomId: g.id })}>
                         <Plus className="h-4 w-4" />
                       </button>
                     </div>
-                    {g.items.length === 0 ? <p className="m-0 text-sm text-muted">Nada aqui ainda.</p> : g.items.map((t) => <TaskCard key={t.id} task={t} house={house} showRoom={false} showFreq onOpen={() => setEditing(t)} />)}
+                    <div className="room-block-body">{g.items.length === 0 ? <p className="m-0 text-sm text-muted">Nada aqui ainda.</p> : g.items.map((t) => <TaskCard key={t.id} task={t} house={house} showRoom={false} showFreq onOpen={() => setEditing(t)} />)}</div>
                   </section>
                 ))}
               </div>

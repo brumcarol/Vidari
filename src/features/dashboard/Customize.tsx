@@ -125,13 +125,7 @@ function BlocksTab({ dash, counters, counterIds }: { dash: DashState; counters: 
           </section>
         )
       })}
-      <section className="cz-sec" aria-label="Coisas marcadas como feitas">
-        <h3>Coisas marcadas como feitas</h3>
-        <div className="filter-seg">
-          <Segmented<'somem' | 'riscadas'> label="Coisas marcadas como feitas" value={prefs.doneMode} onChange={(doneMode) => dash.change({ doneMode })} options={[{ value: 'somem', label: 'Somem' }, { value: 'riscadas', label: 'Ficam riscadas' }]} />
-        </div>
-      </section>
-      <p className="m-0 mt-3 text-xs text-muted">Toda página nova entra nesta lista sozinha. O ⋯ de cada bloco (com o lápis ligado) muda o jeito, a cor do fundo e recolhe.</p>
+      <p className="m-0 mt-3 text-xs text-muted">Toda página nova entra nesta lista sozinha. O que você marca como feito some da página principal. O ⋯ de cada bloco (com o lápis ligado) muda o jeito, a cor do fundo e recolhe.</p>
     </>
   )
 }

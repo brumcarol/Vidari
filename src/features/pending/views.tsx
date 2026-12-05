@@ -6,7 +6,7 @@ import { monthEndOf, monthStartOf } from '@/domain/habits'
 import { PILLAR_KEYS, PILLARS, type PillarKey } from '@/domain/pillars'
 import { effectiveStatus, STATUSES, STORED_STATUS_KEYS, statusVar, type StoredStatus } from '@/domain/statuses'
 import { AREA_LABELS, describeRepeat, priorityRank, taskDoneOn, taskOccursOn, type PendingEntry, type PendingGroup } from '@/domain/tasks'
-import { addDaysISO, weekdayOfISO } from '@/lib/format'
+import { addDaysISO, weekdayOfISO, dateWithWeekday } from '@/lib/format'
 import { cn } from '@/lib/cn'
 import { capitalize, monthFmt, noon, pillarStyle } from '../calendar/shared'
 import { TaskChips } from '../common/EditChips'
@@ -26,8 +26,7 @@ export interface PendingViewProps {
   setOptions: (patch: Record<string, unknown>) => void
 }
 
-const dateFmt = new Intl.DateTimeFormat('pt-BR', { day: '2-digit', month: '2-digit', timeZone: 'UTC' })
-export const shortDate = (iso: string) => dateFmt.format(noon(iso))
+export const shortDate = (iso: string) => dateWithWeekday(iso)
 
 const PRIORITY_ICON = { alta: ArrowUp, media: Equal, baixa: ArrowDown } as const
 export function PriorityBadge({ priority }: { priority?: TaskPriority | null }) {

@@ -11,7 +11,7 @@ import type { HouseTask } from '@/domain/entities'
 import { monthEndOf, monthStartOf, weekStartOf } from '@/domain/habits'
 import { describeWhen, houseItemsOn, houseLate, lateLabel, periodOfTask, roomLabel, type HouseDayItem } from '@/domain/house'
 import { durationLabel } from '@/domain/calendar'
-import { addDaysISO, todayISO, weekdayOfISO } from '@/lib/format'
+import { addDaysISO, todayISO, weekdayOfISO, dateShort } from '@/lib/format'
 import { cn } from '@/lib/cn'
 import { PageHeader } from '../common/PageHeader'
 import { capitalize, longDayFmt, monthFmt, noon, WEEKDAY_NAMES } from '../calendar/shared'
@@ -24,8 +24,7 @@ type RView = (typeof IDS)[number] | AnyView
 const OPTIONS = allViewOptions(IDS, { chain: 'dias seguidos de cada tarefa', list: 'os próximos 30 dias' })
 const OWN_DRAWN: readonly string[] = ['day', 'week', 'month']
 const DEFAULTS: RView[] = ['day', 'week', 'month']
-const rangeFmt = new Intl.DateTimeFormat('pt-BR', { day: 'numeric', month: 'short', timeZone: 'UTC' })
-const short = (iso: string) => rangeFmt.format(noon(iso)).replace('.', '')
+const short = (iso: string) => dateShort(iso)
 
 /** Rotina da casa: as tarefas do Catálogo que estão na rotina, com check. Também aparecem no Calendário geral. */
 export function HouseRoutinePage() {

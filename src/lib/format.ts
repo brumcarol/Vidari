@@ -16,16 +16,11 @@ const longDateFmt = new Intl.DateTimeFormat(LOCALE.language, {
   month: 'long',
   timeZone: LOCALE.timeZone,
 })
-const shortDateFmt = new Intl.DateTimeFormat(LOCALE.language, {
-  day: '2-digit',
-  month: 'short',
-  timeZone: LOCALE.timeZone,
-})
 
 export const formatCurrency = (value: number) => currencyFmt.format(value)
 export const formatTime = (d: Date) => timeFmt.format(d)
 export const formatLongDate = (d: Date) => longDateFmt.format(d)
-export const formatShortDate = (d: Date) => shortDateFmt.format(d).replace('.', '')
+export const formatShortDate = (d: Date) => dateWithWeekday(toISODateInTZ(d))
 
 /** Data de hoje (AAAA-MM-DD) no fuso de Brasília, independente do fuso do dispositivo. */
 export function todayISO(now: Date = new Date()): string {
@@ -68,5 +63,26 @@ export function greeting(now: Date = new Date()): string {
   return 'Boa noite'
 }
 
-/** "2026-12-03" → "3/12" */
-export const dayMonth = (iso: string) => `${Number(iso.slice(8))}/${Number(iso.slice(5, 7))}`
+/** "2026-12-03" → "03/12" */
+export const dayMonth = (iso: string) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}`
+
+const WEEKDAY_SHORT = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb']
+/** "03/12"; com o ano ("14/01/2027") quando não é o ano de hoje. */
+export const dateShort = (iso: string, today: string = todayISO()) => (iso.slice(0, 4) === today.slice(0, 4) ? dayMonth(iso) : `${dayMonth(iso)}/${iso.slice(0, 4)}`)
+/** "qui 03/12" (e o ano quando não é o de hoje). */
+export const dateWithWeekday = (iso: string, today: string = todayISO()) => `${WEEKDAY_SHORT[weekdayOfISO(iso)]} ${dateShort(iso, today)}`
+/** Perto de hoje, em palavras: hoje, amanhã, ontem, em 3 dias, há 2 dias (até 6 dias); longe, null. */
+export function relativeDay(iso: string, today: string = todayISO()): string | null {
+  const n = Math.round((Date.parse(iso + 'T12:00:00Z') - Date.parse(today + 'T12:00:00Z')) / 86400000)
+  if (n === 0) return 'hoje'
+  if (n === 1) return 'amanhã'
+  if (n === -1) return 'ontem'
+  if (n > 1 && n <= 6) return `em ${n} dias`
+  if (n < -1 && n >= -6) return `há ${-n} dias`
+  return null
+}
+/** "sex 11/12 · em 6 dias" (o "em… dias" só perto de hoje). */
+export const dateFriendly = (iso: string, today: string = todayISO()) => {
+  const r = relativeDay(iso, today)
+  return r ? `${dateWithWeekday(iso, today)} · ${r}` : dateWithWeekday(iso, today)
+}

@@ -35,6 +35,9 @@ export function tokensToStyle(values: TokenValues): { vars: Record<string, strin
     vars['--font-hero'] = display.stack
     if (display.script) vars['--font-display'] = fontById('cormorant').stack
   }
+  // a Cormorant (e outras serifadas) são pequenas para o tamanho; as sem serifa aparecem maiores, então os títulos encolhem um pouco
+  const shown = fontById(values['font.display'] ?? DEFAULT_TOKENS['font.display']!)
+  vars['--dz'] = shown.kind === 'sans' ? '0.8' : '1'
   return { vars, data }
 }
 

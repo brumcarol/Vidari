@@ -1,7 +1,7 @@
 import { noon } from '../calendar/shared'
+import { dateShort, dateWithWeekday } from '@/lib/format'
 
-const rangeFmt = new Intl.DateTimeFormat('pt-BR', { day: 'numeric', month: 'short', timeZone: 'UTC' })
-export const shortDay = (iso: string) => rangeFmt.format(noon(iso)).replace('.', '')
+export const shortDay = (iso: string) => dateShort(iso)
 export const rangeLabel = (start: string, end: string) => `${shortDay(start)} a ${shortDay(end)}`
 
 const agendaFmt = new Intl.DateTimeFormat('pt-BR', { weekday: 'short', day: 'numeric', timeZone: 'UTC' })
@@ -11,10 +11,9 @@ export const agendaDay = (iso: string) => {
   return s.charAt(0).toUpperCase() + s.slice(1)
 }
 
-const fullFmt = new Intl.DateTimeFormat('pt-BR', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' })
-/** "Ter, 8 de dez" */
+/** "Ter 08/12" */
 export const dayWithMonth = (iso: string) => {
-  const s = fullFmt.format(noon(iso)).replace(/\./g, '')
+  const s = dateWithWeekday(iso)
   return s.charAt(0).toUpperCase() + s.slice(1)
 }
 

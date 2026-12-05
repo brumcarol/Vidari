@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import type { Habit, HabitFrequency, HabitLog } from '@/domain/entities'
 import { completion, doneDates, frequencyOf, monthStartOf, streakOf, weekStartOf } from '@/domain/habits'
-import { addDaysISO } from '@/lib/format'
+import { addDaysISO, dayMonth } from '@/lib/format'
 import { PILLAR_KEYS, PILLARS, type PillarKey } from '@/domain/pillars'
 import { cn } from '@/lib/cn'
 import { pillarStyle } from '../calendar/shared'
@@ -19,7 +19,6 @@ const FREQS: { value: HabitFrequency | 'todos'; label: string }[] = [
   { value: 'semanal', label: 'Semanais' },
   { value: 'mensal', label: 'Mensais' },
 ]
-const weekFmt = new Intl.DateTimeFormat('pt-BR', { day: 'numeric', month: 'numeric', timeZone: 'UTC' })
 const pct = (d: number, e: number) => (e ? Math.round((d / e) * 100) : null)
 
 /** Evolução: quanto de cada hábito foi feito, sequências e a tendência semana a semana. */
@@ -65,7 +64,7 @@ export function ProgressView({ habits, logs, today }: { habits: Habit[]; logs: H
         byPillar.set(k, (byPillar.get(k) ?? 0) + Math.min(c.done, c.expected))
       }
       const v = pct(d, e)
-      const label = weekFmt.format(new Date(ws + 'T12:00:00Z'))
+      const label = dayMonth(ws)
       // a barra é dividida na cor do pilar de cada hábito feito
       const order: (PillarKey | null)[] = [...PILLAR_KEYS, null]
       const raw = order.filter((k) => byPillar.get(k)).map((k) => ({ pillar: k, n: byPillar.get(k)! }))

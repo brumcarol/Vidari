@@ -31,11 +31,17 @@ type Drag = { kind: 'move'; id: string } | { kind: 'size'; id: string; axis: 'x'
 
 /** A grade da página principal. Com `editing`, cada bloco ganha a alça de mover, as bordas de aumentar e o ⋯. */
 export function DashGrid({ dash, editing, counters }: { dash: DashState; editing: boolean; counters: Map<string, Counter> }) {
-  const { blocks, setBlocks, prefs, phone, phoneMode } = dash
+  const { blocks, setBlocks, phone, phoneMode } = dash
   const [draft, setDraft] = useState<BlockPlace[] | null>(null)
   const [options, setOptions] = useState<string | null>(null)
   const drag = useRef<Drag | null>(null)
   const grid = useRef<HTMLDivElement>(null)
+  // ao abrir, o que já estava feito some sem animar; depois, o que for marcado some com a animação
+  const [fresh, setFresh] = useState(true)
+  useEffect(() => {
+    const t = window.setTimeout(() => setFresh(false), 1500)
+    return () => window.clearTimeout(t)
+  }, [])
   const list = draft ?? blocks
   const live = useRef(list)
   live.current = list
@@ -130,7 +136,7 @@ export function DashGrid({ dash, editing, counters }: { dash: DashState; editing
 
   return (
     <>
-      <div ref={grid} className={cn('dash-grid', editing && 'is-editing', prefs.doneMode === 'somem' && 'done-vanish')}>
+      <div ref={grid} className={cn('dash-grid', editing && 'is-editing', 'done-vanish', fresh && 'is-fresh')}>
         {list.map((b, i) => (
           <Cell key={b.id} b={b} i={i} editing={editing} counters={counters} phone={phone} phoneOwn={phoneMode} onCollapse={() => dash.patchBlock(b.id, { collapsed: !b.collapsed })} onMove={startMove} onSize={startSize} onKeyMove={keyMove} onKeySize={keySize} onOptions={() => setOptions(b.id)} dragging={drag.current?.id === b.id} />
         ))}

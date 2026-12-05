@@ -1,3 +1,4 @@
+import { useSlidingPill } from './useSlidingPill'
 import { forwardRef, useId, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes, type TextareaHTMLAttributes } from 'react'
 import { cn } from '@/lib/cn'
 
@@ -45,8 +46,10 @@ export function SelectField({ label, options, className, id, ...props }: SelectH
 }
 
 export function Segmented<T extends string>({ value, options, onChange, label }: { value: T; options: { value: T; label: string }[]; onChange: (v: T) => void; label: string }) {
+  const ref = useSlidingPill<HTMLDivElement>(value)
   return (
-    <div className="segmented" role="radiogroup" aria-label={label}>
+    <div ref={ref} className="segmented has-pill" role="radiogroup" aria-label={label}>
+      <span className="seg-pill" aria-hidden />
       {options.map((o) => (
         <button key={o.value} type="button" role="radio" aria-checked={value === o.value} onClick={() => onChange(o.value)}>
           {o.label}

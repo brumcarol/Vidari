@@ -38,7 +38,7 @@ const num = (s: string) => {
 }
 const show = (n: number | null | undefined) => (n == null ? '' : String(n).replace('.', ','))
 
-/** Mini página da meta: por que, como mede, prazo, marcos, reflexões e os projetos ligados. */
+/** Mini página da meta: por que, como mede, prazo, pontos de checagem, reflexões e os projetos ligados. */
 export function GoalDialog({ goal, creating, src, projects, onOpenChange, onOpenProject, onNewProject }: { goal: Goal | null; creating: boolean; src: GoalSources; projects: Project[]; onOpenChange: (o: boolean) => void; onOpenProject: (p: Project) => void; onNewProject: (goalId: string) => void }) {
   const open = !!goal || creating
   return (
@@ -169,19 +169,20 @@ function Form({ goal, src, projects, onDone, onOpenProject, onNewProject }: { go
       </div>
 
       <fieldset className="m-0 flex flex-col gap-1.5 border-0 p-0">
-        <legend className="field-label mb-1">Marcos</legend>
+        <legend className="field-label mb-1">Pontos de checagem</legend>
+        <p className="m-0 text-xs text-muted">Pontos no meio do caminho para comemorar (ex.: meta de 12 livros, um ponto no 6 chamado “metade”).</p>
         {milestones.map((ms, i) => (
           <div key={ms.id} className="flex items-center gap-2">
-            <input className="input w-24" inputMode="decimal" aria-label={`Valor do marco ${i + 1}`} value={show(ms.value)} onChange={(e) => setMilestones(milestones.map((x) => (x.id === ms.id ? { ...x, value: num(e.target.value) ?? NaN } : x)))} />
-            <input className="input flex-1" aria-label={`Nome do marco ${i + 1}`} placeholder="ex.: metade do caminho" value={ms.label} maxLength={200} onChange={(e) => setMilestones(milestones.map((x) => (x.id === ms.id ? { ...x, label: e.target.value } : x)))} />
+            <input className="input w-24" inputMode="decimal" aria-label={`Valor do ponto de checagem ${i + 1}`} value={show(ms.value)} onChange={(e) => setMilestones(milestones.map((x) => (x.id === ms.id ? { ...x, value: num(e.target.value) ?? NaN } : x)))} />
+            <input className="input flex-1" aria-label={`Nome do ponto de checagem ${i + 1}`} placeholder="ex.: metade do caminho" value={ms.label} maxLength={200} onChange={(e) => setMilestones(milestones.map((x) => (x.id === ms.id ? { ...x, label: e.target.value } : x)))} />
             {preview?.current != null && Number.isFinite(ms.value) && preview.current >= ms.value && <span className="tag">feito</span>}
-            <button type="button" className="icon-btn" aria-label={`Tirar o marco ${i + 1}`} onClick={() => setMilestones(milestones.filter((x) => x.id !== ms.id))}>
+            <button type="button" className="icon-btn" aria-label={`Tirar o ponto de checagem ${i + 1}`} onClick={() => setMilestones(milestones.filter((x) => x.id !== ms.id))}>
               <X className="h-4 w-4" />
             </button>
           </div>
         ))}
         <Button variant="ghost" size="sm" className="self-start" onClick={() => setMilestones([...milestones, { id: newId().slice(0, 8), label: '', value: NaN }])}>
-          <Plus /> Marco
+          <Plus /> Ponto de checagem
         </Button>
       </fieldset>
 

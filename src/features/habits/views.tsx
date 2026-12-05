@@ -3,7 +3,7 @@ import { Check, ChevronLeft, ChevronRight, Plus } from 'lucide-react'
 import type { Habit, HabitFrequency, HabitLog } from '@/domain/entities'
 import { completion, countDone, describeHabit, doneDates, frequencyOf, habitDueOn, isFlexible, monthEndOf, monthStartOf, periodOf, streakLabel, streakOf, targetOf, weekStartOf, daysBetween } from '@/domain/habits'
 import { PILLAR_KEYS, PILLARS, pillarVar, type PillarKey } from '@/domain/pillars'
-import { addDaysISO } from '@/lib/format'
+import { addDaysISO, dateShort } from '@/lib/format'
 import { cn } from '@/lib/cn'
 import { capitalize, longDayFmt, monthFmt, noon, pillarStyle } from '../calendar/shared'
 import { HabitChips } from '../common/EditChips'
@@ -27,8 +27,7 @@ const GROUPS: { f: HabitFrequency; label: string }[] = [
 ]
 const LETTERS = ['D', 'S', 'T', 'Q', 'Q', 'S', 'S']
 const WD = ['domingo', 'segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado']
-const shortFmt = new Intl.DateTimeFormat('pt-BR', { day: 'numeric', month: 'short', timeZone: 'UTC' })
-const short = (iso: string) => shortFmt.format(noon(iso)).replace('.', '')
+const short = (iso: string) => dateShort(iso)
 
 function useDone(logs: HabitLog[], habits: Habit[]) {
   return useMemo(() => new Map(habits.map((h) => [h.id, doneDates(logs, h.id)])), [logs, habits])

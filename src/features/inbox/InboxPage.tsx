@@ -8,7 +8,7 @@ import { Button, Card, Checkbox, Dialog, EmptyState, Segmented, SelectField, Tex
 import { toast } from '@/design-system/components/Toaster'
 import type { Task } from '@/domain/entities'
 import { isOpen } from '@/domain/hooks'
-import { addDaysISO, todayISO } from '@/lib/format'
+import { addDaysISO, todayISO, dateShort } from '@/lib/format'
 import { nowISO } from '@/lib/id'
 import { cn } from '@/lib/cn'
 import { InboxChipsContext, PillarChip } from '../common/EditChips'
@@ -22,7 +22,6 @@ import { OrganizeDialog } from './OrganizeDialog'
 import { capturedOn, DESTINATIONS, destinationLabel, filterInbox, INBOX_FILTERS, isInboxItem, isStale, taskPatch, type InboxFilter, type TaskDestination } from './inbox'
 
 const timeFmt = new Intl.DateTimeFormat(LOCALE.language, { hour: '2-digit', minute: '2-digit', hourCycle: LOCALE.hourCycle, timeZone: LOCALE.timeZone })
-const dayFmt = new Intl.DateTimeFormat(LOCALE.language, { day: 'numeric', month: 'short', timeZone: 'UTC' })
 const daysBetween = (a: string, b: string) => Math.round((Date.parse(b) - Date.parse(a)) / 86400000)
 
 function capturedLabel(t: Task, today: string) {
@@ -30,7 +29,7 @@ function capturedLabel(t: Task, today: string) {
   const time = timeFmt.format(new Date(t.createdAt))
   if (day === today) return `Registrado hoje às ${time}`
   if (day === addDaysISO(today, -1)) return `Registrado ontem às ${time}`
-  return `Registrado em ${dayFmt.format(new Date(day + 'T12:00:00Z')).replace('.', '')} às ${time}`
+  return `Registrado em ${dateShort(day)} às ${time}`
 }
 
 const IDS = ['list', 'cards', 'table', 'kanban'] as const

@@ -5,6 +5,7 @@ import { useCollection } from '@/data/hooks'
 import { enqueue } from '@/data/write-queue'
 import { newId, nowISO } from '@/lib/id'
 import { cn } from '@/lib/cn'
+import { useSlidingPill } from '@/design-system/components/useSlidingPill'
 import { toast } from '@/design-system/components/Toaster'
 import type { SavedView, ViewTypeId } from '@/views/types'
 import { emptyConfig } from '@/views/types'
@@ -76,8 +77,10 @@ export function usePageViews<Id extends ViewTypeId>(pageKey: string, source: str
 
 /** Abas com as visualizações ligadas. */
 export function ViewTabs<Id extends string>({ options, enabled, value, onChange, label }: { options: ViewOption[]; enabled: Id[]; value: Id; onChange: (v: Id) => void; label: string }) {
+  const ref = useSlidingPill<HTMLDivElement>(value)
   return (
-    <div className="view-tabs" role="tablist" aria-label={label}>
+    <div ref={ref} className="view-tabs has-pill" role="tablist" aria-label={label}>
+      <span className="seg-pill" aria-hidden />
       {options
         .filter((o) => enabled.includes(o.id as Id))
         .map((o) => {
