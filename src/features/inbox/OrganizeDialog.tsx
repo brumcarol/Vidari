@@ -8,8 +8,9 @@ import { isOpen } from '@/domain/hooks'
 import { PILLAR_KEYS, PILLARS, type PillarKey } from '@/domain/pillars'
 import { todayISO } from '@/lib/format'
 import { nowISO } from '@/lib/id'
-import { DESTINATIONS, destinationLabel, taskPatch, type TaskDestination } from './inbox'
+import { DESTINATIONS, destinationLabel, ORIGIN_KEY, taskPatch, type TaskDestination } from './inbox'
 import { CalendarViewsPicker } from '../common/CalendarViewsPicker'
+import { usePreference } from '../prefs/usePreference'
 
 type Kind = 'tarefa' | 'compromisso'
 const PILLAR_OPTIONS = [{ value: '', label: 'Sem pilar' }, ...PILLAR_KEYS.map((k) => ({ value: k, label: PILLARS[k].name }))]
@@ -30,6 +31,7 @@ export function OrganizeDialog({ item, onOpenChange }: { item: Task | null; onOp
 function Form({ item, onDone }: { item: Task; onDone: () => void }) {
   const updateTask = useUpdate('tasks')
   const insertEvent = useInsert('events')
+  const origins = usePreference<Record<string, string>>(ORIGIN_KEY, {})
   const projectsData = useCollection('projects').data
   const projects = useMemo(() => (projectsData ?? []).filter(isOpen).sort((a, b) => a.title.localeCompare(b.title, 'pt-BR')), [projectsData])
 
@@ -68,6 +70,7 @@ function Form({ item, onDone }: { item: Task; onDone: () => void }) {
       if (date && !/^\d{4}-\d{2}-\d{2}$/.test(date)) return setError('Informe uma data válida.')
       const patch = taskPatch({ destination, title: t, notes: n, pillar: p, dueDate: date || null, dueTime: HHMM.test(time) ? time : null, projectId: projectId || null })
       updateTask.mutate({ id: item.id, patch })
+      origins.save({ [item.id]: todayISO() })
       const where = destination === 'projetos' ? `o projeto “${projects.find((x) => x.id === projectId)?.title ?? ''}”` : destinationLabel(destination)
       toast({ message: `Movido para ${where}.`, action: { label: 'Desfazer', onClick: () => updateTask.mutate({ id: item.id, patch: before }) } })
     } else {

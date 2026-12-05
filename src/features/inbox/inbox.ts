@@ -19,6 +19,9 @@ export const INBOX_FILTERS: { value: InboxFilter; label: string }[] = [
 export const STALE_DAYS = 7
 
 /** Data (no fuso da usuária) em que o item foi registrado. */
+/** Preferência que guarda as tarefas que saíram da Caixa de entrada: id da tarefa → dia em que foi organizada. */
+export const ORIGIN_KEY = 'origem-tarefas'
+
 export const capturedOn = (t: Pick<Task, 'createdAt'>) => toISODateInTZ(new Date(t.createdAt))
 
 export const isStale = (t: Pick<Task, 'createdAt'>, today: string) => capturedOn(t) < addDaysISO(today, -STALE_DAYS)

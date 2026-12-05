@@ -62,6 +62,9 @@ function Writer({ target, onClose }: { target: WriterTarget; onClose: () => void
   const steps = stepsFor(type)
   const last = step === steps.length - 1
   const cur = steps[step]!
+  const hasAnswer = (q: { id: string; type: string }) => (q.type === 'feelings' ? draft.feelings.length > 0 : q.type === 'rating' ? !!draft.rating : q.type === 'aspects' ? Object.keys(draft.aspects).length > 0 : q.type === 'links' ? draft.links.some((l) => (l.questionId ?? 'me_lembra') === q.id) : !!draft.answers[q.id]?.trim())
+  const stepFilled = (st: (typeof steps)[number]) => st.questions.some(hasAnswer)
+  const pct = Math.round((steps.filter(stepFilled).length / steps.length) * 100)
   const feelingsList = type === 'lugar' ? PLACE_FEELINGS : FEELINGS
 
   const persist = (d: Draft, status: Review['status'] = statusRef.current) => {
@@ -152,24 +155,38 @@ function Writer({ target, onClose }: { target: WriterTarget; onClose: () => void
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center gap-3">
         <Poster src={target.poster} title={target.label} className="poster-sm" />
-        <div className="min-w-0 flex-1 text-sm text-muted">
+        <div className="min-w-0 flex-1 basis-48 text-sm text-muted">
           {existing?.status === 'feita' ? 'Avaliação pronta: você pode mudar o que quiser.' : 'Responda o que quiser e pule o resto. Fica salvo sozinho, dá para parar e continuar depois.'}
         </div>
         <WritingStyleToggle reviews value={style} onChange={setStyle} />
       </div>
-      <div className="flex flex-col gap-1">
-        <ol className="step-bars" aria-label="Etapas">
-          {steps.map((s, i) => (
-            <li key={s.key}>
-              <button type="button" className={cn('step-bar', i === step && 'is-on', i < step && 'is-done')} aria-current={i === step ? 'step' : undefined} aria-label={`Etapa ${i + 1}: ${s.label}`} title={s.label} onClick={() => go(i)} />
-            </li>
-          ))}
-        </ol>
-        <span className="text-xs text-muted">
-          Etapa {step + 1} de {steps.length} · <b className="text-ink">{cur.label}</b>
-        </span>
-      </div>
-
+      <div className="writer-grid">
+        <nav className="writer-rail" aria-label="Etapas">
+          <div className="writer-rail-head">
+            <span>
+              Etapa {step + 1} de {steps.length} · <b className="text-ink">{cur.label}</b>
+            </span>
+            <span className="writer-rail-bar" role="progressbar" aria-label="Quanto já foi respondido" aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct}>
+              <i style={{ width: `${pct}%` }} />
+            </span>
+          </div>
+          <ol className="writer-rail-list">
+            {steps.map((s, i) => {
+              const filled = stepFilled(s)
+              return (
+                <li key={s.key}>
+                  <button type="button" className={cn('writer-rail-step', i === step && 'is-on', filled && 'is-done')} aria-current={i === step ? 'step' : undefined} aria-label={`Etapa ${i + 1}: ${s.label}`} onClick={() => go(i)}>
+                    <span className="n" aria-hidden>
+                      {filled && i !== step ? '✓' : i + 1}
+                    </span>
+                    <span className="l">{s.label}</span>
+                  </button>
+                </li>
+              )
+            })}
+          </ol>
+        </nav>
+        <div className="writer-main">
       <WritingArea style={style} label={cur.label}>
         {visible.map((q) => (
           <QuestionBox key={q.id} q={q} kicker={`${cur.label} · ${numberOf.get(q.id)}`} draft={draft} type={type} feelingsList={feelingsList} tools={tools(q.id, q.label, q.type !== 'rating')} extra={lembra(q.id)} onAnswer={answer} onChange={change} onPick={() => setPicking(q.id)} />
@@ -235,6 +252,8 @@ function Writer({ target, onClose }: { target: WriterTarget; onClose: () => void
           </button>
         )}
       </WritingArea>
+        </div>
+      </div>
 
       <div className="flex flex-wrap items-center gap-2">
         <span className="mr-auto text-xs text-muted" aria-live="polite">

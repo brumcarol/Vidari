@@ -3,13 +3,13 @@ import { Pencil } from 'lucide-react'
 import { Button, Dialog, TextArea, TextField } from '@/design-system/components'
 import { useCollection, useRemove, useUpdate } from '@/data/hooks'
 import type { Franchise, Title } from '@/domain/entities'
-import { answeredList } from '@/domain/review-questions'
+import { genreHue } from '@/domain/genres'
 import { byFranchiseOrder, findReview } from '@/domain/watch'
 import { Poster, Stars } from './parts'
 import { ReviewWriter, type WriterTarget } from './ReviewWriter'
 import { StatusTag } from './StatusTag'
-import { WriteQ, WritingArea, WritingStyleToggle } from '../reviews/WritingBox'
-import { useWritingStyle } from '../reviews/writing'
+import { ReviewView } from './ReviewView'
+import { ItemBody, ItemHero, ItemPage, Panel, Props } from '../item/ItemShell'
 
 /** A página da franquia (série de filmes): a ordem dos filmes, a review de cada um e a review geral. */
 export function FranchisePage({ franchise, onBack, onOpen }: { franchise: Franchise; onBack: () => void; onOpen: (t: Title) => void }) {
@@ -19,83 +19,86 @@ export function FranchisePage({ franchise, onBack, onOpen }: { franchise: Franch
   const [editing, setEditing] = useState(false)
   const films = titles.filter((t) => t.franchiseId === franchise.id).sort(byFranchiseOrder)
   const r = findReview(reviews, { targetType: 'franquia', targetId: franchise.id })
-  const qa = r ? answeredList('franquia', r.answers) : []
-  const [style, setStyle] = useWritingStyle(true)
   const done = films.filter((t) => t.status === 'finalizado').length
   const write = () => setWriter({ ref: { targetType: 'franquia', targetId: franchise.id }, label: franchise.name, kindLabel: 'Franquia', poster: films[0]?.poster, finishedOn: films.map((t) => t.finishedOn ?? '').sort().pop() || null })
+  const years = films.map((t) => t.year).filter((y): y is number => !!y)
+  const span = years.length ? (Math.min(...years) === Math.max(...years) ? String(years[0]) : `${Math.min(...years)}–${Math.max(...years)}`) : null
 
   return (
-    <div className="mx-auto flex max-w-[1240px] flex-col gap-5 px-4 pb-48 pt-6 tablet:px-8 tablet:pb-36">
-      <div className="flex flex-col gap-2">
-        <button type="button" className="inspo-crumb" onClick={onBack}>
-          ‹ Filmes
-        </button>
-        <span className="lab">Franquia</span>
-        <h1 className="m-0 text-[clamp(1.75rem,3.4vw,2.15rem)] font-semibold leading-none">{franchise.name}</h1>
-        {franchise.notes && <p className="m-0 max-w-[70ch] whitespace-pre-line text-sm text-muted">{franchise.notes}</p>}
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="tag">
-            {done} de {films.length} {films.length === 1 ? 'filme visto' : 'filmes vistos'}
-          </span>
-          <Button size="sm" variant="ghost" onClick={() => setEditing(true)}>
+    <ItemPage color={`oklch(0.52 0.1 ${genreHue(franchise.name)})`} label={`Franquia: ${franchise.name}`}>
+      <ItemHero
+        back={{ label: 'Filmes', onClick: onBack }}
+        kind={['Franquia', span].filter(Boolean).join(' · ')}
+        title={franchise.name}
+        subtitle={r?.rating ? <Stars value={r.rating} /> : undefined}
+        media={<Poster src={films[0]?.poster} title={franchise.name} className="poster-lg" />}
+        facts={[
+          { k: 'Filmes', v: String(films.length) },
+          { k: 'Vistos', v: `${done} de ${films.length}` },
+        ]}
+        actions={
+          <Button size="sm" onClick={() => setEditing(true)}>
             <Pencil /> Editar franquia
           </Button>
-        </div>
-      </div>
+        }
+      />
 
-      <section className="card flex flex-col gap-2">
-        <span className="lab">A ordem dos filmes</span>
-        <ol className="m-0 flex list-none flex-col gap-2 p-0" aria-label="Filmes da franquia">
-          {films.map((t, i) => {
-            const fr = findReview(reviews, { targetType: 'filme', targetId: t.id })
-            return (
-              <li key={t.id} className="franchise-row">
-                <span className="franchise-n">{i + 1}</span>
-                <Poster src={t.poster} title={t.title} className="poster-xs" />
-                <span className="flex min-w-0 flex-1 flex-col gap-1">
-                  <button type="button" className="pend-title text-left" onClick={() => onOpen(t)}>
-                    {t.title}
-                    {t.year ? <span className="text-xs text-muted"> · {t.year}</span> : null}
-                  </button>
-                  <span className="flex flex-wrap items-center gap-1.5">
-                    <StatusTag t={t} />
-                    {fr?.answers.frase && <span className="text-xs italic text-muted">“{fr.answers.frase}”</span>}
-                  </span>
-                </span>
-              </li>
-            )
-          })}
-        </ol>
-        <p className="m-0 text-xs text-muted">A ordem vem do campo “Ordem na franquia” de cada filme (em Editar informações).</p>
-      </section>
-
-      <section className="card flex flex-col gap-3">
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="lab">Review da franquia inteira</span>
-          {r?.status === 'rascunho' && <span className="tag">começada</span>}
-          <Stars value={r?.rating} />
-          <Button size="sm" variant={r ? 'secondary' : 'primary'} className="ml-auto" onClick={write}>
-            {!r ? 'Escrever a review geral' : r.status === 'rascunho' ? 'Continuar a review' : 'Editar a review'}
-          </Button>
-        </div>
-        {qa.length > 0 && (
+      <ItemBody
+        main={
           <>
-            <WritingStyleToggle reviews value={style} onChange={setStyle} />
-            <WritingArea style={style} label="Respostas">
-              {qa.map((x) => (
-                <WriteQ key={x.q} title={x.q}>
-                  <p className="review-answer">{x.a}</p>
-                </WriteQ>
-              ))}
-            </WritingArea>
+            <Panel title="A ordem dos filmes">
+              <ol className="m-0 flex list-none flex-col gap-2 p-0" aria-label="Filmes da franquia">
+                {films.map((t, i) => {
+                  const fr = findReview(reviews, { targetType: 'filme', targetId: t.id })
+                  return (
+                    <li key={t.id} className="franchise-row">
+                      <span className="franchise-n">{i + 1}</span>
+                      <Poster src={t.poster} title={t.title} className="poster-xs" />
+                      <span className="flex min-w-0 flex-1 flex-col gap-1">
+                        <button type="button" className="pend-title text-left" onClick={() => onOpen(t)}>
+                          {t.title}
+                          {t.year ? <span className="text-xs text-muted"> · {t.year}</span> : null}
+                        </button>
+                        <span className="flex flex-wrap items-center gap-1.5">
+                          <StatusTag t={t} />
+                          {fr?.answers.frase && <span className="text-xs italic text-muted">“{fr.answers.frase}”</span>}
+                        </span>
+                      </span>
+                    </li>
+                  )
+                })}
+              </ol>
+              <p className="m-0 mt-2 text-xs text-muted">A ordem vem do campo “Ordem na franquia” de cada filme (em Editar).</p>
+            </Panel>
+            {r ? (
+              <ReviewView type="franquia" review={r} heading="Review da franquia inteira" empty="" onWrite={write} />
+            ) : (
+              <Panel title="Review da franquia inteira">
+                <p className="item-empty">Cada filme tem a sua review; aqui vai a review da série de filmes inteira (qual é o melhor, o pior, o que achou da história toda).</p>
+                <Button size="sm" className="mt-2 self-start" onClick={write}>
+                  Escrever a review geral
+                </Button>
+              </Panel>
+            )}
           </>
-        )}
-        {!r && <p className="m-0 text-sm text-muted">Cada filme tem a sua review; aqui vai a review da série de filmes inteira (qual é o melhor, o pior, o que achou da história toda).</p>}
-      </section>
+        }
+        side={
+          <Panel title="Detalhes">
+            <Props
+              rows={[
+                { k: 'Filmes', v: String(films.length) },
+                { k: 'Vistos', v: `${done} de ${films.length}` },
+                { k: 'Anos', v: span },
+              ]}
+            />
+            {franchise.notes && <p className="item-prose mt-3 text-sm">{franchise.notes}</p>}
+          </Panel>
+        }
+      />
 
       <ReviewWriter target={writer} onClose={() => setWriter(null)} />
       <FranchiseDialog franchise={franchise} open={editing} onOpenChange={setEditing} onRemoved={onBack} />
-    </div>
+    </ItemPage>
   )
 }
 

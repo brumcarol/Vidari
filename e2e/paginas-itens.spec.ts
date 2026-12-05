@@ -67,3 +67,13 @@ test('Wishlist e Inspirações: o item abre a página dele', async ({ page }) =>
   await art.getByRole('button', { name: 'Voltar' }).click()
   await expect(page).toHaveURL(/\/inspiracoes/)
 })
+
+test('Hábito: a página mostra a semana e o mapa do ano', async ({ page }) => {
+  await withDemo(page)
+  await page.goto('/')
+  await page.locator('section.card', { has: page.getByRole('heading', { name: 'Hábitos' }) }).getByRole('button', { name: 'Beber 2 L de água (exemplo)' }).first().click()
+  await expect(page).toHaveURL(/\/ver\/habito\//)
+  const art = page.getByRole('article', { name: 'Hábito: Beber 2 L de água (exemplo)' })
+  await expect(art.getByRole('list', { name: 'Esta semana' }).getByRole('listitem')).toHaveCount(7)
+  await expect(art.getByRole('img', { name: /^Últimos 12 meses de Beber 2 L de água \(exemplo\): \d+ dias? feitos?/ })).toBeVisible()
+})

@@ -284,6 +284,8 @@ As janelinhas antigas (`ItemDialog`, `WishItemDialog`) viraram só um atalho que
 Dias: `itemDays` usa `calendarItemsOn` dia a dia; `sinceCreated` trata como “não era dia” o que é anterior a `createdAt`.
 Álbum: a avaliação fica na preferência `avaliacao:album:<id>` (frase, perguntas, sentimentos, me lembra) e a nota no próprio álbum — sem migração, porque `reviews.target_type` não aceita álbum e a avaliação dele só existe dentro da página. Notas de atividade, hábito, tarefa da casa e playlist também ficam em preferências (`notas:<tipo>:<id>`).
 Não inventei números que o app não guarda (vezes ouvidas, duração das faixas), que apareciam só de exemplo na prévia.
+Complementos da mesma prévia: o escritor de avaliação troca as barrinhas por uma coluna de etapas (`writer-grid`/`writer-rail`, a janela fica mais larga quando tem a coluna) com barra de progresso pelas etapas que têm alguma resposta; a franquia usa a base comum; o hábito ganhou `WeekDots` e `YearDots` (365 dias, `direction: rtl` no contêiner para rolar a partir do mês atual).
+“De onde veio” da tarefa: o banco não guardava a origem. Para não precisar de migração, a preferência `origem-tarefas` guarda id da tarefa → dia em que foi organizada (OrganizeDialog e “mover vários” da Caixa de entrada). Só vale para o que for organizado daqui em diante; tarefas antigas não mostram a linha (sem inventar a origem).
 
 ## Pedidos anotados para depois
 - Espiritualidade: escolher uma cor para cada fase da Lua (nova, crescente, cheia, minguante), usada no Calendário e no mini calendário do Dashboard.

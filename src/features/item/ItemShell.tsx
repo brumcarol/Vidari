@@ -135,3 +135,52 @@ export function HeatDots({ days, label }: { days: { date: string; state: 'done' 
 export function Empty({ children }: { children: ReactNode }) {
   return <p className="item-empty">{children}</p>
 }
+
+const WD_SHORT = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb']
+const MONTHS = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez']
+
+/** O ano em bolinhas: uma coluna por semana (domingo em cima), com o nome do mês onde ele começa. */
+export function YearDots({ days, label }: { days: { date: string; state: 'done' | 'missed' | 'off' | 'future' }[]; label: string }) {
+  if (!days.length) return null
+  const lead = new Date(days[0]!.date + 'T12:00:00Z').getUTCDay()
+  const cells: ({ date: string; state: string } | null)[] = [...Array(lead).fill(null), ...days]
+  const weeks = Math.ceil(cells.length / 7)
+  const months: { col: number; name: string }[] = []
+  for (let w = 0; w < weeks; w++) {
+    const first = cells.slice(w * 7, w * 7 + 7).find((c) => c && c.date.endsWith('-01')) ?? (w === 0 ? cells.find(Boolean) : null)
+    if (first) months.push({ col: w, name: MONTHS[Number(first.date.slice(5, 7)) - 1]! })
+  }
+  return (
+    <div className="item-year" style={{ '--weeks': weeks } as React.CSSProperties}>
+      <div className="item-year-months" aria-hidden>
+        {months.map((m) => (
+          <span key={m.col} style={{ gridColumn: m.col + 1 }}>
+            {m.name}
+          </span>
+        ))}
+      </div>
+      <div className="item-year-grid" role="img" aria-label={label}>
+        {cells.map((c, i) => (c ? <i key={c.date} className={`is-${c.state}`} title={c.date.split('-').reverse().join('/')} /> : <i key={`x${i}`} className="is-pad" />))}
+      </div>
+    </div>
+  )
+}
+
+/** A semana de hoje: os 7 dias com o nome e a bolinha. */
+export function WeekDots({ days }: { days: { date: string; state: 'done' | 'missed' | 'off' | 'future' }[] }) {
+  return (
+    <ol className="item-week" aria-label="Esta semana">
+      {days.map((d) => {
+        const wd = WD_SHORT[new Date(d.date + 'T12:00:00Z').getUTCDay()]!
+        const txt = d.state === 'done' ? 'feito' : d.state === 'missed' ? 'não feito' : d.state === 'future' ? 'ainda vai chegar' : 'não era dia'
+        return (
+          <li key={d.date} className={`is-${d.state}`} aria-label={`${wd} ${d.date.slice(8)}: ${txt}`}>
+            <small>{wd}</small>
+            <i>{d.state === 'done' ? '✓' : ''}</i>
+            <span>{d.date.slice(8)}</span>
+          </li>
+        )
+      })}
+    </ol>
+  )
+}

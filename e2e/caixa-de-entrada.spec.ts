@@ -92,6 +92,13 @@ test('organizar como tarefa e como compromisso aparece no Dashboard', async ({ p
   await expect(page.getByRole('link', { name: /^Agenda: 1 compromisso$/ })).toBeVisible()
   // o mini calendário (visão mensal) marca o dia
   await expect(page.locator('section.card', { has: page.getByRole('heading', { name: 'Calendário' }) }).locator('.minical-day.is-today')).toHaveAttribute('aria-label', /com compromissos/)
+
+  // a página da tarefa conta de onde ela veio
+  const today = await page.evaluate(() => new Date().toLocaleDateString('sv-SE', { timeZone: 'America/Sao_Paulo' }))
+  await page.goto(`/calendario?visao=semana&data=${today}`)
+  await page.getByRole('button', { name: 'Trocar a lâmpada da sala' }).first().click()
+  await expect(page).toHaveURL(/\/ver\/tarefa\//)
+  await expect(page.getByRole('article', { name: 'Tarefa: Trocar a lâmpada da sala' }).getByText(/^Caixa de entrada · /)).toBeVisible()
 })
 
 test('selecionar vários itens e mover de uma vez; contador no menu', async ({ page }, info) => {

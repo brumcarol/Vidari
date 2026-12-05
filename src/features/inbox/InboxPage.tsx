@@ -19,7 +19,8 @@ import { allViewOptions, type AnyView } from '../catalog/options'
 import { onlyTasks } from '@/domain/catalog'
 import { splitCapture } from './QuickCapture'
 import { OrganizeDialog } from './OrganizeDialog'
-import { capturedOn, DESTINATIONS, destinationLabel, filterInbox, INBOX_FILTERS, isInboxItem, isStale, taskPatch, type InboxFilter, type TaskDestination } from './inbox'
+import { usePreference } from '../prefs/usePreference'
+import { capturedOn, DESTINATIONS, destinationLabel, filterInbox, INBOX_FILTERS, isInboxItem, isStale, ORIGIN_KEY, taskPatch, type InboxFilter, type TaskDestination } from './inbox'
 
 const timeFmt = new Intl.DateTimeFormat(LOCALE.language, { hour: '2-digit', minute: '2-digit', hourCycle: LOCALE.hourCycle, timeZone: LOCALE.timeZone })
 const daysBetween = (a: string, b: string) => Math.round((Date.parse(b) - Date.parse(a)) / 86400000)
@@ -329,6 +330,7 @@ function BulkMoveDialog({ open, items, onOpenChange, onDone }: { open: boolean; 
 
 function BulkMoveForm({ items, onDone, onCancel }: { items: Task[]; onDone: () => void; onCancel: () => void }) {
   const update = useUpdate('tasks')
+  const origins = usePreference<Record<string, string>>(ORIGIN_KEY, {})
   const projectsData = useCollection('projects').data
   const projects = (projectsData ?? []).filter(isOpen)
   const [destination, setDestination] = useState<TaskDestination>('pendencias')
@@ -345,6 +347,7 @@ function BulkMoveForm({ items, onDone, onCancel }: { items: Task[]; onDone: () =
           const { area, pillar, projectId: pid } = taskPatch({ destination, title: t.title, notes: t.notes ?? null, pillar: t.pillar ?? null, dueDate: t.dueDate ?? null, dueTime: t.dueTime ?? null, projectId: projectId || null })
           update.mutate({ id: t.id, patch: { area, pillar, projectId: pid } })
         })
+        origins.save(Object.fromEntries(items.map((t) => [t.id, todayISO()])))
         toast({ message: `${items.length} ${items.length === 1 ? 'item movido' : 'itens movidos'} para ${destinationLabel(destination)}.`, action: { label: 'Desfazer', onClick: () => before.forEach((b) => update.mutate(b)) } })
         onDone()
       }}

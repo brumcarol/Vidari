@@ -8,7 +8,7 @@ import { calendarItemsOn, conflictsOf, layoutDay, type CalendarItem, type Calend
 import { useCalendarData, useToggleCalendarItem } from '@/domain/calendar-hooks'
 import { CALENDAR_VIEW_LABELS, PRIORITY_LABELS, type CalendarView } from '@/domain/entities'
 import { isManualViews, viewsOf } from '@/domain/calendar-rules'
-import { describeHabit } from '@/domain/habits'
+import { describeHabit, weekStartOf } from '@/domain/habits'
 import { itemDays, monthStats, sinceCreated, streakOf } from '@/domain/item-days'
 import { measureOf } from '@/domain/goals'
 import { describeRoutine, routineRepeats } from '@/domain/routine'
@@ -18,12 +18,13 @@ import { AREA_LABELS, isRecurring } from '@/domain/tasks'
 import { addDaysISO, dateWithWeekday, dayMonth, relativeDay, todayISO } from '@/lib/format'
 import { parseRule } from '@/lib/recurrence'
 import { usePreference } from '../prefs/usePreference'
+import { ORIGIN_KEY } from '../inbox/inbox'
 import { HabitDialog } from '../habits/HabitDialog'
 import { TaskDialog } from '../pending/TaskDialog'
 import { RoutineDialog } from '../routine/RoutineDialog'
 import { EventDialog } from '../calendar/EventDialog'
 import { RoutineSteps } from '../calendar/ItemDialog'
-import { Empty, HeatDots, ItemBadge, ItemBody, ItemHero, ItemPage, ItemTabs, Panel, Props, Stats, useGoBack } from './ItemShell'
+import { Empty, HeatDots, ItemBadge, ItemBody, ItemHero, ItemPage, ItemTabs, Panel, Props, Stats, useGoBack, WeekDots, YearDots } from './ItemShell'
 
 const KIND_LABEL: Record<CalendarItemKind, string> = { event: 'Compromisso', task: 'Tarefa', routine: 'Rotina', habit: 'Hábito' }
 const KIND_ICON = { event: CalendarDays, task: CheckSquare, routine: Sun, habit: Repeat }
@@ -65,10 +66,13 @@ export function CalendarItemPage({ kind, id, date: dateParam }: { kind: Calendar
   const task = kind === 'task' ? (data.tasks.find((t) => t.id === id) ?? null) : null
   const block = kind === 'routine' ? (data.routine.find((b) => b.id === id) ?? null) : null
   const habit = kind === 'habit' ? (data.habits.find((h) => h.id === id) ?? null) : null
+  const origins = usePreference<Record<string, string>>(ORIGIN_KEY, {}).value
   const entity = event ?? task ?? block ?? habit
   const dayItems = useMemo(() => calendarItemsOn(data, date, null), [data, date])
   const item = dayItems.find((i) => i.kind === kind && i.id === id) ?? null
   const days = useMemo(() => (entity ? sinceCreated(itemDays(data, kind, id, addDaysISO(today, -89), today, today), entity.createdAt) : []), [data, kind, id, today, entity])
+  const yearDays = useMemo(() => (habit ? sinceCreated(itemDays(data, kind, id, addDaysISO(today, -364), today, today), habit.createdAt) : []), [data, kind, id, today, habit])
+  const weekDays = useMemo(() => (habit ? itemDays(data, kind, id, weekStartOf(today), addDaysISO(weekStartOf(today), 6), today) : []), [data, kind, id, today, habit])
   const repeats = event ? !!parseRule(event.recurrence) : task ? isRecurring(task) : block ? routineRepeats(block) : !!habit
 
   if (!entity) {
@@ -203,6 +207,16 @@ export function CalendarItemPage({ kind, id, date: dateParam }: { kind: Calendar
                     <HeatDots days={days.slice(-30)} label={`Últimos 30 dias de ${title}: ${days.slice(-30).filter((d) => d.state === 'done').length} feitos`} />
                   </Panel>
                 )}
+                {habit && (
+                  <Panel title="Esta semana">
+                    <WeekDots days={weekDays} />
+                  </Panel>
+                )}
+                {habit && (
+                  <Panel title="O ano">
+                    <YearDots days={yearDays} label={`Últimos 12 meses de ${title}: ${yearDays.filter((d) => d.state === 'done').length} dias feitos`} />
+                  </Panel>
+                )}
                 {block && <RoutineStepsPanel blockId={block.id} date={date} />}
                 {item && <Conflicts item={item} items={dayItems} />}
                 {!repeats && !block && (event?.notes || task?.notes) && (
@@ -227,6 +241,7 @@ export function CalendarItemPage({ kind, id, date: dateParam }: { kind: Calendar
                   { k: 'Pilar', v: pillar ? <span className="item-dot-label"><i style={{ background: pillarVar(pillar) }} />{PILLARS[pillar].name}</span> : 'Sem pilar' },
                   { k: 'Página', v: task ? AREA_LABELS[task.area] : block ? (block.houseTaskId ? 'Rotina da casa' : 'Rotina') : habit ? 'Hábitos' : 'Calendário' },
                   { k: 'Status', v: task ? STATUSES[task.status].label : null },
+                  { k: 'Veio de', v: task && origins[task.id] ? `Caixa de entrada · ${dayMonth(origins[task.id]!)}` : task?.area === 'inbox' ? 'Caixa de entrada' : null },
                   { k: 'Prioridade', v: task?.priority ? PRIORITY_LABELS[task.priority] : null },
                   { k: 'Local', v: event?.location ?? null },
                   { k: 'Aparece em', v: event || task ? viewsText((event ?? task)!) : null },
