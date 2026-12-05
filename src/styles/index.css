@@ -2255,3 +2255,21 @@ body.is-dragging, body.is-dragging * { cursor: grabbing !important; user-select:
 .item-qa > span { font-weight: 600; font-size: .9rem; }
 .item-notes.is-short { min-height: 4.5rem; }
 .item-media .poster.is-square { aspect-ratio: 1; }
+/* Avaliação pronta, jeito revista */
+.review-mag { display: flex; flex-direction: column; gap: 1.4rem; padding: clamp(1.1rem, 3vw, 2rem); border-radius: var(--v-radius); background: var(--v-surface); border: 1px solid var(--v-card-border, var(--v-line)); }
+.review-mag-head { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: .8rem; }
+.review-mag-meta { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem; font-size: .82rem; color: var(--v-muted); }
+.review-mag-quote { margin: 0; padding: .2rem 0 .2rem 1.2rem; border-left: 3px solid var(--c, var(--v-brand)); font: 500 calc(clamp(1.35rem, 3vw, 1.9rem) * var(--dz, 1))/1.3 var(--font-display); }
+.review-mag-quote cite { display: block; margin-top: .55rem; font: 600 .72rem var(--font-body); letter-spacing: .05em; text-transform: uppercase; font-style: normal; color: var(--v-muted); }
+.review-mag-qa { margin: 0; display: flex; flex-direction: column; gap: 1.2rem; }
+.review-mag-qa dt { font: 700 .72rem var(--font-body); letter-spacing: .05em; text-transform: uppercase; color: var(--c, var(--v-brand)); margin-bottom: .3rem; }
+.review-mag-qa dd { margin: 0; font-size: 1.02rem; line-height: 1.75; max-width: 68ch; white-space: pre-line; }
+.review-mag-sec { display: flex; flex-direction: column; gap: .55rem; padding-top: 1.1rem; border-top: 1px solid color-mix(in srgb, var(--v-line) 70%, transparent); }
+.review-mag-sec h3 { margin: 0; font: 600 calc(1.05rem * var(--dz, 1)) var(--font-display); }
+.review-feel { padding: .3rem .8rem; border-radius: 999px; background: color-mix(in srgb, var(--c, var(--v-brand)) 14%, var(--v-surface)); color: color-mix(in srgb, var(--c, var(--v-brand)) 70%, var(--v-ink)); font-size: .82rem; font-weight: 600; }
+.item-net-links { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr)); gap: .6rem; }
+.item-net-links .item-link-card { text-decoration: none; color: inherit; }
+.item-photo { width: 100%; max-height: 28rem; object-fit: contain; border-radius: 12px; background: var(--v-surface-2); }
+.item-photos { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 16rem), 1fr)); gap: .7rem; }
+.item-photos .item-photo { max-height: 20rem; object-fit: cover; aspect-ratio: 4 / 3; }
+.item-quote.is-empty { color: var(--v-muted); font-style: italic; opacity: .7; }

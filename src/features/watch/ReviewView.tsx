@@ -3,14 +3,12 @@ import type { Review, ReviewTarget } from '@/domain/entities'
 import { answeredList } from '@/domain/review-questions'
 import { Stars } from './parts'
 import { LinkChips } from '../reviews/MeLembra'
-import { WriteQ, WritingArea, WritingStyleToggle } from '../reviews/WritingBox'
-import { useWritingStyle } from '../reviews/writing'
+import { dateWithWeekday } from '@/lib/format'
 
 const ASPECT_NAMES: Record<string, string> = { historia: 'História', personagens: 'Personagens', visual: 'Visual', trilha: 'Trilha sonora', final: 'Final', escrita: 'Escrita', ritmo: 'Ritmo', ambiente: 'Ambiente', atendimento: 'Atendimento', qualidade: 'Comida ou experiência', preco: 'Preço', localizacao: 'Localização' }
 
 /** A avaliação escrita (ou o convite para escrever), na página do filme, da série ou do livro. */
 export function ReviewView({ type, review: r, heading, empty, onWrite }: { type: ReviewTarget; review: Review | null; heading: string; empty: string; onWrite: () => void }) {
-  const [style, setStyle] = useWritingStyle(true)
   if (!r)
     return (
       <section className="card">
@@ -23,46 +21,54 @@ export function ReviewView({ type, review: r, heading, empty, onWrite }: { type:
       </section>
     )
   const qa = answeredList(type, r.answers)
+  const lead = qa.find((x) => x.a.length <= 180) ?? null
+  const rest = qa.filter((x) => x !== lead)
+  const when = r.finishedOn ?? r.updatedAt?.slice(0, 10) ?? null
   return (
-    <section className="card flex flex-col gap-3">
-      <div className="flex flex-wrap items-center gap-2">
-        <span className="lab">{heading}</span>
-        {r.status === 'rascunho' && <span className="tag">começada</span>}
-        <Stars value={r.rating} />
-        <Button size="sm" variant="secondary" className="ml-auto" onClick={onWrite}>
+    <article className="review-mag" aria-label={heading}>
+      <header className="review-mag-head">
+        <div className="flex min-w-0 flex-col gap-1">
+          <span className="lab">{heading}</span>
+          <span className="review-mag-meta">
+            {r.rating ? <Stars value={r.rating} /> : null}
+            {r.status === 'rascunho' ? <span className="tag">começada</span> : when ? <span>escrita em {dateWithWeekday(when)}</span> : null}
+          </span>
+        </div>
+        <Button size="sm" variant="secondary" onClick={onWrite}>
           {r.status === 'rascunho' ? 'Continuar a review' : 'Editar a review'}
         </Button>
-      </div>
-      {r.feelings.length > 0 && (
-        <div className="flex flex-wrap gap-1.5" aria-label="Como se sentiu">
-          {r.feelings.map((f) => (
-            <span key={f} className="tag">
-              {f}
-            </span>
+      </header>
+      {lead && (
+        <blockquote className="review-mag-quote">
+          “{lead.a.trim()}”
+          <cite>{lead.q}</cite>
+        </blockquote>
+      )}
+      {rest.length > 0 && (
+        <dl className="review-mag-qa" aria-label="Respostas">
+          {rest.map((x) => (
+            <div key={x.q}>
+              <dt>{x.q}</dt>
+              <dd className="review-answer">{x.a}</dd>
+            </div>
           ))}
-        </div>
+        </dl>
       )}
-      {(r.links ?? []).length > 0 && (
-        <div className="flex flex-col gap-1.5">
-          <span className="lab">Me lembra</span>
-          <LinkChips links={r.links} />
-        </div>
-      )}
-      {qa.length > 0 && (
-        <>
-          <WritingStyleToggle reviews value={style} onChange={setStyle} />
-          <WritingArea style={style} label="Respostas">
-            {qa.map((x) => (
-              <WriteQ key={x.q} title={x.q}>
-                <p className="review-answer">{x.a}</p>
-              </WriteQ>
+      {r.feelings.length > 0 && (
+        <section className="review-mag-sec" aria-label="Como se sentiu">
+          <h3>Como se sentiu</h3>
+          <div className="flex flex-wrap gap-1.5">
+            {r.feelings.map((f) => (
+              <span key={f} className="review-feel">
+                {f}
+              </span>
             ))}
-          </WritingArea>
-        </>
+          </div>
+        </section>
       )}
       {Object.keys(r.aspects).length > 0 && (
-        <div className="writer-q">
-          <b className="text-sm">Notas por aspecto</b>
+        <section className="review-mag-sec" aria-label="Notas por aspecto">
+          <h3>Notas por aspecto</h3>
           <div className="writer-aspects">
             {Object.entries(r.aspects).map(([k, v]) => (
               <div key={k} className="contents">
@@ -71,8 +77,14 @@ export function ReviewView({ type, review: r, heading, empty, onWrite }: { type:
               </div>
             ))}
           </div>
-        </div>
+        </section>
       )}
-    </section>
+      {(r.links ?? []).length > 0 && (
+        <section className="review-mag-sec" aria-label="Me lembra">
+          <h3>Me lembra</h3>
+          <LinkChips links={r.links} />
+        </section>
+      )}
+    </article>
   )
 }

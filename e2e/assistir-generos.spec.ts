@@ -157,7 +157,7 @@ test('Filmes: nota com meia estrela, personagens, franquia e kanban', async ({ p
       await c.getByRole('button', { name: 'Adicionar' }).click()
       await expect(page.getByRole('button', { name: 'Editar Ana' })).toContainText('favorita')
     }
-    await page.getByRole('button', { name: '‹ Filmes' }).click()
+    await page.getByRole('button', { name: 'Filmes', exact: true }).click()
   }
 
   // a franquia: os dois filmes na ordem e a review geral (vista inteira → pede avaliação)
@@ -199,7 +199,7 @@ test('Filmes: direção, elenco e "vi com" em etiquetas, com sugestão dos nomes
   await page.keyboard.press('Enter')
   await d.getByRole('button', { name: 'Criar filme' }).click()
   await expect(page.getByRole('heading', { level: 1, name: 'Filme Teste' })).toBeVisible()
-  await expect(page.getByText('Vi com sozinha')).toBeVisible()
+  await expect(page.getByRole('region', { name: 'Detalhes' }).getByText('sozinha')).toBeVisible()
   await page.getByRole('tab', { name: 'Direção e elenco' }).click()
   const credits = page.getByRole('region', { name: 'Direção e elenco' })
   await expect(credits.getByRole('list', { name: 'Elenco principal' }).getByText('Ator C', { exact: true })).toBeVisible()

@@ -66,15 +66,21 @@ test('Música: abas, músicas com gênero e clima, tocar, favoritar e filtrar', 
   await page.getByRole('dialog').getByLabel('Artista ou banda').fill('Artista A (exemplo)')
   await page.getByRole('dialog').getByLabel('Ano').fill('2019')
   await page.getByRole('button', { name: 'Pôr álbum' }).click()
+  // tocar no álbum abre a página dele; Editar abre a janela
   await page.getByRole('list', { name: 'Álbuns' }).getByRole('button', { name: /Álbum \(exemplo\)/ }).click()
+  await expect(page.getByRole('heading', { level: 1, name: 'Álbum (exemplo)' })).toBeVisible()
+  await page.getByRole('button', { name: 'Editar', exact: true }).click()
   await page.getByRole('dialog').getByRole('button', { name: 'Música neste álbum' }).click()
   const d2 = page.getByRole('dialog', { name: 'Nova música' })
   await d2.getByLabel('Nome da música').fill('Faixa 1 (exemplo)')
   await d2.getByRole('button', { name: 'Pôr música' }).click()
   await expect(page.getByRole('region', { name: 'Músicas do álbum' })).toContainText('Faixa 1 (exemplo)')
 
-  // o resumo conta e mostra gêneros e artistas
+  // a página do álbum lista a música
   await page.keyboard.press('Escape')
+  await expect(page.getByRole('list', { name: 'Músicas' })).toContainText('Faixa 1 (exemplo)')
+  // o resumo conta e mostra gêneros e artistas
+  await page.getByRole('button', { name: 'Voltar' }).click()
   await tabs.getByRole('tab', { name: 'Resumo' }).click()
   await expect(page.getByRole('region', { name: 'Atalhos' })).toContainText('3Músicas')
   await expect(page.getByRole('region', { name: 'Seus gêneros e artistas' })).toContainText('Artista A (exemplo) · 2')
@@ -104,7 +110,8 @@ test('Música: playlist com as músicas dela, na ordem escolhida', async ({ page
   const card = page.getByRole('list', { name: 'Playlists' }).getByRole('button', { name: /Para estudar \(exemplo\)/ })
   await expect(card).toContainText('2 músicas')
   await card.click()
-  await expect(page.getByRole('dialog').getByRole('list', { name: 'Ordem das músicas' }).getByRole('listitem')).toHaveText([/Terceira/, /Primeira/])
+  await expect(page.getByRole('heading', { level: 1, name: 'Para estudar (exemplo)' })).toBeVisible()
+  await expect(page.getByRole('list', { name: 'Músicas' }).getByRole('listitem')).toHaveText([/Terceira/, /Primeira/])
 })
 
 test('Música: ambientes, volume de cada som, timer, salvar ambiente e frequências', async ({ page }) => {

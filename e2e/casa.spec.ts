@@ -82,17 +82,18 @@ test('Casa: cômodos, catálogo com o "quando", rotina da casa e Calendário', a
   await wish.getByRole('button', { name: /Status: Quero/ }).click()
   await page.getByRole('menuitemradio', { name: 'Comprado' }).click()
   await expect(wish.getByRole('button', { name: /Status: Comprado/ })).toBeVisible()
-  // tocar no item abre a mini página dele; dá para editar
+  // tocar no item abre a página dele; dá para editar
   await wish.getByRole('button', { name: 'Tapete do banheiro' }).click()
-  dialog = page.getByRole('dialog')
-  await expect(dialog.getByRole('radio', { name: 'Comprado' })).toHaveAttribute('aria-checked', 'true')
-  await expect(dialog.getByText('R$ 89,90')).toBeVisible()
-  await dialog.getByRole('button', { name: 'Editar' }).click()
+  await expect(page).toHaveURL(/\/ver\/desejo\//)
+  const wpage = page.getByRole('article', { name: 'Wishlist: Tapete do banheiro' })
+  await expect(wpage.getByRole('radio', { name: 'Comprado' })).toHaveAttribute('aria-checked', 'true')
+  await expect(wpage.getByText('R$ 89,90').first()).toBeVisible()
+  await wpage.getByRole('button', { name: 'Editar' }).click()
   await page.getByRole('dialog').getByLabel('Loja').fill('Loja da esquina')
   await page.getByRole('dialog').getByRole('button', { name: 'Salvar' }).click()
-  // volta para a mini página, já com a loja
-  await expect(page.getByRole('dialog').getByText('R$ 89,90 · Loja da esquina')).toBeVisible()
-  await page.keyboard.press('Escape')
+  // volta para a página, já com a loja
+  await expect(wpage.getByText('Loja da esquina').first()).toBeVisible()
+  await wpage.getByRole('button', { name: 'Voltar' }).click()
   await expect(wish.getByRole('cell', { name: 'Loja da esquina' })).toBeVisible()
 
   // as 2 subpáginas aparecem no menu, dentro da Casa
@@ -112,9 +113,8 @@ test('Casa: os exemplos aparecem no bloco Casa do Dashboard e abrem a tarefa', a
   const casa = page.getByRole('group', { name: 'Rotina da casa de hoje' })
   await expect(casa.getByRole('checkbox', { name: 'Concluir: Limpar o fogão (exemplo)' })).toBeVisible()
   await casa.getByRole('button', { name: 'Limpar o fogão (exemplo)' }).click()
-  const dialog = page.getByRole('dialog')
-  await expect(dialog.getByRole('heading', { name: 'Limpar o fogão (exemplo)' })).toBeVisible()
-  await expect(dialog.getByLabel('Cuidados')).toHaveValue(/Fogão frio/)
+  await expect(page.getByRole('heading', { level: 1, name: 'Limpar o fogão (exemplo)' })).toBeVisible()
+  await expect(page.getByRole('region', { name: 'Cuidados' })).toContainText('Fogão frio')
 })
 
 test('Casa no Calendário principal: semanal na Semanal e Diária; mensal nas 3; todo dia só na Diária', async ({ page }, info) => {

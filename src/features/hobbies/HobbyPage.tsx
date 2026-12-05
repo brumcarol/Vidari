@@ -6,7 +6,8 @@ import { useCollection, useInsert, useRemove, useUpdate } from '@/data/hooks'
 import { deletePhoto, MediaError, uploadPhoto } from '@/data/media'
 import { HOBBY_STATUSES, type Hobby, type HobbyLink, type HobbyLog, type HobbyPhoto, type HobbyStatus } from '@/domain/entities'
 import { agoLabel, coverOf, fmtMinutes, HOBBY_FEELINGS, HOBBY_STATUS_LABELS, hobbyStatusPatch, hobbyWishArea, logPractice, logsInOrder, materialsOf, materialsToText, minutesInMonth, photosInOrder, removePractice } from '@/domain/hobbies'
-import { PILLARS } from '@/domain/pillars'
+import { PILLARS, pillarVar } from '@/domain/pillars'
+import { genreHue } from '@/domain/genres'
 import { dayMonth, todayISO } from '@/lib/format'
 import { describeRuleLong } from '@/lib/recurrence'
 import { newId } from '@/lib/id'
@@ -15,74 +16,98 @@ import { Photo } from '../explore/PhotoField'
 import { CountsFor } from '../goals/CountsFor'
 import { Poster } from '../watch/parts'
 import { HobbyDialog } from './HobbyDialog'
+import { ItemBody, ItemHero, ItemPage, ItemTabs, Panel, Props } from '../item/ItemShell'
 import { priceLabel } from '../house/WishDialog'
 import { WishItemDialog } from '../wishlist/WishItemDialog'
 import { WriteQ, WritingArea, WritingStyleToggle } from '../reviews/WritingBox'
 import { useWritingStyle } from '../reviews/writing'
 
 const sid = () => newId().slice(0, 8)
+type HobbyTab = 'diario' | 'fotos' | 'materiais' | 'aprender'
 
 /** A página do hobby: informações, materiais, wishlist, links para aprender, agenda, metas, diário e as fotos do que ela fez. */
 export function HobbyPage({ hobby, onBack }: { hobby: Hobby; onBack: () => void }) {
   const update = useUpdate('hobbies')
   const [editing, setEditing] = useState(false)
+  const [tab, setTab] = useState<HobbyTab>('diario')
   const today = todayISO()
   const patch = (p: Partial<Hobby>) => update.mutate({ id: hobby.id, patch: p })
   const month = minutesInMonth(hobby.journal, today.slice(0, 7))
   const ago = agoLabel(hobby.lastPracticed, today)
-  const facts = [
-    hobby.startedOn ? `desde ${dayMonth(hobby.startedOn)}/${hobby.startedOn.slice(0, 4)}` : null,
-    ago ? `última vez ${ago}` : null,
-    hobby.photos.length ? `${hobby.photos.length} ${hobby.photos.length === 1 ? 'foto' : 'fotos'}` : null,
-    month ? `${fmtMinutes(month)} este mês` : null,
-  ].filter(Boolean)
 
+  const tabs: { id: HobbyTab; label: string }[] = [
+    { id: 'diario', label: 'Diário' },
+    { id: 'fotos', label: 'Fotos' },
+    { id: 'materiais', label: 'Materiais e wishlist' },
+    { id: 'aprender', label: 'Aprender' },
+  ]
   return (
-    <div className="mx-auto flex max-w-[1240px] flex-col gap-5 px-4 pb-48 pt-6 tablet:px-8 tablet:pb-36">
-      <div className="title-head">
-        <Poster src={coverOf(hobby)} title={hobby.name} className="poster-lg hobby-poster" />
-        <div className="flex min-w-0 flex-col gap-2.5">
-          <button type="button" className="inspo-crumb" onClick={onBack}>
-            ‹ Hobbies
-          </button>
-          <h1 className="m-0 text-[clamp(1.75rem,3.4vw,2.15rem)] font-semibold leading-none">{hobby.name}</h1>
-          {hobby.category && <span className="text-sm text-muted">{hobby.category}</span>}
-          <div className="flex flex-wrap items-center gap-1.5">
-            <select className="select-sm title-status" aria-label="Status" value={hobby.status} onChange={(e) => patch(hobbyStatusPatch(hobby, e.target.value as HobbyStatus, today))}>
-              {HOBBY_STATUSES.map((s) => (
-                <option key={s} value={s}>
-                  {HOBBY_STATUS_LABELS[s]}
-                </option>
-              ))}
-            </select>
-            {hobby.pillar && <span className="tag">{PILLARS[hobby.pillar].name}</span>}
-            <Button variant="ghost" size="sm" onClick={() => setEditing(true)}>
-              <Pencil /> Editar informações
-            </Button>
-          </div>
-          {facts.length > 0 && <span className="text-xs text-muted">{facts.join(' · ')}</span>}
-          {hobby.description && <p className="m-0 max-w-[70ch] whitespace-pre-line text-sm text-muted">{hobby.description}</p>}
-          <CountsFor kind="hobby" refId={hobby.id} />
-        </div>
-      </div>
+    <ItemPage color={hobby.pillar ? pillarVar(hobby.pillar) : `oklch(0.55 0.11 ${genreHue(hobby.name)})`} label={`Hobby: ${hobby.name}`}>
+      <ItemHero
+        back={{ label: 'Hobbies', onClick: onBack }}
+        kind={['Hobby', hobby.category, hobby.pillar ? PILLARS[hobby.pillar].name : null].filter(Boolean).join(' · ')}
+        title={hobby.name}
+        subtitle={hobby.description ? <span className="line-clamp-2">{hobby.description}</span> : undefined}
+        media={<Poster src={coverOf(hobby)} title={hobby.name} className="poster-lg hobby-poster" />}
+        facts={[
+          { k: 'Status', v: HOBBY_STATUS_LABELS[hobby.status] },
+          ...(ago ? [{ k: 'Última vez', v: ago }] : []),
+          ...(month ? [{ k: 'Este mês', v: fmtMinutes(month) }] : []),
+        ]}
+        actions={
+          <Button size="sm" onClick={() => setEditing(true)}>
+            <Pencil /> Editar
+          </Button>
+        }
+      />
 
-      <div className="grid gap-5 desktop:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
-        <div className="flex min-w-0 flex-col gap-5">
-          <Journal hobby={hobby} patch={patch} today={today} />
-          <section className="card flex flex-col gap-2" aria-label="Materiais">
-            <TagInput label="Materiais" values={materialsOf(hobby.materials)} onChange={(v) => patch({ materials: materialsToText(v) })} max={80} maxLength={200} placeholder="+ material e Enter" />
-          </section>
-          <Wishlist hobby={hobby} />
-        </div>
-        <div className="flex min-w-0 flex-col gap-5">
-          <Photos hobby={hobby} patch={patch} today={today} />
-          <Learn hobby={hobby} patch={patch} />
-          <Schedule hobby={hobby} patch={patch} />
-        </div>
-      </div>
+      <ItemTabs tabs={tabs} value={tab} onChange={setTab} label="Partes do hobby" />
+
+      <ItemBody
+        main={
+          <>
+            {tab === 'diario' && <Journal hobby={hobby} patch={patch} today={today} />}
+            {tab === 'fotos' && <Photos hobby={hobby} patch={patch} today={today} />}
+            {tab === 'materiais' && (
+              <>
+                <section className="card flex flex-col gap-2" aria-label="Materiais">
+                  <TagInput label="Materiais" values={materialsOf(hobby.materials)} onChange={(v) => patch({ materials: materialsToText(v) })} max={80} maxLength={200} placeholder="+ material e Enter" />
+                </section>
+                <Wishlist hobby={hobby} />
+              </>
+            )}
+            {tab === 'aprender' && <Learn hobby={hobby} patch={patch} />}
+          </>
+        }
+        side={
+          <>
+            <Panel title="Detalhes">
+              <div className="flex flex-col gap-3">
+                <select className="select-sm title-status self-start" aria-label="Status" value={hobby.status} onChange={(e) => patch(hobbyStatusPatch(hobby, e.target.value as HobbyStatus, today))}>
+                  {HOBBY_STATUSES.map((s) => (
+                    <option key={s} value={s}>
+                      {HOBBY_STATUS_LABELS[s]}
+                    </option>
+                  ))}
+                </select>
+                <Props
+                  rows={[
+                    { k: 'Categoria', v: hobby.category },
+                    { k: 'Pilar', v: hobby.pillar ? PILLARS[hobby.pillar].name : null },
+                    { k: 'Desde', v: hobby.startedOn ? `${dayMonth(hobby.startedOn)}/${hobby.startedOn.slice(0, 4)}` : null },
+                    { k: 'Fotos', v: hobby.photos.length ? String(hobby.photos.length) : null },
+                  ]}
+                />
+                <CountsFor kind="hobby" refId={hobby.id} />
+              </div>
+            </Panel>
+            <Schedule hobby={hobby} patch={patch} />
+          </>
+        }
+      />
 
       <HobbyDialog hobby={hobby} open={editing} onOpenChange={setEditing} />
-    </div>
+    </ItemPage>
   )
 }
 

@@ -372,14 +372,15 @@ function AlbumReviewPanel({ album }: { album: MusicAlbum }) {
   const pref = usePreference<AlbumReview>(`avaliacao:album:${album.id}`, EMPTY_REVIEW)
   const r = { ...EMPTY_REVIEW, ...pref.value }
   const [picking, setPicking] = useState(false)
-  const save = (patch: Partial<AlbumReview>) => pref.save({ ...r, ...patch })
+  const save = (patch: Partial<AlbumReview>) => pref.save(patch)
   const toggleFeeling = (f: string) => save({ feelings: r.feelings.includes(f) ? r.feelings.filter((x) => x !== f) : [...r.feelings, f] })
   return (
     <>
       <Panel title="Nota">
         <StarInput value={album.rating} onChange={(v) => update.mutate({ id: album.id, patch: { rating: v } })} label="Nota do álbum" />
       </Panel>
-      {r.phrase && <blockquote className="item-quote">“{r.phrase}”</blockquote>}
+      {/* sempre no lugar (mesmo vazia), para a página não pular quando a frase é salva */}
+      <blockquote className={cn('item-quote', !r.phrase && 'is-empty')}>{r.phrase ? `“${r.phrase}”` : 'A sua frase sobre o álbum aparece aqui.'}</blockquote>
       <Panel title="Perguntas">
         <div className="flex flex-col gap-4">
           {QUESTIONS.map((qq) => (

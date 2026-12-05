@@ -80,8 +80,7 @@ test('Explorar: galeria, moodboard e lista; Metas: Kanban com as etapas', async 
   const list = page.getByRole('list', { name: 'Lista de lugares' })
   await expect(list.getByRole('button', { name: 'Museu de arte (exemplo)' })).toBeVisible()
   await list.getByRole('button', { name: 'Café com jardim (exemplo)' }).click()
-  await expect(page.getByRole('dialog')).toBeVisible()
-  await page.keyboard.press('Escape')
+  await expect(page.getByRole('heading', { level: 1, name: 'Café com jardim (exemplo)' })).toBeVisible()
 
   await page.goto('/metas-e-projetos')
   await openView(page, 'Kanban')

@@ -276,5 +276,14 @@ Música: as abas do painel são `tocando | ambientes | musicas` (store versão 3
 Menu: `--v-menu` não vem mais da paleta; o motor usa `menuColor(card.bg)`, a mesma cor dos blocos, então vale para todas as paletas, inclusive as já salvas e as criadas por ela. O campo "Fundo do menu" saiu da Aparência.
 Janelas: o jeito novo é só CSS sobre os campos de sempre (`.dialog-content .field` vira linha em grade, `fieldIcon(label)` escolhe o símbolo pelo nome do campo, "Nome"/"Título" ganham `is-title`, a última linha de botões do form fica `sticky`), então vale para toda janela atual e futura. `MoreDetails` (details/summary) abre sozinho quando já tem algo preenchido.
 
+## D76 — Páginas completas de cada coisa
+Aprovado na prévia de 05/12 (“Extremamente perfeito”): abrir no lugar da página atual, não por cima.
+Rota única `/ver/$tipo/$id` (search `data` e `aba`), com `ItemRoutePage` escolhendo o desenho pelo tipo: atividade, tarefa, habito, compromisso (CalendarItemPage), casa, meta, projeto, musica, album, playlist, lugar, desejo (Wishlist) e inspiracao. `useOpenItem()` navega; `useGoBack` volta pelo histórico e, aberta direto pelo endereço, vai para a página da lista.
+Base comum em `src/features/item/ItemShell.tsx` (ItemPage com `--c`, ItemHero, ItemTabs com pílula, ItemBody com coluna `aside`, Panel, Props, Stats, HeatDots). Filmes/séries (`?t=`), livros (`?b=`) e hobbies (`?h=`) mantêm os endereços de antes e só passaram a usar a mesma base.
+As janelinhas antigas (`ItemDialog`, `WishItemDialog`) viraram só um atalho que navega para a página, então todo lugar que abria a janela abre a página sem mudar quem chama.
+Dias: `itemDays` usa `calendarItemsOn` dia a dia; `sinceCreated` trata como “não era dia” o que é anterior a `createdAt`.
+Álbum: a avaliação fica na preferência `avaliacao:album:<id>` (frase, perguntas, sentimentos, me lembra) e a nota no próprio álbum — sem migração, porque `reviews.target_type` não aceita álbum e a avaliação dele só existe dentro da página. Notas de atividade, hábito, tarefa da casa e playlist também ficam em preferências (`notas:<tipo>:<id>`).
+Não inventei números que o app não guarda (vezes ouvidas, duração das faixas), que apareciam só de exemplo na prévia.
+
 ## Pedidos anotados para depois
 - Espiritualidade: escolher uma cor para cada fase da Lua (nova, crescente, cheia, minguante), usada no Calendário e no mini calendário do Dashboard.

@@ -4,7 +4,7 @@ import { Button, TagInput } from '@/design-system/components'
 import { peopleOf, peopleToText, peopleUsed } from '@/domain/watch'
 import { useCollection, useUpdate } from '@/data/hooks'
 import { FAVORITE_KIND_LABELS, FAVORITE_KINDS, TITLE_STATUSES, type Character, type Favorite, type Season, type Song, type Title, type TitleStatus } from '@/domain/entities'
-import { genrePair } from '@/domain/genres'
+import { genreHue, genrePair } from '@/domain/genres'
 import { episodeLabel, episodeProgress, findReview, nextEpisode, seasonDone, statusLabel, statusPatch, toggleEpisode, TITLE_KIND_LABELS } from '@/domain/watch'
 import { cn } from '@/lib/cn'
 import { dayMonth, todayISO } from '@/lib/format'
@@ -15,6 +15,7 @@ import { Poster, StarInput, Stars } from './parts'
 import { ReviewView } from './ReviewView'
 import { ReviewWriter, type WriterTarget } from './ReviewWriter'
 import { makeSeasons, TitleDialog } from './TitleDialog'
+import { ItemBody, ItemHero, ItemPage, ItemTabs, Panel, Props } from '../item/ItemShell'
 
 type Tab = 'review' | 'temporadas' | 'personagens' | 'trilha' | 'favoritos' | 'creditos'
 
@@ -42,80 +43,89 @@ export function TitlePage({ title, onBack, onFranchise }: { title: Title; onBack
   const writeFor = (w: Omit<WriterTarget, 'poster'>) => setWriter({ poster: title.poster, ...w })
   const p = episodeProgress(title.seasons)
 
+  const color = `oklch(0.55 0.11 ${genreHue(genre?.name ?? title.title)})`
   return (
-    <div className="mx-auto flex max-w-[1240px] flex-col gap-5 px-4 pb-48 pt-6 tablet:px-8 tablet:pb-36">
-      <div className="title-head">
-        <Poster src={title.poster} title={title.title} className="poster-lg" />
-        <div className="flex min-w-0 flex-col gap-2.5">
-          <button type="button" className="inspo-crumb" onClick={onBack}>
-            ‹ {L.many}
-          </button>
-          <h1 className="m-0 text-[clamp(1.75rem,3.4vw,2.15rem)] font-semibold leading-none">{title.title}</h1>
-          {title.originalTitle && <span className="text-sm italic text-muted">{title.originalTitle}</span>}
-          <div className="flex flex-wrap items-center gap-1.5">
-            <select className="select-sm title-status" aria-label="Status" value={title.status} onChange={(e) => patch(statusPatch(title, e.target.value as TitleStatus, today))}>
-              {TITLE_STATUSES.map((s) => (
-                <option key={s} value={s}>
-                  {statusLabel(s, title.kind)}
-                </option>
-              ))}
-            </select>
-            {title.year && <span className="tag">{title.year}</span>}
-            {genre && <span className="tag">{genre.name}</span>}
-            {sub && <span className="tag">{sub.name}</span>}
-            {title.platform && <span className="tag">{title.platform}</span>}
-            {title.kind === 'serie' ? (
-              <span className="tag">
-                {title.seasons.length} {title.seasons.length === 1 ? 'temporada' : 'temporadas'}
-                {p.total ? ` · ${p.watched} de ${p.total} episódios` : ''}
-              </span>
-            ) : (
-              title.minutes && <span className="tag">{fmtMinutes(title.minutes)}</span>
-            )}
-            <Button variant="ghost" size="sm" onClick={() => setEditing(true)}>
-              <Pencil /> Editar informações
+    <ItemPage color={genre?.color ?? color} label={`${L.one}: ${title.title}`}>
+      <ItemHero
+        back={{ label: L.many, onClick: onBack }}
+        kind={[L.one, title.year, genre?.name, sub?.name].filter(Boolean).join(' · ')}
+        title={title.title}
+        subtitle={
+          <>
+            {title.originalTitle && <i>{title.originalTitle} </i>}
+            {title.rating ? <Stars value={title.rating} /> : null}
+          </>
+        }
+        media={<Poster src={title.poster} title={title.title} className="poster-lg" />}
+        facts={[
+          { k: 'Status', v: statusLabel(title.status, title.kind) },
+          ...(title.kind === 'serie' ? [{ k: 'Temporadas', v: `${title.seasons.length}${p.total ? ` · ${p.watched}/${p.total} ep.` : ''}` }] : title.minutes ? [{ k: 'Duração', v: fmtMinutes(title.minutes) }] : []),
+          ...(title.platform ? [{ k: 'Onde', v: title.platform }] : []),
+        ]}
+        actions={
+          <>
+            <Button size="sm" onClick={() => setEditing(true)}>
+              <Pencil /> Editar
             </Button>
-          </div>
-          <div className="flex flex-wrap items-center gap-2">
-            <StarInput value={title.rating} onChange={(rating) => patch({ rating })} label={`Nota ${title.kind === 'serie' ? 'da série' : 'do filme'}`} />
-          </div>
-          {title.synopsis && <p className="m-0 max-w-[70ch] whitespace-pre-line text-sm text-muted">{title.synopsis}</p>}
-          <div className="flex flex-wrap gap-1.5">
-            <span className="tag">Comecei: {title.startedOn ? dayMonth(title.startedOn) : '—'}</span>
-            <span className="tag">Terminei: {title.finishedOn ? dayMonth(title.finishedOn) : '—'}</span>
-            {peopleOf(title.watchedWith).map((p) => (
-              <span key={p} className="tag">
-                Vi com {p}
-              </span>
-            ))}
             {franchise && (
-              <button type="button" className="tag tag-link" onClick={() => onFranchise(franchise.id)}>
+              <Button size="sm" variant="secondary" onClick={() => onFranchise(franchise.id)}>
                 Franquia: {franchise.name}
-                {title.franchiseOrder ? ` (${title.franchiseOrder}º)` : ''} ›
-              </button>
+                {title.franchiseOrder ? ` (${title.franchiseOrder}º)` : ''}
+              </Button>
             )}
-          </div>
-        </div>
-      </div>
+          </>
+        }
+      />
 
-      <div className="view-tabs self-start" role="tablist" aria-label={`Partes ${title.kind === 'serie' ? 'da série' : 'do filme'}`}>
-        {tabs.map((t) => (
-          <button key={t.id} type="button" role="tab" aria-selected={tab === t.id} className="view-tab" onClick={() => setTab(t.id)}>
-            {t.label}
-          </button>
-        ))}
-      </div>
+      <ItemTabs tabs={tabs} value={tab} onChange={setTab} label={`Partes ${title.kind === 'serie' ? 'da série' : 'do filme'}`} />
 
-      {tab === 'review' && <ReviewTab title={title} onWrite={() => writeFor({ ref: { targetType: title.kind, targetId: title.id }, label: title.title, kindLabel: L.one, finishedOn: title.finishedOn, ratingTitleId: title.id })} />}
-      {tab === 'temporadas' && <SeasonsTab title={title} patch={patch} today={today} onWrite={writeFor} />}
-      {tab === 'personagens' && <CharactersTab title={title} patch={patch} />}
-      {tab === 'trilha' && <SoundtrackTab title={title} patch={patch} />}
-      {tab === 'favoritos' && <FavoritesTab title={title} patch={patch} />}
-      {tab === 'creditos' && <CreditsTab title={title} patch={patch} />}
+      <ItemBody
+        main={
+          <>
+            {tab === 'review' && <ReviewTab title={title} onWrite={() => writeFor({ ref: { targetType: title.kind, targetId: title.id }, label: title.title, kindLabel: L.one, finishedOn: title.finishedOn, ratingTitleId: title.id })} />}
+            {tab === 'temporadas' && <SeasonsTab title={title} patch={patch} today={today} onWrite={writeFor} />}
+            {tab === 'personagens' && <CharactersTab title={title} patch={patch} />}
+            {tab === 'trilha' && <SoundtrackTab title={title} patch={patch} />}
+            {tab === 'favoritos' && <FavoritesTab title={title} patch={patch} />}
+            {tab === 'creditos' && <CreditsTab title={title} patch={patch} />}
+          </>
+        }
+        side={
+          <>
+            <Panel title="Detalhes">
+              <div className="flex flex-col gap-3">
+                <select className="select-sm title-status self-start" aria-label="Status" value={title.status} onChange={(e) => patch(statusPatch(title, e.target.value as TitleStatus, today))}>
+                  {TITLE_STATUSES.map((s) => (
+                    <option key={s} value={s}>
+                      {statusLabel(s, title.kind)}
+                    </option>
+                  ))}
+                </select>
+                <StarInput value={title.rating} onChange={(rating) => patch({ rating })} label={`Nota ${title.kind === 'serie' ? 'da série' : 'do filme'}`} size="sm" />
+                <Props
+                  rows={[
+                    { k: 'Ano', v: title.year ? String(title.year) : null },
+                    { k: 'Gênero', v: [genre?.name, sub?.name].filter(Boolean).join(' › ') },
+                    { k: 'Onde', v: title.platform },
+                    { k: 'Comecei', v: title.startedOn ? dayMonth(title.startedOn) : '—' },
+                    { k: 'Terminei', v: title.finishedOn ? dayMonth(title.finishedOn) : '—' },
+                    { k: 'Vi com', v: peopleOf(title.watchedWith).join(', ') },
+                  ]}
+                />
+              </div>
+            </Panel>
+            {title.synopsis && (
+              <Panel title="Sinopse">
+                <p className="item-prose text-sm">{title.synopsis}</p>
+              </Panel>
+            )}
+          </>
+        }
+      />
 
       <TitleDialog kind={title.kind} title={title} open={editing} onOpenChange={setEditing} />
       <ReviewWriter target={writer} onClose={() => setWriter(null)} />
-    </div>
+    </ItemPage>
   )
 }
 

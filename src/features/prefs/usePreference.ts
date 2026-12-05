@@ -1,4 +1,4 @@
-import { useCallback } from 'react'
+import { useCallback, useRef } from 'react'
 import { useCollection, useInsert, useUpdate } from '@/data/hooks'
 
 /**
@@ -11,13 +11,21 @@ export function usePreference<T extends Record<string, unknown>>(key: string, fa
   const update = useUpdate('preferences')
   const rec = (q.data ?? []).find((p) => p.key === key && !p.deletedAt)
   const value = { ...fallback, ...((rec?.data ?? {}) as Partial<T>) } as T
+  // o último valor salvo daqui: duas gravações seguidas (ex.: sair do campo e tocar num botão) não se apagam
+  // e a primeira gravação não cria duas preferências com a mesma chave
+  const last = useRef<{ key: string; id: string | null; data: Record<string, unknown>; seen: unknown }>({ key, id: null, data: {}, seen: undefined })
+  if (last.current.key !== key) last.current = { key, id: null, data: {}, seen: undefined }
+  if (rec && last.current.seen !== rec.data) last.current = { key, id: rec.id, data: (rec.data ?? {}) as Record<string, unknown>, seen: rec.data }
   const save = useCallback(
     (patch: Partial<T>) => {
-      if (rec) update.mutate({ id: rec.id, patch: { data: { ...(rec.data ?? {}), ...patch } } })
-      else insert.mutate({ key, data: patch as Record<string, unknown> })
+      const cur = last.current
+      const data = { ...cur.data, ...patch } as Record<string, unknown>
+      if (cur.id) update.mutate({ id: cur.id, patch: { data } })
+      const id = cur.id ?? insert.mutate({ key, data })
+      last.current = { key, id, data, seen: cur.seen }
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [rec?.id, rec?.data, key],
+    [key],
   )
   return { value, save, loading: q.isLoading }
 }

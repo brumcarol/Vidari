@@ -49,7 +49,10 @@ test('Metas e projetos: meta que conta sozinha, meta manual, projeto com etapas 
   await dialog.getByRole('button', { name: 'Criar projeto' }).click()
   const proj = page.getByRole('article', { name: 'Projeto: Planejar a viagem' })
   await expect(proj.getByText('0 de 0 etapas')).toBeVisible()
+  // tocar no projeto abre a página dele; Editar abre a janela com as etapas
   await proj.getByRole('button', { name: 'Planejar a viagem' }).click()
+  await expect(page.getByRole('heading', { level: 1, name: 'Planejar a viagem' })).toBeVisible()
+  await page.getByRole('button', { name: 'Editar', exact: true }).click()
   dialog = page.getByRole('dialog')
   await dialog.getByLabel('Nova etapa').fill('Escolher o destino')
   await dialog.getByRole('button', { name: 'Etapa' }).click()
@@ -59,6 +62,7 @@ test('Metas e projetos: meta que conta sozinha, meta manual, projeto com etapas 
   await dialog.getByRole('checkbox', { name: 'Concluir etapa: Escolher o destino' }).click()
   await expect(dialog.getByText('Etapas · 1 de 2')).toBeVisible()
   await dialog.getByRole('button', { name: 'Cancelar' }).click()
+  await page.getByRole('button', { name: 'Metas e projetos', exact: true }).click()
   await expect(proj.getByText('1 de 2 etapas')).toBeVisible()
   await expect(proj.getByText('Comprar passagem')).toBeVisible()
 

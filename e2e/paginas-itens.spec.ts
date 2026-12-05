@@ -1,0 +1,69 @@
+import { expect, test, type Page } from '@playwright/test'
+
+/** As páginas completas de cada coisa (abrem no lugar da página, com “← Voltar” e endereço próprio). */
+async function withDemo(page: Page) {
+  await page.goto('/configuracoes?secao=dados')
+  await page.getByRole('button', { name: 'Carregar exemplos' }).click()
+  await page.getByRole('button', { name: 'Apagar exemplos' }).waitFor()
+}
+
+test('Tarefa da casa: abre a página, marca feito hoje e volta', async ({ page }) => {
+  await withDemo(page)
+  await page.goto('/casa/catalogo')
+  await page.getByRole('button', { name: 'Lavar a louça (exemplo)' }).first().click()
+  await expect(page).toHaveURL(/\/ver\/casa\//)
+  const art = page.getByRole('article', { name: 'Tarefa da casa: Lavar a louça (exemplo)' })
+  await expect(art.getByRole('heading', { level: 1, name: 'Lavar a louça (exemplo)' })).toBeVisible()
+  await art.getByRole('checkbox', { name: 'Feito hoje' }).click()
+  await expect(art.getByRole('checkbox', { name: 'Feito hoje' })).toBeChecked()
+  await art.getByRole('tab', { name: 'Histórico' }).click()
+  await expect(art.getByText('feito ✓').first()).toBeVisible()
+  await art.getByRole('button', { name: 'Voltar' }).click()
+  await expect(page).toHaveURL(/\/casa\/catalogo/)
+})
+
+test('Álbum: página com as músicas e a avaliação dentro; música e playlist também', async ({ page }) => {
+  await page.goto('/ouvir/musica?aba=albuns')
+  await page.getByRole('button', { name: 'Pôr álbum' }).click()
+  await page.getByRole('dialog').getByLabel('Nome do álbum').fill('Disco (exemplo)')
+  await page.getByRole('dialog').getByRole('button', { name: 'Pôr álbum' }).click()
+  await page.goto('/ouvir/musica?aba=musicas')
+  await page.getByRole('button', { name: 'Pôr música' }).click()
+  const d = page.getByRole('dialog')
+  await d.getByLabel('Nome da música').fill('Faixa (exemplo)')
+  await d.getByLabel('Álbum').selectOption({ label: 'Disco (exemplo)' })
+  await d.getByLabel('Notinha').fill('uma linha da letra')
+  await d.getByRole('button', { name: 'Pôr música' }).click()
+
+  // a música abre a página dela, com a letra e o álbum
+  await page.getByRole('list', { name: 'Músicas' }).locator('.track-main').filter({ hasText: 'Faixa (exemplo)' }).click()
+  await expect(page).toHaveURL(/\/ver\/musica\//)
+  await expect(page.getByRole('heading', { level: 1, name: 'Faixa (exemplo)' })).toBeVisible()
+  await expect(page.getByText('uma linha da letra')).toBeVisible()
+  await page.getByRole('button', { name: 'Disco (exemplo)' }).click()
+
+  // o álbum: aba Avaliação com nota, frase e sentimentos
+  await expect(page).toHaveURL(/\/ver\/album\//)
+  await expect(page.getByRole('list', { name: 'Músicas' })).toContainText('Faixa (exemplo)')
+  await page.getByRole('tab', { name: 'Avaliação' }).click()
+  await page.getByRole('group', { name: 'Nota do álbum' }).getByRole('button', { name: '5 estrelas' }).click()
+  await page.getByLabel('Em uma frase: o que achou do álbum?').fill('Para ouvir inteiro.')
+  await page.getByRole('button', { name: 'nostálgica' }).click()
+  await page.getByRole('tab', { name: 'Notas' }).click()
+  await page.getByRole('tab', { name: 'Avaliação' }).click()
+  await expect(page.getByText('“Para ouvir inteiro.”')).toBeVisible()
+  await expect(page.getByRole('button', { name: 'nostálgica' })).toHaveAttribute('aria-pressed', 'true')
+  await expect(page.getByRole('img', { name: 'nota 5 de 5' }).first()).toBeVisible()
+})
+
+test('Wishlist e Inspirações: o item abre a página dele', async ({ page }) => {
+  await withDemo(page)
+  await page.goto('/inspiracoes')
+  await page.getByRole('list', { name: 'Categorias' }).getByRole('button', { name: 'Abrir Cabelo (exemplo)' }).click()
+  await page.getByRole('region', { name: 'Penteados (exemplo)' }).getByRole('button', { name: 'Penteados (exemplo)', exact: true }).click()
+  await expect(page).toHaveURL(/\/ver\/inspiracao\//)
+  const art = page.getByRole('article', { name: 'Inspiração: Penteados (exemplo)' })
+  await expect(art.getByRole('region', { name: 'Links' }).getByRole('link').first()).toBeVisible()
+  await art.getByRole('button', { name: 'Voltar' }).click()
+  await expect(page).toHaveURL(/\/inspiracoes/)
+})

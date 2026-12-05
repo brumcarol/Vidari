@@ -321,3 +321,11 @@ Prévia aprovada: https://claude.ai/artifact/AFiKys3f7mXatiYcrmUHpQ (com os ajus
 - Menu exatamente da cor dos blocos.
 - Metas: pontos de checagem como bandeirinhas na barra e “Próximo ponto”.
 - Músicas com a capa do álbum e o ▶ por cima.
+
+## Páginas completas de cada coisa ✔
+- Atividade, tarefa, hábito, compromisso, tarefa da casa, meta, projeto, música, álbum, playlist, lugar, item da Wishlist e inspiração abrem uma página completa no lugar da página atual, com “← Voltar” e endereço próprio (`/ver/<tipo>/<id>`).
+- Faixa na cor da coisa com nome grande, fatos e ações; abas; coluna de detalhes; bolinhas dos últimos 30 dias.
+- Filmes, séries, livros e hobbies no mesmo visual (o hobby ganhou abas).
+- Álbum com a aba Avaliação (nota, frase, perguntas, sentimentos, “me lembra”).
+- Avaliação pronta no jeito revista; na página Avaliações, a pronta abre a página da coisa.
+- Os dias antes de uma coisa existir não contam mais como “não feito”.

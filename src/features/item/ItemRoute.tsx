@@ -3,11 +3,12 @@ import { CalendarItemPage } from './CalendarItemPage'
 import { GoalPage, ProjectPage } from './GoalPage'
 import { HouseTaskPage } from './HouseTaskPage'
 import { AlbumPage, PlaylistPage, TrackPage } from './MusicItemPages'
+import { InspirationPage, PlacePage, WishPage } from './OtherItemPages'
 import { ItemHero, ItemPage, useGoBack } from './ItemShell'
 import { useNavigate } from '@tanstack/react-router'
 
 /** Os tipos de página completa que abrem em /ver/<tipo>/<id>. */
-export const ITEM_KINDS = ['atividade', 'tarefa', 'habito', 'compromisso', 'casa', 'meta', 'projeto', 'musica', 'album', 'playlist'] as const
+export const ITEM_KINDS = ['atividade', 'tarefa', 'habito', 'compromisso', 'casa', 'meta', 'projeto', 'musica', 'album', 'playlist', 'desejo', 'inspiracao', 'lugar'] as const
 export type ItemKind = (typeof ITEM_KINDS)[number]
 export type ItemSearch = { data?: string; aba?: string }
 export const validateItemSearch = (s: Record<string, unknown>): ItemSearch => ({
@@ -28,6 +29,9 @@ export function ItemRoutePage() {
   if (tipo === 'musica') return <TrackPage key={id} id={id} />
   if (tipo === 'album') return <AlbumPage key={id} id={id} />
   if (tipo === 'playlist') return <PlaylistPage key={id} id={id} />
+  if (tipo === 'desejo') return <WishPage key={id} id={id} />
+  if (tipo === 'inspiracao') return <InspirationPage key={id} id={id} />
+  if (tipo === 'lugar') return <PlacePage key={id} id={id} tab={search.aba} />
   return <Unknown />
 }
 

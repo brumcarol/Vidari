@@ -1,0 +1,415 @@
+import { useState } from 'react'
+import { useNavigate } from '@tanstack/react-router'
+import { CalendarPlus, Check, ExternalLink, Gift, MapPin, PenLine, Pencil, Sparkles, Star, Trash2 } from 'lucide-react'
+import { useCollection, useRemove, useUpdate } from '@/data/hooks'
+import { Button } from '@/design-system/components'
+import { PLACE_AGAIN_LABELS, PLACE_STATUS_LABELS, PRIORITY_LABELS, WISH_STATUS_LABELS, WISH_STATUSES } from '@/domain/entities'
+import { genreHue } from '@/domain/genres'
+import { citiesOf, kindsOf, mapLink, placeState } from '@/domain/places'
+import { findReview } from '@/domain/watch'
+import { todayISO } from '@/lib/format'
+import { roomLabel } from '@/domain/house'
+import { categoriesOf, childrenOf, groupLabel, groupOf } from '@/domain/inspirations'
+import { pillarVar, PILLARS } from '@/domain/pillars'
+import { wishGroupOf } from '@/domain/wishlist'
+import { cn } from '@/lib/cn'
+import { Photo } from '../explore/PhotoField'
+import { PlaceDialog } from '../explore/PlaceDialog'
+import { VisitDialog } from '../explore/VisitDialog'
+import { shortDate, visitLabel } from '../explore/visit'
+import { placeTarget } from '../reviews/ReviewsHub'
+import { ReviewView } from '../watch/ReviewView'
+import { ReviewWriter, type WriterTarget } from '../watch/ReviewWriter'
+import { Stars } from '../watch/parts'
+import { priceLabel, WishDialog } from '../house/WishDialog'
+import { InspirationDialog } from '../inspirations/InspirationDialog'
+import { linksOf } from '../inspirations/InspirationsPage'
+import { NetIcon } from '../inspirations/NetIcon'
+import { Empty, ItemBadge, ItemBody, ItemHero, ItemPage, ItemTabs, Panel, Props, useGoBack } from './ItemShell'
+
+function NotFound({ kind, loading, back }: { kind: string; loading: boolean; back: () => void }) {
+  return (
+    <ItemPage color="var(--v-brand)" label="Não encontrado">
+      <ItemHero back={{ label: 'Voltar', onClick: back }} kind={kind} title={loading ? 'Carregando…' : 'Não encontrado'} subtitle={loading ? undefined : 'Pode ter sido excluído. Veja na Lixeira, em Configurações.'} />
+    </ItemPage>
+  )
+}
+
+/* ---------- Item da Wishlist ---------- */
+
+export function WishPage({ id }: { id: string }) {
+  const q = useCollection('wishlist_items')
+  const item = (q.data ?? []).find((w) => w.id === id) ?? null
+  const hobbies = useCollection('hobbies').data ?? []
+  const rooms = useCollection('house_rooms').data ?? []
+  const update = useUpdate('wishlist_items')
+  const remove = useRemove('wishlist_items')
+  const navigate = useNavigate()
+  const back = useGoBack(() => navigate({ to: '/wishlist' } as never))
+  const [editing, setEditing] = useState(false)
+  if (!item) return <NotFound kind="Wishlist" loading={q.isLoading} back={back} />
+  const g = wishGroupOf(item.area, hobbies)
+  const room = item.roomId ? rooms.find((r) => r.id === item.roomId) : null
+  const where = g.kind === 'casa' ? `Casa${room ? ` · ${roomLabel(room)}` : ''}` : g.kind === 'hobby' ? `Hobby: ${g.label}` : 'Outros'
+  const color = room?.color ?? 'var(--v-brand)'
+  const goTo = () => (g.kind === 'casa' ? navigate({ to: '/casa' }) : g.hobbyId ? navigate({ to: '/hobbies', search: { h: g.hobbyId } } as never) : null)
+  return (
+    <ItemPage color={color} label={`Wishlist: ${item.title}`}>
+      <ItemHero
+        back={{ label: 'Voltar', onClick: back }}
+        kind={`Wishlist · ${where}`}
+        title={item.title}
+        media={
+          item.image ? (
+            <span className="item-cover">
+              <Photo src={item.image} alt="" />
+            </span>
+          ) : (
+            <ItemBadge>
+              <Gift />
+            </ItemBadge>
+          )
+        }
+        facts={[
+          { k: 'Status', v: WISH_STATUS_LABELS[item.status] },
+          ...(item.price != null ? [{ k: 'Preço', v: priceLabel(item.price) }] : []),
+          ...(item.store ? [{ k: 'Onde comprar', v: item.store }] : []),
+        ]}
+        actions={
+          <>
+            {item.url && (
+              <Button size="sm" onClick={() => window.open(item.url!, '_blank', 'noopener,noreferrer')}>
+                <ExternalLink /> {item.store || 'Abrir o link'}
+              </Button>
+            )}
+            <Button size="sm" variant={item.url ? 'secondary' : 'primary'} onClick={() => setEditing(true)}>
+              <Pencil /> Editar
+            </Button>
+            <Button
+              size="sm"
+              variant="ghost"
+              className="!text-[color:var(--v-status-atrasado)]"
+              onClick={() => {
+                remove.mutate(item, 'Desejo excluído')
+                back()
+              }}
+            >
+              <Trash2 /> Excluir
+            </Button>
+          </>
+        }
+      />
+      <ItemBody
+        main={
+          <>
+            <Panel title="Status">
+              <div className="item-chips" role="radiogroup" aria-label="Status">
+                {WISH_STATUSES.map((s) => (
+                  <button key={s} type="button" role="radio" aria-checked={item.status === s} className="chip" onClick={() => update.mutate({ id: item.id, patch: { status: s } })}>
+                    {WISH_STATUS_LABELS[s]}
+                  </button>
+                ))}
+              </div>
+            </Panel>
+            {item.image && (
+              <Panel title="Foto">
+                <Photo src={item.image} alt={item.title} className="item-photo" />
+              </Panel>
+            )}
+            {item.notes ? (
+              <Panel title="Nota">
+                <p className="item-prose">{item.notes}</p>
+              </Panel>
+            ) : (
+              <Empty>Sem nota. Toque em Editar para escrever por que quer, tamanho, cor…</Empty>
+            )}
+          </>
+        }
+        side={
+          <Panel title="Detalhes">
+            <Props
+              rows={[
+                { k: 'Preço', v: item.price != null ? priceLabel(item.price) : null },
+                { k: 'Loja', v: item.store },
+                { k: 'Prioridade', v: item.priority ? PRIORITY_LABELS[item.priority] : null },
+                {
+                  k: 'Ligado a',
+                  v:
+                    g.kind === 'outro' ? (
+                      'Outros'
+                    ) : (
+                      <button type="button" className="item-inline-link" onClick={goTo}>
+                        {where} ›
+                      </button>
+                    ),
+                },
+              ]}
+            />
+          </Panel>
+        }
+      />
+      <WishDialog item={editing ? item : null} creating={false} onOpenChange={(o) => !o && setEditing(false)} />
+    </ItemPage>
+  )
+}
+
+/* ---------- Inspiração ---------- */
+
+export function InspirationPage({ id }: { id: string }) {
+  const q = useCollection('inspirations')
+  const all = q.data ?? []
+  const update = useUpdate('inspirations')
+  const navigate = useNavigate()
+  const back = useGoBack(() => navigate({ to: '/inspiracoes' } as never))
+  const [editing, setEditing] = useState(false)
+  const item = all.find((i) => i.id === id) ?? null
+  if (!item) return <NotFound kind="Inspiração" loading={q.isLoading} back={back} />
+  const parent = item.parentId ? (all.find((c) => c.id === item.parentId) ?? null) : null
+  const color = item.pillar ? pillarVar(item.pillar) : parent?.pillar ? pillarVar(parent.pillar) : 'var(--v-brand)'
+  const path = parent ? `${groupLabel(groupOf(parent))} › ${parent.name}` : groupLabel(groupOf(item))
+  const links = linksOf(item)
+  const subs = childrenOf(all, item.id)
+  const pillar = item.pillar ?? parent?.pillar ?? null
+  return (
+    <ItemPage color={color} label={`Inspiração: ${item.name}`}>
+      <ItemHero
+        back={{ label: 'Voltar', onClick: back }}
+        kind={`Inspiração · ${path}`}
+        title={item.name}
+        subtitle={item.description ?? undefined}
+        media={
+          <ItemBadge>
+            <Sparkles />
+          </ItemBadge>
+        }
+        facts={[{ k: 'Links', v: String(links.length) }, ...(subs.length ? [{ k: 'Subcategorias', v: String(subs.length) }] : [])]}
+        actions={
+          <>
+            <Button size="sm" onClick={() => setEditing(true)}>
+              <Pencil /> Editar
+            </Button>
+            <button type="button" className="icon-btn" aria-pressed={item.favorite} aria-label={item.favorite ? `Tirar ${item.name} dos favoritos` : `Favoritar ${item.name}`} onClick={() => update.mutate({ id: item.id, patch: { favorite: !item.favorite } })}>
+              <Star className={cn('h-4 w-4', item.favorite && 'fill-current text-brand')} />
+            </button>
+          </>
+        }
+      />
+      <ItemBody
+        main={
+          <>
+            <Panel title="Links">
+              {links.length ? (
+                <div className="item-net-links">
+                  {links.map((n) => (
+                    <a key={n.key} className="item-link-card" href={n.url} target="_blank" rel="noopener noreferrer">
+                      <span className={`inspo-bubble inspo-${n.icon}`} aria-hidden>
+                        <NetIcon kind={n.icon} />
+                      </span>
+                      <span>
+                        <b>{n.name}</b>
+                        <small>{n.label || new URL(n.url).hostname}</small>
+                      </span>
+                      <ExternalLink className="ml-auto h-4 w-4 text-muted" aria-hidden />
+                    </a>
+                  ))}
+                </div>
+              ) : (
+                <Empty>Nenhum link ainda. Toque em Editar para pôr as pastas e playlists.</Empty>
+              )}
+            </Panel>
+            {subs.length > 0 && (
+              <Panel title="Subcategorias">
+                {subs.map((s) => (
+                  <button key={s.id} type="button" className="item-link-card" onClick={() => navigate({ to: '/ver/$tipo/$id', params: { tipo: 'inspiracao', id: s.id } } as never)}>
+                    <span className="sq">
+                      <Sparkles />
+                    </span>
+                    <span>
+                      <b>{s.name}</b>
+                      <small>{linksOf(s).length} links</small>
+                    </span>
+                  </button>
+                ))}
+              </Panel>
+            )}
+          </>
+        }
+        side={
+          <Panel title="Detalhes">
+            <Props
+              rows={[
+                { k: 'Onde', v: path },
+                { k: 'Pilar', v: pillar ? PILLARS[pillar].name : null },
+                { k: 'Favorito', v: item.favorite ? 'sim' : null },
+              ]}
+            />
+          </Panel>
+        }
+      />
+      <InspirationDialog item={editing ? item : null} draft={null} categories={categoriesOf(all)} onOpenChange={(o) => !o && setEditing(false)} />
+    </ItemPage>
+  )
+}
+
+/* ---------- Lugar ---------- */
+
+type PlaceTab = 'resumo' | 'avaliacao' | 'fotos'
+export function PlacePage({ id, tab: initialTab }: { id: string; tab?: string }) {
+  const q = useCollection('places')
+  const places = q.data ?? []
+  const events = useCollection('events').data ?? []
+  const logs = useCollection('event_logs').data ?? []
+  const reviews = useCollection('reviews').data ?? []
+  const update = useUpdate('places')
+  const navigate = useNavigate()
+  const back = useGoBack(() => navigate({ to: '/explorar' } as never))
+  const [tab, setTab] = useState<PlaceTab>(initialTab === 'avaliacao' ? 'avaliacao' : 'resumo')
+  const [editing, setEditing] = useState(false)
+  const [visiting, setVisiting] = useState(false)
+  const [writer, setWriter] = useState<WriterTarget | null>(null)
+  const today = todayISO()
+  const p = places.find((x) => x.id === id) ?? null
+  if (!p) return <NotFound kind="Lugar" loading={q.isLoading} back={back} />
+  const s = placeState(p, events, logs, today)
+  const map = mapLink(p)
+  const review = findReview(reviews, { targetType: 'lugar', targetId: p.id })
+  const write = (pl = p) => setWriter(placeTarget(pl, (pid, rating) => update.mutate({ id: pid, patch: { rating } })))
+  const visited = () => {
+    const visitedOn = s.visit?.date ?? today
+    update.mutate({ id: p.id, patch: { status: 'visitado', visitedOn } })
+    write({ ...p, status: 'visitado', visitedOn })
+  }
+  const photos = [p.photo, ...p.photos].filter((x, i, a): x is string => !!x && a.indexOf(x) === i)
+  const links = p.links.filter((l) => /^https?:\/\//i.test(l.url))
+  return (
+    <ItemPage color={`oklch(0.56 0.1 ${genreHue(p.kind ?? p.name)})`} label={`Lugar: ${p.name}`}>
+      <ItemHero
+        back={{ label: 'Voltar', onClick: back }}
+        kind={['Lugar', p.kind, p.city].filter(Boolean).join(' · ')}
+        title={p.name}
+        subtitle={p.rating ? <Stars value={p.rating} /> : undefined}
+        media={
+          p.photo ? (
+            <span className="item-cover">
+              <Photo src={p.photo} alt="" />
+            </span>
+          ) : (
+            <ItemBadge>
+              <MapPin />
+            </ItemBadge>
+          )
+        }
+        facts={[
+          { k: 'Status', v: PLACE_STATUS_LABELS[s.status] },
+          ...(s.visit && s.status !== 'visitado' ? [{ k: 'Visita', v: visitLabel(s.visit) }] : []),
+          ...(p.visitedOn ? [{ k: 'Fui em', v: shortDate(p.visitedOn) }] : []),
+        ]}
+        actions={
+          <>
+            {s.status !== 'visitado' ? (
+              <>
+                <Button size="sm" onClick={visited}>
+                  <Check /> Fui!
+                </Button>
+                <Button size="sm" variant="secondary" onClick={() => setVisiting(true)}>
+                  <CalendarPlus /> {s.visit ? 'Mudar a visita' : 'Marcar visita'}
+                </Button>
+              </>
+            ) : (
+              <Button size="sm" onClick={() => write()}>
+                <PenLine /> {review ? (review.status === 'rascunho' ? 'Continuar a avaliação' : 'Editar a avaliação') : 'Avaliar'}
+              </Button>
+            )}
+            <Button size="sm" variant="ghost" onClick={() => setEditing(true)}>
+              <Pencil /> Editar
+            </Button>
+          </>
+        }
+      />
+      <ItemTabs
+        tabs={[
+          { id: 'resumo', label: 'Resumo' },
+          { id: 'avaliacao', label: 'Avaliação' },
+          ...(photos.length > 1 ? [{ id: 'fotos' as const, label: `Fotos · ${photos.length}` }] : []),
+        ]}
+        value={tab}
+        onChange={setTab}
+        label={`Partes de ${p.name}`}
+      />
+      <ItemBody
+        main={
+          <>
+            {tab === 'resumo' && (
+              <>
+                {p.notes ? (
+                  <Panel title="Notas">
+                    <p className="item-prose">{p.notes}</p>
+                  </Panel>
+                ) : (
+                  <Empty>Sem notas ainda. Toque em Editar para escrever o que quer fazer lá.</Empty>
+                )}
+                {(p.review.liked || p.review.again) && (
+                  <Panel title="Do que gostei">
+                    {p.review.liked && <p className="item-prose">{p.review.liked}</p>}
+                    {p.review.again && <p className="item-empty">{PLACE_AGAIN_LABELS[p.review.again]}</p>}
+                  </Panel>
+                )}
+                {links.length > 0 && (
+                  <Panel title="Links">
+                    <div className="item-net-links">
+                      {links.map((l) => (
+                        <a key={l.id} className="item-link-card" href={l.url} target="_blank" rel="noopener noreferrer">
+                          <span className="sq">
+                            <ExternalLink />
+                          </span>
+                          <span>
+                            <b>{l.label || new URL(l.url).hostname}</b>
+                            <small>{new URL(l.url).hostname}</small>
+                          </span>
+                        </a>
+                      ))}
+                    </div>
+                  </Panel>
+                )}
+              </>
+            )}
+            {tab === 'avaliacao' && <ReviewView type="lugar" review={review} heading="Avaliação do lugar" empty="Depois de ir, conte como foi: o que gostou, como se sentiu, se voltaria. Você pode pular qualquer pergunta." onWrite={() => write()} />}
+            {tab === 'fotos' && (
+              <div className="item-photos">
+                {photos.map((ph) => (
+                  <Photo key={ph} src={ph} alt="" className="item-photo" />
+                ))}
+              </div>
+            )}
+          </>
+        }
+        side={
+          <Panel title="Detalhes">
+            <Props
+              rows={[
+                { k: 'Tipo', v: p.kind },
+                { k: 'Endereço', v: [p.address, p.city].filter(Boolean).join(', ') },
+                {
+                  k: 'Mapa',
+                  v: map ? (
+                    <a className="item-inline-link" href={map} target="_blank" rel="noopener noreferrer">
+                      abrir o mapa ›
+                    </a>
+                  ) : null,
+                },
+                { k: 'Horário', v: p.hours },
+                { k: 'Preço', v: p.price },
+                { k: 'Melhor hora', v: p.bestTime },
+                { k: 'Com quem', v: p.withWhom },
+                { k: 'Etiquetas', v: p.tags.join(', ') },
+              ]}
+            />
+          </Panel>
+        }
+      />
+      <PlaceDialog place={editing ? p : null} state={editing ? s : null} creating={false} kinds={kindsOf(places)} cities={citiesOf(places)} onOpenChange={(o) => !o && setEditing(false)} onSchedule={() => (setEditing(false), setVisiting(true))} />
+      <VisitDialog place={visiting ? p : null} visit={s.visit} onOpenChange={(o) => !o && setVisiting(false)} />
+      <ReviewWriter target={writer} onClose={() => setWriter(null)} />
+    </ItemPage>
+  )
+}

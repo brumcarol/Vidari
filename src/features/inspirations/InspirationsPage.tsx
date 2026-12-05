@@ -15,6 +15,7 @@ import { allViewOptions, type AnyView } from '../catalog/options'
 import { usePageViews, ViewsMenu, ViewTabs } from '../common/PageViews'
 import { InspirationDialog, type InspirationDraft } from './InspirationDialog'
 import { NetIcon } from './NetIcon'
+import { useOpenItem } from '../item/useOpenItem'
 
 type Filter = 'todos' | 'favoritos' | InspirationGroup
 const EMPTY: never[] = []
@@ -40,6 +41,7 @@ export function InspirationsPage() {
   const [selected, setSelected] = useState<string | null>(null)
   const [editing, setEditing] = useState<Inspiration | null>(null)
   const [draft, setDraft] = useState<InspirationDraft | null>(null)
+  const openItem = useOpenItem()
   const views = usePageViews('inspiracoes', 'inspirations', OPTIONS, DEFAULTS)
   const [picked, setPicked] = useState<IView | null>(null)
   const view: IView = picked && views.enabled.includes(picked) ? picked : (views.enabled[0] ?? 'blocks')
@@ -172,13 +174,13 @@ export function InspirationsPage() {
             ) : view === 'blocks' ? (
               <div className="inspo-grid">
                 {blockList.map((i) => (
-                  <InspoBlock key={i.id} item={i} path={showPath(i)} onEdit={() => edit(i)} />
+                  <InspoBlock key={i.id} item={i} path={showPath(i)} onEdit={() => edit(i)} onOpen={() => openItem('inspiracao', i.id)} />
                 ))}
               </div>
             ) : view === 'list' ? (
-              <InspoList items={blockList} all={all} pathOf={showPath} onName={edit} onEdit={edit} />
+              <InspoList items={blockList} all={all} pathOf={showPath} onName={(i) => openItem('inspiracao', i.id)} onEdit={edit} />
             ) : (
-              <InspoTable items={blockList} all={all} pathOf={pathOf} onName={edit} />
+              <InspoTable items={blockList} all={all} pathOf={pathOf} onName={(i) => openItem('inspiracao', i.id)} />
             )}
           </div>
         )}
@@ -236,7 +238,7 @@ function CategoryCard({ cat, subs, onEnter }: { cat: Inspiration; subs: Inspirat
   )
 }
 
-function linksOf(item: Inspiration) {
+export function linksOf(item: Inspiration) {
   const filled = INSPIRATION_NETWORKS.filter((k) => safeUrl(item.links[k]?.url))
   const others = (item.links.outros ?? []).filter((o) => safeUrl(o.url))
   return [...filled.map((k) => ({ key: k, icon: k, name: INSPIRATION_NETWORK_LABELS[k], label: item.links[k]?.label, url: safeUrl(item.links[k]?.url)! })), ...others.map((o) => ({ key: o.id, icon: 'outro' as const, name: 'Outro', label: o.label || new URL(o.url).hostname, url: safeUrl(o.url)! }))]
@@ -326,14 +328,14 @@ function FavButton({ item }: { item: Inspiration }) {
 
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`
 
-function InspoBlock({ item, path, onEdit }: { item: Inspiration; path: string | null; onEdit: () => void }) {
+function InspoBlock({ item, path, onEdit, onOpen }: { item: Inspiration; path: string | null; onEdit: () => void; onOpen: () => void }) {
   const missing = INSPIRATION_NETWORKS.filter((k) => !safeUrl(item.links[k]?.url))
   const named = linksOf(item)
   return (
     <section className="card inspo-block" style={{ '--p': colorOf(item) } as React.CSSProperties} aria-label={item.name}>
       <div className="inspo-cover">
         <h3 className="m-0 min-w-0">
-          <button type="button" className="inspo-cover-title" onClick={onEdit}>
+          <button type="button" className="inspo-cover-title" onClick={onOpen}>
             {item.name}
           </button>
         </h3>

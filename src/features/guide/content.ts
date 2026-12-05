@@ -22,6 +22,19 @@ export const GENERAL_TOPICS: GuideTopic[] = [
     ],
   },
   {
+    id: 'paginas-itens',
+    title: 'Página completa de cada coisa',
+    body: [
+      'Tocar no nome de uma atividade, tarefa, hábito, compromisso, tarefa da casa, meta, projeto, música, álbum, playlist, lugar, item da Wishlist ou inspiração abre a página completa dela, no lugar da página em que você estava. “← Voltar” (no canto de cima) leva de volta. Cada página tem endereço próprio, então dá para guardar ou abrir de novo.',
+      'Em cima, uma faixa na cor da coisa (do pilar, do cômodo ou do gênero) com o nome grande, os fatos principais (quando, repetição, sequência, prazo…) e os botões: Editar, Excluir e o que fizer sentido (Ver o dia, Pôr na rotina, Tocar, Fui!, Avaliar…).',
+      'Embaixo ficam as abas (Resumo, Histórico, Notas e as próprias de cada coisa) e, do lado (no celular, embaixo), os Detalhes. As bolinhas dos “Últimos 30 dias” ficam cheias nos dias feitos, claras nos dias sem fazer e apagadas nos dias que não eram dela (e antes de ela existir).',
+      'Editar abre a mesma janela de sempre. Em coisas que se repetem, Editar e Excluir perguntam “só este dia ou todos?”.',
+      'Filmes, séries, livros e hobbies continuam com as abas que já tinham (review, temporadas, diário, citações, fotos…), agora com a faixa colorida e a coluna de detalhes. No hobby, as partes viraram abas: Diário, Fotos, Materiais e wishlist, Aprender.',
+      'Álbum: a avaliação fica só dentro dele, na aba Avaliação (nota, uma frase, perguntas, como se sentiu e “me lembra”). Música e playlist não têm avaliação; a música tem a aba “Letra ou nota”.',
+      'Avaliação pronta (filme, série, livro, lugar): aparece como uma página de revista, com a frase principal em destaque, cada pergunta com a sua resposta, os sentimentos em etiquetas e o “me lembra”. Na página Avaliações, tocar numa avaliação pronta abre a página da coisa, já na avaliação.',
+    ],
+  },
+  {
     id: 'aparencia',
     title: 'Personalizar a aparência',
     body: [

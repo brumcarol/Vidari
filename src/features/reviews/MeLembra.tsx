@@ -50,7 +50,7 @@ export function LinkChips({ links, onRemove }: { links: ReviewLink[]; onRemove?:
     if (l.refId && (l.kind === 'filme' || l.kind === 'serie')) return void navigate({ to: l.kind === 'filme' ? '/assistir/filmes' : '/assistir/series', search: { t: l.refId } })
     if (l.refId && l.kind === 'livro') return void navigate({ to: '/biblioteca/livros', search: { b: l.refId } })
     if (l.refId && l.kind === 'hobby') return void navigate({ to: '/hobbies', search: { h: l.refId } })
-    if (l.refId && l.kind === 'lugar') return void navigate({ to: '/explorar' })
+    if (l.refId && l.kind === 'lugar') return void navigate({ to: '/ver/$tipo/$id', params: { tipo: 'lugar', id: l.refId } } as never)
     if (l.refId && l.kind === 'musica') return void navigate({ to: '/ver/$tipo/$id', params: { tipo: 'musica', id: l.refId } } as never)
     if (l.refId && l.kind === 'album') return void navigate({ to: '/ver/$tipo/$id', params: { tipo: 'album', id: l.refId } } as never)
     if (l.refId && l.kind === 'playlist') return void navigate({ to: '/ver/$tipo/$id', params: { tipo: 'playlist', id: l.refId } } as never)

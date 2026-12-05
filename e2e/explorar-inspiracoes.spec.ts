@@ -71,12 +71,22 @@ test('Explorar: lugar com foto, visita no Calendário, check vira Visitado e ava
   await expect(card.getByRole('button', { name: 'Ver a avaliação' })).toBeVisible()
 
   // as anotações rápidas continuam na ficha do lugar
+  // tocar no lugar abre a página dele, com a avaliação dentro
   await card.getByRole('button', { name: 'Abrir Jardim botânico' }).click()
+  const place = page.getByRole('article', { name: 'Lugar: Jardim botânico' })
+  await expect(place.getByRole('heading', { level: 1, name: 'Jardim botânico' })).toBeVisible()
+  await place.getByRole('tab', { name: 'Avaliação' }).click()
+  await expect(place.getByText('“Um respiro no meio da cidade”')).toBeVisible()
+  await place.getByRole('button', { name: 'Editar', exact: true }).click()
   dialog = page.getByRole('dialog')
   await expect(dialog.getByRole('checkbox', { name: 'Já visitei' })).toBeChecked()
   await dialog.getByLabel('O que mais gostei').fill('O orquidário')
   await dialog.getByRole('group', { name: 'Voltaria?' }).getByRole('button', { name: 'Voltaria', exact: true }).click()
   await dialog.getByRole('button', { name: 'Salvar' }).click()
+  await place.getByRole('tab', { name: 'Resumo' }).click()
+  await expect(place.getByRole('region', { name: 'Do que gostei' })).toContainText('O orquidário')
+  await place.getByRole('button', { name: 'Voltar' }).click()
+  await page.getByRole('group', { name: 'Contadores' }).getByRole('button', { name: /Visitado/ }).click()
   await expect(card.getByText('“O orquidário” · Voltaria')).toBeVisible()
 
   // Explorar › Avaliações: a escrita pronta, com o "me lembra"

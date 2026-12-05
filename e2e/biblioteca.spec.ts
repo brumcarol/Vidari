@@ -59,7 +59,7 @@ test('Livros: busca pelo ISBN, leitura, diário, citação e avaliação guiada'
   await page.getByLabel('Página em que estou').fill('80')
   await page.getByLabel('Página em que estou').press('Enter')
   await expect(page.getByLabel('Status')).toHaveValue('lendo')
-  await expect(page.getByText('25%')).toBeVisible()
+  await expect(page.getByText('25%', { exact: true })).toBeVisible()
   await page.getByRole('tab', { name: 'Diário de leitura' }).click()
   await expect(page.getByRole('list', { name: 'Dias de leitura' }).getByText('80 páginas')).toBeVisible()
 

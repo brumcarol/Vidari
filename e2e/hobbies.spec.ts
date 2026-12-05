@@ -22,7 +22,8 @@ async function newHobby(page: Page, name: string, status = 'quero') {
 test('Hobbies: criar, diário, fotos com legenda e capa, wishlist, links, Calendário e meta', async ({ page }) => {
   await newHobby(page, 'Desenho')
   await expect(page.getByLabel('Status')).toHaveValue('quero')
-  // materiais em etiquetas, editáveis direto na página
+  // materiais em etiquetas, editáveis direto na página (aba Materiais e wishlist)
+  await page.getByRole('tab', { name: 'Materiais e wishlist' }).click()
   const mats = page.getByRole('region', { name: 'Materiais' })
   await expect(mats.getByText('aquarela 24 cores', { exact: true })).toBeVisible()
   await mats.getByRole('button', { name: 'Tirar bloco A5' }).click()
@@ -32,6 +33,7 @@ test('Hobbies: criar, diário, fotos com legenda e capa, wishlist, links, Calend
   await expect(mats.getByText('bloco A5', { exact: true })).toHaveCount(0)
 
   // diário guiado: anotar passa para Praticando
+  await page.getByRole('tab', { name: 'Diário' }).click()
   await page.getByLabel('O que você fez hoje?', { exact: true }).fill('Primeira rosa')
   await page.getByLabel('O que aprendeu? O que foi difícil?', { exact: true }).fill('Misturar o vermelho')
   await page.getByRole('group', { name: 'Como se sentiu?' }).getByRole('button', { name: 'orgulhosa' }).click()
@@ -44,9 +46,11 @@ test('Hobbies: criar, diário, fotos com legenda e capa, wishlist, links, Calend
   await expect(days.getByText('Aprendi: Misturar o vermelho')).toBeVisible()
   await expect(page.getByText('Da última vez você quis tentar:')).toBeVisible()
   await expect(page.getByLabel('Status')).toHaveValue('praticando')
-  await expect(page.getByText(/última vez hoje · 1h30 este mês/)).toBeVisible()
+  await expect(page.locator('.item-hero-facts')).toContainText('hoje')
+  await expect(page.locator('.item-hero-facts')).toContainText('1h30')
 
   // fotos: envia, põe legenda e vira capa
+  await page.getByRole('tab', { name: 'Fotos' }).click()
   await page.getByLabel('Enviar fotos do hobby').setInputFiles({ name: 'rosa.png', mimeType: 'image/png', buffer: PNG })
   const pd = page.getByRole('dialog')
   await pd.getByLabel('Legenda').fill('primeira rosa')
@@ -54,18 +58,21 @@ test('Hobbies: criar, diário, fotos com legenda e capa, wishlist, links, Calend
   await expect(page.getByRole('button', { name: /Foto 1 de .*: primeira rosa/ })).toHaveClass(/is-cover/)
 
   // wishlist e link para aprender
+  await page.getByRole('tab', { name: 'Materiais e wishlist' }).click()
   await page.getByLabel('Item da wishlist do hobby').fill('pincel chato')
   await page.getByRole('region', { name: 'Wishlist do hobby' }).getByRole('button', { name: 'Adicionar' }).click()
-  // a mini página do item (a mesma da página Wishlist)
+  // a página do item (a mesma da página Wishlist)
   await page.getByRole('region', { name: 'Wishlist do hobby' }).getByRole('button', { name: 'pincel chato' }).click()
-  const md = page.getByRole('dialog')
+  const md = page.getByRole('article', { name: 'Wishlist: pincel chato' })
   await md.getByRole('radio', { name: 'Pesquisando' }).click()
   await expect(md.getByRole('radio', { name: 'Pesquisando' })).toHaveAttribute('aria-checked', 'true')
   await expect(md.getByRole('button', { name: /Hobby: Desenho/ })).toBeVisible()
-  await page.keyboard.press('Escape')
+  await md.getByRole('button', { name: 'Voltar' }).click()
+  await page.getByRole('tab', { name: 'Materiais e wishlist' }).click()
   await expect(page.getByRole('region', { name: 'Wishlist do hobby' }).getByText('pesquisando')).toBeVisible()
   await page.getByLabel('Comprei pincel chato').check()
   await expect(page.getByLabel('Comprei pincel chato')).toBeChecked()
+  await page.getByRole('tab', { name: 'Aprender' }).click()
   await page.getByLabel('Link para aprender').fill('aula de aquarela')
   await page.getByRole('region', { name: 'Aprender' }).getByRole('button', { name: 'Adicionar' }).click()
   await expect(page.getByRole('alert')).toContainText('http')
@@ -95,6 +102,7 @@ test('Hobbies: criar, diário, fotos com legenda e capa, wishlist, links, Calend
   await expect(page.getByRole('region', { name: 'Na rotina' }).getByText('toda seg e qua · dia todo')).toBeVisible()
 
   // a página Wishlist junta tudo, por área
+  await page.getByRole('tab', { name: 'Materiais e wishlist' }).click()
   await page.getByRole('link', { name: 'ver na Wishlist ›' }).click()
   await expect(page.getByRole('heading', { level: 1, name: 'Wishlist' })).toBeVisible()
   await page.getByRole('group', { name: 'Contadores' }).getByRole('button', { name: /Todos/ }).click()
@@ -121,7 +129,7 @@ test('Hobbies: criar, diário, fotos com legenda e capa, wishlist, links, Calend
   await page.goto('/hobbies')
   await page.getByRole('button', { name: 'Abrir Desenho' }).click()
   await expect(page.getByText('Desenhar 30 dias', { exact: true })).toBeVisible()
-  await page.getByRole('button', { name: '‹ Hobbies' }).click()
+  await page.getByRole('button', { name: 'Hobbies', exact: true }).click()
   await page.getByRole('tab', { name: 'Galeria de fotos' }).click()
   await expect(page.getByRole('list', { name: 'Galeria de fotos dos hobbies' }).getByRole('button', { name: /Desenho, .*: primeira rosa/ })).toBeVisible()
 })

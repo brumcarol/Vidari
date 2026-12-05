@@ -18,6 +18,7 @@ import { VisitDialog } from './VisitDialog'
 import { placeTarget } from '../reviews/ReviewsHub'
 import { ReviewWriter, type WriterTarget } from '../watch/ReviewWriter'
 import { shortDate, visitLabel } from './visit'
+import { useOpenItem } from '../item/useOpenItem'
 
 type Show = 'quero' | 'planejado' | 'visitado' | 'todos'
 const IDS = ['cards', 'table', 'gallery', 'moodboard', 'list'] as const
@@ -78,7 +79,8 @@ export function ExplorePage() {
     update.mutate({ id: r.p.id, patch: { status: 'visitado', visitedOn } })
     review({ ...r.p, status: 'visitado', visitedOn })
   }
-  const actions = { onOpen: (r: Row) => setOpenId(r.p.id), onSchedule: (r: Row) => setVisitId(r.p.id), onVisited: markVisited, onReview: (r: Row) => review(r.p), reviewStatus: (p: Place) => reviewOf(p)?.status ?? null }
+  const openItem = useOpenItem()
+  const actions = { onOpen: (r: Row) => openItem('lugar', r.p.id), onSchedule: (r: Row) => setVisitId(r.p.id), onVisited: markVisited, onReview: (r: Row) => review(r.p), reviewStatus: (p: Place) => reviewOf(p)?.status ?? null }
 
   const STATS: { key: Show; n: number; label: string }[] = [
     { key: 'quero', n: counts.quero, label: 'Quero conhecer' },

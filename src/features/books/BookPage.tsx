@@ -6,13 +6,14 @@ import { useCollection, useUpdate } from '@/data/hooks'
 import { deletePhoto } from '@/data/media'
 import { BOOK_STATUSES, SHELF_POSES, type Book, type BookQuote, type BookStatus } from '@/domain/entities'
 import { BOOK_MEDIA_LABELS, BOOK_STATUS_LABELS, bookDims, bookStatusPatch, logPage, pagesADay, pagesPerDay, readingDays, readingPct, SHELF_POSE_LABELS, SPINE_FONTS, spineLook } from '@/domain/books'
-import { genrePair } from '@/domain/genres'
+import { genreHue, genrePair } from '@/domain/genres'
 import { findReview } from '@/domain/watch'
 import { dayMonth, todayISO } from '@/lib/format'
 import { newId } from '@/lib/id'
 import { PhotoField } from '../explore/PhotoField'
 import { EntryDialog, type Entry, type EntryField } from '../watch/EntryDialog'
-import { Poster, StarInput } from '../watch/parts'
+import { Poster, StarInput, Stars } from '../watch/parts'
+import { ItemBody, ItemHero, ItemPage, ItemTabs, Panel, Props } from '../item/ItemShell'
 import { ReviewView } from '../watch/ReviewView'
 import { ReviewWriter, type WriterTarget } from '../watch/ReviewWriter'
 import { BookDialog } from './BookDialog'
@@ -42,92 +43,104 @@ export function BookPage({ book, onBack }: { book: Book; onBack: () => void }) {
     { id: 'estante', label: 'Na estante' },
   ]
 
+  const facts = [
+    book.startedOn && book.finishedOn ? `de ${dayMonth(book.startedOn)} a ${dayMonth(book.finishedOn)}` : book.startedOn ? `desde ${dayMonth(book.startedOn)}` : null,
+    days && book.startedOn ? `${days} ${days === 1 ? 'dia' : 'dias'}` : null,
+    perDay ? `${perDay} páginas por dia` : null,
+  ].filter(Boolean)
   return (
-    <div className="mx-auto flex max-w-[1240px] flex-col gap-5 px-4 pb-48 pt-6 tablet:px-8 tablet:pb-36">
-      <div className="title-head">
-        <Poster src={book.cover} title={book.title} className="poster-lg book-cover" />
-        <div className="flex min-w-0 flex-col gap-2.5">
-          <button type="button" className="inspo-crumb" onClick={onBack}>
-            ‹ Livros
-          </button>
-          <h1 className="m-0 text-[clamp(1.75rem,3.4vw,2.15rem)] font-semibold leading-none">{book.title}</h1>
-          {book.author && <span className="text-sm text-muted">{book.author}</span>}
-          <div className="flex flex-wrap items-center gap-1.5">
-            <select className="select-sm title-status" aria-label="Status" value={book.status} onChange={(e) => patch(bookStatusPatch(book, e.target.value as BookStatus, today))}>
-              {BOOK_STATUSES.map((s) => (
-                <option key={s} value={s}>
-                  {BOOK_STATUS_LABELS[s]}
-                </option>
-              ))}
-            </select>
-            {genre && <span className="tag">{genre.name}</span>}
-            {sub && <span className="tag">{sub.name}</span>}
-            {book.pages && <span className="tag">{book.pages} pág.</span>}
-            {book.year && <span className="tag">{book.year}</span>}
-            {book.publisher && <span className="tag">{book.publisher}</span>}
-            {book.bookFormat && <span className="tag">{BOOK_MEDIA_LABELS[book.bookFormat]}</span>}
-            {book.seriesName && (
-              <span className="tag">
-                {book.seriesName}
-                {book.seriesOrder ? ` #${book.seriesOrder}` : ''}
-              </span>
-            )}
-            <Button variant="ghost" size="sm" onClick={() => setEditing(true)}>
-              <Pencil /> Editar informações
-            </Button>
-          </div>
-          <StarInput value={book.rating} onChange={(rating) => patch({ rating })} label="Nota do livro" />
-          {book.status !== 'lido' && <Progress book={book} pct={pct} onPage={(p) => patch(logPage(book, p, today, newId().slice(0, 8)))} />}
-          {(() => {
-            const facts = [
-              book.startedOn && book.finishedOn ? `Li de ${dayMonth(book.startedOn)} a ${dayMonth(book.finishedOn)}` : book.startedOn ? `Comecei em ${dayMonth(book.startedOn)}` : null,
-              days && book.startedOn ? `${days} ${days === 1 ? 'dia' : 'dias'}` : null,
-              perDay ? `${perDay} páginas por dia` : null,
-              book.lentTo ? `emprestado para ${book.lentTo}` : null,
-            ].filter(Boolean)
-            if (!facts.length && book.status !== 'lido') return null
-            return (
-              <span className="text-xs text-muted">
-                {facts.join(' · ')}
-                {book.status === 'lido' && (
-                  <>
-                    {facts.length ? ' · ' : ''}
-                    <Link to="/biblioteca/estante" className="text-brand">
-                      na Estante ›
-                    </Link>
-                  </>
-                )}
-              </span>
-            )
-          })()}
-          {book.synopsis && <p className="m-0 max-w-[70ch] whitespace-pre-line text-sm text-muted">{book.synopsis}</p>}
+    <ItemPage color={genre?.color ?? `oklch(0.55 0.11 ${genreHue(genre?.name ?? book.title)})`} label={`Livro: ${book.title}`}>
+      <ItemHero
+        back={{ label: 'Livros', onClick: onBack }}
+        kind={['Livro', book.year, genre?.name, sub?.name].filter(Boolean).join(' · ')}
+        title={book.title}
+        subtitle={
+          <>
+            {book.author ? `de ${book.author} ` : null}
+            {book.rating ? <Stars value={book.rating} /> : null}
+          </>
+        }
+        media={<Poster src={book.cover} title={book.title} className="poster-lg book-cover" />}
+        facts={[
+          { k: 'Status', v: BOOK_STATUS_LABELS[book.status] },
+          ...(book.pages ? [{ k: 'Páginas', v: book.status === 'lendo' && book.currentPage ? `${book.currentPage} de ${book.pages} (${pct}%)` : String(book.pages) }] : []),
+          ...(facts.length ? [{ k: 'Leitura', v: facts.join(' · ') }] : []),
+        ]}
+        actions={
+          <Button size="sm" onClick={() => setEditing(true)}>
+            <Pencil /> Editar
+          </Button>
+        }
+      />
+
+      {book.status !== 'lido' && (
+        <div className="item-panel">
+          <Progress book={book} pct={pct} onPage={(p) => patch(logPage(book, p, today, newId().slice(0, 8)))} />
         </div>
-      </div>
-
-      <div className="view-tabs self-start" role="tablist" aria-label="Partes do livro">
-        {tabs.map((t) => (
-          <button key={t.id} type="button" role="tab" aria-selected={tab === t.id} className="view-tab" onClick={() => setTab(t.id)}>
-            {t.label}
-          </button>
-        ))}
-      </div>
-
-      {tab === 'review' && (
-        <ReviewView
-          type="livro"
-          review={findReview(reviews, { targetType: 'livro', targetId: book.id })}
-          heading="Review do livro"
-          empty="Quando terminar, escreva com as perguntinhas guiadas: o que achou, como se sentiu, personagens, trecho favorito, notas por aspecto e mais. Você pode pular qualquer pergunta."
-          onWrite={write}
-        />
       )}
-      {tab === 'diario' && <JournalTab book={book} patch={patch} />}
-      {tab === 'citacoes' && <QuotesTab book={book} patch={patch} />}
-      {tab === 'estante' && <ShelfTab book={book} patch={patch} />}
+
+      <ItemTabs tabs={tabs} value={tab} onChange={setTab} label="Partes do livro" />
+
+      <ItemBody
+        main={
+          <>
+            {tab === 'review' && (
+              <ReviewView
+                type="livro"
+                review={findReview(reviews, { targetType: 'livro', targetId: book.id })}
+                heading="Review do livro"
+                empty="Quando terminar, escreva com as perguntinhas guiadas: o que achou, como se sentiu, personagens, trecho favorito, notas por aspecto e mais. Você pode pular qualquer pergunta."
+                onWrite={write}
+              />
+            )}
+            {tab === 'diario' && <JournalTab book={book} patch={patch} />}
+            {tab === 'citacoes' && <QuotesTab book={book} patch={patch} />}
+            {tab === 'estante' && <ShelfTab book={book} patch={patch} />}
+          </>
+        }
+        side={
+          <>
+            <Panel title="Detalhes">
+              <div className="flex flex-col gap-3">
+                <select className="select-sm title-status self-start" aria-label="Status" value={book.status} onChange={(e) => patch(bookStatusPatch(book, e.target.value as BookStatus, today))}>
+                  {BOOK_STATUSES.map((s) => (
+                    <option key={s} value={s}>
+                      {BOOK_STATUS_LABELS[s]}
+                    </option>
+                  ))}
+                </select>
+                <StarInput value={book.rating} onChange={(rating) => patch({ rating })} label="Nota do livro" size="sm" />
+                <Props
+                  rows={[
+                    { k: 'Autor', v: book.author },
+                    { k: 'Gênero', v: [genre?.name, sub?.name].filter(Boolean).join(' › ') },
+                    { k: 'Páginas', v: book.pages ? String(book.pages) : null },
+                    { k: 'Ano', v: book.year ? String(book.year) : null },
+                    { k: 'Editora', v: book.publisher },
+                    { k: 'Formato', v: book.bookFormat ? BOOK_MEDIA_LABELS[book.bookFormat] : null },
+                    { k: 'Série', v: book.seriesName ? `${book.seriesName}${book.seriesOrder ? ` #${book.seriesOrder}` : ''}` : null },
+                    { k: 'Emprestado', v: book.lentTo ? `para ${book.lentTo}` : null },
+                  ]}
+                />
+                {book.status === 'lido' && (
+                  <Link to="/biblioteca/estante" className="text-sm text-brand">
+                    Ver na Estante ›
+                  </Link>
+                )}
+              </div>
+            </Panel>
+            {book.synopsis && (
+              <Panel title="Sinopse">
+                <p className="item-prose text-sm">{book.synopsis}</p>
+              </Panel>
+            )}
+          </>
+        }
+      />
 
       <BookDialog book={book} open={editing} onOpenChange={setEditing} />
       <ReviewWriter target={writer} onClose={() => setWriter(null)} />
-    </div>
+    </ItemPage>
   )
 }
 

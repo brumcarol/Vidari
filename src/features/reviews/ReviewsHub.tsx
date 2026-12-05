@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useNavigate } from '@tanstack/react-router'
 import { LayoutGrid, List, Search, Table2, GalleryHorizontalEnd } from 'lucide-react'
 import { usePreference } from '../prefs/usePreference'
 import { useCollection, useUpdate } from '@/data/hooks'
@@ -77,6 +78,15 @@ export function ReviewsHub({ scope, emptyPending }: { scope: HubKind[]; emptyPen
   const [genreF, setGenreF] = useState<GenreFilterValue>(NO_GENRE)
   const [search, setSearch] = useState('')
   const [writer, setWriter] = useState<WriterTarget | null>(null)
+  const navigate = useNavigate()
+  /** Avaliação pronta: abre a página da coisa, na avaliação (temporada, episódio e franquia abrem para editar). */
+  const read = (t: WriterTarget) => {
+    const { targetType: k, targetId: id } = t.ref
+    if (k === 'filme' || k === 'serie') return void navigate({ to: k === 'filme' ? '/assistir/filmes' : '/assistir/series', search: { t: id } } as never)
+    if (k === 'livro') return void navigate({ to: '/biblioteca/livros', search: { b: id } } as never)
+    if (k === 'lugar') return void navigate({ to: '/ver/$tipo/$id', params: { tipo: 'lugar', id }, search: { aba: 'avaliacao' } } as never)
+    setWriter(t)
+  }
   const savePlaceRating = (id: string, rating: number | null) => updatePlace.mutate({ id, patch: { rating } })
 
   const titleOf = (r: Pick<Review, 'targetType' | 'targetId'>): Title | null => (r.targetType === 'franquia' ? null : (titles.find((t) => t.id === r.targetId) ?? null))
@@ -248,7 +258,7 @@ export function ReviewsHub({ scope, emptyPending }: { scope: HubKind[]; emptyPen
               {doneShown.map((d) => (
                 <tr key={d.key}>
                   <td>
-                    <button type="button" className="rv-open" onClick={() => setWriter(d.target)}>
+                    <button type="button" className="rv-open" onClick={() => read(d.target)}>
                       <Poster src={d.poster} title={d.label} className="poster-xs" />
                       <b>{d.label}</b>
                     </button>
@@ -267,7 +277,7 @@ export function ReviewsHub({ scope, emptyPending }: { scope: HubKind[]; emptyPen
       ) : view === 'posteres' ? (
         <section className="rv-posters" aria-label="Escritas">
           {doneShown.map((d) => (
-            <button key={d.key} type="button" className="rv-poster" onClick={() => setWriter(d.target)}>
+            <button key={d.key} type="button" className="rv-poster" onClick={() => read(d.target)}>
               <Poster src={d.poster} title={d.label} />
               <b>{d.label}</b>
               <Stars value={d.review.rating} className="stars-sm" />
@@ -277,7 +287,7 @@ export function ReviewsHub({ scope, emptyPending }: { scope: HubKind[]; emptyPen
       ) : view === 'cartoes' ? (
         <section className="rv-cards" aria-label="Escritas">
           {doneShown.map((d) => (
-            <button key={d.key} type="button" className="rv-card" onClick={() => setWriter(d.target)}>
+            <button key={d.key} type="button" className="rv-card" onClick={() => read(d.target)}>
               <Poster src={d.poster} title={d.label} className="poster-sm" />
               <span className="flex min-w-0 flex-col gap-1 text-left">
                 <span className="text-[0.7rem] font-semibold uppercase tracking-wide text-muted">{d.sub}</span>
@@ -301,7 +311,7 @@ export function ReviewsHub({ scope, emptyPending }: { scope: HubKind[]; emptyPen
       ) : (
         <section className="card flex flex-col gap-2" aria-label="Escritas">
           {doneShown.map((d) => (
-            <button key={d.key} type="button" className="review-row" onClick={() => setWriter(d.target)}>
+            <button key={d.key} type="button" className="review-row" onClick={() => read(d.target)}>
               <Poster src={d.poster} title={d.label} className="poster-xs" />
               <span className="flex min-w-0 flex-1 flex-col gap-0.5 text-left">
                 <span className="truncate text-sm">
