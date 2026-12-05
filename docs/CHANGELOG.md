@@ -315,5 +315,9 @@ Prévia aprovada: https://claude.ai/artifact/AFiKys3f7mXatiYcrmUHpQ (com os ajus
 - Filtros e abas ovais, com a cor deslizando entre as opções.
 - Hábitos: a faixa "Hoje" com um botão por hábito no lugar do anel.
 - Ouvir: pílula no canto com a capa girando como disco, nome, barrinhas e parar; painel com Tocando, Ambientes e Músicas; a página Ouvir com cartões para Música e Sons; a coluna "Tocando agora" saiu das páginas.
-- Paletas: o menu tem sempre a cor dos blocos, um tom mais escuro; o fundo da página fica com a cor própria.
+- Paletas: o menu tem sempre a mesma cor dos blocos; o fundo da página fica com a cor própria.
 - Janelas de criar e editar no jeito novo (todas): nome grande sem caixa, linhas com símbolo, botões fixos embaixo; na pendência, “+ mais detalhes” guarda status, prioridade, Calendário e observações.
+- Títulos na letra Spectral (escolhida por ela), mais fina; o texto continua na Manrope.
+- Menu exatamente da cor dos blocos.
+- Metas: pontos de checagem como bandeirinhas na barra e “Próximo ponto”.
+- Músicas com a capa do álbum e o ▶ por cima.

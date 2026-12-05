@@ -73,7 +73,7 @@ export const TOKENS: TokenDef[] = [
     options: [ { value: 'etereo', label: 'Suave' }, { value: 'bordered', label: 'Borda fina' }, { value: 'elevated', label: 'Sombra' }, { value: 'flat', label: 'Sem borda' } ],
   },
 
-  { key: 'font.display', label: 'Fonte dos títulos', group: 'tipografia', type: 'font', cssVar: '--font-display', default: 'manrope', options: [{ value: 'manrope', label: 'Manrope (a mesma do texto)' }, ...fontChoices('title')] },
+  { key: 'font.display', label: 'Fonte dos títulos', group: 'tipografia', type: 'font', cssVar: '--font-display', default: 'spectral', options: [{ value: 'manrope', label: 'Manrope (a mesma do texto)' }, ...fontChoices('title')] },
   { key: 'font.body', label: 'Fonte do texto', group: 'tipografia', type: 'font', cssVar: '--font-body', default: 'manrope', options: fontChoices('text') },
   {
     key: 'font.scale', label: 'Tamanho dos textos', group: 'tipografia', type: 'choice', cssVar: '--v-text-scale', default: '1',

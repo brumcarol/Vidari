@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { Minus, Plus } from 'lucide-react'
+import { Flag, Minus, Plus } from 'lucide-react'
 import { pageByKey } from '@/config/navigation'
 import { useUpdate } from '@/data/hooks'
 import { Button, EmptyState, StatusBadge } from '@/design-system/components'
@@ -218,9 +218,13 @@ function EntryCard({ e, src, today, onOpen }: { e: Entry; src: ListProps['src'];
       <button type="button" className="goal-card-title" onClick={onOpen}>
         {titleOf(e)}
       </button>
-      <div className="goal-bar" role="progressbar" aria-label={`Progresso de ${titleOf(e)}`} aria-valuenow={pctOf(e)} aria-valuemin={0} aria-valuemax={100}>
-        <i style={{ width: `${pctOf(e)}%` }} />
+      <div className="goal-track">
+        <div className="goal-bar" role="progressbar" aria-label={`Progresso de ${titleOf(e)}`} aria-valuenow={pctOf(e)} aria-valuemin={0} aria-valuemax={100}>
+          <i style={{ width: `${pctOf(e)}%` }} />
+        </div>
+        {e.kind === 'meta' && <GoalFlags goal={e.goal} current={e.p.current} target={e.p.target} />}
       </div>
+      {e.kind === 'meta' && <NextCheckpoint goal={e.goal} current={e.p.current} unit={e.goal.unit} />}
       {e.kind === 'meta' ? (
         <>
           <span className="text-xs text-muted">
@@ -333,5 +337,34 @@ function Table({ entries, today, onOpen }: Omit<ListProps, 'src'>) {
       </div>
       <p className="m-0 mt-2 text-xs text-muted">{entries.filter((e) => e.kind === 'meta').length} metas · {entries.filter((e) => e.kind === 'projeto').length} projetos · total de etapas: {entries.reduce((n, e) => n + (e.kind === 'projeto' ? e.p.total : 0), 0)}</p>
     </section>
+  )
+}
+
+/** Os pontos de checagem como bandeirinhas na barra: cheia quando já chegou, vazada quando ainda falta. */
+function GoalFlags({ goal, current, target }: { goal: Goal; current: number | null; target: number | null }) {
+  const ms = (goal.milestones ?? []).filter((m) => target && m.value > 0 && m.value < target)
+  if (!ms.length || !target) return null
+  return (
+    <ul className="goal-flags" aria-label={`Pontos de checagem de ${goal.title}`}>
+      {ms.map((m) => {
+        const done = (current ?? 0) >= m.value
+        return (
+          <li key={m.id} className={done ? 'is-done' : undefined} style={{ left: `${(m.value / target) * 100}%` }} title={`${m.label || 'Ponto de checagem'}: ${m.value}`} aria-label={`${m.label || 'Ponto de checagem'} em ${m.value}${done ? ', alcançado' : ''}`}>
+            <Flag aria-hidden />
+          </li>
+        )
+      })}
+    </ul>
+  )
+}
+
+function NextCheckpoint({ goal, current, unit }: { goal: Goal; current: number | null; unit?: string | null }) {
+  const next = [...(goal.milestones ?? [])].sort((a, b) => a.value - b.value).find((m) => (current ?? 0) < m.value)
+  if (!next) return null
+  return (
+    <span className="goal-next">
+      <Flag aria-hidden /> Próximo ponto: <b>{next.value}{unit ? ` ${unit}` : ''}</b>
+      {next.label ? ` · ${next.label}` : ''}
+    </span>
   )
 }

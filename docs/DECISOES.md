@@ -269,11 +269,11 @@ Ouvir: criar sons e frequências saiu da interface (os enviados antes continuam 
 
 ## D75 — Some ao marcar, Manrope, datas, filtros ovais e menu na cor dos blocos
 Página principal: a grade tem sempre `done-vanish`; nos primeiros 1,5 s também `is-fresh`, para o que já estava feito sumir sem animar. A preferência `doneMode` ficou sem uso.
-Letras: o padrão de `font.display` é `manrope`. As fontes sem serifa parecem maiores, então o motor põe `--dz` (0,8 para sem serifa, 1 para as outras) e todo `font-size` com `var(--font-display)` vira `calc(X * var(--dz, 1))`.
+Letras: o padrão de `font.display` é `spectral` (escolhida por ela em 05/12; os pesos 600–800 usam o desenho 500, em `spectral-soft.css`, para o título ficar fino). As fontes sem serifa parecem maiores, então o motor põe `--dz` (0,8 para sem serifa, 1 para as outras) e todo `font-size` com `var(--font-display)` vira `calc(X * var(--dz, 1))`.
 Datas: só pelos ajudantes de `src/lib/format.ts` (`dayMonth`, `dateShort`, `dateWithWeekday`, `relativeDay`), sempre com 2 dígitos e ano sem separador de milhar. Números grandes com peso 500.
 Filtros: `useSlidingPill` mede a opção ativa (`aria-checked`/`aria-selected`/`aria-pressed`) e move um `.seg-pill` atrás dela; usado no `Segmented` e no `ViewTabs`.
 Música: as abas do painel são `tocando | ambientes | musicas` (store versão 3, com migração das antigas); `usePlaying` devolve a capa (a do álbum para uma faixa).
-Menu: `--v-menu` não vem mais da paleta; o motor calcula `menuColor(card.bg, ink, escuro)` (5% do texto no claro, 12% de preto no escuro), então vale para todas as paletas, inclusive as já salvas e as criadas por ela. O campo "Fundo do menu" saiu da Aparência.
+Menu: `--v-menu` não vem mais da paleta; o motor usa `menuColor(card.bg)`, a mesma cor dos blocos, então vale para todas as paletas, inclusive as já salvas e as criadas por ela. O campo "Fundo do menu" saiu da Aparência.
 Janelas: o jeito novo é só CSS sobre os campos de sempre (`.dialog-content .field` vira linha em grade, `fieldIcon(label)` escolhe o símbolo pelo nome do campo, "Nome"/"Título" ganham `is-title`, a última linha de botões do form fica `sticky`), então vale para toda janela atual e futura. `MoreDetails` (details/summary) abre sozinho quando já tem algo preenchido.
 
 ## Pedidos anotados para depois

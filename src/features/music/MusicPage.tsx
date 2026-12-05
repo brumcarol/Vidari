@@ -141,15 +141,14 @@ function TrackList({ tracks, onOpen }: { tracks: MusicTrack[]; onOpen: (t: Music
         const canPlay = !!t.url && !!embedUrl(t.url)
         return (
           <li key={t.id} className={cn('track-row', on && 'is-on')}>
-            {canPlay ? (
-              <button type="button" className="icon-btn icon-btn-sm track-play" aria-pressed={on} aria-label={on ? `Fechar ${t.title}` : `Tocar ${t.title}`} onClick={() => play(on ? null : ref)}>
-                {on ? <Pause className="h-4 w-4" /> : <Play className="h-4 w-4" />}
-              </button>
-            ) : (
-              <span className="icon-btn icon-btn-sm track-play opacity-40" aria-hidden>
-                ♪
-              </span>
-            )}
+            <span className={cn('track-cover', on && 'is-on')}>
+              {album?.cover ? <Poster src={album.cover} title={album.title} className="poster-xs" /> : <span className="track-cover-glyph" aria-hidden>♪</span>}
+              {canPlay && (
+                <button type="button" className="track-play" aria-pressed={on} aria-label={on ? `Fechar ${t.title}` : `Tocar ${t.title}`} onClick={() => play(on ? null : ref)}>
+                  {on ? <Pause className="h-4 w-4" /> : <Play className="h-4 w-4" />}
+                </button>
+              )}
+            </span>
             <button type="button" className="track-main" onClick={() => onOpen(t)}>
               <span className="track-title">{t.title}</span>
               <span className="track-sub">{[t.artist, album?.title].filter(Boolean).join(' · ') || 'sem artista'}</span>

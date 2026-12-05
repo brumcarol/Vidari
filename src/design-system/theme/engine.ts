@@ -29,7 +29,7 @@ export function tokensToStyle(values: TokenValues): { vars: Record<string, strin
     vars[def.cssVar] = def.type === 'font' ? fontById(v).stack : v
     if (def.dataAttr) data[def.dataAttr] = v
   }
-  // o menu tem sempre a cor dos blocos, um tom mais escuro; o fundo da página fica com a cor própria
+  // o menu tem sempre a cor dos blocos; o fundo da página fica com a cor própria
   vars['--v-menu'] = menuColor(surface, values['color.ink'] ?? DEFAULT_TOKENS['color.ink']!, dark)
   // caligrafia só nos títulos grandes (página e saudação); o resto usa a Cormorant
   const display = fontById(values['font.display'] ?? DEFAULT_TOKENS['font.display']!)
@@ -43,8 +43,8 @@ export function tokensToStyle(values: TokenValues): { vars: Record<string, strin
   return { vars, data }
 }
 
-/** Cor do menu: a dos blocos, um pouquinho mais escura. */
-export const menuColor = (card: string, ink: string, dark: boolean) => (dark ? mixHex(card, '#000000', 0.12) : mixHex(card, ink, 0.05))
+/** Cor do menu: a mesma dos blocos (pedido dela em 05/12). */
+export const menuColor = (card: string, _ink?: string, _dark?: boolean) => card
 
 /** Fundo escuro? (decide o modo escuro de qualquer paleta, inclusive as criadas por ela) */
 export const isDarkColor = (hex: string) => /^#[0-9a-f]{6}$/i.test(hex) && luminance(hex) < 0.2

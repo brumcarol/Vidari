@@ -1039,6 +1039,17 @@ button.cd-title:hover { text-decoration: underline; }
 .goal-card-title { border: 0; background: transparent; padding: 0; text-align: left; font-family: var(--font-display); font-size: calc(1.3rem * var(--dz, 1)); font-weight: 600; line-height: 1.15; color: var(--v-ink); cursor: pointer; }
 .goal-card-title:hover { text-decoration: underline; }
 .goal-bar { height: 7px; border-radius: 9px; overflow: hidden; background: color-mix(in srgb, var(--p) 14%, var(--v-surface-2)); }
+.goal-track { position: relative; }
+.goal-track:has(.goal-flags) { padding-top: 1.05rem; }
+.goal-flags { position: absolute; inset: 0 0 auto; height: 1.05rem; margin: 0; padding: 0; list-style: none; }
+.goal-flags li { position: absolute; bottom: -.55rem; display: flex; flex-direction: column; align-items: flex-start; transform: translateX(-1px); color: color-mix(in srgb, var(--p) 55%, var(--v-muted)); }
+.goal-flags li::after { content: ''; width: 2px; height: .95rem; margin-top: -.15rem; border-radius: 2px; background: currentColor; opacity: .7; }
+.goal-flags svg { width: .85rem; height: .85rem; }
+.goal-flags li.is-done { color: var(--p); }
+.goal-flags li.is-done svg { fill: currentColor; }
+.goal-next { display: inline-flex; align-items: center; gap: .3rem; font-size: .75rem; color: var(--v-muted); }
+.goal-next svg { width: .8rem; height: .8rem; color: var(--p); }
+.goal-next b { font-weight: 600; color: var(--v-ink); }
 .goal-bar i { display: block; height: 100%; border-radius: inherit; background: var(--p); transition: width .3s; }
 .goal-tl { display: flex; flex-direction: column; }
 .goal-tl-item { position: relative; display: flex; align-items: center; gap: .7rem; padding: .5rem 0; }
@@ -1661,7 +1672,13 @@ li.link-chip { padding-right: .3rem; cursor: default; }
 .track-sub { font-size: .75rem; color: var(--v-muted); max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .track-tags { display: none; flex-wrap: wrap; gap: .25rem; }
 @media (min-width: 48rem) { .track-tags { display: flex; } }
-.track-play { flex: none; }
+.track-cover { position: relative; flex: none; width: 2.75rem; height: 2.75rem; border-radius: 9px; overflow: hidden; display: grid; place-items: center; background: color-mix(in srgb, var(--v-brand) 14%, var(--v-surface)); color: var(--v-brand); }
+.track-cover .poster, .track-cover img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; border-radius: 0; aspect-ratio: auto; }
+.track-cover-glyph { font-size: 1.1rem; }
+.track-play { position: absolute; inset: 0; display: grid; place-items: center; border: 0; padding: 0; cursor: pointer; color: #fff; background: color-mix(in srgb, var(--v-ink) 35%, transparent); opacity: 0; transition: opacity .15s; }
+.track-cover:hover .track-play, .track-play:focus-visible, .track-cover.is-on .track-play, .track-cover:not(:has(.poster, img)) .track-play { opacity: 1; }
+.track-cover:not(:has(.poster, img)) .track-play { background: transparent; color: var(--v-brand); }
+@media (pointer: coarse) { .track-play { opacity: 1; background: color-mix(in srgb, var(--v-ink) 25%, transparent); } }
 .album-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr)); gap: 1rem .8rem; margin: 0; padding: 0; list-style: none; }
 .album-card { display: flex; flex-direction: column; gap: .35rem; width: 100%; border: 0; background: transparent; padding: 0; color: var(--v-ink); text-align: left; cursor: pointer; font: inherit; }
 .album-cover { display: block; width: 100%; aspect-ratio: 1; border-radius: 10px; overflow: hidden; box-shadow: 0 8px 18px -10px color-mix(in srgb, var(--v-ink) 45%, transparent); }
