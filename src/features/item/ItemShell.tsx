@@ -1,0 +1,137 @@
+import type { ReactNode } from 'react'
+import { ArrowLeft } from 'lucide-react'
+import { useRouter } from '@tanstack/react-router'
+import { useSlidingPill } from '@/design-system/components/useSlidingPill'
+import { cn } from '@/lib/cn'
+
+/**
+ * Base das páginas completas de cada coisa (aprovada em 05/12):
+ * faixa em cima na cor da coisa, com “← Voltar”, o tipo, o nome grande, os fatos e as ações;
+ * embaixo, abas com o conteúdo e uma coluna do lado com os detalhes. No celular, uma coluna só.
+ */
+export function ItemPage({ color, children, label }: { color: string; children: ReactNode; label: string }) {
+  return (
+    <article className="item-page" style={{ '--c': color } as React.CSSProperties} aria-label={label}>
+      {children}
+    </article>
+  )
+}
+
+/** Volta para a página de antes; se abriu direto pelo endereço, vai para `fallback`. */
+export function useGoBack(fallback: () => void) {
+  const router = useRouter()
+  return () => (router.history.canGoBack() ? router.history.back() : fallback())
+}
+
+export function ItemHero({ back, kind, title, subtitle, facts, media, actions, children }: { back: { label: string; onClick: () => void }; kind: ReactNode; title: string; subtitle?: ReactNode; facts?: { k: string; v: ReactNode }[]; media?: ReactNode; actions?: ReactNode; children?: ReactNode }) {
+  return (
+    <header className={cn('item-hero', media && 'has-media')}>
+      <button type="button" className="item-back" onClick={back.onClick}>
+        <ArrowLeft aria-hidden /> {back.label}
+      </button>
+      <div className="item-hero-in">
+        {media && <div className="item-media">{media}</div>}
+        <div className="item-hero-text">
+          <span className="ih-kind">{kind}</span>
+          <h1 className="item-title">{title}</h1>
+          {subtitle && <p className="item-sub">{subtitle}</p>}
+          {facts && facts.length > 0 && (
+            <dl className="item-hero-facts">
+              {facts.map((f) => (
+                <div key={f.k}>
+                  <dt>{f.k}</dt>
+                  <dd>{f.v}</dd>
+                </div>
+              ))}
+            </dl>
+          )}
+        </div>
+        {actions && <div className="item-acts">{actions}</div>}
+      </div>
+      {children}
+    </header>
+  )
+}
+
+/** Um badge com o símbolo, na cor da coisa (atividade, tarefa, hábito…). */
+export function ItemBadge({ children }: { children: ReactNode }) {
+  return <span className="item-badge">{children}</span>
+}
+
+export function ItemTabs<T extends string>({ tabs, value, onChange, label }: { tabs: { id: T; label: string }[]; value: T; onChange: (t: T) => void; label: string }) {
+  const ref = useSlidingPill<HTMLDivElement>(value)
+  if (tabs.length < 2) return null
+  return (
+    <div ref={ref} className="view-tabs has-pill item-tabs" role="tablist" aria-label={label}>
+      <span className="seg-pill" aria-hidden />
+      {tabs.map((t) => (
+        <button key={t.id} type="button" role="tab" aria-selected={value === t.id} className="view-tab" onClick={() => onChange(t.id)}>
+          {t.label}
+        </button>
+      ))}
+    </div>
+  )
+}
+
+export function ItemBody({ main, side }: { main: ReactNode; side?: ReactNode }) {
+  return (
+    <div className={cn('item-body', !side && 'no-side')}>
+      <div className="item-main">{main}</div>
+      {side && <aside className="item-side">{side}</aside>}
+    </div>
+  )
+}
+
+export function Panel({ title, children, className }: { title?: string; children: ReactNode; className?: string }) {
+  return (
+    <section className={cn('item-panel', className)} aria-label={title}>
+      {title && <h2 className="item-panel-title">{title}</h2>}
+      {children}
+    </section>
+  )
+}
+
+/** Lista de detalhes (rótulo à esquerda, valor à direita). */
+export function Props({ rows }: { rows: { k: string; v: ReactNode }[] }) {
+  const shown = rows.filter((r) => r.v !== null && r.v !== undefined && r.v !== false && r.v !== '')
+  if (!shown.length) return null
+  return (
+    <dl className="item-props">
+      {shown.map((r) => (
+        <div key={r.k}>
+          <dt>{r.k}</dt>
+          <dd>{r.v}</dd>
+        </div>
+      ))}
+    </dl>
+  )
+}
+
+/** Números em cartõezinhos (sequência, vezes no mês…). */
+export function Stats({ items }: { items: { n: ReactNode; label: string }[] }) {
+  return (
+    <div className="item-stats">
+      {items.map((s) => (
+        <div key={s.label} className="item-stat">
+          <b>{s.n}</b>
+          <small>{s.label}</small>
+        </div>
+      ))}
+    </div>
+  )
+}
+
+/** O mapa dos dias: bolinhas, cheias nos dias feitos e apagadas nos que não eram do item. */
+export function HeatDots({ days, label }: { days: { date: string; state: 'done' | 'missed' | 'off' | 'future' }[]; label: string }) {
+  return (
+    <div className="item-heat" role="img" aria-label={label}>
+      {days.map((d) => (
+        <i key={d.date} className={`is-${d.state}`} title={d.date.split('-').reverse().slice(0, 2).join('/')} />
+      ))}
+    </div>
+  )
+}
+
+export function Empty({ children }: { children: ReactNode }) {
+  return <p className="item-empty">{children}</p>
+}

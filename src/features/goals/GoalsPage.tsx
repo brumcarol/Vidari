@@ -1,5 +1,6 @@
+import { useNavigate } from '@tanstack/react-router'
 import { useMemo, useState } from 'react'
-import { Flag, Minus, Plus } from 'lucide-react'
+import { Minus, Plus } from 'lucide-react'
 import { pageByKey } from '@/config/navigation'
 import { useUpdate } from '@/data/hooks'
 import { Button, EmptyState, StatusBadge } from '@/design-system/components'
@@ -18,6 +19,7 @@ import { usePageViews, ViewsMenu, ViewTabs } from '../common/PageViews'
 import { GoalDialog } from './GoalDialog'
 import { ProjectDialog } from './ProjectDialog'
 import { useGoals } from './useGoals'
+import { GoalFlags, NextCheckpoint } from './GoalFlags'
 
 const IDS = ['pillars', 'cards', 'timeline', 'table'] as const
 type GView = (typeof IDS)[number] | AnyView
@@ -74,7 +76,8 @@ export function GoalsPage() {
   const activeProjects = projects.filter(isActive)
   const avg = activeGoals.length + activeProjects.length ? Math.round([...activeGoals.map((g) => goalProgress(g, src, today).pct), ...activeProjects.map((p) => projectProgress(p, src.tasks, today).pct)].reduce((a, b) => a + b, 0) / (activeGoals.length + activeProjects.length)) : 0
   const lateSteps = activeProjects.reduce((n, p) => n + projectProgress(p, src.tasks, today).late, 0)
-  const open = (e: Entry) => (e.kind === 'meta' ? setGoal(e.goal) : setProject(e.project))
+  const navigate = useNavigate()
+  const open = (e: Entry) => navigate({ to: '/ver/$tipo/$id', params: { tipo: e.kind === 'meta' ? 'meta' : 'projeto', id: e.kind === 'meta' ? e.goal.id : e.project.id } } as never)
 
   return (
     <>
@@ -340,31 +343,3 @@ function Table({ entries, today, onOpen }: Omit<ListProps, 'src'>) {
   )
 }
 
-/** Os pontos de checagem como bandeirinhas na barra: cheia quando já chegou, vazada quando ainda falta. */
-function GoalFlags({ goal, current, target }: { goal: Goal; current: number | null; target: number | null }) {
-  const ms = (goal.milestones ?? []).filter((m) => target && m.value > 0 && m.value < target)
-  if (!ms.length || !target) return null
-  return (
-    <ul className="goal-flags" aria-label={`Pontos de checagem de ${goal.title}`}>
-      {ms.map((m) => {
-        const done = (current ?? 0) >= m.value
-        return (
-          <li key={m.id} className={done ? 'is-done' : undefined} style={{ left: `${(m.value / target) * 100}%` }} title={`${m.label || 'Ponto de checagem'}: ${m.value}`} aria-label={`${m.label || 'Ponto de checagem'} em ${m.value}${done ? ', alcançado' : ''}`}>
-            <Flag aria-hidden />
-          </li>
-        )
-      })}
-    </ul>
-  )
-}
-
-function NextCheckpoint({ goal, current, unit }: { goal: Goal; current: number | null; unit?: string | null }) {
-  const next = [...(goal.milestones ?? [])].sort((a, b) => a.value - b.value).find((m) => (current ?? 0) < m.value)
-  if (!next) return null
-  return (
-    <span className="goal-next">
-      <Flag aria-hidden /> Próximo ponto: <b>{next.value}{unit ? ` ${unit}` : ''}</b>
-      {next.label ? ` · ${next.label}` : ''}
-    </span>
-  )
-}

@@ -1,0 +1,36 @@
+import { useParams, useSearch } from '@tanstack/react-router'
+import { CalendarItemPage } from './CalendarItemPage'
+import { GoalPage, ProjectPage } from './GoalPage'
+import { ItemHero, ItemPage, useGoBack } from './ItemShell'
+import { useNavigate } from '@tanstack/react-router'
+
+/** Os tipos de página completa que abrem em /ver/<tipo>/<id>. */
+export const ITEM_KINDS = ['atividade', 'tarefa', 'habito', 'compromisso', 'casa', 'meta', 'projeto', 'musica', 'album', 'playlist'] as const
+export type ItemKind = (typeof ITEM_KINDS)[number]
+export type ItemSearch = { data?: string; aba?: string }
+export const validateItemSearch = (s: Record<string, unknown>): ItemSearch => ({
+  data: typeof s.data === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(s.data) ? s.data : undefined,
+  aba: typeof s.aba === 'string' ? s.aba : undefined,
+})
+
+const CAL = { atividade: 'routine', tarefa: 'task', habito: 'habit', compromisso: 'event' } as const
+
+/** Página completa de qualquer coisa: escolhe o desenho certo pelo tipo do endereço. */
+export function ItemRoutePage() {
+  const { tipo, id } = useParams({ strict: false }) as { tipo: string; id: string }
+  const search = useSearch({ strict: false }) as ItemSearch
+  if (tipo in CAL) return <CalendarItemPage key={`${tipo}-${id}`} kind={CAL[tipo as keyof typeof CAL]} id={id} date={search.data} />
+  if (tipo === 'meta') return <GoalPage key={id} id={id} />
+  if (tipo === 'projeto') return <ProjectPage key={id} id={id} />
+  return <Unknown />
+}
+
+function Unknown() {
+  const navigate = useNavigate()
+  const back = useGoBack(() => navigate({ to: '/' }))
+  return (
+    <ItemPage color="var(--v-brand)" label="Página não encontrada">
+      <ItemHero back={{ label: 'Voltar', onClick: back }} kind="VIDARI" title="Página não encontrada" />
+    </ItemPage>
+  )
+}

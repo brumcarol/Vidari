@@ -38,17 +38,18 @@ test('rotina no Calendário: diária por período, check e atividade "X vezes" n
   await expect(list.getByText(/3 vezes por semana · 0 de 3/)).toBeVisible()
 })
 
-test('calendário: mini página do compromisso e excluir só este dia', async ({ page }) => {
+test('calendário: página do compromisso e excluir só este dia', async ({ page }) => {
   const today = todayBR()
   await withDemo(page, `/calendario?visao=semana&data=${today}`)
   await page.getByRole('button', { name: 'Terapia semanal (exemplo)' }).first().click()
-  const dialog = page.getByRole('dialog')
-  await expect(dialog.getByRole('heading', { name: 'Terapia semanal (exemplo)' })).toBeVisible()
-  await expect(dialog.getByText('Semanal e Diária (automático)')).toBeVisible()
-  await dialog.getByRole('button', { name: 'Excluir' }).click()
-  await expect(dialog.getByText('Excluir só este dia ou todos?')).toBeVisible()
-  await dialog.getByRole('button', { name: /^Só este dia/ }).click()
-  await expect(dialog).toHaveCount(0)
+  await expect(page).toHaveURL(/\/ver\/compromisso\//)
+  const item = page.getByRole('article', { name: 'Compromisso: Terapia semanal (exemplo)' })
+  await expect(item.getByRole('heading', { level: 1, name: 'Terapia semanal (exemplo)' })).toBeVisible()
+  await expect(item.getByText('Semanal e Diária (automático)')).toBeVisible()
+  await item.getByRole('button', { name: 'Excluir' }).click()
+  await expect(item.getByText('Excluir só este dia ou todos?')).toBeVisible()
+  await item.getByRole('button', { name: /^Só este dia/ }).click()
+  await expect(page).toHaveURL(/\/calendario/)
   // some só desta semana; na próxima continua
   await expect(page.getByRole('button', { name: 'Terapia semanal (exemplo)' })).toHaveCount(0)
   await page.getByRole('button', { name: 'Próxima semana' }).click()

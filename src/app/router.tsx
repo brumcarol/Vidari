@@ -15,6 +15,7 @@ import { HousePage } from '@/features/house/HousePage'
 import { CatalogPage } from '@/features/house/CatalogPage'
 import { HouseRoutinePage } from '@/features/house/HouseRoutinePage'
 import { GoalsPage } from '@/features/goals/GoalsPage'
+import { ItemRoutePage, validateItemSearch } from '@/features/item/ItemRoute'
 import { ExplorePage } from '@/features/explore/ExplorePage'
 import { InspirationsPage } from '@/features/inspirations/InspirationsPage'
 import { GenresPage } from '@/features/genres/GenresPage'
@@ -103,6 +104,9 @@ const oldMusicRoute = createRoute({
   },
 })
 
-const routeTree = rootRoute.addChildren([dashboardRoute, settingsRoute, oldMusicRoute, ...pageRoutes])
+/** Página completa de cada coisa: /ver/<tipo>/<id> (atividade, tarefa, hábito, meta, álbum…). */
+const itemRoute = createRoute({ getParentRoute: () => rootRoute, path: '/ver/$tipo/$id', component: ItemRoutePage, validateSearch: validateItemSearch, staticData: { pageKey: 'item' } })
+
+const routeTree = rootRoute.addChildren([dashboardRoute, settingsRoute, oldMusicRoute, itemRoute, ...pageRoutes])
 
 export const router = createRouter({ routeTree, defaultPreload: 'intent', scrollRestoration: true })
