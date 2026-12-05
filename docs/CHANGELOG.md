@@ -333,3 +333,4 @@ Prévia aprovada: https://claude.ai/artifact/AFiKys3f7mXatiYcrmUHpQ (com os ajus
 - Franquia no mesmo visual das outras páginas (faixa, ordem dos filmes, review geral e Detalhes).
 - Hábito: “Esta semana” (os 7 dias) e “O ano” (mapa de bolinhas dos últimos 12 meses; no celular abre no mês atual).
 - Tarefa: os Detalhes mostram “Veio de: Caixa de entrada · dia” quando ela foi organizada a partir da Caixa de entrada (vale a partir de agora).
+- Correção: na página principal, os nomes das tarefas em Pendências, Casa e Beleza tinham ficado gigantes (com a letra do título das páginas novas). Agora todos os blocos usam o mesmo tamanho da Rotina.

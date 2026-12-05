@@ -77,3 +77,11 @@ test('Hábito: a página mostra a semana e o mapa do ano', async ({ page }) => {
   await expect(art.getByRole('list', { name: 'Esta semana' }).getByRole('listitem')).toHaveCount(7)
   await expect(art.getByRole('img', { name: /^Últimos 12 meses de Beber 2 L de água \(exemplo\): \d+ dias? feitos?/ })).toBeVisible()
 })
+
+test('Página principal: o título grande das páginas não vaza para as tarefas dos blocos', async ({ page }) => {
+  await withDemo(page)
+  await page.goto('/')
+  const title = page.locator('section.card', { has: page.getByRole('heading', { name: 'Pendências' }) }).getByText('Marcar exame (exemplo)')
+  await expect(title).toBeVisible()
+  expect(await title.evaluate((el) => parseFloat(getComputedStyle(el).fontSize))).toBeLessThan(18)
+})

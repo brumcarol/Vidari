@@ -2027,6 +2027,8 @@ body.is-dragging, body.is-dragging * { cursor: grabbing !important; user-select:
 .hw-grid .m-cell { max-width: 1.7rem; }
 /* Rotina no jeito da Casa */
 .rt-item .week-item-title { font-size: .8125rem; }
+/* Página principal: o nome das coisas em todos os blocos com o mesmo tamanho da Rotina */
+.dash-grid .dash-cell :is(.item-open, .pend-title, .dash-item-name, .week-item-title) { font-size: .8125rem; font-weight: 600; }
 .rt-item.is-now { box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--p) 55%, transparent); }
 /* Calendário (bloco): os dias crescem e diminuem com o tamanho do bloco */
 .dash-cell .minical { flex: 1 1 auto; min-height: 9rem; display: flex; flex-direction: column; container-type: size; }
@@ -2170,7 +2172,7 @@ body.is-dragging, body.is-dragging * { cursor: grabbing !important; user-select:
   .item-acts { grid-column: 1 / -1; justify-content: flex-start !important; }
 }
 .ih-kind { font-size: .75rem; font-weight: 700; color: color-mix(in srgb, var(--c) 70%, var(--v-ink)); }
-.item-title { margin: .1rem 0 .3rem; font-family: var(--font-display); font-size: calc(clamp(1.9rem, 4vw, 2.6rem) * var(--dz, 1)); font-weight: 600; line-height: 1.05; overflow-wrap: anywhere; }
+.item-hero-title { margin: .1rem 0 .3rem; font-family: var(--font-display); font-size: calc(clamp(1.9rem, 4vw, 2.6rem) * var(--dz, 1)); font-weight: 600; line-height: 1.05; overflow-wrap: anywhere; }
 .item-sub { margin: 0 0 .45rem; color: var(--v-muted); font-size: .95rem; }
 .item-hero-facts { display: flex; flex-wrap: wrap; gap: .35rem 1.1rem; margin: 0; font-size: .875rem; }
 .item-hero-facts div { display: flex; gap: .3rem; }

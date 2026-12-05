@@ -286,6 +286,7 @@ Dias: `itemDays` usa `calendarItemsOn` dia a dia; `sinceCreated` trata como “n
 Não inventei números que o app não guarda (vezes ouvidas, duração das faixas), que apareciam só de exemplo na prévia.
 Complementos da mesma prévia: o escritor de avaliação troca as barrinhas por uma coluna de etapas (`writer-grid`/`writer-rail`, a janela fica mais larga quando tem a coluna) com barra de progresso pelas etapas que têm alguma resposta; a franquia usa a base comum; o hábito ganhou `WeekDots` e `YearDots` (365 dias, `direction: rtl` no contêiner para rolar a partir do mês atual).
 “De onde veio” da tarefa: o banco não guardava a origem. Para não precisar de migração, a preferência `origem-tarefas` guarda id da tarefa → dia em que foi organizada (OrganizeDialog e “mover vários” da Caixa de entrada). Só vale para o que for organizado daqui em diante; tarefas antigas não mostram a linha (sem inventar a origem).
+O título da faixa das páginas se chama `.item-hero-title` (antes `.item-title`, que já era o nome das tarefas nos blocos e fez elas ficarem gigantes). Na página principal, o nome das coisas em todos os blocos tem o mesmo tamanho e peso da Rotina (13px, seminegrito), sem mudar com a largura do bloco.
 
 ## Pedidos anotados para depois
 - Espiritualidade: escolher uma cor para cada fase da Lua (nova, crescente, cheia, minguante), usada no Calendário e no mini calendário do Dashboard.

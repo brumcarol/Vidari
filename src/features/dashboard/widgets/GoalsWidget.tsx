@@ -44,7 +44,7 @@ export function GoalsWidget() {
             return (
               <li key={g.id} className="goal-item" style={{ '--p': g.pillar ? pillarVar(g.pillar) : 'var(--v-no-pillar)' } as React.CSSProperties}>
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="min-w-0 flex-1 text-sm font-semibold">{g.title}</span>
+                  <span className="dash-item-name min-w-0 flex-1 text-sm font-semibold">{g.title}</span>
                   <StatusBadge status={effectiveStatus({ status: g.status, dueDate: g.due }, today)} />
                 </div>
                 <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-muted">

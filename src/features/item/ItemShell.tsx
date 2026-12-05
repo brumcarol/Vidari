@@ -33,7 +33,7 @@ export function ItemHero({ back, kind, title, subtitle, facts, media, actions, c
         {media && <div className="item-media">{media}</div>}
         <div className="item-hero-text">
           <span className="ih-kind">{kind}</span>
-          <h1 className="item-title">{title}</h1>
+          <h1 className="item-hero-title">{title}</h1>
           {subtitle && <p className="item-sub">{subtitle}</p>}
           {facts && facts.length > 0 && (
             <dl className="item-hero-facts">
