@@ -1,33 +1,78 @@
-import { useState } from 'react'
-import { Card, Checkbox, EmptyState, ItemRow } from '@/design-system/components'
+import { useMemo, useState } from 'react'
+import { Card, EmptyState } from '@/design-system/components'
 import { ItemDialog, type ItemTarget } from '@/features/calendar/ItemDialog'
-import { useHabitsForDay, useToggleHabit } from '@/domain/hooks'
-import { todayISO } from '@/lib/format'
+import { useToggleHabit } from '@/domain/hooks'
+import { useCollection } from '@/data/hooks'
+import { doneDates, frequencyOf, habitDueOn, isFlexible, weekStartOf } from '@/domain/habits'
+import { addDaysISO, todayISO } from '@/lib/format'
+import { cn } from '@/lib/cn'
+import { pillarStyle } from '@/features/calendar/shared'
 
+const LETTERS = ['D', 'S', 'T', 'Q', 'Q', 'S', 'S']
+const WD = ['domingo', 'segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado']
+
+/** Hábitos: a semana toda (domingo a sábado), um quadradinho por dia para marcar. O nome abre a mini página. */
 export function HabitsWidget() {
   const today = todayISO()
-  const { items, isLoading } = useHabitsForDay(today)
+  const habitsQ = useCollection('habits')
+  const logsQ = useCollection('habit_logs')
   const toggle = useToggleHabit()
-  const done = items.filter((i) => i.log?.done).length
   const [target, setTarget] = useState<ItemTarget | null>(null)
+  const habits = useMemo(() => (habitsQ.data ?? []).filter((h) => !h.archived).sort((a, b) => a.position - b.position), [habitsQ.data])
+  const logs = useMemo(() => logsQ.data ?? [], [logsQ.data])
+  const start = weekStartOf(today)
+  const days = Array.from({ length: 7 }, (_, i) => addDaysISO(start, i))
+  const dueToday = habits.filter((h) => isFlexible(h) || habitDueOn(h, today))
+  const doneToday = dueToday.filter((h) => logs.some((l) => l.habitId === h.id && l.date === today && l.done)).length
   return (
-    <Card icon="repeat" title={items.length ? `Hábitos de hoje · ${done}/${items.length}` : 'Hábitos de hoje'} action={{ label: 'Hábitos', to: '/habitos' }}>
-      {isLoading ? (
+    <Card icon="repeat" title={dueToday.length ? <>Hábitos <span className="card-count">{doneToday}/{dueToday.length} hoje</span></> : 'Hábitos'} action={{ label: 'Hábitos', to: '/habitos' }}>
+      {habitsQ.isLoading ? (
         <p className="text-sm text-muted">Carregando…</p>
-      ) : items.length === 0 ? (
-        <EmptyState ornament="fern" title="Nenhum hábito para hoje" />
+      ) : habits.length === 0 ? (
+        <EmptyState ornament="fern" title="Nenhum hábito ainda" />
       ) : (
-        items.map(({ habit, log }) => (
-          <ItemRow key={habit.id} pillar={habit.pillar} done={!!log?.done} className="is-tinted">
-            <Checkbox checked={!!log?.done} onChange={(v) => toggle(habit.id, today, log?.id ?? null, v)} label={`Marcar hábito: ${habit.name}`} />
-            <span className="item-title">
-              <button type="button" className="item-open" onClick={() => setTarget({ kind: 'habit', id: habit.id, date: today })}>
-                {habit.name}
-              </button>
+        <div className="hw-grid" role="table" aria-label="Hábitos da semana">
+          <span />
+          {days.map((iso, i) => (
+            <span key={iso} className={cn('m-head', iso === today && 'is-today')} aria-label={WD[i]}>
+              {LETTERS[i]}
             </span>
-            <span className="item-meta">{log?.done ? 'feito' : 'a fazer'}</span>
-          </ItemRow>
-        ))
+          ))}
+          {habits.map((h) => {
+            const done = doneDates(logs, h.id)
+            const flex = isFlexible(h)
+            return (
+              <div key={h.id} className="contents" role="row">
+                <span className="m-name" style={pillarStyle(h.pillar)}>
+                  <button type="button" className="pend-title truncate text-left text-xs" onClick={() => setTarget({ kind: 'habit', id: h.id, date: today })}>
+                    {h.name}
+                  </button>
+                  {frequencyOf(h) !== 'diario' && <span className="truncate text-[0.625rem] text-muted">{frequencyOf(h) === 'semanal' ? 'semanal' : 'mensal'}</span>}
+                </span>
+                {days.map((iso, i) => {
+                  const due = flex || habitDueOn(h, iso)
+                  const isDone = done.has(iso)
+                  const log = logs.find((l) => l.habitId === h.id && l.date === iso)
+                  const state = isDone ? 'feito' : due ? 'não feito' : 'não é dia'
+                  return (
+                    <button
+                      key={iso}
+                      type="button"
+                      role="checkbox"
+                      aria-checked={isDone}
+                      disabled={iso > today}
+                      aria-label={`${h.name}, ${WD[i]}: ${state}`}
+                      title={`${h.name} · ${WD[i]} · ${state}`}
+                      className={cn('m-cell', isDone && 'is-on', !due && !isDone && 'is-off', iso > today && 'is-future', iso === today && 'is-today')}
+                      style={pillarStyle(h.pillar)}
+                      onClick={() => toggle(h.id, iso, log?.id ?? null, !isDone)}
+                    />
+                  )
+                })}
+              </div>
+            )
+          })}
+        </div>
       )}
       <ItemDialog target={target} onClose={() => setTarget(null)} />
     </Card>

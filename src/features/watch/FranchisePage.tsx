@@ -20,7 +20,7 @@ export function FranchisePage({ franchise, onBack, onOpen }: { franchise: Franch
   const films = titles.filter((t) => t.franchiseId === franchise.id).sort(byFranchiseOrder)
   const r = findReview(reviews, { targetType: 'franquia', targetId: franchise.id })
   const qa = r ? answeredList('franquia', r.answers) : []
-  const [style, setStyle] = useWritingStyle()
+  const [style, setStyle] = useWritingStyle(true)
   const done = films.filter((t) => t.status === 'finalizado').length
   const write = () => setWriter({ ref: { targetType: 'franquia', targetId: franchise.id }, label: franchise.name, kindLabel: 'Franquia', poster: films[0]?.poster, finishedOn: films.map((t) => t.finishedOn ?? '').sort().pop() || null })
 
@@ -80,7 +80,7 @@ export function FranchisePage({ franchise, onBack, onOpen }: { franchise: Franch
         </div>
         {qa.length > 0 && (
           <>
-            <WritingStyleToggle value={style} onChange={setStyle} />
+            <WritingStyleToggle reviews value={style} onChange={setStyle} />
             <WritingArea style={style} label="Respostas">
               {qa.map((x) => (
                 <WriteQ key={x.q} title={x.q}>

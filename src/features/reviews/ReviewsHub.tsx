@@ -1,5 +1,6 @@
 import { useState } from 'react'
-import { Search } from 'lucide-react'
+import { LayoutGrid, List, Search, Table2, GalleryHorizontalEnd } from 'lucide-react'
+import { usePreference } from '../prefs/usePreference'
 import { useCollection, useUpdate } from '@/data/hooks'
 import { Button, EmptyState } from '@/design-system/components'
 import type { Book, Place, Review, Title } from '@/domain/entities'
@@ -15,6 +16,13 @@ export type HubKind = 'filme' | 'serie' | 'livro' | 'lugar'
 const KIND_LABELS: Record<HubKind, string> = { filme: 'Filmes', serie: 'Séries', livro: 'Livros', lugar: 'Lugares' }
 const KIND_OF: Record<Review['targetType'], HubKind> = { filme: 'filme', franquia: 'filme', serie: 'serie', temporada: 'serie', episodio: 'serie', livro: 'livro', lugar: 'lugar' }
 const EMPTY: never[] = []
+type DoneView = 'lista' | 'tabela' | 'posteres' | 'cartoes'
+const DONE_VIEWS: { value: DoneView; label: string; icon: typeof List }[] = [
+  { value: 'lista', label: 'Lista', icon: List },
+  { value: 'tabela', label: 'Tabela', icon: Table2 },
+  { value: 'posteres', label: 'Pôsteres', icon: GalleryHorizontalEnd },
+  { value: 'cartoes', label: 'Cartões', icon: LayoutGrid },
+]
 
 /** "terminou ontem", "terminou há 3 dias", "terminou em 2/11". */
 export function endedLabel(date: string | null, today: string, verb = 'terminou') {
@@ -48,7 +56,7 @@ export function placeTarget(p: Place, updatePlace: (id: string, rating: number |
 
 /**
  * Página de Avaliações (Assistir, Biblioteca, Explorar e a geral da Organização):
- * abas "Para escrever" e "Escritas" no topo; filtros de tipo, gênero, nota, ano e busca.
+ * abas "Escritas" e "Para escrever" no topo; filtros de tipo, gênero, nota, ano e busca; as escritas em lista, tabela, pôsteres ou cartões.
  */
 export function ReviewsHub({ scope, emptyPending }: { scope: HubKind[]; emptyPending: string }) {
   const today = todayISO()
@@ -60,7 +68,9 @@ export function ReviewsHub({ scope, emptyPending }: { scope: HubKind[]; emptyPen
   const rq = useCollection('reviews')
   const updatePlace = useUpdate('places')
   const all = (rq.data ?? EMPTY).filter((r) => scope.includes(KIND_OF[r.targetType]))
-  const [tab, setTab] = useState<'escrever' | 'escritas'>('escrever')
+  const [tab, setTab] = useState<'escrever' | 'escritas'>('escritas')
+  const { value: viewPref, save: saveView } = usePreference<{ view: DoneView }>('reviews-view', { view: 'lista' })
+  const view = DONE_VIEWS.some((v) => v.value === viewPref.view) ? viewPref.view : 'lista'
   const [kind, setKind] = useState<HubKind | ''>('')
   const [stars, setStars] = useState('')
   const [year, setYear] = useState('')
@@ -146,13 +156,25 @@ export function ReviewsHub({ scope, emptyPending }: { scope: HubKind[]; emptyPen
 
   return (
     <>
-      <div className="view-tabs reviews-tabs self-start" role="tablist" aria-label="Avaliações">
-        <button type="button" role="tab" aria-selected={tab === 'escrever'} className="view-tab" onClick={() => setTab('escrever')}>
-          Para escrever · {pendingShown.length}
-        </button>
-        <button type="button" role="tab" aria-selected={tab === 'escritas'} className="view-tab" onClick={() => setTab('escritas')}>
-          Escritas · {doneShown.length}
-        </button>
+      <div className="flex flex-wrap items-center gap-3">
+        <div className="view-tabs reviews-tabs self-start" role="tablist" aria-label="Avaliações">
+          <button type="button" role="tab" aria-selected={tab === 'escritas'} className="view-tab" onClick={() => setTab('escritas')}>
+            Escritas · {doneShown.length}
+          </button>
+          <button type="button" role="tab" aria-selected={tab === 'escrever'} className="view-tab" onClick={() => setTab('escrever')}>
+            Para escrever · {pendingShown.length}
+          </button>
+        </div>
+        {tab === 'escritas' && (
+          <div className="view-switch ml-auto" role="radiogroup" aria-label="Jeito de ver as escritas">
+            {DONE_VIEWS.map((v) => (
+              <button key={v.value} type="button" role="radio" aria-checked={view === v.value} title={v.label} onClick={() => saveView({ view: v.value })}>
+                <v.icon aria-hidden />
+                <span>{v.label}</span>
+              </button>
+            ))}
+          </div>
+        )}
       </div>
 
       <div className="page-toolbar">
@@ -202,29 +224,95 @@ export function ReviewsHub({ scope, emptyPending }: { scope: HubKind[]; emptyPen
             ))
           )}
         </section>
+      ) : rq.isLoading ? (
+        <p className="m-0 text-sm text-muted">Carregando…</p>
+      ) : doneShown.length === 0 ? (
+        <section className="card" aria-label="Escritas">
+          <EmptyState title={done.length ? 'Nada com este filtro' : 'Nenhuma avaliação escrita ainda'}>
+            <p className="m-0">As avaliações concluídas aparecem aqui, da mais nova para a mais antiga.</p>
+          </EmptyState>
+        </section>
+      ) : view === 'tabela' ? (
+        <section className="card overflow-x-auto p-0" aria-label="Escritas">
+          <table className="rv-table">
+            <thead>
+              <tr>
+                <th scope="col">Título</th>
+                <th scope="col">Tipo</th>
+                <th scope="col">Nota</th>
+                <th scope="col">Quando</th>
+                <th scope="col">Em uma frase</th>
+              </tr>
+            </thead>
+            <tbody>
+              {doneShown.map((d) => (
+                <tr key={d.key}>
+                  <td>
+                    <button type="button" className="rv-open" onClick={() => setWriter(d.target)}>
+                      <Poster src={d.poster} title={d.label} className="poster-xs" />
+                      <b>{d.label}</b>
+                    </button>
+                  </td>
+                  <td className="text-muted">{d.sub}</td>
+                  <td>
+                    <Stars value={d.review.rating} className="stars-sm" />
+                  </td>
+                  <td className="tabular-nums text-muted">{d.date ? dayMonth(d.date) : ''}</td>
+                  <td className="rv-quote">{d.review.answers.frase ? `“${d.review.answers.frase}”` : ''}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </section>
+      ) : view === 'posteres' ? (
+        <section className="rv-posters" aria-label="Escritas">
+          {doneShown.map((d) => (
+            <button key={d.key} type="button" className="rv-poster" onClick={() => setWriter(d.target)}>
+              <Poster src={d.poster} title={d.label} />
+              <b>{d.label}</b>
+              <Stars value={d.review.rating} className="stars-sm" />
+            </button>
+          ))}
+        </section>
+      ) : view === 'cartoes' ? (
+        <section className="rv-cards" aria-label="Escritas">
+          {doneShown.map((d) => (
+            <button key={d.key} type="button" className="rv-card" onClick={() => setWriter(d.target)}>
+              <Poster src={d.poster} title={d.label} className="poster-sm" />
+              <span className="flex min-w-0 flex-col gap-1 text-left">
+                <span className="text-[0.7rem] font-semibold uppercase tracking-wide text-muted">{d.sub}</span>
+                <b className="rv-card-title">{d.label}</b>
+                <Stars value={d.review.rating} className="stars-sm" />
+                {d.review.answers.frase && <span className="rv-quote">“{d.review.answers.frase}”</span>}
+                {d.review.feelings.length > 0 && (
+                  <span className="flex flex-wrap gap-1">
+                    {d.review.feelings.slice(0, 4).map((f) => (
+                      <span key={f} className="rv-feel">
+                        {f}
+                      </span>
+                    ))}
+                  </span>
+                )}
+                {d.date && <span className="text-xs text-muted">{dayMonth(d.date)}</span>}
+              </span>
+            </button>
+          ))}
+        </section>
       ) : (
         <section className="card flex flex-col gap-2" aria-label="Escritas">
-          {rq.isLoading ? (
-            <p className="m-0 text-sm text-muted">Carregando…</p>
-          ) : doneShown.length === 0 ? (
-            <EmptyState title={done.length ? 'Nada com este filtro' : 'Nenhuma avaliação escrita ainda'}>
-              <p className="m-0">As avaliações concluídas aparecem aqui, da mais nova para a mais antiga.</p>
-            </EmptyState>
-          ) : (
-            doneShown.map((d) => (
-              <button key={d.key} type="button" className="review-row" onClick={() => setWriter(d.target)}>
-                <Poster src={d.poster} title={d.label} className="poster-xs" />
-                <span className="flex min-w-0 flex-1 flex-col gap-0.5 text-left">
-                  <span className="truncate text-sm">
-                    <b>{d.label}</b> <span className="text-xs text-muted">· {d.sub}</span>
-                  </span>
-                  <Stars value={d.review.rating} className="stars-sm" />
-                  {d.review.answers.frase && <span className="truncate text-xs text-muted">“{d.review.answers.frase}”</span>}
+          {doneShown.map((d) => (
+            <button key={d.key} type="button" className="review-row" onClick={() => setWriter(d.target)}>
+              <Poster src={d.poster} title={d.label} className="poster-xs" />
+              <span className="flex min-w-0 flex-1 flex-col gap-0.5 text-left">
+                <span className="truncate text-sm">
+                  <b>{d.label}</b> <span className="text-xs text-muted">· {d.sub}</span>
                 </span>
-                <span className="text-xs text-muted">{d.date ? dayMonth(d.date) : ''}</span>
-              </button>
-            ))
-          )}
+                <Stars value={d.review.rating} className="stars-sm" />
+                {d.review.answers.frase && <span className="truncate text-xs text-muted">“{d.review.answers.frase}”</span>}
+              </span>
+              <span className="text-xs text-muted">{d.date ? dayMonth(d.date) : ''}</span>
+            </button>
+          ))}
         </section>
       )}
       <ReviewWriter target={writer} onClose={() => setWriter(null)} />

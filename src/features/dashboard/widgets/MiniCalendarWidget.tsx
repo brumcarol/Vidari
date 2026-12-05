@@ -54,6 +54,7 @@ export function MiniCalendarWidget() {
 
   return (
     <Card icon="moon-star" title="Calendário" action={{ label: 'Abrir', to: '/calendario' }}>
+      <div className="minical">
       <div className="mb-1.5 flex items-center justify-between">
         <button type="button" className="icon-btn" onClick={() => shift(-1)} aria-label="Mês anterior">
           <ChevronLeft className="h-4 w-4" />
@@ -72,7 +73,7 @@ export function MiniCalendarWidget() {
           </span>
         ))}
       </div>
-      <div className="grid grid-cols-7 gap-0.5" role="grid" aria-label="Dias do mês">
+      <div className="minical-grid grid grid-cols-7 gap-0.5" role="grid" aria-label="Dias do mês">
         {Array.from({ length: lead }, (_, i) => (
           <span key={`v${i}`} />
         ))}
@@ -104,6 +105,7 @@ export function MiniCalendarWidget() {
             </div>
           )
         })}
+      </div>
       </div>
       <DayDialog date={openDay} onOpenChange={(o) => !o && setOpenDay(null)} />
       {moonAt && <MoonDialog open onOpenChange={(o) => !o && setMoonAt(null)} date={moonAt} />}

@@ -1,4 +1,4 @@
-import { addDaysISO } from '@/lib/format'
+import { addDaysISO, toISODateInTZ } from '@/lib/format'
 import { showsIn } from './calendar-rules'
 import { occursOn, parseRule } from '@/lib/recurrence'
 import type { CalendarView, Task, TaskArea, TaskLog, TaskPriority } from './entities'
@@ -178,6 +178,9 @@ const byPriority = (a: PendingEntry, b: PendingEntry) =>
 /** Tarefas abertas com prazo vencido (as repetidas nunca ficam atrasadas: cada dia é uma ocorrência). */
 export const isLate = (t: Task, today: string) => effectiveStatus(t, today) === 'atrasado'
 
+/** Tarefa sem repetição, com prazo antes de hoje, concluída hoje. */
+export const doneLateToday = (t: Task, today: string) => t.status === 'concluido' && !t.recurrence && !!t.dueDate && t.dueDate < today && !!t.completedAt && toISODateInTZ(new Date(t.completedAt)) === today
+
 /** Monta os grupos da lista de Pendências para o escopo escolhido. */
 export function pendingGroups(tasks: Task[], logs: TaskLog[], scope: PendingScope, today: string): PendingGroup[] {
   const live = tasks.filter((t) => t.area !== 'inbox' && t.status !== 'cancelado')
@@ -185,7 +188,11 @@ export function pendingGroups(tasks: Task[], logs: TaskLog[], scope: PendingScop
     key: 'late',
     label: 'Atrasadas',
     tone: 'late',
-    entries: live.filter((t) => isLate(t, today)).map((task) => ({ task, date: task.dueDate ?? null, done: false })),
+    entries: [
+      ...live.filter((t) => isLate(t, today)).map((task) => ({ task, date: task.dueDate ?? null, done: false })),
+      // as atrasadas feitas hoje continuam aqui, riscadas, até amanhã (não somem ao marcar)
+      ...live.filter((t) => doneLateToday(t, today)).map((task) => ({ task, date: task.dueDate ?? null, done: true })),
+    ],
   }
   late.entries.sort((a, b) => (a.date ?? '').localeCompare(b.date ?? '') || byPriority(a, b))
   if (scope === 'atrasadas') return [late]

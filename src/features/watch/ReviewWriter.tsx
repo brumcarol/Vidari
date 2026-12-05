@@ -51,7 +51,7 @@ function Writer({ target, onClose }: { target: WriterTarget; onClose: () => void
   const [draft, setDraft] = useState<Draft>({ answers: existing?.answers ?? {}, feelings: existing?.feelings ?? [], rating: existing?.rating ?? null, aspects: existing?.aspects ?? {}, links: existing?.links ?? [] })
   const [step, setStep] = useState(0)
   const [saved, setSaved] = useState<boolean | null>(null)
-  const [style, setStyle] = useWritingStyle()
+  const [style, setStyle] = useWritingStyle(true)
   const type = target.ref.targetType
   const prefs = useReviewPrefs(groupOf(type))
   const [picking, setPicking] = useState<string | null>(null)
@@ -155,7 +155,7 @@ function Writer({ target, onClose }: { target: WriterTarget; onClose: () => void
         <div className="min-w-0 flex-1 text-sm text-muted">
           {existing?.status === 'feita' ? 'Avaliação pronta: você pode mudar o que quiser.' : 'Responda o que quiser e pule o resto. Fica salvo sozinho, dá para parar e continuar depois.'}
         </div>
-        <WritingStyleToggle value={style} onChange={setStyle} />
+        <WritingStyleToggle reviews value={style} onChange={setStyle} />
       </div>
       <div className="flex flex-col gap-1">
         <ol className="step-bars" aria-label="Etapas">

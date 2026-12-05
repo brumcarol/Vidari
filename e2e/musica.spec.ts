@@ -135,20 +135,10 @@ test('Música: ambientes, volume de cada som, timer, salvar ambiente e frequênc
   await aside.getByRole('button', { name: 'Parar tudo' }).click()
   await expect(aside).toContainText('Nada tocando')
 
-  // frequências: criar a sua e trocar o texto de uma pronta
+  // frequências: não tem "criar" (só ambientes); dá para tocar e trocar o texto de uma pronta
   await page.getByRole('tablist', { name: 'Partes de Sons' }).getByRole('tab', { name: /^Frequências/ }).click()
-  await page.getByRole('button', { name: 'Frequência sua' }).click()
-  const d = page.getByRole('dialog')
-  await d.getByLabel('Nome', { exact: true }).fill('Cólica (exemplo)')
-  await d.getByLabel('Frequência (Hz)').fill('5')
-  await d.getByRole('button', { name: 'Criar frequência' }).click()
-  await expect(d.getByRole('alert')).toContainText('20 e 2000')
-  await d.getByLabel('Frequência (Hz)').fill('174')
-  await d.getByRole('button', { name: 'Criar frequência' }).click()
-  await page.getByRole('group', { name: 'Para quê' }).getByRole('button', { name: 'Minhas' }).click()
+  await expect(page.getByRole('button', { name: 'Frequência sua' })).toHaveCount(0)
   const grid = page.getByRole('list', { name: 'Frequências' })
-  await grid.getByRole('button', { name: /Cólica \(exemplo\)/ }).first().click()
-  await expect(aside.getByRole('list', { name: 'Tocando agora' })).toContainText('Cólica (exemplo)')
   await page.getByRole('group', { name: 'Para quê' }).getByRole('button', { name: 'Todas' }).click()
   await grid.getByRole('button', { name: 'Editar 528 Hz' }).click()
   await page.getByRole('dialog').getByLabel('Para quê').fill('Autoestima (exemplo)')

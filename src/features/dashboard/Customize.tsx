@@ -9,6 +9,7 @@ import { cn } from '@/lib/cn'
 import { COUNTER_STYLES, useCounterStyle } from '@/features/common/counterStyles'
 import { StatStrip } from '@/features/common/StatStrip'
 import { BLOCKS, blockById, pageOfBlock, type BlockDef } from './registry'
+import { heightLabel, widthLabel } from './DashGrid'
 import { DEFAULT_BLOCKS, describeWhen, MAX_FABS, newArrangement, sizeFor, WHEN_PRESETS, type Arrangement, type ArrangementWhen } from './prefs'
 import type { Counter } from './counters'
 import type { DashState } from './useDashboard'
@@ -97,7 +98,7 @@ function BlocksTab({ dash, counters, counterIds }: { dash: DashState; counters: 
               const counted = counterIds.includes(b.id)
               const fab = !!b.page && prefs.fabs.includes(b.page)
               const fabFull = !fab && prefs.fabs.length >= MAX_FABS
-              const info = [place ? `Bloco ${place.w === 1.5 ? '1½' : place.w} × ${place.h}` : 'Sem bloco', counted && 'número', fab && 'botão'].filter(Boolean).join(' · ')
+              const info = [place ? `Bloco ${widthLabel(place.w)} × ${heightLabel(place.h)}` : 'Sem bloco', counted && 'número', fab && 'botão'].filter(Boolean).join(' · ')
               return (
                 <div key={b.id} className="cz-row" style={{ '--c': color } as CSSProperties}>
                   <span className="cz-pic" aria-hidden>
@@ -297,7 +298,7 @@ function Wire({ a }: { a: Arrangement }) {
   return (
     <span className="cz-wire" aria-hidden>
       {a.blocks.slice(0, 14).map((b) => (
-        <i key={b.id} style={{ gridColumn: `span ${Math.round(b.w * 2)}`, gridRow: `span ${b.collapsed ? 1 : b.h}` }} />
+        <i key={b.id} style={{ gridColumn: `span ${Math.max(2, Math.min(12, Math.round(b.w * 4)))}`, gridRow: `span ${b.collapsed ? 1 : Math.max(1, Math.round(b.h * 2))}` }} />
       ))}
     </span>
   )

@@ -85,18 +85,19 @@ export const PAGE_HELP: Record<string, HelpTip[]> = {
     { title: 'Contadores', text: 'Os números do topo também filtram: Todas, Quero assistir, Assistindo e Finalizadas.' },
   ],
   'assistir-avaliacoes': [
-    { title: 'Duas abas', text: 'Em cima: Para escrever (o que você terminou e ainda não avaliou) e Escritas (as prontas, com filtros de gênero, nota e ano).' },
+    { title: 'Duas abas', text: 'Em cima: Escritas (as prontas, com filtros de gênero, nota e ano) e Para escrever (o que você terminou e ainda não avaliou).' },
     { title: 'A escrita guiada', text: 'Abre em etapas de perguntas. Pule, esconda as que não quiser e crie as suas em “+ minha pergunta”. Salva sozinha.' },
-    { title: 'Jeito de escrever', text: 'Diário, Conversa ou Cartão: escolha no botãozinho “Jeito de escrever”. Vale para todas as avaliações.' },
+    { title: 'Jeito de escrever', text: 'Conversa ou Cartão: escolha no botãozinho “Jeito de escrever”. Vale para todas as avaliações.' },
     { title: 'Me lembra', text: 'Em cada pergunta, “me lembra” liga uma música, um filme, um livro, um lugar ou o que quiser.' },
   ],
   'biblioteca-avaliacoes': [
-    { title: 'Duas abas', text: 'Para escrever (os livros lidos sem avaliação) e Escritas (as prontas, com filtros de gênero, nota e ano).' },
+    { title: 'Duas abas', text: 'Escritas (as prontas, com filtros de gênero, nota e ano) e Para escrever (os livros lidos sem avaliação).' },
     { title: 'A escrita guiada', text: 'Etapas de perguntas que você pode pular, esconder ou trocar pelas suas. O jeito de escrever muda no botãozinho.' },
   ],
   avaliacoes: [
-    { title: 'Tudo junto', text: 'Filmes, séries e livros num lugar só. Os chips Tudo, Filmes, Séries e Livros filtram.' },
-    { title: 'Duas abas', text: 'Para escrever (o que falta avaliar) e Escritas (as prontas, com filtros de gênero, nota, ano e busca).' },
+    { title: 'Tudo junto', text: 'Filmes, séries, livros e lugares num lugar só. Os chips Tudo, Filmes, Séries, Livros e Lugares filtram.' },
+    { title: 'Duas abas', text: 'Escritas (as prontas, com filtros de gênero, nota, ano e busca) e Para escrever (o que falta avaliar).' },
+    { title: 'Jeitos de ver', text: 'Nas Escritas, escolha Lista, Tabela, Pôsteres ou Cartões. O app lembra a sua escolha.' },
   ],
   'explorar-avaliacoes': [
     { title: 'Lugares visitados', text: 'Quando você marca “Fui!”, o lugar aparece aqui pedindo a avaliação guiada.' },
@@ -140,7 +141,7 @@ export const PAGE_HELP: Record<string, HelpTip[]> = {
   sons: [
     { title: 'Sons', text: 'Toque nos sons para misturar, separados por grupos. Em “Tocando agora”: volume de cada um, timer e “Salvar ambiente”.' },
     { title: 'Ambientes', text: 'Misturas prontas e as suas. Todos podem ser editados (até os prontos) e excluídos; os tirados ficam em “Tirados” para trazer de volta. ★ favorita.' },
-    { title: 'Frequências', text: 'Geradas pelo app. As marcadas “fone” precisam de fone. “Editar” troca o texto; “+ Frequência sua” cria a sua.' },
+    { title: 'Frequências', text: 'Geradas pelo app. As marcadas “fone” precisam de fone. “Editar” troca o texto.' },
   ],
   wishlist: [
     { title: 'Tudo junto', text: 'Os desejos da Casa, de cada Hobby e os outros, separados por área. Os chips Casa, Hobbies e Outros filtram.' },

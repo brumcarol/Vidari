@@ -65,15 +65,11 @@ export function SoundsPage() {
 function SoundsTab() {
   const own = useCustomSounds().value.sounds
   const [editing, setEditing] = useState<CustomSound | null>(null)
-  const [creating, setCreating] = useState(false)
   return (
     <section className="card flex flex-col gap-3" aria-label="Sons">
       <div className="flex flex-wrap items-center gap-2">
         <span className="lab">Sons</span>
         <span className="text-xs text-muted">Toque para ligar; dá para misturar vários. Cada um tem 3 intensidades.</span>
-        <Button size="sm" variant="secondary" className="ml-auto" onClick={() => setCreating(true)}>
-          <Plus /> Som seu
-        </Button>
       </div>
       <SoundGrid grouped />
       {own.length > 0 && (
@@ -88,7 +84,6 @@ function SoundsTab() {
       )}
       <p className="m-0 text-xs text-muted">Gravações reais do Freesound, livres para uso (créditos em /sons/CREDITOS.txt). Os ruídos são gerados pelo app.</p>
       <CustomSoundDialog sound={editing} open={!!editing} onOpenChange={(o) => !o && setEditing(null)} />
-      <CustomSoundDialog sound={null} open={creating} onOpenChange={setCreating} />
     </section>
   )
 }
@@ -228,21 +223,16 @@ function MixesTab() {
 
 function FrequenciesTab() {
   const [editing, setEditing] = useState<Frequency | null>(null)
-  const [creating, setCreating] = useState(false)
   return (
     <section className="card flex min-w-0 flex-col gap-3" aria-label="Frequências (página)">
       <div className="flex flex-wrap items-center gap-2">
         <span className="lab">Frequências</span>
-        <Button size="sm" variant="secondary" className="ml-auto" onClick={() => setCreating(true)}>
-          <Plus /> Frequência sua
-        </Button>
       </div>
       <p className="m-0 text-xs text-muted">
-        Os tons são gerados pelo próprio app (não precisa de internet). As ondas binaurais (marcadas “fone”) só funcionam com fone. O “para quê” de cada uma vem da tradição de uso, não é comprovado: você pode trocar o texto e criar as suas. Comece com o volume baixo.
+        Os tons são gerados pelo próprio app (não precisa de internet). As ondas binaurais (marcadas “fone”) só funcionam com fone. O “para quê” de cada uma vem da tradição de uso, não é comprovado: você pode trocar o texto. Comece com o volume baixo.
       </p>
       <FrequencyGrid onEdit={setEditing} />
       <FrequencyDialog freq={editing} open={!!editing} onOpenChange={(o) => !o && setEditing(null)} />
-      <FrequencyDialog freq={null} open={creating} onOpenChange={setCreating} />
     </section>
   )
 }

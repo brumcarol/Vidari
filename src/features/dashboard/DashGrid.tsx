@@ -4,19 +4,28 @@ import { Card } from '@/design-system/components'
 import { iconOf, pageIconColor, useGlobalTokens } from '@/design-system/theme/decor'
 import { cn } from '@/lib/cn'
 import { blockById, pageOfBlock } from './registry'
-import { BLOCK_WIDTHS, type BlockH, type BlockPlace, type BlockW } from './prefs'
+import { H_MIN, W_MAX, W_MIN, W_STEP, type BlockPlace, type BlockW } from './prefs'
 import { BigNumber } from './pageBlocks'
 import type { Counter } from './counters'
 import type { DashState } from './useDashboard'
 import { BlockOptions } from './BlockOptions'
 
-/** Colunas da grade (6 no computador e no tablet; 2 no celular). Largura 1 = 2 colunas, 1½ = 3, 2 = 4, 3 = 6.
+/** Colunas da grade (12 no computador e no tablet; 2 no celular). Largura 1 = 4 colunas, 1½ = 6, 3 = 12 (passos de ¼ = 1 coluna).
  * No celular todos ocupam a largura toda, a não ser na "Arrumação própria no celular" (aí 1 = meia largura). */
-const span = (w: BlockW) => Math.round(w * 2)
+const COLS = 12
+const span = (w: BlockW) => Math.max(2, Math.min(COLS, Math.round(w * 4)))
 const phoneSpan = (w: BlockW) => (w >= 1.5 ? 2 : 1)
-/** Cada altura são 11 linhas de 1rem (a folga entre os blocos fica dentro da célula). */
+/** Cada "andar" de altura são 11 linhas de 1rem (a folga entre os blocos fica dentro da célula); a altura vai de linha em linha. */
 const ROWS = 11
-export const widthLabel = (w: BlockW) => (w === 1.5 ? '1½' : String(w))
+const rowsOf = (h: number) => Math.max(4, Math.round(h * ROWS))
+const FRAC: Record<string, string> = { '0.25': '¼', '0.5': '½', '0.75': '¾' }
+/** 1.5 → "1½", 0.75 → "¾", 2.25 → "2¼". */
+export const widthLabel = (w: BlockW) => {
+  const whole = Math.floor(w)
+  const frac = FRAC[String(Math.round((w - whole) * 4) / 4)] ?? ''
+  return `${whole || !frac ? whole : ''}${frac}`
+}
+export const heightLabel = (h: number) => String(Math.round(h * 10) / 10).replace('.', ',')
 
 type Drag = { kind: 'move'; id: string } | { kind: 'size'; id: string; axis: 'x' | 'y' | 'xy'; x: number; y: number; w0: number; h0: number; colW: number; cols: number }
 
@@ -57,9 +66,12 @@ export function DashGrid({ dash, editing, counters }: { dash: DashState; editing
       let { w, h } = b
       if (d.axis !== 'y') {
         const cells = Math.round((d.w0 + e.clientX - d.x) / d.colW)
-        w = d.cols === 2 ? (cells >= 2 ? 3 : 1) : BLOCK_WIDTHS.reduce((a, c) => (Math.abs(span(c) - cells) < Math.abs(span(a) - cells) ? c : a))
+        w = d.cols === 2 ? (cells >= 2 ? 3 : 1) : Math.max(W_MIN, Math.min(W_MAX, cells * W_STEP))
       }
-      if (d.axis !== 'x') h = Math.max(1, Math.min(3, Math.round((d.h0 + e.clientY - d.y) / (parseFloat(getComputedStyle(document.documentElement).fontSize) * ROWS)))) as BlockH
+      if (d.axis !== 'x') {
+        const rem = parseFloat(getComputedStyle(document.documentElement).fontSize)
+        h = Math.max(4, Math.round((d.h0 + e.clientY - d.y) / rem)) / ROWS
+      }
       if (w !== b.w || h !== b.h) setDraft(cur.map((x) => (x.id === b.id ? { ...x, w, h } : x)))
     }
     const up = () => {
@@ -89,7 +101,7 @@ export function DashGrid({ dash, editing, counters }: { dash: DashState; editing
     e.preventDefault()
     const cell = (e.currentTarget as HTMLElement).closest<HTMLElement>('[data-block]')!
     const g = grid.current!
-    const cols = phone ? 2 : 6
+    const cols = phone ? 2 : COLS
     const gap = parseFloat(getComputedStyle(g).columnGap) || 0
     drag.current = { kind: 'size', id: b.id, axis, x: e.clientX, y: e.clientY, w0: cell.offsetWidth + gap, h0: cell.offsetHeight, colW: (g.clientWidth + gap) / cols, cols }
     document.body.classList.add('is-dragging')
@@ -111,11 +123,9 @@ export function DashGrid({ dash, editing, counters }: { dash: DashState; editing
     if (!d) return
     e.preventDefault()
     if (axis === 'x') {
-      const ws = phone ? ([1, 3] as BlockW[]) : [...BLOCK_WIDTHS]
-      const i = Math.max(0, ws.findIndex((w) => w >= b.w))
-      const w = ws[(i + d + ws.length) % ws.length]!
+      const w = phone ? (d > 0 ? 3 : 1) : Math.max(W_MIN, Math.min(W_MAX, Math.round((b.w + d * W_STEP) * 4) / 4))
       dash.patchBlock(b.id, { w })
-    } else dash.patchBlock(b.id, { h: ((((b.h - 1 + d) % 3) + 3) % 3) + 1 as BlockH })
+    } else dash.patchBlock(b.id, { h: Math.max(H_MIN, (rowsOf(b.h) + d * 2) / ROWS) })
   }
 
   return (
@@ -152,7 +162,7 @@ function Cell({ b, i, editing, counters, phone, phoneOwn, onCollapse, onMove, on
   const C = def.component
   const counter = counters.get(b.id)
   const tint = b.tint === 'pagina' ? color : b.tint
-  const style = { '--span': span(b.w), '--span-p': phoneOwn ? phoneSpan(b.w) : 2, '--rows': b.collapsed ? 4 : b.h * ROWS, ...(tint ? { '--tint': tint } : {}) } as CSSProperties
+  const style = { '--span': span(b.w), '--span-p': phoneOwn ? phoneSpan(b.w) : 2, '--rows': b.collapsed ? 4 : rowsOf(b.h), ...(tint ? { '--tint': tint } : {}) } as CSSProperties
   return (
     <div className={cn('dash-cell', b.collapsed && 'is-collapsed', dragging && 'is-drag', tint && 'has-tint')} data-block={b.id} style={style}>
       {b.mode === 'numero' && counter && !def.id.startsWith('page:') ? (
@@ -171,7 +181,7 @@ function Cell({ b, i, editing, counters, phone, phoneOwn, onCollapse, onMove, on
         <div className="dash-edit">
           <span className="dash-tools">
             <span className="dash-size" aria-hidden>
-              {widthLabel(phone ? (phoneOwn && b.w < 1.5 ? 1 : 3) : b.w)} × {b.h}
+              {widthLabel(phone ? (phoneOwn && b.w < 1.5 ? 1 : 3) : b.w)} × {heightLabel(b.h)}
             </span>
             <button type="button" className="dash-tool" aria-label={`Opções do bloco ${def.label}`} onClick={onOptions}>
               <MoreHorizontal />
@@ -182,7 +192,7 @@ function Cell({ b, i, editing, counters, phone, phoneOwn, onCollapse, onMove, on
           </span>
           {/* no celular sem arrumação própria todos têm a largura toda: só a altura muda */}
           {(!phone || phoneOwn) && <button type="button" className="dash-rx" aria-label={`Largura de ${def.label}: ${widthLabel(b.w)}`} onPointerDown={(e) => onSize(e, b, 'x')} onKeyDown={(e) => onKeySize(e, b, 'x')} />}
-          <button type="button" className="dash-ry" aria-label={`Altura de ${def.label}: ${b.h}`} onPointerDown={(e) => onSize(e, b, 'y')} onKeyDown={(e) => onKeySize(e, b, 'y')} />
+          <button type="button" className="dash-ry" aria-label={`Altura de ${def.label}: ${heightLabel(b.h)}`} onPointerDown={(e) => onSize(e, b, 'y')} onKeyDown={(e) => onKeySize(e, b, 'y')} />
           {(!phone || phoneOwn) && <span className="dash-rxy" aria-hidden onPointerDown={(e) => onSize(e, b, 'xy')} />}
         </div>
       )}

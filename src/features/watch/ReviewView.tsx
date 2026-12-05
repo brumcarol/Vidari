@@ -10,7 +10,7 @@ const ASPECT_NAMES: Record<string, string> = { historia: 'História', personagen
 
 /** A avaliação escrita (ou o convite para escrever), na página do filme, da série ou do livro. */
 export function ReviewView({ type, review: r, heading, empty, onWrite }: { type: ReviewTarget; review: Review | null; heading: string; empty: string; onWrite: () => void }) {
-  const [style, setStyle] = useWritingStyle()
+  const [style, setStyle] = useWritingStyle(true)
   if (!r)
     return (
       <section className="card">
@@ -50,7 +50,7 @@ export function ReviewView({ type, review: r, heading, empty, onWrite }: { type:
       )}
       {qa.length > 0 && (
         <>
-          <WritingStyleToggle value={style} onChange={setStyle} />
+          <WritingStyleToggle reviews value={style} onChange={setStyle} />
           <WritingArea style={style} label="Respostas">
             {qa.map((x) => (
               <WriteQ key={x.q} title={x.q}>

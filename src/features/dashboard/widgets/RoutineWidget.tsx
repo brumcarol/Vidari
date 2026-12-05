@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react'
 import { Check } from 'lucide-react'
-import { Card, Checkbox, EmptyState, ItemRow, Segmented } from '@/design-system/components'
+import { Card, Checkbox, EmptyState, Segmented } from '@/design-system/components'
+import { roomLabel } from '@/domain/house'
 import { calendarItemsOn, type CalendarData, type CalendarItem } from '@/domain/calendar'
 import { useCalendarData, useToggleCalendarItem } from '@/domain/calendar-hooks'
 import { useRoutineForDay, useToggleRoutine } from '@/domain/day'
@@ -134,16 +135,16 @@ export function RoutineWidget() {
   const list = filter === 'espiritual' ? items.filter((i) => i.block.spiritual) : items
   const currentIdx = list.findLastIndex((i) => !!i.block.startTime && i.block.startTime <= now && !i.log?.done)
   const done = list.filter((i) => i.log?.done).length
-  /** tarefa da Rotina da casa: a cor do cômodo */
-  const roomColorOf = (houseTaskId: string | null | undefined) => {
+  /** tarefa da Rotina da casa: o cômodo (nome e cor) */
+  const roomOf = (houseTaskId: string | null | undefined) => {
     const roomId = houseTaskId ? data.houseTasks?.find((t) => t.id === houseTaskId)?.roomId : null
-    return (roomId && data.houseRooms?.find((r) => r.id === roomId)?.color) || null
+    return (roomId && data.houseRooms?.find((r) => r.id === roomId)) || null
   }
 
   return (
     <Card
       icon="sunrise"
-      title={period !== 'day' ? (period === 'week' ? 'Rotina da semana' : 'Rotina do mês') : list.length ? `Rotina de hoje · ${done}/${list.length}` : 'Rotina de hoje'}
+      title={period === 'day' && list.length ? <>Rotina <span className="card-count">{done}/{list.length}</span></> : 'Rotina'}
       action={{ label: 'Ver rotina', to: '/calendario', search: { visao: period === 'day' ? 'dia' : period === 'week' ? 'semana' : 'mes' } }}
       tools={
         <div className="filter-seg flex flex-wrap items-center gap-1.5">
@@ -163,23 +164,24 @@ export function RoutineWidget() {
       ) : list.length === 0 ? (
         <EmptyState ornament={filter === 'espiritual' ? 'moon' : 'laurel'} title={filter === 'espiritual' ? 'Nenhuma atividade espiritual na rotina de hoje' : 'Nenhuma atividade na rotina de hoje'} />
       ) : (
-        list.map(({ block, log }, i) => (
-          <ItemRow key={block.id} pillar={block.pillar} color={roomColorOf(block.houseTaskId)} done={!!log?.done} className={cn('is-tinted', i === currentIdx && 'font-semibold')}>
-            <Checkbox checked={!!log?.done} onChange={(v) => toggle(block.id, today, log?.id ?? null, v)} label={`Concluir: ${block.title}`} />
-            <span className="item-meta w-11">{block.startTime ?? ''}</span>
-            <span className="item-title">
-              <button type="button" className="item-open" onClick={() => setTarget({ kind: 'routine', id: block.id, date: today })}>
-                {block.title}
-              </button>
-            </span>
-            {block.spiritual && filter === 'todas' && (
-              <span className="item-meta" title="Rotina espiritual">
-                ✦
-              </span>
-            )}
-            {i === currentIdx && <span className="text-xs text-strong">agora</span>}
-          </ItemRow>
-        ))
+        <div className="flex flex-col gap-1.5">
+          {list.map(({ block, log }, i) => {
+            const room = roomOf(block.houseTaskId)
+            const meta = [block.startTime, room && roomLabel(room), block.spiritual && filter === 'todas' ? '✦ espiritual' : null].filter(Boolean).join(' · ')
+            return (
+              <div key={block.id} className={cn('week-item house-item rt-item', !!log?.done && 'is-done', i === currentIdx && 'is-now')} style={{ '--p': room?.color ?? (block.pillar ? pillarVar(block.pillar) : 'var(--v-no-pillar)'), ...(block.pillar ? { '--pc': pillarVar(block.pillar) } : {}) } as React.CSSProperties}>
+                <Checkbox checked={!!log?.done} onChange={(v) => toggle(block.id, today, log?.id ?? null, v)} label={`Concluir: ${block.title}`} />
+                <div className="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-2 gap-y-0.5">
+                  <button type="button" className="week-item-title text-left" onClick={() => setTarget({ kind: 'routine', id: block.id, date: today })}>
+                    {block.title}
+                  </button>
+                  {meta && <span className="house-item-meta">{meta}</span>}
+                </div>
+                {i === currentIdx && <span className="text-xs font-semibold text-strong">agora</span>}
+              </div>
+            )
+          })}
+        </div>
       )}
       <ItemDialog target={target} onClose={() => setTarget(null)} />
     </Card>

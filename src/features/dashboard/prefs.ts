@@ -6,9 +6,14 @@ import type { WidgetPlacement } from './types'
  * Página principal: a grade, as arrumações salvas, os números do topo e os botões redondos.
  * Tudo fica na preferência `dashboard` (sem tabela nova). A arrumação antiga (`dashboard_layouts`) vira a "Principal".
  */
-export const BLOCK_WIDTHS = [1, 1.5, 2, 3] as const
-export type BlockW = (typeof BLOCK_WIDTHS)[number]
-export type BlockH = 1 | 2 | 3
+/** Largura em terços da página, em passos de ¼ (de ½ até 3 = a largura toda). */
+export type BlockW = number
+/** Altura em "andares" de 11rem; qualquer valor a partir de ⅓ (sem limite para baixo). */
+export type BlockH = number
+export const W_STEP = 0.25
+export const W_MIN = 0.5
+export const W_MAX = 3
+export const H_MIN = 4 / 11
 export type BlockMode = 'lista' | 'numero'
 
 export interface BlockPlace {

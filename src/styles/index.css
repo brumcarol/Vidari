@@ -111,10 +111,12 @@ h1 { font-family: var(--font-hero, var(--font-display, Georgia, serif)); }
 
 /* ---------- caixa de seleção ---------- */
 .check {
+  /* a cor do pilar da atividade (--pc), senão a da faixa (--p), senão a cor de concluído */
+  --cc: var(--pc, var(--p, var(--v-status-concluido)));
   width: 1.125rem; height: 1.125rem; flex: none; padding: 0; cursor: pointer; display: grid; place-items: center;
-  border: 1.5px solid var(--v-muted); border-radius: 4px; background: transparent; color: var(--v-on-solid);
+  border: 1.5px solid color-mix(in srgb, var(--cc) 70%, var(--v-muted)); border-radius: 4px; background: transparent; color: var(--v-on-solid);
 }
-.check.is-on { background: var(--v-status-concluido); border-color: var(--v-status-concluido); }
+.check.is-on { background: var(--cc); border-color: var(--cc); }
 .check.is-on::after {
   content: ''; width: .55rem; height: .3rem; border: 2px solid currentColor; border-top: 0; border-right: 0;
   transform: rotate(-45deg) translate(1px, -1px);
@@ -589,7 +591,6 @@ button.week-item-title:hover { text-decoration: underline; }
 
 /* item do mensal: check pequeno + título que abre a mini página do item */
 .month-item .check { width: .8rem; height: .8rem; min-width: .8rem; border-radius: 3px; flex: none; }
-.month-item .check.is-on { background: var(--p); border-color: var(--p); }
 .month-item-title { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; border: 0; background: transparent; padding: 0; font: inherit; color: inherit; text-align: left; cursor: pointer; text-decoration: inherit; }
 .month-item-title:hover { text-decoration: underline; }
 .month-item-title:focus-visible { outline: 2px solid var(--v-ornament); outline-offset: 1px; border-radius: 3px; }
@@ -1701,12 +1702,12 @@ li.link-chip { padding-right: .3rem; cursor: default; }
   .appearance-bar { grid-column: 2 / 4; }
 }
 
-/* Barra de rolagem: uma linha fina em todo o app.
+/* Barra de rolagem: uma linha de 7 px (6 px visível) em todo o app.
    Chrome/Edge/Safari usam ::-webkit-scrollbar (e ignoram ele se scrollbar-width estiver ligado, por isso volta para auto); o Firefox usa scrollbar-width. */
-*::-webkit-scrollbar { width: 4px; height: 4px; }
+*::-webkit-scrollbar { width: 7px; height: 7px; }
 *::-webkit-scrollbar-track, *::-webkit-scrollbar-corner { background: transparent; }
-*::-webkit-scrollbar-thumb { background: color-mix(in srgb, var(--v-brand) 32%, transparent); border-radius: 4px; }
-*::-webkit-scrollbar-thumb:hover { background: color-mix(in srgb, var(--v-brand) 60%, transparent); }
+*::-webkit-scrollbar-thumb { background: color-mix(in srgb, var(--v-brand) 45%, transparent); border-radius: 7px; border: 1px solid transparent; background-clip: padding-box; }
+*::-webkit-scrollbar-thumb:hover { background: color-mix(in srgb, var(--v-brand) 70%, transparent); }
 .view-tabs::-webkit-scrollbar { display: none; }
 @supports selector(::-webkit-scrollbar) {
   * { scrollbar-width: auto !important; scrollbar-color: auto !important; }
@@ -1824,9 +1825,9 @@ a.stat-link:hover, .stat-btn:hover { filter: brightness(.97); }
 .st-meialua .stat-label { margin-top: .4rem; white-space: normal; }
 
 /* ---------- Página principal: grade de blocos (Melhorias 4) ---------- */
-/* 6 colunas (largura 1 = 2 colunas, 1½ = 3, 2 = 4, 3 = 6); no celular 2. Cada altura = 11 linhas de 1rem. */
-.dash-grid { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); grid-auto-rows: 1rem; column-gap: .875rem; row-gap: 0; }
-.dash-grid > .dash-cell { position: relative; grid-column: span var(--span, 2); grid-row: span var(--rows, 11); min-width: 0; min-height: 0; padding-bottom: .875rem; }
+/* 12 colunas (largura 1 = 4 colunas, 1½ = 6, 3 = 12; passos de 1 coluna); no celular 2. Altura de linha em linha (1rem). */
+.dash-grid { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); grid-auto-rows: 1rem; column-gap: .875rem; row-gap: 0; }
+.dash-grid > .dash-cell { position: relative; grid-column: span var(--span, 4); grid-row: span var(--rows, 11); min-width: 0; min-height: 0; padding-bottom: .875rem; }
 @media (max-width: 47.99rem) { .dash-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: .6rem; } .dash-grid > .dash-cell { grid-column: span var(--span-p, 2); padding-bottom: .6rem; } }
 .dash-grid > .dash-cell > .card { min-height: 0; overflow: auto; }
 .dash-cell.is-collapsed > .card { overflow: hidden; }
@@ -1949,7 +1950,7 @@ body.is-dragging, body.is-dragging * { cursor: grabbing !important; user-select:
 .cz-lay-edit:hover { background: var(--v-surface-2); color: var(--v-ink); }
 .cz-lay.is-add { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .3rem; min-height: 6rem; padding: .5rem; border-style: dashed; color: var(--v-muted); font: 600 .78rem var(--font-body); cursor: pointer; text-align: center; }
 .cz-lay.is-add svg { width: 1.1rem; height: 1.1rem; }
-.cz-wire { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); grid-auto-rows: .5rem; gap: 2px; height: 3.2rem; margin-bottom: .3rem; overflow: hidden; padding: .3rem; border-radius: 9px; background: var(--v-bg); }
+.cz-wire { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); grid-auto-rows: .25rem; gap: 2px; height: 3.2rem; margin-bottom: .3rem; overflow: hidden; padding: .3rem; border-radius: 9px; background: var(--v-bg); }
 .cz-wire i { border-radius: 3px; background: color-mix(in srgb, var(--v-brand) 28%, var(--v-surface-2)); }
 .cz-form { display: flex; flex-direction: column; gap: .6rem; padding: .8rem; border-radius: 14px; background: var(--v-surface-2); }
 .cz-switch { display: flex; align-items: center; justify-content: space-between; gap: .8rem; padding: .55rem 0; border-top: 1px solid var(--v-line); font-size: .875rem; font-weight: 600; }
@@ -1970,3 +1971,78 @@ body.is-dragging, body.is-dragging * { cursor: grabbing !important; user-select:
 .page-fabs.is-small .page-fab svg { width: .95rem; height: .95rem; }
 .mini-block > .card { box-shadow: none; }
 .mini-block > .card > .card-head { display: none; }
+
+/* Ajustes 5: blocos da página principal sem "Abrir" (o nome do bloco já abre a página) */
+.dash-cell .card-action { display: none; }
+.dash-cell .card-title a:hover { text-decoration: none; color: var(--v-brand); }
+.card-count { margin-left: .35rem; font-family: var(--font-body); font-size: .72rem; font-weight: 600; color: var(--v-muted); font-variant-numeric: tabular-nums; vertical-align: middle; }
+/* Hábitos da semana (bloco) */
+.hw-grid { display: grid; grid-template-columns: minmax(5.5rem, 1fr) repeat(7, minmax(1.1rem, 1.7rem)); gap: 3px; align-items: center; }
+.hw-grid .m-name { padding-top: .3rem; padding-bottom: .3rem; }
+.hw-grid .m-cell { max-width: 1.7rem; }
+/* Rotina no jeito da Casa */
+.rt-item .week-item-title { font-size: .8125rem; }
+.rt-item.is-now { box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--p) 55%, transparent); }
+/* Calendário (bloco): os dias crescem e diminuem com o tamanho do bloco */
+.dash-cell .minical { flex: 1 1 auto; min-height: 9rem; display: flex; flex-direction: column; container-type: size; }
+.dash-cell .minical-grid { flex: 1 1 auto; min-height: 0; grid-auto-rows: minmax(0, 1fr); }
+.dash-cell .minical-cell { min-height: 0; justify-content: center; }
+.dash-cell .minical-day { width: clamp(1.35rem, min(11cqw, 10cqh), 3rem); height: clamp(1.35rem, min(11cqw, 10cqh), 3rem); font-size: clamp(.68rem, min(3.4cqw, 3.4cqh), 1rem); }
+.dash-cell .minical-moon svg { width: clamp(.6rem, min(3cqw, 3.2cqh), 1.1rem); height: clamp(.6rem, min(3cqw, 3.2cqh), 1.1rem); }
+@container (max-height: 15rem) { .dash-cell .minical-moon { display: none; } }
+/* Pilares (bloco): os mini blocos esticam para preencher o tamanho escolhido; baixinhos, a frase some */
+.dash-cell .pillar-tiles { flex: 1 1 auto; min-height: 0; grid-auto-rows: minmax(4.5rem, 1fr); }
+.dash-cell .pillar-tiles > li { container-type: size; min-height: 0; }
+.dash-cell .pillar-tile { overflow: hidden; }
+@container (max-height: 7.5rem) { .dash-cell .pillar-tile-desc { display: none; } }
+@container (max-height: 4.8rem) { .dash-cell .pillar-tile { padding: .55rem .7rem; gap: .25rem; } .dash-cell .pillar-tile-name { font-size: 1rem; } }
+/* Avaliações escritas: lista, tabela, pôsteres e cartões */
+.view-switch { display: inline-flex; gap: 2px; padding: 3px; border-radius: 12px; background: var(--v-surface-2); }
+.view-switch button { display: inline-flex; align-items: center; gap: .35rem; padding: .3rem .6rem; border: 0; border-radius: 9px; background: transparent; color: var(--v-muted); font: 600 .75rem var(--font-body); cursor: pointer; }
+.view-switch button svg { width: .9rem; height: .9rem; }
+.view-switch button[aria-checked='true'] { background: var(--v-surface); color: var(--v-ink); box-shadow: 0 1px 4px -2px color-mix(in srgb, var(--v-ink) 30%, transparent); }
+@media (max-width: 47.99rem) { .view-switch button span { display: none; } }
+.rv-table { width: 100%; border-collapse: collapse; font-size: .85rem; }
+.rv-table th { padding: .6rem .8rem; text-align: left; font-size: .7rem; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--v-muted); border-bottom: 1px solid var(--v-line); }
+.rv-table td { padding: .5rem .8rem; border-bottom: 1px solid var(--v-line); vertical-align: middle; }
+.rv-table tr:last-child td { border-bottom: 0; }
+.rv-open { display: flex; align-items: center; gap: .6rem; padding: 0; border: 0; background: transparent; color: var(--v-ink); font: inherit; text-align: left; cursor: pointer; }
+.rv-open:hover b { color: var(--v-brand); }
+.rv-quote { font-size: .78rem; font-style: italic; color: color-mix(in srgb, var(--v-ink) 70%, var(--v-muted)); }
+.rv-posters { display: grid; grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr)); gap: 1rem; }
+.rv-poster { display: flex; flex-direction: column; gap: .35rem; padding: 0; border: 0; background: transparent; color: var(--v-ink); text-align: left; cursor: pointer; font: inherit; }
+.rv-poster > b { font-size: .82rem; line-height: 1.25; overflow-wrap: anywhere; }
+.rv-poster:hover .poster { transform: translateY(-2px); }
+.rv-poster .poster { width: 100%; transition: transform .15s; }
+.rv-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 19rem), 1fr)); gap: .9rem; }
+.rv-card { display: grid; grid-template-columns: 3.75rem minmax(0, 1fr); gap: .85rem; align-items: start; padding: .8rem; border: 1px solid var(--v-card-border, var(--v-line)); border-radius: var(--v-radius); background: var(--v-surface); color: var(--v-ink); cursor: pointer; font: inherit; }
+.rv-card:hover { border-color: color-mix(in srgb, var(--v-brand) 45%, var(--v-line)); }
+.rv-card-title { font: 600 1.05rem/1.15 var(--font-display); }
+.rv-feel { padding: .05rem .45rem; border-radius: 999px; background: var(--v-surface-2); font-size: .68rem; font-weight: 600; color: var(--v-muted); }
+/* Blocos da página principal: o conteúdo se ajeita à largura do bloco (estreito = mais compacto; largo = mais folgado) */
+.dash-grid > .dash-cell > .card { container: blk / inline-size; }
+@container blk (max-width: 18rem) {
+  [data-card='etereo'] .card-title { font-size: 1.15rem; }
+  .item-row { gap: .4rem; font-size: .8rem; }
+  .status-badge { font-size: .65rem; padding: .05rem .35rem; }
+  .filter-seg button { padding: .2rem .45rem; font-size: .68rem; }
+  .chip { padding: .22rem .55rem; font-size: .7rem; }
+  .week-item { padding: .4rem .45rem .4rem .6rem; }
+  .week-item-title, .rt-item .week-item-title { font-size: .76rem; }
+  .house-item-meta { font-size: .68rem; }
+  .hw-grid { grid-template-columns: minmax(4rem, 1fr) repeat(7, minmax(.85rem, 1.15rem)); gap: 2px; }
+  .pillar-tiles { grid-template-columns: repeat(auto-fit, minmax(min(100%, 7.5rem), 1fr)); }
+}
+@container blk (max-width: 13rem) {
+  .status-badge { display: none; }
+  .house-item-meta, .card-count { display: none; }
+}
+@container blk (min-width: 34rem) {
+  .item-row { font-size: .9rem; }
+  .week-item-title, .rt-item .week-item-title { font-size: .875rem; }
+  .hw-grid { grid-template-columns: minmax(8rem, 1fr) repeat(7, minmax(1.4rem, 2.1rem)); gap: 4px; }
+  .hw-grid .m-cell { max-width: 2.1rem; }
+}
+@container blk (min-width: 52rem) {
+  .rt-item, .dash-cell .house-item { padding-top: .55rem; padding-bottom: .55rem; }
+}

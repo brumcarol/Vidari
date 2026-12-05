@@ -1,12 +1,12 @@
 import type { ReactNode } from 'react'
 import { Segmented } from '@/design-system/components'
-import { WRITING_STYLES, type WritingStyle } from './writing'
+import { REVIEW_STYLES, WRITING_STYLES, type WritingStyle } from './writing'
 
 /** Botãozinho para escolher o jeito de escrever. */
-export function WritingStyleToggle({ value, onChange }: { value: WritingStyle; onChange: (s: WritingStyle) => void }) {
+export function WritingStyleToggle({ value, onChange, reviews }: { value: WritingStyle; onChange: (s: WritingStyle) => void; /** nas avaliações, sem a Folha de diário */ reviews?: boolean }) {
   return (
     <span className="filter-seg">
-      <Segmented<WritingStyle> label="Jeito de escrever" value={value} onChange={onChange} options={WRITING_STYLES.map((w) => ({ value: w.value, label: w.label }))} />
+      <Segmented<WritingStyle> label="Jeito de escrever" value={value} onChange={onChange} options={(reviews ? REVIEW_STYLES : WRITING_STYLES).map((w) => ({ value: w.value, label: w.label }))} />
     </span>
   )
 }

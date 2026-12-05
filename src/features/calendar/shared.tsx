@@ -7,7 +7,8 @@ import { cn } from '@/lib/cn'
 
 /** Cor do item: a do pilar; sem pilar, um cinza-lavanda neutro. */
 /** Cor de um item do Calendário: a própria (cômodo da casa) ou a do pilar. */
-export const itemStyle = (i: { pillar: PillarKey | null | undefined; color?: string | null }) => (i.color ? ({ '--p': i.color } as React.CSSProperties) : pillarStyle(i.pillar))
+/** `--p` = faixa (cor do cômodo ou do pilar); `--pc` = cor do pilar, usada no quadradinho de marcar. */
+export const itemStyle = (i: { pillar: PillarKey | null | undefined; color?: string | null }) => (i.color ? ({ '--p': i.color, ...(i.pillar ? { '--pc': pillarVar(i.pillar) } : {}) } as React.CSSProperties) : pillarStyle(i.pillar))
 
 export const pillarStyle = (pillar: PillarKey | null | undefined) =>
   ({

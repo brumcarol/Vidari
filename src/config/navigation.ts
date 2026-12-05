@@ -45,7 +45,6 @@ export const PAGES: PageDef[] = [
   { key: 'casa-rotina', path: '/casa/rotina', label: 'Rotina da casa', icon: 'clock', group: 'organizacao', parent: 'casa', stage: 'ready', summary: 'As tarefas do Catálogo que estão na rotina, com check. Elas aparecem também no Calendário.' },
   { key: 'metas', path: '/metas-e-projetos', label: 'Metas e projetos', icon: 'target', group: 'organizacao', stage: 'ready', summary: 'A meta se liga ao que você já faz nas outras páginas e o progresso anda sozinho. Projetos têm etapas que são pendências.' },
   { key: 'mercado', path: '/mercado-e-cardapio', label: 'Mercado e cardápio', icon: 'shopping-basket', group: 'organizacao', stage: 'planned', summary: 'Lista de compras e planejamento de refeições.' },
-  { key: 'avaliacoes', path: '/avaliacoes', label: 'Avaliações', icon: 'notebook-pen', group: 'organizacao', stage: 'ready', summary: 'Todas as suas escritas guiadas num lugar só: filmes, séries e livros, o que falta escrever e o que já escreveu.' },
 
   { key: 'wishlist', path: '/wishlist', label: 'Wishlist', icon: 'gift', group: 'interesses', stage: 'ready', summary: 'Tudo o que você quer comprar: da Casa, dos Hobbies e o resto, com preço, loja e link.' },
   { key: 'explorar', path: '/explorar', label: 'Explorar', icon: 'compass', group: 'interesses', stage: 'ready', summary: 'Os lugares que você quer conhecer, os que já planejou e os que já visitou.' },
@@ -64,6 +63,7 @@ export const PAGES: PageDef[] = [
   { key: 'biblioteca-estante', path: '/biblioteca/estante', label: 'Estante', icon: 'book-heart', group: 'interesses', parent: 'biblioteca', stage: 'ready', summary: 'Os livros lidos numa estante de verdade, na ordem em que você leu, com enfeites.' },
   { key: 'biblioteca-avaliacoes', path: '/biblioteca/avaliacoes', label: 'Avaliações', icon: 'notebook-pen', group: 'interesses', parent: 'biblioteca', stage: 'ready', summary: 'As suas escritas guiadas dos livros: o que falta escrever e o que você já escreveu.' },
   { key: 'generos', path: '/generos', label: 'Gêneros', icon: 'tags', group: 'interesses', stage: 'ready', summary: 'Todos os gêneros e subgêneros, ligados aos seus filmes, séries e livros.' },
+  { key: 'avaliacoes', path: '/avaliacoes', label: 'Avaliações', icon: 'notebook-pen', group: 'interesses', stage: 'ready', summary: 'Todas as suas escritas guiadas num lugar só: filmes, séries, livros e lugares, o que falta escrever e o que já escreveu.' },
 
   { key: 'financas', path: '/pilares/financas', label: 'Finanças', icon: 'wallet', group: 'pilares', pillar: 'financas', stage: 'planned', summary: 'Pilar Finanças: dinheiro, orçamento e metas financeiras.' },
   { key: 'saude', path: '/pilares/saude', label: 'Saúde', icon: 'heart', group: 'pilares', pillar: 'saude', stage: 'planned', summary: 'Pilar Saúde: corpo, consultas e bem-estar.' },

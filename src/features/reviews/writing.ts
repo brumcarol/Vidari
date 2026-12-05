@@ -8,8 +8,13 @@ export const WRITING_STYLES = [
 ] as const
 export type WritingStyle = (typeof WRITING_STYLES)[number]['value']
 
-export function useWritingStyle(): [WritingStyle, (s: WritingStyle) => void] {
-  const { value, save } = usePreference<{ style: WritingStyle }>('writing', { style: 'diario' })
-  const style = WRITING_STYLES.some((w) => w.value === value.style) ? value.style : 'diario'
+/** Nas avaliações não tem a Folha de diário (só no diário dos hobbies). */
+export const REVIEW_STYLES = WRITING_STYLES.filter((w) => w.value !== 'diario')
+
+/** O jeito de escrever salvo. Com `reviews`, a Folha de diário vira Conversa. */
+export function useWritingStyle(reviews = false): [WritingStyle, (s: WritingStyle) => void] {
+  const { value, save } = usePreference<{ style: WritingStyle }>('writing', { style: reviews ? 'conversa' : 'diario' })
+  const saved = WRITING_STYLES.some((w) => w.value === value.style) ? value.style : 'diario'
+  const style = reviews && saved === 'diario' ? 'conversa' : saved
   return [style, (s) => save({ style: s })]
 }

@@ -155,3 +155,18 @@ Anotados como ela pediu. Cada página: prévia visual → aprovação → implem
 - ✔ Sons novos em mais categorias (praia, bruxaria, macumba, pombagira, escola, restaurantes, cidade, templo…) e ambientes novos.
 - ✔ Barra de rolagem fina (uma linha de 4 px).
 - ✔ PRÉVIA v3 APROVADA ("perfeito", https://claude.ai/artifact/4hAQCxDSNwUmmau3bDCuga): pílulas na largura toda, Mistura sem gráfico, 15 jeitos de números, Personalizar com abas Blocos/Números/Botões/Layouts/Aparência, botão redondo dividido (engrenagem = Personalizar, lápis = Editar página) e Pilares em mini blocos grandes. Feito: página principal em grade (3 colunas; largura 1, 1,5, 2 ou 3; altura 1 a 3; mover e redimensionar só com "Editar página" ligado), blocos de todas as páginas (e das futuras) com o color code e checkbox que some ao concluir, contadores nos 15 jeitos, até 4 botões redondos, layouts (Manhã/Noite/Domingo) e o Personalizar novo.
+
+## Ajustes 5 — pedidos de 05/12/2026 (antes das próximas páginas)
+Direto (ela descreveu como quer):
+- Página principal: tirar "Abrir"/"Ver rotina" dos blocos (o nome do bloco já abre a página); tamanho dos blocos sem limite (largura e altura livres); nomes só "Rotina" e "Hábitos".
+- Rotina no bloco igual ao bloco da Casa (com cômodo), para todas as coisas da rotina.
+- Bloco Hábitos com os quadradinhos da semana toda.
+- Quadradinho de marcar na cor do pilar da atividade, em todas as páginas e blocos.
+- Calendário e Pilares se ajeitam ao tamanho do bloco.
+- Pendências: o que foi feito não some (fica riscado até amanhã).
+- Avaliações (geral): incluir lugares e ir para Interesses. Nas avaliações: "Escritas" antes de "Pra escrever", filtros Tudo/Filme/Série/Livro e visualizações (tabela, pôsteres, cartões…); tirar a folha de diário.
+- Ouvir: Sons e Frequências sem "criar" (só Ambientes); Ouvir com os atalhos das subpáginas como a Biblioteca.
+- Catálogo de cômodos: por cômodo e por frequência, com blocos iguais aos da Casa por cômodo.
+- Barra de rolagem um pouco mais grossa.
+Com prévia antes:
+- Botão de música e sons (mais claro). Hábitos: trocar o círculo com número. Janela de nova tarefa/meta/rotina/item (e as de editar/criar de todas as páginas). Jeito de escrever números e datas. Páginas Ouvir, Música e Sons (o "tocando agora" em outro lugar). Música/álbum/playlist abrem a página da coisa (com o link), não o editar. Páginas e avaliações de todas as coisas tão completas quanto as de livro. Pendências com filtros compactos. Metas: explicar/trocar "marco".
