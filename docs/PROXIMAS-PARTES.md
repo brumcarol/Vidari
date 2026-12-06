@@ -227,3 +227,11 @@ Mais: profundidade de conteúdo e visual moderno em todas as páginas (muito imp
 - Páginas futuras (Bruxaria, Estudos): cartões grandes em tons pastel, cada um com o nome, 2–3 informações e um desenho de traço grande no canto (microscópio, globo, régua…); busca arredondada em cima; saudação “Oi, Carol”-like no topo.
 - Hábitos semanal: a versão antiga de que ela gostava era a de bolinhas com a letra do dia (Diários, Semanais, Mensais em blocos separados, barra de progresso “0/2 na semana”), anterior à grade de quadradinhos (Melhorias 2, 4664f63).
 - Ideia guardada (06/12): para Estudos, Bruxaria, Projetos e páginas parecidas, uma tabela de projetos no estilo da referência: nome com legenda embaixo, etiqueta de status colorida (Em andamento, Concluído, Em risco, Em revisão), barra de progresso fina com a porcentagem, etiqueta de prioridade, prazo com ícone de calendário e “Ver ›” para abrir. Botão escuro “+ Novo projeto” no canto. Decidir quando essas páginas forem feitas.
+
+### Parte 1 · escolhas dela (06/12)
+- Paletas: Lavanda e ameixa (B) é a principal (padrão). Entram também Sálvia e floresta (C) e Noite de vinho (F). Manter as outras como opção. Ela quer uma com vinho no botão (Linho e vinho, A), mas não como principal.
+- Menu: flutuante (3) como padrão; opção em Aparência de usar o fixo (2), que ao encolher vira só ícones (1).
+- Coisas da cor delas: cor forte + texto branco (B) como padrão, com opção de trocar para fundo clarinho (A).
+- Hábitos semanal: volta a antiga de bolinhas.
+- Blocos de números: os 6 estilos novos (anel, barrinha, linha da semana, cor cheia, símbolo, pílulas).
+- Visualizações só com o olho: aprovado. Aviso de nova versão: não gostou da primeira opção; mostrei 6 novas. Atalhos das subpáginas: menores e centralizados.
