@@ -1,7 +1,8 @@
-import { Music, Square, X } from 'lucide-react'
+import { useEffect, useState } from 'react'
+import { AudioWaveform, Square, Timer, X } from 'lucide-react'
 import { cn } from '@/lib/cn'
 import { Photo } from '../explore/PhotoField'
-import { MusicPlayer, MusicTabs, useSoundInfos } from './MusicPanel'
+import { MusicPlayer, SoundTabs, useSoundInfos } from './MusicPanel'
 import { useMusic } from './store'
 import { MusicBridge, useFrequencies, useMixes, usePlaying } from './useMusicData'
 import { FloatingCandle } from '../spirituality/FloatingCandle'
@@ -33,18 +34,19 @@ export function MusicDock() {
       <FloatingCandle />
       <section className={cn('music-panel card', !open && 'is-closed')} aria-label="Música e sons de ambiente" aria-hidden={!open} inert={!open}>
         <header className="flex items-center gap-2">
-          <h2 className="m-0 flex-1 text-lg font-semibold">Ouvir</h2>
+          <h2 className="m-0 flex-1 text-lg font-semibold">Sons</h2>
+          <TimerBadge />
           <button type="button" className="icon-btn icon-btn-sm" aria-label="Fechar música" onClick={() => setOpen(false)}>
             <X className="h-4 w-4" />
           </button>
         </header>
-        <MusicTabs />
+        <SoundTabs />
         <MusicPlayer />
       </section>
       <div className={cn('music-pill', playing && 'is-playing')}>
         <button type="button" className="music-pill-main" aria-label={playing ? `Música e sons de ambiente (tocando: ${title})` : 'Música e sons de ambiente'} aria-expanded={open} onClick={() => setOpen(!open)}>
           <span className={cn('music-disc', current?.cover && 'has-cover')} aria-hidden>
-            {current?.cover ? <Photo src={current.cover} alt="" /> : playing ? <span className="music-disc-glyph">{glyph}</span> : <Music className="h-5 w-5" />}
+            {current?.cover ? <Photo src={current.cover} alt="" /> : playing ? <span className="music-disc-glyph">{glyph}</span> : <AudioWaveform className="h-5 w-5" />}
           </span>
           {playing && (
             <>
@@ -68,5 +70,22 @@ export function MusicDock() {
         )}
       </div>
     </div>
+  )
+}
+
+/** "⏱ desliga em 30 min" no topo do painel, quando o timer está ligado. */
+function TimerBadge() {
+  const timerEnd = useMusic((s) => s.timerEnd)
+  const [now, setNow] = useState(() => Date.now())
+  useEffect(() => {
+    if (!timerEnd) return
+    const t = window.setInterval(() => setNow(Date.now()), 15_000)
+    return () => window.clearInterval(t)
+  }, [timerEnd])
+  if (!timerEnd) return null
+  return (
+    <span className="music-timer-badge">
+      <Timer className="h-3.5 w-3.5" aria-hidden /> desliga em {Math.max(1, Math.round((timerEnd - now) / 60_000))} min
+    </span>
   )
 }

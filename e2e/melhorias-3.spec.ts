@@ -28,12 +28,15 @@ test('wishlist da casa separada por cômodo, contadores no estilo novo', async (
   await expect(group.getByRole('button', { name: 'Organizador de gaveta (exemplo)' })).toBeVisible()
 })
 
-test('música: botão abre, liga um som de ambiente e guarda uma playlist', async ({ page }) => {
+test('sons: o botão abre, liga um som de ambiente e lembra a intensidade (sem músicas)', async ({ page }) => {
   await page.goto('/pendencias')
   const fab = page.getByRole('button', { name: /^Música e sons de ambiente/ })
   await fab.click()
   await expect(fab).toHaveAttribute('aria-expanded', 'true')
   const panel = page.getByRole('region', { name: 'Música e sons de ambiente' })
+  // só sons: Ambientes, Sons e Frequências; as músicas ficam na página Música
+  await expect(panel.getByRole('radio', { name: 'Músicas' })).toHaveCount(0)
+  await panel.getByRole('radio', { name: 'Sons' }).click()
   const chuva = panel.getByRole('group', { name: 'Sons de ambiente' }).getByRole('button', { name: 'Chuva', exact: true })
   await chuva.click()
   await expect(chuva).toHaveAttribute('aria-pressed', 'true')
@@ -41,37 +44,24 @@ test('música: botão abre, liga um som de ambiente e guarda uma playlist', asyn
   await expect(panel.getByRole('alert')).toHaveCount(0)
   // a pílula mostra o que está tocando
   await expect(fab).toHaveAccessibleName('Música e sons de ambiente (tocando: Chuva)')
-  // Tocando: intensidade de cada som (gravação real), lembrada para a próxima vez
-  await panel.getByRole('radio', { name: 'Tocando' }).click()
+  // Tocando (embaixo das abas): intensidade e volume de cada som, lembrados para a próxima vez
   const now = panel.getByRole('list', { name: 'Tocando agora' })
   await expect(now).toContainText('Chuva')
+  await expect(now.getByLabel('Volume de Chuva')).toBeVisible()
   const intensity = now.getByRole('group', { name: 'Intensidade de Chuva' })
   await expect(intensity.getByRole('button', { name: 'Média' })).toHaveAttribute('aria-pressed', 'true')
   await intensity.getByRole('button', { name: 'Forte' }).click()
   await expect(intensity.getByRole('button', { name: 'Forte' })).toHaveAttribute('aria-pressed', 'true')
+  // timer no topo do painel
+  await panel.getByRole('group', { name: 'Timer para desligar' }).getByRole('button', { name: '30 min' }).click()
+  await expect(panel.locator('header')).toContainText('desliga em 30 min')
   await panel.getByRole('button', { name: 'Parar tudo' }).click()
   await expect(fab).toHaveAccessibleName('Música e sons de ambiente')
-  await panel.getByRole('radio', { name: 'Ambientes' }).click()
   await expect(chuva).toHaveAttribute('aria-pressed', 'false')
   await chuva.click()
-  await panel.getByRole('radio', { name: 'Tocando' }).click()
   await expect(now.getByRole('group', { name: 'Intensidade de Chuva' }).getByRole('button', { name: 'Forte' })).toHaveAttribute('aria-pressed', 'true')
   await now.getByRole('button', { name: 'Desligar Chuva' }).click()
-  await panel.getByRole('radio', { name: 'Ambientes' }).click()
   await expect(chuva).toHaveAttribute('aria-pressed', 'false')
-
-  await panel.getByRole('radio', { name: 'Músicas' }).click()
-  await panel.getByRole('button', { name: 'Colar link de playlist' }).click()
-  await panel.getByLabel('Link da playlist').fill('spotify playlist')
-  await panel.getByRole('button', { name: 'Pôr', exact: true }).click()
-  await expect(panel.getByRole('alert')).toContainText('https://')
-  await panel.getByLabel('Nome').fill('Foco')
-  await panel.getByLabel('Link da playlist').fill('https://open.spotify.com/playlist/37i9dQZF1DX8NTLI2TtZa6')
-  await panel.getByRole('button', { name: 'Pôr', exact: true }).click()
-  await panel.getByRole('radio', { name: 'Músicas' }).click()
-  await expect(panel.getByRole('list', { name: 'Minhas playlists' })).toContainText('Foco')
-  await expect(panel.locator('iframe[title="Tocando: Foco"]')).toHaveAttribute('src', 'https://open.spotify.com/embed/playlist/37i9dQZF1DX8NTLI2TtZa6')
-  // fechar o painel não para a música
-  await page.getByRole('button', { name: 'Fechar música' }).click()
-  await expect(page.locator('iframe[title="Tocando: Foco"]')).toHaveCount(1)
+  await panel.getByRole('link', { name: 'Abrir Sons ›' }).click()
+  await expect(page).toHaveURL(/\/ouvir\/sons/)
 })

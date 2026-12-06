@@ -379,3 +379,11 @@ Prévia aprovada: https://claude.ai/artifact/AFiKys3f7mXatiYcrmUHpQ (com os ajus
 - Blocos da página principal rolam por dentro, com sombrinha quando tem mais conteúdo.
 - Tons clarinhos (números e blocos tingidos) ganharam borda fina da própria cor, para não se confundirem com o fundo.
 - Saiu o “Como usar esta página” de todas as páginas (o Guia continua com tudo).
+
+## Ouvir (Parte 4) e app mais leve ✔ (prévia: https://claude.ai/artifact/YJTjyXy6MqYhuEDiJj3TLX)
+- Ouvir: saiu a fileira de 6 atalhos. Os números entram nos cartões de Música e de Sons, e cada número abre a aba certa.
+- “Tocados há pouco” e Favoritos viraram cartões com o símbolo, o nome e o tipo.
+- Botão flutuante só de sons, com as abas Ambientes, Sons e Frequências. Embaixo ficam o que está tocando (intensidade e volume de cada som), o timer, Salvar ambiente, Parar tudo e “Abrir Sons ›”. O tempo do timer aparece no topo do painel. Parado, o botão mostra as ondinhas. As músicas ficam na página Música; o player da música que você pôr para tocar continua no botão.
+- Música abre em Músicas (D2 = 2). Nova aba Avaliações, com os álbuns avaliados (nota e frase) e os que faltam escrever. Capas dos álbuns maiores.
+- Sons: cada som num cartão com o símbolo. Tocando, o cartão ganha borda e o volume dele. Os grupos continuam em pílulas.
+- Travamento: cada parte da tela abria a sua própria conexão ao vivo com o banco, às vezes centenas numa página. Agora há uma conexão só por tipo de dado, e mudanças que chegam juntas viram um recarregamento só. Cada parte da tela só se redesenha quando muda o dado dela.

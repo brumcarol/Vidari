@@ -15,6 +15,7 @@ import { GuideContent } from '../guide/GuidePage'
 import { HelpContent } from '../help/HelpPage'
 import { supabase } from '@/data/supabase-client'
 import { hasUnsavedChanges, resetWriteQueue } from '@/data/write-queue'
+import { stopWatchingAll } from '@/data/hooks'
 
 export type SystemTab = 'aparencia' | 'configuracoes' | 'guia' | 'ajuda'
 export type SettingsSection = 'regiao' | 'dados' | 'lixeira' | 'sobre'
@@ -113,6 +114,7 @@ function DataSection() {
               onClick={async () => {
                 if (hasUnsavedChanges() && !window.confirm('Há alterações ainda não salvas. Sair mesmo assim?')) return
                 resetWriteQueue()
+                stopWatchingAll()
                 qc.clear()
                 await supabase?.auth.signOut()
               }}

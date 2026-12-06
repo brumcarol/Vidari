@@ -14,12 +14,14 @@ import { AlbumDialog, PlaylistDialog, TrackDialog, useGenreNames } from './Music
 import { useMusic, type PlayRef } from './store'
 import { useAlbums, useMusicLinks, useTracks } from './useMusicData'
 import { useOpenItem } from '../item/useOpenItem'
+import type { AlbumReview } from '../item/MusicItemPages'
 
 export const MUSIC_TABS = [
-  { key: 'resumo', label: 'Resumo' },
   { key: 'musicas', label: 'Músicas' },
   { key: 'albuns', label: 'Álbuns' },
   { key: 'playlists', label: 'Playlists' },
+  { key: 'avaliacoes', label: 'Avaliações' },
+  { key: 'resumo', label: 'Resumo' },
 ] as const
 export type MusicTab = (typeof MUSIC_TABS)[number]['key']
 export type MusicSearch = { aba?: MusicTab; item?: string }
@@ -30,12 +32,12 @@ export const validateMusicSearch = (s: Record<string, unknown>): MusicSearch => 
 
 const EMPTY: never[] = []
 
-/** Ouvir › Música: Resumo, Músicas, Álbuns e Playlists, em abas. */
+/** Ouvir › Música: Músicas (abre aqui), Álbuns, Playlists, Avaliações dos álbuns e Resumo, em abas. */
 export function MusicPage() {
   const page = pageByKey('musica')!
   const search = useSearch({ strict: false }) as MusicSearch
   const navigate = useNavigate()
-  const tab = search.aba ?? 'resumo'
+  const tab = search.aba ?? 'musicas'
   const go = (s: MusicSearch) => void navigate({ to: page.path, search: s })
   const counts = useCounts()
   return (
@@ -44,7 +46,7 @@ export function MusicPage() {
       <div className="mx-auto flex max-w-[1240px] flex-col gap-5 px-4 pb-48 pt-6 tablet:px-8 tablet:pb-36">
         <div className="view-tabs music-tabs self-start" role="tablist" aria-label="Partes da Música">
           {MUSIC_TABS.map((t) => (
-            <button key={t.key} type="button" role="tab" aria-selected={tab === t.key} className="view-tab" onClick={() => go(t.key === 'resumo' ? {} : { aba: t.key })}>
+            <button key={t.key} type="button" role="tab" aria-selected={tab === t.key} className="view-tab" onClick={() => go(t.key === 'musicas' ? {} : { aba: t.key })}>
               {t.label}
               {t.key !== 'resumo' && <span className="text-muted"> · {counts[t.key]}</span>}
             </button>
@@ -54,6 +56,7 @@ export function MusicPage() {
         {tab === 'musicas' && <TracksTab openId={search.item} onClear={() => go({ aba: 'musicas' })} />}
         {tab === 'albuns' && <AlbumsTab openId={search.item} onClear={() => go({ aba: 'albuns' })} />}
         {tab === 'playlists' && <PlaylistsTab openId={search.item} onClear={() => go({ aba: 'playlists' })} />}
+        {tab === 'avaliacoes' && <AlbumReviewsTab />}
       </div>
     </>
   )
@@ -64,7 +67,65 @@ function useCounts(): Record<Exclude<MusicTab, 'resumo'>, number> {
     musicas: useTracks().length,
     albuns: useAlbums().length,
     playlists: useMusicLinks().length,
+    avaliacoes: useAlbumReviews().filter((r) => r.written).length,
   }
+}
+
+/** As avaliações dos álbuns: a nota fica no álbum e as respostas numa preferência `avaliacao:album:<id>`. */
+function useAlbumReviews() {
+  const albums = useAlbums()
+  const prefs = useCollection('preferences').data ?? EMPTY
+  return albums.map((a) => {
+    const data = (prefs.find((p) => p.key === `avaliacao:album:${a.id}` && !p.deletedAt)?.data ?? {}) as Partial<AlbumReview>
+    const phrase = typeof data.phrase === 'string' ? data.phrase.trim() : ''
+    const answered = ['phrase', 'favorite', 'felt', 'moment'].some((k) => typeof data[k as keyof AlbumReview] === 'string' && (data[k as keyof AlbumReview] as string).trim())
+    return { album: a, phrase, feelings: Array.isArray(data.feelings) ? data.feelings : [], written: answered || !!a.rating }
+  })
+}
+
+/* ---------- Avaliações dos álbuns ---------- */
+
+function AlbumReviewsTab() {
+  const all = useAlbumReviews()
+  const open = useOpenItem()
+  const done = all.filter((r) => r.written)
+  const todo = all.filter((r) => !r.written)
+  const card = (r: (typeof all)[number]) => (
+    <li key={r.album.id}>
+      <button type="button" className="album-review" onClick={() => open('album', r.album.id)}>
+        <span className="album-cover">
+          <Poster src={r.album.cover} title={r.album.title} />
+        </span>
+        <span className="flex min-w-0 flex-col gap-0.5">
+          <b className="album-title">{r.album.title}</b>
+          <span className="album-sub">{[r.album.artist, r.album.rating ? `★ ${r.album.rating.toLocaleString('pt-BR')}` : null].filter(Boolean).join(' · ') || 'sem artista'}</span>
+          {r.phrase ? <span className="album-review-phrase">“{r.phrase}”</span> : !r.written && <span className="album-sub">Toque para escrever</span>}
+        </span>
+      </button>
+    </li>
+  )
+  if (!all.length)
+    return (
+      <div className="card">
+        <EmptyState title="Nenhum álbum ainda">
+          <p className="m-0">Ponha um álbum na aba Álbuns; a avaliação dele aparece aqui.</p>
+        </EmptyState>
+      </div>
+    )
+  return (
+    <div className="flex flex-col gap-5">
+      <section className="card flex flex-col gap-3" aria-label="Avaliações escritas">
+        <span className="lab">Escritas · {done.length}</span>
+        {done.length ? <ul className="album-review-grid">{done.map(card)}</ul> : <p className="m-0 text-sm text-muted">Abra um álbum e vá em Avaliação: nota, frase, faixa favorita e o que ele lembra.</p>}
+      </section>
+      {todo.length > 0 && (
+        <section className="card flex flex-col gap-3" aria-label="Falta escrever">
+          <span className="lab">Falta escrever · {todo.length}</span>
+          <ul className="album-review-grid">{todo.map(card)}</ul>
+        </section>
+      )}
+    </div>
+  )
 }
 
 /* ---------- Resumo ---------- */

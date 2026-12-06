@@ -331,5 +331,13 @@ Escolhas dela em 06/12 nas prévias da Parte 1.
 - Lista das Pendências: `options.listStyle` = `cor` (padrão) | `notion` (C1 = 3: as duas). C2 = não: sem colunas novas.
 - Catálogo: bloco `.ct` na cor do cômodo; botão `role="switch"` liga e desliga a tarefa da rotina (`putOnRoutine`/`takeOffRoutine`).
 
+## D82 — Ouvir (Parte 4) e escuta ao vivo compartilhada
+- `SubpageHub` ganhou `stats` (número + rótulo + `search`): cada número vira um link para a aba certa, sem aninhar links. Quando há `stats`, ele substitui o `info`.
+- Botão flutuante: `SoundTabs` (abas `soundTab` = ambientes | sons | frequencias, guardada no aparelho) + `NowPlaying`. O `MusicTabs` (com Músicas/playlists) fica só no bloco Música da página principal. O player (iframe) continua montado no botão.
+- Música: `MUSIC_TABS` = Músicas (padrão, sem `aba`), Álbuns, Playlists, Avaliações, Resumo. As avaliações dos álbuns continuam na preferência `avaliacao:album:<id>` + `rating` do álbum; “escrita” = tem nota ou alguma resposta. Sem SQL.
+- Sons: `SoundCard` (lista `Sons: <grupo>`) na página; no painel continua a grade compacta.
+- Desempenho: `useCollection` usa `watchCollection` (`src/data/hooks.ts`), com uma escuta por coleção contada por quem usa. Ela fecha 5 s depois do último uso, junta as mudanças em 300 ms e `stopWatchingAll()` roda ao sair da conta. A fila de gravação é lida com `useShallow`, só as operações da coleção. Teste: `src/data/live.test.tsx`.
+- E2 (Mapa): ela pediu para tirar a visão Mapa. E3 e E4 esperam os exemplos de cada visão.
+
 ## Pedidos anotados para depois
 - Espiritualidade: escolher uma cor para cada fase da Lua (nova, crescente, cheia, minguante), usada no Calendário e no mini calendário do Dashboard.

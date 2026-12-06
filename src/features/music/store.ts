@@ -5,6 +5,8 @@ import type { Frequency } from './frequencies'
 import { mixSounds, type Mix } from './mixes'
 
 export type PanelTab = 'tocando' | 'ambientes' | 'musicas'
+/** As abas do botão flutuante (só sons): Ambientes, Sons e Frequências. */
+export type SoundTab = 'ambientes' | 'sons' | 'frequencias'
 /** O que está no player: `link:<id>` (playlist), `track:<id>` ou `album:<id>`. */
 export type PlayRef = `${'link' | 'track' | 'album'}:${string}`
 
@@ -12,6 +14,7 @@ export type PlayRef = `${'link' | 'track' | 'album'}:${string}`
 interface MusicState {
   open: boolean
   tab: PanelTab
+  soundTab: SoundTab
   /** sons ligados agora, na ordem em que ela ligou */
   sounds: SoundKey[]
   /** a intensidade escolhida de cada som (fica lembrada) */
@@ -36,6 +39,7 @@ interface MusicState {
   recent: string[]
   setOpen: (o: boolean) => void
   setTab: (t: PanelTab) => void
+  setSoundTab: (t: SoundTab) => void
   toggleSound: (id: SoundKey) => void
   setLevel: (id: SoundKey, level: Level) => void
   setVol: (id: SoundKey, v: number) => void
@@ -81,6 +85,7 @@ export const useMusic = create<MusicState>()(
       return {
         open: false,
         tab: 'ambientes',
+        soundTab: 'ambientes',
         sounds: [],
         levels: {},
         vols: {},
@@ -95,6 +100,7 @@ export const useMusic = create<MusicState>()(
         recent: [],
         setOpen: (open) => set({ open }),
         setTab: (tab) => set({ tab }),
+        setSoundTab: (soundTab) => set({ soundTab }),
         toggleSound: (id) => {
           const sounds = get().sounds.includes(id) ? get().sounds.filter((s) => s !== id) : [...get().sounds, id]
           set({ sounds, failed: null, mixId: null })
@@ -164,7 +170,7 @@ export const useMusic = create<MusicState>()(
       version: 3,
       storage: safeStorage,
       // ao abrir o app de novo, nada toca sozinho: guarda só o volume, a aba, as intensidades e os volumes
-      partialize: (s) => ({ volume: s.volume, tab: s.tab, levels: s.levels, vols: s.vols, toneVols: s.toneVols, recent: s.recent }),
+      partialize: (s) => ({ volume: s.volume, tab: s.tab, soundTab: s.soundTab, levels: s.levels, vols: s.vols, toneVols: s.toneVols, recent: s.recent }),
       migrate: (old) => {
         const o = (old ?? {}) as Record<string, unknown>
         return { ...o, tab: o.tab === 'musicas' || o.tab === 'playlists' ? 'musicas' : 'ambientes' } as unknown as MusicState

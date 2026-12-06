@@ -10,7 +10,7 @@ import { AMBIENT_SOUNDS, CUSTOM_LEVELS, SOUND_GROUPS, type Level, type SoundGrou
 import { embedUrl, sourceOf } from './embed'
 import { FREQ_CATEGORIES, needsHeadphones, type FreqCategory, type Frequency } from './frequencies'
 import type { Mix } from './mixes'
-import { levelOf, useMusic, volOf, type PanelTab } from './store'
+import { levelOf, useMusic, volOf, type PanelTab, type SoundTab } from './store'
 import { customKey, useCustomSounds, useFrequencies, useMixes, useMixPrefs, useMusicLinks, usePlaying } from './useMusicData'
 
 const SOURCE_LABEL = { spotify: 'Spotify', youtube: 'YouTube', outro: 'Link' } as const
@@ -43,6 +43,24 @@ function SoundButton({ s }: { s: SoundInfo }) {
   )
 }
 
+/** O som em cartão (página Sons): o símbolo grande; tocando, ganha borda e o volume dele. */
+function SoundCard({ s }: { s: SoundInfo }) {
+  const { sounds, loading, vols, toggleSound, setVol } = useMusic()
+  const on = sounds.includes(s.key)
+  return (
+    <li className={cn('sound-card', on && 'is-on')}>
+      <button type="button" className="sound-card-main" aria-pressed={on} aria-busy={loading.includes(s.key)} onClick={() => toggleSound(s.key)}>
+        <span className="sound-card-glyph" aria-hidden>
+          {s.glyph}
+        </span>
+        <span className="sound-card-name">{s.label}</span>
+        <span className="sound-card-state">{loading.includes(s.key) ? 'carregando…' : on ? 'tocando' : 'tocar'}</span>
+      </button>
+      {on && <input type="range" className="amb-volume" min={0} max={1} step={0.05} value={volOf(vols, s.key)} onChange={(e) => setVol(s.key, Number(e.target.value))} aria-label={`Volume de ${s.label}`} />}
+    </li>
+  )
+}
+
 /**
  * Os sons de ambiente: tocar liga e desliga; dá para misturar vários.
  * `grouped` (página Sons) mostra por grupo, com chips para ver um grupo só; no painel, chips filtram a grade.
@@ -69,13 +87,13 @@ export function SoundGrid({ compact, grouped }: { compact?: boolean; grouped?: b
             .map((g) => (
               <section key={g.key} className="flex flex-col gap-1.5" aria-label={g.label}>
                 <h3 className="amb-now-title">{g.label}</h3>
-                <div className="amb-grid is-wide" role="group" aria-label={`Sons: ${g.label}`}>
+                <ul className="sound-cards" aria-label={`Sons: ${g.label}`}>
                   {infos
                     .filter((s) => s.group === g.key)
                     .map((s) => (
-                      <SoundButton key={s.key} s={s} />
+                      <SoundCard key={s.key} s={s} />
                     ))}
-                </div>
+                </ul>
               </section>
             ))}
         </>
@@ -493,6 +511,32 @@ export function MusicTabs({ compact }: { compact?: boolean }) {
       )}
       <Link to="/ouvir" className="text-xs font-semibold text-brand">
         Abrir Ouvir (Música e Sons) ›
+      </Link>
+    </div>
+  )
+}
+
+const SOUND_TABS: { value: SoundTab; label: string }[] = [
+  { value: 'ambientes', label: 'Ambientes' },
+  { value: 'sons', label: 'Sons' },
+  { value: 'frequencias', label: 'Frequências' },
+]
+
+/**
+ * O botão flutuante: só sons (Parte 4). Abas Ambientes, Sons e Frequências; embaixo, o que está tocando
+ * com o volume de cada um, o timer e "Parar tudo". As músicas ficam na página Música.
+ */
+export function SoundTabs() {
+  const { soundTab, setSoundTab } = useMusic()
+  return (
+    <div className="flex flex-col gap-3">
+      <Segmented label="Tipo de som" value={soundTab} onChange={setSoundTab} options={SOUND_TABS} />
+      {soundTab === 'ambientes' && <MixList scroll />}
+      {soundTab === 'sons' && <SoundGrid compact />}
+      {soundTab === 'frequencias' && <FrequencyGrid compact />}
+      <NowPlaying />
+      <Link to="/ouvir/sons" className="text-xs font-semibold text-brand">
+        Abrir Sons ›
       </Link>
     </div>
   )

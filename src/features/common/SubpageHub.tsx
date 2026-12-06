@@ -24,7 +24,14 @@ export function splitNumber(info: ReactNode): { num: string; rest: string } | nu
  * Os atalhos para as subpáginas: um cartão colorido para cada uma, com o símbolo, o nome e os números.
  * Padrão de toda página que tem subpáginas. A cor e o símbolo são os da subpágina (o lápis troca).
  */
-export function SubpageHub({ parent, info, label }: { parent: string; info?: Record<string, ReactNode>; label: string }) {
+/** Um número dentro do cartão que abre direto a aba certa da subpágina (ex.: "24 músicas" → Música › Músicas). */
+export interface HubStat {
+  n: number
+  label: string
+  search?: Record<string, string>
+}
+
+export function SubpageHub({ parent, info, stats, label }: { parent: string; info?: Record<string, ReactNode>; stats?: Record<string, HubStat[]>; label: string }) {
   const tokens = useGlobalTokens()
   const [editing, setEditing] = useState<PageDef | null>(null)
   const order = usePageOrder()
@@ -33,7 +40,7 @@ export function SubpageHub({ parent, info, label }: { parent: string; info?: Rec
   return (
     <nav className={pages.length === 1 ? 'sub-hub is-single' : 'sub-hub'} aria-label={label}>
       {pages.map((p, i) => {
-        const num = splitNumber(info?.[p.key])
+        const num = stats?.[p.key] ? null : splitNumber(info?.[p.key])
         return (
         <div key={p.key} className="sub-hub-card" style={{ '--c': chosenPageColor(p, tokens) ?? HUB_DEFAULT_COLORS[i % HUB_DEFAULT_COLORS.length] } as CSSProperties}>
           <Link to={p.path} className="sub-hub-link">
@@ -54,6 +61,15 @@ export function SubpageHub({ parent, info, label }: { parent: string; info?: Rec
             </span>
             <ChevronRight className="sub-hub-go" aria-hidden />
           </Link>
+          {stats?.[p.key] && (
+            <span className="sub-hub-stats">
+              {stats[p.key]!.map((st) => (
+                <Link key={st.label} to={p.path} search={st.search ?? {}} className="sub-hub-stat" aria-label={`${st.n} ${st.label}`}>
+                  <b>{st.n}</b> {st.label}
+                </Link>
+              ))}
+            </span>
+          )}
           <button type="button" className="sub-hub-edit" aria-label={`Trocar a cor e o símbolo de ${p.label}`} title="Trocar a cor e o símbolo" onClick={() => setEditing(p)}>
             <Pencil />
           </button>

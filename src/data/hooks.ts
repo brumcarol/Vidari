@@ -1,5 +1,6 @@
 import { useEffect, useMemo } from 'react'
-import { useQuery, useQueryClient, type QueryKey } from '@tanstack/react-query'
+import { useQuery, useQueryClient, type QueryClient, type QueryKey } from '@tanstack/react-query'
+import { useShallow } from 'zustand/react/shallow'
 import { newId, nowISO } from '@/lib/id'
 import { getAdapter } from './index'
 import type { Where } from './adapter'
@@ -16,11 +17,57 @@ import { toast } from '@/design-system/components/Toaster'
 export const collectionKey = (c: CollectionName, where?: object): QueryKey =>
   where && Object.keys(where).length ? [c, where] : [c]
 
+/**
+ * Uma escuta "ao vivo" só por coleção, dividida entre todas as partes da tela que leem a coleção.
+ * Antes, cada leitura abria a sua própria conexão com o banco (centenas numa página cheia) e cada
+ * mudança recarregava a coleção várias vezes: era isso que deixava o app travando.
+ * As mudanças que chegam juntas viram um recarregamento só; a escuta fecha um pouco depois
+ * que ninguém mais usa (trocar de página não abre e fecha a conexão à toa).
+ */
+type Watch = { users: number; stop: () => void; timer?: ReturnType<typeof setTimeout>; closing?: ReturnType<typeof setTimeout> }
+const live = new Map<CollectionName, Watch>()
+function watchCollection(c: CollectionName, qc: QueryClient) {
+  let w = live.get(c)
+  if (!w) {
+    const entry: Watch = { users: 0, stop: () => undefined }
+    entry.stop = getAdapter().subscribe(c, () => {
+      if (entry.timer) clearTimeout(entry.timer)
+      entry.timer = setTimeout(() => void qc.invalidateQueries({ queryKey: [c] }), 300)
+    })
+    live.set(c, entry)
+    w = entry
+  }
+  const entry = w
+  entry.users++
+  if (entry.closing) clearTimeout(entry.closing)
+  return () => {
+    entry.users--
+    if (entry.users > 0) return
+    entry.closing = setTimeout(() => {
+      if (entry.users > 0 || live.get(c) !== entry) return
+      if (entry.timer) clearTimeout(entry.timer)
+      entry.stop()
+      live.delete(c)
+    }, 5000)
+  }
+}
+
+/** Fecha todas as escutas (ao sair da conta ou trocar o banco). */
+export function stopWatchingAll() {
+  for (const w of live.values()) {
+    if (w.timer) clearTimeout(w.timer)
+    if (w.closing) clearTimeout(w.closing)
+    w.stop()
+  }
+  live.clear()
+}
+
 export function useCollection<C extends CollectionName>(c: C, where?: Where<C>) {
   const qc = useQueryClient()
-  useEffect(() => getAdapter().subscribe(c, () => void qc.invalidateQueries({ queryKey: [c] })), [c, qc])
+  useEffect(() => watchCollection(c, qc), [c, qc])
   const q = useQuery({ queryKey: collectionKey(c, where), queryFn: () => getAdapter().list(c, where) })
-  const queue = useWriteQueue((s) => s.queue)
+  // só as alterações desta coleção: mexer numa tarefa não redesenha as partes que leem outras coisas
+  const queue = useWriteQueue(useShallow((s) => s.queue.filter((o) => o.collection === c)))
   const whereKey = JSON.stringify(where ?? {})
   const data = useMemo(() => {
     if (!q.data) return q.data

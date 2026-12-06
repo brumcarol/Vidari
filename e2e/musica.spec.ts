@@ -15,9 +15,9 @@ test('Música: abas, músicas com gênero e clima, tocar, favoritar e filtrar', 
   await page.goto('/musica')
   await expect(page.getByRole('heading', { level: 1, name: 'Música' })).toBeVisible()
   const tabs = page.getByRole('tablist', { name: 'Partes da Música' })
-  await expect(tabs.getByRole('tab', { name: 'Resumo' })).toHaveAttribute('aria-selected', 'true')
-  await tabs.getByRole('tab', { name: /^Músicas/ }).click()
-  await expect(page).toHaveURL(/aba=musicas/)
+  // abre direto em Músicas; Avaliações dos álbuns ganha uma aba própria
+  await expect(tabs.getByRole('tab', { name: /^Músicas/ })).toHaveAttribute('aria-selected', 'true')
+  await expect(tabs.getByRole('tab')).toHaveText([/^Músicas/, /^Álbuns/, /^Playlists/, /^Avaliações/, 'Resumo'])
 
   // nova música com gênero criado ali mesmo e clima em etiquetas
   await page.getByRole('button', { name: 'Música', exact: true }).click()
@@ -86,6 +86,12 @@ test('Música: abas, músicas com gênero e clima, tocar, favoritar e filtrar', 
   await tabs.getByRole('tab', { name: 'Resumo' }).click()
   await expect(page.getByRole('region', { name: 'Atalhos' })).toContainText('3Músicas')
   await expect(page.getByRole('region', { name: 'Seus gêneros e artistas' })).toContainText('Artista A (exemplo) · 2')
+  // Avaliações dos álbuns: o álbum ainda sem avaliação fica em "Falta escrever" e abre a paginazinha dele
+  await tabs.getByRole('tab', { name: /^Avaliações/ }).click()
+  await expect(page.getByRole('region', { name: 'Falta escrever' })).toContainText('Álbum (exemplo)')
+  await page.getByRole('region', { name: 'Falta escrever' }).getByRole('button', { name: /Álbum \(exemplo\)/ }).click()
+  await expect(page.getByRole('dialog')).toContainText('Álbum (exemplo)')
+  await page.keyboard.press('Escape')
   // a página Gêneros conta as músicas
   await page.goto('/generos')
   await page.getByRole('group', { name: 'Filtrar' }).getByRole('button', { name: 'Músicas' }).click()
@@ -123,15 +129,14 @@ test('Música: ambientes, volume de cada som, timer, salvar ambiente e frequênc
   await expect(page).toHaveURL(/\/ouvir\/sons/)
   // os chips mostram um grupo de sons só
   await page.getByRole('main').getByRole('group', { name: 'Grupo de sons' }).getByRole('button', { name: 'Pombagira' }).click()
-  await expect(page.getByRole('group', { name: 'Sons: Pombagira' })).toContainText('Pulseiras balançando')
-  await expect(page.getByRole('group', { name: 'Sons: Chuva e água' })).toHaveCount(0)
+  await expect(page.getByRole('list', { name: 'Sons: Pombagira' })).toContainText('Pulseiras balançando')
+  await expect(page.getByRole('list', { name: 'Sons: Chuva e água' })).toHaveCount(0)
   await page.getByRole('tablist', { name: 'Partes de Sons' }).getByRole('tab', { name: /^Ambientes/ }).click()
   const aside = page.getByRole('region', { name: 'Música e sons de ambiente' })
   const mixes = page.getByRole('list', { name: 'Lista de ambientes' })
   await mixes.getByRole('listitem').filter({ hasText: 'Lua cheia' }).getByRole('button', { name: 'Tocar' }).click()
-  // “Tocando agora” fica na pílula de música (aba Tocando), não mais no meio da página
+  // “Tocando agora” fica embaixo das abas do botão de sons
   await page.getByRole('button', { name: /^Música e sons de ambiente \(tocando/ }).click()
-  await aside.getByRole('radio', { name: 'Tocando' }).click()
   const now = aside.getByRole('list', { name: 'Tocando agora' })
   await expect(now).toContainText('Noite com grilos')
   await expect(now).toContainText('Lua 210,42 Hz')
@@ -161,12 +166,15 @@ test('Música: ambientes, volume de cada som, timer, salvar ambiente e frequênc
   await page.getByRole('dialog').getByRole('button', { name: 'Salvar' }).click()
   await expect(grid).toContainText('Autoestima (exemplo)')
 
-  // a pílula de música: Tocando, Ambientes (ambientes, sons e frequências) e Músicas
+  // o botão de sons: Ambientes, Sons e Frequências (sem músicas)
   await page.getByRole('button', { name: /^Música e sons de ambiente/ }).click()
   const panel = page.getByRole('region', { name: 'Música e sons de ambiente' })
-  await panel.getByRole('radio', { name: 'Ambientes' }).click()
+  await expect(panel.getByRole('radio')).toHaveText(['Ambientes', 'Sons', 'Frequências'])
+  await panel.getByRole('radio', { name: 'Frequências' }).click()
   await expect(panel.getByRole('list', { name: 'Frequências' })).toBeVisible()
+  await panel.getByRole('radio', { name: 'Ambientes' }).click()
   await expect(panel.getByRole('list', { name: 'Ambientes' })).toContainText('Minha lua (exemplo)')
+  await expect(panel.getByRole('link', { name: 'Abrir Sons ›' })).toBeVisible()
 })
 
 test('Ouvir: editar, favoritar, excluir e trazer de volta um ambiente; atalhos e tocados há pouco', async ({ page }) => {
@@ -183,7 +191,6 @@ test('Ouvir: editar, favoritar, excluir e trazer de volta um ambiente; atalhos e
   await card.getByRole('button', { name: 'Favoritar Estudo calmo (exemplo)' }).click()
   await card.getByRole('button', { name: 'Tocar' }).click()
   await page.getByRole('button', { name: /^Música e sons de ambiente \(tocando/ }).click()
-  await page.getByRole('region', { name: 'Música e sons de ambiente' }).getByRole('radio', { name: 'Tocando' }).click()
   await expect(page.getByRole('region', { name: 'Música e sons de ambiente' }).getByRole('list', { name: 'Tocando agora' })).not.toContainText('Teclado')
   await page.getByRole('button', { name: 'Fechar música', exact: true }).click()
   await card.getByRole('button', { name: 'Parar' }).click()
@@ -210,11 +217,12 @@ test('Ouvir: editar, favoritar, excluir e trazer de volta um ambiente; atalhos e
   await expect(mixes).toContainText('Lua cheia')
   await expect(mixes).toContainText('Meu canto (exemplo)')
 
-  // Ouvir: atalhos, favoritos e tocados há pouco
+  // Ouvir: os números dentro dos cartões, favoritos e tocados há pouco (sem a fileira de atalhos)
   await page.goto('/ouvir')
   await expect(page.getByRole('heading', { level: 1, name: 'Ouvir' })).toBeVisible()
   await expect(page.getByRole('region', { name: 'Favoritos' })).toContainText('Estudo')
   await expect(page.getByRole('region', { name: 'Tocados há pouco' })).toContainText('Estudo')
-  await page.getByRole('region', { name: 'Atalhos' }).getByRole('link', { name: /Frequências/ }).click()
+  await expect(page.getByRole('region', { name: 'Atalhos' })).toHaveCount(0)
+  await page.getByRole('navigation', { name: 'Partes de Ouvir' }).getByRole('link', { name: /^\d+ frequências$/ }).click()
   await expect(page).toHaveURL(/\/ouvir\/sons\?aba=frequencias/)
 })
