@@ -1,12 +1,12 @@
 import { useMemo } from 'react'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { LOCALE } from '@/config/locale'
-import { calendarItemsOn, layoutDay, toMinutes, type CalendarData, type CalendarItem } from '@/domain/calendar'
+import { calendarItemsOn, layoutDay, type CalendarData, type CalendarItem } from '@/domain/calendar'
 import { Checkbox } from '@/design-system/components'
 import { weekStartOf } from '@/domain/habits'
 import { addDaysISO } from '@/lib/format'
 import { cn } from '@/lib/cn'
-import { itemStyle } from './shared'
+import { itemStyle, nowMinutes } from './shared'
 import { FolgaMark } from './Folga'
 import { useFolga } from './useFolga'
 
@@ -14,11 +14,6 @@ const WD = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb']
 const rangeFmt = new Intl.DateTimeFormat(LOCALE.language, { day: 'numeric', month: 'short', timeZone: 'UTC' })
 /** altura de 1 hora, em rem */
 const HOUR = 3
-
-function nowMinutes() {
-  const parts = new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone: LOCALE.timeZone }).format(new Date())
-  return toMinutes(parts)
-}
 
 /**
  * Semana em horas: 7 colunas com a grade de horas do "seu dia" (o mesmo da Diária).

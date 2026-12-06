@@ -100,6 +100,12 @@ export function DayView({
         </li>
       </ul>
 
+      {checkable.length > 0 && (
+        <div className="day-progress" role="progressbar" aria-label="Feitas do dia" aria-valuemin={0} aria-valuemax={checkable.length} aria-valuenow={doneCount} aria-valuetext={`${doneCount} de ${checkable.length} feitos`}>
+          <i style={{ width: `${Math.round((doneCount / checkable.length) * 100)}%` }} />
+        </div>
+      )}
+
       <DayList items={items} data={data} date={date} today={today} conflictWith={conflictWith} onToggle={onToggle} onOpenItem={onOpenItem} />
 
       <DayWindow start={dayStart} end={dayEnd} onChange={onChangeWindow} />

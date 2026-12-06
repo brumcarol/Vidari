@@ -90,7 +90,15 @@ export function WeekView({
                   {Number(iso.slice(8))}
                 </span>
               </button>
-              <MoonMark moon={moon} size="md" onOpen={() => onOpenMoon(moon.exact?.at ?? new Date(iso + 'T12:00:00-03:00'))} />
+              <span className="inline-flex items-center gap-1.5">
+                {items.some((x) => x.checkable) && (
+                  <span className={cn('week-count', items.every((x) => !x.checkable || x.done) && 'is-all')} title="Feitas no dia">
+                    {items.filter((x) => x.checkable && x.done).length}/{items.filter((x) => x.checkable).length}
+                    <span className="sr-only"> feitas</span>
+                  </span>
+                )}
+                <MoonMark moon={moon} size="md" onOpen={() => onOpenMoon(moon.exact?.at ?? new Date(iso + 'T12:00:00-03:00'))} />
+              </span>
             </header>
             {off && <FolgaMark kind={off} />}
             {moon.exact && (

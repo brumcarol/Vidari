@@ -35,6 +35,8 @@ export interface CalendarItem {
   eventKind?: EventKind
   /** cor própria (tarefas da casa: a cor do cômodo); sem ela, vale a do pilar */
   color?: string | null
+  /** a ordem escolhida (rotina e pendência), para as coisas sem horário */
+  position?: number
 }
 
 export interface CalendarData {
@@ -88,6 +90,7 @@ export function calendarItemsOn(data: CalendarData, iso: string, view: CalendarV
       checkable: true,
       done: taskDoneOn(t, iso, data.taskLogs),
       logId: log?.id ?? null,
+      position: t.position,
     })
   }
   const routineOrigin = (b: RoutineBlock) => (b.houseTaskId ? `Casa · ${describeRoutine(b)}` : `Rotina · ${describeRoutine(b)}`)
@@ -104,7 +107,7 @@ export function calendarItemsOn(data: CalendarData, iso: string, view: CalendarV
       const p = routinePeriodOf(b, iso)
       const count = data.routineLogs.filter((l) => l.routineBlockId === b.id && l.done && l.date >= p.from && l.date <= p.to).length
       if (log?.done || count < routineTargetOf(b))
-        out.push({ key: `r:${b.id}`, kind: 'routine', id: b.id, title: b.title, pillar: b.pillar ?? null, start: b.startTime ?? null, end: b.endTime ?? null, origin: `${routineOrigin(b)} · ${count} de ${routineTargetOf(b)}`, checkable: true, done: !!log?.done, logId: log?.id ?? null, period: housePeriod(b), color: roomColor(b) })
+        out.push({ key: `r:${b.id}`, kind: 'routine', id: b.id, title: b.title, pillar: b.pillar ?? null, start: b.startTime ?? null, end: b.endTime ?? null, origin: `${routineOrigin(b)} · ${count} de ${routineTargetOf(b)}`, checkable: true, done: !!log?.done, logId: log?.id ?? null, period: housePeriod(b), color: roomColor(b), position: b.position })
       continue
     }
     // mensal: em todas; de dias da semana: semanal e diária; de todo dia: só na diária
@@ -123,6 +126,7 @@ export function calendarItemsOn(data: CalendarData, iso: string, view: CalendarV
       logId: log?.id ?? null,
       period: housePeriod(b),
       color: roomColor(b),
+      position: b.position,
     })
   }
   if (view !== 'mes') {

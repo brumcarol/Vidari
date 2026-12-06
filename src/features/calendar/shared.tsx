@@ -32,6 +32,11 @@ export const weekdayShortFmt = new Intl.DateTimeFormat(LOCALE.language, {
   weekday: 'short',
   timeZone: 'UTC',
 })
+/** A hora de agora (no fuso do app), em minutos desde a meia-noite. */
+export function nowMinutes() {
+  const [h, m] = new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone: LOCALE.timeZone }).format(new Date()).split(':').map(Number) as [number, number]
+  return h * 60 + m
+}
 export const capitalize = (s: string) => s.charAt(0).toUpperCase() + s.slice(1)
 export const noon = (iso: string) => new Date(iso + 'T12:00:00Z')
 export const WEEKDAY_NAMES = ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado']

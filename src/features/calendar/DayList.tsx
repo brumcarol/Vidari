@@ -1,14 +1,19 @@
-import { useMemo, useState, type ReactNode } from 'react'
+import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react'
 import { ChevronDown } from 'lucide-react'
 import { useCollection } from '@/data/hooks'
 import { Checkbox } from '@/design-system/components'
-import { toMinutes, type CalendarData, type CalendarItem } from '@/domain/calendar'
-import type { MiniRoutine, RoutineBlock, RoutineLog } from '@/domain/entities'
+import { type CalendarData, type CalendarItem } from '@/domain/calendar'
+import { canMoveInDay, DAY_PERIODS_FALLBACK, groupDay, moveInDay, nowMarks, stepInDay, type DayMove, type DayPeriodPrefs, type DaySlot } from '@/domain/day-order'
+import { enqueue } from '@/data/write-queue'
+import { nowISO } from '@/lib/id'
+import { usePreference } from '../prefs/usePreference'
+import { DragHandle } from '../common/Reorder'
+import type { DayPeriod, MiniRoutine, RoutineBlock, RoutineLog } from '@/domain/entities'
 import { durationLabel, leafKeys, routineMinutes, stepTree, toggleStep, type StepNode } from '@/domain/mini-routines'
 import { useToggleRoutine } from '@/domain/day'
 import { cn } from '@/lib/cn'
 import { leafCount, leafDoneCount, StepsChecklist } from '../routine/StepsChecklist'
-import { itemStyle, pillarStyle } from './shared'
+import { itemStyle, nowMinutes, pillarStyle } from './shared'
 import { ItemChips, RoutineChips } from '../common/EditChips'
 
 /** Passos feitos num dia: com a atividade marcada inteira, todos. */
@@ -17,31 +22,10 @@ export function stepsDoneOf(log: RoutineLog | null | undefined, nodes: StepNode[
   return log?.stepsDone ?? []
 }
 
-export interface DayGroup {
-  label: string
-  items: CalendarItem[]
-}
-
-/** Separa os itens do dia em Manhã (até 12h), Tarde (12h–18h), Noite (18h em diante) e Sem horário. Hábitos ficam de fora (vão como pílulas). */
-export function groupDay(items: CalendarItem[]): DayGroup[] {
-  const sorted = items.filter((i) => i.kind !== 'habit').sort((a, b) => (a.start ?? '99').localeCompare(b.start ?? '99'))
-  // sem horário, mas com período escolhido (tarefas da casa): vai para o fim do período
-  const periodOf = (i: CalendarItem) => {
-    if (!i.start) return i.period ?? null
-    const m = toMinutes(i.start)
-    return m < 12 * 60 ? 'manha' : m < 18 * 60 ? 'tarde' : 'noite'
-  }
-  const groups: DayGroup[] = [
-    { label: 'Manhã', items: sorted.filter((i) => periodOf(i) === 'manha') },
-    { label: 'Tarde', items: sorted.filter((i) => periodOf(i) === 'tarde') },
-    { label: 'Noite', items: sorted.filter((i) => periodOf(i) === 'noite') },
-    { label: 'Sem horário', items: sorted.filter((i) => !periodOf(i)) },
-  ]
-  return groups.filter((g) => g.items.length > 0)
-}
-
 /**
  * O dia em lista, dividido em Manhã, Tarde, Noite e Sem horário, com check.
+ * Hoje: a linha do "agora", o que está acontecendo com um anel e o que já passou mais apagado.
+ * O que não tem horário dá para segurar pelo ⋮⋮ e levar para outro período (ou mudar a ordem).
  * A atividade da rotina que tem passos (e mini rotinas) abre e fecha aqui mesmo.
  * Os hábitos do dia vêm no fim, como pílulas.
  */
@@ -67,57 +51,80 @@ export function DayList({
   const minis = useMemo(() => minisData ?? [], [minisData])
   const toggleRoutine = useToggleRoutine()
   const future = date > today
-  const groups = groupDay(items)
+  const chosen = useDayPeriods()
+  const drag = useDayDrag(items, chosen.items, (m) => chosen.apply(m, data))
+  const groups = groupDay(items, chosen.items, drag.active)
   const habits = items.filter((i) => i.kind === 'habit')
   const blockOf = (it: CalendarItem) => (it.kind === 'routine' ? data.routine.find((b) => b.id === it.id) : undefined)
   const logOf = (b: RoutineBlock) => data.routineLogs.find((l) => l.routineBlockId === b.id && l.date === date) ?? null
+  const now = useNow(date === today)
+  const marks = now == null ? null : nowMarks(items, now)
+  const nowLine = now == null ? null : (
+    <p className="day-now" key="agora">
+      agora · {String(Math.floor(now / 60)).padStart(2, '0')}:{String(now % 60).padStart(2, '0')}
+    </p>
+  )
 
   if (items.length === 0) return <p className="m-0 text-sm text-muted">Nada neste dia.</p>
 
+  const row = (it: CalendarItem) => {
+    const b = blockOf(it)
+    const conflict = conflictWith.has(it.key) ? <ConflictTag others={conflictWith.get(it.key)} /> : null
+    const movable = canMoveInDay(it)
+    const handle = movable ? <DragHandle {...drag.handleProps(it)} /> : null
+    const cls = cn(marks?.past.has(it.key) && 'is-past', marks?.current.has(it.key) && 'is-now', movable && drag.rowClass(it.key))
+    const at: Record<string, string> = movable ? { 'data-move-key': it.key } : {}
+    if (b?.steps?.length) {
+      return (
+        <RoutineRow
+          key={it.key}
+          it={it}
+          b={b}
+          log={logOf(b)}
+          minis={minis}
+          disabled={future}
+          conflict={conflict}
+          handle={handle}
+          className={cls}
+          rowAttrs={at}
+          onOpen={() => onOpenItem(it, date)}
+          onToggle={(done, stepsDone) => toggleRoutine(b.id, date, logOf(b)?.id ?? null, done, stepsDone)}
+        />
+      )
+    }
+    return (
+      <div key={it.key} {...at} className={cn('week-item day-list-item', it.done && 'is-done', conflictWith.has(it.key) && 'is-conflict', cls)} style={itemStyle(it)}>
+        {handle}
+        {it.checkable ? <Checkbox checked={it.done} onChange={(v) => onToggle(it, date, v)} label={`Concluir: ${it.title}`} /> : <span className="week-item-dot" aria-hidden="true" />}
+        <span className="day-list-time">{it.start ?? '—'}</span>
+        <span className="flex min-w-0 flex-col">
+          <button type="button" className="week-item-title text-left" onClick={() => onOpenItem(it, date)}>
+            {it.title}
+          </button>
+          <span className="day-list-meta">
+            <span>
+              {it.start && it.end ? `${it.start}–${it.end} · ` : ''}
+              {it.origin}
+            </span>
+            {conflict}
+          </span>
+          <ItemChips kind={it.kind} id={it.id} data={data} />
+        </span>
+      </div>
+    )
+  }
+
   return (
-    <div className="flex flex-col gap-3">
+    <div className="flex flex-col gap-3" ref={drag.ref}>
       {groups.map((g) => (
-        <section key={g.label} className="day-group" aria-label={g.label}>
-          <h3 className="day-group-title">{g.label}</h3>
+        <section key={g.slot} className={cn('day-group', drag.over === g.slot && 'is-drop')} aria-label={g.label} data-slot={g.slot}>
+          <h3 className="day-group-title">
+            {g.label}
+            {drag.active && g.slot !== 'sem' && <span className="day-group-count">{g.items.length}</span>}
+          </h3>
           <div className="flex flex-col gap-1.5">
-            {g.items.map((it) => {
-              const b = blockOf(it)
-              const conflict = conflictWith.has(it.key) ? <ConflictTag others={conflictWith.get(it.key)} /> : null
-              if (b?.steps?.length) {
-                return (
-                  <RoutineRow
-                    key={it.key}
-                    it={it}
-                    b={b}
-                    log={logOf(b)}
-                    minis={minis}
-                    disabled={future}
-                    conflict={conflict}
-                    onOpen={() => onOpenItem(it, date)}
-                    onToggle={(done, stepsDone) => toggleRoutine(b.id, date, logOf(b)?.id ?? null, done, stepsDone)}
-                  />
-                )
-              }
-              return (
-                <div key={it.key} className={cn('week-item day-list-item', it.done && 'is-done', conflictWith.has(it.key) && 'is-conflict')} style={itemStyle(it)}>
-                  {it.checkable ? <Checkbox checked={it.done} onChange={(v) => onToggle(it, date, v)} label={`Concluir: ${it.title}`} /> : <span className="week-item-dot" aria-hidden="true" />}
-                  <span className="day-list-time">{it.start ?? '—'}</span>
-                  <span className="flex min-w-0 flex-col">
-                    <button type="button" className="week-item-title text-left" onClick={() => onOpenItem(it, date)}>
-                      {it.title}
-                    </button>
-                    <span className="day-list-meta">
-                      <span>
-                        {it.start && it.end ? `${it.start}–${it.end} · ` : ''}
-                        {it.origin}
-                      </span>
-                      {conflict}
-                    </span>
-                    <ItemChips kind={it.kind} id={it.id} data={data} />
-                  </span>
-                </div>
-              )
-            })}
+            {g.items.flatMap((it) => [it.key === marks?.before ? nowLine : null, row(it), it.key === marks?.after ? nowLine : null])}
+            {drag.active && !g.items.some(canMoveInDay) && <div className="day-dropzone">solte aqui</div>}
           </div>
         </section>
       ))}
@@ -140,6 +147,104 @@ export function DayList({
   )
 }
 
+/** A hora de agora, que anda de minuto em minuto (só quando é hoje). */
+function useNow(on: boolean) {
+  const [now, setNow] = useState(() => nowMinutes())
+  useEffect(() => {
+    if (!on) return
+    setNow(nowMinutes())
+    const t = window.setInterval(() => setNow(nowMinutes()), 30_000)
+    return () => window.clearInterval(t)
+  }, [on])
+  return on ? now : null
+}
+
+/**
+ * Período escolhido para o que não tem horário. Da Casa, muda o "quando" da própria tarefa do Catálogo;
+ * do resto (rotina, pendência), fica guardado na preferência 'dia-periodos'.
+ */
+function useDayPeriods() {
+  const { value, save } = usePreference<DayPeriodPrefs>('dia-periodos', DAY_PERIODS_FALLBACK)
+  const apply = (m: DayMove, data: CalendarData) => {
+    const now = nowISO()
+    if (m.slot) {
+      const house = m.item.kind === 'routine' ? data.routine.find((b) => b.id === m.item.id)?.houseTaskId : null
+      const items = { ...value.items }
+      if (house) {
+        enqueue('house_tasks', 'update', house, { period: m.slot === 'sem' ? null : m.slot, updatedAt: now })
+        delete items[m.item.key]
+      } else if (m.slot === 'sem') delete items[m.item.key]
+      else items[m.item.key] = m.slot
+      save({ items })
+    }
+    for (const p of m.positions) enqueue(p.item.kind === 'task' ? 'tasks' : 'routine_blocks', 'update', p.item.id, { position: p.position, updatedAt: now })
+  }
+  return { items: value.items, apply }
+}
+
+/** Segurar pelo ⋮⋮ e levar para outro período ou outro lugar; no teclado, ↑ ↓ (passa de um período para o outro nas pontas). */
+function useDayDrag(items: CalendarItem[], chosen: Record<string, DayPeriod>, apply: (m: DayMove) => void) {
+  const ref = useRef<HTMLDivElement | null>(null)
+  const [drag, setDrag] = useState<{ key: string; slot: DaySlot | null; index: number; mark: { key: string; side: 'before' | 'after' } | null } | null>(null)
+
+  const dropAt = (y: number, key: string) => {
+    const sections = Array.from(ref.current?.querySelectorAll<HTMLElement>('section[data-slot]') ?? [])
+    if (!sections.length) return null
+    // o período debaixo do dedo (ou o mais perto)
+    const dist = (el: HTMLElement) => {
+      const r = el.getBoundingClientRect()
+      return y < r.top ? r.top - y : y > r.bottom ? y - r.bottom : 0
+    }
+    const sec = sections.reduce((a, b) => (dist(b) < dist(a) ? b : a))
+    const slot = sec.dataset.slot as DaySlot
+    const rows = Array.from(sec.querySelectorAll<HTMLElement>('[data-move-key]')).filter((el) => el.dataset.moveKey !== key)
+    const i = rows.findIndex((el) => {
+      const r = el.getBoundingClientRect()
+      return y < r.top + r.height / 2
+    })
+    if (i >= 0) return { slot, index: i, mark: { key: rows[i]!.dataset.moveKey!, side: 'before' as const } }
+    const last = rows[rows.length - 1]
+    return { slot, index: rows.length, mark: last ? { key: last.dataset.moveKey!, side: 'after' as const } : null }
+  }
+
+  const handleProps = (it: CalendarItem) => ({
+    label: `Mudar a ordem ou o período: ${it.title}`,
+    onPointerDown: (e: PointerEvent<HTMLButtonElement>) => {
+      if (e.button !== 0) return
+      e.preventDefault()
+      e.currentTarget.setPointerCapture(e.pointerId)
+      setDrag({ key: it.key, slot: null, index: 0, mark: null })
+    },
+    onPointerMove: (e: PointerEvent<HTMLButtonElement>) => {
+      if (drag?.key !== it.key) return
+      const at = dropAt(e.clientY, it.key)
+      if (at && (at.slot !== drag.slot || at.index !== drag.index || at.mark?.key !== drag.mark?.key || at.mark?.side !== drag.mark?.side)) setDrag({ key: it.key, ...at })
+    },
+    onPointerUp: () => {
+      if (drag?.key !== it.key) return
+      setDrag(null)
+      if (!drag.slot) return
+      const m = moveInDay(groupDay(items, chosen, true), it.key, drag.slot, drag.index)
+      if (m) apply(m)
+    },
+    onPointerCancel: () => setDrag(null),
+    onKeyDown: (e: KeyboardEvent<HTMLButtonElement>) => {
+      if (e.key !== 'ArrowUp' && e.key !== 'ArrowDown') return
+      e.preventDefault()
+      const all = groupDay(items, chosen, true)
+      const to = stepInDay(all, it.key, e.key === 'ArrowUp' ? -1 : 1)
+      const m = to && moveInDay(all, it.key, to.slot, to.index)
+      if (!m) return
+      apply(m)
+      // o ⋮⋮ continua com o foco, mesmo indo para outro período
+      requestAnimationFrame(() => ref.current?.querySelector<HTMLElement>(`[data-move-key="${CSS.escape(it.key)}"] .drag-handle`)?.focus())
+    },
+  })
+
+  const rowClass = (key: string) => cn(drag?.key === key && 'is-dragging', drag?.slot && drag.mark?.key === key && (drag.mark.side === 'before' ? 'drop-before' : 'drop-after'))
+  return { ref, handleProps, rowClass, active: !!drag, over: drag?.slot ?? null }
+}
+
 function ConflictTag({ others }: { others?: string[] }) {
   if (!others?.length) return null
   return (
@@ -158,6 +263,9 @@ function RoutineRow({
   minis,
   disabled,
   conflict,
+  handle,
+  className,
+  rowAttrs,
   onOpen,
   onToggle,
 }: {
@@ -167,6 +275,9 @@ function RoutineRow({
   minis: MiniRoutine[]
   disabled: boolean
   conflict: ReactNode
+  handle?: ReactNode
+  className?: string
+  rowAttrs?: Record<string, string>
   onOpen: () => void
   onToggle: (done: boolean, stepsDone: string[]) => void
 }) {
@@ -177,8 +288,9 @@ function RoutineRow({
   const dur = durationLabel(routineMinutes(b, nodes))
   const isDone = !!log?.done
   return (
-    <div className={cn('week-item day-list-item has-steps', isDone && 'is-done', conflict && 'is-conflict')} style={itemStyle(it)}>
+    <div {...rowAttrs} className={cn('week-item day-list-item has-steps', isDone && 'is-done', conflict && 'is-conflict', className)} style={itemStyle(it)}>
       <div className="day-list-head">
+        {handle}
         <Checkbox checked={isDone} disabled={disabled} onChange={(v) => onToggle(v, v ? leafKeys(nodes) : [])} label={`Feito: ${b.title}`} />
         <span className="day-list-time">{it.start ?? '—'}</span>
         <span className="day-list-main flex min-w-0 flex-col">
