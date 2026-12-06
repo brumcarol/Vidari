@@ -205,3 +205,25 @@ Anotado como ela pediu. Ela quer confirmar as dúvidas, ver a prévia, aprovar e
 - Tirar o “Como usar esta página” de cada página (confirmar).
 - Calendário: compromisso diferente de atividade; marcar os dias de folga.
 - Aviso de “Nova versão do VIDARI disponível” com o botão Atualizar: melhorar e modernizar (e modernizar as coisas no geral).
+
+### Respostas dela (06/12)
+1. Clicar abre sempre a paginazinha primeiro; dentro dela, botão para a página grande.
+2. Sim: arrastar as sem horário para mudar a ordem ou o período. E a ordem vale nos dois sentidos (página da coisa ↔ página principal).
+3. Mostrar as versões antigas da visão semanal dos hábitos para ela escolher.
+4. Mostrar as 2 opções (fundo clarinho da cor × cor forte com texto branco).
+5. Não sabe o fundo: gosta de rosa, roxo, vinho, verde, marrom e bege; não gosta de amarelo nem dourado. Mostrar opções.
+6. (sem resposta: confirmar se reordena no menu)
+7. Ligações mais completas: em qualquer página (não só na avaliação) dizer, por exemplo, que o filme lembrou uma música; a ligação aparece na avaliação, na página do filme e na da música.
+8. Avaliações dos álbuns em Ouvir › Música › Avaliações (subpágina da subpágina).
+9. Sim, tirar o “Como usar esta página” de todas.
+10. Pendências: o filtro “Todas” vem antes de “Hoje”.
+11. Folga: os dois (botão no dia e dias fixos da semana).
+12. Mostrar uns 6 tipos de menu.
+Mais: profundidade de conteúdo e visual moderno em todas as páginas (muito importante para ela); ideias minhas são bem-vindas; mais opções de estilo para os blocos de números.
+
+### Referências que ela mandou (06/12)
+- Calendário 1 (lista do mês): seletor de meses em pílulas no topo; cada dia numa linha com o número à esquerda; cada compromisso num cartão inteiro colorido em tom pastel (cabeçalho com etiqueta e horário, um cartão branco dentro com o título, rodapé com status); dias vazios dizem “Nada marcado”; fins de semana/folgas aparecem escritos (“Folga”).
+- Calendário 2 (semana em horas): faixa de dias no topo com o dia de hoje em destaque; grade de horas; blocos inteiros coloridos (cores sólidas, cantos arredondados) com título e horário; linha da hora atual atravessando a semana; botão “Hoje” e setas.
+- Páginas futuras (Bruxaria, Estudos): cartões grandes em tons pastel, cada um com o nome, 2–3 informações e um desenho de traço grande no canto (microscópio, globo, régua…); busca arredondada em cima; saudação “Oi, Carol”-like no topo.
+- Hábitos semanal: a versão antiga de que ela gostava era a de bolinhas com a letra do dia (Diários, Semanais, Mensais em blocos separados, barra de progresso “0/2 na semana”), anterior à grade de quadradinhos (Melhorias 2, 4664f63).
+- Ideia guardada (06/12): para Estudos, Bruxaria, Projetos e páginas parecidas, uma tabela de projetos no estilo da referência: nome com legenda embaixo, etiqueta de status colorida (Em andamento, Concluído, Em risco, Em revisão), barra de progresso fina com a porcentagem, etiqueta de prioridade, prazo com ícone de calendário e “Ver ›” para abrir. Botão escuro “+ Novo projeto” no canto. Decidir quando essas páginas forem feitas.
