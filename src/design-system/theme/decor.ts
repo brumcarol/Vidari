@@ -15,6 +15,8 @@ export const DECOR = {
   emptyOrnament: (pageKey: string) => `ornament.empty.${pageKey}`,
   /** cor da página: destaque no menu quando ela está aberta e cor do ícone */
   color: (pageKey: string) => `color.page.${pageKey}`,
+  /** foto do cartão da página nos atalhos das subpáginas (estilo Polaroid) */
+  photo: (pageKey: string) => `photo.page.${pageKey}`,
   /** enfeite do menu, abaixo do nome VIDARI */
   menuOrnament: 'ornament.menu',
   /** fundo do topo das páginas (antes era sempre a constelação) */

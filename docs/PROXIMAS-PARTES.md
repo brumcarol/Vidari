@@ -237,3 +237,11 @@ Mais: profundidade de conteúdo e visual moderno em todas as páginas (muito imp
 - Visualizações só com o olho: aprovado. Aviso de nova versão: não gostou da primeira opção; mostrei 6 novas. Atalhos das subpáginas: menores e centralizados.
 - Parte 1 feita e publicada em 06/12 (ver CHANGELOG e D78). Pedidos dela durante a Parte 1, também feitos: botões flutuantes pequenos e iguais, cartões das subpáginas na largura toda, mudar a ordem das páginas no menu e nos cartões, cor das coisas em tudo, intensidade e letra branca/preta, blocos da página principal rolando por dentro.
 - Falta da Parte 1: prévia com ~10 estilos para os cartões das subpáginas (pedido dela em 06/12), para escolher antes de fazer.
+
+### 06/12 (depois da Parte 1)
+- 10 estilos dos cartões das subpáginas: ela amou todos; viraram opção (feito, D79).
+- Ajustes: Configurações separada de Aparência; Configurações, Aparência, Guia e Ajuda dentro de uma página só no menu, com abas, sem subpáginas no menu. Prévia junto com as Partes 2, 3 e 4: https://claude.ai/artifact/YJTjyXy6MqYhuEDiJj3TLX
+- Ela pediu as Partes 2, 3 e 4 juntas e depois 5 e 6.
+- Cofre de acesso no fim de Organização (feito); falar dele depois.
+- Blocos da página principal mostram tudo, sem “+1” (feito). Coisas sem pilar em cinza (feito). Lápis bem menor (feito). Menu: página ativa branca no hover (corrigido).
+- Ouvir: a fileira de 6 atalhos está desproporcional; só Ouvir tem isso (na prévia da Parte 4).

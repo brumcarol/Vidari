@@ -45,6 +45,7 @@ export const PAGES: PageDef[] = [
   { key: 'casa-rotina', path: '/casa/rotina', label: 'Rotina da casa', icon: 'clock', group: 'organizacao', parent: 'casa', stage: 'ready', summary: 'As tarefas do Catálogo que estão na rotina, com check. Elas aparecem também no Calendário.' },
   { key: 'metas', path: '/metas-e-projetos', label: 'Metas e projetos', icon: 'target', group: 'organizacao', stage: 'ready', summary: 'A meta se liga ao que você já faz nas outras páginas e o progresso anda sozinho. Projetos têm etapas que são pendências.' },
   { key: 'mercado', path: '/mercado-e-cardapio', label: 'Mercado e cardápio', icon: 'shopping-basket', group: 'organizacao', stage: 'planned', summary: 'Lista de compras e planejamento de refeições.' },
+  { key: 'cofre', path: '/cofre', label: 'Cofre de acesso', icon: 'key-round', group: 'organizacao', stage: 'planned', summary: 'Senhas e dados de acesso, com criptografia no próprio dispositivo.' },
 
   { key: 'wishlist', path: '/wishlist', label: 'Wishlist', icon: 'gift', group: 'interesses', stage: 'ready', summary: 'Tudo o que você quer comprar: da Casa, dos Hobbies e o resto, com preço, loja e link.' },
   { key: 'explorar', path: '/explorar', label: 'Explorar', icon: 'compass', group: 'interesses', stage: 'ready', summary: 'Os lugares que você quer conhecer, os que já planejou e os que já visitou.' },
@@ -75,7 +76,6 @@ export const PAGES: PageDef[] = [
   { key: 'conexao-espiritual', path: '/pilares/espiritualidade/conexao-espiritual', label: 'Conexão espiritual', icon: 'candle', group: 'pilares', pillar: 'espiritualidade', parent: 'espiritualidade', construction: true, stage: 'planned', summary: 'Subpágina da Espiritualidade, em construção.' },
   { key: 'beleza', path: '/pilares/beleza', label: 'Beleza', icon: 'sparkles', group: 'pilares', pillar: 'beleza', stage: 'planned', summary: 'Pilar Beleza: cuidados e cronogramas.' },
 
-  { key: 'cofre', path: '/cofre', label: 'Cofre de acesso', icon: 'key-round', group: 'sistema', stage: 'planned', summary: 'Senhas e dados de acesso, com criptografia no próprio dispositivo.' },
   { key: 'configuracoes', path: '/configuracoes', label: 'Configurações', icon: 'settings', group: 'sistema', stage: 'ready', summary: 'Aparência, região e dados.' },
   { key: 'guia', path: '/guia', label: 'Guia', icon: 'book-marked', group: 'sistema', stage: 'ready', summary: 'Como usar cada página do VIDARI.' },
   { key: 'ajuda', path: '/ajuda', label: 'Ajuda', icon: 'message-circle-question', group: 'sistema', stage: 'ready', summary: 'Dúvidas frequentes e atalhos.' },

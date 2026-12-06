@@ -14,7 +14,7 @@ import { pageByKey } from '@/config/navigation'
 /** Casa: a Rotina da casa de hoje e, embaixo, as tarefas soltas da área Casa. */
 function CasaWidget() {
   const house = useHouseToday()
-  return <TaskListWidget title="Casa" icon="house" areas={['casa']} to="/casa" empty="Nada da casa para hoje" ornament="sprig" limit={5} top={<HouseToday data={house} />} topCount={house.count} />
+  return <TaskListWidget title="Casa" icon="house" areas={['casa']} to="/casa" empty="Nada da casa para hoje" ornament="sprig" top={<HouseToday data={house} />} topCount={house.count} />
 }
 
 /**
@@ -36,7 +36,7 @@ export const WIDGETS: WidgetDef[] = [
   { id: 'habitos', label: 'Hábitos', width: 'half', component: HabitsWidget },
   { id: 'pendencias', label: 'Pendências', width: 'half', component: () => <TaskListWidget title="Pendências" icon="list-todo" areas={['pendencias']} to="/pendencias" empty="Nenhuma pendência aberta" ornament="lattice" withFilters /> },
   { id: 'casa', label: 'Casa', width: 'third', component: CasaWidget },
-  { id: 'beleza', label: 'Beleza', width: 'third', component: () => <TaskListWidget title="Beleza" icon="sparkles" areas={['beleza']} to="/pilares/beleza" empty="Nenhum cuidado pendente" ornament="blossom" limit={5} /> },
+  { id: 'beleza', label: 'Beleza', width: 'third', component: () => <TaskListWidget title="Beleza" icon="sparkles" areas={['beleza']} to="/pilares/beleza" empty="Nenhum cuidado pendente" ornament="blossom" /> },
   { id: 'metas', label: 'Metas e projetos', width: 'third', component: GoalsWidget },
   { id: 'minicalendario', label: 'Mini calendário', width: 'third', component: MiniCalendarWidget },
   { id: 'musica', label: 'Música', width: 'third', component: MusicWidget },
@@ -52,7 +52,7 @@ export const DEFAULT_LAYOUT: WidgetPlacement[] = WIDGETS.map((w) => ({
 
 /** Caixa de entrada: o que ainda vai ser organizado. */
 function InboxWidget() {
-  return <TaskListWidget title="Caixa de entrada" icon="inbox" areas={['inbox']} to="/caixa-de-entrada" empty="Nada esperando para ser organizado" ornament="sprig" limit={6} />
+  return <TaskListWidget title="Caixa de entrada" icon="inbox" areas={['inbox']} to="/caixa-de-entrada" empty="Nada esperando para ser organizado" ornament="sprig" />
 }
 
 /**

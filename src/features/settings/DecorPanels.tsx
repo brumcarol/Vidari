@@ -12,6 +12,8 @@ import { MoonPhaseIcon } from '@/design-system/icons/ornaments'
 import { moonPhase } from '@/lib/moon'
 import { useCollection, useInsert, useRemove } from '@/data/hooks'
 import { cn } from '@/lib/cn'
+import { deletePhoto, MediaError, uploadPhoto } from '@/data/media'
+import { Photo } from '../explore/PhotoField'
 
 const pageLabel = (p: PageDef) => (p.parent ? `${pageByKey(p.parent)?.label} › ${p.label}` : p.label)
 
@@ -67,6 +69,7 @@ export function PageDecorDialog({ page, onClose, move }: { page: PageDef | null;
             </section>
           )}
           <PageColorPicker page={page} />
+          {move && <CardPhoto page={page} />}
           <h4 className="mb-2 mt-4 text-sm font-semibold">Ícone</h4>
           <IconPicker
             value={iconOf(page, tokens)}
@@ -84,6 +87,47 @@ export function PageDecorDialog({ page, onClose, move }: { page: PageDef | null;
         </>
       )}
     </Dialog>
+  )
+}
+
+/** Foto do cartão da página nos atalhos (aparece no estilo Polaroid). */
+function CardPhoto({ page }: { page: PageDef }) {
+  const tokens = useGlobalTokens()
+  const saveDecor = useSaveDecor()
+  const input = useRef<HTMLInputElement>(null)
+  const [busy, setBusy] = useState(false)
+  const key = DECOR.photo(page.key)
+  const ref = tokens[key] || null
+  const pick = async (file: File | undefined) => {
+    if (!file) return
+    setBusy(true)
+    try {
+      const old = ref
+      saveDecor({ [key]: await uploadPhoto(file, 'paginas') })
+      void deletePhoto(old)
+    } catch (e) {
+      toast({ message: e instanceof MediaError ? e.message : 'Não deu para enviar a foto.', tone: 'error' })
+    }
+    setBusy(false)
+    if (input.current) input.current.value = ''
+  }
+  return (
+    <section className="mt-4">
+      <h4 className="mb-2 mt-0 text-sm font-semibold">Foto do cartão</h4>
+      <div className="flex flex-wrap items-center gap-2">
+        {ref && <Photo src={ref} alt={`Foto do cartão de ${page.label}`} className="h-12 w-16 rounded-lg object-cover" />}
+        <Button size="sm" variant="secondary" disabled={busy} onClick={() => input.current?.click()}>
+          <ImagePlus /> {busy ? 'Enviando…' : ref ? 'Trocar a foto' : 'Escolher uma foto'}
+        </Button>
+        {ref && (
+          <Button size="sm" variant="ghost" onClick={() => (saveDecor({ [key]: '' }), void deletePhoto(ref))}>
+            <Trash2 /> Tirar
+          </Button>
+        )}
+      </div>
+      <input ref={input} type="file" accept="image/jpeg,image/png,image/webp" hidden aria-label={`Enviar a foto do cartão de ${page.label}`} onChange={(e) => void pick(e.target.files?.[0])} />
+      <p className="mb-0 mt-1.5 text-xs text-muted">Aparece no estilo Polaroid dos cartões (Aparência › Menu e blocos). Sem foto, ficam listras na cor.</p>
+    </section>
   )
 }
 

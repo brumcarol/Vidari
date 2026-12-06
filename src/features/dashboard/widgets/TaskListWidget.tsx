@@ -1,5 +1,4 @@
 import { useState, type ReactNode } from 'react'
-import { Link } from '@tanstack/react-router'
 import type { TaskArea, Task } from '@/domain/entities'
 import { Card, Checkbox, EmptyState, ItemRow, Segmented, StatusBadge } from '@/design-system/components'
 import type { OrnamentName } from '@/design-system/icons/ornaments'
@@ -48,7 +47,7 @@ const EMPTY: Record<TaskFilter, string> = {
 }
 
 /** Bloco de tarefas de uma ou mais áreas (Pendências, Casa, Beleza…). */
-export function TaskListWidget({ title, icon, areas, to, empty, ornament, withFilters = false, limit = 6, top, topCount = 0 }: { title: string; icon: string; areas: TaskArea[]; to: string; empty: string; ornament: OrnamentName; withFilters?: boolean; limit?: number; /** itens de outra fonte mostrados antes das tarefas (ex.: a Rotina da casa) */ top?: ReactNode; topCount?: number }) {
+export function TaskListWidget({ title, icon, areas, to, empty, ornament, withFilters = false, top, topCount = 0 }: { title: string; icon: string; areas: TaskArea[]; to: string; empty: string; ornament: OrnamentName; withFilters?: boolean; /** itens de outra fonte mostrados antes das tarefas (ex.: a Rotina da casa) */ top?: ReactNode; topCount?: number }) {
   const { tasks, isLoading } = useTasks()
   const toggle = useToggleTask()
   const today = todayISO()
@@ -57,7 +56,8 @@ export function TaskListWidget({ title, icon, areas, to, empty, ornament, withFi
   // abertas + as concluídas hoje (para poder desmarcar)
   const base = tasks.filter((t) => areas.includes(t.area) && t.status !== 'cancelado' && (!STATUSES[t.status].closed || (t.completedAt != null && toISODateInTZ(new Date(t.completedAt)) === today)))
   const all = sortTasksForDisplay(withFilters ? filterTasks(base, filter, today) : base, today)
-  const list = all.slice(0, limit)
+  // tudo aparece no bloco; ele rola por dentro quando não cabe
+  const list = all
 
   return (
     <Card
@@ -95,11 +95,6 @@ export function TaskListWidget({ title, icon, areas, to, empty, ornament, withFi
               </ItemRow>
             )
           })}
-          {all.length > list.length && (
-            <Link to={to} className="mt-2 block text-xs text-brand no-underline hover:underline">
-              + {all.length - list.length} {all.length - list.length === 1 ? 'outra' : 'outras'}
-            </Link>
-          )}
         </>
       )}
       <ItemDialog target={target} onClose={() => setTarget(null)} />

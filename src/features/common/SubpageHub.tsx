@@ -1,14 +1,24 @@
 import { useState, type CSSProperties, type ReactNode } from 'react'
 import { Link } from '@tanstack/react-router'
-import { Pencil } from 'lucide-react'
+import { ChevronRight, Pencil } from 'lucide-react'
 import { childrenOf, type PageDef } from '@/config/navigation'
 import { Icon } from '@/design-system/icons/Icon'
-import { chosenPageColor, iconOf, useGlobalTokens } from '@/design-system/theme/decor'
+import { chosenPageColor, DECOR, iconOf, useGlobalTokens } from '@/design-system/theme/decor'
+import { Photo } from '../explore/PhotoField'
 import { PageDecorDialog } from '../settings/DecorPanels'
 import { usePageOrder } from './pageOrder'
 
 /** Cores dos cartões quando a página ainda não tem uma escolhida: cor principal, azul, sálvia, marrom. */
 export const HUB_DEFAULT_COLORS = ['var(--v-brand)', '#3f6fa8', '#3c8a5c', '#7a5338'] as const
+
+/** Separa o primeiro número do texto de informação (para o estilo Número grande). */
+export function splitNumber(info: ReactNode): { num: string; rest: string } | null {
+  if (typeof info !== 'string' && typeof info !== 'number') return null
+  const m = String(info).match(/^(.*?)(\d+)(.*)$/)
+  if (!m) return null
+  const rest = `${m[1]}${m[3]}`.replace(/^\s*·\s*|\s*·\s*$/g, '').replace(/\s+/g, ' ').trim()
+  return { num: m[2]!, rest }
+}
 
 /**
  * Os atalhos para as subpáginas: um cartão colorido para cada uma, com o símbolo, o nome e os números.
@@ -22,20 +32,34 @@ export function SubpageHub({ parent, info, label }: { parent: string; info?: Rec
   if (!pages.length) return null
   return (
     <nav className={pages.length === 1 ? 'sub-hub is-single' : 'sub-hub'} aria-label={label}>
-      {pages.map((p, i) => (
+      {pages.map((p, i) => {
+        const num = splitNumber(info?.[p.key])
+        return (
         <div key={p.key} className="sub-hub-card" style={{ '--c': chosenPageColor(p, tokens) ?? HUB_DEFAULT_COLORS[i % HUB_DEFAULT_COLORS.length] } as CSSProperties}>
           <Link to={p.path} className="sub-hub-link">
+            <span className="sub-hub-photo" aria-hidden>
+              <Photo src={tokens[DECOR.photo(p.key)] || null} alt="" fallback={<Icon name={iconOf(p, tokens)} />} />
+            </span>
             <span className="sub-hub-icon" aria-hidden>
               <Icon name={iconOf(p, tokens)} />
             </span>
-            <b>{p.label}</b>
-            {info?.[p.key] != null && <span className="sub-hub-info">{info[p.key]}</span>}
+            <span className="sub-hub-text">
+              <b>{p.label}</b>
+              {info?.[p.key] != null && <span className="sub-hub-info">{info[p.key]}</span>}
+              {num && <span className="sub-hub-info-rest">{num.rest}</span>}
+            </span>
+            {num && <span className="sub-hub-num">{num.num}</span>}
+            <span className="sub-hub-big" aria-hidden>
+              <Icon name={iconOf(p, tokens)} />
+            </span>
+            <ChevronRight className="sub-hub-go" aria-hidden />
           </Link>
           <button type="button" className="sub-hub-edit" aria-label={`Trocar a cor e o símbolo de ${p.label}`} title="Trocar a cor e o símbolo" onClick={() => setEditing(p)}>
             <Pencil />
           </button>
         </div>
-      ))}
+        )
+      })}
       <PageDecorDialog
         page={editing}
         onClose={() => setEditing(null)}

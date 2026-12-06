@@ -300,11 +300,18 @@ Escolhas dela em 06/12 nas prévias da Parte 1.
 - Sem dourado: `noGold()` passa em todas as paletas (`isGoldish`/`goldToBrown` em `engine.ts`; matiz 34–64°, saturação ≥ 0,3): ornamento = cor forte; principal/forte dourada vira marrom (matiz 22°). Teste garante nenhuma dourada. As luas usam `--v-moon` (fixo: #a07a36 claro, #d8b46a escuro), fora da paleta.
 - Menu: token `menu.style` (`flutuante` | `fixo`, `data-menustyle`). A bolinha de encolher (`MenuEdgeToggle`) fica no `aside`, fora da rolagem do menu.
 - Ordem das páginas: preferência `page-order` (`{ order: { [grupo ou página-mãe]: string[] } }`, `src/features/common/pageOrder.ts`); páginas novas vão para o fim. Menu e `SubpageHub` leem a mesma ordem. Arrastar ficou para depois: setinhas funcionam igual no toque e no mouse.
-- Coisas da cor: tokens `items.style` (intensidade `clarinho|suave|media|forte` → `--ii` 16/42/68/100%, `data-items`) e `items.text` (`branca|preta`, `data-itemtext`). O CSS vale para `.item-row, .week-item, .pend-row, .h-row, .agenda-item, .month-item, .goal-item, .hd-card, .hm-card` e redefine `--v-ink/--v-muted/--v-surface…` dentro da linha (o Tailwind usa `@theme inline`, então as classes seguem). Sem cor própria (`--v-no-pillar`) usa `--v-items-neutral` (a cor principal, guardada no :root).
+- Coisas da cor: tokens `items.style` (intensidade `clarinho|suave|media|forte` → `--ii` 16/42/68/100%, `data-items`) e `items.text` (`branca|preta`, `data-itemtext`). O CSS vale para `.item-row, .week-item, .pend-row, .h-row, .agenda-item, .month-item, .goal-item, .hd-card, .hm-card` e redefine `--v-ink/--v-muted/--v-surface…` dentro da linha (o Tailwind usa `@theme inline`, então as classes seguem). Sem cor própria (`--v-no-pillar`) usa `--v-items-neutral`: cinza (#7a7682; #8e8996 no escuro), pedido dela em 06/12.
 - Hábitos › Semanal voltou à versão de bolinhas (antes de 4664f63), mantendo o calendário do mês para os mensais.
 - Números: 6 jeitos novos em `COUNTER_STYLES` (anel, barrinha, linha, cheia, quadrado, compacta).
 - “Como usar esta página” removido (componentes, textos e estado `help` do ui-store); o Guia segue completo.
 - Atalhos das subpáginas: `flex: 1 1 12rem`, altura 6,25rem; ocupam a largura toda, divididos pelo número de cartões.
+
+## D79 — Cartões das subpáginas em 10 estilos; blocos sem limite; Cofre em Organização
+- Token `hub.style` (`data-hub`): degrade (padrão) | bolinha | pastel | cheia | faixa | pilula | contorno | vidro | numero | polaroid. O `SubpageHub` desenha todas as partes (foto, ícone, texto, número, desenho grande, seta) e o CSS de cada estilo mostra as dele. Vale por página também (Página por página).
+- Número grande: `splitNumber()` tira o primeiro número do texto de informação do cartão.
+- Polaroid: foto por página no token `photo.page.<chave>` (camada global, como ícone e cor), enviada pelo lápis do cartão (pasta `paginas`); a foto antiga é apagada ao trocar.
+- Blocos da página principal mostram todos os itens (sem limite e sem “+ N outras”); o bloco rola por dentro.
+- Cofre de acesso foi para o fim de Organização (o grupo Sistema fica para a reorganização de Configurações).
 
 ## Pedidos anotados para depois
 - Espiritualidade: escolher uma cor para cada fase da Lua (nova, crescente, cheia, minguante), usada no Calendário e no mini calendário do Dashboard.

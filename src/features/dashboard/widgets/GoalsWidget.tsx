@@ -36,7 +36,7 @@ export function GoalsWidget() {
         <EmptyState ornament="key" title="Nenhuma meta ou projeto em andamento" />
       ) : (
         <ul className="m-0 flex list-none flex-col gap-3 p-0">
-          {active.slice(0, 4).map((g) => {
+          {active.map((g) => {
             const next = linked(g.id, g.kind)
               .filter(isOpen)
               .sort((a, b) => (a.dueDate ?? '9').localeCompare(b.dueDate ?? '9'))

@@ -1,4 +1,3 @@
-import { Link } from '@tanstack/react-router'
 import { useCollection } from '@/data/hooks'
 import { Card, Checkbox, ItemRow, StatusBadge } from '@/design-system/components'
 import { iconOf, pageIconColor, useGlobalTokens } from '@/design-system/theme/decor'
@@ -99,7 +98,7 @@ export function pageSummary(key: string, d: SummaryData, today: string): PageSum
     }
     case 'biblioteca-estante': {
       const read = books.filter((b) => b.status === 'lido')
-      return s(read.length, read.length === 1 ? 'lido' : 'lidos', read.slice(0, 20).map((b) => ({ id: b.id, title: b.title, meta: b.author ?? null })))
+      return s(read.length, read.length === 1 ? 'lido' : 'lidos', read.map((b) => ({ id: b.id, title: b.title, meta: b.author ?? null })))
     }
     case 'hobbies': {
       const on = hobbies.filter((h) => h.status === 'praticando')
@@ -140,7 +139,7 @@ export function PageBlock({ pageKey, mode }: { pageKey: string; mode?: 'lista' |
         <p className="m-0 text-sm text-muted">{page.summary}</p>
       ) : (
         <div className="flex flex-col gap-1">
-          {sum.rows.slice(0, 12).map((r) =>
+          {sum.rows.map((r) =>
             r.task ? (
               <ItemRow key={r.id} pillar={r.task.pillar} done={r.task.status === 'concluido'} className="is-tinted">
                 <Checkbox checked={r.task.status === 'concluido'} onChange={(v) => toggle(r.task!, v)} label={`Concluir: ${r.title}`} />
@@ -158,11 +157,6 @@ export function PageBlock({ pageKey, mode }: { pageKey: string; mode?: 'lista' |
                 {r.meta && <span className="blk-meta">{r.meta}</span>}
               </ItemRow>
             ),
-          )}
-          {sum.rows.length > 12 && (
-            <Link to={page.path} className="mt-1 block text-xs text-brand no-underline hover:underline">
-              + {sum.rows.length - 12} {sum.rows.length - 12 === 1 ? 'outro' : 'outros'}
-            </Link>
           )}
         </div>
       )}

@@ -337,6 +337,14 @@ Prévia aprovada: https://claude.ai/artifact/AFiKys3f7mXatiYcrmUHpQ (com os ajus
 - O botão de música que acompanha as páginas ficou só com a nota musical (sem a palavra “Ouvir”) quando nada está tocando.
 - Atalhos das subpáginas: os cartões coloridos de Ouvir viraram o padrão (um pouco menores) em Casa, Explorar, Assistir, Biblioteca, Ouvir e Espiritualidade, e nas próximas páginas com subpáginas. O lápis do cartão troca a cor e o símbolo.
 
+## Cartões das subpáginas e ajustes (06/12/2026) ✔
+- Cartões das subpáginas em 10 estilos para escolher (Aparência › Menu e blocos › Cartões das subpáginas): Degradê, Branco com bolinha, Pastel com desenho, Cor cheia, Faixa em cima, Pílula, Contorno, Vidro, Número grande e Polaroid (com foto escolhida no lápis do cartão).
+- Blocos da página principal mostram tudo (sem “+1 outra”); rolam por dentro.
+- Coisas sem pilar ficam cinza (antes: a cor principal).
+- Cofre de acesso no fim de Organização.
+- Lápis dos cartões bem menor.
+- Menu: a página aberta não fica mais branca quando o mouse está em cima dela (o destaque de passar o mouse não vale para a página ativa).
+
 ## Revisão geral · Parte 1 (visual geral) ✔ (prévias: https://claude.ai/artifact/EpAXcB1GAwoa7VdXvsVUq3 e https://claude.ai/artifact/JC2A3AJMh4kgbNJA7LcTHn)
 - Paletas novas: Lavanda e ameixa (a principal), Sálvia e floresta, Noite de vinho (escura), Linho e vinho, Cacau, Névoa e rosa.
 - Sem dourado nem amarelo: as paletas usam a cor forte nos detalhes; principais douradas viraram marrom (Areia e cacau, Vinho, Vinho profundo, Musgo); Saúde passou a azul-petróleo; prioridade Média em terracota. O dourado ficou só nas luas.

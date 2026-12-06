@@ -46,6 +46,7 @@ test('menu flutuante é o padrão e a Lavanda é a paleta principal', async ({ p
   await page.goto('/')
   await expect(page.locator('html')).toHaveAttribute('data-menustyle', 'flutuante')
   await expect(page.locator('html')).toHaveAttribute('data-items', 'media')
+  await expect(page.locator('html')).toHaveAttribute('data-hub', 'degrade')
   const bg = await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--v-bg').trim())
   expect(bg).toBe('#efedf5')
   if (info.project.name === 'computador') await expect(page.getByRole('button', { name: 'Encolher menu' })).toBeVisible()

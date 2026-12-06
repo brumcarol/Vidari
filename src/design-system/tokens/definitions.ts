@@ -94,6 +94,15 @@ export const TOKENS: TokenDef[] = [
     options: [ { value: 'solid', label: 'Preenchido' }, { value: 'soft', label: 'Suave' }, { value: 'outline', label: 'Contorno' } ],
   },
   {
+    key: 'hub.style', label: 'Cartões das subpáginas', group: 'componentes', type: 'choice', cssVar: '--v-hub-style', default: 'degrade', dataAttr: 'hub',
+    options: [
+      { value: 'degrade', label: 'Degradê' }, { value: 'bolinha', label: 'Branco com bolinha' }, { value: 'pastel', label: 'Pastel com desenho' }, { value: 'cheia', label: 'Cor cheia' },
+      { value: 'faixa', label: 'Faixa em cima' }, { value: 'pilula', label: 'Pílula' }, { value: 'contorno', label: 'Contorno' }, { value: 'vidro', label: 'Vidro' },
+      { value: 'numero', label: 'Número grande' }, { value: 'polaroid', label: 'Polaroid' },
+    ],
+    hint: 'Os atalhos no topo das páginas que têm subpáginas (Casa, Assistir, Biblioteca…). No Polaroid, a foto de cada cartão se escolhe no lápis dele.',
+  },
+  {
     key: 'items.style', label: 'Cor das atividades, hábitos e tarefas', group: 'componentes', type: 'choice', cssVar: '--v-items-style', default: 'media', dataAttr: 'items',
     options: [ { value: 'clarinho', label: 'Clarinha' }, { value: 'suave', label: 'Suave' }, { value: 'media', label: 'Média' }, { value: 'forte', label: 'Forte' } ],
     hint: 'A intensidade da cor delas (rotina, hábitos, pendências, casa, calendário…).',

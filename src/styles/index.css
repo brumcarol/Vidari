@@ -250,7 +250,7 @@ h1 { font-family: var(--font-hero, var(--font-display, Georgia, serif)); }
   color: color-mix(in srgb, var(--v-ink) 78%, var(--v-menu-ink)); text-decoration: none; font-size: .875rem; font-weight: 600; white-space: nowrap; cursor: pointer;
 }
 .nav-item.is-icon { justify-content: center; padding: .3rem; }
-.nav-item:hover { background: color-mix(in srgb, var(--v-surface) 65%, transparent); color: var(--v-ink); }
+.nav-item:not([data-status='active']):not(.active):hover { background: color-mix(in srgb, var(--v-surface) 65%, transparent); color: var(--v-ink); }
 .nav-item[data-status='active'], .nav-item.active {
   background: var(--nav-c, var(--v-brand));
   color: var(--v-brand-ink); box-shadow: 0 4px 10px -7px color-mix(in srgb, var(--nav-c, var(--v-strong)) 80%, transparent);
@@ -2324,7 +2324,7 @@ body.is-dragging, body.is-dragging * { cursor: grabbing !important; user-select:
 .menu-edge-toggle:hover, .menu-edge-toggle:focus-visible { opacity: 1; color: var(--v-ink); transform: scale(1.08); }
 [data-menustyle='flutuante'] .menu-edge-toggle { top: 2.35rem; }
 @media (pointer: coarse) { .menu-edge-toggle { width: 1.9rem; height: 1.9rem; right: -.95rem; } }
-.nav-item:hover, .nav-sub-toggle:hover, .menu-toggle:hover { background: color-mix(in srgb, var(--v-brand) 8%, var(--v-surface)); }
+.nav-item:not([data-status='active']):not(.active):hover, .nav-sub-toggle:hover, .menu-toggle:hover { background: color-mix(in srgb, var(--v-brand) 8%, var(--v-surface)); }
 /* Visualizações: só o olho (Parte 1, 06/12/2026) */
 .views-eye { display: grid; place-items: center; width: 2.125rem; height: 2.125rem; flex: none; padding: 0; border: 1px solid var(--v-line); border-radius: 50%; background: var(--v-surface); color: var(--v-ink); cursor: pointer; transition: border-color .15s, color .15s; }
 .views-eye svg { width: 1.05rem; height: 1.05rem; }
@@ -2434,8 +2434,9 @@ body.is-dragging, body.is-dragging * { cursor: grabbing !important; user-select:
 
 /* ---------- Atividades, hábitos e tarefas na cor delas (Parte 1, 06/12/2026) ----------
    Ela escolhe a intensidade (clarinho, suave, média, forte) e a letra (branca ou preta) em Aparência › Menu e blocos.
-   Sem cor própria (sem pilar, cômodo ou cor): a cor principal. */
-:root { --v-items-neutral: var(--v-brand); --v-items-base: var(--v-surface); --ii: 68%; }
+   Sem cor própria (sem pilar, cômodo ou cor): cinza (--v-items-neutral). */
+:root { --v-items-neutral: #7a7682; --v-items-base: var(--v-surface); --ii: 68%; }
+[data-scheme='dark'] { --v-items-neutral: #8e8996; }
 [data-items='clarinho'] { --ii: 16%; }
 [data-items='suave'] { --ii: 42%; }
 [data-items='media'] { --ii: 68%; }
@@ -2472,3 +2473,88 @@ body.is-dragging, body.is-dragging * { cursor: grabbing !important; user-select:
 :not([data-items='clarinho'])[data-itemtext] .h-row .h-day.is-today { outline-color: var(--it); }
 :not([data-items='clarinho'])[data-itemtext] .h-row .h-bar { background: color-mix(in srgb, var(--it) 20%, transparent); box-shadow: none; }
 :not([data-items='clarinho'])[data-itemtext] .h-row .h-bar i { background: var(--it); }
+
+/* Cartões das subpáginas: 10 estilos (token hub.style → data-hub). O padrão é o Degradê acima. */
+.sub-hub-text { display: flex; flex-direction: column; gap: .15rem; min-width: 0; }
+.sub-hub-photo, .sub-hub-big, .sub-hub-go, .sub-hub-num, .sub-hub-info-rest { display: none; }
+.sub-hub-link b { overflow-wrap: anywhere; }
+/* fundos claros: lápis e foco escuros */
+:is([data-hub='bolinha'], [data-hub='faixa'], [data-hub='pilula'], [data-hub='contorno'], [data-hub='vidro'], [data-hub='numero'], [data-hub='polaroid'], [data-hub='pastel']) .sub-hub-edit { background: color-mix(in srgb, var(--v-ink) 7%, transparent); color: var(--v-muted); }
+:is([data-hub='bolinha'], [data-hub='faixa'], [data-hub='pilula'], [data-hub='contorno'], [data-hub='vidro'], [data-hub='numero'], [data-hub='polaroid'], [data-hub='pastel']) .sub-hub-edit:hover { background: color-mix(in srgb, var(--v-ink) 13%, transparent); color: var(--v-ink); }
+:is([data-hub='bolinha'], [data-hub='pilula'], [data-hub='numero'], [data-hub='polaroid'], [data-hub='faixa']) .sub-hub-card { background: var(--v-surface); box-shadow: 0 0 0 1px var(--v-card-border), 0 10px 22px -20px var(--c); }
+:is([data-hub='bolinha'], [data-hub='pilula'], [data-hub='numero'], [data-hub='polaroid'], [data-hub='faixa'], [data-hub='contorno'], [data-hub='vidro']) .sub-hub-link { color: var(--v-ink); }
+:is([data-hub='bolinha'], [data-hub='pilula'], [data-hub='numero'], [data-hub='polaroid'], [data-hub='faixa'], [data-hub='contorno']) .sub-hub-info { color: var(--v-muted); opacity: 1; }
+
+/* 2 branco com bolinha */
+[data-hub='bolinha'] .sub-hub-icon { background: var(--c); }
+
+/* 3 pastel com desenho grande no canto */
+[data-hub='pastel'] .sub-hub-card { overflow: hidden; background: color-mix(in srgb, var(--c) 18%, var(--v-surface)); box-shadow: none; }
+[data-hub='pastel'] .sub-hub-link { color: color-mix(in srgb, var(--c) 72%, var(--v-ink)); justify-content: flex-start; }
+[data-hub='pastel'] .sub-hub-icon { display: none; }
+[data-hub='pastel'] .sub-hub-info { opacity: .85; }
+[data-hub='pastel'] .sub-hub-big { display: block; position: absolute; right: -.6rem; bottom: -.9rem; opacity: .5; pointer-events: none; }
+[data-hub='pastel'] .sub-hub-big svg { width: 5.25rem; height: 5.25rem; stroke-width: 1.1; color: var(--c); }
+
+/* 4 cor cheia, símbolo ao lado */
+[data-hub='cheia'] .sub-hub-card { background: var(--c); box-shadow: 0 10px 22px -18px var(--c); }
+[data-hub='cheia'] .sub-hub-link { flex-direction: row; justify-content: flex-start; align-items: center; gap: .75rem; min-height: 5.75rem; }
+[data-hub='cheia'] .sub-hub-icon { margin: 0; width: 2.5rem; height: 2.5rem; border-radius: .75rem; flex: none; }
+[data-hub='cheia'] .sub-hub-icon svg { width: 1.2rem; height: 1.2rem; }
+
+/* 5 faixa colorida em cima */
+[data-hub='faixa'] .sub-hub-card { overflow: hidden; }
+[data-hub='faixa'] .sub-hub-link { padding: 0; min-height: 0; justify-content: flex-start; gap: 0; }
+[data-hub='faixa'] .sub-hub-icon { position: absolute; top: 0; left: 0; margin: 0; width: 2.4rem; height: 2.4rem; border-radius: 0; background: transparent; }
+[data-hub='faixa'] .sub-hub-text { padding: 0 .9rem .8rem; }
+[data-hub='faixa'] .sub-hub-text b { margin: 0 -.9rem .6rem; padding: .55rem 2.6rem .55rem 2.4rem; background: var(--c); color: #fff; font-size: 1rem; min-height: 2.4rem; }
+[data-hub='faixa'] .sub-hub-info:empty, [data-hub='faixa'] .sub-hub-text:not(:has(.sub-hub-info)) { padding-bottom: .2rem; }
+[data-hub='faixa'] .sub-hub-edit { top: .3rem; right: .35rem; background: rgb(255 255 255 / .2); color: #fff; }
+
+/* 6 pílula baixinha */
+[data-hub='pilula'] .sub-hub-card { border-radius: 999px; }
+[data-hub='pilula'] .sub-hub-link { flex-direction: row; justify-content: flex-start; align-items: center; gap: .65rem; min-height: 0; padding: .45rem 3.6rem .45rem .45rem; }
+[data-hub='pilula'] .sub-hub-icon { margin: 0; width: 2.5rem; height: 2.5rem; flex: none; background: var(--c); }
+[data-hub='pilula'] .sub-hub-link b { font-size: .98rem; padding-right: 0; }
+[data-hub='pilula'] .sub-hub-go { display: block; position: absolute; right: 2.2rem; top: 50%; translate: 0 -50%; width: 1rem; height: 1rem; color: var(--c); }
+[data-hub='pilula'] .sub-hub-edit { top: 50%; translate: 0 -50%; right: .45rem; }
+[data-hub='pilula'] .sub-hub.is-single .sub-hub-link, [data-hub='pilula'] .is-single .sub-hub-link { min-height: 0; }
+
+/* 7 contorno */
+[data-hub='contorno'] .sub-hub-card { background: transparent; box-shadow: inset 0 0 0 2px var(--c); }
+[data-hub='contorno'] .sub-hub-link { color: color-mix(in srgb, var(--c) 82%, var(--v-ink)); min-height: 5.75rem; }
+[data-hub='contorno'] .sub-hub-icon { background: transparent; width: auto; height: auto; justify-content: start; }
+[data-hub='contorno'] .sub-hub-icon svg { color: var(--c); width: 1.25rem; height: 1.25rem; }
+
+/* 8 vidro sobre um degradê suave das cores dos cartões */
+[data-hub='vidro'] .sub-hub { padding: .8rem; border-radius: calc(var(--v-radius) + 12px); background: linear-gradient(120deg, color-mix(in srgb, var(--v-brand) 32%, var(--v-surface)), color-mix(in srgb, #3f6fa8 26%, var(--v-surface)) 50%, color-mix(in srgb, #3c8a5c 26%, var(--v-surface))); }
+[data-hub='vidro'] .sub-hub-card { background: color-mix(in srgb, var(--v-surface) 58%, transparent); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--v-surface) 85%, transparent); }
+[data-hub='vidro'] .sub-hub-icon { background: transparent; width: auto; height: auto; justify-content: start; }
+[data-hub='vidro'] .sub-hub-icon svg { color: var(--c); width: 1.25rem; height: 1.25rem; }
+[data-hub='vidro'] .sub-hub-info { color: var(--v-ink); opacity: .75; }
+
+/* 9 número grande */
+[data-hub='numero'] .sub-hub-link { display: grid; grid-template-columns: 1fr auto; grid-template-rows: auto 1fr; align-items: end; column-gap: .5rem; }
+[data-hub='numero'] .sub-hub-icon { grid-column: 1 / -1; margin: 0 0 .35rem; width: auto; height: auto; background: transparent; justify-content: start; align-self: start; }
+[data-hub='numero'] .sub-hub-icon svg { color: var(--c); }
+[data-hub='numero'] .sub-hub-link b { color: var(--c); font-size: .95rem; }
+[data-hub='numero'] .sub-hub-card:has(.sub-hub-num) .sub-hub-info { display: none; }
+[data-hub='numero'] .sub-hub-info-rest { display: block; color: var(--v-muted); font-size: .74rem; }
+[data-hub='numero'] .sub-hub-num { display: block; font: 600 2.5rem/1 var(--font-display); color: var(--c); }
+
+/* 10 polaroid: foto (ou listras na cor) em cima */
+[data-hub='polaroid'] .sub-hub-link { padding: .5rem .5rem .75rem; justify-content: flex-start; gap: .5rem; min-height: 0; }
+[data-hub='polaroid'] .sub-hub-icon { display: none; }
+[data-hub='polaroid'] .sub-hub-text { padding: 0 .3rem; }
+[data-hub='polaroid'] .sub-hub-photo { display: grid; place-items: center; height: 4.25rem; overflow: hidden; border-radius: calc(var(--v-radius) + 2px); color: #fff; background: repeating-linear-gradient(135deg, color-mix(in srgb, var(--c) 70%, #fff) 0 10px, color-mix(in srgb, var(--c) 55%, #fff) 10px 20px); }
+[data-hub='polaroid'] .sub-hub-photo img { width: 100%; height: 100%; object-fit: cover; }
+[data-hub='polaroid'] .sub-hub-photo svg { width: 1.3rem; height: 1.3rem; }
+[data-hub='polaroid'] .sub-hub-edit { top: .9rem; right: .9rem; background: rgb(255 255 255 / .85); color: var(--v-ink); }
+[data-hub='polaroid'] .sub-hub-card { box-shadow: 0 10px 22px -16px rgb(40 20 60 / .6), 0 0 0 1px var(--v-card-border); }
+/* lápis dos cartões bem menor (pedido de 06/12) */
+.sub-hub-edit { top: .45rem; right: .45rem; width: 1.35rem; height: 1.35rem; }
+.sub-hub-edit svg { width: .65rem; height: .65rem; }
+[data-hub='pilula'] .sub-hub-edit { top: 50%; right: .55rem; }
+[data-hub='polaroid'] .sub-hub-edit { top: .8rem; right: .8rem; }
+[data-hub='faixa'] .sub-hub-edit { top: .5rem; right: .5rem; }
+.sub-hub-link b { padding-right: 1.2rem; }
