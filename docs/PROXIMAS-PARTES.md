@@ -204,3 +204,4 @@ Anotado como ela pediu. Ela quer confirmar as dúvidas, ver a prévia, aprovar e
 - Reordenar nas páginas (rotina, pendências e tudo mais) muda a ordem na página principal também.
 - Tirar o “Como usar esta página” de cada página (confirmar).
 - Calendário: compromisso diferente de atividade; marcar os dias de folga.
+- Aviso de “Nova versão do VIDARI disponível” com o botão Atualizar: melhorar e modernizar (e modernizar as coisas no geral).
