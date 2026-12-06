@@ -2705,3 +2705,23 @@ body.is-dragging, body.is-dragging * { cursor: grabbing !important; user-select:
 .pages-opt { display: flex; align-items: center; gap: .5rem; padding: .35rem .5rem; border-radius: 8px; font-size: .82rem; cursor: pointer; color: var(--v-ink); }
 .pages-opt:hover { background: color-mix(in srgb, var(--v-brand) 8%, transparent); }
 .pages-opt input { accent-color: var(--v-brand); width: .95rem; height: .95rem; }
+
+/* ---------- Hábitos › Evolução: andar no tempo e comparar ---------- */
+.evo-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .75rem; }
+.evo-nav { display: flex; align-items: center; gap: .4rem; }
+.evo-nav b { min-width: 9rem; text-align: center; font-size: .9375rem; }
+.evo-legend { display: flex; flex-wrap: wrap; gap: .9rem; margin-bottom: .6rem; font-size: .75rem; font-weight: 600; color: var(--v-muted); }
+.evo-legend i { display: inline-block; width: .9rem; height: .5rem; margin-right: .3rem; border-radius: 99px; background: var(--v-brand); vertical-align: 1px; }
+.evo-legend i.is-before { background: color-mix(in srgb, var(--v-brand) 35%, var(--v-surface)); }
+.evo-rows { display: flex; flex-direction: column; gap: .6rem; }
+.evo-row { display: grid; grid-template-columns: minmax(0, 10rem) minmax(0, 1fr) auto; align-items: center; gap: .75rem; }
+.evo-bars { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.evo-bars .h-bar { flex: none; }
+.h-bar.is-before { height: .4rem; }
+.h-bar.is-before i { background: color-mix(in srgb, var(--p, var(--v-brand)) 38%, var(--v-surface)); }
+.evo-num { display: flex; flex-direction: column; align-items: flex-end; min-width: 3rem; font-variant-numeric: tabular-nums; font-size: .875rem; }
+.evo-delta { font-size: .6875rem; font-weight: 700; white-space: nowrap; }
+.evo-delta.is-up { color: color-mix(in srgb, var(--v-status-concluido) 85%, var(--v-ink)); }
+.evo-delta.is-down { color: var(--v-status-atrasado); }
+.evo-delta.is-same { color: var(--v-muted); }
+.evo-total { margin: .9rem 0 0; font-size: .875rem; }

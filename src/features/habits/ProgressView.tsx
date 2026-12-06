@@ -1,18 +1,15 @@
 import { useMemo, useState } from 'react'
+import { ChevronLeft, ChevronRight } from 'lucide-react'
 import type { Habit, HabitFrequency, HabitLog } from '@/domain/entities'
-import { completion, doneDates, frequencyOf, monthStartOf, streakOf, weekStartOf } from '@/domain/habits'
+import { deltaLabel, PERIOD_UNITS, periodLabel, PREVIOUS_LABEL, rangeOf, shiftPeriod, THIS_LABEL, type PeriodRange, type PeriodUnit } from '@/domain/habit-periods'
+import { completion, doneDates, frequencyOf, streakOf, weekStartOf } from '@/domain/habits'
 import { addDaysISO, dayMonth } from '@/lib/format'
 import { PILLAR_KEYS, PILLARS, type PillarKey } from '@/domain/pillars'
 import { cn } from '@/lib/cn'
 import { pillarStyle } from '../calendar/shared'
 import { StatStrip } from '../common/StatStrip'
 
-type Period = 'semana' | 'mes' | 'ano'
-const PERIODS: { value: Period; label: string }[] = [
-  { value: 'semana', label: 'Esta semana' },
-  { value: 'mes', label: 'Este mês' },
-  { value: 'ano', label: 'Este ano' },
-]
+type Compare = 'anterior' | 'escolher' | 'nenhum'
 const FREQS: { value: HabitFrequency | 'todos'; label: string }[] = [
   { value: 'todos', label: 'Todos' },
   { value: 'diario', label: 'Diários' },
@@ -21,24 +18,47 @@ const FREQS: { value: HabitFrequency | 'todos'; label: string }[] = [
 ]
 const pct = (d: number, e: number) => (e ? Math.round((d / e) * 100) : null)
 
-/** Evolução: quanto de cada hábito foi feito, sequências e a tendência semana a semana. */
+/**
+ * Evolução: quanto de cada hábito foi feito, sequências e a tendência semana a semana.
+ * Anda no tempo (‹ ›) em dias, semanas, meses e anos e compara com o período anterior ou com outro à escolha.
+ */
 export function ProgressView({ habits, logs, today }: { habits: Habit[]; logs: HabitLog[]; today: string }) {
-  const [period, setPeriod] = useState<Period>('mes')
+  const [unit, setUnit] = useState<PeriodUnit>('mes')
+  const [anchor, setAnchor] = useState(today)
+  const [compare, setCompare] = useState<Compare>('anterior')
+  const [other, setOther] = useState(() => shiftPeriod('mes', today, -1))
   const [freq, setFreq] = useState<HabitFrequency | 'todos'>('todos')
   const list = habits.filter((h) => freq === 'todos' || frequencyOf(h) === freq)
-  const from = period === 'semana' ? weekStartOf(today) : period === 'mes' ? monthStartOf(today) : `${today.slice(0, 4)}-01-01`
+  const range = rangeOf(unit, anchor)
+  const isCurrent = range.from <= today && today <= range.to
+  const canNext = shiftPeriod(unit, anchor, 1) <= today
+  const prevAnchor = compare === 'anterior' ? shiftPeriod(unit, anchor, -1) : compare === 'escolher' ? other : null
+  const prevRange = prevAnchor ? rangeOf(unit, prevAnchor) : null
+  const nowName = isCurrent ? THIS_LABEL[unit] : periodLabel(unit, anchor)
+  const prevName = !prevAnchor ? '' : compare === 'anterior' && isCurrent ? PREVIOUS_LABEL[unit] : periodLabel(unit, prevAnchor)
+  const changeUnit = (u: PeriodUnit) => {
+    setUnit(u)
+    setOther(shiftPeriod(u, anchor, -1))
+  }
 
-  const stats = useMemo(
-    () =>
-      list.map((h) => {
-        const d = doneDates(logs, h.id)
-        // não conta dias antes de o hábito existir
-        const start = h.createdAt && h.createdAt.slice(0, 10) > from ? h.createdAt.slice(0, 10) : from
-        const c = completion(h, d, start, today, today)
-        return { h, ...c, pct: pct(c.done, c.expected), streak: streakOf(h, d, today) }
-      }),
-    [list, logs, from, today],
+  const calc = useMemo(
+    () => (r: PeriodRange) =>
+      new Map(
+        list.map((h) => {
+          // não conta dias antes de o hábito existir
+          const created = h.createdAt?.slice(0, 10)
+          const start = created && created > r.from ? created : r.from
+          const c = completion(h, doneDates(logs, h.id), start, r.to, today)
+          return [h.id, { ...c, pct: pct(c.done, c.expected) }]
+        }),
+      ),
+    [list, logs, today],
   )
+  const cur = useMemo(() => calc(range), [calc, range.from, range.to]) // eslint-disable-line react-hooks/exhaustive-deps
+  const prev = useMemo(() => (prevRange ? calc(prevRange) : null), [calc, prevRange?.from, prevRange?.to]) // eslint-disable-line react-hooks/exhaustive-deps
+  const stats = useMemo(() => list.map((h) => ({ h, ...cur.get(h.id)!, before: prev?.get(h.id) ?? null, streak: streakOf(h, doneDates(logs, h.id), today) })), [list, cur, prev, logs, today])
+  const sumOf = (m: Map<string, { done: number; expected: number }> | null) => (m ? [...m.values()].reduce((s, x) => ({ done: s.done + x.done, expected: s.expected + x.expected }), { done: 0, expected: 0 }) : null)
+  const totalBefore = sumOf(prev)
   const total = stats.reduce((s, x) => ({ done: s.done + x.done, expected: s.expected + x.expected }), { done: 0, expected: 0 })
   const ranked = stats.filter((s) => s.pct != null && s.expected >= 2).sort((a, b) => b.pct! - a.pct!)
   const best = ranked[0]
@@ -47,7 +67,7 @@ export function ProgressView({ habits, logs, today }: { habits: Habit[]; logs: H
 
   const weeks = useMemo(() => {
     const out: { label: string; value: number | null; tip: string; parts: { pillar: PillarKey | null; pct: number }[] }[] = []
-    const thisWeek = weekStartOf(today)
+    const thisWeek = weekStartOf(range.to < today ? range.to : today)
     for (let i = 7; i >= 0; i--) {
       const ws = addDaysISO(thisWeek, -7 * i)
       const we = addDaysISO(ws, 6)
@@ -73,19 +93,49 @@ export function ProgressView({ habits, logs, today }: { habits: Habit[]; logs: H
       out.push({ label, value: v, parts, tip: `Semana de ${label}: ${v == null ? 'sem hábitos' : `${v}% (${d} de ${e})`}` })
     }
     return out
-  }, [list, logs, today])
+  }, [list, logs, today, range.to])
 
   if (!habits.length) return <p className="m-0 text-sm text-muted">Crie hábitos para acompanhar a evolução aqui.</p>
 
   return (
     <div className="flex flex-col gap-5">
-      <div className="flex flex-wrap items-center gap-1.5">
-        {PERIODS.map((p) => (
-          <button key={p.value} type="button" className="chip" aria-pressed={period === p.value} onClick={() => setPeriod(p.value)}>
-            {p.label}
+      <div className="evo-bar">
+        <div className="flex flex-wrap gap-1.5" role="group" aria-label="Tamanho do período">
+          {PERIOD_UNITS.map((u) => (
+            <button key={u.value} type="button" className="chip" aria-pressed={unit === u.value} onClick={() => changeUnit(u.value)}>
+              {u.label}
+            </button>
+          ))}
+        </div>
+        <div className="evo-nav">
+          <button type="button" className="icon-btn" onClick={() => setAnchor(shiftPeriod(unit, anchor, -1))} aria-label="Período anterior">
+            <ChevronLeft className="h-5 w-5" />
           </button>
-        ))}
-        <span className="w-3" />
+          <b aria-live="polite">{periodLabel(unit, anchor)}</b>
+          <button type="button" className="icon-btn" onClick={() => setAnchor(shiftPeriod(unit, anchor, 1))} disabled={!canNext} aria-label="Próximo período">
+            <ChevronRight className="h-5 w-5" />
+          </button>
+          {!isCurrent && (
+            <button type="button" className="btn btn-secondary btn-sm" onClick={() => setAnchor(today)}>
+              Voltar para hoje
+            </button>
+          )}
+        </div>
+        <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Comparar com">
+          <span className="text-xs font-semibold text-muted">Comparar com</span>
+          <button type="button" className="chip" aria-pressed={compare === 'anterior'} onClick={() => setCompare('anterior')}>
+            {isCurrent ? PREVIOUS_LABEL[unit].replace(/^o |^a /, '') : 'o anterior'}
+          </button>
+          <button type="button" className="chip" aria-pressed={compare === 'escolher'} onClick={() => setCompare('escolher')}>
+            escolher…
+          </button>
+          <button type="button" className="chip" aria-pressed={compare === 'nenhum'} onClick={() => setCompare('nenhum')}>
+            não comparar
+          </button>
+          {compare === 'escolher' && <OtherPicker unit={unit} value={other} today={today} onChange={setOther} />}
+        </div>
+      </div>
+      <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Quais hábitos">
         {FREQS.map((f) => (
           <button key={f.value} type="button" className="chip" aria-pressed={freq === f.value} onClick={() => setFreq(f.value)}>
             {f.label}
@@ -108,20 +158,59 @@ export function ProgressView({ habits, logs, today }: { habits: Habit[]; logs: H
           <header className="card-head">
             <h2 className="card-title">Cada hábito no período</h2>
           </header>
-          <div className="flex flex-col gap-2">
-            {stats.map((s) => (
-              <div key={s.h.id} className="grid grid-cols-[minmax(0,10rem)_minmax(0,1fr)_3rem] items-center gap-3" style={pillarStyle(s.h.pillar)}>
-                <span className="flex min-w-0 items-center gap-1.5 text-sm font-semibold">
-                  <i className="legend-dot shrink-0" />
-                  <span className="truncate">{s.h.name}</span>
-                </span>
-                <span className="h-bar is-wide" role="img" aria-label={`${s.done} de ${s.expected}`}>
-                  <i style={{ width: `${s.pct ?? 0}%` }} />
-                </span>
-                <b className="text-right text-sm tabular-nums">{s.pct == null ? '—' : `${s.pct}%`}</b>
-              </div>
-            ))}
+          {prev && (
+            <div className="evo-legend">
+              <span>
+                <i className="is-now" /> {nowName}
+              </span>
+              <span>
+                <i className="is-before" /> {prevName}
+              </span>
+            </div>
+          )}
+          <div className="evo-rows">
+            {stats.map((s) => {
+              const d = s.before && s.before.expected > 0 ? deltaLabel(s.done, s.before.done) : null
+              return (
+                <div key={s.h.id} className="evo-row" style={pillarStyle(s.h.pillar)}>
+                  <span className="flex min-w-0 items-center gap-1.5 text-sm font-semibold">
+                    <i className="legend-dot shrink-0" />
+                    <span className="truncate">{s.h.name}</span>
+                  </span>
+                  <span className="evo-bars">
+                    <span className="h-bar is-wide" role="img" aria-label={`${nowName}: ${s.done} de ${s.expected}`}>
+                      <i style={{ width: `${s.pct ?? 0}%` }} />
+                    </span>
+                    {s.before && (
+                      <span className="h-bar is-wide is-before" role="img" aria-label={`${prevName}: ${s.before.done} de ${s.before.expected}`}>
+                        <i style={{ width: `${s.before.pct ?? 0}%` }} />
+                      </span>
+                    )}
+                  </span>
+                  <span className="evo-num">
+                    <b>{s.pct == null ? '—' : `${s.pct}%`}</b>
+                    {d && (
+                      <small className={cn('evo-delta', `is-${d.dir}`)} title={`${s.done} agora × ${s.before!.done} em ${prevName}`}>
+                        {d.text}
+                      </small>
+                    )}
+                  </span>
+                </div>
+              )
+            })}
           </div>
+          {total.expected > 0 && (
+            <p className="evo-total">
+              <b>No total: {pct(total.done, total.expected)}%</b> {nowName}
+              {totalBefore && totalBefore.expected > 0 && (
+                <>
+                  {' '}
+                  × {pct(totalBefore.done, totalBefore.expected)}% em {prevName}.{' '}
+                  <TotalDelta now={pct(total.done, total.expected)!} before={pct(totalBefore.done, totalBefore.expected)!} />
+                </>
+              )}
+            </p>
+          )}
         </section>
         <section className="card min-w-0">
           <header className="card-head">
@@ -161,6 +250,30 @@ export function ProgressView({ habits, logs, today }: { habits: Habit[]; logs: H
   )
 }
 
+function TotalDelta({ now, before }: { now: number; before: number }) {
+  const d = now - before
+  if (d === 0) return <span className="evo-delta is-same">igual</span>
+  return <span className={cn('evo-delta', d > 0 ? 'is-up' : 'is-down')}>{d > 0 ? `+${d}` : `−${-d}`} {Math.abs(d) === 1 ? 'ponto' : 'pontos'} {d > 0 ? '▲' : '▼'}</span>
+}
+
+/** Escolher com qual período comparar: um dia, uma semana (qualquer dia dela), um mês ou um ano. */
+function OtherPicker({ unit, value, today, onChange }: { unit: PeriodUnit; value: string; today: string; onChange: (iso: string) => void }) {
+  if (unit === 'ano') {
+    const y = Number(today.slice(0, 4))
+    return (
+      <select className="input input-sm w-auto" aria-label="Ano para comparar" value={value.slice(0, 4)} onChange={(e) => onChange(`${e.target.value}-01-01`)}>
+        {Array.from({ length: 6 }, (_, i) => y - i).map((n) => (
+          <option key={n} value={n}>
+            {n}
+          </option>
+        ))}
+      </select>
+    )
+  }
+  if (unit === 'mes')
+    return <input type="month" className="input input-sm w-auto" aria-label="Mês para comparar" max={today.slice(0, 7)} value={value.slice(0, 7)} onChange={(e) => e.target.value && onChange(`${e.target.value}-01`)} />
+  return <input type="date" className="input input-sm w-auto" aria-label={unit === 'dia' ? 'Dia para comparar' : 'Um dia da semana para comparar'} max={today} value={value} onChange={(e) => e.target.value && onChange(e.target.value)} />
+}
 
 function legendOf(habits: Habit[]): (PillarKey | null)[] {
   const used = new Set(habits.map((h) => h.pillar ?? null))
