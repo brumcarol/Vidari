@@ -15,6 +15,7 @@ import { HabitDialog } from './HabitDialog'
 import { ProgressView } from './ProgressView'
 import { DayHabits, MonthHabits, WeekHabits } from './views'
 import { BalanceHabits, CardsHabits, ChainHabits, HeatmapHabits, TableHabits, YearHabits } from './views-more'
+import { usePeek } from '../item/peek'
 
 const IDS = ['day', 'week', 'month', 'progress', 'heatmap', 'chain', 'year', 'balance', 'table', 'cards'] as const
 type HView = (typeof IDS)[number] | AnyView
@@ -35,6 +36,7 @@ export function HabitsPage() {
   const view: HView = picked && views.enabled.includes(picked) ? picked : (views.enabled[0] ?? 'day')
   const [date, setDate] = useState(today)
   const [editing, setEditing] = useState<Habit | null>(null)
+  const peek = usePeek((s) => s.open)
   const [creating, setCreating] = useState(false)
   const [showArchived, setShowArchived] = useState(false)
 
@@ -46,7 +48,7 @@ export function HabitsPage() {
     const log = logs.find((l) => l.habitId === h.id && l.date === iso)
     toggle(h.id, iso, log?.id ?? null, done)
   }
-  const props = { habits, logs, today, date, onDate: setDate, onToggle, onEdit: setEditing, onNew: () => setCreating(true) }
+  const props = { habits, logs, today, date, onDate: setDate, onToggle, onEdit: (h: Habit) => peek({ tipo: 'habito', id: h.id, data: date }), onNew: () => setCreating(true) }
   const habitsData = useMemo(() => onlyHabits(all.filter((h) => !h.archived), logs), [all, logs])
 
   return (

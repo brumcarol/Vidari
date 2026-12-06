@@ -34,11 +34,15 @@ import { EventDialog, type EventDraft } from './EventDialog'
 import { ItemDialog, type ItemTarget } from './ItemDialog'
 import { MonthView } from './MonthView'
 import { WeekView } from './WeekView'
+import { MonthListView } from './MonthListView'
+import { WeekHoursView } from './WeekHoursView'
+import { usePeek } from '../item/peek'
+import { FolgaMenu } from './Folga'
 
-const IDS = ['month', 'week', 'day', 'timeline', 'agenda', 'year', 'moonwheel', 'countdown', 'list', 'table'] as const
+const IDS = ['month', 'week', 'day', 'monthlist', 'weekhours', 'timeline', 'agenda', 'year', 'moonwheel', 'countdown', 'list', 'table'] as const
 type OwnView = (typeof IDS)[number]
 type CalView = OwnView | AnyView
-const OWN_URL = { mes: 'month', semana: 'week', dia: 'day', linha: 'timeline', agenda: 'agenda', ano: 'year', roda: 'moonwheel', contagem: 'countdown', lista: 'list', tabela: 'table' } as const
+const OWN_URL = { mes: 'month', semana: 'week', dia: 'day', 'lista-do-mes': 'monthlist', 'semana-em-horas': 'weekhours', linha: 'timeline', agenda: 'agenda', ano: 'year', roda: 'moonwheel', contagem: 'countdown', lista: 'list', tabela: 'table' } as const
 // as visualizações de outras páginas usam o próprio nome no endereço
 const URL_VIEW = { ...Object.fromEntries(ALL_VIEW_IDS.map((id) => [id, id])), ...OWN_URL } as Record<string, CalView>
 const VIEW_URL = Object.fromEntries(Object.entries(URL_VIEW).map(([k, v]) => [v, k])) as Record<CalView, string>
@@ -86,6 +90,7 @@ export function CalendarPage() {
   const [taskDraft, setTaskDraft] = useState<TaskDraft | null>(null)
   const [routineDraft, setRoutineDraft] = useState<RoutineDraft | null>(null)
   const [editingBlock, setEditingBlock] = useState<RoutineBlock | null>(null)
+  const peekOpen = usePeek((s) => s.open)
   const [minisOpen, setMinisOpen] = useState(false)
   const toggleRoutine = useToggleRoutine()
   const minisData = useCollection('mini_routines').data
@@ -96,7 +101,7 @@ export function CalendarPage() {
     const leaves = b.steps?.length ? leafKeys(stepTree(b.steps, minisData ?? [])) : []
     toggleRoutine(b.id, iso, log?.id ?? null, done, leaves.length ? (done ? leaves : []) : undefined)
   }
-  const newDate = view === 'month' && date.slice(0, 7) !== today.slice(0, 7) ? `${date.slice(0, 7)}-01` : date
+  const newDate = (view === 'month' || view === 'monthlist') && date.slice(0, 7) !== today.slice(0, 7) ? `${date.slice(0, 7)}-01` : date
   const [openDay, setOpenDay] = useState<string | null>(null)
   const [moonAt, setMoonAt] = useState<Date | null>(null)
   const [draft, setDraft] = useState<EventDraft | null>(null)
@@ -136,6 +141,7 @@ export function CalendarPage() {
           <ViewTabs label="Visão do calendário" options={OPTIONS} enabled={views.enabled} value={view} onChange={(v) => go({ view: v })} />
           <div className="ml-auto flex flex-wrap items-center gap-2">
             <ViewsMenu pageLabel="Calendário" options={OPTIONS} enabled={views.enabled} onToggle={views.toggle} />
+            <FolgaMenu />
             <Button size="sm" variant="secondary" onClick={() => setMinisOpen(true)}>
               <ListChecks /> Mini rotinas
             </Button>
@@ -163,6 +169,8 @@ export function CalendarPage() {
             onOpenItem={openItem}
           />
         )}
+        {view === 'monthlist' && <MonthListView data={data} date={date} today={today} onDate={(d) => go({ date: d })} onOpenDay={setOpenDay} onToggle={toggle} onOpenItem={openItem} />}
+        {view === 'weekhours' && <WeekHoursView data={data} date={date} today={today} dayStart={dayStart} dayEnd={dayEnd} onDate={(d) => go({ date: d })} onOpenDay={setOpenDay} onToggle={toggle} onOpenItem={openItem} />}
         {view === 'timeline' && <TimelineView itemsOn={itemsOn} date={date} today={today} onDate={(d) => go({ date: d })} onOpenItem={openItem} onOpenDay={setOpenDay} />}
         {view === 'agenda' && <AgendaView data={data} itemsOn={itemsOn} today={today} onToggle={toggle} onOpenItem={openItem} onOpenDay={setOpenDay} onOpenMoon={setMoonAt} />}
         {view === 'year' && (
@@ -197,9 +205,9 @@ export function CalendarPage() {
           <>
             <h2 className="m-0 font-display text-2xl font-semibold">Rotina</h2>
             {view === 'list' ? (
-              <RoutineListView blocks={routineBlocks} logs={data.routineLogs} today={today} onToggle={onToggleBlock} onEdit={setEditingBlock} />
+              <RoutineListView blocks={routineBlocks} logs={data.routineLogs} today={today} onToggle={onToggleBlock} onEdit={(b) => peekOpen({ tipo: 'atividade', id: b.id, data: date })} />
             ) : (
-              <RoutineTableView blocks={routineBlocks} logs={data.routineLogs} today={today} onToggle={onToggleBlock} onEdit={setEditingBlock} />
+              <RoutineTableView blocks={routineBlocks} logs={data.routineLogs} today={today} onToggle={onToggleBlock} onEdit={(b) => peekOpen({ tipo: 'atividade', id: b.id, data: date })} />
             )}
           </>
         )}

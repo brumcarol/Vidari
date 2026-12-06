@@ -157,7 +157,7 @@ export function InspirationsPage() {
                 <div className="flex flex-wrap items-center gap-2">
                   <h2 className="inspo-title m-0">{current.name}</h2>
                   <FavButton item={current} />
-                  <button type="button" className="icon-btn" aria-label={`Editar ${current.name}`} onClick={() => edit(current)}>
+                  <button type="button" className="icon-btn pencil-btn" aria-label={`Editar ${current.name}`} onClick={() => edit(current)}>
                     <Pencil className="h-4 w-4" />
                   </button>
                   <Button size="sm" variant="secondary" className="ml-auto" onClick={() => openNew({ parentId: current.id })}>
@@ -274,7 +274,7 @@ function InspoList({ items, all, pathOf, onName, onEdit, enter }: { items: Inspi
           {!enter && <SmallBubbles item={i} />}
           <FavButton item={i} />
           {!enter && (
-            <button type="button" className="icon-btn icon-btn-sm" aria-label={`Editar ${i.name}`} onClick={() => onEdit(i)}>
+            <button type="button" className="icon-btn pencil-btn" aria-label={`Editar ${i.name}`} onClick={() => onEdit(i)}>
               <Pencil className="h-3.5 w-3.5" />
             </button>
           )}

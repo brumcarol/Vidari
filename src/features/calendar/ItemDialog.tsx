@@ -1,5 +1,6 @@
 import { useEffect, useMemo } from 'react'
-import { useNavigate } from '@tanstack/react-router'
+import { usePeek } from '../item/peek'
+import type { ItemKind } from '../item/ItemRoute'
 import type { CalendarItemKind } from '@/domain/calendar'
 import { useCalendarData } from '@/domain/calendar-hooks'
 import { useCollection } from '@/data/hooks'
@@ -13,14 +14,14 @@ export type ItemTarget = { kind: CalendarItemKind; id: string; date: string }
 export const ITEM_SLUG: Record<CalendarItemKind, string> = { event: 'compromisso', task: 'tarefa', routine: 'atividade', habit: 'habito' }
 
 /**
- * Antes era a janelinha do item; agora tocar num item do Calendário (compromisso, tarefa, rotina ou hábito)
- * abre a página completa dele em /ver/<tipo>/<id>?data=<dia>. Quem chamava continua igual.
+ * Tocar num item do Calendário (compromisso, tarefa, rotina ou hábito) abre a paginazinha dele;
+ * dentro dela, “Abrir página ›” leva para /ver/<tipo>/<id>?data=<dia>. Quem chamava continua igual.
  */
 export function ItemDialog({ target, onClose }: { target: ItemTarget | null; onClose: () => void; onOpenDay?: (date: string) => void }) {
-  const navigate = useNavigate()
+  const open = usePeek((s) => s.open)
   useEffect(() => {
     if (!target) return
-    navigate({ to: '/ver/$tipo/$id', params: { tipo: ITEM_SLUG[target.kind], id: target.id }, search: { data: target.date } } as never)
+    open({ tipo: ITEM_SLUG[target.kind] as ItemKind, id: target.id, data: target.date })
     onClose()
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [target])

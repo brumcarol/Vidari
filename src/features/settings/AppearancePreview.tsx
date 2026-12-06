@@ -54,7 +54,7 @@ export function AppearancePreview({ tokens }: { tokens: TokenValues }) {
             <div className="text-[0.75rem] font-semibold text-ornament">Prévia</div>
             <div className="font-display text-[1.75rem] font-semibold leading-none">Bom dia</div>
           </div>
-          <Card title="Pendências" action={{ label: 'Abrir', to: '/configuracoes' }}>
+          <Card title="Pendências" action={{ label: 'Abrir', to: '/sistema' }}>
             <ItemRow pillar="saude">
               <Checkbox checked={false} onChange={() => undefined} label="Exemplo" />
               <span className="item-title">Marcar exame</span>

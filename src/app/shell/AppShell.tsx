@@ -10,6 +10,7 @@ import { SaveStatus } from './SaveStatus'
 import { Toaster } from '@/design-system/components/Toaster'
 import { PageKeyContext } from '@/design-system/icons/OrnamentView'
 import { MusicDock } from '@/features/music/MusicDock'
+import { PeekDialog } from '@/features/item/PeekDialog'
 import { QuickCapture } from '@/features/inbox/QuickCapture'
 import { PageFabs } from '@/features/dashboard/PageFabs'
 
@@ -59,6 +60,7 @@ export function AppShell() {
       {/* botões flutuantes em todas as páginas: captura rápida embaixo, música logo acima, os das páginas por cima (ou do lado esquerdo) */}
       <QuickCapture />
       <MusicDock />
+      <PeekDialog />
       <PageFabs />
       <Toaster />
     </div>

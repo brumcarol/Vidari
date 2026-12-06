@@ -345,6 +345,14 @@ Prévia aprovada: https://claude.ai/artifact/AFiKys3f7mXatiYcrmUHpQ (com os ajus
 - Lápis dos cartões bem menor.
 - Menu: a página aberta não fica mais branca quando o mouse está em cima dela (o destaque de passar o mouse não vale para a página ativa).
 
+## Sistema, paginazinha e Calendário (Parte 2, primeira entrega) ✔ (prévia: https://claude.ai/artifact/YJTjyXy6MqYhuEDiJj3TLX)
+- Página **Sistema** no menu, com 4 abas: Aparência, Configurações (Idioma e região, Dados e conta, Lixeira, Sobre), Guia e Ajuda. Configurações, Guia e Ajuda saíram do menu; os endereços antigos levam para a aba certa.
+- Menu lateral sem a barra de rolagem.
+- **Paginazinha**: tocar numa coisa (tarefa, atividade, hábito, compromisso, meta, projeto, música, filme, série, livro, hobby…) abre um resumo por cima da página; “Abrir página ›” leva para a página completa. No celular, sobe de baixo.
+- **A ordem vale nos dois lados**: segurar e arrastar pelo ⋮⋮ (ou setas ↑ ↓ no teclado) muda a ordem dos hábitos, das pendências e da rotina, tanto na página quanto no bloco da página principal. As pendências seguem o prazo, a prioridade e o horário; a rotina segue o horário. O arrastar muda a ordem entre as que têm esses iguais.
+- Lápis de editar bem pequeno (20 px) nos lugares com lápis solto. As favoritas de Música e o “me lembra” das avaliações também abrem a paginazinha.
+- Calendário: compromisso em cartão cheio, atividade leve; **folgas** (dias fixos da semana no botão “Folgas” e “Marcar folga” em um dia), sem esconder nada; visualizações novas **Lista do mês** e **Semana em horas**.
+
 ## Revisão geral · Parte 1 (visual geral) ✔ (prévias: https://claude.ai/artifact/EpAXcB1GAwoa7VdXvsVUq3 e https://claude.ai/artifact/JC2A3AJMh4kgbNJA7LcTHn)
 - Paletas novas: Lavanda e ameixa (a principal), Sálvia e floresta, Noite de vinho (escura), Linho e vinho, Cacau, Névoa e rosa.
 - Sem dourado nem amarelo: as paletas usam a cor forte nos detalhes; principais douradas viraram marrom (Areia e cacau, Vinho, Vinho profundo, Musgo); Saúde passou a azul-petróleo; prioridade Média em terracota. O dourado ficou só nas luas.

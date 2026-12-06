@@ -3,9 +3,11 @@ import type { TaskArea, Task } from '@/domain/entities'
 import { Card, Checkbox, EmptyState, ItemRow, Segmented, StatusBadge } from '@/design-system/components'
 import type { OrnamentName } from '@/design-system/icons/ornaments'
 import { effectiveStatus, STATUSES } from '@/domain/statuses'
-import { sortTasksForDisplay, useTasks, useToggleTask } from '@/domain/hooks'
+import { sortTasksForDisplay, TASK_ORDER_OUTSIDE, taskOrderGroup, useTasks, useToggleTask } from '@/domain/hooks'
 import { addDaysISO, formatShortDate, todayISO, toISODateInTZ, weekdayOfISO } from '@/lib/format'
 import { ItemDialog, type ItemTarget } from '@/features/calendar/ItemDialog'
+import { DragHandle, useDragReorder } from '@/features/common/Reorder'
+import { cn } from '@/lib/cn'
 
 export type TaskFilter = 'todas' | 'hoje' | 'semana' | 'mes' | 'atrasadas'
 export const TASK_FILTERS: { value: TaskFilter; label: string }[] = [
@@ -58,6 +60,7 @@ export function TaskListWidget({ title, icon, areas, to, empty, ornament, withFi
   const all = sortTasksForDisplay(withFilters ? filterTasks(base, filter, today) : base, today)
   // tudo aparece no bloco; ele rola por dentro quando não cabe
   const list = all
+  const reorder = useDragReorder('tasks', list, { groupOf: (t) => taskOrderGroup(t, today), outside: TASK_ORDER_OUTSIDE })
 
   return (
     <Card
@@ -79,11 +82,13 @@ export function TaskListWidget({ title, icon, areas, to, empty, ornament, withFi
       ) : (
         <>
           {top}
+          <div className="contents" {...reorder.listProps}>
           {list.map((t) => {
             const status = effectiveStatus(t, today)
             const done = t.status === 'concluido'
             return (
-              <ItemRow key={t.id} pillar={t.pillar} done={done} className="is-tinted">
+              <ItemRow key={t.id} pillar={t.pillar} done={done} className={cn('is-tinted', reorder.rowProps(t.id).className)} reorderId={t.id}>
+                <DragHandle {...reorder.handleProps(t.id, t.title)} />
                 <Checkbox checked={done} onChange={(v) => toggle(t, v)} label={`Concluir: ${t.title}`} />
                 <span className="item-title min-w-0">
                   <button type="button" className="item-open" onClick={() => setTarget({ kind: 'task', id: t.id, date: t.dueDate && t.dueDate >= today ? t.dueDate : today })}>
@@ -95,6 +100,7 @@ export function TaskListWidget({ title, icon, areas, to, empty, ornament, withFi
               </ItemRow>
             )
           })}
+          </div>
         </>
       )}
       <ItemDialog target={target} onClose={() => setTarget(null)} />

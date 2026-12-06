@@ -1,4 +1,3 @@
-import { useNavigate } from '@tanstack/react-router'
 import { useMemo, useState } from 'react'
 import { Minus, Plus } from 'lucide-react'
 import { pageByKey } from '@/config/navigation'
@@ -20,6 +19,7 @@ import { GoalDialog } from './GoalDialog'
 import { ProjectDialog } from './ProjectDialog'
 import { useGoals } from './useGoals'
 import { GoalFlags, NextCheckpoint } from './GoalFlags'
+import { usePeek } from '../item/peek'
 
 const IDS = ['pillars', 'cards', 'timeline', 'table'] as const
 type GView = (typeof IDS)[number] | AnyView
@@ -76,8 +76,8 @@ export function GoalsPage() {
   const activeProjects = projects.filter(isActive)
   const avg = activeGoals.length + activeProjects.length ? Math.round([...activeGoals.map((g) => goalProgress(g, src, today).pct), ...activeProjects.map((p) => projectProgress(p, src.tasks, today).pct)].reduce((a, b) => a + b, 0) / (activeGoals.length + activeProjects.length)) : 0
   const lateSteps = activeProjects.reduce((n, p) => n + projectProgress(p, src.tasks, today).late, 0)
-  const navigate = useNavigate()
-  const open = (e: Entry) => navigate({ to: '/ver/$tipo/$id', params: { tipo: e.kind === 'meta' ? 'meta' : 'projeto', id: e.kind === 'meta' ? e.goal.id : e.project.id } } as never)
+  const peek = usePeek((s) => s.open)
+  const open = (e: Entry) => peek({ tipo: e.kind === 'meta' ? 'meta' : 'projeto', id: e.kind === 'meta' ? e.goal.id : e.project.id })
 
   return (
     <>

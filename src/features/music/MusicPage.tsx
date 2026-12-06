@@ -73,7 +73,7 @@ function Summary({ counts, onTab }: { counts: Record<Exclude<MusicTab, 'resumo'>
   const tracks = useTracks()
   const albums = useAlbums()
   const genreNames = useGenreNames()
-  const [openTrack, setOpenTrack] = useState<MusicTrack | null>(null)
+  const open = useOpenItem()
   const items = [...tracks, ...albums]
   const genreCount = new Map<string, { name: string; n: number }>()
   for (const x of items) for (const g of genreNames(x.genreIds)) genreCount.set(g.id, { name: g.name, n: (genreCount.get(g.id)?.n ?? 0) + 1 })
@@ -117,11 +117,10 @@ function Summary({ counts, onTab }: { counts: Record<Exclude<MusicTab, 'resumo'>
         </section>
         <section className="card flex flex-col gap-2" aria-label="Favoritas">
           <span className="lab">Favoritas</span>
-          {favs.length === 0 ? <p className="m-0 text-sm text-muted">Marque ★ nas músicas que você mais ama.</p> : <TrackList tracks={favs} onOpen={setOpenTrack} />}
+          {favs.length === 0 ? <p className="m-0 text-sm text-muted">Marque ★ nas músicas que você mais ama.</p> : <TrackList tracks={favs} onOpen={(t) => open('musica', t.id)} />}
         </section>
         <p className="m-0 text-xs text-muted">A música que lembra um gênero, a playlist de um livro e o “me lembra” das avaliações apontam para cá.</p>
       </div>
-      <TrackDialog track={openTrack} open={!!openTrack} onOpenChange={(o) => !o && setOpenTrack(null)} />
     </div>
   )
 }

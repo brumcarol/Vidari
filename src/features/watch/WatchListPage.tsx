@@ -20,6 +20,7 @@ import { FilterSelect, Poster, Stars, GenreFilter, genreFilterId, NO_GENRE, type
 import { StatusTag } from './StatusTag'
 import { TitleDialog } from './TitleDialog'
 import { TitlePage } from './TitlePage'
+import { usePeek } from '../item/peek'
 
 type Show = 'todos' | 'quero' | 'assistindo' | 'finalizado'
 const IDS = ['posters', 'table', 'kanban', 'gallery'] as const
@@ -57,7 +58,8 @@ export function WatchListPage({ kind }: { kind: TitleKind }) {
   const view: WView = picked && views.enabled.includes(picked) ? picked : (views.enabled[0] ?? 'posters')
 
   const go = (s: WatchSearch) => void navigate({ to: page.path, search: s })
-  const openTitle = (t: Title) => go({ t: t.id })
+  const peek = usePeek((s) => s.open)
+  const openTitle = (t: Title) => peek({ tipo: 'titulo', id: t.id })
 
   if (search.t) {
     const t = all.find((x) => x.id === search.t)

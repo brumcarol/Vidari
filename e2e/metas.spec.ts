@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test'
+import { openFullPage } from './peek'
 
 test('Metas e projetos: meta que conta sozinha, meta manual, projeto com etapas e visualizações', async ({ page }) => {
   // um hábito feito hoje
@@ -51,6 +52,7 @@ test('Metas e projetos: meta que conta sozinha, meta manual, projeto com etapas 
   await expect(proj.getByText('0 de 0 etapas')).toBeVisible()
   // tocar no projeto abre a página dele; Editar abre a janela com as etapas
   await proj.getByRole('button', { name: 'Planejar a viagem' }).click()
+  await openFullPage(page)
   await expect(page.getByRole('heading', { level: 1, name: 'Planejar a viagem' })).toBeVisible()
   await page.getByRole('button', { name: 'Editar', exact: true }).click()
   dialog = page.getByRole('dialog')

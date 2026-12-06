@@ -184,7 +184,7 @@ export function InboxPage() {
                           <button type="button" className="icon-btn" onClick={() => resolve([t])} aria-label={`Marcar como resolvido: ${t.title}`} title="Resolvido">
                             <Check className="h-4 w-4" />
                           </button>
-                          <button type="button" className="icon-btn" onClick={() => setEditing(t)} aria-label={`Editar: ${t.title}`} title="Editar">
+                          <button type="button" className="icon-btn pencil-btn" onClick={() => setEditing(t)} aria-label={`Editar: ${t.title}`} title="Editar">
                             <Pencil className="h-4 w-4" />
                           </button>
                           <button type="button" className="icon-btn" onClick={() => remove([t])} aria-label={`Excluir: ${t.title}`} title="Excluir">

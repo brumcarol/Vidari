@@ -5,6 +5,8 @@ import { addDaysISO, formatTime, toISODateInTZ } from '@/lib/format'
 import { moonDay, principalPhasesBetween } from '@/lib/moon'
 import { capitalize, longDayFmt, MoonMark, noon } from './shared'
 import { DayList } from './DayList'
+import { FolgaMark, FolgaToggle } from './Folga'
+import { useFolga } from './useFolga'
 
 /**
  * Visão diária (lista por período): o dia em Manhã, Tarde, Noite e Sem horário, com os hábitos no fim.
@@ -33,6 +35,7 @@ export function DayView({
   onToggle: (item: CalendarItem, date: string, done: boolean) => void
   onOpenItem: (item: CalendarItem, date: string) => void
 }) {
+  const off = useFolga().on(date)
   const items = useMemo(() => calendarItemsOn(data, date, 'dia'), [data, date])
   const timed = useMemo(() => layoutDay(items), [items])
   const conflicts = useMemo(() => conflictsOf(timed), [timed])
@@ -76,6 +79,11 @@ export function DayView({
       </div>
 
       <ul className="day-tags" aria-label="Resumo do dia">
+        {off && (
+          <li>
+            <FolgaMark kind={off} />
+          </li>
+        )}
         <li className="day-tag">
           {doneCount} de {checkable.length} feitos
         </li>
@@ -86,6 +94,9 @@ export function DayView({
         )}
         <li className="day-tag is-free" title={free.map((f) => `${fromMinutes(f.from)}–${fromMinutes(f.to)}`).join(', ')}>
           livre {durationLabel(freeTotal)}
+        </li>
+        <li className="ml-auto">
+          <FolgaToggle date={date} />
         </li>
       </ul>
 

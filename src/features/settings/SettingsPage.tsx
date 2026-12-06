@@ -10,40 +10,66 @@ import { PageHeader } from '../common/PageHeader'
 import { AppearanceEditor } from './AppearanceEditor'
 import { canUseDemo, clearDemo, hasDemo, loadDemo } from './demo-data'
 import { TrashSection } from './TrashSection'
+import { BookMarked, MessageCircleQuestion, Palette, Settings } from 'lucide-react'
+import { GuideContent } from '../guide/GuidePage'
+import { HelpContent } from '../help/HelpPage'
 import { supabase } from '@/data/supabase-client'
 import { hasUnsavedChanges, resetWriteQueue } from '@/data/write-queue'
 
-export type SettingsSection = 'aparencia' | 'regiao' | 'dados' | 'lixeira' | 'sobre'
-const SECTIONS: { key: SettingsSection; label: string }[] = [
-  { key: 'aparencia', label: 'Aparência' },
+export type SystemTab = 'aparencia' | 'configuracoes' | 'guia' | 'ajuda'
+export type SettingsSection = 'regiao' | 'dados' | 'lixeira' | 'sobre'
+export const SYSTEM_TABS: { key: SystemTab; label: string; icon: typeof Palette }[] = [
+  { key: 'aparencia', label: 'Aparência', icon: Palette },
+  { key: 'configuracoes', label: 'Configurações', icon: Settings },
+  { key: 'guia', label: 'Guia', icon: BookMarked },
+  { key: 'ajuda', label: 'Ajuda', icon: MessageCircleQuestion },
+]
+export const SETTINGS_SECTIONS: { key: SettingsSection; label: string }[] = [
   { key: 'regiao', label: 'Idioma e região' },
   { key: 'dados', label: 'Dados e conta' },
   { key: 'lixeira', label: 'Lixeira' },
   { key: 'sobre', label: 'Sobre' },
 ]
+export type SystemSearch = { aba?: SystemTab; secao?: SettingsSection; pagina?: string }
 
+/** Sistema: Aparência, Configurações, Guia e Ajuda numa página só, em abas (nenhuma aparece no menu). */
 export function SettingsPage() {
-  const search = useSearch({ from: '/configuracoes' })
-  const navigate = useNavigate({ from: '/configuracoes' })
-  const section = search.secao ?? 'aparencia'
-  const page = pageByKey('configuracoes')!
+  const search = useSearch({ from: '/sistema' })
+  const navigate = useNavigate({ from: '/sistema' })
+  const tab: SystemTab = search.aba ?? (search.secao ? 'configuracoes' : 'aparencia')
+  const section = search.secao ?? 'regiao'
+  const page = pageByKey('sistema')!
 
   return (
     <>
       <PageHeader page={page} />
       <div className="mx-auto max-w-[1240px] px-4 pt-6 pb-48 tablet:px-8 tablet:pb-36">
-        <div className="segmented mb-6" role="tablist" aria-label="Seções">
-          {SECTIONS.map((s) => (
-            <button key={s.key} role="tab" aria-checked={section === s.key} onClick={() => void navigate({ search: { secao: s.key } })}>
-              {s.label}
+        <div className="system-tabs mb-5" role="tablist" aria-label="Partes do Sistema">
+          {SYSTEM_TABS.map((t) => (
+            <button key={t.key} type="button" role="tab" aria-selected={tab === t.key} onClick={() => void navigate({ search: { aba: t.key } })}>
+              <t.icon aria-hidden />
+              {t.label}
             </button>
           ))}
         </div>
-        {section === 'aparencia' && <AppearanceEditor initialPage={search.pagina ?? null} />}
-        {section === 'regiao' && <RegionSection />}
-        {section === 'dados' && <DataSection />}
-        {section === 'lixeira' && <TrashSection />}
-        {section === 'sobre' && <AboutSection />}
+        {tab === 'aparencia' && <AppearanceEditor initialPage={search.pagina ?? null} />}
+        {tab === 'configuracoes' && (
+          <>
+            <div className="system-subtabs mb-5" role="tablist" aria-label="Seções de Configurações">
+              {SETTINGS_SECTIONS.map((s) => (
+                <button key={s.key} type="button" role="tab" aria-selected={section === s.key} onClick={() => void navigate({ search: { aba: 'configuracoes', secao: s.key } })}>
+                  {s.label}
+                </button>
+              ))}
+            </div>
+            {section === 'regiao' && <RegionSection />}
+            {section === 'dados' && <DataSection />}
+            {section === 'lixeira' && <TrashSection />}
+            {section === 'sobre' && <AboutSection />}
+          </>
+        )}
+        {tab === 'guia' && <GuideContent />}
+        {tab === 'ajuda' && <HelpContent />}
       </div>
     </>
   )

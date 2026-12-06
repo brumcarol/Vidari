@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
+import { openFullPage } from './peek'
 
 async function newTrack(page: Page, title: string, artist: string, url?: string) {
   await page.getByRole('button', { name: 'Música', exact: true }).click()
@@ -68,6 +69,7 @@ test('Música: abas, músicas com gênero e clima, tocar, favoritar e filtrar', 
   await page.getByRole('button', { name: 'Pôr álbum' }).click()
   // tocar no álbum abre a página dele; Editar abre a janela
   await page.getByRole('list', { name: 'Álbuns' }).getByRole('button', { name: /Álbum \(exemplo\)/ }).click()
+  await openFullPage(page)
   await expect(page.getByRole('heading', { level: 1, name: 'Álbum (exemplo)' })).toBeVisible()
   await page.getByRole('button', { name: 'Editar', exact: true }).click()
   await page.getByRole('dialog').getByRole('button', { name: 'Música neste álbum' }).click()
@@ -110,6 +112,7 @@ test('Música: playlist com as músicas dela, na ordem escolhida', async ({ page
   const card = page.getByRole('list', { name: 'Playlists' }).getByRole('button', { name: /Para estudar \(exemplo\)/ })
   await expect(card).toContainText('2 músicas')
   await card.click()
+  await openFullPage(page)
   await expect(page.getByRole('heading', { level: 1, name: 'Para estudar (exemplo)' })).toBeVisible()
   await expect(page.getByRole('list', { name: 'Músicas' }).getByRole('listitem')).toHaveText([/Terceira/, /Primeira/])
 })

@@ -1,3 +1,5 @@
+import { DragHandle, useDragReorder } from '../common/Reorder'
+import { TASK_ORDER_OUTSIDE, taskTie } from '@/domain/hooks'
 import { useMemo, useState } from 'react'
 import { ArrowDown, ArrowUp, ChevronLeft, ChevronRight, Equal, Plus } from 'lucide-react'
 import { Checkbox, StatusBadge } from '@/design-system/components'
@@ -79,25 +81,36 @@ export function ListView({ groups, today, onToggle, onOpen, onPatch }: PendingVi
           {g.entries.length === 0 ? (
             <p className="m-0 text-sm text-muted">Nada marcado.</p>
           ) : (
-            <div className="flex flex-col gap-1.5">
-              {g.entries.map((e) => {
-                return (
-                  <div key={`${e.task.id}-${e.date}`} className={cn('pend-row', e.done && 'is-done')} style={pillarStyle(e.task.pillar)}>
-                    <Checkbox checked={e.done} onChange={(v) => onToggle(e.task, e.date ?? today, v)} label={`Concluir: ${e.task.title}`} />
-                    <span className="flex min-w-0 flex-1 flex-col">
-                      <button type="button" className="pend-title" onClick={() => onOpen(e.task)}>
-                        {e.task.title}
-                      </button>
-                      <span className="text-xs text-muted">{taskMeta(e.task, e.date, today)}</span>
-                      <TaskChips task={e.task} onPatch={onPatch} />
-                    </span>
-                  </div>
-                )
-              })}
-            </div>
+            <ListRows entries={g.entries} today={today} onToggle={onToggle} onOpen={onOpen} onPatch={onPatch} />
           )}
         </section>
       ))}
+    </div>
+  )
+}
+
+/** As linhas de um grupo, com o ⋮⋮ para mudar a ordem (vale também no bloco da página principal). */
+function ListRows({ entries, today, onToggle, onOpen, onPatch }: { entries: PendingEntry[] } & Pick<PendingViewProps, 'today' | 'onToggle' | 'onOpen' | 'onPatch'>) {
+  const items = entries.map((e) => ({ id: e.task.id, position: e.task.position, e }))
+  const reorder = useDragReorder('tasks', items, { groupOf: (x) => `${x.e.done}|${taskTie(x.e.task)}`, outside: TASK_ORDER_OUTSIDE })
+  return (
+    <div className="flex flex-col gap-1.5" {...reorder.listProps}>
+      {entries.map((e) => {
+        const rp = reorder.rowProps(e.task.id)
+        return (
+          <div key={`${e.task.id}-${e.date}`} data-reorder-id={e.task.id} className={cn('pend-row', e.done && 'is-done', rp.className)} style={pillarStyle(e.task.pillar)}>
+            <DragHandle {...reorder.handleProps(e.task.id, e.task.title)} />
+            <Checkbox checked={e.done} onChange={(v) => onToggle(e.task, e.date ?? today, v)} label={`Concluir: ${e.task.title}`} />
+            <span className="flex min-w-0 flex-1 flex-col">
+              <button type="button" className="pend-title" onClick={() => onOpen(e.task)}>
+                {e.task.title}
+              </button>
+              <span className="text-xs text-muted">{taskMeta(e.task, e.date, today)}</span>
+              <TaskChips task={e.task} onPatch={onPatch} />
+            </span>
+          </div>
+        )
+      })}
     </div>
   )
 }

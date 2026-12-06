@@ -18,6 +18,7 @@ import { Photo } from '../explore/PhotoField'
 import { FilterSelect, Poster } from '../watch/parts'
 import { HobbyDialog } from './HobbyDialog'
 import { HobbyPage } from './HobbyPage'
+import { usePeek } from '../item/peek'
 
 type Show = 'todos' | HobbyStatus
 const IDS = ['cards', 'table', 'photos'] as const
@@ -49,7 +50,8 @@ export function HobbiesPage() {
   const [picked, setPicked] = useState<HView | null>(null)
   const view: HView = picked && views.enabled.includes(picked) ? picked : (views.enabled[0] ?? 'cards')
   const go = (s: HobbySearch) => void navigate({ to: page.path, search: s })
-  const open = (h: Hobby) => go({ h: h.id })
+  const peek = usePeek((s) => s.open)
+  const open = (h: Hobby) => peek({ tipo: 'hobby', id: h.id })
 
   if (search.h) {
     const h = hobbies.find((x) => x.id === search.h)

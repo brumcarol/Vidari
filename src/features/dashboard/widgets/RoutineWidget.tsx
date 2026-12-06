@@ -15,6 +15,7 @@ import { cn } from '@/lib/cn'
 import { emptyConfig } from '@/views/types'
 import { ItemDialog, type ItemTarget } from '@/features/calendar/ItemDialog'
 import { DayDialog } from '@/features/day/DayDialog'
+import { DragHandle, useDragReorder } from '@/features/common/Reorder'
 
 type Filter = 'todas' | 'espiritual'
 type Period = 'day' | 'week' | 'month'
@@ -135,6 +136,8 @@ export function RoutineWidget() {
   const list = filter === 'espiritual' ? items.filter((i) => i.block.spiritual) : items
   const currentIdx = list.findLastIndex((i) => !!i.block.startTime && i.block.startTime <= now && !i.log?.done)
   const done = list.filter((i) => i.log?.done).length
+  const blocks = list.map((i) => i.block)
+  const reorder = useDragReorder('routine_blocks', blocks, { groupOf: (b) => b.startTime ?? '', outside: 'A rotina segue o horário. Arrastar muda a ordem entre as atividades do mesmo horário (ou entre as sem horário).' })
   /** tarefa da Rotina da casa: o cômodo (nome e cor) */
   const roomOf = (houseTaskId: string | null | undefined) => {
     const roomId = houseTaskId ? data.houseTasks?.find((t) => t.id === houseTaskId)?.roomId : null
@@ -164,12 +167,13 @@ export function RoutineWidget() {
       ) : list.length === 0 ? (
         <EmptyState ornament={filter === 'espiritual' ? 'moon' : 'laurel'} title={filter === 'espiritual' ? 'Nenhuma atividade espiritual na rotina de hoje' : 'Nenhuma atividade na rotina de hoje'} />
       ) : (
-        <div className="flex flex-col gap-1.5">
+        <div className="flex flex-col gap-1.5" {...reorder.listProps}>
           {list.map(({ block, log }, i) => {
             const room = roomOf(block.houseTaskId)
             const meta = [block.startTime, room && roomLabel(room), block.spiritual && filter === 'todas' ? '✦ espiritual' : null].filter(Boolean).join(' · ')
             return (
-              <div key={block.id} className={cn('week-item house-item rt-item', !!log?.done && 'is-done', i === currentIdx && 'is-now')} style={{ '--p': room?.color ?? (block.pillar ? pillarVar(block.pillar) : 'var(--v-no-pillar)'), ...(block.pillar ? { '--pc': pillarVar(block.pillar) } : {}) } as React.CSSProperties}>
+              <div key={block.id} data-reorder-id={block.id} className={cn('week-item house-item rt-item', !!log?.done && 'is-done', i === currentIdx && 'is-now', reorder.rowProps(block.id).className)} style={{ '--p': room?.color ?? (block.pillar ? pillarVar(block.pillar) : 'var(--v-no-pillar)'), ...(block.pillar ? { '--pc': pillarVar(block.pillar) } : {}) } as React.CSSProperties}>
+                <DragHandle {...reorder.handleProps(block.id, block.title)} />
                 <Checkbox checked={!!log?.done} onChange={(v) => toggle(block.id, today, log?.id ?? null, v)} label={`Concluir: ${block.title}`} />
                 <div className="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-2 gap-y-0.5">
                   <button type="button" className="week-item-title text-left" onClick={() => setTarget({ kind: 'routine', id: block.id, date: today })}>

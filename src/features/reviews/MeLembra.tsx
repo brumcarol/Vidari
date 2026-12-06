@@ -1,10 +1,10 @@
 import { useId, useState } from 'react'
 import { X } from 'lucide-react'
-import { useNavigate } from '@tanstack/react-router'
 import { useCollection } from '@/data/hooks'
 import { Button } from '@/design-system/components'
 import type { ReviewLink, ReviewLinkKind } from '@/domain/entities'
 import { newId } from '@/lib/id'
+import { usePeek } from '../item/peek'
 
 export const LINK_KINDS: { value: ReviewLinkKind; label: string; icon: string }[] = [
   { value: 'filme', label: 'Filme', icon: '▶' },
@@ -44,16 +44,13 @@ function useLinkables() {
 
 /** As ligações "me lembra" já feitas, como etiquetas: tocar abre o item (ou o link); o × tira. */
 export function LinkChips({ links, onRemove }: { links: ReviewLink[]; onRemove?: (id: string) => void }) {
-  const navigate = useNavigate()
+  const peek = usePeek((s) => s.open)
   if (!links.length) return null
+  // tocar abre a paginazinha da coisa; dentro dela, “Abrir página” leva para a página grande
   const open = (l: ReviewLink) => {
-    if (l.refId && (l.kind === 'filme' || l.kind === 'serie')) return void navigate({ to: l.kind === 'filme' ? '/assistir/filmes' : '/assistir/series', search: { t: l.refId } })
-    if (l.refId && l.kind === 'livro') return void navigate({ to: '/biblioteca/livros', search: { b: l.refId } })
-    if (l.refId && l.kind === 'hobby') return void navigate({ to: '/hobbies', search: { h: l.refId } })
-    if (l.refId && l.kind === 'lugar') return void navigate({ to: '/ver/$tipo/$id', params: { tipo: 'lugar', id: l.refId } } as never)
-    if (l.refId && l.kind === 'musica') return void navigate({ to: '/ver/$tipo/$id', params: { tipo: 'musica', id: l.refId } } as never)
-    if (l.refId && l.kind === 'album') return void navigate({ to: '/ver/$tipo/$id', params: { tipo: 'album', id: l.refId } } as never)
-    if (l.refId && l.kind === 'playlist') return void navigate({ to: '/ver/$tipo/$id', params: { tipo: 'playlist', id: l.refId } } as never)
+    if (l.refId && (l.kind === 'filme' || l.kind === 'serie')) return peek({ tipo: 'titulo', id: l.refId })
+    if (l.refId && (l.kind === 'livro' || l.kind === 'hobby')) return peek({ tipo: l.kind, id: l.refId })
+    if (l.refId && (l.kind === 'lugar' || l.kind === 'musica' || l.kind === 'album' || l.kind === 'playlist')) return peek({ tipo: l.kind, id: l.refId })
     if (l.url && http(l.url)) window.open(l.url, '_blank', 'noopener,noreferrer')
   }
   return (

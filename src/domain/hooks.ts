@@ -5,6 +5,7 @@ import { nowISO } from '@/lib/id'
 import type { Habit, Task } from './entities'
 import { habitDueOn } from './habits'
 import { effectiveStatus, STATUSES } from './statuses'
+import { priorityRank } from './tasks'
 
 /**
  * Consultas de domínio reutilizadas pelo Dashboard e pelas páginas.
@@ -27,13 +28,21 @@ export function useToggleTask() {
 }
 
 /** Tarefas por área, abertas primeiro e ordenadas pelo prazo. */
-export function sortTasksForDisplay(tasks: Task[], today: string) {
-  const rank = (t: Task) => {
-    const s = effectiveStatus(t, today)
-    return s === 'atrasado' ? 0 : STATUSES[s].closed ? 3 : t.dueDate ? 1 : 2
-  }
-  return [...tasks].sort((a, b) => rank(a) - rank(b) || (a.dueDate ?? '9').localeCompare(b.dueDate ?? '9') || a.position - b.position)
+const taskRank = (t: Task, today: string) => {
+  const s = effectiveStatus(t, today)
+  return s === 'atrasado' ? 0 : STATUSES[s].closed ? 3 : t.dueDate ? 1 : 2
 }
+
+/** Desempate igual ao da página Pendências: prioridade, horário e, por fim, a ordem escolhida no ⋮⋮. */
+export const taskTie = (t: Task) => `${priorityRank(t.priority)}|${t.dueTime ?? '99'}`
+
+export function sortTasksForDisplay(tasks: Task[], today: string) {
+  return [...tasks].sort((a, b) => taskRank(a, today) - taskRank(b, today) || (a.dueDate ?? '9').localeCompare(b.dueDate ?? '9') || taskTie(a).localeCompare(taskTie(b)) || a.position - b.position)
+}
+
+/** Tarefas do mesmo grupo (situação, prazo, prioridade e horário) trocam de lugar pelo ⋮⋮; entre grupos, manda o prazo. */
+export const taskOrderGroup = (t: Task, today: string) => `${taskRank(t, today)}|${t.dueDate ?? ''}|${taskTie(t)}`
+export const TASK_ORDER_OUTSIDE = 'As tarefas seguem o prazo, a prioridade e o horário. Arrastar muda a ordem entre as que têm os mesmos.'
 
 /** O hábito tem dia marcado nesta data (diários e semanais em dias fixos). */
 export const habitAppliesOn = (h: Pick<Habit, 'weekdays' | 'frequency'>, iso: string) => habitDueOn(h, iso)

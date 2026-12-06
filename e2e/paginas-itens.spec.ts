@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
+import { openFullPage } from './peek'
 
 /** As páginas completas de cada coisa (abrem no lugar da página, com “← Voltar” e endereço próprio). */
 async function withDemo(page: Page) {
@@ -11,6 +12,7 @@ test('Tarefa da casa: abre a página, marca feito hoje e volta', async ({ page }
   await withDemo(page)
   await page.goto('/casa/catalogo')
   await page.getByRole('button', { name: 'Lavar a louça (exemplo)' }).first().click()
+  await openFullPage(page)
   await expect(page).toHaveURL(/\/ver\/casa\//)
   const art = page.getByRole('article', { name: 'Tarefa da casa: Lavar a louça (exemplo)' })
   await expect(art.getByRole('heading', { level: 1, name: 'Lavar a louça (exemplo)' })).toBeVisible()
@@ -37,10 +39,12 @@ test('Álbum: página com as músicas e a avaliação dentro; música e playlist
 
   // a música abre a página dela, com a letra e o álbum
   await page.getByRole('list', { name: 'Músicas' }).locator('.track-main').filter({ hasText: 'Faixa (exemplo)' }).click()
+  await openFullPage(page)
   await expect(page).toHaveURL(/\/ver\/musica\//)
   await expect(page.getByRole('heading', { level: 1, name: 'Faixa (exemplo)' })).toBeVisible()
   await expect(page.getByText('uma linha da letra')).toBeVisible()
   await page.getByRole('button', { name: 'Disco (exemplo)' }).click()
+  await openFullPage(page)
 
   // o álbum: aba Avaliação com nota, frase e sentimentos
   await expect(page).toHaveURL(/\/ver\/album\//)
@@ -61,6 +65,7 @@ test('Wishlist e Inspirações: o item abre a página dele', async ({ page }) =>
   await page.goto('/inspiracoes')
   await page.getByRole('list', { name: 'Categorias' }).getByRole('button', { name: 'Abrir Cabelo (exemplo)' }).click()
   await page.getByRole('region', { name: 'Penteados (exemplo)' }).getByRole('button', { name: 'Penteados (exemplo)', exact: true }).click()
+  await openFullPage(page)
   await expect(page).toHaveURL(/\/ver\/inspiracao\//)
   const art = page.getByRole('article', { name: 'Inspiração: Penteados (exemplo)' })
   await expect(art.getByRole('region', { name: 'Links' }).getByRole('link').first()).toBeVisible()
@@ -72,6 +77,7 @@ test('Hábito: a página mostra a semana e o mapa do ano', async ({ page }) => {
   await withDemo(page)
   await page.goto('/')
   await page.locator('section.card', { has: page.getByRole('heading', { name: 'Hábitos' }) }).getByRole('button', { name: 'Beber 2 L de água (exemplo)' }).first().click()
+  await openFullPage(page)
   await expect(page).toHaveURL(/\/ver\/habito\//)
   const art = page.getByRole('article', { name: 'Hábito: Beber 2 L de água (exemplo)' })
   await expect(art.getByRole('list', { name: 'Esta semana' }).getByRole('listitem')).toHaveCount(7)

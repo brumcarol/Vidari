@@ -1,17 +1,16 @@
 import { Link } from '@tanstack/react-router'
-import { NAV_GROUPS, pageByKey, pagesInGroup } from '@/config/navigation'
+import { NAV_GROUPS, pagesInGroup } from '@/config/navigation'
 import { Card } from '@/design-system/components'
 import { Icon } from '@/design-system/icons/Icon'
 import { usePageIcon } from '@/design-system/theme/decor'
-import { PageHeader } from '../common/PageHeader'
 import { GENERAL_TOPICS } from './content'
 
-export function GuidePage() {
+/** O Guia: aba do Sistema. */
+export function GuideContent() {
   const iconOf = usePageIcon()
   return (
     <>
-      <PageHeader page={pageByKey('guia')!} />
-      <div className="mx-auto grid max-w-[1240px] gap-6 px-4 pt-8 pb-48 tablet:px-8 tablet:pb-36 desktop:grid-cols-[minmax(0,1fr)_20rem]">
+      <div className="grid gap-6 desktop:grid-cols-[minmax(0,1fr)_20rem]">
         <div className="flex flex-col gap-4">
           {GENERAL_TOPICS.map((t) => (
             <Card key={t.id}>

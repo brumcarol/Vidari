@@ -1,0 +1,18 @@
+import { createContext, useContext } from 'react'
+import { create } from 'zustand'
+import type { ItemKind } from './ItemRoute'
+
+/** O que a paginazinha pode mostrar: as coisas de /ver/<tipo>/<id> e filmes/séries, livros e hobbies. */
+export type PeekKind = ItemKind | 'titulo' | 'livro' | 'hobby'
+export type PeekTarget = { tipo: PeekKind; id: string; data?: string; aba?: string }
+
+/** A paginazinha: tocar em qualquer coisa abre ela primeiro; dentro, “Abrir página ›” leva para a página grande. */
+export const usePeek = create<{ target: PeekTarget | null; open: (t: PeekTarget) => void; close: () => void }>((set) => ({
+  target: null,
+  open: (target) => set({ target }),
+  close: () => set({ target: null }),
+}))
+
+/** Verdadeiro dentro da paginazinha (o topo da página fica compacto e o resto some). */
+export const PeekContext = createContext(false)
+export const useInPeek = () => useContext(PeekContext)

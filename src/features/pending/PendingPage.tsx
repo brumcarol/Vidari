@@ -27,6 +27,7 @@ import { MoonDialog } from '../moon/MoonDialog'
 import { TaskDialog, type TaskDraft } from './TaskDialog'
 import { BoardView, CalendarGridView, CardsView, GalleryView, KanbanView, ListView, MoodboardView, PostersView, TableView, type PendingViewProps } from './views'
 import { BulletView, FocusView, MatrixView, PillarColumnsView } from './views-more'
+import { usePeek } from '../item/peek'
 
 const IDS = ['list', 'table', 'kanban', 'board', 'cards', 'gallery', 'moodboard', 'posters', 'calendar', 'month', 'week', 'day', 'timeline', 'agenda', 'year', 'matrix', 'focus', 'bullet', 'pillars', 'countdown'] as const
 type PView = (typeof IDS)[number] | AnyView
@@ -99,7 +100,8 @@ export function PendingPage() {
     const t = tasks.find((x) => x.id === item.id)
     if (t) toggleOn(t, d, done)
   }
-  const openItem = (item: CalendarItem) => setEditing(tasks.find((x) => x.id === item.id) ?? null)
+  const peek = usePeek((s) => s.open)
+  const openItem = (item: CalendarItem, d?: string) => peek({ tipo: 'tarefa', id: item.id, data: d })
   const candidates = useMemo<CountdownCandidate[]>(
     () =>
       tasks
@@ -120,7 +122,7 @@ export function PendingPage() {
     logs,
     today,
     onToggle: toggleOn,
-    onOpen: setEditing,
+    onOpen: (t) => peek({ tipo: 'tarefa', id: t.id, data: t.dueDate ?? undefined }),
     onPatch: (t, patch) => update.mutate({ id: t.id, patch }),
     onNew: (d) => setDraft({ ...d, area: d.area && d.area !== 'inbox' ? d.area : undefined }),
     options: opts,
@@ -243,7 +245,7 @@ export function PendingPage() {
                   showMoon={opts.moon === true}
                   onShowMoon={(v) => views.setOptions('countdown', { moon: v })}
                   today={today}
-                  onOpen={(c) => setEditing(tasks.find((t) => `t:${t.id}` === c.key) ?? null)}
+                  onOpen={(c) => peek({ tipo: 'tarefa', id: c.key.slice(2) })}
                 />
               </Card>
             )}

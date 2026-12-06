@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test'
+import { openFullPage } from './peek'
 
 const todayBR = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' }).format(new Date())
 // PNG 1x1 (cor sólida)
@@ -73,6 +74,7 @@ test('Explorar: lugar com foto, visita no Calendário, check vira Visitado e ava
   // as anotações rápidas continuam na ficha do lugar
   // tocar no lugar abre a página dele, com a avaliação dentro
   await card.getByRole('button', { name: 'Abrir Jardim botânico' }).click()
+  await openFullPage(page)
   const place = page.getByRole('article', { name: 'Lugar: Jardim botânico' })
   await expect(place.getByRole('heading', { level: 1, name: 'Jardim botânico' })).toBeVisible()
   await place.getByRole('tab', { name: 'Avaliação' }).click()

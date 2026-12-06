@@ -1,0 +1,122 @@
+import { expect, test, type Page } from '@playwright/test'
+
+/** Página Sistema, a paginazinha e o Calendário (folgas, compromisso × atividade, Lista do mês e Semana em horas). */
+async function withDemo(page: Page) {
+  await page.goto('/sistema?aba=configuracoes&secao=dados')
+  await page.getByRole('button', { name: 'Carregar exemplos' }).click()
+  await page.getByRole('button', { name: 'Apagar exemplos' }).waitFor()
+}
+const todayBR = () => new Date().toLocaleDateString('sv-SE', { timeZone: 'America/Sao_Paulo' })
+
+test('Sistema: Aparência, Configurações, Guia e Ajuda num lugar só; os endereços antigos levam para lá', async ({ page }, info) => {
+  await page.goto('/sistema')
+  const tabs = page.getByRole('tablist', { name: 'Partes do Sistema' })
+  await expect(tabs.getByRole('tab', { name: 'Aparência' })).toHaveAttribute('aria-selected', 'true')
+  await tabs.getByRole('tab', { name: 'Configurações' }).click()
+  await expect(page.getByRole('tablist', { name: 'Seções de Configurações' })).toBeVisible()
+  await tabs.getByRole('tab', { name: 'Guia' }).click()
+  await expect(page).toHaveURL(/aba=guia/)
+
+  // o menu tem só “Sistema”, sem Configurações, Guia e Ajuda soltos (no celular, o menu lateral fica escondido)
+  if (info.project.name !== 'celular') {
+    const nav = page.getByRole('navigation').first()
+    await expect(nav.getByRole('link', { name: 'Sistema' })).toBeVisible()
+    await expect(nav.getByRole('link', { name: 'Guia', exact: true })).toHaveCount(0)
+  }
+
+  await page.goto('/ajuda')
+  await expect(page).toHaveURL(/\/sistema\?aba=ajuda/)
+  await page.goto('/configuracoes?secao=lixeira')
+  await expect(page).toHaveURL(/\/sistema\?aba=configuracoes&secao=lixeira/)
+})
+
+test('paginazinha: tocar numa coisa abre por cima; fecha e volta para a mesma página; “Abrir página” leva à página grande', async ({ page }) => {
+  await withDemo(page)
+  await page.goto('/pendencias')
+  await page.getByRole('button', { name: 'Revisar orçamento do mês (exemplo)', exact: true }).first().click()
+  const peek = page.getByRole('dialog', { name: 'Paginazinha' })
+  await expect(peek.getByRole('heading', { level: 1, name: 'Revisar orçamento do mês (exemplo)' })).toBeVisible()
+  await expect(page).toHaveURL(/\/pendencias/)
+  await peek.getByRole('button', { name: 'Fechar' }).click()
+  await expect(peek).toHaveCount(0)
+  await expect(page).toHaveURL(/\/pendencias/)
+
+  await page.getByRole('button', { name: 'Revisar orçamento do mês (exemplo)', exact: true }).first().click()
+  await peek.getByRole('button', { name: 'Abrir página' }).click()
+  await expect(page).toHaveURL(/\/ver\/tarefa\//)
+  await expect(page.getByRole('dialog', { name: 'Paginazinha' })).toHaveCount(0)
+})
+
+test('Calendário: folga fixa e de um dia só, compromisso cheio e atividade leve, Lista do mês e Semana em horas', async ({ page }) => {
+  const today = todayBR()
+  await withDemo(page)
+  await page.goto(`/calendario?visao=dia&data=${today}`)
+
+  // folga de um dia só, no próprio dia
+  await page.getByRole('button', { name: 'Marcar folga' }).click()
+  await expect(page.getByRole('list', { name: 'Resumo do dia' }).getByText('Folga', { exact: true })).toBeVisible()
+  await page.getByRole('button', { name: 'Tirar a folga' }).click()
+  await expect(page.getByRole('list', { name: 'Resumo do dia' }).getByText(/^Folga/)).toHaveCount(0)
+
+  // folga fixa: o dia da semana de hoje
+  const wd = ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'][new Date(today + 'T12:00:00Z').getUTCDay()]!
+  await page.getByRole('button', { name: /^Folgas/ }).click()
+  await page.getByRole('group', { name: 'Dias fixos de folga' }).getByRole('button', { name: wd, exact: true }).click()
+  await page.keyboard.press('Escape')
+  await expect(page.getByRole('button', { name: 'Folgas · 1' })).toBeVisible()
+  await expect(page.getByRole('list', { name: 'Resumo do dia' }).getByText('Folga · dia fixo')).toBeVisible()
+  // na folga nada some: as coisas do dia continuam
+  await expect(page.locator('.day-list-item').first()).toBeVisible()
+
+  // compromisso = cartão cheio; atividade = leve
+  await page.getByRole('tab', { name: 'Semanal' }).click()
+  await expect(page.locator('.week-item.is-event').first()).toBeVisible()
+  await expect(page.locator('.week-item.is-activity').first()).toBeVisible()
+  await expect(page.locator('.week-col.is-folga')).toHaveCount(1)
+
+  // as visualizações novas
+  await page.getByRole('button', { name: 'Escolher as visualizações desta página' }).click()
+  await page.getByRole('checkbox', { name: 'Lista do mês', exact: true }).check()
+  await page.getByRole('checkbox', { name: 'Semana em horas', exact: true }).check()
+  await page.keyboard.press('Escape')
+
+  await page.getByRole('tab', { name: 'Lista do mês' }).click()
+  const list = page.getByRole('list', { name: 'Dias do mês' })
+  await expect(list.locator('.mlist-day')).toHaveCount(Number(new Date(Date.UTC(Number(today.slice(0, 4)), Number(today.slice(5, 7)), 0)).getUTCDate()))
+  await expect(list.getByText('Folga · dia fixo').first()).toBeVisible()
+  await expect(page.getByRole('group', { name: 'Escolher o mês' }).getByRole('button', { pressed: true })).toHaveCount(1)
+
+  await page.getByRole('tab', { name: 'Semana em horas' }).click()
+  await expect(page.getByRole('region', { name: 'Semana em horas' }).locator('.wh-head')).toHaveCount(7)
+  await expect(page.locator('.wh-col.is-folga')).toHaveCount(1)
+})
+
+test('a ordem vale nos dois lados: mudar no bloco da página principal muda na página Hábitos', async ({ page }) => {
+  await withDemo(page)
+  await page.goto('/')
+  const block = page.getByRole('table', { name: 'Hábitos da semana' })
+  const names = () => block.locator('.m-name .pend-title').allTextContents()
+  const before = await names()
+  expect(before.length).toBeGreaterThan(1)
+  // no teclado: seta para baixo no ⋮⋮ do primeiro
+  await block.getByRole('button', { name: `Mudar a ordem: ${before[0]}` }).press('ArrowDown')
+  await expect.poll(names).toEqual([before[1], before[0], ...before.slice(2)])
+
+  await page.goto('/habitos')
+  await page.getByRole('tab', { name: 'Semanal' }).click()
+  const rows = page.locator('.h-week-row .pend-title')
+  await expect(rows.first()).toHaveText(before[1]!)
+
+  // e arrastando com o mouse, na página: volta o primeiro para o lugar
+  const handle = page.getByRole('button', { name: `Mudar a ordem: ${before[0]}` })
+  const target = page.locator('.h-week-row').first()
+  const h = (await handle.boundingBox())!
+  const t = (await target.boundingBox())!
+  await page.mouse.move(h.x + h.width / 2, h.y + h.height / 2)
+  await page.mouse.down()
+  await page.mouse.move(h.x + h.width / 2, t.y + 3, { steps: 8 })
+  await page.mouse.up()
+  await expect(rows.first()).toHaveText(before[0]!)
+  await page.goto('/')
+  await expect.poll(names).toEqual(before)
+})

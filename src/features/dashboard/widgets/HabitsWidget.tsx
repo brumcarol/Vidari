@@ -1,3 +1,4 @@
+import { DragHandle, useDragReorder } from '@/features/common/Reorder'
 import { useMemo, useState } from 'react'
 import { Card, EmptyState } from '@/design-system/components'
 import { ItemDialog, type ItemTarget } from '@/features/calendar/ItemDialog'
@@ -20,6 +21,7 @@ export function HabitsWidget() {
   const [target, setTarget] = useState<ItemTarget | null>(null)
   const habits = useMemo(() => (habitsQ.data ?? []).filter((h) => !h.archived).sort((a, b) => a.position - b.position), [habitsQ.data])
   const logs = useMemo(() => logsQ.data ?? [], [logsQ.data])
+  const reorder = useDragReorder('habits', habits)
   const start = weekStartOf(today)
   const days = Array.from({ length: 7 }, (_, i) => addDaysISO(start, i))
   const dueToday = habits.filter((h) => isFlexible(h) || habitDueOn(h, today))
@@ -31,7 +33,7 @@ export function HabitsWidget() {
       ) : habits.length === 0 ? (
         <EmptyState ornament="fern" title="Nenhum hábito ainda" />
       ) : (
-        <div className="hw-grid" role="table" aria-label="Hábitos da semana">
+        <div className="hw-grid" role="table" aria-label="Hábitos da semana" {...reorder.listProps}>
           <span />
           {days.map((iso, i) => (
             <span key={iso} className={cn('m-head', iso === today && 'is-today')} aria-label={WD[i]}>
@@ -43,11 +45,14 @@ export function HabitsWidget() {
             const flex = isFlexible(h)
             return (
               <div key={h.id} className="contents" role="row">
-                <span className="m-name" style={pillarStyle(h.pillar)}>
-                  <button type="button" className="pend-title truncate text-left text-xs" onClick={() => setTarget({ kind: 'habit', id: h.id, date: today })}>
-                    {h.name}
-                  </button>
-                  {frequencyOf(h) !== 'diario' && <span className="truncate text-[0.625rem] text-muted">{frequencyOf(h) === 'semanal' ? 'semanal' : 'mensal'}</span>}
+                <span data-reorder-id={h.id} className={cn('m-name has-handle', reorder.rowProps(h.id).className)} style={pillarStyle(h.pillar)}>
+                  <DragHandle {...reorder.handleProps(h.id, h.name)} />
+                  <span className="flex min-w-0 flex-col">
+                    <button type="button" className="pend-title truncate text-left text-xs" onClick={() => setTarget({ kind: 'habit', id: h.id, date: today })}>
+                      {h.name}
+                    </button>
+                    {frequencyOf(h) !== 'diario' && <span className="truncate text-[0.625rem] text-muted">{frequencyOf(h) === 'semanal' ? 'semanal' : 'mensal'}</span>}
+                  </span>
                 </span>
                 {days.map((iso, i) => {
                   const due = flex || habitDueOn(h, iso)

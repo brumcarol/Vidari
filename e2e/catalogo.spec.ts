@@ -16,14 +16,14 @@ async function openView(page: Page, label: string) {
 }
 
 test('cada página lista todas as visualizações do app, primeiro as que combinam', async ({ page }) => {
-  const expected: [string, string[]][] = [
-    ['/calendario', ['Mensal', 'Semanal', 'Diária', 'Linha do tempo', 'Agenda corrida', 'Ano inteiro', 'Roda lunar', 'Contagem regressiva', 'Lista', 'Tabela']],
-    ['/habitos', ['Diária', 'Semanal', 'Mensal', 'Evolução', 'Mapa de calor', 'Corrente', 'Ano inteiro', 'Equilíbrio dos pilares', 'Tabela', 'Cards']],
+  const expected: [string, string[], number][] = [
+    ['/calendario', ['Mensal', 'Semanal', 'Diária', 'Lista do mês', 'Semana em horas', 'Linha do tempo', 'Agenda corrida', 'Ano inteiro', 'Roda lunar', 'Contagem regressiva', 'Lista', 'Tabela'], 27],
+    ['/habitos', ['Diária', 'Semanal', 'Mensal', 'Evolução', 'Mapa de calor', 'Corrente', 'Ano inteiro', 'Equilíbrio dos pilares', 'Tabela', 'Cards'], 25],
   ]
-  for (const [path, labels] of expected) {
+  for (const [path, labels, total] of expected) {
     await page.goto(path)
     await page.getByRole('button', { name: 'Escolher as visualizações desta página' }).click()
-    await expect(page.locator('.popover .views-option')).toHaveCount(25)
+    await expect(page.locator('.popover .views-option')).toHaveCount(total)
     // as que combinam vêm primeiro, depois "Outras do app"
     await expect(page.locator('.popover .views-group')).toHaveText(['Combinam com esta página', 'Outras do app'])
     const own = await page.locator('.popover .views-option').evaluateAll((els, n) => els.slice(0, n).map((e) => e.textContent ?? ''), labels.length)

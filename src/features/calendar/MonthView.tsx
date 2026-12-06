@@ -7,6 +7,8 @@ import { addDaysISO, formatTime, toISODateInTZ, weekdayOfISO } from '@/lib/forma
 import { moonDay, principalPhasesBetween } from '@/lib/moon'
 import { cn } from '@/lib/cn'
 import { capitalize, longDayFmt, monthFmt, MoonMark, noon, itemStyle } from './shared'
+import { FolgaMark } from './Folga'
+import { useFolga } from './useFolga'
 
 const WEEK = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb']
 const MAX_ITEMS = 3
@@ -34,6 +36,7 @@ export function MonthView({
   onToggle: (item: CalendarItem, date: string, done: boolean) => void
   onOpenItem: (item: CalendarItem, date: string) => void
 }) {
+  const folga = useFolga()
   const first = monthStartOf(date)
   const last = monthEndOf(date)
   const gridStart = addDaysISO(first, -weekdayOfISO(first))
@@ -84,13 +87,15 @@ export function MonthView({
               {w}
             </span>
           ))}
-          {days.map(({ iso, inMonth, moon, items }) => (
-            <div key={iso} className={cn('month-cell', !inMonth && 'is-out', iso === today && 'is-today')} role="gridcell">
+          {days.map(({ iso, inMonth, moon, items }) => {
+            const off = inMonth ? folga.on(iso) : null
+            return (
+            <div key={iso} className={cn('month-cell', !inMonth && 'is-out', iso === today && 'is-today', off && 'is-folga')} role="gridcell">
               <button
                 type="button"
                 className="month-day"
                 onClick={() => onOpenDay(iso)}
-                aria-label={`${capitalize(longDayFmt.format(noon(iso)))}${items.length ? `, ${items.length} ${items.length === 1 ? 'item' : 'itens'}` : ''}${moon.exact ? `, ${moon.exact.name} às ${formatTime(moon.exact.at)}` : ''}. Abrir o dia`}
+                aria-label={`${capitalize(longDayFmt.format(noon(iso)))}${items.length ? `, ${items.length} ${items.length === 1 ? 'item' : 'itens'}` : ''}${off ? ', folga' : ''}${moon.exact ? `, ${moon.exact.name} às ${formatTime(moon.exact.at)}` : ''}. Abrir o dia`}
               >
                 <span className="month-num" aria-current={iso === today ? 'date' : undefined}>
                   {Number(iso.slice(8))}
@@ -99,6 +104,7 @@ export function MonthView({
               <span className="month-moon">
                 <MoonMark moon={moon} onOpen={() => onOpenMoon(moon.exact?.at ?? new Date(iso + 'T12:00:00-03:00'))} />
               </span>
+              {off && <FolgaMark kind={off} compact />}
               {inMonth && moon.exact && (
                 <span className="phase-start">
                   {moon.exact.name} · {formatTime(moon.exact.at)}
@@ -107,7 +113,7 @@ export function MonthView({
               {items.length > 0 && (
                 <span className="month-items">
                   {items.slice(0, MAX_ITEMS).map((i) => (
-                    <span key={i.key} className={cn('month-item', i.done && 'is-done')} style={itemStyle(i)}>
+                    <span key={i.key} className={cn('month-item', i.kind === 'event' ? 'is-event' : 'is-activity', i.done && 'is-done')} style={itemStyle(i)}>
                       <Checkbox checked={i.done} onChange={(v) => onToggle(i, iso, v)} label={`Concluir: ${i.title}`} />
                       <button type="button" className="month-item-title" onClick={() => onOpenItem(i, iso)}>
                         {i.start && <b>{i.start} </b>}
@@ -126,7 +132,8 @@ export function MonthView({
                 </span>
               )}
             </div>
-          ))}
+            )
+          })}
         </div>
       </section>
       <p className="m-0 text-xs text-muted">

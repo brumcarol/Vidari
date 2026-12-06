@@ -38,7 +38,7 @@ export function MiniRoutinesDialog({ open, onOpenChange }: { open: boolean; onOp
                         {[m.pillar ? PILLARS[m.pillar].name : null, `${miniStepCount(m, minis)} passos`, durationLabel(min)].filter(Boolean).join(' · ')}
                       </span>
                     </span>
-                    <button type="button" className="icon-btn ml-auto" aria-label={`Editar ${m.title}`} onClick={() => setEditing(m)}>
+                    <button type="button" className="icon-btn pencil-btn ml-auto" aria-label={`Editar ${m.title}`} onClick={() => setEditing(m)}>
                       <Pencil className="h-4 w-4" />
                     </button>
                   </li>

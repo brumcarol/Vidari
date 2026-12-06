@@ -22,6 +22,9 @@ export type ViewTypeId =
   | 'week'
   | 'day'
   | 'progress'
+  // Calendário: lista do mês e semana em horas
+  | 'monthlist'
+  | 'weekhours'
   // catálogo da Parte 5
   | 'timeline'
   | 'agenda'

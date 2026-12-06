@@ -13,6 +13,8 @@ import { addDaysISO, formatTime, todayISO, toISODateInTZ } from '@/lib/format'
 import { moonDay, moonDayLabel, principalPhasesBetween } from '@/lib/moon'
 import type { ReactNode } from 'react'
 import { ItemDialog, type ItemTarget } from '../calendar/ItemDialog'
+import { FolgaMark, FolgaToggle } from '../calendar/Folga'
+import { useFolga } from '../calendar/useFolga'
 
 const titleFmt = new Intl.DateTimeFormat(LOCALE.language, {
   weekday: 'long',
@@ -58,14 +60,21 @@ function DayContent({ date }: { date: string }) {
   const exact = useMemo(() => principalPhasesBetween(date, date, toISODateInTZ), [date])
   const moon = moonDay(date, exact)
   const future = date > today
+  const off = useFolga().on(date)
   const [target, setTarget] = useState<ItemTarget | null>(null)
   const open = (i: CalendarItem) => setTarget({ kind: i.kind, id: i.id, date })
 
   return (
     <div className="flex flex-col gap-4 text-sm">
-      <p className="m-0 flex items-center gap-2 text-muted">
-        <MoonPhaseIcon phase={moon.phase} className="h-5 w-5" /> {moonDayLabel(moon, formatTime)}
-      </p>
+      <div className="flex flex-wrap items-center gap-2">
+        {off && <FolgaMark kind={off} />}
+        <p className="m-0 flex items-center gap-2 text-muted">
+          <MoonPhaseIcon phase={moon.phase} className="h-5 w-5" /> {moonDayLabel(moon, formatTime)}
+        </p>
+        <span className="ml-auto">
+          <FolgaToggle date={date} />
+        </span>
+      </div>
       <Section title="Compromissos" empty="Nenhum compromisso" count={events.length}>
         {events.map((e) => (
           <ItemRow key={e.key} pillar={e.pillar}>

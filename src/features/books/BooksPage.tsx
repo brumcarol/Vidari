@@ -18,6 +18,7 @@ import { usePageViews, ViewsMenu, ViewTabs } from '../common/PageViews'
 import { FilterSelect, Poster, Stars, GenreFilter, genreFilterId, NO_GENRE, type GenreFilterValue } from '../watch/parts'
 import { BookDialog } from './BookDialog'
 import { BookPage } from './BookPage'
+import { usePeek } from '../item/peek'
 
 type Show = 'todos' | 'quero' | 'lendo' | 'lido'
 const IDS = ['covers', 'table', 'list', 'kanban', 'byyear'] as const
@@ -65,7 +66,8 @@ export function BooksPage() {
   const view: BView = picked && views.enabled.includes(picked) ? picked : (views.enabled[0] ?? 'covers')
 
   const go = (s: BookSearch) => void navigate({ to: page.path, search: s })
-  const openBook = (b: Book) => go({ b: b.id })
+  const peek = usePeek((s) => s.open)
+  const openBook = (b: Book) => peek({ tipo: 'livro', id: b.id })
 
   if (search.b) {
     const b = books.find((x) => x.id === search.b)

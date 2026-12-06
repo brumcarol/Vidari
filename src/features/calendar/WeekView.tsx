@@ -7,6 +7,8 @@ import { addDaysISO, formatTime, toISODateInTZ } from '@/lib/format'
 import { moonDay, principalPhasesBetween } from '@/lib/moon'
 import { cn } from '@/lib/cn'
 import { MoonMark, itemStyle, WEEKDAY_NAMES } from './shared'
+import { FolgaMark } from './Folga'
+import { useFolga } from './useFolga'
 
 const rangeFmt = new Intl.DateTimeFormat('pt-BR', {
   day: 'numeric',
@@ -37,6 +39,7 @@ export function WeekView({
   onToggle: (item: CalendarItem, date: string, done: boolean) => void
   onOpenItem: (item: CalendarItem, date: string) => void
 }) {
+  const folga = useFolga()
   const start = weekStartOf(date)
   const end = addDaysISO(start, 6)
   const exact = useMemo(() => principalPhasesBetween(start, end, toISODateInTZ), [start, end])
@@ -73,8 +76,10 @@ export function WeekView({
         )}
       </div>
       <div className="week-grid">
-        {days.map(({ iso, moon, items }, i) => (
-          <section key={iso} className={cn('week-col', iso === today && 'is-today')} aria-label={`${WEEKDAY_NAMES[i]}, dia ${Number(iso.slice(8))}`}>
+        {days.map(({ iso, moon, items }, i) => {
+          const off = folga.on(iso)
+          return (
+          <section key={iso} className={cn('week-col', iso === today && 'is-today', off && 'is-folga')} aria-label={`${WEEKDAY_NAMES[i]}, dia ${Number(iso.slice(8))}`}>
             <header className="week-head">
               <button type="button" className="week-day" onClick={() => onOpenDay(iso)} aria-label={`Abrir ${WEEKDAY_NAMES[i]}, dia ${Number(iso.slice(8))}`}>
                 <span className="week-wd">
@@ -87,6 +92,7 @@ export function WeekView({
               </button>
               <MoonMark moon={moon} size="md" onOpen={() => onOpenMoon(moon.exact?.at ?? new Date(iso + 'T12:00:00-03:00'))} />
             </header>
+            {off && <FolgaMark kind={off} />}
             {moon.exact && (
               <span className="phase-start">
                 {moon.exact.name} · {formatTime(moon.exact.at)}
@@ -95,7 +101,7 @@ export function WeekView({
             {items.length === 0 && <p className="m-0 text-xs text-muted">Nada marcado.</p>}
             <div className="flex flex-col gap-1.5">
               {items.map((it) => (
-                <div key={it.key} className={cn('week-item', it.done && 'is-done')} style={itemStyle(it)}>
+                <div key={it.key} className={cn('week-item', it.kind === 'event' ? 'is-event' : 'is-activity', it.done && 'is-done')} style={itemStyle(it)}>
                   {it.checkable ? <Checkbox checked={it.done} onChange={(v) => onToggle(it, iso, v)} label={`Concluir: ${it.title}`} /> : <span className="week-item-dot" aria-hidden="true" />}
                   <span className="flex min-w-0 flex-col gap-0.5">
                     {it.start && (
@@ -113,7 +119,8 @@ export function WeekView({
               ))}
             </div>
           </section>
-        ))}
+          )
+        })}
       </div>
     </section>
   )

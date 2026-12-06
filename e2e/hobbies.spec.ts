@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
+import { openFullPage } from './peek'
 
 // PNG 1x1 (cor sólida), para testar o envio de fotos (no modo local vira um data URL)
 const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64')
@@ -63,6 +64,7 @@ test('Hobbies: criar, diário, fotos com legenda e capa, wishlist, links, Calend
   await page.getByRole('region', { name: 'Wishlist do hobby' }).getByRole('button', { name: 'Adicionar' }).click()
   // a página do item (a mesma da página Wishlist)
   await page.getByRole('region', { name: 'Wishlist do hobby' }).getByRole('button', { name: 'pincel chato' }).click()
+  await openFullPage(page)
   const md = page.getByRole('article', { name: 'Wishlist: pincel chato' })
   await md.getByRole('radio', { name: 'Pesquisando' }).click()
   await expect(md.getByRole('radio', { name: 'Pesquisando' })).toHaveAttribute('aria-checked', 'true')
@@ -128,6 +130,7 @@ test('Hobbies: criar, diário, fotos com legenda e capa, wishlist, links, Calend
   // a página do hobby mostra a meta; a galeria mostra a foto
   await page.goto('/hobbies')
   await page.getByRole('button', { name: 'Abrir Desenho' }).click()
+  await openFullPage(page)
   await expect(page.getByText('Desenhar 30 dias', { exact: true })).toBeVisible()
   await page.getByRole('button', { name: 'Hobbies', exact: true }).click()
   await page.getByRole('tab', { name: 'Galeria de fotos' }).click()

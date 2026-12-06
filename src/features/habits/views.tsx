@@ -1,3 +1,4 @@
+import { DragHandle, useDragReorder } from '../common/Reorder'
 import { useMemo } from 'react'
 import { Check, ChevronLeft, ChevronRight, Plus } from 'lucide-react'
 import type { Habit, HabitFrequency, HabitLog } from '@/domain/entities'
@@ -185,6 +186,7 @@ export function WeekHabits({ habits, logs, today, date, onDate, onToggle, onEdit
   const end = addDaysISO(start, 6)
   const days = daysBetween(start, end)
   const monthly = habits.filter((h) => frequencyOf(h) === 'mensal')
+  const reorder = useDragReorder('habits', habits)
   return (
     <div className="flex flex-col gap-5">
       <Nav
@@ -209,21 +211,25 @@ export function WeekHabits({ habits, logs, today, date, onDate, onToggle, onEdit
             <header className="card-head">
               <h2 className="card-title">{g.label}</h2>
             </header>
-            <div className="flex flex-col gap-1.5">
+            <div className="flex flex-col gap-1.5" {...reorder.listProps}>
               {list.map((h) => {
                 const d = done.get(h.id)!
                 const flex = isFlexible(h)
                 const count = countDone(d, start, end)
                 const expected = flex ? targetOf(h) : completion(h, d, start, end, today).expected
+                const rp = reorder.rowProps(h.id)
                 return (
-                  <div key={h.id} className="h-row h-week-row" style={pillarStyle(h.pillar)}>
-                    <span className="h-name flex min-w-0 flex-col">
-                      <button type="button" className="pend-title text-left" onClick={() => onEdit(h)}>
-                        {h.name}
-                      </button>
-                      <span className="text-xs text-muted">
-                        {h.pillar ? `${PILLARS[h.pillar].name} · ` : ''}
-                        {flex ? describeHabit(h) : `${describeHabit(h)} · ${streakLabel(streakOf(h, d, today))}`}
+                  <div key={h.id} data-reorder-id={rp['data-reorder-id']} className={cn('h-row h-week-row', rp.className)} style={pillarStyle(h.pillar)}>
+                    <span className="h-name flex min-w-0 items-start gap-1">
+                      <DragHandle {...reorder.handleProps(h.id, h.name)} />
+                      <span className="flex min-w-0 flex-col">
+                        <button type="button" className="pend-title text-left" onClick={() => onEdit(h)}>
+                          {h.name}
+                        </button>
+                        <span className="text-xs text-muted">
+                          {h.pillar ? `${PILLARS[h.pillar].name} · ` : ''}
+                          {flex ? describeHabit(h) : `${describeHabit(h)} · ${streakLabel(streakOf(h, d, today))}`}
+                        </span>
                       </span>
                     </span>
                     <span className="h-week-bar">

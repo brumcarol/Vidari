@@ -23,7 +23,7 @@ export function PlaceholderPage({ pageKey }: { pageKey: string }) {
             funcionalidades serão desenvolvidas quando esta página for especificada.
           </p>
           <div className="my-4" />
-          <Link to="/configuracoes" search={{ secao: 'aparencia', pagina: page.key }} className="text-sm font-semibold text-brand">
+          <Link to="/sistema" search={{ aba: 'aparencia', pagina: page.key }} className="text-sm font-semibold text-brand">
             Personalizar a aparência desta página
           </Link>
         </Card>

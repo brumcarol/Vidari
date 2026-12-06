@@ -462,7 +462,7 @@ function LookTab({ dash, onClose }: { dash: DashState; onClose: () => void }) {
       <section className="cz-sec" aria-label="Cores">
         <h3>Cores, fundo, letras e cantos</h3>
         <p className="m-0 mb-2 text-sm text-muted">Ficam na Aparência, só para a página principal (o resto do app não muda).</p>
-        <Link to="/configuracoes" search={{ secao: 'aparencia', pagina: 'dashboard' }} className="btn btn-primary btn-sm no-underline" onClick={onClose}>
+        <Link to="/sistema" search={{ aba: 'aparencia', pagina: 'dashboard' }} className="btn btn-primary btn-sm no-underline" onClick={onClose}>
           Abrir a Aparência da página principal
         </Link>
       </section>

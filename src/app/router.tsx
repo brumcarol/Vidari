@@ -2,9 +2,7 @@ import { createRootRoute, createRoute, createRouter, Link, redirect } from '@tan
 import { PAGES } from '@/config/navigation'
 import { AppShell } from './shell/AppShell'
 import { DashboardPage } from '@/features/dashboard/DashboardPage'
-import { SettingsPage, type SettingsSection } from '@/features/settings/SettingsPage'
-import { GuidePage } from '@/features/guide/GuidePage'
-import { HelpPage } from '@/features/help/HelpPage'
+import { SettingsPage, type SettingsSection, type SystemSearch, type SystemTab } from '@/features/settings/SettingsPage'
 import { VaultPage } from '@/features/vault/VaultPage'
 import { InboxPage } from '@/features/inbox/InboxPage'
 import { PlaceholderPage } from '@/features/placeholder/PlaceholderPage'
@@ -57,37 +55,47 @@ const rootRoute = createRootRoute({
 
 const dashboardRoute = createRoute({ getParentRoute: () => rootRoute, path: '/', component: DashboardPage, staticData: { pageKey: 'dashboard' } })
 
-const SECTIONS: SettingsSection[] = ['aparencia', 'regiao', 'dados', 'lixeira', 'sobre']
-const settingsRoute = createRoute({
-  getParentRoute: () => rootRoute,
-  path: '/configuracoes',
-  component: SettingsPage,
-  staticData: { pageKey: 'configuracoes' },
-  validateSearch: (s: Record<string, unknown>): { secao?: SettingsSection; pagina?: string } => ({
-    secao: SECTIONS.includes(s.secao as SettingsSection) ? (s.secao as SettingsSection) : undefined,
-    pagina: typeof s.pagina === 'string' && PAGES.some((p) => p.key === s.pagina) ? s.pagina : undefined,
-  }),
+const TABS: SystemTab[] = ['aparencia', 'configuracoes', 'guia', 'ajuda']
+const SECTIONS: SettingsSection[] = ['regiao', 'dados', 'lixeira', 'sobre']
+const validateSystemSearch = (s: Record<string, unknown>): SystemSearch => ({
+  aba: TABS.includes(s.aba as SystemTab) ? (s.aba as SystemTab) : undefined,
+  secao: SECTIONS.includes(s.secao as SettingsSection) ? (s.secao as SettingsSection) : undefined,
+  pagina: typeof s.pagina === 'string' && PAGES.some((p) => p.key === s.pagina) ? s.pagina : undefined,
 })
+const settingsRoute = createRoute({ getParentRoute: () => rootRoute, path: '/sistema', component: SettingsPage, staticData: { pageKey: 'sistema' }, validateSearch: validateSystemSearch })
+/** Os endereços antigos (/configuracoes, /guia, /ajuda) levam para a aba certa do Sistema. */
+const systemRedirect = (key: string, search: Record<string, unknown>): SystemSearch => {
+  if (key === 'guia') return { aba: 'guia' }
+  if (key === 'ajuda') return { aba: 'ajuda' }
+  const v = validateSystemSearch(search)
+  if (search.secao === 'aparencia' || !v.secao) return { aba: 'aparencia', ...(v.pagina ? { pagina: v.pagina } : {}) }
+  return { aba: 'configuracoes', secao: v.secao }
+}
 
-const SPECIAL: Record<string, () => React.JSX.Element> = { inbox: InboxPage, guia: GuidePage, ajuda: HelpPage, cofre: VaultPage, calendario: CalendarPage, pendencias: PendingPage, habitos: HabitsPage, casa: HousePage, 'casa-catalogo': CatalogPage, 'casa-rotina': HouseRoutinePage, metas: GoalsPage, explorar: ExplorePage, 'explorar-avaliacoes': PlaceReviewsPage, avaliacoes: AllReviewsPage, inspiracoes: InspirationsPage, generos: GenresPage, assistir: WatchPage, 'assistir-filmes': FilmsPage, 'assistir-series': SeriesPage, 'assistir-avaliacoes': ReviewsPage, biblioteca: LibraryPage, 'biblioteca-livros': BooksPage, 'biblioteca-estante': ShelfPage, 'biblioteca-avaliacoes': BookReviewsPage, hobbies: HobbiesPage, wishlist: WishlistPage, ouvir: ListenPage, musica: MusicPage, sons: SoundsPage }
+const SPECIAL: Record<string, () => React.JSX.Element> = { inbox: InboxPage, cofre: VaultPage, calendario: CalendarPage, pendencias: PendingPage, habitos: HabitsPage, casa: HousePage, 'casa-catalogo': CatalogPage, 'casa-rotina': HouseRoutinePage, metas: GoalsPage, explorar: ExplorePage, 'explorar-avaliacoes': PlaceReviewsPage, avaliacoes: AllReviewsPage, inspiracoes: InspirationsPage, generos: GenresPage, assistir: WatchPage, 'assistir-filmes': FilmsPage, 'assistir-series': SeriesPage, 'assistir-avaliacoes': ReviewsPage, biblioteca: LibraryPage, 'biblioteca-livros': BooksPage, 'biblioteca-estante': ShelfPage, 'biblioteca-avaliacoes': BookReviewsPage, hobbies: HobbiesPage, wishlist: WishlistPage, ouvir: ListenPage, musica: MusicPage, sons: SoundsPage }
 /** Páginas que viraram aba de outra: o endereço antigo leva para a aba (ex.: /rotina → Calendário, visão diária). */
 const INSIDE: Record<string, { to: string; search: Record<string, string> }> = { rotina: { to: '/calendario', search: { visao: 'dia' } } }
 /** Páginas que guardam a visão e a data na URL (ex.: /calendario?visao=dia&data=2026-12-03). */
 const SEARCH: Record<string, (s: Record<string, unknown>) => Record<string, unknown>> = { calendario: validateCalendarSearch, 'assistir-filmes': validateWatchSearch, 'assistir-series': validateWatchSearch, 'biblioteca-livros': validateBookSearch, hobbies: validateHobbySearch, musica: validateMusicSearch, sons: validateSoundSearch }
 
 /** Páginas provisórias: rotas geradas a partir do menu, prontas para receber o conteúdo real. */
-const pageRoutes = PAGES.filter((p) => !['dashboard', 'configuracoes'].includes(p.key)).map((p) => {
+const pageRoutes = PAGES.filter((p) => !['dashboard', 'sistema'].includes(p.key)).map((p) => {
   const Special = SPECIAL[p.key]
   return createRoute({
     getParentRoute: () => rootRoute,
     path: p.path,
     staticData: { pageKey: p.key },
-    validateSearch: SEARCH[p.key],
-    beforeLoad: INSIDE[p.key]
-      ? () => {
-          throw redirect({ ...(INSIDE[p.key] as { to: '/' }), replace: true })
-        }
-      : undefined,
+    validateSearch: p.inside === 'sistema' ? (s: Record<string, unknown>) => s : SEARCH[p.key],
+    beforeLoad:
+      p.inside === 'sistema'
+        ? ({ search }: { search: Record<string, unknown> }) => {
+            throw redirect({ to: '/sistema', search: systemRedirect(p.key, search), replace: true })
+          }
+        : INSIDE[p.key]
+          ? () => {
+              throw redirect({ ...(INSIDE[p.key] as { to: '/' }), replace: true })
+            }
+          : undefined,
     component: Special ?? (() => <PlaceholderPage pageKey={p.key} />),
   })
 })

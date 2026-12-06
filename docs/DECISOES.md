@@ -313,5 +313,14 @@ Escolhas dela em 06/12 nas prévias da Parte 1.
 - Blocos da página principal mostram todos os itens (sem limite e sem “+ N outras”); o bloco rola por dentro.
 - Cofre de acesso foi para o fim de Organização (o grupo Sistema fica para a reorganização de Configurações).
 
+## D80 — Sistema, paginazinha e folgas
+- Página `sistema` (`/sistema?aba=aparencia|configuracoes|guia|ajuda&secao=…&pagina=…`). `configuracoes`, `guia` e `ajuda` ficam com `inside: 'sistema'` (fora do menu) e as rotas antigas redirecionam (`systemRedirect`).
+- Paginazinha: store `usePeek` (`src/features/item/peek.ts`) + `PeekDialog` no AppShell. `useOpenItem` abre a paginazinha; `useOpenFullItem` vai direto para `/ver/...`. Dentro dela (`useInPeek`) a página mostra só o topo (nome, fatos e ações): abas, corpo e “Voltar” ficam escondidos. Fecha sozinha quando o endereço muda.
+- Folgas sem SQL: preferência `folga` = `{ weekdays, dates, removed }` (`src/domain/folga.ts`). `removed` tira a folga fixa de uma data só. B1 = 2: a folga não esconde a rotina; só a marca “Folga” no começo do dia.
+- Compromisso × atividade é só visual (`is-event`/`is-activity`); os tipos de compromisso (B2) ficaram sem resposta, então não foi criado campo novo.
+- Ordem nos dois lados: `useDragReorder(colecao, lista, { groupOf, outside })` + `<DragHandle>` (`src/features/common/Reorder.tsx`), com arrastar por ponteiro (mouse e dedo, `touch-action: none`) e setas no teclado. Grava só `position` (`moveItem` em `src/domain/reorder.ts`: põe o item entre os vizinhos; renumera a lista mostrada quando não há espaço). Tarefas: `sortTasksForDisplay` passou a desempatar igual à página (prioridade, horário, `position`); `taskOrderGroup` impede arrastar para fora do grupo com um aviso. Rotina: `groupOf` = horário.
+- Lápis solto: classe `.pencil-btn` (20 px, área de toque maior por fora).
+- Visualizações `monthlist` (Lista do mês, `?visao=lista-do-mes`) e `weekhours` (Semana em horas, `?visao=semana-em-horas`), próprias do Calendário; começam desligadas (ligar no olho). A grade de horas usa o “seu dia” da Diária.
+
 ## Pedidos anotados para depois
 - Espiritualidade: escolher uma cor para cada fase da Lua (nova, crescente, cheia, minguante), usada no Calendário e no mini calendário do Dashboard.

@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test'
+import { openFullPage } from './peek'
 
 test('Gêneros: lista pronta, subgêneros, favorito e tabela', async ({ page }) => {
   await page.goto('/generos')
@@ -107,6 +108,7 @@ test('Séries: temporadas e episódios, continuar assistindo e avaliação guiad
   // terminar a série: vira Finalizada e pede a review da série
   await page.goto('/assistir/series')
   await page.getByRole('button', { name: 'Abrir Série A' }).click()
+  await openFullPage(page)
   await page.getByRole('tab', { name: 'Temporadas e episódios' }).click()
   await page.getByRole('checkbox', { name: 'Vi T2 E2' }).check()
   await page.getByRole('checkbox', { name: 'Vi T2 E3' }).check()

@@ -3,6 +3,7 @@ import { ArrowLeft } from 'lucide-react'
 import { useRouter } from '@tanstack/react-router'
 import { useSlidingPill } from '@/design-system/components/useSlidingPill'
 import { cn } from '@/lib/cn'
+import { useInPeek } from './peek'
 
 /**
  * Base das páginas completas de cada coisa (aprovada em 05/12):
@@ -24,11 +25,14 @@ export function useGoBack(fallback: () => void) {
 }
 
 export function ItemHero({ back, kind, title, subtitle, facts, media, actions, children }: { back: { label: string; onClick: () => void }; kind: ReactNode; title: string; subtitle?: ReactNode; facts?: { k: string; v: ReactNode }[]; media?: ReactNode; actions?: ReactNode; children?: ReactNode }) {
+  const peek = useInPeek()
   return (
     <header className={cn('item-hero', media && 'has-media')}>
-      <button type="button" className="item-back" onClick={back.onClick}>
-        <ArrowLeft aria-hidden /> {back.label}
-      </button>
+      {!peek && (
+        <button type="button" className="item-back" onClick={back.onClick}>
+          <ArrowLeft aria-hidden /> {back.label}
+        </button>
+      )}
       <div className="item-hero-in">
         {media && <div className="item-media">{media}</div>}
         <div className="item-hero-text">

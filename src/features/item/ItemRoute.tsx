@@ -22,6 +22,11 @@ const CAL = { atividade: 'routine', tarefa: 'task', habito: 'habit', compromisso
 export function ItemRoutePage() {
   const { tipo, id } = useParams({ strict: false }) as { tipo: string; id: string }
   const search = useSearch({ strict: false }) as ItemSearch
+  return <ItemView tipo={tipo} id={id} search={search} />
+}
+
+/** O desenho de cada tipo (usado na página grande e na paginazinha). */
+export function ItemView({ tipo, id, search }: { tipo: string; id: string; search: ItemSearch }) {
   if (tipo in CAL) return <CalendarItemPage key={`${tipo}-${id}`} kind={CAL[tipo as keyof typeof CAL]} id={id} date={search.data} />
   if (tipo === 'meta') return <GoalPage key={id} id={id} />
   if (tipo === 'projeto') return <ProjectPage key={id} id={id} />

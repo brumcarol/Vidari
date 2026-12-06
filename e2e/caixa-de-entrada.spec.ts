@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
+import { openFullPage } from './peek'
 
 /** Testes da Caixa de entrada no modo local (cada teste começa com o navegador vazio). */
 const capture = async (page: Page, text: string) => {
@@ -97,6 +98,7 @@ test('organizar como tarefa e como compromisso aparece no Dashboard', async ({ p
   const today = await page.evaluate(() => new Date().toLocaleDateString('sv-SE', { timeZone: 'America/Sao_Paulo' }))
   await page.goto(`/calendario?visao=semana&data=${today}`)
   await page.getByRole('button', { name: 'Trocar a lâmpada da sala' }).first().click()
+  await openFullPage(page)
   await expect(page).toHaveURL(/\/ver\/tarefa\//)
   await expect(page.getByRole('article', { name: 'Tarefa: Trocar a lâmpada da sala' }).getByText(/^Caixa de entrada · /)).toBeVisible()
 })

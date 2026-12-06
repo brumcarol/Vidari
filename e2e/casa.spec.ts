@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test'
+import { openFullPage } from './peek'
 
 const todayBR = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' }).format(new Date())
 const WEEKDAYS = ['domingo', 'segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado']
@@ -84,6 +85,7 @@ test('Casa: cômodos, catálogo com o "quando", rotina da casa e Calendário', a
   await expect(wish.getByRole('button', { name: /Status: Comprado/ })).toBeVisible()
   // tocar no item abre a página dele; dá para editar
   await wish.getByRole('button', { name: 'Tapete do banheiro' }).click()
+  await openFullPage(page)
   await expect(page).toHaveURL(/\/ver\/desejo\//)
   const wpage = page.getByRole('article', { name: 'Wishlist: Tapete do banheiro' })
   await expect(wpage.getByRole('radio', { name: 'Comprado' })).toHaveAttribute('aria-checked', 'true')
@@ -113,6 +115,7 @@ test('Casa: os exemplos aparecem no bloco Casa do Dashboard e abrem a tarefa', a
   const casa = page.getByRole('group', { name: 'Rotina da casa de hoje' })
   await expect(casa.getByRole('checkbox', { name: 'Concluir: Limpar o fogão (exemplo)' })).toBeVisible()
   await casa.getByRole('button', { name: 'Limpar o fogão (exemplo)' }).click()
+  await openFullPage(page)
   await expect(page.getByRole('heading', { level: 1, name: 'Limpar o fogão (exemplo)' })).toBeVisible()
   await expect(page.getByRole('region', { name: 'Cuidados' })).toContainText('Fogão frio')
 })

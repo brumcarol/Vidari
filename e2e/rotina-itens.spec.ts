@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
+import { openFullPage } from './peek'
 
 /** Rotina, mini página dos itens do Calendário e pendências sem prazo (modo local, com exemplos). */
 async function withDemo(page: Page, path: string) {
@@ -42,6 +43,7 @@ test('calendário: página do compromisso e excluir só este dia', async ({ page
   const today = todayBR()
   await withDemo(page, `/calendario?visao=semana&data=${today}`)
   await page.getByRole('button', { name: 'Terapia semanal (exemplo)' }).first().click()
+  await openFullPage(page)
   await expect(page).toHaveURL(/\/ver\/compromisso\//)
   const item = page.getByRole('article', { name: 'Compromisso: Terapia semanal (exemplo)' })
   await expect(item.getByRole('heading', { level: 1, name: 'Terapia semanal (exemplo)' })).toBeVisible()
