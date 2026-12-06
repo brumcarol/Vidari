@@ -170,3 +170,37 @@ Direto (ela descreveu como quer):
 - Barra de rolagem um pouco mais grossa.
 Com prévia antes:
 - Botão de música e sons (mais claro). Hábitos: trocar o círculo com número. Janela de nova tarefa/meta/rotina/item (e as de editar/criar de todas as páginas). Jeito de escrever números e datas. Páginas Ouvir, Música e Sons (o "tocando agora" em outro lugar). Música/álbum/playlist abrem a página da coisa (com o link), não o editar. Páginas e avaliações de todas as coisas tão completas quanto as de livro. Pendências com filtros compactos. Metas: explicar/trocar "marco".
+
+## Revisão geral — pedidos de 06/12/2026 (antes das páginas que faltam)
+Anotado como ela pediu. Ela quer confirmar as dúvidas, ver a prévia, aprovar e só então implementar. Depois de tudo, ela revisa uma última vez antes das próximas páginas.
+- Cartões de atalho das subpáginas: um pouco menores ainda.
+- Clicar em qualquer coisa (em tudo, inclusive no Calendário) abre a paginazinha ou a página grande, ou uma e depois a outra. Editar só pelo botãozinho de caneta.
+- Botão flutuante de Ouvir: sem músicas, só sons ambientes e frequências; mais limpo, intuitivo e bonito.
+- Rotina: as que não têm horário fixo (ex.: tarefas da casa) poder segurar e mover dentro da rotina.
+- Hábitos: a visão semanal estava bonita e ficou feia.
+- Hábitos, atividades etc.: tirar a barra colorida na ponta com bloco cinza; a coisa inteira fica da cor dela.
+- Hábitos › Evolução: ver outros dias, semanas, meses e anos e comparar semanas, meses e anos.
+- Alguns blocos e botões estão da cor do fundo da página: não pode.
+- Pendências: o filtro de páginas vira um botão só; as atrasadas aparecem antes de hoje (confirmar); Lista e Tabela parecidas com o Notion, com mais opções do Notion.
+- Catálogo de cômodos: os blocos das tarefas estão feios (os dos cômodos estão ótimos).
+- Botão Visualizações em todas as páginas que têm: menor, só um olho.
+- Páginas com rotina diária: melhorar bastante; semanais um pouco.
+- Tirar o dourado de tudo (só nas luas) e das paletas; tirar o rosa do fundo.
+- Wishlist: vira subpágina de Finanças; sem blocos de contagem; filtros de cima = categorias principais; criar, editar, excluir categorias e escolher a cor; botão de visualizações; foto, link e valor do item; janela de editar mais bonita; página própria elaborada para cada item.
+- Todas as páginas com subpáginas (e subpáginas das subpáginas): escolher e mudar a ordem quando quiser.
+- Menu: menos grosseiro, mais estreito; botão de encolher mais bonito.
+- Explorar: botões de categorias (restaurante, sorveteria, museu…) com criar, editar e cor; Avaliações completa no modelo das outras; página de cada lugar completa como as de filmes e livros.
+- Barra de busca de Inspirações também em Wishlist, Séries, Filmes, Livros, Gêneros, Ouvir e todas as Avaliações.
+- Inspirações: a categoria (ex.: Cabelo) tem descrição e os nomes das subcategorias; as subcategorias (Penteados, Hidratação) têm os links.
+- Favorito só com estrelinha em Filmes, Séries, Livros, Avaliações e Wishlist.
+- App todo conectado: nas avaliações e nas páginas, ligar filmes, séries, livros, gêneros, músicas… tudo com tudo.
+- Páginas de filme, série, livro, música e outras: mais detalhes e mais coisas.
+- Música e Sons: mais bonitas e completas; em Ouvir, os 6 atalhos enfileirados estão desproporcionais.
+- Filmes, Séries, Livros, Avaliações, Hobbies, Música, Sons, Assistir, Inspirações, Explorar, Wishlist e as páginas de cada coisa: mais úteis, informativas, visuais, práticas e bonitas, aproveitando os espaços.
+- Gêneros: melhorar; tirar a árvore/guia do lado; página própria elaborada para cada gênero.
+- Avaliações geral: tirar os filtros de ano e gênero (não valem para todas) e pôr outros; álbuns com avaliação completa e uma subpágina de Avaliações em Ouvir.
+- Todas as páginas, inclusive Avaliações geral, com o botão de visualizações e a busca.
+- Todas as páginas no mesmo estilo (blocos, textos, formatos, botões), as novas também; as rasas ou vazias ficam mais completas.
+- Reordenar nas páginas (rotina, pendências e tudo mais) muda a ordem na página principal também.
+- Tirar o “Como usar esta página” de cada página (confirmar).
+- Calendário: compromisso diferente de atividade; marcar os dias de folga.
