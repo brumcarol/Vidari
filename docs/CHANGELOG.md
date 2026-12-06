@@ -349,6 +349,8 @@ Prévia aprovada: https://claude.ai/artifact/AFiKys3f7mXatiYcrmUHpQ (com os ajus
 - Página **Sistema** no menu, com 4 abas: Aparência, Configurações (Idioma e região, Dados e conta, Lixeira, Sobre), Guia e Ajuda. Configurações, Guia e Ajuda saíram do menu; os endereços antigos levam para a aba certa.
 - Menu lateral sem a barra de rolagem.
 - **Paginazinha**: tocar numa coisa (tarefa, atividade, hábito, compromisso, meta, projeto, música, filme, série, livro, hobby…) abre um resumo por cima da página; “Abrir página ›” leva para a página completa. No celular, sobe de baixo.
+- **Tipos de compromisso** (migração 0012, rodada no Supabase): Compromisso, Consulta, Aniversário, Evento e Viagem.
+- Pendências: “Todas” é o primeiro filtro; as páginas viraram um botão só, “Páginas ▾”, com caixinhas.
 - **A ordem vale nos dois lados**: segurar e arrastar pelo ⋮⋮ (ou setas ↑ ↓ no teclado) muda a ordem dos hábitos, das pendências e da rotina, tanto na página quanto no bloco da página principal. As pendências seguem o prazo, a prioridade e o horário; a rotina segue o horário. O arrastar muda a ordem entre as que têm esses iguais.
 - Lápis de editar bem pequeno (20 px) nos lugares com lápis solto. As favoritas de Música e o “me lembra” das avaliações também abrem a paginazinha.
 - Calendário: compromisso em cartão cheio, atividade leve; **folgas** (dias fixos da semana no botão “Folgas” e “Marcar folga” em um dia), sem esconder nada; visualizações novas **Lista do mês** e **Semana em horas**.
