@@ -10,6 +10,7 @@ import { fmtRating } from '@/domain/watch'
 import { todayISO } from '@/lib/format'
 import { newId } from '@/lib/id'
 import { PageHeader } from '../common/PageHeader'
+import { SubpageHub } from '../common/SubpageHub'
 import { Poster } from '../watch/parts'
 
 const EMPTY: never[] = []
@@ -30,29 +31,17 @@ export function LibraryPage() {
   const ys = readingYear(books, year)
   const tops = topGenresOf(genres, ys.done)
 
-  const cards = [
-    { to: '/biblioteca/livros', title: 'Livros', line: `${c.todos} ${c.todos === 1 ? 'livro' : 'livros'} · ${c.quero} para ler` },
-    { to: '/biblioteca/estante', title: 'Estante', line: `${c.lido} ${c.lido === 1 ? 'livro lido' : 'livros lidos'}` },
-    { to: '/biblioteca/avaliacoes', title: 'Avaliações', line: `${pending.length} para escrever · ${written} ${written === 1 ? 'escrita' : 'escritas'}` },
-  ] as const
+  const info = {
+    'biblioteca-livros': `${c.todos} ${c.todos === 1 ? 'livro' : 'livros'} · ${c.quero} para ler`,
+    'biblioteca-estante': `${c.lido} ${c.lido === 1 ? 'livro lido' : 'livros lidos'}`,
+    'biblioteca-avaliacoes': `${pending.length} para escrever · ${written} ${written === 1 ? 'escrita' : 'escritas'}`,
+  }
 
   return (
     <>
       <PageHeader page={page} />
       <div className="mx-auto flex max-w-[1240px] flex-col gap-5 px-4 pb-48 pt-6 tablet:px-8 tablet:pb-36">
-        <div className="watch-cards">
-          {cards.map((x, i) => (
-            <Link key={x.to} to={x.to} className={i === 2 ? 'card watch-card is-soft' : 'card watch-card'}>
-              <span className="flex min-w-0 flex-1 flex-col">
-                <span className="watch-card-title">{x.title}</span>
-                <span className="text-sm text-muted">{x.line}</span>
-              </span>
-              <span className="btn btn-primary btn-sm" aria-hidden>
-                Abrir →
-              </span>
-            </Link>
-          ))}
-        </div>
+        <SubpageHub parent="biblioteca" label="Partes da Biblioteca" info={info} />
 
         <div className="grid gap-5 tablet:grid-cols-2">
           <section className="card flex flex-col gap-3" aria-label="Lendo agora">

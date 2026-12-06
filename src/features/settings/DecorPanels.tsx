@@ -21,7 +21,6 @@ const PAGE_COLORS = ['#b04a82', '#7a1f3d', '#8a4f9e', '#3f6fa8', '#2a7f8f', '#3c
 /** Personalizar › Ícones e cores: trocar o ícone e a cor de qualquer página. Vale na hora, no menu e nos cabeçalhos. */
 export function IconsPanel() {
   const tokens = useGlobalTokens()
-  const saveDecor = useSaveDecor()
   const [editing, setEditing] = useState<PageDef | null>(null)
   return (
     <div>
@@ -40,28 +39,37 @@ export function IconsPanel() {
           )
         })}
       </ul>
-      <Dialog open={!!editing} onOpenChange={(o) => !o && setEditing(null)} title={editing ? `Ícone e cor de ${editing.label}` : ''} description="A cor muda na hora; o ícone, ao tocar nele.">
-        {editing && (
-          <>
-            <PageColorPicker page={editing} />
-            <h4 className="mb-2 mt-4 text-sm font-semibold">Ícone</h4>
-            <IconPicker
-              value={iconOf(editing, tokens)}
-              color={pageIconColor(editing, tokens)}
-              onPick={(name) => {
-                saveDecor({ [DECOR.icon(editing.key)]: name === editing.icon ? '' : name })
-                setEditing(null)
-              }}
-            />
-            <div className="mt-4 flex justify-end gap-2">
-              <Button variant="secondary" onClick={() => (saveDecor({ [DECOR.icon(editing.key)]: '', [DECOR.color(editing.key)]: '' }), setEditing(null))}>
-                <RotateCcw /> Voltar ao padrão
-              </Button>
-            </div>
-          </>
-        )}
-      </Dialog>
+      <PageDecorDialog page={editing} onClose={() => setEditing(null)} />
     </div>
+  )
+}
+
+/** Janela de trocar o ícone e a cor de uma página (Aparência e os cartões das subpáginas). */
+export function PageDecorDialog({ page, onClose }: { page: PageDef | null; onClose: () => void }) {
+  const tokens = useGlobalTokens()
+  const saveDecor = useSaveDecor()
+  return (
+    <Dialog open={!!page} onOpenChange={(o) => !o && onClose()} title={page ? `Ícone e cor de ${page.label}` : ''} description="A cor muda na hora; o ícone, ao tocar nele. Vale no menu, no cabeçalho e no cartão da página.">
+      {page && (
+        <>
+          <PageColorPicker page={page} />
+          <h4 className="mb-2 mt-4 text-sm font-semibold">Ícone</h4>
+          <IconPicker
+            value={iconOf(page, tokens)}
+            color={pageIconColor(page, tokens)}
+            onPick={(name) => {
+              saveDecor({ [DECOR.icon(page.key)]: name === page.icon ? '' : name })
+              onClose()
+            }}
+          />
+          <div className="mt-4 flex justify-end gap-2">
+            <Button variant="secondary" onClick={() => (saveDecor({ [DECOR.icon(page.key)]: '', [DECOR.color(page.key)]: '' }), onClose())}>
+              <RotateCcw /> Voltar ao padrão
+            </Button>
+          </div>
+        </>
+      )}
+    </Dialog>
   )
 }
 

@@ -3,10 +3,10 @@ import { Link } from '@tanstack/react-router'
 import { ExternalLink, Plus } from 'lucide-react'
 import { pageByKey } from '@/config/navigation'
 import { useCollection, useUpdate } from '@/data/hooks'
-import { DuoIcon } from '@/design-system/icons/Icon'
 import { PRIORITY_LABELS, TASK_PRIORITIES, WISH_STATUS_LABELS, WISH_STATUSES, type HouseTask, type WishlistItem } from '@/domain/entities'
 import { houseCount, houseItemsOn, houseLate, lateLabel, monthRange, roomLabel, weekRange } from '@/domain/house'
 import { PageHeader } from '../common/PageHeader'
+import { SubpageHub } from '../common/SubpageHub'
 import { StatStrip } from '../common/StatStrip'
 import { ForeignView } from '../catalog/ForeignView'
 import { allViewOptions, type AnyView } from '../catalog/options'
@@ -112,28 +112,14 @@ export function HousePage() {
     <>
       <PageHeader page={page} />
       <div className="mx-auto flex max-w-[1240px] flex-col gap-5 px-4 pb-48 pt-6 tablet:px-8 tablet:pb-36">
-        <div className="grid grid-cols-1 gap-3 tablet:grid-cols-2">
-          <Link to="/casa/catalogo" className="card house-link">
-            <DuoIcon name="notebook-pen" color="var(--v-brand)" />
-            <span className="min-w-0 flex-1">
-              <span className="house-link-title">Catálogo de cômodos</span>
-              <span className="house-link-sub">
-                {house.rooms.length} {house.rooms.length === 1 ? 'cômodo' : 'cômodos'} · {house.tasks.length} {house.tasks.length === 1 ? 'tarefa' : 'tarefas'}
-              </span>
-            </span>
-            <span className="btn btn-primary btn-sm">Abrir →</span>
-          </Link>
-          <Link to="/casa/rotina" className="card house-link">
-            <DuoIcon name="clock" color="var(--v-brand)" />
-            <span className="min-w-0 flex-1">
-              <span className="house-link-title">Rotina da casa</span>
-              <span className="house-link-sub">
-                Hoje: {doneToday} de {items.length} · semana {weekCount.done} de {weekCount.total}
-              </span>
-            </span>
-            <span className="btn btn-primary btn-sm">Abrir →</span>
-          </Link>
-        </div>
+        <SubpageHub
+          parent="casa"
+          label="Partes da Casa"
+          info={{
+            'casa-catalogo': `${house.rooms.length} ${house.rooms.length === 1 ? 'cômodo' : 'cômodos'} · ${house.tasks.length} ${house.tasks.length === 1 ? 'tarefa' : 'tarefas'}`,
+            'casa-rotina': `hoje ${doneToday} de ${items.length} · semana ${weekCount.done} de ${weekCount.total}`,
+          }}
+        />
 
         <div className="page-toolbar">
           <ViewTabs label="Visualização da casa" options={OPTIONS} enabled={views.enabled} value={view} onChange={setPicked} />

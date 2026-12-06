@@ -8,6 +8,7 @@ import { PLACE_AGAIN_LABELS, PLACE_STATUS_LABELS, type Place } from '@/domain/en
 import { citiesOf, kindsOf, mapLink, placeCounts, placeState, stars, type PlaceState } from '@/domain/places'
 import { todayISO } from '@/lib/format'
 import { PageHeader } from '../common/PageHeader'
+import { SubpageHub } from '../common/SubpageHub'
 import { StatStrip } from '../common/StatStrip'
 import { ForeignView } from '../catalog/ForeignView'
 import { allViewOptions, type AnyView } from '../catalog/options'
@@ -39,6 +40,9 @@ export function ExplorePage() {
   const logs = useCollection('event_logs').data ?? EMPTY
   const update = useUpdate('places')
   const reviews = useCollection('reviews').data ?? EMPTY
+  const placeReviews = reviews.filter((r) => r.targetType === 'lugar' && !r.deletedAt)
+  const reviewsDone = placeReviews.filter((r) => r.status === 'feita').length
+  const reviewsToWrite = places.filter((p) => p.status === 'visitado' && !placeReviews.some((r) => r.targetId === p.id && r.status === 'feita')).length
   const [writer, setWriter] = useState<WriterTarget | null>(null)
   const [show, setShow] = useState<Show>('quero')
   const views = usePageViews('explorar', 'places', OPTIONS, DEFAULTS)
@@ -93,6 +97,7 @@ export function ExplorePage() {
     <>
       <PageHeader page={page} />
       <div className="mx-auto flex max-w-[1240px] flex-col gap-5 px-4 pb-48 pt-6 tablet:px-8 tablet:pb-36">
+        <SubpageHub parent="explorar" label="Partes de Explorar" info={{ 'explorar-avaliacoes': `${reviewsToWrite} para escrever · ${reviewsDone} ${reviewsDone === 1 ? 'escrita' : 'escritas'}` }} />
         <StatStrip label="Contadores" buttons items={STATS.map((st) => ({ key: st.key, label: st.label, value: st.n, pct: counts.todos ? (st.n / counts.todos) * 100 : 0, pressed: show === st.key, onClick: () => setShow(st.key) }))} />
 
         <div className="page-toolbar">

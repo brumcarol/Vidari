@@ -335,3 +335,4 @@ Prévia aprovada: https://claude.ai/artifact/AFiKys3f7mXatiYcrmUHpQ (com os ajus
 - Tarefa: os Detalhes mostram “Veio de: Caixa de entrada · dia” quando ela foi organizada a partir da Caixa de entrada (vale a partir de agora).
 - Correção: na página principal, os nomes das tarefas em Pendências, Casa e Beleza tinham ficado gigantes (com a letra do título das páginas novas). Agora todos os blocos usam o mesmo tamanho da Rotina.
 - O botão de música que acompanha as páginas ficou só com a nota musical (sem a palavra “Ouvir”) quando nada está tocando.
+- Atalhos das subpáginas: os cartões coloridos de Ouvir viraram o padrão (um pouco menores) em Casa, Explorar, Assistir, Biblioteca, Ouvir e Espiritualidade, e nas próximas páginas com subpáginas. O lápis do cartão troca a cor e o símbolo.

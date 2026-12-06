@@ -1,7 +1,8 @@
 import { Link } from '@tanstack/react-router'
-import { pageByKey } from '@/config/navigation'
+import { childrenOf, pageByKey } from '@/config/navigation'
 import { Card } from '@/design-system/components'
 import { PageHeader } from '../common/PageHeader'
+import { SubpageHub } from '../common/SubpageHub'
 
 /**
  * Página provisória. A rota, o menu, o cabeçalho e a personalização já
@@ -13,7 +14,8 @@ export function PlaceholderPage({ pageKey }: { pageKey: string }) {
   return (
     <>
       <PageHeader page={page} />
-      <div className="mx-auto max-w-[1240px] px-4 pt-8 pb-48 tablet:px-8 tablet:pb-36">
+      <div className="mx-auto flex max-w-[1240px] flex-col gap-6 px-4 pt-6 pb-48 tablet:px-8 tablet:pb-36">
+        <SubpageHub parent={page.key} label={`Partes de ${page.label}`} info={Object.fromEntries(childrenOf(page.key).map((c) => [c.key, c.stage === 'ready' ? null : 'em construção']))} />
         <Card className="mx-auto max-w-xl text-center">
           <h2 className="mb-2 mt-2 text-2xl font-semibold">Em construção</h2>
           <p className="mx-auto max-w-md text-sm text-muted">

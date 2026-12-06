@@ -288,5 +288,11 @@ Complementos da mesma prévia: o escritor de avaliação troca as barrinhas por 
 “De onde veio” da tarefa: o banco não guardava a origem. Para não precisar de migração, a preferência `origem-tarefas` guarda id da tarefa → dia em que foi organizada (OrganizeDialog e “mover vários” da Caixa de entrada). Só vale para o que for organizado daqui em diante; tarefas antigas não mostram a linha (sem inventar a origem).
 O título da faixa das páginas se chama `.item-hero-title` (antes `.item-title`, que já era o nome das tarefas nos blocos e fez elas ficarem gigantes). Na página principal, o nome das coisas em todos os blocos tem o mesmo tamanho e peso da Rotina (13px, seminegrito), sem mudar com a largura do bloco.
 
+## D77 — Atalhos das subpáginas
+Pedido de 06/12 (prévia https://claude.ai/artifact/HCDf7xm7oAvC997C46VAWJ, com ajustes dela: escolher a cor e o símbolo de cada cartão, e cartões um pouco menores).
+`SubpageHub` (`src/features/common/SubpageHub.tsx`) lista `childrenOf(parent)` da navegação: toda página com subpáginas usa ele, inclusive as provisórias (PlaceholderPage), então uma subpágina nova no `navigation.ts` já ganha o cartão. Os números de cada cartão vêm da página (`info`).
+Cor e símbolo do cartão são os da própria subpágina (`color.page.<key>` e `icon.<key>`, os mesmos de Aparência › Símbolos e enfeites); o lápis abre `PageDecorDialog`, a mesma janela de lá. Assim não há duas escolhas diferentes para a mesma página. Sem cor escolhida, a ordem malva, azul, verde e dourado.
+Os cartões brancos com “Abrir →” (Casa, Assistir, Biblioteca) e o `listen-hub` de Ouvir saíram.
+
 ## Pedidos anotados para depois
 - Espiritualidade: escolher uma cor para cada fase da Lua (nova, crescente, cheia, minguante), usada no Calendário e no mini calendário do Dashboard.

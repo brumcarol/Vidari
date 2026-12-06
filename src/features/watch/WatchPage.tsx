@@ -6,6 +6,7 @@ import { topGenresOf } from '@/domain/genres'
 import { episodeLabel, episodeProgress, fmtRating, nextEpisode, titleCounts, toWrite, watchNext, yearStats } from '@/domain/watch'
 import { todayISO } from '@/lib/format'
 import { PageHeader } from '../common/PageHeader'
+import { SubpageHub } from '../common/SubpageHub'
 import { Poster } from './parts'
 
 const EMPTY: never[] = []
@@ -32,29 +33,17 @@ export function WatchPage() {
   const ys = yearStats(titles, year)
   const tops = topGenresOf(genres, ys.done)
 
-  const cards = [
-    { to: '/assistir/filmes', title: 'Filmes', line: `${fc.todos} ${fc.todos === 1 ? 'título' : 'títulos'} · ${fc.quero} para ver` },
-    { to: '/assistir/series', title: 'Séries', line: `${sc.todos} ${sc.todos === 1 ? 'título' : 'títulos'} · assistindo ${sc.assistindo}` },
-    { to: '/assistir/avaliacoes', title: 'Avaliações', line: `${pending.length} para escrever · ${written} ${written === 1 ? 'escrita' : 'escritas'}` },
-  ] as const
+  const info = {
+    'assistir-filmes': `${fc.todos} ${fc.todos === 1 ? 'título' : 'títulos'} · ${fc.quero} para ver`,
+    'assistir-series': `${sc.todos} ${sc.todos === 1 ? 'título' : 'títulos'} · assistindo ${sc.assistindo}`,
+    'assistir-avaliacoes': `${pending.length} para escrever · ${written} ${written === 1 ? 'escrita' : 'escritas'}`,
+  }
 
   return (
     <>
       <PageHeader page={page} />
       <div className="mx-auto flex max-w-[1240px] flex-col gap-5 px-4 pb-48 pt-6 tablet:px-8 tablet:pb-36">
-        <div className="watch-cards">
-          {cards.map((c, i) => (
-            <Link key={c.to} to={c.to} className={i === 2 ? 'card watch-card is-soft' : 'card watch-card'}>
-              <span className="flex min-w-0 flex-1 flex-col">
-                <span className="watch-card-title">{c.title}</span>
-                <span className="text-sm text-muted">{c.line}</span>
-              </span>
-              <span className="btn btn-primary btn-sm" aria-hidden>
-                Abrir →
-              </span>
-            </Link>
-          ))}
-        </div>
+        <SubpageHub parent="assistir" label="Partes de Assistir" info={info} />
 
         <div className="grid gap-5 tablet:grid-cols-2">
           <section className="card flex flex-col gap-3" aria-label="Continuar assistindo">
