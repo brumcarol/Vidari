@@ -145,3 +145,37 @@ function luminance(hex: string): number {
   }) as [number, number, number]
   return 0.2126 * r + 0.7152 * g + 0.0722 * bl
 }
+
+/** Matiz (0–360), saturação e luminosidade (0–1) de uma cor hex. */
+export function hexToHsl(hex: string): [number, number, number] {
+  const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255) as [number, number, number]
+  const max = Math.max(r, g, b)
+  const min = Math.min(r, g, b)
+  const l = (max + min) / 2
+  if (max === min) return [0, 0, l]
+  const d = max - min
+  const s = l > 0.5 ? d / (2 - max - min) : d / (max + min)
+  const h = max === r ? (g - b) / d + (g < b ? 6 : 0) : max === g ? (b - r) / d + 2 : (r - g) / d + 4
+  return [h * 60, s, l]
+}
+
+export function hslToHex(h: number, s: number, l: number): string {
+  const k = (n: number) => (n + h / 30) % 12
+  const a = s * Math.min(l, 1 - l)
+  const f = (n: number) => l - a * Math.max(-1, Math.min(k(n) - 3, Math.min(9 - k(n), 1)))
+  return '#' + [0, 8, 4].map((n) => Math.round(f(n) * 255).toString(16).padStart(2, '0')).join('')
+}
+
+/** Dourado, amarelo ou mostarda? (ela não gosta: o dourado fica só nas luas) */
+export const isGoldish = (hex: string) => {
+  if (!/^#[0-9a-f]{6}$/i.test(hex)) return false
+  const [h, s] = hexToHsl(hex)
+  return h >= 34 && h <= 64 && s >= 0.3
+}
+
+/** Troca um dourado/amarelo por um marrom de mesma luminosidade. */
+export const goldToBrown = (hex: string) => {
+  if (!isGoldish(hex)) return hex
+  const [, s, l] = hexToHsl(hex)
+  return hslToHex(22, Math.min(s, 0.45), l)
+}

@@ -1,7 +1,6 @@
 import type { ReactNode } from 'react'
 import { pageByKey, type PageDef } from '@/config/navigation'
 import { DuoIcon } from '@/design-system/icons/Icon'
-import { PageHelp, PageHelpToggle } from './PageHelp'
 import { DECOR, iconOf, pageIconColor, useGlobalTokens } from '@/design-system/theme/decor'
 
 /** Cabeçalho compartilhado das páginas (sem ornamento no canto, a pedido dela). Espiritualidade mantém o fundo próprio. */
@@ -25,10 +24,8 @@ export function PageHeader({ page, children }: { page: PageDef; children?: React
           </div>
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
             <h1 className="m-0 text-[clamp(1.75rem,3.4vw,2.15rem)] font-semibold leading-none">{page.label}</h1>
-            <PageHelpToggle pageKey={page.key} />
           </div>
           <p className="mb-0 mt-2 max-w-[60ch] text-sm text-muted">{page.summary}</p>
-          <PageHelp pageKey={page.key} />
           {children}
         </div>
       </div>

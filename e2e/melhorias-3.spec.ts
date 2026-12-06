@@ -7,28 +7,6 @@ async function withDemo(page: Page, path = '/') {
   await page.goto(path)
 }
 
-test('Como usar: abre, encolhe, fecha, o ⓘ traz de volta e cada página lembra', async ({ page }) => {
-  await page.goto('/metas-e-projetos')
-  const line = page.getByRole('button', { name: 'Como usar esta página', exact: true }).and(page.locator('.page-help-sum'))
-  await expect(line).toHaveAttribute('aria-expanded', 'true')
-  await expect(page.getByText(/Um trabalho com começo e fim/)).toBeVisible()
-  // encolher
-  await line.click()
-  await expect(line).toHaveAttribute('aria-expanded', 'false')
-  await expect(page.getByText(/Um trabalho com começo e fim/)).toHaveCount(0)
-  await page.reload()
-  await expect(line).toHaveAttribute('aria-expanded', 'false')
-  // outras páginas continuam abertas
-  await page.goto('/calendario')
-  await expect(page.getByText(/O mês inteiro com o que tem data marcada/)).toBeVisible()
-  // fechar e trazer de volta pelo ⓘ ao lado do título
-  await page.goto('/metas-e-projetos')
-  await page.getByRole('button', { name: 'Não mostrar' }).click()
-  await expect(line).toHaveCount(0)
-  await page.locator('.help-reopen').click()
-  await expect(line).toHaveAttribute('aria-expanded', 'true')
-})
-
 test('cor do cômodo: escolhida no Catálogo, aparece no Calendário', async ({ page }) => {
   await withDemo(page, '/casa/catalogo')
   await page.getByRole('group', { name: 'Cômodos' }).getByRole('button', { name: /Cozinha \(exemplo\)/ }).click()

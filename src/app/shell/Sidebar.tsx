@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react'
+import { usePageOrder } from '@/features/common/pageOrder'
 import { Link } from '@tanstack/react-router'
-import { ChevronDown, ChevronRight, ChevronsLeft, ChevronsRight } from 'lucide-react'
+import { ArrowDown, ArrowUp, ArrowUpDown, Check, ChevronDown, ChevronLeft, ChevronRight } from 'lucide-react'
 import { childrenOf, NAV_GROUPS, pagesInGroup, type PageDef } from '@/config/navigation'
 import { DuoIcon } from '@/design-system/icons/Icon'
 import { MoonPhaseIcon, Pentagram } from '@/design-system/icons/ornaments'
@@ -16,25 +17,23 @@ import { useUI } from '../ui-store'
  * ícones duotom e subpáginas. Recolhido, mostra só os ícones; passar o mouse
  * ou tocar numa página com subpáginas mostra as subpáginas ao lado.
  */
-export function Sidebar({ collapsed, onToggle, onNavigate, className }: { collapsed: boolean; onToggle?: () => void; onNavigate?: () => void; className?: string }) {
+export function Sidebar({ collapsed, onNavigate, className }: { collapsed: boolean; onNavigate?: () => void; className?: string }) {
   const { closedGroups, toggleGroup } = useUI()
+  const order = usePageOrder()
+  const [arranging, setArranging] = useState(false)
   return (
-    <nav aria-label="Menu principal" className={cn('menu-a flex h-full flex-col overflow-y-auto overflow-x-hidden text-menu-ink', collapsed ? 'is-collapsed w-[4.25rem] items-center px-2 py-4' : 'w-64 px-3 py-4', className)}>
+    <nav aria-label="Menu principal" className={cn('menu-a flex h-full flex-col overflow-y-auto overflow-x-hidden text-menu-ink', collapsed ? 'is-collapsed w-[4.25rem] items-center px-2 py-4' : 'w-56 px-2.5 py-4', className)}>
       <div className={cn('flex items-center', collapsed ? 'mb-3 flex-col gap-3' : 'mb-1 justify-between gap-2 pl-2')}>
         <Link to="/" onClick={onNavigate} className="flex items-center gap-2.5 text-ink no-underline" aria-label="VIDARI, ir para o Dashboard">
           <Pentagram className="h-7 w-7" />
           {!collapsed && <span className="font-display text-[1.6rem] font-bold tracking-[0.14em]">VIDARI</span>}
         </Link>
-        {onToggle && (
-          <button type="button" className="menu-toggle" onClick={onToggle} aria-label={collapsed ? 'Expandir menu' : 'Encolher menu'} title={collapsed ? 'Expandir menu' : 'Encolher menu'} aria-expanded={!collapsed}>
-            {collapsed ? <ChevronsRight className="h-4 w-4" /> : <ChevronsLeft className="h-4 w-4" />}
-          </button>
-        )}
       </div>
       {!collapsed && <MenuOrnament />}
 
       {NAV_GROUPS.map((g) => {
-        const open = collapsed || !closedGroups.includes(g.key)
+        const open = collapsed || arranging || !closedGroups.includes(g.key)
+        const pages = order.sorted(g.key, pagesInGroup(g.key))
         const listId = `menu-grupo-${g.key}`
         return (
           <div key={g.key} className={cn('w-full', g.key === 'sistema' && 'mt-auto', collapsed && 'mt-2 border-t border-line pt-2 first-of-type:mt-0')}>
@@ -46,15 +45,59 @@ export function Sidebar({ collapsed, onToggle, onNavigate, className }: { collap
             )}
             {open && (
               <ul id={listId} className="m-0 flex list-none flex-col gap-0.5 p-0">
-                {pagesInGroup(g.key).map((p) => (
-                  <NavItem key={p.key} page={p} collapsed={collapsed} onNavigate={onNavigate} />
+                {pages.map((p, i) => (
+                  <NavItem
+                    key={p.key}
+                    page={p}
+                    collapsed={collapsed}
+                    onNavigate={onNavigate}
+                    arrange={arranging ? { first: i === 0, last: i === pages.length - 1, move: (d) => order.move(g.key, pages, p.key, d) } : undefined}
+                  />
                 ))}
               </ul>
             )}
           </div>
         )
       })}
+      {!collapsed && (
+        <div className="menu-arrange">
+          <button type="button" className={cn('menu-arrange-btn', arranging && 'is-on')} aria-pressed={arranging} onClick={() => setArranging(!arranging)}>
+            {arranging ? <Check aria-hidden="true" /> : <ArrowUpDown aria-hidden="true" />}
+            {arranging ? 'Pronto' : 'Mudar a ordem'}
+          </button>
+          {arranging && order.hasCustom && (
+            <button type="button" className="menu-arrange-reset" onClick={order.reset}>
+              Voltar à ordem de sempre
+            </button>
+          )}
+        </div>
+      )}
     </nav>
+  )
+}
+
+/** Setinhas para subir e descer uma página no modo "Mudar a ordem". */
+function MoveArrows({ label, arrange }: { label: string; arrange: Arrange }) {
+  return (
+    <span className="nav-move" role="group" aria-label={`Mudar a ordem de ${label}`}>
+      <button type="button" disabled={arrange.first} onClick={() => arrange.move(-1)} aria-label={`Subir ${label}`}>
+        <ArrowUp aria-hidden="true" />
+      </button>
+      <button type="button" disabled={arrange.last} onClick={() => arrange.move(1)} aria-label={`Descer ${label}`}>
+        <ArrowDown aria-hidden="true" />
+      </button>
+    </span>
+  )
+}
+type Arrange = { first: boolean; last: boolean; move: (d: -1 | 1) => void }
+
+/** Bolinha discreta na borda do menu para encolher (só ícones) ou expandir. */
+export function MenuEdgeToggle({ collapsed, onToggle }: { collapsed: boolean; onToggle: () => void }) {
+  const label = collapsed ? 'Expandir menu' : 'Encolher menu'
+  return (
+    <button type="button" className="menu-edge-toggle" onClick={onToggle} aria-label={label} title={label} aria-expanded={!collapsed}>
+      {collapsed ? <ChevronRight aria-hidden="true" /> : <ChevronLeft aria-hidden="true" />}
+    </button>
   )
 }
 
@@ -89,11 +132,12 @@ export function MoonCycle() {
   )
 }
 
-function NavItem({ page, collapsed, onNavigate }: { page: PageDef; collapsed: boolean; onNavigate?: () => void }) {
+function NavItem({ page, collapsed, onNavigate, arrange }: { page: PageDef; collapsed: boolean; onNavigate?: () => void; arrange?: Arrange }) {
   const iconOf = usePageIcon()
   const tokens = useGlobalTokens()
   const accent = chosenPageColor(page, tokens)
-  const subs = childrenOf(page.key)
+  const order = usePageOrder()
+  const subs = order.sorted(page.key, childrenOf(page.key))
   const { closedSubs, toggleSubs } = useUI()
   const link = (
     <Link
@@ -110,6 +154,27 @@ function NavItem({ page, collapsed, onNavigate }: { page: PageDef; collapsed: bo
       {page.key === 'inbox' && <InboxBadge collapsed={collapsed} />}
     </Link>
   )
+  if (arrange)
+    return (
+      <li>
+        <div className="flex items-center gap-0.5">
+          <div className="min-w-0 flex-1">{link}</div>
+          <MoveArrows label={page.label} arrange={arrange} />
+        </div>
+        {subs.length > 0 && (
+          <ul className="nav-sub">
+            {subs.map((s, i) => (
+              <li key={s.key} className="flex items-center gap-0.5">
+                <div className="min-w-0 flex-1">
+                  <SubLink page={s} onNavigate={onNavigate} />
+                </div>
+                <MoveArrows label={s.label} arrange={{ first: i === 0, last: i === subs.length - 1, move: (d) => order.move(page.key, subs, s.key, d) }} />
+              </li>
+            ))}
+          </ul>
+        )}
+      </li>
+    )
   if (!subs.length) return <li>{link}</li>
   if (collapsed) return <FlyoutItem page={page} subs={subs} onNavigate={onNavigate} />
 

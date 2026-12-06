@@ -44,7 +44,7 @@ test('personalização por página não afeta as outras', async ({ page }) => {
   await expect.poll(brand).toBe('#3f6e52')
   await page.goto('/pilares/saude')
   await page.waitForLoadState('networkidle')
-  await expect.poll(brand).toBe('#b04a82')
+  await expect.poll(brand).toBe('#6b4c9a')
   // as cores dos pilares continuam as mesmas
   const pillar = await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--v-pillar-beleza').trim())
   expect(pillar).toBe('#c23e74')

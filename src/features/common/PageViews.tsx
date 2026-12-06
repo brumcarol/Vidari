@@ -1,6 +1,6 @@
 import { useMemo } from 'react'
 import * as Popover from '@radix-ui/react-popover'
-import { Settings2 } from 'lucide-react'
+import { Eye } from 'lucide-react'
 import { useCollection } from '@/data/hooks'
 import { enqueue } from '@/data/write-queue'
 import { newId, nowISO } from '@/lib/id'
@@ -96,13 +96,13 @@ export function ViewTabs<Id extends string>({ options, enabled, value, onChange,
   )
 }
 
-/** Botão ⚙ Visualizações com a lista para ligar e desligar. */
+/** Botão do olho (Visualizações) com a lista para ligar e desligar. */
 export function ViewsMenu<Id extends ViewTypeId>({ pageLabel, options, enabled, onToggle }: { pageLabel: string; options: ViewOption<Id>[]; enabled: Id[]; onToggle: (id: Id) => void }) {
   return (
     <Popover.Root>
       <Popover.Trigger asChild>
-        <button type="button" className="btn btn-secondary btn-sm" aria-label="Escolher as visualizações desta página">
-          <Settings2 /> Visualizações
+        <button type="button" className="views-eye" aria-label="Escolher as visualizações desta página" title="Visualizações">
+          <Eye aria-hidden="true" />
         </button>
       </Popover.Trigger>
       <Popover.Portal>

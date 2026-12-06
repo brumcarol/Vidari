@@ -15,7 +15,7 @@ export function ThemeApplier({ pageKey }: { pageKey: string | null }) {
     if (display) void ensureFontLoaded(display)
     if (body) void ensureFontLoaded(body)
     applyTokens(document.documentElement, tokens)
-    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', tokens['color.bg'] ?? '#f4eef3')
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', tokens['color.bg'] ?? '#efedf5')
   }, [tokens])
   return null
 }

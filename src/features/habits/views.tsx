@@ -201,69 +201,65 @@ export function WeekHabits({ habits, logs, today, date, onDate, onToggle, onEdit
           )
         }
       />
-      {habits.some((h) => frequencyOf(h) !== 'mensal') && (
-        <section className="card min-w-0">
-          <div className="overflow-x-auto">
-            <div className="m-grid w-grid" role="table" aria-label={`Hábitos da semana de ${short(start)} a ${short(end)}`}>
-              <span />
-              {days.map((iso, i) => (
-                <span key={iso} className={cn('m-head', iso === today && 'is-today')}>
-                  {LETTERS[i]}
-                  <br />
-                  {Number(iso.slice(8))}
-                </span>
-              ))}
-              <span className="m-head">Total</span>
-              {GROUPS.filter((g) => g.f !== 'mensal').map((g) => {
-                const list = habits.filter((h) => frequencyOf(h) === g.f)
-                if (!list.length) return null
+      {GROUPS.filter((g) => g.f !== 'mensal').map((g) => {
+        const list = habits.filter((h) => frequencyOf(h) === g.f)
+        if (!list.length) return null
+        return (
+          <section key={g.f} className="card" aria-label={`Hábitos ${g.label.toLowerCase()} da semana de ${short(start)} a ${short(end)}`}>
+            <header className="card-head">
+              <h2 className="card-title">{g.label}</h2>
+            </header>
+            <div className="flex flex-col gap-1.5">
+              {list.map((h) => {
+                const d = done.get(h.id)!
+                const flex = isFlexible(h)
+                const count = countDone(d, start, end)
+                const expected = flex ? targetOf(h) : completion(h, d, start, end, today).expected
                 return (
-                  <div key={g.f} className="contents">
-                    <span className="m-group">{g.label}</span>
-                    {list.map((h) => {
-                      const d = done.get(h.id)!
-                      const flex = isFlexible(h)
-                      const count = countDone(d, start, end)
-                      const expected = flex ? targetOf(h) : completion(h, d, start, end, today).expected
-                      return (
-                        <div key={h.id} className="contents">
-                          <span className="m-name" style={pillarStyle(h.pillar)}>
-                            <button type="button" className="pend-title truncate text-xs" onClick={() => onEdit(h)}>
-                              {h.name}
-                            </button>
-                            <span className="truncate text-[0.625rem] text-muted">{describeHabit(h)}</span>
-                          </span>
-                          {days.map((iso, i) => {
-                            const due = flex || habitDueOn(h, iso)
-                            const isDone = d.has(iso)
-                            return (
-                              <button
-                                key={iso}
-                                type="button"
-                                role="checkbox"
-                                aria-checked={isDone}
-                                disabled={iso > today}
-                                aria-label={`${h.name}, ${WD[i]} ${Number(iso.slice(8))}: ${isDone ? 'feito' : due ? 'não feito' : 'não é dia'}`}
-                                title={`${h.name} · ${WD[i]} ${Number(iso.slice(8))} · ${isDone ? 'feito' : due ? 'não feito' : 'não é dia'}`}
-                                className={cn('m-cell', isDone && 'is-on', !due && !isDone && 'is-off', iso > today && 'is-future', iso === today && 'is-today')}
-                                style={pillarStyle(h.pillar)}
-                                onClick={() => onToggle(h, iso, !isDone)}
-                              />
-                            )
-                          })}
-                          <b className="text-right text-xs tabular-nums">
-                            {count}/{expected}
-                          </b>
-                        </div>
-                      )
-                    })}
+                  <div key={h.id} className="h-row h-week-row" style={pillarStyle(h.pillar)}>
+                    <span className="h-name flex min-w-0 flex-col">
+                      <button type="button" className="pend-title text-left" onClick={() => onEdit(h)}>
+                        {h.name}
+                      </button>
+                      <span className="text-xs text-muted">
+                        {h.pillar ? `${PILLARS[h.pillar].name} · ` : ''}
+                        {flex ? describeHabit(h) : `${describeHabit(h)} · ${streakLabel(streakOf(h, d, today))}`}
+                      </span>
+                    </span>
+                    <span className="h-week-bar">
+                      <Bar value={count} max={expected} />
+                      <b className="text-xs tabular-nums">
+                        {count}/{expected} na semana
+                      </b>
+                    </span>
+                    <span className="flex gap-1" role="group" aria-label={`Dias de ${h.name}`}>
+                      {days.map((iso, i) => {
+                        const due = flex || habitDueOn(h, iso)
+                        const isDone = d.has(iso)
+                        return (
+                          <button
+                            key={iso}
+                            type="button"
+                            role="checkbox"
+                            aria-checked={isDone}
+                            disabled={iso > today || (!due && !isDone)}
+                            className={cn('h-day', isDone && 'is-on', !due && !isDone && 'is-off', iso === today && 'is-today')}
+                            aria-label={`${h.name}, ${WD[i]} ${Number(iso.slice(8))}: ${iso > today ? 'ainda não chegou' : isDone ? 'feito' : due ? 'não feito' : 'não é dia'}`}
+                            title={`${WD[i]} ${Number(iso.slice(8))}`}
+                            onClick={() => onToggle(h, iso, !isDone)}
+                          >
+                            {LETTERS[i]}
+                          </button>
+                        )
+                      })}
+                    </span>
                   </div>
                 )
               })}
             </div>
-          </div>
-        </section>
-      )}
+          </section>
+        )
+      })}
       {monthly.length > 0 && (
         <section className="flex flex-col gap-2">
           <h2 className="routine-sub m-0">Mensais · calendário do mês para marcar</h2>
@@ -274,7 +270,7 @@ export function WeekHabits({ habits, logs, today, date, onDate, onToggle, onEdit
           </div>
         </section>
       )}
-      <p className="m-0 text-xs text-muted">Toque num quadradinho para marcar ou desmarcar. Cinza = não é dia do hábito; os dias que ainda não chegaram ficam bloqueados.</p>
+      <p className="m-0 text-xs text-muted">Toque numa bolinha para marcar ou desmarcar. Bolinhas apagadas não são dias do hábito; os dias que ainda não chegaram ficam bloqueados.</p>
     </div>
   )
 }

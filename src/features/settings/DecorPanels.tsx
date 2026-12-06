@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react'
-import { ImagePlus, Plus, RotateCcw, Trash2 } from 'lucide-react'
+import { ArrowLeft, ArrowRight, ImagePlus, Plus, RotateCcw, Trash2 } from 'lucide-react'
 import { PAGES, pageByKey, type PageDef } from '@/config/navigation'
 import { Button, ColorField, Dialog } from '@/design-system/components'
 import { toast } from '@/design-system/components/Toaster'
@@ -16,7 +16,7 @@ import { cn } from '@/lib/cn'
 const pageLabel = (p: PageDef) => (p.parent ? `${pageByKey(p.parent)?.label} › ${p.label}` : p.label)
 
 /** Cores sugeridas para as páginas (e qualquer outra no seletor). */
-const PAGE_COLORS = ['#b04a82', '#7a1f3d', '#8a4f9e', '#3f6fa8', '#2a7f8f', '#3c8a5c', '#a8851c', '#c0703f', '#c2416f', '#4b4259']
+const PAGE_COLORS = ['#b04a82', '#7a1f3d', '#8a4f9e', '#3f6fa8', '#2a7f8f', '#3c8a5c', '#7a5338', '#c0703f', '#c2416f', '#4b4259']
 
 /** Personalizar › Ícones e cores: trocar o ícone e a cor de qualquer página. Vale na hora, no menu e nos cabeçalhos. */
 export function IconsPanel() {
@@ -45,13 +45,27 @@ export function IconsPanel() {
 }
 
 /** Janela de trocar o ícone e a cor de uma página (Aparência e os cartões das subpáginas). */
-export function PageDecorDialog({ page, onClose }: { page: PageDef | null; onClose: () => void }) {
+export function PageDecorDialog({ page, onClose, move }: { page: PageDef | null; onClose: () => void; move?: { first: boolean; last: boolean; go: (d: -1 | 1) => void } }) {
   const tokens = useGlobalTokens()
   const saveDecor = useSaveDecor()
   return (
     <Dialog open={!!page} onOpenChange={(o) => !o && onClose()} title={page ? `Ícone e cor de ${page.label}` : ''} description="A cor muda na hora; o ícone, ao tocar nele. Vale no menu, no cabeçalho e no cartão da página.">
       {page && (
         <>
+          {move && (
+            <section className="mb-4">
+              <h4 className="mb-2 mt-0 text-sm font-semibold">Posição</h4>
+              <div className="flex flex-wrap gap-2">
+                <Button size="sm" variant="secondary" disabled={move.first} onClick={() => move.go(-1)}>
+                  <ArrowLeft /> Mais para o começo
+                </Button>
+                <Button size="sm" variant="secondary" disabled={move.last} onClick={() => move.go(1)}>
+                  Mais para o fim <ArrowRight />
+                </Button>
+              </div>
+              <p className="mb-0 mt-1.5 text-xs text-muted">A mesma ordem vale no menu.</p>
+            </section>
+          )}
           <PageColorPicker page={page} />
           <h4 className="mb-2 mt-4 text-sm font-semibold">Ícone</h4>
           <IconPicker
@@ -88,7 +102,6 @@ function PageColorPicker({ page }: { page: PageDef }) {
 }
 
 const ORNAMENT_COLORS: [string, string][] = [
-  ['Dourado', '#9a7432'],
   ['Preto', '#2b2433'],
   ['Prata', '#8f96a3'],
   ['Vinho', '#7a1f3d'],
@@ -113,7 +126,7 @@ function OrnamentColor() {
           </button>
         ))}
         <label className="swatch-labeled">
-          <input type="color" value={/^#[0-9a-f]{6}$/i.test(value) ? value : '#9a7432'} onChange={(e) => saveDecor({ 'color.ornament': e.target.value })} aria-label="Outra cor para os ornamentos" />
+          <input type="color" value={/^#[0-9a-f]{6}$/i.test(value) ? value : '#4b3270'} onChange={(e) => saveDecor({ 'color.ornament': e.target.value })} aria-label="Outra cor para os ornamentos" />
           Outra
         </label>
       </div>

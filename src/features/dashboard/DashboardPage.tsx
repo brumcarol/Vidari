@@ -8,7 +8,6 @@ import { MoonDialog } from '@/features/moon/MoonDialog'
 import { phaseColor, useMoonPrefs } from '@/features/moon/MoonPanel'
 import { SpiritualConnectionDialog } from '@/features/spirituality/SpiritualConnectionDialog'
 import { Candle } from './Candle'
-import { PageHelp, PageHelpToggle } from '@/features/common/PageHelp'
 import { StatStrip } from '@/features/common/StatStrip'
 import { useSpiritualDone } from '@/features/spirituality/useSpiritualDone'
 import { DrawButton } from '../draw/DrawDialog'
@@ -50,7 +49,6 @@ export function DashboardPage() {
               {showGreeting && <p className="m-0 text-[0.78rem] font-semibold text-ornament first-letter:uppercase">{formatLongDate(now)}</p>}
               <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
                 <h1 className={showGreeting ? 'm-0 mt-0.5 text-[clamp(1.75rem,3.4vw,2.15rem)] font-semibold leading-none' : 'sr-only'}>{greeting(now)}</h1>
-                <PageHelpToggle pageKey="dashboard" />
               </div>
             </div>
             <div className="dash-clock" role="timer" aria-label={`Agora são ${formatTime(now)}, horário de Brasília`}>
@@ -80,7 +78,6 @@ export function DashboardPage() {
               </span>
             </div>
           </div>
-          <PageHelp pageKey="dashboard" />
         </header>
 
         {counterIds.length > 0 && (

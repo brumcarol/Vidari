@@ -5,9 +5,10 @@ import { childrenOf, type PageDef } from '@/config/navigation'
 import { Icon } from '@/design-system/icons/Icon'
 import { chosenPageColor, iconOf, useGlobalTokens } from '@/design-system/theme/decor'
 import { PageDecorDialog } from '../settings/DecorPanels'
+import { usePageOrder } from './pageOrder'
 
-/** Cores dos cartões quando a página ainda não tem uma escolhida: malva, azul, sálvia, dourado. */
-export const HUB_DEFAULT_COLORS = ['var(--v-brand)', '#3f6fa8', '#3c8a5c', '#a8851c'] as const
+/** Cores dos cartões quando a página ainda não tem uma escolhida: cor principal, azul, sálvia, marrom. */
+export const HUB_DEFAULT_COLORS = ['var(--v-brand)', '#3f6fa8', '#3c8a5c', '#7a5338'] as const
 
 /**
  * Os atalhos para as subpáginas: um cartão colorido para cada uma, com o símbolo, o nome e os números.
@@ -16,7 +17,8 @@ export const HUB_DEFAULT_COLORS = ['var(--v-brand)', '#3f6fa8', '#3c8a5c', '#a88
 export function SubpageHub({ parent, info, label }: { parent: string; info?: Record<string, ReactNode>; label: string }) {
   const tokens = useGlobalTokens()
   const [editing, setEditing] = useState<PageDef | null>(null)
-  const pages = childrenOf(parent)
+  const order = usePageOrder()
+  const pages = order.sorted(parent, childrenOf(parent))
   if (!pages.length) return null
   return (
     <nav className={pages.length === 1 ? 'sub-hub is-single' : 'sub-hub'} aria-label={label}>
@@ -34,7 +36,15 @@ export function SubpageHub({ parent, info, label }: { parent: string; info?: Rec
           </button>
         </div>
       ))}
-      <PageDecorDialog page={editing} onClose={() => setEditing(null)} />
+      <PageDecorDialog
+        page={editing}
+        onClose={() => setEditing(null)}
+        move={
+          editing && pages.length > 1
+            ? { first: pages[0]?.key === editing.key, last: pages.at(-1)?.key === editing.key, go: (d) => order.move(parent, pages, editing.key, d) }
+            : undefined
+        }
+      />
     </nav>
   )
 }

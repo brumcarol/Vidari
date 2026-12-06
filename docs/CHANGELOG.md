@@ -336,3 +336,19 @@ Prévia aprovada: https://claude.ai/artifact/AFiKys3f7mXatiYcrmUHpQ (com os ajus
 - Correção: na página principal, os nomes das tarefas em Pendências, Casa e Beleza tinham ficado gigantes (com a letra do título das páginas novas). Agora todos os blocos usam o mesmo tamanho da Rotina.
 - O botão de música que acompanha as páginas ficou só com a nota musical (sem a palavra “Ouvir”) quando nada está tocando.
 - Atalhos das subpáginas: os cartões coloridos de Ouvir viraram o padrão (um pouco menores) em Casa, Explorar, Assistir, Biblioteca, Ouvir e Espiritualidade, e nas próximas páginas com subpáginas. O lápis do cartão troca a cor e o símbolo.
+
+## Revisão geral · Parte 1 (visual geral) ✔ (prévias: https://claude.ai/artifact/EpAXcB1GAwoa7VdXvsVUq3 e https://claude.ai/artifact/JC2A3AJMh4kgbNJA7LcTHn)
+- Paletas novas: Lavanda e ameixa (a principal), Sálvia e floresta, Noite de vinho (escura), Linho e vinho, Cacau, Névoa e rosa.
+- Sem dourado nem amarelo: as paletas usam a cor forte nos detalhes; principais douradas viraram marrom (Areia e cacau, Vinho, Vinho profundo, Musgo); Saúde passou a azul-petróleo; prioridade Média em terracota. O dourado ficou só nas luas.
+- Menu flutuante (padrão) ou fixo (Aparência › Menu e blocos › Tipo de menu), mais estreito; bolinha na borda para encolher (só ícones) e expandir.
+- “Mudar a ordem” no fim do menu: setinhas para subir e descer páginas e subpáginas; a mesma ordem vale nos cartões das subpáginas (que também mudam de posição pelo lápis).
+- Atividades, hábitos e tarefas inteiros na cor delas em todas as páginas e blocos (sem cor própria: a cor principal); intensidade (Clarinha, Suave, Média, Forte) e letra (branca ou preta) para escolher.
+- Hábitos › Semanal: voltou a de bolinhas com a letra do dia, separada em Diários e Semanais, com a barra da semana.
+- 6 jeitos novos para os números: Com anel, Com barrinha, Com linha da semana, Cor cheia, Com símbolo e Pílulas compactas (21 ao todo).
+- Visualizações: o botão virou só o olho.
+- Aviso de nova versão: pílula pequena no topo, no meio.
+- Atalhos das subpáginas mais baixos, sempre na largura toda da página.
+- Botões flutuantes da captura rápida e da música pequenos e do mesmo tamanho.
+- Blocos da página principal rolam por dentro, com sombrinha quando tem mais conteúdo.
+- Tons clarinhos (números e blocos tingidos) ganharam borda fina da própria cor, para não se confundirem com o fundo.
+- Saiu o “Como usar esta página” de todas as páginas (o Guia continua com tudo).

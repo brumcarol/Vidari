@@ -1,22 +1,27 @@
 import { useRegisterSW } from 'virtual:pwa-register/react'
-import { Button } from '@/design-system/components'
+import { X } from 'lucide-react'
 
-/** Avisa quando uma nova versão do VIDARI está disponível (PWA). */
+/** Avisa quando uma nova versão do VIDARI está disponível (PWA): pílula pequena no topo, no meio (escolha de 06/12/2026). */
 export function UpdatePrompt() {
   const {
     needRefresh: [needRefresh, setNeedRefresh],
     updateServiceWorker,
   } = useRegisterSW()
   if (!needRefresh) return null
+  return <UpdatePill onUpdate={() => void updateServiceWorker(true)} onLater={() => setNeedRefresh(false)} />
+}
+
+export function UpdatePill({ onUpdate, onLater }: { onUpdate: () => void; onLater: () => void }) {
   return (
-    <div role="alert" className="card fixed bottom-24 right-4 z-50 flex max-w-sm items-center gap-3 shadow-lg tablet:bottom-4">
-      <p className="m-0 flex-1 text-sm">Nova versão do VIDARI disponível.</p>
-      <Button size="sm" variant="secondary" onClick={() => setNeedRefresh(false)}>
-        Depois
-      </Button>
-      <Button size="sm" onClick={() => void updateServiceWorker(true)}>
+    <div role="alert" className="update-pill">
+      <span className="update-pill-dot" aria-hidden="true" />
+      <span className="update-pill-text">Versão nova pronta</span>
+      <button type="button" className="update-pill-go" onClick={onUpdate}>
         Atualizar
-      </Button>
+      </button>
+      <button type="button" className="update-pill-x" onClick={onLater} aria-label="Depois" title="Depois">
+        <X aria-hidden="true" />
+      </button>
     </div>
   )
 }

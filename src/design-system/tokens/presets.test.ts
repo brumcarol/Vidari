@@ -19,3 +19,15 @@ describe('paletas prontas', () => {
     expect(pickPalette({ 'color.bg': '#fff', 'pillar.beleza': '#000', 'status.pendente': '#111' } as never)).toEqual({ 'color.bg': '#fff' })
   })
 })
+
+describe('sem dourado (06/12/2026)', () => {
+  it('nenhuma paleta tem dourado ou amarelo na cor principal, forte ou de detalhes', async () => {
+    const { isGoldish } = await import('../theme/engine')
+    for (const p of PRESETS) for (const k of ['color.brand', 'color.strong', 'color.ornament']) expect(isGoldish(p.tokens[k]!), `${p.name} ${k}`).toBe(false)
+  })
+  it('a Lavanda e ameixa é a principal', async () => {
+    const { DEFAULT_TOKENS } = await import('./definitions')
+    const lav = PRESETS.find((p) => p.id === 'lavanda-e-ameixa')!
+    for (const [k, v] of Object.entries(lav.tokens)) expect(DEFAULT_TOKENS[k], k).toBe(v)
+  })
+})

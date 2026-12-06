@@ -235,3 +235,5 @@ Mais: profundidade de conteúdo e visual moderno em todas as páginas (muito imp
 - Hábitos semanal: volta a antiga de bolinhas.
 - Blocos de números: os 6 estilos novos (anel, barrinha, linha da semana, cor cheia, símbolo, pílulas).
 - Visualizações só com o olho: aprovado. Aviso de nova versão: não gostou da primeira opção; mostrei 6 novas. Atalhos das subpáginas: menores e centralizados.
+- Parte 1 feita e publicada em 06/12 (ver CHANGELOG e D78). Pedidos dela durante a Parte 1, também feitos: botões flutuantes pequenos e iguais, cartões das subpáginas na largura toda, mudar a ordem das páginas no menu e nos cartões, cor das coisas em tudo, intensidade e letra branca/preta, blocos da página principal rolando por dentro.
+- Falta da Parte 1: prévia com ~10 estilos para os cartões das subpáginas (pedido dela em 06/12), para escolher antes de fazer.

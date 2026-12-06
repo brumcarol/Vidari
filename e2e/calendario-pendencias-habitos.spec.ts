@@ -61,8 +61,9 @@ test('hábitos: diária, semanal, mensal, evolução e hábito semanal novo', as
   await expect(leitura).toHaveAttribute('aria-checked', 'true')
 
   await page.getByRole('tab', { name: 'Semanal' }).click()
-  // grade da semana: domingo não é dia de Academia (seg, qua, sex)
-  await expect(page.getByRole('table', { name: /^Hábitos da semana/ })).toBeVisible()
+  // a semana em bolinhas, separada em Diários e Semanais: domingo não é dia de Academia (seg, qua, sex)
+  await expect(page.getByRole('region', { name: /^Hábitos diários da semana/ })).toBeVisible()
+  await expect(page.getByRole('group', { name: 'Dias de Academia (exemplo)' }).getByRole('checkbox')).toHaveCount(7)
   await expect(page.getByRole('checkbox', { name: /^Academia \(exemplo\), domingo \d+: não é dia/ })).toBeVisible()
   // os mensais ganham um calendário do mês
   await expect(page.getByRole('group', { name: /^Dias de Dia de spa \(exemplo\)/ })).toBeVisible()

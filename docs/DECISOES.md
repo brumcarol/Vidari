@@ -294,5 +294,17 @@ Pedido de 06/12 (prévia https://claude.ai/artifact/HCDf7xm7oAvC997C46VAWJ, com 
 Cor e símbolo do cartão são os da própria subpágina (`color.page.<key>` e `icon.<key>`, os mesmos de Aparência › Símbolos e enfeites); o lápis abre `PageDecorDialog`, a mesma janela de lá. Assim não há duas escolhas diferentes para a mesma página. Sem cor escolhida, a ordem malva, azul, verde e dourado.
 Os cartões brancos com “Abrir →” (Casa, Assistir, Biblioteca) e o `listen-hub` de Ouvir saíram.
 
+## D78 — Revisão geral, Parte 1: visual geral
+Escolhas dela em 06/12 nas prévias da Parte 1.
+- Paleta principal: Lavanda e ameixa (`DEFAULT_TOKENS` = os tokens dela; teste garante). Paletas novas em `NEW_0612` (`presets.ts`).
+- Sem dourado: `noGold()` passa em todas as paletas (`isGoldish`/`goldToBrown` em `engine.ts`; matiz 34–64°, saturação ≥ 0,3): ornamento = cor forte; principal/forte dourada vira marrom (matiz 22°). Teste garante nenhuma dourada. As luas usam `--v-moon` (fixo: #a07a36 claro, #d8b46a escuro), fora da paleta.
+- Menu: token `menu.style` (`flutuante` | `fixo`, `data-menustyle`). A bolinha de encolher (`MenuEdgeToggle`) fica no `aside`, fora da rolagem do menu.
+- Ordem das páginas: preferência `page-order` (`{ order: { [grupo ou página-mãe]: string[] } }`, `src/features/common/pageOrder.ts`); páginas novas vão para o fim. Menu e `SubpageHub` leem a mesma ordem. Arrastar ficou para depois: setinhas funcionam igual no toque e no mouse.
+- Coisas da cor: tokens `items.style` (intensidade `clarinho|suave|media|forte` → `--ii` 16/42/68/100%, `data-items`) e `items.text` (`branca|preta`, `data-itemtext`). O CSS vale para `.item-row, .week-item, .pend-row, .h-row, .agenda-item, .month-item, .goal-item, .hd-card, .hm-card` e redefine `--v-ink/--v-muted/--v-surface…` dentro da linha (o Tailwind usa `@theme inline`, então as classes seguem). Sem cor própria (`--v-no-pillar`) usa `--v-items-neutral` (a cor principal, guardada no :root).
+- Hábitos › Semanal voltou à versão de bolinhas (antes de 4664f63), mantendo o calendário do mês para os mensais.
+- Números: 6 jeitos novos em `COUNTER_STYLES` (anel, barrinha, linha, cheia, quadrado, compacta).
+- “Como usar esta página” removido (componentes, textos e estado `help` do ui-store); o Guia segue completo.
+- Atalhos das subpáginas: `flex: 1 1 12rem`, altura 6,25rem; ocupam a largura toda, divididos pelo número de cartões.
+
 ## Pedidos anotados para depois
 - Espiritualidade: escolher uma cor para cada fase da Lua (nova, crescente, cheia, minguante), usada no Calendário e no mini calendário do Dashboard.

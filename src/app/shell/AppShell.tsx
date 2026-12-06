@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { Outlet, useMatches } from '@tanstack/react-router'
 import { useMediaQuery, BREAKPOINTS } from '@/lib/useMediaQuery'
 import { useUI } from '../ui-store'
-import { Sidebar } from './Sidebar'
+import { MenuEdgeToggle, Sidebar } from './Sidebar'
 import { MobileNav } from './MobileNav'
 import { ThemeApplier } from './ThemeApplier'
 import { DevModeBanner } from './DevModeBanner'
@@ -37,8 +37,9 @@ export function AppShell() {
         Pular para o conteúdo
       </a>
       {isTablet && (
-        <aside className="sticky top-0 z-[35] h-dvh shrink-0 border-r border-line">
-          <Sidebar collapsed={collapsed} onToggle={onToggle} />
+        <aside className="app-aside sticky top-0 z-[35] h-dvh shrink-0">
+          <Sidebar collapsed={collapsed} />
+          <MenuEdgeToggle collapsed={collapsed} onToggle={onToggle} />
         </aside>
       )}
       <div className="flex min-w-0 flex-1 flex-col">

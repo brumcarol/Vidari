@@ -63,6 +63,25 @@ function Extras({ it, style }: { it: StatItem; style: CounterStyle }) {
         <path d="M10 50a40 40 0 0 1 80 0" className="is-fill" strokeDasharray={`${(ARC * (pct ?? 0)) / 100} ${ARC}`} />
       </svg>
     )
+  if (style === 'anel') {
+    const c = 2 * Math.PI * 15
+    return (
+      <svg className="stat-ring" viewBox="0 0 36 36" aria-hidden>
+        <circle cx="18" cy="18" r="15" />
+        <circle cx="18" cy="18" r="15" className="is-fill" strokeDasharray={`${(c * (pct ?? 0)) / 100} ${c}`} transform="rotate(-90 18 18)" />
+      </svg>
+    )
+  }
+  if (style === 'barrinha') return <i className="stat-thin" aria-hidden style={{ '--w': `${pct ?? 0}%` } as CSSProperties} />
+  if (style === 'linha' && it.week && it.week.length > 1) {
+    const max = Math.max(1, ...it.week)
+    const pts = it.week.map((v, i) => `${(i / (it.week!.length - 1)) * 66 + 2},${26 - (v / max) * 22}`).join(' ')
+    return (
+      <svg className="stat-spark" viewBox="0 0 70 30" aria-hidden>
+        <polyline points={pts} />
+      </svg>
+    )
+  }
   if (style === 'lista') return <span className="stat-leader" aria-hidden />
   return null
 }
