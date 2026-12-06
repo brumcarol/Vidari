@@ -322,5 +322,14 @@ Escolhas dela em 06/12 nas prévias da Parte 1.
 - Lápis solto: classe `.pencil-btn` (20 px, área de toque maior por fora).
 - Visualizações `monthlist` (Lista do mês, `?visao=lista-do-mes`) e `weekhours` (Semana em horas, `?visao=semana-em-horas`), próprias do Calendário; começam desligadas (ligar no olho). A grade de horas usa o “seu dia” da Diária.
 
+## D81 — Rotina do dia, Evolução, tabela Notion e Catálogo
+- Períodos do dia: `src/domain/day-order.ts` (`groupDay`, `slotOf`, `moveInDay`, `stepInDay`, `nowMarks`). Sem SQL: o período das coisas sem horário fica na preferência `dia-periodos` (`{ items: { "r:id" | "t:id": periodo } }`); tarefa da Casa grava o `period` da própria `house_tasks`. A ordem dentro do período usa o `position` de cada coisa (rotina e pendência misturadas; `CalendarItem.position`). Compromisso e o que tem hora não se arrastam (a hora manda).
+- “Agora”: só no dia de hoje, atualiza a cada 30 s; sem fim, a coisa dura 30 min para contar como “acontecendo”.
+- Evolução: `src/domain/habit-periods.ts` (`rangeOf`, `shiftPeriod`, `periodLabel`, `deltaLabel`). A diferença por hábito é em marcações feitas; o total, em pontos percentuais. Não mostra diferença quando o período de comparação não tinha nada esperado (hábito ainda não existia).
+- `NotionTable` (`src/features/common/NotionTable.tsx`): colunas declaradas (`cell`, `sort`, `group`, `filter`, `footer`, `fixed`, `hiddenByDefault`); as escolhas (`NotionSettings`) ficam nas opções da visualização (`options.nt`). Nomes do Notion: Classificar, Agrupar, Filtro, Propriedades, Pesquisar, “+ Novo”. Pendências: agrupar por prazo é o padrão (`whenGroup`: Atrasadas, Hoje, Próximos 7 dias, Mais adiante, Sem prazo, Concluídas). “+ Novo” cria em Pendências (ou na única página filtrada), com prazo hoje quando o período é Hoje.
+- `.pend-table` (todas as outras tabelas) passou para o mesmo visual de linhas finas; a conversão delas para `NotionTable` vem com a organização das visualizações (prévia https://claude.ai/artifact/EXSWYxZRnKzZAYn7J9bfCc, esperando resposta).
+- Lista das Pendências: `options.listStyle` = `cor` (padrão) | `notion` (C1 = 3: as duas). C2 = não: sem colunas novas.
+- Catálogo: bloco `.ct` na cor do cômodo; botão `role="switch"` liga e desliga a tarefa da rotina (`putOnRoutine`/`takeOffRoutine`).
+
 ## Pedidos anotados para depois
 - Espiritualidade: escolher uma cor para cada fase da Lua (nova, crescente, cheia, minguante), usada no Calendário e no mini calendário do Dashboard.

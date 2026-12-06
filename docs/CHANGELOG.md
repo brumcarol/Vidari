@@ -345,6 +345,15 @@ Prévia aprovada: https://claude.ai/artifact/AFiKys3f7mXatiYcrmUHpQ (com os ajus
 - Lápis dos cartões bem menor.
 - Menu: a página aberta não fica mais branca quando o mouse está em cima dela (o destaque de passar o mouse não vale para a página ativa).
 
+## Rotina, Evolução, Pendências e Catálogo (Parte 3, primeira entrega) ✔ (prévia: https://claude.ai/artifact/YJTjyXy6MqYhuEDiJj3TLX)
+- **Rotina do dia** (Calendário › Diária): barra de progresso, linha do “agora”, o que está acontecendo com um anel e o que já passou mais apagado. O que não tem horário (rotina, pendência, tarefa da casa) se segura pelo ⋮⋮ e vai para Manhã, Tarde, Noite ou Sem horário, ou muda de lugar no período (setas ↑ ↓ também). Na Casa, muda o “quando” da própria tarefa do catálogo.
+- Calendário › Semanal: cada dia com a contagem de feitas (ex.: 2/4).
+- **Hábitos › Evolução**: Dia, Semana, Mês e Ano; setas ‹ › para andar no tempo; comparar com o período anterior, com outro à escolha ou sem comparar; barra de antes ao lado de cada hábito, diferença (+2 ▲, −1 ▼, =) e o total em pontos.
+- **Pendências no jeito Notion**: a Tabela ganhou Classificar, Agrupar (começa agrupada pelo prazo: atrasadas antes de hoje), Filtro, Propriedades (mostrar e esconder colunas), Pesquisar, a conta no rodapé e “+ Novo” na última linha (escreve e aperta Enter). A Lista tem dois jeitos: linhas coloridas ou jeito Notion. As escolhas ficam guardadas.
+- As tabelas de todas as páginas ficaram com linhas finas, no jeito Notion, com o risquinho da cor da coisa.
+- **Catálogo de cômodos**: cada tarefa num bloco da cor do cômodo, com o “quando” numa etiqueta cheia, o tempo, os produtos e um botão de ligar e desligar “na rotina”. Tocar abre a paginazinha; o lápis edita.
+- Correção: “todo domingo” e “todo sábado” (antes saía “toda domingo”).
+
 ## Sistema, paginazinha e Calendário (Parte 2, primeira entrega) ✔ (prévia: https://claude.ai/artifact/YJTjyXy6MqYhuEDiJj3TLX)
 - Página **Sistema** no menu, com 4 abas: Aparência, Configurações (Idioma e região, Dados e conta, Lixeira, Sobre), Guia e Ajuda. Configurações, Guia e Ajuda saíram do menu; os endereços antigos levam para a aba certa.
 - Menu lateral sem a barra de rolagem.
