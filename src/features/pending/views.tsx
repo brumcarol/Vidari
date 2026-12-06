@@ -1,14 +1,15 @@
 import { DragHandle, useDragReorder } from '../common/Reorder'
 import { TASK_ORDER_OUTSIDE, taskTie } from '@/domain/hooks'
 import { useMemo, useState } from 'react'
-import { ArrowDown, ArrowUp, ChevronLeft, ChevronRight, Equal, Plus } from 'lucide-react'
+import { ArrowDown, ArrowUp, CalendarDays, ChevronLeft, ChevronRight, CircleDot, Diamond, Equal, FileText, Plus, Repeat, Type } from 'lucide-react'
+import { NotionTable, type NCol, type NotionSettings } from '../common/NotionTable'
 import { Checkbox, StatusBadge } from '@/design-system/components'
 import { PRIORITY_LABELS, TASK_PRIORITIES, type Task, type TaskLog, type TaskPriority } from '@/domain/entities'
 import { monthEndOf, monthStartOf } from '@/domain/habits'
 import { PILLAR_KEYS, PILLARS, type PillarKey } from '@/domain/pillars'
-import { effectiveStatus, STATUSES, STORED_STATUS_KEYS, statusVar, type StoredStatus } from '@/domain/statuses'
-import { AREA_LABELS, describeRepeat, priorityRank, taskDoneOn, taskOccursOn, type PendingEntry, type PendingGroup } from '@/domain/tasks'
-import { addDaysISO, weekdayOfISO, dateWithWeekday } from '@/lib/format'
+import { effectiveStatus, STATUSES, STORED_STATUS_KEYS, statusVar, type DisplayStatus, type StoredStatus } from '@/domain/statuses'
+import { AREA_LABELS, describeRepeat, isLate, priorityRank, taskDoneOn, taskOccursOn, type PendingEntry, type PendingGroup } from '@/domain/tasks'
+import { addDaysISO, dayMonth, weekdayOfISO, dateWithWeekday } from '@/lib/format'
 import { cn } from '@/lib/cn'
 import { capitalize, monthFmt, noon, pillarStyle } from '../calendar/shared'
 import { TaskChips } from '../common/EditChips'
@@ -23,6 +24,8 @@ export interface PendingViewProps {
   onOpen: (task: Task) => void
   onPatch: (task: Task, patch: Partial<Task>) => void
   onNew: (draft: { status?: StoredStatus; dueDate?: string; area?: Task['area'] }) => void
+  /** criar só com o nome (a linha "+ Nova pendência" da tabela) */
+  onQuickNew?: (title: string) => void
   /** opções guardadas nesta visualização (Foco do dia, Matriz…) */
   options: Record<string, unknown>
   setOptions: (patch: Record<string, unknown>) => void
@@ -69,10 +72,29 @@ const Empty = ({ text = 'Nada por aqui com esses filtros.' }: { text?: string })
 
 /* ---------------- Lista ---------------- */
 
-export function ListView({ groups, today, onToggle, onOpen, onPatch }: PendingViewProps) {
-  if (!groups.some((g) => g.entries.length)) return <Empty text="Nenhuma pendência aqui. Aproveite!" />
+export function ListView({ groups, today, onToggle, onOpen, onPatch, options, setOptions }: PendingViewProps) {
+  const notion = options.listStyle === 'notion'
+  const styleSwitch = (
+    <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Jeito da lista">
+      <span className="text-xs font-semibold text-muted">Linhas</span>
+      <button type="button" className="chip" aria-pressed={!notion} onClick={() => setOptions({ listStyle: 'cor' })}>
+        Coloridas
+      </button>
+      <button type="button" className="chip" aria-pressed={notion} onClick={() => setOptions({ listStyle: 'notion' })}>
+        Jeito Notion
+      </button>
+    </div>
+  )
+  if (!groups.some((g) => g.entries.length))
+    return (
+      <div className="flex flex-col gap-3">
+        {styleSwitch}
+        <Empty text="Nenhuma pendência aqui. Aproveite!" />
+      </div>
+    )
   return (
     <div className="flex flex-col gap-4">
+      {styleSwitch}
       {groups.map((g) => (
         <section key={g.key} aria-label={g.label}>
           <h3 className={cn('group-label', g.tone === 'late' && 'is-late')}>
@@ -80,12 +102,51 @@ export function ListView({ groups, today, onToggle, onOpen, onPatch }: PendingVi
           </h3>
           {g.entries.length === 0 ? (
             <p className="m-0 text-sm text-muted">Nada marcado.</p>
+          ) : notion ? (
+            <NotionRows entries={g.entries} today={today} onToggle={onToggle} onOpen={onOpen} />
           ) : (
             <ListRows entries={g.entries} today={today} onToggle={onToggle} onOpen={onOpen} onPatch={onPatch} />
           )}
         </section>
       ))}
     </div>
+  )
+}
+
+/** Lista no jeito Notion: linhas finas, sem fundo; o nome à esquerda e as etiquetas à direita. */
+function NotionRows({ entries, today, onToggle, onOpen }: { entries: PendingEntry[] } & Pick<PendingViewProps, 'today' | 'onToggle' | 'onOpen'>) {
+  return (
+    <ul className="n-list" aria-label="Pendências">
+      {entries.map((e) => {
+        const t = e.task
+        const late = isLate(t, today)
+        const rule = describeRepeat(t)
+        return (
+          <li key={`${t.id}-${e.date}`} className={cn('n-row', e.done && 'is-done')} style={pillarStyle(t.pillar)}>
+            <Checkbox checked={e.done} onChange={(v) => onToggle(t, e.date ?? today, v)} label={`Concluir: ${t.title}`} />
+            <button type="button" className="pend-title n-title" onClick={() => onOpen(t)}>
+              {t.title}
+            </button>
+            <span className="n-props">
+              {late && (
+                <span className="nt-chip" style={{ '--c': 'var(--v-status-atrasado)' } as React.CSSProperties}>
+                  Atrasada
+                </span>
+              )}
+              {e.date && <span className={cn('n-date', late && 'is-late')}>{e.date === today ? 'hoje' : dayMonth(e.date)}</span>}
+              {t.dueTime && <span className="n-date">{t.dueTime}</span>}
+              <span className="nt-chip">
+                <i />
+                {t.pillar ? PILLARS[t.pillar].name : 'Sem pilar'}
+              </span>
+              <span className="n-date">{AREA_LABELS[t.area]}</span>
+              {t.priority && <PriorityBadge priority={t.priority} />}
+              {rule && <span className="n-date">{rule}</span>}
+            </span>
+          </li>
+        )
+      })}
+    </ul>
   )
 }
 
@@ -115,169 +176,185 @@ function ListRows({ entries, today, onToggle, onOpen, onPatch }: { entries: Pend
   )
 }
 
-/* ---------------- Tabela ---------------- */
+/* ---------------- Tabela (jeito Notion) ---------------- */
 
-type SortKey = 'title' | 'area' | 'pillar' | 'status' | 'priority' | 'dueDate'
-const COLUMNS: { key: SortKey | 'repeat' | 'views'; label: string; sortable: boolean }[] = [
-  { key: 'title', label: 'Pendência', sortable: true },
-  { key: 'area', label: 'Página', sortable: true },
-  { key: 'pillar', label: 'Pilar', sortable: true },
-  { key: 'status', label: 'Status', sortable: true },
-  { key: 'priority', label: 'Prioridade', sortable: true },
-  { key: 'dueDate', label: 'Prazo', sortable: true },
-  { key: 'repeat', label: 'Repete', sortable: false },
-  { key: 'views', label: 'No Calendário', sortable: false },
-]
 const VIEW_SHORT = { mes: 'Mensal', semana: 'Semanal', dia: 'Diária' } as const
+const PRIO_ORDER: Record<string, number> = { alta: 0, media: 1, baixa: 2, '': 3 }
 
-export function TableView({ groups, today, onToggle, onOpen, onPatch }: PendingViewProps) {
-  const [sort, setSort] = useState<{ key: SortKey; dir: 1 | -1 } | null>(null)
-  const [hidden, setHidden] = useState<Set<string>>(new Set())
-  const rows = useMemo(() => {
-    const list = uniqueEntries(groups)
-    if (!sort) return list
-    const val = (e: PendingEntry): string | number => {
-      const t = e.task
-      if (sort.key === 'priority') return priorityRank(t.priority)
-      if (sort.key === 'pillar') return t.pillar ? PILLARS[t.pillar].name : '~'
-      if (sort.key === 'area') return AREA_LABELS[t.area]
-      if (sort.key === 'status') return STATUSES[effectiveStatus(t, today)].label
-      if (sort.key === 'dueDate') return t.dueDate ?? '9999'
-      return t.title.toLowerCase()
-    }
-    return [...list].sort((a, b) => {
-      const x = val(a)
-      const y = val(b)
-      return (x < y ? -1 : x > y ? 1 : 0) * sort.dir
-    })
-  }, [groups, sort, today])
-  const show = (k: string) => !hidden.has(k)
-  const clickSort = (key: SortKey) => setSort((s) => (s?.key === key ? (s.dir === 1 ? { key, dir: -1 } : null) : { key, dir: 1 }))
+/** Quando: atrasadas antes de hoje, depois hoje, próximos 7 dias, mais adiante, sem prazo e concluídas. */
+export function whenGroup(e: PendingEntry, today: string): { key: string; label: string; order: number; tone?: 'late' } {
+  if (e.done || e.task.status === 'concluido') return { key: 'done', label: 'Concluídas', order: 5 }
+  if (isLate(e.task, today)) return { key: 'late', label: 'Atrasadas', order: 0, tone: 'late' }
+  if (!e.date) return { key: 'none', label: 'Sem prazo', order: 4 }
+  if (e.date <= today) return { key: 'today', label: 'Hoje', order: 1 }
+  if (e.date <= addDaysISO(today, 7)) return { key: 'week', label: 'Próximos 7 dias', order: 2 }
+  return { key: 'later', label: 'Mais adiante', order: 3 }
+}
 
+export function TableView({ groups, today, onToggle, onOpen, onPatch, onQuickNew, options, setOptions }: PendingViewProps) {
+  const rows = useMemo(() => uniqueEntries(groups), [groups])
+  const statusOf = (e: PendingEntry) => effectiveStatus(e.task, today)
+  const columns: NCol<PendingEntry>[] = [
+    {
+      key: 'title',
+      label: 'Nome',
+      icon: Type,
+      fixed: true,
+      className: 'min-w-[12rem] whitespace-normal',
+      sort: (e) => fold(e.task.title),
+      cell: (e) => (
+        <button type="button" className="pend-title text-left" onClick={() => onOpen(e.task)}>
+          {e.task.title}
+        </button>
+      ),
+    },
+    {
+      key: 'status',
+      label: 'Status',
+      icon: CircleDot,
+      sort: (e) => DISPLAY_ORDER.indexOf(statusOf(e)),
+      group: (e) => ({ key: statusOf(e), label: STATUSES[statusOf(e)].label, order: DISPLAY_ORDER.indexOf(statusOf(e)), tone: statusOf(e) === 'atrasado' ? 'late' : undefined }),
+      filter: (e) => ({ key: statusOf(e), label: STATUSES[statusOf(e)].label }),
+      footer: (list) => {
+        const n = list.filter((e) => statusOf(e) === 'atrasado').length
+        return n ? `${n} ${n === 1 ? 'atrasada' : 'atrasadas'}` : ''
+      },
+      cell: (e) => {
+        const t = e.task
+        const status = statusOf(e)
+        return (
+          <select
+            className="cell-select is-status"
+            style={{ '--c': statusVar(status) } as React.CSSProperties}
+            aria-label={`Status de ${t.title}`}
+            value={t.status}
+            onChange={(ev) => {
+              const st = ev.target.value as StoredStatus
+              onPatch(t, { status: st, completedAt: st === 'concluido' ? new Date().toISOString() : null })
+            }}
+          >
+            {STORED_STATUS_KEYS.map((k) => (
+              <option key={k} value={k}>
+                {STATUSES[k].label}
+                {k === t.status && status === 'atrasado' ? ' (atrasada)' : ''}
+              </option>
+            ))}
+          </select>
+        )
+      },
+    },
+    {
+      key: 'when',
+      label: 'Prazo',
+      icon: CalendarDays,
+      sort: (e) => e.date ?? e.task.dueDate ?? '9999',
+      group: (e) => whenGroup(e, today),
+      filter: (e) => {
+        const g = whenGroup(e, today)
+        return { key: g.key, label: g.label }
+      },
+      cell: (e) => {
+        const t = e.task
+        return (
+          <input
+            type="date"
+            className={cn('cell-select', statusOf(e) === 'atrasado' && 'is-late')}
+            aria-label={`Prazo de ${t.title}`}
+            value={t.dueDate ?? ''}
+            onChange={(ev) => onPatch(t, { dueDate: ev.target.value || null, ...(ev.target.value ? {} : { recurrence: null, dueTime: null }) })}
+          />
+        )
+      },
+    },
+    {
+      key: 'priority',
+      label: 'Prioridade',
+      icon: ArrowUp,
+      sort: (e) => priorityRank(e.task.priority),
+      group: (e) => ({ key: e.task.priority ?? '', label: e.task.priority ? PRIORITY_LABELS[e.task.priority] : 'Sem prioridade', order: PRIO_ORDER[e.task.priority ?? ''] }),
+      filter: (e) => ({ key: e.task.priority ?? '', label: e.task.priority ? PRIORITY_LABELS[e.task.priority] : 'Sem prioridade' }),
+      footer: (list) => {
+        const n = list.filter((e) => e.task.priority === 'alta').length
+        return n ? `${n} ${n === 1 ? 'alta' : 'altas'}` : ''
+      },
+      cell: (e) => (
+        <select className="cell-select" aria-label={`Prioridade de ${e.task.title}`} value={e.task.priority ?? ''} onChange={(ev) => onPatch(e.task, { priority: (ev.target.value || null) as TaskPriority | null })}>
+          <option value="">—</option>
+          {TASK_PRIORITIES.map((pr) => (
+            <option key={pr} value={pr}>
+              {PRIORITY_LABELS[pr]}
+            </option>
+          ))}
+        </select>
+      ),
+    },
+    {
+      key: 'pillar',
+      label: 'Pilar',
+      icon: Diamond,
+      sort: (e) => (e.task.pillar ? PILLARS[e.task.pillar].name : '~'),
+      group: (e) => ({ key: e.task.pillar ?? '', label: e.task.pillar ? PILLARS[e.task.pillar].name : 'Sem pilar', order: e.task.pillar ? PILLAR_KEYS.indexOf(e.task.pillar) : 99 }),
+      filter: (e) => ({ key: e.task.pillar ?? '', label: e.task.pillar ? PILLARS[e.task.pillar].name : 'Sem pilar' }),
+      cell: (e) => (
+        <select className="cell-select" aria-label={`Pilar de ${e.task.title}`} value={e.task.pillar ?? ''} onChange={(ev) => onPatch(e.task, { pillar: (ev.target.value || null) as PillarKey | null })}>
+          <option value="">Sem pilar</option>
+          {PILLAR_KEYS.map((k) => (
+            <option key={k} value={k}>
+              {PILLARS[k].name}
+            </option>
+          ))}
+        </select>
+      ),
+    },
+    {
+      key: 'area',
+      label: 'Página',
+      icon: FileText,
+      sort: (e) => AREA_LABELS[e.task.area],
+      group: (e) => ({ key: e.task.area, label: AREA_LABELS[e.task.area] }),
+      filter: (e) => ({ key: e.task.area, label: AREA_LABELS[e.task.area] }),
+      cell: (e) => AREA_LABELS[e.task.area],
+    },
+    {
+      key: 'repeat',
+      label: 'Repete',
+      icon: Repeat,
+      group: (e) => ({ key: e.task.recurrence ? 'sim' : 'nao', label: e.task.recurrence ? 'Repete' : 'Não repete' }),
+      cell: (e) => <span className="text-muted">{describeRepeat(e.task) ?? '—'}</span>,
+    },
+    {
+      key: 'views',
+      label: 'No Calendário',
+      icon: CalendarDays,
+      hiddenByDefault: true,
+      cell: (e) => <span className="text-muted">{!e.task.views?.length || e.task.views.length === 3 ? 'Automático' : e.task.views.map((v) => VIEW_SHORT[v]).join(', ')}</span>,
+    },
+  ]
   return (
     <div className="flex flex-col gap-3">
-      <details className="text-sm">
-        <summary className="cursor-pointer font-semibold text-muted">Colunas</summary>
-        <div className="mt-2 flex flex-wrap gap-1.5">
-          {COLUMNS.filter((c) => c.key !== 'title').map((c) => (
-            <button key={c.key} type="button" className="chip" aria-pressed={show(c.key)} onClick={() => setHidden((h) => (h.has(c.key) ? new Set([...h].filter((x) => x !== c.key)) : new Set(h).add(c.key)))}>
-              {c.label}
-            </button>
-          ))}
-        </div>
-      </details>
-      {rows.length === 0 ? (
-        <Empty />
-      ) : (
-        <div className="overflow-x-auto">
-          <table className="pend-table">
-            <thead>
-              <tr>
-                <th>
-                  <span className="sr-only">Feito</span>
-                </th>
-                {COLUMNS.filter((c) => show(c.key)).map((c) => (
-                  <th key={c.key} aria-sort={sort?.key === c.key ? (sort.dir === 1 ? 'ascending' : 'descending') : undefined}>
-                    {c.sortable ? (
-                      <button type="button" className="th-sort" onClick={() => clickSort(c.key as SortKey)}>
-                        {c.label}
-                        {sort?.key === c.key && (sort.dir === 1 ? ' ↑' : ' ↓')}
-                      </button>
-                    ) : (
-                      c.label
-                    )}
-                  </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map((e) => {
-                const t = e.task
-                const status = effectiveStatus(t, today)
-                return (
-                  <tr key={t.id} style={pillarStyle(t.pillar)} className={cn(e.done && 'is-done')}>
-                    <td>
-                      <Checkbox checked={e.done} onChange={(v) => onToggle(t, e.date ?? today, v)} label={`Concluir: ${t.title}`} />
-                    </td>
-                    <td className="min-w-[12rem] whitespace-normal">
-                      <button type="button" className="pend-title" onClick={() => onOpen(t)}>
-                        {t.title}
-                      </button>
-                    </td>
-                    {show('area') && (
-                      <td>
-                        <span className="tag">{AREA_LABELS[t.area]}</span>
-                      </td>
-                    )}
-                    {show('pillar') && (
-                      <td>
-                        <select className="cell-select" aria-label={`Pilar de ${t.title}`} value={t.pillar ?? ''} onChange={(ev) => onPatch(t, { pillar: (ev.target.value || null) as PillarKey | null })}>
-                          <option value="">Sem pilar</option>
-                          {PILLAR_KEYS.map((k) => (
-                            <option key={k} value={k}>
-                              {PILLARS[k].name}
-                            </option>
-                          ))}
-                        </select>
-                      </td>
-                    )}
-                    {show('status') && (
-                      <td>
-                        <select
-                          className="cell-select is-status"
-                          style={{ '--c': statusVar(status) } as React.CSSProperties}
-                          aria-label={`Status de ${t.title}`}
-                          value={t.status}
-                          onChange={(ev) => {
-                            const s = ev.target.value as StoredStatus
-                            onPatch(t, { status: s, completedAt: s === 'concluido' ? new Date().toISOString() : null })
-                          }}
-                        >
-                          {STORED_STATUS_KEYS.map((s) => (
-                            <option key={s} value={s}>
-                              {STATUSES[s].label}
-                              {s === t.status && status === 'atrasado' ? ' (atrasado)' : ''}
-                            </option>
-                          ))}
-                        </select>
-                      </td>
-                    )}
-                    {show('priority') && (
-                      <td>
-                        <select className="cell-select" aria-label={`Prioridade de ${t.title}`} value={t.priority ?? ''} onChange={(ev) => onPatch(t, { priority: (ev.target.value || null) as TaskPriority | null })}>
-                          <option value="">—</option>
-                          {TASK_PRIORITIES.map((p) => (
-                            <option key={p} value={p}>
-                              {PRIORITY_LABELS[p]}
-                            </option>
-                          ))}
-                        </select>
-                      </td>
-                    )}
-                    {show('dueDate') && (
-                      <td>
-                        <input
-                          type="date"
-                          className={cn('cell-select', status === 'atrasado' && 'is-late')}
-                          aria-label={`Prazo de ${t.title}`}
-                          value={t.dueDate ?? ''}
-                          onChange={(ev) => onPatch(t, { dueDate: ev.target.value || null, ...(ev.target.value ? {} : { recurrence: null, dueTime: null }) })}
-                        />
-                      </td>
-                    )}
-                    {show('repeat') && <td className="text-xs text-muted">{describeRepeat(t) ?? '—'}</td>}
-                    {show('views') && <td className="text-xs text-muted">{!t.views?.length || t.views.length === 3 ? 'Automático' : t.views.map((v) => VIEW_SHORT[v]).join(', ')}</td>}
-                  </tr>
-                )
-              })}
-            </tbody>
-          </table>
-        </div>
-      )}
-      <p className="m-0 text-xs text-muted">Clique no nome de uma coluna para ordenar. Pilar, status, prioridade e prazo mudam direto na linha. Atrasado aparece sozinho quando o prazo passa.</p>
+      <NotionTable
+        label="Pendências"
+        rows={rows}
+        columns={columns}
+        rowKey={(e) => e.task.id}
+        rowStyle={(e) => pillarStyle(e.task.pillar)}
+        rowClass={(e) => e.done && 'is-done'}
+        lead={(e) => <Checkbox checked={e.done} onChange={(v) => onToggle(e.task, e.date ?? today, v)} label={`Concluir: ${e.task.title}`} />}
+        searchText={(e) => `${e.task.title} ${e.task.notes ?? ''}`}
+        countLabel={(n) => (n === 1 ? '1 pendência' : `${n} pendências`)}
+        defaults={{ group: 'when' }}
+        stored={(options.nt as NotionSettings | undefined) ?? undefined}
+        onStore={(nt) => setOptions({ nt })}
+        onNew={onQuickNew}
+        newLabel="Novo"
+      />
+      <p className="m-0 text-xs text-muted">Toque no nome de uma coluna para classificar; Classificar, Agrupar, Filtro e Propriedades ficam em cima. Status, prazo, prioridade e pilar mudam direto na linha. Atrasada aparece sozinha quando o prazo passa.</p>
     </div>
   )
 }
+
+const DISPLAY_ORDER: DisplayStatus[] = ['atrasado', 'em_andamento', 'pendente', 'pausado', 'concluido', 'cancelado']
+const fold = (x: string) => x.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
 
 /* ---------------- Kanban (por status) e Board (por página) ---------------- */
 

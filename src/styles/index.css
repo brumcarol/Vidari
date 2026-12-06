@@ -2725,3 +2725,56 @@ body.is-dragging, body.is-dragging * { cursor: grabbing !important; user-select:
 .evo-delta.is-down { color: var(--v-status-atrasado); }
 .evo-delta.is-same { color: var(--v-muted); }
 .evo-total { margin: .9rem 0 0; font-size: .875rem; }
+
+/* ---------- Jeito Notion: tabela com ordenar, agrupar, filtrar, colunas, busca, rodapé e "+ Nova" ---------- */
+.nt { display: flex; flex-direction: column; gap: .6rem; min-width: 0; }
+.nt-bar { display: flex; flex-wrap: wrap; align-items: center; gap: .35rem; }
+.nt-tool { display: inline-flex; align-items: center; gap: .35rem; height: 1.85rem; padding: 0 .65rem; border: 0; border-radius: 9px; background: var(--v-surface); box-shadow: inset 0 0 0 1px var(--v-line); color: var(--v-muted); font: inherit; font-size: .78rem; font-weight: 600; white-space: nowrap; cursor: pointer; }
+.nt-tool svg { width: .9rem; height: .9rem; }
+.nt-tool:hover, .nt-tool[data-state='open'] { color: var(--v-ink); }
+.nt-tool.is-on { color: var(--v-brand); box-shadow: inset 0 0 0 1.5px var(--v-brand); }
+.nt-search { display: inline-flex; align-items: center; gap: .35rem; height: 1.85rem; padding: 0 .55rem; margin-left: auto; border-radius: 9px; background: var(--v-surface); box-shadow: inset 0 0 0 1px var(--v-line); color: var(--v-muted); }
+.nt-search svg { width: .9rem; height: .9rem; flex: none; }
+.nt-search input { width: 9rem; min-width: 0; border: 0; background: transparent; color: var(--v-ink); font: inherit; font-size: .8rem; outline: none; }
+.nt-search button { display: grid; place-items: center; padding: 0; border: 0; background: transparent; color: inherit; cursor: pointer; }
+.nt-search:focus-within { box-shadow: inset 0 0 0 1.5px var(--v-brand); }
+.nt-fset { margin: 0 0 .35rem; padding: 0; border: 0; }
+.nt-fset legend { padding: .25rem .45rem; font-size: .6875rem; font-weight: 700; color: var(--v-muted); }
+.nt-dir { display: flex; gap: .3rem; padding: .35rem .45rem .15rem; border-top: 1px solid var(--v-line); margin-top: .25rem; }
+.chip-menu > button[role='menuitemradio'] span { color: var(--v-brand); }
+.nt-scroll { overflow-x: auto; }
+
+/* a tabela: linhas finas, sem fundo; a cor da coisa fica num risquinho no começo da linha */
+.nt-table, .pend-table { width: 100%; border-collapse: collapse; border-spacing: 0; font-size: .8125rem; }
+.nt-table th, .pend-table th { text-align: left; padding: .45rem .55rem; font-size: .75rem; font-weight: 600; letter-spacing: 0; text-transform: none; color: var(--v-muted); white-space: nowrap; border-bottom: 1px solid var(--v-line); }
+.nt-table thead th + th, .pend-table thead th + th { border-left: 1px solid color-mix(in srgb, var(--v-line) 60%, transparent); }
+.nt-table .th-sort, .pend-table .th-sort { display: inline-flex; align-items: center; gap: .3rem; }
+.nt-table .th-sort svg { width: .85rem; height: .85rem; opacity: .75; }
+.nt-table td, .pend-table td { padding: .45rem .55rem; background: transparent; white-space: nowrap; vertical-align: middle; border-bottom: 1px solid var(--v-line); border-radius: 0; }
+.nt-table td:first-child, .pend-table td:first-child { border-radius: 0; box-shadow: inset 3px 0 0 var(--p, transparent); padding-left: .75rem; }
+.pend-table td:last-child { border-radius: 0; }
+.nt-table tbody tr:not(.nt-group):not(.nt-new):hover td, .pend-table tbody tr:hover td { background: color-mix(in srgb, var(--v-brand) 4%, transparent); }
+.nt-table .nt-lead { width: 2.2rem; padding-right: 0; }
+.nt-table tr.is-done .pend-title { text-decoration: line-through; color: var(--v-muted); }
+.nt-group th { padding: .9rem .4rem .35rem; border-bottom: 1px solid var(--v-line); background: transparent; }
+.nt-group button { display: inline-flex; align-items: center; gap: .35rem; padding: 0; border: 0; background: transparent; color: var(--v-ink); font: inherit; font-size: .78rem; font-weight: 700; cursor: pointer; }
+.nt-group.is-late button { color: var(--v-status-atrasado); }
+.nt-count { font-weight: 500; color: var(--v-muted); }
+.nt-new td { box-shadow: none !important; padding-left: .55rem !important; }
+.nt-new-btn { display: inline-flex; align-items: center; gap: .35rem; padding: .15rem 0; border: 0; background: transparent; color: var(--v-muted); font: inherit; font-size: .8125rem; cursor: pointer; }
+.nt-new-btn:hover { color: var(--v-brand); }
+.nt-new-input { flex: 1; min-width: 0; border: 0; border-bottom: 1.5px solid var(--v-brand); background: transparent; color: var(--v-ink); font: inherit; outline: none; padding: .1rem 0; }
+.nt-table tfoot td { border-bottom: 0; box-shadow: none !important; padding-top: .55rem; font-size: .72rem; color: var(--v-muted); }
+.nt-table .cell-select, .pend-table .cell-select { border-color: transparent; background: transparent; }
+.nt-table .cell-select:hover, .nt-table .cell-select:focus, .pend-table .cell-select:hover, .pend-table .cell-select:focus { border-color: var(--v-line); background: var(--v-surface); }
+.nt-chip { display: inline-flex; align-items: center; gap: .3rem; padding: .1rem .45rem; border-radius: 6px; font-size: .75rem; font-weight: 600; white-space: nowrap; background: color-mix(in srgb, var(--c, var(--p, var(--v-muted))) 15%, var(--v-surface)); color: color-mix(in srgb, var(--c, var(--p, var(--v-muted))) 85%, var(--v-ink)); }
+.nt-chip i { width: .45rem; height: .45rem; border-radius: 50%; background: var(--c, var(--p, var(--v-muted))); }
+/* Lista no jeito Notion */
+.n-list { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; }
+.n-row { display: flex; flex-wrap: wrap; align-items: center; gap: .35rem .6rem; padding: .5rem .35rem .5rem .6rem; border-bottom: 1px solid var(--v-line); box-shadow: inset 3px 0 0 var(--p, transparent); }
+.n-row:hover { background: color-mix(in srgb, var(--v-brand) 4%, transparent); }
+.n-title { flex: 1 1 12rem; min-width: 0; text-align: left; }
+.n-row.is-done .n-title { text-decoration: line-through; color: var(--v-muted); }
+.n-props { display: flex; flex-wrap: wrap; align-items: center; gap: .35rem; }
+.n-date { font-size: .75rem; color: var(--v-muted); white-space: nowrap; }
+.n-date.is-late { color: var(--v-status-atrasado); font-weight: 600; }

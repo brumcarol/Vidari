@@ -2,12 +2,12 @@ import { useCallback, useMemo, useState } from 'react'
 import * as Popover from '@radix-ui/react-popover'
 import { ChevronDown, Plus } from 'lucide-react'
 import { pageByKey } from '@/config/navigation'
-import { useCollection, useUpdate } from '@/data/hooks'
+import { useCollection, useInsert, useUpdate } from '@/data/hooks'
 import { Button, Card } from '@/design-system/components'
 import { calendarItemsOn, type CalendarItem } from '@/domain/calendar'
 import { useToggleTaskOn } from '@/domain/calendar-hooks'
 import { onlyTasks } from '@/domain/catalog'
-import type { Task, TaskArea } from '@/domain/entities'
+import { CALENDAR_VIEWS, type Task, type TaskArea } from '@/domain/entities'
 import { PILLAR_KEYS, PILLARS } from '@/domain/pillars'
 import { AREA_LABELS, describeRepeat, nextOccurrence, PENDING_SCOPES, pendingGroups, type PendingScope } from '@/domain/tasks'
 import { todayISO } from '@/lib/format'
@@ -68,6 +68,7 @@ export function PendingPage() {
   const logsData = useCollection('task_logs').data
   const logs = useMemo(() => logsData ?? [], [logsData])
   const update = useUpdate('tasks')
+  const insert = useInsert('tasks')
   const toggleOn = useToggleTaskOn()
   const views = usePageViews('pendencias', 'tasks', OPTIONS, DEFAULTS)
   const [picked, setPicked] = useState<PView | null>(null)
@@ -126,6 +127,23 @@ export function PendingPage() {
     onOpen: (t) => peek({ tipo: 'tarefa', id: t.id, data: t.dueDate ?? undefined }),
     onPatch: (t, patch) => update.mutate({ id: t.id, patch }),
     onNew: (d) => setDraft({ ...d, area: d.area && d.area !== 'inbox' ? d.area : undefined }),
+    onQuickNew: (title) => {
+      const area = areas.length === 1 && areas[0] !== 'inbox' ? areas[0]! : 'pendencias'
+      insert.mutate({
+        title,
+        area,
+        pillar: DESTINATIONS.find((d) => d.value === area)?.pillar ?? (pillar && pillar !== 'none' ? (pillar as Task['pillar']) : null),
+        status: 'pendente',
+        priority: null,
+        dueDate: activeScope === 'hoje' ? today : null,
+        dueTime: null,
+        recurrence: null,
+        views: [...CALENDAR_VIEWS],
+        notes: null,
+        completedAt: null,
+        position: 0,
+      })
+    },
     options: opts,
     setOptions: (patch) => views.setOptions(view, patch),
   }
