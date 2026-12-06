@@ -2778,3 +2778,19 @@ body.is-dragging, body.is-dragging * { cursor: grabbing !important; user-select:
 .n-props { display: flex; flex-wrap: wrap; align-items: center; gap: .35rem; }
 .n-date { font-size: .75rem; color: var(--v-muted); white-space: nowrap; }
 .n-date.is-late { color: var(--v-status-atrasado); font-weight: 600; }
+
+/* Catálogo de cômodos: o bloco de cada tarefa na cor do cômodo */
+.ct { display: flex; flex-direction: column; gap: .4rem; padding: .6rem .75rem; border-radius: 14px; background: color-mix(in srgb, var(--p) 12%, var(--v-surface)); box-shadow: inset 3px 0 0 var(--p); }
+.ct.is-card { box-shadow: inset 3px 0 0 var(--p), 0 0 0 1px color-mix(in srgb, var(--p) 25%, var(--v-line)); }
+.ct-l1 { display: flex; align-items: flex-start; gap: .5rem; }
+.ct-l1 .pend-title { font-weight: 700; }
+.ct-l2 { display: flex; flex-wrap: wrap; align-items: center; gap: .35rem; }
+.ct-when { padding: .1rem .5rem; border-radius: 999px; font-size: .6875rem; font-weight: 700; background: var(--p); color: var(--v-on-solid); white-space: nowrap; }
+.ct-prod { padding: .1rem .5rem; border-radius: 999px; font-size: .6875rem; color: var(--v-muted); background: var(--v-surface); box-shadow: 0 0 0 1px color-mix(in srgb, var(--p) 30%, var(--v-line)); }
+.ct-switch { display: inline-flex; align-items: center; gap: .4rem; margin-left: auto; padding: 0; border: 0; background: transparent; font: inherit; font-size: .72rem; font-weight: 700; color: color-mix(in srgb, var(--p) 80%, var(--v-ink)); cursor: pointer; white-space: nowrap; }
+.ct-switch i { position: relative; width: 1.65rem; height: .95rem; border-radius: 999px; background: var(--p); transition: background .15s; }
+.ct-switch i::after { content: ''; position: absolute; top: 2px; right: 2px; width: calc(.95rem - 4px); height: calc(.95rem - 4px); border-radius: 50%; background: #fff; transition: right .15s; }
+.ct-switch.is-off { color: var(--v-muted); }
+.ct-switch.is-off i { background: var(--v-line); }
+.ct-switch.is-off i::after { right: calc(1.65rem - .95rem + 2px); }
+.ct-switch:focus-visible { outline: 2px solid var(--v-brand); outline-offset: 2px; border-radius: 6px; }

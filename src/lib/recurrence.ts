@@ -116,7 +116,9 @@ export function describeRuleLong(rrule: string | null | undefined, start: string
   else if (r.freq === 'WEEKLY') {
     const days = (r.byDay?.length ? r.byDay : [weekdayOfISO(start)]).map((d) => DAY_SHORT[d]!)
     const list = days.length > 1 ? `${days.slice(0, -1).join(', ')} e ${days.at(-1)}` : days[0]!
-    base = `${r.interval > 1 ? `a cada ${r.interval} semanas, ` : ''}${days.length === 7 ? 'todo dia' : `toda ${list}`}`
+    // domingo e sábado são "todo"; os outros dias, "toda"
+    const art = days.length === 1 && (days[0] === DAY_SHORT[0] || days[0] === DAY_SHORT[6]) ? 'todo' : 'toda'
+    base = `${r.interval > 1 ? `a cada ${r.interval} semanas, ` : ''}${days.length === 7 ? 'todo dia' : `${art} ${list}`}`
   } else if (r.freq === 'MONTHLY') base = `todo dia ${r.byMonthDay ?? Number(start.slice(8, 10))} do mês`
   else base = 'todo ano'
   return base + until

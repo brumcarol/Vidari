@@ -39,11 +39,11 @@ test('Casa: cômodos, catálogo com o "quando", rotina da casa e Calendário', a
   // o catálogo abre Por cômodo; Por frequência separa todo dia, toda semana e todo mês
   await page.getByRole('tab', { name: 'Por frequência' }).click()
   const semana = page.getByRole('region', { name: 'Toda semana' })
-  await expect(semana.getByRole('button', { name: 'Limpar o fogão' })).toBeVisible()
-  await expect(semana.getByText(/✓ na rotina/)).toBeVisible()
+  await expect(semana.getByRole('button', { name: 'Limpar o fogão', exact: true })).toBeVisible()
+  await expect(semana.getByRole('switch', { name: 'Na rotina: Limpar o fogão' })).toHaveAttribute('aria-checked', 'true')
   await expect(semana.getByText('bicarbonato')).toBeVisible()
 
-  // tarefa diária com período (noite), fora da rotina, depois posta pelo "+ pôr na rotina"
+  // tarefa diária com período (noite), fora da rotina, depois posta pelo botão “na rotina”
   await page.getByRole('button', { name: 'Nova tarefa de todo dia' }).click()
   dialog = page.getByRole('dialog')
   await dialog.getByLabel('Tarefa').fill('Lavar a louça')
@@ -51,9 +51,12 @@ test('Casa: cômodos, catálogo com o "quando", rotina da casa e Calendário', a
   await dialog.getByRole('switch').click()
   await dialog.getByRole('button', { name: 'Criar tarefa' }).click()
   const dia = page.getByRole('region', { name: 'Todo dia' })
-  await expect(dia.getByText('todo dia · noite')).toBeVisible()
-  await dia.getByRole('button', { name: /pôr na rotina/ }).click()
-  await expect(dia.getByText('✓ na rotina · todo dia · noite')).toBeVisible()
+  await expect(dia.locator('.ct-when', { hasText: 'todo dia' })).toBeVisible()
+  await expect(dia.getByText('noite', { exact: true })).toBeVisible()
+  const sw = dia.getByRole('switch', { name: 'Na rotina: Lavar a louça' })
+  await expect(sw).toHaveAttribute('aria-checked', 'false')
+  await sw.click()
+  await expect(sw).toHaveAttribute('aria-checked', 'true')
 
   // Rotina da casa: Diária com check
   await page.goto('/casa/rotina')

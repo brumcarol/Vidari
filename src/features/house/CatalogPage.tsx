@@ -6,6 +6,7 @@ import { Button, EmptyState } from '@/design-system/components'
 import type { HouseRoom, HouseTask, RoutineFrequency } from '@/domain/entities'
 import { describeWhen, roomLabel, SUGGESTED_ROOMS } from '@/domain/house'
 import { todayISO } from '@/lib/format'
+import { cn } from '@/lib/cn'
 import { PageHeader } from '../common/PageHeader'
 import { ForeignView } from '../catalog/ForeignView'
 import { allViewOptions, type AnyView } from '../catalog/options'
@@ -28,7 +29,6 @@ const isOwn = (v: CView) => (IDS as readonly string[]).includes(v)
 /** Abrem só Por cômodo e Por frequência; as outras ela liga em “Visualizações” se quiser. */
 const DEFAULTS: CView[] = ['rooms', 'frequency']
 const FREQ_COLOR: Record<RoutineFrequency, string> = { diario: 'var(--v-brand)', semanal: 'var(--v-strong)', mensal: 'var(--v-muted)' }
-const FREQ_LABEL = Object.fromEntries(COLUMNS.map((c) => [c.freq, c.label])) as Record<RoutineFrequency, string>
 const ALL = '__todos'
 const NONE = '__sem'
 
@@ -122,7 +122,7 @@ export function CatalogPage() {
                       {items.length === 0 ? (
                         <p className="m-0 text-sm text-muted">Nada aqui ainda.</p>
                       ) : (
-                        items.map((t) => <TaskCard key={t.id} task={t} house={house} showRoom={pick === ALL} onOpen={() => openTask(t)} />)
+                        items.map((t) => <TaskCard key={t.id} task={t} house={house} showRoom={pick === ALL} onOpen={() => openTask(t)} onEdit={() => setEditing(t)} />)
                       )}
                     </div>
                   </section>
@@ -141,7 +141,7 @@ export function CatalogPage() {
                         <Plus className="h-4 w-4" />
                       </button>
                     </div>
-                    <div className="room-block-body">{g.items.length === 0 ? <p className="m-0 text-sm text-muted">Nada aqui ainda.</p> : g.items.map((t) => <TaskCard key={t.id} task={t} house={house} showRoom={false} showFreq onOpen={() => openTask(t)} />)}</div>
+                    <div className="room-block-body">{g.items.length === 0 ? <p className="m-0 text-sm text-muted">Nada aqui ainda.</p> : g.items.map((t) => <TaskCard key={t.id} task={t} house={house} showRoom={false} onOpen={() => openTask(t)} onEdit={() => setEditing(t)} />)}</div>
                   </section>
                 ))}
               </div>
@@ -151,7 +151,7 @@ export function CatalogPage() {
               (shown.length ? (
                 <div className="catalog-cards">
                   {shown.map((t) => (
-                    <TaskCard key={t.id} task={t} house={house} showRoom showFreq card onOpen={() => openTask(t)} />
+                    <TaskCard key={t.id} task={t} house={house} showRoom card onOpen={() => openTask(t)} onEdit={() => setEditing(t)} />
                   ))}
                 </div>
               ) : (
@@ -191,34 +191,42 @@ export function CatalogPage() {
 
 const minutesLabel = (m: number) => (m >= 60 ? `${Math.floor(m / 60)}h${m % 60 ? String(m % 60).padStart(2, '0') : ''}` : `${m} min`)
 
-function TaskCard({ task, house, showRoom, showFreq, card, onOpen }: { task: HouseTask; house: House; showRoom: boolean; showFreq?: boolean; card?: boolean; onOpen: () => void }) {
+/** O bloco de uma tarefa: na cor do cômodo, o "quando" numa etiqueta cheia, o tempo, os produtos e o botão "na rotina". Tocar abre a paginazinha; o lápis edita. */
+function TaskCard({ task, house, showRoom, card, onOpen, onEdit }: { task: HouseTask; house: House; showRoom: boolean; card?: boolean; onOpen: () => void; onEdit: () => void }) {
   const on = house.inRoutine(task)
   const room = house.rooms.find((r) => r.id === task.roomId)
+  const [when, ...rest] = describeWhen(task).split(' · ')
+  const detail = [...rest, task.minutes ? minutesLabel(task.minutes) : null].filter(Boolean).join(' · ')
   return (
-    <article className={card ? 'card house-task-card' : 'house-task'}>
-      <div className="flex items-start gap-2">
-        <button type="button" className="pend-title flex-1" onClick={onOpen}>
+    <article className={cn('ct', card && 'is-card')} style={{ '--p': room?.color ?? 'var(--v-no-pillar)' } as React.CSSProperties}>
+      <div className="ct-l1">
+        <button type="button" className="pend-title flex-1 text-left" onClick={onOpen}>
           {task.title}
         </button>
-        {task.minutes ? <span className="tag">{minutesLabel(task.minutes)}</span> : null}
-      </div>
-      {(showRoom && room) || showFreq ? <span className="text-xs text-muted">{[showRoom && room ? roomLabel(room) : null, showFreq ? FREQ_LABEL[task.frequency] : null].filter(Boolean).join(' · ')}</span> : null}
-      {task.products.length > 0 && (
-        <ul className="m-0 flex list-none flex-wrap gap-1 p-0" aria-label="Produtos">
-          {task.products.map((p) => (
-            <li key={p} className="tag">
-              {p}
-            </li>
-          ))}
-        </ul>
-      )}
-      {on ? (
-        <span className="house-task-when">✓ na rotina · {describeWhen(task)}</span>
-      ) : (
-        <button type="button" className="house-task-add" onClick={() => house.putOnRoutine(task)}>
-          + pôr na rotina <span className="text-muted">· {describeWhen(task)}</span>
+        <button type="button" className="icon-btn pencil-btn" aria-label={`Editar ${task.title}`} onClick={onEdit}>
+          <Pencil />
         </button>
-      )}
+      </div>
+      <div className="ct-l2">
+        <span className="ct-when">{when}</span>
+        {detail && <span className="text-xs text-muted">{detail}</span>}
+        {showRoom && room && <span className="text-xs text-muted">· {roomLabel(room)}</span>}
+      </div>
+      <div className="ct-l2">
+        {task.products.length > 0 && (
+          <ul className="m-0 flex list-none flex-wrap gap-1 p-0" aria-label="Produtos">
+            {task.products.map((pr) => (
+              <li key={pr} className="ct-prod">
+                {pr}
+              </li>
+            ))}
+          </ul>
+        )}
+        <button type="button" role="switch" aria-checked={on} className={cn('ct-switch', !on && 'is-off')} aria-label={`Na rotina: ${task.title}`} onClick={() => (on ? house.takeOffRoutine(task) : house.putOnRoutine(task))}>
+          <i aria-hidden />
+          {on ? 'na rotina' : 'fora da rotina'}
+        </button>
+      </div>
     </article>
   )
 }
@@ -240,7 +248,7 @@ function CatalogTable({ tasks, house, onOpen }: { tasks: HouseTask[]; house: Hou
         </thead>
         <tbody>
           {tasks.map((t) => (
-            <tr key={t.id} style={{ '--p': 'var(--v-no-pillar)' } as React.CSSProperties}>
+            <tr key={t.id} style={{ '--p': house.rooms.find((r) => r.id === t.roomId)?.color ?? 'var(--v-no-pillar)' } as React.CSSProperties}>
               <td>
                 <button type="button" className="pend-title text-left" onClick={() => onOpen(t)}>
                   {t.title}

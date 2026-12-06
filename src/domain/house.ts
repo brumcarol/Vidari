@@ -24,7 +24,7 @@ export function describeWhen(t: Pick<HouseTask, 'frequency' | 'weekdays' | 'mont
   if (t.frequency === 'semanal') {
     const days = [...t.weekdays].sort()
     if (!days.length) return 'toda semana'
-    const base = days.length === 1 ? `toda ${WEEKDAY_LONG[days[0]!]}` : list(days.map((d) => WEEKDAY_SHORT[d]!))
+    const base = days.length === 1 ? `${days[0] === 0 || days[0] === 6 ? 'todo' : 'toda'} ${WEEKDAY_LONG[days[0]!]}` : list(days.map((d) => WEEKDAY_SHORT[d]!))
     return t.timeOfDay ? `${base} · ${t.timeOfDay}` : base
   }
   const md = [...t.monthDays].sort((a, b) => a - b)
