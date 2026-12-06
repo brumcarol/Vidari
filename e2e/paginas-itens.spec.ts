@@ -76,7 +76,7 @@ test('Wishlist e Inspirações: o item abre a página dele', async ({ page }) =>
 test('Hábito: a página mostra a semana e o mapa do ano', async ({ page }) => {
   await withDemo(page)
   await page.goto('/')
-  await page.locator('section.card', { has: page.getByRole('heading', { name: 'Hábitos' }) }).getByRole('button', { name: 'Beber 2 L de água (exemplo)' }).first().click()
+  await page.locator('section.card', { has: page.getByRole('heading', { name: 'Hábitos' }) }).getByRole('button', { name: 'Beber 2 L de água (exemplo)', exact: true }).first().click()
   await openFullPage(page)
   await expect(page).toHaveURL(/\/ver\/habito\//)
   const art = page.getByRole('article', { name: 'Hábito: Beber 2 L de água (exemplo)' })

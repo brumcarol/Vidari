@@ -6,6 +6,7 @@ import { LOCALE } from '@/config/locale'
 import { useCollection, useRemove, useUpdate } from '@/data/hooks'
 import { calendarItemsOn, conflictsOf, layoutDay, type CalendarItem, type CalendarItemKind } from '@/domain/calendar'
 import { useCalendarData, useToggleCalendarItem } from '@/domain/calendar-hooks'
+import { EVENT_KIND_LABELS } from '@/domain/entities'
 import { CALENDAR_VIEW_LABELS, PRIORITY_LABELS, type CalendarView } from '@/domain/entities'
 import { isManualViews, viewsOf } from '@/domain/calendar-rules'
 import { describeHabit, weekStartOf } from '@/domain/habits'
@@ -127,7 +128,7 @@ export function CalendarItemPage({ kind, id, date: dateParam }: { kind: Calendar
     <ItemPage color={color} label={`${KIND_LABEL[kind]}: ${title}`}>
       <ItemHero
         back={{ label: 'Voltar', onClick: goBack }}
-        kind={[pillar ? PILLARS[pillar].name : null, KIND_LABEL[kind]].filter(Boolean).join(' · ')}
+        kind={[pillar ? PILLARS[pillar].name : null, event ? EVENT_KIND_LABELS[event.kind ?? 'compromisso'] : KIND_LABEL[kind]].filter(Boolean).join(' · ')}
         title={title}
         media={
           <ItemBadge>

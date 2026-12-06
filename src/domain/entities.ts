@@ -73,8 +73,14 @@ export const taskLogSchema = baseSchema.extend({
 })
 export type TaskLog = z.infer<typeof taskLogSchema>
 
+/** Tipos de compromisso (coluna `kind`, migração 0012). */
+export const EVENT_KINDS = ['compromisso', 'consulta', 'aniversario', 'evento', 'viagem'] as const
+export type EventKind = (typeof EVENT_KINDS)[number]
+export const EVENT_KIND_LABELS: Record<EventKind, string> = { compromisso: 'Compromisso', consulta: 'Consulta', aniversario: 'Aniversário', evento: 'Evento', viagem: 'Viagem' }
+
 export const eventSchema = baseSchema.extend({
   title: z.string().min(1).max(500),
+  kind: z.enum(EVENT_KINDS).catch('compromisso').optional(),
   notes: z.string().nullable().optional(),
   pillar: pillarKey.nullable().optional(),
   date: isoDate,

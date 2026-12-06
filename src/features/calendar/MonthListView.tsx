@@ -7,7 +7,8 @@ import { monthEndOf, monthStartOf } from '@/domain/habits'
 import { PILLARS } from '@/domain/pillars'
 import { addDaysISO, weekdayOfISO } from '@/lib/format'
 import { cn } from '@/lib/cn'
-import { capitalize, itemStyle, monthFmt, noon } from './shared'
+import { capitalize, EVENT_KIND_ICONS, itemStyle, monthFmt, noon } from './shared'
+import { EVENT_KIND_LABELS, type EventKind } from '@/domain/entities'
 import { FolgaMark } from './Folga'
 import { useFolga } from './useFolga'
 
@@ -88,8 +89,9 @@ export function MonthListView({
                   i.kind === 'event' ? (
                     <div key={i.key} className={cn('mlist-ev', i.done && 'is-done')} style={itemStyle(i)}>
                       <div className="mlist-ev-top">
-                        <span>
-                          {KIND_LABEL.event}
+                        <span className="inline-flex items-center gap-1">
+                          <KindIcon kind={i.eventKind} />
+                          {EVENT_KIND_LABELS[i.eventKind ?? 'compromisso']}
                           {i.pillar ? ` · ${PILLARS[i.pillar].name}` : ''}
                         </span>
                         <span>{i.start ? `${i.start}${i.end ? `–${i.end}` : ''}` : 'o dia todo'}</span>
@@ -123,4 +125,9 @@ export function MonthListView({
       </ol>
     </section>
   )
+}
+
+function KindIcon({ kind }: { kind?: EventKind }) {
+  const Icon = EVENT_KIND_ICONS[kind ?? 'compromisso']
+  return <Icon className="h-3 w-3" aria-hidden />
 }

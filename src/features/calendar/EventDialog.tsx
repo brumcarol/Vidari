@@ -1,17 +1,18 @@
 import { useState } from 'react'
 import { Button, Dialog, SelectField, TextArea, TextField, Toggle } from '@/design-system/components'
 import { useInsert, useRemove, useUpdate } from '@/data/hooks'
-import { CALENDAR_VIEWS, type CalendarEvent, type CalendarView } from '@/domain/entities'
+import { CALENDAR_VIEWS, EVENT_KIND_LABELS, EVENT_KINDS, type CalendarEvent, type CalendarView, type EventKind } from '@/domain/entities'
 import { PILLAR_KEYS, PILLARS, type PillarKey } from '@/domain/pillars'
 import { buildRepeat, readRepeat, REPEAT_OPTIONS, type RepeatKind } from '@/domain/tasks'
 import { CalendarViewsPicker } from '../common/CalendarViewsPicker'
 import { WeekdayPicker } from '../common/WeekdayPicker'
 import { dayMonth as dm } from '@/lib/format'
+import { EVENT_KIND_ICONS } from './shared'
 
 const PILLAR_OPTIONS = [{ value: '', label: 'Sem pilar' }, ...PILLAR_KEYS.map((k) => ({ value: k, label: PILLARS[k].name }))]
 const HHMM = /^\d{2}:\d{2}$/
 
-export type EventDraft = { date: string; startTime?: string }
+export type EventDraft = { date: string; startTime?: string; kind?: EventKind }
 
 /** Criar ou editar um compromisso do Calendário. */
 export function EventDialog({
@@ -42,6 +43,7 @@ function Form({ event, draft, occurrence, onDone }: { event: CalendarEvent | nul
   const update = useUpdate('events')
   const remove = useRemove('events')
   const rep = readRepeat(event?.recurrence, event?.date)
+  const [kind, setKind] = useState<EventKind>(event?.kind ?? draft?.kind ?? 'compromisso')
   const [title, setTitle] = useState(event?.title ?? '')
   const [date, setDate] = useState(occurrence ?? event?.date ?? draft?.date ?? '')
   const [allDay, setAllDay] = useState(event?.allDay ?? false)
@@ -65,6 +67,7 @@ function Form({ event, draft, occurrence, onDone }: { event: CalendarEvent | nul
     if (!allDay && end && HHMM.test(start) && end <= start) return setError('O fim precisa ser depois do início.')
     const data = {
       title: t,
+      kind,
       date,
       allDay,
       startTime: allDay || !HHMM.test(start) ? null : start,
@@ -91,6 +94,16 @@ function Form({ event, draft, occurrence, onDone }: { event: CalendarEvent | nul
 
   return (
     <form onSubmit={submit} className="flex flex-col gap-3">
+      <div className="flex flex-wrap items-center gap-1.5" role="radiogroup" aria-label="Tipo">
+        {EVENT_KINDS.map((k) => {
+          const Icon = EVENT_KIND_ICONS[k]
+          return (
+            <button key={k} type="button" role="radio" className="chip inline-flex items-center gap-1" aria-checked={kind === k} onClick={() => setKind(k)}>
+              <Icon className="h-3.5 w-3.5" aria-hidden /> {EVENT_KIND_LABELS[k]}
+            </button>
+          )
+        })}
+      </div>
       <TextField label="Título" value={title} onChange={(e) => setTitle(e.target.value)} autoFocus={!event} required />
       <div className="grid grid-cols-2 gap-3">
         <TextField label="Data" type="date" value={date} onChange={(e) => setDate(e.target.value)} />

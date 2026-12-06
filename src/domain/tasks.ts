@@ -135,12 +135,12 @@ export function describeRepeat(t: Pick<Task, 'recurrence' | 'dueDate'>): string 
 
 export type PendingScope = 'hoje' | 'semana' | 'mes' | 'atrasadas' | 'semprazo' | 'todas'
 export const PENDING_SCOPES: { value: PendingScope; label: string }[] = [
+  { value: 'todas', label: 'Todas' },
   { value: 'hoje', label: 'Hoje' },
   { value: 'semana', label: 'Próximos 7 dias' },
   { value: 'mes', label: 'Este mês' },
   { value: 'atrasadas', label: 'Atrasadas' },
   { value: 'semprazo', label: 'Sem prazo' },
-  { value: 'todas', label: 'Todas' },
 ]
 
 export interface PendingEntry {

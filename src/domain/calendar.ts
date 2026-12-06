@@ -1,3 +1,4 @@
+import { EVENT_KIND_LABELS, type EventKind } from './entities'
 import type { CalendarEvent, CalendarView, DayPeriod, EventLog, Habit, HabitLog, HouseRoom, HouseTask, RoutineBlock, RoutineLog, Task, TaskLog } from './entities'
 import type { PillarKey } from './pillars'
 import { eventsOn, routineAppliesOn } from './day'
@@ -30,6 +31,8 @@ export interface CalendarItem {
   logId: string | null
   /** período do dia sem horário (tarefas da casa: manhã, tarde ou noite) */
   period?: DayPeriod | null
+  /** compromisso: o tipo (consulta, aniversário…) */
+  eventKind?: EventKind
   /** cor própria (tarefas da casa: a cor do cômodo); sem ela, vale a do pilar */
   color?: string | null
 }
@@ -63,7 +66,8 @@ export function calendarItemsOn(data: CalendarData, iso: string, view: CalendarV
       pillar: e.pillar ?? null,
       start: e.allDay ? null : (e.startTime ?? null),
       end: e.allDay ? null : (e.endTime ?? null),
-      origin: withRule('Compromisso', describeRepeat({ recurrence: e.recurrence, dueDate: e.date })),
+      origin: withRule(EVENT_KIND_LABELS[e.kind ?? 'compromisso'], describeRepeat({ recurrence: e.recurrence, dueDate: e.date })),
+      eventKind: e.kind ?? 'compromisso',
       checkable: true,
       done: !!log?.done,
       logId: log?.id ?? null,

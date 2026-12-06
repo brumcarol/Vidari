@@ -2685,3 +2685,7 @@ body.is-dragging, body.is-dragging * { cursor: grabbing !important; user-select:
 [data-reorder-id].drop-before { box-shadow: 0 -3px 0 0 var(--v-brand) !important; }
 [data-reorder-id].drop-after { box-shadow: 0 3px 0 0 var(--v-brand) !important; }
 .m-name.has-handle { flex-direction: row; align-items: flex-start; gap: .2rem; padding-left: .3rem; }
+/* Pendências › “Páginas ▾”: caixinhas */
+.pages-opt { display: flex; align-items: center; gap: .5rem; padding: .35rem .5rem; border-radius: 8px; font-size: .82rem; cursor: pointer; color: var(--v-ink); }
+.pages-opt:hover { background: color-mix(in srgb, var(--v-brand) 8%, transparent); }
+.pages-opt input { accent-color: var(--v-brand); width: .95rem; height: .95rem; }

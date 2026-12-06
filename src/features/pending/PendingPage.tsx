@@ -1,5 +1,6 @@
 import { useCallback, useMemo, useState } from 'react'
-import { Plus } from 'lucide-react'
+import * as Popover from '@radix-ui/react-popover'
+import { ChevronDown, Plus } from 'lucide-react'
 import { pageByKey } from '@/config/navigation'
 import { useCollection, useUpdate } from '@/data/hooks'
 import { Button, Card } from '@/design-system/components'
@@ -168,17 +169,9 @@ export function PendingPage() {
               ))}
             </div>
           )}
-          <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Páginas">
-            <span className="mr-1 text-xs font-semibold text-muted">Páginas</span>
-            <button type="button" className="chip" aria-pressed={!areas.length} onClick={() => setAreas([])}>
-              Todas
-            </button>
-            {AREAS.map((a) => (
-              <button key={a} type="button" className="chip" aria-pressed={areas.includes(a)} onClick={() => toggleArea(a)}>
-                {AREA_LABELS[a]}
-              </button>
-            ))}
-            <select className="select-sm ml-1" aria-label="Filtrar por pilar" value={pillar} onChange={(e) => setPillar(e.target.value)}>
+          <div className="flex flex-wrap items-center gap-1.5">
+            <PagesMenu areas={areas} onToggle={toggleArea} onClear={() => setAreas([])} />
+            <select className="select-sm" aria-label="Filtrar por pilar" value={pillar} onChange={(e) => setPillar(e.target.value)}>
               <option value="">Todos os pilares</option>
               {PILLAR_KEYS.map((k) => (
                 <option key={k} value={k}>
@@ -267,5 +260,31 @@ export function PendingPage() {
         }}
       />
     </>
+  )
+}
+
+/** “Páginas ▾”: um botão só, com caixinhas para escolher de quais páginas ver as pendências. */
+function PagesMenu({ areas, onToggle, onClear }: { areas: TaskArea[]; onToggle: (a: TaskArea) => void; onClear: () => void }) {
+  return (
+    <Popover.Root>
+      <Popover.Trigger asChild>
+        <button type="button" className="chip inline-flex items-center gap-1" aria-pressed={areas.length > 0}>
+          Páginas{areas.length ? ` · ${areas.length}` : ''} <ChevronDown className="h-3.5 w-3.5" aria-hidden />
+        </button>
+      </Popover.Trigger>
+      <Popover.Portal>
+        <Popover.Content className="chip-menu" aria-label="Escolher as páginas" align="start" sideOffset={6} collisionPadding={12}>
+          <p className="chip-menu-title">Páginas</p>
+          <label className="pages-opt">
+            <input type="checkbox" checked={!areas.length} onChange={onClear} /> Todas
+          </label>
+          {AREAS.map((a) => (
+            <label key={a} className="pages-opt">
+              <input type="checkbox" checked={areas.includes(a)} onChange={() => onToggle(a)} /> {AREA_LABELS[a]}
+            </label>
+          ))}
+        </Popover.Content>
+      </Popover.Portal>
+    </Popover.Root>
   )
 }
