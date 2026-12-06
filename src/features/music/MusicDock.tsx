@@ -46,7 +46,7 @@ export function MusicDock() {
           <span className={cn('music-disc', current?.cover && 'has-cover')} aria-hidden>
             {current?.cover ? <Photo src={current.cover} alt="" /> : playing ? <span className="music-disc-glyph">{glyph}</span> : <Music className="h-5 w-5" />}
           </span>
-          {playing ? (
+          {playing && (
             <>
               <span className="music-pill-text">
                 <b>{title}</b>
@@ -59,8 +59,6 @@ export function MusicDock() {
                 <i />
               </span>
             </>
-          ) : (
-            <b className="music-pill-label">Ouvir</b>
           )}
         </button>
         {playing && (

@@ -2131,7 +2131,8 @@ body.is-dragging, body.is-dragging * { cursor: grabbing !important; user-select:
 .is-playing .music-disc.has-cover { animation: music-spin 9s linear infinite; }
 .music-disc-glyph { font-size: 1.15rem; line-height: 1; }
 @keyframes music-spin { to { transform: rotate(360deg); } }
-.music-pill-label { padding-right: .5rem; font: 600 .875rem var(--font-body); }
+/* parado: só a nota musical, redondo */
+.music-pill:not(.is-playing) .music-pill-main { padding: 0; }
 .music-pill-text { display: flex; flex-direction: column; min-width: 0; line-height: 1.2; }
 .music-pill-text b { font: 600 .8125rem/1.2 var(--font-body); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .music-pill-text small { font-size: .6875rem; color: var(--v-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
