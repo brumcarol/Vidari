@@ -323,7 +323,7 @@ export function ForeignView({
         <HeatmapYear year={year} today={today} onYear={setYear} valueOf={doneOn} describe={(n) => (n === 0 ? 'nada feito' : n === 1 ? '1 coisa feita' : `${n} coisas feitas`)} color="var(--v-brand)" unit="feitas" label="Mapa de calor do que foi feito" />
       </Card>
     )
-  else if (id === 'moonwheel') body = <MoonWheelView date={date} today={today} onDate={setDate} itemsOn={itemsOn} onOpenDay={setOpenDay} onOpenMoon={setMoonAt} onOpenItem={openItem} />
+  else if (id === 'moonwheel') body = <MoonWheelView date={date} today={today} onDate={setDate} itemsOn={itemsOn} onOpenDay={setOpenDay} onOpenMoon={setMoonAt} onOpenItem={openItem} onToggle={toggle} phases={options.phases === 4 ? 4 : 8} onPhases={(n) => setOptions({ phases: n })} />
   else if (id === 'countdown')
     body = (
       <Card>

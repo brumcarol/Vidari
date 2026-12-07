@@ -185,7 +185,7 @@ export function CalendarPage() {
             note="Conta compromissos e tarefas. A rotina e os hábitos ficam de fora para não deixar todo dia igual."
           />
         )}
-        {view === 'moonwheel' && <MoonWheelView date={date} today={today} onDate={(d) => go({ date: d })} itemsOn={busyOn} onOpenDay={setOpenDay} onOpenMoon={setMoonAt} onOpenItem={openItem} />}
+        {view === 'moonwheel' && <MoonWheelView date={date} today={today} onDate={(d) => go({ date: d })} itemsOn={busyOn} onOpenDay={setOpenDay} onOpenMoon={setMoonAt} onOpenItem={openItem} onToggle={toggle} phases={views.optionsOf('moonwheel').phases === 4 ? 4 : 8} onPhases={(n) => views.setOptions('moonwheel', { phases: n })} />}
         {view === 'countdown' && (
           <section className="card">
             <CountdownView

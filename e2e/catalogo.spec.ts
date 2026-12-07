@@ -59,6 +59,11 @@ test('Calendário: linha do tempo, agenda, ano, roda lunar e lista', async ({ pa
   await page.locator('.wheel-day.is-today').click()
   await expect(page.getByRole('dialog')).toBeVisible()
   await page.keyboard.press('Escape')
+  // cada fase num bloco na cor dela; com 4 fases, os blocos ficam maiores e em menor número
+  const eight = await page.locator('.phase-block').count()
+  await page.getByRole('radio', { name: '4 fases' }).click()
+  expect(await page.locator('.phase-block').count()).toBeLessThan(eight)
+  await page.getByRole('radio', { name: 'Todas as 8' }).click()
 
   await openView(page, 'Lista')
   await expect(page.getByRole('button', { name: 'Ritual da lua (exemplo)' })).toBeVisible()
