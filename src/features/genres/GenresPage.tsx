@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Info, Pencil, Plus, Star } from 'lucide-react'
+import { Pencil, Plus, Star } from 'lucide-react'
 import { useNavigate } from '@tanstack/react-router'
 import { pageByKey } from '@/config/navigation'
 import { useCollection, useInsert, useUpdate } from '@/data/hooks'
@@ -104,13 +104,16 @@ export function GenresPage() {
         </div>
 
         {!isOwn(view) ? (
-          <>
-            <p className="foreign-note" role="note">
-              <Info aria-hidden="true" />
-              <span>Os gêneros não têm datas, então esta visualização fica vazia aqui. Para ver os gêneros, use Cards, Lista ou Tabela.</span>
-            </p>
-            <ForeignView key={view} id={view} data={NO_DATES} today={today} options={views.optionsOf(view)} setOptions={(p) => views.setOptions(view, p)} />
-          </>
+          <ForeignView key={view} id={view} data={NO_DATES} today={today} options={views.optionsOf(view)} setOptions={(p) => views.setOptions(view, p)}
+            items={visible.map((g) => ({
+              key: g.id,
+              title: g.name,
+              color: g.color ?? 'var(--v-brand)',
+              group: { key: g.id, label: g.name, color: g.color ?? 'var(--v-brand)' },
+              facts: [{ label: 'Subgêneros', value: String(subsOf(all, g.id).length) }, { label: 'Vibe', value: g.vibe.slice(0, 3).join(', ') || '—' }],
+              note: g.description ?? null,
+              onOpen: () => pick(g),
+            }))} />
         ) : q.isLoading ? (
           <p className="m-0 text-sm text-muted">Carregando…</p>
         ) : tops.length === 0 ? (

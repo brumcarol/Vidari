@@ -101,7 +101,7 @@ test('Livros: busca pelo ISBN, leitura, diário, citação e avaliação guiada'
   await expect(page.getByRole('region', { name: 'Escritas' }).getByText('“Lindo e triste.”')).toBeVisible()
   // a nota vai para o livro
   await page.goto('/biblioteca/livros')
-  await page.getByRole('tab', { name: 'Tabela' }).click()
+  await page.getByRole('tab', { name: 'Planilha' }).click()
   await expect(page.getByRole('img', { name: 'nota 4 de 5' })).toBeVisible()
 })
 
@@ -156,7 +156,7 @@ test('Livros: visualizações, colunas da tabela e meta que conta livros lidos',
   await expect(page.getByText('Nada aqui com este filtro')).toBeVisible()
   await page.getByRole('button', { name: /Todos os livros/ }).click()
 
-  await page.getByRole('tab', { name: 'Tabela' }).click()
+  await page.getByRole('tab', { name: 'Planilha' }).click()
   await page.getByText('Colunas', { exact: true }).click()
   await page.getByRole('group', { name: 'Colunas da tabela' }).getByLabel('Editora').check()
   await expect(page.getByRole('columnheader', { name: 'Editora' })).toBeVisible()

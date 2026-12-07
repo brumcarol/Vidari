@@ -1,15 +1,17 @@
 import { useCallback, useMemo, useState } from 'react'
 import { Info } from 'lucide-react'
-import { useUpdate } from '@/data/hooks'
+import { useInsert, useUpdate } from '@/data/hooks'
 import { Card, Checkbox } from '@/design-system/components'
 import { calendarItemsOn, type CalendarData, type CalendarItem } from '@/domain/calendar'
 import { useToggleCalendarItem, useToggleTaskOn } from '@/domain/calendar-hooks'
 import { nextEventDate } from '@/domain/catalog'
-import type { Task } from '@/domain/entities'
+import { CALENDAR_VIEWS, type Task, type TaskArea } from '@/domain/entities'
+import { effectiveStatus, STATUSES, statusVar } from '@/domain/statuses'
+import { describeHabit } from '@/domain/habits'
 import { habitDueOn, weekStartOf } from '@/domain/habits'
-import { PILLAR_KEYS, PILLARS, type PillarKey } from '@/domain/pillars'
+import { PILLAR_KEYS, PILLARS, pillarVar, type PillarKey } from '@/domain/pillars'
 import { describeRoutine, routineDueOn } from '@/domain/routine'
-import { AREA_LABELS, describeRepeat, nextOccurrence, pendingGroups } from '@/domain/tasks'
+import { AREA_LABELS, describeRepeat, nextOccurrence, pendingGroups, taskDoneOn } from '@/domain/tasks'
 import { addDaysISO, dateWithWeekday } from '@/lib/format'
 import type { ViewTypeId } from '@/views/types'
 import { DayView } from '../calendar/DayView'
@@ -25,6 +27,7 @@ import { BulletView, FocusView, MatrixView, PillarColumnsView } from '../pending
 import { AgendaView } from './Agenda'
 import { ItemChips } from '../common/EditChips'
 import { ItemBlocks } from '../common/ItemBlocks'
+import { CoverCardsView, CoversView, DonutView, FeedView, FormView, GBlocks, GroupLanes, ITEM_VIEW_IDS, PostersGrid, PosterFullView, RichCards, SheetView, type GItem } from './ItemViews'
 import { ChainView, type ChainRow } from './Chain'
 import { CountdownView, type CountdownCandidate } from './Countdown'
 import { MoonWheelView } from './MoonWheel'
@@ -62,6 +65,9 @@ export function ForeignView({
   options,
   setOptions,
   onOpenTask,
+  items,
+  newItem,
+  area = 'pendencias',
 }: {
   id: ViewTypeId
   data: CalendarData
@@ -70,6 +76,11 @@ export function ForeignView({
   setOptions: (patch: Record<string, unknown>) => void
   /** abre a tarefa do jeito da página (ex.: Caixa de entrada edita sem organizar) */
   onOpenTask?: (id: string) => void
+  /** as coisas da página (filmes, livros, hobbies…), para Planilha, Cartão com capa, Pôsteres e as outras */
+  items?: GItem[]
+  /** o Formulário cria uma coisa da página (sem isso, cria uma tarefa em `area`) */
+  newItem?: { title: string; withDate?: boolean; create: (v: { title: string; date: string | null; pillar: PillarKey | null }) => void }
+  area?: TaskArea
 }) {
   const [date, setDate] = useState(today)
   const [year, setYear] = useState(Number(today.slice(0, 4)))
@@ -81,6 +92,7 @@ export function ForeignView({
   const toggle = useToggleCalendarItem(data.tasks)
   const toggleTaskOn = useToggleTaskOn()
   const updateTask = useUpdate('tasks')
+  const insertTask = useInsert('tasks')
   const itemsOn = useCallback((iso: string) => calendarItemsOn(data, iso, null), [data])
   const countOn = useCallback((iso: string) => itemsOn(iso).filter((i) => i.kind !== 'routine' && i.kind !== 'habit').length, [itemsOn])
   const doneOn = useCallback((iso: string) => itemsOn(iso).filter((i) => i.done).length, [itemsOn])
@@ -146,6 +158,127 @@ export function ForeignView({
     return v
   }, [itemsOn, today])
 
+  // as coisas desta página no formato das visões gerais (quando a página não manda as dela)
+  const derived = useMemo<GItem[]>(() => {
+    const out: GItem[] = []
+    const pc = (p: PillarKey | null | undefined) => (p ? pillarVar(p) : 'var(--v-no-pillar)')
+    const fmtWhen = (d: string | null, time?: string | null) => (d ? [d === today ? 'hoje' : dateWithWeekday(d), time].filter(Boolean).join(' · ') : null)
+    for (const t of data.tasks) {
+      if (t.status === 'cancelado' || (t.area === 'inbox' && !taskOnly)) continue
+      const d = nextOccurrence(t, today) ?? t.dueDate ?? null
+      const st = effectiveStatus(t, today)
+      out.push({
+        key: `t:${t.id}`,
+        title: t.title,
+        color: pc(t.pillar),
+        pillar: t.pillar ?? null,
+        status: { label: STATUSES[st].label, color: statusVar(st) },
+        facts: [
+          { label: 'Página', value: AREA_LABELS[t.area] },
+          { label: 'Quando', value: fmtWhen(d, t.dueTime) ?? 'sem prazo' },
+          ...(describeRepeat(t) ? [{ label: 'Repete', value: describeRepeat(t)! }] : []),
+        ],
+        when: fmtWhen(d, t.dueTime),
+        note: t.notes ?? null,
+        done: taskDoneOn(t, d ?? today, data.taskLogs),
+        onToggle: (v) => toggleTaskOn(t, d ?? today, v),
+        onOpen: () => (onOpenTask ? onOpenTask(t.id) : setEditing(t)),
+      })
+    }
+    for (const e of data.events) {
+      const d = nextEventDate(e, today)
+      if (!d && e.date < today) continue
+      out.push({
+        key: `e:${e.id}`,
+        title: e.title,
+        color: pc(e.pillar),
+        pillar: e.pillar ?? null,
+        status: { label: 'Compromisso' },
+        facts: [
+          { label: 'Quando', value: fmtWhen(d ?? e.date, e.allDay ? null : e.startTime) ?? '' },
+          ...(e.location ? [{ label: 'Onde', value: e.location }] : []),
+        ],
+        when: fmtWhen(d ?? e.date, e.allDay ? null : e.startTime),
+        onOpen: () => setTarget({ kind: 'event', id: e.id, date: d ?? e.date }),
+      })
+    }
+    for (const h of data.habits.filter((x) => !x.archived)) {
+      const done = data.habitLogs.some((l) => l.habitId === h.id && l.date === today && l.done)
+      out.push({
+        key: `h:${h.id}`,
+        title: h.name,
+        color: pc(h.pillar),
+        pillar: h.pillar ?? null,
+        status: { label: done ? 'Feito hoje' : 'Hábito' },
+        facts: [{ label: 'Frequência', value: describeHabit(h) }],
+        done,
+        onToggle: habitDueOn(h, today)
+          ? (v) => {
+              const it = itemsOn(today).find((i) => i.kind === 'habit' && i.id === h.id)
+              if (it) toggle(it, today, v)
+            }
+          : undefined,
+        onOpen: () => setTarget({ kind: 'habit', id: h.id, date: today }),
+      })
+    }
+    for (const b of data.routine) {
+      const it = itemsOn(today).find((i) => i.kind === 'routine' && i.id === b.id)
+      out.push({
+        key: `r:${b.id}`,
+        title: b.title,
+        color: it?.color ?? pc(b.pillar),
+        pillar: b.pillar ?? null,
+        status: { label: 'Rotina' },
+        facts: [{ label: 'Quando', value: describeRoutine(b) }],
+        done: it?.done,
+        onToggle: it?.checkable ? (v) => toggle(it, today, v) : undefined,
+        onOpen: () => setTarget({ kind: 'routine', id: b.id, date: today }),
+      })
+    }
+    return out
+  }, [data, today, taskOnly, itemsOn, toggle, toggleTaskOn, onOpenTask])
+  const gItems = items ?? derived
+  const emptyText = items ? 'Nada aqui ainda.' : 'Nada nesta página ainda.'
+  const createTask = (v: { title: string; date: string | null; pillar: PillarKey | null }) =>
+    insertTask.mutate({ title: v.title, area, pillar: v.pillar, status: 'pendente', priority: null, dueDate: v.date, dueTime: null, recurrence: null, views: [...CALENDAR_VIEWS], notes: null, completedAt: null, position: 0 })
+  /** visões que, numa página de coisas (filmes, livros…), usam as coisas dela */
+  const ON_ITEMS: readonly string[] = ['table', 'cards', 'blocks', 'gallery', 'moodboard', 'list', 'kanban', 'pillars', 'agenda']
+  const itemBody = (): React.ReactNode => {
+    switch (id) {
+      case 'sheet':
+      case 'table':
+        return <SheetView items={gItems} empty={emptyText} />
+      case 'covercards':
+        return <CoverCardsView items={gItems} empty={emptyText} />
+      case 'posters':
+      case 'gallery':
+        return <PostersGrid items={gItems} empty={emptyText} />
+      case 'posterfull':
+        return <PosterFullView items={gItems} empty={emptyText} />
+      case 'covers':
+      case 'moodboard':
+        return <CoversView items={gItems} empty={emptyText} />
+      case 'feed':
+      case 'list':
+      case 'agenda':
+        return <FeedView items={gItems} empty={emptyText} />
+      case 'donut':
+        return <DonutView items={gItems} empty={emptyText} unit={items ? 'itens' : 'coisas'} />
+      case 'form':
+        return <FormView title={newItem?.title ?? `Nova pendência (${AREA_LABELS[area]})`} withDate={newItem?.withDate ?? true} onCreate={newItem?.create ?? createTask} />
+      case 'cards':
+        return <RichCards items={gItems} empty={emptyText} />
+      case 'blocks':
+        return <GBlocks items={gItems} empty={emptyText} />
+      case 'kanban':
+        return <GroupLanes items={gItems} by="status" empty={emptyText} />
+      case 'pillars':
+        return <GroupLanes items={gItems} by="pillar" empty={emptyText} />
+      default:
+        return null
+    }
+  }
+
   const fallback = (why: string) => (
     <div className="flex flex-col gap-3">
       <p className="foreign-note" role="note">
@@ -158,8 +291,10 @@ export function ForeignView({
 
   let body: React.ReactNode
   const TaskView = TASK_LISTS[id]
+  const itemView = (ITEM_VIEW_IDS as readonly string[]).includes(id) && !(id === 'posters' && !items && hasTasks)
+  if (itemView || (items && ON_ITEMS.includes(id))) body = <Card>{itemBody()}</Card>
   // Calendário (o antigo Mensal junto): numa página só de tarefas, as tarefas pelo prazo; nas outras, o mês com tudo
-  if ((id === 'calendar' || id === 'month') && taskOnly)
+  else if ((id === 'calendar' || id === 'month') && taskOnly)
     body = (
       <Card>
         <CalendarGridView {...taskProps} />

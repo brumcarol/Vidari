@@ -364,5 +364,10 @@ Escolhas dela em 06/12 nas prévias da Parte 1.
 - `Columns` aceita `color` por coluna (`--lane`) e `onToggle` (quadradinho no `TaskCard`). Cor de página no Por página: a escolhida para ela, senão a do pilar, senão uma fixa.
 - `.rich-card` (Cards), `.name-block` (Tabela), `.mlist-it` (Lista do mês) e `ItemBlocks` (Blocos) são os desenhos novos; os antigos `.p-card`, `.mlist-ev/.mlist-act` e `foreign-card` saíram do uso.
 
+## D87 — Visões gerais de itens (GItem)
+- `catalog/ItemViews.tsx`: `GItem` (título, cor, capa, status, dados, grupo, quadradinho, abrir) e as visões Planilha, Cartão com capa, Pôster completo, Capas, Feed, Rosca, Formulário, mais Cards/Blocos/Kanban/Por pilar/Lista/Tabela genéricos.
+- `catalog/adapters.ts` monta o `GItem` de filmes/séries, livros, hobbies e lugares (cor do gênero, do pilar ou do status). O `ForeignView` recebe `items` da página; sem eles, monta a partir de tarefas, eventos, hábitos e rotina.
+- `newItem` no `ForeignView` deixa o Formulário criar a coisa certa da página; sem ele, cria uma pendência.
+
 ## Pedidos anotados para depois
 - Espiritualidade: escolher uma cor para cada fase da Lua (nova, crescente, cheia, minguante), usada no Calendário e no mini calendário do Dashboard.

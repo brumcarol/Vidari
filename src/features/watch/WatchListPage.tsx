@@ -1,8 +1,8 @@
 import { useState } from 'react'
-import { Info, Plus } from 'lucide-react'
+import { Plus } from 'lucide-react'
 import { useNavigate, useSearch } from '@tanstack/react-router'
 import { pageByKey } from '@/config/navigation'
-import { useCollection, useUpdate } from '@/data/hooks'
+import { useCollection, useInsert, useUpdate } from '@/data/hooks'
 import { Button, EmptyState } from '@/design-system/components'
 import type { CalendarData } from '@/domain/calendar'
 import { TITLE_STATUSES, type Genre, type Title, type TitleKind, type TitleStatus } from '@/domain/entities'
@@ -13,6 +13,7 @@ import { PageHeader } from '../common/PageHeader'
 import { StatStrip } from '../common/StatStrip'
 import { ForeignView } from '../catalog/ForeignView'
 import { allViewOptions, type AnyView } from '../catalog/options'
+import { titleItem } from '../catalog/adapters'
 import { usePageViews, ViewsMenu, ViewTabs } from '../common/PageViews'
 import { DrawButton } from '../draw/DrawDialog'
 import { FranchisePage } from './FranchisePage'
@@ -27,7 +28,7 @@ import { SearchBox } from '../common/SearchBox'
 type Show = 'todos' | 'quero' | 'assistindo' | 'finalizado'
 const IDS = ['posters', 'table', 'kanban', 'gallery'] as const
 type WView = (typeof IDS)[number] | AnyView
-const OPTIONS = allViewOptions(IDS, { posters: 'pôster com as informações ao lado', kanban: 'por status', gallery: 'só os pôsteres' })
+const OPTIONS = allViewOptions(IDS, { posters: 'pôster com as informações ao lado', kanban: 'por status', gallery: 'só os pôsteres' }, { posters: 'Pôster completo', table: 'Planilha' })
 const isOwn = (v: WView) => (IDS as readonly string[]).includes(v)
 const DEFAULTS: WView[] = ['posters', 'table', 'kanban', 'gallery']
 const EMPTY: never[] = []
@@ -50,6 +51,7 @@ export function WatchListPage({ kind }: { kind: TitleKind }) {
   const genres = useCollection('genres').data ?? EMPTY
   const franchises = useCollection('franchises').data ?? EMPTY
   const update = useUpdate('titles')
+  const insert = useInsert('titles')
   const [show, setShow] = useState<Show>('todos')
   const [genreF, setGenreF] = useState<GenreFilterValue>(NO_GENRE)
   const genre = genreFilterId(genreF)
@@ -126,13 +128,16 @@ export function WatchListPage({ kind }: { kind: TitleKind }) {
         )}
 
         {!isOwn(view) ? (
-          <>
-            <p className="foreign-note" role="note">
-              <Info aria-hidden="true" />
-              <span>{L.many} não ficam no Calendário, então esta visualização fica vazia aqui. Para ver os títulos, use Pôsteres, Tabela, Kanban ou Galeria.</span>
-            </p>
-            <ForeignView key={view} id={view} data={NO_DATES} today={today} options={views.optionsOf(view)} setOptions={(p) => views.setOptions(view, p)} />
-          </>
+          <ForeignView
+            key={view}
+            id={view}
+            data={NO_DATES}
+            today={today}
+            options={views.optionsOf(view)}
+            setOptions={(p) => views.setOptions(view, p)}
+            items={shown.map((t) => titleItem(t, genres, kind, () => openTitle(t)))}
+            newItem={{ title: kind === 'serie' ? 'Nova série' : 'Novo filme', withDate: false, create: (v) => insert.mutate({ kind, title: v.title, status: 'quero', genreIds: [], seasons: [], characters: [], soundtrack: [], favorites: [], position: 0 }) }}
+          />
         ) : q.isLoading ? (
           <p className="m-0 text-sm text-muted">Carregando…</p>
         ) : shown.length === 0 ? (

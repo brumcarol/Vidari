@@ -426,3 +426,8 @@ Prévia aprovada: https://claude.ai/artifact/AFiKys3f7mXatiYcrmUHpQ (com os ajus
 - Cards encorpados (Pendências, Hábitos e as outras páginas): faixa colorida com o pilar, a página e o nome grande, a barrinha de andamento e as etiquetas para editar.
 - Visão nova **Blocos** em todas as páginas: bloco clarinho na cor da coisa, com o símbolo do pilar, o quadradinho e o pilar embaixo.
 
+
+## Visões v2/v3 · parte C: Planilha, Cartão com capa, Pôsteres, Capas, Feed, Rosca e Formulário ✔
+- 7 visões novas que servem em qualquer página: Planilha (linhas na cor, com status e dados), Cartão com capa, Pôster completo, Capas, Feed, Rosca (quanto tem de cada pilar ou gênero, em %) e Formulário (criar direto na visão).
+- Filmes, Séries, Livros, Hobbies, Explorar, Inspirações e Gêneros mostram as próprias coisas em todas as visões do app (antes algumas ficavam só com um aviso).
+- Filmes e Séries: “Pôster completo” e “Planilha”; Livros: “Planilha”; Hobbies: “Cartão com capa”.

@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Info, Plus } from 'lucide-react'
+import { Plus } from 'lucide-react'
 import { useNavigate, useSearch } from '@tanstack/react-router'
 import { pageByKey } from '@/config/navigation'
 import { useCollection, useUpdate } from '@/data/hooks'
@@ -9,6 +9,7 @@ import { HOBBY_STATUSES, type Hobby, type HobbyStatus } from '@/domain/entities'
 import { agoLabel, categoryTree, coverOf, fmtMinutes, HOBBY_STATUS_LABELS, hobbyCounts, hobbyStatusPatch, minutesInMonth, photosInOrder, splitCategory } from '@/domain/hobbies'
 import { dayMonth, todayISO } from '@/lib/format'
 import { ForeignView } from '../catalog/ForeignView'
+import { hobbyItem } from '../catalog/adapters'
 import { allViewOptions, type AnyView } from '../catalog/options'
 import { PageHeader } from '../common/PageHeader'
 import { usePageViews, ViewsMenu, ViewTabs } from '../common/PageViews'
@@ -25,7 +26,7 @@ import { SearchBox } from '../common/SearchBox'
 type Show = 'todos' | HobbyStatus
 const IDS = ['cards', 'table', 'photos'] as const
 type HView = (typeof IDS)[number] | AnyView
-const OPTIONS = allViewOptions(IDS, { cards: 'foto de capa e o andamento', photos: 'todas as fotos do que você fez' })
+const OPTIONS = allViewOptions(IDS, { cards: 'foto de capa e o andamento', photos: 'todas as fotos do que você fez' }, { cards: 'Cartão com capa' })
 const isOwn = (v: HView) => (IDS as readonly string[]).includes(v)
 const DEFAULTS: HView[] = ['cards', 'table', 'photos']
 const EMPTY: never[] = []
@@ -113,13 +114,7 @@ export function HobbiesPage() {
         )}
 
         {!isOwn(view) ? (
-          <>
-            <p className="foreign-note" role="note">
-              <Info aria-hidden="true" />
-              <span>Os hobbies não ficam no Calendário, então esta visualização fica vazia aqui. Para ver os hobbies, use Cards, Tabela ou Galeria de fotos.</span>
-            </p>
-            <ForeignView key={view} id={view} data={NO_DATES} today={today} options={views.optionsOf(view)} setOptions={(p) => views.setOptions(view, p)} />
-          </>
+          <ForeignView key={view} id={view} data={NO_DATES} today={today} options={views.optionsOf(view)} setOptions={(p) => views.setOptions(view, p)} items={shown.map((h) => hobbyItem(h, () => open(h)))} />
         ) : q.isLoading ? (
           <p className="m-0 text-sm text-muted">Carregando…</p>
         ) : shown.length === 0 ? (

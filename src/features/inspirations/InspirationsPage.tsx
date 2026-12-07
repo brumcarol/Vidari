@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Info, Pencil, Plus, Search, Star } from 'lucide-react'
+import { Pencil, Plus, Search, Star } from 'lucide-react'
 import { pageByKey } from '@/config/navigation'
 import { useCollection, useUpdate } from '@/data/hooks'
 import { Button, EmptyState } from '@/design-system/components'
@@ -109,13 +109,16 @@ export function InspirationsPage() {
         </div>
 
         {!isOwn(view) ? (
-          <>
-            <p className="foreign-note" role="note">
-              <Info aria-hidden="true" />
-              <span>As inspirações não têm datas, então esta visualização fica vazia aqui. Para ver os links, use Blocos, Lista ou Tabela.</span>
-            </p>
-            <ForeignView key={view} id={view} data={NO_DATES} today={today} options={views.optionsOf(view)} setOptions={(p) => views.setOptions(view, p)} />
-          </>
+          <ForeignView key={view} id={view} data={NO_DATES} today={today} options={views.optionsOf(view)} setOptions={(p) => views.setOptions(view, p)}
+            items={(current || searching || filter === 'favoritos' ? blockList : visibleCats).map((i) => ({
+              key: i.id,
+              title: i.name,
+              color: colorOf(i),
+              pillar: i.pillar ?? null,
+              facts: [{ label: 'Links', value: String(linkCount(i.links)) }, ...(i.parentId ? [] : [{ label: 'Subcategorias', value: String(childrenOf(all, i.id).length) }])],
+              note: i.description ?? null,
+              onOpen: () => (i.parentId ? openItem('inspiracao', i.id) : setSelected(i.id)),
+            }))} />
         ) : q.isLoading ? (
           <p className="m-0 text-sm text-muted">Carregando…</p>
         ) : cats.length === 0 ? (

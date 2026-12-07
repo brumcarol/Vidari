@@ -32,6 +32,12 @@ import {
   Table,
   Target,
   TrendingUp,
+  Sheet,
+  GalleryVertical as Gallery,
+  RectangleVertical,
+  Rows3,
+  ChartPie,
+  ClipboardPen,
 } from 'lucide-react'
 import type { ViewTypeId } from '@/views/types'
 import type { ViewOption } from '../common/PageViews'
@@ -74,7 +80,13 @@ export const CATALOG: Record<ViewTypeId, Omit<ViewOption, 'id'>> = {
   frequency: { label: 'Por frequência', icon: Repeat, hint: 'todo dia, semana e mês' },
   blocks: { label: 'Blocos', icon: Blocks },
   cities: { label: 'Por cidade', icon: MapPinned },
-  covers: { label: 'Capas', icon: BookImage },
+  covers: { label: 'Capas', icon: BookImage, hint: 'só as capas, juntinhas' },
+  sheet: { label: 'Planilha', icon: Sheet, hint: 'cada linha na cor da coisa' },
+  covercards: { label: 'Cartão com capa', icon: Gallery, hint: 'capa em cima e o resumo' },
+  posterfull: { label: 'Pôster completo', icon: RectangleVertical, hint: 'pôster com as informações ao lado' },
+  feed: { label: 'Feed', icon: Rows3, hint: 'cada coisa num cartão na cor dela' },
+  donut: { label: 'Rosca', icon: ChartPie, hint: 'quanto de cada pilar' },
+  form: { label: 'Formulário', icon: ClipboardPen, hint: 'criar uma coisa nova' },
   byyear: { label: 'Por ano', icon: CalendarFold, hint: 'os lidos de cada ano' },
   photos: { label: 'Galeria de fotos', icon: Images },
   diary: { label: 'Diário' },
@@ -88,7 +100,7 @@ export function catalogOptions<Id extends ViewTypeId>(ids: readonly Id[], hints:
 }
 
 /** Todas as visualizações do app (cada página pode ligar qualquer uma). */
-export const ALL_VIEW_IDS = ['list', 'table', 'cards', 'kanban', 'board', 'gallery', 'moodboard', 'posters', 'month', 'week', 'day', 'timeline', 'agenda', 'year', 'moonwheel', 'countdown', 'progress', 'heatmap', 'chain', 'balance', 'matrix', 'focus', 'bullet', 'pillars', 'blocks'] as const satisfies readonly ViewTypeId[]
+export const ALL_VIEW_IDS = ['list', 'table', 'cards', 'kanban', 'board', 'gallery', 'moodboard', 'posters', 'month', 'week', 'day', 'timeline', 'agenda', 'year', 'moonwheel', 'countdown', 'progress', 'heatmap', 'chain', 'balance', 'matrix', 'focus', 'bullet', 'pillars', 'blocks', 'sheet', 'covercards', 'posterfull', 'covers', 'feed', 'donut', 'form'] as const satisfies readonly ViewTypeId[]
 export type AnyView = (typeof ALL_VIEW_IDS)[number]
 
 /**

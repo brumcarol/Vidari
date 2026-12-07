@@ -49,6 +49,13 @@ export type ViewTypeId =
   | 'byyear'
   // Hobbies
   | 'photos'
+  // visões gerais novas (v2/v3)
+  | 'sheet'
+  | 'covercards'
+  | 'posterfull'
+  | 'feed'
+  | 'donut'
+  | 'form'
 
 export type FilterOperator = 'eq' | 'neq' | 'in' | 'contains' | 'empty' | 'notEmpty' | 'before' | 'after'
 

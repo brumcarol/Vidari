@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Columns3, Info, Plus } from 'lucide-react'
+import { Columns3, Plus } from 'lucide-react'
 import { useNavigate, useSearch } from '@tanstack/react-router'
 import { pageByKey } from '@/config/navigation'
 import { useCollection, useUpdate } from '@/data/hooks'
@@ -13,6 +13,7 @@ import { DrawButton } from '../draw/DrawDialog'
 import { PageHeader } from '../common/PageHeader'
 import { StatStrip } from '../common/StatStrip'
 import { ForeignView } from '../catalog/ForeignView'
+import { bookItem } from '../catalog/adapters'
 import { allViewOptions, type AnyView } from '../catalog/options'
 import { usePageViews, ViewsMenu, ViewTabs } from '../common/PageViews'
 import { FilterSelect, Poster, Stars, GenreFilter, genreFilterId, NO_GENRE, type GenreFilterValue } from '../watch/parts'
@@ -25,7 +26,7 @@ import { SearchBox } from '../common/SearchBox'
 type Show = 'todos' | 'quero' | 'lendo' | 'lido'
 const IDS = ['covers', 'table', 'list', 'kanban', 'byyear'] as const
 type BView = (typeof IDS)[number] | AnyView
-const OPTIONS = allViewOptions(IDS, { covers: 'as capas, como numa livraria', kanban: 'por status' })
+const OPTIONS = allViewOptions(IDS, { covers: 'as capas, como numa livraria', kanban: 'por status', table: 'cada linha na cor do gênero' }, { table: 'Planilha' })
 const isOwn = (v: BView) => (IDS as readonly string[]).includes(v)
 const DEFAULTS: BView[] = ['covers', 'table', 'list', 'kanban', 'byyear']
 const EMPTY: never[] = []
@@ -121,13 +122,7 @@ export function BooksPage() {
         )}
 
         {!isOwn(view) ? (
-          <>
-            <p className="foreign-note" role="note">
-              <Info aria-hidden="true" />
-              <span>Livros não ficam no Calendário, então esta visualização fica vazia aqui. Para ver os livros, use Capas, Tabela, Lista, Kanban ou Por ano.</span>
-            </p>
-            <ForeignView key={view} id={view} data={NO_DATES} today={today} options={views.optionsOf(view)} setOptions={(p) => views.setOptions(view, p)} />
-          </>
+          <ForeignView key={view} id={view} data={NO_DATES} today={today} options={views.optionsOf(view)} setOptions={(p) => views.setOptions(view, p)} items={shown.map((b) => bookItem(b, genres, () => openBook(b)))} />
         ) : q.isLoading ? (
           <p className="m-0 text-sm text-muted">Carregando…</p>
         ) : shown.length === 0 ? (

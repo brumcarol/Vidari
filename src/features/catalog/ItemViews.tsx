@@ -1,0 +1,406 @@
+import { useState } from 'react'
+import { Checkbox } from '@/design-system/components'
+import { PILLAR_KEYS, PILLARS, pillarVar, type PillarKey } from '@/domain/pillars'
+import { cn } from '@/lib/cn'
+import { Photo } from '../explore/PhotoField'
+import { ItemBlocks } from '../common/ItemBlocks'
+
+/**
+ * Uma coisa de qualquer página (tarefa, compromisso, filme, livro, hobby, lugar…) do jeito
+ * que as visões gerais precisam: nome, cor, foto, status, informações e o quadradinho.
+ * Assim Planilha, Cartão com capa, Pôsteres, Capas, Feed, Rosca e as outras mostram os dados da página.
+ */
+export interface GItem {
+  key: string
+  title: string
+  /** cor da coisa (pilar, gênero, cômodo…) */
+  color: string
+  pillar?: PillarKey | null
+  image?: string | null
+  status?: { label: string; color?: string } | null
+  /** informações em ordem (as primeiras viram colunas da Planilha) */
+  facts: { label: string; value: string }[]
+  /** quando (data e hora, já escritas) */
+  when?: string | null
+  note?: string | null
+  /** grupo da Rosca e das colunas (sem ele, o pilar) */
+  group?: { key: string; label: string; color: string } | null
+  done?: boolean
+  onToggle?: (done: boolean) => void
+  onOpen: () => void
+}
+
+export const ITEM_VIEW_IDS = ['sheet', 'covercards', 'posters', 'posterfull', 'covers', 'feed', 'donut', 'form'] as const
+
+const groupOf = (i: GItem) => i.group ?? (i.pillar ? { key: i.pillar, label: PILLARS[i.pillar].name, color: pillarVar(i.pillar) } : { key: 'none', label: 'Sem pilar', color: 'var(--v-no-pillar)' })
+const style = (i: GItem) => ({ '--c': i.color, '--p': i.color }) as React.CSSProperties
+const Empty = ({ text }: { text: string }) => <p className="m-0 py-6 text-center text-sm text-muted">{text}</p>
+
+function Check({ i, light }: { i: GItem; light?: boolean }) {
+  if (!i.onToggle) return null
+  return (
+    <span className={cn(light && 'iv-check-light')}>
+      <Checkbox checked={!!i.done} onChange={i.onToggle} label={`Concluir: ${i.title}`} />
+    </span>
+  )
+}
+
+/** Planilha (a tabela de Filmes): cada linha clarinha na cor da coisa, com o nome e o status na cor. */
+export function SheetView({ items, empty }: { items: GItem[]; empty: string }) {
+  if (!items.length) return <Empty text={empty} />
+  const labels: string[] = []
+  for (const i of items) for (const f of i.facts) if (!labels.includes(f.label) && labels.length < 5) labels.push(f.label)
+  const hasStatus = items.some((i) => i.status)
+  return (
+    <div className="overflow-x-auto">
+      <table className="sheet">
+        <thead>
+          <tr>
+            <th scope="col">Nome</th>
+            {labels.map((l) => (
+              <th key={l} scope="col">
+                {l}
+              </th>
+            ))}
+            {hasStatus && <th scope="col">Status</th>}
+          </tr>
+        </thead>
+        <tbody>
+          {items.map((i) => (
+            <tr key={i.key} style={style(i)} className={cn(i.done && 'is-done')}>
+              <td>
+                <span className="flex items-center gap-2">
+                  <Check i={i} />
+                  <button type="button" className="sheet-name" onClick={i.onOpen}>
+                    {i.title}
+                  </button>
+                </span>
+              </td>
+              {labels.map((l) => (
+                <td key={l}>{i.facts.find((f) => f.label === l)?.value ?? '—'}</td>
+              ))}
+              {hasStatus && <td>{i.status && <span className="sheet-status" style={i.status.color ? ({ '--c': i.status.color } as React.CSSProperties) : undefined}>{i.status.label}</span>}</td>}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  )
+}
+
+/** Cartão com capa (o cartão de Hobbies): a capa em cima (ou a cor da coisa) e o resumo embaixo. */
+export function CoverCardsView({ items, empty }: { items: GItem[]; empty: string }) {
+  if (!items.length) return <Empty text={empty} />
+  return (
+    <ul className="cover-cards">
+      {items.map((i) => (
+        <li key={i.key} className={cn('cover-card', i.done && 'is-done')} style={style(i)}>
+          <button type="button" className="cover-card-img" onClick={i.onOpen} aria-label={`Abrir ${i.title}`}>
+            <Photo src={i.image} alt="" />
+          </button>
+          {i.onToggle && (
+            <span className="cover-card-check">
+              <Check i={i} light />
+            </span>
+          )}
+          <div className="cover-card-body">
+            <button type="button" className="cover-card-title" onClick={i.onOpen}>
+              {i.title}
+            </button>
+            {i.facts[0] && <span className="text-xs text-muted">{i.facts[0].value}</span>}
+            {i.status && (
+              <span className="cover-card-status" style={i.status.color ? ({ '--c': i.status.color } as React.CSSProperties) : undefined}>
+                {i.status.label}
+              </span>
+            )}
+            {(i.when || i.facts[1]) && <span className="text-xs text-muted">{i.when ?? i.facts[1]!.value}</span>}
+          </div>
+        </li>
+      ))}
+    </ul>
+  )
+}
+
+/** Pôsteres: o pôster (ou a cor da coisa) e o nome embaixo. */
+export function PostersGrid({ items, empty }: { items: GItem[]; empty: string }) {
+  if (!items.length) return <Empty text={empty} />
+  return (
+    <ul className="g-posters">
+      {items.map((i) => (
+        <li key={i.key} style={style(i)} className={cn(i.done && 'is-done')}>
+          <button type="button" className="g-poster" onClick={i.onOpen} aria-label={`Abrir ${i.title}`}>
+            <Photo src={i.image} alt="" fallback={<span className="g-poster-name" aria-hidden="true">{i.title}</span>} />
+          </button>
+          <span className="flex items-start gap-1.5">
+            <Check i={i} />
+            <span className="text-xs font-semibold">{i.title}</span>
+          </span>
+        </li>
+      ))}
+    </ul>
+  )
+}
+
+/** Pôster completo: o pôster com as informações ao lado (como em Filmes). */
+export function PosterFullView({ items, empty }: { items: GItem[]; empty: string }) {
+  if (!items.length) return <Empty text={empty} />
+  return (
+    <div className="poster-grid">
+      {items.map((i) => (
+        <article key={i.key} className="poster-card" style={style(i)} aria-label={i.title}>
+          <button type="button" className="g-poster" onClick={i.onOpen} aria-label={`Abrir ${i.title}`}>
+            <Photo src={i.image} alt="" fallback={<span className="g-poster-name" aria-hidden="true">{i.title}</span>} />
+          </button>
+          <div className="flex min-w-0 flex-col gap-1.5">
+            <span className="flex items-start gap-2">
+              <Check i={i} />
+              <button type="button" className="goal-card-title" onClick={i.onOpen}>
+                {i.title}
+              </button>
+            </span>
+            <span className="text-xs text-muted">{i.facts.map((f) => f.value).join(' · ') || i.when}</span>
+            {i.status && (
+              <span className="cover-card-status self-start" style={i.status.color ? ({ '--c': i.status.color } as React.CSSProperties) : undefined}>
+                {i.status.label}
+              </span>
+            )}
+          </div>
+        </article>
+      ))}
+    </div>
+  )
+}
+
+/** Capas: só as capas, juntinhas, como numa livraria. */
+export function CoversView({ items, empty }: { items: GItem[]; empty: string }) {
+  if (!items.length) return <Empty text={empty} />
+  return (
+    <ul className="g-covers">
+      {items.map((i) => (
+        <li key={i.key} style={style(i)}>
+          <button type="button" className="g-poster" onClick={i.onOpen} aria-label={`Abrir ${i.title}`} title={i.title}>
+            <Photo src={i.image} alt="" fallback={<span className="g-poster-name" aria-hidden="true">{i.title}</span>} />
+          </button>
+        </li>
+      ))}
+    </ul>
+  )
+}
+
+/** Feed: cada coisa num cartão cheio na cor dela, com o quadradinho, quando e a anotação. */
+export function FeedView({ items, empty }: { items: GItem[]; empty: string }) {
+  if (!items.length) return <Empty text={empty} />
+  return (
+    <ul className="g-feed">
+      {items.map((i) => (
+        <li key={i.key} className={cn('g-feed-item', i.done && 'is-done')} style={style(i)}>
+          <span className="flex items-start gap-2">
+            <Check i={i} light />
+            <button type="button" className="g-feed-title" onClick={i.onOpen}>
+              {i.title}
+            </button>
+            {i.when && <small className="ml-auto whitespace-nowrap">{i.when}</small>}
+          </span>
+          <span className="g-feed-sub">{[groupOf(i).label, i.status?.label, ...i.facts.slice(0, 2).map((f) => f.value)].filter(Boolean).join(' · ')}</span>
+          {i.note && <span className="g-feed-note">{i.note}</span>}
+        </li>
+      ))}
+    </ul>
+  )
+}
+
+/** Rosca: quanto de cada pilar (ou grupo), com o total no meio e a lista com a porcentagem. */
+export function DonutView({ items, empty, unit = 'coisas' }: { items: GItem[]; empty: string; unit?: string }) {
+  if (!items.length) return <Empty text={empty} />
+  const map = new Map<string, { label: string; color: string; n: number }>()
+  for (const i of items) {
+    const g = groupOf(i)
+    map.set(g.key, { label: g.label, color: g.color, n: (map.get(g.key)?.n ?? 0) + 1 })
+  }
+  const order = (k: string) => {
+    const p = (PILLAR_KEYS as readonly string[]).indexOf(k)
+    return p < 0 ? 99 : p
+  }
+  const rows = [...map.entries()].sort((a, b) => b[1].n - a[1].n || order(a[0]) - order(b[0]))
+  const total = items.length
+  const r = 46
+  const C = 2 * Math.PI * r
+  const gap = rows.length > 1 ? 4 : 0
+  let acc = 0
+  return (
+    <div className="g-donut">
+      <svg viewBox="0 0 140 140" width="160" height="160" role="img" aria-label={`${total} ${unit}: ${rows.map(([, v]) => `${v.label} ${Math.round((v.n / total) * 100)}%`).join(', ')}`}>
+        {rows.map(([k, v]) => {
+          const len = (v.n / total) * C
+          const el = (
+            <circle key={k} cx="70" cy="70" r={r} fill="none" stroke={v.color} strokeWidth="20" strokeDasharray={`${Math.max(0, len - gap)} ${C}`} strokeDashoffset={-acc} transform="rotate(-90 70 70)" />
+          )
+          acc += len
+          return el
+        })}
+        <text x="70" y="72" textAnchor="middle" className="g-donut-total">
+          {total}
+        </text>
+        <text x="70" y="90" textAnchor="middle" className="g-donut-unit">
+          {unit}
+        </text>
+      </svg>
+      <ul className="g-donut-list">
+        {rows.map(([k, v]) => (
+          <li key={k} style={{ '--c': v.color } as React.CSSProperties}>
+            <span className="flex items-center justify-between gap-2 text-sm">
+              <span className="flex items-center gap-1.5">
+                <i className="g-dot" aria-hidden="true" />
+                {v.label}
+              </span>
+              <b>
+                {Math.round((v.n / total) * 100)}% <span className="font-normal text-muted">({v.n})</span>
+              </b>
+            </span>
+            <span className="g-donut-bar" aria-hidden="true">
+              <i style={{ width: `${(v.n / rows[0]![1].n) * 100}%` }} />
+            </span>
+          </li>
+        ))}
+      </ul>
+    </div>
+  )
+}
+
+/** Formulário: cabeçalho colorido, campos macios e o pilar escolhido nas cores. */
+export function FormView({ title, onCreate, withDate = true }: { title: string; onCreate: (v: { title: string; date: string | null; pillar: PillarKey | null }) => void; withDate?: boolean }) {
+  const [name, setName] = useState('')
+  const [date, setDate] = useState('')
+  const [pillar, setPillar] = useState<PillarKey | null>(null)
+  const [sent, setSent] = useState<string | null>(null)
+  return (
+    <form
+      className="g-form"
+      onSubmit={(e) => {
+        e.preventDefault()
+        if (!name.trim()) return
+        onCreate({ title: name.trim(), date: date || null, pillar })
+        setSent(name.trim())
+        setName('')
+        setDate('')
+      }}
+    >
+      <div className="g-form-head">
+        <b>{title}</b>
+        <span>Preencha e aparece na página</span>
+      </div>
+      <div className="g-form-body">
+        <label className="g-form-field">
+          Nome
+          <input value={name} onChange={(e) => setName(e.target.value)} maxLength={300} required />
+        </label>
+        {withDate && (
+          <label className="g-form-field">
+            Data (se tiver)
+            <input type="date" value={date} onChange={(e) => setDate(e.target.value)} />
+          </label>
+        )}
+        <div className="g-form-field" role="group" aria-label="Pilar">
+          Pilar
+          <span className="flex flex-wrap gap-1.5">
+            {PILLAR_KEYS.map((k) => (
+              <button key={k} type="button" className="g-form-pillar" aria-pressed={pillar === k} style={{ '--c': pillarVar(k) } as React.CSSProperties} onClick={() => setPillar(pillar === k ? null : k)}>
+                {PILLARS[k].name}
+              </button>
+            ))}
+          </span>
+        </div>
+        <span className="flex items-center gap-2">
+          {sent && (
+            <span className="text-xs text-muted" role="status">
+              “{sent}” criado.
+            </span>
+          )}
+          <button type="submit" className="btn btn-primary ml-auto">
+            Criar
+          </button>
+        </span>
+      </div>
+    </form>
+  )
+}
+
+/** Colunas por grupo (status ou pilar), clarinhas na cor, para páginas que não são de tarefas. */
+export function GroupLanes({ items, by, empty }: { items: GItem[]; by: 'status' | 'pillar'; empty: string }) {
+  if (!items.length) return <Empty text={empty} />
+  const lanes = new Map<string, { label: string; color: string; items: GItem[] }>()
+  for (const i of items) {
+    const g = by === 'pillar' ? groupOf(i) : { key: i.status?.label ?? '—', label: i.status?.label ?? 'Sem status', color: i.status?.color ?? 'var(--v-brand)' }
+    const lane = lanes.get(g.key) ?? { label: g.label, color: g.color, items: [] }
+    lane.items.push(i)
+    lanes.set(g.key, lane)
+  }
+  return (
+    <div className="kanban">
+      {[...lanes.entries()].map(([k, l]) => (
+        <section key={k} className="k-col is-tinted" style={{ '--lane': l.color } as React.CSSProperties} aria-label={l.label}>
+          <header className="flex items-center justify-between gap-2">
+            <b className="text-sm">{l.label}</b>
+            <span className="text-xs font-bold tabular-nums text-muted">{l.items.length}</span>
+          </header>
+          {l.items.map((i) => (
+            <article key={i.key} className={cn('k-card', i.done && 'is-done')} style={style(i)}>
+              <div className="flex items-start gap-2">
+                <Check i={i} />
+                <button type="button" className="pend-title flex-1" onClick={i.onOpen}>
+                  {i.title}
+                </button>
+              </div>
+              {i.facts.length > 0 && <span className="text-xs text-muted">{i.facts.map((f) => f.value).join(' · ')}</span>}
+            </article>
+          ))}
+        </section>
+      ))}
+    </div>
+  )
+}
+
+/** Cards encorpados a partir de qualquer coisa. */
+export function RichCards({ items, empty }: { items: GItem[]; empty: string }) {
+  if (!items.length) return <Empty text={empty} />
+  return (
+    <ul className="cards-grid">
+      {items.map((i) => (
+        <li key={i.key} className={cn('rich-card', i.done && 'is-done')} style={style(i)}>
+          <div className="rich-card-head">
+            <span className="rich-card-kicker">
+              <span>{groupOf(i).label}</span>
+              {i.status && <span>{i.status.label}</span>}
+            </span>
+            <span className="flex items-start gap-2">
+              <Check i={i} />
+              <button type="button" className="rich-card-title" onClick={i.onOpen}>
+                {i.title}
+              </button>
+            </span>
+          </div>
+          <div className="rich-card-body">
+            {i.when && <span className="text-xs text-muted">{i.when}</span>}
+            {i.facts.map((f) => (
+              <span key={f.label} className="flex justify-between gap-2 text-xs">
+                <span className="text-muted">{f.label}</span>
+                <b className="text-right">{f.value}</b>
+              </span>
+            ))}
+          </div>
+        </li>
+      ))}
+    </ul>
+  )
+}
+
+/** Blocos a partir de qualquer coisa. */
+export function GBlocks({ items, empty }: { items: GItem[]; empty: string }) {
+  return (
+    <ItemBlocks
+      label="Em blocos"
+      empty={empty}
+      items={items.map((i) => ({ key: i.key, title: i.title, pillar: i.pillar ?? null, color: i.color, sub: i.when ?? i.facts[0]?.value ?? null, done: !!i.done, checkable: !!i.onToggle, onToggle: i.onToggle, onOpen: i.onOpen }))}
+    />
+  )
+}

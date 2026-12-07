@@ -11,6 +11,7 @@ import { PageHeader } from '../common/PageHeader'
 import { SubpageHub } from '../common/SubpageHub'
 import { StatStrip } from '../common/StatStrip'
 import { ForeignView } from '../catalog/ForeignView'
+import { placeItem } from '../catalog/adapters'
 import { allViewOptions, type AnyView } from '../catalog/options'
 import { usePageViews, ViewsMenu, ViewTabs } from '../common/PageViews'
 import { Photo } from './PhotoField'
@@ -121,12 +122,7 @@ export function ExplorePage() {
         )}
 
         {!isOwn(view) ? (
-          <>
-            <p className="foreign-note" role="note">
-              <span>Aqui aparecem as visitas agendadas (elas ficam no Calendário).</span>
-            </p>
-            <ForeignView key={view} id={view} data={viewData} today={today} options={views.optionsOf(view)} setOptions={(p) => views.setOptions(view, p)} />
-          </>
+          <ForeignView key={view} id={view} data={viewData} today={today} options={views.optionsOf(view)} setOptions={(p) => views.setOptions(view, p)} items={shown.map((r) => placeItem(r.p, () => openItem('lugar', r.p.id)))} />
         ) : placesQ.isLoading ? (
           <p className="m-0 text-sm text-muted">Carregando…</p>
         ) : shown.length === 0 ? (

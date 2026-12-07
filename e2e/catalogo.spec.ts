@@ -17,8 +17,8 @@ async function openView(page: Page, label: string) {
 
 test('cada página lista todas as visualizações do app, primeiro as que combinam', async ({ page }) => {
   const expected: [string, string[], number][] = [
-    ['/calendario', ['Calendário', 'Semanal', 'Diária', 'Lista do mês', 'Semana em horas', 'Linha do tempo', 'Agenda corrida', 'Ano inteiro', 'Roda lunar', 'Contagem regressiva', 'Lista', 'Tabela'], 27],
-    ['/habitos', ['Diária', 'Semanal', 'Mensal', 'Evolução', 'Mapa de calor', 'Corrente', 'Ano inteiro', 'Equilíbrio dos pilares', 'Tabela', 'Cards'], 25],
+    ['/calendario', ['Calendário', 'Semanal', 'Diária', 'Lista do mês', 'Semana em horas', 'Linha do tempo', 'Agenda corrida', 'Ano inteiro', 'Roda lunar', 'Contagem regressiva', 'Lista', 'Tabela'], 34],
+    ['/habitos', ['Diária', 'Semanal', 'Mensal', 'Evolução', 'Mapa de calor', 'Corrente', 'Ano inteiro', 'Equilíbrio dos pilares', 'Tabela', 'Cards'], 32],
   ]
   for (const [path, labels, total] of expected) {
     await page.goto(path)
@@ -32,7 +32,7 @@ test('cada página lista todas as visualizações do app, primeiro as que combin
   }
   await page.goto('/pendencias')
   await page.getByRole('button', { name: 'Escolher as visualizações desta página' }).click()
-  await expect(page.locator('.popover .views-option')).toHaveCount(25)
+  await expect(page.locator('.popover .views-option')).toHaveCount(32)
   // a lista longa rola dentro do menu
   await page.getByRole('checkbox', { name: 'Contagem regressiva', exact: true }).check()
   await expect(page.getByRole('tab', { name: 'Contagem regressiva' })).toBeVisible()
