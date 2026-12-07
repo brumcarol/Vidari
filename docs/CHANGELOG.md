@@ -488,3 +488,5 @@ Prévia aprovada: https://claude.ai/artifact/AFiKys3f7mXatiYcrmUHpQ (com os ajus
 - Lápis nas lombadas e nas pilhas da Estante (ao passar o mouse), nos filmes/séries/livros ligados dentro de Gêneros, nos cartões e na lista de Gêneros e na Galeria de Filmes e Séries.
 - Conferidas com dados de teste (só no navegador do teste) as páginas sem exemplos: Filmes, Séries, Livros, Estante, Hobbies, Gêneros, Avaliações e Caixa de entrada, no computador e no celular.
 - Teste automático novo: lápis → janela de editar (paginazinha escondida) → fechar fecha tudo; troca Coloridas/Notion guardada; cor do menu.
+- Conferidas com avaliações e fotos de teste (só no navegador do teste) as Avaliações (Assistir, Biblioteca e a geral: Lista Coloridas/Notion, Tabela, Pôsteres, Cartões) e a Galeria de fotos dos Hobbies, no computador e no celular.
+- Corrigido: nos Cartões e na Lista colorida das Avaliações (e em todo lugar onde as estrelas ficavam numa coluna), a nota aparecia sempre com 5 estrelas cheias; agora mostra a nota certa, com meia estrela.

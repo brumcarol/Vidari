@@ -1276,7 +1276,7 @@ button.cd-title:hover { text-decoration: underline; }
 /* ---------- Assistir, Avaliações e Gêneros ---------- */
 .lab { font: 700 .6875rem/1.2 var(--font-body); letter-spacing: .06em; text-transform: uppercase; color: color-mix(in srgb, var(--v-ornament) 70%, var(--v-ink)); }
 .lab-strong { color: var(--v-brand); }
-.stars { position: relative; display: inline-block; white-space: nowrap; line-height: 1; font-size: .95rem; letter-spacing: 1px; color: var(--v-line); vertical-align: middle; }
+.stars { position: relative; display: inline-block; white-space: nowrap; line-height: 1; font-size: .95rem; letter-spacing: 1px; color: var(--v-line); vertical-align: middle; width: max-content; }
 .stars-on { position: absolute; inset: 0 auto 0 0; overflow: hidden; color: #c9a227; }
 .stars-sm { font-size: .75rem; }
 .star-input { display: inline-flex; flex-wrap: wrap; align-items: center; gap: .05rem; }
