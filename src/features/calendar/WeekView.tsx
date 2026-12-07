@@ -101,7 +101,7 @@ export function WeekView({
                 <MoonMark moon={moon} size="md" onOpen={() => onOpenMoon(moon.exact?.at ?? new Date(iso + 'T12:00:00-03:00'))} />
               </span>
             </header>
-            {off && <FolgaMark kind={off} />}
+            {off && <FolgaMark />}
             {moon.exact && (
               <span className="phase-start">
                 {moon.exact.name} · {formatTime(moon.exact.at)}

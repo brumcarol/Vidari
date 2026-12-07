@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { AudioWaveform, Square, Timer, X } from 'lucide-react'
+import { Music, Square, Timer, X } from 'lucide-react'
 import { cn } from '@/lib/cn'
 import { Photo } from '../explore/PhotoField'
 import { MusicPlayer, SoundTabs, useSoundInfos } from './MusicPanel'
@@ -46,7 +46,7 @@ export function MusicDock() {
       <div className={cn('music-pill', playing && 'is-playing')}>
         <button type="button" className="music-pill-main" aria-label={playing ? `Música e sons de ambiente (tocando: ${title})` : 'Música e sons de ambiente'} aria-expanded={open} onClick={() => setOpen(!open)}>
           <span className={cn('music-disc', current?.cover && 'has-cover')} aria-hidden>
-            {current?.cover ? <Photo src={current.cover} alt="" /> : playing ? <span className="music-disc-glyph">{glyph}</span> : <AudioWaveform className="h-5 w-5" />}
+            {current?.cover ? <Photo src={current.cover} alt="" /> : playing ? <span className="music-disc-glyph">{glyph}</span> : <Music className="h-5 w-5" />}
           </span>
           {playing && (
             <>

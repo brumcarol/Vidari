@@ -1,25 +1,24 @@
 import { describe, expect, it } from 'vitest'
-import { FOLGA_FALLBACK, folgaOn, toggleFolga, toggleFolgaWeekday } from './folga'
+import { FOLGA_FALLBACK, folgaOn, folgasInMonth, monthGrid, shiftMonth, toggleFolga } from './folga'
 
-// 2026-12-06 é domingo
 describe('folgas', () => {
-  it('dia fixo da semana', () => {
-    const p = { ...FOLGA_FALLBACK, ...toggleFolgaWeekday(FOLGA_FALLBACK, 0) }
-    expect(folgaOn(p, '2026-12-06')).toBe('fixa')
-    expect(folgaOn(p, '2026-12-07')).toBeNull()
-  })
-  it('marca e desmarca um dia comum', () => {
+  it('marca e desmarca um dia', () => {
     const p = { ...FOLGA_FALLBACK, ...toggleFolga(FOLGA_FALLBACK, '2026-12-08') }
-    expect(folgaOn(p, '2026-12-08')).toBe('marcada')
+    expect(folgaOn(p, '2026-12-08')).toBe(true)
     const q = { ...p, ...toggleFolga(p, '2026-12-08') }
-    expect(folgaOn(q, '2026-12-08')).toBeNull()
+    expect(folgaOn(q, '2026-12-08')).toBe(false)
   })
-  it('tira a folga de um dia fixo só naquela data e devolve depois', () => {
-    const p = { ...FOLGA_FALLBACK, weekdays: [0] }
-    const q = { ...p, ...toggleFolga(p, '2026-12-06') }
-    expect(folgaOn(q, '2026-12-06')).toBeNull()
-    expect(folgaOn(q, '2026-12-13')).toBe('fixa')
-    const r = { ...q, ...toggleFolga(q, '2026-12-06') }
-    expect(folgaOn(r, '2026-12-06')).toBe('fixa')
+  it('dias fixos antigos não valem mais', () => {
+    const p = { dates: [], weekdays: [0], removed: [] }
+    expect(folgaOn(p, '2026-12-06')).toBe(false)
+  })
+  it('folgas do mês, grade do mês e mês vizinho', () => {
+    expect(folgasInMonth({ dates: ['2026-11-30', '2026-12-01', '2026-12-25'] }, '2026-12')).toEqual(['2026-12-01', '2026-12-25'])
+    const g = monthGrid('2026-12')
+    expect(g.days).toHaveLength(31)
+    expect(g.firstWeekday).toBe(2) // 01/12/2026 é terça
+    expect(monthGrid('2028-02').days).toHaveLength(29)
+    expect(shiftMonth('2026-12', 1)).toBe('2027-01')
+    expect(shiftMonth('2026-01', -1)).toBe('2025-12')
   })
 })

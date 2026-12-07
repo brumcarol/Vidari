@@ -1,37 +1,36 @@
-import { weekdayOfISO } from '@/lib/format'
-
 /**
- * Folgas do Calendário (guardadas como preferência 'folga'):
- * dias fixos da semana (0 = domingo), datas marcadas à mão e datas tiradas de um dia fixo.
- * Na folga nada some: o dia só ganha a marca "Folga" no começo.
+ * Folgas do Calendário (guardadas como preferência 'folga'): ela marca, em cada mês, quais dias são folga.
+ * Não há mais dias fixos da semana (pedido de 07/12); os campos antigos `weekdays`/`removed` são ignorados.
+ * Na folga nada some: o dia só ganha a xícara no começo.
  */
 export interface FolgaPrefs extends Record<string, unknown> {
-  weekdays: number[]
   dates: string[]
-  removed: string[]
 }
 
-export const FOLGA_FALLBACK: FolgaPrefs = { weekdays: [], dates: [], removed: [] }
+export const FOLGA_FALLBACK: FolgaPrefs = { dates: [] }
 
-export type FolgaKind = 'fixa' | 'marcada'
+/** É folga nesse dia? */
+export const folgaOn = (p: FolgaPrefs, iso: string): boolean => p.dates.includes(iso)
 
-/** É folga nesse dia? 'fixa' = dia fixo da semana; 'marcada' = marcada à mão; null = não. */
-export function folgaOn(p: FolgaPrefs, iso: string): FolgaKind | null {
-  if (p.dates.includes(iso)) return 'marcada'
-  if (p.weekdays.includes(weekdayOfISO(iso)) && !p.removed.includes(iso)) return 'fixa'
-  return null
-}
-
-/** Liga ou desliga a folga de um dia, sem mexer nos dias fixos da semana. */
-export function toggleFolga(p: FolgaPrefs, iso: string): Pick<FolgaPrefs, 'dates' | 'removed'> {
-  const fixed = p.weekdays.includes(weekdayOfISO(iso))
-  if (folgaOn(p, iso)) {
-    return { dates: p.dates.filter((d) => d !== iso), removed: fixed ? [...p.removed.filter((d) => d !== iso), iso] : p.removed }
-  }
-  return fixed ? { dates: p.dates, removed: p.removed.filter((d) => d !== iso) } : { dates: [...p.dates, iso].sort(), removed: p.removed }
-}
-
-/** Liga ou desliga um dia fixo da semana. */
-export const toggleFolgaWeekday = (p: FolgaPrefs, wd: number): Pick<FolgaPrefs, 'weekdays'> => ({
-  weekdays: p.weekdays.includes(wd) ? p.weekdays.filter((d) => d !== wd) : [...p.weekdays, wd].sort(),
+/** Marca ou desmarca a folga de um dia. */
+export const toggleFolga = (p: FolgaPrefs, iso: string): Pick<FolgaPrefs, 'dates'> => ({
+  dates: p.dates.includes(iso) ? p.dates.filter((d) => d !== iso) : [...p.dates, iso].sort(),
 })
+
+/** Folgas de um mês ('2026-12'). */
+export const folgasInMonth = (p: FolgaPrefs, ym: string): string[] => p.dates.filter((d) => d.startsWith(ym))
+
+/** Os dias de um mês ('2026-12') e o dia da semana do dia 1 (0 = domingo). */
+export function monthGrid(ym: string): { days: string[]; firstWeekday: number } {
+  const [y, m] = ym.split('-').map(Number) as [number, number]
+  const n = new Date(Date.UTC(y, m, 0)).getUTCDate()
+  const days = Array.from({ length: n }, (_, i) => `${ym}-${String(i + 1).padStart(2, '0')}`)
+  return { days, firstWeekday: new Date(Date.UTC(y, m - 1, 1)).getUTCDay() }
+}
+
+/** Mês vizinho: shiftMonth('2026-12', 1) = '2027-01'. */
+export function shiftMonth(ym: string, delta: number): string {
+  const [y, m] = ym.split('-').map(Number) as [number, number]
+  const d = new Date(Date.UTC(y, m - 1 + delta, 1))
+  return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}`
+}

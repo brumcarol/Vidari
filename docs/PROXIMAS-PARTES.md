@@ -256,12 +256,12 @@ Mais: profundidade de conteúdo e visual moderno em todas as páginas (muito imp
 
 ### Melhorias de 07/12 — ✔ FEITAS (D96; prévia https://claude.ai/artifact/XZVXCGv6x8xyZXfrhV9rvu)
 
-### Pedidos seguintes (07/12) — a fazer (pedir prévia do que mudar visual)
-1. Nomes dos grupos do menu (Organização, Interesses, Pilares, Sistema) com cor diferente e um destaque delicado.
-2. “Interesses e descobertas” vira só “Interesses”.
-3. Botão flutuante da música volta a ser a nota musical.
+### Pedidos seguintes (07/12) — ✔ FEITOS (D97 e D98)
+1. ✔ Nomes dos grupos do menu (Organização, Interesses, Pilares, Sistema) com cor diferente e um destaque delicado.
+2. ✔ “Interesses e descobertas” vira só “Interesses”.
+3. ✔ Botão flutuante da música volta a ser a nota musical.
 4. ✔ Pendências: botões de status e prioridade com fundo todo da cor (D97).
-5. Caixa de entrada: mudar os botões dentro do cartão da tarefa e a página dela (“tudo é sua página”).
-6. Folga: só a xícara, sem a palavra; sem dias fixos; ela marca quais dias de cada mês são folga.
+5. ✔ Caixa de entrada: mudar os botões dentro do cartão da tarefa e a página dela (“tudo é sua página”).
+6. ✔ Folga: só a xícara, sem a palavra; sem dias fixos; ela marca quais dias de cada mês são folga.
 7. ✔ Padronizar os botões e deixar editar, criar e excluir categorias desses botões (D97: Status e Prioridade; pilares só nome e cor).
-8. Blocos da página principal: ao rolar, só as tarefas rolam; o cabeçalho do bloco fica parado.
+8. ✔ Blocos da página principal: ao rolar, só as tarefas rolam; o cabeçalho do bloco fica parado.

@@ -84,7 +84,7 @@ export function MonthListView({
                 <small>{WD[weekdayOfISO(iso)]}</small>
               </button>
               <div className="mlist-items">
-                {off && <FolgaMark kind={off} />}
+                {off && <FolgaMark />}
                 {items.length === 0 && !off && <span className="mlist-empty">Nada marcado</span>}
                 {items.map((i) => {
                   const top =

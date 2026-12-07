@@ -52,19 +52,20 @@ test('Calendário: folga fixa e de um dia só, compromisso cheio e atividade lev
   await withDemo(page)
   await page.goto(`/calendario?visao=dia&data=${today}`)
 
-  // folga de um dia só, no próprio dia
+  // folga: só a xícara, marcada no próprio dia
+  const dayList = page.getByRole('region', { name: 'O dia em lista' })
   await page.getByRole('button', { name: 'Marcar folga' }).click()
-  await expect(page.getByRole('region', { name: 'O dia em lista' }).getByText('Folga', { exact: true })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Tirar a folga' })).toHaveAttribute('aria-pressed', 'true')
   await page.getByRole('button', { name: 'Tirar a folga' }).click()
-  await expect(page.getByRole('region', { name: 'O dia em lista' }).getByText(/^Folga/)).toHaveCount(0)
+  await expect(page.getByRole('button', { name: 'Marcar folga' })).toHaveAttribute('aria-pressed', 'false')
 
-  // folga fixa: o dia da semana de hoje
-  const wd = ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'][new Date(today + 'T12:00:00Z').getUTCDay()]!
-  await page.getByRole('button', { name: /^Folgas/ }).click()
-  await page.getByRole('group', { name: 'Dias fixos de folga' }).getByRole('button', { name: wd, exact: true }).click()
+  // folgas do mês: tocar nos dias na xícara da barra (sem dias fixos)
+  await page.getByRole('button', { name: /^Folgas do mês/ }).click()
+  await page.getByRole('group', { name: 'Dias de folga do mês' }).getByRole('button', { name: `Dia ${Number(today.slice(8))}`, exact: true }).click()
   await page.keyboard.press('Escape')
-  await expect(page.getByRole('button', { name: 'Folgas · 1' })).toBeVisible()
-  await expect(page.getByRole('region', { name: 'O dia em lista' }).getByText('Folga · dia fixo')).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Folgas do mês: 1' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Tirar a folga' })).toBeVisible()
+  await expect(dayList).toBeVisible()
   // na folga nada some: as coisas do dia continuam
   await expect(page.locator('.day-list-item').first()).toBeVisible()
 
@@ -83,7 +84,7 @@ test('Calendário: folga fixa e de um dia só, compromisso cheio e atividade lev
   await page.getByRole('tab', { name: 'Lista do mês' }).click()
   const list = page.getByRole('list', { name: 'Dias do mês' })
   await expect(list.locator('.mlist-day')).toHaveCount(Number(new Date(Date.UTC(Number(today.slice(0, 4)), Number(today.slice(5, 7)), 0)).getUTCDate()))
-  await expect(list.getByText('Folga · dia fixo').first()).toBeVisible()
+  await expect(list.getByRole('img', { name: 'Folga' })).toHaveCount(1)
   await expect(page.getByRole('group', { name: 'Escolher o mês' }).getByRole('button', { pressed: true })).toHaveCount(1)
 
   await page.getByRole('tab', { name: 'Semana em horas' }).click()

@@ -124,7 +124,7 @@ export function WeekHoursView({
               <div key={iso} className={cn('wh-col', iso === today && 'is-today', off && 'is-folga')} style={{ height: `${hours.length * HOUR}rem`, backgroundSize: `100% ${HOUR}rem` }}>
                 {off && (
                   <span className="wh-folga">
-                    <FolgaMark kind={off} compact />
+                    <FolgaMark compact />
                   </span>
                 )}
                 {timed

@@ -12,6 +12,7 @@ import { addDaysISO, todayISO, dateShort } from '@/lib/format'
 import { nowISO } from '@/lib/id'
 import { cn } from '@/lib/cn'
 import { InboxChipsContext, PillarChip } from '../common/EditChips'
+import { usePeek } from '../item/peek'
 import { PageHeader } from '../common/PageHeader'
 import { usePageViews, ViewsMenu, ViewTabs } from '../common/PageViews'
 import { ListStyleSwitch, listStyleOf } from '../common/ListStyle'
@@ -45,6 +46,7 @@ export function InboxPage() {
   const page = pageByKey('inbox')!
   const tasks = useCollection('tasks').data
   const update = useUpdate('tasks')
+  const peek = usePeek((s) => s.open)
   const today = todayISO()
   const all = useMemo(() => (tasks ?? []).filter(isInboxItem), [tasks])
   const [filter, setFilter] = useState<InboxFilter>('todos')
@@ -167,19 +169,25 @@ export function InboxPage() {
                     <li key={t.id} className={cn('item-row inbox-item', selected.has(t.id) && 'is-selected')}>
                       {selecting && <Checkbox checked={selected.has(t.id)} onChange={() => toggle(t.id)} label={`Selecionar: ${t.title}`} />}
                       <div className="min-w-0 flex-1">
-                        <p className="item-title m-0 font-semibold">{t.title}</p>
+                        <button type="button" className="item-title inbox-open" onClick={() => peek({ tipo: 'tarefa', id: t.id })}>
+                          {t.title}
+                        </button>
                         {t.notes && <p className="m-0 mt-0.5 line-clamp-3 whitespace-pre-line text-[0.8125rem] text-muted">{t.notes}</p>}
                         <p className="m-0 mt-1 flex flex-wrap items-center gap-x-2 text-xs text-muted">
                           <span>{capturedLabel(t, today)}</span>
                           {stale && <span className="inbox-stale">parado há {daysBetween(capturedOn(t), today)} dias</span>}
-                          <PillarChip value={t.pillar} onPick={(p) => update.mutate({ id: t.id, patch: { pillar: p } })} />
                         </p>
+                        {!selecting && (
+                          <span className="edit-chips mt-1.5">
+                            <button type="button" className="edit-chip is-organize" onClick={() => setOrganizing(t)} aria-label={`Organizar: ${t.title}`}>
+                              <FolderInput aria-hidden /> Organizar
+                            </button>
+                            <PillarChip value={t.pillar} onPick={(p) => update.mutate({ id: t.id, patch: { pillar: p } })} />
+                          </span>
+                        )}
                       </div>
                       {!selecting && (
                         <div className="inbox-actions">
-                          <Button size="sm" onClick={() => setOrganizing(t)} aria-label={`Organizar: ${t.title}`}>
-                            <FolderInput className="h-4 w-4" /> Organizar
-                          </Button>
                           <button type="button" className="icon-btn" onClick={() => resolve([t])} aria-label={`Marcar como resolvido: ${t.title}`} title="Resolvido">
                             <Check className="h-4 w-4" />
                           </button>

@@ -28,7 +28,7 @@ export interface PageDef {
 
 export const NAV_GROUPS: { key: NavGroupKey; label: string }[] = [
   { key: 'organizacao', label: 'Organização' },
-  { key: 'interesses', label: 'Interesses e descobertas' },
+  { key: 'interesses', label: 'Interesses' },
   { key: 'pilares', label: 'Pilares da vida' },
   { key: 'sistema', label: 'Sistema' },
 ]

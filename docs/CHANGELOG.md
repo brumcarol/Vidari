@@ -509,3 +509,10 @@ Prévia aprovada: https://claude.ai/artifact/AFiKys3f7mXatiYcrmUHpQ (com os ajus
 - Cartões das subpáginas iguais em todo lugar (3A), inclusive os do resumo das Avaliações.
 - Botões padrão (4A): pílula com contorno em todas as páginas (filtros, escolhas, selects pequenos, favorito, olho); só as visualizações ficam na bandeja.
 - Botões dentro dos cartões (5A): pilar, status e prioridade com fundo todo da cor e letra branca; data atrasada em vermelho. “Editar opções…” no fim da listinha: muda nome e cor, cria e exclui opções de Status e Prioridade; as do app e os 5 pilares só mudam nome e cor.
+
+## Pedidos seguintes de 07/12 ✔
+- Menu: nomes dos grupos na cor principal, num destaque clarinho com uma bolinha. “Interesses e descobertas” virou “Interesses”.
+- Botão flutuante da música voltou a ser a nota musical.
+- Caixa de entrada: tocar no nome abre a paginazinha do item (como em todo o app); “Organizar” e o pilar viraram botões do padrão novo, embaixo do nome; ✓, lápis e lixeira continuam no canto.
+- Folga: só a xícara (sem a palavra). Sem dias fixos: na xícara da barra do Calendário abre o mês e ela toca nos dias de folga de cada mês (o número na xícara mostra quantas no mês). No dia, a xícara marca ou tira a folga.
+- Blocos da página principal: ao rolar, o cabeçalho do bloco fica parado e só o conteúdo rola.

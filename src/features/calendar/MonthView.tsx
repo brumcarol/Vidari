@@ -105,7 +105,7 @@ export function MonthView({
               <span className="month-moon">
                 <MoonMark moon={moon} onOpen={() => onOpenMoon(moon.exact?.at ?? new Date(iso + 'T12:00:00-03:00'))} />
               </span>
-              {off && <FolgaMark kind={off} compact />}
+              {off && <FolgaMark compact />}
               {inMonth && moon.exact && (
                 <span className="phase-start">
                   {moon.exact.name} · {formatTime(moon.exact.at)}

@@ -40,7 +40,7 @@ export function Sidebar({ collapsed, onNavigate, className }: { collapsed: boole
           <div key={g.key} className={cn('w-full', g.key === 'sistema' && 'mt-auto', collapsed && 'mt-2 border-t border-line pt-2 first-of-type:mt-0')}>
             {!collapsed && (
               <button type="button" className="nav-group" aria-expanded={open} aria-controls={listId} onClick={() => toggleGroup(g.key)}>
-                <span>{g.label}</span>
+                <span className="nav-group-name">{g.label}</span>
                 {open ? <ChevronDown aria-hidden="true" /> : <ChevronRight aria-hidden="true" />}
               </button>
             )}

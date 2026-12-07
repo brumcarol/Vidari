@@ -51,6 +51,9 @@ test('capturar, buscar, editar, resolver e excluir com desfazer', async ({ page 
   // continua salvo depois de recarregar
   await page.reload()
   await expect(list(page).getByRole('listitem')).toHaveCount(2)
+  // tocar no nome abre a paginazinha do item, como em todo o app
+  await list(page).getByRole('button', { name: 'Comprar presente da Ana', exact: true }).click()
+  await expect(page.getByRole('dialog', { name: 'Paginazinha' })).toContainText('Comprar presente da Ana')
 })
 
 test('organizar como tarefa e como compromisso aparece no Dashboard', async ({ page }) => {

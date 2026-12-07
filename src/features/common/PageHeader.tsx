@@ -35,5 +35,5 @@ export function PageHeader({ page, children }: { page: PageDef; children?: React
 }
 
 function groupLabel(g: PageDef['group']) {
-  return { organizacao: 'Organização', interesses: 'Interesses e descobertas', pilares: 'Pilares da vida', sistema: 'Sistema' }[g]
+  return { organizacao: 'Organização', interesses: 'Interesses', pilares: 'Pilares da vida', sistema: 'Sistema' }[g]
 }

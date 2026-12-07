@@ -88,7 +88,7 @@ test('menu: grupos recolhem e lembram, Espiritualidade tem subpáginas em constr
   if (info.project.name === 'celular') await page.getByRole('button', { name: 'Menu' }).click()
   if (info.project.name === 'tablet') await page.getByRole('button', { name: 'Expandir menu' }).click()
   const nav = page.getByRole('navigation', { name: 'Menu principal' })
-  const grupo = nav.getByRole('button', { name: 'Interesses e descobertas' })
+  const grupo = nav.getByRole('button', { name: 'Interesses' })
   await expect(grupo).toHaveAttribute('aria-expanded', 'true')
   await grupo.click()
   await expect(nav.getByRole('link', { name: 'Explorar' })).toHaveCount(0)
@@ -98,7 +98,7 @@ test('menu: grupos recolhem e lembram, Espiritualidade tem subpáginas em constr
   await page.reload()
   if (info.project.name === 'celular') await page.getByRole('button', { name: 'Menu' }).click()
   if (info.project.name === 'tablet') await page.getByRole('button', { name: 'Expandir menu' }).click()
-  await expect(page.getByRole('navigation', { name: 'Menu principal' }).getByRole('button', { name: 'Interesses e descobertas' })).toHaveAttribute('aria-expanded', 'false')
+  await expect(page.getByRole('navigation', { name: 'Menu principal' }).getByRole('button', { name: 'Interesses' })).toHaveAttribute('aria-expanded', 'false')
 })
 
 test('trocar o ícone de uma página', async ({ page }) => {
