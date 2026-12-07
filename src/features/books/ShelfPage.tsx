@@ -12,6 +12,16 @@ import { PageHeader } from '../common/PageHeader'
 import { PhotoField } from '../explore/PhotoField'
 import { Poster } from '../watch/parts'
 import { OrnamentArt, ShelfBook, ShelfStack, useSpineFonts } from './Spine'
+import { ForeignView } from '../catalog/ForeignView'
+import { bookItem, NO_DATES } from '../catalog/adapters'
+import { allViewOptions, type AnyView } from '../catalog/options'
+import { usePageViews, ViewsMenu, ViewTabs } from '../common/PageViews'
+import { todayISO } from '@/lib/format'
+
+const IDS = ['board'] as const
+type SView = (typeof IDS)[number] | AnyView
+const OPTIONS = allViewOptions(IDS, { board: 'os livros lidos de pé, inclinados ou deitados nas prateleiras' }, { board: 'Estante' })
+const DEFAULTS: SView[] = ['board', 'covers', 'sheet']
 
 const EMPTY: never[] = []
 
@@ -47,6 +57,10 @@ export function ShelfPage() {
   const { ref, width } = useShelfWidth()
   const [arranging, setArranging] = useState(false)
   const [orn, setOrn] = useState<ShelfItem | 'novo' | null>(null)
+  const genres = useCollection('genres').data ?? EMPTY
+  const views = usePageViews('biblioteca-estante', 'books', OPTIONS, DEFAULTS)
+  const [picked, setPicked] = useState<SView | null>(null)
+  const view: SView = picked && views.enabled.includes(picked) ? picked : (views.enabled[0] ?? 'board')
 
   const scale = width && width < 560 ? 6 : 8
   const rowH = 31 * scale
@@ -59,6 +73,16 @@ export function ShelfPage() {
     <>
       <PageHeader page={page} />
       <div className="mx-auto flex max-w-[1240px] flex-col gap-4 px-4 pb-48 pt-6 tablet:px-8 tablet:pb-36">
+        <div className="page-toolbar">
+          <ViewTabs label="Visualização da estante" options={OPTIONS} enabled={views.enabled} value={view} onChange={setPicked} />
+          <div className="ml-auto">
+            <ViewsMenu pageLabel="Estante" options={OPTIONS} enabled={views.enabled} onToggle={views.toggle} />
+          </div>
+        </div>
+        {view !== 'board' ? (
+          <ForeignView key={view} id={view} data={NO_DATES} today={todayISO()} options={views.optionsOf(view)} setOptions={(p) => views.setOptions(view, p)} items={books.map((b) => bookItem(b, genres, () => open(b)))} />
+        ) : (
+        <>
         <div className="page-toolbar">
           <span className="text-sm text-muted">
             {books.length ? `${books.length} ${books.length === 1 ? 'livro lido' : 'livros lidos'}, na ordem em que você leu` : 'Os livros que você marcar como Lido aparecem aqui sozinhos.'}
@@ -138,6 +162,8 @@ export function ShelfPage() {
         <p className="m-0 text-xs text-muted">
           Passe o mouse (ou toque) num livro para ver o nome; tocar abre a página dele. Em “Arrumar a estante” você escolhe se cada livro fica em pé, inclinado ou deitado. A cor da lombada vem da capa; na página do livro dá para trocar a cor, a letra ou mandar uma foto da lombada de verdade.
         </p>
+        </>
+        )}
       </div>
       <OrnamentDialog item={orn === 'novo' ? null : orn} open={orn !== null} shelves={Math.max(rows.length, 3)} onOpenChange={(o) => !o && setOrn(null)} />
     </>

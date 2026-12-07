@@ -1,5 +1,7 @@
 import { BOOK_STATUS_LABELS } from '@/domain/books'
-import { PLACE_STATUS_LABELS, type Book, type Genre, type Hobby, type Place, type Title, type TitleKind } from '@/domain/entities'
+import { PLACE_STATUS_LABELS, PRIORITY_LABELS, WISH_STATUS_LABELS, type Book, type Genre, type Hobby, type Place, type Title, type TitleKind, type WishlistItem } from '@/domain/entities'
+import type { CalendarData } from '@/domain/calendar'
+import { wishGroupOf } from '@/domain/wishlist'
 import { genrePair } from '@/domain/genres'
 import { HOBBY_STATUS_LABELS } from '@/domain/hobbies'
 import { pillarVar } from '@/domain/pillars'
@@ -10,6 +12,10 @@ import type { GItem } from './ItemViews'
  * As coisas de cada página no formato das visões gerais (Planilha, Cartão com capa, Pôsteres…).
  * A cor é a do gênero (filmes, livros), a do pilar (hobbies) ou a principal.
  */
+const EMPTY: never[] = []
+/** Páginas sem datas: as visões gerais recebem as coisas da página em `items`. */
+export const NO_DATES: CalendarData = { events: EMPTY, eventLogs: EMPTY, tasks: EMPTY, taskLogs: EMPTY, routine: EMPTY, routineLogs: EMPTY, habits: EMPTY, habitLogs: EMPTY }
+
 const STATUS_COLOR: Record<string, string> = {
   quero: 'var(--v-status-pendente)',
   assistindo: 'var(--v-status-em-andamento)',
@@ -20,6 +26,8 @@ const STATUS_COLOR: Record<string, string> = {
   lido: 'var(--v-status-concluido)',
   visitado: 'var(--v-status-concluido)',
   pausado: 'var(--v-status-pausado)',
+  pesquisando: 'var(--v-status-em-andamento)',
+  comprado: 'var(--v-status-concluido)',
   abandonado: 'var(--v-status-cancelado)',
 }
 const stars = (n: number | null | undefined) => (n ? '★'.repeat(Math.round(n)) : null)
@@ -83,6 +91,28 @@ export function placeItem(p: Place, onOpen: () => void): GItem {
     facts: [...fact('Tipo', p.kind), ...fact('Cidade', p.city), ...fact('Preço', p.price), ...fact('Nota', stars(p.rating))],
     note: p.notes ?? null,
     group: p.kind ? { key: p.kind, label: p.kind, color: 'var(--v-brand)' } : null,
+    onOpen,
+  }
+}
+
+const priceText = (v: number | null | undefined) => (v == null ? null : v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' }))
+
+export function wishItem(w: WishlistItem, hobbies: Hobby[], onOpen: () => void, onToggle: (done: boolean) => void): GItem {
+  const g = wishGroupOf(w.area, hobbies)
+  const hobby = g.hobbyId ? hobbies.find((h) => h.id === g.hobbyId) : null
+  const color = g.kind === 'casa' ? 'var(--v-brand)' : hobby?.pillar ? pillarVar(hobby.pillar) : 'var(--v-no-pillar)'
+  return {
+    key: w.id,
+    title: w.title,
+    color,
+    pillar: hobby?.pillar ?? null,
+    image: w.image ?? null,
+    status: { label: WISH_STATUS_LABELS[w.status], color: STATUS_COLOR[w.status] },
+    facts: [...fact('Preço', priceText(w.price)), ...fact('Loja', w.store), ...fact('De onde', g.kind === 'hobby' ? `Hobby · ${g.label}` : g.label), ...fact('Prioridade', w.priority ? PRIORITY_LABELS[w.priority] : null)],
+    note: w.notes ?? null,
+    group: { key: g.key, label: g.kind === 'hobby' ? `Hobby · ${g.label}` : g.label, color },
+    done: w.status === 'comprado',
+    onToggle,
     onOpen,
   }
 }

@@ -439,3 +439,6 @@ Prévia aprovada: https://claude.ai/artifact/AFiKys3f7mXatiYcrmUHpQ (com os ajus
 - Foco do dia: o primeiro do foco fica na cor da coisa. Diário de bolinhas: cada linha clarinha na cor da coisa, com a bolinha cheia.
 - Semana em horas: quadradinho também nos compromissos e nomes sem quebrar no meio da palavra.
 - Linha do tempo (semana em faixas): cada barra com o horário, o nome inteiro e o quadradinho; as curtas ficam do tamanho do nome.
+
+## Visões em mais páginas: Wishlist e Estante ✔
+- Wishlist e Estante ganharam o botão do olho: além da visão própria (Por área, Estante), todas as visões gerais (Planilha, Cartão com capa, Capas, Feed, Rosca, Formulário…). Na Wishlist o quadradinho marca como comprado.

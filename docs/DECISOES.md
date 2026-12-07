@@ -375,5 +375,8 @@ Escolhas dela em 06/12 nas prévias da Parte 1.
 - Linha do tempo: largura mínima de 8,5rem por barra; as faixas são calculadas com esse tamanho para não encavalar.
 - Corrigido um `font` inválido (`))None`) que fazia o número do Foco e a foto de personagem perderem a fonte.
 
+## D89 — Olho na Wishlist e na Estante
+- `wishItem` e `NO_DATES` em `catalog/adapters.ts`. A visão própria usa o id `board` com outro nome (Por área / Estante).
+
 ## Pedidos anotados para depois
 - Espiritualidade: a cor de cada fase já é escolhida no painel da Lua e usada na Roda lunar, na Contagem e na faixa do Dashboard; falta usar no mini calendário do Dashboard.

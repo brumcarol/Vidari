@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Plus, Search } from 'lucide-react'
 import { pageByKey } from '@/config/navigation'
-import { useCollection, useUpdate } from '@/data/hooks'
+import { useCollection, useInsert, useUpdate } from '@/data/hooks'
 import { Button, EmptyState } from '@/design-system/components'
 import { WISH_STATUS_LABELS, WISH_STATUSES, type WishStatus } from '@/domain/entities'
 import { wishGroups } from '@/domain/wishlist'
@@ -10,9 +10,18 @@ import { StatStrip } from '../common/StatStrip'
 import { priceLabel, WishDialog } from '../house/WishDialog'
 import { WishItemDialog } from './WishItemDialog'
 import { matchesItem } from '@/lib/search'
+import { ForeignView } from '../catalog/ForeignView'
+import { NO_DATES, wishItem } from '../catalog/adapters'
+import { allViewOptions, type AnyView } from '../catalog/options'
+import { usePageViews, ViewsMenu, ViewTabs } from '../common/PageViews'
+import { todayISO } from '@/lib/format'
 
 const EMPTY: never[] = []
 type Area = 'tudo' | 'casa' | 'hobby' | 'outro'
+const IDS = ['board'] as const
+type WView = (typeof IDS)[number] | AnyView
+const OPTIONS = allViewOptions(IDS, { board: 'um bloco para a Casa, cada hobby e Outros' }, { board: 'Por área' })
+const DEFAULTS: WView[] = ['board', 'sheet', 'covercards']
 const AREAS: { key: Area; label: string }[] = [
   { key: 'tudo', label: 'Tudo' },
   { key: 'casa', label: 'Casa' },
@@ -32,6 +41,10 @@ export function WishlistPage() {
   const [search, setSearch] = useState('')
   const [openId, setOpenId] = useState<string | null>(null)
   const [creating, setCreating] = useState(false)
+  const insert = useInsert('wishlist_items')
+  const views = usePageViews('wishlist', 'wishlist_items', OPTIONS, DEFAULTS)
+  const [picked, setPicked] = useState<WView | null>(null)
+  const view: WView = picked && views.enabled.includes(picked) ? picked : (views.enabled[0] ?? 'board')
 
   const shown = items.filter((w) => (status === 'tudo' || w.status === status) && matchesItem(w, search))
   const groups = wishGroups(shown, hobbies).filter((g) => area === 'tudo' || g.kind === area)
@@ -52,6 +65,15 @@ export function WishlistPage() {
         />
 
         <div className="page-toolbar">
+          <ViewTabs label="Visualização da Wishlist" options={OPTIONS} enabled={views.enabled} value={view} onChange={setPicked} />
+          <div className="ml-auto flex flex-wrap items-center gap-2">
+            <ViewsMenu pageLabel="Wishlist" options={OPTIONS} enabled={views.enabled} onToggle={views.toggle} />
+            <Button size="sm" onClick={() => setCreating(true)}>
+              <Plus /> Novo desejo
+            </Button>
+          </div>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
           <div className="flex flex-wrap gap-1.5" role="group" aria-label="Área">
             {AREAS.map((a) => (
               <button key={a.key} type="button" className="chip" aria-pressed={area === a.key} onClick={() => setArea(a.key)}>
@@ -64,12 +86,20 @@ export function WishlistPage() {
             <Search className="h-4 w-4 text-muted" aria-hidden />
             <input type="search" aria-label="Buscar na Wishlist" placeholder="Buscar" value={search} onChange={(e) => setSearch(e.target.value)} />
           </label>
-          <Button size="sm" onClick={() => setCreating(true)}>
-            <Plus /> Novo desejo
-          </Button>
         </div>
 
-        {q.isLoading ? (
+        {view !== 'board' ? (
+          <ForeignView
+            key={view}
+            id={view}
+            data={NO_DATES}
+            today={todayISO()}
+            options={views.optionsOf(view)}
+            setOptions={(p) => views.setOptions(view, p)}
+            items={groups.flatMap((g) => g.items).map((w) => wishItem(w, hobbies, () => setOpenId(w.id), (done) => update.mutate({ id: w.id, patch: { status: done ? 'comprado' : 'quero' } })))}
+            newItem={{ title: 'Novo desejo', withDate: false, create: (v) => insert.mutate({ title: v.title, status: 'quero', area: area === 'casa' ? 'casa' : null, position: 0 }) }}
+          />
+        ) : q.isLoading ? (
           <p className="m-0 text-sm text-muted">Carregando…</p>
         ) : groups.length === 0 ? (
           <div className="card">
