@@ -2,11 +2,12 @@ import { useMemo, useState } from 'react'
 import { Star } from 'lucide-react'
 import { MoonPhaseIcon } from '@/design-system/icons/ornaments'
 import { countdownLabel, daysUntil } from '@/domain/catalog'
-import type { PillarKey } from '@/domain/pillars'
+import { pillarVar, type PillarKey } from '@/domain/pillars'
 import { PRINCIPAL_PHASES, upcomingPhases } from '@/lib/moon'
 import { formatTime, toISODateInTZ } from '@/lib/format'
 import { cn } from '@/lib/cn'
 import { pillarStyle } from '../calendar/shared'
+import { inkOn, phaseColor, useMoonPrefs } from '../moon/MoonPanel'
 import { agendaDay, dayWithMonth, shortDay } from './shared'
 
 export interface CountdownCandidate {
@@ -41,17 +42,19 @@ export function CountdownView({
   onOpen: (c: CountdownCandidate) => void
 }) {
   const [picking, setPicking] = useState(false)
+  const { value: moonPrefs } = useMoonPrefs()
   const moon = useMemo(() => {
     if (!showMoon) return []
     const angle = Object.fromEntries(PRINCIPAL_PHASES.map((p) => [p.name, p.angle]))
     return upcomingPhases(new Date()).map((p) => ({ ...p, iso: toISODateInTZ(p.at), phase: (angle[p.name] ?? 0) / 360 }))
   }, [showMoon])
   const chosen = candidates.filter((c) => marked.includes(c.key))
-  type Row = { key: string; date: string; node: React.ReactNode; time?: string }
+  type Row = { key: string; date: string; node: React.ReactNode; time?: string; style: React.CSSProperties }
   const rows: Row[] = [
     ...chosen.map((c) => ({
       key: c.key,
       date: c.date,
+      style: { '--p': c.pillar ? pillarVar(c.pillar) : 'var(--v-brand)' } as React.CSSProperties,
       node: (
         <button type="button" className="cd-title" onClick={() => onOpen(c)}>
           {c.title}
@@ -62,15 +65,15 @@ export function CountdownView({
       key: `moon-${m.name}`,
       date: m.iso,
       time: formatTime(m.at),
+      style: { '--p': phaseColor(moonPrefs, m.name), '--cd-ink': inkOn(phaseColor(moonPrefs, m.name)) } as React.CSSProperties,
       node: (
         <span className="cd-title inline-flex items-center gap-1.5">
-          <MoonPhaseIcon phase={m.phase} className="h-4 w-4 flex-none" /> {m.name}
+          <MoonPhaseIcon phase={m.phase} className="cd-moon" /> {m.name}
         </span>
       ),
     })),
   ].sort((a, b) => a.date.localeCompare(b.date))
   const toggle = (key: string) => onMarked(marked.includes(key) ? marked.filter((k) => k !== key) : [...marked, key])
-  const style = (key: string) => pillarStyle(candidates.find((c) => c.key === key)?.pillar)
 
   return (
     <section className="flex min-w-0 flex-col gap-3">
@@ -81,16 +84,16 @@ export function CountdownView({
           {rows.map((r) => {
             const n = daysUntil(today, r.date)
             return (
-              <li key={r.key} className={cn('cd-item', n <= 0 && 'is-today')} style={r.key.startsWith('moon') ? undefined : style(r.key)}>
+              <li key={r.key} className={cn('cd-item', n <= 0 && 'is-today')} style={r.style}>
                 <span className="cd-num" aria-hidden="true">
                   <b>{Math.max(0, n)}</b>
                   <span>{n === 1 ? 'dia' : 'dias'}</span>
                 </span>
                 <span className="flex min-w-0 flex-col">
                   {r.node}
-                  <span className="text-xs text-muted">
+                  <span className="cd-when">
                     {dayWithMonth(r.date)}
-                    {r.time ? ` · ${r.time}` : ''} · <b className="text-ink">{countdownLabel(n)}</b>
+                    {r.time ? ` · ${r.time}` : ''} · <b>{countdownLabel(n)}</b>
                   </span>
                 </span>
               </li>

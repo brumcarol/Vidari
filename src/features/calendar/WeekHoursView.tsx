@@ -63,8 +63,8 @@ export function WeekHoursView({
 
   const block = (it: CalendarItem, iso: string, compact = false) => (
     <div className={cn('wh-blk', it.kind === 'event' ? 'is-event' : 'is-activity', it.done && 'is-done', compact && 'is-compact')} style={itemStyle(it)}>
-      {it.kind !== 'event' && it.checkable && <Checkbox checked={it.done} onChange={(v) => onToggle(it, iso, v)} label={`Concluir: ${it.title}`} />}
-      <button type="button" className="wh-blk-title" onClick={() => onOpenItem(it, iso)}>
+      {it.checkable && <Checkbox checked={it.done} onChange={(v) => onToggle(it, iso, v)} label={`Concluir: ${it.title}`} />}
+      <button type="button" className="wh-blk-title" title={`${it.start ? `${it.start} · ` : ''}${it.title}`} onClick={() => onOpenItem(it, iso)}>
         {it.title}
         {it.start && !compact && <small>{it.start}</small>}
       </button>

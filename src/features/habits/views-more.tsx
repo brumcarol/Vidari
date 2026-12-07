@@ -1,6 +1,6 @@
 import { useCallback, useMemo, useState } from 'react'
 import { Check } from 'lucide-react'
-import { pillarAttention } from '@/domain/catalog'
+import { pillarAttention, pillarPlanned } from '@/domain/catalog'
 import type { Habit } from '@/domain/entities'
 import { HABIT_FREQUENCY_LABELS } from '@/domain/entities'
 import { completion, describeHabit, doneDates, frequencyOf, habitDueOn, isFlexible, monthEndOf, monthStartOf, streakLabel, streakOf, weekStartOf } from '@/domain/habits'
@@ -125,6 +125,7 @@ export function BalanceHabits({ habits, logs, today }: HabitViewProps) {
   const [start, setStart] = useState(weekStartOf(today))
   const end = addDaysISO(start, 6)
   const values = useMemo(() => pillarAttention(habits, logs, start, end), [habits, logs, start, end])
+  const planned = useMemo(() => pillarPlanned(habits, start, end), [habits, start, end])
   const total = Object.values(values).reduce((a, b) => a + b, 0)
   const noPillar = habits.filter((h) => !h.pillar).length
   return (
@@ -143,9 +144,9 @@ export function BalanceHabits({ habits, logs, today }: HabitViewProps) {
           )
         }
       />
-      <PillarRadar values={values} label={`Equilíbrio dos pilares de ${rangeLabel(start, end)}: ${total} hábitos feitos`} />
+      <PillarRadar values={values} planned={planned} label={`Equilíbrio dos pilares de ${rangeLabel(start, end)}: ${total} hábitos feitos`} />
       <p className="mb-0 mt-2 text-xs text-muted">
-        Cada ponta é um pilar: quanto mais longe do centro, mais vezes os hábitos daquele pilar foram feitos na semana.
+        Cada anel é um pilar: quanto do previsto na semana foi feito.
         {noPillar > 0 && ` ${noPillar === 1 ? '1 hábito sem pilar fica' : `${noPillar} hábitos sem pilar ficam`} de fora.`}
       </p>
     </section>

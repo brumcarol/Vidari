@@ -125,7 +125,11 @@ export function FocusView({ tasks, logs, today, onToggle, onOpen, onPatch, optio
         {[0, 1, 2].map((i) => {
           const t = focus[i]
           return (
-            <li key={i} className={cn('focus-slot', !t && 'is-empty', t && taskDoneOn(t, today, logs) && 'is-done')} style={t ? pillarStyle(t.pillar) : undefined}>
+            <li
+              key={i}
+              className={cn('focus-slot', !t && 'is-empty', t && i === 0 && 'is-top', t && taskDoneOn(t, today, logs) && 'is-done')}
+              style={t ? (i === 0 && !t.pillar ? ({ '--p': 'var(--v-brand)' } as React.CSSProperties) : pillarStyle(t.pillar)) : undefined}
+            >
               <span className="focus-num" aria-hidden="true">
                 {i + 1}
               </span>
@@ -284,7 +288,7 @@ export function BulletView({ tasks, logs, today, onToggle, onOpen, onPatch }: Pe
       ) : (
         <ul className="bj" aria-label={`Diário de ${dayLabel(date, today)}`}>
           {lines.map((l) => (
-            <li key={l.key} className={cn('bj-line', l.done && 'is-done')} style={pillarStyle(l.pillar)}>
+            <li key={l.key} className={cn('bj-line', l.done && 'is-done', !l.pillar && 'no-pillar')} style={pillarStyle(l.pillar)}>
               <button type="button" className="bj-sym" aria-label={`${l.symLabel}: ${l.done ? 'desmarcar' : 'marcar como feito'} “${l.title}”`} onClick={l.toggle}>
                 {l.sym}
               </button>

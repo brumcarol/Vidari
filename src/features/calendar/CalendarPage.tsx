@@ -171,7 +171,7 @@ export function CalendarPage() {
         )}
         {view === 'monthlist' && <MonthListView data={data} date={date} today={today} onDate={(d) => go({ date: d })} onOpenDay={setOpenDay} onToggle={toggle} onOpenItem={openItem} />}
         {view === 'weekhours' && <WeekHoursView data={data} date={date} today={today} dayStart={dayStart} dayEnd={dayEnd} onDate={(d) => go({ date: d })} onOpenDay={setOpenDay} onToggle={toggle} onOpenItem={openItem} />}
-        {view === 'timeline' && <TimelineView itemsOn={itemsOn} date={date} today={today} onDate={(d) => go({ date: d })} onOpenItem={openItem} onOpenDay={setOpenDay} />}
+        {view === 'timeline' && <TimelineView itemsOn={itemsOn} date={date} today={today} onDate={(d) => go({ date: d })} onOpenItem={openItem} onOpenDay={setOpenDay} onToggle={toggle} />}
         {view === 'agenda' && <AgendaView data={data} itemsOn={itemsOn} today={today} onToggle={toggle} onOpenItem={openItem} onOpenDay={setOpenDay} onOpenMoon={setMoonAt} />}
         {view === 'year' && (
           <YearView

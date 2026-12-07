@@ -431,3 +431,11 @@ Prévia aprovada: https://claude.ai/artifact/AFiKys3f7mXatiYcrmUHpQ (com os ajus
 - 7 visões novas que servem em qualquer página: Planilha (linhas na cor, com status e dados), Cartão com capa, Pôster completo, Capas, Feed, Rosca (quanto tem de cada pilar ou gênero, em %) e Formulário (criar direto na visão).
 - Filmes, Séries, Livros, Hobbies, Explorar, Inspirações e Gêneros mostram as próprias coisas em todas as visões do app (antes algumas ficavam só com um aviso).
 - Filmes e Séries: “Pôster completo” e “Planilha”; Livros: “Planilha”; Hobbies: “Cartão com capa”.
+
+## Visões v2/v3 · parte D: Roda lunar, Contagem, Equilíbrio, Foco, Bolinhas, Semana em horas e em faixas ✔
+- Roda lunar refeita: o mês em blocos, um por fase da Lua, na cor que você escolhe para cada fase no painel da Lua. Dentro, os dias da fase e o que está marcado, com o quadradinho. Botão para ver 4 fases ou todas as 8 (fica salvo).
+- Contagem regressiva em cor: cada contagem num bloco da cor da coisa; as fases da Lua na cor delas.
+- Equilíbrio dos pilares refeito: um anel por pilar, na cor dele, com a porcentagem do que estava previsto na semana e foi feito, e “mais cuidado / menos”.
+- Foco do dia: o primeiro do foco fica na cor da coisa. Diário de bolinhas: cada linha clarinha na cor da coisa, com a bolinha cheia.
+- Semana em horas: quadradinho também nos compromissos e nomes sem quebrar no meio da palavra.
+- Linha do tempo (semana em faixas): cada barra com o horário, o nome inteiro e o quadradinho; as curtas ficam do tamanho do nome.

@@ -1,13 +1,12 @@
 import { useMemo, useState } from 'react'
 import { Checkbox, Segmented } from '@/design-system/components'
 import { MoonPhaseIcon } from '@/design-system/icons/ornaments'
-import { contrastRatio } from '@/design-system/theme/engine'
 import type { CalendarItem } from '@/domain/calendar'
 import { daysBetween, monthEndOf, monthStartOf } from '@/domain/habits'
 import { formatTime, toISODateInTZ } from '@/lib/format'
 import { moonDay, moonDayLabel, principalPhasesBetween, type MoonDay, type MoonPhaseName } from '@/lib/moon'
 import { cn } from '@/lib/cn'
-import { PHASES, phaseColor, useMoonPrefs } from '../moon/MoonPanel'
+import { PHASES, inkOn, phaseColor, useMoonPrefs } from '../moon/MoonPanel'
 import { capitalize, monthFmt, noon, itemStyle } from '../calendar/shared'
 import { Nav } from '../habits/views'
 
@@ -22,9 +21,6 @@ const FOUR: Record<MoonPhaseName, { name: MoonPhaseName; label: string; at: numb
   'Quarto minguante': { name: 'Quarto minguante', label: 'Lua minguante', at: 0.75 },
   'Lua minguante': { name: 'Quarto minguante', label: 'Lua minguante', at: 0.75 },
 }
-
-/** Letra branca ou escura, a que ler melhor sobre a cor da fase. */
-const inkOn = (c: string) => (/^#[0-9a-f]{6}$/i.test(c) && contrastRatio(c, '#ffffff') < contrastRatio(c, '#2a2140') ? '#2a2140' : '#ffffff')
 
 type Day = { iso: string; moon: MoonDay; items: CalendarItem[] }
 type Block = { key: string; name: MoonPhaseName; label: string; at: number; days: Day[] }

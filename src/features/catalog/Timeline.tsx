@@ -1,17 +1,24 @@
 import { useMemo } from 'react'
+import { Checkbox } from '@/design-system/components'
 import type { CalendarItem } from '@/domain/calendar'
 import { layoutDay, toMinutes } from '@/domain/calendar'
 import { weekStartOf } from '@/domain/habits'
 import { LOCALE } from '@/config/locale'
 import { addDaysISO, weekdayOfISO } from '@/lib/format'
 import { cn } from '@/lib/cn'
-import { pillarStyle, WEEKDAY_NAMES } from '../calendar/shared'
+import { itemStyle, WEEKDAY_NAMES } from '../calendar/shared'
 import { Nav } from '../habits/views'
 import { rangeLabel } from './shared'
 
+/** rem por hora, largura mínima da barra (para o nome caber) e altura de cada faixa */
+const HOUR_REM = 5
+const MIN_REM = 8.5
+const MIN_MINUTES = (MIN_REM / HOUR_REM) * 60
+const LANE = 1.9
+
 /**
  * Linha do tempo: a semana em faixas horizontais.
- * Cada dia é uma linha; cada coisa com horário vira uma barra do tamanho que dura.
+ * Cada dia é uma linha; cada coisa com horário vira uma barra com o nome e o quadradinho, do tamanho que dura (no mínimo o do nome).
  * O que se sobrepõe fica em faixas diferentes, uma embaixo da outra.
  */
 export function TimelineView({
@@ -21,6 +28,7 @@ export function TimelineView({
   onDate,
   onOpenItem,
   onOpenDay,
+  onToggle,
   empty = 'Nada com horário nesta semana.',
 }: {
   itemsOn: (iso: string) => CalendarItem[]
@@ -29,6 +37,7 @@ export function TimelineView({
   onDate: (iso: string) => void
   onOpenItem: (item: CalendarItem, iso: string) => void
   onOpenDay?: (iso: string) => void
+  onToggle?: (item: CalendarItem, iso: string, done: boolean) => void
   empty?: string
 }) {
   const start = weekStartOf(date)
@@ -38,8 +47,16 @@ export function TimelineView({
       Array.from({ length: 7 }, (_, i) => {
         const iso = addDaysISO(start, i)
         const items = itemsOn(iso)
-        const timed = layoutDay(items)
-        return { iso, timed, untimed: items.filter((it) => !it.start), lanes: Math.max(1, ...timed.map((t) => t.cols)) }
+        // cada barra tem largura mínima para o nome caber; as faixas contam esse tamanho para não encavalar
+        const ends: number[] = []
+        const timed = layoutDay(items).map((t) => {
+          const vEnd = Math.max(t.end, t.start + MIN_MINUTES)
+          let lane = ends.findIndex((e) => e <= t.start)
+          if (lane === -1) lane = ends.length
+          ends[lane] = vEnd
+          return { ...t, lane }
+        })
+        return { iso, timed, untimed: items.filter((it) => !it.start), lanes: Math.max(1, ends.length) }
       }),
     [start, itemsOn],
   )
@@ -68,7 +85,7 @@ export function TimelineView({
         }
       />
       <div className="wl-scroll">
-        <div className="wl" style={{ minWidth: `${6 + (span / 60) * 4.2}rem` }} role="table" aria-label={`Linha do tempo de ${rangeLabel(start, end)}`}>
+        <div className="wl" style={{ minWidth: `${6 + (span / 60) * HOUR_REM}rem` }} role="table" aria-label={`Linha do tempo de ${rangeLabel(start, end)}`}>
           <div className="wl-row wl-axis" role="row">
             <span role="columnheader" className="wl-day" />
             <div className="wl-track" role="columnheader" aria-label="Horas">
@@ -99,23 +116,23 @@ export function TimelineView({
                     </span>
                   )}
                 </div>
-                <div className="wl-track" role="cell" style={{ height: `${lanes * 1.6 + 0.4}rem` }}>
+                <div className="wl-track" role="cell" style={{ height: `${lanes * LANE + 0.4}rem` }}>
                   {hours.map((h) => (
                     <i key={h} className="wl-grid" style={{ left: pos(h * 60) }} aria-hidden="true" />
                   ))}
                   {iso === today && <NowLine pos={pos} from={from} to={to} />}
                   {timed.map((t) => (
-                    <button
+                    <div
                       key={t.item.key}
-                      type="button"
                       className={cn('wl-bar', t.item.done && 'is-done', t.conflict && 'is-conflict')}
-                      style={{ ...pillarStyle(t.item.pillar), left: pos(t.start), width: `${((t.end - t.start) / span) * 100}%`, top: `${t.col * 1.6 + 0.2}rem` }}
+                      style={{ ...itemStyle(t.item), left: pos(t.start), width: `max(${((t.end - t.start) / span) * 100}%, ${MIN_REM}rem)`, top: `${t.lane * LANE + 0.2}rem` }}
                       title={`${t.item.start}${t.item.end ? `–${t.item.end}` : ''} · ${t.item.title} · ${t.item.origin}`}
-                      onClick={() => onOpenItem(t.item, iso)}
                     >
-                      <span className="sr-only">{t.item.start}</span>
-                      {t.item.title}
-                    </button>
+                      {t.item.checkable && onToggle && <Checkbox checked={t.item.done} onChange={(v) => onToggle(t.item, iso, v)} label={`Concluir: ${t.item.title}`} />}
+                      <button type="button" className="wl-bar-title" onClick={() => onOpenItem(t.item, iso)}>
+                        <small>{t.item.start}</small> {t.item.title}
+                      </button>
+                    </div>
                   ))}
                 </div>
               </div>
@@ -124,7 +141,7 @@ export function TimelineView({
         </div>
       </div>
       {all.length === 0 && <p className="m-0 mt-2 text-sm text-muted">{empty}</p>}
-      <p className="mb-0 mt-2 text-xs text-muted">Cada barra começa no horário e tem o tamanho que dura (sem horário de fim, conta 30 min). Barras com borda tracejada se sobrepõem.</p>
+      <p className="mb-0 mt-2 text-xs text-muted">Cada barra começa no horário e tem o tamanho que dura (as curtas ficam do tamanho do nome). Barras com borda tracejada se sobrepõem no horário.</p>
     </section>
   )
 }

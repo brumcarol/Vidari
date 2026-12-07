@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Button, ColorField, TagInput } from '@/design-system/components'
 import { MoonPhaseIcon } from '@/design-system/icons/ornaments'
 import { moonSign, type MoonPhaseName } from '@/lib/moon'
+import { contrastRatio } from '@/design-system/theme/engine'
 import { usePreference } from '../prefs/usePreference'
 
 /** As 8 fases, com a posição no ciclo (para o desenho) e a cor de partida. */
@@ -23,6 +24,9 @@ const FALLBACK: MoonPrefs = { colors: {}, tags: {} }
 
 /** Cor escolhida para a fase (ou a de partida). */
 export const phaseColor = (prefs: MoonPrefs, name: MoonPhaseName) => prefs.colors?.[name] ?? PHASES.find((p) => p.name === name)!.color
+
+/** Letra branca ou escura, a que ler melhor sobre a cor da fase. */
+export const inkOn = (c: string) => (/^#[0-9a-f]{6}$/i.test(c) && contrastRatio(c, '#ffffff') < contrastRatio(c, '#2a2140') ? '#2a2140' : '#ffffff')
 
 export function useMoonPrefs() {
   return usePreference<MoonPrefs>('moon', FALLBACK)

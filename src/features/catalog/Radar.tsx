@@ -1,55 +1,47 @@
 import { PILLAR_KEYS, PILLARS, pillarVar, type PillarKey } from '@/domain/pillars'
 
 /**
- * Equilíbrio dos pilares: gráfico de 5 pontas (uma por pilar).
- * Quanto mais longe do centro, mais atenção o pilar recebeu. Os números ficam também na lista ao lado.
+ * Equilíbrio dos pilares: um anel por pilar, na cor dele, com a porcentagem no meio.
+ * Com `planned`, a porcentagem é o que foi feito do que estava previsto; sem, é a parte de cada pilar no total feito.
  */
-export function PillarRadar({ values, label }: { values: Record<PillarKey, number>; label: string }) {
-  const max = Math.max(1, ...PILLAR_KEYS.map((k) => values[k]))
-  const C = 150
-  const R = 100
-  const point = (i: number, r: number) => {
-    const a = (i / PILLAR_KEYS.length) * 2 * Math.PI - Math.PI / 2
-    return [C + Math.cos(a) * r, C + Math.sin(a) * r] as const
+export function PillarRadar({ values, planned, label }: { values: Record<PillarKey, number>; planned?: Record<PillarKey, number>; label: string }) {
+  const total = PILLAR_KEYS.reduce((a, k) => a + values[k], 0)
+  const pct = (k: PillarKey) => {
+    if (planned) return planned[k] ? Math.min(100, Math.round((values[k] / planned[k]) * 100)) : null
+    return total ? Math.round((values[k] / total) * 100) : 0
   }
-  const ring = (f: number) =>
-    PILLAR_KEYS.map((_, i) => point(i, R * f))
-      .map((p) => p.join(','))
-      .join(' ')
-  const shape = PILLAR_KEYS.map((k, i) => point(i, R * (values[k] / max)))
+  const rows = PILLAR_KEYS.map((k) => ({ k, p: pct(k) }))
+  const ranked = rows.filter((r) => r.p !== null).sort((a, b) => b.p! - a.p!)
+  const most = ranked[0]
+  const least = ranked[ranked.length - 1]
+  const R = 22
+  const C = 2 * Math.PI * R
   return (
-    <div className="radar-wrap">
-      <svg viewBox="0 0 300 300" className="radar" role="img" aria-label={label}>
-        {[0.25, 0.5, 0.75, 1].map((f) => (
-          <polygon key={f} points={ring(f)} className="radar-grid" />
-        ))}
-        {PILLAR_KEYS.map((_, i) => {
-          const [x, y] = point(i, R)
-          return <line key={i} x1={C} y1={C} x2={x} y2={y} className="radar-grid" />
-        })}
-        <polygon points={shape.map((p) => p.join(',')).join(' ')} className="radar-shape" />
-        {PILLAR_KEYS.map((k, i) => {
-          const [x, y] = shape[i]!
-          return <circle key={k} cx={x} cy={y} r={5} fill={pillarVar(k)} className="radar-dot" />
-        })}
-        {PILLAR_KEYS.map((k, i) => {
-          const [x, y] = point(i, R + 24)
+    <div className="rings-wrap">
+      <ul className="rings" aria-label={label}>
+        {rows.map(({ k, p }) => {
+          const v = p ?? 0
+          const desc = planned ? (p === null ? 'nada previsto' : `${values[k]} de ${planned[k]} feitos`) : `${values[k]} feitos`
           return (
-            <text key={k} x={x} y={y} textAnchor={x < C - 10 ? 'end' : x > C + 10 ? 'start' : 'middle'} dominantBaseline="middle" className="radar-label">
-              {PILLARS[k].name}
-            </text>
+            <li key={k} className="pr-ring" style={{ '--p': pillarVar(k) } as React.CSSProperties} aria-label={`${PILLARS[k].name}: ${p === null ? 'nada previsto' : `${v}%`} (${desc})`}>
+              <svg viewBox="0 0 60 60" aria-hidden="true">
+                <circle cx="30" cy="30" r={R} className="pr-ring-track" />
+                {v > 0 && <circle cx="30" cy="30" r={R} className="pr-ring-bar" strokeDasharray={`${(C * v) / 100} ${C}`} transform="rotate(-90 30 30)" />}
+                <text x="30" y="34" textAnchor="middle" className="pr-ring-num">
+                  {p === null ? '—' : `${v}%`}
+                </text>
+              </svg>
+              <b>{PILLARS[k].name}</b>
+              <small>{desc}</small>
+            </li>
           )
         })}
-      </svg>
-      <ul className="radar-list">
-        {PILLAR_KEYS.map((k) => (
-          <li key={k}>
-            <i style={{ background: pillarVar(k) }} aria-hidden="true" />
-            <span className="flex-1">{PILLARS[k].name}</span>
-            <b className="tabular-nums">{values[k]}</b>
-          </li>
-        ))}
       </ul>
+      {most && least && most.k !== least.k && most.p! > 0 && (
+        <p className="m-0 text-center text-xs text-muted">
+          Mais cuidado: <b className="text-ink">{PILLARS[most.k].name}</b>. Menos: <b className="text-ink">{PILLARS[least.k].name}</b>.
+        </p>
+      )}
     </div>
   )
 }

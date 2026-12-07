@@ -232,7 +232,7 @@ export function PendingPage() {
                 onOpenItem={openItem}
               />
             )}
-            {view === 'timeline' && <TimelineView itemsOn={itemsOn} date={date} today={today} onDate={setDate} onOpenItem={openItem} onOpenDay={setOpenDay} empty="Nenhuma pendência com horário nesta semana." />}
+            {view === 'timeline' && <TimelineView itemsOn={itemsOn} date={date} today={today} onDate={setDate} onOpenItem={openItem} onOpenDay={setOpenDay} onToggle={toggleItem} empty="Nenhuma pendência com horário nesta semana." />}
             {view === 'agenda' && <AgendaView data={calData} itemsOn={itemsOn} today={today} onToggle={toggleItem} onOpenItem={openItem} onOpenDay={setOpenDay} onOpenMoon={setMoonAt} />}
             {view === 'year' && (
               <YearView

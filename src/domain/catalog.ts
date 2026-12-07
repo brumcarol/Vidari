@@ -3,7 +3,7 @@ import { occursOn } from '@/lib/recurrence'
 import type { CalendarData } from './calendar'
 import type { CalendarEvent, Habit, HabitLog, RoutineBlock, RoutineLog, Task, TaskLog } from './entities'
 import { PILLAR_KEYS, type PillarKey } from './pillars'
-import { isFlexible } from './habits'
+import { frequencyOf, habitDueOn, isFlexible, targetOf } from './habits'
 import { isLate } from './tasks'
 
 /**
@@ -173,6 +173,19 @@ export function countdownLabel(days: number) {
 /* ---------- Equilíbrio dos pilares ---------- */
 
 /** Quantas vezes os hábitos de cada pilar foram feitos entre duas datas. */
+/** Quantas vezes os hábitos de cada pilar deveriam ser feitos entre duas datas (os soltos contam a meta do período). */
+export function pillarPlanned(habits: Habit[], from: string, to: string): Record<PillarKey, number> {
+  const out = Object.fromEntries(PILLAR_KEYS.map((k) => [k, 0])) as Record<PillarKey, number>
+  let days = 0
+  for (let d = from; d <= to; d = addDaysISO(d, 1)) days++
+  for (const h of habits) {
+    if (!h.pillar) continue
+    if (isFlexible(h)) out[h.pillar] += Math.max(1, Math.round((targetOf(h) * days) / (frequencyOf(h) === 'mensal' ? 30 : 7)))
+    else for (let d = from; d <= to; d = addDaysISO(d, 1)) if (habitDueOn(h, d)) out[h.pillar]++
+  }
+  return out
+}
+
 export function pillarAttention(habits: Habit[], logs: HabitLog[], from: string, to: string): Record<PillarKey, number> {
   const pillarOf = new Map(habits.map((h) => [h.id, h.pillar ?? null]))
   const out = Object.fromEntries(PILLAR_KEYS.map((k) => [k, 0])) as Record<PillarKey, number>

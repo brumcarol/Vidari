@@ -154,8 +154,14 @@ export function ForeignView({
   const balance = useMemo(() => {
     const start = weekStartOf(today)
     const v = Object.fromEntries(PILLAR_KEYS.map((k) => [k, 0])) as Record<PillarKey, number>
-    for (let i = 0; i < 7; i++) for (const it of itemsOn(addDaysISO(start, i))) if (it.done && it.pillar) v[it.pillar]++
-    return v
+    const all = Object.fromEntries(PILLAR_KEYS.map((k) => [k, 0])) as Record<PillarKey, number>
+    for (let i = 0; i < 7; i++)
+      for (const it of itemsOn(addDaysISO(start, i))) {
+        if (!it.pillar) continue
+        all[it.pillar]++
+        if (it.done) v[it.pillar]++
+      }
+    return { done: v, planned: all }
   }, [itemsOn, today])
 
   // as coisas desta página no formato das visões gerais (quando a página não manda as dela)
@@ -314,7 +320,7 @@ export function ForeignView({
     const s = typeof options.dayStart === 'number' ? options.dayStart : 7 * 60
     const e = typeof options.dayEnd === 'number' ? options.dayEnd : 23 * 60
     body = <DayView data={data} date={date} today={today} dayStart={s} dayEnd={e} onChangeWindow={(a, b) => setOptions({ dayStart: a, dayEnd: b })} onDate={setDate} onOpenMoon={setMoonAt} onToggle={toggle} onOpenItem={openItem} />
-  } else if (id === 'timeline') body = <TimelineView itemsOn={itemsOn} date={date} today={today} onDate={setDate} onOpenItem={openItem} onOpenDay={setOpenDay} />
+  } else if (id === 'timeline') body = <TimelineView itemsOn={itemsOn} date={date} today={today} onDate={setDate} onOpenItem={openItem} onOpenDay={setOpenDay} onToggle={toggle} />
   else if (id === 'agenda' || id === 'list') body = <AgendaView data={data} itemsOn={itemsOn} today={today} onToggle={toggle} onOpenItem={openItem} onOpenDay={setOpenDay} onOpenMoon={setMoonAt} />
   else if (id === 'year') body = <YearView year={year} today={today} onYear={setYear} valueOf={countOn} describe={(n) => (n === 0 ? 'nada marcado' : n === 1 ? '1 item' : `${n} itens`)} onOpenDay={setOpenDay} unit="itens" note="Cada dia fica mais escuro quanto mais coisas marcadas ele tem (sem contar rotina e hábitos)." />
   else if (id === 'heatmap')
@@ -355,8 +361,8 @@ export function ForeignView({
   else if (id === 'balance')
     body = (
       <Card>
-        <PillarRadar values={balance} label="Equilíbrio dos pilares nesta semana (coisas feitas)" />
-        <p className="mb-0 mt-2 text-xs text-muted">Conta o que foi feito nesta semana em cada pilar: {PILLAR_KEYS.map((k) => `${PILLARS[k].name} ${balance[k]}`).join(', ')}.</p>
+        <PillarRadar values={balance.done} planned={balance.planned} label="Equilíbrio dos pilares nesta semana" />
+        <p className="mb-0 mt-2 text-xs text-muted">Cada anel é um pilar: quanto do que estava marcado para esta semana já foi feito.</p>
       </Card>
     )
   else if (id === 'table') body = <ItemsTable data={data} itemsOn={itemsOn} today={today} onToggle={toggle} onOpen={openItem} />

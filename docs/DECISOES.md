@@ -369,5 +369,11 @@ Escolhas dela em 06/12 nas prévias da Parte 1.
 - `catalog/adapters.ts` monta o `GItem` de filmes/séries, livros, hobbies e lugares (cor do gênero, do pilar ou do status). O `ForeignView` recebe `items` da página; sem eles, monta a partir de tarefas, eventos, hábitos e rotina.
 - `newItem` no `ForeignView` deixa o Formulário criar a coisa certa da página; sem ele, cria uma pendência.
 
+## D88 — Roda lunar, Equilíbrio e faixas
+- Roda lunar: blocos por trecho de fase seguido (`MoonWheel.tsx`); com 4 fases, cada fase principal vai até a próxima (nova+crescente, quarto crescente+gibosa…). A cor vem de `phaseColor` (painel da Lua, preferência `moon`); a letra é branca ou escura por contraste (`inkOn`). A escolha 4/8 fica em `views.options.moonwheel.phases`. As classes `.wheel-day` continuam nos dias (abrem o dia).
+- Equilíbrio: `pillarPlanned` conta quantas vezes os hábitos de cada pilar deveriam ser feitos (os soltos contam a meta proporcional ao período). Porcentagem = feitos/previstos (máx. 100%). Nas outras páginas, previsto = o que estava marcado na semana. Classe `.pr-ring` (não `.ring`, que é do Tailwind).
+- Linha do tempo: largura mínima de 8,5rem por barra; as faixas são calculadas com esse tamanho para não encavalar.
+- Corrigido um `font` inválido (`))None`) que fazia o número do Foco e a foto de personagem perderem a fonte.
+
 ## Pedidos anotados para depois
-- Espiritualidade: escolher uma cor para cada fase da Lua (nova, crescente, cheia, minguante), usada no Calendário e no mini calendário do Dashboard.
+- Espiritualidade: a cor de cada fase já é escolhida no painel da Lua e usada na Roda lunar, na Contagem e na faixa do Dashboard; falta usar no mini calendário do Dashboard.
