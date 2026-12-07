@@ -28,6 +28,7 @@ import { BulletView, FocusView, MatrixView, PillarColumnsView } from '../pending
 import { AgendaView } from './Agenda'
 import { ItemChips } from '../common/EditChips'
 import { ItemBlocks } from '../common/ItemBlocks'
+import { ListStyleSwitch, listStyleOf } from '../common/ListStyle'
 import { NotionTable, type NCol, type NotionSettings } from '../common/NotionTable'
 import { CoverCardsView, CoversView, DonutView, FeedView, FormView, GBlocks, GroupLanes, ITEM_VIEW_IDS, PostersGrid, PosterFullView, RichCards, SheetView, type GItem } from './ItemViews'
 import { ChainView, type ChainRow } from './Chain'
@@ -70,6 +71,7 @@ export function ForeignView({
   items,
   newItem,
   area = 'pendencias',
+  notionList,
 }: {
   id: ViewTypeId
   data: CalendarData
@@ -83,6 +85,8 @@ export function ForeignView({
   /** o Formulário cria uma coisa da página (sem isso, cria uma tarefa em `area`) */
   newItem?: { title: string; withDate?: boolean; create: (v: { title: string; date: string | null; pillar: PillarKey | null }) => void }
   area?: TaskArea
+  /** só a Lista Notion (a página tem a sua lista colorida e a troca fica nela) */
+  notionList?: boolean
 }) {
   const [date, setDate] = useState(today)
   const [year, setYear] = useState(Number(today.slice(0, 4)))
@@ -273,8 +277,14 @@ export function ForeignView({
       case 'covers':
       case 'moodboard':
         return <CoversView items={gItems} empty={emptyText} />
-      case 'feed':
       case 'list':
+        return (
+          <div className="flex flex-col gap-3">
+            <ListStyleSwitch value={listStyleOf(options)} onChange={(v) => setOptions({ listStyle: v })} />
+            {listStyleOf(options) === 'notion' ? <SheetView layout="list" items={gItems} empty={emptyText} stored={options.ntl as NotionSettings | undefined} onStore={(ntl) => setOptions({ ntl })} /> : <FeedView items={gItems} empty={emptyText} />}
+          </div>
+        )
+      case 'feed':
       case 'agenda':
         return <FeedView items={gItems} empty={emptyText} />
       case 'donut':
@@ -330,7 +340,20 @@ export function ForeignView({
     const e = typeof options.dayEnd === 'number' ? options.dayEnd : 23 * 60
     body = <DayView data={data} date={date} today={today} dayStart={s} dayEnd={e} onChangeWindow={(a, b) => setOptions({ dayStart: a, dayEnd: b })} onDate={setDate} onOpenMoon={setMoonAt} onToggle={toggle} onOpenItem={openItem} />
   } else if (id === 'timeline') body = <TimelineView itemsOn={itemsOn} date={date} today={today} onDate={setDate} onOpenItem={openItem} onOpenDay={setOpenDay} onToggle={toggle} />
-  else if (id === 'agenda' || id === 'list') body = <AgendaView data={data} itemsOn={itemsOn} today={today} onToggle={toggle} onOpenItem={openItem} onOpenDay={setOpenDay} onOpenMoon={setMoonAt} />
+  else if (id === 'list' && notionList)
+    body = <ItemsTable layout="list" data={data} itemsOn={itemsOn} today={today} onToggle={toggle} onOpen={openItem} stored={options.ntl as NotionSettings | undefined} onStore={(ntl) => setOptions({ ntl })} />
+  else if (id === 'list')
+    body = (
+      <div className="flex flex-col gap-3">
+        <ListStyleSwitch value={listStyleOf(options)} onChange={(v) => setOptions({ listStyle: v })} />
+        {listStyleOf(options) === 'notion' ? (
+          <ItemsTable layout="list" data={data} itemsOn={itemsOn} today={today} onToggle={toggle} onOpen={openItem} stored={options.ntl as NotionSettings | undefined} onStore={(ntl) => setOptions({ ntl })} />
+        ) : (
+          <AgendaView data={data} itemsOn={itemsOn} today={today} onToggle={toggle} onOpenItem={openItem} onOpenDay={setOpenDay} onOpenMoon={setMoonAt} />
+        )}
+      </div>
+    )
+  else if (id === 'agenda') body = <AgendaView data={data} itemsOn={itemsOn} today={today} onToggle={toggle} onOpenItem={openItem} onOpenDay={setOpenDay} onOpenMoon={setMoonAt} />
   else if (id === 'year') body = <YearView year={year} today={today} onYear={setYear} valueOf={countOn} describe={(n) => (n === 0 ? 'nada marcado' : n === 1 ? '1 item' : `${n} itens`)} onOpenDay={setOpenDay} unit="itens" note="Cada dia fica mais escuro quanto mais coisas marcadas ele tem (sem contar rotina e hábitos)." />
   else if (id === 'heatmap')
     body = (
@@ -431,7 +454,7 @@ function upcoming(itemsOn: (iso: string) => CalendarItem[], today: string) {
 const KIND = { event: 'Compromisso', task: 'Tarefa', routine: 'Rotina', habit: 'Hábito' } as const
 const dayLabel = (iso: string, today: string) => (iso === today ? 'Hoje' : iso === addDaysISO(today, 1) ? 'Amanhã' : capitalize(longDayFmt.format(noon(iso))))
 
-function ItemsTable({ data, itemsOn, today, onToggle, onOpen, stored, onStore }: { data: CalendarData; itemsOn: (iso: string) => CalendarItem[]; today: string; onToggle: (i: CalendarItem, iso: string, v: boolean) => void; onOpen: (i: CalendarItem, iso: string) => void; stored?: NotionSettings; onStore?: (s: NotionSettings) => void }) {
+function ItemsTable({ data, itemsOn, today, onToggle, onOpen, stored, onStore, layout }: { layout?: 'table' | 'list'; data: CalendarData; itemsOn: (iso: string) => CalendarItem[]; today: string; onToggle: (i: CalendarItem, iso: string, v: boolean) => void; onOpen: (i: CalendarItem, iso: string) => void; stored?: NotionSettings; onStore?: (s: NotionSettings) => void }) {
   const rows = upcoming(itemsOn, today).slice(0, 200)
   if (!rows.length) return <p className="m-0 text-sm text-muted">Nada com data nos próximos 30 dias.</p>
   type Row = (typeof rows)[number]
@@ -477,7 +500,8 @@ function ItemsTable({ data, itemsOn, today, onToggle, onOpen, stored, onStore }:
   ]
   return (
     <NotionTable
-      label="Tabela"
+      layout={layout}
+      label={layout === 'list' ? 'Lista' : 'Tabela'}
       rows={rows}
       columns={columns}
       rowKey={(r) => `${r.iso}-${r.item.key}`}

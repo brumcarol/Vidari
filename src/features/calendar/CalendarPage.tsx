@@ -19,6 +19,8 @@ import { useCalendarData, useToggleCalendarItem } from '@/domain/calendar-hooks'
 import { todayISO } from '@/lib/format'
 import { PageHeader } from '../common/PageHeader'
 import { usePageViews, ViewsMenu, ViewTabs } from '../common/PageViews'
+import { StyledList } from '../common/ListStyle'
+import type { NotionSettings } from '../common/NotionTable'
 import { AgendaView } from '../catalog/Agenda'
 import { CountdownView, type CountdownCandidate } from '../catalog/Countdown'
 import { MoonWheelView } from '../catalog/MoonWheel'
@@ -200,8 +202,15 @@ export function CalendarPage() {
             />
           </section>
         )}
-        {view === 'list' && <EventsListView events={data.events} today={today} onOpen={(e, d) => setTarget({ kind: 'event', id: e.id, date: d })} />}
-        {view === 'table' && <EventsTableView events={data.events} today={today} onOpen={(e, d) => setTarget({ kind: 'event', id: e.id, date: d })} />}
+        {view === 'list' && (
+          <StyledList
+            options={views.optionsOf('list')}
+            setOptions={(o) => views.setOptions('list', o)}
+            colored={<EventsListView events={data.events} today={today} onOpen={(e, d) => setTarget({ kind: 'event', id: e.id, date: d })} />}
+            notion={(stored, onStore) => <EventsTableView layout="list" stored={stored} onStore={onStore} events={data.events} today={today} onOpen={(e, d) => setTarget({ kind: 'event', id: e.id, date: d })} />}
+          />
+        )}
+        {view === 'table' && <EventsTableView events={data.events} today={today} onOpen={(e, d) => setTarget({ kind: 'event', id: e.id, date: d })} stored={views.optionsOf('table').nt as NotionSettings | undefined} onStore={(nt) => views.setOptions('table', { nt })} />}
         {(view === 'list' || view === 'table') && routineBlocks.length > 0 && (
           <>
             <h2 className="m-0 font-display text-2xl font-semibold">Rotina</h2>

@@ -173,6 +173,7 @@ export function WatchListPage({ kind }: { kind: TitleKind }) {
                   <span className="text-sm font-semibold">{t.title}</span>
                   <span className="text-xs text-muted">{[t.year, statusLabel(t.status, kind)].filter(Boolean).join(' · ')}</span>
                 </button>
+                <PeekPencil tipo="titulo" id={t.id} title={t.title} className="pencil-over" />
               </li>
             ))}
           </ul>

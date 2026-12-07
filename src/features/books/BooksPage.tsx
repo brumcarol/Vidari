@@ -26,6 +26,7 @@ import { SearchBox } from '../common/SearchBox'
 import { useEditItem } from '../item/useOpenItem'
 import { PeekPencil } from '../calendar/ItemPencil'
 import { NotionTable, textCol, type NCol, type NotionSettings } from '../common/NotionTable'
+import { ListStyleSwitch, listStyleOf } from '../common/ListStyle'
 
 type Show = 'todos' | 'quero' | 'lendo' | 'lido'
 const IDS = ['covers', 'table', 'list', 'kanban', 'byyear'] as const
@@ -150,7 +151,14 @@ export function BooksPage() {
               </button>
             </li>
           </ul>
+        ) : view === 'list' && listStyleOf(views.optionsOf('list')) === 'notion' ? (
+          <>
+            <ListStyleSwitch value="notion" onChange={(v) => views.setOptions('list', { listStyle: v })} />
+            <BookTable layout="list" rows={shown} genres={genres} today={today} onOpen={openBook} onStatus={setStatus} stored={views.optionsOf('list').ntl as NotionSettings | undefined} onStore={(ntl) => views.setOptions('list', { ntl })} />
+          </>
         ) : view === 'list' ? (
+          <>
+          <ListStyleSwitch value="cor" onChange={(v) => views.setOptions('list', { listStyle: v })} />
           <ul className="card m-0 flex list-none flex-col gap-1 p-2" aria-label="Lista de livros">
             {shown.map((b) => {
               const { genre: g } = genrePair(genres, b.genreIds)
@@ -172,6 +180,7 @@ export function BooksPage() {
               )
             })}
           </ul>
+          </>
         ) : view === 'kanban' ? (
           <div className="title-kanban" aria-label="Kanban por status">
             {BOOK_STATUSES.map((s) => {
@@ -292,7 +301,7 @@ function ByYear({ books, onOpen }: { books: Book[]; onOpen: (b: Book) => void })
   )
 }
 
-function BookTable({ rows, genres, today, onOpen, onStatus, stored, onStore }: { rows: Book[]; genres: Genre[]; today: string; onOpen: (b: Book) => void; onStatus: (b: Book, s: BookStatus) => void; stored?: NotionSettings; onStore: (s: NotionSettings) => void }) {
+function BookTable({ rows, genres, today, onOpen, onStatus, stored, onStore, layout }: { rows: Book[]; genres: Genre[]; today: string; onOpen: (b: Book) => void; onStatus: (b: Book, s: BookStatus) => void; stored?: NotionSettings; onStore: (s: NotionSettings) => void; layout?: 'table' | 'list' }) {
   const pair = (b: Book) => genrePair(genres, b.genreIds)
   const columns: NCol<Book>[] = [
     textCol('title', 'Título', (b) => b.title, {
@@ -335,6 +344,7 @@ function BookTable({ rows, genres, today, onOpen, onStatus, stored, onStore }: {
       countLabel={(n) => (n === 1 ? '1 livro' : `${n} livros`)}
       stored={stored}
       onStore={onStore}
+      layout={layout}
     />
   )
 }

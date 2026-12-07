@@ -58,6 +58,19 @@ export function ChoicePic({ def, value }: { def: TokenDef; value: string }): Rea
       ) : (
         <i style={S({ ...box, left: 8, top: 8, bottom: 8, width: '30%', borderRadius: 8, background: surface, boxShadow: '0 4px 10px -4px rgb(40 20 60 / .4)' })} />
       )
+    case 'menu.tone': {
+      const bg = value === 'lavanda' ? `color-mix(in srgb, ${brand} 13%, ${surface})` : value === 'escuro' ? `color-mix(in srgb, ${brand} 14%, #231d2c)` : value === 'livre' ? 'conic-gradient(from 200deg, #f6d9e4, #e6dcf6, #d8ecf2, #e4f2dc, #f7ecd4, #f6d9e4)' : surface
+      const bar = value === 'escuro' ? 'rgb(255 255 255 / .35)' : `color-mix(in srgb, ${ink} 22%, transparent)`
+      return (
+        <>
+          <i style={S({ ...box, left: 8, top: 8, bottom: 8, width: '42%', borderRadius: 8, background: bg, boxShadow: `0 0 0 1px ${line}, 0 4px 10px -6px rgb(40 20 60 / .4)` })} />
+          <i style={S({ ...box, left: 13, top: 15, width: 'calc(42% - 10px)', height: 7, borderRadius: 99, background: brand })} />
+          {[27, 37, 47].map((t) => (
+            <i key={t} style={S({ ...box, left: 15, top: t, width: 'calc(42% - 22px)', height: 4, borderRadius: 99, background: bar })} />
+          ))}
+        </>
+      )
+    }
     case 'card.style': {
       const look: CSSProperties =
         value === 'bordered' ? { boxShadow: `0 0 0 1.5px ${line}` } : value === 'elevated' ? { boxShadow: '0 6px 14px -6px rgb(40 20 60 / .45)' } : value === 'flat' ? {} : { boxShadow: `0 0 0 1px color-mix(in srgb, ${line} 60%, transparent), 0 3px 10px -8px rgb(40 20 60 / .4)` }

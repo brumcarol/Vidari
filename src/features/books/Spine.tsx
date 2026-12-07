@@ -7,6 +7,7 @@ import { ensureFontLoaded } from '@/design-system/tokens/fonts'
 import { coverColor } from '@/lib/image-color'
 import { cn } from '@/lib/cn'
 import { Photo } from '../explore/PhotoField'
+import { PeekPencil } from '../calendar/ItemPencil'
 
 /** Carrega as letras das lombadas (ficam guardadas junto com o app). */
 export function useSpineFonts() {
@@ -77,6 +78,7 @@ export function ShelfBook({ book, lean, scale, maxH, onOpen }: { book: Book; lea
           {book.author && <span>{book.author}</span>}
         </span>
       </button>
+      <PeekPencil tipo="livro" id={book.id} title={book.title} className="shelf-pencil" />
     </div>
   )
 }
@@ -91,13 +93,16 @@ export function ShelfStack({ books, scale, maxH, onOpen }: { books: Book[]; scal
         const len = Math.min(maxH * 1.4, d.h * scale)
         const th = Math.max(5, d.t * scale)
         return (
-          <button key={b.id} type="button" className="shelf-book is-lying" style={{ width: len, height: th, marginLeft: (i % 2) * 6 }} onClick={() => onOpen(b)} aria-label={`${b.title}${b.author ? `, de ${b.author}` : ''}`}>
-            <SpineFace book={b} w={len} h={th} lying />
-            <span className="shelf-tip" aria-hidden>
-              <b>{b.title}</b>
-              {b.author && <span>{b.author}</span>}
-            </span>
-          </button>
+          <div key={b.id} className="shelf-lie" style={{ marginLeft: (i % 2) * 6 }}>
+            <button type="button" className="shelf-book is-lying" style={{ width: len, height: th }} onClick={() => onOpen(b)} aria-label={`${b.title}${b.author ? `, de ${b.author}` : ''}`}>
+              <SpineFace book={b} w={len} h={th} lying />
+              <span className="shelf-tip" aria-hidden>
+                <b>{b.title}</b>
+                {b.author && <span>{b.author}</span>}
+              </span>
+            </button>
+            <PeekPencil tipo="livro" id={b.id} title={b.title} className="shelf-pencil" />
+          </div>
         )
       })}
     </div>

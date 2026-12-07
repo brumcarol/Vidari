@@ -14,6 +14,7 @@ import { cn } from '@/lib/cn'
 import { InboxChipsContext, PillarChip } from '../common/EditChips'
 import { PageHeader } from '../common/PageHeader'
 import { usePageViews, ViewsMenu, ViewTabs } from '../common/PageViews'
+import { ListStyleSwitch, listStyleOf } from '../common/ListStyle'
 import { ForeignView } from '../catalog/ForeignView'
 import { allViewOptions, type AnyView } from '../catalog/options'
 import { onlyTasks } from '@/domain/catalog'
@@ -49,6 +50,7 @@ export function InboxPage() {
   const [search, setSearch] = useState('')
   const items = useMemo(() => filterInbox(all, filter, search, today), [all, filter, search, today])
   const views = usePageViews('inbox', 'tasks', OPTIONS, DEFAULTS)
+  const notionList = listStyleOf(views.optionsOf('list')) === 'notion'
   const [picked, setPicked] = useState<IView | null>(null)
   const view: IView = picked && views.enabled.includes(picked) ? picked : (views.enabled[0] ?? 'list')
   // nas outras visualizações, cada captura aparece no dia em que foi registrada (sem sair da Caixa de entrada)
@@ -103,6 +105,7 @@ export function InboxPage() {
             </label>
             {all.length > 0 &&
               view === 'list' &&
+              !notionList &&
               (selecting ? (
                 <Button variant="secondary" size="sm" onClick={stopSelecting}>
                   <X className="h-4 w-4" /> Cancelar seleção
@@ -124,10 +127,11 @@ export function InboxPage() {
           </div>
         </div>
 
-        {view !== 'list' &&
+        {view === 'list' && <ListStyleSwitch value={notionList ? 'notion' : 'cor'} onChange={(v) => (stopSelecting(), views.setOptions('list', { listStyle: v }))} />}
+        {(view !== 'list' || notionList) &&
           (items.length ? (
             <InboxChipsContext.Provider value={{ ids: new Set(all.map((t) => t.id)), onOrganize: (id) => setOrganizing(all.find((t) => t.id === id) ?? null) }}>
-              <ForeignView key={view} id={view} data={viewData} today={today} options={views.optionsOf(view)} setOptions={(p) => views.setOptions(view, p)} onOpenTask={(id) => setEditing(all.find((t) => t.id === id) ?? null)} />
+              <ForeignView key={view} id={view} notionList={notionList} data={viewData} today={today} options={views.optionsOf(view)} setOptions={(p) => views.setOptions(view, p)} onOpenTask={(id) => setEditing(all.find((t) => t.id === id) ?? null)} />
             </InboxChipsContext.Provider>
           ) : (
             <Card>
@@ -137,7 +141,7 @@ export function InboxPage() {
             </Card>
           ))}
 
-        {view === 'list' && (
+        {view === 'list' && !notionList && (
         <Card icon="inbox" title={filter === 'todos' && !search ? 'Para organizar' : `Resultado · ${items.length}`}>
           {items.length === 0 ? (
             all.length === 0 ? (

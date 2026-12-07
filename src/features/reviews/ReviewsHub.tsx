@@ -20,7 +20,8 @@ import { FilterSelect, Poster, Stars, GenreFilter, genreFilterId, NO_GENRE, type
 import { ReviewWriter, type WriterTarget } from '../watch/ReviewWriter'
 import { deepText, matchesQuery } from '@/lib/search'
 import { EditPencil } from '../common/EditPencil'
-import { NotionTable, textCol } from '../common/NotionTable'
+import { NotionTable, textCol, type NotionSettings } from '../common/NotionTable'
+import { ListStyleSwitch, listStyleOf } from '../common/ListStyle'
 
 export type ReviewSearch = { aba?: 'escritas' | 'escrever' }
 export const validateReviewSearch = (s: Record<string, unknown>): ReviewSearch => ({ aba: s.aba === 'escrever' ? 'escrever' : s.aba === 'escritas' ? 'escritas' : undefined })
@@ -201,6 +202,39 @@ export function ReviewsHub({ scope, emptyPending }: { scope: HubKind[]; emptyPen
     onOpen: () => read(d.target),
   })
 
+  const reviewSheet = (layout: 'table' | 'list', stored: NotionSettings | undefined, onStore: (s: NotionSettings) => void) => (
+    <NotionTable
+      label="Escritas"
+      layout={layout}
+      stored={stored}
+      onStore={onStore}
+      rows={doneShown}
+      rowKey={(d) => d.key}
+      searchText={(d) => `${d.label} ${d.sub} ${d.review.answers.frase ?? ''}`}
+      countLabel={(n) => (n === 1 ? '1 avaliação' : `${n} avaliações`)}
+      columns={[
+        textCol<Done>('title', 'Título', (d) => d.label, {
+          fixed: true,
+          group: undefined,
+          filter: undefined,
+          cell: (d) => (
+            <span className="flex items-center gap-1.5">
+              <button type="button" className="rv-open" onClick={() => read(d.target)}>
+                <Poster src={d.poster} title={d.label} className="poster-xs" />
+                <b>{d.label}</b>
+              </button>
+              <EditPencil title={d.label} onClick={() => setWriter(d.target)} />
+            </span>
+          ),
+        }),
+        textCol<Done>('sub', 'Tipo', (d) => d.sub, { cell: (d) => <span className="text-muted">{d.sub}</span> }),
+        textCol<Done>('rating', 'Nota', (d) => d.review.rating, { cell: (d) => <Stars value={d.review.rating} className="stars-sm" /> }),
+        textCol<Done>('date', 'Quando', (d) => d.date, { group: undefined, filter: undefined, cell: (d) => <span className="tabular-nums text-muted">{d.date ? dayMonth(d.date) : ''}</span> }),
+        textCol<Done>('frase', 'Em uma frase', (d) => d.review.answers.frase, { group: undefined, filter: undefined, cell: (d) => <span className="rv-quote">{d.review.answers.frase ? `“${d.review.answers.frase}”` : ''}</span> }),
+      ]}
+    />
+  )
+
   return (
     <>
       <div className="flex flex-wrap items-center gap-3">
@@ -299,33 +333,7 @@ export function ReviewsHub({ scope, emptyPending }: { scope: HubKind[]; emptyPen
           </EmptyState>
         </section>
       ) : view === 'table' ? (
-        <NotionTable
-          label="Escritas"
-          rows={doneShown}
-          rowKey={(d) => d.key}
-          searchText={(d) => `${d.label} ${d.sub} ${d.review.answers.frase ?? ''}`}
-          countLabel={(n) => (n === 1 ? '1 avaliação' : `${n} avaliações`)}
-          columns={[
-            textCol<Done>('title', 'Título', (d) => d.label, {
-              fixed: true,
-              group: undefined,
-              filter: undefined,
-              cell: (d) => (
-                <span className="flex items-center gap-1.5">
-                  <button type="button" className="rv-open" onClick={() => read(d.target)}>
-                    <Poster src={d.poster} title={d.label} className="poster-xs" />
-                    <b>{d.label}</b>
-                  </button>
-                  <EditPencil title={d.label} onClick={() => setWriter(d.target)} />
-                </span>
-              ),
-            }),
-            textCol<Done>('sub', 'Tipo', (d) => d.sub, { cell: (d) => <span className="text-muted">{d.sub}</span> }),
-            textCol<Done>('rating', 'Nota', (d) => d.review.rating, { cell: (d) => <Stars value={d.review.rating} className="stars-sm" /> }),
-            textCol<Done>('date', 'Quando', (d) => d.date, { group: undefined, filter: undefined, cell: (d) => <span className="tabular-nums text-muted">{d.date ? dayMonth(d.date) : ''}</span> }),
-            textCol<Done>('frase', 'Em uma frase', (d) => d.review.answers.frase, { group: undefined, filter: undefined, cell: (d) => <span className="rv-quote">{d.review.answers.frase ? `“${d.review.answers.frase}”` : ''}</span> }),
-          ]}
-        />
+        reviewSheet('table', views.optionsOf('table').nt as NotionSettings | undefined, (nt) => views.setOptions('table', { nt }))
       ) : view === 'posters' ? (
         <section className="rv-posters" aria-label="Escritas">
           {doneShown.map((d) => (
@@ -366,7 +374,14 @@ export function ReviewsHub({ scope, emptyPending }: { scope: HubKind[]; emptyPen
             </div>
           ))}
         </section>
+      ) : listStyleOf(views.optionsOf('list')) === 'notion' ? (
+        <>
+          <ListStyleSwitch value="notion" onChange={(v) => views.setOptions('list', { listStyle: v })} />
+          {reviewSheet('list', views.optionsOf('list').ntl as NotionSettings | undefined, (ntl) => views.setOptions('list', { ntl }))}
+        </>
       ) : (
+        <>
+        <ListStyleSwitch value="cor" onChange={(v) => views.setOptions('list', { listStyle: v })} />
         <section className="card flex flex-col gap-2" aria-label="Escritas">
           {doneShown.map((d) => (
             <div key={d.key} className="flex items-center gap-1.5">
@@ -385,6 +400,7 @@ export function ReviewsHub({ scope, emptyPending }: { scope: HubKind[]; emptyPen
             </div>
           ))}
         </section>
+        </>
       )}
       <ReviewWriter target={writer} onClose={() => setWriter(null)} />
     </>

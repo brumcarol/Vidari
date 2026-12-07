@@ -55,7 +55,7 @@ function Check({ i, light }: { i: GItem; light?: boolean }) {
 }
 
 /** Planilha (a tabela de Filmes): cada linha clarinha na cor da coisa, com o nome e o status na cor. */
-export function SheetView({ items, empty, stored, onStore }: { items: GItem[]; empty: string; stored?: NotionSettings; onStore?: (s: NotionSettings) => void }) {
+export function SheetView({ items, empty, stored, onStore, layout }: { items: GItem[]; empty: string; stored?: NotionSettings; onStore?: (s: NotionSettings) => void; layout?: 'table' | 'list' }) {
   if (!items.length) return <Empty text={empty} />
   const labels: string[] = []
   for (const i of items) for (const f of i.facts) if (!labels.includes(f.label) && labels.length < 5) labels.push(f.label)
@@ -107,7 +107,8 @@ export function SheetView({ items, empty, stored, onStore }: { items: GItem[]; e
     })
   return (
     <NotionTable
-      label="Planilha"
+      layout={layout}
+      label={layout === 'list' ? 'Lista' : 'Planilha'}
       rows={items}
       columns={columns}
       rowKey={(i) => i.key}

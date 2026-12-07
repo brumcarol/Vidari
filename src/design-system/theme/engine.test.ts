@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { DEFAULT_TOKENS } from '../tokens/definitions'
 import { PRESETS } from '../tokens/presets'
-import { contrastRatio, findConflicts, planSave, resolveTokens, tokensToStyle } from './engine'
+import { contrastRatio, findConflicts, menuColor, planSave, resolveTokens, tokensToStyle } from './engine'
 import type { AppearanceLayer } from './types'
 
 const layer = (scope: 'global' | 'page', pageKey: string | null, tokens: Record<string, string>): AppearanceLayer => ({
@@ -59,5 +59,25 @@ describe('motor de aparência', () => {
   it('calcula contraste', () => {
     expect(contrastRatio('#000000', '#ffffff')).toBeCloseTo(21, 0)
     expect(contrastRatio(DEFAULT_TOKENS['color.ink']!, DEFAULT_TOKENS['color.bg']!)).toBeGreaterThan(7)
+  })
+})
+
+describe('cor do menu (Branco, Lavanda, Escuro, Cor livre)', () => {
+  it('Branco acompanha os blocos; Cor livre usa o fundo escolhido', () => {
+    expect(menuColor('#ffffff', '#000000', false, 'branco')).toBe('#ffffff')
+    expect(menuColor('#ffffff', '#000000', false, undefined)).toBe('#ffffff')
+    expect(menuColor('#ffffff', '#000000', false, 'livre', '#abcdef')).toBe('#abcdef')
+  })
+  it('Lavanda é um tom clarinho da cor principal e Escuro deixa o texto claro legível', () => {
+    const lav = menuColor('#ffffff', '#000000', false, 'lavanda', undefined, '#6b4c9a')
+    expect(lav).not.toBe('#ffffff')
+    expect(contrastRatio('#231a33', lav)).toBeGreaterThan(10)
+    const dark = menuColor('#ffffff', '#000000', false, 'escuro', undefined, '#6b4c9a')
+    expect(contrastRatio('#f3eff8', dark)).toBeGreaterThan(10)
+  })
+  it('vira a variável --v-menu', () => {
+    const { vars, data } = tokensToStyle({ ...DEFAULT_TOKENS, 'menu.tone': 'escuro' })
+    expect(data.menutone).toBe('escuro')
+    expect(vars['--v-menu']).not.toBe(DEFAULT_TOKENS['card.bg'])
   })
 })

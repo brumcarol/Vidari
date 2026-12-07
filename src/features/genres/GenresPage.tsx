@@ -18,7 +18,9 @@ import { allViewOptions, type AnyView } from '../catalog/options'
 import { usePageViews, ViewsMenu, ViewTabs } from '../common/PageViews'
 import { Photo } from '../explore/PhotoField'
 import { GenreDialog, type GenreDraft } from './GenreDialog'
-import { NotionTable, textCol } from '../common/NotionTable'
+import { NotionTable, textCol, type NotionSettings } from '../common/NotionTable'
+import { ListStyleSwitch, listStyleOf } from '../common/ListStyle'
+import { PeekPencil } from '../calendar/ItemPencil'
 import { EditPencil } from '../common/EditPencil'
 
 type Filter = 'tudo' | 'favoritos' | MediaKind
@@ -87,6 +89,40 @@ export function GenresPage() {
     }
   }
 
+  const genreSheet = (layout: 'table' | 'list', stored: NotionSettings | undefined, onStore: (s: NotionSettings) => void) => (
+    <NotionTable
+      label="Gêneros"
+      layout={layout}
+      stored={stored}
+      onStore={onStore}
+      rows={visible.flatMap((g) => [g, ...subsOf(all, g.id)])}
+      rowKey={(g) => g.id}
+      searchText={(g) => g.name}
+      countLabel={(n) => (n === 1 ? '1 gênero' : `${n} gêneros`)}
+      columns={[
+        textCol<Genre>('name', 'Gênero', (g) => g.name, {
+          fixed: true,
+          group: undefined,
+          filter: undefined,
+          cell: (g) => (
+            <span className="flex items-center gap-1.5">
+              <button type="button" className="pend-title text-left" onClick={() => (setDraft(null), setEditing(g))}>
+                {g.name}
+              </button>
+              <EditPencil title={g.name} onClick={() => (setDraft(null), setEditing(g))} />
+            </span>
+          ),
+        }),
+        textCol<Genre>('parent', 'Subgênero de', (g) => (g.parentId ? all.find((x) => x.id === g.parentId)?.name : '')),
+        textCol<Genre>('applies', 'Vale para', (g) => g.appliesTo.map((k) => MEDIA_KIND_LABELS[k]).join(', ')),
+        textCol<Genre>('filmes', 'Filmes', (g) => count(g).filmes, { group: undefined, filter: undefined }),
+        textCol<Genre>('series', 'Séries', (g) => count(g).series, { group: undefined, filter: undefined }),
+        textCol<Genre>('livros', 'Livros', (g) => count(g).livros, { group: undefined, filter: undefined }),
+        textCol<Genre>('fav', 'Favorito', (g) => (g.favorite ? 'Favorito' : 'Não favorito'), { cell: (g) => <FavButton g={g} onFav={toggleFav} /> }),
+      ]}
+    />
+  )
+
   return (
     <>
       <PageHeader page={page} />
@@ -142,6 +178,7 @@ export function GenresPage() {
               facts: [{ label: 'Subgêneros', value: String(subsOf(all, g.id).length) }, { label: 'Vibe', value: g.vibe.slice(0, 3).join(', ') || '—' }],
               note: g.description ?? null,
               onOpen: () => pick(g),
+              onEdit: () => (setDraft(null), setEditing(g)),
             }))} />
         ) : q.isLoading ? (
           <p className="m-0 text-sm text-muted">Carregando…</p>
@@ -180,11 +217,19 @@ export function GenresPage() {
                       {c.media ? ` · média ${fmtRating(c.media)}★` : ''}
                     </span>
                   </button>
+                  <EditPencil title={g.name} onClick={() => (setDraft(null), setEditing(g))} className="pencil-over" />
                 </li>
               )
             })}
           </ul>
+        ) : view === 'list' && listStyleOf(views.optionsOf('list')) === 'notion' ? (
+          <>
+            <ListStyleSwitch value="notion" onChange={(v) => views.setOptions('list', { listStyle: v })} />
+            {genreSheet('list', views.optionsOf('list').ntl as NotionSettings | undefined, (ntl) => views.setOptions('list', { ntl }))}
+          </>
         ) : view === 'list' ? (
+          <>
+          <ListStyleSwitch value="cor" onChange={(v) => views.setOptions('list', { listStyle: v })} />
           <ul className="card m-0 flex list-none flex-col gap-0.5 p-2" aria-label="Árvore de gêneros">
             {visible.map((g) => (
               <li key={g.id}>
@@ -204,35 +249,9 @@ export function GenresPage() {
               </li>
             ))}
           </ul>
+          </>
         ) : (
-          <NotionTable
-            label="Gêneros"
-            rows={visible.flatMap((g) => [g, ...subsOf(all, g.id)])}
-            rowKey={(g) => g.id}
-            searchText={(g) => g.name}
-            countLabel={(n) => (n === 1 ? '1 gênero' : `${n} gêneros`)}
-            columns={[
-              textCol<Genre>('name', 'Gênero', (g) => g.name, {
-                fixed: true,
-                group: undefined,
-                filter: undefined,
-                cell: (g) => (
-                  <span className="flex items-center gap-1.5">
-                    <button type="button" className="pend-title text-left" onClick={() => (setDraft(null), setEditing(g))}>
-                      {g.name}
-                    </button>
-                    <EditPencil title={g.name} onClick={() => (setDraft(null), setEditing(g))} />
-                  </span>
-                ),
-              }),
-              textCol<Genre>('parent', 'Subgênero de', (g) => (g.parentId ? all.find((x) => x.id === g.parentId)?.name : '')),
-              textCol<Genre>('applies', 'Vale para', (g) => g.appliesTo.map((k) => MEDIA_KIND_LABELS[k]).join(', ')),
-              textCol<Genre>('filmes', 'Filmes', (g) => count(g).filmes, { group: undefined, filter: undefined }),
-              textCol<Genre>('series', 'Séries', (g) => count(g).series, { group: undefined, filter: undefined }),
-              textCol<Genre>('livros', 'Livros', (g) => count(g).livros, { group: undefined, filter: undefined }),
-              textCol<Genre>('fav', 'Favorito', (g) => (g.favorite ? 'Favorito' : 'Não favorito'), { cell: (g) => <FavButton g={g} onFav={toggleFav} /> }),
-            ]}
-          />
+          genreSheet('table', views.optionsOf('table').nt as NotionSettings | undefined, (nt) => views.setOptions('table', { nt }))
         )}
       </div>
       <GenreDialog
@@ -265,6 +284,7 @@ function TreeRow({ g, all, count, onFav, onEdit }: { g: Genre; all: Genre[]; cou
         {g.name}
       </button>
       <span className="hidden text-xs text-muted tablet:inline">{countLine(count, g.appliesTo)}</span>
+      <EditPencil title={g.name} onClick={() => onEdit(g)} />
       <FavButton g={g} onFav={onFav} />
     </div>
   )
@@ -325,14 +345,20 @@ function GenreDetail({ g, parent, all, titles, books, onFav, onEdit, onOpenTitle
           {linked.length || linkedBooks.length ? (
             <div className="flex flex-wrap gap-1.5">
               {linked.slice(0, 30).map((t) => (
-                <button key={t.id} type="button" className="link-chip" onClick={() => onOpenTitle(t)}>
-                  <em aria-hidden="true">▶</em> {t.title}
-                </button>
+                <span key={t.id} className="link-chip-wrap">
+                  <button type="button" className="link-chip" onClick={() => onOpenTitle(t)}>
+                    <em aria-hidden="true">▶</em> {t.title}
+                  </button>
+                  <PeekPencil tipo="titulo" id={t.id} title={t.title} />
+                </span>
               ))}
               {linkedBooks.slice(0, 30).map((b) => (
-                <button key={b.id} type="button" className="link-chip" onClick={() => onOpenBook(b)}>
-                  <em aria-hidden="true">❧</em> {b.title}
-                </button>
+                <span key={b.id} className="link-chip-wrap">
+                  <button type="button" className="link-chip" onClick={() => onOpenBook(b)}>
+                    <em aria-hidden="true">❧</em> {b.title}
+                  </button>
+                  <PeekPencil tipo="livro" id={b.id} title={b.title} />
+                </span>
               ))}
             </div>
           ) : null}

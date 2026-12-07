@@ -1303,6 +1303,7 @@ button.cd-title:hover { text-decoration: underline; }
 .poster-kv dt { color: var(--v-muted); }
 .poster-kv dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
 .poster-gallery { list-style: none; margin: 0; padding: 0; display: grid; gap: 1rem; grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr)); }
+.poster-gallery > li { position: relative; }
 .poster-gallery-item { display: flex; flex-direction: column; gap: .3rem; width: 100%; padding: 0; border: 0; background: transparent; text-align: left; cursor: pointer; color: var(--v-ink); font: inherit; }
 .poster-gallery-item:hover .text-sm { color: var(--v-brand); }
 .title-tag-assistindo { background: color-mix(in srgb, var(--v-status-em-andamento) 14%, var(--v-surface)); color: var(--v-status-em-andamento); }
@@ -1359,6 +1360,8 @@ button.review-row:hover { background: color-mix(in srgb, var(--v-brand) 7%, var(
 .franchise-n { width: 1.5rem; flex: none; text-align: center; font: 700 calc(.875rem * var(--dz, 1)) var(--font-display); color: var(--v-muted); }
 
 .genre-cards { list-style: none; margin: 0; padding: 0; display: grid; gap: .75rem; grid-template-columns: repeat(auto-fill, minmax(min(100%, 11rem), 1fr)); }
+.genre-cards > li { position: relative; display: flex; }
+.genre-cards > li > .genre-card { flex: 1; }
 .genre-card { display: flex; flex-direction: column; gap: .35rem; width: 100%; min-height: 7.4rem; padding: .85rem; border: 0; border-radius: 16px; text-align: left; color: #fff; font: inherit; cursor: pointer; background: linear-gradient(150deg, oklch(.5 .1 var(--h)), oklch(.24 .07 var(--h))); transition: transform .12s, box-shadow .12s; }
 .genre-card:hover { transform: translateY(-1px); }
 .genre-card b { font: 600 calc(1.35rem * var(--dz, 1))/1.05 var(--font-display); }
@@ -1428,6 +1431,13 @@ button.review-row:hover { background: color-mix(in srgb, var(--v-brand) 7%, var(
 .shelf-stack { position: relative; display: flex; flex-direction: column; align-items: flex-start; justify-content: flex-end; flex: none; margin: 0 6px 0 4px; z-index: 1; }
 .shelf-stack .shelf-book { position: relative; left: auto; bottom: auto; transform-origin: center; }
 .shelf-stack .shelf-book:hover, .shelf-stack .shelf-book:focus-visible { transform: translateX(4px); z-index: 6; }
+/* lápis das lombadas: aparece ao passar o mouse (no celular, o livro abre a paginazinha, que tem o lápis) */
+.shelf-lie { position: relative; display: flex; align-items: center; }
+.shelf-stack .shelf-lie:hover, .shelf-stack .shelf-lie:focus-within { z-index: 6; }
+.shelf-pencil.shelf-pencil { position: absolute; left: 50%; top: 4px; z-index: 7; width: 1.6rem; height: 1.6rem; transform: translateX(-50%); opacity: 0; transition: opacity .15s; background: var(--v-surface); box-shadow: 0 2px 8px -2px #0008; }
+.shelf-lie > .shelf-pencil.shelf-pencil { left: auto; right: -.6rem; top: 50%; transform: translateY(-50%); }
+.shelf-slot:hover > .shelf-pencil, .shelf-lie:hover > .shelf-pencil, .shelf-pencil:focus-visible { opacity: 1; }
+@media (pointer: coarse) { .shelf-pencil.shelf-pencil { display: none; } }
 .shelf-tip { position: absolute; left: 50%; bottom: calc(100% + 10px); display: none; flex-direction: column; gap: 1px; max-width: 16rem; padding: .4rem .6rem; border-radius: 8px; background: #231a33; color: #fff; font: 500 .6875rem/1.25 var(--font-body); text-align: left; white-space: nowrap; transform: translateX(-50%); z-index: 20; pointer-events: none; box-shadow: 0 8px 20px -8px #000a; }
 .shelf-tip b { font-size: .75rem; overflow: hidden; text-overflow: ellipsis; }
 .shelf-tip span { opacity: .75; overflow: hidden; text-overflow: ellipsis; }
@@ -1578,6 +1588,8 @@ button.tag-chip-text:hover { text-decoration: underline; }
 .genre-card[style*='--gc'] { background: linear-gradient(150deg, var(--gc), color-mix(in srgb, var(--gc) 45%, #000)); }
 .genre-dot { width: .8rem; height: .8rem; border-radius: 50%; background: var(--p); flex: none; }
 .link-chip { display: inline-flex; align-items: center; gap: .35rem; min-height: 1.625rem; padding: 0 .65rem; border: 0; border-radius: 999px; background: color-mix(in srgb, var(--v-brand) 10%, var(--v-surface)); color: var(--v-ink); font: 500 .75rem var(--font-body); cursor: pointer; }
+/* chip ligado + lápis colado nele (Gêneros) */
+.link-chip-wrap { display: inline-flex; align-items: center; gap: 1px; }
 .link-chip em { font-style: normal; font-weight: 700; color: var(--v-brand); }
 .link-chip:hover { background: color-mix(in srgb, var(--v-brand) 16%, var(--v-surface)); }
 .genre-questions summary { cursor: pointer; font-weight: 600; font-size: .875rem; color: var(--v-brand); }
@@ -2367,10 +2379,15 @@ body.is-dragging, body.is-dragging * { cursor: grabbing !important; user-select:
 .app-aside { position: sticky; border-right: 1px solid var(--v-line); }
 [data-menustyle='flutuante'] .app-aside { padding: .75rem 0 .75rem .75rem; border-right: 0; }
 [data-menustyle='flutuante'] .app-aside .menu-a {
-  border-radius: 22px; background: var(--v-surface);
+  border-radius: 22px; background: var(--v-menu);
   box-shadow: 0 0 0 1px color-mix(in srgb, var(--v-line) 70%, transparent), 0 18px 36px -24px color-mix(in srgb, var(--v-strong) 55%, transparent);
 }
-[data-menustyle='fixo'] .app-aside .menu-a { background: var(--v-surface); }
+[data-menustyle='fixo'] .app-aside .menu-a { background: var(--v-menu); }
+/* menu escuro: as cores de dentro do menu ficam claras (07/12/2026) */
+[data-menutone='escuro'] .menu-a {
+  --v-ink: #f3eff8; --v-menu-ink: #cfc6dd; --v-muted: #b9b0c9; --v-surface: color-mix(in srgb, #ffffff 12%, var(--v-menu)); --v-line: color-mix(in srgb, #ffffff 16%, var(--v-menu));
+  --v-ornament: color-mix(in srgb, var(--v-brand) 45%, #ffffff); color: var(--v-ink);
+}
 [data-menustyle='fixo'] .nav-item[data-status='active'], [data-menustyle='fixo'] .nav-item.active {
   background: color-mix(in srgb, var(--nav-c, var(--v-brand)) 13%, var(--v-surface)); color: color-mix(in srgb, var(--nav-c, var(--v-brand)) 80%, var(--v-ink)); box-shadow: none;
 }
@@ -3248,3 +3265,11 @@ button.inspo-capsule { border: 0; cursor: pointer; font-family: var(--font-body)
 .album-grid > li, .album-review-grid > li { position: relative; }
 .has-star > .pencil-over { right: auto; left: .4rem; }
 .rv-cards > div > .rv-card, .rv-posters > div > .rv-poster { width: 100%; height: 100%; text-align: left; }
+/* Lista Notion em todas as páginas (NotionTable layout="list") */
+.n-group { list-style: none; padding: .9rem .35rem .35rem; border-bottom: 1px solid var(--v-line); }
+.n-group button { display: inline-flex; align-items: center; gap: .35rem; padding: 0; border: 0; background: transparent; color: var(--v-ink); font: 600 .85rem var(--font-body); cursor: pointer; }
+.n-row > .n-title { display: flex; align-items: center; gap: .4rem; }
+.n-prop { display: inline-flex; align-items: center; font-size: .75rem; color: var(--v-muted); white-space: nowrap; }
+.n-prop:empty { display: none; }
+.n-new { padding: .45rem .6rem; }
+.nt-foot { margin: 0; font-size: .72rem; color: var(--v-muted); }

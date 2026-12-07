@@ -29,8 +29,8 @@ export function tokensToStyle(values: TokenValues): { vars: Record<string, strin
     vars[def.cssVar] = def.type === 'font' ? fontById(v).stack : v
     if (def.dataAttr) data[def.dataAttr] = v
   }
-  // o menu tem sempre a cor dos blocos; o fundo da página fica com a cor própria
-  vars['--v-menu'] = menuColor(surface, values['color.ink'] ?? DEFAULT_TOKENS['color.ink']!, dark)
+  // o menu: branco (a cor dos blocos, o padrão), lavanda, escuro ou a cor livre dela
+  vars['--v-menu'] = menuColor(surface, values['color.ink'] ?? DEFAULT_TOKENS['color.ink']!, dark, values['menu.tone'], values['menu.bg'], values['color.brand'])
   // caligrafia só nos títulos grandes (página e saudação); o resto usa a Cormorant
   const display = fontById(values['font.display'] ?? DEFAULT_TOKENS['font.display']!)
   if (values['font.display']) {
@@ -43,8 +43,14 @@ export function tokensToStyle(values: TokenValues): { vars: Record<string, strin
   return { vars, data }
 }
 
-/** Cor do menu: a mesma dos blocos (pedido dela em 05/12). */
-export const menuColor = (card: string, _ink?: string, _dark?: boolean) => card
+/** Cor do menu: Branco = a mesma dos blocos (pedido dela em 05/12, o padrão); Lavanda, Escuro ou a cor livre (07/12). */
+export function menuColor(card: string, _ink?: string, dark?: boolean, tone?: string, free?: string, brand?: string): string {
+  const hex = (c?: string) => (c && /^#[0-9a-f]{6}$/i.test(c) ? c : null)
+  if (tone === 'lavanda') return mixHex(hex(card) ?? '#ffffff', hex(brand) ?? '#6b4c9a', dark ? 0.24 : 0.18)
+  if (tone === 'escuro') return dark ? mixHex(hex(card) ?? '#2a2433', '#000000', 0.35) : mixHex('#231d2c', hex(brand) ?? '#6b4c9a', 0.14)
+  if (tone === 'livre' && hex(free)) return free!
+  return card
+}
 
 /** Fundo escuro? (decide o modo escuro de qualquer paleta, inclusive as criadas por ela) */
 export const isDarkColor = (hex: string) => /^#[0-9a-f]{6}$/i.test(hex) && luminance(hex) < 0.2

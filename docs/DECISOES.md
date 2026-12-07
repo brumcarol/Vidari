@@ -414,5 +414,10 @@ Escolhas dela em 06/12 nas prévias da Parte 1.
 - Tabelas: `NotionTable` + `textCol()` (classifica, agrupa e filtra pelo valor). A Planilha/Tabela geral (`SheetView`, `ItemsTable`) guarda as escolhas nas opções da visão (`nt`).
 - Barra das páginas: `page-toolbar` = abas das visualizações | olho + botões (`ml-auto`); filtros numa linha separada logo abaixo.
 
+## D95 — Lista Notion e cor do menu (07/12)
+- Lista: `StyledList`/`ListStyleSwitch` (`common/ListStyle.tsx`) guardam `listStyle` e `ntl` nas opções da visão Lista; a versão Notion é a mesma `NotionTable` da página com `layout="list"` (um `<ul>` com o nome e as propriedades; `isEmpty` esconde as vazias). Casa e Caixa de entrada usam `ForeignView` com `notionList`.
+- Menu: token `menu.tone` (`branco` padrão | `lavanda` | `escuro` | `livre`), atributo `data-menutone`. `menuColor()` calcula `--v-menu`: Branco = cor dos blocos (pedido de 05/12 continua o padrão); Lavanda = blocos + 18% da cor principal; Escuro = quase preto com um toque da cor principal, e dentro do menu as variáveis de texto ficam claras; Livre = `menu.bg`. Mexer no “Fundo do menu” em Cor livre já escolhe “Cor livre”.
+- Lombadas da Estante: o lápis só aparece ao passar o mouse (as lombadas são finas demais para um lápis fixo); no celular, tocar no livro abre a paginazinha, que tem o Editar.
+
 ## Pedidos anotados para depois
 - Espiritualidade: a cor de cada fase já é escolhida no painel da Lua e usada na Roda lunar, na Contagem e na faixa do Dashboard; falta usar no mini calendário do Dashboard.

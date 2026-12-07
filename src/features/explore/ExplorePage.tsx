@@ -27,7 +27,8 @@ import { useOpenItem, useEditItem } from '../item/useOpenItem'
 import { matchesItem } from '@/lib/search'
 import { SearchBox } from '../common/SearchBox'
 import { PeekPencil } from '../calendar/ItemPencil'
-import { NotionTable, textCol, type NCol } from '../common/NotionTable'
+import { NotionTable, textCol, type NCol, type NotionSettings } from '../common/NotionTable'
+import { StyledList } from '../common/ListStyle'
 
 type Show = 'quero' | 'planejado' | 'visitado' | 'todos'
 const IDS = ['cards', 'table', 'gallery', 'moodboard', 'list'] as const
@@ -151,9 +152,14 @@ export function ExplorePage() {
         ) : view === 'moodboard' ? (
           <PlaceMoodboard rows={shown} onOpen={actions.onOpen} />
         ) : view === 'list' ? (
-          <PlaceList rows={shown} {...actions} />
+          <StyledList
+            options={views.optionsOf('list')}
+            setOptions={(o) => views.setOptions('list', o)}
+            colored={<PlaceList rows={shown} {...actions} />}
+            notion={(stored, onStore) => <PlaceTable layout="list" rows={shown} onOpen={actions.onOpen} stored={stored} onStore={onStore} />}
+          />
         ) : (
-          <PlaceTable rows={shown} onOpen={actions.onOpen} />
+          <PlaceTable rows={shown} onOpen={actions.onOpen} stored={views.optionsOf('table').nt as NotionSettings | undefined} onStore={(nt) => views.setOptions('table', { nt })} />
         )}
       </div>
 
@@ -298,7 +304,7 @@ function PlaceCard({ r, ...a }: { r: Row } & Actions) {
   )
 }
 
-function PlaceTable({ rows, onOpen }: { rows: Row[]; onOpen: (r: Row) => void }) {
+function PlaceTable({ rows, onOpen, stored, onStore, layout }: { rows: Row[]; onOpen: (r: Row) => void; stored?: NotionSettings; onStore?: (s: NotionSettings) => void; layout?: 'table' | 'list' }) {
   const columns: NCol<Row>[] = [
     textCol('name', 'Lugar', (r) => r.p.name, {
       fixed: true,
@@ -323,7 +329,7 @@ function PlaceTable({ rows, onOpen }: { rows: Row[]; onOpen: (r: Row) => void })
     }),
     textCol('rating', 'Nota', (r) => r.p.rating, { cell: (r) => (r.p.rating ? <span aria-label={`nota ${r.p.rating} de 5`}>{stars(r.p.rating)}</span> : '—') }),
   ]
-  return <NotionTable label="Lugares" rows={rows} columns={columns} rowKey={(r) => r.p.id} searchText={(r) => [r.p.name, r.p.kind, r.p.city].filter(Boolean).join(' ')} countLabel={(n) => (n === 1 ? '1 lugar' : `${n} lugares`)} />
+  return <NotionTable label="Lugares" rows={rows} columns={columns} rowKey={(r) => r.p.id} searchText={(r) => [r.p.name, r.p.kind, r.p.city].filter(Boolean).join(' ')} countLabel={(n) => (n === 1 ? '1 lugar' : `${n} lugares`)} stored={stored} onStore={onStore} layout={layout} />
 }
 
 /** Galeria: a foto em destaque, o nome e o status embaixo. */

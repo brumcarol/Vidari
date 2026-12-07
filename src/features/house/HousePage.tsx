@@ -25,6 +25,7 @@ import { priceLabel, WishDialog } from './WishDialog'
 import { WishItemDialog } from '../wishlist/WishItemDialog'
 import { PeekPencil } from '../calendar/ItemPencil'
 import { NotionTable, textCol, type NCol } from '../common/NotionTable'
+import { ListStyleSwitch, listStyleOf } from '../common/ListStyle'
 
 const IDS = ['summary', 'rooms', 'list'] as const
 type HView = (typeof IDS)[number] | AnyView
@@ -233,7 +234,15 @@ export function HousePage() {
             )}
           </div>
         )}
-        {view === 'list' && (
+        {view === 'list' && listStyleOf(views.optionsOf('list')) === 'notion' && (
+          <>
+            <ListStyleSwitch value="notion" onChange={(v) => views.setOptions('list', { listStyle: v })} />
+            <ForeignView id="list" notionList data={viewData} today={today} options={views.optionsOf('list')} setOptions={(p) => views.setOptions('list', p)} />
+          </>
+        )}
+        {view === 'list' && listStyleOf(views.optionsOf('list')) !== 'notion' && (
+          <>
+          <ListStyleSwitch value="cor" onChange={(v) => views.setOptions('list', { listStyle: v })} />
           <section className="card flex min-w-0 flex-col gap-2" aria-label="Lista da casa">
             <h2 className="house-h2">Hoje</h2>
             {items.length || late.length ? <div className="flex flex-col gap-1.5">{todayItems()}</div> : <p className="m-0 text-sm text-muted">Nada da casa para hoje.</p>}
@@ -250,6 +259,7 @@ export function HousePage() {
               </>
             )}
           </section>
+          </>
         )}
         {!isOwn(view) && <ForeignView key={view} id={view} data={viewData} today={today} options={views.optionsOf(view)} setOptions={(p) => views.setOptions(view, p)} />}
 

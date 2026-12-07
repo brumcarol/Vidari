@@ -19,6 +19,7 @@ import { pageByKey } from '@/config/navigation'
 import { chosenPageColor, useGlobalTokens } from '@/design-system/theme/decor'
 import { TaskPencil } from '../calendar/ItemPencil'
 import { usePeek } from '../item/peek'
+import { ListStyleSwitch } from '../common/ListStyle'
 
 /** O que todas as visualizações recebem. */
 export interface PendingViewProps {
@@ -80,17 +81,7 @@ const Empty = ({ text = 'Nada por aqui com esses filtros.' }: { text?: string })
 
 export function ListView({ groups, today, onToggle, onOpen, onPatch, options, setOptions }: PendingViewProps) {
   const notion = options.listStyle === 'notion'
-  const styleSwitch = (
-    <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Jeito da lista">
-      <span className="text-xs font-semibold text-muted">Linhas</span>
-      <button type="button" className="chip" aria-pressed={!notion} onClick={() => setOptions({ listStyle: 'cor' })}>
-        Coloridas
-      </button>
-      <button type="button" className="chip" aria-pressed={notion} onClick={() => setOptions({ listStyle: 'notion' })}>
-        Notion
-      </button>
-    </div>
-  )
+  const styleSwitch = <ListStyleSwitch value={notion ? 'notion' : 'cor'} onChange={(v) => setOptions({ listStyle: v })} />
   if (!groups.some((g) => g.entries.length))
     return (
       <div className="flex flex-col gap-3">

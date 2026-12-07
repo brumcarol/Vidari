@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
+import { Fragment, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import * as Popover from '@radix-ui/react-popover'
 import { ArrowDownUp, ChevronDown, Columns3, Filter, LayoutList, Plus, Search, X, type LucideIcon } from 'lucide-react'
 import { cn } from '@/lib/cn'
@@ -6,6 +6,8 @@ import { matchesQuery } from '@/lib/search'
 
 /** Uma coluna da tabela. Só `key`, `label` e `cell` são obrigatórios; o resto liga ordenar, agrupar, filtrar e a conta do rodapé. */
 export interface NCol<T> {
+  /** sem valor nesta linha (no jeito lista, a propriedade vazia não aparece) */
+  isEmpty?: (row: T) => boolean
   key: string
   label: string
   icon?: LucideIcon
@@ -54,7 +56,10 @@ export function NotionTable<T>({
   onNew,
   newLabel = 'Novo',
   empty = 'Nada por aqui com esses filtros.',
+  layout = 'table',
 }: {
+  /** 'list' = Lista Notion: a mesma barra, uma linha fina por coisa, com as outras colunas como etiquetas */
+  layout?: 'table' | 'list'
   label: string
   rows: T[]
   columns: NCol<T>[]
@@ -209,88 +214,128 @@ export function NotionTable<T>({
         </label>
       </div>
 
-      <div className="nt-scroll">
-        <table className="nt-table" aria-label={label}>
-          <thead>
-            <tr>
-              {lead && (
-                <th scope="col" className="nt-lead">
-                  <span className="sr-only">{leadLabel}</span>
-                </th>
-              )}
-              {visible.map((c) => {
-                const Icon = c.icon
-                return (
-                  <th key={c.key} scope="col" className={c.className} aria-sort={sortCol?.key === c.key ? (s.sort!.dir === 1 ? 'ascending' : 'descending') : undefined}>
-                    {c.sort ? (
-                      <button type="button" className="th-sort" onClick={() => clickSort(c)}>
-                        {Icon && <Icon aria-hidden />}
-                        {c.label}
-                        {sortCol?.key === c.key && (s.sort!.dir === 1 ? ' ↑' : ' ↓')}
-                      </button>
-                    ) : (
-                      <span className="th-sort">
-                        {Icon && <Icon aria-hidden />}
-                        {c.label}
-                      </span>
-                    )}
-                  </th>
-                )
-              })}
-            </tr>
-          </thead>
-          {groups.map((g, gi) => {
-            const isClosed = closed.has(g.key)
-            return (
-              <tbody key={g.key || 'all'} aria-label={groupCol ? g.label : undefined}>
-                {groupCol && (
-                  <tr className={cn('nt-group', g.tone === 'late' && 'is-late')}>
-                    <th colSpan={span} scope="colgroup">
+      {layout === 'list' ? (
+        <>
+          <ul className="n-list" aria-label={label}>
+            {groups.map((g, gi) => {
+              const isClosed = closed.has(g.key)
+              return (
+                <Fragment key={g.key || 'all'}>
+                  {groupCol && (
+                    <li className={cn('nt-group n-group', g.tone === 'late' && 'is-late')}>
                       <button type="button" aria-expanded={!isClosed} onClick={() => setClosed((x) => (x.has(g.key) ? new Set([...x].filter((k) => k !== g.key)) : new Set(x).add(g.key)))}>
                         <ChevronDown className={cn('h-3.5 w-3.5 transition-transform', isClosed && '-rotate-90')} aria-hidden />
                         {g.label} <span className="nt-count">{g.rows.length}</span>
                       </button>
-                    </th>
-                  </tr>
+                    </li>
+                  )}
+                  {!isClosed &&
+                    g.rows.map((r) => {
+                      const [first, ...rest] = visible
+                      return (
+                        <li key={rowKey(r)} style={rowStyle?.(r)} className={cn('n-row', rowClass?.(r) || undefined)}>
+                          {lead?.(r)}
+                          <span className="n-title">{first?.cell(r)}</span>
+                          <span className="n-props">
+                            {rest.filter((c) => !c.isEmpty?.(r)).map((c) => (
+                              <span key={c.key} className="n-prop" title={c.label}>
+                                {c.cell(r)}
+                              </span>
+                            ))}
+                          </span>
+                        </li>
+                      )
+                    })}
+                  {onNew && gi === groups.length - 1 && <NewRow span={0} label={newLabel} onNew={onNew} asItem />}
+                </Fragment>
+              )
+            })}
+          </ul>
+          <p className="nt-foot">{[countLabel(shownRows.length), ...visible.map((c) => c.footer?.(shownRows)).filter(Boolean)].join(' · ')}</p>
+        </>
+      ) : (
+        <div className="nt-scroll">
+          <table className="nt-table" aria-label={label}>
+            <thead>
+              <tr>
+                {lead && (
+                  <th scope="col" className="nt-lead">
+                    <span className="sr-only">{leadLabel}</span>
+                  </th>
                 )}
-                {!isClosed &&
-                  g.rows.map((r) => (
-                    <tr key={rowKey(r)} style={rowStyle?.(r)} className={rowClass?.(r) || undefined}>
-                      {lead && <td className="nt-lead">{lead(r)}</td>}
-                      {visible.map((c) => (
-                        <td key={c.key} className={c.className}>
-                          {c.cell(r)}
-                        </td>
-                      ))}
+                {visible.map((c) => {
+                  const Icon = c.icon
+                  return (
+                    <th key={c.key} scope="col" className={c.className} aria-sort={sortCol?.key === c.key ? (s.sort!.dir === 1 ? 'ascending' : 'descending') : undefined}>
+                      {c.sort ? (
+                        <button type="button" className="th-sort" onClick={() => clickSort(c)}>
+                          {Icon && <Icon aria-hidden />}
+                          {c.label}
+                          {sortCol?.key === c.key && (s.sort!.dir === 1 ? ' ↑' : ' ↓')}
+                        </button>
+                      ) : (
+                        <span className="th-sort">
+                          {Icon && <Icon aria-hidden />}
+                          {c.label}
+                        </span>
+                      )}
+                    </th>
+                  )
+                })}
+              </tr>
+            </thead>
+            {groups.map((g, gi) => {
+              const isClosed = closed.has(g.key)
+              return (
+                <tbody key={g.key || 'all'} aria-label={groupCol ? g.label : undefined}>
+                  {groupCol && (
+                    <tr className={cn('nt-group', g.tone === 'late' && 'is-late')}>
+                      <th colSpan={span} scope="colgroup">
+                        <button type="button" aria-expanded={!isClosed} onClick={() => setClosed((x) => (x.has(g.key) ? new Set([...x].filter((k) => k !== g.key)) : new Set(x).add(g.key)))}>
+                          <ChevronDown className={cn('h-3.5 w-3.5 transition-transform', isClosed && '-rotate-90')} aria-hidden />
+                          {g.label} <span className="nt-count">{g.rows.length}</span>
+                        </button>
+                      </th>
                     </tr>
-                  ))}
-                {onNew && gi === groups.length - 1 && <NewRow span={span} label={newLabel} onNew={onNew} />}
-              </tbody>
-            )
-          })}
-          <tfoot>
-            <tr>
-              {lead && <td className="nt-lead" />}
-              {visible.map((c, i) => (
-                <td key={c.key}>{i === 0 ? countLabel(shownRows.length) : (c.footer?.(shownRows) ?? '')}</td>
-              ))}
-            </tr>
-          </tfoot>
-        </table>
-      </div>
+                  )}
+                  {!isClosed &&
+                    g.rows.map((r) => (
+                      <tr key={rowKey(r)} style={rowStyle?.(r)} className={rowClass?.(r) || undefined}>
+                        {lead && <td className="nt-lead">{lead(r)}</td>}
+                        {visible.map((c) => (
+                          <td key={c.key} className={c.className}>
+                            {c.cell(r)}
+                          </td>
+                        ))}
+                      </tr>
+                    ))}
+                  {onNew && gi === groups.length - 1 && <NewRow span={span} label={newLabel} onNew={onNew} />}
+                </tbody>
+              )
+            })}
+            <tfoot>
+              <tr>
+                {lead && <td className="nt-lead" />}
+                {visible.map((c, i) => (
+                  <td key={c.key}>{i === 0 ? countLabel(shownRows.length) : (c.footer?.(shownRows) ?? '')}</td>
+                ))}
+              </tr>
+            </tfoot>
+          </table>
+        </div>
+      )}
       {shownRows.length === 0 && <p className="m-0 py-3 text-center text-sm text-muted">{empty}</p>}
     </div>
   )
 }
 
 /** "+ Nova …" na última linha: vira um campo; Enter cria e já deixa pronto para a próxima. */
-function NewRow({ span, label, onNew }: { span: number; label: string; onNew: (title: string) => void }) {
+function NewRow({ span, label, onNew, asItem }: { span: number; label: string; onNew: (title: string) => void; asItem?: boolean }) {
   const [open, setOpen] = useState(false)
   const [text, setText] = useState('')
   const ref = useRef<HTMLInputElement>(null)
-  return (
-    <tr className="nt-new">
-      <td colSpan={span}>
+  const inner = (
+    <>
         {open ? (
           <form
             className="flex items-center gap-2"
@@ -319,7 +364,13 @@ function NewRow({ span, label, onNew }: { span: number; label: string; onNew: (t
             <Plus className="h-4 w-4" aria-hidden /> {label}
           </button>
         )}
-      </td>
+    </>
+  )
+  return asItem ? (
+    <li className="nt-new n-new">{inner}</li>
+  ) : (
+    <tr className="nt-new">
+      <td colSpan={span}>{inner}</td>
     </tr>
   )
 }
@@ -367,6 +418,7 @@ export function textCol<T>(key: string, label: string, get: (row: T) => string |
     group: (r) => ({ key: v(r) || '—', label: v(r) || `Sem ${label.toLowerCase()}` }),
     filter: (r) => ({ key: v(r) || '—', label: v(r) || '—' }),
     cell: (r) => v(r) || '—',
+    isEmpty: (r) => v(r) === '',
     ...extra,
   }
 }

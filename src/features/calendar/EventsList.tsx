@@ -8,7 +8,7 @@ import { EventChips } from '../common/EditChips'
 import { agendaDay, shortDay } from '../catalog/shared'
 import { pillarStyle } from './shared'
 import { ItemPencil } from './ItemPencil'
-import { NotionTable, textCol, type NCol } from '../common/NotionTable'
+import { NotionTable, textCol, type NCol, type NotionSettings } from '../common/NotionTable'
 
 type Row = { e: CalendarEvent; next: string | null }
 const time = (e: CalendarEvent) => (e.allDay || !e.startTime ? 'dia todo' : `${e.startTime}${e.endTime ? `–${e.endTime}` : ''}`)
@@ -57,7 +57,7 @@ export function EventsListView({ events, today, onOpen }: { events: CalendarEven
 }
 
 /** Tabela dos compromissos, com as colunas de cada um. */
-export function EventsTableView({ events, today, onOpen }: { events: CalendarEvent[]; today: string; onOpen: (e: CalendarEvent, date: string) => void }) {
+export function EventsTableView({ events, today, onOpen, layout, stored, onStore }: { events: CalendarEvent[]; today: string; onOpen: (e: CalendarEvent, date: string) => void; layout?: 'table' | 'list'; stored?: NotionSettings; onStore?: (s: NotionSettings) => void }) {
   const { upcoming, past } = useRows(events, today)
   if (!events.length) return <p className="m-0 py-6 text-center text-sm text-muted">Nenhum compromisso ainda.</p>
   type R = (typeof upcoming)[number]
@@ -93,6 +93,9 @@ export function EventsTableView({ events, today, onOpen }: { events: CalendarEve
   return (
     <NotionTable
       label="Compromissos"
+      layout={layout}
+      stored={stored}
+      onStore={onStore}
       rows={[...upcoming, ...past]}
       columns={columns}
       rowKey={(r) => r.e.id}

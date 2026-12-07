@@ -17,7 +17,8 @@ import { InspirationDialog, type InspirationDraft } from './InspirationDialog'
 import { NetIcon } from './NetIcon'
 import { useOpenItem } from '../item/useOpenItem'
 import { EditPencil } from '../common/EditPencil'
-import { NotionTable, textCol, type NCol } from '../common/NotionTable'
+import { NotionTable, textCol, type NCol, type NotionSettings } from '../common/NotionTable'
+import { StyledList } from '../common/ListStyle'
 
 type Filter = 'todos' | 'favoritos' | InspirationGroup
 const EMPTY: never[] = []
@@ -148,7 +149,12 @@ export function InspirationsPage() {
               </div>
             </div>
           ) : view === 'list' ? (
-            <InspoList items={visibleCats} all={all} pathOf={pathOf} onName={(c) => setSelected(c.id)} onEdit={edit} enter />
+            <StyledList
+              options={views.optionsOf('list')}
+              setOptions={(o) => views.setOptions('list', o)}
+              colored={<InspoList items={visibleCats} all={all} pathOf={pathOf} onName={(c) => setSelected(c.id)} onEdit={edit} enter />}
+              notion={(stored, onStore) => <InspoTable layout="list" stored={stored} onStore={onStore} items={visibleCats} all={all} pathOf={pathOf} onName={(c) => setSelected(c.id)} onEdit={edit} enter />}
+            />
           ) : (
             <InspoTable items={visibleCats} all={all} pathOf={pathOf} onName={(c) => setSelected(c.id)} onEdit={edit} enter />
           )
@@ -196,7 +202,12 @@ export function InspirationsPage() {
                 ))}
               </div>
             ) : view === 'list' ? (
-              <InspoList items={blockList} all={all} pathOf={showPath} onName={(i) => openItem('inspiracao', i.id)} onEdit={edit} />
+              <StyledList
+                options={views.optionsOf('list')}
+                setOptions={(o) => views.setOptions('list', o)}
+                colored={<InspoList items={blockList} all={all} pathOf={showPath} onName={(i) => openItem('inspiracao', i.id)} onEdit={edit} />}
+                notion={(stored, onStore) => <InspoTable layout="list" stored={stored} onStore={onStore} items={blockList} all={all} pathOf={pathOf} onName={(i) => openItem('inspiracao', i.id)} onEdit={edit} />}
+              />
             ) : (
               <InspoTable items={blockList} all={all} pathOf={pathOf} onName={(i) => openItem('inspiracao', i.id)} onEdit={edit} />
             )}
@@ -309,7 +320,7 @@ function InspoList({ items, all, pathOf, onName, onEdit, enter }: { items: Inspi
   )
 }
 
-function InspoTable({ items, all, pathOf, onName, onEdit, enter }: { items: Inspiration[]; all: Inspiration[]; pathOf: (i: Inspiration) => string | null; onName: (i: Inspiration) => void; onEdit: (i: Inspiration) => void; enter?: boolean }) {
+function InspoTable({ items, all, pathOf, onName, onEdit, enter, layout, stored, onStore }: { items: Inspiration[]; all: Inspiration[]; pathOf: (i: Inspiration) => string | null; onName: (i: Inspiration) => void; onEdit: (i: Inspiration) => void; enter?: boolean; layout?: 'table' | 'list'; stored?: NotionSettings; onStore?: (s: NotionSettings) => void }) {
   const columns: NCol<Inspiration>[] = [
     textCol('name', 'Nome', (i) => i.name, {
       fixed: true,
@@ -330,7 +341,10 @@ function InspoTable({ items, all, pathOf, onName, onEdit, enter }: { items: Insp
   ]
   return (
     <NotionTable
-      label="Tabela de inspirações"
+      label={layout === 'list' ? 'Lista Notion de inspirações' : 'Tabela de inspirações'}
+      layout={layout}
+      stored={stored}
+      onStore={onStore}
       rows={items}
       columns={columns}
       rowKey={(i) => i.id}

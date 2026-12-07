@@ -111,9 +111,9 @@ test('Estante: lidos na estante, arrumar em pilha, enfeite e abrir o livro', asy
   await newBook(page, 'Ainda vou ler', 'quero')
   await page.goto('/biblioteca/estante')
   const shelf = page.getByRole('list', { name: 'Prateleira 1' })
-  await expect(shelf.getByRole('button', { name: 'Primeiro lido' })).toBeVisible()
-  await expect(shelf.getByRole('button', { name: 'Segundo lido' })).toBeVisible()
-  await expect(page.getByRole('button', { name: 'Ainda vou ler' })).toHaveCount(0)
+  await expect(shelf.getByRole('button', { name: 'Primeiro lido', exact: true })).toBeVisible()
+  await expect(shelf.getByRole('button', { name: 'Segundo lido', exact: true })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Ainda vou ler', exact: true })).toHaveCount(0)
   await expect(page.getByText('2 livros lidos, na ordem em que você leu')).toBeVisible()
 
   // arrumar: os dois deitados, o segundo em cima do primeiro
@@ -139,7 +139,7 @@ test('Estante: lidos na estante, arrumar em pilha, enfeite e abrir o livro', asy
   // madeira e abrir o livro
   await page.getByLabel('Madeira').selectOption('escura')
   await expect(page.locator('.shelf-case.wood-escura')).toBeVisible()
-  await shelf.getByRole('button', { name: 'Primeiro lido' }).click()
+  await shelf.getByRole('button', { name: 'Primeiro lido', exact: true }).click()
   await expect(page.getByRole('heading', { level: 1, name: 'Primeiro lido' })).toBeVisible()
   await page.getByRole('tab', { name: 'Na estante' }).click()
   await expect(page.getByRole('group', { name: 'Posição na estante' }).getByRole('button', { name: 'Deitado' })).toHaveAttribute('aria-pressed', 'true')

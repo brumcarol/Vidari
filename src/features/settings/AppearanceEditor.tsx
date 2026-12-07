@@ -20,7 +20,7 @@ type Part = 'paleta' | 'menu' | 'blocos' | 'coisas' | 'letras' | 'simbolos' | 'p
 /** Cada aba: as perguntas (escolhas com desenho) e as cores que ficam guardadas em “Cor livre”. */
 const PARTS: { value: Part; label: string; icon: string; ask?: string[]; dots?: TokenGroup[]; free?: string[] }[] = [
   { value: 'paleta', label: 'Paleta', icon: 'palette', free: tokensInGroup('cores').map((t) => t.key) },
-  { value: 'menu', label: 'Menu', icon: 'list-checks', ask: ['menu.style'], free: ['menu.ink', 'menu.active'] },
+  { value: 'menu', label: 'Menu', icon: 'list-checks', ask: ['menu.style', 'menu.tone'], free: ['menu.bg', 'menu.ink', 'menu.active'] },
   { value: 'blocos', label: 'Blocos e cartões', icon: 'layout-grid', ask: ['card.style', 'shape.radius', 'button.style', 'hub.style', 'density', 'ornaments', 'dashboard.clock'], free: ['card.bg', 'card.border'] },
   { value: 'coisas', label: 'Cores das coisas', icon: 'droplet', ask: ['items.style', 'items.text'], dots: ['pilares', 'status'] },
   { value: 'letras', label: 'Letras', icon: 'pen-tool', ask: ['font.display', 'font.body', 'font.scale'] },
@@ -65,7 +65,8 @@ export function AppearanceEditor({ initialPage }: { initialPage: string | null }
   const warnings = [
     contrastRatio(preview['color.ink']!, preview['color.bg']!) < 4.5 && 'O texto está com pouco contraste sobre o fundo.',
     contrastRatio(preview['color.brandInk']!, preview['color.brand']!) < 3 && 'O texto dos botões principais está com pouco contraste.',
-    contrastRatio(preview['menu.ink']!, menuColor(preview['card.bg']!, preview['color.ink']!, isDarkColor(preview['color.bg']!))) < 3 && 'O texto do menu está com pouco contraste.',
+    preview['menu.tone'] !== 'escuro' &&
+    contrastRatio(preview['menu.ink']!, menuColor(preview['card.bg']!, preview['color.ink']!, isDarkColor(preview['color.bg']!), preview['menu.tone'], preview['menu.bg'], preview['color.brand'])) < 3 && 'O texto do menu está com pouco contraste.',
   ].filter(Boolean) as string[]
 
   return (
@@ -105,7 +106,7 @@ export function AppearanceEditor({ initialPage }: { initialPage: string | null }
         {current.dots?.map((g) => (
           <ColorDots key={g} group={g} values={preview} onChange={setToken} />
         ))}
-        {current.free && <FreeColors keys={current.free} values={preview} onChange={setToken} />}
+        {current.free && <FreeColors keys={current.free} values={preview} onChange={(k, v) => (setToken(k, v), k === 'menu.bg' && setToken('menu.tone', 'livre'))} />}
         {part === 'simbolos' && (
           <div className="flex flex-col gap-6">
             <section>

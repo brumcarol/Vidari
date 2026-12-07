@@ -70,6 +70,11 @@ export const TOKENS: TokenDef[] = [
     options: [ { value: 'flutuante', label: 'Flutuante' }, { value: 'fixo', label: 'Fixo (encolhe para só ícones)' } ],
     hint: 'Flutuante: um cartão solto da borda. Fixo: colado na borda, com o item ativo em tom clarinho.',
   },
+  {
+    key: 'menu.tone', label: 'Cor do menu', group: 'menu', type: 'choice', cssVar: '--v-menu-tone', default: 'branco', dataAttr: 'menutone',
+    options: [ { value: 'branco', label: 'Branco' }, { value: 'lavanda', label: 'Lavanda' }, { value: 'escuro', label: 'Escuro' }, { value: 'livre', label: 'Cor livre' } ],
+    hint: 'Branco acompanha os blocos. Cor livre usa o “Fundo do menu” (em Cor livre, logo abaixo).',
+  },
 
   { key: 'card.bg', label: 'Fundo dos cards', group: 'cards', type: 'color', cssVar: '--v-surface', default: '#ffffff' },
   { key: 'card.border', label: 'Borda dos cards', group: 'cards', type: 'color', cssVar: '--v-card-border', default: '#dedae8' },
