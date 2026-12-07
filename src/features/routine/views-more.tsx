@@ -1,3 +1,4 @@
+import { Pentagram } from '@/design-system/icons/ornaments'
 import { Check } from 'lucide-react'
 import type { RoutineBlock, RoutineFrequency, RoutineLog } from '@/domain/entities'
 import { monthEndOf, monthStartOf } from '@/domain/habits'
@@ -106,7 +107,7 @@ export function RoutineTableView({ blocks, logs, today, onToggle, onEdit }: Prop
                     <td>{FREQ_LABEL[routineFrequencyOf(b)]}</td>
                     <td>{describeRoutine(b)}</td>
                     <td>{b.pillar ? PILLARS[b.pillar].name : '—'}</td>
-                    <td>{b.spiritual ? '✦ sim' : '—'}</td>
+                    <td>{b.spiritual ? <Pentagram className="inline h-4 w-4 text-brand" aria-label="sim" /> : '—'}</td>
                     <td className="tabular-nums">
                       {done} {done === 1 ? 'vez' : 'vezes'}
                     </td>

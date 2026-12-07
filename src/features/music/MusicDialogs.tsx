@@ -11,6 +11,7 @@ import { embedUrl } from './embed'
 import { FREQ_CATEGORIES, FREQUENCIES, validFrequency, type FreqCategory, type Frequency } from './frequencies'
 import { useMusic } from './store'
 import { useAlbums, useCustomSounds, useFreqPrefs, useTracks, type CustomSound } from './useMusicData'
+import { matchesItem } from '@/lib/search'
 
 export const MOOD_SUGGESTIONS = ['calma', 'estudo', 'foco', 'dormir', 'chuva', 'ritual', 'meditação', 'feliz', 'nostalgia', 'romântica', 'treino', 'limpeza da casa', 'viagem', 'festa', 'triste', 'noite']
 
@@ -408,8 +409,7 @@ function PlaylistForm({ playlist, onDone }: { playlist: MusicLink | null; onDone
 function TrackPicker({ chosen, onToggle, onClose }: { chosen: string[]; onToggle: (id: string) => void; onClose: () => void }) {
   const tracks = useTracks()
   const [q, setQ] = useState('')
-  const words = q.trim().toLowerCase()
-  const shown = tracks.filter((t) => !words || [t.title, t.artist ?? ''].join(' ').toLowerCase().includes(words))
+  const shown = tracks.filter((t) => matchesItem(t, q))
   return (
     <div className="flex flex-col gap-2 rounded-xl border border-[color:var(--v-line)] p-2">
       <label className="inspo-search">

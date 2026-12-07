@@ -4,6 +4,7 @@ import type { Task, TaskArea } from '@/domain/entities'
 import { isOpen } from '@/domain/hooks'
 import type { PillarKey } from '@/domain/pillars'
 import { addDaysISO, toISODateInTZ, weekdayOfISO } from '@/lib/format'
+import { matchesItem } from '@/lib/search'
 
 /** Itens da Caixa de entrada = tarefas abertas com área "inbox". */
 export const isInboxItem = (t: Task) => t.area === 'inbox' && isOpen(t)
@@ -26,19 +27,15 @@ export const capturedOn = (t: Pick<Task, 'createdAt'>) => toISODateInTZ(new Date
 
 export const isStale = (t: Pick<Task, 'createdAt'>, today: string) => capturedOn(t) < addDaysISO(today, -STALE_DAYS)
 
-/** Remove acentos e caixa para a busca. */
-const fold = (s: string) => s.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase()
-
 export function filterInbox(items: Task[], filter: InboxFilter, search: string, today: string): Task[] {
   const weekStart = addDaysISO(today, -weekdayOfISO(today))
-  const q = fold(search.trim())
   return items
     .filter((t) => {
       const day = capturedOn(t)
       if (filter === 'hoje' && day !== today) return false
       if (filter === 'semana' && day < weekStart) return false
       if (filter === 'parados' && !isStale(t, today)) return false
-      if (q && !fold(`${t.title}\n${t.notes ?? ''}`).includes(q)) return false
+      if (!matchesItem(t, search)) return false
       return true
     })
     .sort((a, b) => b.createdAt.localeCompare(a.createdAt))

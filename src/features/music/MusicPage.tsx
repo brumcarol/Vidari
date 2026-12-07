@@ -15,6 +15,7 @@ import { useMusic, type PlayRef } from './store'
 import { useAlbums, useMusicLinks, useTracks } from './useMusicData'
 import { useOpenItem } from '../item/useOpenItem'
 import type { AlbumReview } from '../item/MusicItemPages'
+import { matchesItem } from '@/lib/search'
 
 export const MUSIC_TABS = [
   { key: 'musicas', label: 'Músicas' },
@@ -248,14 +249,13 @@ function useFilters<T extends MusicTrack | MusicAlbum>(xs: T[]) {
   const [q, setQ] = useState('')
   const gid = genreFilterId(genre)
   const fam = gid ? familyIds(genres, gid) : null
-  const words = q.trim().toLowerCase()
   const shown = xs.filter(
     (x) =>
       (!fav || x.favorite) &&
       (!fam || x.genreIds.some((id) => fam.has(id))) &&
       (!artist || x.artist?.trim() === artist) &&
       (!mood || x.moods.includes(mood)) &&
-      (!words || [x.title, x.artist ?? '', x.notes ?? '', ...x.moods].join(' ').toLowerCase().includes(words)),
+      matchesItem(x, q),
   )
   const artists = [...new Set(xs.map((x) => x.artist?.trim()).filter((a): a is string => !!a))].sort((a, b) => a.localeCompare(b, 'pt-BR'))
   const moods = [...new Set(xs.flatMap((x) => x.moods))].sort((a, b) => a.localeCompare(b, 'pt-BR'))

@@ -75,9 +75,13 @@ export function FranchisePage({ franchise, onBack, onOpen }: { franchise: Franch
             ) : (
               <Panel title="Review da franquia inteira">
                 <p className="item-empty">Cada filme tem a sua review; aqui vai a review da série de filmes inteira (qual é o melhor, o pior, o que achou da história toda).</p>
-                <Button size="sm" className="mt-2 self-start" onClick={write}>
-                  Escrever a review geral
-                </Button>
+                {done === films.length && films.length > 0 ? (
+                  <Button size="sm" className="mt-2 self-start" onClick={write}>
+                    Escrever a review geral
+                  </Button>
+                ) : (
+                  <p className="m-0 mt-2 text-xs text-muted">A review geral abre quando você terminar todos os filmes da franquia.</p>
+                )}
               </Panel>
             )}
           </>

@@ -3,7 +3,7 @@ import { ChevronLeft, ChevronRight } from 'lucide-react'
 import type { Habit, HabitFrequency, HabitLog } from '@/domain/entities'
 import { deltaLabel, PERIOD_UNITS, periodLabel, PREVIOUS_LABEL, rangeOf, shiftPeriod, THIS_LABEL, type PeriodRange, type PeriodUnit } from '@/domain/habit-periods'
 import { completion, doneDates, frequencyOf, streakOf, weekStartOf } from '@/domain/habits'
-import { addDaysISO, dayMonth } from '@/lib/format'
+import { addDaysISO, dayMonth, localDayOf } from '@/lib/format'
 import { PILLAR_KEYS, PILLARS, type PillarKey } from '@/domain/pillars'
 import { cn } from '@/lib/cn'
 import { pillarStyle } from '../calendar/shared'
@@ -46,7 +46,7 @@ export function ProgressView({ habits, logs, today }: { habits: Habit[]; logs: H
       new Map(
         list.map((h) => {
           // não conta dias antes de o hábito existir
-          const created = h.createdAt?.slice(0, 10)
+          const created = (h.createdAt ? localDayOf(h.createdAt) : undefined)
           const start = created && created > r.from ? created : r.from
           const c = completion(h, doneDates(logs, h.id), start, r.to, today)
           return [h.id, { ...c, pct: pct(c.done, c.expected) }]
@@ -75,7 +75,7 @@ export function ProgressView({ habits, logs, today }: { habits: Habit[]; logs: H
       let e = 0
       const byPillar = new Map<PillarKey | null, number>()
       for (const h of list) {
-        const start = h.createdAt?.slice(0, 10) ?? ws
+        const start = (h.createdAt ? localDayOf(h.createdAt) : undefined) ?? ws
         if (start > we) continue
         const c = completion(h, doneDates(logs, h.id), start > ws ? start : ws, we, today)
         d += c.done

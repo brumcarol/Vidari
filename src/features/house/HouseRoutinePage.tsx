@@ -18,6 +18,7 @@ import { capitalize, longDayFmt, monthFmt, noon, WEEKDAY_NAMES } from '../calend
 import { useOpenItem } from '../item/useOpenItem'
 import { HouseCheckItem, roomColor } from './HouseItem'
 import { useHouse, type House } from './useHouse'
+import { matchesItem } from '@/lib/search'
 
 const IDS = ['day', 'week', 'month', 'chain', 'list'] as const
 type RView = (typeof IDS)[number] | AnyView
@@ -328,8 +329,7 @@ function AddFromCatalog({ house, open, onOpenChange, onOpenTask }: { house: Hous
   const [query, setQuery] = useState('')
   const [picked, setPicked] = useState<string[]>([])
   const available = house.tasks.filter((t) => !house.inRoutine(t))
-  const q = query.trim().toLowerCase()
-  const shown = q ? available.filter((t) => t.title.toLowerCase().includes(q)) : available
+  const shown = available.filter((t) => matchesItem(t, query))
   const close = (o: boolean) => {
     if (!o) {
       setPicked([])

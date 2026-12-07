@@ -2,6 +2,7 @@ import { useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'r
 import * as Popover from '@radix-ui/react-popover'
 import { ArrowDownUp, ChevronDown, Columns3, Filter, LayoutList, Plus, Search, X, type LucideIcon } from 'lucide-react'
 import { cn } from '@/lib/cn'
+import { matchesQuery } from '@/lib/search'
 
 /** Uma coluna da tabela. Só `key`, `label` e `cell` são obrigatórios; o resto liga ordenar, agrupar, filtrar e a conta do rodapé. */
 export interface NCol<T> {
@@ -31,8 +32,6 @@ export interface NotionSettings {
   hidden?: string[]
   shown?: string[]
 }
-
-const fold = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase()
 
 /**
  * Tabela no jeito Notion: linhas finas, ordenar, agrupar, filtrar, mostrar e esconder colunas, busca,
@@ -92,8 +91,8 @@ export function NotionTable<T>({
   const activeFilters = Object.values(filters).filter((v) => v.length).length
 
   const shownRows = useMemo(() => {
-    const needle = fold(q.trim())
-    let list = rows.filter((r) => (!needle || fold(searchText(r)).includes(needle)) && columns.every((c) => !c.filter || !filters[c.key]?.length || filters[c.key]!.includes(c.filter(r).key)))
+    const needle = q.trim()
+    let list = rows.filter((r) => (!needle || matchesQuery(searchText(r), needle)) && columns.every((c) => !c.filter || !filters[c.key]?.length || filters[c.key]!.includes(c.filter(r).key)))
     if (sortCol) {
       const dir = s.sort!.dir
       list = list

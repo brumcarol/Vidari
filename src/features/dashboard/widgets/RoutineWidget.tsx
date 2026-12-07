@@ -1,3 +1,4 @@
+import { Pentagram } from '@/design-system/icons/ornaments'
 import { useMemo, useState } from 'react'
 import { Check } from 'lucide-react'
 import { Card, Checkbox, EmptyState, Segmented } from '@/design-system/components'
@@ -152,8 +153,8 @@ export function RoutineWidget() {
       tools={
         <div className="filter-seg flex flex-wrap items-center gap-1.5">
           <Segmented<Period> label="Período da rotina" value={period} onChange={setPeriod} options={PERIODS} />
-          <button type="button" className="chip" aria-pressed={filter === 'espiritual'} onClick={() => setFilter(filter === 'espiritual' ? 'todas' : 'espiritual')}>
-            ✦ Espiritual
+          <button type="button" className="chip chip-icon" aria-pressed={filter === 'espiritual'} aria-label="Espiritual" title="Espiritual" onClick={() => setFilter(filter === 'espiritual' ? 'todas' : 'espiritual')}>
+            <Pentagram className="h-4 w-4" />
           </button>
         </div>
       }

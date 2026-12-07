@@ -9,6 +9,7 @@ import { PageHeader } from '../common/PageHeader'
 import { StatStrip } from '../common/StatStrip'
 import { priceLabel, WishDialog } from '../house/WishDialog'
 import { WishItemDialog } from './WishItemDialog'
+import { matchesItem } from '@/lib/search'
 
 const EMPTY: never[] = []
 type Area = 'tudo' | 'casa' | 'hobby' | 'outro'
@@ -32,8 +33,7 @@ export function WishlistPage() {
   const [openId, setOpenId] = useState<string | null>(null)
   const [creating, setCreating] = useState(false)
 
-  const words = search.trim().toLowerCase()
-  const shown = items.filter((w) => (status === 'tudo' || w.status === status) && (!words || [w.title, w.store ?? '', w.notes ?? ''].join(' ').toLowerCase().includes(words)))
+  const shown = items.filter((w) => (status === 'tudo' || w.status === status) && matchesItem(w, search))
   const groups = wishGroups(shown, hobbies).filter((g) => area === 'tudo' || g.kind === area)
   const n = (s: WishStatus) => items.filter((w) => w.status === s).length
   const toBuy = items.filter((w) => w.status !== 'comprado').reduce((s, w) => s + (w.price ?? 0), 0)

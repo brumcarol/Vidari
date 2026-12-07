@@ -373,7 +373,7 @@ export function PlacePage({ id, tab: initialTab }: { id: string; tab?: string })
                 )}
               </>
             )}
-            {tab === 'avaliacao' && <ReviewView type="lugar" review={review} heading="Avaliação do lugar" empty="Depois de ir, conte como foi: o que gostou, como se sentiu, se voltaria. Você pode pular qualquer pergunta." onWrite={() => write()} />}
+            {tab === 'avaliacao' && <ReviewView type="lugar" review={review} heading="Avaliação do lugar" empty="Depois de ir, conte como foi: o que gostou, como se sentiu, se voltaria. Você pode pular qualquer pergunta." onWrite={() => write()} notYet={s.status !== 'visitado' && 'A avaliação abre depois que você for: toque em “Fui!” e ela aparece aqui.'} />}
             {tab === 'fotos' && (
               <div className="item-photos">
                 {photos.map((ph) => (

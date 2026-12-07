@@ -140,6 +140,7 @@ function ReviewTab({ title, onWrite }: { title: Title; onWrite: () => void }) {
       heading={`Review ${title.kind === 'serie' ? 'da série' : 'do filme'}`}
       empty="Quando terminar, escreva com as perguntinhas guiadas: o que achou, como se sentiu, cena favorita, notas por aspecto e mais. Você pode pular qualquer pergunta."
       onWrite={onWrite}
+      notYet={title.status !== 'finalizado' && `A avaliação abre quando você terminar ${title.kind === 'serie' ? 'a série' : 'o filme'}: marque como ${title.kind === 'serie' ? 'Finalizada' : 'Finalizado'} e ela aparece aqui.`}
     />
   )
 }
@@ -181,9 +182,9 @@ function SeasonsTab({ title, patch, today, onWrite }: { title: Title; patch: (p:
               </span>
               <span className="ml-auto flex items-center gap-2">
                 <Stars value={sr?.rating} />
-                <Button size="sm" variant="ghost" onClick={() => onWrite({ ref: { targetType: 'temporada', targetId: title.id, season: s.number }, label: `${title.title} · Temporada ${s.number}`, kindLabel: 'Temporada', finishedOn: s.episodes.map((e) => e.watchedOn ?? '').sort().pop() || null })}>
+                {(sr || seasonDone(s)) && <Button size="sm" variant="ghost" onClick={() => onWrite({ ref: { targetType: 'temporada', targetId: title.id, season: s.number }, label: `${title.title} · Temporada ${s.number}`, kindLabel: 'Temporada', finishedOn: s.episodes.map((e) => e.watchedOn ?? '').sort().pop() || null })}>
                   {sr ? (sr.status === 'feita' ? 'Review da temporada' : 'Continuar review') : 'Avaliar a temporada'}
-                </Button>
+                </Button>}
               </span>
             </div>
             {isOpen && (
@@ -211,9 +212,9 @@ function SeasonsTab({ title, patch, today, onWrite }: { title: Title; patch: (p:
                         )}
                         {isNext && <span className="text-xs font-semibold text-brand">próximo</span>}
                         <Stars value={er?.rating} />
-                        <button type="button" className="ep-rate" aria-label={`Avaliar ${lbl}`} onClick={() => onWrite({ ref: { targetType: 'episodio', targetId: title.id, season: s.number, episode: e.number }, label: `${title.title} · ${lbl}`, kindLabel: 'Episódio', finishedOn: e.watchedOn ?? null })}>
+                        {(er || e.watched) && <button type="button" className="ep-rate" aria-label={`Avaliar ${lbl}`} onClick={() => onWrite({ ref: { targetType: 'episodio', targetId: title.id, season: s.number, episode: e.number }, label: `${title.title} · ${lbl}`, kindLabel: 'Episódio', finishedOn: e.watchedOn ?? null })}>
                           {er ? 'nota ✎' : 'avaliar'}
-                        </button>
+                        </button>}
                       </li>
                     )
                   })}

@@ -1,5 +1,6 @@
 import { INSPIRATION_NETWORKS, type Inspiration, type InspirationLinks } from './entities'
 import { PILLAR_KEYS, PILLARS, type PillarKey } from './pillars'
+import { matchesItem } from '@/lib/search'
 
 /** Grupo da categoria: um pilar, a Casa, ou "Outros". */
 export type InspirationGroup = PillarKey | 'casa' | 'outros'
@@ -19,10 +20,8 @@ export function linkCount(l: InspirationLinks | null | undefined) {
 }
 
 /** Busca no nome e na descrição, sem acento. Uma categoria aparece se ela ou uma subcategoria bate. */
-const fold = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase()
 export function matches(i: Inspiration, q: string) {
-  const t = fold(q.trim())
-  return !t || fold(`${i.name} ${i.description ?? ''}`).includes(t)
+  return matchesItem(i, q)
 }
 
 /** Link que dá para abrir: só http(s). */

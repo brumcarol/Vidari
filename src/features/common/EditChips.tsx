@@ -1,3 +1,4 @@
+import { Pentagram } from '@/design-system/icons/ornaments'
 import { createContext, useContext, useState, type ReactNode } from 'react'
 import * as Popover from '@radix-ui/react-popover'
 import { Check } from 'lucide-react'
@@ -27,7 +28,7 @@ export function PickChip<T extends string | number | boolean | null>({ label, di
   return (
     <Popover.Root open={open} onOpenChange={setOpen}>
       <Popover.Trigger asChild>
-        <button type="button" className={cn('edit-chip', className)} style={style} aria-label={`${label}: ${typeof display === 'string' ? display : ''}. Trocar`} onClick={(e) => e.stopPropagation()}>
+        <button type="button" className={cn('edit-chip', className)} style={style} aria-label={`${label}: ${typeof display === 'string' ? display : String(value === true ? 'sim' : value ?? '')}. Trocar`} onClick={(e) => e.stopPropagation()}>
           {display}
         </button>
       </Popover.Trigger>
@@ -274,7 +275,10 @@ export function RoutineChips({ block }: { block: RoutineBlock }) {
       )}
       <PickChip
         label="Espiritual"
-        display={block.spiritual ? '✦ espiritual' : 'não espiritual'}
+        display={block.spiritual ? <>
+            <Pentagram className="h-3.5 w-3.5" />
+            <span className="sr-only">espiritual</span>
+          </> : 'não espiritual'}
         className={cn(!block.spiritual && 'is-empty')}
         value={block.spiritual}
         options={[

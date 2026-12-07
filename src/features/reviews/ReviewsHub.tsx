@@ -11,6 +11,7 @@ import { reviewLabel, toWrite } from '@/domain/watch'
 import { addDaysISO, dayMonth, todayISO } from '@/lib/format'
 import { FilterSelect, Poster, Stars, GenreFilter, genreFilterId, NO_GENRE, type GenreFilterValue } from '../watch/parts'
 import { ReviewWriter, type WriterTarget } from '../watch/ReviewWriter'
+import { deepText, matchesQuery } from '@/lib/search'
 
 /** Os tipos de avaliação que uma página de Avaliações mostra. */
 export type HubKind = 'filme' | 'serie' | 'livro' | 'lugar'
@@ -121,17 +122,17 @@ export function ReviewsHub({ scope, emptyPending }: { scope: HubKind[]; emptyPen
       const k = KIND_OF[r.targetType]
       const date = r.finishedOn ?? r.updatedAt.slice(0, 10)
       const base = { review: r, kind: k, date, draft: false, key: r.id }
-      const words = [...Object.values(r.answers), ...Object.keys(r.answers), ...r.feelings, ...(r.links ?? []).map((l) => l.label)]
+      const words = [deepText(r), ...Object.keys(r.answers)]
       if (k === 'livro') {
         const b = bookOf(r.targetId)
         const label = b?.title ?? 'Livro excluído'
-        return { ...base, label, sub: b?.author ? `livro · ${b.author}` : 'livro', poster: b?.cover, genreIds: b?.genreIds ?? [], words: [label, b?.author ?? '', ...words].join(' ').toLowerCase(), target: { ref: { targetType: 'livro', targetId: r.targetId }, label, kindLabel: 'Livro', poster: b?.cover, finishedOn: b?.finishedOn ?? r.finishedOn ?? null, ratingBookId: b?.id ?? null } }
+        return { ...base, label, sub: b?.author ? `livro · ${b.author}` : 'livro', poster: b?.cover, genreIds: b?.genreIds ?? [], words: [label, deepText(b), ...words].join(' '), target: { ref: { targetType: 'livro', targetId: r.targetId }, label, kindLabel: 'Livro', poster: b?.cover, finishedOn: b?.finishedOn ?? r.finishedOn ?? null, ratingBookId: b?.id ?? null } }
       }
       if (k === 'lugar') {
         const p = placeOf(r.targetId)
         const label = p?.name ?? 'Lugar excluído'
         const target: WriterTarget = p ? placeTarget(p, savePlaceRating) : { ref: { targetType: 'lugar', targetId: r.targetId }, label, kindLabel: 'Lugar', finishedOn: r.finishedOn }
-        return { ...base, label, sub: [p?.kind || 'lugar', p?.city].filter(Boolean).join(' · '), poster: p?.photo, genreIds: [], words: [label, p?.city ?? '', ...words].join(' ').toLowerCase(), target }
+        return { ...base, label, sub: [p?.kind || 'lugar', p?.city].filter(Boolean).join(' · '), poster: p?.photo, genreIds: [], words: [label, deepText(p), ...words].join(' '), target }
       }
       const info = reviewLabel(r, titles, franchises)
       const t = titleOf(r)
@@ -143,21 +144,20 @@ export function ReviewsHub({ scope, emptyPending }: { scope: HubKind[]; emptyPen
         sub: info.kind,
         poster,
         genreIds: ts.flatMap((x) => x.genreIds),
-        words: [info.label, ...words].join(' ').toLowerCase(),
+        words: [info.label, ...ts.map((x) => deepText(x)), ...words].join(' '),
         target: { ref: { targetType: r.targetType, targetId: r.targetId, season: r.season ?? null, episode: r.episode ?? null }, label: info.label, kindLabel: info.kind, poster, finishedOn: r.finishedOn, ratingTitleId: r.targetType === 'filme' || r.targetType === 'serie' ? r.targetId : null },
       }
     })
 
   const genre = genreFilterId(genreF)
   const gIds = genre ? familyIds(genres, genre) : null
-  const q = search.trim().toLowerCase()
-  const pendingShown = pending.filter((p) => (!kind || p.kind === kind) && (!q || p.label.toLowerCase().includes(q)))
+  const pendingShown = pending.filter((p) => (!kind || p.kind === kind) && matchesQuery(`${p.label} ${p.sub}`, search))
   const doneShown = done
     .filter((d) => !kind || d.kind === kind)
     .filter((d) => !stars || (d.review.rating ?? 0) >= Number(stars))
     .filter((d) => !year || (d.date ?? '').startsWith(year))
     .filter((d) => !gIds || d.genreIds.some((id) => gIds.has(id)))
-    .filter((d) => !q || d.words.includes(q))
+    .filter((d) => matchesQuery(d.words, search))
     .sort((a, b) => (b.date ?? '').localeCompare(a.date ?? ''))
   const years = [...new Set(done.map((d) => (d.date ?? '').slice(0, 4)).filter(Boolean))].sort().reverse()
   const mediaKinds = scope.filter((k): k is 'filme' | 'serie' | 'livro' => k !== 'lugar')

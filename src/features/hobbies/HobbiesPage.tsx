@@ -19,6 +19,8 @@ import { FilterSelect, Poster } from '../watch/parts'
 import { HobbyDialog } from './HobbyDialog'
 import { HobbyPage } from './HobbyPage'
 import { usePeek } from '../item/peek'
+import { matchesItem } from '@/lib/search'
+import { SearchBox } from '../common/SearchBox'
 
 type Show = 'todos' | HobbyStatus
 const IDS = ['cards', 'table', 'photos'] as const
@@ -45,6 +47,7 @@ export function HobbiesPage() {
   const [show, setShow] = useState<Show>('todos')
   const [category, setCategory] = useState('')
   const [subcat, setSubcat] = useState('')
+  const [find, setFind] = useState('')
   const [creating, setCreating] = useState(false)
   const views = usePageViews('hobbies', 'hobbies', OPTIONS, DEFAULTS)
   const [picked, setPicked] = useState<HView | null>(null)
@@ -66,6 +69,7 @@ export function HobbiesPage() {
       const c = splitCategory(h.category)
       return (!category || c.cat === category) && (!subcat || c.sub === subcat)
     })
+    .filter((h) => matchesItem(h, find))
     .sort((a, b) => ORDER[a.status] - ORDER[b.status] || (b.lastPracticed ?? '').localeCompare(a.lastPracticed ?? '') || b.position - a.position)
   const STATS: { key: Show; n: number; label: string }[] = [
     { key: 'todos', n: c.todos, label: 'Todos' },
@@ -93,9 +97,9 @@ export function HobbiesPage() {
             </Button>
           </div>
         </div>
-        {cats.length > 0 && (
+        {hobbies.length > 0 && (
           <div className="flex flex-wrap items-center gap-2">
-            <FilterSelect label="Categoria" value={category} onChange={(v) => (setCategory(v), setSubcat(''))} options={cats.map((x) => ({ value: x.cat, label: x.cat }))} />
+            {cats.length > 0 && <FilterSelect label="Categoria" value={category} onChange={(v) => (setCategory(v), setSubcat(''))} options={cats.map((x) => ({ value: x.cat, label: x.cat }))} />}
             {subs.length > 0 && (
               <>
                 <span className="text-muted" aria-hidden="true">
@@ -104,6 +108,7 @@ export function HobbiesPage() {
                 <FilterSelect label="Subcategoria" value={subcat} onChange={setSubcat} options={subs.map((x) => ({ value: x, label: x }))} />
               </>
             )}
+            <SearchBox className="ml-auto" label="Buscar em Hobbies" value={find} onChange={setFind} />
           </div>
         )}
 

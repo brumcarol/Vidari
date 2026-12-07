@@ -8,7 +8,16 @@ import { dateWithWeekday } from '@/lib/format'
 const ASPECT_NAMES: Record<string, string> = { historia: 'História', personagens: 'Personagens', visual: 'Visual', trilha: 'Trilha sonora', final: 'Final', escrita: 'Escrita', ritmo: 'Ritmo', ambiente: 'Ambiente', atendimento: 'Atendimento', qualidade: 'Comida ou experiência', preco: 'Preço', localizacao: 'Localização' }
 
 /** A avaliação escrita (ou o convite para escrever), na página do filme, da série ou do livro. */
-export function ReviewView({ type, review: r, heading, empty, onWrite }: { type: ReviewTarget; review: Review | null; heading: string; empty: string; onWrite: () => void }) {
+/** `notYet`: ainda não terminou (não viu, não leu, não foi) — então ainda não dá para começar a avaliação, só aparece o aviso. */
+export function ReviewView({ type, review: r, heading, empty, onWrite, notYet }: { type: ReviewTarget; review: Review | null; heading: string; empty: string; onWrite: () => void; notYet?: string | false }) {
+  if (!r && notYet)
+    return (
+      <section className="card">
+        <EmptyState title="Ainda sem review">
+          <p className="m-0">{notYet}</p>
+        </EmptyState>
+      </section>
+    )
   if (!r)
     return (
       <section className="card">

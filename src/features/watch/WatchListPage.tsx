@@ -21,6 +21,8 @@ import { StatusTag } from './StatusTag'
 import { TitleDialog } from './TitleDialog'
 import { TitlePage } from './TitlePage'
 import { usePeek } from '../item/peek'
+import { matchesItem } from '@/lib/search'
+import { SearchBox } from '../common/SearchBox'
 
 type Show = 'todos' | 'quero' | 'assistindo' | 'finalizado'
 const IDS = ['posters', 'table', 'kanban', 'gallery'] as const
@@ -52,6 +54,7 @@ export function WatchListPage({ kind }: { kind: TitleKind }) {
   const [genreF, setGenreF] = useState<GenreFilterValue>(NO_GENRE)
   const genre = genreFilterId(genreF)
   const [platform, setPlatform] = useState('')
+  const [find, setFind] = useState('')
   const [creating, setCreating] = useState(false)
   const views = usePageViews(pageKey, 'titles', OPTIONS, DEFAULTS)
   const [picked, setPicked] = useState<WView | null>(null)
@@ -77,6 +80,7 @@ export function WatchListPage({ kind }: { kind: TitleKind }) {
     .filter((t) => show === 'todos' || t.status === show)
     .filter((t) => !gIds || t.genreIds.some((id) => gIds.has(id)))
     .filter((t) => !platform || t.platform?.trim() === platform)
+    .filter((t) => matchesItem(t, find, ...genres.filter((g) => t.genreIds.includes(g.id)).map((g) => g.name), franchises.find((f) => f.id === t.franchiseId)?.name))
     .sort((a, b) => STATUS_ORDER[a.status] - STATUS_ORDER[b.status] || (b.finishedOn ?? '').localeCompare(a.finishedOn ?? '') || b.position - a.position)
   const STATS: { key: Show; n: number; label: string }[] = [
     { key: 'todos', n: counts.todos, label: 'Todos os títulos' },
@@ -117,6 +121,7 @@ export function WatchListPage({ kind }: { kind: TitleKind }) {
                 ))}
               </div>
             )}
+            <SearchBox className="ml-auto" label={`Buscar em ${L.many}`} value={find} onChange={setFind} />
           </div>
         )}
 

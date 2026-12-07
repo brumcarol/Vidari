@@ -1,4 +1,4 @@
-import { addDaysISO, weekdayOfISO } from '@/lib/format'
+import { addDaysISO, localDayOf, weekdayOfISO } from '@/lib/format'
 import type { Habit, HabitFrequency, HabitLog } from './entities'
 import { WEEKDAY_SHORT } from './tasks'
 
@@ -100,7 +100,7 @@ export function streakOf(h: Habit, done: Set<string>, today: string): { value: n
   ref = prev(ref)
   for (let i = 0; i < 120; i++, ref = prev(ref)) {
     const p = periodOf(h, ref)
-    if (h.createdAt && p.to < h.createdAt.slice(0, 10)) break
+    if (h.createdAt && p.to < localDayOf(h.createdAt)) break
     if (countDone(done, p.from, p.to) < target) break
     n++
   }

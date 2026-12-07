@@ -19,6 +19,8 @@ import { FilterSelect, Poster, Stars, GenreFilter, genreFilterId, NO_GENRE, type
 import { BookDialog } from './BookDialog'
 import { BookPage } from './BookPage'
 import { usePeek } from '../item/peek'
+import { matchesItem } from '@/lib/search'
+import { SearchBox } from '../common/SearchBox'
 
 type Show = 'todos' | 'quero' | 'lendo' | 'lido'
 const IDS = ['covers', 'table', 'list', 'kanban', 'byyear'] as const
@@ -60,6 +62,7 @@ export function BooksPage() {
   const [genreF, setGenreF] = useState<GenreFilterValue>(NO_GENRE)
   const genre = genreFilterId(genreF)
   const [media, setMedia] = useState('')
+  const [find, setFind] = useState('')
   const [creating, setCreating] = useState(false)
   const views = usePageViews('biblioteca-livros', 'books', OPTIONS, DEFAULTS)
   const [picked, setPicked] = useState<BView | null>(null)
@@ -81,6 +84,7 @@ export function BooksPage() {
     .filter((b) => show === 'todos' || b.status === show)
     .filter((b) => !gIds || b.genreIds.some((id) => gIds.has(id)))
     .filter((b) => !media || b.bookFormat === media)
+    .filter((b) => matchesItem(b, find, ...genres.filter((g) => b.genreIds.includes(g.id)).map((g) => g.name)))
     .sort((a, b) => STATUS_ORDER[a.status] - STATUS_ORDER[b.status] || (b.finishedOn ?? '').localeCompare(a.finishedOn ?? '') || b.position - a.position)
   const STATS: { key: Show; n: number; label: string }[] = [
     { key: 'todos', n: counts.todos, label: 'Todos os livros' },
@@ -112,6 +116,7 @@ export function BooksPage() {
             <GenreFilter genres={genres} kind={'livro'} value={genreF} onChange={setGenreF} />
             <FilterSelect label="Tipo" value={media} onChange={setMedia} options={BOOK_MEDIA.map((m) => ({ value: m, label: BOOK_MEDIA_LABELS[m] }))} />
             {view === 'table' && <ColumnsMenu cols={cols} onChange={(c) => views.setOptions('table', { cols: c })} />}
+            <SearchBox className="ml-auto" label="Buscar em Livros" value={find} onChange={setFind} />
           </div>
         )}
 

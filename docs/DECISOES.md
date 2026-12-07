@@ -339,5 +339,12 @@ Escolhas dela em 06/12 nas prévias da Parte 1.
 - Desempenho: `useCollection` usa `watchCollection` (`src/data/hooks.ts`), com uma escuta por coleção contada por quem usa. Ela fecha 5 s depois do último uso, junta as mudanças em 300 ms e `stopWatchingAll()` roda ao sair da conta. A fila de gravação é lida com `useShallow`, só as operações da coleção. Teste: `src/data/live.test.tsx`.
 - E2 (Mapa): ela pediu para tirar a visão Mapa. E3 e E4 esperam os exemplos de cada visão.
 
+## D83 — Busca em tudo e avaliação só ao terminar
+- `src/lib/search.ts`: `fold` (sem acento), `deepText` (todo o texto de um objeto, até em listas e respostas; pula ids, `*Id(s)`, campos de sistema, cor, ícone e fotos `data:`), `matchesQuery` (cada palavra precisa aparecer) e `matchesItem(item, busca, ...extras)`. As buscas antigas usam ele; a caixa é `SearchBox` (`src/features/common/SearchBox.tsx`, mesmo visual `inspo-search`).
+- `ReviewView` ganhou `notYet`: sem avaliação e sem terminar, mostra só o aviso. Já começada, continua aberta sempre.
+- `DrawButton` usa o dadinho por padrão (o nome acessível continua “Sortear”).
+- Pentagrama no lugar de “Espiritual” na rotina; o nome acessível continua “Espiritual”.
+- `localDayOf(stamp)` (`src/lib/format.ts`): o dia de um `createdAt` em UTC no fuso do app. Usado na Evolução e nas sequências dos hábitos.
+
 ## Pedidos anotados para depois
 - Espiritualidade: escolher uma cor para cada fase da Lua (nova, crescente, cheia, minguante), usada no Calendário e no mini calendário do Dashboard.

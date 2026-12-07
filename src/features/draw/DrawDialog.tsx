@@ -31,8 +31,8 @@ const PATH: Record<DrawTarget, { to: string; key: 't' | 'b' | 'h' }> = {
 }
 const reduced = () => typeof window !== 'undefined' && !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
 
-/** Botão "✦ Sortear": pequeno dentro de Filmes, Séries, Livros e Hobbies (já com o tipo), ou na página principal (Geral). */
-export function DrawButton({ kind = 'geral', size = 'sm', variant = 'ghost', dice = false }: { kind?: DrawKind; size?: 'sm'; variant?: 'ghost' | 'secondary'; /** só um dadinho, sem texto */ dice?: boolean }) {
+/** O dadinho de sortear: em Filmes, Séries, Livros e Hobbies (já com o tipo) e na página principal (Geral). `dice={false}` volta ao botão com texto. */
+export function DrawButton({ kind = 'geral', size = 'sm', variant = 'ghost', dice = true }: { kind?: DrawKind; size?: 'sm'; variant?: 'ghost' | 'secondary'; /** só um dadinho, sem texto */ dice?: boolean }) {
   const [open, setOpen] = useState(false)
   return (
     <>

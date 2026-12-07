@@ -91,6 +91,7 @@ export function BookPage({ book, onBack }: { book: Book; onBack: () => void }) {
                 heading="Review do livro"
                 empty="Quando terminar, escreva com as perguntinhas guiadas: o que achou, como se sentiu, personagens, trecho favorito, notas por aspecto e mais. Você pode pular qualquer pergunta."
                 onWrite={write}
+                notYet={book.status !== 'lido' && 'A avaliação abre quando você terminar o livro: marque como Lido e ela aparece aqui.'}
               />
             )}
             {tab === 'diario' && <JournalTab book={book} patch={patch} />}

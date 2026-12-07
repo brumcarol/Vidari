@@ -127,7 +127,7 @@ test('etiquetas editam ali mesmo: rotina no Calendário e hábito na diária', a
   const row = page.locator('.day-list-item', { hasText: 'Estudos (exemplo)' })
   await row.getByRole('button', { name: /^Espiritual:/ }).click()
   await page.getByRole('menuitemradio', { name: 'Sim, é espiritual' }).click()
-  await expect(row.getByRole('button', { name: /^Espiritual: ✦ espiritual/ })).toBeVisible()
+  await expect(row.getByRole('button', { name: /^Espiritual: sim/ })).toBeVisible()
 
   await page.goto('/habitos')
   const leitura = page.locator('.hd-card', { hasText: 'Leitura (exemplo)' })

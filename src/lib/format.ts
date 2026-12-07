@@ -37,6 +37,9 @@ export function toISODateInTZ(d: Date): string {
   return parts // en-CA já gera AAAA-MM-DD
 }
 
+/** O dia (no fuso do app) de um carimbo de hora salvo em UTC, como createdAt. */
+export const localDayOf = (stamp: string) => (stamp.length <= 10 ? stamp : toISODateInTZ(new Date(stamp)))
+
 /** Soma dias a uma data ISO (AAAA-MM-DD) sem depender de fuso. */
 export function addDaysISO(iso: string, days: number): string {
   const [y, m, d] = iso.split('-').map(Number) as [number, number, number]

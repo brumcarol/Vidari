@@ -43,10 +43,10 @@ test('indicadores vêm dos dados reais e atualizam ao concluir', async ({ page }
 test('filtros da rotina e das pendências', async ({ page }) => {
   await withDemo(page)
   const routine = page.locator('section.card', { has: page.getByRole('heading', { name: /^Rotina/ }) })
-  await routine.getByRole('button', { name: '✦ Espiritual' }).click()
+  await routine.getByRole('button', { name: 'Espiritual', exact: true }).click()
   await expect(routine.getByText('Momento espiritual (exemplo)')).toBeVisible()
   await expect(routine.getByText('Estudos (exemplo)')).toHaveCount(0)
-  await routine.getByRole('button', { name: '✦ Espiritual' }).click()
+  await routine.getByRole('button', { name: 'Espiritual', exact: true }).click()
   await expect(routine.getByText('Estudos (exemplo)')).toBeVisible()
 
   const pend = page.locator('section.card', { has: page.getByRole('heading', { name: 'Pendências' }) })

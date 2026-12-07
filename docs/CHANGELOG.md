@@ -387,3 +387,12 @@ Prévia aprovada: https://claude.ai/artifact/AFiKys3f7mXatiYcrmUHpQ (com os ajus
 - Música abre em Músicas (D2 = 2). Nova aba Avaliações, com os álbuns avaliados (nota e frase) e os que faltam escrever. Capas dos álbuns maiores.
 - Sons: cada som num cartão com o símbolo. Tocando, o cartão ganha borda e o volume dele. Os grupos continuam em pílulas.
 - Travamento: cada parte da tela abria a sua própria conexão ao vivo com o banco, às vezes centenas numa página. Agora há uma conexão só por tipo de dado, e mudanças que chegam juntas viram um recarregamento só. Cada parte da tela só se redesenha quando muda o dado dela.
+
+## Pedidos diretos: dadinho, pentagrama, busca em tudo, avaliação ao terminar ✔
+- O botão de sortear virou o dadinho em todas as páginas.
+- Rotina (bloco da página principal, etiquetas e tabela): a palavra “Espiritual” virou o símbolo do pentagrama.
+- Busca: acha qualquer coisa escrita (título, notas, direção, elenco, personagens, endereço, cidade, loja, respostas das avaliações, nome do gênero e da franquia), sem acento e com várias palavras em qualquer ordem. Vale em Pendências, Caixa de entrada, Inspirações, Wishlist, Música, Rotina da casa e Avaliações.
+- Busca nova em Filmes, Séries, Livros, Hobbies e Explorar.
+- Avaliar só quando terminar: filme e série “Finalizado”, livro “Lido”, lugar visitado, temporada com todos os episódios vistos, episódio visto e franquia com todos os filmes vistos. Antes disso, a aba da avaliação explica o que falta. As avaliações já começadas continuam abertas.
+- Correção: hábito criado à noite (depois das 21h) contava como criado no dia seguinte na Evolução.
+

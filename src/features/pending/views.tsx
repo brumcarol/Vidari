@@ -13,6 +13,7 @@ import { addDaysISO, dayMonth, weekdayOfISO, dateWithWeekday } from '@/lib/forma
 import { cn } from '@/lib/cn'
 import { capitalize, monthFmt, noon, pillarStyle } from '../calendar/shared'
 import { TaskChips } from '../common/EditChips'
+import { deepText } from '@/lib/search'
 
 /** O que todas as visualizações recebem. */
 export interface PendingViewProps {
@@ -340,7 +341,7 @@ export function TableView({ groups, today, onToggle, onOpen, onPatch, onQuickNew
         rowStyle={(e) => pillarStyle(e.task.pillar)}
         rowClass={(e) => e.done && 'is-done'}
         lead={(e) => <Checkbox checked={e.done} onChange={(v) => onToggle(e.task, e.date ?? today, v)} label={`Concluir: ${e.task.title}`} />}
-        searchText={(e) => `${e.task.title} ${e.task.notes ?? ''}`}
+        searchText={(e) => deepText(e.task)}
         countLabel={(n) => (n === 1 ? '1 pendência' : `${n} pendências`)}
         defaults={{ group: 'when' }}
         stored={(options.nt as NotionSettings | undefined) ?? undefined}

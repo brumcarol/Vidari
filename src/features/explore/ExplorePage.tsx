@@ -20,6 +20,8 @@ import { placeTarget } from '../reviews/ReviewsHub'
 import { ReviewWriter, type WriterTarget } from '../watch/ReviewWriter'
 import { shortDate, visitLabel } from './visit'
 import { useOpenItem } from '../item/useOpenItem'
+import { matchesItem } from '@/lib/search'
+import { SearchBox } from '../common/SearchBox'
 
 type Show = 'quero' | 'planejado' | 'visitado' | 'todos'
 const IDS = ['cards', 'table', 'gallery', 'moodboard', 'list'] as const
@@ -49,6 +51,7 @@ export function ExplorePage() {
   const [picked, setPicked] = useState<EView | null>(null)
   const view: EView = picked && views.enabled.includes(picked) ? picked : (views.enabled[0] ?? 'cards')
   const [kind, setKind] = useState<string | null>(null)
+  const [find, setFind] = useState('')
   const [openId, setOpenId] = useState<string | null>(null)
   const [creating, setCreating] = useState(false)
   const [visitId, setVisitId] = useState<string | null>(null)
@@ -72,6 +75,7 @@ export function ExplorePage() {
   const shown = rows
     .filter(({ s }) => show === 'todos' || (show === 'quero' ? s.status !== 'visitado' : s.status === show))
     .filter(({ p }) => !kind || p.kind?.trim() === kind)
+    .filter(({ p }) => matchesItem(p, find))
     .sort((a, b) => (a.s.visit?.date ?? '9').localeCompare(b.s.visit?.date ?? '9') || (b.p.visitedOn ?? '').localeCompare(a.p.visitedOn ?? '') || a.p.position - b.p.position)
   const open = rows.find((r) => r.p.id === openId) ?? null
   const visiting = rows.find((r) => r.p.id === visitId) ?? null
@@ -109,7 +113,12 @@ export function ExplorePage() {
             </Button>
           </div>
         </div>
-        {kinds.length > 1 && <ChipRow label="Tipo" values={kinds} value={kind} onChange={setKind} />}
+        {places.length > 0 && (
+          <div className="flex flex-wrap items-center gap-3">
+            {kinds.length > 1 && <ChipRow label="Tipo" values={kinds} value={kind} onChange={setKind} />}
+            <SearchBox className="ml-auto" label="Buscar em Explorar" value={find} onChange={setFind} />
+          </div>
+        )}
 
         {!isOwn(view) ? (
           <>
