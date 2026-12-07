@@ -2833,3 +2833,6 @@ body.is-dragging, body.is-dragging * { cursor: grabbing !important; user-select:
 /* Rolagem mais leve (07/12/2026): animações em camada própria, sem refazer a página inteira a cada quadro */
 .music-disc, .music-eq, .shelf-flame, .shelf-glow { will-change: transform, opacity; }
 .speed-badge { position: fixed; z-index: 80; top: max(.6rem, env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); padding: .35rem .9rem; border-radius: 999px; background: var(--v-brand); color: #fff; font-size: .8125rem; font-weight: 600; pointer-events: none; box-shadow: 0 6px 18px -8px var(--v-brand); }
+/* Faixa no fim de cada bloco (07/12/2026): mesmo com mais coisas para rolar, a borda de baixo fica sempre à mostra */
+.dash-grid > .dash-cell > .card::after { content: ''; display: block; flex: none; position: sticky; z-index: 2; bottom: calc(-1.4rem * var(--v-density)); height: calc(1.4rem * var(--v-density)); margin: auto calc(-1rem * var(--v-density)) calc(-1.4rem * var(--v-density)); background: var(--v-surface); pointer-events: none; }
+.dash-cell.has-tint > .card::after { background: color-mix(in srgb, var(--tint) 13%, var(--v-surface)); }
