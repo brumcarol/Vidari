@@ -13,20 +13,24 @@ import { newId } from '@/lib/id'
 import { PhotoField } from '../explore/PhotoField'
 import { EntryDialog, type Entry, type EntryField } from '../watch/EntryDialog'
 import { Poster, StarInput, Stars } from '../watch/parts'
-import { ItemBody, ItemHero, ItemPage, ItemTabs, Panel, Props } from '../item/ItemShell'
+import { ItemBody, ItemHero, ItemPage, ItemTabs, Panel, Props, SumCard } from '../item/ItemShell'
+import { FavStar } from '../common/FavStar'
+import { LinksPanel } from '../links/LinksPanel'
+import { LogPanel } from '../item/LogPanel'
 import { ReviewView } from '../watch/ReviewView'
 import { ReviewWriter, type WriterTarget } from '../watch/ReviewWriter'
 import { BookDialog } from './BookDialog'
 import { SpineFace, useSpineFonts } from './Spine'
 
-type Tab = 'review' | 'diario' | 'citacoes' | 'estante'
+type Tab = 'resumo' | 'review' | 'ligacoes' | 'vezes' | 'diario' | 'citacoes' | 'estante'
 
 /** A página do livro: informações, leitura, review guiada, diário, citações e o jeito dele na Estante. */
 export function BookPage({ book, onBack }: { book: Book; onBack: () => void }) {
   const genres = useCollection('genres').data ?? []
   const reviews = useCollection('reviews').data ?? []
   const update = useUpdate('books')
-  const [tab, setTab] = useState<Tab>('review')
+  const [tab, setTab] = useState<Tab>('resumo')
+  const readLog = book.readLog ?? []
   const [editing, setEditing] = useState(false)
   const [writer, setWriter] = useState<WriterTarget | null>(null)
   const today = todayISO()
@@ -37,9 +41,12 @@ export function BookPage({ book, onBack }: { book: Book; onBack: () => void }) {
   const perDay = pagesADay(book, today)
   const write = () => setWriter({ ref: { targetType: 'livro', targetId: book.id }, label: book.title, kindLabel: 'Livro', poster: book.cover, finishedOn: book.finishedOn, ratingBookId: book.id })
   const tabs: { id: Tab; label: string }[] = [
-    { id: 'review', label: 'Review' },
+    { id: 'resumo', label: 'Resumo' },
+    { id: 'review', label: 'Minha avaliação' },
+    { id: 'ligacoes', label: 'Ligações' },
+    { id: 'vezes', label: readLog.length ? `Vezes que li · ${readLog.length}` : 'Vezes que li' },
     { id: 'diario', label: 'Diário de leitura' },
-    { id: 'citacoes', label: 'Citações' },
+    { id: 'citacoes', label: book.quotes.length ? `Frases · ${book.quotes.length}` : 'Frases' },
     { id: 'estante', label: 'Na estante' },
   ]
 
@@ -67,9 +74,12 @@ export function BookPage({ book, onBack }: { book: Book; onBack: () => void }) {
           ...(facts.length ? [{ k: 'Leitura', v: facts.join(' · ') }] : []),
         ]}
         actions={
-          <Button size="sm" onClick={() => setEditing(true)}>
-            <Pencil /> Editar
-          </Button>
+          <>
+            <FavStar on={!!book.favorite} label={book.title} onChange={(favorite) => patch({ favorite })} />
+            <Button size="sm" onClick={() => setEditing(true)}>
+              <Pencil /> Editar
+            </Button>
+          </>
         }
       />
 
@@ -84,6 +94,36 @@ export function BookPage({ book, onBack }: { book: Book; onBack: () => void }) {
       <ItemBody
         main={
           <>
+            {tab === 'resumo' && (
+              <>
+                <Panel title="Sinopse">{book.synopsis ? <p className="item-prose">{book.synopsis}</p> : <p className="item-empty">Sem sinopse. Toque em Editar para escrever.</p>}</Panel>
+                <div className="sum-grid">
+                  <SumCard n={book.rating ? `${String(book.rating).replace('.', ',')}★` : '—'} label="minha nota" onClick={() => setTab('review')} />
+                  <SumCard n={book.pages ? `${pct}%` : '—'} label="lido" onClick={() => setTab('diario')} />
+                  <SumCard n={String(book.quotes.length)} label={book.quotes.length === 1 ? 'frase guardada' : 'frases guardadas'} onClick={() => setTab('citacoes')} />
+                  <SumCard n={String(readLog.length)} label={readLog.length === 1 ? 'vez que li' : 'vezes que li'} onClick={() => setTab('vezes')} />
+                </div>
+                {(genre || sub) && (
+                  <div className="flex flex-wrap gap-1.5">
+                    {[genre, sub].filter((g): g is NonNullable<typeof g> => !!g).map((g) => (
+                      <span key={g.id} className="cat-tag" style={{ '--c': g.color ?? `oklch(0.55 0.11 ${genreHue(g.name)})` } as React.CSSProperties}>
+                        {g.name}
+                      </span>
+                    ))}
+                  </div>
+                )}
+              </>
+            )}
+            {tab === 'ligacoes' && (
+              <Panel title="Ligações">
+                <LinksPanel me={{ type: 'livro', id: book.id }} name="este livro" />
+              </Panel>
+            )}
+            {tab === 'vezes' && (
+              <Panel title="Vezes que li">
+                <LogPanel entries={readLog} onChange={(r) => patch({ readLog: r })} first="Primeira leitura" addLabel="Registrar uma leitura" empty="Registre cada vez que leu o livro: a data em que terminou, com quem (clube do livro?) e um comentário." />
+              </Panel>
+            )}
             {tab === 'review' && (
               <ReviewView
                 type="livro"

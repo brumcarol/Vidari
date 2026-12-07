@@ -1,7 +1,6 @@
 import type { ReactNode } from 'react'
 import { ArrowLeft } from 'lucide-react'
 import { useRouter } from '@tanstack/react-router'
-import { useSlidingPill } from '@/design-system/components/useSlidingPill'
 import { cn } from '@/lib/cn'
 import { useInPeek } from './peek'
 
@@ -65,13 +64,11 @@ export function ItemBadge({ children }: { children: ReactNode }) {
 }
 
 export function ItemTabs<T extends string>({ tabs, value, onChange, label }: { tabs: { id: T; label: string }[]; value: T; onChange: (t: T) => void; label: string }) {
-  const ref = useSlidingPill<HTMLDivElement>(value)
   if (tabs.length < 2) return null
   return (
-    <div ref={ref} className="view-tabs has-pill item-tabs" role="tablist" aria-label={label}>
-      <span className="seg-pill" aria-hidden />
+    <div className="item-tabs" role="tablist" aria-label={label}>
       {tabs.map((t) => (
-        <button key={t.id} type="button" role="tab" aria-selected={value === t.id} className="view-tab" onClick={() => onChange(t.id)}>
+        <button key={t.id} type="button" role="tab" aria-selected={value === t.id} className="item-tab" onClick={() => onChange(t.id)}>
           {t.label}
         </button>
       ))}
@@ -209,5 +206,15 @@ export function WeekDots({ days }: { days: { date: string; state: 'done' | 'miss
         )
       })}
     </ol>
+  )
+}
+
+/** Cartãozinho de número do Resumo (toca e vai para a aba). */
+export function SumCard({ n, label, onClick }: { n: string; label: string; onClick?: () => void }) {
+  return (
+    <button type="button" className="sum-card" onClick={onClick}>
+      <b>{n}</b>
+      <span>{label}</span>
+    </button>
   )
 }

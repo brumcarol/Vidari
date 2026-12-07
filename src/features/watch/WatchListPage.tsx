@@ -3,6 +3,7 @@ import { Plus } from 'lucide-react'
 import { useNavigate, useSearch } from '@tanstack/react-router'
 import { pageByKey } from '@/config/navigation'
 import { useCollection, useInsert, useUpdate } from '@/data/hooks'
+import { FavStar } from '../common/FavStar'
 import { Button, EmptyState } from '@/design-system/components'
 import type { CalendarData } from '@/domain/calendar'
 import { TITLE_STATUSES, type Genre, type Title, type TitleKind, type TitleStatus } from '@/domain/entities'
@@ -229,8 +230,10 @@ function Missing({ what, onBack }: { what: string; onBack: () => void }) {
 
 function PosterCard({ t, genres, onOpen }: { t: Title; genres: Genre[]; onOpen: (t: Title) => void }) {
   const { genre, sub } = genrePair(genres, t.genreIds)
+  const update = useUpdate('titles')
   return (
-    <article className="poster-card" aria-label={t.title}>
+    <article className="poster-card has-star" aria-label={t.title}>
+      <FavStar className="card-star" on={!!t.favorite} label={t.title} onChange={(favorite) => update.mutate({ id: t.id, patch: { favorite } })} />
       <button type="button" className="poster-btn" onClick={() => onOpen(t)} aria-label={`Abrir ${t.title}`}>
         <Poster src={t.poster} title={t.title} />
       </button>

@@ -5,7 +5,10 @@ import { useCollection, useUpdate } from '@/data/hooks'
 import { Button, EmptyState } from '@/design-system/components'
 import type { CalendarData } from '@/domain/calendar'
 import { PLACE_AGAIN_LABELS, PLACE_STATUS_LABELS, type Place } from '@/domain/entities'
-import { citiesOf, kindsOf, mapLink, placeCounts, placeState, stars, type PlaceState } from '@/domain/places'
+import { citiesOf, kindsOf, mapLink, placeCatOf, placeCounts, placeState, stars, type PlaceState } from '@/domain/places'
+import { CategoryChips, CategoryDialog, type Category } from '../common/CategoryDialog'
+import { usePlaceCats } from './usePlaceCats'
+import { DuoIcon } from '@/design-system/icons/Icon'
 import { todayISO } from '@/lib/format'
 import { PageHeader } from '../common/PageHeader'
 import { SubpageHub } from '../common/SubpageHub'
@@ -51,7 +54,9 @@ export function ExplorePage() {
   const views = usePageViews('explorar', 'places', OPTIONS, DEFAULTS)
   const [picked, setPicked] = useState<EView | null>(null)
   const view: EView = picked && views.enabled.includes(picked) ? picked : (views.enabled[0] ?? 'cards')
-  const [kind, setKind] = useState<string | null>(null)
+  const [kind, setKind] = useState('tudo')
+  const { cats, add, edit, remove } = usePlaceCats()
+  const [editingCat, setEditingCat] = useState<Category | 'nova' | null>(null)
   const [find, setFind] = useState('')
   const [openId, setOpenId] = useState<string | null>(null)
   const [creating, setCreating] = useState(false)
@@ -75,7 +80,7 @@ export function ExplorePage() {
   const cities = citiesOf(places)
   const shown = rows
     .filter(({ s }) => show === 'todos' || (show === 'quero' ? s.status !== 'visitado' : s.status === show))
-    .filter(({ p }) => !kind || p.kind?.trim() === kind)
+    .filter(({ p }) => kind === 'tudo' || placeCatOf(cats, p.kind)?.id === kind)
     .filter(({ p }) => matchesItem(p, find))
     .sort((a, b) => (a.s.visit?.date ?? '9').localeCompare(b.s.visit?.date ?? '9') || (b.p.visitedOn ?? '').localeCompare(a.p.visitedOn ?? '') || a.p.position - b.p.position)
   const open = rows.find((r) => r.p.id === openId) ?? null
@@ -114,12 +119,10 @@ export function ExplorePage() {
             </Button>
           </div>
         </div>
-        {places.length > 0 && (
-          <div className="flex flex-wrap items-center gap-3">
-            {kinds.length > 1 && <ChipRow label="Tipo" values={kinds} value={kind} onChange={setKind} />}
-            <SearchBox className="ml-auto" label="Buscar em Explorar" value={find} onChange={setFind} />
-          </div>
-        )}
+        <div className="flex flex-wrap items-center gap-3">
+          <CategoryChips label="Categorias" cats={cats} value={kind} onChange={setKind} onEdit={(c) => setEditingCat(c)} onNew={() => setEditingCat('nova')} counts={Object.fromEntries(cats.map((c) => [c.id, places.filter((p) => placeCatOf(cats, p.kind)?.id === c.id).length]))} />
+          {places.length > 0 && <SearchBox className="ml-auto" label="Buscar em Explorar" value={find} onChange={setFind} />}
+        </div>
 
         {!isOwn(view) ? (
           <ForeignView key={view} id={view} data={viewData} today={today} options={views.optionsOf(view)} setOptions={(p) => views.setOptions(view, p)} items={shown.map((r) => placeItem(r.p, () => openItem('lugar', r.p.id)))} />
@@ -155,7 +158,7 @@ export function ExplorePage() {
         place={open?.p ?? null}
         state={open?.s ?? null}
         creating={creating}
-        kinds={kinds}
+        kinds={[...new Set([...cats.map((c) => c.name), ...kinds])]}
         cities={cities}
         onOpenChange={(o) => {
           if (!o) {
@@ -167,23 +170,17 @@ export function ExplorePage() {
       />
       <VisitDialog place={visiting?.p ?? null} visit={visiting?.s.visit ?? null} onOpenChange={(o) => !o && setVisitId(null)} />
       <ReviewWriter target={writer} onClose={() => setWriter(null)} />
+      <CategoryDialog
+        open={!!editingCat}
+        cat={editingCat === 'nova' ? null : editingCat}
+        eyebrow="Explorar"
+        withIcon
+        taken={cats.map((c) => c.name)}
+        onSave={(c) => (editingCat === 'nova' ? setKind(add({ ...c, icon: c.icon ?? 'map-pin' })) : editingCat && edit(editingCat.id, { ...c, icon: c.icon ?? 'map-pin' }))}
+        onDelete={editingCat && editingCat !== 'nova' ? () => (remove(editingCat.id), setKind('tudo')) : undefined}
+        onClose={() => setEditingCat(null)}
+      />
     </>
-  )
-}
-
-function ChipRow({ label, values, value, onChange }: { label: string; values: string[]; value: string | null; onChange: (v: string | null) => void }) {
-  return (
-    <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label={label}>
-      <span className="mr-1 text-xs font-semibold text-muted">{label}</span>
-      <button type="button" className="chip" aria-pressed={!value} onClick={() => onChange(null)}>
-        Todos
-      </button>
-      {values.map((v) => (
-        <button key={v} type="button" className="chip" aria-pressed={value === v} onClick={() => onChange(value === v ? null : v)}>
-          {v}
-        </button>
-      ))}
-    </div>
   )
 }
 
@@ -273,7 +270,7 @@ function PlaceCard({ r, ...a }: { r: Row } & Actions) {
         )}
         {(p.kind || p.price || p.tags.length > 0) && (
           <div className="flex flex-wrap gap-1">
-            {p.kind && <span className="tag">{p.kind}</span>}
+            {p.kind && <PlaceKindTag kind={p.kind} />}
             {p.price && <span className="tag">{p.price}</span>}
             {p.tags.slice(0, 3).map((t) => (
               <span key={t} className="tag">
@@ -392,5 +389,17 @@ function PlaceList({ rows, ...a }: { rows: Row[] } & Actions) {
         </li>
       ))}
     </ul>
+  )
+}
+
+/** O tipo do lugar na cor e com o símbolo da categoria. */
+export function PlaceKindTag({ kind }: { kind: string }) {
+  const { cats } = usePlaceCats()
+  const c = placeCatOf(cats, kind)
+  return (
+    <span className="cat-tag" style={{ '--c': c?.color ?? 'var(--v-no-pillar)' } as React.CSSProperties}>
+      {c && <DuoIcon name={c.icon} color="#fff" size="sm" />}
+      {kind}
+    </span>
   )
 }

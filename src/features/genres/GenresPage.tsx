@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Pencil, Plus, Star } from 'lucide-react'
-import { useNavigate } from '@tanstack/react-router'
+import { useNavigate, useSearch } from '@tanstack/react-router'
+import { LinksPanel } from '../links/LinksPanel'
 import { pageByKey } from '@/config/navigation'
 import { useCollection, useInsert, useUpdate } from '@/data/hooks'
 import { Button, EmptyState } from '@/design-system/components'
@@ -48,8 +49,9 @@ export function GenresPage() {
   const insert = useInsert('genres')
   const update = useUpdate('genres')
   const [filter, setFilter] = useState<Filter>('tudo')
-  const [selected, setSelected] = useState<string | null>(null)
-  const [detail, setDetail] = useState<string | null>(null)
+  const search = useSearch({ strict: false }) as { g?: string }
+  const [selected, setSelected] = useState<string | null>(() => search.g ?? null)
+  const [detail, setDetail] = useState<string | null>(() => search.g ?? null)
   const [editing, setEditing] = useState<Genre | null>(null)
   const [draft, setDraft] = useState<GenreDraft | null>(null)
   const views = usePageViews('generos', 'genres', OPTIONS, DEFAULTS)
@@ -61,7 +63,8 @@ export function GenresPage() {
   const all = raw.filter((g) => !g.parentId || tops.some((t) => t.id === g.parentId))
   const pass = (g: Genre) => (filter === 'tudo' ? true : filter === 'favoritos' ? g.favorite || subsOf(all, g.id).some((s) => s.favorite) : g.appliesTo.includes(filter))
   const visible = tops.filter(pass)
-  const current = tops.find((g) => g.id === selected) ?? null
+  // um subgênero escolhido (ex.: vindo de uma ligação) abre a página do gênero dele
+  const current = tops.find((g) => g.id === selected) ?? tops.find((t) => all.find((x) => x.id === selected)?.parentId === t.id) ?? null
   const shownDetail = all.find((g) => g.id === detail && (g.id === current?.id || g.parentId === current?.id)) ?? current
   const count = (g: Genre) => genreCount(all, g.id, titles, books, music)
   const toggleFav = (g: Genre) => update.mutate({ id: g.id, patch: { favorite: !g.favorite } })
@@ -103,7 +106,31 @@ export function GenresPage() {
           </div>
         </div>
 
-        {!isOwn(view) ? (
+        {current ? (
+          <div className="flex flex-col gap-3" style={bg(current)}>
+            <button type="button" className="inspo-crumb self-start" onClick={() => (setSelected(null), setDetail(null))}>
+              ‹ Todos os gêneros
+            </button>
+            <div className="genre-capsules" role="group" aria-label={`Subgêneros de ${current.name}`}>
+              {[current, ...subsOf(all, current.id)].map((x) => (
+                <button key={x.id} type="button" className="genre-capsule" style={bg(x)} aria-pressed={shownDetail?.id === x.id} onClick={() => setDetail(x.id)}>
+                  {x.id === current.id ? `${x.name} (geral)` : x.name}
+                  {x.favorite ? ' ★' : ''}
+                </button>
+              ))}
+              <button type="button" className="chip chip-dashed" onClick={() => (setEditing(null), setDraft({ parentId: current.id }))}>
+                + subgênero
+              </button>
+            </div>
+            {shownDetail && <GenreDetail g={shownDetail} parent={shownDetail.parentId ? current : null} all={all} titles={titles} books={books} onFav={toggleFav} onEdit={() => (setDraft(null), setEditing(shownDetail))} onOpenTitle={openTitle} onOpenBook={openBook} />}
+            {shownDetail && (
+              <section className="card flex flex-col gap-2" aria-label="Ligações">
+                <span className="lab">Ligações</span>
+                <LinksPanel me={{ type: 'genero', id: shownDetail.id }} name={`o gênero ${shownDetail.name}`} />
+              </section>
+            )}
+          </div>
+        ) : !isOwn(view) ? (
           <ForeignView key={view} id={view} data={NO_DATES} today={today} options={views.optionsOf(view)} setOptions={(p) => views.setOptions(view, p)}
             items={visible.map((g) => ({
               key: g.id,
@@ -129,56 +156,32 @@ export function GenresPage() {
             </EmptyState>
           </div>
         ) : view === 'cards' ? (
-          <>
-            <ul className="genre-cards" aria-label="Gêneros">
-              {visible.map((g) => {
-                const c = count(g)
-                return (
-                  <li key={g.id}>
-                    <button type="button" className={cn('genre-card', current?.id === g.id && 'is-on')} style={bg(g)} onClick={() => pick(g)} aria-pressed={current?.id === g.id}>
-                      <b>
-                        {g.name}
-                        {g.favorite && <span aria-label="favorito"> ★</span>}
-                      </b>
-                      <span className="genre-card-sub">
-                        {subsOf(all, g.id).length} {subsOf(all, g.id).length === 1 ? 'subgênero' : 'subgêneros'}
-                      </span>
-                      <span className="genre-card-sub mt-auto">{countLine(c, g.appliesTo)}</span>
-                    </button>
-                  </li>
-                )
-              })}
-            </ul>
-            {current ? (
-              <div className="genre-detail">
-                <section className="card flex flex-col gap-1" aria-label={`Subgêneros de ${current.name}`}>
-                  <span className="lab">{current.name} › subgêneros</span>
-                  <button type="button" className={cn('genre-sub', shownDetail?.id === current.id && 'is-on')} onClick={() => setDetail(current.id)}>
-                    <span>{current.name} (geral)</span>
-                    <span className="text-xs text-muted">{count(current).titles.length + count(current).books.length}</span>
+          <ul className="genre-cards" aria-label="Gêneros">
+            {visible.map((g) => {
+              const c = count(g)
+              const subs = subsOf(all, g.id)
+              const total = c.filmes + c.series + c.livros
+              const seen = c.vistos.filmes + c.vistos.series + c.vistos.livros
+              return (
+                <li key={g.id}>
+                  <button type="button" className="genre-card" style={bg(g)} onClick={() => pick(g)}>
+                    <b>
+                      {g.name}
+                      {g.favorite && <span aria-label="favorito"> ★</span>}
+                    </b>
+                    <span className="genre-card-sub">{subs.length ? subs.slice(0, 4).map((x) => x.name).join(' · ') + (subs.length > 4 ? '…' : '') : 'sem subgêneros'}</span>
+                    <span className="genre-card-bar" aria-hidden>
+                      <i style={{ width: `${total ? (seen / total) * 100 : 0}%` }} />
+                    </span>
+                    <span className="genre-card-sub mt-auto">
+                      {total ? `${seen} de ${total} ${seen === 1 ? 'visto ou lido' : 'vistos ou lidos'}` : countLine(c, g.appliesTo)}
+                      {c.media ? ` · média ${fmtRating(c.media)}★` : ''}
+                    </span>
                   </button>
-                  {subsOf(all, current.id).map((s) => {
-                    const c = count(s)
-                    return (
-                      <button key={s.id} type="button" className={cn('genre-sub', shownDetail?.id === s.id && 'is-on')} onClick={() => setDetail(s.id)}>
-                        <span>
-                          {s.name}
-                          {s.favorite && <span className="text-[#c9a227]"> ★</span>}
-                        </span>
-                        <span className="text-xs text-muted">{c.titles.length + c.books.length}</span>
-                      </button>
-                    )
-                  })}
-                  <button type="button" className="genre-sub is-add" onClick={() => (setEditing(null), setDraft({ parentId: current.id }))}>
-                    + subgênero
-                  </button>
-                </section>
-                {shownDetail && <GenreDetail g={shownDetail} parent={shownDetail.parentId ? current : null} all={all} titles={titles} books={books} onFav={toggleFav} onEdit={() => (setDraft(null), setEditing(shownDetail))} onOpenTitle={openTitle} onOpenBook={openBook} />}
-              </div>
-            ) : (
-              <p className="m-0 text-sm text-muted">Toque num gênero para ver os subgêneros, a descrição, a vibe e o que você já viu e leu dele.</p>
-            )}
-          </>
+                </li>
+              )
+            })}
+          </ul>
         ) : view === 'list' ? (
           <ul className="card m-0 flex list-none flex-col gap-0.5 p-2" aria-label="Árvore de gêneros">
             {visible.map((g) => (

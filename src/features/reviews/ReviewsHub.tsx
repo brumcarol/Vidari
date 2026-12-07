@@ -90,6 +90,8 @@ export function ReviewsHub({ scope, emptyPending }: { scope: HubKind[]; emptyPen
   const [kind, setKind] = useState<HubKind | ''>('')
   const [stars, setStars] = useState('')
   const [year, setYear] = useState('')
+  const [onlyFav, setOnlyFav] = useState(false)
+  const [when, setWhen] = useState('')
   const [genreF, setGenreF] = useState<GenreFilterValue>(NO_GENRE)
   const [search, setSearch] = useState('')
   const [writer, setWriter] = useState<WriterTarget | null>(null)
@@ -162,6 +164,10 @@ export function ReviewsHub({ scope, emptyPending }: { scope: HubKind[]; emptyPen
       }
     })
 
+  // ★ Favoritas: o filme, a série ou o livro marcado com a estrelinha
+  const favOf = (d: Done) => (d.kind === 'livro' ? !!bookOf(d.review.targetId)?.favorite : d.kind === 'lugar' ? false : !!titles.find((x) => x.id === d.review.targetId)?.favorite)
+  // a página geral (todos os tipos) não tem gênero nem ano: não valem para tudo
+  const general = scope.length > 2
   const genre = genreFilterId(genreF)
   const gIds = genre ? familyIds(genres, genre) : null
   const pendingShown = pending.filter((p) => (!kind || p.kind === kind) && matchesQuery(`${p.label} ${p.sub}`, search))
@@ -169,6 +175,8 @@ export function ReviewsHub({ scope, emptyPending }: { scope: HubKind[]; emptyPen
     .filter((d) => !kind || d.kind === kind)
     .filter((d) => !stars || (d.review.rating ?? 0) >= Number(stars))
     .filter((d) => !year || (d.date ?? '').startsWith(year))
+    .filter((d) => !onlyFav || favOf(d))
+    .filter((d) => !when || (d.date ?? '').startsWith(when === 'mes' ? today.slice(0, 7) : today.slice(0, 4)))
     .filter((d) => !gIds || d.genreIds.some((id) => gIds.has(id)))
     .filter((d) => matchesQuery(d.words, search))
     .sort((a, b) => (b.date ?? '').localeCompare(a.date ?? ''))
@@ -224,9 +232,15 @@ export function ReviewsHub({ scope, emptyPending }: { scope: HubKind[]; emptyPen
         )}
         {tab === 'escritas' && (
           <>
-            {showGenre && <GenreFilter genres={genres} kind={kind || mediaKinds} value={genreF} onChange={setGenreF} />}
+            {showGenre && !general && <GenreFilter genres={genres} kind={kind || mediaKinds} value={genreF} onChange={setGenreF} />}
             <FilterSelect label="Nota" value={stars} onChange={setStars} options={[5, 4, 3, 2, 1].map((n) => ({ value: String(n), label: n === 5 ? '5 estrelas' : `${n} ou mais` }))} />
-            {years.length > 0 && <FilterSelect label="Ano" value={year} onChange={setYear} options={years.map((y) => ({ value: y, label: y }))} />}
+            {!general && years.length > 0 && <FilterSelect label="Ano" value={year} onChange={setYear} options={years.map((y) => ({ value: y, label: y }))} />}
+            <FilterSelect label="Quando" value={when} onChange={setWhen} options={[{ value: 'mes', label: 'Este mês' }, { value: 'ano', label: 'Este ano' }]} />
+            {scope.some((k) => k !== 'lugar') && (
+              <button type="button" className="chip" aria-pressed={onlyFav} onClick={() => setOnlyFav((v) => !v)}>
+                ★ Favoritas
+              </button>
+            )}
           </>
         )}
         <label className="inspo-search ml-auto">

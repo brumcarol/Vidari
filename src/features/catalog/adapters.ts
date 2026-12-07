@@ -1,7 +1,7 @@
 import { BOOK_STATUS_LABELS } from '@/domain/books'
 import { PLACE_STATUS_LABELS, PRIORITY_LABELS, WISH_STATUS_LABELS, type Book, type Genre, type Hobby, type Place, type Title, type TitleKind, type WishlistItem } from '@/domain/entities'
 import type { CalendarData } from '@/domain/calendar'
-import { wishGroupOf } from '@/domain/wishlist'
+import { wishCatIdOf, wishGroupOf, type WishCat } from '@/domain/wishlist'
 import { genrePair } from '@/domain/genres'
 import { HOBBY_STATUS_LABELS } from '@/domain/hobbies'
 import { pillarVar } from '@/domain/pillars'
@@ -97,10 +97,11 @@ export function placeItem(p: Place, onOpen: () => void): GItem {
 
 const priceText = (v: number | null | undefined) => (v == null ? null : v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' }))
 
-export function wishItem(w: WishlistItem, hobbies: Hobby[], onOpen: () => void, onToggle: (done: boolean) => void): GItem {
-  const g = wishGroupOf(w.area, hobbies)
+export function wishItem(w: WishlistItem, hobbies: Hobby[], onOpen: () => void, onToggle: (done: boolean) => void, cats?: WishCat[]): GItem {
+  const g = wishGroupOf(w.area, hobbies, cats)
   const hobby = g.hobbyId ? hobbies.find((h) => h.id === g.hobbyId) : null
-  const color = g.kind === 'casa' ? 'var(--v-brand)' : hobby?.pillar ? pillarVar(hobby.pillar) : 'var(--v-no-pillar)'
+  const catColor = cats?.find((c) => c.id === wishCatIdOf(g))?.color
+  const color = catColor ?? (g.kind === 'casa' ? 'var(--v-brand)' : hobby?.pillar ? pillarVar(hobby.pillar) : 'var(--v-no-pillar)')
   return {
     key: w.id,
     title: w.title,

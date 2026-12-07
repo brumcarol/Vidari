@@ -20,10 +20,11 @@ import { ItemBody, ItemHero, ItemPage, ItemTabs, Panel, Props } from '../item/It
 import { priceLabel } from '../house/WishDialog'
 import { WishItemDialog } from '../wishlist/WishItemDialog'
 import { WriteQ, WritingArea, WritingStyleToggle } from '../reviews/WritingBox'
+import { LinksPanel } from '../links/LinksPanel'
 import { useWritingStyle } from '../reviews/writing'
 
 const sid = () => newId().slice(0, 8)
-type HobbyTab = 'diario' | 'fotos' | 'materiais' | 'aprender'
+type HobbyTab = 'diario' | 'fotos' | 'materiais' | 'aprender' | 'ligacoes'
 
 /** A página do hobby: informações, materiais, wishlist, links para aprender, agenda, metas, diário e as fotos do que ela fez. */
 export function HobbyPage({ hobby, onBack }: { hobby: Hobby; onBack: () => void }) {
@@ -40,6 +41,7 @@ export function HobbyPage({ hobby, onBack }: { hobby: Hobby; onBack: () => void 
     { id: 'fotos', label: 'Fotos' },
     { id: 'materiais', label: 'Materiais e wishlist' },
     { id: 'aprender', label: 'Aprender' },
+    { id: 'ligacoes', label: 'Ligações' },
   ]
   return (
     <ItemPage color={hobby.pillar ? pillarVar(hobby.pillar) : `oklch(0.55 0.11 ${genreHue(hobby.name)})`} label={`Hobby: ${hobby.name}`}>
@@ -66,6 +68,11 @@ export function HobbyPage({ hobby, onBack }: { hobby: Hobby; onBack: () => void 
       <ItemBody
         main={
           <>
+            {tab === 'ligacoes' && (
+              <Panel title="Ligações">
+              <LinksPanel me={{ type: 'hobby', id: hobby.id }} name="este hobby" />
+            </Panel>
+            )}
             {tab === 'diario' && <Journal hobby={hobby} patch={patch} today={today} />}
             {tab === 'fotos' && <Photos hobby={hobby} patch={patch} today={today} />}
             {tab === 'materiais' && (
@@ -380,7 +387,7 @@ function Wishlist({ hobby }: { hobby: Hobby }) {
     <section className="card flex flex-col gap-2" aria-label="Wishlist do hobby">
       <div className="flex flex-wrap items-baseline gap-2">
         <span className="lab">Wishlist</span>
-        <Link to="/wishlist" className="ml-auto text-xs font-semibold text-brand">
+        <Link to="/pilares/financas/wishlist" className="ml-auto text-xs font-semibold text-brand">
           ver na Wishlist ›
         </Link>
       </div>

@@ -3,6 +3,7 @@ import { Columns3, Plus } from 'lucide-react'
 import { useNavigate, useSearch } from '@tanstack/react-router'
 import { pageByKey } from '@/config/navigation'
 import { useCollection, useUpdate } from '@/data/hooks'
+import { FavStar } from '../common/FavStar'
 import { Button, EmptyState } from '@/design-system/components'
 import type { CalendarData } from '@/domain/calendar'
 import { BOOK_MEDIA, BOOK_STATUSES, type Book, type BookStatus, type Genre } from '@/domain/entities'
@@ -229,7 +230,10 @@ function Missing({ onBack }: { onBack: () => void }) {
 /** A capa com a nota (lidos) ou o andamento (lendo), como numa estante de livraria. */
 function CoverItem({ b, onOpen }: { b: Book; onOpen: (b: Book) => void }) {
   const pct = readingPct(b)
+  const update = useUpdate('books')
   return (
+    <div className="has-star">
+      <FavStar className="card-star" on={!!b.favorite} label={b.title} onChange={(favorite) => update.mutate({ id: b.id, patch: { favorite } })} />
     <button type="button" className="book-cover-item" onClick={() => onOpen(b)} aria-label={`Abrir ${b.title}`}>
       <Poster src={b.cover} title={b.title} className="poster-fill book-cover" />
       <span className="line-clamp-2 text-sm font-semibold">{b.title}</span>
@@ -241,6 +245,7 @@ function CoverItem({ b, onOpen }: { b: Book; onOpen: (b: Book) => void }) {
         </span>
       )}
     </button>
+    </div>
   )
 }
 

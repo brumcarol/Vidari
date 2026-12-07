@@ -1,9 +1,15 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
+import { Gift } from 'lucide-react'
 import { Button, Dialog, SelectField, TextArea, TextField } from '@/design-system/components'
 import { useCollection, useInsert, useRemove, useUpdate } from '@/data/hooks'
 import { PRIORITY_LABELS, TASK_PRIORITIES, WISH_STATUS_LABELS, WISH_STATUSES, type HouseRoom, type TaskPriority, type WishlistItem, type WishStatus } from '@/domain/entities'
 import { roomLabel } from '@/domain/house'
 import { hobbyWishArea } from '@/domain/hobbies'
+import { wishAreaOfCat, wishCatIdOf, wishGroupOf } from '@/domain/wishlist'
+import { deletePhoto } from '@/data/media'
+import { Photo, PhotoField } from '../explore/PhotoField'
+import { FavStar } from '../common/FavStar'
+import { useWishCats } from '../wishlist/useWishCats'
 
 /**
  * Criar ou editar um desejo da Wishlist. A mesma Wishlist aparece na Casa (área "casa"), nos Hobbies ("h:<id>")
@@ -31,6 +37,7 @@ export const priceLabel = (n: number | null | undefined) => (n == null ? '' : n.
 function Form({ item, area: newArea, onDone }: { item: WishlistItem | null; area: string | null; onDone: () => void }) {
   const rooms = useCollection('house_rooms').data ?? []
   const hobbies = useCollection('hobbies').data ?? []
+  const { cats } = useWishCats()
   const [area, setArea] = useState(item ? (item.area ?? '') : (newArea ?? ''))
   const insert = useInsert('wishlist_items')
   const update = useUpdate('wishlist_items')
@@ -43,8 +50,16 @@ function Form({ item, area: newArea, onDone }: { item: WishlistItem | null; area
   const [url, setUrl] = useState(item?.url ?? '')
   const [store, setStore] = useState(item?.store ?? '')
   const [notes, setNotes] = useState(item?.notes ?? '')
+  const [image, setImage] = useState(item?.image ?? '')
+  const [favorite, setFavorite] = useState(!!item?.favorite)
   const [error, setError] = useState<string | null>(null)
+  const uploaded = useRef<string[]>([])
+  const color = cats.find((c) => c.id === wishCatIdOf(wishGroupOf(area || null, hobbies, cats)))?.color ?? 'var(--v-brand)'
 
+  const close = (saved: boolean) => {
+    for (const r of uploaded.current) if (!saved || r !== image) void deletePhoto(r)
+    onDone()
+  }
   const submit = (e: React.FormEvent) => {
     e.preventDefault()
     const t = title.trim()
@@ -53,28 +68,57 @@ function Form({ item, area: newArea, onDone }: { item: WishlistItem | null; area
     if (p === 'erro') return setError('O preço precisa ser um número, ex.: 59,90.')
     const link = url.trim()
     if (link && !/^https?:\/\//i.test(link)) return setError('O link precisa começar com http:// ou https://')
-    const data = { title: t, area: area || null, roomId: area === 'casa' ? roomId || null : null, priority: (priority || null) as TaskPriority | null, status, price: p, url: link || null, store: store.trim() || null, notes: notes.trim() || null }
+    const img = image.trim()
+    if (img && !/^(https?:\/\/|midia:|data:image\/)/i.test(img)) return setError('O link da foto precisa começar com http:// ou https://')
+    const data = { title: t, area: area || null, roomId: area === 'casa' ? roomId || null : null, priority: (priority || null) as TaskPriority | null, status, price: p, url: link || null, store: store.trim() || null, notes: notes.trim() || null, image: img || null, favorite }
     if (item) update.mutate({ id: item.id, patch: data })
     else insert.mutate({ ...data, position: Date.now() })
-    onDone()
+    close(true)
   }
 
   return (
-    <form onSubmit={submit} className="flex flex-col gap-3">
-      <TextField label="O que você quer" value={title} onChange={(e) => setTitle(e.target.value)} maxLength={200} autoFocus={!item} required />
-      <div className="grid grid-cols-1 gap-3 tablet:grid-cols-2">
-        <SelectField label="Ligado a" value={area} onChange={(e) => setArea(e.target.value)} options={[{ value: 'casa', label: 'Casa' }, ...hobbies.map((h) => ({ value: hobbyWishArea(h.id), label: `Hobby: ${h.name}` })), { value: '', label: 'Outros' }]} />
-        {area === 'casa' && <SelectField label="Cômodo" value={roomId} onChange={(e) => setRoomId(e.target.value)} options={[{ value: '', label: 'Sem cômodo' }, ...rooms.map((r) => ({ value: r.id, label: roomLabel(r) }))]} />}
+    <form onSubmit={submit} className="wish-form flex flex-col gap-3" style={{ '--c': color } as React.CSSProperties}>
+      <div className="wish-form-top">
+        <div className="wish-form-photo">{image ? <Photo src={image} alt="Foto do desejo" /> : <Gift aria-hidden />}</div>
+        <div className="flex min-w-0 flex-1 flex-col gap-2">
+          <TextField label="O que você quer" value={title} onChange={(e) => setTitle(e.target.value)} maxLength={200} autoFocus={!item} required />
+          <div className="flex items-center gap-2">
+            <FavStar on={favorite} label="este desejo" onChange={setFavorite} />
+            <span className="text-xs text-muted">{favorite ? 'Favorito' : 'Tocar na estrela para favoritar'}</span>
+          </div>
+        </div>
       </div>
       <div className="grid grid-cols-1 gap-3 tablet:grid-cols-2">
-        <SelectField label="Prioridade" value={priority} onChange={(e) => setPriority(e.target.value)} options={[{ value: '', label: 'Sem prioridade' }, ...TASK_PRIORITIES.map((k) => ({ value: k, label: PRIORITY_LABELS[k] }))]} />
+        <PhotoField
+          label="Foto"
+          value={image && image.startsWith('midia:') ? [image] : []}
+          max={1}
+          folder="wishlist"
+          onChange={(v) => setImage(v[0] ?? '')}
+          onUploaded={(r) => uploaded.current.push(r)}
+        />
+        <TextField label="Ou o link da foto" type="url" value={image.startsWith('midia:') || image.startsWith('data:') ? '' : image} onChange={(e) => setImage(e.target.value)} placeholder="https://" maxLength={2000} hint="Opcional" />
+      </div>
+      <div className="grid grid-cols-1 gap-3 tablet:grid-cols-3">
+        <TextField label="Valor (R$)" inputMode="decimal" value={price} onChange={(e) => setPrice(e.target.value)} hint="Opcional" />
+        <TextField label="Loja" value={store} onChange={(e) => setStore(e.target.value)} maxLength={120} hint="Opcional" />
         <SelectField label="Status" value={status} onChange={(e) => setStatus(e.target.value as WishStatus)} options={WISH_STATUSES.map((k) => ({ value: k, label: WISH_STATUS_LABELS[k] }))} />
       </div>
-      <div className="grid grid-cols-1 gap-3 tablet:grid-cols-2">
-        <TextField label="Preço (R$)" inputMode="decimal" value={price} onChange={(e) => setPrice(e.target.value)} hint="Opcional" />
-        <TextField label="Loja" value={store} onChange={(e) => setStore(e.target.value)} maxLength={120} hint="Opcional" />
-      </div>
       <TextField label="Link de onde comprar" type="url" value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://" maxLength={2000} />
+      <div className="grid grid-cols-1 gap-3 tablet:grid-cols-3">
+        <SelectField
+          label="Categoria"
+          value={area}
+          onChange={(e) => setArea(e.target.value)}
+          options={[
+            ...cats.filter((c) => c.id !== 'hobby' && c.id !== 'outro').map((c) => ({ value: wishAreaOfCat(c.id) ?? '', label: c.name })),
+            ...hobbies.map((h) => ({ value: hobbyWishArea(h.id), label: `Hobby: ${h.name}` })),
+            { value: '', label: cats.find((c) => c.id === 'outro')?.name ?? 'Outros' },
+          ]}
+        />
+        {area === 'casa' && <SelectField label="Cômodo" value={roomId} onChange={(e) => setRoomId(e.target.value)} options={[{ value: '', label: 'Sem cômodo' }, ...rooms.map((r) => ({ value: r.id, label: roomLabel(r) }))]} />}
+        <SelectField label="Prioridade" value={priority} onChange={(e) => setPriority(e.target.value)} options={[{ value: '', label: 'Sem prioridade' }, ...TASK_PRIORITIES.map((k) => ({ value: k, label: PRIORITY_LABELS[k] }))]} />
+      </div>
       <TextArea label="Observações" value={notes} onChange={(e) => setNotes(e.target.value)} maxLength={4000} />
       {error && (
         <p role="alert" className="m-0 text-sm text-[color:var(--v-status-atrasado)]">
@@ -88,13 +132,13 @@ function Form({ item, area: newArea, onDone }: { item: WishlistItem | null; area
             className="mr-auto"
             onClick={() => {
               remove.mutate(item, 'Desejo excluído')
-              onDone()
+              close(false)
             }}
           >
             Excluir
           </Button>
         )}
-        <Button variant="secondary" onClick={onDone}>
+        <Button variant="secondary" onClick={() => close(false)}>
           Cancelar
         </Button>
         <Button type="submit">{item ? 'Salvar' : 'Criar desejo'}</Button>

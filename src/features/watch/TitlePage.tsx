@@ -15,16 +15,20 @@ import { Poster, StarInput, Stars } from './parts'
 import { ReviewView } from './ReviewView'
 import { ReviewWriter, type WriterTarget } from './ReviewWriter'
 import { makeSeasons, TitleDialog } from './TitleDialog'
-import { ItemBody, ItemHero, ItemPage, ItemTabs, Panel, Props } from '../item/ItemShell'
+import { ItemBody, ItemHero, ItemPage, ItemTabs, Panel, Props, SumCard } from '../item/ItemShell'
+import { FavStar } from '../common/FavStar'
+import { LinksPanel } from '../links/LinksPanel'
+import { LogPanel } from '../item/LogPanel'
 
-type Tab = 'review' | 'temporadas' | 'personagens' | 'trilha' | 'favoritos' | 'creditos'
+type Tab = 'resumo' | 'review' | 'temporadas' | 'ligacoes' | 'vezes' | 'personagens' | 'trilha' | 'favoritos' | 'creditos'
 
 /** A página do título: informações, review guiada, temporadas e episódios, personagens, trilha, favoritos e créditos. */
 export function TitlePage({ title, onBack, onFranchise }: { title: Title; onBack: () => void; onFranchise: (id: string) => void }) {
   const genres = useCollection('genres').data ?? []
   const franchises = useCollection('franchises').data ?? []
   const update = useUpdate('titles')
-  const [tab, setTab] = useState<Tab>('review')
+  const [tab, setTab] = useState<Tab>('resumo')
+  const watchLog = title.watchLog ?? []
   const [editing, setEditing] = useState(false)
   const [writer, setWriter] = useState<WriterTarget | null>(null)
   const today = todayISO()
@@ -33,11 +37,14 @@ export function TitlePage({ title, onBack, onFranchise }: { title: Title; onBack
   const franchise = franchises.find((f) => f.id === title.franchiseId) ?? null
   const patch = (p: Partial<Title>) => update.mutate({ id: title.id, patch: p })
   const tabs: { id: Tab; label: string }[] = [
-    { id: 'review', label: 'Review' },
+    { id: 'resumo', label: 'Resumo' },
+    { id: 'review', label: 'Minha avaliação' },
     ...(title.kind === 'serie' ? [{ id: 'temporadas' as const, label: 'Temporadas e episódios' }] : []),
+    { id: 'ligacoes', label: 'Ligações' },
+    { id: 'vezes', label: watchLog.length ? `Vezes que vi · ${watchLog.length}` : 'Vezes que vi' },
+    { id: 'favoritos', label: title.favorites.length ? `Frases · ${title.favorites.length}` : 'Frases' },
     { id: 'personagens', label: 'Personagens' },
     { id: 'trilha', label: 'Trilha sonora' },
-    { id: 'favoritos', label: 'Favoritos' },
     { id: 'creditos', label: title.kind === 'serie' ? 'Criação e elenco' : 'Direção e elenco' },
   ]
   const writeFor = (w: Omit<WriterTarget, 'poster'>) => setWriter({ poster: title.poster, ...w })
@@ -64,6 +71,7 @@ export function TitlePage({ title, onBack, onFranchise }: { title: Title; onBack
         ]}
         actions={
           <>
+            <FavStar on={!!title.favorite} label={title.title} onChange={(favorite) => patch({ favorite })} />
             <Button size="sm" onClick={() => setEditing(true)}>
               <Pencil /> Editar
             </Button>
@@ -82,6 +90,36 @@ export function TitlePage({ title, onBack, onFranchise }: { title: Title; onBack
       <ItemBody
         main={
           <>
+            {tab === 'resumo' && (
+              <>
+                <Panel title="Sinopse">{title.synopsis ? <p className="item-prose">{title.synopsis}</p> : <p className="item-empty">Sem sinopse. Toque em Editar para escrever.</p>}</Panel>
+                <div className="sum-grid">
+                  <SumCard n={title.rating ? `${String(title.rating).replace('.', ',')}★` : '—'} label="minha nota" onClick={() => setTab('review')} />
+                  <SumCard n={String(watchLog.length)} label={watchLog.length === 1 ? 'vez que vi' : 'vezes que vi'} onClick={() => setTab('vezes')} />
+                  <SumCard n={String(title.favorites.length)} label={title.favorites.length === 1 ? 'frase guardada' : 'frases guardadas'} onClick={() => setTab('favoritos')} />
+                  <SumCard n={String(title.characters.length)} label="personagens" onClick={() => setTab('personagens')} />
+                </div>
+                {(genre || sub) && (
+                  <div className="flex flex-wrap gap-1.5">
+                    {[genre, sub].filter((g): g is NonNullable<typeof g> => !!g).map((g) => (
+                      <span key={g.id} className="cat-tag" style={{ '--c': g.color ?? `oklch(0.55 0.11 ${genreHue(g.name)})` } as React.CSSProperties}>
+                        {g.name}
+                      </span>
+                    ))}
+                  </div>
+                )}
+              </>
+            )}
+            {tab === 'ligacoes' && (
+              <Panel title="Ligações">
+                <LinksPanel me={{ type: 'titulo', id: title.id }} name={title.kind === 'serie' ? 'esta série' : 'este filme'} />
+              </Panel>
+            )}
+            {tab === 'vezes' && (
+              <Panel title="Vezes que vi">
+                <LogPanel entries={watchLog} onChange={(w) => patch({ watchLog: w })} first="Primeira vez" addLabel="Registrar uma vez" empty={`Registre cada vez que ${title.kind === 'serie' ? 'viu a série' : 'viu o filme'}: a data, com quem e um comentário.`} />
+              </Panel>
+            )}
             {tab === 'review' && <ReviewTab title={title} onWrite={() => writeFor({ ref: { targetType: title.kind, targetId: title.id }, label: title.title, kindLabel: L.one, finishedOn: title.finishedOn, ratingTitleId: title.id })} />}
             {tab === 'temporadas' && <SeasonsTab title={title} patch={patch} today={today} onWrite={writeFor} />}
             {tab === 'personagens' && <CharactersTab title={title} patch={patch} />}

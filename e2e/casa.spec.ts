@@ -78,7 +78,7 @@ test('Casa: cômodos, catálogo com o "quando", rotina da casa e Calendário', a
   await page.getByRole('button', { name: 'Novo desejo' }).click()
   dialog = page.getByRole('dialog')
   await dialog.getByLabel('O que você quer').fill('Tapete do banheiro')
-  await dialog.getByLabel('Preço (R$)').fill('89,90')
+  await dialog.getByLabel('Valor (R$)').fill('89,90')
   await dialog.getByRole('button', { name: 'Criar desejo' }).click()
   const wish = page.getByRole('region', { name: 'Wishlist da casa' })
   await expect(wish.getByRole('button', { name: 'Tapete do banheiro' })).toBeVisible()

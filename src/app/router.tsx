@@ -77,7 +77,7 @@ const SPECIAL: Record<string, () => React.JSX.Element> = { inbox: InboxPage, cof
 /** Páginas que viraram aba de outra: o endereço antigo leva para a aba (ex.: /rotina → Calendário, visão diária). */
 const INSIDE: Record<string, { to: string; search: Record<string, string> }> = { rotina: { to: '/calendario', search: { visao: 'dia' } } }
 /** Páginas que guardam a visão e a data na URL (ex.: /calendario?visao=dia&data=2026-12-03). */
-const SEARCH: Record<string, (s: Record<string, unknown>) => Record<string, unknown>> = { calendario: validateCalendarSearch, 'assistir-filmes': validateWatchSearch, 'assistir-series': validateWatchSearch, 'biblioteca-livros': validateBookSearch, hobbies: validateHobbySearch, musica: validateMusicSearch, sons: validateSoundSearch, avaliacoes: validateReviewSearch, 'assistir-avaliacoes': validateReviewSearch, 'biblioteca-avaliacoes': validateReviewSearch, 'explorar-avaliacoes': validateReviewSearch }
+const SEARCH: Record<string, (s: Record<string, unknown>) => Record<string, unknown>> = { generos: (s) => (typeof s.g === 'string' ? { g: s.g } : {}), calendario: validateCalendarSearch, 'assistir-filmes': validateWatchSearch, 'assistir-series': validateWatchSearch, 'biblioteca-livros': validateBookSearch, hobbies: validateHobbySearch, musica: validateMusicSearch, sons: validateSoundSearch, avaliacoes: validateReviewSearch, 'assistir-avaliacoes': validateReviewSearch, 'biblioteca-avaliacoes': validateReviewSearch, 'explorar-avaliacoes': validateReviewSearch }
 
 /** Páginas provisórias: rotas geradas a partir do menu, prontas para receber o conteúdo real. */
 const pageRoutes = PAGES.filter((p) => !['dashboard', 'sistema'].includes(p.key)).map((p) => {
@@ -113,9 +113,18 @@ const oldMusicRoute = createRoute({
   },
 })
 
+/** O endereço antigo /wishlist leva para Finanças › Wishlist. */
+const oldWishRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/wishlist',
+  beforeLoad: () => {
+    throw redirect({ to: '/pilares/financas/wishlist', replace: true } as never)
+  },
+})
+
 /** Página completa de cada coisa: /ver/<tipo>/<id> (atividade, tarefa, hábito, meta, álbum…). */
 const itemRoute = createRoute({ getParentRoute: () => rootRoute, path: '/ver/$tipo/$id', component: ItemRoutePage, validateSearch: validateItemSearch, staticData: { pageKey: 'item' } })
 
-const routeTree = rootRoute.addChildren([dashboardRoute, settingsRoute, oldMusicRoute, itemRoute, ...pageRoutes])
+const routeTree = rootRoute.addChildren([dashboardRoute, settingsRoute, oldMusicRoute, oldWishRoute, itemRoute, ...pageRoutes])
 
 export const router = createRouter({ routeTree, defaultPreload: 'intent', scrollRestoration: true })

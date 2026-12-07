@@ -47,7 +47,6 @@ export const PAGES: PageDef[] = [
   { key: 'mercado', path: '/mercado-e-cardapio', label: 'Mercado e cardápio', icon: 'shopping-basket', group: 'organizacao', stage: 'planned', summary: 'Lista de compras e planejamento de refeições.' },
   { key: 'cofre', path: '/cofre', label: 'Cofre de acesso', icon: 'key-round', group: 'organizacao', stage: 'planned', summary: 'Senhas e dados de acesso, com criptografia no próprio dispositivo.' },
 
-  { key: 'wishlist', path: '/wishlist', label: 'Wishlist', icon: 'gift', group: 'interesses', stage: 'ready', summary: 'Tudo o que você quer comprar: da Casa, dos Hobbies e o resto, com preço, loja e link.' },
   { key: 'explorar', path: '/explorar', label: 'Explorar', icon: 'compass', group: 'interesses', stage: 'ready', summary: 'Os lugares que você quer conhecer, os que já planejou e os que já visitou.' },
   { key: 'explorar-avaliacoes', path: '/explorar/avaliacoes', label: 'Avaliações', icon: 'notebook-pen', group: 'interesses', parent: 'explorar', stage: 'ready', summary: 'As escritas guiadas dos lugares que você visitou: o que falta escrever e o que você já escreveu.' },
   { key: 'inspiracoes', path: '/inspiracoes', label: 'Inspirações', icon: 'feather', group: 'interesses', stage: 'ready', summary: 'As playlists e pastas do que você salva, por pilar, categoria e subcategoria.' },
@@ -67,6 +66,7 @@ export const PAGES: PageDef[] = [
   { key: 'avaliacoes', path: '/avaliacoes', label: 'Avaliações', icon: 'notebook-pen', group: 'interesses', stage: 'ready', summary: 'Todas as suas escritas guiadas num lugar só: filmes, séries, livros e lugares, o que falta escrever e o que já escreveu.' },
 
   { key: 'financas', path: '/pilares/financas', label: 'Finanças', icon: 'wallet', group: 'pilares', pillar: 'financas', stage: 'planned', summary: 'Pilar Finanças: dinheiro, orçamento e metas financeiras.' },
+  { key: 'wishlist', path: '/pilares/financas/wishlist', label: 'Wishlist', icon: 'gift', group: 'pilares', pillar: 'financas', parent: 'financas', stage: 'ready', summary: 'Tudo o que você quer comprar, nas suas categorias, com foto, valor, loja e link.' },
   { key: 'saude', path: '/pilares/saude', label: 'Saúde', icon: 'heart', group: 'pilares', pillar: 'saude', stage: 'planned', summary: 'Pilar Saúde: corpo, consultas e bem-estar.' },
   { key: 'estudos', path: '/pilares/estudos', label: 'Estudos', icon: 'book-open', group: 'pilares', pillar: 'estudos', stage: 'planned', summary: 'Pilar Estudos: cursos, leituras e aprendizados.' },
   { key: 'espiritualidade', path: '/pilares/espiritualidade', label: 'Espiritualidade', icon: 'moon-star', group: 'pilares', pillar: 'espiritualidade', stage: 'planned', summary: 'Pilar Espiritualidade: práticas, rituais e fé.' },

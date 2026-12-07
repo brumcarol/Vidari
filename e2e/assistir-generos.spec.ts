@@ -8,7 +8,7 @@ test('Gêneros: lista pronta, subgêneros, favorito e tabela', async ({ page }) 
 
   const cards = page.getByRole('list', { name: 'Gêneros' })
   await cards.getByRole('button', { name: /Suspense/ }).click()
-  const subs = page.getByRole('region', { name: 'Subgêneros de Suspense' })
+  const subs = page.getByRole('group', { name: 'Subgêneros de Suspense' })
   await subs.getByRole('button', { name: /Psicológico/ }).click()
   await expect(page.getByRole('heading', { level: 2, name: 'Suspense › Psicológico' })).toBeVisible()
   await page.getByRole('button', { name: 'Favoritar Psicológico' }).click()
@@ -31,6 +31,7 @@ test('Gêneros: lista pronta, subgêneros, favorito e tabela', async ({ page }) 
   await expect(page.getByText('Inquietação boa')).toBeVisible()
 
   // filtro de favoritos e tabela
+  await page.getByRole('button', { name: '‹ Todos os gêneros' }).click()
   await page.getByRole('button', { name: '★ Favoritos' }).click()
   await expect(cards.getByRole('button', { name: /Suspense/ })).toBeVisible()
   await expect(cards.getByRole('button', { name: /Romance/ })).toHaveCount(0)

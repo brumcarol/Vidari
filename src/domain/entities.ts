@@ -245,6 +245,8 @@ export const entityLinkSchema = baseSchema.extend({
   toType: z.string(),
   toId: z.string().uuid(),
   relation: z.string().default('related'),
+  /** comentário opcional da ligação (ex.: "a cena da estrada") */
+  note: z.string().max(500).nullable().optional(),
 })
 export type EntityLink = z.infer<typeof entityLinkSchema>
 
@@ -353,6 +355,7 @@ export const wishlistItemSchema = baseSchema.extend({
   status: z.enum(WISH_STATUSES),
   image: z.string().max(2000).nullable().optional(),
   notes: z.string().max(4000).nullable().optional(),
+  favorite: z.boolean().optional(),
   position: z.number().default(0),
 })
 export type WishlistItem = z.infer<typeof wishlistItemSchema>
@@ -367,6 +370,9 @@ export const placeLinkSchema = z.object({ id: z.string().min(1).max(40), label: 
 export type PlaceLink = z.infer<typeof placeLinkSchema>
 export const placeReviewSchema = z.object({ liked: z.string().max(4000).optional(), again: z.enum(PLACE_AGAIN).optional(), text: z.string().max(20000).optional() })
 export type PlaceReview = z.infer<typeof placeReviewSchema>
+
+export const placeVisitSchema = z.object({ id: z.string().min(1).max(40), date: isoDate, rating: z.number().min(0).max(5).nullable().optional(), withWhom: z.string().max(200).nullable().optional(), note: z.string().max(2000).nullable().optional() })
+export type PlaceVisit = z.infer<typeof placeVisitSchema>
 
 export const placeSchema = baseSchema.extend({
   name: z.string().min(1).max(200),
@@ -389,6 +395,8 @@ export const placeSchema = baseSchema.extend({
   visitedOn: isoDate.nullable().optional(),
   rating: z.number().min(0).max(5).nullable().optional(),
   review: placeReviewSchema.default({}),
+  /** visitas: cada ida ao lugar, com data, nota e com quem */
+  visits: z.array(placeVisitSchema).optional(),
   position: z.number().default(0),
 })
 export type Place = z.infer<typeof placeSchema>
@@ -553,6 +561,9 @@ export const favoriteSchema = z.object({
 })
 export type Favorite = z.infer<typeof favoriteSchema>
 
+export const watchEntrySchema = z.object({ id: z.string().min(1).max(40), date: isoDate, withWhom: z.string().max(200).nullable().optional(), note: z.string().max(2000).nullable().optional() })
+export type WatchEntry = z.infer<typeof watchEntrySchema>
+
 export const titleSchema = baseSchema.extend({
   kind: z.enum(TITLE_KINDS),
   title: z.string().min(1).max(300),
@@ -578,6 +589,9 @@ export const titleSchema = baseSchema.extend({
   characters: z.array(characterSchema).default([]),
   soundtrack: z.array(songSchema).default([]),
   favorites: z.array(favoriteSchema).default([]),
+  favorite: z.boolean().optional(),
+  /** vezes que viu: cada vez com data, com quem e um comentário */
+  watchLog: z.array(watchEntrySchema).optional(),
   position: z.number().default(0),
 })
 export type Title = z.infer<typeof titleSchema>
@@ -688,6 +702,9 @@ export const bookSchema = baseSchema.extend({
   quotes: z.array(bookQuoteSchema).default([]),
   readingLog: z.array(readingLogSchema).default([]),
   synopsis: z.string().max(6000).nullable().optional(),
+  favorite: z.boolean().optional(),
+  /** vezes que leu (releituras): data, com quem e comentário */
+  readLog: z.array(watchEntrySchema).optional(),
   position: z.number().default(0),
 })
 export type Book = z.infer<typeof bookSchema>

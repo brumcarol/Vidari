@@ -97,7 +97,7 @@ test('menu: grupos recolhem e lembram, Espiritualidade tem subpáginas em constr
   const grupo = nav.getByRole('button', { name: 'Interesses e descobertas' })
   await expect(grupo).toHaveAttribute('aria-expanded', 'true')
   await grupo.click()
-  await expect(nav.getByRole('link', { name: 'Wishlist' })).toHaveCount(0)
+  await expect(nav.getByRole('link', { name: 'Explorar' })).toHaveCount(0)
   await nav.getByRole('link', { name: /Bruxaria/ }).click()
   await expect(page.getByRole('heading', { level: 1, name: 'Bruxaria' })).toBeVisible()
   await expect(page.getByText('Em construção').first()).toBeVisible()

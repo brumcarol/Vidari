@@ -252,7 +252,7 @@ export function HousePage() {
         <section className="card min-w-0" aria-label="Wishlist da casa">
           <div className="mb-2 flex flex-wrap items-center gap-2">
             <h2 className="house-h2">Wishlist da casa</h2>
-            <Link to="/wishlist" className="text-xs font-semibold text-brand">
+            <Link to="/pilares/financas/wishlist" className="text-xs font-semibold text-brand">
               ver na Wishlist ›
             </Link>
             <Button size="sm" variant="secondary" className="ml-auto" onClick={() => setNewWish(true)}>

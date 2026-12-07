@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { CalendarEvent, EventLog, Inspiration, Place } from './entities'
 import { categoriesOf, childrenOf, groupFields, groupOf, linkCount, matches, safeUrl } from './inspirations'
-import { citiesOf, kindsOf, mapLink, placeCounts, placeState } from './places'
+import { citiesOf, kindsOf, mapLink, placeCatOf, placeCats, placeCounts, placeState } from './places'
 
 const id = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`
 const stamp = { createdAt: '2026-12-01T00:00:00Z', updatedAt: '2026-12-01T00:00:00Z' }
@@ -63,5 +63,15 @@ describe('Inspirações', () => {
   it('só abre links http(s)', () => {
     expect(safeUrl(' https://pin.it/x ')).toBe('https://pin.it/x')
     expect(safeUrl('javascript:alert(1)')).toBeNull()
+  })
+})
+
+describe('Explorar: categorias', () => {
+  it('junta as salvas com os tipos dos lugares, com cor e símbolo', () => {
+    const cats = placeCats([{ id: 'a', name: 'Museu', color: '#000', icon: 'landmark' }], [{ kind: 'museu' }, { kind: 'Sorveteria' }, { kind: null }])
+    expect(cats.map((c) => c.name)).toEqual(['Museu', 'Sorveteria'])
+    expect(cats[1]!.icon).toBe('ice-cream-cone')
+    expect(placeCatOf(cats, 'MUSEU')?.id).toBe('a')
+    expect(placeCatOf(cats, null)).toBeNull()
   })
 })

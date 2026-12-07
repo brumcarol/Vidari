@@ -17,6 +17,7 @@ import { LinkChips, LinkPicker } from '../reviews/MeLembra'
 import { Poster, StarInput, Stars } from '../watch/parts'
 import { Empty, ItemBody, ItemHero, ItemPage, ItemTabs, Panel, Props, useGoBack } from './ItemShell'
 import { TextNote } from './GoalPage'
+import { LinksPanel } from '../links/LinksPanel'
 import { useOpenItem } from './useOpenItem'
 
 const http = (u: string | null | undefined): u is string => !!u && /^https?:\/\//i.test(u)
@@ -155,7 +156,7 @@ function RemindedPanel({ items }: { items: ReturnType<typeof useRemindedBy> }) {
 
 /* ---------- Música ---------- */
 
-type TrackTab = 'resumo' | 'notas'
+type TrackTab = 'resumo' | 'notas' | 'ligacoes'
 export function TrackPage({ id }: { id: string }) {
   const q = useCollection('music_tracks')
   const tracks = useTracks()
@@ -207,6 +208,7 @@ export function TrackPage({ id }: { id: string }) {
         tabs={[
           { id: 'resumo', label: 'Resumo' },
           { id: 'notas', label: 'Letra ou nota' },
+          { id: 'ligacoes', label: 'Ligações' },
         ]}
         value={tab}
         onChange={setTab}
@@ -214,7 +216,11 @@ export function TrackPage({ id }: { id: string }) {
       />
       <ItemBody
         main={
-          tab === 'resumo' ? (
+          tab === 'ligacoes' ? (
+            <Panel title="Ligações">
+              <LinksPanel me={{ type: 'musica', id: t.id }} name="esta música" />
+            </Panel>
+          ) : tab === 'resumo' ? (
             <>
               {t.notes ? (
                 <Panel title="Letra ou nota">
@@ -263,7 +269,7 @@ export function TrackPage({ id }: { id: string }) {
 
 /* ---------- Álbum ---------- */
 
-type AlbumTab = 'musicas' | 'avaliacao' | 'notas'
+type AlbumTab = 'musicas' | 'avaliacao' | 'notas' | 'ligacoes'
 export type AlbumReview = { phrase: string; favorite: string; felt: string; moment: string; feelings: string[]; links: ReviewLink[] }
 const EMPTY_REVIEW: AlbumReview = { phrase: '', favorite: '', felt: '', moment: '', feelings: [], links: [] }
 const QUESTIONS: { key: 'phrase' | 'favorite' | 'felt' | 'moment'; label: string }[] = [
@@ -319,6 +325,7 @@ export function AlbumPage({ id }: { id: string }) {
           { id: 'musicas', label: 'Músicas' },
           { id: 'avaliacao', label: 'Avaliação' },
           { id: 'notas', label: 'Notas' },
+          { id: 'ligacoes', label: 'Ligações' },
         ]}
         value={tab}
         onChange={setTab}
@@ -327,6 +334,11 @@ export function AlbumPage({ id }: { id: string }) {
       <ItemBody
         main={
           <>
+            {tab === 'ligacoes' && (
+              <Panel title="Ligações">
+              <LinksPanel me={{ type: 'album', id: a.id }} name="este álbum" />
+            </Panel>
+            )}
             {tab === 'musicas' && (
               <>
                 <Panel title="Músicas">
@@ -423,7 +435,7 @@ function ReviewAnswer({ label, initial, onSave }: { label: string; initial: stri
 
 /* ---------- Playlist ---------- */
 
-type ListTab = 'musicas' | 'notas'
+type ListTab = 'musicas' | 'notas' | 'ligacoes'
 export function PlaylistPage({ id }: { id: string }) {
   const q = useCollection('music_links')
   const lists = useMusicLinks()
@@ -457,6 +469,7 @@ export function PlaylistPage({ id }: { id: string }) {
         tabs={[
           { id: 'musicas', label: 'Músicas' },
           { id: 'notas', label: 'Notas' },
+          { id: 'ligacoes', label: 'Ligações' },
         ]}
         value={tab}
         onChange={setTab}
@@ -464,7 +477,11 @@ export function PlaylistPage({ id }: { id: string }) {
       />
       <ItemBody
         main={
-          tab === 'musicas' ? (
+          tab === 'ligacoes' ? (
+            <Panel title="Ligações">
+              <LinksPanel me={{ type: 'playlist', id: l.id }} name="esta playlist" />
+            </Panel>
+          ) : tab === 'musicas' ? (
             <>
               {l.description && (
                 <Panel title="Sobre">

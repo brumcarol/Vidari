@@ -5,13 +5,18 @@ import { useCollection, useRemove, useUpdate } from '@/data/hooks'
 import { Button } from '@/design-system/components'
 import { PLACE_AGAIN_LABELS, PLACE_STATUS_LABELS, PRIORITY_LABELS, WISH_STATUS_LABELS, WISH_STATUSES } from '@/domain/entities'
 import { genreHue } from '@/domain/genres'
-import { citiesOf, kindsOf, mapLink, placeState } from '@/domain/places'
+import { citiesOf, kindsOf, mapLink, placeCatOf, placeState } from '@/domain/places'
+import { usePlaceCats } from '../explore/usePlaceCats'
+import { PlaceKindTag } from '../explore/ExplorePage'
+import { LogPanel } from './LogPanel'
 import { findReview } from '@/domain/watch'
 import { todayISO } from '@/lib/format'
 import { roomLabel } from '@/domain/house'
 import { categoriesOf, childrenOf, groupLabel, groupOf } from '@/domain/inspirations'
 import { pillarVar, PILLARS } from '@/domain/pillars'
-import { wishGroupOf } from '@/domain/wishlist'
+import { wishCatIdOf, wishGroupOf } from '@/domain/wishlist'
+import { FavStar } from '../common/FavStar'
+import { useWishCats } from '../wishlist/useWishCats'
 import { cn } from '@/lib/cn'
 import { Photo } from '../explore/PhotoField'
 import { PlaceDialog } from '../explore/PlaceDialog'
@@ -25,6 +30,7 @@ import { priceLabel, WishDialog } from '../house/WishDialog'
 import { InspirationDialog } from '../inspirations/InspirationDialog'
 import { linksOf } from '../inspirations/InspirationsPage'
 import { NetIcon } from '../inspirations/NetIcon'
+import { LinksPanel } from '../links/LinksPanel'
 import { Empty, ItemBadge, ItemBody, ItemHero, ItemPage, ItemTabs, Panel, Props, useGoBack } from './ItemShell'
 
 function NotFound({ kind, loading, back }: { kind: string; loading: boolean; back: () => void }) {
@@ -45,13 +51,15 @@ export function WishPage({ id }: { id: string }) {
   const update = useUpdate('wishlist_items')
   const remove = useRemove('wishlist_items')
   const navigate = useNavigate()
-  const back = useGoBack(() => navigate({ to: '/wishlist' } as never))
+  const back = useGoBack(() => navigate({ to: '/pilares/financas/wishlist' } as never))
+  const { cats } = useWishCats()
   const [editing, setEditing] = useState(false)
   if (!item) return <NotFound kind="Wishlist" loading={q.isLoading} back={back} />
-  const g = wishGroupOf(item.area, hobbies)
+  const g = wishGroupOf(item.area, hobbies, cats)
   const room = item.roomId ? rooms.find((r) => r.id === item.roomId) : null
-  const where = g.kind === 'casa' ? `Casa${room ? ` · ${roomLabel(room)}` : ''}` : g.kind === 'hobby' ? `Hobby: ${g.label}` : 'Outros'
-  const color = room?.color ?? 'var(--v-brand)'
+  const where = g.kind === 'casa' ? `${g.label}${room ? ` · ${roomLabel(room)}` : ''}` : g.kind === 'hobby' ? `Hobby: ${g.label}` : g.label
+  const color = cats.find((c) => c.id === wishCatIdOf(g))?.color ?? room?.color ?? 'var(--v-brand)'
+  const step = WISH_STATUSES.indexOf(item.status)
   const goTo = () => (g.kind === 'casa' ? navigate({ to: '/casa' }) : g.hobbyId ? navigate({ to: '/hobbies', search: { h: g.hobbyId } } as never) : null)
   return (
     <ItemPage color={color} label={`Wishlist: ${item.title}`}>
@@ -72,14 +80,15 @@ export function WishPage({ id }: { id: string }) {
         }
         facts={[
           { k: 'Status', v: WISH_STATUS_LABELS[item.status] },
-          ...(item.price != null ? [{ k: 'Preço', v: priceLabel(item.price) }] : []),
+          ...(item.price != null ? [{ k: 'Valor', v: priceLabel(item.price) }] : []),
           ...(item.store ? [{ k: 'Onde comprar', v: item.store }] : []),
         ]}
         actions={
           <>
+            <FavStar on={!!item.favorite} label={item.title} onChange={(v) => update.mutate({ id: item.id, patch: { favorite: v } })} />
             {item.url && (
               <Button size="sm" onClick={() => window.open(item.url!, '_blank', 'noopener,noreferrer')}>
-                <ExternalLink /> {item.store || 'Abrir o link'}
+                <ExternalLink /> Abrir na loja{item.store ? ` · ${item.store}` : ''}
               </Button>
             )}
             <Button size="sm" variant={item.url ? 'secondary' : 'primary'} onClick={() => setEditing(true)}>
@@ -102,20 +111,26 @@ export function WishPage({ id }: { id: string }) {
       <ItemBody
         main={
           <>
-            <Panel title="Status">
-              <div className="item-chips" role="radiogroup" aria-label="Status">
-                {WISH_STATUSES.map((s) => (
-                  <button key={s} type="button" role="radio" aria-checked={item.status === s} className="chip" onClick={() => update.mutate({ id: item.id, patch: { status: s } })}>
-                    {WISH_STATUS_LABELS[s]}
-                  </button>
+            <Panel title="Etapas">
+              <ol className="wish-steps" role="radiogroup" aria-label="Status">
+                {WISH_STATUSES.map((s, i) => (
+                  <li key={s} className={cn(i < step && 'is-past', i === step && 'is-now')}>
+                    <button type="button" role="radio" aria-checked={item.status === s} onClick={() => update.mutate({ id: item.id, patch: { status: s } })}>
+                      <i aria-hidden>{i < step ? <Check /> : i + 1}</i>
+                      {WISH_STATUS_LABELS[s]}
+                    </button>
+                  </li>
                 ))}
-              </div>
+              </ol>
             </Panel>
             {item.image && (
               <Panel title="Foto">
                 <Photo src={item.image} alt={item.title} className="item-photo" />
               </Panel>
             )}
+            <Panel title="Ligações">
+              <LinksPanel me={{ type: 'desejo', id: item.id }} name="este desejo" />
+            </Panel>
             {item.notes ? (
               <Panel title="Nota">
                 <p className="item-prose">{item.notes}</p>
@@ -129,14 +144,14 @@ export function WishPage({ id }: { id: string }) {
           <Panel title="Detalhes">
             <Props
               rows={[
-                { k: 'Preço', v: item.price != null ? priceLabel(item.price) : null },
+                { k: 'Valor', v: item.price != null ? priceLabel(item.price) : null },
                 { k: 'Loja', v: item.store },
                 { k: 'Prioridade', v: item.priority ? PRIORITY_LABELS[item.priority] : null },
                 {
                   k: 'Ligado a',
                   v:
-                    g.kind === 'outro' ? (
-                      'Outros'
+                    g.kind === 'outro' || g.kind === 'cat' ? (
+                      g.label
                     ) : (
                       <button type="button" className="item-inline-link" onClick={goTo}>
                         {where} ›
@@ -217,6 +232,9 @@ export function InspirationPage({ id }: { id: string }) {
                 <Empty>Nenhum link ainda. Toque em Editar para pôr as pastas e playlists.</Empty>
               )}
             </Panel>
+            <Panel title="Ligações">
+              <LinksPanel me={{ type: 'inspiracao', id: item.id }} name="esta inspiração" />
+            </Panel>
             {subs.length > 0 && (
               <Panel title="Subcategorias">
                 {subs.map((s) => (
@@ -253,7 +271,7 @@ export function InspirationPage({ id }: { id: string }) {
 
 /* ---------- Lugar ---------- */
 
-type PlaceTab = 'resumo' | 'avaliacao' | 'fotos'
+type PlaceTab = 'resumo' | 'avaliacao' | 'fotos' | 'visitas' | 'ligacoes'
 export function PlacePage({ id, tab: initialTab }: { id: string; tab?: string }) {
   const q = useCollection('places')
   const places = q.data ?? []
@@ -267,6 +285,7 @@ export function PlacePage({ id, tab: initialTab }: { id: string; tab?: string })
   const [editing, setEditing] = useState(false)
   const [visiting, setVisiting] = useState(false)
   const [writer, setWriter] = useState<WriterTarget | null>(null)
+  const { cats: placeCatList } = usePlaceCats()
   const today = todayISO()
   const p = places.find((x) => x.id === id) ?? null
   if (!p) return <NotFound kind="Lugar" loading={q.isLoading} back={back} />
@@ -274,15 +293,17 @@ export function PlacePage({ id, tab: initialTab }: { id: string; tab?: string })
   const map = mapLink(p)
   const review = findReview(reviews, { targetType: 'lugar', targetId: p.id })
   const write = (pl = p) => setWriter(placeTarget(pl, (pid, rating) => update.mutate({ id: pid, patch: { rating } })))
+  const visits = p.visits ?? []
   const visited = () => {
     const visitedOn = s.visit?.date ?? today
-    update.mutate({ id: p.id, patch: { status: 'visitado', visitedOn } })
+    const addVisit = visits.some((v) => v.date === visitedOn) ? {} : { visits: [...visits, { id: Math.random().toString(36).slice(2, 10), date: visitedOn }] }
+    update.mutate({ id: p.id, patch: { status: 'visitado', visitedOn, ...addVisit } })
     write({ ...p, status: 'visitado', visitedOn })
   }
   const photos = [p.photo, ...p.photos].filter((x, i, a): x is string => !!x && a.indexOf(x) === i)
   const links = p.links.filter((l) => /^https?:\/\//i.test(l.url))
   return (
-    <ItemPage color={`oklch(0.56 0.1 ${genreHue(p.kind ?? p.name)})`} label={`Lugar: ${p.name}`}>
+    <ItemPage color={placeCatOf(placeCatList, p.kind)?.color ?? `oklch(0.56 0.1 ${genreHue(p.kind ?? p.name)})`} label={`Lugar: ${p.name}`}>
       <ItemHero
         back={{ label: 'Voltar', onClick: back }}
         kind={['Lugar', p.kind, p.city].filter(Boolean).join(' · ')}
@@ -329,6 +350,8 @@ export function PlacePage({ id, tab: initialTab }: { id: string; tab?: string })
       <ItemTabs
         tabs={[
           { id: 'resumo', label: 'Resumo' },
+          { id: 'ligacoes', label: 'Ligações' },
+          { id: 'visitas', label: visits.length ? `Visitas · ${visits.length}` : 'Visitas' },
           { id: 'avaliacao', label: 'Avaliação' },
           ...(photos.length > 1 ? [{ id: 'fotos' as const, label: `Fotos · ${photos.length}` }] : []),
         ]}
@@ -373,6 +396,23 @@ export function PlacePage({ id, tab: initialTab }: { id: string; tab?: string })
                 )}
               </>
             )}
+            {tab === 'ligacoes' && (
+              <Panel title="Ligações">
+              <LinksPanel me={{ type: 'lugar', id: p.id }} name="este lugar" />
+            </Panel>
+            )}
+            {tab === 'visitas' && (
+              <Panel title="Visitas">
+                <LogPanel
+                  entries={visits}
+                  withRating
+                  first="Primeira vez"
+                  addLabel="Registrar visita"
+                  empty="Nenhuma visita registrada. Toque em “Fui!” ou registre aqui cada vez que for, com a nota e com quem."
+                  onChange={(v) => update.mutate({ id: p.id, patch: { visits: v, ...(v.length && p.status !== 'visitado' ? { status: 'visitado' as const, visitedOn: [...v].sort((a, b) => b.date.localeCompare(a.date))[0]!.date } : {}) } })}
+                />
+              </Panel>
+            )}
             {tab === 'avaliacao' && <ReviewView type="lugar" review={review} heading="Avaliação do lugar" empty="Depois de ir, conte como foi: o que gostou, como se sentiu, se voltaria. Você pode pular qualquer pergunta." onWrite={() => write()} notYet={s.status !== 'visitado' && 'A avaliação abre depois que você for: toque em “Fui!” e ela aparece aqui.'} />}
             {tab === 'fotos' && (
               <div className="item-photos">
@@ -387,7 +427,8 @@ export function PlacePage({ id, tab: initialTab }: { id: string; tab?: string })
           <Panel title="Detalhes">
             <Props
               rows={[
-                { k: 'Tipo', v: p.kind },
+                { k: 'Categoria', v: p.kind ? <PlaceKindTag kind={p.kind} /> : null },
+                { k: 'Visitas', v: visits.length ? `${visits.length} ${visits.length === 1 ? 'vez' : 'vezes'}` : null },
                 { k: 'Endereço', v: [p.address, p.city].filter(Boolean).join(', ') },
                 {
                   k: 'Mapa',

@@ -448,3 +448,15 @@ Prévia aprovada: https://claude.ai/artifact/AFiKys3f7mXatiYcrmUHpQ (com os ajus
 ## Paginazinha com pílulas e Adiar ✔
 - Na paginazinha, as informações (pilar, data, repetição, prioridade, status…) viraram pílulas coloridas com símbolo, como ingredientes. Na página completa continuam em lista.
 - Tarefas sem repetição ganharam o botão “Adiar 1 dia” na paginazinha (passa para o dia seguinte; se estiver atrasada, para amanhã).
+
+## Partes 5 e 6: Ligações, páginas de filme e livro, Gêneros, Avaliações, Wishlist, Explorar e Inspirações ✔
+- Ligações em todas as páginas de coisa (filme, série, livro, música, álbum, playlist, lugar, hobby, desejo, inspiração e gênero), nos dois lados, com o porquê (me lembrou, parecido, mesmo clima, veio de ou o seu) e um comentário. As “me lembra” das avaliações entram junto.
+- Abas das páginas completas viraram botões (pílulas; a escolhida na cor da coisa).
+- Filme e série: abas Resumo (abre nele), Minha avaliação, Ligações, Vezes que vi, Frases e as de antes. Livro: Resumo, Minha avaliação, Ligações, Vezes que li, Diário, Frases e Estante.
+- ★ favorito igual em Filmes, Séries, Livros (na página e no pôster/capa), Wishlist e Avaliações (filtro “★ Favoritas”).
+- Gêneros: cartões com subgêneros, barrinha de vistos e nota média, sem a árvore do lado; tocar abre a página do gênero com os subgêneros em cápsulas coloridas, detalhe e Ligações. As visualizações continuam no olho.
+- Avaliações geral: sem os filtros de Gênero e Ano; com Tipo, Nota, ★ Favoritas e Quando (Este mês / Este ano).
+- Wishlist dentro de Finanças, sem contadores; categorias dela (começa com Casa, Hobbies e Outros) com nome e cor, criar/editar/apagar; cartões com foto, valor, loja, link e ★; janela de editar nova com foto; página do item com “Abrir na loja” e as etapas.
+- Explorar: categorias editáveis com símbolo e cor; página do lugar com Visitas (data, com quem, nota e comentário) e Ligações.
+- Inspirações: o cartão da categoria mostra a descrição e as subcategorias em cápsulas coloridas; dentro da categoria, as cápsulas abrem a subcategoria.
+- Migração 0013 (`20261215000000_partes_5_6.sql`): favorito, vezes que vi/li, visitas e comentário nas ligações (só adiciona colunas).

@@ -384,5 +384,16 @@ Escolhas dela em 06/12 nas prévias da Parte 1.
 - `Props`/`ItemHero` mostram os fatos como `Ingredients` (pílulas `.ing` com símbolo e cor) quando `useInPeek()`; fora da paginazinha, a lista de sempre.
 - “Adiar 1 dia” (`PeekDialog`): só para tarefa sem `recurrence` e não concluída; a nova data é o maior entre a data e hoje, mais 1 dia. Tarefas que repetem não têm o botão para não bagunçar a repetição.
 
+## D91 — Partes 5 e 6 (respostas de 07/12: 1A 2B 3B 4A 5A 6A 7A 8 só colorido)
+- Respostas dela à prévia: “1A 2B quero mais bonitas no estilo dos botões as abas também, 3 B tem que ter as diferentes visualizações também, 4A 5A 6A 7A, 8 quero só colorido as cápsulas também”.
+- Ligações: tabela `entity_links` (já existia) + coluna `note`. `linksOf(me, links, reviews)` em `domain/links.ts` junta as ligações dos dois lados e as “me lembra” das avaliações, sem repetir. `LinksPanel` em `features/links`. Gênero abre `/generos?g=id`; o resto abre a paginazinha.
+- `ItemTabs`: pílulas `.item-tab` (a escolhida com `var(--c)`), sem a pílula deslizante.
+- “Vezes que vi/li” e visitas: listas em jsonb (`watch_log`, `read_log`, `visits`) com `LogPanel` (data, com quem, comentário e, nas visitas, nota).
+- Favorito: coluna `favorite` em titles, books, wishlist_items; `FavStar` (`.fav-star`) igual em tudo.
+- Wishlist: categorias na preferência `wish-categories` (Casa/Hobbies/Outros fixas, as dela com `c:<id>` na `area`). Apagar categoria manda os itens para Outros.
+- Explorar: categorias na preferência `place-categories` (nome, símbolo, cor) ligadas ao `kind` do lugar pelo nome; renomear troca o `kind` dos lugares; apagar deixa sem categoria.
+- Gêneros: a página do gênero aparece antes das visualizações quando um gênero está escolhido (`?g=`); subgênero no endereço abre o gênero pai com o subgênero no detalhe.
+- Avaliações geral (`scope.length > 2`): sem Gênero e Ano; “Quando” e “★ Favoritas” (favorito do filme/livro avaliado).
+
 ## Pedidos anotados para depois
 - Espiritualidade: a cor de cada fase já é escolhida no painel da Lua e usada na Roda lunar, na Contagem e na faixa do Dashboard; falta usar no mini calendário do Dashboard.

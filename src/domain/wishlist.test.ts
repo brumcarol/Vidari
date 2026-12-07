@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { WishlistItem } from './entities'
-import { wishGroupOf, wishGroups } from './wishlist'
+import { DEFAULT_WISH_CATS, wishAreaOfCat, wishCats, wishGroupOf, wishGroups } from './wishlist'
 
 const hobbies = [
   { id: 'h1', name: 'Desenho' },
@@ -20,5 +20,20 @@ describe('Wishlist: áreas', () => {
     expect(g.map((x) => x.label)).toEqual(['Casa', 'Bordado', 'Desenho', 'Outros'])
     expect(g[0]!.toBuy).toBe(50)
     expect(g[0]!.items).toHaveLength(2)
+  })
+})
+
+describe('Wishlist: categorias dela', () => {
+  const cats = [{ id: 'k1', name: 'Beleza', color: '#c2577f' }, ...DEFAULT_WISH_CATS]
+  it('a área c:<id> vai para a categoria; categoria apagada vai para Outros', () => {
+    expect(wishGroupOf('c:k1', hobbies, cats)).toMatchObject({ kind: 'cat', label: 'Beleza', catId: 'k1' })
+    expect(wishGroupOf('c:sumiu', hobbies, cats).kind).toBe('outro')
+  })
+  it('agrupa na ordem das categorias e as prontas nunca somem', () => {
+    const g = wishGroups([item('a', null), item('b', 'casa'), item('c', 'c:k1')], hobbies, cats)
+    expect(g.map((x) => x.label)).toEqual(['Beleza', 'Casa', 'Outros'])
+    expect(wishCats([{ id: 'k1', name: 'Beleza', color: '#000' }]).map((c) => c.id)).toEqual(['k1', 'casa', 'hobby', 'outro'])
+    expect(wishAreaOfCat('k1')).toBe('c:k1')
+    expect(wishAreaOfCat('outro')).toBeNull()
   })
 })

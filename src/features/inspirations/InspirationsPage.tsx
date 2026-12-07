@@ -19,6 +19,8 @@ import { useOpenItem } from '../item/useOpenItem'
 
 type Filter = 'todos' | 'favoritos' | InspirationGroup
 const EMPTY: never[] = []
+/** Cores das cápsulas das subcategorias (as que não têm pilar). */
+const CAPSULE_COLORS = ['#c2577f', '#8b6bb8', '#4f6fb0', '#4e8a6a', '#b0703a', '#8a3550', '#3f8f8f', '#8a6248']
 const colorOf = (i: Inspiration) => (i.pillar ? pillarVar(i.pillar) : 'var(--v-brand)')
 const IDS = ['blocks', 'list', 'table'] as const
 type IView = (typeof IDS)[number] | AnyView
@@ -168,6 +170,16 @@ export function InspirationsPage() {
                   </Button>
                 </div>
                 <p className="m-0 mt-1 text-xs text-muted">{countsOf(current, all)}</p>
+                {current.description && <p className="m-0 mt-2 max-w-[65ch] text-sm">{current.description}</p>}
+                {childrenOf(all, current.id).length > 0 && (
+                  <div className="inspo-capsules mt-2" role="group" aria-label={`Subcategorias de ${current.name}`}>
+                    {childrenOf(all, current.id).map((sub, i) => (
+                      <button key={sub.id} type="button" className="inspo-capsule" style={{ '--cc': sub.pillar ? pillarVar(sub.pillar) : CAPSULE_COLORS[i % CAPSULE_COLORS.length] } as React.CSSProperties} onClick={() => openItem('inspiracao', sub.id)}>
+                        {sub.name}
+                      </button>
+                    ))}
+                  </div>
+                )}
               </div>
             ) : (
               <h2 className="inspo-title m-0">{mode === 'busca' ? `Busca: “${search.trim()}”` : 'Favoritos'}</h2>
@@ -219,7 +231,6 @@ const countsOf = (c: Inspiration, all: Inspiration[]) => {
 /** Cartão de uma categoria (a página começa por eles). */
 function CategoryCard({ cat, subs, onEnter }: { cat: Inspiration; subs: Inspiration[]; onEnter: () => void }) {
   const links = [cat, ...subs].reduce((n, i) => n + linkCount(i.links), 0)
-  const names = subs.slice(0, 3).map((s) => s.name).join(', ') + (subs.length > 3 ? '…' : '')
   return (
     <div role="listitem" className="card inspo-cat" style={{ '--p': colorOf(cat) } as React.CSSProperties}>
       <button type="button" className="inspo-cat-btn" onClick={onEnter} aria-label={`Abrir ${cat.name}`}>
@@ -228,10 +239,21 @@ function CategoryCard({ cat, subs, onEnter }: { cat: Inspiration; subs: Inspirat
           <span className="inspo-cat-name">{cat.name}</span>
         </span>
         <span className="inspo-cat-body">
-          <b>
+          {cat.description && <span className="inspo-cat-desc">{cat.description}</span>}
+          {subs.length > 0 ? (
+            <span className="inspo-capsules">
+              {subs.map((sub, i) => (
+                <span key={sub.id} className="inspo-capsule" style={{ '--cc': sub.pillar ? pillarVar(sub.pillar) : CAPSULE_COLORS[i % CAPSULE_COLORS.length] } as React.CSSProperties}>
+                  {sub.name}
+                </span>
+              ))}
+            </span>
+          ) : (
+            <span className="text-muted">Nenhuma subcategoria ainda</span>
+          )}
+          <small className="text-muted">
             {plural(subs.length, 'subcategoria', 'subcategorias')} · {plural(links, 'link', 'links')}
-          </b>
-          <span className="text-muted">{names || 'Nenhuma subcategoria ainda'}</span>
+          </small>
         </span>
       </button>
       <span className="inspo-cat-star">
