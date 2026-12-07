@@ -2,7 +2,8 @@ import { useEffect, useRef } from 'react'
 import * as RD from '@radix-ui/react-dialog'
 import { useNavigate, useRouterState } from '@tanstack/react-router'
 import { ArrowRight, X } from 'lucide-react'
-import { useCollection } from '@/data/hooks'
+import { useCollection, useUpdate } from '@/data/hooks'
+import { addDaysISO, todayISO } from '@/lib/format'
 import { TitlePage } from '../watch/TitlePage'
 import { BookPage } from '../books/BookPage'
 import { HobbyPage } from '../hobbies/HobbyPage'
@@ -26,6 +27,15 @@ export function PeekDialog() {
     first.current = href
   }, [href, close])
   const titles = useCollection('titles').data
+  const tasks = useCollection('tasks').data
+  const updateTask = useUpdate('tasks')
+  const task = target?.tipo === 'tarefa' ? tasks?.find((t) => t.id === target.id) : undefined
+  /** Adiar: passa o prazo para o dia seguinte (sem prazo, vai para amanhã). */
+  const postpone = () => {
+    if (!task) return
+    const from = task.dueDate && task.dueDate > todayISO() ? task.dueDate : todayISO()
+    updateTask.mutate({ id: task.id, patch: { dueDate: addDaysISO(from, 1) } })
+  }
   const openFull = (t: PeekTarget) => {
     close()
     if (t.tipo === 'titulo') {
@@ -50,6 +60,11 @@ export function PeekDialog() {
                 <PeekBody target={target} />
               </div>
               <div className="peek-foot">
+                {task && !task.recurrence && task.status !== 'concluido' && (
+                  <button type="button" className="btn btn-secondary" onClick={postpone}>
+                    Adiar 1 dia
+                  </button>
+                )}
                 <button type="button" className="btn btn-primary" onClick={() => openFull(target)}>
                   Abrir página <ArrowRight aria-hidden />
                 </button>

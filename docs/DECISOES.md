@@ -380,5 +380,9 @@ Escolhas dela em 06/12 nas prévias da Parte 1.
 - `useItemViews(pageKey, nome, dica)` junta abas, olho e `ForeignView` (Música, Sons). Avaliações: o seletor antigo (lista/tabela/pôsteres/cartões, preferência `reviews-view`) virou as visões próprias `list/table/posters/cards`, salvas por página (`avaliacoes-<tipos>`).
 - Subpáginas das Avaliações: não são páginas novas no menu (`PAGES`); o `Sidebar` desenha `REVIEW_SUBPAGES` embaixo de toda página cuja chave termina em `avaliacoes`, ligando para `?aba=`. Na Música, as avaliações de álbuns continuam como aba.
 
+## D90 — Pílulas na paginazinha e Adiar 1 dia
+- `Props`/`ItemHero` mostram os fatos como `Ingredients` (pílulas `.ing` com símbolo e cor) quando `useInPeek()`; fora da paginazinha, a lista de sempre.
+- “Adiar 1 dia” (`PeekDialog`): só para tarefa sem `recurrence` e não concluída; a nova data é o maior entre a data e hoje, mais 1 dia. Tarefas que repetem não têm o botão para não bagunçar a repetição.
+
 ## Pedidos anotados para depois
 - Espiritualidade: a cor de cada fase já é escolhida no painel da Lua e usada na Roda lunar, na Contagem e na faixa do Dashboard; falta usar no mini calendário do Dashboard.

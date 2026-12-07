@@ -39,7 +39,9 @@ export function ItemHero({ back, kind, title, subtitle, facts, media, actions, c
           <span className="ih-kind">{kind}</span>
           <h1 className="item-hero-title">{title}</h1>
           {subtitle && <p className="item-sub">{subtitle}</p>}
-          {facts && facts.length > 0 && (
+          {facts && facts.length > 0 && peek ? (
+            <Ingredients rows={facts} />
+          ) : facts && facts.length > 0 && (
             <dl className="item-hero-facts">
               {facts.map((f) => (
                 <div key={f.k}>
@@ -95,10 +97,31 @@ export function Panel({ title, children, className }: { title?: string; children
   )
 }
 
-/** Lista de detalhes (rótulo à esquerda, valor à direita). */
+/** Símbolo de cada informação nas pílulas da paginazinha. */
+const ING_SYM: Record<string, string> = { Quando: '◷', Horário: '◷', Início: '◷', Prazo: '◷', Próxima: '◷', Visita: '◷', 'Última vez': '◷', Repete: '↻', Prioridade: '↑', Página: '▤', 'Veio de': '▤', Status: '●', Pilar: '✦', Preço: 'R$', Loja: '⌂', 'Onde comprar': '⌂', Onde: '⌖', Local: '⌖', Mapa: '⌖', Nota: '★', Gênero: '♦', Clima: '☁', Artista: '♪', Álbum: '◉', Músicas: '♪', Playlists: '♫', Meta: '◎', Progresso: '▰', Sequência: '⛓', Tempo: '⏱', Tipo: '◆', Link: '↗', Links: '↗' }
+const ING_COLORS = ['var(--v-pillar-financas)', 'var(--v-pillar-estudos)', 'var(--v-pillar-beleza)', 'var(--v-brand)', 'var(--v-pillar-saude)', 'var(--v-pillar-espiritualidade)']
+
+/** As informações em pílulas coloridas, como uma lista de ingredientes (paginazinha). */
+export function Ingredients({ rows }: { rows: { k: string; v: ReactNode }[] }) {
+  return (
+    <ul className="ing-list" aria-label="Informações">
+      {rows.map((r, i) => (
+        <li key={r.k} className="ing" style={{ '--ic': ING_COLORS[i % ING_COLORS.length] } as React.CSSProperties} title={r.k}>
+          <i aria-hidden>{ING_SYM[r.k] ?? '•'}</i>
+          <span className="sr-only">{r.k}: </span>
+          {r.v}
+        </li>
+      ))}
+    </ul>
+  )
+}
+
+/** Lista de detalhes (rótulo à esquerda, valor à direita). Na paginazinha, vira pílulas coloridas. */
 export function Props({ rows }: { rows: { k: string; v: ReactNode }[] }) {
+  const peek = useInPeek()
   const shown = rows.filter((r) => r.v !== null && r.v !== undefined && r.v !== false && r.v !== '')
   if (!shown.length) return null
+  if (peek) return <Ingredients rows={shown} />
   return (
     <dl className="item-props">
       {shown.map((r) => (

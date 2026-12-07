@@ -444,3 +444,7 @@ Prévia aprovada: https://claude.ai/artifact/AFiKys3f7mXatiYcrmUHpQ (com os ajus
 - Wishlist e Estante ganharam o botão do olho: além da visão própria (Por área, Estante), todas as visões gerais (Planilha, Cartão com capa, Capas, Feed, Rosca, Formulário…). Na Wishlist o quadradinho marca como comprado.
 - Música (Músicas, Álbuns, Playlists), Sons e as 4 páginas de Avaliações (Escritas) também ganharam o olho, com a visão própria de cada uma e todas as visões gerais.
 - Avaliações (Assistir, Biblioteca, Explorar e a geral): “Escritas” e “Para escrever” viraram 2 subpáginas no menu, com endereço próprio (`?aba=escritas` / `?aba=escrever`).
+
+## Paginazinha com pílulas e Adiar ✔
+- Na paginazinha, as informações (pilar, data, repetição, prioridade, status…) viraram pílulas coloridas com símbolo, como ingredientes. Na página completa continuam em lista.
+- Tarefas sem repetição ganharam o botão “Adiar 1 dia” na paginazinha (passa para o dia seguinte; se estiver atrasada, para amanhã).
