@@ -1,16 +1,18 @@
 import { useMemo } from 'react'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { calendarItemsOn, conflictsOf, durationLabel, freeSlots, fromMinutes, layoutDay, type CalendarData, type CalendarItem } from '@/domain/calendar'
+import { cn } from '@/lib/cn'
 import { addDaysISO, formatTime, toISODateInTZ } from '@/lib/format'
 import { moonDay, principalPhasesBetween } from '@/lib/moon'
 import { capitalize, longDayFmt, MoonMark, noon } from './shared'
-import { DayList } from './DayList'
+import { DayHabits, DayList } from './DayList'
 import { FolgaMark, FolgaToggle } from './Folga'
 import { useFolga } from './useFolga'
 
 /**
- * Visão diária (lista por período): o dia em Manhã, Tarde, Noite e Sem horário, com os hábitos no fim.
- * Em cima, etiquetas com o que já foi feito, os conflitos e o tempo livre (contado no "seu dia", que fica salvo).
+ * Visão diária (aprovada em 07/12, no estilo da Rotina da casa): o dia em Manhã, Tarde, Noite e Sem horário, uma linha por coisa.
+ * Do lado, o Resumo do dia (feitos, livre, conflitos, com e sem horário, e o "seu dia", que fica salvo) e os Hábitos do dia.
+ * No celular, os quadros vão para baixo.
  */
 export function DayView({
   data,
@@ -54,8 +56,11 @@ export function DayView({
   const moon = moonDay(date, exact)
   const checkable = items.filter((i) => i.checkable)
   const doneCount = checkable.filter((i) => i.done).length
+  const listed = items.filter((i) => i.kind !== 'habit')
+  const timedCount = listed.filter((i) => i.start).length
 
   return (
+    <div className="day-layout">
     <section className="card day-card min-w-0" aria-label="O dia em lista">
       <div className="cal-nav">
         <button type="button" className="icon-btn" onClick={() => onDate(addDaysISO(date, -1))} aria-label="Dia anterior">
@@ -78,27 +83,10 @@ export function DayView({
         )}
       </div>
 
-      <ul className="day-tags" aria-label="Resumo do dia">
-        {off && (
-          <li>
-            <FolgaMark kind={off} />
-          </li>
-        )}
-        <li className="day-tag">
-          {doneCount} de {checkable.length} feitos
-        </li>
-        {conflicts.length > 0 && (
-          <li className="day-tag is-conflict" title={conflicts.map((c) => `${fromMinutes(c.from)}–${fromMinutes(c.to)}: “${c.a.title}” e “${c.b.title}”`).join('\n')}>
-            {conflicts.length} {conflicts.length === 1 ? 'conflito' : 'conflitos'}
-          </li>
-        )}
-        <li className="day-tag is-free" title={free.map((f) => `${fromMinutes(f.from)}–${fromMinutes(f.to)}`).join(', ')}>
-          livre {durationLabel(freeTotal)}
-        </li>
-        <li className="ml-auto">
-          <FolgaToggle date={date} />
-        </li>
-      </ul>
+      <div className="flex flex-wrap items-center justify-end gap-2">
+        {off && <FolgaMark kind={off} />}
+        <FolgaToggle date={date} />
+      </div>
 
       {checkable.length > 0 && (
         <div className="day-progress" role="progressbar" aria-label="Feitas do dia" aria-valuemin={0} aria-valuemax={checkable.length} aria-valuenow={doneCount} aria-valuetext={`${doneCount} de ${checkable.length} feitos`}>
@@ -107,9 +95,40 @@ export function DayView({
       )}
 
       <DayList items={items} data={data} date={date} today={today} conflictWith={conflictWith} onToggle={onToggle} onOpenItem={onOpenItem} />
-
-      <DayWindow start={dayStart} end={dayEnd} onChange={onChangeWindow} />
     </section>
+
+    <aside className="day-side" aria-label="Quadros do dia">
+      <section className="card" aria-label="Resumo do dia">
+        <h2 className="card-title mb-2">Resumo do dia</h2>
+        <div className="grid grid-cols-2 gap-2">
+          <Stat value={`${doneCount} de ${checkable.length}`} label="feitos" wide />
+          <Stat value={durationLabel(freeTotal) || '0min'} label="livres" title={free.map((f) => `${fromMinutes(f.from)}–${fromMinutes(f.to)}`).join(', ')} />
+          <Stat
+            value={String(conflicts.length)}
+            label={conflicts.length === 1 ? 'conflito' : 'conflitos'}
+            tone={conflicts.length ? 'late' : undefined}
+            title={conflicts.map((c) => `${fromMinutes(c.from)}–${fromMinutes(c.to)}: “${c.a.title}” e “${c.b.title}”`).join('\n')}
+          />
+          <Stat value={String(timedCount)} label="com horário" />
+          <Stat value={String(listed.length - timedCount)} label="sem horário" />
+        </div>
+        <DayWindow start={dayStart} end={dayEnd} onChange={onChangeWindow} />
+      </section>
+      <section className="card" aria-label="Hábitos de hoje">
+        <h2 className="card-title mb-2">{date === today ? 'Hábitos de hoje' : 'Hábitos do dia'}</h2>
+        <DayHabits items={items} date={date} today={today} onToggle={onToggle} onOpenItem={onOpenItem} />
+      </section>
+    </aside>
+    </div>
+  )
+}
+
+function Stat({ value, label, tone, title, wide }: { value: string; label: string; tone?: 'late'; title?: string; wide?: boolean }) {
+  return (
+    <div className={cn('stat-box', wide && 'col-span-2')} title={title || undefined}>
+      <b className={cn('text-lg tabular-nums', tone === 'late' && 'text-[color:var(--v-status-atrasado)]')}>{value}</b>
+      <span className="text-xs text-muted">{label}</span>
+    </div>
   )
 }
 
@@ -122,7 +141,7 @@ function DayWindow({ start, end, onChange }: { start: number; end: number; onCha
     </option>
   )
   return (
-    <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-muted">
+    <div className="mt-3 flex flex-wrap items-center gap-2 text-xs text-muted">
       <span>Tempo livre contado das</span>
       <select className="select-sm" aria-label="Início do seu dia" value={start} onChange={(e) => onChange(Number(e.target.value), Math.max(end, Number(e.target.value) + 60))}>
         {HOUR_OPTIONS.filter((h) => h < 24).map(opt)}

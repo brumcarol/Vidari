@@ -54,9 +54,9 @@ test('Calendário: folga fixa e de um dia só, compromisso cheio e atividade lev
 
   // folga de um dia só, no próprio dia
   await page.getByRole('button', { name: 'Marcar folga' }).click()
-  await expect(page.getByRole('list', { name: 'Resumo do dia' }).getByText('Folga', { exact: true })).toBeVisible()
+  await expect(page.getByRole('region', { name: 'O dia em lista' }).getByText('Folga', { exact: true })).toBeVisible()
   await page.getByRole('button', { name: 'Tirar a folga' }).click()
-  await expect(page.getByRole('list', { name: 'Resumo do dia' }).getByText(/^Folga/)).toHaveCount(0)
+  await expect(page.getByRole('region', { name: 'O dia em lista' }).getByText(/^Folga/)).toHaveCount(0)
 
   // folga fixa: o dia da semana de hoje
   const wd = ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'][new Date(today + 'T12:00:00Z').getUTCDay()]!
@@ -64,7 +64,7 @@ test('Calendário: folga fixa e de um dia só, compromisso cheio e atividade lev
   await page.getByRole('group', { name: 'Dias fixos de folga' }).getByRole('button', { name: wd, exact: true }).click()
   await page.keyboard.press('Escape')
   await expect(page.getByRole('button', { name: 'Folgas · 1' })).toBeVisible()
-  await expect(page.getByRole('list', { name: 'Resumo do dia' }).getByText('Folga · dia fixo')).toBeVisible()
+  await expect(page.getByRole('region', { name: 'O dia em lista' }).getByText('Folga · dia fixo')).toBeVisible()
   // na folga nada some: as coisas do dia continuam
   await expect(page.locator('.day-list-item').first()).toBeVisible()
 

@@ -402,5 +402,11 @@ Escolhas dela em 06/12 nas prévias da Parte 1.
 - `.sub-hub` em grade com `grid-auto-rows: 1fr` e altura mínima igual; informação cortada em 2 linhas. As abas Escritas/Para escrever usam os mesmos cartões (`.sub-hub-tabs`, ainda com papel de aba).
 - `.fav-star`: fundo transparente, borda fina na cor da estrela; em cima de foto, fundo claro para aparecer.
 
+## D93 — Diária em linha e listas de escolha (07/12)
+- `DayView` volta a ter duas colunas (`.day-layout`, quadros em `.day-side`, embaixo abaixo de 64rem). O resumo saiu das etiquetas de cima e virou o quadro “Resumo do dia” (`region`), com o `DayWindow` dentro; os hábitos saíram do `DayList` para `DayHabits` no quadro “Hábitos de hoje”.
+- Linhas da Diária: `.day-list-line` (nome + `metaOf` = “até fim · origem” + conflito na mesma linha, quebrando se precisar). `ItemChips`/`RoutineChips` saíram da Diária; continuam na Agenda, nas visões de fora e na Rotina.
+- Dashboard: sem recolher (o campo `collapsed` antigo é ignorado); blocos com `scrollbar-width: none`.
+- Selects: `appearance: base-select` dentro de `@supports`, com `::picker(select)` e `option::checkmark`; onde não há suporte, o select nativo continua.
+
 ## Pedidos anotados para depois
 - Espiritualidade: a cor de cada fase já é escolhida no painel da Lua e usada na Roda lunar, na Contagem e na faixa do Dashboard; falta usar no mini calendário do Dashboard.

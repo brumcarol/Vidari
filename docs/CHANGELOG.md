@@ -467,3 +467,11 @@ Prévia aprovada: https://claude.ai/artifact/AFiKys3f7mXatiYcrmUHpQ (com os ajus
 - Etapas com caixinha e barrinha logo em cima da paginazinha e da página grande: passos da atividade, passo a passo da tarefa da casa, etapas do projeto numa pendência que faz parte dele.
 - Arrastar mais livre: pendências do mesmo dia em qualquer ordem; o que não tem horário pode ficar entre as coisas com horário (Diária do Calendário e bloco Rotina); ⋮⋮ também no Notion das Pendências e nos blocos de pilar da página principal.
 - Favorito: só a estrela com um círculo fino em volta.
+
+## Ajustes de 07/12: Diária, blocos e listas de escolha (prévia aprovada “1 ok”, “7 a”) ✔
+- Diária do Calendário no estilo da Rotina da casa: uma linha por coisa (horário, nome em negrito e “até HH:MM · de onde veio” ao lado), letra maior, sem as etiquetas de editar na linha (edita tocando no nome).
+- Voltaram os quadros do lado: Resumo do dia (feitos, livres, conflitos, com e sem horário, e o “seu dia”) e Hábitos de hoje. No celular, eles vão para baixo.
+- Blocos da página principal sem a setinha de recolher e sem barra de rolagem.
+- Fase da Lua menor na página principal.
+- Pilares da vida: só o lapisinho no lugar de “Editar descrições”.
+- Listas de escolha (modelo A): caixa limpa, cantos redondos e ✓ na opção escolhida (nos navegadores que permitem; no iPhone continua a lista do sistema).

@@ -249,3 +249,7 @@ Mais: profundidade de conteúdo e visual moderno em todas as páginas (muito imp
 ### Partes 5 e 6 — ✔ FEITAS (respostas e decisões em DECISOES D91; ver CHANGELOG). Prévia: https://claude.ai/artifact/TZoBGrebnxABG1xUzMrP9k
 - Parte 5 (Assistir, Biblioteca, Gêneros e Avaliações): ligações nos dois lados em todas as páginas de coisa, página de filme/série/livro completa (abas Resumo, Minha avaliação, Ligações, Vezes que vi/li, Frases), Gêneros em cartões sem a árvore e página de cada gênero, Avaliações geral com filtros Tipo/Nota/Favoritas/Quando, ★ igual em tudo.
 - Parte 6 (Wishlist, Explorar e Inspirações): Wishlist em Finanças, sem contadores, categorias dela com cor, foto/valor/loja/link, janela nova e página do item; Explorar com categorias editáveis e página do lugar com visitas; Inspirações com descrição e subcategorias no cartão, links nas subcategorias.
+
+### Lembrete dela (07/12) — vale para a Parte B (visões em todas as páginas)
+- Em TODAS as visualizações de TODAS as páginas: o botão de editar e poder abrir a paginazinha e a página grande de cada coisa.
+- Favorito: ela ainda vai falar mais.

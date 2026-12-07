@@ -12,7 +12,6 @@ import { useToggleRoutine } from '@/domain/day'
 import { cn } from '@/lib/cn'
 import { leafCount, leafDoneCount, StepsChecklist } from '../routine/StepsChecklist'
 import { itemStyle, nowMinutes, pillarStyle } from './shared'
-import { ItemChips, RoutineChips } from '../common/EditChips'
 
 /** Passos feitos num dia: com a atividade marcada inteira, todos. */
 export function stepsDoneOf(log: RoutineLog | null | undefined, nodes: StepNode[]) {
@@ -52,7 +51,6 @@ export function DayList({
   const chosen = useDayPeriods()
   const drag = useDayDrag(items, chosen.items, chosen.after, (m) => chosen.apply(m, data))
   const groups = groupDay(items, chosen.items, drag.active, chosen.after)
-  const habits = items.filter((i) => i.kind === 'habit')
   const blockOf = (it: CalendarItem) => (it.kind === 'routine' ? data.routine.find((b) => b.id === it.id) : undefined)
   const logOf = (b: RoutineBlock) => data.routineLogs.find((l) => l.routineBlockId === b.id && l.date === date) ?? null
   const now = useNow(date === today)
@@ -63,7 +61,7 @@ export function DayList({
     </p>
   )
 
-  if (items.length === 0) return <p className="m-0 text-sm text-muted">Nada neste dia.</p>
+  if (!items.some((i) => i.kind !== 'habit')) return <p className="m-0 text-sm text-muted">Nada neste dia.</p>
 
   const row = (it: CalendarItem) => {
     const b = blockOf(it)
@@ -95,18 +93,12 @@ export function DayList({
         {handle}
         {it.checkable ? <Checkbox checked={it.done} onChange={(v) => onToggle(it, date, v)} label={`Concluir: ${it.title}`} /> : <span className="week-item-dot" aria-hidden="true" />}
         <span className="day-list-time">{it.start ?? '—'}</span>
-        <span className="flex min-w-0 flex-col">
+        <span className="day-list-line">
           <button type="button" className="week-item-title text-left" onClick={() => onOpenItem(it, date)}>
             {it.title}
           </button>
-          <span className="day-list-meta">
-            <span>
-              {it.start && it.end ? `${it.start}–${it.end} · ` : ''}
-              {it.origin}
-            </span>
-            {conflict}
-          </span>
-          <ItemChips kind={it.kind} id={it.id} data={data} />
+          <span className="day-list-meta">{metaOf(it)}</span>
+          {conflict}
         </span>
       </div>
     )
@@ -126,21 +118,29 @@ export function DayList({
           </div>
         </section>
       ))}
-      {habits.length > 0 && (
-        <section className="day-group" aria-label="Hábitos de hoje">
-          <h3 className="day-group-title">{date === today ? 'Hábitos de hoje' : 'Hábitos do dia'}</h3>
-          <div className="flex flex-wrap gap-1.5">
-            {habits.map((h) => (
-              <span key={h.key} className={cn('habit-pill', h.done && 'is-done')} style={pillarStyle(h.pillar)} title={h.origin}>
-                <Checkbox checked={h.done} disabled={future} onChange={(v) => onToggle(h, date, v)} label={`Concluir: ${h.title}`} />
-                <button type="button" className="habit-pill-name" onClick={() => onOpenItem(h, date)}>
-                  {h.title}
-                </button>
-              </span>
-            ))}
-          </div>
-        </section>
-      )}
+    </div>
+  )
+}
+
+/** As informações curtas ao lado do nome: o fim do horário e de onde veio. */
+function metaOf(it: CalendarItem) {
+  return [it.start && it.end ? `até ${it.end}` : null, it.origin].filter(Boolean).join(' · ')
+}
+
+/** Os hábitos do dia, como pílulas com check (no quadro do lado da Diária). */
+export function DayHabits({ items, date, today, onToggle, onOpenItem }: { items: CalendarItem[]; date: string; today: string; onToggle: (item: CalendarItem, date: string, done: boolean) => void; onOpenItem: (item: CalendarItem, date: string) => void }) {
+  const habits = items.filter((i) => i.kind === 'habit')
+  if (!habits.length) return <p className="m-0 text-sm text-muted">Nenhum hábito neste dia.</p>
+  return (
+    <div className="flex flex-wrap gap-1.5">
+      {habits.map((h) => (
+        <span key={h.key} className={cn('habit-pill', h.done && 'is-done')} style={pillarStyle(h.pillar)} title={h.origin}>
+          <Checkbox checked={h.done} disabled={date > today} onChange={(v) => onToggle(h, date, v)} label={`Concluir: ${h.title}`} />
+          <button type="button" className="habit-pill-name" onClick={() => onOpenItem(h, date)}>
+            {h.title}
+          </button>
+        </span>
+      ))}
     </div>
   )
 }
@@ -268,15 +268,12 @@ function RoutineRow({
         {handle}
         <Checkbox checked={isDone} disabled={disabled} onChange={(v) => onToggle(v, v ? leafKeys(nodes) : [])} label={`Feito: ${b.title}`} />
         <span className="day-list-time">{it.start ?? '—'}</span>
-        <span className="day-list-main flex min-w-0 flex-col">
+        <span className="day-list-line day-list-main">
           <button type="button" className="week-item-title text-left" onClick={onOpen}>
             {it.title}
           </button>
-          <span className="day-list-meta">
-            <span>{it.origin}</span>
-            {conflict}
-          </span>
-          <RoutineChips block={b} />
+          <span className="day-list-meta">{metaOf(it)}</span>
+          {conflict}
         </span>
         <span className="ml-auto flex shrink-0 items-center gap-1.5">
           {dur && <span className="dur-chip">{dur}</span>}

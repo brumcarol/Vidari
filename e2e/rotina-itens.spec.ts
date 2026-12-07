@@ -24,7 +24,7 @@ test('rotina no Calendário: diária por período, check e atividade "X vezes" n
   // a lista é dividida por período; o que não tem horário fica em "Sem horário" e os hábitos viram pílulas
   await expect(list.getByRole('heading', { name: 'Manhã' })).toBeVisible()
   await expect(list.getByRole('region', { name: 'Noite' }).getByText('Momento espiritual (exemplo)')).toBeVisible()
-  await expect(list.getByRole('region', { name: 'Hábitos de hoje' })).toBeVisible()
+  await expect(page.getByRole('region', { name: 'Hábitos de hoje' })).toBeVisible()
 
   // nova atividade "X vezes por semana", pelo + Novo
   await page.getByRole('button', { name: 'Novo', exact: true }).click()

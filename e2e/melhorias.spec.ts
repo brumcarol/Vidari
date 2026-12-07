@@ -122,12 +122,13 @@ test('vela apagada até haver prática espiritual no dia', async ({ page }) => {
   await expect(page.getByRole('button', { name: /vela acesa/ })).toBeVisible()
 })
 
-test('etiquetas editam ali mesmo: rotina no Calendário e hábito na diária', async ({ page }) => {
+test('diária limpa (edita tocando no nome) e etiquetas que editam ali mesmo nos Hábitos', async ({ page }) => {
   await withDemo(page, '/calendario?visao=dia')
   const row = page.locator('.day-list-item', { hasText: 'Estudos (exemplo)' })
-  await row.getByRole('button', { name: /^Espiritual:/ }).click()
-  await page.getByRole('menuitemradio', { name: 'Sim, é espiritual' }).click()
-  await expect(row.getByRole('button', { name: /^Espiritual: sim/ })).toBeVisible()
+  await expect(row.getByRole('button', { name: /^Espiritual:/ })).toHaveCount(0)
+  await row.getByRole('button', { name: 'Estudos (exemplo)' }).click()
+  await expect(page.getByRole('dialog')).toBeVisible()
+  await page.keyboard.press('Escape')
 
   await page.goto('/habitos')
   const leitura = page.locator('.hd-card', { hasText: 'Leitura (exemplo)' })
