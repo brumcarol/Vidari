@@ -377,6 +377,7 @@ Escolhas dela em 06/12 nas prévias da Parte 1.
 
 ## D89 — Olho na Wishlist e na Estante
 - `wishItem` e `NO_DATES` em `catalog/adapters.ts`. A visão própria usa o id `board` com outro nome (Por área / Estante).
+- `useItemViews(pageKey, nome, dica)` junta abas, olho e `ForeignView` (Música, Sons). Avaliações: o seletor antigo (lista/tabela/pôsteres/cartões, preferência `reviews-view`) virou as visões próprias `list/table/posters/cards`, salvas por página (`avaliacoes-<tipos>`).
 
 ## Pedidos anotados para depois
 - Espiritualidade: a cor de cada fase já é escolhida no painel da Lua e usada na Roda lunar, na Contagem e na faixa do Dashboard; falta usar no mini calendário do Dashboard.

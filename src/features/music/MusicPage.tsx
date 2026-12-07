@@ -2,7 +2,9 @@ import { useState } from 'react'
 import { useNavigate, useSearch } from '@tanstack/react-router'
 import { Pause, Play, Plus, Search, Star } from 'lucide-react'
 import { pageByKey } from '@/config/navigation'
-import { useCollection, useUpdate } from '@/data/hooks'
+import { useCollection, useInsert, useUpdate } from '@/data/hooks'
+import { useItemViews } from '../catalog/useItemViews'
+import type { GItem } from '../catalog/ItemViews'
 import { Button, EmptyState } from '@/design-system/components'
 import type { MusicAlbum, MusicTrack } from '@/domain/entities'
 import { cn } from '@/lib/cn'
@@ -289,12 +291,20 @@ function TracksTab({ openId, onClear }: { openId?: string; onClear: () => void }
   const [creating, setCreating] = useState(false)
   const linked = openId ? (tracks.find((t) => t.id === openId) ?? null) : null
   const current = linked
+  const iv = useItemViews('musica-musicas', 'Lista', 'as músicas com capa e botão de tocar')
+  const albumsAll = useAlbums()
+  const insertTrack = useInsert('music_tracks')
+  const trackItem = (t: MusicTrack): GItem => {
+    const al = albumsAll.find((a) => a.id === t.albumId)
+    return { key: t.id, title: t.title, color: 'var(--v-brand)', image: al?.cover ?? null, status: t.rating ? { label: '★'.repeat(Math.round(t.rating)) } : null, facts: [...(t.artist ? [{ label: 'Artista', value: t.artist }] : []), ...(al ? [{ label: 'Álbum', value: al.title }] : []), ...(t.moods.length ? [{ label: 'Clima', value: t.moods.join(', ') }] : [])], note: t.notes ?? null, group: t.artist ? { key: t.artist, label: t.artist, color: 'var(--v-brand)' } : null, onOpen: () => open('musica', t.id) }
+  }
   return (
     <div className="grid gap-5">
       <div className="flex min-w-0 flex-col gap-3">
         <div className="page-toolbar">
-          <p className="m-0 text-sm text-muted">Nome, artista ou banda, álbum, gênero, clima e o link do Spotify ou YouTube.</p>
-          <Button size="sm" className="ml-auto" onClick={() => setCreating(true)}>
+          {iv.tabs}
+          <div className="ml-auto">{iv.menu}</div>
+          <Button size="sm" onClick={() => setCreating(true)}>
             <Plus /> Música
           </Button>
         </div>
@@ -310,6 +320,8 @@ function TracksTab({ openId, onClear }: { openId?: string; onClear: () => void }
               </Button>
             </EmptyState>
           </div>
+        ) : !iv.own ? (
+          iv.foreign(shown.map(trackItem), { title: 'Nova música', create: (v) => insertTrack.mutate({ title: v.title, genreIds: [], moods: [], favorite: false, position: 0 }) })
         ) : (
           <TrackList tracks={shown} onOpen={(t) => open('musica', t.id)} />
         )}
@@ -331,11 +343,13 @@ function AlbumsTab({ openId, onClear }: { openId?: string; onClear: () => void }
   const [creating, setCreating] = useState(false)
   const linked = openId ? (albums.find((a) => a.id === openId) ?? null) : null
   const current = linked
+  const iv = useItemViews('musica-albuns', 'Capas de disco', 'os álbuns como uma estante de discos')
   return (
     <div className="flex flex-col gap-3">
       <div className="page-toolbar">
-        <p className="m-0 text-sm text-muted">Capas, como uma estante de discos.</p>
-        <Button size="sm" className="ml-auto" onClick={() => setCreating(true)}>
+        {iv.tabs}
+        <div className="ml-auto">{iv.menu}</div>
+        <Button size="sm" onClick={() => setCreating(true)}>
           <Plus /> Álbum
         </Button>
       </div>
@@ -351,6 +365,10 @@ function AlbumsTab({ openId, onClear }: { openId?: string; onClear: () => void }
             </Button>
           </EmptyState>
         </div>
+      ) : !iv.own ? (
+        iv.foreign(
+          shown.map((a): GItem => ({ key: a.id, title: a.title, color: 'var(--v-brand)', image: a.cover ?? null, status: a.rating ? { label: '★'.repeat(Math.round(a.rating)) } : null, facts: [...(a.artist ? [{ label: 'Artista', value: a.artist }] : []), ...(a.year ? [{ label: 'Ano', value: String(a.year) }] : [])], note: a.notes ?? null, group: a.artist ? { key: a.artist, label: a.artist, color: 'var(--v-brand)' } : null, onOpen: () => open('album', a.id) })),
+        )
       ) : (
         <ul className="album-grid" aria-label="Álbuns">
           {shown.map((a) => {
@@ -389,12 +407,14 @@ function PlaylistsTab({ openId, onClear }: { openId?: string; onClear: () => voi
   const [creating, setCreating] = useState(false)
   const linked = openId ? (lists.find((l) => l.id === openId) ?? null) : null
   const current = linked
+  const iv = useItemViews('musica-playlists', 'Playlists', 'capa, músicas e botão de tocar')
   return (
     <div className="grid gap-5">
       <div className="flex min-w-0 flex-col gap-3">
         <div className="page-toolbar">
-          <p className="m-0 text-sm text-muted">Capa, descrição, o link da playlist no Spotify ou YouTube e as suas músicas, na ordem que você quiser.</p>
-          <Button size="sm" className="ml-auto" onClick={() => setCreating(true)}>
+          {iv.tabs}
+          <div className="ml-auto">{iv.menu}</div>
+          <Button size="sm" onClick={() => setCreating(true)}>
             <Plus /> Playlist
           </Button>
         </div>
@@ -409,6 +429,8 @@ function PlaylistsTab({ openId, onClear }: { openId?: string; onClear: () => voi
               </Button>
             </EmptyState>
           </div>
+        ) : !iv.own ? (
+          iv.foreign(lists.map((l): GItem => ({ key: l.id, title: l.name, color: 'var(--v-brand)', image: l.cover ?? null, facts: [{ label: 'Músicas', value: String(l.trackIds.length) }, ...(l.moods.length ? [{ label: 'Clima', value: l.moods.join(', ') }] : [])], note: l.description ?? null, onOpen: () => open('playlist', l.id) })))
         ) : (
           <ul className="playlist-grid" aria-label="Playlists">
             {lists.map((l) => {

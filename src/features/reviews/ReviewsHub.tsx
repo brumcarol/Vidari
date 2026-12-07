@@ -1,7 +1,11 @@
 import { useState } from 'react'
 import { useNavigate } from '@tanstack/react-router'
-import { LayoutGrid, List, Search, Table2, GalleryHorizontalEnd } from 'lucide-react'
-import { usePreference } from '../prefs/usePreference'
+import { Search } from 'lucide-react'
+import { ForeignView } from '../catalog/ForeignView'
+import { NO_DATES } from '../catalog/adapters'
+import type { GItem } from '../catalog/ItemViews'
+import { allViewOptions, type AnyView } from '../catalog/options'
+import { usePageViews, ViewsMenu, ViewTabs } from '../common/PageViews'
 import { useCollection, useUpdate } from '@/data/hooks'
 import { Button, EmptyState } from '@/design-system/components'
 import type { Book, Place, Review, Title } from '@/domain/entities'
@@ -18,13 +22,11 @@ export type HubKind = 'filme' | 'serie' | 'livro' | 'lugar'
 const KIND_LABELS: Record<HubKind, string> = { filme: 'Filmes', serie: 'Séries', livro: 'Livros', lugar: 'Lugares' }
 const KIND_OF: Record<Review['targetType'], HubKind> = { filme: 'filme', franquia: 'filme', serie: 'serie', temporada: 'serie', episodio: 'serie', livro: 'livro', lugar: 'lugar' }
 const EMPTY: never[] = []
-type DoneView = 'lista' | 'tabela' | 'posteres' | 'cartoes'
-const DONE_VIEWS: { value: DoneView; label: string; icon: typeof List }[] = [
-  { value: 'lista', label: 'Lista', icon: List },
-  { value: 'tabela', label: 'Tabela', icon: Table2 },
-  { value: 'posteres', label: 'Pôsteres', icon: GalleryHorizontalEnd },
-  { value: 'cartoes', label: 'Cartões', icon: LayoutGrid },
-]
+const IDS = ['list', 'table', 'posters', 'cards'] as const
+type RView = (typeof IDS)[number] | AnyView
+const OPTIONS = allViewOptions(IDS, {}, { cards: 'Cartões' })
+const DEFAULTS: RView[] = ['list', 'table', 'posters', 'cards']
+const isOwn = (v: RView) => (IDS as readonly string[]).includes(v)
 
 /** "terminou ontem", "terminou há 3 dias", "terminou em 2/11". */
 export function endedLabel(date: string | null, today: string, verb = 'terminou') {
@@ -71,8 +73,9 @@ export function ReviewsHub({ scope, emptyPending }: { scope: HubKind[]; emptyPen
   const updatePlace = useUpdate('places')
   const all = (rq.data ?? EMPTY).filter((r) => scope.includes(KIND_OF[r.targetType]))
   const [tab, setTab] = useState<'escrever' | 'escritas'>('escritas')
-  const { value: viewPref, save: saveView } = usePreference<{ view: DoneView }>('reviews-view', { view: 'lista' })
-  const view = DONE_VIEWS.some((v) => v.value === viewPref.view) ? viewPref.view : 'lista'
+  const views = usePageViews(`avaliacoes-${scope.join('-')}`, 'reviews', OPTIONS, DEFAULTS)
+  const [picked, setPicked] = useState<RView | null>(null)
+  const view: RView = picked && views.enabled.includes(picked) ? picked : (views.enabled[0] ?? 'list')
   const [kind, setKind] = useState<HubKind | ''>('')
   const [stars, setStars] = useState('')
   const [year, setYear] = useState('')
@@ -163,6 +166,17 @@ export function ReviewsHub({ scope, emptyPending }: { scope: HubKind[]; emptyPen
   const mediaKinds = scope.filter((k): k is 'filme' | 'serie' | 'livro' => k !== 'lugar')
   const showGenre = mediaKinds.length > 0 && kind !== 'lugar'
   const verb = (k: HubKind) => (k === 'lugar' ? 'foi' : 'terminou')
+  const KIND_COLOR: Record<HubKind, string> = { filme: 'var(--v-brand)', serie: 'var(--v-status-em-andamento)', livro: 'var(--v-status-concluido)', lugar: 'var(--v-status-pendente)' }
+  const gItemOf = (d: Done): GItem => ({
+    key: d.key,
+    title: d.label,
+    color: KIND_COLOR[d.kind],
+    image: d.poster ?? null,
+    status: d.review.rating ? { label: '★'.repeat(Math.round(d.review.rating)) } : null,
+    facts: [{ label: 'Tipo', value: d.sub }, ...(d.date ? [{ label: 'Quando', value: dayMonth(d.date) }] : [])],
+    group: { key: d.kind, label: KIND_LABELS[d.kind], color: KIND_COLOR[d.kind] },
+    onOpen: () => read(d.target),
+  })
 
   return (
     <>
@@ -175,17 +189,15 @@ export function ReviewsHub({ scope, emptyPending }: { scope: HubKind[]; emptyPen
             Para escrever · {pendingShown.length}
           </button>
         </div>
-        {tab === 'escritas' && (
-          <div className="view-switch ml-auto" role="radiogroup" aria-label="Jeito de ver as escritas">
-            {DONE_VIEWS.map((v) => (
-              <button key={v.value} type="button" role="radio" aria-checked={view === v.value} title={v.label} onClick={() => saveView({ view: v.value })}>
-                <v.icon aria-hidden />
-                <span>{v.label}</span>
-              </button>
-            ))}
-          </div>
-        )}
       </div>
+      {tab === 'escritas' && (
+        <div className="page-toolbar">
+          <ViewTabs label="Jeito de ver as escritas" options={OPTIONS} enabled={views.enabled} value={view} onChange={setPicked} />
+          <div className="ml-auto">
+            <ViewsMenu pageLabel="Avaliações" options={OPTIONS} enabled={views.enabled} onToggle={views.toggle} />
+          </div>
+        </div>
+      )}
 
       <div className="page-toolbar">
         {scope.length > 1 && (
@@ -234,6 +246,8 @@ export function ReviewsHub({ scope, emptyPending }: { scope: HubKind[]; emptyPen
             ))
           )}
         </section>
+      ) : !isOwn(view) ? (
+        <ForeignView key={view} id={view} data={NO_DATES} today={today} options={views.optionsOf(view)} setOptions={(p) => views.setOptions(view, p)} items={doneShown.map(gItemOf)} />
       ) : rq.isLoading ? (
         <p className="m-0 text-sm text-muted">Carregando…</p>
       ) : doneShown.length === 0 ? (
@@ -242,7 +256,7 @@ export function ReviewsHub({ scope, emptyPending }: { scope: HubKind[]; emptyPen
             <p className="m-0">As avaliações concluídas aparecem aqui, da mais nova para a mais antiga.</p>
           </EmptyState>
         </section>
-      ) : view === 'tabela' ? (
+      ) : view === 'table' ? (
         <section className="card overflow-x-auto p-0" aria-label="Escritas">
           <table className="rv-table">
             <thead>
@@ -274,7 +288,7 @@ export function ReviewsHub({ scope, emptyPending }: { scope: HubKind[]; emptyPen
             </tbody>
           </table>
         </section>
-      ) : view === 'posteres' ? (
+      ) : view === 'posters' ? (
         <section className="rv-posters" aria-label="Escritas">
           {doneShown.map((d) => (
             <button key={d.key} type="button" className="rv-poster" onClick={() => read(d.target)}>
@@ -284,7 +298,7 @@ export function ReviewsHub({ scope, emptyPending }: { scope: HubKind[]; emptyPen
             </button>
           ))}
         </section>
-      ) : view === 'cartoes' ? (
+      ) : view === 'cards' ? (
         <section className="rv-cards" aria-label="Escritas">
           {doneShown.map((d) => (
             <button key={d.key} type="button" className="rv-card" onClick={() => read(d.target)}>

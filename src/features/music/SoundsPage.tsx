@@ -5,7 +5,8 @@ import { pageByKey } from '@/config/navigation'
 import { Button } from '@/design-system/components'
 import { cn } from '@/lib/cn'
 import { PageHeader } from '../common/PageHeader'
-import { AMBIENT_SOUNDS } from './ambient'
+import { AMBIENT_SOUNDS, SOUND_GROUP_COLORS, SOUND_GROUPS } from './ambient'
+import { useItemViews } from '../catalog/useItemViews'
 import type { Frequency } from './frequencies'
 import { MixDialog } from './MixDialog'
 import type { Mix, ShownMix } from './mixes'
@@ -64,13 +65,28 @@ export function SoundsPage() {
 function SoundsTab() {
   const own = useCustomSounds().value.sounds
   const [editing, setEditing] = useState<CustomSound | null>(null)
+  const iv = useItemViews('sons', 'Cartões', 'os sons em cartões, por grupo', ['board', 'sheet', 'donut'])
+  const infos = useSoundInfos()
+  const { sounds, toggleSound } = useMusic()
+  const groupLabel = (g: string) => SOUND_GROUPS.find((x) => x.key === g)?.label ?? 'Meus sons'
   return (
     <section className="card flex flex-col gap-3" aria-label="Sons">
       <div className="flex flex-wrap items-center gap-2">
-        <span className="lab">Sons</span>
-        <span className="text-xs text-muted">Toque para ligar; dá para misturar vários. Cada um tem 3 intensidades.</span>
+        {iv.tabs}
+        <div className="ml-auto">{iv.menu}</div>
       </div>
-      <SoundGrid grouped />
+      <span className="text-xs text-muted">Toque para ligar; dá para misturar vários. Cada um tem 3 intensidades.</span>
+      {iv.own ? (
+        <SoundGrid grouped />
+      ) : (
+        iv.foreign(
+          infos.map((x) => {
+            const c = SOUND_GROUP_COLORS[x.group]
+            const on = sounds.includes(x.key)
+            return { key: x.key, title: `${x.glyph} ${x.label}`, color: c, status: { label: on ? 'tocando' : 'parado' }, facts: [{ label: 'Grupo', value: groupLabel(x.group) }], group: { key: x.group, label: groupLabel(x.group), color: c }, done: on, onToggle: () => toggleSound(x.key), onOpen: () => toggleSound(x.key) }
+          }),
+        )
+      )}
       {own.length > 0 && (
         <div className="flex flex-wrap items-center gap-1.5">
           <span className="text-xs font-semibold text-muted">Editar os seus:</span>
