@@ -10,6 +10,7 @@ import { PageHeader } from '../common/PageHeader'
 import { AppearanceEditor } from './AppearanceEditor'
 import { canUseDemo, clearDemo, hasDemo, loadDemo } from './demo-data'
 import { TrashSection } from './TrashSection'
+import { SpeedCheckCard } from './SpeedCheck'
 import { BookMarked, MessageCircleQuestion, Palette, Settings } from 'lucide-react'
 import { GuideContent } from '../guide/GuidePage'
 import { HelpContent } from '../help/HelpPage'
@@ -132,6 +133,7 @@ function DataSection() {
           </div>
         )}
       </Card>
+      <SpeedCheckCard />
       {canUseDemo() && (
         <Card title="Exemplos de demonstração">
           <p className="mt-0 text-sm text-muted">

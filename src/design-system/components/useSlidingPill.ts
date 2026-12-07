@@ -1,5 +1,48 @@
 import { useLayoutEffect, useRef } from 'react'
 
+/*
+ * Todas as bolinhas da página são medidas juntas, numa vez só: primeiro lê o tamanho de todas,
+ * depois mexe em todas. Medir e mexer uma por uma obrigava o navegador a recalcular a página
+ * inteira para cada filtro (era o que travava ao abrir páginas com muitos blocos).
+ */
+const pending = new Set<HTMLElement>()
+let frame = 0
+
+function measure(el: HTMLElement): (() => void) | null {
+  if (!el.isConnected) return null
+  const pill = el.querySelector<HTMLElement>(':scope > .seg-pill')
+  if (!pill) return null
+  const on = el.querySelector<HTMLElement>(':scope > [aria-checked="true"], :scope > [aria-selected="true"], :scope > [aria-pressed="true"]')
+  if (!on) return () => void (pill.style.opacity = '0')
+  const box = { w: on.offsetWidth, h: on.offsetHeight, x: on.offsetLeft, y: on.offsetTop }
+  return () => {
+    pill.style.opacity = '1'
+    pill.style.width = `${box.w}px`
+    pill.style.height = `${box.h}px`
+    pill.style.transform = `translate(${box.x}px, ${box.y}px)`
+    // a primeira vez aparece no lugar; depois, desliza
+    if (!el.dataset.pill) requestAnimationFrame(() => (el.dataset.pill = 'on'))
+  }
+}
+
+function flush(els: Iterable<HTMLElement>) {
+  const writes = [...els].map(measure)
+  for (const w of writes) w?.()
+}
+
+const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver((entries) => flush(new Set(entries.map((e) => e.target as HTMLElement))))
+
+function schedule(el: HTMLElement) {
+  pending.add(el)
+  if (frame) return
+  frame = requestAnimationFrame(() => {
+    frame = 0
+    const els = [...pending]
+    pending.clear()
+    flush(els)
+  })
+}
+
 /**
  * Bolinha oval que desliza até a opção escolhida (filtros e abas).
  * O grupo precisa ter um `<span className="seg-pill" />` como primeiro filho.
@@ -9,25 +52,13 @@ export function useSlidingPill<T extends HTMLElement>(active: unknown) {
   useLayoutEffect(() => {
     const el = ref.current
     if (!el) return
-    const place = () => {
-      const pill = el.querySelector<HTMLElement>(':scope > .seg-pill')
-      const on = el.querySelector<HTMLElement>(':scope > [aria-checked="true"], :scope > [aria-selected="true"], :scope > [aria-pressed="true"]')
-      if (!pill) return
-      if (!on) {
-        pill.style.opacity = '0'
-        return
-      }
-      pill.style.opacity = '1'
-      pill.style.width = `${on.offsetWidth}px`
-      pill.style.height = `${on.offsetHeight}px`
-      pill.style.transform = `translate(${on.offsetLeft}px, ${on.offsetTop}px)`
-      // a primeira vez aparece no lugar; depois, desliza
-      if (!el.dataset.pill) requestAnimationFrame(() => (el.dataset.pill = 'on'))
-    }
-    place()
-    const ro = new ResizeObserver(place)
-    ro.observe(el)
-    return () => ro.disconnect()
+    if (!observer) return void flush([el])
+    // ao aparecer e ao mudar de tamanho: o observador mede (antes de pintar)
+    observer.observe(el)
+    return () => observer.unobserve(el)
+  }, [])
+  useLayoutEffect(() => {
+    if (ref.current) schedule(ref.current)
   }, [active])
   return ref
 }

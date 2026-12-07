@@ -346,5 +346,12 @@ Escolhas dela em 06/12 nas prévias da Parte 1.
 - Pentagrama no lugar de “Espiritual” na rotina; o nome acessível continua “Espiritual”.
 - `localDayOf(stamp)` (`src/lib/format.ts`): o dia de um `createdAt` em UTC no fuso do app. Usado na Evolução e nas sequências dos hábitos.
 
+## D84 — Desempenho da rolagem e medição
+- `useSlidingPill`: um `ResizeObserver` só para todas as bolinhas e um lote por quadro (lê todas, depois escreve todas). Antes, cada uma lia `offsetWidth` logo depois de outra escrever estilo (recalcular a página N vezes).
+- Sem `body:has(...)`: o shell põe `data-menu="aberto"`.
+- `.dash-cell` com `content-visibility: auto`; o card do bloco continua rolando por dentro, sem `overscroll-behavior: contain` (a roda passa para a página no fim). Tentamos o bloco crescer até caber tudo, mas o bloco Música ficava enorme e esticava os vizinhos; voltou.
+- `.card` com `padding-bottom` maior (P9 A). Raiz com `min-h-svh` em vez de `dvh`.
+- `src/lib/speedcheck.ts` + `SpeedCheck.tsx`: 30 s de longtasks, quadros, recarregamentos por coleção e pedidos por destino. Fica no `localStorage` do aparelho (`vidari:medicao`), sem conteúdo dela.
+
 ## Pedidos anotados para depois
 - Espiritualidade: escolher uma cor para cada fase da Lua (nova, crescente, cheia, minguante), usada no Calendário e no mini calendário do Dashboard.

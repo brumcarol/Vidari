@@ -76,6 +76,7 @@ export const GENERAL_TOPICS: GuideTopic[] = [
     id: 'salvamento',
     title: 'Salvamento automático e Lixeira',
     body: [
+      'Medir lentidão (Sistema › Configurações › Dados e conta): se o app travar, toque em “Começar” e use o app do jeito que trava por 30 segundos (uma pílula no topo mostra o tempo). Depois volte ali e toque em “Copiar resultado”. Vão só números e nomes de páginas, nada do que você escreveu.',
       'Não existe botão salvar: tudo o que você muda é salvo sozinho, em poucos instantes.',
       'No canto superior direito aparece “Salvando…”, “Salvo”, “Sem conexão” ou “Não salvo”.',
       'Se a internet cair, suas alterações ficam guardadas e são enviadas quando a conexão voltar. Evite fechar o app enquanto aparece “Sem conexão”.',

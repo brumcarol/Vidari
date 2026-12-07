@@ -396,3 +396,11 @@ Prévia aprovada: https://claude.ai/artifact/AFiKys3f7mXatiYcrmUHpQ (com os ajus
 - Avaliar só quando terminar: filme e série “Finalizado”, livro “Lido”, lugar visitado, temporada com todos os episódios vistos, episódio visto e franquia com todos os filmes vistos. Antes disso, a aba da avaliação explica o que falta. As avaliações já começadas continuam abertas.
 - Correção: hábito criado à noite (depois das 21h) contava como criado no dia seguinte na Evolução.
 
+## Travamento: primeira rodada ✔
+- Os filtros com bolinha deslizante eram medidos um por um, e cada medida fazia o navegador recalcular a página inteira. Agora são medidos todos juntos, de uma vez (na página principal, o tempo de abrir caiu pela metade no teste).
+- Uma regra de estilo (`body:has(...)`) que obrigava a rever a página toda a cada mudança foi trocada por uma marca simples.
+- Blocos da página principal: a roda do mouse não fica mais presa no bloco; quando ele chega ao fim, a página continua descendo. Blocos fora da tela não são desenhados até chegar perto.
+- A vela acesa e as animações da música ficam numa camada própria (não repintam a página a cada quadro); a altura da página não muda mais quando a barra do navegador do celular aparece e some.
+- Todos os blocos ganharam um espaço no fim (P9, opção A).
+- Novo: Sistema › Configurações › Dados e conta › **Medir lentidão** (30 segundos, só números e nomes de páginas), para achar o resto do travamento com os dados reais.
+

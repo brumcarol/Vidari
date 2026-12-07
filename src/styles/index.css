@@ -72,6 +72,8 @@ h1 { font-family: var(--font-hero, var(--font-display, Georgia, serif)); }
   border: 1px solid var(--v-card-border);
   border-radius: var(--v-radius);
   padding: calc(1rem * var(--v-density));
+  /* P9 A: um espaço depois do último item, para nada encostar na borda de baixo */
+  padding-bottom: calc(1.4rem * var(--v-density));
 }
 [data-card='elevated'] .card { border-color: transparent; box-shadow: 0 1px 2px #0000000d, 0 8px 24px -12px color-mix(in srgb, var(--v-ink) 22%, transparent); }
 [data-card='flat'] .card { border-color: transparent; }
@@ -677,7 +679,7 @@ button.week-item-title:hover { text-decoration: underline; }
 .moon-strip:hover { background: color-mix(in srgb, var(--v-surface) 85%, transparent); }
 .moon-strip-name { font-family: var(--font-display); font-size: calc(1.125rem * var(--dz, 1)); font-weight: 600; line-height: 1.1; }
 .moon-strip-meta { font-size: .75rem; color: var(--v-muted); white-space: nowrap; }
-.candle { width: 54px; height: 68px; flex: none; padding: 0; border: 0; border-radius: 20px; background: transparent; cursor: pointer; }
+.candle { width: 54px; height: 68px; flex: none; padding: 0; border: 0; border-radius: 20px; background: transparent; cursor: pointer; contain: paint; will-change: transform; }
 .candle:hover { background: color-mix(in srgb, var(--v-pillar-espiritualidade) 7%, transparent); }
 .candle svg { display: block; }
 .candle-flame { transform-box: fill-box; transform-origin: 50% 100%; animation: candle-flicker 1.6s ease-in-out infinite; }
@@ -1539,7 +1541,7 @@ button.tag-chip-text:hover { text-decoration: underline; }
 @media (pointer: coarse) { .tag-chip, .tag-new input { min-height: 2rem; } .tag-chip-x { width: 1.5rem; height: 1.5rem; } }
 /* Vela flutuante: a mesma vela do castiçal, pequena, em cima do botão de música (centralizada com ele) */
 .floating-candle { display: flex; justify-content: center; width: 3rem; }
-.candle.is-small { width: 44px; height: 54px; border-radius: 14px; filter: drop-shadow(0 4px 8px color-mix(in srgb, var(--v-ink) 18%, transparent)); }
+.candle.is-small { width: 44px; height: 54px; border-radius: 14px; background: var(--v-surface); box-shadow: 0 4px 10px -4px color-mix(in srgb, var(--v-ink) 30%, transparent); }
 .dice-btn { display: grid; place-items: center; width: 2rem; height: 2rem; padding: 0; border: 0; border-radius: 10px; background: var(--v-surface); box-shadow: inset 0 0 0 1px var(--v-line); color: var(--v-ink); cursor: pointer; }
 .dice-btn:hover { background: color-mix(in srgb, var(--v-brand) 9%, var(--v-surface)); color: var(--v-brand); }
 .dice-btn svg { width: 1.05rem; height: 1.05rem; }
@@ -1866,7 +1868,7 @@ a.stat-link:hover, .stat-btn:hover { filter: brightness(.97); }
 /* ---------- Página principal: grade de blocos (Melhorias 4) ---------- */
 /* 12 colunas (largura 1 = 4 colunas, 1½ = 6, 3 = 12; passos de 1 coluna); no celular 2. Altura de linha em linha (1rem). */
 .dash-grid { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); grid-auto-rows: 1rem; column-gap: .875rem; row-gap: 0; }
-.dash-grid > .dash-cell { position: relative; grid-column: span var(--span, 4); grid-row: span var(--rows, 11); min-width: 0; min-height: 0; padding-bottom: .875rem; }
+.dash-grid > .dash-cell { position: relative; grid-column: span var(--span, 4); grid-row: span var(--rows, 11); min-width: 0; min-height: 0; padding-bottom: .875rem; content-visibility: auto; contain-intrinsic-size: auto 12rem; }
 @media (max-width: 47.99rem) { .dash-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: .6rem; } .dash-grid > .dash-cell { grid-column: span var(--span-p, 2); padding-bottom: .6rem; } }
 .dash-grid > .dash-cell > .card { min-height: 0; overflow: auto; }
 .dash-cell.is-collapsed > .card { overflow: hidden; }
@@ -2002,7 +2004,7 @@ body.is-dragging, body.is-dragging * { cursor: grabbing !important; user-select:
 .page-fabs { position: fixed; z-index: 40; display: flex; flex-direction: column-reverse; gap: .55rem; }
 .page-fabs.is-right { right: max(1rem, env(safe-area-inset-right)); bottom: calc(13rem + env(safe-area-inset-bottom)); }
 .page-fabs.is-left { left: max(1rem, env(safe-area-inset-left)); bottom: calc(5.25rem + env(safe-area-inset-bottom)); }
-@media (min-width: 48rem) { .page-fabs.is-right { right: 1.5rem; bottom: 9.25rem; } .page-fabs.is-left { left: 5.5rem; bottom: 1.5rem; } body:has(aside .menu-a:not(.is-collapsed)) .page-fabs.is-left { left: 16.25rem; } }
+@media (min-width: 48rem) { .page-fabs.is-right { right: 1.5rem; bottom: 9.25rem; } .page-fabs.is-left { left: 5.5rem; bottom: 1.5rem; } [data-menu='aberto'] .page-fabs.is-left { left: 16.25rem; } }
 .page-fab { display: grid; place-items: center; width: 2.75rem; height: 2.75rem; padding: 0; border: 0; border-radius: 50%; background: var(--c); color: #fff; cursor: pointer; box-shadow: 0 6px 16px -6px color-mix(in srgb, var(--c) 75%, transparent), 0 0 0 3px color-mix(in srgb, var(--v-surface) 70%, transparent); transition: transform .15s; }
 .page-fab svg { width: 1.15rem; height: 1.15rem; }
 .page-fab:hover { transform: translateY(-1px); }
@@ -2388,9 +2390,9 @@ body.is-dragging, body.is-dragging * { cursor: grabbing !important; user-select:
 .h-week-bar { display: flex; align-items: center; gap: .5rem; flex: 0 1 11rem; }
 .h-week-bar b { white-space: nowrap; }
 /* sem cor própria (sem pilar, cômodo ou cor): a cor principal, para tudo ficar no mesmo estilo */
-/* Blocos do Dashboard: o conteúdo rola dentro do bloco, com uma sombrinha em cima/embaixo quando tem mais (06/12/2026) */
+/* Blocos do Dashboard: o conteúdo rola dentro do bloco, com uma sombrinha em cima/embaixo quando tem mais (06/12/2026).
+   07/12/2026: sem prender a roda do mouse; no fim do bloco, a página continua rolando. */
 .dash-grid > .dash-cell:not(.has-tint) > .card {
-  overscroll-behavior: contain;
   background:
     linear-gradient(var(--v-surface) 40%, transparent) center top / 100% 2rem no-repeat local,
     linear-gradient(transparent, var(--v-surface) 60%) center bottom / 100% 2rem no-repeat local,
@@ -2827,3 +2829,7 @@ body.is-dragging, body.is-dragging * { cursor: grabbing !important; user-select:
 .sound-card-name { font-weight: 600; font-size: .88rem; line-height: 1.2; }
 .sound-card-state { font-size: .72rem; color: var(--v-muted); }
 .sound-card.is-on .sound-card-state { color: var(--v-brand); font-weight: 600; }
+
+/* Rolagem mais leve (07/12/2026): animações em camada própria, sem refazer a página inteira a cada quadro */
+.music-disc, .music-eq, .shelf-flame, .shelf-glow { will-change: transform, opacity; }
+.speed-badge { position: fixed; z-index: 80; top: max(.6rem, env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); padding: .35rem .9rem; border-radius: 999px; background: var(--v-brand); color: #fff; font-size: .8125rem; font-weight: 600; pointer-events: none; box-shadow: 0 6px 18px -8px var(--v-brand); }
