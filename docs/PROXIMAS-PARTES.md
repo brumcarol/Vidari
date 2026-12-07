@@ -245,3 +245,7 @@ Mais: profundidade de conteúdo e visual moderno em todas as páginas (muito imp
 - Cofre de acesso no fim de Organização (feito); falar dele depois.
 - Blocos da página principal mostram tudo, sem “+1” (feito). Coisas sem pilar em cinza (feito). Lápis bem menor (feito). Menu: página ativa branca no hover (corrigido).
 - Ouvir: a fileira de 6 atalhos está desproporcional; só Ouvir tem isso (na prévia da Parte 4).
+
+### Partes 5 e 6 — prévia enviada em 07/12 (esperando as respostas): https://claude.ai/artifact/TZoBGrebnxABG1xUzMrP9k
+- Parte 5 (Assistir, Biblioteca, Gêneros e Avaliações): ligações nos dois lados em todas as páginas de coisa, página de filme/série/livro completa (abas Resumo, Minha avaliação, Ligações, Vezes que vi/li, Frases), Gêneros em cartões sem a árvore e página de cada gênero, Avaliações geral com filtros Tipo/Nota/Favoritas/Quando, ★ igual em tudo.
+- Parte 6 (Wishlist, Explorar e Inspirações): Wishlist em Finanças, sem contadores, categorias dela com cor, foto/valor/loja/link, janela nova e página do item; Explorar com categorias editáveis e página do lugar com visitas; Inspirações com descrição e subcategorias no cartão, links nas subcategorias.
