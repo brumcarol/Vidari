@@ -2833,6 +2833,16 @@ body.is-dragging, body.is-dragging * { cursor: grabbing !important; user-select:
 /* Rolagem mais leve (07/12/2026): animações em camada própria, sem refazer a página inteira a cada quadro */
 .music-disc, .music-eq, .shelf-flame, .shelf-glow { will-change: transform, opacity; }
 .speed-badge { position: fixed; z-index: 80; top: max(.6rem, env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); padding: .35rem .9rem; border-radius: 999px; background: var(--v-brand); color: #fff; font-size: .8125rem; font-weight: 600; pointer-events: none; box-shadow: 0 6px 18px -8px var(--v-brand); }
-/* Faixa no fim de cada bloco (07/12/2026): mesmo com mais coisas para rolar, a borda de baixo fica sempre à mostra */
-.dash-grid > .dash-cell > .card::after { content: ''; display: block; flex: none; position: sticky; z-index: 2; bottom: calc(-1.4rem * var(--v-density)); height: calc(1.4rem * var(--v-density)); margin: auto calc(-1rem * var(--v-density)) calc(-1.4rem * var(--v-density)); background: var(--v-surface); pointer-events: none; }
-.dash-cell.has-tint > .card::after { background: color-mix(in srgb, var(--tint) 13%, var(--v-surface)); }
+/* Faixa no fim de cada bloco (07/12/2026): mesmo com mais coisas para rolar, a borda de baixo fica sempre à mostra.
+   O corte segue o formato das tarefas: os cantos de cima da faixa são arredondados por dentro (raio 12px, igual às linhas). */
+.dash-grid > .dash-cell > .card { --band-s: var(--v-surface); --band-p: calc(1rem * var(--v-density)); --band-h: calc(1.4rem * var(--v-density)); --band-r: 12px; }
+.dash-cell.has-tint > .card { --band-s: color-mix(in srgb, var(--tint) 13%, var(--v-surface)); }
+.dash-grid > .dash-cell > .card::after {
+  content: ''; display: block; flex: none; position: sticky; z-index: 2; pointer-events: none;
+  bottom: calc(-1 * var(--band-h)); height: calc(var(--band-h) + var(--band-r));
+  margin: auto calc(-1 * var(--band-p)) calc(-1 * var(--band-h));
+  background:
+    radial-gradient(circle at 100% 0, transparent calc(var(--band-r) - .5px), var(--band-s) var(--band-r)) var(--band-p) 0 / var(--band-r) var(--band-r) no-repeat,
+    radial-gradient(circle at 0 0, transparent calc(var(--band-r) - .5px), var(--band-s) var(--band-r)) right var(--band-p) top 0 / var(--band-r) var(--band-r) no-repeat,
+    linear-gradient(var(--band-s), var(--band-s)) 0 var(--band-r) / 100% calc(100% - var(--band-r)) no-repeat;
+}

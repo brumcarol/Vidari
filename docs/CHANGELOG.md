@@ -403,6 +403,6 @@ Prévia aprovada: https://claude.ai/artifact/AFiKys3f7mXatiYcrmUHpQ (com os ajus
 - A vela acesa e as animações da música ficam numa camada própria (não repintam a página a cada quadro); a altura da página não muda mais quando a barra do navegador do celular aparece e some.
 - Todos os blocos ganharam um espaço no fim (P9, opção A).
 - Novo: Sistema › Configurações › Dados e conta › **Medir lentidão** (30 segundos, só números e nomes de páginas), para achar o resto do travamento com os dados reais.
-- Blocos da página principal: a faixa de baixo fica sempre à mostra enquanto o bloco rola; no fim, sobra o espaço.
+- Blocos da página principal: a faixa de baixo fica sempre à mostra enquanto o bloco rola, e o corte segue o formato arredondado das tarefas; no fim, sobra o espaço.
 - A medição dela no computador (30 s): 1 travadinha de 75 ms e 2 quadros lentos em 3.556. A rolagem ficou lisa.
 
