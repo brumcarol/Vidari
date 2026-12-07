@@ -2846,3 +2846,51 @@ body.is-dragging, body.is-dragging * { cursor: grabbing !important; user-select:
     radial-gradient(circle at 0 0, transparent calc(var(--band-r) - .5px), var(--band-s) var(--band-r)) right var(--band-p) top 0 / var(--band-r) var(--band-r) no-repeat,
     linear-gradient(var(--band-s), var(--band-s)) 0 var(--band-r) / 100% calc(100% - var(--band-r)) no-repeat;
 }
+/* ---------- Padrão dos botões (prévias v2/v3 aprovadas, 07/12/2026) ---------- */
+/* olho das Visualizações: só o desenho, 30px, fundinho ao passar o mouse */
+.views-eye { width: 1.875rem; height: 1.875rem; border: 0; border-radius: 9px; background: transparent; color: var(--v-muted); }
+.views-eye:hover, .views-eye[data-state='open'] { background: var(--v-surface-2); color: var(--v-ink); }
+@media (pointer: coarse) { .views-eye { width: 2.25rem; height: 2.25rem; } }
+/* lápis: com o círculo, pequeno (22px) */
+.icon-btn.pencil-btn { width: 1.375rem; height: 1.375rem; min-width: 1.375rem; border-radius: 50%; background: color-mix(in srgb, var(--v-surface) 75%, transparent); box-shadow: inset 0 0 0 1px var(--v-line); }
+@media (pointer: coarse) { .icon-btn.pencil-btn { width: 1.375rem; height: 1.375rem; } }
+/* escolhido = cor de destaque (a cor principal) */
+.chip[aria-pressed='true'], .chip[aria-checked='true'], .chip.is-on { color: var(--v-brand-ink); background: var(--v-brand); }
+/* Filtro, Classificar, Agrupar e Propriedades: pílulas iguais aos outros filtros */
+.nt-tool { border-radius: 999px; padding: 0 .8rem; }
+.nt-tool.is-on { color: var(--v-brand-ink); background: var(--v-brand); box-shadow: none; }
+/* a busca é a pílula do VIDARI */
+.nt-search { border-radius: 999px; padding: 0 .8rem; }
+/* sortear: os 2 dadinhos dentro da pílula */
+.dice-btn { width: 2.6rem; border-radius: 999px; }
+/* pentagrama da Rotina: pílula igual às outras, menor */
+.chip.chip-icon { min-height: 1.6rem; padding: 0 .6rem; }
+/* botão discreto: contorno fino (opção B) */
+.btn-ghost { color: var(--v-brand); box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--v-brand) 45%, transparent); }
+/* página aberta no menu: cheia na cor dela (opção A), nos dois tipos de menu */
+[data-menustyle='fixo'] .nav-item[data-status='active'], [data-menustyle='fixo'] .nav-item.active { background: var(--nav-c, var(--v-brand)); color: var(--v-brand-ink); box-shadow: 0 4px 10px -7px color-mix(in srgb, var(--nav-c, var(--v-strong)) 80%, transparent); }
+[data-menustyle='fixo'] .nav-item[data-status='active'] .duo-icon, [data-menustyle='fixo'] .nav-item.active .duo-icon { background: color-mix(in srgb, var(--v-brand-ink) 22%, transparent); color: var(--v-brand-ink); }
+/* Sons, ambientes e frequências coloridos (P2 aprovada): cada grupo na sua cor; tocando, o cartão fica cheio na cor */
+.sound-cards { grid-template-columns: repeat(auto-fill, minmax(min(100%, 7.25rem), 1fr)); }
+.sound-card { background: color-mix(in srgb, var(--sc, var(--v-brand)) 13%, var(--v-surface)); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--sc, var(--v-brand)) 25%, transparent); }
+.sound-card-glyph { background: var(--sc, var(--v-brand)); color: #fff; }
+.sound-card-main:hover { background: color-mix(in srgb, var(--sc, var(--v-brand)) 10%, transparent); }
+.sound-card.is-on { background: var(--sc, var(--v-brand)); box-shadow: 0 0 0 2px var(--v-surface), 0 0 0 4px var(--sc, var(--v-brand)); }
+.sound-card.is-on .sound-card-main, .sound-card.is-on .sound-card-state { color: #fff; }
+.sound-card.is-on .sound-card-glyph { background: rgb(255 255 255 / .22); }
+.amb-btn { background: color-mix(in srgb, var(--sc, var(--v-brand)) 13%, var(--v-surface-2)); }
+.amb-btn .amb-glyph { color: var(--sc, var(--v-brand)); }
+.amb-btn[aria-pressed='true'] { background: var(--sc, var(--v-brand)); color: #fff; }
+.amb-btn[aria-pressed='true'] .amb-glyph { color: #fff; }
+.freq-card { background: color-mix(in srgb, var(--sc, var(--v-brand)) 12%, var(--v-surface)); box-shadow: inset 3px 0 var(--sc, var(--v-brand)); }
+.freq-card .freq-name { color: color-mix(in srgb, var(--sc, var(--v-brand)) 75%, var(--v-ink)); }
+.freq-card.is-on { background: var(--sc, var(--v-brand)); box-shadow: none; }
+.freq-card.is-on .freq-name, .freq-card.is-on .freq-purpose, .freq-card.is-on .freq-fone, .freq-card.is-on .freq-edit { color: #fff; }
+.mix-btn { background: color-mix(in srgb, var(--sc, var(--v-brand)) 14%, var(--v-surface-2)); }
+.mix-btn > span { color: var(--sc, var(--v-brand)); }
+.mix-btn:hover { background: color-mix(in srgb, var(--sc, var(--v-brand)) 22%, var(--v-surface-2)); }
+.mix-btn[aria-pressed='true'] { background: var(--sc, var(--v-brand)); color: #fff; }
+.mix-btn[aria-pressed='true'] > span { color: #fff; }
+/* abas e segmentos escolhidos também na cor de destaque */
+.segmented button[aria-checked='true'], .segmented button[aria-pressed='true'], .view-tab[aria-selected='true'], .view-tab[aria-pressed='true'], .filter-seg .segmented button[aria-checked='true'] { background: var(--v-brand); color: var(--v-brand-ink); }
+.view-tab[aria-selected='true'] .text-muted, .view-tab[aria-pressed='true'] .text-muted, .segmented button[aria-checked='true'] .text-muted { color: inherit; opacity: .8; }

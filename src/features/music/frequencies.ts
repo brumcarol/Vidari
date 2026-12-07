@@ -92,3 +92,6 @@ export function validFrequency(hz: number, beat: number | null): string | null {
 }
 
 export const fmtHz = (hz: number) => `${hz.toLocaleString('pt-BR', { maximumFractionDigits: 2 })} Hz`
+
+/** A cor de cada tipo de frequência. */
+export const FREQ_COLORS: Record<FreqCategory, string> = { dormir: '#4b3f7a', foco: '#3f6fa8', calma: '#3a8a96', emocoes: '#c2577f', corpo: '#b26a4a', espiritual: '#6b4c9a', planetas: '#5a6478' }

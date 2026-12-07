@@ -25,6 +25,18 @@ export const SOUND_GROUPS = [
   { key: 'ruidos', label: 'Ruídos' },
 ] as const
 export type SoundGroup = (typeof SOUND_GROUPS)[number]['key']
+/** A cor de cada grupo de sons (cartões coloridos; tocando, o cartão fica cheio na cor). */
+export const SOUND_GROUP_COLORS: Record<SoundGroup | 'meus', string> = {
+  agua: '#3f6fa8', praia: '#3a8a96', natureza: '#3c8a5c', noite: '#4b3f7a', bruxaria: '#6b4c9a', macumba: '#b0503c', pombagira: '#b23a5c',
+  templo: '#8a6aa8', casa: '#b26a4a', lugares: '#9a6b3c', cidade: '#5a6478', escola: '#4f7aa0', ruidos: '#6f6a7a', meus: '#c2577f',
+}
+/** Cor de um nome qualquer (ambientes): sempre a mesma para o mesmo nome. */
+export const colorOfName = (name: string) => {
+  const cs = Object.values(SOUND_GROUP_COLORS)
+  let h = 0
+  for (const ch of name) h = (h * 31 + ch.charCodeAt(0)) >>> 0
+  return cs[h % cs.length]!
+}
 
 export const AMBIENT_SOUNDS = [
   { id: 'chuva', label: 'Chuva', glyph: '☂', group: 'agua', levels: ['Fraca', 'Média', 'Forte'], files: [96729, 200273, 200272] },

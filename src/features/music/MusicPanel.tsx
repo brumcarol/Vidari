@@ -6,9 +6,9 @@ import { Button, Segmented, TextField } from '@/design-system/components'
 import type { MusicLink } from '@/domain/entities'
 import { cn } from '@/lib/cn'
 import { newId } from '@/lib/id'
-import { AMBIENT_SOUNDS, CUSTOM_LEVELS, SOUND_GROUPS, type Level, type SoundGroup, type SoundKey } from './ambient'
+import { AMBIENT_SOUNDS, colorOfName, CUSTOM_LEVELS, SOUND_GROUP_COLORS, SOUND_GROUPS, type Level, type SoundGroup, type SoundKey } from './ambient'
 import { embedUrl, sourceOf } from './embed'
-import { FREQ_CATEGORIES, needsHeadphones, type FreqCategory, type Frequency } from './frequencies'
+import { FREQ_CATEGORIES, FREQ_COLORS, needsHeadphones, type FreqCategory, type Frequency } from './frequencies'
 import type { Mix } from './mixes'
 import { levelOf, useMusic, volOf, type PanelTab, type SoundTab } from './store'
 import { customKey, useCustomSounds, useFrequencies, useMixes, useMixPrefs, useMusicLinks, usePlaying } from './useMusicData'
@@ -34,7 +34,7 @@ export function useSoundInfos(): SoundInfo[] {
 function SoundButton({ s }: { s: SoundInfo }) {
   const { sounds, loading, toggleSound } = useMusic()
   return (
-    <button type="button" className="amb-btn" aria-pressed={sounds.includes(s.key)} aria-busy={loading.includes(s.key)} onClick={() => toggleSound(s.key)}>
+    <button type="button" className="amb-btn" style={{ '--sc': SOUND_GROUP_COLORS[s.group] } as React.CSSProperties} aria-pressed={sounds.includes(s.key)} aria-busy={loading.includes(s.key)} onClick={() => toggleSound(s.key)}>
       <span className="amb-glyph" aria-hidden>
         {s.glyph}
       </span>
@@ -48,7 +48,7 @@ function SoundCard({ s }: { s: SoundInfo }) {
   const { sounds, loading, vols, toggleSound, setVol } = useMusic()
   const on = sounds.includes(s.key)
   return (
-    <li className={cn('sound-card', on && 'is-on')}>
+    <li className={cn('sound-card', on && 'is-on')} style={{ '--sc': SOUND_GROUP_COLORS[s.group] } as React.CSSProperties}>
       <button type="button" className="sound-card-main" aria-pressed={on} aria-busy={loading.includes(s.key)} onClick={() => toggleSound(s.key)}>
         <span className="sound-card-glyph" aria-hidden>
           {s.glyph}
@@ -143,7 +143,7 @@ export function FrequencyGrid({ compact, onEdit }: { compact?: boolean; onEdit?:
         {shown.map((f) => {
           const on = tones.includes(f.id)
           return (
-            <li key={f.id} className={cn('freq-card', on && 'is-on')}>
+            <li key={f.id} className={cn('freq-card', on && 'is-on')} style={{ '--sc': FREQ_COLORS[f.category] } as React.CSSProperties}>
               <button type="button" className="freq-main" aria-pressed={on} onClick={() => toggleTone(f.id)}>
                 <span className="freq-name">
                   {on ? <Pause className="h-3.5 w-3.5" aria-hidden /> : <Play className="h-3.5 w-3.5" aria-hidden />}
@@ -351,7 +351,7 @@ export function MixList({ showReady = true, removable, scroll }: { showReady?: b
   return (
     <ul className={cn('mix-list', scroll && 'is-scroll')} aria-label="Ambientes">
       {list.map((m) => (
-        <li key={m.id} className="mix-item">
+        <li key={m.id} className="mix-item" style={{ '--sc': colorOfName(m.name) } as React.CSSProperties}>
           <button type="button" className="mix-btn" aria-pressed={mixId === m.id} onClick={() => playMix(m)} title={m.note}>
             <span aria-hidden>{m.glyph ?? '★'}</span> {m.name}
           </button>

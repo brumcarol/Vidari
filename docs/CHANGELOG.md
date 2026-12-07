@@ -406,3 +406,12 @@ Prévia aprovada: https://claude.ai/artifact/AFiKys3f7mXatiYcrmUHpQ (com os ajus
 - Blocos da página principal: a faixa de baixo fica sempre à mostra enquanto o bloco rola, e o corte segue o formato arredondado das tarefas; no fim, sobra o espaço.
 - A medição dela no computador (30 s): 1 travadinha de 75 ms e 2 quadros lentos em 3.556. A rolagem ficou lisa.
 
+## Visões v2/v3 · parte A: botões, menu e sons ✔ (prévias: https://claude.ai/artifact/CwYKiqEbjjmaZqbUTQw1iV e https://claude.ai/artifact/QCT4sJk8cAMUS6MjWxsZB2)
+- Botão escolhido (filtros, abas, segmentos) na cor de destaque (a cor principal), em todo o app.
+- Olho das Visualizações só com o desenho (sem círculo); lápis com o círculo, pequeno (22 px).
+- Filtro, Classificar, Agrupar e Propriedades em pílulas, iguais aos outros filtros; a busca da tabela é a pílula “Buscar”.
+- Botão discreto com contorno fino (opção B).
+- Sortear: os 2 dadinhos dentro de uma pílula. Pentagrama da Rotina numa pílula menor.
+- Menu: a página aberta fica cheia na cor dela também no menu fixo (opção A).
+- Sons, ambientes e frequências coloridos: cada grupo na sua cor; tocando, o cartão fica cheio na cor. Cartões de sons um pouco mais estreitos.
+

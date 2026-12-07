@@ -353,5 +353,9 @@ Escolhas dela em 06/12 nas prévias da Parte 1.
 - `.card` com `padding-bottom` maior (P9 A). Raiz com `min-h-svh` em vez de `dvh`.
 - `src/lib/speedcheck.ts` + `SpeedCheck.tsx`: 30 s de longtasks, quadros, recarregamentos por coleção e pedidos por destino. Fica no `localStorage` do aparelho (`vidari:medicao`), sem conteúdo dela.
 
+## D85 — Padrão dos botões e cores dos sons
+- Escolhido = `--v-brand` + `--v-brand-ink` (chips, view-tab, segmented, nt-tool). As regras ficam no fim do `index.css` e sobrescrevem as antigas.
+- `SOUND_GROUP_COLORS` (`ambient.ts`), `FREQ_COLORS` (`frequencies.ts`) e `colorOfName` (ambientes): a cor vai em `--sc` no cartão.
+
 ## Pedidos anotados para depois
 - Espiritualidade: escolher uma cor para cada fase da Lua (nova, crescente, cheia, minguante), usada no Calendário e no mini calendário do Dashboard.

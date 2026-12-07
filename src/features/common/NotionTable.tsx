@@ -200,7 +200,7 @@ export function NotionTable<T>({
         </Menu>
         <label className="nt-search">
           <Search aria-hidden />
-          <input type="search" placeholder="Pesquisar" aria-label={`Pesquisar em ${label}`} value={q} onChange={(e) => setQ(e.target.value)} />
+          <input type="search" placeholder="Buscar" aria-label={`Pesquisar em ${label}`} value={q} onChange={(e) => setQ(e.target.value)} />
           {q && (
             <button type="button" aria-label="Limpar a pesquisa" onClick={() => setQ('')}>
               <X />
