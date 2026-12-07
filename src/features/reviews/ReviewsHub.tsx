@@ -1,4 +1,5 @@
 import { Icon } from '@/design-system/icons/Icon'
+import { HUB_DEFAULT_COLORS } from '../common/SubpageHub'
 import { cn } from '@/lib/cn'
 import { useState } from 'react'
 import { useNavigate, useSearch } from '@tanstack/react-router'
@@ -205,8 +206,8 @@ export function ReviewsHub({ scope, emptyPending }: { scope: HubKind[]; emptyPen
         <div className="sub-hub sub-hub-tabs w-full" role="tablist" aria-label="Avaliações">
           {(
             [
-              { id: 'escritas', label: 'Escritas', n: doneShown.length, info: `${doneShown.length} ${doneShown.length === 1 ? 'avaliação' : 'avaliações'}`, icon: 'notebook-pen', color: 'var(--v-brand)' },
-              { id: 'escrever', label: 'Para escrever', n: pendingShown.length, info: `${pendingShown.length} esperando`, icon: 'list-todo', color: '#b0703a' },
+              { id: 'escritas', label: 'Escritas', n: doneShown.length, info: `${doneShown.length} ${doneShown.length === 1 ? 'avaliação' : 'avaliações'}`, icon: 'notebook-pen', color: HUB_DEFAULT_COLORS[0] },
+              { id: 'escrever', label: 'Para escrever', n: pendingShown.length, info: `${pendingShown.length} esperando`, icon: 'list-todo', color: HUB_DEFAULT_COLORS[1] },
             ] as const
           ).map((t) => (
             <div key={t.id} className={cn('sub-hub-card', tab === t.id && 'is-current')} style={{ '--c': t.color } as React.CSSProperties}>

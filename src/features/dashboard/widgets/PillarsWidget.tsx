@@ -58,10 +58,10 @@ export function PillarsWidget() {
           )
         })}
       </ul>
-      <div className="mt-2 flex justify-end">
-        <Button size="sm" variant="ghost" onClick={() => setEditing(true)}>
-          <Pencil /> Editar descrições
-        </Button>
+      <div className="mt-1 flex justify-end">
+        <button type="button" className="icon-btn icon-btn-sm" aria-label="Editar descrições" title="Editar descrições" onClick={() => setEditing(true)}>
+          <Pencil />
+        </button>
       </div>
       <DescriptionsDialog open={editing} onOpenChange={setEditing} />
     </Card>

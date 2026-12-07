@@ -60,7 +60,7 @@ export function DashboardPage() {
             {showMoon && (
               <>
                 <button type="button" onClick={() => setMoonOpen(true)} className="moon-strip" style={{ '--c': phaseColor(moonPrefs, moon.name) } as React.CSSProperties} aria-label={`${moon.name}. Ver o painel da Lua`}>
-                  <MoonPhaseIcon phase={moon.phase} className="h-[30px] w-[30px] shrink-0" />
+                  <MoonPhaseIcon phase={moon.phase} className="h-[20px] w-[20px] shrink-0" />
                   <span className="moon-strip-name">{moon.name}</span>
                 </button>
                 <Candle onClick={() => setConnecting(true)} lit={litToday} />

@@ -42,7 +42,6 @@ export function BlockOptions({ dash, id, counters, onClose }: { dash: DashState;
             </div>
             {tintKind === 'minha' && <ColorField label="Cor do fundo do bloco" value={b.tint} onChange={(hex) => dash.patchBlock(b.id, { tint: hex })} />}
           </div>
-          <Toggle checked={!!b.collapsed} onChange={(v) => dash.patchBlock(b.id, { collapsed: v })} label="Recolhido (só a barra do título)" />
           {def.page && (
             <Toggle
               checked={isFab}

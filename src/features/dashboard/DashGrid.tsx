@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent } from 'react'
-import { ChevronDown, ChevronUp, GripVertical, MoreHorizontal } from 'lucide-react'
+import { GripVertical, MoreHorizontal } from 'lucide-react'
 import { Card } from '@/design-system/components'
 import { iconOf, pageIconColor, useGlobalTokens } from '@/design-system/theme/decor'
 import { cn } from '@/lib/cn'
@@ -138,7 +138,7 @@ export function DashGrid({ dash, editing, counters }: { dash: DashState; editing
     <>
       <div ref={grid} className={cn('dash-grid', editing && 'is-editing', 'done-vanish', fresh && 'is-fresh')}>
         {list.map((b, i) => (
-          <Cell key={b.id} b={b} i={i} editing={editing} counters={counters} phone={phone} phoneOwn={phoneMode} onCollapse={() => dash.patchBlock(b.id, { collapsed: !b.collapsed })} onMove={startMove} onSize={startSize} onKeyMove={keyMove} onKeySize={keySize} onOptions={() => setOptions(b.id)} dragging={drag.current?.id === b.id} />
+          <Cell key={b.id} b={b} i={i} editing={editing} counters={counters} phone={phone} phoneOwn={phoneMode} onMove={startMove} onSize={startSize} onKeyMove={keyMove} onKeySize={keySize} onOptions={() => setOptions(b.id)} dragging={drag.current?.id === b.id} />
         ))}
       </div>
       <BlockOptions dash={dash} id={options} counters={counters} onClose={() => setOptions(null)} />
@@ -146,14 +146,13 @@ export function DashGrid({ dash, editing, counters }: { dash: DashState; editing
   )
 }
 
-function Cell({ b, i, editing, counters, phone, phoneOwn, onCollapse, onMove, onSize, onKeyMove, onKeySize, onOptions, dragging }: {
+function Cell({ b, i, editing, counters, phone, phoneOwn, onMove, onSize, onKeyMove, onKeySize, onOptions, dragging }: {
   b: BlockPlace
   i: number
   editing: boolean
   counters: Map<string, Counter>
   phone: boolean
   phoneOwn: boolean
-  onCollapse: () => void
   onMove: (e: PointerEvent, id: string) => void
   onSize: (e: PointerEvent, b: BlockPlace, axis: 'x' | 'y' | 'xy') => void
   onKeyMove: (e: KeyboardEvent, i: number) => void
@@ -168,20 +167,15 @@ function Cell({ b, i, editing, counters, phone, phoneOwn, onCollapse, onMove, on
   const C = def.component
   const counter = counters.get(b.id)
   const tint = b.tint === 'pagina' ? color : b.tint
-  const style = { '--span': span(b.w), '--span-p': phoneOwn ? phoneSpan(b.w) : 2, '--rows': b.collapsed ? 4 : rowsOf(b.h), ...(tint ? { '--tint': tint } : {}) } as CSSProperties
+  const style = { '--span': span(b.w), '--span-p': phoneOwn ? phoneSpan(b.w) : 2, '--rows': rowsOf(b.h), ...(tint ? { '--tint': tint } : {}) } as CSSProperties
   return (
-    <div className={cn('dash-cell', b.collapsed && 'is-collapsed', dragging && 'is-drag', tint && 'has-tint')} data-block={b.id} style={style}>
+    <div className={cn('dash-cell', dragging && 'is-drag', tint && 'has-tint')} data-block={b.id} style={style}>
       {b.mode === 'numero' && counter && !def.id.startsWith('page:') ? (
         <Card icon={page ? iconOf(page, tokens) : undefined} title={def.label} action={page ? { label: 'Abrir', to: page.path } : undefined}>
           <BigNumber value={counter.count} unit={counter.unit} color={color} />
         </Card>
       ) : (
         <C mode={b.mode} />
-      )}
-      {!editing && (
-        <button type="button" className="dash-collapse" aria-expanded={!b.collapsed} aria-label={b.collapsed ? `Abrir o bloco ${def.label}` : `Recolher o bloco ${def.label}`} onClick={onCollapse}>
-          {b.collapsed ? <ChevronDown /> : <ChevronUp />}
-        </button>
       )}
       {editing && (
         <div className="dash-edit">
