@@ -66,7 +66,7 @@ Prévia aprovada: https://claude.ai/artifact/VHqbdegz7WaaYGrnm7jrvX
 - As páginas que faltam, incluindo 4 páginas novas criadas do zero (a usuária vai explicar quais).
 
 ## Depois (não agora)
-- Espiritualidade: cor de cada fase da Lua.
+- ✔ Espiritualidade: cor de cada fase da Lua (também no mini calendário do Dashboard).
 
 ## Próximas páginas — pedidos de 03/12/2026 (prévias aprovadas em 04/12/2026)
 Ordem combinada, cada parte testada e publicada: 1) Casa ✔ · 2) Metas e projetos ✔ · 3) Explorar + Inspirações ✔ · 4) Gêneros e Assistir (Filmes, Séries, Avaliações) ✔ · 5) Biblioteca (Livros, Estante, Avaliações; busca automática dos dados do livro pelo ISBN ou título; lombada desenhada no tamanho real com as cores da capa, foto própria opcional) ✔ · 6) Hobbies + botão de Sorteio ✔. O banco de todas já foi criado (D59).
@@ -252,7 +252,7 @@ Mais: profundidade de conteúdo e visual moderno em todas as páginas (muito imp
 
 ### Lembrete dela (07/12) — vale para a Parte B (visões em todas as páginas)
 - Em TODAS as visualizações de TODAS as páginas: o botão de editar e poder abrir a paginazinha e a página grande de cada coisa.
-- Favorito: ela ainda vai falar mais.
+- Favorito: ela pediu para esquecer (07/12).
 
 ### Melhorias de 07/12 — ✔ FEITAS (D96; prévia https://claude.ai/artifact/XZVXCGv6x8xyZXfrhV9rvu)
 
@@ -265,3 +265,6 @@ Mais: profundidade de conteúdo e visual moderno em todas as páginas (muito imp
 6. ✔ Folga: só a xícara, sem a palavra; sem dias fixos; ela marca quais dias de cada mês são folga.
 7. ✔ Padronizar os botões e deixar editar, criar e excluir categorias desses botões (D97: Status e Prioridade; pilares só nome e cor).
 8. ✔ Blocos da página principal: ao rolar, só as tarefas rolam; o cabeçalho do bloco fica parado.
+
+### Depois de 07/12
+- Ela vai revisar tudo e mandar o que precisa alterar antes das próximas páginas (Mercado e cardápio, Cofre, os 5 pilares com as subpáginas da Espiritualidade e as 4 páginas novas).

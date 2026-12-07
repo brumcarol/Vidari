@@ -516,3 +516,4 @@ Prévia aprovada: https://claude.ai/artifact/AFiKys3f7mXatiYcrmUHpQ (com os ajus
 - Caixa de entrada: tocar no nome abre a paginazinha do item (como em todo o app); “Organizar” e o pilar viraram botões do padrão novo, embaixo do nome; ✓, lápis e lixeira continuam no canto.
 - Folga: só a xícara (sem a palavra). Sem dias fixos: na xícara da barra do Calendário abre o mês e ela toca nos dias de folga de cada mês (o número na xícara mostra quantas no mês). No dia, a xícara marca ou tira a folga.
 - Blocos da página principal: ao rolar, o cabeçalho do bloco fica parado e só o conteúdo rola.
+- Mini calendário da página principal: a Lua de cada dia aparece na cor escolhida para a fase no painel da Lua.

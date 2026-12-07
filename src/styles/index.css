@@ -3449,3 +3449,7 @@ button.sub-hub-link { width: 100%; border: 0; background: none; font: inherit; t
 .edit-chip.is-organize svg { width: .8rem; height: .8rem; }
 .edit-chip.is-organize:is(:hover, :focus-visible) { color: var(--v-brand-ink, #fff); border-color: transparent; filter: brightness(1.08); }
 .inbox-item .edit-chip { height: 1.65rem; padding: 0 .65rem; font-size: .75rem; }
+
+/* Mini calendário da página principal: a Lua de cada dia na cor da fase (painel da Lua) */
+.minical-moon { color: var(--c, var(--v-moon)); }
+.minical-moon.is-principal { box-shadow: 0 0 0 1px color-mix(in srgb, var(--c, var(--v-moon)) 60%, transparent); }

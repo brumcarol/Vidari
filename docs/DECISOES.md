@@ -420,7 +420,7 @@ Escolhas dela em 06/12 nas prévias da Parte 1.
 - Lombadas da Estante: o lápis só aparece ao passar o mouse (as lombadas são finas demais para um lápis fixo); no celular, tocar no livro abre a paginazinha, que tem o Editar.
 
 ## Pedidos anotados para depois
-- Espiritualidade: a cor de cada fase já é escolhida no painel da Lua e usada na Roda lunar, na Contagem e na faixa do Dashboard; falta usar no mini calendário do Dashboard.
+- ✔ Espiritualidade: a cor de cada fase (painel da Lua) agora também no mini calendário do Dashboard (D98).
 
 ## D96 — Melhorias de 07/12: Lua, barra padrão, colunas próprias e mini rotinas
 - Lua: `lib/moon.ts` usa `astronomy-engine` (`MoonPhase`, `SearchMoonPhase`, `EclipticGeoMoon`). `phaseNameOn(iso)` decide a fase do dia pela elongação à 0h e à 0h do dia seguinte (BRT): nova/cheia só no dia em que acontecem (regra B, com nova e cheia de 1 dia, pedido dela); as outras pelos 45° de cada fase. Em cache por data.
@@ -443,3 +443,4 @@ Escolhas dela em 06/12 nas prévias da Parte 1.
 - Folga: `domain/folga.ts` só com `dates` (os campos antigos `weekdays`/`removed` ficam na preferência, mas são ignorados). `FolgaMenu` virou a xícara com contador e um mês para tocar nos dias (`monthGrid`, `shiftMonth`); `FolgaMark` é só o ícone (`role=img`, nome “Folga”); na Diária e na mini página do dia, a própria xícara (`FolgaToggle`) mostra se é folga.
 - Caixa de entrada: o título é um botão que abre a paginazinha (`tipo: 'tarefa'`); “Organizar” é `edit-chip is-organize`, junto do `PillarChip`, como nas outras visualizações (`InboxChips`).
 - Blocos da página principal: `.card-head` dos blocos fica `position: sticky` dentro do bloco que rola (o bloco perde o `padding-top`, que passa para o cabeçalho), com o fundo do bloco (ou da cor do bloco).
+- Mini calendário do Dashboard: a Lua de cada dia usa `phaseColor(prefs, moon.name)` em `--c` (o anel do dia exato também). Favorito: ela pediu para esquecer (não há mais nada pendente sobre ele).

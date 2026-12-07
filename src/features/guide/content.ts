@@ -110,7 +110,7 @@ export const GENERAL_TOPICS: GuideTopic[] = [
       'Música: o bloco Música (e o botão redondo de nota musical, em todas as páginas) toca sons de ambiente, frequências e as suas playlists. Veja “Ouvir: Música, sons de ambiente e frequências”.',
       'Toque no nome de uma tarefa, atividade ou hábito para abrir a mini página dele.',
       'Pilares da vida: um mini bloco por pilar, na cor dele, com uma frase do que tem na página e o resumo de hoje (pendências, atrasadas, hábitos, metas). O lapisinho no canto do bloco troca as frases.',
-      'No mini calendário, os pontinhos indicam dias com compromissos e cada dia mostra a fase da Lua; o 1º dia de cada uma das 8 fases tem um anel fino em volta. Passe o mouse (ou segure o dedo) sobre a Lua para ver a fase, o dia da fase e o horário exato das fases principais. Toque em um dia para ver a mini página dele, ou na Lua para ver os detalhes da fase.',
+      'No mini calendário, os pontinhos indicam dias com compromissos e cada dia mostra a fase da Lua, na cor que você escolheu para aquela fase no painel da Lua; o 1º dia de cada uma das 8 fases tem um anel fino em volta. Passe o mouse (ou segure o dedo) sobre a Lua para ver a fase, o dia da fase e o horário exato das fases principais. Toque em um dia para ver a mini página dele, ou na Lua para ver os detalhes da fase.',
       'O botão de pena, no canto inferior direito de todas as páginas, abre a captura rápida em forma de conversa: escreva e envie (Enter). A 1ª linha vira o título e as outras, a descrição. Tudo vai para a Caixa de entrada.',
       'Tudo o que você marca aqui atualiza a página de origem, e vice-versa. O dadinho abre o Sorteio. As cores, o fundo e as letras só da página principal ficam em Personalizar › Aparência.',
     ],

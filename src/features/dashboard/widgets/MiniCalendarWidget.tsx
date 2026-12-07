@@ -10,6 +10,7 @@ import { moonDay, moonDayLabel, principalPhasesBetween } from '@/lib/moon'
 import { cn } from '@/lib/cn'
 import { DayDialog } from '@/features/day/DayDialog'
 import { MoonDialog } from '@/features/moon/MoonDialog'
+import { phaseColor, useMoonPrefs } from '@/features/moon/MoonPanel'
 
 const monthFmt = new Intl.DateTimeFormat(LOCALE.language, {
   month: 'long',
@@ -24,13 +25,14 @@ const longFmt = new Intl.DateTimeFormat(LOCALE.language, {
 })
 const WEEK = ['D', 'S', 'T', 'Q', 'Q', 'S', 'S']
 
-/** Mini calendário mensal: dias com compromissos, fase da Lua em todos os dias (1º dia de cada fase com anel discreto) e acesso à mini página do dia. */
+/** Mini calendário mensal: dias com compromissos, fase da Lua em todos os dias, na cor escolhida para cada fase no painel da Lua (1º dia de cada fase com anel discreto) e acesso à mini página do dia. */
 export function MiniCalendarWidget() {
   const today = todayISO()
   const [month, setMonth] = useState(today.slice(0, 7))
   const [openDay, setOpenDay] = useState<string | null>(null)
   const [moonAt, setMoonAt] = useState<Date | null>(null)
   const { data } = useCalendarData()
+  const moonPrefs = useMoonPrefs().value
 
   const first = `${month}-01`
   const [y, m] = month.split('-').map(Number) as [number, number]
@@ -96,6 +98,7 @@ export function MiniCalendarWidget() {
               <button
                 type="button"
                 className={cn('minical-moon', moon.exact && 'is-principal')}
+                style={{ '--c': phaseColor(moonPrefs, moon.name) } as React.CSSProperties}
                 onClick={() => setMoonAt(moon.exact?.at ?? new Date(iso + 'T12:00:00-03:00'))}
                 aria-label={`${moonLabel}: ver detalhes`}
                 title={moonLabel}
