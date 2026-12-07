@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { useNavigate } from '@tanstack/react-router'
+import { useNavigate, useSearch } from '@tanstack/react-router'
 import { Search } from 'lucide-react'
 import { ForeignView } from '../catalog/ForeignView'
 import { NO_DATES } from '../catalog/adapters'
@@ -16,6 +16,14 @@ import { addDaysISO, dayMonth, todayISO } from '@/lib/format'
 import { FilterSelect, Poster, Stars, GenreFilter, genreFilterId, NO_GENRE, type GenreFilterValue } from '../watch/parts'
 import { ReviewWriter, type WriterTarget } from '../watch/ReviewWriter'
 import { deepText, matchesQuery } from '@/lib/search'
+
+export type ReviewSearch = { aba?: 'escritas' | 'escrever' }
+export const validateReviewSearch = (s: Record<string, unknown>): ReviewSearch => ({ aba: s.aba === 'escrever' ? 'escrever' : s.aba === 'escritas' ? 'escritas' : undefined })
+/** As 2 subpáginas de cada Avaliações (no menu e no topo). */
+export const REVIEW_SUBPAGES = [
+  { aba: 'escritas', label: 'Escritas' },
+  { aba: 'escrever', label: 'Para escrever' },
+] as const
 
 /** Os tipos de avaliação que uma página de Avaliações mostra. */
 export type HubKind = 'filme' | 'serie' | 'livro' | 'lugar'
@@ -72,7 +80,10 @@ export function ReviewsHub({ scope, emptyPending }: { scope: HubKind[]; emptyPen
   const rq = useCollection('reviews')
   const updatePlace = useUpdate('places')
   const all = (rq.data ?? EMPTY).filter((r) => scope.includes(KIND_OF[r.targetType]))
-  const [tab, setTab] = useState<'escrever' | 'escritas'>('escritas')
+  const navigate = useNavigate()
+  const rs = useSearch({ strict: false }) as ReviewSearch
+  const tab = rs.aba ?? 'escritas'
+  const setTab = (aba: 'escrever' | 'escritas') => void navigate({ to: '.', search: { aba } } as never)
   const views = usePageViews(`avaliacoes-${scope.join('-')}`, 'reviews', OPTIONS, DEFAULTS)
   const [picked, setPicked] = useState<RView | null>(null)
   const view: RView = picked && views.enabled.includes(picked) ? picked : (views.enabled[0] ?? 'list')
@@ -82,7 +93,6 @@ export function ReviewsHub({ scope, emptyPending }: { scope: HubKind[]; emptyPen
   const [genreF, setGenreF] = useState<GenreFilterValue>(NO_GENRE)
   const [search, setSearch] = useState('')
   const [writer, setWriter] = useState<WriterTarget | null>(null)
-  const navigate = useNavigate()
   /** Avaliação pronta: abre a página da coisa, na avaliação (temporada, episódio e franquia abrem para editar). */
   const read = (t: WriterTarget) => {
     const { targetType: k, targetId: id } = t.ref

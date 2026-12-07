@@ -443,3 +443,4 @@ Prévia aprovada: https://claude.ai/artifact/AFiKys3f7mXatiYcrmUHpQ (com os ajus
 ## Visões em mais páginas: Wishlist e Estante ✔
 - Wishlist e Estante ganharam o botão do olho: além da visão própria (Por área, Estante), todas as visões gerais (Planilha, Cartão com capa, Capas, Feed, Rosca, Formulário…). Na Wishlist o quadradinho marca como comprado.
 - Música (Músicas, Álbuns, Playlists), Sons e as 4 páginas de Avaliações (Escritas) também ganharam o olho, com a visão própria de cada uma e todas as visões gerais.
+- Avaliações (Assistir, Biblioteca, Explorar e a geral): “Escritas” e “Para escrever” viraram 2 subpáginas no menu, com endereço próprio (`?aba=escritas` / `?aba=escrever`).

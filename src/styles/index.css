@@ -261,6 +261,10 @@ h1 { font-family: var(--font-hero, var(--font-display, Georgia, serif)); }
 .nav-item[data-status='active'] .nav-soon { color: inherit; opacity: .8; }
 .nav-item.is-sub { font-size: .8125rem; font-weight: 500; min-height: 2rem; }
 .nav-sub { margin: .1rem 0 .3rem 1.35rem; padding: 0 0 0 .55rem; list-style: none; border-left: 1.5px solid color-mix(in srgb, var(--v-pillar-espiritualidade) 25%, var(--v-line)); display: flex; flex-direction: column; gap: 1px; }
+.nav-sub2 { margin: 0 0 .2rem 1rem; }
+.nav-item.is-sub2 { min-height: 1.75rem; padding-left: .7rem; font-size: .75rem; }
+.nav-item.is-sub2.is-current { background: color-mix(in srgb, var(--v-brand) 14%, transparent); color: var(--v-brand-ink); font-weight: 700; }
+.nav-item.is-sub2[data-status='active']:not(.is-current) { background: transparent; color: inherit; font-weight: 500; }
 .nav-soon { font-size: .625rem; font-weight: 600; letter-spacing: .02em; color: var(--v-muted); }
 .nav-sub-toggle { display: grid; place-items: center; width: 1.75rem; height: 1.75rem; flex: none; border: 0; border-radius: 999px; background: transparent; color: var(--v-menu-ink); cursor: pointer; }
 .nav-sub-toggle:hover { background: color-mix(in srgb, var(--v-surface) 65%, transparent); color: var(--v-ink); }

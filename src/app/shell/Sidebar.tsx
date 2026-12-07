@@ -1,7 +1,8 @@
 import { useRef, useState } from 'react'
 import { usePageOrder } from '@/features/common/pageOrder'
-import { Link } from '@tanstack/react-router'
+import { Link, useRouterState } from '@tanstack/react-router'
 import { ArrowDown, ArrowUp, ArrowUpDown, Check, ChevronDown, ChevronLeft, ChevronRight } from 'lucide-react'
+import { REVIEW_SUBPAGES } from '@/features/reviews/ReviewsHub'
 import { childrenOf, NAV_GROUPS, pagesInGroup, type PageDef } from '@/config/navigation'
 import { DuoIcon } from '@/design-system/icons/Icon'
 import { MoonPhaseIcon, Pentagram } from '@/design-system/icons/ornaments'
@@ -175,7 +176,13 @@ function NavItem({ page, collapsed, onNavigate, arrange }: { page: PageDef; coll
         )}
       </li>
     )
-  if (!subs.length) return <li>{link}</li>
+  if (!subs.length)
+    return (
+      <li>
+        {link}
+        {page.key === 'avaliacoes' && !collapsed && <ReviewSubLinks page={page} onNavigate={onNavigate} />}
+      </li>
+    )
   if (collapsed) return <FlyoutItem page={page} subs={subs} onNavigate={onNavigate} />
 
   const open = !closedSubs.includes(page.key)
@@ -205,7 +212,7 @@ function SubLink({ page, onNavigate }: { page: PageDef; onNavigate?: () => void 
   const iconOf = usePageIcon()
   const tokens = useGlobalTokens()
   const accent = chosenPageColor(page, tokens)
-  return (
+  const link = (
     <Link to={page.path} onClick={onNavigate} className="nav-item is-sub" activeOptions={{ exact: true, includeSearch: false }} style={accent ? ({ '--nav-c': accent } as React.CSSProperties) : undefined}>
       <DuoIcon name={iconOf(page)} color={pageIconColor(page, tokens)} size="sm" />
       <span className="flex min-w-0 flex-col leading-tight">
@@ -213,6 +220,32 @@ function SubLink({ page, onNavigate }: { page: PageDef; onNavigate?: () => void 
         {page.construction && <span className="nav-soon">em construção</span>}
       </span>
     </Link>
+  )
+  return page.key.endsWith('avaliacoes') ? (
+    <>
+      {link}
+      <ReviewSubLinks page={page} onNavigate={onNavigate} />
+    </>
+  ) : (
+    link
+  )
+}
+
+/** Escritas e Para escrever: as 2 subpáginas de cada Avaliações. */
+function ReviewSubLinks({ page, onNavigate }: { page: PageDef; onNavigate?: () => void }) {
+  const loc = useRouterState({ select: (s) => s.location })
+  const here = loc.pathname === page.path
+  const aba = (loc.search as { aba?: string }).aba ?? 'escritas'
+  return (
+    <ul className="nav-sub nav-sub2" aria-label={`Subpáginas de ${page.label}`}>
+      {REVIEW_SUBPAGES.map((r) => (
+        <li key={r.aba}>
+          <Link to={page.path} search={{ aba: r.aba } as never} onClick={onNavigate} className={cn('nav-item is-sub is-sub2', here && aba === r.aba && 'is-current')} activeOptions={{ exact: true, includeSearch: true }} aria-current={here && aba === r.aba ? 'page' : undefined}>
+            <span className="truncate">{r.label}</span>
+          </Link>
+        </li>
+      ))}
+    </ul>
   )
 }
 
