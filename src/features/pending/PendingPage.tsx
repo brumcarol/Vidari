@@ -256,6 +256,7 @@ export function PendingPage() {
                   onShowMoon={(v) => views.setOptions('countdown', { moon: v })}
                   today={today}
                   onOpen={(c) => peek({ tipo: 'tarefa', id: c.key.slice(2) })}
+                  onEdit={(c) => peek({ tipo: 'tarefa', id: c.key.slice(2), edit: true })}
                 />
               </Card>
             )}

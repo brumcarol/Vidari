@@ -37,7 +37,7 @@ const genreText = (genres: Genre[], ids: string[]) => {
   return { text: [genre?.name, sub?.name].filter(Boolean).join(' › '), color: sub?.color ?? genre?.color ?? null }
 }
 
-export function titleItem(t: Title, genres: Genre[], kind: TitleKind, onOpen: () => void): GItem {
+export function titleItem(t: Title, genres: Genre[], kind: TitleKind, onOpen: () => void, onEdit?: () => void): GItem {
   const g = genreText(genres, t.genreIds)
   return {
     key: t.id,
@@ -49,10 +49,11 @@ export function titleItem(t: Title, genres: Genre[], kind: TitleKind, onOpen: ()
     note: t.synopsis ?? null,
     group: g.text ? { key: g.text, label: g.text, color: g.color ?? 'var(--v-brand)' } : null,
     onOpen,
+    onEdit,
   }
 }
 
-export function bookItem(b: Book, genres: Genre[], onOpen: () => void): GItem {
+export function bookItem(b: Book, genres: Genre[], onOpen: () => void, onEdit?: () => void): GItem {
   const g = genreText(genres, b.genreIds)
   return {
     key: b.id,
@@ -64,10 +65,11 @@ export function bookItem(b: Book, genres: Genre[], onOpen: () => void): GItem {
     note: b.synopsis ?? null,
     group: g.text ? { key: g.text, label: g.text, color: g.color ?? 'var(--v-brand)' } : null,
     onOpen,
+    onEdit,
   }
 }
 
-export function hobbyItem(h: Hobby, onOpen: () => void): GItem {
+export function hobbyItem(h: Hobby, onOpen: () => void, onEdit?: () => void): GItem {
   return {
     key: h.id,
     title: h.name,
@@ -78,10 +80,11 @@ export function hobbyItem(h: Hobby, onOpen: () => void): GItem {
     facts: [...fact('Categoria', h.category), ...fact('Última vez', h.lastPracticed), ...fact('Fotos', h.photos.length || null)],
     note: h.description ?? null,
     onOpen,
+    onEdit,
   }
 }
 
-export function placeItem(p: Place, onOpen: () => void): GItem {
+export function placeItem(p: Place, onOpen: () => void, onEdit?: () => void): GItem {
   return {
     key: p.id,
     title: p.name,
@@ -92,12 +95,13 @@ export function placeItem(p: Place, onOpen: () => void): GItem {
     note: p.notes ?? null,
     group: p.kind ? { key: p.kind, label: p.kind, color: 'var(--v-brand)' } : null,
     onOpen,
+    onEdit,
   }
 }
 
 const priceText = (v: number | null | undefined) => (v == null ? null : v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' }))
 
-export function wishItem(w: WishlistItem, hobbies: Hobby[], onOpen: () => void, onToggle: (done: boolean) => void, cats?: WishCat[]): GItem {
+export function wishItem(w: WishlistItem, hobbies: Hobby[], onOpen: () => void, onToggle: (done: boolean) => void, cats?: WishCat[], onEdit?: () => void): GItem {
   const g = wishGroupOf(w.area, hobbies, cats)
   const hobby = g.hobbyId ? hobbies.find((h) => h.id === g.hobbyId) : null
   const catColor = cats?.find((c) => c.id === wishCatIdOf(g))?.color
@@ -115,5 +119,6 @@ export function wishItem(w: WishlistItem, hobbies: Hobby[], onOpen: () => void, 
     done: w.status === 'comprado',
     onToggle,
     onOpen,
+    onEdit,
   }
 }

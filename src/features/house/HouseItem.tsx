@@ -2,6 +2,7 @@ import type { ReactNode } from 'react'
 import { Checkbox } from '@/design-system/components'
 import type { HouseRoom, HouseTask } from '@/domain/entities'
 import { cn } from '@/lib/cn'
+import { PeekPencil } from '../calendar/ItemPencil'
 
 export const HOUSE_STYLE = { '--p': 'var(--v-no-pillar)' } as React.CSSProperties
 
@@ -19,6 +20,7 @@ export function HouseCheckItem({ task, done, late, meta, color, onToggle, onOpen
         </button>
         {meta && <span className="house-item-meta">{meta}</span>}
       </div>
+      <PeekPencil tipo="casa" id={task.id} title={task.title} />
     </div>
   )
 }

@@ -2,7 +2,8 @@ import { useEffect, useMemo, useState } from 'react'
 import { useCollection, useInsert, useUpdate } from '@/data/hooks'
 import { hourInBrasilia } from '@/lib/format'
 import type { TokenValues } from '../tokens/definitions'
-import { autoPalette, isNightHour, paletteChoices } from './auto-scheme'
+import { AUTO_KEYS, autoPalette, isNightHour, paletteChoices } from './auto-scheme'
+import { PALETTE_KEYS, pickPalette } from '../tokens/presets'
 import { planSave, resolveTokens } from './engine'
 import { useAppearanceDraft } from './store'
 import type { AppearanceLayer, Palette, SaveScope } from './types'
@@ -69,4 +70,29 @@ export function useResetAppearance() {
     )
     if (layer) update.mutate({ id: layer.id, patch: { tokens: {} } })
   }
+}
+
+/**
+ * O rascunho da Aparência comparado com o que está salvo, e o Salvar sem perguntas:
+ * na aparência geral grava para o app todo; em “Página por página”, só naquela página.
+ */
+export function useAppearanceDraftState() {
+  const { layers } = useAppearanceLayers()
+  const auto = useAutoPalette(layers)
+  const draft = useAppearanceDraft((s) => s.draft)
+  const draftPage = useAppearanceDraft((s) => s.draftPage)
+  const reset = useAppearanceDraft((s) => s.reset)
+  const save = useSaveAppearance()
+  const base = useMemo(() => resolveTokens(layers, draftPage, undefined, auto), [layers, draftPage, auto])
+  const preview = useMemo(() => ({ ...base, ...draft }), [base, draft])
+  const changes = useMemo(() => Object.fromEntries(Object.entries(draft).filter(([k, v]) => base[k] !== v)), [draft, base])
+  const count = Object.keys(changes).length
+  const commit = () => {
+    if (!count) return
+    // escolher cores fixas para o app todo desliga o modo Automático
+    const fixed = auto && !draftPage && Object.keys(changes).some((k) => (PALETTE_KEYS as readonly string[]).includes(k))
+    save(fixed ? { ...pickPalette(preview), ...changes, [AUTO_KEYS.on]: 'off' } : changes, draftPage ? { mode: 'pages', pages: [draftPage] } : { mode: 'global' }, 'keep')
+    reset()
+  }
+  return { layers, auto, base, preview, changes, count, draftPage, commit, reset }
 }

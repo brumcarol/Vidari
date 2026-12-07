@@ -22,6 +22,9 @@ import { HobbyPage } from './HobbyPage'
 import { usePeek } from '../item/peek'
 import { matchesItem } from '@/lib/search'
 import { SearchBox } from '../common/SearchBox'
+import { useEditItem } from '../item/useOpenItem'
+import { PeekPencil } from '../calendar/ItemPencil'
+import { NotionTable, textCol, type NotionSettings } from '../common/NotionTable'
 
 type Show = 'todos' | HobbyStatus
 const IDS = ['cards', 'table', 'photos'] as const
@@ -38,6 +41,7 @@ export const validateHobbySearch = (s: Record<string, unknown>): HobbySearch => 
 
 /** Hobbies: contadores, cards, tabela e a galeria de fotos. Com ?h= abre a página do hobby. */
 export function HobbiesPage() {
+  const editItem = useEditItem()
   const page = pageByKey('hobbies')!
   const search = useSearch({ strict: false }) as HobbySearch
   const navigate = useNavigate()
@@ -114,7 +118,7 @@ export function HobbiesPage() {
         )}
 
         {!isOwn(view) ? (
-          <ForeignView key={view} id={view} data={NO_DATES} today={today} options={views.optionsOf(view)} setOptions={(p) => views.setOptions(view, p)} items={shown.map((h) => hobbyItem(h, () => open(h)))} />
+          <ForeignView key={view} id={view} data={NO_DATES} today={today} options={views.optionsOf(view)} setOptions={(p) => views.setOptions(view, p)} items={shown.map((h) => hobbyItem(h, () => open(h), () => editItem('hobby', h.id)))} />
         ) : q.isLoading ? (
           <p className="m-0 text-sm text-muted">Carregando…</p>
         ) : shown.length === 0 ? (
@@ -135,51 +139,53 @@ export function HobbiesPage() {
         ) : view === 'photos' ? (
           <Gallery hobbies={shown} onOpen={open} />
         ) : (
-          <section className="card min-w-0">
-            <div className="overflow-x-auto">
-              <table className="pend-table">
-                <thead>
-                  <tr>
-                    <th scope="col">Hobby</th>
-                    <th scope="col">Categoria</th>
-                    <th scope="col">Status</th>
-                    <th scope="col">Desde</th>
-                    <th scope="col">Última vez</th>
-                    <th scope="col">Este mês</th>
-                    <th scope="col">Fotos</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {shown.map((h) => {
-                    const m = minutesInMonth(h.journal, today.slice(0, 7))
-                    return (
-                      <tr key={h.id}>
-                        <td>
-                          <button type="button" className="pend-title text-left" onClick={() => open(h)}>
-                            {h.name}
-                          </button>
-                        </td>
-                        <td>{h.category ?? '—'}</td>
-                        <td>
-                          <select className="cell-select" aria-label={`Status de ${h.name}`} value={h.status} onChange={(e) => setStatus(h, e.target.value as HobbyStatus)}>
-                            {HOBBY_STATUSES.map((s) => (
-                              <option key={s} value={s}>
-                                {HOBBY_STATUS_LABELS[s]}
-                              </option>
-                            ))}
-                          </select>
-                        </td>
-                        <td>{h.startedOn ? dayMonth(h.startedOn) + '/' + h.startedOn.slice(2, 4) : '—'}</td>
-                        <td>{agoLabel(h.lastPracticed, today) ?? '—'}</td>
-                        <td>{m ? fmtMinutes(m) : '—'}</td>
-                        <td>{h.photos.length || '—'}</td>
-                      </tr>
-                    )
-                  })}
-                </tbody>
-              </table>
-            </div>
-          </section>
+          <NotionTable
+            label="Hobbies"
+            rows={shown}
+            rowKey={(h) => h.id}
+            searchText={(h) => `${h.name} ${h.category ?? ''}`}
+            countLabel={(n) => (n === 1 ? '1 hobby' : `${n} hobbies`)}
+            stored={views.optionsOf('table').nt as NotionSettings | undefined}
+            onStore={(nt) => views.setOptions('table', { nt })}
+            columns={[
+              textCol<Hobby>('name', 'Hobby', (h) => h.name, {
+                fixed: true,
+                group: undefined,
+                filter: undefined,
+                cell: (h) => (
+                  <span className="flex items-center gap-1.5">
+                    <button type="button" className="pend-title text-left" onClick={() => open(h)}>
+                      {h.name}
+                    </button>
+                    <PeekPencil tipo="hobby" id={h.id} title={h.name} />
+                  </span>
+                ),
+              }),
+              textCol<Hobby>('category', 'Categoria', (h) => h.category),
+              textCol<Hobby>('status', 'Status', (h) => HOBBY_STATUS_LABELS[h.status], {
+                cell: (h) => (
+                  <select className="cell-select" aria-label={`Status de ${h.name}`} value={h.status} onChange={(e) => setStatus(h, e.target.value as HobbyStatus)}>
+                    {HOBBY_STATUSES.map((s) => (
+                      <option key={s} value={s}>
+                        {HOBBY_STATUS_LABELS[s]}
+                      </option>
+                    ))}
+                  </select>
+                ),
+              }),
+              textCol<Hobby>('since', 'Desde', (h) => h.startedOn, { group: undefined, filter: undefined, cell: (h) => (h.startedOn ? dayMonth(h.startedOn) + '/' + h.startedOn.slice(2, 4) : '—') }),
+              textCol<Hobby>('last', 'Última vez', (h) => h.lastPracticed, { group: undefined, filter: undefined, cell: (h) => agoLabel(h.lastPracticed, today) ?? '—' }),
+              textCol<Hobby>('month', 'Este mês', (h) => minutesInMonth(h.journal, today.slice(0, 7)), {
+                group: undefined,
+                filter: undefined,
+                cell: (h) => {
+                  const m = minutesInMonth(h.journal, today.slice(0, 7))
+                  return m ? fmtMinutes(m) : '—'
+                },
+              }),
+              textCol<Hobby>('photos', 'Fotos', (h) => h.photos.length, { group: undefined, filter: undefined, cell: (h) => h.photos.length || '—' }),
+            ]}
+          />
         )}
       </div>
       <HobbyDialog hobby={null} open={creating} onOpenChange={setCreating} onCreated={(id) => go({ h: id })} />
@@ -197,9 +203,12 @@ function HobbyCard({ h, today, onOpen }: { h: Hobby; today: string; onOpen: () =
         <Poster src={coverOf(h)} title={h.name} className="poster-fill" />
       </button>
       <div className="flex min-w-0 flex-col gap-1 p-3.5">
-        <button type="button" className="goal-card-title text-left" onClick={onOpen}>
-          {h.name}
-        </button>
+        <span className="flex min-w-0 items-start gap-1.5">
+          <button type="button" className="goal-card-title text-left" onClick={onOpen}>
+            {h.name}
+          </button>
+          <PeekPencil tipo="hobby" id={h.id} title={h.name} />
+        </span>
         {h.category && <span className="text-xs text-muted">{h.category}</span>}
         <span className="flex flex-wrap items-center gap-1.5">
           <span className={`tag hobby-tag is-${h.status}`}>{HOBBY_STATUS_LABELS[h.status]}</span>
@@ -235,6 +244,7 @@ function Gallery({ hobbies, onOpen }: { hobbies: Hobby[]; onOpen: (h: Hobby) => 
               {p.caption ? ` · ${p.caption}` : ''}
             </span>
           </button>
+          <PeekPencil tipo="hobby" id={h.id} title={h.name} className="pencil-over" />
         </li>
       ))}
     </ul>

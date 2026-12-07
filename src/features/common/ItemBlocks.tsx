@@ -3,6 +3,7 @@ import { Icon } from '@/design-system/icons/Icon'
 import { PILLARS, type PillarKey } from '@/domain/pillars'
 import { cn } from '@/lib/cn'
 import { itemStyle } from '../calendar/shared'
+import { EditPencil } from './EditPencil'
 
 export interface BlockItem {
   key: string
@@ -16,6 +17,7 @@ export interface BlockItem {
   checkable: boolean
   onToggle?: (done: boolean) => void
   onOpen: () => void
+  onEdit?: () => void
 }
 
 /**
@@ -32,11 +34,10 @@ export function ItemBlocks({ items, label, empty = 'Nada por aqui.' }: { items: 
             <span className="item-block-ic" aria-hidden="true">
               <Icon name={it.pillar ? PILLARS[it.pillar].icon : 'circle'} className="h-4 w-4" />
             </span>
-            {it.checkable && it.onToggle && (
-              <span className="ml-auto">
-                <Checkbox checked={it.done} onChange={it.onToggle} label={`Concluir: ${it.title}`} />
-              </span>
-            )}
+            <span className="ml-auto flex items-center gap-1.5">
+              {it.onEdit && <EditPencil title={it.title} onClick={it.onEdit} />}
+              {it.checkable && it.onToggle && <Checkbox checked={it.done} onChange={it.onToggle} label={`Concluir: ${it.title}`} />}
+            </span>
           </span>
           <button type="button" className="item-block-title" onClick={it.onOpen}>
             {it.title}

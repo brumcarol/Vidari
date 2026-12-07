@@ -7,6 +7,8 @@ import { describeRoutine, routineDoneDates, routineDueOn, routineFrequencyOf, ro
 import { cn } from '@/lib/cn'
 import { pillarStyle } from '../calendar/shared'
 import { RoutineChips } from '../common/EditChips'
+import { ItemPencil } from '../calendar/ItemPencil'
+import { NotionTable, textCol, type NCol } from '../common/NotionTable'
 
 interface Props {
   blocks: RoutineBlock[]
@@ -57,6 +59,7 @@ export function RoutineListView({ blocks, logs, today, onToggle, onEdit }: Props
                     </button>
                     <RoutineChips block={b} />
                   </span>
+                  <ItemPencil item={{ kind: 'routine', id: b.id, title: b.title }} date={today} className="ml-auto" />
                 </li>
               ))}
             </ul>
@@ -71,52 +74,41 @@ export function RoutineListView({ blocks, logs, today, onToggle, onEdit }: Props
 export function RoutineTableView({ blocks, logs, today, onToggle, onEdit }: Props) {
   const first = monthStartOf(today)
   const last = monthEndOf(today)
+  const doneIn = (b: RoutineBlock) => [...routineDoneDates(logs, b.id)].filter((d) => d >= first && d <= last).length
+  const columns: NCol<RoutineBlock>[] = [
+    textCol('title', 'Atividade', (b) => b.title, {
+      fixed: true,
+      group: undefined,
+      filter: undefined,
+      cell: (b) => (
+        <>
+          <span className="flex items-center gap-1.5">
+            <button type="button" className="pend-title text-left" onClick={() => onEdit(b)}>
+              {b.title}
+            </button>
+            <ItemPencil item={{ kind: 'routine', id: b.id, title: b.title }} date={today} />
+          </span>
+          <RoutineChips block={b} />
+        </>
+      ),
+    }),
+    { key: 'today', label: 'Hoje', cell: (b) => <TodayCheck b={b} logs={logs} today={today} onToggle={onToggle} /> },
+    textCol('time', 'Horário', (b) => timeOf(b), { group: undefined, filter: undefined, className: 'tabular-nums' }),
+    textCol('freq', 'Frequência', (b) => FREQ_LABEL[routineFrequencyOf(b)]),
+    textCol('when', 'Quando', (b) => describeRoutine(b), { group: undefined }),
+    textCol('pillar', 'Pilar', (b) => (b.pillar ? PILLARS[b.pillar].name : '')),
+    textCol('spiritual', 'Espiritual', (b) => (b.spiritual ? 'Espiritual' : 'Não espiritual'), { cell: (b) => (b.spiritual ? <Pentagram className="inline h-4 w-4 text-brand" aria-label="sim" /> : '—') }),
+    textCol('month', 'Feita no mês', doneIn, { group: undefined, filter: undefined, className: 'tabular-nums', cell: (b) => `${doneIn(b)} ${doneIn(b) === 1 ? 'vez' : 'vezes'}` }),
+  ]
   return (
-    <section className="card min-w-0">
-      <div className="overflow-x-auto">
-        <table className="pend-table">
-          <thead>
-            <tr>
-              <th scope="col">Atividade</th>
-              <th scope="col">Hoje</th>
-              <th scope="col">Horário</th>
-              <th scope="col">Frequência</th>
-              <th scope="col">Quando</th>
-              <th scope="col">Pilar</th>
-              <th scope="col">Espiritual</th>
-              <th scope="col">Feita no mês</th>
-            </tr>
-          </thead>
-          <tbody>
-            {blocks
-              .filter((b) => !b.onlyDate)
-              .map((b) => {
-                const done = [...routineDoneDates(logs, b.id)].filter((d) => d >= first && d <= last).length
-                return (
-                  <tr key={b.id} style={pillarStyle(b.pillar)}>
-                    <td>
-                      <button type="button" className="pend-title text-left" onClick={() => onEdit(b)}>
-                        {b.title}
-                      </button>
-                      <RoutineChips block={b} />
-                    </td>
-                    <td>
-                      <TodayCheck b={b} logs={logs} today={today} onToggle={onToggle} />
-                    </td>
-                    <td className="tabular-nums">{timeOf(b)}</td>
-                    <td>{FREQ_LABEL[routineFrequencyOf(b)]}</td>
-                    <td>{describeRoutine(b)}</td>
-                    <td>{b.pillar ? PILLARS[b.pillar].name : '—'}</td>
-                    <td>{b.spiritual ? <Pentagram className="inline h-4 w-4 text-brand" aria-label="sim" /> : '—'}</td>
-                    <td className="tabular-nums">
-                      {done} {done === 1 ? 'vez' : 'vezes'}
-                    </td>
-                  </tr>
-                )
-              })}
-          </tbody>
-        </table>
-      </div>
-    </section>
+    <NotionTable
+      label="Rotina"
+      rows={blocks.filter((b) => !b.onlyDate)}
+      columns={columns}
+      rowKey={(b) => b.id}
+      rowStyle={(b) => pillarStyle(b.pillar)}
+      searchText={(b) => `${b.title} ${b.pillar ? PILLARS[b.pillar].name : ''}`}
+      countLabel={(n) => (n === 1 ? '1 atividade' : `${n} atividades`)}
+    />
   )
 }

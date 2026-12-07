@@ -242,7 +242,7 @@ export function NotionTable<T>({
           {groups.map((g, gi) => {
             const isClosed = closed.has(g.key)
             return (
-              <tbody key={g.key || 'all'}>
+              <tbody key={g.key || 'all'} aria-label={groupCol ? g.label : undefined}>
                 {groupCol && (
                   <tr className={cn('nt-group', g.tone === 'late' && 'is-late')}>
                     <th colSpan={span} scope="colgroup">
@@ -349,4 +349,24 @@ function MenuRadio({ checked, onClick, children }: { checked: boolean; onClick: 
       {checked && <span aria-hidden>✓</span>}
     </button>
   )
+}
+
+/** Coluna simples de texto: classifica, agrupa e filtra pelo próprio valor (vazio vira “—”). */
+export function textCol<T>(key: string, label: string, get: (row: T) => string | number | null | undefined, extra: Partial<NCol<T>> = {}): NCol<T> {
+  const v = (r: T) => {
+    const x = get(r)
+    return x == null || x === '' ? '' : String(x)
+  }
+  return {
+    key,
+    label,
+    sort: (r) => {
+      const x = get(r)
+      return typeof x === 'number' ? x : v(r).toLocaleLowerCase('pt-BR') || '￿'
+    },
+    group: (r) => ({ key: v(r) || '—', label: v(r) || `Sem ${label.toLowerCase()}` }),
+    filter: (r) => ({ key: v(r) || '—', label: v(r) || '—' }),
+    cell: (r) => v(r) || '—',
+    ...extra,
+  }
 }

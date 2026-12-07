@@ -76,7 +76,7 @@ export function GoalPage({ id }: { id: string }) {
                 </Button>
               </>
             )}
-            <Button size="sm" onClick={() => setEditing(true)}>
+            <Button size="sm" onClick={() => setEditing(true)} data-edit>
               <Pencil /> Editar
             </Button>
           </>
@@ -219,7 +219,7 @@ export function ProjectPage({ id }: { id: string }) {
         }
         facts={[{ k: 'Etapas', v: `${pp.done} de ${pp.total}` }, ...(project.dueDate ? [{ k: 'Prazo', v: fmtDate(project.dueDate, today) }] : []), { k: 'Status', v: STATUSES[project.status].label }]}
         actions={
-          <Button size="sm" onClick={() => setEditing(true)}>
+          <Button size="sm" onClick={() => setEditing(true)} data-edit>
             <Pencil /> Editar
           </Button>
         }

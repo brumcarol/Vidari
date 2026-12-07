@@ -91,7 +91,7 @@ export function WishPage({ id }: { id: string }) {
                 <ExternalLink /> Abrir na loja{item.store ? ` · ${item.store}` : ''}
               </Button>
             )}
-            <Button size="sm" variant={item.url ? 'secondary' : 'primary'} onClick={() => setEditing(true)}>
+            <Button size="sm" variant={item.url ? 'secondary' : 'primary'} onClick={() => setEditing(true)} data-edit>
               <Pencil /> Editar
             </Button>
             <Button
@@ -200,7 +200,7 @@ export function InspirationPage({ id }: { id: string }) {
         facts={[{ k: 'Links', v: String(links.length) }, ...(subs.length ? [{ k: 'Subcategorias', v: String(subs.length) }] : [])]}
         actions={
           <>
-            <Button size="sm" onClick={() => setEditing(true)}>
+            <Button size="sm" onClick={() => setEditing(true)} data-edit>
               <Pencil /> Editar
             </Button>
             <button type="button" className="icon-btn" aria-pressed={item.favorite} aria-label={item.favorite ? `Tirar ${item.name} dos favoritos` : `Favoritar ${item.name}`} onClick={() => update.mutate({ id: item.id, patch: { favorite: !item.favorite } })}>
@@ -341,7 +341,7 @@ export function PlacePage({ id, tab: initialTab }: { id: string; tab?: string })
                 <PenLine /> {review ? (review.status === 'rascunho' ? 'Continuar a avaliação' : 'Editar a avaliação') : 'Avaliar'}
               </Button>
             )}
-            <Button size="sm" variant="ghost" onClick={() => setEditing(true)}>
+            <Button size="sm" variant="ghost" onClick={() => setEditing(true)} data-edit>
               <Pencil /> Editar
             </Button>
           </>

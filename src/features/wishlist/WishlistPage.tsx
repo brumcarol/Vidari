@@ -18,6 +18,8 @@ import { Photo } from '../explore/PhotoField'
 import { FavStar } from '../common/FavStar'
 import { todayISO } from '@/lib/format'
 import { useWishCats } from './useWishCats'
+import { useEditItem } from '../item/useOpenItem'
+import { EditPencil } from '../common/EditPencil'
 
 const EMPTY: never[] = []
 const IDS = ['board'] as const
@@ -27,6 +29,7 @@ const DEFAULTS: WView[] = ['board', 'sheet', 'covercards']
 
 /** Wishlist (em Finanças): tudo o que você quer comprar, nas suas categorias. Tocar num item abre a página dele. */
 export function WishlistPage() {
+  const editItem = useEditItem()
   const page = pageByKey('wishlist')!
   const q = useCollection('wishlist_items')
   const items = q.data ?? EMPTY
@@ -94,7 +97,7 @@ export function WishlistPage() {
             today={todayISO()}
             options={views.optionsOf(view)}
             setOptions={(p) => views.setOptions(view, p)}
-            items={groups.flatMap((g) => g.items).map((w) => wishItem(w, hobbies, () => setOpenId(w.id), (done) => toggle(w.id, done), cats))}
+            items={groups.flatMap((g) => g.items).map((w) => wishItem(w, hobbies, () => setOpenId(w.id), (done) => toggle(w.id, done), cats, () => editItem('desejo', w.id)))}
             newItem={{ title: 'Novo desejo', withDate: false, create: (v) => insert.mutate({ title: v.title, status: 'quero', area: newArea, position: 0 }) }}
           />
         ) : q.isLoading ? (
@@ -132,9 +135,10 @@ export function WishlistPage() {
                         <div className="wish-card-body">
                           <div className="flex items-start gap-2">
                             <Checkbox checked={w.status === 'comprado'} onChange={(v) => toggle(w.id, v)} label={`Comprei ${w.title}`} />
-                            <button type="button" className="wish-row-title" onClick={() => setOpenId(w.id)}>
+                            <button type="button" className="wish-row-title flex-1 text-left" onClick={() => setOpenId(w.id)}>
                               {w.title}
                             </button>
+                            <EditPencil title={w.title} onClick={() => editItem('desejo', w.id)} />
                           </div>
                           <div className="wish-card-meta">
                             {w.price != null && <b className="wish-price">{priceLabel(w.price)}</b>}

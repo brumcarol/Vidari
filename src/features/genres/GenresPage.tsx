@@ -18,6 +18,8 @@ import { allViewOptions, type AnyView } from '../catalog/options'
 import { usePageViews, ViewsMenu, ViewTabs } from '../common/PageViews'
 import { Photo } from '../explore/PhotoField'
 import { GenreDialog, type GenreDraft } from './GenreDialog'
+import { NotionTable, textCol } from '../common/NotionTable'
+import { EditPencil } from '../common/EditPencil'
 
 type Filter = 'tudo' | 'favoritos' | MediaKind
 
@@ -91,19 +93,19 @@ export function GenresPage() {
       <div className="mx-auto flex max-w-[1240px] flex-col gap-5 px-4 pb-48 pt-6 tablet:px-8 tablet:pb-36">
         <div className="page-toolbar">
           <ViewTabs label="Visualização dos gêneros" options={OPTIONS} enabled={views.enabled} value={view} onChange={setPicked} />
-          <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Filtrar">
-            {(['tudo', 'filme', 'serie', 'livro', 'musica', 'favoritos'] as const).map((f) => (
-              <button key={f} type="button" className="chip" aria-pressed={filter === f} onClick={() => setFilter(f)}>
-                {f === 'tudo' ? 'Tudo' : f === 'favoritos' ? '★ Favoritos' : MEDIA_KIND_LABELS[f]}
-              </button>
-            ))}
-          </div>
           <div className="ml-auto flex flex-wrap items-center gap-2">
             <ViewsMenu pageLabel="Gêneros" options={OPTIONS} enabled={views.enabled} onToggle={views.toggle} />
             <Button size="sm" onClick={() => (setEditing(null), setDraft({ parentId: null }))}>
               <Plus /> Gênero
             </Button>
           </div>
+        </div>
+        <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Filtrar">
+          {(['tudo', 'filme', 'serie', 'livro', 'musica', 'favoritos'] as const).map((f) => (
+            <button key={f} type="button" className="chip" aria-pressed={filter === f} onClick={() => setFilter(f)}>
+              {f === 'tudo' ? 'Tudo' : f === 'favoritos' ? '★ Favoritos' : MEDIA_KIND_LABELS[f]}
+            </button>
+          ))}
         </div>
 
         {current ? (
@@ -203,45 +205,34 @@ export function GenresPage() {
             ))}
           </ul>
         ) : (
-          <section className="card min-w-0">
-            <div className="overflow-x-auto">
-              <table className="pend-table">
-                <thead>
-                  <tr>
-                    <th scope="col">Gênero</th>
-                    <th scope="col">Subgênero de</th>
-                    <th scope="col">Vale para</th>
-                    <th scope="col">Filmes</th>
-                    <th scope="col">Séries</th>
-                    <th scope="col">Livros</th>
-                    <th scope="col">Favorito</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {visible.flatMap((g) => [g, ...subsOf(all, g.id)]).map((g) => {
-                    const c = count(g)
-                    return (
-                      <tr key={g.id}>
-                        <td>
-                          <button type="button" className="pend-title text-left" onClick={() => (setDraft(null), setEditing(g))}>
-                            {g.name}
-                          </button>
-                        </td>
-                        <td>{g.parentId ? (all.find((x) => x.id === g.parentId)?.name ?? '—') : '—'}</td>
-                        <td>{g.appliesTo.map((k) => MEDIA_KIND_LABELS[k]).join(', ')}</td>
-                        <td>{c.filmes}</td>
-                        <td>{c.series}</td>
-                        <td>{c.livros}</td>
-                        <td>
-                          <FavButton g={g} onFav={toggleFav} />
-                        </td>
-                      </tr>
-                    )
-                  })}
-                </tbody>
-              </table>
-            </div>
-          </section>
+          <NotionTable
+            label="Gêneros"
+            rows={visible.flatMap((g) => [g, ...subsOf(all, g.id)])}
+            rowKey={(g) => g.id}
+            searchText={(g) => g.name}
+            countLabel={(n) => (n === 1 ? '1 gênero' : `${n} gêneros`)}
+            columns={[
+              textCol<Genre>('name', 'Gênero', (g) => g.name, {
+                fixed: true,
+                group: undefined,
+                filter: undefined,
+                cell: (g) => (
+                  <span className="flex items-center gap-1.5">
+                    <button type="button" className="pend-title text-left" onClick={() => (setDraft(null), setEditing(g))}>
+                      {g.name}
+                    </button>
+                    <EditPencil title={g.name} onClick={() => (setDraft(null), setEditing(g))} />
+                  </span>
+                ),
+              }),
+              textCol<Genre>('parent', 'Subgênero de', (g) => (g.parentId ? all.find((x) => x.id === g.parentId)?.name : '')),
+              textCol<Genre>('applies', 'Vale para', (g) => g.appliesTo.map((k) => MEDIA_KIND_LABELS[k]).join(', ')),
+              textCol<Genre>('filmes', 'Filmes', (g) => count(g).filmes, { group: undefined, filter: undefined }),
+              textCol<Genre>('series', 'Séries', (g) => count(g).series, { group: undefined, filter: undefined }),
+              textCol<Genre>('livros', 'Livros', (g) => count(g).livros, { group: undefined, filter: undefined }),
+              textCol<Genre>('fav', 'Favorito', (g) => (g.favorite ? 'Favorito' : 'Não favorito'), { cell: (g) => <FavButton g={g} onFav={toggleFav} /> }),
+            ]}
+          />
         )}
       </div>
       <GenreDialog

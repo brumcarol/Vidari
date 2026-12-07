@@ -8,6 +8,7 @@ import { addDaysISO, dateShort } from '@/lib/format'
 import { cn } from '@/lib/cn'
 import { capitalize, longDayFmt, monthFmt, noon, pillarStyle } from '../calendar/shared'
 import { HabitChips } from '../common/EditChips'
+import { ItemPencil } from '../calendar/ItemPencil'
 
 export interface HabitViewProps {
   habits: Habit[]
@@ -87,9 +88,12 @@ export function DayHabits({ habits, logs, today, date, onDate, onToggle, onEdit,
             {isDone && <Check className="h-6 w-6" />}
           </button>
           <span className="flex min-w-0 flex-col">
-            <button type="button" className="pend-title text-left" onClick={() => onEdit(h)}>
-              {h.name}
-            </button>
+            <span className="flex min-w-0 items-center gap-1.5">
+              <button type="button" className="pend-title text-left" onClick={() => onEdit(h)}>
+                {h.name}
+              </button>
+              <ItemPencil item={{ kind: 'habit', id: h.id, title: h.name }} />
+            </span>
             <span className="text-xs text-muted">{streakLabel(streakOf(h, d, today))}</span>
             <HabitChips habit={h} />
           </span>
@@ -223,9 +227,12 @@ export function WeekHabits({ habits, logs, today, date, onDate, onToggle, onEdit
                     <span className="h-name flex min-w-0 items-start gap-1">
                       <DragHandle {...reorder.handleProps(h.id, h.name)} />
                       <span className="flex min-w-0 flex-col">
-                        <button type="button" className="pend-title text-left" onClick={() => onEdit(h)}>
-                          {h.name}
-                        </button>
+                        <span className="flex min-w-0 items-center gap-1.5">
+                          <button type="button" className="pend-title text-left" onClick={() => onEdit(h)}>
+                            {h.name}
+                          </button>
+                          <ItemPencil item={{ kind: 'habit', id: h.id, title: h.name }} />
+                        </span>
                         <span className="text-xs text-muted">
                           {h.pillar ? `${PILLARS[h.pillar].name} · ` : ''}
                           {flex ? describeHabit(h) : `${describeHabit(h)} · ${streakLabel(streakOf(h, d, today))}`}
@@ -293,9 +300,12 @@ function MiniMonth({ h, done, date, today, onToggle, onEdit }: { h: Habit; done:
     <div className="hm-card" style={pillarStyle(h.pillar)}>
       <div className="flex items-start justify-between gap-2">
         <span className="flex min-w-0 flex-col">
-          <button type="button" className="pend-title text-left" onClick={() => onEdit(h)}>
-            {h.name}
-          </button>
+          <span className="flex min-w-0 items-center gap-1.5">
+            <button type="button" className="pend-title text-left" onClick={() => onEdit(h)}>
+              {h.name}
+            </button>
+            <ItemPencil item={{ kind: 'habit', id: h.id, title: h.name }} />
+          </span>
           <HabitChips habit={h} />
         </span>
         <b className="text-xs tabular-nums">
@@ -399,9 +409,12 @@ export function MonthHabits({ habits, logs, today, date, onDate, onToggle, onEdi
                     return (
                       <div key={h.id} className="contents">
                         <span className="m-name" style={pillarStyle(h.pillar)}>
-                          <button type="button" className="pend-title truncate text-xs" onClick={() => onEdit(h)}>
-                            {h.name}
-                          </button>
+                          <span className="flex min-w-0 items-center gap-1.5">
+                            <button type="button" className="pend-title truncate text-xs" onClick={() => onEdit(h)}>
+                              {h.name}
+                            </button>
+                            <ItemPencil item={{ kind: 'habit', id: h.id, title: h.name }} />
+                          </span>
                           <span className="truncate text-[0.625rem] text-muted">{describeHabit(h)}</span>
                         </span>
                         {days.map((iso) => {

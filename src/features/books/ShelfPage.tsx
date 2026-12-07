@@ -17,6 +17,7 @@ import { bookItem, NO_DATES } from '../catalog/adapters'
 import { allViewOptions, type AnyView } from '../catalog/options'
 import { usePageViews, ViewsMenu, ViewTabs } from '../common/PageViews'
 import { todayISO } from '@/lib/format'
+import { useEditItem } from '../item/useOpenItem'
 
 const IDS = ['board'] as const
 type SView = (typeof IDS)[number] | AnyView
@@ -43,6 +44,7 @@ function useShelfWidth() {
 
 /** A Estante: os lidos na ordem da leitura, no tamanho de verdade, com enfeites. */
 export function ShelfPage() {
+  const editItem = useEditItem()
   const page = pageByKey('biblioteca-estante')!
   const navigate = useNavigate()
   useSpineFonts()
@@ -80,7 +82,7 @@ export function ShelfPage() {
           </div>
         </div>
         {view !== 'board' ? (
-          <ForeignView key={view} id={view} data={NO_DATES} today={todayISO()} options={views.optionsOf(view)} setOptions={(p) => views.setOptions(view, p)} items={books.map((b) => bookItem(b, genres, () => open(b)))} />
+          <ForeignView key={view} id={view} data={NO_DATES} today={todayISO()} options={views.optionsOf(view)} setOptions={(p) => views.setOptions(view, p)} items={books.map((b) => bookItem(b, genres, () => open(b), () => editItem('livro', b.id)))} />
         ) : (
         <>
         <div className="page-toolbar">

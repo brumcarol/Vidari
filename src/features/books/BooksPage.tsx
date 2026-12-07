@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Columns3, Plus } from 'lucide-react'
+import { Plus } from 'lucide-react'
 import { useNavigate, useSearch } from '@tanstack/react-router'
 import { pageByKey } from '@/config/navigation'
 import { useCollection, useUpdate } from '@/data/hooks'
@@ -23,6 +23,9 @@ import { BookPage } from './BookPage'
 import { usePeek } from '../item/peek'
 import { matchesItem } from '@/lib/search'
 import { SearchBox } from '../common/SearchBox'
+import { useEditItem } from '../item/useOpenItem'
+import { PeekPencil } from '../calendar/ItemPencil'
+import { NotionTable, textCol, type NCol, type NotionSettings } from '../common/NotionTable'
 
 type Show = 'todos' | 'quero' | 'lendo' | 'lido'
 const IDS = ['covers', 'table', 'list', 'kanban', 'byyear'] as const
@@ -52,6 +55,7 @@ const EXTRA_COLS = [
 
 /** Livros: contadores, capas e as outras visualizações. Com ?b= abre a página do livro. */
 export function BooksPage() {
+  const editItem = useEditItem()
   const page = pageByKey('biblioteca-livros')!
   const search = useSearch({ strict: false }) as BookSearch
   const navigate = useNavigate()
@@ -95,7 +99,6 @@ export function BooksPage() {
     { key: 'lido', n: counts.lido, label: 'Lidos' },
   ]
   const setStatus = (b: Book, s: BookStatus) => update.mutate({ id: b.id, patch: bookStatusPatch(b, s, today) })
-  const cols = (views.optionsOf('table').cols as string[] | undefined) ?? []
 
   return (
     <>
@@ -117,13 +120,12 @@ export function BooksPage() {
           <div className="flex flex-wrap items-center gap-3">
             <GenreFilter genres={genres} kind={'livro'} value={genreF} onChange={setGenreF} />
             <FilterSelect label="Tipo" value={media} onChange={setMedia} options={BOOK_MEDIA.map((m) => ({ value: m, label: BOOK_MEDIA_LABELS[m] }))} />
-            {view === 'table' && <ColumnsMenu cols={cols} onChange={(c) => views.setOptions('table', { cols: c })} />}
             <SearchBox className="ml-auto" label="Buscar em Livros" value={find} onChange={setFind} />
           </div>
         )}
 
         {!isOwn(view) ? (
-          <ForeignView key={view} id={view} data={NO_DATES} today={today} options={views.optionsOf(view)} setOptions={(p) => views.setOptions(view, p)} items={shown.map((b) => bookItem(b, genres, () => openBook(b)))} />
+          <ForeignView key={view} id={view} data={NO_DATES} today={today} options={views.optionsOf(view)} setOptions={(p) => views.setOptions(view, p)} items={shown.map((b) => bookItem(b, genres, () => openBook(b), () => editItem('livro', b.id)))} />
         ) : q.isLoading ? (
           <p className="m-0 text-sm text-muted">Carregando…</p>
         ) : shown.length === 0 ? (
@@ -153,7 +155,7 @@ export function BooksPage() {
             {shown.map((b) => {
               const { genre: g } = genrePair(genres, b.genreIds)
               return (
-                <li key={b.id}>
+                <li key={b.id} className="flex items-center gap-1.5">
                   <button type="button" className="review-row" onClick={() => openBook(b)}>
                     <Poster src={b.cover} title={b.title} className="poster-xs" />
                     <span className="flex min-w-0 flex-1 flex-col text-left">
@@ -165,6 +167,7 @@ export function BooksPage() {
                       <Stars value={b.rating} className="stars-sm" />
                     </span>
                   </button>
+                  <PeekPencil tipo="livro" id={b.id} title={b.title} />
                 </li>
               )
             })}
@@ -182,9 +185,12 @@ export function BooksPage() {
                     <div key={b.id} className="title-kanban-card">
                       <Poster src={b.cover} title={b.title} className="poster-xs" />
                       <div className="flex min-w-0 flex-1 flex-col gap-1">
-                        <button type="button" className="pend-title text-left" onClick={() => openBook(b)}>
-                          {b.title}
-                        </button>
+                        <span className="flex min-w-0 items-start gap-1.5">
+                          <button type="button" className="pend-title text-left" onClick={() => openBook(b)}>
+                            {b.title}
+                          </button>
+                          <PeekPencil tipo="livro" id={b.id} title={b.title} />
+                        </span>
                         <select className="cell-select" aria-label={`Status de ${b.title}`} value={b.status} onChange={(e) => setStatus(b, e.target.value as BookStatus)}>
                           {BOOK_STATUSES.map((x) => (
                             <option key={x} value={x}>
@@ -202,7 +208,7 @@ export function BooksPage() {
         ) : view === 'byyear' ? (
           <ByYear books={shown} onOpen={openBook} />
         ) : (
-          <BookTable rows={shown} genres={genres} cols={cols} today={today} onOpen={openBook} onStatus={setStatus} />
+          <BookTable rows={shown} genres={genres} today={today} onOpen={openBook} onStatus={setStatus} stored={views.optionsOf('table').nt as NotionSettings | undefined} onStore={(nt) => views.setOptions('table', { nt })} />
         )}
       </div>
       <BookDialog book={null} open={creating} onOpenChange={setCreating} onCreated={(id) => go({ b: id })} />
@@ -245,6 +251,7 @@ function CoverItem({ b, onOpen }: { b: Book; onOpen: (b: Book) => void }) {
         </span>
       )}
     </button>
+    <PeekPencil tipo="livro" id={b.id} title={b.title} className="pencil-over" />
     </div>
   )
 }
@@ -285,77 +292,49 @@ function ByYear({ books, onOpen }: { books: Book[]; onOpen: (b: Book) => void })
   )
 }
 
-function ColumnsMenu({ cols, onChange }: { cols: string[]; onChange: (c: string[]) => void }) {
+function BookTable({ rows, genres, today, onOpen, onStatus, stored, onStore }: { rows: Book[]; genres: Genre[]; today: string; onOpen: (b: Book) => void; onStatus: (b: Book, s: BookStatus) => void; stored?: NotionSettings; onStore: (s: NotionSettings) => void }) {
+  const pair = (b: Book) => genrePair(genres, b.genreIds)
+  const columns: NCol<Book>[] = [
+    textCol('title', 'Título', (b) => b.title, {
+      fixed: true,
+      group: undefined,
+      filter: undefined,
+      cell: (b) => (
+        <span className="flex min-w-0 items-start gap-1.5">
+          <button type="button" className="pend-title text-left" onClick={() => onOpen(b)}>
+            {b.title}
+          </button>
+          <PeekPencil tipo="livro" id={b.id} title={b.title} />
+        </span>
+      ),
+    }),
+    textCol('author', 'Autora', (b) => b.author),
+    textCol('genre', 'Gênero', (b) => [pair(b).genre?.name, pair(b).sub?.name].filter(Boolean).join(' › ')),
+    textCol('pages', 'Pág.', (b) => b.pages, { group: undefined, filter: undefined }),
+    textCol('status', 'Status', (b) => BOOK_STATUS_LABELS[b.status], {
+      cell: (b) => (
+        <select className="cell-select" aria-label={`Status de ${b.title}`} value={b.status} onChange={(e) => onStatus(b, e.target.value as BookStatus)}>
+          {BOOK_STATUSES.map((x) => (
+            <option key={x} value={x}>
+              {BOOK_STATUS_LABELS[x]}
+            </option>
+          ))}
+        </select>
+      ),
+    }),
+    textCol('rating', 'Nota', (b) => b.rating, { cell: (b) => (b.rating ? <Stars value={b.rating} className="stars-sm" /> : '—') }),
+    ...EXTRA_COLS.map((c) => textCol<Book>(c.id, c.label, (b) => (c.cell(b, today) === '—' ? '' : String(c.cell(b, today))), { hiddenByDefault: true })),
+  ]
   return (
-    <details className="cols-menu">
-      <summary className="btn btn-ghost btn-sm">
-        <Columns3 aria-hidden /> Colunas
-      </summary>
-      <div className="cols-menu-pop" role="group" aria-label="Colunas da tabela">
-        {EXTRA_COLS.map((c) => (
-          <label key={c.id} className="flex items-center gap-2 text-sm">
-            <input type="checkbox" checked={cols.includes(c.id)} onChange={(e) => onChange(e.target.checked ? [...cols, c.id] : cols.filter((x) => x !== c.id))} />
-            {c.label}
-          </label>
-        ))}
-      </div>
-    </details>
-  )
-}
-
-function BookTable({ rows, genres, cols, today, onOpen, onStatus }: { rows: Book[]; genres: Genre[]; cols: string[]; today: string; onOpen: (b: Book) => void; onStatus: (b: Book, s: BookStatus) => void }) {
-  const extra = EXTRA_COLS.filter((c) => cols.includes(c.id))
-  return (
-    <section className="card min-w-0">
-      <div className="overflow-x-auto">
-        <table className="pend-table">
-          <thead>
-            <tr>
-              <th scope="col">Título</th>
-              <th scope="col">Autora</th>
-              <th scope="col">Gênero</th>
-              <th scope="col">Pág.</th>
-              <th scope="col">Status</th>
-              <th scope="col">Nota</th>
-              {extra.map((c) => (
-                <th key={c.id} scope="col">
-                  {c.label}
-                </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map((b) => {
-              const { genre, sub } = genrePair(genres, b.genreIds)
-              return (
-                <tr key={b.id}>
-                  <td>
-                    <button type="button" className="pend-title text-left" onClick={() => onOpen(b)}>
-                      {b.title}
-                    </button>
-                  </td>
-                  <td>{b.author ?? '—'}</td>
-                  <td>{[genre?.name, sub?.name].filter(Boolean).join(' › ') || '—'}</td>
-                  <td>{b.pages ?? '—'}</td>
-                  <td>
-                    <select className="cell-select" aria-label={`Status de ${b.title}`} value={b.status} onChange={(e) => onStatus(b, e.target.value as BookStatus)}>
-                      {BOOK_STATUSES.map((x) => (
-                        <option key={x} value={x}>
-                          {BOOK_STATUS_LABELS[x]}
-                        </option>
-                      ))}
-                    </select>
-                  </td>
-                  <td>{b.rating ? <Stars value={b.rating} className="stars-sm" /> : '—'}</td>
-                  {extra.map((c) => (
-                    <td key={c.id}>{c.cell(b, today)}</td>
-                  ))}
-                </tr>
-              )
-            })}
-          </tbody>
-        </table>
-      </div>
-    </section>
+    <NotionTable
+      label="Livros"
+      rows={rows}
+      columns={columns}
+      rowKey={(b) => b.id}
+      searchText={(b) => [b.title, b.author, b.publisher, b.seriesName, pair(b).genre?.name].filter(Boolean).join(' ')}
+      countLabel={(n) => (n === 1 ? '1 livro' : `${n} livros`)}
+      stored={stored}
+      onStore={onStore}
+    />
   )
 }

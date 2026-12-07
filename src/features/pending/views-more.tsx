@@ -14,6 +14,9 @@ import { TaskChips } from '../common/EditChips'
 import { pillarStyle } from '../calendar/shared'
 import { Nav } from '../habits/views'
 import { Columns, PriorityBadge, shortDate, TaskCard, taskMeta, uniqueEntries, type PendingViewProps } from './views'
+import type { CalendarItem } from '@/domain/calendar'
+import { ItemPencil, TaskPencil } from '../calendar/ItemPencil'
+import { usePeek } from '../item/peek'
 
 const Empty = ({ text = 'Nada por aqui com esses filtros.' }: { text?: string }) => <p className="m-0 py-6 text-center text-sm text-muted">{text}</p>
 const strings = (v: unknown): string[] => (Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : [])
@@ -140,6 +143,7 @@ export function FocusView({ tasks, logs, today, onToggle, onOpen, onPatch, optio
                     <button type="button" className="pend-title text-left" onClick={() => onOpen(t)}>
                       {t.title}
                     </button>
+                    <TaskPencil task={t} />
                     <span className="text-xs text-muted">{taskMeta(t, t.dueDate ?? null, today)}</span>
                     <TaskChips task={t} onPatch={onPatch} />
                   </span>
@@ -203,6 +207,7 @@ export function FocusView({ tasks, logs, today, onToggle, onOpen, onPatch, optio
               <button type="button" className="pend-title text-left" onClick={() => onOpen(t)}>
                 {t.title}
               </button>
+              <TaskPencil task={t} />
             </li>
           ))}
         </ul>
@@ -218,12 +223,13 @@ export function BulletView({ tasks, logs, today, onToggle, onOpen, onPatch }: Pe
   const [date, setDate] = useState(today)
   const { data } = useCalendarData()
   const toggleEvent = useToggleEvent()
+  const peek = usePeek((st) => st.open)
   const live = tasks.filter((t) => t.area !== 'inbox' && t.status !== 'cancelado')
   const dayTasks = live.filter((t) => taskOccursOn(t, date) && !(date === today && isLate(t, today)))
   // o que venceu antes e ainda não foi feito "passa" para hoje
   const moved = date === today ? live.filter((t) => isLate(t, today)) : []
   const events = calendarItemsOn({ ...data, tasks: [], routine: [], habits: [] }, date, null)
-  type Line = { key: string; sym: string; symLabel: string; title: string; meta: string; done: boolean; open: () => void; toggle: () => void; pillar: PillarKey | null; task?: Task }
+  type Line = { key: string; sym: string; symLabel: string; title: string; meta: string; done: boolean; open: () => void; toggle: () => void; pillar: PillarKey | null; task?: Task; event?: CalendarItem }
   const lines: Line[] = [
     ...moved.map((t) => ({
       key: `m-${t.id}`,
@@ -248,9 +254,10 @@ export function BulletView({ tasks, logs, today, onToggle, onOpen, onPatch }: Pe
       title: e.title,
       meta: [e.start, e.origin].filter(Boolean).join(' · '),
       done: e.done,
-      open: () => undefined,
+      open: () => peek({ tipo: 'compromisso', id: e.id, data: date }),
       toggle: () => toggleEvent(e.id, date, e.logId, !e.done),
       pillar: e.pillar,
+      event: e,
     })),
   ]
   return (
@@ -292,22 +299,20 @@ export function BulletView({ tasks, logs, today, onToggle, onOpen, onPatch }: Pe
               <button type="button" className="bj-sym" aria-label={`${l.symLabel}: ${l.done ? 'desmarcar' : 'marcar como feito'} “${l.title}”`} onClick={l.toggle}>
                 {l.sym}
               </button>
-              <span className="flex min-w-0 flex-col">
-                {l.key.startsWith('e-') ? (
-                  <span className="bj-title">{l.title}</span>
-                ) : (
-                  <button type="button" className="bj-title text-left" onClick={l.open}>
-                    {l.title}
-                  </button>
-                )}
+              <span className="flex min-w-0 flex-1 flex-col">
+                <button type="button" className="bj-title text-left" onClick={l.open}>
+                  {l.title}
+                </button>
                 <span className="text-[0.6875rem] text-muted">{l.meta}</span>
                 {l.task && <TaskChips task={l.task} onPatch={onPatch} />}
               </span>
+              {l.task && <TaskPencil task={l.task} date={date} />}
+              {l.event && <ItemPencil item={l.event} date={date} />}
             </li>
           ))}
         </ul>
       )}
-      <p className="m-0 text-xs text-muted">Toque no símbolo para marcar como feito. Os compromissos do Calendário aparecem aqui só para você ver o dia inteiro.</p>
+      <p className="m-0 text-xs text-muted">Toque no símbolo para marcar como feito. Os compromissos do Calendário aparecem aqui para você ver o dia inteiro.</p>
     </div>
   )
 }

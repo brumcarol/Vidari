@@ -54,7 +54,7 @@ export function PalettesPanel({ current }: { current: TokenValues }) {
             <Plus /> Criar com as cores atuais
           </Button>
         </div>
-        <p className="mt-0 text-sm text-muted">Ajuste as cores em Cores e em Menu e blocos e salve como uma paleta sua para usar quando quiser.</p>
+        <p className="mt-0 text-sm text-muted">Ajuste as cores em “Cor livre” (aqui embaixo) e nas outras abas e salve como uma paleta sua para usar quando quiser.</p>
         {list.length === 0 ? (
           <p className="text-sm text-muted">Você ainda não criou paletas.</p>
         ) : (
@@ -194,7 +194,7 @@ function EditingBar({ current, editingPalette }: { current: TokenValues; editing
   return (
     <div role="status" className="card flex flex-wrap items-end gap-3 border-brand">
       <p className="m-0 basis-full text-sm">
-        Editando a paleta <strong>{editingPalette.name}</strong>. Ajuste as cores em Cores e em Menu e blocos e salve.
+        Editando a paleta <strong>{editingPalette.name}</strong>. Ajuste as cores em “Cor livre” e nas outras abas e salve.
       </p>
       <TextField label="Nome" className="min-w-48 flex-1" value={name} maxLength={80} onChange={(e) => setName(e.target.value)} />
       <Button variant="secondary" onClick={() => setEditingPalette(null)}>
@@ -233,7 +233,7 @@ function ReadyPalettes({ onPick }: { onPick: (t: TokenValues) => void }) {
     <section className="flex flex-col gap-3">
       <div>
         <h3 className="mb-1 mt-0 text-sm font-semibold">Paletas prontas · {PRESETS.length}</h3>
-        <p className="m-0 text-sm text-muted">Mudam fundo, textos, menu e cards. As cores dos pilares e dos status não mudam. Toque numa para ver na prévia.</p>
+        <p className="m-0 text-sm text-muted">Mudam fundo, textos, menu e cards. As cores dos pilares e dos status não mudam. Toque numa e o app todo já mostra como fica.</p>
       </div>
       <div className="flex">
         <label className="inbox-search">

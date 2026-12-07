@@ -23,6 +23,8 @@ import { useOpenItem } from '../item/useOpenItem'
 import { useHouse } from './useHouse'
 import { priceLabel, WishDialog } from './WishDialog'
 import { WishItemDialog } from '../wishlist/WishItemDialog'
+import { PeekPencil } from '../calendar/ItemPencil'
+import { NotionTable, textCol, type NCol } from '../common/NotionTable'
 
 const IDS = ['summary', 'rooms', 'list'] as const
 type HView = (typeof IDS)[number] | AnyView
@@ -77,6 +79,7 @@ export function HousePage() {
           </button>
           {t.dueDate && <span className="text-xs text-muted">{formatShortDate(new Date(t.dueDate + 'T12:00:00'))}</span>}
           <StatusBadge status={effectiveStatus(t, today)} />
+          <PeekPencil tipo="tarefa" id={t.id} title={t.title} date={t.dueDate} />
         </li>
       ))}
     </ul>
@@ -89,6 +92,7 @@ export function HousePage() {
             {t.title}
           </button>
           <span className="text-xs text-muted">{d ? `dia ${d}` : '1 vez no mês'}</span>
+          <PeekPencil tipo="casa" id={t.id} title={t.title} />
         </li>
       ))}
     </ul>
@@ -278,75 +282,75 @@ export function HousePage() {
 function WishTable({ wishes, house, onOpen }: { wishes: WishlistItem[]; house: ReturnType<typeof useHouse>; onOpen: (w: WishlistItem) => void }) {
   const update = useUpdate('wishlist_items')
   const patch = (w: WishlistItem, p: Partial<WishlistItem>) => update.mutate({ id: w.id, patch: p })
-  // separada por cômodo (na ordem dos cômodos); o que não tem cômodo fica no fim
-  const known = (id: string | null | undefined) => !!id && house.rooms.some((r) => r.id === id)
-  const groups = [
-    ...house.rooms.map((r) => ({ key: r.id, label: roomLabel(r), color: r.color ?? null, items: wishes.filter((w) => w.roomId === r.id) })),
-    { key: 'sem', label: 'Sem cômodo', color: null, items: wishes.filter((w) => !known(w.roomId)) },
-  ].filter((g) => g.items.length > 0)
+  const roomOf = (w: WishlistItem) => house.rooms.find((r) => r.id === w.roomId)
+  const order = (w: WishlistItem) => {
+    const i = house.rooms.findIndex((r) => r.id === w.roomId)
+    return i < 0 ? 999 : i
+  }
+  const columns: NCol<WishlistItem>[] = [
+    textCol('title', 'Item', (w) => w.title, {
+      fixed: true,
+      group: undefined,
+      filter: undefined,
+      cell: (w) => (
+        <span className="flex items-center gap-1.5">
+          <button type="button" className="pend-title text-left" onClick={() => onOpen(w)}>
+            {w.title}
+          </button>
+          <PeekPencil tipo="desejo" id={w.id} title={w.title} />
+        </span>
+      ),
+    }),
+    textCol('room', 'Cômodo', (w) => (roomOf(w) ? roomLabel(roomOf(w)!) : ''), {
+      hiddenByDefault: true,
+      // separada por cômodo (na ordem dos cômodos); o que não tem cômodo fica no fim
+      group: (w) => ({ key: roomOf(w)?.id ?? 'sem', label: roomOf(w) ? roomLabel(roomOf(w)!) : 'Sem cômodo', order: order(w) }),
+    }),
+    textCol('priority', 'Prioridade', (w) => (w.priority ? PRIORITY_LABELS[w.priority] : ''), {
+      cell: (w) => (
+        <PickChip
+          label="Prioridade"
+          display={w.priority ? PRIORITY_LABELS[w.priority] : 'Sem'}
+          value={w.priority ?? ''}
+          options={[{ value: '', label: 'Sem prioridade' }, ...TASK_PRIORITIES.map((k) => ({ value: k, label: PRIORITY_LABELS[k] }))]}
+          onPick={(v) => patch(w, { priority: (v || null) as WishlistItem['priority'] })}
+        />
+      ),
+    }),
+    textCol('price', 'Preço', (w) => w.price ?? 0, {
+      group: undefined,
+      filter: undefined,
+      cell: (w) => priceLabel(w.price) || <span className="text-muted">—</span>,
+      footer: (rows) => {
+        const sum = rows.filter((w) => w.status !== 'comprado').reduce((n, w) => n + (w.price ?? 0), 0)
+        return sum ? `${priceLabel(sum)} a comprar` : ''
+      },
+    }),
+    textCol('store', 'Onde comprar', (w) => w.store, {
+      cell: (w) =>
+        w.url ? (
+          <a href={w.url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 font-semibold text-brand">
+            {w.store || 'link'} <ExternalLink className="h-3.5 w-3.5" aria-hidden />
+          </a>
+        ) : (
+          (w.store ?? <span className="text-muted">—</span>)
+        ),
+    }),
+    textCol('status', 'Status', (w) => WISH_STATUS_LABELS[w.status], {
+      cell: (w) => <PickChip label="Status" display={WISH_STATUS_LABELS[w.status]} value={w.status} options={WISH_STATUSES.map((k) => ({ value: k, label: WISH_STATUS_LABELS[k] }))} onPick={(v) => patch(w, { status: v })} />,
+    }),
+  ]
   return (
-    <div className="overflow-x-auto">
-      <table className="pend-table">
-        <thead>
-          <tr>
-            <th scope="col">Item</th>
-            <th scope="col">Prioridade</th>
-            <th scope="col">Preço</th>
-            <th scope="col">Onde comprar</th>
-            <th scope="col">Status</th>
-          </tr>
-        </thead>
-        {groups.map((g) => {
-          const open = g.items.filter((w) => w.status !== 'comprado')
-          const sum = open.reduce((n, w) => n + (w.price ?? 0), 0)
-          return (
-            <tbody key={g.key} aria-label={g.label}>
-              <tr className="wish-group">
-                <th scope="rowgroup" colSpan={5}>
-                  {g.color && <i className="room-dot" style={{ background: g.color }} aria-hidden />}
-                  {g.label}
-                  <span>
-                    {' '}
-                    · {g.items.length} {g.items.length === 1 ? 'item' : 'itens'}
-                    {sum > 0 ? ` · ${priceLabel(sum)} a comprar` : ''}
-                  </span>
-                </th>
-              </tr>
-              {g.items.map((w) => (
-                <tr key={w.id} className={w.status === 'comprado' ? 'is-done' : undefined} style={{ '--p': g.color ?? 'var(--v-no-pillar)' } as React.CSSProperties}>
-                  <td>
-                    <button type="button" className="pend-title text-left" onClick={() => onOpen(w)}>
-                      {w.title}
-                    </button>
-                  </td>
-                  <td>
-                    <PickChip
-                      label="Prioridade"
-                      display={w.priority ? PRIORITY_LABELS[w.priority] : 'Sem'}
-                      value={w.priority ?? ''}
-                      options={[{ value: '', label: 'Sem prioridade' }, ...TASK_PRIORITIES.map((k) => ({ value: k, label: PRIORITY_LABELS[k] }))]}
-                      onPick={(v) => patch(w, { priority: (v || null) as WishlistItem['priority'] })}
-                    />
-                  </td>
-                  <td>{priceLabel(w.price) || <span className="text-muted">—</span>}</td>
-                  <td>
-                    {w.url ? (
-                      <a href={w.url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 font-semibold text-brand">
-                        {w.store || 'link'} <ExternalLink className="h-3.5 w-3.5" aria-hidden />
-                      </a>
-                    ) : (
-                      (w.store ?? <span className="text-muted">—</span>)
-                    )}
-                  </td>
-                  <td>
-                    <PickChip label="Status" display={WISH_STATUS_LABELS[w.status]} value={w.status} options={WISH_STATUSES.map((k) => ({ value: k, label: WISH_STATUS_LABELS[k] }))} onPick={(v) => patch(w, { status: v })} />
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          )
-        })}
-      </table>
-    </div>
+    <NotionTable
+      label="Wishlist da casa"
+      rows={wishes}
+      columns={columns}
+      rowKey={(w) => w.id}
+      rowClass={(w) => w.status === 'comprado' && 'is-done'}
+      rowStyle={(w) => ({ '--p': roomOf(w)?.color ?? 'var(--v-no-pillar)' }) as React.CSSProperties}
+      searchText={(w) => `${w.title} ${w.store ?? ''}`}
+      countLabel={(n) => (n === 1 ? '1 item' : `${n} itens`)}
+      defaults={{ group: 'room' }}
+    />
   )
 }

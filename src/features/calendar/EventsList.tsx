@@ -3,11 +3,12 @@ import { nextEventDate } from '@/domain/catalog'
 import { CALENDAR_VIEW_LABELS, type CalendarEvent } from '@/domain/entities'
 import { PILLARS } from '@/domain/pillars'
 import { describeRepeat } from '@/domain/tasks'
-import { cn } from '@/lib/cn'
 import { isManualViews } from '@/domain/calendar-rules'
 import { EventChips } from '../common/EditChips'
 import { agendaDay, shortDay } from '../catalog/shared'
 import { pillarStyle } from './shared'
+import { ItemPencil } from './ItemPencil'
+import { NotionTable, textCol, type NCol } from '../common/NotionTable'
 
 type Row = { e: CalendarEvent; next: string | null }
 const time = (e: CalendarEvent) => (e.allDay || !e.startTime ? 'dia todo' : `${e.startTime}${e.endTime ? `–${e.endTime}` : ''}`)
@@ -36,6 +37,7 @@ export function EventsListView({ events, today, onOpen }: { events: CalendarEven
         <span className="text-[0.6875rem] text-muted">{[shortDay(next ?? e.date), time(e), describeRepeat({ recurrence: e.recurrence, dueDate: e.date }), e.location].filter(Boolean).join(' · ')}</span>
         <EventChips event={e} />
       </span>
+      <ItemPencil item={{ kind: 'event', id: e.id, title: e.title }} date={next ?? e.date} className="ml-auto" />
     </li>
   )
   return (
@@ -58,41 +60,46 @@ export function EventsListView({ events, today, onOpen }: { events: CalendarEven
 export function EventsTableView({ events, today, onOpen }: { events: CalendarEvent[]; today: string; onOpen: (e: CalendarEvent, date: string) => void }) {
   const { upcoming, past } = useRows(events, today)
   if (!events.length) return <p className="m-0 py-6 text-center text-sm text-muted">Nenhum compromisso ainda.</p>
+  type R = (typeof upcoming)[number]
+  const shows = (e: CalendarEvent) => (isManualViews(e.views) ? e.views!.map((v) => CALENDAR_VIEW_LABELS[v]).join(', ') : 'Automático')
+  const columns: NCol<R>[] = [
+    textCol('title', 'Compromisso', (r) => r.e.title, {
+      fixed: true,
+      group: undefined,
+      filter: undefined,
+      cell: ({ e, next }) => (
+        <>
+          <span className="flex items-center gap-1.5">
+            <button type="button" className="pend-title text-left" onClick={() => onOpen(e, next ?? e.date)}>
+              {e.title}
+            </button>
+            <ItemPencil item={{ kind: 'event', id: e.id, title: e.title }} date={next ?? e.date} />
+          </span>
+          <EventChips event={e} />
+        </>
+      ),
+    }),
+    textCol('next', 'Próxima data', (r) => r.next ?? `~${r.e.date}`, {
+      group: (r) => ({ key: r.next ? 'prox' : 'passou', label: r.next ? 'Próximos' : 'Já passaram', order: r.next ? 0 : 1 }),
+      filter: undefined,
+      cell: (r) => <span className="whitespace-nowrap">{r.next ? shortDay(r.next) : `passou (${shortDay(r.e.date)})`}</span>,
+    }),
+    textCol('time', 'Horário', (r) => time(r.e), { group: undefined, filter: undefined, cell: (r) => <span className="whitespace-nowrap tabular-nums">{time(r.e)}</span> }),
+    textCol('repeat', 'Repete', (r) => describeRepeat({ recurrence: r.e.recurrence, dueDate: r.e.date })),
+    textCol('pillar', 'Pilar', (r) => (r.e.pillar ? PILLARS[r.e.pillar].name : '')),
+    textCol('location', 'Local', (r) => r.e.location),
+    textCol('views', 'Aparece em', (r) => shows(r.e)),
+  ]
   return (
-    <section className="card min-w-0">
-      <div className="overflow-x-auto">
-        <table className="pend-table">
-          <thead>
-            <tr>
-              <th scope="col">Compromisso</th>
-              <th scope="col">Próxima data</th>
-              <th scope="col">Horário</th>
-              <th scope="col">Repete</th>
-              <th scope="col">Pilar</th>
-              <th scope="col">Local</th>
-              <th scope="col">Aparece em</th>
-            </tr>
-          </thead>
-          <tbody>
-            {[...upcoming, ...past].map(({ e, next }) => (
-              <tr key={e.id} className={cn(!next && 'opacity-60')} style={pillarStyle(e.pillar)}>
-                <td>
-                  <button type="button" className="pend-title text-left" onClick={() => onOpen(e, next ?? e.date)}>
-                    {e.title}
-                  </button>
-                  <EventChips event={e} />
-                </td>
-                <td className="whitespace-nowrap">{next ? shortDay(next) : `passou (${shortDay(e.date)})`}</td>
-                <td className="whitespace-nowrap tabular-nums">{time(e)}</td>
-                <td>{describeRepeat({ recurrence: e.recurrence, dueDate: e.date }) ?? '—'}</td>
-                <td>{e.pillar ? PILLARS[e.pillar].name : '—'}</td>
-                <td>{e.location ?? '—'}</td>
-                <td>{isManualViews(e.views) ? e.views!.map((v) => CALENDAR_VIEW_LABELS[v]).join(', ') : 'Automático'}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-    </section>
+    <NotionTable
+      label="Compromissos"
+      rows={[...upcoming, ...past]}
+      columns={columns}
+      rowKey={(r) => r.e.id}
+      rowStyle={(r) => pillarStyle(r.e.pillar)}
+      rowClass={(r) => !r.next && 'opacity-60'}
+      searchText={(r) => [r.e.title, r.e.location, r.e.pillar ? PILLARS[r.e.pillar].name : ''].filter(Boolean).join(' ')}
+      countLabel={(n) => (n === 1 ? '1 compromisso' : `${n} compromissos`)}
+    />
   )
 }

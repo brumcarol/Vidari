@@ -76,7 +76,7 @@ export function BookPage({ book, onBack }: { book: Book; onBack: () => void }) {
         actions={
           <>
             <FavStar on={!!book.favorite} label={book.title} onChange={(favorite) => patch({ favorite })} />
-            <Button size="sm" onClick={() => setEditing(true)}>
+            <Button size="sm" onClick={() => setEditing(true)} data-edit>
               <Pencil /> Editar
             </Button>
           </>

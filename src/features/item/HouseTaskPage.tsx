@@ -77,7 +77,7 @@ export function HouseTaskPage({ id }: { id: string }) {
         ]}
         actions={
           <>
-            <Button size="sm" onClick={() => setEditing(true)}>
+            <Button size="sm" onClick={() => setEditing(true)} data-edit>
               <Pencil /> Editar
             </Button>
             {block ? (

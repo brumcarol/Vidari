@@ -16,6 +16,8 @@ import { usePageViews, ViewsMenu, ViewTabs } from '../common/PageViews'
 import { InspirationDialog, type InspirationDraft } from './InspirationDialog'
 import { NetIcon } from './NetIcon'
 import { useOpenItem } from '../item/useOpenItem'
+import { EditPencil } from '../common/EditPencil'
+import { NotionTable, textCol, type NCol } from '../common/NotionTable'
 
 type Filter = 'todos' | 'favoritos' | InspirationGroup
 const EMPTY: never[] = []
@@ -120,6 +122,7 @@ export function InspirationsPage() {
               facts: [{ label: 'Links', value: String(linkCount(i.links)) }, ...(i.parentId ? [] : [{ label: 'Subcategorias', value: String(childrenOf(all, i.id).length) }])],
               note: i.description ?? null,
               onOpen: () => (i.parentId ? openItem('inspiracao', i.id) : setSelected(i.id)),
+              onEdit: () => edit(i),
             }))} />
         ) : q.isLoading ? (
           <p className="m-0 text-sm text-muted">Carregando…</p>
@@ -136,7 +139,7 @@ export function InspirationsPage() {
           view === 'blocks' ? (
             <div className="inspo-cats" role="list" aria-label="Categorias">
               {visibleCats.map((c) => (
-                <CategoryCard key={c.id} cat={c} subs={childrenOf(all, c.id)} onEnter={() => setSelected(c.id)} />
+                <CategoryCard key={c.id} cat={c} subs={childrenOf(all, c.id)} onEnter={() => setSelected(c.id)} onEdit={() => edit(c)} />
               ))}
               <div role="listitem">
                 <button type="button" className="inspo-cat-add" onClick={newCategory}>
@@ -147,7 +150,7 @@ export function InspirationsPage() {
           ) : view === 'list' ? (
             <InspoList items={visibleCats} all={all} pathOf={pathOf} onName={(c) => setSelected(c.id)} onEdit={edit} enter />
           ) : (
-            <InspoTable items={visibleCats} all={all} pathOf={pathOf} onName={(c) => setSelected(c.id)} enter />
+            <InspoTable items={visibleCats} all={all} pathOf={pathOf} onName={(c) => setSelected(c.id)} onEdit={edit} enter />
           )
         ) : (
           <div className="flex min-w-0 flex-col gap-3">
@@ -195,7 +198,7 @@ export function InspirationsPage() {
             ) : view === 'list' ? (
               <InspoList items={blockList} all={all} pathOf={showPath} onName={(i) => openItem('inspiracao', i.id)} onEdit={edit} />
             ) : (
-              <InspoTable items={blockList} all={all} pathOf={pathOf} onName={(i) => openItem('inspiracao', i.id)} />
+              <InspoTable items={blockList} all={all} pathOf={pathOf} onName={(i) => openItem('inspiracao', i.id)} onEdit={edit} />
             )}
           </div>
         )}
@@ -229,7 +232,7 @@ const countsOf = (c: Inspiration, all: Inspiration[]) => {
 }
 
 /** Cartão de uma categoria (a página começa por eles). */
-function CategoryCard({ cat, subs, onEnter }: { cat: Inspiration; subs: Inspiration[]; onEnter: () => void }) {
+function CategoryCard({ cat, subs, onEnter, onEdit }: { cat: Inspiration; subs: Inspiration[]; onEnter: () => void; onEdit: () => void }) {
   const links = [cat, ...subs].reduce((n, i) => n + linkCount(i.links), 0)
   return (
     <div role="listitem" className="card inspo-cat" style={{ '--p': colorOf(cat) } as React.CSSProperties}>
@@ -257,6 +260,7 @@ function CategoryCard({ cat, subs, onEnter }: { cat: Inspiration; subs: Inspirat
         </span>
       </button>
       <span className="inspo-cat-star">
+        <EditPencil title={cat.name} onClick={onEdit} />
         <FavButton item={cat} />
       </span>
     </div>
@@ -298,47 +302,42 @@ function InspoList({ items, all, pathOf, onName, onEdit, enter }: { items: Inspi
           </span>
           {!enter && <SmallBubbles item={i} />}
           <FavButton item={i} />
-          {!enter && (
-            <button type="button" className="icon-btn pencil-btn" aria-label={`Editar ${i.name}`} onClick={() => onEdit(i)}>
-              <Pencil className="h-3.5 w-3.5" />
-            </button>
-          )}
+          <EditPencil title={i.name} onClick={() => onEdit(i)} />
         </li>
       ))}
     </ul>
   )
 }
 
-function InspoTable({ items, all, pathOf, onName, enter }: { items: Inspiration[]; all: Inspiration[]; pathOf: (i: Inspiration) => string | null; onName: (i: Inspiration) => void; enter?: boolean }) {
+function InspoTable({ items, all, pathOf, onName, onEdit, enter }: { items: Inspiration[]; all: Inspiration[]; pathOf: (i: Inspiration) => string | null; onName: (i: Inspiration) => void; onEdit: (i: Inspiration) => void; enter?: boolean }) {
+  const columns: NCol<Inspiration>[] = [
+    textCol('name', 'Nome', (i) => i.name, {
+      fixed: true,
+      group: undefined,
+      filter: undefined,
+      cell: (i) => (
+        <span className="flex items-center gap-1.5">
+          <button type="button" className="pend-title text-left" onClick={() => onName(i)}>
+            {i.name}
+          </button>
+          <EditPencil title={i.name} onClick={() => onEdit(i)} />
+        </span>
+      ),
+    }),
+    textCol('path', 'Onde', (i) => pathOf(i), { cell: (i) => <span className="whitespace-nowrap">{pathOf(i)}</span> }),
+    enter ? { key: 'subs', label: 'Subcategorias', cell: (i) => countsOf(i, all) } : { key: 'links', label: 'Links', cell: (i) => <SmallBubbles item={i} /> },
+    textCol('fav', 'Favorito', (i) => (i.favorite ? 'Favorito' : 'Não favorito'), { cell: (i) => <FavButton item={i} /> }),
+  ]
   return (
-    <div className="card overflow-x-auto">
-      <table className="pend-table" aria-label="Tabela de inspirações">
-        <thead>
-          <tr>
-            <th scope="col">Nome</th>
-            <th scope="col">Onde</th>
-            <th scope="col">{enter ? 'Subcategorias' : 'Links'}</th>
-            <th scope="col">Favorito</th>
-          </tr>
-        </thead>
-        <tbody>
-          {items.map((i) => (
-            <tr key={i.id} style={{ '--p': colorOf(i) } as React.CSSProperties}>
-              <td>
-                <button type="button" className="pend-title text-left" onClick={() => onName(i)}>
-                  {i.name}
-                </button>
-              </td>
-              <td className="whitespace-nowrap">{pathOf(i)}</td>
-              <td>{enter ? countsOf(i, all) : <SmallBubbles item={i} />}</td>
-              <td>
-                <FavButton item={i} />
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
+    <NotionTable
+      label="Tabela de inspirações"
+      rows={items}
+      columns={columns}
+      rowKey={(i) => i.id}
+      rowStyle={(i) => ({ '--p': colorOf(i) }) as React.CSSProperties}
+      searchText={(i) => `${i.name} ${pathOf(i) ?? ''}`}
+      countLabel={(n) => (n === 1 ? '1 inspiração' : `${n} inspirações`)}
+    />
   )
 }
 
@@ -364,6 +363,7 @@ function InspoBlock({ item, path, onEdit, onOpen }: { item: Inspiration; path: s
             {item.name}
           </button>
         </h3>
+        <EditPencil title={item.name} onClick={onEdit} />
         <FavButton item={item} />
       </div>
       <div className="inspo-body">

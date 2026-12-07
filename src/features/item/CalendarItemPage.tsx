@@ -144,7 +144,7 @@ export function CalendarItemPage({ kind, id, date: dateParam }: { kind: Calendar
         ]}
         actions={
           <>
-            <Button size="sm" onClick={onEdit}>
+            <Button size="sm" onClick={onEdit} data-edit>
               <Pencil /> {habit ? 'Editar hábito' : 'Editar'}
             </Button>
             <Button size="sm" variant="secondary" onClick={() => navigate({ to: '/calendario', search: { visao: 'dia', data: date } as never })}>

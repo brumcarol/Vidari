@@ -97,7 +97,7 @@ test('Rotina da página principal: Diária, Semanal ou Mensal', async ({ page })
 
 test('paletas por tema, com busca', async ({ page }) => {
   await page.goto('/configuracoes?secao=aparencia')
-  await page.getByRole('tab', { name: 'Tema e paletas' }).click()
+  await page.getByRole('tab', { name: 'Paleta', exact: true }).click()
   const groups = page.getByRole('group', { name: 'Grupos de paletas' })
   for (const g of ['Místicos', 'Natureza', 'Roda do Ano', 'Whimsical', 'Estéticas']) await expect(groups.getByRole('button', { name: g })).toBeVisible()
   // 9 por vez, com "Ver mais"
@@ -126,7 +126,7 @@ test('diária limpa (edita tocando no nome) e etiquetas que editam ali mesmo nos
   await withDemo(page, '/calendario?visao=dia')
   const row = page.locator('.day-list-item', { hasText: 'Estudos (exemplo)' })
   await expect(row.getByRole('button', { name: /^Espiritual:/ })).toHaveCount(0)
-  await row.getByRole('button', { name: 'Estudos (exemplo)' }).click()
+  await row.getByRole('button', { name: 'Estudos (exemplo)', exact: true }).click()
   await expect(page.getByRole('dialog')).toBeVisible()
   await page.keyboard.press('Escape')
 

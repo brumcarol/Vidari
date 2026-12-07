@@ -14,6 +14,9 @@ import { PillarRadar } from '../catalog/Radar'
 import { rangeLabel } from '../catalog/shared'
 import { HeatmapYear, YearView } from '../catalog/YearView'
 import { Nav, type HabitViewProps } from './views'
+import { ItemPencil } from '../calendar/ItemPencil'
+import { usePeek } from '../item/peek'
+import { NotionTable, textCol, type NCol } from '../common/NotionTable'
 
 function useDoneMap(props: HabitViewProps) {
   const { logs, habits } = props
@@ -48,9 +51,12 @@ export function HeatmapHabits(props: HabitViewProps) {
         return (
           <div key={h.id} className="flex min-w-0 flex-col gap-1">
             <div className="flex flex-wrap items-baseline justify-between gap-x-3">
-              <button type="button" className="pend-title text-left" onClick={() => props.onEdit(h)}>
-                {h.name}
-              </button>
+              <span className="flex min-w-0 items-center gap-1.5">
+                <button type="button" className="pend-title text-left" onClick={() => props.onEdit(h)}>
+                  {h.name}
+                </button>
+                <ItemPencil item={{ kind: 'habit', id: h.id, title: h.name }} />
+              </span>
               <span className="text-xs text-muted">
                 {h.pillar ? `${PILLARS[h.pillar].name} · ` : ''}
                 {count} {count === 1 ? 'vez' : 'vezes'} em {year}
@@ -77,6 +83,7 @@ export function HeatmapHabits(props: HabitViewProps) {
 
 export function ChainHabits(props: HabitViewProps) {
   const { habits, today, onToggle, onEdit } = props
+  const peek = usePeek((s) => s.open)
   const done = useDoneMap(props)
   const rows = habits.map((h) => {
     const d = done.get(h.id)!
@@ -91,7 +98,7 @@ export function ChainHabits(props: HabitViewProps) {
     }
   })
   const byId = new Map(habits.map((h) => [h.id, h]))
-  return <ChainView rows={rows} today={today} onToggle={(id, iso, v) => onToggle(byId.get(id)!, iso, v)} onOpen={(id) => onEdit(byId.get(id)!)} />
+  return <ChainView rows={rows} today={today} onToggle={(id, iso, v) => onToggle(byId.get(id)!, iso, v)} onOpen={(id) => onEdit(byId.get(id)!)} onEdit={(id) => peek({ tipo: 'habito', id, data: today, edit: true })} />
 }
 
 /* ---------------- Ano inteiro ---------------- */
@@ -160,58 +167,60 @@ export function TableHabits(props: HabitViewProps) {
   const done = useDoneMap(props)
   const first = monthStartOf(today)
   const last = monthEndOf(today)
+  const comp = (h: Habit) => completion(h, done.get(h.id)!, first, last, today)
+  const columns: NCol<Habit>[] = [
+    textCol('name', 'Hábito', (h) => h.name, {
+      fixed: true,
+      group: undefined,
+      filter: undefined,
+      cell: (h) => (
+        <>
+          <span className="flex min-w-0 items-center gap-1.5">
+            <button type="button" className="pend-title text-left" onClick={() => onEdit(h)}>
+              {h.name}
+            </button>
+            <ItemPencil item={{ kind: 'habit', id: h.id, title: h.name }} />
+          </span>
+          <HabitChips habit={h} />
+        </>
+      ),
+    }),
+    textCol('today', 'Hoje', (h) => (done.get(h.id)!.has(today) ? 'Feito hoje' : isFlexible(h) || habitDueOn(h, today) ? 'A fazer hoje' : 'Não é dia'), {
+      cell: (h) => {
+        const isDone = done.get(h.id)!.has(today)
+        return isFlexible(h) || habitDueOn(h, today) ? (
+          <button type="button" role="checkbox" aria-checked={isDone} aria-label={`${h.name} hoje`} className={cn('h-check', isDone && 'is-on')} onClick={() => onToggle(h, today, !isDone)}>
+            {isDone && <Check className="h-4 w-4" />}
+          </button>
+        ) : (
+          <span className="text-xs text-muted">não é dia</span>
+        )
+      },
+    }),
+    textCol('pillar', 'Pilar', (h) => (h.pillar ? PILLARS[h.pillar].name : '')),
+    textCol('freq', 'Frequência', (h) => HABIT_FREQUENCY_LABELS[frequencyOf(h)]),
+    textCol('goal', 'Meta', (h) => describeHabit(h), { group: undefined }),
+    textCol('streak', 'Sequência', (h) => streakOf(h, done.get(h.id)!, today).value, { group: undefined, filter: undefined, cell: (h) => streakLabel(streakOf(h, done.get(h.id)!, today)).replace('sequência de ', '') }),
+    textCol('month', 'Este mês', (h) => (comp(h).expected ? comp(h).done / comp(h).expected : 0), {
+      group: undefined,
+      filter: undefined,
+      className: 'tabular-nums',
+      cell: (h) => {
+        const c = comp(h)
+        return `${c.done}/${c.expected} ${c.expected ? `(${Math.round((c.done / c.expected) * 100)}%)` : ''}`
+      },
+    }),
+  ]
   return (
-    <section className="card min-w-0">
-      <div className="overflow-x-auto">
-        <table className="pend-table">
-          <thead>
-            <tr>
-              <th scope="col">Hábito</th>
-              <th scope="col">Hoje</th>
-              <th scope="col">Pilar</th>
-              <th scope="col">Frequência</th>
-              <th scope="col">Meta</th>
-              <th scope="col">Sequência</th>
-              <th scope="col">Este mês</th>
-            </tr>
-          </thead>
-          <tbody>
-            {habits.map((h) => {
-              const d = done.get(h.id)!
-              const c = completion(h, d, first, last, today)
-              const isDone = d.has(today)
-              const due = isFlexible(h) || habitDueOn(h, today)
-              return (
-                <tr key={h.id} style={pillarStyle(h.pillar)}>
-                  <td>
-                    <button type="button" className="pend-title text-left" onClick={() => onEdit(h)}>
-                      {h.name}
-                    </button>
-                    <HabitChips habit={h} />
-                  </td>
-                  <td>
-                    {due ? (
-                      <button type="button" role="checkbox" aria-checked={isDone} aria-label={`${h.name} hoje`} className={cn('h-check', isDone && 'is-on')} onClick={() => onToggle(h, today, !isDone)}>
-                        {isDone && <Check className="h-4 w-4" />}
-                      </button>
-                    ) : (
-                      <span className="text-xs text-muted">não é dia</span>
-                    )}
-                  </td>
-                  <td>{h.pillar ? PILLARS[h.pillar].name : '—'}</td>
-                  <td>{HABIT_FREQUENCY_LABELS[frequencyOf(h)]}</td>
-                  <td>{describeHabit(h)}</td>
-                  <td>{streakLabel(streakOf(h, d, today)).replace('sequência de ', '')}</td>
-                  <td className="tabular-nums">
-                    {c.done}/{c.expected} {c.expected ? `(${Math.round((c.done / c.expected) * 100)}%)` : ''}
-                  </td>
-                </tr>
-              )
-            })}
-          </tbody>
-        </table>
-      </div>
-    </section>
+    <NotionTable
+      label="Hábitos"
+      rows={habits}
+      columns={columns}
+      rowKey={(h) => h.id}
+      rowStyle={(h) => pillarStyle(h.pillar)}
+      searchText={(h) => `${h.name} ${h.pillar ? PILLARS[h.pillar].name : ''}`}
+      countLabel={(n) => (n === 1 ? '1 hábito' : `${n} hábitos`)}
+    />
   )
 }
 
@@ -241,9 +250,12 @@ export function CardsHabits(props: HabitViewProps) {
                     {isDone && <Check className="h-4 w-4" />}
                   </button>
                 )}
-                <button type="button" className="rich-card-title" onClick={() => onEdit(h)}>
-                  {h.name}
-                </button>
+                <span className="flex min-w-0 items-center gap-1.5">
+                  <button type="button" className="rich-card-title" onClick={() => onEdit(h)}>
+                    {h.name}
+                  </button>
+                  <ItemPencil item={{ kind: 'habit', id: h.id, title: h.name }} />
+                </span>
               </span>
             </div>
             <div className="rich-card-body">

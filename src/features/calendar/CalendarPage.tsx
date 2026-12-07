@@ -196,6 +196,7 @@ export function CalendarPage() {
               onShowMoon={(v) => views.setOptions('countdown', { moon: v })}
               today={today}
               onOpen={(c) => setTarget({ kind: c.key.startsWith('e:') ? 'event' : 'task', id: c.key.slice(2), date: c.date })}
+              onEdit={(c) => setTarget({ kind: c.key.startsWith('e:') ? 'event' : 'task', id: c.key.slice(2), date: c.date, edit: true })}
             />
           </section>
         )}

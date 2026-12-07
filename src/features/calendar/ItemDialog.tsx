@@ -9,7 +9,7 @@ import { useToggleRoutine } from '@/domain/day'
 import { todayISO } from '@/lib/format'
 import { StepsChecklist } from '../routine/StepsChecklist'
 
-export type ItemTarget = { kind: CalendarItemKind; id: string; date: string }
+export type ItemTarget = { kind: CalendarItemKind; id: string; date: string; edit?: boolean }
 
 export const ITEM_SLUG: Record<CalendarItemKind, string> = { event: 'compromisso', task: 'tarefa', routine: 'atividade', habit: 'habito' }
 
@@ -21,7 +21,7 @@ export function ItemDialog({ target, onClose }: { target: ItemTarget | null; onC
   const open = usePeek((s) => s.open)
   useEffect(() => {
     if (!target) return
-    open({ tipo: ITEM_SLUG[target.kind] as ItemKind, id: target.id, data: target.date })
+    open({ tipo: ITEM_SLUG[target.kind] as ItemKind, id: target.id, data: target.date, edit: target.edit })
     onClose()
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [target])

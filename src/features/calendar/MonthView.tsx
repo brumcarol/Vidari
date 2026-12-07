@@ -9,6 +9,7 @@ import { cn } from '@/lib/cn'
 import { capitalize, longDayFmt, monthFmt, MoonMark, noon, itemStyle } from './shared'
 import { FolgaMark } from './Folga'
 import { useFolga } from './useFolga'
+import { ItemPencil } from './ItemPencil'
 
 const WEEK = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb']
 const MAX_ITEMS = 3
@@ -119,6 +120,7 @@ export function MonthView({
                         {i.start && <b>{i.start} </b>}
                         {i.title}
                       </button>
+                      <ItemPencil item={i} date={iso} className="pencil-hover" />
                     </span>
                   ))}
                   {items.length > MAX_ITEMS && <span className="month-more">+{items.length - MAX_ITEMS} mais</span>}

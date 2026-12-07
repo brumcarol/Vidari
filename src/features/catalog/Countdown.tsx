@@ -9,6 +9,7 @@ import { cn } from '@/lib/cn'
 import { pillarStyle } from '../calendar/shared'
 import { inkOn, phaseColor, useMoonPrefs } from '../moon/MoonPanel'
 import { agendaDay, dayWithMonth, shortDay } from './shared'
+import { EditPencil } from '../common/EditPencil'
 
 export interface CountdownCandidate {
   /** "e:<id>" (compromisso) ou "t:<id>" (tarefa) */
@@ -31,8 +32,7 @@ export function CountdownView({
   showMoon,
   onShowMoon,
   today,
-  onOpen,
-}: {
+  onOpen, onEdit}: {
   candidates: CountdownCandidate[]
   marked: string[]
   onMarked: (keys: string[]) => void
@@ -40,6 +40,8 @@ export function CountdownView({
   onShowMoon?: (v: boolean) => void
   today: string
   onOpen: (c: CountdownCandidate) => void
+  /** o lápis: abre direto o editar */
+  onEdit?: (c: CountdownCandidate) => void
 }) {
   const [picking, setPicking] = useState(false)
   const { value: moonPrefs } = useMoonPrefs()
@@ -56,9 +58,12 @@ export function CountdownView({
       date: c.date,
       style: { '--p': c.pillar ? pillarVar(c.pillar) : 'var(--v-brand)' } as React.CSSProperties,
       node: (
-        <button type="button" className="cd-title" onClick={() => onOpen(c)}>
-          {c.title}
-        </button>
+        <span className="inline-flex items-center gap-1.5">
+          <button type="button" className="cd-title" onClick={() => onOpen(c)}>
+            {c.title}
+          </button>
+          {onEdit && <EditPencil title={c.title} onClick={() => onEdit(c)} />}
+        </span>
       ),
     })),
     ...moon.map((m) => ({

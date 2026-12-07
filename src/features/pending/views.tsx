@@ -17,6 +17,8 @@ import { deepText } from '@/lib/search'
 import { ItemBlocks } from '../common/ItemBlocks'
 import { pageByKey } from '@/config/navigation'
 import { chosenPageColor, useGlobalTokens } from '@/design-system/theme/decor'
+import { TaskPencil } from '../calendar/ItemPencil'
+import { usePeek } from '../item/peek'
 
 /** O que todas as visualizações recebem. */
 export interface PendingViewProps {
@@ -134,6 +136,7 @@ function NotionRows({ entries, today, onToggle, onOpen }: { entries: PendingEntr
             <button type="button" className="pend-title n-title" onClick={() => onOpen(t)}>
               {t.title}
             </button>
+            <TaskPencil task={t} />
             <span className="n-props">
               {late && (
                 <span className="nt-chip" style={{ '--c': 'var(--v-status-atrasado)' } as React.CSSProperties}>
@@ -182,6 +185,7 @@ function ListRows({ entries, today, onToggle, onOpen, onPatch }: { entries: Pend
                 {e.date === today ? 'hoje' : shortDate(e.date)} · {e.task.dueTime}
               </small>
             )}
+            <TaskPencil task={e.task} date={e.date} />
           </div>
         )
       })}
@@ -222,6 +226,7 @@ export function TableView({ groups, today, onToggle, onOpen, onPatch, onQuickNew
           <button type="button" className="pend-title text-left" onClick={() => onOpen(e.task)}>
             {e.task.title}
           </button>
+          <TaskPencil task={e.task} date={e.date} />
         </span>
       ),
     },
@@ -391,6 +396,7 @@ export function TaskCard({ e, today, onOpen, onPatch, onToggle, draggable, extra
         <button type="button" className="pend-title flex-1" onClick={() => onOpen(e.task)}>
           {e.task.title}
         </button>
+        <TaskPencil task={e.task} date={e.date} />
       </div>
       <div className="flex flex-wrap items-center gap-1.5">
         {e.task.status === 'pausado' && <span className="tag tag-paused">pausada</span>}
@@ -528,6 +534,7 @@ export function BoardView({ groups, today, onOpen, onPatch, onNew, onToggle }: P
 
 export function BlocksView({ groups, today, onOpen, onToggle }: PendingViewProps) {
   const list = uniqueEntries(groups)
+  const peek = usePeek((s) => s.open)
   return (
     <ItemBlocks
       label="Pendências em blocos"
@@ -541,6 +548,7 @@ export function BlocksView({ groups, today, onOpen, onToggle }: PendingViewProps
         checkable: true,
         onToggle: (v) => onToggle(e.task, e.date ?? today, v),
         onOpen: () => onOpen(e.task),
+        onEdit: () => peek({ tipo: 'tarefa', id: e.task.id, data: e.date ?? undefined, edit: true }),
       }))}
     />
   )
@@ -568,6 +576,7 @@ export function CardsView({ groups, today, onOpen, onToggle, onPatch }: PendingV
               <button type="button" className="rich-card-title" onClick={() => onOpen(e.task)}>
                 {e.task.title}
               </button>
+              <TaskPencil task={e.task} date={e.date} />
             </span>
           </div>
           <div className="rich-card-body">
@@ -597,6 +606,7 @@ export function GalleryView({ groups, today, onOpen, onPatch }: PendingViewProps
             <button type="button" className="pend-title text-left" onClick={() => onOpen(e.task)}>
               {e.task.title}
             </button>
+            <TaskPencil task={e.task} date={e.date} />
             <span className="text-xs text-muted">{taskMeta(e.task, e.date, today)}</span>
             <TaskChips task={e.task} onPatch={onPatch} />
           </span>
@@ -616,6 +626,7 @@ export function MoodboardView({ groups, today, onOpen, onPatch }: PendingViewPro
           <button type="button" className="pend-title text-left" onClick={() => onOpen(e.task)}>
             {e.task.title}
           </button>
+          <TaskPencil task={e.task} date={e.date} />
           {e.task.notes && <span className="mood-notes">{e.task.notes}</span>}
           <span className="text-xs">{taskMeta(e.task, e.date, today)}</span>
           <TaskChips task={e.task} onPatch={onPatch} />
@@ -636,6 +647,7 @@ export function PostersView({ groups, onOpen, onPatch }: PendingViewProps) {
           <button type="button" className="poster-title" onClick={() => onOpen(e.task)}>
             {e.task.title}
           </button>
+          <TaskPencil task={e.task} date={e.date} />
           <span className="poster-foot">
             <TaskChips task={e.task} onPatch={onPatch} hide={['area']} />
           </span>

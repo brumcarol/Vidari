@@ -27,7 +27,7 @@ test('Música: abas, músicas com gênero e clima, tocar, favoritar e filtrar', 
   await d.getByLabel('Link do Spotify ou YouTube').fill('spotify')
   await d.getByLabel('Nome do gênero novo').fill('MPB (exemplo)')
   await d.getByRole('button', { name: 'Gênero', exact: true }).click()
-  await expect(d.getByRole('group', { name: 'Gêneros' }).getByRole('button', { name: 'MPB (exemplo)' })).toHaveAttribute('aria-pressed', 'true')
+  await expect(d.getByRole('group', { name: 'Gêneros' }).getByRole('button', { name: 'MPB (exemplo)', exact: true })).toHaveAttribute('aria-pressed', 'true')
   await d.getByRole('combobox', { name: 'Clima' }).fill('calma')
   await page.keyboard.press('Enter')
   await d.getByRole('button', { name: 'Pôr música' }).click()
@@ -41,7 +41,7 @@ test('Música: abas, músicas com gênero e clima, tocar, favoritar e filtrar', 
   await expect(list).toContainText('Música 1 (exemplo)')
   await expect(list).toContainText('Artista A (exemplo)')
   // tocar abre o player oficial; ele continua no botão de música
-  await list.getByRole('button', { name: 'Tocar Música 1 (exemplo)' }).click()
+  await list.getByRole('button', { name: 'Tocar Música 1 (exemplo)', exact: true }).click()
   await expect(page.locator('iframe[title="Tocando: Música 1 (exemplo) · Artista A (exemplo)"]')).toHaveAttribute('src', 'https://open.spotify.com/embed/track/4uLU6hMCjMI75M1A2tKUQC')
   await page.getByRole('button', { name: 'Fechar música', exact: true }).click()
   // a pílula mostra a música tocando e abre o player de novo
@@ -50,7 +50,7 @@ test('Música: abas, músicas com gênero e clima, tocar, favoritar e filtrar', 
   await page.getByRole('button', { name: 'Fechar música', exact: true }).click()
 
   // favoritar e filtrar
-  await list.getByRole('button', { name: 'Favoritar Música 2 (exemplo)' }).click()
+  await list.getByRole('button', { name: 'Favoritar Música 2 (exemplo)', exact: true }).click()
   await page.getByRole('button', { name: 'Favoritas ★' }).click()
   await expect(list).toContainText('Música 2 (exemplo)')
   await expect(list).not.toContainText('Música 1 (exemplo)')
@@ -68,7 +68,7 @@ test('Música: abas, músicas com gênero e clima, tocar, favoritar e filtrar', 
   await page.getByRole('dialog').getByLabel('Ano').fill('2019')
   await page.getByRole('button', { name: 'Pôr álbum' }).click()
   // tocar no álbum abre a página dele; Editar abre a janela
-  await page.getByRole('list', { name: 'Álbuns' }).getByRole('button', { name: /Álbum \(exemplo\)/ }).click()
+  await page.getByRole('list', { name: 'Álbuns' }).getByRole('button', { name: /^Álbum \(exemplo\)/ }).click()
   await openFullPage(page)
   await expect(page.getByRole('heading', { level: 1, name: 'Álbum (exemplo)' })).toBeVisible()
   await page.getByRole('button', { name: 'Editar', exact: true }).click()
@@ -89,7 +89,7 @@ test('Música: abas, músicas com gênero e clima, tocar, favoritar e filtrar', 
   // Avaliações dos álbuns: o álbum ainda sem avaliação fica em "Falta escrever" e abre a paginazinha dele
   await tabs.getByRole('tab', { name: /^Avaliações/ }).click()
   await expect(page.getByRole('region', { name: 'Falta escrever' })).toContainText('Álbum (exemplo)')
-  await page.getByRole('region', { name: 'Falta escrever' }).getByRole('button', { name: /Álbum \(exemplo\)/ }).click()
+  await page.getByRole('region', { name: 'Falta escrever' }).getByRole('button', { name: /^Álbum \(exemplo\)/ }).click()
   await expect(page.getByRole('dialog')).toContainText('Álbum (exemplo)')
   await page.keyboard.press('Escape')
   // a página Gêneros conta as músicas
@@ -111,11 +111,11 @@ test('Música: playlist com as músicas dela, na ordem escolhida', async ({ page
   for (const n of ['Primeira (exemplo)', 'Segunda (exemplo)', 'Terceira (exemplo)']) await d.getByRole('list', { name: 'Suas músicas' }).getByLabel(new RegExp(n.replace(/[()]/g, '\\$&'))).check()
   await d.getByRole('button', { name: 'Pronto' }).click()
   const order = d.getByRole('list', { name: 'Ordem das músicas' })
-  await order.getByRole('button', { name: 'Subir Terceira (exemplo)' }).click()
-  await order.getByRole('button', { name: 'Subir Terceira (exemplo)' }).click()
+  await order.getByRole('button', { name: 'Subir Terceira (exemplo)', exact: true }).click()
+  await order.getByRole('button', { name: 'Subir Terceira (exemplo)', exact: true }).click()
   await order.getByRole('button', { name: 'Tirar Segunda (exemplo) da playlist' }).click()
   await d.getByRole('button', { name: 'Criar playlist' }).click()
-  const card = page.getByRole('list', { name: 'Playlists' }).getByRole('button', { name: /Para estudar \(exemplo\)/ })
+  const card = page.getByRole('list', { name: 'Playlists' }).getByRole('button', { name: /^Para estudar \(exemplo\)/ })
   await expect(card).toContainText('2 músicas')
   await card.click()
   await openFullPage(page)
@@ -188,14 +188,14 @@ test('Ouvir: editar, favoritar, excluir e trazer de volta um ambiente; atalhos e
   await d.getByRole('button', { name: 'Salvar' }).click()
   const card = mixes.getByRole('listitem').filter({ hasText: 'Estudo calmo (exemplo)' })
   await expect(card).toContainText('Pronto, do seu jeito')
-  await card.getByRole('button', { name: 'Favoritar Estudo calmo (exemplo)' }).click()
+  await card.getByRole('button', { name: 'Favoritar Estudo calmo (exemplo)', exact: true }).click()
   await card.getByRole('button', { name: 'Tocar' }).click()
   await page.getByRole('button', { name: /^Música e sons de ambiente \(tocando/ }).click()
   await expect(page.getByRole('region', { name: 'Música e sons de ambiente' }).getByRole('list', { name: 'Tocando agora' })).not.toContainText('Teclado')
   await page.getByRole('button', { name: 'Fechar música', exact: true }).click()
   await card.getByRole('button', { name: 'Parar' }).click()
   // voltar ao original
-  await page.getByRole('button', { name: 'Editar Estudo calmo (exemplo)' }).click()
+  await page.getByRole('button', { name: 'Editar Estudo calmo (exemplo)', exact: true }).click()
   await page.getByRole('dialog').getByRole('button', { name: 'Voltar ao original' }).click()
   await expect(mixes.getByRole('listitem').filter({ hasText: /^.?Estudo/ }).first()).toContainText('Pronto')
   // criar um do zero e excluir
@@ -205,7 +205,7 @@ test('Ouvir: editar, favoritar, excluir e trazer de volta um ambiente; atalhos e
   await n.getByLabel('Pôr um som').selectOption({ label: 'Chuva' })
   await n.getByRole('button', { name: 'Criar ambiente' }).click()
   await expect(mixes).toContainText('Meu canto (exemplo)')
-  await page.getByRole('button', { name: 'Excluir Meu canto (exemplo)' }).click()
+  await page.getByRole('button', { name: 'Excluir Meu canto (exemplo)', exact: true }).click()
   await page.getByRole('alertdialog').getByRole('button', { name: 'Excluir' }).click()
   await page.getByRole('button', { name: 'Excluir Lua cheia' }).click()
   await page.getByRole('alertdialog').getByRole('button', { name: 'Excluir' }).click()

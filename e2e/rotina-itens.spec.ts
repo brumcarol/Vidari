@@ -42,7 +42,7 @@ test('rotina no Calendário: diária por período, check e atividade "X vezes" n
 test('calendário: página do compromisso e excluir só este dia', async ({ page }) => {
   const today = todayBR()
   await withDemo(page, `/calendario?visao=semana&data=${today}`)
-  await page.getByRole('button', { name: 'Terapia semanal (exemplo)' }).first().click()
+  await page.getByRole('button', { name: 'Terapia semanal (exemplo)', exact: true }).first().click()
   await openFullPage(page)
   await expect(page).toHaveURL(/\/ver\/compromisso\//)
   const item = page.getByRole('article', { name: 'Compromisso: Terapia semanal (exemplo)' })
@@ -53,9 +53,9 @@ test('calendário: página do compromisso e excluir só este dia', async ({ page
   await item.getByRole('button', { name: /^Só este dia/ }).click()
   await expect(page).toHaveURL(/\/calendario/)
   // some só desta semana; na próxima continua
-  await expect(page.getByRole('button', { name: 'Terapia semanal (exemplo)' })).toHaveCount(0)
+  await expect(page.getByRole('button', { name: 'Terapia semanal (exemplo)', exact: true })).toHaveCount(0)
   await page.getByRole('button', { name: 'Próxima semana' }).click()
-  await expect(page.getByRole('button', { name: 'Terapia semanal (exemplo)' })).toHaveCount(1)
+  await expect(page.getByRole('button', { name: 'Terapia semanal (exemplo)', exact: true })).toHaveCount(1)
 })
 
 test('pendências: criar sem prazo e ver em "Quando der"', async ({ page }) => {

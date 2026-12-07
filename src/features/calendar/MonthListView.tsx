@@ -11,6 +11,7 @@ import { capitalize, EVENT_KIND_ICONS, itemStyle, monthFmt, noon } from './share
 import { EVENT_KIND_LABELS, type EventKind } from '@/domain/entities'
 import { FolgaMark } from './Folga'
 import { useFolga } from './useFolga'
+import { ItemPencil } from './ItemPencil'
 
 const WD = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb']
 const shortMonth = new Intl.DateTimeFormat(LOCALE.language, { month: 'short', timeZone: 'UTC' })
@@ -107,6 +108,7 @@ export function MonthListView({
                             </small>
                           )}
                         </button>
+                        <ItemPencil item={i} date={iso} className="ml-auto" />
                       </div>
                     </div>
                   )

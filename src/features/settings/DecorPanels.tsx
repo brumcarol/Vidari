@@ -126,7 +126,7 @@ function CardPhoto({ page }: { page: PageDef }) {
         )}
       </div>
       <input ref={input} type="file" accept="image/jpeg,image/png,image/webp" hidden aria-label={`Enviar a foto do cartão de ${page.label}`} onChange={(e) => void pick(e.target.files?.[0])} />
-      <p className="mb-0 mt-1.5 text-xs text-muted">Aparece no estilo Polaroid dos cartões (Aparência › Menu e blocos). Sem foto, ficam listras na cor.</p>
+      <p className="mb-0 mt-1.5 text-xs text-muted">Aparece no estilo Polaroid dos cartões (Aparência › Blocos e cartões). Sem foto, ficam listras na cor.</p>
     </section>
   )
 }
@@ -174,7 +174,7 @@ function OrnamentColor() {
           Outra
         </label>
       </div>
-      <p className="mb-0 mt-1.5 text-xs text-muted">Muda as fases da Lua do menu, os enfeites das páginas e os detalhes. Também fica em Cores gerais › Ornamentos.</p>
+      <p className="mb-0 mt-1.5 text-xs text-muted">Muda as fases da Lua do menu, os enfeites das páginas e os detalhes. Também fica em Paleta › Cor livre › Detalhes.</p>
     </section>
   )
 }

@@ -16,6 +16,9 @@ import { HouseTaskDialog, type HouseTaskDraft } from './HouseTaskDialog'
 import { RoomDialog } from './RoomDialog'
 import { useOpenItem } from '../item/useOpenItem'
 import { useHouse, type House } from './useHouse'
+import { EditPencil } from '../common/EditPencil'
+import { PeekPencil } from '../calendar/ItemPencil'
+import { NotionTable, textCol, type NCol } from '../common/NotionTable'
 
 const COLUMNS: { freq: RoutineFrequency; label: string }[] = [
   { freq: 'diario', label: 'Todo dia' },
@@ -203,9 +206,7 @@ function TaskCard({ task, house, showRoom, card, onOpen, onEdit }: { task: House
         <button type="button" className="pend-title flex-1 text-left" onClick={onOpen}>
           {task.title}
         </button>
-        <button type="button" className="icon-btn pencil-btn" aria-label={`Editar ${task.title}`} onClick={onEdit}>
-          <Pencil />
-        </button>
+        <EditPencil title={task.title} onClick={onEdit} />
       </div>
       <div className="ct-l2">
         <span className="ct-when">{when}</span>
@@ -233,45 +234,46 @@ function TaskCard({ task, house, showRoom, card, onOpen, onEdit }: { task: House
 
 function CatalogTable({ tasks, house, onOpen }: { tasks: HouseTask[]; house: House; onOpen: (t: HouseTask) => void }) {
   if (!tasks.length) return <p className="m-0 text-sm text-muted">Nada aqui ainda.</p>
+  const room = (t: HouseTask) => house.rooms.find((r) => r.id === t.roomId)
+  const columns: NCol<HouseTask>[] = [
+    textCol('title', 'Tarefa', (t) => t.title, {
+      fixed: true,
+      group: undefined,
+      filter: undefined,
+      cell: (t) => (
+        <span className="flex items-center gap-1.5">
+          <button type="button" className="pend-title text-left" onClick={() => onOpen(t)}>
+            {t.title}
+          </button>
+          <PeekPencil tipo="casa" id={t.id} title={t.title} />
+        </span>
+      ),
+    }),
+    textCol('room', 'Cômodo', (t) => roomLabel(room(t))),
+    textCol('when', 'Quando', (t) => describeWhen(t), { cell: (t) => <span className="whitespace-nowrap">{describeWhen(t)}</span> }),
+    textCol('minutes', 'Tempo', (t) => t.minutes ?? 0, { group: undefined, filter: undefined, cell: (t) => (t.minutes ? minutesLabel(t.minutes) : <span className="text-muted">—</span>) }),
+    textCol('products', 'Produtos', (t) => t.products.join(', '), { group: undefined, filter: undefined }),
+    textCol('routine', 'Rotina', (t) => (house.inRoutine(t) ? 'Na rotina' : 'Fora da rotina'), {
+      cell: (t) =>
+        house.inRoutine(t) ? (
+          <span className="house-task-when whitespace-nowrap">✓ na rotina</span>
+        ) : (
+          <button type="button" className="house-task-add whitespace-nowrap" onClick={() => house.putOnRoutine(t)} aria-label={`Pôr ${t.title} na rotina`}>
+            + pôr na rotina
+          </button>
+        ),
+    }),
+  ]
   return (
-    <div className="card overflow-x-auto">
-      <table className="pend-table" aria-label="Tarefas do catálogo">
-        <thead>
-          <tr>
-            <th scope="col">Tarefa</th>
-            <th scope="col">Cômodo</th>
-            <th scope="col">Quando</th>
-            <th scope="col">Tempo</th>
-            <th scope="col">Produtos</th>
-            <th scope="col">Rotina</th>
-          </tr>
-        </thead>
-        <tbody>
-          {tasks.map((t) => (
-            <tr key={t.id} style={{ '--p': house.rooms.find((r) => r.id === t.roomId)?.color ?? 'var(--v-no-pillar)' } as React.CSSProperties}>
-              <td>
-                <button type="button" className="pend-title text-left" onClick={() => onOpen(t)}>
-                  {t.title}
-                </button>
-              </td>
-              <td>{roomLabel(house.rooms.find((r) => r.id === t.roomId))}</td>
-              <td className="whitespace-nowrap">{describeWhen(t)}</td>
-              <td className="whitespace-nowrap">{t.minutes ? minutesLabel(t.minutes) : <span className="text-muted">—</span>}</td>
-              <td>{t.products.length ? t.products.join(', ') : <span className="text-muted">—</span>}</td>
-              <td className="whitespace-nowrap">
-                {house.inRoutine(t) ? (
-                  <span className="house-task-when">✓ na rotina</span>
-                ) : (
-                  <button type="button" className="house-task-add" onClick={() => house.putOnRoutine(t)} aria-label={`Pôr ${t.title} na rotina`}>
-                    + pôr na rotina
-                  </button>
-                )}
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
+    <NotionTable
+      label="Tarefas do catálogo"
+      rows={tasks}
+      columns={columns}
+      rowKey={(t) => t.id}
+      rowStyle={(t) => ({ '--p': room(t)?.color ?? 'var(--v-no-pillar)' }) as React.CSSProperties}
+      searchText={(t) => `${t.title} ${roomLabel(room(t))} ${t.products.join(' ')}`}
+      countLabel={(n) => (n === 1 ? '1 tarefa' : `${n} tarefas`)}
+    />
   )
 }
 

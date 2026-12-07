@@ -25,6 +25,9 @@ import { TitlePage } from './TitlePage'
 import { usePeek } from '../item/peek'
 import { matchesItem } from '@/lib/search'
 import { SearchBox } from '../common/SearchBox'
+import { useEditItem } from '../item/useOpenItem'
+import { PeekPencil } from '../calendar/ItemPencil'
+import { NotionTable, textCol, type NCol } from '../common/NotionTable'
 
 type Show = 'todos' | 'quero' | 'assistindo' | 'finalizado'
 const IDS = ['posters', 'table', 'kanban', 'gallery'] as const
@@ -40,6 +43,7 @@ export const validateWatchSearch = (s: Record<string, unknown>): WatchSearch => 
 
 /** Filmes ou Séries: contadores, pôsteres e as outras visualizações. Com ?t= abre a página do título; com ?f=, a da franquia. */
 export function WatchListPage({ kind }: { kind: TitleKind }) {
+  const editItem = useEditItem()
   const pageKey = kind === 'filme' ? 'assistir-filmes' : 'assistir-series'
   const page = pageByKey(pageKey)!
   const L = TITLE_KIND_LABELS[kind]
@@ -136,7 +140,7 @@ export function WatchListPage({ kind }: { kind: TitleKind }) {
             today={today}
             options={views.optionsOf(view)}
             setOptions={(p) => views.setOptions(view, p)}
-            items={shown.map((t) => titleItem(t, genres, kind, () => openTitle(t)))}
+            items={shown.map((t) => titleItem(t, genres, kind, () => openTitle(t), () => editItem('titulo', t.id)))}
             newItem={{ title: kind === 'serie' ? 'Nova série' : 'Novo filme', withDate: false, create: (v) => insert.mutate({ kind, title: v.title, status: 'quero', genreIds: [], seasons: [], characters: [], soundtrack: [], favorites: [], position: 0 }) }}
           />
         ) : q.isLoading ? (
@@ -185,9 +189,12 @@ export function WatchListPage({ kind }: { kind: TitleKind }) {
                     <div key={t.id} className="title-kanban-card">
                       <Poster src={t.poster} title={t.title} className="poster-xs" />
                       <div className="flex min-w-0 flex-1 flex-col gap-1">
-                        <button type="button" className="pend-title text-left" onClick={() => openTitle(t)}>
-                          {t.title}
-                        </button>
+                        <span className="flex min-w-0 items-start gap-1.5">
+                          <button type="button" className="pend-title text-left" onClick={() => openTitle(t)}>
+                            {t.title}
+                          </button>
+                          <PeekPencil tipo="titulo" id={t.id} title={t.title} />
+                        </span>
                         <select className="cell-select" aria-label={`Status de ${t.title}`} value={t.status} onChange={(e) => setStatus(t, e.target.value as TitleStatus)}>
                           {TITLE_STATUSES.map((x) => (
                             <option key={x} value={x}>
@@ -238,9 +245,12 @@ function PosterCard({ t, genres, onOpen }: { t: Title; genres: Genre[]; onOpen: 
         <Poster src={t.poster} title={t.title} />
       </button>
       <div className="flex min-w-0 flex-col gap-1.5">
-        <button type="button" className="goal-card-title" onClick={() => onOpen(t)}>
-          {t.title}
-        </button>
+        <span className="flex min-w-0 items-start gap-1.5">
+          <button type="button" className="goal-card-title" onClick={() => onOpen(t)}>
+            {t.title}
+          </button>
+          <PeekPencil tipo="titulo" id={t.id} title={t.title} />
+        </span>
         <span className="text-xs text-muted">{[t.year, [genre?.name, sub?.name].filter(Boolean).join(' › '), t.platform].filter(Boolean).join(' · ') || 'Sem ano, gênero ou plataforma ainda'}</span>
         <span className="self-start">
           <StatusTag t={t} />
@@ -251,54 +261,58 @@ function PosterCard({ t, genres, onOpen }: { t: Title; genres: Genre[]; onOpen: 
 }
 
 function TitleTable({ rows, genres, kind, onOpen, onStatus }: { rows: Title[]; genres: Genre[]; kind: TitleKind; onOpen: (t: Title) => void; onStatus: (t: Title, s: TitleStatus) => void }) {
-  return (
-    <section className="card min-w-0">
-      <div className="overflow-x-auto">
-        <table className="pend-table">
-          <thead>
-            <tr>
-              <th scope="col">Título</th>
-              <th scope="col">Ano</th>
-              <th scope="col">Gênero</th>
-              <th scope="col">Subgênero</th>
-              <th scope="col">Onde</th>
-              <th scope="col">Status</th>
-              {kind === 'serie' && <th scope="col">Episódios</th>}
-              <th scope="col">Nota</th>
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map((t) => {
-              const { genre, sub } = genrePair(genres, t.genreIds)
+  const pair = (t: Title) => genrePair(genres, t.genreIds)
+  const columns: NCol<Title>[] = [
+    textCol('title', 'Título', (t) => t.title, {
+      fixed: true,
+      group: undefined,
+      filter: undefined,
+      cell: (t) => (
+        <span className="flex min-w-0 items-start gap-1.5">
+          <button type="button" className="pend-title text-left" onClick={() => onOpen(t)}>
+            {t.title}
+          </button>
+          <PeekPencil tipo="titulo" id={t.id} title={t.title} />
+        </span>
+      ),
+    }),
+    textCol('year', 'Ano', (t) => t.year),
+    textCol('genre', 'Gênero', (t) => pair(t).genre?.name),
+    textCol('sub', 'Subgênero', (t) => pair(t).sub?.name),
+    textCol('platform', 'Onde', (t) => t.platform),
+    textCol('status', 'Status', (t) => statusLabel(t.status, kind), {
+      cell: (t) => (
+        <select className="cell-select" aria-label={`Status de ${t.title}`} value={t.status} onChange={(e) => onStatus(t, e.target.value as TitleStatus)}>
+          {TITLE_STATUSES.map((x) => (
+            <option key={x} value={x}>
+              {statusLabel(x, kind)}
+            </option>
+          ))}
+        </select>
+      ),
+    }),
+    ...(kind === 'serie'
+      ? [
+          textCol<Title>('eps', 'Episódios', (t) => episodeProgress(t.seasons).watched, {
+            group: undefined,
+            filter: undefined,
+            cell: (t) => {
               const p = episodeProgress(t.seasons)
-              return (
-                <tr key={t.id}>
-                  <td>
-                    <button type="button" className="pend-title text-left" onClick={() => onOpen(t)}>
-                      {t.title}
-                    </button>
-                  </td>
-                  <td>{t.year ?? '—'}</td>
-                  <td>{genre?.name ?? '—'}</td>
-                  <td>{sub?.name ?? '—'}</td>
-                  <td>{t.platform ?? '—'}</td>
-                  <td>
-                    <select className="cell-select" aria-label={`Status de ${t.title}`} value={t.status} onChange={(e) => onStatus(t, e.target.value as TitleStatus)}>
-                      {TITLE_STATUSES.map((x) => (
-                        <option key={x} value={x}>
-                          {statusLabel(x, kind)}
-                        </option>
-                      ))}
-                    </select>
-                  </td>
-                  {kind === 'serie' && <td>{p.total ? `${p.watched}/${p.total}` : '—'}</td>}
-                  <td>{t.rating ? <Stars value={t.rating} className="stars-sm" /> : '—'}</td>
-                </tr>
-              )
-            })}
-          </tbody>
-        </table>
-      </div>
-    </section>
+              return p.total ? `${p.watched}/${p.total}` : '—'
+            },
+          }),
+        ]
+      : []),
+    textCol('rating', 'Nota', (t) => t.rating, { cell: (t) => (t.rating ? <Stars value={t.rating} className="stars-sm" /> : '—') }),
+  ]
+  return (
+    <NotionTable
+      label={kind === 'serie' ? 'Séries' : 'Filmes'}
+      rows={rows}
+      columns={columns}
+      rowKey={(t) => t.id}
+      searchText={(t) => [t.title, t.platform, pair(t).genre?.name, pair(t).sub?.name, t.year].filter(Boolean).join(' ')}
+      countLabel={(n) => `${n} ${kind === 'serie' ? (n === 1 ? 'série' : 'séries') : n === 1 ? 'filme' : 'filmes'}`}
+    />
   )
 }

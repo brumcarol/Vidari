@@ -12,6 +12,7 @@ import { useToggleRoutine } from '@/domain/day'
 import { cn } from '@/lib/cn'
 import { leafCount, leafDoneCount, StepsChecklist } from '../routine/StepsChecklist'
 import { itemStyle, nowMinutes, pillarStyle } from './shared'
+import { ItemPencil } from './ItemPencil'
 
 /** Passos feitos num dia: com a atividade marcada inteira, todos. */
 export function stepsDoneOf(log: RoutineLog | null | undefined, nodes: StepNode[]) {
@@ -83,6 +84,7 @@ export function DayList({
           handle={handle}
           className={cls}
           rowAttrs={at}
+          date={date}
           onOpen={() => onOpenItem(it, date)}
           onToggle={(done, stepsDone) => toggleRoutine(b.id, date, logOf(b)?.id ?? null, done, stepsDone)}
         />
@@ -100,6 +102,7 @@ export function DayList({
           <span className="day-list-meta">{metaOf(it)}</span>
           {conflict}
         </span>
+        <ItemPencil item={it} date={date} />
       </div>
     )
   }
@@ -139,6 +142,7 @@ export function DayHabits({ items, date, today, onToggle, onOpenItem }: { items:
           <button type="button" className="habit-pill-name" onClick={() => onOpenItem(h, date)}>
             {h.title}
           </button>
+          <ItemPencil item={h} date={date} />
         </span>
       ))}
     </div>
@@ -241,6 +245,7 @@ function RoutineRow({
   handle,
   className,
   rowAttrs,
+  date,
   onOpen,
   onToggle,
 }: {
@@ -253,6 +258,7 @@ function RoutineRow({
   handle?: ReactNode
   className?: string
   rowAttrs?: Record<string, string>
+  date: string
   onOpen: () => void
   onToggle: (done: boolean, stepsDone: string[]) => void
 }) {
@@ -283,6 +289,7 @@ function RoutineRow({
               <ChevronDown className={cn('h-3.5 w-3.5 transition-transform', open && 'rotate-180')} aria-hidden />
             </button>
           )}
+          <ItemPencil item={it} date={date} />
         </span>
       </div>
       {open && total > 0 && (

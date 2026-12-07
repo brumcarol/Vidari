@@ -8,6 +8,7 @@ import { cn } from '@/lib/cn'
 import { pillarStyle } from '../calendar/shared'
 import { Nav } from '../habits/views'
 import { rangeLabel, scrollToEnd, shortDay } from './shared'
+import { EditPencil } from '../common/EditPencil'
 
 export interface ChainRow {
   id: string
@@ -26,7 +27,7 @@ const SPAN = 21
  * Corrente ("não quebre a corrente"): os dias seguidos feitos viram elos ligados.
  * Os dias que não são do item aparecem apagados e não quebram a corrente.
  */
-export function ChainView({ rows, today, onToggle, onOpen }: { rows: ChainRow[]; today: string; onToggle: (id: string, iso: string, done: boolean) => void; onOpen: (id: string) => void }) {
+export function ChainView({ rows, today, onToggle, onOpen, onEdit }: { rows: ChainRow[]; today: string; onToggle: (id: string, iso: string, done: boolean) => void; onOpen: (id: string) => void; onEdit?: (id: string) => void }) {
   const [end, setEnd] = useState(today)
   const start = addDaysISO(end, -(SPAN - 1))
   const days = useMemo(() => daysBetween(start, end), [start, end])
@@ -57,9 +58,12 @@ export function ChainView({ rows, today, onToggle, onOpen }: { rows: ChainRow[];
             <li key={r.id} className="chain-row" style={pillarStyle(r.pillar)}>
               <div className="flex flex-wrap items-baseline justify-between gap-x-3">
                 <span className="flex min-w-0 flex-col">
-                  <button type="button" className="pend-title text-left" onClick={() => onOpen(r.id)}>
-                    {r.name}
-                  </button>
+                  <span className="flex items-center gap-1.5">
+                    <button type="button" className="pend-title text-left" onClick={() => onOpen(r.id)}>
+                      {r.name}
+                    </button>
+                    {onEdit && <EditPencil title={r.name} onClick={() => onEdit(r.id)} />}
+                  </span>
                   <span className="text-xs text-muted">{r.sub}</span>
                 </span>
                 {r.streak ? (

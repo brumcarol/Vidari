@@ -3,7 +3,7 @@ import type { TokenValues } from '../tokens/definitions'
 
 /**
  * Rascunho de aparência: alterações ainda não salvas, usadas na prévia.
- * Quando livePreview está ligado, o rascunho é aplicado à tela inteira.
+ * O rascunho aparece na tela inteira (o próprio app é a prévia) e só é gravado no Salvar.
  */
 interface DraftState {
   draft: TokenValues
@@ -15,15 +15,25 @@ interface DraftState {
   /** paleta própria sendo editada (as cores são ajustadas nas abas do editor) */
   editingPalette: { id: string; name: string } | null
   setEditingPalette: (p: { id: string; name: string } | null) => void
+  /** página escolhida em “Página por página” (null = aparência geral) */
+  draftPage: string | null
+  setDraftPage: (p: string | null) => void
+  /** “Ver nas páginas”: passeando pelo app com a prévia ainda ligada */
+  touring: boolean
+  setTouring: (on: boolean) => void
 }
 
 export const useAppearanceDraft = create<DraftState>((set) => ({
   draft: {},
-  livePreview: false,
+  livePreview: true,
   setToken: (key, value) => set((s) => ({ draft: { ...s.draft, [key]: value } })),
   setMany: (values) => set((s) => ({ draft: { ...s.draft, ...values } })),
-  reset: () => set({ draft: {}, livePreview: false, editingPalette: null }),
+  reset: () => set({ draft: {}, editingPalette: null, touring: false }),
   setLivePreview: (on) => set({ livePreview: on }),
   editingPalette: null,
   setEditingPalette: (p) => set({ editingPalette: p }),
+  draftPage: null,
+  setDraftPage: (p) => set({ draftPage: p }),
+  touring: false,
+  setTouring: (on) => set({ touring: on }),
 }))

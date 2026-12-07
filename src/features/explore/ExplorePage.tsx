@@ -23,9 +23,11 @@ import { VisitDialog } from './VisitDialog'
 import { placeTarget } from '../reviews/ReviewsHub'
 import { ReviewWriter, type WriterTarget } from '../watch/ReviewWriter'
 import { shortDate, visitLabel } from './visit'
-import { useOpenItem } from '../item/useOpenItem'
+import { useOpenItem, useEditItem } from '../item/useOpenItem'
 import { matchesItem } from '@/lib/search'
 import { SearchBox } from '../common/SearchBox'
+import { PeekPencil } from '../calendar/ItemPencil'
+import { NotionTable, textCol, type NCol } from '../common/NotionTable'
 
 type Show = 'quero' | 'planejado' | 'visitado' | 'todos'
 const IDS = ['cards', 'table', 'gallery', 'moodboard', 'list'] as const
@@ -38,6 +40,7 @@ type Row = { p: Place; s: PlaceState }
 
 /** Explorar: lugares que quero conhecer, os planejados (visita no Calendário) e os visitados. */
 export function ExplorePage() {
+  const editItem = useEditItem()
   const page = pageByKey('explorar')!
   const today = todayISO()
   const placesQ = useCollection('places')
@@ -125,7 +128,7 @@ export function ExplorePage() {
         </div>
 
         {!isOwn(view) ? (
-          <ForeignView key={view} id={view} data={viewData} today={today} options={views.optionsOf(view)} setOptions={(p) => views.setOptions(view, p)} items={shown.map((r) => placeItem(r.p, () => openItem('lugar', r.p.id)))} />
+          <ForeignView key={view} id={view} data={viewData} today={today} options={views.optionsOf(view)} setOptions={(p) => views.setOptions(view, p)} items={shown.map((r) => placeItem(r.p, () => openItem('lugar', r.p.id), () => editItem('lugar', r.p.id)))} />
         ) : placesQ.isLoading ? (
           <p className="m-0 text-sm text-muted">Carregando…</p>
         ) : shown.length === 0 ? (
@@ -248,6 +251,7 @@ function PlaceCard({ r, ...a }: { r: Row } & Actions) {
       <button type="button" className="place-photo" style={{ '--h': hueOf(p.kind ?? p.name) } as React.CSSProperties} onClick={() => a.onOpen(r)} aria-label={`Abrir ${p.name}`}>
         <Photo src={p.photo} alt="" fallback={<Compass className="h-8 w-8 opacity-70" aria-hidden />} />
       </button>
+      <PeekPencil tipo="lugar" id={p.id} title={p.name} className="pencil-over" />
       <div className="place-body">
         <button type="button" className="goal-card-title" onClick={() => a.onOpen(r)}>
           {p.name}
@@ -295,40 +299,31 @@ function PlaceCard({ r, ...a }: { r: Row } & Actions) {
 }
 
 function PlaceTable({ rows, onOpen }: { rows: Row[]; onOpen: (r: Row) => void }) {
-  return (
-    <section className="card min-w-0">
-      <div className="overflow-x-auto">
-        <table className="pend-table">
-          <thead>
-            <tr>
-              <th scope="col">Lugar</th>
-              <th scope="col">Tipo</th>
-              <th scope="col">Cidade</th>
-              <th scope="col">Status</th>
-              <th scope="col">Visita</th>
-              <th scope="col">Nota</th>
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map((r) => (
-              <tr key={r.p.id}>
-                <td>
-                  <button type="button" className="pend-title text-left" onClick={() => onOpen(r)}>
-                    {r.p.name}
-                  </button>
-                </td>
-                <td>{r.p.kind ?? '—'}</td>
-                <td>{r.p.city ?? '—'}</td>
-                <td>{PLACE_STATUS_LABELS[r.s.status]}</td>
-                <td>{r.s.status === 'visitado' ? (r.p.visitedOn ? shortDate(r.p.visitedOn) : '—') : r.s.visit ? visitLabel(r.s.visit) : '—'}</td>
-                <td>{r.p.rating ? <span aria-label={`nota ${r.p.rating} de 5`}>{stars(r.p.rating)}</span> : '—'}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-    </section>
-  )
+  const columns: NCol<Row>[] = [
+    textCol('name', 'Lugar', (r) => r.p.name, {
+      fixed: true,
+      group: undefined,
+      filter: undefined,
+      cell: (r) => (
+        <span className="flex items-center gap-1.5">
+          <button type="button" className="pend-title text-left" onClick={() => onOpen(r)}>
+            {r.p.name}
+          </button>
+          <PeekPencil tipo="lugar" id={r.p.id} title={r.p.name} />
+        </span>
+      ),
+    }),
+    textCol('kind', 'Tipo', (r) => r.p.kind),
+    textCol('city', 'Cidade', (r) => r.p.city),
+    textCol('status', 'Status', (r) => PLACE_STATUS_LABELS[r.s.status]),
+    textCol('visit', 'Visita', (r) => (r.s.status === 'visitado' ? (r.p.visitedOn ?? '') : r.s.visit ? visitLabel(r.s.visit) : ''), {
+      group: undefined,
+      filter: undefined,
+      cell: (r) => (r.s.status === 'visitado' ? (r.p.visitedOn ? shortDate(r.p.visitedOn) : '—') : r.s.visit ? visitLabel(r.s.visit) : '—'),
+    }),
+    textCol('rating', 'Nota', (r) => r.p.rating, { cell: (r) => (r.p.rating ? <span aria-label={`nota ${r.p.rating} de 5`}>{stars(r.p.rating)}</span> : '—') }),
+  ]
+  return <NotionTable label="Lugares" rows={rows} columns={columns} rowKey={(r) => r.p.id} searchText={(r) => [r.p.name, r.p.kind, r.p.city].filter(Boolean).join(' ')} countLabel={(n) => (n === 1 ? '1 lugar' : `${n} lugares`)} />
 }
 
 /** Galeria: a foto em destaque, o nome e o status embaixo. */
@@ -344,6 +339,7 @@ function PlaceGallery({ rows, onOpen }: { rows: Row[]; onOpen: (r: Row) => void 
             <span className="place-gallery-name">{r.p.name}</span>
             <span className="text-xs text-muted">{[r.p.city, PLACE_STATUS_LABELS[r.s.status]].filter(Boolean).join(' · ')}</span>
           </button>
+          <PeekPencil tipo="lugar" id={r.p.id} title={r.p.name} className="pencil-over" />
         </li>
       ))}
     </ul>
@@ -361,6 +357,7 @@ function PlaceMoodboard({ rows, onOpen }: { rows: Row[]; onOpen: (r: Row) => voi
             <Photo src={r.p.photo} alt="" fallback={<Compass className="h-8 w-8 opacity-70" aria-hidden />} />
             <span className="place-mood-name">{r.p.name}</span>
           </button>
+          <PeekPencil tipo="lugar" id={r.p.id} title={r.p.name} className="pencil-over" />
         </li>
       ))}
     </ul>
@@ -386,6 +383,7 @@ function PlaceList({ rows, ...a }: { rows: Row[] } & Actions) {
             <StatusTag r={r} />
           </span>
           <PlaceActions r={r} {...a} />
+          <PeekPencil tipo="lugar" id={r.p.id} title={r.p.name} />
         </li>
       ))}
     </ul>

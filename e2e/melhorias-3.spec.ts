@@ -10,7 +10,7 @@ async function withDemo(page: Page, path = '/') {
 test('cor do cômodo: escolhida no Catálogo, aparece no Calendário', async ({ page }) => {
   await withDemo(page, '/casa/catalogo')
   await page.getByRole('group', { name: 'Cômodos' }).getByRole('button', { name: /Cozinha \(exemplo\)/ }).click()
-  await page.getByRole('button', { name: 'Editar Cozinha (exemplo)' }).click()
+  await page.getByRole('button', { name: 'Editar Cozinha (exemplo)', exact: true }).click()
   const dialog = page.getByRole('dialog')
   await expect(dialog.getByRole('radio', { name: 'Cor Terracota' })).toHaveAttribute('aria-checked', 'true')
   await dialog.getByRole('radio', { name: 'Cor Azul' }).click()
@@ -24,8 +24,8 @@ test('wishlist da casa separada por cômodo, contadores no estilo novo', async (
   await withDemo(page, '/casa')
   await expect(page.getByRole('list', { name: 'Resumo da casa' })).toContainText('Feitas hoje')
   const group = page.getByRole('rowgroup', { name: 'Cozinha (exemplo)' })
-  await expect(group.getByRole('rowheader')).toContainText(/1 item/)
-  await expect(group.getByRole('button', { name: 'Organizador de gaveta (exemplo)' })).toBeVisible()
+  await expect(group.locator('.nt-count')).toHaveText('1')
+  await expect(group.getByRole('button', { name: 'Organizador de gaveta (exemplo)', exact: true })).toBeVisible()
 })
 
 test('sons: o botão abre, liga um som de ambiente e lembra a intensidade (sem músicas)', async ({ page }) => {

@@ -55,7 +55,7 @@ function PlayActions({ playRef, url, name, onEdit }: { playRef: PlayRef; url: st
           <ExternalLink /> {hostLabel(url)}
         </Button>
       )}
-      <Button size="sm" variant={canPlay ? 'ghost' : 'primary'} onClick={onEdit}>
+      <Button size="sm" variant={canPlay ? 'ghost' : 'primary'} onClick={onEdit} data-edit>
         <Pencil /> Editar
       </Button>
     </>

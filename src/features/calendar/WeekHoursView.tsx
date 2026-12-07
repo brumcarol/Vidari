@@ -9,6 +9,7 @@ import { cn } from '@/lib/cn'
 import { itemStyle, nowMinutes } from './shared'
 import { FolgaMark } from './Folga'
 import { useFolga } from './useFolga'
+import { ItemPencil } from './ItemPencil'
 
 const WD = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb']
 const rangeFmt = new Intl.DateTimeFormat(LOCALE.language, { day: 'numeric', month: 'short', timeZone: 'UTC' })
@@ -68,6 +69,7 @@ export function WeekHoursView({
         {it.title}
         {it.start && !compact && <small>{it.start}</small>}
       </button>
+      <ItemPencil item={it} date={iso} className="pencil-hover" />
     </div>
   )
 

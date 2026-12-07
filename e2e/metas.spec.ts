@@ -51,7 +51,7 @@ test('Metas e projetos: meta que conta sozinha, meta manual, projeto com etapas 
   const proj = page.getByRole('article', { name: 'Projeto: Planejar a viagem' })
   await expect(proj.getByText('0 de 0 etapas')).toBeVisible()
   // tocar no projeto abre a página dele; Editar abre a janela com as etapas
-  await proj.getByRole('button', { name: 'Planejar a viagem' }).click()
+  await proj.getByRole('button', { name: 'Planejar a viagem', exact: true }).click()
   await openFullPage(page)
   await expect(page.getByRole('heading', { level: 1, name: 'Planejar a viagem' })).toBeVisible()
   await page.getByRole('button', { name: 'Editar', exact: true }).click()
@@ -82,7 +82,7 @@ test('Metas e projetos: meta que conta sozinha, meta manual, projeto com etapas 
   // visualizações
   await expect(page.getByRole('region', { name: 'Estudos' })).toBeVisible()
   await page.getByRole('tab', { name: 'Linha do tempo' }).click()
-  await expect(page.getByRole('region', { name: 'Linha do tempo' }).getByRole('button', { name: 'Planejar a viagem' })).toBeVisible()
+  await expect(page.getByRole('region', { name: 'Linha do tempo' }).getByRole('button', { name: 'Planejar a viagem', exact: true })).toBeVisible()
   await page.getByRole('tab', { name: 'Tabela' }).click()
   await expect(page.getByRole('cell', { name: 'ligada a Hábitos' })).toBeVisible()
   await expect(page.getByRole('cell', { name: '1 de 2 etapas' })).toBeVisible()

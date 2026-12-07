@@ -19,6 +19,7 @@ import { useOpenItem } from '../item/useOpenItem'
 import { HouseCheckItem, roomColor } from './HouseItem'
 import { useHouse, type House } from './useHouse'
 import { matchesItem } from '@/lib/search'
+import { PeekPencil } from '../calendar/ItemPencil'
 
 const IDS = ['day', 'week', 'month', 'chain', 'list'] as const
 type RView = (typeof IDS)[number] | AnyView
@@ -287,6 +288,7 @@ function MonthHouse({ house, today, date, onDate, onOpen, onToggle, onOpenDay }:
                         <button type="button" className="month-item-title" onClick={() => onOpen(it.task)}>
                           {it.task.title}
                         </button>
+                        <PeekPencil tipo="casa" id={it.task.id} title={it.task.title} className="pencil-hover" />
                       </span>
                     ))}
                   </span>
@@ -314,6 +316,7 @@ function MonthHouse({ house, today, date, onDate, onOpen, onToggle, onOpenDay }:
                   {t.title}
                 </button>
                 <span className="ml-auto text-xs text-muted">{describeWhen(t)}</span>
+                <PeekPencil tipo="casa" id={t.id} title={t.title} />
               </li>
             ))}
           </ul>
@@ -356,6 +359,7 @@ function AddFromCatalog({ house, open, onOpenChange, onOpenTask }: { house: Hous
                 <button type="button" className="pend-title flex-1" onClick={() => onOpenTask(t)}>
                   {t.title}
                 </button>
+                <PeekPencil tipo="casa" id={t.id} title={t.title} />
                 <span className="text-xs text-muted">
                   {roomLabel(house.rooms.find((r) => r.id === t.roomId))} · {describeWhen(t)}
                 </span>

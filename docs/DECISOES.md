@@ -408,5 +408,11 @@ Escolhas dela em 06/12 nas prévias da Parte 1.
 - Dashboard: sem recolher (o campo `collapsed` antigo é ignorado); blocos com `scrollbar-width: none`.
 - Selects: `appearance: base-select` dentro de `@supports`, com `::picker(select)` e `option::checkmark`; onde não há suporte, o select nativo continua.
 
+## D94 — Lápis em todas as visões, Aparência A e Notion nas tabelas (07/12)
+- Lápis: `EditPencil` (comum), `ItemPencil`/`TaskPencil`/`PeekPencil` (abre a paginazinha com `edit: true`). No modo editar, o `PeekDialog` fica escondido (`is-peek-hidden`), clica sozinho no botão `[data-edit]` da página e fecha junto quando a janela de editar fecha; se nenhuma janela abrir em 250 ms (ex.: “só este dia ou todos?”), a paginazinha aparece. Rótulo padrão: `Editar: <nome>`. Classes: `.pencil-over` (em cima de capa/foto), `.pencil-hover` (grades apertadas; some no toque).
+- Aparência: `useAppearanceDraftState()` compara o rascunho com o salvo e grava sem perguntar (geral → `global`; Página por página → só aquela página, guardada em `draftPage`). `livePreview` sempre ligado; o editor desfaz o rascunho ao sair, a não ser em “Ver nas páginas” (`touring`), quando a `AppearanceTourBar` aparece no app. `SaveAppearanceDialog` e `AppearancePreview` saíram. Desenhos das escolhas em `ChoicePics.tsx`.
+- Tabelas: `NotionTable` + `textCol()` (classifica, agrupa e filtra pelo valor). A Planilha/Tabela geral (`SheetView`, `ItemsTable`) guarda as escolhas nas opções da visão (`nt`).
+- Barra das páginas: `page-toolbar` = abas das visualizações | olho + botões (`ml-auto`); filtros numa linha separada logo abaixo.
+
 ## Pedidos anotados para depois
 - Espiritualidade: a cor de cada fase já é escolhida no painel da Lua e usada na Roda lunar, na Contagem e na faixa do Dashboard; falta usar no mini calendário do Dashboard.

@@ -15,6 +15,7 @@ import { AREA_LABELS, describeRepeat, nextOccurrence, pendingGroups, taskDoneOn 
 import { addDaysISO, dateWithWeekday } from '@/lib/format'
 import type { ViewTypeId } from '@/views/types'
 import { DayView } from '../calendar/DayView'
+import { ItemPencil } from '../calendar/ItemPencil'
 import { ItemDialog, type ItemTarget } from '../calendar/ItemDialog'
 import { MonthView } from '../calendar/MonthView'
 import { WeekView } from '../calendar/WeekView'
@@ -27,6 +28,7 @@ import { BulletView, FocusView, MatrixView, PillarColumnsView } from '../pending
 import { AgendaView } from './Agenda'
 import { ItemChips } from '../common/EditChips'
 import { ItemBlocks } from '../common/ItemBlocks'
+import { NotionTable, type NCol, type NotionSettings } from '../common/NotionTable'
 import { CoverCardsView, CoversView, DonutView, FeedView, FormView, GBlocks, GroupLanes, ITEM_VIEW_IDS, PostersGrid, PosterFullView, RichCards, SheetView, type GItem } from './ItemViews'
 import { ChainView, type ChainRow } from './Chain'
 import { CountdownView, type CountdownCandidate } from './Countdown'
@@ -97,6 +99,9 @@ export function ForeignView({
   const countOn = useCallback((iso: string) => itemsOn(iso).filter((i) => i.kind !== 'routine' && i.kind !== 'habit').length, [itemsOn])
   const doneOn = useCallback((iso: string) => itemsOn(iso).filter((i) => i.done).length, [itemsOn])
   const openItem = (i: CalendarItem, iso: string) => (i.kind === 'task' && onOpenTask ? onOpenTask(i.id) : setTarget({ kind: i.kind, id: i.id, date: iso }))
+  /** tocar abre a paginazinha; o lápis abre o editar (a Caixa de entrada tem o jeito dela de abrir) */
+  const peekTask = (t: Task) => (onOpenTask ? onOpenTask(t.id) : setTarget({ kind: 'task', id: t.id, date: t.dueDate ?? today }))
+  const editTask = (t: Task) => (onOpenTask ? onOpenTask(t.id) : setEditing(t))
   // só tarefas: as visualizações de tarefas funcionam por inteiro
   const taskOnly = data.tasks.length > 0 && !data.events.length && !data.routine.length && !data.habits.length
   const hasTasks = data.tasks.length > 0
@@ -107,7 +112,7 @@ export function ForeignView({
     logs: data.taskLogs,
     today,
     onToggle: toggleTaskOn,
-    onOpen: (t) => (onOpenTask ? onOpenTask(t.id) : setEditing(t)),
+    onOpen: peekTask,
     onPatch: (t, patch) => updateTask.mutate({ id: t.id, patch }),
     onNew: (d) => setDraft({ ...d, area: d.area && d.area !== 'inbox' ? d.area : undefined }),
     options,
@@ -188,7 +193,8 @@ export function ForeignView({
         note: t.notes ?? null,
         done: taskDoneOn(t, d ?? today, data.taskLogs),
         onToggle: (v) => toggleTaskOn(t, d ?? today, v),
-        onOpen: () => (onOpenTask ? onOpenTask(t.id) : setEditing(t)),
+        onOpen: () => peekTask(t),
+        onEdit: () => editTask(t),
       })
     }
     for (const e of data.events) {
@@ -206,6 +212,7 @@ export function ForeignView({
         ],
         when: fmtWhen(d ?? e.date, e.allDay ? null : e.startTime),
         onOpen: () => setTarget({ kind: 'event', id: e.id, date: d ?? e.date }),
+        onEdit: () => setTarget({ kind: 'event', id: e.id, date: d ?? e.date, edit: true }),
       })
     }
     for (const h of data.habits.filter((x) => !x.archived)) {
@@ -225,6 +232,7 @@ export function ForeignView({
             }
           : undefined,
         onOpen: () => setTarget({ kind: 'habit', id: h.id, date: today }),
+        onEdit: () => setTarget({ kind: 'habit', id: h.id, date: today, edit: true }),
       })
     }
     for (const b of data.routine) {
@@ -239,10 +247,11 @@ export function ForeignView({
         done: it?.done,
         onToggle: it?.checkable ? (v) => toggle(it, today, v) : undefined,
         onOpen: () => setTarget({ kind: 'routine', id: b.id, date: today }),
+        onEdit: () => setTarget({ kind: 'routine', id: b.id, date: today, edit: true }),
       })
     }
     return out
-  }, [data, today, taskOnly, itemsOn, toggle, toggleTaskOn, onOpenTask])
+  }, [data, today, taskOnly, itemsOn, toggle, toggleTaskOn, onOpenTask]) // eslint-disable-line react-hooks/exhaustive-deps
   const gItems = items ?? derived
   const emptyText = items ? 'Nada aqui ainda.' : 'Nada nesta página ainda.'
   const createTask = (v: { title: string; date: string | null; pillar: PillarKey | null }) =>
@@ -253,7 +262,7 @@ export function ForeignView({
     switch (id) {
       case 'sheet':
       case 'table':
-        return <SheetView items={gItems} empty={emptyText} />
+        return <SheetView items={gItems} empty={emptyText} stored={options.nt as NotionSettings | undefined} onStore={(nt) => setOptions({ nt })} />
       case 'covercards':
         return <CoverCardsView items={gItems} empty={emptyText} />
       case 'posters':
@@ -341,6 +350,7 @@ export function ForeignView({
           onShowMoon={(v) => setOptions({ moon: v })}
           today={today}
           onOpen={(c) => setTarget({ kind: c.key.startsWith('e:') ? 'event' : 'task', id: c.key.slice(2), date: c.date })}
+          onEdit={(c) => setTarget({ kind: c.key.startsWith('e:') ? 'event' : 'task', id: c.key.slice(2), date: c.date, edit: true })}
         />
       </Card>
     )
@@ -354,6 +364,7 @@ export function ForeignView({
           if (it) toggle(it, iso, v)
         }}
         onOpen={(key) => setTarget({ kind: key[0] === 'h' ? 'habit' : key[0] === 'r' ? 'routine' : 'task', id: key.slice(2), date: today })}
+        onEdit={(key) => setTarget({ kind: key[0] === 'h' ? 'habit' : key[0] === 'r' ? 'routine' : 'task', id: key.slice(2), date: today, edit: true })}
       />
     ) : (
       fallback('A corrente acompanha o que se repete (hábitos, rotina e tarefas repetidas), e esta página não tem nada assim.')
@@ -365,7 +376,7 @@ export function ForeignView({
         <p className="mb-0 mt-2 text-xs text-muted">Cada anel é um pilar: quanto do que estava marcado para esta semana já foi feito.</p>
       </Card>
     )
-  else if (id === 'table') body = <ItemsTable data={data} itemsOn={itemsOn} today={today} onToggle={toggle} onOpen={openItem} />
+  else if (id === 'table') body = <ItemsTable data={data} itemsOn={itemsOn} today={today} onToggle={toggle} onOpen={openItem} stored={options.nt as NotionSettings | undefined} onStore={(nt) => setOptions({ nt })} />
   else if (id === 'blocks')
     body = (
       <Card>
@@ -384,6 +395,7 @@ export function ForeignView({
               checkable: item.checkable,
               onToggle: (v: boolean) => toggle(item, iso, v),
               onOpen: () => openItem(item, iso),
+              onEdit: () => setTarget({ kind: item.kind, id: item.id, date: iso, edit: true }),
             }))}
         />
       </Card>
@@ -419,45 +431,64 @@ function upcoming(itemsOn: (iso: string) => CalendarItem[], today: string) {
 const KIND = { event: 'Compromisso', task: 'Tarefa', routine: 'Rotina', habit: 'Hábito' } as const
 const dayLabel = (iso: string, today: string) => (iso === today ? 'Hoje' : iso === addDaysISO(today, 1) ? 'Amanhã' : capitalize(longDayFmt.format(noon(iso))))
 
-function ItemsTable({ data, itemsOn, today, onToggle, onOpen }: { data: CalendarData; itemsOn: (iso: string) => CalendarItem[]; today: string; onToggle: (i: CalendarItem, iso: string, v: boolean) => void; onOpen: (i: CalendarItem, iso: string) => void }) {
+function ItemsTable({ data, itemsOn, today, onToggle, onOpen, stored, onStore }: { data: CalendarData; itemsOn: (iso: string) => CalendarItem[]; today: string; onToggle: (i: CalendarItem, iso: string, v: boolean) => void; onOpen: (i: CalendarItem, iso: string) => void; stored?: NotionSettings; onStore?: (s: NotionSettings) => void }) {
   const rows = upcoming(itemsOn, today).slice(0, 200)
+  if (!rows.length) return <p className="m-0 text-sm text-muted">Nada com data nos próximos 30 dias.</p>
+  type Row = (typeof rows)[number]
+  const columns: NCol<Row>[] = [
+    {
+      key: 'name',
+      label: 'Item',
+      fixed: true,
+      sort: (r) => r.item.title.toLocaleLowerCase('pt-BR'),
+      cell: ({ iso, item }) => (
+        <>
+          <span className="name-block">
+            <button type="button" className="pend-title" onClick={() => onOpen(item, iso)}>
+              {item.title}
+            </button>
+            <ItemPencil item={item} date={iso} className="ml-auto" />
+          </span>
+          <ItemChips kind={item.kind} id={item.id} data={data} />
+        </>
+      ),
+    },
+    {
+      key: 'when',
+      label: 'Quando',
+      sort: (r) => `${r.iso} ${r.item.start ?? '99'}`,
+      group: (r) => ({ key: r.iso, label: dayLabel(r.iso, today), order: Number(r.iso.replaceAll('-', '')) }),
+      cell: (r) => (
+        <span className="whitespace-nowrap">
+          {dayLabel(r.iso, today)}
+          {r.item.start ? ` · ${r.item.start}` : ''}
+        </span>
+      ),
+    },
+    { key: 'kind', label: 'Tipo', sort: (r) => KIND[r.item.kind], group: (r) => ({ key: r.item.kind, label: KIND[r.item.kind] }), filter: (r) => ({ key: r.item.kind, label: KIND[r.item.kind] }), cell: (r) => KIND[r.item.kind] },
+    {
+      key: 'pillar',
+      label: 'Pilar',
+      sort: (r) => (r.item.pillar ? PILLARS[r.item.pillar].name : 'zz'),
+      group: (r) => ({ key: r.item.pillar ?? '—', label: r.item.pillar ? PILLARS[r.item.pillar].name : 'Sem pilar' }),
+      filter: (r) => ({ key: r.item.pillar ?? '—', label: r.item.pillar ? PILLARS[r.item.pillar].name : 'Sem pilar' }),
+      cell: (r) => (r.item.pillar ? PILLARS[r.item.pillar].name : '—'),
+    },
+  ]
   return (
-    <Card>
-      <div className="overflow-x-auto">
-        <table className="pend-table">
-          <thead>
-            <tr>
-              <th scope="col">Item</th>
-              <th scope="col">Quando</th>
-              <th scope="col">Tipo</th>
-              <th scope="col">Pilar</th>
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map(({ iso, item }) => (
-              <tr key={`${iso}-${item.key}`} style={itemStyle(item)}>
-                <td>
-                  <span className="name-block">
-                    {item.checkable && <Checkbox checked={item.done} onChange={(v) => onToggle(item, iso, v)} label={`Concluir: ${item.title}`} />}
-                    <button type="button" className="pend-title" onClick={() => onOpen(item, iso)}>
-                      {item.title}
-                    </button>
-                  </span>
-                  <ItemChips kind={item.kind} id={item.id} data={data} />
-                </td>
-                <td className="whitespace-nowrap">
-                  {dayLabel(iso, today)}
-                  {item.start ? ` · ${item.start}` : ''}
-                </td>
-                <td>{KIND[item.kind]}</td>
-                <td>{item.pillar ? PILLARS[item.pillar].name : '—'}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-      {!rows.length && <p className="m-0 text-sm text-muted">Nada com data nos próximos 30 dias.</p>}
-    </Card>
+    <NotionTable
+      label="Tabela"
+      rows={rows}
+      columns={columns}
+      rowKey={(r) => `${r.iso}-${r.item.key}`}
+      rowStyle={(r) => itemStyle(r.item)}
+      rowClass={(r) => r.item.done && 'is-done'}
+      lead={(r) => (r.item.checkable ? <Checkbox checked={r.item.done} onChange={(v) => onToggle(r.item, r.iso, v)} label={`Concluir: ${r.item.title}`} /> : null)}
+      searchText={(r) => `${r.item.title} ${KIND[r.item.kind]} ${r.item.pillar ? PILLARS[r.item.pillar].name : ''}`}
+      countLabel={(n) => (n === 1 ? '1 item' : `${n} itens`)}
+      stored={stored}
+      onStore={onStore}
+    />
   )
 }
 
@@ -478,6 +509,7 @@ function ItemsCards({ data, itemsOn, today, onToggle, onOpen }: { data: Calendar
               <button type="button" className="rich-card-title" onClick={() => onOpen(item, iso)}>
                 {item.title}
               </button>
+              <ItemPencil item={item} date={iso} className="ml-auto" />
             </span>
           </div>
           <div className="rich-card-body">

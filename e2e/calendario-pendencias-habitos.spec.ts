@@ -81,6 +81,6 @@ test('hábitos: diária, semanal, mensal, evolução e hábito semanal novo', as
   await dlg.getByLabel('Vezes por semana').fill('3')
   await dlg.getByRole('button', { name: 'Criar hábito' }).click()
   await page.getByRole('tab', { name: 'Diária' }).click()
-  await expect(page.getByRole('button', { name: 'Caminhar (teste)' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Caminhar (teste)', exact: true })).toBeVisible()
   await expect(page.getByText(/3 vezes por semana/).first()).toBeVisible()
 })

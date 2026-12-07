@@ -72,7 +72,7 @@ export function TitlePage({ title, onBack, onFranchise }: { title: Title; onBack
         actions={
           <>
             <FavStar on={!!title.favorite} label={title.title} onChange={(favorite) => patch({ favorite })} />
-            <Button size="sm" onClick={() => setEditing(true)}>
+            <Button size="sm" onClick={() => setEditing(true)} data-edit>
               <Pencil /> Editar
             </Button>
             {franchise && (

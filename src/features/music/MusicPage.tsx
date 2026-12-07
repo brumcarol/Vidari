@@ -18,6 +18,7 @@ import { useAlbums, useMusicLinks, useTracks } from './useMusicData'
 import { useOpenItem } from '../item/useOpenItem'
 import type { AlbumReview } from '../item/MusicItemPages'
 import { matchesItem } from '@/lib/search'
+import { PeekPencil } from '../calendar/ItemPencil'
 
 export const MUSIC_TABS = [
   { key: 'musicas', label: 'Músicas' },
@@ -105,6 +106,7 @@ function AlbumReviewsTab() {
           {r.phrase ? <span className="album-review-phrase">“{r.phrase}”</span> : !r.written && <span className="album-sub">Toque para escrever</span>}
         </span>
       </button>
+      <PeekPencil tipo="album" id={r.album.id} title={r.album.title} className="pencil-over" />
     </li>
   )
   if (!all.length)
@@ -234,6 +236,7 @@ function TrackList({ tracks, onOpen }: { tracks: MusicTrack[]; onOpen: (t: Music
             <button type="button" className="icon-btn icon-btn-sm" aria-pressed={t.favorite} aria-label={t.favorite ? `Tirar ${t.title} das favoritas` : `Favoritar ${t.title}`} onClick={() => update.mutate({ id: t.id, patch: { favorite: !t.favorite } })}>
               <Star className={cn('h-4 w-4', t.favorite && 'fill-current text-brand')} />
             </button>
+            <PeekPencil tipo="musica" id={t.id} title={t.title} />
           </li>
         )
       })}
@@ -385,6 +388,7 @@ function AlbumsTab({ openId, onClear }: { openId?: string; onClear: () => void }
                   </span>
                   <span className="album-sub">{[a.artist, a.year, n ? `${n} ${n === 1 ? 'música' : 'músicas'}` : null].filter(Boolean).join(' · ')}</span>
                 </button>
+                <PeekPencil tipo="album" id={a.id} title={a.title} className="pencil-over" />
               </li>
             )
           })}
@@ -454,6 +458,7 @@ function PlaylistsTab({ openId, onClear }: { openId?: string; onClear: () => voi
                       {playing === ref ? <Pause className="h-4 w-4" /> : <Play className="h-4 w-4" />}
                     </button>
                   )}
+                  <PeekPencil tipo="playlist" id={l.id} title={l.name} />
                 </li>
               )
             })}

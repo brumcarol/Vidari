@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import * as RD from '@radix-ui/react-dialog'
 import { useNavigate, useRouterState } from '@tanstack/react-router'
 import { ArrowRight, X } from 'lucide-react'
@@ -36,6 +36,44 @@ export function PeekDialog() {
     const from = task.dueDate && task.dueDate > todayISO() ? task.dueDate : todayISO()
     updateTask.mutate({ id: task.id, patch: { dueDate: addDaysISO(from, 1) } })
   }
+  const sheet = useRef<HTMLDivElement | null>(null)
+  const [hidden, setHidden] = useState(false)
+  // veio do lápis: toca no “Editar” da coisa e esconde a paginazinha enquanto a janela de editar está aberta;
+  // quando ela fecha, a paginazinha fecha junto. Se “Editar” pergunta algo ali mesmo (ex.: só este dia ou todos?), a paginazinha aparece.
+  const editKey = target?.edit ? `${target.tipo}:${target.id}:${target.data ?? ''}` : null
+  useEffect(() => {
+    if (!editKey) return setHidden(false)
+    setHidden(true)
+    let opened = false
+    let tries = 0
+    const count = () => Array.from(document.querySelectorAll('[role="dialog"]')).filter((d) => !d.classList.contains('peek-sheet')).length
+    const base = count()
+    const others = () => count() - base
+    const obs = new MutationObserver(() => {
+      if (others() > 0) opened = true
+      else if (opened) close()
+    })
+    obs.observe(document.body, { childList: true, subtree: true })
+    const tick = window.setInterval(() => {
+      tries++
+      const btn = sheet.current?.querySelector<HTMLButtonElement>('[data-edit]')
+      if (btn && !opened) {
+        btn.click()
+        window.clearInterval(tick)
+        window.setTimeout(() => {
+          if (others() > 0) opened = true
+          else setHidden(false)
+        }, 250)
+      } else if (tries > 40) {
+        window.clearInterval(tick)
+        setHidden(false)
+      }
+    }, 50)
+    return () => {
+      obs.disconnect()
+      window.clearInterval(tick)
+    }
+  }, [editKey, close])
   const openFull = (t: PeekTarget) => {
     close()
     if (t.tipo === 'titulo') {
@@ -48,8 +86,8 @@ export function PeekDialog() {
   return (
     <RD.Root open={!!target} onOpenChange={(o) => !o && close()}>
       <RD.Portal>
-        <RD.Overlay className="dialog-overlay" />
-        <RD.Content className="peek-sheet" aria-describedby={undefined}>
+        <RD.Overlay className={hidden ? 'dialog-overlay is-peek-hidden' : 'dialog-overlay'} />
+        <RD.Content ref={sheet} className={hidden ? 'peek-sheet is-peek-hidden' : 'peek-sheet'} aria-describedby={undefined}>
           <RD.Title className="sr-only">Paginazinha</RD.Title>
           <RD.Close className="peek-close" aria-label="Fechar">
             <X />

@@ -9,6 +9,7 @@ import { MoonMark, itemStyle } from '../calendar/shared'
 import { Nav } from '../habits/views'
 import { rangeLabel } from './shared'
 import { ItemChips, type ItemLists } from '../common/EditChips'
+import { ItemPencil } from '../calendar/ItemPencil'
 
 const DAYS = 30
 
@@ -91,6 +92,7 @@ export function AgendaView({
                       <span className="text-[0.6875rem] text-muted">{it.origin}</span>
                       {data && <ItemChips kind={it.kind} id={it.id} data={data} />}
                     </span>
+                    <ItemPencil item={it} date={iso} className="ml-auto" />
                   </li>
                 ))}
               </ul>

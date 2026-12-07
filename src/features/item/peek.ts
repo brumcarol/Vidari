@@ -4,7 +4,8 @@ import type { ItemKind } from './ItemRoute'
 
 /** O que a paginazinha pode mostrar: as coisas de /ver/<tipo>/<id> e filmes/séries, livros e hobbies. */
 export type PeekKind = ItemKind | 'titulo' | 'livro' | 'hobby'
-export type PeekTarget = { tipo: PeekKind; id: string; data?: string; aba?: string }
+/** `edit`: veio do lápis; abre direto a janela de editar (a paginazinha fica por trás, escondida). */
+export type PeekTarget = { tipo: PeekKind; id: string; data?: string; aba?: string; edit?: boolean }
 
 /** A paginazinha: tocar em qualquer coisa abre ela primeiro; dentro, “Abrir página ›” leva para a página grande. */
 export const usePeek = create<{ target: PeekTarget | null; open: (t: PeekTarget) => void; close: () => void }>((set) => ({

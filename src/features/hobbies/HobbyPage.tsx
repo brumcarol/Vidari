@@ -57,7 +57,7 @@ export function HobbyPage({ hobby, onBack }: { hobby: Hobby; onBack: () => void 
           ...(month ? [{ k: 'Este mês', v: fmtMinutes(month) }] : []),
         ]}
         actions={
-          <Button size="sm" onClick={() => setEditing(true)}>
+          <Button size="sm" onClick={() => setEditing(true)} data-edit>
             <Pencil /> Editar
           </Button>
         }

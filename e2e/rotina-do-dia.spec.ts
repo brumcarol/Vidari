@@ -19,7 +19,7 @@ test('rotina do dia: progresso, “agora” e mudar o que não tem horário de p
   // “Lavar a louça” (da Casa, à noite) sobe com a seta ↑ no ⋮⋮, passando também pelas que têm horário, até a tarde
   const noite = page.getByRole('region', { name: 'Noite' })
   await expect(noite.getByText('Lavar a louça (exemplo)')).toBeVisible()
-  const louca = page.getByRole('button', { name: 'Mudar a ordem ou o período: Lavar a louça (exemplo)' })
+  const louca = page.getByRole('button', { name: 'Mudar a ordem ou o período: Lavar a louça (exemplo)', exact: true })
   for (let i = 0; i < 8 && !(await page.getByRole('region', { name: 'Tarde' }).getByText('Lavar a louça (exemplo)').count()); i++) await louca.press('ArrowUp')
   await expect(page.getByRole('region', { name: 'Tarde' }).getByText('Lavar a louça (exemplo)')).toBeVisible()
   await expect(noite.getByText('Lavar a louça (exemplo)')).toHaveCount(0)

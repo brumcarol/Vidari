@@ -3,7 +3,9 @@ import { Checkbox } from '@/design-system/components'
 import { PILLAR_KEYS, PILLARS, pillarVar, type PillarKey } from '@/domain/pillars'
 import { cn } from '@/lib/cn'
 import { Photo } from '../explore/PhotoField'
+import { EditPencil } from '../common/EditPencil'
 import { ItemBlocks } from '../common/ItemBlocks'
+import { NotionTable, type NCol, type NotionSettings } from '../common/NotionTable'
 
 /**
  * Uma coisa de qualquer página (tarefa, compromisso, filme, livro, hobby, lugar…) do jeito
@@ -28,6 +30,8 @@ export interface GItem {
   done?: boolean
   onToggle?: (done: boolean) => void
   onOpen: () => void
+  /** o lápis: abre direto a janela de editar */
+  onEdit?: () => void
 }
 
 export const ITEM_VIEW_IDS = ['sheet', 'covercards', 'posters', 'posterfull', 'covers', 'feed', 'donut', 'form'] as const
@@ -35,6 +39,11 @@ export const ITEM_VIEW_IDS = ['sheet', 'covercards', 'posters', 'posterfull', 'c
 const groupOf = (i: GItem) => i.group ?? (i.pillar ? { key: i.pillar, label: PILLARS[i.pillar].name, color: pillarVar(i.pillar) } : { key: 'none', label: 'Sem pilar', color: 'var(--v-no-pillar)' })
 const style = (i: GItem) => ({ '--c': i.color, '--p': i.color }) as React.CSSProperties
 const Empty = ({ text }: { text: string }) => <p className="m-0 py-6 text-center text-sm text-muted">{text}</p>
+
+function Pen({ i, over }: { i: GItem; over?: boolean }) {
+  if (!i.onEdit) return null
+  return <EditPencil title={i.title} onClick={i.onEdit} className={over ? 'pencil-over' : 'ml-auto'} />
+}
 
 function Check({ i, light }: { i: GItem; light?: boolean }) {
   if (!i.onToggle) return null
@@ -46,45 +55,70 @@ function Check({ i, light }: { i: GItem; light?: boolean }) {
 }
 
 /** Planilha (a tabela de Filmes): cada linha clarinha na cor da coisa, com o nome e o status na cor. */
-export function SheetView({ items, empty }: { items: GItem[]; empty: string }) {
+export function SheetView({ items, empty, stored, onStore }: { items: GItem[]; empty: string; stored?: NotionSettings; onStore?: (s: NotionSettings) => void }) {
   if (!items.length) return <Empty text={empty} />
   const labels: string[] = []
   for (const i of items) for (const f of i.facts) if (!labels.includes(f.label) && labels.length < 5) labels.push(f.label)
-  const hasStatus = items.some((i) => i.status)
+  const fact = (i: GItem, l: string) => i.facts.find((f) => f.label === l)?.value ?? ''
+  const columns: NCol<GItem>[] = [
+    {
+      key: 'name',
+      label: 'Nome',
+      fixed: true,
+      sort: (i) => i.title.toLocaleLowerCase('pt-BR'),
+      cell: (i) => (
+        <span className="flex items-center gap-2">
+          <button type="button" className="sheet-name" onClick={i.onOpen}>
+            {i.title}
+          </button>
+          <Pen i={i} />
+        </span>
+      ),
+    },
+    ...labels.map(
+      (l): NCol<GItem> => ({
+        key: `f:${l}`,
+        label: l,
+        sort: (i) => fact(i, l).toLocaleLowerCase('pt-BR'),
+        group: (i) => ({ key: fact(i, l) || '—', label: fact(i, l) || 'Sem ' + l.toLowerCase() }),
+        filter: (i) => ({ key: fact(i, l) || '—', label: fact(i, l) || '—' }),
+        cell: (i) => fact(i, l) || '—',
+      }),
+    ),
+  ]
+  if (items.some((i) => i.status))
+    columns.push({
+      key: 'status',
+      label: 'Status',
+      sort: (i) => i.status?.label ?? '',
+      group: (i) => ({ key: i.status?.label ?? '—', label: i.status?.label ?? 'Sem status' }),
+      filter: (i) => ({ key: i.status?.label ?? '—', label: i.status?.label ?? '—' }),
+      cell: (i) => i.status && <span className="sheet-status" style={i.status.color ? ({ '--c': i.status.color } as React.CSSProperties) : undefined}>{i.status.label}</span>,
+    })
+  if (items.some((i) => i.group))
+    columns.push({
+      key: 'group',
+      label: 'Grupo',
+      hiddenByDefault: true,
+      sort: (i) => i.group?.label ?? '',
+      group: (i) => ({ key: i.group?.key ?? '—', label: i.group?.label ?? 'Sem grupo' }),
+      filter: (i) => ({ key: i.group?.key ?? '—', label: i.group?.label ?? '—' }),
+      cell: (i) => i.group?.label ?? '—',
+    })
   return (
-    <div className="overflow-x-auto">
-      <table className="sheet">
-        <thead>
-          <tr>
-            <th scope="col">Nome</th>
-            {labels.map((l) => (
-              <th key={l} scope="col">
-                {l}
-              </th>
-            ))}
-            {hasStatus && <th scope="col">Status</th>}
-          </tr>
-        </thead>
-        <tbody>
-          {items.map((i) => (
-            <tr key={i.key} style={style(i)} className={cn(i.done && 'is-done')}>
-              <td>
-                <span className="flex items-center gap-2">
-                  <Check i={i} />
-                  <button type="button" className="sheet-name" onClick={i.onOpen}>
-                    {i.title}
-                  </button>
-                </span>
-              </td>
-              {labels.map((l) => (
-                <td key={l}>{i.facts.find((f) => f.label === l)?.value ?? '—'}</td>
-              ))}
-              {hasStatus && <td>{i.status && <span className="sheet-status" style={i.status.color ? ({ '--c': i.status.color } as React.CSSProperties) : undefined}>{i.status.label}</span>}</td>}
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
+    <NotionTable
+      label="Planilha"
+      rows={items}
+      columns={columns}
+      rowKey={(i) => i.key}
+      rowStyle={style}
+      rowClass={(i) => i.done && 'is-done'}
+      lead={items.some((i) => i.onToggle) ? (i) => <Check i={i} /> : undefined}
+      searchText={(i) => [i.title, ...i.facts.map((f) => f.value), i.status?.label, i.note].filter(Boolean).join(' ')}
+      countLabel={(n) => (n === 1 ? '1 item' : `${n} itens`)}
+      stored={stored}
+      onStore={onStore}
+    />
   )
 }
 
@@ -98,6 +132,7 @@ export function CoverCardsView({ items, empty }: { items: GItem[]; empty: string
           <button type="button" className="cover-card-img" onClick={i.onOpen} aria-label={`Abrir ${i.title}`}>
             <Photo src={i.image} alt="" />
           </button>
+          <Pen i={i} over />
           {i.onToggle && (
             <span className="cover-card-check">
               <Check i={i} light />
@@ -131,6 +166,7 @@ export function PostersGrid({ items, empty }: { items: GItem[]; empty: string })
           <button type="button" className="g-poster" onClick={i.onOpen} aria-label={`Abrir ${i.title}`}>
             <Photo src={i.image} alt="" fallback={<span className="g-poster-name" aria-hidden="true">{i.title}</span>} />
           </button>
+          <Pen i={i} over />
           <span className="flex items-start gap-1.5">
             <Check i={i} />
             <span className="text-xs font-semibold">{i.title}</span>
@@ -157,6 +193,7 @@ export function PosterFullView({ items, empty }: { items: GItem[]; empty: string
               <button type="button" className="goal-card-title" onClick={i.onOpen}>
                 {i.title}
               </button>
+              <Pen i={i} />
             </span>
             <span className="text-xs text-muted">{i.facts.map((f) => f.value).join(' · ') || i.when}</span>
             {i.status && (
@@ -181,6 +218,7 @@ export function CoversView({ items, empty }: { items: GItem[]; empty: string }) 
           <button type="button" className="g-poster" onClick={i.onOpen} aria-label={`Abrir ${i.title}`} title={i.title}>
             <Photo src={i.image} alt="" fallback={<span className="g-poster-name" aria-hidden="true">{i.title}</span>} />
           </button>
+          <Pen i={i} over />
         </li>
       ))}
     </ul>
@@ -200,6 +238,7 @@ export function FeedView({ items, empty }: { items: GItem[]; empty: string }) {
               {i.title}
             </button>
             {i.when && <small className="ml-auto whitespace-nowrap">{i.when}</small>}
+            {i.onEdit && <EditPencil title={i.title} onClick={i.onEdit} className={i.when ? '' : 'ml-auto'} />}
           </span>
           <span className="g-feed-sub">{[groupOf(i).label, i.status?.label, ...i.facts.slice(0, 2).map((f) => f.value)].filter(Boolean).join(' · ')}</span>
           {i.note && <span className="g-feed-note">{i.note}</span>}
@@ -350,6 +389,7 @@ export function GroupLanes({ items, by, empty }: { items: GItem[]; by: 'status' 
                 <button type="button" className="pend-title flex-1" onClick={i.onOpen}>
                   {i.title}
                 </button>
+                <Pen i={i} />
               </div>
               {i.facts.length > 0 && <span className="text-xs text-muted">{i.facts.map((f) => f.value).join(' · ')}</span>}
             </article>
@@ -377,6 +417,7 @@ export function RichCards({ items, empty }: { items: GItem[]; empty: string }) {
               <button type="button" className="rich-card-title" onClick={i.onOpen}>
                 {i.title}
               </button>
+              <Pen i={i} />
             </span>
           </div>
           <div className="rich-card-body">
@@ -400,7 +441,7 @@ export function GBlocks({ items, empty }: { items: GItem[]; empty: string }) {
     <ItemBlocks
       label="Em blocos"
       empty={empty}
-      items={items.map((i) => ({ key: i.key, title: i.title, pillar: i.pillar ?? null, color: i.color, sub: i.when ?? i.facts[0]?.value ?? null, done: !!i.done, checkable: !!i.onToggle, onToggle: i.onToggle, onOpen: i.onOpen }))}
+      items={items.map((i) => ({ key: i.key, title: i.title, pillar: i.pillar ?? null, color: i.color, sub: i.when ?? i.facts[0]?.value ?? null, done: !!i.done, checkable: !!i.onToggle, onToggle: i.onToggle, onOpen: i.onOpen, onEdit: i.onEdit }))}
     />
   )
 }

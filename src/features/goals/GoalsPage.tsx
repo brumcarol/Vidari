@@ -8,7 +8,7 @@ import { useCalendarData } from '@/domain/calendar-hooks'
 import type { Goal, Project } from '@/domain/entities'
 import { describeMeasure, goalPace, goalProgress, isActive, measureOf, projectProgress, sourceLabel, type GoalProgress } from '@/domain/goals'
 import { PILLAR_KEYS, PILLARS, pillarVar, type PillarKey } from '@/domain/pillars'
-import { effectiveStatus } from '@/domain/statuses'
+import { STATUSES, effectiveStatus } from '@/domain/statuses'
 import { dayMonth, todayISO } from '@/lib/format'
 import { PageHeader } from '../common/PageHeader'
 import { StatStrip } from '../common/StatStrip'
@@ -20,6 +20,8 @@ import { ProjectDialog } from './ProjectDialog'
 import { useGoals } from './useGoals'
 import { GoalFlags, NextCheckpoint } from './GoalFlags'
 import { usePeek } from '../item/peek'
+import { PeekPencil } from '../calendar/ItemPencil'
+import { NotionTable, textCol, type NCol } from '../common/NotionTable'
 
 const IDS = ['pillars', 'cards', 'timeline', 'table'] as const
 type GView = (typeof IDS)[number] | AnyView
@@ -218,9 +220,12 @@ function EntryCard({ e, src, today, onOpen }: { e: Entry; src: ListProps['src'];
         {e.kind === 'meta' ? 'Meta' : 'Projeto'}
         {pillar ? ` · ${PILLARS[pillar].name}` : ''}
       </span>
-      <button type="button" className="goal-card-title" onClick={onOpen}>
-        {titleOf(e)}
-      </button>
+      <span className="flex items-start gap-1.5">
+        <button type="button" className="goal-card-title flex-1 text-left" onClick={onOpen}>
+          {titleOf(e)}
+        </button>
+        <PeekPencil tipo={e.kind} id={e.kind === 'meta' ? e.goal.id : e.project.id} title={titleOf(e)} />
+      </span>
       <div className="goal-track">
         <div className="goal-bar" role="progressbar" aria-label={`Progresso de ${titleOf(e)}`} aria-valuenow={pctOf(e)} aria-valuemin={0} aria-valuemax={100}>
           <i style={{ width: `${pctOf(e)}%` }} />
@@ -278,9 +283,12 @@ function Timeline({ entries, today, onOpen }: Omit<ListProps, 'src'>) {
       <span className="goal-tl-date">{dueOf(e) ? dayMonth(dueOf(e)!) + (dueOf(e)!.slice(0, 4) !== today.slice(0, 4) ? `/${dueOf(e)!.slice(2, 4)}` : '') : '—'}</span>
       <span className="goal-tl-dot" aria-hidden />
       <span className="flex min-w-0 flex-1 flex-col">
-        <button type="button" className="pend-title" onClick={() => onOpen(e)}>
-          {titleOf(e)}
-        </button>
+        <span className="flex items-center gap-1.5">
+          <button type="button" className="pend-title" onClick={() => onOpen(e)}>
+            {titleOf(e)}
+          </button>
+          <PeekPencil tipo={e.kind} id={e.kind === 'meta' ? e.goal.id : e.project.id} title={titleOf(e)} />
+        </span>
         <span className="text-xs text-muted">
           {e.kind === 'meta' ? 'Meta' : 'Projeto'} · {pctOf(e)}%
         </span>
@@ -302,44 +310,40 @@ function Timeline({ entries, today, onOpen }: Omit<ListProps, 'src'>) {
 }
 
 function Table({ entries, today, onOpen }: Omit<ListProps, 'src'>) {
+  type E = (typeof entries)[number]
+  const idOf = (e: E) => (e.kind === 'meta' ? e.goal.id : e.project.id)
+  const st = (e: E) => effectiveStatus({ status: statusOf(e), dueDate: dueOf(e) }, today)
+  const columns: NCol<E>[] = [
+    textCol('name', 'Nome', titleOf, {
+      fixed: true,
+      group: undefined,
+      filter: undefined,
+      cell: (e) => (
+        <span className="flex items-center gap-1.5">
+          <button type="button" className="pend-title text-left" onClick={() => onOpen(e)}>
+            {titleOf(e)}
+          </button>
+          <PeekPencil tipo={e.kind} id={idOf(e)} title={titleOf(e)} />
+        </span>
+      ),
+    }),
+    textCol('kind', 'Tipo', (e) => (e.kind === 'meta' ? 'Meta' : 'Projeto')),
+    textCol('pillar', 'Pilar', (e) => (pillarOf(e) ? PILLARS[pillarOf(e)!].name : '')),
+    textCol('progress', 'Progresso', (e) => (e.kind === 'meta' ? e.p.label : `${e.p.done} de ${e.p.total} etapas`), { group: undefined, filter: undefined }),
+    textCol('measure', 'Como mede', (e) => (e.kind === 'meta' ? sourceLabel(e.goal) : 'etapas')),
+    textCol('due', 'Prazo', (e) => dueOf(e) ?? '', { group: undefined, filter: undefined, cell: (e) => (dueOf(e) ? dayMonth(dueOf(e)!) : '—') }),
+    textCol('status', 'Status', (e) => STATUSES[st(e)].label, { cell: (e) => <StatusBadge status={st(e)} /> }),
+  ]
   return (
-    <section className="card min-w-0">
-      <div className="overflow-x-auto">
-        <table className="pend-table">
-          <thead>
-            <tr>
-              <th scope="col">Nome</th>
-              <th scope="col">Tipo</th>
-              <th scope="col">Pilar</th>
-              <th scope="col">Progresso</th>
-              <th scope="col">Como mede</th>
-              <th scope="col">Prazo</th>
-              <th scope="col">Status</th>
-            </tr>
-          </thead>
-          <tbody>
-            {entries.map((e) => (
-              <tr key={e.kind === 'meta' ? e.goal.id : e.project.id} style={{ '--p': colorOf(pillarOf(e)) } as React.CSSProperties}>
-                <td>
-                  <button type="button" className="pend-title text-left" onClick={() => onOpen(e)}>
-                    {titleOf(e)}
-                  </button>
-                </td>
-                <td>{e.kind === 'meta' ? 'Meta' : 'Projeto'}</td>
-                <td>{pillarOf(e) ? PILLARS[pillarOf(e)!].name : '—'}</td>
-                <td>{e.kind === 'meta' ? e.p.label : `${e.p.done} de ${e.p.total} etapas`}</td>
-                <td>{e.kind === 'meta' ? sourceLabel(e.goal) : 'etapas'}</td>
-                <td>{dueOf(e) ? dayMonth(dueOf(e)!) : '—'}</td>
-                <td>
-                  <StatusBadge status={effectiveStatus({ status: statusOf(e), dueDate: dueOf(e) }, today)} />
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-      <p className="m-0 mt-2 text-xs text-muted">{entries.filter((e) => e.kind === 'meta').length} metas · {entries.filter((e) => e.kind === 'projeto').length} projetos · total de etapas: {entries.reduce((n, e) => n + (e.kind === 'projeto' ? e.p.total : 0), 0)}</p>
-    </section>
+    <NotionTable
+      label="Metas e projetos"
+      rows={entries}
+      columns={columns}
+      rowKey={idOf}
+      rowStyle={(e) => ({ '--p': colorOf(pillarOf(e)) }) as React.CSSProperties}
+      searchText={(e) => `${titleOf(e)} ${pillarOf(e) ? PILLARS[pillarOf(e)!].name : ''}`}
+      countLabel={(n) => `${entries.filter((e) => e.kind === 'meta').length} metas · ${entries.filter((e) => e.kind === 'projeto').length} projetos · ${n} no total`}
+    />
   )
 }
 

@@ -9,6 +9,7 @@ import { cn } from '@/lib/cn'
 import { itemStyle, WEEKDAY_NAMES } from '../calendar/shared'
 import { Nav } from '../habits/views'
 import { rangeLabel } from './shared'
+import { ItemPencil } from '../calendar/ItemPencil'
 
 /** rem por hora, largura mínima da barra (para o nome caber) e altura de cada faixa */
 const HOUR_REM = 5
@@ -132,6 +133,7 @@ export function TimelineView({
                       <button type="button" className="wl-bar-title" onClick={() => onOpenItem(t.item, iso)}>
                         <small>{t.item.start}</small> {t.item.title}
                       </button>
+                      <ItemPencil item={t.item} date={iso} className="pencil-hover" />
                     </div>
                   ))}
                 </div>

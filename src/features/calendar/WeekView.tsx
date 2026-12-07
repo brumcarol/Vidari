@@ -9,6 +9,7 @@ import { cn } from '@/lib/cn'
 import { MoonMark, itemStyle, WEEKDAY_NAMES } from './shared'
 import { FolgaMark } from './Folga'
 import { useFolga } from './useFolga'
+import { ItemPencil } from './ItemPencil'
 
 const rangeFmt = new Intl.DateTimeFormat('pt-BR', {
   day: 'numeric',
@@ -123,6 +124,7 @@ export function WeekView({
                     </button>
                     <span className="text-[0.6875rem] text-muted">{it.origin}</span>
                   </span>
+                  <ItemPencil item={it} date={iso} className="ml-auto" />
                 </div>
               ))}
             </div>

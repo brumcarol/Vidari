@@ -9,6 +9,7 @@ import { cn } from '@/lib/cn'
 import { PHASES, inkOn, phaseColor, useMoonPrefs } from '../moon/MoonPanel'
 import { capitalize, monthFmt, noon, itemStyle } from '../calendar/shared'
 import { Nav } from '../habits/views'
+import { ItemPencil } from '../calendar/ItemPencil'
 
 /** Com 4 fases, cada fase principal vai até a próxima (nova, crescente, cheia, minguante). */
 const FOUR: Record<MoonPhaseName, { name: MoonPhaseName; label: string; at: number }> = {
@@ -151,6 +152,7 @@ export function MoonWheelView({
                           {it.start ? ` · ${it.start}` : ''}
                         </small>
                       </button>
+                      <ItemPencil item={it} date={iso} className="ml-auto" />
                     </li>
                   ))}
                 </ul>

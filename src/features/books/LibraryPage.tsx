@@ -12,6 +12,7 @@ import { newId } from '@/lib/id'
 import { PageHeader } from '../common/PageHeader'
 import { SubpageHub } from '../common/SubpageHub'
 import { Poster } from '../watch/parts'
+import { PeekPencil } from '../calendar/ItemPencil'
 
 const EMPTY: never[] = []
 
@@ -103,7 +104,10 @@ function Reading({ b, today, onOpen }: { b: Book; today: string; onOpen: () => v
         <Poster src={b.cover} title={b.title} className="poster-xs" />
       </button>
       <div className="flex min-w-0 flex-1 flex-col gap-1">
-        <b className="truncate text-sm">{b.title}</b>
+        <span className="flex min-w-0 items-center gap-1.5">
+          <b className="truncate text-sm">{b.title}</b>
+          <PeekPencil tipo="livro" id={b.id} title={b.title} />
+        </span>
         <span className="text-xs text-muted">{[b.currentPage ? `página ${b.currentPage}${b.pages ? ` de ${b.pages}` : ''}` : 'ainda sem página', pct !== null ? `${pct}%` : null].filter(Boolean).join(' · ')}</span>
         <span className="goal-bar" style={{ '--p': 'var(--v-brand)' } as React.CSSProperties} aria-hidden>
           <i style={{ width: `${pct ?? 0}%` }} />
