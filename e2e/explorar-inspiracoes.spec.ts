@@ -94,7 +94,7 @@ test('Explorar: lugar com foto, visita no Calendário, check vira Visitado e ava
   // Explorar › Avaliações: a escrita pronta, com o "me lembra"
   await page.goto('/explorar/avaliacoes')
   await expect(page.getByRole('heading', { level: 1, name: 'Avaliações' })).toBeVisible()
-  await page.getByRole('tab', { name: /Escritas · 1/ }).click()
+  await page.getByRole('navigation', { name: 'Subpáginas das Avaliações' }).getByRole('button', { name: /^Escritas/ }).click()
   await expect(page.getByRole('region', { name: 'Escritas' }).getByText('“Um respiro no meio da cidade”')).toBeVisible()
   await page.getByLabel('Buscar nas reviews').fill('ipanema')
   await expect(page.getByRole('region', { name: 'Escritas' }).getByText('Jardim botânico')).toBeVisible()
@@ -144,7 +144,7 @@ test('Inspirações: categoria, subcategoria com links, favoritos e busca', asyn
 
   // favoritar e ver no filtro
   await block.getByRole('button', { name: 'Favoritar Penteados' }).click()
-  await page.getByRole('group', { name: 'Filtrar' }).getByRole('button', { name: '★ Favoritos' }).click()
+  await page.getByRole('button', { name: 'Só os favoritos' }).click()
   await expect(page.getByRole('region', { name: 'Penteados' }).getByText('Beleza › Cabelo')).toBeVisible()
 
   // busca sem acento

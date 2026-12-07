@@ -15,6 +15,8 @@ import { HabitDialog } from './HabitDialog'
 import { ProgressView } from './ProgressView'
 import { DayHabits, MonthHabits, WeekHabits } from './views'
 import { BalanceHabits, CardsHabits, ChainHabits, HeatmapHabits, TableHabits, YearHabits } from './views-more'
+import { SearchBox } from '../common/SearchBox'
+import { matchesItem } from '@/lib/search'
 import { usePeek } from '../item/peek'
 
 const IDS = ['day', 'week', 'month', 'progress', 'heatmap', 'chain', 'year', 'balance', 'table', 'cards'] as const
@@ -41,7 +43,8 @@ export function HabitsPage() {
   const [showArchived, setShowArchived] = useState(false)
 
   const all = useMemo(() => [...(habitsQ.data ?? [])].sort((a, b) => a.position - b.position), [habitsQ.data])
-  const habits = all.filter((h) => !h.archived)
+  const [find, setFind] = useState('')
+  const habits = all.filter((h) => !h.archived && matchesItem(h, find))
   const archived = all.filter((h) => h.archived)
   const onToggle = (h: Habit, iso: string, done: boolean) => {
     if (iso > today) return
@@ -49,7 +52,7 @@ export function HabitsPage() {
     toggle(h.id, iso, log?.id ?? null, done)
   }
   const props = { habits, logs, today, date, onDate: setDate, onToggle, onEdit: (h: Habit) => peek({ tipo: 'habito', id: h.id, data: date }), onNew: () => setCreating(true) }
-  const habitsData = useMemo(() => onlyHabits(all.filter((h) => !h.archived), logs), [all, logs])
+  const habitsData = useMemo(() => onlyHabits(all.filter((h) => !h.archived && matchesItem(h, find)), logs), [all, logs, find])
 
   return (
     <>
@@ -64,10 +67,13 @@ export function HabitsPage() {
             </Button>
           </div>
         </div>
+        <div className="filter-bar">
+          <SearchBox label="Buscar em Hábitos" value={find} onChange={setFind} />
+        </div>
 
         {habitsQ.isLoading ? (
           <p className="m-0 text-sm text-muted">Carregando…</p>
-        ) : habits.length === 0 ? (
+        ) : all.every((h) => h.archived) ? (
           <div className="card">
             <EmptyState title="Nenhum hábito ainda" ornament="moon">
               <p className="m-0">Crie o primeiro hábito: diário, semanal (X vezes ou em dias fixos) ou mensal.</p>

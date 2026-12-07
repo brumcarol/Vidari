@@ -27,6 +27,7 @@ import { matchesItem } from '@/lib/search'
 import { SearchBox } from '../common/SearchBox'
 import { useEditItem } from '../item/useOpenItem'
 import { PeekPencil } from '../calendar/ItemPencil'
+import { WithItemProps } from '../common/customProps'
 import { NotionTable, textCol, type NCol } from '../common/NotionTable'
 
 type Show = 'todos' | 'quero' | 'assistindo' | 'finalizado'
@@ -73,7 +74,7 @@ export function WatchListPage({ kind }: { kind: TitleKind }) {
 
   if (search.t) {
     const t = all.find((x) => x.id === search.t)
-    if (t) return <TitlePage title={t} onBack={() => go({})} onFranchise={(id) => go({ f: id })} />
+    if (t) return <WithItemProps tipo="titulo" id={t.id}><TitlePage title={t} onBack={() => go({})} onFranchise={(id) => go({ f: id })} /></WithItemProps>
     if (!q.isLoading) return <Missing what={L.one.toLowerCase()} onBack={() => go({})} />
   }
   if (search.f && kind === 'filme') {
@@ -308,6 +309,7 @@ function TitleTable({ rows, genres, kind, onOpen, onStatus }: { rows: Title[]; g
   ]
   return (
     <NotionTable
+      props="titulo"
       label={kind === 'serie' ? 'Séries' : 'Filmes'}
       rows={rows}
       columns={columns}

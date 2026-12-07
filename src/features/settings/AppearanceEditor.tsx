@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { useNavigate } from '@tanstack/react-router'
 import { RotateCcw } from 'lucide-react'
 import { PAGES, pageByKey } from '@/config/navigation'
-import { Button, Card } from '@/design-system/components'
+import { Button, Card, PillGroup } from '@/design-system/components'
 import { Icon } from '@/design-system/icons/Icon'
 import { cn } from '@/lib/cn'
 import { Segmented, SelectField } from '@/design-system/components/Field'
@@ -71,13 +71,13 @@ export function AppearanceEditor({ initialPage }: { initialPage: string | null }
 
   return (
     <div className="appearance">
-      <nav className="appearance-nav" role="tablist" aria-label="Partes da aparência">
+      <PillGroup active={part} className="appearance-nav" role="tablist" aria-label="Partes da aparência">
         {PARTS.map((p) => (
           <button key={p.value} type="button" role="tab" aria-selected={part === p.value} className="appearance-tab" onClick={() => setPart(p.value)}>
             <Icon name={p.icon} className="h-4 w-4" /> {p.label}
           </button>
         ))}
-      </nav>
+      </PillGroup>
 
       <EditingPaletteBar current={preview} />
       {basePage && (

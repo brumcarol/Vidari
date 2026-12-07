@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react'
 import { Plus, X } from 'lucide-react'
-import { Button, Dialog, TextArea, TextField } from '@/design-system/components'
+import { Button, Dialog, TextArea, TextField, PillGroup } from '@/design-system/components'
 import { useInsert, useRemove, useUpdate } from '@/data/hooks'
 import { deletePhoto } from '@/data/media'
 import { PLACE_AGAIN, PLACE_AGAIN_LABELS, type Place, type PlaceLink, type PlaceReview } from '@/domain/entities'
@@ -159,14 +159,14 @@ function Form({ place, state, kinds, cities, onDone, onSchedule }: { place: Plac
             </div>
           </div>
           <TextField label="O que mais gostei" value={review.liked ?? ''} onChange={(e) => setReview({ ...review, liked: e.target.value })} maxLength={4000} />
-          <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Voltaria?">
+          <PillGroup active={review.again} className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Voltaria?">
             <span className="mr-1 text-xs font-semibold text-muted">Voltaria?</span>
             {PLACE_AGAIN.map((a) => (
               <button key={a} type="button" className="chip" aria-pressed={review.again === a} onClick={() => setReview({ ...review, again: review.again === a ? undefined : a })}>
                 {PLACE_AGAIN_LABELS[a]}
               </button>
             ))}
-          </div>
+          </PillGroup>
           <TextArea label="Como foi" value={review.text ?? ''} onChange={(e) => setReview({ ...review, text: e.target.value })} maxLength={20000} />
           <p className="m-0 text-xs text-muted">As fotos que você tirou podem ir junto em “Fotos”, lá em cima.</p>
         </fieldset>

@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Button, ColorField, Dialog, TextField } from '@/design-system/components'
+import { Button, ColorField, Dialog, TextField, PillGroup } from '@/design-system/components'
 import { DuoIcon } from '@/design-system/icons/Icon'
 import { IconPicker } from '../settings/DecorPanels'
 
@@ -103,7 +103,7 @@ function Form({ cat, withIcon, taken, onSave, onDelete, onClose }: { cat: Catego
 /** Fileira de filtros por categoria: Tudo, cada categoria com a bolinha da cor (lápis para editar) e "+ categoria". */
 export function CategoryChips({ label, cats, value, onChange, onEdit, onNew, counts }: { label: string; cats: Category[]; value: string; onChange: (id: string) => void; onEdit: (c: Category) => void; onNew: () => void; counts?: Record<string, number> }) {
   return (
-    <div className="cat-chips" role="group" aria-label={label}>
+    <PillGroup active={value} className="cat-chips" role="group" aria-label={label}>
       <button type="button" className="chip" aria-pressed={value === 'tudo'} onClick={() => onChange('tudo')}>
         Tudo
       </button>
@@ -122,6 +122,6 @@ export function CategoryChips({ label, cats, value, onChange, onEdit, onNew, cou
       <button type="button" className="chip chip-dashed" onClick={onNew}>
         + categoria
       </button>
-    </div>
+    </PillGroup>
   )
 }

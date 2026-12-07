@@ -4,7 +4,7 @@ import { useNavigate, useSearch } from '@tanstack/react-router'
 import { LinksPanel } from '../links/LinksPanel'
 import { pageByKey } from '@/config/navigation'
 import { useCollection, useInsert, useUpdate } from '@/data/hooks'
-import { Button, EmptyState } from '@/design-system/components'
+import { Button, EmptyState, PillGroup } from '@/design-system/components'
 import type { CalendarData } from '@/domain/calendar'
 import { MEDIA_KIND_LABELS, type Book, type Genre, type MediaKind, type Title } from '@/domain/entities'
 import { appliesFromCode, countLine, GENRE_QUESTIONS, genreColor, genreCount, genreHue, STARTER_GENRES, subsOf, topGenres } from '@/domain/genres'
@@ -21,9 +21,11 @@ import { GenreDialog, type GenreDraft } from './GenreDialog'
 import { NotionTable, textCol, type NotionSettings } from '../common/NotionTable'
 import { ListStyleSwitch, listStyleOf } from '../common/ListStyle'
 import { PeekPencil } from '../calendar/ItemPencil'
+import { FavFilter } from '../common/FavFilter'
+import { SearchBox } from '../common/SearchBox'
 import { EditPencil } from '../common/EditPencil'
 
-type Filter = 'tudo' | 'favoritos' | MediaKind
+type Filter = 'tudo' | MediaKind
 
 /** Músicas e álbuns da página Música (contam nos gêneros de música). */
 function useMusicItems() {
@@ -53,6 +55,8 @@ export function GenresPage() {
   const insert = useInsert('genres')
   const update = useUpdate('genres')
   const [filter, setFilter] = useState<Filter>('tudo')
+  const [onlyFav, setOnlyFav] = useState(false)
+  const [find, setFind] = useState('')
   const search = useSearch({ strict: false }) as { g?: string }
   const [selected, setSelected] = useState<string | null>(() => search.g ?? null)
   const [detail, setDetail] = useState<string | null>(() => search.g ?? null)
@@ -65,7 +69,11 @@ export function GenresPage() {
   // subgêneros de um gênero excluído saem junto da lista
   const tops = topGenres(raw)
   const all = raw.filter((g) => !g.parentId || tops.some((t) => t.id === g.parentId))
-  const pass = (g: Genre) => (filter === 'tudo' ? true : filter === 'favoritos' ? g.favorite || subsOf(all, g.id).some((s) => s.favorite) : g.appliesTo.includes(filter))
+  const words = find.trim().toLocaleLowerCase('pt-BR')
+  const pass = (g: Genre) =>
+    (filter === 'tudo' || g.appliesTo.includes(filter)) &&
+    (!onlyFav || g.favorite || subsOf(all, g.id).some((s) => s.favorite)) &&
+    (!words || [g, ...subsOf(all, g.id)].some((x) => x.name.toLocaleLowerCase('pt-BR').includes(words)))
   const visible = tops.filter(pass)
   // um subgênero escolhido (ex.: vindo de uma ligação) abre a página do gênero dele
   const current = tops.find((g) => g.id === selected) ?? tops.find((t) => all.find((x) => x.id === selected)?.parentId === t.id) ?? null
@@ -91,6 +99,7 @@ export function GenresPage() {
 
   const genreSheet = (layout: 'table' | 'list', stored: NotionSettings | undefined, onStore: (s: NotionSettings) => void) => (
     <NotionTable
+      props="genero"
       label="Gêneros"
       layout={layout}
       stored={stored}
@@ -136,12 +145,16 @@ export function GenresPage() {
             </Button>
           </div>
         </div>
-        <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Filtrar">
-          {(['tudo', 'filme', 'serie', 'livro', 'musica', 'favoritos'] as const).map((f) => (
-            <button key={f} type="button" className="chip" aria-pressed={filter === f} onClick={() => setFilter(f)}>
-              {f === 'tudo' ? 'Tudo' : f === 'favoritos' ? '★ Favoritos' : MEDIA_KIND_LABELS[f]}
-            </button>
-          ))}
+        <div className="filter-bar">
+          <PillGroup active={filter} className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Filtrar">
+            {(['tudo', 'filme', 'serie', 'livro', 'musica'] as const).map((f) => (
+              <button key={f} type="button" className="chip" aria-pressed={filter === f} onClick={() => setFilter(f)}>
+                {f === 'tudo' ? 'Tudo' : MEDIA_KIND_LABELS[f]}
+              </button>
+            ))}
+          </PillGroup>
+          <FavFilter on={onlyFav} onChange={setOnlyFav} />
+          <SearchBox label="Buscar em Gêneros" value={find} onChange={setFind} />
         </div>
 
         {current ? (
@@ -171,7 +184,7 @@ export function GenresPage() {
         ) : !isOwn(view) ? (
           <ForeignView key={view} id={view} data={NO_DATES} today={today} options={views.optionsOf(view)} setOptions={(p) => views.setOptions(view, p)}
             items={visible.map((g) => ({
-              key: g.id,
+              key: g.id, props: { scope: 'genero', id: g.id },
               title: g.name,
               color: g.color ?? 'var(--v-brand)',
               group: { key: g.id, label: g.name, color: g.color ?? 'var(--v-brand)' },

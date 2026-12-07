@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Link } from '@tanstack/react-router'
 import { Pencil, Plus } from 'lucide-react'
-import { Button } from '@/design-system/components'
+import { Button, PillGroup } from '@/design-system/components'
 import { useCollection, useUpdate } from '@/data/hooks'
 import { deletePhoto } from '@/data/media'
 import { BOOK_STATUSES, SHELF_POSES, type Book, type BookQuote, type BookStatus } from '@/domain/entities'
@@ -345,13 +345,13 @@ function ShelfTab({ book, patch }: { book: Book; patch: (p: Partial<Book>) => vo
               </Button>
             )}
           </div>
-          <div className="flex flex-wrap gap-1.5" role="group" aria-label="Letra do título">
+          <PillGroup active={look.font.id} className="flex flex-wrap gap-1.5" role="group" aria-label="Letra do título">
             {SPINE_FONTS.map((f, i) => (
               <button key={f.id} type="button" className="chip" aria-pressed={look.font.id === f.id} style={{ fontFamily: f.family, fontWeight: f.weight }} onClick={() => setSpine({ font: i })}>
                 {f.label}
               </button>
             ))}
-          </div>
+          </PillGroup>
           <PhotoField label="Foto da lombada de verdade (opcional)" value={book.spine.photo ? [book.spine.photo] : []} onChange={(v) => {
               if (book.spine.photo && book.spine.photo !== v[0]) void deletePhoto(book.spine.photo)
               setSpine({ photo: v[0] ?? null })

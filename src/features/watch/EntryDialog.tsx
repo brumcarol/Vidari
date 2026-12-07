@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react'
-import { Button, Dialog, TextArea, TextField } from '@/design-system/components'
+import { Button, Dialog, TextArea, TextField, PillGroup } from '@/design-system/components'
 import { deletePhoto } from '@/data/media'
 import { PhotoField } from '../explore/PhotoField'
 
@@ -42,14 +42,14 @@ function Form({ fields, value, onDone, onSave, onRemove }: { fields: EntryField[
             <span className="field-label" id={`ef-${f.key}`}>
               {f.label}
             </span>
-            <div className="flex flex-wrap items-center gap-1.5" role="group" aria-labelledby={`ef-${f.key}`}>
+            <PillGroup active={v[f.key]} className="flex flex-wrap items-center gap-1.5" role="group" aria-labelledby={`ef-${f.key}`}>
               {f.options!.map((o) => (
                 <button key={o} type="button" className="chip" aria-pressed={v[f.key] === o} onClick={() => set(f.key, v[f.key] === o ? null : o)}>
                   {o}
                 </button>
               ))}
               {f.free && <input className="input input-sm w-36" aria-label={`${f.label}: outro`} placeholder="outro…" maxLength={60} value={f.options!.includes(v[f.key] ?? '') ? '' : (v[f.key] ?? '')} onChange={(e) => set(f.key, e.target.value)} />}
-            </div>
+            </PillGroup>
           </div>
         ) : f.type === 'photo' ? (
           <PhotoField

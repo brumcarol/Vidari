@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Button, ColorField, Dialog, TextField } from '@/design-system/components'
+import { Button, ColorField, Dialog, TextField, PillGroup } from '@/design-system/components'
 import { useInsert, useRemove, useUpdate } from '@/data/hooks'
 import type { HouseRoom } from '@/domain/entities'
 import { ROOM_COLORS, ROOM_ICONS } from '@/domain/house'
@@ -37,13 +37,13 @@ function Form({ room, taskCount, onDone, onCreated }: { room: HouseRoom | null; 
       <TextField label="Nome do cômodo" value={name} onChange={(e) => setName(e.target.value)} maxLength={80} autoFocus required />
       <fieldset className="m-0 border-0 p-0">
         <legend className="field-label mb-1.5">Ícone</legend>
-        <div className="flex flex-wrap gap-1.5">
+        <PillGroup active={icon} className="flex flex-wrap gap-1.5">
           {ROOM_ICONS.map((i) => (
             <button key={i} type="button" className="chip room-icon-chip" aria-pressed={icon === i} aria-label={`Ícone ${i}`} onClick={() => setIcon(i)}>
               {i}
             </button>
           ))}
-        </div>
+        </PillGroup>
       </fieldset>
       <fieldset className="m-0 border-0 p-0">
         <legend className="field-label mb-1.5">Cor</legend>

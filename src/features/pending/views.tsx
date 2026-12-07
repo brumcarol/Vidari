@@ -346,6 +346,7 @@ export function TableView({ groups, today, onToggle, onOpen, onPatch, onQuickNew
   return (
     <div className="flex flex-col gap-3">
       <NotionTable
+        props="tarefa"
         label="Pendências"
         rows={rows}
         columns={columns}
@@ -531,7 +532,7 @@ export function BlocksView({ groups, today, onOpen, onToggle }: PendingViewProps
       label="Pendências em blocos"
       empty="Nada por aqui com esses filtros."
       items={list.map((e) => ({
-        key: e.task.id,
+        key: e.task.id, props: { scope: 'tarefa', id: e.task.id },
         title: e.task.title,
         pillar: e.task.pillar ?? null,
         sub: [e.date ? (e.date === today ? 'hoje' : shortDate(e.date)) : null, e.task.dueTime].filter(Boolean).join(' · ') || null,

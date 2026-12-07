@@ -1,6 +1,8 @@
+import { PillGroup } from '@/design-system/components'
 import { Fragment, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import * as Popover from '@radix-ui/react-popover'
-import { ArrowDownUp, ChevronDown, Columns3, Filter, LayoutList, Plus, Search, X, type LucideIcon } from 'lucide-react'
+import { ArrowDown, ArrowDownUp, ArrowUp, ChevronDown, Columns3, Filter, LayoutList, Pencil, Plus, Search, Trash2, X, type LucideIcon } from 'lucide-react'
+import { PROP_TYPES, PropEditor, PropsCtx, propKey, propText, useCustomProps, type CustomProps, type PropType } from './customProps'
 import { cn } from '@/lib/cn'
 import { matchesQuery } from '@/lib/search'
 
@@ -25,6 +27,8 @@ export interface NCol<T> {
   /** começa escondida */
   hiddenByDefault?: boolean
   className?: string
+  /** propriedade criada por ela */
+  custom?: boolean
 }
 
 export interface NotionSettings {
@@ -42,7 +46,7 @@ export interface NotionSettings {
 export function NotionTable<T>({
   label,
   rows,
-  columns,
+  columns: baseColumns,
   rowKey,
   rowStyle,
   rowClass,
@@ -57,7 +61,13 @@ export function NotionTable<T>({
   newLabel = 'Novo',
   empty = 'Nada por aqui com esses filtros.',
   layout = 'table',
+  props,
+  propId,
 }: {
+  /** tipo de coisa das propriedades próprias (ex.: 'livro'): liga criar, renomear, reordenar e excluir colunas */
+  props?: string
+  /** id da coisa de cada linha (padrão: rowKey) */
+  propId?: (row: T) => string
   /** 'list' = Lista Notion: a mesma barra, uma linha fina por coisa, com as outras colunas como etiquetas */
   layout?: 'table' | 'list'
   label: string
@@ -87,6 +97,9 @@ export function NotionTable<T>({
   }
   const [q, setQ] = useState('')
   const [closed, setClosed] = useState<Set<string>>(new Set())
+  const cp = useCustomProps(props)
+  const idOf = propId ?? rowKey
+  const columns = withCustomProps(baseColumns, cp, idOf)
 
   const isHidden = (c: NCol<T>) => !c.fixed && (c.hiddenByDefault ? !s.shown?.includes(c.key) : !!s.hidden?.includes(c.key))
   const visible = columns.filter((c) => !isHidden(c))
@@ -97,7 +110,7 @@ export function NotionTable<T>({
 
   const shownRows = useMemo(() => {
     const needle = q.trim()
-    let list = rows.filter((r) => (!needle || matchesQuery(searchText(r), needle)) && columns.every((c) => !c.filter || !filters[c.key]?.length || filters[c.key]!.includes(c.filter(r).key)))
+    let list = rows.filter((r) => (!needle || matchesQuery(`${searchText(r)} ${cp.defs.map((d) => propText(d, cp.valueOf(idOf(r), d.id))).join(' ')}`, needle)) && columns.every((c) => !c.filter || !filters[c.key]?.length || filters[c.key]!.includes(c.filter(r).key)))
     if (sortCol) {
       const dir = s.sort!.dir
       list = list
@@ -107,7 +120,7 @@ export function NotionTable<T>({
     }
     return list
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [rows, q, JSON.stringify(filters), sortCol?.key, s.sort?.dir])
+  }, [rows, q, JSON.stringify(filters), sortCol?.key, s.sort?.dir, cp.defs, columns.length])
 
   const groups = useMemo(() => {
     if (!groupCol) return [{ key: '', label: '', tone: undefined, rows: shownRows }]
@@ -124,6 +137,7 @@ export function NotionTable<T>({
   const clickSort = (c: NCol<T>) => save({ sort: s.sort?.key === c.key ? (s.sort.dir === 1 ? { key: c.key, dir: -1 } : null) : { key: c.key, dir: 1 } })
 
   return (
+    <PropsCtx.Provider value={cp}>
     <div className="nt">
       <div className="nt-bar" role="toolbar" aria-label={`Opções: ${label}`}>
         <Menu icon={ArrowDownUp} text={sortCol ? `Classificar: ${sortCol.label.toLowerCase()}${s.sort!.dir === -1 ? ' ↓' : ''}` : 'Classificar'} on={!!sortCol} title="Classificar">
@@ -138,14 +152,14 @@ export function NotionTable<T>({
               </MenuRadio>
             ))}
           {sortCol && (
-            <div className="nt-dir" role="group" aria-label="Direção">
+            <PillGroup active={s.sort!.dir} className="nt-dir" role="group" aria-label="Direção">
               <button type="button" className="chip" aria-pressed={s.sort!.dir === 1} onClick={() => save({ sort: { key: sortCol.key, dir: 1 } })}>
                 ↑ Crescente
               </button>
               <button type="button" className="chip" aria-pressed={s.sort!.dir === -1} onClick={() => save({ sort: { key: sortCol.key, dir: -1 } })}>
                 ↓ Decrescente
               </button>
-            </div>
+            </PillGroup>
           )}
         </Menu>
         <Menu icon={LayoutList} text={groupCol ? `Agrupar: ${groupCol.label.toLowerCase()}` : 'Agrupar'} on={!!groupCol} title="Agrupar">
@@ -186,22 +200,16 @@ export function NotionTable<T>({
           </Menu>
         )}
         <Menu icon={Columns3} text="Propriedades" title="Propriedades">
-          {columns
-            .filter((c) => !c.fixed)
-            .map((c) => (
-              <label key={c.key} className="pages-opt">
-                <input
-                  type="checkbox"
-                  checked={!isHidden(c)}
-                  onChange={() =>
-                    c.hiddenByDefault
-                      ? save({ shown: isHidden(c) ? [...(s.shown ?? []), c.key] : (s.shown ?? []).filter((k) => k !== c.key) })
-                      : save({ hidden: isHidden(c) ? (s.hidden ?? []).filter((k) => k !== c.key) : [...(s.hidden ?? []), c.key] })
-                  }
-                />{' '}
-                {c.label}
-              </label>
-            ))}
+          <PropsMenu
+            columns={columns}
+            cp={cp}
+            isHidden={isHidden}
+            onToggle={(c) =>
+              c.hiddenByDefault
+                ? save({ shown: isHidden(c) ? [...(s.shown ?? []), c.key] : (s.shown ?? []).filter((k) => k !== c.key) })
+                : save({ hidden: isHidden(c) ? (s.hidden ?? []).filter((k) => k !== c.key) : [...(s.hidden ?? []), c.key] })
+            }
+          />
         </Menu>
         <label className="nt-search">
           <Search aria-hidden />
@@ -325,6 +333,148 @@ export function NotionTable<T>({
         </div>
       )}
       {shownRows.length === 0 && <p className="m-0 py-3 text-center text-sm text-muted">{empty}</p>}
+    </div>
+    </PropsCtx.Provider>
+  )
+}
+
+/** As colunas que ela criou, depois das do app; os nomes trocados e a ordem escolhida valem para todas. */
+function withCustomProps<T>(base: NCol<T>[], cp: CustomProps, idOf: (row: T) => string): NCol<T>[] {
+  if (!cp.enabled) return base
+  const custom: NCol<T>[] = cp.defs.map((d) => {
+    const v = (r: T) => cp.valueOf(idOf(r), d.id)
+    const t = (r: T) => propText(d, v(r))
+    const byValue = d.type === 'escolha' || d.type === 'caixa' || d.type === 'texto'
+    return {
+      key: propKey(d.id),
+      label: d.name,
+      custom: true,
+      cell: (r) => <PropEditor compact def={d} value={v(r)} onChange={(x) => cp.setValue(idOf(r), d.id, x)} />,
+      sort: (r) => {
+        const x = v(r)
+        return typeof x === 'number' ? x : d.type === 'data' ? String(x ?? '￿') : t(r).toLocaleLowerCase('pt-BR') || '￿'
+      },
+      ...(byValue
+        ? {
+            group: (r: T) => ({ key: t(r) || '—', label: t(r) || `Sem ${d.name.toLowerCase()}` }),
+            filter: (r: T) => ({ key: t(r) || '—', label: t(r) || '—' }),
+          }
+        : {}),
+      isEmpty: (r) => t(r) === '',
+    }
+  })
+  const all = [...base, ...custom].map((c) => (cp.labels[c.key] ? { ...c, label: cp.labels[c.key]! } : c))
+  if (!cp.order.length) return all
+  const pos = (c: NCol<T>) => {
+    const i = cp.order.indexOf(c.key)
+    return i < 0 ? cp.order.length + all.indexOf(c) : i
+  }
+  const fixed = all.filter((c) => c.fixed)
+  return [...fixed, ...all.filter((c) => !c.fixed).sort((a, b) => pos(a) - pos(b))]
+}
+
+/** Propriedades: mostrar/esconder, mudar o nome, a ordem, excluir as suas e criar novas. */
+function PropsMenu<T>({ columns, cp, isHidden, onToggle }: { columns: NCol<T>[]; cp: CustomProps; isHidden: (c: NCol<T>) => boolean; onToggle: (c: NCol<T>) => void }) {
+  const [renaming, setRenaming] = useState<{ key: string; text: string } | null>(null)
+  const [adding, setAdding] = useState<{ name: string; type: PropType } | null>(null)
+  const list = columns.filter((c) => !c.fixed)
+  const keys = list.map((c) => c.key)
+  const move = (key: string, dir: -1 | 1) => {
+    const i = keys.indexOf(key)
+    const j = i + dir
+    if (j < 0 || j >= keys.length) return
+    const next = [...keys]
+    ;[next[i], next[j]] = [next[j]!, next[i]!]
+    cp.setOrder(next)
+  }
+  const finishRename = () => {
+    if (!renaming) return
+    const text = renaming.text.trim()
+    if (text) {
+      const def = cp.defs.find((d) => propKey(d.id) === renaming.key)
+      if (def) cp.updateDef(def.id, { name: text })
+      else cp.setLabel(renaming.key, text)
+    }
+    setRenaming(null)
+  }
+  return (
+    <div className="cp-menu">
+      {list.map((c, i) => {
+        const def = cp.defs.find((d) => propKey(d.id) === c.key)
+        return (
+          <div key={c.key} className="cp-row">
+            {renaming?.key === c.key ? (
+              <input className="cp-input" autoFocus aria-label={`Novo nome de ${c.label}`} value={renaming.text} onChange={(e) => setRenaming({ ...renaming, text: e.target.value })} onBlur={finishRename} onKeyDown={(e) => (e.key === 'Enter' ? finishRename() : e.key === 'Escape' ? setRenaming(null) : undefined)} />
+            ) : (
+              <label className="pages-opt">
+                <input type="checkbox" checked={!isHidden(c)} onChange={() => onToggle(c)} /> {c.label}
+                {def && <small className="cp-mine">sua</small>}
+              </label>
+            )}
+            {cp.enabled && (
+              <span className="cp-acts">
+                {def && (
+                  <button type="button" className={cn('cp-act', def.onCards !== false && 'is-on')} aria-pressed={def.onCards !== false} aria-label={`Mostrar ${c.label} nos cartões`} title="Nos cartões" onClick={() => cp.updateDef(def.id, { onCards: def.onCards === false })}>
+                    ▦
+                  </button>
+                )}
+                <button type="button" className="cp-act" aria-label={`Mudar o nome de ${c.label}`} title="Mudar o nome" onClick={() => setRenaming({ key: c.key, text: c.label })}>
+                  <Pencil aria-hidden />
+                </button>
+                <button type="button" className="cp-act" aria-label={`Subir ${c.label}`} title="Subir" disabled={i === 0} onClick={() => move(c.key, -1)}>
+                  <ArrowUp aria-hidden />
+                </button>
+                <button type="button" className="cp-act" aria-label={`Descer ${c.label}`} title="Descer" disabled={i === list.length - 1} onClick={() => move(c.key, 1)}>
+                  <ArrowDown aria-hidden />
+                </button>
+                {def && (
+                  <button
+                    type="button"
+                    className="cp-act is-danger"
+                    aria-label={`Excluir ${c.label}`}
+                    title="Excluir"
+                    onClick={() => window.confirm(`Excluir a propriedade ${c.label} e o que está preenchido nela?`) && cp.removeDef(def.id)}
+                  >
+                    <Trash2 aria-hidden />
+                  </button>
+                )}
+              </span>
+            )}
+          </div>
+        )
+      })}
+      {cp.enabled &&
+        (adding ? (
+          <form
+            className="cp-add"
+            onSubmit={(e) => {
+              e.preventDefault()
+              if (adding.name.trim()) cp.addDef(adding.name.trim(), adding.type)
+              setAdding(null)
+            }}
+          >
+            <input className="cp-input" autoFocus aria-label="Nome da nova propriedade" placeholder="Nome da propriedade" value={adding.name} maxLength={40} onChange={(e) => setAdding({ ...adding, name: e.target.value })} />
+            <PillGroup active={adding.type} className="flex flex-wrap gap-1" role="radiogroup" aria-label="Tipo da propriedade">
+              {PROP_TYPES.map((t) => (
+                <button key={t.value} type="button" role="radio" aria-checked={adding.type === t.value} className="chip chip-sm" onClick={() => setAdding({ ...adding, type: t.value })}>
+                  {t.sym} {t.label}
+                </button>
+              ))}
+            </PillGroup>
+            <div className="flex gap-1.5">
+              <button type="button" className="btn btn-secondary btn-sm" onClick={() => setAdding(null)}>
+                Cancelar
+              </button>
+              <button type="submit" className="btn btn-primary btn-sm ml-auto">
+                Criar
+              </button>
+            </div>
+          </form>
+        ) : (
+          <button type="button" className="cp-new" onClick={() => setAdding({ name: '', type: 'texto' })}>
+            <Plus aria-hidden /> Nova propriedade
+          </button>
+        ))}
     </div>
   )
 }

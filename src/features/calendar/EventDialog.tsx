@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Button, Dialog, SelectField, TextArea, TextField, Toggle } from '@/design-system/components'
+import { Button, Dialog, SelectField, TextArea, TextField, Toggle, PillGroup } from '@/design-system/components'
 import { useInsert, useRemove, useUpdate } from '@/data/hooks'
 import { CALENDAR_VIEWS, EVENT_KIND_LABELS, EVENT_KINDS, type CalendarEvent, type CalendarView, type EventKind } from '@/domain/entities'
 import { PILLAR_KEYS, PILLARS, type PillarKey } from '@/domain/pillars'
@@ -94,7 +94,7 @@ function Form({ event, draft, occurrence, onDone }: { event: CalendarEvent | nul
 
   return (
     <form onSubmit={submit} className="flex flex-col gap-3">
-      <div className="flex flex-wrap items-center gap-1.5" role="radiogroup" aria-label="Tipo">
+      <PillGroup active={kind} className="flex flex-wrap items-center gap-1.5" role="radiogroup" aria-label="Tipo">
         {EVENT_KINDS.map((k) => {
           const Icon = EVENT_KIND_ICONS[k]
           return (
@@ -103,7 +103,7 @@ function Form({ event, draft, occurrence, onDone }: { event: CalendarEvent | nul
             </button>
           )
         })}
-      </div>
+      </PillGroup>
       <TextField label="Título" value={title} onChange={(e) => setTitle(e.target.value)} autoFocus={!event} required />
       <div className="grid grid-cols-2 gap-3">
         <TextField label="Data" type="date" value={date} onChange={(e) => setDate(e.target.value)} />

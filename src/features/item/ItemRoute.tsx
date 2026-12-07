@@ -5,10 +5,12 @@ import { HouseTaskPage } from './HouseTaskPage'
 import { AlbumPage, PlaylistPage, TrackPage } from './MusicItemPages'
 import { InspirationPage, PlacePage, WishPage } from './OtherItemPages'
 import { ItemHero, ItemPage, useGoBack } from './ItemShell'
+import { WithItemProps } from '../common/customProps'
+import { MiniRoutinePage } from '../routine/MiniRoutinePage'
 import { useNavigate } from '@tanstack/react-router'
 
 /** Os tipos de página completa que abrem em /ver/<tipo>/<id>. */
-export const ITEM_KINDS = ['atividade', 'tarefa', 'habito', 'compromisso', 'casa', 'meta', 'projeto', 'musica', 'album', 'playlist', 'desejo', 'inspiracao', 'lugar'] as const
+export const ITEM_KINDS = ['atividade', 'tarefa', 'habito', 'compromisso', 'casa', 'meta', 'projeto', 'musica', 'album', 'playlist', 'desejo', 'inspiracao', 'lugar', 'mini'] as const
 export type ItemKind = (typeof ITEM_KINDS)[number]
 export type ItemSearch = { data?: string; aba?: string }
 export const validateItemSearch = (s: Record<string, unknown>): ItemSearch => ({
@@ -27,6 +29,14 @@ export function ItemRoutePage() {
 
 /** O desenho de cada tipo (usado na página grande e na paginazinha). */
 export function ItemView({ tipo, id, search }: { tipo: string; id: string; search: ItemSearch }) {
+  return (
+    <WithItemProps tipo={tipo} id={id}>
+      <ItemViewInner tipo={tipo} id={id} search={search} />
+    </WithItemProps>
+  )
+}
+
+function ItemViewInner({ tipo, id, search }: { tipo: string; id: string; search: ItemSearch }) {
   if (tipo in CAL) return <CalendarItemPage key={`${tipo}-${id}`} kind={CAL[tipo as keyof typeof CAL]} id={id} date={search.data} />
   if (tipo === 'meta') return <GoalPage key={id} id={id} />
   if (tipo === 'projeto') return <ProjectPage key={id} id={id} />
@@ -37,6 +47,7 @@ export function ItemView({ tipo, id, search }: { tipo: string; id: string; searc
   if (tipo === 'desejo') return <WishPage key={id} id={id} />
   if (tipo === 'inspiracao') return <InspirationPage key={id} id={id} />
   if (tipo === 'lugar') return <PlacePage key={id} id={id} tab={search.aba} />
+  if (tipo === 'mini') return <MiniRoutinePage key={id} id={id} tab={search.aba} />
   return <Unknown />
 }
 

@@ -18,15 +18,18 @@ import { useAlbums, useMusicLinks, useTracks } from './useMusicData'
 import { useOpenItem } from '../item/useOpenItem'
 import type { AlbumReview } from '../item/MusicItemPages'
 import { matchesItem } from '@/lib/search'
+import { FavFilter } from '../common/FavFilter'
 import { PeekPencil } from '../calendar/ItemPencil'
 
 export const MUSIC_TABS = [
-  { key: 'musicas', label: 'Músicas' },
-  { key: 'albuns', label: 'Álbuns' },
-  { key: 'playlists', label: 'Playlists' },
-  { key: 'avaliacoes', label: 'Avaliações' },
-  { key: 'resumo', label: 'Resumo' },
+  { key: 'resumo', label: 'Resumo', summary: '' },
+  { key: 'musicas', label: 'Músicas', summary: 'Suas músicas, com o link do Spotify ou do YouTube para tocar aqui dentro.' },
+  { key: 'albuns', label: 'Álbuns', summary: 'Os álbuns, com capa, músicas e avaliação.' },
+  { key: 'playlists', label: 'Playlists', summary: 'Suas playlists, com capa e botão de tocar.' },
+  { key: 'avaliacoes', label: 'Avaliações', summary: 'As avaliações dos álbuns que você ouviu.' },
 ] as const
+/** As subpáginas da Música (no menu e nos atalhos do Resumo). */
+export const MUSIC_SUBPAGES = MUSIC_TABS.filter((t) => t.key !== 'resumo')
 export type MusicTab = (typeof MUSIC_TABS)[number]['key']
 export type MusicSearch = { aba?: MusicTab; item?: string }
 export const validateMusicSearch = (s: Record<string, unknown>): MusicSearch => ({
@@ -36,26 +39,20 @@ export const validateMusicSearch = (s: Record<string, unknown>): MusicSearch => 
 
 const EMPTY: never[] = []
 
-/** Ouvir › Música: Músicas (abre aqui), Álbuns, Playlists, Avaliações dos álbuns e Resumo, em abas. */
+/** Ouvir › Música: o Resumo é a página principal; Músicas, Álbuns, Playlists e Avaliações são subpáginas (no menu e nos atalhos). */
 export function MusicPage() {
   const page = pageByKey('musica')!
   const search = useSearch({ strict: false }) as MusicSearch
   const navigate = useNavigate()
-  const tab = search.aba ?? 'musicas'
+  const tab = search.aba ?? 'resumo'
   const go = (s: MusicSearch) => void navigate({ to: page.path, search: s })
   const counts = useCounts()
+  const sub = MUSIC_TABS.find((t) => t.key === tab)!
+  const header = tab === 'resumo' ? page : { ...page, label: sub.label, summary: sub.summary, parent: page.key }
   return (
     <>
-      <PageHeader page={page} />
+      <PageHeader page={header} />
       <div className="mx-auto flex max-w-[1240px] flex-col gap-5 px-4 pb-48 pt-6 tablet:px-8 tablet:pb-36">
-        <div className="view-tabs music-tabs self-start" role="tablist" aria-label="Partes da Música">
-          {MUSIC_TABS.map((t) => (
-            <button key={t.key} type="button" role="tab" aria-selected={tab === t.key} className="view-tab" onClick={() => go(t.key === 'musicas' ? {} : { aba: t.key })}>
-              {t.label}
-              {t.key !== 'resumo' && <span className="text-muted"> · {counts[t.key]}</span>}
-            </button>
-          ))}
-        </div>
         {tab === 'resumo' && <Summary counts={counts} onTab={(aba) => go({ aba })} />}
         {tab === 'musicas' && <TracksTab openId={search.item} onClear={() => go({ aba: 'musicas' })} />}
         {tab === 'albuns' && <AlbumsTab openId={search.item} onClear={() => go({ aba: 'albuns' })} />}
@@ -151,10 +148,10 @@ function Summary({ counts, onTab }: { counts: Record<Exclude<MusicTab, 'resumo'>
   return (
     <div className="grid gap-5">
       <div className="flex min-w-0 flex-col gap-5">
-        <section className="card flex flex-col gap-3" aria-label="Atalhos">
-          <span className="lab">Atalhos</span>
+        <section className="card flex flex-col gap-3" aria-label="Subpáginas da Música">
+          <span className="lab">Subpáginas</span>
           <div className="music-shortcuts">
-            {MUSIC_TABS.filter((t) => t.key !== 'resumo').map((t) => (
+            {MUSIC_SUBPAGES.map((t) => (
               <button key={t.key} type="button" className="music-shortcut" onClick={() => onTab(t.key)}>
                 <b>{counts[t.key as Exclude<MusicTab, 'resumo'>]}</b>
                 <span>{t.label}</span>
@@ -265,18 +262,11 @@ function useFilters<T extends MusicTrack | MusicAlbum>(xs: T[]) {
   const artists = [...new Set(xs.map((x) => x.artist?.trim()).filter((a): a is string => !!a))].sort((a, b) => a.localeCompare(b, 'pt-BR'))
   const moods = [...new Set(xs.flatMap((x) => x.moods))].sort((a, b) => a.localeCompare(b, 'pt-BR'))
   const bar = (what: string) => (
-    <div className="flex flex-wrap items-center gap-2">
-      <div className="flex gap-1.5" role="group" aria-label="Mostrar">
-        <button type="button" className="chip" aria-pressed={!fav} onClick={() => setFav(false)}>
-          Todas
-        </button>
-        <button type="button" className="chip" aria-pressed={fav} onClick={() => setFav(true)}>
-          Favoritas ★
-        </button>
-      </div>
+    <div className="filter-bar">
       <GenreFilter genres={genres} kind="musica" value={genre} onChange={setGenre} />
       {artists.length > 0 && <FilterSelect label="Artista/banda" value={artist} onChange={setArtist} options={artists.map((a) => ({ value: a, label: a }))} />}
       {moods.length > 0 && <FilterSelect label="Clima" value={mood} onChange={setMood} options={moods.map((m) => ({ value: m, label: m }))} />}
+      <FavFilter on={fav} onChange={setFav} label="Só as favoritas" />
       <label className="inspo-search ml-auto">
         <Search className="h-4 w-4 text-muted" aria-hidden />
         <input type="search" aria-label={`Buscar ${what}`} placeholder="Buscar" value={q} onChange={(e) => setQ(e.target.value)} />

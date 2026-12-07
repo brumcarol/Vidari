@@ -1,5 +1,5 @@
 import { useMemo, useRef, useState } from 'react'
-import { ArrowUp, Check, FolderInput, Pencil, Search, Trash2, X } from 'lucide-react'
+import { ArrowUp, Check, FolderInput, Pencil, Trash2, X } from 'lucide-react'
 import { pageByKey } from '@/config/navigation'
 import { LOCALE } from '@/config/locale'
 import { useCollection, useInsert, useUpdate } from '@/data/hooks'
@@ -21,6 +21,7 @@ import { onlyTasks } from '@/domain/catalog'
 import { splitCapture } from './QuickCapture'
 import { OrganizeDialog } from './OrganizeDialog'
 import { usePreference } from '../prefs/usePreference'
+import { SearchBox } from '../common/SearchBox'
 import { capturedOn, DESTINATIONS, destinationLabel, filterInbox, INBOX_FILTERS, isInboxItem, isStale, ORIGIN_KEY, taskPatch, type InboxFilter, type TaskDestination } from './inbox'
 
 const timeFmt = new Intl.DateTimeFormat(LOCALE.language, { hour: '2-digit', minute: '2-digit', hourCycle: LOCALE.hourCycle, timeZone: LOCALE.timeZone })
@@ -96,13 +97,10 @@ export function InboxPage() {
       <div className="mx-auto flex max-w-[960px] flex-col gap-4 px-4 pb-48 pt-6 tablet:px-8 tablet:pb-36">
         <Composer />
 
-        <div className="flex flex-col gap-2.5">
-          <div className="flex flex-wrap items-center gap-2">
-            <label className="inbox-search">
-              <Search className="h-4 w-4 shrink-0 text-muted" aria-hidden="true" />
-              <span className="sr-only">Buscar na Caixa de entrada</span>
-              <input type="search" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Buscar…" maxLength={200} />
-            </label>
+        <div className="page-toolbar">
+          <ViewTabs label="Visualização da Caixa de entrada" options={OPTIONS} enabled={views.enabled} value={view} onChange={setPicked} />
+          <div className="ml-auto flex flex-wrap items-center gap-2">
+            <ViewsMenu pageLabel="Caixa de entrada" options={OPTIONS} enabled={views.enabled} onToggle={views.toggle} />
             {all.length > 0 &&
               view === 'list' &&
               !notionList &&
@@ -116,15 +114,12 @@ export function InboxPage() {
                 </Button>
               ))}
           </div>
+        </div>
+        <div className="filter-bar">
           <div className="filter-seg">
             <Segmented label="Filtrar capturas" value={filter} onChange={setFilter} options={INBOX_FILTERS} />
           </div>
-          <div className="page-toolbar">
-            <ViewTabs label="Visualização da Caixa de entrada" options={OPTIONS} enabled={views.enabled} value={view} onChange={setPicked} />
-            <div className="ml-auto">
-              <ViewsMenu pageLabel="Caixa de entrada" options={OPTIONS} enabled={views.enabled} onToggle={views.toggle} />
-            </div>
-          </div>
+          <SearchBox label="Buscar na Caixa de entrada" value={search} onChange={setSearch} />
         </div>
 
         {view === 'list' && <ListStyleSwitch value={notionList ? 'notion' : 'cor'} onChange={(v) => (stopSelecting(), views.setOptions('list', { listStyle: v }))} />}

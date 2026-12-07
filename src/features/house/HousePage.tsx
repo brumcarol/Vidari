@@ -25,6 +25,8 @@ import { priceLabel, WishDialog } from './WishDialog'
 import { WishItemDialog } from '../wishlist/WishItemDialog'
 import { PeekPencil } from '../calendar/ItemPencil'
 import { NotionTable, textCol, type NCol } from '../common/NotionTable'
+import { SearchBox } from '../common/SearchBox'
+import { matchesItem } from '@/lib/search'
 import { ListStyleSwitch, listStyleOf } from '../common/ListStyle'
 
 const IDS = ['summary', 'rooms', 'list'] as const
@@ -36,7 +38,9 @@ const DEFAULTS: HView[] = ['summary', 'rooms', 'list']
 /** Casa: o resumo, atalhos para o Catálogo de cômodos e a Rotina da casa, e a Wishlist da casa. */
 export function HousePage() {
   const page = pageByKey('casa')!
-  const house = useHouse()
+  const houseAll = useHouse()
+  const [find, setFind] = useState('')
+  const house = find.trim() ? { ...houseAll, tasks: houseAll.tasks.filter((t) => matchesItem(t, find)) } : houseAll
   const today = todayISO()
   const openItem = useOpenItem()
   const openTask = (t: HouseTask) => openItem('casa', t.id)
@@ -131,6 +135,9 @@ export function HousePage() {
           <div className="ml-auto">
             <ViewsMenu pageLabel="Casa" options={OPTIONS} enabled={views.enabled} onToggle={views.toggle} />
           </div>
+        </div>
+        <div className="filter-bar">
+          <SearchBox label="Buscar na Casa" value={find} onChange={setFind} />
         </div>
         {view === 'summary' && (
           <>
@@ -352,6 +359,7 @@ function WishTable({ wishes, house, onOpen }: { wishes: WishlistItem[]; house: R
   ]
   return (
     <NotionTable
+      props="desejo"
       label="Wishlist da casa"
       rows={wishes}
       columns={columns}

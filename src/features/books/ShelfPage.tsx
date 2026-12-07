@@ -4,7 +4,7 @@ import { useNavigate } from '@tanstack/react-router'
 import { pageByKey } from '@/config/navigation'
 import { useCollection, useInsert, useRemove, useUpdate } from '@/data/hooks'
 import { deletePhoto } from '@/data/media'
-import { Button, Dialog, SelectField } from '@/design-system/components'
+import { Button, Dialog, SelectField, PillGroup } from '@/design-system/components'
 import { SHELF_ORNAMENTS, SHELF_POSES, type Book, type ShelfItem, type ShelfOrnamentKind, type ShelfPose } from '@/domain/entities'
 import { ORNAMENT_LABELS, packShelves, SHELF_CONFIG, SHELF_POSE_LABELS, shelfBooks, shelfUnits, unitSize, WOODS, type Wood } from '@/domain/books'
 import { cn } from '@/lib/cn'
@@ -17,6 +17,8 @@ import { bookItem, NO_DATES } from '../catalog/adapters'
 import { allViewOptions, type AnyView } from '../catalog/options'
 import { usePageViews, ViewsMenu, ViewTabs } from '../common/PageViews'
 import { todayISO } from '@/lib/format'
+import { SearchBox } from '../common/SearchBox'
+import { matchesItem } from '@/lib/search'
 import { useEditItem } from '../item/useOpenItem'
 
 const IDS = ['board'] as const
@@ -55,7 +57,8 @@ export function ShelfPage() {
   const config = items.find((i) => i.kind === SHELF_CONFIG) ?? null
   const ornaments = items.filter((i) => i.kind !== SHELF_CONFIG)
   const wood = ((config?.data.wood as Wood | undefined) ?? 'media') as Wood
-  const books = shelfBooks(bq.data ?? EMPTY)
+  const [find, setFind] = useState('')
+  const books = shelfBooks(bq.data ?? EMPTY).filter((b) => matchesItem(b, find))
   const { ref, width } = useShelfWidth()
   const [arranging, setArranging] = useState(false)
   const [orn, setOrn] = useState<ShelfItem | 'novo' | null>(null)
@@ -80,6 +83,9 @@ export function ShelfPage() {
           <div className="ml-auto">
             <ViewsMenu pageLabel="Estante" options={OPTIONS} enabled={views.enabled} onToggle={views.toggle} />
           </div>
+        </div>
+        <div className="filter-bar">
+          <SearchBox label="Buscar na Estante" value={find} onChange={setFind} />
         </div>
         {view !== 'board' ? (
           <ForeignView key={view} id={view} data={NO_DATES} today={todayISO()} options={views.optionsOf(view)} setOptions={(p) => views.setOptions(view, p)} items={books.map((b) => bookItem(b, genres, () => open(b), () => editItem('livro', b.id)))} />
@@ -262,35 +268,35 @@ function OrnamentForm({ item, shelves, onDone }: { item: ShelfItem | null; shelv
     <form onSubmit={submit} className="flex flex-col gap-3">
       <fieldset className="m-0 border-0 p-0">
         <legend className="field-label mb-1">Qual enfeite</legend>
-        <div className="flex flex-wrap gap-1.5">
+        <PillGroup active={kind} className="flex flex-wrap gap-1.5">
           {SHELF_ORNAMENTS.map((k) => (
             <button key={k} type="button" className="chip" aria-pressed={kind === k} onClick={() => setKind(k)}>
               {ORNAMENT_LABELS[k]}
             </button>
           ))}
-        </div>
+        </PillGroup>
       </fieldset>
       {kind === 'foto' && <PhotoField label="Foto do enfeite (de preferência sem fundo, em PNG)" value={image} onChange={setImage} folder="estante" max={1} onUploaded={(r) => uploaded.current.push(r)} />}
       <SelectField label="Prateleira" value={shelf} onChange={(e) => setShelf(e.target.value)} options={Array.from({ length: shelves + 1 }, (_, i) => ({ value: String(i), label: i === 0 ? '1ª (a de cima)' : `${i + 1}ª` }))} />
       <fieldset className="m-0 border-0 p-0">
         <legend className="field-label mb-1">Lugar na prateleira</legend>
-        <div className="flex flex-wrap gap-1.5">
+        <PillGroup active={place} className="flex flex-wrap gap-1.5">
           {PLACES.map((p) => (
             <button key={p.v} type="button" className="chip" aria-pressed={place === p.v} onClick={() => setPlace(p.v)}>
               {p.label}
             </button>
           ))}
-        </div>
+        </PillGroup>
       </fieldset>
       <fieldset className="m-0 border-0 p-0">
         <legend className="field-label mb-1">Tamanho</legend>
-        <div className="flex flex-wrap gap-1.5">
+        <PillGroup active={size} className="flex flex-wrap gap-1.5">
           {SIZES.map((s) => (
             <button key={s.v} type="button" className="chip" aria-pressed={size === s.v} onClick={() => setSize(s.v)}>
               {s.label}
             </button>
           ))}
-        </div>
+        </PillGroup>
       </fieldset>
       {error && (
         <p role="alert" className="m-0 text-sm text-[color:var(--v-status-atrasado)]">

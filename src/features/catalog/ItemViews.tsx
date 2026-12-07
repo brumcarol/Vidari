@@ -6,6 +6,7 @@ import { Photo } from '../explore/PhotoField'
 import { EditPencil } from '../common/EditPencil'
 import { ItemBlocks } from '../common/ItemBlocks'
 import { NotionTable, type NCol, type NotionSettings } from '../common/NotionTable'
+import { PropFacts } from '../common/customProps'
 
 /**
  * Uma coisa de qualquer página (tarefa, compromisso, filme, livro, hobby, lugar…) do jeito
@@ -32,6 +33,8 @@ export interface GItem {
   onOpen: () => void
   /** o lápis: abre direto a janela de editar */
   onEdit?: () => void
+  /** de onde vêm as propriedades próprias (colunas que ela criou): tipo e id da coisa */
+  props?: { scope: string; id: string }
 }
 
 export const ITEM_VIEW_IDS = ['sheet', 'covercards', 'posters', 'posterfull', 'covers', 'feed', 'donut', 'form'] as const
@@ -107,6 +110,8 @@ export function SheetView({ items, empty, stored, onStore, layout }: { items: GI
     })
   return (
     <NotionTable
+      props={items.every((i) => i.props && i.props.scope === items[0]!.props!.scope) ? items[0]!.props!.scope : undefined}
+      propId={(i) => i.props?.id ?? i.key}
       layout={layout}
       label={layout === 'list' ? 'Lista' : 'Planilha'}
       rows={items}
@@ -150,6 +155,7 @@ export function CoverCardsView({ items, empty }: { items: GItem[]; empty: string
               </span>
             )}
             {(i.when || i.facts[1]) && <span className="text-xs text-muted">{i.when ?? i.facts[1]!.value}</span>}
+            {i.props && <PropFacts scope={i.props.scope} id={i.props.id} />}
           </div>
         </li>
       ))}
@@ -197,6 +203,7 @@ export function PosterFullView({ items, empty }: { items: GItem[]; empty: string
               <Pen i={i} />
             </span>
             <span className="text-xs text-muted">{i.facts.map((f) => f.value).join(' · ') || i.when}</span>
+            {i.props && <PropFacts scope={i.props.scope} id={i.props.id} />}
             {i.status && (
               <span className="cover-card-status self-start" style={i.status.color ? ({ '--c': i.status.color } as React.CSSProperties) : undefined}>
                 {i.status.label}
@@ -242,6 +249,7 @@ export function FeedView({ items, empty }: { items: GItem[]; empty: string }) {
             {i.onEdit && <EditPencil title={i.title} onClick={i.onEdit} className={i.when ? '' : 'ml-auto'} />}
           </span>
           <span className="g-feed-sub">{[groupOf(i).label, i.status?.label, ...i.facts.slice(0, 2).map((f) => f.value)].filter(Boolean).join(' · ')}</span>
+          {i.props && <PropFacts scope={i.props.scope} id={i.props.id} />}
           {i.note && <span className="g-feed-note">{i.note}</span>}
         </li>
       ))}
@@ -393,6 +401,7 @@ export function GroupLanes({ items, by, empty }: { items: GItem[]; by: 'status' 
                 <Pen i={i} />
               </div>
               {i.facts.length > 0 && <span className="text-xs text-muted">{i.facts.map((f) => f.value).join(' · ')}</span>}
+              {i.props && <PropFacts scope={i.props.scope} id={i.props.id} />}
             </article>
           ))}
         </section>

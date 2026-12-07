@@ -11,7 +11,6 @@ import { leafKeys, stepTree } from '@/domain/mini-routines'
 import { useToggleRoutine } from '@/domain/day'
 import { TaskDialog, type TaskDraft } from '../pending/TaskDialog'
 import { RoutineDialog, type RoutineDraft } from '../routine/RoutineDialog'
-import { MiniRoutinesDialog } from '../routine/MiniRoutinesDialog'
 import { RoutineListView, RoutineTableView } from '../routine/views-more'
 import { nextEventDate } from '@/domain/catalog'
 import { AREA_LABELS, describeRepeat, nextOccurrence } from '@/domain/tasks'
@@ -39,6 +38,8 @@ import { WeekView } from './WeekView'
 import { MonthListView } from './MonthListView'
 import { WeekHoursView } from './WeekHoursView'
 import { usePeek } from '../item/peek'
+import { SearchBox } from '../common/SearchBox'
+import { matchesItem } from '@/lib/search'
 import { FolgaMenu } from './Folga'
 
 const IDS = ['month', 'week', 'day', 'monthlist', 'weekhours', 'timeline', 'agenda', 'year', 'moonwheel', 'countdown', 'list', 'table'] as const
@@ -87,13 +88,17 @@ export function CalendarPage() {
       replace: true,
     })
 
-  const { data } = useCalendarData()
+  const { data: allData } = useCalendarData()
+  const [find, setFind] = useState('')
+  const data = useMemo(
+    () => (find.trim() ? { ...allData, events: allData.events.filter((x) => matchesItem(x, find)), tasks: allData.tasks.filter((x) => matchesItem(x, find)), routine: allData.routine.filter((x) => matchesItem(x, find)), habits: allData.habits.filter((x) => matchesItem(x, find)) } : allData),
+    [allData, find],
+  )
   const toggle = useToggleCalendarItem(data.tasks)
   const [taskDraft, setTaskDraft] = useState<TaskDraft | null>(null)
   const [routineDraft, setRoutineDraft] = useState<RoutineDraft | null>(null)
   const [editingBlock, setEditingBlock] = useState<RoutineBlock | null>(null)
   const peekOpen = usePeek((s) => s.open)
-  const [minisOpen, setMinisOpen] = useState(false)
   const toggleRoutine = useToggleRoutine()
   const minisData = useCollection('mini_routines').data
   const routineBlocks = useMemo(() => [...data.routine].sort(byTime), [data.routine])
@@ -144,7 +149,7 @@ export function CalendarPage() {
           <div className="ml-auto flex flex-wrap items-center gap-2">
             <ViewsMenu pageLabel="Calendário" options={OPTIONS} enabled={views.enabled} onToggle={views.toggle} />
             <FolgaMenu />
-            <Button size="sm" variant="secondary" onClick={() => setMinisOpen(true)}>
+            <Button size="sm" variant="secondary" onClick={() => navigate({ to: '/calendario/mini-rotinas' } as never)}>
               <ListChecks /> Mini rotinas
             </Button>
             <NewMenu
@@ -153,6 +158,9 @@ export function CalendarPage() {
               onRoutine={() => setRoutineDraft({ frequency: view === 'month' ? 'mensal' : view === 'week' ? 'semanal' : 'diario' })}
             />
           </div>
+        </div>
+        <div className="filter-bar">
+          <SearchBox label="Buscar no Calendário" value={find} onChange={setFind} />
         </div>
 
         {view === 'month' && <MonthView data={data} date={date} today={today} onDate={(d) => go({ date: d })} onOpenDay={setOpenDay} onOpenMoon={setMoonAt} onToggle={toggle} onOpenItem={openItem} />}
@@ -237,7 +245,6 @@ export function CalendarPage() {
           }
         }}
       />
-      <MiniRoutinesDialog open={minisOpen} onOpenChange={setMinisOpen} />
       <ItemDialog target={target} onClose={() => setTarget(null)} onOpenDay={setOpenDay} />
     </>
   )

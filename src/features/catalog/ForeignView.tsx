@@ -183,7 +183,7 @@ export function ForeignView({
       const d = nextOccurrence(t, today) ?? t.dueDate ?? null
       const st = effectiveStatus(t, today)
       out.push({
-        key: `t:${t.id}`,
+        key: `t:${t.id}`, props: { scope: 'tarefa', id: t.id },
         title: t.title,
         color: pc(t.pillar),
         pillar: t.pillar ?? null,
@@ -205,7 +205,7 @@ export function ForeignView({
       const d = nextEventDate(e, today)
       if (!d && e.date < today) continue
       out.push({
-        key: `e:${e.id}`,
+        key: `e:${e.id}`, props: { scope: 'compromisso', id: e.id },
         title: e.title,
         color: pc(e.pillar),
         pillar: e.pillar ?? null,
@@ -222,7 +222,7 @@ export function ForeignView({
     for (const h of data.habits.filter((x) => !x.archived)) {
       const done = data.habitLogs.some((l) => l.habitId === h.id && l.date === today && l.done)
       out.push({
-        key: `h:${h.id}`,
+        key: `h:${h.id}`, props: { scope: 'habito', id: h.id },
         title: h.name,
         color: pc(h.pillar),
         pillar: h.pillar ?? null,
@@ -242,7 +242,7 @@ export function ForeignView({
     for (const b of data.routine) {
       const it = itemsOn(today).find((i) => i.kind === 'routine' && i.id === b.id)
       out.push({
-        key: `r:${b.id}`,
+        key: `r:${b.id}`, props: { scope: 'atividade', id: b.id },
         title: b.title,
         color: it?.color ?? pc(b.pillar),
         pillar: b.pillar ?? null,

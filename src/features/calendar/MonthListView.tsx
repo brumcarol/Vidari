@@ -2,7 +2,7 @@ import { useMemo } from 'react'
 import { ChevronLeft, ChevronRight, MapPin } from 'lucide-react'
 import { LOCALE } from '@/config/locale'
 import { calendarItemsOn, type CalendarData, type CalendarItem } from '@/domain/calendar'
-import { Checkbox } from '@/design-system/components'
+import { Checkbox, PillGroup } from '@/design-system/components'
 import { monthEndOf, monthStartOf } from '@/domain/habits'
 import { PILLARS } from '@/domain/pillars'
 import { addDaysISO, weekdayOfISO } from '@/lib/format'
@@ -66,13 +66,13 @@ export function MonthListView({
         <button type="button" className="icon-btn" onClick={() => onDate(shiftMonth(first, 1))} aria-label="Próximo mês">
           <ChevronRight className="h-5 w-5" />
         </button>
-        <div className="ml-auto flex flex-wrap gap-1.5" role="group" aria-label="Escolher o mês">
+        <PillGroup active={first} className="ml-auto flex flex-wrap gap-1.5" role="group" aria-label="Escolher o mês">
           {months.map((m) => (
             <button key={m} type="button" className="chip" aria-pressed={m === first} onClick={() => onDate(m)}>
               {capitalize(shortMonth.format(noon(m)).replace('.', ''))}
             </button>
           ))}
-        </div>
+        </PillGroup>
       </div>
       <ol className="mlist" aria-label="Dias do mês">
         {days.map(({ iso, items }) => {

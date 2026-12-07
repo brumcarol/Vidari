@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import { Link2, Plus, Search, Trash2 } from 'lucide-react'
 import { useCollection, useInsert, useRemove } from '@/data/hooks'
-import { Button, Dialog, TextField } from '@/design-system/components'
+import { Button, Dialog, TextField, PillGroup } from '@/design-system/components'
 import { LINK_REASONS, linksOf, type Ref } from '@/domain/links'
 import { matchesQuery } from '@/lib/search'
 import { Photo } from '../explore/PhotoField'
@@ -135,13 +135,13 @@ function LinkForm({ me, onClose }: { me: Ref; onClose: () => void }) {
       </div>
       <div className="flex flex-col gap-1.5">
         <span className="field-label">Por quê?</span>
-        <div className="flex flex-wrap gap-1.5" role="radiogroup" aria-label="Motivo">
+        <PillGroup active={reason} className="flex flex-wrap gap-1.5" role="radiogroup" aria-label="Motivo">
           {[...LINK_REASONS, 'outro'].map((r) => (
             <button key={r} type="button" role="radio" aria-checked={reason === r} className="chip" onClick={() => setReason(r)}>
               {r === 'outro' ? 'Escrever o meu' : r}
             </button>
           ))}
-        </div>
+        </PillGroup>
       </div>
       {reason === 'outro' && <TextField label="Motivo" value={own} onChange={(e) => setOwn(e.target.value)} maxLength={60} autoFocus required />}
       <TextField label="Comentário" value={note} onChange={(e) => setNote(e.target.value)} maxLength={500} hint="Opcional. Ex.: a cena da estrada" />

@@ -24,6 +24,7 @@ import { matchesItem } from '@/lib/search'
 import { SearchBox } from '../common/SearchBox'
 import { useEditItem } from '../item/useOpenItem'
 import { PeekPencil } from '../calendar/ItemPencil'
+import { WithItemProps } from '../common/customProps'
 import { NotionTable, textCol, type NotionSettings } from '../common/NotionTable'
 
 type Show = 'todos' | HobbyStatus
@@ -63,7 +64,7 @@ export function HobbiesPage() {
 
   if (search.h) {
     const h = hobbies.find((x) => x.id === search.h)
-    if (h) return <HobbyPage hobby={h} onBack={() => go({})} />
+    if (h) return <WithItemProps tipo="hobby" id={h.id}><HobbyPage hobby={h} onBack={() => go({})} /></WithItemProps>
     if (!q.isLoading) return <Missing onBack={() => go({})} />
   }
 
@@ -140,6 +141,7 @@ export function HobbiesPage() {
           <Gallery hobbies={shown} onOpen={open} />
         ) : (
           <NotionTable
+            props="hobby"
             label="Hobbies"
             rows={shown}
             rowKey={(h) => h.id}

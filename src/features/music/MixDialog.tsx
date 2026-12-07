@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Play, RotateCcw, X } from 'lucide-react'
-import { Button, Dialog, TextArea, TextField } from '@/design-system/components'
+import { Button, Dialog, TextArea, TextField, PillGroup } from '@/design-system/components'
 import { newId } from '@/lib/id'
 import type { Level, SoundKey } from './ambient'
 import { READY_MIXES, type Mix } from './mixes'
@@ -61,13 +61,13 @@ function MixForm({ mix, onDone }: { mix: (Mix & { own?: boolean; changed?: boole
       <TextField label="Nome do ambiente" value={name} onChange={(e) => setName(e.target.value)} maxLength={60} required autoFocus={!mix} placeholder="ex.: Chuva na cabana" />
       <fieldset className="m-0 flex flex-col gap-1.5 border-0 p-0">
         <legend className="field-label mb-1">Símbolo</legend>
-        <div className="flex flex-wrap gap-1.5" role="radiogroup" aria-label="Símbolo do ambiente">
+        <PillGroup active={glyph} className="flex flex-wrap gap-1.5" role="radiogroup" aria-label="Símbolo do ambiente">
           {MIX_GLYPHS.map((g) => (
             <button key={g} type="button" role="radio" aria-checked={glyph === g} className="chip" onClick={() => setGlyph(g)}>
               {g}
             </button>
           ))}
-        </div>
+        </PillGroup>
       </fieldset>
       <section className="flex flex-col gap-1" aria-label="Sons do ambiente">
         <span className="field-label">Sons</span>

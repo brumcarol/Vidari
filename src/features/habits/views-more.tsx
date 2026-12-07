@@ -213,6 +213,7 @@ export function TableHabits(props: HabitViewProps) {
   ]
   return (
     <NotionTable
+      props="habito"
       label="Hábitos"
       rows={habits}
       columns={columns}

@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { ExternalLink, Gift, Plus, Search } from 'lucide-react'
 import { pageByKey } from '@/config/navigation'
 import { useCollection, useInsert, useUpdate } from '@/data/hooks'
-import { Button, Checkbox, EmptyState } from '@/design-system/components'
+import { Button, Checkbox, EmptyState, PillGroup } from '@/design-system/components'
 import { WISH_STATUS_LABELS, WISH_STATUSES, type WishStatus } from '@/domain/entities'
 import { isBuiltinWishCat, wishAreaOfCat, wishCatIdOf, wishGroupOf, wishGroups } from '@/domain/wishlist'
 import { PageHeader } from '../common/PageHeader'
@@ -19,6 +19,7 @@ import { FavStar } from '../common/FavStar'
 import { todayISO } from '@/lib/format'
 import { useWishCats } from './useWishCats'
 import { useEditItem } from '../item/useOpenItem'
+import { FavFilter } from '../common/FavFilter'
 import { EditPencil } from '../common/EditPencil'
 
 const EMPTY: never[] = []
@@ -71,18 +72,16 @@ export function WishlistPage() {
           </div>
         </div>
         <CategoryChips label="Categorias" cats={cats} value={cat} onChange={setCat} onEdit={(c) => setEditingCat(c)} onNew={() => setEditingCat('nova')} counts={counts} />
-        <div className="flex flex-wrap items-center gap-2">
-          <div className="flex flex-wrap gap-1.5" role="group" aria-label="Status">
+        <div className="filter-bar">
+          <PillGroup active={status} className="flex flex-wrap gap-1.5" role="group" aria-label="Status">
             {[...WISH_STATUSES, 'tudo' as const].map((s) => (
               <button key={s} type="button" className="chip chip-sm" aria-pressed={status === s} onClick={() => setStatus(s)}>
                 {s === 'tudo' ? 'Todos' : WISH_STATUS_LABELS[s]}
               </button>
             ))}
-            <button type="button" className="chip chip-sm" aria-pressed={onlyFav} onClick={() => setOnlyFav((v) => !v)}>
-              ★ Favoritos
-            </button>
-          </div>
+          </PillGroup>
           {toBuy > 0 && <span className="text-xs font-semibold text-muted">{priceLabel(toBuy)} a comprar</span>}
+          <FavFilter on={onlyFav} onChange={setOnlyFav} />
           <label className="inspo-search ml-auto">
             <Search className="h-4 w-4 text-muted" aria-hidden />
             <input type="search" aria-label="Buscar na Wishlist" placeholder="Buscar" value={search} onChange={(e) => setSearch(e.target.value)} />

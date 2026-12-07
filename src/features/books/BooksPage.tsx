@@ -26,6 +26,7 @@ import { SearchBox } from '../common/SearchBox'
 import { useEditItem } from '../item/useOpenItem'
 import { PeekPencil } from '../calendar/ItemPencil'
 import { NotionTable, textCol, type NCol, type NotionSettings } from '../common/NotionTable'
+import { WithItemProps } from '../common/customProps'
 import { ListStyleSwitch, listStyleOf } from '../common/ListStyle'
 
 type Show = 'todos' | 'quero' | 'lendo' | 'lido'
@@ -81,7 +82,7 @@ export function BooksPage() {
 
   if (search.b) {
     const b = books.find((x) => x.id === search.b)
-    if (b) return <BookPage book={b} onBack={() => go({})} />
+    if (b) return <WithItemProps tipo="livro" id={b.id}><BookPage book={b} onBack={() => go({})} /></WithItemProps>
     if (!q.isLoading) return <Missing onBack={() => go({})} />
   }
 
@@ -336,6 +337,7 @@ function BookTable({ rows, genres, today, onOpen, onStatus, stored, onStore, lay
   ]
   return (
     <NotionTable
+      props="livro"
       label="Livros"
       rows={rows}
       columns={columns}

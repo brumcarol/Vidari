@@ -1,3 +1,4 @@
+import { PillGroup } from '@/design-system/components'
 import type { ReactNode } from 'react'
 import type { NotionSettings } from './NotionTable'
 
@@ -6,7 +7,7 @@ export type ListStyle = 'cor' | 'notion'
 
 export function ListStyleSwitch({ value, onChange }: { value: ListStyle; onChange: (v: ListStyle) => void }) {
   return (
-    <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Jeito da lista">
+    <PillGroup active={value} className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Jeito da lista">
       <span className="text-xs font-semibold text-muted">Linhas</span>
       <button type="button" className="chip" aria-pressed={value !== 'notion'} onClick={() => onChange('cor')}>
         Coloridas
@@ -14,7 +15,7 @@ export function ListStyleSwitch({ value, onChange }: { value: ListStyle; onChang
       <button type="button" className="chip" aria-pressed={value === 'notion'} onClick={() => onChange('notion')}>
         Notion
       </button>
-    </div>
+    </PillGroup>
   )
 }
 

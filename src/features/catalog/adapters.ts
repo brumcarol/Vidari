@@ -40,6 +40,7 @@ const genreText = (genres: Genre[], ids: string[]) => {
 export function titleItem(t: Title, genres: Genre[], kind: TitleKind, onOpen: () => void, onEdit?: () => void): GItem {
   const g = genreText(genres, t.genreIds)
   return {
+    props: { scope: 'titulo', id: t.id },
     key: t.id,
     title: t.title,
     color: g.color ?? 'var(--v-brand)',
@@ -56,6 +57,7 @@ export function titleItem(t: Title, genres: Genre[], kind: TitleKind, onOpen: ()
 export function bookItem(b: Book, genres: Genre[], onOpen: () => void, onEdit?: () => void): GItem {
   const g = genreText(genres, b.genreIds)
   return {
+    props: { scope: 'livro', id: b.id },
     key: b.id,
     title: b.title,
     color: g.color ?? 'var(--v-brand)',
@@ -71,6 +73,7 @@ export function bookItem(b: Book, genres: Genre[], onOpen: () => void, onEdit?: 
 
 export function hobbyItem(h: Hobby, onOpen: () => void, onEdit?: () => void): GItem {
   return {
+    props: { scope: 'hobby', id: h.id },
     key: h.id,
     title: h.name,
     color: h.pillar ? pillarVar(h.pillar) : 'var(--v-brand)',
@@ -86,6 +89,7 @@ export function hobbyItem(h: Hobby, onOpen: () => void, onEdit?: () => void): GI
 
 export function placeItem(p: Place, onOpen: () => void, onEdit?: () => void): GItem {
   return {
+    props: { scope: 'lugar', id: p.id },
     key: p.id,
     title: p.name,
     color: STATUS_COLOR[p.status] ?? 'var(--v-brand)',
@@ -108,6 +112,7 @@ export function wishItem(w: WishlistItem, hobbies: Hobby[], onOpen: () => void, 
   const color = catColor ?? (g.kind === 'casa' ? 'var(--v-brand)' : hobby?.pillar ? pillarVar(hobby.pillar) : 'var(--v-no-pillar)')
   return {
     key: w.id,
+    props: { scope: 'desejo', id: w.id },
     title: w.title,
     color,
     pillar: hobby?.pillar ?? null,

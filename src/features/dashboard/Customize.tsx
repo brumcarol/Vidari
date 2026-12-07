@@ -1,7 +1,7 @@
 import { useState, type CSSProperties } from 'react'
 import { Link } from '@tanstack/react-router'
 import { ArrowDown, ArrowUp, CircleDot, Hash, LayoutDashboard, LayoutGrid, Palette, Plus, Search, Trash2, X } from 'lucide-react'
-import { Button, Dialog } from '@/design-system/components'
+import { Button, Dialog, PillGroup } from '@/design-system/components'
 import { Segmented, TextField, Toggle } from '@/design-system/components/Field'
 import { Icon } from '@/design-system/icons/Icon'
 import { iconOf, pageIconColor, useGlobalTokens, useSaveDecor } from '@/design-system/theme/decor'
@@ -28,14 +28,14 @@ export function Customize({ open, onOpenChange, dash, counters, counterIds }: { 
   const [tab, setTab] = useState<Tab>('blocos')
   return (
     <Dialog open={open} onOpenChange={onOpenChange} title="Personalizar" side>
-      <div className="cz-tabs" role="tablist" aria-label="Partes do Personalizar">
+      <PillGroup active={tab} className="cz-tabs" role="tablist" aria-label="Partes do Personalizar">
         {TABS.map((t) => (
           <button key={t.key} type="button" role="tab" aria-selected={tab === t.key} className="cz-tab" onClick={() => setTab(t.key)}>
             <t.icon aria-hidden />
             {t.label}
           </button>
         ))}
-      </div>
+      </PillGroup>
       <div className="cz-body" role="tabpanel" aria-label={TABS.find((t) => t.key === tab)!.label}>
         {tab === 'blocos' && <BlocksTab dash={dash} counters={counters} counterIds={counterIds} />}
         {tab === 'numeros' && <NumbersTab dash={dash} counters={counters} counterIds={counterIds} />}

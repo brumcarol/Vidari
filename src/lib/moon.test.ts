@@ -26,24 +26,34 @@ describe('fase da Lua', () => {
 })
 
 describe('as 8 fases por dia', () => {
-  it('dezembro de 2026: 1º dia de cada fase', () => {
+  it('dezembro de 2026: cada fase começa no dia exato; nova e cheia duram 1 dia', () => {
     expect(phaseStartsBetween('2026-12-01', '2026-12-31')).toEqual([
-      { date: '2026-12-03', name: 'Lua minguante' },
-      { date: '2026-12-07', name: 'Lua nova' },
-      { date: '2026-12-11', name: 'Lua crescente' },
-      { date: '2026-12-15', name: 'Quarto crescente' },
-      { date: '2026-12-19', name: 'Crescente gibosa' },
-      { date: '2026-12-22', name: 'Lua cheia' },
-      { date: '2026-12-26', name: 'Minguante gibosa' },
-      { date: '2026-12-29', name: 'Quarto minguante' },
+      { date: '2026-12-01', name: 'Quarto minguante' },
+      { date: '2026-12-04', name: 'Lua minguante' },
+      { date: '2026-12-08', name: 'Lua nova' },
+      { date: '2026-12-09', name: 'Lua crescente' },
+      { date: '2026-12-17', name: 'Quarto crescente' },
+      { date: '2026-12-20', name: 'Crescente gibosa' },
+      { date: '2026-12-23', name: 'Lua cheia' },
+      { date: '2026-12-24', name: 'Minguante gibosa' },
+      { date: '2026-12-30', name: 'Quarto minguante' },
     ])
+  })
+  it('horários exatos de dezembro de 2026 (Brasília), com erro de menos de 2 minutos', () => {
+    const exact = principalPhasesBetween('2026-12-01', '2026-12-31', toISODateInTZ)
+    const near = (iso: string, at: string) => expect(Math.abs((exact.get(iso)?.at.getTime() ?? 0) - Date.parse(at))).toBeLessThan(2 * 60_000)
+    near('2026-12-08', '2026-12-08T21:52:00-03:00')
+    near('2026-12-17', '2026-12-17T02:43:00-03:00')
+    near('2026-12-23', '2026-12-23T22:28:00-03:00')
+    near('2026-12-30', '2026-12-30T16:00:00-03:00')
   })
   it('conta o dia da fase e mostra o horário exato da fase principal', () => {
     const exact = principalPhasesBetween('2026-12-01', '2026-12-31', toISODateInTZ)
     const d = moonDay('2026-12-23', exact)
-    expect(d).toMatchObject({ name: 'Lua cheia', dayOfPhase: 2, isStart: false })
-    expect(moonDayLabel(d, () => '22:52')).toBe('Lua cheia · 2º dia · Lua cheia exata às 22:52 · 100% iluminada')
-    expect(moonDayLabel(moonDay('2026-12-22'), () => '')).toBe('1º dia: Lua cheia · 97% iluminada')
+    expect(d).toMatchObject({ name: 'Lua cheia', dayOfPhase: 1, isStart: true })
+    expect(moonDayLabel(d, () => '22:28')).toBe('Lua cheia · Lua cheia exata às 22:28 · 100% iluminada')
+    expect(moonDay('2026-12-25')).toMatchObject({ name: 'Minguante gibosa', dayOfPhase: 2 })
+    expect(moonDayLabel(moonDay('2026-12-20'), () => '')).toMatch(/^1º dia: Crescente gibosa · \d+% iluminada$/)
   })
 })
 

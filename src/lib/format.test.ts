@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { addDaysISO, formatCurrency, localDayOf, todayISO, weekdayOfISO } from './format'
-import { moonPhase, moonPhaseName } from './moon'
+import { moonInfo } from './moon'
 
 describe('formatação regional', () => {
   it('usa reais', () => {
@@ -15,7 +15,7 @@ describe('formatação regional', () => {
     expect(weekdayOfISO('2026-12-06')).toBe(0) // domingo
   })
   it('fase da lua', () => {
-    expect(moonPhaseName(moonPhase(new Date('2026-12-24T01:28:00Z')))).toBe('Lua cheia')
+    expect(moonInfo(new Date('2026-12-24T01:28:00Z')).name).toBe('Lua cheia')
   })
   it('dia local de um carimbo em UTC (criado à noite no Brasil continua sendo hoje)', () => {
     expect(localDayOf('2026-12-07T00:29:00.000Z')).toBe('2026-12-06')

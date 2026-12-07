@@ -8,6 +8,7 @@ import { TitlePage } from '../watch/TitlePage'
 import { BookPage } from '../books/BookPage'
 import { HobbyPage } from '../hobbies/HobbyPage'
 import { ItemView } from './ItemRoute'
+import { CustomPropsPanel, WithItemProps } from '../common/customProps'
 import { PeekContext, usePeek, type PeekTarget } from './peek'
 
 const noop = () => {}
@@ -95,7 +96,12 @@ export function PeekDialog() {
           {target && (
             <PeekContext.Provider value={true}>
               <div className="item-peek">
-                <PeekBody target={target} />
+                <WithItemProps tipo={target.tipo} id={target.id}>
+                  <PeekBody target={target} />
+                  <div className="peek-props">
+                    <CustomPropsPanel />
+                  </div>
+                </WithItemProps>
               </div>
               <div className="peek-foot">
                 {task && !task.recurrence && task.status !== 'concluido' && (
@@ -124,13 +130,13 @@ function PeekBody({ target }: { target: PeekTarget }) {
 
 function TitlePeek({ id }: { id: string }) {
   const t = useCollection('titles').data?.find((x) => x.id === id)
-  return t ? <TitlePage title={t} onBack={noop} onFranchise={noop} /> : <p className="item-empty">Carregando…</p>
+  return t ? <WithItemProps tipo="titulo" id={t.id}><TitlePage title={t} onBack={noop} onFranchise={noop} /></WithItemProps> : <p className="item-empty">Carregando…</p>
 }
 function BookPeek({ id }: { id: string }) {
   const b = useCollection('books').data?.find((x) => x.id === id)
-  return b ? <BookPage book={b} onBack={noop} /> : <p className="item-empty">Carregando…</p>
+  return b ? <WithItemProps tipo="livro" id={b.id}><BookPage book={b} onBack={noop} /></WithItemProps> : <p className="item-empty">Carregando…</p>
 }
 function HobbyPeek({ id }: { id: string }) {
   const h = useCollection('hobbies').data?.find((x) => x.id === id)
-  return h ? <HobbyPage hobby={h} onBack={noop} /> : <p className="item-empty">Carregando…</p>
+  return h ? <WithItemProps tipo="hobby" id={h.id}><HobbyPage hobby={h} onBack={noop} /></WithItemProps> : <p className="item-empty">Carregando…</p>
 }

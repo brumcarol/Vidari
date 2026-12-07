@@ -1,7 +1,7 @@
 import { useId, useState } from 'react'
 import { X } from 'lucide-react'
 import { useCollection } from '@/data/hooks'
-import { Button } from '@/design-system/components'
+import { Button, PillGroup } from '@/design-system/components'
 import type { ReviewLink, ReviewLinkKind } from '@/domain/entities'
 import { newId } from '@/lib/id'
 import { usePeek } from '../item/peek'
@@ -102,13 +102,13 @@ export function LinkPicker({ questionId, onAdd, onClose }: { questionId: string;
   }
   return (
     <div className="link-picker" role="group" aria-label="Ligar a algo que me lembra">
-      <div className="flex flex-wrap gap-1.5" role="radiogroup" aria-label="O que é">
+      <PillGroup active={kind} className="flex flex-wrap gap-1.5" role="radiogroup" aria-label="O que é">
         {LINK_KINDS.map((k) => (
           <button key={k.value} type="button" role="radio" aria-checked={kind === k.value} className="chip" onClick={() => setKind(k.value)}>
             {k.label}
           </button>
         ))}
-      </div>
+      </PillGroup>
       <input
         className="input"
         aria-label="Nome do que me lembra"

@@ -19,6 +19,7 @@ import { useOpenItem } from '../item/useOpenItem'
 import { HouseCheckItem, roomColor } from './HouseItem'
 import { useHouse, type House } from './useHouse'
 import { matchesItem } from '@/lib/search'
+import { SearchBox } from '../common/SearchBox'
 import { PeekPencil } from '../calendar/ItemPencil'
 
 const IDS = ['day', 'week', 'month', 'chain', 'list'] as const
@@ -31,7 +32,9 @@ const short = (iso: string) => dateShort(iso)
 /** Rotina da casa: as tarefas do Catálogo que estão na rotina, com check. Também aparecem no Calendário geral. */
 export function HouseRoutinePage() {
   const page = pageByKey('casa-rotina')!
-  const house = useHouse()
+  const houseAll = useHouse()
+  const [find, setFind] = useState('')
+  const house = find.trim() ? { ...houseAll, tasks: houseAll.tasks.filter((t) => matchesItem(t, find)) } : houseAll
   const today = todayISO()
   const views = usePageViews('casa-rotina', 'house', OPTIONS, DEFAULTS)
   const [picked, setPicked] = useState<RView | null>(null)
@@ -65,6 +68,9 @@ export function HouseRoutinePage() {
               <Plus /> Do catálogo
             </Button>
           </div>
+        </div>
+        <div className="filter-bar">
+          <SearchBox label="Buscar na Rotina da casa" value={find} onChange={setFind} />
         </div>
         {house.isLoading ? (
           <p className="m-0 text-sm text-muted">Carregando…</p>

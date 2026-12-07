@@ -1,12 +1,12 @@
 /**
- * Fase da Lua calculada pela posição do Sol e da Lua (Meeus, Astronomical
- * Algorithms, cap. 47–48, termos principais). Precisão: cerca de 1% na
- * iluminação e poucos minutos nos horários das fases principais.
+ * Fase da Lua calculada com a biblioteca astronomy-engine (modelos VSOP87 e
+ * ELP/MPP02 resumidos): erro de menos de 1 minuto nos horários das fases e
+ * de poucos segundos de arco na posição da Lua.
  */
+import { EclipticGeoMoon, MoonPhase, SearchMoonPhase } from 'astronomy-engine'
 import { LOCALE } from '@/config/locale'
 
 export const SYNODIC_MONTH = 29.530588853
-const RAD = Math.PI / 180
 
 export type MoonPhaseName =
   | 'Lua nova'
@@ -18,27 +18,12 @@ export type MoonPhaseName =
   | 'Quarto minguante'
   | 'Lua minguante'
 
-const NAMES: MoonPhaseName[] = ['Lua nova', 'Lua crescente', 'Quarto crescente', 'Crescente gibosa', 'Lua cheia', 'Minguante gibosa', 'Quarto minguante', 'Lua minguante']
-
-const norm = (deg: number) => ((deg % 360) + 360) % 360
+export const MOON_PHASE_NAMES: MoonPhaseName[] = ['Lua nova', 'Lua crescente', 'Quarto crescente', 'Crescente gibosa', 'Lua cheia', 'Minguante gibosa', 'Quarto minguante', 'Lua minguante']
+const NAMES = MOON_PHASE_NAMES
 
 /** Elongação da Lua em relação ao Sol, em graus (0 = nova, 90 = quarto crescente, 180 = cheia, 270 = quarto minguante). */
 export function moonElongation(date: Date): number {
-  const jd = date.getTime() / 86_400_000 + 2440587.5
-  const T = (jd - 2451545) / 36525
-  const D = norm(297.8501921 + 445267.1114034 * T)
-  const M = norm(357.5291092 + 35999.0502909 * T)
-  const Mp = norm(134.9633964 + 477198.8675055 * T)
-  const i =
-    180 -
-    D -
-    6.289 * Math.sin(Mp * RAD) +
-    2.1 * Math.sin(M * RAD) -
-    1.274 * Math.sin((2 * D - Mp) * RAD) -
-    0.658 * Math.sin(2 * D * RAD) -
-    0.214 * Math.sin(2 * Mp * RAD) -
-    0.11 * Math.sin(D * RAD)
-  return norm(180 - i)
+  return MoonPhase(date)
 }
 
 /** Fração do ciclo lunar (0 = nova, 0,25 = quarto crescente, 0,5 = cheia, 0,75 = quarto minguante). */
@@ -65,28 +50,9 @@ export type PrincipalPhase = (typeof PRINCIPAL_PHASES)[number]['name']
 
 /** Próximo instante (a partir de `from`) em que a Lua atinge a fase principal indicada. */
 export function nextPhaseAt(angle: number, from: Date): Date {
-  const diff = (d: Date) => ((moonElongation(d) - angle + 540) % 360) - 180 // −180..180
-  const step = 6 * 3_600_000
-  let a = from.getTime()
-  let fa = diff(new Date(a))
-  for (let k = 0; k < 4 * 32; k++) {
-    const b = a + step
-    const fb = diff(new Date(b))
-    // cruza de negativo para positivo (sem o salto de +180 para −180)
-    if (fa < 0 && fb >= 0 && fb - fa < 90) {
-      let lo = a
-      let hi = b
-      for (let j = 0; j < 30; j++) {
-        const mid = (lo + hi) / 2
-        if (diff(new Date(mid)) < 0) lo = mid
-        else hi = mid
-      }
-      return new Date(hi)
-    }
-    a = b
-    fa = fb
-  }
-  throw new Error('fase não encontrada')
+  const t = SearchMoonPhase(angle, from, 40)
+  if (!t) throw new Error('fase não encontrada')
+  return t.date
 }
 
 /** As quatro próximas fases principais, em ordem. */
@@ -130,21 +96,42 @@ const DESCRIPTIONS: Record<MoonPhaseName, string> = {
 
 export function moonInfo(date: Date = new Date()): MoonInfo {
   const phase = moonPhase(date)
-  const name = moonPhaseName(phase)
+  const name = phaseNameOn(brtISO(date))
   return { phase, name, illumination: moonIllumination(phase), ageDays: phase * SYNODIC_MONTH, waxing: phase < 0.5, description: DESCRIPTIONS[name] }
 }
 
 export const southernHemisphere = LOCALE.southernHemisphere
 
-/** Meio-dia (horário de Brasília) de uma data AAAA-MM-DD: referência para a fase "do dia". */
+/** Meio-dia (horário de Brasília) de uma data AAAA-MM-DD: referência para desenhar a Lua do dia. */
 const noonOf = (iso: string) => new Date(iso + 'T12:00:00-03:00')
 const shiftISO = (iso: string, days: number) => {
   const [y, m, d] = iso.split('-').map(Number) as [number, number, number]
   return new Date(Date.UTC(y, m - 1, d + days)).toISOString().slice(0, 10)
 }
+/** Data AAAA-MM-DD de um instante no horário de Brasília. */
+export const brtISO = (date: Date) => new Date(date.getTime() - 3 * 3_600_000).toISOString().slice(0, 10)
 
-/** Nome da fase da Lua de um dia (ao meio-dia de Brasília). */
-export const phaseNameOn = (iso: string): MoonPhaseName => moonPhaseName(moonPhase(noonOf(iso)))
+const nameCache = new Map<string, MoonPhaseName>()
+
+/**
+ * Nome da fase da Lua de um dia (horário de Brasília). Cada uma das 8 fases
+ * começa no dia em que a Lua chega ao seu ângulo e vai até a próxima. A Lua
+ * nova e a Lua cheia valem só no dia exato; no dia seguinte já começam a Lua
+ * crescente e a minguante gibosa.
+ */
+export function phaseNameOn(iso: string): MoonPhaseName {
+  const hit = nameCache.get(iso)
+  if (hit) return hit
+  const start = moonElongation(new Date(iso + 'T00:00:00-03:00'))
+  const end = moonElongation(new Date(shiftISO(iso, 1) + 'T00:00:00-03:00'))
+  let i = Math.floor(end / 45) % 8
+  if (i === 0 && !(start > end)) i = 1 // a nova (0°) não aconteceu neste dia
+  if (i === 4 && !(start < 180)) i = 5 // a cheia (180°) não aconteceu neste dia
+  const name = NAMES[i]!
+  if (nameCache.size > 2000) nameCache.clear()
+  nameCache.set(iso, name)
+  return name
+}
 
 export interface MoonDay {
   name: MoonPhaseName
@@ -164,7 +151,7 @@ export interface MoonDay {
  */
 export function moonDay(iso: string, exactByDay?: Map<string, { name: PrincipalPhase; at: Date }>): MoonDay {
   const phase = moonPhase(noonOf(iso))
-  const name = moonPhaseName(phase)
+  const name = phaseNameOn(iso)
   let dayOfPhase = 1
   while (dayOfPhase < 8 && phaseNameOn(shiftISO(iso, -dayOfPhase)) === name) dayOfPhase++
   return { name, phase, illumination: moonIllumination(phase), dayOfPhase, isStart: dayOfPhase === 1, exact: exactByDay?.get(iso) ?? null }
@@ -172,7 +159,8 @@ export function moonDay(iso: string, exactByDay?: Map<string, { name: PrincipalP
 
 /** Texto do aviso ao passar o mouse sobre a Lua de um dia. */
 export function moonDayLabel(d: MoonDay, formatTime: (at: Date) => string): string {
-  const first = d.isStart ? `1º dia: ${d.name}` : `${d.name} · ${d.dayOfPhase}º dia`
+  const oneDay = d.name === 'Lua nova' || d.name === 'Lua cheia'
+  const first = oneDay ? d.name : d.isStart ? `1º dia: ${d.name}` : `${d.name} · ${d.dayOfPhase}º dia`
   const exact = d.exact ? ` · ${d.exact.name} ${d.exact.name.startsWith('Lua') ? 'exata' : 'exato'} às ${formatTime(d.exact.at)}` : ''
   return `${first}${exact} · ${d.illumination}% iluminada`
 }
@@ -195,19 +183,9 @@ export const ZODIAC: { name: string; symbol: string }[] = [
   { name: 'Leão', symbol: '♌' }, { name: 'Virgem', symbol: '♍' }, { name: 'Libra', symbol: '♎' }, { name: 'Escorpião', symbol: '♏' },
   { name: 'Sagitário', symbol: '♐' }, { name: 'Capricórnio', symbol: '♑' }, { name: 'Aquário', symbol: '♒' }, { name: 'Peixes', symbol: '♓' },
 ]
-const rad = (deg: number) => (deg * Math.PI) / 180
-
-/** Longitude eclíptica da Lua em graus (fórmula curta de Meeus, erro de ~0,5°). */
+/** Longitude eclíptica da Lua em graus, no equinócio da data (zodíaco tropical). */
 export function moonLongitude(date: Date): number {
-  const d = date.getTime() / 86_400_000 + 2440587.5 - 2451545.0
-  const L = 218.316 + 13.176396 * d
-  const M = rad(134.963 + 13.064993 * d)
-  const D = rad(297.85 + 12.190749 * d)
-  const Ms = rad(357.529 + 0.98560028 * d)
-  const F = rad(93.272 + 13.22935 * d)
-  const lon =
-    L + 6.289 * Math.sin(M) - 1.274 * Math.sin(M - 2 * D) + 0.658 * Math.sin(2 * D) - 0.186 * Math.sin(Ms) - 0.059 * Math.sin(2 * M - 2 * D) - 0.057 * Math.sin(M - 2 * D + Ms) + 0.053 * Math.sin(M + 2 * D) + 0.046 * Math.sin(2 * D - Ms) + 0.041 * Math.sin(M - Ms) - 0.035 * Math.sin(D) - 0.031 * Math.sin(M + Ms) - 0.015 * Math.sin(2 * F - 2 * D) + 0.011 * Math.sin(M - 4 * D)
-  return ((lon % 360) + 360) % 360
+  return EclipticGeoMoon(date).lon
 }
 
 /** Em que signo a Lua está neste momento. */

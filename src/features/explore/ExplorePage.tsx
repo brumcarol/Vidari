@@ -329,7 +329,7 @@ function PlaceTable({ rows, onOpen, stored, onStore, layout }: { rows: Row[]; on
     }),
     textCol('rating', 'Nota', (r) => r.p.rating, { cell: (r) => (r.p.rating ? <span aria-label={`nota ${r.p.rating} de 5`}>{stars(r.p.rating)}</span> : '—') }),
   ]
-  return <NotionTable label="Lugares" rows={rows} columns={columns} rowKey={(r) => r.p.id} searchText={(r) => [r.p.name, r.p.kind, r.p.city].filter(Boolean).join(' ')} countLabel={(n) => (n === 1 ? '1 lugar' : `${n} lugares`)} stored={stored} onStore={onStore} layout={layout} />
+  return <NotionTable props="lugar" label="Lugares" rows={rows} columns={columns} rowKey={(r) => r.p.id} searchText={(r) => [r.p.name, r.p.kind, r.p.city].filter(Boolean).join(' ')} countLabel={(n) => (n === 1 ? '1 lugar' : `${n} lugares`)} stored={stored} onStore={onStore} layout={layout} />
 }
 
 /** Galeria: a foto em destaque, o nome e o status embaixo. */

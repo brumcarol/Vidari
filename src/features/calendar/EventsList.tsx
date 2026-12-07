@@ -92,6 +92,7 @@ export function EventsTableView({ events, today, onOpen, layout, stored, onStore
   ]
   return (
     <NotionTable
+      props="compromisso"
       label="Compromissos"
       layout={layout}
       stored={stored}

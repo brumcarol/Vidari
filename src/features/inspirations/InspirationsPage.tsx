@@ -1,8 +1,8 @@
 import { useState } from 'react'
-import { Pencil, Plus, Search, Star } from 'lucide-react'
+import { Pencil, Plus, Star } from 'lucide-react'
 import { pageByKey } from '@/config/navigation'
 import { useCollection, useUpdate } from '@/data/hooks'
-import { Button, EmptyState } from '@/design-system/components'
+import { Button, EmptyState, PillGroup } from '@/design-system/components'
 import { INSPIRATION_NETWORK_LABELS, INSPIRATION_NETWORKS, type Inspiration } from '@/domain/entities'
 import { categoriesOf, childrenOf, groupLabel, groupOf, INSPIRATION_GROUPS, linkCount, matches, safeUrl, type InspirationGroup } from '@/domain/inspirations'
 import { pillarVar } from '@/domain/pillars'
@@ -18,6 +18,8 @@ import { NetIcon } from './NetIcon'
 import { useOpenItem } from '../item/useOpenItem'
 import { EditPencil } from '../common/EditPencil'
 import { NotionTable, textCol, type NCol, type NotionSettings } from '../common/NotionTable'
+import { FavFilter } from '../common/FavFilter'
+import { SearchBox } from '../common/SearchBox'
 import { StyledList } from '../common/ListStyle'
 
 type Filter = 'todos' | 'favoritos' | InspirationGroup
@@ -93,30 +95,25 @@ export function InspirationsPage() {
             </Button>
           </div>
         </div>
-        <div className="page-toolbar">
-          <label className="inspo-search">
-            <Search className="h-4 w-4 text-muted" aria-hidden />
-            <input type="search" aria-label="Buscar inspirações" placeholder="Buscar" value={search} onChange={(e) => setSearch(e.target.value)} />
-          </label>
-          <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Filtrar">
+        <div className="filter-bar">
+          <PillGroup active={filter} className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Filtrar">
             <button type="button" className="chip" aria-pressed={filter === 'todos'} onClick={() => pickFilter('todos')}>
               Todos
-            </button>
-            <button type="button" className="chip" aria-pressed={filter === 'favoritos'} onClick={() => pickFilter('favoritos')}>
-              ★ Favoritos
             </button>
             {groupsUsed.map((g) => (
               <button key={g} type="button" className="chip" aria-pressed={filter === g} onClick={() => pickFilter(g)}>
                 {groupLabel(g)}
               </button>
             ))}
-          </div>
+          </PillGroup>
+          <FavFilter on={filter === 'favoritos'} onChange={(v) => pickFilter(v ? 'favoritos' : 'todos')} />
+          <SearchBox label="Buscar inspirações" value={search} onChange={setSearch} />
         </div>
 
         {!isOwn(view) ? (
           <ForeignView key={view} id={view} data={NO_DATES} today={today} options={views.optionsOf(view)} setOptions={(p) => views.setOptions(view, p)}
             items={(current || searching || filter === 'favoritos' ? blockList : visibleCats).map((i) => ({
-              key: i.id,
+              key: i.id, props: { scope: 'inspiracao', id: i.id },
               title: i.name,
               color: colorOf(i),
               pillar: i.pillar ?? null,
@@ -341,6 +338,7 @@ function InspoTable({ items, all, pathOf, onName, onEdit, enter, layout, stored,
   ]
   return (
     <NotionTable
+      props="inspiracao"
       label={layout === 'list' ? 'Lista Notion de inspirações' : 'Tabela de inspirações'}
       layout={layout}
       stored={stored}

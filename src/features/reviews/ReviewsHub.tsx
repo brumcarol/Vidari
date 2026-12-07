@@ -1,16 +1,14 @@
 import { Icon } from '@/design-system/icons/Icon'
 import { HUB_DEFAULT_COLORS } from '../common/SubpageHub'
-import { cn } from '@/lib/cn'
 import { useState } from 'react'
 import { useNavigate, useSearch } from '@tanstack/react-router'
-import { Search } from 'lucide-react'
 import { ForeignView } from '../catalog/ForeignView'
 import { NO_DATES } from '../catalog/adapters'
 import type { GItem } from '../catalog/ItemViews'
 import { allViewOptions, type AnyView } from '../catalog/options'
 import { usePageViews, ViewsMenu, ViewTabs } from '../common/PageViews'
 import { useCollection, useUpdate } from '@/data/hooks'
-import { Button, EmptyState } from '@/design-system/components'
+import { Button, EmptyState, PillGroup } from '@/design-system/components'
 import type { Book, Place, Review, Title } from '@/domain/entities'
 import { booksToReview } from '@/domain/books'
 import { familyIds } from '@/domain/genres'
@@ -21,6 +19,10 @@ import { ReviewWriter, type WriterTarget } from '../watch/ReviewWriter'
 import { deepText, matchesQuery } from '@/lib/search'
 import { EditPencil } from '../common/EditPencil'
 import { NotionTable, textCol, type NotionSettings } from '../common/NotionTable'
+import { FavFilter } from '../common/FavFilter'
+import { SearchBox } from '../common/SearchBox'
+import { pageByKey } from '@/config/navigation'
+import { PageHeader } from '../common/PageHeader'
 import { ListStyleSwitch, listStyleOf } from '../common/ListStyle'
 
 export type ReviewSearch = { aba?: 'escritas' | 'escrever' }
@@ -88,7 +90,7 @@ export function ReviewsHub({ scope, emptyPending }: { scope: HubKind[]; emptyPen
   const all = (rq.data ?? EMPTY).filter((r) => scope.includes(KIND_OF[r.targetType]))
   const navigate = useNavigate()
   const rs = useSearch({ strict: false }) as ReviewSearch
-  const tab = rs.aba ?? 'escritas'
+  const tab = rs.aba ?? 'resumo'
   const setTab = (aba: 'escrever' | 'escritas') => void navigate({ to: '.', search: { aba } } as never)
   const views = usePageViews(`avaliacoes-${scope.join('-')}`, 'reviews', OPTIONS, DEFAULTS)
   const [picked, setPicked] = useState<RView | null>(null)
@@ -193,6 +195,7 @@ export function ReviewsHub({ scope, emptyPending }: { scope: HubKind[]; emptyPen
   const KIND_COLOR: Record<HubKind, string> = { filme: 'var(--v-brand)', serie: 'var(--v-status-em-andamento)', livro: 'var(--v-status-concluido)', lugar: 'var(--v-status-pendente)' }
   const gItemOf = (d: Done): GItem => ({
     key: d.key,
+    props: { scope: 'avaliacao', id: d.key },
     title: d.label,
     color: KIND_COLOR[d.kind],
     image: d.poster ?? null,
@@ -204,6 +207,7 @@ export function ReviewsHub({ scope, emptyPending }: { scope: HubKind[]; emptyPen
 
   const reviewSheet = (layout: 'table' | 'list', stored: NotionSettings | undefined, onStore: (s: NotionSettings) => void) => (
     <NotionTable
+      props="avaliacao"
       label="Escritas"
       layout={layout}
       stored={stored}
@@ -237,29 +241,87 @@ export function ReviewsHub({ scope, emptyPending }: { scope: HubKind[]; emptyPen
 
   return (
     <>
-      <div className="flex flex-wrap items-center gap-3">
-        {/* as 2 partes das Avaliações em cartões, iguais aos das subpáginas */}
-        <div className="sub-hub sub-hub-tabs w-full" role="tablist" aria-label="Avaliações">
-          {(
-            [
-              { id: 'escritas', label: 'Escritas', n: doneShown.length, info: `${doneShown.length} ${doneShown.length === 1 ? 'avaliação' : 'avaliações'}`, icon: 'notebook-pen', color: HUB_DEFAULT_COLORS[0] },
-              { id: 'escrever', label: 'Para escrever', n: pendingShown.length, info: `${pendingShown.length} esperando`, icon: 'list-todo', color: HUB_DEFAULT_COLORS[1] },
-            ] as const
-          ).map((t) => (
-            <div key={t.id} className={cn('sub-hub-card', tab === t.id && 'is-current')} style={{ '--c': t.color } as React.CSSProperties}>
-              <button type="button" role="tab" aria-selected={tab === t.id} aria-label={`${t.label} · ${t.n}`} className="sub-hub-link" onClick={() => setTab(t.id)}>
-                <span className="sub-hub-icon" aria-hidden>
-                  <Icon name={t.icon} />
-                </span>
-                <span className="sub-hub-text">
-                  <b>{t.label}</b>
-                  <span className="sub-hub-info">{t.info}</span>
-                </span>
-              </button>
-            </div>
-          ))}
-        </div>
-      </div>
+      {tab === 'resumo' && (
+        <>
+          {/* a página principal: as 2 subpáginas em cartões e um pouco de cada uma */}
+          <nav className="sub-hub w-full" aria-label="Subpáginas das Avaliações">
+            {(
+              [
+                { id: 'escritas', label: 'Escritas', info: `${done.length} ${done.length === 1 ? 'avaliação' : 'avaliações'}`, icon: 'notebook-pen', color: HUB_DEFAULT_COLORS[0] },
+                { id: 'escrever', label: 'Para escrever', info: `${pending.length} esperando`, icon: 'list-todo', color: HUB_DEFAULT_COLORS[1] },
+              ] as const
+            ).map((t) => (
+              <div key={t.id} className="sub-hub-card" style={{ '--c': t.color } as React.CSSProperties}>
+                <button type="button" className="sub-hub-link" onClick={() => setTab(t.id)}>
+                  <span className="sub-hub-icon" aria-hidden>
+                    <Icon name={t.icon} />
+                  </span>
+                  <span className="sub-hub-text">
+                    <b>{t.label}</b>
+                    <span className="sub-hub-info">{t.info}</span>
+                  </span>
+                </button>
+              </div>
+            ))}
+          </nav>
+          <div className="grid gap-4 tablet:grid-cols-2">
+            <section className="card flex flex-col gap-2" aria-label="Últimas escritas">
+              <div className="flex items-center gap-2">
+                <span className="lab">Últimas escritas</span>
+                <button type="button" className="ml-auto text-xs font-semibold text-brand" onClick={() => setTab('escritas')}>
+                  Ver todas
+                </button>
+              </div>
+              {done.length === 0 ? (
+                <p className="m-0 text-sm text-muted">Nenhuma avaliação escrita ainda.</p>
+              ) : (
+                [...done]
+                  .sort((x, y) => (y.date ?? '').localeCompare(x.date ?? ''))
+                  .slice(0, 3)
+                  .map((d) => (
+                    <div key={d.key} className="flex items-center gap-1.5">
+                      <button type="button" className="review-row" onClick={() => read(d.target)}>
+                        <Poster src={d.poster} title={d.label} className="poster-xs" />
+                        <span className="flex min-w-0 flex-1 flex-col gap-0.5 text-left">
+                          <span className="truncate text-sm">
+                            <b>{d.label}</b> <span className="text-xs text-muted">· {d.sub}</span>
+                          </span>
+                          <Stars value={d.review.rating} className="stars-sm" />
+                        </span>
+                        <span className="text-xs text-muted">{d.date ? dayMonth(d.date) : ''}</span>
+                      </button>
+                      <EditPencil title={d.label} onClick={() => setWriter(d.target)} />
+                    </div>
+                  ))
+              )}
+            </section>
+            <section className="card flex flex-col gap-2" aria-label="Próximas para escrever">
+              <div className="flex items-center gap-2">
+                <span className="lab">Para escrever</span>
+                <button type="button" className="ml-auto text-xs font-semibold text-brand" onClick={() => setTab('escrever')}>
+                  Ver todas
+                </button>
+              </div>
+              {pending.length === 0 ? (
+                <p className="m-0 text-sm text-muted">{emptyPending}</p>
+              ) : (
+                pending.slice(0, 3).map((p) => (
+                  <div key={p.key} className="review-row is-white">
+                    <Poster src={p.poster} title={p.label} className="poster-xs" />
+                    <div className="flex min-w-0 flex-1 flex-col">
+                      <b className="truncate text-sm">{p.label}</b>
+                      <span className="text-xs text-muted">{[p.sub, p.draft ? 'começada' : endedLabel(p.date, today, verb(p.kind))].filter(Boolean).join(' · ')}</span>
+                    </div>
+                    <Button size="sm" onClick={() => setWriter(p.target)}>
+                      {p.draft ? 'Continuar' : 'Escrever'}
+                    </Button>
+                  </div>
+                ))
+              )}
+            </section>
+          </div>
+        </>
+      )}
       {tab === 'escritas' && (
         <div className="page-toolbar">
           <ViewTabs label="Jeito de ver as escritas" options={OPTIONS} enabled={views.enabled} value={view} onChange={setPicked} />
@@ -268,40 +330,36 @@ export function ReviewsHub({ scope, emptyPending }: { scope: HubKind[]; emptyPen
           </div>
         </div>
       )}
-
-      <div className="page-toolbar">
-        {scope.length > 1 && (
-          <div className="flex flex-wrap gap-1.5" role="group" aria-label="Tipo">
-            <button type="button" className="chip" aria-pressed={!kind} onClick={() => setKind('')}>
-              Tudo
-            </button>
-            {scope.map((k) => (
-              <button key={k} type="button" className="chip" aria-pressed={kind === k} onClick={() => setKind(k)}>
-                {KIND_LABELS[k]}
-              </button>
-            ))}
-          </div>
-        )}
-        {tab === 'escritas' && (
-          <>
-            {showGenre && !general && <GenreFilter genres={genres} kind={kind || mediaKinds} value={genreF} onChange={setGenreF} />}
-            <FilterSelect label="Nota" value={stars} onChange={setStars} options={[5, 4, 3, 2, 1].map((n) => ({ value: String(n), label: n === 5 ? '5 estrelas' : `${n} ou mais` }))} />
-            {!general && years.length > 0 && <FilterSelect label="Ano" value={year} onChange={setYear} options={years.map((y) => ({ value: y, label: y }))} />}
-            <FilterSelect label="Quando" value={when} onChange={setWhen} options={[{ value: 'mes', label: 'Este mês' }, { value: 'ano', label: 'Este ano' }]} />
-            {scope.some((k) => k !== 'lugar') && (
-              <button type="button" className="chip" aria-pressed={onlyFav} onClick={() => setOnlyFav((v) => !v)}>
-                ★ Favoritas
-              </button>
+      {tab !== 'resumo' && (
+        <div className="filter-bar">
+            {scope.length > 1 && (
+              <PillGroup active={kind} className="flex flex-wrap gap-1.5" role="group" aria-label="Tipo">
+                <button type="button" className="chip" aria-pressed={!kind} onClick={() => setKind('')}>
+                  Tudo
+                </button>
+                {scope.map((k) => (
+                  <button key={k} type="button" className="chip" aria-pressed={kind === k} onClick={() => setKind(k)}>
+                    {KIND_LABELS[k]}
+                  </button>
+                ))}
+              </PillGroup>
             )}
-          </>
-        )}
-        <label className="inspo-search ml-auto">
-          <Search className="h-4 w-4 text-muted" aria-hidden />
-          <input type="search" aria-label="Buscar nas reviews" placeholder="Buscar nas reviews" value={search} onChange={(e) => setSearch(e.target.value)} />
-        </label>
-      </div>
+            {tab === 'escritas' && (
+              <>
+                {showGenre && !general && <GenreFilter genres={genres} kind={kind || mediaKinds} value={genreF} onChange={setGenreF} />}
+                <FilterSelect label="Nota" value={stars} onChange={setStars} options={[5, 4, 3, 2, 1].map((n) => ({ value: String(n), label: n === 5 ? '5 estrelas' : `${n} ou mais` }))} />
+                {!general && years.length > 0 && <FilterSelect label="Ano" value={year} onChange={setYear} options={years.map((y) => ({ value: y, label: y }))} />}
+                <FilterSelect label="Quando" value={when} onChange={setWhen} options={[{ value: 'mes', label: 'Este mês' }, { value: 'ano', label: 'Este ano' }]} />
+                {scope.some((k) => k !== 'lugar') && (
+                  <FavFilter on={onlyFav} onChange={setOnlyFav} label="Só as favoritas" />
+                )}
+              </>
+            )}
+            <SearchBox label="Buscar nas reviews" value={search} onChange={setSearch} />
+          </div>
+      )}
 
-      {tab === 'escrever' ? (
+      {tab === 'resumo' ? null : tab === 'escrever' ? (
         <section className="card reviews-todo flex flex-col gap-2" aria-label="Para escrever">
           {rq.isLoading ? (
             <p className="m-0 text-sm text-muted">Carregando…</p>
@@ -403,6 +461,27 @@ export function ReviewsHub({ scope, emptyPending }: { scope: HubKind[]; emptyPen
         </>
       )}
       <ReviewWriter target={writer} onClose={() => setWriter(null)} />
+    </>
+  )
+}
+
+const SUB_SUMMARY: Record<'escritas' | 'escrever', string> = {
+  escritas: 'As avaliações que você já escreveu, da mais nova para a mais antiga.',
+  escrever: 'O que você terminou e ainda não avaliou. Os rascunhos aparecem primeiro.',
+}
+
+/** Uma página de Avaliações: a principal é o resumo; Escritas e Para escrever são as subpáginas (no menu e nos cartões). */
+export function ReviewsPageShell({ pageKey, scope, emptyPending }: { pageKey: string; scope: HubKind[]; emptyPending: string }) {
+  const page = pageByKey(pageKey)!
+  const rs = useSearch({ strict: false }) as ReviewSearch
+  const sub = REVIEW_SUBPAGES.find((r) => r.aba === rs.aba)
+  const header = sub ? { ...page, label: sub.label, summary: SUB_SUMMARY[sub.aba], parent: page.key } : page
+  return (
+    <>
+      <PageHeader page={header} />
+      <div className="mx-auto flex max-w-[1240px] flex-col gap-5 px-4 pb-48 pt-6 tablet:px-8 tablet:pb-36">
+        <ReviewsHub scope={scope} emptyPending={emptyPending} />
+      </div>
     </>
   )
 }

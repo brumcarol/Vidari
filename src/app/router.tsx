@@ -31,6 +31,7 @@ import { HobbiesPage, validateHobbySearch } from '@/features/hobbies/HobbiesPage
 import { MusicPage, validateMusicSearch } from '@/features/music/MusicPage'
 import { ListenPage } from '@/features/music/ListenPage'
 import { SoundsPage, validateSoundSearch } from '@/features/music/SoundsPage'
+import { MiniRoutinesPage } from '@/features/routine/MiniRoutinesPage'
 
 const FilmsPage = () => <WatchListPage kind="filme" />
 const SeriesPage = () => <WatchListPage kind="serie" />
@@ -125,6 +126,9 @@ const oldWishRoute = createRoute({
 /** Página completa de cada coisa: /ver/<tipo>/<id> (atividade, tarefa, hábito, meta, álbum…). */
 const itemRoute = createRoute({ getParentRoute: () => rootRoute, path: '/ver/$tipo/$id', component: ItemRoutePage, validateSearch: validateItemSearch, staticData: { pageKey: 'item' } })
 
-const routeTree = rootRoute.addChildren([dashboardRoute, settingsRoute, oldMusicRoute, oldWishRoute, itemRoute, ...pageRoutes])
+/** Calendário › Mini rotinas: a página grande com todas elas. */
+const minisRoute = createRoute({ getParentRoute: () => rootRoute, path: '/calendario/mini-rotinas', component: MiniRoutinesPage, staticData: { pageKey: 'calendario' } })
+
+const routeTree = rootRoute.addChildren([dashboardRoute, settingsRoute, oldMusicRoute, oldWishRoute, itemRoute, minisRoute, ...pageRoutes])
 
 export const router = createRouter({ routeTree, defaultPreload: 'intent', scrollRestoration: true })

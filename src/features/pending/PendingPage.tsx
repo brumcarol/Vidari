@@ -3,7 +3,7 @@ import * as Popover from '@radix-ui/react-popover'
 import { ChevronDown, Plus } from 'lucide-react'
 import { pageByKey } from '@/config/navigation'
 import { useCollection, useInsert, useUpdate } from '@/data/hooks'
-import { Button, Card } from '@/design-system/components'
+import { Button, Card, PillGroup } from '@/design-system/components'
 import { calendarItemsOn, type CalendarItem } from '@/domain/calendar'
 import { useToggleTaskOn } from '@/domain/calendar-hooks'
 import { onlyTasks } from '@/domain/catalog'
@@ -27,6 +27,8 @@ import { MoonDialog } from '../moon/MoonDialog'
 import { TaskDialog, type TaskDraft } from './TaskDialog'
 import { BlocksView, BoardView, CalendarGridView, CardsView, GalleryView, KanbanView, ListView, MoodboardView, PostersView, TableView, type PendingViewProps } from './views'
 import { BulletView, FocusView, MatrixView, PillarColumnsView } from './views-more'
+import { SearchBox } from '../common/SearchBox'
+import { matchesItem } from '@/lib/search'
 import { usePeek } from '../item/peek'
 
 const IDS = ['list', 'table', 'kanban', 'board', 'cards', 'gallery', 'moodboard', 'posters', 'calendar', 'week', 'day', 'timeline', 'agenda', 'year', 'matrix', 'focus', 'bullet', 'pillars', 'blocks', 'countdown'] as const
@@ -77,6 +79,7 @@ export function PendingPage() {
   const activeScope = scope ?? scopeFor(view)
   const [areas, setAreas] = useState<TaskArea[]>([])
   const [pillar, setPillar] = useState('')
+  const [find, setFind] = useState('')
   const [editing, setEditing] = useState<Task | null>(null)
   const [draft, setDraft] = useState<TaskDraft | null>(null)
   const [date, setDate] = useState(today)
@@ -85,8 +88,8 @@ export function PendingPage() {
   const [moonAt, setMoonAt] = useState<Date | null>(null)
 
   const tasks = useMemo(
-    () => (tasksQ.data ?? []).filter((t) => t.area !== 'inbox' && (!areas.length || areas.includes(t.area)) && (!pillar || (pillar === 'none' ? !t.pillar : t.pillar === pillar))),
-    [tasksQ.data, areas, pillar],
+    () => (tasksQ.data ?? []).filter((t) => t.area !== 'inbox' && (!areas.length || areas.includes(t.area)) && (!pillar || (pillar === 'none' ? !t.pillar : t.pillar === pillar)) && matchesItem(t, find)),
+    [tasksQ.data, areas, pillar, find],
   )
   const groups = useMemo(() => pendingGroups(tasks, logs, activeScope, today), [tasks, logs, activeScope, today])
   const counts = useMemo(() => {
@@ -177,15 +180,15 @@ export function PendingPage() {
           </div>
         </div>
 
-        <div className="flex flex-col gap-2">
+        <div className="filter-bar">
           {List && (
-            <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Período">
+            <PillGroup active={activeScope} className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Período">
               {PENDING_SCOPES.map((s) => (
                 <button key={s.value} type="button" className="chip" aria-pressed={activeScope === s.value} onClick={() => setScope(s.value)}>
                   {s.label}
                 </button>
               ))}
-            </div>
+            </PillGroup>
           )}
           <div className="flex flex-wrap items-center gap-1.5">
             <PagesMenu areas={areas} onToggle={toggleArea} onClear={() => setAreas([])} />
@@ -199,6 +202,7 @@ export function PendingPage() {
               <option value="none">Sem pilar</option>
             </select>
           </div>
+          <SearchBox label="Buscar em Pendências" value={find} onChange={setFind} />
         </div>
 
         {tasksQ.isLoading ? (

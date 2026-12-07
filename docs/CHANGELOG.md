@@ -490,3 +490,15 @@ Prévia aprovada: https://claude.ai/artifact/AFiKys3f7mXatiYcrmUHpQ (com os ajus
 - Teste automático novo: lápis → janela de editar (paginazinha escondida) → fechar fecha tudo; troca Coloridas/Notion guardada; cor do menu.
 - Conferidas com avaliações e fotos de teste (só no navegador do teste) as Avaliações (Assistir, Biblioteca e a geral: Lista Coloridas/Notion, Tabela, Pôsteres, Cartões) e a Galeria de fotos dos Hobbies, no computador e no celular.
 - Corrigido: nos Cartões e na Lista colorida das Avaliações (e em todo lugar onde as estrelas ficavam numa coluna), a nota aparecia sempre com 5 estrelas cheias; agora mostra a nota certa, com meia estrela.
+
+## Melhorias de 07/12 (prévia https://claude.ai/artifact/XZVXCGv6x8xyZXfrhV9rvu, aprovada) ✔
+- Lua com o cálculo certo (astronomia de verdade, horário de Brasília): a fase é a do dia inteiro; Lua nova e Lua cheia duram só o dia em que acontecem, e as outras fases ocupam os dias entre elas. Horários exatos das fases conferidos.
+- Painel da Lua: a cor da fase é escolhida uma vez e vira uma bolinha (tocar abre as cores); categorias editáveis (mudar o nome, subir, descer, excluir com Desfazer, “+ Categoria”); o signo da Lua ficou pequeno.
+- Busca em todas as páginas, sempre na linha dos filtros, à direita (Metas, Pendências, Catálogo, Rotina da casa, Calendário, Hábitos, Estante, Gêneros, Caixa de entrada e as que já tinham).
+- Filtros sempre embaixo das visualizações; o favorito virou só a estrela (Música, Avaliações, Wishlist, Inspirações, Gêneros, Sons).
+- Todos os grupos de botões de escolha (abas, filtros, tamanhos, tipos…) com a pílula que desliza até a opção escolhida.
+- Música: o Resumo é a página principal, com cartões para as subpáginas Músicas, Álbuns, Playlists e Avaliações (também no menu).
+- Avaliações (geral, Assistir, Biblioteca e Explorar): a página principal é o resumo, com Escritas e Para escrever como subpáginas (cartões, menu e as últimas de cada uma); dentro delas, a barra padrão.
+- Colunas próprias nas tabelas Notion: em Propriedades › “+ Nova propriedade” (texto, número, data, escolha, caixinha ou link), com mudar o nome, ordem e excluir. Aparecem também na Lista Notion, nos cartões (se ligar ▦), na paginazinha e na página grande (“Suas propriedades”).
+- Mini rotinas com página própria (Calendário › Mini rotinas): cartões na cor do pilar, marcar o que já fez hoje, mudar a ordem, criar e editar numa página completa (Fazer hoje, Editar, Onde é usada).
+- Testes: Lua (dezembro de 2026), colunas próprias, página das mini rotinas; e2e ajustados para a estrela, a busca e as subpáginas.

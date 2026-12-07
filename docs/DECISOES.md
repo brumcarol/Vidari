@@ -421,3 +421,12 @@ Escolhas dela em 06/12 nas prévias da Parte 1.
 
 ## Pedidos anotados para depois
 - Espiritualidade: a cor de cada fase já é escolhida no painel da Lua e usada na Roda lunar, na Contagem e na faixa do Dashboard; falta usar no mini calendário do Dashboard.
+
+## D96 — Melhorias de 07/12: Lua, barra padrão, colunas próprias e mini rotinas
+- Lua: `lib/moon.ts` usa `astronomy-engine` (`MoonPhase`, `SearchMoonPhase`, `EclipticGeoMoon`). `phaseNameOn(iso)` decide a fase do dia pela elongação à 0h e à 0h do dia seguinte (BRT): nova/cheia só no dia em que acontecem (regra B, com nova e cheia de 1 dia, pedido dela); as outras pelos 45° de cada fase. Em cache por data.
+- Painel da Lua: `MoonPrefs.rows` (ordem e nomes das categorias, as 5 antigas como padrão) e `tags: Record<string, Tag[]>`.
+- Pílula: `PillGroup` (design system) usa `useSlidingPill`, que agora soma `offsetLeft/Top` pela cadeia de `offsetParent` e acha o selecionado em filhos ou netos.
+- Barra: `page-toolbar` (visões | olho + botões) e, embaixo, `.filter-bar` (filtros, `FavFilter` e `SearchBox` com `margin-left: auto`). Busca por `matchesItem` (texto de tudo, sem acento).
+- Música e Avaliações: subpáginas por `?aba=`; o menu mostra com `AbaSubLinks`; o cabeçalho da subpágina é a página com `label/summary/parent` trocados.
+- Colunas próprias: `common/customProps.tsx`, preferência `props:<escopo>` = `{defs, values, labels, order}` (sem migração: fica nas preferências). Escopo por tipo de coisa (`livro`, `titulo`, `tarefa`, `metas`…); `NotionTable props=` liga; `GItem.props` leva para as visões gerais (`PropFacts` nos cartões; Planilha só quando todas as coisas têm o mesmo escopo); `WithItemProps` + `CustomPropsPanel` na paginazinha e na página grande. Também dá para renomear e reordenar as colunas prontas.
+- Mini rotinas: `/calendario/mini-rotinas` (`MiniRoutinesPage`) e `/ver/mini/<id>` (`MiniRoutinePage`, `nova` cria). O “feito hoje” da mini rotina solta fica na preferência `mini-feito:<id>` = `{date, done}` e zera quando a data muda; os checks dentro das atividades continuam na atividade (`stepsDone`), separados. Ordem pela `position` (troca com a vizinha). A janelinha `MiniRoutinesDialog` saiu.

@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Copy, ImagePlus, Pencil, Plus, Search, Trash2 } from 'lucide-react'
 import { PhotoPaletteDialog } from './PhotoPaletteDialog'
-import { Button, Dialog, TextField } from '@/design-system/components'
+import { Button, Dialog, TextField, PillGroup } from '@/design-system/components'
 import { toast } from '@/design-system/components/Toaster'
 import { useCollection, useInsert, useRemove, useUpdate } from '@/data/hooks'
 import { SelectField, Toggle } from '@/design-system/components/Field'
@@ -242,13 +242,13 @@ function ReadyPalettes({ onPick }: { onPick: (t: TokenValues) => void }) {
           <input type="search" value={q} onChange={(e) => (setQ(e.target.value), setLimit(9))} placeholder="Buscar paleta ou tema…" maxLength={60} />
         </label>
       </div>
-      <div className="chip-scroll" role="group" aria-label="Grupos de paletas">
+      <PillGroup active={group} className="chip-scroll" role="group" aria-label="Grupos de paletas">
         {['todas', ...sections.map((x) => x.title), 'escuras'].map((g) => (
           <button key={g} type="button" className="chip chip-sm" aria-pressed={group === g} onClick={() => pick(g)}>
             {g === 'todas' ? 'Todas' : g === 'escuras' ? 'Todas as escuras' : g}
           </button>
         ))}
-      </div>
+      </PillGroup>
       {list.length === 0 ? <p className="m-0 text-sm text-muted">Nenhuma paleta com esse nome.</p> : <PresetGrid presets={list.slice(0, limit)} onPick={onPick} />}
       {list.length > limit && (
         <Button variant="secondary" size="sm" className="self-start" onClick={() => setLimit((n) => n + 18)}>

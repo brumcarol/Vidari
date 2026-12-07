@@ -3,12 +3,13 @@ import { usePageOrder } from '@/features/common/pageOrder'
 import { Link, useRouterState } from '@tanstack/react-router'
 import { ArrowDown, ArrowUp, ArrowUpDown, Check, ChevronDown, ChevronLeft, ChevronRight } from 'lucide-react'
 import { REVIEW_SUBPAGES } from '@/features/reviews/ReviewsHub'
+import { MUSIC_SUBPAGES } from '@/features/music/MusicPage'
 import { childrenOf, NAV_GROUPS, pagesInGroup, type PageDef } from '@/config/navigation'
 import { DuoIcon } from '@/design-system/icons/Icon'
 import { MoonPhaseIcon, Pentagram } from '@/design-system/icons/ornaments'
 import { NO_ORNAMENT } from '@/design-system/icons/OrnamentView'
 import { chosenPageColor, DECOR, pageIconColor, useGlobalTokens, usePageIcon } from '@/design-system/theme/decor'
-import { moonPhase, moonPhaseName } from '@/lib/moon'
+import { MOON_PHASE_NAMES, brtISO, moonPhase, phaseNameOn } from '@/lib/moon'
 import { useInboxCount } from '@/features/inbox/inbox'
 import { cn } from '@/lib/cn'
 import { useUI } from '../ui-store'
@@ -112,7 +113,7 @@ function MenuOrnament() {
     return (
       <div className="orn menu-moon-today" title="Lua de hoje">
         <MoonPhaseIcon phase={phase} className="h-7 w-7" />
-        <span>{moonPhaseName(phase)}</span>
+        <span>{phaseNameOn(brtISO(new Date()))}</span>
       </div>
     )
   }
@@ -121,11 +122,11 @@ function MenuOrnament() {
 
 /** As 8 fases da Lua na ordem do ciclo (nova → minguante), desenhadas como se vê no hemisfério sul; a de hoje fica com um anel. */
 export function MoonCycle() {
-  const today = Math.round(moonPhase() * 8) % 8
+  const today = MOON_PHASE_NAMES.indexOf(phaseNameOn(brtISO(new Date())))
   return (
-    <ol className="orn moon-cycle" aria-label={`Fases da Lua. Hoje: ${moonPhaseName(today / 8)}`}>
+    <ol className="orn moon-cycle" aria-label={`Fases da Lua. Hoje: ${MOON_PHASE_NAMES[today]}`}>
       {Array.from({ length: 8 }, (_, i) => (
-        <li key={i} className={cn(i === today && 'is-today')} title={moonPhaseName(i / 8) + (i === today ? ' (hoje)' : '')}>
+        <li key={i} className={cn(i === today && 'is-today')} title={MOON_PHASE_NAMES[i] + (i === today ? ' (hoje)' : '')}>
           <MoonPhaseIcon phase={i / 8} className="h-3.5 w-3.5" />
         </li>
       ))}
@@ -180,7 +181,7 @@ function NavItem({ page, collapsed, onNavigate, arrange }: { page: PageDef; coll
     return (
       <li>
         {link}
-        {page.key === 'avaliacoes' && !collapsed && <ReviewSubLinks page={page} onNavigate={onNavigate} />}
+        {page.key === 'avaliacoes' && !collapsed && <AbaSubLinks page={page} subs={REVIEW_SUBPAGES.map((r) => ({ aba: r.aba, label: r.label }))} onNavigate={onNavigate} />}
       </li>
     )
   if (collapsed) return <FlyoutItem page={page} subs={subs} onNavigate={onNavigate} />
@@ -221,24 +222,25 @@ function SubLink({ page, onNavigate }: { page: PageDef; onNavigate?: () => void 
       </span>
     </Link>
   )
-  return page.key.endsWith('avaliacoes') ? (
+  const subs = page.key.endsWith('avaliacoes') ? REVIEW_SUBPAGES.map((r) => ({ aba: r.aba, label: r.label })) : page.key === 'musica' ? MUSIC_SUBPAGES.map((m) => ({ aba: m.key, label: m.label })) : null
+  return subs ? (
     <>
       {link}
-      <ReviewSubLinks page={page} onNavigate={onNavigate} />
+      <AbaSubLinks page={page} subs={subs} onNavigate={onNavigate} />
     </>
   ) : (
     link
   )
 }
 
-/** Escritas e Para escrever: as 2 subpáginas de cada Avaliações. */
-function ReviewSubLinks({ page, onNavigate }: { page: PageDef; onNavigate?: () => void }) {
+/** Subpáginas que são partes de uma página (Escritas e Para escrever das Avaliações; Músicas, Álbuns... da Música). */
+function AbaSubLinks({ page, subs, onNavigate }: { page: PageDef; subs: { aba: string; label: string }[]; onNavigate?: () => void }) {
   const loc = useRouterState({ select: (s) => s.location })
   const here = loc.pathname === page.path
-  const aba = (loc.search as { aba?: string }).aba ?? 'escritas'
+  const aba = (loc.search as { aba?: string }).aba
   return (
     <ul className="nav-sub nav-sub2" aria-label={`Subpáginas de ${page.label}`}>
-      {REVIEW_SUBPAGES.map((r) => (
+      {subs.map((r) => (
         <li key={r.aba}>
           <Link to={page.path} search={{ aba: r.aba } as never} onClick={onNavigate} className={cn('nav-item is-sub is-sub2', here && aba === r.aba && 'is-current')} activeOptions={{ exact: true, includeSearch: true }} aria-current={here && aba === r.aba ? 'page' : undefined}>
             <span className="truncate">{r.label}</span>

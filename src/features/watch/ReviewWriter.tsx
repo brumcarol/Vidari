@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { EyeOff, Link2, Plus, X } from 'lucide-react'
-import { Button, Dialog } from '@/design-system/components'
+import { Button, Dialog, PillGroup } from '@/design-system/components'
 import { useCollection, useInsert, useRemove, useUpdate } from '@/data/hooks'
 import type { Review, ReviewLink, ReviewTarget } from '@/domain/entities'
 import { aspectsFor, CUSTOM_PREFIX, FEELINGS, groupOf, PLACE_FEELINGS, stepsFor, type Question } from '@/domain/review-questions'
@@ -300,13 +300,13 @@ function QuestionBox({ q, kicker, draft, type, feelingsList, tools, extra, onAns
       {q.type === 'short' && <input id={id} type="text" value={draft.answers[q.id] ?? ''} placeholder={q.placeholder ?? 'Escreva aqui…'} maxLength={500} onChange={(e) => onAnswer(q.id, e.target.value)} />}
       {q.type === 'long' && <textarea id={id} value={draft.answers[q.id] ?? ''} placeholder={q.placeholder ?? 'Escreva aqui…'} maxLength={8000} onChange={(e) => onAnswer(q.id, e.target.value)} />}
       {q.type === 'choice' && (
-        <div className="flex flex-wrap gap-1.5" role="group" aria-labelledby={`${id}-l`}>
+        <PillGroup active={draft.answers[q.id]} className="flex flex-wrap gap-1.5" role="group" aria-labelledby={`${id}-l`}>
           {q.options!.map((o) => (
             <button key={o} type="button" className="chip" aria-pressed={draft.answers[q.id] === o} onClick={() => onAnswer(q.id, draft.answers[q.id] === o ? '' : o)}>
               {o}
             </button>
           ))}
-        </div>
+        </PillGroup>
       )}
       {q.type === 'feelings' && (
         <div className="flex flex-wrap items-center gap-1.5" role="group" aria-labelledby={`${id}-l`}>

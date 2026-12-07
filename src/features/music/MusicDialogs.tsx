@@ -2,7 +2,7 @@ import { useRef, useState } from 'react'
 import { ArrowDown, ArrowUp, GripVertical, Play, Plus, Search, X } from 'lucide-react'
 import { useCollection, useInsert, useRemove, useUpdate } from '@/data/hooks'
 import { deletePhoto, MediaError, uploadAudio } from '@/data/media'
-import { Button, Dialog, SelectField, TagInput, TextArea, TextField, Toggle } from '@/design-system/components'
+import { Button, Dialog, SelectField, TagInput, TextArea, TextField, Toggle, PillGroup } from '@/design-system/components'
 import type { MusicAlbum, MusicLink, MusicTrack } from '@/domain/entities'
 import { cn } from '@/lib/cn'
 import { newId } from '@/lib/id'
@@ -576,13 +576,13 @@ function CustomSoundForm({ sound, onDone }: { sound: CustomSound | null; onDone:
       <TextField label="Nome do som" value={name} onChange={(e) => setName(e.target.value)} maxLength={40} required autoFocus={!sound} placeholder="ex.: Chuva da minha janela" />
       <fieldset className="m-0 flex flex-col gap-1.5 border-0 p-0">
         <legend className="field-label mb-1">Símbolo</legend>
-        <div className="flex flex-wrap gap-1.5" role="radiogroup" aria-label="Símbolo">
+        <PillGroup active={glyph} className="flex flex-wrap gap-1.5" role="radiogroup" aria-label="Símbolo">
           {GLYPHS.map((g) => (
             <button key={g} type="button" role="radio" aria-checked={glyph === g} className="chip" onClick={() => setGlyph(g)}>
               {g}
             </button>
           ))}
-        </div>
+        </PillGroup>
       </fieldset>
       {!sound && (
         <label className="flex flex-col gap-1 text-sm">

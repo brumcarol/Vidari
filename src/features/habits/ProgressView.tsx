@@ -1,3 +1,4 @@
+import { PillGroup } from '@/design-system/components'
 import { useMemo, useState } from 'react'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import type { Habit, HabitFrequency, HabitLog } from '@/domain/entities'
@@ -100,13 +101,13 @@ export function ProgressView({ habits, logs, today }: { habits: Habit[]; logs: H
   return (
     <div className="flex flex-col gap-5">
       <div className="evo-bar">
-        <div className="flex flex-wrap gap-1.5" role="group" aria-label="Tamanho do período">
+        <PillGroup active={unit} className="flex flex-wrap gap-1.5" role="group" aria-label="Tamanho do período">
           {PERIOD_UNITS.map((u) => (
             <button key={u.value} type="button" className="chip" aria-pressed={unit === u.value} onClick={() => changeUnit(u.value)}>
               {u.label}
             </button>
           ))}
-        </div>
+        </PillGroup>
         <div className="evo-nav">
           <button type="button" className="icon-btn" onClick={() => setAnchor(shiftPeriod(unit, anchor, -1))} aria-label="Período anterior">
             <ChevronLeft className="h-5 w-5" />
@@ -121,7 +122,7 @@ export function ProgressView({ habits, logs, today }: { habits: Habit[]; logs: H
             </button>
           )}
         </div>
-        <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Comparar com">
+        <PillGroup active={compare} className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Comparar com">
           <span className="text-xs font-semibold text-muted">Comparar com</span>
           <button type="button" className="chip" aria-pressed={compare === 'anterior'} onClick={() => setCompare('anterior')}>
             {isCurrent ? PREVIOUS_LABEL[unit].replace(/^o |^a /, '') : 'o anterior'}
@@ -133,15 +134,15 @@ export function ProgressView({ habits, logs, today }: { habits: Habit[]; logs: H
             não comparar
           </button>
           {compare === 'escolher' && <OtherPicker unit={unit} value={other} today={today} onChange={setOther} />}
-        </div>
+        </PillGroup>
       </div>
-      <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Quais hábitos">
+      <PillGroup active={freq} className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Quais hábitos">
         {FREQS.map((f) => (
           <button key={f.value} type="button" className="chip" aria-pressed={freq === f.value} onClick={() => setFreq(f.value)}>
             {f.label}
           </button>
         ))}
-      </div>
+      </PillGroup>
 
       <StatStrip
         label="Resumo dos hábitos"

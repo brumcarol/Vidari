@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react'
 import { Minus, Plus } from 'lucide-react'
 import { pageByKey } from '@/config/navigation'
 import { useUpdate } from '@/data/hooks'
-import { Button, EmptyState, StatusBadge } from '@/design-system/components'
+import { Button, EmptyState, StatusBadge, PillGroup } from '@/design-system/components'
 import type { CalendarData } from '@/domain/calendar'
 import { useCalendarData } from '@/domain/calendar-hooks'
 import type { Goal, Project } from '@/domain/entities'
@@ -21,6 +21,8 @@ import { useGoals } from './useGoals'
 import { GoalFlags, NextCheckpoint } from './GoalFlags'
 import { usePeek } from '../item/peek'
 import { PeekPencil } from '../calendar/ItemPencil'
+import { SearchBox } from '../common/SearchBox'
+import { matchesItem } from '@/lib/search'
 import { NotionTable, textCol, type NCol } from '../common/NotionTable'
 
 const IDS = ['pillars', 'cards', 'timeline', 'table'] as const
@@ -62,6 +64,7 @@ export function GoalsPage() {
     return { events: NONE, eventLogs: NONE, tasks, taskLogs: cal.taskLogs.filter((l) => tids.has(l.taskId)), routine: NONE, routineLogs: NONE, habits: NONE, habitLogs: NONE }
   }, [projects, cal.tasks, cal.taskLogs])
   const [show, setShow] = useState<Show>('progresso')
+  const [find, setFind] = useState('')
   const [goal, setGoal] = useState<Goal | null>(null)
   const [newGoal, setNewGoal] = useState(false)
   const [project, setProject] = useState<Project | null>(null)
@@ -71,8 +74,8 @@ export function GoalsPage() {
   // Pendentes = ainda não começou; Em progresso = em andamento
   const keep = (status: Goal['status']) => (show === 'todas' ? true : show === 'concluidas' ? status === 'concluido' : show === 'pendentes' ? status === 'pendente' : status === 'em_andamento')
   const entries: Entry[] = [
-    ...goals.filter((g) => keep(g.status)).map((g) => ({ kind: 'meta' as const, goal: g, p: goalProgress(g, src, today) })),
-    ...projects.filter((p) => keep(p.status)).map((p) => ({ kind: 'projeto' as const, project: p, p: projectProgress(p, src.tasks, today) })),
+    ...goals.filter((g) => keep(g.status) && matchesItem(g, find)).map((g) => ({ kind: 'meta' as const, goal: g, p: goalProgress(g, src, today) })),
+    ...projects.filter((p) => keep(p.status) && matchesItem(p, find)).map((p) => ({ kind: 'projeto' as const, project: p, p: projectProgress(p, src.tasks, today) })),
   ]
   const activeGoals = goals.filter(isActive)
   const activeProjects = projects.filter(isActive)
@@ -98,12 +101,15 @@ export function GoalsPage() {
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Quais mostrar">
-          {SHOWS.map((s) => (
-            <button key={s.value} type="button" className="chip" aria-pressed={show === s.value} onClick={() => setShow(s.value)}>
-              {s.label}
-            </button>
-          ))}
+        <div className="filter-bar">
+          <PillGroup active={show} className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Quais mostrar">
+            {SHOWS.map((s) => (
+              <button key={s.value} type="button" className="chip" aria-pressed={show === s.value} onClick={() => setShow(s.value)}>
+                {s.label}
+              </button>
+            ))}
+          </PillGroup>
+          <SearchBox label="Buscar em Metas e projetos" value={find} onChange={setFind} />
         </div>
 
         <StatStrip
@@ -336,6 +342,7 @@ function Table({ entries, today, onOpen }: Omit<ListProps, 'src'>) {
   ]
   return (
     <NotionTable
+      props="metas"
       label="Metas e projetos"
       rows={entries}
       columns={columns}

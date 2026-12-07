@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import { Plus } from 'lucide-react'
-import { Button, Dialog, SelectField, TextArea, TextField } from '@/design-system/components'
+import { Button, Dialog, SelectField, TextArea, TextField, PillGroup } from '@/design-system/components'
 import { toast } from '@/design-system/components/Toaster'
 import { useCollection, useInsert } from '@/data/hooks'
 import { BUILTIN_SPIRITUAL_TYPES } from '@/domain/entities'
@@ -83,13 +83,13 @@ function Form({ onDone }: { onDone: () => void }) {
       </div>
       <div>
         <TextField label="Duração (minutos)" type="number" inputMode="numeric" min={0} max={1440} value={duration} onChange={(e) => setDuration(e.target.value)} />
-        <div className="mt-1.5 flex flex-wrap gap-1.5" aria-label="Durações rápidas">
+        <PillGroup active={duration} className="mt-1.5 flex flex-wrap gap-1.5" aria-label="Durações rápidas">
           {DURATIONS.map((d) => (
             <button key={d} type="button" onClick={() => setDuration(String(d))} className="chip" aria-pressed={duration === String(d)}>
               {d} min
             </button>
           ))}
-        </div>
+        </PillGroup>
       </div>
       <TextArea label="Observações adicionais (opcional)" value={extra} maxLength={20000} onChange={(e) => setExtra(e.target.value)} rows={2} />
       {error && (

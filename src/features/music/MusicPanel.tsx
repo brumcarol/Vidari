@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link } from '@tanstack/react-router'
 import { ExternalLink, Headphones, Music, Pause, Play, Plus, Star, Timer, Trash2, X } from 'lucide-react'
 import { useInsert, useRemove } from '@/data/hooks'
-import { Button, Segmented, TextField } from '@/design-system/components'
+import { Button, Segmented, TextField, PillGroup } from '@/design-system/components'
 import type { MusicLink } from '@/domain/entities'
 import { cn } from '@/lib/cn'
 import { newId } from '@/lib/id'
@@ -75,13 +75,13 @@ export function SoundGrid({ compact, grouped }: { compact?: boolean; grouped?: b
     <div className="flex flex-col gap-2.5">
       {grouped ? (
         <>
-          <div className="chip-scroll" role="group" aria-label="Grupo de sons">
+          <PillGroup active={group} className="chip-scroll" role="group" aria-label="Grupo de sons">
             {[{ key: 'todos' as const, label: 'Todos' }, ...groups].map((g) => (
               <button key={g.key} type="button" className="chip chip-sm" aria-pressed={group === g.key} onClick={() => setGroup(g.key)}>
                 {g.label}
               </button>
             ))}
-          </div>
+          </PillGroup>
           {groups
             .filter((g) => group === 'todos' || g.key === group)
             .map((g) => (
@@ -99,13 +99,13 @@ export function SoundGrid({ compact, grouped }: { compact?: boolean; grouped?: b
         </>
       ) : (
         <>
-          <div className="chip-scroll" role="group" aria-label="Grupo de sons">
+          <PillGroup active={group} className="chip-scroll" role="group" aria-label="Grupo de sons">
             {[{ key: 'todos' as const, label: 'Todos' }, ...groups].map((g) => (
               <button key={g.key} type="button" className="chip chip-sm" aria-pressed={group === g.key} onClick={() => setGroup(g.key)}>
                 {g.label}
               </button>
             ))}
-          </div>
+          </PillGroup>
           <div className={cn('amb-grid', compact && 'is-compact')} role="group" aria-label="Sons de ambiente">
             {infos
               .filter((s) => group === 'todos' || s.group === group)
@@ -132,13 +132,13 @@ export function FrequencyGrid({ compact, onEdit }: { compact?: boolean; onEdit?:
   const shown = all.filter((f) => cat === 'todas' || (cat === 'minhas' ? f.own : f.category === cat))
   return (
     <div className="flex flex-col gap-2.5">
-      <div className="chip-scroll" role="group" aria-label="Para quê">
+      <PillGroup active={cat} className="chip-scroll" role="group" aria-label="Para quê">
         {[{ key: 'todas' as const, label: 'Todas' }, ...FREQ_CATEGORIES, ...(all.some((f) => f.own) ? [{ key: 'minhas' as const, label: 'Minhas' }] : [])].map((c) => (
           <button key={c.key} type="button" className="chip chip-sm" aria-pressed={cat === c.key} onClick={() => setCat(c.key)}>
             {c.label}
           </button>
         ))}
-      </div>
+      </PillGroup>
       <ul className={cn('freq-grid', compact && 'is-compact')} aria-label="Frequências">
         {shown.map((f) => {
           const on = tones.includes(f.id)

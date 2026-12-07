@@ -1,7 +1,9 @@
+import { PillGroup } from '@/design-system/components'
 import type { ReactNode } from 'react'
 import { ArrowLeft } from 'lucide-react'
 import { useRouter } from '@tanstack/react-router'
 import { cn } from '@/lib/cn'
+import { CustomPropsPanel } from '../common/customProps'
 import { useInPeek } from './peek'
 
 /**
@@ -66,21 +68,30 @@ export function ItemBadge({ children }: { children: ReactNode }) {
 export function ItemTabs<T extends string>({ tabs, value, onChange, label }: { tabs: { id: T; label: string }[]; value: T; onChange: (t: T) => void; label: string }) {
   if (tabs.length < 2) return null
   return (
-    <div className="item-tabs" role="tablist" aria-label={label}>
+    <PillGroup active={value} className="item-tabs" role="tablist" aria-label={label}>
       {tabs.map((t) => (
         <button key={t.id} type="button" role="tab" aria-selected={value === t.id} className="item-tab" onClick={() => onChange(t.id)}>
           {t.label}
         </button>
       ))}
-    </div>
+    </PillGroup>
   )
 }
 
 export function ItemBody({ main, side }: { main: ReactNode; side?: ReactNode }) {
+  // o painel “Suas propriedades” (colunas que ela criou nas tabelas) entra sozinho em toda página de coisa
   return (
     <div className={cn('item-body', !side && 'no-side')}>
-      <div className="item-main">{main}</div>
-      {side && <aside className="item-side">{side}</aside>}
+      <div className="item-main">
+        {main}
+        {!side && <CustomPropsPanel />}
+      </div>
+      {side && (
+        <aside className="item-side">
+          <CustomPropsPanel />
+          {side}
+        </aside>
+      )}
     </div>
   )
 }

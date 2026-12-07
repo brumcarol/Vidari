@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { Pencil, Plus } from 'lucide-react'
 import { pageByKey } from '@/config/navigation'
 import { useInsert } from '@/data/hooks'
-import { Button, EmptyState } from '@/design-system/components'
+import { Button, EmptyState, PillGroup } from '@/design-system/components'
 import type { HouseRoom, HouseTask, RoutineFrequency } from '@/domain/entities'
 import { describeWhen, roomLabel, SUGGESTED_ROOMS } from '@/domain/house'
 import { todayISO } from '@/lib/format'
@@ -18,6 +18,8 @@ import { useOpenItem } from '../item/useOpenItem'
 import { useHouse, type House } from './useHouse'
 import { EditPencil } from '../common/EditPencil'
 import { PeekPencil } from '../calendar/ItemPencil'
+import { SearchBox } from '../common/SearchBox'
+import { matchesItem } from '@/lib/search'
 import { NotionTable, textCol, type NCol } from '../common/NotionTable'
 
 const COLUMNS: { freq: RoutineFrequency; label: string }[] = [
@@ -40,6 +42,7 @@ export function CatalogPage() {
   const page = pageByKey('casa-catalogo')!
   const house = useHouse()
   const [roomPick, setRoomPick] = useState<string>(ALL)
+  const [find, setFind] = useState('')
   const [editingRoom, setEditingRoom] = useState<HouseRoom | null>(null)
   const [creatingRoom, setCreatingRoom] = useState(false)
   const [editing, setEditing] = useState<HouseTask | null>(null)
@@ -56,7 +59,7 @@ export function CatalogPage() {
   const orphans = house.tasks.filter((t) => !roomExists(t.roomId))
   // o cômodo escolhido pode ter sido excluído
   const pick = roomPick === ALL || roomPick === NONE || roomExists(roomPick) ? roomPick : ALL
-  const shown = pick === ALL ? house.tasks : pick === NONE ? orphans : house.tasks.filter((t) => t.roomId === pick)
+  const shown = (pick === ALL ? house.tasks : pick === NONE ? orphans : house.tasks.filter((t) => t.roomId === pick)).filter((t) => matchesItem(t, find))
   const selectedRoom = house.rooms.find((r) => r.id === pick) ?? null
   const draftRoom = selectedRoom?.id ?? null
 
@@ -72,12 +75,20 @@ export function CatalogPage() {
           <>
             <div className="page-toolbar">
               <ViewTabs label="Visualização do catálogo" options={OPTIONS} enabled={views.enabled} value={view} onChange={setPicked} />
-              <div className="ml-auto">
+              <div className="ml-auto flex flex-wrap items-center gap-2">
                 <ViewsMenu pageLabel="Catálogo de cômodos" options={OPTIONS} enabled={views.enabled} onToggle={views.toggle} />
+                {selectedRoom && (
+                  <Button variant="secondary" size="sm" onClick={() => setEditingRoom(selectedRoom)}>
+                    <Pencil /> Editar {selectedRoom.name}
+                  </Button>
+                )}
+                <Button size="sm" onClick={() => setDraft({ roomId: draftRoom })}>
+                  <Plus /> Nova tarefa
+                </Button>
               </div>
             </div>
-            <div className="page-toolbar">
-              <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Cômodos">
+            <div className="filter-bar">
+              <PillGroup active={pick} className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Cômodos">
                 <button type="button" className="chip" aria-pressed={pick === ALL} onClick={() => setRoomPick(ALL)}>
                   Todos · {house.tasks.length}
                 </button>
@@ -95,17 +106,8 @@ export function CatalogPage() {
                 <button type="button" className="chip chip-dashed" onClick={() => setCreatingRoom(true)}>
                   + Cômodo
                 </button>
-              </div>
-              <div className="ml-auto flex flex-wrap items-center gap-2">
-                {selectedRoom && (
-                  <Button variant="secondary" size="sm" onClick={() => setEditingRoom(selectedRoom)}>
-                    <Pencil /> Editar {selectedRoom.name}
-                  </Button>
-                )}
-                <Button size="sm" onClick={() => setDraft({ roomId: draftRoom })}>
-                  <Plus /> Nova tarefa
-                </Button>
-              </div>
+              </PillGroup>
+              <SearchBox label="Buscar no Catálogo" value={find} onChange={setFind} />
             </div>
 
             {view === 'frequency' && (
@@ -266,6 +268,7 @@ function CatalogTable({ tasks, house, onOpen }: { tasks: HouseTask[]; house: Hou
   ]
   return (
     <NotionTable
+      props="casa"
       label="Tarefas do catálogo"
       rows={tasks}
       columns={columns}

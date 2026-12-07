@@ -3,7 +3,7 @@ import { useNavigate, useSearch } from '@tanstack/react-router'
 import { useQueryClient } from '@tanstack/react-query'
 import { pageByKey } from '@/config/navigation'
 import { LOCALE } from '@/config/locale'
-import { Button, Card } from '@/design-system/components'
+import { Button, Card, PillGroup } from '@/design-system/components'
 import { getAdapter } from '@/data'
 import { formatCurrency, formatLongDate, formatTime } from '@/lib/format'
 import { PageHeader } from '../common/PageHeader'
@@ -46,14 +46,14 @@ export function SettingsPage() {
     <>
       <PageHeader page={page} />
       <div className="mx-auto max-w-[1240px] px-4 pt-6 pb-48 tablet:px-8 tablet:pb-36">
-        <div className="system-tabs mb-5" role="tablist" aria-label="Partes do Sistema">
+        <PillGroup active={tab} className="system-tabs mb-5" role="tablist" aria-label="Partes do Sistema">
           {SYSTEM_TABS.map((t) => (
             <button key={t.key} type="button" role="tab" aria-selected={tab === t.key} onClick={() => void navigate({ search: { aba: t.key } })}>
               <t.icon aria-hidden />
               {t.label}
             </button>
           ))}
-        </div>
+        </PillGroup>
         {tab === 'aparencia' && <AppearanceEditor initialPage={search.pagina ?? null} />}
         {tab === 'configuracoes' && (
           <>

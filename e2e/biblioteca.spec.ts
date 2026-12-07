@@ -85,7 +85,7 @@ test('Livros: busca pelo ISBN, leitura, diário, citação e avaliação guiada'
   await page.goto('/')
   await expect(page.getByRole('link', { name: 'Livros: 1 para avaliar' })).toBeVisible()
   await page.goto('/biblioteca/avaliacoes')
-  await page.getByRole('tab', { name: /Para escrever/ }).click()
+  await page.getByRole('navigation', { name: 'Subpáginas das Avaliações' }).getByRole('button', { name: /^Para escrever/ }).click()
   const todo = page.getByRole('region', { name: 'Para escrever' })
   await todo.getByRole('button', { name: 'Escrever' }).click()
   const w = page.getByRole('dialog')
@@ -97,7 +97,7 @@ test('Livros: busca pelo ISBN, leitura, diário, citação e avaliação guiada'
   await w.getByRole('group', { name: 'Sua nota' }).getByRole('button', { name: '4 estrelas' }).click()
   await w.getByRole('button', { name: 'Concluir avaliação' }).click()
   await expect(todo.getByText('Nada pendente.', { exact: false })).toBeVisible()
-  await page.getByRole('tab', { name: /Escritas/ }).click()
+  await page.goto(page.url().replace(/aba=[a-z]+/, 'aba=escritas'))
   await expect(page.getByRole('region', { name: 'Escritas' }).getByText('“Lindo e triste.”')).toBeVisible()
   // a nota vai para o livro
   await page.goto('/biblioteca/livros')
@@ -158,7 +158,7 @@ test('Livros: visualizações, colunas da tabela e meta que conta livros lidos',
 
   await page.getByRole('tab', { name: 'Planilha' }).click()
   await page.getByRole('button', { name: 'Propriedades' }).click()
-  await page.getByLabel('Editora').check()
+  await page.getByRole('checkbox', { name: 'Editora' }).check()
   await expect(page.getByRole('columnheader', { name: 'Editora' })).toBeVisible()
 
   await page.getByRole('tab', { name: 'Kanban' }).click()

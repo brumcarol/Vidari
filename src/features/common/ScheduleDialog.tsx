@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Button, Dialog, TextField } from '@/design-system/components'
+import { Button, Dialog, TextField, PillGroup } from '@/design-system/components'
 import { useInsert } from '@/data/hooks'
 import { addDaysISO, todayISO, weekdayOfISO } from '@/lib/format'
 import { buildRule, describeRuleLong, type RepeatMode } from '@/lib/recurrence'
@@ -65,13 +65,13 @@ function Form({ title, notes, repeat, onCreated, onDone }: { title: string; note
       </div>
       {repeat && (
         <>
-          <div className="flex flex-wrap gap-1.5" role="radiogroup" aria-label="Repetir">
+          <PillGroup active={mode} className="flex flex-wrap gap-1.5" role="radiogroup" aria-label="Repetir">
             {REPEATS.map((r) => (
               <button key={r.value} type="button" role="radio" aria-checked={mode === r.value} className="chip" onClick={() => setMode(r.value)}>
                 {r.label}
               </button>
             ))}
-          </div>
+          </PillGroup>
           {mode === 'semana' && (
             <div className="flex flex-wrap gap-1.5" role="group" aria-label="Dias da semana">
               {DAY_NAMES.map((n, i) => (

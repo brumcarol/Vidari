@@ -23,9 +23,9 @@ test('capturar, buscar, editar, resolver e excluir com desfazer', async ({ page 
   await expect(counter(page)).toHaveText('2 itens esperando para ser organizados.')
 
   // busca sem acento encontra a descrição
-  await page.getByPlaceholder('Buscar…').fill('ceramica')
+  await page.getByRole('searchbox').fill('ceramica')
   await expect(list(page).getByRole('listitem')).toHaveCount(1)
-  await page.getByPlaceholder('Buscar…').fill('')
+  await page.getByRole('searchbox').fill('')
   await page.getByRole('radio', { name: 'Parados há mais de 7 dias' }).click()
   await expect(page.getByText('Nada encontrado')).toBeVisible()
   await page.getByRole('radio', { name: 'Todas' }).click()

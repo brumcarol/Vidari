@@ -41,7 +41,7 @@ export function ListenPage() {
             label="Partes de Ouvir"
             stats={{
               musica: [
-                { n: tracks.length, label: tracks.length === 1 ? 'música' : 'músicas', search: {} },
+                { n: tracks.length, label: tracks.length === 1 ? 'música' : 'músicas', search: { aba: 'musicas' } },
                 { n: albums.length, label: albums.length === 1 ? 'álbum' : 'álbuns', search: { aba: 'albuns' } },
                 { n: links.length, label: links.length === 1 ? 'playlist' : 'playlists', search: { aba: 'playlists' } },
               ],

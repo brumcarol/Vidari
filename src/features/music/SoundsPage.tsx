@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { useNavigate, useSearch } from '@tanstack/react-router'
 import { Pause, Pencil, Play, Plus, RotateCcw, Star, Trash2 } from 'lucide-react'
 import { pageByKey } from '@/config/navigation'
-import { Button } from '@/design-system/components'
+import { Button, PillGroup } from '@/design-system/components'
 import { cn } from '@/lib/cn'
 import { PageHeader } from '../common/PageHeader'
 import { AMBIENT_SOUNDS, SOUND_GROUP_COLORS, SOUND_GROUPS } from './ambient'
@@ -13,6 +13,7 @@ import type { Mix, ShownMix } from './mixes'
 import { CustomSoundDialog, FrequencyDialog } from './MusicDialogs'
 import { FrequencyGrid, SoundGrid, useSoundInfos } from './MusicPanel'
 import { useMusic } from './store'
+import { FavFilter } from '../common/FavFilter'
 import { useCustomSounds, useFrequencies, useMixes, useMixPrefs, type CustomSound } from './useMusicData'
 
 export const SOUND_TABS = [
@@ -42,14 +43,14 @@ export function SoundsPage() {
     <>
       <PageHeader page={page} />
       <div className="mx-auto flex max-w-[1240px] flex-col gap-5 px-4 pb-48 pt-6 tablet:px-8 tablet:pb-36">
-        <div className="view-tabs music-tabs self-start" role="tablist" aria-label="Partes de Sons">
+        <PillGroup active={tab} className="view-tabs music-tabs self-start" role="tablist" aria-label="Partes de Sons">
           {SOUND_TABS.map((t) => (
             <button key={t.key} type="button" role="tab" aria-selected={tab === t.key} className="view-tab" onClick={() => void navigate({ to: page.path, search: t.key === 'sons' ? {} : { aba: t.key } })}>
               {t.label}
               <span className="text-muted"> · {counts[t.key]}</span>
             </button>
           ))}
-        </div>
+        </PillGroup>
         <div className="grid gap-5">
           <div className="flex min-w-0 flex-col gap-4">
             {tab === 'sons' && <SoundsTab />}
@@ -103,7 +104,7 @@ function SoundsTab() {
   )
 }
 
-type MixFilter = 'todos' | 'favoritos' | 'meus' | 'prontos'
+type MixFilter = 'todos' | 'meus' | 'prontos'
 
 /** Ambientes: tocar, favoritar, editar (até os prontos) e excluir; os tirados podem voltar. */
 function MixesTab() {
@@ -113,11 +114,12 @@ function MixesTab() {
   const freqs = useFrequencies()
   const { mixId, playMix, stopAll } = useMusic()
   const [filter, setFilter] = useState<MixFilter>('todos')
+  const [onlyFav, setOnlyFav] = useState(false)
   const [editing, setEditing] = useState<ShownMix | null>(null)
   const [creating, setCreating] = useState(false)
   const [confirm, setConfirm] = useState<string | null>(null)
   const all = [...own, ...ready]
-  const list = all.filter((m) => (filter === 'favoritos' ? m.favorite : filter === 'meus' ? m.own : filter === 'prontos' ? !m.own : true))
+  const list = all.filter((m) => (!onlyFav || m.favorite) && (filter === 'meus' ? m.own : filter === 'prontos' ? !m.own : true))
   const favs = new Set(value.favorites ?? [])
   const toggleFav = (id: string) => save({ favorites: favs.has(id) ? [...favs].filter((x) => x !== id) : [...favs, id] })
   const remove = (m: ShownMix) => {
@@ -136,11 +138,10 @@ function MixesTab() {
       <section className="card flex flex-col gap-3" aria-label="Ambientes prontos">
         <div className="flex flex-wrap items-center gap-2">
           <span className="lab">Ambientes</span>
-          <div className="chip-scroll" role="group" aria-label="Mostrar ambientes">
+          <PillGroup active={filter} className="chip-scroll" role="group" aria-label="Mostrar ambientes">
             {(
               [
                 ['todos', 'Todos'],
-                ['favoritos', 'Favoritos ★'],
                 ['meus', 'Meus'],
                 ['prontos', 'Prontos'],
               ] as const
@@ -149,13 +150,14 @@ function MixesTab() {
                 {l}
               </button>
             ))}
-          </div>
+          </PillGroup>
+          <FavFilter on={onlyFav} onChange={setOnlyFav} />
           <Button size="sm" variant="secondary" className="ml-auto" onClick={() => setCreating(true)}>
             <Plus /> Ambiente
           </Button>
         </div>
         <p className="m-0 text-xs text-muted">Misturas de gravações reais (não são gravações daquele lugar) e às vezes uma frequência. Dá para editar todos, até os prontos: a sua versão fica guardada e você pode voltar ao original.</p>
-        {list.length === 0 && <p className="m-0 text-sm text-muted">{filter === 'favoritos' ? 'Toque na ★ de um ambiente para ele aparecer aqui.' : 'Nenhum ambiente aqui ainda.'}</p>}
+        {list.length === 0 && <p className="m-0 text-sm text-muted">{onlyFav ? 'Toque na ★ de um ambiente para ele aparecer aqui.' : 'Nenhum ambiente aqui ainda.'}</p>}
         <ul className="mix-cards" aria-label="Lista de ambientes">
           {list.map((m) => (
             <li key={m.id} className={cn('mix-card', mixId === m.id && 'is-on')}>

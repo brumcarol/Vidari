@@ -102,6 +102,7 @@ export function RoutineTableView({ blocks, logs, today, onToggle, onEdit }: Prop
   ]
   return (
     <NotionTable
+      props="atividade"
       label="Rotina"
       rows={blocks.filter((b) => !b.onlyDate)}
       columns={columns}

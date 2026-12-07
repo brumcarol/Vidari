@@ -12,9 +12,17 @@ function measure(el: HTMLElement): (() => void) | null {
   if (!el.isConnected) return null
   const pill = el.querySelector<HTMLElement>(':scope > .seg-pill')
   if (!pill) return null
-  const on = el.querySelector<HTMLElement>(':scope > [aria-checked="true"], :scope > [aria-selected="true"], :scope > [aria-pressed="true"]')
+  const sel = ['aria-checked', 'aria-selected', 'aria-pressed'].flatMap((a) => [`:scope > [${a}="true"]`, `:scope > * > [${a}="true"]`]).join(', ')
+  const on = el.querySelector<HTMLElement>(sel)
   if (!on) return () => void (pill.style.opacity = '0')
-  const box = { w: on.offsetWidth, h: on.offsetHeight, x: on.offsetLeft, y: on.offsetTop }
+  // soma as posições até o grupo: funciona também quando o botão está dentro de outro elemento (ex.: categoria com lápis)
+  let x = 0
+  let y = 0
+  for (let n: HTMLElement | null = on; n && n !== el; n = n.offsetParent as HTMLElement | null) {
+    x += n.offsetLeft
+    y += n.offsetTop
+  }
+  const box = { w: on.offsetWidth, h: on.offsetHeight, x, y }
   return () => {
     pill.style.opacity = '1'
     pill.style.width = `${box.w}px`

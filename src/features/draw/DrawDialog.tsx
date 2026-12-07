@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate } from '@tanstack/react-router'
 import { CalendarPlus, Dices, Sparkles } from 'lucide-react'
-import { Button, Dialog } from '@/design-system/components'
+import { Button, Dialog, PillGroup } from '@/design-system/components'
 import { useCollection, useInsert, useUpdate } from '@/data/hooks'
 import type { DrawTarget } from '@/domain/entities'
 import { bookStatusPatch } from '@/domain/books'
@@ -151,13 +151,13 @@ function Game({ initial, onClose }: { initial: DrawKind; onClose: () => void }) 
         <span className="lab" id="draw-kinds">
           Sortear entre
         </span>
-        <div className="flex flex-wrap gap-1.5" role="group" aria-labelledby="draw-kinds">
+        <PillGroup active={kind} className="flex flex-wrap gap-1.5" role="group" aria-labelledby="draw-kinds">
           {KINDS.map((k) => (
             <button key={k} type="button" className="chip" aria-pressed={kind === k} onClick={() => (setKind(k), setGenreId(''), setPlatform(''), reset())}>
               {DRAW_KIND_LABELS[k]}
             </button>
           ))}
-        </div>
+        </PillGroup>
         <div className="flex flex-wrap items-center gap-2">
           <label className="chip draw-check">
             <input type="checkbox" checked={onlyWant} onChange={(e) => (setOnlyWant(e.target.checked), reset())} /> Só o que está em “Quero”

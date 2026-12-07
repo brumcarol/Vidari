@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react'
 import { ArrowLeft, ArrowRight, ImagePlus, Plus, RotateCcw, Trash2 } from 'lucide-react'
 import { PAGES, pageByKey, type PageDef } from '@/config/navigation'
-import { Button, ColorField, Dialog } from '@/design-system/components'
+import { Button, ColorField, Dialog, PillGroup } from '@/design-system/components'
 import { toast } from '@/design-system/components/Toaster'
 import { DuoIcon, ICON_GROUPS, ICON_LIBRARY } from '@/design-system/icons/Icon'
 
@@ -315,13 +315,13 @@ export function IconPicker({ value, color, onPick }: { value: string; color: str
   return (
     <div className="flex flex-col gap-2">
       <input className="input" type="search" aria-label="Buscar ícone" placeholder={`Buscar entre ${ICON_LIBRARY.length} ícones…`} value={q} onChange={(e) => setQ(e.target.value)} />
-      <div className="chip-scroll" role="group" aria-label="Grupos de ícones">
+      <PillGroup active={group} className="chip-scroll" role="group" aria-label="Grupos de ícones">
         {['todos', ...ICON_GROUPS].map((g) => (
           <button key={g} type="button" className="chip chip-sm" aria-pressed={group === g} onClick={() => setGroup(g)}>
             {g === 'todos' ? 'Todos' : g}
           </button>
         ))}
-      </div>
+      </PillGroup>
       <div className="icon-grid" role="group" aria-label="Ícones">
         {list.map((i) => (
           <button key={i.name} type="button" aria-pressed={value === i.name} title={i.label} aria-label={i.label} className={cn('icon-choice', value === i.name && 'is-on')} onClick={() => onPick(i.name)}>
