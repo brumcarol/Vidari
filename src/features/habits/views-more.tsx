@@ -228,25 +228,33 @@ export function CardsHabits(props: HabitViewProps) {
         const isDone = d.has(today)
         const due = isFlexible(h) || habitDueOn(h, today)
         return (
-          <article key={h.id} className={cn('p-card', isDone && 'is-done')} style={pillarStyle(h.pillar)}>
-            <div className="flex items-start gap-2">
-              {due && (
-                <button type="button" role="checkbox" aria-checked={isDone} aria-label={`${h.name} hoje`} className={cn('h-check', isDone && 'is-on')} onClick={() => onToggle(h, today, !isDone)}>
-                  {isDone && <Check className="h-4 w-4" />}
+          <article key={h.id} className={cn('rich-card', isDone && 'is-done')} style={pillarStyle(h.pillar)}>
+            <div className="rich-card-head">
+              <span className="rich-card-kicker">
+                <span>{h.pillar ? PILLARS[h.pillar].name : 'Sem pilar'}</span>
+                <span>Hábito</span>
+              </span>
+              <span className="flex items-start gap-2">
+                {due && (
+                  <button type="button" role="checkbox" aria-checked={isDone} aria-label={`${h.name} hoje`} className={cn('h-check', isDone && 'is-on')} onClick={() => onToggle(h, today, !isDone)}>
+                    {isDone && <Check className="h-4 w-4" />}
+                  </button>
+                )}
+                <button type="button" className="rich-card-title" onClick={() => onEdit(h)}>
+                  {h.name}
                 </button>
-              )}
-              <button type="button" className="pend-title flex-1 text-left" onClick={() => onEdit(h)}>
-                {h.name}
-              </button>
+              </span>
             </div>
-            <HabitChips habit={h} />
-            <span className="text-sm font-semibold">{streakLabel(streakOf(h, d, today))}</span>
-            <span className="h-bar" role="img" aria-label={`Este mês: ${c.done} de ${c.expected}`}>
-              <i style={{ width: `${pct}%` }} />
-            </span>
-            <span className="text-xs text-muted">
-              Este mês: {c.done} de {c.expected} ({pct}%){!due && ' · hoje não é dia'}
-            </span>
+            <div className="rich-card-body">
+              <span className="text-sm font-semibold">{streakLabel(streakOf(h, d, today))}</span>
+              <span className="rich-card-bar" role="img" aria-label={`Este mês: ${c.done} de ${c.expected}`}>
+                <i style={{ width: `${pct}%` }} />
+              </span>
+              <span className="text-xs text-muted">
+                Este mês: {c.done} de {c.expected} ({pct}%){!due && ' · hoje não é dia'}
+              </span>
+              <HabitChips habit={h} />
+            </div>
           </article>
         )
       })}

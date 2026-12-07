@@ -2894,3 +2894,77 @@ body.is-dragging, body.is-dragging * { cursor: grabbing !important; user-select:
 /* abas e segmentos escolhidos também na cor de destaque */
 .segmented button[aria-checked='true'], .segmented button[aria-pressed='true'], .view-tab[aria-selected='true'], .view-tab[aria-pressed='true'], .filter-seg .segmented button[aria-checked='true'] { background: var(--v-brand); color: var(--v-brand-ink); }
 .view-tab[aria-selected='true'] .text-muted, .view-tab[aria-pressed='true'] .text-muted, .segmented button[aria-checked='true'] .text-muted { color: inherit; opacity: .8; }
+
+/* ===== Visões v3 · parte B: Calendário, Semanal e Lista do mês (prévia aprovada) ===== */
+.month-head { text-transform: uppercase; letter-spacing: .06em; font-size: .625rem; }
+.month-cell { border-radius: 12px; background: color-mix(in srgb, var(--v-surface-2) 45%, var(--v-surface)); }
+.month-cell.is-weekend { background: var(--v-surface-2); }
+.month-cell.is-today { background: color-mix(in srgb, var(--v-brand) 9%, var(--v-surface)); box-shadow: inset 0 0 0 1.5px var(--v-brand); }
+.month-cell:not(.is-today) .month-num { color: var(--v-muted); }
+.month-item { border-radius: 6px; }
+
+.week-col { padding: 0 0 .6rem; overflow: hidden; border-radius: 14px; background: var(--v-surface); box-shadow: 0 0 0 1px var(--v-line); }
+.week-col > :not(.week-head) { margin-inline: .55rem; }
+.week-col.is-today { box-shadow: 0 0 0 2px var(--v-brand); }
+.week-head { padding: .45rem .6rem; background: color-mix(in srgb, var(--v-brand) 8%, var(--v-surface)); }
+.week-day { flex-direction: column; align-items: flex-start; gap: 0; }
+.week-wd { font-size: .625rem; text-transform: uppercase; letter-spacing: .08em; opacity: .85; color: inherit; }
+.week-num { font-family: var(--font-display); font-size: 1.5rem; font-weight: 400; line-height: 1; padding: 0; }
+.week-col.is-today .week-head { background: var(--v-brand); color: var(--v-brand-ink); }
+.week-col.is-today .week-num { background: none; color: inherit; }
+.week-col.is-today .week-count:not(.is-all) { color: inherit; background: rgb(255 255 255 / .2); }
+.week-col.is-today .moon-mark { border-radius: 50%; background: var(--v-surface); }
+.week-day:hover .week-num { color: inherit; text-decoration: underline; text-decoration-thickness: 1px; }
+
+/* Lista do mês: por fora na cor do pilar, por dentro a mesma cor clarinha */
+.mlist-it { border-radius: 12px; padding: .25rem; background: var(--p); }
+.mlist-it-top { display: flex; align-items: center; gap: .3rem; padding: .05rem .4rem .25rem; font-size: .7rem; font-weight: 600; color: #fff; opacity: .95; }
+.mlist-it-top svg { width: .75rem; height: .75rem; }
+.mlist-it-in { display: flex; align-items: center; gap: .5rem; padding: .35rem .55rem; border-radius: 9px; background: color-mix(in srgb, var(--p) 16%, var(--v-surface)); }
+.mlist-it-title { display: flex; flex-wrap: wrap; align-items: baseline; gap: .1rem .5rem; min-width: 0; border: 0; background: transparent; padding: 0; text-align: left; cursor: pointer; font: 600 .85rem var(--font-body); color: var(--v-ink); }
+.mlist-it-title:hover { text-decoration: underline; }
+.mlist-it-title small { display: inline-flex; align-items: center; gap: .2rem; font-size: .72rem; font-weight: 500; color: var(--v-muted); }
+.mlist-it-title small svg { width: .75rem; height: .75rem; }
+.mlist-it.is-event .mlist-it-title { font-weight: 700; font-size: .92rem; }
+.mlist-it.is-done .mlist-it-title { text-decoration: line-through; color: var(--v-muted); }
+
+/* Por pilar e Por página: cada coluna clarinha na cor dela */
+.k-col.is-tinted { background: color-mix(in srgb, var(--lane) 10%, var(--v-surface)); box-shadow: 0 0 0 1px color-mix(in srgb, var(--lane) 28%, transparent); }
+.k-col.is-tinted > header > b { color: var(--lane); }
+.k-card.is-done .pend-title { text-decoration: line-through; color: var(--v-muted); }
+.k-card .check { margin-top: 2px; }
+
+/* Cards encorpados: faixa colorida com o nome grande, andamento e o resto embaixo */
+.rich-card { display: flex; flex-direction: column; min-width: 0; overflow: hidden; border-radius: 16px; background: var(--v-surface); box-shadow: 0 6px 18px -12px var(--p), 0 0 0 1px color-mix(in srgb, var(--p) 30%, transparent); }
+.rich-card-head { display: flex; flex-direction: column; gap: .4rem; padding: .65rem .8rem .75rem; color: #fff; background: linear-gradient(135deg, color-mix(in srgb, var(--p) 70%, #fff), var(--p)); }
+.rich-card-kicker { display: flex; justify-content: space-between; gap: .5rem; font-size: .7rem; font-weight: 600; opacity: .95; }
+.rich-card-title { flex: 1; min-width: 0; border: 0; background: transparent; padding: 0; text-align: left; cursor: pointer; color: inherit; font: 400 1.15rem/1.15 var(--font-display); overflow-wrap: anywhere; }
+.rich-card-title:hover { text-decoration: underline; text-decoration-thickness: 1px; }
+.rich-card-head .check { --cc: #fff; border-color: #fff; background: rgb(255 255 255 / .18); margin-top: 2px; }
+.rich-card.is-done .rich-card-title { text-decoration: line-through; opacity: .85; }
+.rich-card-body { display: flex; flex-direction: column; gap: .5rem; padding: .65rem .8rem .8rem; }
+.rich-card-bar { display: block; height: 5px; border-radius: 3px; background: color-mix(in srgb, var(--p) 18%, transparent); }
+.rich-card-bar > i { display: block; height: 100%; border-radius: 3px; background: var(--p); }
+.rich-card-head .check.is-on { color: var(--p); }
+.rich-card-head .h-check { width: 1.4rem; height: 1.4rem; border-radius: 6px; border-color: #fff; background: rgb(255 255 255 / .18); }
+.rich-card-head .h-check.is-on { background: #fff; color: var(--p); }
+
+/* Tabela: o nome num bloco na cor da coisa, com o quadradinho dentro */
+.name-block { display: inline-flex; align-items: flex-start; gap: .45rem; max-width: 100%; padding: .3rem .65rem .3rem .45rem; border-radius: 10px; background: var(--p); color: #fff; }
+.name-block .pend-title { color: inherit; }
+.name-block .check { --cc: #fff; margin-top: 2px; border-color: #fff; background: rgb(255 255 255 / .18); }
+.name-block .check.is-on { color: var(--p); }
+.is-done .name-block .pend-title, .name-block:has(.check.is-on) .pend-title { text-decoration: line-through; opacity: .85; }
+.pend-when { flex: none; align-self: flex-start; margin-top: .15rem; font-size: .75rem; font-weight: 600; opacity: .92; white-space: nowrap; }
+/* Lista jeito Notion: o nome na cor da coisa */
+.n-row .n-title { color: color-mix(in srgb, var(--p) 85%, var(--v-ink)); font-weight: 600; }
+.n-row.is-done .n-title { color: var(--v-muted); }
+
+/* Blocos: bloco clarinho na cor da coisa, símbolo do pilar, quadradinho e o pilar embaixo */
+.item-blocks { list-style: none; margin: 0; padding: 0; display: grid; gap: .6rem; grid-template-columns: repeat(auto-fill, minmax(10.5rem, 1fr)); }
+.item-block { display: flex; flex-direction: column; gap: .45rem; min-height: 6.5rem; padding: .75rem; border-radius: 14px; background: color-mix(in srgb, var(--p) 13%, var(--v-surface)); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--p) 30%, transparent); }
+.item-block-ic { display: grid; place-items: center; width: 1.75rem; height: 1.75rem; border-radius: 9px; background: var(--p); color: #fff; flex: none; }
+.item-block-title { border: 0; background: transparent; padding: 0; text-align: left; cursor: pointer; font: 600 .875rem/1.25 var(--font-body); color: var(--v-ink); overflow-wrap: anywhere; }
+.item-block-title:hover { text-decoration: underline; }
+.item-block-sub { margin-top: auto; font-size: .7rem; font-weight: 700; color: color-mix(in srgb, var(--p) 80%, var(--v-ink)); }
+.item-block.is-done .item-block-title { text-decoration: line-through; color: var(--v-muted); }

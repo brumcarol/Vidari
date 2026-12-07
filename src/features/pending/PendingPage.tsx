@@ -12,7 +12,6 @@ import { PILLAR_KEYS, PILLARS } from '@/domain/pillars'
 import { AREA_LABELS, describeRepeat, nextOccurrence, PENDING_SCOPES, pendingGroups, type PendingScope } from '@/domain/tasks'
 import { todayISO } from '@/lib/format'
 import { DayView } from '../calendar/DayView'
-import { MonthView } from '../calendar/MonthView'
 import { WeekView } from '../calendar/WeekView'
 import { AgendaView } from '../catalog/Agenda'
 import { CountdownView, type CountdownCandidate } from '../catalog/Countdown'
@@ -26,11 +25,11 @@ import { DayDialog } from '../day/DayDialog'
 import { DESTINATIONS } from '../inbox/inbox'
 import { MoonDialog } from '../moon/MoonDialog'
 import { TaskDialog, type TaskDraft } from './TaskDialog'
-import { BoardView, CalendarGridView, CardsView, GalleryView, KanbanView, ListView, MoodboardView, PostersView, TableView, type PendingViewProps } from './views'
+import { BlocksView, BoardView, CalendarGridView, CardsView, GalleryView, KanbanView, ListView, MoodboardView, PostersView, TableView, type PendingViewProps } from './views'
 import { BulletView, FocusView, MatrixView, PillarColumnsView } from './views-more'
 import { usePeek } from '../item/peek'
 
-const IDS = ['list', 'table', 'kanban', 'board', 'cards', 'gallery', 'moodboard', 'posters', 'calendar', 'month', 'week', 'day', 'timeline', 'agenda', 'year', 'matrix', 'focus', 'bullet', 'pillars', 'countdown'] as const
+const IDS = ['list', 'table', 'kanban', 'board', 'cards', 'gallery', 'moodboard', 'posters', 'calendar', 'week', 'day', 'timeline', 'agenda', 'year', 'matrix', 'focus', 'bullet', 'pillars', 'blocks', 'countdown'] as const
 type PView = (typeof IDS)[number] | AnyView
 const OPTIONS = allViewOptions(IDS)
 const isOwn = (v: PView) => (IDS as readonly string[]).includes(v)
@@ -47,6 +46,7 @@ const LISTS: Partial<Record<PView, (p: PendingViewProps) => React.JSX.Element>> 
   board: BoardView,
   matrix: MatrixView,
   pillars: PillarColumnsView,
+  blocks: BlocksView,
 }
 /** visualizações com a própria navegação de datas */
 const OWN: Partial<Record<PView, (p: PendingViewProps) => React.JSX.Element>> = {
@@ -217,7 +217,6 @@ export function PendingPage() {
                 <Own {...props} />
               </Card>
             )}
-            {view === 'month' && <MonthView data={calData} date={date} today={today} onDate={setDate} onOpenDay={setOpenDay} onOpenMoon={setMoonAt} onToggle={toggleItem} onOpenItem={openItem} />}
             {view === 'week' && <WeekView data={calData} date={date} today={today} onDate={setDate} onOpenDay={setOpenDay} onOpenMoon={setMoonAt} onToggle={toggleItem} onOpenItem={openItem} />}
             {view === 'day' && (
               <DayView

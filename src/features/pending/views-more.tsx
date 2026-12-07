@@ -5,7 +5,7 @@ import { calendarItemsOn } from '@/domain/calendar'
 import { useCalendarData, useToggleEvent } from '@/domain/calendar-hooks'
 import { QUADRANTS, quadrantOf, type Quadrant } from '@/domain/catalog'
 import type { Task } from '@/domain/entities'
-import { PILLAR_KEYS, PILLARS, type PillarKey } from '@/domain/pillars'
+import { PILLAR_KEYS, PILLARS, pillarVar, type PillarKey } from '@/domain/pillars'
 import { STATUSES } from '@/domain/statuses'
 import { dayLabel, isLate, taskDoneOn, taskOccursOn } from '@/domain/tasks'
 import { addDaysISO } from '@/lib/format'
@@ -310,16 +310,16 @@ export function BulletView({ tasks, logs, today, onToggle, onOpen, onPatch }: Pe
 
 /* ---------------- Por pilar ---------------- */
 
-export function PillarColumnsView({ groups, today, onOpen, onPatch }: PendingViewProps) {
+export function PillarColumnsView({ groups, today, onOpen, onPatch, onToggle }: PendingViewProps) {
   const list = uniqueEntries(groups)
   if (!list.length) return <Empty />
   const cols = [
-    ...PILLAR_KEYS.map((k) => ({ key: k as PillarKey | 'none', label: <b className="text-sm">{PILLARS[k].name}</b>, entries: list.filter((e) => e.task.pillar === k) })),
-    { key: 'none' as const, label: <b className="text-sm">Sem pilar</b>, entries: list.filter((e) => !e.task.pillar) },
+    ...PILLAR_KEYS.map((k) => ({ key: k as PillarKey | 'none', label: <b className="text-sm">{PILLARS[k].name}</b>, entries: list.filter((e) => e.task.pillar === k), color: pillarVar(k) })),
+    { key: 'none' as const, label: <b className="text-sm">Sem pilar</b>, entries: list.filter((e) => !e.task.pillar), color: 'var(--v-no-pillar)' },
   ]
   return (
     <>
-      <Columns cols={cols} entryKey="p" label="Pendências por pilar" today={today} onOpen={onOpen} onPatch={onPatch} onDropTo={(t, k) => (t.pillar ?? 'none') !== k && onPatch(t, { pillar: k === 'none' ? null : k })} />
+      <Columns cols={cols} entryKey="p" label="Pendências por pilar" today={today} onOpen={onOpen} onPatch={onPatch} onToggle={onToggle} onDropTo={(t, k) => (t.pillar ?? 'none') !== k && onPatch(t, { pillar: k === 'none' ? null : k })} />
       <p className="m-0 text-xs text-muted">Uma coluna para cada pilar. Arraste um card para mudar o pilar dele.</p>
     </>
   )

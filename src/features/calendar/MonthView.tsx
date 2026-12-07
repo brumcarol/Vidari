@@ -90,7 +90,7 @@ export function MonthView({
           {days.map(({ iso, inMonth, moon, items }) => {
             const off = inMonth ? folga.on(iso) : null
             return (
-            <div key={iso} className={cn('month-cell', !inMonth && 'is-out', iso === today && 'is-today', off && 'is-folga')} role="gridcell">
+            <div key={iso} className={cn('month-cell', !inMonth && 'is-out', iso === today && 'is-today', off && 'is-folga', (weekdayOfISO(iso) === 0 || weekdayOfISO(iso) === 6) && 'is-weekend')} role="gridcell">
               <button
                 type="button"
                 className="month-day"

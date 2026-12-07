@@ -10,7 +10,7 @@ import { habitDueOn, weekStartOf } from '@/domain/habits'
 import { PILLAR_KEYS, PILLARS, type PillarKey } from '@/domain/pillars'
 import { describeRoutine, routineDueOn } from '@/domain/routine'
 import { AREA_LABELS, describeRepeat, nextOccurrence, pendingGroups } from '@/domain/tasks'
-import { addDaysISO } from '@/lib/format'
+import { addDaysISO, dateWithWeekday } from '@/lib/format'
 import type { ViewTypeId } from '@/views/types'
 import { DayView } from '../calendar/DayView'
 import { ItemDialog, type ItemTarget } from '../calendar/ItemDialog'
@@ -20,10 +20,11 @@ import { capitalize, longDayFmt, noon, itemStyle } from '../calendar/shared'
 import { DayDialog } from '../day/DayDialog'
 import { MoonDialog } from '../moon/MoonDialog'
 import { TaskDialog, type TaskDraft } from '../pending/TaskDialog'
-import { BoardView, CalendarGridView, CardsView, GalleryView, KanbanView, ListView, MoodboardView, PostersView, TableView, type PendingViewProps } from '../pending/views'
+import { BlocksView, BoardView, CalendarGridView, CardsView, GalleryView, KanbanView, ListView, MoodboardView, PostersView, TableView, type PendingViewProps } from '../pending/views'
 import { BulletView, FocusView, MatrixView, PillarColumnsView } from '../pending/views-more'
 import { AgendaView } from './Agenda'
 import { ItemChips } from '../common/EditChips'
+import { ItemBlocks } from '../common/ItemBlocks'
 import { ChainView, type ChainRow } from './Chain'
 import { CountdownView, type CountdownCandidate } from './Countdown'
 import { MoonWheelView } from './MoonWheel'
@@ -32,7 +33,7 @@ import { TimelineView } from './Timeline'
 import { HeatmapYear, YearView } from './YearView'
 
 /** Visualizações que organizam tarefas (status, prioridade, prazo). */
-const TASK_VIEWS = new Set<ViewTypeId>(['kanban', 'board', 'gallery', 'moodboard', 'posters', 'calendar', 'matrix', 'focus', 'bullet', 'pillars'])
+const TASK_VIEWS = new Set<ViewTypeId>(['kanban', 'board', 'gallery', 'moodboard', 'posters', 'matrix', 'focus', 'bullet', 'pillars'])
 const TASK_LISTS: Partial<Record<ViewTypeId, (p: PendingViewProps) => React.JSX.Element>> = {
   list: ListView,
   table: TableView,
@@ -44,7 +45,7 @@ const TASK_LISTS: Partial<Record<ViewTypeId, (p: PendingViewProps) => React.JSX.
   posters: PostersView,
   matrix: MatrixView,
   pillars: PillarColumnsView,
-  calendar: CalendarGridView,
+  blocks: BlocksView,
   focus: FocusView,
   bullet: BulletView,
 }
@@ -157,7 +158,15 @@ export function ForeignView({
 
   let body: React.ReactNode
   const TaskView = TASK_LISTS[id]
-  if (TaskView && (taskOnly || (TASK_VIEWS.has(id) && hasTasks))) {
+  // Calendário (o antigo Mensal junto): numa página só de tarefas, as tarefas pelo prazo; nas outras, o mês com tudo
+  if ((id === 'calendar' || id === 'month') && taskOnly)
+    body = (
+      <Card>
+        <CalendarGridView {...taskProps} />
+      </Card>
+    )
+  else if (id === 'calendar' || id === 'month') body = <MonthView data={data} date={date} today={today} onDate={setDate} onOpenDay={setOpenDay} onOpenMoon={setMoonAt} onToggle={toggle} onOpenItem={openItem} />
+  else if (TaskView && (taskOnly || (TASK_VIEWS.has(id) && hasTasks))) {
     body = (
       <Card>
         {!taskOnly && <p className="foreign-note mb-3" role="note"><Info aria-hidden="true" /><span>Esta visualização organiza tarefas: aqui aparecem só as tarefas desta página.</span></p>}
@@ -165,7 +174,6 @@ export function ForeignView({
       </Card>
     )
   } else if (TASK_VIEWS.has(id)) body = fallback('Esta visualização organiza tarefas, e esta página não tem tarefas. Mostrando os itens com data dos próximos 30 dias.')
-  else if (id === 'month') body = <MonthView data={data} date={date} today={today} onDate={setDate} onOpenDay={setOpenDay} onOpenMoon={setMoonAt} onToggle={toggle} onOpenItem={openItem} />
   else if (id === 'week') body = <WeekView data={data} date={date} today={today} onDate={setDate} onOpenDay={setOpenDay} onOpenMoon={setMoonAt} onToggle={toggle} onOpenItem={openItem} />
   else if (id === 'day') {
     const s = typeof options.dayStart === 'number' ? options.dayStart : 7 * 60
@@ -217,6 +225,28 @@ export function ForeignView({
       </Card>
     )
   else if (id === 'table') body = <ItemsTable data={data} itemsOn={itemsOn} today={today} onToggle={toggle} onOpen={openItem} />
+  else if (id === 'blocks')
+    body = (
+      <Card>
+        <ItemBlocks
+          label="Próximos 30 dias em blocos"
+          empty="Nada com data nos próximos 30 dias."
+          items={upcoming(itemsOn, today)
+            .slice(0, 120)
+            .map(({ iso, item }) => ({
+              key: `${iso}-${item.key}`,
+              title: item.title,
+              pillar: item.pillar,
+              color: item.color,
+              sub: [iso === today ? 'hoje' : dateWithWeekday(iso), item.start].filter(Boolean).join(' · '),
+              done: item.done,
+              checkable: item.checkable,
+              onToggle: (v: boolean) => toggle(item, iso, v),
+              onOpen: () => openItem(item, iso),
+            }))}
+        />
+      </Card>
+    )
   else if (id === 'cards') body = <ItemsCards data={data} itemsOn={itemsOn} today={today} onToggle={toggle} onOpen={openItem} />
   else body = fallback('A Evolução acompanha hábitos, e esta página não tem hábitos. Mostrando os itens com data dos próximos 30 dias.')
 
@@ -256,7 +286,6 @@ function ItemsTable({ data, itemsOn, today, onToggle, onOpen }: { data: Calendar
         <table className="pend-table">
           <thead>
             <tr>
-              <th scope="col">Feito</th>
               <th scope="col">Item</th>
               <th scope="col">Quando</th>
               <th scope="col">Tipo</th>
@@ -266,11 +295,13 @@ function ItemsTable({ data, itemsOn, today, onToggle, onOpen }: { data: Calendar
           <tbody>
             {rows.map(({ iso, item }) => (
               <tr key={`${iso}-${item.key}`} style={itemStyle(item)}>
-                <td>{item.checkable && <Checkbox checked={item.done} onChange={(v) => onToggle(item, iso, v)} label={`Concluir: ${item.title}`} />}</td>
                 <td>
-                  <button type="button" className="pend-title" onClick={() => onOpen(item, iso)}>
-                    {item.title}
-                  </button>
+                  <span className="name-block">
+                    {item.checkable && <Checkbox checked={item.done} onChange={(v) => onToggle(item, iso, v)} label={`Concluir: ${item.title}`} />}
+                    <button type="button" className="pend-title" onClick={() => onOpen(item, iso)}>
+                      {item.title}
+                    </button>
+                  </span>
                   <ItemChips kind={item.kind} id={item.id} data={data} />
                 </td>
                 <td className="whitespace-nowrap">
@@ -293,23 +324,33 @@ function ItemsCards({ data, itemsOn, today, onToggle, onOpen }: { data: Calendar
   const rows = upcoming(itemsOn, today).slice(0, 120)
   if (!rows.length) return <p className="m-0 text-sm text-muted">Nada com data nos próximos 30 dias.</p>
   return (
-    <ul className="foreign-cards">
+    <ul className="cards-grid">
       {rows.map(({ iso, item }) => (
-        <li key={`${iso}-${item.key}`} className="foreign-card" style={itemStyle(item)}>
-          <span className="text-xs text-muted">
-            {dayLabel(iso, today)}
-            {item.start ? ` · ${item.start}` : ''} · {KIND[item.kind]}
-          </span>
-          <button type="button" className="pend-title text-left" onClick={() => onOpen(item, iso)}>
-            {item.title}
-          </button>
-          <ItemChips kind={item.kind} id={item.id} data={data} />
-          {item.checkable && (
-            <span className="flex items-center gap-2 text-xs text-muted">
-              <Checkbox checked={item.done} onChange={(v) => onToggle(item, iso, v)} label={`Concluir: ${item.title}`} />
-              {item.done ? 'feito' : 'a fazer'}
+        <li key={`${iso}-${item.key}`} className={`rich-card${item.done ? ' is-done' : ''}`} style={itemStyle(item)}>
+          <div className="rich-card-head">
+            <span className="rich-card-kicker">
+              <span>{item.pillar ? PILLARS[item.pillar].name : 'Sem pilar'}</span>
+              <span>{KIND[item.kind]}</span>
             </span>
-          )}
+            <span className="flex items-start gap-2">
+              {item.checkable && <Checkbox checked={item.done} onChange={(v) => onToggle(item, iso, v)} label={`Concluir: ${item.title}`} />}
+              <button type="button" className="rich-card-title" onClick={() => onOpen(item, iso)}>
+                {item.title}
+              </button>
+            </span>
+          </div>
+          <div className="rich-card-body">
+            <span className="text-xs text-muted">
+              {dayLabel(iso, today)}
+              {item.start ? ` · ${item.start}` : ''}
+            </span>
+            {item.checkable && (
+              <span className="rich-card-bar" aria-hidden="true">
+                <i style={{ width: item.done ? '100%' : '8%' }} />
+              </span>
+            )}
+            <ItemChips kind={item.kind} id={item.id} data={data} />
+          </div>
         </li>
       ))}
     </ul>

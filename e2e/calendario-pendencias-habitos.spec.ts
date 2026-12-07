@@ -18,7 +18,7 @@ test('calendário: visão diária com conflito, mensal com fases da Lua e escolh
   await expect(day.locator('.day-list-item').filter({ has: page.getByRole('button', { name: 'Reunião do projeto (exemplo)', exact: true }) })).toContainText('conflito com Aula')
   await expect(day.getByRole('list', { name: 'Resumo do dia' })).toContainText(/livre/)
 
-  await page.getByRole('tab', { name: 'Mensal' }).click()
+  await page.getByRole('tab', { name: 'Calendário', exact: true }).click()
   // o dia exato de cada fase principal é anunciado no próprio dia, com o horário
   expect(await page.getByRole('button', { name: /, (Lua nova|Lua cheia|Quarto crescente|Quarto minguante) às \d{2}:\d{2}/ }).count()).toBeGreaterThan(2)
 
@@ -27,7 +27,7 @@ test('calendário: visão diária com conflito, mensal com fases da Lua e escolh
   await page.keyboard.press('Escape')
   await expect(page.getByRole('tab', { name: 'Semanal' })).toHaveCount(0)
   await page.reload()
-  await expect(page.getByRole('tab', { name: 'Mensal' })).toBeVisible()
+  await expect(page.getByRole('tab', { name: 'Calendário', exact: true })).toBeVisible()
   await expect(page.getByRole('tab', { name: 'Semanal' })).toHaveCount(0)
 })
 

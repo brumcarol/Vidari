@@ -6,7 +6,7 @@ import { NotionTable, type NCol, type NotionSettings } from '../common/NotionTab
 import { Checkbox, StatusBadge } from '@/design-system/components'
 import { PRIORITY_LABELS, TASK_PRIORITIES, type Task, type TaskLog, type TaskPriority } from '@/domain/entities'
 import { monthEndOf, monthStartOf } from '@/domain/habits'
-import { PILLAR_KEYS, PILLARS, type PillarKey } from '@/domain/pillars'
+import { PILLAR_KEYS, PILLARS, pillarVar, type PillarKey } from '@/domain/pillars'
 import { effectiveStatus, STATUSES, STORED_STATUS_KEYS, statusVar, type DisplayStatus, type StoredStatus } from '@/domain/statuses'
 import { AREA_LABELS, describeRepeat, isLate, priorityRank, taskDoneOn, taskOccursOn, type PendingEntry, type PendingGroup } from '@/domain/tasks'
 import { addDaysISO, dayMonth, weekdayOfISO, dateWithWeekday } from '@/lib/format'
@@ -14,6 +14,9 @@ import { cn } from '@/lib/cn'
 import { capitalize, monthFmt, noon, pillarStyle } from '../calendar/shared'
 import { TaskChips } from '../common/EditChips'
 import { deepText } from '@/lib/search'
+import { ItemBlocks } from '../common/ItemBlocks'
+import { pageByKey } from '@/config/navigation'
+import { chosenPageColor, useGlobalTokens } from '@/design-system/theme/decor'
 
 /** O que todas as visualizações recebem. */
 export interface PendingViewProps {
@@ -167,9 +170,15 @@ function ListRows({ entries, today, onToggle, onOpen, onPatch }: { entries: Pend
               <button type="button" className="pend-title" onClick={() => onOpen(e.task)}>
                 {e.task.title}
               </button>
-              <span className="text-xs text-muted">{taskMeta(e.task, e.date, today)}</span>
+              <span className="text-xs text-muted">{[AREA_LABELS[e.task.area], describeRepeat(e.task)].filter(Boolean).join(' · ')}</span>
               <TaskChips task={e.task} onPatch={onPatch} />
             </span>
+            {/* data e horário só quando a coisa tem dia e hora marcados (prévia aprovada) */}
+            {e.date && e.task.dueTime && (
+              <small className="pend-when">
+                {e.date === today ? 'hoje' : shortDate(e.date)} · {e.task.dueTime}
+              </small>
+            )}
           </div>
         )
       })}
@@ -203,10 +212,14 @@ export function TableView({ groups, today, onToggle, onOpen, onPatch, onQuickNew
       fixed: true,
       className: 'min-w-[12rem] whitespace-normal',
       sort: (e) => fold(e.task.title),
+      // o nome num bloco na cor da coisa, com o quadradinho dentro (prévia aprovada)
       cell: (e) => (
-        <button type="button" className="pend-title text-left" onClick={() => onOpen(e.task)}>
-          {e.task.title}
-        </button>
+        <span className="name-block">
+          <Checkbox checked={e.done} onChange={(v) => onToggle(e.task, e.date ?? today, v)} label={`Concluir: ${e.task.title}`} />
+          <button type="button" className="pend-title text-left" onClick={() => onOpen(e.task)}>
+            {e.task.title}
+          </button>
+        </span>
       ),
     },
     {
@@ -340,7 +353,6 @@ export function TableView({ groups, today, onToggle, onOpen, onPatch, onQuickNew
         rowKey={(e) => e.task.id}
         rowStyle={(e) => pillarStyle(e.task.pillar)}
         rowClass={(e) => e.done && 'is-done'}
-        lead={(e) => <Checkbox checked={e.done} onChange={(v) => onToggle(e.task, e.date ?? today, v)} label={`Concluir: ${e.task.title}`} />}
         searchText={(e) => deepText(e.task)}
         countLabel={(n) => (n === 1 ? '1 pendência' : `${n} pendências`)}
         defaults={{ group: 'when' }}
@@ -362,18 +374,21 @@ const fold = (x: string) => x.normalize('NFD').replace(/[\u0300-\u036f]/g, '').t
 /** Sem coluna Pausado: as pausadas ficam em Pendente, com a etiqueta "pausada". */
 const KANBAN: StoredStatus[] = ['pendente', 'em_andamento', 'concluido']
 
-export function TaskCard({ e, today, onOpen, onPatch, draggable, extra }: { e: PendingEntry; today: string; onOpen: (t: Task) => void; onPatch?: PendingViewProps['onPatch']; draggable?: boolean; extra?: React.ReactNode }) {
+export function TaskCard({ e, today, onOpen, onPatch, onToggle, draggable, extra }: { e: PendingEntry; today: string; onOpen: (t: Task) => void; onPatch?: PendingViewProps['onPatch']; onToggle?: PendingViewProps['onToggle']; draggable?: boolean; extra?: React.ReactNode }) {
   const status = effectiveStatus(e.task, today)
   return (
     <article
-      className="k-card"
+      className={cn('k-card', e.done && 'is-done')}
       style={pillarStyle(e.task.pillar)}
       draggable={draggable}
       onDragStart={draggable ? (ev) => ev.dataTransfer.setData('text/plain', e.task.id) : undefined}
     >
-      <button type="button" className="pend-title" onClick={() => onOpen(e.task)}>
-        {e.task.title}
-      </button>
+      <div className="flex items-start gap-2">
+        {onToggle && <Checkbox checked={e.done} onChange={(v) => onToggle(e.task, e.date ?? today, v)} label={`Concluir: ${e.task.title}`} />}
+        <button type="button" className="pend-title flex-1" onClick={() => onOpen(e.task)}>
+          {e.task.title}
+        </button>
+      </div>
       <div className="flex flex-wrap items-center gap-1.5">
         {e.task.status === 'pausado' && <span className="tag tag-paused">pausada</span>}
         {status === 'atrasado' && e.task.dueDate && <span className="late-pill">venceu {shortDate(e.task.dueDate)}</span>}
@@ -394,8 +409,10 @@ export function Columns<K extends string>({
   onOpen,
   onNew,
   onPatch,
+  onToggle,
 }: {
-  cols: { key: K; label: React.ReactNode; entries: PendingEntry[] }[]
+  /** `color`: a coluna fica clarinha nessa cor (Por pilar, Por página) */
+  cols: { key: K; label: React.ReactNode; entries: PendingEntry[]; color?: string }[]
   entryKey: string
   label: string
   onDropTo: (task: Task, key: K) => void
@@ -403,6 +420,7 @@ export function Columns<K extends string>({
   onOpen: (t: Task) => void
   onNew?: (k: K) => void
   onPatch: PendingViewProps['onPatch']
+  onToggle?: PendingViewProps['onToggle']
 }) {
   const [over, setOver] = useState<K | null>(null)
   const all = cols.flatMap((c) => c.entries)
@@ -411,7 +429,8 @@ export function Columns<K extends string>({
       {cols.map((c) => (
         <section
           key={c.key}
-          className={cn('k-col', over === c.key && 'is-over')}
+          className={cn('k-col', over === c.key && 'is-over', c.color && 'is-tinted')}
+          style={c.color ? ({ '--lane': c.color } as React.CSSProperties) : undefined}
           onDragOver={(ev) => {
             ev.preventDefault()
             setOver(c.key)
@@ -435,6 +454,7 @@ export function Columns<K extends string>({
               today={today}
               onOpen={onOpen}
               onPatch={onPatch}
+              onToggle={onToggle}
               draggable
             />
           ))}
@@ -451,7 +471,7 @@ export function Columns<K extends string>({
 
 const statusPatch = (s: StoredStatus): Partial<Task> => ({ status: s, completedAt: s === 'concluido' ? new Date().toISOString() : null })
 
-export function KanbanView({ groups, today, onOpen, onPatch, onNew }: PendingViewProps) {
+export function KanbanView({ groups, today, onOpen, onPatch, onNew, onToggle }: PendingViewProps) {
   const list = uniqueEntries(groups)
   const cols = KANBAN.map((s) => ({
     key: s,
@@ -460,17 +480,29 @@ export function KanbanView({ groups, today, onOpen, onPatch, onNew }: PendingVie
   }))
   return (
     <>
-      <Columns cols={cols} entryKey="k" label="Kanban por status" today={today} onOpen={onOpen} onPatch={onPatch} onDropTo={(t, s) => t.status !== s && onPatch(t, statusPatch(s))} onNew={(s) => onNew({ status: s })} />
+      <Columns cols={cols} entryKey="k" label="Kanban por status" today={today} onOpen={onOpen} onPatch={onPatch} onToggle={onToggle} onDropTo={(t, s) => t.status !== s && onPatch(t, statusPatch(s))} onNew={(s) => onNew({ status: s })} />
       <p className="m-0 text-xs text-muted">Arraste um card para outra coluna (ou toque no status do card) para mudar. Atrasado não é coluna: aparece como selo vermelho no prazo. As pausadas ficam em Pendente com a etiqueta “pausada”. Canceladas ficam fora do kanban.</p>
     </>
   )
 }
 
-export function BoardView({ groups, today, onOpen, onPatch, onNew }: PendingViewProps) {
+/** Cor de cada página no Por página: a escolhida para ela; senão a do pilar; senão uma fixa. */
+const AREA_DEFAULT: Partial<Record<Task['area'], string>> = { pendencias: 'var(--v-brand)', casa: '#7a5338', projetos: '#3f6fa8', inbox: 'var(--v-no-pillar)' }
+function useAreaColor() {
+  const tokens = useGlobalTokens()
+  return (a: Task['area']) => {
+    const key = a === 'projetos' ? 'metas' : a
+    const page = pageByKey(key)
+    return (page && chosenPageColor(page, tokens)) ?? ((PILLAR_KEYS as readonly string[]).includes(a) ? pillarVar(a as PillarKey) : (AREA_DEFAULT[a] ?? 'var(--v-brand)'))
+  }
+}
+
+export function BoardView({ groups, today, onOpen, onPatch, onNew, onToggle }: PendingViewProps) {
+  const colorOf = useAreaColor()
   const list = uniqueEntries(groups)
   const areas = [...new Set(list.map((e) => e.task.area))].sort((a, b) => AREA_LABELS[a].localeCompare(AREA_LABELS[b], 'pt-BR'))
   if (!areas.length) return <Empty />
-  const cols = areas.map((a) => ({ key: a, label: <b className="text-sm">{AREA_LABELS[a]}</b>, entries: list.filter((e) => e.task.area === a) }))
+  const cols = areas.map((a) => ({ key: a, label: <b className="text-sm">{AREA_LABELS[a]}</b>, entries: list.filter((e) => e.task.area === a), color: colorOf(a) }))
   return (
     <>
       <Columns
@@ -480,15 +512,41 @@ export function BoardView({ groups, today, onOpen, onPatch, onNew }: PendingView
         today={today}
         onOpen={onOpen}
         onPatch={onPatch}
+        onToggle={onToggle}
         onDropTo={(t, a) => t.area !== a && a !== 'inbox' && onPatch(t, { area: a })}
         onNew={(a) => onNew({ area: a })}
       />
-      <p className="m-0 text-xs text-muted">O board agrupa por página. Arraste um card para mudar a página dele.</p>
+      <p className="m-0 text-xs text-muted">Uma coluna clarinha na cor de cada página. Arraste um card para mudar a página dele.</p>
     </>
   )
 }
 
+/* ---------------- Blocos ---------------- */
+
+export function BlocksView({ groups, today, onOpen, onToggle }: PendingViewProps) {
+  const list = uniqueEntries(groups)
+  return (
+    <ItemBlocks
+      label="Pendências em blocos"
+      empty="Nada por aqui com esses filtros."
+      items={list.map((e) => ({
+        key: e.task.id,
+        title: e.task.title,
+        pillar: e.task.pillar ?? null,
+        sub: [e.date ? (e.date === today ? 'hoje' : shortDate(e.date)) : null, e.task.dueTime].filter(Boolean).join(' · ') || null,
+        done: e.done,
+        checkable: true,
+        onToggle: (v) => onToggle(e.task, e.date ?? today, v),
+        onOpen: () => onOpen(e.task),
+      }))}
+    />
+  )
+}
+
 /* ---------------- Cards, Galeria, Moodboard e Pôsteres ---------------- */
+
+/** Andamento da barrinha dos Cards: feita = cheia, em andamento = metade. */
+export const progressOf = (done: boolean, status: string) => (done || status === 'concluido' ? 100 : status === 'em_andamento' ? 50 : 8)
 
 export function CardsView({ groups, today, onOpen, onToggle, onPatch }: PendingViewProps) {
   const list = uniqueEntries(groups)
@@ -496,15 +554,26 @@ export function CardsView({ groups, today, onOpen, onToggle, onPatch }: PendingV
   return (
     <div className="cards-grid">
       {list.map((e) => (
-        <article key={e.task.id} className={cn('p-card', e.done && 'is-done')} style={pillarStyle(e.task.pillar)}>
-          <div className="flex items-start gap-2">
-            <Checkbox checked={e.done} onChange={(v) => onToggle(e.task, e.date ?? today, v)} label={`Concluir: ${e.task.title}`} />
-            <button type="button" className="pend-title flex-1" onClick={() => onOpen(e.task)}>
-              {e.task.title}
-            </button>
+        <article key={e.task.id} className={cn('rich-card', e.done && 'is-done')} style={pillarStyle(e.task.pillar)}>
+          <div className="rich-card-head">
+            <span className="rich-card-kicker">
+              <span>{e.task.pillar ? PILLARS[e.task.pillar].name : 'Sem pilar'}</span>
+              <span>{AREA_LABELS[e.task.area]}</span>
+            </span>
+            <span className="flex items-start gap-2">
+              <Checkbox checked={e.done} onChange={(v) => onToggle(e.task, e.date ?? today, v)} label={`Concluir: ${e.task.title}`} />
+              <button type="button" className="rich-card-title" onClick={() => onOpen(e.task)}>
+                {e.task.title}
+              </button>
+            </span>
           </div>
-          <span className="text-xs text-muted">{taskMeta(e.task, e.date, today)}</span>
-          <TaskChips task={e.task} onPatch={onPatch} />
+          <div className="rich-card-body">
+            <span className="text-xs text-muted">{taskMeta(e.task, e.date, today)}</span>
+            <span className="rich-card-bar" role="img" aria-label={`Andamento: ${progressOf(e.done, e.task.status)}%`}>
+              <i style={{ width: `${progressOf(e.done, e.task.status)}%` }} />
+            </span>
+            <TaskChips task={e.task} onPatch={onPatch} />
+          </div>
         </article>
       ))}
     </div>

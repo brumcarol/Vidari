@@ -22,7 +22,7 @@ import { matchesItem } from '@/lib/search'
 
 const IDS = ['day', 'week', 'month', 'chain', 'list'] as const
 type RView = (typeof IDS)[number] | AnyView
-const OPTIONS = allViewOptions(IDS, { chain: 'dias seguidos de cada tarefa', list: 'os próximos 30 dias' })
+const OPTIONS = allViewOptions(IDS, { chain: 'dias seguidos de cada tarefa', list: 'os próximos 30 dias' }, { month: 'Mensal' })
 const OWN_DRAWN: readonly string[] = ['day', 'week', 'month']
 const DEFAULTS: RView[] = ['day', 'week', 'month']
 const short = (iso: string) => dateShort(iso)

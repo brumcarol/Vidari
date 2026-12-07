@@ -19,7 +19,7 @@ import { usePeek } from '../item/peek'
 
 const IDS = ['day', 'week', 'month', 'progress', 'heatmap', 'chain', 'year', 'balance', 'table', 'cards'] as const
 type HView = (typeof IDS)[number] | AnyView
-const OPTIONS = allViewOptions(IDS, { balance: 'a semana em 5 pontas' })
+const OPTIONS = allViewOptions(IDS, { balance: 'a semana em 5 pontas' }, { month: 'Mensal' })
 const isOwn = (v: HView) => (IDS as readonly string[]).includes(v)
 const DEFAULTS: HView[] = ['day', 'week', 'month', 'progress']
 

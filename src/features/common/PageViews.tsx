@@ -26,7 +26,12 @@ export interface ViewOption<Id extends ViewTypeId = ViewTypeId> {
 
 export function usePageViews<Id extends ViewTypeId>(pageKey: string, source: string, options: ViewOption<Id>[], defaults: Id[]) {
   const q = useCollection('views', { pageKey })
-  const saved = useMemo(() => (q.data ?? []).filter((v) => !v.deletedAt && options.some((o) => o.id === v.type)), [q.data, options])
+  const saved = useMemo(() => {
+    const has = (id: string) => options.some((o) => o.id === id)
+    // "Mensal" e "Calendário" viraram um só: a escolha antiga continua valendo com o nome novo
+    const same = (t: string) => (has(t) ? t : t === 'calendar' && has('month') ? 'month' : t === 'month' && has('calendar') ? 'calendar' : t)
+    return (q.data ?? []).filter((v) => !v.deletedAt).map((v) => (same(v.type) === v.type ? v : { ...v, type: same(v.type) as typeof v.type })).filter((v) => has(v.type))
+  }, [q.data, options])
   const enabled = useMemo(() => {
     const ids = saved.length ? saved.map((v) => v.type as Id) : defaults
     return options.filter((o) => ids.includes(o.id)).map((o) => o.id)

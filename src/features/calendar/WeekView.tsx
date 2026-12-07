@@ -84,7 +84,7 @@ export function WeekView({
               <button type="button" className="week-day" onClick={() => onOpenDay(iso)} aria-label={`Abrir ${WEEKDAY_NAMES[i]}, dia ${Number(iso.slice(8))}`}>
                 <span className="week-wd">
                   {WEEKDAY_NAMES[i]}
-                  {iso === today ? ' · hoje' : ''}
+                  {iso === today && <span className="sr-only"> · hoje</span>}
                 </span>
                 <span className="week-num" aria-current={iso === today ? 'date' : undefined}>
                   {Number(iso.slice(8))}

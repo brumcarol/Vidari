@@ -415,3 +415,14 @@ Prévia aprovada: https://claude.ai/artifact/AFiKys3f7mXatiYcrmUHpQ (com os ajus
 - Menu: a página aberta fica cheia na cor dela também no menu fixo (opção A).
 - Sons, ambientes e frequências coloridos: cada grupo na sua cor; tocando, o cartão fica cheio na cor. Cartões de sons um pouco mais estreitos.
 
+## Visões v2/v3 · parte B: calendário, listas, cards e blocos ✔
+- “Mensal” e “Calendário” viraram um só: **Calendário**. Numa página só de tarefas, mostra as tarefas pelo prazo; nas outras, o mês com tudo. Em Hábitos e na Rotina da casa continua “Mensal” (lá é outra coisa). A escolha antiga continua valendo.
+- Calendário mais bonito: dias em quadrinhos macios, fim de semana mais clarinho, hoje com contorno na cor principal.
+- Semanal: cada dia num cartão com cabeçalho (nome e número grande); hoje na cor principal. As setas de passar a semana ficam no topo, como no mês.
+- Lista do mês: cada coisa por fora na cor do pilar (com o pilar e o horário) e por dentro na mesma cor clarinha, com o quadradinho.
+- Tabela: o nome num bloco na cor da coisa, com o quadradinho dentro.
+- Lista colorida: data e horário à direita só quando a coisa tem dia e hora marcados. Lista jeito Notion: o nome na cor da coisa.
+- Kanban, Por pilar e Por página (o antigo “Board”) com o quadradinho em cada cartão; Por pilar e Por página com cada coluna clarinha na cor dela.
+- Cards encorpados (Pendências, Hábitos e as outras páginas): faixa colorida com o pilar, a página e o nome grande, a barrinha de andamento e as etiquetas para editar.
+- Visão nova **Blocos** em todas as páginas: bloco clarinho na cor da coisa, com o símbolo do pilar, o quadradinho e o pilar embaixo.
+

@@ -357,5 +357,12 @@ Escolhas dela em 06/12 nas prévias da Parte 1.
 - Escolhido = `--v-brand` + `--v-brand-ink` (chips, view-tab, segmented, nt-tool). As regras ficam no fim do `index.css` e sobrescrevem as antigas.
 - `SOUND_GROUP_COLORS` (`ambient.ts`), `FREQ_COLORS` (`frequencies.ts`) e `colorOfName` (ambientes): a cor vai em `--sc` no cartão.
 
+## D86 — Calendário único e visões coloridas
+- `CATALOG.month` se chama “Calendário”; `calendar` (tarefas por prazo) saiu de `ALL_VIEW_IDS`. O `ForeignView` decide: página só de tarefas → `CalendarGridView`; senão → `MonthView`. Pendências fica com `calendar` (o `month` saiu dela).
+- `allViewOptions(own, hints, labels)`: `labels` troca o nome numa página (Hábitos e Rotina da casa: `month` = “Mensal”); o grupo “Outras do app” não repete um nome que já está nas da página.
+- `usePageViews`: a escolha salva `calendar` vira `month` (e vice-versa) quando a página só tem um dos dois.
+- `Columns` aceita `color` por coluna (`--lane`) e `onToggle` (quadradinho no `TaskCard`). Cor de página no Por página: a escolhida para ela, senão a do pilar, senão uma fixa.
+- `.rich-card` (Cards), `.name-block` (Tabela), `.mlist-it` (Lista do mês) e `ItemBlocks` (Blocos) são os desenhos novos; os antigos `.p-card`, `.mlist-ev/.mlist-act` e `foreign-card` saíram do uso.
+
 ## Pedidos anotados para depois
 - Espiritualidade: escolher uma cor para cada fase da Lua (nova, crescente, cheia, minguante), usada no Calendário e no mini calendário do Dashboard.

@@ -22,8 +22,8 @@ const shiftMonth = (first: string, delta: number) => {
 }
 
 /**
- * Lista do mês: um dia embaixo do outro. Compromisso = cartão cheio (com horário e local);
- * atividade (tarefa, rotina, hábito) = leve, com quadradinho. A folga aparece riscadinha.
+ * Lista do mês: um dia embaixo do outro. Cada coisa por fora na cor do pilar (com o pilar e o horário)
+ * e por dentro na mesma cor clarinha, com o quadradinho. A folga aparece riscadinha.
  */
 export function MonthListView({
   data,
@@ -85,39 +85,32 @@ export function MonthListView({
               <div className="mlist-items">
                 {off && <FolgaMark kind={off} />}
                 {items.length === 0 && !off && <span className="mlist-empty">Nada marcado</span>}
-                {items.map((i) =>
-                  i.kind === 'event' ? (
-                    <div key={i.key} className={cn('mlist-ev', i.done && 'is-done')} style={itemStyle(i)}>
-                      <div className="mlist-ev-top">
-                        <span className="inline-flex items-center gap-1">
-                          <KindIcon kind={i.eventKind} />
-                          {EVENT_KIND_LABELS[i.eventKind ?? 'compromisso']}
-                          {i.pillar ? ` · ${PILLARS[i.pillar].name}` : ''}
-                        </span>
-                        <span>{i.start ? `${i.start}${i.end ? `–${i.end}` : ''}` : 'o dia todo'}</span>
+                {items.map((i) => {
+                  const top =
+                    i.kind === 'event'
+                      ? [EVENT_KIND_LABELS[i.eventKind ?? 'compromisso'], i.pillar ? PILLARS[i.pillar].name : null, i.start ? `${i.start}${i.end ? `–${i.end}` : ''}` : 'o dia todo']
+                      : [i.pillar && !(i.origin ?? '').startsWith(PILLARS[i.pillar].name) ? PILLARS[i.pillar].name : null, i.origin || KIND_LABEL[i.kind], i.start]
+                  const where = i.kind === 'event' ? locationOf(i.id) : null
+                  return (
+                    <div key={i.key} className={cn('mlist-it', i.kind === 'event' ? 'is-event' : 'is-activity', i.done && 'is-done')} style={itemStyle(i)}>
+                      <div className="mlist-it-top">
+                        {i.kind === 'event' && <KindIcon kind={i.eventKind} />}
+                        {top.filter(Boolean).join(' · ')}
                       </div>
-                      <button type="button" className="mlist-ev-title" onClick={() => onOpenItem(i, iso)}>
-                        {i.title}
-                        {locationOf(i.id) && (
-                          <small>
-                            <MapPin aria-hidden /> {locationOf(i.id)}
-                          </small>
-                        )}
-                      </button>
+                      <div className="mlist-it-in">
+                        {i.checkable && <Checkbox checked={i.done} onChange={(v) => onToggle(i, iso, v)} label={`Concluir: ${i.title}`} />}
+                        <button type="button" className="mlist-it-title" onClick={() => onOpenItem(i, iso)}>
+                          {i.title}
+                          {where && (
+                            <small>
+                              <MapPin aria-hidden /> {where}
+                            </small>
+                          )}
+                        </button>
+                      </div>
                     </div>
-                  ) : (
-                    <div key={i.key} className={cn('mlist-act', i.done && 'is-done')} style={itemStyle(i)}>
-                      {i.checkable && <Checkbox checked={i.done} onChange={(v) => onToggle(i, iso, v)} label={`Concluir: ${i.title}`} />}
-                      <button type="button" className="mlist-act-title" onClick={() => onOpenItem(i, iso)}>
-                        <b>{i.title}</b>
-                        <small>
-                          {i.start ? `${i.start} · ` : ''}
-                          {i.origin || KIND_LABEL[i.kind]}
-                        </small>
-                      </button>
-                    </div>
-                  ),
-                )}
+                  )
+                })}
               </div>
             </li>
           )

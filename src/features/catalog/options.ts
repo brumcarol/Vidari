@@ -44,13 +44,14 @@ export const CATALOG: Record<ViewTypeId, Omit<ViewOption, 'id'>> = {
   list: { label: 'Lista', icon: List },
   table: { label: 'Tabela', icon: Table },
   kanban: { label: 'Kanban', icon: SquareKanban, hint: 'por status' },
-  board: { label: 'Board', icon: Columns3, hint: 'por página' },
+  board: { label: 'Por página', icon: Columns3, hint: 'uma coluna por página' },
   cards: { label: 'Cards', icon: LayoutGrid },
-  calendar: { label: 'Calendário', icon: CalendarDays, hint: 'por prazo' },
+  calendar: { label: 'Calendário', icon: CalendarDays, hint: 'tarefas por prazo' },
   gallery: { label: 'Galeria', icon: GalleryHorizontalEnd },
   moodboard: { label: 'Moodboard', icon: Shapes },
   posters: { label: 'Pôsteres', icon: Image },
-  month: { label: 'Mensal', icon: CalendarDays },
+  // o antigo "Mensal": o mesmo Calendário (o nome do Notion). Hábitos e Rotina da casa chamam de Mensal.
+  month: { label: 'Calendário', icon: CalendarDays },
   week: { label: 'Semanal', icon: CalendarRange },
   day: { label: 'Diária', icon: Clock },
   progress: { label: 'Evolução', icon: TrendingUp },
@@ -82,20 +83,24 @@ export const CATALOG: Record<ViewTypeId, Omit<ViewOption, 'id'>> = {
 }
 
 /** Monta a lista de opções de uma página, na ordem dada. */
-export function catalogOptions<Id extends ViewTypeId>(ids: readonly Id[], hints: Partial<Record<Id, string>> = {}): ViewOption<Id>[] {
-  return ids.map((id) => ({ id, ...CATALOG[id], ...(id in hints ? { hint: hints[id] } : {}) }))
+export function catalogOptions<Id extends ViewTypeId>(ids: readonly Id[], hints: Partial<Record<Id, string>> = {}, labels: Partial<Record<Id, string>> = {}): ViewOption<Id>[] {
+  return ids.map((id) => ({ id, ...CATALOG[id], ...(id in hints ? { hint: hints[id] } : {}), ...(id in labels ? { label: labels[id]! } : {}) }))
 }
 
 /** Todas as visualizações do app (cada página pode ligar qualquer uma). */
-export const ALL_VIEW_IDS = ['list', 'table', 'cards', 'kanban', 'board', 'gallery', 'moodboard', 'posters', 'calendar', 'month', 'week', 'day', 'timeline', 'agenda', 'year', 'moonwheel', 'countdown', 'progress', 'heatmap', 'chain', 'balance', 'matrix', 'focus', 'bullet', 'pillars'] as const satisfies readonly ViewTypeId[]
+export const ALL_VIEW_IDS = ['list', 'table', 'cards', 'kanban', 'board', 'gallery', 'moodboard', 'posters', 'month', 'week', 'day', 'timeline', 'agenda', 'year', 'moonwheel', 'countdown', 'progress', 'heatmap', 'chain', 'balance', 'matrix', 'focus', 'bullet', 'pillars', 'blocks'] as const satisfies readonly ViewTypeId[]
 export type AnyView = (typeof ALL_VIEW_IDS)[number]
 
 /**
  * Opções do menu de uma página: primeiro as que combinam com ela (na ordem dada),
  * depois todas as outras do app, que mostram os dados desta página do jeito delas.
  */
-export function allViewOptions<Own extends ViewTypeId>(own: readonly Own[], hints: Partial<Record<ViewTypeId, string>> = {}): ViewOption<Own | AnyView>[] {
-  const mine = catalogOptions<Own | AnyView>(own, hints).map((o) => ({ ...o, group: 'own' as const }))
-  const rest = catalogOptions<Own | AnyView>(ALL_VIEW_IDS.filter((id) => !(own as readonly ViewTypeId[]).includes(id))).map((o) => ({ ...o, group: 'other' as const }))
+export function allViewOptions<Own extends ViewTypeId>(own: readonly Own[], hints: Partial<Record<ViewTypeId, string>> = {}, labels: Partial<Record<ViewTypeId, string>> = {}): ViewOption<Own | AnyView>[] {
+  const mine = catalogOptions<Own | AnyView>(own, hints, labels).map((o) => ({ ...o, group: 'own' as const }))
+  // nada de dois com o mesmo nome no menu (ex.: o Calendário de tarefas e o Calendário geral)
+  const names = new Set(mine.map((o) => o.label))
+  const rest = catalogOptions<Own | AnyView>(ALL_VIEW_IDS.filter((id) => !(own as readonly ViewTypeId[]).includes(id)))
+    .filter((o) => !names.has(o.label))
+    .map((o) => ({ ...o, group: 'other' as const }))
   return [...mine, ...rest]
 }
