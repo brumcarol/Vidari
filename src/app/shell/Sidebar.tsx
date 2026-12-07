@@ -145,7 +145,8 @@ function NavItem({ page, collapsed, onNavigate, arrange }: { page: PageDef; coll
       to={page.path}
       onClick={onNavigate}
       className={cn('nav-item relative', collapsed && 'is-icon')}
-      activeOptions={{ exact: true, includeSearch: false }}
+      // Avaliações geral: com uma subpágina aberta (?aba=), só a subpágina fica marcada
+      activeOptions={{ exact: true, includeSearch: page.key === 'avaliacoes' && !collapsed }}
       title={collapsed ? page.label : undefined}
       aria-label={collapsed ? page.label : undefined}
       style={accent ? ({ '--nav-c': accent } as React.CSSProperties) : undefined}
@@ -176,11 +177,11 @@ function NavItem({ page, collapsed, onNavigate, arrange }: { page: PageDef; coll
         )}
       </li>
     )
+  if (page.key === 'avaliacoes' && !collapsed && !arrange) return <ReviewsNavItem page={page} link={link} onNavigate={onNavigate} />
   if (!subs.length)
     return (
       <li>
         {link}
-        {page.key === 'avaliacoes' && !collapsed && <AbaSubLinks page={page} subs={REVIEW_SUBPAGES.map((r, i) => ({ aba: r.aba, label: r.label, color: SUB2_COLORS[i % SUB2_COLORS.length]! }))} onNavigate={onNavigate} />}
       </li>
     )
   if (collapsed) return <FlyoutItem page={page} subs={subs} onNavigate={onNavigate} />
@@ -225,24 +226,41 @@ function SubLink({ page, onNavigate }: { page: PageDef; onNavigate?: () => void 
   return link
 }
 
-const SUB2_COLORS = ['var(--v-brand)', 'var(--v-status-em-andamento)']
+const REVIEW_SUB_ICONS: Record<string, string> = { escritas: 'notebook-pen', escrever: 'hourglass' }
 
-/** Sub-subpáginas no menu: bolinha de cor e uma linha fina (opção 2B de 07/12). */
-function AbaSubLinks({ page, subs, onNavigate }: { page: PageDef; subs: { aba: string; label: string; color: string }[]; onNavigate?: () => void }) {
+/** Avaliações geral: Escritas e Para escrever aparecem no menu como as outras subpáginas (pedido de 07/12). */
+function ReviewsNavItem({ page, link, onNavigate }: { page: PageDef; link: React.ReactNode; onNavigate?: () => void }) {
+  const { closedSubs, toggleSubs } = useUI()
+  const tokens = useGlobalTokens()
   const loc = useRouterState({ select: (s) => s.location })
   const here = loc.pathname === page.path
   const aba = (loc.search as { aba?: string }).aba
+  const open = !closedSubs.includes(page.key)
+  const listId = `menu-sub-${page.key}`
   return (
-    <ul className="nav-sub nav-sub2" aria-label={`Subpáginas de ${page.label}`}>
-      {subs.map((r) => (
-        <li key={r.aba}>
-          <Link to={page.path} search={{ aba: r.aba } as never} onClick={onNavigate} className={cn('nav-item is-sub is-sub2', here && aba === r.aba && 'is-current')} activeOptions={{ exact: true, includeSearch: true }} aria-current={here && aba === r.aba ? 'page' : undefined} style={{ '--sub2-c': r.color } as React.CSSProperties}>
-            <i className="nav-sub2-dot" aria-hidden />
-            <span className="truncate">{r.label}</span>
-          </Link>
-        </li>
-      ))}
-    </ul>
+    <li>
+      <div className="flex items-center gap-0.5">
+        <div className="min-w-0 flex-1">{link}</div>
+        <button type="button" className="nav-sub-toggle" aria-expanded={open} aria-controls={listId} aria-label={`${open ? 'Esconder' : 'Mostrar'} as subpáginas de ${page.label}`} onClick={() => toggleSubs(page.key)}>
+          {open ? <ChevronDown aria-hidden="true" /> : <ChevronRight aria-hidden="true" />}
+        </button>
+      </div>
+      {open && (
+        <ul id={listId} className="nav-sub" aria-label={`Subpáginas de ${page.label}`}>
+          {REVIEW_SUBPAGES.map((r) => {
+            const current = here && aba === r.aba
+            return (
+              <li key={r.aba}>
+                <Link to={page.path} search={{ aba: r.aba } as never} onClick={onNavigate} className={cn('nav-item is-sub', current && 'is-current')} activeOptions={{ exact: true, includeSearch: true }} aria-current={current ? 'page' : undefined}>
+                  <DuoIcon name={REVIEW_SUB_ICONS[r.aba] ?? 'star'} color={pageIconColor(page, tokens)} size="sm" />
+                  <span className="truncate">{r.label}</span>
+                </Link>
+              </li>
+            )
+          })}
+        </ul>
+      )}
+    </li>
   )
 }
 

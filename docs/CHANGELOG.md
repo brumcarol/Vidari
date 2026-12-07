@@ -517,3 +517,4 @@ Prévia aprovada: https://claude.ai/artifact/AFiKys3f7mXatiYcrmUHpQ (com os ajus
 - Folga: só a xícara (sem a palavra). Sem dias fixos: na xícara da barra do Calendário abre o mês e ela toca nos dias de folga de cada mês (o número na xícara mostra quantas no mês). No dia, a xícara marca ou tira a folga.
 - Blocos da página principal: ao rolar, o cabeçalho do bloco fica parado e só o conteúdo rola.
 - Mini calendário da página principal: a Lua de cada dia aparece na cor escolhida para a fase no painel da Lua.
+- Menu: Escritas e Para escrever (da Avaliações geral) aparecem como as outras subpáginas, com símbolo e setinha, sem a bolinha. Com uma delas aberta, só ela fica marcada.

@@ -444,3 +444,4 @@ Escolhas dela em 06/12 nas prévias da Parte 1.
 - Caixa de entrada: o título é um botão que abre a paginazinha (`tipo: 'tarefa'`); “Organizar” é `edit-chip is-organize`, junto do `PillarChip`, como nas outras visualizações (`InboxChips`).
 - Blocos da página principal: `.card-head` dos blocos fica `position: sticky` dentro do bloco que rola (o bloco perde o `padding-top`, que passa para o cabeçalho), com o fundo do bloco (ou da cor do bloco).
 - Mini calendário do Dashboard: a Lua de cada dia usa `phaseColor(prefs, moon.name)` em `--c` (o anel do dia exato também). Favorito: ela pediu para esquecer (não há mais nada pendente sobre ele).
+- Menu da Avaliações geral (07/12, pedido dela): `ReviewsNavItem` mostra Escritas e Para escrever como subpáginas normais (`nav-sub` + `DuoIcon`, abrir/fechar igual às outras). A bolinha (2B) era para sub-subpáginas; saiu. O link da página usa `includeSearch` para não ficar marcado junto com a subpágina.
