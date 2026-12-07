@@ -3,7 +3,6 @@ import { usePageOrder } from '@/features/common/pageOrder'
 import { Link, useRouterState } from '@tanstack/react-router'
 import { ArrowDown, ArrowUp, ArrowUpDown, Check, ChevronDown, ChevronLeft, ChevronRight } from 'lucide-react'
 import { REVIEW_SUBPAGES } from '@/features/reviews/ReviewsHub'
-import { MUSIC_SUBPAGES } from '@/features/music/MusicPage'
 import { childrenOf, NAV_GROUPS, pagesInGroup, type PageDef } from '@/config/navigation'
 import { DuoIcon } from '@/design-system/icons/Icon'
 import { MoonPhaseIcon, Pentagram } from '@/design-system/icons/ornaments'
@@ -181,7 +180,7 @@ function NavItem({ page, collapsed, onNavigate, arrange }: { page: PageDef; coll
     return (
       <li>
         {link}
-        {page.key === 'avaliacoes' && !collapsed && <AbaSubLinks page={page} subs={REVIEW_SUBPAGES.map((r) => ({ aba: r.aba, label: r.label }))} onNavigate={onNavigate} />}
+        {page.key === 'avaliacoes' && !collapsed && <AbaSubLinks page={page} subs={REVIEW_SUBPAGES.map((r, i) => ({ aba: r.aba, label: r.label, color: SUB2_COLORS[i % SUB2_COLORS.length]! }))} onNavigate={onNavigate} />}
       </li>
     )
   if (collapsed) return <FlyoutItem page={page} subs={subs} onNavigate={onNavigate} />
@@ -222,19 +221,14 @@ function SubLink({ page, onNavigate }: { page: PageDef; onNavigate?: () => void 
       </span>
     </Link>
   )
-  const subs = page.key.endsWith('avaliacoes') ? REVIEW_SUBPAGES.map((r) => ({ aba: r.aba, label: r.label })) : page.key === 'musica' ? MUSIC_SUBPAGES.map((m) => ({ aba: m.key, label: m.label })) : null
-  return subs ? (
-    <>
-      {link}
-      <AbaSubLinks page={page} subs={subs} onNavigate={onNavigate} />
-    </>
-  ) : (
-    link
-  )
+  // só a Avaliações geral tem sub-subpáginas no menu; nas outras páginas a divisão fica em abas dentro da página (pedido de 07/12)
+  return link
 }
 
-/** Subpáginas que são partes de uma página (Escritas e Para escrever das Avaliações; Músicas, Álbuns... da Música). */
-function AbaSubLinks({ page, subs, onNavigate }: { page: PageDef; subs: { aba: string; label: string }[]; onNavigate?: () => void }) {
+const SUB2_COLORS = ['var(--v-brand)', 'var(--v-status-em-andamento)']
+
+/** Sub-subpáginas no menu: bolinha de cor e uma linha fina (opção 2B de 07/12). */
+function AbaSubLinks({ page, subs, onNavigate }: { page: PageDef; subs: { aba: string; label: string; color: string }[]; onNavigate?: () => void }) {
   const loc = useRouterState({ select: (s) => s.location })
   const here = loc.pathname === page.path
   const aba = (loc.search as { aba?: string }).aba
@@ -242,7 +236,8 @@ function AbaSubLinks({ page, subs, onNavigate }: { page: PageDef; subs: { aba: s
     <ul className="nav-sub nav-sub2" aria-label={`Subpáginas de ${page.label}`}>
       {subs.map((r) => (
         <li key={r.aba}>
-          <Link to={page.path} search={{ aba: r.aba } as never} onClick={onNavigate} className={cn('nav-item is-sub is-sub2', here && aba === r.aba && 'is-current')} activeOptions={{ exact: true, includeSearch: true }} aria-current={here && aba === r.aba ? 'page' : undefined}>
+          <Link to={page.path} search={{ aba: r.aba } as never} onClick={onNavigate} className={cn('nav-item is-sub is-sub2', here && aba === r.aba && 'is-current')} activeOptions={{ exact: true, includeSearch: true }} aria-current={here && aba === r.aba ? 'page' : undefined} style={{ '--sub2-c': r.color } as React.CSSProperties}>
+            <i className="nav-sub2-dot" aria-hidden />
             <span className="truncate">{r.label}</span>
           </Link>
         </li>

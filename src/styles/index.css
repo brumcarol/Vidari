@@ -262,7 +262,8 @@ h1 { font-family: var(--font-hero, var(--font-display, Georgia, serif)); }
 .nav-item.is-sub { font-size: .8125rem; font-weight: 500; min-height: 2rem; }
 .nav-sub { margin: .1rem 0 .3rem 1.35rem; padding: 0 0 0 .55rem; list-style: none; border-left: 1.5px solid color-mix(in srgb, var(--v-pillar-espiritualidade) 25%, var(--v-line)); display: flex; flex-direction: column; gap: 1px; }
 .nav-sub2 { margin: 0 0 .2rem 1rem; }
-.nav-item.is-sub2 { min-height: 1.75rem; padding-left: .7rem; font-size: .75rem; }
+.nav-item.is-sub2 { min-height: 1.75rem; padding-left: .7rem; font-size: .8rem; gap: .5rem; }
+.nav-sub2-dot { width: .45rem; height: .45rem; border-radius: 50%; background: var(--sub2-c, var(--v-brand)); flex: none; box-shadow: 0 0 0 3px color-mix(in srgb, var(--sub2-c, var(--v-brand)) 18%, transparent); }
 .nav-item.is-sub2.is-current { background: color-mix(in srgb, var(--v-brand) 14%, transparent); color: var(--v-brand-ink); font-weight: 700; }
 .nav-item.is-sub2[data-status='active']:not(.is-current) { background: transparent; color: inherit; font-weight: 500; }
 .nav-soon { font-size: .625rem; font-weight: 600; letter-spacing: .02em; color: var(--v-muted); }
@@ -3209,7 +3210,6 @@ button.inspo-capsule { border: 0; cursor: pointer; font-family: var(--font-body)
 .sub-hub-info { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 [data-hub='pilula'] .sub-hub-card, [data-hub='pilula'] .sub-hub-link, [data-hub='pilula'] .sub-hub.is-single .sub-hub-link { min-height: 3.4rem; }
 /* as partes das Avaliações (Escritas / Para escrever): os mesmos cartões das subpáginas */
-.sub-hub-tabs .sub-hub-link { border: 0; background: transparent; font: inherit; text-align: left; cursor: pointer; width: 100%; }
 
 /* Favorito: só a estrela com um círculo fino em volta */
 .fav-star { background: transparent; box-shadow: none; border: 1.5px solid currentColor; }
@@ -3349,3 +3349,60 @@ button.inspo-capsule { border: 0; cursor: pointer; font-family: var(--font-body)
 .mini-check > .mini-check-list { grid-column: 2 / -1; padding: 0; }
 .mini-check.is-inner { font-size: .8125rem; }
 .mini-check.is-done > .mini-check-name { color: var(--v-muted); text-decoration: line-through; }
+button.sub-hub-link { width: 100%; border: 0; background: none; font: inherit; text-align: left; cursor: pointer; }
+
+/* ===== Padrão único dos botões (07/12, opção 4A): pílula com contorno fino, mesma altura e letra; escolhido na cor principal.
+   As abas das visualizações (e as partes de Música/Sons/Avaliações) continuam na bandeja (.view-tabs). ===== */
+:root { --ctl-h: 2rem; }
+.chip, .chip-sm, .seg-btn, .segmented > button, .filter-pill, .fav-filter, .inspo-search, .views-eye, .btn-sm { min-height: var(--ctl-h); border-radius: 999px; font-family: var(--font-body); font-size: .8125rem; }
+.chip, .chip-sm, .seg-btn, .segmented > button { display: inline-flex; align-items: center; gap: .375rem; padding: 0 .85rem; border: 0; background: var(--v-surface); color: var(--v-ink); font-weight: 600; box-shadow: inset 0 0 0 1px var(--v-line); cursor: pointer; }
+.chip:hover, .chip-sm:hover, .seg-btn:hover, .segmented > button:hover { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--v-brand) 50%, var(--v-line)); color: var(--v-ink); }
+.chip[aria-pressed='true'], .chip[aria-checked='true'], .chip.is-on, .seg-btn[aria-pressed='true'], .segmented > button[aria-checked='true'], .segmented > button[aria-pressed='true'] { background: var(--v-brand); color: var(--v-brand-ink); box-shadow: none; font-weight: 700; }
+.chip-dashed { background: transparent; box-shadow: inset 0 0 0 1px transparent; border: 1px dashed color-mix(in srgb, var(--v-muted) 50%, var(--v-line)); }
+/* grupos de escolha (fora as visualizações): pílulas soltas, sem bandeja */
+.segmented, .seg, .filter-seg .segmented.has-pill { gap: .4rem; padding: 0; border-radius: 999px; background: transparent; box-shadow: none; }
+/* lista de escolha com o nome dentro: “Gênero: Todos ▾” */
+.filter-pill { display: inline-flex; align-items: center; gap: .3rem; padding: 0 .35rem 0 .85rem; background: var(--v-surface); color: var(--v-ink); font-weight: 600; box-shadow: inset 0 0 0 1px var(--v-line); cursor: pointer; }
+.filter-pill:hover { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--v-brand) 50%, var(--v-line)); }
+.filter-pill-label { color: var(--v-muted); font-weight: 600; }
+.filter-pill select { border: 0; background-color: transparent; box-shadow: none; padding: 0 1.3rem 0 0; min-height: 0; font: 600 .8125rem var(--font-body); color: var(--v-ink); cursor: pointer; width: auto; }
+.filter-pill select:focus-visible { outline: none; }
+.filter-pill:focus-within { box-shadow: inset 0 0 0 2px var(--v-brand); }
+.filter-pill.is-on { box-shadow: inset 0 0 0 1.5px var(--v-brand); }
+.filter-pill.is-on .filter-pill-label { color: var(--v-brand); }
+/* as listas de escolha soltas nos filtros ficam iguais */
+.select-sm { min-height: var(--ctl-h); border-radius: 999px; border: 0; box-shadow: inset 0 0 0 1px var(--v-line); font: 600 .8125rem var(--font-body); padding: 0 1.8rem 0 .85rem; }
+/* estrela, olho e busca: mesma altura e contorno */
+.fav-filter, .views-eye { width: var(--ctl-h); height: var(--ctl-h); min-width: var(--ctl-h); border: 0; border-radius: 999px; background: var(--v-surface); color: var(--v-muted); box-shadow: inset 0 0 0 1px var(--v-line); }
+.views-eye:hover, .views-eye[data-state='open'] { color: var(--v-brand); background: var(--v-surface); box-shadow: inset 0 0 0 1px var(--v-brand); }
+.inspo-search { padding: 0 .85rem; }
+.btn-sm { padding: 0 .95rem; font-weight: 600; }
+@media (pointer: coarse) { :root { --ctl-h: 2.25rem; } }
+
+/* Botões dentro dos cartões com a cor cheia e letra branca (07/12, opção 5A) */
+.edit-chip.is-status, .edit-chip.is-pillar:not(.is-empty), .edit-chip.is-late, .edit-chip[class*='is-prio-'] { --chip-bg: var(--c, var(--v-muted)); background: var(--chip-bg); color: #fff; border: 1px solid transparent; box-shadow: 0 0 0 1px color-mix(in srgb, #fff 55%, transparent); }
+.edit-chip.is-pillar:not(.is-empty) { --chip-bg: var(--p, var(--v-no-pillar, var(--v-muted))); }
+.edit-chip.is-late { --chip-bg: var(--v-status-atrasado); }
+.edit-chip.is-prio-alta { --chip-bg: var(--v-prio-alta, var(--v-status-atrasado)); }
+.edit-chip.is-prio-media { --chip-bg: var(--v-prio-media, #c0703f); }
+.edit-chip.is-prio-baixa { --chip-bg: var(--v-prio-baixa, #8a8698); }
+.edit-chip.is-prio-custom { --chip-bg: var(--c); }
+.edit-chip.is-pillar:not(.is-empty) .edit-chip-dot { background: #fff; opacity: .85; }
+:is(.edit-chip.is-status, .edit-chip.is-pillar:not(.is-empty), .edit-chip.is-late, .edit-chip[class*='is-prio-']):is(:hover, :focus-visible, [data-state='open']) { color: #fff; border-color: transparent; filter: brightness(1.08); box-shadow: 0 0 0 2px var(--v-surface), 0 0 0 3.5px var(--chip-bg); }
+.poster .edit-chip:is(.is-status, .is-late, [class*='is-prio-']), .poster .edit-chip.is-pillar:not(.is-empty) { background: var(--chip-bg); color: #fff; border-color: transparent; }
+.prio-badge.is-alta { background: color-mix(in srgb, var(--v-prio-alta, var(--v-status-atrasado)) 13%, var(--v-surface)); color: var(--v-prio-alta, var(--v-status-atrasado)); }
+.chip-menu-opt { display: inline-flex; align-items: center; gap: .45rem; min-width: 0; }
+.chip-menu-dot { flex: none; width: .6rem; height: .6rem; border-radius: 50%; }
+.chip-menu > button.chip-menu-edit { margin-top: .25rem; border-top: 1px solid var(--v-line); border-radius: 0 0 8px 8px; color: var(--v-brand); font-weight: 600; font-size: .8125rem; }
+
+/* Janela "Editar opções…" */
+.opt-list { display: flex; flex-direction: column; gap: .4rem; margin: 0; padding: 0; list-style: none; }
+.opt-row { display: flex; align-items: center; gap: .5rem; }
+.opt-row .input { flex: 1; min-width: 0; height: 2.25rem; }
+.opt-row .select-sm { flex: none; max-width: 11rem; }
+.opt-new { margin-top: .75rem; padding-top: .75rem; border-top: 1px dashed var(--v-line); flex-wrap: wrap; }
+.opt-color { position: relative; flex: none; width: 1.75rem; height: 1.75rem; border-radius: 50%; cursor: pointer; box-shadow: 0 0 0 2px var(--v-surface), 0 0 0 3px var(--v-line); }
+.opt-color input { position: absolute; inset: 0; opacity: 0; width: 100%; height: 100%; cursor: pointer; }
+.opt-color:focus-within { box-shadow: 0 0 0 2px var(--v-surface), 0 0 0 4px var(--v-brand); }
+.opt-lock { flex: none; padding: .1rem .5rem; border-radius: 999px; background: var(--v-surface-2); color: var(--v-muted); font-size: .6875rem; font-weight: 600; }
+@media (max-width: 767px) { .opt-row:not(.opt-new) .select-sm { max-width: 8rem; } }

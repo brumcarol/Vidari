@@ -11,17 +11,16 @@ async function newTrack(page: Page, title: string, artist: string, url?: string)
   await expect(d).toHaveCount(0)
 }
 
-test('Música: resumo e subpáginas, músicas com gênero e clima, tocar, favoritar e filtrar', async ({ page }) => {
+test('Música: abas no topo (igual Sons), músicas com gênero e clima, tocar, favoritar e filtrar', async ({ page }) => {
   await page.goto('/musica')
   await expect(page.getByRole('heading', { level: 1, name: 'Música' })).toBeVisible()
-  // a principal é o Resumo; Músicas, Álbuns, Playlists e Avaliações são subpáginas
-  const subs = page.getByRole('region', { name: 'Subpáginas da Música' })
-  await expect(subs.getByRole('button')).toHaveText([/Músicas$/, /Álbuns$/, /Playlists$/, /Avaliações$/])
+  // as partes ficam em abas no topo, com a conta, e abre em Músicas
+  const tabs = page.getByRole('tablist', { name: 'Partes da Música' })
+  await expect(tabs.getByRole('tab')).toHaveText([/^Músicas/, /^Álbuns/, /^Playlists/, /^Avaliações/])
+  await expect(tabs.getByRole('tab', { name: /^Músicas/ })).toHaveAttribute('aria-selected', 'true')
   const sub = async (name: string) => {
-    await page.goto(`/ouvir/musica?aba=${name}`)
+    await tabs.getByRole('tab', { name: new RegExp(`^${name}`) }).click()
   }
-  await subs.getByRole('button', { name: /Músicas$/ }).click()
-  await expect(page.getByRole('heading', { level: 1, name: 'Músicas' })).toBeVisible()
 
   // nova música com gênero criado ali mesmo e clima em etiquetas
   await page.getByRole('button', { name: 'Música', exact: true }).click()
@@ -65,7 +64,7 @@ test('Música: resumo e subpáginas, músicas com gênero e clima, tocar, favori
   await page.getByRole('combobox', { name: /^Gênero/ }).selectOption({ label: 'Todos' })
 
   // álbum com a música ligada
-  await sub('albuns')
+  await sub('Álbuns')
   await page.getByRole('button', { name: 'Álbum', exact: true }).click()
   await page.getByRole('dialog').getByLabel('Nome do álbum').fill('Álbum (exemplo)')
   await page.getByRole('dialog').getByLabel('Artista ou banda').fill('Artista A (exemplo)')
@@ -88,10 +87,9 @@ test('Música: resumo e subpáginas, músicas com gênero e clima, tocar, favori
   // o resumo conta e mostra gêneros e artistas
   await page.getByRole('button', { name: 'Voltar' }).click()
   await page.goto('/ouvir/musica')
-  await expect(subs).toContainText('3Músicas')
-  await expect(page.getByRole('region', { name: 'Seus gêneros e artistas' })).toContainText('Artista A (exemplo) · 2')
+  await expect(tabs.getByRole('tab', { name: /^Músicas/ })).toContainText('· 3')
   // Avaliações dos álbuns: o álbum ainda sem avaliação fica em "Falta escrever" e abre a paginazinha dele
-  await sub('avaliacoes')
+  await sub('Avaliações')
   await expect(page.getByRole('region', { name: 'Falta escrever' })).toContainText('Álbum (exemplo)')
   await page.getByRole('region', { name: 'Falta escrever' }).getByRole('button', { name: /^Álbum \(exemplo\)/ }).click()
   await expect(page.getByRole('dialog')).toContainText('Álbum (exemplo)')

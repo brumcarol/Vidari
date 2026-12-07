@@ -1,5 +1,4 @@
-import { Icon } from '@/design-system/icons/Icon'
-import { HUB_DEFAULT_COLORS } from '../common/SubpageHub'
+import { HUB_DEFAULT_COLORS, PartsHub } from '../common/SubpageHub'
 import { useState } from 'react'
 import { useNavigate, useSearch } from '@tanstack/react-router'
 import { ForeignView } from '../catalog/ForeignView'
@@ -27,7 +26,7 @@ import { ListStyleSwitch, listStyleOf } from '../common/ListStyle'
 
 export type ReviewSearch = { aba?: 'escritas' | 'escrever' }
 export const validateReviewSearch = (s: Record<string, unknown>): ReviewSearch => ({ aba: s.aba === 'escrever' ? 'escrever' : s.aba === 'escritas' ? 'escritas' : undefined })
-/** As 2 subpáginas de cada Avaliações (no menu e no topo). */
+/** Escritas e Para escrever: subpáginas na Avaliações geral (no menu) e abas no topo nas outras. */
 export const REVIEW_SUBPAGES = [
   { aba: 'escritas', label: 'Escritas' },
   { aba: 'escrever', label: 'Para escrever' },
@@ -78,7 +77,7 @@ export function placeTarget(p: Place, updatePlace: (id: string, rating: number |
  * Página de Avaliações (Assistir, Biblioteca, Explorar e a geral da Organização):
  * abas "Escritas" e "Para escrever" no topo; filtros de tipo, gênero, nota, ano e busca; as escritas em lista, tabela, pôsteres ou cartões.
  */
-export function ReviewsHub({ scope, emptyPending }: { scope: HubKind[]; emptyPending: string }) {
+export function ReviewsHub({ scope, emptyPending, withSummary = false }: { scope: HubKind[]; emptyPending: string; withSummary?: boolean }) {
   const today = todayISO()
   const titles = useCollection('titles').data ?? EMPTY
   const franchises = useCollection('franchises').data ?? EMPTY
@@ -90,8 +89,9 @@ export function ReviewsHub({ scope, emptyPending }: { scope: HubKind[]; emptyPen
   const all = (rq.data ?? EMPTY).filter((r) => scope.includes(KIND_OF[r.targetType]))
   const navigate = useNavigate()
   const rs = useSearch({ strict: false }) as ReviewSearch
-  const tab = rs.aba ?? 'resumo'
-  const setTab = (aba: 'escrever' | 'escritas') => void navigate({ to: '.', search: { aba } } as never)
+  // só a Avaliações geral tem resumo e subpáginas; nas outras, Escritas e Para escrever são abas dentro da página (07/12)
+  const tab = rs.aba ?? (withSummary ? 'resumo' : 'escritas')
+  const setTab = (aba: 'escrever' | 'escritas') => void navigate({ to: '.', search: withSummary || aba !== 'escritas' ? { aba } : {} } as never)
   const views = usePageViews(`avaliacoes-${scope.join('-')}`, 'reviews', OPTIONS, DEFAULTS)
   const [picked, setPicked] = useState<RView | null>(null)
   const view: RView = picked && views.enabled.includes(picked) ? picked : (views.enabled[0] ?? 'list')
@@ -244,26 +244,13 @@ export function ReviewsHub({ scope, emptyPending }: { scope: HubKind[]; emptyPen
       {tab === 'resumo' && (
         <>
           {/* a página principal: as 2 subpáginas em cartões e um pouco de cada uma */}
-          <nav className="sub-hub w-full" aria-label="Subpáginas das Avaliações">
-            {(
-              [
-                { id: 'escritas', label: 'Escritas', info: `${done.length} ${done.length === 1 ? 'avaliação' : 'avaliações'}`, icon: 'notebook-pen', color: HUB_DEFAULT_COLORS[0] },
-                { id: 'escrever', label: 'Para escrever', info: `${pending.length} esperando`, icon: 'list-todo', color: HUB_DEFAULT_COLORS[1] },
-              ] as const
-            ).map((t) => (
-              <div key={t.id} className="sub-hub-card" style={{ '--c': t.color } as React.CSSProperties}>
-                <button type="button" className="sub-hub-link" onClick={() => setTab(t.id)}>
-                  <span className="sub-hub-icon" aria-hidden>
-                    <Icon name={t.icon} />
-                  </span>
-                  <span className="sub-hub-text">
-                    <b>{t.label}</b>
-                    <span className="sub-hub-info">{t.info}</span>
-                  </span>
-                </button>
-              </div>
-            ))}
-          </nav>
+          <PartsHub
+            label="Subpáginas das Avaliações"
+            parts={[
+              { key: 'escritas', label: 'Escritas', info: `${done.length} ${done.length === 1 ? 'avaliação' : 'avaliações'}`, icon: 'notebook-pen', color: HUB_DEFAULT_COLORS[0], onOpen: () => setTab('escritas') },
+              { key: 'escrever', label: 'Para escrever', info: `${pending.length} esperando`, icon: 'list-todo', color: HUB_DEFAULT_COLORS[1], onOpen: () => setTab('escrever') },
+            ]}
+          />
           <div className="grid gap-4 tablet:grid-cols-2">
             <section className="card flex flex-col gap-2" aria-label="Últimas escritas">
               <div className="flex items-center gap-2">
@@ -321,6 +308,16 @@ export function ReviewsHub({ scope, emptyPending }: { scope: HubKind[]; emptyPen
             </section>
           </div>
         </>
+      )}
+      {tab !== 'resumo' && (
+        <PillGroup active={tab} className="view-tabs music-tabs self-start" role="tablist" aria-label="Partes das Avaliações">
+          {REVIEW_SUBPAGES.map((t) => (
+            <button key={t.aba} type="button" role="tab" aria-selected={tab === t.aba} className="view-tab" onClick={() => setTab(t.aba)}>
+              {t.label}
+              <span className="text-muted"> · {t.aba === 'escritas' ? done.length : pending.length}</span>
+            </button>
+          ))}
+        </PillGroup>
       )}
       {tab === 'escritas' && (
         <div className="page-toolbar">
@@ -470,17 +467,18 @@ const SUB_SUMMARY: Record<'escritas' | 'escrever', string> = {
   escrever: 'O que você terminou e ainda não avaliou. Os rascunhos aparecem primeiro.',
 }
 
-/** Uma página de Avaliações: a principal é o resumo; Escritas e Para escrever são as subpáginas (no menu e nos cartões). */
+/** Uma página de Avaliações. A geral abre no resumo, com Escritas e Para escrever como subpáginas; as outras abrem nas abas. */
 export function ReviewsPageShell({ pageKey, scope, emptyPending }: { pageKey: string; scope: HubKind[]; emptyPending: string }) {
   const page = pageByKey(pageKey)!
   const rs = useSearch({ strict: false }) as ReviewSearch
-  const sub = REVIEW_SUBPAGES.find((r) => r.aba === rs.aba)
+  const withSummary = pageKey === 'avaliacoes'
+  const sub = withSummary ? REVIEW_SUBPAGES.find((r) => r.aba === rs.aba) : undefined
   const header = sub ? { ...page, label: sub.label, summary: SUB_SUMMARY[sub.aba], parent: page.key } : page
   return (
     <>
       <PageHeader page={header} />
       <div className="mx-auto flex max-w-[1240px] flex-col gap-5 px-4 pb-48 pt-6 tablet:px-8 tablet:pb-36">
-        <ReviewsHub scope={scope} emptyPending={emptyPending} />
+        <ReviewsHub scope={scope} emptyPending={emptyPending} withSummary={withSummary} />
       </div>
     </>
   )

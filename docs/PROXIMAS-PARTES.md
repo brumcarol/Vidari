@@ -260,8 +260,8 @@ Mais: profundidade de conteúdo e visual moderno em todas as páginas (muito imp
 1. Nomes dos grupos do menu (Organização, Interesses, Pilares, Sistema) com cor diferente e um destaque delicado.
 2. “Interesses e descobertas” vira só “Interesses”.
 3. Botão flutuante da música volta a ser a nota musical.
-4. Pendências: botões de status e prioridade com fundo todo da cor (hoje só a letra colorida, difícil de ler).
+4. ✔ Pendências: botões de status e prioridade com fundo todo da cor (D97).
 5. Caixa de entrada: mudar os botões dentro do cartão da tarefa e a página dela (“tudo é sua página”).
 6. Folga: só a xícara, sem a palavra; sem dias fixos; ela marca quais dias de cada mês são folga.
-7. Padronizar os botões e deixar editar, criar e excluir categorias desses botões (perguntar a ela quais botões).
+7. ✔ Padronizar os botões e deixar editar, criar e excluir categorias desses botões (D97: Status e Prioridade; pilares só nome e cor).
 8. Blocos da página principal: ao rolar, só as tarefas rolam; o cabeçalho do bloco fica parado.

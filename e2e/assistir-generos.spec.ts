@@ -75,7 +75,7 @@ test('Séries: temporadas e episódios, continuar assistindo e avaliação guiad
   // a temporada 1 vista inteira pede avaliação
   await page.goto('/assistir/avaliacoes')
   await expect(page.getByRole('heading', { level: 1, name: 'Avaliações' })).toBeVisible()
-  await page.getByRole('navigation', { name: 'Subpáginas das Avaliações' }).getByRole('button', { name: /^Para escrever/ }).click()
+  await page.getByRole('tablist', { name: 'Partes das Avaliações' }).getByRole('tab', { name: /^Para escrever/ }).click()
   const todo = page.getByRole('region', { name: 'Para escrever' })
   await expect(todo.getByText('Série A · Temporada 1')).toBeVisible()
   await todo.getByRole('button', { name: 'Escrever' }).click()
@@ -97,7 +97,7 @@ test('Séries: temporadas e episódios, continuar assistindo e avaliação guiad
   await w.getByRole('group', { name: 'Nota de história' }).getByRole('button', { name: '4 estrelas' }).click()
   await w.getByRole('button', { name: 'Concluir avaliação' }).click()
   await expect(todo.getByText('Série A · Temporada 1')).toHaveCount(0)
-  await page.goto(page.url().replace(/aba=[a-z]+/, 'aba=escritas'))
+  await page.getByRole('tablist', { name: 'Partes das Avaliações' }).getByRole('tab', { name: /^Escritas/ }).click()
   const done = page.getByRole('region', { name: 'Escritas' })
   await expect(done.getByText('“Tensa do começo ao fim”')).toBeVisible()
   await expect(done.getByLabel('nota 5 de 5')).toBeVisible()
@@ -115,7 +115,7 @@ test('Séries: temporadas e episódios, continuar assistindo e avaliação guiad
   await page.getByRole('checkbox', { name: 'Vi T2 E3' }).check()
   await expect(page.getByLabel('Status')).toHaveValue('finalizado')
   await page.goto('/assistir/avaliacoes')
-  await page.getByRole('navigation', { name: 'Subpáginas das Avaliações' }).getByRole('button', { name: /^Para escrever/ }).click()
+  await page.getByRole('tablist', { name: 'Partes das Avaliações' }).getByRole('tab', { name: /^Para escrever/ }).click()
   await expect(page.getByRole('region', { name: 'Para escrever' }).getByText('Série A', { exact: true })).toBeVisible()
   // a página geral de Avaliações (Organização) junta tudo, com chips de tipo
   await page.goto('/avaliacoes')
@@ -175,7 +175,7 @@ test('Filmes: nota com meia estrela, personagens, franquia e kanban', async ({ p
   await page.keyboard.press('Escape')
 
   await page.goto('/assistir/avaliacoes')
-  await page.getByRole('navigation', { name: 'Subpáginas das Avaliações' }).getByRole('button', { name: /^Para escrever/ }).click()
+  await page.getByRole('tablist', { name: 'Partes das Avaliações' }).getByRole('tab', { name: /^Para escrever/ }).click()
   const todo = page.getByRole('region', { name: 'Para escrever' })
   await expect(todo.getByText('Saga X', { exact: true })).toBeVisible()
   await expect(todo.getByText('Filme Dois', { exact: true })).toBeVisible()

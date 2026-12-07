@@ -94,7 +94,8 @@ test('Explorar: lugar com foto, visita no Calendário, check vira Visitado e ava
   // Explorar › Avaliações: a escrita pronta, com o "me lembra"
   await page.goto('/explorar/avaliacoes')
   await expect(page.getByRole('heading', { level: 1, name: 'Avaliações' })).toBeVisible()
-  await page.getByRole('navigation', { name: 'Subpáginas das Avaliações' }).getByRole('button', { name: /^Escritas/ }).click()
+  await // abre direto nas Escritas (abas no topo)
+  await expect(page.getByRole('tablist', { name: 'Partes das Avaliações' }).getByRole('tab', { name: /^Escritas/ })).toHaveAttribute('aria-selected', 'true')
   await expect(page.getByRole('region', { name: 'Escritas' }).getByText('“Um respiro no meio da cidade”')).toBeVisible()
   await page.getByLabel('Buscar nas reviews').fill('ipanema')
   await expect(page.getByRole('region', { name: 'Escritas' }).getByText('Jardim botânico')).toBeVisible()

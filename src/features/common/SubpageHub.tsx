@@ -31,6 +31,49 @@ export interface HubStat {
   search?: Record<string, string>
 }
 
+/** Cartão de uma parte que não é página do menu (ex.: Escritas e Para escrever da Avaliações geral): mesmo desenho, abre com `onOpen`. */
+export interface HubPart {
+  key: string
+  label: string
+  icon: string
+  color: string
+  info?: ReactNode
+  onOpen: () => void
+}
+
+/** Os mesmos cartões das subpáginas, para partes de uma página (padrão único de 07/12). */
+export function PartsHub({ parts, label }: { parts: HubPart[]; label: string }) {
+  return (
+    <nav className={parts.length === 1 ? 'sub-hub is-single' : 'sub-hub'} aria-label={label}>
+      {parts.map((p) => {
+        const num = splitNumber(p.info)
+        return (
+          <div key={p.key} className="sub-hub-card" style={{ '--c': p.color } as CSSProperties}>
+            <button type="button" className="sub-hub-link" onClick={p.onOpen}>
+              <span className="sub-hub-photo" aria-hidden>
+                <Icon name={p.icon} />
+              </span>
+              <span className="sub-hub-icon" aria-hidden>
+                <Icon name={p.icon} />
+              </span>
+              <span className="sub-hub-text">
+                <b>{p.label}</b>
+                {p.info != null && <span className="sub-hub-info">{p.info}</span>}
+                {num && <span className="sub-hub-info-rest">{num.rest}</span>}
+              </span>
+              {num && <span className="sub-hub-num">{num.num}</span>}
+              <span className="sub-hub-big" aria-hidden>
+                <Icon name={p.icon} />
+              </span>
+              <ChevronRight className="sub-hub-go" aria-hidden />
+            </button>
+          </div>
+        )
+      })}
+    </nav>
+  )
+}
+
 export function SubpageHub({ parent, info, stats, label }: { parent: string; info?: Record<string, ReactNode>; stats?: Record<string, HubStat[]>; label: string }) {
   const tokens = useGlobalTokens()
   const [editing, setEditing] = useState<PageDef | null>(null)

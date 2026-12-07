@@ -502,3 +502,10 @@ Prévia aprovada: https://claude.ai/artifact/AFiKys3f7mXatiYcrmUHpQ (com os ajus
 - Colunas próprias nas tabelas Notion: em Propriedades › “+ Nova propriedade” (texto, número, data, escolha, caixinha ou link), com mudar o nome, ordem e excluir. Aparecem também na Lista Notion, nos cartões (se ligar ▦), na paginazinha e na página grande (“Suas propriedades”).
 - Mini rotinas com página própria (Calendário › Mini rotinas): cartões na cor do pilar, marcar o que já fez hoje, mudar a ordem, criar e editar numa página completa (Fazer hoje, Editar, Onde é usada).
 - Testes: Lua (dezembro de 2026), colunas próprias, página das mini rotinas; e2e ajustados para a estrela, a busca e as subpáginas.
+
+## Padrão dos botões e opções editáveis (07/12, prévia https://claude.ai/artifact/YFfum99u62YesnzFGrYSRz, aprovada) ✔
+- Música igual a Sons: Músicas, Álbuns, Playlists e Avaliações em abas no alto, com quantos tem em cada; sem Resumo e sem subpáginas no menu.
+- Avaliações geral continua com o resumo e as 2 subpáginas; no menu ficaram mais bonitas, com uma bolinha de cor (2B), e dentro delas Escritas e Para escrever são abas no alto. As Avaliações de Assistir, Biblioteca e Explorar dividem a página em abas no alto, como Sons.
+- Cartões das subpáginas iguais em todo lugar (3A), inclusive os do resumo das Avaliações.
+- Botões padrão (4A): pílula com contorno em todas as páginas (filtros, escolhas, selects pequenos, favorito, olho); só as visualizações ficam na bandeja.
+- Botões dentro dos cartões (5A): pilar, status e prioridade com fundo todo da cor e letra branca; data atrasada em vermelho. “Editar opções…” no fim da listinha: muda nome e cor, cria e exclui opções de Status e Prioridade; as do app e os 5 pilares só mudam nome e cor.

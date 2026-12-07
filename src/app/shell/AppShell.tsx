@@ -15,6 +15,7 @@ import { QuickCapture } from '@/features/inbox/QuickCapture'
 import { PageFabs } from '@/features/dashboard/PageFabs'
 import { SpeedCheckBadge } from '@/features/settings/SpeedCheck'
 import { AppearanceTourBar } from '@/features/settings/AppearanceTourBar'
+import { TaskOptionsApplier } from '@/features/options/taskOptions'
 
 /**
  * Estrutura geral:
@@ -36,6 +37,7 @@ export function AppShell() {
   return (
     <div className="flex min-h-svh bg-bg text-ink" data-menu={isTablet && !collapsed ? 'aberto' : undefined}>
       <ThemeApplier pageKey={pageKey} />
+      <TaskOptionsApplier />
       <AppearanceTourBar />
       <a href="#conteudo" className="sr-only focus:not-sr-only focus:fixed focus:left-2 focus:top-2 focus:z-50 focus:rounded focus:bg-surface focus:px-3 focus:py-2">
         Pular para o conteúdo

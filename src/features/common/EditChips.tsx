@@ -5,27 +5,30 @@ import { Check } from 'lucide-react'
 import { useUpdate } from '@/data/hooks'
 import { PRIORITY_LABELS, TASK_PRIORITIES, type CalendarEvent, type Habit, type RoutineBlock, type Task, type TaskPriority } from '@/domain/entities'
 import { describeHabit, frequencyOf, isFlexible, targetOf } from '@/domain/habits'
-import { PILLAR_KEYS, PILLARS, type PillarKey } from '@/domain/pillars'
+import { PILLAR_KEYS, PILLARS, pillarVar, type PillarKey } from '@/domain/pillars'
 import { describeRoutine, routineFrequencyOf, routineIsFlexible, routineTargetOf } from '@/domain/routine'
 import { effectiveStatus, STATUSES, STORED_STATUS_KEYS, statusVar, type StoredStatus } from '@/domain/statuses'
 import { AREA_LABELS, buildRepeat, readRepeat, REPEAT_OPTIONS, type RepeatKind } from '@/domain/tasks'
 import { todayISO } from '@/lib/format'
 import { cn } from '@/lib/cn'
 import { DESTINATIONS } from '../inbox/inbox'
+import { lateLabel, OptionsDialog, pickedOption, useTaskOptions, type OptKind } from '../options/taskOptions'
 
 /*
  * Etiquetas que dá para tocar e trocar ali mesmo, em qualquer visualização (borda tracejada).
  * Tocar abre uma listinha (ou o calendário/relógio pequeno). O nome do item continua abrindo a mini página.
  */
 
-type Opt<T> = { value: T; label: string }
+type Opt<T> = { value: T; label: string; dot?: string }
 
 const dm = (iso: string) => `${iso.slice(8)}/${iso.slice(5, 7)}`
 
 /** Etiqueta com uma listinha de opções. */
-export function PickChip<T extends string | number | boolean | null>({ label, display, value, options, onPick, style, className }: { label: string; display: ReactNode; value: T; options: Opt<T>[]; onPick: (v: T) => void; style?: React.CSSProperties; className?: string }) {
+export function PickChip<T extends string | number | boolean | null>({ label, display, value, options, onPick, style, className, editKind }: { label: string; display: ReactNode; value: T; options: Opt<T>[]; onPick: (v: T) => void; style?: React.CSSProperties; className?: string; /** mostra "Editar opções…" no fim da lista */ editKind?: OptKind }) {
   const [open, setOpen] = useState(false)
+  const [editing, setEditing] = useState(false)
   return (
+    <>
     <Popover.Root open={open} onOpenChange={setOpen}>
       <Popover.Trigger asChild>
         <button type="button" className={cn('edit-chip', className)} style={style} aria-label={`${label}: ${typeof display === 'string' ? display : String(value === true ? 'sim' : value ?? '')}. Trocar`} onClick={(e) => e.stopPropagation()}>
@@ -47,12 +50,31 @@ export function PickChip<T extends string | number | boolean | null>({ label, di
               }}
             >
               {o.label}
+              <span className="chip-menu-opt">
+                {o.dot && <i className="chip-menu-dot" style={{ background: o.dot }} aria-hidden />}
+                {o.label}
+              </span>
               {o.value === value && <Check className="h-3.5 w-3.5" aria-hidden />}
             </button>
           ))}
+          {editKind && (
+            <button
+              type="button"
+              role="menuitem"
+              className="chip-menu-edit"
+              onClick={() => {
+                setOpen(false)
+                setEditing(true)
+              }}
+            >
+              Editar opções…
+            </button>
+          )}
         </Popover.Content>
       </Popover.Portal>
     </Popover.Root>
+    {editKind && editing && <OptionsDialog kind={editKind} open onOpenChange={setEditing} />}
+    </>
   )
 }
 
@@ -107,20 +129,23 @@ export function InputChip({ label, display, value, type, onChange, clearable, cl
   )
 }
 
-const PILLAR_OPTS: Opt<PillarKey | null>[] = [...PILLAR_KEYS.map((k) => ({ value: k as PillarKey | null, label: PILLARS[k].name })), { value: null, label: 'Sem pilar' }]
+const pillarOpts = (): Opt<PillarKey | null>[] => [...PILLAR_KEYS.map((k) => ({ value: k as PillarKey | null, label: PILLARS[k].name, dot: pillarVar(k) })), { value: null, label: 'Sem pilar' }]
 
 export function PillarChip({ value, onPick }: { value: PillarKey | null | undefined; onPick: (p: PillarKey | null) => void }) {
+  useTaskOptions() // nomes novos dos pilares aparecem na hora
   return (
     <PickChip
       label="Pilar"
-      className="is-pillar"
+      className={cn('is-pillar', !value && 'is-empty')}
+      style={value ? ({ '--p': pillarVar(value) } as React.CSSProperties) : undefined}
+      editKind="pillar"
       display={
         <>
           <i className="edit-chip-dot" aria-hidden /> {value ? PILLARS[value].name : 'Sem pilar'}
         </>
       }
       value={value ?? null}
-      options={PILLAR_OPTS}
+      options={pillarOpts()}
       onPick={onPick}
     />
   )
@@ -128,8 +153,8 @@ export function PillarChip({ value, onPick }: { value: PillarKey | null | undefi
 
 /* ---------------- Tarefas ---------------- */
 
-const STATUS_OPTS: Opt<StoredStatus>[] = STORED_STATUS_KEYS.map((s) => ({ value: s, label: STATUSES[s].label }))
-const PRIORITY_OPTS: Opt<TaskPriority | null>[] = [...TASK_PRIORITIES.map((p) => ({ value: p as TaskPriority | null, label: PRIORITY_LABELS[p] })), { value: null, label: 'Sem prioridade' }]
+const PRIO_FALLBACK: Record<TaskPriority, string> = { alta: 'var(--v-status-atrasado)', media: '#c0703f', baixa: '#8a8698' }
+
 const AREA_OPTS = DESTINATIONS.map((d) => ({ value: d.value, label: d.label }))
 
 /**
@@ -158,6 +183,14 @@ export function TaskChips({ task, onPatch, hide = [] }: { task: Task; onPatch?: 
   const status = effectiveStatus(task, todayISO())
   const show = (k: (typeof hide)[number]) => !hide.includes(k)
   const inbox = useContext(InboxChipsContext)
+  const { value: opts, save: saveOpts } = useTaskOptions()
+  const stPick = pickedOption(opts, 'status', task.id, task.status)
+  const prPick = pickedOption(opts, 'priority', task.id, task.priority)
+  const pickFor = (kind: 'status' | 'priority', id: string | undefined) => {
+    const cur = opts.picks[task.id] ?? {}
+    if ((cur[kind] ?? undefined) === id) return
+    saveOpts({ picks: { ...opts.picks, [task.id]: { ...cur, [kind]: id } } })
+  }
   if (inbox?.ids.has(task.id)) return <InboxChips task={task} onOrganize={() => inbox.onOrganize(task.id)} />
   if (task.area === 'inbox') return <PillarChip value={task.pillar} onPick={(p) => patch({ pillar: p })} />
   return (
@@ -167,14 +200,36 @@ export function TaskChips({ task, onPatch, hide = [] }: { task: Task; onPatch?: 
         <PickChip
           label="Status"
           className="is-status"
-          style={{ '--c': statusVar(status) } as React.CSSProperties}
-          display={status === 'atrasado' ? 'Atrasada' : STATUSES[task.status].label}
-          value={task.status}
-          options={STATUS_OPTS}
-          onPick={(s) => patch({ status: s, completedAt: s === 'concluido' ? new Date().toISOString() : null })}
+          style={{ '--c': stPick && status !== 'atrasado' ? stPick.color : statusVar(status) } as React.CSSProperties}
+          display={status === 'atrasado' ? lateLabel(opts) : (stPick?.label ?? STATUSES[task.status].label)}
+          value={stPick ? `c:${stPick.id}` : task.status}
+          options={[...STORED_STATUS_KEYS.map((k) => ({ value: k as string, label: STATUSES[k].label, dot: statusVar(k) })), ...opts.customStatus.map((c) => ({ value: `c:${c.id}`, label: c.label, dot: c.color }))]}
+          editKind="status"
+          onPick={(v) => {
+            const custom = v.startsWith('c:') ? opts.customStatus.find((c) => `c:${c.id}` === v) : undefined
+            const s = (custom?.base ?? v) as StoredStatus
+            pickFor('status', custom?.id)
+            if (s !== task.status) patch({ status: s, completedAt: s === 'concluido' ? new Date().toISOString() : null })
+          }}
         />
       )}
-      {show('priority') && <PickChip label="Prioridade" display={task.priority ? PRIORITY_LABELS[task.priority] : 'Prioridade'} value={task.priority ?? null} options={PRIORITY_OPTS} onPick={(p) => patch({ priority: p })} className={cn(!task.priority && 'is-empty', task.priority && `is-prio-${task.priority}`)} />}
+      {show('priority') && (
+        <PickChip
+          label="Prioridade"
+          display={prPick?.label ?? (task.priority ? PRIORITY_LABELS[task.priority] : 'Prioridade')}
+          value={prPick ? `c:${prPick.id}` : (task.priority ?? null)}
+          options={[...TASK_PRIORITIES.map((p) => ({ value: p as string | null, label: PRIORITY_LABELS[p], dot: `var(--v-prio-${p}, ${PRIO_FALLBACK[p]})` })), ...opts.customPrio.map((c) => ({ value: `c:${c.id}` as string | null, label: c.label, dot: c.color })), { value: null, label: 'Sem prioridade' }]}
+          editKind="priority"
+          onPick={(v) => {
+            const custom = v?.startsWith('c:') ? opts.customPrio.find((c) => `c:${c.id}` === v) : undefined
+            const p = (custom?.base ?? v) as TaskPriority | null
+            pickFor('priority', custom?.id)
+            if (p !== (task.priority ?? null)) patch({ priority: p })
+          }}
+          style={prPick ? ({ '--c': prPick.color } as React.CSSProperties) : undefined}
+          className={cn(!task.priority && 'is-empty', prPick ? 'is-prio-custom' : task.priority && `is-prio-${task.priority}`)}
+        />
+      )}
       {show('due') && (
         <InputChip
           label="Prazo"

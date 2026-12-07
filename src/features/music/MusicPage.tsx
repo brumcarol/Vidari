@@ -5,7 +5,7 @@ import { pageByKey } from '@/config/navigation'
 import { useCollection, useInsert, useUpdate } from '@/data/hooks'
 import { useItemViews } from '../catalog/useItemViews'
 import type { GItem } from '../catalog/ItemViews'
-import { Button, EmptyState } from '@/design-system/components'
+import { Button, EmptyState, PillGroup } from '@/design-system/components'
 import type { MusicAlbum, MusicTrack } from '@/domain/entities'
 import { cn } from '@/lib/cn'
 import { familyIds } from '@/domain/genres'
@@ -22,14 +22,11 @@ import { FavFilter } from '../common/FavFilter'
 import { PeekPencil } from '../calendar/ItemPencil'
 
 export const MUSIC_TABS = [
-  { key: 'resumo', label: 'Resumo', summary: '' },
-  { key: 'musicas', label: 'Músicas', summary: 'Suas músicas, com o link do Spotify ou do YouTube para tocar aqui dentro.' },
-  { key: 'albuns', label: 'Álbuns', summary: 'Os álbuns, com capa, músicas e avaliação.' },
-  { key: 'playlists', label: 'Playlists', summary: 'Suas playlists, com capa e botão de tocar.' },
-  { key: 'avaliacoes', label: 'Avaliações', summary: 'As avaliações dos álbuns que você ouviu.' },
+  { key: 'musicas', label: 'Músicas' },
+  { key: 'albuns', label: 'Álbuns' },
+  { key: 'playlists', label: 'Playlists' },
+  { key: 'avaliacoes', label: 'Avaliações' },
 ] as const
-/** As subpáginas da Música (no menu e nos atalhos do Resumo). */
-export const MUSIC_SUBPAGES = MUSIC_TABS.filter((t) => t.key !== 'resumo')
 export type MusicTab = (typeof MUSIC_TABS)[number]['key']
 export type MusicSearch = { aba?: MusicTab; item?: string }
 export const validateMusicSearch = (s: Record<string, unknown>): MusicSearch => ({
@@ -39,22 +36,27 @@ export const validateMusicSearch = (s: Record<string, unknown>): MusicSearch => 
 
 const EMPTY: never[] = []
 
-/** Ouvir › Música: o Resumo é a página principal; Músicas, Álbuns, Playlists e Avaliações são subpáginas (no menu e nos atalhos). */
+/** Ouvir › Música: igual a Sons, com as partes em abas no topo (Músicas, Álbuns, Playlists e Avaliações), sem subpáginas no menu (pedido de 07/12). */
 export function MusicPage() {
   const page = pageByKey('musica')!
   const search = useSearch({ strict: false }) as MusicSearch
   const navigate = useNavigate()
-  const tab = search.aba ?? 'resumo'
+  const tab = search.aba ?? 'musicas'
   const go = (s: MusicSearch) => void navigate({ to: page.path, search: s })
   const counts = useCounts()
-  const sub = MUSIC_TABS.find((t) => t.key === tab)!
-  const header = tab === 'resumo' ? page : { ...page, label: sub.label, summary: sub.summary, parent: page.key }
   return (
     <>
-      <PageHeader page={header} />
+      <PageHeader page={page} />
       <div className="mx-auto flex max-w-[1240px] flex-col gap-5 px-4 pb-48 pt-6 tablet:px-8 tablet:pb-36">
-        {tab === 'resumo' && <Summary counts={counts} onTab={(aba) => go({ aba })} />}
-        {tab === 'musicas' && <TracksTab openId={search.item} onClear={() => go({ aba: 'musicas' })} />}
+        <PillGroup active={tab} className="view-tabs music-tabs self-start" role="tablist" aria-label="Partes da Música">
+          {MUSIC_TABS.map((t) => (
+            <button key={t.key} type="button" role="tab" aria-selected={tab === t.key} className="view-tab" onClick={() => go(t.key === 'musicas' ? {} : { aba: t.key })}>
+              {t.label}
+              <span className="text-muted"> · {counts[t.key]}</span>
+            </button>
+          ))}
+        </PillGroup>
+        {tab === 'musicas' && <TracksTab openId={search.item} onClear={() => go({})} />}
         {tab === 'albuns' && <AlbumsTab openId={search.item} onClear={() => go({ aba: 'albuns' })} />}
         {tab === 'playlists' && <PlaylistsTab openId={search.item} onClear={() => go({ aba: 'playlists' })} />}
         {tab === 'avaliacoes' && <AlbumReviewsTab />}
@@ -63,7 +65,7 @@ export function MusicPage() {
   )
 }
 
-function useCounts(): Record<Exclude<MusicTab, 'resumo'>, number> {
+function useCounts(): Record<MusicTab, number> {
   return {
     musicas: useTracks().length,
     albuns: useAlbums().length,
@@ -126,64 +128,6 @@ function AlbumReviewsTab() {
           <ul className="album-review-grid">{todo.map(card)}</ul>
         </section>
       )}
-    </div>
-  )
-}
-
-/* ---------- Resumo ---------- */
-
-function Summary({ counts, onTab }: { counts: Record<Exclude<MusicTab, 'resumo'>, number>; onTab: (t: MusicTab) => void }) {
-  const tracks = useTracks()
-  const albums = useAlbums()
-  const genreNames = useGenreNames()
-  const open = useOpenItem()
-  const items = [...tracks, ...albums]
-  const genreCount = new Map<string, { name: string; n: number }>()
-  for (const x of items) for (const g of genreNames(x.genreIds)) genreCount.set(g.id, { name: g.name, n: (genreCount.get(g.id)?.n ?? 0) + 1 })
-  const artistCount = new Map<string, number>()
-  for (const x of items) if (x.artist?.trim()) artistCount.set(x.artist.trim(), (artistCount.get(x.artist.trim()) ?? 0) + 1)
-  const topGenres = [...genreCount.values()].sort((a, b) => b.n - a.n).slice(0, 8)
-  const topArtists = [...artistCount.entries()].sort((a, b) => b[1] - a[1]).slice(0, 8)
-  const favs = tracks.filter((t) => t.favorite).slice(0, 8)
-  return (
-    <div className="grid gap-5">
-      <div className="flex min-w-0 flex-col gap-5">
-        <section className="card flex flex-col gap-3" aria-label="Subpáginas da Música">
-          <span className="lab">Subpáginas</span>
-          <div className="music-shortcuts">
-            {MUSIC_SUBPAGES.map((t) => (
-              <button key={t.key} type="button" className="music-shortcut" onClick={() => onTab(t.key)}>
-                <b>{counts[t.key as Exclude<MusicTab, 'resumo'>]}</b>
-                <span>{t.label}</span>
-              </button>
-            ))}
-          </div>
-        </section>
-        <section className="card flex flex-col gap-2" aria-label="Seus gêneros e artistas">
-          <span className="lab">Seus gêneros e artistas</span>
-          {topGenres.length === 0 && topArtists.length === 0 ? (
-            <p className="m-0 text-sm text-muted">Quando você puser músicas e álbuns com gênero e artista, os que mais aparecem ficam aqui.</p>
-          ) : (
-            <ul className="tag-list" aria-label="Mais ouvidos">
-              {topGenres.map((g) => (
-                <li key={g.name} className="tag-chip">
-                  {g.name} · {g.n}
-                </li>
-              ))}
-              {topArtists.map(([a, n]) => (
-                <li key={a} className="tag-chip">
-                  {a} · {n}
-                </li>
-              ))}
-            </ul>
-          )}
-        </section>
-        <section className="card flex flex-col gap-2" aria-label="Favoritas">
-          <span className="lab">Favoritas</span>
-          {favs.length === 0 ? <p className="m-0 text-sm text-muted">Marque ★ nas músicas que você mais ama.</p> : <TrackList tracks={favs} onOpen={(t) => open('musica', t.id)} />}
-        </section>
-        <p className="m-0 text-xs text-muted">A música que lembra um gênero, a playlist de um livro e o “me lembra” das avaliações apontam para cá.</p>
-      </div>
     </div>
   )
 }

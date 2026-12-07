@@ -136,9 +136,9 @@ export function GenrePicker({ kind, value, onChange }: { kind: MediaKind; value:
 /** Os chips de filtro de uma linha ("Gênero: Todos, Suspense, …"). */
 export function FilterSelect({ label, value, options, onChange }: { label: string; value: string; options: { value: string; label: string }[]; onChange: (v: string) => void }) {
   return (
-    <label className="inline-flex items-center gap-1.5 text-xs font-semibold text-muted">
-      {label}
-      <select className="select-sm" value={value} onChange={(e) => onChange(e.target.value)}>
+    <label className={value ? 'filter-pill is-on' : 'filter-pill'}>
+      <span className="filter-pill-label">{label}:</span>
+      <select value={value} onChange={(e) => onChange(e.target.value)}>
         <option value="">Todos</option>
         {options.map((o) => (
           <option key={o.value} value={o.value}>
