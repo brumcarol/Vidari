@@ -16,10 +16,11 @@ test('rotina do dia: progresso, “agora” e mudar o que não tem horário de p
   await expect(page.locator('.day-now')).toHaveCount(1)
   await expect(page.locator('.day-now')).toContainText('agora ·')
 
-  // “Lavar a louça” (da Casa, à noite) sobe para a tarde com a seta ↑ no ⋮⋮
+  // “Lavar a louça” (da Casa, à noite) sobe com a seta ↑ no ⋮⋮, passando também pelas que têm horário, até a tarde
   const noite = page.getByRole('region', { name: 'Noite' })
   await expect(noite.getByText('Lavar a louça (exemplo)')).toBeVisible()
-  await page.getByRole('button', { name: 'Mudar a ordem ou o período: Lavar a louça (exemplo)' }).press('ArrowUp')
+  const louca = page.getByRole('button', { name: 'Mudar a ordem ou o período: Lavar a louça (exemplo)' })
+  for (let i = 0; i < 8 && !(await page.getByRole('region', { name: 'Tarde' }).getByText('Lavar a louça (exemplo)').count()); i++) await louca.press('ArrowUp')
   await expect(page.getByRole('region', { name: 'Tarde' }).getByText('Lavar a louça (exemplo)')).toBeVisible()
   await expect(noite.getByText('Lavar a louça (exemplo)')).toHaveCount(0)
 
@@ -27,7 +28,7 @@ test('rotina do dia: progresso, “agora” e mudar o que não tem horário de p
   const t = 'Pagar conta de luz (exemplo)'
   await expect(page.getByRole('region', { name: 'Sem horário' }).getByText(t)).toBeVisible()
   const h = page.getByRole('button', { name: `Mudar a ordem ou o período: ${t}` })
-  for (let i = 0; i < 5 && !(await page.getByRole('region', { name: 'Tarde' }).getByText(t).count()); i++) await h.press('ArrowUp')
+  for (let i = 0; i < 20 && !(await page.getByRole('region', { name: 'Tarde' }).getByText(t).count()); i++) await h.press('ArrowUp')
   await expect(page.getByRole('region', { name: 'Tarde' }).getByText(t)).toBeVisible()
   await page.reload()
   await expect(page.getByRole('region', { name: 'Tarde' }).getByText(t)).toBeVisible()

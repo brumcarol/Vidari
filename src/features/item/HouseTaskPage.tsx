@@ -10,6 +10,8 @@ import { addDaysISO, dateWithWeekday, relativeDay, todayISO } from '@/lib/format
 import { HouseTaskDialog } from '../house/HouseTaskDialog'
 import { roomColor } from '../house/HouseItem'
 import { useHouse } from '../house/useHouse'
+import { LooseStepsBox } from './StepsBoxes'
+import { RoutineSteps } from '../calendar/ItemDialog'
 import { Empty, HeatDots, ItemBadge, ItemBody, ItemHero, ItemPage, ItemTabs, Panel, Props, Stats, useGoBack } from './ItemShell'
 import { TextNote } from './GoalPage'
 import { usePreference } from '../prefs/usePreference'
@@ -106,6 +108,15 @@ export function HouseTaskPage({ id }: { id: string }) {
         <p className="item-empty">{block ? 'Hoje não é dia desta tarefa.' : 'Está só no Catálogo. Ponha na rotina para aparecer no Calendário e marcar quando fizer.'}</p>
       )}
 
+      {/* o passo a passo logo em cima, com a caixinha: na rotina, marcado no dia; fora dela, até recomeçar */}
+      {block && block.steps?.length ? (
+        <div className="item-panel item-steps">
+          <RoutineSteps blockId={block.id} date={today} />
+        </div>
+      ) : (
+        <LooseStepsBox id={task.id} steps={task.steps} />
+      )}
+
       <ItemTabs tabs={tabs} value={tab} onChange={setTab} label={`Partes de ${task.title}`} />
 
       <ItemBody
@@ -125,15 +136,6 @@ export function HouseTaskPage({ id }: { id: string }) {
                 {block && (
                   <Panel title="Últimos 30 dias">
                     <HeatDots days={days.slice(-30)} label={`Últimos 30 dias de ${task.title}: ${days.slice(-30).filter((d) => d.state === 'done').length} feitos`} />
-                  </Panel>
-                )}
-                {task.steps.length > 0 && (
-                  <Panel title="Passo a passo">
-                    <ol className="item-ol">
-                      {task.steps.map((s) => (
-                        <li key={s.id}>{s.title}</li>
-                      ))}
-                    </ol>
                   </Panel>
                 )}
                 {task.products.length > 0 && (

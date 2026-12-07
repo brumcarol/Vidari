@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { CalendarItem } from './calendar'
-import { groupDay, moveInDay, nowMarks, slotOf, stepInDay } from './day-order'
+import { groupDay, moveInDay, nowMarks, placeAt, slotOf, sortPlaced, stepInDay } from './day-order'
 
 const it_ = (key: string, over: Partial<CalendarItem> = {}): CalendarItem => ({
   key,
@@ -39,12 +39,12 @@ describe('groupDay', () => {
 describe('moveInDay', () => {
   const groups = () => groupDay([it_('r:a', { position: 0, period: 'manha' }), it_('t:b', { position: 1, period: 'manha' }), it_('r:c', { position: 5 }), it_('e:x', { start: '09:00' })])
   it('muda de período e entra no lugar escolhido', () => {
-    const m = moveInDay(groups(), 'r:c', 'manha', 1)!
+    const m = moveInDay(groups(), 'r:c', 'manha', 2)!
     expect(m.slot).toBe('manha')
     expect(m.positions).toEqual([{ item: expect.objectContaining({ key: 'r:c' }), position: 0.5 }])
   })
   it('só muda a ordem dentro do mesmo período', () => {
-    const m = moveInDay(groups(), 't:b', 'manha', 0)!
+    const m = moveInDay(groups(), 't:b', 'manha', 1)!
     expect(m.slot).toBeNull()
     expect(m.positions.map((p) => [p.item.key, p.position])).toEqual([['t:b', -1]])
   })
@@ -52,7 +52,25 @@ describe('moveInDay', () => {
     expect(moveInDay(groups(), 'e:x', 'tarde', 0)).toBeNull()
   })
   it('soltar no mesmo lugar não muda nada', () => {
-    expect(moveInDay(groups(), 'r:a', 'manha', 0)).toBeNull()
+    expect(moveInDay(groups(), 'r:a', 'manha', 1)).toBeNull()
+  })
+})
+
+describe('sem horário entre as com horário', () => {
+  const items = [it_('r:a', { start: '07:00' }), it_('t:p', { position: 0 }), it_('r:b', { start: '14:00' })]
+  it('sem lugar escolhido, fica depois das com horário', () => expect(sortPlaced(items).map((i) => i.key)).toEqual(['r:a', 'r:b', 't:p']))
+  it('com lugar escolhido, fica logo depois daquela hora', () => expect(sortPlaced(items, { 't:p': '07:00|2' }).map((i) => i.key)).toEqual(['r:a', 't:p', 'r:b']))
+  it('soltar entre as com horário guarda o lugar', () => {
+    const rest = [items[0]!, items[2]!]
+    expect(placeAt(rest, items[1]!, 1).anchor).toBe('07:00|2')
+    expect(placeAt(rest, items[1]!, 0, {}, '00:00').anchor).toBe('00:00|0')
+    expect(placeAt(rest, items[1]!, 2).anchor).toBeNull()
+  })
+  it('no dia, mover entre as com horário do mesmo período', () => {
+    const g = groupDay([it_('r:a', { start: '07:00' }), it_('r:b', { start: '09:00' }), it_('t:p', { period: 'manha' })])
+    const m = moveInDay(g, 't:p', 'manha', 1)!
+    expect(m.anchor).toBe('07:00|2')
+    expect(groupDay([it_('r:a', { start: '07:00' }), it_('r:b', { start: '09:00' }), it_('t:p', { period: 'manha' })], {}, false, { 't:p': m.anchor! })[0]!.items.map((i) => i.key)).toEqual(['r:a', 't:p', 'r:b'])
   })
 })
 

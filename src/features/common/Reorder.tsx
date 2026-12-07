@@ -14,11 +14,12 @@ type Sortable = { id: string; position: number }
  * A ordem vai para o campo `position`, o mesmo da página da coisa e do bloco da página principal.
  * Cada linha recebe `rowProps(id)`; o ⋮⋮ é o `<DragHandle {...handleProps(id, nome)} />`.
  */
-export function useDragReorder<T extends Sortable>(collection: CollectionName, list: T[], opts: { groupOf?: (x: T) => string; outside?: string } = {}) {
+export function useDragReorder<T extends Sortable>(collection: CollectionName, list: T[], opts: { groupOf?: (x: T) => string; outside?: string; onMove?: (id: string, toIndex: number) => void } = {}) {
   const [drag, setDrag] = useState<{ id: string; over: number; mark: { id: string; side: 'before' | 'after' } | null } | null>(null)
   const rows = useRef<HTMLElement | null>(null)
 
   const commit = (id: string, toIndex: number) => {
+    if (opts.onMove) return opts.onMove(id, toIndex)
     // quando a ordem da lista segue outra coisa antes (ex.: o prazo), só dá para trocar dentro do mesmo grupo
     if (opts.groupOf) {
       const moved = list.find((x) => x.id === id)!

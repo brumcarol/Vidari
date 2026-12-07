@@ -25,6 +25,7 @@ import { TaskDialog } from '../pending/TaskDialog'
 import { RoutineDialog } from '../routine/RoutineDialog'
 import { EventDialog } from '../calendar/EventDialog'
 import { RoutineSteps } from '../calendar/ItemDialog'
+import { ProjectStepsBox } from './StepsBoxes'
 import { Empty, HeatDots, ItemBadge, ItemBody, ItemHero, ItemPage, ItemTabs, Panel, Props, Stats, useGoBack, WeekDots, YearDots } from './ItemShell'
 
 const KIND_LABEL: Record<CalendarItemKind, string> = { event: 'Compromisso', task: 'Tarefa', routine: 'Rotina', habit: 'Hábito' }
@@ -187,6 +188,10 @@ export function CalendarItemPage({ kind, id, date: dateParam }: { kind: Calendar
         <p className="item-empty">{task && !task.dueDate ? 'Sem prazo: fica em “Quando der”.' : `Não é dia ${kind === 'habit' ? 'deste hábito' : 'desta atividade'} em ${dayMonth(date)}.`}</p>
       )}
 
+      {/* as etapas logo em cima, com a caixinha (paginazinha e página grande) */}
+      {block && <RoutineStepsPanel blockId={block.id} date={date} />}
+      {task?.projectId && <ProjectStepsBox projectId={task.projectId} current={task.id} />}
+
       <ItemTabs tabs={tabs} value={tab} onChange={setTab} label={`Partes de ${title}`} />
 
       <ItemBody
@@ -218,7 +223,6 @@ export function CalendarItemPage({ kind, id, date: dateParam }: { kind: Calendar
                     <YearDots days={yearDays} label={`Últimos 12 meses de ${title}: ${yearDays.filter((d) => d.state === 'done').length} dias feitos`} />
                   </Panel>
                 )}
-                {block && <RoutineStepsPanel blockId={block.id} date={date} />}
                 {item && <Conflicts item={item} items={dayItems} />}
                 {!repeats && !block && (event?.notes || task?.notes) && (
                   <Panel title="Observações">

@@ -4,7 +4,9 @@ import { iconOf, pageIconColor, useGlobalTokens } from '@/design-system/theme/de
 import { PAGES, pageByKey, type PageDef } from '@/config/navigation'
 import type { Task } from '@/domain/entities'
 import { PLACE_STATUS_LABELS, WISH_STATUS_LABELS } from '@/domain/entities'
-import { isOpen, sortTasksForDisplay, useTasks, useToggleTask } from '@/domain/hooks'
+import { cn } from '@/lib/cn'
+import { isOpen, sortTasksForDisplay, TASK_ORDER_OUTSIDE, taskOrderGroup, useTasks, useToggleTask } from '@/domain/hooks'
+import { DragHandle, useDragReorder } from '../common/Reorder'
 import { effectiveStatus } from '@/domain/statuses'
 import { toWrite } from '@/domain/watch'
 import { booksToReview } from '@/domain/books'
@@ -131,6 +133,8 @@ export function PageBlock({ pageKey, mode }: { pageKey: string; mode?: 'lista' |
   const toggle = useToggleTask()
   const today = todayISO()
   const color = pageIconColor(page, tokens)
+  const taskRows = sum.rows.flatMap((r) => (r.task ? [r.task] : []))
+  const reorder = useDragReorder('tasks', taskRows, { groupOf: (t) => taskOrderGroup(t, today), outside: TASK_ORDER_OUTSIDE })
   return (
     <Card icon={iconOf(page, tokens)} title={blockLabel(page)} action={{ label: 'Abrir', to: page.path }}>
       {mode === 'numero' || (sum.rows.length === 0 && sum.count != null) ? (
@@ -138,10 +142,11 @@ export function PageBlock({ pageKey, mode }: { pageKey: string; mode?: 'lista' |
       ) : sum.rows.length === 0 ? (
         <p className="m-0 text-sm text-muted">{page.summary}</p>
       ) : (
-        <div className="flex flex-col gap-1">
+        <div className="flex flex-col gap-1" {...reorder.listProps}>
           {sum.rows.map((r) =>
             r.task ? (
-              <ItemRow key={r.id} pillar={r.task.pillar} done={r.task.status === 'concluido'} className="is-tinted">
+              <ItemRow key={r.id} pillar={r.task.pillar} done={r.task.status === 'concluido'} className={cn('is-tinted', reorder.rowProps(r.id).className)} reorderId={r.id}>
+                <DragHandle {...reorder.handleProps(r.id, r.title)} />
                 <Checkbox checked={r.task.status === 'concluido'} onChange={(v) => toggle(r.task!, v)} label={`Concluir: ${r.title}`} />
                 <span className="item-title min-w-0 truncate">{r.title}</span>
                 <StatusBadge status={effectiveStatus(r.task, today)} />

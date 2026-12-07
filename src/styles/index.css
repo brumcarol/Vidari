@@ -3155,3 +3155,28 @@ button.inspo-capsule { border: 0; cursor: pointer; font-family: var(--font-body)
 .genre-capsule[aria-pressed='true'] { opacity: 1; box-shadow: 0 0 0 2px var(--v-surface), 0 0 0 4px var(--gc, oklch(.5 .1 var(--h))); }
 .has-star { position: relative; }
 .has-star > .card-star { position: absolute; top: .4rem; right: .4rem; z-index: 2; }
+
+/* Cartões das subpáginas: todos da mesma altura (12/2026) */
+.sub-hub { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr)); grid-auto-rows: 1fr; justify-content: stretch; }
+@media (max-width: 30rem) { .sub-hub { grid-template-columns: repeat(2, minmax(0, 1fr)); } .sub-hub.is-single { grid-template-columns: minmax(0, 1fr); } }
+.sub-hub-card { display: flex; flex-direction: column; min-height: 6.5rem; }
+.sub-hub-link { flex: 1; min-height: 6.5rem; }
+.sub-hub.is-single .sub-hub-link { min-height: 6.5rem; }
+.sub-hub-info { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+[data-hub='pilula'] .sub-hub-card, [data-hub='pilula'] .sub-hub-link, [data-hub='pilula'] .sub-hub.is-single .sub-hub-link { min-height: 3.4rem; }
+/* as partes das Avaliações (Escritas / Para escrever) em cartões */
+.sub-hub-tabs { max-width: 32rem; }
+.sub-hub-tabs .sub-hub-link { border: 0; background: transparent; font: inherit; text-align: left; cursor: pointer; width: 100%; }
+.sub-hub-tabs .sub-hub-card:not(.is-current) { opacity: .72; }
+.sub-hub-tabs .sub-hub-card.is-current { outline: 3px solid color-mix(in srgb, var(--c) 45%, transparent); outline-offset: 2px; }
+
+/* Favorito: só a estrela com um círculo fino em volta */
+.fav-star { background: transparent; box-shadow: none; border: 1.5px solid currentColor; }
+.has-star > .card-star, .wish-card-star { background: color-mix(in srgb, var(--v-surface) 82%, transparent); }
+
+/* Etapas com caixinha no topo da paginazinha e da página grande */
+.steps-bar { display: block; height: 6px; border-radius: 99px; background: color-mix(in srgb, var(--c, var(--v-brand)) 16%, var(--v-line)); overflow: hidden; }
+.steps-bar > i { display: block; height: 100%; border-radius: inherit; background: var(--c, var(--v-brand)); transition: width .25s; }
+.item-page > .item-steps { margin: 0 0 .25rem; }
+.item-steps-list li.is-current .item-step-name { font-weight: 700; color: var(--c, var(--v-ink)); }
+.item-steps .steps-check { margin-left: 0; padding-left: 0; border-left: 0; }

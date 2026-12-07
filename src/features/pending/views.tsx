@@ -1,5 +1,5 @@
 import { DragHandle, useDragReorder } from '../common/Reorder'
-import { TASK_ORDER_OUTSIDE, taskTie } from '@/domain/hooks'
+import { TASK_ORDER_OUTSIDE } from '@/domain/hooks'
 import { useMemo, useState } from 'react'
 import { ArrowDown, ArrowUp, CalendarDays, ChevronLeft, ChevronRight, CircleDot, Diamond, Equal, FileText, Plus, Repeat, Type } from 'lucide-react'
 import { NotionTable, type NCol, type NotionSettings } from '../common/NotionTable'
@@ -85,7 +85,7 @@ export function ListView({ groups, today, onToggle, onOpen, onPatch, options, se
         Coloridas
       </button>
       <button type="button" className="chip" aria-pressed={notion} onClick={() => setOptions({ listStyle: 'notion' })}>
-        Jeito Notion
+        Notion
       </button>
     </div>
   )
@@ -119,14 +119,17 @@ export function ListView({ groups, today, onToggle, onOpen, onPatch, options, se
 
 /** Lista no jeito Notion: linhas finas, sem fundo; o nome à esquerda e as etiquetas à direita. */
 function NotionRows({ entries, today, onToggle, onOpen }: { entries: PendingEntry[] } & Pick<PendingViewProps, 'today' | 'onToggle' | 'onOpen'>) {
+  const items = entries.map((e) => ({ id: e.task.id, position: e.task.position, e }))
+  const reorder = useDragReorder('tasks', items, { groupOf: (x) => `${x.e.done}|${x.e.date ?? ''}`, outside: TASK_ORDER_OUTSIDE })
   return (
-    <ul className="n-list" aria-label="Pendências">
+    <ul className="n-list" aria-label="Pendências" {...reorder.listProps}>
       {entries.map((e) => {
         const t = e.task
         const late = isLate(t, today)
         const rule = describeRepeat(t)
         return (
-          <li key={`${t.id}-${e.date}`} className={cn('n-row', e.done && 'is-done')} style={pillarStyle(t.pillar)}>
+          <li key={`${t.id}-${e.date}`} data-reorder-id={t.id} className={cn('n-row', e.done && 'is-done', reorder.rowProps(t.id).className)} style={pillarStyle(t.pillar)}>
+            <DragHandle {...reorder.handleProps(t.id, t.title)} />
             <Checkbox checked={e.done} onChange={(v) => onToggle(t, e.date ?? today, v)} label={`Concluir: ${t.title}`} />
             <button type="button" className="pend-title n-title" onClick={() => onOpen(t)}>
               {t.title}
@@ -157,7 +160,7 @@ function NotionRows({ entries, today, onToggle, onOpen }: { entries: PendingEntr
 /** As linhas de um grupo, com o ⋮⋮ para mudar a ordem (vale também no bloco da página principal). */
 function ListRows({ entries, today, onToggle, onOpen, onPatch }: { entries: PendingEntry[] } & Pick<PendingViewProps, 'today' | 'onToggle' | 'onOpen' | 'onPatch'>) {
   const items = entries.map((e) => ({ id: e.task.id, position: e.task.position, e }))
-  const reorder = useDragReorder('tasks', items, { groupOf: (x) => `${x.e.done}|${taskTie(x.e.task)}`, outside: TASK_ORDER_OUTSIDE })
+  const reorder = useDragReorder('tasks', items, { groupOf: (x) => `${x.e.done}|${x.e.date ?? ''}`, outside: TASK_ORDER_OUTSIDE })
   return (
     <div className="flex flex-col gap-1.5" {...reorder.listProps}>
       {entries.map((e) => {

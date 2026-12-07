@@ -395,5 +395,12 @@ Escolhas dela em 06/12 nas prévias da Parte 1.
 - Gêneros: a página do gênero aparece antes das visualizações quando um gênero está escolhido (`?g=`); subgênero no endereço abre o gênero pai com o subgênero no detalhe.
 - Avaliações geral (`scope.length > 2`): sem Gênero e Ano; “Quando” e “★ Favoritas” (favorito do filme/livro avaliado).
 
+## D92 — Arrastar livre, etapas em cima, cartões iguais
+- Lugar entre as com horário: preferência `dia-periodos` ganhou `after` (chave do item → "HH:MM|2" = logo depois daquela hora; "HH:MM|0" = começo do período). `sortPlaced`/`placeAt` em `domain/day-order.ts`; vale na Diária (`DayList`) e no bloco Rotina (`useDragReorder` com `onMove`). As com horário seguem o relógio e não se arrastam.
+- Pendências: dentro do mesmo dia a `position` manda antes da prioridade e do horário (`byPriority`, `sortTasksForDisplay`); `taskOrderGroup` = situação + prazo. Mudar o dia continua pelo Editar/Adiar.
+- Etapas: `RoutineSteps` (com contagem e `StepsBar`), `ProjectStepsBox` (pendência de projeto) e `LooseStepsBox` (tarefa da casa fora da rotina, preferência `passos:<id>`) ficam entre o “Feito” e as abas.
+- `.sub-hub` em grade com `grid-auto-rows: 1fr` e altura mínima igual; informação cortada em 2 linhas. As abas Escritas/Para escrever usam os mesmos cartões (`.sub-hub-tabs`, ainda com papel de aba).
+- `.fav-star`: fundo transparente, borda fina na cor da estrela; em cima de foto, fundo claro para aparecer.
+
 ## Pedidos anotados para depois
 - Espiritualidade: a cor de cada fase já é escolhida no painel da Lua e usada na Roda lunar, na Contagem e na faixa do Dashboard; falta usar no mini calendário do Dashboard.

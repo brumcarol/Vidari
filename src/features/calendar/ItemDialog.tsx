@@ -39,9 +39,15 @@ export function RoutineSteps({ blockId, date }: { blockId: string; date: string 
   const log = data.routineLogs.find((l) => l.routineBlockId === blockId && l.date === date)
   const done = new Set(log?.done ? leafKeys(nodes) : (log?.stepsDone ?? []))
   const dur = durationLabel(routineMinutes(block, nodes))
+  const total = leafKeys(nodes).length
+  const doneN = leafKeys(nodes).filter((k) => done.has(k)).length
   return (
-    <section className="flex flex-col gap-1.5">
-      <b className="text-xs text-muted">Passos{dur ? ` · ${dur}` : ''}</b>
+    <section className="flex flex-col gap-1.5" aria-label="Passos">
+      <b className="text-xs text-muted">
+        Passos · {doneN} de {total}
+        {dur ? ` · ${dur}` : ''}
+      </b>
+      <StepsBar done={doneN} total={total} />
       <StepsChecklist
         nodes={nodes}
         done={done}
@@ -56,3 +62,13 @@ export function RoutineSteps({ blockId, date }: { blockId: string; date: string 
   )
 }
 
+
+/** A barrinha do quanto das etapas já foi feito. */
+export function StepsBar({ done, total }: { done: number; total: number }) {
+  if (!total) return null
+  return (
+    <span className="steps-bar" role="img" aria-label={`${done} de ${total} feitas`}>
+      <i style={{ width: `${Math.round((done / total) * 100)}%` }} />
+    </span>
+  )
+}

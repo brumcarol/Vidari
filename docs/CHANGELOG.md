@@ -460,3 +460,10 @@ Prévia aprovada: https://claude.ai/artifact/AFiKys3f7mXatiYcrmUHpQ (com os ajus
 - Explorar: categorias editáveis com símbolo e cor; página do lugar com Visitas (data, com quem, nota e comentário) e Ligações.
 - Inspirações: o cartão da categoria mostra a descrição e as subcategorias em cápsulas coloridas; dentro da categoria, as cápsulas abrem a subcategoria.
 - Migração 0013 (`20261215000000_partes_5_6.sql`): favorito, vezes que vi/li, visitas e comentário nas ligações (só adiciona colunas).
+
+## Melhorias antes das páginas novas (prévia https://claude.ai/artifact/W8Y7RHmN6fdDSKVcLoZx4g) ✔
+- Cartões das subpáginas todos da mesma altura; dentro das Avaliações, Escritas e Para escrever viraram cartões iguais.
+- “Jeito Notion” virou só “Notion”.
+- Etapas com caixinha e barrinha logo em cima da paginazinha e da página grande: passos da atividade, passo a passo da tarefa da casa, etapas do projeto numa pendência que faz parte dele.
+- Arrastar mais livre: pendências do mesmo dia em qualquer ordem; o que não tem horário pode ficar entre as coisas com horário (Diária do Calendário e bloco Rotina); ⋮⋮ também no Notion das Pendências e nos blocos de pilar da página principal.
+- Favorito: só a estrela com um círculo fino em volta.

@@ -1,3 +1,5 @@
+import { Icon } from '@/design-system/icons/Icon'
+import { cn } from '@/lib/cn'
 import { useState } from 'react'
 import { useNavigate, useSearch } from '@tanstack/react-router'
 import { Search } from 'lucide-react'
@@ -199,13 +201,26 @@ export function ReviewsHub({ scope, emptyPending }: { scope: HubKind[]; emptyPen
   return (
     <>
       <div className="flex flex-wrap items-center gap-3">
-        <div className="view-tabs reviews-tabs self-start" role="tablist" aria-label="Avaliações">
-          <button type="button" role="tab" aria-selected={tab === 'escritas'} className="view-tab" onClick={() => setTab('escritas')}>
-            Escritas · {doneShown.length}
-          </button>
-          <button type="button" role="tab" aria-selected={tab === 'escrever'} className="view-tab" onClick={() => setTab('escrever')}>
-            Para escrever · {pendingShown.length}
-          </button>
+        {/* as 2 partes das Avaliações em cartões, iguais aos das subpáginas */}
+        <div className="sub-hub sub-hub-tabs w-full" role="tablist" aria-label="Avaliações">
+          {(
+            [
+              { id: 'escritas', label: 'Escritas', n: doneShown.length, info: `${doneShown.length} ${doneShown.length === 1 ? 'avaliação' : 'avaliações'}`, icon: 'notebook-pen', color: 'var(--v-brand)' },
+              { id: 'escrever', label: 'Para escrever', n: pendingShown.length, info: `${pendingShown.length} esperando`, icon: 'list-todo', color: '#b0703a' },
+            ] as const
+          ).map((t) => (
+            <div key={t.id} className={cn('sub-hub-card', tab === t.id && 'is-current')} style={{ '--c': t.color } as React.CSSProperties}>
+              <button type="button" role="tab" aria-selected={tab === t.id} aria-label={`${t.label} · ${t.n}`} className="sub-hub-link" onClick={() => setTab(t.id)}>
+                <span className="sub-hub-icon" aria-hidden>
+                  <Icon name={t.icon} />
+                </span>
+                <span className="sub-hub-text">
+                  <b>{t.label}</b>
+                  <span className="sub-hub-info">{t.info}</span>
+                </span>
+              </button>
+            </div>
+          ))}
         </div>
       </div>
       {tab === 'escritas' && (

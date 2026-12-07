@@ -169,11 +169,12 @@ export function dayLabel(iso: string, today: string) {
   return cap(dayLabelFmt.format(new Date(iso + 'T12:00:00Z')))
 }
 
+/** Dentro do dia: a ordem que ela escolheu no ⋮⋮ manda; sem ordem escolhida, a prioridade e o horário. */
 const byPriority = (a: PendingEntry, b: PendingEntry) =>
   Number(a.done) - Number(b.done) ||
+  a.task.position - b.task.position ||
   priorityRank(a.task.priority) - priorityRank(b.task.priority) ||
-  (a.task.dueTime ?? '99').localeCompare(b.task.dueTime ?? '99') ||
-  a.task.position - b.task.position
+  (a.task.dueTime ?? '99').localeCompare(b.task.dueTime ?? '99')
 
 /** Tarefas abertas com prazo vencido (as repetidas nunca ficam atrasadas: cada dia é uma ocorrência). */
 export const isLate = (t: Task, today: string) => effectiveStatus(t, today) === 'atrasado'

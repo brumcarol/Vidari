@@ -17,6 +17,9 @@ import { emptyConfig } from '@/views/types'
 import { ItemDialog, type ItemTarget } from '@/features/calendar/ItemDialog'
 import { DayDialog } from '@/features/day/DayDialog'
 import { DragHandle, useDragReorder } from '@/features/common/Reorder'
+import { useDayPeriods } from '@/features/calendar/useDayPeriods'
+import { placeAt, slotOfAnchor, sortPlaced } from '@/domain/day-order'
+import { toast } from '@/design-system/components/Toaster'
 
 type Filter = 'todas' | 'espiritual'
 type Period = 'day' | 'week' | 'month'
@@ -134,11 +137,24 @@ export function RoutineWidget() {
   const { data } = useCalendarData()
   const [target, setTarget] = useState<ItemTarget | null>(null)
   const now = formatTime(new Date())
-  const list = filter === 'espiritual' ? items.filter((i) => i.block.spiritual) : items
+  const periods = useDayPeriods()
+  const keyed = (filter === 'espiritual' ? items.filter((i) => i.block.spiritual) : items).map((i) => ({ ...i, key: `r:${i.block.id}`, start: i.block.startTime ?? null, position: i.block.position }))
+  // a mesma ordem da Diária do Calendário: as sem horário ficam onde você arrastou, entre as com horário
+  const list = sortPlaced(keyed, periods.after)
   const currentIdx = list.findLastIndex((i) => !!i.block.startTime && i.block.startTime <= now && !i.log?.done)
   const done = list.filter((i) => i.log?.done).length
   const blocks = list.map((i) => i.block)
-  const reorder = useDragReorder('routine_blocks', blocks, { groupOf: (b) => b.startTime ?? '', outside: 'A rotina segue o horário. Arrastar muda a ordem entre as atividades do mesmo horário (ou entre as sem horário).' })
+  const reorder = useDragReorder('routine_blocks', blocks, {
+    onMove: (id, to) => {
+      const item = list.find((x) => x.block.id === id)
+      if (!item) return
+      if (item.start) return toast({ message: 'As atividades com horário seguem o relógio. Para mudar, troque o horário em Editar.' })
+      const { anchor, positions } = placeAt(list.filter((x) => x !== item), item, to, periods.after)
+      const cal = (x: typeof item): CalendarItem => ({ key: x.key, kind: 'routine', id: x.block.id, title: x.block.title, pillar: x.block.pillar ?? null, start: x.start, end: null, origin: '', checkable: true, done: false, logId: null, position: x.block.position })
+      const slot = slotOfAnchor(anchor)
+      periods.apply({ item: cal(item), slot: slot && slot !== (periods.items[item.key] ?? null) ? slot : null, anchor, positions: positions.map((p) => ({ item: cal(p.item), position: p.position })) }, data)
+    },
+  })
   /** tarefa da Rotina da casa: o cômodo (nome e cor) */
   const roomOf = (houseTaskId: string | null | undefined) => {
     const roomId = houseTaskId ? data.houseTasks?.find((t) => t.id === houseTaskId)?.roomId : null

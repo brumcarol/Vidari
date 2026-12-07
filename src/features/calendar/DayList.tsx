@@ -3,10 +3,8 @@ import { ChevronDown } from 'lucide-react'
 import { useCollection } from '@/data/hooks'
 import { Checkbox } from '@/design-system/components'
 import { type CalendarData, type CalendarItem } from '@/domain/calendar'
-import { canMoveInDay, DAY_PERIODS_FALLBACK, groupDay, moveInDay, nowMarks, stepInDay, type DayMove, type DayPeriodPrefs, type DaySlot } from '@/domain/day-order'
-import { enqueue } from '@/data/write-queue'
-import { nowISO } from '@/lib/id'
-import { usePreference } from '../prefs/usePreference'
+import { canMoveInDay, groupDay, moveInDay, nowMarks, stepInDay, type DayMove, type DaySlot } from '@/domain/day-order'
+import { useDayPeriods } from './useDayPeriods'
 import { DragHandle } from '../common/Reorder'
 import type { DayPeriod, MiniRoutine, RoutineBlock, RoutineLog } from '@/domain/entities'
 import { durationLabel, leafKeys, routineMinutes, stepTree, toggleStep, type StepNode } from '@/domain/mini-routines'
@@ -52,8 +50,8 @@ export function DayList({
   const toggleRoutine = useToggleRoutine()
   const future = date > today
   const chosen = useDayPeriods()
-  const drag = useDayDrag(items, chosen.items, (m) => chosen.apply(m, data))
-  const groups = groupDay(items, chosen.items, drag.active)
+  const drag = useDayDrag(items, chosen.items, chosen.after, (m) => chosen.apply(m, data))
+  const groups = groupDay(items, chosen.items, drag.active, chosen.after)
   const habits = items.filter((i) => i.kind === 'habit')
   const blockOf = (it: CalendarItem) => (it.kind === 'routine' ? data.routine.find((b) => b.id === it.id) : undefined)
   const logOf = (b: RoutineBlock) => data.routineLogs.find((l) => l.routineBlockId === b.id && l.date === date) ?? null
@@ -72,8 +70,8 @@ export function DayList({
     const conflict = conflictWith.has(it.key) ? <ConflictTag others={conflictWith.get(it.key)} /> : null
     const movable = canMoveInDay(it)
     const handle = movable ? <DragHandle {...drag.handleProps(it)} /> : null
-    const cls = cn(marks?.past.has(it.key) && 'is-past', marks?.current.has(it.key) && 'is-now', movable && drag.rowClass(it.key))
-    const at: Record<string, string> = movable ? { 'data-move-key': it.key } : {}
+    const cls = cn(marks?.past.has(it.key) && 'is-past', marks?.current.has(it.key) && 'is-now', drag.rowClass(it.key))
+    const at: Record<string, string> = { 'data-move-key': it.key }
     if (b?.steps?.length) {
       return (
         <RoutineRow
@@ -124,7 +122,7 @@ export function DayList({
           </h3>
           <div className="flex flex-col gap-1.5">
             {g.items.flatMap((it) => [it.key === marks?.before ? nowLine : null, row(it), it.key === marks?.after ? nowLine : null])}
-            {drag.active && !g.items.some(canMoveInDay) && <div className="day-dropzone">solte aqui</div>}
+            {drag.active && !g.items.length && <div className="day-dropzone">solte aqui</div>}
           </div>
         </section>
       ))}
@@ -159,31 +157,8 @@ function useNow(on: boolean) {
   return on ? now : null
 }
 
-/**
- * Período escolhido para o que não tem horário. Da Casa, muda o "quando" da própria tarefa do Catálogo;
- * do resto (rotina, pendência), fica guardado na preferência 'dia-periodos'.
- */
-function useDayPeriods() {
-  const { value, save } = usePreference<DayPeriodPrefs>('dia-periodos', DAY_PERIODS_FALLBACK)
-  const apply = (m: DayMove, data: CalendarData) => {
-    const now = nowISO()
-    if (m.slot) {
-      const house = m.item.kind === 'routine' ? data.routine.find((b) => b.id === m.item.id)?.houseTaskId : null
-      const items = { ...value.items }
-      if (house) {
-        enqueue('house_tasks', 'update', house, { period: m.slot === 'sem' ? null : m.slot, updatedAt: now })
-        delete items[m.item.key]
-      } else if (m.slot === 'sem') delete items[m.item.key]
-      else items[m.item.key] = m.slot
-      save({ items })
-    }
-    for (const p of m.positions) enqueue(p.item.kind === 'task' ? 'tasks' : 'routine_blocks', 'update', p.item.id, { position: p.position, updatedAt: now })
-  }
-  return { items: value.items, apply }
-}
-
 /** Segurar pelo ⋮⋮ e levar para outro período ou outro lugar; no teclado, ↑ ↓ (passa de um período para o outro nas pontas). */
-function useDayDrag(items: CalendarItem[], chosen: Record<string, DayPeriod>, apply: (m: DayMove) => void) {
+function useDayDrag(items: CalendarItem[], chosen: Record<string, DayPeriod>, after: Record<string, string>, apply: (m: DayMove) => void) {
   const ref = useRef<HTMLDivElement | null>(null)
   const [drag, setDrag] = useState<{ key: string; slot: DaySlot | null; index: number; mark: { key: string; side: 'before' | 'after' } | null } | null>(null)
 
@@ -224,16 +199,16 @@ function useDayDrag(items: CalendarItem[], chosen: Record<string, DayPeriod>, ap
       if (drag?.key !== it.key) return
       setDrag(null)
       if (!drag.slot) return
-      const m = moveInDay(groupDay(items, chosen, true), it.key, drag.slot, drag.index)
+      const m = moveInDay(groupDay(items, chosen, true, after), it.key, drag.slot, drag.index, after)
       if (m) apply(m)
     },
     onPointerCancel: () => setDrag(null),
     onKeyDown: (e: KeyboardEvent<HTMLButtonElement>) => {
       if (e.key !== 'ArrowUp' && e.key !== 'ArrowDown') return
       e.preventDefault()
-      const all = groupDay(items, chosen, true)
+      const all = groupDay(items, chosen, true, after)
       const to = stepInDay(all, it.key, e.key === 'ArrowUp' ? -1 : 1)
-      const m = to && moveInDay(all, it.key, to.slot, to.index)
+      const m = to && moveInDay(all, it.key, to.slot, to.index, after)
       if (!m) return
       apply(m)
       // o ⋮⋮ continua com o foco, mesmo indo para outro período
