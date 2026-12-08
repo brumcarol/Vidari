@@ -6,6 +6,7 @@ import { Photo } from '../explore/PhotoField'
 import { EditPencil } from '../common/EditPencil'
 import { ItemBlocks } from '../common/ItemBlocks'
 import { NotionTable, type NCol, type NotionSettings } from '../common/NotionTable'
+import { ColorList, ColorRow } from '../common/ColorRow'
 import { PropFacts } from '../common/customProps'
 
 /**
@@ -254,6 +255,29 @@ export function FeedView({ items, empty }: { items: GItem[]; empty: string }) {
         </li>
       ))}
     </ul>
+  )
+}
+
+/** Lista “Coloridas” padrão: a mesma linha (ColorRow) de todas as páginas. */
+export function ColorListView({ items, empty, label = 'Lista' }: { items: GItem[]; empty: string; label?: string }) {
+  if (!items.length) return <Empty text={empty} />
+  const covers = items.some((i) => i.image)
+  return (
+    <ColorList label={label}>
+      {items.map((i) => (
+        <ColorRow
+          key={i.key}
+          color={i.color}
+          title={i.title}
+          onOpen={i.onOpen}
+          done={i.done}
+          onToggle={i.onToggle}
+          cover={covers && !i.onToggle ? (i.image ?? null) : undefined}
+          chips={[groupOf(i).label, i.status?.label, i.when, ...i.facts.filter((f) => f.value !== i.when).slice(0, 2).map((f) => f.value)]}
+          onEdit={i.onEdit}
+        />
+      ))}
+    </ColorList>
   )
 }
 

@@ -30,7 +30,7 @@ import { ItemChips } from '../common/EditChips'
 import { ItemBlocks } from '../common/ItemBlocks'
 import { ListStyleSwitch, listStyleOf } from '../common/ListStyle'
 import { NotionTable, type NCol, type NotionSettings } from '../common/NotionTable'
-import { CoverCardsView, CoversView, DonutView, FeedView, FormView, GBlocks, GroupLanes, ITEM_VIEW_IDS, PostersGrid, PosterFullView, RichCards, SheetView, type GItem } from './ItemViews'
+import { CoverCardsView, CoversView, DonutView, FeedView, ColorListView, FormView, GBlocks, GroupLanes, ITEM_VIEW_IDS, PostersGrid, PosterFullView, RichCards, SheetView, type GItem } from './ItemViews'
 import { ChainView, type ChainRow } from './Chain'
 import { CountdownView, type CountdownCandidate } from './Countdown'
 import { MoonWheelView } from './MoonWheel'
@@ -177,6 +177,10 @@ export function ForeignView({
   const derived = useMemo<GItem[]>(() => {
     const out: GItem[] = []
     const pc = (p: PillarKey | null | undefined) => (p ? pillarVar(p) : 'var(--v-no-pillar)')
+    const roomOf = (b: { houseTaskId?: string | null }) => {
+      const rid = b.houseTaskId ? data.houseTasks?.find((t) => t.id === b.houseTaskId)?.roomId : null
+      return (rid && data.houseRooms?.find((r) => r.id === rid)?.color) || null
+    }
     const fmtWhen = (d: string | null, time?: string | null) => (d ? [d === today ? 'hoje' : dateWithWeekday(d), time].filter(Boolean).join(' · ') : null)
     for (const t of data.tasks) {
       if (t.status === 'cancelado' || (t.area === 'inbox' && !taskOnly)) continue
@@ -244,7 +248,8 @@ export function ForeignView({
       out.push({
         key: `r:${b.id}`, props: { scope: 'atividade', id: b.id },
         title: b.title,
-        color: it?.color ?? pc(b.pillar),
+        // da casa: a cor do cômodo (mesmo quando não é hoje)
+        color: roomOf(b) ?? it?.color ?? pc(b.pillar),
         pillar: b.pillar ?? null,
         status: { label: 'Rotina' },
         facts: [{ label: 'Quando', value: b.houseTaskId ? describeRoutineFull(b) : describeRoutine(b) }],
@@ -281,7 +286,7 @@ export function ForeignView({
         return (
           <div className="flex flex-col gap-3">
             <ListStyleSwitch value={listStyleOf(options)} onChange={(v) => setOptions({ listStyle: v })} />
-            {listStyleOf(options) === 'notion' ? <SheetView layout="list" items={gItems} empty={emptyText} stored={options.ntl as NotionSettings | undefined} onStore={(ntl) => setOptions({ ntl })} /> : <FeedView items={gItems} empty={emptyText} />}
+            {listStyleOf(options) === 'notion' ? <SheetView layout="list" items={gItems} empty={emptyText} stored={options.ntl as NotionSettings | undefined} onStore={(ntl) => setOptions({ ntl })} /> : <ColorListView items={gItems} empty={emptyText} />}
           </div>
         )
       case 'feed':

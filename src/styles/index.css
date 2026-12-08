@@ -419,7 +419,7 @@ h1 { font-family: var(--font-hero, var(--font-display, Georgia, serif)); }
 @media (min-width: 48rem) { .bulk-bar { bottom: 1.5rem; } }
 
 /* ---------- Calendário, Pendências e Hábitos ---------- */
-:root { --v-no-pillar: color-mix(in srgb, var(--v-muted) 55%, var(--v-surface)); }
+:root { --v-no-pillar: color-mix(in srgb, var(--v-muted) 85%, var(--v-ink)); } /* 08/12: escuro o bastante para nunca sumir no fundo */
 .page-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem; }
 .view-tabs { display: inline-flex; flex-wrap: wrap; gap: .2rem; padding: .2rem; border-radius: 11px; background: color-mix(in srgb, var(--v-brand) 6%, var(--v-surface-2)); }
 .view-tab { display: inline-flex; align-items: center; gap: .35rem; border: 0; background: transparent; padding: .32rem .75rem; border-radius: 8px; font: 500 .78125rem var(--font-body); color: var(--v-muted); cursor: pointer; }
@@ -3461,3 +3461,18 @@ button.sub-hub-link { width: 100%; border: 0; background: none; font: inherit; t
 /* Álbuns: o botão de avaliar embaixo da capa */
 .album-review { margin-top: .3rem; display: inline-flex; align-items: center; gap: .3rem; padding: .15rem .65rem; border-radius: 999px; border: 1px solid var(--v-line); background: var(--v-surface); font-size: .72rem; font-weight: 600; color: var(--v-brand); }
 .album-review:hover { border-color: var(--v-brand); }
+
+/* Lista “Coloridas” padrão (08/12, prévia aprovada): a mesma linha em todas as páginas */
+.c-list { display: flex; flex-direction: column; gap: .45rem; }
+.c-row { display: flex; align-items: center; gap: .65rem; padding: .55rem .7rem; border-radius: 14px; background: var(--c); color: #fff; min-height: 2.9rem; }
+.c-row .c-row-txt { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: .2rem; }
+.c-row-title { border: 0; background: transparent; padding: 0; text-align: left; cursor: pointer; color: inherit; font: 700 .92rem var(--font-body); overflow-wrap: anywhere; }
+.c-row-title:hover { text-decoration: underline; }
+.c-row.is-done .c-row-title { text-decoration: line-through; opacity: .8; }
+.c-row-chips { display: flex; flex-wrap: wrap; gap: .25rem; }
+.c-row-chip { font-size: .68rem; font-weight: 700; padding: .05rem .5rem; border-radius: 999px; background: rgb(255 255 255 / .24); white-space: nowrap; }
+.c-row-chip.is-main { background: #fff; color: color-mix(in srgb, var(--c) 85%, #000); }
+.c-row-dot { width: .75rem; height: .75rem; border-radius: 50%; background: rgb(255 255 255 / .9); flex: none; margin-inline: .2rem; }
+.c-row-cover { flex: none; box-shadow: 0 0 0 1.5px rgb(255 255 255 / .5); }
+.c-row .pencil-btn, .c-row .edit-pencil { color: #fff; border-color: rgb(255 255 255 / .7); }
+.c-row .btn { flex: none; }

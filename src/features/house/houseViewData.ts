@@ -25,6 +25,7 @@ export function useHouseViewData(): CalendarData {
       habits: NONE,
       habitLogs: NONE,
       houseTasks: data.houseTasks,
+      houseRooms: data.houseRooms,
     }
   }, [data])
 }
