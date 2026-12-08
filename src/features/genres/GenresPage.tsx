@@ -107,6 +107,7 @@ export function GenresPage() {
       onStore={onStore}
       rows={visible.flatMap((g) => [g, ...subsOf(all, g.id)])}
       rowKey={(g) => g.id}
+      rowStyle={(g) => ({ '--p': genreColor(all, g) }) as React.CSSProperties}
       searchText={(g) => g.name}
       countLabel={(n) => (n === 1 ? '1 gênero' : `${n} gêneros`)}
       columns={[

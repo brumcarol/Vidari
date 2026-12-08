@@ -3492,3 +3492,12 @@ button.sub-hub-link { width: 100%; border: 0; background: none; font: inherit; t
 .c-row .inspo-star { color: #fff; }
 .c-row .inspo-star.is-on { color: #ffd76a; }
 .track-c-row.is-on { box-shadow: 0 0 0 2px var(--v-surface), 0 0 0 4px var(--c); }
+/* Lista Notion padrão (08/12): linha branca, só o nome na cor da coisa (sem bloco cheio) */
+.n-list .name-block { background: transparent; padding: 0; color: color-mix(in srgb, var(--p) 85%, var(--v-ink)); }
+.n-list .name-block .pend-title { font-weight: 600; }
+.n-list .name-block .check { --cc: var(--p); border-color: var(--p); background: transparent; }
+.n-list .name-block .pencil-btn, .n-list .name-block .edit-pencil { color: var(--v-muted); border-color: var(--v-line); background: transparent; }
+/* na Lista Notion, os campos editáveis viram cápsulas leves (clicar troca o valor) */
+.n-list .cell-select { height: 1.5rem; padding: 0 .55rem; border-radius: 999px; font-size: .72rem; border: 1px solid var(--v-line); background: color-mix(in srgb, var(--v-ink) 4%, var(--v-surface)); }
+.n-list input.cell-select[type='date'] { width: auto; max-width: 8.2rem; }
+.n-row .n-title .pend-title { color: inherit; font-weight: inherit; }

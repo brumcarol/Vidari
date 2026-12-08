@@ -235,6 +235,7 @@ export function ReviewsHub({ scope, emptyPending, withSummary = false }: { scope
       onStore={onStore}
       rows={doneShown}
       rowKey={(d) => d.key}
+      rowStyle={(d) => ({ '--p': KIND_COLOR[d.kind] }) as React.CSSProperties}
       searchText={(d) => `${d.label} ${d.sub} ${d.review.answers.frase ?? ''}`}
       countLabel={(n) => (n === 1 ? '1 avaliação' : `${n} avaliações`)}
       columns={[
@@ -534,6 +535,7 @@ function PendingViews({ view, views, loading, rows, empty, today, describe, colo
       onStore={(v) => views.setOptions(layout, { [key]: v })}
       rows={rows}
       rowKey={(p) => p.key}
+      rowStyle={(p) => ({ '--p': color(p) }) as React.CSSProperties}
       searchText={(p) => `${p.label} ${p.sub}`}
       countLabel={(n) => (n === 1 ? '1 para escrever' : `${n} para escrever`)}
       columns={[

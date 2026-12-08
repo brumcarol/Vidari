@@ -345,6 +345,7 @@ function BookTable({ rows, genres, today, onOpen, onStatus, stored, onStore, lay
       rows={rows}
       columns={columns}
       rowKey={(b) => b.id}
+      rowStyle={(b) => ({ '--p': genreText(genres, b.genreIds).color ?? 'var(--v-brand)' }) as React.CSSProperties}
       searchText={(b) => [b.title, b.author, b.publisher, b.seriesName, pair(b).genre?.name].filter(Boolean).join(' ')}
       countLabel={(n) => (n === 1 ? '1 livro' : `${n} livros`)}
       stored={stored}

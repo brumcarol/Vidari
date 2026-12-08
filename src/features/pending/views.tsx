@@ -9,7 +9,7 @@ import { monthEndOf, monthStartOf } from '@/domain/habits'
 import { PILLAR_KEYS, PILLARS, pillarVar, type PillarKey } from '@/domain/pillars'
 import { effectiveStatus, STATUSES, STORED_STATUS_KEYS, statusVar, type DisplayStatus, type StoredStatus } from '@/domain/statuses'
 import { AREA_LABELS, describeRepeat, isLate, priorityRank, taskDoneOn, taskOccursOn, type PendingEntry, type PendingGroup } from '@/domain/tasks'
-import { addDaysISO, dayMonth, weekdayOfISO, dateWithWeekday } from '@/lib/format'
+import { addDaysISO, weekdayOfISO, dateWithWeekday } from '@/lib/format'
 import { cn } from '@/lib/cn'
 import { capitalize, monthFmt, noon, pillarStyle } from '../calendar/shared'
 import { TaskChips } from '../common/EditChips'
@@ -79,9 +79,18 @@ const Empty = ({ text = 'Nada por aqui com esses filtros.' }: { text?: string })
 
 /* ---------------- Lista ---------------- */
 
-export function ListView({ groups, today, onToggle, onOpen, onPatch, options, setOptions }: PendingViewProps) {
+export function ListView(props: PendingViewProps) {
+  const { groups, today, onToggle, onOpen, onPatch, options, setOptions } = props
   const notion = options.listStyle === 'notion'
   const styleSwitch = <ListStyleSwitch value={notion ? 'notion' : 'cor'} onChange={(v) => setOptions({ listStyle: v })} />
+  // jeito Notion: a mesma lista das outras páginas, com Classificar, Agrupar, Filtro, Propriedades e a contagem no pé
+  if (notion)
+    return (
+      <div className="flex flex-col gap-3">
+        {styleSwitch}
+        <TableView {...props} layout="list" />
+      </div>
+    )
   if (!groups.some((g) => g.entries.length))
     return (
       <div className="flex flex-col gap-3">
@@ -99,8 +108,6 @@ export function ListView({ groups, today, onToggle, onOpen, onPatch, options, se
           </h3>
           {g.entries.length === 0 ? (
             <p className="m-0 text-sm text-muted">Nada marcado.</p>
-          ) : notion ? (
-            <NotionRows entries={g.entries} today={today} onToggle={onToggle} onOpen={onOpen} />
           ) : (
             <ListRows entries={g.entries} today={today} onToggle={onToggle} onOpen={onOpen} onPatch={onPatch} />
           )}
@@ -110,46 +117,6 @@ export function ListView({ groups, today, onToggle, onOpen, onPatch, options, se
   )
 }
 
-/** Lista no jeito Notion: linhas finas, sem fundo; o nome à esquerda e as etiquetas à direita. */
-function NotionRows({ entries, today, onToggle, onOpen }: { entries: PendingEntry[] } & Pick<PendingViewProps, 'today' | 'onToggle' | 'onOpen'>) {
-  const items = entries.map((e) => ({ id: e.task.id, position: e.task.position, e }))
-  const reorder = useDragReorder('tasks', items, { groupOf: (x) => `${x.e.done}|${x.e.date ?? ''}`, outside: TASK_ORDER_OUTSIDE })
-  return (
-    <ul className="n-list" aria-label="Pendências" {...reorder.listProps}>
-      {entries.map((e) => {
-        const t = e.task
-        const late = isLate(t, today)
-        const rule = describeRepeat(t)
-        return (
-          <li key={`${t.id}-${e.date}`} data-reorder-id={t.id} className={cn('n-row', e.done && 'is-done', reorder.rowProps(t.id).className)} style={pillarStyle(t.pillar)}>
-            <DragHandle {...reorder.handleProps(t.id, t.title)} />
-            <Checkbox checked={e.done} onChange={(v) => onToggle(t, e.date ?? today, v)} label={`Concluir: ${t.title}`} />
-            <button type="button" className="pend-title n-title" onClick={() => onOpen(t)}>
-              {t.title}
-            </button>
-            <TaskPencil task={t} />
-            <span className="n-props">
-              {late && (
-                <span className="nt-chip" style={{ '--c': 'var(--v-status-atrasado)' } as React.CSSProperties}>
-                  Atrasada
-                </span>
-              )}
-              {e.date && <span className={cn('n-date', late && 'is-late')}>{e.date === today ? 'hoje' : dayMonth(e.date)}</span>}
-              {t.dueTime && <span className="n-date">{t.dueTime}</span>}
-              <span className="nt-chip">
-                <i />
-                {t.pillar ? PILLARS[t.pillar].name : 'Sem pilar'}
-              </span>
-              <span className="n-date">{AREA_LABELS[t.area]}</span>
-              {t.priority && <PriorityBadge priority={t.priority} />}
-              {rule && <span className="n-date">{rule}</span>}
-            </span>
-          </li>
-        )
-      })}
-    </ul>
-  )
-}
 
 /** As linhas de um grupo, com o ⋮⋮ para mudar a ordem (vale também no bloco da página principal). */
 function ListRows({ entries, today, onToggle, onOpen, onPatch }: { entries: PendingEntry[] } & Pick<PendingViewProps, 'today' | 'onToggle' | 'onOpen' | 'onPatch'>) {
@@ -199,7 +166,7 @@ export function whenGroup(e: PendingEntry, today: string): { key: string; label:
   return { key: 'later', label: 'Mais adiante', order: 3 }
 }
 
-export function TableView({ groups, today, onToggle, onOpen, onPatch, onQuickNew, options, setOptions }: PendingViewProps) {
+export function TableView({ groups, today, onToggle, onOpen, onPatch, onQuickNew, options, setOptions, layout = 'table' }: PendingViewProps & { layout?: 'table' | 'list' }) {
   const rows = useMemo(() => uniqueEntries(groups), [groups])
   const statusOf = (e: PendingEntry) => effectiveStatus(e.task, today)
   const columns: NCol<PendingEntry>[] = [
@@ -347,6 +314,7 @@ export function TableView({ groups, today, onToggle, onOpen, onPatch, onQuickNew
     <div className="flex flex-col gap-3">
       <NotionTable
         props="tarefa"
+        layout={layout}
         label="Pendências"
         rows={rows}
         columns={columns}
@@ -356,12 +324,12 @@ export function TableView({ groups, today, onToggle, onOpen, onPatch, onQuickNew
         searchText={(e) => deepText(e.task)}
         countLabel={(n) => (n === 1 ? '1 pendência' : `${n} pendências`)}
         defaults={{ group: 'when' }}
-        stored={(options.nt as NotionSettings | undefined) ?? undefined}
-        onStore={(nt) => setOptions({ nt })}
+        stored={((layout === 'list' ? options.ntl : options.nt) as NotionSettings | undefined) ?? undefined}
+        onStore={(nt) => setOptions(layout === 'list' ? { ntl: nt } : { nt })}
         onNew={onQuickNew}
         newLabel="Novo"
       />
-      <p className="m-0 text-xs text-muted">Toque no nome de uma coluna para classificar; Classificar, Agrupar, Filtro e Propriedades ficam em cima. Status, prazo, prioridade e pilar mudam direto na linha. Atrasada aparece sozinha quando o prazo passa.</p>
+      {layout === 'table' && <p className="m-0 text-xs text-muted">Toque no nome de uma coluna para classificar; Classificar, Agrupar, Filtro e Propriedades ficam em cima. Status, prazo, prioridade e pilar mudam direto na linha. Atrasada aparece sozinha quando o prazo passa.</p>}
     </div>
   )
 }

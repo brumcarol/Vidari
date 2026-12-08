@@ -38,7 +38,7 @@ test('Álbum: página com as músicas e a avaliação dentro; música e playlist
   await d.getByRole('button', { name: 'Pôr música' }).click()
 
   // a música abre a página dela, com a letra e o álbum
-  await page.getByRole('list', { name: 'Músicas' }).locator('.track-main').filter({ hasText: 'Faixa (exemplo)' }).click()
+  await page.getByRole('list', { name: 'Músicas' }).getByRole('button', { name: 'Faixa (exemplo)', exact: true }).click()
   await openFullPage(page)
   await expect(page).toHaveURL(/\/ver\/musica\//)
   await expect(page.getByRole('heading', { level: 1, name: 'Faixa (exemplo)' })).toBeVisible()
