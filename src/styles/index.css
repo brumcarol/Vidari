@@ -3648,7 +3648,7 @@ button.sub-hub-link { width: 100%; border: 0; background: none; font: inherit; t
 .hub-blk { display: flex; flex-direction: column; min-width: 0; height: 17.5rem; overflow-y: auto; scrollbar-width: none; padding-top: 0 !important; }
 .hub-blk::-webkit-scrollbar { display: none; }
 @media (max-width: 47.99rem) { .hub-blk { height: auto; max-height: 21rem; } }
-.hub-blk-h { position: sticky; top: 0; z-index: 2; display: flex; align-items: center; gap: .5rem; margin: 0 0 .5rem; padding: calc(1rem * var(--v-density)) 0 .35rem; background: inherit; font: 600 calc(1.15rem * var(--dz, 1))/1.2 var(--font-display); }
+.hub-blk-h { position: sticky; top: 0; z-index: 2; display: flex; align-items: center; gap: .5rem; margin: 0 0 .15rem; padding: calc(1rem * var(--v-density)) 0 .35rem; background: inherit; font: 600 calc(1.15rem * var(--dz, 1))/1.2 var(--font-display); }
 .hub-blk-h > span { flex: 1; min-width: 0; }
 .hub-blk-h :is(a, button) { font: 600 .75rem var(--font-body); }
 .hub-blk-body { display: flex; flex-direction: column; gap: .55rem; min-height: 0; }
@@ -3708,3 +3708,14 @@ span.panel-row-main { cursor: default; }
 .spirit-link { display: flex; align-items: center; gap: .55rem; padding: .7rem .8rem; border-radius: 14px; border: 1px solid var(--v-card-border, var(--v-line)); background: var(--v-surface); color: inherit; font-weight: 600; font-size: .88rem; text-decoration: none; }
 .spirit-link:hover { border-color: var(--v-brand); }
 .hub-blk .input-sm { width: 5.5rem; flex: none; }
+
+/* Rolagem no formato da tarefa (08/12): o que passa por baixo do título dos blocos some com os cantos arredondados,
+   igual ao fim do bloco (dois cantinhos na cor do bloco logo abaixo do título fixo) */
+.dash-grid > .dash-cell > .card > .card-head { --cut-bg: var(--v-surface); --cut-x: .25rem; }
+.dash-grid > .dash-cell.has-tint > .card > .card-head { --cut-bg: color-mix(in srgb, var(--tint) 13%, var(--v-surface)); }
+.hub-blk-h { --cut-bg: var(--v-surface); --cut-x: 0px; }
+.hub-blk.has-color > .hub-blk-h { --cut-bg: color-mix(in srgb, var(--bc) 9%, var(--v-surface)); }
+.dash-grid > .dash-cell > .card > .card-head::after, .hub-blk-h::after {
+  content: ''; position: absolute; top: 100%; left: var(--cut-x); right: var(--cut-x); height: 12px; pointer-events: none;
+  background: radial-gradient(circle at 100% 100%, transparent 11.5px, var(--cut-bg) 12px) left top / 12px 12px no-repeat, radial-gradient(circle at 0 100%, transparent 11.5px, var(--cut-bg) 12px) right top / 12px 12px no-repeat;
+}

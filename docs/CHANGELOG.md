@@ -559,3 +559,6 @@ Prévia aprovada (https://claude.ai/artifact/5dpXsyczP2kA3dqtxNV7J2).
 - Migração 0016 (rodada por ela no Supabase): o Sorteio aceita lugar, música e álbum.
 - Dadinho no Explorar (só lugares; “Só onde ainda não fui”), em Música › Músicas e Álbuns e no painel do Ouvir (Música ou Álbum, com filtro de gênero). O Geral continua com filmes, séries, livros e hobbies.
 - Bora!: no lugar, marca a visita no Calendário (o lugar fica Planejado); na música e no álbum, toca (sem link, abre a paginazinha). “Abrir a página” abre a paginazinha do lugar, da música ou do álbum.
+
+## Rolagem no formato da tarefa (08/12) ✔
+- Nos blocos da página principal e dos painéis, o que passa por baixo do título fixo some com os cantos arredondados (igual ao fim do bloco), em vez da faixa cortada reta.

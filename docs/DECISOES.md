@@ -479,3 +479,6 @@ Escolhas dela em 06/12 nas prévias da Parte 1.
 ## D103 — Sorteio de lugares, músicas e álbuns (08/12)
 - `DRAW_TARGETS` ganhou `lugar`, `musica`, `album` (migração 0016 troca a constraint de `draws.target_type`). `DRAW_GENERAL` mantém o Geral só com os 4 de antes; `DRAW_NO_WANT` (música, álbum) não tem filtro “Quero”.
 - `DrawDialog`: os tipos mostrados dependem de onde abriu (`kindsFor`: Explorar só Lugar; Música só Música e Álbum). Bora! do lugar abre o `ScheduleDialog` e grava `visitEventId` + `planejado`, igual ao VisitDialog; música/álbum tocam pelo `useMusic().play`.
+
+## D104 — Corte arredondado embaixo do título fixo (08/12)
+- Ela não quis degradê: o `::after` do título fixo (`.card-head` do Dashboard e `.hub-blk-h`) desenha dois cantinhos de 12px na cor do bloco (`--cut-bg`), então a tarefa que passa por baixo aparece com os cantos redondos. Blocos com cor usam a mesma mistura do fundo.
