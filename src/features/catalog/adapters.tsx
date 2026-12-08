@@ -7,6 +7,7 @@ import { HOBBY_STATUS_LABELS } from '@/domain/hobbies'
 import { pillarVar } from '@/domain/pillars'
 import { statusLabel } from '@/domain/watch'
 import type { GItem } from './ItemViews'
+import { BookStatusChip, HobbyStatusChip, PlaceStatusChip, TitleStatusChip, WishStatusChip } from './StatusChips'
 
 /**
  * As coisas de cada página no formato das visões gerais (Planilha, Cartão com capa, Pôsteres…).
@@ -46,6 +47,7 @@ export function titleItem(t: Title, genres: Genre[], kind: TitleKind, onOpen: ()
     color: g.color ?? 'var(--v-brand)',
     image: t.poster,
     status: { label: statusLabel(t.status, kind), color: STATUS_COLOR[t.status] },
+    edit: <TitleStatusChip title={t} />,
     facts: [...fact('Ano', t.year), ...fact('Gênero', g.text), ...fact('Onde', t.platform), ...fact('Nota', stars(t.rating))],
     note: t.synopsis ?? null,
     group: g.text ? { key: g.text, label: g.text, color: g.color ?? 'var(--v-brand)' } : null,
@@ -63,6 +65,7 @@ export function bookItem(b: Book, genres: Genre[], onOpen: () => void, onEdit?: 
     color: g.color ?? 'var(--v-brand)',
     image: b.cover,
     status: { label: BOOK_STATUS_LABELS[b.status], color: STATUS_COLOR[b.status] },
+    edit: <BookStatusChip book={b} />,
     facts: [...fact('Autor', b.author), ...fact('Ano', b.year), ...fact('Gênero', g.text), ...fact('Páginas', b.pages), ...fact('Nota', stars(b.rating))],
     note: b.synopsis ?? null,
     group: g.text ? { key: g.text, label: g.text, color: g.color ?? 'var(--v-brand)' } : null,
@@ -80,6 +83,7 @@ export function hobbyItem(h: Hobby, onOpen: () => void, onEdit?: () => void): GI
     pillar: h.pillar ?? null,
     image: h.cover ?? h.photos[0]?.ref ?? null,
     status: { label: HOBBY_STATUS_LABELS[h.status], color: STATUS_COLOR[h.status] },
+    edit: <HobbyStatusChip hobby={h} />,
     facts: [...fact('Categoria', h.category), ...fact('Última vez', h.lastPracticed), ...fact('Fotos', h.photos.length || null)],
     note: h.description ?? null,
     onOpen,
@@ -95,6 +99,7 @@ export function placeItem(p: Place, onOpen: () => void, onEdit?: () => void): GI
     color: STATUS_COLOR[p.status] ?? 'var(--v-brand)',
     image: p.photo ?? p.photos[0] ?? null,
     status: { label: PLACE_STATUS_LABELS[p.status], color: STATUS_COLOR[p.status] },
+    edit: <PlaceStatusChip place={p} />,
     facts: [...fact('Tipo', p.kind), ...fact('Cidade', p.city), ...fact('Preço', p.price), ...fact('Nota', stars(p.rating))],
     note: p.notes ?? null,
     group: p.kind ? { key: p.kind, label: p.kind, color: 'var(--v-brand)' } : null,
@@ -118,6 +123,7 @@ export function wishItem(w: WishlistItem, hobbies: Hobby[], onOpen: () => void, 
     pillar: hobby?.pillar ?? null,
     image: w.image ?? null,
     status: { label: WISH_STATUS_LABELS[w.status], color: STATUS_COLOR[w.status] },
+    edit: <WishStatusChip item={w} />,
     facts: [...fact('Preço', priceText(w.price)), ...fact('Loja', w.store), ...fact('De onde', g.kind === 'hobby' ? `Hobby · ${g.label}` : g.label), ...fact('Prioridade', w.priority ? PRIORITY_LABELS[w.priority] : null)],
     note: w.notes ?? null,
     group: { key: g.key, label: g.kind === 'hobby' ? `Hobby · ${g.label}` : g.label, color },

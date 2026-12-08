@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { HobbyStatusChip } from '../catalog/StatusChips'
 import { Plus } from 'lucide-react'
 import { useNavigate, useSearch } from '@tanstack/react-router'
 import { pageByKey } from '@/config/navigation'
@@ -206,7 +207,7 @@ function HobbyCard({ h, today, onOpen }: { h: Hobby; today: string; onOpen: () =
         </span>
         {h.category && <span className="text-xs text-muted">{h.category}</span>}
         <span className="flex flex-wrap items-center gap-1.5">
-          <span className={`tag hobby-tag is-${h.status}`}>{HOBBY_STATUS_LABELS[h.status]}</span>
+          <HobbyStatusChip hobby={h} className={`hobby-tag is-${h.status}`} />
           {h.status === 'praticando' && ago && <span className="text-xs text-muted">última vez {ago}</span>}
         </span>
         {extra.length > 0 && <span className="text-xs text-muted">{extra.join(' · ')}</span>}

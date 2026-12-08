@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import { PlaceStatusChip } from '../catalog/StatusChips'
 import { Compass, MapPin, Plus } from 'lucide-react'
 import { pageByKey } from '@/config/navigation'
 import { useCollection, useUpdate } from '@/data/hooks'
@@ -200,15 +201,22 @@ const hueOf = (s: string) => HUES[[...s].reduce((n, c) => n + c.charCodeAt(0), 0
 
 function StatusTag({ r }: { r: Row }) {
   const { p, s } = r
+  // um toque na cápsula troca o status ali mesmo
   if (s.status === 'visitado')
     return (
-      <span className="tag place-tag-visitado">
-        Visitado{p.visitedOn ? ` · ${shortDate(p.visitedOn)}` : ''}
-        {p.rating ? <span aria-label={`nota ${p.rating} de 5`}> · {stars(p.rating)}</span> : null}
-      </span>
+      <PlaceStatusChip
+        place={p}
+        className="place-tag-visitado"
+        display={
+          <>
+            Visitado{p.visitedOn ? ` · ${shortDate(p.visitedOn)}` : ''}
+            {p.rating ? <span aria-label={`nota ${p.rating} de 5`}> · {stars(p.rating)}</span> : null}
+          </>
+        }
+      />
     )
-  if (s.status === 'planejado') return <span className={s.overdue ? 'tag place-tag-late' : 'tag place-tag-planejado'}>Planejado · {visitLabel(s.visit!)}</span>
-  return <span className="tag">Quero conhecer</span>
+  if (s.status === 'planejado') return <PlaceStatusChip place={p} className={s.overdue ? 'place-tag-late' : 'place-tag-planejado'} display={`Planejado · ${visitLabel(s.visit!)}`} />
+  return <PlaceStatusChip place={p} />
 }
 
 function PlaceActions({ r, onSchedule, onVisited, onReview, reviewStatus }: { r: Row } & Actions) {

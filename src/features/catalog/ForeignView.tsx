@@ -26,7 +26,7 @@ import { TaskDialog, type TaskDraft } from '../pending/TaskDialog'
 import { BlocksView, BoardView, CalendarGridView, CardsView, GalleryView, KanbanView, ListView, MoodboardView, PostersView, TableView, type PendingViewProps } from '../pending/views'
 import { BulletView, FocusView, MatrixView, PillarColumnsView } from '../pending/views-more'
 import { AgendaView } from './Agenda'
-import { ItemChips } from '../common/EditChips'
+import { EventChips, HabitChips, ItemChips, RoutineChips, TaskChips } from '../common/EditChips'
 import { ItemBlocks } from '../common/ItemBlocks'
 import { ListStyleSwitch, listStyleOf } from '../common/ListStyle'
 import { NotionTable, type NCol, type NotionSettings } from '../common/NotionTable'
@@ -192,6 +192,7 @@ export function ForeignView({
         color: pc(t.pillar),
         pillar: t.pillar ?? null,
         status: { label: STATUSES[st].label, color: statusVar(st) },
+        edit: <TaskChips task={t} hide={['area']} />,
         facts: [
           { label: 'Página', value: AREA_LABELS[t.area] },
           { label: 'Quando', value: fmtWhen(d, t.dueTime) ?? 'sem prazo' },
@@ -214,6 +215,7 @@ export function ForeignView({
         color: pc(e.pillar),
         pillar: e.pillar ?? null,
         status: { label: 'Compromisso' },
+        edit: <EventChips event={e} />,
         facts: [
           { label: 'Quando', value: fmtWhen(d ?? e.date, e.allDay ? null : e.startTime) ?? '' },
           ...(e.location ? [{ label: 'Onde', value: e.location }] : []),
@@ -231,6 +233,7 @@ export function ForeignView({
         color: pc(h.pillar),
         pillar: h.pillar ?? null,
         status: { label: done ? 'Feito hoje' : 'Hábito' },
+        edit: <HabitChips habit={h} />,
         facts: [{ label: 'Frequência', value: describeHabit(h) }],
         done,
         onToggle: habitDueOn(h, today)
@@ -252,6 +255,7 @@ export function ForeignView({
         color: roomOf(b) ?? it?.color ?? pc(b.pillar),
         pillar: b.pillar ?? null,
         status: { label: 'Rotina' },
+        edit: <RoutineChips block={b} />,
         facts: [{ label: 'Quando', value: b.houseTaskId ? describeRoutineFull(b) : describeRoutine(b) }],
         done: it?.done,
         onToggle: it?.checkable ? (v) => toggle(it, today, v) : undefined,

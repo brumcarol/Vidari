@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { Checkbox } from '@/design-system/components'
 import { PILLAR_KEYS, PILLARS, pillarVar, type PillarKey } from '@/domain/pillars'
 import { cn } from '@/lib/cn'
@@ -22,6 +22,8 @@ export interface GItem {
   pillar?: PillarKey | null
   image?: string | null
   status?: { label: string; color?: string } | null
+  /** cápsulas que se editam com um toque (status, pilar, prazo…); aparecem no lugar da cápsula de status */
+  edit?: ReactNode
   /** informações em ordem (as primeiras viram colunas da Planilha) */
   facts: { label: string; value: string }[]
   /** quando (data e hora, já escritas) */
@@ -97,7 +99,7 @@ export function SheetView({ items, empty, stored, onStore, layout }: { items: GI
       sort: (i) => i.status?.label ?? '',
       group: (i) => ({ key: i.status?.label ?? '—', label: i.status?.label ?? 'Sem status' }),
       filter: (i) => ({ key: i.status?.label ?? '—', label: i.status?.label ?? '—' }),
-      cell: (i) => i.status && <span className="sheet-status" style={i.status.color ? ({ '--c': i.status.color } as React.CSSProperties) : undefined}>{i.status.label}</span>,
+      cell: (i) => i.edit ? <span className="edit-chips">{i.edit}</span> : i.status && <span className="sheet-status" style={i.status.color ? ({ '--c': i.status.color } as React.CSSProperties) : undefined}>{i.status.label}</span>,
     })
   if (items.some((i) => i.group))
     columns.push({
@@ -150,10 +152,14 @@ export function CoverCardsView({ items, empty }: { items: GItem[]; empty: string
               {i.title}
             </button>
             {i.facts[0] && <span className="text-xs text-muted">{i.facts[0].value}</span>}
-            {i.status && (
-              <span className="cover-card-status" style={i.status.color ? ({ '--c': i.status.color } as React.CSSProperties) : undefined}>
-                {i.status.label}
-              </span>
+            {i.edit ? (
+              <span className="edit-chips self-start">{i.edit}</span>
+            ) : (
+              i.status && (
+                <span className="cover-card-status" style={i.status.color ? ({ '--c': i.status.color } as React.CSSProperties) : undefined}>
+                  {i.status.label}
+                </span>
+              )
             )}
             {(i.when || i.facts[1]) && <span className="text-xs text-muted">{i.when ?? i.facts[1]!.value}</span>}
             {i.props && <PropFacts scope={i.props.scope} id={i.props.id} />}
@@ -205,10 +211,14 @@ export function PosterFullView({ items, empty }: { items: GItem[]; empty: string
             </span>
             <span className="text-xs text-muted">{i.facts.map((f) => f.value).join(' · ') || i.when}</span>
             {i.props && <PropFacts scope={i.props.scope} id={i.props.id} />}
-            {i.status && (
-              <span className="cover-card-status self-start" style={i.status.color ? ({ '--c': i.status.color } as React.CSSProperties) : undefined}>
-                {i.status.label}
-              </span>
+            {i.edit ? (
+              <span className="edit-chips self-start">{i.edit}</span>
+            ) : (
+              i.status && (
+                <span className="cover-card-status self-start" style={i.status.color ? ({ '--c': i.status.color } as React.CSSProperties) : undefined}>
+                  {i.status.label}
+                </span>
+              )
             )}
           </div>
         </article>
@@ -273,7 +283,7 @@ export function ColorListView({ items, empty, label = 'Lista' }: { items: GItem[
           done={i.done}
           onToggle={i.onToggle}
           cover={covers && !i.onToggle ? (i.image ?? null) : undefined}
-          chips={[groupOf(i).label, i.status?.label, i.when, ...i.facts.filter((f) => f.value !== i.when).slice(0, 2).map((f) => f.value)]}
+          chips={[groupOf(i).label, i.edit ?? i.status?.label, i.edit ? null : i.when, ...i.facts.filter((f) => f.value !== i.when && !(i.edit && f.label === 'Quando')).slice(0, 2).map((f) => f.value)]}
           onEdit={i.onEdit}
         />
       ))}
@@ -425,6 +435,7 @@ export function GroupLanes({ items, by, empty }: { items: GItem[]; by: 'status' 
                 <Pen i={i} />
               </div>
               {i.facts.length > 0 && <span className="text-xs text-muted">{i.facts.map((f) => f.value).join(' · ')}</span>}
+              {i.edit && <span className="edit-chips">{i.edit}</span>}
               {i.props && <PropFacts scope={i.props.scope} id={i.props.id} />}
             </article>
           ))}
@@ -444,7 +455,7 @@ export function RichCards({ items, empty }: { items: GItem[]; empty: string }) {
           <div className="rich-card-head">
             <span className="rich-card-kicker">
               <span>{groupOf(i).label}</span>
-              {i.status && <span>{i.status.label}</span>}
+              {!i.edit && i.status && <span>{i.status.label}</span>}
             </span>
             <span className="flex items-start gap-2">
               <Check i={i} />
@@ -455,6 +466,7 @@ export function RichCards({ items, empty }: { items: GItem[]; empty: string }) {
             </span>
           </div>
           <div className="rich-card-body">
+            {i.edit && <span className="edit-chips">{i.edit}</span>}
             {i.when && <span className="text-xs text-muted">{i.when}</span>}
             {i.facts.map((f) => (
               <span key={f.label} className="flex justify-between gap-2 text-xs">
