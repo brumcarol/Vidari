@@ -32,6 +32,15 @@ export const GENERAL_TOPICS: GuideTopic[] = [
     ],
   },
   {
+    id: 'compromissos-cor',
+    title: 'Compromissos: tipo, cor e etapas',
+    body: [
+      'Na janela do compromisso, escolha o tipo (Compromisso, Consulta, Aniversário, Evento, Viagem, Encontro ou um seu). A engrenagem do lado dos tipos abre a edição: toque no tipo para mudar o nome e a cor, ou excluir; embaixo, “Novo tipo” cria outro (ex.: Festa de família). Excluir um tipo não apaga os compromissos.',
+      '“Cor deste compromisso” pinta só ele, mesmo sem pilar. Sem cor própria, vale a do pilar; sem pilar, a do tipo.',
+      '“+ Etapas” põe uma lista de passos (ex.: comprar presentes, fazer a sobremesa). Eles aparecem na paginazinha com a caixinha e a barrinha. Se o compromisso repete, cada dia começa com as caixinhas vazias.',
+    ],
+  },
+  {
     id: 'minha-ordem',
     title: 'Minha ordem (o ⋮⋮)',
     body: [

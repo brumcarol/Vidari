@@ -301,7 +301,7 @@ Pedido seguinte (08/12):
   4. Topo da página principal (espaço entre a saudação e o relógio): ela viu 3 prévias (6aVSQWZhaMYHj2mwKRV4iZ, DjczPHqSWYnGKQfejSKkFP, 7tvVa1FJegwTx1LQN6CWX6) e não gostou de nenhuma. Fica para depois.
 
 Pedidos seguintes (08/12, noite) — precisam de prévia:
-  5. Compromissos e eventos (Natal na mãe, encontros…): escolher a cor mesmo sem pilar.
-  6. Compromissos: poder pôr etapas, se quiser.
-  7. Rotina diária: está difícil de ler o que está escrito nas atividades.
-  8. Hábitos: uma aba para ver todos os hábitos cadastrados (diários, semanais, mensais…).
+  5. ✔ (5B + tipos editáveis) Compromissos e eventos: escolher a cor mesmo sem pilar.
+  6. ✔ (6B) Compromissos: poder pôr etapas, se quiser.
+  7. ✔ Rotina diária: letra escura sozinha nas cores claras (manteve o visual).
+  8. Hábitos no modelo da Casa: página principal + 2 subpáginas, Catálogo de hábitos e Rotina de hábitos (separada em Diária, Semanal e Mensal). Na Régua, ela gostou do jeito B (os dias de cada hábito). Prévia: https://claude.ai/artifact/MTMbLnHnTV5RSAtregxYoj — falta a prévia da nova estrutura.

@@ -1,4 +1,4 @@
-import { Cake, CalendarCheck, PartyPopper, Plane, Stethoscope } from 'lucide-react'
+import { Cake, CalendarCheck, PartyPopper, Plane, Stethoscope, Users } from 'lucide-react'
 import type { EventKind } from '@/domain/entities'
 import { LOCALE } from '@/config/locale'
 import { MoonPhaseIcon } from '@/design-system/icons/ornaments'
@@ -61,4 +61,6 @@ export function MoonMark({ moon, onOpen, size = 'sm' }: { moon: MoonDay; onOpen?
 }
 
 /** Símbolo de cada tipo de compromisso. */
-export const EVENT_KIND_ICONS: Record<EventKind, typeof Cake> = { compromisso: CalendarCheck, consulta: Stethoscope, aniversario: Cake, evento: PartyPopper, viagem: Plane }
+const KIND_ICONS: Record<string, typeof Cake> = { compromisso: CalendarCheck, consulta: Stethoscope, aniversario: Cake, evento: PartyPopper, viagem: Plane, encontro: Users }
+/** O símbolo do tipo (os que ela cria usam o do Compromisso). */
+export const kindIcon = (k: EventKind | null | undefined) => KIND_ICONS[k ?? 'compromisso'] ?? CalendarCheck

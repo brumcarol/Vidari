@@ -16,6 +16,7 @@ import { PageFabs } from '@/features/dashboard/PageFabs'
 import { SpeedCheckBadge } from '@/features/settings/SpeedCheck'
 import { AppearanceTourBar } from '@/features/settings/AppearanceTourBar'
 import { TaskOptionsApplier } from '@/features/options/taskOptions'
+import { useEventKinds } from '@/features/calendar/useEventKinds'
 
 /**
  * Estrutura geral:
@@ -24,6 +25,8 @@ import { TaskOptionsApplier } from '@/features/options/taskOptions'
  * - celular (<768px): barra inferior + menu em tela cheia
  */
 export function AppShell() {
+  // os tipos de compromisso dela (nome e cor) valem no Calendário todo
+  useEventKinds()
   const matches = useMatches()
   const pageKey = [...matches].reverse().find((m) => m.staticData?.pageKey)?.staticData.pageKey ?? null
   const isTablet = useMediaQuery(BREAKPOINTS.tablet)

@@ -6,7 +6,7 @@ import { LOCALE } from '@/config/locale'
 import { useCollection, useRemove, useUpdate } from '@/data/hooks'
 import { calendarItemsOn, conflictsOf, layoutDay, type CalendarItem, type CalendarItemKind } from '@/domain/calendar'
 import { useCalendarData, useToggleCalendarItem } from '@/domain/calendar-hooks'
-import { EVENT_KIND_LABELS } from '@/domain/entities'
+import { kindLabel } from '@/domain/eventKinds'
 import { CALENDAR_VIEW_LABELS, PRIORITY_LABELS, type CalendarView } from '@/domain/entities'
 import { isManualViews, viewsOf } from '@/domain/calendar-rules'
 import { describeHabit, weekStartOf } from '@/domain/habits'
@@ -25,7 +25,7 @@ import { TaskDialog } from '../pending/TaskDialog'
 import { RoutineDialog } from '../routine/RoutineDialog'
 import { EventDialog } from '../calendar/EventDialog'
 import { RoutineSteps } from '../calendar/ItemDialog'
-import { ProjectStepsBox } from './StepsBoxes'
+import { EventStepsBox, ProjectStepsBox } from './StepsBoxes'
 import { Empty, HeatDots, ItemBadge, ItemBody, ItemHero, ItemPage, ItemTabs, Panel, Props, Stats, useGoBack, WeekDots, YearDots } from './ItemShell'
 
 const KIND_LABEL: Record<CalendarItemKind, string> = { event: 'Compromisso', task: 'Tarefa', routine: 'Rotina', habit: 'Hábito' }
@@ -129,7 +129,7 @@ export function CalendarItemPage({ kind, id, date: dateParam }: { kind: Calendar
     <ItemPage color={color} label={`${KIND_LABEL[kind]}: ${title}`}>
       <ItemHero
         back={{ label: 'Voltar', onClick: goBack }}
-        kind={[pillar ? PILLARS[pillar].name : null, event ? EVENT_KIND_LABELS[event.kind ?? 'compromisso'] : KIND_LABEL[kind]].filter(Boolean).join(' · ')}
+        kind={[pillar ? PILLARS[pillar].name : null, event ? kindLabel(event.kind) : KIND_LABEL[kind]].filter(Boolean).join(' · ')}
         title={title}
         media={
           <ItemBadge>
@@ -191,6 +191,7 @@ export function CalendarItemPage({ kind, id, date: dateParam }: { kind: Calendar
       {/* as etapas logo em cima, com a caixinha (paginazinha e página grande) */}
       {block && <RoutineStepsPanel blockId={block.id} date={date} />}
       {task?.projectId && <ProjectStepsBox projectId={task.projectId} current={task.id} />}
+      {event && <EventStepsBox eventId={event.id} date={date} />}
 
       <ItemTabs tabs={tabs} value={tab} onChange={setTab} label={`Partes de ${title}`} />
 

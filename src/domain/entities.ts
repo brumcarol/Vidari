@@ -73,14 +73,20 @@ export const taskLogSchema = baseSchema.extend({
 })
 export type TaskLog = z.infer<typeof taskLogSchema>
 
-/** Tipos de compromisso (coluna `kind`, migração 0012). */
-export const EVENT_KINDS = ['compromisso', 'consulta', 'aniversario', 'evento', 'viagem'] as const
-export type EventKind = (typeof EVENT_KINDS)[number]
-export const EVENT_KIND_LABELS: Record<EventKind, string> = { compromisso: 'Compromisso', consulta: 'Consulta', aniversario: 'Aniversário', evento: 'Evento', viagem: 'Viagem' }
+/** Tipo de compromisso (coluna `kind`): os padrões e os que ela cria (migração 0017; ver domain/eventKinds). */
+export type EventKind = string
+
+/** Uma etapa do compromisso (migração 0017). */
+export const eventStepSchema = z.object({ id: z.string().min(1).max(40), title: z.string().max(200).default('') })
+export type EventStep = z.infer<typeof eventStepSchema>
 
 export const eventSchema = baseSchema.extend({
   title: z.string().min(1).max(500),
-  kind: z.enum(EVENT_KINDS).catch('compromisso').optional(),
+  kind: z.string().min(1).max(40).catch('compromisso').optional(),
+  /** cor própria (mesmo sem pilar) */
+  color: z.string().regex(/^#[0-9a-fA-F]{6}$/).nullable().optional(),
+  /** etapas (quando repete, cada dia tem as suas caixinhas, em event_logs.stepsDone) */
+  steps: z.array(eventStepSchema).catch([]).optional(),
   notes: z.string().nullable().optional(),
   pillar: pillarKey.nullable().optional(),
   date: isoDate,
@@ -101,6 +107,8 @@ export const eventLogSchema = baseSchema.extend({
   eventId: z.string().uuid(),
   date: isoDate,
   done: z.boolean(),
+  /** ids das etapas feitas naquele dia */
+  stepsDone: z.array(z.string()).optional(),
 })
 export type EventLog = z.infer<typeof eventLogSchema>
 

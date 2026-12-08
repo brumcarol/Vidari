@@ -1,4 +1,5 @@
-import { EVENT_KIND_LABELS, type EventKind } from './entities'
+import type { EventKind } from './entities'
+import { kindColor, kindLabel } from './eventKinds'
 import type { CalendarEvent, CalendarView, DayPeriod, EventLog, Habit, HabitLog, HouseRoom, HouseTask, RoutineBlock, RoutineLog, Task, TaskLog } from './entities'
 import type { PillarKey } from './pillars'
 import { eventsOn, routineAppliesOn } from './day'
@@ -68,8 +69,9 @@ export function calendarItemsOn(data: CalendarData, iso: string, view: CalendarV
       pillar: e.pillar ?? null,
       start: e.allDay ? null : (e.startTime ?? null),
       end: e.allDay ? null : (e.endTime ?? null),
-      origin: withRule(EVENT_KIND_LABELS[e.kind ?? 'compromisso'], describeRepeat({ recurrence: e.recurrence, dueDate: e.date })),
+      origin: withRule(kindLabel(e.kind), describeRepeat({ recurrence: e.recurrence, dueDate: e.date })),
       eventKind: e.kind ?? 'compromisso',
+      color: e.color ?? (e.pillar ? null : kindColor(e.kind)),
       checkable: true,
       done: !!log?.done,
       logId: log?.id ?? null,

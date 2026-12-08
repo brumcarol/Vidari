@@ -3728,3 +3728,23 @@ span.panel-row-main { cursor: default; }
 .c-row > .c-row-grip { color: inherit; margin-right: -.3rem; }
 .nt-table .nt-grip { width: 1.4rem; padding-left: .2rem; padding-right: 0; }
 .n-row > .drag-handle { align-self: center; }
+
+/* ---------- Compromissos: tipos com cor e etapas (pedido de 08/12, noite) ---------- */
+.kind-chip svg { color: var(--kc); }
+.kind-chip[aria-checked='true'] { background: var(--kc) !important; border-color: var(--kc) !important; color: #fff !important; }
+.kind-chip[aria-checked='true'] svg { color: #fff; }
+.kinds-editor { display: flex; flex-direction: column; gap: .4rem; padding: .7rem; border-radius: 14px; background: var(--v-surface-2); }
+.kinds-row > summary { display: flex; align-items: center; gap: .5rem; cursor: pointer; font-size: .875rem; font-weight: 600; }
+.kinds-row > summary i { width: .8rem; height: .8rem; border-radius: 50%; }
+
+/* ---------- Letra legível nas atividades (pedido de 08/12, noite, item 7) ----------
+   Na letra Branca, quando a cor de fundo é clara demais para ler, a letra fica escura sozinha
+   (oklch relativo: luminosidade da cor acima de .66 → letra quase preta). O visual continua o mesmo nas cores escuras. */
+@supports (color: oklch(from red l c h)) {
+  [data-itemtext='branca']:not([data-items='clarinho']) :is(.item-row, .week-item, .pend-row, .h-row, .agenda-item, .month-item, .goal-item, .hd-card, .hm-card) {
+    --it: oklch(from var(--ib) clamp(0.2, (0.66 - l) * 1000, 1) 0.02 300);
+    --v-ink: var(--it); --v-strong: var(--it); --v-brand: var(--it); color: var(--it);
+    --v-muted: color-mix(in oklab, var(--it) 82%, transparent);
+  }
+}
+.rt-item .week-item-title, .week-item.house-item .week-item-title { font-size: .875rem; }

@@ -1,5 +1,5 @@
 import { useNavigate } from '@tanstack/react-router'
-import { useCollection, useUpdate } from '@/data/hooks'
+import { useCollection, useInsert, useUpdate } from '@/data/hooks'
 import { Checkbox } from '@/design-system/components'
 import { stepsOf } from '@/domain/goals'
 import type { HouseStep } from '@/domain/entities'
@@ -68,6 +68,44 @@ export function LooseStepsBox({ id, steps }: { id: string; steps: HouseStep[] })
           Recomeçar
         </button>
       )}
+    </section>
+  )
+}
+
+/**
+ * As etapas de um compromisso (pedido de 08/12, noite, 6B): a caixinha marca a etapa naquele dia
+ * (o “feito” do dia, em event_logs), então quando ele repete cada dia começa vazio.
+ */
+export function EventStepsBox({ eventId, date }: { eventId: string; date: string }) {
+  const event = useCollection('events').data?.find((e) => e.id === eventId)
+  const logs = useCollection('event_logs').data ?? EMPTY
+  const insert = useInsert('event_logs')
+  const upd = useUpdate('event_logs')
+  const steps = (event?.steps ?? []).filter((s) => s.title)
+  if (!event || !steps.length) return null
+  const log = logs.find((l) => l.eventId === eventId && l.date === date && !l.deletedAt)
+  const doneIds = new Set(log?.stepsDone ?? [])
+  const done = steps.filter((s) => doneIds.has(s.id)).length
+  const toggle = (id: string, v: boolean) => {
+    const next = steps.map((s) => s.id).filter((k) => (k === id ? v : doneIds.has(k)))
+    if (log) upd.mutate({ id: log.id, patch: { stepsDone: next } })
+    else insert.mutate({ eventId, date, done: false, stepsDone: next })
+  }
+  return (
+    <section className="item-panel item-steps flex flex-col gap-1.5" aria-label={`Etapas de ${event.title}`}>
+      <b className="text-xs text-muted">
+        Etapas · {done} de {steps.length}
+        {event.recurrence ? ` · ${dateWithWeekday(date)}` : ''}
+      </b>
+      <StepsBar done={done} total={steps.length} />
+      <ul className="item-steps-list">
+        {steps.map((s) => (
+          <li key={s.id} className={cn(doneIds.has(s.id) && 'is-done')}>
+            <Checkbox checked={doneIds.has(s.id)} label={`Etapa feita: ${s.title}`} onChange={(v) => toggle(s.id, v)} />
+            <span className="item-step-name">{s.title}</span>
+          </li>
+        ))}
+      </ul>
     </section>
   )
 }

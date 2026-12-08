@@ -7,8 +7,9 @@ import { monthEndOf, monthStartOf } from '@/domain/habits'
 import { PILLARS } from '@/domain/pillars'
 import { addDaysISO, weekdayOfISO } from '@/lib/format'
 import { cn } from '@/lib/cn'
-import { capitalize, EVENT_KIND_ICONS, itemStyle, monthFmt, noon } from './shared'
-import { EVENT_KIND_LABELS, type EventKind } from '@/domain/entities'
+import { capitalize, itemStyle, kindIcon, monthFmt, noon } from './shared'
+import type { EventKind } from '@/domain/entities'
+import { kindLabel } from '@/domain/eventKinds'
 import { FolgaMark } from './Folga'
 import { useFolga } from './useFolga'
 import { ItemPencil } from './ItemPencil'
@@ -89,7 +90,7 @@ export function MonthListView({
                 {items.map((i) => {
                   const top =
                     i.kind === 'event'
-                      ? [EVENT_KIND_LABELS[i.eventKind ?? 'compromisso'], i.pillar ? PILLARS[i.pillar].name : null, i.start ? `${i.start}${i.end ? `–${i.end}` : ''}` : 'o dia todo']
+                      ? [kindLabel(i.eventKind), i.pillar ? PILLARS[i.pillar].name : null, i.start ? `${i.start}${i.end ? `–${i.end}` : ''}` : 'o dia todo']
                       : [i.pillar && !(i.origin ?? '').startsWith(PILLARS[i.pillar].name) ? PILLARS[i.pillar].name : null, i.origin || KIND_LABEL[i.kind], i.start]
                   const where = i.kind === 'event' ? locationOf(i.id) : null
                   return (
@@ -123,6 +124,6 @@ export function MonthListView({
 }
 
 function KindIcon({ kind }: { kind?: EventKind }) {
-  const Icon = EVENT_KIND_ICONS[kind ?? 'compromisso']
+  const Icon = kindIcon(kind)
   return <Icon className="h-3 w-3" aria-hidden />
 }

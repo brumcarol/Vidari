@@ -487,3 +487,9 @@ Escolhas dela em 06/12 nas prévias da Parte 1.
 - O HubPanel usa as classes e as medidas da grade da página principal (12 colunas, largura de ½ a 3 em quartos, altura em “andares” de 11 linhas de 1rem). Guarda `places` (largura × altura) e `titles` na preferência `painel:<página>`; o antigo `sizes` (P/M/G) vira a largura inicial (1, 1½, 3). Altura inicial 1,6 (≈ a altura fixa de antes).
 - Minha ordem fica numa preferência por página (`ordem:<página>` = lista de ids), não no campo `position`: cada página tem a sua ordem padrão (status, data, nota) e a ordem arrastada passa por cima dela em todas as visões. Novos entram no começo; os filtrados guardam o lugar. As visões gerais (ItemViews, NotionTable, ItemBlocks, ColorList) ligam o ⋮⋮ sozinhas quando estão dentro de `MyOrderScope`; as grades próprias usam `OwnGrid`. Tarefas, hábitos e rotina continuam no `position` (D-anteriores).
 - Ficaram de fora por enquanto: Metas (a visão usa os dados do calendário) e Cômodos.
+
+## D106 — Tipos de compromisso livres, cor e etapas (08/12, noite)
+- `events.kind` deixa de ter a lista fixa (só 1 a 40 letras). Os tipos (nome e cor) ficam na preferência `tipos-compromisso` (`saved` = mudados/novos, `removed` = excluídos) por cima dos 6 padrões (`domain/eventKinds.ts`). O AppShell lê a preferência e deixa a lista pronta para as funções do Calendário (`kindLabel`, `kindColor`).
+- Cor do item do compromisso: `events.color` > pilar > cor do tipo (assim os compromissos com pilar continuam como estavam).
+- Etapas em `events.steps` ({id, título}); o feito de cada etapa vai em `event_logs.steps_done` do dia (jeito 6B: quando repete, cada dia é separado). Marcar uma etapa cria o registro do dia com `done = false`.
+- Letra das atividades: na letra Branca, `oklch(from …)` troca para letra escura quando a luminosidade do fundo passa de 0,66 (pedido: “gostei de como já tá, mas quero conseguir ler”).

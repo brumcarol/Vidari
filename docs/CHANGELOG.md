@@ -566,3 +566,10 @@ Prévia aprovada (https://claude.ai/artifact/5dpXsyczP2kA3dqtxNV7J2).
 ## Blocos editáveis nos painéis e Minha ordem (08/12, noite) ✔
 - Painéis (Assistir, Biblioteca, Ouvir, Casa, Explorar, Espiritualidade): os blocos ficam na mesma grade da página principal. Os botões viraram dois redondos sem palavras: a engrenagem (Personalizar: mostrar, ordem, nome e cor) e o lápis (Editar página: arrastar a alça para mover, puxar a borda direita para a largura e a de baixo para a altura, com a medida aparecendo). O tamanho saiu do Personalizar, porque agora é pelo lápis.
 - Minha ordem: o ⋮⋮ em Filmes, Séries, Livros, Hobbies, Lugares, Wishlist, Músicas, Álbuns, Playlists, Ambientes e Inspirações, nas listas (Coloridas e Notion), na Planilha, nos cartões, pôsteres, capas, feed e blocos. A ordem arrastada fica guardada por página e vale em todas as visualizações; some quando a tabela está em “Classificar”.
+
+## Compromissos com cor, tipos próprios e etapas; rotina legível (08/12, noite) ✔
+- Migração 0017 (rodada por ela no Supabase): o compromisso tem cor própria e etapas; o tipo aceita os que ela cria; cada dia guarda as etapas feitas.
+- Tipos de compromisso: Compromisso, Consulta, Aniversário, Evento, Viagem e o novo Encontro, cada um com a sua cor. Na janela do compromisso, a engrenagem ao lado dos tipos abre a edição: mudar nome e cor, excluir e criar tipo novo.
+- Cor deste compromisso: escolha uma cor só para ele. A ordem é: a cor própria; se não tiver, a do pilar; se não tiver pilar, a do tipo.
+- Etapas (opcional, em “+ Etapas”): aparecem na paginazinha com a caixinha e a barrinha. Quando o compromisso repete, cada dia começa com as caixinhas vazias.
+- Rotina e atividades: na letra Branca, quando a cor é clara demais para ler, a letra fica escura sozinha; o nome das atividades da rotina ficou um pouco maior.
