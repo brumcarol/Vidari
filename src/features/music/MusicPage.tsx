@@ -7,6 +7,7 @@ import { pageByKey } from '@/config/navigation'
 import { useCollection, useInsert, useUpdate } from '@/data/hooks'
 import { useItemViews } from '../catalog/useItemViews'
 import type { GItem } from '../catalog/ItemViews'
+import { DrawButton } from '../draw/DrawDialog'
 import { Button, EmptyState, PillGroup } from '@/design-system/components'
 import type { MusicAlbum, MusicTrack } from '@/domain/entities'
 import { cn } from '@/lib/cn'
@@ -233,6 +234,7 @@ function TracksTab({ openId, onClear }: { openId?: string; onClear: () => void }
         <div className="page-toolbar">
           {iv.tabs}
           <div className="ml-auto">{iv.menu}</div>
+          <DrawButton kind="musica" />
           <Button size="sm" onClick={() => setCreating(true)}>
             <Plus /> Música
           </Button>
@@ -279,6 +281,7 @@ function AlbumsTab({ openId, onClear }: { openId?: string; onClear: () => void }
       <div className="page-toolbar">
         {iv.tabs}
         <div className="ml-auto">{iv.menu}</div>
+        <DrawButton kind="album" />
         <Button size="sm" onClick={() => setCreating(true)}>
           <Plus /> Álbum
         </Button>

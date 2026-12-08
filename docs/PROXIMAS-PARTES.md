@@ -287,7 +287,7 @@ Precisam de prévia:
 13. ✔ Sons, Ambientes e Frequências: visualização melhor e várias visualizações, como as outras páginas.
 14. ✔ Páginas que têm subpáginas: reformular a página principal (mais informação e conteúdo, bonita, editável, personalizável e completa).
 - Prévia de 12, 13 e 14 aprovada em 08/12 (https://claude.ai/artifact/5dpXsyczP2kA3dqtxNV7J2): “1 sim, 2 sim, 3 sim, 4 sim”; ela lembrou que o botão das visualizações é a régua deslizante. Ver CHANGELOG e D102.
-- Item 4 da prévia (Sorteio também no Explorar e na Música): esperando ela rodar a migração 0016 no Supabase.
+- ✔ Item 4 da prévia (Sorteio também no Explorar e na Música): migração 0016 rodada por ela (“Success”) e feito.
 Pedido seguinte (08/12):
 15. ✔ A visão Lista (as linhas coloridas) e a Lista Notion não estão iguais em todas as páginas: padronizar (prévia aprovada).
 16. ✔ Cores das coisas que ficavam iguais ao fundo nas visualizações.

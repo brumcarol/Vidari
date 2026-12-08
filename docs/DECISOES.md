@@ -475,3 +475,7 @@ Escolhas dela em 06/12 nas prévias da Parte 1.
 - Meta de leitura: preferência `meta-leitura` (`goals[ano]`). “Para hoje” do Assistir usa um número do dia (`dayIndex`) para a sugestão só mudar de um dia para o outro. Ambiente do momento: 22h–5h dormir, até 12h estudar, 12h–14h cozinhar, até 18h estudar, depois relaxar.
 - Espiritualidade: `spirit/SpiritPanel.tsx` no lugar do “Em construção”. Próximas datas = as 4 fases principais da Lua + compromissos do pilar Espiritualidade nos próximos 45 dias (o Calendário espiritual ainda não existe).
 - Casa: o bloco “Wishlist da casa” do painel foi tirado a pedido dela (ficava repetido com a tabela que já existia embaixo).
+
+## D103 — Sorteio de lugares, músicas e álbuns (08/12)
+- `DRAW_TARGETS` ganhou `lugar`, `musica`, `album` (migração 0016 troca a constraint de `draws.target_type`). `DRAW_GENERAL` mantém o Geral só com os 4 de antes; `DRAW_NO_WANT` (música, álbum) não tem filtro “Quero”.
+- `DrawDialog`: os tipos mostrados dependem de onde abriu (`kindsFor`: Explorar só Lugar; Música só Música e Álbum). Bora! do lugar abre o `ScheduleDialog` e grava `visitEventId` + `planejado`, igual ao VisitDialog; música/álbum tocam pelo `useMusic().play`.

@@ -767,7 +767,7 @@ export const hobbySchema = baseSchema.extend({
 export type Hobby = z.infer<typeof hobbySchema>
 
 /* ---------- Sorteio ---------- */
-export const DRAW_TARGETS = ['filme', 'serie', 'livro', 'hobby'] as const
+export const DRAW_TARGETS = ['filme', 'serie', 'livro', 'hobby', 'lugar', 'musica', 'album'] as const
 export type DrawTarget = (typeof DRAW_TARGETS)[number]
 export const drawSchema = baseSchema.extend({ targetType: z.enum(DRAW_TARGETS), targetId: z.string().uuid(), accepted: z.boolean().default(false) })
 export type Draw = z.infer<typeof drawSchema>

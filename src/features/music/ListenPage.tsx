@@ -4,6 +4,7 @@ import { pageByKey } from '@/config/navigation'
 import { hourInBrasilia } from '@/lib/format'
 import { cn } from '@/lib/cn'
 import { PageHeader } from '../common/PageHeader'
+import { DrawButton } from '../draw/DrawDialog'
 import { HubPanel, PanelEmpty } from '../common/HubPanel'
 import { SubpageHub } from '../common/SubpageHub'
 import { MIX_MOODS, mixMood, type MixMood } from './mixes'
@@ -62,6 +63,7 @@ export function ListenPage() {
           <HubPanel
             pageKey="ouvir"
             pageLabel="Ouvir"
+            tools={<DrawButton kind="musica" />}
             blocks={[
               {
                 id: 'denovo',

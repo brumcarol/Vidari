@@ -159,3 +159,21 @@ test('Páginas principais como painel: blocos, Personalizar (mostrar, ordem, tam
   await page.getByRole('region', { name: 'Atalhos', exact: true }).getByRole('link', { name: 'Pombagira' }).click()
   await expect(page).toHaveURL(/pombagira/)
 })
+
+test('Sorteio no Explorar e na Música: só lugares, músicas ou álbuns', async ({ page }) => {
+  await page.goto('/explorar')
+  await page.getByRole('button', { name: 'Novo lugar' }).click()
+  await page.getByRole('dialog').getByLabel('Nome do lugar').fill('Museu do sorteio')
+  await page.getByRole('dialog').getByRole('button', { name: 'Criar lugar' }).click()
+  await page.goto('/explorar')
+  await page.getByRole('button', { name: 'Sortear' }).click()
+  const dlg = page.getByRole('dialog', { name: 'Sorteio' })
+  await expect(dlg.getByRole('group', { name: 'Sortear entre' })).toHaveText('Lugar')
+  await dlg.getByRole('button', { name: 'Sortear', exact: true }).click()
+  await expect(dlg.getByRole('group', { name: /^A carta escolhida/ })).toBeVisible()
+  await expect(dlg.getByRole('button', { name: 'Bora! (marcar a visita)' })).toBeVisible()
+
+  await page.goto('/ouvir/musica')
+  await page.getByRole('button', { name: 'Sortear' }).click()
+  await expect(page.getByRole('dialog', { name: 'Sorteio' }).getByRole('group', { name: 'Sortear entre' })).toHaveText(/Música\s*Álbum/)
+})

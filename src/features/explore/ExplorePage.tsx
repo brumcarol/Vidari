@@ -12,6 +12,7 @@ import { usePlaceCats } from './usePlaceCats'
 import { DuoIcon } from '@/design-system/icons/Icon'
 import { todayISO } from '@/lib/format'
 import { PageHeader } from '../common/PageHeader'
+import { DrawButton } from '../draw/DrawDialog'
 import { HubPanel, PanelBars, PanelEmpty, PanelRow } from '../common/HubPanel'
 import { SubpageHub } from '../common/SubpageHub'
 import { StatStrip } from '../common/StatStrip'
@@ -183,6 +184,7 @@ export function ExplorePage() {
           <ViewTabs label="Visualização dos lugares" options={OPTIONS} enabled={views.enabled} value={view} onChange={setPicked} />
           <div className="ml-auto flex flex-wrap items-center gap-2">
             <ViewsMenu pageLabel="Explorar" options={OPTIONS} enabled={views.enabled} onToggle={views.toggle} />
+            <DrawButton kind="lugar" />
             <Button size="sm" onClick={() => setCreating(true)}>
               <Plus /> Novo lugar
             </Button>

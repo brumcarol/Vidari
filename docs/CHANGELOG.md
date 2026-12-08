@@ -554,3 +554,8 @@ Prévia aprovada (https://claude.ai/artifact/5dpXsyczP2kA3dqtxNV7J2).
   - Casa (no Resumo): Hoje, Esta semana, Este mês, Cômodos (a barrinha da semana), Próximas tarefas grandes (as tarefas soltas da casa). A Wishlist da casa fica só na tabela de baixo (sem bloco repetido no painel).
   - Explorar: Próximas visitas, Últimos visitados (com a nota), Quero conhecer (por cidade), Para avaliar, Categorias.
   - Espiritualidade: Lua de hoje (abre o painel da Lua), Próximas datas (fases da Lua e compromissos do pilar), Práticas da semana, Atalhos para as subpáginas.
+
+## Sorteio no Explorar e na Música (08/12) ✔
+- Migração 0016 (rodada por ela no Supabase): o Sorteio aceita lugar, música e álbum.
+- Dadinho no Explorar (só lugares; “Só onde ainda não fui”), em Música › Músicas e Álbuns e no painel do Ouvir (Música ou Álbum, com filtro de gênero). O Geral continua com filmes, séries, livros e hobbies.
+- Bora!: no lugar, marca a visita no Calendário (o lugar fica Planejado); na música e no álbum, toca (sem link, abre a paginazinha). “Abrir a página” abre a paginazinha do lugar, da música ou do álbum.
