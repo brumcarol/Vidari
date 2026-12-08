@@ -7,9 +7,10 @@ import { cn } from '@/lib/cn'
 import { PageHeader } from '../common/PageHeader'
 import { AMBIENT_SOUNDS, SOUND_GROUP_COLORS, SOUND_GROUPS } from './ambient'
 import { useItemViews } from '../catalog/useItemViews'
-import type { Frequency } from './frequencies'
+import { FREQ_CATEGORIES, FREQ_COLORS, needsHeadphones, type Frequency } from './frequencies'
+import { IntentView, MixCoversView, MixerView, MixMoodsView, RulerView, SoundShelvesView, type MixActions } from './SoundViews'
 import { MixDialog } from './MixDialog'
-import type { Mix, ShownMix } from './mixes'
+import { MIX_MOODS, mixMood, type Mix, type ShownMix } from './mixes'
 import { CustomSoundDialog, FrequencyDialog } from './MusicDialogs'
 import { FrequencyGrid, SoundGrid, useSoundInfos } from './MusicPanel'
 import { useMusic } from './store'
@@ -66,7 +67,7 @@ export function SoundsPage() {
 function SoundsTab() {
   const own = useCustomSounds().value.sounds
   const [editing, setEditing] = useState<CustomSound | null>(null)
-  const iv = useItemViews('sons', 'Cartões', 'os sons em cartões, por grupo', ['board', 'sheet', 'donut'])
+  const iv = useItemViews('sons-v2', 'Cartões', 'os sons em cartões, por grupo', ['mixer', 'shelves', 'board', 'list'], [{ id: 'mixer' }, { id: 'shelves' }])
   const infos = useSoundInfos()
   const { sounds, toggleSound } = useMusic()
   const groupLabel = (g: string) => SOUND_GROUPS.find((x) => x.key === g)?.label ?? 'Meus sons'
@@ -77,7 +78,11 @@ function SoundsTab() {
         <div className="ml-auto">{iv.menu}</div>
       </div>
       <span className="text-xs text-muted">Toque para ligar; dá para misturar vários. Cada um tem 3 intensidades.</span>
-      {iv.own ? (
+      {iv.view === 'mixer' ? (
+        <MixerView />
+      ) : iv.view === 'shelves' ? (
+        <SoundShelvesView />
+      ) : iv.own ? (
         <SoundGrid grouped />
       ) : (
         iv.foreign(
@@ -118,6 +123,7 @@ function MixesTab() {
   const [editing, setEditing] = useState<ShownMix | null>(null)
   const [creating, setCreating] = useState(false)
   const [confirm, setConfirm] = useState<string | null>(null)
+  const iv = useItemViews('ambientes', 'Cartões', 'cada ambiente num cartão com Tocar, Editar e Excluir', ['mixcovers', 'bymood', 'board', 'list'], [{ id: 'mixcovers' }, { id: 'bymood' }])
   const all = [...own, ...ready]
   const list = all.filter((m) => (!onlyFav || m.favorite) && (filter === 'meus' ? m.own : filter === 'prontos' ? !m.own : true))
   const favs = new Set(value.favorites ?? [])
@@ -128,6 +134,8 @@ function MixesTab() {
     else save({ hidden: [...(value.hidden ?? []), m.id] })
     setConfirm(null)
   }
+  const confirmed = confirm ? (all.find((m) => m.id === confirm) ?? null) : null
+  const actions: MixActions = { playingId: mixId, onPlay: (m) => (mixId === m.id ? stopAll() : playMix(m)), onEdit: setEditing, onDelete: (m) => setConfirm(m.id), onFav: toggleFav }
   const describe = (m: Mix) => {
     const names = Object.keys(m.sounds).map((k) => infos.find((i) => i.key === k)?.label ?? k)
     const tones = m.tones.map((t) => freqs.find((f) => f.id === t)?.name).filter(Boolean)
@@ -137,7 +145,10 @@ function MixesTab() {
     <>
       <section className="card flex flex-col gap-3" aria-label="Ambientes prontos">
         <div className="flex flex-wrap items-center gap-2">
-          <span className="lab">Ambientes</span>
+          {iv.tabs}
+          <div className="ml-auto">{iv.menu}</div>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
           <PillGroup active={filter} className="chip-scroll" role="group" aria-label="Mostrar ambientes">
             {(
               [
@@ -158,6 +169,32 @@ function MixesTab() {
         </div>
         <p className="m-0 text-xs text-muted">Misturas de gravações reais (não são gravações daquele lugar) e às vezes uma frequência. Dá para editar todos, até os prontos: a sua versão fica guardada e você pode voltar ao original.</p>
         {list.length === 0 && <p className="m-0 text-sm text-muted">{onlyFav ? 'Toque na ★ de um ambiente para ele aparecer aqui.' : 'Nenhum ambiente aqui ainda.'}</p>}
+        {iv.view !== 'board' && confirmed && (
+          <div className="mix-confirm" role="alertdialog" aria-label={`Excluir ${confirmed.name}?`}>
+            <span>{confirmed.own ? `Excluir “${confirmed.name}”? Ele fica em “Tirados” e dá para trazer de volta.` : `Tirar “${confirmed.name}” da lista? Dá para trazer de volta em “Tirados”.`}</span>
+            <span className="flex gap-1.5">
+              <Button size="sm" onClick={() => remove(confirmed)}>
+                Excluir
+              </Button>
+              <Button size="sm" variant="secondary" onClick={() => setConfirm(null)}>
+                Cancelar
+              </Button>
+            </span>
+          </div>
+        )}
+        {iv.view === 'mixcovers' ? (
+          <MixCoversView list={list} actions={actions} />
+        ) : iv.view === 'bymood' ? (
+          <MixMoodsView list={list} actions={actions} />
+        ) : !iv.own ? (
+          iv.foreign(
+            list.map((m) => {
+              const mood = MIX_MOODS.find((x) => x.key === mixMood(m))!
+              const on = mixId === m.id
+              return { key: m.id, title: `${m.glyph ?? '★'} ${m.name}`, color: 'var(--v-brand)', status: { label: on ? 'tocando' : m.own ? 'meu' : 'pronto' }, facts: [{ label: 'Clima', value: mood.label }, { label: 'Sons', value: describe(m) }], note: m.note ?? null, group: { key: mood.key, label: mood.label, color: 'var(--v-brand)' }, done: on, onToggle: () => actions.onPlay(m), onOpen: () => actions.onPlay(m), onEdit: () => setEditing(m) }
+            }),
+          )
+        ) : (
         <ul className="mix-cards" aria-label="Lista de ambientes">
           {list.map((m) => (
             <li key={m.id} className={cn('mix-card', mixId === m.id && 'is-on')}>
@@ -201,6 +238,7 @@ function MixesTab() {
             </li>
           ))}
         </ul>
+        )}
       </section>
       {(hiddenReady.length > 0 || trash.length > 0) && (
         <section className="card flex flex-col gap-2" aria-label="Ambientes tirados">
@@ -240,15 +278,34 @@ function MixesTab() {
 
 function FrequenciesTab() {
   const [editing, setEditing] = useState<Frequency | null>(null)
+  const iv = useItemViews('frequencias', 'Cartões', 'as frequências em cartões, com o “para quê”', ['ruler', 'byintent', 'board', 'list'], [{ id: 'ruler' }, { id: 'byintent' }])
+  const all = useFrequencies()
+  const { tones, toggleTone } = useMusic()
   return (
     <section className="card flex min-w-0 flex-col gap-3" aria-label="Frequências (página)">
       <div className="flex flex-wrap items-center gap-2">
-        <span className="lab">Frequências</span>
+        {iv.tabs}
+        <div className="ml-auto">{iv.menu}</div>
       </div>
       <p className="m-0 text-xs text-muted">
         Os tons são gerados pelo próprio app (não precisa de internet). As ondas binaurais (marcadas “fone”) só funcionam com fone. O “para quê” de cada uma vem da tradição de uso, não é comprovado: você pode trocar o texto. Comece com o volume baixo.
       </p>
-      <FrequencyGrid onEdit={setEditing} />
+      {iv.view === 'ruler' ? (
+        <RulerView onEdit={setEditing} />
+      ) : iv.view === 'byintent' ? (
+        <IntentView onEdit={setEditing} />
+      ) : iv.own ? (
+        <FrequencyGrid onEdit={setEditing} />
+      ) : (
+        iv.foreign(
+          all.map((f) => {
+            const c = FREQ_COLORS[f.category]
+            const cat = FREQ_CATEGORIES.find((x) => x.key === f.category)?.label ?? 'Minhas'
+            const on = tones.includes(f.id)
+            return { key: f.id, title: f.name, color: c, status: { label: on ? 'tocando' : needsHeadphones(f) ? 'fone' : 'tom' }, facts: [{ label: 'Para quê', value: cat }, { label: 'Hz', value: String(f.beat ?? f.hz).replace('.', ',') }], note: f.purpose, group: { key: f.category, label: cat, color: c }, done: on, onToggle: () => toggleTone(f.id), onOpen: () => toggleTone(f.id), onEdit: () => setEditing(f) }
+          }),
+        )
+      )}
       <FrequencyDialog freq={editing} open={!!editing} onOpenChange={(o) => !o && setEditing(null)} />
     </section>
   )

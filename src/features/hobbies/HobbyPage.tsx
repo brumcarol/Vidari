@@ -16,6 +16,8 @@ import { Photo } from '../explore/PhotoField'
 import { CountsFor } from '../goals/CountsFor'
 import { Poster } from '../watch/parts'
 import { HobbyDialog } from './HobbyDialog'
+import { HobbyStatusChip } from '../catalog/StatusChips'
+import { useInPeek } from '../item/peek'
 import { ItemBody, ItemHero, ItemPage, ItemTabs, Panel, Props } from '../item/ItemShell'
 import { priceLabel } from '../house/WishDialog'
 import { WishItemDialog } from '../wishlist/WishItemDialog'
@@ -29,6 +31,7 @@ type HobbyTab = 'diario' | 'fotos' | 'materiais' | 'aprender' | 'ligacoes'
 /** A página do hobby: informações, materiais, wishlist, links para aprender, agenda, metas, diário e as fotos do que ela fez. */
 export function HobbyPage({ hobby, onBack }: { hobby: Hobby; onBack: () => void }) {
   const update = useUpdate('hobbies')
+  const inPeek = useInPeek()
   const [editing, setEditing] = useState(false)
   const [tab, setTab] = useState<HobbyTab>('diario')
   const today = todayISO()
@@ -49,8 +52,24 @@ export function HobbyPage({ hobby, onBack }: { hobby: Hobby; onBack: () => void 
         back={{ label: 'Hobbies', onClick: onBack }}
         kind={['Hobby', hobby.category, hobby.pillar ? PILLARS[hobby.pillar].name : null].filter(Boolean).join(' · ')}
         title={hobby.name}
-        subtitle={hobby.description ? <span className="line-clamp-2">{hobby.description}</span> : undefined}
         media={<Poster src={coverOf(hobby)} title={hobby.name} className="poster-lg hobby-poster" />}
+        peekInfo={{
+          caps: (
+            <>
+              <HobbyStatusChip hobby={hobby} className="ph-cap is-main" />
+              {hobby.category && <span className="ph-cap">{hobby.category}</span>}
+            </>
+          ),
+          facts: [
+            { k: 'Última vez', v: ago },
+            { k: 'Este mês', v: month ? fmtMinutes(month) : null },
+            { k: 'Comecei', v: hobby.startedOn ? dayMonth(hobby.startedOn) : null },
+            { k: 'Fotos', v: hobby.photos.length ? String(hobby.photos.length) : null },
+            { k: 'Materiais', v: materialsOf(hobby.materials).slice(0, 4).join(', ') || null },
+          ],
+          text: hobby.description,
+        }}
+        subtitle={hobby.description && !inPeek ? <span className="line-clamp-2">{hobby.description}</span> : undefined}
         facts={[
           { k: 'Status', v: HOBBY_STATUS_LABELS[hobby.status] },
           ...(ago ? [{ k: 'Última vez', v: ago }] : []),

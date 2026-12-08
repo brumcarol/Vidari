@@ -17,6 +17,8 @@ import { ReviewWriter, type WriterTarget } from './ReviewWriter'
 import { makeSeasons, TitleDialog } from './TitleDialog'
 import { ItemBody, ItemHero, ItemPage, ItemTabs, Panel, Props, SumCard } from '../item/ItemShell'
 import { FavStar } from '../common/FavStar'
+import { TitleStatusChip } from '../catalog/StatusChips'
+import type { PeekInfo } from '../item/ItemShell'
 import { LinksPanel } from '../links/LinksPanel'
 import { LogPanel } from '../item/LogPanel'
 
@@ -64,6 +66,7 @@ export function TitlePage({ title, onBack, onFranchise }: { title: Title; onBack
           </>
         }
         media={<Poster src={title.poster} title={title.title} className="poster-lg" />}
+        peekInfo={titlePeek(title, patch, today, franchise?.name)}
         facts={[
           { k: 'Status', v: statusLabel(title.status, title.kind) },
           ...(title.kind === 'serie' ? [{ k: 'Temporadas', v: `${title.seasons.length}${p.total ? ` · ${p.watched}/${p.total} ep.` : ''}` }] : title.minutes ? [{ k: 'Duração', v: fmtMinutes(title.minutes) }] : []),
@@ -453,4 +456,53 @@ function CreditsTab({ title, patch }: { title: Title; patch: (p: Partial<Title>)
       <TagInput label="Vi com" values={peopleOf(title.watchedWith)} onChange={(v) => patch({ watchedWith: peopleToText(v, 200) })} suggestions={peopleUsed(all, 'watchedWith')} placeholder="+ quem e Enter" />
     </section>
   )
+}
+
+/** A paginazinha do filme ou da série: status, nota e onde ver nas cápsulas; direção, elenco e quando viu; sinopse; o próximo episódio. */
+function titlePeek(t: Title, patch: (p: Partial<Title>) => void, today: string, franchise: string | undefined): PeekInfo {
+  const p = episodeProgress(t.seasons)
+  const next = t.kind === 'serie' ? nextEpisode(t.seasons) : null
+  const cast = peopleOf(t.castList)
+  return {
+    caps: (
+      <>
+        <TitleStatusChip title={t} className="ph-cap is-main" />
+        {t.rating ? (
+          <span className="ph-cap">
+            <Stars value={t.rating} />
+          </span>
+        ) : null}
+        {t.platform && <span className="ph-cap">{t.platform}</span>}
+      </>
+    ),
+    extra:
+      t.kind === 'serie' && p.total > 0 ? (
+        <div className="ph-prog">
+          <div className="ph-prog-top">
+            <span>
+              {p.watched} de {p.total} episódios
+              {next ? ` · próximo: ${episodeLabel(next.season.number, next.episode.number)}${next.episode.name ? ` · ${next.episode.name}` : ''}` : ''}
+            </span>
+            {next && (
+              <button type="button" className="ph-mini-btn" onClick={() => patch(toggleEpisode(t, next.season.id, next.episode.id, today))}>
+                Vi o {episodeLabel(next.season.number, next.episode.number)} ✓
+              </button>
+            )}
+          </div>
+          <span className="ph-bar" role="progressbar" aria-label="Episódios vistos" aria-valuemin={0} aria-valuemax={p.total} aria-valuenow={p.watched}>
+            <i style={{ width: `${Math.round((p.watched / p.total) * 100)}%` }} />
+          </span>
+        </div>
+      ) : null,
+    facts: [
+      { k: t.kind === 'serie' ? 'Criação' : 'Direção', v: peopleOf(t.creators).join(', ') || null },
+      { k: 'Elenco', v: cast.length ? cast.slice(0, 3).join(', ') + (cast.length > 3 ? '…' : '') : null },
+      { k: 'Duração', v: t.kind === 'filme' && t.minutes ? fmtMinutes(t.minutes) : null },
+      { k: 'Temporadas', v: t.kind === 'serie' && t.seasons.length ? String(t.seasons.length) : null },
+      { k: t.kind === 'serie' ? 'Terminei' : 'Vi em', v: t.finishedOn ? `${dayMonth(t.finishedOn)}${t.watchedWith ? ` · com ${peopleOf(t.watchedWith).join(', ')}` : ''}` : null },
+      { k: 'Comecei', v: t.kind === 'serie' && t.startedOn && !t.finishedOn ? dayMonth(t.startedOn) : null },
+      { k: 'Franquia', v: franchise ?? null },
+    ],
+    text: t.synopsis,
+  }
 }

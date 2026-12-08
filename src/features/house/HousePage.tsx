@@ -6,6 +6,7 @@ import { useCollection, useUpdate } from '@/data/hooks'
 import { PRIORITY_LABELS, TASK_PRIORITIES, WISH_STATUS_LABELS, WISH_STATUSES, type HouseTask, type WishlistItem } from '@/domain/entities'
 import { describeWhen, houseCount, houseItemsOn, houseLate, lateLabel, monthRange, roomLabel, weekRange } from '@/domain/house'
 import { PageHeader } from '../common/PageHeader'
+import { HubPanel, PanelBars, PanelEmpty, PanelRow } from '../common/HubPanel'
 import { SubpageHub } from '../common/SubpageHub'
 import { StatStrip } from '../common/StatStrip'
 import { ForeignView } from '../catalog/ForeignView'
@@ -16,7 +17,7 @@ import { ItemDialog, type ItemTarget } from '../calendar/ItemDialog'
 import { isOpen, sortTasksForDisplay, useTasks, useToggleTask } from '@/domain/hooks'
 import { effectiveStatus } from '@/domain/statuses'
 import { Button, Checkbox, EmptyState, StatusBadge } from '@/design-system/components'
-import { formatShortDate, todayISO } from '@/lib/format'
+import { formatCurrency, formatShortDate, todayISO } from '@/lib/format'
 import { cn } from '@/lib/cn'
 import { PickChip } from '../common/EditChips'
 import { HouseCheckItem, roomColor } from './HouseItem'
@@ -173,65 +174,92 @@ export function HousePage() {
               ]}
             />
 
-        <div className="house-sum3">
-          <section className="card flex min-w-0 flex-col gap-2" aria-label="Hoje na casa">
-            <h2 className="house-h2">Hoje</h2>
-            {items.length === 0 && late.length === 0 && loose.length === 0 ? (
-              <p className="m-0 text-sm text-muted">
-                Nada da casa para hoje.{' '}
-                {house.tasks.length === 0 ? (
-                  <Link to="/casa/catalogo" className="font-semibold text-brand">
-                    Comece pelo Catálogo de cômodos.
-                  </Link>
-                ) : null}
-              </p>
-            ) : (
-              <div className="flex flex-col gap-1.5">{todayItems()}</div>
-            )}
-            {loose.length > 0 && (
-              <>
-                <h3 className="group-label mb-0 mt-2">Outras tarefas da casa</h3>
-                {looseList}
-              </>
-            )}
-          </section>
-
-          <section className="card flex min-w-0 flex-col gap-2" aria-label="Esta semana">
-            <h2 className="house-h2">Esta semana</h2>
-            {weekly.length === 0 ? <p className="m-0 text-sm text-muted">Nenhuma tarefa semanal na rotina.</p> : weekList}
-            {rooms.length > 0 && (
-              <>
-                <h3 className="group-label mb-0 mt-2">A semana por cômodo</h3>
-                <ul className="house-bars m-0 list-none p-0" aria-label="A semana por cômodo">
-                  {rooms.map(({ r, c }) => (
-                    <li key={r.id}>
-                      <span className="truncate text-sm">{roomLabel(r)}</span>
-                      <span className="house-bar" role="img" aria-label={`${c.done} de ${c.total}`}>
-                        <i style={{ width: `${Math.round((c.done / c.total) * 100)}%` }} />
-                      </span>
-                      <span className="text-xs text-muted">
-                        {c.done}/{c.total}
-                      </span>
-                    </li>
-                  ))}
-                </ul>
-              </>
-            )}
-            <p className="m-0 text-xs text-muted">Feitas na semana (tudo da casa): {weekCount.done} de {weekCount.total}.</p>
-          </section>
-
-          <section className="card flex min-w-0 flex-col gap-2" aria-label="Este mês">
-            <h2 className="house-h2">Este mês</h2>
-            {monthly.length === 0 ? (
-              <p className="m-0 text-sm text-muted">Nenhuma tarefa mensal na rotina.</p>
-            ) : (
-              monthList
-            )}
-            <p className="m-0 text-xs text-muted">
-              {monthly.length > 0 && `Feitas no mês: ${monthCount.done} de ${monthCount.total}. `}O que é mensal aparece aqui e no Calendário (Mensal, Semanal e Diária).
-            </p>
-          </section>
-        </div>
+        <HubPanel
+          pageKey="casa"
+          pageLabel="Casa"
+          blocks={[
+            {
+              id: 'hoje',
+              title: 'Hoje',
+              label: 'Hoje na casa',
+              size: 'p',
+              body:
+                items.length === 0 && late.length === 0 ? (
+                  <PanelEmpty>
+                    Nada da casa para hoje.{' '}
+                    {house.tasks.length === 0 ? (
+                      <Link to="/casa/catalogo" className="font-semibold text-brand">
+                        Comece pelo Catálogo de cômodos.
+                      </Link>
+                    ) : null}
+                  </PanelEmpty>
+                ) : (
+                  <div className="flex flex-col gap-1.5">{todayItems()}</div>
+                ),
+            },
+            {
+              id: 'semana',
+              title: 'Esta semana',
+              size: 'p',
+              body: (
+                <>
+                  {weekly.length === 0 ? <PanelEmpty>Nenhuma tarefa semanal na rotina.</PanelEmpty> : weekList}
+                  <p className="m-0 text-xs text-muted">Feitas na semana (tudo da casa): {weekCount.done} de {weekCount.total}.</p>
+                </>
+              ),
+            },
+            {
+              id: 'mes',
+              title: 'Este mês',
+              size: 'p',
+              body: (
+                <>
+                  {monthly.length === 0 ? <PanelEmpty>Nenhuma tarefa mensal na rotina.</PanelEmpty> : monthList}
+                  <p className="m-0 text-xs text-muted">
+                    {monthly.length > 0 && `Feitas no mês: ${monthCount.done} de ${monthCount.total}. `}O que é mensal aparece aqui e no Calendário (Mensal, Semanal e Diária).
+                  </p>
+                </>
+              ),
+            },
+            {
+              id: 'comodos',
+              title: 'Cômodos',
+              size: 'm',
+              action: (
+                <Link to="/casa/catalogo" className="text-brand">
+                  catálogo ›
+                </Link>
+              ),
+              body: rooms.length ? (
+                <PanelBars label="A semana por cômodo" rows={rooms.map(({ r, c }) => ({ key: r.id, label: roomLabel(r), n: c.done, max: c.total, color: r.color ?? undefined, tail: `${c.done}/${c.total}` }))} />
+              ) : (
+                <PanelEmpty>Quando os cômodos tiverem tarefas na rotina, a semana de cada um aparece aqui.</PanelEmpty>
+              ),
+            },
+            {
+              id: 'grandes',
+              title: 'Próximas tarefas grandes',
+              label: 'Outras tarefas da casa',
+              size: 'm',
+              body: loose.length ? looseList : <PanelEmpty>Tarefas soltas da casa (de Pendências ou da Caixa de entrada) aparecem aqui, pela data.</PanelEmpty>,
+            },
+            {
+              id: 'wishlist',
+              title: 'Wishlist da casa',
+              label: 'Resumo da Wishlist da casa',
+              size: 'm',
+              hidden: true,
+              body: wishes.filter((w) => w.status !== 'comprado').length ? (
+                wishes
+                  .filter((w) => w.status !== 'comprado')
+                  .slice(0, 10)
+                  .map((w) => <PanelRow key={w.id} title={w.title} sub={[roomLabel(house.rooms.find((r) => r.id === w.roomId)), w.price ? formatCurrency(w.price) : null].filter(Boolean).join(' · ')} onOpen={() => setWishId(w.id)} />)
+              ) : (
+                <PanelEmpty>Nenhum desejo aberto.</PanelEmpty>
+              ),
+            },
+          ]}
+        />
           </>
         )}
         {view === 'rooms' && (

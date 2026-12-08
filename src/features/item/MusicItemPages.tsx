@@ -197,6 +197,15 @@ export function TrackPage({ id }: { id: string }) {
           </span>
         }
         facts={[...(album ? [{ k: 'Álbum', v: album.title }] : []), ...(inLists.length ? [{ k: 'Playlists', v: String(inLists.length) }] : [])]}
+        peekInfo={{
+          caps: <MusicCaps genres={genres} moods={t.moods} />,
+          facts: [
+            { k: 'Álbum', v: album?.title },
+            { k: 'Ano', v: album?.year ? String(album.year) : null },
+            { k: 'Playlists', v: inLists.length ? inLists.map((l) => l.name).slice(0, 3).join(', ') : null },
+          ],
+          text: t.notes,
+        }}
         actions={
           <>
             <PlayActions playRef={`track:${t.id}`} url={t.url} name={t.title} onEdit={() => setEditing(true)} />
@@ -316,6 +325,15 @@ export function AlbumPage({ id, tab: initialTab }: { id: string; tab?: string })
           </>
         }
         media={<Poster src={a.cover} title={a.title} className="is-square" />}
+        peekInfo={{
+          caps: <MusicCaps genres={genres} moods={a.moods} />,
+          facts: [
+            { k: 'Músicas', v: mine.length ? String(mine.length) : null },
+            { k: 'Ano', v: a.year ? String(a.year) : null },
+            { k: 'Algumas', v: mine.slice(0, 3).map((m) => m.title).join(', ') || null },
+          ],
+          text: a.notes,
+        }}
         actions={
           <>
             <PlayActions playRef={`album:${a.id}`} url={a.url} name={a.title} onEdit={() => setEditing(true)} />
@@ -478,6 +496,13 @@ export function PlaylistPage({ id }: { id: string }) {
         title={l.name}
         subtitle={l.moods.length ? l.moods.join(' · ') : undefined}
         media={<Poster src={l.cover} title={l.name} className="is-square" />}
+        peekInfo={{
+          facts: [
+            { k: 'Músicas', v: mine.length ? String(mine.length) : null },
+            { k: 'Algumas', v: mine.slice(0, 3).map((m) => m.title).join(', ') || null },
+          ],
+          text: notes.value.text || null,
+        }}
         actions={
           <>
             <PlayActions playRef={`link:${l.id}`} url={l.url} name={l.name} onEdit={() => setEditing(true)} />
@@ -532,5 +557,24 @@ export function PlaylistPage({ id }: { id: string }) {
       />
       <PlaylistDialog playlist={l} open={editing} onOpenChange={setEditing} />
     </ItemPage>
+  )
+}
+
+/** As cápsulas da paginazinha de música, álbum e playlist: os gêneros (na cor de cada um) e os climas. */
+function MusicCaps({ genres, moods }: { genres: { id: string; name: string; color?: string | null }[]; moods: string[] }) {
+  if (!genres.length && !moods.length) return null
+  return (
+    <>
+      {genres.slice(0, 2).map((g, i) => (
+        <span key={g.id} className={i === 0 ? 'ph-cap is-main' : 'ph-cap'} style={g.color ? ({ '--chip-bg': g.color } as React.CSSProperties) : undefined}>
+          {g.name}
+        </span>
+      ))}
+      {moods.slice(0, 3).map((m) => (
+        <span key={m} className="ph-cap">
+          {m}
+        </span>
+      ))}
+    </>
   )
 }

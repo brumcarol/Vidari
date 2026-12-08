@@ -12,6 +12,7 @@ import { usePlaceCats } from './usePlaceCats'
 import { DuoIcon } from '@/design-system/icons/Icon'
 import { todayISO } from '@/lib/format'
 import { PageHeader } from '../common/PageHeader'
+import { HubPanel, PanelBars, PanelEmpty, PanelRow } from '../common/HubPanel'
 import { SubpageHub } from '../common/SubpageHub'
 import { StatStrip } from '../common/StatStrip'
 import { ForeignView } from '../catalog/ForeignView'
@@ -101,6 +102,12 @@ export function ExplorePage() {
   const openItem = useOpenItem()
   const actions = { onOpen: (r: Row) => openItem('lugar', r.p.id), onSchedule: (r: Row) => setVisitId(r.p.id), onVisited: markVisited, onReview: (r: Row) => review(r.p), reviewStatus: (p: Place) => reviewOf(p)?.status ?? null }
 
+  const next = rows.filter((r) => r.s.visit && r.s.status !== 'visitado').sort((a, b) => a.s.visit!.date.localeCompare(b.s.visit!.date)).slice(0, 8)
+  const visited = rows.filter((r) => r.p.status === 'visitado').sort((a, b) => (b.p.visitedOn ?? '').localeCompare(a.p.visitedOn ?? '')).slice(0, 8)
+  const toReview = rows.filter((r) => r.p.status === 'visitado' && reviewOf(r.p)?.status !== 'feita').slice(0, 8)
+  const byCity = [...rows.filter((r) => r.s.status === 'quero').reduce((m, r) => m.set(r.p.city?.trim() || 'Sem cidade', (m.get(r.p.city?.trim() || 'Sem cidade') ?? 0) + 1), new Map<string, number>())].sort((a, b) => b[1] - a[1])
+  const catCounts = cats.map((c) => ({ ...c, n: places.filter((p) => placeCatOf(cats, p.kind)?.id === c.id).length }))
+
   const STATS: { key: Show; n: number; label: string }[] = [
     { key: 'quero', n: counts.quero, label: 'Quero conhecer' },
     { key: 'planejado', n: counts.planejado, label: counts.planejado === 1 ? 'Planejado' : 'Planejados' },
@@ -114,6 +121,63 @@ export function ExplorePage() {
       <div className="mx-auto flex max-w-[1240px] flex-col gap-5 px-4 pb-48 pt-6 tablet:px-8 tablet:pb-36">
         <SubpageHub parent="explorar" label="Partes de Explorar" info={{ 'explorar-avaliacoes': `${reviewsToWrite} para escrever · ${reviewsDone} ${reviewsDone === 1 ? 'escrita' : 'escritas'}` }} />
         <StatStrip label="Contadores" buttons items={STATS.map((st) => ({ key: st.key, label: st.label, value: st.n, pct: counts.todos ? (st.n / counts.todos) * 100 : 0, pressed: show === st.key, onClick: () => setShow(st.key) }))} />
+
+        <HubPanel
+          pageKey="explorar"
+          pageLabel="Explorar"
+          blocks={[
+            {
+              id: 'proximas',
+              title: 'Próximas visitas',
+              size: 'm',
+              body: next.length ? (
+                next.map((r) => <PanelRow key={r.p.id} media={<PlaceThumb p={r.p} />} title={r.p.name} sub={[visitLabel(r.s.visit!), r.p.city].filter(Boolean).join(' · ')} onOpen={() => openItem('lugar', r.p.id)} end={r.s.overdue ? <Button size="sm" variant="secondary" onClick={() => markVisited(r)}>Fui!</Button> : undefined} />)
+              ) : (
+                <PanelEmpty>Nenhuma visita marcada. Agende pelo lugar e ela aparece aqui (e no Calendário).</PanelEmpty>
+              ),
+            },
+            {
+              id: 'visitados',
+              title: 'Últimos visitados',
+              size: 'm',
+              body: visited.length ? (
+                visited.map((r) => <PanelRow key={r.p.id} media={<PlaceThumb p={r.p} />} title={r.p.name} sub={[r.p.visitedOn ? shortDate(r.p.visitedOn) : null, r.p.city].filter(Boolean).join(' · ')} onOpen={() => openItem('lugar', r.p.id)} end={r.p.rating ? <span className="text-xs text-brand" aria-label={`nota ${r.p.rating}`}>{stars(r.p.rating)}</span> : undefined} />)
+              ) : (
+                <PanelEmpty>Quando você for a um lugar, ele aparece aqui com a nota.</PanelEmpty>
+              ),
+            },
+            {
+              id: 'quero',
+              title: 'Quero conhecer',
+              size: 'p',
+              body: byCity.length ? (
+                <PanelBars label="Quero conhecer, por cidade" rows={byCity.map(([city, n]) => ({ key: city, label: city, n, max: byCity[0]![1] }))} />
+              ) : (
+                <PanelEmpty>Os lugares que você quer conhecer aparecem aqui, por cidade.</PanelEmpty>
+              ),
+            },
+            {
+              id: 'avaliar',
+              title: 'Para avaliar',
+              size: 'p',
+              body: toReview.length ? (
+                toReview.map((r) => <PanelRow key={r.p.id} title={r.p.name} sub={reviewOf(r.p)?.status === 'rascunho' ? 'rascunho' : 'para escrever'} onOpen={() => openItem('lugar', r.p.id)} end={<Button size="sm" variant="secondary" onClick={() => review(r.p)}>Avaliar</Button>} />)
+              ) : (
+                <PanelEmpty>Nenhum lugar esperando avaliação.</PanelEmpty>
+              ),
+            },
+            {
+              id: 'categorias',
+              title: 'Categorias',
+              size: 'p',
+              body: catCounts.some((c) => c.n) ? (
+                <PanelBars label="Lugares por categoria" rows={catCounts.filter((c) => c.n).sort((x, y) => y.n - x.n).map((c) => ({ key: c.id, label: c.name, n: c.n, max: Math.max(...catCounts.map((x) => x.n)), color: c.color }))} />
+              ) : (
+                <PanelEmpty>Quantos lugares você tem em cada categoria aparecem aqui.</PanelEmpty>
+              ),
+            },
+          ]}
+        />
 
         <div className="page-toolbar">
           <ViewTabs label="Visualização dos lugares" options={OPTIONS} enabled={views.enabled} value={view} onChange={setPicked} />
@@ -412,6 +476,15 @@ export function PlaceKindTag({ kind }: { kind: string }) {
     <span className="cat-tag" style={{ '--c': c?.color ?? 'var(--v-no-pillar)' } as React.CSSProperties}>
       {c && <DuoIcon name={c.icon} color="#fff" size="sm" />}
       {kind}
+    </span>
+  )
+}
+
+/** A fotinho do lugar (ou o alfinete, sem foto). */
+function PlaceThumb({ p }: { p: Place }) {
+  return (
+    <span className="panel-thumb" aria-hidden>
+      <Photo src={p.photo ?? p.photos[0]} alt="" fallback={<MapPin className="h-4 w-4" />} />
     </span>
   )
 }

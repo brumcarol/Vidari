@@ -85,3 +85,37 @@ export function resolveMixes(p: MixPrefs) {
   return { ready, own, hiddenReady, trash: p.trash ?? [] }
 }
 export type ShownMix = ReturnType<typeof resolveMixes>['ready'][number]
+
+/** “Por clima” (item 13, 08/12): para que serve cada ambiente. */
+export const MIX_MOODS = [
+  { key: 'dormir', label: 'Dormir' },
+  { key: 'estudar', label: 'Estudar e ler' },
+  { key: 'relaxar', label: 'Relaxar e meditar' },
+  { key: 'ritual', label: 'Ritual' },
+  { key: 'casa', label: 'Cozinhar e casa' },
+  { key: 'cidade', label: 'Cidade e viagem' },
+  { key: 'animado', label: 'Animado' },
+] as const
+export type MixMood = (typeof MIX_MOODS)[number]['key']
+
+const READY_MOOD: Record<string, MixMood> = {
+  gatinho: 'dormir', 'fundo-mar': 'dormir', cabana: 'dormir', 'carro-chuva': 'dormir',
+  estudo: 'estudar', 'ler-noite': 'estudar', 'escola-aula': 'estudar',
+  meditar: 'relaxar', templo: 'relaxar', 'banho-som': 'relaxar', 'floresta-encantada': 'relaxar', cachoeira: 'relaxar', 'praia-manha': 'relaxar', 'praia-tropical': 'relaxar', verao: 'relaxar', fazenda: 'relaxar', acampamento: 'relaxar', caverna: 'relaxar',
+  bruxas: 'ritual', pombagira: 'ritual', 'ritual-noite': 'ritual', 'gira-umbanda': 'ritual', 'pombagira-noite': 'ritual', caldeirao: 'ritual', samhain: 'ritual', 'cabana-bruxa': 'ritual', 'lua-cheia': 'ritual', 'floresta-mistica': 'ritual',
+  'cozinha-casa': 'casa', restaurante: 'casa', cantina: 'casa', feira: 'casa',
+  'cidade-noite': 'cidade', 'cidade-chuva': 'cidade', aeroporto: 'cidade', trem: 'cidade',
+  maracatu: 'animado', 'roda-capoeira': 'animado', recreio: 'animado',
+}
+
+/** O clima de um ambiente: o dos prontos é fixo; o dos dela vem do nome e dos sons. */
+export function mixMood(m: Pick<Mix, 'id' | 'name' | 'sounds'>): MixMood {
+  if (READY_MOOD[m.id]) return READY_MOOD[m.id]!
+  const text = `${m.name} ${Object.keys(m.sounds).join(' ')}`.toLowerCase()
+  if (/dorm|sono|ninar|noite calma|marrom|rosa/.test(text)) return 'dormir'
+  if (/estud|ler|leitura|biblioteca|teclado|aula|escrita|foco/.test(text)) return 'estudar'
+  if (/ritual|bruxa|pombagira|gira|caldeir|feiti|atabaque|vela|lua/.test(text)) return 'ritual'
+  if (/cozinh|restaurante|cantina|jantar|caf[eé]|feira/.test(text)) return 'casa'
+  if (/cidade|trem|carro|aeroporto|viagem|rua/.test(text)) return 'cidade'
+  return 'relaxar'
+}

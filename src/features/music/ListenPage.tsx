@@ -1,8 +1,13 @@
 import { Disc3, ListMusic, Music } from 'lucide-react'
+import { Link } from '@tanstack/react-router'
 import { pageByKey } from '@/config/navigation'
+import { hourInBrasilia } from '@/lib/format'
 import { cn } from '@/lib/cn'
 import { PageHeader } from '../common/PageHeader'
+import { HubPanel, PanelEmpty } from '../common/HubPanel'
 import { SubpageHub } from '../common/SubpageHub'
+import { MIX_MOODS, mixMood, type MixMood } from './mixes'
+import { IntentView } from './SoundViews'
 import { useSoundCounts } from './SoundsPage'
 import { useMusic, type PlayRef } from './store'
 import { useAlbums, useMixes, useMusicLinks, useTracks } from './useMusicData'
@@ -20,6 +25,8 @@ export function ListenPage() {
   const favMixes = mixes.filter((m) => m.favorite)
   const favLinks = links.filter((l) => l.favorite)
   const favTracks = tracks.filter((t) => t.favorite).slice(0, 8)
+  const moment = momentMood(hourInBrasilia())
+  const forNow = [...mixes.filter((m) => mixMood(m) === moment.mood)].sort((a, b) => Number(!!b.favorite) - Number(!!a.favorite)).slice(0, 4)
   const recentItems = recent
     .map((r) => {
       const [kind, id] = r.split(':')
@@ -52,36 +59,96 @@ export function ListenPage() {
               ],
             }}
           />
-          <section className="card flex flex-col gap-2" aria-label="Tocados há pouco">
-            <span className="lab">Tocados há pouco</span>
-            {recentItems.length === 0 ? (
-              <p className="m-0 text-sm text-muted">O que você tocar (ambientes, músicas, álbuns e playlists) aparece aqui para tocar de novo com um toque.</p>
-            ) : (
-              <ul className="listen-tiles" aria-label="Tocados há pouco">
-                {recentItems.map((r) => (
-                  <Tile key={r.key} glyph={r.glyph} label={r.label} sub={r.sub} on={r.on} onClick={r.act} />
-                ))}
-              </ul>
-            )}
-          </section>
-          <section className="card flex flex-col gap-2" aria-label="Favoritos">
-            <span className="lab">Favoritos</span>
-            {favMixes.length + favLinks.length + favTracks.length === 0 ? (
-              <p className="m-0 text-sm text-muted">Marque ★ nos ambientes, playlists e músicas que você mais ama para eles ficarem aqui.</p>
-            ) : (
-              <ul className="listen-tiles" aria-label="Favoritos">
-                {favMixes.map((m) => (
-                  <Tile key={m.id} glyph={m.glyph ?? '★'} label={m.name} sub="Ambiente" on={mixId === m.id} onClick={() => playMix(m)} />
-                ))}
-                {favLinks.map((l) => (
-                  <Tile key={l.id} glyph={<ListMusic />} label={l.name} sub="Playlist" on={playing === `link:${l.id}`} onClick={() => play(`link:${l.id}`)} disabled={!l.url} />
-                ))}
-                {favTracks.map((t) => (
-                  <Tile key={t.id} glyph={<Music />} label={t.title} sub="Música" on={playing === `track:${t.id}`} onClick={() => play(`track:${t.id}`)} disabled={!t.url} />
-                ))}
-              </ul>
-            )}
-          </section>
+          <HubPanel
+            pageKey="ouvir"
+            pageLabel="Ouvir"
+            blocks={[
+              {
+                id: 'denovo',
+                title: 'Tocar de novo',
+                label: 'Tocados há pouco',
+                size: 'm',
+                body:
+                  recentItems.length === 0 ? (
+                    <PanelEmpty>O que você tocar (ambientes, músicas, álbuns e playlists) aparece aqui para tocar de novo com um toque.</PanelEmpty>
+                  ) : (
+                    <ul className="listen-tiles" aria-label="Tocados há pouco">
+                      {recentItems.map((r) => (
+                        <Tile key={r.key} glyph={r.glyph} label={r.label} sub={r.sub} on={r.on} onClick={r.act} />
+                      ))}
+                    </ul>
+                  ),
+              },
+              {
+                id: 'favoritos',
+                title: 'Favoritos',
+                size: 'm',
+                body:
+                  favMixes.length + favLinks.length + favTracks.length === 0 ? (
+                    <PanelEmpty>Marque ★ nos ambientes, playlists e músicas que você mais ama para eles ficarem aqui.</PanelEmpty>
+                  ) : (
+                    <ul className="listen-tiles" aria-label="Favoritos">
+                      {favMixes.map((m) => (
+                        <Tile key={m.id} glyph={m.glyph ?? '★'} label={m.name} sub="Ambiente" on={mixId === m.id} onClick={() => playMix(m)} />
+                      ))}
+                      {favLinks.map((l) => (
+                        <Tile key={l.id} glyph={<ListMusic />} label={l.name} sub="Playlist" on={playing === `link:${l.id}`} onClick={() => play(`link:${l.id}`)} disabled={!l.url} />
+                      ))}
+                      {favTracks.map((t) => (
+                        <Tile key={t.id} glyph={<Music />} label={t.title} sub="Música" on={playing === `track:${t.id}`} onClick={() => play(`track:${t.id}`)} disabled={!t.url} />
+                      ))}
+                    </ul>
+                  ),
+              },
+              {
+                id: 'momento',
+                title: 'Ambiente do momento',
+                size: 'm',
+                body: (
+                  <>
+                    <span className="text-xs text-muted">
+                      {moment.when}: {MIX_MOODS.find((x) => x.key === moment.mood)!.label.toLowerCase()}
+                    </span>
+                    <ul className="listen-tiles is-one" aria-label="Ambientes para agora">
+                      {forNow.map((m) => (
+                        <Tile key={m.id} glyph={m.glyph ?? '★'} label={m.name} sub="Ambiente" on={mixId === m.id} onClick={() => playMix(m)} />
+                      ))}
+                    </ul>
+                  </>
+                ),
+              },
+              {
+                id: 'playlists',
+                title: 'Playlists',
+                size: 'm',
+                action: (
+                  <Link to="/ouvir/musica" search={{ aba: 'playlists' }} className="text-brand">
+                    todas ›
+                  </Link>
+                ),
+                body: links.length ? (
+                  <ul className="listen-tiles is-one" aria-label="Playlists">
+                    {links.slice(0, 12).map((l) => (
+                      <Tile key={l.id} glyph={<ListMusic />} label={l.name} sub={l.favorite ? 'Playlist ★' : 'Playlist'} on={playing === `link:${l.id}`} onClick={() => play(`link:${l.id}`)} disabled={!l.url} />
+                    ))}
+                  </ul>
+                ) : (
+                  <PanelEmpty>Guarde suas playlists em Música › Playlists para tocar daqui.</PanelEmpty>
+                ),
+              },
+              {
+                id: 'frequencias',
+                title: 'Frequências por intenção',
+                size: 'g',
+                action: (
+                  <Link to="/ouvir/sons" search={{ aba: 'frequencias' }} className="text-brand">
+                    abrir ›
+                  </Link>
+                ),
+                body: <IntentView />,
+              },
+            ]}
+          />
         </div>
       </div>
     </>
@@ -103,4 +170,13 @@ function Tile({ glyph, label, sub, on, onClick, disabled }: { glyph: React.React
       </button>
     </li>
   )
+}
+
+/** O clima que combina com a hora: madrugada e noite dormir, manhã e tarde estudar, almoço cozinhar, começo da noite relaxar. */
+export function momentMood(h: number): { mood: MixMood; when: string } {
+  if (h >= 22 || h < 5) return { mood: 'dormir', when: 'Hora de dormir' }
+  if (h < 12) return { mood: 'estudar', when: 'Manhã' }
+  if (h < 14) return { mood: 'casa', when: 'Hora do almoço' }
+  if (h < 18) return { mood: 'estudar', when: 'Tarde' }
+  return { mood: 'relaxar', when: 'Noite' }
 }

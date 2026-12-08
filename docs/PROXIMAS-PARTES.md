@@ -283,9 +283,11 @@ Correções diretas (sem prévia) — feitas ✔ (ver CHANGELOG):
 10. Álbuns: poder adicionar as músicas; botão de avaliação no álbum.
 11. Botão do dado nas páginas que podem ter e não têm.
 Precisam de prévia:
-12. Paginazinhas estranhas e desproporcionais (a dos filmes principalmente).
-13. Sons, Ambientes e Frequências: visualização melhor e várias visualizações, como as outras páginas.
-14. Páginas que têm subpáginas: reformular a página principal (mais informação e conteúdo, bonita, editável, personalizável e completa).
+12. ✔ Paginazinhas estranhas e desproporcionais (a dos filmes principalmente).
+13. ✔ Sons, Ambientes e Frequências: visualização melhor e várias visualizações, como as outras páginas.
+14. ✔ Páginas que têm subpáginas: reformular a página principal (mais informação e conteúdo, bonita, editável, personalizável e completa).
+- Prévia de 12, 13 e 14 aprovada em 08/12 (https://claude.ai/artifact/5dpXsyczP2kA3dqtxNV7J2): “1 sim, 2 sim, 3 sim, 4 sim”; ela lembrou que o botão das visualizações é a régua deslizante. Ver CHANGELOG e D102.
+- Item 4 da prévia (Sorteio também no Explorar e na Música): esperando ela rodar a migração 0016 no Supabase.
 Pedido seguinte (08/12):
 15. ✔ A visão Lista (as linhas coloridas) e a Lista Notion não estão iguais em todas as páginas: padronizar (prévia aprovada).
 16. ✔ Cores das coisas que ficavam iguais ao fundo nas visualizações.

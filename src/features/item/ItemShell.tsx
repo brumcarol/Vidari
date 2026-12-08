@@ -25,8 +25,46 @@ export function useGoBack(fallback: () => void) {
   return () => (router.history.canGoBack() ? router.history.back() : fallback())
 }
 
-export function ItemHero({ back, kind, title, subtitle, facts, media, actions, children }: { back: { label: string; onClick: () => void }; kind: ReactNode; title: string; subtitle?: ReactNode; facts?: { k: string; v: ReactNode }[]; media?: ReactNode; actions?: ReactNode; children?: ReactNode }) {
+/**
+ * O que a paginazinha padrão mostra (item 12, aprovado em 08/12): cápsulas que se editam com um toque,
+ * detalhes em duas colunas, a sinopse em 3 linhas e algo a mais (ex.: a barrinha de progresso).
+ */
+export type PeekInfo = { caps?: ReactNode; facts?: { k: string; v: ReactNode }[]; text?: string | null; extra?: ReactNode }
+
+export function ItemHero({ back, kind, title, subtitle, facts, media, actions, children, peekInfo }: { back: { label: string; onClick: () => void }; kind: ReactNode; title: string; subtitle?: ReactNode; facts?: { k: string; v: ReactNode }[]; media?: ReactNode; actions?: ReactNode; children?: ReactNode; peekInfo?: PeekInfo }) {
   const peek = useInPeek()
+  if (peek && peekInfo) {
+    const rows = (peekInfo.facts ?? []).filter((r) => r.v !== null && r.v !== undefined && r.v !== false && r.v !== '')
+    return (
+      <header className="item-hero ph">
+        <div className="ph-head">
+          {media && <div className="ph-media">{media}</div>}
+          <div className="ph-text">
+            <span className="ih-kind">{kind}</span>
+            <h1 className="item-hero-title">{title}</h1>
+            {subtitle && <p className="item-sub">{subtitle}</p>}
+            {peekInfo.caps && <div className="ph-caps">{peekInfo.caps}</div>}
+          </div>
+        </div>
+        <div className="ph-body">
+          {actions && <div className="item-acts">{actions}</div>}
+          {peekInfo.extra}
+          {rows.length > 0 && (
+            <dl className="ph-facts">
+              {rows.map((f) => (
+                <div key={f.k}>
+                  <dt>{f.k}</dt>
+                  <dd>{f.v}</dd>
+                </div>
+              ))}
+            </dl>
+          )}
+          {peekInfo.text && <p className="ph-syn">{peekInfo.text}</p>}
+        </div>
+        {children}
+      </header>
+    )
+  }
   return (
     <header className={cn('item-hero', media && 'has-media')}>
       {!peek && (

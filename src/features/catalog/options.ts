@@ -38,6 +38,12 @@ import {
   Rows3,
   ChartPie,
   ClipboardPen,
+  SlidersVertical,
+  LibraryBig,
+  Disc3,
+  CloudSun,
+  Ruler,
+  Sparkles,
 } from 'lucide-react'
 import type { ViewTypeId } from '@/views/types'
 import type { ViewOption } from '../common/PageViews'
@@ -89,6 +95,12 @@ export const CATALOG: Record<ViewTypeId, Omit<ViewOption, 'id'>> = {
   form: { label: 'Formulário', icon: ClipboardPen, hint: 'criar uma coisa nova' },
   byyear: { label: 'Por ano', icon: CalendarFold, hint: 'os lidos de cada ano' },
   photos: { label: 'Galeria de fotos', icon: Images },
+  mixer: { label: 'Mesa de som', icon: SlidersVertical, hint: 'botões redondos com o volume' },
+  shelves: { label: 'Prateleiras', icon: LibraryBig, hint: 'um grupo por linha, deslizando' },
+  mixcovers: { label: 'Capas', icon: Disc3, hint: 'cada ambiente com os sons dele' },
+  bymood: { label: 'Por clima', icon: CloudSun, hint: 'dormir, estudar, ritual…' },
+  ruler: { label: 'Régua', icon: Ruler, hint: 'do grave ao agudo' },
+  byintent: { label: 'Por intenção', icon: Sparkles, hint: 'dormir, foco, calma, amor…' },
   diary: { label: 'Diário' },
   dashboard: { label: 'Painel' },
   history: { label: 'Histórico' },

@@ -129,11 +129,13 @@ test('Música: ambientes, volume de cada som, timer, salvar ambiente e frequênc
   // o endereço antigo leva para Ouvir › Sons
   await page.goto('/musica?aba=sons')
   await expect(page).toHaveURL(/\/ouvir\/sons/)
+  await page.getByRole('tab', { name: 'Cartões', exact: true }).click()
   // os chips mostram um grupo de sons só
   await page.getByRole('main').getByRole('group', { name: 'Grupo de sons' }).getByRole('button', { name: 'Pombagira' }).click()
   await expect(page.getByRole('list', { name: 'Sons: Pombagira' })).toContainText('Pulseiras balançando')
   await expect(page.getByRole('list', { name: 'Sons: Chuva e água' })).toHaveCount(0)
   await page.getByRole('tablist', { name: 'Partes de Sons' }).getByRole('tab', { name: /^Ambientes/ }).click()
+  await page.getByRole('tab', { name: 'Cartões', exact: true }).click()
   const aside = page.getByRole('region', { name: 'Música e sons de ambiente' })
   const mixes = page.getByRole('list', { name: 'Lista de ambientes' })
   await mixes.getByRole('listitem').filter({ hasText: 'Lua cheia' }).getByRole('button', { name: 'Tocar' }).click()
@@ -160,6 +162,7 @@ test('Música: ambientes, volume de cada som, timer, salvar ambiente e frequênc
 
   // frequências: não tem "criar" (só ambientes); dá para tocar e trocar o texto de uma pronta
   await page.getByRole('tablist', { name: 'Partes de Sons' }).getByRole('tab', { name: /^Frequências/ }).click()
+  await page.getByRole('tab', { name: 'Cartões', exact: true }).click()
   await expect(page.getByRole('button', { name: 'Frequência sua' })).toHaveCount(0)
   const grid = page.getByRole('list', { name: 'Frequências' })
   await page.getByRole('group', { name: 'Para quê' }).getByRole('button', { name: 'Todas' }).click()
@@ -181,6 +184,7 @@ test('Música: ambientes, volume de cada som, timer, salvar ambiente e frequênc
 
 test('Ouvir: editar, favoritar, excluir e trazer de volta um ambiente; atalhos e tocados há pouco', async ({ page }) => {
   await page.goto('/ouvir/sons?aba=ambientes')
+  await page.getByRole('tab', { name: 'Cartões', exact: true }).click()
   const mixes = page.getByRole('list', { name: 'Lista de ambientes' })
   // editar um pronto: tira um som e muda o nome
   await page.getByRole('button', { name: 'Editar Estudo' }).click()

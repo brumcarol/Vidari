@@ -15,6 +15,8 @@ import { EntryDialog, type Entry, type EntryField } from '../watch/EntryDialog'
 import { Poster, StarInput, Stars } from '../watch/parts'
 import { ItemBody, ItemHero, ItemPage, ItemTabs, Panel, Props, SumCard } from '../item/ItemShell'
 import { FavStar } from '../common/FavStar'
+import { BookStatusChip } from '../catalog/StatusChips'
+import { useInPeek } from '../item/peek'
 import { LinksPanel } from '../links/LinksPanel'
 import { LogPanel } from '../item/LogPanel'
 import { ReviewView } from '../watch/ReviewView'
@@ -29,6 +31,7 @@ export function BookPage({ book, onBack }: { book: Book; onBack: () => void }) {
   const genres = useCollection('genres').data ?? []
   const reviews = useCollection('reviews').data ?? []
   const update = useUpdate('books')
+  const inPeek = useInPeek()
   const [tab, setTab] = useState<Tab>('resumo')
   const readLog = book.readLog ?? []
   const [editing, setEditing] = useState(false)
@@ -68,6 +71,30 @@ export function BookPage({ book, onBack }: { book: Book; onBack: () => void }) {
           </>
         }
         media={<Poster src={book.cover} title={book.title} className="poster-lg book-cover" />}
+        peekInfo={{
+          caps: (
+            <>
+              <BookStatusChip book={book} className="ph-cap is-main" />
+              {book.rating ? (
+                <span className="ph-cap">
+                  <Stars value={book.rating} />
+                </span>
+              ) : null}
+              {book.bookFormat && <span className="ph-cap">{BOOK_MEDIA_LABELS[book.bookFormat]}</span>}
+            </>
+          ),
+          extra: book.status !== 'lido' ? <Progress book={book} pct={pct} onPage={(p) => patch(logPage(book, p, today, newId().slice(0, 8)))} /> : null,
+          facts: [
+            { k: 'Páginas', v: book.pages ? String(book.pages) : null },
+            { k: 'Comecei', v: book.startedOn ? dayMonth(book.startedOn) : null },
+            { k: 'Terminei', v: book.finishedOn ? dayMonth(book.finishedOn) : null },
+            { k: 'Ritmo', v: perDay && book.status === 'lendo' ? `${perDay} páginas por dia` : null },
+            { k: 'Série', v: book.seriesName ? `${book.seriesName}${book.seriesOrder ? ` (${book.seriesOrder}º)` : ''}` : null },
+            { k: 'Editora', v: book.publisher },
+            { k: 'Emprestado', v: book.lentTo ? `para ${book.lentTo}` : null },
+          ],
+          text: book.synopsis,
+        }}
         facts={[
           { k: 'Status', v: BOOK_STATUS_LABELS[book.status] },
           ...(book.pages ? [{ k: 'Páginas', v: book.status === 'lendo' && book.currentPage ? `${book.currentPage} de ${book.pages} (${pct}%)` : String(book.pages) }] : []),
@@ -83,7 +110,7 @@ export function BookPage({ book, onBack }: { book: Book; onBack: () => void }) {
         }
       />
 
-      {book.status !== 'lido' && (
+      {book.status !== 'lido' && !inPeek && (
         <div className="item-panel">
           <Progress book={book} pct={pct} onPage={(p) => patch(logPage(book, p, today, newId().slice(0, 8)))} />
         </div>

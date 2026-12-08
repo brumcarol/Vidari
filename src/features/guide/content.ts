@@ -22,12 +22,23 @@ export const GENERAL_TOPICS: GuideTopic[] = [
     ],
   },
   {
+    id: 'paineis',
+    title: 'Páginas principais em painel',
+    body: [
+      'Assistir, Biblioteca, Ouvir, Casa (no Resumo), Explorar e Espiritualidade são um painel: os cartões das subpáginas ficam em cima e, embaixo, blocos com o que importa (o que você está vendo ou lendo, o seu ano, os últimos, os favoritos, o que falta avaliar, as próximas visitas, a Lua de hoje…). Os blocos têm a mesma altura; o que passar rola por dentro, e o título fica parado.',
+      '“Personalizar” (do lado direito, em cima dos blocos) mostra todos os blocos da página: a caixinha liga ou desliga, as setinhas ↑ ↓ mudam a ordem, “Tamanho” escolhe Pequeno, Médio ou Largura toda e “Cor” pinta o bloco. “Voltar ao padrão” desfaz tudo. Cada página guarda o seu jeito.',
+      'Alguns blocos começam desligados para não repetir o que já está na página (na Biblioteca, “O seu ano”, porque a Meta já mostra os números; na Casa, a Wishlist da casa, porque a tabela dela fica embaixo). Ligue em Personalizar se quiser.',
+      'Biblioteca › Meta do ano: escreva quantos livros quer ler e toque em “Pôr meta”; a barrinha anda sozinha quando você marca um livro como lido. Assistir › Para hoje: uma ideia da sua lista Quero ver, que muda todo dia; “Sortear” abre o Sorteio. Ouvir › Ambiente do momento: ambientes para a hora do dia (de noite, dormir; de manhã e de tarde, estudar; no almoço, cozinhar; no começo da noite, relaxar).',
+    ],
+  },
+  {
     id: 'paginas-itens',
     title: 'Página completa de cada coisa',
     body: [
       'Tocar no nome de uma atividade, tarefa, hábito, compromisso, tarefa da casa, meta, projeto, música, álbum, playlist, lugar, item da Wishlist, inspiração, filme, série, livro ou hobby abre a paginazinha dela, por cima da página em que você está (no celular, sobe de baixo como uma gaveta). Ela mostra o nome, os detalhes e as ações (marcar feito, Editar…). Na paginazinha, as informações aparecem como pílulas coloridas (data, repetição, pilar, prioridade…), e uma tarefa que não repete tem o botão “Adiar 1 dia”. Se a coisa tem etapas, elas aparecem logo em cima (na paginazinha e na página grande), com a caixinha para marcar e a barrinha do quanto falta: os passos da atividade da rotina, o passo a passo da tarefa da casa (fora da rotina, as caixinhas ficam até você tocar em “Recomeçar”) e, numa pendência que é etapa de um projeto, as etapas do projeto. O X ou tocar fora fecha e você continua onde estava. “Abrir página ›” leva para a página completa, que tem as abas, o histórico e endereço próprio; “← Voltar” (no canto de cima) leva de volta.',
       'Em cima, uma faixa na cor da coisa (do pilar, do cômodo ou do gênero) com o nome grande, os fatos principais (quando, repetição, sequência, prazo…) e os botões: Editar, Excluir e o que fizer sentido (Ver o dia, Pôr na rotina, Tocar, Fui!, Avaliar…).',
       'Embaixo ficam as abas (Resumo, Histórico, Notas e as próprias de cada coisa) e, do lado (no celular, embaixo), os Detalhes. As bolinhas dos “Últimos 30 dias” ficam cheias nos dias feitos, claras nos dias sem fazer e apagadas nos dias que não eram dela (e antes de ela existir).',
+      'Paginazinha de filme, série, livro, hobby, música, álbum, playlist, lugar e desejo: a capa pequena ao lado do nome, as cápsulas embaixo (status, nota, plataforma…; toque numa para trocar), os detalhes em duas colunas e a sinopse ou as notas. Na série dá para marcar o próximo episódio ali mesmo; no livro, anotar a página.',
       'Editar abre a mesma janela de sempre. Em coisas que se repetem, Editar e Excluir perguntam “só este dia ou todos?”.',
       'Filmes, séries, livros e hobbies continuam com as abas que já tinham (review, temporadas, diário, citações, fotos…), agora com a faixa colorida e a coluna de detalhes. No hobby, as partes viraram abas: Diário, Fotos, Materiais e wishlist, Aprender.',
       'Álbum: a avaliação fica só dentro dele, na aba Avaliação (nota, uma frase, perguntas, como se sentiu e “me lembra”). Música e playlist não têm avaliação; a música tem a aba “Letra ou nota”.',
@@ -363,6 +374,7 @@ export const GENERAL_TOPICS: GuideTopic[] = [
       'Cada ambiente tem ★ (favoritar), Tocar, Editar e Excluir. Editar muda o nome, o símbolo, cada som (volume e intensidade), as frequências e a nota; nos prontos, “Voltar ao original” desfaz. “+ Ambiente” cria um do zero. Excluir pede confirmação: os seus vão para “Ambientes tirados” e os prontos ficam escondidos; lá, “Trazer de volta” desfaz e “Apagar de vez” apaga os seus.',
       'Tocando agora: cada som com as 3 intensidades, o volume só dele e o X; as frequências com o volume delas; o volume geral; o timer (15, 30, 60 minutos ou os minutos que você escrever) desliga tudo sozinho; “Salvar ambiente” guarda a mistura do jeito que está, com um nome; “Parar tudo” desliga tudo.',
       'Frequências: 35 prontas (ondas binaurais para dormir, meditar, relaxar e focar; as de solfeggio; 432 Hz; os planetas, como Lua, Vênus e Júpiter; e outras para coisas específicas, como ansiedade, proteção e prosperidade), em grupos. As marcadas “fone” só funcionam com fone. O “para quê” vem da tradição de uso, não é comprovado: “Editar” troca o texto. Comece com o volume baixo.',
+      'Visualizações de Sons (na régua deslizante, e o olho escolhe quais aparecem): Sons em Mesa de som (botões redondos por grupo, com o volume embaixo quando ligado), Prateleiras ou Cartões. Ambientes em Capas (▶ toca, ★ favorita, o lápis abre Editar e Excluir), Por clima ou Cartões. Frequências em Régua (as ondas e os tons na escala certa; toque num ponto para ver para que serve, tocar ou editar), Por intenção ou Cartões.',
       'Cada som baixa só na primeira vez que você liga; depois fica guardado no aparelho. As frequências são geradas pelo próprio app, sem internet. Os endereços antigos (/musica) continuam funcionando e levam para Ouvir.',
     ],
   },

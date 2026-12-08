@@ -542,3 +542,15 @@ Prévia aprovada: https://claude.ai/artifact/AFiKys3f7mXatiYcrmUHpQ (com os ajus
 - Lista Notion igual ao Notion de verdade: linhas brancas lisas, nome em preto, propriedades em etiquetas clarinhas sem borda, status/pilar/prioridade em tons claros da cor, lápis só ao passar o mouse.
 - Menus das cápsulas sem o nome repetido (“Assistindo Assistindo”).
 - Casa › Resumo: Hoje, Esta semana e Este mês com a mesma altura; o que passar rola por dentro, como na página principal.
+
+## Paginazinha, Sons e páginas principais em painel (08/12) ✔
+Prévia aprovada (https://claude.ai/artifact/5dpXsyczP2kA3dqtxNV7J2).
+- Paginazinha padrão (filme, série, livro, hobby, música, álbum, playlist, lugar e desejo): capa pequena ao lado do nome, cápsulas embaixo (status, nota, plataforma, formato…) que se editam com um toque, os detalhes em duas colunas e a sinopse/notas. Na série, a barrinha dos episódios com “Vi o T1 E3 ✓”; no livro, a página em que você está.
+- Sons: Mesa de som (botões redondos por grupo, com o volume), Prateleiras e Cartões. Ambientes: Capas (com ▶, ★ e o lápis com Editar e Excluir), Por clima (Dormir, Estudar e ler, Relaxar e meditar, Ritual, Cozinhar e casa, Cidade e viagem, Animado) e Cartões. Frequências: Régua (ondas e tons na escala certa, toque num ponto para ver e tocar), Por intenção e Cartões. Todas com a régua deslizante e o olho, como as outras páginas.
+- Assistir, Biblioteca, Ouvir, Casa, Explorar e Espiritualidade viraram um painel: os cartões das subpáginas em cima e blocos embaixo, todos da mesma altura e com rolagem por dentro. “Personalizar” escolhe quais blocos aparecem, a ordem (setinhas), o tamanho (Pequeno, Médio, Largura toda) e a cor; “Voltar ao padrão” desfaz.
+  - Assistir: Continuar assistindo, O seu ano (com os meses), Gêneros mais vistos, Para hoje (uma ideia da lista Quero ver, que muda todo dia, e o Sortear), Avaliações esperando, Últimos que vi, Favoritos.
+  - Biblioteca: Lendo agora, Meta do ano (você escolhe o número), Estante (as lombadas dos últimos lidos), Últimos lidos, Citações guardadas, Para avaliar. “O seu ano” ficou escondido (ligue em Personalizar).
+  - Ouvir: Tocar de novo, Favoritos, Ambiente do momento (pela hora), Playlists, Frequências por intenção.
+  - Casa (no Resumo): Hoje, Esta semana, Este mês, Cômodos (a barrinha da semana), Próximas tarefas grandes (as tarefas soltas da casa). O bloco Wishlist da casa começa escondido, porque a tabela da Wishlist continua embaixo.
+  - Explorar: Próximas visitas, Últimos visitados (com a nota), Quero conhecer (por cidade), Para avaliar, Categorias.
+  - Espiritualidade: Lua de hoje (abre o painel da Lua), Próximas datas (fases da Lua e compromissos do pilar), Práticas da semana, Atalhos para as subpáginas.

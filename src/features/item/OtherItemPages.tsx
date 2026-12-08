@@ -1,3 +1,4 @@
+import { PlaceStatusChip, WishStatusChip } from '../catalog/StatusChips'
 import { useState } from 'react'
 import { useNavigate } from '@tanstack/react-router'
 import { CalendarPlus, Check, ExternalLink, Gift, MapPin, PenLine, Pencil, Sparkles, Star, Trash2 } from 'lucide-react'
@@ -78,6 +79,19 @@ export function WishPage({ id }: { id: string }) {
             </ItemBadge>
           )
         }
+        peekInfo={{
+          caps: (
+            <>
+              <WishStatusChip item={item} className="ph-cap is-main" />
+              {item.price != null && <span className="ph-cap">{priceLabel(item.price)}</span>}
+            </>
+          ),
+          facts: [
+            { k: 'Onde comprar', v: item.store },
+            { k: 'Para', v: where },
+          ],
+          text: item.notes,
+        }}
         facts={[
           { k: 'Status', v: WISH_STATUS_LABELS[item.status] },
           ...(item.price != null ? [{ k: 'Valor', v: priceLabel(item.price) }] : []),
@@ -320,6 +334,25 @@ export function PlacePage({ id, tab: initialTab }: { id: string; tab?: string })
             </ItemBadge>
           )
         }
+        peekInfo={{
+          caps: (
+            <>
+              <PlaceStatusChip place={p} className="ph-cap is-main" />
+              {p.kind && <span className="ph-cap">{p.kind}</span>}
+              {p.city && <span className="ph-cap">{p.city}</span>}
+            </>
+          ),
+          facts: [
+            { k: 'Visita', v: s.visit && s.status !== 'visitado' ? visitLabel(s.visit) : null },
+            { k: 'Fui em', v: p.visitedOn ? shortDate(p.visitedOn) : null },
+            { k: 'Endereço', v: p.address },
+            { k: 'Horário', v: p.hours },
+            { k: 'Preço', v: p.price },
+            { k: 'Melhor hora', v: p.bestTime },
+            { k: 'Com quem', v: p.withWhom },
+          ],
+          text: p.notes,
+        }}
         facts={[
           { k: 'Status', v: PLACE_STATUS_LABELS[s.status] },
           ...(s.visit && s.status !== 'visitado' ? [{ k: 'Visita', v: visitLabel(s.visit) }] : []),

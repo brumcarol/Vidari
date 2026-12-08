@@ -5,15 +5,24 @@ import { ForeignView } from './ForeignView'
 import { NO_DATES } from './adapters'
 import type { GItem } from './ItemViews'
 import { allViewOptions, type AnyView } from './options'
+import type { ViewTypeId } from '@/views/types'
 
-type V = 'board' | AnyView
+type V = AnyView | ViewTypeId
+/** Mais visões próprias da página, além da `board` (ex.: Sons tem Mesa de som e Prateleiras). Elas vêm antes da `board` na régua. */
+export type OwnView = { id: ViewTypeId; label?: string; hint?: string }
 
 /**
  * Olho de visualizações numa página de coisas sem datas: a visão própria da página (id `board`, com o nome dela)
  * e todas as visões gerais do app, alimentadas pelos `GItem` da página.
  */
-export function useItemViews(pageKey: string, ownLabel: string, ownHint: string, defaults: V[] = ['board', 'sheet', 'covercards']) {
-  const [options] = useState(() => allViewOptions(['board'] as const, { board: ownHint }, { board: ownLabel }))
+export function useItemViews(pageKey: string, ownLabel: string, ownHint: string, defaults: V[] = ['board', 'sheet', 'covercards'], extra: OwnView[] = []) {
+  const [options] = useState(() =>
+    allViewOptions<ViewTypeId>(
+      [...extra.map((e) => e.id), 'board'],
+      { board: ownHint, ...Object.fromEntries(extra.filter((e) => e.hint).map((e) => [e.id, e.hint])) },
+      { board: ownLabel, ...Object.fromEntries(extra.filter((e) => e.label).map((e) => [e.id, e.label])) },
+    ),
+  )
   const views = usePageViews(pageKey, pageKey, options, defaults)
   const [picked, setPicked] = useState<V | null>(null)
   const view: V = picked && views.enabled.includes(picked) ? picked : (views.enabled[0] ?? 'board')
@@ -22,5 +31,6 @@ export function useItemViews(pageKey: string, ownLabel: string, ownHint: string,
   const foreign = (items: GItem[], newItem?: { title: string; create: (v: { title: string }) => void }) => (
     <ForeignView key={view} id={view} data={NO_DATES} today={todayISO()} options={views.optionsOf(view)} setOptions={(p) => views.setOptions(view, p)} items={items} newItem={newItem ? { ...newItem, withDate: false } : undefined} />
   )
-  return { own: view === 'board', tabs, menu, foreign }
+  const ownIds = new Set<ViewTypeId>(['board', ...extra.map((e) => e.id)])
+  return { own: ownIds.has(view), view, tabs, menu, foreign }
 }

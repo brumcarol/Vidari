@@ -56,6 +56,13 @@ export type ViewTypeId =
   | 'feed'
   | 'donut'
   | 'form'
+  // Ouvir › Sons (item 13, 08/12)
+  | 'mixer'
+  | 'shelves'
+  | 'mixcovers'
+  | 'bymood'
+  | 'ruler'
+  | 'byintent'
 
 export type FilterOperator = 'eq' | 'neq' | 'in' | 'contains' | 'empty' | 'notEmpty' | 'before' | 'after'
 
