@@ -3,7 +3,7 @@ import type { CalendarEvent, CalendarView, DayPeriod, EventLog, Habit, HabitLog,
 import type { PillarKey } from './pillars'
 import { eventsOn, routineAppliesOn } from './day'
 import { describeHabit, habitDueOn, isFlexible, periodOf, targetOf } from './habits'
-import { describeRoutine, routineIsFlexible, routinePeriodOf, routineTargetOf } from './routine'
+import { describeRoutine, describeRoutineFull, routineIsFlexible, routinePeriodOf, routineTargetOf } from './routine'
 import { routineViews } from './calendar-rules'
 import { AREA_LABELS, describeRepeat, taskDoneOn, taskOccursOn, taskShowsIn } from './tasks'
 
@@ -93,7 +93,7 @@ export function calendarItemsOn(data: CalendarData, iso: string, view: CalendarV
       position: t.position,
     })
   }
-  const routineOrigin = (b: RoutineBlock) => (b.houseTaskId ? `Casa · ${describeRoutine(b)}` : `Rotina · ${describeRoutine(b)}`)
+  const routineOrigin = (b: RoutineBlock) => (b.houseTaskId ? `Casa · ${describeRoutineFull(b)}` : `Rotina · ${describeRoutine(b)}`)
   const roomColor = (b: RoutineBlock): string | null => {
     if (!b.houseTaskId) return null
     const roomId = data.houseTasks?.find((t) => t.id === b.houseTaskId)?.roomId

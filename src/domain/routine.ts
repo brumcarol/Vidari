@@ -79,5 +79,17 @@ export function describeRoutine(b: Rule): string {
   return `dias ${md.slice(0, -1).join(', ')} e ${md[md.length - 1]}`
 }
 
+export const FREQ_LABELS: Record<RoutineFrequency, string> = { diario: 'diária', semanal: 'semanal', mensal: 'mensal' }
+
+/** Diária, semanal ou mensal (ou "uma vez", se é só de um dia). */
+export const freqLabelOf = (b: Pick<Rule, 'frequency' | 'onlyDate'>) => (b.onlyDate ? 'uma vez' : FREQ_LABELS[routineFrequencyOf(b)])
+
+/** Com a frequência na frente: "diária", "diária · seg, qua", "semanal · ter, qui", "mensal · todo dia 10". */
+export function describeRoutineFull(b: Rule): string {
+  if (b.onlyDate) return describeRoutine(b)
+  const when = describeRoutine(b)
+  return when === 'todo dia' ? 'diária' : `${freqLabelOf(b)} · ${when}`
+}
+
 /** Repete em mais de um dia? (as de um dia só não) */
 export const routineRepeats = (b: Pick<RoutineBlock, 'onlyDate'>) => !b.onlyDate

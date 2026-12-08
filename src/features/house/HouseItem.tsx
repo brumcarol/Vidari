@@ -9,15 +9,24 @@ export const HOUSE_STYLE = { '--p': 'var(--v-no-pillar)' } as React.CSSPropertie
 /** A cor do cômodo da tarefa (escolhida no Catálogo), se tiver. */
 export const roomColor = (rooms: HouseRoom[], task: Pick<HouseTask, 'roomId'>) => rooms.find((r) => r.id === task.roomId)?.color ?? null
 
+const FREQ = { diario: 'diária', semanal: 'semanal', mensal: 'mensal' } as const
+
+/** Etiqueta pequena: diária, semanal ou mensal. */
+export function FreqTag({ frequency }: { frequency: HouseTask['frequency'] }) {
+  return <span className={`freq-tag is-${frequency}`}>{FREQ[frequency]}</span>
+}
+
 /** Uma tarefa da casa com check (Casa e Rotina da casa). O nome abre a mini página da tarefa. */
-export function HouseCheckItem({ task, done, late, meta, color, onToggle, onOpen, compact }: { task: HouseTask; done: boolean; late?: boolean; meta?: ReactNode; color?: string | null; onToggle: (v: boolean) => void; onOpen: () => void; compact?: boolean }) {
+export function HouseCheckItem({ task, done, late, meta, color, onToggle, onOpen, compact, handle, row }: { task: HouseTask; done: boolean; late?: boolean; meta?: ReactNode; color?: string | null; onToggle: (v: boolean) => void; onOpen: () => void; compact?: boolean; handle?: ReactNode; row?: { 'data-reorder-id': string; className: string | false | undefined } }) {
   return (
-    <div className={cn('week-item house-item', done && 'is-done', late && 'is-late', compact && 'is-compact')} style={color ? ({ '--p': color } as React.CSSProperties) : HOUSE_STYLE}>
+    <div data-reorder-id={row?.['data-reorder-id']} className={cn('week-item house-item', done && 'is-done', late && 'is-late', compact && 'is-compact', row?.className)} style={color ? ({ '--p': color } as React.CSSProperties) : HOUSE_STYLE}>
+      {handle}
       <Checkbox checked={done} onChange={onToggle} label={`Concluir: ${task.title}`} />
       <div className="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-2 gap-y-0.5">
         <button type="button" className="week-item-title text-left" onClick={onOpen}>
           {task.title}
         </button>
+        <FreqTag frequency={task.frequency} />
         {meta && <span className="house-item-meta">{meta}</span>}
       </div>
       <PeekPencil tipo="casa" id={task.id} title={task.title} />

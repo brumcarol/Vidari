@@ -1056,9 +1056,6 @@ button.cd-title:hover { text-decoration: underline; }
 .house-item.is-late .house-item-meta { color: var(--v-status-atrasado); font-weight: 600; }
 .house-daily-more { border: 0; background: transparent; padding: .1rem .2rem; font: 600 .6875rem var(--font-body); color: var(--v-muted); text-align: left; cursor: pointer; }
 .house-daily-more:hover { color: var(--v-brand); text-decoration: underline; }
-.house-month-week { position: relative; pointer-events: none; display: none; font-size: .625rem; line-height: 1.25; color: var(--v-muted); overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
-.house-month-week.is-first { margin-top: 1.55rem; }
-@media (max-width: 47.99rem) { .house-month-week { display: none; } }
 .day-group-title.is-late { color: var(--v-status-atrasado); }
 .pend-table tr.is-done .pend-title { text-decoration: line-through; color: var(--v-muted); }
 
@@ -3448,3 +3445,13 @@ button.sub-hub-link { width: 100%; border: 0; background: none; font: inherit; t
 /* Mini calendário da página principal: a Lua de cada dia na cor da fase (painel da Lua) */
 .minical-moon { color: var(--c, var(--v-moon)); }
 .minical-moon.is-principal { box-shadow: 0 0 0 1px color-mix(in srgb, var(--c, var(--v-moon)) 60%, transparent); }
+
+/* Revisão 08/12 · Casa: etiqueta da frequência e Resumo em 3 blocos */
+.freq-tag { display: inline-flex; align-items: center; padding: .05rem .45rem; border-radius: 999px; font-size: .68rem; font-weight: 600; line-height: 1.4; white-space: nowrap; border: 1px solid color-mix(in srgb, var(--fc) 45%, transparent); color: color-mix(in srgb, var(--fc) 80%, var(--v-text)); background: color-mix(in srgb, var(--fc) 10%, var(--v-surface)); }
+.freq-tag.is-diario { --fc: var(--v-brand); }
+.freq-tag.is-semanal { --fc: #2f7d6d; }
+.freq-tag.is-mensal { --fc: #b0662b; }
+.house-sum3 { display: grid; grid-template-columns: 1fr; gap: 1rem; align-items: start; }
+@media (min-width: 60rem) { .house-sum3 { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.month-item.is-week { opacity: .78; }
+.month-item.is-week .month-item-title { font-weight: 500; }

@@ -63,7 +63,7 @@ describe('Casa: dia, atrasadas e contagem', () => {
   it('no Calendário, vem como "Casa" e no período escolhido', () => {
     const data = { events: [], eventLogs: [], tasks: [], taskLogs: [], routine: blocks, routineLogs: [], habits: [], habitLogs: [], houseTasks: tasks }
     const item = calendarItemsOn(data, '2026-12-03', 'dia').find((i) => i.id === blocks[0]!.id)!
-    expect(item.origin).toBe('Casa · todo dia')
+    expect(item.origin).toBe('Casa · diária')
     expect(item.period).toBe('noite')
   })
 })

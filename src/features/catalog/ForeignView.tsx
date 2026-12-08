@@ -10,7 +10,7 @@ import { effectiveStatus, STATUSES, statusVar } from '@/domain/statuses'
 import { describeHabit } from '@/domain/habits'
 import { habitDueOn, weekStartOf } from '@/domain/habits'
 import { PILLAR_KEYS, PILLARS, pillarVar, type PillarKey } from '@/domain/pillars'
-import { describeRoutine, routineDueOn } from '@/domain/routine'
+import { describeRoutine, describeRoutineFull, routineDueOn } from '@/domain/routine'
 import { AREA_LABELS, describeRepeat, nextOccurrence, pendingGroups, taskDoneOn } from '@/domain/tasks'
 import { addDaysISO, dateWithWeekday } from '@/lib/format'
 import type { ViewTypeId } from '@/views/types'
@@ -145,7 +145,7 @@ export function ForeignView({
     }
     for (const b of data.routine.filter((x) => !x.onlyDate)) {
       const d = new Set(data.routineLogs.filter((l) => l.routineBlockId === b.id && l.done).map((l) => l.date))
-      rows.push({ id: `r:${b.id}`, name: b.title, sub: `Rotina · ${describeRoutine(b)}`, pillar: b.pillar ?? null, isDone: (iso) => d.has(iso), isDue: (iso) => routineDueOn(b, iso) })
+      rows.push({ id: `r:${b.id}`, name: b.title, sub: b.houseTaskId ? `Casa · ${describeRoutineFull(b)}` : `Rotina · ${describeRoutine(b)}`, pillar: b.pillar ?? null, isDone: (iso) => d.has(iso), isDue: (iso) => routineDueOn(b, iso) })
     }
     for (const t of data.tasks.filter((x) => !!x.recurrence)) {
       rows.push({
@@ -247,7 +247,7 @@ export function ForeignView({
         color: it?.color ?? pc(b.pillar),
         pillar: b.pillar ?? null,
         status: { label: 'Rotina' },
-        facts: [{ label: 'Quando', value: describeRoutine(b) }],
+        facts: [{ label: 'Quando', value: b.houseTaskId ? describeRoutineFull(b) : describeRoutine(b) }],
         done: it?.done,
         onToggle: it?.checkable ? (v) => toggle(it, today, v) : undefined,
         onOpen: () => setTarget({ kind: 'routine', id: b.id, date: today }),

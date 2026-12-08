@@ -4,7 +4,7 @@ import { ExternalLink, Plus } from 'lucide-react'
 import { pageByKey } from '@/config/navigation'
 import { useCollection, useUpdate } from '@/data/hooks'
 import { PRIORITY_LABELS, TASK_PRIORITIES, WISH_STATUS_LABELS, WISH_STATUSES, type HouseTask, type WishlistItem } from '@/domain/entities'
-import { houseCount, houseItemsOn, houseLate, lateLabel, monthRange, roomLabel, weekRange } from '@/domain/house'
+import { describeWhen, houseCount, houseItemsOn, houseLate, lateLabel, monthRange, roomLabel, weekRange } from '@/domain/house'
 import { PageHeader } from '../common/PageHeader'
 import { SubpageHub } from '../common/SubpageHub'
 import { StatStrip } from '../common/StatStrip'
@@ -17,6 +17,7 @@ import { isOpen, sortTasksForDisplay, useTasks, useToggleTask } from '@/domain/h
 import { effectiveStatus } from '@/domain/statuses'
 import { Button, Checkbox, EmptyState, StatusBadge } from '@/design-system/components'
 import { formatShortDate, todayISO } from '@/lib/format'
+import { cn } from '@/lib/cn'
 import { PickChip } from '../common/EditChips'
 import { HouseCheckItem, roomColor } from './HouseItem'
 import { useOpenItem } from '../item/useOpenItem'
@@ -62,6 +63,11 @@ export function HousePage() {
     .filter((t) => t.frequency === 'mensal' && house.inRoutine(t))
     .flatMap((t) => (t.monthDays.length ? t.monthDays.map((d) => ({ t, d })) : [{ t, d: 0 }]))
     .sort((a, b) => (a.d || 99) - (b.d || 99))
+  // as semanais da rotina, com quantas vezes já foram feitas nesta semana
+  const weekly = house.tasks
+    .filter((t) => t.frequency === 'semanal' && house.inRoutine(t))
+    .map((t) => ({ t, c: houseCount([t], house.blocks, house.logs, week.from, week.to) }))
+    .sort((a, b) => (Math.min(...a.t.weekdays.map((d) => (d + 6) % 7), 9) - Math.min(...b.t.weekdays.map((d) => (d + 6) % 7), 9)))
   // só as mensais (as de todo dia e da semana ficam na semana)
   const monthTasks = house.tasks.filter((t) => t.frequency === 'mensal')
   const monthCount = houseCount(monthTasks, house.blocks, house.logs, month.from, month.to)
@@ -92,11 +98,27 @@ export function HousePage() {
   const monthList = (
     <ul className="m-0 flex list-none flex-col gap-1 p-0" aria-label="Tarefas do mês">
       {monthly.map(({ t, d }) => (
-        <li key={`${t.id}-${d}`} className="pend-row" style={{ '--p': 'var(--v-no-pillar)' } as React.CSSProperties}>
+        <li key={`${t.id}-${d}`} className="pend-row" style={{ '--p': roomColor(house.rooms, t) ?? 'var(--v-no-pillar)' } as React.CSSProperties}>
           <button type="button" className="pend-title flex-1" onClick={() => openTask(t)}>
             {t.title}
           </button>
           <span className="text-xs text-muted">{d ? `dia ${d}` : '1 vez no mês'}</span>
+          <PeekPencil tipo="casa" id={t.id} title={t.title} />
+        </li>
+      ))}
+    </ul>
+  )
+  const weekList = (
+    <ul className="m-0 flex list-none flex-col gap-1 p-0" aria-label="Tarefas da semana">
+      {weekly.map(({ t, c }) => (
+        <li key={t.id} className={cn('pend-row', c.total > 0 && c.done >= c.total && 'is-done')} style={{ '--p': roomColor(house.rooms, t) ?? 'var(--v-no-pillar)' } as React.CSSProperties}>
+          <button type="button" className="pend-title flex-1" onClick={() => openTask(t)}>
+            {t.title}
+          </button>
+          <span className="text-xs text-muted">{describeWhen(t)}</span>
+          <span className="text-xs tabular-nums text-muted" aria-label={`Feita ${c.done} de ${c.total} nesta semana`}>
+            {c.done}/{c.total}
+          </span>
           <PeekPencil tipo="casa" id={t.id} title={t.title} />
         </li>
       ))}
@@ -151,9 +173,9 @@ export function HousePage() {
               ]}
             />
 
-        <div className="grid grid-cols-1 items-start gap-4 desktop:grid-cols-[1.1fr_1fr]">
+        <div className="house-sum3">
           <section className="card flex min-w-0 flex-col gap-2" aria-label="Hoje na casa">
-            <h2 className="house-h2">Hoje na casa</h2>
+            <h2 className="house-h2">Hoje</h2>
             {items.length === 0 && late.length === 0 && loose.length === 0 ? (
               <p className="m-0 text-sm text-muted">
                 Nada da casa para hoje.{' '}
@@ -172,6 +194,11 @@ export function HousePage() {
                 {looseList}
               </>
             )}
+          </section>
+
+          <section className="card flex min-w-0 flex-col gap-2" aria-label="Esta semana">
+            <h2 className="house-h2">Esta semana</h2>
+            {weekly.length === 0 ? <p className="m-0 text-sm text-muted">Nenhuma tarefa semanal na rotina.</p> : weekList}
             {rooms.length > 0 && (
               <>
                 <h3 className="group-label mb-0 mt-2">A semana por cômodo</h3>
@@ -190,6 +217,7 @@ export function HousePage() {
                 </ul>
               </>
             )}
+            <p className="m-0 text-xs text-muted">Feitas na semana (tudo da casa): {weekCount.done} de {weekCount.total}.</p>
           </section>
 
           <section className="card flex min-w-0 flex-col gap-2" aria-label="Este mês">

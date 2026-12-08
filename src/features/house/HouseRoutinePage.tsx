@@ -21,6 +21,7 @@ import { useHouse, type House } from './useHouse'
 import { matchesItem } from '@/lib/search'
 import { SearchBox } from '../common/SearchBox'
 import { PeekPencil } from '../calendar/ItemPencil'
+import { DragHandle, useDragReorder } from '../common/Reorder'
 
 const IDS = ['day', 'week', 'month', 'chain', 'list'] as const
 type RView = (typeof IDS)[number] | AnyView
@@ -182,11 +183,9 @@ function DayHouse({ house, today, date, onDate, onOpen, onToggle }: ViewProps) {
         {groups.map((g) => (
           <section key={g.key} className="day-group" aria-label={g.label}>
             <h3 className="day-group-title">{g.label}</h3>
-            <div className="flex flex-col gap-1.5">
-              {g.items.map((it) => (
-                <HouseCheckItem key={it.block.id} task={it.task} color={roomColor(house.rooms, it.task)} done={it.done} onToggle={(v) => onToggle(it, date, v)} onOpen={() => onOpen(it.task)} meta={metaOf(it.task, by === 'periodo' ? roomLabel(house.rooms.find((r) => r.id === it.task.roomId)) : null)} />
-              ))}
-            </div>
+            <SortableHouse items={g.items} render={(it, handle, row) => (
+              <HouseCheckItem key={it.block.id} task={it.task} color={roomColor(house.rooms, it.task)} done={it.done} onToggle={(v) => onToggle(it, date, v)} onOpen={() => onOpen(it.task)} meta={metaOf(it.task, by === 'periodo' ? roomLabel(house.rooms.find((r) => r.id === it.task.roomId)) : null)} handle={handle} row={row} />
+            )} />
           </section>
         ))}
         {late.length > 0 && (
@@ -202,6 +201,18 @@ function DayHouse({ house, today, date, onDate, onOpen, onToggle }: ViewProps) {
         )}
       </div>
     </section>
+  )
+}
+
+/** Um grupo da Diária em que dá para segurar o ⋮⋮ e arrastar (a ordem vale também na Rotina e na página principal). */
+function SortableHouse({ items, render }: { items: HouseDayItem[]; render: (it: HouseDayItem, handle: React.ReactNode, row: ReturnType<ReturnType<typeof useDragReorder>['rowProps']>) => React.ReactNode }) {
+  const sorted = [...items].sort((a, b) => a.block.position - b.block.position)
+  const list = sorted.map((it) => ({ id: it.block.id, position: it.block.position }))
+  const reorder = useDragReorder('routine_blocks', list)
+  return (
+    <div className="flex flex-col gap-1.5" {...reorder.listProps}>
+      {sorted.map((it) => render(it, <DragHandle {...reorder.handleProps(it.block.id, it.task.title)} />, reorder.rowProps(it.block.id)))}
+    </div>
   )
 }
 
@@ -255,7 +266,7 @@ function WeekHouse({ house, today, date, onDate, onOpen, onToggle, onOpenDay }: 
   )
 }
 
-/** Mensal: as tarefas do mês em destaque; as semanais em letra pequena. */
+/** Mensal: as tarefas do mês em destaque; as semanais mais clarinhas, no dia marcado. */
 function MonthHouse({ house, today, date, onDate, onOpen, onToggle, onOpenDay }: ViewProps & { onOpenDay: (iso: string) => void }) {
   const first = monthStartOf(date)
   const last = monthEndOf(date)
@@ -266,6 +277,24 @@ function MonthHouse({ house, today, date, onDate, onOpen, onToggle, onOpenDay }:
     onDate(new Date(Date.UTC(y, m - 1 + delta, 1)).toISOString().slice(0, 10))
   }
   const monthly = house.tasks.filter((t) => t.frequency === 'mensal' && house.inRoutine(t))
+  const weekly = house.tasks.filter((t) => t.frequency === 'semanal' && house.inRoutine(t))
+  const list = (label: string, tasks: HouseTask[]) => (
+    <section className="card min-w-0" aria-label={label}>
+      <h2 className="group-label">{label}</h2>
+      <ul className="m-0 flex list-none flex-col gap-1 p-0">
+        {tasks.map((t) => (
+          <li key={t.id} className="flex items-center gap-2 text-sm">
+            <i className="room-dot" style={{ background: roomColor(house.rooms, t) ?? 'var(--v-no-pillar)' }} aria-hidden />
+            <button type="button" className="pend-title" onClick={() => onOpen(t)}>
+              {t.title}
+            </button>
+            <span className="ml-auto text-xs text-muted">{describeWhen(t)}</span>
+            <PeekPencil tipo="casa" id={t.id} title={t.title} />
+          </li>
+        ))}
+      </ul>
+    </section>
+  )
   return (
     <div className="flex flex-col gap-3">
       <section className="card min-w-0">
@@ -286,10 +315,10 @@ function MonthHouse({ house, today, date, onDate, onOpen, onToggle, onOpenDay }:
                 <button type="button" className="month-day" onClick={() => onOpenDay(iso)} aria-label={`${capitalize(longDayFmt.format(noon(iso)))}${items.length ? `, ${items.length} da casa` : ''}. Abrir o dia`}>
                   <span className="month-num">{Number(iso.slice(8))}</span>
                 </button>
-                {mon.length > 0 && (
+                {items.length > 0 && (
                   <span className="month-items">
-                    {mon.map((it) => (
-                      <span key={it.block.id} className={cn('month-item', it.done && 'is-done')} style={{ '--p': 'var(--v-no-pillar)' } as React.CSSProperties}>
+                    {[...mon, ...wk].map((it) => (
+                      <span key={it.block.id} className={cn('month-item', it.done && 'is-done', it.task.frequency === 'semanal' && 'is-week')} style={{ '--p': roomColor(house.rooms, it.task) ?? 'var(--v-no-pillar)' } as React.CSSProperties} title={`${it.task.title} · ${it.task.frequency === 'mensal' ? 'mensal' : 'semanal'}`}>
                         <Checkbox checked={it.done} onChange={(v) => onToggle(it, iso, v)} label={`Concluir: ${it.task.title}`} />
                         <button type="button" className="month-item-title" onClick={() => onOpen(it.task)}>
                           {it.task.title}
@@ -299,11 +328,10 @@ function MonthHouse({ house, today, date, onDate, onOpen, onToggle, onOpenDay }:
                     ))}
                   </span>
                 )}
-                {wk.length > 0 && <span className={cn('house-month-week', !mon.length && 'is-first')}>{wk.map((it) => it.task.title).join(' · ')}</span>}
                 {items.length > 0 && (
                   <span className="month-dots" aria-hidden="true">
                     {items.slice(0, 4).map((it) => (
-                      <i key={it.block.id} style={{ '--p': it.task.frequency === 'mensal' ? 'var(--v-brand)' : 'var(--v-no-pillar)' } as React.CSSProperties} />
+                      <i key={it.block.id} style={{ '--p': roomColor(house.rooms, it.task) ?? (it.task.frequency === 'mensal' ? 'var(--v-brand)' : 'var(--v-no-pillar)') } as React.CSSProperties} />
                     ))}
                   </span>
                 )}
@@ -312,23 +340,13 @@ function MonthHouse({ house, today, date, onDate, onOpen, onToggle, onOpenDay }:
           })}
         </div>
       </section>
-      {monthly.length > 0 && (
-        <section className="card" aria-label="Do mês">
-          <h2 className="group-label">Do mês</h2>
-          <ul className="m-0 flex list-none flex-col gap-1 p-0">
-            {monthly.map((t) => (
-              <li key={t.id} className="flex items-center gap-2 text-sm">
-                <button type="button" className="pend-title" onClick={() => onOpen(t)}>
-                  {t.title}
-                </button>
-                <span className="ml-auto text-xs text-muted">{describeWhen(t)}</span>
-                <PeekPencil tipo="casa" id={t.id} title={t.title} />
-              </li>
-            ))}
-          </ul>
-        </section>
+      {(monthly.length > 0 || weekly.length > 0) && (
+        <div className="grid grid-cols-1 items-start gap-3 tablet:grid-cols-2">
+          {monthly.length > 0 && list('Do mês', monthly)}
+          {weekly.length > 0 && list('Da semana', weekly)}
+        </div>
       )}
-      <p className="m-0 text-xs text-muted">As tarefas do mês aparecem em destaque; as da semana, em letra pequena. As de todo dia ficam na Diária.</p>
+      <p className="m-0 text-xs text-muted">As do mês aparecem em destaque; as da semana, mais clarinhas, no dia marcado. As de todo dia ficam na Diária.</p>
     </div>
   )
 }
