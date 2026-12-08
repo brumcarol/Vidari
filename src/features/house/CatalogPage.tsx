@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { Pencil, Plus } from 'lucide-react'
 import { pageByKey } from '@/config/navigation'
 import { useInsert } from '@/data/hooks'
@@ -21,6 +21,7 @@ import { PeekPencil } from '../calendar/ItemPencil'
 import { SearchBox } from '../common/SearchBox'
 import { matchesItem } from '@/lib/search'
 import { NotionTable, textCol, type NCol } from '../common/NotionTable'
+import { DragHandle, useDragReorder } from '../common/Reorder'
 
 const COLUMNS: { freq: RoutineFrequency; label: string }[] = [
   { freq: 'diario', label: 'Todo dia' },
@@ -62,6 +63,9 @@ export function CatalogPage() {
   const shown = (pick === ALL ? house.tasks : pick === NONE ? orphans : house.tasks.filter((t) => t.roomId === pick)).filter((t) => matchesItem(t, find))
   const selectedRoom = house.rooms.find((r) => r.id === pick) ?? null
   const draftRoom = selectedRoom?.id ?? null
+  // ⋮⋮ dos cômodos: a ordem fica no próprio cômodo e vale no app todo (Casa, Rotina da casa, Wishlist)
+  const roomDrag = useDragReorder('house_rooms', house.rooms)
+  const roomsMove = pick === ALL
 
   return (
     <>
@@ -123,30 +127,41 @@ export function CatalogPage() {
                         <Plus className="h-4 w-4" />
                       </button>
                     </div>
-                    <div className="room-block-body">
-                      {items.length === 0 ? (
+                    {items.length === 0 ? (
+                      <div className="room-block-body">
                         <p className="m-0 text-sm text-muted">Nada aqui ainda.</p>
-                      ) : (
-                        items.map((t) => <TaskCard key={t.id} task={t} house={house} showRoom={pick === ALL} onOpen={() => openTask(t)} onEdit={() => setEditing(t)} />)
-                      )}
-                    </div>
+                      </div>
+                    ) : (
+                      <TaskList tasks={items} className="room-block-body" label={`Tarefas: ${c.label}`}>
+                        {(t, handle) => <TaskCard task={t} house={house} showRoom={pick === ALL} handle={handle} onOpen={() => openTask(t)} onEdit={() => setEditing(t)} />}
+                      </TaskList>
+                    )}
                   </section>
                 )
               })}
             </div>
             )}
             {view === 'rooms' && (
-              <div className="house-cols">
+              <div className="house-cols" {...(roomsMove ? roomDrag.gridProps : {})}>
                 {[...house.rooms.filter((r) => pick === ALL || pick === r.id).map((r) => ({ id: r.id as string | null, label: roomLabel(r), color: r.color, items: shown.filter((t) => t.roomId === r.id) })), ...((pick === ALL || pick === NONE) && orphans.length ? [{ id: null, label: 'Sem cômodo', color: null, items: orphans }] : [])].map((g) => (
-                  <section key={g.id ?? NONE} className="card room-block" aria-label={g.label} style={{ '--c': g.color ?? 'var(--v-muted)' } as React.CSSProperties}>
+                  <section key={g.id ?? NONE} {...(roomsMove && g.id ? roomDrag.rowProps(g.id) : {})} className={cn('card room-block', roomsMove && g.id && roomDrag.rowProps(g.id).className)} aria-label={g.label} style={{ '--c': g.color ?? 'var(--v-muted)' } as React.CSSProperties}>
                     <div className="room-block-head">
+                      {roomsMove && g.id && <DragHandle {...roomDrag.handleProps(g.id, g.label)} className="room-grip" />}
                       <h2 className="m-0">{g.label}</h2>
                       <span className="room-block-n">{g.items.length}</span>
                       <button type="button" className="icon-btn icon-btn-sm ml-auto" aria-label={`Nova tarefa em ${g.label}`} onClick={() => setDraft({ roomId: g.id })}>
                         <Plus className="h-4 w-4" />
                       </button>
                     </div>
-                    <div className="room-block-body">{g.items.length === 0 ? <p className="m-0 text-sm text-muted">Nada aqui ainda.</p> : g.items.map((t) => <TaskCard key={t.id} task={t} house={house} showRoom={false} onOpen={() => openTask(t)} onEdit={() => setEditing(t)} />)}</div>
+                    {g.items.length === 0 ? (
+                      <div className="room-block-body">
+                        <p className="m-0 text-sm text-muted">Nada aqui ainda.</p>
+                      </div>
+                    ) : (
+                      <TaskList tasks={g.items} className="room-block-body" label={`Tarefas: ${g.label}`}>
+                        {(t, handle) => <TaskCard task={t} house={house} showRoom={false} handle={handle} onOpen={() => openTask(t)} onEdit={() => setEditing(t)} />}
+                      </TaskList>
+                    )}
                   </section>
                 ))}
               </div>
@@ -154,11 +169,9 @@ export function CatalogPage() {
             {view === 'table' && <CatalogTable tasks={shown} house={house} onOpen={openTask} />}
             {view === 'cards' &&
               (shown.length ? (
-                <div className="catalog-cards">
-                  {shown.map((t) => (
-                    <TaskCard key={t.id} task={t} house={house} showRoom card onOpen={() => openTask(t)} onEdit={() => setEditing(t)} />
-                  ))}
-                </div>
+                <TaskList tasks={shown} className="catalog-cards" label="Tarefas do catálogo" grid>
+                  {(t, handle) => <TaskCard task={t} house={house} showRoom card handle={handle} onOpen={() => openTask(t)} onEdit={() => setEditing(t)} />}
+                </TaskList>
               ) : (
                 <p className="m-0 text-sm text-muted">Nada aqui ainda.</p>
               ))}
@@ -196,8 +209,22 @@ export function CatalogPage() {
 
 const minutesLabel = (m: number) => (m >= 60 ? `${Math.floor(m / 60)}h${m % 60 ? String(m % 60).padStart(2, '0') : ''}` : `${m} min`)
 
+/** Tarefas com o ⋮⋮: a ordem fica na própria tarefa (vale no catálogo todo). */
+function TaskList({ tasks, className, label, grid, children }: { tasks: HouseTask[]; className: string; label: string; grid?: boolean; children: (t: HouseTask, handle: ReactNode) => ReactNode }) {
+  const d = useDragReorder('house_tasks', tasks)
+  return (
+    <ul className={cn(className, 'm-0 list-none')} aria-label={label} {...(grid ? d.gridProps : d.listProps)}>
+      {tasks.map((t) => (
+        <li key={t.id} {...d.rowProps(t.id)}>
+          {children(t, <DragHandle {...d.handleProps(t.id, t.title)} className="drag-handle-auto" />)}
+        </li>
+      ))}
+    </ul>
+  )
+}
+
 /** O bloco de uma tarefa: na cor do cômodo, o "quando" numa etiqueta cheia, o tempo, os produtos e o botão "na rotina". Tocar abre a paginazinha; o lápis edita. */
-function TaskCard({ task, house, showRoom, card, onOpen, onEdit }: { task: HouseTask; house: House; showRoom: boolean; card?: boolean; onOpen: () => void; onEdit: () => void }) {
+function TaskCard({ task, house, showRoom, card, handle, onOpen, onEdit }: { task: HouseTask; house: House; showRoom: boolean; card?: boolean; handle?: ReactNode; onOpen: () => void; onEdit: () => void }) {
   const on = house.inRoutine(task)
   const room = house.rooms.find((r) => r.id === task.roomId)
   const [when, ...rest] = describeWhen(task).split(' · ')
@@ -205,6 +232,7 @@ function TaskCard({ task, house, showRoom, card, onOpen, onEdit }: { task: House
   return (
     <article className={cn('ct', card && 'is-card')} style={{ '--p': room?.color ?? 'var(--v-no-pillar)' } as React.CSSProperties}>
       <div className="ct-l1">
+        {handle}
         <button type="button" className="pend-title flex-1 text-left" onClick={onOpen}>
           {task.title}
         </button>

@@ -239,3 +239,54 @@ test('Compromisso: tipo novo com cor, cor própria e etapas marcadas no dia', as
   await steps.getByRole('checkbox', { name: 'Etapa feita: Comprar presentes' }).check()
   await expect(steps).toContainText('1 de 2')
 })
+
+test('Minha ordem em Metas e no Catálogo de cômodos (cômodos e tarefas)', async ({ page }) => {
+  // Metas: duas metas sem pilar, o ⋮⋮ troca a ordem e vale também nos Cartões
+  await page.goto('/metas-e-projetos')
+  for (const name of ['Meta A (exemplo)', 'Meta B (exemplo)']) {
+    await page.getByRole('button', { name: 'Nova meta' }).first().click()
+    const d = page.getByRole('dialog')
+    await d.getByLabel('Meta', { exact: true }).fill(name)
+    await d.getByLabel('Meta (número)').fill('10')
+    await d.getByRole('button', { name: 'Criar meta' }).click()
+    await expect(page.getByRole('article', { name: `Meta: ${name}` })).toBeVisible()
+  }
+  const goals = () => page.locator('.goal-grid [data-reorder-id]').evaluateAll((els) => els.map((e) => e.textContent ?? ''))
+  const g0 = (await goals())[0]!.includes('Meta A') ? 'Meta A (exemplo)' : 'Meta B (exemplo)'
+  const g1 = g0 === 'Meta A (exemplo)' ? 'Meta B (exemplo)' : 'Meta A (exemplo)'
+  await page.getByRole('button', { name: `Mudar a ordem: ${g1}` }).focus()
+  await page.keyboard.press('ArrowLeft')
+  await expect.poll(async () => (await goals())[0]).toContain(g1)
+  await page.getByRole('tab', { name: 'Cards' }).click()
+  await expect.poll(async () => (await goals())[0]).toContain(g1)
+
+  // Catálogo: a ordem dos cômodos e das tarefas fica guardada
+  await page.goto('/casa/catalogo')
+  await page.getByRole('group', { name: 'Cômodos sugeridos' }).getByRole('button', { name: /Cozinha/ }).click()
+  await page.getByRole('group', { name: 'Cômodos sugeridos' }).getByRole('button', { name: /Banheiro/ }).click()
+  await page.getByRole('button', { name: /^Criar 2 cômodos/ }).click()
+  const blocks = () => page.locator('.house-cols > [data-reorder-id]').evaluateAll((els) => els.map((e) => e.getAttribute('aria-label') ?? ''))
+  await expect.poll(async () => (await blocks()).length).toBe(2)
+  const r1 = (await blocks())[1]!
+  await page.getByRole('button', { name: `Mudar a ordem: ${r1}` }).focus()
+  await page.keyboard.press('ArrowLeft')
+  await expect.poll(async () => (await blocks())[0]).toBe(r1)
+  await expect(page.getByRole('group', { name: 'Cômodos' }).getByRole('button').nth(1)).toContainText(r1.replace(/^\S+ /, ''))
+
+  for (const t of ['Tarefa 1 (exemplo)', 'Tarefa 2 (exemplo)']) {
+    await page.getByRole('button', { name: `Nova tarefa em ${r1}` }).click()
+    const d = page.getByRole('dialog')
+    await d.getByLabel('Tarefa').fill(t)
+    await d.getByRole('button', { name: 'Criar tarefa' }).click()
+    await expect(page.getByRole('button', { name: t, exact: true })).toBeVisible()
+  }
+  const list = page.getByRole('list', { name: `Tarefas: ${r1}` })
+  const tasks = () => list.locator('[data-reorder-id]').evaluateAll((els) => els.map((e) => e.textContent ?? ''))
+  const t1 = (await tasks())[1]!.includes('Tarefa 1') ? 'Tarefa 1 (exemplo)' : 'Tarefa 2 (exemplo)'
+  await list.getByRole('button', { name: `Mudar a ordem: ${t1}` }).focus()
+  await page.keyboard.press('ArrowUp')
+  await expect.poll(async () => (await tasks())[0]).toContain(t1)
+  await page.reload()
+  await expect.poll(async () => (await blocks())[0]).toBe(r1)
+  await expect.poll(async () => (await tasks())[0]).toContain(t1)
+})

@@ -573,3 +573,7 @@ Prévia aprovada (https://claude.ai/artifact/5dpXsyczP2kA3dqtxNV7J2).
 - Cor deste compromisso: escolha uma cor só para ele. A ordem é: a cor própria; se não tiver, a do pilar; se não tiver pilar, a do tipo.
 - Etapas (opcional, em “+ Etapas”): aparecem na paginazinha com a caixinha e a barrinha. Quando o compromisso repete, cada dia começa com as caixinhas vazias.
 - Rotina e atividades: na letra Branca, quando a cor é clara demais para ler, a letra fica escura sozinha; o nome das atividades da rotina ficou um pouco maior.
+
+## Minha ordem em Metas e no Catálogo de cômodos (08/12, noite) ✔
+- Metas e projetos: o ⋮⋮ nos cartões (Por pilar e Cards) e na Tabela. Os Cards seguem o prazo até ela arrastar a primeira vez; a Linha do tempo continua pelo prazo.
+- Catálogo de cômodos: o ⋮⋮ no topo de cada cômodo (Por cômodo, com “Todos” escolhido) muda a ordem dos cômodos no app todo (chips, Casa, Rotina da casa, Wishlist). As tarefas têm o ⋮⋮ dentro de cada cômodo, em Por frequência e em Cards.

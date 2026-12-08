@@ -24,6 +24,7 @@ import { PeekPencil } from '../calendar/ItemPencil'
 import { SearchBox } from '../common/SearchBox'
 import { matchesItem } from '@/lib/search'
 import { NotionTable, textCol, type NCol } from '../common/NotionTable'
+import { MyOrderScope, OwnGrid, useMyOrder } from '../common/MyOrder'
 
 const IDS = ['pillars', 'cards', 'timeline', 'table'] as const
 type GView = (typeof IDS)[number] | AnyView
@@ -45,10 +46,13 @@ const titleOf = (e: Entry) => (e.kind === 'meta' ? e.goal.title : e.project.titl
 const dueOf = (e: Entry) => (e.kind === 'meta' ? e.goal.targetDate : e.project.dueDate) ?? null
 const statusOf = (e: Entry) => (e.kind === 'meta' ? e.goal.status : e.project.status)
 const pctOf = (e: Entry) => e.p.pct
+const idOf = (e: Entry) => (e.kind === 'meta' ? e.goal.id : e.project.id)
 const colorOf = (p: PillarKey | null) => (p ? pillarVar(p) : 'var(--v-no-pillar)')
 
 /** Metas e projetos: a meta mede sozinha pelo que você já faz nas outras páginas; o projeto tem etapas que são pendências. */
 export function GoalsPage() {
+  // “Minha ordem”: o ⋮⋮ nos cartões e na tabela (a linha do tempo segue o prazo)
+  const order = useMyOrder('metas')
   const page = pageByKey('metas')!
   const today = todayISO()
   const { goals, projects, src, isLoading } = useGoals()
@@ -73,10 +77,10 @@ export function GoalsPage() {
 
   // Pendentes = ainda não começou; Em progresso = em andamento
   const keep = (status: Goal['status']) => (show === 'todas' ? true : show === 'concluidas' ? status === 'concluido' : show === 'pendentes' ? status === 'pendente' : status === 'em_andamento')
-  const entries: Entry[] = [
+  const entries: Entry[] = order.apply([
     ...goals.filter((g) => keep(g.status) && matchesItem(g, find)).map((g) => ({ kind: 'meta' as const, goal: g, p: goalProgress(g, src, today) })),
     ...projects.filter((p) => keep(p.status) && matchesItem(p, find)).map((p) => ({ kind: 'projeto' as const, project: p, p: projectProgress(p, src.tasks, today) })),
-  ]
+  ], idOf)
   const activeGoals = goals.filter(isActive)
   const activeProjects = projects.filter(isActive)
   const avg = activeGoals.length + activeProjects.length ? Math.round([...activeGoals.map((g) => goalProgress(g, src, today).pct), ...activeProjects.map((p) => projectProgress(p, src.tasks, today).pct)].reduce((a, b) => a + b, 0) / (activeGoals.length + activeProjects.length)) : 0
@@ -85,7 +89,7 @@ export function GoalsPage() {
   const open = (e: Entry) => peek({ tipo: e.kind === 'meta' ? 'meta' : 'projeto', id: e.kind === 'meta' ? e.goal.id : e.project.id })
 
   return (
-    <>
+    <MyOrderScope order={order}>
       <PageHeader page={page} />
       <div className="mx-auto flex max-w-[1240px] flex-col gap-5 px-4 pb-48 pt-6 tablet:px-8 tablet:pb-36">
         <div className="page-toolbar">
@@ -143,7 +147,7 @@ export function GoalsPage() {
         ) : (
           <>
             {view === 'pillars' && <ByPillar entries={entries} src={src} today={today} onOpen={open} />}
-            {view === 'cards' && <Cards entries={entries} src={src} today={today} onOpen={open} />}
+            {view === 'cards' && <Cards entries={entries} mine={order.on} src={src} today={today} onOpen={open} />}
             {view === 'timeline' && <Timeline entries={entries} today={today} onOpen={open} />}
             {view === 'table' && <Table entries={entries} today={today} onOpen={open} />}
           </>
@@ -176,7 +180,7 @@ export function GoalsPage() {
           }
         }}
       />
-    </>
+    </MyOrderScope>
   )
 }
 
@@ -194,25 +198,24 @@ function ByPillar({ entries, src, today, onOpen }: ListProps) {
           <h2 className="group-label m-0" style={{ color: g.key === 'sem' ? undefined : pillarVar(g.key) }}>
             {g.label}
           </h2>
-          <div className="goal-grid">
-            {g.items.map((e) => (
-              <EntryCard key={e.kind === 'meta' ? e.goal.id : e.project.id} e={e} src={src} today={today} onOpen={() => onOpen(e)} />
-            ))}
-          </div>
+          <EntryGrid entries={g.items} label={g.label} src={src} today={today} onOpen={onOpen} />
         </section>
       ))}
     </div>
   )
 }
 
-function Cards({ entries, src, today, onOpen }: ListProps) {
-  const sorted = [...entries].sort((a, b) => (dueOf(a) ?? '9').localeCompare(dueOf(b) ?? '9'))
+function Cards({ entries, mine, ...rest }: ListProps & { mine: boolean }) {
+  // pelo prazo, até ela arrumar do jeito dela pelo ⋮⋮
+  const sorted = mine ? entries : [...entries].sort((a, b) => (dueOf(a) ?? '9').localeCompare(dueOf(b) ?? '9'))
+  return <EntryGrid entries={sorted} label="Metas e projetos" {...rest} />
+}
+
+function EntryGrid({ entries, label, src, today, onOpen }: ListProps & { label: string }) {
   return (
-    <div className="goal-grid">
-      {sorted.map((e) => (
-        <EntryCard key={e.kind === 'meta' ? e.goal.id : e.project.id} e={e} src={src} today={today} onOpen={() => onOpen(e)} />
-      ))}
-    </div>
+    <OwnGrid className="goal-grid m-0 list-none p-0" itemClass="grid" label={label} items={entries.map((e) => ({ id: idOf(e), e }))} name={(x) => titleOf(x.e)}>
+      {(x) => <EntryCard e={x.e} src={src} today={today} onOpen={() => onOpen(x.e)} />}
+    </OwnGrid>
   )
 }
 
@@ -317,7 +320,6 @@ function Timeline({ entries, today, onOpen }: Omit<ListProps, 'src'>) {
 
 function Table({ entries, today, onOpen }: Omit<ListProps, 'src'>) {
   type E = (typeof entries)[number]
-  const idOf = (e: E) => (e.kind === 'meta' ? e.goal.id : e.project.id)
   const st = (e: E) => effectiveStatus({ status: statusOf(e), dueDate: dueOf(e) }, today)
   const columns: NCol<E>[] = [
     textCol('name', 'Nome', titleOf, {

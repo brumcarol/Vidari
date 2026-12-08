@@ -493,3 +493,8 @@ Escolhas dela em 06/12 nas prévias da Parte 1.
 - Cor do item do compromisso: `events.color` > pilar > cor do tipo (assim os compromissos com pilar continuam como estavam).
 - Etapas em `events.steps` ({id, título}); o feito de cada etapa vai em `event_logs.steps_done` do dia (jeito 6B: quando repete, cada dia é separado). Marcar uma etapa cria o registro do dia com `done = false`.
 - Letra das atividades: na letra Branca, `oklch(from …)` troca para letra escura quando a luminosidade do fundo passa de 0,66 (pedido: “gostei de como já tá, mas quero conseguir ler”).
+
+## D107 — Minha ordem em Metas e Cômodos (08/12, noite)
+- Metas usa a preferência `ordem:metas` (metas e projetos juntos, pelo id). Nos Cards, enquanto ela não arrasta, vale o prazo; depois, a ordem dela. A Linha do tempo não tem ⋮⋮ (é pelo prazo de propósito).
+- Cômodos e tarefas da casa já tinham o campo `position` (que já manda na ordem do app todo), então o ⋮⋮ grava direto nele em vez de uma preferência. O arrastar dos cômodos só aparece com “Todos”.
+- O arrastar passou a olhar só as linhas da própria lista (`Reorder.tsx`), porque o bloco do cômodo tem a lista de tarefas dentro.

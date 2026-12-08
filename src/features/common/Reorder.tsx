@@ -34,7 +34,8 @@ export function useDragReorder<T extends Sortable>(collection: CollectionName | 
     const now = nowISO()
     for (const c of moveItem(list, id, toIndex)) enqueue(collection, 'update', c.id, { position: c.position, updatedAt: now })
   }
-  const rowEls = () => (rows.current ? Array.from(rows.current.querySelectorAll<HTMLElement>(':scope [data-reorder-id]')) : [])
+  // só as linhas desta lista (uma lista pode ter outra dentro, ex.: os cômodos e as tarefas de cada um)
+  const rowEls = () => (rows.current ? Array.from(rows.current.querySelectorAll<HTMLElement>('[data-reorder-id]')).filter((el) => el.parentElement?.closest('[data-reorder-list]') === rows.current) : [])
   /** Onde o item cai, como índice em `list` (a lista mostrada pode ser só um pedaço dela, ex.: um grupo), e em qual linha mostrar a marca. */
   const dropAt = (x: number, y: number): { over: number; mark: { id: string; side: 'before' | 'after' } | null } => {
     const els = rowEls()

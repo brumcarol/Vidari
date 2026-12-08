@@ -2151,6 +2151,7 @@ body.is-dragging, body.is-dragging * { cursor: grabbing !important; user-select:
 .room-block-n { font-size: .75rem; opacity: .85; }
 .room-block-head .icon-btn { color: #fff; background: rgb(255 255 255 / .16); }
 .room-block-body { display: flex; flex-direction: column; gap: .5rem; padding: .7rem; }
+.room-block-head .room-grip { color: inherit; opacity: .75; margin-left: -.35rem; }
 /* Filtros e abas ovais: uma trilha só e a bolinha que desliza até a escolhida */
 .has-pill { position: relative; isolation: isolate; }
 .has-pill > .seg-pill { position: absolute; top: 0; left: 0; z-index: 0; border-radius: var(--pill-r, 999px); background: var(--v-brand); opacity: 0; pointer-events: none; }

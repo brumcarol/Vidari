@@ -44,9 +44,10 @@ export const GENERAL_TOPICS: GuideTopic[] = [
     id: 'minha-ordem',
     title: 'Minha ordem (o ⋮⋮)',
     body: [
-      'Em Filmes, Séries, Livros, Hobbies, Lugares, Wishlist, Músicas, Álbuns, Playlists, Ambientes e Inspirações, cada coisa tem o ⋮⋮: segure e arraste para mudar a ordem (no teclado, as setas no ⋮⋮). Nas listas ele fica no começo da linha; nos cartões, pôsteres e capas, no canto de cima.',
+      'Em Filmes, Séries, Livros, Hobbies, Lugares, Wishlist, Músicas, Álbuns, Playlists, Ambientes, Inspirações e Metas e projetos, cada coisa tem o ⋮⋮: segure e arraste para mudar a ordem (no teclado, as setas no ⋮⋮). Nas listas ele fica no começo da linha; nos cartões, pôsteres e capas, no canto de cima.',
       'A ordem que você arrasta fica guardada e vale em todas as visualizações daquela página (Lista, Planilha, Cartões, Pôsteres…). Coisas novas entram no começo. Quem estiver escondido por um filtro guarda o lugar dele.',
       'Na tabela Notion, se você escolher “Classificar” por uma coluna, o ⋮⋮ some: aí quem manda é a coluna. Volte para “Sem classificar” para ele aparecer de novo. Tarefas, Hábitos e a Rotina continuam com o ⋮⋮ deles, como antes.',
+      'No Catálogo de cômodos, o ⋮⋮ no topo de cada cômodo (em Por cômodo, com “Todos” escolhido) muda a ordem dos cômodos no app todo; dentro de cada cômodo, o ⋮⋮ de cada tarefa muda a ordem das tarefas. Em Metas, os Cards seguem o prazo até você arrastar; a Linha do tempo é sempre pelo prazo.',
     ],
   },
   {

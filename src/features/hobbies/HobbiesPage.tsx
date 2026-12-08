@@ -44,7 +44,8 @@ export type HobbySearch = { h?: string }
 export const validateHobbySearch = (s: Record<string, unknown>): HobbySearch => ({ h: typeof s.h === 'string' ? s.h : undefined })
 
 /** Hobbies: contadores, cards, tabela e a galeria de fotos. Com ?h= abre a página do hobby. */
-export function HobbiesPage() {  const order = useMyOrder('hobbies')
+export function HobbiesPage() {
+  const order = useMyOrder('hobbies')
   const editItem = useEditItem()
   const page = pageByKey('hobbies')!
   const search = useSearch({ strict: false }) as HobbySearch
