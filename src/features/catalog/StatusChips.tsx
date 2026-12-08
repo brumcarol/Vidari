@@ -28,9 +28,10 @@ export function HobbyStatusChip({ hobby: h, display, className }: { hobby: Hobby
   return <PickChip label={`Status de ${h.name}`} display={display ?? HOBBY_STATUS_LABELS[h.status]} className={className} value={h.status} options={HOBBY_STATUSES.map((s) => ({ value: s, label: HOBBY_STATUS_LABELS[s] }))} onPick={(s) => update.mutate({ id: h.id, patch: hobbyStatusPatch(h, s, todayISO()) })} />
 }
 
+/** “Planejado” vem de marcar a visita no Calendário, então não aparece como opção solta. */
 export function PlaceStatusChip({ place: p, display, className }: { place: Place } & Look) {
   const update = useUpdate('places')
-  return <PickChip label={`Status de ${p.name}`} display={display ?? PLACE_STATUS_LABELS[p.status]} className={className} value={p.status} options={PLACE_STATUSES.map((s) => ({ value: s, label: PLACE_STATUS_LABELS[s] }))} onPick={(s) => update.mutate({ id: p.id, patch: { status: s, ...(s === 'visitado' && !p.visitedOn ? { visitedOn: todayISO() } : {}) } })} />
+  return <PickChip label={`Status de ${p.name}`} display={display ?? PLACE_STATUS_LABELS[p.status]} className={className} value={p.status} options={PLACE_STATUSES.filter((s) => s !== 'planejado' || p.status === 'planejado').map((s) => ({ value: s, label: PLACE_STATUS_LABELS[s] }))} onPick={(s) => update.mutate({ id: p.id, patch: { status: s, ...(s === 'visitado' && !p.visitedOn ? { visitedOn: todayISO() } : {}) } })} />
 }
 
 export function WishStatusChip({ item: w, display, className }: { item: WishlistItem } & Look) {

@@ -52,3 +52,18 @@ test('Álbum: pôr música nova, escolher das músicas e o botão Avaliar', asyn
   await page.getByRole('dialog').getByRole('button', { name: 'Pôr música' }).click()
   await expect(page.getByRole('list', { name: 'Músicas' }).first()).toContainText('Nova (exemplo)')
 })
+
+test('Lista padrão e editar pela cápsula: Pendências Notion com a barra; status muda com um toque', async ({ page }) => {
+  await withDemo(page)
+  await page.goto('/pendencias')
+  await page.getByRole('group', { name: 'Jeito da lista' }).getByRole('button', { name: 'Notion' }).click()
+  await expect(page.getByRole('button', { name: /^Classificar/ })).toBeVisible()
+  await expect(page.getByRole('button', { name: /^Agrupar/ })).toBeVisible()
+  await expect(page.locator('.nt-foot')).toContainText('pendência')
+  // Explorar: a cápsula “Quero conhecer” troca o status ali mesmo
+  await page.goto('/explorar')
+  await page.getByRole('button', { name: /^Status de Café com jardim \(exemplo\)/ }).first().click()
+  await page.getByRole('menuitemradio', { name: 'Visitado' }).click()
+  // sai de “Quero conhecer” e aparece em Visitados
+  await expect(page.getByRole('button', { name: /^Status de Café com jardim \(exemplo\)/ })).toHaveCount(0)
+})

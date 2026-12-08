@@ -3501,3 +3501,4 @@ button.sub-hub-link { width: 100%; border: 0; background: none; font: inherit; t
 .n-list .cell-select { height: 1.5rem; padding: 0 .55rem; border-radius: 999px; font-size: .72rem; border: 1px solid var(--v-line); background: color-mix(in srgb, var(--v-ink) 4%, var(--v-surface)); }
 .n-list input.cell-select[type='date'] { width: auto; max-width: 8.2rem; }
 .n-row .n-title .pend-title { color: inherit; font-weight: inherit; }
+.c-row .stars-sm { color: #fff; }

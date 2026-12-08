@@ -485,7 +485,7 @@ export function ReviewsHub({ scope, emptyPending, withSummary = false }: { scope
               title={d.label}
               cover={d.poster ?? null}
               onOpen={() => read(d.target)}
-              chips={[d.sub, d.review.rating ? '★'.repeat(Math.round(d.review.rating)) : null, d.date ? dayMonth(d.date) : null, d.review.answers.frase ? `“${d.review.answers.frase}”` : null]}
+              chips={[d.sub, d.review.rating ? <span key="nota" className="c-row-chip"><Stars value={d.review.rating} className="stars-sm" /></span> : null, d.date ? dayMonth(d.date) : null, d.review.answers.frase ? `“${d.review.answers.frase}”` : null]}
               onEdit={() => setWriter(d.target)}
             />
           ))}

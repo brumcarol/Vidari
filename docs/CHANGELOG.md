@@ -530,3 +530,9 @@ Prévia aprovada: https://claude.ai/artifact/AFiKys3f7mXatiYcrmUHpQ (com os ajus
 - Hobbies: tabela no padrão (status em botão colorido, barra de filtros igual às outras).
 - Álbuns: “Nova música” e “Escolher das minhas músicas” na página do álbum; botão “Avaliar” no álbum e embaixo de cada capa.
 - Dadinho do Sorteio também em Assistir, Biblioteca e Estante.
+
+## Lista padrão e editar pela cápsula (08/12) ✔
+- Lista “Coloridas” igual em todas as páginas (prévia aprovada): bloquinho na cor da coisa, quadradinho/capa/bolinha, nome, etiquetas embaixo (a primeira em branco) e o lápis. Vale para Inspirações, Avaliações (Escritas e Para escrever), Livros, Gêneros, Músicas e a Lista geral de todas as páginas.
+- Lista “Notion” igual em todas as páginas: linha branca com faixinha colorida, nome na cor da coisa, propriedades em pílulas e sempre a barra Classificar/Agrupar/Filtro/Propriedades com a contagem no pé. As Pendências passaram a usar a mesma lista (na Notion não tem mais o ⋮⋮ de arrastar; nas Coloridas continua). Na Casa, o nome não fica mais num bloco cheio.
+- Cores iguais ao fundo: “sem pilar” ficou mais escuro e as tarefas da casa usam a cor do cômodo nas visualizações.
+- Editar pela cápsula: status, pilar, prioridade, prazo e repetição mudam com um toque na cápsula, nas visões de todas as páginas (Filmes, Séries, Livros, Hobbies, Explorar, Wishlist e as visões gerais com tarefas, compromissos, hábitos e rotina).

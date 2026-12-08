@@ -287,4 +287,6 @@ Precisam de prévia:
 13. Sons, Ambientes e Frequências: visualização melhor e várias visualizações, como as outras páginas.
 14. Páginas que têm subpáginas: reformular a página principal (mais informação e conteúdo, bonita, editável, personalizável e completa).
 Pedido seguinte (08/12):
-15. A visão Lista (as linhas coloridas) e a Lista Notion não estão iguais em todas as páginas: padronizar.
+15. ✔ A visão Lista (as linhas coloridas) e a Lista Notion não estão iguais em todas as páginas: padronizar (prévia aprovada).
+16. ✔ Cores das coisas que ficavam iguais ao fundo nas visualizações.
+17. ✔ Editar a informação clicando na cápsula, em todas as páginas.
