@@ -10,7 +10,7 @@ import type { MusicAlbum, MusicTrack } from '@/domain/entities'
 import { cn } from '@/lib/cn'
 import { familyIds } from '@/domain/genres'
 import { PageHeader } from '../common/PageHeader'
-import { FilterSelect, genreFilterId, GenreFilter, NO_GENRE, Poster, type GenreFilterValue } from '../watch/parts'
+import { FilterSelect, genreFilterId, GenreFilter, NO_GENRE, Poster, Stars, type GenreFilterValue } from '../watch/parts'
 import { embedUrl } from './embed'
 import { AlbumDialog, PlaylistDialog, TrackDialog, useGenreNames } from './MusicDialogs'
 import { useMusic, type PlayRef } from './store'
@@ -275,6 +275,7 @@ function AlbumsTab({ openId, onClear }: { openId?: string; onClear: () => void }
   const tracks = useTracks()
   const { shown, bar } = useFilters(albums)
   const open = useOpenItem()
+  const navigate = useNavigate()
   const [creating, setCreating] = useState(false)
   const linked = openId ? (albums.find((a) => a.id === openId) ?? null) : null
   const current = linked
@@ -321,6 +322,9 @@ function AlbumsTab({ openId, onClear }: { openId?: string; onClear: () => void }
                   <span className="album-sub">{[a.artist, a.year, n ? `${n} ${n === 1 ? 'música' : 'músicas'}` : null].filter(Boolean).join(' · ')}</span>
                 </button>
                 <PeekPencil tipo="album" id={a.id} title={a.title} className="pencil-over" />
+                <button type="button" className="album-review" onClick={() => void navigate({ to: '/ver/$tipo/$id', params: { tipo: 'album', id: a.id }, search: { aba: 'avaliacao' } } as never)} aria-label={`${a.rating ? 'Ver a avaliação' : 'Avaliar'}: ${a.title}`}>
+                  {a.rating ? <Stars value={a.rating} className="stars-sm" /> : 'Avaliar'}
+                </button>
               </li>
             )
           })}

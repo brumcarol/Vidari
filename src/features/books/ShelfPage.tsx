@@ -19,6 +19,7 @@ import { usePageViews, ViewsMenu, ViewTabs } from '../common/PageViews'
 import { todayISO } from '@/lib/format'
 import { SearchBox } from '../common/SearchBox'
 import { matchesItem } from '@/lib/search'
+import { DrawButton } from '../draw/DrawDialog'
 import { useEditItem } from '../item/useOpenItem'
 
 const IDS = ['board'] as const
@@ -83,6 +84,7 @@ export function ShelfPage() {
           <div className="ml-auto">
             <ViewsMenu pageLabel="Estante" options={OPTIONS} enabled={views.enabled} onToggle={views.toggle} />
           </div>
+          <DrawButton kind="livro" />
         </div>
         <div className="filter-bar">
           <SearchBox label="Buscar na Estante" value={find} onChange={setFind} />

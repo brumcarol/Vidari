@@ -42,7 +42,7 @@ function ItemViewInner({ tipo, id, search }: { tipo: string; id: string; search:
   if (tipo === 'projeto') return <ProjectPage key={id} id={id} />
   if (tipo === 'casa') return <HouseTaskPage key={id} id={id} />
   if (tipo === 'musica') return <TrackPage key={id} id={id} />
-  if (tipo === 'album') return <AlbumPage key={id} id={id} />
+  if (tipo === 'album') return <AlbumPage key={id} id={id} tab={search.aba} />
   if (tipo === 'playlist') return <PlaylistPage key={id} id={id} />
   if (tipo === 'desejo') return <WishPage key={id} id={id} />
   if (tipo === 'inspiracao') return <InspirationPage key={id} id={id} />

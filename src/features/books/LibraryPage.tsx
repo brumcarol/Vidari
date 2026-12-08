@@ -12,6 +12,7 @@ import { newId } from '@/lib/id'
 import { PageHeader } from '../common/PageHeader'
 import { SubpageHub } from '../common/SubpageHub'
 import { Poster } from '../watch/parts'
+import { DrawButton } from '../draw/DrawDialog'
 import { PeekPencil } from '../calendar/ItemPencil'
 
 const EMPTY: never[] = []
@@ -43,6 +44,12 @@ export function LibraryPage() {
       <PageHeader page={page} />
       <div className="mx-auto flex max-w-[1240px] flex-col gap-5 px-4 pb-48 pt-6 tablet:px-8 tablet:pb-36">
         <SubpageHub parent="biblioteca" label="Partes da Biblioteca" info={info} />
+        <div className="page-toolbar">
+          <span className="text-sm text-muted">Sem ideia do que ler? Sorteie.</span>
+          <div className="ml-auto">
+            <DrawButton kind="livro" />
+          </div>
+        </div>
 
         <div className="grid gap-5 tablet:grid-cols-2">
           <section className="card flex flex-col gap-3" aria-label="Lendo agora">

@@ -3458,3 +3458,6 @@ button.sub-hub-link { width: 100%; border: 0; background: none; font: inherit; t
 
 /* Revisão 08/12 · lista Notion: cada propriedade de texto numa pílula clarinha, para não ficarem grudadas */
 .n-prop:not(:has(button, .edit-chip, svg, img, input, select, a)) { padding: .12rem .55rem; border-radius: 999px; background: color-mix(in srgb, var(--v-ink) 5%, var(--v-surface)); border: 1px solid var(--v-line); }
+/* Álbuns: o botão de avaliar embaixo da capa */
+.album-review { margin-top: .3rem; display: inline-flex; align-items: center; gap: .3rem; padding: .15rem .65rem; border-radius: 999px; border: 1px solid var(--v-line); background: var(--v-surface); font-size: .72rem; font-weight: 600; color: var(--v-brand); }
+.album-review:hover { border-color: var(--v-brand); }

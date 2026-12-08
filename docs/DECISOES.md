@@ -445,3 +445,12 @@ Escolhas dela em 06/12 nas prévias da Parte 1.
 - Blocos da página principal: `.card-head` dos blocos fica `position: sticky` dentro do bloco que rola (o bloco perde o `padding-top`, que passa para o cabeçalho), com o fundo do bloco (ou da cor do bloco).
 - Mini calendário do Dashboard: a Lua de cada dia usa `phaseColor(prefs, moon.name)` em `--c` (o anel do dia exato também). Favorito: ela pediu para esquecer (não há mais nada pendente sobre ele).
 - Menu da Avaliações geral (07/12, pedido dela): `ReviewsNavItem` mostra Escritas e Para escrever como subpáginas normais (`nav-sub` + `DuoIcon`, abrir/fechar igual às outras). A bolinha (2B) era para sub-subpáginas; saiu. O link da página usa `includeSearch` para não ficar marcado junto com a subpágina.
+
+## D99 — Revisão de 08/12 (correções diretas)
+- Frequência: `describeRoutineFull` (domain/routine.ts) põe “diária/semanal/mensal” na frente do `describeRoutine`; usado só nas atividades ligadas à Casa (`houseTaskId`) no `origin` do Calendário e nos fatos/linhas do `ForeignView`. A Rotina comum continua como era. Na Casa, `FreqTag` dentro do `HouseCheckItem`.
+- Ordem na Rotina da casa: `SortableHouse` usa `useDragReorder('routine_blocks')` por grupo da Diária, ordenando por `block.position` (o mesmo campo da página principal).
+- Uma busca só: `SearchBox` conta quantas estão montadas (`usePageHasSearch`, `useSyncExternalStore`); o `NotionTable` não desenha a `.nt-search` enquanto houver uma. Por isso toda busca de página deve usar `SearchBox` (Música e Wishlist passaram a usar).
+- Para escrever: `PendingViews` com `usePageViews('avaliacoes-<escopo>-escrever')`, separado das Escritas. `Item` ganhou `genreIds` para o filtro de gênero.
+- Avaliações geral: `OTHER_HUBS` em `PartsHub` (cartões que navegam para as Avaliações de cada página). Interpretação do pedido “os blocos de subpáginas na página principal de Avaliações”: os cartões de Escritas e Para escrever já estavam lá, então entraram os das outras Avaliações.
+- Álbum: músicas sem migração (`music_tracks.albumId`); `TrackPicker` exportado. `AlbumPage` aceita `?aba=avaliacao`.
+- Dado: o Sorteio só sabe filmes, séries, livros e hobbies (`draws.target_type` tem check no banco). Lugares e músicas precisariam de migração; ficou para perguntar a ela.

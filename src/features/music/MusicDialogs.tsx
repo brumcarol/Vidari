@@ -406,7 +406,7 @@ function PlaylistForm({ playlist, onDone }: { playlist: MusicLink | null; onDone
 }
 
 /** Escolher músicas da lista dela para a playlist. */
-function TrackPicker({ chosen, onToggle, onClose }: { chosen: string[]; onToggle: (id: string) => void; onClose: () => void }) {
+export function TrackPicker({ chosen, onToggle, onClose }: { chosen: string[]; onToggle: (id: string) => void; onClose: () => void }) {
   const tracks = useTracks()
   const [q, setQ] = useState('')
   const shown = tracks.filter((t) => matchesItem(t, q))

@@ -518,3 +518,15 @@ Prévia aprovada: https://claude.ai/artifact/AFiKys3f7mXatiYcrmUHpQ (com os ajus
 - Blocos da página principal: ao rolar, o cabeçalho do bloco fica parado e só o conteúdo rola.
 - Mini calendário da página principal: a Lua de cada dia aparece na cor escolhida para a fase no painel da Lua.
 - Menu: Escritas e Para escrever (da Avaliações geral) aparecem como as outras subpáginas, com símbolo e setinha, sem a bolinha. Com uma delas aberta, só ela fica marcada.
+
+## Revisão de 08/12 (correções diretas) ✔
+- Casa: etiqueta diária/semanal/mensal em cada tarefa (Resumo, Por cômodo, Lista, Rotina da casa) e “Casa · semanal · ter” no Calendário e nas outras visualizações.
+- Casa › Resumo em 3 blocos lado a lado: Hoje, Esta semana (as semanais com quantas vezes já foram feitas e a semana por cômodo) e Este mês.
+- Rotina da casa: arrastar pelo ⋮⋮ na Diária para mudar a ordem. Na Mensal, as semanais viraram linhas clarinhas no dia (antes era um texto miúdo por cima), e embaixo ficam “Do mês” e “Da semana”.
+- Avaliações › Para escrever: o olho e as visualizações (Lista colorida/Notion, Tabela, Pôsteres, Cartões e as do app) e os filtros (tipo, Gênero, Estado, Ano, Terminou), em todas as páginas de avaliações.
+- Avaliações geral: cartões das Avaliações de Assistir, Biblioteca e Explorar.
+- Uma busca só por página: com a busca da página na tela, as tabelas/listas Notion escondem a delas. Música e Wishlist passaram a usar a busca padrão. A busca da Casa também acha na Wishlist da casa.
+- Lista Notion: propriedades de texto em pílulas clarinhas (não ficam grudadas; era o estranho das Inspirações).
+- Hobbies: tabela no padrão (status em botão colorido, barra de filtros igual às outras).
+- Álbuns: “Nova música” e “Escolher das minhas músicas” na página do álbum; botão “Avaliar” no álbum e embaixo de cada capa.
+- Dadinho do Sorteio também em Assistir, Biblioteca e Estante.

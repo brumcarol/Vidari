@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useNavigate } from '@tanstack/react-router'
-import { ExternalLink, Link2, ListMusic, Pause, Pencil, Play, Star } from 'lucide-react'
+import { ExternalLink, Link2, ListMusic, ListPlus, NotebookPen, Pause, Pencil, Play, Plus, Star } from 'lucide-react'
 import { useCollection, useUpdate } from '@/data/hooks'
 import { Button } from '@/design-system/components'
 import type { MusicAlbum, MusicLink, MusicTrack, ReviewLink } from '@/domain/entities'
@@ -10,7 +10,7 @@ import { genreHue } from '@/domain/genres'
 import { cn } from '@/lib/cn'
 import { usePreference } from '../prefs/usePreference'
 import { embedUrl } from '../music/embed'
-import { AlbumDialog, PlaylistDialog, TrackDialog, useGenreNames } from '../music/MusicDialogs'
+import { AlbumDialog, PlaylistDialog, TrackDialog, TrackPicker, useGenreNames } from '../music/MusicDialogs'
 import { useMusic, type PlayRef } from '../music/store'
 import { useAlbums, useMusicLinks, useTracks } from '../music/useMusicData'
 import { LinkChips, LinkPicker } from '../reviews/MeLembra'
@@ -279,7 +279,7 @@ const QUESTIONS: { key: 'phrase' | 'favorite' | 'felt' | 'moment'; label: string
   { key: 'moment', label: 'Combina com que momento da vida?' },
 ]
 
-export function AlbumPage({ id }: { id: string }) {
+export function AlbumPage({ id, tab: initialTab }: { id: string; tab?: string }) {
   const q = useCollection('music_albums')
   const albums = useAlbums()
   const tracks = useTracks()
@@ -288,8 +288,11 @@ export function AlbumPage({ id }: { id: string }) {
   const update = useUpdate('music_albums')
   const back = useBackToMusic('albuns')
   const reminded = useRemindedBy('album', id)
-  const [tab, setTab] = useState<AlbumTab>('musicas')
+  const [tab, setTab] = useState<AlbumTab>(initialTab === 'avaliacao' ? 'avaliacao' : 'musicas')
   const [editing, setEditing] = useState(false)
+  const [addingTrack, setAddingTrack] = useState(false)
+  const [picking, setPicking] = useState(false)
+  const updateTrack = useUpdate('music_tracks')
   const a = albums.find((x) => x.id === id)
   if (!a) return <NotFound kind="Álbum" loading={q.isLoading} back={back} />
   const mine = tracks.filter((t) => t.albumId === a.id)
@@ -316,6 +319,9 @@ export function AlbumPage({ id }: { id: string }) {
         actions={
           <>
             <PlayActions playRef={`album:${a.id}`} url={a.url} name={a.title} onEdit={() => setEditing(true)} />
+            <Button size="sm" variant="secondary" onClick={() => setTab('avaliacao')}>
+              <NotebookPen /> {a.rating ? 'Ver a avaliação' : 'Avaliar'}
+            </Button>
             <FavButton on={a.favorite} name={a.title} onToggle={() => update.mutate({ id: a.id, patch: { favorite: !a.favorite } })} />
           </>
         }
@@ -343,6 +349,19 @@ export function AlbumPage({ id }: { id: string }) {
               <>
                 <Panel title="Músicas">
                   <TrackRows tracks={mine} albums={albums} />
+                  <div className="mt-2 flex flex-wrap gap-2">
+                    <Button size="sm" onClick={() => setAddingTrack(true)}>
+                      <Plus /> Nova música
+                    </Button>
+                    <Button size="sm" variant="secondary" onClick={() => setPicking((v) => !v)} aria-expanded={picking}>
+                      <ListPlus /> Escolher das minhas músicas
+                    </Button>
+                  </div>
+                  {picking && (
+                    <div className="mt-2">
+                      <TrackPicker chosen={mine.map((t) => t.id)} onToggle={(tid) => updateTrack.mutate({ id: tid, patch: { albumId: mine.some((t) => t.id === tid) ? null : a.id } })} onClose={() => setPicking(false)} />
+                    </div>
+                  )}
                 </Panel>
                 <RemindedPanel items={reminded} />
               </>
@@ -374,6 +393,7 @@ export function AlbumPage({ id }: { id: string }) {
         }
       />
       <AlbumDialog album={a} open={editing} onOpenChange={setEditing} />
+      <TrackDialog track={null} open={addingTrack} onOpenChange={setAddingTrack} albumId={a.id} />
     </ItemPage>
   )
 }

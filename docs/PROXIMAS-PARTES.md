@@ -270,7 +270,7 @@ Mais: profundidade de conteúdo e visual moderno em todas as páginas (muito imp
 - Ela vai revisar tudo e mandar o que precisa alterar antes das próximas páginas (Mercado e cardápio, Cofre, os 5 pilares com as subpáginas da Espiritualidade e as 4 páginas novas).
 
 ## Revisão de 08/12 (pedidos dela, antes das próximas páginas)
-Correções diretas (sem prévia):
+Correções diretas (sem prévia) — feitas ✔ (ver CHANGELOG):
 1. Casa › Por cômodo: mostrar se a tarefa é diária, semanal ou mensal. Nas outras visualizações também.
 2. Casa › Resumo: tem Hoje e Mês, falta a Semana; os 3 blocos lado a lado (divididos na largura).
 3. Rotina da casa: arrastar as coisas para mudar a ordem.
@@ -286,3 +286,5 @@ Precisam de prévia:
 12. Paginazinhas estranhas e desproporcionais (a dos filmes principalmente).
 13. Sons, Ambientes e Frequências: visualização melhor e várias visualizações, como as outras páginas.
 14. Páginas que têm subpáginas: reformular a página principal (mais informação e conteúdo, bonita, editável, personalizável e completa).
+Pedido seguinte (08/12):
+15. A visão Lista (as linhas coloridas) e a Lista Notion não estão iguais em todas as páginas: padronizar.
