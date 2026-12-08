@@ -268,3 +268,21 @@ Mais: profundidade de conteúdo e visual moderno em todas as páginas (muito imp
 
 ### Depois de 07/12
 - Ela vai revisar tudo e mandar o que precisa alterar antes das próximas páginas (Mercado e cardápio, Cofre, os 5 pilares com as subpáginas da Espiritualidade e as 4 páginas novas).
+
+## Revisão de 08/12 (pedidos dela, antes das próximas páginas)
+Correções diretas (sem prévia):
+1. Casa › Por cômodo: mostrar se a tarefa é diária, semanal ou mensal. Nas outras visualizações também.
+2. Casa › Resumo: tem Hoje e Mês, falta a Semana; os 3 blocos lado a lado (divididos na largura).
+3. Rotina da casa: arrastar as coisas para mudar a ordem.
+4. Tarefa cadastrada como semanal fica esquisita na visão Mensal da casa.
+5. Avaliações › Para escrever: sem os filtros e sem o botão de visualizações; está incompleta em todas as páginas de avaliações.
+6. Avaliações geral: os cartões das subpáginas também na página principal dela.
+7. Inspirações: a visão Notion está estranha.
+8. Páginas com 2 barras de buscar.
+9. Hobbies: a tabela está diferente das outras.
+10. Álbuns: poder adicionar as músicas; botão de avaliação no álbum.
+11. Botão do dado nas páginas que podem ter e não têm.
+Precisam de prévia:
+12. Paginazinhas estranhas e desproporcionais (a dos filmes principalmente).
+13. Sons, Ambientes e Frequências: visualização melhor e várias visualizações, como as outras páginas.
+14. Páginas que têm subpáginas: reformular a página principal (mais informação e conteúdo, bonita, editável, personalizável e completa).
