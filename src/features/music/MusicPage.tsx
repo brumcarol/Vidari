@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useNavigate, useSearch } from '@tanstack/react-router'
-import { Pause, Play, Plus, Search, Star } from 'lucide-react'
+import { Pause, Play, Plus, Star } from 'lucide-react'
 import { pageByKey } from '@/config/navigation'
 import { useCollection, useInsert, useUpdate } from '@/data/hooks'
 import { useItemViews } from '../catalog/useItemViews'
@@ -19,6 +19,7 @@ import { useOpenItem } from '../item/useOpenItem'
 import type { AlbumReview } from '../item/MusicItemPages'
 import { matchesItem } from '@/lib/search'
 import { FavFilter } from '../common/FavFilter'
+import { SearchBox } from '../common/SearchBox'
 import { PeekPencil } from '../calendar/ItemPencil'
 
 export const MUSIC_TABS = [
@@ -211,10 +212,7 @@ function useFilters<T extends MusicTrack | MusicAlbum>(xs: T[]) {
       {artists.length > 0 && <FilterSelect label="Artista/banda" value={artist} onChange={setArtist} options={artists.map((a) => ({ value: a, label: a }))} />}
       {moods.length > 0 && <FilterSelect label="Clima" value={mood} onChange={setMood} options={moods.map((m) => ({ value: m, label: m }))} />}
       <FavFilter on={fav} onChange={setFav} label="Só as favoritas" />
-      <label className="inspo-search ml-auto">
-        <Search className="h-4 w-4 text-muted" aria-hidden />
-        <input type="search" aria-label={`Buscar ${what}`} placeholder="Buscar" value={q} onChange={(e) => setQ(e.target.value)} />
-      </label>
+      <SearchBox className="ml-auto" label={`Buscar ${what}`} value={q} onChange={setQ} />
     </div>
   )
   return { shown, bar }

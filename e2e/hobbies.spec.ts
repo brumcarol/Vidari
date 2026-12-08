@@ -148,7 +148,8 @@ test('Hobbies: contadores, tabela e status', async ({ page }) => {
   await expect(page.getByRole('article', { name: 'Crochê' })).toHaveCount(0)
   await stats.getByRole('button', { name: /Todos/ }).click()
   await page.getByRole('tab', { name: 'Tabela' }).click()
-  await page.getByLabel('Status de Crochê').selectOption('pausado')
+  await page.getByRole('row', { name: /Crochê/ }).getByRole('button', { name: /^Status: / }).click()
+  await page.getByRole('menuitemradio', { name: 'Pausado' }).click()
   await expect(stats.getByRole('button', { name: /Pausados/ })).toContainText('1')
 })
 

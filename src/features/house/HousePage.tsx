@@ -45,7 +45,7 @@ export function HousePage() {
   const today = todayISO()
   const openItem = useOpenItem()
   const openTask = (t: HouseTask) => openItem('casa', t.id)
-  const wishes = (useCollection('wishlist_items').data ?? []).filter((w) => w.area === 'casa').sort((a, b) => a.position - b.position)
+  const wishes = (useCollection('wishlist_items').data ?? []).filter((w) => w.area === 'casa' && matchesItem(w, find)).sort((a, b) => a.position - b.position)
   const [wishId, setWishId] = useState<string | null>(null)
   const [newWish, setNewWish] = useState(false)
   // tarefas soltas da área Casa (vindas da Caixa de entrada, de Pendências…)

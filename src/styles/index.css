@@ -3455,3 +3455,6 @@ button.sub-hub-link { width: 100%; border: 0; background: none; font: inherit; t
 @media (min-width: 60rem) { .house-sum3 { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 .month-item.is-week { opacity: .78; }
 .month-item.is-week .month-item-title { font-weight: 500; }
+
+/* Revisão 08/12 · lista Notion: cada propriedade de texto numa pílula clarinha, para não ficarem grudadas */
+.n-prop:not(:has(button, .edit-chip, svg, img, input, select, a)) { padding: .12rem .55rem; border-radius: 999px; background: color-mix(in srgb, var(--v-ink) 5%, var(--v-surface)); border: 1px solid var(--v-line); }

@@ -25,6 +25,7 @@ import { SearchBox } from '../common/SearchBox'
 import { useEditItem } from '../item/useOpenItem'
 import { PeekPencil } from '../calendar/ItemPencil'
 import { WithItemProps } from '../common/customProps'
+import { PickChip } from '../common/EditChips'
 import { NotionTable, textCol, type NotionSettings } from '../common/NotionTable'
 
 type Show = 'todos' | HobbyStatus
@@ -104,7 +105,7 @@ export function HobbiesPage() {
           </div>
         </div>
         {hobbies.length > 0 && (
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="filter-bar">
             {cats.length > 0 && <FilterSelect label="Categoria" value={category} onChange={(v) => (setCategory(v), setSubcat(''))} options={cats.map((x) => ({ value: x.cat, label: x.cat }))} />}
             {subs.length > 0 && (
               <>
@@ -165,15 +166,7 @@ export function HobbiesPage() {
               }),
               textCol<Hobby>('category', 'Categoria', (h) => h.category),
               textCol<Hobby>('status', 'Status', (h) => HOBBY_STATUS_LABELS[h.status], {
-                cell: (h) => (
-                  <select className="cell-select" aria-label={`Status de ${h.name}`} value={h.status} onChange={(e) => setStatus(h, e.target.value as HobbyStatus)}>
-                    {HOBBY_STATUSES.map((s) => (
-                      <option key={s} value={s}>
-                        {HOBBY_STATUS_LABELS[s]}
-                      </option>
-                    ))}
-                  </select>
-                ),
+                cell: (h) => <PickChip label="Status" display={HOBBY_STATUS_LABELS[h.status]} value={h.status} options={HOBBY_STATUSES.map((k) => ({ value: k, label: HOBBY_STATUS_LABELS[k] }))} onPick={(v) => setStatus(h, v as HobbyStatus)} />,
               }),
               textCol<Hobby>('since', 'Desde', (h) => h.startedOn, { group: undefined, filter: undefined, cell: (h) => (h.startedOn ? dayMonth(h.startedOn) + '/' + h.startedOn.slice(2, 4) : '—') }),
               textCol<Hobby>('last', 'Última vez', (h) => h.lastPracticed, { group: undefined, filter: undefined, cell: (h) => agoLabel(h.lastPracticed, today) ?? '—' }),

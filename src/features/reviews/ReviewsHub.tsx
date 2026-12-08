@@ -32,6 +32,13 @@ export const REVIEW_SUBPAGES = [
   { aba: 'escrever', label: 'Para escrever' },
 ] as const
 
+/** As Avaliações de cada página, em cartões na Avaliações geral. */
+const OTHER_HUBS: { key: string; label: string; path: string; icon: string; color: string; kinds: HubKind[] }[] = [
+  { key: 'assistir', label: 'Assistir', path: '/assistir/avaliacoes', icon: 'clapperboard', color: '#3c8a5c', kinds: ['filme', 'serie'] },
+  { key: 'biblioteca', label: 'Biblioteca', path: '/biblioteca/avaliacoes', icon: 'library', color: '#7a5338', kinds: ['livro'] },
+  { key: 'explorar', label: 'Explorar', path: '/explorar/avaliacoes', icon: 'compass', color: '#8a4a7a', kinds: ['lugar'] },
+]
+
 /** Os tipos de avaliação que uma página de Avaliações mostra. */
 export type HubKind = 'filme' | 'serie' | 'livro' | 'lugar'
 const KIND_LABELS: Record<HubKind, string> = { filme: 'Filmes', serie: 'Séries', livro: 'Livros', lugar: 'Lugares' }
@@ -61,10 +68,10 @@ interface Item {
   date: string | null
   draft: boolean
   target: WriterTarget
+  genreIds: string[]
 }
 interface Done extends Item {
   review: Review
-  genreIds: string[]
   words: string
 }
 
@@ -95,6 +102,11 @@ export function ReviewsHub({ scope, emptyPending, withSummary = false }: { scope
   const views = usePageViews(`avaliacoes-${scope.join('-')}`, 'reviews', OPTIONS, DEFAULTS)
   const [picked, setPicked] = useState<RView | null>(null)
   const view: RView = picked && views.enabled.includes(picked) ? picked : (views.enabled[0] ?? 'list')
+  // Para escrever tem as próprias visualizações (o olho), separadas das Escritas
+  const pViews = usePageViews(`avaliacoes-${scope.join('-')}-escrever`, 'reviews', OPTIONS, DEFAULTS)
+  const [pPicked, setPPicked] = useState<RView | null>(null)
+  const pView: RView = pPicked && pViews.enabled.includes(pPicked) ? pPicked : (pViews.enabled[0] ?? 'list')
+  const [pState, setPState] = useState('')
   const [kind, setKind] = useState<HubKind | ''>('')
   const [stars, setStars] = useState('')
   const [year, setYear] = useState('')
@@ -124,17 +136,18 @@ export function ReviewsHub({ scope, emptyPending, withSummary = false }: { scope
     if (scope.includes(k))
       for (const p of toWrite(titles, franchises, all, k)) {
         const t = 'kind' in p.source ? p.source : null
-        pending.push({ key: JSON.stringify(p.ref), kind: k, label: p.label, sub: p.kindLabel, poster: t?.poster ?? franchisePoster(p.source.id), date: p.date, draft: p.draft, target: { ref: p.ref, label: p.label, kindLabel: p.kindLabel, poster: t?.poster ?? franchisePoster(p.source.id), finishedOn: p.date, ratingTitleId: p.ref.targetType === 'filme' || p.ref.targetType === 'serie' ? p.ref.targetId : null } })
+        const gs = t ? t.genreIds : titles.filter((x) => x.franchiseId === p.source.id).flatMap((x) => x.genreIds)
+        pending.push({ key: JSON.stringify(p.ref), kind: k, genreIds: gs, label: p.label, sub: p.kindLabel, poster: t?.poster ?? franchisePoster(p.source.id), date: p.date, draft: p.draft, target: { ref: p.ref, label: p.label, kindLabel: p.kindLabel, poster: t?.poster ?? franchisePoster(p.source.id), finishedOn: p.date, ratingTitleId: p.ref.targetType === 'filme' || p.ref.targetType === 'serie' ? p.ref.targetId : null } })
       }
   if (scope.includes('livro'))
     for (const p of booksToReview(books, all))
-      pending.push({ key: `livro:${p.book.id}`, kind: 'livro', label: p.book.title, sub: 'Livro', poster: p.book.cover, date: p.date, draft: p.draft, target: { ref: { targetType: 'livro', targetId: p.book.id }, label: p.book.title, kindLabel: 'Livro', poster: p.book.cover, finishedOn: p.book.finishedOn ?? null, ratingBookId: p.book.id } })
+      pending.push({ key: `livro:${p.book.id}`, kind: 'livro', genreIds: p.book.genreIds, label: p.book.title, sub: 'Livro', poster: p.book.cover, date: p.date, draft: p.draft, target: { ref: { targetType: 'livro', targetId: p.book.id }, label: p.book.title, kindLabel: 'Livro', poster: p.book.cover, finishedOn: p.book.finishedOn ?? null, ratingBookId: p.book.id } })
   if (scope.includes('lugar'))
     for (const p of places) {
       if (p.status !== 'visitado') continue
       const r = all.find((x) => x.targetType === 'lugar' && x.targetId === p.id)
       if (r?.status === 'feita') continue
-      pending.push({ key: `lugar:${p.id}`, kind: 'lugar', label: p.name, sub: p.kind || 'Lugar', poster: p.photo, date: p.visitedOn ?? null, draft: r?.status === 'rascunho', target: placeTarget(p, savePlaceRating) })
+      pending.push({ key: `lugar:${p.id}`, kind: 'lugar', genreIds: [], label: p.name, sub: p.kind || 'Lugar', poster: p.photo, date: p.visitedOn ?? null, draft: r?.status === 'rascunho', target: placeTarget(p, savePlaceRating) })
     }
   pending.sort((a, b) => Number(b.draft) - Number(a.draft) || (b.date ?? '').localeCompare(a.date ?? ''))
 
@@ -178,7 +191,14 @@ export function ReviewsHub({ scope, emptyPending, withSummary = false }: { scope
   const general = scope.length > 2
   const genre = genreFilterId(genreF)
   const gIds = genre ? familyIds(genres, genre) : null
-  const pendingShown = pending.filter((p) => (!kind || p.kind === kind) && matchesQuery(`${p.label} ${p.sub}`, search))
+  const pendingShown = pending
+    .filter((p) => !kind || p.kind === kind)
+    .filter((p) => !pState || (pState === 'comecadas' ? p.draft : !p.draft))
+    .filter((p) => !year || (p.date ?? '').startsWith(year))
+    .filter((p) => !when || (p.date ?? '').startsWith(when === 'mes' ? today.slice(0, 7) : today.slice(0, 4)))
+    .filter((p) => !gIds || p.genreIds.some((id) => gIds.has(id)))
+    .filter((p) => matchesQuery(`${p.label} ${p.sub}`, search))
+  const pYears = [...new Set(pending.map((p) => (p.date ?? '').slice(0, 4)).filter(Boolean))].sort().reverse()
   const doneShown = done
     .filter((d) => !kind || d.kind === kind)
     .filter((d) => !stars || (d.review.rating ?? 0) >= Number(stars))
@@ -250,6 +270,15 @@ export function ReviewsHub({ scope, emptyPending, withSummary = false }: { scope
               { key: 'escritas', label: 'Escritas', info: `${done.length} ${done.length === 1 ? 'avaliação' : 'avaliações'}`, icon: 'notebook-pen', color: HUB_DEFAULT_COLORS[0], onOpen: () => setTab('escritas') },
               { key: 'escrever', label: 'Para escrever', info: `${pending.length} esperando`, icon: 'list-todo', color: HUB_DEFAULT_COLORS[1], onOpen: () => setTab('escrever') },
             ]}
+          />
+          {/* e as Avaliações de cada página (Assistir, Biblioteca, Explorar), com quantas faltam e quantas já foram escritas */}
+          <PartsHub
+            label="Avaliações de cada página"
+            parts={OTHER_HUBS.map((h) => {
+              const d = done.filter((x) => h.kinds.includes(x.kind)).length
+              const pd = pending.filter((x) => h.kinds.includes(x.kind)).length
+              return { key: h.key, label: h.label, info: `${pd} para escrever · ${d} ${d === 1 ? 'escrita' : 'escritas'}`, icon: h.icon, color: h.color, onOpen: () => void navigate({ to: h.path } as never) }
+            })}
           />
           <div className="grid gap-4 tablet:grid-cols-2">
             <section className="card flex flex-col gap-2" aria-label="Últimas escritas">
@@ -327,6 +356,14 @@ export function ReviewsHub({ scope, emptyPending, withSummary = false }: { scope
           </div>
         </div>
       )}
+      {tab === 'escrever' && (
+        <div className="page-toolbar">
+          <ViewTabs label="Jeito de ver o que falta escrever" options={OPTIONS} enabled={pViews.enabled} value={pView} onChange={setPPicked} />
+          <div className="ml-auto">
+            <ViewsMenu pageLabel="Para escrever" options={OPTIONS} enabled={pViews.enabled} onToggle={pViews.toggle} />
+          </div>
+        </div>
+      )}
       {tab !== 'resumo' && (
         <div className="filter-bar">
             {scope.length > 1 && (
@@ -352,31 +389,31 @@ export function ReviewsHub({ scope, emptyPending, withSummary = false }: { scope
                 )}
               </>
             )}
+            {tab === 'escrever' && (
+              <>
+                {showGenre && <GenreFilter genres={genres} kind={kind || mediaKinds} value={genreF} onChange={setGenreF} />}
+                <FilterSelect label="Estado" value={pState} onChange={setPState} options={[{ value: 'comecadas', label: 'Começadas' }, { value: 'novas', label: 'Ainda não começadas' }]} />
+                {pYears.length > 0 && <FilterSelect label="Ano" value={year} onChange={setYear} options={pYears.map((y) => ({ value: y, label: y }))} />}
+                <FilterSelect label="Terminou" value={when} onChange={setWhen} options={[{ value: 'mes', label: 'Este mês' }, { value: 'ano', label: 'Este ano' }]} />
+              </>
+            )}
             <SearchBox label="Buscar nas reviews" value={search} onChange={setSearch} />
           </div>
       )}
 
       {tab === 'resumo' ? null : tab === 'escrever' ? (
-        <section className="card reviews-todo flex flex-col gap-2" aria-label="Para escrever">
-          {rq.isLoading ? (
-            <p className="m-0 text-sm text-muted">Carregando…</p>
-          ) : pendingShown.length === 0 ? (
-            <p className="m-0 text-sm text-muted">{pending.length ? 'Nada com este filtro.' : emptyPending}</p>
-          ) : (
-            pendingShown.map((p) => (
-              <div key={p.key} className="review-row is-white">
-                <Poster src={p.poster} title={p.label} className="poster-xs" />
-                <div className="flex min-w-0 flex-1 flex-col">
-                  <b className="truncate text-sm">{p.label}</b>
-                  <span className="text-xs text-muted">{[p.sub, p.draft ? 'começada' : endedLabel(p.date, today, verb(p.kind))].filter(Boolean).join(' · ')}</span>
-                </div>
-                <Button size="sm" onClick={() => setWriter(p.target)}>
-                  {p.draft ? 'Continuar' : 'Escrever'}
-                </Button>
-              </div>
-            ))
-          )}
-        </section>
+        <PendingViews
+          view={pView}
+          views={pViews}
+          loading={rq.isLoading}
+          rows={pendingShown}
+          empty={pending.length ? 'Nada com este filtro.' : emptyPending}
+          today={today}
+          describe={(p) => [p.sub, p.draft ? 'começada' : endedLabel(p.date, today, verb(p.kind))].filter(Boolean).join(' · ')}
+          color={(p) => KIND_COLOR[p.kind]}
+          group={(p) => ({ key: p.kind, label: KIND_LABELS[p.kind], color: KIND_COLOR[p.kind] })}
+          onWrite={(p) => setWriter(p.target)}
+        />
       ) : !isOwn(view) ? (
         <ForeignView key={view} id={view} data={NO_DATES} today={today} options={views.optionsOf(view)} setOptions={(p) => views.setOptions(view, p)} items={doneShown.map(gItemOf)} />
       ) : rq.isLoading ? (
@@ -458,6 +495,122 @@ export function ReviewsHub({ scope, emptyPending, withSummary = false }: { scope
         </>
       )}
       <ReviewWriter target={writer} onClose={() => setWriter(null)} />
+    </>
+  )
+}
+
+type PViews = ReturnType<typeof usePageViews<RView>>
+
+/** Para escrever: lista, tabela, pôsteres, cartões e as outras visualizações, com o botão Escrever (ou Continuar). */
+function PendingViews({ view, views, loading, rows, empty, today, describe, color, group, onWrite }: { view: RView; views: PViews; loading: boolean; rows: Item[]; empty: string; today: string; describe: (p: Item) => string; color: (p: Item) => string; group: (p: Item) => GItem['group']; onWrite: (p: Item) => void }) {
+  const write = (p: Item, size: 'sm' | undefined = 'sm') => (
+    <Button size={size} onClick={() => onWrite(p)}>
+      {p.draft ? 'Continuar' : 'Escrever'}
+    </Button>
+  )
+  if (!isOwn(view))
+    return (
+      <ForeignView
+        key={view}
+        id={view}
+        data={NO_DATES}
+        today={today}
+        options={views.optionsOf(view)}
+        setOptions={(o) => views.setOptions(view, o)}
+        items={rows.map((p) => ({ key: p.key, props: { scope: 'avaliacao', id: p.key }, title: p.label, color: color(p), image: p.poster ?? null, status: { label: p.draft ? 'Começada' : 'Para escrever' }, facts: [{ label: 'Tipo', value: p.sub }, ...(p.date ? [{ label: 'Terminou', value: dayMonth(p.date) }] : [])], group: group(p), onOpen: () => onWrite(p) }))}
+      />
+    )
+  if (loading) return <p className="m-0 text-sm text-muted">Carregando…</p>
+  if (!rows.length)
+    return (
+      <section className="card" aria-label="Para escrever">
+        <p className="m-0 text-sm text-muted">{empty}</p>
+      </section>
+    )
+  const sheet = (layout: 'table' | 'list', key: 'nt' | 'ntl') => (
+    <NotionTable
+      props="avaliacao"
+      label="Para escrever"
+      layout={layout}
+      stored={views.optionsOf(layout)[key] as NotionSettings | undefined}
+      onStore={(v) => views.setOptions(layout, { [key]: v })}
+      rows={rows}
+      rowKey={(p) => p.key}
+      searchText={(p) => `${p.label} ${p.sub}`}
+      countLabel={(n) => (n === 1 ? '1 para escrever' : `${n} para escrever`)}
+      columns={[
+        textCol<Item>('title', 'Título', (p) => p.label, {
+          fixed: true,
+          group: undefined,
+          filter: undefined,
+          cell: (p) => (
+            <button type="button" className="rv-open" onClick={() => onWrite(p)}>
+              <Poster src={p.poster} title={p.label} className="poster-xs" />
+              <b>{p.label}</b>
+            </button>
+          ),
+        }),
+        textCol<Item>('sub', 'Tipo', (p) => p.sub, { cell: (p) => <span className="text-muted">{p.sub}</span> }),
+        textCol<Item>('state', 'Estado', (p) => (p.draft ? 'Começada' : 'Ainda não começada')),
+        textCol<Item>('date', 'Terminou', (p) => p.date, { group: undefined, filter: undefined, cell: (p) => <span className="tabular-nums text-muted">{p.date ? dayMonth(p.date) : ''}</span> }),
+        textCol<Item>('go', '', () => '', { group: undefined, filter: undefined, cell: (p) => write(p) }),
+      ]}
+    />
+  )
+  if (view === 'table') return sheet('table', 'nt')
+  if (view === 'posters')
+    return (
+      <section className="rv-posters" aria-label="Para escrever">
+        {rows.map((p) => (
+          <div key={p.key} className="rv-poster">
+            <button type="button" className="contents" onClick={() => onWrite(p)} aria-label={`${p.draft ? 'Continuar' : 'Escrever'}: ${p.label}`}>
+              <Poster src={p.poster} title={p.label} />
+            </button>
+            <b>{p.label}</b>
+            <span className="text-xs text-muted">{p.draft ? 'começada' : endedLabel(p.date, today)}</span>
+            {write(p)}
+          </div>
+        ))}
+      </section>
+    )
+  if (view === 'cards')
+    return (
+      <section className="rv-cards" aria-label="Para escrever">
+        {rows.map((p) => (
+          <div key={p.key} className="rv-card">
+            <Poster src={p.poster} title={p.label} className="poster-sm" />
+            <span className="flex min-w-0 flex-col items-start gap-1 text-left">
+              <span className="text-[0.7rem] font-semibold uppercase tracking-wide text-muted">{p.sub}</span>
+              <b className="rv-card-title">{p.label}</b>
+              <span className="text-xs text-muted">{describe(p)}</span>
+              {write(p)}
+            </span>
+          </div>
+        ))}
+      </section>
+    )
+  if (listStyleOf(views.optionsOf('list')) === 'notion')
+    return (
+      <>
+        <ListStyleSwitch value="notion" onChange={(v) => views.setOptions('list', { listStyle: v })} />
+        {sheet('list', 'ntl')}
+      </>
+    )
+  return (
+    <>
+      <ListStyleSwitch value="cor" onChange={(v) => views.setOptions('list', { listStyle: v })} />
+      <section className="card reviews-todo flex flex-col gap-2" aria-label="Para escrever">
+        {rows.map((p) => (
+          <div key={p.key} className="review-row is-white">
+            <Poster src={p.poster} title={p.label} className="poster-xs" />
+            <div className="flex min-w-0 flex-1 flex-col">
+              <b className="truncate text-sm">{p.label}</b>
+              <span className="text-xs text-muted">{describe(p)}</span>
+            </div>
+            {write(p)}
+          </div>
+        ))}
+      </section>
     </>
   )
 }

@@ -5,6 +5,7 @@ import { ArrowDown, ArrowDownUp, ArrowUp, ChevronDown, Columns3, Filter, LayoutL
 import { PROP_TYPES, PropEditor, PropsCtx, propKey, propText, useCustomProps, type CustomProps, type PropType } from './customProps'
 import { cn } from '@/lib/cn'
 import { matchesQuery } from '@/lib/search'
+import { usePageHasSearch } from './SearchBox'
 
 /** Uma coluna da tabela. Só `key`, `label` e `cell` são obrigatórios; o resto liga ordenar, agrupar, filtrar e a conta do rodapé. */
 export interface NCol<T> {
@@ -96,6 +97,7 @@ export function NotionTable<T>({
     else setLocal(next)
   }
   const [q, setQ] = useState('')
+  const pageSearch = usePageHasSearch()
   const [closed, setClosed] = useState<Set<string>>(new Set())
   const cp = useCustomProps(props)
   const idOf = propId ?? rowKey
@@ -211,7 +213,7 @@ export function NotionTable<T>({
             }
           />
         </Menu>
-        <label className="nt-search">
+        {!pageSearch && <label className="nt-search">
           <Search aria-hidden />
           <input type="search" placeholder="Buscar" aria-label={`Pesquisar em ${label}`} value={q} onChange={(e) => setQ(e.target.value)} />
           {q && (
@@ -219,7 +221,7 @@ export function NotionTable<T>({
               <X />
             </button>
           )}
-        </label>
+        </label>}
       </div>
 
       {layout === 'list' ? (

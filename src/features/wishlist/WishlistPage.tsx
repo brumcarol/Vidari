@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { ExternalLink, Gift, Plus, Search } from 'lucide-react'
+import { ExternalLink, Gift, Plus } from 'lucide-react'
 import { pageByKey } from '@/config/navigation'
 import { useCollection, useInsert, useUpdate } from '@/data/hooks'
 import { Button, Checkbox, EmptyState, PillGroup } from '@/design-system/components'
@@ -20,6 +20,7 @@ import { todayISO } from '@/lib/format'
 import { useWishCats } from './useWishCats'
 import { useEditItem } from '../item/useOpenItem'
 import { FavFilter } from '../common/FavFilter'
+import { SearchBox } from '../common/SearchBox'
 import { EditPencil } from '../common/EditPencil'
 
 const EMPTY: never[] = []
@@ -82,10 +83,7 @@ export function WishlistPage() {
           </PillGroup>
           {toBuy > 0 && <span className="text-xs font-semibold text-muted">{priceLabel(toBuy)} a comprar</span>}
           <FavFilter on={onlyFav} onChange={setOnlyFav} />
-          <label className="inspo-search ml-auto">
-            <Search className="h-4 w-4 text-muted" aria-hidden />
-            <input type="search" aria-label="Buscar na Wishlist" placeholder="Buscar" value={search} onChange={(e) => setSearch(e.target.value)} />
-          </label>
+          <SearchBox className="ml-auto" label="Buscar na Wishlist" value={search} onChange={setSearch} />
         </div>
 
         {view !== 'board' ? (
