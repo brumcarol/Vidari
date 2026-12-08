@@ -474,3 +474,4 @@ Escolhas dela em 06/12 nas prévias da Parte 1.
 - A Casa manteve os nomes “Hoje na casa”, “Esta semana”, “Este mês” e a lista “Tarefas da semana”; “A semana por cômodo” saiu de dentro de Esta semana e virou o bloco Cômodos. As tarefas soltas da casa saíram do Hoje e viraram “Próximas tarefas grandes”.
 - Meta de leitura: preferência `meta-leitura` (`goals[ano]`). “Para hoje” do Assistir usa um número do dia (`dayIndex`) para a sugestão só mudar de um dia para o outro. Ambiente do momento: 22h–5h dormir, até 12h estudar, 12h–14h cozinhar, até 18h estudar, depois relaxar.
 - Espiritualidade: `spirit/SpiritPanel.tsx` no lugar do “Em construção”. Próximas datas = as 4 fases principais da Lua + compromissos do pilar Espiritualidade nos próximos 45 dias (o Calendário espiritual ainda não existe).
+- Casa: o bloco “Wishlist da casa” do painel foi tirado a pedido dela (ficava repetido com a tabela que já existia embaixo).

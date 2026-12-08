@@ -551,6 +551,6 @@ Prévia aprovada (https://claude.ai/artifact/5dpXsyczP2kA3dqtxNV7J2).
   - Assistir: Continuar assistindo, O seu ano (com os meses), Gêneros mais vistos, Para hoje (uma ideia da lista Quero ver, que muda todo dia, e o Sortear), Avaliações esperando, Últimos que vi, Favoritos.
   - Biblioteca: Lendo agora, Meta do ano (você escolhe o número), Estante (as lombadas dos últimos lidos), Últimos lidos, Citações guardadas, Para avaliar. “O seu ano” ficou escondido (ligue em Personalizar).
   - Ouvir: Tocar de novo, Favoritos, Ambiente do momento (pela hora), Playlists, Frequências por intenção.
-  - Casa (no Resumo): Hoje, Esta semana, Este mês, Cômodos (a barrinha da semana), Próximas tarefas grandes (as tarefas soltas da casa). O bloco Wishlist da casa começa escondido, porque a tabela da Wishlist continua embaixo.
+  - Casa (no Resumo): Hoje, Esta semana, Este mês, Cômodos (a barrinha da semana), Próximas tarefas grandes (as tarefas soltas da casa). A Wishlist da casa fica só na tabela de baixo (sem bloco repetido no painel).
   - Explorar: Próximas visitas, Últimos visitados (com a nota), Quero conhecer (por cidade), Para avaliar, Categorias.
   - Espiritualidade: Lua de hoje (abre o painel da Lua), Próximas datas (fases da Lua e compromissos do pilar), Práticas da semana, Atalhos para as subpáginas.

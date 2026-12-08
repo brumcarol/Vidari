@@ -6,7 +6,7 @@ import { useCollection, useUpdate } from '@/data/hooks'
 import { PRIORITY_LABELS, TASK_PRIORITIES, WISH_STATUS_LABELS, WISH_STATUSES, type HouseTask, type WishlistItem } from '@/domain/entities'
 import { describeWhen, houseCount, houseItemsOn, houseLate, lateLabel, monthRange, roomLabel, weekRange } from '@/domain/house'
 import { PageHeader } from '../common/PageHeader'
-import { HubPanel, PanelBars, PanelEmpty, PanelRow } from '../common/HubPanel'
+import { HubPanel, PanelBars, PanelEmpty } from '../common/HubPanel'
 import { SubpageHub } from '../common/SubpageHub'
 import { StatStrip } from '../common/StatStrip'
 import { ForeignView } from '../catalog/ForeignView'
@@ -17,7 +17,7 @@ import { ItemDialog, type ItemTarget } from '../calendar/ItemDialog'
 import { isOpen, sortTasksForDisplay, useTasks, useToggleTask } from '@/domain/hooks'
 import { effectiveStatus } from '@/domain/statuses'
 import { Button, Checkbox, EmptyState, StatusBadge } from '@/design-system/components'
-import { formatCurrency, formatShortDate, todayISO } from '@/lib/format'
+import { formatShortDate, todayISO } from '@/lib/format'
 import { cn } from '@/lib/cn'
 import { PickChip } from '../common/EditChips'
 import { HouseCheckItem, roomColor } from './HouseItem'
@@ -242,21 +242,6 @@ export function HousePage() {
               label: 'Outras tarefas da casa',
               size: 'm',
               body: loose.length ? looseList : <PanelEmpty>Tarefas soltas da casa (de Pendências ou da Caixa de entrada) aparecem aqui, pela data.</PanelEmpty>,
-            },
-            {
-              id: 'wishlist',
-              title: 'Wishlist da casa',
-              label: 'Resumo da Wishlist da casa',
-              size: 'm',
-              hidden: true,
-              body: wishes.filter((w) => w.status !== 'comprado').length ? (
-                wishes
-                  .filter((w) => w.status !== 'comprado')
-                  .slice(0, 10)
-                  .map((w) => <PanelRow key={w.id} title={w.title} sub={[roomLabel(house.rooms.find((r) => r.id === w.roomId)), w.price ? formatCurrency(w.price) : null].filter(Boolean).join(' · ')} onOpen={() => setWishId(w.id)} />)
-              ) : (
-                <PanelEmpty>Nenhum desejo aberto.</PanelEmpty>
-              ),
             },
           ]}
         />
