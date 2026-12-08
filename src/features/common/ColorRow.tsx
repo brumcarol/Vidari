@@ -30,13 +30,14 @@ export function ColorRow({
   /** a capa (filme, livro, álbum…); `null` = tem capa mas está vazia */
   cover?: string | null
   square?: boolean
-  chips?: (string | null | undefined | false)[]
+  /** etiquetas: texto, ou um botão que edita (cápsula editável) */
+  chips?: ReactNode[]
   /** botões a mais antes do lápis (ex.: Escrever, ▶) */
   extra?: ReactNode
   onEdit?: () => void
   className?: string
 }) {
-  const shown = chips.filter((c): c is string => !!c)
+  const shown = chips.filter((c) => c !== null && c !== undefined && c !== false && c !== '')
   return (
     <div role="listitem" className={cn('c-row', done && 'is-done', className)} style={{ '--c': color } as React.CSSProperties}>
       {onToggle ? (
@@ -54,11 +55,17 @@ export function ColorRow({
         </button>
         {shown.length > 0 && (
           <span className="c-row-chips">
-            {shown.map((c, i) => (
-              <span key={`${i}-${c}`} className={cn('c-row-chip', i === 0 && 'is-main')}>
-                {c}
-              </span>
-            ))}
+            {shown.map((c, i) =>
+              typeof c === 'string' || typeof c === 'number' ? (
+                <span key={`${i}-${c}`} className={cn('c-row-chip', i === 0 && 'is-main')}>
+                  {c}
+                </span>
+              ) : (
+                <span key={i} className={cn('c-row-edit', i === 0 && 'is-main')}>
+                  {c}
+                </span>
+              ),
+            )}
           </span>
         )}
       </span>

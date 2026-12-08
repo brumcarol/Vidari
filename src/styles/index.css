@@ -3476,3 +3476,19 @@ button.sub-hub-link { width: 100%; border: 0; background: none; font: inherit; t
 .c-row-cover { flex: none; box-shadow: 0 0 0 1.5px rgb(255 255 255 / .5); }
 .c-row .pencil-btn, .c-row .edit-pencil { color: #fff; border-color: rgb(255 255 255 / .7); }
 .c-row .btn { flex: none; }
+.c-row .icon-btn, .c-row .fav-btn { color: #fff; }
+.c-row .c-row-chip.is-edit { border: 0; cursor: pointer; color: inherit; font-family: inherit; }
+.c-row .c-row-chip.is-edit:hover { background: rgb(255 255 255 / .38); }
+.c-row .c-row-chip.is-main.is-edit { color: color-mix(in srgb, var(--c) 85%, #000); }
+/* cápsulas editáveis dentro da linha colorida: mesma cara da cápsula, mas é um botão que troca o valor */
+.c-row-edit { display: contents; }
+.c-row .c-row-edit .edit-chips { gap: .25rem; }
+.c-row .c-row-edit .edit-chip { height: auto; padding: .05rem .5rem; font-size: .68rem; font-weight: 700; border: 0; background: rgb(255 255 255 / .24); color: #fff; }
+.c-row .c-row-edit .edit-chip:hover, .c-row .c-row-edit .edit-chip[data-state='open'] { background: rgb(255 255 255 / .4); color: #fff; }
+.c-row .c-row-edit.is-main .edit-chip:first-child { background: #fff; color: color-mix(in srgb, var(--c) 85%, #000); }
+.c-row .c-row-edit .edit-chip-dot { background: #fff; }
+.c-row.is-sub { margin-left: 1.5rem; min-height: 2.5rem; }
+.c-row-add { margin-left: 1.5rem; }
+.c-row .inspo-star { color: #fff; }
+.c-row .inspo-star.is-on { color: #ffd76a; }
+.track-c-row.is-on { box-shadow: 0 0 0 2px var(--v-surface), 0 0 0 4px var(--c); }

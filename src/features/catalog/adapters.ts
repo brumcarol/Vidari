@@ -32,7 +32,7 @@ const STATUS_COLOR: Record<string, string> = {
 }
 const stars = (n: number | null | undefined) => (n ? '★'.repeat(Math.round(n)) : null)
 const fact = (label: string, value: string | number | null | undefined) => (value === null || value === undefined || value === '' ? [] : [{ label, value: String(value) }])
-const genreText = (genres: Genre[], ids: string[]) => {
+export const genreText = (genres: Genre[], ids: string[]) => {
   const { genre, sub } = genrePair(genres, ids)
   return { text: [genre?.name, sub?.name].filter(Boolean).join(' › '), color: sub?.color ?? genre?.color ?? null }
 }

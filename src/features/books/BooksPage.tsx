@@ -14,7 +14,9 @@ import { DrawButton } from '../draw/DrawDialog'
 import { PageHeader } from '../common/PageHeader'
 import { StatStrip } from '../common/StatStrip'
 import { ForeignView } from '../catalog/ForeignView'
-import { bookItem } from '../catalog/adapters'
+import { bookItem, genreText } from '../catalog/adapters'
+import { ColorList, ColorRow } from '../common/ColorRow'
+import { PickChip } from '../common/EditChips'
 import { allViewOptions, type AnyView } from '../catalog/options'
 import { usePageViews, ViewsMenu, ViewTabs } from '../common/PageViews'
 import { FilterSelect, Poster, Stars, GenreFilter, genreFilterId, NO_GENRE, type GenreFilterValue } from '../watch/parts'
@@ -160,27 +162,28 @@ export function BooksPage() {
         ) : view === 'list' ? (
           <>
           <ListStyleSwitch value="cor" onChange={(v) => views.setOptions('list', { listStyle: v })} />
-          <ul className="card m-0 flex list-none flex-col gap-1 p-2" aria-label="Lista de livros">
+          <ColorList label="Lista de livros">
             {shown.map((b) => {
-              const { genre: g } = genrePair(genres, b.genreIds)
+              const g = genreText(genres, b.genreIds)
               return (
-                <li key={b.id} className="flex items-center gap-1.5">
-                  <button type="button" className="review-row" onClick={() => openBook(b)}>
-                    <Poster src={b.cover} title={b.title} className="poster-xs" />
-                    <span className="flex min-w-0 flex-1 flex-col text-left">
-                      <b className="truncate text-sm">{b.title}</b>
-                      <span className="truncate text-xs text-muted">{[b.author, g?.name, b.pages ? `${b.pages} pág.` : null].filter(Boolean).join(' · ')}</span>
-                    </span>
-                    <span className="flex flex-col items-end gap-0.5">
-                      <span className="tag">{BOOK_STATUS_LABELS[b.status]}</span>
-                      <Stars value={b.rating} className="stars-sm" />
-                    </span>
-                  </button>
-                  <PeekPencil tipo="livro" id={b.id} title={b.title} />
-                </li>
+                <ColorRow
+                  key={b.id}
+                  color={g.color ?? 'var(--v-brand)'}
+                  title={b.title}
+                  cover={b.cover}
+                  onOpen={() => openBook(b)}
+                  chips={[
+                    <PickChip key="s" label={`Status de ${b.title}`} display={BOOK_STATUS_LABELS[b.status]} value={b.status} options={BOOK_STATUSES.map((x) => ({ value: x, label: BOOK_STATUS_LABELS[x] }))} onPick={(x) => setStatus(b, x)} />,
+                    b.author,
+                    g.text,
+                    b.pages ? `${b.pages} pág.` : null,
+                    b.rating ? '★'.repeat(Math.round(b.rating)) : null,
+                  ]}
+                  extra={<PeekPencil tipo="livro" id={b.id} title={b.title} />}
+                />
               )
             })}
-          </ul>
+          </ColorList>
           </>
         ) : view === 'kanban' ? (
           <div className="title-kanban" aria-label="Kanban por status">

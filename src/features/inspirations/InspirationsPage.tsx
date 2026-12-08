@@ -21,6 +21,7 @@ import { NotionTable, textCol, type NCol, type NotionSettings } from '../common/
 import { FavFilter } from '../common/FavFilter'
 import { SearchBox } from '../common/SearchBox'
 import { StyledList } from '../common/ListStyle'
+import { ColorList, ColorRow } from '../common/ColorRow'
 
 type Filter = 'todos' | 'favoritos' | InspirationGroup
 const EMPTY: never[] = []
@@ -298,22 +299,24 @@ function SmallBubbles({ item }: { item: Inspiration }) {
 /** Lista compacta: uma linha por item, com as bolinhas dos links. */
 function InspoList({ items, all, pathOf, onName, onEdit, enter }: { items: Inspiration[]; all: Inspiration[]; pathOf: (i: Inspiration) => string | null; onName: (i: Inspiration) => void; onEdit: (i: Inspiration) => void; enter?: boolean }) {
   return (
-    <ul className="card m-0 flex list-none flex-col gap-1 p-2" aria-label="Lista de inspirações">
+    <ColorList label="Lista de inspirações">
       {items.map((i) => (
-        <li key={i.id} className="inspo-row" style={{ '--p': colorOf(i) } as React.CSSProperties}>
-          <i className="inspo-row-dot" aria-hidden />
-          <span className="flex min-w-0 flex-1 flex-col">
-            <button type="button" className="pend-title text-left" onClick={() => onName(i)}>
-              {i.name}
-            </button>
-            <span className="truncate text-xs text-muted">{enter ? countsOf(i, all) : pathOf(i)}</span>
-          </span>
-          {!enter && <SmallBubbles item={i} />}
-          <FavButton item={i} />
-          <EditPencil title={i.name} onClick={() => onEdit(i)} />
-        </li>
+        <ColorRow
+          key={i.id}
+          color={colorOf(i)}
+          title={i.name}
+          onOpen={() => onName(i)}
+          chips={[groupLabel(groupOf(i)), enter ? countsOf(i, all) : pathOf(i)]}
+          extra={
+            <>
+              {!enter && <SmallBubbles item={i} />}
+              <FavButton item={i} />
+            </>
+          }
+          onEdit={() => onEdit(i)}
+        />
       ))}
-    </ul>
+    </ColorList>
   )
 }
 

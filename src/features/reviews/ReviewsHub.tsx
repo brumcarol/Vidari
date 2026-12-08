@@ -23,6 +23,7 @@ import { SearchBox } from '../common/SearchBox'
 import { pageByKey } from '@/config/navigation'
 import { PageHeader } from '../common/PageHeader'
 import { ListStyleSwitch, listStyleOf } from '../common/ListStyle'
+import { ColorList, ColorRow } from '../common/ColorRow'
 
 export type ReviewSearch = { aba?: 'escritas' | 'escrever' }
 export const validateReviewSearch = (s: Record<string, unknown>): ReviewSearch => ({ aba: s.aba === 'escrever' ? 'escrever' : s.aba === 'escritas' ? 'escritas' : undefined })
@@ -474,23 +475,20 @@ export function ReviewsHub({ scope, emptyPending, withSummary = false }: { scope
       ) : (
         <>
         <ListStyleSwitch value="cor" onChange={(v) => views.setOptions('list', { listStyle: v })} />
-        <section className="card flex flex-col gap-2" aria-label="Escritas">
+        <section aria-label="Escritas">
+        <ColorList label="Escritas">
           {doneShown.map((d) => (
-            <div key={d.key} className="flex items-center gap-1.5">
-              <button type="button" className="review-row" onClick={() => read(d.target)}>
-                <Poster src={d.poster} title={d.label} className="poster-xs" />
-                <span className="flex min-w-0 flex-1 flex-col gap-0.5 text-left">
-                  <span className="truncate text-sm">
-                    <b>{d.label}</b> <span className="text-xs text-muted">· {d.sub}</span>
-                  </span>
-                  <Stars value={d.review.rating} className="stars-sm" />
-                  {d.review.answers.frase && <span className="truncate text-xs text-muted">“{d.review.answers.frase}”</span>}
-                </span>
-                <span className="text-xs text-muted">{d.date ? dayMonth(d.date) : ''}</span>
-              </button>
-              <EditPencil title={d.label} onClick={() => setWriter(d.target)} />
-            </div>
+            <ColorRow
+              key={d.key}
+              color={KIND_COLOR[d.kind]}
+              title={d.label}
+              cover={d.poster ?? null}
+              onOpen={() => read(d.target)}
+              chips={[d.sub, d.review.rating ? '★'.repeat(Math.round(d.review.rating)) : null, d.date ? dayMonth(d.date) : null, d.review.answers.frase ? `“${d.review.answers.frase}”` : null]}
+              onEdit={() => setWriter(d.target)}
+            />
           ))}
+        </ColorList>
         </section>
         </>
       )}
@@ -599,17 +597,12 @@ function PendingViews({ view, views, loading, rows, empty, today, describe, colo
   return (
     <>
       <ListStyleSwitch value="cor" onChange={(v) => views.setOptions('list', { listStyle: v })} />
-      <section className="card reviews-todo flex flex-col gap-2" aria-label="Para escrever">
+      <section aria-label="Para escrever">
+      <ColorList label="Para escrever">
         {rows.map((p) => (
-          <div key={p.key} className="review-row is-white">
-            <Poster src={p.poster} title={p.label} className="poster-xs" />
-            <div className="flex min-w-0 flex-1 flex-col">
-              <b className="truncate text-sm">{p.label}</b>
-              <span className="text-xs text-muted">{describe(p)}</span>
-            </div>
-            {write(p)}
-          </div>
+          <ColorRow key={p.key} color={color(p)} title={p.label} cover={p.poster ?? null} onOpen={() => onWrite(p)} chips={[p.draft ? 'Começada' : 'Para escrever', describe(p)]} extra={write(p)} />
         ))}
+      </ColorList>
       </section>
     </>
   )

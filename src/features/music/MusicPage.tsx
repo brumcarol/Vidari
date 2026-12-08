@@ -1,4 +1,6 @@
 import { useState } from 'react'
+import { ColorList, ColorRow } from '../common/ColorRow'
+import { usePeek } from '../item/peek'
 import { useNavigate, useSearch } from '@tanstack/react-router'
 import { Pause, Play, Plus, Star } from 'lucide-react'
 import { pageByKey } from '@/config/navigation'
@@ -140,49 +142,41 @@ function TrackList({ tracks, onOpen }: { tracks: MusicTrack[]; onOpen: (t: Music
   const genreNames = useGenreNames()
   const update = useUpdate('music_tracks')
   const { playing, play } = useMusic()
+  const peek = usePeek((x) => x.open)
   return (
-    <ul className="track-list" aria-label="Músicas">
+    <ColorList label="Músicas">
       {tracks.map((t) => {
         const ref: PlayRef = `track:${t.id}`
         const on = playing === ref
         const album = albums.find((a) => a.id === t.albumId)
         const canPlay = !!t.url && !!embedUrl(t.url)
         return (
-          <li key={t.id} className={cn('track-row', on && 'is-on')}>
-            <span className={cn('track-cover', on && 'is-on')}>
-              {album?.cover ? <Poster src={album.cover} title={album.title} className="poster-xs" /> : <span className="track-cover-glyph" aria-hidden>♪</span>}
-              {canPlay && (
-                <button type="button" className="track-play" aria-pressed={on} aria-label={on ? `Fechar ${t.title}` : `Tocar ${t.title}`} onClick={() => play(on ? null : ref)}>
-                  {on ? <Pause className="h-4 w-4" /> : <Play className="h-4 w-4" />}
+          <ColorRow
+            key={t.id}
+            color="var(--v-brand)"
+            className={cn('track-c-row', on && 'is-on')}
+            title={t.title}
+            cover={album?.cover ?? null}
+            square
+            onOpen={() => onOpen(t)}
+            chips={[t.artist || 'sem artista', album?.title, ...genreNames(t.genreIds).slice(0, 2).map((g) => g.name), ...t.moods.slice(0, 2)]}
+            extra={
+              <>
+                {canPlay && (
+                  <button type="button" className="icon-btn icon-btn-sm" aria-pressed={on} aria-label={on ? `Fechar ${t.title}` : `Tocar ${t.title}`} onClick={() => play(on ? null : ref)}>
+                    {on ? <Pause className="h-4 w-4" /> : <Play className="h-4 w-4" />}
+                  </button>
+                )}
+                <button type="button" className="icon-btn icon-btn-sm" aria-pressed={t.favorite} aria-label={t.favorite ? `Tirar ${t.title} das favoritas` : `Favoritar ${t.title}`} onClick={() => update.mutate({ id: t.id, patch: { favorite: !t.favorite } })}>
+                  <Star className={cn('h-4 w-4', t.favorite && 'fill-current')} />
                 </button>
-              )}
-            </span>
-            <button type="button" className="track-main" onClick={() => onOpen(t)}>
-              <span className="track-title">{t.title}</span>
-              <span className="track-sub">{[t.artist, album?.title].filter(Boolean).join(' · ') || 'sem artista'}</span>
-            </button>
-            <span className="track-tags">
-              {genreNames(t.genreIds)
-                .slice(0, 2)
-                .map((g) => (
-                  <span key={g.id} className="tag">
-                    {g.name}
-                  </span>
-                ))}
-              {t.moods.slice(0, 2).map((m) => (
-                <span key={m} className="tag">
-                  {m}
-                </span>
-              ))}
-            </span>
-            <button type="button" className="icon-btn icon-btn-sm" aria-pressed={t.favorite} aria-label={t.favorite ? `Tirar ${t.title} das favoritas` : `Favoritar ${t.title}`} onClick={() => update.mutate({ id: t.id, patch: { favorite: !t.favorite } })}>
-              <Star className={cn('h-4 w-4', t.favorite && 'fill-current text-brand')} />
-            </button>
-            <PeekPencil tipo="musica" id={t.id} title={t.title} />
-          </li>
+              </>
+            }
+            onEdit={() => peek({ tipo: 'musica', id: t.id, edit: true })}
+          />
         )
       })}
-    </ul>
+    </ColorList>
   )
 }
 

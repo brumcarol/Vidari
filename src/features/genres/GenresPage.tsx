@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { Fragment, useState } from 'react'
 import { Pencil, Plus, Star } from 'lucide-react'
 import { useNavigate, useSearch } from '@tanstack/react-router'
 import { LinksPanel } from '../links/LinksPanel'
@@ -20,6 +20,7 @@ import { Photo } from '../explore/PhotoField'
 import { GenreDialog, type GenreDraft } from './GenreDialog'
 import { NotionTable, textCol, type NotionSettings } from '../common/NotionTable'
 import { ListStyleSwitch, listStyleOf } from '../common/ListStyle'
+import { ColorList, ColorRow } from '../common/ColorRow'
 import { PeekPencil } from '../calendar/ItemPencil'
 import { FavFilter } from '../common/FavFilter'
 import { SearchBox } from '../common/SearchBox'
@@ -243,25 +244,21 @@ export function GenresPage() {
         ) : view === 'list' ? (
           <>
           <ListStyleSwitch value="cor" onChange={(v) => views.setOptions('list', { listStyle: v })} />
-          <ul className="card m-0 flex list-none flex-col gap-0.5 p-2" aria-label="Árvore de gêneros">
+          <ColorList label="Árvore de gêneros">
             {visible.map((g) => (
-              <li key={g.id}>
+              <Fragment key={g.id}>
                 <TreeRow g={g} all={all} count={count(g)} onFav={toggleFav} onEdit={(x) => (setDraft(null), setEditing(x))} />
-                <ul className="m-0 list-none pl-6">
-                  {subsOf(all, g.id).map((s) => (
-                    <li key={s.id}>
-                      <TreeRow g={s} all={all} count={count(s)} onFav={toggleFav} onEdit={(x) => (setDraft(null), setEditing(x))} />
-                    </li>
-                  ))}
-                  <li>
-                    <button type="button" className="genre-sub is-add" onClick={() => (setEditing(null), setDraft({ parentId: g.id }))}>
-                      + subgênero de {g.name}
-                    </button>
-                  </li>
-                </ul>
-              </li>
+                {subsOf(all, g.id).map((s) => (
+                  <TreeRow key={s.id} sub g={s} all={all} count={count(s)} onFav={toggleFav} onEdit={(x) => (setDraft(null), setEditing(x))} />
+                ))}
+                <div role="listitem" className="c-row-add">
+                  <button type="button" className="genre-sub is-add" onClick={() => (setEditing(null), setDraft({ parentId: g.id }))}>
+                    + subgênero de {g.name}
+                  </button>
+                </div>
+              </Fragment>
             ))}
-          </ul>
+          </ColorList>
           </>
         ) : (
           genreSheet('table', views.optionsOf('table').nt as NotionSettings | undefined, (nt) => views.setOptions('table', { nt }))
@@ -289,17 +286,17 @@ function FavButton({ g, onFav }: { g: Genre; onFav: (g: Genre) => void }) {
   )
 }
 
-function TreeRow({ g, all, count, onFav, onEdit }: { g: Genre; all: Genre[]; count: ReturnType<typeof genreCount>; onFav: (g: Genre) => void; onEdit: (g: Genre) => void }) {
+function TreeRow({ g, all, count, onFav, onEdit, sub }: { g: Genre; all: Genre[]; count: ReturnType<typeof genreCount>; onFav: (g: Genre) => void; onEdit: (g: Genre) => void; sub?: boolean }) {
   return (
-    <div className="inspo-row">
-      <span className="inspo-row-dot" style={{ '--p': genreColor(all, g) } as React.CSSProperties} />
-      <button type="button" className="pend-title min-w-0 flex-1 truncate text-left" onClick={() => onEdit(g)}>
-        {g.name}
-      </button>
-      <span className="hidden text-xs text-muted tablet:inline">{countLine(count, g.appliesTo)}</span>
-      <EditPencil title={g.name} onClick={() => onEdit(g)} />
-      <FavButton g={g} onFav={onFav} />
-    </div>
+    <ColorRow
+      color={genreColor(all, g)}
+      title={g.name}
+      className={sub ? 'is-sub' : undefined}
+      onOpen={() => onEdit(g)}
+      chips={[sub ? 'subgênero' : 'gênero', countLine(count, g.appliesTo)]}
+      extra={<FavButton g={g} onFav={onFav} />}
+      onEdit={() => onEdit(g)}
+    />
   )
 }
 
