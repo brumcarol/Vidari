@@ -536,3 +536,9 @@ Prévia aprovada: https://claude.ai/artifact/AFiKys3f7mXatiYcrmUHpQ (com os ajus
 - Lista “Notion” igual em todas as páginas: linha branca com faixinha colorida, nome na cor da coisa, propriedades em pílulas e sempre a barra Classificar/Agrupar/Filtro/Propriedades com a contagem no pé. As Pendências passaram a usar a mesma lista (na Notion não tem mais o ⋮⋮ de arrastar; nas Coloridas continua). Na Casa, o nome não fica mais num bloco cheio.
 - Cores iguais ao fundo: “sem pilar” ficou mais escuro e as tarefas da casa usam a cor do cômodo nas visualizações.
 - Editar pela cápsula: status, pilar, prioridade, prazo e repetição mudam com um toque na cápsula, nas visões de todas as páginas (Filmes, Séries, Livros, Hobbies, Explorar, Wishlist e as visões gerais com tarefas, compromissos, hábitos e rotina).
+
+## Ajustes seguintes (08/12) ✔
+- Tabelas e listas Notion sempre num bloco branco (não ficam mais no fundo da página).
+- Lista Notion igual ao Notion de verdade: linhas brancas lisas, nome em preto, propriedades em etiquetas clarinhas sem borda, status/pilar/prioridade em tons claros da cor, lápis só ao passar o mouse.
+- Menus das cápsulas sem o nome repetido (“Assistindo Assistindo”).
+- Casa › Resumo: Hoje, Esta semana e Este mês com a mesma altura; o que passar rola por dentro, como na página principal.

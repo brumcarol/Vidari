@@ -49,7 +49,6 @@ export function PickChip<T extends string | number | boolean | null>({ label, di
                 if (o.value !== value) onPick(o.value)
               }}
             >
-              {o.label}
               <span className="chip-menu-opt">
                 {o.dot && <i className="chip-menu-dot" style={{ background: o.dot }} aria-hidden />}
                 {o.label}

@@ -3507,3 +3507,36 @@ button.sub-hub-link { width: 100%; border: 0; background: none; font: inherit; t
 [data-card='elevated'] .nt { border-color: transparent; box-shadow: 0 1px 2px #0000000d, 0 8px 24px -12px color-mix(in srgb, var(--v-ink) 22%, transparent); }
 [data-card='flat'] .nt { border-color: transparent; }
 .card .nt, .nt .nt, .dialog .nt, [role='dialog'] .nt { background: transparent; border: 0; padding: 0; box-shadow: none; }
+.chip-menu > button[role='menuitemradio'] .chip-menu-opt { color: var(--v-ink); }
+.chip-menu > button[role='menuitemradio'][aria-checked='true'] .chip-menu-opt { color: var(--v-brand); }
+/* Casa › Resumo: os 3 blocos com a mesma altura; o que passar rola por dentro (o mesmo esquema da página principal, sem barra visível) */
+@media (min-width: 60rem) {
+  .house-sum3 { align-items: stretch; }
+  .house-sum3 > .card { height: 19rem; overflow-y: auto; scrollbar-width: none; }
+  .house-sum3 > .card::-webkit-scrollbar { display: none; }
+}
+.house-sum3 > .card { max-height: 19rem; overflow-y: auto; scrollbar-width: none; }
+.house-sum3 > .card::-webkit-scrollbar { display: none; }
+.house-sum3 > .card > .house-h2 { position: sticky; top: calc(-1rem * var(--v-density)); z-index: 1; background: var(--v-surface); margin-top: calc(-1rem * var(--v-density)); padding-top: calc(1rem * var(--v-density)); }
+/* Lista Notion igual ao Notion de verdade (08/12): linhas brancas lisas, nome em preto, propriedades em etiquetas clarinhas sem borda, lápis só ao passar o mouse */
+.n-list .n-row { box-shadow: none; padding: .4rem .5rem; gap: .3rem .5rem; border-bottom: 1px solid color-mix(in srgb, var(--v-ink) 8%, transparent); border-radius: 0; }
+.n-list .n-row:hover { background: color-mix(in srgb, var(--v-ink) 4%, var(--v-surface)); }
+.n-list .n-row .n-title, .n-list .name-block, .n-list .n-row .n-title .pend-title { color: var(--v-ink); font-weight: 500; }
+.n-list .n-row.is-done .n-title, .n-list .n-row.is-done .pend-title { color: var(--v-muted); }
+.n-list .name-block .check { --cc: var(--v-muted); border-color: color-mix(in srgb, var(--v-ink) 30%, transparent); }
+.n-list .n-row .n-title > .check, .n-list .n-row > .check { border-color: color-mix(in srgb, var(--v-ink) 30%, transparent); }
+.n-list .n-row :is(.pencil-btn, .edit-pencil) { opacity: 0; transition: opacity .12s; }
+.n-list .n-row:hover :is(.pencil-btn, .edit-pencil), .n-list .n-row :is(.pencil-btn, .edit-pencil):focus-visible { opacity: 1; }
+@media (hover: none) { .n-list .n-row :is(.pencil-btn, .edit-pencil) { opacity: .7; } }
+.n-list .edit-chip { height: 1.35rem; padding: 0 .45rem; border: 0; border-radius: 4px; background: color-mix(in srgb, var(--v-ink) 6%, var(--v-surface)); color: var(--v-ink); font-size: .72rem; font-weight: 500; }
+.n-list .edit-chip::after { content: none; }
+.n-list .edit-chip:hover, .n-list .edit-chip[data-state='open'] { background: color-mix(in srgb, var(--v-ink) 11%, var(--v-surface)); color: var(--v-ink); }
+.n-list .edit-chip.is-empty { background: transparent; color: var(--v-muted); }
+.n-list :is(.edit-chip.is-status, .edit-chip.is-pillar:not(.is-empty), .edit-chip.is-late, .edit-chip[class*='is-prio-']) { background: color-mix(in srgb, var(--chip-bg) 16%, var(--v-surface)); color: color-mix(in srgb, var(--chip-bg) 85%, var(--v-ink)); border: 0; box-shadow: none; }
+.n-list .edit-chip-dot { background: var(--chip-bg, var(--p, var(--v-no-pillar))); }
+.n-list .n-prop:not(:has(button, .edit-chip, svg, img, input, select, a)) { padding: .1rem .45rem; border: 0; border-radius: 4px; background: transparent; color: var(--v-muted); }
+.n-list .cell-select { border: 0; border-radius: 4px; background: color-mix(in srgb, var(--v-ink) 6%, var(--v-surface)); font-weight: 500; }
+.n-list .cell-select.is-status { background: color-mix(in srgb, var(--c, var(--v-ink)) 14%, var(--v-surface)); color: color-mix(in srgb, var(--c, var(--v-ink)) 80%, var(--v-ink)); }
+.n-list .nt-chip { border-radius: 4px; }
+.n-list .n-group { border-bottom: 0; padding-top: 1rem; }
+.n-list .n-group button { font-weight: 600; }

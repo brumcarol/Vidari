@@ -460,3 +460,9 @@ Escolhas dela em 06/12 nas prévias da Parte 1.
 - Lista Notion: sempre `NotionTable layout="list"` (barra + contagem). A Lista Notion das Pendências virou o `TableView` com `layout="list"` (guardado em `ntl`); perdeu o arrastar (o `NotionTable` não tem reordenação) — nas Coloridas o arrastar continua. CSS: `.n-list .name-block` sem fundo; `.n-list .cell-select` vira cápsula; cada `NotionTable` de página passa `rowStyle` com `--p` para o nome sair na cor.
 - `--v-no-pillar` mais escuro (mistura com a tinta) para nunca sumir no fundo; tarefas da casa nas visões usam a cor do cômodo (`houseRooms` em `houseViewData`).
 - Cápsulas editáveis: `GItem.edit` (ReactNode) aparece no lugar da cápsula de status em Planilha, Cartões, Rica, Colunas e Lista colorida. `catalog/StatusChips.tsx` tem `TitleStatusChip`, `BookStatusChip`, `HobbyStatusChip`, `PlaceStatusChip`, `WishStatusChip` (salvam direto); os adaptadores (`adapters.tsx`) já põem o `edit`. Tarefas/compromissos/hábitos/rotina usam `TaskChips`/`EventChips`/`HabitChips`/`RoutineChips`. O `StatusTag` de Assistir e Explorar e a etiqueta do Hobby viraram essas cápsulas. Lugar: “Planejado” só aparece como opção se já estiver planejado (vem da visita no Calendário).
+
+## D101 — Notion de verdade, bloco branco e Casa com altura fixa (08/12)
+- `.nt` (raiz do `NotionTable`) ganhou o visual de `.card`; dentro de um `.card`/diálogo fica sem bloco duplo.
+- Lista Notion: o pedido “igual ao Notion real” passou na frente da prévia aprovada (que tinha faixinha colorida e nome na cor): sem faixa, nome na tinta, `edit-chip` sem borda tracejada e sem ▾ dentro de `.n-list`, cápsulas coloridas em 16% da `--chip-bg`.
+- `PickChip`: o rótulo aparecia duas vezes (texto solto + `.chip-menu-opt`); ficou só o `.chip-menu-opt`.
+- Casa: `.house-sum3 > .card` com 19rem e rolagem interna sem barra; o título fica grudado em cima.
