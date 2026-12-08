@@ -3502,3 +3502,8 @@ button.sub-hub-link { width: 100%; border: 0; background: none; font: inherit; t
 .n-list input.cell-select[type='date'] { width: auto; max-width: 8.2rem; }
 .n-row .n-title .pend-title { color: inherit; font-weight: inherit; }
 .c-row .stars-sm { color: #fff; }
+/* Tabelas e listas Notion: sempre num bloco branco (antes ficavam no fundo da página) — dentro de um bloco, sem bloco duplo */
+.nt { background: var(--v-surface); border: 1px solid var(--v-card-border); border-radius: var(--v-radius); padding: calc(1rem * var(--v-density)); }
+[data-card='elevated'] .nt { border-color: transparent; box-shadow: 0 1px 2px #0000000d, 0 8px 24px -12px color-mix(in srgb, var(--v-ink) 22%, transparent); }
+[data-card='flat'] .nt { border-color: transparent; }
+.card .nt, .nt .nt, .dialog .nt, [role='dialog'] .nt { background: transparent; border: 0; padding: 0; box-shadow: none; }
