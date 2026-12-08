@@ -32,6 +32,7 @@ import { SearchBox } from '../common/SearchBox'
 import { PeekPencil } from '../calendar/ItemPencil'
 import { NotionTable, textCol, type NCol, type NotionSettings } from '../common/NotionTable'
 import { StyledList } from '../common/ListStyle'
+import { MyOrderScope, OwnGrid, useMyOrder } from '../common/MyOrder'
 
 type Show = 'quero' | 'planejado' | 'visitado' | 'todos'
 const IDS = ['cards', 'table', 'gallery', 'moodboard', 'list'] as const
@@ -85,11 +86,13 @@ export function ExplorePage() {
   const counts = placeCounts(rows.map((r) => r.s))
   const kinds = kindsOf(places)
   const cities = citiesOf(places)
-  const shown = rows
+  const order = useMyOrder('lugares')
+  const shownBase = rows
     .filter(({ s }) => show === 'todos' || (show === 'quero' ? s.status !== 'visitado' : s.status === show))
     .filter(({ p }) => kind === 'tudo' || placeCatOf(cats, p.kind)?.id === kind)
     .filter(({ p }) => matchesItem(p, find))
     .sort((a, b) => (a.s.visit?.date ?? '9').localeCompare(b.s.visit?.date ?? '9') || (b.p.visitedOn ?? '').localeCompare(a.p.visitedOn ?? '') || a.p.position - b.p.position)
+  const shown = order.apply(shownBase, (r) => r.p.id)
   const open = rows.find((r) => r.p.id === openId) ?? null
   const visiting = rows.find((r) => r.p.id === visitId) ?? null
   const reviewOf = (p: Place) => reviews.find((x) => x.targetType === 'lugar' && x.targetId === p.id) ?? null
@@ -117,7 +120,7 @@ export function ExplorePage() {
   ]
 
   return (
-    <>
+    <MyOrderScope order={order}>
       <PageHeader page={page} />
       <div className="mx-auto flex max-w-[1240px] flex-col gap-5 px-4 pb-48 pt-6 tablet:px-8 tablet:pb-36">
         <SubpageHub parent="explorar" label="Partes de Explorar" info={{ 'explorar-avaliacoes': `${reviewsToWrite} para escrever · ${reviewsDone} ${reviewsDone === 1 ? 'escrita' : 'escritas'}` }} />
@@ -209,11 +212,9 @@ export function ExplorePage() {
             </EmptyState>
           </div>
         ) : view === 'cards' ? (
-          <div className="place-grid">
-            {shown.map((r) => (
-              <PlaceCard key={r.p.id} r={r} {...actions} />
-            ))}
-          </div>
+          <OwnGrid className="place-grid" label="Lugares" items={shown.map((r) => ({ ...r, id: r.p.id }))} name={(r) => r.p.name}>
+            {(r) => <PlaceCard r={r} {...actions} />}
+          </OwnGrid>
         ) : view === 'gallery' ? (
           <PlaceGallery rows={shown} onOpen={actions.onOpen} />
         ) : view === 'moodboard' ? (
@@ -256,7 +257,7 @@ export function ExplorePage() {
         onDelete={editingCat && editingCat !== 'nova' ? () => (remove(editingCat.id), setKind('tudo')) : undefined}
         onClose={() => setEditingCat(null)}
       />
-    </>
+    </MyOrderScope>
   )
 }
 

@@ -26,9 +26,18 @@ export const GENERAL_TOPICS: GuideTopic[] = [
     title: 'Páginas principais em painel',
     body: [
       'Assistir, Biblioteca, Ouvir, Casa (no Resumo), Explorar e Espiritualidade são um painel: os cartões das subpáginas ficam em cima e, embaixo, blocos com o que importa (o que você está vendo ou lendo, o seu ano, os últimos, os favoritos, o que falta avaliar, as próximas visitas, a Lua de hoje…). Os blocos têm a mesma altura; o que passar rola por dentro, e o título fica parado.',
-      '“Personalizar” (do lado direito, em cima dos blocos) mostra todos os blocos da página: a caixinha liga ou desliga, as setinhas ↑ ↓ mudam a ordem, “Tamanho” escolhe Pequeno, Médio ou Largura toda e “Cor” pinta o bloco. “Voltar ao padrão” desfaz tudo. Cada página guarda o seu jeito.',
+      'Em cima dos blocos, do lado direito, ficam dois botões redondos, iguais aos da página principal. A engrenagem (Personalizar) mostra todos os blocos da página: a caixinha liga ou desliga, as setinhas ↑ ↓ mudam a ordem e “Nome e cor” troca o nome e pinta o bloco. O lápis (Editar página) liga a edição: arraste a alça ⋮⋮ do bloco para mudar de lugar, puxe a borda direita para a largura e a de baixo para a altura; “Pronto” termina. “Voltar ao padrão” desfaz tudo. Cada página guarda o seu jeito.',
       'Alguns blocos começam desligados para não repetir o que já está na página (na Biblioteca, “O seu ano”, porque a Meta já mostra os números). Ligue em Personalizar se quiser.',
       'Biblioteca › Meta do ano: escreva quantos livros quer ler e toque em “Pôr meta”; a barrinha anda sozinha quando você marca um livro como lido. Assistir › Para hoje: uma ideia da sua lista Quero ver, que muda todo dia; “Sortear” abre o Sorteio. Ouvir › Ambiente do momento: ambientes para a hora do dia (de noite, dormir; de manhã e de tarde, estudar; no almoço, cozinhar; no começo da noite, relaxar).',
+    ],
+  },
+  {
+    id: 'minha-ordem',
+    title: 'Minha ordem (o ⋮⋮)',
+    body: [
+      'Em Filmes, Séries, Livros, Hobbies, Lugares, Wishlist, Músicas, Álbuns, Playlists, Ambientes e Inspirações, cada coisa tem o ⋮⋮: segure e arraste para mudar a ordem (no teclado, as setas no ⋮⋮). Nas listas ele fica no começo da linha; nos cartões, pôsteres e capas, no canto de cima.',
+      'A ordem que você arrasta fica guardada e vale em todas as visualizações daquela página (Lista, Planilha, Cartões, Pôsteres…). Coisas novas entram no começo. Quem estiver escondido por um filtro guarda o lugar dele.',
+      'Na tabela Notion, se você escolher “Classificar” por uma coluna, o ⋮⋮ some: aí quem manda é a coluna. Volte para “Sem classificar” para ele aparecer de novo. Tarefas, Hábitos e a Rotina continuam com o ⋮⋮ deles, como antes.',
     ],
   },
   {

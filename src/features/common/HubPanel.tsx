@@ -1,8 +1,10 @@
-import { useState, type CSSProperties, type ReactNode } from 'react'
-import { ArrowDown, ArrowUp, Settings2 } from 'lucide-react'
+import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react'
+import { ArrowDown, ArrowUp, GripVertical, Pencil, Settings } from 'lucide-react'
 import { Button, ColorField, Dialog } from '@/design-system/components'
 import { cn } from '@/lib/cn'
+import { BREAKPOINTS, useMediaQuery } from '@/lib/useMediaQuery'
 import { usePreference } from '../prefs/usePreference'
+import { heightLabel, widthLabel } from '../dashboard/DashGrid'
 
 /**
  * O painel das páginas que têm subpáginas (item 14, aprovado em 08/12): igual à página principal.
@@ -11,7 +13,14 @@ import { usePreference } from '../prefs/usePreference'
  */
 
 export type PanelSize = 'p' | 'm' | 'g'
-export const PANEL_SIZE_LABELS: Record<PanelSize, string> = { p: 'Pequeno', m: 'Médio', g: 'Largura toda' }
+/** O tamanho inicial de cada bloco (em larguras da página principal: 1 = um terço, 3 = a largura toda). */
+const SIZE_W: Record<PanelSize, number> = { p: 1, m: 1.5, g: 3 }
+/** Altura inicial: 1,6 “andar” da página principal (≈ 17,5rem). */
+const H_DEFAULT = 1.6
+const COLS = 12
+const ROWS = 11
+const span = (w: number) => Math.max(2, Math.min(COLS, Math.round(w * 4)))
+const rowsOf = (h: number) => Math.max(4, Math.round(h * ROWS))
 
 export interface PanelBlock {
   id: string
@@ -27,17 +36,20 @@ export interface PanelBlock {
   body: ReactNode
 }
 
-type Prefs = { order: string[]; hidden: string[]; shown: string[]; sizes: Record<string, PanelSize>; colors: Record<string, string> } & Record<string, unknown>
-const EMPTY: Prefs = { order: [], hidden: [], shown: [], sizes: {}, colors: {} }
+type Place = { w: number; h: number }
+type Prefs = { order: string[]; hidden: string[]; shown: string[]; sizes: Record<string, PanelSize>; places: Record<string, Place>; colors: Record<string, string>; titles: Record<string, string> } & Record<string, unknown>
+const EMPTY: Prefs = { order: [], hidden: [], shown: [], sizes: {}, places: {}, colors: {}, titles: {} }
 
-/** A ordem, o que aparece, o tamanho e a cor de cada bloco, guardados para a página. */
+/** A ordem, o que aparece, o tamanho (largura × altura), a cor e o nome de cada bloco, guardados para a página. */
 export function usePanelLayout(pageKey: string, blocks: PanelBlock[]) {
-  const { value, save } = usePreference<Prefs>(`painel:${pageKey}`, EMPTY)
+  const { value: raw, save } = usePreference<Prefs>(`painel:${pageKey}`, EMPTY)
+  const value = { ...EMPTY, ...raw }
   const known = new Set(blocks.map((b) => b.id))
   const order = [...value.order.filter((id) => known.has(id)), ...blocks.map((b) => b.id).filter((id) => !value.order.includes(id))]
   const isOn = (b: PanelBlock) => (b.hidden ? value.shown.includes(b.id) : !value.hidden.includes(b.id))
-  const sizeOf = (b: PanelBlock): PanelSize => value.sizes[b.id] ?? b.size ?? 'm'
+  const placeOf = (b: PanelBlock): Place => value.places[b.id] ?? { w: SIZE_W[value.sizes[b.id] ?? b.size ?? 'm'], h: H_DEFAULT }
   const colorOf = (b: PanelBlock) => value.colors[b.id] ?? null
+  const titleOf = (b: PanelBlock) => value.titles[b.id]?.trim() || b.title
   const setOn = (b: PanelBlock, on: boolean) =>
     b.hidden ? save({ shown: on ? [...value.shown, b.id] : value.shown.filter((x) => x !== b.id) }) : save({ hidden: on ? value.hidden.filter((x) => x !== b.id) : [...value.hidden, b.id] })
   const move = (id: string, dir: -1 | 1) => {
@@ -51,55 +63,193 @@ export function usePanelLayout(pageKey: string, blocks: PanelBlock[]) {
   return {
     order,
     isOn,
-    sizeOf,
+    placeOf,
     colorOf,
+    titleOf,
     setOn,
     move,
-    setSize: (id: string, s: PanelSize) => save({ sizes: { ...value.sizes, [id]: s } }),
+    setOrder: (next: string[]) => save({ order: next }),
+    setPlace: (id: string, pl: Place) => save({ places: { ...value.places, [id]: pl } }),
     setColor: (id: string, c: string | null) => {
       const colors = { ...value.colors }
       if (c) colors[id] = c
       else delete colors[id]
       save({ colors })
     },
-    reset: () => save({ order: [], hidden: [], shown: [], sizes: {}, colors: {} }),
+    setTitle: (id: string, t: string) => save({ titles: { ...value.titles, [id]: t } }),
+    reset: () => save({ ...EMPTY }),
   }
 }
 
-export function HubPanel({ pageKey, pageLabel, blocks, tools }: { pageKey: string; pageLabel: string; blocks: PanelBlock[]; /** do lado do Personalizar (ex.: o dadinho) */ tools?: ReactNode }) {
+type Drag = { kind: 'move'; id: string } | { kind: 'size'; id: string; axis: 'x' | 'y' | 'xy'; x: number; y: number; w0: number; h0: number; colW: number }
+
+/**
+ * O painel: blocos numa grade igual à da página principal. A engrenagem abre o Personalizar (mostrar, ordem, cor, nome);
+ * o lápis liga a edição: arrastar a alça move, puxar a borda direita ou a de baixo muda a largura e a altura.
+ */
+export function HubPanel({ pageKey, pageLabel, blocks, tools }: { pageKey: string; pageLabel: string; blocks: PanelBlock[]; /** do lado dos botões (ex.: o dadinho) */ tools?: ReactNode }) {
   const layout = usePanelLayout(pageKey, blocks)
+  const [customizing, setCustomizing] = useState(false)
   const [editing, setEditing] = useState(false)
+  const phone = !useMediaQuery(BREAKPOINTS.tablet)
   const byId = new Map(blocks.map((b) => [b.id, b]))
   const shown = layout.order.map((id) => byId.get(id)!).filter((b) => layout.isOn(b))
+  const places = Object.fromEntries(shown.map((b) => [b.id, layout.placeOf(b)]))
+  const [draft, setDraft] = useState<{ order: string[]; places: Record<string, Place> } | null>(null)
+  const cur = draft ?? { order: shown.map((b) => b.id), places }
+  const live = useRef(cur)
+  live.current = cur
+  const drag = useRef<Drag | null>(null)
+  const grid = useRef<HTMLDivElement>(null)
+  const saved = useRef({ layout, shown })
+  saved.current = { layout, shown }
+
+  useEffect(() => {
+    const onMove = (e: globalThis.PointerEvent) => {
+      const d = drag.current
+      if (!d) return
+      const c = live.current
+      if (d.kind === 'move') {
+        const over = document.elementFromPoint(e.clientX, e.clientY)?.closest<HTMLElement>('[data-panel-block]')
+        const to = over ? c.order.indexOf(over.dataset.panelBlock!) : -1
+        const from = c.order.indexOf(d.id)
+        if (to < 0 || to === from) return
+        const next = [...c.order]
+        const [it] = next.splice(from, 1)
+        next.splice(to, 0, it!)
+        setDraft({ ...c, order: next })
+        return
+      }
+      const pl = c.places[d.id]!
+      let { w, h } = pl
+      if (d.axis !== 'y') w = Math.max(0.5, Math.min(3, Math.round((d.w0 + e.clientX - d.x) / d.colW) * 0.25))
+      if (d.axis !== 'x') {
+        const rem = parseFloat(getComputedStyle(document.documentElement).fontSize)
+        h = Math.max(4, Math.round((d.h0 + e.clientY - d.y) / rem)) / ROWS
+      }
+      if (w !== pl.w || h !== pl.h) setDraft({ ...c, places: { ...c.places, [d.id]: { w, h } } })
+    }
+    const onUp = () => {
+      const d = drag.current
+      if (!d) return
+      drag.current = null
+      document.body.classList.remove('is-dragging')
+      const c = live.current
+      const { layout: l, shown: sh } = saved.current
+      if (d.kind === 'move') {
+        // os escondidos ficam no fim, na ordem de antes
+        const rest = l.order.filter((id) => !c.order.includes(id))
+        l.setOrder([...c.order, ...rest])
+      } else {
+        const b = sh.find((x) => x.id === d.id)
+        if (b) l.setPlace(d.id, c.places[d.id]!)
+      }
+      setDraft(null)
+    }
+    window.addEventListener('pointermove', onMove)
+    window.addEventListener('pointerup', onUp)
+    window.addEventListener('pointercancel', onUp)
+    return () => {
+      window.removeEventListener('pointermove', onMove)
+      window.removeEventListener('pointerup', onUp)
+      window.removeEventListener('pointercancel', onUp)
+    }
+  }, [])
+
+  const startMove = (e: PointerEvent, id: string) => {
+    e.preventDefault()
+    drag.current = { kind: 'move', id }
+    document.body.classList.add('is-dragging')
+    setDraft(cur)
+  }
+  const startSize = (e: PointerEvent, id: string, axis: 'x' | 'y' | 'xy') => {
+    e.preventDefault()
+    const cell = (e.currentTarget as HTMLElement).closest<HTMLElement>('[data-panel-block]')!
+    const g = grid.current!
+    const gap = parseFloat(getComputedStyle(g).columnGap) || 0
+    drag.current = { kind: 'size', id, axis, x: e.clientX, y: e.clientY, w0: cell.offsetWidth + gap, h0: cell.offsetHeight, colW: (g.clientWidth + gap) / COLS }
+    document.body.classList.add('is-dragging')
+    setDraft(cur)
+  }
+  const keyMove = (e: KeyboardEvent, id: string) => {
+    const d = e.key === 'ArrowLeft' || e.key === 'ArrowUp' ? -1 : e.key === 'ArrowRight' || e.key === 'ArrowDown' ? 1 : 0
+    if (!d) return
+    e.preventDefault()
+    layout.move(id, d)
+  }
+  const keySize = (e: KeyboardEvent, id: string, axis: 'x' | 'y') => {
+    const d = e.key === 'ArrowRight' || e.key === 'ArrowDown' || e.key === 'Enter' || e.key === ' ' ? 1 : e.key === 'ArrowLeft' || e.key === 'ArrowUp' ? -1 : 0
+    if (!d) return
+    e.preventDefault()
+    const pl = places[id]!
+    layout.setPlace(id, axis === 'x' ? { ...pl, w: Math.max(0.5, Math.min(3, pl.w + d * 0.25)) } : { ...pl, h: Math.max(4 / ROWS, (rowsOf(pl.h) + d * 2) / ROWS) })
+  }
+
   return (
     <>
       <div className="page-toolbar hub-panel-bar">
         <span className="text-sm text-muted">{shown.length ? `Painel de ${pageLabel}` : 'Nenhum bloco ligado.'}</span>
         <div className="ml-auto flex items-center gap-2">
           {tools}
-          <Button size="sm" variant="secondary" onClick={() => setEditing(true)}>
-            <Settings2 /> Personalizar
-          </Button>
+          <span className="dash-split" role="group" aria-label={`Mudar o painel de ${pageLabel}`}>
+            <button type="button" aria-label="Personalizar" title="Personalizar" onClick={() => setCustomizing(true)}>
+              <Settings aria-hidden />
+            </button>
+            <button type="button" aria-label="Editar página" title="Editar página (mover e mudar o tamanho dos blocos)" aria-pressed={editing} onClick={() => setEditing((v) => !v)}>
+              <Pencil aria-hidden />
+            </button>
+          </span>
         </div>
       </div>
+      {editing && (
+        <div className="dash-banner" role="status">
+          <Pencil aria-hidden />
+          <span className="flex-1">Editando: arraste a alça para mover, puxe a borda direita ou a de baixo para mudar o tamanho.</span>
+          <Button size="sm" onClick={() => setEditing(false)}>
+            Pronto
+          </Button>
+        </div>
+      )}
       {shown.length > 0 && (
-        <div className="hub-panel">
-          {shown.map((b) => {
+        <div ref={grid} className={cn('dash-grid hub-panel', editing && 'is-editing')}>
+          {cur.order.map((id) => {
+            const b = byId.get(id)
+            if (!b) return null
+            const pl = cur.places[id] ?? layout.placeOf(b)
             const color = layout.colorOf(b)
+            const title = layout.titleOf(b)
+            const style = { '--span': span(pl.w), '--span-p': 2, '--rows': rowsOf(pl.h), ...(color ? { '--bc': color } : {}) } as CSSProperties
             return (
-              <section key={b.id} className={cn('card hub-blk', `is-${layout.sizeOf(b)}`, color && 'has-color')} style={color ? ({ '--bc': color } as CSSProperties) : undefined} aria-label={b.label ?? b.title}>
-                <h2 className="hub-blk-h">
-                  <span>{b.title}</span>
-                  {b.action}
-                </h2>
-                <div className="hub-blk-body">{b.body}</div>
-              </section>
+              <div key={id} className={cn('dash-cell hub-cell', drag.current?.id === id && 'is-drag')} data-panel-block={id} style={style}>
+                <section className={cn('card hub-blk', color && 'has-color')} aria-label={b.label ?? title}>
+                  <h2 className="hub-blk-h">
+                    <span>{title}</span>
+                    {b.action}
+                  </h2>
+                  <div className="hub-blk-body">{b.body}</div>
+                </section>
+                {editing && (
+                  <div className="dash-edit">
+                    <span className="dash-tools">
+                      <span className="dash-size" aria-hidden>
+                        {widthLabel(pl.w)} × {heightLabel(pl.h)}
+                      </span>
+                      <button type="button" className="dash-tool dash-move" aria-label={`Mover ${title} (setas mudam a ordem)`} onPointerDown={(e) => startMove(e, id)} onKeyDown={(e) => keyMove(e, id)}>
+                        <GripVertical />
+                      </button>
+                    </span>
+                    {!phone && <button type="button" className="dash-rx" aria-label={`Largura de ${title}: ${widthLabel(pl.w)}`} onPointerDown={(e) => startSize(e, id, 'x')} onKeyDown={(e) => keySize(e, id, 'x')} />}
+                    <button type="button" className="dash-ry" aria-label={`Altura de ${title}: ${heightLabel(pl.h)}`} onPointerDown={(e) => startSize(e, id, 'y')} onKeyDown={(e) => keySize(e, id, 'y')} />
+                    {!phone && <span className="dash-rxy" aria-hidden onPointerDown={(e) => startSize(e, id, 'xy')} />}
+                  </div>
+                )}
+              </div>
             )
           })}
         </div>
       )}
-      <Dialog open={editing} onOpenChange={setEditing} title="Personalizar o painel" eyebrow={pageLabel}>
-        <p className="m-0 text-sm text-muted">Escolha quais blocos aparecem, a ordem (setinhas), o tamanho e a cor.</p>
+      <Dialog open={customizing} onOpenChange={setCustomizing} title="Personalizar o painel" eyebrow={pageLabel}>
+        <p className="m-0 text-sm text-muted">Escolha quais blocos aparecem, a ordem (setinhas), o nome e a cor. O tamanho muda no lápis, puxando a borda do bloco.</p>
         <ul className="hub-custom" aria-label="Blocos do painel">
           {layout.order.map((id, i) => {
             const b = byId.get(id)!
@@ -117,20 +267,16 @@ export function HubPanel({ pageKey, pageLabel, blocks, tools }: { pageKey: strin
                   <button type="button" className="icon-btn icon-btn-sm" aria-label={`Descer ${b.title}`} disabled={i === layout.order.length - 1} onClick={() => layout.move(id, 1)}>
                     <ArrowDown className="h-4 w-4" />
                   </button>
-                  <select className="select-sm" aria-label={`Tamanho de ${b.title}`} value={layout.sizeOf(b)} onChange={(e) => layout.setSize(id, e.target.value as PanelSize)}>
-                    {(Object.keys(PANEL_SIZE_LABELS) as PanelSize[]).map((s) => (
-                      <option key={s} value={s}>
-                        {PANEL_SIZE_LABELS[s]}
-                      </option>
-                    ))}
-                  </select>
                 </div>
                 {on && (
                   <details className="hub-custom-color">
                     <summary>
-                      Cor <i style={{ background: layout.colorOf(b) ?? 'transparent' }} aria-hidden />
+                      Nome e cor <i style={{ background: layout.colorOf(b) ?? 'transparent' }} aria-hidden />
                     </summary>
-                    <ColorField label={`Cor de ${b.title}`} value={layout.colorOf(b)} onChange={(c) => layout.setColor(id, c)} allowNone noneLabel="Sem cor" />
+                    <div className="mt-2 flex flex-col gap-2">
+                      <input className="input input-sm" aria-label={`Nome de ${b.title}`} placeholder={b.title} defaultValue={layout.titleOf(b) === b.title ? '' : layout.titleOf(b)} onBlur={(e) => layout.setTitle(id, e.target.value)} maxLength={60} />
+                      <ColorField label={`Cor de ${b.title}`} value={layout.colorOf(b)} onChange={(c) => layout.setColor(id, c)} allowNone noneLabel="Sem cor" />
+                    </div>
                   </details>
                 )}
               </li>
@@ -141,7 +287,7 @@ export function HubPanel({ pageKey, pageLabel, blocks, tools }: { pageKey: strin
           <Button size="sm" variant="ghost" onClick={layout.reset}>
             Voltar ao padrão
           </Button>
-          <Button size="sm" onClick={() => setEditing(false)}>
+          <Button size="sm" onClick={() => setCustomizing(false)}>
             Pronto
           </Button>
         </div>

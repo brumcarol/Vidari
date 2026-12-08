@@ -22,6 +22,7 @@ import { FavFilter } from '../common/FavFilter'
 import { SearchBox } from '../common/SearchBox'
 import { StyledList } from '../common/ListStyle'
 import { ColorList, ColorRow } from '../common/ColorRow'
+import { MyOrderScope, useMyOrder } from '../common/MyOrder'
 
 type Filter = 'todos' | 'favoritos' | InspirationGroup
 const EMPTY: never[] = []
@@ -40,6 +41,7 @@ const NO_DATES: CalendarData = { events: EMPTY, eventLogs: EMPTY, tasks: EMPTY, 
  * A página abre com as categorias em cartões; tocar entra nela e "‹ Todas as categorias" volta.
  */
 export function InspirationsPage() {
+  const order = useMyOrder('inspiracoes')
   const page = pageByKey('inspiracoes')!
   const today = todayISO()
   const q = useCollection('inspirations')
@@ -112,8 +114,9 @@ export function InspirationsPage() {
         </div>
 
         {!isOwn(view) ? (
+          <MyOrderScope order={order}>
           <ForeignView key={view} id={view} data={NO_DATES} today={today} options={views.optionsOf(view)} setOptions={(p) => views.setOptions(view, p)}
-            items={(current || searching || filter === 'favoritos' ? blockList : visibleCats).map((i) => ({
+            items={order.apply(current || searching || filter === 'favoritos' ? blockList : visibleCats, (i) => i.id).map((i) => ({
               key: i.id, props: { scope: 'inspiracao', id: i.id },
               title: i.name,
               color: colorOf(i),
@@ -123,6 +126,7 @@ export function InspirationsPage() {
               onOpen: () => (i.parentId ? openItem('inspiracao', i.id) : setSelected(i.id)),
               onEdit: () => edit(i),
             }))} />
+          </MyOrderScope>
         ) : q.isLoading ? (
           <p className="m-0 text-sm text-muted">Carregando…</p>
         ) : cats.length === 0 ? (

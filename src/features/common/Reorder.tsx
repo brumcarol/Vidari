@@ -14,7 +14,7 @@ type Sortable = { id: string; position: number }
  * A ordem vai para o campo `position`, o mesmo da página da coisa e do bloco da página principal.
  * Cada linha recebe `rowProps(id)`; o ⋮⋮ é o `<DragHandle {...handleProps(id, nome)} />`.
  */
-export function useDragReorder<T extends Sortable>(collection: CollectionName, list: T[], opts: { groupOf?: (x: T) => string; outside?: string; onMove?: (id: string, toIndex: number) => void } = {}) {
+export function useDragReorder<T extends Sortable>(collection: CollectionName | null, list: T[], opts: { groupOf?: (x: T) => string; outside?: string; onMove?: (id: string, toIndex: number) => void } = {}) {
   const [drag, setDrag] = useState<{ id: string; over: number; mark: { id: string; side: 'before' | 'after' } | null } | null>(null)
   const rows = useRef<HTMLElement | null>(null)
 
@@ -30,17 +30,20 @@ export function useDragReorder<T extends Sortable>(collection: CollectionName, l
         return
       }
     }
+    if (!collection) return
     const now = nowISO()
     for (const c of moveItem(list, id, toIndex)) enqueue(collection, 'update', c.id, { position: c.position, updatedAt: now })
   }
   const rowEls = () => (rows.current ? Array.from(rows.current.querySelectorAll<HTMLElement>(':scope [data-reorder-id]')) : [])
   /** Onde o item cai, como índice em `list` (a lista mostrada pode ser só um pedaço dela, ex.: um grupo), e em qual linha mostrar a marca. */
-  const dropAt = (y: number): { over: number; mark: { id: string; side: 'before' | 'after' } | null } => {
+  const dropAt = (x: number, y: number): { over: number; mark: { id: string; side: 'before' | 'after' } | null } => {
     const els = rowEls()
     if (!els.length) return { over: 0, mark: null }
-    const el = els.find((x) => {
-      const r = x.getBoundingClientRect()
-      return y < r.top + r.height / 2
+    // em grade (cartões, pôsteres): vale a linha e, na mesma linha, a metade da esquerda
+    const grid = rows.current?.dataset.reorderList === 'grid'
+    const el = els.find((r0) => {
+      const r = r0.getBoundingClientRect()
+      return grid ? y < r.top || (y <= r.bottom && x < r.left + r.width / 2) : y < r.top + r.height / 2
     })
     const target = el ?? els[els.length - 1]!
     const id = target.dataset.reorderId!
@@ -59,7 +62,7 @@ export function useDragReorder<T extends Sortable>(collection: CollectionName, l
     },
     onPointerMove: (e: PointerEvent<HTMLButtonElement>) => {
       if (!drag || drag.id !== id) return
-      const at = dropAt(e.clientY)
+      const at = dropAt(e.clientX, e.clientY)
       if (at.over !== drag.over || at.mark?.id !== drag.mark?.id || at.mark?.side !== drag.mark?.side) setDrag({ id, ...at })
     },
     onPointerUp: () => {
@@ -71,10 +74,11 @@ export function useDragReorder<T extends Sortable>(collection: CollectionName, l
     },
     onPointerCancel: () => setDrag(null),
     onKeyDown: (e: KeyboardEvent<HTMLButtonElement>) => {
-      if (e.key !== 'ArrowUp' && e.key !== 'ArrowDown') return
+      const back = e.key === 'ArrowUp' || e.key === 'ArrowLeft'
+      if (!back && e.key !== 'ArrowDown' && e.key !== 'ArrowRight') return
       e.preventDefault()
       const from = list.findIndex((x) => x.id === id)
-      commit(id, from + (e.key === 'ArrowUp' ? -1 : 1))
+      commit(id, from + (back ? -1 : 1))
       // o ⋮⋮ continua com o foco depois de mudar de lugar
       const btn = e.currentTarget
       requestAnimationFrame(() => btn.focus())
@@ -87,7 +91,7 @@ export function useDragReorder<T extends Sortable>(collection: CollectionName, l
     'data-reorder-id': id,
     className: cn(drag?.id === id && 'is-dragging', moves && drag?.mark?.id === id && (drag.mark.side === 'before' ? 'drop-before' : 'drop-after')),
   })
-  return { handleProps, rowProps, listProps: { 'data-reorder-list': '' }, dragging: !!drag }
+  return { handleProps, rowProps, listProps: { 'data-reorder-list': '' }, gridProps: { 'data-reorder-list': 'grid' }, dragging: !!drag }
 }
 
 /** O ⋮⋮ de segurar e arrastar. */

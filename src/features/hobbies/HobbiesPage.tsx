@@ -28,6 +28,7 @@ import { PeekPencil } from '../calendar/ItemPencil'
 import { WithItemProps } from '../common/customProps'
 import { PickChip } from '../common/EditChips'
 import { NotionTable, textCol, type NotionSettings } from '../common/NotionTable'
+import { MyOrderScope, OwnGrid, useMyOrder } from '../common/MyOrder'
 
 type Show = 'todos' | HobbyStatus
 const IDS = ['cards', 'table', 'photos'] as const
@@ -43,7 +44,7 @@ export type HobbySearch = { h?: string }
 export const validateHobbySearch = (s: Record<string, unknown>): HobbySearch => ({ h: typeof s.h === 'string' ? s.h : undefined })
 
 /** Hobbies: contadores, cards, tabela e a galeria de fotos. Com ?h= abre a página do hobby. */
-export function HobbiesPage() {
+export function HobbiesPage() {  const order = useMyOrder('hobbies')
   const editItem = useEditItem()
   const page = pageByKey('hobbies')!
   const search = useSearch({ strict: false }) as HobbySearch
@@ -71,7 +72,7 @@ export function HobbiesPage() {
   }
 
   const c = hobbyCounts(hobbies)
-  const shown = hobbies
+  const shownBase = hobbies
     .filter((h) => show === 'todos' || h.status === show)
     .filter((h) => {
       const c = splitCategory(h.category)
@@ -79,6 +80,7 @@ export function HobbiesPage() {
     })
     .filter((h) => matchesItem(h, find))
     .sort((a, b) => ORDER[a.status] - ORDER[b.status] || (b.lastPracticed ?? '').localeCompare(a.lastPracticed ?? '') || b.position - a.position)
+  const shown = order.apply(shownBase, (h) => h.id)
   const STATS: { key: Show; n: number; label: string }[] = [
     { key: 'todos', n: c.todos, label: 'Todos' },
     { key: 'quero', n: c.quero, label: 'Quero aprender' },
@@ -90,7 +92,7 @@ export function HobbiesPage() {
   const subs = cats.find((x) => x.cat === category)?.subs ?? []
 
   return (
-    <>
+    <MyOrderScope order={order}>
       <PageHeader page={page} />
       <div className="mx-auto flex max-w-[1240px] flex-col gap-5 px-4 pb-48 pt-6 tablet:px-8 tablet:pb-36">
         <StatStrip label="Contadores" buttons items={STATS.map((st) => ({ key: st.key, label: st.label, value: st.n, pct: c.todos ? (st.n / c.todos) * 100 : 0, pressed: show === st.key, onClick: () => setShow(st.key) }))} />
@@ -134,11 +136,9 @@ export function HobbiesPage() {
             </EmptyState>
           </div>
         ) : view === 'cards' ? (
-          <div className="hobby-cards">
-            {shown.map((h) => (
-              <HobbyCard key={h.id} h={h} today={today} onOpen={() => open(h)} />
-            ))}
-          </div>
+          <OwnGrid className="hobby-cards" label="Hobbies" items={shown} name={(h) => h.name}>
+            {(h) => <HobbyCard h={h} today={today} onOpen={() => open(h)} />}
+          </OwnGrid>
         ) : view === 'photos' ? (
           <Gallery hobbies={shown} onOpen={open} />
         ) : (
@@ -185,7 +185,7 @@ export function HobbiesPage() {
         )}
       </div>
       <HobbyDialog hobby={null} open={creating} onOpenChange={setCreating} onCreated={(id) => go({ h: id })} />
-    </>
+    </MyOrderScope>
   )
 }
 

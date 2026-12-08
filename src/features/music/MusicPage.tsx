@@ -6,6 +6,7 @@ import { Pause, Play, Plus, Star } from 'lucide-react'
 import { pageByKey } from '@/config/navigation'
 import { useCollection, useInsert, useUpdate } from '@/data/hooks'
 import { useItemViews } from '../catalog/useItemViews'
+import { MyOrderScope, OwnGrid } from '../common/MyOrder'
 import type { GItem } from '../catalog/ItemViews'
 import { DrawButton } from '../draw/DrawDialog'
 import { Button, EmptyState, PillGroup } from '@/design-system/components'
@@ -254,7 +255,9 @@ function TracksTab({ openId, onClear }: { openId?: string; onClear: () => void }
         ) : !iv.own ? (
           iv.foreign(shown.map(trackItem), { title: 'Nova música', create: (v) => insertTrack.mutate({ title: v.title, genreIds: [], moods: [], favorite: false, position: 0 }) })
         ) : (
-          <TrackList tracks={shown} onOpen={(t) => open('musica', t.id)} />
+          <MyOrderScope order={iv.order}>
+            <TrackList tracks={iv.order.apply(shown, (t) => t.id)} onOpen={(t) => open('musica', t.id)} />
+          </MyOrderScope>
         )}
       </div>
       <TrackDialog track={current} open={!!current} onOpenChange={(o) => !o && openId && onClear()} />
@@ -303,11 +306,12 @@ function AlbumsTab({ openId, onClear }: { openId?: string; onClear: () => void }
           shown.map((a): GItem => ({ key: a.id, title: a.title, color: 'var(--v-brand)', image: a.cover ?? null, status: a.rating ? { label: '★'.repeat(Math.round(a.rating)) } : null, facts: [...(a.artist ? [{ label: 'Artista', value: a.artist }] : []), ...(a.year ? [{ label: 'Ano', value: String(a.year) }] : [])], note: a.notes ?? null, group: a.artist ? { key: a.artist, label: a.artist, color: 'var(--v-brand)' } : null, onOpen: () => open('album', a.id) })),
         )
       ) : (
-        <ul className="album-grid" aria-label="Álbuns">
-          {shown.map((a) => {
+        <MyOrderScope order={iv.order}>
+          <OwnGrid className="album-grid" label="Álbuns" items={iv.order.apply(shown, (a) => a.id)} name={(a) => a.title}>
+            {(a) => {
             const n = tracks.filter((t) => t.albumId === a.id).length
             return (
-              <li key={a.id}>
+              <>
                 <button type="button" className="album-card" onClick={() => open('album', a.id)}>
                   <span className="album-cover">
                     <Poster src={a.cover} title={a.title} />
@@ -322,10 +326,11 @@ function AlbumsTab({ openId, onClear }: { openId?: string; onClear: () => void }
                 <button type="button" className="album-review" onClick={() => void navigate({ to: '/ver/$tipo/$id', params: { tipo: 'album', id: a.id }, search: { aba: 'avaliacao' } } as never)} aria-label={`${a.rating ? 'Ver a avaliação' : 'Avaliar'}: ${a.title}`}>
                   {a.rating ? <Stars value={a.rating} className="stars-sm" /> : 'Avaliar'}
                 </button>
-              </li>
+              </>
             )
-          })}
-        </ul>
+            }}
+          </OwnGrid>
+        </MyOrderScope>
       )}
       <AlbumDialog album={current} open={!!current} onOpenChange={(o) => !o && openId && onClear()} />
       <AlbumDialog album={null} open={creating} onOpenChange={setCreating} />
@@ -369,13 +374,14 @@ function PlaylistsTab({ openId, onClear }: { openId?: string; onClear: () => voi
         ) : !iv.own ? (
           iv.foreign(lists.map((l): GItem => ({ key: l.id, title: l.name, color: 'var(--v-brand)', image: l.cover ?? null, facts: [{ label: 'Músicas', value: String(l.trackIds.length) }, ...(l.moods.length ? [{ label: 'Clima', value: l.moods.join(', ') }] : [])], note: l.description ?? null, onOpen: () => open('playlist', l.id) })))
         ) : (
-          <ul className="playlist-grid" aria-label="Playlists">
-            {lists.map((l) => {
+          <MyOrderScope order={iv.order}>
+          <OwnGrid className="playlist-grid" label="Playlists" items={iv.order.apply(lists, (l) => l.id)} name={(l) => l.name} itemClass="flex items-center gap-1.5" inline>
+            {(l) => {
               const ref: PlayRef = `link:${l.id}`
               const canPlay = !!l.url && !!embedUrl(l.url)
               const n = l.trackIds.filter((id) => tracks.some((t) => t.id === id)).length
               return (
-                <li key={l.id} className="flex items-center gap-1.5">
+                <>
                   <button type="button" className="playlist-card" onClick={() => open('playlist', l.id)}>
                     <Poster src={l.cover} title={l.name} className="poster-sm" />
                     <span className="flex min-w-0 flex-col">
@@ -392,10 +398,11 @@ function PlaylistsTab({ openId, onClear }: { openId?: string; onClear: () => voi
                     </button>
                   )}
                   <PeekPencil tipo="playlist" id={l.id} title={l.name} />
-                </li>
+                </>
               )
-            })}
-          </ul>
+            }}
+          </OwnGrid>
+          </MyOrderScope>
         )}
       </div>
       <PlaylistDialog playlist={current} open={!!current} onOpenChange={(o) => !o && openId && onClear()} />

@@ -292,3 +292,16 @@ Pedido seguinte (08/12):
 15. ✔ A visão Lista (as linhas coloridas) e a Lista Notion não estão iguais em todas as páginas: padronizar (prévia aprovada).
 16. ✔ Cores das coisas que ficavam iguais ao fundo nas visualizações.
 17. ✔ Editar a informação clicando na cápsula, em todas as páginas.
+
+## Pedidos de 08/12 (noite)
+- Prévia https://claude.ai/artifact/EYXHHGEHYvKV59yfoA7fBE — respostas: “1 em todas as páginas que der e fizer sentido, e o botão deixa só a engrenagem e o outro o lápis, sem palavras; 2 não precisa ser degradê, pode ser no mesmo estilo que a faixa de baixo, só arredondando; 3 ok; 4 quero outras opções”.
+  1. ✔ Blocos editáveis como na página principal (mover, largura, altura) em todas as páginas onde fizer sentido; botões redondos só com a engrenagem e o lápis.
+  2. ✔ Rolagem: tarefa cortada embaixo do título com os cantos arredondados (D104).
+  3. ✔ Arrastar para reordenar (⋮⋮) em todas as listas e cartões (Minha ordem, D105). Metas e Cômodos ficam para depois.
+  4. Topo da página principal (espaço entre a saudação e o relógio): ela viu 3 prévias (6aVSQWZhaMYHj2mwKRV4iZ, DjczPHqSWYnGKQfejSKkFP, 7tvVa1FJegwTx1LQN6CWX6) e não gostou de nenhuma. Fica para depois.
+
+Pedidos seguintes (08/12, noite) — precisam de prévia:
+  5. Compromissos e eventos (Natal na mãe, encontros…): escolher a cor mesmo sem pilar.
+  6. Compromissos: poder pôr etapas, se quiser.
+  7. Rotina diária: está difícil de ler o que está escrito nas atividades.
+  8. Hábitos: uma aba para ver todos os hábitos cadastrados (diários, semanais, mensais…).

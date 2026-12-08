@@ -22,6 +22,7 @@ import { useEditItem } from '../item/useOpenItem'
 import { FavFilter } from '../common/FavFilter'
 import { SearchBox } from '../common/SearchBox'
 import { EditPencil } from '../common/EditPencil'
+import { MyOrderScope, useMyOrder } from '../common/MyOrder'
 
 const EMPTY: never[] = []
 const IDS = ['board'] as const
@@ -52,7 +53,9 @@ export function WishlistPage() {
 
   const catOf = (area: string | null | undefined) => wishCatIdOf(wishGroupOf(area, hobbies, cats))
   const colorOf = (area: string | null | undefined) => cats.find((c) => c.id === catOf(area))?.color ?? 'var(--v-brand)'
-  const shown = items.filter((w) => (status === 'tudo' || w.status === status) && (!onlyFav || w.favorite) && matchesItem(w, search))
+  const order = useMyOrder('desejos')
+  const shownBase = items.filter((w) => (status === 'tudo' || w.status === status) && (!onlyFav || w.favorite) && matchesItem(w, search))
+  const shown = order.apply(shownBase, (w) => w.id)
   const groups = wishGroups(shown, hobbies, cats).filter((g) => cat === 'tudo' || wishCatIdOf(g) === cat)
   const counts = Object.fromEntries(cats.map((c) => [c.id, items.filter((w) => w.status !== 'comprado' && catOf(w.area) === c.id).length]))
   const toBuy = groups.reduce((s, g) => s + g.toBuy, 0)
@@ -60,7 +63,7 @@ export function WishlistPage() {
   const toggle = (id: string, done: boolean) => update.mutate({ id, patch: { status: done ? 'comprado' : 'quero' } })
 
   return (
-    <>
+    <MyOrderScope order={order}>
       <PageHeader page={page} />
       <div className="mx-auto flex max-w-[1240px] flex-col gap-4 px-4 pb-48 pt-6 tablet:px-8 tablet:pb-36">
         <div className="page-toolbar">
@@ -168,6 +171,6 @@ export function WishlistPage() {
         onDelete={editingCat && editingCat !== 'nova' && !isBuiltinWishCat(editingCat.id) ? () => (remove(editingCat.id), setCat('tudo')) : undefined}
         onClose={() => setEditingCat(null)}
       />
-    </>
+    </MyOrderScope>
   )
 }

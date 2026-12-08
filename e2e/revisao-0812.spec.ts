@@ -126,7 +126,7 @@ test('Paginazinha padrão: capa pequena ao lado do nome, cápsulas que se editam
   await expect(sheet.getByRole('button', { name: /Abrir página/ })).toBeVisible()
 })
 
-test('Páginas principais como painel: blocos, Personalizar (mostrar, ordem, tamanho) e Espiritualidade', async ({ page }) => {
+test('Páginas principais como painel: blocos, Personalizar (mostrar, ordem), lápis (tamanho) e Espiritualidade', async ({ page }) => {
   await page.goto('/assistir')
   for (const name of ['Continuar assistindo', 'O seu ano', 'Últimos que vi', 'Gêneros mais vistos', 'Para hoje', 'Avaliações esperando']) await expect(page.getByRole('region', { name, exact: true })).toBeVisible()
   const fav = page.getByRole('region', { name: 'Favoritos', exact: true })
@@ -134,11 +134,21 @@ test('Páginas principais como painel: blocos, Personalizar (mostrar, ordem, tam
   await page.getByRole('button', { name: 'Personalizar' }).click()
   const dlg = page.getByRole('dialog')
   await dlg.getByRole('checkbox', { name: 'Favoritos' }).uncheck()
-  await dlg.getByRole('combobox', { name: 'Tamanho de Para hoje' }).selectOption('g')
   await dlg.getByRole('button', { name: 'Subir Últimos que vi' }).click()
   await dlg.getByRole('button', { name: 'Pronto' }).click()
   await expect(fav).toHaveCount(0)
-  await expect(page.getByRole('region', { name: 'Para hoje', exact: true })).toHaveClass(/is-g/)
+  // o lápis liga a edição igual à página principal: a borda direita muda a largura
+  const hoje = page.locator('[data-panel-block="hoje"]')
+  const w0 = (await hoje.boundingBox())!.width
+  await page.getByRole('button', { name: 'Editar página' }).click()
+  const edge = page.getByRole('button', { name: /^Largura de Para hoje/ })
+  if (await edge.isVisible()) {
+    await edge.focus()
+    await page.keyboard.press('ArrowRight')
+    await page.keyboard.press('ArrowRight')
+    await expect.poll(async () => (await hoje.boundingBox())!.width).toBeGreaterThan(w0 + 10)
+  }
+  await page.getByRole('button', { name: 'Pronto' }).click()
   const order = await page.locator('.hub-blk').evaluateAll((els) => els.map((e) => e.getAttribute('aria-label')))
   expect(order.indexOf('Últimos que vi')).toBeLessThan(order.indexOf('Avaliações esperando'))
   // voltar ao padrão
@@ -176,4 +186,29 @@ test('Sorteio no Explorar e na Música: só lugares, músicas ou álbuns', async
   await page.goto('/ouvir/musica')
   await page.getByRole('button', { name: 'Sortear' }).click()
   await expect(page.getByRole('dialog', { name: 'Sorteio' }).getByRole('group', { name: 'Sortear entre' })).toHaveText(/Música\s*Álbum/)
+})
+
+test('Minha ordem: ⋮⋮ nos cartões e na lista, e a ordem vale nas outras visões', async ({ page }) => {
+  for (const name of ['Ordem A', 'Ordem B']) {
+    await page.goto('/assistir/filmes')
+    await page.getByRole('button', { name: 'Novo filme' }).click()
+    const d = page.getByRole('dialog')
+    await d.getByLabel('Nome do filme').fill(name)
+    await d.getByRole('button', { name: 'Criar filme' }).click()
+    await expect(page.getByRole('heading', { level: 1, name })).toBeVisible()
+  }
+  await page.goto('/assistir/filmes')
+  const names = () => page.locator('.poster-grid [data-reorder-id]').evaluateAll((els) => els.map((e) => e.textContent ?? ''))
+  const before = await names()
+  const first = before[0]!.includes('Ordem A') ? 'Ordem A' : 'Ordem B'
+  const second = first === 'Ordem A' ? 'Ordem B' : 'Ordem A'
+  const h = page.getByRole('button', { name: `Mudar a ordem: ${second}` })
+  await h.focus()
+  await page.keyboard.press('ArrowLeft')
+  await expect.poll(async () => (await names())[0]).toContain(second)
+  // a mesma ordem na Planilha, com o ⋮⋮ também
+  await page.getByRole('tab', { name: 'Planilha' }).click()
+  await expect(page.getByRole('button', { name: `Mudar a ordem: ${first}` })).toBeVisible()
+  const rows = await page.locator('.nt-table tbody tr[data-reorder-id]').evaluateAll((els) => els.map((e) => e.textContent ?? ''))
+  expect(rows[0]).toContain(second)
 })

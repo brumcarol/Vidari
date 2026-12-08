@@ -7,6 +7,7 @@ import { cn } from '@/lib/cn'
 import { PageHeader } from '../common/PageHeader'
 import { AMBIENT_SOUNDS, SOUND_GROUP_COLORS, SOUND_GROUPS } from './ambient'
 import { useItemViews } from '../catalog/useItemViews'
+import { MyOrderScope, OwnGrid } from '../common/MyOrder'
 import { FREQ_CATEGORIES, FREQ_COLORS, needsHeadphones, type Frequency } from './frequencies'
 import { IntentView, MixCoversView, MixerView, MixMoodsView, RulerView, SoundShelvesView, type MixActions } from './SoundViews'
 import { MixDialog } from './MixDialog'
@@ -125,7 +126,7 @@ function MixesTab() {
   const [confirm, setConfirm] = useState<string | null>(null)
   const iv = useItemViews('ambientes', 'Cartões', 'cada ambiente num cartão com Tocar, Editar e Excluir', ['mixcovers', 'bymood', 'board', 'list'], [{ id: 'mixcovers' }, { id: 'bymood' }])
   const all = [...own, ...ready]
-  const list = all.filter((m) => (!onlyFav || m.favorite) && (filter === 'meus' ? m.own : filter === 'prontos' ? !m.own : true))
+  const list = iv.order.apply(all.filter((m) => (!onlyFav || m.favorite) && (filter === 'meus' ? m.own : filter === 'prontos' ? !m.own : true)), (m) => m.id)
   const favs = new Set(value.favorites ?? [])
   const toggleFav = (id: string) => save({ favorites: favs.has(id) ? [...favs].filter((x) => x !== id) : [...favs, id] })
   const remove = (m: ShownMix) => {
@@ -195,9 +196,10 @@ function MixesTab() {
             }),
           )
         ) : (
-        <ul className="mix-cards" aria-label="Lista de ambientes">
-          {list.map((m) => (
-            <li key={m.id} className={cn('mix-card', mixId === m.id && 'is-on')}>
+        <MyOrderScope order={iv.order}>
+        <OwnGrid className="mix-cards" label="Lista de ambientes" items={list} name={(m) => m.name} itemClass="mix-card-wrap">
+          {(m) => (
+            <div className={cn('mix-card h-full', mixId === m.id && 'is-on')}>
               <div className="mix-card-top">
                 <span className="mix-card-glyph" aria-hidden>
                   {m.glyph ?? '★'}
@@ -235,9 +237,10 @@ function MixesTab() {
                   </span>
                 </div>
               )}
-            </li>
-          ))}
-        </ul>
+            </div>
+          )}
+        </OwnGrid>
+        </MyOrderScope>
         )}
       </section>
       {(hiddenReady.length > 0 || trash.length > 0) && (

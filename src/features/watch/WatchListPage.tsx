@@ -29,6 +29,7 @@ import { useEditItem } from '../item/useOpenItem'
 import { PeekPencil } from '../calendar/ItemPencil'
 import { WithItemProps } from '../common/customProps'
 import { NotionTable, textCol, type NCol } from '../common/NotionTable'
+import { MyOrderScope, OwnGrid, useMyOrder } from '../common/MyOrder'
 
 type Show = 'todos' | 'quero' | 'assistindo' | 'finalizado'
 const IDS = ['posters', 'table', 'kanban', 'gallery'] as const
@@ -43,7 +44,7 @@ export type WatchSearch = { t?: string; f?: string }
 export const validateWatchSearch = (s: Record<string, unknown>): WatchSearch => ({ t: typeof s.t === 'string' ? s.t : undefined, f: typeof s.f === 'string' ? s.f : undefined })
 
 /** Filmes ou Séries: contadores, pôsteres e as outras visualizações. Com ?t= abre a página do título; com ?f=, a da franquia. */
-export function WatchListPage({ kind }: { kind: TitleKind }) {
+export function WatchListPage({ kind }: { kind: TitleKind }) {  const order = useMyOrder(kind === 'serie' ? 'series' : 'filmes')
   const editItem = useEditItem()
   const pageKey = kind === 'filme' ? 'assistir-filmes' : 'assistir-series'
   const page = pageByKey(pageKey)!
@@ -84,12 +85,13 @@ export function WatchListPage({ kind }: { kind: TitleKind }) {
 
   const counts = titleCounts(titles)
   const gIds = genre ? familyIds(genres, genre) : null
-  const shown = titles
+  const shownBase = titles
     .filter((t) => show === 'todos' || t.status === show)
     .filter((t) => !gIds || t.genreIds.some((id) => gIds.has(id)))
     .filter((t) => !platform || t.platform?.trim() === platform)
     .filter((t) => matchesItem(t, find, ...genres.filter((g) => t.genreIds.includes(g.id)).map((g) => g.name), franchises.find((f) => f.id === t.franchiseId)?.name))
     .sort((a, b) => STATUS_ORDER[a.status] - STATUS_ORDER[b.status] || (b.finishedOn ?? '').localeCompare(a.finishedOn ?? '') || b.position - a.position)
+  const shown = order.apply(shownBase, (t) => t.id)
   const STATS: { key: Show; n: number; label: string }[] = [
     { key: 'todos', n: counts.todos, label: 'Todos os títulos' },
     { key: 'quero', n: counts.quero, label: 'Quero assistir' },
@@ -100,7 +102,7 @@ export function WatchListPage({ kind }: { kind: TitleKind }) {
   const setStatus = (t: Title, s: TitleStatus) => update.mutate({ id: t.id, patch: statusPatch(t, s, today) })
 
   return (
-    <>
+    <MyOrderScope order={order}>
       <PageHeader page={page} />
       <div className="mx-auto flex max-w-[1240px] flex-col gap-5 px-4 pb-48 pt-6 tablet:px-8 tablet:pb-36">
         <StatStrip label="Contadores" buttons items={STATS.map((st) => ({ key: st.key, label: st.label, value: st.n, pct: counts.todos ? (st.n / counts.todos) * 100 : 0, pressed: show === st.key, onClick: () => setShow(st.key) }))} />
@@ -160,24 +162,22 @@ export function WatchListPage({ kind }: { kind: TitleKind }) {
             </EmptyState>
           </div>
         ) : view === 'posters' ? (
-          <div className="poster-grid">
-            {shown.map((t) => (
-              <PosterCard key={t.id} t={t} genres={genres} onOpen={openTitle} />
-            ))}
-          </div>
+          <OwnGrid className="poster-grid" label={L.many} items={shown} name={(t) => t.title}>
+            {(t) => <PosterCard t={t} genres={genres} onOpen={openTitle} />}
+          </OwnGrid>
         ) : view === 'gallery' ? (
-          <ul className="poster-gallery" aria-label={`Galeria de ${L.many.toLowerCase()}`}>
-            {shown.map((t) => (
-              <li key={t.id}>
+          <OwnGrid className="poster-gallery" label={`Galeria de ${L.many.toLowerCase()}`} items={shown} name={(t) => t.title}>
+            {(t) => (
+              <>
                 <button type="button" className="poster-gallery-item" onClick={() => openTitle(t)}>
                   <Poster src={t.poster} title={t.title} className="poster-fill" />
                   <span className="text-sm font-semibold">{t.title}</span>
                   <span className="text-xs text-muted">{[t.year, statusLabel(t.status, kind)].filter(Boolean).join(' · ')}</span>
                 </button>
                 <PeekPencil tipo="titulo" id={t.id} title={t.title} className="pencil-over" />
-              </li>
-            ))}
-          </ul>
+              </>
+            )}
+          </OwnGrid>
         ) : view === 'kanban' ? (
           <div className="title-kanban" aria-label="Kanban por status">
             {TITLE_STATUSES.map((s) => {
@@ -216,7 +216,7 @@ export function WatchListPage({ kind }: { kind: TitleKind }) {
         )}
       </div>
       <TitleDialog kind={kind} title={null} open={creating} onOpenChange={setCreating} onCreated={(id) => go({ t: id })} />
-    </>
+    </MyOrderScope>
   )
 }
 

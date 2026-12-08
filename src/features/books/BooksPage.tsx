@@ -30,6 +30,7 @@ import { PeekPencil } from '../calendar/ItemPencil'
 import { NotionTable, textCol, type NCol, type NotionSettings } from '../common/NotionTable'
 import { WithItemProps } from '../common/customProps'
 import { ListStyleSwitch, listStyleOf } from '../common/ListStyle'
+import { MyOrderScope, OwnGrid, useMyOrder } from '../common/MyOrder'
 
 type Show = 'todos' | 'quero' | 'lendo' | 'lido'
 const IDS = ['covers', 'table', 'list', 'kanban', 'byyear'] as const
@@ -58,7 +59,7 @@ const EXTRA_COLS = [
 ] as const
 
 /** Livros: contadores, capas e as outras visualizações. Com ?b= abre a página do livro. */
-export function BooksPage() {
+export function BooksPage() {  const order = useMyOrder('livros')
   const editItem = useEditItem()
   const page = pageByKey('biblioteca-livros')!
   const search = useSearch({ strict: false }) as BookSearch
@@ -90,12 +91,13 @@ export function BooksPage() {
 
   const counts = bookCounts(books)
   const gIds = genre ? familyIds(genres, genre) : null
-  const shown = books
+  const shownBase = books
     .filter((b) => show === 'todos' || b.status === show)
     .filter((b) => !gIds || b.genreIds.some((id) => gIds.has(id)))
     .filter((b) => !media || b.bookFormat === media)
     .filter((b) => matchesItem(b, find, ...genres.filter((g) => b.genreIds.includes(g.id)).map((g) => g.name)))
     .sort((a, b) => STATUS_ORDER[a.status] - STATUS_ORDER[b.status] || (b.finishedOn ?? '').localeCompare(a.finishedOn ?? '') || b.position - a.position)
+  const shown = order.apply(shownBase, (b) => b.id)
   const STATS: { key: Show; n: number; label: string }[] = [
     { key: 'todos', n: counts.todos, label: 'Todos os livros' },
     { key: 'quero', n: counts.quero, label: 'Quero ler' },
@@ -105,7 +107,7 @@ export function BooksPage() {
   const setStatus = (b: Book, s: BookStatus) => update.mutate({ id: b.id, patch: bookStatusPatch(b, s, today) })
 
   return (
-    <>
+    <MyOrderScope order={order}>
       <PageHeader page={page} />
       <div className="mx-auto flex max-w-[1240px] flex-col gap-5 px-4 pb-48 pt-6 tablet:px-8 tablet:pb-36">
         <StatStrip label="Contadores" buttons items={STATS.map((st) => ({ key: st.key, label: st.label, value: st.n, pct: counts.todos ? (st.n / counts.todos) * 100 : 0, pressed: show === st.key, onClick: () => setShow(st.key) }))} />
@@ -142,18 +144,14 @@ export function BooksPage() {
             </EmptyState>
           </div>
         ) : view === 'covers' ? (
-          <ul className="book-covers" aria-label="Capas">
-            {shown.map((b) => (
-              <li key={b.id}>
-                <CoverItem b={b} onOpen={openBook} />
-              </li>
-            ))}
-            <li>
-              <button type="button" className="book-add" onClick={() => setCreating(true)}>
-                <Plus aria-hidden /> livro
-              </button>
-            </li>
-          </ul>
+          <>
+            <OwnGrid className="book-covers" label="Capas" items={shown} name={(b) => b.title}>
+              {(b) => <CoverItem b={b} onOpen={openBook} />}
+            </OwnGrid>
+            <button type="button" className="book-add self-start" onClick={() => setCreating(true)}>
+              <Plus aria-hidden /> livro
+            </button>
+          </>
         ) : view === 'list' && listStyleOf(views.optionsOf('list')) === 'notion' ? (
           <>
             <ListStyleSwitch value="notion" onChange={(v) => views.setOptions('list', { listStyle: v })} />
@@ -225,7 +223,7 @@ export function BooksPage() {
         )}
       </div>
       <BookDialog book={null} open={creating} onOpenChange={setCreating} onCreated={(id) => go({ b: id })} />
-    </>
+    </MyOrderScope>
   )
 }
 

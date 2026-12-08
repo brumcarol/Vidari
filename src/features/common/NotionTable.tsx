@@ -6,6 +6,8 @@ import { PROP_TYPES, PropEditor, PropsCtx, propKey, propText, useCustomProps, ty
 import { cn } from '@/lib/cn'
 import { matchesQuery } from '@/lib/search'
 import { usePageHasSearch } from './SearchBox'
+import { useOrderDrag } from './MyOrder'
+import { DragHandle } from './Reorder'
 
 /** Uma coluna da tabela. Só `key`, `label` e `cell` são obrigatórios; o resto liga ordenar, agrupar, filtrar e a conta do rodapé. */
 export interface NCol<T> {
@@ -124,6 +126,11 @@ export function NotionTable<T>({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [rows, q, JSON.stringify(filters), sortCol?.key, s.sort?.dir, cp.defs, columns.length])
 
+  // “Minha ordem”: o ⋮⋮ some quando ela escolhe Classificar (aí quem manda é a coluna)
+  const drag = useOrderDrag(shownRows.map(rowKey), !!sortCol)
+  const grip = (r: T) => (drag ? <DragHandle {...drag.handleProps(rowKey(r), searchText(r).split(' ').slice(0, 6).join(' '))} className="drag-handle-auto" /> : null)
+  const dragRow = (r: T, cls?: string) => (drag ? { 'data-reorder-id': rowKey(r), className: cn(cls, drag.rowProps(rowKey(r)).className) || undefined } : { className: cls })
+
   const groups = useMemo(() => {
     if (!groupCol) return [{ key: '', label: '', tone: undefined, rows: shownRows }]
     const map = new Map<string, { key: string; label: string; order: number; tone?: 'late'; rows: T[] }>()
@@ -135,7 +142,7 @@ export function NotionTable<T>({
     return [...map.values()].sort((a, b) => a.order - b.order || a.label.localeCompare(b.label))
   }, [groupCol, shownRows])
 
-  const span = visible.length + (lead ? 1 : 0)
+  const span = visible.length + (lead ? 1 : 0) + (drag ? 1 : 0)
   const clickSort = (c: NCol<T>) => save({ sort: s.sort?.key === c.key ? (s.sort.dir === 1 ? { key: c.key, dir: -1 } : null) : { key: c.key, dir: 1 } })
 
   return (
@@ -226,7 +233,7 @@ export function NotionTable<T>({
 
       {layout === 'list' ? (
         <>
-          <ul className="n-list" aria-label={label}>
+          <ul className="n-list" aria-label={label} {...drag?.listProps}>
             {groups.map((g, gi) => {
               const isClosed = closed.has(g.key)
               return (
@@ -243,7 +250,8 @@ export function NotionTable<T>({
                     g.rows.map((r) => {
                       const [first, ...rest] = visible
                       return (
-                        <li key={rowKey(r)} style={rowStyle?.(r)} className={cn('n-row', rowClass?.(r) || undefined)}>
+                        <li key={rowKey(r)} style={rowStyle?.(r)} {...dragRow(r, cn('n-row', rowClass?.(r) || undefined))}>
+                          {grip(r)}
                           {lead?.(r)}
                           <span className="n-title">{first?.cell(r)}</span>
                           <span className="n-props">
@@ -265,9 +273,14 @@ export function NotionTable<T>({
         </>
       ) : (
         <div className="nt-scroll">
-          <table className="nt-table" aria-label={label}>
+          <table className="nt-table" aria-label={label} {...drag?.listProps}>
             <thead>
               <tr>
+                {drag && (
+                  <th scope="col" className="nt-grip">
+                    <span className="sr-only">Ordem</span>
+                  </th>
+                )}
                 {lead && (
                   <th scope="col" className="nt-lead">
                     <span className="sr-only">{leadLabel}</span>
@@ -310,7 +323,8 @@ export function NotionTable<T>({
                   )}
                   {!isClosed &&
                     g.rows.map((r) => (
-                      <tr key={rowKey(r)} style={rowStyle?.(r)} className={rowClass?.(r) || undefined}>
+                      <tr key={rowKey(r)} style={rowStyle?.(r)} {...dragRow(r, rowClass?.(r) || undefined)}>
+                        {drag && <td className="nt-grip">{grip(r)}</td>}
                         {lead && <td className="nt-lead">{lead(r)}</td>}
                         {visible.map((c) => (
                           <td key={c.key} className={c.className}>
@@ -325,6 +339,7 @@ export function NotionTable<T>({
             })}
             <tfoot>
               <tr>
+                {drag && <td className="nt-grip" />}
                 {lead && <td className="nt-lead" />}
                 {visible.map((c, i) => (
                   <td key={c.key}>{i === 0 ? countLabel(shownRows.length) : (c.footer?.(shownRows) ?? '')}</td>

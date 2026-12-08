@@ -482,3 +482,8 @@ Escolhas dela em 06/12 nas prévias da Parte 1.
 
 ## D104 — Corte arredondado embaixo do título fixo (08/12)
 - Ela não quis degradê: o `::after` do título fixo (`.card-head` do Dashboard e `.hub-blk-h`) desenha dois cantinhos de 12px na cor do bloco (`--cut-bg`), então a tarefa que passa por baixo aparece com os cantos redondos. Blocos com cor usam a mesma mistura do fundo.
+
+## D105 — Painéis editáveis como a página principal e “Minha ordem” (08/12, noite)
+- O HubPanel usa as classes e as medidas da grade da página principal (12 colunas, largura de ½ a 3 em quartos, altura em “andares” de 11 linhas de 1rem). Guarda `places` (largura × altura) e `titles` na preferência `painel:<página>`; o antigo `sizes` (P/M/G) vira a largura inicial (1, 1½, 3). Altura inicial 1,6 (≈ a altura fixa de antes).
+- Minha ordem fica numa preferência por página (`ordem:<página>` = lista de ids), não no campo `position`: cada página tem a sua ordem padrão (status, data, nota) e a ordem arrastada passa por cima dela em todas as visões. Novos entram no começo; os filtrados guardam o lugar. As visões gerais (ItemViews, NotionTable, ItemBlocks, ColorList) ligam o ⋮⋮ sozinhas quando estão dentro de `MyOrderScope`; as grades próprias usam `OwnGrid`. Tarefas, hábitos e rotina continuam no `position` (D-anteriores).
+- Ficaram de fora por enquanto: Metas (a visão usa os dados do calendário) e Cômodos.

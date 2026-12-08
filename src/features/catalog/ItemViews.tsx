@@ -8,6 +8,8 @@ import { ItemBlocks } from '../common/ItemBlocks'
 import { NotionTable, type NCol, type NotionSettings } from '../common/NotionTable'
 import { ColorList, ColorRow } from '../common/ColorRow'
 import { PropFacts } from '../common/customProps'
+import { DragHandle } from '../common/Reorder'
+import { useOrderDrag } from '../common/MyOrder'
 
 /**
  * Uma coisa de qualquer página (tarefa, compromisso, filme, livro, hobby, lugar…) do jeito
@@ -44,6 +46,16 @@ export const ITEM_VIEW_IDS = ['sheet', 'covercards', 'posters', 'posterfull', 'c
 
 const groupOf = (i: GItem) => i.group ?? (i.pillar ? { key: i.pillar, label: PILLARS[i.pillar].name, color: pillarVar(i.pillar) } : { key: 'none', label: 'Sem pilar', color: 'var(--v-no-pillar)' })
 const style = (i: GItem) => ({ '--c': i.color, '--p': i.color }) as React.CSSProperties
+type Drag = ReturnType<typeof useOrderDrag>
+/** O ⋮⋮ de “Minha ordem” no canto de um cartão. */
+function Grip({ d, i, inline }: { d: Drag; i: GItem; inline?: boolean }) {
+  if (!d) return null
+  return <DragHandle {...d.handleProps(i.key, i.title)} className={inline ? 'drag-handle-auto' : 'drag-handle-over'} />
+}
+/** As props de cada cartão/linha que se arrasta. */
+const rowOf = (d: Drag, i: GItem, cls?: string | false) => (d ? { 'data-reorder-id': i.key, className: cn(cls, d.rowProps(i.key).className) } : { className: cls || undefined })
+const keysOf = (items: GItem[]) => items.map((i) => i.key)
+
 const Empty = ({ text }: { text: string }) => <p className="m-0 py-6 text-center text-sm text-muted">{text}</p>
 
 function Pen({ i, over }: { i: GItem; over?: boolean }) {
@@ -133,11 +145,13 @@ export function SheetView({ items, empty, stored, onStore, layout }: { items: GI
 
 /** Cartão com capa (o cartão de Hobbies): a capa em cima (ou a cor da coisa) e o resumo embaixo. */
 export function CoverCardsView({ items, empty }: { items: GItem[]; empty: string }) {
+  const d = useOrderDrag(keysOf(items))
   if (!items.length) return <Empty text={empty} />
   return (
-    <ul className="cover-cards">
+    <ul className="cover-cards" {...d?.gridProps}>
       {items.map((i) => (
-        <li key={i.key} className={cn('cover-card', i.done && 'is-done')} style={style(i)}>
+        <li key={i.key} {...rowOf(d, i, cn('cover-card', i.done && 'is-done'))} style={style(i)}>
+          <Grip d={d} i={i} />
           <button type="button" className="cover-card-img" onClick={i.onOpen} aria-label={`Abrir ${i.title}`}>
             <Photo src={i.image} alt="" />
           </button>
@@ -172,11 +186,13 @@ export function CoverCardsView({ items, empty }: { items: GItem[]; empty: string
 
 /** Pôsteres: o pôster (ou a cor da coisa) e o nome embaixo. */
 export function PostersGrid({ items, empty }: { items: GItem[]; empty: string }) {
+  const d = useOrderDrag(keysOf(items))
   if (!items.length) return <Empty text={empty} />
   return (
-    <ul className="g-posters">
+    <ul className="g-posters" {...d?.gridProps}>
       {items.map((i) => (
-        <li key={i.key} style={style(i)} className={cn(i.done && 'is-done')}>
+        <li key={i.key} style={style(i)} {...rowOf(d, i, i.done && 'is-done')}>
+          <Grip d={d} i={i} />
           <button type="button" className="g-poster" onClick={i.onOpen} aria-label={`Abrir ${i.title}`}>
             <Photo src={i.image} alt="" fallback={<span className="g-poster-name" aria-hidden="true">{i.title}</span>} />
           </button>
@@ -193,11 +209,13 @@ export function PostersGrid({ items, empty }: { items: GItem[]; empty: string })
 
 /** Pôster completo: o pôster com as informações ao lado (como em Filmes). */
 export function PosterFullView({ items, empty }: { items: GItem[]; empty: string }) {
+  const d = useOrderDrag(keysOf(items))
   if (!items.length) return <Empty text={empty} />
   return (
-    <div className="poster-grid">
+    <div className="poster-grid" {...d?.gridProps}>
       {items.map((i) => (
-        <article key={i.key} className="poster-card" style={style(i)} aria-label={i.title}>
+        <article key={i.key} {...rowOf(d, i, 'poster-card relative')} style={style(i)} aria-label={i.title}>
+          <Grip d={d} i={i} />
           <button type="button" className="g-poster" onClick={i.onOpen} aria-label={`Abrir ${i.title}`}>
             <Photo src={i.image} alt="" fallback={<span className="g-poster-name" aria-hidden="true">{i.title}</span>} />
           </button>
@@ -229,11 +247,13 @@ export function PosterFullView({ items, empty }: { items: GItem[]; empty: string
 
 /** Capas: só as capas, juntinhas, como numa livraria. */
 export function CoversView({ items, empty }: { items: GItem[]; empty: string }) {
+  const d = useOrderDrag(keysOf(items))
   if (!items.length) return <Empty text={empty} />
   return (
-    <ul className="g-covers">
+    <ul className="g-covers" {...d?.gridProps}>
       {items.map((i) => (
-        <li key={i.key} style={style(i)}>
+        <li key={i.key} style={style(i)} {...rowOf(d, i)}>
+          <Grip d={d} i={i} />
           <button type="button" className="g-poster" onClick={i.onOpen} aria-label={`Abrir ${i.title}`} title={i.title}>
             <Photo src={i.image} alt="" fallback={<span className="g-poster-name" aria-hidden="true">{i.title}</span>} />
           </button>
@@ -246,12 +266,14 @@ export function CoversView({ items, empty }: { items: GItem[]; empty: string }) 
 
 /** Feed: cada coisa num cartão cheio na cor dela, com o quadradinho, quando e a anotação. */
 export function FeedView({ items, empty }: { items: GItem[]; empty: string }) {
+  const d = useOrderDrag(keysOf(items))
   if (!items.length) return <Empty text={empty} />
   return (
-    <ul className="g-feed">
+    <ul className="g-feed" {...d?.listProps}>
       {items.map((i) => (
-        <li key={i.key} className={cn('g-feed-item', i.done && 'is-done')} style={style(i)}>
+        <li key={i.key} {...rowOf(d, i, cn('g-feed-item', i.done && 'is-done'))} style={style(i)}>
           <span className="flex items-start gap-2">
+            <Grip d={d} i={i} inline />
             <Check i={i} light />
             <button type="button" className="g-feed-title" onClick={i.onOpen}>
               {i.title}
@@ -270,13 +292,17 @@ export function FeedView({ items, empty }: { items: GItem[]; empty: string }) {
 
 /** Lista “Coloridas” padrão: a mesma linha (ColorRow) de todas as páginas. */
 export function ColorListView({ items, empty, label = 'Lista' }: { items: GItem[]; empty: string; label?: string }) {
+  const d = useOrderDrag(keysOf(items))
   if (!items.length) return <Empty text={empty} />
   const covers = items.some((i) => i.image)
   return (
-    <ColorList label={label}>
+    <ColorList label={label} reorder={!!d}>
       {items.map((i) => (
         <ColorRow
           key={i.key}
+          reorderId={d ? i.key : undefined}
+          className={d?.rowProps(i.key).className || undefined}
+          handle={d ? <DragHandle {...d.handleProps(i.key, i.title)} className="drag-handle-auto c-row-grip" /> : undefined}
           color={i.color}
           title={i.title}
           onOpen={i.onOpen}
@@ -447,11 +473,13 @@ export function GroupLanes({ items, by, empty }: { items: GItem[]; by: 'status' 
 
 /** Cards encorpados a partir de qualquer coisa. */
 export function RichCards({ items, empty }: { items: GItem[]; empty: string }) {
+  const d = useOrderDrag(keysOf(items))
   if (!items.length) return <Empty text={empty} />
   return (
-    <ul className="cards-grid">
+    <ul className="cards-grid" {...d?.gridProps}>
       {items.map((i) => (
-        <li key={i.key} className={cn('rich-card', i.done && 'is-done')} style={style(i)}>
+        <li key={i.key} {...rowOf(d, i, cn('rich-card relative', i.done && 'is-done'))} style={style(i)}>
+          <Grip d={d} i={i} />
           <div className="rich-card-head">
             <span className="rich-card-kicker">
               <span>{groupOf(i).label}</span>

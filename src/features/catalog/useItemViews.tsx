@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { todayISO } from '@/lib/format'
 import { usePageViews, ViewsMenu, ViewTabs } from '../common/PageViews'
 import { ForeignView } from './ForeignView'
+import { MyOrderScope, useMyOrder } from '../common/MyOrder'
 import { NO_DATES } from './adapters'
 import type { GItem } from './ItemViews'
 import { allViewOptions, type AnyView } from './options'
@@ -24,13 +25,17 @@ export function useItemViews(pageKey: string, ownLabel: string, ownHint: string,
     ),
   )
   const views = usePageViews(pageKey, pageKey, options, defaults)
+  // “Minha ordem”: a ordem arrastada pelo ⋮⋮ vale nas visões gerais e nas próprias (use `order.apply`)
+  const order = useMyOrder(pageKey)
   const [picked, setPicked] = useState<V | null>(null)
   const view: V = picked && views.enabled.includes(picked) ? picked : (views.enabled[0] ?? 'board')
   const tabs = <ViewTabs label={`Visualização: ${ownLabel}`} options={options} enabled={views.enabled} value={view} onChange={setPicked} />
   const menu = <ViewsMenu pageLabel={ownLabel} options={options} enabled={views.enabled} onToggle={views.toggle} />
   const foreign = (items: GItem[], newItem?: { title: string; create: (v: { title: string }) => void }) => (
-    <ForeignView key={view} id={view} data={NO_DATES} today={todayISO()} options={views.optionsOf(view)} setOptions={(p) => views.setOptions(view, p)} items={items} newItem={newItem ? { ...newItem, withDate: false } : undefined} />
+    <MyOrderScope order={order}>
+      <ForeignView key={view} id={view} data={NO_DATES} today={todayISO()} options={views.optionsOf(view)} setOptions={(p) => views.setOptions(view, p)} items={order.apply(items, (i) => i.key)} newItem={newItem ? { ...newItem, withDate: false } : undefined} />
+    </MyOrderScope>
   )
   const ownIds = new Set<ViewTypeId>(['board', ...extra.map((e) => e.id)])
-  return { own: ownIds.has(view), view, tabs, menu, foreign }
+  return { own: ownIds.has(view), view, tabs, menu, foreign, order }
 }

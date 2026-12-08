@@ -1,14 +1,18 @@
-import type { ReactNode } from 'react'
+import { Children, cloneElement, isValidElement, type ReactElement, type ReactNode } from 'react'
 import { Checkbox } from '@/design-system/components'
 import { cn } from '@/lib/cn'
 import { Poster } from '../watch/parts'
 import { EditPencil } from './EditPencil'
+import { useOrderDrag } from './MyOrder'
+import { DragHandle } from './Reorder'
 
 /**
  * A linha da Lista “Coloridas”, igual em todas as páginas (prévia aprovada em 08/12):
  * bloquinho cheio na cor da coisa; na frente o quadradinho (se dá para marcar), a capa (se tem capa) ou uma bolinha;
  * o nome, as etiquetas embaixo (a primeira em branco) e o lápis no fim.
  */
+type RowProps = Parameters<typeof ColorRow>[0]
+
 export function ColorRow({
   color,
   title,
@@ -21,6 +25,8 @@ export function ColorRow({
   extra,
   onEdit,
   className,
+  handle,
+  reorderId,
 }: {
   color: string
   title: string
@@ -36,10 +42,14 @@ export function ColorRow({
   extra?: ReactNode
   onEdit?: () => void
   className?: string
+  /** o ⋮⋮ de arrastar (Minha ordem) */
+  handle?: ReactNode
+  reorderId?: string
 }) {
   const shown = chips.filter((c) => c !== null && c !== undefined && c !== false && c !== '')
   return (
-    <div role="listitem" className={cn('c-row', done && 'is-done', className)} style={{ '--c': color } as React.CSSProperties}>
+    <div role="listitem" data-reorder-id={reorderId} className={cn('c-row', done && 'is-done', className)} style={{ '--c': color } as React.CSSProperties}>
+      {handle}
       {onToggle ? (
         <span className="iv-check-light">
           <Checkbox checked={!!done} onChange={onToggle} label={`Concluir: ${title}`} />
@@ -76,10 +86,23 @@ export function ColorRow({
 }
 
 /** A lista de linhas coloridas (com o espaço certo entre elas). */
-export function ColorList({ label, children }: { label: string; children: ReactNode }) {
+export function ColorList({ label, children, reorder }: { label: string; children: ReactNode; reorder?: boolean }) {
+  // dentro de uma página com “Minha ordem”, as linhas ganham o ⋮⋮ sozinhas (a chave de cada linha é o id da coisa)
+  const rows = Children.toArray(children).filter(isValidElement) as ReactElement<RowProps>[]
+  const auto = reorder === undefined
+  const keys = auto ? rows.map((r) => String(r.key ?? '').replace(/^\.\$/, '')) : []
+  const d = useOrderDrag(keys, !auto || keys.some((k) => !k))
   return (
-    <div className="c-list" role="list" aria-label={label}>
-      {children}
+    <div className="c-list" role="list" aria-label={label} data-reorder-list={reorder || d ? '' : undefined}>
+      {d
+        ? rows.map((r, i) =>
+            cloneElement(r, {
+              reorderId: keys[i],
+              className: cn(r.props.className, d.rowProps(keys[i]!).className) || undefined,
+              handle: <DragHandle {...d.handleProps(keys[i]!, r.props.title)} className="drag-handle-auto c-row-grip" />,
+            }),
+          )
+        : children}
     </div>
   )
 }

@@ -562,3 +562,7 @@ Prévia aprovada (https://claude.ai/artifact/5dpXsyczP2kA3dqtxNV7J2).
 
 ## Rolagem no formato da tarefa (08/12) ✔
 - Nos blocos da página principal e dos painéis, o que passa por baixo do título fixo some com os cantos arredondados (igual ao fim do bloco), em vez da faixa cortada reta.
+
+## Blocos editáveis nos painéis e Minha ordem (08/12, noite) ✔
+- Painéis (Assistir, Biblioteca, Ouvir, Casa, Explorar, Espiritualidade): os blocos ficam na mesma grade da página principal. Os botões viraram dois redondos sem palavras: a engrenagem (Personalizar: mostrar, ordem, nome e cor) e o lápis (Editar página: arrastar a alça para mover, puxar a borda direita para a largura e a de baixo para a altura, com a medida aparecendo). O tamanho saiu do Personalizar, porque agora é pelo lápis.
+- Minha ordem: o ⋮⋮ em Filmes, Séries, Livros, Hobbies, Lugares, Wishlist, Músicas, Álbuns, Playlists, Ambientes e Inspirações, nas listas (Coloridas e Notion), na Planilha, nos cartões, pôsteres, capas, feed e blocos. A ordem arrastada fica guardada por página e vale em todas as visualizações; some quando a tabela está em “Classificar”.
