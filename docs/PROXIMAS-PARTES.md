@@ -304,4 +304,4 @@ Pedidos seguintes (08/12, noite) — precisam de prévia:
   5. ✔ (5B + tipos editáveis) Compromissos e eventos: escolher a cor mesmo sem pilar.
   6. ✔ (6B) Compromissos: poder pôr etapas, se quiser.
   7. ✔ Rotina diária: letra escura sozinha nas cores claras (manteve o visual).
-  8. Hábitos no modelo da Casa: página principal + 2 subpáginas, Catálogo de hábitos e Rotina de hábitos (separada em Diária, Semanal e Mensal). Na Régua, ela gostou do jeito B (os dias de cada hábito). Prévia: https://claude.ai/artifact/MTMbLnHnTV5RSAtregxYoj — falta a prévia da nova estrutura.
+  8. ✖ Hábitos: ela decidiu deixar como está (08/12, noite).
