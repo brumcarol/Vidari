@@ -6,7 +6,7 @@ import { useCollection, useInsert, useRemove, useUpdate } from '@/data/hooks'
 import { deletePhoto } from '@/data/media'
 import { Button, Dialog, SelectField, PillGroup } from '@/design-system/components'
 import { SHELF_ORNAMENTS, SHELF_POSES, type Book, type ShelfItem, type ShelfOrnamentKind, type ShelfPose } from '@/domain/entities'
-import { ORNAMENT_LABELS, packShelves, SHELF_CONFIG, SHELF_POSE_LABELS, shelfBooks, shelfUnits, unitSize, WOODS, type Wood } from '@/domain/books'
+import { ORNAMENT_LABELS, packShelves, SHELF_CONFIG, SHELF_FILTER_LABELS, SHELF_FILTERS, SHELF_POSE_LABELS, shelfBooks, shelfUnits, unitSize, WOODS, type ShelfFilter, type Wood } from '@/domain/books'
 import { cn } from '@/lib/cn'
 import { PageHeader } from '../common/PageHeader'
 import { PhotoField } from '../explore/PhotoField'
@@ -24,7 +24,7 @@ import { useEditItem } from '../item/useOpenItem'
 
 const IDS = ['board'] as const
 type SView = (typeof IDS)[number] | AnyView
-const OPTIONS = allViewOptions(IDS, { board: 'os livros lidos de pé, inclinados ou deitados nas prateleiras' }, { board: 'Estante' }, { things: true })
+const OPTIONS = allViewOptions(IDS, { board: 'os livros de pé, inclinados ou deitados nas prateleiras' }, { board: 'Estante' }, { things: true })
 const DEFAULTS: SView[] = ['board', 'covers', 'sheet']
 
 const EMPTY: never[] = []
@@ -45,7 +45,7 @@ function useShelfWidth() {
   return { ref, width }
 }
 
-/** A Estante: os lidos na ordem da leitura, no tamanho de verdade, com enfeites. */
+/** A Estante: os livros no tamanho de verdade, com enfeites; os filtros escolhem quais (todos, lendo, quero ler, lidos). */
 export function ShelfPage() {
   const editItem = useEditItem()
   const page = pageByKey('biblioteca-estante')!
@@ -59,12 +59,16 @@ export function ShelfPage() {
   const ornaments = items.filter((i) => i.kind !== SHELF_CONFIG)
   const wood = ((config?.data.wood as Wood | undefined) ?? 'media') as Wood
   const [find, setFind] = useState('')
-  const books = shelfBooks(bq.data ?? EMPTY).filter((b) => matchesItem(b, find))
+  const views = usePageViews('biblioteca-estante', 'books', OPTIONS, DEFAULTS)
+  const stored = views.optionsOf('board').shelfFilter as ShelfFilter | undefined
+  const filter: ShelfFilter = stored && SHELF_FILTERS.includes(stored) ? stored : 'todos'
+  const all = (bq.data ?? EMPTY).filter((b) => matchesItem(b, find))
+  const books = shelfBooks(all, filter)
+  const count = (f: ShelfFilter) => shelfBooks(all, f).length
   const { ref, width } = useShelfWidth()
   const [arranging, setArranging] = useState(false)
   const [orn, setOrn] = useState<ShelfItem | 'novo' | null>(null)
   const genres = useCollection('genres').data ?? EMPTY
-  const views = usePageViews('biblioteca-estante', 'books', OPTIONS, DEFAULTS)
   const [picked, setPicked] = useState<SView | null>(null)
   const view: SView = picked && views.enabled.includes(picked) ? picked : (views.enabled[0] ?? 'board')
 
@@ -95,7 +99,7 @@ export function ShelfPage() {
         <>
         <div className="page-toolbar">
           <span className="text-sm text-muted">
-            {books.length ? `${books.length} ${books.length === 1 ? 'livro lido' : 'livros lidos'}, na ordem em que você leu` : 'Os livros que você marcar como Lido aparecem aqui sozinhos.'}
+            {shelfCaption(filter, books.length)}
           </span>
           <div className="ml-auto flex flex-wrap items-center gap-2">
             <label className="inline-flex items-center gap-1.5 text-xs font-semibold text-muted">
@@ -130,6 +134,14 @@ export function ShelfPage() {
               <feColorMatrix values="0 0 0 0 .35  0 0 0 0 .22  0 0 0 0 .12  0 0 0 1.4 -.3" />
             </filter>
           </svg>
+          <div className="shelf-top" role="group" aria-label="Filtrar a estante">
+            {SHELF_FILTERS.map((f) => (
+              <button key={f} type="button" className="shelf-chip" aria-pressed={filter === f} onClick={() => views.setOptions('board', { shelfFilter: f })}>
+                {SHELF_FILTER_LABELS[f]} ({count(f)})
+              </button>
+            ))}
+          </div>
+          {!books.length && <p className="shelf-empty">{filter === 'todos' ? 'Os livros que você cadastrar em Livros aparecem aqui sozinhos.' : `Nenhum livro em “${SHELF_FILTER_LABELS[filter]}”.`}</p>}
           <div ref={ref} className="shelf-inner">
             {rows.map((row, r) => (
               <div key={r} className="shelf-level">
@@ -180,6 +192,15 @@ export function ShelfPage() {
   )
 }
 
+/** A frase em cima da estante: quantos livros e em que ordem. */
+function shelfCaption(filter: ShelfFilter, n: number) {
+  if (!n) return filter === 'lido' ? 'Os livros que você marcar como Lido aparecem aqui sozinhos.' : ''
+  const livros = `${n} ${n === 1 ? 'livro' : 'livros'}`
+  if (filter === 'lido') return `${n} ${n === 1 ? 'livro lido' : 'livros lidos'}, na ordem em que você leu`
+  if (filter === 'todos') return `${livros}: primeiro os lidos, na ordem em que você leu, depois os que está lendo e os que quer ler`
+  return livros
+}
+
 /** A posição de cada livro na estante: em pé, inclinado ou deitado (e em cima de quem). */
 function Arrange({ books, onClose }: { books: Book[]; onClose: () => void }) {
   const update = useUpdate('books')
@@ -193,7 +214,7 @@ function Arrange({ books, onClose }: { books: Book[]; onClose: () => void }) {
         </Button>
       </div>
       <p className="m-0 text-xs text-muted">Inclinado: o livro se apoia no vizinho, e a estante abre o espaço certo para ele. Deitado: forma uma pilha; escolha em cima de qual livro ele fica. A ordem continua sendo a da leitura; a pilha fica no lugar do primeiro livro dela.</p>
-      {books.length === 0 && <p className="m-0 text-sm text-muted">Nenhum livro lido ainda.</p>}
+      {books.length === 0 && <p className="m-0 text-sm text-muted">Nenhum livro neste filtro.</p>}
       <ul className="m-0 flex list-none flex-col gap-1.5 p-0">
         {books.map((b) => (
           <li key={b.id} className="arrange-row">

@@ -113,6 +113,13 @@ test('Estante: lidos na estante, arrumar em pilha, enfeite e abrir o livro', asy
   const shelf = page.getByRole('list', { name: 'Prateleira 1' })
   await expect(shelf.getByRole('button', { name: 'Primeiro lido', exact: true })).toBeVisible()
   await expect(shelf.getByRole('button', { name: 'Segundo lido', exact: true })).toBeVisible()
+  // Todos: os lidos primeiro, depois os que quer ler; o filtro Lidos tira o resto
+  const filters = page.getByRole('group', { name: 'Filtrar a estante' })
+  await expect(filters.getByRole('button', { name: 'Todos (3)' })).toHaveAttribute('aria-pressed', 'true')
+  await expect(shelf.getByRole('button', { name: 'Ainda vou ler', exact: true })).toBeVisible()
+  await filters.getByRole('button', { name: 'Quero ler (1)' }).click()
+  await expect(shelf.getByRole('button', { name: 'Primeiro lido', exact: true })).toHaveCount(0)
+  await filters.getByRole('button', { name: 'Lidos (2)' }).click()
   await expect(page.getByRole('button', { name: 'Ainda vou ler', exact: true })).toHaveCount(0)
   await expect(page.getByText('2 livros lidos, na ordem em que você leu')).toBeVisible()
 

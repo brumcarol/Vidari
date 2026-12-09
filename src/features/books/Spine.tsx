@@ -47,11 +47,26 @@ export function SpineFace({ book, w, h, lying = false }: { book: Book; w: number
         <span className="spine-ao" />
       </span>
     )
+  const gold = isLight(look.color) ? ink : '#d8b25a'
+  const author = !thin && book.author ? <span className="spine-author">{book.author.split(',')[0]}</span> : null
   return (
-    <span className={cn('spine', `is-${look.finish}`, lying && 'is-lying')} style={style}>
-      <span className={cn('spine-title', look.finish === 'hard' && !thin && 'is-foil')}>{book.title}</span>
-      {!thin && book.author && <span className="spine-author">{book.author.split(',')[0]}</span>}
-      {!thin && <span className={cn('spine-mark', look.mark === 'round' && 'is-round')} aria-hidden />}
+    <span className={cn('spine', `is-${look.finish}`, `is-${look.style}`, lying && 'is-lying')} style={{ ...style, '--gold': gold } as React.CSSProperties}>
+      {look.style === 'art' && <span className="spine-band" aria-hidden />}
+      {look.style === 'cl' && !thin && (
+        <>
+          <span className="spine-rule is-a" aria-hidden />
+          <span className="spine-rule is-b" aria-hidden />
+        </>
+      )}
+      {look.style === 'mod' ? author : null}
+      <span className={cn('spine-title', look.finish === 'hard' && !thin && !isLight(look.color) && 'is-foil')}>{book.title}</span>
+      {look.style !== 'mod' ? author : null}
+      {!thin && (
+        <span className="spine-pub" aria-hidden>
+          {look.style === 'mod' ? '◆' : '❦'}
+        </span>
+      )}
+      <span className="spine-tex" aria-hidden />
       <span className="spine-ao" />
     </span>
   )

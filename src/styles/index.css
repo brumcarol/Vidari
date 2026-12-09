@@ -1398,18 +1398,29 @@ button.review-row:hover { background: color-mix(in srgb, var(--v-brand) 7%, var(
 .spine-preview { display: flex; align-items: flex-end; padding: 1rem 1.4rem 0; border-radius: 10px; background: radial-gradient(120% 90% at 50% 0%, #3b2818, #21150c 70%); box-shadow: inset 0 -10px 0 #8a6240; padding-bottom: 10px; }
 
 /* A estante: caixa de madeira, prateleiras com veios, sombra no alto de cada nicho */
-.shelf-case { --wood-hi: #c49a6c; --wood-mid: #8a6240; --wood-lo: #4a311d; --wood-back-a: #3b2818; --wood-back-b: #21150c; --wood-frame: #5b3b25; position: relative; border-radius: 8px; padding: 18px 18px 0; background: linear-gradient(90deg, color-mix(in srgb, var(--wood-lo) 80%, #000), var(--wood-frame) 6%, var(--wood-frame) 94%, color-mix(in srgb, var(--wood-lo) 80%, #000)); box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--wood-lo) 70%, #000), 0 30px 50px -24px #1a1020; }
+.shelf-case { --wood-hi: #f4e8cf; --wood-mid: #cdb38a; --wood-lo: #a98a5f; --wood-back-a: #5a4033; --wood-back-b: #2e211b; --wood-frame: #3a2a20; --wood-edge: #8f6a3c; position: relative; border-radius: 22px; padding: 22px clamp(12px, 3vw, 32px) 4px; overflow: hidden; background: radial-gradient(120% 80% at 30% 0%, var(--wood-back-a), var(--wood-back-b) 70%); box-shadow: 0 30px 50px -24px #1a1020; }
 .shelf-case.wood-clara { --wood-hi: #ecd3ad; --wood-mid: #c9a171; --wood-lo: #8f6a43; --wood-back-a: #a9835a; --wood-back-b: #6f5236; --wood-frame: #b48b5c; }
 .shelf-case.wood-escura { --wood-hi: #7a5236; --wood-mid: #4a2f1e; --wood-lo: #24150c; --wood-back-a: #24170e; --wood-back-b: #110a05; --wood-frame: #3a2416; }
 .shelf-case.wood-branca { --wood-hi: #ffffff; --wood-mid: #eee8e1; --wood-lo: #c9c0b6; --wood-back-a: #f1ece6; --wood-back-b: #d9d1c8; --wood-frame: #e6dfd7; }
 .shelf-inner { min-width: 0; }
 .shelf-level + .shelf-level { margin-top: 0; }
-.shelf-row { position: relative; display: flex; align-items: flex-end; padding: 0 14px; overflow: visible; background: radial-gradient(120% 90% at 50% 0%, var(--wood-back-a), var(--wood-back-b) 70%); }
-.shelf-row::after { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 46px; background: linear-gradient(180deg, #000a, #0000); pointer-events: none; z-index: 3; }
-.shelf-case.wood-branca .shelf-row::after { background: linear-gradient(180deg, #0003, #0000); }
+.shelf-row { position: relative; display: flex; align-items: flex-end; padding: 0 14px; overflow: visible; }
 .shelf-tex { position: absolute; inset: 0; width: 100%; height: 100%; mix-blend-mode: multiply; opacity: .28; pointer-events: none; z-index: 2; }
-.shelf-board { position: relative; height: 22px; margin: 0 -4px; background: linear-gradient(180deg, var(--wood-hi) 0, color-mix(in srgb, var(--wood-hi) 60%, var(--wood-mid)) 18%, var(--wood-mid) 55%, color-mix(in srgb, var(--wood-mid) 50%, var(--wood-lo)) 85%, var(--wood-lo)); box-shadow: 0 10px 14px -6px #000c; z-index: 4; }
+.shelf-board { position: relative; height: 20px; margin: 0 -6px 26px; border-radius: 2px; background: linear-gradient(180deg, var(--wood-hi) 0, color-mix(in srgb, var(--wood-hi) 60%, var(--wood-mid)) 18%, var(--wood-mid) 55%, color-mix(in srgb, var(--wood-mid) 50%, var(--wood-lo)) 85%, var(--wood-lo)); box-shadow: 0 10px 14px -6px #000c; z-index: 4; }
 .shelf-board::before { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 2px; background: #fff; opacity: .25; }
+/* o filete dourado na frente da prateleira */
+.shelf-board::after { content: ''; position: absolute; left: 0; right: 0; bottom: 2px; height: 5px; background: linear-gradient(var(--wood-edge) 0 1px, #d6b46a 1px 3px, var(--wood-edge) 3px 4px, #0000 4px); z-index: 1; }
+.shelf-case.wood-branca .shelf-board::after { background: linear-gradient(#c9c0b6 0 1px, #d6b46a 1px 3px, #c9c0b6 3px 4px, #0000 4px); }
+/* os filtros, em cima, na parede */
+.shelf-top { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; padding: 0 0 14px; }
+.shelf-chip { padding: .45rem 1rem; border: 0; border-radius: 999px; background: #ffffff14; color: #eedcc8; font: 600 .875rem/1.2 var(--font-body); cursor: pointer; }
+.shelf-chip:hover { background: #ffffff24; }
+.shelf-chip[aria-pressed='true'] { background: #a0683f; color: #fff; }
+.shelf-chip:focus-visible { outline: 2px solid #f2d27a; outline-offset: 2px; }
+@media (max-width: 640px) { .shelf-chip { padding: .35rem .75rem; font-size: .8125rem; } }
+.shelf-case.wood-branca .shelf-chip { background: #0000000f; color: #4a3a2c; }
+.shelf-case.wood-branca .shelf-chip[aria-pressed='true'] { background: #a0683f; color: #fff; }
+.shelf-empty { margin: 0; padding: 2rem 1rem 2.4rem; text-align: center; color: #e9d6c1; font-size: .9rem; }
 .shelf-board svg { position: absolute; inset: 0; width: 100%; height: 100%; mix-blend-mode: multiply; opacity: .35; }
 .shelf-case.wood-branca .shelf-board svg { opacity: .08; }
 .shelf-slot { position: relative; flex: none; margin-right: 1px; z-index: 1; }
@@ -1449,24 +1460,45 @@ button.review-row:hover { background: color-mix(in srgb, var(--v-brand) 7%, var(
 
 /* A lombada desenhada: luz arredondada, papel ou tecido, dourado na capa dura */
 .spine { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: space-between; overflow: hidden; padding: 7px 0 9px; background: var(--spine); color: var(--ink); border-radius: 1px; box-sizing: border-box; }
-.spine::before { content: ''; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(90deg, #00000059 0, #ffffff26 14%, #ffffff12 32%, #0000 52%, #00000014 70%, #0000006b 100%); z-index: 1; }
-.spine.is-paper::after { content: ''; position: absolute; inset: 0; pointer-events: none; background: repeating-linear-gradient(0deg, #0000 0 37px, #ffffff10 37px 38px, #0000 38px 71px, #00000012 71px 72px); }
+.spine { box-shadow: 1px 0 0 #00000059, -1px 0 0 #ffffff0f, 3px 2px 4px #00000073; }
+/* a curva da lombada (escura nas bordas, um brilho perto da esquerda) */
+.spine::before { content: ''; position: absolute; inset: 0; pointer-events: none; z-index: 3; background: linear-gradient(90deg, #00000073 0, #0000001f 9%, #ffffff47 24%, #ffffff14 38%, #0000 55%, #0000002e 82%, #00000080 100%); }
+/* a textura do papel ou do tecido */
+.spine-tex { position: absolute; inset: 0; pointer-events: none; z-index: 1; opacity: .35; background: repeating-linear-gradient(0deg, #ffffff0d 0 1px, #0000000d 1px 2px), repeating-linear-gradient(90deg, #0000000a 0 1px, #0000 1px 3px); }
 .spine.is-hard { border-radius: 3px 3px 2px 2px; }
-.spine.is-hard::after { content: ''; position: absolute; left: 0; right: 0; top: 14px; bottom: 14px; pointer-events: none; border-top: 3px double #d9b25d99; border-bottom: 3px double #d9b25d99; }
-.spine.is-gloss::after { content: ''; position: absolute; top: 0; bottom: 0; left: 22%; width: 18%; pointer-events: none; background: linear-gradient(90deg, #fff0, #ffffff2e, #fff0); }
+.spine.is-hard .spine-tex { opacity: .55; }
+.spine.is-gloss::after { content: ''; position: absolute; top: 0; bottom: 0; left: 20%; width: 14%; pointer-events: none; z-index: 3; background: linear-gradient(90deg, #fff0, #ffffff2e, #fff0); }
+/* filetes dourados (tecido) e a faixa de cor em cima */
+.spine-rule { position: absolute; left: 0; right: 0; height: 1.5px; background: var(--gold); box-shadow: 0 3px 0 var(--gold); z-index: 2; pointer-events: none; }
+.spine-rule.is-a { top: 9px; }
+.spine-rule.is-b { bottom: 24px; }
+.spine-band { position: absolute; left: 0; right: 0; top: 0; height: 18%; z-index: 1; background: linear-gradient(160deg, var(--gold), color-mix(in srgb, var(--gold) 55%, #000)); }
+.spine.is-art { padding-top: calc(18% + 6px); }
+.spine.is-cl { padding-top: 20px; }
+.spine-pub { position: relative; z-index: 2; flex: none; margin-top: 4px; font: 700 9px/1 'Cormorant Garamond', Georgia, serif; opacity: .9; }
+.spine.is-cl .spine-pub { color: var(--gold); }
 .spine-title { position: relative; z-index: 2; flex: 1 1 auto; min-height: 0; margin: 4px 0; overflow: hidden; writing-mode: vertical-rl; white-space: nowrap; text-overflow: ellipsis; line-height: 1; }
 .spine-title.is-foil { background: linear-gradient(180deg, #f8e3a3, #c9973b 45%, #f3d58a 60%, #a5762a); -webkit-background-clip: text; background-clip: text; color: transparent; }
 .spine-author { position: relative; z-index: 2; flex: none; max-height: 35%; overflow: hidden; writing-mode: vertical-rl; white-space: nowrap; text-overflow: ellipsis; font: 600 6.5px/1 var(--font-body); letter-spacing: .08em; text-transform: uppercase; opacity: .85; }
-.spine-mark { position: relative; z-index: 2; flex: none; width: 7px; height: 7px; margin-top: 6px; border: 1px solid var(--ink); border-radius: 1px; opacity: .75; }
-.spine-mark.is-round { border-radius: 50%; }
+/* moderna: a autora em cima, letras grossas */
+.spine.is-mod .spine-author { margin-bottom: 4px; font-weight: 700; }
 .spine-ao { position: absolute; left: -1px; right: -1px; bottom: 0; height: 10px; background: linear-gradient(0deg, #000a, #0000); z-index: 2; pointer-events: none; }
 .spine.is-lying { flex-direction: row; padding: 0 8px; border-radius: 2px; }
 .spine.is-lying::before { background: linear-gradient(180deg, #ffffff2a 0, #ffffff0d 30%, #0000 55%, #00000066 100%); }
 .spine.is-lying .spine-title { writing-mode: horizontal-tb; margin: 0 6px 0 0; flex: 1 1 auto; }
 .spine.is-lying .spine-author { writing-mode: horizontal-tb; max-height: none; max-width: 40%; }
-.spine.is-lying .spine-mark { margin: 0 0 0 6px; }
+.spine.is-lying .spine-pub { margin: 0 0 0 6px; }
 .spine.is-lying .spine-ao { display: none; }
-.spine.is-lying.is-hard::after { top: 0; bottom: 0; left: 10px; right: 10px; border: 0; border-left: 3px double #d9b25d99; border-right: 3px double #d9b25d99; }
+.spine.is-lying::before { z-index: 3; }
+.spine.is-lying.is-art, .spine.is-lying.is-cl { padding-top: 0; }
+.spine.is-lying.is-art { padding-left: calc(14% + 8px); }
+.spine.is-lying.is-cl { padding-left: 18px; }
+.spine.is-lying .spine-rule { top: 0; bottom: 0; width: 1.5px; height: auto; box-shadow: 3px 0 0 var(--gold); }
+.spine.is-lying .spine-rule.is-a { left: 8px; right: auto; }
+.spine.is-lying .spine-rule.is-b { left: auto; right: 22px; }
+.spine.is-lying .spine-band { top: 0; bottom: 0; right: auto; width: 14%; height: auto; }
+.spine.is-lying.is-mod .spine-author { order: 2; margin: 0 0 0 6px; }
+.spine.is-lying.is-mod .spine-pub { order: 3; }
 .spine.has-photo { padding: 0; }
 .spine-photo { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 

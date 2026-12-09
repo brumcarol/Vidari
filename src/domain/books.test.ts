@@ -92,6 +92,15 @@ describe('estante', () => {
     expect(shelfBooks([a, b, c]).map((x) => x.title)).toEqual(['B', 'A'])
   })
 
+  it('filtros da estante: todos (lidos, lendo, quero ler), só lendo, só quero ler', () => {
+    const a = book({ status: 'quero', title: 'Q' })
+    const b = book({ status: 'lido', finishedOn: '2026-02-01', title: 'L' })
+    const c = book({ status: 'lendo', title: 'E' })
+    expect(shelfBooks([a, b, c], 'todos').map((x) => x.title)).toEqual(['L', 'E', 'Q'])
+    expect(shelfBooks([a, b, c], 'lendo').map((x) => x.title)).toEqual(['E'])
+    expect(shelfBooks([a, b, c], 'quero').map((x) => x.title)).toEqual(['Q'])
+  })
+
   it('deitados formam pilhas no lugar do primeiro, com quem fica em cima de quem', () => {
     const a = book({ title: 'A' })
     const b = book({ title: 'B', shelfPose: 'deitado' })

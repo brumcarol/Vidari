@@ -157,16 +157,30 @@ export function spineLook(b: Pick<Book, 'id' | 'title' | 'spine' | 'coverType'>)
   const ink = b.spine.ink ?? (b.spine.color ? (isLight(color) ? '#2b2233' : '#f6ecd8') : i)
   const font = SPINE_FONTS[(b.spine.font ?? h % SPINE_FONTS.length) % SPINE_FONTS.length]!
   const finish: 'hard' | 'paper' | 'gloss' = b.coverType === 'capa_dura' ? 'hard' : h % 3 === 0 ? 'gloss' : 'paper'
-  return { color, ink, font, finish, mark: h % 2 ? 'round' : 'square' }
+  /** O desenho da lombada: de tecido com filetes, moderna de letra grossa ou com uma faixa de cor em cima. */
+  const style: 'cl' | 'mod' | 'art' = finish === 'hard' ? 'cl' : 'upper' in font && font.upper ? 'mod' : h % 5 < 2 ? 'art' : 'cl'
+  return { color, ink, font, finish, style, mark: h % 2 ? 'round' : 'square' }
 }
 
 /* ---------- Estante: arrumação ---------- */
 
-/** Os lidos, na ordem em que foram lidos. */
-export function shelfBooks(books: Book[]) {
+/** Os filtros da estante. */
+export const SHELF_FILTERS = ['todos', 'lendo', 'quero', 'lido'] as const
+export type ShelfFilter = (typeof SHELF_FILTERS)[number]
+export const SHELF_FILTER_LABELS: Record<ShelfFilter, string> = { todos: 'Todos', lendo: 'Lendo', quero: 'Quero ler', lido: 'Lidos' }
+const SHELF_ORDER: Record<BookStatus, number> = { lido: 0, lendo: 1, quero: 2, abandonado: 3 }
+
+/** Os livros da estante: os lidos na ordem em que foram lidos, depois os que está lendo e os que quer ler. */
+export function shelfBooks(books: Book[], filter: ShelfFilter = 'lido') {
   return books
-    .filter((b) => b.status === 'lido')
-    .sort((a, b) => (a.finishedOn ?? '9999').localeCompare(b.finishedOn ?? '9999') || (a.startedOn ?? '').localeCompare(b.startedOn ?? '') || a.position - b.position)
+    .filter((b) => (filter === 'todos' ? true : b.status === filter))
+    .sort(
+      (a, b) =>
+        SHELF_ORDER[a.status] - SHELF_ORDER[b.status] ||
+        (a.finishedOn ?? '9999').localeCompare(b.finishedOn ?? '9999') ||
+        (a.startedOn ?? '').localeCompare(b.startedOn ?? '') ||
+        a.position - b.position,
+    )
 }
 
 /** Um lugar na estante: livro em pé (ou inclinado), pilha de deitados ou enfeite. */
