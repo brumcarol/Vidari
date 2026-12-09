@@ -7,7 +7,7 @@ test('cartões das subpáginas: abrem a subpágina e trocam cor e símbolo', asy
     ['/assistir', 'Partes de Assistir', ['Filmes', 'Séries', 'Avaliações']],
     ['/biblioteca', 'Partes da Biblioteca', ['Livros', 'Estante', 'Avaliações']],
     ['/explorar', 'Partes de Explorar', ['Avaliações']],
-    ['/ouvir', 'Partes de Ouvir', ['Música', 'Sons']],
+    ['/ouvir', 'Partes de Ouvir', ['Música', 'Sons', 'Avaliações']],
     ['/pilares/espiritualidade', 'Partes de Espiritualidade', ['Bruxaria', 'Pombagira', 'Calendário espiritual', 'Conexão espiritual']],
   ] as const) {
     await page.goto(url)

@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test'
 import { openFullPage } from './peek'
 
 async function newTrack(page: Page, title: string, artist: string, url?: string) {
-  await page.getByRole('button', { name: 'Música', exact: true }).click()
+  await page.getByRole('button', { name: 'Nova música', exact: true }).click()
   const d = page.getByRole('dialog')
   await d.getByLabel('Nome da música').fill(title)
   await d.getByLabel('Artista ou banda').fill(artist)
@@ -16,14 +16,14 @@ test('Música: abas no topo (igual Sons), músicas com gênero e clima, tocar, f
   await expect(page.getByRole('heading', { level: 1, name: 'Música' })).toBeVisible()
   // as partes ficam em abas no topo, com a conta, e abre em Músicas
   const tabs = page.getByRole('tablist', { name: 'Partes da Música' })
-  await expect(tabs.getByRole('tab')).toHaveText([/^Músicas/, /^Álbuns/, /^Playlists/, /^Avaliações/])
+  await expect(tabs.getByRole('tab')).toHaveText([/^Músicas/, /^Álbuns/, /^Playlists/])
   await expect(tabs.getByRole('tab', { name: /^Músicas/ })).toHaveAttribute('aria-selected', 'true')
   const sub = async (name: string) => {
     await tabs.getByRole('tab', { name: new RegExp(`^${name}`) }).click()
   }
 
   // nova música com gênero criado ali mesmo e clima em etiquetas
-  await page.getByRole('button', { name: 'Música', exact: true }).click()
+  await page.getByRole('button', { name: 'Nova música', exact: true }).click()
   const d = page.getByRole('dialog')
   await d.getByLabel('Nome da música').fill('Música 1 (exemplo)')
   await d.getByLabel('Artista ou banda').fill('Artista A (exemplo)')
@@ -65,7 +65,7 @@ test('Música: abas no topo (igual Sons), músicas com gênero e clima, tocar, f
 
   // álbum com a música ligada
   await sub('Álbuns')
-  await page.getByRole('button', { name: 'Álbum', exact: true }).click()
+  await page.getByRole('button', { name: 'Novo álbum', exact: true }).click()
   await page.getByRole('dialog').getByLabel('Nome do álbum').fill('Álbum (exemplo)')
   await page.getByRole('dialog').getByLabel('Artista ou banda').fill('Artista A (exemplo)')
   await page.getByRole('dialog').getByLabel('Ano').fill('2019')
@@ -88,12 +88,11 @@ test('Música: abas no topo (igual Sons), músicas com gênero e clima, tocar, f
   await page.getByRole('button', { name: 'Voltar' }).click()
   await page.goto('/ouvir/musica')
   await expect(tabs.getByRole('tab', { name: /^Músicas/ })).toContainText('· 3')
-  // Avaliações dos álbuns: o álbum ainda sem avaliação fica em "Falta escrever" e abre a paginazinha dele
-  await sub('Avaliações')
-  await expect(page.getByRole('region', { name: 'Falta escrever' })).toContainText('Álbum (exemplo)')
-  await page.getByRole('region', { name: 'Falta escrever' }).getByRole('button', { name: /^Álbum \(exemplo\)/ }).click()
-  await expect(page.getByRole('dialog')).toContainText('Álbum (exemplo)')
-  await page.keyboard.press('Escape')
+  // as avaliações dos álbuns ficam em Ouvir › Avaliações (o endereço antigo leva para lá)
+  await page.goto('/ouvir/musica?aba=avaliacoes')
+  await expect(page).toHaveURL(/\/ouvir\/avaliacoes/)
+  await page.getByRole('tablist', { name: 'Partes das Avaliações' }).getByRole('tab', { name: /^Para escrever/ }).click()
+  await expect(page.getByRole('main')).toContainText('Álbum (exemplo)')
   // a página Gêneros conta as músicas
   await page.goto('/generos')
   await page.getByRole('group', { name: 'Filtrar' }).getByRole('button', { name: 'Músicas' }).click()
@@ -106,7 +105,7 @@ test('Música: playlist com as músicas dela, na ordem escolhida', async ({ page
   await newTrack(page, 'Segunda (exemplo)', 'B')
   await newTrack(page, 'Terceira (exemplo)', 'C')
   await page.goto('/ouvir/musica?aba=playlists')
-  await page.getByRole('button', { name: 'Playlist', exact: true }).click()
+  await page.getByRole('button', { name: 'Nova playlist', exact: true }).click()
   const d = page.getByRole('dialog')
   await d.getByLabel('Nome da playlist').fill('Para estudar (exemplo)')
   await d.getByRole('button', { name: 'Pôr música' }).click()
@@ -117,9 +116,10 @@ test('Música: playlist com as músicas dela, na ordem escolhida', async ({ page
   await order.getByRole('button', { name: 'Subir Terceira (exemplo)', exact: true }).click()
   await order.getByRole('button', { name: 'Tirar Segunda (exemplo) da playlist' }).click()
   await d.getByRole('button', { name: 'Criar playlist' }).click()
-  const card = page.getByRole('list', { name: 'Playlists' }).getByRole('button', { name: /^Para estudar \(exemplo\)/ })
-  await expect(card).toContainText('2 músicas')
-  await card.click()
+  // o cartão mostra todas as músicas, na ordem
+  await expect(page.getByRole('list', { name: 'Playlists' })).toContainText('2 músicas')
+  await expect(page.getByRole('list', { name: 'Músicas de Para estudar (exemplo)' }).getByRole('listitem')).toHaveText([/Terceira/, /Primeira/])
+  await page.getByRole('list', { name: 'Playlists' }).getByRole('button', { name: /^Para estudar \(exemplo\)/ }).click()
   await openFullPage(page)
   await expect(page.getByRole('heading', { level: 1, name: 'Para estudar (exemplo)' })).toBeVisible()
   await expect(page.getByRole('list', { name: 'Músicas' }).getByRole('listitem')).toHaveText([/Terceira/, /Primeira/])

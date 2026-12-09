@@ -617,3 +617,15 @@ Prévia aprovada: https://claude.ai/artifact/FLi8d3GpZMbyJSWVyPgbme
 - Estante: as abas de visualização, a busca e os botões ficam na mesma linha e no mesmo padrão das outras páginas. Madeira, Arrumar a estante e Enfeite viraram um botão só, a ferramentinha 🔧: ao tocar, abre para escolher a madeira, arrumar a estante ou pôr um enfeite.
 - Revisão do site inteiro (todas as páginas, no computador, tablet e celular): o bloco Estante da página principal da Biblioteca aparecia como um retângulo quebrado e agora mostra as lombadas; no bloco Últimos lidos, o nome não aparece mais quebrado por cima da capinha. No resto não apareceu erro, nem tela que passa da largura.
 
+
+## Sagas, Avaliações e Ouvir (09/12)
+Prévia aprovada: “Prévia: Sagas e Ouvir” (8 telas). Mudança no banco (migração 0019) rodada por ela com “Success”.
+- Biblioteca › **Sagas** (subpágina nova): cada saga como uma caixinha com as lombadas, com os livros que faltam tracejados; filtros Todas, Lendo, Completas e Para começar; visualizações Coleções, Lista e Planilha; busca e “+ Nova saga”.
+- Editar a saga por completo: capa, quantos livros ela tem, a lista de livros em ordem (arrastar ou ↑ ↓), tirar um livro, pôr um livro da Biblioteca e excluir a saga (os livros ficam).
+- Página da saga nova: faixa nas cores da capa (como a do livro) com os livros de capa dura, o progresso, as estrelas e os botões (Continuar o próximo livro, avaliação, Editar, links e ★). Abas: Livros, Avaliação da saga, Citações e Linha do tempo. A avaliação da saga abre quando todos os livros estão lidos.
+- Avaliações da Biblioteca com Tudo, Livros e Sagas; livros e sagas de capa dura nas Avaliações. A Avaliações geral ganhou o cartão do Ouvir.
+- Ouvir › **Avaliações** (3ª subpágina): igual às outras, com Escritas e Para escrever. A avaliação do álbum virou guiada (5 etapas) e as que você tinha escrito passaram sozinhas para o formato novo.
+- Música: as abas ficam Músicas, Álbuns e Playlists; os botões do alto seguem o padrão do site (busca, olho, dadinho e “+ Novo álbum”/“+ Nova música”/“+ Nova playlist”).
+- Álbuns em **Discos**: a capa com o vinil saindo e a lista de músicas com a duração (até 6, todas; com mais, 5 e “+ N músicas”). Playlists com o mosaico das capas, a duração total, Tocar e todas as músicas.
+- Página do álbum nova: faixa com o disco (que gira enquanto toca), a lista inteira como num encarte (♥, duração, tocar, “+ playlist”, mudar a ordem, tirar), “Colar a lista de músicas”, a avaliação em pequeno, Sobre o álbum e Nas playlists.
+- Página da playlist e da música com a mesma faixa colorida. A música ganhou a duração e a letra (aba Letra e notas) e mostra as outras músicas do álbum.

@@ -33,3 +33,18 @@ describe('sagas', () => {
     expect(st).toEqual({ read: 1, pages: 1200, pagesRead: 420, years: '2015 a 2022', genre: 'Fantasia' })
   })
 })
+
+describe('status da saga', () => {
+  it('completa, lendo e para começar, contando os livros que ainda não estão na Biblioteca', async () => {
+    const { sagaStatus, sagaTotal, sagaFinishedOn } = await import('./sagas')
+    const lidos = [book({ status: 'lido', finishedOn: '2026-03-01' }), book({ status: 'lido', finishedOn: '2026-05-02' })]
+    expect(sagaStatus({}, lidos)).toBe('completa')
+    expect(sagaStatus({ totalBooks: 3 }, lidos)).toBe('lendo')
+    expect(sagaTotal({ totalBooks: 3 }, lidos)).toBe(3)
+    expect(sagaTotal({ totalBooks: 1 }, lidos)).toBe(2)
+    expect(sagaStatus({}, [book({ status: 'quero' })])).toBe('comecar')
+    expect(sagaStatus({}, [book({ status: 'lendo' }), book()])).toBe('lendo')
+    expect(sagaStatus({}, [])).toBe('comecar')
+    expect(sagaFinishedOn(lidos)).toBe('2026-05-02')
+  })
+})

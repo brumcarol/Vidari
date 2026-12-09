@@ -1,4 +1,4 @@
-import type { Book } from '@/domain/entities'
+import type { Book, Saga } from '@/domain/entities'
 import { isLight, spineLook } from '@/domain/books'
 import { cn } from '@/lib/cn'
 import { Photo } from '../explore/PhotoField'
@@ -8,7 +8,7 @@ import { useCoverColor, useSpineFonts } from './Spine'
  * O livro de capa dura: a capa (a foto, ou a cor com o nome), a lombada inteira do lado,
  * as folhas e a capa de trás embaixo. A fitinha sai de dentro só dos livros que ela está lendo.
  */
-export function HardBook({ book, color, className }: { book: Pick<Book, 'id' | 'title' | 'author' | 'cover' | 'spine' | 'coverType' | 'status'>; color?: string | null; className?: string }) {
+export function HardBook({ book, color, className }: { book: HardLike; color?: string | null; className?: string }) {
   useSpineFonts()
   const fromCover = useCoverColor(book.cover)
   const c = fromCover ?? book.spine.color ?? color ?? spineLook(book).color
@@ -37,4 +37,11 @@ export function HardBook({ book, color, className }: { book: Pick<Book, 'id' | '
       {book.status === 'lendo' && <i className="hc-rib" />}
     </span>
   )
+}
+
+export type HardLike = Pick<Book, 'id' | 'title' | 'author' | 'cover' | 'spine' | 'coverType' | 'status'>
+
+/** A saga como um livro de capa dura: a capa dela, ou a do primeiro livro. */
+export function sagaAsBook(sg: Pick<Saga, 'id' | 'name' | 'author' | 'cover'>, first?: Book | null): HardLike {
+  return { id: sg.id, title: sg.name, author: sg.author ?? first?.author ?? null, cover: sg.cover ?? first?.cover ?? null, spine: first?.spine ?? {}, coverType: 'capa_dura', status: 'lido' }
 }

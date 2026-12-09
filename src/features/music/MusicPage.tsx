@@ -1,8 +1,8 @@
 import { useState } from 'react'
 import { ColorList, ColorRow } from '../common/ColorRow'
 import { usePeek } from '../item/peek'
-import { useNavigate, useSearch } from '@tanstack/react-router'
-import { Pause, Play, Plus, Star } from 'lucide-react'
+import { Navigate, useNavigate, useSearch } from '@tanstack/react-router'
+import { Heart, Pause, Play, Plus, Star } from 'lucide-react'
 import { pageByKey } from '@/config/navigation'
 import { useCollection, useInsert, useUpdate } from '@/data/hooks'
 import { useItemViews } from '../catalog/useItemViews'
@@ -10,17 +10,18 @@ import { MyOrderScope, OwnGrid } from '../common/MyOrder'
 import type { GItem } from '../catalog/ItemViews'
 import { DrawButton } from '../draw/DrawDialog'
 import { Button, EmptyState, PillGroup } from '@/design-system/components'
-import type { MusicAlbum, MusicTrack } from '@/domain/entities'
+import type { MusicAlbum, MusicLink, MusicTrack } from '@/domain/entities'
+import { fmtDuration, fmtTotal } from '@/domain/tracklist'
+import { albumTracks, DiscArt, Mosaic, playlistTracks } from './Tracks'
 import { cn } from '@/lib/cn'
 import { familyIds } from '@/domain/genres'
 import { PageHeader } from '../common/PageHeader'
-import { FilterSelect, genreFilterId, GenreFilter, NO_GENRE, Poster, Stars, type GenreFilterValue } from '../watch/parts'
+import { FilterSelect, genreFilterId, GenreFilter, NO_GENRE, Stars, type GenreFilterValue } from '../watch/parts'
 import { embedUrl } from './embed'
 import { AlbumDialog, PlaylistDialog, TrackDialog, useGenreNames } from './MusicDialogs'
 import { useMusic, type PlayRef } from './store'
 import { useAlbums, useMusicLinks, useTracks } from './useMusicData'
 import { useOpenItem } from '../item/useOpenItem'
-import type { AlbumReview } from '../item/MusicItemPages'
 import { matchesItem } from '@/lib/search'
 import { FavFilter } from '../common/FavFilter'
 import { SearchBox } from '../common/SearchBox'
@@ -30,18 +31,18 @@ export const MUSIC_TABS = [
   { key: 'musicas', label: 'Músicas' },
   { key: 'albuns', label: 'Álbuns' },
   { key: 'playlists', label: 'Playlists' },
-  { key: 'avaliacoes', label: 'Avaliações' },
 ] as const
 export type MusicTab = (typeof MUSIC_TABS)[number]['key']
-export type MusicSearch = { aba?: MusicTab; item?: string }
+/** `avaliacoes` era a 4ª aba; o endereço antigo leva para Ouvir › Avaliações. */
+export type MusicSearch = { aba?: MusicTab | 'avaliacoes'; item?: string }
 export const validateMusicSearch = (s: Record<string, unknown>): MusicSearch => ({
-  aba: MUSIC_TABS.some((t) => t.key === s.aba) ? (s.aba as MusicTab) : undefined,
+  aba: s.aba === 'avaliacoes' || MUSIC_TABS.some((t) => t.key === s.aba) ? (s.aba as MusicTab) : undefined,
   item: typeof s.item === 'string' ? s.item : undefined,
 })
 
 const EMPTY: never[] = []
 
-/** Ouvir › Música: igual a Sons, com as partes em abas no topo (Músicas, Álbuns, Playlists e Avaliações), sem subpáginas no menu (pedido de 07/12). */
+/** Ouvir › Música: igual a Sons, com as partes em abas no topo (Músicas, Álbuns e Playlists). As avaliações dos álbuns ficam em Ouvir › Avaliações (09/12). */
 export function MusicPage() {
   const page = pageByKey('musica')!
   const search = useSearch({ strict: false }) as MusicSearch
@@ -49,6 +50,7 @@ export function MusicPage() {
   const tab = search.aba ?? 'musicas'
   const go = (s: MusicSearch) => void navigate({ to: page.path, search: s })
   const counts = useCounts()
+  if (tab === 'avaliacoes') return <Navigate to="/ouvir/avaliacoes" replace />
   return (
     <>
       <PageHeader page={page} />
@@ -64,7 +66,6 @@ export function MusicPage() {
         {tab === 'musicas' && <TracksTab openId={search.item} onClear={() => go({})} />}
         {tab === 'albuns' && <AlbumsTab openId={search.item} onClear={() => go({ aba: 'albuns' })} />}
         {tab === 'playlists' && <PlaylistsTab openId={search.item} onClear={() => go({ aba: 'playlists' })} />}
-        {tab === 'avaliacoes' && <AlbumReviewsTab />}
       </div>
     </>
   )
@@ -75,66 +76,7 @@ function useCounts(): Record<MusicTab, number> {
     musicas: useTracks().length,
     albuns: useAlbums().length,
     playlists: useMusicLinks().length,
-    avaliacoes: useAlbumReviews().filter((r) => r.written).length,
   }
-}
-
-/** As avaliações dos álbuns: a nota fica no álbum e as respostas numa preferência `avaliacao:album:<id>`. */
-function useAlbumReviews() {
-  const albums = useAlbums()
-  const prefs = useCollection('preferences').data ?? EMPTY
-  return albums.map((a) => {
-    const data = (prefs.find((p) => p.key === `avaliacao:album:${a.id}` && !p.deletedAt)?.data ?? {}) as Partial<AlbumReview>
-    const phrase = typeof data.phrase === 'string' ? data.phrase.trim() : ''
-    const answered = ['phrase', 'favorite', 'felt', 'moment'].some((k) => typeof data[k as keyof AlbumReview] === 'string' && (data[k as keyof AlbumReview] as string).trim())
-    return { album: a, phrase, feelings: Array.isArray(data.feelings) ? data.feelings : [], written: answered || !!a.rating }
-  })
-}
-
-/* ---------- Avaliações dos álbuns ---------- */
-
-function AlbumReviewsTab() {
-  const all = useAlbumReviews()
-  const open = useOpenItem()
-  const done = all.filter((r) => r.written)
-  const todo = all.filter((r) => !r.written)
-  const card = (r: (typeof all)[number]) => (
-    <li key={r.album.id}>
-      <button type="button" className="album-review" onClick={() => open('album', r.album.id)}>
-        <span className="album-cover">
-          <Poster src={r.album.cover} title={r.album.title} />
-        </span>
-        <span className="flex min-w-0 flex-col gap-0.5">
-          <b className="album-title">{r.album.title}</b>
-          <span className="album-sub">{[r.album.artist, r.album.rating ? `★ ${r.album.rating.toLocaleString('pt-BR')}` : null].filter(Boolean).join(' · ') || 'sem artista'}</span>
-          {r.phrase ? <span className="album-review-phrase">“{r.phrase}”</span> : !r.written && <span className="album-sub">Toque para escrever</span>}
-        </span>
-      </button>
-      <PeekPencil tipo="album" id={r.album.id} title={r.album.title} className="pencil-over" />
-    </li>
-  )
-  if (!all.length)
-    return (
-      <div className="card">
-        <EmptyState title="Nenhum álbum ainda">
-          <p className="m-0">Ponha um álbum na aba Álbuns; a avaliação dele aparece aqui.</p>
-        </EmptyState>
-      </div>
-    )
-  return (
-    <div className="flex flex-col gap-5">
-      <section className="card flex flex-col gap-3" aria-label="Avaliações escritas">
-        <span className="lab">Escritas · {done.length}</span>
-        {done.length ? <ul className="album-review-grid">{done.map(card)}</ul> : <p className="m-0 text-sm text-muted">Abra um álbum e vá em Avaliação: nota, frase, faixa favorita e o que ele lembra.</p>}
-      </section>
-      {todo.length > 0 && (
-        <section className="card flex flex-col gap-3" aria-label="Falta escrever">
-          <span className="lab">Falta escrever · {todo.length}</span>
-          <ul className="album-review-grid">{todo.map(card)}</ul>
-        </section>
-      )}
-    </div>
-  )
 }
 
 /* ---------- Músicas ---------- */
@@ -202,22 +144,22 @@ function useFilters<T extends MusicTrack | MusicAlbum>(xs: T[]) {
   )
   const artists = [...new Set(xs.map((x) => x.artist?.trim()).filter((a): a is string => !!a))].sort((a, b) => a.localeCompare(b, 'pt-BR'))
   const moods = [...new Set(xs.flatMap((x) => x.moods))].sort((a, b) => a.localeCompare(b, 'pt-BR'))
-  const bar = (what: string) => (
+  const bar = () => (
     <div className="filter-bar">
       <GenreFilter genres={genres} kind="musica" value={genre} onChange={setGenre} />
       {artists.length > 0 && <FilterSelect label="Artista/banda" value={artist} onChange={setArtist} options={artists.map((a) => ({ value: a, label: a }))} />}
       {moods.length > 0 && <FilterSelect label="Clima" value={mood} onChange={setMood} options={moods.map((m) => ({ value: m, label: m }))} />}
       <FavFilter on={fav} onChange={setFav} label="Só as favoritas" />
-      <SearchBox className="ml-auto" label={`Buscar ${what}`} value={q} onChange={setQ} />
     </div>
   )
-  return { shown, bar }
+  const search = (what: string) => <SearchBox label={`Buscar ${what}`} value={q} onChange={setQ} />
+  return { shown, bar, search }
 }
 
 function TracksTab({ openId, onClear }: { openId?: string; onClear: () => void }) {
   const q = useCollection('music_tracks')
   const tracks = useTracks()
-  const { shown, bar } = useFilters(tracks)
+  const { shown, bar, search } = useFilters(tracks)
   const open = useOpenItem()
   const [creating, setCreating] = useState(false)
   const linked = openId ? (tracks.find((t) => t.id === openId) ?? null) : null
@@ -234,13 +176,16 @@ function TracksTab({ openId, onClear }: { openId?: string; onClear: () => void }
       <div className="flex min-w-0 flex-col gap-3">
         <div className="page-toolbar">
           {iv.tabs}
-          <div className="ml-auto">{iv.menu}</div>
-          <DrawButton kind="musica" />
-          <Button size="sm" onClick={() => setCreating(true)}>
-            <Plus /> Música
-          </Button>
+          <div className="ml-auto flex flex-wrap items-center gap-2">
+            {search('nas Músicas')}
+            {iv.menu}
+            <DrawButton kind="musica" />
+            <Button size="sm" onClick={() => setCreating(true)}>
+              <Plus /> Nova música
+            </Button>
+          </div>
         </div>
-        {tracks.length > 0 && bar('músicas')}
+        {tracks.length > 0 && bar()}
         {q.isLoading ? (
           <p className="m-0 text-sm text-muted">Carregando…</p>
         ) : shown.length === 0 ? (
@@ -272,24 +217,26 @@ function AlbumsTab({ openId, onClear }: { openId?: string; onClear: () => void }
   const q = useCollection('music_albums')
   const albums = useAlbums()
   const tracks = useTracks()
-  const { shown, bar } = useFilters(albums)
+  const { shown, bar, search } = useFilters(albums)
   const open = useOpenItem()
-  const navigate = useNavigate()
   const [creating, setCreating] = useState(false)
   const linked = openId ? (albums.find((a) => a.id === openId) ?? null) : null
   const current = linked
-  const iv = useItemViews('musica-albuns', 'Capas de disco', 'os álbuns como uma estante de discos')
+  const iv = useItemViews('musica-albuns', 'Discos', 'a capa com o vinil e todas as músicas')
   return (
     <div className="flex flex-col gap-3">
       <div className="page-toolbar">
         {iv.tabs}
-        <div className="ml-auto">{iv.menu}</div>
-        <DrawButton kind="album" />
-        <Button size="sm" onClick={() => setCreating(true)}>
-          <Plus /> Álbum
-        </Button>
+        <div className="ml-auto flex flex-wrap items-center gap-2">
+          {search('nos Álbuns')}
+          {iv.menu}
+          <DrawButton kind="album" />
+          <Button size="sm" onClick={() => setCreating(true)}>
+            <Plus /> Novo álbum
+          </Button>
+        </div>
       </div>
-      {albums.length > 0 && bar('álbuns')}
+      {albums.length > 0 && bar()}
       {q.isLoading ? (
         <p className="m-0 text-sm text-muted">Carregando…</p>
       ) : shown.length === 0 ? (
@@ -307,28 +254,8 @@ function AlbumsTab({ openId, onClear }: { openId?: string; onClear: () => void }
         )
       ) : (
         <MyOrderScope order={iv.order}>
-          <OwnGrid className="album-grid" label="Álbuns" items={iv.order.apply(shown, (a) => a.id)} name={(a) => a.title}>
-            {(a) => {
-            const n = tracks.filter((t) => t.albumId === a.id).length
-            return (
-              <>
-                <button type="button" className="album-card" onClick={() => open('album', a.id)}>
-                  <span className="album-cover">
-                    <Poster src={a.cover} title={a.title} />
-                  </span>
-                  <span className="album-title">
-                    {a.favorite && <span aria-label="favorito">★ </span>}
-                    {a.title}
-                  </span>
-                  <span className="album-sub">{[a.artist, a.year, n ? `${n} ${n === 1 ? 'música' : 'músicas'}` : null].filter(Boolean).join(' · ')}</span>
-                </button>
-                <PeekPencil tipo="album" id={a.id} title={a.title} className="pencil-over" />
-                <button type="button" className="album-review" onClick={() => void navigate({ to: '/ver/$tipo/$id', params: { tipo: 'album', id: a.id }, search: { aba: 'avaliacao' } } as never)} aria-label={`${a.rating ? 'Ver a avaliação' : 'Avaliar'}: ${a.title}`}>
-                  {a.rating ? <Stars value={a.rating} className="stars-sm" /> : 'Avaliar'}
-                </button>
-              </>
-            )
-            }}
+          <OwnGrid className="disc-grid" label="Álbuns" items={iv.order.apply(shown, (a) => a.id)} name={(a) => a.title}>
+            {(a) => <DiscCard album={a} tracks={tracks} />}
           </OwnGrid>
         </MyOrderScope>
       )}
@@ -344,21 +271,26 @@ function PlaylistsTab({ openId, onClear }: { openId?: string; onClear: () => voi
   const q = useCollection('music_links')
   const lists = useMusicLinks()
   const tracks = useTracks()
-  const { playing, play } = useMusic()
   const open = useOpenItem()
   const [creating, setCreating] = useState(false)
   const linked = openId ? (lists.find((l) => l.id === openId) ?? null) : null
   const current = linked
-  const iv = useItemViews('musica-playlists', 'Playlists', 'capa, músicas e botão de tocar')
+  const albums = useAlbums()
+  const [find, setFind] = useState('')
+  const shown = lists.filter((l) => matchesItem(l, find) || playlistTracks(tracks, l).some((t) => matchesItem(t, find)))
+  const iv = useItemViews('musica-playlists', 'Playlists', 'a capa, todas as músicas e o botão de tocar')
   return (
     <div className="grid gap-5">
       <div className="flex min-w-0 flex-col gap-3">
         <div className="page-toolbar">
           {iv.tabs}
-          <div className="ml-auto">{iv.menu}</div>
-          <Button size="sm" onClick={() => setCreating(true)}>
-            <Plus /> Playlist
-          </Button>
+          <div className="ml-auto flex flex-wrap items-center gap-2">
+            <SearchBox label="Buscar nas Playlists" value={find} onChange={setFind} />
+            {iv.menu}
+            <Button size="sm" onClick={() => setCreating(true)}>
+              <Plus /> Nova playlist
+            </Button>
+          </div>
         </div>
         {q.isLoading ? (
           <p className="m-0 text-sm text-muted">Carregando…</p>
@@ -372,41 +304,116 @@ function PlaylistsTab({ openId, onClear }: { openId?: string; onClear: () => voi
             </EmptyState>
           </div>
         ) : !iv.own ? (
-          iv.foreign(lists.map((l): GItem => ({ key: l.id, title: l.name, color: 'var(--v-brand)', image: l.cover ?? null, facts: [{ label: 'Músicas', value: String(l.trackIds.length) }, ...(l.moods.length ? [{ label: 'Clima', value: l.moods.join(', ') }] : [])], note: l.description ?? null, onOpen: () => open('playlist', l.id) })))
+          iv.foreign(shown.map((l): GItem => ({ key: l.id, title: l.name, color: 'var(--v-brand)', image: l.cover ?? null, facts: [{ label: 'Músicas', value: String(l.trackIds.length) }, ...(l.moods.length ? [{ label: 'Clima', value: l.moods.join(', ') }] : [])], note: l.description ?? null, onOpen: () => open('playlist', l.id) })))
         ) : (
           <MyOrderScope order={iv.order}>
-          <OwnGrid className="playlist-grid" label="Playlists" items={iv.order.apply(lists, (l) => l.id)} name={(l) => l.name} itemClass="flex items-center gap-1.5" inline>
-            {(l) => {
-              const ref: PlayRef = `link:${l.id}`
-              const canPlay = !!l.url && !!embedUrl(l.url)
-              const n = l.trackIds.filter((id) => tracks.some((t) => t.id === id)).length
-              return (
-                <>
-                  <button type="button" className="playlist-card" onClick={() => open('playlist', l.id)}>
-                    <Poster src={l.cover} title={l.name} className="poster-sm" />
-                    <span className="flex min-w-0 flex-col">
-                      <span className="track-title">
-                        {l.favorite && '★ '}
-                        {l.name}
-                      </span>
-                      <span className="track-sub">{[n ? `${n} ${n === 1 ? 'música' : 'músicas'}` : null, l.url ? 'com link' : null, ...l.moods.slice(0, 2)].filter(Boolean).join(' · ') || 'vazia'}</span>
-                    </span>
-                  </button>
-                  {canPlay && (
-                    <button type="button" className="icon-btn" aria-pressed={playing === ref} aria-label={playing === ref ? `Fechar ${l.name}` : `Tocar ${l.name}`} onClick={() => play(playing === ref ? null : ref)}>
-                      {playing === ref ? <Pause className="h-4 w-4" /> : <Play className="h-4 w-4" />}
-                    </button>
-                  )}
-                  <PeekPencil tipo="playlist" id={l.id} title={l.name} />
-                </>
-              )
-            }}
-          </OwnGrid>
+            <OwnGrid className="disc-grid is-lists" label="Playlists" items={iv.order.apply(shown, (l) => l.id)} name={(l) => l.name}>
+              {(l) => <PlaylistBox list={l} tracks={tracks} albums={albums} />}
+            </OwnGrid>
           </MyOrderScope>
         )}
       </div>
       <PlaylistDialog playlist={current} open={!!current} onOpenChange={(o) => !o && openId && onClear()} />
       <PlaylistDialog playlist={null} open={creating} onOpenChange={setCreating} />
     </div>
+  )
+}
+
+/** Cartão da visualização Discos (prévia de 09/12): a capa com o vinil, o nome e a lista de músicas com a duração. Com mais de 6, mostra 5 e “+ N músicas”. */
+function DiscCard({ album: a, tracks }: { album: MusicAlbum; tracks: MusicTrack[] }) {
+  const open = useOpenItem()
+  const navigate = useNavigate()
+  const mine = albumTracks(tracks, a.id)
+  const shown = mine.length <= 6 ? mine : mine.slice(0, 5)
+  const total = fmtTotal(mine.map((t) => t.durationSec))
+  return (
+    <article className="disc-card">
+      <div className="disc-card-head">
+        <button type="button" className="disc-card-art" tabIndex={-1} aria-label={`Abrir ${a.title}`} onClick={() => open('album', a.id)}>
+          <DiscArt src={a.cover} title={a.title} />
+        </button>
+        <div className="disc-card-text">
+          <button type="button" className="disc-card-title" onClick={() => open('album', a.id)}>
+            {a.favorite && <span aria-label="favorito">★ </span>}
+            {a.title}
+          </button>
+          <small>{[a.artist, a.year, mine.length ? `${mine.length} ${mine.length === 1 ? 'música' : 'músicas'}` : null, total].filter(Boolean).join(' · ')}</small>
+          <button type="button" className="album-review" onClick={() => void navigate({ to: '/ver/$tipo/$id', params: { tipo: 'album', id: a.id }, search: { aba: 'avaliacao' } } as never)} aria-label={`${a.rating ? 'Ver a avaliação' : 'Avaliar'}: ${a.title}`}>
+            {a.rating ? <Stars value={a.rating} className="stars-sm" /> : 'Avaliar'}
+          </button>
+        </div>
+      </div>
+      {mine.length ? (
+        <ol className="disc-trk" aria-label={`Músicas de ${a.title}`}>
+          {shown.map((t, i) => (
+            <li key={t.id}>
+              <span className="n">{i + 1}</span>
+              <span className="t">
+                {t.title}
+                {t.favorite && <Heart className="disc-heart" aria-label="favorita" fill="currentColor" />}
+              </span>
+              <span className="d">{fmtDuration(t.durationSec)}</span>
+            </li>
+          ))}
+          {mine.length > shown.length && (
+            <li className="more">
+              <button type="button" onClick={() => open('album', a.id)}>
+                + {mine.length - shown.length} músicas · abrir o álbum
+              </button>
+            </li>
+          )}
+        </ol>
+      ) : (
+        <p className="disc-empty">Sem músicas ainda. Abra o álbum e cole a lista.</p>
+      )}
+      <PeekPencil tipo="album" id={a.id} title={a.title} className="pencil-over" />
+    </article>
+  )
+}
+
+/** Cartão da playlist: o mosaico das capas, o total, Tocar e todas as músicas, com o artista e a duração. */
+function PlaylistBox({ list: l, tracks, albums }: { list: MusicLink; tracks: MusicTrack[]; albums: MusicAlbum[] }) {
+  const open = useOpenItem()
+  const { playing, play } = useMusic()
+  const mine = playlistTracks(tracks, l)
+  const ref: PlayRef = `link:${l.id}`
+  const on = playing === ref
+  const canPlay = !!l.url && !!embedUrl(l.url)
+  return (
+    <article className="disc-card is-list">
+      <div className="disc-card-head">
+        <button type="button" className="disc-card-art" tabIndex={-1} aria-label={`Abrir ${l.name}`} onClick={() => open('playlist', l.id)}>
+          <Mosaic list={l} tracks={mine} albums={albums} />
+        </button>
+        <div className="disc-card-text">
+          <button type="button" className="disc-card-title" onClick={() => open('playlist', l.id)}>
+            {l.favorite && <span aria-label="favorita">★ </span>}
+            {l.name}
+          </button>
+          <small>{[mine.length ? `${mine.length} ${mine.length === 1 ? 'música' : 'músicas'}` : 'vazia', fmtTotal(mine.map((t) => t.durationSec)), ...l.moods.slice(0, 2)].filter(Boolean).join(' · ')}</small>
+          {canPlay && (
+            <Button size="sm" className="self-start" aria-pressed={on} aria-label={on ? `Fechar ${l.name}` : `Tocar ${l.name}`} onClick={() => play(on ? null : ref)}>
+              {on ? <Pause /> : <Play />} {on ? 'Fechar' : 'Tocar'}
+            </Button>
+          )}
+        </div>
+      </div>
+      {mine.length > 0 && (
+        <ol className="disc-trk is-wide" aria-label={`Músicas de ${l.name}`}>
+          {mine.map((t, i) => (
+            <li key={t.id}>
+              <span className="n">{i + 1}</span>
+              <span className="t">
+                {t.title}
+                {t.favorite && <Heart className="disc-heart" aria-label="favorita" fill="currentColor" />}
+              </span>
+              <span className="a">{t.artist}</span>
+              <span className="d">{fmtDuration(t.durationSec)}</span>
+            </li>
+          ))}
+        </ol>
+      )}
+      <PeekPencil tipo="playlist" id={l.id} title={l.name} className="pencil-over" />
+    </article>
   )
 }

@@ -7,6 +7,7 @@ import { PageHeader } from '../common/PageHeader'
 import { DrawButton } from '../draw/DrawDialog'
 import { HubPanel, PanelEmpty } from '../common/HubPanel'
 import { SubpageHub } from '../common/SubpageHub'
+import { useCollection } from '@/data/hooks'
 import { MIX_MOODS, mixMood, type MixMood } from './mixes'
 import { IntentView } from './SoundViews'
 import { useSoundCounts } from './SoundsPage'
@@ -21,6 +22,8 @@ export function ListenPage() {
   const links = useMusicLinks()
   const { ready, own } = useMixes()
   const sounds = useSoundCounts()
+  const reviews = useCollection('reviews').data ?? []
+  const albumDone = albums.filter((a) => reviews.some((r) => r.targetType === 'album' && r.targetId === a.id && r.status === 'feita')).length
   const { recent, mixId, playing, playMix, play } = useMusic()
   const mixes = [...own, ...ready]
   const favMixes = mixes.filter((m) => m.favorite)
@@ -57,6 +60,10 @@ export function ListenPage() {
                 { n: sounds.sons, label: 'sons', search: {} },
                 { n: sounds.ambientes, label: 'ambientes', search: { aba: 'ambientes' } },
                 { n: sounds.frequencias, label: 'frequências', search: { aba: 'frequencias' } },
+              ],
+              'ouvir-avaliacoes': [
+                { n: albums.length - albumDone, label: 'para escrever', search: { aba: 'escrever' } },
+                { n: albumDone, label: albumDone === 1 ? 'escrita' : 'escritas', search: {} },
               ],
             }}
           />

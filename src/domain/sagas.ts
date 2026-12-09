@@ -22,3 +22,37 @@ export function sagaStats(books: Book[], genres: Pick<Genre, 'id' | 'name' | 'pa
   const top = [...count.entries()].sort((a, b) => b[1] - a[1])[0]?.[0]
   return { read, pages, pagesRead, years: lo === null ? null : lo === hi ? String(lo) : `${lo} a ${hi}`, genre: genres.find((g) => g.id === top)?.name ?? null }
 }
+
+/** Filtros da subpágina Sagas (prévia aprovada em 09/12). */
+export const SAGA_FILTERS = ['todas', 'lendo', 'completa', 'comecar'] as const
+export type SagaFilter = (typeof SAGA_FILTERS)[number]
+export const SAGA_FILTER_LABELS: Record<SagaFilter, string> = { todas: 'Todas', lendo: 'Lendo', completa: 'Completas', comecar: 'Para começar' }
+export type SagaStatus = Exclude<SagaFilter, 'todas'>
+export const SAGA_STATUS_LABELS: Record<SagaStatus, string> = { lendo: 'Lendo', completa: 'Completa', comecar: 'Para começar' }
+
+/** Quantos livros a saga tem: o número que ela escreveu, ou os que estão na Biblioteca (o que for maior). */
+export function sagaTotal(saga: { totalBooks?: number | null }, vols: Pick<Book, 'id'>[]) {
+  return Math.max(saga.totalBooks ?? 0, vols.length)
+}
+
+/**
+ * O status da saga: completa quando todos os livros (inclusive os que ela disse que a saga tem) estão lidos;
+ * para começar quando nenhum foi lido nem está sendo lido; senão, lendo.
+ */
+export function sagaStatus(saga: { totalBooks?: number | null }, vols: Pick<Book, 'id' | 'status'>[]): SagaStatus {
+  const read = vols.filter((b) => b.status === 'lido').length
+  if (read > 0 && read >= sagaTotal(saga, vols)) return 'completa'
+  if (read === 0 && !vols.some((b) => b.status === 'lendo')) return 'comecar'
+  return 'lendo'
+}
+
+/** O dia em que terminou a saga (o último livro lido), quando ela está completa. */
+export function sagaFinishedOn(vols: Pick<Book, 'status' | 'finishedOn'>[]) {
+  return (
+    vols
+      .filter((b) => b.status === 'lido')
+      .map((b) => b.finishedOn ?? '')
+      .sort()
+      .pop() || null
+  )
+}

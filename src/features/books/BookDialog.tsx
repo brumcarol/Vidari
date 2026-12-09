@@ -95,7 +95,7 @@ function Form({ book, onDone, onCreated }: { book: Book | null; onDone: () => vo
     // a saga: a que já existe com este nome (sem ligar para maiúsculas), ou uma nova
     const sagaName = seriesName.trim().replace(/\s+/g, ' ')
     const saga = sagaName ? sagas.find((x) => x.name.trim().toLowerCase() === sagaName.toLowerCase()) : null
-    const sagaId = !sagaName ? null : (saga?.id ?? insertSaga.mutate({ name: sagaName.slice(0, 200), author: author.trim() || null, links: [], position: Date.now() }))
+    const sagaId = !sagaName ? null : (saga?.id ?? insertSaga.mutate({ name: sagaName.slice(0, 200), author: author.trim() || null, links: [], favorite: false, position: Date.now() }))
     const today = todayISO()
     const dates = bookStatusPatch({ startedOn: startedOn || null, finishedOn: finishedOn || null, pages: p, currentPage: book?.currentPage ?? null }, status, today)
     const data: Partial<Book> = {

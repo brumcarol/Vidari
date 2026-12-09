@@ -1,6 +1,6 @@
 import type { CSSProperties, SVGProps } from 'react'
 import {
-  Activity, Anchor, Apple, Baby, Bike, Book, BookHeart, BookMarked, BookOpen, Brain, Briefcase, Brush, Cake, Calendar, Camera, Car, Cat, Circle, CircleCheck,
+  Activity, Anchor, Apple, Baby, Bike, Book, BookHeart, BookMarked, LibraryBig, BookOpen, Brain, Briefcase, Brush, Cake, Calendar, Camera, Car, Cat, Circle, CircleCheck,
   CircleDashed, CircleHelp, CirclePause, CircleSlash, Clapperboard, Clock, Cloud, Coffee, Coins, Compass, CreditCard, Crown, Dog, Droplet, Dumbbell, Eye, Feather,
   Film, Flame, Flower2, Gamepad2, Gem, Gift, GraduationCap, HandHeart, Headphones, Heart, HeartPulse, Hourglass, House, Inbox, Infinity as InfinityIcon, KeyRound,
   LayoutDashboard, LayoutGrid, Leaf, Library, Lightbulb, ListChecks, ListTodo, Lock, Map, MessageCircleQuestion, Moon, MoonStar, Mountain, Music, NotebookPen, Orbit,
@@ -55,7 +55,7 @@ const BASE_ICONS: { name: string; label: string; C: IconComponent }[] = [
   { name: 'dumbbell', label: 'Haltere', C: Dumbbell }, { name: 'apple', label: 'Maçã', C: Apple }, { name: 'utensils', label: 'Talheres', C: Utensils }, { name: 'coffee', label: 'Café', C: Coffee },
   { name: 'cake', label: 'Bolo', C: Cake }, { name: 'piggy-bank', label: 'Cofrinho', C: PiggyBank }, { name: 'coins', label: 'Moedas', C: Coins }, { name: 'credit-card', label: 'Cartão', C: CreditCard },
   { name: 'receipt', label: 'Recibo', C: Receipt }, { name: 'briefcase', label: 'Maleta', C: Briefcase }, { name: 'graduation-cap', label: 'Capelo', C: GraduationCap }, { name: 'book', label: 'Livro', C: Book },
-  { name: 'book-heart', label: 'Livro com coração', C: BookHeart }, { name: 'notebook-pen', label: 'Caderno', C: NotebookPen }, { name: 'lightbulb', label: 'Lâmpada', C: Lightbulb }, { name: 'brain', label: 'Mente', C: Brain },
+  { name: 'book-heart', label: 'Livro com coração', C: BookHeart }, { name: 'library-big', label: 'Coleção de livros', C: LibraryBig }, { name: 'notebook-pen', label: 'Caderno', C: NotebookPen }, { name: 'lightbulb', label: 'Lâmpada', C: Lightbulb }, { name: 'brain', label: 'Mente', C: Brain },
   { name: 'brush', label: 'Pincel', C: Brush }, { name: 'scissors', label: 'Tesoura', C: Scissors }, { name: 'shirt', label: 'Roupa', C: Shirt }, { name: 'music', label: 'Música', C: Music },
   { name: 'headphones', label: 'Fones', C: Headphones }, { name: 'camera', label: 'Câmera', C: Camera }, { name: 'film', label: 'Filme', C: Film }, { name: 'tv', label: 'TV', C: Tv },
   { name: 'popcorn', label: 'Pipoca', C: Popcorn }, { name: 'ticket', label: 'Ingresso', C: Ticket }, { name: 'gamepad', label: 'Videogame', C: Gamepad2 }, { name: 'cat', label: 'Gato', C: Cat },

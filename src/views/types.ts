@@ -48,6 +48,7 @@ export type ViewTypeId =
   | 'covers'
   | 'byyear'
   | 'hardbook'
+  | 'collections'
   // Hobbies
   | 'photos'
   // visões gerais novas (v2/v3)

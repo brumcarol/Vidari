@@ -96,6 +96,7 @@ export const CATALOG: Record<ViewTypeId, Omit<ViewOption, 'id'>> = {
   form: { label: 'Formulário', icon: ClipboardPen, hint: 'criar uma coisa nova' },
   byyear: { label: 'Por ano', icon: CalendarFold, hint: 'os lidos de cada ano' },
   hardbook: { label: 'Livro', icon: BookMarked, hint: 'cada livro de capa dura, com as folhas' },
+  collections: { label: 'Coleções', icon: LibraryBig, hint: 'cada saga como uma caixinha de livros' },
   photos: { label: 'Galeria de fotos', icon: Images },
   mixer: { label: 'Mesa de som', icon: SlidersVertical, hint: 'botões redondos com o volume' },
   shelves: { label: 'Prateleiras', icon: LibraryBig, hint: 'um grupo por linha, deslizando' },

@@ -154,7 +154,7 @@ async function setSaga(page: Page, saga: string, n: string) {
   await expect(d).toHaveCount(0)
 }
 
-test('Página da saga: progresso, trocar o livro, editar, avaliar e abrir o livro', async ({ page }) => {
+test('Página da saga: progresso, trocar o livro, editar, lugar vazio e abrir o livro', async ({ page }) => {
   await newBook(page, 'Volume um', 'lido', '300')
   await setSaga(page, 'Saga Teste', '1')
   await newBook(page, 'Volume dois', 'lendo', '200')
@@ -167,7 +167,7 @@ test('Página da saga: progresso, trocar o livro, editar, avaliar e abrir o livr
   await expect(saga.getByText('1 de 2 livros lidos · 300 de 500 páginas')).toBeVisible()
   const side = page.getByRole('complementary', { name: 'O livro escolhido' })
   await expect(side.getByRole('heading', { name: 'Volume dois' })).toBeVisible()
-  await saga.getByRole('group', { name: 'Escolher o livro' }).getByRole('button', { name: 'Livro 1: Volume um' }).click()
+  await saga.getByRole('list', { name: 'Escolher o livro' }).getByRole('button', { name: 'Livro 1: Volume um' }).click()
   await expect(side.getByRole('heading', { name: 'Volume um' })).toBeVisible()
   await expect(side.getByText('Livro 1 de 2')).toBeVisible()
 
@@ -175,28 +175,20 @@ test('Página da saga: progresso, trocar o livro, editar, avaliar e abrir o livr
   await saga.getByRole('button', { name: 'Editar a saga' }).click()
   const d = page.getByRole('dialog')
   await d.getByLabel('Sinopse da saga').fill('Uma sinopse da saga.')
+  // a saga tem 3 livros: o que falta aparece como um lugar vazio
+  await d.getByLabel('Quantos livros a saga tem').fill('3')
   await d.getByRole('button', { name: 'Salvar' }).click()
   await expect(saga.getByText('Uma sinopse da saga.')).toBeVisible()
+  await expect(saga.getByText('Ainda não está na sua Biblioteca')).toBeVisible()
+  await expect(saga.getByText('1 de 3 livros lidos')).toBeVisible()
 
-  // avaliar a saga: aparece pequena aqui e nas Avaliações
-  const mine = saga.getByRole('region', { name: 'Minha avaliação da saga' })
-  await mine.getByRole('button', { name: 'Fazer a avaliação guiada' }).click()
-  const w = page.getByRole('dialog')
-  await w.getByRole('button', { name: /Etapa \d+: Primeira impressão/ }).click()
-  await w.getByLabel('Em uma frase: o que achou?', { exact: true }).fill('Saga linda.')
-  await w.getByRole('button', { name: /Etapa \d+: Fechamento/ }).click()
-  await w.getByRole('button', { name: 'Concluir avaliação' }).click()
-  await expect(mine.getByText('Saga linda.')).toBeVisible()
-  await mine.getByRole('button', { name: 'Ver completa ›' }).click()
-  await expect(page.getByRole('article', { name: 'Review da saga' })).toBeVisible()
+  // a avaliação da saga só abre quando todos os livros estão lidos
+  await expect(saga.getByRole('region', { name: 'Minha avaliação da saga' })).toContainText('quando você terminar todos os livros')
 
   // abrir a página do livro escolhido
   await side.getByRole('button', { name: 'Abrir a página do livro ›' }).click()
   await expect(page.getByRole('heading', { level: 1, name: 'Volume um' })).toBeVisible()
 
-  await page.goto('/biblioteca/avaliacoes')
-  await page.getByRole('tablist', { name: 'Partes das Avaliações' }).getByRole('tab', { name: /^Escritas/ }).click()
-  await expect(page.getByRole('region', { name: 'Escritas' }).getByText('Saga Teste').first()).toBeVisible()
 })
 
 test('Estante: lidos na estante, arrumar em pilha, enfeite e abrir o livro', async ({ page }) => {

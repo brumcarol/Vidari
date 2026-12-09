@@ -25,7 +25,8 @@ import { LibraryPage } from '@/features/books/LibraryPage'
 import { BooksPage, validateBookSearch } from '@/features/books/BooksPage'
 import { ShelfPage } from '@/features/books/ShelfPage'
 import { BookReviewsPage } from '@/features/books/BookReviewsPage'
-import { AllReviewsPage, PlaceReviewsPage } from '@/features/reviews/AllReviewsPage'
+import { AlbumReviewsPage, AllReviewsPage, PlaceReviewsPage } from '@/features/reviews/AllReviewsPage'
+import { SagasPage, validateSagasSearch } from '@/features/books/SagasPage'
 import { WishlistPage } from '@/features/wishlist/WishlistPage'
 import { HobbiesPage, validateHobbySearch } from '@/features/hobbies/HobbiesPage'
 import { MusicPage, validateMusicSearch } from '@/features/music/MusicPage'
@@ -74,11 +75,11 @@ const systemRedirect = (key: string, search: Record<string, unknown>): SystemSea
   return { aba: 'configuracoes', secao: v.secao }
 }
 
-const SPECIAL: Record<string, () => React.JSX.Element> = { inbox: InboxPage, cofre: VaultPage, calendario: CalendarPage, pendencias: PendingPage, habitos: HabitsPage, casa: HousePage, 'casa-catalogo': CatalogPage, 'casa-rotina': HouseRoutinePage, metas: GoalsPage, explorar: ExplorePage, 'explorar-avaliacoes': PlaceReviewsPage, avaliacoes: AllReviewsPage, inspiracoes: InspirationsPage, generos: GenresPage, assistir: WatchPage, 'assistir-filmes': FilmsPage, 'assistir-series': SeriesPage, 'assistir-avaliacoes': ReviewsPage, biblioteca: LibraryPage, 'biblioteca-livros': BooksPage, 'biblioteca-estante': ShelfPage, 'biblioteca-avaliacoes': BookReviewsPage, hobbies: HobbiesPage, wishlist: WishlistPage, ouvir: ListenPage, musica: MusicPage, sons: SoundsPage }
+const SPECIAL: Record<string, () => React.JSX.Element> = { inbox: InboxPage, cofre: VaultPage, calendario: CalendarPage, pendencias: PendingPage, habitos: HabitsPage, casa: HousePage, 'casa-catalogo': CatalogPage, 'casa-rotina': HouseRoutinePage, metas: GoalsPage, explorar: ExplorePage, 'explorar-avaliacoes': PlaceReviewsPage, avaliacoes: AllReviewsPage, inspiracoes: InspirationsPage, generos: GenresPage, assistir: WatchPage, 'assistir-filmes': FilmsPage, 'assistir-series': SeriesPage, 'assistir-avaliacoes': ReviewsPage, biblioteca: LibraryPage, 'biblioteca-livros': BooksPage, 'biblioteca-estante': ShelfPage, 'biblioteca-sagas': SagasPage, 'biblioteca-avaliacoes': BookReviewsPage, hobbies: HobbiesPage, wishlist: WishlistPage, ouvir: ListenPage, musica: MusicPage, sons: SoundsPage, 'ouvir-avaliacoes': AlbumReviewsPage }
 /** Páginas que viraram aba de outra: o endereço antigo leva para a aba (ex.: /rotina → Calendário, visão diária). */
 const INSIDE: Record<string, { to: string; search: Record<string, string> }> = { rotina: { to: '/calendario', search: { visao: 'dia' } } }
 /** Páginas que guardam a visão e a data na URL (ex.: /calendario?visao=dia&data=2026-12-03). */
-const SEARCH: Record<string, (s: Record<string, unknown>) => Record<string, unknown>> = { generos: (s) => (typeof s.g === 'string' ? { g: s.g } : {}), calendario: validateCalendarSearch, 'assistir-filmes': validateWatchSearch, 'assistir-series': validateWatchSearch, 'biblioteca-livros': validateBookSearch, hobbies: validateHobbySearch, musica: validateMusicSearch, sons: validateSoundSearch, avaliacoes: validateReviewSearch, 'assistir-avaliacoes': validateReviewSearch, 'biblioteca-avaliacoes': validateReviewSearch, 'explorar-avaliacoes': validateReviewSearch }
+const SEARCH: Record<string, (s: Record<string, unknown>) => Record<string, unknown>> = { generos: (s) => (typeof s.g === 'string' ? { g: s.g } : {}), calendario: validateCalendarSearch, 'assistir-filmes': validateWatchSearch, 'assistir-series': validateWatchSearch, 'biblioteca-livros': validateBookSearch, hobbies: validateHobbySearch, musica: validateMusicSearch, sons: validateSoundSearch, avaliacoes: validateReviewSearch, 'assistir-avaliacoes': validateReviewSearch, 'biblioteca-avaliacoes': validateReviewSearch, 'explorar-avaliacoes': validateReviewSearch, 'ouvir-avaliacoes': validateReviewSearch, 'biblioteca-sagas': validateSagasSearch }
 
 /** Páginas provisórias: rotas geradas a partir do menu, prontas para receber o conteúdo real. */
 const pageRoutes = PAGES.filter((p) => !['dashboard', 'sistema'].includes(p.key)).map((p) => {

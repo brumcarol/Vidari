@@ -1,0 +1,273 @@
+import { useState } from 'react'
+import { Plus } from 'lucide-react'
+import { useNavigate, useSearch } from '@tanstack/react-router'
+import { pageByKey } from '@/config/navigation'
+import { useCollection, useUpdate } from '@/data/hooks'
+import { Button, EmptyState } from '@/design-system/components'
+import type { Book, Saga } from '@/domain/entities'
+import { findReview } from '@/domain/watch'
+import { SAGA_FILTER_LABELS, SAGA_FILTERS, SAGA_STATUS_LABELS, sagaBooks, sagaFinishedOn, sagaStats, sagaStatus, sagaTotal, type SagaFilter, type SagaStatus } from '@/domain/sagas'
+import { todayISO } from '@/lib/format'
+import { matchesQuery } from '@/lib/search'
+import { PageHeader } from '../common/PageHeader'
+import { SearchBox } from '../common/SearchBox'
+import { FavStar } from '../common/FavStar'
+import { ForeignView } from '../catalog/ForeignView'
+import { NO_DATES } from '../catalog/adapters'
+import type { GItem } from '../catalog/ItemViews'
+import { allViewOptions, type AnyView } from '../catalog/options'
+import { usePageViews, ViewsMenu, ViewTabs } from '../common/PageViews'
+import { ColorList, ColorRow } from '../common/ColorRow'
+import { NotionTable, textCol, type NotionSettings } from '../common/NotionTable'
+import { EditPencil } from '../common/EditPencil'
+import { Stars } from '../watch/parts'
+import { HardBook, sagaAsBook } from './HardBook'
+import { SagaDialog, SagaPage } from './SagaPage'
+import { SpineFace, useSpineFonts } from './Spine'
+import { bookDims } from '@/domain/books'
+
+const IDS = ['collections', 'list', 'sheet'] as const
+type SView = (typeof IDS)[number] | AnyView
+const OPTIONS = allViewOptions(IDS, {}, {}, { things: true })
+const DEFAULTS: SView[] = ['collections', 'list', 'sheet']
+const isOwn = (v: SView) => (IDS as readonly string[]).includes(v)
+const EMPTY: never[] = []
+const TONE: Record<SagaStatus, string> = { lendo: 'var(--v-status-em-andamento)', completa: 'var(--v-status-concluido)', comecar: 'var(--v-status-pendente)' }
+const fmt = (n: number) => n.toLocaleString('pt-BR')
+
+/** ?saga= abre a página da saga; ?v= o livro escolhido nela. */
+export type SagasSearch = { saga?: string; v?: string }
+export const validateSagasSearch = (s: Record<string, unknown>): SagasSearch => ({ saga: typeof s.saga === 'string' ? s.saga : undefined, v: typeof s.v === 'string' ? s.v : undefined })
+
+interface Row {
+  saga: Saga
+  vols: Book[]
+  total: number
+  read: number
+  status: SagaStatus
+  pages: number
+  pagesRead: number
+  genre: string | null
+  rating: number | null
+  next: Book | null
+  finished: string | null
+}
+
+/** Sagas (subpágina da Biblioteca, prévia de 09/12): cada saga como uma caixinha de livros, com filtros, lista e planilha. */
+export function SagasPage() {
+  const page = pageByKey('biblioteca-sagas')!
+  const search = useSearch({ strict: false }) as SagasSearch
+  const navigate = useNavigate()
+  const today = todayISO()
+  const sq = useCollection('sagas')
+  const books = useCollection('books').data ?? EMPTY
+  const genres = useCollection('genres').data ?? EMPTY
+  const reviews = useCollection('reviews').data ?? EMPTY
+  const update = useUpdate('sagas')
+  const views = usePageViews('biblioteca-sagas', 'sagas', OPTIONS, DEFAULTS)
+  const [picked, setPicked] = useState<SView | null>(null)
+  const view: SView = picked && views.enabled.includes(picked) ? picked : (views.enabled[0] ?? 'collections')
+  const filter = (SAGA_FILTERS as readonly string[]).includes(views.optionsOf('collections').sagaFilter as string) ? (views.optionsOf('collections').sagaFilter as SagaFilter) : 'todas'
+  const setFilter = (f: SagaFilter) => views.setOptions('collections', { sagaFilter: f })
+  const [find, setFind] = useState('')
+  const [creating, setCreating] = useState(false)
+  const [editing, setEditing] = useState<Saga | null>(null)
+  const go = (s: SagasSearch) => void navigate({ to: page.path, search: s })
+
+  if (search.saga) return <SagaPage sagaId={search.saga} picked={search.v} onPick={(v) => void navigate({ to: page.path, search: { saga: search.saga, v }, replace: true })} onBack={() => go({})} onOpenBook={(b) => void navigate({ to: '/biblioteca/livros', search: { b } } as never)} />
+
+  const rows: Row[] = (sq.data ?? EMPTY)
+    .filter((s) => !s.deletedAt)
+    .map((saga) => {
+      const vols = sagaBooks(books, saga.id)
+      const st = sagaStats(vols, genres)
+      return {
+        saga,
+        vols,
+        total: sagaTotal(saga, vols),
+        read: st.read,
+        status: sagaStatus(saga, vols),
+        pages: st.pages,
+        pagesRead: st.pagesRead,
+        genre: st.genre,
+        rating: findReview(reviews, { targetType: 'saga', targetId: saga.id })?.rating ?? null,
+        next: vols.find((b) => b.status === 'lendo') ?? null,
+        finished: sagaFinishedOn(vols),
+      }
+    })
+    .sort((a, b) => ['lendo', 'comecar', 'completa'].indexOf(a.status) - ['lendo', 'comecar', 'completa'].indexOf(b.status) || a.saga.name.localeCompare(b.saga.name, 'pt-BR'))
+  const count = (f: SagaFilter) => (f === 'todas' ? rows.length : rows.filter((r) => r.status === f).length)
+  const shown = rows.filter((r) => filter === 'todas' || r.status === filter).filter((r) => matchesQuery(`${r.saga.name} ${r.saga.author ?? ''} ${r.vols.map((b) => `${b.title} ${b.author ?? ''}`).join(' ')}`, find))
+  const open = (r: Row) => go({ saga: r.saga.id })
+  const line = (r: Row) => (r.status === 'lendo' && r.next ? `Lendo o nº ${r.next.seriesOrder ?? r.vols.indexOf(r.next) + 1}` : r.status === 'completa' ? (r.finished ? `terminou em ${r.finished.slice(5, 7)}/${r.finished.slice(0, 4)}` : 'Completa') : r.vols.some((b) => b.status === 'quero') ? `${r.vols.filter((b) => b.status === 'quero').length} na lista Quero ler` : 'Para começar')
+  const gItem = (r: Row): GItem => ({
+    key: r.saga.id,
+    title: r.saga.name,
+    color: TONE[r.status],
+    image: r.saga.cover ?? r.vols[0]?.cover ?? null,
+    status: { label: SAGA_STATUS_LABELS[r.status], color: TONE[r.status] },
+    facts: [...(r.saga.author ? [{ label: 'Autora', value: r.saga.author }] : []), { label: 'Livros', value: `${r.read} de ${r.total} lidos` }, ...(r.genre ? [{ label: 'Gênero', value: r.genre }] : [])],
+    note: r.saga.synopsis ?? null,
+    group: { key: r.status, label: SAGA_STATUS_LABELS[r.status], color: TONE[r.status] },
+    onOpen: () => open(r),
+  })
+
+  return (
+    <>
+      <PageHeader page={page} />
+      <div className="mx-auto flex max-w-[1240px] flex-col gap-5 px-4 pb-48 pt-6 tablet:px-8 tablet:pb-36">
+        <div className="page-toolbar">
+          <ViewTabs label="Visualização das sagas" options={OPTIONS} enabled={views.enabled} value={view} onChange={setPicked} />
+          <div className="ml-auto flex flex-wrap items-center gap-2">
+            <SearchBox label="Buscar nas Sagas" value={find} onChange={setFind} />
+            <ViewsMenu pageLabel="Sagas" options={OPTIONS} enabled={views.enabled} onToggle={views.toggle} />
+            <Button size="sm" onClick={() => setCreating(true)}>
+              <Plus /> Nova saga
+            </Button>
+          </div>
+        </div>
+        {rows.length > 0 && (
+          <div className="flex flex-wrap gap-1.5" role="group" aria-label="Filtrar as sagas">
+            {SAGA_FILTERS.map((f) => (
+              <button key={f} type="button" className="chip" aria-pressed={filter === f} onClick={() => setFilter(f)}>
+                {SAGA_FILTER_LABELS[f]} <span className="opacity-70">{count(f)}</span>
+              </button>
+            ))}
+          </div>
+        )}
+
+        {sq.isLoading ? (
+          <p className="m-0 text-sm text-muted">Carregando…</p>
+        ) : shown.length === 0 ? (
+          <div className="card">
+            <EmptyState title={rows.length ? 'Nenhuma saga com este filtro' : 'Nenhuma saga ainda'}>
+              <p className="m-0">Crie uma saga aqui, ou escolha a saga no Editar de um livro. Cada saga junta os livros em ordem, com o quanto você já leu e a avaliação dela.</p>
+              {!rows.length && (
+                <Button className="mt-3" onClick={() => setCreating(true)}>
+                  Criar saga
+                </Button>
+              )}
+            </EmptyState>
+          </div>
+        ) : !isOwn(view) ? (
+          <ForeignView key={view} id={view} data={NO_DATES} today={today} options={views.optionsOf(view)} setOptions={(p) => views.setOptions(view, p)} items={shown.map(gItem)} />
+        ) : view === 'collections' ? (
+          <ul className="sg-grid" aria-label="Sagas">
+            {shown.map((r) => (
+              <li key={r.saga.id} className="sg-card">
+                <button type="button" className="sg-card-open" onClick={() => open(r)} aria-label={`Abrir ${r.saga.name}`}>
+                  <SagaBox row={r} />
+                  <span className="flex min-w-0 flex-col gap-0.5">
+                    <b className="sg-card-title">{r.saga.name}</b>
+                    <span className="text-xs text-muted">{[r.saga.author ?? r.vols.find((b) => b.author)?.author, r.genre].filter(Boolean).join(' · ') || 'sem autora'}</span>
+                  </span>
+                  <span className="goal-bar" style={{ '--p': TONE[r.status] } as React.CSSProperties} aria-hidden>
+                    <i style={{ width: `${r.total ? (r.read / r.total) * 100 : 0}%` }} />
+                  </span>
+                  <span className="sg-card-meta">
+                    <span>
+                      {r.read} de {r.total} {r.total === 1 ? 'livro lido' : 'livros lidos'}
+                    </span>
+                    {r.rating ? <Stars value={r.rating} className="stars-sm" /> : <span>sem nota</span>}
+                  </span>
+                  <span className="sg-card-meta">
+                    <span className="sg-pill" style={{ '--p': TONE[r.status] } as React.CSSProperties}>
+                      {line(r)}
+                    </span>
+                    {r.pages > 0 && (
+                      <span>
+                        {fmt(r.pagesRead)} de {fmt(r.pages)} páginas
+                      </span>
+                    )}
+                  </span>
+                </button>
+                <FavStar className="sg-card-fav" on={r.saga.favorite} label={r.saga.name} onChange={(favorite) => update.mutate({ id: r.saga.id, patch: { favorite } })} />
+                <EditPencil title={r.saga.name} onClick={() => setEditing(r.saga)} className="pencil-over" />
+              </li>
+            ))}
+          </ul>
+        ) : view === 'list' ? (
+          <section aria-label="Sagas">
+            <ColorList label="Sagas">
+              {shown.map((r) => (
+                <ColorRow
+                  key={r.saga.id}
+                  color={TONE[r.status]}
+                  title={r.saga.name}
+                  cover={r.saga.cover ?? r.vols[0]?.cover ?? null}
+                  onOpen={() => open(r)}
+                  chips={[SAGA_STATUS_LABELS[r.status], `${r.read} de ${r.total} lidos`, r.saga.author ?? null, r.rating ? <span key="nota" className="c-row-chip"><Stars value={r.rating} className="stars-sm" /></span> : null]}
+                  onEdit={() => setEditing(r.saga)}
+                />
+              ))}
+            </ColorList>
+          </section>
+        ) : (
+          <NotionTable
+            props="saga"
+            label="Sagas"
+            layout="table"
+            stored={views.optionsOf('sheet').nt as NotionSettings | undefined}
+            onStore={(nt) => views.setOptions('sheet', { nt })}
+            rows={shown}
+            rowKey={(r) => r.saga.id}
+            rowStyle={(r) => ({ '--p': TONE[r.status] }) as React.CSSProperties}
+            searchText={(r) => `${r.saga.name} ${r.saga.author ?? ''}`}
+            countLabel={(n) => (n === 1 ? '1 saga' : `${n} sagas`)}
+            columns={[
+              textCol<Row>('name', 'Saga', (r) => r.saga.name, {
+                fixed: true,
+                group: undefined,
+                filter: undefined,
+                cell: (r) => (
+                  <button type="button" className="rv-open" onClick={() => open(r)}>
+                    <b>{r.saga.name}</b>
+                  </button>
+                ),
+              }),
+              textCol<Row>('author', 'Autora', (r) => r.saga.author ?? ''),
+              textCol<Row>('books', 'Livros', (r) => r.total, { group: undefined, filter: undefined }),
+              textCol<Row>('read', 'Lidos', (r) => r.read, { group: undefined, filter: undefined }),
+              textCol<Row>('pages', 'Páginas', (r) => (r.pages ? `${fmt(r.pagesRead)} de ${fmt(r.pages)}` : ''), { group: undefined, filter: undefined }),
+              textCol<Row>('rating', 'Nota', (r) => r.rating, { cell: (r) => <Stars value={r.rating} className="stars-sm" /> }),
+              textCol<Row>('status', 'Status', (r) => SAGA_STATUS_LABELS[r.status]),
+            ]}
+          />
+        )}
+      </div>
+      <SagaDialog saga={null} open={creating} onOpenChange={setCreating} onCreated={(id) => go({ saga: id })} />
+      <SagaDialog saga={editing} open={!!editing} onOpenChange={(o) => !o && setEditing(null)} />
+    </>
+  )
+}
+
+/**
+ * A caixinha da saga: as lombadas dos livros de pé na prateleira; os que ainda não estão na Biblioteca tracejados.
+ * Com a capa da saga, ela aparece de capa dura na frente.
+ */
+function SagaBox({ row }: { row: Row }) {
+  useSpineFonts()
+  const missing = Math.min(8, row.total - row.vols.length)
+  return (
+    <span className="sg-box" aria-hidden>
+      {row.saga.cover && (
+        <span className="sg-box-front">
+          <HardBook book={sagaAsBook(row.saga, row.vols[0])} />
+        </span>
+      )}
+      {row.vols.slice(0, 10).map((b) => {
+        const d = bookDims(b)
+        const w = Math.max(12, Math.round(d.t * 7))
+        const h = Math.min(118, Math.round(d.h * 4.6))
+        return (
+          <span key={b.id} className="sg-box-spine" style={{ width: w, height: h }}>
+            <SpineFace book={b} w={w} h={h} />
+          </span>
+        )
+      })}
+      {Array.from({ length: missing }, (_, i) => (
+        <span key={`f${i}`} className="sg-box-ghost" />
+      ))}
+    </span>
+  )
+}

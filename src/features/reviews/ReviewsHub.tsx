@@ -8,7 +8,10 @@ import { allViewOptions, type AnyView } from '../catalog/options'
 import { usePageViews, ViewsMenu, ViewTabs } from '../common/PageViews'
 import { useCollection, useUpdate } from '@/data/hooks'
 import { Button, EmptyState, PillGroup } from '@/design-system/components'
-import type { Book, Place, Review, Title } from '@/domain/entities'
+import type { Book, MusicAlbum, Place, Review, Saga, Title } from '@/domain/entities'
+import { sagaBooks, sagaFinishedOn, sagaStatus } from '@/domain/sagas'
+import { HardBook, sagaAsBook, type HardLike } from '../books/HardBook'
+import { useMigrateAlbumReviews } from './migrateAlbumReviews'
 import { booksToReview } from '@/domain/books'
 import { familyIds } from '@/domain/genres'
 import { reviewLabel, toWrite } from '@/domain/watch'
@@ -36,14 +39,24 @@ export const REVIEW_SUBPAGES = [
 /** As Avaliações de cada página, em cartões na Avaliações geral. */
 const OTHER_HUBS: { key: string; label: string; path: string; icon: string; color: string; kinds: HubKind[] }[] = [
   { key: 'assistir', label: 'Assistir', path: '/assistir/avaliacoes', icon: 'clapperboard', color: '#3c8a5c', kinds: ['filme', 'serie'] },
-  { key: 'biblioteca', label: 'Biblioteca', path: '/biblioteca/avaliacoes', icon: 'library', color: '#7a5338', kinds: ['livro'] },
+  { key: 'biblioteca', label: 'Biblioteca', path: '/biblioteca/avaliacoes', icon: 'library', color: '#7a5338', kinds: ['livro', 'saga'] },
   { key: 'explorar', label: 'Explorar', path: '/explorar/avaliacoes', icon: 'compass', color: '#8a4a7a', kinds: ['lugar'] },
+  { key: 'ouvir', label: 'Ouvir', path: '/ouvir/avaliacoes', icon: 'headphones', color: '#2c6a80', kinds: ['album'] },
 ]
 
 /** Os tipos de avaliação que uma página de Avaliações mostra. */
-export type HubKind = 'filme' | 'serie' | 'livro' | 'lugar'
-const KIND_LABELS: Record<HubKind, string> = { filme: 'Filmes', serie: 'Séries', livro: 'Livros', lugar: 'Lugares' }
-const KIND_OF: Record<Review['targetType'], HubKind> = { filme: 'filme', franquia: 'filme', serie: 'serie', temporada: 'serie', episodio: 'serie', livro: 'livro', lugar: 'lugar', saga: 'livro' }
+export type HubKind = 'filme' | 'serie' | 'livro' | 'saga' | 'lugar' | 'album'
+const KIND_LABELS: Record<HubKind, string> = { filme: 'Filmes', serie: 'Séries', livro: 'Livros', saga: 'Sagas', lugar: 'Lugares', album: 'Álbuns' }
+const KIND_OF: Record<Review['targetType'], HubKind> = { filme: 'filme', franquia: 'filme', serie: 'serie', temporada: 'serie', episodio: 'serie', livro: 'livro', lugar: 'lugar', saga: 'saga', album: 'album' }
+/** Sagas e Álbuns entraram depois: a chave das visualizações guardadas continua a mesma de antes deles. */
+const LATER_KINDS: HubKind[] = ['saga', 'album']
+/** O gênero de cada tipo (o filtro de gênero usa o dos livros para as sagas e o das músicas para os álbuns). */
+const GENRE_KIND: Partial<Record<HubKind, 'filme' | 'serie' | 'livro' | 'musica'>> = { filme: 'filme', serie: 'serie', livro: 'livro', saga: 'livro', album: 'musica' }
+/** A capa de frente: livros e sagas de capa dura (pedido de 09/12); o resto em pôster. */
+function Front({ hard, poster, label, small }: { hard?: HardLike | null; poster: string | null | undefined; label: string; small?: boolean }) {
+  if (hard) return <HardBook book={hard} className={small ? 'hc-sm' : undefined} />
+  return <Poster src={poster} title={label} className={small ? 'poster-sm' : undefined} />
+}
 const EMPTY: never[] = []
 const IDS = ['list', 'table', 'posters', 'cards'] as const
 type RView = (typeof IDS)[number] | AnyView
@@ -70,10 +83,17 @@ interface Item {
   draft: boolean
   target: WriterTarget
   genreIds: string[]
+  /** livro ou saga: aparece de capa dura */
+  hard?: HardLike | null
 }
 interface Done extends Item {
   review: Review
   words: string
+}
+
+/** O alvo da escrita guiada de um álbum (a nota vai também para o álbum). */
+export function albumTarget(a: MusicAlbum, updateAlbum: (id: string, rating: number | null) => void): WriterTarget {
+  return { ref: { targetType: 'album', targetId: a.id }, label: a.title, kindLabel: 'Álbum', poster: a.cover, finishedOn: null, onSaved: (d, status) => status === 'feita' && updateAlbum(a.id, d.rating ?? null) }
 }
 
 /** O alvo da escrita guiada de um lugar do Explorar (a nota vai também para o lugar). */
@@ -87,11 +107,16 @@ export function placeTarget(p: Place, updatePlace: (id: string, rating: number |
  */
 export function ReviewsHub({ scope, emptyPending, withSummary = false }: { scope: HubKind[]; emptyPending: string; withSummary?: boolean }) {
   const today = todayISO()
+  useMigrateAlbumReviews()
   const tq = useCollection('titles')
   const fq = useCollection('franchises')
   const bq = useCollection('books')
   const plq = useCollection('places')
   const sgq = useCollection('sagas')
+  const alq = useCollection('music_albums')
+  const sagas = sgq.data ?? EMPTY
+  const albums = (alq.data ?? EMPTY).filter((a) => !a.deletedAt)
+  const updateAlbum = useUpdate('music_albums')
   const titles = tq.data ?? EMPTY
   const franchises = fq.data ?? EMPTY
   const books = bq.data ?? EMPTY
@@ -104,6 +129,7 @@ export function ReviewsHub({ scope, emptyPending, withSummary = false }: { scope
     const has = <T extends { id: string }>(list: T[] | undefined) => !list || list.some((x) => x.id === r.targetId)
     if (r.targetType === 'livro') return has(bq.data)
     if (r.targetType === 'saga') return has(sgq.data)
+    if (r.targetType === 'album') return has(alq.data)
     if (r.targetType === 'lugar') return has(plq.data)
     if (r.targetType === 'franquia') return has(fq.data)
     return has(tq.data)
@@ -114,11 +140,12 @@ export function ReviewsHub({ scope, emptyPending, withSummary = false }: { scope
   // só a Avaliações geral tem resumo e subpáginas; nas outras, Escritas e Para escrever são abas dentro da página (07/12)
   const tab = rs.aba ?? (withSummary ? 'resumo' : 'escritas')
   const setTab = (aba: 'escrever' | 'escritas') => void navigate({ to: '.', search: withSummary || aba !== 'escritas' ? { aba } : {} } as never)
-  const views = usePageViews(`avaliacoes-${scope.join('-')}`, 'reviews', OPTIONS, DEFAULTS)
+  const vkey = scope.filter((k) => !LATER_KINDS.includes(k)).join('-') || scope.join('-')
+  const views = usePageViews(`avaliacoes-${vkey}`, 'reviews', OPTIONS, DEFAULTS)
   const [picked, setPicked] = useState<RView | null>(null)
   const view: RView = picked && views.enabled.includes(picked) ? picked : (views.enabled[0] ?? 'list')
   // Para escrever tem as próprias visualizações (o olho), separadas das Escritas
-  const pViews = usePageViews(`avaliacoes-${scope.join('-')}-escrever`, 'reviews', OPTIONS, DEFAULTS)
+  const pViews = usePageViews(`avaliacoes-${vkey}-escrever`, 'reviews', OPTIONS, DEFAULTS)
   const [pPicked, setPPicked] = useState<RView | null>(null)
   const pView: RView = pPicked && pViews.enabled.includes(pPicked) ? pPicked : (pViews.enabled[0] ?? 'list')
   const [pState, setPState] = useState('')
@@ -135,11 +162,14 @@ export function ReviewsHub({ scope, emptyPending, withSummary = false }: { scope
     const { targetType: k, targetId: id } = t.ref
     if (k === 'filme' || k === 'serie') return void navigate({ to: k === 'filme' ? '/assistir/filmes' : '/assistir/series', search: { t: id } } as never)
     if (k === 'livro') return void navigate({ to: '/biblioteca/livros', search: { b: id } } as never)
-    if (k === 'saga') return void navigate({ to: '/biblioteca/livros', search: { saga: id } } as never)
+    if (k === 'saga') return void navigate({ to: '/biblioteca/sagas', search: { saga: id } } as never)
+    if (k === 'album') return void navigate({ to: '/ver/$tipo/$id', params: { tipo: 'album', id }, search: { aba: 'avaliacao' } } as never)
     if (k === 'lugar') return void navigate({ to: '/ver/$tipo/$id', params: { tipo: 'lugar', id }, search: { aba: 'avaliacao' } } as never)
     setWriter(t)
   }
   const savePlaceRating = (id: string, rating: number | null) => updatePlace.mutate({ id, patch: { rating } })
+  const saveAlbumRating = (id: string, rating: number | null) => updateAlbum.mutate({ id, patch: { rating } })
+  const sagaTarget = (sg: Saga, finishedOn: string | null): WriterTarget => ({ ref: { targetType: 'saga', targetId: sg.id }, label: sg.name, kindLabel: 'Saga', poster: sg.cover ?? sagaBooks(books, sg.id)[0]?.cover, finishedOn })
 
   const titleOf = (r: Pick<Review, 'targetType' | 'targetId'>): Title | null => (r.targetType === 'franquia' ? null : (titles.find((t) => t.id === r.targetId) ?? null))
   const franchisePoster = (id: string) => titles.find((x) => x.franchiseId === id)?.poster
@@ -157,7 +187,25 @@ export function ReviewsHub({ scope, emptyPending, withSummary = false }: { scope
       }
   if (scope.includes('livro'))
     for (const p of booksToReview(books, all))
-      pending.push({ key: `livro:${p.book.id}`, kind: 'livro', genreIds: p.book.genreIds, label: p.book.title, sub: 'Livro', poster: p.book.cover, date: p.date, draft: p.draft, target: { ref: { targetType: 'livro', targetId: p.book.id }, label: p.book.title, kindLabel: 'Livro', poster: p.book.cover, finishedOn: p.book.finishedOn ?? null, ratingBookId: p.book.id } })
+      pending.push({ key: `livro:${p.book.id}`, kind: 'livro', genreIds: p.book.genreIds, label: p.book.title, sub: 'Livro', poster: p.book.cover, hard: p.book, date: p.date, draft: p.draft, target: { ref: { targetType: 'livro', targetId: p.book.id }, label: p.book.title, kindLabel: 'Livro', poster: p.book.cover, finishedOn: p.book.finishedOn ?? null, ratingBookId: p.book.id } })
+  // a saga pede avaliação quando fica completa (todos os livros lidos)
+  if (scope.includes('saga'))
+    for (const sg of sagas) {
+      if (sg.deletedAt) continue
+      const vols = sagaBooks(books, sg.id)
+      if (sagaStatus(sg, vols) !== 'completa') continue
+      const r = all.find((x) => x.targetType === 'saga' && x.targetId === sg.id)
+      if (r?.status === 'feita') continue
+      const date = sagaFinishedOn(vols)
+      pending.push({ key: `saga:${sg.id}`, kind: 'saga', genreIds: vols.flatMap((b) => b.genreIds), label: sg.name, sub: 'Saga', poster: sg.cover ?? vols[0]?.cover, hard: sagaAsBook(sg, vols[0]), date, draft: r?.status === 'rascunho', target: sagaTarget(sg, date) })
+    }
+  // todo álbum sem avaliação pronta (como era na aba Avaliações da Música)
+  if (scope.includes('album'))
+    for (const a of albums) {
+      const r = all.find((x) => x.targetType === 'album' && x.targetId === a.id)
+      if (r?.status === 'feita') continue
+      pending.push({ key: `album:${a.id}`, kind: 'album', genreIds: a.genreIds, label: a.title, sub: a.artist ? `Álbum · ${a.artist}` : 'Álbum', poster: a.cover, date: r?.updatedAt.slice(0, 10) ?? a.createdAt.slice(0, 10), draft: r?.status === 'rascunho', target: albumTarget(a, saveAlbumRating) })
+    }
   if (scope.includes('lugar'))
     for (const p of places) {
       if (p.status !== 'visitado') continue
@@ -176,15 +224,22 @@ export function ReviewsHub({ scope, emptyPending, withSummary = false }: { scope
       const base = { review: r, kind: k, date, draft: false, key: r.id }
       const words = [deepText(r), ...Object.keys(r.answers)]
       if (r.targetType === 'saga') {
-        const sg = (sgq.data ?? EMPTY).find((x) => x.id === r.targetId)
-        const vols = books.filter((b) => b.sagaId === r.targetId).sort((a, b) => (a.seriesOrder ?? 999) - (b.seriesOrder ?? 999))
+        const sg = sagas.find((x) => x.id === r.targetId)
+        const vols = sagaBooks(books, r.targetId)
         const label = sg?.name ?? 'Saga excluída'
-        return { ...base, label, sub: sg?.author ? `saga · ${sg.author}` : 'saga', poster: vols[0]?.cover, genreIds: vols.flatMap((b) => b.genreIds), words: [label, sg?.synopsis ?? '', ...words].join(' '), target: { ref: { targetType: 'saga', targetId: r.targetId }, label, kindLabel: 'Saga', poster: vols[0]?.cover, finishedOn: r.finishedOn ?? null } }
+        const poster = sg?.cover ?? vols[0]?.cover
+        return { ...base, label, sub: sg?.author ? `saga · ${sg.author}` : 'saga', poster, hard: sg ? sagaAsBook(sg, vols[0]) : null, genreIds: vols.flatMap((b) => b.genreIds), words: [label, sg?.synopsis ?? '', ...words].join(' '), target: sg ? sagaTarget(sg, r.finishedOn ?? null) : { ref: { targetType: 'saga', targetId: r.targetId }, label, kindLabel: 'Saga', poster, finishedOn: r.finishedOn ?? null } }
+      }
+      if (r.targetType === 'album') {
+        const a = albums.find((x) => x.id === r.targetId)
+        const label = a?.title ?? 'Álbum excluído'
+        const target: WriterTarget = a ? albumTarget(a, saveAlbumRating) : { ref: { targetType: 'album', targetId: r.targetId }, label, kindLabel: 'Álbum', finishedOn: null }
+        return { ...base, label, sub: a?.artist ? `álbum · ${a.artist}` : 'álbum', poster: a?.cover, genreIds: a?.genreIds ?? [], words: [label, deepText(a), ...words].join(' '), target }
       }
       if (k === 'livro') {
         const b = bookOf(r.targetId)
         const label = b?.title ?? 'Livro excluído'
-        return { ...base, label, sub: b?.author ? `livro · ${b.author}` : 'livro', poster: b?.cover, genreIds: b?.genreIds ?? [], words: [label, deepText(b), ...words].join(' '), target: { ref: { targetType: 'livro', targetId: r.targetId }, label, kindLabel: 'Livro', poster: b?.cover, finishedOn: b?.finishedOn ?? r.finishedOn ?? null, ratingBookId: b?.id ?? null } }
+        return { ...base, label, sub: b?.author ? `livro · ${b.author}` : 'livro', poster: b?.cover, hard: b, genreIds: b?.genreIds ?? [], words: [label, deepText(b), ...words].join(' '), target: { ref: { targetType: 'livro', targetId: r.targetId }, label, kindLabel: 'Livro', poster: b?.cover, finishedOn: b?.finishedOn ?? r.finishedOn ?? null, ratingBookId: b?.id ?? null } }
       }
       if (k === 'lugar') {
         const p = placeOf(r.targetId)
@@ -208,7 +263,8 @@ export function ReviewsHub({ scope, emptyPending, withSummary = false }: { scope
     })
 
   // ★ Favoritas: o filme, a série ou o livro marcado com a estrelinha
-  const favOf = (d: Done) => (d.kind === 'livro' ? !!bookOf(d.review.targetId)?.favorite : d.kind === 'lugar' ? false : !!titles.find((x) => x.id === d.review.targetId)?.favorite)
+  const favOf = (d: Done) =>
+    d.kind === 'livro' ? !!bookOf(d.review.targetId)?.favorite : d.kind === 'saga' ? !!sagas.find((x) => x.id === d.review.targetId)?.favorite : d.kind === 'album' ? !!albums.find((x) => x.id === d.review.targetId)?.favorite : d.kind === 'lugar' ? false : !!titles.find((x) => x.id === d.review.targetId)?.favorite
   // a página geral (todos os tipos) não tem gênero nem ano: não valem para tudo
   const general = scope.length > 2
   const genre = genreFilterId(genreF)
@@ -231,10 +287,11 @@ export function ReviewsHub({ scope, emptyPending, withSummary = false }: { scope
     .filter((d) => matchesQuery(d.words, search))
     .sort((a, b) => (b.date ?? '').localeCompare(a.date ?? ''))
   const years = [...new Set(done.map((d) => (d.date ?? '').slice(0, 4)).filter(Boolean))].sort().reverse()
-  const mediaKinds = scope.filter((k): k is 'filme' | 'serie' | 'livro' => k !== 'lugar')
+  const mediaKinds = [...new Set(scope.map((k) => GENRE_KIND[k]).filter((k): k is 'filme' | 'serie' | 'livro' | 'musica' => !!k))]
   const showGenre = mediaKinds.length > 0 && kind !== 'lugar'
+  const genreKind = kind ? (GENRE_KIND[kind] ?? mediaKinds) : mediaKinds
   const verb = (k: HubKind) => (k === 'lugar' ? 'foi' : 'terminou')
-  const KIND_COLOR: Record<HubKind, string> = { filme: 'var(--v-brand)', serie: 'var(--v-status-em-andamento)', livro: 'var(--v-status-concluido)', lugar: 'var(--v-status-pendente)' }
+  const KIND_COLOR: Record<HubKind, string> = { filme: 'var(--v-brand)', serie: 'var(--v-status-em-andamento)', livro: 'var(--v-status-concluido)', saga: '#8a5a3c', lugar: 'var(--v-status-pendente)', album: '#2c6a80' }
   const gItemOf = (d: Done): GItem => ({
     key: d.key,
     props: { scope: 'avaliacao', id: d.key },
@@ -404,7 +461,7 @@ export function ReviewsHub({ scope, emptyPending, withSummary = false }: { scope
             )}
             {tab === 'escritas' && (
               <>
-                {showGenre && !general && <GenreFilter genres={genres} kind={kind || mediaKinds} value={genreF} onChange={setGenreF} />}
+                {showGenre && !general && <GenreFilter genres={genres} kind={genreKind} value={genreF} onChange={setGenreF} />}
                 <FilterSelect label="Nota" value={stars} onChange={setStars} options={[5, 4, 3, 2, 1].map((n) => ({ value: String(n), label: n === 5 ? '5 estrelas' : `${n} ou mais` }))} />
                 {!general && years.length > 0 && <FilterSelect label="Ano" value={year} onChange={setYear} options={years.map((y) => ({ value: y, label: y }))} />}
                 <FilterSelect label="Quando" value={when} onChange={setWhen} options={[{ value: 'mes', label: 'Este mês' }, { value: 'ano', label: 'Este ano' }]} />
@@ -415,7 +472,7 @@ export function ReviewsHub({ scope, emptyPending, withSummary = false }: { scope
             )}
             {tab === 'escrever' && (
               <>
-                {showGenre && <GenreFilter genres={genres} kind={kind || mediaKinds} value={genreF} onChange={setGenreF} />}
+                {showGenre && <GenreFilter genres={genres} kind={genreKind} value={genreF} onChange={setGenreF} />}
                 <FilterSelect label="Estado" value={pState} onChange={setPState} options={[{ value: 'comecadas', label: 'Começadas' }, { value: 'novas', label: 'Ainda não começadas' }]} />
                 {pYears.length > 0 && <FilterSelect label="Ano" value={year} onChange={setYear} options={pYears.map((y) => ({ value: y, label: y }))} />}
                 <FilterSelect label="Terminou" value={when} onChange={setWhen} options={[{ value: 'mes', label: 'Este mês' }, { value: 'ano', label: 'Este ano' }]} />
@@ -454,8 +511,8 @@ export function ReviewsHub({ scope, emptyPending, withSummary = false }: { scope
         <section className="rv-posters" aria-label="Escritas">
           {doneShown.map((d) => (
             <div key={d.key} className="relative">
-              <button type="button" className="rv-poster" onClick={() => read(d.target)}>
-                <Poster src={d.poster} title={d.label} />
+              <button type="button" className={d.hard ? 'rv-poster is-hard' : 'rv-poster'} onClick={() => read(d.target)}>
+                <Front hard={d.hard} poster={d.poster} label={d.label} />
                 <b>{d.label}</b>
                 <Stars value={d.review.rating} className="stars-sm" />
               </button>
@@ -468,7 +525,7 @@ export function ReviewsHub({ scope, emptyPending, withSummary = false }: { scope
           {doneShown.map((d) => (
             <div key={d.key} className="relative">
               <button type="button" className="rv-card" onClick={() => read(d.target)}>
-                <Poster src={d.poster} title={d.label} className="poster-sm" />
+                <Front hard={d.hard} poster={d.poster} label={d.label} small />
                 <span className="flex min-w-0 flex-col gap-1 text-left">
                   <span className="text-[0.7rem] font-semibold uppercase tracking-wide text-muted">{d.sub}</span>
                   <b className="rv-card-title">{d.label}</b>
@@ -584,9 +641,9 @@ function PendingViews({ view, views, loading, rows, empty, today, describe, colo
     return (
       <section className="rv-posters" aria-label="Para escrever">
         {rows.map((p) => (
-          <div key={p.key} className="rv-poster">
+          <div key={p.key} className={p.hard ? 'rv-poster is-hard' : 'rv-poster'}>
             <button type="button" className="contents" onClick={() => onWrite(p)} aria-label={`${p.draft ? 'Continuar' : 'Escrever'}: ${p.label}`}>
-              <Poster src={p.poster} title={p.label} />
+              <Front hard={p.hard} poster={p.poster} label={p.label} />
             </button>
             <b>{p.label}</b>
             <span className="text-xs text-muted">{p.draft ? 'começada' : endedLabel(p.date, today)}</span>
@@ -600,7 +657,7 @@ function PendingViews({ view, views, loading, rows, empty, today, describe, colo
       <section className="rv-cards" aria-label="Para escrever">
         {rows.map((p) => (
           <div key={p.key} className="rv-card">
-            <Poster src={p.poster} title={p.label} className="poster-sm" />
+            <Front hard={p.hard} poster={p.poster} label={p.label} small />
             <span className="flex min-w-0 flex-col items-start gap-1 text-left">
               <span className="text-[0.7rem] font-semibold uppercase tracking-wide text-muted">{p.sub}</span>
               <b className="rv-card-title">{p.label}</b>

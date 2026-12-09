@@ -6,6 +6,7 @@ import { Button } from '@/design-system/components'
 import type { Book } from '@/domain/entities'
 import { bookCounts, bookDims, bookStatusPatch, booksToReview, logPage, readingPct, readingYear } from '@/domain/books'
 import { topGenresOf } from '@/domain/genres'
+import { sagaBooks, sagaStatus } from '@/domain/sagas'
 import { fmtRating } from '@/domain/watch'
 import { dateShort, todayISO } from '@/lib/format'
 import { newId } from '@/lib/id'
@@ -20,7 +21,7 @@ import { SpineFace, useSpineFonts } from './Spine'
 
 const EMPTY: never[] = []
 
-/** Biblioteca: o resumo das leituras, com atalhos para Livros, Estante e Avaliações. */
+/** Biblioteca: o resumo das leituras, com atalhos para Livros, Estante, Sagas e Avaliações. */
 export function LibraryPage() {
   const page = pageByKey('biblioteca')!
   const today = todayISO()
@@ -30,7 +31,11 @@ export function LibraryPage() {
   const genres = useCollection('genres').data ?? EMPTY
   const c = bookCounts(books)
   const pending = booksToReview(books, reviews)
-  const written = reviews.filter((r) => r.status === 'feita' && r.targetType === 'livro').length
+  const sagas = (useCollection('sagas').data ?? EMPTY).filter((x) => !x.deletedAt)
+  const sagaSt = sagas.map((sg) => ({ sg, st: sagaStatus(sg, sagaBooks(books, sg.id)) }))
+  const sagaPending = sagaSt.filter(({ sg, st }) => st === 'completa' && !reviews.some((r) => r.targetType === 'saga' && r.targetId === sg.id && r.status === 'feita')).length
+  const sagaReading = sagaSt.filter((x) => x.st === 'lendo').length
+  const written = reviews.filter((r) => r.status === 'feita' && (r.targetType === 'livro' || (r.targetType === 'saga' && sagas.some((x) => x.id === r.targetId)))).length
   const reading = books.filter((b) => b.status === 'lendo').sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
   const year = today.slice(0, 4)
   const ys = readingYear(books, year)
@@ -47,7 +52,8 @@ export function LibraryPage() {
   const info = {
     'biblioteca-livros': `${c.todos} ${c.todos === 1 ? 'livro' : 'livros'} · ${c.quero} para ler`,
     'biblioteca-estante': `${c.lido} ${c.lido === 1 ? 'livro lido' : 'livros lidos'}`,
-    'biblioteca-avaliacoes': `${pending.length} para escrever · ${written} ${written === 1 ? 'escrita' : 'escritas'}`,
+    'biblioteca-sagas': `${sagas.length} ${sagas.length === 1 ? 'saga' : 'sagas'} · ${sagaReading} em andamento`,
+    'biblioteca-avaliacoes': `${pending.length + sagaPending} para escrever · ${written} ${written === 1 ? 'escrita' : 'escritas'}`,
   }
 
   return (

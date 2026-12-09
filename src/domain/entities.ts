@@ -475,6 +475,9 @@ export const musicTrackSchema = baseSchema.extend({
   artist: z.string().max(200).nullable().optional(),
   albumId: z.string().uuid().nullable().optional(),
   url: z.string().max(2000).nullable().optional(),
+  /** duração em segundos */
+  durationSec: z.number().int().min(1).max(36000).nullable().optional(),
+  lyrics: z.string().max(20000).nullable().optional(),
   genreIds: z.array(z.string().uuid()).max(20).default([]),
   moods: z.array(z.string().max(60)).max(30).default([]),
   notes: z.string().max(4000).nullable().optional(),
@@ -605,7 +608,7 @@ export const titleSchema = baseSchema.extend({
 export type Title = z.infer<typeof titleSchema>
 
 /* ---------- Avaliações (escrita guiada) ---------- */
-export const REVIEW_TARGETS = ['filme', 'serie', 'temporada', 'episodio', 'franquia', 'livro', 'lugar', 'saga'] as const
+export const REVIEW_TARGETS = ['filme', 'serie', 'temporada', 'episodio', 'franquia', 'livro', 'lugar', 'saga', 'album'] as const
 export type ReviewTarget = (typeof REVIEW_TARGETS)[number]
 export const REVIEW_LINK_KINDS = ['filme', 'serie', 'livro', 'lugar', 'hobby', 'playlist', 'album', 'musica', 'outro'] as const
 export type ReviewLinkKind = (typeof REVIEW_LINK_KINDS)[number]
@@ -728,6 +731,11 @@ export const sagaSchema = baseSchema.extend({
   synopsis: z.string().max(6000).nullable().optional(),
   notes: z.string().max(4000).nullable().optional(),
   links: z.array(z.object({ label: z.string().max(80), url: z.string().max(2000) })).default([]),
+  /** capa da saga (sem ela, usa a do 1º livro) */
+  cover: z.string().max(2000).nullable().optional(),
+  /** quantos livros a saga tem, mesmo os que ainda não estão na Biblioteca */
+  totalBooks: z.number().int().min(1).max(200).nullable().optional(),
+  favorite: z.boolean().default(false),
   position: z.number().default(0),
 })
 export type Saga = z.infer<typeof sagaSchema>

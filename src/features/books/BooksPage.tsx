@@ -94,11 +94,11 @@ export function BooksPage() {  const order = useMyOrder('livros')
 
   if (search.b) {
     const b = books.find((x) => x.id === search.b)
-    if (b) return <WithItemProps tipo="livro" id={b.id}><BookPage book={b} onBack={() => go({})} onSaga={(saga) => go({ saga, v: b.id })} /></WithItemProps>
+    if (b) return <WithItemProps tipo="livro" id={b.id}><BookPage book={b} onBack={() => go({})} onSaga={(saga) => void navigate({ to: '/biblioteca/sagas', search: { saga, v: b.id } } as never)} /></WithItemProps>
     if (!q.isLoading) return <Missing onBack={() => go({})} />
   }
 
-  if (search.saga) return <SagaPage sagaId={search.saga} picked={search.v} onPick={(v) => void navigate({ to: page.path, search: { saga: search.saga, v }, replace: true })} onBack={() => go({})} onOpenBook={(b) => go({ b })} />
+  if (search.saga) return <SagaPage sagaId={search.saga} picked={search.v} onPick={(v) => void navigate({ to: page.path, search: { saga: search.saga, v }, replace: true })} onBack={() => go({})} onOpenBook={(b) => go({ b })} backLabel="Livros" />
 
   const counts = bookCounts(books)
   const gIds = genre ? familyIds(genres, genre) : null

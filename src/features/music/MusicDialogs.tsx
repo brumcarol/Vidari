@@ -12,6 +12,7 @@ import { FREQ_CATEGORIES, FREQUENCIES, validFrequency, type FreqCategory, type F
 import { useMusic } from './store'
 import { useAlbums, useCustomSounds, useFreqPrefs, useTracks, type CustomSound } from './useMusicData'
 import { matchesItem } from '@/lib/search'
+import { fmtDuration, parseDuration } from '@/domain/tracklist'
 
 export const MOOD_SUGGESTIONS = ['calma', 'estudo', 'foco', 'dormir', 'chuva', 'ritual', 'meditação', 'feliz', 'nostalgia', 'romântica', 'treino', 'limpeza da casa', 'viagem', 'festa', 'triste', 'noite']
 
@@ -62,6 +63,8 @@ function TrackForm({ track, albumId, onDone }: { track: MusicTrack | null; album
   const [genreIds, setGenreIds] = useState<string[]>(track?.genreIds ?? [])
   const [moods, setMoods] = useState<string[]>(track?.moods ?? [])
   const [notes, setNotes] = useState(track?.notes ?? '')
+  const [duration, setDuration] = useState(fmtDuration(track?.durationSec))
+  const [lyrics, setLyrics] = useState(track?.lyrics ?? '')
   const [rating, setRating] = useState<number | null>(track?.rating ?? null)
   const [favorite, setFavorite] = useState(track?.favorite ?? false)
   const [error, setError] = useState<string | null>(null)
@@ -75,7 +78,9 @@ function TrackForm({ track, albumId, onDone }: { track: MusicTrack | null; album
     const u = url.trim()
     const bad = checkUrl(u)
     if (bad) return setError(bad)
-    const data = { title: t, artist: artist.trim() || null, albumId: album || null, url: u || null, genreIds, moods, notes: notes.trim() || null, rating, favorite }
+    const durationSec = duration.trim() ? parseDuration(duration) : null
+    if (duration.trim() && !durationSec) return setError('Escreva a duração assim: 3:58 (minutos:segundos).')
+    const data = { title: t, artist: artist.trim() || null, albumId: album || null, url: u || null, durationSec, lyrics: lyrics.trim() || null, genreIds, moods, notes: notes.trim() || null, rating, favorite }
     if (track) update.mutate({ id: track.id, patch: data })
     else insert.mutate({ ...data, position: Date.now() })
     onDone()
@@ -92,6 +97,7 @@ function TrackForm({ track, albumId, onDone }: { track: MusicTrack | null; album
         <TextField label="Artista ou banda" value={artist} onChange={(e) => setArtist(e.target.value)} maxLength={200} list="music-artists" />
         <SelectField label="Álbum" value={album} onChange={(e) => setAlbum(e.target.value)} options={[{ value: '', label: 'Sem álbum' }, ...albums.map((a) => ({ value: a.id, label: [a.title, a.artist].filter(Boolean).join(' · ') }))]} />
       </div>
+      <TextField label="Duração" className="max-w-[10rem]" value={duration} onChange={(e) => setDuration(e.target.value.replace(/[^\d:]/g, '').slice(0, 8))} placeholder="3:58" hint="Opcional." />
       <datalist id="music-artists">
         {artistsOf([...tracks, ...albums]).map((a) => (
           <option key={a} value={a} />
@@ -102,6 +108,7 @@ function TrackForm({ track, albumId, onDone }: { track: MusicTrack | null; album
       <TagInput label="Clima" values={moods} onChange={setMoods} suggestions={MOOD_SUGGESTIONS} max={30} maxLength={60} placeholder="ex.: calma e Enter" />
       <StarInput value={rating} onChange={setRating} />
       <Toggle checked={favorite} onChange={setFavorite} label="Favorita" />
+      <TextArea label="Letra" value={lyrics} onChange={(e) => setLyrics(e.target.value)} maxLength={20000} rows={4} placeholder="Opcional. Cole a letra aqui." />
       <TextArea label="Notinha" value={notes} onChange={(e) => setNotes(e.target.value)} maxLength={4000} placeholder="O que ela lembra, quando ouvir…" />
       <Err msg={error} />
       <div className="flex flex-wrap items-center justify-end gap-2">

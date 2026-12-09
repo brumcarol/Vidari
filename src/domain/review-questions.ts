@@ -27,8 +27,8 @@ export const PLACE_FEELINGS = ['acolhida', 'feliz', 'em paz', 'animada', 'inspir
 export const CUSTOM_PREFIX = 'q:'
 
 /** Grupo de perguntas próprias e escondidas (guardadas nas preferências). */
-export type ReviewGroup = 'filme' | 'serie' | 'livro' | 'lugar'
-export const groupOf = (t: ReviewTarget): ReviewGroup => (t === 'livro' || t === 'saga' ? 'livro' : t === 'lugar' ? 'lugar' : t === 'filme' || t === 'franquia' ? 'filme' : 'serie')
+export type ReviewGroup = 'filme' | 'serie' | 'livro' | 'lugar' | 'album'
+export const groupOf = (t: ReviewTarget): ReviewGroup => (t === 'album' ? 'album' : t === 'livro' || t === 'saga' ? 'livro' : t === 'lugar' ? 'lugar' : t === 'filme' || t === 'franquia' ? 'filme' : 'serie')
 
 const isBook = (t: ReviewTarget) => t === 'livro' || t === 'saga'
 
@@ -90,8 +90,20 @@ function placeSteps(): Step[] {
   ]
 }
 
+/** A avaliação guiada do álbum (prévia de 09/12): 5 etapas. As 4 perguntas antigas continuam (frase, faixa_favorita, como_sentiu, momento). */
+function albumSteps(): Step[] {
+  return [
+    { key: 'impressao', label: 'Primeira impressão', questions: [{ id: 'nota', label: 'Sua nota', type: 'rating' }, short('frase', 'Em uma frase: o que achou do álbum?'), long('conheceu', 'Como você conheceu o álbum?', 'Indicação, show, rádio, um filme…')] },
+    { key: 'musicas', label: 'As músicas', questions: [long('faixa_favorita', 'Qual a faixa favorita, e por quê?'), short('pularia', 'Qual você pularia?'), long('marcou', 'Uma música que marcou', 'Um verso, um momento, um arrepio.')] },
+    { key: 'sentimentos', label: 'Como te fez sentir', questions: [{ id: 'sentimentos', label: 'Como você se sentiu ouvindo?', type: 'feelings' }, long('como_sentiu', 'Como ele te fez sentir?')] },
+    { key: 'momento', label: 'Momento e me lembra', questions: [long('momento', 'Combina com que momento da vida?'), { id: 'me_lembra', label: 'Ele te lembra o quê?', type: 'links', hint: 'Músicas, playlists, filmes, livros, séries, lugares.' }, long('lembra_texto', 'Pessoas, épocas ou momentos que ele lembra')] },
+    { key: 'fechamento', label: 'Fechamento', questions: [short('tres_palavras', 'Em três palavras', undefined, 'ex.: leve, solar, saudade'), choice('recomendaria', 'Recomendaria?', YES), short('para_quem', 'Para quem?', undefined, 'ex.: para quem gosta de MPB calma')] },
+  ]
+}
+
 export function stepsFor(t: ReviewTarget): Step[] {
   if (t === 'lugar') return placeSteps()
+  if (t === 'album') return albumSteps()
   const book = isBook(t)
   const serie = t === 'serie' || t === 'temporada'
   const what = t === 'saga' ? 'a saga' : book ? 'o livro' : t === 'franquia' ? 'a franquia' : t === 'temporada' ? 'a temporada' : serie ? 'a série' : 'o filme'
@@ -242,6 +254,10 @@ export function answeredList(t: ReviewTarget, answers: Record<string, string>): 
 /** Os trechos que vão para a avaliação pequena, na ordem de preferência, com um rótulo curto. */
 const DIGEST_BITS: [string, string][] = [
   ['personagens', 'Personagens favoritos'],
+  ['faixa_favorita', 'Faixa favorita'],
+  ['marcou', 'Uma música que marcou'],
+  ['como_sentiu', 'Como me fez sentir'],
+  ['momento', 'Combina com'],
   ['cena', 'Trecho favorito'],
   ['depois', 'Como fiquei depois'],
   ['mensagem', 'O que fica'],

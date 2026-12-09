@@ -46,18 +46,24 @@ test('Álbum: página com as músicas e a avaliação dentro; música e playlist
   await page.getByRole('button', { name: 'Disco (exemplo)', exact: true }).click()
   await openFullPage(page)
 
-  // o álbum: aba Avaliação com nota, frase e sentimentos
+  // o álbum: a avaliação guiada (igual às outras), com nota, frase e sentimentos
   await expect(page).toHaveURL(/\/ver\/album\//)
   await expect(page.getByRole('list', { name: 'Músicas' })).toContainText('Faixa (exemplo)')
-  await page.getByRole('tab', { name: 'Avaliação' }).click()
-  await page.getByRole('group', { name: 'Nota do álbum' }).getByRole('button', { name: '5 estrelas' }).click()
-  await page.getByLabel('Em uma frase: o que achou do álbum?').fill('Para ouvir inteiro.')
-  await page.getByRole('button', { name: 'nostálgica' }).click()
-  await page.getByRole('tab', { name: 'Notas' }).click()
-  await page.getByRole('tab', { name: 'Avaliação' }).click()
-  await expect(page.getByText('“Para ouvir inteiro.”')).toBeVisible()
-  await expect(page.getByRole('button', { name: 'nostálgica' })).toHaveAttribute('aria-pressed', 'true')
-  await expect(page.getByRole('img', { name: 'nota 5 de 5' }).first()).toBeVisible()
+  await page.locator('.bk-hero').getByRole('button', { name: 'Escrever avaliação' }).click()
+  const w = page.getByRole('dialog')
+  await w.getByRole('button', { name: /Etapa \d+: Primeira impressão/ }).click()
+  await w.getByRole('group', { name: 'Sua nota' }).getByRole('button', { name: '5 estrelas' }).click()
+  await w.getByLabel('Em uma frase: o que achou do álbum?', { exact: true }).fill('Para ouvir inteiro.')
+  await w.getByRole('button', { name: /Etapa \d+: Como te fez sentir/ }).click()
+  await w.getByRole('button', { name: 'nostálgica' }).click()
+  await w.getByRole('button', { name: /Etapa \d+: Fechamento/ }).click()
+  await w.getByRole('button', { name: 'Concluir avaliação' }).click()
+  const mine = page.getByRole('region', { name: 'Minha avaliação' })
+  await expect(mine.getByText('Para ouvir inteiro.')).toBeVisible()
+  await page.getByRole('tab', { name: 'Avaliação completa' }).click()
+  await expect(page.getByRole('main').getByText('nostálgica').first()).toBeVisible()
+  // a nota vai também para o álbum
+  await expect(page.locator('.bk-hero').getByRole('img', { name: 'nota 5 de 5' })).toBeVisible()
 })
 
 test('Wishlist e Inspirações: o item abre a página dele', async ({ page }) => {
