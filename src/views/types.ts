@@ -47,6 +47,7 @@ export type ViewTypeId =
   // Biblioteca
   | 'covers'
   | 'byyear'
+  | 'hardbook'
   // Hobbies
   | 'photos'
   // visões gerais novas (v2/v3)

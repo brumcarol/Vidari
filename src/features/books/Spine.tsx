@@ -17,7 +17,7 @@ export function useSpineFonts() {
 }
 
 /** A cor da capa, para a lombada sem cor escolhida (null quando a imagem não deixa ler). */
-function useCoverColor(cover: string | null | undefined) {
+export function useCoverColor(cover: string | null | undefined) {
   const url = usePhotoUrl(cover)
   return useQuery({ queryKey: ['cover-color', cover ?? ''], enabled: !!url, staleTime: Infinity, gcTime: 60 * 60 * 1000, queryFn: () => coverColor(url!) }).data ?? null
 }

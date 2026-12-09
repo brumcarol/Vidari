@@ -25,6 +25,7 @@ import { usePageViews, ViewsMenu, ViewTabs } from '../common/PageViews'
 import { FilterSelect, Poster, Stars, GenreFilter, genreFilterId, NO_GENRE, type GenreFilterValue } from '../watch/parts'
 import { BookDialog } from './BookDialog'
 import { BookPage } from './BookPage'
+import { HardBook } from './HardBook'
 import { usePeek } from '../item/peek'
 import { matchesItem } from '@/lib/search'
 import { SearchBox } from '../common/SearchBox'
@@ -38,11 +39,11 @@ import { MyOrderScope, OwnGrid, useMyOrder } from '../common/MyOrder'
 type Show = 'todos' | 'quero' | 'lendo' | 'lido'
 /** cor da cápsula do status na tabela */
 const STATUS_TONE: Record<BookStatus, string> = { quero: 'var(--v-muted)', lendo: 'var(--v-status-em-andamento)', lido: 'var(--v-status-concluido)', abandonado: 'var(--v-status-cancelado)' }
-const IDS = ['covers', 'table', 'list', 'kanban', 'byyear'] as const
+const IDS = ['covers', 'hardbook', 'table', 'list', 'kanban', 'byyear'] as const
 type BView = (typeof IDS)[number] | AnyView
 const OPTIONS = allViewOptions(IDS, { covers: 'as capas, como numa livraria', kanban: 'por status', table: 'cada linha na cor do gênero' }, { table: 'Planilha' }, { things: true, form: true })
 const isOwn = (v: BView) => (IDS as readonly string[]).includes(v)
-const DEFAULTS: BView[] = ['covers', 'table', 'list', 'kanban', 'byyear']
+const DEFAULTS: BView[] = ['covers', 'hardbook', 'table', 'list', 'kanban', 'byyear']
 const EMPTY: never[] = []
 const NO_DATES: CalendarData = { events: EMPTY, eventLogs: EMPTY, tasks: EMPTY, taskLogs: EMPTY, routine: EMPTY, routineLogs: EMPTY, habits: EMPTY, habitLogs: EMPTY }
 
@@ -165,6 +166,18 @@ export function BooksPage() {  const order = useMyOrder('livros')
               {(b) => <CoverItem b={b} onOpen={openBook} />}
             </OwnGrid>
           </>
+        ) : view === 'hardbook' ? (
+          <OwnGrid className="hb-grid" label="Livros de capa dura" items={shown} name={(b) => b.title}>
+            {(b) => (
+              <div className="hb-item">
+                <button type="button" className="hb-open" onClick={() => openBook(b)} aria-label={`Abrir ${b.title}`}>
+                  <HardBook book={b} color={genreText(genres, b.genreIds).color} />
+                  <b className="line-clamp-2">{b.title}</b>
+                  {b.author && <span className="hb-sub line-clamp-1">{b.author}</span>}
+                </button>
+              </div>
+            )}
+          </OwnGrid>
         ) : view === 'list' && listStyleOf(views.optionsOf('list')) === 'notion' ? (
           <>
             <ListStyleSwitch value="notion" onChange={(v) => views.setOptions('list', { listStyle: v })} />

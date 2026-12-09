@@ -534,3 +534,7 @@ Escolhas dela em 06/12 nas prévias da Parte 1.
 
 ## D113 — Estante com filtros e lombadas realistas (09/12)
 A Estante mostrava só os lidos. Agora tem os filtros Todos, Lendo, Quero ler e Lidos (prévia aprovada), e abre em Todos. A escolha fica guardada nas opções da visualização (`shelfFilter`). Em Todos, a ordem é: lidos (pela data em que terminou), lendo e quero ler; abandonados entram no fim. O desenho da lombada (`spineLook().style`) sai do acabamento e da letra. Capa dura é sempre de tecido com filetes; letra em maiúsculas vira a moderna; as outras se dividem entre filetes e faixa de cor, de um jeito fixo por livro. A madeira "Média" (padrão) virou a da prévia: parede marrom e prateleira clara.
+
+## D114 — Visualização Livro e o componente HardBook (09/12)
+`HardBook` (src/features/books/HardBook.tsx) é a peça do livro de capa dura que aparece na visualização Livro e vai aparecer na página do livro e na da saga. A cor sai da capa (a mesma leitura da lombada); sem capa, usa a cor da lombada que ela escolheu, depois a cor do gênero e, por último, a cor sorteada da lombada. A fitinha aparece só no status "lendo", como ela pediu. O id da visualização é `hardbook`, com o rótulo "Livro". Ela fica ligada no padrão, mas quem já tinha guardado as próprias visualizações liga no menu, como acontece com qualquer visualização nova.
+

@@ -1,5 +1,6 @@
 import {
   BookImage,
+  BookMarked,
   Images,
   Blocks,
   DoorOpen,
@@ -94,6 +95,7 @@ export const CATALOG: Record<ViewTypeId, Omit<ViewOption, 'id'>> = {
   donut: { label: 'Rosca', icon: ChartPie, hint: 'quanto de cada pilar' },
   form: { label: 'Formulário', icon: ClipboardPen, hint: 'criar uma coisa nova' },
   byyear: { label: 'Por ano', icon: CalendarFold, hint: 'os lidos de cada ano' },
+  hardbook: { label: 'Livro', icon: BookMarked, hint: 'cada livro de capa dura, com as folhas' },
   photos: { label: 'Galeria de fotos', icon: Images },
   mixer: { label: 'Mesa de som', icon: SlidersVertical, hint: 'botões redondos com o volume' },
   shelves: { label: 'Prateleiras', icon: LibraryBig, hint: 'um grupo por linha, deslizando' },

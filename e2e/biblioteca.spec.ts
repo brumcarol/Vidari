@@ -163,6 +163,13 @@ test('Livros: visualizações, colunas da tabela e meta que conta livros lidos',
   await expect(page.getByText('Nada aqui com este filtro')).toBeVisible()
   await page.getByRole('button', { name: /Todos os livros/ }).click()
 
+  // Livro: capa dura; a fitinha só no que está lendo
+  await page.getByRole('tab', { name: 'Livro', exact: true }).click()
+  const hard = page.getByRole('list', { name: 'Livros de capa dura' })
+  await expect(hard.getByRole('button', { name: 'Abrir Livro B' })).toBeVisible()
+  await expect(hard.locator('.hc-rib')).toHaveCount(1)
+  await expect(hard.getByRole('listitem').filter({ hasText: 'Livro B' }).locator('.hc-rib')).toHaveCount(1)
+
   await page.getByRole('tab', { name: 'Planilha' }).click()
   await page.getByRole('button', { name: 'Propriedades' }).click()
   await page.getByRole('checkbox', { name: 'Editora' }).check()
