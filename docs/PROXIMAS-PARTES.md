@@ -1,7 +1,11 @@
 # Próximas partes (já aprovadas pela usuária em 03/12/2026)
 
 ## ➜ Onde paramos (09/12/2026) — leia primeiro numa conversa nova
-Tudo o que ela pediu até 08/12 está feito e publicado (último: Minha ordem em Metas e Cômodos, D107). O que falta, esperando ela escolher por onde começar:
+Tudo o que ela pediu até 08/12 está feito e publicado. Ajustes de 09/12 feitos (D108). Antes das páginas que faltam, ela pediu 3 mudanças visuais, esperando a aprovação da prévia https://claude.ai/artifact/DwT1CSRVXsuZizY2ZdmSWs:
+  a. Tabela/lista Notion mais macia (linhas em pílula, cantos redondos, bolinha da cor, status em cápsula clarinha).
+  b. Lista “Coloridas” sem ser toda colorida: opção A (branca com o quadradinho da cor) ou B (clarinha da cor) — ela escolhe.
+  c. A mesma visualização em todas as páginas, no modelo do bloco das Inspirações (ex.: Gêneros está diferente).
+Depois delas, o que falta, esperando ela escolher por onde começar:
 1. Páginas ainda “em construção”: Mercado e cardápio; Cofre de acesso (criptografia de verdade, ver CLAUDE.md); Finanças, Saúde, Estudos e Beleza; as subpáginas da Espiritualidade (Bruxaria, Pombagira, Calendário espiritual, Conexão espiritual).
 2. As 4 páginas novas criadas do zero (ela ainda vai explicar quais).
 3. Topo da página principal (espaço entre a saudação e o relógio): 3 prévias recusadas, fica para depois.

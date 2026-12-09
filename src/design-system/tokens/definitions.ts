@@ -115,7 +115,7 @@ export const TOKENS: TokenDef[] = [
   {
     key: 'items.text', label: 'Letra das atividades, hábitos e tarefas', group: 'componentes', type: 'choice', cssVar: '--v-items-text', default: 'branca', dataAttr: 'itemtext',
     options: [ { value: 'branca', label: 'Branca' }, { value: 'preta', label: 'Preta' } ],
-    hint: 'Na intensidade Clarinha a letra fica sempre escura. Na Branca, quando a cor é clara demais para ler, a letra fica escura sozinha.',
+    hint: 'Na intensidade Clarinha a letra fica sempre escura. Na Branca, quando a cor é clara demais para ler, ela escurece um pouquinho e a letra continua branca.',
   },
   {
     key: 'density', label: 'Densidade', group: 'componentes', type: 'choice', cssVar: '--v-density', default: '1',

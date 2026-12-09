@@ -15,7 +15,7 @@ async function openView(page: Page, label: string) {
 
 test('todas as páginas novas têm o botão Visualizações, com as próprias primeiro e todas as do app', async ({ page }) => {
   const expected: [string, string[]][] = [
-    ['/casa', ['Resumo', 'Por cômodo', 'Lista']],
+    ['/casa', ['Resumo', 'Por cômodo', 'Por frequência', 'Lista']],
     ['/casa/catalogo', ['Por cômodo', 'Por frequência', 'Tabela', 'Cards']],
     ['/casa/rotina', ['Diária', 'Semanal', 'Mensal', 'Corrente', 'Lista']],
     ['/metas-e-projetos', ['Por pilar', 'Cards', 'Linha do tempo', 'Tabela']],

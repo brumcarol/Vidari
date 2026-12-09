@@ -34,11 +34,15 @@ test('calendário: visão diária com conflito, mensal com fases da Lua e escolh
 test('pendências: lista do dia, tabela editável e kanban', async ({ page }) => {
   await withDemo(page, '/pendencias')
   await expect(page.getByRole('tab', { name: 'Lista' })).toHaveAttribute('aria-selected', 'true')
+  // abre em Todas (09/12); a lista do dia fica no botão Hoje
+  await expect(page.getByRole('button', { name: 'Todas', exact: true }).first()).toHaveAttribute('aria-pressed', 'true')
+  await page.getByRole('button', { name: 'Hoje', exact: true }).first().click()
   const conta = page.getByRole('checkbox', { name: 'Concluir: Pagar conta de luz (exemplo)' })
   await expect(conta).not.toBeChecked()
   await conta.click()
   await expect(conta).toBeChecked()
   await page.reload()
+  await page.getByRole('button', { name: 'Hoje', exact: true }).first().click()
   await expect(page.getByRole('checkbox', { name: 'Concluir: Pagar conta de luz (exemplo)' })).toBeChecked()
 
   await page.getByRole('tab', { name: 'Tabela' }).click()

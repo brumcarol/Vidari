@@ -3,7 +3,7 @@ import { Link } from '@tanstack/react-router'
 import { ExternalLink, Plus } from 'lucide-react'
 import { pageByKey } from '@/config/navigation'
 import { useCollection, useUpdate } from '@/data/hooks'
-import { PRIORITY_LABELS, TASK_PRIORITIES, WISH_STATUS_LABELS, WISH_STATUSES, type HouseTask, type WishlistItem } from '@/domain/entities'
+import { PRIORITY_LABELS, TASK_PRIORITIES, WISH_STATUS_LABELS, WISH_STATUSES, type HouseTask, type RoutineFrequency, type WishlistItem } from '@/domain/entities'
 import { describeWhen, houseCount, houseItemsOn, houseLate, lateLabel, monthRange, roomLabel, weekRange } from '@/domain/house'
 import { PageHeader } from '../common/PageHeader'
 import { HubPanel, PanelBars, PanelEmpty } from '../common/HubPanel'
@@ -16,7 +16,7 @@ import { useHouseViewData } from './houseViewData'
 import { ItemDialog, type ItemTarget } from '../calendar/ItemDialog'
 import { isOpen, sortTasksForDisplay, useTasks, useToggleTask } from '@/domain/hooks'
 import { effectiveStatus } from '@/domain/statuses'
-import { Button, Checkbox, EmptyState, StatusBadge } from '@/design-system/components'
+import { Button, Checkbox, EmptyState, Segmented, StatusBadge } from '@/design-system/components'
 import { formatShortDate, todayISO } from '@/lib/format'
 import { cn } from '@/lib/cn'
 import { PickChip } from '../common/EditChips'
@@ -31,11 +31,16 @@ import { SearchBox } from '../common/SearchBox'
 import { matchesItem } from '@/lib/search'
 import { ListStyleSwitch, listStyleOf } from '../common/ListStyle'
 
-const IDS = ['summary', 'rooms', 'list'] as const
+const IDS = ['summary', 'rooms', 'frequency', 'list'] as const
 type HView = (typeof IDS)[number] | AnyView
-const OPTIONS = allViewOptions(IDS, { list: 'tudo da casa numa lista só' })
+const OPTIONS = allViewOptions(IDS, { list: 'tudo da casa numa lista só', frequency: 'hoje: todo dia, toda semana e todo mês' })
 const isOwn = (v: HView) => (IDS as readonly string[]).includes(v)
-const DEFAULTS: HView[] = ['summary', 'rooms', 'list']
+const DEFAULTS: HView[] = ['summary', 'rooms', 'frequency', 'list']
+const FREQ_COLS: { freq: RoutineFrequency; label: string; color: string }[] = [
+  { freq: 'diario', label: 'Todo dia', color: 'var(--v-brand)' },
+  { freq: 'semanal', label: 'Toda semana', color: 'var(--v-strong)' },
+  { freq: 'mensal', label: 'Todo mês', color: 'var(--v-muted)' },
+]
 
 /** Casa: o resumo, atalhos para o Catálogo de cômodos e a Rotina da casa, e a Wishlist da casa. */
 export function HousePage() {
@@ -81,6 +86,7 @@ export function HousePage() {
   const [picked, setPicked] = useState<HView | null>(null)
   const view: HView = picked && views.enabled.includes(picked) ? picked : (views.enabled[0] ?? 'summary')
   const viewData = useHouseViewData()
+  const listGroup = views.optionsOf('list').houseGroup === 'comodo' ? 'comodo' : 'periodo'
   const looseList = (
     <ul className="m-0 flex list-none flex-col gap-1.5 p-0" aria-label="Outras tarefas da casa">
       {loose.map((t) => (
@@ -125,15 +131,15 @@ export function HousePage() {
       ))}
     </ul>
   )
-  const todayItems = (only?: string | null) => (
+  const todayItems = (only?: string | null, freq?: RoutineFrequency) => (
     <>
       {items
-        .filter((it) => only === undefined || (it.task.roomId ?? null) === only)
+        .filter((it) => (only === undefined || (it.task.roomId ?? null) === only) && (!freq || it.task.frequency === freq))
         .map((it) => (
           <HouseCheckItem key={it.block.id} task={it.task} color={roomColor(house.rooms, it.task)} done={it.done} onToggle={(v) => house.toggle(it.block.id, today, it.logId, v)} onOpen={() => openTask(it.task)} meta={only === undefined ? roomLabel(house.rooms.find((r) => r.id === it.task.roomId)) : undefined} />
         ))}
       {late
-        .filter((l) => only === undefined || (l.task.roomId ?? null) === only)
+        .filter((l) => (only === undefined || (l.task.roomId ?? null) === only) && (!freq || l.task.frequency === freq))
         .map((l) => (
           <HouseCheckItem key={l.block.id} task={l.task} color={roomColor(house.rooms, l.task)} done={false} late onToggle={(v) => house.toggle(l.block.id, today, null, v)} onOpen={() => openTask(l.task)} meta={`atrasada · ${lateLabel(l)}`} />
         ))}
@@ -255,31 +261,63 @@ export function HousePage() {
               .map((g) => {
                 const roomItems = items.filter((i) => (i.task.roomId ?? null) === g.id).length + late.filter((l) => (l.task.roomId ?? null) === g.id).length
                 return (
-                  <section key={g.id ?? 'sem'} className="card flex min-w-0 flex-col gap-2" aria-label={g.label}>
-                    <h2 className="house-h2">
-                      {g.color && <i className="room-dot" style={{ background: g.color }} aria-hidden />}
-                      {g.label}
-                    </h2>
-                    <div className="house-bars-row">
-                      <span className="house-bar" role="img" aria-label={`Semana: ${g.c.done} de ${g.c.total}`}>
-                        <i style={{ width: `${g.c.total ? Math.round((g.c.done / g.c.total) * 100) : 0}%` }} />
-                      </span>
-                      <span className="text-xs text-muted">
+                  <section key={g.id ?? 'sem'} className="card room-block" aria-label={g.label} style={{ '--c': g.color ?? 'var(--v-muted)' } as React.CSSProperties}>
+                    <div className="room-block-head">
+                      <h2 className="m-0">{g.label}</h2>
+                      <span className="room-block-n ml-auto" aria-label={`Semana: ${g.c.done} de ${g.c.total}`}>
                         semana {g.c.done}/{g.c.total}
                       </span>
                     </div>
-                    {roomItems ? <div className="flex flex-col gap-1.5">{todayItems(g.id)}</div> : <p className="m-0 text-sm text-muted">Nada deste cômodo hoje.</p>}
+                    <div className="room-block-body">
+                      <span className="house-bar" role="img" aria-label={`Semana: ${g.c.done} de ${g.c.total}`}>
+                        <i style={{ width: `${g.c.total ? Math.round((g.c.done / g.c.total) * 100) : 0}%` }} />
+                      </span>
+                      {roomItems ? <div className="flex flex-col gap-1.5">{todayItems(g.id)}</div> : <p className="m-0 text-sm text-muted">Nada deste cômodo hoje.</p>}
+                    </div>
                   </section>
                 )
               })}
-            {house.tasks.length === 0 && (
-              <p className="m-0 text-sm text-muted">
-                Nada da casa ainda.{' '}
-                <Link to="/casa/catalogo" className="font-semibold text-brand">
-                  Comece pelo Catálogo de cômodos.
-                </Link>
-              </p>
-            )}
+            {house.tasks.length === 0 && <FirstStep />}
+          </div>
+        )}
+        {view === 'frequency' && (
+          <div className="house-cols">
+            {FREQ_COLS.map((c) => {
+              const todayN = items.filter((i) => i.task.frequency === c.freq).length + late.filter((l) => l.task.frequency === c.freq).length
+              const rest = c.freq === 'semanal' ? weekly.length : c.freq === 'mensal' ? monthly.length : 0
+              return (
+                <section key={c.freq} className="card room-block" aria-label={c.label} style={{ '--c': c.color } as React.CSSProperties}>
+                  <div className="room-block-head">
+                    <h2 className="m-0">{c.label}</h2>
+                    <span className="room-block-n ml-auto">
+                      {c.freq === 'diario' ? `hoje ${items.filter((i) => i.task.frequency === 'diario' && i.done).length}/${items.filter((i) => i.task.frequency === 'diario').length}` : c.freq === 'semanal' ? `semana ${weekCount.done}/${weekCount.total}` : `mês ${monthCount.done}/${monthCount.total}`}
+                    </span>
+                  </div>
+                  <div className="room-block-body">
+                    {todayN > 0 && (
+                      <>
+                        {c.freq !== 'diario' && <h3 className="group-label m-0">Hoje</h3>}
+                        <div className="flex flex-col gap-1.5">{todayItems(undefined, c.freq)}</div>
+                      </>
+                    )}
+                    {c.freq === 'semanal' && weekly.length > 0 && (
+                      <>
+                        <h3 className="group-label m-0">Na semana</h3>
+                        {weekList}
+                      </>
+                    )}
+                    {c.freq === 'mensal' && monthly.length > 0 && (
+                      <>
+                        <h3 className="group-label m-0">No mês</h3>
+                        {monthList}
+                      </>
+                    )}
+                    {todayN === 0 && rest === 0 && <p className="m-0 text-sm text-muted">{c.freq === 'diario' ? 'Nada de todo dia para hoje.' : 'Nada aqui na rotina.'}</p>}
+                  </div>
+                </section>
+              )
+            })}
+            {house.tasks.length === 0 && <FirstStep />}
           </div>
         )}
         {view === 'list' && listStyleOf(views.optionsOf('list')) === 'notion' && (
@@ -290,7 +328,51 @@ export function HousePage() {
         )}
         {view === 'list' && listStyleOf(views.optionsOf('list')) !== 'notion' && (
           <>
-          <ListStyleSwitch value="cor" onChange={(v) => views.setOptions('list', { listStyle: v })} />
+          <div className="flex flex-wrap items-center gap-2">
+            <ListStyleSwitch value="cor" onChange={(v) => views.setOptions('list', { listStyle: v })} />
+            <div className="filter-seg ml-auto">
+              <Segmented<'periodo' | 'comodo'> label="Agrupar a lista da casa" value={listGroup} onChange={(v) => views.setOptions('list', { houseGroup: v })} options={[{ value: 'periodo', label: 'Por período' }, { value: 'comodo', label: 'Por cômodo' }]} />
+            </div>
+          </div>
+          {listGroup === 'comodo' ? (
+            <section className="card flex min-w-0 flex-col gap-2" aria-label="Lista da casa por cômodo">
+              {[...house.rooms.map((r) => ({ id: r.id as string | null, label: roomLabel(r), color: r.color ?? null })), { id: null, label: 'Sem cômodo', color: null }].map((g) => {
+                const inRoom = (t: HouseTask) => (house.rooms.some((r) => r.id === t.roomId) ? (t.roomId ?? null) : null) === g.id
+                const nToday = items.filter((i) => inRoom(i.task)).length + late.filter((l) => inRoom(l.task)).length
+                const month = monthly.filter(({ t }) => inRoom(t))
+                if (!nToday && !month.length) return null
+                return (
+                  <div key={g.id ?? 'sem'} className="flex flex-col gap-1.5" role="group" aria-label={g.label}>
+                    <h3 className="group-label mb-0 mt-1 flex items-center gap-1.5">
+                      {g.color && <i className="room-dot" style={{ background: g.color }} aria-hidden />}
+                      {g.label}
+                    </h3>
+                    {nToday > 0 && <div className="flex flex-col gap-1.5">{todayItems(g.id)}</div>}
+                    {month.length > 0 && (
+                      <ul className="m-0 flex list-none flex-col gap-1 p-0" aria-label={`Este mês: ${g.label}`}>
+                        {month.map(({ t, d }) => (
+                          <li key={`${t.id}-${d}`} className="pend-row" style={{ '--p': roomColor(house.rooms, t) ?? 'var(--v-no-pillar)' } as React.CSSProperties}>
+                            <button type="button" className="pend-title flex-1" onClick={() => openTask(t)}>
+                              {t.title}
+                            </button>
+                            <span className="text-xs text-muted">{d ? `mês · dia ${d}` : 'mês · 1 vez'}</span>
+                            <PeekPencil tipo="casa" id={t.id} title={t.title} />
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                  </div>
+                )
+              })}
+              {!items.length && !late.length && !monthly.length && <p className="m-0 text-sm text-muted">Nada da casa para hoje.</p>}
+              {loose.length > 0 && (
+                <>
+                  <h3 className="group-label mb-0 mt-2">Outras tarefas da casa</h3>
+                  {looseList}
+                </>
+              )}
+            </section>
+          ) : (
           <section className="card flex min-w-0 flex-col gap-2" aria-label="Lista da casa">
             <h2 className="house-h2">Hoje</h2>
             {items.length || late.length ? <div className="flex flex-col gap-1.5">{todayItems()}</div> : <p className="m-0 text-sm text-muted">Nada da casa para hoje.</p>}
@@ -307,6 +389,7 @@ export function HousePage() {
               </>
             )}
           </section>
+          )}
           </>
         )}
         {!isOwn(view) && <ForeignView key={view} id={view} data={viewData} today={today} options={views.optionsOf(view)} setOptions={(p) => views.setOptions(view, p)} />}
@@ -411,5 +494,16 @@ function WishTable({ wishes, house, onOpen }: { wishes: WishlistItem[]; house: R
       countLabel={(n) => (n === 1 ? '1 item' : `${n} itens`)}
       defaults={{ group: 'room' }}
     />
+  )
+}
+
+function FirstStep() {
+  return (
+    <p className="m-0 text-sm text-muted">
+      Nada da casa ainda.{' '}
+      <Link to="/casa/catalogo" className="font-semibold text-brand">
+        Comece pelo Catálogo de cômodos.
+      </Link>
+    </p>
   )
 }

@@ -9,13 +9,14 @@ import { ItemDialog, type ItemTarget } from '@/features/calendar/ItemDialog'
 import { DragHandle, useDragReorder } from '@/features/common/Reorder'
 import { cn } from '@/lib/cn'
 
-export type TaskFilter = 'todas' | 'hoje' | 'semana' | 'mes' | 'atrasadas'
+export type TaskFilter = 'todas' | 'hoje' | 'semana' | 'mes' | 'atrasadas' | 'semprazo'
 export const TASK_FILTERS: { value: TaskFilter; label: string }[] = [
   { value: 'todas', label: 'Todas' },
   { value: 'hoje', label: 'Hoje' },
   { value: 'semana', label: 'Semana' },
   { value: 'mes', label: 'Mês' },
   { value: 'atrasadas', label: 'Atrasadas' },
+  { value: 'semprazo', label: 'Sem prazo' },
 ]
 
 /** Aplica o filtro de período ao prazo (semana = domingo a sábado; mês = mês do calendário). */
@@ -36,6 +37,8 @@ export function filterTasks(tasks: Task[], filter: TaskFilter, today: string) {
         return !!due && due.startsWith(month)
       case 'atrasadas':
         return effectiveStatus(t, today) === 'atrasado'
+      case 'semprazo':
+        return !due
     }
   })
 }
@@ -46,6 +49,7 @@ const EMPTY: Record<TaskFilter, string> = {
   semana: 'Nada com prazo nesta semana',
   mes: 'Nada com prazo neste mês',
   atrasadas: 'Nenhuma tarefa atrasada',
+  semprazo: 'Nenhuma tarefa sem prazo',
 }
 
 /** Bloco de tarefas de uma ou mais áreas (Pendências, Casa, Beleza…). */

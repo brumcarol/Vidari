@@ -89,7 +89,7 @@ test('Metas e projetos: meta que conta sozinha, meta manual, projeto com etapas 
 
   // a etapa é uma pendência de verdade
   await page.goto('/pendencias')
-  await page.getByRole('button', { name: 'Sem prazo' }).click()
+  await page.getByRole('button', { name: 'Sem prazo', exact: true }).click()
   await expect(page.getByText('Comprar passagem').first()).toBeVisible()
 
   // o hábito mostra para qual meta ele conta

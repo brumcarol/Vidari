@@ -1,3 +1,4 @@
+import { roomLabel } from '@/domain/house'
 import { useCallback, useMemo, useState } from 'react'
 import { Info } from 'lucide-react'
 import { useInsert, useUpdate } from '@/data/hooks'
@@ -507,6 +508,28 @@ function ItemsTable({ data, itemsOn, today, onToggle, onOpen, stored, onStore, l
       cell: (r) => (r.item.pillar ? PILLARS[r.item.pillar].name : '—'),
     },
   ]
+  // na Casa: agrupar, filtrar e classificar por cômodo
+  if (data.houseRooms?.length) {
+    const roomName = new Map<string, string>()
+    for (const b of data.routine) {
+      const rid = b.houseTaskId ? data.houseTasks?.find((t) => t.id === b.houseTaskId)?.roomId : null
+      const r = rid ? data.houseRooms.find((x) => x.id === rid) : null
+      if (r) roomName.set(b.id, roomLabel(r))
+    }
+    const roomOf = (r: Row) => (r.item.kind === 'routine' ? roomName.get(r.item.id) : undefined) ?? 'Sem cômodo'
+    const order = (name: string) => {
+      const i = data.houseRooms!.findIndex((x) => roomLabel(x) === name)
+      return i < 0 ? 999 : i
+    }
+    columns.push({
+      key: 'room',
+      label: 'Cômodo',
+      sort: (r) => String(order(roomOf(r))).padStart(3, '0'),
+      group: (r) => ({ key: roomOf(r), label: roomOf(r), order: order(roomOf(r)) }),
+      filter: (r) => ({ key: roomOf(r), label: roomOf(r) }),
+      cell: (r) => roomOf(r),
+    })
+  }
   return (
     <NotionTable
       layout={layout}

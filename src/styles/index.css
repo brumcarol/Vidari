@@ -2522,10 +2522,10 @@ body.is-dragging, body.is-dragging * { cursor: grabbing !important; user-select:
 [data-items='forte'] { --ii: 100%; }
 [data-items] :is(.item-row, .week-item, .pend-row, .h-row, .agenda-item, .month-item, .goal-item, .hd-card, .hm-card)::before { display: none; }
 [data-items] :is(.item-row, .week-item, .pend-row, .h-row, .agenda-item, .month-item, .goal-item, .hd-card, .hm-card) {
-  --ib: color-mix(in srgb, var(--p, var(--v-items-neutral)) var(--ii), var(--v-items-base));
+  --ib0: color-mix(in srgb, var(--p, var(--v-items-neutral)) var(--ii), var(--v-items-base)); --ib: var(--ib0);
   background: var(--ib) !important; box-shadow: none;
 }
-[data-items] :is(.item-row, .week-item, .pend-row, .h-row, .agenda-item, .month-item, .goal-item, .hd-card, .hm-card)[style*='no-pillar'] { --ib: color-mix(in srgb, var(--v-items-neutral) var(--ii), var(--v-items-base)); }
+[data-items] :is(.item-row, .week-item, .pend-row, .h-row, .agenda-item, .month-item, .goal-item, .hd-card, .hm-card)[style*='no-pillar'] { --ib0: color-mix(in srgb, var(--v-items-neutral) var(--ii), var(--v-items-base)); }
 [data-items] .item-row { padding-left: .7rem; padding-right: .6rem; border-top: 0; margin-top: .375rem; border-radius: 10px; }
 [data-items] .item-row:first-of-type { margin-top: 0; }
 [data-items] .house-item.is-late { --p: #a3122e !important; }
@@ -3651,7 +3651,8 @@ button.sub-hub-link { width: 100%; border: 0; background: none; font: inherit; t
 .hub-blk-h { position: sticky; top: 0; z-index: 2; display: flex; align-items: center; gap: .5rem; margin: 0 0 .15rem; padding: calc(1rem * var(--v-density)) 0 .35rem; background: inherit; font: 600 calc(1.15rem * var(--dz, 1))/1.2 var(--font-display); }
 .hub-blk-h > span { flex: 1; min-width: 0; }
 .hub-blk-h :is(a, button) { font: 600 .75rem var(--font-body); }
-.hub-blk-body { display: flex; flex-direction: column; gap: .55rem; min-height: 0; }
+.hub-blk-body { display: flex; flex-direction: column; gap: .55rem; flex: none; }
+/* 09/12: o corpo não encolhe (senão a faixa do fim, que vem depois dele, aparecia no meio ao rolar) */
 .hub-blk.has-color { background: color-mix(in srgb, var(--bc) 9%, var(--v-surface)); border-color: color-mix(in srgb, var(--bc) 30%, var(--v-card-border, var(--v-line))); }
 .hub-blk.has-color .hub-blk-h { color: color-mix(in srgb, var(--bc) 75%, var(--v-ink)); }
 .hub-panel-bar { margin-bottom: -.25rem; }
@@ -3738,14 +3739,12 @@ span.panel-row-main { cursor: default; }
 .kinds-row > summary { display: flex; align-items: center; gap: .5rem; cursor: pointer; font-size: .875rem; font-weight: 600; }
 .kinds-row > summary i { width: .8rem; height: .8rem; border-radius: 50%; }
 
-/* ---------- Letra legível nas atividades (pedido de 08/12, noite, item 7) ----------
-   Na letra Branca, quando a cor de fundo é clara demais para ler, a letra fica escura sozinha
-   (oklch relativo: luminosidade da cor acima de .66 → letra quase preta). O visual continua o mesmo nas cores escuras. */
+/* ---------- Letra branca legível nas atividades (09/12; substitui a letra escura automática de 08/12) ----------
+   A letra continua branca; quando a cor de fundo é clara demais, a cor escurece um pouco (luminosidade no máximo .6),
+   mantendo o tom. As cores escuras ficam iguais. */
 @supports (color: oklch(from red l c h)) {
   [data-itemtext='branca']:not([data-items='clarinho']) :is(.item-row, .week-item, .pend-row, .h-row, .agenda-item, .month-item, .goal-item, .hd-card, .hm-card) {
-    --it: oklch(from var(--ib) clamp(0.2, (0.66 - l) * 1000, 1) 0.02 300);
-    --v-ink: var(--it); --v-strong: var(--it); --v-brand: var(--it); color: var(--it);
-    --v-muted: color-mix(in oklab, var(--it) 82%, transparent);
+    --ib: oklch(from var(--ib0) min(l, .6) c h);
   }
 }
 .rt-item .week-item-title, .week-item.house-item .week-item-title { font-size: .875rem; }

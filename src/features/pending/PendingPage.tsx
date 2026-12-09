@@ -56,8 +56,8 @@ const OWN: Partial<Record<PView, (p: PendingViewProps) => React.JSX.Element>> = 
   focus: FocusView,
   bullet: BulletView,
 }
-/** A lista abre no dia; as outras visualizações mostram tudo. */
-const scopeFor = (v: PView): PendingScope => (v === 'list' ? 'hoje' : 'todas')
+/** Todas as visualizações abrem em “Todas” (pedido dela, 09/12). */
+const scopeFor = (): PendingScope => 'todas'
 const AREAS = DESTINATIONS.map((d) => d.value)
 const DAY_START = 7 * 60
 const DAY_END = 23 * 60
@@ -76,7 +76,7 @@ export function PendingPage() {
   const [picked, setPicked] = useState<PView | null>(null)
   const view: PView = picked && views.enabled.includes(picked) ? picked : (views.enabled[0] ?? 'list')
   const [scope, setScope] = useState<PendingScope | null>(null)
-  const activeScope = scope ?? scopeFor(view)
+  const activeScope = scope ?? scopeFor()
   const [areas, setAreas] = useState<TaskArea[]>([])
   const [pillar, setPillar] = useState('')
   const [find, setFind] = useState('')

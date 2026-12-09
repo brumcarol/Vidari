@@ -498,3 +498,12 @@ Escolhas dela em 06/12 nas prévias da Parte 1.
 - Metas usa a preferência `ordem:metas` (metas e projetos juntos, pelo id). Nos Cards, enquanto ela não arrasta, vale o prazo; depois, a ordem dela. A Linha do tempo não tem ⋮⋮ (é pelo prazo de propósito).
 - Cômodos e tarefas da casa já tinham o campo `position` (que já manda na ordem do app todo), então o ⋮⋮ grava direto nele em vez de uma preferência. O arrastar dos cômodos só aparece com “Todos”.
 - O arrastar passou a olhar só as linhas da própria lista (`Reorder.tsx`), porque o bloco do cômodo tem a lista de tarefas dentro.
+
+## D108 — Ajustes de 09/12
+- Letra das atividades: volta a ser sempre branca na opção Branca. O fundo passa por `--ib0` (a mistura de antes) e, com letra branca, `--ib = oklch(from var(--ib0) min(l, .6) c h)`: só as cores com luminosidade acima de 0,6 escurecem, sem mudar o tom. Substitui a letra escura automática da D106.
+- Pendências: o escopo inicial é sempre `todas` (antes a Lista abria em `hoje`). O bloco da página principal ganhou `semprazo` (`!dueDate`, igual ao “Quando der” das Pendências).
+- Casa: a visão `frequency` (mesmo id e nome do Catálogo) entra nas padrões; quem já tinha escolhido as visões liga no olho. `rooms` e `frequency` usam o `.room-block` do Catálogo. A Lista colorida guarda o agrupamento em `views.options.list.houseGroup` (`periodo` | `comodo`); a Lista/Tabela Notion das visões gerais ganha a coluna Cômodo quando os dados têm `houseRooms`.
+- Painéis: `.hub-blk-body` com `flex: none`. Ele encolhia (min-height 0), o conteúdo vazava e a faixa do fim (`::after` sticky, que vem depois do corpo) aparecia no meio ao rolar.
+- `OwnGrid` aceita `tail` (um último item fixo, fora do arrastar); o “+ livro” das Capas usa isso.
+- Avaliações: a lista esconde as avaliações cujo alvo não está na coleção carregada (o alvo na Lixeira some da lista; nada é apagado, então volta se a coisa for restaurada). Na Avaliações geral (`withSummary`), Escritas e Para escrever não mostram o `PillGroup` das abas.
+

@@ -69,7 +69,7 @@ export function useOrderDrag(keys: string[], off?: boolean) {
  * Uma grade (ou lista) própria de uma página com o ⋮⋮ em cada item: cartões ganham o ⋮⋮ no canto,
  * listas (`inline`) ganham o ⋮⋮ no começo da linha.
  */
-export function OwnGrid<T extends { id: string }>({ items, name, children, className, label, itemClass, inline }: { items: T[]; name: (x: T) => string; children: (x: T) => ReactNode; className: string; label: string; itemClass?: string; inline?: boolean }) {
+export function OwnGrid<T extends { id: string }>({ items, name, children, className, label, itemClass, inline, tail }: { items: T[]; name: (x: T) => string; children: (x: T) => ReactNode; className: string; label: string; itemClass?: string; inline?: boolean; /** um último item fixo (ex.: “+ livro”), fora do arrastar */ tail?: ReactNode }) {
   const d = useOrderDrag(items.map((x) => x.id))
   return (
     <ul className={className} aria-label={label} {...(d ? (inline ? d.listProps : d.gridProps) : {})}>
@@ -79,6 +79,7 @@ export function OwnGrid<T extends { id: string }>({ items, name, children, class
           {children(x)}
         </li>
       ))}
+      {tail && <li>{tail}</li>}
     </ul>
   )
 }

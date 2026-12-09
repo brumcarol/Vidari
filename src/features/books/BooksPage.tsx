@@ -145,12 +145,19 @@ export function BooksPage() {  const order = useMyOrder('livros')
           </div>
         ) : view === 'covers' ? (
           <>
-            <OwnGrid className="book-covers" label="Capas" items={shown} name={(b) => b.title}>
+            <OwnGrid
+              className="book-covers"
+              label="Capas"
+              items={shown}
+              name={(b) => b.title}
+              tail={
+                <button type="button" className="book-add" onClick={() => setCreating(true)}>
+                  <Plus aria-hidden /> livro
+                </button>
+              }
+            >
               {(b) => <CoverItem b={b} onOpen={openBook} />}
             </OwnGrid>
-            <button type="button" className="book-add self-start" onClick={() => setCreating(true)}>
-              <Plus aria-hidden /> livro
-            </button>
           </>
         ) : view === 'list' && listStyleOf(views.optionsOf('list')) === 'notion' ? (
           <>

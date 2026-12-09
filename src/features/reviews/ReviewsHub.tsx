@@ -87,14 +87,26 @@ export function placeTarget(p: Place, updatePlace: (id: string, rating: number |
  */
 export function ReviewsHub({ scope, emptyPending, withSummary = false }: { scope: HubKind[]; emptyPending: string; withSummary?: boolean }) {
   const today = todayISO()
-  const titles = useCollection('titles').data ?? EMPTY
-  const franchises = useCollection('franchises').data ?? EMPTY
-  const books = useCollection('books').data ?? EMPTY
-  const places = useCollection('places').data ?? EMPTY
+  const tq = useCollection('titles')
+  const fq = useCollection('franchises')
+  const bq = useCollection('books')
+  const plq = useCollection('places')
+  const titles = tq.data ?? EMPTY
+  const franchises = fq.data ?? EMPTY
+  const books = bq.data ?? EMPTY
+  const places = plq.data ?? EMPTY
   const genres = useCollection('genres').data ?? EMPTY
   const rq = useCollection('reviews')
   const updatePlace = useUpdate('places')
-  const all = (rq.data ?? EMPTY).filter((r) => scope.includes(KIND_OF[r.targetType]))
+  // a avaliação de uma coisa excluída some junto com ela (volta se a coisa sair da Lixeira) — pedido de 09/12
+  const exists = (r: Review) => {
+    const has = <T extends { id: string }>(list: T[] | undefined) => !list || list.some((x) => x.id === r.targetId)
+    if (r.targetType === 'livro') return has(bq.data)
+    if (r.targetType === 'lugar') return has(plq.data)
+    if (r.targetType === 'franquia') return has(fq.data)
+    return has(tq.data)
+  }
+  const all = (rq.data ?? EMPTY).filter((r) => scope.includes(KIND_OF[r.targetType]) && exists(r))
   const navigate = useNavigate()
   const rs = useSearch({ strict: false }) as ReviewSearch
   // só a Avaliações geral tem resumo e subpáginas; nas outras, Escritas e Para escrever são abas dentro da página (07/12)
@@ -340,7 +352,8 @@ export function ReviewsHub({ scope, emptyPending, withSummary = false }: { scope
           </div>
         </>
       )}
-      {tab !== 'resumo' && (
+      {/* na Avaliações geral, Escritas e Para escrever são páginas inteiras (com o menu): sem as abas (09/12) */}
+      {tab !== 'resumo' && !withSummary && (
         <PillGroup active={tab} className="view-tabs music-tabs self-start" role="tablist" aria-label="Partes das Avaliações">
           {REVIEW_SUBPAGES.map((t) => (
             <button key={t.aba} type="button" role="tab" aria-selected={tab === t.aba} className="view-tab" onClick={() => setTab(t.aba)}>
