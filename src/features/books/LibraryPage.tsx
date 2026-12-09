@@ -99,7 +99,7 @@ export function LibraryPage() {
                 <div className="panel-posters" role="list" aria-label="Últimos lidos">
                   {last.map((b) => (
                     <button key={b.id} type="button" role="listitem" onClick={() => open(b)} aria-label={`Abrir ${b.title}`}>
-                      <Poster src={b.cover} title={b.title} />
+                      <Poster src={b.cover} title={b.title} className="poster-sm" />
                       <small>{b.title}</small>
                       <small className="text-muted">{[b.rating ? `${fmtRating(b.rating)}★` : null, b.finishedOn ? dateShort(b.finishedOn) : null].filter(Boolean).join(' · ')}</small>
                     </button>
@@ -260,9 +260,11 @@ function ShelfBit({ books, onOpen }: { books: Book[]; onOpen: (b: Book) => void 
     <div className="panel-spines" role="list" aria-label="Lombadas dos últimos lidos">
       {books.map((b) => {
         const d = bookDims(b)
+        const w = Math.max(9, Math.round(d.t * 7))
+        const h = Math.round(d.h * 4.6)
         return (
-          <button key={b.id} type="button" role="listitem" onClick={() => onOpen(b)} aria-label={`Abrir ${b.title}`} title={b.title}>
-            <SpineFace book={b} w={Math.max(9, Math.round(d.t * 7))} h={Math.round(d.h * 4.6)} />
+          <button key={b.id} type="button" role="listitem" onClick={() => onOpen(b)} aria-label={`Abrir ${b.title}`} title={b.title} style={{ width: w, height: h }}>
+            <SpineFace book={b} w={w} h={h} />
           </button>
         )
       })}

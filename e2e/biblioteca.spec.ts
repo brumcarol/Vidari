@@ -215,9 +215,10 @@ test('Estante: lidos na estante, arrumar em pilha, enfeite e abrir o livro', asy
   await expect(shelf.getByRole('button', { name: 'Primeiro lido', exact: true })).toHaveCount(0)
   await filters.getByRole('button', { name: 'Lidos (2)' }).click()
   await expect(page.getByRole('button', { name: 'Ainda vou ler', exact: true })).toHaveCount(0)
-  await expect(page.getByText('2 livros lidos, na ordem em que você leu')).toBeVisible()
+  await expect(shelf.getByRole('button', { name: 'Segundo lido', exact: true })).toBeVisible()
 
-  // arrumar: os dois deitados, o segundo em cima do primeiro
+  // arrumar: os dois deitados, o segundo em cima do primeiro (pela ferramenta da estante)
+  await page.getByRole('button', { name: 'Ferramentas da estante' }).click()
   await page.getByRole('button', { name: 'Arrumar a estante' }).click()
   const arrange = page.getByRole('region', { name: 'Arrumar a estante' })
   await arrange.getByRole('group', { name: 'Posição de Primeiro lido' }).getByRole('button', { name: 'Deitado' }).click()
@@ -227,6 +228,7 @@ test('Estante: lidos na estante, arrumar em pilha, enfeite e abrir o livro', asy
   await arrange.getByRole('button', { name: 'Pronto' }).click()
 
   // enfeite
+  await page.getByRole('button', { name: 'Ferramentas da estante' }).click()
   await page.getByRole('button', { name: 'Enfeite', exact: true }).click()
   const d = page.getByRole('dialog')
   await d.getByRole('button', { name: 'Vela' }).click()
@@ -238,7 +240,9 @@ test('Estante: lidos na estante, arrumar em pilha, enfeite e abrir o livro', asy
   await expect(shelf.getByRole('button', { name: 'Enfeite: Vela' })).toHaveCount(0)
 
   // madeira e abrir o livro
+  await page.getByRole('button', { name: 'Ferramentas da estante' }).click()
   await page.getByLabel('Madeira').selectOption('escura')
+  await page.keyboard.press('Escape')
   await expect(page.locator('.shelf-case.wood-escura')).toBeVisible()
   await shelf.getByRole('button', { name: 'Primeiro lido', exact: true }).click()
   await expect(page.getByRole('heading', { level: 1, name: 'Primeiro lido' })).toBeVisible()

@@ -610,3 +610,10 @@ Prévia aprovada: https://claude.ai/artifact/FLi8d3GpZMbyJSWVyPgbme
 - No Editar do livro: o campo Saga (escolhe uma que já existe ou cria uma nova pelo nome) com o Número na saga, e Links (nome e endereço).
 - Página da saga (versão 1 da prévia): o nome, as informações, o progresso da saga (livros e páginas) e a sinopse, com o livro escolhido grande de capa dura; a avaliação da saga em pequeno; os livros da saga de capa dura (tocar troca o livro); do lado, o livro escolhido com as páginas lidas, a avaliação pequena, as informações em quadradinhos, a sinopse e os links. Abre pelo botão “Ver a saga” na página do livro. “Editar a saga” muda o nome (e nos livros), a autora, a sinopse e os links. A avaliação da saga usa as perguntas de livro e aparece nas Avaliações.
 
+### Correções e revisão do site (09/12)
+- Página do livro: o quadro “Estou na página” saiu de baixo do livro e foi para o começo da coluna “Sobre o livro”, sem nada por cima.
+- Pôster completo (Filmes e Séries) e Capas, Galeria, Pôsteres, Moodboard, Cartões e Feed das outras páginas: sem o bloco branco grande atrás.
+- Estrela de favorito: mais fina e centralizada no círculo.
+- Estante: as abas de visualização, a busca e os botões ficam na mesma linha e no mesmo padrão das outras páginas. Madeira, Arrumar a estante e Enfeite viraram um botão só, a ferramentinha 🔧: ao tocar, abre para escolher a madeira, arrumar a estante ou pôr um enfeite.
+- Revisão do site inteiro (todas as páginas, no computador, tablet e celular): o bloco Estante da página principal da Biblioteca aparecia como um retângulo quebrado e agora mostra as lombadas; no bloco Últimos lidos, o nome não aparece mais quebrado por cima da capinha. No resto não apareceu erro, nem tela que passa da largura.
+

@@ -332,7 +332,7 @@ export function ForeignView({
   const TaskView = TASK_LISTS[id]
   const itemView = (ITEM_VIEW_IDS as readonly string[]).includes(id) && !(id === 'posters' && !items && hasTasks)
   // Galeria, Pôsteres, Capas e Moodboard sem a moldura branca (como em Filmes)
-  if (itemView || (items && ON_ITEMS.includes(id))) body = ['gallery', 'posters', 'covers', 'moodboard'].includes(id) ? itemBody() : <Card>{itemBody()}</Card>
+  if (itemView || (items && ON_ITEMS.includes(id))) body = ['gallery', 'posters', 'covers', 'moodboard', 'posterfull', 'covercards', 'feed'].includes(id) ? itemBody() : <Card>{itemBody()}</Card>
   // Calendário (o antigo Mensal junto): numa página só de tarefas, as tarefas pelo prazo; nas outras, o mês com tudo
   else if ((id === 'calendar' || id === 'month') && taskOnly)
     body = (

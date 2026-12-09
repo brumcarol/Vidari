@@ -1420,6 +1420,8 @@ button.review-row:hover { background: color-mix(in srgb, var(--v-brand) 7%, var(
 @media (max-width: 640px) { .shelf-chip { padding: .35rem .75rem; font-size: .8125rem; } }
 .shelf-case.wood-branca .shelf-chip { background: #0000000f; color: #4a3a2c; }
 .shelf-case.wood-branca .shelf-chip[aria-pressed='true'] { background: #a0683f; color: #fff; }
+.shelf-tools { display: flex; flex-direction: column; gap: .6rem; width: 16rem; }
+.shelf-tools .btn { justify-content: flex-start; }
 .shelf-empty { margin: 0; padding: 2rem 1rem 2.4rem; text-align: center; color: #e9d6c1; font-size: .9rem; }
 .shelf-board svg { position: absolute; inset: 0; width: 100%; height: 100%; mix-blend-mode: multiply; opacity: .35; }
 .shelf-case.wood-branca .shelf-board svg { opacity: .08; }
@@ -3237,7 +3239,9 @@ button.inspo-capsule { border: 0; cursor: pointer; font-family: var(--font-body)
 /* as partes das Avaliações (Escritas / Para escrever): os mesmos cartões das subpáginas */
 
 /* Favorito: só a estrela com um círculo fino em volta */
-.fav-star { background: transparent; box-shadow: none; border: 1.5px solid currentColor; }
+.fav-star { background: transparent; box-shadow: none; border: 1.25px solid currentColor; }
+/* a estrela centrada de verdade no círculo (o desenho dela pesa para baixo), um pouco maior e com o traço mais fino */
+.fav-star svg { width: 1.05rem; height: 1.05rem; stroke-width: 1.75; transform: translateY(-.5px); }
 .has-star > .card-star, .wish-card-star { background: color-mix(in srgb, var(--v-surface) 82%, transparent); }
 
 /* Etapas com caixinha no topo da paginazinha e da página grande */
@@ -3724,7 +3728,7 @@ span.panel-row-main { cursor: default; }
 .panel-quotes blockquote { margin: 0; font: italic 400 .92rem/1.45 var(--font-display); }
 .panel-quotes button { padding: 0; border: 0; background: none; text-align: left; cursor: pointer; }
 .panel-spines { display: flex; align-items: flex-end; gap: 2px; min-height: 7.5rem; padding: .4rem .5rem 0; overflow-x: auto; border-bottom: 6px solid color-mix(in srgb, #8a5a3c 70%, var(--v-surface)); border-radius: 4px; scrollbar-width: thin; }
-.panel-spines > button { flex: none; padding: 0; border: 0; background: none; cursor: pointer; transition: transform .15s; }
+.panel-spines > button { position: relative; flex: none; padding: 0; border: 0; background: none; cursor: pointer; transition: transform .15s; }
 .panel-spines > button:hover { transform: translateY(-4px); }
 .listen-tiles.is-one { grid-template-columns: minmax(0, 1fr); }
 .panel-thumb { flex: none; width: 2.4rem; height: 2.4rem; border-radius: 10px; overflow: hidden; display: grid; place-items: center; background: color-mix(in srgb, var(--bc, var(--v-brand)) 12%, var(--v-surface)); color: var(--v-brand); }
@@ -3957,7 +3961,7 @@ span.panel-row-main { cursor: default; }
 @media (prefers-reduced-motion: reduce) { .hb-open .hc { transition: none; } }
 
 /* ---------- Página do livro (aprovada em 09/12) ---------- */
-.bk-hero { position: relative; border-radius: 24px; padding: 1rem clamp(1rem, 3vw, 1.75rem) 1.6rem; color: #fff; background: linear-gradient(120deg, color-mix(in oklab, var(--bc) 38%, #1a1020), color-mix(in oklab, var(--bc) 70%, #1a1020) 55%, color-mix(in oklab, var(--bc) 82%, #2a1a14)); box-shadow: 0 24px 40px -28px color-mix(in srgb, var(--bc) 70%, #000); }
+.bk-hero { position: relative; border-radius: 24px; padding: 1rem clamp(1rem, 3vw, 1.75rem) 1.6rem; color: #fff; background: linear-gradient(120deg, color-mix(in oklab, var(--bc) 34%, #1a1020), color-mix(in oklab, var(--bc) 56%, #1a1020) 55%, color-mix(in oklab, var(--bc) 66%, #24160f)); box-shadow: 0 24px 40px -28px color-mix(in srgb, var(--bc) 70%, #000); }
 .bk-back.bk-back { background: #ffffff26; color: #fff; }
 .bk-back.bk-back:hover { background: #ffffff3d; }
 .bk-hero-in { display: grid; grid-template-columns: 13.5rem minmax(0, 1fr); gap: clamp(1rem, 3vw, 2rem); align-items: start; }
@@ -3979,7 +3983,8 @@ span.panel-row-main { cursor: default; }
 .bk-fav { color: #fff; }
 .bk-body { display: grid; grid-template-columns: 13.5rem minmax(0, 1fr); gap: clamp(1rem, 3vw, 2rem); padding: 0 clamp(1rem, 3vw, 1.75rem); }
 .bk-left { display: flex; flex-direction: column; gap: .7rem; padding-top: 6.5rem; min-width: 0; }
-.bk-right { display: flex; flex-direction: column; gap: .7rem; min-width: 0; }
+.bk-right { display: flex; flex-direction: column; gap: .7rem; min-width: 0; padding-top: 1rem; }
+.bk-progress { margin-bottom: .3rem; }
 .bk-h { margin: .3rem 0 0; font-family: var(--font-display); font-size: 1.45rem; font-weight: 600; }
 .bk-info { display: grid; grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr)); gap: .55rem; margin: 0; }
 .bk-info div { padding: .55rem .75rem; border-radius: 12px; background: var(--v-surface-2); }

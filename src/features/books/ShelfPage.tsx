@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import * as Popover from '@radix-ui/react-popover'
 import { Plus, Wrench } from 'lucide-react'
 import { useNavigate } from '@tanstack/react-router'
 import { pageByKey } from '@/config/navigation'
@@ -82,45 +83,20 @@ export function ShelfPage() {
   return (
     <>
       <PageHeader page={page} />
-      <div className="mx-auto flex max-w-[1240px] flex-col gap-4 px-4 pb-48 pt-6 tablet:px-8 tablet:pb-36">
+      <div className="mx-auto flex max-w-[1240px] flex-col gap-5 px-4 pb-48 pt-6 tablet:px-8 tablet:pb-36">
         <div className="page-toolbar">
           <ViewTabs label="Visualização da estante" options={OPTIONS} enabled={views.enabled} value={view} onChange={setPicked} />
-          <div className="ml-auto">
+          <div className="ml-auto flex flex-wrap items-center gap-2">
+            <SearchBox label="Buscar na Estante" value={find} onChange={setFind} />
             <ViewsMenu pageLabel="Estante" options={OPTIONS} enabled={views.enabled} onToggle={views.toggle} />
+            <DrawButton kind="livro" />
+            {view === 'board' && <ShelfTools wood={wood} onWood={setWood} onArrange={() => setArranging((v) => !v)} onOrnament={() => setOrn('novo')} />}
           </div>
-          <DrawButton kind="livro" />
-        </div>
-        <div className="filter-bar">
-          <SearchBox label="Buscar na Estante" value={find} onChange={setFind} />
         </div>
         {view !== 'board' ? (
           <ForeignView key={view} id={view} data={NO_DATES} today={todayISO()} options={views.optionsOf(view)} setOptions={(p) => views.setOptions(view, p)} items={books.map((b) => bookItem(b, genres, () => open(b), () => editItem('livro', b.id)))} />
         ) : (
         <>
-        <div className="page-toolbar">
-          <span className="text-sm text-muted">
-            {shelfCaption(filter, books.length)}
-          </span>
-          <div className="ml-auto flex flex-wrap items-center gap-2">
-            <label className="inline-flex items-center gap-1.5 text-xs font-semibold text-muted">
-              Madeira
-              <select className="select-sm" value={wood} onChange={(e) => setWood(e.target.value as Wood)}>
-                {(Object.keys(WOODS) as Wood[]).map((w) => (
-                  <option key={w} value={w}>
-                    {WOODS[w]}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <Button size="sm" variant="secondary" onClick={() => setArranging((v) => !v)} aria-expanded={arranging}>
-              <Wrench /> Arrumar a estante
-            </Button>
-            <Button size="sm" onClick={() => setOrn('novo')}>
-              <Plus /> Enfeite
-            </Button>
-          </div>
-        </div>
-
         {arranging && <Arrange books={books} onClose={() => setArranging(false)} />}
 
         <div className={cn('shelf-case', `wood-${wood}`)} aria-label="Estante">
@@ -192,13 +168,41 @@ export function ShelfPage() {
   )
 }
 
-/** A frase em cima da estante: quantos livros e em que ordem. */
-function shelfCaption(filter: ShelfFilter, n: number) {
-  if (!n) return filter === 'lido' ? 'Os livros que você marcar como Lido aparecem aqui sozinhos.' : ''
-  const livros = `${n} ${n === 1 ? 'livro' : 'livros'}`
-  if (filter === 'lido') return `${n} ${n === 1 ? 'livro lido' : 'livros lidos'}, na ordem em que você leu`
-  if (filter === 'todos') return `${livros}: primeiro os lidos, na ordem em que você leu, depois os que está lendo e os que quer ler`
-  return livros
+/** A ferramenta da estante (um botão só, como o olho das visualizações): a madeira, arrumar e pôr um enfeite. */
+function ShelfTools({ wood, onWood, onArrange, onOrnament }: { wood: Wood; onWood: (w: Wood) => void; onArrange: () => void; onOrnament: () => void }) {
+  const [open, setOpen] = useState(false)
+  const run = (f: () => void) => () => (setOpen(false), f())
+  return (
+    <Popover.Root open={open} onOpenChange={setOpen}>
+      <Popover.Trigger asChild>
+        <button type="button" className="views-eye" aria-label="Ferramentas da estante" title="Madeira, arrumar e enfeites">
+          <Wrench aria-hidden />
+        </button>
+      </Popover.Trigger>
+      <Popover.Portal>
+        <Popover.Content className="popover shelf-tools" align="end" sideOffset={6} collisionPadding={12}>
+          <p className="m-0 font-display text-xl font-semibold">A estante</p>
+          <label className="field">
+            <span className="field-label">Madeira</span>
+            <select className="select-sm" value={wood} onChange={(e) => onWood(e.target.value as Wood)}>
+              {(Object.keys(WOODS) as Wood[]).map((w) => (
+                <option key={w} value={w}>
+                  {WOODS[w]}
+                </option>
+              ))}
+            </select>
+          </label>
+          <Button size="sm" variant="secondary" onClick={run(onArrange)}>
+            <Wrench /> Arrumar a estante
+          </Button>
+          <Button size="sm" onClick={run(onOrnament)}>
+            <Plus /> Enfeite
+          </Button>
+          <p className="m-0 text-xs text-muted">Arrumar: em pé, inclinado ou deitado. Enfeite: vaso, vela, cristais, planta ou uma foto sua.</p>
+        </Popover.Content>
+      </Popover.Portal>
+    </Popover.Root>
+  )
 }
 
 /** A posição de cada livro na estante: em pé, inclinado ou deitado (e em cima de quem). */

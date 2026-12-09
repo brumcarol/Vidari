@@ -137,7 +137,7 @@ export function BookPage({ book, onBack, onSaga }: { book: Book; onBack: () => v
   ].filter((r) => r.v)
 
   return (
-    <ItemPage color={bc} label={`Livro: ${book.title}`}>
+    <ItemPage color={`color-mix(in oklab, ${bc} 72%, #1a1020)`} label={`Livro: ${book.title}`}>
       <header className="bk-hero" style={{ '--bc': bc } as React.CSSProperties}>
         <button type="button" className="item-back bk-back" onClick={onBack}>
           <ArrowLeft aria-hidden /> Livros
@@ -178,18 +178,17 @@ export function BookPage({ book, onBack, onSaga }: { book: Book; onBack: () => v
         </div>
       </header>
 
-      {book.status !== 'lido' && (
-        <div className="item-panel">
-          <Progress book={book} pct={pct} onPage={onPage} />
-        </div>
-      )}
-
       <div className="bk-body">
         <div className="bk-left">
           <ReviewMini review={review} onAll={showAll} onWrite={write} notYet={!review && notYet} />
           {reading.length > 0 && <p className="bk-reading">{reading.join(' · ')}</p>}
         </div>
         <section className="bk-right" aria-label="Sobre o livro">
+          {book.status !== 'lido' && (
+            <div className="item-panel bk-progress">
+              <Progress book={book} pct={pct} onPage={onPage} />
+            </div>
+          )}
           <h2 className="bk-h">Sobre o livro</h2>
           {info.length ? (
             <dl className="bk-info">
