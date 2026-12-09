@@ -13,6 +13,7 @@ import { MusicDock } from '@/features/music/MusicDock'
 import { PeekDialog } from '@/features/item/PeekDialog'
 import { QuickCapture } from '@/features/inbox/QuickCapture'
 import { PageFabs } from '@/features/dashboard/PageFabs'
+import { CapsuleColors } from '@/features/common/Capsule'
 import { SpeedCheckBadge } from '@/features/settings/SpeedCheck'
 import { AppearanceTourBar } from '@/features/settings/AppearanceTourBar'
 import { TaskOptionsApplier } from '@/features/options/taskOptions'
@@ -38,6 +39,7 @@ export function AppShell() {
   const onToggle = isDesktop ? toggleSidebar : () => setTabletExpanded((v) => !v)
 
   return (
+    <CapsuleColors>
     <div className="flex min-h-svh bg-bg text-ink" data-menu={isTablet && !collapsed ? 'aberto' : undefined}>
       <ThemeApplier pageKey={pageKey} />
       <TaskOptionsApplier />
@@ -73,5 +75,6 @@ export function AppShell() {
       <Toaster />
       <SpeedCheckBadge />
     </div>
+    </CapsuleColors>
   )
 }

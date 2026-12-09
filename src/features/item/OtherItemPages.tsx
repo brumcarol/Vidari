@@ -1,3 +1,4 @@
+import { Capsule } from '../common/Capsule'
 import { PlaceStatusChip, WishStatusChip } from '../catalog/StatusChips'
 import { useState } from 'react'
 import { useNavigate } from '@tanstack/react-router'
@@ -338,8 +339,8 @@ export function PlacePage({ id, tab: initialTab }: { id: string; tab?: string })
           caps: (
             <>
               <PlaceStatusChip place={p} className="ph-cap is-main" />
-              {p.kind && <span className="ph-cap">{p.kind}</span>}
-              {p.city && <span className="ph-cap">{p.city}</span>}
+              {p.kind && <Capsule text={p.kind} className="ph-cap" />}
+              {p.city && <Capsule text={p.city} className="ph-cap" />}
             </>
           ),
           facts: [

@@ -55,7 +55,7 @@ test('Casa, Catálogo e Rotina da casa: visualizações novas e as do app', asyn
   const table = page.getByRole('table', { name: 'Tarefas do catálogo' })
   await expect(table.getByRole('button', { name: 'Lavar a louça (exemplo)', exact: true })).toBeVisible()
   await openView(page, 'Cards')
-  await expect(page.locator('.catalog-cards').getByRole('button', { name: 'Limpar o fogão (exemplo)', exact: true })).toBeVisible()
+  await expect(page.locator('.bcard-grid').getByRole('button', { name: 'Abrir Limpar o fogão (exemplo)', exact: true })).toBeVisible()
   await page.getByRole('tab', { name: 'Por cômodo' }).click()
   await expect(page.getByRole('region', { name: /Banheiro \(exemplo\)/ })).toBeVisible()
 

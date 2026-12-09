@@ -1,3 +1,4 @@
+import { PickChip } from '../common/EditChips'
 import { useState } from 'react'
 import { Plus } from 'lucide-react'
 import { useNavigate, useSearch } from '@tanstack/react-router'
@@ -286,13 +287,7 @@ function TitleTable({ rows, genres, kind, onOpen, onStatus }: { rows: Title[]; g
     textCol('platform', 'Onde', (t) => t.platform),
     textCol('status', 'Status', (t) => statusLabel(t.status, kind), {
       cell: (t) => (
-        <select className="cell-select" style={{ '--c': STATUS_TONE[t.status] } as React.CSSProperties} aria-label={`Status de ${t.title}`} value={t.status} onChange={(e) => onStatus(t, e.target.value as TitleStatus)}>
-          {TITLE_STATUSES.map((x) => (
-            <option key={x} value={x}>
-              {statusLabel(x, kind)}
-            </option>
-          ))}
-        </select>
+        <PickChip label={`Status de ${t.title}`} className="is-status" style={{ '--c': STATUS_TONE[t.status] } as React.CSSProperties} display={statusLabel(t.status, kind)} value={t.status} options={TITLE_STATUSES.map((x) => ({ value: x, label: statusLabel(x, kind), dot: STATUS_TONE[x] }))} onPick={(x) => onStatus(t, x)} />
       ),
     }),
     ...(kind === 'serie'

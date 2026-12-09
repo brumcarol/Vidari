@@ -17,7 +17,7 @@ import { usePageViews, ViewsMenu, ViewTabs } from '../common/PageViews'
 import { StatStrip } from '../common/StatStrip'
 import { DrawButton } from '../draw/DrawDialog'
 import { Photo } from '../explore/PhotoField'
-import { FilterSelect, Poster } from '../watch/parts'
+import { FilterSelect } from '../watch/parts'
 import { HobbyDialog } from './HobbyDialog'
 import { HobbyPage } from './HobbyPage'
 import { usePeek } from '../item/peek'
@@ -25,6 +25,8 @@ import { matchesItem } from '@/lib/search'
 import { SearchBox } from '../common/SearchBox'
 import { useEditItem } from '../item/useOpenItem'
 import { PeekPencil } from '../calendar/ItemPencil'
+import { BlockCard } from '../common/BlockCard'
+import { pillarVar } from '@/domain/pillars'
 import { WithItemProps } from '../common/customProps'
 import { PickChip } from '../common/EditChips'
 import { NotionTable, textCol, type NotionSettings } from '../common/NotionTable'
@@ -137,7 +139,7 @@ export function HobbiesPage() {
             </EmptyState>
           </div>
         ) : view === 'cards' ? (
-          <OwnGrid className="hobby-cards" label="Hobbies" items={shown} name={(h) => h.name}>
+          <OwnGrid className="inspo-cats bcard-grid" label="Hobbies" items={shown} name={(h) => h.name}>
             {(h) => <HobbyCard h={h} today={today} onOpen={() => open(h)} />}
           </OwnGrid>
         ) : view === 'photos' ? (
@@ -193,28 +195,26 @@ export function HobbiesPage() {
 function HobbyCard({ h, today, onOpen }: { h: Hobby; today: string; onOpen: () => void }) {
   const ago = agoLabel(h.lastPracticed, today)
   const m = minutesInMonth(h.journal, today.slice(0, 7))
-  const extra = [h.photos.length ? `${h.photos.length} ${h.photos.length === 1 ? 'foto' : 'fotos'}` : null, m ? `${fmtMinutes(m)} este mês` : null].filter(Boolean)
+  const color = h.pillar ? pillarVar(h.pillar) : 'var(--v-brand)'
+  const extra = [h.status === 'praticando' && ago ? `última vez ${ago}` : null, h.photos.length ? `${h.photos.length} ${h.photos.length === 1 ? 'foto' : 'fotos'}` : null, m ? `${fmtMinutes(m)} este mês` : null].filter(Boolean)
   return (
-    <article className="hobby-card" aria-label={h.name}>
-      <button type="button" className="hobby-card-cover" onClick={onOpen} aria-label={`Abrir ${h.name}`}>
-        <Poster src={coverOf(h)} title={h.name} className="poster-fill" />
-      </button>
-      <div className="flex min-w-0 flex-col gap-1 p-3.5">
-        <span className="flex min-w-0 items-start gap-1.5">
-          <button type="button" className="goal-card-title text-left" onClick={onOpen}>
-            {h.name}
-          </button>
-          <PeekPencil tipo="hobby" id={h.id} title={h.name} />
-        </span>
-        {h.category && <span className="text-xs text-muted">{h.category}</span>}
-        <span className="flex flex-wrap items-center gap-1.5">
-          <HobbyStatusChip hobby={h} className={`hobby-tag is-${h.status}`} />
-          {h.status === 'praticando' && ago && <span className="text-xs text-muted">última vez {ago}</span>}
-        </span>
-        {extra.length > 0 && <span className="text-xs text-muted">{extra.join(' · ')}</span>}
-        {h.status === 'quero' && h.materials && <span className="line-clamp-2 text-xs text-muted">materiais: {h.materials}</span>}
-      </div>
-    </article>
+    <BlockCard
+      as="article"
+      label={h.name}
+      className="h-full"
+      color={color}
+      kicker={['Hobby', h.category].filter(Boolean).join(' · ')}
+      title={h.name}
+      image={coverOf(h)}
+      onOpen={onOpen}
+      actions={<PeekPencil tipo="hobby" id={h.id} title={h.name} />}
+      meta={extra.join(' · ') || null}
+    >
+      <span className="flex flex-wrap items-center gap-1.5">
+        <HobbyStatusChip hobby={h} className={`hobby-tag is-${h.status}`} />
+      </span>
+      {h.status === 'quero' && h.materials && <span className="line-clamp-2 text-xs text-muted">materiais: {h.materials}</span>}
+    </BlockCard>
   )
 }
 

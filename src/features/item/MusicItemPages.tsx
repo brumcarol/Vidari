@@ -1,3 +1,4 @@
+import { Capsule } from '../common/Capsule'
 import { useState } from 'react'
 import { useNavigate } from '@tanstack/react-router'
 import { ExternalLink, Link2, ListMusic, ListPlus, NotebookPen, Pause, Pencil, Play, Plus, Star } from 'lucide-react'
@@ -566,14 +567,10 @@ function MusicCaps({ genres, moods }: { genres: { id: string; name: string; colo
   return (
     <>
       {genres.slice(0, 2).map((g, i) => (
-        <span key={g.id} className={i === 0 ? 'ph-cap is-main' : 'ph-cap'} style={g.color ? ({ '--chip-bg': g.color } as React.CSSProperties) : undefined}>
-          {g.name}
-        </span>
+        <Capsule key={g.id} text={g.name} fallback={g.color} className={i === 0 ? 'ph-cap is-main' : 'ph-cap'} />
       ))}
       {moods.slice(0, 3).map((m) => (
-        <span key={m} className="ph-cap">
-          {m}
-        </span>
+        <Capsule key={m} text={m} className="ph-cap" />
       ))}
     </>
   )

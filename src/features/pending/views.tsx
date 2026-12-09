@@ -13,9 +13,10 @@ import { AREA_LABELS, describeRepeat, isLate, priorityRank, taskDoneOn, taskOccu
 import { addDaysISO, weekdayOfISO, dateWithWeekday } from '@/lib/format'
 import { cn } from '@/lib/cn'
 import { capitalize, monthFmt, noon, pillarStyle } from '../calendar/shared'
-import { TaskChips } from '../common/EditChips'
+import { PickChip, TaskChips } from '../common/EditChips'
 import { deepText } from '@/lib/search'
 import { ItemBlocks } from '../common/ItemBlocks'
+import { BlockCard, BlockGrid } from '../common/BlockCard'
 import { pageByKey } from '@/config/navigation'
 import { chosenPageColor, useGlobalTokens } from '@/design-system/theme/decor'
 import { TaskPencil } from '../calendar/ItemPencil'
@@ -204,23 +205,15 @@ export function TableView({ groups, today, onToggle, onOpen, onPatch, onQuickNew
         const t = e.task
         const status = statusOf(e)
         return (
-          <select
-            className="cell-select is-status"
+          <PickChip
+            label={`Status de ${t.title}`}
+            className="is-status"
             style={{ '--c': statusVar(status) } as React.CSSProperties}
-            aria-label={`Status de ${t.title}`}
+            display={status === 'atrasado' ? 'Atrasada' : STATUSES[t.status].label}
             value={t.status}
-            onChange={(ev) => {
-              const st = ev.target.value as StoredStatus
-              onPatch(t, { status: st, completedAt: st === 'concluido' ? new Date().toISOString() : null })
-            }}
-          >
-            {STORED_STATUS_KEYS.map((k) => (
-              <option key={k} value={k}>
-                {STATUSES[k].label}
-                {k === t.status && status === 'atrasado' ? ' (atrasada)' : ''}
-              </option>
-            ))}
-          </select>
+            options={STORED_STATUS_KEYS.map((k) => ({ value: k, label: STATUSES[k].label, dot: statusVar(k) }))}
+            onPick={(st) => onPatch(t, { status: st, completedAt: st === 'concluido' ? new Date().toISOString() : null })}
+          />
         )
       },
     },
@@ -259,14 +252,14 @@ export function TableView({ groups, today, onToggle, onOpen, onPatch, onQuickNew
         return n ? `${n} ${n === 1 ? 'alta' : 'altas'}` : ''
       },
       cell: (e) => (
-        <select className="cell-select" aria-label={`Prioridade de ${e.task.title}`} value={e.task.priority ?? ''} onChange={(ev) => onPatch(e.task, { priority: (ev.target.value || null) as TaskPriority | null })}>
-          <option value="">—</option>
-          {TASK_PRIORITIES.map((pr) => (
-            <option key={pr} value={pr}>
-              {PRIORITY_LABELS[pr]}
-            </option>
-          ))}
-        </select>
+        <PickChip<TaskPriority | null>
+          label={`Prioridade de ${e.task.title}`}
+          display={e.task.priority ? PRIORITY_LABELS[e.task.priority] : '—'}
+          value={e.task.priority ?? null}
+          className={e.task.priority ? `is-prio-${e.task.priority}` : 'is-empty'}
+          options={[...TASK_PRIORITIES.map((pr) => ({ value: pr as TaskPriority | null, label: PRIORITY_LABELS[pr] })), { value: null, label: 'Sem prioridade' }]}
+          onPick={(pr) => onPatch(e.task, { priority: pr })}
+        />
       ),
     },
     {
@@ -525,32 +518,30 @@ export function CardsView({ groups, today, onOpen, onToggle, onPatch }: PendingV
   const list = uniqueEntries(groups)
   if (!list.length) return <Empty />
   return (
-    <div className="cards-grid">
+    <BlockGrid label="Pendências em cartões">
       {list.map((e) => (
-        <article key={e.task.id} className={cn('rich-card', e.done && 'is-done')} style={pillarStyle(e.task.pillar)}>
-          <div className="rich-card-head">
-            <span className="rich-card-kicker">
-              <span>{e.task.pillar ? PILLARS[e.task.pillar].name : 'Sem pilar'}</span>
-              <span>{AREA_LABELS[e.task.area]}</span>
-            </span>
-            <span className="flex items-start gap-2">
-              <Checkbox checked={e.done} onChange={(v) => onToggle(e.task, e.date ?? today, v)} label={`Concluir: ${e.task.title}`} />
-              <button type="button" className="rich-card-title" onClick={() => onOpen(e.task)}>
-                {e.task.title}
-              </button>
+        <BlockCard
+          key={e.task.id}
+          color={e.task.pillar ? pillarVar(e.task.pillar) : 'var(--v-no-pillar, var(--v-brand))'}
+          kicker={`${e.task.pillar ? PILLARS[e.task.pillar].name : 'Sem pilar'} · ${AREA_LABELS[e.task.area]}`}
+          title={e.task.title}
+          onOpen={() => onOpen(e.task)}
+          done={e.done}
+          actions={
+            <>
               <TaskPencil task={e.task} date={e.date} />
-            </span>
-          </div>
-          <div className="rich-card-body">
-            <span className="text-xs text-muted">{taskMeta(e.task, e.date, today)}</span>
-            <span className="rich-card-bar" role="img" aria-label={`Andamento: ${progressOf(e.done, e.task.status)}%`}>
-              <i style={{ width: `${progressOf(e.done, e.task.status)}%` }} />
-            </span>
-            <TaskChips task={e.task} onPatch={onPatch} />
-          </div>
-        </article>
+              <Checkbox checked={e.done} onChange={(v) => onToggle(e.task, e.date ?? today, v)} label={`Concluir: ${e.task.title}`} />
+            </>
+          }
+          meta={taskMeta(e.task, e.date, today)}
+        >
+          <span className="rich-card-bar" role="img" aria-label={`Andamento: ${progressOf(e.done, e.task.status)}%`}>
+            <i style={{ width: `${progressOf(e.done, e.task.status)}%` }} />
+          </span>
+          <TaskChips task={e.task} onPatch={onPatch} />
+        </BlockCard>
       ))}
-    </div>
+    </BlockGrid>
   )
 }
 

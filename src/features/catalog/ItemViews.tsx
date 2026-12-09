@@ -5,6 +5,7 @@ import { cn } from '@/lib/cn'
 import { Photo } from '../explore/PhotoField'
 import { EditPencil } from '../common/EditPencil'
 import { ItemBlocks } from '../common/ItemBlocks'
+import { BlockCard, BlockGrid } from '../common/BlockCard'
 import { NotionTable, type NCol, type NotionSettings } from '../common/NotionTable'
 import { ColorList, ColorRow } from '../common/ColorRow'
 import { PropFacts } from '../common/customProps'
@@ -476,36 +477,33 @@ export function RichCards({ items, empty }: { items: GItem[]; empty: string }) {
   const d = useOrderDrag(keysOf(items))
   if (!items.length) return <Empty text={empty} />
   return (
-    <ul className="cards-grid" {...d?.gridProps}>
+    <BlockGrid label="Cartões" {...d?.gridProps}>
       {items.map((i) => (
-        <li key={i.key} {...rowOf(d, i, cn('rich-card relative', i.done && 'is-done'))} style={style(i)}>
-          <Grip d={d} i={i} />
-          <div className="rich-card-head">
-            <span className="rich-card-kicker">
-              <span>{groupOf(i).label}</span>
-              {!i.edit && i.status && <span>{i.status.label}</span>}
-            </span>
-            <span className="flex items-start gap-2">
-              <Check i={i} />
-              <button type="button" className="rich-card-title" onClick={i.onOpen}>
-                {i.title}
-              </button>
-              <Pen i={i} />
-            </span>
-          </div>
-          <div className="rich-card-body">
-            {i.edit && <span className="edit-chips">{i.edit}</span>}
-            {i.when && <span className="text-xs text-muted">{i.when}</span>}
-            {i.facts.map((f) => (
-              <span key={f.label} className="flex justify-between gap-2 text-xs">
-                <span className="text-muted">{f.label}</span>
-                <b className="text-right">{f.value}</b>
-              </span>
-            ))}
-          </div>
-        </li>
+        <BlockCard
+          key={i.key}
+          color={i.color}
+          kicker={[groupOf(i).label, !i.edit && i.status ? i.status.label : null].filter(Boolean).join(' · ')}
+          title={i.title}
+          image={i.image}
+          onOpen={i.onOpen}
+          done={i.done}
+          itemProps={rowOf(d, i)}
+          lead={<Grip d={d} i={i} inline />}
+          actions={
+            (i.onEdit || i.onToggle) && (
+              <>
+                {i.onEdit && <EditPencil title={i.title} onClick={i.onEdit} />}
+                <Check i={i} />
+              </>
+            )
+          }
+          capsules={i.facts.slice(0, 2).map((f) => ({ text: f.value }))}
+          meta={[i.when, ...i.facts.slice(2, 4).map((f) => `${f.label}: ${f.value}`)].filter(Boolean).join(' · ') || null}
+        >
+          {i.edit && <span className="edit-chips">{i.edit}</span>}
+        </BlockCard>
       ))}
-    </ul>
+    </BlockGrid>
   )
 }
 

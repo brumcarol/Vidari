@@ -1,9 +1,9 @@
-import { createContext, useContext, useMemo, type ReactNode } from 'react'
+import { createContext, useState, useContext, useMemo, type ReactNode } from 'react'
 import * as Popover from '@radix-ui/react-popover'
 import { Pencil } from 'lucide-react'
-import { ColorField } from '@/design-system/components/ColorField'
 import { usePreference } from '../prefs/usePreference'
 import { pillarList, pillarVar } from '@/domain/pillars'
+import { useResolvedTokens, useSaveAppearance } from '@/design-system/theme/hooks'
 
 /**
  * Cápsulas coloridas (pedido de 09/12): cada resposta de uma tabela ou lista (gênero, autora, plataforma…)
@@ -21,7 +21,7 @@ type Saved = { map: Record<string, string> }
 type Ctx = { map: Record<string, string>; save: (key: string, color: string | null) => void }
 const CapsuleCtx = createContext<Ctx | null>(null)
 
-/** Lê as cores escolhidas uma vez para a tabela ou lista inteira. */
+/** Lê as cores escolhidas uma vez para o app inteiro (fica no AppShell). */
 export function CapsuleColors({ children }: { children: ReactNode }) {
   const { value, save } = usePreference<Saved>('cores-capsulas', { map: {} })
   const ctx = useMemo<Ctx>(
@@ -39,22 +39,26 @@ export function CapsuleColors({ children }: { children: ReactNode }) {
   return <CapsuleCtx.Provider value={ctx}>{children}</CapsuleCtx.Provider>
 }
 
-const PILLAR_BY_NAME = new Map(pillarList().map((p) => [p.name.toLocaleLowerCase('pt-BR'), pillarVar(p.key)]))
+const PILLAR_BY_NAME = new Map(pillarList().map((p) => [p.name.toLocaleLowerCase('pt-BR'), p.key]))
+/** O pilar de um texto (“Beleza” → beleza): a cor dele é sempre a do pilar, a de Configurações › Aparência. */
+export const pillarOfText = (text: string) => PILLAR_BY_NAME.get(text.trim().toLocaleLowerCase('pt-BR'))
 
 /** A cor automática de um texto: a do pilar, se for o nome de um pilar; senão sempre a mesma para o mesmo texto. */
 export function autoCapsuleColor(text: string) {
-  const pillar = PILLAR_BY_NAME.get(text.trim().toLocaleLowerCase('pt-BR'))
-  if (pillar) return pillar
+  const pillar = pillarOfText(text)
+  if (pillar) return pillarVar(pillar)
   let h = 0
   for (const ch of text.toLocaleLowerCase('pt-BR')) h = (h * 31 + ch.charCodeAt(0)) >>> 0
   return CAPSULE_PALETTE[h % CAPSULE_PALETTE.length]!
 }
 
-const capKey = (text: string) => text.trim().toLocaleLowerCase('pt-BR').slice(0, 160)
+export const capKey = (text: string) => text.trim().toLocaleLowerCase('pt-BR').slice(0, 160)
 
 /** A cor de uma cápsula: a escolhida; senão a da coisa (ex.: a cor do gênero); senão a automática. */
 export function useCapsuleColor(text: string, fallback?: string | null) {
   const ctx = useContext(CapsuleCtx)
+  const pillar = pillarOfText(text)
+  if (pillar) return pillarVar(pillar)
   return ctx?.map[capKey(text)] ?? fallback ?? autoCapsuleColor(text)
 }
 
@@ -64,7 +68,6 @@ export function useCapsuleColor(text: string, fallback?: string | null) {
  */
 export function Capsule({ text, fallback, onEdit, className }: { text: string; fallback?: string | null; onEdit?: () => void; className?: string }) {
   const ctx = useContext(CapsuleCtx)
-  const key = capKey(text)
   const color = useCapsuleColor(text, fallback)
   const style = { '--c': color } as React.CSSProperties
   if (!ctx) {
@@ -83,8 +86,7 @@ export function Capsule({ text, fallback, onEdit, className }: { text: string; f
       </Popover.Trigger>
       <Popover.Portal>
         <Popover.Content className="chip-menu cap-menu" align="start" sideOffset={6} collisionPadding={12} aria-label={`Cor de ${text}`}>
-          <p className="chip-menu-title">Cor de “{text}”</p>
-          <ColorField label={`Cor de ${text}`} value={ctx.map[key] ?? null} onChange={(hex) => ctx.save(key, hex)} colors={NAMED.map(([hex, name]) => ({ hex, name }))} allowNone noneLabel="Cor automática" />
+          <CapsuleColorField text={text} startOpen={!onEdit} />
           {onEdit && (
             <Popover.Close asChild>
               <button type="button" className="cap-edit" onClick={onEdit}>
@@ -95,5 +97,54 @@ export function Capsule({ text, fallback, onEdit, className }: { text: string; f
         </Popover.Content>
       </Popover.Portal>
     </Popover.Root>
+  )
+}
+
+/** As cores escolhidas (null fora do app, ex.: nos testes de unidade). */
+export const useCapsuleColors = () => useContext(CapsuleCtx)
+
+/** A cor escolhida para um texto (nome de pilar não tem: usa sempre a do pilar). */
+export const ownCapsuleColor = (ctx: Ctx | null, text: string) => (pillarOfText(text) ? undefined : ctx?.map[capKey(text)])
+
+/** As bolinhas pequenas (compactas): “de sempre”, as 12 cores e qualquer cor. */
+function MiniPalette({ text, value, onPick, auto = true }: { text: string; value: string | null; onPick: (hex: string | null) => void; auto?: boolean }) {
+  return (
+    <div className="cap-mini" role="radiogroup" aria-label={`Cor de ${text}`}>
+      {auto && <button type="button" role="radio" aria-checked={!value} className="cap-dot is-auto" title="Cor de sempre" aria-label="Cor de sempre" onClick={() => onPick(null)} />}
+      {NAMED.map(([hex, name]) => (
+        <button key={hex} type="button" role="radio" aria-checked={value?.toLowerCase() === hex} className="cap-dot" style={{ background: hex }} title={name} aria-label={`Cor ${name}`} onClick={() => onPick(hex)} />
+      ))}
+      <label className="cap-dot is-any" title="Qualquer cor">
+        <input type="color" value={value ?? '#b04a82'} onChange={(e) => onPick(e.target.value)} aria-label={`Cor de ${text}: qualquer cor`} />
+      </label>
+    </div>
+  )
+}
+
+/**
+ * “Mudar a cor” compacto (pedido de 09/12): uma linha só no menu; as bolinhas pequenas aparecem ao tocar.
+ * Vai no fim dos menus das etiquetas (status, prioridade…) e das cápsulas; a escolha vale no app todo para aquele texto.
+ */
+export function CapsuleColorField({ text, startOpen = false }: { text: string; startOpen?: boolean }) {
+  const ctx = useContext(CapsuleCtx)
+  const [open, setOpen] = useState(startOpen)
+  const tokens = useResolvedTokens(null)
+  const saveLook = useSaveAppearance()
+  if (!ctx) return null
+  const key = capKey(text)
+  const pillar = pillarOfText(text)
+  // nome de pilar: muda a cor do pilar no app todo (a mesma de Configurações › Aparência)
+  const cur = pillar ? (tokens[`pillar.${pillar}`] ?? null) : (ctx.map[key] ?? null)
+  const pick = (hex: string | null) => (pillar ? hex && saveLook({ [`pillar.${pillar}`]: hex }, { mode: 'global' }, 'keep') : ctx.save(key, hex))
+  return (
+    <div className="cap-field">
+      {open ? (
+        <MiniPalette text={text} value={cur} onPick={pick} auto={!pillar} />
+      ) : (
+        <button type="button" className="cap-more" aria-expanded={false} onClick={() => setOpen(true)}>
+          <i className="cap-more-dot" style={cur ? { background: cur } : undefined} aria-hidden /> {pillar ? 'Mudar a cor do pilar' : 'Mudar a cor'}
+        </button>
+      )}
+    </div>
   )
 }

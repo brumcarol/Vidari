@@ -1,3 +1,4 @@
+import { BlockCard } from '../common/BlockCard'
 import { useMemo, useState } from 'react'
 import { Minus, Plus } from 'lucide-react'
 import { pageByKey } from '@/config/navigation'
@@ -213,7 +214,7 @@ function Cards({ entries, mine, ...rest }: ListProps & { mine: boolean }) {
 
 function EntryGrid({ entries, label, src, today, onOpen }: ListProps & { label: string }) {
   return (
-    <OwnGrid className="goal-grid m-0 list-none p-0" itemClass="grid" label={label} items={entries.map((e) => ({ id: idOf(e), e }))} name={(x) => titleOf(x.e)}>
+    <OwnGrid className="inspo-cats bcard-grid" itemClass="grid" label={label} items={entries.map((e) => ({ id: idOf(e), e }))} name={(x) => titleOf(x.e)}>
       {(x) => <EntryCard e={x.e} src={src} today={today} onOpen={() => onOpen(x.e)} />}
     </OwnGrid>
   )
@@ -224,17 +225,16 @@ function EntryCard({ e, src, today, onOpen }: { e: Entry; src: ListProps['src'];
   const color = colorOf(pillar)
   const update = useUpdate('goals')
   return (
-    <article className="card goal-card" style={{ '--p': color } as React.CSSProperties} aria-label={`${e.kind === 'meta' ? 'Meta' : 'Projeto'}: ${titleOf(e)}`}>
-      <span className="goal-card-eyebrow">
-        {e.kind === 'meta' ? 'Meta' : 'Projeto'}
-        {pillar ? ` · ${PILLARS[pillar].name}` : ''}
-      </span>
-      <span className="flex items-start gap-1.5">
-        <button type="button" className="goal-card-title flex-1 text-left" onClick={onOpen}>
-          {titleOf(e)}
-        </button>
-        <PeekPencil tipo={e.kind} id={e.kind === 'meta' ? e.goal.id : e.project.id} title={titleOf(e)} />
-      </span>
+    <BlockCard
+      as="article"
+      className="goal-bcard"
+      label={`${e.kind === 'meta' ? 'Meta' : 'Projeto'}: ${titleOf(e)}`}
+      color={color}
+      kicker={`${e.kind === 'meta' ? 'Meta' : 'Projeto'}${pillar ? ` · ${PILLARS[pillar].name}` : ''}`}
+      title={titleOf(e)}
+      onOpen={onOpen}
+      actions={<PeekPencil tipo={e.kind} id={e.kind === 'meta' ? e.goal.id : e.project.id} title={titleOf(e)} />}
+    >
       <div className="goal-track">
         <div className="goal-bar" role="progressbar" aria-label={`Progresso de ${titleOf(e)}`} aria-valuenow={pctOf(e)} aria-valuemin={0} aria-valuemax={100}>
           <i style={{ width: `${pctOf(e)}%` }} />
@@ -280,7 +280,7 @@ function EntryCard({ e, src, today, onOpen }: { e: Entry; src: ListProps['src'];
           {e.p.late > 0 && <span className="text-xs font-semibold text-[color:var(--v-status-atrasado)]">{e.p.late === 1 ? '1 etapa atrasada' : `${e.p.late} etapas atrasadas`}</span>}
         </>
       )}
-    </article>
+    </BlockCard>
   )
 }
 

@@ -5,7 +5,7 @@ import { Poster } from '../watch/parts'
 import { EditPencil } from './EditPencil'
 import { useOrderDrag } from './MyOrder'
 import { DragHandle } from './Reorder'
-import { Capsule, CapsuleColors } from './Capsule'
+import { Capsule } from './Capsule'
 
 /**
  * A linha da Lista “Coloridas”, igual em todas as páginas (opção A, aprovada em 09/12):
@@ -94,7 +94,6 @@ export function ColorList({ label, children, reorder }: { label: string; childre
   const keys = auto ? rows.map((r) => String(r.key ?? '').replace(/^\.\$/, '')) : []
   const d = useOrderDrag(keys, !auto || keys.some((k) => !k))
   return (
-    <CapsuleColors>
     <div className="c-list" role="list" aria-label={label} data-reorder-list={reorder || d ? '' : undefined}>
       {d
         ? rows.map((r, i) =>
@@ -106,6 +105,5 @@ export function ColorList({ label, children, reorder }: { label: string; childre
           )
         : children}
     </div>
-    </CapsuleColors>
   )
 }

@@ -1,3 +1,4 @@
+import { Capsule } from '../common/Capsule'
 import { useRef, useState } from 'react'
 import { Link } from '@tanstack/react-router'
 import { CalendarPlus, ImagePlus, Pencil } from 'lucide-react'
@@ -57,7 +58,7 @@ export function HobbyPage({ hobby, onBack }: { hobby: Hobby; onBack: () => void 
           caps: (
             <>
               <HobbyStatusChip hobby={hobby} className="ph-cap is-main" />
-              {hobby.category && <span className="ph-cap">{hobby.category}</span>}
+              {hobby.category && <Capsule text={hobby.category} className="ph-cap" />}
             </>
           ),
           facts: [

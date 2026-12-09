@@ -51,7 +51,7 @@ test('Metas e projetos: meta que conta sozinha, meta manual, projeto com etapas 
   const proj = page.getByRole('article', { name: 'Projeto: Planejar a viagem' })
   await expect(proj.getByText('0 de 0 etapas')).toBeVisible()
   // tocar no projeto abre a página dele; Editar abre a janela com as etapas
-  await proj.getByRole('button', { name: 'Planejar a viagem', exact: true }).click()
+  await proj.getByRole('button', { name: 'Abrir Planejar a viagem', exact: true }).click()
   await openFullPage(page)
   await expect(page.getByRole('heading', { level: 1, name: 'Planejar a viagem' })).toBeVisible()
   await page.getByRole('button', { name: 'Editar', exact: true }).click()

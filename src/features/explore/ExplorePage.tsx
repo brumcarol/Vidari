@@ -1,3 +1,4 @@
+import { BlockCard } from '../common/BlockCard'
 import { useEffect, useMemo, useState } from 'react'
 import { PlaceStatusChip } from '../catalog/StatusChips'
 import { Compass, MapPin, Plus } from 'lucide-react'
@@ -212,7 +213,7 @@ export function ExplorePage() {
             </EmptyState>
           </div>
         ) : view === 'cards' ? (
-          <OwnGrid className="place-grid" label="Lugares" items={shown.map((r) => ({ ...r, id: r.p.id }))} name={(r) => r.p.name}>
+          <OwnGrid className="inspo-cats bcard-grid" label="Lugares" items={shown.map((r) => ({ ...r, id: r.p.id }))} name={(r) => r.p.name}>
             {(r) => <PlaceCard r={r} {...actions} />}
           </OwnGrid>
         ) : view === 'gallery' ? (
@@ -325,20 +326,25 @@ function PlaceActions({ r, onSchedule, onVisited, onReview, reviewStatus }: { r:
 
 function PlaceCard({ r, ...a }: { r: Row } & Actions) {
   const { p } = r
+  const { cats } = usePlaceCats()
   const map = mapLink(p)
   const where = [p.address, p.city].filter(Boolean).join(' · ')
+  const color = (p.kind ? placeCatOf(cats, p.kind)?.color : null) ?? `oklch(.55 .09 ${hueOf(p.kind ?? p.name)})`
   return (
-    <article className="card place-card" aria-label={p.name}>
-      <button type="button" className="place-photo" style={{ '--h': hueOf(p.kind ?? p.name) } as React.CSSProperties} onClick={() => a.onOpen(r)} aria-label={`Abrir ${p.name}`}>
-        <Photo src={p.photo} alt="" fallback={<Compass className="h-8 w-8 opacity-70" aria-hidden />} />
-      </button>
-      <PeekPencil tipo="lugar" id={p.id} title={p.name} className="pencil-over" />
-      <div className="place-body">
-        <button type="button" className="goal-card-title" onClick={() => a.onOpen(r)}>
-          {p.name}
-        </button>
-        {where && (
-          <span className="flex items-start gap-1 text-xs text-muted">
+    <BlockCard
+      as="article"
+      label={p.name}
+      className="h-full"
+      color={color}
+      kicker={['Lugar', p.kind, p.city].filter(Boolean).join(' · ')}
+      title={p.name}
+      image={p.photo}
+      onOpen={() => a.onOpen(r)}
+      actions={<PeekPencil tipo="lugar" id={p.id} title={p.name} />}
+      capsules={[p.price ? { text: p.price } : null, ...p.tags.slice(0, 3).map((t) => ({ text: t }))]}
+      meta={
+        where ? (
+          <span className="flex items-start gap-1">
             <MapPin className="mt-0.5 h-3 w-3 flex-none" aria-hidden />
             <span>
               {where}
@@ -352,30 +358,20 @@ function PlaceCard({ r, ...a }: { r: Row } & Actions) {
               )}
             </span>
           </span>
-        )}
-        {(p.kind || p.price || p.tags.length > 0) && (
-          <div className="flex flex-wrap gap-1">
-            {p.kind && <PlaceKindTag kind={p.kind} />}
-            {p.price && <span className="tag">{p.price}</span>}
-            {p.tags.slice(0, 3).map((t) => (
-              <span key={t} className="tag">
-                {t}
-              </span>
-            ))}
-          </div>
-        )}
-        <div className="self-start">
-          <StatusTag r={r} />
-        </div>
-        {r.s.status === 'visitado' && (p.review.liked || p.review.again) && (
-          <span className="text-xs italic text-muted">
-            {p.review.liked ? `“${p.review.liked}”` : ''}
-            {p.review.again ? `${p.review.liked ? ' · ' : ''}${PLACE_AGAIN_LABELS[p.review.again]}` : ''}
-          </span>
-        )}
-        <PlaceActions r={r} {...a} />
+        ) : null
+      }
+    >
+      <div className="self-start">
+        <StatusTag r={r} />
       </div>
-    </article>
+      {r.s.status === 'visitado' && (p.review.liked || p.review.again) && (
+        <span className="text-xs italic text-muted">
+          {p.review.liked ? `“${p.review.liked}”` : ''}
+          {p.review.again ? `${p.review.liked ? ' · ' : ''}${PLACE_AGAIN_LABELS[p.review.again]}` : ''}
+        </span>
+      )}
+      <PlaceActions r={r} {...a} />
+    </BlockCard>
   )
 }
 

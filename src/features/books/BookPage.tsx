@@ -1,3 +1,4 @@
+import { Capsule } from '../common/Capsule'
 import { useState } from 'react'
 import { Link } from '@tanstack/react-router'
 import { Pencil, Plus } from 'lucide-react'
@@ -80,7 +81,7 @@ export function BookPage({ book, onBack }: { book: Book; onBack: () => void }) {
                   <Stars value={book.rating} />
                 </span>
               ) : null}
-              {book.bookFormat && <span className="ph-cap">{BOOK_MEDIA_LABELS[book.bookFormat]}</span>}
+              {book.bookFormat && <Capsule text={BOOK_MEDIA_LABELS[book.bookFormat]} className="ph-cap" />}
             </>
           ),
           extra: book.status !== 'lido' ? <Progress book={book} pct={pct} onPage={(p) => patch(logPage(book, p, today, newId().slice(0, 8)))} /> : null,

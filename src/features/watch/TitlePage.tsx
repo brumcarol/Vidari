@@ -1,3 +1,4 @@
+import { Capsule } from '../common/Capsule'
 import { useState } from 'react'
 import { ChevronDown, Pencil, Plus } from 'lucide-react'
 import { Button, TagInput } from '@/design-system/components'
@@ -472,7 +473,7 @@ function titlePeek(t: Title, patch: (p: Partial<Title>) => void, today: string, 
             <Stars value={t.rating} />
           </span>
         ) : null}
-        {t.platform && <span className="ph-cap">{t.platform}</span>}
+        {t.platform && <Capsule text={t.platform} className="ph-cap" />}
       </>
     ),
     extra:

@@ -25,6 +25,7 @@ import { PeekPencil } from '../calendar/ItemPencil'
 import { FavFilter } from '../common/FavFilter'
 import { SearchBox } from '../common/SearchBox'
 import { EditPencil } from '../common/EditPencil'
+import { BlockCard, BlockGrid } from '../common/BlockCard'
 
 type Filter = 'tudo' | MediaKind
 
@@ -210,33 +211,39 @@ export function GenresPage() {
             </EmptyState>
           </div>
         ) : view === 'cards' ? (
-          <ul className="genre-cards" aria-label="Gêneros">
+          <BlockGrid label="Gêneros">
             {visible.map((g) => {
               const c = count(g)
               const subs = subsOf(all, g.id)
               const total = c.filmes + c.series + c.livros
               const seen = c.vistos.filmes + c.vistos.series + c.vistos.livros
+              const color = genreColor(all, g)
+              const kinds = g.appliesTo.map((k) => MEDIA_KIND_LABELS[k].toLowerCase())
               return (
-                <li key={g.id}>
-                  <button type="button" className="genre-card" style={bg(g)} onClick={() => pick(g)}>
-                    <b>
-                      {g.name}
-                      {g.favorite && <span aria-label="favorito"> ★</span>}
-                    </b>
-                    <span className="genre-card-sub">{subs.length ? subs.slice(0, 4).map((x) => x.name).join(' · ') + (subs.length > 4 ? '…' : '') : 'sem subgêneros'}</span>
-                    <span className="genre-card-bar" aria-hidden>
-                      <i style={{ width: `${total ? (seen / total) * 100 : 0}%` }} />
+                <BlockCard
+                  key={g.id}
+                  color={color}
+                  kicker={`Gênero${kinds.length ? ` · ${kinds.length > 1 ? `${kinds.slice(0, -1).join(', ')} e ${kinds.at(-1)}` : kinds[0]}` : ''}`}
+                  title={g.name}
+                  onOpen={() => pick(g)}
+                  actions={
+                    <>
+                      <EditPencil title={g.name} onClick={() => (setDraft(null), setEditing(g))} />
+                      <FavButton g={g} onFav={toggleFav} />
+                    </>
+                  }
+                  capsules={subs.slice(0, 4).map((x) => ({ text: x.name, color: x.color ?? color }))}
+                  meta={[total ? `${seen} de ${total} ${seen === 1 ? 'visto ou lido' : 'vistos ou lidos'}` : countLine(c, g.appliesTo), c.media ? `média ${fmtRating(c.media)}★` : null, subs.length ? (subs.length > 4 ? `+${subs.length - 4} subgêneros` : null) : 'sem subgêneros'].filter(Boolean).join(' · ')}
+                >
+                  {total > 0 && (
+                    <span className="rich-card-bar" role="img" aria-label={`${seen} de ${total}`}>
+                      <i style={{ width: `${(seen / total) * 100}%` }} />
                     </span>
-                    <span className="genre-card-sub mt-auto">
-                      {total ? `${seen} de ${total} ${seen === 1 ? 'visto ou lido' : 'vistos ou lidos'}` : countLine(c, g.appliesTo)}
-                      {c.media ? ` · média ${fmtRating(c.media)}★` : ''}
-                    </span>
-                  </button>
-                  <EditPencil title={g.name} onClick={() => (setDraft(null), setEditing(g))} className="pencil-over" />
-                </li>
+                  )}
+                </BlockCard>
               )
             })}
-          </ul>
+          </BlockGrid>
         ) : view === 'list' && listStyleOf(views.optionsOf('list')) === 'notion' ? (
           <>
             <ListStyleSwitch value="notion" onChange={(v) => views.setOptions('list', { listStyle: v })} />

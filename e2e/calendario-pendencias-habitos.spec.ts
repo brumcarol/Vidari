@@ -46,9 +46,10 @@ test('pendências: lista do dia, tabela editável e kanban', async ({ page }) =>
   await expect(page.getByRole('checkbox', { name: 'Concluir: Pagar conta de luz (exemplo)' })).toBeChecked()
 
   await page.getByRole('tab', { name: 'Tabela' }).click()
-  const prio = page.getByRole('combobox', { name: 'Prioridade de Hidratação capilar (exemplo)' })
-  await prio.selectOption('alta')
-  await expect(prio).toHaveValue('alta')
+  // prioridade é uma etiqueta: toca e escolhe (dá para mudar a cor no mesmo menu)
+  await page.getByRole('button', { name: /^Prioridade de Hidratação capilar \(exemplo\)/ }).click()
+  await page.getByRole('menuitemradio', { name: 'Alta' }).click()
+  await expect(page.getByRole('button', { name: /^Prioridade de Hidratação capilar \(exemplo\): Alta/ })).toBeVisible()
 
   await page.getByRole('tab', { name: 'Kanban' }).click()
   // no card, as etiquetas trocam ali mesmo

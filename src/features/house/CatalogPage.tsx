@@ -1,3 +1,4 @@
+import { BlockCard } from '../common/BlockCard'
 import { useState, type ReactNode } from 'react'
 import { Pencil, Plus } from 'lucide-react'
 import { pageByKey } from '@/config/navigation'
@@ -169,7 +170,7 @@ export function CatalogPage() {
             {view === 'table' && <CatalogTable tasks={shown} house={house} onOpen={openTask} />}
             {view === 'cards' &&
               (shown.length ? (
-                <TaskList tasks={shown} className="catalog-cards" label="Tarefas do catálogo" grid>
+                <TaskList tasks={shown} className="inspo-cats bcard-grid" label="Tarefas do catálogo" grid>
                   {(t, handle) => <TaskCard task={t} house={house} showRoom card handle={handle} onOpen={() => openTask(t)} onEdit={() => setEditing(t)} />}
                 </TaskList>
               ) : (
@@ -229,6 +230,30 @@ function TaskCard({ task, house, showRoom, card, handle, onOpen, onEdit }: { tas
   const room = house.rooms.find((r) => r.id === task.roomId)
   const [when, ...rest] = describeWhen(task).split(' · ')
   const detail = [...rest, task.minutes ? minutesLabel(task.minutes) : null].filter(Boolean).join(' · ')
+  const routineSwitch = (
+    <button type="button" role="switch" aria-checked={on} className={cn('ct-switch', !on && 'is-off')} aria-label={`Na rotina: ${task.title}`} onClick={() => (on ? house.takeOffRoutine(task) : house.putOnRoutine(task))}>
+      <i aria-hidden />
+      {on ? 'na rotina' : 'fora da rotina'}
+    </button>
+  )
+  if (card)
+    return (
+      <BlockCard
+        as="article"
+        className="h-full"
+        label={task.title}
+        color={room?.color ?? 'var(--v-no-pillar, var(--v-brand))'}
+        kicker={[showRoom && room ? roomLabel(room) : null, when].filter(Boolean).join(' · ')}
+        title={task.title}
+        onOpen={onOpen}
+        lead={handle}
+        actions={<EditPencil title={task.title} onClick={onEdit} />}
+        capsules={task.products.map((pr) => ({ text: pr }))}
+        meta={detail || null}
+      >
+        <span className="self-start">{routineSwitch}</span>
+      </BlockCard>
+    )
   return (
     <article className={cn('ct', card && 'is-card')} style={{ '--p': room?.color ?? 'var(--v-no-pillar)' } as React.CSSProperties}>
       <div className="ct-l1">

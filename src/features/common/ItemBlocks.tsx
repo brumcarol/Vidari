@@ -1,11 +1,9 @@
 import { Checkbox } from '@/design-system/components'
-import { Icon } from '@/design-system/icons/Icon'
-import { PILLARS, type PillarKey } from '@/domain/pillars'
-import { cn } from '@/lib/cn'
-import { itemStyle } from '../calendar/shared'
+import { PILLARS, pillarVar, type PillarKey } from '@/domain/pillars'
 import { EditPencil } from './EditPencil'
 import { useOrderDrag } from './MyOrder'
 import { DragHandle } from './Reorder'
+import { BlockCard, BlockGrid } from './BlockCard'
 
 export interface BlockItem {
   key: string
@@ -23,32 +21,35 @@ export interface BlockItem {
 }
 
 /**
- * Visão Blocos (prévia aprovada): cada coisa num bloco clarinho na cor dela,
- * com o símbolo do pilar, o quadradinho e o pilar embaixo.
+ * Visão Blocos: o bloco das Inspirações (prévia aprovada em 09/12): a faixa na cor da coisa com o pilar e o nome,
+ * o lápis e o quadradinho no canto; embaixo, o quando.
  */
 export function ItemBlocks({ items, label, empty = 'Nada por aqui.' }: { items: BlockItem[]; label: string; empty?: string }) {
   const d = useOrderDrag(items.map((it) => it.key))
   if (!items.length) return <p className="m-0 py-6 text-center text-sm text-muted">{empty}</p>
   return (
-    <ul className="item-blocks" aria-label={label} {...d?.gridProps}>
+    <BlockGrid label={label} {...d?.gridProps}>
       {items.map((it) => (
-        <li key={it.key} data-reorder-id={d ? it.key : undefined} className={cn('item-block', it.done && 'is-done', d?.rowProps(it.key).className)} style={itemStyle(it)}>
-          <span className="flex items-center gap-2">
-            {d && <DragHandle {...d.handleProps(it.key, it.title)} className="drag-handle-auto" />}
-            <span className="item-block-ic" aria-hidden="true">
-              <Icon name={it.pillar ? PILLARS[it.pillar].icon : 'circle'} className="h-4 w-4" />
-            </span>
-            <span className="ml-auto flex items-center gap-1.5">
-              {it.onEdit && <EditPencil title={it.title} onClick={it.onEdit} />}
-              {it.checkable && it.onToggle && <Checkbox checked={it.done} onChange={it.onToggle} label={`Concluir: ${it.title}`} />}
-            </span>
-          </span>
-          <button type="button" className="item-block-title" onClick={it.onOpen}>
-            {it.title}
-          </button>
-          <span className="item-block-sub">{[it.pillar ? PILLARS[it.pillar].name : it.color ? null : 'Sem pilar', it.sub].filter(Boolean).join(' · ')}</span>
-        </li>
+        <BlockCard
+          key={it.key}
+          color={it.color ?? (it.pillar ? pillarVar(it.pillar) : 'var(--v-no-pillar, var(--v-brand))')}
+          kicker={it.pillar ? PILLARS[it.pillar].name : it.color ? null : 'Sem pilar'}
+          title={it.title}
+          onOpen={it.onOpen}
+          done={it.done}
+          meta={it.sub}
+          itemProps={{ 'data-reorder-id': d ? it.key : undefined, className: d?.rowProps(it.key).className }}
+          lead={d && <DragHandle {...d.handleProps(it.key, it.title)} className="drag-handle-auto" />}
+          actions={
+            (it.onEdit || (it.checkable && it.onToggle)) && (
+              <>
+                {it.onEdit && <EditPencil title={it.title} onClick={it.onEdit} />}
+                {it.checkable && it.onToggle && <Checkbox checked={it.done} onChange={it.onToggle} label={`Concluir: ${it.title}`} />}
+              </>
+            )
+          }
+        />
       ))}
-    </ul>
+    </BlockGrid>
   )
 }

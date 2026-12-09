@@ -3817,3 +3817,50 @@ span.panel-row-main { cursor: default; }
 .c-row .c-row-edit.is-main .edit-chip:first-child { background: color-mix(in srgb, var(--c) 16%, var(--v-surface)); color: color-mix(in srgb, var(--c) 82%, var(--v-ink)); }
 .c-row .c-row-edit .edit-chip-dot { background: var(--c); }
 .c-row > .c-row-grip { color: var(--v-muted); }
+/* ---------- O bloco das Inspirações em todas as páginas (prévia aprovada em 09/12) ---------- */
+.bcard-grid { margin: 0; padding: 0; list-style: none; }
+.bcard { position: relative; overflow: hidden; padding: 0 !important; display: flex; flex-direction: column; min-width: 0; }
+.bcard-cover { position: relative; display: flex; flex-direction: column; justify-content: flex-end; gap: .15rem; min-height: 6.5rem; padding: .85rem 1rem; padding-right: 4.8rem; border: 0; text-align: left; cursor: pointer; font: inherit; color: #fff; background: linear-gradient(135deg, color-mix(in srgb, var(--p) 50%, #fff), var(--p)); overflow: hidden; }
+.bcard-cover.has-image { min-height: 8.5rem; background: var(--p); }
+.bcard-img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.bcard-cover.has-image::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, transparent 25%, color-mix(in srgb, var(--p) 80%, #000) 100%); }
+.bcard-cover > :not(.bcard-img) { position: relative; z-index: 1; }
+.bcard-kicker { font: 700 .6875rem var(--font-body); letter-spacing: .04em; text-transform: uppercase; opacity: .9; }
+.bcard-name { font-family: var(--font-display); font-size: calc(1.5rem * var(--dz, 1)); font-weight: 700; line-height: 1.05; text-shadow: 0 1px 8px rgb(0 0 0 / .2); overflow-wrap: anywhere; }
+.bcard-cover:hover .bcard-name { text-decoration: underline; }
+.bcard.is-done .bcard-name { text-decoration: line-through; opacity: .85; }
+.bcard-acts { position: absolute; top: .55rem; right: .55rem; z-index: 2; display: flex; align-items: center; gap: .3rem; }
+.bcard-acts :is(.pencil-btn, .edit-pencil, .inspo-star, .fav-btn) { background: rgb(255 255 255 / .9); color: var(--v-muted); border-color: transparent; }
+.bcard-acts .inspo-star.is-on, .bcard-acts .fav-btn.is-on { color: #c9a227; }
+.bcard-acts .check { --cc: #fff; border-color: #fff; background: rgb(255 255 255 / .25); }
+.bcard-acts .check.is-on { background: #fff; color: var(--p); }
+.bcard > .drag-handle-auto { position: absolute; top: .55rem; left: .4rem; z-index: 2; color: #fff; }
+.bcard-body { display: flex; flex-direction: column; gap: .4rem; padding: .7rem 1rem .9rem; font-size: .8125rem; }
+.bcard-meta { color: var(--v-muted); font-size: .75rem; }
+.bcard-body .rich-card-bar { margin-top: .1rem; }
+.bcard-body .edit-chips { flex-wrap: wrap; }
+/* os Cartões antigos (rich-card), que ainda aparecem em Hábitos, no mesmo desenho */
+.rich-card { border-radius: var(--v-radius); box-shadow: 0 8px 22px -14px color-mix(in srgb, var(--p) 60%, transparent), 0 0 0 1px color-mix(in srgb, var(--v-ink) 5%, transparent); }
+.rich-card-head { min-height: 6.5rem; justify-content: flex-end; padding: .85rem 1rem; background: linear-gradient(135deg, color-mix(in srgb, var(--p) 50%, #fff), var(--p)); }
+.rich-card-kicker { font: 700 .6875rem var(--font-body); letter-spacing: .04em; text-transform: uppercase; opacity: .9; }
+.rich-card-title { font-family: var(--font-display); font-size: calc(1.5rem * var(--dz, 1)); font-weight: 700; line-height: 1.05; text-shadow: 0 1px 8px rgb(0 0 0 / .2); }
+.rich-card-body { padding: .7rem 1rem .9rem; }
+/* Etiquetas que se editam (status, prioridade, página…) com a cor que ela escolheu (09/12) */
+.edit-chip.has-own-color, .edit-chip.has-own-color[class*='is-prio-'], .edit-chip.has-own-color.is-status, .edit-chip.has-own-color.is-pillar:not(.is-empty) { --chip-bg: var(--c); background: var(--chip-bg); color: #fff; border: 1px solid transparent; box-shadow: 0 0 0 1px color-mix(in srgb, #fff 55%, transparent); }
+:is(.nt-table, .n-list, .c-row) .edit-chip.has-own-color, .c-row .c-row-edit .edit-chip.has-own-color { background: color-mix(in srgb, var(--c) 16%, var(--v-surface)) !important; color: color-mix(in srgb, var(--c) 85%, var(--v-ink)) !important; border: 0; box-shadow: none; }
+.cap-field { margin-top: .3rem; padding-top: .35rem; border-top: 1px solid var(--v-line); }
+.cap-field .color-field { padding: 0 .35rem .2rem; }
+.ph-cap.nt-val { border: 0; color: color-mix(in srgb, var(--c) 82%, var(--v-ink)); background: color-mix(in srgb, var(--c) 15%, var(--v-surface)); height: 1.5rem; padding: 0 .6rem; font-size: .72rem; font-weight: 700; }
+.ph-cap.nt-val.is-main { background: var(--c); color: #fff; }
+/* "Mudar a cor" compacto (09/12): uma linha no menu; bolinhas pequenas ao tocar */
+.cap-field { margin-top: .2rem; padding-top: .25rem; border-top: 1px solid var(--v-line); }
+.cap-more { display: flex; align-items: center; gap: .45rem; width: 100%; padding: .35rem .5rem; border: 0; border-radius: 8px; background: transparent; font: inherit; font-size: .78rem; color: var(--v-muted); cursor: pointer; text-align: left; }
+.cap-more:hover { background: color-mix(in srgb, var(--v-brand) 8%, transparent); color: var(--v-ink); }
+.cap-more-dot { width: .7rem; height: .7rem; border-radius: 50%; background: conic-gradient(#c2577f, #8b6bb8, #4f6fb0, #4e8a6a, #b0703a, #c2577f); flex: none; }
+.cap-mini { display: grid; grid-template-columns: repeat(7, 1.15rem); gap: .3rem; padding: .3rem .4rem .25rem; }
+.cap-dot { width: 1.15rem; height: 1.15rem; padding: 0; border: 0; border-radius: 50%; cursor: pointer; box-shadow: inset 0 0 0 1px rgb(0 0 0 / .08); position: relative; }
+.cap-dot[aria-checked='true'] { box-shadow: 0 0 0 2px var(--v-surface), 0 0 0 3.5px var(--v-ink); }
+.cap-dot.is-auto { background: repeating-linear-gradient(135deg, var(--v-surface) 0 3px, color-mix(in srgb, var(--v-ink) 18%, var(--v-surface)) 3px 5px); }
+.cap-dot.is-any { background: conic-gradient(red, yellow, lime, aqua, blue, magenta, red); overflow: hidden; }
+.cap-dot.is-any input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+.cap-menu { min-width: 0; }

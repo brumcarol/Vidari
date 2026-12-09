@@ -334,13 +334,7 @@ function BookTable({ rows, genres, today, onOpen, onStatus, stored, onStore, lay
     textCol('pages', 'Pág.', (b) => b.pages, { group: undefined, filter: undefined }),
     textCol('status', 'Status', (b) => BOOK_STATUS_LABELS[b.status], {
       cell: (b) => (
-        <select className="cell-select" style={{ '--c': STATUS_TONE[b.status] } as React.CSSProperties} aria-label={`Status de ${b.title}`} value={b.status} onChange={(e) => onStatus(b, e.target.value as BookStatus)}>
-          {BOOK_STATUSES.map((x) => (
-            <option key={x} value={x}>
-              {BOOK_STATUS_LABELS[x]}
-            </option>
-          ))}
-        </select>
+        <PickChip label={`Status de ${b.title}`} className="is-status" style={{ '--c': STATUS_TONE[b.status] } as React.CSSProperties} display={BOOK_STATUS_LABELS[b.status]} value={b.status} options={BOOK_STATUSES.map((x) => ({ value: x, label: BOOK_STATUS_LABELS[x], dot: STATUS_TONE[x] }))} onPick={(x) => onStatus(b, x)} />
       ),
     }),
     textCol('rating', 'Nota', (b) => b.rating, { cell: (b) => (b.rating ? <Stars value={b.rating} className="stars-sm" /> : <span className="nt-empty">—</span>), isEmpty: (b) => !b.rating }),

@@ -8,7 +8,7 @@ import { matchesQuery } from '@/lib/search'
 import { usePageHasSearch } from './SearchBox'
 import { useOrderDrag } from './MyOrder'
 import { DragHandle } from './Reorder'
-import { Capsule, CapsuleColors } from './Capsule'
+import { Capsule } from './Capsule'
 
 /** Uma coluna da tabela. Só `key`, `label` e `cell` são obrigatórios; o resto liga ordenar, agrupar, filtrar e a conta do rodapé. */
 export interface NCol<T> {
@@ -150,7 +150,6 @@ export function NotionTable<T>({
 
   return (
     <PropsCtx.Provider value={cp}>
-    <CapsuleColors>
     <div className="nt">
       <div className="nt-bar" role="toolbar" aria-label={`Opções: ${label}`}>
         <Menu icon={ArrowDownUp} text={sortCol ? `Classificar: ${sortCol.label.toLowerCase()}${s.sort!.dir === -1 ? ' ↓' : ''}` : 'Classificar'} on={!!sortCol} title="Classificar">
@@ -359,7 +358,6 @@ export function NotionTable<T>({
       )}
       {shownRows.length === 0 && <p className="m-0 py-3 text-center text-sm text-muted">{empty}</p>}
     </div>
-    </CapsuleColors>
     </PropsCtx.Provider>
   )
 }

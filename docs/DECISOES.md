@@ -512,3 +512,10 @@ Escolhas dela em 06/12 nas prévias da Parte 1.
 - `textCol` mostra texto em `Capsule` (número continua solto); `chipColor` passa a cor da coisa.
 - Lista Notion: todas as colunas visíveis viram uma célula (as vazias ficam como espaço reservado) e, a partir de 48rem, `.n-props` é um grid de colunas de 8,5rem, para alinhar as cápsulas em fileiras. No celular continuam quebrando linha, sem os vazios.
 - `ColorRow` (opção A): fundo branco com a borda esquerda e o quadradinho (inicial) na cor; os textos viram `Capsule` com o `onEdit` da linha. O checkbox usa `.c-row-check` (borda e marcado na cor).
+- (09/12, depois) As cores escolhidas ficam num `CapsuleColors` só, no `AppShell`. `PickChip` com texto ganha `has-own-color` + `--c` quando ela escolheu cor, e o `CapsuleColorField` compacto (uma linha “Mudar a cor”, bolinhas de 1,15rem) no fim do menu. Nome de pilar nunca usa o mapa: a cor é `pillarVar`, e mudar ali grava o token `pillar.<key>` na aparência global (o mesmo de Configurações), para não ter duas cores para o mesmo pilar.
+- Status/prioridade das tabelas (Pendências, Livros, Filmes/Séries) viraram `PickChip` (antes `<select>`), para dar a escolha de cor.
+
+## D110 — O bloco das Inspirações em todas as páginas (09/12)
+- `BlockCard`/`BlockGrid` (`src/features/common/BlockCard.tsx`): a faixa em degradê (`--p`) com etiqueta e nome em serifa (ou a foto, com a cor por cima), ações no canto (lápis, estrela, quadradinho), corpo branco com cápsulas, `children` e `meta`. O botão da faixa se chama “Abrir <nome>”.
+- Usam: `ItemBlocks` (Blocos de todas as páginas), `RichCards` (Cartões das visões gerais), Cartões de Pendências/Caixa de entrada, Gêneros, Hobbies (com a foto), Explorar (com a foto e a cor da categoria), Metas, Catálogo. Os Cartões de Hábitos (`rich-card`) ganharam o mesmo desenho por CSS.
+

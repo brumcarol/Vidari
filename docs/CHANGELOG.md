@@ -590,4 +590,8 @@ Prévia aprovada (https://claude.ai/artifact/5dpXsyczP2kA3dqtxNV7J2).
 - Cápsulas coloridas em todas as tabelas e listas: cada resposta numa cápsula com cor (o gênero na cor do gênero, o pilar na cor do pilar, o resto com uma cor fixa por resposta). Tocar na cápsula escolhe a cor, que vale no app todo.
 - Lista Notion: as cápsulas ficam alinhadas em fileiras (cada coluna sempre no mesmo lugar, mesmo quando uma linha não tem a resposta).
 - Lista Coloridas na opção A: linha branca com a cor no quadradinho da frente (a inicial), na capa ou no quadradinho de marcar; as respostas em cápsulas coloridas, com “Editar” no menu.
+- Cor das etiquetas de status, prioridade, página… em todas as visualizações e na página de cada coisa: no fim do menu da etiqueta, “Mudar a cor” (uma linha; as bolinhas pequenas aparecem ao tocar). Vale no app todo para aquela resposta.
+- Tabelas de Pendências, Livros, Filmes e Séries: status e prioridade viraram etiquetas (tocar troca e muda a cor), no lugar das caixinhas de escolha.
+- Nome de pilar (Finanças, Estudos…) usa sempre a cor do pilar; “Mudar a cor do pilar” ali muda a mesma cor de Configurações › Aparência.
+- Blocos e Cartões iguais ao bloco das Inspirações em Gêneros, Hobbies, Explorar, Metas, Catálogo, Pendências, Caixa de entrada e nas visões gerais (faixa na cor com a etiqueta e o nome, lápis e estrela no canto, cápsulas e informação embaixo).
 
