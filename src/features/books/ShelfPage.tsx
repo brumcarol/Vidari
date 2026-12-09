@@ -24,7 +24,7 @@ import { useEditItem } from '../item/useOpenItem'
 
 const IDS = ['board'] as const
 type SView = (typeof IDS)[number] | AnyView
-const OPTIONS = allViewOptions(IDS, { board: 'os livros lidos de pé, inclinados ou deitados nas prateleiras' }, { board: 'Estante' })
+const OPTIONS = allViewOptions(IDS, { board: 'os livros lidos de pé, inclinados ou deitados nas prateleiras' }, { board: 'Estante' }, { things: true })
 const DEFAULTS: SView[] = ['board', 'covers', 'sheet']
 
 const EMPTY: never[] = []

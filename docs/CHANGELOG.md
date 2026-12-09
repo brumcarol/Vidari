@@ -599,3 +599,9 @@ Prévia aprovada (https://claude.ai/artifact/5dpXsyczP2kA3dqtxNV7J2).
 - Menu de status, prioridade e categoria menor: sem o título comprido em cima, só as opções, com metade do tamanho.
 - Galeria e Pôsteres com a mesma grade, o mesmo arredondado e o nome embaixo em todas as páginas.
 
+## Biblioteca nova e visualizações sem repetição (09/12) — em andamento
+Prévia aprovada: https://claude.ai/artifact/FLi8d3GpZMbyJSWVyPgbme
+- Visualizações que eram iguais agora têm cada uma o seu jeito, em todas as páginas de coisas: Galeria igual à de Filmes (capa, nome e uma linha, sem moldura; Inspirações também); Pôsteres maiores com o nome por cima; Moodboard virou mural, com tamanhos diferentes e um pouco tortas; Feed com a capa ao lado. Capas continua só as capas juntinhas.
+- Nas páginas de coisas (Livros, Filmes, Séries, Inspirações, Gêneros, Hobbies, Explorar, Wishlist, Estante, Avaliações, Música, Sons) saíram do menu Por página, Evolução, Corrente, Matriz, Foco do dia, Diário de bolinhas e Agenda corrida, que ali mostravam todas a mesma lista.
+- Formulário: em Livros cria um livro e em Hobbies um hobby (antes criava uma pendência por engano); onde a página não tem como criar por ali, ele não aparece.
+

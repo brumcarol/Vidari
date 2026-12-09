@@ -222,7 +222,7 @@ function TracksTab({ openId, onClear }: { openId?: string; onClear: () => void }
   const [creating, setCreating] = useState(false)
   const linked = openId ? (tracks.find((t) => t.id === openId) ?? null) : null
   const current = linked
-  const iv = useItemViews('musica-musicas', 'Lista', 'as músicas com capa e botão de tocar')
+  const iv = useItemViews('musica-musicas', 'Lista', 'as músicas com capa e botão de tocar', undefined, undefined, true)
   const albumsAll = useAlbums()
   const insertTrack = useInsert('music_tracks')
   const trackItem = (t: MusicTrack): GItem => {

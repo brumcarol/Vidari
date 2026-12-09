@@ -16,12 +16,13 @@ export type OwnView = { id: ViewTypeId; label?: string; hint?: string }
  * Olho de visualizações numa página de coisas sem datas: a visão própria da página (id `board`, com o nome dela)
  * e todas as visões gerais do app, alimentadas pelos `GItem` da página.
  */
-export function useItemViews(pageKey: string, ownLabel: string, ownHint: string, defaults: V[] = ['board', 'sheet', 'covercards'], extra: OwnView[] = []) {
+export function useItemViews(pageKey: string, ownLabel: string, ownHint: string, defaults: V[] = ['board', 'sheet', 'covercards'], extra: OwnView[] = [], withForm = false) {
   const [options] = useState(() =>
     allViewOptions<ViewTypeId>(
       [...extra.map((e) => e.id), 'board'],
       { board: ownHint, ...Object.fromEntries(extra.filter((e) => e.hint).map((e) => [e.id, e.hint])) },
       { board: ownLabel, ...Object.fromEntries(extra.filter((e) => e.label).map((e) => [e.id, e.label])) },
+      { things: true, form: withForm },
     ),
   )
   const views = usePageViews(pageKey, pageKey, options, defaults)

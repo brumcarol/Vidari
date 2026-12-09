@@ -186,22 +186,71 @@ export function CoverCardsView({ items, empty }: { items: GItem[]; empty: string
 }
 
 /** Pôsteres: o pôster (ou a cor da coisa) e o nome embaixo. */
+/** Uma linha embaixo do nome: o status e a primeira informação (como em Filmes: ano · status). */
+const factText = (f?: { label: string; value: string }) => (!f?.value ? null : /^\d+$/.test(f.value) ? `${f.value} ${f.label.toLowerCase()}` : f.value)
+const lineOf = (i: GItem) => [factText(i.facts[0]), i.status?.label].filter(Boolean).join(' · ')
+
+/** Galeria: igual à de Filmes em todas as páginas. Capa grande, o nome e uma linha embaixo. */
+export function GalleryGrid({ items, empty }: { items: GItem[]; empty: string }) {
+  const d = useOrderDrag(keysOf(items))
+  if (!items.length) return <Empty text={empty} />
+  return (
+    <ul className="g-posters g-gallery" {...d?.gridProps}>
+      {items.map((i) => (
+        <li key={i.key} style={style(i)} {...rowOf(d, i, i.done && 'is-done')}>
+          <Grip d={d} i={i} />
+          <button type="button" className="g-gallery-item" onClick={i.onOpen} aria-label={`Abrir ${i.title}`}>
+            <span className="g-poster">
+              <Photo src={i.image} alt="" fallback={<span className="g-poster-name" aria-hidden="true">{i.title}</span>} />
+            </span>
+            <span className="text-sm font-semibold">{i.title}</span>
+            {lineOf(i) && <span className="text-xs text-muted">{lineOf(i)}</span>}
+          </button>
+          <Pen i={i} over />
+        </li>
+      ))}
+    </ul>
+  )
+}
+
+/** Pôsteres: maiores, o nome por cima da imagem, sem texto embaixo (como pôster de cinema). */
 export function PostersGrid({ items, empty }: { items: GItem[]; empty: string }) {
   const d = useOrderDrag(keysOf(items))
   if (!items.length) return <Empty text={empty} />
   return (
-    <ul className="g-posters" {...d?.gridProps}>
+    <ul className="g-posters g-bigposters" {...d?.gridProps}>
       {items.map((i) => (
         <li key={i.key} style={style(i)} {...rowOf(d, i, i.done && 'is-done')}>
           <Grip d={d} i={i} />
           <button type="button" className="g-poster" onClick={i.onOpen} aria-label={`Abrir ${i.title}`}>
-            <Photo src={i.image} alt="" fallback={<span className="g-poster-name" aria-hidden="true">{i.title}</span>} />
+            <Photo src={i.image} alt="" />
+            <span className="g-poster-cap">
+              <b>{i.title}</b>
+              {lineOf(i) && <small>{lineOf(i)}</small>}
+            </span>
           </button>
           <Pen i={i} over />
-          <span className="flex items-start gap-1.5">
-            <Check i={i} />
-            <span className="text-xs font-semibold">{i.title}</span>
-          </span>
+          <Check i={i} light />
+        </li>
+      ))}
+    </ul>
+  )
+}
+
+/** Moodboard: um mural, com alturas diferentes e um pouco tortas, como fotos coladas na parede. */
+export function MoodView({ items, empty }: { items: GItem[]; empty: string }) {
+  const d = useOrderDrag(keysOf(items))
+  if (!items.length) return <Empty text={empty} />
+  return (
+    <ul className="g-mood" {...d?.gridProps}>
+      {items.map((i, n) => (
+        <li key={i.key} style={{ ...style(i), '--tilt': `${[-2, 1.5, -1, 2, -1.5, 1][n % 6]}deg`, '--ar': ['3 / 4', '1 / 1', '4 / 5', '2 / 3', '5 / 4', '3 / 5'][n % 6] } as React.CSSProperties} {...rowOf(d, i)}>
+          <Grip d={d} i={i} />
+          <button type="button" className="g-mood-item" onClick={i.onOpen} aria-label={`Abrir ${i.title}`}>
+            <Photo src={i.image} alt="" />
+            <span className="g-mood-name">{i.title}</span>
+          </button>
+          <Pen i={i} over />
         </li>
       ))}
     </ul>
@@ -265,7 +314,7 @@ export function CoversView({ items, empty }: { items: GItem[]; empty: string }) 
   )
 }
 
-/** Feed: cada coisa num cartão cheio na cor dela, com o quadradinho, quando e a anotação. */
+/** Feed: um cartão por coisa, com a capa (ou a cor) ao lado, o nome, o quando e a anotação. */
 export function FeedView({ items, empty }: { items: GItem[]; empty: string }) {
   const d = useOrderDrag(keysOf(items))
   if (!items.length) return <Empty text={empty} />
@@ -273,18 +322,23 @@ export function FeedView({ items, empty }: { items: GItem[]; empty: string }) {
     <ul className="g-feed" {...d?.listProps}>
       {items.map((i) => (
         <li key={i.key} {...rowOf(d, i, cn('g-feed-item', i.done && 'is-done'))} style={style(i)}>
-          <span className="flex items-start gap-2">
-            <Grip d={d} i={i} inline />
-            <Check i={i} light />
-            <button type="button" className="g-feed-title" onClick={i.onOpen}>
-              {i.title}
-            </button>
-            {i.when && <small className="ml-auto whitespace-nowrap">{i.when}</small>}
-            {i.onEdit && <EditPencil title={i.title} onClick={i.onEdit} className={i.when ? '' : 'ml-auto'} />}
+          <span className="g-feed-thumb" aria-hidden="true">
+            <Photo src={i.image} alt="" fallback={<span>{i.title.slice(0, 1)}</span>} />
           </span>
-          <span className="g-feed-sub">{[groupOf(i).label, i.status?.label, ...i.facts.slice(0, 2).map((f) => f.value)].filter(Boolean).join(' · ')}</span>
-          {i.props && <PropFacts scope={i.props.scope} id={i.props.id} />}
-          {i.note && <span className="g-feed-note">{i.note}</span>}
+          <span className="flex min-w-0 flex-1 flex-col gap-1">
+            <span className="flex items-start gap-2">
+              <Grip d={d} i={i} inline />
+              <Check i={i} />
+              <button type="button" className="g-feed-title" onClick={i.onOpen}>
+                {i.title}
+              </button>
+              {i.when && <small className="ml-auto whitespace-nowrap">{i.when}</small>}
+              {i.onEdit && <EditPencil title={i.title} onClick={i.onEdit} className={i.when ? '' : 'ml-auto'} />}
+            </span>
+            <span className="g-feed-sub">{[groupOf(i).label, i.status?.label, ...i.facts.slice(0, 2).map((f) => f.value)].filter(Boolean).join(' · ')}</span>
+            {i.props && <PropFacts scope={i.props.scope} id={i.props.id} />}
+            {i.note && <span className="g-feed-note">{i.note}</span>}
+          </span>
         </li>
       ))}
     </ul>

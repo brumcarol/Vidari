@@ -526,3 +526,9 @@ Escolhas dela em 06/12 nas prévias da Parte 1.
 - Tabela `sagas` (migração 0018, rodada por ela com "Success"): nome, autora, sinopse, anotações e links. `books.saga_id` liga o livro à saga (a ordem continua em `series_order`); `books.links` guarda os links do livro. A avaliação da saga fica em `reviews` com o alvo `saga`.
 - A migração transforma os nomes de saga já escritos (`series_name`) em sagas, um por nome (sem diferenciar maiúsculas), e liga os livros. Validada no Postgres local: duas vezes sem duplicar, e cada pessoa só vê as próprias.
 - Telas (Estante, visualização Livro, página da saga e página do livro) esperando a aprovação da prévia https://claude.ai/artifact/FLi8d3GpZMbyJSWVyPgbme.
+
+## D112 — Cada visualização com o seu jeito (09/12)
+- Ela notou visualizações iguais. No código, `posters`=`gallery` (PostersGrid), `covers`=`moodboard` (CoversView) e `feed`=`agenda` (FeedView); e 6 visões de tarefa/hábito caíam na mesma lista de 30 dias nas páginas de coisas.
+- Agora: `GalleryGrid` (como a galeria de Filmes), `PostersGrid` (nome por cima), `MoodView` (mural com `--tilt`/`--ar`), `FeedView` com a capa. Sem a moldura `Card` nas quatro de imagem.
+- `allViewOptions(..., { things: true, form })`: páginas de coisas escondem `TASK_ONLY_VIEWS` (board, progress, chain, matrix, focus, bullet) e `agenda`; `form` só onde há `newItem` (Livros, Hobbies, Filmes/Séries, Wishlist, Músicas). O ForeignView nunca cria pendência numa página de coisas sem `newItem`.
+

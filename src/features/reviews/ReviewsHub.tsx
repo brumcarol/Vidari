@@ -47,7 +47,7 @@ const KIND_OF: Record<Review['targetType'], HubKind> = { filme: 'filme', franqui
 const EMPTY: never[] = []
 const IDS = ['list', 'table', 'posters', 'cards'] as const
 type RView = (typeof IDS)[number] | AnyView
-const OPTIONS = allViewOptions(IDS, {}, { cards: 'Cartões' })
+const OPTIONS = allViewOptions(IDS, {}, { cards: 'Cartões' }, { things: true })
 const DEFAULTS: RView[] = ['list', 'table', 'posters', 'cards']
 const isOwn = (v: RView) => (IDS as readonly string[]).includes(v)
 

@@ -3,7 +3,7 @@ import { HobbyStatusChip } from '../catalog/StatusChips'
 import { Plus } from 'lucide-react'
 import { useNavigate, useSearch } from '@tanstack/react-router'
 import { pageByKey } from '@/config/navigation'
-import { useCollection, useUpdate } from '@/data/hooks'
+import { useCollection, useUpdate, useInsert } from '@/data/hooks'
 import { Button, EmptyState } from '@/design-system/components'
 import type { CalendarData } from '@/domain/calendar'
 import { HOBBY_STATUSES, type Hobby, type HobbyStatus } from '@/domain/entities'
@@ -35,7 +35,7 @@ import { MyOrderScope, OwnGrid, useMyOrder } from '../common/MyOrder'
 type Show = 'todos' | HobbyStatus
 const IDS = ['cards', 'table', 'photos'] as const
 type HView = (typeof IDS)[number] | AnyView
-const OPTIONS = allViewOptions(IDS, { cards: 'foto de capa e o andamento', photos: 'todas as fotos do que você fez' }, { cards: 'Cartão com capa' })
+const OPTIONS = allViewOptions(IDS, { cards: 'foto de capa e o andamento', photos: 'todas as fotos do que você fez' }, { cards: 'Cartão com capa' }, { things: true, form: true })
 const isOwn = (v: HView) => (IDS as readonly string[]).includes(v)
 const DEFAULTS: HView[] = ['cards', 'table', 'photos']
 const EMPTY: never[] = []
@@ -56,6 +56,7 @@ export function HobbiesPage() {
   const q = useCollection('hobbies')
   const hobbies = q.data ?? EMPTY
   const update = useUpdate('hobbies')
+  const insertHobby = useInsert('hobbies')
   const [show, setShow] = useState<Show>('todos')
   const [category, setCategory] = useState('')
   const [subcat, setSubcat] = useState('')
@@ -126,7 +127,7 @@ export function HobbiesPage() {
         )}
 
         {!isOwn(view) ? (
-          <ForeignView key={view} id={view} data={NO_DATES} today={today} options={views.optionsOf(view)} setOptions={(p) => views.setOptions(view, p)} items={shown.map((h) => hobbyItem(h, () => open(h), () => editItem('hobby', h.id)))} />
+          <ForeignView key={view} id={view} data={NO_DATES} today={today} options={views.optionsOf(view)} setOptions={(p) => views.setOptions(view, p)} items={shown.map((h) => hobbyItem(h, () => open(h), () => editItem('hobby', h.id)))} newItem={{ title: 'Novo hobby', withDate: false, create: (v) => insertHobby.mutate({ name: v.title, status: 'quero', links: [], photos: [], journal: [], lastPracticed: null, rating: null, position: Date.now() }) }} />
         ) : q.isLoading ? (
           <p className="m-0 text-sm text-muted">Carregando…</p>
         ) : shown.length === 0 ? (

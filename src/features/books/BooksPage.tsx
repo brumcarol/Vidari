@@ -5,7 +5,7 @@ import { useState } from 'react'
 import { Plus } from 'lucide-react'
 import { useNavigate, useSearch } from '@tanstack/react-router'
 import { pageByKey } from '@/config/navigation'
-import { useCollection, useUpdate } from '@/data/hooks'
+import { useCollection, useUpdate, useInsert } from '@/data/hooks'
 import { FavStar } from '../common/FavStar'
 import { Button, EmptyState } from '@/design-system/components'
 import type { CalendarData } from '@/domain/calendar'
@@ -40,7 +40,7 @@ type Show = 'todos' | 'quero' | 'lendo' | 'lido'
 const STATUS_TONE: Record<BookStatus, string> = { quero: 'var(--v-muted)', lendo: 'var(--v-status-em-andamento)', lido: 'var(--v-status-concluido)', abandonado: 'var(--v-status-cancelado)' }
 const IDS = ['covers', 'table', 'list', 'kanban', 'byyear'] as const
 type BView = (typeof IDS)[number] | AnyView
-const OPTIONS = allViewOptions(IDS, { covers: 'as capas, como numa livraria', kanban: 'por status', table: 'cada linha na cor do gênero' }, { table: 'Planilha' })
+const OPTIONS = allViewOptions(IDS, { covers: 'as capas, como numa livraria', kanban: 'por status', table: 'cada linha na cor do gênero' }, { table: 'Planilha' }, { things: true, form: true })
 const isOwn = (v: BView) => (IDS as readonly string[]).includes(v)
 const DEFAULTS: BView[] = ['covers', 'table', 'list', 'kanban', 'byyear']
 const EMPTY: never[] = []
@@ -74,6 +74,7 @@ export function BooksPage() {  const order = useMyOrder('livros')
   const books = q.data ?? EMPTY
   const genres = useCollection('genres').data ?? EMPTY
   const update = useUpdate('books')
+  const insertBook = useInsert('books')
   const [show, setShow] = useState<Show>('todos')
   const [genreF, setGenreF] = useState<GenreFilterValue>(NO_GENRE)
   const genre = genreFilterId(genreF)
@@ -136,7 +137,7 @@ export function BooksPage() {  const order = useMyOrder('livros')
         )}
 
         {!isOwn(view) ? (
-          <ForeignView key={view} id={view} data={NO_DATES} today={today} options={views.optionsOf(view)} setOptions={(p) => views.setOptions(view, p)} items={shown.map((b) => bookItem(b, genres, () => openBook(b), () => editItem('livro', b.id)))} />
+          <ForeignView key={view} id={view} data={NO_DATES} today={today} options={views.optionsOf(view)} setOptions={(p) => views.setOptions(view, p)} items={shown.map((b) => bookItem(b, genres, () => openBook(b), () => editItem('livro', b.id)))} newItem={{ title: 'Novo livro', withDate: false, create: (v) => insertBook.mutate({ title: v.title, status: 'quero', genreIds: [], rating: null, currentPage: null, spine: {}, shelfPose: 'em_pe', stackOn: null, quotes: [], readingLog: [], position: Date.now() }) }} />
         ) : q.isLoading ? (
           <p className="m-0 text-sm text-muted">Carregando…</p>
         ) : shown.length === 0 ? (

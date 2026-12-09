@@ -31,7 +31,7 @@ import { EventChips, HabitChips, ItemChips, RoutineChips, TaskChips } from '../c
 import { ItemBlocks } from '../common/ItemBlocks'
 import { ListStyleSwitch, listStyleOf } from '../common/ListStyle'
 import { NotionTable, type NCol, type NotionSettings } from '../common/NotionTable'
-import { CoverCardsView, CoversView, DonutView, FeedView, ColorListView, FormView, GBlocks, GroupLanes, ITEM_VIEW_IDS, PostersGrid, PosterFullView, RichCards, SheetView, type GItem } from './ItemViews'
+import { CoverCardsView, CoversView, DonutView, FeedView, ColorListView, FormView, GalleryGrid, GBlocks, GroupLanes, ITEM_VIEW_IDS, MoodView, PostersGrid, PosterFullView, RichCards, SheetView, type GItem } from './ItemViews'
 import { ChainView, type ChainRow } from './Chain'
 import { CountdownView, type CountdownCandidate } from './Countdown'
 import { MoonWheelView } from './MoonWheel'
@@ -280,13 +280,15 @@ export function ForeignView({
       case 'covercards':
         return <CoverCardsView items={gItems} empty={emptyText} />
       case 'posters':
-      case 'gallery':
         return <PostersGrid items={gItems} empty={emptyText} />
+      case 'gallery':
+        return <GalleryGrid items={gItems} empty={emptyText} />
       case 'posterfull':
         return <PosterFullView items={gItems} empty={emptyText} />
       case 'covers':
-      case 'moodboard':
         return <CoversView items={gItems} empty={emptyText} />
+      case 'moodboard':
+        return <MoodView items={gItems} empty={emptyText} />
       case 'list':
         return (
           <div className="flex flex-col gap-3">
@@ -300,6 +302,8 @@ export function ForeignView({
       case 'donut':
         return <DonutView items={gItems} empty={emptyText} unit={items ? 'itens' : 'coisas'} />
       case 'form':
+        // numa página de coisas sem como criar a coisa aqui, nada de criar pendência por engano
+        if (items && !newItem) return <p className="m-0 py-6 text-center text-sm text-muted">Use o botão de criar desta página.</p>
         return <FormView title={newItem?.title ?? `Nova pendência (${AREA_LABELS[area]})`} withDate={newItem?.withDate ?? true} onCreate={newItem?.create ?? createTask} />
       case 'cards':
         return <RichCards items={gItems} empty={emptyText} />
@@ -327,7 +331,8 @@ export function ForeignView({
   let body: React.ReactNode
   const TaskView = TASK_LISTS[id]
   const itemView = (ITEM_VIEW_IDS as readonly string[]).includes(id) && !(id === 'posters' && !items && hasTasks)
-  if (itemView || (items && ON_ITEMS.includes(id))) body = <Card>{itemBody()}</Card>
+  // Galeria, Pôsteres, Capas e Moodboard sem a moldura branca (como em Filmes)
+  if (itemView || (items && ON_ITEMS.includes(id))) body = ['gallery', 'posters', 'covers', 'moodboard'].includes(id) ? itemBody() : <Card>{itemBody()}</Card>
   // Calendário (o antigo Mensal junto): numa página só de tarefas, as tarefas pelo prazo; nas outras, o mês com tudo
   else if ((id === 'calendar' || id === 'month') && taskOnly)
     body = (

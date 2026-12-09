@@ -37,7 +37,7 @@ function useMusicItems() {
 }
 const IDS = ['cards', 'list', 'table'] as const
 type GView = (typeof IDS)[number] | AnyView
-const OPTIONS = allViewOptions(IDS, { cards: 'cartões coloridos', list: 'em árvore' })
+const OPTIONS = allViewOptions(IDS, { cards: 'cartões coloridos', list: 'em árvore' }, {}, { things: true })
 const isOwn = (v: GView) => (IDS as readonly string[]).includes(v)
 const DEFAULTS: GView[] = ['cards', 'list', 'table']
 const EMPTY: never[] = []

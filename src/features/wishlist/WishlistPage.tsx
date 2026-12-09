@@ -27,7 +27,7 @@ import { MyOrderScope, useMyOrder } from '../common/MyOrder'
 const EMPTY: never[] = []
 const IDS = ['board'] as const
 type WView = (typeof IDS)[number] | AnyView
-const OPTIONS = allViewOptions(IDS, { board: 'um bloco por categoria, com foto, valor e loja' }, { board: 'Por categoria' })
+const OPTIONS = allViewOptions(IDS, { board: 'um bloco por categoria, com foto, valor e loja' }, { board: 'Por categoria' }, { things: true, form: true })
 const DEFAULTS: WView[] = ['board', 'sheet', 'covercards']
 
 /** Wishlist (em Finanças): tudo o que você quer comprar, nas suas categorias. Tocar num item abre a página dele. */

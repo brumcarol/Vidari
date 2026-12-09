@@ -119,11 +119,14 @@ export type AnyView = (typeof ALL_VIEW_IDS)[number]
  * Opções do menu de uma página: primeiro as que combinam com ela (na ordem dada),
  * depois todas as outras do app, que mostram os dados desta página do jeito delas.
  */
-export function allViewOptions<Own extends ViewTypeId>(own: readonly Own[], hints: Partial<Record<ViewTypeId, string>> = {}, labels: Partial<Record<ViewTypeId, string>> = {}): ViewOption<Own | AnyView>[] {
+/** Visões feitas para tarefas e hábitos: numa página só de coisas (livros, filmes…) todas viravam a mesma lista, então somem do menu (pedido de 09/12). A Agenda corrida também (as coisas não têm data), e o Formulário só aparece onde cria a coisa da página (`form`). */
+export const TASK_ONLY_VIEWS: readonly ViewTypeId[] = ['board', 'progress', 'chain', 'matrix', 'focus', 'bullet']
+
+export function allViewOptions<Own extends ViewTypeId>(own: readonly Own[], hints: Partial<Record<ViewTypeId, string>> = {}, labels: Partial<Record<ViewTypeId, string>> = {}, opts: { things?: boolean; form?: boolean } = {}): ViewOption<Own | AnyView>[] {
   const mine = catalogOptions<Own | AnyView>(own, hints, labels).map((o) => ({ ...o, group: 'own' as const }))
   // nada de dois com o mesmo nome no menu (ex.: o Calendário de tarefas e o Calendário geral)
   const names = new Set(mine.map((o) => o.label))
-  const rest = catalogOptions<Own | AnyView>(ALL_VIEW_IDS.filter((id) => !(own as readonly ViewTypeId[]).includes(id)))
+  const rest = catalogOptions<Own | AnyView>(ALL_VIEW_IDS.filter((id) => !(own as readonly ViewTypeId[]).includes(id) && !(opts.things && (TASK_ONLY_VIEWS.includes(id) || id === 'agenda' || (id === 'form' && !opts.form)))))
     .filter((o) => !names.has(o.label))
     .map((o) => ({ ...o, group: 'other' as const }))
   return [...mine, ...rest]

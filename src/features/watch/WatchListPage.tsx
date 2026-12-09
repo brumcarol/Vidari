@@ -40,7 +40,7 @@ type Show = 'todos' | 'quero' | 'assistindo' | 'finalizado'
 const STATUS_TONE: Record<TitleStatus, string> = { quero: 'var(--v-muted)', assistindo: 'var(--v-status-em-andamento)', finalizado: 'var(--v-status-concluido)', pausado: 'var(--v-status-pausado)', abandonado: 'var(--v-status-cancelado)' }
 const IDS = ['posters', 'table', 'kanban', 'gallery'] as const
 type WView = (typeof IDS)[number] | AnyView
-const OPTIONS = allViewOptions(IDS, { posters: 'pôster com as informações ao lado', kanban: 'por status', gallery: 'só os pôsteres' }, { posters: 'Pôster completo', table: 'Planilha' })
+const OPTIONS = allViewOptions(IDS, { posters: 'pôster com as informações ao lado', kanban: 'por status', gallery: 'só os pôsteres' }, { posters: 'Pôster completo', table: 'Planilha' }, { things: true, form: true })
 const isOwn = (v: WView) => (IDS as readonly string[]).includes(v)
 const DEFAULTS: WView[] = ['posters', 'table', 'kanban', 'gallery']
 const EMPTY: never[] = []

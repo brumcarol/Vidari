@@ -38,7 +38,7 @@ import { MyOrderScope, OwnGrid, useMyOrder } from '../common/MyOrder'
 type Show = 'quero' | 'planejado' | 'visitado' | 'todos'
 const IDS = ['cards', 'table', 'gallery', 'moodboard', 'list'] as const
 type EView = (typeof IDS)[number] | AnyView
-const OPTIONS = allViewOptions(IDS, { gallery: 'as fotos em destaque', moodboard: 'mural de fotos', list: 'compacta' })
+const OPTIONS = allViewOptions(IDS, { gallery: 'as fotos em destaque', moodboard: 'mural de fotos', list: 'compacta' }, {}, { things: true })
 const isOwn = (v: EView) => (IDS as readonly string[]).includes(v)
 const DEFAULTS: EView[] = ['cards', 'table', 'gallery']
 const EMPTY: never[] = []

@@ -31,7 +31,7 @@ const CAPSULE_COLORS = ['#c2577f', '#8b6bb8', '#4f6fb0', '#4e8a6a', '#b0703a', '
 const colorOf = (i: Inspiration) => (i.pillar ? pillarVar(i.pillar) : 'var(--v-brand)')
 const IDS = ['blocks', 'list', 'table'] as const
 type IView = (typeof IDS)[number] | AnyView
-const OPTIONS = allViewOptions(IDS, { blocks: 'capas na cor do pilar', list: 'compacta, com as bolinhas' })
+const OPTIONS = allViewOptions(IDS, { blocks: 'capas na cor do pilar', list: 'compacta, com as bolinhas' }, {}, { things: true })
 const isOwn = (v: IView) => (IDS as readonly string[]).includes(v)
 const DEFAULTS: IView[] = ['blocks', 'list', 'table']
 const NO_DATES: CalendarData = { events: EMPTY, eventLogs: EMPTY, tasks: EMPTY, taskLogs: EMPTY, routine: EMPTY, routineLogs: EMPTY, habits: EMPTY, habitLogs: EMPTY }
