@@ -376,6 +376,8 @@ function PlaceCard({ r, ...a }: { r: Row } & Actions) {
 }
 
 function PlaceTable({ rows, onOpen, stored, onStore, layout }: { rows: Row[]; onOpen: (r: Row) => void; stored?: NotionSettings; onStore?: (s: NotionSettings) => void; layout?: 'table' | 'list' }) {
+  const { cats } = usePlaceCats()
+  const updatePlace = useUpdate('places')
   const columns: NCol<Row>[] = [
     textCol('name', 'Lugar', (r) => r.p.name, {
       fixed: true,
@@ -390,7 +392,10 @@ function PlaceTable({ rows, onOpen, stored, onStore, layout }: { rows: Row[]; on
         </span>
       ),
     }),
-    textCol('kind', 'Tipo', (r) => r.p.kind),
+    textCol('kind', 'Tipo', (r) => r.p.kind, {
+      chipColor: (r) => (r.p.kind ? placeCatOf(cats, r.p.kind)?.color : null),
+      pick: { options: () => [...cats.map((c) => ({ value: c.name as string | null, label: c.name })), { value: null, label: 'Sem tipo' }], value: (r) => r.p.kind ?? null, onPick: (r, v) => updatePlace.mutate({ id: r.p.id, patch: { kind: v } }) },
+    }),
     textCol('city', 'Cidade', (r) => r.p.city),
     textCol('status', 'Status', (r) => PLACE_STATUS_LABELS[r.s.status]),
     textCol('visit', 'Visita', (r) => (r.s.status === 'visitado' ? (r.p.visitedOn ?? '') : r.s.visit ? visitLabel(r.s.visit) : ''), {

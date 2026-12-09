@@ -104,7 +104,7 @@ test('Explorar: lugar com foto, visita no Calendário, check vira Visitado e ava
 
   // tabela (a visualização Por cidade saiu a pedido dela)
   await page.getByRole('tab', { name: 'Tabela' }).click()
-  await expect(page.getByRole('cell', { name: 'Natureza', exact: true })).toBeVisible()
+  await expect(page.getByRole('button', { name: /^Tipo: Natureza/ })).toBeVisible()
   await expect(page.getByRole('tab', { name: 'Por cidade' })).toHaveCount(0)
 })
 

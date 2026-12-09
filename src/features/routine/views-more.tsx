@@ -9,6 +9,8 @@ import { pillarStyle } from '../calendar/shared'
 import { RoutineChips } from '../common/EditChips'
 import { ItemPencil } from '../calendar/ItemPencil'
 import { NotionTable, textCol, type NCol } from '../common/NotionTable'
+import { useUpdate } from '@/data/hooks'
+import { pillarPick } from '../common/pillarPick'
 
 interface Props {
   blocks: RoutineBlock[]
@@ -72,6 +74,7 @@ export function RoutineListView({ blocks, logs, today, onToggle, onEdit }: Props
 
 /** Tabela: uma linha por atividade. */
 export function RoutineTableView({ blocks, logs, today, onToggle, onEdit }: Props) {
+  const update = useUpdate('routine_blocks')
   const first = monthStartOf(today)
   const last = monthEndOf(today)
   const doneIn = (b: RoutineBlock) => [...routineDoneDates(logs, b.id)].filter((d) => d >= first && d <= last).length
@@ -96,7 +99,7 @@ export function RoutineTableView({ blocks, logs, today, onToggle, onEdit }: Prop
     textCol('time', 'Horário', (b) => timeOf(b), { group: undefined, filter: undefined, className: 'tabular-nums' }),
     textCol('freq', 'Frequência', (b) => FREQ_LABEL[routineFrequencyOf(b)]),
     textCol('when', 'Quando', (b) => describeRoutine(b), { group: undefined }),
-    textCol('pillar', 'Pilar', (b) => (b.pillar ? PILLARS[b.pillar].name : '')),
+    textCol('pillar', 'Pilar', (b) => (b.pillar ? PILLARS[b.pillar].name : ''), { pick: pillarPick<RoutineBlock>((b) => b.pillar, (b, pillar) => update.mutate({ id: b.id, patch: { pillar } })) }),
     textCol('spiritual', 'Espiritual', (b) => (b.spiritual ? 'Espiritual' : 'Não espiritual'), { cell: (b) => (b.spiritual ? <Pentagram className="inline h-4 w-4 text-brand" aria-label="sim" /> : '—') }),
     textCol('month', 'Feita no mês', doneIn, { group: undefined, filter: undefined, className: 'tabular-nums', cell: (b) => `${doneIn(b)} ${doneIn(b) === 1 ? 'vez' : 'vezes'}` }),
   ]

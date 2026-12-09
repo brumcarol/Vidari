@@ -168,7 +168,13 @@ export function HobbiesPage() {
                   </span>
                 ),
               }),
-              textCol<Hobby>('category', 'Categoria', (h) => h.category),
+              textCol<Hobby>('category', 'Categoria', (h) => h.category, {
+                pick: {
+                  options: () => [...[...new Set((q.data ?? []).map((x) => x.category).filter((c): c is string => !!c))].sort((a, b) => a.localeCompare(b, 'pt-BR')).map((c) => ({ value: c as string | null, label: c })), { value: null, label: 'Sem categoria' }],
+                  value: (h) => h.category ?? null,
+                  onPick: (h, v) => update.mutate({ id: h.id, patch: { category: v } }),
+                },
+              }),
               textCol<Hobby>('status', 'Status', (h) => HOBBY_STATUS_LABELS[h.status], {
                 cell: (h) => <PickChip label="Status" display={HOBBY_STATUS_LABELS[h.status]} value={h.status} options={HOBBY_STATUSES.map((k) => ({ value: k, label: HOBBY_STATUS_LABELS[k] }))} onPick={(v) => setStatus(h, v as HobbyStatus)} />,
               }),

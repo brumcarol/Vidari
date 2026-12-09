@@ -17,6 +17,8 @@ import { Nav, type HabitViewProps } from './views'
 import { ItemPencil } from '../calendar/ItemPencil'
 import { usePeek } from '../item/peek'
 import { NotionTable, textCol, type NCol } from '../common/NotionTable'
+import { useUpdate } from '@/data/hooks'
+import { pillarPick } from '../common/pillarPick'
 
 function useDoneMap(props: HabitViewProps) {
   const { logs, habits } = props
@@ -166,6 +168,7 @@ export function TableHabits(props: HabitViewProps) {
   const { habits, today, onToggle, onEdit } = props
   const done = useDoneMap(props)
   const first = monthStartOf(today)
+  const update = useUpdate('habits')
   const last = monthEndOf(today)
   const comp = (h: Habit) => completion(h, done.get(h.id)!, first, last, today)
   const columns: NCol<Habit>[] = [
@@ -197,7 +200,7 @@ export function TableHabits(props: HabitViewProps) {
         )
       },
     }),
-    textCol('pillar', 'Pilar', (h) => (h.pillar ? PILLARS[h.pillar].name : '')),
+    textCol('pillar', 'Pilar', (h) => (h.pillar ? PILLARS[h.pillar].name : ''), { pick: pillarPick<Habit>((h) => h.pillar, (h, pillar) => update.mutate({ id: h.id, patch: { pillar } })) }),
     textCol('freq', 'Frequência', (h) => HABIT_FREQUENCY_LABELS[frequencyOf(h)]),
     textCol('goal', 'Meta', (h) => describeHabit(h), { group: undefined }),
     textCol('streak', 'Sequência', (h) => streakOf(h, done.get(h.id)!, today).value, { group: undefined, filter: undefined, cell: (h) => streakLabel(streakOf(h, done.get(h.id)!, today)).replace('sequência de ', '') }),

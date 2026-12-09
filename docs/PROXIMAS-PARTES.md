@@ -4,7 +4,7 @@
 Tudo o que ela pediu até 08/12 está feito e publicado. Ajustes de 09/12 feitos (D108). Prévia https://claude.ai/artifact/DwT1CSRVXsuZizY2ZdmSWs aprovada:
   a. ✔ Tabela/lista Notion mais macia, com as respostas em cápsulas coloridas que ela escolhe a cor e alinhadas em fileiras (D109).
   b. ✔ Lista “Coloridas” na opção A (branca com o quadradinho da cor), cápsulas coloridas e editáveis (D109).
-  c. ✔ Blocos e Cartões no modelo do bloco das Inspirações (D110). FALTA: revisar com ela cada visualização de cada página (Capas, Pôsteres, Galeria, Kanban iguais em todas) e confirmar as cores dos pilares (ela disse que as tarefas ficaram com as cores erradas depois de mudar no menu).
+  c. ✔ Blocos e Cartões no modelo do bloco das Inspirações (D110). Kanban, Galeria e Pôsteres igualados (09/12). FALTA: ela conferir as visualizações página por página e confirmar as cores dos pilares (ela disse que as tarefas ficaram com as cores erradas depois de mudar no menu).
 Depois delas, o que falta, esperando ela escolher por onde começar:
 1. Páginas ainda “em construção”: Mercado e cardápio; Cofre de acesso (criptografia de verdade, ver CLAUDE.md); Finanças, Saúde, Estudos e Beleza; as subpáginas da Espiritualidade (Bruxaria, Pombagira, Calendário espiritual, Conexão espiritual).
 2. As 4 páginas novas criadas do zero (ela ainda vai explicar quais).

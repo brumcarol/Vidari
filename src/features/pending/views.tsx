@@ -1,3 +1,4 @@
+import { DESTINATIONS } from '../inbox/inbox'
 import { Capsule } from '../common/Capsule'
 import { DragHandle, useDragReorder } from '../common/Reorder'
 import { TASK_ORDER_OUTSIDE } from '@/domain/hooks'
@@ -287,7 +288,7 @@ export function TableView({ groups, today, onToggle, onOpen, onPatch, onQuickNew
       sort: (e) => AREA_LABELS[e.task.area],
       group: (e) => ({ key: e.task.area, label: AREA_LABELS[e.task.area] }),
       filter: (e) => ({ key: e.task.area, label: AREA_LABELS[e.task.area] }),
-      cell: (e) => <Capsule text={AREA_LABELS[e.task.area]} />,
+      cell: (e) => <PickChip label={`Página de ${e.task.title}`} display={AREA_LABELS[e.task.area]} value={e.task.area} options={DESTINATIONS.map((d) => ({ value: d.value, label: d.label }))} onPick={(a) => onPatch(e.task, { area: a })} tint />,
     },
     {
       key: 'repeat',

@@ -162,7 +162,8 @@ test('Livros: visualizações, colunas da tabela e meta que conta livros lidos',
   await expect(page.getByRole('columnheader', { name: 'Editora' })).toBeVisible()
 
   await page.getByRole('tab', { name: 'Kanban' }).click()
-  await page.getByRole('region', { name: 'Lendo' }).getByLabel('Status de Livro B').selectOption('lido')
+  await page.getByRole('region', { name: 'Lendo' }).getByRole('button', { name: /^Status de Livro B/ }).click()
+  await page.getByRole('menuitemradio', { name: 'Lido' }).click()
   await expect(page.getByRole('region', { name: 'Lido' }).getByRole('button', { name: 'Livro B', exact: true })).toBeVisible()
   await page.getByRole('tab', { name: 'Por ano' }).click()
   const year = new Date().getFullYear().toString()

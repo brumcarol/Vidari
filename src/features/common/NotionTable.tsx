@@ -9,6 +9,7 @@ import { usePageHasSearch } from './SearchBox'
 import { useOrderDrag } from './MyOrder'
 import { DragHandle } from './Reorder'
 import { Capsule } from './Capsule'
+import { PickChip } from './EditChips'
 
 /** Uma coluna da tabela. Só `key`, `label` e `cell` são obrigatórios; o resto liga ordenar, agrupar, filtrar e a conta do rodapé. */
 export interface NCol<T> {
@@ -35,6 +36,8 @@ export interface NCol<T> {
   custom?: boolean
   /** cor da cápsula do valor (textCol), ex.: a cor do gênero */
   chipColor?: (row: T) => string | null | undefined
+  /** tocar na cápsula troca a resposta (ex.: o gênero, a categoria); a cor fica em “Mudar a cor”, no fim do menu */
+  pick?: { options: (row: T) => { value: string | null; label: string }[]; value: (row: T) => string | null; onPick: (row: T, v: string | null) => void }
 }
 
 export interface NotionSettings {
@@ -594,8 +597,10 @@ export function textCol<T>(key: string, label: string, get: (row: T) => string |
     // a resposta fica numa cápsula (09/12); número continua solto, alinhado
     cell: (r) => {
       const x = get(r)
+      if ((x == null || x === '') && extra.pick) return <PickChip label={label} display="—" value={extra.pick.value(r)} options={extra.pick.options(r)} onPick={(v) => extra.pick!.onPick(r, v)} className="is-empty nt-pick" />
       if (x == null || x === '') return <span className="nt-empty">—</span>
       if (typeof x === 'number') return <span className="tabular-nums">{x}</span>
+      if (extra.pick) return <PickChip label={label} display={String(x)} value={extra.pick.value(r)} options={extra.pick.options(r)} onPick={(v) => extra.pick!.onPick(r, v)} tint={extra.chipColor?.(r) ?? true} className="nt-pick" />
       return <Capsule text={String(x)} fallback={extra.chipColor?.(r)} />
     },
     isEmpty: (r) => v(r) === '',

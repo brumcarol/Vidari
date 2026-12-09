@@ -26,6 +26,7 @@ import { SearchBox } from '../common/SearchBox'
 import { matchesItem } from '@/lib/search'
 import { NotionTable, textCol, type NCol } from '../common/NotionTable'
 import { MyOrderScope, OwnGrid, useMyOrder } from '../common/MyOrder'
+import { pillarPick } from '../common/pillarPick'
 
 const IDS = ['pillars', 'cards', 'timeline', 'table'] as const
 type GView = (typeof IDS)[number] | AnyView
@@ -319,6 +320,8 @@ function Timeline({ entries, today, onOpen }: Omit<ListProps, 'src'>) {
 }
 
 function Table({ entries, today, onOpen }: Omit<ListProps, 'src'>) {
+  const updateGoal = useUpdate('goals')
+  const updateProject = useUpdate('projects')
   type E = (typeof entries)[number]
   const st = (e: E) => effectiveStatus({ status: statusOf(e), dueDate: dueOf(e) }, today)
   const columns: NCol<E>[] = [
@@ -336,7 +339,7 @@ function Table({ entries, today, onOpen }: Omit<ListProps, 'src'>) {
       ),
     }),
     textCol('kind', 'Tipo', (e) => (e.kind === 'meta' ? 'Meta' : 'Projeto')),
-    textCol('pillar', 'Pilar', (e) => (pillarOf(e) ? PILLARS[pillarOf(e)!].name : '')),
+    textCol('pillar', 'Pilar', (e) => (pillarOf(e) ? PILLARS[pillarOf(e)!].name : ''), { pick: pillarPick<E>(pillarOf, (e, pillar) => (e.kind === 'meta' ? updateGoal.mutate({ id: e.goal.id, patch: { pillar } }) : updateProject.mutate({ id: e.project.id, patch: { pillar } }))) }),
     textCol('progress', 'Progresso', (e) => (e.kind === 'meta' ? e.p.label : `${e.p.done} de ${e.p.total} etapas`), { group: undefined, filter: undefined }),
     textCol('measure', 'Como mede', (e) => (e.kind === 'meta' ? sourceLabel(e.goal) : 'etapas')),
     textCol('due', 'Prazo', (e) => dueOf(e) ?? '', { group: undefined, filter: undefined, cell: (e) => (dueOf(e) ? dayMonth(dueOf(e)!) : '—') }),

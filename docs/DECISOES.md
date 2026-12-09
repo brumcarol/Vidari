@@ -518,4 +518,6 @@ Escolhas dela em 06/12 nas prévias da Parte 1.
 ## D110 — O bloco das Inspirações em todas as páginas (09/12)
 - `BlockCard`/`BlockGrid` (`src/features/common/BlockCard.tsx`): a faixa em degradê (`--p`) com etiqueta e nome em serifa (ou a foto, com a cor por cima), ações no canto (lápis, estrela, quadradinho), corpo branco com cápsulas, `children` e `meta`. O botão da faixa se chama “Abrir <nome>”.
 - Usam: `ItemBlocks` (Blocos de todas as páginas), `RichCards` (Cartões das visões gerais), Cartões de Pendências/Caixa de entrada, Gêneros, Hobbies (com a foto), Explorar (com a foto e a cor da categoria), Metas, Catálogo. Os Cartões de Hábitos (`rich-card`) ganharam o mesmo desenho por CSS.
+- (09/12, depois) `textCol` ganhou `pick` (opções, valor, onPick): a célula vira `PickChip` com `tint` (colorida como a cápsula). Ela pediu que tocar na cápsula de categoria troque a categoria, não só a cor. `genrePick` monta as opções de gênero (“Pai › Sub”) por tipo; `pillarPick` faz o mesmo com os pilares (Metas, Rotina, Hábitos, Compromissos).
+- `ItemKanban` (`src/features/common/ItemKanban.tsx`): o Kanban das coisas com as classes do de Pendências (`kanban`, `k-col`, `k-card`), arrastar com `dataTransfer`. Livros e Filmes/Séries usam.
 

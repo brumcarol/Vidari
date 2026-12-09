@@ -12,7 +12,7 @@ import { AREA_LABELS, buildRepeat, readRepeat, REPEAT_OPTIONS, type RepeatKind }
 import { todayISO } from '@/lib/format'
 import { cn } from '@/lib/cn'
 import { DESTINATIONS } from '../inbox/inbox'
-import { CapsuleColorField, ownCapsuleColor, useCapsuleColors } from './Capsule'
+import { autoCapsuleColor, CapsuleColorField, ownCapsuleColor, useCapsuleColors } from './Capsule'
 import { lateLabel, OptionsDialog, pickedOption, useTaskOptions, type OptKind } from '../options/taskOptions'
 
 /*
@@ -25,13 +25,13 @@ type Opt<T> = { value: T; label: string; dot?: string }
 const dm = (iso: string) => `${iso.slice(8)}/${iso.slice(5, 7)}`
 
 /** Etiqueta com uma listinha de opções. */
-export function PickChip<T extends string | number | boolean | null>({ label, display, value, options, onPick, style, className, editKind }: { label: string; display: ReactNode; value: T; options: Opt<T>[]; onPick: (v: T) => void; style?: React.CSSProperties; className?: string; /** mostra "Editar opções…" no fim da lista */ editKind?: OptKind }) {
+export function PickChip<T extends string | number | boolean | null>({ label, display, value, options, onPick, style, className, editKind, tint }: { label: string; display: ReactNode; value: T; options: Opt<T>[]; onPick: (v: T) => void; style?: React.CSSProperties; className?: string; /** mostra "Editar opções…" no fim da lista */ editKind?: OptKind; /** colorida como as cápsulas: a cor escolhida, senão esta, senão a automática do texto */ tint?: string | null | true }) {
   const [open, setOpen] = useState(false)
   const [editing, setEditing] = useState(false)
   // a cor que ela escolheu para essa resposta (a mesma das cápsulas); etiqueta vazia (“Sem prazo”) não tem cor
   const caps = useCapsuleColors()
   const colorText = typeof display === 'string' && !className?.includes('is-empty') ? display : null
-  const own = colorText ? ownCapsuleColor(caps, colorText) : undefined
+  const own = colorText ? (ownCapsuleColor(caps, colorText) ?? (tint ? (typeof tint === 'string' ? tint : autoCapsuleColor(colorText)) : undefined)) : undefined
   return (
     <>
     <Popover.Root open={open} onOpenChange={setOpen}>

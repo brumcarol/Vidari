@@ -3864,3 +3864,10 @@ span.panel-row-main { cursor: default; }
 .cap-dot.is-any { background: conic-gradient(red, yellow, lime, aqua, blue, magenta, red); overflow: hidden; }
 .cap-dot.is-any input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
 .cap-menu { min-width: 0; }
+/* Kanban das coisas (Livros, Filmes, Séries), igual ao de Pendências (09/12) */
+.k-head-cap { font-weight: 700; }
+.k-item .poster-xs { width: 2.6rem; }
+/* Galeria e Pôsteres iguais em todas as páginas (09/12): mesma grade, mesmo arredondado, nome e linha de informação embaixo */
+:is(.place-gallery, .poster-gallery, .g-posters) { gap: 1.1rem .9rem; grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr)); }
+:is(.place-gallery-photo, .g-poster, .poster-gallery-item .poster-fill) { border-radius: 12px; box-shadow: 0 8px 18px -12px color-mix(in srgb, var(--v-ink) 60%, transparent); }
+.g-posters > li > span .text-xs, .place-gallery-name, .poster-gallery-item > .text-sm { font-size: .875rem; font-weight: 600; }

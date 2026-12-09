@@ -1,3 +1,4 @@
+import { useUpdate } from '@/data/hooks'
 import { BlockCard } from '../common/BlockCard'
 import { useState, type ReactNode } from 'react'
 import { Pencil, Plus } from 'lucide-react'
@@ -288,6 +289,7 @@ function TaskCard({ task, house, showRoom, card, handle, onOpen, onEdit }: { tas
 }
 
 function CatalogTable({ tasks, house, onOpen }: { tasks: HouseTask[]; house: House; onOpen: (t: HouseTask) => void }) {
+  const updateTask = useUpdate('house_tasks')
   if (!tasks.length) return <p className="m-0 text-sm text-muted">Nada aqui ainda.</p>
   const room = (t: HouseTask) => house.rooms.find((r) => r.id === t.roomId)
   const columns: NCol<HouseTask>[] = [
@@ -304,7 +306,10 @@ function CatalogTable({ tasks, house, onOpen }: { tasks: HouseTask[]; house: Hou
         </span>
       ),
     }),
-    textCol('room', 'Cômodo', (t) => roomLabel(room(t))),
+    textCol('room', 'Cômodo', (t) => roomLabel(room(t)), {
+      chipColor: (t) => room(t)?.color,
+      pick: { options: () => [...house.rooms.map((r) => ({ value: r.id as string | null, label: roomLabel(r) })), { value: null, label: 'Sem cômodo' }], value: (t) => t.roomId ?? null, onPick: (t, v) => updateTask.mutate({ id: t.id, patch: { roomId: v } }) },
+    }),
     textCol('when', 'Quando', (t) => describeWhen(t), { cell: (t) => <span className="whitespace-nowrap">{describeWhen(t)}</span> }),
     textCol('minutes', 'Tempo', (t) => t.minutes ?? 0, { group: undefined, filter: undefined, cell: (t) => (t.minutes ? minutesLabel(t.minutes) : <span className="text-muted">—</span>) }),
     textCol('products', 'Produtos', (t) => t.products.join(', '), { group: undefined, filter: undefined }),

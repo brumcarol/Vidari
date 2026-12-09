@@ -9,6 +9,8 @@ import { agendaDay, shortDay } from '../catalog/shared'
 import { pillarStyle } from './shared'
 import { ItemPencil } from './ItemPencil'
 import { NotionTable, textCol, type NCol, type NotionSettings } from '../common/NotionTable'
+import { useUpdate } from '@/data/hooks'
+import { pillarPick } from '../common/pillarPick'
 
 type Row = { e: CalendarEvent; next: string | null }
 const time = (e: CalendarEvent) => (e.allDay || !e.startTime ? 'dia todo' : `${e.startTime}${e.endTime ? `–${e.endTime}` : ''}`)
@@ -59,6 +61,7 @@ export function EventsListView({ events, today, onOpen }: { events: CalendarEven
 /** Tabela dos compromissos, com as colunas de cada um. */
 export function EventsTableView({ events, today, onOpen, layout, stored, onStore }: { events: CalendarEvent[]; today: string; onOpen: (e: CalendarEvent, date: string) => void; layout?: 'table' | 'list'; stored?: NotionSettings; onStore?: (s: NotionSettings) => void }) {
   const { upcoming, past } = useRows(events, today)
+  const update = useUpdate('events')
   if (!events.length) return <p className="m-0 py-6 text-center text-sm text-muted">Nenhum compromisso ainda.</p>
   type R = (typeof upcoming)[number]
   const shows = (e: CalendarEvent) => (isManualViews(e.views) ? e.views!.map((v) => CALENDAR_VIEW_LABELS[v]).join(', ') : 'Automático')
@@ -86,7 +89,7 @@ export function EventsTableView({ events, today, onOpen, layout, stored, onStore
     }),
     textCol('time', 'Horário', (r) => time(r.e), { group: undefined, filter: undefined, cell: (r) => <span className="whitespace-nowrap tabular-nums">{time(r.e)}</span> }),
     textCol('repeat', 'Repete', (r) => describeRepeat({ recurrence: r.e.recurrence, dueDate: r.e.date })),
-    textCol('pillar', 'Pilar', (r) => (r.e.pillar ? PILLARS[r.e.pillar].name : '')),
+    textCol('pillar', 'Pilar', (r) => (r.e.pillar ? PILLARS[r.e.pillar].name : ''), { pick: pillarPick<R>((r) => r.e.pillar, (r, pillar) => update.mutate({ id: r.e.id, patch: { pillar } })) }),
     textCol('location', 'Local', (r) => r.e.location),
     textCol('views', 'Aparece em', (r) => shows(r.e)),
   ]

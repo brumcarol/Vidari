@@ -1,3 +1,5 @@
+import { genrePick } from '../common/genrePick'
+import { ItemKanban } from '../common/ItemKanban'
 import { Capsule } from '../common/Capsule'
 import { useState } from 'react'
 import { Plus } from 'lucide-react'
@@ -194,38 +196,32 @@ export function BooksPage() {  const order = useMyOrder('livros')
           </ColorList>
           </>
         ) : view === 'kanban' ? (
-          <div className="title-kanban" aria-label="Kanban por status">
-            {BOOK_STATUSES.map((s) => {
-              const col = shown.filter((b) => b.status === s)
-              return (
-                <section key={s} className="title-kanban-col" aria-label={BOOK_STATUS_LABELS[s]}>
-                  <h2 className="title-kanban-head">
-                    {BOOK_STATUS_LABELS[s]} <span className="text-muted">{col.length}</span>
-                  </h2>
-                  {col.map((b) => (
-                    <div key={b.id} className="title-kanban-card">
-                      <Poster src={b.cover} title={b.title} className="poster-xs" />
-                      <div className="flex min-w-0 flex-1 flex-col gap-1">
-                        <span className="flex min-w-0 items-start gap-1.5">
-                          <button type="button" className="pend-title text-left" onClick={() => openBook(b)}>
-                            {b.title}
-                          </button>
-                          <PeekPencil tipo="livro" id={b.id} title={b.title} />
-                        </span>
-                        <select className="cell-select" aria-label={`Status de ${b.title}`} value={b.status} onChange={(e) => setStatus(b, e.target.value as BookStatus)}>
-                          {BOOK_STATUSES.map((x) => (
-                            <option key={x} value={x}>
-                              {BOOK_STATUS_LABELS[x]}
-                            </option>
-                          ))}
-                        </select>
-                      </div>
-                    </div>
-                  ))}
-                </section>
-              )
+          <ItemKanban
+            label="Kanban por status"
+            cols={BOOK_STATUSES.map((s) => ({ key: s, label: BOOK_STATUS_LABELS[s], color: STATUS_TONE[s] }))}
+            onMove={(id, s) => {
+              const b = shown.find((x) => x.id === id)
+              if (b) setStatus(b, s)
+            }}
+            cards={shown.map((b) => {
+              const g = genreText(genres, b.genreIds)
+              return {
+                id: b.id,
+                status: b.status,
+                title: b.title,
+                color: g.color ?? 'var(--v-brand)',
+                cover: b.cover ?? null,
+                onOpen: () => openBook(b),
+                pencil: <PeekPencil tipo="livro" id={b.id} title={b.title} />,
+                chips: (
+                  <>
+                    <PickChip label={`Status de ${b.title}`} className="is-status" style={{ '--c': STATUS_TONE[b.status] } as React.CSSProperties} display={BOOK_STATUS_LABELS[b.status]} value={b.status} options={BOOK_STATUSES.map((x) => ({ value: x, label: BOOK_STATUS_LABELS[x], dot: STATUS_TONE[x] }))} onPick={(x) => setStatus(b, x)} />
+                    {g.text && <Capsule text={g.text} fallback={g.color} />}
+                  </>
+                ),
+              }
             })}
-          </div>
+          />
         ) : view === 'byyear' ? (
           <ByYear books={shown} onOpen={openBook} />
         ) : (
@@ -315,6 +311,7 @@ function ByYear({ books, onOpen }: { books: Book[]; onOpen: (b: Book) => void })
 
 function BookTable({ rows, genres, today, onOpen, onStatus, stored, onStore, layout }: { rows: Book[]; genres: Genre[]; today: string; onOpen: (b: Book) => void; onStatus: (b: Book, s: BookStatus) => void; stored?: NotionSettings; onStore: (s: NotionSettings) => void; layout?: 'table' | 'list' }) {
   const pair = (b: Book) => genrePair(genres, b.genreIds)
+  const updateBook = useUpdate('books')
   const columns: NCol<Book>[] = [
     textCol('title', 'Título', (b) => b.title, {
       fixed: true,
@@ -330,7 +327,7 @@ function BookTable({ rows, genres, today, onOpen, onStatus, stored, onStore, lay
       ),
     }),
     textCol('author', 'Autora', (b) => b.author),
-    textCol('genre', 'Gênero', (b) => [pair(b).genre?.name, pair(b).sub?.name].filter(Boolean).join(' › '), { chipColor: (b) => genreText(genres, b.genreIds).color }),
+    textCol('genre', 'Gênero', (b) => [pair(b).genre?.name, pair(b).sub?.name].filter(Boolean).join(' › '), { chipColor: (b) => genreText(genres, b.genreIds).color, pick: genrePick<Book>(genres, 'livro', (b, ids) => updateBook.mutate({ id: b.id, patch: { genreIds: ids } })) }),
     textCol('pages', 'Pág.', (b) => b.pages, { group: undefined, filter: undefined }),
     textCol('status', 'Status', (b) => BOOK_STATUS_LABELS[b.status], {
       cell: (b) => (

@@ -1,3 +1,6 @@
+import { genrePick } from '../common/genrePick'
+import { ItemKanban } from '../common/ItemKanban'
+import { Capsule } from '../common/Capsule'
 import { PickChip } from '../common/EditChips'
 import { useState } from 'react'
 import { Plus } from 'lucide-react'
@@ -182,38 +185,32 @@ export function WatchListPage({ kind }: { kind: TitleKind }) {  const order = us
             )}
           </OwnGrid>
         ) : view === 'kanban' ? (
-          <div className="title-kanban" aria-label="Kanban por status">
-            {TITLE_STATUSES.map((s) => {
-              const col = shown.filter((t) => t.status === s)
-              return (
-                <section key={s} className="title-kanban-col" aria-label={statusLabel(s, kind)}>
-                  <h2 className="title-kanban-head">
-                    {statusLabel(s, kind)} <span className="text-muted">{col.length}</span>
-                  </h2>
-                  {col.map((t) => (
-                    <div key={t.id} className="title-kanban-card">
-                      <Poster src={t.poster} title={t.title} className="poster-xs" />
-                      <div className="flex min-w-0 flex-1 flex-col gap-1">
-                        <span className="flex min-w-0 items-start gap-1.5">
-                          <button type="button" className="pend-title text-left" onClick={() => openTitle(t)}>
-                            {t.title}
-                          </button>
-                          <PeekPencil tipo="titulo" id={t.id} title={t.title} />
-                        </span>
-                        <select className="cell-select" aria-label={`Status de ${t.title}`} value={t.status} onChange={(e) => setStatus(t, e.target.value as TitleStatus)}>
-                          {TITLE_STATUSES.map((x) => (
-                            <option key={x} value={x}>
-                              {statusLabel(x, kind)}
-                            </option>
-                          ))}
-                        </select>
-                      </div>
-                    </div>
-                  ))}
-                </section>
-              )
+          <ItemKanban
+            label="Kanban por status"
+            cols={TITLE_STATUSES.map((s) => ({ key: s, label: statusLabel(s, kind), color: STATUS_TONE[s] }))}
+            onMove={(id, s) => {
+              const t = shown.find((x) => x.id === id)
+              if (t) setStatus(t, s)
+            }}
+            cards={shown.map((t) => {
+              const { genre } = genrePair(genres, t.genreIds)
+              return {
+                id: t.id,
+                status: t.status,
+                title: t.title,
+                color: genre?.color ?? 'var(--v-brand)',
+                cover: t.poster ?? null,
+                onOpen: () => openTitle(t),
+                pencil: <PeekPencil tipo="titulo" id={t.id} title={t.title} />,
+                chips: (
+                  <>
+                    <PickChip label={`Status de ${t.title}`} className="is-status" style={{ '--c': STATUS_TONE[t.status] } as React.CSSProperties} display={statusLabel(t.status, kind)} value={t.status} options={TITLE_STATUSES.map((x) => ({ value: x, label: statusLabel(x, kind), dot: STATUS_TONE[x] }))} onPick={(x) => setStatus(t, x)} />
+                    {genre && <Capsule text={genre.name} fallback={genre.color} />}
+                  </>
+                ),
+              }
             })}
-          </div>
+          />
         ) : (
           <TitleTable rows={shown} genres={genres} kind={kind} onOpen={openTitle} onStatus={setStatus} />
         )}
@@ -267,6 +264,7 @@ function PosterCard({ t, genres, onOpen }: { t: Title; genres: Genre[]; onOpen: 
 
 function TitleTable({ rows, genres, kind, onOpen, onStatus }: { rows: Title[]; genres: Genre[]; kind: TitleKind; onOpen: (t: Title) => void; onStatus: (t: Title, s: TitleStatus) => void }) {
   const pair = (t: Title) => genrePair(genres, t.genreIds)
+  const updateTitle = useUpdate('titles')
   const columns: NCol<Title>[] = [
     textCol('title', 'Título', (t) => t.title, {
       fixed: true,
@@ -282,7 +280,7 @@ function TitleTable({ rows, genres, kind, onOpen, onStatus }: { rows: Title[]; g
       ),
     }),
     textCol('year', 'Ano', (t) => t.year),
-    textCol('genre', 'Gênero', (t) => pair(t).genre?.name, { chipColor: (t) => pair(t).genre?.color }),
+    textCol('genre', 'Gênero', (t) => pair(t).genre?.name, { chipColor: (t) => pair(t).genre?.color, pick: genrePick<Title>(genres, kind, (t, ids) => updateTitle.mutate({ id: t.id, patch: { genreIds: ids } })) }),
     textCol('sub', 'Subgênero', (t) => pair(t).sub?.name),
     textCol('platform', 'Onde', (t) => t.platform),
     textCol('status', 'Status', (t) => statusLabel(t.status, kind), {
