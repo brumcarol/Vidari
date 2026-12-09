@@ -1,5 +1,13 @@
 # Próximas partes (já aprovadas pela usuária em 03/12/2026)
 
+## ➜ Onde paramos (09/12/2026) — leia primeiro numa conversa nova
+Tudo o que ela pediu até 08/12 está feito e publicado (último: Minha ordem em Metas e Cômodos, D107). O que falta, esperando ela escolher por onde começar:
+1. Páginas ainda “em construção”: Mercado e cardápio; Cofre de acesso (criptografia de verdade, ver CLAUDE.md); Finanças, Saúde, Estudos e Beleza; as subpáginas da Espiritualidade (Bruxaria, Pombagira, Calendário espiritual, Conexão espiritual).
+2. As 4 páginas novas criadas do zero (ela ainda vai explicar quais).
+3. Topo da página principal (espaço entre a saudação e o relógio): 3 prévias recusadas, fica para depois.
+4. Spotify e YouTube: hoje é colando o link; conectar a conta ficou para depois.
+Cada página nova precisa de prévia (artefato) aprovada antes de implementar.
+
 Prévia aprovada: https://claude.ai/artifact/6Uaf8cgMZ3JUmCsFKEXuK8 (arquivos Paletas-Fontes, Menu, Botoes, Main, Ornamentos, Visualizacoes).
 Não é preciso nova prévia: implementar, testar (vitest + e2e nos 3 tamanhos) e publicar direto na `main`.
 Se precisar de SQL novo: mandar o SQL para ela rodar no Supabase e só fazer o push depois que ela confirmar.
