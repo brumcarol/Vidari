@@ -43,7 +43,7 @@ const OTHER_HUBS: { key: string; label: string; path: string; icon: string; colo
 /** Os tipos de avaliação que uma página de Avaliações mostra. */
 export type HubKind = 'filme' | 'serie' | 'livro' | 'lugar'
 const KIND_LABELS: Record<HubKind, string> = { filme: 'Filmes', serie: 'Séries', livro: 'Livros', lugar: 'Lugares' }
-const KIND_OF: Record<Review['targetType'], HubKind> = { filme: 'filme', franquia: 'filme', serie: 'serie', temporada: 'serie', episodio: 'serie', livro: 'livro', lugar: 'lugar' }
+const KIND_OF: Record<Review['targetType'], HubKind> = { filme: 'filme', franquia: 'filme', serie: 'serie', temporada: 'serie', episodio: 'serie', livro: 'livro', lugar: 'lugar', saga: 'livro' }
 const EMPTY: never[] = []
 const IDS = ['list', 'table', 'posters', 'cards'] as const
 type RView = (typeof IDS)[number] | AnyView

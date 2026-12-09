@@ -605,7 +605,7 @@ export const titleSchema = baseSchema.extend({
 export type Title = z.infer<typeof titleSchema>
 
 /* ---------- Avaliações (escrita guiada) ---------- */
-export const REVIEW_TARGETS = ['filme', 'serie', 'temporada', 'episodio', 'franquia', 'livro', 'lugar'] as const
+export const REVIEW_TARGETS = ['filme', 'serie', 'temporada', 'episodio', 'franquia', 'livro', 'lugar', 'saga'] as const
 export type ReviewTarget = (typeof REVIEW_TARGETS)[number]
 export const REVIEW_LINK_KINDS = ['filme', 'serie', 'livro', 'lugar', 'hobby', 'playlist', 'album', 'musica', 'outro'] as const
 export type ReviewLinkKind = (typeof REVIEW_LINK_KINDS)[number]
@@ -702,6 +702,10 @@ export const bookSchema = baseSchema.extend({
   language: z.string().max(40).nullable().optional(),
   seriesName: z.string().max(200).nullable().optional(),
   seriesOrder: z.number().int().nullable().optional(),
+  /** a saga do livro (a ordem fica em seriesOrder) */
+  sagaId: z.string().uuid().nullable().optional(),
+  /** links do livro (nome e endereço) */
+  links: z.array(z.object({ label: z.string().max(80), url: z.string().max(2000) })).optional(),
   boughtAt: z.string().max(200).nullable().optional(),
   lentTo: z.string().max(200).nullable().optional(),
   shelfPose: z.enum(SHELF_POSES).default('em_pe'),
@@ -716,6 +720,17 @@ export const bookSchema = baseSchema.extend({
   position: z.number().default(0),
 })
 export type Book = z.infer<typeof bookSchema>
+
+/** Saga de livros: nome, autora, sinopse, links e anotações; a avaliação da saga fica em reviews (alvo "saga"). */
+export const sagaSchema = baseSchema.extend({
+  name: z.string().min(1).max(200),
+  author: z.string().max(300).nullable().optional(),
+  synopsis: z.string().max(6000).nullable().optional(),
+  notes: z.string().max(4000).nullable().optional(),
+  links: z.array(z.object({ label: z.string().max(80), url: z.string().max(2000) })).default([]),
+  position: z.number().default(0),
+})
+export type Saga = z.infer<typeof sagaSchema>
 
 /** Enfeite da Estante (vaso, vela, cristais, planta ou foto dela). O registro "_estante" guarda a madeira. */
 export const SHELF_ORNAMENTS = ['vaso', 'vela', 'cristais', 'planta', 'foto'] as const

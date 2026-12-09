@@ -521,3 +521,8 @@ Escolhas dela em 06/12 nas prévias da Parte 1.
 - (09/12, depois) `textCol` ganhou `pick` (opções, valor, onPick): a célula vira `PickChip` com `tint` (colorida como a cápsula). Ela pediu que tocar na cápsula de categoria troque a categoria, não só a cor. `genrePick` monta as opções de gênero (“Pai › Sub”) por tipo; `pillarPick` faz o mesmo com os pilares (Metas, Rotina, Hábitos, Compromissos).
 - `ItemKanban` (`src/features/common/ItemKanban.tsx`): o Kanban das coisas com as classes do de Pendências (`kanban`, `k-col`, `k-card`), arrastar com `dataTransfer`. Livros e Filmes/Séries usam.
 
+
+## D111 — Sagas de livros (09/12)
+- Tabela `sagas` (migração 0018, rodada por ela com "Success"): nome, autora, sinopse, anotações e links. `books.saga_id` liga o livro à saga (a ordem continua em `series_order`); `books.links` guarda os links do livro. A avaliação da saga fica em `reviews` com o alvo `saga`.
+- A migração transforma os nomes de saga já escritos (`series_name`) em sagas, um por nome (sem diferenciar maiúsculas), e liga os livros. Validada no Postgres local: duas vezes sem duplicar, e cada pessoa só vê as próprias.
+- Telas (Estante, visualização Livro, página da saga e página do livro) esperando a aprovação da prévia https://claude.ai/artifact/FLi8d3GpZMbyJSWVyPgbme.

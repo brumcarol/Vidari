@@ -12,6 +12,7 @@ O VIDARI já está pronto para o Supabase. Quando for a hora:
    - `supabase/migrations/20261208000000_ornamentos.sql` (ornamentos enviados por você)
    - `supabase/migrations/20261209000000_mini_rotinas.sql` (mini rotinas, passos da rotina e passos feitos em cada dia)
    - `supabase/migrations/20261210000000_novas_paginas.sql` (Casa: cômodos, tarefas e wishlist; Metas medidas; Explorar; Inspirações; Gêneros; Filmes e séries; Livros e estante; Avaliações; Hobbies; Sorteios; pasta de fotos "midia")
+   - `supabase/migrations/20261218000000_sagas.sql` (sagas de livros com sinopse, links e avaliação; links dos livros). Rodada por ela em 09/12 ("Success").
 3. Em **Authentication › Providers**, mantenha **Email** ativo. Desative cadastros públicos depois de criar sua conta (uso individual).
 4. Em **Authentication › Users**, crie seu usuário.
 5. Em **Project Settings › API Keys**, copie a *Project URL* e a chave pública **publishable** (`sb_publishable_…`; em projetos antigos, *anon public*).
