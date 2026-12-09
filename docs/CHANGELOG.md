@@ -629,3 +629,7 @@ Prévia aprovada: “Prévia: Sagas e Ouvir” (8 telas). Mudança no banco (mig
 - Álbuns em **Discos**: a capa com o vinil saindo e a lista de músicas com a duração (até 6, todas; com mais, 5 e “+ N músicas”). Playlists com o mosaico das capas, a duração total, Tocar e todas as músicas.
 - Página do álbum nova: faixa com o disco (que gira enquanto toca), a lista inteira como num encarte (♥, duração, tocar, “+ playlist”, mudar a ordem, tirar), “Colar a lista de músicas”, a avaliação em pequeno, Sobre o álbum e Nas playlists.
 - Página da playlist e da música com a mesma faixa colorida. A música ganhou a duração e a letra (aba Letra e notas) e mostra as outras músicas do álbum.
+
+## Rotina igual no Calendário e na página principal (09/12)
+- Diária do Calendário: as linhas ficam iguais às do bloco Rotina: ⋮⋮, quadradinho, nome e, ao lado, o horário e de onde veio. Sem o “—” nas que não têm horário; as com horário ganham o ⋮⋮ também (ele explica que seguem o relógio), então tudo fica alinhado.
+- O que já passou não fica mais apagado (a letra branca sumia no fundo claro). O de agora ganha o contorno e a palavra “agora”, como no bloco.

@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react'
-import { ChevronDown } from 'lucide-react'
+import { ChevronDown, GripVertical } from 'lucide-react'
+import { toast } from '@/design-system/components/Toaster'
 import { useCollection } from '@/data/hooks'
 import { Checkbox } from '@/design-system/components'
 import { type CalendarData, type CalendarItem } from '@/domain/calendar'
@@ -68,7 +69,8 @@ export function DayList({
     const b = blockOf(it)
     const conflict = conflictWith.has(it.key) ? <ConflictTag others={conflictWith.get(it.key)} /> : null
     const movable = canMoveInDay(it)
-    const handle = movable ? <DragHandle {...drag.handleProps(it)} /> : null
+    // com horário a atividade segue o relógio: a alça fica igual (como na página principal) e só explica
+    const handle = movable ? <DragHandle {...drag.handleProps(it)} /> : <FixedHandle title={it.title} />
     const cls = cn(marks?.past.has(it.key) && 'is-past', marks?.current.has(it.key) && 'is-now', drag.rowClass(it.key))
     const at: Record<string, string> = { 'data-move-key': it.key }
     if (b?.steps?.length) {
@@ -91,10 +93,9 @@ export function DayList({
       )
     }
     return (
-      <div key={it.key} {...at} className={cn('week-item day-list-item', it.done && 'is-done', conflictWith.has(it.key) && 'is-conflict', cls)} style={itemStyle(it)}>
+      <div key={it.key} {...at} className={cn('week-item day-list-item rt-item', it.done && 'is-done', conflictWith.has(it.key) && 'is-conflict', cls)} style={itemStyle(it)}>
         {handle}
         {it.checkable ? <Checkbox checked={it.done} onChange={(v) => onToggle(it, date, v)} label={`Concluir: ${it.title}`} /> : <span className="week-item-dot" aria-hidden="true" />}
-        <span className="day-list-time">{it.start ?? '—'}</span>
         <span className="day-list-line">
           <button type="button" className="week-item-title text-left" onClick={() => onOpenItem(it, date)}>
             {it.title}
@@ -102,6 +103,7 @@ export function DayList({
           <span className="day-list-meta">{metaOf(it)}</span>
           {conflict}
         </span>
+        {marks?.current.has(it.key) && <span className="text-xs font-semibold text-strong">agora</span>}
         <ItemPencil item={it} date={date} />
       </div>
     )
@@ -125,9 +127,18 @@ export function DayList({
   )
 }
 
-/** As informações curtas ao lado do nome: o fim do horário e de onde veio. */
+/** As informações curtas ao lado do nome (como na Rotina da página principal): o horário e de onde veio. */
 function metaOf(it: CalendarItem) {
-  return [it.start && it.end ? `até ${it.end}` : null, it.origin].filter(Boolean).join(' · ')
+  return [it.start ? (it.end ? `${it.start} até ${it.end}` : it.start) : null, it.origin].filter(Boolean).join(' · ')
+}
+
+/** A alça das atividades com horário: igual às outras, mas só explica que elas seguem o relógio. */
+function FixedHandle({ title }: { title: string }) {
+  return (
+    <button type="button" className="drag-handle" aria-label={`${title}: tem horário, segue o relógio`} title="Tem horário: segue o relógio. Para mudar, troque o horário em Editar." onClick={() => toast({ message: 'As atividades com horário seguem o relógio. Para mudar, troque o horário em Editar.' })}>
+      <GripVertical aria-hidden />
+    </button>
+  )
 }
 
 /** Os hábitos do dia, como pílulas com check (no quadro do lado da Diária). */
@@ -269,11 +280,10 @@ function RoutineRow({
   const dur = durationLabel(routineMinutes(b, nodes))
   const isDone = !!log?.done
   return (
-    <div {...rowAttrs} className={cn('week-item day-list-item has-steps', isDone && 'is-done', conflict && 'is-conflict', className)} style={itemStyle(it)}>
+    <div {...rowAttrs} className={cn('week-item day-list-item rt-item has-steps', isDone && 'is-done', conflict && 'is-conflict', className)} style={itemStyle(it)}>
       <div className="day-list-head">
         {handle}
         <Checkbox checked={isDone} disabled={disabled} onChange={(v) => onToggle(v, v ? leafKeys(nodes) : [])} label={`Feito: ${b.title}`} />
-        <span className="day-list-time">{it.start ?? '—'}</span>
         <span className="day-list-line day-list-main">
           <button type="button" className="week-item-title text-left" onClick={onOpen}>
             {it.title}
