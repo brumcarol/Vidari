@@ -3871,3 +3871,9 @@ span.panel-row-main { cursor: default; }
 :is(.place-gallery, .poster-gallery, .g-posters) { gap: 1.1rem .9rem; grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr)); }
 :is(.place-gallery-photo, .g-poster, .poster-gallery-item .poster-fill) { border-radius: 12px; box-shadow: 0 8px 18px -12px color-mix(in srgb, var(--v-ink) 60%, transparent); }
 .g-posters > li > span .text-xs, .place-gallery-name, .poster-gallery-item > .text-sm { font-size: .875rem; font-weight: 600; }
+
+/* Menu de status/prioridade compacto (pedido de 09/12): sem o título comprido, só as opções, pequeno */
+.chip-menu { min-width: 0; width: max-content; max-width: 15rem; padding: .25rem; border-radius: 12px; }
+.chip-menu-title { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.chip-menu > button { padding: .28rem .55rem; gap: .5rem; border-radius: 8px; font-size: .8125rem; line-height: 1.25; }
+.chip-menu > button.chip-menu-edit { font-size: .75rem; padding: .3rem .55rem; }

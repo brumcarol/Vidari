@@ -596,5 +596,6 @@ Prévia aprovada (https://claude.ai/artifact/5dpXsyczP2kA3dqtxNV7J2).
 - Blocos e Cartões iguais ao bloco das Inspirações em Gêneros, Hobbies, Explorar, Metas, Catálogo, Pendências, Caixa de entrada e nas visões gerais (faixa na cor com a etiqueta e o nome, lápis e estrela no canto, cápsulas e informação embaixo).
 - Tabelas: tocar na cápsula de categoria troca a resposta ali mesmo (Gênero em Livros, Filmes e Séries; Tipo em Explorar; Categoria em Hobbies; Cômodo no Catálogo; Página em Pendências; Pilar em Metas, Rotina, Hábitos e Compromissos); “Mudar a cor” fica pequeno no fim do menu.
 - Kanban de Livros, Filmes e Séries igual ao de Pendências: status na cápsula colorida em cima da coluna, cartões com a faixa da cor, a capa pequena e as etiquetas; arrastar entre colunas muda o status.
+- Menu de status, prioridade e categoria menor: sem o título comprido em cima, só as opções, com metade do tamanho.
 - Galeria e Pôsteres com a mesma grade, o mesmo arredondado e o nome embaixo em todas as páginas.
 
