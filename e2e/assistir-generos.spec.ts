@@ -78,7 +78,7 @@ test('Séries: temporadas e episódios, continuar assistindo e avaliação guiad
   await page.getByRole('tablist', { name: 'Partes das Avaliações' }).getByRole('tab', { name: /^Para escrever/ }).click()
   const todo = page.getByRole('region', { name: 'Para escrever' })
   await expect(todo.getByText('Série A · Temporada 1')).toBeVisible()
-  await todo.getByRole('button', { name: 'Escrever' }).click()
+  await todo.getByRole('button', { name: 'Escrever', exact: true }).click()
   const w = page.getByRole('dialog')
   await w.getByRole('button', { name: /Etapa \d+: Primeira impressão/ }).click()
   await w.getByLabel('Em uma frase: o que achou?', { exact: true }).fill('Tensa do começo ao fim')

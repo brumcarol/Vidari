@@ -1,3 +1,4 @@
+import { Capsule } from '../common/Capsule'
 import { useState } from 'react'
 import { Plus } from 'lucide-react'
 import { useNavigate, useSearch } from '@tanstack/react-router'
@@ -33,6 +34,8 @@ import { ListStyleSwitch, listStyleOf } from '../common/ListStyle'
 import { MyOrderScope, OwnGrid, useMyOrder } from '../common/MyOrder'
 
 type Show = 'todos' | 'quero' | 'lendo' | 'lido'
+/** cor da cápsula do status na tabela */
+const STATUS_TONE: Record<BookStatus, string> = { quero: 'var(--v-muted)', lendo: 'var(--v-status-em-andamento)', lido: 'var(--v-status-concluido)', abandonado: 'var(--v-status-cancelado)' }
 const IDS = ['covers', 'table', 'list', 'kanban', 'byyear'] as const
 type BView = (typeof IDS)[number] | AnyView
 const OPTIONS = allViewOptions(IDS, { covers: 'as capas, como numa livraria', kanban: 'por status', table: 'cada linha na cor do gênero' }, { table: 'Planilha' })
@@ -180,7 +183,7 @@ export function BooksPage() {  const order = useMyOrder('livros')
                   chips={[
                     <PickChip key="s" label={`Status de ${b.title}`} display={BOOK_STATUS_LABELS[b.status]} value={b.status} options={BOOK_STATUSES.map((x) => ({ value: x, label: BOOK_STATUS_LABELS[x] }))} onPick={(x) => setStatus(b, x)} />,
                     b.author,
-                    g.text,
+                    g.text ? <Capsule key="g" text={g.text} fallback={g.color} /> : null,
                     b.pages ? `${b.pages} pág.` : null,
                     b.rating ? '★'.repeat(Math.round(b.rating)) : null,
                   ]}
@@ -327,11 +330,11 @@ function BookTable({ rows, genres, today, onOpen, onStatus, stored, onStore, lay
       ),
     }),
     textCol('author', 'Autora', (b) => b.author),
-    textCol('genre', 'Gênero', (b) => [pair(b).genre?.name, pair(b).sub?.name].filter(Boolean).join(' › ')),
+    textCol('genre', 'Gênero', (b) => [pair(b).genre?.name, pair(b).sub?.name].filter(Boolean).join(' › '), { chipColor: (b) => genreText(genres, b.genreIds).color }),
     textCol('pages', 'Pág.', (b) => b.pages, { group: undefined, filter: undefined }),
     textCol('status', 'Status', (b) => BOOK_STATUS_LABELS[b.status], {
       cell: (b) => (
-        <select className="cell-select" aria-label={`Status de ${b.title}`} value={b.status} onChange={(e) => onStatus(b, e.target.value as BookStatus)}>
+        <select className="cell-select" style={{ '--c': STATUS_TONE[b.status] } as React.CSSProperties} aria-label={`Status de ${b.title}`} value={b.status} onChange={(e) => onStatus(b, e.target.value as BookStatus)}>
           {BOOK_STATUSES.map((x) => (
             <option key={x} value={x}>
               {BOOK_STATUS_LABELS[x]}
@@ -340,7 +343,7 @@ function BookTable({ rows, genres, today, onOpen, onStatus, stored, onStore, lay
         </select>
       ),
     }),
-    textCol('rating', 'Nota', (b) => b.rating, { cell: (b) => (b.rating ? <Stars value={b.rating} className="stars-sm" /> : '—') }),
+    textCol('rating', 'Nota', (b) => b.rating, { cell: (b) => (b.rating ? <Stars value={b.rating} className="stars-sm" /> : <span className="nt-empty">—</span>), isEmpty: (b) => !b.rating }),
     ...EXTRA_COLS.map((c) => textCol<Book>(c.id, c.label, (b) => (c.cell(b, today) === '—' ? '' : String(c.cell(b, today))), { hiddenByDefault: true })),
   ]
   return (

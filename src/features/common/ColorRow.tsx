@@ -5,11 +5,12 @@ import { Poster } from '../watch/parts'
 import { EditPencil } from './EditPencil'
 import { useOrderDrag } from './MyOrder'
 import { DragHandle } from './Reorder'
+import { Capsule, CapsuleColors } from './Capsule'
 
 /**
- * A linha da Lista “Coloridas”, igual em todas as páginas (prévia aprovada em 08/12):
- * bloquinho cheio na cor da coisa; na frente o quadradinho (se dá para marcar), a capa (se tem capa) ou uma bolinha;
- * o nome, as etiquetas embaixo (a primeira em branco) e o lápis no fim.
+ * A linha da Lista “Coloridas”, igual em todas as páginas (opção A, aprovada em 09/12):
+ * linha branca com a cor da coisa num quadradinho na frente (a inicial do nome), na capa ou no quadradinho de marcar;
+ * o nome, as respostas embaixo em cápsulas coloridas (tocar escolhe a cor ou edita) e o lápis no fim.
  */
 type RowProps = Parameters<typeof ColorRow>[0]
 
@@ -51,13 +52,15 @@ export function ColorRow({
     <div role="listitem" data-reorder-id={reorderId} className={cn('c-row', done && 'is-done', className)} style={{ '--c': color } as React.CSSProperties}>
       {handle}
       {onToggle ? (
-        <span className="iv-check-light">
+        <span className="c-row-check">
           <Checkbox checked={!!done} onChange={onToggle} label={`Concluir: ${title}`} />
         </span>
       ) : cover !== undefined ? (
         <Poster src={cover} title={title} className={cn('poster-xs c-row-cover', square && 'is-square')} />
       ) : (
-        <i className="c-row-dot" aria-hidden />
+        <i className="c-row-dot" aria-hidden>
+          {title.trim().charAt(0).toLocaleUpperCase('pt-BR')}
+        </i>
       )}
       <span className="c-row-txt">
         <button type="button" className="c-row-title" onClick={onOpen}>
@@ -67,9 +70,7 @@ export function ColorRow({
           <span className="c-row-chips">
             {shown.map((c, i) =>
               typeof c === 'string' || typeof c === 'number' ? (
-                <span key={`${i}-${c}`} className={cn('c-row-chip', i === 0 && 'is-main')}>
-                  {c}
-                </span>
+                <Capsule key={`${i}-${c}`} text={String(c)} onEdit={onEdit} className="c-row-cap" />
               ) : (
                 <span key={i} className={cn('c-row-edit', i === 0 && 'is-main')}>
                   {c}
@@ -93,6 +94,7 @@ export function ColorList({ label, children, reorder }: { label: string; childre
   const keys = auto ? rows.map((r) => String(r.key ?? '').replace(/^\.\$/, '')) : []
   const d = useOrderDrag(keys, !auto || keys.some((k) => !k))
   return (
+    <CapsuleColors>
     <div className="c-list" role="list" aria-label={label} data-reorder-list={reorder || d ? '' : undefined}>
       {d
         ? rows.map((r, i) =>
@@ -104,5 +106,6 @@ export function ColorList({ label, children, reorder }: { label: string; childre
           )
         : children}
     </div>
+    </CapsuleColors>
   )
 }

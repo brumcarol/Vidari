@@ -3739,12 +3739,81 @@ span.panel-row-main { cursor: default; }
 .kinds-row > summary { display: flex; align-items: center; gap: .5rem; cursor: pointer; font-size: .875rem; font-weight: 600; }
 .kinds-row > summary i { width: .8rem; height: .8rem; border-radius: 50%; }
 
-/* ---------- Letra branca legível nas atividades (09/12; substitui a letra escura automática de 08/12) ----------
-   A letra continua branca; quando a cor de fundo é clara demais, a cor escurece um pouco (luminosidade no máximo .6),
-   mantendo o tom. As cores escuras ficam iguais. */
-@supports (color: oklch(from red l c h)) {
-  [data-itemtext='branca']:not([data-items='clarinho']) :is(.item-row, .week-item, .pend-row, .h-row, .agenda-item, .month-item, .goal-item, .hd-card, .hm-card) {
-    --ib: oklch(from var(--ib0) min(l, .6) c h);
-  }
-}
+/* Letra das atividades (09/12): sempre branca na opção Branca, nas cores originais (ela não quis a letra escura automática nem as cores escurecidas). */
 .rt-item .week-item-title, .week-item.house-item .week-item-title { font-size: .875rem; }
+
+/* ---------- Tabela e lista Notion macias (prévia aprovada em 09/12) ----------
+   Linhas em pílula branca separadas, cantos redondos, a cor da coisa numa bolinha ao lado do nome,
+   títulos das colunas pequenos e clarinhos, e as respostas (gênero, status, autora…) em cápsulas. */
+.nt { border-radius: 22px; background: color-mix(in srgb, var(--v-brand) 3%, var(--v-surface)); }
+.nt-table { border-collapse: separate; border-spacing: 0 6px; margin-top: -6px; }
+.nt-table th { padding: .3rem .7rem .1rem; border: 0 !important; font-size: .66rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: color-mix(in srgb, var(--v-muted) 85%, var(--v-surface)); }
+.nt-table tbody tr:not(.nt-group):not(.nt-new) td { padding: .55rem .7rem; background: var(--v-surface); border: 0; border-top: 1px solid color-mix(in srgb, var(--v-ink) 7%, transparent); border-bottom: 1px solid color-mix(in srgb, var(--v-ink) 7%, transparent); box-shadow: none; }
+.nt-table tbody tr:not(.nt-group):not(.nt-new) td:first-child { border-left: 1px solid color-mix(in srgb, var(--v-ink) 7%, transparent); border-radius: 14px 0 0 14px; padding-left: .8rem; }
+.nt-table tbody tr:not(.nt-group):not(.nt-new) td:last-child { border-right: 1px solid color-mix(in srgb, var(--v-ink) 7%, transparent); border-radius: 0 14px 14px 0; }
+.nt-table tbody tr:not(.nt-group):not(.nt-new) td:only-child { border-radius: 14px; }
+.nt-table tbody tr:not(.nt-group):not(.nt-new):hover td { background: color-mix(in srgb, var(--v-brand) 5%, var(--v-surface)); }
+.nt-table td.nt-name { font-weight: 600; }
+.nt-table td.nt-name > :first-child::before, .nt-table td.nt-name:not(:has(> *))::before { content: ''; display: inline-block; flex: none; width: .6rem; height: .6rem; margin-right: .6rem; border-radius: 50%; background: var(--p, var(--v-no-pillar, var(--v-muted))); vertical-align: .05em; }
+.nt-table td.nt-name > .name-block::before, .nt-table td.nt-name > :first-child:is(button, span, a)::before { align-self: center; }
+.nt-table .nt-group th { padding: .9rem .4rem .1rem; border: 0; }
+.nt-table tfoot td { background: transparent; border: 0; padding: .35rem .7rem 0; }
+.nt-table .nt-new td { background: transparent; border: 0; padding: .25rem .8rem; }
+/* as respostas em cápsula */
+.nt-val { display: inline-flex; align-items: center; max-width: 16rem; overflow: hidden; text-overflow: ellipsis; padding: .12rem .6rem; border-radius: 999px; background: color-mix(in srgb, var(--c, var(--v-ink)) 9%, var(--v-surface)); color: color-mix(in srgb, var(--c, var(--v-ink)) 70%, var(--v-ink)); font-size: .72rem; font-weight: 600; white-space: nowrap; }
+.nt-empty { color: var(--v-muted); opacity: .7; }
+:is(.nt-table, .n-list) .cell-select { height: 1.55rem; padding: 0 1.4rem 0 .65rem; border: 0; border-radius: 999px; background-color: color-mix(in srgb, var(--v-ink) 7%, var(--v-surface)); font-size: .72rem; font-weight: 600; }
+:is(.nt-table, .n-list) .cell-select:hover, :is(.nt-table, .n-list) .cell-select:focus { border: 0; background-color: color-mix(in srgb, var(--v-brand) 12%, var(--v-surface)); }
+.nt-table .edit-chip { border-style: solid; border-color: transparent; background: color-mix(in srgb, var(--v-ink) 7%, var(--v-surface)); }
+.nt-table :is(.edit-chip.is-status, .edit-chip.is-pillar:not(.is-empty), .edit-chip.is-late, .edit-chip[class*='is-prio-']) { background: color-mix(in srgb, var(--chip-bg) 16%, var(--v-surface)); color: color-mix(in srgb, var(--chip-bg) 85%, var(--v-ink)); border: 0; box-shadow: none; }
+.nt-table .edit-chip.is-status::before, .n-list .edit-chip.is-status::before { content: '●'; font-size: .55rem; }
+/* lista Notion: as mesmas pílulas */
+.n-list { gap: 6px; }
+.n-list .n-row { padding: .5rem .7rem; border: 1px solid color-mix(in srgb, var(--v-ink) 7%, transparent); border-radius: 14px; background: var(--v-surface); }
+.n-list .n-row:hover { background: color-mix(in srgb, var(--v-brand) 5%, var(--v-surface)); }
+.n-list .n-row > .n-title::before { content: ''; flex: none; width: .6rem; height: .6rem; border-radius: 50%; background: var(--p, var(--v-no-pillar, var(--v-muted))); }
+.n-list .n-row .n-title { font-weight: 600; }
+.n-list .n-group { border: 0; padding-top: .7rem; }
+.n-list .edit-chip { height: 1.45rem; padding: 0 .6rem; border-radius: 999px; }
+.n-list .n-prop:not(:has(.edit-chip, .cell-select, .nt-val, .stars-sm, button, input)) { padding: .1rem .55rem; border-radius: 999px; background: color-mix(in srgb, var(--v-ink) 7%, var(--v-surface)); font-size: .72rem; font-weight: 500; }
+:is(.nt-table, .n-list) .cell-select[style*='--c'] { background-color: color-mix(in srgb, var(--c) 15%, var(--v-surface)); color: color-mix(in srgb, var(--c) 80%, var(--v-ink)); }
+/* Cápsulas coloridas e editáveis (09/12): a cor sai do texto ou da escolha dela; tocar abre as cores (e "Editar"). */
+.nt-val { background: color-mix(in srgb, var(--c, var(--v-ink)) 15%, var(--v-surface)); color: color-mix(in srgb, var(--c, var(--v-ink)) 82%, var(--v-ink)); }
+.nt-val.is-btn { display: inline-block; border: 0; cursor: pointer; font-family: inherit; line-height: 1.35; text-align: left; transition: background .15s; }
+.nt-val.is-btn:hover, .nt-val.is-btn[data-state='open'] { background: color-mix(in srgb, var(--c, var(--v-ink)) 26%, var(--v-surface)); }
+.nt-val.is-btn:focus-visible { outline: 2px solid var(--c, var(--v-brand)); outline-offset: 1px; }
+.cap-menu { min-width: 14rem; gap: .35rem; }
+.cap-edit { display: inline-flex; align-items: center; gap: .4rem; margin-top: .2rem; padding: .45rem .6rem; border: 0; border-top: 1px solid var(--v-line); background: transparent; border-radius: 0 0 10px 10px; font: inherit; font-size: .8rem; font-weight: 600; color: var(--v-ink); cursor: pointer; text-align: left; }
+.cap-edit:hover { background: color-mix(in srgb, var(--v-brand) 8%, transparent); }
+/* lista Notion: as cápsulas alinhadas em colunas (cada propriedade sempre no mesmo lugar, mesmo vazia) */
+.n-list .n-prop.is-empty { display: none; }
+@media (min-width: 48rem) {
+  .n-list .n-row { flex-wrap: nowrap; }
+  .n-list .n-row > .n-title { flex: 1 1 auto; min-width: 8rem; }
+  .n-list .n-props { flex: none; display: grid; grid-template-columns: repeat(var(--n-cols, 1), 8.5rem); gap: .4rem; align-items: center; }
+  .n-list .n-prop, .n-list .n-prop.is-empty { display: flex; justify-self: start; max-width: 100%; min-width: 0; overflow: hidden; }
+  .n-list .n-prop > * { max-width: 100%; }
+  .n-list .n-prop .nt-val { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+}
+/* Lista Coloridas, opção A (09/12): linha branca; a cor da coisa fica no quadradinho da frente e as respostas em cápsulas coloridas */
+.c-row { background: var(--v-surface); color: var(--v-ink); border: 1px solid color-mix(in srgb, var(--v-ink) 7%, transparent); box-shadow: inset 4px 0 0 var(--c); }
+.c-row:hover { background: color-mix(in srgb, var(--c) 4%, var(--v-surface)); }
+.c-row-dot { width: 1.9rem; height: 1.9rem; margin: 0; border-radius: 9px; background: var(--c); display: grid; place-items: center; color: #fff; font: 700 .85rem var(--font-body); font-style: normal; }
+.c-row-cover { box-shadow: 0 0 0 2px var(--c); }
+.c-row-check .check { border-color: var(--c); }
+.c-row-check .check.is-on { --cc: var(--c); background: var(--c); color: #fff; }
+.c-row .pencil-btn, .c-row .edit-pencil { color: var(--v-muted); border-color: var(--v-line); }
+.c-row .icon-btn, .c-row .fav-btn { color: var(--v-muted); }
+.c-row .stars-sm { color: #d4a72c; }
+.c-row .inspo-star { color: var(--v-muted); }
+.c-row .inspo-star.is-on { color: #d4a72c; }
+.c-row .c-row-chips { align-items: center; }
+.c-row .c-row-cap { font-size: .68rem; padding: .08rem .55rem; }
+.c-row .c-row-chip { background: color-mix(in srgb, var(--v-ink) 7%, var(--v-surface)); color: var(--v-ink); }
+.c-row .c-row-chip.is-main, .c-row .c-row-chip.is-main.is-edit { background: color-mix(in srgb, var(--c) 16%, var(--v-surface)); color: color-mix(in srgb, var(--c) 82%, var(--v-ink)); }
+.c-row .c-row-chip.is-edit:hover { background: color-mix(in srgb, var(--c) 24%, var(--v-surface)); }
+.c-row .c-row-edit .edit-chip { background: color-mix(in srgb, var(--v-ink) 7%, var(--v-surface)); color: var(--v-ink); }
+.c-row .c-row-edit .edit-chip:hover, .c-row .c-row-edit .edit-chip[data-state='open'] { background: color-mix(in srgb, var(--c) 20%, var(--v-surface)); color: var(--v-ink); }
+.c-row .c-row-edit.is-main .edit-chip:first-child { background: color-mix(in srgb, var(--c) 16%, var(--v-surface)); color: color-mix(in srgb, var(--c) 82%, var(--v-ink)); }
+.c-row .c-row-edit .edit-chip-dot { background: var(--c); }
+.c-row > .c-row-grip { color: var(--v-muted); }

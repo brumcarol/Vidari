@@ -1,3 +1,4 @@
+import { Capsule } from '../common/Capsule'
 import { DragHandle, useDragReorder } from '../common/Reorder'
 import { TASK_ORDER_OUTSIDE } from '@/domain/hooks'
 import { useMemo, useState } from 'react'
@@ -276,7 +277,7 @@ export function TableView({ groups, today, onToggle, onOpen, onPatch, onQuickNew
       group: (e) => ({ key: e.task.pillar ?? '', label: e.task.pillar ? PILLARS[e.task.pillar].name : 'Sem pilar', order: e.task.pillar ? PILLAR_KEYS.indexOf(e.task.pillar) : 99 }),
       filter: (e) => ({ key: e.task.pillar ?? '', label: e.task.pillar ? PILLARS[e.task.pillar].name : 'Sem pilar' }),
       cell: (e) => (
-        <select className="cell-select" aria-label={`Pilar de ${e.task.title}`} value={e.task.pillar ?? ''} onChange={(ev) => onPatch(e.task, { pillar: (ev.target.value || null) as PillarKey | null })}>
+        <select className="cell-select" style={e.task.pillar ? ({ '--c': pillarVar(e.task.pillar) } as React.CSSProperties) : undefined} aria-label={`Pilar de ${e.task.title}`} value={e.task.pillar ?? ''} onChange={(ev) => onPatch(e.task, { pillar: (ev.target.value || null) as PillarKey | null })}>
           <option value="">Sem pilar</option>
           {PILLAR_KEYS.map((k) => (
             <option key={k} value={k}>
@@ -293,14 +294,15 @@ export function TableView({ groups, today, onToggle, onOpen, onPatch, onQuickNew
       sort: (e) => AREA_LABELS[e.task.area],
       group: (e) => ({ key: e.task.area, label: AREA_LABELS[e.task.area] }),
       filter: (e) => ({ key: e.task.area, label: AREA_LABELS[e.task.area] }),
-      cell: (e) => AREA_LABELS[e.task.area],
+      cell: (e) => <Capsule text={AREA_LABELS[e.task.area]} />,
     },
     {
       key: 'repeat',
       label: 'Repete',
       icon: Repeat,
       group: (e) => ({ key: e.task.recurrence ? 'sim' : 'nao', label: e.task.recurrence ? 'Repete' : 'Não repete' }),
-      cell: (e) => <span className="text-muted">{describeRepeat(e.task) ?? '—'}</span>,
+      isEmpty: (e) => !describeRepeat(e.task),
+      cell: (e) => (describeRepeat(e.task) ? <Capsule text={describeRepeat(e.task)!} /> : <span className="nt-empty">—</span>),
     },
     {
       key: 'views',

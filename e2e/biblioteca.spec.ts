@@ -87,7 +87,7 @@ test('Livros: busca pelo ISBN, leitura, diário, citação e avaliação guiada'
   await page.goto('/biblioteca/avaliacoes')
   await page.getByRole('tablist', { name: 'Partes das Avaliações' }).getByRole('tab', { name: /^Para escrever/ }).click()
   const todo = page.getByRole('region', { name: 'Para escrever' })
-  await todo.getByRole('button', { name: 'Escrever' }).click()
+  await todo.getByRole('button', { name: 'Escrever', exact: true }).click()
   const w = page.getByRole('dialog')
   await w.getByRole('button', { name: /Etapa \d+: Primeira impressão/ }).click()
   await w.getByLabel('Em uma frase: o que achou?', { exact: true }).fill('Lindo e triste.')

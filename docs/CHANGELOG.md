@@ -579,11 +579,15 @@ Prévia aprovada (https://claude.ai/artifact/5dpXsyczP2kA3dqtxNV7J2).
 - Catálogo de cômodos: o ⋮⋮ no topo de cada cômodo (Por cômodo, com “Todos” escolhido) muda a ordem dos cômodos no app todo (chips, Casa, Rotina da casa, Wishlist). As tarefas têm o ⋮⋮ dentro de cada cômodo, em Por frequência e em Cards.
 
 ## Ajustes de 09/12 ✔
-- Letra branca de volta nas atividades, tarefas e hábitos (blocos e páginas). No lugar da letra escura automática, as cores claras demais escurecem um pouquinho, mantendo o tom.
+- Letra branca de volta nas atividades, tarefas e hábitos (blocos e páginas), nas cores de antes (o escurecimento das cores claras foi testado e ela preferiu sem).
 - Pendências abre em Todas (com as sem prazo).
 - Página principal: o bloco Pendências ganhou o filtro Sem prazo.
 - Casa: Por cômodo no jeito do Catálogo (cada cômodo com a cor no topo, a barrinha da semana e o de hoje) e a volta da visão Por frequência (Todo dia, Toda semana, Todo mês, com o check de hoje). A Lista agrupa Por período ou Por cômodo (Coloridas) e a Notion ganhou a coluna Cômodo para agrupar e filtrar.
 - Painéis (Ouvir, Assistir, Biblioteca, Casa, Explorar, Espiritualidade): ao rolar dentro do bloco, não aparece mais a faixa branca cortando os itens no meio.
 - Livros › Capas: o “+ livro” virou a última capa da grade (antes ocupava a largura toda).
 - Avaliações: a de uma coisa excluída (livro, filme, série, lugar) some junto com ela; na Avaliações geral, Escritas e Para escrever não têm mais as abas deslizantes.
+- Tabela e Lista Notion mais macias (prévia aprovada): linhas em pílula branca, cantos redondos, bolinha da cor ao lado do nome, títulos das colunas pequenos.
+- Cápsulas coloridas em todas as tabelas e listas: cada resposta numa cápsula com cor (o gênero na cor do gênero, o pilar na cor do pilar, o resto com uma cor fixa por resposta). Tocar na cápsula escolhe a cor, que vale no app todo.
+- Lista Notion: as cápsulas ficam alinhadas em fileiras (cada coluna sempre no mesmo lugar, mesmo quando uma linha não tem a resposta).
+- Lista Coloridas na opção A: linha branca com a cor no quadradinho da frente (a inicial), na capa ou no quadradinho de marcar; as respostas em cápsulas coloridas, com “Editar” no menu.
 

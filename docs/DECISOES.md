@@ -500,10 +500,15 @@ Escolhas dela em 06/12 nas prévias da Parte 1.
 - O arrastar passou a olhar só as linhas da própria lista (`Reorder.tsx`), porque o bloco do cômodo tem a lista de tarefas dentro.
 
 ## D108 — Ajustes de 09/12
-- Letra das atividades: volta a ser sempre branca na opção Branca. O fundo passa por `--ib0` (a mistura de antes) e, com letra branca, `--ib = oklch(from var(--ib0) min(l, .6) c h)`: só as cores com luminosidade acima de 0,6 escurecem, sem mudar o tom. Substitui a letra escura automática da D106.
+- Letra das atividades: volta a ser sempre branca na opção Branca, nas cores originais. Tiramos a letra escura automática da D106; o escurecimento das cores claras (`min(l, .6)`) foi testado e ela achou escuro demais. O fundo continua em `--ib0` → `--ib` caso precise de um ajuste no futuro.
 - Pendências: o escopo inicial é sempre `todas` (antes a Lista abria em `hoje`). O bloco da página principal ganhou `semprazo` (`!dueDate`, igual ao “Quando der” das Pendências).
 - Casa: a visão `frequency` (mesmo id e nome do Catálogo) entra nas padrões; quem já tinha escolhido as visões liga no olho. `rooms` e `frequency` usam o `.room-block` do Catálogo. A Lista colorida guarda o agrupamento em `views.options.list.houseGroup` (`periodo` | `comodo`); a Lista/Tabela Notion das visões gerais ganha a coluna Cômodo quando os dados têm `houseRooms`.
 - Painéis: `.hub-blk-body` com `flex: none`. Ele encolhia (min-height 0), o conteúdo vazava e a faixa do fim (`::after` sticky, que vem depois do corpo) aparecia no meio ao rolar.
 - `OwnGrid` aceita `tail` (um último item fixo, fora do arrastar); o “+ livro” das Capas usa isso.
 - Avaliações: a lista esconde as avaliações cujo alvo não está na coleção carregada (o alvo na Lixeira some da lista; nada é apagado, então volta se a coisa for restaurada). Na Avaliações geral (`withSummary`), Escritas e Para escrever não mostram o `PillGroup` das abas.
 
+## D109 — Cápsulas coloridas e lista Coloridas opção A (09/12)
+- `Capsule` (`src/features/common/Capsule.tsx`): a cor vem, em ordem, da escolha dela (preferência `cores-capsulas`, `{ map: { texto em minúsculas: cor } }`, vale no app todo para o mesmo texto), da cor própria da coisa (`fallback`, ex.: cor do gênero) ou da automática (nome de pilar → cor do pilar; senão uma das 12 cores por hash do texto). `CapsuleColors` lê a preferência uma vez por tabela/lista; sem ele a cápsula é só um span.
+- `textCol` mostra texto em `Capsule` (número continua solto); `chipColor` passa a cor da coisa.
+- Lista Notion: todas as colunas visíveis viram uma célula (as vazias ficam como espaço reservado) e, a partir de 48rem, `.n-props` é um grid de colunas de 8,5rem, para alinhar as cápsulas em fileiras. No celular continuam quebrando linha, sem os vazios.
+- `ColorRow` (opção A): fundo branco com a borda esquerda e o quadradinho (inicial) na cor; os textos viram `Capsule` com o `onEdit` da linha. O checkbox usa `.c-row-check` (borda e marcado na cor).

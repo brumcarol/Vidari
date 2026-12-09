@@ -8,6 +8,7 @@ import { matchesQuery } from '@/lib/search'
 import { usePageHasSearch } from './SearchBox'
 import { useOrderDrag } from './MyOrder'
 import { DragHandle } from './Reorder'
+import { Capsule, CapsuleColors } from './Capsule'
 
 /** Uma coluna da tabela. Só `key`, `label` e `cell` são obrigatórios; o resto liga ordenar, agrupar, filtrar e a conta do rodapé. */
 export interface NCol<T> {
@@ -32,6 +33,8 @@ export interface NCol<T> {
   className?: string
   /** propriedade criada por ela */
   custom?: boolean
+  /** cor da cápsula do valor (textCol), ex.: a cor do gênero */
+  chipColor?: (row: T) => string | null | undefined
 }
 
 export interface NotionSettings {
@@ -147,6 +150,7 @@ export function NotionTable<T>({
 
   return (
     <PropsCtx.Provider value={cp}>
+    <CapsuleColors>
     <div className="nt">
       <div className="nt-bar" role="toolbar" aria-label={`Opções: ${label}`}>
         <Menu icon={ArrowDownUp} text={sortCol ? `Classificar: ${sortCol.label.toLowerCase()}${s.sort!.dir === -1 ? ' ↓' : ''}` : 'Classificar'} on={!!sortCol} title="Classificar">
@@ -254,12 +258,16 @@ export function NotionTable<T>({
                           {grip(r)}
                           {lead?.(r)}
                           <span className="n-title">{first?.cell(r)}</span>
-                          <span className="n-props">
-                            {rest.filter((c) => !c.isEmpty?.(r)).map((c) => (
-                              <span key={c.key} className="n-prop" title={c.label}>
-                                {c.cell(r)}
-                              </span>
-                            ))}
+                          <span className="n-props" style={{ '--n-cols': rest.length } as CSSProperties}>
+                            {rest.map((c) =>
+                              c.isEmpty?.(r) ? (
+                                <span key={c.key} className="n-prop is-empty" aria-hidden />
+                              ) : (
+                                <span key={c.key} className="n-prop" title={c.label}>
+                                  {c.cell(r)}
+                                </span>
+                              ),
+                            )}
                           </span>
                         </li>
                       )
@@ -326,8 +334,8 @@ export function NotionTable<T>({
                       <tr key={rowKey(r)} style={rowStyle?.(r)} {...dragRow(r, rowClass?.(r) || undefined)}>
                         {drag && <td className="nt-grip">{grip(r)}</td>}
                         {lead && <td className="nt-lead">{lead(r)}</td>}
-                        {visible.map((c) => (
-                          <td key={c.key} className={c.className}>
+                        {visible.map((c, i) => (
+                          <td key={c.key} className={cn(c.className, i === 0 && 'nt-name')}>
                             {c.cell(r)}
                           </td>
                         ))}
@@ -351,6 +359,7 @@ export function NotionTable<T>({
       )}
       {shownRows.length === 0 && <p className="m-0 py-3 text-center text-sm text-muted">{empty}</p>}
     </div>
+    </CapsuleColors>
     </PropsCtx.Provider>
   )
 }
@@ -584,7 +593,13 @@ export function textCol<T>(key: string, label: string, get: (row: T) => string |
     },
     group: (r) => ({ key: v(r) || '—', label: v(r) || `Sem ${label.toLowerCase()}` }),
     filter: (r) => ({ key: v(r) || '—', label: v(r) || '—' }),
-    cell: (r) => v(r) || '—',
+    // a resposta fica numa cápsula (09/12); número continua solto, alinhado
+    cell: (r) => {
+      const x = get(r)
+      if (x == null || x === '') return <span className="nt-empty">—</span>
+      if (typeof x === 'number') return <span className="tabular-nums">{x}</span>
+      return <Capsule text={String(x)} fallback={extra.chipColor?.(r)} />
+    },
     isEmpty: (r) => v(r) === '',
     ...extra,
   }

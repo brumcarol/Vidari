@@ -32,6 +32,8 @@ import { NotionTable, textCol, type NCol } from '../common/NotionTable'
 import { MyOrderScope, OwnGrid, useMyOrder } from '../common/MyOrder'
 
 type Show = 'todos' | 'quero' | 'assistindo' | 'finalizado'
+/** cor da cápsula do status na tabela */
+const STATUS_TONE: Record<TitleStatus, string> = { quero: 'var(--v-muted)', assistindo: 'var(--v-status-em-andamento)', finalizado: 'var(--v-status-concluido)', pausado: 'var(--v-status-pausado)', abandonado: 'var(--v-status-cancelado)' }
 const IDS = ['posters', 'table', 'kanban', 'gallery'] as const
 type WView = (typeof IDS)[number] | AnyView
 const OPTIONS = allViewOptions(IDS, { posters: 'pôster com as informações ao lado', kanban: 'por status', gallery: 'só os pôsteres' }, { posters: 'Pôster completo', table: 'Planilha' })
@@ -279,12 +281,12 @@ function TitleTable({ rows, genres, kind, onOpen, onStatus }: { rows: Title[]; g
       ),
     }),
     textCol('year', 'Ano', (t) => t.year),
-    textCol('genre', 'Gênero', (t) => pair(t).genre?.name),
+    textCol('genre', 'Gênero', (t) => pair(t).genre?.name, { chipColor: (t) => pair(t).genre?.color }),
     textCol('sub', 'Subgênero', (t) => pair(t).sub?.name),
     textCol('platform', 'Onde', (t) => t.platform),
     textCol('status', 'Status', (t) => statusLabel(t.status, kind), {
       cell: (t) => (
-        <select className="cell-select" aria-label={`Status de ${t.title}`} value={t.status} onChange={(e) => onStatus(t, e.target.value as TitleStatus)}>
+        <select className="cell-select" style={{ '--c': STATUS_TONE[t.status] } as React.CSSProperties} aria-label={`Status de ${t.title}`} value={t.status} onChange={(e) => onStatus(t, e.target.value as TitleStatus)}>
           {TITLE_STATUSES.map((x) => (
             <option key={x} value={x}>
               {statusLabel(x, kind)}
