@@ -1,7 +1,6 @@
 import { Capsule } from '../common/Capsule'
 import { useState } from 'react'
-import { Link } from '@tanstack/react-router'
-import { Pencil, Plus } from 'lucide-react'
+import { ArrowLeft, Pencil, Plus } from 'lucide-react'
 import { Button, PillGroup } from '@/design-system/components'
 import { useCollection, useUpdate } from '@/data/hooks'
 import { deletePhoto } from '@/data/media'
@@ -14,7 +13,7 @@ import { newId } from '@/lib/id'
 import { PhotoField } from '../explore/PhotoField'
 import { EntryDialog, type Entry, type EntryField } from '../watch/EntryDialog'
 import { Poster, StarInput, Stars } from '../watch/parts'
-import { ItemBody, ItemHero, ItemPage, ItemTabs, Panel, Props, SumCard } from '../item/ItemShell'
+import { ItemBody, ItemHero, ItemPage, ItemTabs, Panel } from '../item/ItemShell'
 import { FavStar } from '../common/FavStar'
 import { BookStatusChip } from '../catalog/StatusChips'
 import { useInPeek } from '../item/peek'
@@ -23,125 +22,213 @@ import { LogPanel } from '../item/LogPanel'
 import { ReviewView } from '../watch/ReviewView'
 import { ReviewWriter, type WriterTarget } from '../watch/ReviewWriter'
 import { BookDialog } from './BookDialog'
-import { SpineFace, useSpineFonts } from './Spine'
+import { SpineFace, useCoverColor, useSpineFonts } from './Spine'
+import { HardBook } from './HardBook'
+import { ReviewMini } from '../reviews/ReviewMini'
 
-type Tab = 'resumo' | 'review' | 'ligacoes' | 'vezes' | 'diario' | 'citacoes' | 'estante'
+type Tab = 'diario' | 'citacoes' | 'review' | 'vezes' | 'ligacoes' | 'estante'
 
-/** A página do livro: informações, leitura, review guiada, diário, citações e o jeito dele na Estante. */
-export function BookPage({ book, onBack }: { book: Book; onBack: () => void }) {
+/** A página do livro: a faixa com a capa dura, a avaliação, as informações e, embaixo, o diário, as citações e o jeito dele na Estante. */
+export function BookPage({ book, onBack, onSaga }: { book: Book; onBack: () => void; onSaga?: (sagaId: string) => void }) {
   const genres = useCollection('genres').data ?? []
   const reviews = useCollection('reviews').data ?? []
+  const sagas = useCollection('sagas').data ?? []
   const update = useUpdate('books')
   const inPeek = useInPeek()
-  const [tab, setTab] = useState<Tab>('resumo')
+  const [tab, setTab] = useState<Tab>('diario')
   const readLog = book.readLog ?? []
   const [editing, setEditing] = useState(false)
   const [writer, setWriter] = useState<WriterTarget | null>(null)
   const today = todayISO()
   const { genre, sub } = genrePair(genres, book.genreIds)
+  const saga = book.sagaId ? (sagas.find((x) => x.id === book.sagaId) ?? null) : null
+  const sagaName = saga?.name ?? book.seriesName ?? null
+  const review = findReview(reviews, { targetType: 'livro', targetId: book.id })
   const patch = (p: Partial<Book>) => update.mutate({ id: book.id, patch: p })
   const pct = readingPct(book)
   const days = readingDays(book, today)
   const perDay = pagesADay(book, today)
+  const coverColor = useCoverColor(book.cover)
+  const bc = coverColor ?? book.spine.color ?? genre?.color ?? spineLook(book).color
   const write = () => setWriter({ ref: { targetType: 'livro', targetId: book.id }, label: book.title, kindLabel: 'Livro', poster: book.cover, finishedOn: book.finishedOn, ratingBookId: book.id })
+  const onPage = (p: number) => patch(logPage(book, p, today, newId().slice(0, 8)))
+  const showAll = () => {
+    setTab('review')
+    requestAnimationFrame(() => document.getElementById('bk-tabs')?.scrollIntoView({ behavior: 'smooth', block: 'start' }))
+  }
   const tabs: { id: Tab; label: string }[] = [
-    { id: 'resumo', label: 'Resumo' },
-    { id: 'review', label: 'Minha avaliação' },
-    { id: 'ligacoes', label: 'Ligações' },
-    { id: 'vezes', label: readLog.length ? `Vezes que li · ${readLog.length}` : 'Vezes que li' },
     { id: 'diario', label: 'Diário de leitura' },
     { id: 'citacoes', label: book.quotes.length ? `Frases · ${book.quotes.length}` : 'Frases' },
+    { id: 'review', label: 'Avaliação completa' },
+    { id: 'vezes', label: readLog.length ? `Vezes que li · ${readLog.length}` : 'Vezes que li' },
+    { id: 'ligacoes', label: 'Ligações' },
     { id: 'estante', label: 'Na estante' },
   ]
-
-  const facts = [
-    book.startedOn && book.finishedOn ? `de ${dayMonth(book.startedOn)} a ${dayMonth(book.finishedOn)}` : book.startedOn ? `desde ${dayMonth(book.startedOn)}` : null,
+  const reading = [
+    book.startedOn && book.finishedOn ? `Lido de ${dayMonth(book.startedOn)} a ${dayMonth(book.finishedOn)}` : book.startedOn ? `Lendo desde ${dayMonth(book.startedOn)}` : null,
     days && book.startedOn ? `${days} ${days === 1 ? 'dia' : 'dias'}` : null,
     perDay ? `${perDay} páginas por dia` : null,
   ].filter(Boolean)
-  return (
-    <ItemPage color={genre?.color ?? `oklch(0.55 0.11 ${genreHue(genre?.name ?? book.title)})`} label={`Livro: ${book.title}`}>
-      <ItemHero
-        back={{ label: 'Livros', onClick: onBack }}
-        kind={['Livro', book.year, genre?.name, sub?.name].filter(Boolean).join(' · ')}
-        title={book.title}
-        subtitle={
-          <>
-            {book.author ? `de ${book.author} ` : null}
-            {book.rating ? <Stars value={book.rating} /> : null}
-          </>
-        }
-        media={<Poster src={book.cover} title={book.title} className="poster-lg book-cover" />}
-        peekInfo={{
-          caps: (
-            <>
-              <BookStatusChip book={book} className="ph-cap is-main" />
-              {book.rating ? (
-                <span className="ph-cap">
-                  <Stars value={book.rating} />
-                </span>
-              ) : null}
-              {book.bookFormat && <Capsule text={BOOK_MEDIA_LABELS[book.bookFormat]} className="ph-cap" />}
-            </>
-          ),
-          extra: book.status !== 'lido' ? <Progress book={book} pct={pct} onPage={(p) => patch(logPage(book, p, today, newId().slice(0, 8)))} /> : null,
-          facts: [
-            { k: 'Páginas', v: book.pages ? String(book.pages) : null },
-            { k: 'Comecei', v: book.startedOn ? dayMonth(book.startedOn) : null },
-            { k: 'Terminei', v: book.finishedOn ? dayMonth(book.finishedOn) : null },
-            { k: 'Ritmo', v: perDay && book.status === 'lendo' ? `${perDay} páginas por dia` : null },
-            { k: 'Série', v: book.seriesName ? `${book.seriesName}${book.seriesOrder ? ` (${book.seriesOrder}º)` : ''}` : null },
-            { k: 'Editora', v: book.publisher },
-            { k: 'Emprestado', v: book.lentTo ? `para ${book.lentTo}` : null },
-          ],
-          text: book.synopsis,
-        }}
-        facts={[
-          { k: 'Status', v: BOOK_STATUS_LABELS[book.status] },
-          ...(book.pages ? [{ k: 'Páginas', v: book.status === 'lendo' && book.currentPage ? `${book.currentPage} de ${book.pages} (${pct}%)` : String(book.pages) }] : []),
-          ...(facts.length ? [{ k: 'Leitura', v: facts.join(' · ') }] : []),
-        ]}
-        actions={
-          <>
-            <FavStar on={!!book.favorite} label={book.title} onChange={(favorite) => patch({ favorite })} />
-            <Button size="sm" onClick={() => setEditing(true)} data-edit>
-              <Pencil /> Editar
-            </Button>
-          </>
-        }
-      />
+  const kind = ['Livro', sagaName ? `${sagaName}${book.seriesOrder ? `, ${book.seriesOrder}º` : ''}` : null].filter(Boolean).join(' · ')
+  const notYet = book.status !== 'lido' && 'A avaliação abre quando você terminar o livro: marque como Lido e ela aparece aqui.'
 
-      {book.status !== 'lido' && !inPeek && (
+  if (inPeek)
+    return (
+      <ItemPage color={genre?.color ?? `oklch(0.55 0.11 ${genreHue(genre?.name ?? book.title)})`} label={`Livro: ${book.title}`}>
+        <ItemHero
+          back={{ label: 'Livros', onClick: onBack }}
+          kind={['Livro', book.year, genre?.name, sub?.name].filter(Boolean).join(' · ')}
+          title={book.title}
+          subtitle={
+            <>
+              {book.author ? `de ${book.author} ` : null}
+              {book.rating ? <Stars value={book.rating} /> : null}
+            </>
+          }
+          media={<Poster src={book.cover} title={book.title} className="poster-lg book-cover" />}
+          peekInfo={{
+            caps: (
+              <>
+                <BookStatusChip book={book} className="ph-cap is-main" />
+                {book.rating ? (
+                  <span className="ph-cap">
+                    <Stars value={book.rating} />
+                  </span>
+                ) : null}
+                {book.bookFormat && <Capsule text={BOOK_MEDIA_LABELS[book.bookFormat]} className="ph-cap" />}
+              </>
+            ),
+            extra: book.status !== 'lido' ? <Progress book={book} pct={pct} onPage={onPage} /> : null,
+            facts: [
+              { k: 'Páginas', v: book.pages ? String(book.pages) : null },
+              { k: 'Comecei', v: book.startedOn ? dayMonth(book.startedOn) : null },
+              { k: 'Terminei', v: book.finishedOn ? dayMonth(book.finishedOn) : null },
+              { k: 'Ritmo', v: perDay && book.status === 'lendo' ? `${perDay} páginas por dia` : null },
+              { k: 'Saga', v: sagaName ? `${sagaName}${book.seriesOrder ? ` (${book.seriesOrder}º)` : ''}` : null },
+              { k: 'Editora', v: book.publisher },
+              { k: 'Emprestado', v: book.lentTo ? `para ${book.lentTo}` : null },
+            ],
+            text: book.synopsis,
+          }}
+          actions={
+            <>
+              <FavStar on={!!book.favorite} label={book.title} onChange={(favorite) => patch({ favorite })} />
+              <Button size="sm" onClick={() => setEditing(true)} data-edit>
+                <Pencil /> Editar
+              </Button>
+            </>
+          }
+        />
+        <BookDialog book={book} open={editing} onOpenChange={setEditing} />
+      </ItemPage>
+    )
+
+  const info = [
+    { k: 'Gênero', v: [genre?.name, sub?.name].filter(Boolean).join(' › ') },
+    { k: 'Editora', v: book.publisher },
+    { k: 'Formato', v: [book.bookFormat ? BOOK_MEDIA_LABELS[book.bookFormat] : null, book.coverType === 'capa_dura' ? 'capa dura' : book.coverType === 'brochura' ? 'brochura' : null].filter(Boolean).join(', ') },
+    { k: 'Páginas', v: book.pages ? String(book.pages) : null },
+    { k: 'Ano', v: book.year ? String(book.year) : null },
+    { k: 'Idioma', v: book.language },
+    { k: 'ISBN', v: book.isbn },
+    { k: 'Onde comprei', v: book.boughtAt },
+    { k: 'Emprestado', v: book.lentTo ? `para ${book.lentTo}` : null },
+    { k: 'Na estante', v: book.status === 'lido' ? SHELF_POSE_LABELS[book.shelfPose] : null },
+  ].filter((r) => r.v)
+
+  return (
+    <ItemPage color={bc} label={`Livro: ${book.title}`}>
+      <header className="bk-hero" style={{ '--bc': bc } as React.CSSProperties}>
+        <button type="button" className="item-back bk-back" onClick={onBack}>
+          <ArrowLeft aria-hidden /> Livros
+        </button>
+        <div className="bk-hero-in">
+          <div className="bk-hero-book">
+            <HardBook book={book} color={bc} />
+          </div>
+          <div className="bk-hero-text">
+            <span className="bk-kind">{kind}</span>
+            <h1 className="bk-title">{book.title}</h1>
+            <p className="bk-sub">{[book.author, book.year, book.pages ? `${book.pages} páginas` : null].filter(Boolean).join(' · ')}</p>
+            <StarInput value={book.rating} onChange={(rating) => patch({ rating })} label="Nota do livro" size="sm" />
+            <div className="bk-btns">
+              <select className="bk-status" aria-label="Status" value={book.status} onChange={(e) => patch(bookStatusPatch(book, e.target.value as BookStatus, today))}>
+                {BOOK_STATUSES.map((st) => (
+                  <option key={st} value={st}>
+                    {BOOK_STATUS_LABELS[st]}
+                  </option>
+                ))}
+              </select>
+              {(book.status === 'lido' || review) && (
+                <button type="button" className="bk-btn" onClick={write}>
+                  {review ? (review.status === 'rascunho' ? 'Continuar a avaliação' : 'Editar a avaliação') : 'Escrever avaliação'}
+                </button>
+              )}
+              {book.sagaId && onSaga && (
+                <button type="button" className="bk-btn" onClick={() => onSaga(book.sagaId!)}>
+                  Ver a saga
+                </button>
+              )}
+              <button type="button" className="bk-btn" onClick={() => setEditing(true)} data-edit>
+                <Pencil aria-hidden /> Editar
+              </button>
+              <FavStar className="bk-fav" on={!!book.favorite} label={book.title} onChange={(favorite) => patch({ favorite })} />
+            </div>
+          </div>
+        </div>
+      </header>
+
+      {book.status !== 'lido' && (
         <div className="item-panel">
-          <Progress book={book} pct={pct} onPage={(p) => patch(logPage(book, p, today, newId().slice(0, 8)))} />
+          <Progress book={book} pct={pct} onPage={onPage} />
         </div>
       )}
 
-      <ItemTabs tabs={tabs} value={tab} onChange={setTab} label="Partes do livro" />
+      <div className="bk-body">
+        <div className="bk-left">
+          <ReviewMini review={review} onAll={showAll} onWrite={write} notYet={!review && notYet} />
+          {reading.length > 0 && <p className="bk-reading">{reading.join(' · ')}</p>}
+        </div>
+        <section className="bk-right" aria-label="Sobre o livro">
+          <h2 className="bk-h">Sobre o livro</h2>
+          {info.length ? (
+            <dl className="bk-info">
+              {info.map((r) => (
+                <div key={r.k}>
+                  <dt>{r.k}</dt>
+                  <dd>{r.v}</dd>
+                </div>
+              ))}
+            </dl>
+          ) : (
+            <p className="item-empty">Sem informações ainda. Toque em Editar para completar.</p>
+          )}
+          <h2 className="bk-h">Sinopse</h2>
+          {book.synopsis ? <p className="item-prose">{book.synopsis}</p> : <p className="item-empty">Sem sinopse. Toque em Editar para escrever.</p>}
+          {(book.links?.length || book.spine.playlist) && (
+            <div className="bk-links" aria-label="Links">
+              {(book.links ?? []).map((l, i) => (
+                <a key={i} href={l.url} target="_blank" rel="noopener noreferrer">
+                  {l.label} ↗
+                </a>
+              ))}
+              {book.spine.playlist && (
+                <a href={book.spine.playlist} target="_blank" rel="noopener noreferrer">
+                  Playlist do livro ↗
+                </a>
+              )}
+            </div>
+          )}
+        </section>
+      </div>
+
+      <div id="bk-tabs">
+        <ItemTabs tabs={tabs} value={tab} onChange={setTab} label="Partes do livro" />
+      </div>
 
       <ItemBody
         main={
           <>
-            {tab === 'resumo' && (
-              <>
-                <Panel title="Sinopse">{book.synopsis ? <p className="item-prose">{book.synopsis}</p> : <p className="item-empty">Sem sinopse. Toque em Editar para escrever.</p>}</Panel>
-                <div className="sum-grid">
-                  <SumCard n={book.rating ? `${String(book.rating).replace('.', ',')}★` : '—'} label="minha nota" onClick={() => setTab('review')} />
-                  <SumCard n={book.pages ? `${pct}%` : '—'} label="lido" onClick={() => setTab('diario')} />
-                  <SumCard n={String(book.quotes.length)} label={book.quotes.length === 1 ? 'frase guardada' : 'frases guardadas'} onClick={() => setTab('citacoes')} />
-                  <SumCard n={String(readLog.length)} label={readLog.length === 1 ? 'vez que li' : 'vezes que li'} onClick={() => setTab('vezes')} />
-                </div>
-                {(genre || sub) && (
-                  <div className="flex flex-wrap gap-1.5">
-                    {[genre, sub].filter((g): g is NonNullable<typeof g> => !!g).map((g) => (
-                      <span key={g.id} className="cat-tag" style={{ '--c': g.color ?? `oklch(0.55 0.11 ${genreHue(g.name)})` } as React.CSSProperties}>
-                        {g.name}
-                      </span>
-                    ))}
-                  </div>
-                )}
-              </>
-            )}
             {tab === 'ligacoes' && (
               <Panel title="Ligações">
                 <LinksPanel me={{ type: 'livro', id: book.id }} name="este livro" />
@@ -155,54 +242,16 @@ export function BookPage({ book, onBack }: { book: Book; onBack: () => void }) {
             {tab === 'review' && (
               <ReviewView
                 type="livro"
-                review={findReview(reviews, { targetType: 'livro', targetId: book.id })}
+                review={review}
                 heading="Review do livro"
                 empty="Quando terminar, escreva com as perguntinhas guiadas: o que achou, como se sentiu, personagens, trecho favorito, notas por aspecto e mais. Você pode pular qualquer pergunta."
                 onWrite={write}
-                notYet={book.status !== 'lido' && 'A avaliação abre quando você terminar o livro: marque como Lido e ela aparece aqui.'}
+                notYet={notYet}
               />
             )}
             {tab === 'diario' && <JournalTab book={book} patch={patch} />}
             {tab === 'citacoes' && <QuotesTab book={book} patch={patch} />}
             {tab === 'estante' && <ShelfTab book={book} patch={patch} />}
-          </>
-        }
-        side={
-          <>
-            <Panel title="Detalhes">
-              <div className="flex flex-col gap-3">
-                <select className="select-sm title-status self-start" aria-label="Status" value={book.status} onChange={(e) => patch(bookStatusPatch(book, e.target.value as BookStatus, today))}>
-                  {BOOK_STATUSES.map((s) => (
-                    <option key={s} value={s}>
-                      {BOOK_STATUS_LABELS[s]}
-                    </option>
-                  ))}
-                </select>
-                <StarInput value={book.rating} onChange={(rating) => patch({ rating })} label="Nota do livro" size="sm" />
-                <Props
-                  rows={[
-                    { k: 'Autor', v: book.author },
-                    { k: 'Gênero', v: [genre?.name, sub?.name].filter(Boolean).join(' › ') },
-                    { k: 'Páginas', v: book.pages ? String(book.pages) : null },
-                    { k: 'Ano', v: book.year ? String(book.year) : null },
-                    { k: 'Editora', v: book.publisher },
-                    { k: 'Formato', v: book.bookFormat ? BOOK_MEDIA_LABELS[book.bookFormat] : null },
-                    { k: 'Série', v: book.seriesName ? `${book.seriesName}${book.seriesOrder ? ` #${book.seriesOrder}` : ''}` : null },
-                    { k: 'Emprestado', v: book.lentTo ? `para ${book.lentTo}` : null },
-                  ]}
-                />
-                {book.status === 'lido' && (
-                  <Link to="/biblioteca/estante" className="text-sm text-brand">
-                    Ver na Estante ›
-                  </Link>
-                )}
-              </div>
-            </Panel>
-            {book.synopsis && (
-              <Panel title="Sinopse">
-                <p className="item-prose text-sm">{book.synopsis}</p>
-              </Panel>
-            )}
           </>
         }
       />

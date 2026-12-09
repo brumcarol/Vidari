@@ -1,13 +1,14 @@
 import { useRef, useState } from 'react'
 import { Search } from 'lucide-react'
 import { Button, Dialog, SelectField, TextArea, TextField } from '@/design-system/components'
-import { useInsert, useRemove, useUpdate } from '@/data/hooks'
+import { useCollection, useInsert, useRemove, useUpdate } from '@/data/hooks'
 import { deletePhoto } from '@/data/media'
 import { lookupBook, LookupError, type FoundBook } from '@/data/book-lookup'
 import { BOOK_FORMATS, BOOK_MEDIA, BOOK_STATUSES, type Book, type BookMedia, type BookSize, type BookStatus } from '@/domain/entities'
 import { BOOK_MEDIA_LABELS, BOOK_SIZE_LABELS, BOOK_STATUS_LABELS, bookStatusPatch } from '@/domain/books'
 import { todayISO } from '@/lib/format'
 import { GenrePicker, Poster, PosterField } from '../watch/parts'
+import { cleanLinks, LinkListField, type NamedLink } from '../common/LinkListField'
 
 /** Criar ou editar um livro. No livro novo, dá para buscar os dados pelo ISBN ou pelo título. */
 export function BookDialog({ book, open, onOpenChange, onCreated }: { book: Book | null; open: boolean; onOpenChange: (o: boolean) => void; onCreated?: (id: string) => void }) {
@@ -30,6 +31,8 @@ function Form({ book, onDone, onCreated }: { book: Book | null; onDone: () => vo
   const update = useUpdate('books')
   const remove = useRemove('books')
   const uploaded = useRef<string[]>([])
+  const sagas = useCollection('sagas').data ?? []
+  const insertSaga = useInsert('sagas')
   const [title, setTitle] = useState(book?.title ?? '')
   const [author, setAuthor] = useState(book?.author ?? '')
   const [publisher, setPublisher] = useState(book?.publisher ?? '')
@@ -47,7 +50,8 @@ function Form({ book, onDone, onCreated }: { book: Book | null; onDone: () => vo
   const [genreIds, setGenreIds] = useState<string[]>(book?.genreIds ?? [])
   const [synopsis, setSynopsis] = useState(book?.synopsis ?? '')
   const [language, setLanguage] = useState(book?.language ?? '')
-  const [seriesName, setSeriesName] = useState(book?.seriesName ?? '')
+  const [seriesName, setSeriesName] = useState(sagas.find((x) => x.id === book?.sagaId)?.name ?? book?.seriesName ?? '')
+  const [links, setLinks] = useState<NamedLink[]>(book?.links ?? [])
   const [seriesOrder, setSeriesOrder] = useState(book?.seriesOrder ? String(book.seriesOrder) : '')
   const [startedOn, setStartedOn] = useState(book?.startedOn ?? '')
   const [finishedOn, setFinishedOn] = useState(book?.finishedOn ?? '')
@@ -86,6 +90,12 @@ function Form({ book, onDone, onCreated }: { book: Book | null; onDone: () => vo
     if (h !== null && (h < 5 || h > 80)) return setError('A altura precisa estar entre 5 e 80 cm.')
     if (w !== null && (w < 3 || w > 60)) return setError('A largura precisa estar entre 3 e 60 cm.')
     if (th !== null && (th < 0.1 || th > 30)) return setError('A grossura precisa estar entre 0,1 e 30 cm.')
+    const ln = cleanLinks(links)
+    if (ln.error) return setError(ln.error)
+    // a saga: a que já existe com este nome (sem ligar para maiúsculas), ou uma nova
+    const sagaName = seriesName.trim().replace(/\s+/g, ' ')
+    const saga = sagaName ? sagas.find((x) => x.name.trim().toLowerCase() === sagaName.toLowerCase()) : null
+    const sagaId = !sagaName ? null : (saga?.id ?? insertSaga.mutate({ name: sagaName.slice(0, 200), author: author.trim() || null, links: [], position: Date.now() }))
     const today = todayISO()
     const dates = bookStatusPatch({ startedOn: startedOn || null, finishedOn: finishedOn || null, pages: p, currentPage: book?.currentPage ?? null }, status, today)
     const data: Partial<Book> = {
@@ -106,8 +116,10 @@ function Form({ book, onDone, onCreated }: { book: Book | null; onDone: () => vo
       genreIds,
       synopsis: synopsis.trim() || null,
       language: language.trim() || null,
-      seriesName: seriesName.trim() || null,
-      seriesOrder: seriesName.trim() ? int(seriesOrder) : null,
+      seriesName: saga?.name ?? (sagaName || null),
+      seriesOrder: sagaName ? int(seriesOrder) : null,
+      sagaId,
+      links: ln.links,
       startedOn: dates.startedOn ?? (startedOn || null),
       finishedOn: dates.finishedOn ?? (finishedOn || null),
       ...(dates.currentPage !== undefined ? { currentPage: dates.currentPage } : {}),
@@ -169,9 +181,15 @@ function Form({ book, onDone, onCreated }: { book: Book | null; onDone: () => vo
       <div className="grid grid-cols-2 gap-3">
         <TextField label="ISBN" value={isbn} onChange={(e) => setIsbn(e.target.value.slice(0, 20))} />
         <TextField label="Idioma" value={language} onChange={(e) => setLanguage(e.target.value)} maxLength={40} placeholder="ex.: Português" />
-        <TextField label="Série de livros" value={seriesName} onChange={(e) => setSeriesName(e.target.value)} maxLength={200} placeholder="se fizer parte" />
-        {seriesName.trim() && <TextField label="Número na série" inputMode="numeric" value={seriesOrder} onChange={(e) => setSeriesOrder(e.target.value.replace(/\D/g, '').slice(0, 3))} />}
+        <TextField label="Saga" value={seriesName} onChange={(e) => setSeriesName(e.target.value)} maxLength={200} placeholder="se fizer parte de uma" list="vidari-sagas" hint={sagas.length ? 'Escolha uma da lista ou escreva o nome de uma nova.' : 'Escreva o nome; a saga é criada sozinha.'} />
+        <datalist id="vidari-sagas">
+          {sagas.map((x) => (
+            <option key={x.id} value={x.name} />
+          ))}
+        </datalist>
+        {seriesName.trim() && <TextField label="Número na saga" inputMode="numeric" value={seriesOrder} onChange={(e) => setSeriesOrder(e.target.value.replace(/\D/g, '').slice(0, 3))} />}
       </div>
+      <LinkListField label="Links (Goodreads, Skoob, onde comprar…)" value={links} onChange={setLinks} />
       <div className="grid grid-cols-2 gap-3">
         <TextField label="Comecei" type="date" value={startedOn} onChange={(e) => setStartedOn(e.target.value)} />
         <TextField label="Terminei" type="date" value={finishedOn} onChange={(e) => setFinishedOn(e.target.value)} />

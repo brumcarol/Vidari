@@ -28,9 +28,9 @@ export const CUSTOM_PREFIX = 'q:'
 
 /** Grupo de perguntas próprias e escondidas (guardadas nas preferências). */
 export type ReviewGroup = 'filme' | 'serie' | 'livro' | 'lugar'
-export const groupOf = (t: ReviewTarget): ReviewGroup => (t === 'livro' ? 'livro' : t === 'lugar' ? 'lugar' : t === 'filme' || t === 'franquia' ? 'filme' : 'serie')
+export const groupOf = (t: ReviewTarget): ReviewGroup => (t === 'livro' || t === 'saga' ? 'livro' : t === 'lugar' ? 'lugar' : t === 'filme' || t === 'franquia' ? 'filme' : 'serie')
 
-const isBook = (t: ReviewTarget) => t === 'livro'
+const isBook = (t: ReviewTarget) => t === 'livro' || t === 'saga'
 
 export function aspectsFor(t: ReviewTarget): { id: string; label: string }[] {
   if (t === 'lugar')
@@ -94,7 +94,7 @@ export function stepsFor(t: ReviewTarget): Step[] {
   if (t === 'lugar') return placeSteps()
   const book = isBook(t)
   const serie = t === 'serie' || t === 'temporada'
-  const what = book ? 'o livro' : t === 'franquia' ? 'a franquia' : t === 'temporada' ? 'a temporada' : serie ? 'a série' : 'o filme'
+  const what = t === 'saga' ? 'a saga' : book ? 'o livro' : t === 'franquia' ? 'a franquia' : t === 'temporada' ? 'a temporada' : serie ? 'a série' : 'o filme'
   const again = book ? 'Leria de novo?' : 'Assistiria de novo?'
   if (t === 'episodio')
     return [
@@ -238,3 +238,36 @@ export function answeredList(t: ReviewTarget, answers: Record<string, string>): 
   for (const [k, v] of Object.entries(answers)) if (k.startsWith(CUSTOM_PREFIX) && v.trim()) out.push({ q: k.slice(CUSTOM_PREFIX.length), a: v })
   return out
 }
+
+/** Os trechos que vão para a avaliação pequena, na ordem de preferência, com um rótulo curto. */
+const DIGEST_BITS: [string, string][] = [
+  ['personagens', 'Personagens favoritos'],
+  ['cena', 'Trecho favorito'],
+  ['depois', 'Como fiquei depois'],
+  ['mensagem', 'O que fica'],
+  ['tema', 'Sobre o que fala'],
+  ['identificou', 'Com quem me identifiquei'],
+  ['cena_forte', 'O trecho mais forte'],
+  ['pensar', 'O que me fez pensar'],
+]
+const clip = (s: string, n: number) => {
+  const t = s.trim().replace(/\s+/g, ' ')
+  return t.length > n ? `${t.slice(0, n - 1).trimEnd()}…` : t
+}
+
+/**
+ * A avaliação em pequeno (página do livro e da saga): o resumo (a frase, ou as três palavras),
+ * dois trechos do que ela escreveu e os sentimentos.
+ */
+export function reviewDigest(r: Pick<Answerable, 'answers' | 'feelings' | 'rating'>) {
+  const a = r.answers
+  const summary = a.frase?.trim() ? clip(a.frase, 180) : a.tres_palavras?.trim() ? clip(a.tres_palavras, 120) : null
+  const bits = DIGEST_BITS.filter(([id]) => a[id]?.trim())
+    .slice(0, 2)
+    .map(([id, label]) => ({ label, text: clip(a[id]!, 170) }))
+  if (bits.length < 2)
+    for (const [k, v] of Object.entries(a))
+      if (bits.length < 2 && k.startsWith(CUSTOM_PREFIX) && v.trim()) bits.push({ label: clip(k.slice(CUSTOM_PREFIX.length), 40), text: clip(v, 170) })
+  return { rating: r.rating ?? null, summary, bits, feelings: r.feelings.slice(0, 6) }
+}
+

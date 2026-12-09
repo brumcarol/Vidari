@@ -91,6 +91,7 @@ export function ReviewsHub({ scope, emptyPending, withSummary = false }: { scope
   const fq = useCollection('franchises')
   const bq = useCollection('books')
   const plq = useCollection('places')
+  const sgq = useCollection('sagas')
   const titles = tq.data ?? EMPTY
   const franchises = fq.data ?? EMPTY
   const books = bq.data ?? EMPTY
@@ -102,6 +103,7 @@ export function ReviewsHub({ scope, emptyPending, withSummary = false }: { scope
   const exists = (r: Review) => {
     const has = <T extends { id: string }>(list: T[] | undefined) => !list || list.some((x) => x.id === r.targetId)
     if (r.targetType === 'livro') return has(bq.data)
+    if (r.targetType === 'saga') return has(sgq.data)
     if (r.targetType === 'lugar') return has(plq.data)
     if (r.targetType === 'franquia') return has(fq.data)
     return has(tq.data)
@@ -133,6 +135,7 @@ export function ReviewsHub({ scope, emptyPending, withSummary = false }: { scope
     const { targetType: k, targetId: id } = t.ref
     if (k === 'filme' || k === 'serie') return void navigate({ to: k === 'filme' ? '/assistir/filmes' : '/assistir/series', search: { t: id } } as never)
     if (k === 'livro') return void navigate({ to: '/biblioteca/livros', search: { b: id } } as never)
+    if (k === 'saga') return void navigate({ to: '/biblioteca/livros', search: { saga: id } } as never)
     if (k === 'lugar') return void navigate({ to: '/ver/$tipo/$id', params: { tipo: 'lugar', id }, search: { aba: 'avaliacao' } } as never)
     setWriter(t)
   }
@@ -172,6 +175,12 @@ export function ReviewsHub({ scope, emptyPending, withSummary = false }: { scope
       const date = r.finishedOn ?? r.updatedAt.slice(0, 10)
       const base = { review: r, kind: k, date, draft: false, key: r.id }
       const words = [deepText(r), ...Object.keys(r.answers)]
+      if (r.targetType === 'saga') {
+        const sg = (sgq.data ?? EMPTY).find((x) => x.id === r.targetId)
+        const vols = books.filter((b) => b.sagaId === r.targetId).sort((a, b) => (a.seriesOrder ?? 999) - (b.seriesOrder ?? 999))
+        const label = sg?.name ?? 'Saga excluída'
+        return { ...base, label, sub: sg?.author ? `saga · ${sg.author}` : 'saga', poster: vols[0]?.cover, genreIds: vols.flatMap((b) => b.genreIds), words: [label, sg?.synopsis ?? '', ...words].join(' '), target: { ref: { targetType: 'saga', targetId: r.targetId }, label, kindLabel: 'Saga', poster: vols[0]?.cover, finishedOn: r.finishedOn ?? null } }
+      }
       if (k === 'livro') {
         const b = bookOf(r.targetId)
         const label = b?.title ?? 'Livro excluído'

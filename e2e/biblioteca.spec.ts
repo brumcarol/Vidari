@@ -105,6 +105,100 @@ test('Livros: busca pelo ISBN, leitura, diário, citação e avaliação guiada'
   await expect(page.getByRole('img', { name: 'nota 4 de 5' })).toBeVisible()
 })
 
+test('Página do livro: saga, links e a avaliação pequena', async ({ page }) => {
+  await newBook(page, 'Livro da saga', 'lido', '240')
+  const hero = page.locator('.bk-hero')
+  await hero.getByRole('button', { name: 'Editar', exact: true }).click()
+  let d = page.getByRole('dialog')
+  await d.getByRole('combobox', { name: /^Saga/ }).fill('Minha Saga')
+  await d.getByLabel('Número na saga').fill('2')
+  await d.getByRole('button', { name: 'Link', exact: true }).click()
+  await d.getByLabel('Nome do link 1').fill('Skoob')
+  await d.getByLabel('Endereço do link 1').fill('skoob')
+  await d.getByRole('button', { name: 'Salvar' }).click()
+  await expect(d.getByRole('alert')).toContainText('precisa começar com https://')
+  await d.getByLabel('Endereço do link 1').fill('https://www.skoob.com.br/livro')
+  await d.getByRole('button', { name: 'Salvar' }).click()
+  await expect(hero.getByText('Livro · Minha Saga, 2º')).toBeVisible()
+  await expect(page.getByRole('link', { name: 'Skoob ↗' })).toHaveAttribute('href', 'https://www.skoob.com.br/livro')
+
+  // a saga ficou guardada: o livro novo encontra a mesma, sem ligar para maiúsculas
+  await hero.getByRole('button', { name: 'Editar', exact: true }).click()
+  d = page.getByRole('dialog')
+  await expect(d.getByRole('combobox', { name: /^Saga/ })).toHaveValue('Minha Saga')
+  await d.getByRole('button', { name: 'Cancelar' }).click()
+
+  // avaliação pequena
+  const mine = page.getByRole('region', { name: 'Minha avaliação' })
+  await expect(mine.getByRole('button', { name: 'Fazer a avaliação guiada' })).toBeVisible()
+  await hero.getByRole('button', { name: 'Escrever avaliação' }).click()
+  const w = page.getByRole('dialog')
+  await w.getByRole('button', { name: /Etapa \d+: Primeira impressão/ }).click()
+  await w.getByLabel('Em uma frase: o que achou?', { exact: true }).fill('Curto e bom.')
+  await w.getByRole('button', { name: /Etapa \d+: Personagens/ }).click()
+  await w.getByLabel('Personagens favoritos, e por quê?', { exact: true }).fill('A irmã mais nova.')
+  await w.getByRole('button', { name: /Etapa \d+: Fechamento/ }).click()
+  await w.getByRole('button', { name: 'Concluir avaliação' }).click()
+  await expect(mine.getByText('Curto e bom.')).toBeVisible()
+  await expect(mine.getByText('A irmã mais nova.')).toBeVisible()
+  await mine.getByRole('button', { name: 'Ver completa ›' }).click()
+  await expect(page.getByRole('tab', { name: 'Avaliação completa' })).toHaveAttribute('aria-selected', 'true')
+})
+
+async function setSaga(page: Page, saga: string, n: string) {
+  await page.locator('.bk-hero').getByRole('button', { name: 'Editar', exact: true }).click()
+  const d = page.getByRole('dialog')
+  await d.getByRole('combobox', { name: /^Saga/ }).fill(saga)
+  await d.getByLabel('Número na saga').fill(n)
+  await d.getByRole('button', { name: 'Salvar' }).click()
+  await expect(d).toHaveCount(0)
+}
+
+test('Página da saga: progresso, trocar o livro, editar, avaliar e abrir o livro', async ({ page }) => {
+  await newBook(page, 'Volume um', 'lido', '300')
+  await setSaga(page, 'Saga Teste', '1')
+  await newBook(page, 'Volume dois', 'lendo', '200')
+  await setSaga(page, 'saga teste', '2')
+  await page.locator('.bk-hero').getByRole('button', { name: 'Ver a saga' }).click()
+
+  const saga = page.getByRole('article', { name: 'Saga: Saga Teste' })
+  await expect(saga.getByRole('heading', { level: 1, name: 'Saga Teste' })).toBeVisible()
+  await expect(saga.getByText('Saga · 2 livros · 1 lido')).toBeVisible()
+  await expect(saga.getByText('1 de 2 livros lidos · 300 de 500 páginas')).toBeVisible()
+  const side = page.getByRole('complementary', { name: 'O livro escolhido' })
+  await expect(side.getByRole('heading', { name: 'Volume dois' })).toBeVisible()
+  await saga.getByRole('group', { name: 'Escolher o livro' }).getByRole('button', { name: 'Livro 1: Volume um' }).click()
+  await expect(side.getByRole('heading', { name: 'Volume um' })).toBeVisible()
+  await expect(side.getByText('Livro 1 de 2')).toBeVisible()
+
+  // editar a saga
+  await saga.getByRole('button', { name: 'Editar a saga' }).click()
+  const d = page.getByRole('dialog')
+  await d.getByLabel('Sinopse da saga').fill('Uma sinopse da saga.')
+  await d.getByRole('button', { name: 'Salvar' }).click()
+  await expect(saga.getByText('Uma sinopse da saga.')).toBeVisible()
+
+  // avaliar a saga: aparece pequena aqui e nas Avaliações
+  const mine = saga.getByRole('region', { name: 'Minha avaliação da saga' })
+  await mine.getByRole('button', { name: 'Fazer a avaliação guiada' }).click()
+  const w = page.getByRole('dialog')
+  await w.getByRole('button', { name: /Etapa \d+: Primeira impressão/ }).click()
+  await w.getByLabel('Em uma frase: o que achou?', { exact: true }).fill('Saga linda.')
+  await w.getByRole('button', { name: /Etapa \d+: Fechamento/ }).click()
+  await w.getByRole('button', { name: 'Concluir avaliação' }).click()
+  await expect(mine.getByText('Saga linda.')).toBeVisible()
+  await mine.getByRole('button', { name: 'Ver completa ›' }).click()
+  await expect(page.getByRole('article', { name: 'Review da saga' })).toBeVisible()
+
+  // abrir a página do livro escolhido
+  await side.getByRole('button', { name: 'Abrir a página do livro ›' }).click()
+  await expect(page.getByRole('heading', { level: 1, name: 'Volume um' })).toBeVisible()
+
+  await page.goto('/biblioteca/avaliacoes')
+  await page.getByRole('tablist', { name: 'Partes das Avaliações' }).getByRole('tab', { name: /^Escritas/ }).click()
+  await expect(page.getByRole('region', { name: 'Escritas' }).getByText('Saga Teste').first()).toBeVisible()
+})
+
 test('Estante: lidos na estante, arrumar em pilha, enfeite e abrir o livro', async ({ page }) => {
   await newBook(page, 'Primeiro lido', 'lido', '300')
   await newBook(page, 'Segundo lido', 'lido', '150')

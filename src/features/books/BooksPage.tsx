@@ -26,6 +26,7 @@ import { FilterSelect, Poster, Stars, GenreFilter, genreFilterId, NO_GENRE, type
 import { BookDialog } from './BookDialog'
 import { BookPage } from './BookPage'
 import { HardBook } from './HardBook'
+import { SagaPage } from './SagaPage'
 import { usePeek } from '../item/peek'
 import { matchesItem } from '@/lib/search'
 import { SearchBox } from '../common/SearchBox'
@@ -47,8 +48,9 @@ const DEFAULTS: BView[] = ['covers', 'hardbook', 'table', 'list', 'kanban', 'byy
 const EMPTY: never[] = []
 const NO_DATES: CalendarData = { events: EMPTY, eventLogs: EMPTY, tasks: EMPTY, taskLogs: EMPTY, routine: EMPTY, routineLogs: EMPTY, habits: EMPTY, habitLogs: EMPTY }
 
-export type BookSearch = { b?: string }
-export const validateBookSearch = (s: Record<string, unknown>): BookSearch => ({ b: typeof s.b === 'string' ? s.b : undefined })
+/** ?b= abre a página do livro; ?saga= a página da saga (com ?v= o livro escolhido nela). */
+export type BookSearch = { b?: string; saga?: string; v?: string }
+export const validateBookSearch = (s: Record<string, unknown>): BookSearch => ({ b: typeof s.b === 'string' ? s.b : undefined, saga: typeof s.saga === 'string' ? s.saga : undefined, v: typeof s.v === 'string' ? s.v : undefined })
 
 /** As colunas que ela liga e desliga na tabela. */
 const EXTRA_COLS = [
@@ -92,9 +94,11 @@ export function BooksPage() {  const order = useMyOrder('livros')
 
   if (search.b) {
     const b = books.find((x) => x.id === search.b)
-    if (b) return <WithItemProps tipo="livro" id={b.id}><BookPage book={b} onBack={() => go({})} /></WithItemProps>
+    if (b) return <WithItemProps tipo="livro" id={b.id}><BookPage book={b} onBack={() => go({})} onSaga={(saga) => go({ saga, v: b.id })} /></WithItemProps>
     if (!q.isLoading) return <Missing onBack={() => go({})} />
   }
+
+  if (search.saga) return <SagaPage sagaId={search.saga} picked={search.v} onPick={(v) => void navigate({ to: page.path, search: { saga: search.saga, v }, replace: true })} onBack={() => go({})} onOpenBook={(b) => go({ b })} />
 
   const counts = bookCounts(books)
   const gIds = genre ? familyIds(genres, genre) : null
