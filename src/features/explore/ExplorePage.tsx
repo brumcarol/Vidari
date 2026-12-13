@@ -31,6 +31,8 @@ import { shortDate, visitLabel } from './visit'
 import { useOpenItem, useEditItem } from '../item/useOpenItem'
 import { matchesItem } from '@/lib/search'
 import { SearchBox } from '../common/SearchBox'
+import { FavFilter } from '../common/FavFilter'
+import { FavStar } from '../common/FavStar'
 import { PeekPencil } from '../calendar/ItemPencil'
 import { NotionTable, textCol, type NCol, type NotionSettings } from '../common/NotionTable'
 import { StyledList } from '../common/ListStyle'
@@ -68,6 +70,7 @@ export function ExplorePage() {
   const { cats, add, edit, remove } = usePlaceCats()
   const [editingCat, setEditingCat] = useState<Category | 'nova' | null>(null)
   const [find, setFind] = useState('')
+  const [onlyFav, setOnlyFav] = useState(false)
   const [openId, setOpenId] = useState<string | null>(null)
   const [creating, setCreating] = useState(false)
   const [visitId, setVisitId] = useState<string | null>(null)
@@ -92,6 +95,7 @@ export function ExplorePage() {
   const shownBase = rows
     .filter(({ s }) => show === 'todos' || (show === 'quero' ? s.status !== 'visitado' : s.status === show))
     .filter(({ p }) => kind === 'tudo' || placeCatOf(cats, p.kind)?.id === kind)
+    .filter(({ p }) => !onlyFav || p.favorite)
     .filter(({ p }) => matchesItem(p, find))
     .sort((a, b) => (a.s.visit?.date ?? '9').localeCompare(b.s.visit?.date ?? '9') || (b.p.visitedOn ?? '').localeCompare(a.p.visitedOn ?? '') || a.p.position - b.p.position)
   const shown = order.apply(shownBase, (r) => r.p.id)
@@ -188,7 +192,7 @@ export function ExplorePage() {
         <div className="page-toolbar">
           <ViewTabs label="Visualização dos lugares" options={OPTIONS} enabled={views.enabled} value={view} onChange={setPicked} />
           <div className="ml-auto flex flex-wrap items-center gap-2">
-            <ViewsMenu pageLabel="Explorar" options={OPTIONS} enabled={views.enabled} onToggle={views.toggle} />
+            <ViewsMenu pageLabel="Explorar" options={OPTIONS} enabled={views.enabled} onToggle={views.toggle} onMove={views.move} />
             <DrawButton kind="lugar" />
             <Button size="sm" onClick={() => setCreating(true)}>
               <Plus /> Novo lugar
@@ -197,7 +201,8 @@ export function ExplorePage() {
         </div>
         <div className="flex flex-wrap items-center gap-3">
           <CategoryChips label="Categorias" cats={cats} value={kind} onChange={setKind} onEdit={(c) => setEditingCat(c)} onNew={() => setEditingCat('nova')} counts={Object.fromEntries(cats.map((c) => [c.id, places.filter((p) => placeCatOf(cats, p.kind)?.id === c.id).length]))} />
-          {places.length > 0 && <SearchBox className="ml-auto" label="Buscar em Explorar" value={find} onChange={setFind} />}
+          <FavFilter on={onlyFav} onChange={setOnlyFav} label="Só os lugares favoritos" />
+            {places.length > 0 && <SearchBox className="ml-auto" label="Buscar em Explorar" value={find} onChange={setFind} />}
         </div>
 
         {!isOwn(view) ? (
@@ -352,7 +357,12 @@ function PlaceCard({ r, ...a }: { r: Row } & Actions) {
       title={p.name}
       image={p.photo}
       onOpen={() => a.onOpen(r)}
-      actions={<PeekPencil tipo="lugar" id={p.id} title={p.name} />}
+      actions={
+        <>
+          <PlaceFav p={p} />
+          <PeekPencil tipo="lugar" id={p.id} title={p.name} />
+        </>
+      }
       capsules={[p.price ? { text: p.price } : null, ...p.tags.slice(0, 3).map((t) => ({ text: t }))]}
       meta={
         where ? (
@@ -401,6 +411,7 @@ function PlaceTable({ rows, onOpen, stored, onStore, layout }: { rows: Row[]; on
           <button type="button" className="pend-title text-left" onClick={() => onOpen(r)}>
             {r.p.name}
           </button>
+          <PlaceFav p={r.p} />
           <PeekPencil tipo="lugar" id={r.p.id} title={r.p.name} />
         </span>
       ),
@@ -435,6 +446,7 @@ function PlaceGallery({ rows, onOpen }: { rows: Row[]; onOpen: (r: Row) => void 
             <span className="text-xs text-muted">{[r.p.city, PLACE_STATUS_LABELS[r.s.status]].filter(Boolean).join(' · ')}</span>
           </button>
           <PeekPencil tipo="lugar" id={r.p.id} title={r.p.name} className="pencil-over" />
+          <PlaceFav p={r.p} className="fav-over" />
         </li>
       ))}
     </ul>
@@ -453,6 +465,7 @@ function PlaceMoodboard({ rows, onOpen }: { rows: Row[]; onOpen: (r: Row) => voi
             <span className="place-mood-name">{r.p.name}</span>
           </button>
           <PeekPencil tipo="lugar" id={r.p.id} title={r.p.name} className="pencil-over" />
+          <PlaceFav p={r.p} className="fav-over" />
         </li>
       ))}
     </ul>
@@ -478,6 +491,7 @@ function PlaceList({ rows, ...a }: { rows: Row[] } & Actions) {
             <StatusTag r={r} />
           </span>
           <PlaceActions r={r} {...a} />
+          <PlaceFav p={r.p} />
           <PeekPencil tipo="lugar" id={r.p.id} title={r.p.name} />
         </li>
       ))}
@@ -486,6 +500,12 @@ function PlaceList({ rows, ...a }: { rows: Row[] } & Actions) {
 }
 
 /** O tipo do lugar na cor e com o símbolo da categoria. */
+/** ★ do lugar (a mesma nos cartões, na galeria, no moodboard, na lista e na página do lugar). */
+export function PlaceFav({ p, className }: { p: Place; className?: string }) {
+  const update = useUpdate('places')
+  return <FavStar className={className} on={!!p.favorite} label={p.name} onChange={(favorite) => update.mutate({ id: p.id, patch: { favorite } })} />
+}
+
 export function PlaceKindTag({ kind }: { kind: string }) {
   const { cats } = usePlaceCats()
   const c = placeCatOf(cats, kind)

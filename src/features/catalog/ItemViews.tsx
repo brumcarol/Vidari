@@ -1,5 +1,8 @@
 import { useState, type ReactNode } from 'react'
 import { Checkbox } from '@/design-system/components'
+import type { CollectionName } from '@/data/collections'
+import { useUpdate } from '@/data/hooks'
+import { FavStar } from '../common/FavStar'
 import { PILLAR_KEYS, PILLARS, pillarVar, type PillarKey } from '@/domain/pillars'
 import { cn } from '@/lib/cn'
 import { Photo } from '../explore/PhotoField'
@@ -41,6 +44,8 @@ export interface GItem {
   onEdit?: () => void
   /** de onde vêm as propriedades próprias (colunas que ela criou): tipo e id da coisa */
   props?: { scope: string; id: string }
+  /** ★ favorito (só nas coisas que têm favorito); a estrela grava pelo tipo em `props` */
+  favorite?: boolean
 }
 
 export const ITEM_VIEW_IDS = ['sheet', 'covercards', 'posters', 'posterfull', 'covers', 'feed', 'donut', 'form'] as const
@@ -59,9 +64,28 @@ const keysOf = (items: GItem[]) => items.map((i) => i.key)
 
 const Empty = ({ text }: { text: string }) => <p className="m-0 py-6 text-center text-sm text-muted">{text}</p>
 
+/** O lápis e a ★ de favorito (nas coisas que têm favorito). */
 function Pen({ i, over }: { i: GItem; over?: boolean }) {
-  if (!i.onEdit) return null
-  return <EditPencil title={i.title} onClick={i.onEdit} className={over ? 'pencil-over' : 'ml-auto'} />
+  return (
+    <>
+      {!over && <Fav i={i} />}
+      {i.onEdit && <EditPencil title={i.title} onClick={i.onEdit} className={over ? 'pencil-over' : i.favorite === undefined ? 'ml-auto' : undefined} />}
+      {over && <Fav i={i} over />}
+    </>
+  )
+}
+
+/** Onde cada tipo de coisa guarda o favorito. */
+const FAV_COLLECTION: Partial<Record<string, CollectionName>> = { titulo: 'titles', livro: 'books', saga: 'sagas', hobby: 'hobbies', lugar: 'places', desejo: 'wishlist_items', inspiracao: 'inspirations', genero: 'genres', musica: 'music_tracks', album: 'music_albums', playlist: 'music_links', franquia: 'franchises', item: 'place_items' }
+
+function Fav({ i, over }: { i: GItem; over?: boolean }) {
+  const c = i.props && FAV_COLLECTION[i.props.scope]
+  if (i.favorite === undefined || !c) return null
+  return <FavOf collection={c} i={i} over={over} />
+}
+function FavOf({ collection, i, over }: { collection: CollectionName; i: GItem; over?: boolean }) {
+  const update = useUpdate(collection)
+  return <FavStar className={over ? 'fav-over' : 'ml-auto'} on={!!i.favorite} label={i.title} onChange={(favorite) => update.mutate({ id: i.props!.id, patch: { favorite } } as never)} />
 }
 
 function Check({ i, light }: { i: GItem; light?: boolean }) {

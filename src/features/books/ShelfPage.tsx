@@ -97,7 +97,7 @@ export function ShelfPage() {
           <ViewTabs label="Visualização da estante" options={OPTIONS} enabled={views.enabled} value={view} onChange={setPicked} />
           <div className="ml-auto flex flex-wrap items-center gap-2">
             <SearchBox label="Buscar na Estante" value={find} onChange={setFind} />
-            <ViewsMenu pageLabel="Estante" options={OPTIONS} enabled={views.enabled} onToggle={views.toggle} />
+            <ViewsMenu pageLabel="Estante" options={OPTIONS} enabled={views.enabled} onToggle={views.toggle} onMove={views.move} />
             <DrawButton kind="livro" />
             {view === 'board' && <ShelfTools wood={wood} onWood={setWood} onArrange={() => setArranging((v) => !v)} onOrnament={() => setOrn('novo')} />}
           </div>

@@ -29,8 +29,10 @@ import { TitlePage } from './TitlePage'
 import { usePeek } from '../item/peek'
 import { matchesItem } from '@/lib/search'
 import { SearchBox } from '../common/SearchBox'
+import { FavFilter } from '../common/FavFilter'
 import { useEditItem } from '../item/useOpenItem'
 import { PeekPencil } from '../calendar/ItemPencil'
+import { SeasonsView } from './SeasonsView'
 import { WithItemProps } from '../common/customProps'
 import { NotionTable, textCol, type NCol } from '../common/NotionTable'
 import { MyOrderScope, OwnGrid, useMyOrder } from '../common/MyOrder'
@@ -39,10 +41,16 @@ type Show = 'todos' | 'quero' | 'assistindo' | 'finalizado'
 /** cor da cápsula do status na tabela */
 const STATUS_TONE: Record<TitleStatus, string> = { quero: 'var(--v-muted)', assistindo: 'var(--v-status-em-andamento)', finalizado: 'var(--v-status-concluido)', pausado: 'var(--v-status-pausado)', abandonado: 'var(--v-status-cancelado)' }
 const IDS = ['posters', 'table', 'kanban', 'gallery'] as const
-type WView = (typeof IDS)[number] | AnyView
-const OPTIONS = allViewOptions(IDS, { posters: 'pôster com as informações ao lado', kanban: 'por status', gallery: 'só os pôsteres' }, { posters: 'Pôster completo', table: 'Planilha' }, { things: true, form: true })
-const isOwn = (v: WView) => (IDS as readonly string[]).includes(v)
+/** As Séries têm também Temporadas (3.13), a primeira delas. */
+const SERIE_IDS = ['seasons', ...IDS] as const
+type WView = (typeof SERIE_IDS)[number] | AnyView
+const HINTS = { posters: 'pôster com as informações ao lado', kanban: 'por status', gallery: 'só os pôsteres', seasons: 'o andamento de cada temporada e o próximo episódio' }
+const LABELS = { posters: 'Pôster completo', table: 'Planilha' }
+const OPTIONS = allViewOptions<WView>(IDS, HINTS, LABELS, { things: true, form: true })
+const SERIE_OPTIONS = allViewOptions<WView>(SERIE_IDS, HINTS, LABELS, { things: true, form: true })
+const isOwn = (v: WView) => (SERIE_IDS as readonly string[]).includes(v)
 const DEFAULTS: WView[] = ['posters', 'table', 'kanban', 'gallery']
+const SERIE_DEFAULTS: WView[] = ['seasons', 'posters', 'table', 'kanban', 'gallery']
 const EMPTY: never[] = []
 const NO_DATES: CalendarData = { events: EMPTY, eventLogs: EMPTY, tasks: EMPTY, taskLogs: EMPTY, routine: EMPTY, routineLogs: EMPTY, habits: EMPTY, habitLogs: EMPTY }
 
@@ -70,8 +78,10 @@ export function WatchListPage({ kind }: { kind: TitleKind }) {  const order = us
   const genre = genreFilterId(genreF)
   const [platform, setPlatform] = useState('')
   const [find, setFind] = useState('')
+  const [onlyFav, setOnlyFav] = useState(false)
   const [creating, setCreating] = useState(false)
-  const views = usePageViews(pageKey, 'titles', OPTIONS, DEFAULTS)
+  const opts = kind === 'serie' ? SERIE_OPTIONS : OPTIONS
+  const views = usePageViews(pageKey, 'titles', opts, kind === 'serie' ? SERIE_DEFAULTS : DEFAULTS)
   const [picked, setPicked] = useState<WView | null>(null)
   const view: WView = picked && views.enabled.includes(picked) ? picked : (views.enabled[0] ?? 'posters')
 
@@ -95,6 +105,7 @@ export function WatchListPage({ kind }: { kind: TitleKind }) {  const order = us
     .filter((t) => show === 'todos' || t.status === show)
     .filter((t) => !gIds || t.genreIds.some((id) => gIds.has(id)))
     .filter((t) => !platform || t.platform?.trim() === platform)
+    .filter((t) => !onlyFav || t.favorite)
     .filter((t) => matchesItem(t, find, ...genres.filter((g) => t.genreIds.includes(g.id)).map((g) => g.name), franchises.find((f) => f.id === t.franchiseId)?.name))
     .sort((a, b) => STATUS_ORDER[a.status] - STATUS_ORDER[b.status] || (b.finishedOn ?? '').localeCompare(a.finishedOn ?? '') || b.position - a.position)
   const shown = order.apply(shownBase, (t) => t.id)
@@ -104,7 +115,7 @@ export function WatchListPage({ kind }: { kind: TitleKind }) {  const order = us
     { key: 'assistindo', n: counts.assistindo, label: 'Assistindo' },
     { key: 'finalizado', n: counts.finalizado, label: kind === 'serie' ? 'Finalizadas' : 'Finalizados' },
   ]
-  const kindFranchises = kind === 'filme' ? franchises.filter((f) => titles.some((t) => t.franchiseId === f.id)) : []
+  const kindFranchises = kind === 'filme' ? franchises.filter((f) => titles.some((t) => t.franchiseId === f.id) && (!onlyFav || f.favorite)).sort((a, b) => Number(!!b.favorite) - Number(!!a.favorite)) : []
   const setStatus = (t: Title, s: TitleStatus) => update.mutate({ id: t.id, patch: statusPatch(t, s, today) })
 
   return (
@@ -114,9 +125,9 @@ export function WatchListPage({ kind }: { kind: TitleKind }) {  const order = us
         <StatStrip label="Contadores" buttons items={STATS.map((st) => ({ key: st.key, label: st.label, value: st.n, pct: counts.todos ? (st.n / counts.todos) * 100 : 0, pressed: show === st.key, onClick: () => setShow(st.key) }))} />
 
         <div className="page-toolbar">
-          <ViewTabs label={`Visualização d${kind === 'serie' ? 'as séries' : 'os filmes'}`} options={OPTIONS} enabled={views.enabled} value={view} onChange={setPicked} />
+          <ViewTabs label={`Visualização d${kind === 'serie' ? 'as séries' : 'os filmes'}`} options={opts} enabled={views.enabled} value={view} onChange={setPicked} />
           <div className="ml-auto flex flex-wrap items-center gap-2">
-            <ViewsMenu pageLabel={L.many} options={OPTIONS} enabled={views.enabled} onToggle={views.toggle} />
+            <ViewsMenu pageLabel={L.many} options={opts} enabled={views.enabled} onToggle={views.toggle} onMove={views.move} />
             <DrawButton kind={kind} />
             <Button size="sm" onClick={() => setCreating(true)}>
               <Plus /> {L.novo}
@@ -132,11 +143,13 @@ export function WatchListPage({ kind }: { kind: TitleKind }) {  const order = us
                 <span className="text-xs font-semibold text-muted">Franquias</span>
                 {kindFranchises.map((f) => (
                   <button key={f.id} type="button" className="chip" onClick={() => go({ f: f.id })}>
+                    {f.favorite ? '★ ' : ''}
                     {f.name} ›
                   </button>
                 ))}
               </div>
             )}
+            <FavFilter on={onlyFav} onChange={setOnlyFav} label="Só os favoritos" />
             <SearchBox className="ml-auto" label={`Buscar em ${L.many}`} value={find} onChange={setFind} />
           </div>
         )}
@@ -167,6 +180,8 @@ export function WatchListPage({ kind }: { kind: TitleKind }) {  const order = us
               </Button>
             </EmptyState>
           </div>
+        ) : view === 'seasons' ? (
+          <SeasonsView titles={shown} onOpen={openTitle} />
         ) : view === 'posters' ? (
           <OwnGrid className="poster-grid" label={L.many} items={shown} name={(t) => t.title}>
             {(t) => <PosterCard t={t} genres={genres} onOpen={openTitle} />}
@@ -181,6 +196,7 @@ export function WatchListPage({ kind }: { kind: TitleKind }) {  const order = us
                   <span className="text-xs text-muted">{[t.year, statusLabel(t.status, kind)].filter(Boolean).join(' · ')}</span>
                 </button>
                 <PeekPencil tipo="titulo" id={t.id} title={t.title} className="pencil-over" />
+                <FavStar className="fav-over" on={!!t.favorite} label={t.title} onChange={(favorite) => update.mutate({ id: t.id, patch: { favorite } })} />
               </>
             )}
           </OwnGrid>

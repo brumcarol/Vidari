@@ -694,3 +694,29 @@ Prévia aprovada: “Prévia: Sagas e Ouvir” (8 telas). Mudança no banco (mig
 - Os cômodos continuam mudando de ordem pelo ⋮⋮ no topo de cada um.
 - Moodboard (todas as páginas): quadros menores e mais por linha (com poucos itens, não ficam enormes); o que não tem foto vira um cartão com o nome grande no meio; a foto é puxada para o alto (o título do pôster não corta); o quadradinho de concluir aparece no quadro, onde a coisa tem check.
 - Moodboard das Pendências: o quadradinho de concluir (antes não tinha), e o nome e o lápis na mesma linha; colunas um pouco mais largas, sem cortar palavras.
+
+## Favoritos (13/12)
+- A ★ de favorito agora aparece em todas as visualizações de cada página (Pôsteres, Capas, Moodboard, Cartões, Tabela, Lista…), ao lado do lápis, e é o mesmo registro da página da coisa: marcou num lugar, marca em todos.
+- Ganharam ★: lugares (cartão, tabela, lista, galeria, moodboard e página do lugar), itens do cardápio e produtos, hobbies (lista, cartões e página), franquias e sagas.
+- Novo filtro ★ “só os favoritos” em Livros, Sagas, Filmes e Séries, Hobbies, Explorar e Itens e produtos (onde já havia, continua igual: Wishlist, Inspirações, Gêneros, Música).
+- Filmes e Séries: com o filtro ligado, as franquias também mostram só as favoritas.
+
+## Música: Biblioteca e Painel das playlists (13/12)
+- Músicas › Biblioteca (nova, a primeira): uma música por linha com número, capa (▶ em cima), nome, artista, álbum, gênero, duração, ♥ e lápis, e o total embaixo. No celular, só capa, nome com artista e duração. A Lista continua.
+- Playlists › Painel (novo, o primeiro): capa grande, nome, quantas músicas, duração total, descrição, artistas e gêneros que mais aparecem, clima, Tocar, “Ver as músicas” e ★. A visualização Playlists continua.
+- Álbuns › Discos continua; a ★ virou botão (antes só mostrava).
+- Playlists: filtro ★ “Só as playlists favoritas”.
+- A ordem (⋮⋮) é a mesma em todas as visualizações de cada aba e não muda a ordem do álbum nem da playlist.
+
+## Visualizações especiais: Séries, Sagas e Álbuns (13/12)
+- Séries › Temporadas (nova, a primeira): uma barra por temporada (vistos/episódios), o total com %, “A seguir: T2 E5” e o botão “Vi” (o mesmo check da página da série). ★ e lápis no canto.
+- Sagas › Ordem de leitura (nova): os livros de cada saga em fila, na ordem, com o lido (✓), o que está lendo ou o próximo (contorno) e os volumes que faltam (tracejados).
+- Álbuns › Por ano (nova, depois de Discos): os álbuns agrupados por ano, com o disco e a ★.
+- Filmes e Séries › Galeria: a ★ apareceu embaixo do lápis.
+- Já tinham duas ou mais visualizações próprias: Livros (Capas, Livro, Por ano), Estante, Filmes (Pôster completo, Galeria, Kanban), Músicas (Biblioteca, Lista), Playlists (Painel, Playlists), Sons, Explorar (Cartões, Galeria, Moodboard), Casa (Resumo, Por cômodo, Por frequência), Catálogo de cômodos e Hobbies (Cartão com capa, Galeria de fotos). Beleza ainda não tem página (está na lista do que falta).
+
+## Ordem em todo lugar (13/12)
+- Olho das visualizações: “Ordem das abas”, com ⋮⋮ (arrastar ou ↑ ↓). A primeira aba é a que abre. Cada página guarda a sua; a ordem das coisas dentro das abas não muda.
+- Visualização ligada depois entra no fim das abas.
+- “Minha ordem” (⋮⋮) chegou às Sagas (Coleções, Lista, Planilha e outras), aos Gêneros (Cartões, Lista, Planilha e outras) e às categorias das Inspirações (Blocos, Lista, Tabela).
+- Conferido: a ordem dos hábitos vale só nos Hábitos e no bloco de hábitos; o Calendário e a Rotina não usam a ordem deles.

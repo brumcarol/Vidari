@@ -30,6 +30,7 @@ import { SagaPage } from './SagaPage'
 import { usePeek } from '../item/peek'
 import { matchesItem } from '@/lib/search'
 import { SearchBox } from '../common/SearchBox'
+import { FavFilter } from '../common/FavFilter'
 import { useEditItem } from '../item/useOpenItem'
 import { PeekPencil } from '../calendar/ItemPencil'
 import { NotionTable, textCol, type NCol, type NotionSettings } from '../common/NotionTable'
@@ -83,6 +84,7 @@ export function BooksPage() {  const order = useMyOrder('livros')
   const genre = genreFilterId(genreF)
   const [media, setMedia] = useState('')
   const [find, setFind] = useState('')
+  const [onlyFav, setOnlyFav] = useState(false)
   const [creating, setCreating] = useState(false)
   const views = usePageViews('biblioteca-livros', 'books', OPTIONS, DEFAULTS)
   const [picked, setPicked] = useState<BView | null>(null)
@@ -106,6 +108,7 @@ export function BooksPage() {  const order = useMyOrder('livros')
     .filter((b) => show === 'todos' || b.status === show)
     .filter((b) => !gIds || b.genreIds.some((id) => gIds.has(id)))
     .filter((b) => !media || b.bookFormat === media)
+    .filter((b) => !onlyFav || b.favorite)
     .filter((b) => matchesItem(b, find, ...genres.filter((g) => b.genreIds.includes(g.id)).map((g) => g.name)))
     .sort((a, b) => STATUS_ORDER[a.status] - STATUS_ORDER[b.status] || (b.finishedOn ?? '').localeCompare(a.finishedOn ?? '') || b.position - a.position)
   const shown = order.apply(shownBase, (b) => b.id)
@@ -126,7 +129,7 @@ export function BooksPage() {  const order = useMyOrder('livros')
         <div className="page-toolbar">
           <ViewTabs label="Visualização dos livros" options={OPTIONS} enabled={views.enabled} value={view} onChange={setPicked} />
           <div className="ml-auto flex flex-wrap items-center gap-2">
-            <ViewsMenu pageLabel="Livros" options={OPTIONS} enabled={views.enabled} onToggle={views.toggle} />
+            <ViewsMenu pageLabel="Livros" options={OPTIONS} enabled={views.enabled} onToggle={views.toggle} onMove={views.move} />
             <DrawButton kind="livro" />
             <Button size="sm" onClick={() => setCreating(true)}>
               <Plus /> Novo livro
@@ -137,6 +140,7 @@ export function BooksPage() {  const order = useMyOrder('livros')
           <div className="flex flex-wrap items-center gap-3">
             <GenreFilter genres={genres} kind={'livro'} value={genreF} onChange={setGenreF} />
             <FilterSelect label="Tipo" value={media} onChange={setMedia} options={BOOK_MEDIA.map((m) => ({ value: m, label: BOOK_MEDIA_LABELS[m] }))} />
+            <FavFilter on={onlyFav} onChange={setOnlyFav} label="Só os livros favoritos" />
             <SearchBox className="ml-auto" label="Buscar em Livros" value={find} onChange={setFind} />
           </div>
         )}

@@ -26,6 +26,7 @@ import { FavFilter } from '../common/FavFilter'
 import { SearchBox } from '../common/SearchBox'
 import { EditPencil } from '../common/EditPencil'
 import { BlockCard, BlockGrid } from '../common/BlockCard'
+import { MyOrderScope, useMyOrder } from '../common/MyOrder'
 
 type Filter = 'tudo' | MediaKind
 
@@ -76,7 +77,9 @@ export function GenresPage() {
     (filter === 'tudo' || g.appliesTo.includes(filter)) &&
     (!onlyFav || g.favorite || subsOf(all, g.id).some((s) => s.favorite)) &&
     (!words || [g, ...subsOf(all, g.id)].some((x) => x.name.toLocaleLowerCase('pt-BR').includes(words)))
-  const visible = tops.filter(pass)
+  // “Minha ordem” dos Gêneros (3.14): o ⋮⋮ vale nas visualizações desta página; não muda a ordem em outros lugares
+  const order = useMyOrder('generos')
+  const visible = order.apply(tops.filter(pass), (g) => g.id)
   // um subgênero escolhido (ex.: vindo de uma ligação) abre a página do gênero dele
   const current = tops.find((g) => g.id === selected) ?? tops.find((t) => all.find((x) => x.id === selected)?.parentId === t.id) ?? null
   const shownDetail = all.find((g) => g.id === detail && (g.id === current?.id || g.parentId === current?.id)) ?? current
@@ -136,13 +139,13 @@ export function GenresPage() {
   )
 
   return (
-    <>
+    <MyOrderScope order={order}>
       <PageHeader page={page} />
       <div className="mx-auto flex max-w-[1240px] flex-col gap-5 px-4 pb-48 pt-6 tablet:px-8 tablet:pb-36">
         <div className="page-toolbar">
           <ViewTabs label="Visualização dos gêneros" options={OPTIONS} enabled={views.enabled} value={view} onChange={setPicked} />
           <div className="ml-auto flex flex-wrap items-center gap-2">
-            <ViewsMenu pageLabel="Gêneros" options={OPTIONS} enabled={views.enabled} onToggle={views.toggle} />
+            <ViewsMenu pageLabel="Gêneros" options={OPTIONS} enabled={views.enabled} onToggle={views.toggle} onMove={views.move} />
             <Button size="sm" onClick={() => (setEditing(null), setDraft({ parentId: null }))}>
               <Plus /> Gênero
             </Button>
@@ -211,7 +214,7 @@ export function GenresPage() {
             </EmptyState>
           </div>
         ) : view === 'cards' ? (
-          <BlockGrid label="Gêneros">
+          <BlockGrid label="Gêneros" reorder>
             {visible.map((g) => {
               const c = count(g)
               const subs = subsOf(all, g.id)
@@ -282,7 +285,7 @@ export function GenresPage() {
           }
         }}
       />
-    </>
+    </MyOrderScope>
   )
 }
 

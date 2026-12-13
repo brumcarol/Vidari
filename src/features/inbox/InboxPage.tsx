@@ -102,7 +102,7 @@ export function InboxPage() {
         <div className="page-toolbar">
           <ViewTabs label="Visualização da Caixa de entrada" options={OPTIONS} enabled={views.enabled} value={view} onChange={setPicked} />
           <div className="ml-auto flex flex-wrap items-center gap-2">
-            <ViewsMenu pageLabel="Caixa de entrada" options={OPTIONS} enabled={views.enabled} onToggle={views.toggle} />
+            <ViewsMenu pageLabel="Caixa de entrada" options={OPTIONS} enabled={views.enabled} onToggle={views.toggle} onMove={views.move} />
             {all.length > 0 &&
               view === 'list' &&
               !notionList &&

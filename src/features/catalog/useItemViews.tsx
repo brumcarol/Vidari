@@ -10,7 +10,7 @@ import type { ViewTypeId } from '@/views/types'
 
 type V = AnyView | ViewTypeId
 /** Mais visões próprias da página, além da `board` (ex.: Sons tem Mesa de som e Prateleiras). Elas vêm antes da `board` na régua. */
-export type OwnView = { id: ViewTypeId; label?: string; hint?: string }
+export type OwnView = { id: ViewTypeId; label?: string; hint?: string; /** vem depois da `board` na régua */ after?: boolean }
 
 /**
  * Olho de visualizações numa página de coisas sem datas: a visão própria da página (id `board`, com o nome dela)
@@ -19,7 +19,7 @@ export type OwnView = { id: ViewTypeId; label?: string; hint?: string }
 export function useItemViews(pageKey: string, ownLabel: string, ownHint: string, defaults: V[] = ['board', 'sheet', 'covercards'], extra: OwnView[] = [], withForm = false) {
   const [options] = useState(() =>
     allViewOptions<ViewTypeId>(
-      [...extra.map((e) => e.id), 'board'],
+      [...extra.filter((e) => !e.after).map((e) => e.id), 'board', ...extra.filter((e) => e.after).map((e) => e.id)],
       { board: ownHint, ...Object.fromEntries(extra.filter((e) => e.hint).map((e) => [e.id, e.hint])) },
       { board: ownLabel, ...Object.fromEntries(extra.filter((e) => e.label).map((e) => [e.id, e.label])) },
       { things: true, form: withForm },
@@ -31,7 +31,7 @@ export function useItemViews(pageKey: string, ownLabel: string, ownHint: string,
   const [picked, setPicked] = useState<V | null>(null)
   const view: V = picked && views.enabled.includes(picked) ? picked : (views.enabled[0] ?? 'board')
   const tabs = <ViewTabs label={`Visualização: ${ownLabel}`} options={options} enabled={views.enabled} value={view} onChange={setPicked} />
-  const menu = <ViewsMenu pageLabel={ownLabel} options={options} enabled={views.enabled} onToggle={views.toggle} />
+  const menu = <ViewsMenu pageLabel={ownLabel} options={options} enabled={views.enabled} onToggle={views.toggle} onMove={views.move} />
   const foreign = (items: GItem[], newItem?: { title: string; create: (v: { title: string }) => void }) => (
     <MyOrderScope order={order}>
       <ForeignView key={view} id={view} data={NO_DATES} today={todayISO()} options={views.optionsOf(view)} setOptions={(p) => views.setOptions(view, p)} items={order.apply(items, (i) => i.key)} newItem={newItem ? { ...newItem, withDate: false } : undefined} />

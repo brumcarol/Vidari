@@ -62,6 +62,12 @@ export type ViewTypeId =
   | 'mixer'
   | 'shelves'
   | 'mixcovers'
+  // Música (3.12)
+  | 'library'
+  | 'panel'
+  // Séries, Sagas e Álbuns (3.13)
+  | 'seasons'
+  | 'readorder'
   | 'bymood'
   | 'ruler'
   | 'byintent'

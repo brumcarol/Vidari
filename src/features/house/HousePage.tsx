@@ -162,7 +162,7 @@ export function HousePage() {
         <div className="page-toolbar">
           <ViewTabs label="Visualização da casa" options={OPTIONS} enabled={views.enabled} value={view} onChange={setPicked} />
           <div className="ml-auto">
-            <ViewsMenu pageLabel="Casa" options={OPTIONS} enabled={views.enabled} onToggle={views.toggle} />
+            <ViewsMenu pageLabel="Casa" options={OPTIONS} enabled={views.enabled} onToggle={views.toggle} onMove={views.move} />
           </div>
         </div>
         <div className="filter-bar">

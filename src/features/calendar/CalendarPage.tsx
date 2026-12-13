@@ -147,7 +147,7 @@ export function CalendarPage() {
         <div className="page-toolbar">
           <ViewTabs label="Visão do calendário" options={OPTIONS} enabled={views.enabled} value={view} onChange={(v) => go({ view: v })} />
           <div className="ml-auto flex flex-wrap items-center gap-2">
-            <ViewsMenu pageLabel="Calendário" options={OPTIONS} enabled={views.enabled} onToggle={views.toggle} />
+            <ViewsMenu pageLabel="Calendário" options={OPTIONS} enabled={views.enabled} onToggle={views.toggle} onMove={views.move} />
             <FolgaMenu date={date} />
             <Button size="sm" variant="secondary" onClick={() => navigate({ to: '/calendario/mini-rotinas' } as never)}>
               <ListChecks /> Mini rotinas

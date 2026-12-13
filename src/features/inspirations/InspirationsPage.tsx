@@ -22,7 +22,8 @@ import { FavFilter } from '../common/FavFilter'
 import { SearchBox } from '../common/SearchBox'
 import { StyledList } from '../common/ListStyle'
 import { ColorList, ColorRow } from '../common/ColorRow'
-import { MyOrderScope, useMyOrder } from '../common/MyOrder'
+import { MyOrderScope, useMyOrder, useOrderDrag } from '../common/MyOrder'
+import { DragHandle } from '../common/Reorder'
 
 type Filter = 'todos' | 'favoritos' | InspirationGroup
 const EMPTY: never[] = []
@@ -86,13 +87,13 @@ export function InspirationsPage() {
   const showPath = (i: Inspiration) => (mode === 'busca' || mode === 'favoritos' || i.id === current?.id ? pathOf(i) : null)
 
   return (
-    <>
+    <MyOrderScope order={order}>
       <PageHeader page={page} />
       <div className="mx-auto flex max-w-[1240px] flex-col gap-4 px-4 pb-48 pt-6 tablet:px-8 tablet:pb-36">
         <div className="page-toolbar">
           <ViewTabs label="Visualização das inspirações" options={OPTIONS} enabled={views.enabled} value={view} onChange={setPicked} />
           <div className="ml-auto flex flex-wrap items-center gap-2">
-            <ViewsMenu pageLabel="Inspirações" options={OPTIONS} enabled={views.enabled} onToggle={views.toggle} />
+            <ViewsMenu pageLabel="Inspirações" options={OPTIONS} enabled={views.enabled} onToggle={views.toggle} onMove={views.move} />
             <Button size="sm" onClick={newCategory}>
               <Plus /> Categoria
             </Button>
@@ -140,25 +141,18 @@ export function InspirationsPage() {
           </div>
         ) : mode === 'inicio' ? (
           view === 'blocks' ? (
-            <div className="inspo-cats" role="list" aria-label="Categorias">
-              {visibleCats.map((c) => (
-                <CategoryCard key={c.id} cat={c} subs={childrenOf(all, c.id)} onEnter={() => setSelected(c.id)} onEdit={() => edit(c)} />
-              ))}
-              <div role="listitem">
-                <button type="button" className="inspo-cat-add" onClick={newCategory}>
-                  <Plus className="h-4 w-4" /> Categoria
-                </button>
-              </div>
-            </div>
+            <MyOrderScope order={order}>
+              <CategoryGrid cats={order.apply(visibleCats, (c) => c.id)} all={all} onEnter={(c) => setSelected(c.id)} onEdit={edit} onNew={newCategory} />
+            </MyOrderScope>
           ) : view === 'list' ? (
             <StyledList
               options={views.optionsOf('list')}
               setOptions={(o) => views.setOptions('list', o)}
-              colored={<InspoList items={visibleCats} all={all} pathOf={pathOf} onName={(c) => setSelected(c.id)} onEdit={edit} enter />}
-              notion={(stored, onStore) => <InspoTable layout="list" stored={stored} onStore={onStore} items={visibleCats} all={all} pathOf={pathOf} onName={(c) => setSelected(c.id)} onEdit={edit} enter />}
+              colored={<InspoList items={order.apply(visibleCats, (c) => c.id)} all={all} pathOf={pathOf} onName={(c) => setSelected(c.id)} onEdit={edit} enter />}
+              notion={(stored, onStore) => <InspoTable layout="list" stored={stored} onStore={onStore} items={order.apply(visibleCats, (c) => c.id)} all={all} pathOf={pathOf} onName={(c) => setSelected(c.id)} onEdit={edit} enter />}
             />
           ) : (
-            <InspoTable items={visibleCats} all={all} pathOf={pathOf} onName={(c) => setSelected(c.id)} onEdit={edit} enter />
+            <InspoTable items={order.apply(visibleCats, (c) => c.id)} all={all} pathOf={pathOf} onName={(c) => setSelected(c.id)} onEdit={edit} enter />
           )
         ) : (
           <div className="flex min-w-0 flex-col gap-3">
@@ -235,7 +229,7 @@ export function InspirationsPage() {
           }
         }}
       />
-    </>
+    </MyOrderScope>
   )
 }
 
@@ -245,10 +239,28 @@ const countsOf = (c: Inspiration, all: Inspiration[]) => {
 }
 
 /** Cartão de uma categoria (a página começa por eles). */
-function CategoryCard({ cat, subs, onEnter, onEdit }: { cat: Inspiration; subs: Inspiration[]; onEnter: () => void; onEdit: () => void }) {
+/** As categorias em blocos, com o ⋮⋮ da “Minha ordem” das Inspirações (3.14) e o “+ Categoria” no fim. */
+function CategoryGrid({ cats, all, onEnter, onEdit, onNew }: { cats: Inspiration[]; all: Inspiration[]; onEnter: (c: Inspiration) => void; onEdit: (c: Inspiration) => void; onNew: () => void }) {
+  const d = useOrderDrag(cats.map((c) => c.id))
+  return (
+    <div className="inspo-cats" role="list" aria-label="Categorias" {...(d ? d.gridProps : {})}>
+      {cats.map((c) => (
+        <CategoryCard key={c.id} cat={c} subs={childrenOf(all, c.id)} onEnter={() => onEnter(c)} onEdit={() => onEdit(c)} drag={d ? { row: d.rowProps(c.id), handle: <DragHandle {...d.handleProps(c.id, c.name)} className="drag-handle-over" /> } : undefined} />
+      ))}
+      <div role="listitem">
+        <button type="button" className="inspo-cat-add" onClick={onNew}>
+          <Plus className="h-4 w-4" /> Categoria
+        </button>
+      </div>
+    </div>
+  )
+}
+
+function CategoryCard({ cat, subs, onEnter, onEdit, drag }: { cat: Inspiration; subs: Inspiration[]; onEnter: () => void; onEdit: () => void; drag?: { row: { 'data-reorder-id'?: string; className?: string }; handle: React.ReactNode } }) {
   const links = [cat, ...subs].reduce((n, i) => n + linkCount(i.links), 0)
   return (
-    <div role="listitem" className="card inspo-cat" style={{ '--p': colorOf(cat) } as React.CSSProperties}>
+    <div role="listitem" data-reorder-id={drag?.row['data-reorder-id']} className={cn('card inspo-cat relative', drag?.row.className)} style={{ '--p': colorOf(cat) } as React.CSSProperties}>
+      {drag?.handle}
       <button type="button" className="inspo-cat-btn" onClick={onEnter} aria-label={`Abrir ${cat.name}`}>
         <span className="inspo-cat-cover">
           <span className="inspo-cat-group">{groupLabel(groupOf(cat))}</span>

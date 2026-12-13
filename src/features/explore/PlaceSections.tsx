@@ -6,6 +6,7 @@ import { PLACE_ITEM_STATUS_LABELS, PLACE_ITEM_STATUSES, type Place, type PlaceIt
 import { placeMoney, placeScore } from '@/domain/places'
 import { todayISO } from '@/lib/format'
 import { cn } from '@/lib/cn'
+import { FavStar } from '../common/FavStar'
 import { parsePrice, priceLabel } from '../house/WishDialog'
 import { StarInput, Stars } from '../watch/parts'
 import { Photo, PhotoField } from './PhotoField'
@@ -16,8 +17,15 @@ const dmy = (iso: string) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}/${iso.slice
 const money = (n: number | null | undefined) => (n == null ? '' : String(n).replace('.', ','))
 
 /** Cartão de um item (cardápio ou produto): foto, nome, preço, categoria, status e a nota. */
+/** ★ do item do cardápio ou produto (cartão, lista de avaliados e a janela do item). */
+export function ItemFav({ item, className }: { item: PlaceItem; className?: string }) {
+  const update = useUpdate('place_items')
+  return <FavStar className={className} on={!!item.favorite} label={item.name} onChange={(favorite) => update.mutate({ id: item.id, patch: { favorite } })} />
+}
+
 export function ItemCard({ item, placeName, onOpen }: { item: PlaceItem; placeName?: string | null; onOpen: () => void }) {
   return (
+    <div className="pitem-wrap">
     <button type="button" className="pitem" onClick={onOpen} aria-label={`Abrir ${item.name}`}>
       <span className="pitem-pic">
         <Photo src={item.photo} alt="" fallback={<span className="pitem-letter" aria-hidden>{item.name.slice(0, 1).toUpperCase()}</span>} />
@@ -34,6 +42,8 @@ export function ItemCard({ item, placeName, onOpen }: { item: PlaceItem; placeNa
         {item.description && <small className="pitem-desc">{item.description}</small>}
       </span>
     </button>
+    <ItemFav item={item} className="pitem-fav" />
+    </div>
   )
 }
 

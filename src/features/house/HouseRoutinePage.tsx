@@ -64,7 +64,7 @@ export function HouseRoutinePage() {
         <div className="page-toolbar">
           <ViewTabs label="Visão da rotina da casa" options={OPTIONS} enabled={views.enabled} value={view} onChange={setPicked} />
           <div className="ml-auto flex flex-wrap items-center gap-2">
-            <ViewsMenu pageLabel="Rotina da casa" options={OPTIONS} enabled={views.enabled} onToggle={views.toggle} />
+            <ViewsMenu pageLabel="Rotina da casa" options={OPTIONS} enabled={views.enabled} onToggle={views.toggle} onMove={views.move} />
             <Button size="sm" onClick={() => setAdding(true)}>
               <Plus /> Do catálogo
             </Button>

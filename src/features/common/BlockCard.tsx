@@ -1,4 +1,6 @@
-import type { CSSProperties, HTMLAttributes, ReactNode } from 'react'
+import { Children, cloneElement, isValidElement, type CSSProperties, type HTMLAttributes, type ReactElement, type ReactNode } from 'react'
+import { useOrderDrag } from './MyOrder'
+import { DragHandle } from './Reorder'
 import { Photo } from '../explore/PhotoField'
 import { cn } from '@/lib/cn'
 
@@ -82,11 +84,24 @@ export function BlockCard({
   )
 }
 
-/** A grade dos blocos (a mesma das Inspirações). */
-export function BlockGrid({ label, children, className, ...rest }: { label: string; children: ReactNode; className?: string } & HTMLAttributes<HTMLUListElement>) {
+/**
+ * A grade dos blocos (a mesma das Inspirações). Com `reorder`, dentro de uma página com “Minha ordem”, cada bloco
+ * ganha o ⋮⋮ sozinho (a chave do bloco é o id da coisa), como na `ColorList` (3.14).
+ */
+export function BlockGrid({ label, children, className, reorder, ...rest }: { label: string; children: ReactNode; className?: string; reorder?: boolean } & HTMLAttributes<HTMLUListElement>) {
+  const cards = Children.toArray(children).filter(isValidElement) as ReactElement<{ title: string; itemProps?: HTMLAttributes<HTMLElement> & { 'data-reorder-id'?: string }; lead?: ReactNode }>[]
+  const keys = reorder ? cards.map((c) => String(c.key ?? '').replace(/^\.\$/, '')) : []
+  const d = useOrderDrag(keys, !reorder || keys.some((k) => !k))
   return (
-    <ul className={cn('inspo-cats bcard-grid', className)} aria-label={label} {...rest}>
-      {children}
+    <ul className={cn('inspo-cats bcard-grid', className)} aria-label={label} {...(d ? d.gridProps : {})} {...rest}>
+      {d
+        ? cards.map((c, i) =>
+            cloneElement(c, {
+              itemProps: { ...c.props.itemProps, 'data-reorder-id': keys[i], className: cn(c.props.itemProps?.className, d.rowProps(keys[i]!).className) || undefined },
+              lead: <DragHandle {...d.handleProps(keys[i]!, c.props.title)} className="drag-handle-auto" />,
+            }),
+          )
+        : children}
     </ul>
   )
 }

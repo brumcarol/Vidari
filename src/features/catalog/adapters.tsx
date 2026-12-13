@@ -42,6 +42,7 @@ export function titleItem(t: Title, genres: Genre[], kind: TitleKind, onOpen: ()
   const g = genreText(genres, t.genreIds)
   return {
     props: { scope: 'titulo', id: t.id },
+    favorite: !!t.favorite,
     key: t.id,
     title: t.title,
     color: g.color ?? 'var(--v-brand)',
@@ -60,6 +61,7 @@ export function bookItem(b: Book, genres: Genre[], onOpen: () => void, onEdit?: 
   const g = genreText(genres, b.genreIds)
   return {
     props: { scope: 'livro', id: b.id },
+    favorite: !!b.favorite,
     key: b.id,
     title: b.title,
     color: g.color ?? 'var(--v-brand)',
@@ -77,6 +79,7 @@ export function bookItem(b: Book, genres: Genre[], onOpen: () => void, onEdit?: 
 export function hobbyItem(h: Hobby, onOpen: () => void, onEdit?: () => void): GItem {
   return {
     props: { scope: 'hobby', id: h.id },
+    favorite: !!h.favorite,
     key: h.id,
     title: h.name,
     color: h.pillar ? pillarVar(h.pillar) : 'var(--v-brand)',
@@ -94,6 +97,7 @@ export function hobbyItem(h: Hobby, onOpen: () => void, onEdit?: () => void): GI
 export function placeItem(p: Place, onOpen: () => void, onEdit?: () => void): GItem {
   return {
     props: { scope: 'lugar', id: p.id },
+    favorite: !!p.favorite,
     key: p.id,
     title: p.name,
     color: STATUS_COLOR[p.status] ?? 'var(--v-brand)',
@@ -118,6 +122,7 @@ export function wishItem(w: WishlistItem, hobbies: Hobby[], onOpen: () => void, 
   return {
     key: w.id,
     props: { scope: 'desejo', id: w.id },
+    favorite: !!w.favorite,
     title: w.title,
     color,
     pillar: hobby?.pillar ?? null,

@@ -10,10 +10,12 @@ import { ReviewWriter, type WriterTarget } from './ReviewWriter'
 import { StatusTag } from './StatusTag'
 import { ReviewView } from './ReviewView'
 import { ItemBody, ItemHero, ItemPage, Panel, Props } from '../item/ItemShell'
+import { FavStar } from '../common/FavStar'
 
 /** A página da franquia (série de filmes): a ordem dos filmes, a review de cada um e a review geral. */
 export function FranchisePage({ franchise, onBack, onOpen }: { franchise: Franchise; onBack: () => void; onOpen: (t: Title) => void }) {
   const titles = useCollection('titles').data ?? []
+  const update = useUpdate('franchises')
   const reviews = useCollection('reviews').data ?? []
   const [writer, setWriter] = useState<WriterTarget | null>(null)
   const [editing, setEditing] = useState(false)
@@ -37,9 +39,12 @@ export function FranchisePage({ franchise, onBack, onOpen }: { franchise: Franch
           { k: 'Vistos', v: `${done} de ${films.length}` },
         ]}
         actions={
-          <Button size="sm" onClick={() => setEditing(true)}>
-            <Pencil /> Editar franquia
-          </Button>
+          <>
+            <FavStar on={!!franchise.favorite} label={franchise.name} onChange={(favorite) => update.mutate({ id: franchise.id, patch: { favorite } })} />
+            <Button size="sm" onClick={() => setEditing(true)}>
+              <Pencil /> Editar franquia
+            </Button>
+          </>
         }
       />
 

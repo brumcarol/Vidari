@@ -6,6 +6,8 @@ import { useCollection } from '@/data/hooks'
 import { YES_MAYBE_NO_LABELS, type PlaceItem } from '@/domain/entities'
 import { placeMoney, placeScore } from '@/domain/places'
 import { SearchBox } from '../common/SearchBox'
+import { FavFilter } from '../common/FavFilter'
+import { ItemFav } from './PlaceSections'
 import { priceLabel } from '../house/WishDialog'
 import { Stars } from '../watch/parts'
 import { Photo } from './PhotoField'
@@ -25,6 +27,7 @@ export function ItemReviews() {
   const [q, setQ] = useState('')
   const [cat, setCat] = useState('')
   const [placeId, setPlaceId] = useState('')
+  const [onlyFav, setOnlyFav] = useState(false)
   const [open, setOpen] = useState<PlaceItem | null>(null)
   const [draft, setDraft] = useState<PlaceItemDraft | null>(null)
   const placeName = (id: string | null | undefined) => (id ? (places.find((p) => p.id === id)?.name ?? null) : null)
@@ -33,6 +36,7 @@ export function ItemReviews() {
   const withPlace = useMemo(() => [...new Set(tried.map((i) => i.placeId ?? ''))], [tried])
   const t = fold(q.trim())
   const shown = tried
+    .filter((i) => !onlyFav || i.favorite)
     .filter((i) => (!cat || i.category === cat) && (!placeId || (placeId === '-' ? !i.placeId : i.placeId === placeId)))
     .filter((i) => !t || fold([i.name, i.category, i.comments, i.pros, i.cons, placeName(i.placeId)].filter(Boolean).join(' ')).includes(t))
     .sort((a, b) => (b.triedOn ?? '').localeCompare(a.triedOn ?? '') || b.updatedAt.localeCompare(a.updatedAt))
@@ -40,6 +44,7 @@ export function ItemReviews() {
   return (
     <section className="flex flex-col gap-3" aria-label="Itens e produtos">
       <div className="flex flex-wrap items-center gap-2">
+        <FavFilter on={onlyFav} onChange={setOnlyFav} label="Só os itens favoritos" />
         <SearchBox value={q} onChange={setQ} label="Buscar nos itens" />
         <select className="select-sm" aria-label="Categoria do item" value={cat} onChange={(e) => setCat(e.target.value)}>
           <option value="">Todas as categorias</option>
@@ -71,9 +76,12 @@ export function ItemReviews() {
                 <Photo src={i.photo} alt="" fallback={<span className="pitem-letter" aria-hidden>{i.name.slice(0, 1).toUpperCase()}</span>} />
               </button>
               <div className="ireview-body">
-                <button type="button" className="ireview-name" onClick={() => setOpen(i)}>
-                  {i.name}
-                </button>
+                <span className="flex items-start gap-2">
+                  <button type="button" className="ireview-name flex-1" onClick={() => setOpen(i)}>
+                    {i.name}
+                  </button>
+                  <ItemFav item={i} />
+                </span>
                 <span className="pitem-meta">
                   {i.category && <span>{i.category}</span>}
                   {i.triedOn && <span>{shortDate(i.triedOn)}</span>}

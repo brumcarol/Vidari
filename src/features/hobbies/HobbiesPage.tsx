@@ -23,6 +23,8 @@ import { HobbyPage } from './HobbyPage'
 import { usePeek } from '../item/peek'
 import { matchesItem } from '@/lib/search'
 import { SearchBox } from '../common/SearchBox'
+import { FavFilter } from '../common/FavFilter'
+import { FavStar } from '../common/FavStar'
 import { useEditItem } from '../item/useOpenItem'
 import { PeekPencil } from '../calendar/ItemPencil'
 import { BlockCard } from '../common/BlockCard'
@@ -61,6 +63,7 @@ export function HobbiesPage() {
   const [category, setCategory] = useState('')
   const [subcat, setSubcat] = useState('')
   const [find, setFind] = useState('')
+  const [onlyFav, setOnlyFav] = useState(false)
   const [creating, setCreating] = useState(false)
   const views = usePageViews('hobbies', 'hobbies', OPTIONS, DEFAULTS)
   const [picked, setPicked] = useState<HView | null>(null)
@@ -82,6 +85,7 @@ export function HobbiesPage() {
       const c = splitCategory(h.category)
       return (!category || c.cat === category) && (!subcat || c.sub === subcat)
     })
+    .filter((h) => !onlyFav || h.favorite)
     .filter((h) => matchesItem(h, find))
     .sort((a, b) => ORDER[a.status] - ORDER[b.status] || (b.lastPracticed ?? '').localeCompare(a.lastPracticed ?? '') || b.position - a.position)
   const shown = order.apply(shownBase, (h) => h.id)
@@ -104,7 +108,7 @@ export function HobbiesPage() {
         <div className="page-toolbar">
           <ViewTabs label="Visualização dos hobbies" options={OPTIONS} enabled={views.enabled} value={view} onChange={setPicked} />
           <div className="ml-auto flex flex-wrap items-center gap-2">
-            <ViewsMenu pageLabel="Hobbies" options={OPTIONS} enabled={views.enabled} onToggle={views.toggle} />
+            <ViewsMenu pageLabel="Hobbies" options={OPTIONS} enabled={views.enabled} onToggle={views.toggle} onMove={views.move} />
             <DrawButton kind="hobby" />
             <Button size="sm" onClick={() => setCreating(true)}>
               <Plus /> Novo hobby
@@ -122,6 +126,7 @@ export function HobbiesPage() {
                 <FilterSelect label="Subcategoria" value={subcat} onChange={setSubcat} options={subs.map((x) => ({ value: x, label: x }))} />
               </>
             )}
+            <FavFilter on={onlyFav} onChange={setOnlyFav} label="Só os hobbies favoritos" />
             <SearchBox className="ml-auto" label="Buscar em Hobbies" value={find} onChange={setFind} />
           </div>
         )}
@@ -165,6 +170,7 @@ export function HobbiesPage() {
                     <button type="button" className="pend-title text-left" onClick={() => open(h)}>
                       {h.name}
                     </button>
+                    <HobbyFav h={h} />
                     <PeekPencil tipo="hobby" id={h.id} title={h.name} />
                   </span>
                 ),
@@ -214,7 +220,12 @@ function HobbyCard({ h, today, onOpen }: { h: Hobby; today: string; onOpen: () =
       title={h.name}
       image={coverOf(h)}
       onOpen={onOpen}
-      actions={<PeekPencil tipo="hobby" id={h.id} title={h.name} />}
+      actions={
+        <>
+          <HobbyFav h={h} />
+          <PeekPencil tipo="hobby" id={h.id} title={h.name} />
+        </>
+      }
       meta={extra.join(' · ') || null}
     >
       <span className="flex flex-wrap items-center gap-1.5">
@@ -253,6 +264,12 @@ function Gallery({ hobbies, onOpen }: { hobbies: Hobby[]; onOpen: (h: Hobby) => 
       ))}
     </ul>
   )
+}
+
+/** ★ do hobby (cartões, tabela e página do hobby). */
+export function HobbyFav({ h, className }: { h: Hobby; className?: string }) {
+  const update = useUpdate('hobbies')
+  return <FavStar className={className} on={!!h.favorite} label={h.name} onChange={(favorite) => update.mutate({ id: h.id, patch: { favorite } })} />
 }
 
 function Missing({ onBack }: { onBack: () => void }) {

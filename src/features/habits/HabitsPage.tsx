@@ -61,7 +61,7 @@ export function HabitsPage() {
         <div className="page-toolbar">
           <ViewTabs label="Visualização dos hábitos" options={OPTIONS} enabled={views.enabled} value={view} onChange={setPicked} />
           <div className="ml-auto flex flex-wrap items-center gap-2">
-            <ViewsMenu pageLabel="Hábitos" options={OPTIONS} enabled={views.enabled} onToggle={views.toggle} />
+            <ViewsMenu pageLabel="Hábitos" options={OPTIONS} enabled={views.enabled} onToggle={views.toggle} onMove={views.move} />
             <Button size="sm" onClick={() => setCreating(true)}>
               <Plus /> Novo hábito
             </Button>

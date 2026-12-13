@@ -9,6 +9,7 @@ import { useSlidingPill } from '@/design-system/components/useSlidingPill'
 import { toast } from '@/design-system/components/Toaster'
 import type { SavedView, ViewTypeId } from '@/views/types'
 import { emptyConfig } from '@/views/types'
+import { DragHandle, useDragReorder } from './Reorder'
 
 /**
  * "⚙ Visualizações": cada página guarda quais visualizações aparecem como abas.
@@ -32,16 +33,35 @@ export function usePageViews<Id extends ViewTypeId>(pageKey: string, source: str
     const same = (t: string) => (has(t) ? t : t === 'calendar' && has('month') ? 'month' : t === 'month' && has('calendar') ? 'calendar' : t)
     return (q.data ?? []).filter((v) => !v.deletedAt).map((v) => (same(v.type) === v.type ? v : { ...v, type: same(v.type) as typeof v.type })).filter((v) => has(v.type))
   }, [q.data, options])
+  // a ordem das abas (3.14): a `position` de cada registro; sem nada guardado, a ordem das opções. Só muda as abas, nunca os registros de dentro.
   const enabled = useMemo(() => {
-    const ids = saved.length ? saved.map((v) => v.type as Id) : defaults
-    return options.filter((o) => ids.includes(o.id)).map((o) => o.id)
+    if (!saved.length) return options.filter((o) => defaults.includes(o.id)).map((o) => o.id)
+    const idx = (id: string) => options.findIndex((o) => o.id === id)
+    const ids = [...new Set([...saved].sort((a, b) => a.position - b.position || idx(a.type) - idx(b.type)).map((v) => v.type as Id))]
+    return ids.filter((id) => idx(id) >= 0)
   }, [saved, defaults, options])
 
-  const insert = (id: Id, config = emptyConfig()) => {
+  const insert = (id: Id, config = emptyConfig(), position?: number) => {
     const vid = newId()
     const now = nowISO()
     const label = options.find((o) => o.id === id)!.label
-    enqueue('views', 'insert', vid, { id: vid, pageKey, source, type: id, name: label, position: options.findIndex((o) => o.id === id), config, createdAt: now, updatedAt: now })
+    // ligada depois: entra no fim das abas
+    const pos = position ?? (saved.length ? Math.max(...saved.map((v) => v.position)) + 1 : options.findIndex((o) => o.id === id))
+    enqueue('views', 'insert', vid, { id: vid, pageKey, source, type: id, name: label, position: pos, config, createdAt: now, updatedAt: now })
+  }
+  /** Muda a ordem das abas: grava a posição de cada visualização ligada (as não guardadas são criadas já no lugar). */
+  const move = (id: Id, toIndex: number) => {
+    const from = enabled.indexOf(id)
+    if (from < 0) return
+    const next = [...enabled]
+    next.splice(from, 1)
+    next.splice(Math.max(0, Math.min(next.length, toIndex)), 0, id)
+    const now = nowISO()
+    next.forEach((vid, i) => {
+      const rows = saved.filter((v) => v.type === vid)
+      if (!rows.length) insert(vid, emptyConfig(), i)
+      for (const r of rows) if (r.position !== i) enqueue('views', 'update', r.id, { position: i, updatedAt: now })
+    })
   }
   /** grava as escolhas padrão na primeira mudança, para que a escolha fique salva */
   const materialize = (except?: Id) => {
@@ -77,7 +97,7 @@ export function usePageViews<Id extends ViewTypeId>(pageKey: string, source: str
     insert(id, { ...emptyConfig(), options: patch })
   }
 
-  return { enabled, toggle, optionsOf, setOptions, isLoading: q.isLoading }
+  return { enabled, toggle, move, optionsOf, setOptions, isLoading: q.isLoading }
 }
 
 /** Abas com as visualizações ligadas. */
@@ -86,8 +106,9 @@ export function ViewTabs<Id extends string>({ options, enabled, value, onChange,
   return (
     <div ref={ref} className="view-tabs has-pill" role="tablist" aria-label={label}>
       <span className="seg-pill" aria-hidden />
-      {options
-        .filter((o) => enabled.includes(o.id as Id))
+      {enabled
+        .map((id) => options.find((o) => o.id === id))
+        .filter((o): o is ViewOption => !!o)
         .map((o) => {
           const I = o.icon
           return (
@@ -102,7 +123,7 @@ export function ViewTabs<Id extends string>({ options, enabled, value, onChange,
 }
 
 /** Botão do olho (Visualizações) com a lista para ligar e desligar. */
-export function ViewsMenu<Id extends ViewTypeId>({ pageLabel, options, enabled, onToggle }: { pageLabel: string; options: ViewOption<Id>[]; enabled: Id[]; onToggle: (id: Id) => void }) {
+export function ViewsMenu<Id extends ViewTypeId>({ pageLabel, options, enabled, onToggle, onMove }: { pageLabel: string; options: ViewOption<Id>[]; enabled: Id[]; onToggle: (id: Id) => void; /** mudar a ordem das abas (3.14) */ onMove?: (id: Id, toIndex: number) => void }) {
   return (
     <Popover.Root>
       <Popover.Trigger asChild>
@@ -114,6 +135,7 @@ export function ViewsMenu<Id extends ViewTypeId>({ pageLabel, options, enabled, 
         <Popover.Content className="popover" align="end" sideOffset={6} collisionPadding={12}>
           <p className="m-0 font-display text-xl font-semibold">Visualizações desta página</p>
           <p className="mb-2 mt-1 text-xs text-muted">Escolha quais aparecem como abas em {pageLabel}.</p>
+          {onMove && enabled.length > 1 && <TabOrder options={options} enabled={enabled} onMove={onMove} />}
           <div className="views-list flex flex-col">
             {options.map((o, i) => {
               const on = enabled.includes(o.id)
@@ -140,5 +162,30 @@ export function ViewsMenu<Id extends ViewTypeId>({ pageLabel, options, enabled, 
         </Popover.Content>
       </Popover.Portal>
     </Popover.Root>
+  )
+}
+
+/** “Ordem das abas”: as visualizações ligadas, com o ⋮⋮ (arrastar ou ↑ ↓) para mudar a ordem. */
+function TabOrder<Id extends ViewTypeId>({ options, enabled, onMove }: { options: ViewOption<Id>[]; enabled: Id[]; onMove: (id: Id, toIndex: number) => void }) {
+  const list = enabled.map((id, position) => ({ id, position }))
+  const d = useDragReorder(null, list, { onMove: (id, to) => onMove(id as Id, to) })
+  return (
+    <div className="views-order">
+      <p className="views-group">Ordem das abas</p>
+      <ol aria-label="Ordem das abas" {...d.listProps}>
+        {enabled.map((id) => {
+          const o = options.find((x) => x.id === id)
+          if (!o) return null
+          const I = o.icon
+          return (
+            <li key={id} {...d.rowProps(id)} className={cn('views-order-row', d.rowProps(id).className)}>
+              <DragHandle {...d.handleProps(id, o.label)} />
+              {I && <I className="h-4 w-4 text-muted" />}
+              <span>{o.label}</span>
+            </li>
+          )
+        })}
+      </ol>
+    </div>
   )
 }

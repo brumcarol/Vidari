@@ -17,6 +17,7 @@ import { Photo } from '../explore/PhotoField'
 import { CountsFor } from '../goals/CountsFor'
 import { Poster } from '../watch/parts'
 import { HobbyDialog } from './HobbyDialog'
+import { FavStar } from '../common/FavStar'
 import { HobbyStatusChip } from '../catalog/StatusChips'
 import { useInPeek } from '../item/peek'
 import { ItemBody, ItemHero, ItemPage, ItemTabs, Panel, Props } from '../item/ItemShell'
@@ -77,9 +78,12 @@ export function HobbyPage({ hobby, onBack }: { hobby: Hobby; onBack: () => void 
           ...(month ? [{ k: 'Este mês', v: fmtMinutes(month) }] : []),
         ]}
         actions={
-          <Button size="sm" onClick={() => setEditing(true)} data-edit>
-            <Pencil /> Editar
-          </Button>
+          <>
+            <FavStar on={!!hobby.favorite} label={hobby.name} onChange={(favorite) => patch({ favorite })} />
+            <Button size="sm" onClick={() => setEditing(true)} data-edit>
+              <Pencil /> Editar
+            </Button>
+          </>
         }
       />
 

@@ -173,7 +173,7 @@ export function PendingPage() {
             }}
           />
           <div className="ml-auto flex flex-wrap items-center gap-2">
-            <ViewsMenu pageLabel="Pendências" options={OPTIONS} enabled={views.enabled} onToggle={views.toggle} />
+            <ViewsMenu pageLabel="Pendências" options={OPTIONS} enabled={views.enabled} onToggle={views.toggle} onMove={views.move} />
             <Button size="sm" onClick={() => setDraft({ dueDate: activeScope === 'hoje' ? today : undefined })}>
               <Plus /> Nova pendência
             </Button>

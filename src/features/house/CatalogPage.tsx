@@ -95,7 +95,7 @@ export function CatalogPage() {
             <div className="page-toolbar">
               <ViewTabs label="Visualização do catálogo" options={OPTIONS} enabled={views.enabled} value={view} onChange={setPicked} />
               <div className="ml-auto flex flex-wrap items-center gap-2">
-                <ViewsMenu pageLabel="Catálogo de cômodos" options={OPTIONS} enabled={views.enabled} onToggle={views.toggle} />
+                <ViewsMenu pageLabel="Catálogo de cômodos" options={OPTIONS} enabled={views.enabled} onToggle={views.toggle} onMove={views.move} />
                 {selectedRoom && (
                   <Button variant="secondary" size="sm" onClick={() => setEditingRoom(selectedRoom)}>
                     <Pencil /> Editar {selectedRoom.name}

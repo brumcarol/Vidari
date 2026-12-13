@@ -11,6 +11,7 @@ import { todayISO } from '@/lib/format'
 import { matchesQuery } from '@/lib/search'
 import { PageHeader } from '../common/PageHeader'
 import { SearchBox } from '../common/SearchBox'
+import { FavFilter } from '../common/FavFilter'
 import { FavStar } from '../common/FavStar'
 import { ForeignView } from '../catalog/ForeignView'
 import { NO_DATES } from '../catalog/adapters'
@@ -23,13 +24,15 @@ import { EditPencil } from '../common/EditPencil'
 import { Stars } from '../watch/parts'
 import { HardBook, sagaAsBook } from './HardBook'
 import { SagaDialog, SagaPage } from './SagaPage'
+import { ReadOrderView } from './ReadOrderView'
+import { MyOrderScope, OwnGrid, useMyOrder } from '../common/MyOrder'
 import { SpineFace, useSpineFonts } from './Spine'
 import { bookDims } from '@/domain/books'
 
-const IDS = ['collections', 'list', 'sheet'] as const
+const IDS = ['collections', 'readorder', 'list', 'sheet'] as const
 type SView = (typeof IDS)[number] | AnyView
 const OPTIONS = allViewOptions(IDS, {}, {}, { things: true })
-const DEFAULTS: SView[] = ['collections', 'list', 'sheet']
+const DEFAULTS: SView[] = ['collections', 'readorder', 'list', 'sheet']
 const isOwn = (v: SView) => (IDS as readonly string[]).includes(v)
 const EMPTY: never[] = []
 const TONE: Record<SagaStatus, string> = { lendo: 'var(--v-status-em-andamento)', completa: 'var(--v-status-concluido)', comecar: 'var(--v-status-pendente)' }
@@ -65,11 +68,14 @@ export function SagasPage() {
   const reviews = useCollection('reviews').data ?? EMPTY
   const update = useUpdate('sagas')
   const views = usePageViews('biblioteca-sagas', 'sagas', OPTIONS, DEFAULTS)
+  // “Minha ordem” das Sagas (3.14): o ⋮⋮ vale em todas as visualizações desta página e não mexe nos livros
+  const order = useMyOrder('sagas')
   const [picked, setPicked] = useState<SView | null>(null)
   const view: SView = picked && views.enabled.includes(picked) ? picked : (views.enabled[0] ?? 'collections')
   const filter = (SAGA_FILTERS as readonly string[]).includes(views.optionsOf('collections').sagaFilter as string) ? (views.optionsOf('collections').sagaFilter as SagaFilter) : 'todas'
   const setFilter = (f: SagaFilter) => views.setOptions('collections', { sagaFilter: f })
   const [find, setFind] = useState('')
+  const [onlyFav, setOnlyFav] = useState(false)
   const [creating, setCreating] = useState(false)
   const [editing, setEditing] = useState<Saga | null>(null)
   const go = (s: SagasSearch) => void navigate({ to: page.path, search: s })
@@ -97,11 +103,13 @@ export function SagasPage() {
     })
     .sort((a, b) => ['lendo', 'comecar', 'completa'].indexOf(a.status) - ['lendo', 'comecar', 'completa'].indexOf(b.status) || a.saga.name.localeCompare(b.saga.name, 'pt-BR'))
   const count = (f: SagaFilter) => (f === 'todas' ? rows.length : rows.filter((r) => r.status === f).length)
-  const shown = rows.filter((r) => filter === 'todas' || r.status === filter).filter((r) => matchesQuery(`${r.saga.name} ${r.saga.author ?? ''} ${r.vols.map((b) => `${b.title} ${b.author ?? ''}`).join(' ')}`, find))
+  const shown = order.apply(rows, (r) => r.saga.id).filter((r) => filter === 'todas' || r.status === filter).filter((r) => !onlyFav || r.saga.favorite).filter((r) => matchesQuery(`${r.saga.name} ${r.saga.author ?? ''} ${r.vols.map((b) => `${b.title} ${b.author ?? ''}`).join(' ')}`, find))
   const open = (r: Row) => go({ saga: r.saga.id })
   const line = (r: Row) => (r.status === 'lendo' && r.next ? `Lendo o nº ${r.next.seriesOrder ?? r.vols.indexOf(r.next) + 1}` : r.status === 'completa' ? (r.finished ? `terminou em ${r.finished.slice(5, 7)}/${r.finished.slice(0, 4)}` : 'Completa') : r.vols.some((b) => b.status === 'quero') ? `${r.vols.filter((b) => b.status === 'quero').length} na lista Quero ler` : 'Para começar')
   const gItem = (r: Row): GItem => ({
     key: r.saga.id,
+    props: { scope: 'saga', id: r.saga.id },
+    favorite: !!r.saga.favorite,
     title: r.saga.name,
     color: TONE[r.status],
     image: r.saga.cover ?? r.vols[0]?.cover ?? null,
@@ -113,14 +121,15 @@ export function SagasPage() {
   })
 
   return (
-    <>
+    <MyOrderScope order={order}>
       <PageHeader page={page} />
       <div className="mx-auto flex max-w-[1240px] flex-col gap-5 px-4 pb-48 pt-6 tablet:px-8 tablet:pb-36">
         <div className="page-toolbar">
           <ViewTabs label="Visualização das sagas" options={OPTIONS} enabled={views.enabled} value={view} onChange={setPicked} />
           <div className="ml-auto flex flex-wrap items-center gap-2">
+            <FavFilter on={onlyFav} onChange={setOnlyFav} label="Só as sagas favoritas" />
             <SearchBox label="Buscar nas Sagas" value={find} onChange={setFind} />
-            <ViewsMenu pageLabel="Sagas" options={OPTIONS} enabled={views.enabled} onToggle={views.toggle} />
+            <ViewsMenu pageLabel="Sagas" options={OPTIONS} enabled={views.enabled} onToggle={views.toggle} onMove={views.move} />
             <Button size="sm" onClick={() => setCreating(true)}>
               <Plus /> Nova saga
             </Button>
@@ -152,9 +161,9 @@ export function SagasPage() {
         ) : !isOwn(view) ? (
           <ForeignView key={view} id={view} data={NO_DATES} today={today} options={views.optionsOf(view)} setOptions={(p) => views.setOptions(view, p)} items={shown.map(gItem)} />
         ) : view === 'collections' ? (
-          <ul className="sg-grid" aria-label="Sagas">
-            {shown.map((r) => (
-              <li key={r.saga.id} className="sg-card">
+          <OwnGrid className="sg-grid" itemClass="sg-card" label="Sagas" items={shown.map((r) => ({ ...r, id: r.saga.id }))} name={(r) => r.saga.name}>
+            {(r) => (
+              <>
                 <button type="button" className="sg-card-open" onClick={() => open(r)} aria-label={`Abrir ${r.saga.name}`}>
                   <SagaBox row={r} />
                   <span className="flex min-w-0 flex-col gap-0.5">
@@ -183,9 +192,11 @@ export function SagasPage() {
                 </button>
                 <FavStar className="sg-card-fav" on={r.saga.favorite} label={r.saga.name} onChange={(favorite) => update.mutate({ id: r.saga.id, patch: { favorite } })} />
                 <EditPencil title={r.saga.name} onClick={() => setEditing(r.saga)} className="pencil-over" />
-              </li>
-            ))}
-          </ul>
+              </>
+            )}
+          </OwnGrid>
+        ) : view === 'readorder' ? (
+          <ReadOrderView rows={shown} onOpen={(r) => go({ saga: r.saga.id })} />
         ) : view === 'list' ? (
           <section aria-label="Sagas">
             <ColorList label="Sagas">
@@ -237,7 +248,7 @@ export function SagasPage() {
       </div>
       <SagaDialog saga={null} open={creating} onOpenChange={setCreating} onCreated={(id) => go({ saga: id })} />
       <SagaDialog saga={editing} open={!!editing} onOpenChange={(o) => !o && setEditing(null)} />
-    </>
+    </MyOrderScope>
   )
 }
 

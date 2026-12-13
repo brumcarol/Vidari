@@ -4549,3 +4549,137 @@ button.tl2-play { padding: 0; border: 0; border-radius: 50%; background: none; c
 @media (max-width: 47.99rem) { .mood-card { padding: .85rem .95rem; } .mood-card.is-tall { padding-block: 1.15rem; } }
 .moodboard { columns: 15rem; }
 .mood-card .pend-title { font-size: calc(1.15rem * var(--dz, 1)); overflow-wrap: break-word; }
+/* ★ favorito nas visualizações gerais (Pôsteres, Capas, Moodboard, Galeria…): no canto, embaixo do lápis */
+.fav-over { position: absolute !important; top: .4rem; right: .4rem; z-index: 2; background: color-mix(in srgb, var(--v-surface) 85%, transparent) !important; }
+.pencil-over + .fav-over { top: 2.45rem; }
+.fav-star.fav-over { width: 1.6rem; height: 1.6rem; }
+/* ★ no cartão do item do cardápio */
+.pitem-wrap { position: relative; min-width: 0; }
+.pitem-wrap > .pitem { padding-right: 2.6rem; }
+.pitem-fav { position: absolute; top: .5rem; right: .5rem; }
+
+/* Música › Biblioteca (3.12): uma música por linha, como numa biblioteca de música. As colunas somem conforme a largura do quadro. */
+.mlib { container: mlib / inline-size; padding: .4rem .6rem .7rem; }
+.mlib-head, .mlib-row { display: grid; grid-template-columns: 1.4rem 1.8rem 2.75rem minmax(0, 2.2fr) minmax(0, 1.3fr) minmax(0, 1.3fr) minmax(0, 1fr) 3.6rem 4.1rem; gap: .2rem .7rem; align-items: center; }
+.mlib-head { padding: .45rem .4rem; border-bottom: 1px solid var(--v-card-border); font-size: .7rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--v-muted); }
+.mlib-list { list-style: none; margin: 0; padding: 0; }
+.mlib-row { padding: .35rem .4rem; border-radius: 12px; font-size: .86rem; color: var(--v-muted); }
+.mlib-row:hover, .mlib-row:focus-within { background: color-mix(in oklab, var(--v-brand) 7%, transparent); }
+.mlib-row > .drag-handle-auto { justify-self: center; }
+.mlib-head > span:nth-child(2), .mlib-n { text-align: right; }
+.mlib-n { font-variant-numeric: tabular-nums; font-size: .8rem; }
+.mlib-cover { position: relative; display: block; width: 2.75rem; aspect-ratio: 1; border-radius: 8px; overflow: hidden; background: var(--v-surface-2, #eee); }
+.mlib-cover > :first-child { width: 100%; height: 100%; object-fit: cover; }
+.mlib-play { position: absolute; inset: 0; display: grid; place-items: center; border: 0; padding: 0; color: #fff; background: rgb(0 0 0 / .38); opacity: 0; cursor: pointer; transition: opacity .15s; }
+.mlib-play svg { width: 1.1rem; height: 1.1rem; fill: currentColor; }
+.mlib-row:hover .mlib-play, .mlib-play:focus-visible, .mlib-cover.is-on .mlib-play { opacity: 1; }
+@media (hover: none) { .mlib-play { opacity: 1; background: rgb(0 0 0 / .28); } }
+.mlib-title { display: flex; flex-direction: column; min-width: 0; }
+.mlib-title button { padding: 0; border: 0; background: none; color: var(--v-ink); font-weight: 600; font-size: .92rem; text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; cursor: pointer; }
+.mlib-title button:hover { color: var(--v-brand); }
+.mlib-title small { display: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .76rem; }
+.mlib-c-artist, .mlib-c-album, .mlib-c-genre { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mlib-c-dur { text-align: right; font-variant-numeric: tabular-nums; }
+.mlib-link { padding: 0; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; }
+.mlib-link:hover { color: var(--v-brand); text-decoration: underline; }
+.mlib-acts { display: flex; align-items: center; gap: .15rem; }
+.mlib-heart { display: grid; place-items: center; width: 1.9rem; height: 1.9rem; padding: 0; border: 0; border-radius: 999px; background: none; color: var(--v-muted); cursor: pointer; }
+.mlib-heart svg { width: 1rem; height: 1rem; }
+.mlib-heart.is-on { color: var(--v-brand); }
+.mlib-heart:hover { background: color-mix(in oklab, var(--v-brand) 12%, transparent); }
+.mlib-foot { margin: .6rem .4rem 0; font-size: .8rem; color: var(--v-muted); }
+@container mlib (max-width: 52rem) {
+  .mlib-head, .mlib-row { grid-template-columns: 1.4rem 1.8rem 2.75rem minmax(0, 2fr) minmax(0, 1.2fr) minmax(0, 1.2fr) 3.4rem 4.1rem; }
+  .mlib-c-genre { display: none; }
+}
+@container mlib (max-width: 36rem) {
+  .mlib-head, .mlib-row { grid-template-columns: 1.4rem 2.75rem minmax(0, 1fr) 3rem 4.1rem; }
+  .mlib-n, .mlib-c-artist, .mlib-c-album, .mlib-c-genre { display: none; }
+  .mlib-head > span:nth-child(2) { display: none; }
+  .mlib-title small { display: block; }
+}
+
+/* Playlists › Painel (3.12): a capa grande, as informações e os botões. */
+.pl-panel { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 16.5rem), 1fr)); gap: 1rem; align-items: stretch; }
+.pl-panel > li { display: flex; }
+.pl-card { position: relative; display: flex; flex-direction: column; width: 100%; overflow: hidden; border: 1px solid var(--v-card-border); border-radius: 20px; background: var(--v-surface); }
+.pl-card-art { display: block; width: 100%; aspect-ratio: 1; padding: 0; border: 0; background: none; cursor: pointer; }
+.pl-card-art .mosaic { width: 100%; height: 100%; border-radius: 0; }
+.pl-card-body { display: flex; flex: 1; flex-direction: column; gap: .4rem; padding: .85rem .95rem 1rem; }
+.pl-card-title { padding: 0; border: 0; background: none; color: var(--v-ink); font: 600 1.3rem/1.1 var(--font-display); text-align: left; overflow-wrap: anywhere; cursor: pointer; }
+.pl-card-title:hover { color: var(--v-brand); }
+.pl-card-stats { margin: 0; font-size: .8rem; font-weight: 600; color: var(--v-brand); }
+.pl-card-desc { margin: 0; font-size: .84rem; line-height: 1.4; color: var(--v-ink); display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.pl-card-facts { display: grid; gap: .2rem; margin: 0; font-size: .8rem; }
+.pl-card-facts > div { display: flex; gap: .4rem; min-width: 0; }
+.pl-card-facts dt { flex: none; font-weight: 700; color: var(--v-muted); }
+.pl-card-facts dd { margin: 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pl-card-acts { display: flex; flex-wrap: wrap; gap: .4rem; margin-top: auto; padding-top: .35rem; }
+
+/* Séries › Temporadas (3.13): o pôster, a barra de cada temporada e o próximo episódio. */
+.season-board { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 21rem), 1fr)); gap: 1rem; align-items: start; }
+.season-card { position: relative; display: grid; grid-template-columns: 5.6rem minmax(0, 1fr); gap: .9rem; padding: .9rem; border: 1px solid var(--v-card-border); border-radius: 20px; background: var(--v-surface); }
+.season-card-poster { display: block; align-self: start; padding: 0; border: 0; background: none; cursor: pointer; }
+.season-card-poster .poster { width: 100%; border-radius: 10px; }
+.season-card-body { display: flex; flex-direction: column; gap: .45rem; min-width: 0; padding-right: 1.7rem; }
+.season-card-title { padding: 0; border: 0; background: none; color: var(--v-ink); font: 600 1.25rem/1.1 var(--font-display); text-align: left; overflow-wrap: anywhere; cursor: pointer; }
+.season-card-title:hover { color: var(--v-brand); }
+.season-card-sub, .season-card-empty { margin: 0; font-size: .78rem; color: var(--v-muted); }
+.season-bars { list-style: none; margin: 0; padding: 0; display: grid; gap: .3rem; max-height: 11rem; overflow: auto; }
+.season-bars li { display: grid; grid-template-columns: 2rem minmax(0, 1fr) 3rem; align-items: center; gap: .5rem; font-size: .78rem; }
+.season-bars-n { font-weight: 700; color: var(--v-ink); }
+.season-bars-track { height: .45rem; border-radius: 999px; background: color-mix(in oklab, var(--v-brand) 12%, transparent); overflow: hidden; }
+.season-bars-track > span { display: block; height: 100%; border-radius: inherit; background: var(--v-brand); }
+.season-bars li.is-done .season-bars-track > span { background: var(--v-status-concluido); }
+.season-bars-count { text-align: right; font-variant-numeric: tabular-nums; color: var(--v-muted); }
+.season-next { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .4rem; margin: .1rem 0 0; padding-top: .45rem; border-top: 1px dashed var(--v-card-border); font-size: .82rem; color: var(--v-ink); }
+.season-next.is-done { color: var(--v-status-concluido); font-weight: 600; }
+.season-next-check { display: inline-flex; align-items: center; gap: .25rem; padding: .25rem .65rem; border: 1px solid var(--v-brand); border-radius: 999px; background: none; color: var(--v-brand); font: 600 .78rem var(--font-body, inherit); cursor: pointer; }
+.season-next-check svg { width: .9rem; height: .9rem; }
+.season-next-check:hover { background: var(--v-brand); color: var(--v-on-brand, #fff); }
+
+/* Sagas › Ordem de leitura (3.13): os livros de cada saga em fila, com o próximo marcado. */
+.ro-list { display: grid; gap: 1rem; }
+.ro-saga { display: grid; gap: .8rem; padding: 1rem 1.1rem; }
+.ro-head { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .25rem .8rem; align-items: baseline; }
+.ro-title { padding: 0; border: 0; background: none; color: var(--v-ink); font: 600 1.35rem/1.1 var(--font-display); text-align: left; cursor: pointer; }
+.ro-title:hover { color: var(--v-brand); }
+.ro-sub { font-size: .8rem; color: var(--v-muted); text-align: right; }
+.ro-bar { grid-column: 1 / -1; height: .4rem; border-radius: 999px; background: color-mix(in oklab, var(--v-status-concluido) 14%, transparent); overflow: hidden; }
+.ro-bar > span { display: block; height: 100%; border-radius: inherit; background: var(--v-status-concluido); }
+.ro-books { list-style: none; margin: 0; padding: .2rem .1rem .5rem; display: flex; gap: .85rem; overflow-x: auto; scroll-snap-type: x proximity; }
+.ro-book { flex: none; width: 6.4rem; scroll-snap-align: start; }
+.ro-book > button { display: flex; flex-direction: column; gap: .3rem; width: 100%; padding: 0; border: 0; background: none; color: var(--v-ink); font: inherit; text-align: left; cursor: pointer; }
+.ro-cover { position: relative; display: block; width: 100%; aspect-ratio: 2 / 3; border-radius: 8px; overflow: hidden; background: color-mix(in oklab, var(--v-ink) 5%, transparent); box-shadow: 0 6px 14px -10px #0008; }
+.ro-cover .poster { width: 100%; height: 100%; border-radius: 0; aspect-ratio: auto; }
+.ro-n { position: absolute; left: .3rem; top: .3rem; min-width: 1.35rem; padding: .05rem .35rem; border-radius: 999px; background: color-mix(in srgb, var(--v-surface) 92%, transparent); color: var(--v-ink); font-size: .72rem; font-weight: 700; text-align: center; }
+.ro-done { position: absolute; right: .3rem; bottom: .3rem; display: grid; place-items: center; width: 1.4rem; height: 1.4rem; border-radius: 999px; background: var(--v-status-concluido); color: #fff; }
+.ro-done svg { width: .85rem; height: .85rem; }
+.ro-book.is-quero .ro-cover, .ro-book.is-abandonado .ro-cover { opacity: .72; }
+.ro-book.is-next .ro-cover { opacity: 1; outline: 3px solid var(--v-brand); outline-offset: 2px; }
+.ro-book.is-missing .ro-cover { border: 2px dashed var(--v-card-border); background: none; box-shadow: none; }
+.ro-name { font-size: .8rem; font-weight: 600; line-height: 1.2; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.ro-book > button:hover .ro-name { color: var(--v-brand); }
+.ro-state { font-size: .72rem; color: var(--v-muted); }
+.ro-book.is-next .ro-state { color: var(--v-brand); font-weight: 700; }
+@media (max-width: 40rem) { .ro-head { grid-template-columns: 1fr; } .ro-sub { text-align: left; } .ro-book { width: 5.4rem; } }
+
+/* Álbuns › Por ano (3.13) */
+.ay-list { display: grid; gap: 1.4rem; }
+.ay-head { display: flex; align-items: baseline; gap: .6rem; margin: 0 0 .7rem; padding-bottom: .35rem; border-bottom: 1px solid var(--v-card-border); font: 600 1.6rem/1 var(--font-display); color: var(--v-ink); }
+.ay-head small { font: 500 .8rem var(--font-body, inherit); color: var(--v-muted); }
+.ay-grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr)); gap: 1.1rem 1rem; }
+.ay-item { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: .2rem; }
+.ay-item > button { display: flex; flex-direction: column; gap: .2rem; width: 100%; padding: 0; border: 0; background: none; color: var(--v-ink); font: inherit; text-align: left; cursor: pointer; }
+.ay-item .disc-art { width: 100%; margin-bottom: .35rem; }
+.ay-item > button:first-child { grid-column: 1 / -1; grid-row: 1; }
+.ay-item > .ay-fav { grid-column: 2; grid-row: 1; align-self: end; }
+.ay-title { font-weight: 600; font-size: .9rem; line-height: 1.2; overflow-wrap: anywhere; }
+.ay-item > button:hover .ay-title { color: var(--v-brand); }
+.ay-item small { font-size: .74rem; color: var(--v-muted); }
+.ay-fav { width: 1.7rem; height: 1.7rem; }
+@media (max-width: 40rem) { .ay-grid { grid-template-columns: repeat(auto-fill, minmax(7.5rem, 1fr)); } }
+
+/* Olho das visualizações › Ordem das abas (3.14) */
+.views-order ol { list-style: none; margin: 0 0 .5rem; padding: 0; display: grid; gap: .15rem; }
+.views-order-row { display: flex; align-items: center; gap: .5rem; padding: .3rem .4rem; border-radius: 10px; font-size: .88rem; background: color-mix(in oklab, var(--v-brand) 6%, transparent); }

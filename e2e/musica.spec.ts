@@ -116,13 +116,47 @@ test('Música: playlist com as músicas dela, na ordem escolhida', async ({ page
   await order.getByRole('button', { name: 'Subir Terceira (exemplo)', exact: true }).click()
   await order.getByRole('button', { name: 'Tirar Segunda (exemplo) da playlist' }).click()
   await d.getByRole('button', { name: 'Criar playlist' }).click()
-  // o cartão mostra todas as músicas, na ordem
+  // Painel (abre nele): capa, quantas músicas, os artistas que mais aparecem e a ★
+  const card = page.getByRole('article', { name: 'Playlist Para estudar (exemplo)' })
+  await expect(card).toContainText('2 músicas')
+  await expect(card.getByRole('definition')).toHaveText('C, A')
+  await card.getByRole('button', { name: 'Favoritar Para estudar (exemplo)' }).click()
+  await page.getByRole('button', { name: 'Só as playlists favoritas' }).click()
+  await expect(page.getByRole('article', { name: 'Playlist Para estudar (exemplo)' })).toBeVisible()
+  await page.getByRole('button', { name: 'Só as playlists favoritas' }).click()
+  // na visualização Playlists, o cartão mostra todas as músicas, na ordem
+  await page.getByRole('tab', { name: 'Playlists', exact: true }).click()
   await expect(page.getByRole('list', { name: 'Playlists' })).toContainText('2 músicas')
   await expect(page.getByRole('list', { name: 'Músicas de Para estudar (exemplo)' }).getByRole('listitem')).toHaveText([/Terceira/, /Primeira/])
   await page.getByRole('list', { name: 'Playlists' }).getByRole('button', { name: /^Para estudar \(exemplo\)/ }).click()
   await openFullPage(page)
   await expect(page.getByRole('heading', { level: 1, name: 'Para estudar (exemplo)' })).toBeVisible()
   await expect(page.getByRole('list', { name: 'Músicas' }).getByRole('listitem')).toHaveText([/Terceira/, /Primeira/])
+})
+
+test('Música: Biblioteca com capa, artista, álbum e duração; a ♥ e o ⋮⋮ mudam a mesma música das outras visualizações', async ({ page }) => {
+  await page.goto('/ouvir/musica')
+  await newTrack(page, 'Lenta (exemplo)', 'Banda Um')
+  await newTrack(page, 'Rápida (exemplo)', 'Banda Dois')
+  await expect(page.getByRole('tab', { name: 'Biblioteca' })).toHaveAttribute('aria-selected', 'true')
+  const lib = page.getByRole('region', { name: 'Biblioteca de músicas' })
+  await expect(lib).toContainText('2 músicas')
+  const rows = lib.getByRole('list', { name: 'Músicas' }).getByRole('listitem')
+  await expect(rows).toHaveCount(2)
+  await expect(rows.first()).toContainText('Banda')
+  await lib.getByRole('button', { name: 'Favoritar Rápida (exemplo)' }).click()
+  await page.getByRole('button', { name: 'Só as favoritas' }).click()
+  await expect(rows).toHaveCount(1)
+  await expect(rows.first()).toContainText('Rápida (exemplo)')
+  await page.getByRole('button', { name: 'Só as favoritas' }).click()
+  // a ordem arrastada vale também na Lista
+  const first = (await rows.first().textContent()) ?? ''
+  const other = first.includes('Lenta') ? 'Rápida (exemplo)' : 'Lenta (exemplo)'
+  await lib.getByRole('button', { name: `Mudar a ordem: ${other}` }).focus()
+  await page.keyboard.press('ArrowUp')
+  await expect(rows.first()).toContainText(other)
+  await page.getByRole('tab', { name: 'Lista', exact: true }).click()
+  await expect(page.getByRole('list', { name: 'Músicas' }).getByRole('listitem').first()).toContainText(other)
 })
 
 test('Música: ambientes, volume de cada som, timer, salvar ambiente e frequências', async ({ page }) => {

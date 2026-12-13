@@ -97,7 +97,7 @@ export function GoalsPage() {
         <div className="page-toolbar">
           <ViewTabs label="Visualização das metas" options={OPTIONS} enabled={views.enabled} value={view} onChange={setPicked} />
           <div className="ml-auto flex flex-wrap items-center gap-2">
-            <ViewsMenu pageLabel="Metas e projetos" options={OPTIONS} enabled={views.enabled} onToggle={views.toggle} />
+            <ViewsMenu pageLabel="Metas e projetos" options={OPTIONS} enabled={views.enabled} onToggle={views.toggle} onMove={views.move} />
             <Button size="sm" onClick={() => setNewGoal(true)}>
               <Plus /> Nova meta
             </Button>

@@ -11,7 +11,7 @@ import { citiesOf, isFoodPlace, kindsOf, mapLink, placeCatOf, placeState } from 
 import type { PlaceVisit } from '@/domain/entities'
 import { PlaceMenuSection, PlaceMoneySection, PlaceScoreBox, PlaceVisitsSection } from '../explore/PlaceSections'
 import { usePlaceCats } from '../explore/usePlaceCats'
-import { PlaceKindTag } from '../explore/ExplorePage'
+import { PlaceFav, PlaceKindTag } from '../explore/ExplorePage'
 import { findReview } from '@/domain/watch'
 import { todayISO } from '@/lib/format'
 import { roomLabel } from '@/domain/house'
@@ -371,6 +371,7 @@ export function PlacePage({ id, tab: initialTab }: { id: string; tab?: string })
         ]}
         actions={
           <>
+            <PlaceFav p={p} />
             {s.status !== 'visitado' ? (
               <>
                 <Button size="sm" onClick={visited}>

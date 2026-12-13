@@ -433,7 +433,7 @@ export function ReviewsHub({ scope, emptyPending, withSummary = false }: { scope
         <div className="page-toolbar">
           <ViewTabs label="Jeito de ver as escritas" options={OPTIONS} enabled={views.enabled} value={view} onChange={setPicked} />
           <div className="ml-auto">
-            <ViewsMenu pageLabel="Avaliações" options={OPTIONS} enabled={views.enabled} onToggle={views.toggle} />
+            <ViewsMenu pageLabel="Avaliações" options={OPTIONS} enabled={views.enabled} onToggle={views.toggle} onMove={views.move} />
           </div>
         </div>
       )}
@@ -441,7 +441,7 @@ export function ReviewsHub({ scope, emptyPending, withSummary = false }: { scope
         <div className="page-toolbar">
           <ViewTabs label="Jeito de ver o que falta escrever" options={OPTIONS} enabled={pViews.enabled} value={pView} onChange={setPPicked} />
           <div className="ml-auto">
-            <ViewsMenu pageLabel="Para escrever" options={OPTIONS} enabled={pViews.enabled} onToggle={pViews.toggle} />
+            <ViewsMenu pageLabel="Para escrever" options={OPTIONS} enabled={pViews.enabled} onToggle={pViews.toggle} onMove={pViews.move} />
           </div>
         </div>
       )}

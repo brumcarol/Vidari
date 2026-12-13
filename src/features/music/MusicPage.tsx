@@ -26,6 +26,8 @@ import { matchesItem } from '@/lib/search'
 import { FavFilter } from '../common/FavFilter'
 import { SearchBox } from '../common/SearchBox'
 import { PeekPencil } from '../calendar/ItemPencil'
+import { FavStar } from '../common/FavStar'
+import { AlbumsByYear, PlaylistPanel, TrackLibrary } from './LibraryViews'
 
 export const MUSIC_TABS = [
   { key: 'musicas', label: 'Músicas' },
@@ -164,12 +166,12 @@ function TracksTab({ openId, onClear }: { openId?: string; onClear: () => void }
   const [creating, setCreating] = useState(false)
   const linked = openId ? (tracks.find((t) => t.id === openId) ?? null) : null
   const current = linked
-  const iv = useItemViews('musica-musicas', 'Lista', 'as músicas com capa e botão de tocar', undefined, undefined, true)
+  const iv = useItemViews('musica-musicas', 'Lista', 'as músicas com capa e botão de tocar', ['library', 'board', 'sheet', 'covercards'], [{ id: 'library' }], true)
   const albumsAll = useAlbums()
   const insertTrack = useInsert('music_tracks')
   const trackItem = (t: MusicTrack): GItem => {
     const al = albumsAll.find((a) => a.id === t.albumId)
-    return { key: t.id, title: t.title, color: 'var(--v-brand)', image: al?.cover ?? null, status: t.rating ? { label: '★'.repeat(Math.round(t.rating)) } : null, facts: [...(t.artist ? [{ label: 'Artista', value: t.artist }] : []), ...(al ? [{ label: 'Álbum', value: al.title }] : []), ...(t.moods.length ? [{ label: 'Clima', value: t.moods.join(', ') }] : [])], note: t.notes ?? null, group: t.artist ? { key: t.artist, label: t.artist, color: 'var(--v-brand)' } : null, onOpen: () => open('musica', t.id) }
+    return { key: t.id, props: { scope: 'musica', id: t.id }, favorite: !!t.favorite, title: t.title, color: 'var(--v-brand)', image: al?.cover ?? null, status: t.rating ? { label: '★'.repeat(Math.round(t.rating)) } : null, facts: [...(t.artist ? [{ label: 'Artista', value: t.artist }] : []), ...(al ? [{ label: 'Álbum', value: al.title }] : []), ...(t.moods.length ? [{ label: 'Clima', value: t.moods.join(', ') }] : [])], note: t.notes ?? null, group: t.artist ? { key: t.artist, label: t.artist, color: 'var(--v-brand)' } : null, onOpen: () => open('musica', t.id) }
   }
   return (
     <div className="grid gap-5">
@@ -201,7 +203,7 @@ function TracksTab({ openId, onClear }: { openId?: string; onClear: () => void }
           iv.foreign(shown.map(trackItem), { title: 'Nova música', create: (v) => insertTrack.mutate({ title: v.title, genreIds: [], moods: [], favorite: false, position: 0 }) })
         ) : (
           <MyOrderScope order={iv.order}>
-            <TrackList tracks={iv.order.apply(shown, (t) => t.id)} onOpen={(t) => open('musica', t.id)} />
+            {iv.view === 'library' ? <TrackLibrary tracks={iv.order.apply(shown, (t) => t.id)} albums={albumsAll} /> : <TrackList tracks={iv.order.apply(shown, (t) => t.id)} onOpen={(t) => open('musica', t.id)} />}
           </MyOrderScope>
         )}
       </div>
@@ -222,7 +224,7 @@ function AlbumsTab({ openId, onClear }: { openId?: string; onClear: () => void }
   const [creating, setCreating] = useState(false)
   const linked = openId ? (albums.find((a) => a.id === openId) ?? null) : null
   const current = linked
-  const iv = useItemViews('musica-albuns', 'Discos', 'a capa com o vinil e todas as músicas')
+  const iv = useItemViews('musica-albuns', 'Discos', 'a capa com o vinil e todas as músicas', ['board', 'byyear', 'sheet', 'covercards'], [{ id: 'byyear', hint: 'os álbuns de cada ano, só as capas', after: true }])
   return (
     <div className="flex flex-col gap-3">
       <div className="page-toolbar">
@@ -250,13 +252,17 @@ function AlbumsTab({ openId, onClear }: { openId?: string; onClear: () => void }
         </div>
       ) : !iv.own ? (
         iv.foreign(
-          shown.map((a): GItem => ({ key: a.id, title: a.title, color: 'var(--v-brand)', image: a.cover ?? null, status: a.rating ? { label: '★'.repeat(Math.round(a.rating)) } : null, facts: [...(a.artist ? [{ label: 'Artista', value: a.artist }] : []), ...(a.year ? [{ label: 'Ano', value: String(a.year) }] : [])], note: a.notes ?? null, group: a.artist ? { key: a.artist, label: a.artist, color: 'var(--v-brand)' } : null, onOpen: () => open('album', a.id) })),
+          shown.map((a): GItem => ({ key: a.id, props: { scope: 'album', id: a.id }, favorite: !!a.favorite, title: a.title, color: 'var(--v-brand)', image: a.cover ?? null, status: a.rating ? { label: '★'.repeat(Math.round(a.rating)) } : null, facts: [...(a.artist ? [{ label: 'Artista', value: a.artist }] : []), ...(a.year ? [{ label: 'Ano', value: String(a.year) }] : [])], note: a.notes ?? null, group: a.artist ? { key: a.artist, label: a.artist, color: 'var(--v-brand)' } : null, onOpen: () => open('album', a.id) })),
         )
       ) : (
         <MyOrderScope order={iv.order}>
-          <OwnGrid className="disc-grid" label="Álbuns" items={iv.order.apply(shown, (a) => a.id)} name={(a) => a.title}>
-            {(a) => <DiscCard album={a} tracks={tracks} />}
-          </OwnGrid>
+          {iv.view === 'byyear' ? (
+            <AlbumsByYear albums={iv.order.apply(shown, (a) => a.id)} tracks={tracks} />
+          ) : (
+            <OwnGrid className="disc-grid" label="Álbuns" items={iv.order.apply(shown, (a) => a.id)} name={(a) => a.title}>
+              {(a) => <DiscCard album={a} tracks={tracks} />}
+            </OwnGrid>
+          )}
         </MyOrderScope>
       )}
       <AlbumDialog album={current} open={!!current} onOpenChange={(o) => !o && openId && onClear()} />
@@ -277,8 +283,9 @@ function PlaylistsTab({ openId, onClear }: { openId?: string; onClear: () => voi
   const current = linked
   const albums = useAlbums()
   const [find, setFind] = useState('')
-  const shown = lists.filter((l) => matchesItem(l, find) || playlistTracks(tracks, l).some((t) => matchesItem(t, find)))
-  const iv = useItemViews('musica-playlists', 'Playlists', 'a capa, todas as músicas e o botão de tocar')
+  const [onlyFav, setOnlyFav] = useState(false)
+  const shown = lists.filter((l) => (!onlyFav || l.favorite) && (matchesItem(l, find) || playlistTracks(tracks, l).some((t) => matchesItem(t, find))))
+  const iv = useItemViews('musica-playlists', 'Playlists', 'a capa, todas as músicas e o botão de tocar', ['panel', 'board', 'sheet', 'covercards'], [{ id: 'panel' }])
   return (
     <div className="grid gap-5">
       <div className="flex min-w-0 flex-col gap-3">
@@ -292,6 +299,11 @@ function PlaylistsTab({ openId, onClear }: { openId?: string; onClear: () => voi
             </Button>
           </div>
         </div>
+        {lists.length > 0 && (
+          <div className="filter-bar">
+            <FavFilter on={onlyFav} onChange={setOnlyFav} label="Só as playlists favoritas" />
+          </div>
+        )}
         {q.isLoading ? (
           <p className="m-0 text-sm text-muted">Carregando…</p>
         ) : lists.length === 0 ? (
@@ -303,13 +315,21 @@ function PlaylistsTab({ openId, onClear }: { openId?: string; onClear: () => voi
               </Button>
             </EmptyState>
           </div>
+        ) : shown.length === 0 ? (
+          <div className="card">
+            <EmptyState title="Nada aqui com este filtro" />
+          </div>
         ) : !iv.own ? (
-          iv.foreign(shown.map((l): GItem => ({ key: l.id, title: l.name, color: 'var(--v-brand)', image: l.cover ?? null, facts: [{ label: 'Músicas', value: String(l.trackIds.length) }, ...(l.moods.length ? [{ label: 'Clima', value: l.moods.join(', ') }] : [])], note: l.description ?? null, onOpen: () => open('playlist', l.id) })))
+          iv.foreign(shown.map((l): GItem => ({ key: l.id, props: { scope: 'playlist', id: l.id }, favorite: !!l.favorite, title: l.name, color: 'var(--v-brand)', image: l.cover ?? null, facts: [{ label: 'Músicas', value: String(l.trackIds.length) }, ...(l.moods.length ? [{ label: 'Clima', value: l.moods.join(', ') }] : [])], note: l.description ?? null, onOpen: () => open('playlist', l.id) })))
         ) : (
           <MyOrderScope order={iv.order}>
-            <OwnGrid className="disc-grid is-lists" label="Playlists" items={iv.order.apply(shown, (l) => l.id)} name={(l) => l.name}>
-              {(l) => <PlaylistBox list={l} tracks={tracks} albums={albums} />}
-            </OwnGrid>
+            {iv.view === 'panel' ? (
+              <PlaylistPanel lists={iv.order.apply(shown, (l) => l.id)} tracks={tracks} albums={albums} />
+            ) : (
+              <OwnGrid className="disc-grid is-lists" label="Playlists" items={iv.order.apply(shown, (l) => l.id)} name={(l) => l.name}>
+                {(l) => <PlaylistBox list={l} tracks={tracks} albums={albums} />}
+              </OwnGrid>
+            )}
           </MyOrderScope>
         )}
       </div>
@@ -322,6 +342,7 @@ function PlaylistsTab({ openId, onClear }: { openId?: string; onClear: () => voi
 /** Cartão da visualização Discos (prévia de 09/12): a capa com o vinil, o nome e a lista de músicas com a duração. Com mais de 6, mostra 5 e “+ N músicas”. */
 function DiscCard({ album: a, tracks }: { album: MusicAlbum; tracks: MusicTrack[] }) {
   const open = useOpenItem()
+  const updateAlbum = useUpdate('music_albums')
   const navigate = useNavigate()
   const mine = albumTracks(tracks, a.id)
   const shown = mine.length <= 6 ? mine : mine.slice(0, 5)
@@ -334,7 +355,6 @@ function DiscCard({ album: a, tracks }: { album: MusicAlbum; tracks: MusicTrack[
         </button>
         <div className="disc-card-text">
           <button type="button" className="disc-card-title" onClick={() => open('album', a.id)}>
-            {a.favorite && <span aria-label="favorito">★ </span>}
             {a.title}
           </button>
           <small>{[a.artist, a.year, mine.length ? `${mine.length} ${mine.length === 1 ? 'música' : 'músicas'}` : null, total].filter(Boolean).join(' · ')}</small>
@@ -367,6 +387,7 @@ function DiscCard({ album: a, tracks }: { album: MusicAlbum; tracks: MusicTrack[
         <p className="disc-empty">Sem músicas ainda. Abra o álbum e cole a lista.</p>
       )}
       <PeekPencil tipo="album" id={a.id} title={a.title} className="pencil-over" />
+      <FavStar className="fav-over" on={a.favorite} label={a.title} onChange={(v) => updateAlbum.mutate({ id: a.id, patch: { favorite: v } })} />
     </article>
   )
 }
@@ -374,6 +395,7 @@ function DiscCard({ album: a, tracks }: { album: MusicAlbum; tracks: MusicTrack[
 /** Cartão da playlist: o mosaico das capas, o total, Tocar e todas as músicas, com o artista e a duração. */
 function PlaylistBox({ list: l, tracks, albums }: { list: MusicLink; tracks: MusicTrack[]; albums: MusicAlbum[] }) {
   const open = useOpenItem()
+  const updateList = useUpdate('music_links')
   const { playing, play } = useMusic()
   const mine = playlistTracks(tracks, l)
   const ref: PlayRef = `link:${l.id}`
@@ -387,7 +409,6 @@ function PlaylistBox({ list: l, tracks, albums }: { list: MusicLink; tracks: Mus
         </button>
         <div className="disc-card-text">
           <button type="button" className="disc-card-title" onClick={() => open('playlist', l.id)}>
-            {l.favorite && <span aria-label="favorita">★ </span>}
             {l.name}
           </button>
           <small>{[mine.length ? `${mine.length} ${mine.length === 1 ? 'música' : 'músicas'}` : 'vazia', fmtTotal(mine.map((t) => t.durationSec)), ...l.moods.slice(0, 2)].filter(Boolean).join(' · ')}</small>
@@ -414,6 +435,7 @@ function PlaylistBox({ list: l, tracks, albums }: { list: MusicLink; tracks: Mus
         </ol>
       )}
       <PeekPencil tipo="playlist" id={l.id} title={l.name} className="pencil-over" />
+      <FavStar className="fav-over" on={l.favorite} label={l.name} onChange={(v) => updateList.mutate({ id: l.id, patch: { favorite: v } })} />
     </article>
   )
 }
