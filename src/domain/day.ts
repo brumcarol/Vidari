@@ -35,10 +35,12 @@ export function useEventsForDay(iso: string = todayISO()) {
 export const routineAppliesOn = (b: RoutineBlock, iso: string) => routineDueOn(b, iso)
 
 /**
- * A atividade é de uma página própria (Casa: veio do Catálogo de cômodos) e por isso fica no bloco dela, não na Rotina geral
- * da página principal (para não aparecer duas vezes). A Beleza ainda não tem rotina própria: quando tiver, entra aqui.
+ * A atividade é de Casa ou de Beleza e por isso fica só no bloco dela na página principal, não na Rotina geral (pedido de 13/12):
+ * Casa = veio do Catálogo de cômodos (Rotina da casa); Beleza = atividade com o pilar Beleza, a não ser que tenha mini rotina
+ * (ex.: a Rotina matinal), que continua na Rotina.
  */
-export const isOwnModuleRoutine = (b: Pick<RoutineBlock, 'houseTaskId'>) => !!b.houseTaskId
+export const isBeautyRoutine = (b: Pick<RoutineBlock, 'houseTaskId' | 'pillar' | 'steps'>) => !b.houseTaskId && b.pillar === 'beleza' && !b.steps?.some((st) => !!st.miniId)
+export const isOwnModuleRoutine = (b: Pick<RoutineBlock, 'houseTaskId' | 'pillar' | 'steps'>) => !!b.houseTaskId || isBeautyRoutine(b)
 
 /** Atividades da rotina de uma data, com o registro de conclusão daquele dia. */
 export function useRoutineForDay(iso: string = todayISO()) {

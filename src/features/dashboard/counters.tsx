@@ -8,6 +8,7 @@ import { isOwnModuleRoutine, useEventsForDay, useRoutineForDay, useSpiritualForD
 import type { TaskArea } from '@/domain/entities'
 import { addDaysISO, todayISO, toISODateInTZ } from '@/lib/format'
 import { useHouseToday } from '@/features/house/HouseToday'
+import { useBeautyToday } from './widgets/BeautyToday'
 import type { StatItem } from '@/features/common/StatStrip'
 import { blockLabel, genericPages, pageSummary, useSummaryData } from './pageBlocks'
 
@@ -33,13 +34,14 @@ export function useDashCounters() {
   const data = useSummaryData()
   const { tasks } = data
   const routineAll = useRoutineForDay(today)
-  // a Rotina geral não conta a Rotina da casa (ela conta no número da Casa)
+  // a Rotina geral não conta a Rotina da casa nem a de beleza (elas contam nos números da Casa e da Beleza)
   const routine = { items: routineAll.items.filter((i) => !isOwnModuleRoutine(i.block)) }
   const routineBlocks = useCollection('routine_blocks').data ?? []
   const { events } = useEventsForDay(today)
   const { items: habits } = useHabitsForDay(today)
   const { items: spiritual } = useSpiritualForDay(today)
   const house = useHouseToday()
+  const beauty = useBeautyToday()
   const habitLogs = useCollection('habit_logs').data ?? []
   const routineLogs = useCollection('routine_logs').data ?? []
 
@@ -97,7 +99,7 @@ export function useDashCounters() {
     make('minicalendario', 'calendario', 'Agenda', events.length, events.length === 1 ? 'compromisso' : 'compromissos', null),
     taskCounter('pendencias', 'pendencias', 'Pendências'),
     taskCounter('casa', 'casa', 'Casa', housePending, house.late.length),
-    taskCounter('beleza', 'beleza', 'Beleza'),
+    taskCounter('beleza', 'beleza', 'Beleza', beauty.items.filter((i) => !i.log?.done).length),
     make('habitos', 'habitos', 'Hábitos', habits.length - hDone, 'a fazer', doneTxt(hDone), {
       done: hDone,
       total: habits.length,

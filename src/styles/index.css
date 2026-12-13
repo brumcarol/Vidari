@@ -4051,7 +4051,7 @@ span.panel-row-main { cursor: default; }
 .sg-bar i { display: block; height: 100%; border-radius: 9px; background: #e7bf62; }
 .sg-prog { font-size: .875rem; display: flex; flex-wrap: wrap; align-items: center; gap: .25rem; }
 .sg-prog .stars { color: #f7c650; }
-.sg-syn { margin: .35rem 0 0; max-width: 62ch; font-size: .92rem; line-height: 1.55; opacity: .92; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.sg-syn { margin: .35rem 0 0; max-width: 62ch; font-size: .92rem; line-height: 1.55; opacity: .92; }
 .bk-btn.is-main { background: #fff; color: #3b2550; border-color: #fff; }
 .bk-btn.is-main:hover { background: #f3ecfb; }
 a.bk-btn { text-decoration: none; }
@@ -4347,3 +4347,28 @@ button.tl2-play { padding: 0; border: 0; border-radius: 50%; background: none; c
 @media (hover: hover) { .month-item:not(:hover):not(:focus-within) > .cal-drag { display: none; } }
 /* nomes nas colunas estreitas da Semanal: quebram entre sílabas, não em qualquer letra */
 .week-grid .week-item-title { overflow-wrap: break-word; hyphens: auto; }
+/* sinopses longas: poucas linhas e “Ler tudo” / “Recolher” (13/12) */
+.expand-text { display: flex; flex-direction: column; align-items: flex-start; gap: .2rem; }
+.expand-text-p { white-space: pre-line; }
+.expand-text-p.is-clamped { display: -webkit-box; -webkit-line-clamp: var(--lines, 3); -webkit-box-orient: vertical; overflow: hidden; }
+.expand-text-btn { padding: 0; border: 0; background: transparent; font: 650 .8rem var(--font-body); color: inherit; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; opacity: .85; }
+.expand-text-btn:hover { opacity: 1; }
+/* lápis (editar) e ⋮⋮ (mover) no mesmo canto: o ⋮⋮ fica ao lado do lápis, cada um com a sua área de toque (13/12) */
+[data-reorder-id]:has(> .has-star > .pencil-over) > .drag-handle-over { left: 2.35rem; }
+@media (pointer: coarse) { .drag-handle-over { width: 1.9rem; height: 1.9rem; } [data-reorder-id]:has(> .has-star > .pencil-over) > .drag-handle-over { left: 2.6rem; } }
+/* paleta da cor da lombada (Estante e página do livro; 13/12) */
+.spine-pal { display: flex; flex-wrap: wrap; align-items: center; gap: .3rem; max-width: 19rem; }
+.spine-pal-sw { width: 1.5rem; height: 1.5rem; padding: 0; border-radius: 6px; border: 1px solid color-mix(in srgb, var(--v-ink) 18%, transparent); cursor: pointer; }
+.spine-pal-sw.is-on, .spine-pal-auto.is-on { box-shadow: 0 0 0 2px var(--v-surface), 0 0 0 3.5px var(--v-brand); }
+.spine-pal-auto { height: 1.5rem; padding: 0 .5rem; border-radius: 6px; border: 1px solid var(--v-line); background: var(--v-surface); font: 600 .72rem var(--font-body); color: var(--v-ink); cursor: pointer; }
+.spine-pal-free { position: relative; width: 1.5rem; height: 1.5rem; border-radius: 6px; overflow: hidden; background: conic-gradient(#e44, #ec4, #4c6, #4ae, #a4e, #e44); cursor: pointer; }
+.spine-pal-free input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+.spine-pal-trigger { display: grid; place-items: center; width: 2rem; height: 2rem; padding: 0; border: 1px solid var(--v-line); border-radius: 8px; background: var(--v-surface); cursor: pointer; }
+.spine-pal-trigger i { width: .7rem; height: 1.3rem; border-radius: 2px; }
+/* enfeites da estante: arrastar e mudar o tamanho (13/12) */
+.shelf-orn-wrap { position: relative; flex: none; display: flex; align-items: flex-end; }
+.shelf-orn-wrap > .shelf-orn { cursor: grab; touch-action: none; }
+.shelf-orn-size { position: absolute; right: 2px; bottom: 2px; z-index: 2; width: 14px; height: 14px; border-radius: 4px; background: #f2d27a; box-shadow: 0 1px 4px #0008; cursor: nwse-resize; touch-action: none; opacity: 0; transition: opacity .15s; }
+.shelf-orn-size::after { content: ''; position: absolute; inset: 3px; border-right: 2px solid #5a3b10; border-bottom: 2px solid #5a3b10; border-radius: 0 0 2px 0; }
+.shelf-orn-wrap:hover > .shelf-orn-size, .shelf-orn-wrap:focus-within > .shelf-orn-size { opacity: 1; }
+@media (hover: none) { .shelf-orn-size { opacity: .9; width: 18px; height: 18px; } }

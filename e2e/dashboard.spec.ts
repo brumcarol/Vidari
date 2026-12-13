@@ -13,7 +13,7 @@ const indicator = (page: Page, label: string) => page.getByRole('link', { name: 
 const weekdayBR = () => ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].indexOf(new Intl.DateTimeFormat('en-US', { weekday: 'short', timeZone: 'America/Sao_Paulo' }).format(new Date()))
 const habitsToday = () => 3 + ([1, 3, 5].includes(weekdayBR()) ? 1 : 0)
 /** Rotina de hoje: as 3 diárias + a "Feira (exemplo)", que é aos sábados. */
-// 4 diárias (com a Rotina matinal, que tem mini rotina) + a de sábado. A Rotina da casa fica só no bloco Casa (13/12).
+// 4 diárias (a Rotina matinal tem mini rotina, então fica na Rotina mesmo sendo de Beleza) + a de sábado. A Rotina da casa fica só no bloco Casa (13/12).
 const routineToday = () => 4 + (weekdayBR() === 6 ? 1 : 0)
 /** Casa (só o de hoje): regar as plantas + a roupa de cama se hoje for terça + 2 da Rotina da casa de hoje. Nada atrasado de outros dias. */
 const casaToday = () => 3 + (weekdayBR() === 2 ? 1 : 0)

@@ -1,3 +1,4 @@
+import { SpinePalette } from './SpinePalette'
 import { Capsule } from '../common/Capsule'
 import { useState } from 'react'
 import { ArrowLeft, Pencil, Plus } from 'lucide-react'
@@ -407,10 +408,10 @@ function ShelfTab({ book, patch }: { book: Book; patch: (p: Partial<Book>) => vo
             ))}
           </div>
           <div className="flex flex-wrap items-center gap-3">
-            <label className="inline-flex items-center gap-2 text-sm">
+            <div className="flex flex-col gap-1 text-sm">
               Cor da lombada
-              <input type="color" className="color-input" value={look.color} onChange={(e) => setSpine({ color: e.target.value })} />
-            </label>
+              <SpinePalette book={book} onChange={(spine) => patch({ spine })} />
+            </div>
             <label className="inline-flex items-center gap-2 text-sm">
               Cor das letras
               <input type="color" className="color-input" value={book.spine.ink ?? look.ink} onChange={(e) => setSpine({ ink: e.target.value })} />

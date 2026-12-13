@@ -132,7 +132,7 @@ export const SPINE_FONTS = [
 ] as const
 
 /** Cores de lombada de verdade (fundo, letras). */
-const SPINE_COLORS: [string, string][] = [
+export const SPINE_COLORS: [string, string][] = [
   ['#6e1b3f', '#f3e3c3'], ['#efe6d2', '#2b2233'], ['#1f4a63', '#f1e2bd'], ['#2f5b36', '#f3e7c9'], ['#e5d4b8', '#3a2a1d'], ['#7d4b2a', '#f6e8cf'],
   ['#2e2747', '#e9d9ff'], ['#9b2234', '#fff0e6'], ['#151519', '#e8d6a8'], ['#d6a530', '#2a1c06'], ['#4a1a31', '#f7d9e5'], ['#cfc0e0', '#2c2240'],
   ['#1f3a2a', '#d9c27e'], ['#5c2f73', '#fbe9ff'], ['#c46b83', '#fff6f8'], ['#14324f', '#e6c97a'], ['#f4efe6', '#5a1f2e'], ['#33415f', '#f2ead8'],
@@ -277,6 +277,28 @@ export function packShelves(units: ShelfUnit[], ornaments: ShelfItem[], width: n
     if (r > 400) break
   }
   return rows
+}
+
+/**
+ * Onde a prateleira tem espaço sobrando, o enfeite fica no ponto escolhido (a fração da largura),
+ * sem empurrar os livros para fora. Devolve a margem à esquerda (px) de cada enfeite.
+ */
+export function ornamentGaps(row: ShelfUnit[], width: number, scale: number, maxH: number) {
+  const ws = row.map((u) => unitSize(u, scale, maxH).w + 1)
+  let free = width - ws.reduce((n, w) => n + w, 0)
+  const gaps = new Map<string, number>()
+  let left = 0
+  row.forEach((u, i) => {
+    const w = ws[i]!
+    if (u.type === 'ornament' && free > 0) {
+      const gap = Math.max(0, Math.min(free, Math.max(0, Math.min(1, u.item.position)) * (width - w) - left))
+      if (gap > 0) gaps.set(u.item.id, gap)
+      free -= gap
+      left += gap
+    }
+    left += w
+  })
+  return gaps
 }
 
 /** Em que prateleira o livro está (1 = a de cima), ou null. */

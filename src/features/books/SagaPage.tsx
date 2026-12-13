@@ -1,3 +1,4 @@
+import { ExpandText } from '@/features/common/ExpandText'
 import { useRef, useState } from 'react'
 import { ArrowDown, ArrowLeft, ArrowUp, GripVertical, Pencil, Plus, X } from 'lucide-react'
 import { Button, Dialog, EmptyState, TextArea, TextField } from '@/design-system/components'
@@ -99,7 +100,7 @@ export function SagaPage({ sagaId, picked, onPick, onBack, onOpenBook, backLabel
                 </>
               ) : null}
             </p>
-            {saga.synopsis && <p className="sg-syn">{saga.synopsis}</p>}
+            {saga.synopsis && <ExpandText text={saga.synopsis} className="sg-syn" lines={3} />}
             <div className="bk-btns">
               {next && (
                 <button type="button" className="bk-btn is-main" onClick={() => onOpenBook(next.id)}>
@@ -311,7 +312,7 @@ function BookSide({ book, n, total, onOpen, onWrite }: { book: Book; n: number; 
         ))}
       </dl>
       <h3 className="saga-side-h">Sinopse</h3>
-      {book.synopsis ? <p className="saga-side-syn">{book.synopsis}</p> : <p className="item-empty">Sem sinopse.</p>}
+      {book.synopsis ? <ExpandText text={book.synopsis} className="saga-side-syn" lines={6} /> : <p className="item-empty">Sem sinopse.</p>}
       <h3 className="saga-side-h">Links</h3>
       <div className={cn('bk-links')}>
         {(book.links ?? []).map((l, i) => (

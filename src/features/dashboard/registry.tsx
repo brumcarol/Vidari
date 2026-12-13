@@ -8,6 +8,7 @@ import { PillarsWidget } from './widgets/PillarsWidget'
 import { RoutineWidget } from './widgets/RoutineWidget'
 import { TaskListWidget } from './widgets/TaskListWidget'
 import { HouseToday, useHouseToday } from '@/features/house/HouseToday'
+import { BeautyToday, useBeautyToday } from './widgets/BeautyToday'
 import { blockLabel, genericPages, ownBlockOf, PageBlock } from './pageBlocks'
 import { pageByKey } from '@/config/navigation'
 import { EXTRA_BLOCKS } from './extra'
@@ -17,6 +18,12 @@ function CasaWidget() {
   const house = useHouseToday()
   const todayOnly = { ...house, late: [], count: house.items.length }
   return <TaskListWidget title="Casa" icon="house" areas={['casa']} to="/casa" empty="Nada da casa para hoje" ornament="sprig" onlyToday top={<HouseToday data={todayOnly} />} topCount={todayOnly.count} />
+}
+
+/** Beleza: só o de hoje — as atividades da rotina com o pilar Beleza e as tarefas da área Beleza com prazo hoje. */
+function BelezaWidget() {
+  const beauty = useBeautyToday()
+  return <TaskListWidget title="Beleza" icon="sparkles" areas={['beleza']} to="/pilares/beleza" empty="Nenhum cuidado para hoje" ornament="blossom" onlyToday top={<BeautyToday data={beauty} />} topCount={beauty.count} />
 }
 
 /**
@@ -38,7 +45,7 @@ export const WIDGETS: WidgetDef[] = [
   { id: 'habitos', label: 'Hábitos', width: 'half', component: HabitsWidget },
   { id: 'pendencias', label: 'Pendências', width: 'half', component: () => <TaskListWidget title="Pendências" icon="list-todo" areas={['pendencias']} to="/pendencias" empty="Nenhuma pendência aberta" ornament="lattice" withFilters /> },
   { id: 'casa', label: 'Casa', width: 'third', component: CasaWidget },
-  { id: 'beleza', label: 'Beleza', width: 'third', component: () => <TaskListWidget title="Beleza" icon="sparkles" areas={['beleza']} to="/pilares/beleza" empty="Nenhum cuidado para hoje" ornament="blossom" onlyToday /> },
+  { id: 'beleza', label: 'Beleza', width: 'third', component: BelezaWidget },
   { id: 'metas', label: 'Metas e projetos', width: 'third', component: GoalsWidget },
   { id: 'minicalendario', label: 'Mini calendário', width: 'third', component: MiniCalendarWidget },
   { id: 'musica', label: 'Música', width: 'third', component: MusicWidget },

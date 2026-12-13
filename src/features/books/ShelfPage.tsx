@@ -7,12 +7,13 @@ import { useCollection, useInsert, useRemove, useUpdate } from '@/data/hooks'
 import { deletePhoto } from '@/data/media'
 import { Button, Dialog, SelectField, PillGroup } from '@/design-system/components'
 import { SHELF_ORNAMENTS, SHELF_POSES, type Book, type ShelfItem, type ShelfOrnamentKind, type ShelfPose } from '@/domain/entities'
-import { ORNAMENT_LABELS, packShelves, SHELF_CONFIG, SHELF_FILTER_LABELS, SHELF_FILTERS, SHELF_POSE_LABELS, shelfBooks, shelfUnits, unitSize, WOODS, type ShelfFilter, type Wood } from '@/domain/books'
+import { ORNAMENT_LABELS, ornamentGaps, packShelves, SHELF_CONFIG, SHELF_FILTER_LABELS, SHELF_FILTERS, SHELF_POSE_LABELS, shelfBooks, shelfUnits, unitSize, WOODS, type ShelfFilter, type Wood } from '@/domain/books'
 import { cn } from '@/lib/cn'
 import { PageHeader } from '../common/PageHeader'
 import { PhotoField } from '../explore/PhotoField'
 import { Poster } from '../watch/parts'
 import { OrnamentArt, ShelfBook, ShelfStack, useSpineFonts } from './Spine'
+import { SpinePalette } from './SpinePalette'
 import { ForeignView } from '../catalog/ForeignView'
 import { bookItem, NO_DATES } from '../catalog/adapters'
 import { allViewOptions, type AnyView } from '../catalog/options'
@@ -57,7 +58,15 @@ export function ShelfPage() {
   const insertItem = useInsert('shelf_items')
   const updateItem = useUpdate('shelf_items')
   const config = items.find((i) => i.kind === SHELF_CONFIG) ?? null
-  const ornaments = items.filter((i) => i.kind !== SHELF_CONFIG)
+  // enfeite sendo arrastado ou mudando de tamanho: a estante mostra o rascunho e só grava ao soltar
+  const [draft, setDraft] = useState<Pick<ShelfItem, 'id' | 'shelf' | 'position' | 'size'> | null>(null)
+  const ornaments = items.filter((i) => i.kind !== SHELF_CONFIG).map((i) => (draft?.id === i.id ? { ...i, ...draft } : i))
+  const commitOrn = (id: string, p: OrnPatch) => {
+    updateItem.mutate({ id, patch: p })
+    // o rascunho some depois que a gravação já está na tela (sem o enfeite pular de volta)
+    requestAnimationFrame(() => setDraft(null))
+  }
+  const startOrn = useOrnamentDrag(setDraft, commitOrn, (it) => setOrn(items.find((x) => x.id === it.id) ?? it))
   const wood = ((config?.data.wood as Wood | undefined) ?? 'media') as Wood
   const [find, setFind] = useState('')
   const views = usePageViews('biblioteca-estante', 'books', OPTIONS, DEFAULTS)
@@ -119,7 +128,9 @@ export function ShelfPage() {
           </div>
           {!books.length && <p className="shelf-empty">{filter === 'todos' ? 'Os livros que você cadastrar em Livros aparecem aqui sozinhos.' : `Nenhum livro em “${SHELF_FILTER_LABELS[filter]}”.`}</p>}
           <div ref={ref} className="shelf-inner">
-            {rows.map((row, r) => (
+            {rows.map((row, r) => {
+              const gaps = ornamentGaps(row, inner, scale, rowH - 6)
+              return (
               <div key={r} className="shelf-level">
                 <div className="shelf-row" style={{ height: rowH }} role="list" aria-label={`Prateleira ${r + 1}`}>
                   {row.map((u) => {
@@ -138,9 +149,7 @@ export function ShelfPage() {
                     const s = unitSize(u, scale, rowH - 6)
                     return (
                       <div key={u.item.id} role="listitem" className="contents">
-                        <button type="button" className="shelf-orn" style={{ width: s.w, height: s.h }} onClick={() => setOrn(u.item)} aria-label={`Enfeite: ${ORNAMENT_LABELS[u.item.kind as ShelfOrnamentKind] ?? u.item.kind}`}>
-                          <OrnamentArt item={u.item} w={s.w - 16} h={s.h} />
-                        </button>
+                        <OrnamentUnit item={u.item} w={s.w} h={s.h} gap={gaps.get(u.item.id) ?? 0} onOpen={() => setOrn(u.item)} onStart={(mode) => startOrn(u.item, s.h, mode)} onCommit={(p) => commitOrn(u.item.id, p)} shelves={rows.length} />
                       </div>
                     )
                   })}
@@ -154,17 +163,111 @@ export function ShelfPage() {
                   </svg>
                 </div>
               </div>
-            ))}
+              )
+            })}
           </div>
         </div>
         <p className="m-0 text-xs text-muted">
-          Passe o mouse (ou toque) num livro para ver o nome; tocar abre a página dele. Em “Arrumar a estante” você escolhe se cada livro fica em pé, inclinado ou deitado. A cor da lombada vem da capa; na página do livro dá para trocar a cor, a letra ou mandar uma foto da lombada de verdade.
+          Passe o mouse (ou toque) num livro para ver o nome; tocar abre a página dele. Os enfeites: segure e arraste para qualquer prateleira e lugar; o cantinho de baixo muda o tamanho (no teclado: setas movem, + e − mudam o tamanho); tocar abre as opções. Em “Arrumar a estante” você escolhe se cada livro fica em pé, inclinado ou deitado. A cor da lombada vem da capa; na página do livro dá para trocar a cor, a letra ou mandar uma foto da lombada de verdade.
         </p>
         </>
         )}
       </div>
       <OrnamentDialog item={orn === 'novo' ? null : orn} open={orn !== null} shelves={Math.max(rows.length, 3)} onOpenChange={(o) => !o && setOrn(null)} />
     </>
+  )
+}
+
+type OrnPatch = Pick<ShelfItem, 'shelf' | 'position' | 'size'>
+type OrnDrag = { item: ShelfItem; h: number; x: number; y: number; mode: 'move' | 'size'; moved: boolean; last: OrnPatch }
+
+/**
+ * Arrastar os enfeites (13/12): segurar leva para outra prateleira e outro lugar (a posição é a fração da largura,
+ * de 0 = começo a 1 = fim); o cantinho muda o tamanho. A estante mostra o rascunho e só grava ao soltar.
+ * Tocar sem arrastar abre as opções. Os eventos ficam na janela porque o enfeite muda de prateleira (e de lugar na página).
+ */
+function useOrnamentDrag(onDraft: (d: (OrnPatch & { id: string }) | null) => void, onCommit: (id: string, p: OrnPatch) => void, onOpen: (item: ShelfItem) => void) {
+  const drag = useRef<OrnDrag | null>(null)
+  const cbs = useRef({ onDraft, onCommit, onOpen })
+  cbs.current = { onDraft, onCommit, onOpen }
+  useEffect(() => {
+    const at = (d: OrnDrag, x: number, y: number): OrnPatch => {
+      const levels = Array.from(document.querySelectorAll<HTMLElement>('.shelf-row'))
+      let shelf = d.item.shelf
+      levels.forEach((el, i) => {
+        const r = el.getBoundingClientRect()
+        if (y >= r.top - 8 && y <= r.bottom + 8) shelf = i
+      })
+      const row = levels[shelf]?.getBoundingClientRect()
+      const position = row ? Math.max(0, Math.min(1, (x - row.left) / row.width)) : d.item.position
+      return { shelf, position: Math.round(position * 100) / 100, size: d.item.size }
+    }
+    const move = (e: PointerEvent) => {
+      const d = drag.current
+      if (!d) return
+      if (!d.moved && Math.hypot(e.clientX - d.x, e.clientY - d.y) < 5) return
+      d.moved = true
+      document.body.classList.add('is-dragging')
+      d.last = d.mode === 'move' ? at(d, e.clientX, e.clientY) : { shelf: d.item.shelf, position: d.item.position, size: Math.max(0.3, Math.min(3, Math.round(d.item.size * (1 + (e.clientY - d.y) / Math.max(40, d.h)) * 20) / 20)) }
+      cbs.current.onDraft({ id: d.item.id, ...d.last })
+    }
+    const up = () => {
+      const d = drag.current
+      drag.current = null
+      if (!d) return
+      document.body.classList.remove('is-dragging')
+      if (!d.moved) {
+        cbs.current.onDraft(null)
+        if (d.mode === 'move') cbs.current.onOpen(d.item)
+        return
+      }
+      cbs.current.onCommit(d.item.id, d.last)
+    }
+    const cancel = () => {
+      if (!drag.current) return
+      drag.current = null
+      document.body.classList.remove('is-dragging')
+      cbs.current.onDraft(null)
+    }
+    window.addEventListener('pointermove', move)
+    window.addEventListener('pointerup', up)
+    window.addEventListener('pointercancel', cancel)
+    return () => {
+      window.removeEventListener('pointermove', move)
+      window.removeEventListener('pointerup', up)
+      window.removeEventListener('pointercancel', cancel)
+    }
+  }, [])
+  return (item: ShelfItem, h: number, mode: 'move' | 'size') => (e: React.PointerEvent) => {
+    if (e.button !== 0) return
+    e.preventDefault()
+    e.stopPropagation()
+    drag.current = { item, h, x: e.clientX, y: e.clientY, mode, moved: false, last: { shelf: item.shelf, position: item.position, size: item.size } }
+  }
+}
+
+function OrnamentUnit({ item, w, h, gap, shelves, onOpen, onStart, onCommit }: { item: ShelfItem; w: number; h: number; gap: number; shelves: number; onOpen: () => void; onStart: (mode: 'move' | 'size') => (e: React.PointerEvent) => void; onCommit: (p: OrnPatch) => void }) {
+  const name = ORNAMENT_LABELS[item.kind as ShelfOrnamentKind] ?? item.kind
+  const key = (e: React.KeyboardEvent) => {
+    const p: OrnPatch = { shelf: item.shelf, position: item.position, size: item.size }
+    const k = e.key
+    if (k === 'ArrowLeft') p.position = Math.max(0, item.position - 0.1)
+    else if (k === 'ArrowRight') p.position = Math.min(1, item.position + 0.1)
+    else if (k === 'ArrowUp') p.shelf = Math.max(0, item.shelf - 1)
+    else if (k === 'ArrowDown') p.shelf = Math.min(Math.max(shelves, 1), item.shelf + 1)
+    else if (k === '+' || k === '=') p.size = Math.min(3, item.size + 0.15)
+    else if (k === '-') p.size = Math.max(0.3, item.size - 0.15)
+    else return
+    e.preventDefault()
+    onCommit({ shelf: p.shelf, position: Math.round(p.position * 100) / 100, size: Math.round(p.size * 100) / 100 })
+  }
+  return (
+    <span className="shelf-orn-wrap" style={{ width: w, height: h, marginLeft: gap || undefined }}>
+      <button type="button" className="shelf-orn" style={{ width: w, height: h }} onPointerDown={onStart('move')} onKeyDown={key} onClick={(e) => e.detail === 0 && onOpen()} aria-label={`Enfeite: ${name}. Arraste para mover; setas movem, + e − mudam o tamanho; Enter abre as opções`}>
+        <OrnamentArt item={item} w={w - 16} h={h} />
+      </button>
+      <span className="shelf-orn-size" aria-hidden title="Puxe para mudar o tamanho" onPointerDown={onStart('size')} />
+    </span>
   )
 }
 
@@ -217,13 +320,14 @@ function Arrange({ books, onClose }: { books: Book[]; onClose: () => void }) {
           Pronto
         </Button>
       </div>
-      <p className="m-0 text-xs text-muted">Inclinado: o livro se apoia no vizinho, e a estante abre o espaço certo para ele. Deitado: forma uma pilha; escolha em cima de qual livro ele fica. A ordem continua sendo a da leitura; a pilha fica no lugar do primeiro livro dela.</p>
+      <p className="m-0 text-xs text-muted">O quadradinho colorido escolhe a cor da lombada de cada livro (fica guardada no livro, mesmo rearrumando). Inclinado: o livro se apoia no vizinho, e a estante abre o espaço certo para ele. Deitado: forma uma pilha; escolha em cima de qual livro ele fica. A ordem continua sendo a da leitura; a pilha fica no lugar do primeiro livro dela.</p>
       {books.length === 0 && <p className="m-0 text-sm text-muted">Nenhum livro neste filtro.</p>}
       <ul className="m-0 flex list-none flex-col gap-1.5 p-0">
         {books.map((b) => (
           <li key={b.id} className="arrange-row">
             <Poster src={b.cover} title={b.title} className="poster-xs" />
             <b className="min-w-0 flex-1 truncate text-sm">{b.title}</b>
+            <SpinePalette book={b} compact onChange={(spine) => update.mutate({ id: b.id, patch: { spine } })} />
             <div className="seg" role="group" aria-label={`Posição de ${b.title}`}>
               {SHELF_POSES.map((p) => (
                 <button key={p} type="button" className="seg-btn" aria-pressed={b.shelfPose === p} onClick={() => set(b, p)}>

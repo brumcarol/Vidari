@@ -227,6 +227,16 @@ test('Estante: lidos na estante, arrumar em pilha, enfeite e abrir o livro', asy
   await d.getByRole('button', { name: 'No começo' }).click()
   await d.getByRole('button', { name: 'Pôr na estante' }).click()
   await expect(shelf.getByRole('button', { name: 'Enfeite: Vela' })).toBeVisible()
+  // mover pelo teclado: desce para a prateleira 2 e continua lá depois de recarregar
+  await shelf.getByRole('button', { name: 'Enfeite: Vela' }).focus()
+  await page.keyboard.press('ArrowDown')
+  const shelf2 = page.getByRole('list', { name: 'Prateleira 2' })
+  await expect(shelf2.getByRole('button', { name: 'Enfeite: Vela' })).toBeVisible()
+  await page.reload()
+  await expect(shelf2.getByRole('button', { name: 'Enfeite: Vela' })).toBeVisible()
+  await shelf2.getByRole('button', { name: 'Enfeite: Vela' }).focus()
+  await page.keyboard.press('ArrowUp')
+  await expect(shelf.getByRole('button', { name: 'Enfeite: Vela' })).toBeVisible()
   await shelf.getByRole('button', { name: 'Enfeite: Vela' }).click()
   await page.getByRole('dialog').getByRole('button', { name: 'Tirar da estante' }).click()
   await expect(shelf.getByRole('button', { name: 'Enfeite: Vela' })).toHaveCount(0)
@@ -242,6 +252,13 @@ test('Estante: lidos na estante, arrumar em pilha, enfeite e abrir o livro', asy
   await expect(page.getByRole('group', { name: 'Posição na estante' }).getByRole('button', { name: 'Deitado' })).toHaveAttribute('aria-pressed', 'true')
   await page.getByRole('group', { name: 'Letra do título' }).getByRole('button', { name: 'Romana' }).click()
   await expect(page.getByRole('group', { name: 'Letra do título' }).getByRole('button', { name: 'Romana' })).toHaveAttribute('aria-pressed', 'true')
+  // a cor da lombada pela paleta fica guardada no livro
+  const pal = page.getByRole('group', { name: 'Cor da lombada de Primeiro lido' })
+  await pal.getByRole('button', { name: 'Lombada #2f5b36' }).click()
+  await expect(pal.getByRole('button', { name: 'Lombada #2f5b36' })).toHaveAttribute('aria-pressed', 'true')
+  await page.reload()
+  await page.getByRole('tab', { name: 'Na estante' }).click()
+  await expect(page.getByRole('group', { name: 'Cor da lombada de Primeiro lido' }).getByRole('button', { name: 'Lombada #2f5b36' })).toHaveAttribute('aria-pressed', 'true')
 })
 
 test('Livros: visualizações, colunas da tabela e meta que conta livros lidos', async ({ page }) => {

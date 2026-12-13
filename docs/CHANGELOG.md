@@ -647,7 +647,14 @@ Prévia aprovada: “Prévia: Sagas e Ouvir” (8 telas). Mudança no banco (mig
 - Lugares, desejos e hobbies sem foto mostram o símbolo da página num fundo da cor dela, no lugar de uma letra.
 - Mini estante: os livros lidos apareciam enormes por cima do bloco; agora ficam na prateleira. “Quero ver”: o nome do filme sem pôster não quebra mais letra por letra.
 - Página principal: os blocos **Casa** e **Beleza** mostram só o que é de hoje (prazo hoje e a Rotina da casa de hoje): nada atrasado de outros dias, nada futuro, nada concluído. O número do topo conta o mesmo. O atrasado continua na página Casa.
-- O bloco **Rotina** (Diária, Semanal e Mensal) e o número dele não mostram mais a Rotina da casa, que fica só no bloco Casa (sem repetir).
+- O bloco **Rotina** (Diária, Semanal e Mensal) e o número dele não mostram mais a Rotina da casa nem as atividades com o pilar Beleza (as que têm mini rotina, como a Rotina matinal, continuam na Rotina): elas ficam só nos blocos Casa e Beleza (sem repetir). O bloco Beleza mostra as atividades de beleza de hoje, com check.
 - Calendário: as cores seguem a origem. O que tem pilar usa a cor escolhida no menu para a página do pilar (Beleza, Saúde…) ou, sem escolha, a do pilar; o que não tem pilar usa a cor da página de onde veio (Casa, Pendências, Hábitos, Rotina) quando ela escolheu uma no menu. Compromissos continuam com a cor própria ou a do tipo; a Rotina da casa, com a cor do cômodo.
 - Calendário: o ⋮⋮ muda a ordem das coisas dentro do dia na Mensal, na Semanal e na mini página do dia (a Diária já tinha). Cada visão guarda a sua ordem, em todos os aparelhos; o que se repete fica no mesmo lugar todos os dias.
 - Semanal: os nomes quebram entre sílabas nas colunas estreitas (antes quebravam em qualquer letra).
+
+## Biblioteca, Sagas e Estante (13/12)
+- Sinopse longa (página da saga e livro no painel do lado): mostra algumas linhas e o “Ler tudo” abre o resto; “Recolher” fecha. O botão só aparece quando o texto não cabe.
+- Sagas: a caixinha de cada saga mostra as lombadas dos livros dela; a capa da saga só aparece quando ela ainda não tem nenhum livro.
+- Biblioteca: o lápis (editar) e o ⋮⋮ (mudar a ordem) ficam lado a lado, sem um cobrir o outro, no computador e no celular (no celular, maiores para o dedo).
+- Cor da lombada por livro numa paleta (as cores de livro, uma cor livre e “Da capa”), na página do livro (aba Na estante) e em “Arrumar a estante” (o quadradinho colorido de cada livro). A cor fica guardada no livro, então continua a mesma quando a estante é rearrumada ou muda de filtro.
+- Enfeites da estante: segure e arraste para qualquer prateleira e qualquer ponto dela; o cantinho de baixo muda o tamanho; no teclado, setas movem e + e − mudam o tamanho. Fica guardado (em todos os aparelhos). Tocar sem arrastar abre as opções, como antes.

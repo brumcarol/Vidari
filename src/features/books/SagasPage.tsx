@@ -243,14 +243,14 @@ export function SagasPage() {
 
 /**
  * A caixinha da saga: as lombadas dos livros de pé na prateleira; os que ainda não estão na Biblioteca tracejados.
- * Com a capa da saga, ela aparece de capa dura na frente.
+ * A capa da saga só aparece (de capa dura) quando ainda não há nenhum livro dela na Biblioteca (13/12).
  */
 function SagaBox({ row }: { row: Row }) {
   useSpineFonts()
   const missing = Math.min(8, row.total - row.vols.length)
   return (
     <span className="sg-box" aria-hidden>
-      {row.saga.cover && (
+      {row.saga.cover && row.vols.length === 0 && (
         <span className="sg-box-front">
           <HardBook book={sagaAsBook(row.saga, row.vols[0])} />
         </span>

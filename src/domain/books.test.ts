@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Book, Review, ShelfItem } from './entities'
-import { bookCounts, bookDims, bookStatusPatch, booksToReview, isIsbn, logPage, packShelves, pagesADay, pagesPerDay, readingPct, readingYear, shelfBooks, shelfOf, shelfUnits, spineLook, unitSize } from './books'
+import { bookCounts, bookDims, bookStatusPatch, booksToReview, isIsbn, logPage, ornamentGaps, packShelves, pagesADay, pagesPerDay, readingPct, readingYear, shelfBooks, shelfOf, shelfUnits, spineLook, unitSize } from './books'
 
 let n = 0
 const id = () => `00000000-0000-4000-8000-${String(++n).padStart(12, '0')}`
@@ -133,6 +133,19 @@ describe('estante', () => {
     expect(shelfOf(rows, books[0]!.id)).toBe(1)
     expect(shelfOf(rows, books[29]!.id)).toBeGreaterThan(1)
     expect(packShelves([], [], 400, 8, 260).length).toBe(3)
+  })
+
+  it('enfeite numa prateleira com espaço fica no ponto escolhido, sem passar da largura', () => {
+    const vase: ShelfItem = { id: id(), createdAt: '', updatedAt: '', kind: 'vaso', shelf: 0, position: 0.5, size: 1, data: {} }
+    const row = packShelves([], [vase], 400, 8, 260)[0]!
+    const w = unitSize(row[0]!, 8, 260).w + 1
+    expect(ornamentGaps(row, 400, 8, 260).get(vase.id)).toBeCloseTo((400 - w) / 2)
+    const end = packShelves([], [{ ...vase, position: 1 }], 400, 8, 260)[0]!
+    expect(ornamentGaps(end, 400, 8, 260).get(vase.id)! + w).toBeLessThanOrEqual(400)
+    // prateleira cheia: nada de margem
+    const full = packShelves(shelfUnits(Array.from({ length: 30 }, (_, i) => book({ title: `L${i}`, pages: 300 }))), [vase], 400, 8, 260)[0]!
+    const left = 400 - full.reduce((n, u) => n + unitSize(u, 8, 260).w + 1, 0)
+    expect(ornamentGaps(full, 400, 8, 260).get(vase.id) ?? 0).toBeLessThanOrEqual(left)
   })
 
   it('lombada: cor escolhida e letra que contrasta', () => {
