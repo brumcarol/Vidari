@@ -1,16 +1,18 @@
 # Próximas partes (já aprovadas pela usuária em 03/12/2026)
 
-## ➜ Onde paramos (13/12/2026) — leia primeiro numa conversa nova
-Tudo o que ela pediu até 13/12 está feito e publicado na `main` (último: blocos a mais da página principal, D122; Rotina do Calendário igual à da página principal, D121).
+## ➜ Onde paramos (13/12/2026, noite) — leia primeiro numa conversa nova
+Tudo o que ela pediu até agora está feito e publicado na `main`, incluindo o “PROTOCOLO DE DESENVOLVIMENTO E IMPLEMENTAÇÃO DE MELHORIAS”:
+item 1 (aparência dos blocos a mais) e itens 3.1 a 3.14 (Dashboard, Calendário, Biblioteca/Sagas/Estante, Lixeira geral, Gêneros, Explorar e Avaliações,
+Rotina semanal e Hábitos, Catálogo de cômodos, Moodboard, Favoritos, Música, visualizações especiais e ordem). Detalhes no CHANGELOG e em DECISOES (D122 a D134).
 
 Pendentes, nesta ordem (perguntar a ela antes de começar):
-1. Ajustes de aparência dos blocos a mais (D122): alguns ficam altos para o pouco que mostram; o título “Para ver e ler deste gênero” quebra embaixo do ícone; lugares, desejos e hobbies sem foto mostram só uma letra. Conferir também os blocos com livros, filmes e músicas de verdade (os exemplos não têm).
-2. Perguntas sem resposta: os blocos a mais devem começar ligados? (hoje começam desligados). Bloco do Cofre: fazer quando a página existir.
-3. Ela conferir as visualizações página por página e as cores dos pilares (disse que as tarefas ficaram com as cores erradas depois de mudar no menu).
-4. Páginas ainda “em construção”: Mercado e cardápio; Cofre de acesso (criptografia de verdade, ver CLAUDE.md); Finanças, Saúde, Estudos e Beleza; as subpáginas da Espiritualidade (Bruxaria, Pombagira, Calendário espiritual, Conexão espiritual).
-5. As 4 páginas novas criadas do zero (ela ainda vai explicar quais).
-6. Topo da página principal (espaço entre a saudação e o relógio): 3 prévias recusadas, fica para depois.
-7. Spotify e YouTube: hoje é colando o link; conectar a conta ficou para depois.
+1. Item 2 do protocolo (ela pediu para não fazer agora): os blocos a mais devem começar ligados? (hoje começam desligados). Bloco do Cofre: fazer quando a página existir.
+2. Ela conferir no site o que foi feito (visualizações novas: Músicas › Biblioteca, Playlists › Painel, Séries › Temporadas, Sagas › Ordem de leitura, Álbuns › Por ano; “Ordem das abas” no olho; as ★). Quem já tinha escolhido as visualizações de uma página precisa ligar a nova no olho.
+3. Páginas ainda “em construção”: Mercado e cardápio; Cofre de acesso (criptografia de verdade, ver CLAUDE.md); Finanças, Saúde, Estudos e Beleza (Beleza ficou sem visualização especial por isso); as subpáginas da Espiritualidade (Bruxaria, Pombagira, Calendário espiritual, Conexão espiritual).
+4. As 4 páginas novas criadas do zero (ela ainda vai explicar quais).
+5. Topo da página principal (espaço entre a saudação e o relógio): 3 prévias recusadas, fica para depois.
+6. Spotify e YouTube: hoje é colando o link; conectar a conta ficou para depois.
+7. Ideias pequenas que ficaram de fora (só se ela quiser): ordem (⋮⋮) na Caixa de entrada; segunda visualização especial nos Filmes além de Pôster completo e Galeria.
 
 REGRAS: cada página nova precisa de prévia (artefato) aprovada antes de implementar, e ganha também os blocos dela para a página principal (mostrar 5 opções na prévia, ela escolhe; código em `src/features/dashboard/extra/`).
 
