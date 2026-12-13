@@ -1,5 +1,5 @@
 import { useMemo } from 'react'
-import { ChevronLeft, ChevronRight } from 'lucide-react'
+import { CalendarSearch, ChevronLeft, ChevronRight } from 'lucide-react'
 import { Checkbox } from '@/design-system/components'
 import { calendarItemsOn, type CalendarData, type CalendarItem } from '@/domain/calendar'
 import { weekStartOf } from '@/domain/habits'
@@ -11,6 +11,13 @@ import { FolgaMark } from './Folga'
 import { useFolga } from './useFolga'
 import { ItemPencil } from './ItemPencil'
 import { OrderedItems, useCalendarOrder } from './CalendarOrder'
+
+/** Número da semana no ano (a semana começa no domingo, como no resto do Vidari). */
+export function weekOfYear(sunday: string) {
+  const jan1 = new Date(`${sunday.slice(0, 4)}-01-01T12:00:00Z`)
+  const first = new Date(jan1.getTime() - jan1.getUTCDay() * 86400000)
+  return Math.floor((new Date(`${sunday}T12:00:00Z`).getTime() - first.getTime()) / (7 * 86400000)) + 1
+}
 
 const rangeFmt = new Intl.DateTimeFormat('pt-BR', {
   day: 'numeric',
@@ -61,28 +68,48 @@ export function WeekView({
   const fmt = (iso: string) => rangeFmt.format(new Date(iso + 'T12:00:00Z')).replace('.', '')
 
   return (
-    <section className="card min-w-0">
-      <div className="cal-nav">
+    <section className="card week-view min-w-0">
+      <div className="cal-nav week-nav">
         <button type="button" className="icon-btn" onClick={() => onDate(addDaysISO(start, -7))} aria-label="Semana anterior">
           <ChevronLeft className="h-5 w-5" />
         </button>
         <h2 className="cal-title" aria-live="polite">
           {fmt(start)} a {fmt(end)}
+          <small className="week-of-year">Semana {weekOfYear(start)}</small>
         </h2>
         <button type="button" className="icon-btn" onClick={() => onDate(addDaysISO(start, 7))} aria-label="Próxima semana">
           <ChevronRight className="h-5 w-5" />
         </button>
-        {(today < start || today > end) && (
-          <button type="button" className="btn btn-secondary btn-sm ml-auto" onClick={() => onDate(today)}>
-            Esta semana
-          </button>
-        )}
+        <span className="week-go">
+          {(today < start || today > end) && (
+            <button type="button" className="btn btn-secondary btn-sm" onClick={() => onDate(today)}>
+              Esta semana
+            </button>
+          )}
+          <label className="week-jump" title="Ir para a semana de um dia">
+            <CalendarSearch className="h-4 w-4" aria-hidden />
+            <span className="sr-only">Ir para a semana do dia</span>
+            <input type="date" value={date} onChange={(e) => e.target.value && onDate(e.target.value)} />
+          </label>
+        </span>
       </div>
+      <nav className="week-strip" aria-label="Dias da semana">
+        {days.map(({ iso, items }, i) => {
+          const checkable = items.filter((x) => x.checkable)
+          return (
+            <a key={iso} href={`#semana-${iso}`} className={cn('week-strip-day', iso === today && 'is-today')} onClick={(e) => { e.preventDefault(); document.getElementById(`semana-${iso}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' }) }}>
+              <span>{WEEKDAY_NAMES[i]!.slice(0, 3)}</span>
+              <b>{Number(iso.slice(8))}</b>
+              <small>{items.length ? (checkable.length ? `${checkable.filter((x) => x.done).length}/${checkable.length}` : items.length) : '—'}</small>
+            </a>
+          )
+        })}
+      </nav>
       <div className="week-grid">
         {days.map(({ iso, moon, items }, i) => {
           const off = folga.on(iso)
           return (
-          <section key={iso} className={cn('week-col', iso === today && 'is-today', off && 'is-folga')} aria-label={`${WEEKDAY_NAMES[i]}, dia ${Number(iso.slice(8))}`}>
+          <section key={iso} id={`semana-${iso}`} className={cn('week-col', iso === today && 'is-today', iso < today && 'is-past', off && 'is-folga')} aria-label={`${WEEKDAY_NAMES[i]}, dia ${Number(iso.slice(8))}`}>
             <header className="week-head">
               <button type="button" className="week-day" onClick={() => onOpenDay(iso)} aria-label={`Abrir ${WEEKDAY_NAMES[i]}, dia ${Number(iso.slice(8))}`}>
                 <span className="week-wd">
@@ -118,19 +145,17 @@ export function WeekView({
                 <div key={it.key} {...rp} className={cn('week-item', it.kind === 'event' ? 'is-event' : 'is-activity', it.done && 'is-done', rp.className)} style={itemStyle(it)}>
                   {handle}
                   {it.checkable ? <Checkbox checked={it.done} onChange={(v) => onToggle(it, iso, v)} label={`Concluir: ${it.title}`} /> : <span className="week-item-dot" aria-hidden="true" />}
-                  <span className="flex min-w-0 flex-col gap-0.5">
-                    {it.start && (
-                      <span className="text-[0.6875rem] font-semibold tabular-nums text-muted">
-                        {it.start}
-                        {it.end ? `–${it.end}` : ''}
-                      </span>
-                    )}
-                    <button type="button" className="week-item-title text-left" onClick={() => onOpenItem(it, iso)}>
-                      {it.title}
-                    </button>
-                    <span className="text-[0.6875rem] text-muted">{it.origin}</span>
-                  </span>
-                  <ItemPencil item={it} date={iso} className="ml-auto" />
+                  {it.start && (
+                    <span className="week-item-time tabular-nums">
+                      {it.start}
+                      {it.end ? `–${it.end}` : ''}
+                    </span>
+                  )}
+                  <button type="button" className="week-item-title text-left" onClick={() => onOpenItem(it, iso)}>
+                    {it.title}
+                  </button>
+                  <span className="week-item-origin">{it.origin}</span>
+                  <ItemPencil item={it} date={iso} className="week-item-pencil" />
                 </div>
               )}
             />

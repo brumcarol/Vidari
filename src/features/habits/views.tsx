@@ -73,6 +73,7 @@ export function DayHabits({ habits, logs, today, date, onDate, onToggle, onEdit,
   const shown = [...daily, ...others]
   const doneNow = shown.filter((h) => done.get(h.id)!.has(date))
   const week = daysBetween(weekStartOf(date), addDaysISO(weekStartOf(date), 6))
+  const reorder = useDragReorder('habits', habits)
 
   const card = (h: Habit) => {
     const d = done.get(h.id)!
@@ -81,8 +82,10 @@ export function DayHabits({ habits, logs, today, date, onDate, onToggle, onEdit,
     const p = periodOf(h, date)
     const count = countDone(d, p.from, p.to)
     const target = targetOf(h)
+    const rp = reorder.rowProps(h.id)
     return (
-      <div key={h.id} className={cn('hd-card', isDone && 'is-done')} style={pillarStyle(h.pillar)}>
+      <div key={h.id} data-reorder-id={rp['data-reorder-id']} className={cn('hd-card', isDone && 'is-done', rp.className)} style={pillarStyle(h.pillar)}>
+        <DragHandle {...reorder.handleProps(h.id, h.name)} className="hd-drag" />
         <div className="hd-top">
           <button type="button" role="checkbox" aria-checked={isDone} aria-label={`Feito: ${h.name}`} disabled={future} className={cn('hd-check', isDone && 'is-on')} onClick={() => onToggle(h, date, !isDone)}>
             {isDone && <Check className="h-6 w-6" />}
@@ -165,7 +168,7 @@ export function DayHabits({ habits, logs, today, date, onDate, onToggle, onEdit,
         g.list.length || gi === 0 ? (
           <section key={g.label} className="flex flex-col gap-2">
             <h2 className="routine-sub m-0">{g.label}</h2>
-            <div className="hd-grid">
+            <div className="hd-grid" {...reorder.gridProps}>
               {g.list.map(card)}
               {gi === 0 && !g.list.length && <p className="m-0 text-sm text-muted">Nenhum hábito diário neste dia.</p>}
             </div>
@@ -183,16 +186,23 @@ export function DayHabits({ habits, logs, today, date, onDate, onToggle, onEdit,
 
 /* ---------------- Semanal ---------------- */
 
-/** Semanal: a grade da Mensal com os 7 dias; os mensais ganham um calendário do mês para marcar. */
+/** Semanal: a mesma grade da Mensal (quadradinhos, legenda e total), com os 7 dias da semana. */
 export function WeekHabits({ habits, logs, today, date, onDate, onToggle, onEdit }: HabitViewProps) {
   const done = useDone(logs, habits)
   const start = weekStartOf(date)
   const end = addDaysISO(start, 6)
   const days = daysBetween(start, end)
-  const monthly = habits.filter((h) => frequencyOf(h) === 'mensal')
-  const reorder = useDragReorder('habits', habits)
+  const total = (h: Habit, d: Set<string>) => {
+    if (!isFlexible(h)) {
+      const c = completion(h, d, start, end, today)
+      return c.expected ? { text: `${c.done}/${c.expected}`, title: `${c.done} de ${c.expected} dias do hábito nesta semana` } : { text: '—', title: 'Nenhum dia deste hábito nesta semana' }
+    }
+    const month = frequencyOf(h) === 'mensal'
+    const n = month ? countDone(d, monthStartOf(start), monthEndOf(start)) : countDone(d, start, end)
+    return { text: `${n}/${targetOf(h)}`, title: `${n} de ${targetOf(h)} ${month ? 'no mês' : 'na semana'}` }
+  }
   return (
-    <div className="flex flex-col gap-5">
+    <div className="flex flex-col gap-4">
       <Nav
         label={`${short(start)} a ${short(end)}`}
         onPrev={() => onDate(addDaysISO(start, -7))}
@@ -207,141 +217,106 @@ export function WeekHabits({ habits, logs, today, date, onDate, onToggle, onEdit
           )
         }
       />
-      {GROUPS.filter((g) => g.f !== 'mensal').map((g) => {
-        const list = habits.filter((h) => frequencyOf(h) === g.f)
-        if (!list.length) return null
-        return (
-          <section key={g.f} className="card" aria-label={`Hábitos ${g.label.toLowerCase()} da semana de ${short(start)} a ${short(end)}`}>
-            <header className="card-head">
-              <h2 className="card-title">{g.label}</h2>
-            </header>
-            <div className="flex flex-col gap-1.5" {...reorder.listProps}>
-              {list.map((h) => {
-                const d = done.get(h.id)!
-                const flex = isFlexible(h)
-                const count = countDone(d, start, end)
-                const expected = flex ? targetOf(h) : completion(h, d, start, end, today).expected
-                const rp = reorder.rowProps(h.id)
-                return (
-                  <div key={h.id} data-reorder-id={rp['data-reorder-id']} className={cn('h-row h-week-row', rp.className)} style={pillarStyle(h.pillar)}>
-                    <span className="h-name flex min-w-0 items-start gap-1">
-                      <DragHandle {...reorder.handleProps(h.id, h.name)} />
-                      <span className="flex min-w-0 flex-col">
-                        <span className="flex min-w-0 items-center gap-1.5">
-                          <button type="button" className="pend-title text-left" onClick={() => onEdit(h)}>
-                            {h.name}
-                          </button>
-                          <ItemPencil item={{ kind: 'habit', id: h.id, title: h.name }} />
-                        </span>
-                        <span className="text-xs text-muted">
-                          {h.pillar ? `${PILLARS[h.pillar].name} · ` : ''}
-                          {flex ? describeHabit(h) : `${describeHabit(h)} · ${streakLabel(streakOf(h, d, today))}`}
+      <HabitGrid week habits={habits} done={done} days={days} today={today} label={`Hábitos da semana de ${short(start)} a ${short(end)}`} total={total} onToggle={onToggle} onEdit={onEdit} />
+      <p className="m-0 text-xs text-muted">Cada quadradinho é um dia: toque para marcar ou desmarcar. Total = feitos / dias do hábito na semana (nos de “X vezes”, quantas vezes na semana; nos mensais, no mês). Segure os pontinhos ao lado do nome para mudar a ordem.</p>
+    </div>
+  )
+}
+
+/** A grade de hábitos da Semanal e da Mensal: um quadradinho por dia, agrupada por frequência, com ⋮⋮ para mudar a ordem. */
+function HabitGrid({ habits, done, days, today, label, week, total, onToggle, onEdit }: { habits: Habit[]; done: Map<string, Set<string>>; days: string[]; today: string; label: string; week?: boolean; total: (h: Habit, d: Set<string>) => { text: string; title?: string }; onToggle: HabitViewProps['onToggle']; onEdit: (h: Habit) => void }) {
+  const reorder = useDragReorder('habits', habits)
+  const cols = week ? undefined : `minmax(10.5rem, 15rem) repeat(${days.length}, minmax(1.15rem, 1fr)) 3.2rem`
+  const dayName = (iso: string) => (week ? `${WD[new Date(`${iso}T12:00:00Z`).getUTCDay()]} ${Number(iso.slice(8))}` : `dia ${Number(iso.slice(8))}`)
+  return (
+    <section className="card min-w-0">
+      <div className="mb-2 flex flex-wrap gap-3 text-xs font-semibold text-muted">
+        {legendPillars(habits).map((p) => (
+          <span key={p ?? 'none'} className="inline-flex items-center gap-1.5">
+            <i className="m-cell m-legend is-on" style={pillarStyle(p)} /> {p ? PILLARS[p].name : 'Sem pilar'}
+          </span>
+        ))}
+        <span className="inline-flex items-center gap-1.5">
+          <i className="m-cell m-legend" /> não feito
+        </span>
+        <span className="inline-flex items-center gap-1.5">
+          <i className="m-cell m-legend is-off" /> não é dia
+        </span>
+      </div>
+      <div className={cn('overflow-x-auto', week && 'hg-wrap')}>
+        <div className={cn('m-grid', week && 'is-week')} style={{ gridTemplateColumns: cols }} role="table" aria-label={label} {...reorder.listProps}>
+          <span />
+          {days.map((iso) => (
+            <span key={iso} className={cn('m-head', iso === today && 'is-today')} title={dayName(iso)}>
+              {week ? (
+                <>
+                  <span aria-hidden="true">{LETTERS[new Date(`${iso}T12:00:00Z`).getUTCDay()]}</span>
+                  <b>{Number(iso.slice(8))}</b>
+                </>
+              ) : (
+                Number(iso.slice(8))
+              )}
+            </span>
+          ))}
+          <span className="m-head">Total</span>
+          {GROUPS.map((g) => {
+            const list = habits.filter((h) => frequencyOf(h) === g.f)
+            if (!list.length) return null
+            return (
+              <div key={g.f} className="contents">
+                <span className="m-group">{g.label}</span>
+                {list.map((h) => {
+                  const d = done.get(h.id)!
+                  const flex = isFlexible(h)
+                  const t = total(h, d)
+                  const rp = reorder.rowProps(h.id)
+                  return (
+                    <div key={h.id} className="contents" role="row" aria-label={`Dias de ${h.name}`}>
+                      <span data-reorder-id={rp['data-reorder-id']} className={cn('m-name has-handle', rp.className)} style={pillarStyle(h.pillar)}>
+                        <DragHandle {...reorder.handleProps(h.id, h.name)} />
+                        <span className="flex min-w-0 flex-col">
+                          <span className="flex min-w-0 items-center gap-1.5">
+                            <button type="button" className={cn('pend-title truncate text-left', week ? 'text-sm' : 'text-xs')} onClick={() => onEdit(h)}>
+                              {h.name}
+                            </button>
+                            <ItemPencil item={{ kind: 'habit', id: h.id, title: h.name }} />
+                          </span>
+                          <span className="truncate text-[0.625rem] text-muted">{week && !flex ? `${describeHabit(h)} · ${streakLabel(streakOf(h, d, today))}` : describeHabit(h)}</span>
                         </span>
                       </span>
-                    </span>
-                    <span className="h-week-bar">
-                      <Bar value={count} max={expected} />
-                      <b className="text-xs tabular-nums">
-                        {count}/{expected} na semana
-                      </b>
-                    </span>
-                    <span className="flex gap-1" role="group" aria-label={`Dias de ${h.name}`}>
-                      {days.map((iso, i) => {
+                      {days.map((iso) => {
                         const due = flex || habitDueOn(h, iso)
                         const isDone = d.has(iso)
+                        const state = iso > today && !isDone ? 'ainda não chegou' : isDone ? 'feito' : due ? 'não feito' : 'não é dia'
                         return (
                           <button
                             key={iso}
                             type="button"
                             role="checkbox"
                             aria-checked={isDone}
-                            disabled={iso > today || (!due && !isDone)}
-                            className={cn('h-day', isDone && 'is-on', !due && !isDone && 'is-off', iso === today && 'is-today')}
-                            aria-label={`${h.name}, ${WD[i]} ${Number(iso.slice(8))}: ${iso > today ? 'ainda não chegou' : isDone ? 'feito' : due ? 'não feito' : 'não é dia'}`}
-                            title={`${WD[i]} ${Number(iso.slice(8))}`}
+                            disabled={iso > today}
+                            title={`${h.name} · ${Number(iso.slice(8))}/${iso.slice(5, 7)} · ${state}`}
+                            aria-label={`${h.name}, ${dayName(iso)}: ${state}`}
+                            className={cn('m-cell', isDone && 'is-on', !due && !isDone && 'is-off', iso > today && 'is-future', iso === today && 'is-today')}
+                            style={pillarStyle(h.pillar)}
                             onClick={() => onToggle(h, iso, !isDone)}
                           >
-                            {LETTERS[i]}
+                            {week && isDone && <Check aria-hidden />}
                           </button>
                         )
                       })}
-                    </span>
-                  </div>
-                )
-              })}
-            </div>
-          </section>
-        )
-      })}
-      {monthly.length > 0 && (
-        <section className="flex flex-col gap-2">
-          <h2 className="routine-sub m-0">Mensais · calendário do mês para marcar</h2>
-          <div className="hm-grid">
-            {monthly.map((h) => (
-              <MiniMonth key={h.id} h={h} done={done.get(h.id)!} date={date} today={today} onToggle={onToggle} onEdit={onEdit} />
-            ))}
-          </div>
-        </section>
-      )}
-      <p className="m-0 text-xs text-muted">Toque numa bolinha para marcar ou desmarcar. Bolinhas apagadas não são dias do hábito; os dias que ainda não chegaram ficam bloqueados.</p>
-    </div>
-  )
-}
-
-/** Hábito mensal: um mini calendário do mês, com a barra de quanto falta. */
-function MiniMonth({ h, done, date, today, onToggle, onEdit }: { h: Habit; done: Set<string>; date: string; today: string; onToggle: HabitViewProps['onToggle']; onEdit: (h: Habit) => void }) {
-  const first = monthStartOf(date)
-  const days = daysBetween(first, monthEndOf(date))
-  const lead = new Date(`${first}T12:00:00Z`).getUTCDay()
-  const flex = isFlexible(h)
-  const count = countDone(done, first, monthEndOf(date))
-  const target = targetOf(h)
-  return (
-    <div className="hm-card" style={pillarStyle(h.pillar)}>
-      <div className="flex items-start justify-between gap-2">
-        <span className="flex min-w-0 flex-col">
-          <span className="flex min-w-0 items-center gap-1.5">
-            <button type="button" className="pend-title text-left" onClick={() => onEdit(h)}>
-              {h.name}
-            </button>
-            <ItemPencil item={{ kind: 'habit', id: h.id, title: h.name }} />
-          </span>
-          <HabitChips habit={h} />
-        </span>
-        <b className="text-xs tabular-nums">
-          {count}/{target}
-        </b>
+                      <b className="text-right text-xs tabular-nums" title={t.title}>
+                        {t.text}
+                      </b>
+                    </div>
+                  )
+                })}
+              </div>
+            )
+          })}
+        </div>
       </div>
-      <Bar value={count} max={target} />
-      <div className="hm-cal" role="group" aria-label={`Dias de ${h.name} em ${monthFmt.format(noon(first))}`}>
-        {LETTERS.map((l, i) => (
-          <span key={i} className="hm-head" aria-hidden="true">
-            {l}
-          </span>
-        ))}
-        {Array.from({ length: lead }, (_, i) => (
-          <span key={`v${i}`} aria-hidden="true" />
-        ))}
-        {days.map((iso) => {
-          const isDone = done.has(iso)
-          const due = flex || habitDueOn(h, iso)
-          return (
-            <button
-              key={iso}
-              type="button"
-              role="checkbox"
-              aria-checked={isDone}
-              disabled={iso > today}
-              aria-label={`${h.name}, dia ${Number(iso.slice(8))}: ${isDone ? 'feito' : 'não feito'}`}
-              className={cn('hm-day', isDone && 'is-on', !due && !isDone && 'is-off', iso === today && 'is-today')}
-              onClick={() => onToggle(h, iso, !isDone)}
-            >
-              {Number(iso.slice(8))}
-            </button>
-          )
-        })}
-      </div>
-    </div>
+    </section>
   )
 }
 
@@ -355,6 +330,11 @@ export function MonthHabits({ habits, logs, today, date, onDate, onToggle, onEdi
   const shift = (d: number) => {
     const [y, m] = first.split('-').map(Number) as [number, number]
     onDate(new Date(Date.UTC(y, m - 1 + d, 1)).toISOString().slice(0, 10))
+  }
+  const total = (h: Habit, d: Set<string>) => {
+    if (isFlexible(h)) return { text: `${countDone(d, first, last)}`, title: `Meta: ${describeHabit(h)}` }
+    const c = completion(h, d, first, last, today)
+    return { text: `${c.done}/${c.expected}` }
   }
   return (
     <div className="flex flex-col gap-4">
@@ -372,82 +352,8 @@ export function MonthHabits({ habits, logs, today, date, onDate, onToggle, onEdi
           )
         }
       />
-      <section className="card min-w-0">
-        <div className="mb-2 flex flex-wrap gap-3 text-xs font-semibold text-muted">
-          {legendPillars(habits).map((p) => (
-            <span key={p ?? 'none'} className="inline-flex items-center gap-1.5">
-              <i className="m-cell m-legend is-on" style={pillarStyle(p)} /> {p ? PILLARS[p].name : 'Sem pilar'}
-            </span>
-          ))}
-          <span className="inline-flex items-center gap-1.5">
-            <i className="m-cell m-legend" /> não feito
-          </span>
-          <span className="inline-flex items-center gap-1.5">
-            <i className="m-cell m-legend is-off" /> não é dia
-          </span>
-        </div>
-        <div className="overflow-x-auto">
-          <div className="m-grid" style={{ gridTemplateColumns: `minmax(9rem, 13rem) repeat(${days.length}, minmax(1.15rem, 1fr)) 3.2rem` }} role="table" aria-label={`Hábitos de ${monthFmt.format(noon(first))}`}>
-            <span />
-            {days.map((iso) => (
-              <span key={iso} className={cn('m-head', iso === today && 'is-today')}>
-                {Number(iso.slice(8))}
-              </span>
-            ))}
-            <span className="m-head">Total</span>
-            {GROUPS.map((g) => {
-              const list = habits.filter((h) => frequencyOf(h) === g.f)
-              if (!list.length) return null
-              return (
-                <div key={g.f} className="contents">
-                  <span className="m-group">{g.label}</span>
-                  {list.map((h) => {
-                    const d = done.get(h.id)!
-                    const flex = isFlexible(h)
-                    const c = completion(h, d, first, last, today)
-                    const total = flex ? `${countDone(d, first, last)}` : `${c.done}/${c.expected}`
-                    return (
-                      <div key={h.id} className="contents">
-                        <span className="m-name" style={pillarStyle(h.pillar)}>
-                          <span className="flex min-w-0 items-center gap-1.5">
-                            <button type="button" className="pend-title truncate text-xs" onClick={() => onEdit(h)}>
-                              {h.name}
-                            </button>
-                            <ItemPencil item={{ kind: 'habit', id: h.id, title: h.name }} />
-                          </span>
-                          <span className="truncate text-[0.625rem] text-muted">{describeHabit(h)}</span>
-                        </span>
-                        {days.map((iso) => {
-                          const due = flex || habitDueOn(h, iso)
-                          const isDone = d.has(iso)
-                          return (
-                            <button
-                              key={iso}
-                              type="button"
-                              role="checkbox"
-                              aria-checked={isDone}
-                              disabled={iso > today}
-                              title={`${h.name} · ${Number(iso.slice(8))}/${iso.slice(5, 7)} · ${isDone ? 'feito' : due ? 'não feito' : 'não é dia'}`}
-                              aria-label={`${h.name}, dia ${Number(iso.slice(8))}: ${isDone ? 'feito' : due ? 'não feito' : 'não é dia'}`}
-                              className={cn('m-cell', isDone && 'is-on', !due && !isDone && 'is-off', iso > today && 'is-future')}
-                              style={pillarStyle(h.pillar)}
-                              onClick={() => onToggle(h, iso, !isDone)}
-                            />
-                          )
-                        })}
-                        <b className="text-right text-xs tabular-nums" title={flex ? `Meta: ${describeHabit(h)}` : undefined}>
-                          {total}
-                        </b>
-                      </div>
-                    )
-                  })}
-                </div>
-              )
-            })}
-          </div>
-        </div>
-      </section>
-      <p className="m-0 text-xs text-muted">Cada quadradinho é um dia: toque para marcar ou desmarcar. Total = feitos / dias do hábito até hoje (nos de “X vezes”, quantas vezes no mês).</p>
+      <HabitGrid habits={habits} done={done} days={days} today={today} label={`Hábitos de ${monthFmt.format(noon(first))}`} total={total} onToggle={onToggle} onEdit={onEdit} />
+      <p className="m-0 text-xs text-muted">Cada quadradinho é um dia: toque para marcar ou desmarcar. Total = feitos / dias do hábito até hoje (nos de “X vezes”, quantas vezes no mês). Segure os pontinhos ao lado do nome para mudar a ordem.</p>
     </div>
   )
 }

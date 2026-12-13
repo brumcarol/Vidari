@@ -4444,3 +4444,72 @@ button.tl2-play { padding: 0; border: 0; border-radius: 50%; background: none; c
 .ireview-place svg { width: .85rem; height: .85rem; }
 .ireview-pc { display: flex; flex-direction: column; gap: .1rem; font-size: .8rem; color: var(--v-muted); }
 .place-facts { display: flex; flex-wrap: wrap; align-items: center; gap: .2rem .5rem; font-size: .75rem; color: var(--v-muted); }
+/* Semanal (3.8): os 7 dias lado a lado só quando cabem; senão, cartões de dia em grade; nada de nome espremido (13/12) */
+:has(> .week-grid) { container: wk / inline-size; }
+.week-grid { grid-template-columns: minmax(0, 1fr); gap: .75rem; }
+@media (min-width: 64rem) { .week-grid { grid-template-columns: minmax(0, 1fr); } }
+@container wk (min-width: 34rem) { .week-grid { grid-template-columns: repeat(auto-fill, minmax(15.5rem, 1fr)); align-items: start; } }
+@container wk (min-width: 62rem) { .week-grid { grid-template-columns: repeat(7, minmax(0, 1fr)); align-items: stretch; gap: .5rem; } }
+.week-grid .week-item-title { hyphens: manual; overflow-wrap: break-word; }
+.week-col.is-past:not(.is-today) .week-head { opacity: .72; }
+.week-view .week-col { scroll-margin-top: 5.5rem; }
+/* o cartão de cada coisa: check, horário e lápis numa linha; o nome embaixo, com a largura toda da coluna */
+.week-view .week-item { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; grid-template-areas: 'c t p' 'c n p' 'c o p'; align-items: start; column-gap: .45rem; row-gap: .05rem; }
+.week-view .week-item > .check, .week-view .week-item > .week-item-dot { grid-area: c; }
+.week-view .week-item-time { grid-area: t; font-size: .6875rem; font-weight: 700; color: inherit; opacity: .85; }
+.week-view .week-item-title { grid-area: n; line-height: 1.25; }
+.week-view .week-item-origin { grid-area: o; font-size: .6875rem; color: var(--v-muted); }
+.week-view .week-item-pencil { grid-area: p; }
+.week-view .week-item:not(:has(.week-item-time)) { grid-template-areas: 'c n p' 'c o p'; }
+@container wk (min-width: 62rem) {
+  .week-view .week-col > :not(.week-head) { margin-inline: .4rem; }
+  .week-view .week-item { grid-template-columns: auto minmax(0, 1fr) auto; grid-template-areas: 'c t p' 'n n n' 'o o o'; padding: .4rem .45rem .45rem .6rem; }
+  .week-view .week-item:not(:has(.week-item-time)) { grid-template-areas: 'c . p' 'n n n' 'o o o'; }
+  .week-view .week-item-title { margin-top: .15rem; font-size: .8125rem; }
+  .week-view .week-head { padding: .45rem .5rem; }
+  .week-view .week-num { font-size: 1.35rem; }
+}
+@media (hover: hover) { .week-view .week-item:not(:hover):not(:focus-within) .week-item-pencil { opacity: 0; } }
+/* navegação entre semanas: número da semana, voltar para esta semana, ir para o dia; e a faixa dos 7 dias para pular até o dia */
+.week-nav .cal-title { display: inline-flex; flex-wrap: wrap; align-items: baseline; gap: .1rem .55rem; }
+.week-of-year { font-family: var(--font-body); font-size: .75rem; font-weight: 600; color: var(--v-muted); letter-spacing: .02em; }
+.week-go { display: inline-flex; align-items: center; gap: .4rem; margin-left: auto; }
+.week-jump { position: relative; display: inline-flex; align-items: center; justify-content: center; width: 2.1rem; height: 2.1rem; border-radius: 999px; color: var(--v-muted); box-shadow: inset 0 0 0 1px var(--v-line); cursor: pointer; }
+.week-jump:hover, .week-jump:focus-within { color: var(--v-brand); box-shadow: inset 0 0 0 1.5px var(--v-brand); }
+.week-jump input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+.week-jump input::-webkit-calendar-picker-indicator { position: absolute; inset: 0; width: 100%; height: 100%; cursor: pointer; }
+.week-strip { position: sticky; top: 0; z-index: 3; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: .3rem; margin: 0 -.25rem .75rem; padding: .35rem .25rem; background: var(--v-surface); }
+@container wk (min-width: 62rem) { .week-strip { display: none; } }
+.week-strip-day { display: flex; flex-direction: column; align-items: center; gap: 0; padding: .3rem 0; border-radius: 10px; color: var(--v-ink); text-decoration: none; background: color-mix(in srgb, var(--v-brand) 6%, var(--v-surface)); }
+.week-strip-day span { font-size: .625rem; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: var(--v-muted); }
+.week-strip-day b { font-family: var(--font-display); font-size: 1.15rem; font-weight: 500; line-height: 1.1; }
+.week-strip-day small { font-size: .625rem; font-weight: 600; color: var(--v-muted); font-variant-numeric: tabular-nums; }
+.week-strip-day.is-today { background: var(--v-brand); color: var(--v-brand-ink); }
+.week-strip-day.is-today :is(span, small) { color: inherit; opacity: .85; }
+.week-strip-day:focus-visible { outline: 2px solid var(--v-brand); outline-offset: 2px; }
+/* Hábitos (3.8): ⋮⋮ nos cartões da Diária; a Semanal usa a grade da Mensal com quadradinhos maiores */
+.hd-card { position: relative; }
+.hd-card > .hd-drag { position: absolute; top: .45rem; right: .4rem; }
+@media (hover: hover) { .hd-card:not(:hover):not(:focus-within) > .hd-drag { opacity: 0; } }
+.m-grid .m-name.has-handle { padding-top: .3rem; padding-bottom: .3rem; }
+.m-grid .m-name .drag-handle { flex: none; }
+.hg-wrap { container: hg / inline-size; }
+.m-grid.is-week { min-width: 0; gap: 4px; grid-template-columns: minmax(8rem, 20rem) repeat(7, minmax(1.55rem, 3.25rem)) 3rem; justify-content: start; }
+@container hg (max-width: 30rem) {
+  .m-grid.is-week { grid-template-columns: repeat(7, minmax(0, 1fr)) 2.6rem; justify-content: stretch; }
+  .m-grid.is-week > span:first-child { display: none; }
+  .m-grid.is-week .m-name { grid-column: 1 / -1; min-height: 0; margin-top: .3rem; }
+}
+.m-grid.is-week .m-head { display: flex; flex-direction: column; align-items: center; line-height: 1.15; }
+.m-grid.is-week .m-head b { font-size: .8125rem; color: var(--v-ink); }
+.m-grid.is-week .m-head.is-today b { color: var(--v-brand); }
+.m-grid.is-week .m-cell { display: grid; place-items: center; border-radius: 8px; color: var(--v-on-solid, #fff); }
+.m-grid.is-week .m-cell svg { width: 60%; height: 60%; stroke-width: 3; }
+.m-grid.is-week .m-name { min-height: 2.6rem; align-items: center; }
+.m-grid.is-week > .contents > b, .m-grid.is-week .contents > b { font-size: .8125rem; }
+/* Rotina da casa na Semanal: com os 7 dias lado a lado, o nome da tarefa desce para a linha de baixo, com a largura toda */
+@container wk (min-width: 62rem) {
+  .week-grid .house-item { flex-wrap: wrap; row-gap: .3rem; }
+  .week-grid .house-item > div { order: 3; flex-basis: 100%; }
+  .week-grid .house-item > .edit-pencil { margin-left: auto; }
+}

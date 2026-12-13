@@ -66,12 +66,14 @@ test('hábitos: diária, semanal, mensal, evolução e hábito semanal novo', as
   await expect(leitura).toHaveAttribute('aria-checked', 'true')
 
   await page.getByRole('tab', { name: 'Semanal' }).click()
-  // a semana em bolinhas, separada em Diários e Semanais: domingo não é dia de Academia (seg, qua, sex)
-  await expect(page.getByRole('region', { name: /^Hábitos diários da semana/ })).toBeVisible()
-  await expect(page.getByRole('group', { name: 'Dias de Academia (exemplo)' }).getByRole('checkbox')).toHaveCount(7)
+  // a semana na mesma grade da Mensal (Diários, Semanais e Mensais): domingo não é dia de Academia (seg, qua, sex)
+  const semana = page.getByRole('table', { name: /^Hábitos da semana de / })
+  await expect(semana).toBeVisible()
+  await expect(semana.getByRole('row', { name: 'Dias de Academia (exemplo)' }).getByRole('checkbox')).toHaveCount(7)
   await expect(page.getByRole('checkbox', { name: /^Academia \(exemplo\), domingo \d+: não é dia/ })).toBeVisible()
-  // os mensais ganham um calendário do mês
-  await expect(page.getByRole('group', { name: /^Dias de Dia de spa \(exemplo\)/ })).toBeVisible()
+  // os mensais também entram, com os 7 dias e o total do mês
+  await expect(semana.getByRole('row', { name: 'Dias de Dia de spa (exemplo)' }).getByRole('checkbox')).toHaveCount(7)
+  await expect(semana.locator('.m-group')).toHaveText(['Diários', 'Semanais', 'Mensais'])
 
   await page.getByRole('tab', { name: 'Mensal' }).click()
   await expect(page.getByRole('table', { name: /^Hábitos de / })).toBeVisible()
@@ -105,4 +107,42 @@ test('Calendário: arrastar muda a ordem dentro do dia e ela fica depois de reca
   await expect.poll(titles).toEqual([before[1], before[0], ...before.slice(2)])
   await page.reload()
   await expect.poll(titles).toEqual([before[1], before[0], ...before.slice(2)])
+})
+
+test('Calendário Semanal: número da semana, ir para o dia de outra semana e a faixa dos dias', async ({ page }, info) => {
+  await withDemo(page, '/calendario?visao=semana')
+  await expect(page.locator('.week-of-year')).toHaveText(/^Semana \d+$/)
+  const title = page.locator('.week-nav .cal-title')
+  const now = (await title.textContent())!.replace(/Semana \d+$/, '')
+  await page.getByLabel('Ir para a semana do dia').fill('2026-03-04')
+  await expect(title).toContainText('1 de mar a 7 de mar')
+  await expect(page.getByRole('button', { name: 'Esta semana' })).toBeVisible()
+  await page.getByRole('button', { name: 'Esta semana' }).click()
+  await expect(title).toContainText(now)
+  // a faixa dos 7 dias aparece quando os dias não cabem lado a lado (celular e tablet)
+  const strip = page.getByRole('navigation', { name: 'Dias da semana' })
+  if (info.project.name === 'celular') {
+    await expect(strip.getByRole('link')).toHaveCount(7)
+    await strip.getByRole('link').last().click()
+    await expect(page.locator('.week-col').last()).toBeInViewport()
+  }
+})
+
+test('Hábitos: ⋮⋮ muda a ordem na Diária e na Mensal, e ela fica depois de recarregar', async ({ page }) => {
+  await withDemo(page, '/habitos')
+  const daily = page.locator('.hd-grid').first().locator('.hd-card .pend-title')
+  const before = await daily.allInnerTexts()
+  expect(before.length).toBeGreaterThan(1)
+  await page.getByRole('button', { name: `Mudar a ordem: ${before[1]}` }).focus()
+  await page.keyboard.press('ArrowUp')
+  await expect.poll(() => daily.allInnerTexts()).toEqual([before[1], before[0], ...before.slice(2)])
+  await page.getByRole('tab', { name: 'Mensal' }).click()
+  const month = page.locator('.m-grid .m-name .pend-title')
+  await expect.poll(() => month.allInnerTexts().then((x) => x.slice(0, 2))).toEqual([before[1], before[0]])
+  await page.getByRole('button', { name: `Mudar a ordem: ${before[1]}` }).focus()
+  await page.keyboard.press('ArrowDown')
+  await expect.poll(() => month.allInnerTexts().then((x) => x.slice(0, 2))).toEqual([before[0], before[1]])
+  await page.reload()
+  await page.getByRole('tab', { name: 'Mensal' }).click()
+  await expect.poll(() => month.allInnerTexts().then((x) => x.slice(0, 2))).toEqual([before[0], before[1]])
 })

@@ -679,3 +679,10 @@ Prévia aprovada: “Prévia: Sagas e Ouvir” (8 telas). Mudança no banco (mig
 - Cartão do lugar com visitas, média, gasto, desejos e orçamento.
 - Explorar › Avaliações: categorias Lugares e Itens e produtos (o mesmo registro do cardápio, sem duplicar; produtos sem lugar também).
 - Banco: migração 0020 (tabela place_items; descrição, fotos do cardápio e orçamentos nos lugares; ★ favorito em lugares, hobbies e franquias, para o item de Favoritos).
+
+## Rotina semanal e Hábitos (13/12)
+- Calendário › Semanal: os 7 dias lado a lado só quando cabem (computador grande); no tablet, os dias viram cartões em grade, e no celular um embaixo do outro. Nas colunas, o check, o horário e o lápis ficam numa linha e o nome desce com a largura toda (sem quebrar palavras). Dias que já passaram ficam com o cabeçalho mais suave.
+- Navegação: número da semana no ano, “Esta semana”, calendariozinho para ir à semana de qualquer dia e, no tablet e no celular, uma faixa com os 7 dias (com quantas feitas) que leva direto ao dia.
+- Rotina da casa › Semanal: o mesmo arranjo do nome nas colunas lado a lado.
+- Hábitos › Semanal: usa a grade da Mensal (legenda, quadradinhos, grupos Diários/Semanais/Mensais e Total), com os 7 dias. Saíram as bolinhas e o calendário do mês separado dos mensais.
+- Hábitos: ⋮⋮ para mudar a ordem também na Diária (no cartão) e na Mensal (ao lado do nome). A ordem é a mesma das três visões e do bloco da página principal, e fica guardada.
