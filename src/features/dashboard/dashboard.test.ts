@@ -3,7 +3,7 @@ import { filterTasks } from './widgets/TaskListWidget'
 import { resolveLayout } from './useDashboardLayout'
 import { DEFAULT_LAYOUT } from './registry'
 import type { Task } from '@/domain/entities'
-import { DEFAULT_BLOCKS, describeWhen, fromLegacy, matchesWhen, pickArrangement, type ArrangementWhen } from './prefs'
+import { DEFAULT_BLOCKS, describeWhen, fromLegacy, matchesWhen, pickArrangement, refitExtras, type ArrangementWhen } from './prefs'
 
 const t = (id: string, dueDate: string | null, status: Task['status'] = 'pendente') => ({ id, title: id, area: 'pendencias', status, dueDate, position: 0, createdAt: '', updatedAt: '' }) as Task
 
@@ -80,5 +80,12 @@ describe('arrumações da página principal', () => {
       { id: 'pilares', w: 1, h: 2 },
     ])
     expect(fromLegacy(undefined).blocks.map((b) => b.id)).toEqual(DEFAULT_BLOCKS)
+  })
+})
+
+describe('blocos a mais: tamanho padrão novo (13/12)', () => {
+  it('ajusta só os que ainda têm o tamanho padrão antigo', () => {
+    const [a] = refitExtras([{ id: 'a', name: 'A', blocks: [{ id: 'x:metas-pilar', w: 1, h: 2 }, { id: 'x:quero-ver', w: 1, h: 3 }, { id: 'x:semana-casa', w: 1.5, h: 2 }, { id: 'rotina', w: 1.5, h: 2 }] }])
+    expect(a!.blocks.map((b) => b.h)).toEqual([1, 3, 1.25, 2])
   })
 })

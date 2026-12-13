@@ -8,12 +8,11 @@ import { wishGroups } from '@/domain/wishlist'
 import { familyIds, genreColor, genreCount, topGenres } from '@/domain/genres'
 import { todayISO } from '@/lib/format'
 import { usePeek } from '@/features/item/peek'
-import { Photo } from '@/features/explore/PhotoField'
 import { NetIcon } from '@/features/inspirations/NetIcon'
 import { useWishCats } from '@/features/wishlist/useWishCats'
 import { Poster } from '@/features/watch/parts'
 import { HardBook } from '@/features/books/HardBook'
-import { dayIndex, money, useExtraPrefs, XBar, XCard, XEmpty } from './shared'
+import { dayIndex, money, useExtraPrefs, XBar, XCard, XEmpty, XPic } from './shared'
 
 const NET_LABEL = { instagram: 'Instagram', tiktok: 'TikTok', pinterest: 'Pinterest', youtube: 'YouTube' } as const
 const groupColor = (g: InspirationGroup) => (g === 'casa' ? 'var(--v-page-casa, #8a6a3a)' : g === 'outros' ? 'var(--v-no-pillar)' : pillarVar(g))
@@ -162,7 +161,7 @@ export function ProximosDesejos() {
             {list.slice(0, 6).map((w) => (
               <li key={w.id}>
                 <button type="button" className="xb-media xb-press is-small" onClick={() => peek({ tipo: 'desejo', id: w.id })}>
-                  <Photo src={w.image} alt="" className="xb-thumb" fallback={<span className="xb-thumb is-empty" aria-hidden>{w.title.slice(0, 1)}</span>} />
+                  <XPic src={w.image} page="wishlist" />
                   <span className="flex min-w-0 flex-1 flex-col text-left">
                     <b className="truncate">{w.title}</b>
                     <small className="text-muted">{[w.priority === 'alta' ? 'prioridade alta' : null, w.store].filter(Boolean).join(' · ') || WISH_STATUS_LABELS[w.status]}</small>
@@ -190,7 +189,7 @@ export function DesejoDestaque() {
       ) : (
         <button type="button" className="xb-trip" onClick={() => peek({ tipo: 'desejo', id: w.id })}>
           <span className="xb-trip-pic">
-            <Photo src={w.image} alt="" className="xb-cover" fallback={<span className="xb-cover is-empty" aria-hidden>{w.title.slice(0, 1)}</span>} />
+            <XPic src={w.image} page="wishlist" className="xb-cover" />
           </span>
           <span className="flex w-full items-baseline justify-between gap-2">
             <b className="truncate">{w.title}</b>

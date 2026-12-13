@@ -1,7 +1,7 @@
 import { usePreference } from '@/features/prefs/usePreference'
 import { newId } from '@/lib/id'
 import type { WidgetPlacement } from './types'
-import { extraById } from './extra'
+import { extraById, oldExtraSize } from './extra'
 
 /**
  * Página principal: a grade, as arrumações salvas, os números do topo e os botões redondos.
@@ -59,6 +59,8 @@ export interface DashPrefs extends Record<string, unknown> {
   doneMode: 'somem' | 'riscadas'
   showGreeting: boolean
   showMoon: boolean
+  /** já ajustou a altura dos blocos a mais que estavam com o tamanho padrão antigo (13/12) */
+  xfit?: boolean
 }
 
 export const DASH_PREFS: DashPrefs = { arrangements: [], active: 'principal', auto: true, phoneOwn: false, counters: null, fabs: [], fabSide: 'direita', fabSize: 'm', doneMode: 'riscadas', showGreeting: true, showMoon: true }
@@ -93,6 +95,18 @@ export function fromLegacy(widgets: WidgetPlacement[] | undefined): Arrangement 
       return { id, w: (legacy && LEGACY_W[legacy]) || w, h }
     }),
   }
+}
+
+/** Blocos a mais ainda com o tamanho padrão antigo (que ela não mexeu) passam a ter o tamanho novo, medido para o conteúdo. */
+export function refitExtras(list: Arrangement[]): Arrangement[] {
+  const fit = (bs: BlockPlace[]) =>
+    bs.map((b) => {
+      const def = extraById(b.id)
+      if (!def) return b
+      const [ow, oh] = oldExtraSize(b.id)
+      return b.w === ow && b.h === oh ? { ...b, h: def.size[1] } : b
+    })
+  return list.map((a) => ({ ...a, blocks: fit(a.blocks), ...(a.phone ? { phone: fit(a.phone) } : {}) }))
 }
 
 /** A arrumação que vale agora: com "Trocar sozinho", a primeira cujo horário/dia bate; senão a escolhida. */

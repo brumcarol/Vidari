@@ -1,7 +1,7 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useMediaQuery } from '@/lib/useMediaQuery'
 import { blockById } from './registry'
-import { fromLegacy, pickArrangement, sizeFor, useDashPrefs, type Arrangement, type BlockPlace, type DashPrefs } from './prefs'
+import { fromLegacy, pickArrangement, refitExtras, sizeFor, useDashPrefs, type Arrangement, type BlockPlace, type DashPrefs } from './prefs'
 import { useDashboardLayout } from './useDashboardLayout'
 
 export const PHONE_QUERY = '(max-width: 47.99rem)'
@@ -15,6 +15,12 @@ export function useDashboard(now: Date) {
   const legacy = useDashboardLayout()
   const phone = useMediaQuery(PHONE_QUERY)
   const arrangements: Arrangement[] = prefs.arrangements.length ? prefs.arrangements : [fromLegacy(legacy.widgets)]
+  // uma vez só: os blocos a mais com a altura padrão antiga ficam do tamanho do que mostram (13/12)
+  const needsFit = !prefs.xfit && prefs.arrangements.length > 0
+  useEffect(() => {
+    if (needsFit) save({ arrangements: refitExtras(prefs.arrangements), xfit: true })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [needsFit])
   const current = pickArrangement(arrangements, prefs.active, prefs.auto, now)
   const phoneMode = phone && prefs.phoneOwn
   const blocks = (phoneMode ? (current.phone ?? current.blocks) : current.blocks).filter((b) => blockById(b.id))

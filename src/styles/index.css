@@ -79,6 +79,8 @@ h1 { font-family: var(--font-hero, var(--font-display, Georgia, serif)); }
 [data-card='flat'] .card { border-color: transparent; }
 .card-head { display: flex; align-items: center; gap: .45rem; margin-bottom: .6rem; }
 .card-title { margin: 0; font-family: var(--font-body); font-size: .8125rem; font-weight: 600; color: var(--v-muted); }
+/* o título fica sempre ao lado do símbolo (quebra a linha dentro dele, não embaixo do símbolo) */
+.card-head > .card-title { flex: 1 1 0; min-width: 0; overflow-wrap: break-word; }
 .card-action { margin-left: auto; font-size: .8125rem; font-weight: 500; color: var(--v-brand); text-decoration: none; }
 .card-action:hover { text-decoration: underline; }
 
@@ -4280,7 +4282,7 @@ button.tl2-play { padding: 0; border: 0; border-radius: 50%; background: none; c
 .xb-year b { display: block; font: 700 1.7rem/1 var(--font-display); color: var(--c); }
 .xb-year small { color: var(--v-muted); }
 .xb-shelf { display: flex; align-items: flex-end; gap: 2px; min-height: 6.6rem; padding: .4rem .8rem .6rem; border-radius: 12px; background: linear-gradient(#0000 calc(100% - .5rem), #c9a77d calc(100% - .5rem)), #4a3022; overflow-x: auto; }
-.xb-spine { flex: none; padding: 0; border: 0; background: transparent; cursor: pointer; }
+.xb-spine { position: relative; flex: none; padding: 0; border: 0; background: transparent; cursor: pointer; overflow: hidden; border-radius: 2px 2px 0 0; }
 .xb-quote { margin: 0; display: flex; flex-direction: column; gap: .4rem; align-items: flex-start; }
 .xb-quote blockquote { margin: 0; font: italic 500 1.3rem/1.25 var(--font-display); color: var(--v-ink); }
 .xb-quote figcaption { display: flex; align-items: center; flex-wrap: wrap; font-size: .72rem; color: var(--v-muted); }
@@ -4302,7 +4304,9 @@ button.tl2-play { padding: 0; border: 0; border-radius: 50%; background: none; c
 .xb-now-art { width: 4.2rem; flex: none; }
 /* lugares e hobbies */
 .xb-thumb { width: 2.4rem; height: 2.4rem; flex: none; border-radius: 9px; object-fit: cover; }
-.xb-thumb.is-empty, .xb-cover.is-empty { display: grid; place-items: center; background: color-mix(in srgb, var(--c) 18%, var(--v-surface)); color: var(--c); font: 600 1rem var(--font-display); text-transform: uppercase; }
+.xb-thumb.is-empty, .xb-cover.is-empty { display: grid; place-items: center; background: linear-gradient(135deg, color-mix(in srgb, var(--c) 22%, var(--v-surface)), color-mix(in srgb, var(--c) 8%, var(--v-surface))); color: color-mix(in srgb, var(--c) 75%, var(--v-ink)); }
+.xb-thumb.is-empty svg { width: 1.05rem; height: 1.05rem; opacity: .85; }
+.xb-cover.is-empty svg { width: 2.2rem; height: 2.2rem; opacity: .55; stroke-width: 1.4; }
 .xb-cover { display: block; width: 100%; height: 100%; object-fit: cover; border-radius: inherit; }
 .xb-trip { display: flex; flex-direction: column; align-items: flex-start; gap: .3rem; width: 100%; padding: 0; border: 0; background: transparent; font: inherit; color: inherit; text-align: left; cursor: pointer; }
 .xb-trip-pic { position: relative; display: block; width: 100%; aspect-ratio: 16 / 9; border-radius: 12px; overflow: hidden; }
@@ -4327,3 +4331,5 @@ button.tl2-play { padding: 0; border: 0; border-radius: 50%; background: none; c
 /* Personalizar: os blocos a mais ficam embaixo do bloco da página */
 .cz-row.is-extra { margin-left: 1.4rem; padding-top: .25rem; padding-bottom: .25rem; }
 .cz-row.is-extra .cz-pic { width: 1.6rem; height: 1.6rem; opacity: .75; }
+/* pôster sem imagem no bloco “Quero ver”: o nome pequeno, sem quebrar letra por letra */
+.xb-posters .poster-name { padding: .3rem; font-size: .62rem; line-height: 1.1; hyphens: none; overflow-wrap: normal; word-break: normal; -webkit-line-clamp: 5; }

@@ -3,6 +3,8 @@ import { Card } from '@/design-system/components'
 import { iconOf, pageIconColor, useGlobalTokens } from '@/design-system/theme/decor'
 import { pageByKey } from '@/config/navigation'
 import { usePreference } from '@/features/prefs/usePreference'
+import { Icon } from '@/design-system/icons/Icon'
+import { Photo } from '@/features/explore/PhotoField'
 
 /**
  * Os blocos a mais de cada página (escolhidos em Personalizar › Blocos, embaixo do bloco da página).
@@ -17,6 +19,24 @@ export function XCard({ page, title, to, search, tools, children }: { page: stri
         {children}
       </div>
     </Card>
+  )
+}
+
+/** Foto de um item; sem foto, o símbolo da página num fundo da cor dela (nunca só uma letra). */
+export function XPic({ src, page, className = 'xb-thumb' }: { src: string | null | undefined; page: string; className?: string }) {
+  const tokens = useGlobalTokens()
+  const p = pageByKey(page)!
+  return (
+    <Photo
+      src={src}
+      alt=""
+      className={className}
+      fallback={
+        <span className={`${className} is-empty`} aria-hidden>
+          <Icon name={iconOf(p, tokens)} />
+        </span>
+      }
+    />
   )
 }
 

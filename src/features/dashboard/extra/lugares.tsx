@@ -8,9 +8,8 @@ import type { Hobby } from '@/domain/entities'
 import { todayISO } from '@/lib/format'
 import { usePeek } from '@/features/item/peek'
 import { Photo } from '@/features/explore/PhotoField'
-import { dayLabel, XBar, XCard, XEmpty } from './shared'
+import { dayLabel, XBar, XCard, XEmpty, XPic } from './shared'
 
-const PlacePic = ({ src, name, className = 'xb-thumb' }: { src: string | null | undefined; name: string; className?: string }) => <Photo src={src} alt="" className={className} fallback={<span className={`${className} is-empty`} aria-hidden>{name.slice(0, 1)}</span>} />
 const picOf = (p: { photo?: string | null; photos: string[] }) => p.photo ?? p.photos[0] ?? null
 
 /* ---------------- Explorar ---------------- */
@@ -34,7 +33,7 @@ export function ProximoPasseio() {
       ) : (
         <button type="button" className="xb-trip" onClick={() => peek({ tipo: 'lugar', id: next.p.id })}>
           <span className="xb-trip-pic">
-            <PlacePic src={picOf(next.p)} name={next.p.name} className="xb-cover" />
+            <XPic src={picOf(next.p)} page="explorar" className="xb-cover" />
             <span className="xb-trip-date">{dayLabel(next.s.visit!.date)}</span>
           </span>
           <b>{next.p.name}</b>
@@ -64,7 +63,7 @@ export function LugaresIr() {
           {places.map((p) => (
             <li key={p.id}>
               <button type="button" className="xb-media xb-press is-small" onClick={() => peek({ tipo: 'lugar', id: p.id })}>
-                <PlacePic src={picOf(p)} name={p.name} />
+                <XPic src={picOf(p)} page="explorar" />
                 <span className="flex min-w-0 flex-1 flex-col text-left">
                   <b className="truncate">{p.name}</b>
                   <small className="text-muted">{[p.kind, p.city, p.status === 'planejado' ? 'planejado' : null].filter(Boolean).join(' · ') || 'Lugar'}</small>
@@ -90,7 +89,7 @@ export function LugaresAmei() {
           {places.map((p) => (
             <li key={p.id}>
               <button type="button" className="xb-media xb-press is-small" onClick={() => peek({ tipo: 'lugar', id: p.id })}>
-                <PlacePic src={picOf(p)} name={p.name} />
+                <XPic src={picOf(p)} page="explorar" />
                 <span className="flex min-w-0 flex-1 flex-col text-left">
                   <b className="truncate">{p.name}</b>
                   <small className="text-muted">{[p.rating ? stars(p.rating) : null, p.review.again === 'sim' ? 'voltaria' : null].filter(Boolean).join(' · ')}</small>
@@ -123,7 +122,7 @@ export function SortearPasseio() {
           {chosen && (
             <button type="button" className="xb-trip" onClick={() => peek({ tipo: 'lugar', id: chosen.id })}>
               <span className="xb-trip-pic">
-                <PlacePic src={picOf(chosen)} name={chosen.name} className="xb-cover" />
+                <XPic src={picOf(chosen)} page="explorar" className="xb-cover" />
               </span>
               <b>{chosen.name}</b>
               <small className="text-muted">{[chosen.kind, chosen.city].filter(Boolean).join(' · ') || 'Lugar'}</small>
@@ -159,7 +158,7 @@ export function MeusHobbies() {
             return (
               <li key={h.id}>
                 <button type="button" className="xb-media xb-press is-small" onClick={() => peek({ tipo: 'hobby', id: h.id })}>
-                  <PlacePic src={coverOf(h)} name={h.name} />
+                  <XPic src={coverOf(h)} page="hobbies" />
                   <span className="flex min-w-0 flex-1 flex-col text-left">
                     <b className="truncate">{h.name}</b>
                     {h.category && <small className="text-muted">{h.category}</small>}
@@ -274,7 +273,7 @@ export function QueroComecar() {
           {hobbies.map((h) => (
             <li key={h.id}>
               <button type="button" className="xb-media xb-press is-small" onClick={() => peek({ tipo: 'hobby', id: h.id })}>
-                <PlacePic src={coverOf(h)} name={h.name} />
+                <XPic src={coverOf(h)} page="hobbies" />
                 <span className="flex min-w-0 flex-1 flex-col text-left">
                   <b className="truncate">{h.name}</b>
                   {h.category && <small className="text-muted">{h.category}</small>}
