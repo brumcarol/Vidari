@@ -27,7 +27,60 @@ test('Sistema: Aparência, Configurações, Guia e Ajuda num lugar só; os ender
   await page.goto('/ajuda')
   await expect(page).toHaveURL(/\/sistema\?aba=ajuda/)
   await page.goto('/configuracoes?secao=lixeira')
-  await expect(page).toHaveURL(/\/sistema\?aba=configuracoes&secao=lixeira/)
+  await expect(page).toHaveURL(/\/sistema\?aba=lixeira/)
+  await expect(page.getByRole('tab', { name: 'Lixeira' })).toHaveAttribute('aria-selected', 'true')
+})
+
+test('Lixeira geral: nome, tipo, página e data; busca, filtros, restaurar, excluir e esvaziar com confirmação', async ({ page }) => {
+  await page.goto('/sistema?aba=lixeira')
+  await expect(page.getByText('A Lixeira está vazia')).toBeVisible()
+  const stamp = new Date().toISOString()
+  const base = (id: string) => ({ id: `00000000-0000-4000-8000-00000000000${id}`, createdAt: stamp, updatedAt: stamp, deletedAt: stamp })
+  await page.evaluate(
+    ({ book, place, task }) => {
+      localStorage.setItem('vidari:dev:books', JSON.stringify([{ ...book, title: 'Livro da lixeira', status: 'quero', genreIds: [], spine: {}, quotes: [], readingLog: [], shelfPose: 'em_pe' }]))
+      localStorage.setItem('vidari:dev:places', JSON.stringify([{ ...place, name: 'Café da lixeira', status: 'quero_ir' }]))
+      localStorage.setItem('vidari:dev:tasks', JSON.stringify([{ ...task, title: 'Tarefa da lixeira', area: 'casa', status: 'pendente', dueDate: null }]))
+    },
+    { book: base('1'), place: base('2'), task: base('3') },
+  )
+  await page.reload()
+  const list = page.getByRole('list', { name: 'Itens na Lixeira' })
+  await expect(list.getByRole('listitem')).toHaveCount(3)
+  const taskRow = list.getByRole('listitem').filter({ hasText: 'Tarefa da lixeira' })
+  await expect(taskRow).toContainText('Tarefa')
+  await expect(taskRow).toContainText('Casa')
+  await expect(taskRow).toContainText('excluído em')
+
+  // busca e filtros
+  await page.getByRole('searchbox', { name: 'Buscar na Lixeira' }).fill('cafe')
+  await expect(list.getByRole('listitem')).toHaveCount(1)
+  await page.getByRole('searchbox', { name: 'Buscar na Lixeira' }).fill('')
+  await page.getByLabel('Filtrar por tipo').selectOption('Livro')
+  await expect(list.getByRole('listitem')).toHaveCount(1)
+  await page.getByLabel('Filtrar por tipo').selectOption('')
+
+  // restaurar volta para a página de origem
+  await list.getByRole('button', { name: 'Restaurar: Livro da lixeira' }).click()
+  await expect(list.getByRole('listitem')).toHaveCount(2)
+  await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('vidari:dev:books') || '[]')[0]?.deletedAt ?? null)).toBeNull()
+
+  // excluir para sempre, com confirmação (cancelar não apaga)
+  await list.getByRole('button', { name: 'Excluir para sempre: Café da lixeira' }).click()
+  await page.getByRole('dialog').getByRole('button', { name: 'Cancelar' }).click()
+  await expect(list.getByRole('listitem')).toHaveCount(2)
+  await list.getByRole('button', { name: 'Excluir para sempre: Café da lixeira' }).click()
+  await page.getByRole('dialog').getByRole('button', { name: 'Excluir para sempre' }).click()
+  await expect(list.getByRole('listitem')).toHaveCount(1)
+
+  // esvaziar
+  await page.getByRole('button', { name: 'Esvaziar a lixeira' }).click()
+  await expect(page.getByRole('dialog')).toContainText('O item da Lixeira')
+  await page.getByRole('dialog').getByRole('button', { name: 'Esvaziar' }).click()
+  await expect(page.getByText('A Lixeira está vazia')).toBeVisible()
+  await page.reload()
+  await expect(page.getByText('A Lixeira está vazia')).toBeVisible()
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('vidari:dev:tasks') || '[]').length)).toBe(0)
 })
 
 test('paginazinha: tocar numa coisa abre por cima; fecha e volta para a mesma página; “Abrir página” leva à página grande', async ({ page }) => {

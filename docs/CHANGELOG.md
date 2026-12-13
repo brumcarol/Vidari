@@ -658,3 +658,9 @@ Prévia aprovada: “Prévia: Sagas e Ouvir” (8 telas). Mudança no banco (mig
 - Biblioteca: o lápis (editar) e o ⋮⋮ (mudar a ordem) ficam lado a lado, sem um cobrir o outro, no computador e no celular (no celular, maiores para o dedo).
 - Cor da lombada por livro numa paleta (as cores de livro, uma cor livre e “Da capa”), na página do livro (aba Na estante) e em “Arrumar a estante” (o quadradinho colorido de cada livro). A cor fica guardada no livro, então continua a mesma quando a estante é rearrumada ou muda de filtro.
 - Enfeites da estante: segure e arraste para qualquer prateleira e qualquer ponto dela; o cantinho de baixo muda o tamanho; no teclado, setas movem e + e − mudam o tamanho. Fica guardado (em todos os aparelhos). Tocar sem arrastar abre as opções, como antes.
+
+## Lixeira geral (13/12)
+- A Lixeira virou uma aba própria do Sistema (Aparência, Configurações, **Lixeira**, Guia, Ajuda). O endereço antigo (Configurações › Lixeira) abre a aba nova.
+- Mostra tudo o que foi excluído em todas as páginas (antes faltavam cômodos, tarefas da casa, desejos, lugares, pastas de inspiração e sagas): nome, tipo, página de origem, dia e hora em que foi excluído e quando some sozinho. Avaliações aparecem com o nome do que foi avaliado.
+- Busca (sem precisar de acento) e filtros por página e por tipo.
+- Restaurar põe de volta na página de origem. Excluir para sempre (de um em um) e “Esvaziar a lixeira”, os dois com confirmação; a confirmação diz o que vai junto pelas regras do banco.

@@ -11,30 +11,30 @@ import { AppearanceEditor } from './AppearanceEditor'
 import { canUseDemo, clearDemo, hasDemo, loadDemo } from './demo-data'
 import { TrashSection } from './TrashSection'
 import { SpeedCheckCard } from './SpeedCheck'
-import { BookMarked, MessageCircleQuestion, Palette, Settings } from 'lucide-react'
+import { BookMarked, MessageCircleQuestion, Palette, Settings, Trash2 } from 'lucide-react'
 import { GuideContent } from '../guide/GuidePage'
 import { HelpContent } from '../help/HelpPage'
 import { supabase } from '@/data/supabase-client'
 import { hasUnsavedChanges, resetWriteQueue } from '@/data/write-queue'
 import { stopWatchingAll } from '@/data/hooks'
 
-export type SystemTab = 'aparencia' | 'configuracoes' | 'guia' | 'ajuda'
-export type SettingsSection = 'regiao' | 'dados' | 'lixeira' | 'sobre'
+export type SystemTab = 'aparencia' | 'configuracoes' | 'lixeira' | 'guia' | 'ajuda'
+export type SettingsSection = 'regiao' | 'dados' | 'sobre'
 export const SYSTEM_TABS: { key: SystemTab; label: string; icon: typeof Palette }[] = [
   { key: 'aparencia', label: 'Aparência', icon: Palette },
   { key: 'configuracoes', label: 'Configurações', icon: Settings },
+  { key: 'lixeira', label: 'Lixeira', icon: Trash2 },
   { key: 'guia', label: 'Guia', icon: BookMarked },
   { key: 'ajuda', label: 'Ajuda', icon: MessageCircleQuestion },
 ]
 export const SETTINGS_SECTIONS: { key: SettingsSection; label: string }[] = [
   { key: 'regiao', label: 'Idioma e região' },
   { key: 'dados', label: 'Dados e conta' },
-  { key: 'lixeira', label: 'Lixeira' },
   { key: 'sobre', label: 'Sobre' },
 ]
 export type SystemSearch = { aba?: SystemTab; secao?: SettingsSection; pagina?: string }
 
-/** Sistema: Aparência, Configurações, Guia e Ajuda numa página só, em abas (nenhuma aparece no menu). */
+/** Sistema: Aparência, Configurações, Lixeira, Guia e Ajuda numa página só, em abas (nenhuma aparece no menu). */
 export function SettingsPage() {
   const search = useSearch({ from: '/sistema' })
   const navigate = useNavigate({ from: '/sistema' })
@@ -66,10 +66,10 @@ export function SettingsPage() {
             </div>
             {section === 'regiao' && <RegionSection />}
             {section === 'dados' && <DataSection />}
-            {section === 'lixeira' && <TrashSection />}
             {section === 'sobre' && <AboutSection />}
           </>
         )}
+        {tab === 'lixeira' && <TrashSection />}
         {tab === 'guia' && <GuideContent />}
         {tab === 'ajuda' && <HelpContent />}
       </div>

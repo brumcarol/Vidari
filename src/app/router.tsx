@@ -58,10 +58,11 @@ const rootRoute = createRootRoute({
 
 const dashboardRoute = createRoute({ getParentRoute: () => rootRoute, path: '/', component: DashboardPage, staticData: { pageKey: 'dashboard' } })
 
-const TABS: SystemTab[] = ['aparencia', 'configuracoes', 'guia', 'ajuda']
-const SECTIONS: SettingsSection[] = ['regiao', 'dados', 'lixeira', 'sobre']
+const TABS: SystemTab[] = ['aparencia', 'configuracoes', 'lixeira', 'guia', 'ajuda']
+const SECTIONS: SettingsSection[] = ['regiao', 'dados', 'sobre']
+/** A Lixeira era uma seção de Configurações (?secao=lixeira): o endereço antigo abre a aba Lixeira. */
 const validateSystemSearch = (s: Record<string, unknown>): SystemSearch => ({
-  aba: TABS.includes(s.aba as SystemTab) ? (s.aba as SystemTab) : undefined,
+  aba: s.secao === 'lixeira' ? 'lixeira' : TABS.includes(s.aba as SystemTab) ? (s.aba as SystemTab) : undefined,
   secao: SECTIONS.includes(s.secao as SettingsSection) ? (s.secao as SettingsSection) : undefined,
   pagina: typeof s.pagina === 'string' && PAGES.some((p) => p.key === s.pagina) ? s.pagina : undefined,
 })
@@ -70,6 +71,7 @@ const settingsRoute = createRoute({ getParentRoute: () => rootRoute, path: '/sis
 const systemRedirect = (key: string, search: Record<string, unknown>): SystemSearch => {
   if (key === 'guia') return { aba: 'guia' }
   if (key === 'ajuda') return { aba: 'ajuda' }
+  if (search.secao === 'lixeira') return { aba: 'lixeira' }
   const v = validateSystemSearch(search)
   if (search.secao === 'aparencia' || !v.secao) return { aba: 'aparencia', ...(v.pagina ? { pagina: v.pagina } : {}) }
   return { aba: 'configuracoes', secao: v.secao }

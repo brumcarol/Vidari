@@ -4372,3 +4372,17 @@ button.tl2-play { padding: 0; border: 0; border-radius: 50%; background: none; c
 .shelf-orn-size::after { content: ''; position: absolute; inset: 3px; border-right: 2px solid #5a3b10; border-bottom: 2px solid #5a3b10; border-radius: 0 0 2px 0; }
 .shelf-orn-wrap:hover > .shelf-orn-size, .shelf-orn-wrap:focus-within > .shelf-orn-size { opacity: 1; }
 @media (hover: none) { .shelf-orn-size { opacity: .9; width: 18px; height: 18px; } }
+
+/* Lixeira geral (Sistema › Lixeira) */
+.trash-tools { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem; margin-bottom: .6rem; }
+.trash-tools .inspo-search { flex: 1 1 14rem; min-width: 0; }
+.trash-filter { display: inline-flex; align-items: center; gap: .35rem; font-size: .8rem; color: var(--v-muted); }
+.trash-empty { margin-left: auto; }
+.trash-list { list-style: none; margin: .6rem 0 0; padding: 0; display: grid; gap: .45rem; }
+.trash-row { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem .8rem; padding: .65rem .8rem; border-radius: 14px; border: 1px solid var(--v-line); background: var(--v-surface); }
+.trash-main { flex: 1 1 16rem; min-width: 0; display: grid; gap: .2rem; }
+.trash-name { font-weight: 600; overflow-wrap: anywhere; }
+.trash-meta { display: flex; flex-wrap: wrap; align-items: center; gap: .25rem .6rem; font-size: .76rem; color: var(--v-muted); }
+.trash-chip { padding: .05rem .5rem; border-radius: 999px; font-weight: 600; color: var(--v-brand); background: color-mix(in srgb, var(--v-brand) 12%, transparent); }
+.trash-actions { display: flex; align-items: center; gap: .3rem; margin-left: auto; }
+.trash-tools .inspo-search input { width: 100%; max-width: none; }
