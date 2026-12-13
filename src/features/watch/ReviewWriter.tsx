@@ -3,7 +3,7 @@ import { EyeOff, Link2, Plus, X } from 'lucide-react'
 import { Button, Dialog, PillGroup } from '@/design-system/components'
 import { useCollection, useInsert, useRemove, useUpdate } from '@/data/hooks'
 import type { Review, ReviewLink, ReviewTarget } from '@/domain/entities'
-import { aspectsFor, CUSTOM_PREFIX, FEELINGS, groupOf, PLACE_FEELINGS, stepsFor, type Question } from '@/domain/review-questions'
+import { aspectsFor, CUSTOM_PREFIX, FEELINGS, groupOf, joinMulti, PLACE_FEELINGS, splitMulti, stepsFor, toggleMulti, type Question } from '@/domain/review-questions'
 import { LinkChips, LinkPicker } from '../reviews/MeLembra'
 import { useReviewPrefs } from '../reviews/useReviewPrefs'
 import { WriteQ, WritingArea, WritingStyleToggle } from '../reviews/WritingBox'
@@ -291,6 +291,40 @@ function Writer({ target, onClose }: { target: WriterTarget; onClose: () => void
   )
 }
 
+/** Pergunta de várias respostas: cada opção é um chip que marca e desmarca; “+ outra” guarda uma resposta sua. */
+function MultiChips({ q, value, labelledBy, onChange }: { q: Question; value: string | undefined; labelledBy: string; onChange: (v: string) => void }) {
+  const [other, setOther] = useState('')
+  const opts = q.options ?? []
+  const picked = splitMulti(value, opts)
+  const set = (list: string[]) => onChange(joinMulti(list))
+  return (
+    <div className="flex flex-wrap items-center gap-1.5" role="group" aria-labelledby={labelledBy}>
+      {[...opts, ...picked.filter((p) => !opts.includes(p))].map((o) => (
+        <button key={o} type="button" className="chip" aria-pressed={picked.includes(o)} onClick={() => set(toggleMulti(picked, o, q.none))}>
+          {o}
+        </button>
+      ))}
+      <span className="tag-new">
+        <input
+          aria-label="Outra resposta"
+          placeholder="+ outra"
+          value={other}
+          maxLength={60}
+          onChange={(e) => setOther(e.target.value)}
+          onKeyDown={(e) => {
+            const o = other.replace(/,/g, ' ').trim()
+            if (e.key === 'Enter' && o) {
+              e.preventDefault()
+              if (!picked.includes(o)) set(toggleMulti(picked, o, q.none))
+              setOther('')
+            }
+          }}
+        />
+      </span>
+    </div>
+  )
+}
+
 function QuestionBox({ q, kicker, draft, type, feelingsList, tools, extra, onAnswer, onChange, onPick }: { q: Question; kicker: string; draft: Draft; type: ReviewTarget; feelingsList: string[]; tools: React.ReactNode; extra: React.ReactNode; onAnswer: (id: string, v: string) => void; onChange: (p: Partial<Draft>) => void; onPick: () => void }) {
   const [feeling, setFeeling] = useState('')
   const id = `q-${q.id}`
@@ -301,13 +335,14 @@ function QuestionBox({ q, kicker, draft, type, feelingsList, tools, extra, onAns
       {q.type === 'long' && <textarea id={id} value={draft.answers[q.id] ?? ''} placeholder={q.placeholder ?? 'Escreva aqui…'} maxLength={8000} onChange={(e) => onAnswer(q.id, e.target.value)} />}
       {q.type === 'choice' && (
         <PillGroup active={draft.answers[q.id]} className="flex flex-wrap gap-1.5" role="group" aria-labelledby={`${id}-l`}>
-          {q.options!.map((o) => (
+          {[...q.options!, ...(draft.answers[q.id] && !q.options!.includes(draft.answers[q.id]!) ? [draft.answers[q.id]!] : [])].map((o) => (
             <button key={o} type="button" className="chip" aria-pressed={draft.answers[q.id] === o} onClick={() => onAnswer(q.id, draft.answers[q.id] === o ? '' : o)}>
               {o}
             </button>
           ))}
         </PillGroup>
       )}
+      {q.type === 'multi' && <MultiChips q={q} value={draft.answers[q.id]} labelledBy={`${id}-l`} onChange={(v) => onAnswer(q.id, v)} />}
       {q.type === 'feelings' && (
         <div className="flex flex-wrap items-center gap-1.5" role="group" aria-labelledby={`${id}-l`}>
           {[...feelingsList, ...draft.feelings.filter((f) => !feelingsList.includes(f))].map((f) => (

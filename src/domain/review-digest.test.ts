@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { reviewDigest, stepsFor } from './review-questions'
+import { joinMulti, reviewDigest, splitMulti, stepsFor, toggleMulti } from './review-questions'
 
 describe('reviewDigest', () => {
   it('resumo pela frase, dois trechos na ordem de preferência e os sentimentos', () => {
@@ -23,5 +23,26 @@ describe('reviewDigest', () => {
 
   it('a saga usa as perguntas de livro, falando da saga', () => {
     expect(stepsFor('saga')[0]!.questions[0]!.label).toBe('Por que você escolheu a saga?')
+  })
+})
+
+describe('perguntas de várias respostas', () => {
+  const opts = ['Chorei', 'Ri', 'Arrepiei', 'Nada disso']
+  it('a resposta antiga (uma só) e as escritas por ela continuam', () => {
+    expect(splitMulti('Ri', opts)).toEqual(['Ri'])
+    expect(splitMulti('Chorei, Ri, me emocionei', opts)).toEqual(['Chorei', 'Ri', 'me emocionei'])
+    expect(splitMulti('', opts)).toEqual([])
+  })
+  it('marca várias, desmarca e “Nada disso” tira as outras', () => {
+    let v = toggleMulti([], 'Chorei', 'Nada disso')
+    v = toggleMulti(v, 'Ri', 'Nada disso')
+    expect(joinMulti(v)).toBe('Chorei, Ri')
+    expect(toggleMulti(v, 'Ri', 'Nada disso')).toEqual(['Chorei'])
+    expect(toggleMulti(v, 'Nada disso', 'Nada disso')).toEqual(['Nada disso'])
+    expect(toggleMulti(['Nada disso'], 'Ri', 'Nada disso')).toEqual(['Ri'])
+  })
+  it('“Chorou, riu ou arrepiou?” é de várias respostas', () => {
+    const q = stepsFor('filme').flatMap((s) => s.questions).find((x) => x.id === 'chorou')!
+    expect(q.type).toBe('multi')
   })
 })

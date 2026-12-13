@@ -191,7 +191,7 @@ export function GenresPage() {
               title: g.name,
               color: g.color ?? 'var(--v-brand)',
               group: { key: g.id, label: g.name, color: g.color ?? 'var(--v-brand)' },
-              facts: [{ label: 'Subgêneros', value: String(subsOf(all, g.id).length) }, { label: 'Vibe', value: g.vibe.slice(0, 3).join(', ') || '—' }],
+              facts: [{ label: 'Subgêneros', value: String(subsOf(all, g.id).length) }],
               note: g.description ?? null,
               onOpen: () => pick(g),
               onEdit: () => (setDraft(null), setEditing(g)),
@@ -327,9 +327,8 @@ function GenreDetail({ g, parent, all, titles, books, onFav, onEdit, onOpenTitle
       <p className="m-0 max-w-[80ch] whitespace-pre-line text-sm text-muted">{g.description || 'Sem descrição ainda. Toque em Editar para escrever com as suas palavras.'}</p>
       <div className="grid gap-4 tablet:grid-cols-2">
         <div className="flex flex-col gap-2">
-          <ChipRow label="Identidade visual e vibe" items={g.vibe ?? []} />
           <ChipRow label="Música que lembra" items={g.music ?? []} icon="♪" />
-          <ChipRow label="Exemplos de títulos da vibe" items={tagsFromText(g.examples)} />
+          <ChipRow label="Exemplos de títulos" items={tagsFromText(g.examples)} />
           <span className="lab">Referências visuais</span>
           {g.refs.length ? (
             <div className="genre-refs">

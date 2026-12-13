@@ -6,7 +6,7 @@ import type { ReviewTarget } from './entities'
  * As perguntas criadas por ela ficam nas preferências e as respostas em answers com a chave "q:<pergunta>".
  * Os ids antigos (frase, sentimentos, expectativa, sobre, gostou…) continuam, para as avaliações já escritas.
  */
-export type QuestionType = 'short' | 'long' | 'choice' | 'feelings' | 'rating' | 'aspects' | 'links'
+export type QuestionType = 'short' | 'long' | 'choice' | 'multi' | 'feelings' | 'rating' | 'aspects' | 'links'
 export interface Question {
   id: string
   label: string
@@ -15,6 +15,8 @@ export interface Question {
   placeholder?: string
   /** dica pequena embaixo da pergunta */
   hint?: string
+  /** na de várias respostas: a opção que desmarca as outras (ex.: “Nada disso”) */
+  none?: string
 }
 export interface Step {
   key: string
@@ -59,6 +61,23 @@ export function aspectsFor(t: ReviewTarget): { id: string; label: string }[] {
 }
 
 const choice = (id: string, label: string, options: string[], hint?: string): Question => ({ id, label, type: 'choice', options, hint })
+/** Várias respostas (chips que marcam e desmarcam). A resposta fica num texto só, separada por vírgula. */
+const multi = (id: string, label: string, options: string[], none?: string): Question => ({ id, label, type: 'multi', options, none })
+export const MULTI_SEP = ', '
+/** As respostas marcadas. Uma resposta antiga (de quando a pergunta era de uma resposta só) ou escrita por ela continua valendo. */
+export function splitMulti(value: string | undefined, options: string[] = []): string[] {
+  const v = (value ?? '').trim()
+  if (!v) return []
+  if (options.includes(v)) return [v]
+  return [...new Set(v.split(MULTI_SEP).map((x) => x.trim()).filter(Boolean))]
+}
+/** Marca ou desmarca uma resposta; a opção “nenhuma” desmarca as outras (e vice-versa). */
+export function toggleMulti(current: string[], option: string, none?: string): string[] {
+  if (current.includes(option)) return current.filter((x) => x !== option)
+  if (none && option === none) return [none]
+  return [...current.filter((x) => x !== none), option]
+}
+export const joinMulti = (list: string[]) => list.join(MULTI_SEP)
 const long = (id: string, label: string, hint?: string, placeholder?: string): Question => ({ id, label, type: 'long', hint, placeholder })
 const short = (id: string, label: string, hint?: string, placeholder?: string): Question => ({ id, label, type: 'short', hint, placeholder })
 const YES = ['Sim', 'Talvez', 'Não']
@@ -175,7 +194,7 @@ export function stepsFor(t: ReviewTarget): Step[] {
       label: 'Sentimentos',
       questions: [
         { id: 'sentimentos', label: 'Como se sentiu ao terminar?', type: 'feelings' },
-        choice('chorou', 'Chorou, riu ou arrepiou?', ['Chorei', 'Ri', 'Arrepiei', 'Nada disso']),
+        multi('chorou', 'Chorou, riu ou arrepiou?', ['Chorei', 'Ri', 'Arrepiei', 'Nada disso'], 'Nada disso'),
         long('depois', 'Como você ficou depois?', 'Pensando nele por dias? Leve? Com vontade de mais?'),
       ],
     },

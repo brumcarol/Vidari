@@ -340,15 +340,6 @@ export function GeneroDestaque() {
             {genre.name}
           </Link>
           {genre.description && <p className="m-0 line-clamp-3 text-sm">{genre.description}</p>}
-          {genre.vibe.length > 0 && (
-            <span className="flex flex-wrap gap-1">
-              {genre.vibe.map((v) => (
-                <span key={v} className="xb-vibe">
-                  {v}
-                </span>
-              ))}
-            </span>
-          )}
           {genre.examples && <small className="text-muted">Exemplos: {genre.examples}</small>}
         </div>
       )}

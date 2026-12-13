@@ -30,7 +30,6 @@ function Form({ genre, parentId: initialParent, onDone }: { genre: Genre | null;
   const [parentId, setParentId] = useState(initialParent ?? '')
   const [applies, setApplies] = useState<MediaKind[]>(genre?.appliesTo ?? parent?.appliesTo ?? ['filme', 'serie', 'livro'])
   const [description, setDescription] = useState(genre?.description ?? '')
-  const [vibe, setVibe] = useState<string[]>(genre?.vibe ?? [])
   const [music, setMusic] = useState<string[]>(genre?.music ?? [])
   const [examples, setExamples] = useState<string[]>(tagsFromText(genre?.examples))
   const [color, setColor] = useState<string | null>(genre?.color ?? null)
@@ -51,7 +50,6 @@ function Form({ genre, parentId: initialParent, onDone }: { genre: Genre | null;
       parentId: parentId || null,
       appliesTo: applies,
       description: description.trim() || null,
-      vibe: vibe.slice(0, 40),
       music: music.slice(0, 40),
       examples: tagsToText(examples),
       color,
@@ -60,7 +58,7 @@ function Form({ genre, parentId: initialParent, onDone }: { genre: Genre | null;
     }
     for (const r of genre?.refs ?? []) if (!refs.includes(r)) void deletePhoto(r)
     if (genre) update.mutate({ id: genre.id, patch: data })
-    else insert.mutate({ ...data, favorite: false, position: Date.now() })
+    else insert.mutate({ ...data, vibe: [], favorite: false, position: Date.now() })
     onDone()
   }
 
@@ -85,9 +83,8 @@ function Form({ genre, parentId: initialParent, onDone }: { genre: Genre | null;
         <ColorField label={`Cor de ${name || 'gênero'}`} value={color} onChange={setColor} allowNone noneLabel={isSubForm ? 'A cor do gênero principal' : 'Cor automática'} />
       </div>
       <TextArea label="Descrição" value={description} onChange={(e) => setDescription(e.target.value)} maxLength={4000} placeholder="Do que se trata, com as suas palavras." />
-      <TagInput label="Identidade visual e vibe" values={vibe} onChange={setVibe} max={40} maxLength={60} placeholder="ex.: velas, tweed, e Enter" />
       <TagInput label="Música que lembra" values={music} onChange={setMusic} max={40} maxLength={200} placeholder="música, álbum, artista e Enter" />
-      <TagInput label="Exemplos de títulos da vibe" values={examples} onChange={setExamples} max={60} placeholder="filme, série ou livro e Enter" />
+      <TagInput label="Exemplos de títulos" values={examples} onChange={setExamples} max={60} placeholder="filme, série ou livro e Enter" />
       <details className="genre-questions" open={Object.keys(answers).length > 0 || undefined}>
         <summary>Perguntas para descrever {isSubForm ? 'o subgênero' : 'o gênero'}</summary>
         <div className="flex flex-col gap-2.5 pt-2">

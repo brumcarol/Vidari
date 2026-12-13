@@ -664,3 +664,8 @@ Prévia aprovada: “Prévia: Sagas e Ouvir” (8 telas). Mudança no banco (mig
 - Mostra tudo o que foi excluído em todas as páginas (antes faltavam cômodos, tarefas da casa, desejos, lugares, pastas de inspiração e sagas): nome, tipo, página de origem, dia e hora em que foi excluído e quando some sozinho. Avaliações aparecem com o nome do que foi avaliado.
 - Busca (sem precisar de acento) e filtros por página e por tipo.
 - Restaurar põe de volta na página de origem. Excluir para sempre (de um em um) e “Esvaziar a lixeira”, os dois com confirmação; a confirmação diz o que vai junto pelas regras do banco.
+
+## Gêneros e perguntas de várias respostas (13/12)
+- Gêneros: sem o campo “Identidade visual e vibe” (no editar, na página do gênero, nas visualizações e no bloco “Gênero em destaque”). “Exemplos de títulos da vibe” virou “Exemplos de títulos”. Os outros campos ficam como estavam.
+- Avaliação guiada: “Chorou, riu ou arrepiou?” passou a aceitar várias respostas, cada uma num botãozinho que marca e desmarca; “Nada disso” desmarca as outras; “+ outra” guarda uma resposta sua. A resposta que já estava escrita (uma só) continua marcada.
+- Perguntas de uma resposta só: se a resposta guardada não é uma das opções (escrita antes), ela aparece marcada e não some.
