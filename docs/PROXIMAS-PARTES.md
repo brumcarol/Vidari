@@ -14,6 +14,12 @@ Pendentes, nesta ordem (perguntar a ela antes de começar):
 6. Spotify e YouTube: hoje é colando o link; conectar a conta ficou para depois.
 7. Ideias pequenas que ficaram de fora (só se ela quiser): ordem (⋮⋮) na Caixa de entrada; segunda visualização especial nos Filmes além de Pôster completo e Galeria.
 
+8. Segundo Cérebro (assistente com IA, em Organização abaixo da Caixa de entrada): ADIADO por ela em 13/12. Pedido completo na conversa de 13/12; prévia (ainda não aprovada):
+   https://claude.ai/artifact/6niXZu1vbq56omQcUGGcx4 (conversa, tela inicial no celular, prévias das ações, Gerenciar botões flutuantes).
+   Ela não quer gastar nada. Opções apresentadas: Gemini grátis (Google pode usar/ler o que for enviado; mandar só o mínimo, nunca o Cofre), IA no aparelho (pesada, fraca) ou modo sem IA (frases certinhas + busca).
+   Plano técnico: Edge Function do Supabase guarda a chave; o laço de ferramentas roda no app (mesmos hooks, RLS e fila); cada página registra o que pode ser consultado/criado/mudado/excluído;
+   2 tabelas novas (conversas e mensagens); ordem dos botões flutuantes numa preferência (sem migração). Módulos que ainda não existem (Finanças, Saúde, Estudos, Herbário, Guarda-roupa, Diário, Mercado, Nutriva) entram quando forem criados.
+
 REGRAS: cada página nova precisa de prévia (artefato) aprovada antes de implementar, e ganha também os blocos dela para a página principal (mostrar 5 opções na prévia, ela escolhe; código em `src/features/dashboard/extra/`).
 
 ## Parte 4 — Paletas e fontes ✔ FEITA (ver CHANGELOG)
