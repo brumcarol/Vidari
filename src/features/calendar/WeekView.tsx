@@ -10,6 +10,7 @@ import { MoonMark, itemStyle, WEEKDAY_NAMES } from './shared'
 import { FolgaMark } from './Folga'
 import { useFolga } from './useFolga'
 import { ItemPencil } from './ItemPencil'
+import { OrderedItems, useCalendarOrder } from './CalendarOrder'
 
 const rangeFmt = new Intl.DateTimeFormat('pt-BR', {
   day: 'numeric',
@@ -41,6 +42,7 @@ export function WeekView({
   onOpenItem: (item: CalendarItem, date: string) => void
 }) {
   const folga = useFolga()
+  const order = useCalendarOrder('semana')
   const start = weekStartOf(date)
   const end = addDaysISO(start, 6)
   const exact = useMemo(() => principalPhasesBetween(start, end, toISODateInTZ), [start, end])
@@ -108,9 +110,13 @@ export function WeekView({
               </span>
             )}
             {items.length === 0 && <p className="m-0 text-xs text-muted">Nada marcado.</p>}
-            <div className="flex flex-col gap-1.5">
-              {items.map((it) => (
-                <div key={it.key} className={cn('week-item', it.kind === 'event' ? 'is-event' : 'is-activity', it.done && 'is-done')} style={itemStyle(it)}>
+            <OrderedItems
+              items={order.sort(items)}
+              order={order}
+              className="flex flex-col gap-1.5"
+              row={(it, handle, rp) => (
+                <div key={it.key} {...rp} className={cn('week-item', it.kind === 'event' ? 'is-event' : 'is-activity', it.done && 'is-done', rp.className)} style={itemStyle(it)}>
+                  {handle}
                   {it.checkable ? <Checkbox checked={it.done} onChange={(v) => onToggle(it, iso, v)} label={`Concluir: ${it.title}`} /> : <span className="week-item-dot" aria-hidden="true" />}
                   <span className="flex min-w-0 flex-col gap-0.5">
                     {it.start && (
@@ -126,8 +132,8 @@ export function WeekView({
                   </span>
                   <ItemPencil item={it} date={iso} className="ml-auto" />
                 </div>
-              ))}
-            </div>
+              )}
+            />
           </section>
           )
         })}

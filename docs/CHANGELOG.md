@@ -640,3 +640,14 @@ Prévia aprovada: “Prévia: Sagas e Ouvir” (8 telas). Mudança no banco (mig
 - Hábitos: o Ano inteiro (mapa do ano) agora vem ligado na página. Quem já tinha escolhido as visualizações liga no botão do olho.
 - Explorar: o botão Sortear continua na página, e o bloco “Sortear um passeio” leva o sorteio para a página principal.
 - Regra nova: toda página nova ganha os blocos dela para a página principal.
+
+## Ajustes dos blocos a mais e Casa/Beleza só de hoje (13/12)
+- Blocos a mais com a altura do que mostram (antes todos tinham altura 2 e sobrava espaço embaixo). Quem já tinha ligado algum com a altura antiga ganha a nova uma vez; os que ela mudou à mão ficam como estão.
+- O título de todos os cartões fica ao lado do símbolo (quebra a linha dentro dele, nunca embaixo do símbolo).
+- Lugares, desejos e hobbies sem foto mostram o símbolo da página num fundo da cor dela, no lugar de uma letra.
+- Mini estante: os livros lidos apareciam enormes por cima do bloco; agora ficam na prateleira. “Quero ver”: o nome do filme sem pôster não quebra mais letra por letra.
+- Página principal: os blocos **Casa** e **Beleza** mostram só o que é de hoje (prazo hoje e a Rotina da casa de hoje): nada atrasado de outros dias, nada futuro, nada concluído. O número do topo conta o mesmo. O atrasado continua na página Casa.
+- O bloco **Rotina** (Diária, Semanal e Mensal) e o número dele não mostram mais a Rotina da casa, que fica só no bloco Casa (sem repetir).
+- Calendário: as cores seguem a origem. O que tem pilar usa a cor escolhida no menu para a página do pilar (Beleza, Saúde…) ou, sem escolha, a do pilar; o que não tem pilar usa a cor da página de onde veio (Casa, Pendências, Hábitos, Rotina) quando ela escolheu uma no menu. Compromissos continuam com a cor própria ou a do tipo; a Rotina da casa, com a cor do cômodo.
+- Calendário: o ⋮⋮ muda a ordem das coisas dentro do dia na Mensal, na Semanal e na mini página do dia (a Diária já tinha). Cada visão guarda a sua ordem, em todos os aparelhos; o que se repete fica no mesmo lugar todos os dias.
+- Semanal: os nomes quebram entre sílabas nas colunas estreitas (antes quebravam em qualquer letra).

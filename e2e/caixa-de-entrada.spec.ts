@@ -100,7 +100,7 @@ test('organizar como tarefa e como compromisso aparece no Dashboard', async ({ p
   // a página da tarefa conta de onde ela veio
   const today = await page.evaluate(() => new Date().toLocaleDateString('sv-SE', { timeZone: 'America/Sao_Paulo' }))
   await page.goto(`/calendario?visao=semana&data=${today}`)
-  await page.getByRole('button', { name: 'Trocar a lâmpada da sala' }).first().click()
+  await page.getByRole('button', { name: 'Trocar a lâmpada da sala', exact: true }).first().click()
   await openFullPage(page)
   await expect(page).toHaveURL(/\/ver\/tarefa\//)
   await expect(page.getByRole('article', { name: 'Tarefa: Trocar a lâmpada da sala' }).getByText(/^Caixa de entrada · /)).toBeVisible()

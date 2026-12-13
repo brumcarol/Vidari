@@ -14,6 +14,7 @@ import { moonDay, moonDayLabel, principalPhasesBetween } from '@/lib/moon'
 import type { ReactNode } from 'react'
 import { ItemDialog, type ItemTarget } from '../calendar/ItemDialog'
 import { FolgaToggle } from '../calendar/Folga'
+import { OrderedItems, useCalendarOrder } from '../calendar/CalendarOrder'
 
 const titleFmt = new Intl.DateTimeFormat(LOCALE.language, {
   weekday: 'long',
@@ -59,6 +60,7 @@ function DayContent({ date }: { date: string }) {
   const exact = useMemo(() => principalPhasesBetween(date, date, toISODateInTZ), [date])
   const moon = moonDay(date, exact)
   const future = date > today
+  const order = useCalendarOrder('dia-detalhe')
   const [target, setTarget] = useState<ItemTarget | null>(null)
   const open = (i: CalendarItem) => setTarget({ kind: i.kind, id: i.id, date })
 
@@ -73,20 +75,22 @@ function DayContent({ date }: { date: string }) {
         </span>
       </div>
       <Section title="Compromissos" empty="Nenhum compromisso" count={events.length}>
-        {events.map((e) => (
-          <ItemRow key={e.key} pillar={e.pillar}>
+        <OrderedItems items={order.sort(events)} order={order} row={(e, handle, rp) => (
+          <ItemRow key={e.key} pillar={e.pillar} color={e.color} reorderId={rp['data-reorder-id']} className={rp.className}>
+            {handle}
             <span className="item-meta min-w-[4.5rem] shrink-0 whitespace-nowrap">{timeOf(e) || 'Dia todo'}</span>
             <ItemTitle item={e} onOpen={open} />
             {e.origin !== 'Compromisso' && <span className="item-meta">{e.origin.replace('Compromisso · ', '')}</span>}
           </ItemRow>
-        ))}
+        )} />
       </Section>
       <Section title="Tarefas" empty="Nenhuma tarefa neste dia" count={tasks.length}>
-        {tasks.map((i) => {
+        <OrderedItems items={order.sort(tasks)} order={order} row={(i, handle, rp) => {
           const t = data.tasks.find((x) => x.id === i.id)!
           const status = effectiveStatus(t, today)
           return (
-            <ItemRow key={i.key} pillar={i.pillar} done={i.done}>
+            <ItemRow key={i.key} pillar={i.pillar} color={i.color} done={i.done} reorderId={rp['data-reorder-id']} className={rp.className}>
+              {handle}
               <Checkbox checked={i.done} onChange={(v) => toggle(i, date, v)} label={`Concluir: ${i.title}`} />
               {i.start && <span className="item-meta w-11">{i.start}</span>}
               <ItemTitle item={i} onOpen={open} />
@@ -94,16 +98,17 @@ function DayContent({ date }: { date: string }) {
               {status === 'atrasado' && <StatusBadge status={status} />}
             </ItemRow>
           )
-        })}
+        }} />
       </Section>
       <Section title="Rotina" empty="Nenhuma atividade na rotina" count={routine.length}>
-        {routine.map((i) => (
-          <ItemRow key={i.key} pillar={i.pillar} done={i.done}>
+        <OrderedItems items={order.sort(routine)} order={order} row={(i, handle, rp) => (
+          <ItemRow key={i.key} pillar={i.pillar} color={i.color} done={i.done} reorderId={rp['data-reorder-id']} className={rp.className}>
+            {handle}
             <Checkbox checked={i.done} onChange={(v) => toggle(i, date, v)} label={`Concluir: ${i.title}`} />
             <span className="item-meta w-11">{i.start}</span>
             <ItemTitle item={i} onOpen={open} />
           </ItemRow>
-        ))}
+        )} />
       </Section>
       {habits.length > 0 && (
         <Section title="Hábitos" empty="" count={habits.length}>

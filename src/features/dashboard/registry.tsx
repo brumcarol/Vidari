@@ -12,10 +12,11 @@ import { blockLabel, genericPages, ownBlockOf, PageBlock } from './pageBlocks'
 import { pageByKey } from '@/config/navigation'
 import { EXTRA_BLOCKS } from './extra'
 
-/** Casa: a Rotina da casa de hoje e, embaixo, as tarefas soltas da área Casa. */
+/** Casa: só o de hoje — a Rotina da casa de hoje e, embaixo, as tarefas da área Casa com prazo hoje (as atrasadas ficam na página Casa). */
 function CasaWidget() {
   const house = useHouseToday()
-  return <TaskListWidget title="Casa" icon="house" areas={['casa']} to="/casa" empty="Nada da casa para hoje" ornament="sprig" top={<HouseToday data={house} />} topCount={house.count} />
+  const todayOnly = { ...house, late: [], count: house.items.length }
+  return <TaskListWidget title="Casa" icon="house" areas={['casa']} to="/casa" empty="Nada da casa para hoje" ornament="sprig" onlyToday top={<HouseToday data={todayOnly} />} topCount={todayOnly.count} />
 }
 
 /**
@@ -37,7 +38,7 @@ export const WIDGETS: WidgetDef[] = [
   { id: 'habitos', label: 'Hábitos', width: 'half', component: HabitsWidget },
   { id: 'pendencias', label: 'Pendências', width: 'half', component: () => <TaskListWidget title="Pendências" icon="list-todo" areas={['pendencias']} to="/pendencias" empty="Nenhuma pendência aberta" ornament="lattice" withFilters /> },
   { id: 'casa', label: 'Casa', width: 'third', component: CasaWidget },
-  { id: 'beleza', label: 'Beleza', width: 'third', component: () => <TaskListWidget title="Beleza" icon="sparkles" areas={['beleza']} to="/pilares/beleza" empty="Nenhum cuidado pendente" ornament="blossom" /> },
+  { id: 'beleza', label: 'Beleza', width: 'third', component: () => <TaskListWidget title="Beleza" icon="sparkles" areas={['beleza']} to="/pilares/beleza" empty="Nenhum cuidado para hoje" ornament="blossom" onlyToday /> },
   { id: 'metas', label: 'Metas e projetos', width: 'third', component: GoalsWidget },
   { id: 'minicalendario', label: 'Mini calendário', width: 'third', component: MiniCalendarWidget },
   { id: 'musica', label: 'Música', width: 'third', component: MusicWidget },

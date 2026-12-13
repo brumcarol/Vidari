@@ -53,14 +53,14 @@ const EMPTY: Record<TaskFilter, string> = {
 }
 
 /** Bloco de tarefas de uma ou mais áreas (Pendências, Casa, Beleza…). */
-export function TaskListWidget({ title, icon, areas, to, empty, ornament, withFilters = false, top, topCount = 0 }: { title: string; icon: string; areas: TaskArea[]; to: string; empty: string; ornament: OrnamentName; withFilters?: boolean; /** itens de outra fonte mostrados antes das tarefas (ex.: a Rotina da casa) */ top?: ReactNode; topCount?: number }) {
+export function TaskListWidget({ title, icon, areas, to, empty, ornament, withFilters = false, onlyToday = false, top, topCount = 0 }: { title: string; icon: string; areas: TaskArea[]; to: string; empty: string; ornament: OrnamentName; withFilters?: boolean; /** só o que tem prazo hoje (Casa e Beleza): nada atrasado de outros dias, nada futuro */ onlyToday?: boolean; /** itens de outra fonte mostrados antes das tarefas (ex.: a Rotina da casa) */ top?: ReactNode; topCount?: number }) {
   const { tasks, isLoading } = useTasks()
   const toggle = useToggleTask()
   const today = todayISO()
   const [filter, setFilter] = useState<TaskFilter>('todas')
   const [target, setTarget] = useState<ItemTarget | null>(null)
   // abertas + as concluídas hoje (para poder desmarcar)
-  const base = tasks.filter((t) => areas.includes(t.area) && t.status !== 'cancelado' && (!STATUSES[t.status].closed || (t.completedAt != null && toISODateInTZ(new Date(t.completedAt)) === today)))
+  const base = tasks.filter((t) => areas.includes(t.area) && t.status !== 'cancelado' && (!onlyToday || t.dueDate === today) && (!STATUSES[t.status].closed || (t.completedAt != null && toISODateInTZ(new Date(t.completedAt)) === today)))
   const all = sortTasksForDisplay(withFilters ? filterTasks(base, filter, today) : base, today)
   // tudo aparece no bloco; ele rola por dentro quando não cabe
   const list = all

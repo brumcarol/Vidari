@@ -10,6 +10,7 @@ import { capitalize, longDayFmt, monthFmt, MoonMark, noon, itemStyle } from './s
 import { FolgaMark } from './Folga'
 import { useFolga } from './useFolga'
 import { ItemPencil } from './ItemPencil'
+import { OrderedItems, useCalendarOrder } from './CalendarOrder'
 
 const WEEK = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb']
 const MAX_ITEMS = 3
@@ -38,6 +39,7 @@ export function MonthView({
   onOpenItem: (item: CalendarItem, date: string) => void
 }) {
   const folga = useFolga()
+  const order = useCalendarOrder('mes')
   const first = monthStartOf(date)
   const last = monthEndOf(date)
   const gridStart = addDaysISO(first, -weekdayOfISO(first))
@@ -113,22 +115,28 @@ export function MonthView({
               )}
               {items.length > 0 && (
                 <span className="month-items">
-                  {items.slice(0, MAX_ITEMS).map((i) => (
-                    <span key={i.key} className={cn('month-item', i.kind === 'event' ? 'is-event' : 'is-activity', i.done && 'is-done')} style={itemStyle(i)}>
-                      <Checkbox checked={i.done} onChange={(v) => onToggle(i, iso, v)} label={`Concluir: ${i.title}`} />
-                      <button type="button" className="month-item-title" onClick={() => onOpenItem(i, iso)}>
-                        {i.start && <b>{i.start} </b>}
-                        {i.title}
-                      </button>
-                      <ItemPencil item={i} date={iso} className="pencil-hover" />
-                    </span>
-                  ))}
+                  <OrderedItems
+                    items={order.sort(items).slice(0, MAX_ITEMS)}
+                    order={order}
+                    className="contents"
+                    row={(i, handle, rp) => (
+                      <span key={i.key} {...rp} className={cn('month-item', i.kind === 'event' ? 'is-event' : 'is-activity', i.done && 'is-done', rp.className)} style={itemStyle(i)}>
+                        {handle}
+                        <Checkbox checked={i.done} onChange={(v) => onToggle(i, iso, v)} label={`Concluir: ${i.title}`} />
+                        <button type="button" className="month-item-title" onClick={() => onOpenItem(i, iso)}>
+                          {i.start && <b>{i.start} </b>}
+                          {i.title}
+                        </button>
+                        <ItemPencil item={i} date={iso} className="pencil-hover" />
+                      </span>
+                    )}
+                  />
                   {items.length > MAX_ITEMS && <span className="month-more">+{items.length - MAX_ITEMS} mais</span>}
                 </span>
               )}
               {items.length > 0 && (
                 <span className="month-dots" aria-hidden="true">
-                  {items.slice(0, 4).map((i) => (
+                  {order.sort(items).slice(0, 4).map((i) => (
                     <i key={i.key} style={itemStyle(i)} />
                   ))}
                 </span>

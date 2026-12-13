@@ -2,19 +2,22 @@ import { Cake, CalendarCheck, PartyPopper, Plane, Stethoscope, Users } from 'luc
 import type { EventKind } from '@/domain/entities'
 import { LOCALE } from '@/config/locale'
 import { MoonPhaseIcon } from '@/design-system/icons/ornaments'
-import { pillarVar, type PillarKey } from '@/domain/pillars'
+import { originColor, type PillarKey } from '@/domain/pillars'
 import { formatTime } from '@/lib/format'
 import { moonDayLabel, type MoonDay } from '@/lib/moon'
 import { cn } from '@/lib/cn'
 
-/** Cor do item: a do pilar; sem pilar, um cinza-lavanda neutro. */
-/** Cor de um item do Calendário: a própria (cômodo da casa) ou a do pilar. */
-/** `--p` = faixa (cor do cômodo ou do pilar); `--pc` = cor do pilar, usada no quadradinho de marcar. */
-export const itemStyle = (i: { pillar: PillarKey | null | undefined; color?: string | null }) => (i.color ? ({ '--p': i.color, ...(i.pillar ? { '--pc': pillarVar(i.pillar) } : {}) } as React.CSSProperties) : pillarStyle(i.pillar))
+/**
+ * Cor de um item do Calendário: a própria (cor do compromisso, do tipo, do cômodo ou a da página de origem, ver `originColor`)
+ * ou a do pilar. `--p` = faixa; `--pc` = a do quadradinho de marcar (a do pilar, para o que tem cor de cômodo).
+ */
+export const itemStyle = (i: { pillar: PillarKey | null | undefined; color?: string | null }) =>
+  i.color ? ({ '--p': i.color, '--pc': i.pillar ? originColor(null, i.pillar) : i.color } as React.CSSProperties) : pillarStyle(i.pillar)
 
+/** Cor do pilar (com a cor que ela escolheu para a página do pilar no menu); sem pilar, um cinza-lavanda neutro. */
 export const pillarStyle = (pillar: PillarKey | null | undefined) =>
   ({
-    '--p': pillar ? pillarVar(pillar) : 'var(--v-no-pillar)',
+    '--p': originColor(null, pillar),
   }) as React.CSSProperties
 
 export const longDayFmt = new Intl.DateTimeFormat(LOCALE.language, {

@@ -1,7 +1,7 @@
 import type { EventKind } from './entities'
 import { kindColor, kindLabel } from './eventKinds'
 import type { CalendarEvent, CalendarView, DayPeriod, EventLog, Habit, HabitLog, HouseRoom, HouseTask, RoutineBlock, RoutineLog, Task, TaskLog } from './entities'
-import type { PillarKey } from './pillars'
+import { originColor, type PillarKey } from './pillars'
 import { eventsOn, routineAppliesOn } from './day'
 import { describeHabit, habitDueOn, isFlexible, periodOf, targetOf } from './habits'
 import { describeRoutine, describeRoutineFull, routineIsFlexible, routinePeriodOf, routineTargetOf } from './routine'
@@ -57,6 +57,9 @@ export interface CalendarData {
 const withRule = (base: string, rule: string | null) => (rule ? `${base} · ${rule}` : base)
 
 /** `view` null = tudo do dia, sem filtro de visão (mini página do dia). */
+/** A página de onde vem a tarefa de cada área (para a cor dela no Calendário). */
+const AREA_PAGE: Partial<Record<Task['area'], string>> = { pendencias: 'pendencias', casa: 'casa', beleza: 'beleza', saude: 'saude', estudos: 'estudos', financas: 'financas', espiritualidade: 'espiritualidade', projetos: 'metas' }
+
 export function calendarItemsOn(data: CalendarData, iso: string, view: CalendarView | null): CalendarItem[] {
   const out: CalendarItem[] = []
   for (const e of eventsOn(data.events, iso, view ?? undefined)) {
@@ -89,6 +92,7 @@ export function calendarItemsOn(data: CalendarData, iso: string, view: CalendarV
       start: t.dueTime ?? null,
       end: null,
       origin: withRule(AREA_LABELS[t.area], describeRepeat(t)),
+      color: originColor(AREA_PAGE[t.area] ?? null, t.pillar),
       checkable: true,
       done: taskDoneOn(t, iso, data.taskLogs),
       logId: log?.id ?? null,
@@ -97,9 +101,9 @@ export function calendarItemsOn(data: CalendarData, iso: string, view: CalendarV
   }
   const routineOrigin = (b: RoutineBlock) => (b.houseTaskId ? `Casa · ${describeRoutineFull(b)}` : `Rotina · ${describeRoutine(b)}`)
   const roomColor = (b: RoutineBlock): string | null => {
-    if (!b.houseTaskId) return null
+    if (!b.houseTaskId) return originColor('rotina', b.pillar)
     const roomId = data.houseTasks?.find((t) => t.id === b.houseTaskId)?.roomId
-    return (roomId && data.houseRooms?.find((r) => r.id === roomId)?.color) || null
+    return (roomId && data.houseRooms?.find((r) => r.id === roomId)?.color) || originColor('casa', b.pillar)
   }
   const housePeriod = (b: RoutineBlock): DayPeriod | null => (b.houseTaskId && !b.startTime ? (data.houseTasks?.find((t) => t.id === b.houseTaskId)?.period ?? null) : null)
   for (const b of data.routine) {
@@ -139,7 +143,7 @@ export function calendarItemsOn(data: CalendarData, iso: string, view: CalendarV
         const p = periodOf(h, iso)
         const count = data.habitLogs.filter((l) => l.habitId === h.id && l.done && l.date >= p.from && l.date <= p.to).length
         if (log?.done || count < targetOf(h))
-          out.push({ key: `h:${h.id}`, kind: 'habit', id: h.id, title: h.name, pillar: h.pillar ?? null, start: null, end: null, origin: `Hábito · ${describeHabit(h)} · ${count} de ${targetOf(h)}`, checkable: true, done: !!log?.done, logId: log?.id ?? null })
+          out.push({ key: `h:${h.id}`, kind: 'habit', id: h.id, title: h.name, pillar: h.pillar ?? null, start: null, end: null, origin: `Hábito · ${describeHabit(h)} · ${count} de ${targetOf(h)}`, color: originColor('habitos', h.pillar), checkable: true, done: !!log?.done, logId: log?.id ?? null })
         continue
       }
       // dias fixos: semanal e diária; os de todo dia, só na diária
@@ -153,6 +157,7 @@ export function calendarItemsOn(data: CalendarData, iso: string, view: CalendarV
         start: null,
         end: null,
         origin: `Hábito · ${describeHabit(h)}`,
+        color: originColor('habitos', h.pillar),
         checkable: true,
         done: !!log?.done,
         logId: log?.id ?? null,

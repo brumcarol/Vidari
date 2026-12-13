@@ -29,6 +29,12 @@ export function tokensToStyle(values: TokenValues): { vars: Record<string, strin
     vars[def.cssVar] = def.type === 'font' ? fontById(v).stack : v
     if (def.dataAttr) data[def.dataAttr] = v
   }
+  // a cor que ela escolheu para cada página no menu (`color.page.<página>`) vira `--v-page-<página>`:
+  // o Calendário e os blocos pintam o que vem daquela página com ela (13/12)
+  for (const [key, value] of Object.entries(values)) {
+    if (!key.startsWith('color.page.') || !/^#[0-9a-f]{6}$/i.test(value)) continue
+    vars[`--v-page-${key.slice('color.page.'.length)}`] = dark ? readableOn(value, surface) : value
+  }
   // o menu: branco (a cor dos blocos, o padrão), lavanda, escuro ou a cor livre dela
   vars['--v-menu'] = menuColor(surface, values['color.ink'] ?? DEFAULT_TOKENS['color.ink']!, dark, values['menu.tone'], values['menu.bg'], values['color.brand'])
   // caligrafia só nos títulos grandes (página e saudação); o resto usa a Cormorant

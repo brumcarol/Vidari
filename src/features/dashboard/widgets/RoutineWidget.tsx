@@ -5,7 +5,7 @@ import { Card, Checkbox, EmptyState, Segmented } from '@/design-system/component
 import { roomLabel } from '@/domain/house'
 import { calendarItemsOn, type CalendarData, type CalendarItem } from '@/domain/calendar'
 import { useCalendarData, useToggleCalendarItem } from '@/domain/calendar-hooks'
-import { useRoutineForDay, useToggleRoutine } from '@/domain/day'
+import { isOwnModuleRoutine, useRoutineForDay, useToggleRoutine } from '@/domain/day'
 import { monthEndOf, monthStartOf, weekStartOf } from '@/domain/habits'
 import { pillarVar } from '@/domain/pillars'
 import { useCollection } from '@/data/hooks'
@@ -45,9 +45,13 @@ function useRoutinePeriod(): [Period, (p: Period) => void] {
   return [value, set]
 }
 
-/** Só a rotina (e a rotina da casa) do Calendário. */
+/** Só a rotina geral do Calendário (a Rotina da casa fica no bloco Casa). */
 function routineOn(data: CalendarData, iso: string, filter: Filter) {
-  return calendarItemsOn(data, iso, null).filter((i) => i.kind === 'routine' && (filter === 'todas' || data.routine.find((b) => b.id === i.id)?.spiritual))
+  return calendarItemsOn(data, iso, null).filter((i) => {
+    if (i.kind !== 'routine') return false
+    const b = data.routine.find((x) => x.id === i.id)
+    return !!b && !isOwnModuleRoutine(b) && (filter === 'todas' || b.spiritual)
+  })
 }
 
 /** Semanal: uma linha por atividade, um quadradinho por dia (com check até hoje). */
@@ -130,7 +134,9 @@ function RoutineMonth({ data, filter, today }: { data: CalendarData; filter: Fil
 /** Rotina de hoje: atividades da rotina diária, com conclusão direto no Dashboard. */
 export function RoutineWidget() {
   const today = todayISO()
-  const { items, isLoading } = useRoutineForDay(today)
+  const { items: dayItems, isLoading } = useRoutineForDay(today)
+  // a Rotina da casa aparece no bloco Casa, não aqui
+  const items = dayItems.filter((i) => !isOwnModuleRoutine(i.block))
   const toggle = useToggleRoutine()
   const [filter, setFilter] = useState<Filter>('todas')
   const [period, setPeriod] = useRoutinePeriod()

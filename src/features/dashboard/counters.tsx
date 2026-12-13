@@ -4,7 +4,7 @@ import { iconOf, pageIconColor, useGlobalTokens } from '@/design-system/theme/de
 import { pageByKey } from '@/config/navigation'
 import { effectiveStatus } from '@/domain/statuses'
 import { isOpen, useHabitsForDay } from '@/domain/hooks'
-import { useEventsForDay, useRoutineForDay, useSpiritualForDay } from '@/domain/day'
+import { isOwnModuleRoutine, useEventsForDay, useRoutineForDay, useSpiritualForDay } from '@/domain/day'
 import type { TaskArea } from '@/domain/entities'
 import { addDaysISO, todayISO, toISODateInTZ } from '@/lib/format'
 import { useHouseToday } from '@/features/house/HouseToday'
@@ -32,7 +32,10 @@ export function useDashCounters() {
   const tokens = useGlobalTokens()
   const data = useSummaryData()
   const { tasks } = data
-  const routine = useRoutineForDay(today)
+  const routineAll = useRoutineForDay(today)
+  // a Rotina geral não conta a Rotina da casa (ela conta no número da Casa)
+  const routine = { items: routineAll.items.filter((i) => !isOwnModuleRoutine(i.block)) }
+  const routineBlocks = useCollection('routine_blocks').data ?? []
   const { events } = useEventsForDay(today)
   const { items: habits } = useHabitsForDay(today)
   const { items: spiritual } = useSpiritualForDay(today)
@@ -44,6 +47,9 @@ export function useDashCounters() {
   const weekOf = (count: (iso: string) => number) => days.map(count)
   const completedOn = (areas: TaskArea[]) => (iso: string) => tasks.filter((t) => areas.includes(t.area) && t.completedAt && toISODateInTZ(new Date(t.completedAt)) === iso).length
   const openIn = (area: TaskArea) => tasks.filter((t) => t.area === area && isOpen(t))
+  /** Casa e Beleza: só o que é de hoje (prazo hoje), como nos blocos */
+  const TODAY_ONLY: TaskArea[] = ['casa', 'beleza']
+  const pendingIn = (area: TaskArea) => (TODAY_ONLY.includes(area) ? openIn(area).filter((t) => t.dueDate === today) : openIn(area))
   const lateIn = (area: TaskArea) => openIn(area).filter((t) => effectiveStatus(t, today) === 'atrasado').length
   const late = (n: number) => (n > 0 ? <strong className="text-[color:var(--v-status-atrasado)]">{n} {n === 1 ? 'atrasada' : 'atrasadas'}</strong> : null)
   const doneTxt = (n: number) => `${n} ${n === 1 ? 'concluída' : 'concluídas'}`
@@ -70,7 +76,7 @@ export function useDashCounters() {
     ...more,
   })
   const taskCounter = (id: string, area: TaskArea, label: string, extraOpen = 0, extraLate = 0) => {
-    const open = openIn(area).length + extraOpen
+    const open = pendingIn(area).length + extraOpen
     const doneToday = completedOn([area])(today)
     const total = open + doneToday
     return make(id, id, label, open, 'pendentes', late(lateIn(area) + extraLate), { done: doneToday, total, pct: total ? (doneToday / total) * 100 : 0, week: weekOf(completedOn([area])) })
@@ -78,7 +84,7 @@ export function useDashCounters() {
 
   const rDone = routine.items.filter((i) => i.log?.done).length
   const hDone = habits.filter((i) => i.log?.done).length
-  const housePending = house.items.filter((i) => !i.done).length + house.late.length
+  const housePending = house.items.filter((i) => !i.done).length
   const list: Counter[] = [
     make('rotina', 'rotina', 'Rotina', routine.items.length - rDone, 'pendentes', doneTxt(rDone), {
       search: { visao: 'dia' },
@@ -86,7 +92,7 @@ export function useDashCounters() {
       done: rDone,
       total: routine.items.length,
       pct: routine.items.length ? (rDone / routine.items.length) * 100 : 0,
-      week: weekOf((iso) => routineLogs.filter((l) => l.date === iso && l.done).length),
+      week: weekOf((iso) => routineLogs.filter((l) => l.date === iso && l.done && !routineBlocks.some((b) => b.id === l.routineBlockId && isOwnModuleRoutine(b))).length),
     }),
     make('minicalendario', 'calendario', 'Agenda', events.length, events.length === 1 ? 'compromisso' : 'compromissos', null),
     taskCounter('pendencias', 'pendencias', 'Pendências'),

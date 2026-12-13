@@ -26,3 +26,11 @@ export const pillarList = (): PillarDef[] => PILLAR_KEYS.map((k) => PILLARS[k])
 
 /** Nome da variável CSS da cor do pilar. */
 export const pillarVar = (key: PillarKey) => `var(--v-pillar-${key})`
+/**
+ * Cor de algo do Calendário que vem de uma página (tarefa, hábito, rotina).
+ * Com pilar: a cor que ela escolheu no menu para a página do pilar (Beleza, Saúde…) e, sem escolha, a do pilar.
+ * Sem pilar: a cor escolhida para a página de origem (Casa, Pendências…) e, sem escolha, a neutra (`--v-np`: a cinza-lavanda,
+ * ou a neutra dos itens coloridos quando eles estão ligados).
+ */
+export const originColor = (pageKey: string | null, pillar: PillarKey | null | undefined) =>
+  pillar ? `var(--v-page-${pillar}, ${pillarVar(pillar)})` : pageKey ? `var(--v-page-${pageKey}, var(--v-np))` : 'var(--v-no-pillar)'

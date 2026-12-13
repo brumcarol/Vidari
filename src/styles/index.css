@@ -4333,3 +4333,17 @@ button.tl2-play { padding: 0; border: 0; border-radius: 50%; background: none; c
 .cz-row.is-extra .cz-pic { width: 1.6rem; height: 1.6rem; opacity: .75; }
 /* pôster sem imagem no bloco “Quero ver”: o nome pequeno, sem quebrar letra por letra */
 .xb-posters .poster-name { padding: .3rem; font-size: .62rem; line-height: 1.1; hyphens: none; overflow-wrap: normal; word-break: normal; -webkit-line-clamp: 5; }
+/* Calendário: ⋮⋮ para mudar a ordem dentro do dia (Mensal, Semanal e a mini página do dia; 13/12) */
+.cal-drag { width: .8rem; height: 1.1rem; }
+.cal-drag svg { width: .8rem; height: .8rem; }
+.month-item .cal-drag { width: .6rem; margin-right: -.15rem; }
+@media (hover: hover) { :is(.month-item, .week-item, .item-row):not(:hover):not(:focus-within) > .cal-drag { opacity: 0; } }
+/* a cor neutra de quem vem de uma página sem cor escolhida (ver originColor): nos itens coloridos, a neutra deles */
+:root { --v-np: var(--v-no-pillar); }
+[data-items] { --v-np: var(--v-items-neutral); }
+/* o ⋮⋮ do Calendário fica por cima da borda do item (não tira espaço do nome) */
+.week-item > .cal-drag { position: absolute; left: -.35rem; top: 50%; transform: translateY(-50%); z-index: 2; background: var(--v-surface); border-radius: 4px; box-shadow: 0 0 0 1px var(--v-line); }
+/* no Mensal o ⋮⋮ entra na linha ao passar o mouse (no celular e no tablet fica sempre) */
+@media (hover: hover) { .month-item:not(:hover):not(:focus-within) > .cal-drag { display: none; } }
+/* nomes nas colunas estreitas da Semanal: quebram entre sílabas, não em qualquer letra */
+.week-grid .week-item-title { overflow-wrap: break-word; hyphens: auto; }
