@@ -1,4 +1,4 @@
-import type { Book, CalendarEvent, EntityLink, EventLog, Franchise, Genre, Goal, Habit, HabitLog, HouseRoom, HouseTask, Inspiration, MiniRoutine, MusicAlbum, MusicLink, MusicTrack, Place, PlaceItem, Project, RoutineBlock, RoutineLog, SpiritualConnection, SpiritualType, Task, TaskLog, Review, Saga, ShelfItem, Title, WishlistItem, Hobby, Draw, Preference } from '@/domain/entities'
+import type { Book, CalendarEvent, EntityLink, EventLog, Franchise, Genre, Goal, Habit, HabitLog, HouseRoom, HouseTask, Inspiration, MiniRoutine, MusicAlbum, MusicLink, MusicTrack, Place, PlaceItem, Project, RoutineBlock, RoutineLog, SpiritualConnection, SpiritualType, Task, TaskLog, Review, Saga, ShelfItem, Title, WishlistItem, Hobby, Draw, Preference, FinRecurrence, FinIncome, FinBill, FinExpense, FinInvestment, FinInvestmentMove, FinReserve, FinReserveMove } from '@/domain/entities'
 import type { Palette } from '@/design-system/theme/types'
 import type { AppearanceLayer, CustomOrnament } from '@/design-system/theme/types'
 import type { SavedView } from '@/views/types'
@@ -47,6 +47,14 @@ export interface CollectionMap {
   hobbies: Hobby
   draws: Draw
   preferences: Preference
+  fin_recurrences: FinRecurrence
+  fin_incomes: FinIncome
+  fin_bills: FinBill
+  fin_expenses: FinExpense
+  fin_investments: FinInvestment
+  fin_investment_moves: FinInvestmentMove
+  fin_reserves: FinReserve
+  fin_reserve_moves: FinReserveMove
 }
 export type CollectionName = keyof CollectionMap
 export type RecordOf<C extends CollectionName> = CollectionMap[C]
@@ -94,4 +102,12 @@ export const COLLECTION_TABLES: Record<CollectionName, string> = {
   hobbies: 'hobbies',
   draws: 'draws',
   preferences: 'preferences',
+  fin_recurrences: 'fin_recurrences',
+  fin_incomes: 'fin_incomes',
+  fin_bills: 'fin_bills',
+  fin_expenses: 'fin_expenses',
+  fin_investments: 'fin_investments',
+  fin_investment_moves: 'fin_investment_moves',
+  fin_reserves: 'fin_reserves',
+  fin_reserve_moves: 'fin_reserve_moves',
 }

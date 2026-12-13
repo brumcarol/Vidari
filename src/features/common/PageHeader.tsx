@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { pageByKey, type PageDef } from '@/config/navigation'
+import { groupByKey, pageByKey, type PageDef } from '@/config/navigation'
 import { DuoIcon } from '@/design-system/icons/Icon'
 import { DECOR, iconOf, pageIconColor, useGlobalTokens } from '@/design-system/theme/decor'
 
@@ -35,5 +35,5 @@ export function PageHeader({ page, children }: { page: PageDef; children?: React
 }
 
 function groupLabel(g: PageDef['group']) {
-  return { organizacao: 'Organização', interesses: 'Interesses', pilares: 'Pilares da vida', sistema: 'Sistema' }[g]
+  return groupByKey(g)?.label ?? ''
 }

@@ -16,6 +16,8 @@ const fixed = (k: string) => () => k
 const TASK_PAGE: Record<string, string> = { inbox: 'inbox', pendencias: 'pendencias', casa: 'casa', beleza: 'beleza', saude: 'saude', estudos: 'estudos', financas: 'financas', espiritualidade: 'espiritualidade', projetos: 'metas' }
 const REVIEW_PAGE: Record<string, string> = { filme: 'assistir-avaliacoes', serie: 'assistir-avaliacoes', temporada: 'assistir-avaliacoes', episodio: 'assistir-avaliacoes', franquia: 'assistir-avaliacoes', livro: 'biblioteca-avaliacoes', saga: 'biblioteca-avaliacoes', lugar: 'explorar-avaliacoes', album: 'ouvir-avaliacoes' }
 const REVIEW_WHAT: Record<string, string> = { filme: 'filme', serie: 'série', temporada: 'temporada', episodio: 'episódio', franquia: 'franquia', livro: 'livro', saga: 'saga', lugar: 'lugar', album: 'álbum' }
+const INVEST_MOVE: Record<string, string> = { aporte: 'Aporte', resgate: 'Resgate', valor: 'Atualização de valor' }
+const RESERVE_MOVE: Record<string, string> = { deposito: 'Depósito', retirada: 'Retirada', ajuste: 'Ajuste' }
 const ORNAMENT: Record<string, string> = { vaso: 'Vaso de flores', vela: 'Vela', cristais: 'Cristais', planta: 'Plantinha', foto: 'Foto' }
 
 export const TRASHABLE: TrashKind[] = [
@@ -45,6 +47,14 @@ export const TRASHABLE: TrashKind[] = [
   { c: 'music_links', label: 'Playlist', name: field('name'), page: fixed('musica') },
   { c: 'spiritual_connections', label: 'Conexão espiritual', name: field('title', 'type'), page: fixed('conexao-espiritual') },
   { c: 'spiritual_types', label: 'Tipo de conexão', name: field('name'), page: fixed('conexao-espiritual') },
+  { c: 'fin_incomes', label: 'Entrada', name: field('description'), page: fixed('financas-entradas') },
+  { c: 'fin_bills', label: 'Vencimento de conta fixa', name: field('name'), page: fixed('financas-fixas') },
+  { c: 'fin_recurrences', label: 'Conta ou entrada que se repete', name: field('name'), page: (r) => (r.kind === 'entrada' ? 'financas-entradas' : 'financas-fixas') },
+  { c: 'fin_expenses', label: 'Despesa variável', name: field('description'), page: fixed('financas-variaveis') },
+  { c: 'fin_investments', label: 'Investimento', name: field('name'), page: fixed('financas-investimentos') },
+  { c: 'fin_investment_moves', label: 'Movimentação de investimento', name: (r) => `${INVEST_MOVE[str(r.kind)] ?? 'Movimentação'} de ${str(r.date).split('-').reverse().join('/')}`, page: fixed('financas-investimentos') },
+  { c: 'fin_reserves', label: 'Reserva', name: field('name'), page: fixed('financas-investimentos') },
+  { c: 'fin_reserve_moves', label: 'Movimentação da reserva', name: (r) => `${RESERVE_MOVE[str(r.kind)] ?? 'Movimentação'} de ${str(r.date).split('-').reverse().join('/')}`, page: fixed('financas-investimentos') },
   { c: 'views', label: 'Visualização', name: field('name'), page: fixed('sistema') },
   { c: 'palettes', label: 'Paleta', name: field('name'), page: fixed('sistema') },
   { c: 'custom_ornaments', label: 'Ornamento', name: field('name'), page: fixed('sistema') },
@@ -87,5 +97,8 @@ export function purgeNote(c: CollectionName) {
   if (c === 'genres') return 'Os subgêneros dele também são apagados.'
   if (c === 'inspirations') return 'As subpastas dela também são apagadas.'
   if (c === 'house_tasks') return 'Os horários dela na Rotina da casa também são apagados.'
+  if (c === 'fin_investments') return 'Os aportes, resgates e atualizações dele também são apagados.'
+  if (c === 'fin_reserves') return 'Os depósitos, retiradas e ajustes dela também são apagados.'
+  if (c === 'fin_recurrences') return 'Os vencimentos que ela já criou continuam, só sem a ligação com a série.'
   return ''
 }

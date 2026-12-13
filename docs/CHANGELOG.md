@@ -720,3 +720,14 @@ Prévia aprovada: “Prévia: Sagas e Ouvir” (8 telas). Mudança no banco (mig
 - Visualização ligada depois entra no fim das abas.
 - “Minha ordem” (⋮⋮) chegou às Sagas (Coleções, Lista, Planilha e outras), aos Gêneros (Cartões, Lista, Planilha e outras) e às categorias das Inspirações (Blocos, Lista, Tabela).
 - Conferido: a ordem dos hábitos vale só nos Hábitos e no bloco de hábitos; o Calendário e a Rotina não usam a ordem deles.
+
+## Menu por pilar e Finanças (14/12)
+- Menu: o grupo “Pilares” saiu. Ordem nova: Organização, Interesses, Finanças, Saúde, Estudos, Espiritualidade, Beleza, Sistema. O nome do pilar abre o painel dele; a setinha só mostra ou esconde as páginas. Rotas, cores, ordem das subpáginas, visualizações e registros preservados. Mercado foi para Finanças (mesmo endereço).
+- Finanças › Visão geral: saldo disponível, entradas recebidas e previstas, fixas pagas e pendentes, variáveis, consumo, guardado, reserva, investido e valor atual; resumo do mês comparado com o anterior; avisos de informação incompleta; atalhos; 7 gráficos com “Ver em tabela”; Fechamentos por mês e ano.
+- Entradas: com repetição, Recebi, status previsto/recebido/atrasado, categorias próprias, Lista, Tabela, Calendário e Histórico.
+- Despesas fixas: séries com vencimentos independentes, pagar com data, “só este” ou “este e os próximos em aberto”, próximos vencimentos, pausar/excluir série, Calendário e Histórico.
+- Despesas variáveis: vários por dia, “Salvar e registrar outro”, comprovante, Hoje/Semana/Mês, por dia com abrir e fechar, maiores gastos, limites geral e por categoria (só avisam).
+- Investimentos e reservas: duas abas. Investimentos com aportes, resgates e valor informado, ganho/perda, Carteira, Tabela e Histórico. Reserva com meta manual ou em meses de despesas essenciais, depósitos, retiradas, ajustes, progresso e gráficos.
+- Ajustes: saldo inicial, data de início, limite do mês e formas de pagamento. Categorias com cor, ícone, ordem, subcategorias e limite.
+- Banco: migração `20261221000000_financas.sql` (8 tabelas com RLS). Lixeira cobre todas.
+- Valores no jeito brasileiro: “6.000” é seis mil.

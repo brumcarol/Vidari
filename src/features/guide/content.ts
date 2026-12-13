@@ -388,6 +388,24 @@ export const GENERAL_TOPICS: GuideTopic[] = [
     ],
   },
   {
+    id: 'financas',
+    title: 'Finanças',
+    body: [
+      'Finanças tem a Visão geral (tocar no nome Finanças, no menu), Entradas, Despesas fixas, Despesas variáveis, Investimentos e reservas, a Wishlist e o Mercado. Tudo em reais e com as datas do Brasil; a semana começa no domingo. Nenhum número é inventado: sem registro, aparece vazio.',
+      'Comece em Visão geral › Ajustes: o saldo que você tem hoje (saldo inicial), a partir de quando acompanhar (data de início), o limite do mês para os gastos variáveis e as formas de pagamento (Pix, cartões, dinheiro… dá para criar, tirar e mudar a ordem).',
+      'Saldo disponível = saldo inicial + entradas recebidas − contas pagas − gastos − o que foi para a reserva ou para investimentos + retiradas e resgates. Previsto não conta, pendente não conta como pago, e guardar dinheiro (reserva, aporte) não é consumo: ele só muda de lugar. O patrimônio soma saldo disponível, reserva e investimentos, sem contar nada duas vezes.',
+      'Visão geral: o mês escolhido (‹ ›) com saldo disponível, entradas recebidas e previstas, fixas pagas e pendentes, variáveis, consumo, guardado, reserva e investimentos; os atalhos para registrar; o resumo do mês comparado com o anterior; e os gráficos (entradas × saídas, evolução dos gastos, por categoria, fixas × variáveis, saldo, reserva, investimentos e patrimônio). Todo gráfico tem “Ver em tabela” e mostra os valores ao passar o dedo. Quando falta informação (conta vencida sem marcar, entrada atrasada, saldo inicial que falta), aparece o aviso “Informação incompleta”.',
+      'Fechamentos: cada mês e cada ano com saldo inicial e final, entradas, fixas pagas, variáveis, consumo, para a reserva, aportes, retiradas, resgates, guardado e patrimônio, mais o ano comparado com o anterior. O ⚠ marca os meses com informação incompleta. Mudou um registro antigo? Os fechamentos se refazem sozinhos.',
+      'Entradas: descrição, valor, data prevista, recebido (com a data em que entrou), categoria, origem, tipo, repetição e observações. As que se repetem (como o salário) são criadas sozinhas até o fim do mês que vem; é só tocar em “Recebi”. Previsto com a data passada vira Atrasado. Visualizações: Lista (com a rosca por categoria), Tabela, Calendário e Histórico (evolução da renda e mês a mês).',
+      'Despesas fixas: nome, valor, categoria, vencimento, repetição (toda semana, todo mês, todo ano ou personalizada, com início e término), forma de pagamento e observações. Cada vencimento é separado e fica pendente até você marcar o quadradinho (a data do pagamento é a de hoje; mude na janela se pagou em outro dia). Ao editar um vencimento de uma conta que se repete, escolha “Só este vencimento” ou “Este e os próximos em aberto”: os que já foram pagos nunca mudam. Em “Contas cadastradas” dá para pausar ou excluir a série (os vencimentos já criados continuam).',
+      'Despesas variáveis: descrição, valor, data (hoje), categoria, forma de pagamento, observações e a foto do comprovante. “Salvar e registrar outro” deixa anotar vários gastos seguidos. Hoje, Semana e Mês mudam o período; Filtros juntam período, categoria e forma de pagamento. Por dia mostra cada dia com o total (toque para abrir e fechar). Ao lado: os limites do mês (geral, em Ajustes, e por categoria, em Categorias), com quanto gastou, quanto falta e a % (amarelo a partir de 80%, vermelho acima de 100%: só avisa, nunca bloqueia), e os maiores gastos.',
+      'Categorias (botão em cada página): nome, cor, ícone, ordem (↑ ↓), subcategorias e, nas despesas variáveis, o limite do mês. Excluir uma categoria não apaga nada: os registros ficam como “Sem categoria”.',
+      'Investimentos: nome, tipo (renda fixa, Tesouro Direto, CDB, LCI/LCA, fundos, ações, FIIs, ETFs, outros), instituição, rentabilidade contratada, observações e links de anexos. Aporte e resgate são movimentações com data, valor e quantidade; “Atualizar valor” guarda quanto ele vale hoje (como no app do banco). O valor só muda quando você informa. Visualizações: Carteira, Tabela e Histórico.',
+      'Reserva de emergência: meta em valor ou em meses de despesas essenciais (a média das categorias que você escolher, nos últimos 3 meses completos com registro), valor que já estava guardado, onde está e data de início. Depositar, Retirar e Ajuste (rendimento ou tarifa) ficam no histórico com o saldo depois de cada um. Mudar a meta não apaga nada. O dinheiro da reserva não entra no saldo disponível.',
+      'Os registros excluídos vão para a Lixeira (com Desfazer), como no resto do app.',
+    ],
+  },
+  {
     id: 'wishlist',
     title: 'Wishlist',
     body: [
@@ -430,7 +448,8 @@ export const GENERAL_TOPICS: GuideTopic[] = [
     title: 'Navegação no computador, tablet e celular',
     body: [
       'No computador, o menu lateral fica expandido e pode ser recolhido nas duas setinhas do topo para mostrar só os ícones.',
-      'Os nomes dos grupos do menu (Organização, Interesses, Pilares da vida, Sistema) ficam na cor principal, num destaque clarinho com uma bolinha, para separar bem dos nomes das páginas.',
+      'Os nomes dos grupos do menu (Organização, Interesses, Sistema) ficam na cor principal, num destaque clarinho com uma bolinha, para separar bem dos nomes das páginas.',
+      'Menu por pilar: depois de Organização e Interesses vêm Finanças, Saúde, Estudos, Espiritualidade e Beleza, cada um com as páginas dele, e por último o Sistema. Tocar no nome do pilar abre o painel dele; a setinha ao lado só mostra ou esconde as páginas (o menu lembra). As setas de arrumar mudam a ordem das páginas dentro de cada pilar.',
       'Abaixo do nome VIDARI ficam as 8 fases da Lua em ordem, com a de hoje marcada (dá para trocar em Personalizar › Ornamentos).',
       'Cada grupo do menu abre e fecha na setinha, e o menu lembra como você deixou neste aparelho.',
       'Espiritualidade tem as subpáginas Bruxaria, Pombagira, Calendário espiritual e Conexão espiritual (em construção). Com o menu recolhido, passe o mouse ou toque no ícone da Espiritualidade para ver as subpáginas ao lado.',

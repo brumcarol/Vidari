@@ -10,7 +10,7 @@ import { TaskListWidget } from './widgets/TaskListWidget'
 import { HouseToday, useHouseToday } from '@/features/house/HouseToday'
 import { BeautyToday, useBeautyToday } from './widgets/BeautyToday'
 import { blockLabel, genericPages, ownBlockOf, PageBlock } from './pageBlocks'
-import { pageByKey } from '@/config/navigation'
+import { isPillarGroup, pageByKey } from '@/config/navigation'
 import { EXTRA_BLOCKS } from './extra'
 
 /** Casa: só o de hoje — a Rotina da casa de hoje e, embaixo, as tarefas da área Casa com prazo hoje (as atrasadas ficam na página Casa). */
@@ -88,12 +88,12 @@ export const BLOCKS: BlockDef[] = [
     id: `page:${p.key}`,
     label: blockLabel(p),
     page: p.key,
-    group: (p.group === 'pilares' ? 'Pilares e casa' : p.group === 'interesses' ? 'Interesses' : 'Dia a dia') as BlockDef['group'],
+    group: (isPillarGroup(p.group) ? 'Pilares e casa' : p.group === 'interesses' ? 'Interesses' : 'Dia a dia') as BlockDef['group'],
     component: ({ mode }: { mode?: 'lista' | 'numero' }) => <PageBlock pageKey={p.key} mode={mode} />,
   })),
   ...EXTRA_BLOCKS.map((x) => {
     const p = pageByKey(x.of)
-    return { id: x.id, label: x.label, page: x.of, extra: true, group: (p?.group === 'pilares' ? 'Pilares e casa' : p?.group === 'interesses' ? 'Interesses' : 'Dia a dia') as BlockDef['group'], component: x.component }
+    return { id: x.id, label: x.label, page: x.of, extra: true, group: (isPillarGroup(p?.group) ? 'Pilares e casa' : p?.group === 'interesses' ? 'Interesses' : 'Dia a dia') as BlockDef['group'], component: x.component }
   }),
 ]
 export const blockById = (id: string) => BLOCKS.find((b) => b.id === id)

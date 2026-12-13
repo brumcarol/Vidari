@@ -3,7 +3,7 @@ import { usePageOrder } from '@/features/common/pageOrder'
 import { Link, useRouterState } from '@tanstack/react-router'
 import { ArrowDown, ArrowUp, ArrowUpDown, Check, ChevronDown, ChevronLeft, ChevronRight } from 'lucide-react'
 import { REVIEW_SUBPAGES } from '@/features/reviews/ReviewsHub'
-import { childrenOf, NAV_GROUPS, pagesInGroup, type PageDef } from '@/config/navigation'
+import { childrenOf, NAV_GROUPS, pageByKey, pagesInGroup, type NavGroup, type PageDef } from '@/config/navigation'
 import { DuoIcon } from '@/design-system/icons/Icon'
 import { MoonPhaseIcon, Pentagram } from '@/design-system/icons/ornaments'
 import { NO_ORNAMENT } from '@/design-system/icons/OrnamentView'
@@ -33,6 +33,9 @@ export function Sidebar({ collapsed, onNavigate, className }: { collapsed: boole
       {!collapsed && <MenuOrnament />}
 
       {NAV_GROUPS.map((g) => {
+        const main = g.page ? pageByKey(g.page) : undefined
+        // pilar: o nome abre a página do pilar e a setinha (separada) abre as páginas de dentro; a ordem delas é a do pilar
+        if (main) return <PillarGroup key={g.key} group={g} page={main} collapsed={collapsed} arranging={arranging} onNavigate={onNavigate} />
         const open = collapsed || arranging || !closedGroups.includes(g.key)
         const pages = order.sorted(g.key, pagesInGroup(g.key))
         const listId = `menu-grupo-${g.key}`
@@ -74,6 +77,51 @@ export function Sidebar({ collapsed, onNavigate, className }: { collapsed: boole
         </div>
       )}
     </nav>
+  )
+}
+
+/**
+ * Um pilar no menu (14/12): o nome é um link para a página principal do pilar (o painel dele) e a setinha ao lado,
+ * independente, recolhe ou mostra as páginas de dentro. Recolhido (só ícones), vira o ícone do pilar com as páginas ao lado.
+ */
+function PillarGroup({ group, page, collapsed, arranging, onNavigate }: { group: NavGroup; page: PageDef; collapsed: boolean; arranging: boolean; onNavigate?: () => void }) {
+  const { closedGroups, toggleGroup } = useUI()
+  const order = usePageOrder()
+  const iconOf = usePageIcon()
+  const tokens = useGlobalTokens()
+  const pages = order.sorted(page.key, pagesInGroup(group.key))
+  if (collapsed)
+    return (
+      <div className="mt-2 w-full border-t border-line pt-2">
+        <ul className="m-0 flex list-none flex-col gap-0.5 p-0">
+          <NavItem page={page} collapsed onNavigate={onNavigate} />
+        </ul>
+      </div>
+    )
+  const open = arranging || !closedGroups.includes(group.key)
+  const listId = `menu-grupo-${group.key}`
+  const accent = chosenPageColor(page, tokens)
+  return (
+    <div className="w-full">
+      <div className="nav-pillar">
+        <Link to={page.path} onClick={onNavigate} className="nav-pillar-link" activeOptions={{ exact: true, includeSearch: false }} style={accent ? ({ '--nav-c': accent } as React.CSSProperties) : undefined}>
+          <DuoIcon name={iconOf(page)} color={pageIconColor(page, tokens)} size="sm" />
+          <span className="truncate">{group.label}</span>
+        </Link>
+        {pages.length > 0 && (
+          <button type="button" className="nav-sub-toggle" aria-expanded={open} aria-controls={listId} aria-label={`${open ? 'Esconder' : 'Mostrar'} as páginas de ${group.label}`} onClick={() => toggleGroup(group.key)}>
+            {open ? <ChevronDown aria-hidden="true" /> : <ChevronRight aria-hidden="true" />}
+          </button>
+        )}
+      </div>
+      {open && pages.length > 0 && (
+        <ul id={listId} className="m-0 flex list-none flex-col gap-0.5 p-0">
+          {pages.map((p, i) => (
+            <NavItem key={p.key} page={p} collapsed={false} onNavigate={onNavigate} arrange={arranging ? { first: i === 0, last: i === pages.length - 1, move: (d) => order.move(page.key, pages, p.key, d) } : undefined} />
+          ))}
+        </ul>
+      )}
+    </div>
   )
 }
 

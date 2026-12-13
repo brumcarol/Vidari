@@ -22,7 +22,8 @@ describe('ícones e ornamentos por página', () => {
   it('Espiritualidade tem 4 subpáginas em construção, fora da lista principal do grupo', () => {
     expect(childrenOf('espiritualidade').map((p) => p.label)).toEqual(['Bruxaria', 'Pombagira', 'Calendário espiritual', 'Conexão espiritual'])
     expect(childrenOf('espiritualidade').every((p) => p.construction)).toBe(true)
-    expect(pagesInGroup('pilares').some((p) => p.parent)).toBe(false)
+    expect(pagesInGroup('espiritualidade').map((p) => p.key)).toEqual(['bruxaria', 'pombagira', 'calendario-espiritual', 'conexao-espiritual'])
+    expect(pagesInGroup('organizacao').some((p) => p.parent)).toBe(false)
   })
   it('o catálogo tem os 11 ornamentos novos e todos existem', () => {
     expect(ORNAMENT_CATALOG.filter((o) => o.square).length).toBeGreaterThanOrEqual(11)

@@ -5,7 +5,7 @@ import type { PillarKey } from '@/domain/pillars'
  * Menu lateral, trilho recolhido, barra inferior do celular, rotas,
  * escopos de personalização e o Guia leem esta lista.
  */
-export type NavGroupKey = 'organizacao' | 'interesses' | 'pilares' | 'sistema'
+export type NavGroupKey = 'organizacao' | 'interesses' | 'financas' | 'saude' | 'estudos' | 'espiritualidade' | 'beleza' | 'sistema'
 
 export interface PageDef {
   key: string
@@ -26,10 +26,24 @@ export interface PageDef {
   inside?: string
 }
 
-export const NAV_GROUPS: { key: NavGroupKey; label: string }[] = [
+/**
+ * Grupos do menu. Os pilares (14/12) são grupos com página própria (`page`): o nome abre o painel do pilar
+ * e a setinha, separada, mostra ou esconde as páginas de dentro (as que têm `parent` = o pilar).
+ */
+export interface NavGroup {
+  key: NavGroupKey
+  label: string
+  /** pilar: a página principal do grupo */
+  page?: string
+}
+export const NAV_GROUPS: NavGroup[] = [
   { key: 'organizacao', label: 'Organização' },
   { key: 'interesses', label: 'Interesses' },
-  { key: 'pilares', label: 'Pilares da vida' },
+  { key: 'financas', label: 'Finanças', page: 'financas' },
+  { key: 'saude', label: 'Saúde', page: 'saude' },
+  { key: 'estudos', label: 'Estudos', page: 'estudos' },
+  { key: 'espiritualidade', label: 'Espiritualidade', page: 'espiritualidade' },
+  { key: 'beleza', label: 'Beleza', page: 'beleza' },
   { key: 'sistema', label: 'Sistema' },
 ]
 
@@ -44,7 +58,6 @@ export const PAGES: PageDef[] = [
   { key: 'casa-catalogo', path: '/casa/catalogo', label: 'Catálogo de cômodos', icon: 'notebook-pen', group: 'organizacao', parent: 'casa', stage: 'ready', summary: 'Tudo o que a casa pede, cômodo por cômodo: todo dia, toda semana e todo mês.' },
   { key: 'casa-rotina', path: '/casa/rotina', label: 'Rotina da casa', icon: 'clock', group: 'organizacao', parent: 'casa', stage: 'ready', summary: 'As tarefas do Catálogo que estão na rotina, com check. Elas aparecem também no Calendário.' },
   { key: 'metas', path: '/metas-e-projetos', label: 'Metas e projetos', icon: 'target', group: 'organizacao', stage: 'ready', summary: 'A meta se liga ao que você já faz nas outras páginas e o progresso anda sozinho. Projetos têm etapas que são pendências.' },
-  { key: 'mercado', path: '/mercado-e-cardapio', label: 'Mercado e cardápio', icon: 'shopping-basket', group: 'organizacao', stage: 'planned', summary: 'Lista de compras e planejamento de refeições.' },
   { key: 'cofre', path: '/cofre', label: 'Cofre de acesso', icon: 'key-round', group: 'organizacao', stage: 'planned', summary: 'Senhas e dados de acesso, com criptografia no próprio dispositivo.' },
 
   { key: 'explorar', path: '/explorar', label: 'Explorar', icon: 'compass', group: 'interesses', stage: 'ready', summary: 'Os lugares que você quer conhecer, os que já planejou e os que já visitou.' },
@@ -67,16 +80,21 @@ export const PAGES: PageDef[] = [
   { key: 'generos', path: '/generos', label: 'Gêneros', icon: 'tags', group: 'interesses', stage: 'ready', summary: 'Todos os gêneros e subgêneros, ligados aos seus filmes, séries e livros.' },
   { key: 'avaliacoes', path: '/avaliacoes', label: 'Avaliações', icon: 'notebook-pen', group: 'interesses', stage: 'ready', summary: 'Todas as suas escritas guiadas num lugar só: filmes, séries, livros, sagas, álbuns e lugares, o que falta escrever e o que já escreveu.' },
 
-  { key: 'financas', path: '/pilares/financas', label: 'Finanças', icon: 'wallet', group: 'pilares', pillar: 'financas', stage: 'planned', summary: 'Pilar Finanças: dinheiro, orçamento e metas financeiras.' },
-  { key: 'wishlist', path: '/pilares/financas/wishlist', label: 'Wishlist', icon: 'gift', group: 'pilares', pillar: 'financas', parent: 'financas', stage: 'ready', summary: 'Tudo o que você quer comprar, nas suas categorias, com foto, valor, loja e link.' },
-  { key: 'saude', path: '/pilares/saude', label: 'Saúde', icon: 'heart', group: 'pilares', pillar: 'saude', stage: 'planned', summary: 'Pilar Saúde: corpo, consultas e bem-estar.' },
-  { key: 'estudos', path: '/pilares/estudos', label: 'Estudos', icon: 'book-open', group: 'pilares', pillar: 'estudos', stage: 'planned', summary: 'Pilar Estudos: cursos, leituras e aprendizados.' },
-  { key: 'espiritualidade', path: '/pilares/espiritualidade', label: 'Espiritualidade', icon: 'moon-star', group: 'pilares', pillar: 'espiritualidade', stage: 'planned', summary: 'Pilar Espiritualidade: práticas, rituais e fé.' },
-  { key: 'bruxaria', path: '/pilares/espiritualidade/bruxaria', label: 'Bruxaria', icon: 'cauldron', group: 'pilares', pillar: 'espiritualidade', parent: 'espiritualidade', construction: true, stage: 'planned', summary: 'Subpágina da Espiritualidade, em construção.' },
-  { key: 'pombagira', path: '/pilares/espiritualidade/pombagira', label: 'Pombagira', icon: 'rose', group: 'pilares', pillar: 'espiritualidade', parent: 'espiritualidade', construction: true, stage: 'planned', summary: 'Subpágina da Espiritualidade, em construção.' },
-  { key: 'calendario-espiritual', path: '/pilares/espiritualidade/calendario-espiritual', label: 'Calendário espiritual', icon: 'calendar-moon', group: 'pilares', pillar: 'espiritualidade', parent: 'espiritualidade', construction: true, stage: 'planned', summary: 'Subpágina da Espiritualidade, em construção.' },
-  { key: 'conexao-espiritual', path: '/pilares/espiritualidade/conexao-espiritual', label: 'Conexão espiritual', icon: 'candle', group: 'pilares', pillar: 'espiritualidade', parent: 'espiritualidade', construction: true, stage: 'planned', summary: 'Subpágina da Espiritualidade, em construção.' },
-  { key: 'beleza', path: '/pilares/beleza', label: 'Beleza', icon: 'sparkles', group: 'pilares', pillar: 'beleza', stage: 'planned', summary: 'Pilar Beleza: cuidados e cronogramas.' },
+  { key: 'financas', path: '/pilares/financas', label: 'Finanças', icon: 'wallet', group: 'financas', pillar: 'financas', stage: 'ready', summary: 'Visão geral: o que entrou, o que saiu, o que está guardado e o fechamento de cada mês.' },
+  { key: 'financas-entradas', path: '/pilares/financas/entradas', label: 'Entradas', icon: 'trending-up', group: 'financas', pillar: 'financas', parent: 'financas', stage: 'ready', summary: 'O que você recebe: previsto, recebido e atrasado, com a evolução da renda.' },
+  { key: 'financas-fixas', path: '/pilares/financas/despesas-fixas', label: 'Despesas fixas', icon: 'receipt', group: 'financas', pillar: 'financas', parent: 'financas', stage: 'ready', summary: 'As contas que se repetem, com cada vencimento separado até você marcar como paga.' },
+  { key: 'financas-variaveis', path: '/pilares/financas/despesas-variaveis', label: 'Despesas variáveis', icon: 'shopping-bag', group: 'financas', pillar: 'financas', parent: 'financas', stage: 'ready', summary: 'Os gastos do dia a dia, com categorias, limites do mês e os maiores gastos.' },
+  { key: 'financas-investimentos', path: '/pilares/financas/investimentos-e-reservas', label: 'Investimentos e reservas', icon: 'piggy-bank', group: 'financas', pillar: 'financas', parent: 'financas', stage: 'ready', summary: 'Os seus investimentos e a reserva de emergência, com aportes, resgates e a evolução.' },
+  { key: 'wishlist', path: '/pilares/financas/wishlist', label: 'Wishlist', icon: 'gift', group: 'financas', pillar: 'financas', parent: 'financas', stage: 'ready', summary: 'Tudo o que você quer comprar, nas suas categorias, com foto, valor, loja e link.' },
+  { key: 'mercado', path: '/mercado-e-cardapio', label: 'Mercado e cardápio', icon: 'shopping-basket', group: 'financas', parent: 'financas', stage: 'planned', summary: 'Lista de compras e planejamento de refeições.' },
+  { key: 'saude', path: '/pilares/saude', label: 'Saúde', icon: 'heart', group: 'saude', pillar: 'saude', stage: 'planned', summary: 'Pilar Saúde: corpo, consultas e bem-estar.' },
+  { key: 'estudos', path: '/pilares/estudos', label: 'Estudos', icon: 'book-open', group: 'estudos', pillar: 'estudos', stage: 'planned', summary: 'Pilar Estudos: cursos, leituras e aprendizados.' },
+  { key: 'espiritualidade', path: '/pilares/espiritualidade', label: 'Espiritualidade', icon: 'moon-star', group: 'espiritualidade', pillar: 'espiritualidade', stage: 'planned', summary: 'Pilar Espiritualidade: práticas, rituais e fé.' },
+  { key: 'bruxaria', path: '/pilares/espiritualidade/bruxaria', label: 'Bruxaria', icon: 'cauldron', group: 'espiritualidade', pillar: 'espiritualidade', parent: 'espiritualidade', construction: true, stage: 'planned', summary: 'Subpágina da Espiritualidade, em construção.' },
+  { key: 'pombagira', path: '/pilares/espiritualidade/pombagira', label: 'Pombagira', icon: 'rose', group: 'espiritualidade', pillar: 'espiritualidade', parent: 'espiritualidade', construction: true, stage: 'planned', summary: 'Subpágina da Espiritualidade, em construção.' },
+  { key: 'calendario-espiritual', path: '/pilares/espiritualidade/calendario-espiritual', label: 'Calendário espiritual', icon: 'calendar-moon', group: 'espiritualidade', pillar: 'espiritualidade', parent: 'espiritualidade', construction: true, stage: 'planned', summary: 'Subpágina da Espiritualidade, em construção.' },
+  { key: 'conexao-espiritual', path: '/pilares/espiritualidade/conexao-espiritual', label: 'Conexão espiritual', icon: 'candle', group: 'espiritualidade', pillar: 'espiritualidade', parent: 'espiritualidade', construction: true, stage: 'planned', summary: 'Subpágina da Espiritualidade, em construção.' },
+  { key: 'beleza', path: '/pilares/beleza', label: 'Beleza', icon: 'sparkles', group: 'beleza', pillar: 'beleza', stage: 'planned', summary: 'Pilar Beleza: cuidados e cronogramas.' },
 
   { key: 'sistema', path: '/sistema', label: 'Sistema', icon: 'settings', group: 'sistema', stage: 'ready', summary: 'Aparência, Configurações, Lixeira, Guia e Ajuda, num lugar só.' },
   { key: 'configuracoes', path: '/configuracoes', label: 'Configurações', icon: 'settings', group: 'sistema', stage: 'ready', inside: 'sistema', summary: 'Idioma e região, dados e conta e sobre.' },
@@ -85,8 +103,17 @@ export const PAGES: PageDef[] = [
 ]
 
 export const pageByKey = (key: string) => PAGES.find((p) => p.key === key)
-/** Páginas de primeiro nível do grupo (as subpáginas ficam dentro da página-mãe). */
-export const pagesInGroup = (g: NavGroupKey) => PAGES.filter((p) => p.group === g && !p.parent && !p.inside)
+export const groupByKey = (g: NavGroupKey) => NAV_GROUPS.find((x) => x.key === g)
+/** Os grupos que são pilares (têm página própria). */
+export const isPillarGroup = (g: NavGroupKey | undefined) => !!g && !!groupByKey(g)?.page
+/**
+ * As páginas listadas embaixo do nome do grupo. Nos grupos comuns, as de primeiro nível (as subpáginas ficam dentro da página-mãe);
+ * nos pilares, as páginas de dentro do pilar (a página do pilar é o próprio nome do grupo).
+ */
+export const pagesInGroup = (g: NavGroupKey) => {
+  const main = groupByKey(g)?.page
+  return PAGES.filter((p) => p.group === g && !p.inside && (main ? p.parent === main : !p.parent))
+}
 export const childrenOf = (key: string) => PAGES.filter((p) => p.parent === key)
 
 /** Atalhos padrão da barra inferior do celular (4 + botão Menu). */

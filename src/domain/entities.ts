@@ -858,3 +858,121 @@ export const DRAW_TARGETS = ['filme', 'serie', 'livro', 'hobby', 'lugar', 'music
 export type DrawTarget = (typeof DRAW_TARGETS)[number]
 export const drawSchema = baseSchema.extend({ targetType: z.enum(DRAW_TARGETS), targetId: z.string().uuid(), accepted: z.boolean().default(false) })
 export type Draw = z.infer<typeof drawSchema>
+
+/* ---------- Finanças (14/12) ---------- */
+const finMoney = z.number().min(0).max(999_999_999_999)
+export const FIN_FREQUENCIES = ['semanal', 'mensal', 'anual', 'personalizada'] as const
+export type FinFrequency = (typeof FIN_FREQUENCIES)[number]
+export const FIN_UNITS = ['dia', 'semana', 'mes', 'ano'] as const
+export type FinUnit = (typeof FIN_UNITS)[number]
+/** A série de uma conta fixa ou de uma entrada que se repete. Cada vencimento vira um registro próprio. */
+export const finRecurrenceSchema = baseSchema.extend({
+  kind: z.enum(['entrada', 'fixa']),
+  name: z.string().min(1).max(200),
+  amount: finMoney,
+  category: z.string().max(60).nullable().optional(),
+  frequency: z.enum(FIN_FREQUENCIES).default('mensal'),
+  every: z.number().int().min(1).max(365).default(1),
+  unit: z.enum(FIN_UNITS).default('mes'),
+  startDate: isoDate,
+  endDate: isoDate.nullable().optional(),
+  paymentMethod: z.string().max(60).nullable().optional(),
+  source: z.string().max(120).nullable().optional(),
+  incomeType: z.string().max(60).nullable().optional(),
+  notes: z.string().max(2000).nullable().optional(),
+  active: z.boolean().default(true),
+  generatedUntil: isoDate.nullable().optional(),
+  position: z.number().default(0),
+})
+export type FinRecurrence = z.infer<typeof finRecurrenceSchema>
+export const finIncomeSchema = baseSchema.extend({
+  description: z.string().min(1).max(200),
+  amount: finMoney,
+  expectedDate: isoDate,
+  receivedDate: isoDate.nullable().optional(),
+  category: z.string().max(60).nullable().optional(),
+  source: z.string().max(120).nullable().optional(),
+  incomeType: z.string().max(60).nullable().optional(),
+  status: z.enum(['previsto', 'recebido']).default('previsto'),
+  recurrenceId: z.string().uuid().nullable().optional(),
+  recurrenceDate: isoDate.nullable().optional(),
+  notes: z.string().max(2000).nullable().optional(),
+  favorite: z.boolean().optional(),
+})
+export type FinIncome = z.infer<typeof finIncomeSchema>
+export const finBillSchema = baseSchema.extend({
+  recurrenceId: z.string().uuid().nullable().optional(),
+  recurrenceDate: isoDate.nullable().optional(),
+  name: z.string().min(1).max(200),
+  amount: finMoney,
+  dueDate: isoDate,
+  category: z.string().max(60).nullable().optional(),
+  paymentMethod: z.string().max(60).nullable().optional(),
+  status: z.enum(['pendente', 'paga']).default('pendente'),
+  paidDate: isoDate.nullable().optional(),
+  notes: z.string().max(2000).nullable().optional(),
+  favorite: z.boolean().optional(),
+})
+export type FinBill = z.infer<typeof finBillSchema>
+export const finExpenseSchema = baseSchema.extend({
+  description: z.string().min(1).max(200),
+  amount: finMoney,
+  date: isoDate,
+  category: z.string().max(60).nullable().optional(),
+  paymentMethod: z.string().max(60).nullable().optional(),
+  notes: z.string().max(2000).nullable().optional(),
+  /** foto do comprovante: "midia:<caminho>" ou data URL (modo local) */
+  receipt: z.string().max(2000).nullable().optional(),
+  favorite: z.boolean().optional(),
+})
+export type FinExpense = z.infer<typeof finExpenseSchema>
+export const finAttachmentSchema = z.object({ id: z.string().min(1).max(40), label: z.string().max(120).default(''), url: z.string().max(2000).default('') })
+export type FinAttachment = z.infer<typeof finAttachmentSchema>
+export const finInvestmentSchema = baseSchema.extend({
+  name: z.string().min(1).max(200),
+  category: z.string().max(60).nullable().optional(),
+  institution: z.string().max(120).nullable().optional(),
+  rate: z.string().max(120).nullable().optional(),
+  notes: z.string().max(4000).nullable().optional(),
+  attachments: z.array(finAttachmentSchema).default([]),
+  archived: z.boolean().default(false),
+  favorite: z.boolean().optional(),
+  position: z.number().default(0),
+})
+export type FinInvestment = z.infer<typeof finInvestmentSchema>
+export const FIN_INVEST_MOVES = ['aporte', 'resgate', 'valor'] as const
+export type FinInvestMoveKind = (typeof FIN_INVEST_MOVES)[number]
+export const finInvestmentMoveSchema = baseSchema.extend({
+  investmentId: z.string().uuid(),
+  kind: z.enum(FIN_INVEST_MOVES),
+  date: isoDate,
+  amount: finMoney,
+  quantity: z.number().min(0).nullable().optional(),
+  notes: z.string().max(2000).nullable().optional(),
+})
+export type FinInvestmentMove = z.infer<typeof finInvestmentMoveSchema>
+export const finReserveSchema = baseSchema.extend({
+  name: z.string().min(1).max(200),
+  goalMode: z.enum(['manual', 'meses']).default('manual'),
+  goalAmount: finMoney.nullable().optional(),
+  months: z.number().int().min(1).max(60).nullable().optional(),
+  essentialCategories: z.array(z.string().max(60)).default([]),
+  initialAmount: finMoney.default(0),
+  location: z.string().max(200).nullable().optional(),
+  startDate: isoDate.nullable().optional(),
+  notes: z.string().max(2000).nullable().optional(),
+  position: z.number().default(0),
+})
+export type FinReserve = z.infer<typeof finReserveSchema>
+export const FIN_RESERVE_MOVES = ['deposito', 'retirada', 'ajuste'] as const
+export type FinReserveMoveKind = (typeof FIN_RESERVE_MOVES)[number]
+export const finReserveMoveSchema = baseSchema.extend({
+  reserveId: z.string().uuid(),
+  kind: z.enum(FIN_RESERVE_MOVES),
+  date: isoDate,
+  /** depósito e retirada são positivos; o ajuste pode ser negativo */
+  amount: z.number().min(-999_999_999_999).max(999_999_999_999),
+  description: z.string().max(200).nullable().optional(),
+  notes: z.string().max(2000).nullable().optional(),
+})
+export type FinReserveMove = z.infer<typeof finReserveMoveSchema>
