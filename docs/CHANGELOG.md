@@ -633,3 +633,10 @@ Prévia aprovada: “Prévia: Sagas e Ouvir” (8 telas). Mudança no banco (mig
 ## Rotina igual no Calendário e na página principal (09/12)
 - Diária do Calendário: as linhas ficam iguais às do bloco Rotina: ⋮⋮, quadradinho, nome e, ao lado, o horário e de onde veio. Sem o “—” nas que não têm horário; as com horário ganham o ⋮⋮ também (ele explica que seguem o relógio), então tudo fica alinhado.
 - O que já passou não fica mais apagado (a letra branca sumia no fundo claro). O de agora ganha o contorno e a palavra “agora”, como no bloco.
+
+## Blocos a mais da página principal (13/12)
+- 45 blocos novos, escolhidos por ela na prévia (“5 opções por página”), em 14 páginas: Calendário, Hábitos, Metas, Pendências, Casa, Assistir, Biblioteca, Avaliações, Ouvir, Explorar, Hobbies, Inspirações, Wishlist e Gêneros. Os blocos que já existiam continuam iguais.
+- Em Personalizar › Blocos, os blocos a mais aparecem embaixo da página deles e começam desligados.
+- Hábitos: o Ano inteiro (mapa do ano) agora vem ligado na página. Quem já tinha escolhido as visualizações liga no botão do olho.
+- Explorar: o botão Sortear continua na página, e o bloco “Sortear um passeio” leva o sorteio para a página principal.
+- Regra nova: toda página nova ganha os blocos dela para a página principal.

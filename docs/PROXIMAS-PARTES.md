@@ -11,6 +11,7 @@ Depois delas, o que falta, esperando ela escolher por onde começar:
 3. Topo da página principal (espaço entre a saudação e o relógio): 3 prévias recusadas, fica para depois.
 4. Spotify e YouTube: hoje é colando o link; conectar a conta ficou para depois.
 Cada página nova precisa de prévia (artefato) aprovada antes de implementar.
+Blocos da página principal (13/12): os 45 blocos a mais que ela escolheu estão feitos (D122). REGRA: toda página nova ganha também os blocos dela para a página principal (mostrar 5 opções na prévia, ela escolhe), em `src/features/dashboard/extra/`. Ainda sem resposta: o bloco do Cofre (quando a página existir).
 
 Prévia aprovada: https://claude.ai/artifact/6Uaf8cgMZ3JUmCsFKEXuK8 (arquivos Paletas-Fontes, Menu, Botoes, Main, Ornamentos, Visualizacoes).
 Não é preciso nova prévia: implementar, testar (vitest + e2e nos 3 tamanhos) e publicar direto na `main`.

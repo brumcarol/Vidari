@@ -23,7 +23,7 @@ const IDS = ['day', 'week', 'month', 'progress', 'heatmap', 'chain', 'year', 'ba
 type HView = (typeof IDS)[number] | AnyView
 const OPTIONS = allViewOptions(IDS, { balance: 'a semana em 5 pontas' }, { month: 'Mensal' })
 const isOwn = (v: HView) => (IDS as readonly string[]).includes(v)
-const DEFAULTS: HView[] = ['day', 'week', 'month', 'progress']
+const DEFAULTS: HView[] = ['day', 'week', 'month', 'progress', 'year']
 
 /** Hábitos: diários, semanais e mensais, com check e evolução. */
 export function HabitsPage() {

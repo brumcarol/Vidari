@@ -280,3 +280,25 @@ test('paleta a partir de uma foto', async ({ page }) => {
   const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('vidari:dev:palettes') ?? '[]'))
   expect(saved[0].tokens['color.brand']).toBe('#3c6e52')
 })
+
+test('blocos a mais das páginas: começam desligados e ligam no Personalizar', async ({ page }) => {
+  await withDemo(page)
+  await expect(page.locator('[data-block^="x:"]')).toHaveCount(0)
+  await page.getByRole('button', { name: 'Personalizar', exact: true }).click()
+  const panel = page.getByRole('dialog', { name: 'Personalizar' })
+  await panel.getByRole('tab', { name: 'Blocos' }).click()
+  await expect(panel.getByText('Bloco a mais de Calendário').first()).toBeVisible()
+  for (const name of ['Agenda de hoje', 'Semana dos hábitos', 'Atrasadas e hoje', 'Sortear um passeio']) {
+    const btn = panel.getByRole('button', { name: `${name}: bloco` })
+    await btn.click()
+    await expect(btn).toHaveAttribute('aria-pressed', 'true')
+  }
+  await panel.getByRole('button', { name: 'Pronto' }).click()
+  await expect(page.locator('[data-block^="x:"]')).toHaveCount(4)
+  const agenda = page.locator('[data-block="x:agenda-hoje"]')
+  await agenda.scrollIntoViewIfNeeded()
+  await expect(agenda.getByText('Aula on-line (exemplo)')).toBeVisible()
+  const habitos = page.locator('[data-block="x:semana-habitos"]')
+  await habitos.scrollIntoViewIfNeeded()
+  await expect(habitos.getByRole('heading', { name: 'Semana dos hábitos' })).toBeVisible()
+})

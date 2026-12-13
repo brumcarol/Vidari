@@ -1,6 +1,7 @@
 import { usePreference } from '@/features/prefs/usePreference'
 import { newId } from '@/lib/id'
 import type { WidgetPlacement } from './types'
+import { extraById } from './extra'
 
 /**
  * Página principal: a grade, as arrumações salvas, os números do topo e os botões redondos.
@@ -75,7 +76,7 @@ export const DEFAULT_SIZES: Record<string, [BlockW, BlockH]> = {
   pilares: [3, 2],
   inbox: [1, 2],
 }
-export const sizeFor = (id: string): [BlockW, BlockH] => DEFAULT_SIZES[id] ?? [1, 1]
+export const sizeFor = (id: string): [BlockW, BlockH] => DEFAULT_SIZES[id] ?? extraById(id)?.size ?? [1, 1]
 export const DEFAULT_BLOCKS = ['rotina', 'habitos', 'pendencias', 'casa', 'beleza', 'metas', 'minicalendario', 'musica', 'pilares']
 
 const LEGACY_W: Record<string, BlockW> = { third: 1, half: 1.5, wide: 2, full: 3 }

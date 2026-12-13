@@ -10,6 +10,7 @@ import { TaskListWidget } from './widgets/TaskListWidget'
 import { HouseToday, useHouseToday } from '@/features/house/HouseToday'
 import { blockLabel, genericPages, ownBlockOf, PageBlock } from './pageBlocks'
 import { pageByKey } from '@/config/navigation'
+import { EXTRA_BLOCKS } from './extra'
 
 /** Casa: a Rotina da casa de hoje e, embaixo, as tarefas soltas da área Casa. */
 function CasaWidget() {
@@ -65,6 +66,8 @@ export interface BlockDef {
   /** página do bloco (cor, símbolo, Abrir, botão redondo) */
   page: string | null
   group: 'Dia a dia' | 'Pilares e casa' | 'Interesses'
+  /** bloco a mais de uma página (aparece embaixo do bloco dela no Personalizar; sem número nem botão próprio) */
+  extra?: boolean
   component: ComponentType<{ mode?: 'lista' | 'numero' }>
 }
 
@@ -80,8 +83,14 @@ export const BLOCKS: BlockDef[] = [
     group: (p.group === 'pilares' ? 'Pilares e casa' : p.group === 'interesses' ? 'Interesses' : 'Dia a dia') as BlockDef['group'],
     component: ({ mode }: { mode?: 'lista' | 'numero' }) => <PageBlock pageKey={p.key} mode={mode} />,
   })),
+  ...EXTRA_BLOCKS.map((x) => {
+    const p = pageByKey(x.of)
+    return { id: x.id, label: x.label, page: x.of, extra: true, group: (p?.group === 'pilares' ? 'Pilares e casa' : p?.group === 'interesses' ? 'Interesses' : 'Dia a dia') as BlockDef['group'], component: x.component }
+  }),
 ]
 export const blockById = (id: string) => BLOCKS.find((b) => b.id === id)
 /** O bloco que representa uma página (o próprio, se tiver). */
 export const blockOfPage = (pageKey: string) => blockById(ownBlockOf(pageKey) ?? `page:${pageKey}`)
+/** Os blocos a mais de uma página. */
+export const extrasOfPage = (pageKey: string) => BLOCKS.filter((b) => b.extra && b.page === pageKey)
 export const pageOfBlock = (b: BlockDef) => (b.page ? pageByKey(b.page) : undefined)

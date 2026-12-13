@@ -559,3 +559,6 @@ O álbum entrou em `reviews` com o alvo `album` (migração 0019), com 5 etapas 
 
 ## D121 — A Diária do Calendário com o jeito do bloco Rotina (09/12)
 As linhas do `DayList` usam a classe `rt-item` (a mesma do bloco Rotina): ⋮⋮ + quadradinho + nome + horário e origem no `day-list-meta`. A coluna do horário (`day-list-time`) saiu. O que tem horário ganha uma alça que só avisa (`FixedHandle`), para que todas as linhas fiquem alinhadas. O `is-past` não apaga mais (opacidade .55 deixava a letra branca ilegível); o `is-now` usa o contorno do `rt-item` e o texto “agora”.
+
+## D122 — Blocos a mais de cada página (13/12)
+Ficam em `src/features/dashboard/extra/` (um arquivo por grupo de páginas), com a lista em `extra/index.ts` (`EXTRA_BLOCKS`: id `x:<nome>`, página `of`, tamanho padrão). O `registry.tsx` junta esses blocos ao `BLOCKS` com `extra: true`. O Personalizar mostra cada um embaixo do bloco da página (`extrasOfPage`), só com o botão Bloco (sem Número nem Botão redondo). Todos começam desligados. O que precisa ser guardado (a meta dos Marcos, o gênero em destaque) fica na preferência `dashboard-extra`. Os blocos usam as mesmas funções das páginas (nada de cálculo novo). Hábitos: o “Mapa do ano” escolhido para a página é a visualização Ano inteiro (`year`), que agora vem nas padrão. Regra: toda página nova ganha os blocos dela aqui, com a prévia antes.

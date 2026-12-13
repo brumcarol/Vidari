@@ -1,4 +1,4 @@
-import { useState, type CSSProperties } from 'react'
+import { Fragment, useState, type CSSProperties } from 'react'
 import { Link } from '@tanstack/react-router'
 import { ArrowDown, ArrowUp, CircleDot, Hash, LayoutDashboard, LayoutGrid, Palette, Plus, Search, Trash2, X } from 'lucide-react'
 import { Button, Dialog, PillGroup } from '@/design-system/components'
@@ -8,7 +8,7 @@ import { iconOf, pageIconColor, useGlobalTokens, useSaveDecor } from '@/design-s
 import { cn } from '@/lib/cn'
 import { COUNTER_STYLES, useCounterStyle } from '@/features/common/counterStyles'
 import { StatStrip } from '@/features/common/StatStrip'
-import { BLOCKS, blockById, pageOfBlock, type BlockDef } from './registry'
+import { BLOCKS, blockById, extrasOfPage, pageOfBlock, type BlockDef } from './registry'
 import { heightLabel, widthLabel } from './DashGrid'
 import { DEFAULT_BLOCKS, describeWhen, MAX_FABS, newArrangement, sizeFor, WHEN_PRESETS, type Arrangement, type ArrangementWhen } from './prefs'
 import type { Counter } from './counters'
@@ -86,13 +86,15 @@ function BlocksTab({ dash, counters, counterIds }: { dash: DashState; counters: 
         </span>
       </p>
       {(['Dia a dia', 'Pilares e casa', 'Interesses'] as const).map((g) => {
-        const list = BLOCKS.filter((b) => b.group === g && b.label.toLowerCase().includes(query))
+        const hit = (b: BlockDef) => b.label.toLowerCase().includes(query)
+        const list = BLOCKS.filter((b) => b.group === g && !b.extra && (hit(b) || (!!b.page && extrasOfPage(b.page).some(hit))))
         if (!list.length) return null
         return (
           <section key={g} className="cz-sec" aria-label={g}>
             <h3>{g}</h3>
             {list.map((b) => {
               const { icon, color } = look(b)
+              const extras = b.page ? extrasOfPage(b.page).filter((x) => hit(b) || hit(x)) : []
               const place = blocks.find((x) => x.id === b.id)
               const hasCounter = counters.has(b.id)
               const counted = counterIds.includes(b.id)
@@ -100,7 +102,8 @@ function BlocksTab({ dash, counters, counterIds }: { dash: DashState; counters: 
               const fabFull = !fab && prefs.fabs.length >= MAX_FABS
               const info = [place ? `Bloco ${widthLabel(place.w)} × ${heightLabel(place.h)}` : 'Sem bloco', counted && 'número', fab && 'botão'].filter(Boolean).join(' · ')
               return (
-                <div key={b.id} className="cz-row" style={{ '--c': color } as CSSProperties}>
+                <Fragment key={b.id}>
+                <div className="cz-row" style={{ '--c': color } as CSSProperties}>
                   <span className="cz-pic" aria-hidden>
                     <Icon name={icon} />
                   </span>
@@ -120,12 +123,32 @@ function BlocksTab({ dash, counters, counterIds }: { dash: DashState; counters: 
                     </button>
                   </span>
                 </div>
+                {extras.map((x) => {
+                  const xp = blocks.find((y) => y.id === x.id)
+                  return (
+                    <div key={x.id} className="cz-row is-extra" style={{ '--c': color } as CSSProperties}>
+                      <span className="cz-pic" aria-hidden>
+                        <LayoutGrid />
+                      </span>
+                      <span className="cz-name">
+                        {x.label}
+                        <small>{xp ? `Bloco ${widthLabel(xp.w)} × ${heightLabel(xp.h)}` : `Bloco a mais de ${pageOfBlock(b)?.label ?? b.label}`}</small>
+                      </span>
+                      <span className="cz-toggles">
+                        <button type="button" aria-pressed={!!xp} aria-label={`${x.label}: bloco`} title="Bloco" onClick={() => dash.toggleBlock(x.id, !xp)}>
+                          <LayoutGrid />
+                        </button>
+                      </span>
+                    </div>
+                  )
+                })}
+                </Fragment>
               )
             })}
           </section>
         )
       })}
-      <p className="m-0 mt-3 text-xs text-muted">Toda página nova entra nesta lista sozinha. O que você marca como feito some da página principal. O ⋯ de cada bloco (com o lápis ligado) muda o jeito, a cor do fundo e recolhe.</p>
+      <p className="m-0 mt-3 text-xs text-muted">Toda página nova entra nesta lista sozinha, com os blocos dela. Embaixo de cada página ficam os blocos a mais dela (ligue os que quiser). O que você marca como feito some da página principal. O ⋯ de cada bloco (com o lápis ligado) muda o jeito, a cor do fundo e recolhe.</p>
     </>
   )
 }
@@ -204,8 +227,8 @@ function NumbersTab({ dash, counters, counterIds }: { dash: DashState; counters:
 function FabsTab({ dash }: { dash: DashState }) {
   const look = useLook()
   const { prefs } = dash
-  const fabs = prefs.fabs.map((p) => BLOCKS.find((b) => b.page === p && !b.id.startsWith('page:')) ?? BLOCKS.find((b) => b.page === p)).filter((b): b is BlockDef => !!b)
-  const free = BLOCKS.filter((b) => b.page && !prefs.fabs.includes(b.page) && (b.id.startsWith('page:') ? !BLOCKS.some((o) => o.page === b.page && !o.id.startsWith('page:')) : true))
+  const fabs = prefs.fabs.map((p) => BLOCKS.find((b) => b.page === p && !b.extra && !b.id.startsWith('page:')) ?? BLOCKS.find((b) => b.page === p && !b.extra)).filter((b): b is BlockDef => !!b)
+  const free = BLOCKS.filter((b) => b.page && !b.extra && !prefs.fabs.includes(b.page) && (b.id.startsWith('page:') ? !BLOCKS.some((o) => o.page === b.page && !o.extra && !o.id.startsWith('page:')) : true))
   const move = (i: number, d: -1 | 1) => {
     const next = [...prefs.fabs]
     const j = i + d
