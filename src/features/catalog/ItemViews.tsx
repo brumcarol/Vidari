@@ -246,11 +246,14 @@ export function MoodView({ items, empty }: { items: GItem[]; empty: string }) {
       {items.map((i, n) => (
         <li key={i.key} style={{ ...style(i), '--tilt': `${[-2, 1.5, -1, 2, -1.5, 1][n % 6]}deg`, '--ar': ['3 / 4', '1 / 1', '4 / 5', '2 / 3', '5 / 4', '3 / 5'][n % 6] } as React.CSSProperties} {...rowOf(d, i)}>
           <Grip d={d} i={i} />
-          <button type="button" className="g-mood-item" onClick={i.onOpen} aria-label={`Abrir ${i.title}`}>
+          <button type="button" className={cn('g-mood-item', !i.image && 'is-text')} onClick={i.onOpen} aria-label={`Abrir ${i.title}`}>
             <Photo src={i.image} alt="" />
             <span className="g-mood-name">{i.title}</span>
           </button>
           <Pen i={i} over />
+          <span className="g-mood-check">
+            <Check i={i} light />
+          </span>
         </li>
       ))}
     </ul>

@@ -167,3 +167,36 @@ test('Casa no Calendário principal: semanal na Semanal e Diária; mensal nas 3;
     await expect(page.getByText('Diária da casa')).toHaveCount(0)
   }
 })
+
+test('Catálogo de cômodos: situação de cada tarefa, filtro Para fazer / Feitas e o que comprar ou repor no cômodo', async ({ page }) => {
+  await page.goto('/configuracoes?secao=dados')
+  await page.getByRole('button', { name: 'Carregar exemplos' }).click()
+  await page.getByRole('button', { name: 'Apagar exemplos' }).waitFor()
+  await page.goto('/casa/catalogo')
+  const cozinha = page.getByRole('region', { name: '🍳 Cozinha (exemplo)' })
+  const louca = cozinha.locator('.ct').filter({ hasText: 'Lavar a louça (exemplo)' })
+  await expect(louca.locator('.ct-state')).toHaveText('para hoje')
+  await page.getByRole('button', { name: /^Feitas · 0/ }).click()
+  await expect(cozinha).toContainText('Nenhuma feita ainda.')
+
+  // check na Rotina da casa: no Catálogo vira “feita hoje” e entra em Feitas
+  await page.goto('/casa/rotina')
+  await page.getByRole('checkbox', { name: 'Concluir: Lavar a louça (exemplo)' }).first().click()
+  await page.goto('/casa/catalogo')
+  await expect(louca.locator('.ct-state')).toHaveText('feita hoje')
+  await expect(cozinha.locator('.room-sum')).toContainText('1 feita')
+  await page.getByRole('button', { name: /^Feitas · 1/ }).click()
+  await expect(cozinha.locator('.ct')).toHaveCount(1)
+  await page.getByRole('button', { name: /^Para fazer/ }).click()
+  await expect(louca).toHaveCount(0)
+  await page.getByRole('button', { name: /^Todas/ }).click()
+
+  // comprar ou repor: um desejo da Casa já ligado ao cômodo (o mesmo da Wishlist)
+  await page.getByRole('button', { name: 'Comprar ou repor em 🍳 Cozinha (exemplo)' }).click()
+  const d = page.getByRole('dialog')
+  await expect(d.getByLabel('Cômodo')).toHaveValue(/.+/)
+  await d.getByLabel('O que você quer').fill('Esponja nova')
+  await d.getByRole('button', { name: /Salvar|Adicionar|Criar/ }).last().click()
+  await expect(cozinha.getByRole('group', { name: /^Para comprar ou repor/ }).getByRole('button', { name: 'Esponja nova' })).toBeVisible()
+  await expect(cozinha.locator('.room-sum')).toContainText('para comprar')
+})

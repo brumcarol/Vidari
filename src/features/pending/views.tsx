@@ -570,17 +570,20 @@ export function GalleryView({ groups, today, onOpen, onPatch }: PendingViewProps
   )
 }
 
-export function MoodboardView({ groups, today, onOpen, onPatch }: PendingViewProps) {
+export function MoodboardView({ groups, today, onOpen, onToggle, onPatch }: PendingViewProps) {
   const list = uniqueEntries(groups)
   if (!list.length) return <Empty />
   return (
     <div className="moodboard">
       {list.map((e, i) => (
         <article key={e.task.id} className={cn('mood-card', `is-${e.task.priority ?? 'none'}`, i % 3 === 1 && 'is-tall', e.done && 'is-done')} style={pillarStyle(e.task.pillar)}>
-          <button type="button" className="pend-title text-left" onClick={() => onOpen(e.task)}>
-            {e.task.title}
-          </button>
-          <TaskPencil task={e.task} date={e.date} />
+          <span className="mood-head">
+            <Checkbox checked={e.done} onChange={(v) => onToggle(e.task, e.date ?? today, v)} label={`Concluir: ${e.task.title}`} />
+            <button type="button" className="pend-title flex-1 text-left" onClick={() => onOpen(e.task)}>
+              {e.task.title}
+            </button>
+            <TaskPencil task={e.task} date={e.date} />
+          </span>
           {e.task.notes && <span className="mood-notes">{e.task.notes}</span>}
           <span className="text-xs">{taskMeta(e.task, e.date, today)}</span>
           <TaskChips task={e.task} onPatch={onPatch} />

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { HouseTask, RoutineBlock, RoutineLog } from './entities'
 import { calendarItemsOn } from './calendar'
-import { describeWhen, houseCount, houseItemsOn, houseLate, lateLabel, periodOfTask, routineFieldsOf } from './house'
+import { describeWhen, houseCount, houseItemsOn, houseLate, houseTaskStatus, lateLabel, periodOfTask, routineFieldsOf } from './house'
 
 const id = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`
 const stamp = { createdAt: '2026-12-01T00:00:00Z', updatedAt: '2026-12-01T00:00:00Z' }
@@ -99,5 +99,28 @@ describe('Casa no Calendário principal: em quais visões aparece', () => {
       expect(on(d, 'semana')).not.toContain('Tarefa 13')
       expect(on(d, 'mes')).not.toContain('Tarefa 13')
     }
+  })
+})
+
+describe('Catálogo: a situação de cada tarefa', () => {
+  // 16/12/2026 é quarta
+  const today = '2026-12-16'
+  it('fora da rotina, para hoje e feita hoje', () => {
+    expect(houseTaskStatus(null, [], today).state).toBe('fora')
+    const b = block(task(1, { frequency: 'diario' }), 1)
+    expect(houseTaskStatus(b, [], today)).toMatchObject({ state: 'hoje', pending: true, label: 'para hoje' })
+    expect(houseTaskStatus(b, [log(b, today, 1)], today)).toMatchObject({ state: 'feita', pending: false, label: 'feita hoje' })
+  })
+  it('semanal de dia fixo: atrasada quando o dia passou sem check; feita na semana; senão a próxima data', () => {
+    const b = block(task(2, { frequency: 'semanal', weekdays: [1] }), 2)
+    expect(houseTaskStatus(b, [], today)).toMatchObject({ state: 'atrasada', label: 'atrasada · era segunda', pending: true })
+    expect(houseTaskStatus(b, [log(b, '2026-12-14', 1)], today)).toMatchObject({ state: 'feita', label: 'feita nesta semana' })
+    const fri = block(task(3, { frequency: 'semanal', weekdays: [5] }), 3)
+    expect(houseTaskStatus(fri, [], today)).toMatchObject({ state: 'em-dia', label: 'próxima: sex, 18/12', pending: false })
+  })
+  it('as de “X vezes” mostram quanto falta no período', () => {
+    const b = block(task(4, { frequency: 'mensal' }), 4)
+    expect(houseTaskStatus(b, [], today)).toMatchObject({ state: 'falta', label: 'falta 1 no mês', pending: true })
+    expect(houseTaskStatus(b, [log(b, '2026-12-02', 1)], today)).toMatchObject({ state: 'feita', label: 'feita neste mês' })
   })
 })

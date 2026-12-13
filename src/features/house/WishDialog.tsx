@@ -15,11 +15,11 @@ import { useWishCats } from '../wishlist/useWishCats'
  * Criar ou editar um desejo da Wishlist. A mesma Wishlist aparece na Casa (área "casa"), nos Hobbies ("h:<id>")
  * e na página Wishlist; `area` é a área de um desejo novo.
  */
-export function WishDialog({ item, creating, area = 'casa', onOpenChange }: { item: WishlistItem | null; creating: boolean; area?: string | null; rooms?: HouseRoom[]; onOpenChange: (o: boolean) => void }) {
+export function WishDialog({ item, creating, area = 'casa', roomId, onOpenChange }: { item: WishlistItem | null; creating: boolean; area?: string | null; rooms?: HouseRoom[]; /** cômodo já escolhido no novo desejo */ roomId?: string | null; onOpenChange: (o: boolean) => void }) {
   const open = !!item || creating
   return (
     <Dialog open={open} onOpenChange={onOpenChange} title={item ? `Editar: ${item.title}` : area === 'casa' ? 'Novo desejo da casa' : 'Novo desejo'} eyebrow="Wishlist">
-      {open && <Form key={item?.id ?? 'novo'} item={item} area={area} onDone={() => onOpenChange(false)} />}
+      {open && <Form key={item?.id ?? 'novo'} item={item} area={area} roomId={roomId} onDone={() => onOpenChange(false)} />}
     </Dialog>
   )
 }
@@ -34,7 +34,7 @@ export function parsePrice(s: string): number | null | 'erro' {
 
 export const priceLabel = (n: number | null | undefined) => (n == null ? '' : n.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL', minimumFractionDigits: n % 1 ? 2 : 0 }))
 
-function Form({ item, area: newArea, onDone }: { item: WishlistItem | null; area: string | null; onDone: () => void }) {
+function Form({ item, area: newArea, roomId: newRoom, onDone }: { item: WishlistItem | null; area: string | null; roomId?: string | null; onDone: () => void }) {
   const rooms = useCollection('house_rooms').data ?? []
   const hobbies = useCollection('hobbies').data ?? []
   const { cats } = useWishCats()
@@ -43,7 +43,7 @@ function Form({ item, area: newArea, onDone }: { item: WishlistItem | null; area
   const update = useUpdate('wishlist_items')
   const remove = useRemove('wishlist_items')
   const [title, setTitle] = useState(item?.title ?? '')
-  const [roomId, setRoomId] = useState(item?.roomId ?? '')
+  const [roomId, setRoomId] = useState(item ? (item.roomId ?? '') : (newRoom ?? ''))
   const [priority, setPriority] = useState<string>(item?.priority ?? '')
   const [status, setStatus] = useState<WishStatus>(item?.status ?? 'quero')
   const [price, setPrice] = useState(item?.price != null ? String(item.price).replace('.', ',') : '')

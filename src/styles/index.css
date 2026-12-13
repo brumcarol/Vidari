@@ -4513,3 +4513,39 @@ button.tl2-play { padding: 0; border: 0; border-radius: 50%; background: none; c
   .week-grid .house-item > div { order: 3; flex-basis: 100%; }
   .week-grid .house-item > .edit-pencil { margin-left: auto; }
 }
+/* Catálogo de cômodos (3.9): situação de cada tarefa, resumo do cômodo e o que comprar ou repor */
+.ct-state { padding: .1rem .5rem; border-radius: 999px; font-size: .6875rem; font-weight: 700; white-space: nowrap; background: var(--v-surface); color: var(--v-muted); box-shadow: 0 0 0 1px var(--v-line); }
+.ct-state.is-hoje, .ct-state.is-falta { color: var(--v-status-pendente, var(--v-brand)); box-shadow: 0 0 0 1px currentColor; }
+.ct-state.is-atrasada { color: var(--v-on-solid, #fff); background: var(--v-status-atrasado); box-shadow: none; }
+.ct-state.is-feita { color: var(--v-on-solid, #fff); background: var(--v-status-concluido); box-shadow: none; }
+.ct.is-done { opacity: .72; }
+.ct.is-done .pend-title { text-decoration: line-through; text-decoration-thickness: 1px; }
+.room-sum { display: flex; flex-wrap: wrap; gap: .15rem .9rem; margin: 0; padding: .45rem .9rem; font-size: .75rem; font-weight: 600; color: var(--v-muted); background: color-mix(in srgb, var(--c) 8%, var(--v-surface)); border-bottom: 1px solid color-mix(in srgb, var(--c) 18%, var(--v-line)); }
+.room-sum .rs-fazer { color: var(--v-ink); }
+.room-sum .rs-fazer b { color: var(--v-status-atrasado); }
+.room-sum .rs-feita { color: var(--v-status-concluido); }
+.room-wish { display: flex; flex-wrap: wrap; align-items: center; gap: .35rem; margin: 0 .7rem .7rem; padding-top: .55rem; border-top: 1px dashed var(--v-line); }
+.room-wish-h { display: inline-flex; align-items: center; gap: .3rem; margin-right: .2rem; font-size: .6875rem; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--v-muted); }
+.room-wish-it { display: inline-flex; align-items: baseline; gap: .3rem; padding: .15rem .55rem; border: 0; border-radius: 999px; font: inherit; font-size: .75rem; font-weight: 600; color: var(--v-ink); background: color-mix(in srgb, var(--c) 12%, var(--v-surface)); cursor: pointer; }
+.room-wish-it small { font-size: .6875rem; font-weight: 500; color: var(--v-muted); }
+.room-wish-it:hover { text-decoration: underline; }
+.room-wish-add { padding: .15rem .5rem; border: 1px dashed var(--v-line); border-radius: 999px; font: inherit; font-size: .72rem; color: var(--v-muted); background: transparent; cursor: pointer; }
+.room-wish-add:hover { color: var(--v-brand); border-color: var(--v-brand); }
+/* Moodboard (3.10): quadros menores e mais deles por linha; sem foto vira um cartão com o nome grande; foto puxada para o alto (pôster não corta o título) */
+.g-mood { columns: 11rem; column-gap: 1rem; }
+@media (max-width: 47.99rem) { .g-mood { columns: 9rem; column-gap: .75rem; } }
+.g-mood-item img { object-position: center 20%; }
+.g-mood-item.is-text { display: grid; place-items: center; padding: 1rem .8rem; }
+.g-mood-item.is-text .g-mood-name { position: static; padding: 0; text-align: center; background: none; font-size: calc(1.15rem * var(--dz, 1)); line-height: 1.2; text-wrap: balance; }
+.g-mood-check { position: absolute; left: .55rem; bottom: .55rem; z-index: 2; }
+.g-mood-check:empty { display: none; }
+.g-mood > li:has(.g-mood-check:not(:empty)) .g-mood-item:not(.is-text) .g-mood-name { padding-left: 2.4rem; }
+.place-mood { columns: 11rem; }
+.place-mood-item img { object-position: center 30%; }
+/* Pendências: o quadradinho, o nome e o lápis numa linha só */
+.mood-head { display: flex; align-items: flex-start; gap: .5rem; }
+.mood-head .check { margin-top: .3rem; flex: none; }
+.mood-card.is-tall { padding-block: 1.5rem; }
+@media (max-width: 47.99rem) { .mood-card { padding: .85rem .95rem; } .mood-card.is-tall { padding-block: 1.15rem; } }
+.moodboard { columns: 15rem; }
+.mood-card .pend-title { font-size: calc(1.15rem * var(--dz, 1)); overflow-wrap: break-word; }

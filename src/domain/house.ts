@@ -185,3 +185,38 @@ export const ROOM_COLORS: { hex: string; name: string }[] = [
   { hex: '#c45656', name: 'Vermelho' },
   { hex: '#8a7d6b', name: 'Taupe' },
 ]
+
+export type HouseTaskState = 'fora' | 'feita' | 'hoje' | 'atrasada' | 'falta' | 'em-dia'
+export interface HouseTaskStatus {
+  state: HouseTaskState
+  /** texto curto do selo: “feita hoje”, “para hoje”, “atrasada · era terça”, “falta 1 na semana”, “próxima: qua, 16/12” */
+  label: string
+  /** conta como pendente (para hoje, atrasada ou faltando no período) */
+  pending: boolean
+}
+
+/**
+ * A situação da tarefa do Catálogo agora, pelos checks da rotina:
+ * fora da rotina; feita (hoje, ou no período quando não tem dia hoje); para hoje; atrasada (dia marcado que passou na semana/no mês);
+ * falta (as de “X vezes” que ainda não bateram a meta); em dia (nada pendente, com a próxima data).
+ */
+export function houseTaskStatus(block: RoutineBlock | null, logs: RoutineLog[], today: string): HouseTaskStatus {
+  if (!block) return { state: 'fora', label: 'fora da rotina', pending: false }
+  const done = logs.filter((l) => l.routineBlockId === block.id && l.done).map((l) => l.date)
+  const p = routinePeriodOf(block, today)
+  const inPeriod = done.filter((d) => d >= p.from && d <= p.to)
+  const where = block.frequency === 'mensal' ? 'no mês' : 'na semana'
+  if (routineIsFlexible(block)) {
+    const left = routineTargetOf(block) - inPeriod.length
+    return left > 0 ? { state: 'falta', label: `falta ${left} ${where}`, pending: true } : { state: 'feita', label: `feita ${block.frequency === 'mensal' ? 'neste mês' : 'nesta semana'}`, pending: false }
+  }
+  if (routineDueOn(block, today)) return done.includes(today) ? { state: 'feita', label: 'feita hoje', pending: false } : { state: 'hoje', label: 'para hoje', pending: true }
+  if (block.frequency === 'semanal' || block.frequency === 'mensal') {
+    let missed: string | null = null
+    for (let d = p.from; d < today; d = addDaysISO(d, 1)) if (routineDueOn(block, d) && !done.some((x) => x >= d && x <= today)) missed = d
+    if (missed) return { state: 'atrasada', label: `atrasada · era ${block.frequency === 'mensal' ? `dia ${Number(missed.slice(8))}` : WEEKDAY_LONG[weekdayOfISO(missed)]}`, pending: true }
+    if (inPeriod.some((d) => d <= today)) return { state: 'feita', label: `feita ${block.frequency === 'mensal' ? 'neste mês' : 'nesta semana'}`, pending: false }
+  }
+  const next = nextDueOf(block, today)
+  return { state: 'em-dia', label: next ? `próxima: ${WEEKDAY_SHORT[weekdayOfISO(next)]}, ${next.slice(8)}/${next.slice(5, 7)}` : 'em dia', pending: false }
+}

@@ -112,3 +112,18 @@ test('Inspirações: começa pelas categorias em cartões, entra e volta; lista 
   await expect(cats.getByRole('button', { name: 'Abrir Decoração (exemplo)', exact: true })).toBeVisible()
   await expect(cats.getByRole('button', { name: 'Abrir Cabelo (exemplo)', exact: true })).toHaveCount(0)
 })
+
+test('Moodboard: nas Pendências o quadradinho conclui; nas Inspirações o quadro sem foto mostra o nome', async ({ page }) => {
+  await withDemo(page)
+  await page.goto('/pendencias')
+  await openView(page, 'Moodboard')
+  const check = page.locator('.mood-card').filter({ hasText: 'Marcar exame (exemplo)' }).getByRole('checkbox', { name: 'Concluir: Marcar exame (exemplo)' })
+  await check.click()
+  await expect(check).toHaveAttribute('aria-checked', 'true')
+
+  await page.goto('/inspiracoes')
+  await openView(page, 'Moodboard')
+  const tile = page.getByRole('button', { name: 'Abrir Cabelo (exemplo)', exact: true })
+  await expect(tile).toHaveClass(/is-text/)
+  await expect(tile).toContainText('Cabelo (exemplo)')
+})

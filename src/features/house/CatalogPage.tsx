@@ -1,12 +1,13 @@
-import { useUpdate } from '@/data/hooks'
+import { useCollection, useUpdate } from '@/data/hooks'
 import { BlockCard } from '../common/BlockCard'
 import { useState, type ReactNode } from 'react'
-import { Pencil, Plus } from 'lucide-react'
+import { Pencil, Plus, ShoppingBag } from 'lucide-react'
 import { pageByKey } from '@/config/navigation'
 import { useInsert } from '@/data/hooks'
 import { Button, EmptyState, PillGroup } from '@/design-system/components'
-import type { HouseRoom, HouseTask, RoutineFrequency } from '@/domain/entities'
-import { describeWhen, roomLabel, SUGGESTED_ROOMS } from '@/domain/house'
+import type { HouseRoom, HouseTask, RoutineFrequency, WishlistItem } from '@/domain/entities'
+import { blockOfTask, describeWhen, houseTaskStatus, roomLabel, SUGGESTED_ROOMS, type HouseTaskStatus } from '@/domain/house'
+import { priceLabel, WishDialog } from './WishDialog'
 import { todayISO } from '@/lib/format'
 import { cn } from '@/lib/cn'
 import { PageHeader } from '../common/PageHeader'
@@ -38,6 +39,7 @@ const isOwn = (v: CView) => (IDS as readonly string[]).includes(v)
 const DEFAULTS: CView[] = ['rooms', 'frequency']
 const FREQ_COLOR: Record<RoutineFrequency, string> = { diario: 'var(--v-brand)', semanal: 'var(--v-strong)', mensal: 'var(--v-muted)' }
 const ALL = '__todos'
+type Situation = 'todas' | 'fazer' | 'feitas'
 const NONE = '__sem'
 
 /** Catálogo de cômodos: tudo o que a casa pede, cômodo por cômodo, todo dia, toda semana e todo mês. */
@@ -46,6 +48,8 @@ export function CatalogPage() {
   const house = useHouse()
   const [roomPick, setRoomPick] = useState<string>(ALL)
   const [find, setFind] = useState('')
+  const [situation, setSituation] = useState<Situation>('todas')
+  const [wishRoom, setWishRoom] = useState<string | null | undefined>(undefined)
   const [editingRoom, setEditingRoom] = useState<HouseRoom | null>(null)
   const [creatingRoom, setCreatingRoom] = useState(false)
   const [editing, setEditing] = useState<HouseTask | null>(null)
@@ -62,7 +66,16 @@ export function CatalogPage() {
   const orphans = house.tasks.filter((t) => !roomExists(t.roomId))
   // o cômodo escolhido pode ter sido excluído
   const pick = roomPick === ALL || roomPick === NONE || roomExists(roomPick) ? roomPick : ALL
-  const shown = (pick === ALL ? house.tasks : pick === NONE ? orphans : house.tasks.filter((t) => t.roomId === pick)).filter((t) => matchesItem(t, find))
+  // a situação de cada tarefa agora (pelos checks da rotina): feita, para hoje, atrasada, faltando ou em dia
+  const status = new Map<string, HouseTaskStatus>(house.tasks.map((t) => [t.id, houseTaskStatus(blockOfTask(house.blocks, t.id), house.logs, today)]))
+  const statusOf = (t: HouseTask) => status.get(t.id)!
+  const fits = (t: HouseTask) => situation === 'todas' || (situation === 'fazer' ? statusOf(t).pending : statusOf(t).state === 'feita')
+  const inPick = pick === ALL ? house.tasks : pick === NONE ? orphans : house.tasks.filter((t) => t.roomId === pick)
+  const shown = inPick.filter((t) => matchesItem(t, find) && fits(t))
+  const pendingN = inPick.filter((t) => statusOf(t).pending).length
+  const doneN = inPick.filter((t) => statusOf(t).state === 'feita').length
+  // o que falta comprar ou repor: os desejos da Casa ligados ao cômodo, ainda não comprados
+  const wishes = (useCollection('wishlist_items').data ?? []).filter((w) => w.area === 'casa' && w.status !== 'comprado').sort((a, b) => a.position - b.position)
   const selectedRoom = house.rooms.find((r) => r.id === pick) ?? null
   const draftRoom = selectedRoom?.id ?? null
   // ⋮⋮ dos cômodos: a ordem fica no próprio cômodo e vale no app todo (Casa, Rotina da casa, Wishlist)
@@ -115,6 +128,19 @@ export function CatalogPage() {
               </PillGroup>
               <SearchBox label="Buscar no Catálogo" value={find} onChange={setFind} />
             </div>
+            <PillGroup active={situation} className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Situação das tarefas">
+              {(
+                [
+                  ['todas', `Todas · ${inPick.length}`],
+                  ['fazer', `Para fazer · ${pendingN}`],
+                  ['feitas', `Feitas · ${doneN}`],
+                ] as const
+              ).map(([k, label]) => (
+                <button key={k} type="button" className="chip" aria-pressed={situation === k} onClick={() => setSituation(k)}>
+                  {label}
+                </button>
+              ))}
+            </PillGroup>
 
             {view === 'frequency' && (
             <div className="house-cols">
@@ -135,7 +161,7 @@ export function CatalogPage() {
                       </div>
                     ) : (
                       <TaskList tasks={items} className="room-block-body" label={`Tarefas: ${c.label}`}>
-                        {(t, handle) => <TaskCard task={t} house={house} showRoom={pick === ALL} handle={handle} onOpen={() => openTask(t)} onEdit={() => setEditing(t)} />}
+                        {(t, handle) => <TaskCard task={t} house={house} status={statusOf(t)} showRoom={pick === ALL} handle={handle} onOpen={() => openTask(t)} onEdit={() => setEditing(t)} />}
                       </TaskList>
                     )}
                   </section>
@@ -145,24 +171,28 @@ export function CatalogPage() {
             )}
             {view === 'rooms' && (
               <div className="house-cols" {...(roomsMove ? roomDrag.gridProps : {})}>
-                {[...house.rooms.filter((r) => pick === ALL || pick === r.id).map((r) => ({ id: r.id as string | null, label: roomLabel(r), color: r.color, items: shown.filter((t) => t.roomId === r.id) })), ...((pick === ALL || pick === NONE) && orphans.length ? [{ id: null, label: 'Sem cômodo', color: null, items: orphans }] : [])].map((g) => (
+                {[...house.rooms.filter((r) => pick === ALL || pick === r.id).map((r) => ({ id: r.id as string | null, label: roomLabel(r), color: r.color, all: house.tasks.filter((t) => t.roomId === r.id), items: shown.filter((t) => t.roomId === r.id), wishes: wishes.filter((w) => w.roomId === r.id) })), ...((pick === ALL || pick === NONE) && orphans.length ? [{ id: null, label: 'Sem cômodo', color: null, all: orphans, items: shown.filter((t) => !roomExists(t.roomId)), wishes: [] as WishlistItem[] }] : [])].map((g) => (
                   <section key={g.id ?? NONE} {...(roomsMove && g.id ? roomDrag.rowProps(g.id) : {})} className={cn('card room-block', roomsMove && g.id && roomDrag.rowProps(g.id).className)} aria-label={g.label} style={{ '--c': g.color ?? 'var(--v-muted)' } as React.CSSProperties}>
                     <div className="room-block-head">
                       {roomsMove && g.id && <DragHandle {...roomDrag.handleProps(g.id, g.label)} className="room-grip" />}
                       <h2 className="m-0">{g.label}</h2>
-                      <span className="room-block-n">{g.items.length}</span>
+                      <span className="room-block-n">{g.all.length}</span>
                       <button type="button" className="icon-btn icon-btn-sm ml-auto" aria-label={`Nova tarefa em ${g.label}`} onClick={() => setDraft({ roomId: g.id })}>
                         <Plus className="h-4 w-4" />
                       </button>
                     </div>
+                    <RoomSummary tasks={g.all} statusOf={statusOf} wishes={g.wishes.length} />
                     {g.items.length === 0 ? (
                       <div className="room-block-body">
-                        <p className="m-0 text-sm text-muted">Nada aqui ainda.</p>
+                        <p className="m-0 text-sm text-muted">{g.all.length === 0 ? 'Nenhuma tarefa ainda.' : situation === 'fazer' ? 'Nada para fazer agora.' : situation === 'feitas' ? 'Nenhuma feita ainda.' : 'Nada encontrado.'}</p>
                       </div>
                     ) : (
                       <TaskList tasks={g.items} className="room-block-body" label={`Tarefas: ${g.label}`}>
-                        {(t, handle) => <TaskCard task={t} house={house} showRoom={false} handle={handle} onOpen={() => openTask(t)} onEdit={() => setEditing(t)} />}
+                        {(t, handle) => <TaskCard task={t} house={house} status={statusOf(t)} showRoom={false} handle={handle} onOpen={() => openTask(t)} onEdit={() => setEditing(t)} />}
                       </TaskList>
+                    )}
+                    {g.id && (
+                      <RoomWishes label={g.label} wishes={g.wishes} onOpen={(w) => openItem('desejo', w.id)} onNew={() => setWishRoom(g.id)} />
                     )}
                   </section>
                 ))}
@@ -172,7 +202,7 @@ export function CatalogPage() {
             {view === 'cards' &&
               (shown.length ? (
                 <TaskList tasks={shown} className="inspo-cats bcard-grid" label="Tarefas do catálogo" grid>
-                  {(t, handle) => <TaskCard task={t} house={house} showRoom card handle={handle} onOpen={() => openTask(t)} onEdit={() => setEditing(t)} />}
+                  {(t, handle) => <TaskCard task={t} house={house} status={statusOf(t)} showRoom card handle={handle} onOpen={() => openTask(t)} onEdit={() => setEditing(t)} />}
                 </TaskList>
               ) : (
                 <p className="m-0 text-sm text-muted">Nada aqui ainda.</p>
@@ -193,6 +223,7 @@ export function CatalogPage() {
           }
         }}
       />
+      <WishDialog item={null} creating={wishRoom !== undefined} area="casa" roomId={wishRoom} onOpenChange={(o) => !o && setWishRoom(undefined)} />
       <RoomDialog
         room={editingRoom}
         creating={creatingRoom}
@@ -206,6 +237,42 @@ export function CatalogPage() {
         }}
       />
     </>
+  )
+}
+
+/** Embaixo do nome do cômodo: quantas para fazer (e atrasadas), quantas feitas e quantas coisas para comprar. */
+function RoomSummary({ tasks, statusOf, wishes }: { tasks: HouseTask[]; statusOf: (t: HouseTask) => HouseTaskStatus; wishes: number }) {
+  const late = tasks.filter((t) => statusOf(t).state === 'atrasada').length
+  const todo = tasks.filter((t) => statusOf(t).pending).length
+  const done = tasks.filter((t) => statusOf(t).state === 'feita').length
+  const out = tasks.filter((t) => statusOf(t).state === 'fora').length
+  const parts = [
+    todo > 0 && <span key="f" className="rs-fazer">{todo} para fazer{late ? <b> · {late} {late === 1 ? 'atrasada' : 'atrasadas'}</b> : null}</span>,
+    done > 0 && <span key="d" className="rs-feita">{done} {done === 1 ? 'feita' : 'feitas'}</span>,
+    out > 0 && <span key="o">{out} fora da rotina</span>,
+    wishes > 0 && <span key="w">{wishes} para comprar</span>,
+  ].filter(Boolean)
+  if (!parts.length) return null
+  return <p className="room-sum">{parts}</p>
+}
+
+/** Para comprar ou repor no cômodo: os desejos da Casa ligados a ele (o mesmo registro da Wishlist). */
+function RoomWishes({ label, wishes, onOpen, onNew }: { label: string; wishes: WishlistItem[]; onOpen: (w: WishlistItem) => void; onNew: () => void }) {
+  return (
+    <div className="room-wish" role="group" aria-label={`Para comprar ou repor: ${label}`}>
+      <span className="room-wish-h">
+        <ShoppingBag className="h-3.5 w-3.5" aria-hidden /> Comprar ou repor
+      </span>
+      {wishes.map((w) => (
+        <button key={w.id} type="button" className="room-wish-it" onClick={() => onOpen(w)}>
+          {w.title}
+          {w.price != null && <small>{priceLabel(w.price)}</small>}
+        </button>
+      ))}
+      <button type="button" className="room-wish-add" onClick={onNew} aria-label={`Comprar ou repor em ${label}`}>
+        + item
+      </button>
+    </div>
   )
 }
 
@@ -226,7 +293,8 @@ function TaskList({ tasks, className, label, grid, children }: { tasks: HouseTas
 }
 
 /** O bloco de uma tarefa: na cor do cômodo, o "quando" numa etiqueta cheia, o tempo, os produtos e o botão "na rotina". Tocar abre a paginazinha; o lápis edita. */
-function TaskCard({ task, house, showRoom, card, handle, onOpen, onEdit }: { task: HouseTask; house: House; showRoom: boolean; card?: boolean; handle?: ReactNode; onOpen: () => void; onEdit: () => void }) {
+function TaskCard({ task, house, status, showRoom, card, handle, onOpen, onEdit }: { task: HouseTask; house: House; status: HouseTaskStatus; showRoom: boolean; card?: boolean; handle?: ReactNode; onOpen: () => void; onEdit: () => void }) {
+  const badge = status.state !== 'fora' && <span className={cn('ct-state', `is-${status.state}`)}>{status.label}</span>
   const on = house.inRoutine(task)
   const room = house.rooms.find((r) => r.id === task.roomId)
   const [when, ...rest] = describeWhen(task).split(' · ')
@@ -252,11 +320,14 @@ function TaskCard({ task, house, showRoom, card, handle, onOpen, onEdit }: { tas
         capsules={task.products.map((pr) => ({ text: pr }))}
         meta={detail || null}
       >
-        <span className="self-start">{routineSwitch}</span>
+        <span className="flex flex-wrap items-center gap-2 self-start">
+          {badge}
+          {routineSwitch}
+        </span>
       </BlockCard>
     )
   return (
-    <article className={cn('ct', card && 'is-card')} style={{ '--p': room?.color ?? 'var(--v-no-pillar)' } as React.CSSProperties}>
+    <article className={cn('ct', card && 'is-card', status.state === 'feita' && 'is-done')} style={{ '--p': room?.color ?? 'var(--v-no-pillar)' } as React.CSSProperties}>
       <div className="ct-l1">
         {handle}
         <button type="button" className="pend-title flex-1 text-left" onClick={onOpen}>
@@ -265,6 +336,7 @@ function TaskCard({ task, house, showRoom, card, handle, onOpen, onEdit }: { tas
         <EditPencil title={task.title} onClick={onEdit} />
       </div>
       <div className="ct-l2">
+        {badge}
         <span className="ct-when">{when}</span>
         {detail && <span className="text-xs text-muted">{detail}</span>}
         {showRoom && room && <span className="text-xs text-muted">· {roomLabel(room)}</span>}

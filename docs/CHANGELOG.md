@@ -686,3 +686,11 @@ Prévia aprovada: “Prévia: Sagas e Ouvir” (8 telas). Mudança no banco (mig
 - Rotina da casa › Semanal: o mesmo arranjo do nome nas colunas lado a lado.
 - Hábitos › Semanal: usa a grade da Mensal (legenda, quadradinhos, grupos Diários/Semanais/Mensais e Total), com os 7 dias. Saíram as bolinhas e o calendário do mês separado dos mensais.
 - Hábitos: ⋮⋮ para mudar a ordem também na Diária (no cartão) e na Mensal (ao lado do nome). A ordem é a mesma das três visões e do bloco da página principal, e fica guardada.
+
+## Catálogo de cômodos e Moodboard (13/12)
+- Catálogo: cada tarefa mostra a situação (para hoje, atrasada, feita, quanto falta na semana/no mês, ou a próxima data). As feitas ficam riscadas. Filtro Todas / Para fazer / Feitas.
+- Cada cômodo mostra embaixo do nome o resumo: para fazer (e atrasadas), feitas, fora da rotina e para comprar.
+- “Comprar ou repor” no fim de cada cômodo: os desejos da Casa ligados a ele (o mesmo registro da Wishlist), com “+ item” já no cômodo. Sem tabela nova (escolha dela: só o que já existe).
+- Os cômodos continuam mudando de ordem pelo ⋮⋮ no topo de cada um.
+- Moodboard (todas as páginas): quadros menores e mais por linha (com poucos itens, não ficam enormes); o que não tem foto vira um cartão com o nome grande no meio; a foto é puxada para o alto (o título do pôster não corta); o quadradinho de concluir aparece no quadro, onde a coisa tem check.
+- Moodboard das Pendências: o quadradinho de concluir (antes não tinha), e o nome e o lápis na mesma linha; colunas um pouco mais largas, sem cortar palavras.
