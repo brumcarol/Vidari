@@ -171,7 +171,7 @@ function TabOrder<Id extends ViewTypeId>({ options, enabled, onMove }: { options
   const d = useDragReorder(null, list, { onMove: (id, to) => onMove(id as Id, to) })
   return (
     <div className="views-order">
-      <p className="views-group">Ordem das abas</p>
+      <p className="views-group views-order-title">Ordem das abas</p>
       <ol aria-label="Ordem das abas" {...d.listProps}>
         {enabled.map((id) => {
           const o = options.find((x) => x.id === id)

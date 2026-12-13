@@ -25,7 +25,7 @@ test('cada página lista todas as visualizações do app, primeiro as que combin
     await page.getByRole('button', { name: 'Escolher as visualizações desta página' }).click()
     await expect(page.locator('.popover .views-option')).toHaveCount(total)
     // as que combinam vêm primeiro, depois "Outras do app"
-    await expect(page.locator('.popover .views-group')).toHaveText(['Combinam com esta página', 'Outras do app'])
+    await expect(page.locator('.popover .views-group:not(.views-order-title)')).toHaveText(['Combinam com esta página', 'Outras do app'])
     const own = await page.locator('.popover .views-option').evaluateAll((els, n) => els.slice(0, n).map((e) => e.textContent ?? ''), labels.length)
     for (const [i, l] of labels.entries()) expect(own[i]).toContain(l)
     await page.keyboard.press('Escape')

@@ -26,7 +26,7 @@ test('todas as páginas novas têm o botão Visualizações, com as próprias pr
   for (const [path, labels] of expected) {
     await page.goto(path)
     await page.getByRole('button', { name: 'Escolher as visualizações desta página' }).click()
-    await expect(page.locator('.popover .views-group')).toHaveText(['Combinam com esta página', 'Outras do app'])
+    await expect(page.locator('.popover .views-group:not(.views-order-title)')).toHaveText(['Combinam com esta página', 'Outras do app'])
     const all = await page.locator('.popover .views-option').evaluateAll((els) => els.map((e) => e.textContent ?? ''))
     for (const [i, l] of labels.entries()) expect(all[i]).toContain(l)
     // e as do app inteiro também
