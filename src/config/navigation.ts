@@ -48,7 +48,7 @@ export const PAGES: PageDef[] = [
   { key: 'cofre', path: '/cofre', label: 'Cofre de acesso', icon: 'key-round', group: 'organizacao', stage: 'planned', summary: 'Senhas e dados de acesso, com criptografia no próprio dispositivo.' },
 
   { key: 'explorar', path: '/explorar', label: 'Explorar', icon: 'compass', group: 'interesses', stage: 'ready', summary: 'Os lugares que você quer conhecer, os que já planejou e os que já visitou.' },
-  { key: 'explorar-avaliacoes', path: '/explorar/avaliacoes', label: 'Avaliações', icon: 'notebook-pen', group: 'interesses', parent: 'explorar', stage: 'ready', summary: 'As escritas guiadas dos lugares que você visitou: o que falta escrever e o que você já escreveu.' },
+  { key: 'explorar-avaliacoes', path: '/explorar/avaliacoes', label: 'Avaliações', icon: 'notebook-pen', group: 'interesses', parent: 'explorar', stage: 'ready', summary: 'Os lugares que você visitou e os itens e produtos que experimentou, com as suas notas.' },
   { key: 'inspiracoes', path: '/inspiracoes', label: 'Inspirações', icon: 'feather', group: 'interesses', stage: 'ready', summary: 'As playlists e pastas do que você salva, por pilar, categoria e subcategoria.' },
   { key: 'assistir', path: '/assistir', label: 'Assistir', icon: 'clapperboard', group: 'interesses', stage: 'ready', summary: 'O resumo dos seus filmes e séries: o que está assistindo, o que falta avaliar e o seu ano.' },
   { key: 'assistir-filmes', path: '/assistir/filmes', label: 'Filmes', icon: 'film', group: 'interesses', parent: 'assistir', stage: 'ready', summary: 'Os filmes que você quer ver, está vendo e já viu, com pôster, review e franquias.' },

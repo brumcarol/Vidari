@@ -6,8 +6,10 @@ import { cn } from '@/lib/cn'
 /** Mostra uma foto guardada (pasta privada, modo local ou link). */
 export function Photo({ src, alt, className, fallback }: { src: string | null | undefined; alt: string; className?: string; fallback?: React.ReactNode }) {
   const url = usePhotoUrl(src)
-  if (!url) return <>{fallback ?? null}</>
-  return <img src={url} alt={alt} className={className} loading="lazy" decoding="async" />
+  const [broken, setBroken] = useState<string | null>(null)
+  // link quebrado (ou expirado): mostra o lugar da foto em vez do ícone de imagem quebrada
+  if (!url || broken === url) return <>{fallback ?? null}</>
+  return <img src={url} alt={alt} className={className} loading="lazy" decoding="async" onError={() => setBroken(url)} />
 }
 
 /**
@@ -62,7 +64,7 @@ export function PhotoField({ label, value, onChange, folder, max = 8, onUploaded
           </button>
         )}
       </div>
-      <input ref={input} type="file" accept="image/jpeg,image/png,image/webp" multiple hidden aria-label={`Enviar ${label.toLowerCase()}`} onChange={(e) => void pick(e.target.files)} />
+      <input ref={input} type="file" accept="image/*" multiple hidden aria-label={`Enviar ${label.toLowerCase()}`} onChange={(e) => void pick(e.target.files)} />
       {error && (
         <p role="alert" className="m-0 text-xs text-[color:var(--v-status-atrasado)]">
           {error}

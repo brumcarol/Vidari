@@ -125,7 +125,7 @@ function CardPhoto({ page }: { page: PageDef }) {
           </Button>
         )}
       </div>
-      <input ref={input} type="file" accept="image/jpeg,image/png,image/webp" hidden aria-label={`Enviar a foto do cartão de ${page.label}`} onChange={(e) => void pick(e.target.files?.[0])} />
+      <input ref={input} type="file" accept="image/*" hidden aria-label={`Enviar a foto do cartão de ${page.label}`} onChange={(e) => void pick(e.target.files?.[0])} />
       <p className="mb-0 mt-1.5 text-xs text-muted">Aparece no estilo Polaroid dos cartões (Aparência › Blocos e cartões). Sem foto, ficam listras na cor.</p>
     </section>
   )

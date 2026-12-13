@@ -41,6 +41,7 @@ function Form({ place, state, kinds, cities, onDone, onSchedule }: { place: Plac
   const [tags, setTags] = useState((place?.tags ?? []).join(', '))
   const [links, setLinks] = useState<PlaceLink[]>(place?.links ?? [])
   const [notes, setNotes] = useState(place?.notes ?? '')
+  const [description, setDescription] = useState(place?.description ?? '')
   const [visited, setVisited] = useState(state?.status === 'visitado')
   const [visitedOn, setVisitedOn] = useState(place?.visitedOn ?? state?.visit?.date ?? todayISO())
   const [rating, setRating] = useState(place?.rating ?? 0)
@@ -74,6 +75,7 @@ function Form({ place, state, kinds, cities, onDone, onSchedule }: { place: Plac
       tags: [...new Set(tags.split(',').map((t) => t.trim()).filter(Boolean))].slice(0, 30),
       links: cleanLinks,
       notes: notes.trim() || null,
+      description: description.trim() || null,
       status: visited ? ('visitado' as const) : state?.visit ? ('planejado' as const) : ('quero' as const),
       visitedOn: visited ? visitedOn || todayISO() : null,
       rating: visited && rating ? rating : null,
@@ -94,6 +96,7 @@ function Form({ place, state, kinds, cities, onDone, onSchedule }: { place: Plac
       </div>
       <datalist id="place-kinds">{kinds.map((k) => <option key={k} value={k} />)}</datalist>
       <datalist id="place-cities">{cities.map((k) => <option key={k} value={k} />)}</datalist>
+      <TextArea label="Descrição" value={description} onChange={(e) => setDescription(e.target.value)} maxLength={4000} rows={2} placeholder="O que é o lugar, com as suas palavras." />
       <TextField label="Endereço" value={address} onChange={(e) => setAddress(e.target.value)} maxLength={400} hint="O botão “abrir no mapa” procura por este endereço." />
       <TextField label="Link do mapa" type="url" value={mapUrl} onChange={(e) => setMapUrl(e.target.value)} maxLength={2000} placeholder="https://" hint="Opcional: cole o link do Google Maps ou outro." />
       <PhotoField label="Fotos" value={photos} onChange={setPhotos} folder="lugares" onUploaded={(r) => uploaded.current.push(r)} />
@@ -121,7 +124,7 @@ function Form({ place, state, kinds, cities, onDone, onSchedule }: { place: Plac
           <Plus /> Link
         </Button>
       </fieldset>
-      <TextArea label="Notas" value={notes} onChange={(e) => setNotes(e.target.value)} maxLength={4000} />
+      <TextArea label="Observações" value={notes} onChange={(e) => setNotes(e.target.value)} maxLength={4000} />
 
       {place && (
         <div className="place-visit-box">

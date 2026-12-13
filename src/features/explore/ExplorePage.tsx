@@ -7,7 +7,8 @@ import { useCollection, useUpdate } from '@/data/hooks'
 import { Button, EmptyState } from '@/design-system/components'
 import type { CalendarData } from '@/domain/calendar'
 import { PLACE_AGAIN_LABELS, PLACE_STATUS_LABELS, type Place } from '@/domain/entities'
-import { citiesOf, kindsOf, mapLink, placeCatOf, placeCounts, placeState, stars, type PlaceState } from '@/domain/places'
+import { citiesOf, kindsOf, mapLink, placeCatOf, placeCounts, placeMoney, placeScore, placeState, stars, type PlaceState } from '@/domain/places'
+import { priceLabel } from '../house/WishDialog'
 import { CategoryChips, CategoryDialog, type Category } from '../common/CategoryDialog'
 import { usePlaceCats } from './usePlaceCats'
 import { DuoIcon } from '@/design-system/icons/Icon'
@@ -324,6 +325,17 @@ function PlaceActions({ r, onSchedule, onVisited, onReview, reviewStatus }: { r:
   return null
 }
 
+/** O resumo do lugar no cartão: a nota pelas visitas, quantas vezes foi, quanto gastou e os desejos do cardápio. */
+function PlaceCardFacts({ p }: { p: Place }) {
+  const items = (useCollection('place_items').data ?? []).filter((i) => i.placeId === p.id)
+  const m = placeMoney(p, items)
+  const sc = placeScore(p)
+  const visits = (p.visits ?? []).length
+  const bits = [visits ? `${visits} ${visits === 1 ? 'visita' : 'visitas'}` : null, sc.count ? `média das visitas ${sc.score!.toLocaleString('pt-BR')}★` : null, m.spent ? `gastei ${priceLabel(m.spent)}` : null, m.wantedCount ? `${m.wantedCount} ${m.wantedCount === 1 ? 'desejo' : 'desejos'}${m.estimate ? ` (~${priceLabel(m.estimate)})` : ''}` : null, m.budget != null ? `orçamento ${priceLabel(m.budget)}` : null].filter(Boolean)
+  if (!bits.length) return null
+  return <small className="place-facts">{bits.join(' · ')}</small>
+}
+
 function PlaceCard({ r, ...a }: { r: Row } & Actions) {
   const { p } = r
   const { cats } = usePlaceCats()
@@ -364,6 +376,7 @@ function PlaceCard({ r, ...a }: { r: Row } & Actions) {
       <div className="self-start">
         <StatusTag r={r} />
       </div>
+      <PlaceCardFacts p={p} />
       {r.s.status === 'visitado' && (p.review.liked || p.review.again) && (
         <span className="text-xs italic text-muted">
           {p.review.liked ? `“${p.review.liked}”` : ''}

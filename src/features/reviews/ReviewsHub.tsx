@@ -28,8 +28,8 @@ import { PageHeader } from '../common/PageHeader'
 import { ListStyleSwitch, listStyleOf } from '../common/ListStyle'
 import { ColorList, ColorRow } from '../common/ColorRow'
 
-export type ReviewSearch = { aba?: 'escritas' | 'escrever' }
-export const validateReviewSearch = (s: Record<string, unknown>): ReviewSearch => ({ aba: s.aba === 'escrever' ? 'escrever' : s.aba === 'escritas' ? 'escritas' : undefined })
+export type ReviewSearch = { aba?: 'escritas' | 'escrever'; cat?: 'itens' }
+export const validateReviewSearch = (s: Record<string, unknown>): ReviewSearch => ({ aba: s.aba === 'escrever' ? 'escrever' : s.aba === 'escritas' ? 'escritas' : undefined, ...(s.cat === 'itens' ? { cat: 'itens' as const } : {}) })
 /** Escritas e Para escrever: subpáginas na Avaliações geral (no menu) e abas no topo nas outras. */
 export const REVIEW_SUBPAGES = [
   { aba: 'escritas', label: 'Escritas' },
@@ -695,7 +695,7 @@ const SUB_SUMMARY: Record<'escritas' | 'escrever', string> = {
 }
 
 /** Uma página de Avaliações. A geral abre no resumo, com Escritas e Para escrever como subpáginas; as outras abrem nas abas. */
-export function ReviewsPageShell({ pageKey, scope, emptyPending }: { pageKey: string; scope: HubKind[]; emptyPending: string }) {
+export function ReviewsPageShell({ pageKey, scope, emptyPending, top, before, replace }: { pageKey: string; scope: HubKind[]; emptyPending: string; top?: React.ReactNode; before?: React.ReactNode; replace?: React.ReactNode }) {
   const page = pageByKey(pageKey)!
   const rs = useSearch({ strict: false }) as ReviewSearch
   const withSummary = pageKey === 'avaliacoes'
@@ -705,7 +705,13 @@ export function ReviewsPageShell({ pageKey, scope, emptyPending }: { pageKey: st
     <>
       <PageHeader page={header} />
       <div className="mx-auto flex max-w-[1240px] flex-col gap-5 px-4 pb-48 pt-6 tablet:px-8 tablet:pb-36">
-        <ReviewsHub scope={scope} emptyPending={emptyPending} withSummary={withSummary} />
+        {top}
+        {replace ?? (
+          <>
+            {before}
+            <ReviewsHub scope={scope} emptyPending={emptyPending} withSummary={withSummary} />
+          </>
+        )}
       </div>
     </>
   )

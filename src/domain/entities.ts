@@ -379,7 +379,21 @@ export type PlaceLink = z.infer<typeof placeLinkSchema>
 export const placeReviewSchema = z.object({ liked: z.string().max(4000).optional(), again: z.enum(PLACE_AGAIN).optional(), text: z.string().max(20000).optional() })
 export type PlaceReview = z.infer<typeof placeReviewSchema>
 
-export const placeVisitSchema = z.object({ id: z.string().min(1).max(40), date: isoDate, rating: z.number().min(0).max(5).nullable().optional(), withWhom: z.string().max(200).nullable().optional(), note: z.string().max(2000).nullable().optional() })
+/** Cada ida ao lugar. `spent` é o gasto de verdade (o orçamento e os preços do cardápio nunca entram aqui). */
+export const placeVisitSchema = z.object({
+  id: z.string().min(1).max(40),
+  date: isoDate,
+  time: z.string().max(5).nullable().optional(),
+  rating: z.number().min(0).max(5).nullable().optional(),
+  withWhom: z.string().max(200).nullable().optional(),
+  note: z.string().max(2000).nullable().optional(),
+  spent: z.number().min(0).nullable().optional(),
+  /** os itens do cardápio que consumiu (place_items) */
+  itemIds: z.array(z.string()).max(60).optional(),
+  photos: z.array(z.string()).max(12).optional(),
+  /** como foi a experiência, em poucas palavras */
+  experience: z.string().max(2000).nullable().optional(),
+})
 export type PlaceVisit = z.infer<typeof placeVisitSchema>
 
 export const placeSchema = baseSchema.extend({
@@ -405,9 +419,49 @@ export const placeSchema = baseSchema.extend({
   review: placeReviewSchema.default({}),
   /** visitas: cada ida ao lugar, com data, nota e com quem */
   visits: z.array(placeVisitSchema).optional(),
+  description: z.string().max(4000).nullable().optional(),
+  /** fotos do cardápio (as do lugar ficam em photo/photos) */
+  menuPhotos: z.array(z.string()).optional(),
+  /** planejamento: orçamento desejado (total) e por visita. Gastos reais ficam nas visitas. */
+  budget: z.coerce.number().min(0).nullable().optional(),
+  visitBudget: z.coerce.number().min(0).nullable().optional(),
+  favorite: z.boolean().optional(),
   position: z.number().default(0),
 })
 export type Place = z.infer<typeof placeSchema>
+
+/** Itens de um lugar (cardápio) e produtos experimentados ou comprados, com a avaliação de cada um. */
+export const PLACE_ITEM_STATUSES = ['quero', 'experimentei', 'sem_interesse'] as const
+export type PlaceItemStatus = (typeof PLACE_ITEM_STATUSES)[number]
+export const PLACE_ITEM_STATUS_LABELS: Record<PlaceItemStatus, string> = { quero: 'Quero experimentar', experimentei: 'Já experimentei', sem_interesse: 'Não tenho interesse' }
+export const YES_MAYBE_NO = ['sim', 'talvez', 'nao'] as const
+export type YesMaybeNo = (typeof YES_MAYBE_NO)[number]
+export const YES_MAYBE_NO_LABELS: Record<YesMaybeNo, string> = { sim: 'Sim', talvez: 'Talvez', nao: 'Não' }
+const money = z.preprocess((v) => (v === '' || v === undefined ? null : v), z.coerce.number().min(0).nullable()).optional()
+export const placeItemSchema = baseSchema.extend({
+  placeId: z.string().uuid().nullable().optional(),
+  name: z.string().min(1).max(200),
+  description: z.string().max(2000).nullable().optional(),
+  category: z.string().max(60).nullable().optional(),
+  photo: z.string().max(2000).nullable().optional(),
+  photos: z.array(z.string()).default([]),
+  /** preço do cardápio: estimativa, nunca conta como gasto */
+  price: money,
+  notes: z.string().max(2000).nullable().optional(),
+  status: z.enum(PLACE_ITEM_STATUSES).catch('quero'),
+  triedOn: isoDate.nullable().optional(),
+  /** quanto pagou no dia em que experimentou */
+  pricePaid: money,
+  rating: z.coerce.number().min(0).max(5).nullable().optional(),
+  comments: z.string().max(4000).nullable().optional(),
+  pros: z.string().max(2000).nullable().optional(),
+  cons: z.string().max(2000).nullable().optional(),
+  buyAgain: z.enum(YES_MAYBE_NO).nullable().optional(),
+  recommend: z.enum(YES_MAYBE_NO).nullable().optional(),
+  favorite: z.boolean().default(false),
+  position: z.number().default(0),
+})
+export type PlaceItem = z.infer<typeof placeItemSchema>
 
 /* ---------- Inspirações ---------- */
 export const INSPIRATION_NETWORKS = ['instagram', 'tiktok', 'pinterest', 'youtube'] as const
@@ -525,6 +579,7 @@ export type TitleStatus = (typeof TITLE_STATUSES)[number]
 export const franchiseSchema = baseSchema.extend({
   name: z.string().min(1).max(200),
   notes: z.string().max(4000).nullable().optional(),
+  favorite: z.boolean().optional(),
   position: z.number().default(0),
 })
 export type Franchise = z.infer<typeof franchiseSchema>
@@ -793,6 +848,7 @@ export const hobbySchema = baseSchema.extend({
   startedOn: isoDate.nullable().optional(),
   lastPracticed: isoDate.nullable().optional(),
   rating: z.number().min(0).max(5).nullable().optional(),
+  favorite: z.boolean().optional(),
   position: z.number().default(0),
 })
 export type Hobby = z.infer<typeof hobbySchema>

@@ -16,15 +16,24 @@ const TYPES = ['image/jpeg', 'image/png', 'image/webp']
 export class MediaError extends Error {}
 
 async function shrink(file: File, side: number): Promise<Blob> {
-  if (!TYPES.includes(file.type)) throw new MediaError('Use uma foto JPG, PNG ou WebP.')
-  const bmp = await createImageBitmap(file)
+  // qualquer foto que o aparelho consiga abrir (inclusive HEIC no iPhone e arquivos sem tipo); o resto avisa
+  if (file.type && !file.type.startsWith('image/')) throw new MediaError('Use uma foto (JPG, PNG, WebP ou HEIC).')
+  let bmp: ImageBitmap
+  try {
+    bmp = await createImageBitmap(file)
+  } catch {
+    throw new MediaError(TYPES.includes(file.type) ? 'Não deu para ler esta foto. Tente outra.' : 'Este aparelho não abre este tipo de foto. Mande em JPG ou PNG (no iPhone: Ajustes › Câmera › Formatos › Mais Compatível).')
+  }
   const scale = Math.min(1, side / Math.max(bmp.width, bmp.height))
   const canvas = document.createElement('canvas')
   canvas.width = Math.round(bmp.width * scale)
   canvas.height = Math.round(bmp.height * scale)
   canvas.getContext('2d')!.drawImage(bmp, 0, 0, canvas.width, canvas.height)
   bmp.close()
-  const blob = await new Promise<Blob | null>((ok) => canvas.toBlob(ok, 'image/webp', 0.85))
+  const encode = (type: string) => new Promise<Blob | null>((ok) => canvas.toBlob(ok, type, 0.85))
+  // o Safari não salva em WebP (devolve PNG, bem maior): aí vai em JPG
+  let blob = await encode('image/webp')
+  if (!blob || blob.type !== 'image/webp') blob = await encode('image/jpeg')
   if (!blob) throw new MediaError('Não deu para ler esta foto.')
   if (blob.size > 5 * 1024 * 1024) throw new MediaError('A foto ficou maior que 5 MB. Tente outra.')
   return blob
@@ -43,8 +52,9 @@ export async function uploadPhoto(file: File, folder: string): Promise<string> {
   if (!supabase) return toDataUrl(await shrink(file, LOCAL_SIDE))
   const { data } = await supabase.auth.getUser()
   if (!data.user) throw new MediaError('Entre na sua conta para enviar fotos.')
-  const path = `${data.user.id}/${folder}/${newId()}.webp`
-  const { error } = await supabase.storage.from('midia').upload(path, await shrink(file, MAX_SIDE), { contentType: 'image/webp', upsert: false })
+  const blob = await shrink(file, MAX_SIDE)
+  const path = `${data.user.id}/${folder}/${newId()}.${blob.type === 'image/jpeg' ? 'jpg' : 'webp'}`
+  const { error } = await supabase.storage.from('midia').upload(path, blob, { contentType: blob.type || 'image/webp', upsert: false })
   if (error) throw new MediaError('Não deu para enviar a foto. Tente de novo.')
   return MEDIA_PREFIX + path
 }
@@ -62,6 +72,9 @@ export function usePhotoUrl(ref: string | null | undefined): string | null {
     queryKey: ['midia', ref],
     enabled: isPrivate && !!supabase,
     staleTime: 50 * 60 * 1000,
+    // o link vale 1 hora: renova antes, para a foto não quebrar com a página aberta
+    refetchInterval: 50 * 60 * 1000,
+    retry: 2,
     queryFn: async () => {
       const { data, error } = await supabase!.storage.from('midia').createSignedUrl(ref!.slice(MEDIA_PREFIX.length), 3600)
       if (error) throw error

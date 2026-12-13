@@ -1,4 +1,4 @@
-import type { CalendarEvent, EventLog, Place, PlaceStatus } from './entities'
+import type { CalendarEvent, EventLog, Place, PlaceItem, PlaceStatus } from './entities'
 
 /**
  * Explorar: o status do lugar segue a visita marcada no Calendário.
@@ -71,3 +71,41 @@ export function placeCats(saved: PlaceCat[] | undefined, places: Pick<Place, 'ki
   return list
 }
 export const placeCatOf = (cats: PlaceCat[], kind: string | null | undefined) => (kind ? (cats.find((c) => slug(c.name) === slug(kind)) ?? null) : null)
+
+/** Lugar de comer e beber (mostra “Cardápio”; nos outros, “Itens e desejos”). */
+export const isFoodPlace = (kind: string | null | undefined) => !!kind && /restaur|comida|almo|jantar|pizz|burger|hamb|sorvet|gelat|doce|confeit|caf[eé]|padaria|brunch|bar\b|vinho|drink|lanch|bistr|cozinha|sushi|japon|food|cervej|churras|açaí|acai|tapioca|pastel/i.test(kind)
+
+/**
+ * Planejamento financeiro do lugar (13/12). Três coisas que nunca se misturam:
+ *  • orçamento: o que ela quer gastar (total e por visita);
+ *  • estimativa: a soma dos preços do cardápio que ela ainda quer experimentar (não é gasto);
+ *  • gasto real: só o que foi registrado nas visitas.
+ */
+export function placeMoney(p: Pick<Place, 'budget' | 'visitBudget' | 'visits'>, items: Pick<PlaceItem, 'status' | 'price'>[]) {
+  const visits = p.visits ?? []
+  const spentVisits = visits.filter((v) => v.spent != null)
+  const spent = spentVisits.reduce((n, v) => n + (v.spent ?? 0), 0)
+  const wanted = items.filter((i) => i.status === 'quero')
+  const estimate = wanted.reduce((n, i) => n + (i.price ?? 0), 0)
+  const budget = p.budget ?? null
+  return {
+    budget,
+    visitBudget: p.visitBudget ?? null,
+    spent,
+    /** quanto ainda cabe no orçamento (negativo = passou) */
+    balance: budget == null ? null : budget - spent,
+    perVisit: spentVisits.length ? spent / spentVisits.length : null,
+    estimate,
+    wantedCount: wanted.length,
+    wantedNoPrice: wanted.filter((i) => i.price == null).length,
+    /** visitas que passaram do orçamento por visita */
+    overVisits: p.visitBudget == null ? 0 : spentVisits.filter((v) => (v.spent ?? 0) > p.visitBudget!).length,
+  }
+}
+
+/** Nota do lugar a partir das experiências (média das notas das visitas); sem visitas com nota, a nota dada. */
+export function placeScore(p: Pick<Place, 'rating' | 'visits'>) {
+  const rated = (p.visits ?? []).filter((v) => v.rating != null && v.rating > 0)
+  if (!rated.length) return { score: p.rating ?? null, count: 0 }
+  return { score: Math.round((rated.reduce((n, v) => n + v.rating!, 0) / rated.length) * 10) / 10, count: rated.length }
+}

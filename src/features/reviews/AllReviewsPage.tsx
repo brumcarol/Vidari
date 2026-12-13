@@ -1,4 +1,7 @@
-import { ReviewsPageShell } from './ReviewsHub'
+import { useNavigate, useSearch } from '@tanstack/react-router'
+import { PillGroup } from '@/design-system/components'
+import { ItemReviews, PlaceReviewCards } from '../explore/ItemReviews'
+import { ReviewsPageShell, type ReviewSearch } from './ReviewsHub'
 
 /** Avaliações (Interesses): filmes, séries, livros, sagas, lugares e álbuns juntos, com as subpáginas Escritas e Para escrever. */
 export function AllReviewsPage() {
@@ -7,7 +10,21 @@ export function AllReviewsPage() {
 
 /** Avaliações do Explorar: os lugares visitados. */
 export function PlaceReviewsPage() {
-  return <ReviewsPageShell pageKey="explorar-avaliacoes" scope={['lugar']} emptyPending="Nada pendente. Quando você marcar um lugar como visitado, ele aparece aqui pedindo a avaliação." />
+  const rs = useSearch({ strict: false }) as ReviewSearch
+  const navigate = useNavigate()
+  const cat = rs.cat === 'itens' ? 'itens' : 'lugares'
+  const tabs = (
+    <PillGroup active={cat} className="view-tabs self-start" role="tablist" aria-label="Categorias das Avaliações">
+      {(['lugares', 'itens'] as const).map((c) => (
+        <button key={c} type="button" role="tab" aria-selected={cat === c} className="view-tab" onClick={() => void navigate({ to: '.', search: c === 'itens' ? { cat: 'itens' } : {} } as never)}>
+          {c === 'itens' ? 'Itens e produtos' : 'Lugares'}
+        </button>
+      ))}
+    </PillGroup>
+  )
+  return (
+    <ReviewsPageShell pageKey="explorar-avaliacoes" scope={['lugar']} emptyPending="Nada pendente. Quando você marcar um lugar como visitado, ele aparece aqui pedindo a avaliação." top={tabs} replace={cat === 'itens' ? <ItemReviews /> : undefined} before={cat === 'lugares' ? <PlaceReviewCards /> : undefined} />
+  )
 }
 
 /** Avaliações do Ouvir: os álbuns (a 3ª subpágina do Ouvir, prévia de 09/12). */

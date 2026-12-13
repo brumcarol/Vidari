@@ -30,6 +30,7 @@ export const TRASHABLE: TrashKind[] = [
   { c: 'house_tasks', label: 'Tarefa da casa', name: field('title'), page: fixed('casa-catalogo') },
   { c: 'wishlist_items', label: 'Desejo', name: field('title'), page: fixed('wishlist') },
   { c: 'places', label: 'Lugar', name: field('name'), page: fixed('explorar') },
+  { c: 'place_items', label: 'Item ou produto', name: field('name'), page: fixed('explorar-avaliacoes') },
   { c: 'inspirations', label: 'Pasta de inspiração', name: field('name'), page: fixed('inspiracoes') },
   { c: 'titles', label: 'Filme ou série', name: field('title'), page: (r) => (r.kind === 'serie' ? 'assistir-series' : 'assistir-filmes') },
   { c: 'franchises', label: 'Franquia', name: field('name'), page: fixed('assistir') },

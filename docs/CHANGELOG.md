@@ -669,3 +669,13 @@ Prévia aprovada: “Prévia: Sagas e Ouvir” (8 telas). Mudança no banco (mig
 - Gêneros: sem o campo “Identidade visual e vibe” (no editar, na página do gênero, nas visualizações e no bloco “Gênero em destaque”). “Exemplos de títulos da vibe” virou “Exemplos de títulos”. Os outros campos ficam como estavam.
 - Avaliação guiada: “Chorou, riu ou arrepiou?” passou a aceitar várias respostas, cada uma num botãozinho que marca e desmarca; “Nada disso” desmarca as outras; “+ outra” guarda uma resposta sua. A resposta que já estava escrita (uma só) continua marcada.
 - Perguntas de uma resposta só: se a resposta guardada não é uma das opções (escrita antes), ela aparece marcada e não some.
+
+## Explorar: cardápio, planejamento, visitas e Avaliações em duas categorias (13/12)
+- Fotos: os cartões (Explorar, Hobbies, Wishlist) mostravam a foto direto, sem o link da pasta privada do Supabase, então as fotos enviadas não apareciam lá; agora usam o mesmo componente das outras telas. Envio aceita qualquer foto que o aparelho abra (inclusive HEIC do iPhone), vai em JPG quando o navegador não salva WebP (Safari), e o link da foto se renova antes de vencer. Foto quebrada mostra o símbolo no lugar.
+- Página do lugar em abas: Informações (descrição nova, fotos, observações, links), Cardápio e desejos, Planejamento, Visitas, Avaliação e Ligações.
+- Cardápio pessoal: itens com nome, descrição, categoria, fotos, preço, observações e status (quero experimentar, já experimentei, sem interesse), com a avaliação de cada um. Fotos do cardápio.
+- Planejamento financeiro com orçamento (total e por visita), gastos reais (só das visitas: gasto, saldo, média) e estimativa dos desejos (nunca conta como gasto).
+- Visitas com horário, gasto, o que pediu (os itens pedidos passam para “Já experimentei”), fotos, como foi e a nota. A nota do lugar pelas experiências é a média das visitas.
+- Cartão do lugar com visitas, média, gasto, desejos e orçamento.
+- Explorar › Avaliações: categorias Lugares e Itens e produtos (o mesmo registro do cardápio, sem duplicar; produtos sem lugar também).
+- Banco: migração 0020 (tabela place_items; descrição, fotos do cardápio e orçamentos nos lugares; ★ favorito em lugares, hobbies e franquias, para o item de Favoritos).

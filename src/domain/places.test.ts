@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { CalendarEvent, EventLog, Inspiration, Place } from './entities'
 import { categoriesOf, childrenOf, groupFields, groupOf, linkCount, matches, safeUrl } from './inspirations'
-import { citiesOf, kindsOf, mapLink, placeCatOf, placeCats, placeCounts, placeState } from './places'
+import { citiesOf, isFoodPlace, kindsOf, mapLink, placeCatOf, placeCats, placeCounts, placeMoney, placeScore, placeState } from './places'
 
 const id = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`
 const stamp = { createdAt: '2026-12-01T00:00:00Z', updatedAt: '2026-12-01T00:00:00Z' }
@@ -73,5 +73,30 @@ describe('Explorar: categorias', () => {
     expect(cats[1]!.icon).toBe('ice-cream-cone')
     expect(placeCatOf(cats, 'MUSEU')?.id).toBe('a')
     expect(placeCatOf(cats, null)).toBeNull()
+  })
+})
+
+describe('planejamento financeiro do lugar', () => {
+  it('orçamento, estimativa e gasto real nunca se misturam', () => {
+    const m = placeMoney(
+      { budget: 300, visitBudget: 80, visits: [{ id: 'a', date: '2026-12-01', spent: 90 }, { id: 'b', date: '2026-12-08', spent: 50 }, { id: 'c', date: '2026-12-10' }] },
+      [{ status: 'quero', price: 30 }, { status: 'quero', price: null }, { status: 'experimentei', price: 999 }, { status: 'sem_interesse', price: 40 }],
+    )
+    expect(m.spent).toBe(140)
+    expect(m.balance).toBe(160)
+    expect(m.perVisit).toBe(70)
+    expect(m.estimate).toBe(30)
+    expect(m.wantedCount).toBe(2)
+    expect(m.wantedNoPrice).toBe(1)
+    expect(m.overVisits).toBe(1)
+  })
+  it('sem orçamento não tem saldo; nota pelas visitas', () => {
+    expect(placeMoney({ visits: [] }, []).balance).toBeNull()
+    expect(placeScore({ rating: 3, visits: [{ id: 'a', date: '2026-12-01', rating: 5 }, { id: 'b', date: '2026-12-02', rating: 4 }] })).toEqual({ score: 4.5, count: 2 })
+    expect(placeScore({ rating: 3, visits: [] })).toEqual({ score: 3, count: 0 })
+  })
+  it('lugar de comer', () => {
+    expect(isFoodPlace('Cafeteria')).toBe(true)
+    expect(isFoodPlace('Museu')).toBe(false)
   })
 })

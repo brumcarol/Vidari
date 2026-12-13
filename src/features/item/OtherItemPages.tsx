@@ -7,10 +7,11 @@ import { useCollection, useRemove, useUpdate } from '@/data/hooks'
 import { Button } from '@/design-system/components'
 import { PLACE_AGAIN_LABELS, PLACE_STATUS_LABELS, PRIORITY_LABELS, WISH_STATUS_LABELS, WISH_STATUSES } from '@/domain/entities'
 import { genreHue } from '@/domain/genres'
-import { citiesOf, kindsOf, mapLink, placeCatOf, placeState } from '@/domain/places'
+import { citiesOf, isFoodPlace, kindsOf, mapLink, placeCatOf, placeState } from '@/domain/places'
+import type { PlaceVisit } from '@/domain/entities'
+import { PlaceMenuSection, PlaceMoneySection, PlaceScoreBox, PlaceVisitsSection } from '../explore/PlaceSections'
 import { usePlaceCats } from '../explore/usePlaceCats'
 import { PlaceKindTag } from '../explore/ExplorePage'
-import { LogPanel } from './LogPanel'
 import { findReview } from '@/domain/watch'
 import { todayISO } from '@/lib/format'
 import { roomLabel } from '@/domain/house'
@@ -286,17 +287,19 @@ export function InspirationPage({ id }: { id: string }) {
 
 /* ---------- Lugar ---------- */
 
-type PlaceTab = 'resumo' | 'avaliacao' | 'fotos' | 'visitas' | 'ligacoes'
+type PlaceTab = 'resumo' | 'cardapio' | 'dinheiro' | 'visitas' | 'avaliacao' | 'ligacoes'
 export function PlacePage({ id, tab: initialTab }: { id: string; tab?: string }) {
   const q = useCollection('places')
   const places = q.data ?? []
   const events = useCollection('events').data ?? []
   const logs = useCollection('event_logs').data ?? []
   const reviews = useCollection('reviews').data ?? []
+  const allItems = useCollection('place_items').data ?? []
   const update = useUpdate('places')
+  const updateItem = useUpdate('place_items')
   const navigate = useNavigate()
   const back = useGoBack(() => navigate({ to: '/explorar' } as never))
-  const [tab, setTab] = useState<PlaceTab>(initialTab === 'avaliacao' ? 'avaliacao' : 'resumo')
+  const [tab, setTab] = useState<PlaceTab>(initialTab === 'avaliacao' ? 'avaliacao' : initialTab === 'cardapio' ? 'cardapio' : initialTab === 'visitas' ? 'visitas' : 'resumo')
   const [editing, setEditing] = useState(false)
   const [visiting, setVisiting] = useState(false)
   const [writer, setWriter] = useState<WriterTarget | null>(null)
@@ -317,6 +320,13 @@ export function PlacePage({ id, tab: initialTab }: { id: string; tab?: string })
   }
   const photos = [p.photo, ...p.photos].filter((x, i, a): x is string => !!x && a.indexOf(x) === i)
   const links = p.links.filter((l) => /^https?:\/\//i.test(l.url))
+  const items = allItems.filter((i) => i.placeId === p.id)
+  const food = isFoodPlace(p.kind)
+  const saveVisits = (v: PlaceVisit[], tried: { id: string; date: string }[]) => {
+    const latest = [...v].sort((a, b) => b.date.localeCompare(a.date))[0]
+    update.mutate({ id: p.id, patch: { visits: v, ...(latest && p.status !== 'visitado' ? { status: 'visitado' as const, visitedOn: latest.date } : {}) } })
+    for (const t of tried) updateItem.mutate({ id: t.id, patch: { status: 'experimentei', triedOn: t.date } })
+  }
   return (
     <ItemPage color={placeCatOf(placeCatList, p.kind)?.color ?? `oklch(0.56 0.1 ${genreHue(p.kind ?? p.name)})`} label={`Lugar: ${p.name}`}>
       <ItemHero
@@ -383,11 +393,12 @@ export function PlacePage({ id, tab: initialTab }: { id: string; tab?: string })
       />
       <ItemTabs
         tabs={[
-          { id: 'resumo', label: 'Resumo' },
-          { id: 'ligacoes', label: 'Ligações' },
+          { id: 'resumo', label: 'Informações' },
+          { id: 'cardapio', label: `${food ? 'Cardápio e desejos' : 'Itens e desejos'}${items.length ? ` · ${items.length}` : ''}` },
+          { id: 'dinheiro', label: 'Planejamento' },
           { id: 'visitas', label: visits.length ? `Visitas · ${visits.length}` : 'Visitas' },
           { id: 'avaliacao', label: 'Avaliação' },
-          ...(photos.length > 1 ? [{ id: 'fotos' as const, label: `Fotos · ${photos.length}` }] : []),
+          { id: 'ligacoes', label: 'Ligações' },
         ]}
         value={tab}
         onChange={setTab}
@@ -398,6 +409,20 @@ export function PlacePage({ id, tab: initialTab }: { id: string; tab?: string })
           <>
             {tab === 'resumo' && (
               <>
+                {p.description && (
+                  <Panel title="Descrição">
+                    <p className="item-prose">{p.description}</p>
+                  </Panel>
+                )}
+                {photos.length > 0 && (
+                  <Panel title={`Fotos · ${photos.length}`}>
+                    <div className="item-photos">
+                      {photos.map((ph) => (
+                        <Photo key={ph} src={ph} alt="" className="item-photo" />
+                      ))}
+                    </div>
+                  </Panel>
+                )}
                 {p.notes ? (
                   <Panel title="Notas">
                     <p className="item-prose">{p.notes}</p>
@@ -435,26 +460,27 @@ export function PlacePage({ id, tab: initialTab }: { id: string; tab?: string })
               <LinksPanel me={{ type: 'lugar', id: p.id }} name="este lugar" />
             </Panel>
             )}
+            {tab === 'cardapio' && (
+              <Panel title={food ? 'Cardápio e desejos' : 'Itens e desejos'}>
+                <PlaceMenuSection place={p} items={items} food={food} />
+              </Panel>
+            )}
+            {tab === 'dinheiro' && (
+              <Panel title="Planejamento financeiro">
+                <PlaceMoneySection place={p} items={items} />
+              </Panel>
+            )}
             {tab === 'visitas' && (
-              <Panel title="Visitas">
-                <LogPanel
-                  entries={visits}
-                  withRating
-                  first="Primeira vez"
-                  addLabel="Registrar visita"
-                  empty="Nenhuma visita registrada. Toque em “Fui!” ou registre aqui cada vez que for, com a nota e com quem."
-                  onChange={(v) => update.mutate({ id: p.id, patch: { visits: v, ...(v.length && p.status !== 'visitado' ? { status: 'visitado' as const, visitedOn: [...v].sort((a, b) => b.date.localeCompare(a.date))[0]!.date } : {}) } })}
-                />
+              <Panel title="Histórico de visitas">
+                <PlaceVisitsSection place={p} items={items} onChange={saveVisits} />
+              </Panel>
+            )}
+            {tab === 'avaliacao' && (
+              <Panel title="Nota pelas experiências">
+                <PlaceScoreBox place={p} />
               </Panel>
             )}
             {tab === 'avaliacao' && <ReviewView type="lugar" review={review} heading="Avaliação do lugar" empty="Depois de ir, conte como foi: o que gostou, como se sentiu, se voltaria. Você pode pular qualquer pergunta." onWrite={() => write()} notYet={s.status !== 'visitado' && 'A avaliação abre depois que você for: toque em “Fui!” e ela aparece aqui.'} />}
-            {tab === 'fotos' && (
-              <div className="item-photos">
-                {photos.map((ph) => (
-                  <Photo key={ph} src={ph} alt="" className="item-photo" />
-                ))}
-              </div>
-            )}
           </>
         }
         side={

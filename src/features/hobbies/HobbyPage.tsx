@@ -234,7 +234,7 @@ function Journal({ hobby, patch, today }: { hobby: Hobby; patch: (p: Partial<Hob
                   Tirar
                 </Button>
               )}
-              <input ref={input} type="file" accept="image/jpeg,image/png,image/webp" hidden aria-label="Foto do dia no diário" onChange={(e) => void pick(e.target.files?.[0])} />
+              <input ref={input} type="file" accept="image/*" hidden aria-label="Foto do dia no diário" onChange={(e) => void pick(e.target.files?.[0])} />
             </div>
           </WriteQ>
         </WritingArea>
@@ -330,7 +330,7 @@ function Photos({ hobby, patch, today }: { hobby: Hobby; patch: (p: Partial<Hobb
           </li>
         )}
       </ul>
-      <input ref={input} type="file" accept="image/jpeg,image/png,image/webp" multiple hidden aria-label="Enviar fotos do hobby" onChange={(e) => void pick(e.target.files)} />
+      <input ref={input} type="file" accept="image/*" multiple hidden aria-label="Enviar fotos do hobby" onChange={(e) => void pick(e.target.files)} />
       {error && (
         <p role="alert" className="m-0 text-xs text-[color:var(--v-status-atrasado)]">
           {error}

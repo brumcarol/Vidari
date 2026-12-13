@@ -1,4 +1,5 @@
 import type { CSSProperties, HTMLAttributes, ReactNode } from 'react'
+import { Photo } from '../explore/PhotoField'
 import { cn } from '@/lib/cn'
 
 /**
@@ -57,7 +58,7 @@ export function BlockCard({
     <Tag {...rest} aria-label={label} className={cn('card bcard', done && 'is-done', extraClass, className)} style={{ '--p': color, ...style } as CSSProperties}>
       {lead}
       <button type="button" className={cn('bcard-cover', image && 'has-image')} onClick={onOpen} aria-label={`Abrir ${title}`}>
-        {image && <img src={image} alt="" className="bcard-img" loading="lazy" />}
+        {image && <Photo src={image} alt="" className="bcard-img" />}
         {kicker && <span className="bcard-kicker">{kicker}</span>}
         <span className="bcard-name">{title}</span>
       </button>
