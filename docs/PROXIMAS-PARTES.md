@@ -1,22 +1,18 @@
 # Próximas partes (já aprovadas pela usuária em 03/12/2026)
 
-## ➜ Onde paramos (09/12/2026) — leia primeiro numa conversa nova
-Tudo o que ela pediu até 08/12 está feito e publicado. Ajustes de 09/12 feitos (D108). Prévia https://claude.ai/artifact/DwT1CSRVXsuZizY2ZdmSWs aprovada:
-  a. ✔ Tabela/lista Notion mais macia, com as respostas em cápsulas coloridas que ela escolhe a cor e alinhadas em fileiras (D109).
-  b. ✔ Lista “Coloridas” na opção A (branca com o quadradinho da cor), cápsulas coloridas e editáveis (D109).
-  c. ✔ Blocos e Cartões no modelo do bloco das Inspirações (D110). Kanban, Galeria e Pôsteres igualados (09/12). FALTA: ela conferir as visualizações página por página e confirmar as cores dos pilares (ela disse que as tarefas ficaram com as cores erradas depois de mudar no menu).
-Depois delas, o que falta, esperando ela escolher por onde começar:
-1. Páginas ainda “em construção”: Mercado e cardápio; Cofre de acesso (criptografia de verdade, ver CLAUDE.md); Finanças, Saúde, Estudos e Beleza; as subpáginas da Espiritualidade (Bruxaria, Pombagira, Calendário espiritual, Conexão espiritual).
-2. As 4 páginas novas criadas do zero (ela ainda vai explicar quais).
-3. Topo da página principal (espaço entre a saudação e o relógio): 3 prévias recusadas, fica para depois.
-4. Spotify e YouTube: hoje é colando o link; conectar a conta ficou para depois.
-Cada página nova precisa de prévia (artefato) aprovada antes de implementar.
-Blocos da página principal (13/12): os 45 blocos a mais que ela escolheu estão feitos (D122). REGRA: toda página nova ganha também os blocos dela para a página principal (mostrar 5 opções na prévia, ela escolhe), em `src/features/dashboard/extra/`. Ainda sem resposta: o bloco do Cofre (quando a página existir).
+## ➜ Onde paramos (13/12/2026) — leia primeiro numa conversa nova
+Tudo o que ela pediu até 13/12 está feito e publicado na `main` (último: blocos a mais da página principal, D122; Rotina do Calendário igual à da página principal, D121).
 
-Prévia aprovada: https://claude.ai/artifact/6Uaf8cgMZ3JUmCsFKEXuK8 (arquivos Paletas-Fontes, Menu, Botoes, Main, Ornamentos, Visualizacoes).
-Não é preciso nova prévia: implementar, testar (vitest + e2e nos 3 tamanhos) e publicar direto na `main`.
-Se precisar de SQL novo: mandar o SQL para ela rodar no Supabase e só fazer o push depois que ela confirmar.
-Ordem combinada: Parte 4 (feita), 3 (feita), 5 (feita). Depois delas: as páginas que faltam, incluindo 4 páginas novas criadas do zero (a usuária vai explicar quais). Tudo em português do Brasil.
+Pendentes, nesta ordem (perguntar a ela antes de começar):
+1. Ajustes de aparência dos blocos a mais (D122): alguns ficam altos para o pouco que mostram; o título “Para ver e ler deste gênero” quebra embaixo do ícone; lugares, desejos e hobbies sem foto mostram só uma letra. Conferir também os blocos com livros, filmes e músicas de verdade (os exemplos não têm).
+2. Perguntas sem resposta: os blocos a mais devem começar ligados? (hoje começam desligados). Bloco do Cofre: fazer quando a página existir.
+3. Ela conferir as visualizações página por página e as cores dos pilares (disse que as tarefas ficaram com as cores erradas depois de mudar no menu).
+4. Páginas ainda “em construção”: Mercado e cardápio; Cofre de acesso (criptografia de verdade, ver CLAUDE.md); Finanças, Saúde, Estudos e Beleza; as subpáginas da Espiritualidade (Bruxaria, Pombagira, Calendário espiritual, Conexão espiritual).
+5. As 4 páginas novas criadas do zero (ela ainda vai explicar quais).
+6. Topo da página principal (espaço entre a saudação e o relógio): 3 prévias recusadas, fica para depois.
+7. Spotify e YouTube: hoje é colando o link; conectar a conta ficou para depois.
+
+REGRAS: cada página nova precisa de prévia (artefato) aprovada antes de implementar, e ganha também os blocos dela para a página principal (mostrar 5 opções na prévia, ela escolhe; código em `src/features/dashboard/extra/`).
 
 ## Parte 4 — Paletas e fontes ✔ FEITA (ver CHANGELOG)
 - 16 paletas claras novas: Pêssego e sálvia, Lavanda e creme, Céu da manhã, Terracota suave, Chá verde, Areia e ouro, Quartzo rosa, Nuvem, Lilás e prata, Coral e creme, Menta e lavanda, Baunilha, Ameixa clara, Azul porcelana, Oliva e linho, Pôr do sol.
