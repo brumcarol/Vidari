@@ -3,57 +3,64 @@ import { Link } from '@tanstack/react-router'
 import { Archive, Copy, FolderPlus, PenLine, Tag, Tags, Trash2, X } from 'lucide-react'
 import { pageByKey } from '@/config/navigation'
 import type { Poem } from '@/domain/entities'
-import { firstLine, inRange, matchesPoem, poemName, sortPoems, type DateRange, type PoemSort } from '@/domain/poems'
+import { firstLine, inRange, matchesPoem, poemName, sortPoems, verses, type DateRange, type PoemSort } from '@/domain/poems'
 import { useUpdate } from '@/data/hooks'
 import { cn } from '@/lib/cn'
-import { Button, Dialog, EmptyState, Segmented, TagInput } from '@/design-system/components'
+import { Button, Dialog, EmptyState, TagInput } from '@/design-system/components'
 import { toast } from '@/design-system/components/Toaster'
 import { PageHeader } from '../common/PageHeader'
 import { SearchBox } from '../common/SearchBox'
-import { FavFilter } from '../common/FavFilter'
+import { CountChips, PillSelect, ToolbarRow, ToolbarTop, useOwnViews, type CountOption } from '../common/Toolbar'
+import { ItemKanban } from '../common/ItemKanban'
 import { FavStar } from '../common/FavStar'
-import { usePoemActions, usePoemPrefs, usePoemsData } from './data'
+import { usePoemActions, usePoemsData } from './data'
 import { PoemCard, poemHref, whenText } from './cards'
 import { useMeta } from './PoemPage'
 
 const RANGES: { value: DateRange; label: string }[] = [
-  { value: 'tudo', label: 'Qualquer data' },
-  { value: '7d', label: 'Últimos 7 dias' },
-  { value: '30d', label: 'Últimos 30 dias' },
-  { value: 'ano', label: 'Este ano' },
+  { value: 'tudo', label: 'qualquer data' },
+  { value: '7d', label: 'últimos 7 dias' },
+  { value: '30d', label: 'últimos 30 dias' },
+  { value: 'ano', label: 'este ano' },
 ]
 const SORTS: { value: PoemSort; label: string }[] = [
-  { value: 'editado', label: 'Editados por último' },
-  { value: 'criado', label: 'Criados por último' },
-  { value: 'titulo', label: 'Título (A–Z)' },
+  { value: 'editado', label: 'editados por último' },
+  { value: 'criado', label: 'criados por último' },
+  { value: 'titulo', label: 'título (A–Z)' },
 ]
 
-/** Poemas › Biblioteca: todos os poemas, com busca no texto inteiro, filtros e ações em vários de uma vez. */
+const VIEWS = ['covers', 'list', 'table', 'kanban', 'timeline', 'bytag'] as const
+type Stat = 'todos' | 'rascunho' | 'pronto' | 'fav'
+const monthLabel = (iso: string) => {
+  const t = new Date(iso).toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' })
+  return t.charAt(0).toUpperCase() + t.slice(1)
+}
+
+/** Poemas › Biblioteca: todos os poemas, com busca no texto inteiro, filtros, várias visualizações e ações em vários de uma vez. */
 export function PoemLibraryPage() {
   const page = pageByKey('poemas-biblioteca')!
   const data = usePoemsData()
-  const prefs = usePoemPrefs()
   const actions = usePoemActions()
   const meta = useMeta(data.poems)
+  const v = useOwnViews('poemas-biblioteca', 'Biblioteca', VIEWS, { labels: { covers: 'Capas' }, hints: { kanban: 'arraste entre rascunho e pronto', timeline: 'por mês' } })
   const [q, setQ] = useState('')
   const [range, setRange] = useState<DateRange>('tudo')
+  const [stat, setStat] = useState<Stat>('todos')
   const [cat, setCat] = useState('')
   const [tag, setTag] = useState('')
   const [col, setCol] = useState('')
-  const [fav, setFav] = useState(false)
   const [archived, setArchived] = useState(false)
   const [sort, setSort] = useState<PoemSort>('editado')
   const [sel, setSel] = useState<Set<string>>(new Set())
   const [bulk, setBulk] = useState<'colecao' | 'etiquetas' | 'categoria' | null>(null)
-  const view = prefs.value.view
 
+  const base = useMemo(() => data.poems.filter((p) => p.archived === archived), [data.poems, archived])
   const list = useMemo(() => {
     const c = data.collections.find((x) => x.id === col)
     return sortPoems(
-      data.poems.filter(
+      base.filter(
         (p) =>
-          p.archived === archived &&
-          (!fav || p.favorite) &&
+          (stat === 'todos' || (stat === 'fav' ? p.favorite : p.status === stat)) &&
           (!cat || (p.category ?? '').trim().toLowerCase() === cat.toLowerCase()) &&
           (!tag || p.tags.some((t) => t.toLowerCase() === tag.toLowerCase())) &&
           (!c || c.poemIds.includes(p.id)) &&
@@ -62,8 +69,8 @@ export function PoemLibraryPage() {
       ),
       sort,
     )
-  }, [data.poems, data.collections, archived, fav, cat, tag, col, range, q, sort])
-  const versionsOf = (id: string) => data.versions.filter((v) => v.poemId === id).length
+  }, [base, data.collections, stat, cat, tag, col, range, q, sort])
+  const versionsOf = (id: string) => data.versions.filter((x) => x.poemId === id).length
   const chosen = data.poems.filter((p) => sel.has(p.id))
   const pick = (id: string, on: boolean) => {
     const n = new Set(sel)
@@ -71,67 +78,66 @@ export function PoemLibraryPage() {
     else n.delete(id)
     setSel(n)
   }
-  const filtered = !!(q || range !== 'tudo' || cat || tag || col || fav)
-  const clear = () => (setQ(''), setRange('tudo'), setCat(''), setTag(''), setCol(''), setFav(false))
+  const filtered = !!(q || range !== 'tudo' || cat || tag || col || stat !== 'todos')
+  const clear = () => (setQ(''), setRange('tudo'), setCat(''), setTag(''), setCol(''), setStat('todos'))
   const archivedCount = data.poems.filter((p) => p.archived).length
+  const chips: CountOption<Stat>[] = [
+    { value: 'todos', label: 'Todos', n: base.length },
+    { value: 'rascunho', label: 'Rascunhos', n: base.filter((p) => p.status === 'rascunho').length },
+    { value: 'pronto', label: 'Prontos', n: base.filter((p) => p.status === 'pronto').length },
+    { value: 'fav', label: '★ Favoritos', n: base.filter((p) => p.favorite).length },
+  ]
+  const rows = (items: Poem[], label = 'Poemas') => (
+    <ul className="pm-rows" aria-label={label}>
+      {items.map((p) => (
+        <PoemRow key={p.id} poem={p} selected={sel.has(p.id)} onSelect={(on) => pick(p.id, on)} onFav={() => actions.toggleFav(p)} />
+      ))}
+    </ul>
+  )
+  const covers = (items: Poem[], label = 'Poemas') => (
+    <ul className="pm-grid" aria-label={label}>
+      {items.map((p) => (
+        <PoemCard key={p.id} poem={p} versions={versionsOf(p.id)} selected={sel.has(p.id)} onSelect={(on) => pick(p.id, on)} />
+      ))}
+    </ul>
+  )
+  const groups = (by: 'mes' | 'etiqueta') => {
+    const m = new Map<string, { label: string; items: Poem[] }>()
+    for (const p of list) {
+      const keys = by === 'mes' ? [p.editedAt.slice(0, 7)] : p.tags.length ? p.tags.map((t) => t.toLowerCase()) : ['']
+      for (const k of keys) {
+        const label = by === 'mes' ? monthLabel(p.editedAt) : k ? `#${p.tags.find((t) => t.toLowerCase() === k)}` : 'Sem etiqueta'
+        const g = m.get(k) ?? { label, items: [] }
+        g.items.push(p)
+        m.set(k, g)
+      }
+    }
+    const out = [...m.entries()]
+    if (by === 'mes') out.sort((a, b) => b[0].localeCompare(a[0]))
+    else out.sort((a, b) => (!a[0] ? 1 : !b[0] ? -1 : b[1].items.length - a[1].items.length || a[0].localeCompare(b[0], 'pt-BR')))
+    return out
+  }
 
   return (
     <>
       <PageHeader page={page} />
       <div className="mx-auto flex max-w-[1240px] flex-col gap-4 px-4 pb-48 pt-6 tablet:px-8 tablet:pb-36">
-        <div className="page-toolbar">
-          <Link to={'/palavras/poemas/poema/novo' as never} search={{ modo: 'escrever' } as never} className="btn btn-primary">
+        <ToolbarTop tabs={v.tabs}>
+          {v.menu}
+          <Link to={'/palavras/poemas/poema/novo' as never} search={{ modo: 'escrever' } as never} className="btn btn-primary btn-sm">
             <PenLine aria-hidden /> Escrever
           </Link>
-          <Segmented label="Mostrar como" value={view} onChange={(v) => prefs.save({ view: v })} options={[{ value: 'grade', label: 'Grade' }, { value: 'lista', label: 'Lista' }]} />
-          <SearchBox value={q} onChange={setQ} label="Buscar no título e no texto" className="ml-auto" />
-        </div>
-        <div className="filter-bar" role="group" aria-label="Filtrar os poemas">
-          <select className="input input-sm" aria-label="Quando" value={range} onChange={(e) => setRange(e.target.value as DateRange)}>
-            {RANGES.map((r) => (
-              <option key={r.value} value={r.value}>
-                {r.label}
-              </option>
-            ))}
-          </select>
-          {meta.categories.length > 0 && (
-            <select className="input input-sm" aria-label="Categoria" value={cat} onChange={(e) => setCat(e.target.value)}>
-              <option value="">Toda categoria</option>
-              {meta.categories.map((c) => (
-                <option key={c} value={c}>
-                  {c}
-                </option>
-              ))}
-            </select>
-          )}
-          {meta.tags.length > 0 && (
-            <select className="input input-sm" aria-label="Etiqueta" value={tag} onChange={(e) => setTag(e.target.value)}>
-              <option value="">Toda etiqueta</option>
-              {meta.tags.map((t) => (
-                <option key={t} value={t}>
-                  #{t}
-                </option>
-              ))}
-            </select>
-          )}
-          {data.collections.length > 0 && (
-            <select className="input input-sm" aria-label="Coleção" value={col} onChange={(e) => setCol(e.target.value)}>
-              <option value="">Toda coleção</option>
-              {data.collections.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.name}
-                </option>
-              ))}
-            </select>
-          )}
-          <FavFilter on={fav} onChange={setFav} />
-          <select className="input input-sm" aria-label="Ordem" value={sort} onChange={(e) => setSort(e.target.value as PoemSort)}>
-            {SORTS.map((s) => (
-              <option key={s.value} value={s.value}>
-                {s.label}
-              </option>
-            ))}
-          </select>
+        </ToolbarTop>
+        <ToolbarRow>
+          <CountChips label="Situação dos poemas" value={stat} onChange={setStat} options={chips} />
+          <SearchBox value={q} onChange={setQ} label="Buscar no título e no texto" />
+        </ToolbarRow>
+        <ToolbarRow label="Filtrar os poemas">
+          <PillSelect label="Quando" value={range} onChange={setRange} neutral="tudo" options={RANGES} />
+          {meta.tags.length > 0 && <PillSelect label="Etiqueta" value={tag} onChange={setTag} neutral="" options={[{ value: '', label: 'toda' }, ...meta.tags.map((t) => ({ value: t, label: `#${t}` }))]} />}
+          {meta.categories.length > 0 && <PillSelect label="Categoria" value={cat} onChange={setCat} neutral="" options={[{ value: '', label: 'toda' }, ...meta.categories.map((c) => ({ value: c, label: c }))]} />}
+          {data.collections.length > 0 && <PillSelect label="Coleção" value={col} onChange={setCol} neutral="" options={[{ value: '', label: 'toda' }, ...data.collections.map((c) => ({ value: c.id, label: c.name }))]} />}
+          <PillSelect label="Ordem" value={sort} onChange={setSort} options={SORTS} />
           <button type="button" className="chip" aria-pressed={archived} onClick={() => (setArchived(!archived), setSel(new Set()))}>
             Arquivados{archivedCount ? ` (${archivedCount})` : ''}
           </button>
@@ -140,7 +146,7 @@ export function PoemLibraryPage() {
               limpar filtros
             </button>
           )}
-        </div>
+        </ToolbarRow>
 
         {sel.size > 0 && (
           <div className="pm-bulk" role="toolbar" aria-label="Ações nos poemas selecionados">
@@ -213,20 +219,53 @@ export function PoemLibraryPage() {
               <EmptyState title="A Biblioteca está vazia.">Escreva o primeiro poema: só o texto é preciso.</EmptyState>
             )}
           </div>
-        ) : view === 'grade' ? (
-          <ul className="pm-grid" aria-label="Poemas">
-            {list.map((p) => (
-              <PoemCard key={p.id} poem={p} versions={versionsOf(p.id)} selected={sel.has(p.id)} onSelect={(on) => pick(p.id, on)} />
-            ))}
-          </ul>
+        ) : v.view === 'list' ? (
+          rows(list)
+        ) : v.view === 'table' ? (
+          <PoemTable poems={list} versionsOf={versionsOf} sel={sel} onSelect={pick} />
+        ) : v.view === 'kanban' ? (
+          <ItemKanban
+            label="Poemas por situação"
+            cols={[
+              { key: 'rascunho', label: 'Rascunho', color: '#d9a441' },
+              { key: 'pronto', label: 'Pronto', color: '#5a9e6f' },
+            ]}
+            cards={list.map((p) => ({
+              id: p.id,
+              status: p.status,
+              title: poemName(p),
+              color: p.cover?.bg ?? (p.status === 'pronto' ? '#5a9e6f' : '#d9a441'),
+              onOpen: () => actions.open(p.id),
+              chips: (
+                <>
+                  {p.favorite && <span className="pm-badge">★</span>}
+                  {p.tags.slice(0, 2).map((t) => (
+                    <span key={t} className="pm-badge is-tag">
+                      #{t}
+                    </span>
+                  ))}
+                  <span className="text-xs text-muted">{whenText(p.editedAt)}</span>
+                  <button type="button" className="pm-linkbtn" onClick={() => actions.update.mutate({ id: p.id, patch: { status: p.status === 'rascunho' ? 'pronto' : 'rascunho' } })}>
+                    {p.status === 'rascunho' ? 'marcar pronto' : 'voltar a rascunho'}
+                  </button>
+                </>
+              ),
+            }))}
+            onMove={(id, status) => actions.update.mutate({ id, patch: { status } })}
+          />
+        ) : v.view === 'timeline' || v.view === 'bytag' ? (
+          groups(v.view === 'timeline' ? 'mes' : 'etiqueta').map(([k, g]) => (
+            <section key={k || '-'} className="flex flex-col gap-2" aria-label={g.label}>
+              <h2 className="group-label m-0 flex items-center gap-2">
+                {g.label} <span className="text-xs font-normal text-muted">{g.items.length}</span>
+              </h2>
+              {v.view === 'timeline' ? rows(g.items, `Poemas de ${g.label}`) : covers(g.items, `Poemas: ${g.label}`)}
+            </section>
+          ))
         ) : (
-          <ul className="pm-rows" aria-label="Poemas">
-            {list.map((p) => (
-              <PoemRow key={p.id} poem={p} selected={sel.has(p.id)} onSelect={(on) => pick(p.id, on)} onFav={() => actions.toggleFav(p)} />
-            ))}
-          </ul>
+          covers(list)
         )}
-        {list.length > 0 && (
+        {list.length > 0 && v.view !== 'kanban' && (
           <p className="pm-hint">
             {list.length} {list.length === 1 ? 'poema' : 'poemas'}. Marque a caixinha de um poema para fazer algo em vários de uma vez.
           </p>
@@ -236,6 +275,47 @@ export function PoemLibraryPage() {
       <BulkTags open={bulk === 'etiquetas'} onOpenChange={(o) => !o && setBulk(null)} poems={chosen} suggestions={meta.tags} />
       <BulkCategory open={bulk === 'categoria'} onOpenChange={(o) => !o && setBulk(null)} poems={chosen} categories={meta.categories} />
     </>
+  )
+}
+
+function PoemTable({ poems, versionsOf, sel, onSelect }: { poems: Poem[]; versionsOf: (id: string) => number; sel: Set<string>; onSelect: (id: string, on: boolean) => void }) {
+  return (
+    <div className="card std-table-wrap">
+      <table className="std-table" aria-label="Poemas">
+        <thead>
+          <tr>
+            <th aria-label="Selecionar" />
+            <th>Poema</th>
+            <th>Situação</th>
+            <th>Versos</th>
+            <th>Versões</th>
+            <th>Etiquetas</th>
+            <th>Editado</th>
+            <th>★</th>
+          </tr>
+        </thead>
+        <tbody>
+          {poems.map((p) => (
+            <tr key={p.id}>
+              <td>
+                <input type="checkbox" checked={sel.has(p.id)} aria-label={`Selecionar ${poemName(p)}`} onChange={(e) => onSelect(p.id, e.target.checked)} />
+              </td>
+              <td>
+                <Link to={poemHref(p.id) as never} className="pend-title">
+                  {poemName(p)}
+                </Link>
+              </td>
+              <td>{p.status === 'rascunho' ? 'rascunho' : 'pronto'}</td>
+              <td className="tabular-nums">{verses(p.body).length}</td>
+              <td className="tabular-nums">{versionsOf(p.id) || '—'}</td>
+              <td>{p.tags.length ? p.tags.slice(0, 3).map((t) => `#${t}`).join(' ') : '—'}</td>
+              <td>{whenText(p.editedAt)}</td>
+              <td>{p.favorite ? '★' : ''}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
   )
 }
 

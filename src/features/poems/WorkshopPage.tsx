@@ -1,19 +1,23 @@
-import { useMemo, useState } from 'react'
+import { useMemo, useState, type CSSProperties } from 'react'
 import { Link, useNavigate, useSearch } from '@tanstack/react-router'
-import { X } from 'lucide-react'
+import { Columns2, X } from 'lucide-react'
 import { pageByKey } from '@/config/navigation'
 import type { Poem } from '@/domain/entities'
-import { analyzePoem, fold, poemName, sortPoems, topWords } from '@/domain/poems'
+import { analyzePoem, fold, poemName, rhymeScheme, sortPoems, topWords } from '@/domain/poems'
 import { useInsert } from '@/data/hooks'
 import { cn } from '@/lib/cn'
-import { Button, EmptyState } from '@/design-system/components'
+import { Button, EmptyState, Segmented } from '@/design-system/components'
 import { toast } from '@/design-system/components/Toaster'
 import { PageHeader } from '../common/PageHeader'
-import { usePoemsData } from './data'
+import { PillSelect, ToolbarRow } from '../common/Toolbar'
+import { usePoemActions, usePoemsData } from './data'
 import { poemHref } from './cards'
 
 export const validateWorkshopSearch = (s: Record<string, unknown>) => (typeof s.poema === 'string' ? { poema: s.poema } : {})
 
+type Mark = 'rep' | 'sil' | 'rima' | 'nada'
+/** Uma cor por rima (A, B, C…), claras o bastante para o texto continuar legível por cima. */
+const RHYME_COLORS = ['#f6c453', '#7cc4a0', '#8fb3f0', '#e99ab8', '#b9a3ee', '#f0a46c']
 const fmt1 = (n: number) => n.toLocaleString('pt-BR', { maximumFractionDigits: 1 })
 const TOKEN = /([\p{L}\p{M}]+(?:['’-][\p{L}\p{M}]+)*)/u
 
@@ -32,20 +36,17 @@ export function PoemWorkshopPage() {
     <>
       <PageHeader page={page} />
       <div className="mx-auto flex max-w-[1240px] flex-col gap-5 px-4 pb-48 pt-6 tablet:px-8 tablet:pb-36">
-        <div className="page-toolbar">
-          <label className="flex flex-wrap items-center gap-2 text-sm">
-            <span className="font-semibold">Poema para revisar</span>
-            <select className="input input-sm" value={poem?.id ?? ''} onChange={(e) => void navigate({ to: '/palavras/poemas/oficina', search: { poema: e.target.value }, replace: true } as never)}>
-              {!poem && <option value="">Escolha um poema</option>}
-              {options.map((p) => (
-                <option key={p.id} value={p.id}>
-                  {poemName(p)}
-                </option>
-              ))}
-            </select>
-          </label>
-          <p className="m-0 text-sm text-muted">Análise feita no próprio app, sem IA. Nada é mudado sozinho.</p>
-        </div>
+        <ToolbarRow>
+          {options.length > 0 && (
+            <PillSelect
+              label="Poema"
+              value={poem?.id ?? ''}
+              onChange={(id) => void navigate({ to: '/palavras/poemas/oficina', search: { poema: id }, replace: true } as never)}
+              options={[...(poem ? [] : [{ value: '', label: 'escolha um poema' }]), ...options.map((p) => ({ value: p.id, label: poemName(p) }))]}
+            />
+          )}
+          <p className="m-0 ml-auto text-sm text-muted">Análise feita no próprio app, sem IA. Nada é mudado sozinho.</p>
+        </ToolbarRow>
         {data.loading && !data.poems.length ? (
           <p className="text-sm text-muted">Carregando…</p>
         ) : poem ? (
@@ -63,37 +64,110 @@ export function PoemWorkshopPage() {
 function Analysis({ poem, all }: { poem: Poem; all: Poem[] }) {
   const a = useMemo(() => analyzePoem(poem.body), [poem.body])
   const mine = useMemo(() => topWords(all.map((p) => p.body), 6), [all])
-  const [marks, setMarks] = useState(true)
+  const [marks, setMarks] = useState<Mark>('rep')
   const [line, setLine] = useState<number | null>(null)
+  const [draftOpen, setDraftOpen] = useState(false)
   const rep = new Set(a.repeated.map((r) => fold(r.word)))
+  const rhymes = useMemo(() => rhymeScheme(a.lines.map((l) => l.text)), [a.lines])
+  const rhymeCount = new Set(rhymes.filter(Boolean)).size
   const shortest = a.stanzas.length > 1 ? a.stanzas.indexOf(Math.min(...a.stanzas)) : -1
+  const side = draftOpen || line !== null
   return (
-    <div className="pm-shop">
+    <div className="flex flex-col gap-4">
+      <div className="flex flex-wrap items-center gap-2">
+        <Segmented
+          label="Marcar no poema"
+          value={marks}
+          onChange={setMarks}
+          options={[
+            { value: 'rep', label: 'Repetições' },
+            { value: 'sil', label: 'Sílabas' },
+            { value: 'rima', label: 'Rimas no fim do verso' },
+            { value: 'nada', label: 'Nada' },
+          ]}
+        />
+        <Button size="sm" variant={draftOpen ? 'primary' : 'secondary'} className="ml-auto" onClick={() => setDraftOpen(!draftOpen)} aria-pressed={draftOpen}>
+          <Columns2 /> {draftOpen ? 'Fechar o rascunho' : 'Abrir rascunho ao lado'}
+        </Button>
+      </div>
+      <dl className="pm-shop-nums">
+        <div>
+          <dt>Versos</dt>
+          <dd>{a.lines.length}</dd>
+          <span>{a.stanzas.length} {a.stanzas.length === 1 ? 'estrofe' : 'estrofes'}</span>
+        </div>
+        <div>
+          <dt>Sílabas</dt>
+          <dd>{fmt1(a.avgSyllables)}</dd>
+          <span>
+            média · de {a.minSyllables} a {a.maxSyllables}
+          </span>
+        </div>
+        <div>
+          <dt>Repetidas</dt>
+          <dd>{a.repeated.length}</dd>
+          <span>{a.repeated.length === 1 ? 'palavra' : 'palavras'} com sentido</span>
+        </div>
+        <div>
+          <dt>Variedade</dt>
+          <dd>{a.words ? `${Math.round((a.distinct / a.words) * 100)}%` : '—'}</dd>
+          <span>
+            {a.distinct} de {a.words} palavras
+          </span>
+        </div>
+      </dl>
+      <div className={cn('pm-shop', !side && 'is-single')}>
       <div className="flex min-w-0 flex-col gap-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <Link to={poemHref(poem.id) as never} className="pm-h2 no-underline">
             {poemName(poem)}
           </Link>
-          <label className="flex items-center gap-2 text-sm">
-            <input type="checkbox" checked={marks} onChange={(e) => setMarks(e.target.checked)} /> marcar repetições
-          </label>
+          {marks === 'rima' && <span className="text-xs text-muted">{rhymeCount ? `${rhymeCount} ${rhymeCount === 1 ? 'rima' : 'rimas'} no fim dos versos` : 'nenhum fim de verso rima com outro'}</span>}
         </div>
         <ol className="pm-shop-lines" aria-label="Versos do poema">
-          {a.lines.map((l, i) => (
-            <li key={i} className={cn(i > 0 && a.lines[i - 1]!.stanza !== l.stanza && 'is-new-stanza', line === i && 'is-on')}>
-              <button type="button" className="pm-shop-line" onClick={() => setLine(line === i ? null : i)} aria-pressed={line === i} aria-label={`Reconstruir o verso: ${l.text.trim()}`}>
-                {l.text.split(TOKEN).map((t, k) => (k % 2 === 1 && marks && rep.has(fold(t)) ? <mark key={k}>{t}</mark> : <span key={k}>{t}</span>))}
-              </button>
-              <span className="pm-shop-syl" title="contagem aproximada de sílabas poéticas">
-                {l.syllables} síl.
-              </span>
-            </li>
-          ))}
+          {a.lines.map((l, i) => {
+            const r = marks === 'rima' ? rhymes[i] : null
+            const words = l.text.split(TOKEN)
+            const lastWord = words.reduce((n, _t, k) => (k % 2 === 1 ? k : n), -1)
+            return (
+              <li key={i} className={cn(i > 0 && a.lines[i - 1]!.stanza !== l.stanza && 'is-new-stanza', line === i && 'is-on')} style={r ? ({ '--rh': RHYME_COLORS[(r.charCodeAt(0) - 65) % RHYME_COLORS.length] } as CSSProperties) : undefined}>
+                <button type="button" className="pm-shop-line" onClick={() => setLine(line === i ? null : i)} aria-pressed={line === i} aria-label={`Reconstruir o verso: ${l.text.trim()}`}>
+                  {words.map((t, k) =>
+                    k % 2 === 1 && marks === 'rep' && rep.has(fold(t)) ? (
+                      <mark key={k}>{t}</mark>
+                    ) : k === lastWord && r ? (
+                      <mark key={k} className="is-rhyme">
+                        {t}
+                      </mark>
+                    ) : (
+                      <span key={k}>{t}</span>
+                    ),
+                  )}
+                </button>
+                {marks === 'sil' && (
+                  <span className="pm-shop-syl" title="contagem aproximada de sílabas poéticas">
+                    {l.syllables} síl.
+                  </span>
+                )}
+                {r && (
+                  <span className="pm-shop-rh" aria-label={`rima ${r}`}>
+                    {r}
+                  </span>
+                )}
+              </li>
+            )
+          })}
         </ol>
         <p className="pm-hint">Toque num verso para reconstruir num rascunho ao lado. O poema original não muda.</p>
       </div>
-      <div className="flex min-w-0 flex-col gap-3">
-        {line !== null && a.lines[line] && <Rebuild key={line} text={a.lines[line].text} onClose={() => setLine(null)} />}
+      {side && (
+        <div className="flex min-w-0 flex-col gap-3">
+          {line !== null && a.lines[line] && <Rebuild key={line} text={a.lines[line].text} onClose={() => setLine(null)} />}
+          {draftOpen && <PoemDraft poem={poem} onClose={() => setDraftOpen(false)} />}
+        </div>
+      )}
+      </div>
+      <div className="pm-shop-cards">
         <section className="card pm-side-card" aria-labelledby="pm-o-rep">
           <h2 id="pm-o-rep" className="pm-h2">
             Repetições
@@ -147,6 +221,41 @@ function Analysis({ poem, all }: { poem: Poem; all: Poem[] }) {
         </section>
       </div>
     </div>
+  )
+}
+
+/** O rascunho do poema inteiro ao lado do original. “Salvar como versão” guarda o rascunho nas versões do poema, sem mudar o poema. */
+function PoemDraft({ poem, onClose }: { poem: Poem; onClose: () => void }) {
+  const data = usePoemsData()
+  const actions = usePoemActions()
+  const [draft, setDraft] = useState(poem.body)
+  const changed = draft.trim() !== poem.body.trim()
+  return (
+    <section className="card pm-side-card pm-rebuild" aria-label="Rascunho ao lado">
+      <div className="flex items-center justify-between gap-2">
+        <h2 className="pm-h2">Rascunho ao lado</h2>
+        <button type="button" className="icon-btn icon-btn-sm" aria-label="Fechar o rascunho do poema" onClick={onClose}>
+          <X aria-hidden />
+        </button>
+      </div>
+      <textarea className="pm-quick-input pm-draft" aria-label="Rascunho do poema" rows={Math.min(24, Math.max(8, draft.split('\n').length + 1))} value={draft} maxLength={100000} onChange={(e) => setDraft(e.target.value)} />
+      <div className="flex flex-wrap items-center gap-2">
+        <Button
+          size="sm"
+          disabled={!draft.trim() || !changed}
+          onClick={() => {
+            actions.saveVersion({ ...poem, body: draft.replace(/\s+$/, '') }, data.versions, 'Rascunho da Oficina')
+            toast({ message: 'Rascunho salvo nas versões do poema. O poema continua igual.' })
+          }}
+        >
+          Salvar como versão
+        </Button>
+        <Button size="sm" variant="ghost" onClick={() => setDraft(poem.body)} disabled={!changed}>
+          Voltar ao original
+        </Button>
+      </div>
+      <p className="pm-hint">A versão aparece na página do poema (Versões). Lá dá para comparar e, se quiser, trazer o texto de volta.</p>
+    </section>
   )
 }
 

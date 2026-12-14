@@ -162,6 +162,63 @@ function unstressedTail(word: string): number {
   return 0
 }
 
+/** Onde começa cada núcleo de sílaba (a vogal ou o ditongo), com a mesma regra de `wordSyllables`. */
+function nucleiStarts(w: string): number[] {
+  const out: number[] = []
+  let i = 0
+  while (i < w.length) {
+    if (!isV(w[i]!) || ((w[i] === 'u' || w[i] === 'ü') && /[qg]/.test(w[i - 1] ?? '') && isV(w[i + 1] ?? ''))) {
+      i++
+      continue
+    }
+    out.push(i)
+    let j = i + 1
+    while (j < w.length && isV(w[j]!)) {
+      const prev = w[j - 1]!
+      const cur = w[j]!
+      if ('íú'.includes(cur)) break
+      if ((glide(cur) && prev !== cur) || (prev === 'ã' && (cur === 'o' || cur === 'e')) || (prev === 'õ' && cur === 'e')) {
+        j++
+        continue
+      }
+      break
+    }
+    i = j
+  }
+  return out
+}
+
+/**
+ * O som da rima de uma palavra (aproximado): da vogal da sílaba forte até o fim, sem acentos.
+ * “embora” e “agora” → “ora”; “mão” e “coração” → “ao”; “amor” e “flor” → “or”.
+ */
+export function rhymeKey(word: string): string {
+  const w = word.toLocaleLowerCase('pt-BR').replace(/[^a-záàâãéêíóôõúüç]/g, '')
+  const starts = nucleiStarts(w)
+  if (!starts.length) return ''
+  const tonic = Math.max(0, starts.length - 1 - unstressedTail(w))
+  return fold(w.slice(starts[tonic]))
+}
+
+/**
+ * As rimas no fim dos versos: para cada verso, a letra do esquema (A, B, C…) quando a última palavra rima com
+ * a de outro verso; `null` quando não rima com nenhum. As letras seguem a ordem em que cada rima aparece.
+ */
+export function rhymeScheme(lines: string[]): (string | null)[] {
+  const keys = lines.map((l) => {
+    const ws = wordsOf(l)
+    return ws.length ? rhymeKey(ws[ws.length - 1]!) : ''
+  })
+  const count = new Map<string, number>()
+  for (const k of keys) if (k) count.set(k, (count.get(k) ?? 0) + 1)
+  const letter = new Map<string, string>()
+  return keys.map((k) => {
+    if (!k || (count.get(k) ?? 0) < 2) return null
+    if (!letter.has(k)) letter.set(k, String.fromCharCode(65 + (letter.size % 26)))
+    return letter.get(k)!
+  })
+}
+
 /** Palavras e vocabulário do texto. */
 export function vocabulary(body: string) {
   const ws = wordsOf(body)

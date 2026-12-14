@@ -244,8 +244,10 @@ test('Montar a rotina (Casa): a tarefa “2 vezes na semana” vai para os dias 
   await page.goto('/casa/rotina')
   await page.getByRole('tab', { name: 'Montar a rotina' }).click()
   const plan = page.getByRole('region', { name: 'Montar a rotina' })
-  await expect(plan.getByText('faltam 2', { exact: true })).toBeVisible()
-  const pick = plan.getByRole('button', { name: 'Escolher Limpar a geladeira (teste) para pôr num dia' })
+  // 2 vezes na semana = 2 cartões, um para cada vez
+  await expect(plan.getByRole('button', { name: 'Escolher Limpar a geladeira (teste) (1 de 2) para pôr num dia' })).toBeVisible()
+  await expect(plan.getByRole('button', { name: 'Escolher Limpar a geladeira (teste) (2 de 2) para pôr num dia' })).toBeVisible()
+  const pick = plan.getByRole('button', { name: /^Escolher Limpar a geladeira \(teste\)/ }).first()
   for (const day of ['Segunda', 'Quinta']) {
     await pick.click()
     await plan.getByRole('region', { name: day }).getByRole('button', { name: '+ pôr aqui' }).click()

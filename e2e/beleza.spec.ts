@@ -91,7 +91,7 @@ test('Montar a rotina (Beleza): escolher, pôr nos dias e confirmar', async ({ p
   await page.goto('/pilares/beleza/rotina')
   await page.getByRole('tab', { name: 'Montar a rotina' }).click()
   const plan = page.getByRole('region', { name: 'Montar a rotina' })
-  const pick = plan.getByRole('button', { name: 'Escolher Hidratar as cutículas (teste) para pôr num dia' })
+  const pick = plan.getByRole('button', { name: /^Escolher Hidratar as cutículas \(teste\)/ }).first()
   for (const day of ['Terça', 'Sexta']) {
     await pick.click()
     await plan.getByRole('region', { name: day }).getByRole('button', { name: '+ pôr aqui' }).click()

@@ -679,3 +679,24 @@ Opção 2A. Embalagem nova com preço cria `fin_expenses` (descrição = nome do
 ## D160 — “Quantas vezes” e Montar a rotina (14/12)
 `per_period` (1–31) em `house_tasks` e `beauty_tasks`: sem dias marcados, vira a meta da semana/mês do bloco da rotina (`flexTarget`); com dias, o número de dias manda. O planejador (`domain/plan.ts`, testado) trabalha num rascunho guardado na preferência `montar-casa`/`montar-beleza` (sobrevive a sair e voltar; vale entre aparelhos). “Confirmar” aplica só as mudanças: grava os dias na tarefa e cria/atualiza o bloco; sem nenhum dia, sai da rotina (fica no Catálogo); as flexíveis não encaixadas continuam como estão. Celular: tocar no item e no dia (arrastar no toque não é confiável).
 
+
+## D161 — Barra padrão das páginas (15/12)
+`features/common/Toolbar.tsx`: `useOwnViews` (abas + olho sobre `usePageViews`), `ToolbarTop`, `CountChips` (chips com contagem, o escolhido em roxo), `PillSelect` (select dentro de `.filter-pill`, `is-on` quando filtra) e `ToolbarRow`. Novos tipos de visualização (`byarea`, `areatabs`, `sections`, `mural`, `bytag`, `shelf`) só no código: `views.type` é texto livre, sem SQL. As páginas refeitas usam a barra; as outras migram quando forem revistas.
+
+## D162 — Rotina em camadas e cartões por vez no Montar a rotina (15/12)
+A Semanal da Casa/Beleza mostra só semanais e mensais; a Mensal, só mensais (antes repetia as de baixo). No planner do Mês, cada vez que falta (`per_period`) é um cartão próprio, para encaixar em dias diferentes.
+
+## D163 — Catálogo: A principal, C (abas) e D (seções) como visões (15/12)
+Escolha dela na prévia: o bloco A (cabeçalho claro com progresso da semana) é o padrão; Abas e Seções são visualizações a mais (ligadas por padrão), com a aba aberta no primeiro cômodo.
+
+## D164 — Revisões do Diário na Rotina (15/12)
+Preferência `diario-revisoes` guarda os ids dos `routine_blocks` criados (diária, semanal pelo dia da semana, mensal pelo dia 31 = último dia), o horário e as pendências de revisão de jornada. Concluir uma jornada cria uma `task` em Pendências (“Revisão da jornada …”, para hoje); fazer a revisão dessa jornada a conclui. Os blocos levam só o título “Revisão diária/semanal/mensal”: nada do conteúdo do Diário sai dele.
+
+## D165 — Página Privacidade do Diário removida (15/12)
+Pedido dela. “Exportar tudo” e “Apagar tudo” foram para o Arquivo pessoal (“Cuidar dos meus dados”); o texto sobre como o Diário é guardado foi para o Guia. `/palavras/diario/privacidade` redireciona para o Arquivo.
+
+## D166 — Oficina: rimas e “Salvar como versão” (15/12)
+`rhymeKey` (da vogal da sílaba forte até o fim, sem acento, com a mesma separação de `wordSyllables`) e `rhymeScheme` (letras A, B… só para finais que se repetem) em `domain/poems.ts`, testados. O rascunho ao lado nunca muda o poema: “Salvar como versão” cria uma `poem_versions` com o texto do rascunho e a nota “Rascunho da Oficina”.
+
+## D167 — Tentativas do Laboratório (15/12)
+Preferência `poemas-laboratorio` guarda, por tema, os ids do que foi salvo dali (fragmento ou poema). O ✓ conta essas tentativas; itens excluídos somem da lista sozinhos. Sem coluna nova no banco.

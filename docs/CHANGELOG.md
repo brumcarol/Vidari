@@ -808,3 +808,14 @@ Prévia aprovada: “Prévia: Sagas e Ouvir” (8 telas). Mudança no banco (mig
 - Blocos da página inicial: Cuidados de hoje (com os produtos de cada cuidado) e Perto de acabar.
 - Banco: migração `20261226000000_beleza_como_casa.sql` (per_period em house_tasks e beauty_tasks; produtos e passos no cuidado; `beauty_tasks.area_id` → `room_id`; `beauty_packs.expense_id`).
 
+
+## Revisão geral: barra padrão, Casa/Beleza, Diário e Poemas (15/12)
+- **Barra padrão** nas páginas refeitas: abas de visualização com ícone + olho + botão principal roxo; botões de filtro com contagem + busca; filtros em pílula (`features/common/Toolbar.tsx`).
+- **Casa e Beleza — rotina em camadas**: a Diária mostra o de todo dia; a Semanal, só semanais e mensais; a Mensal, só mensais. Em Montar a rotina › Mês, uma tarefa de N vezes no mês vira N cartões (“1 de 2”, “2 de 2”); encaixada toda, fica com ✓.
+- **Calendário e Rotina principal**: as tarefas da Casa e os cuidados da Beleza ganham a etiqueta “Casa”/“Beleza”.
+- **Catálogo de cômodos/áreas**: Por cômodo (A) com cabeçalho claro, ícone redondo, “N tarefas · N para hoje”, “+ tarefa” e a barrinha da semana; novas visões **Abas** (C) e **Seções** (D).
+- **Produtos (Beleza)**: Cartões (foto, preço, loja/link, usos, barrinha até acabar), Lista, Por área e Tabela; status com contagem; Área e Ordem em pílula.
+- **Diário**: Jornadas mais largas, “Continuar” e cartões coloridos (5 por linha) ou lista; Diário emocional com emoções coloridas, campos que abrem com “+”, mês em quadradinhos coloridos e filtros em pílula; Ferramentas em cartões e formulários em passos; Revisões em 4 cartões com chave “na Rotina” (diária 21:00, semanal domingo 20:00, mensal último dia 20:00) que cria a atividade na Rotina/Calendário; jornada concluída cria a pendência “Revisão da jornada …”; Minha evolução com linha do tempo por mês; Arquivo pessoal com Lista/Cartões/Linha do tempo e “Cuidar dos meus dados” (Exportar tudo e Apagar tudo).
+- **Privacidade do Diário removida** (o link antigo leva ao Arquivo pessoal; o texto foi para o Guia).
+- **Poemas**: Biblioteca com Capas, Lista, Tabela, Kanban (rascunho/pronto), Linha do tempo e Por etiqueta; Fragmentos em Mural de post-its, Lista, Kanban e Por etiqueta, com ✎ ☆ × em ícones; Coleções com Estante (livros em pé), Cartões, Lista e Tabela; Laboratório com temas na lateral (✓ por tentativa), exemplo ao lado de Repare/Dica e “Minhas tentativas deste tema”; Oficina com 4 números, marcas Repetições/Sílabas/**Rimas no fim do verso**, “Abrir rascunho ao lado” e **Salvar como versão**; Mapa da escrita com os 5 números ocupando a linha toda.
+- Sem mudança no banco.

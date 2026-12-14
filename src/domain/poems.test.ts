@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Poem } from './entities'
-import { analyzePoem, collectionPoems, diffLines, duplicateOf, matchesPoem, nextVersionNumber, perMonth, poemName, repeatedWords, sortPoems, stanzas, topWords, verseSyllables, wordSyllables } from './poems'
+import { analyzePoem, collectionPoems, diffLines, duplicateOf, matchesPoem, nextVersionNumber, perMonth, poemName, repeatedWords, rhymeKey, rhymeScheme, sortPoems, stanzas, topWords, verseSyllables, wordSyllables } from './poems'
 
 const poem = (o: Partial<Poem>): Poem => ({ id: 'p', createdAt: '2026-01-01T00:00:00Z', updatedAt: '2026-01-01T00:00:00Z', editedAt: '2026-01-01T00:00:00Z', title: null, body: '', status: 'rascunho', category: null, tags: [], favorite: false, archived: false, style: {}, cover: null, refs: [], favLines: [], reading: {}, caret: null, position: 0, ...o })
 
@@ -92,5 +92,22 @@ describe('Caderno de Poemas', () => {
     ])
     const m = perMonth(['2026-12-01T12:00:00Z', '2026-11-15T12:00:00Z', '2026-12-10T12:00:00Z'], 3, new Date(2026, 11, 14))
     expect(m.map((x) => x.count)).toEqual([0, 1, 2])
+  })
+})
+
+describe('Oficina: rimas no fim do verso', () => {
+  it('acha o som da rima a partir da sílaba forte', () => {
+    expect(rhymeKey('embora')).toBe('ora')
+    expect(rhymeKey('agora')).toBe('ora')
+    expect(rhymeKey('coração')).toBe(rhymeKey('mão'))
+    expect(rhymeKey('amor')).toBe('or')
+    expect(rhymeKey('flor')).toBe('or')
+    expect(rhymeKey('areia')).toBe(rhymeKey('veia'))
+    expect(rhymeKey('lâmpada')).toBe('ampada')
+    expect(rhymeKey('quero')).toBe('ero')
+  })
+  it('monta o esquema (A, B…) só com os versos que rimam', () => {
+    expect(rhymeScheme(['o mar vai embora', 'e volta agora', 'ninguém sabe', 'o meu amor', 'é uma flor'])).toEqual(['A', 'A', null, 'B', 'B'])
+    expect(rhymeScheme(['', 'sol'])).toEqual([null, null])
   })
 })

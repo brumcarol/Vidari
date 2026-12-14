@@ -1,15 +1,16 @@
-import { useMemo, useState } from 'react'
+import { useMemo, useState, type CSSProperties } from 'react'
 import { Link, useNavigate, useSearch } from '@tanstack/react-router'
 import { ArrowDown, ArrowLeft, ArrowUp, FileDown, Pencil, Plus, Trash2, X } from 'lucide-react'
 import { pageByKey } from '@/config/navigation'
 import type { PoemCollection } from '@/domain/entities'
-import { collectionPoems, matchesPoem, poemName, sortPoems } from '@/domain/poems'
+import { collectionPoems, fold, matchesPoem, poemName, sortPoems } from '@/domain/poems'
 import { useInsert, useRemove, useUpdate } from '@/data/hooks'
 import { cn } from '@/lib/cn'
 import { Button, Dialog, EmptyState, Segmented, TextArea, TextField } from '@/design-system/components'
 import { PageHeader } from '../common/PageHeader'
 import { FavStar } from '../common/FavStar'
 import { SearchBox } from '../common/SearchBox'
+import { CountChips, ToolbarRow, ToolbarTop, useOwnViews, type CountOption } from '../common/Toolbar'
 import { usePoemsData } from './data'
 import { poemHref, whenText } from './cards'
 import { COVER_COLORS, CoverArt, inkFor } from './look'
@@ -17,6 +18,9 @@ import { CoverDialog } from './PoemPanels'
 import { CollectionPdfDialog } from './PoemPdf'
 
 export const validateCollectionSearch = (s: Record<string, unknown>) => (typeof s.c === 'string' ? { c: s.c } : {})
+const VIEWS = ['shelf', 'cards', 'list', 'table'] as const
+type Stat = 'todas' | 'andamento' | 'concluida' | 'fav'
+const colorOf = (c: PoemCollection) => (c.cover?.kind === 'cor' && c.cover.bg ? c.cover.bg : c.color && /^#[0-9a-f]{6}$/i.test(c.color) ? c.color : '#3c4f45')
 const fmtDate = (iso: string) => new Date(iso).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric' })
 
 /** Poemas › Coleções: poemas reunidos por tema, na ordem que ela escolhe. O poema não é copiado. */
@@ -28,6 +32,17 @@ export function PoemCollectionsPage() {
   const [editing, setEditing] = useState<PoemCollection | 'nova' | null>(null)
   const open = data.collections.find((c) => c.id === search.c)
   const go = (c: string | null) => void navigate({ to: '/palavras/poemas/colecoes', search: c ? { c } : {} } as never)
+  const v = useOwnViews('poemas-colecoes', 'Coleções', VIEWS, { labels: { cards: 'Cartões' } })
+  const [stat, setStat] = useState<Stat>('todas')
+  const [q, setQ] = useState('')
+  const countOf = (c: PoemCollection) => collectionPoems(c, data.poems).length
+  const cols = data.collections.filter((c) => (stat === 'todas' || (stat === 'fav' ? c.favorite : c.status === stat)) && (!q.trim() || fold(`${c.name} ${c.description ?? ''}`).includes(fold(q.trim()))))
+  const chips: CountOption<Stat>[] = [
+    { value: 'todas', label: 'Todas', n: data.collections.length },
+    { value: 'andamento', label: 'Em andamento', n: data.collections.filter((c) => c.status === 'andamento').length },
+    { value: 'concluida', label: 'Concluídas', n: data.collections.filter((c) => c.status === 'concluida').length },
+    { value: 'fav', label: '★ Favoritas', n: data.collections.filter((c) => c.favorite).length },
+  ]
   return (
     <>
       <PageHeader page={page} />
@@ -36,37 +51,102 @@ export function PoemCollectionsPage() {
           <CollectionView c={open} onBack={() => go(null)} onEdit={() => setEditing(open)} />
         ) : (
           <>
-            <div className="page-toolbar">
-              <Button onClick={() => setEditing('nova')}>
+            <ToolbarTop tabs={v.tabs}>
+              {v.menu}
+              <Button size="sm" onClick={() => setEditing('nova')}>
                 <Plus /> Nova coleção
               </Button>
-              <p className="m-0 text-sm text-muted">Um poema pode estar em várias coleções sem ser copiado.</p>
-            </div>
+            </ToolbarTop>
+            <ToolbarRow>
+              <CountChips label="Situação das coleções" value={stat} onChange={setStat} options={chips} />
+              <SearchBox value={q} onChange={setQ} label="Buscar coleções" />
+            </ToolbarRow>
             {data.loading && !data.collections.length ? (
               <p className="text-sm text-muted">Carregando…</p>
+            ) : data.collections.length && !cols.length ? (
+              <div className="card">
+                <EmptyState title="Nenhuma coleção com esses filtros." />
+              </div>
             ) : data.collections.length ? (
-              <ul className="pm-cols" aria-label="Coleções">
-                {data.collections.map((c) => {
-                  const n = collectionPoems(c, data.poems).length
-                  return (
-                    <li key={c.id}>
-                      <button type="button" className="pm-col-card" onClick={() => go(c.id)} aria-label={`Abrir a coleção ${c.name}`}>
-                        <span className="pm-col-art">{c.cover ? <CoverArt cover={c.cover} fallbackTitle={c.name} size="sm" /> : <ColorCover c={c} />}</span>
-                        <span className="flex min-w-0 flex-col gap-0.5 text-left">
-                          <b className="pm-col-name">{c.name}</b>
-                          <span className="text-xs text-muted">
-                            {n} {n === 1 ? 'poema' : 'poemas'} · {c.status === 'concluida' ? 'concluída' : 'em andamento'}
-                          </span>
-                          <span className="text-xs text-muted">
-                            criada {fmtDate(c.createdAt)} · editada {whenText(c.updatedAt)}
-                          </span>
-                        </span>
+              <>
+              {v.view === 'shelf' ? (
+                <Shelf cols={cols} countOf={countOf} onOpen={go} />
+              ) : v.view === 'list' ? (
+                <ul className="pm-rows" aria-label="Coleções">
+                  {cols.map((c) => (
+                    <li key={c.id} className="pm-row">
+                      <i className="room-dot" style={{ background: colorOf(c) }} aria-hidden />
+                      <button type="button" className="pm-row-main text-left" onClick={() => go(c.id)} aria-label={`Abrir a coleção ${c.name}`}>
+                        <b>{c.name}</b>
+                        {c.description && <span className="pm-row-first">{c.description}</span>}
                       </button>
-                      {c.favorite && <span className="pm-col-fav" aria-label="Favorita">★</span>}
+                      <span className="pm-row-meta">
+                        <span className="pm-badge">{c.status === 'concluida' ? 'concluída' : 'em andamento'}</span>
+                        <span className="text-xs text-muted">
+                          {countOf(c)} {countOf(c) === 1 ? 'poema' : 'poemas'} · {whenText(c.updatedAt)}
+                        </span>
+                      </span>
+                      {c.favorite && <span className="text-[#e0a92e]" aria-label="Favorita">★</span>}
                     </li>
-                  )
-                })}
-              </ul>
+                  ))}
+                </ul>
+              ) : v.view === 'table' ? (
+                <div className="card std-table-wrap">
+                  <table className="std-table" aria-label="Coleções">
+                    <thead>
+                      <tr>
+                        <th>Coleção</th>
+                        <th>Situação</th>
+                        <th>Poemas</th>
+                        <th>Criada</th>
+                        <th>Editada</th>
+                        <th>★</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {cols.map((c) => (
+                        <tr key={c.id}>
+                          <td>
+                            <button type="button" className="pend-title flex items-center gap-2 text-left" onClick={() => go(c.id)}>
+                              <i className="room-dot" style={{ background: colorOf(c) }} aria-hidden /> {c.name}
+                            </button>
+                          </td>
+                          <td>{c.status === 'concluida' ? 'concluída' : 'em andamento'}</td>
+                          <td className="tabular-nums">{countOf(c)}</td>
+                          <td>{fmtDate(c.createdAt)}</td>
+                          <td>{whenText(c.updatedAt)}</td>
+                          <td>{c.favorite ? '★' : ''}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              ) : (
+                <ul className="pm-cols" aria-label="Coleções">
+                  {cols.map((c) => {
+                    const n = countOf(c)
+                    return (
+                      <li key={c.id}>
+                        <button type="button" className="pm-col-card" onClick={() => go(c.id)} aria-label={`Abrir a coleção ${c.name}`}>
+                          <span className="pm-col-art">{c.cover ? <CoverArt cover={c.cover} fallbackTitle={c.name} size="sm" /> : <ColorCover c={c} />}</span>
+                          <span className="flex min-w-0 flex-col gap-0.5 text-left">
+                            <b className="pm-col-name">{c.name}</b>
+                            <span className="text-xs text-muted">
+                              {n} {n === 1 ? 'poema' : 'poemas'} · {c.status === 'concluida' ? 'concluída' : 'em andamento'}
+                            </span>
+                            <span className="text-xs text-muted">
+                              criada {fmtDate(c.createdAt)} · editada {whenText(c.updatedAt)}
+                            </span>
+                          </span>
+                        </button>
+                        {c.favorite && <span className="pm-col-fav" aria-label="Favorita">★</span>}
+                      </li>
+                    )
+                  })}
+                </ul>
+              )}
+              <p className="m-0 text-sm text-muted">Um poema pode estar em várias coleções sem ser copiado.</p>
+              </>
             ) : search.c ? (
               <div className="card">
                 <EmptyState title="Esta coleção não está aqui.">Talvez tenha ido para a Lixeira (Sistema › Lixeira).</EmptyState>
@@ -81,6 +161,29 @@ export function PoemCollectionsPage() {
       </div>
       <CollectionDialog value={editing} onClose={(id) => (setEditing(null), id && go(id))} />
     </>
+  )
+}
+
+/** A Estante: cada coleção é um livro em pé, na cor da capa; a altura cresce com o número de poemas. */
+function Shelf({ cols, countOf, onOpen }: { cols: PoemCollection[]; countOf: (c: PoemCollection) => number; onOpen: (id: string) => void }) {
+  return (
+    <div className="pm-shelf">
+      <ul className="pm-shelf-row" aria-label="Coleções">
+        {cols.map((c) => {
+          const n = countOf(c)
+          const bg = colorOf(c)
+          return (
+            <li key={c.id}>
+              <button type="button" className="pm-book" style={{ '--b': bg, '--ink': inkFor(bg), '--h': `${Math.min(15, 10 + n * 0.5)}rem`, '--w': `${Math.min(4.4, 2.8 + n * 0.12)}rem` } as CSSProperties} onClick={() => onOpen(c.id)} aria-label={`Abrir a coleção ${c.name}`} title={`${c.name} · ${n} ${n === 1 ? 'poema' : 'poemas'}`}>
+                <span className="pm-book-name">{c.name}</span>
+                <span className="pm-book-n">{n}</span>
+                {c.favorite && <span className="pm-book-fav">★</span>}
+              </button>
+            </li>
+          )
+        })}
+      </ul>
+    </div>
   )
 }
 
