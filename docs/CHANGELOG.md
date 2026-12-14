@@ -769,3 +769,17 @@ Prévia aprovada: “Prévia: Sagas e Ouvir” (8 telas). Mudança no banco (mig
 - Poemas: no lugar do “Boa tarde”, um convite do dia para escrever, com “Outro convite”.
 - Blocos novos na página inicial: Poemas › **Fragmentos** (guardar um fragmento na hora e, embaixo, até 7 fragmentos seus sorteados para o dia, passando um de cada vez, com pausa) e Finanças › **Saldo e o mês**, **Contas a pagar** (com check), **Gastos do mês** (limites), **Registrar em Finanças** e **Reserva e investimentos**.
 
+
+## Diário terapêutico (14/12)
+- Página nova no grupo Palavras, com 7 partes em cartões numa linha: Jornadas, Diário emocional, Ferramentas, Minha evolução, Revisões, Arquivo pessoal e Privacidade.
+- **20 jornadas** guiadas (Quem sou eu? com 16 capítulos; as outras 19 com 14), todas com o texto completo. Cada capítulo tem 6 etapas: Preparação, Contextualização, Investigação (perguntas uma de cada vez ou todas juntas), Exercício, Integração e Encerramento. No fim de cada jornada vem a Integração da jornada (síntese pessoal).
+- Sessão: salva sozinha; dá para pular, voltar, pausar a jornada, “Salvar e sair”, rever e editar um capítulo concluído e fazer de novo (a rodada antiga fica guardada e aparece em Minha evolução). “Guardar um trecho como descoberta” a partir de qualquer resposta.
+- Diário emocional: emoções (18, mais as suas), intensidade de 1 a 10, situação, pensamentos, reações, necessidades e observações, com data e hora. A reflexão diária tem 12 temas, uma pergunta por dia e “Outra pergunta”. Histórico com filtros, gráficos simples (com “ver em tabela”), editar e excluir.
+- Ferramentas: Gatilhos, Padrões, Caixa de ferramentas emocionais, Inventário pessoal (9 categorias, com ordem) e Descobertas.
+- Minha evolução: linha do tempo com filtros e “antes e agora” (rodadas de um capítulo ou reflexões do mesmo tema lado a lado).
+- Revisões (todas opcionais): do dia, da semana, do mês e de cada jornada.
+- Arquivo pessoal: busca em tudo o que foi escrito, filtros (tipo, período, dia, favoritos), leitura de cada registro e PDF feito no aparelho com os registros escolhidos.
+- Privacidade: explica com honestidade como os registros são protegidos; “Exportar tudo em PDF” e “Apagar tudo” (pede para digitar APAGAR; vai para a Lixeira por 30 dias).
+- Blocos na página inicial: **Um momento para você** (a pergunta do dia, sem mostrar respostas), **Continuar minha jornada** (só o nome, o capítulo e a etapa) e **Como estou agora** (check-in rápido que vira um registro do Diário emocional).
+- Sem IA, sem diagnóstico, sem pontuação; nenhum dado de exemplo.
+- Banco: migração `20261224000000_diario_terapeutico.sql` (3 tabelas com RLS). Na Lixeira, os itens do Diário aparecem só como “Registro do Diário”.
