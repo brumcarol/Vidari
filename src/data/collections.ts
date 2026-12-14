@@ -1,4 +1,4 @@
-import type { Book, CalendarEvent, EntityLink, EventLog, Franchise, Genre, Goal, Habit, HabitLog, HouseRoom, HouseTask, Inspiration, MiniRoutine, MusicAlbum, MusicLink, MusicTrack, Place, PlaceItem, Project, RoutineBlock, RoutineLog, SpiritualConnection, SpiritualType, Task, TaskLog, Review, Saga, ShelfItem, Title, WishlistItem, Hobby, Draw, Preference, FinRecurrence, FinIncome, FinBill, FinExpense, FinInvestment, FinInvestmentMove, FinReserve, FinReserveMove, Poem, PoemVersion, PoemCollection, PoemFragment, TherapyJourney, TherapySession, TherapyEntry } from '@/domain/entities'
+import type { Book, CalendarEvent, EntityLink, EventLog, Franchise, Genre, Goal, Habit, HabitLog, HouseRoom, HouseTask, Inspiration, MiniRoutine, MusicAlbum, MusicLink, MusicTrack, Place, PlaceItem, Project, RoutineBlock, RoutineLog, SpiritualConnection, SpiritualType, Task, TaskLog, Review, Saga, ShelfItem, Title, WishlistItem, Hobby, Draw, Preference, FinRecurrence, FinIncome, FinBill, FinExpense, FinInvestment, FinInvestmentMove, FinReserve, FinReserveMove, Poem, PoemVersion, PoemCollection, PoemFragment, TherapyJourney, TherapySession, TherapyEntry, BeautyArea, BeautyProduct, BeautyCare, BeautyCareLog, BeautyPack, BeautyUse, BeautyTask } from '@/domain/entities'
 import type { Palette } from '@/design-system/theme/types'
 import type { AppearanceLayer, CustomOrnament } from '@/design-system/theme/types'
 import type { SavedView } from '@/views/types'
@@ -62,6 +62,13 @@ export interface CollectionMap {
   therapy_journeys: TherapyJourney
   therapy_sessions: TherapySession
   therapy_entries: TherapyEntry
+  beauty_areas: BeautyArea
+  beauty_products: BeautyProduct
+  beauty_cares: BeautyCare
+  beauty_care_logs: BeautyCareLog
+  beauty_packs: BeautyPack
+  beauty_uses: BeautyUse
+  beauty_tasks: BeautyTask
 }
 export type CollectionName = keyof CollectionMap
 export type RecordOf<C extends CollectionName> = CollectionMap[C]
@@ -124,4 +131,11 @@ export const COLLECTION_TABLES: Record<CollectionName, string> = {
   therapy_journeys: 'therapy_journeys',
   therapy_sessions: 'therapy_sessions',
   therapy_entries: 'therapy_entries',
+  beauty_areas: 'beauty_areas',
+  beauty_products: 'beauty_products',
+  beauty_cares: 'beauty_cares',
+  beauty_care_logs: 'beauty_care_logs',
+  beauty_packs: 'beauty_packs',
+  beauty_uses: 'beauty_uses',
+  beauty_tasks: 'beauty_tasks',
 }

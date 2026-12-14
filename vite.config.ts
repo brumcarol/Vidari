@@ -37,6 +37,8 @@ export default defineConfig({
         // Fontes ficam fora do pré-cache (são muitas opções) e entram no cache quando usadas.
         globPatterns: ['**/*.{js,css,html,svg,png}'],
         navigateFallback: '/index.html',
+        // o arquivo principal passou de 2 MB (14/12, Beleza): o limite do pré-cache sobe para 3 MB (ver DECISOES D156)
+        maximumFileSizeToCacheInBytes: 3 * 1024 * 1024,
         // Dados nunca são cacheados pelo service worker: o VIDARI é online-first.
         runtimeCaching: [
           {

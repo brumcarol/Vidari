@@ -783,3 +783,15 @@ Prévia aprovada: “Prévia: Sagas e Ouvir” (8 telas). Mudança no banco (mig
 - Blocos na página inicial: **Um momento para você** (a pergunta do dia, sem mostrar respostas), **Continuar minha jornada** (só o nome, o capítulo e a etapa) e **Como estou agora** (check-in rápido que vira um registro do Diário emocional).
 - Sem IA, sem diagnóstico, sem pontuação; nenhum dado de exemplo.
 - Banco: migração `20261224000000_diario_terapeutico.sql` (3 tabelas com RLS). Na Lixeira, os itens do Diário aparecem só como “Registro do Diário”.
+
+## Pilar Beleza (14/12)
+- Beleza saiu de “em construção” e virou uma página com 5 partes em cartões numa linha: Áreas, Tarefas, Rotinas, Catálogo de cuidados e Produtos. A Visão geral mostra os cuidados de hoje, os próximos dias, os produtos perto de acabar, as áreas e os usos recentes.
+- **Áreas** funcionam como os cômodos da Casa: criar (com sugestões quando não há nenhuma), editar, excluir (pergunta para qual área levar o que era dela) e mudar a ordem. Cada área tem a sua página com cuidados, tarefas e produtos.
+- **Tarefas**: nome, área, cuidado (opcional), descrição, frequência, dias, horários (várias vezes no dia), duração, prioridade e observações. As que repetem usam o mesmo motor da Casa: a tarefa fica no catálogo e um único bloco na Rotina guarda o check, então aparecem no Calendário, na Rotina e no Dashboard sem duplicar. “Uma vez só” vira uma pendência (aparece em Pendências).
+- **Rotinas de beleza**: sequências em ordem; cada etapa é um cuidado do catálogo (com os produtos dele) ou um passo solto, marcadas uma a uma. As atividades da Rotina com o pilar Beleza e as mini rotinas aparecem aqui como estão.
+- **Catálogo de cuidados**: passo a passo com o produto de cada etapa escolhido da lista de Produtos (nunca digitado de novo) e a quantidade, outros produtos usados, tempo, fotos, anotações e Histórico e resultados. “Pôr numa rotina” e “Virar tarefa” usam o mesmo cuidado, sem copiar.
+- **Produtos**: nome, marca, categoria, área, foto, preço, compra, loja, link, tamanho, status (quero comprar, em uso, pausado, finalizado, descartado), quantos usos rende, avaliação e observações. Página do produto com os usos, a média por semana, quanto dura uma embalagem, quando deve acabar (com “Como a conta é feita”), as embalagens (reposição guarda as anteriores), os últimos usos e onde ele é usado. Nada é estimado sem dados: sem usos suficientes aparece “sem previsão ainda”.
+- Depois de marcar um cuidado (na Rotina, no Calendário, no início…), o app pergunta “Registrar o uso destes produtos?” com os produtos já marcados.
+- Wishlist: os produtos “Quero comprar” aparecem numa seção Beleza, sem virar outro item; “Comprei” passa para Em uso e cria a embalagem.
+- Blocos na página inicial: **Cuidados de hoje** e **Perto de acabar**.
+- Banco: migração `20261225000000_beleza.sql` (7 tabelas com RLS, `routine_blocks.beauty_task_id` e 3 colunas em `tasks`).

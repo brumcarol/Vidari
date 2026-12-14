@@ -5571,3 +5571,67 @@ del.pm-diff-line::before { content: '− '; } ins.pm-diff-line::before { content
 .xb-emos .dt-chip { min-height: 1.7rem; padding: 0 .6rem; font-size: .76rem; }
 .dt-step .dt-label { font-family: 'EB Garamond Variable', 'EB Garamond', Georgia, serif; font-size: 1.22rem; font-weight: 500; line-height: 1.4; }
 .dt-grid2 > [role='group'] { grid-column: 1 / -1; }
+
+/* ---------- Beleza (14/12) ---------- */
+.beauty-step-edit { display: flex; align-items: flex-start; gap: .5rem; padding: .5rem; border-radius: 12px; background: color-mix(in srgb, var(--v-pillar-beleza) 6%, var(--v-surface)); }
+.beauty-step-n { flex: none; display: grid; place-items: center; width: 1.6rem; height: 1.6rem; margin-top: .35rem; border-radius: 99px; background: color-mix(in srgb, var(--v-pillar-beleza) 16%, var(--v-surface)); color: var(--v-pillar-beleza); font-size: .78rem; font-weight: 700; }
+.beauty-star { border: 0; background: none; padding: 0 .1rem; font-size: 1.45rem; line-height: 1; color: color-mix(in srgb, var(--v-muted) 45%, transparent); cursor: pointer; }
+.beauty-star.is-on { color: var(--v-pillar-beleza); }
+.beauty-stars { color: var(--v-pillar-beleza); letter-spacing: .05em; }
+.beauty-use-row { display: flex; align-items: center; gap: .6rem; padding: .5rem .7rem; border-radius: 12px; background: color-mix(in srgb, var(--v-pillar-beleza) 7%, var(--v-surface)); }
+.beauty-steps { margin: 0; padding: 0; list-style: none; counter-reset: bstep; display: flex; flex-direction: column; gap: .45rem; }
+.beauty-steps > li { counter-increment: bstep; position: relative; display: flex; flex-wrap: wrap; align-items: baseline; gap: .3rem .6rem; padding-left: 2.1rem; min-height: 1.6rem; }
+.beauty-steps > li::before { content: counter(bstep); position: absolute; left: 0; top: 0; display: grid; place-items: center; width: 1.55rem; height: 1.55rem; border-radius: 99px; background: color-mix(in srgb, var(--v-pillar-beleza) 14%, var(--v-surface)); color: var(--v-pillar-beleza); font-size: .75rem; font-weight: 700; }
+.beauty-steps.is-compact > li { font-size: .88rem; }
+.beauty-steps > li.is-done > :first-child { text-decoration: line-through; color: var(--v-muted); }
+.beauty-step-meta { display: inline-flex; flex-wrap: wrap; align-items: center; gap: .35rem; }
+.beauty-photos { display: grid; grid-template-columns: repeat(auto-fill, minmax(7rem, 1fr)); gap: .5rem; }
+.beauty-photos img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 12px; }
+.beauty-photos.is-small { grid-template-columns: repeat(auto-fill, minmax(3.5rem, 4.5rem)); }
+.beauty-hist { align-items: flex-start !important; }
+.beauty-result { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem; }
+.beauty-mini-row { display: flex; align-items: center; gap: .5rem; }
+.beauty-pick-row { display: flex; flex-direction: column; align-items: flex-start; gap: .1rem; width: 100%; padding: .6rem .8rem; border: 1px solid var(--v-line); border-radius: 12px; background: var(--v-surface); color: inherit; font: inherit; text-align: left; cursor: pointer; min-width: 0; }
+.beauty-pick-row small { color: var(--v-muted); font-size: .78rem; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.beauty-pick-row:hover:not(:disabled) { border-color: var(--v-pillar-beleza); }
+.beauty-pick-row:disabled { opacity: .55; cursor: default; }
+.beauty-pack { display: flex; align-items: center; gap: .5rem; padding: .55rem .7rem; border-radius: 12px; background: var(--v-surface-2); }
+.beauty-pack.is-current { background: color-mix(in srgb, var(--v-pillar-beleza) 10%, var(--v-surface)); }
+.beauty-prods { display: grid; gap: .6rem; grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr)); }
+.beauty-prod { position: relative; display: flex; align-items: center; gap: .3rem; padding-right: .3rem; border-radius: 16px; background: var(--v-surface); border: 1px solid var(--v-line); min-width: 0; }
+.beauty-prod.is-near { border-color: color-mix(in srgb, var(--v-pillar-beleza) 55%, var(--v-line)); }
+.beauty-prod-main { display: flex; align-items: center; gap: .65rem; flex: 1; min-width: 0; padding: .55rem .2rem .55rem .55rem; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.beauty-prod-main small { font-size: .76rem; }
+.beauty-prod-photo { flex: none; display: grid; place-items: center; width: 2.9rem; height: 2.9rem; border-radius: 12px; overflow: hidden; background: color-mix(in srgb, var(--c) 14%, var(--v-surface)); font-size: 1.3rem; }
+.beauty-prod-photo img { width: 100%; height: 100%; object-fit: cover; }
+.beauty-prod-tail { flex: none; font-size: .74rem; font-weight: 600; color: var(--v-muted); white-space: nowrap; }
+.beauty-prod-tail.is-near { color: var(--v-pillar-beleza); }
+.beauty-prod:is(.is-finalizado, .is-descartado) { opacity: .7; }
+.beauty-near { display: flex; align-items: center; gap: .5rem; padding: .45rem .5rem .45rem .7rem; border-radius: 12px; background: color-mix(in srgb, var(--v-pillar-beleza) 8%, var(--v-surface)); }
+.beauty-near-main { display: flex; flex-direction: column; flex: 1; min-width: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.beauty-near-main small { color: var(--v-pillar-beleza); font-size: .76rem; font-weight: 600; }
+.beauty-areas { display: grid; gap: .8rem; grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr)); }
+.beauty-area { position: relative; display: flex; border-radius: 20px; background: color-mix(in srgb, var(--c) 12%, var(--v-surface)); border: 1px solid color-mix(in srgb, var(--c) 25%, transparent); min-width: 0; }
+.beauty-area-main { display: flex; flex-direction: column; align-items: flex-start; gap: .3rem; flex: 1; min-width: 0; padding: 1rem 1rem .9rem 1.6rem; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.beauty-area-main b { font-size: 1.05rem; }
+.beauty-area-main small { color: var(--v-muted); font-size: .78rem; }
+.beauty-area-main .house-bar { width: 100%; margin-top: .3rem; }
+.beauty-area-main .house-bar i { background: var(--c); }
+.beauty-area-icon { display: grid; place-items: center; width: 2.4rem; height: 2.4rem; border-radius: 14px; background: color-mix(in srgb, var(--c) 22%, var(--v-surface)); font-size: 1.25rem; }
+.beauty-area-icon.is-big { width: 3.2rem; height: 3.2rem; font-size: 1.7rem; flex: none; }
+.beauty-area-grip { position: absolute; left: .2rem; top: .7rem; }
+.beauty-area-edit { position: absolute; right: .5rem; top: .5rem; }
+.beauty-area-head { display: flex; flex-wrap: wrap; align-items: center; gap: .9rem; }
+.beauty-area-head h1 { font-size: 1.6rem; }
+.beauty-week { display: grid; gap: .7rem; grid-template-columns: repeat(auto-fill, minmax(min(100%, 14rem), 1fr)); }
+.beauty-week-day { display: flex; flex-direction: column; gap: .4rem; }
+.beauty-week-day.is-today { outline: 2px solid color-mix(in srgb, var(--v-pillar-beleza) 50%, transparent); }
+.beauty-future { padding: .4rem .6rem; border: 1px dashed var(--v-line); border-radius: 9px; background: none; color: var(--v-muted); font: inherit; font-size: .85rem; text-align: left; cursor: pointer; }
+.beauty-care { display: flex; align-items: center; gap: .3rem; padding-right: .3rem; border-radius: 14px; background: color-mix(in srgb, var(--c) 8%, var(--v-surface)); min-width: 0; }
+.beauty-care-main { display: flex; align-items: center; gap: .6rem; flex: 1; min-width: 0; padding: .5rem .2rem .5rem .5rem; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.beauty-care-main small { font-size: .76rem; }
+.beauty-care-photo { flex: none; display: grid; place-items: center; width: 2.5rem; height: 2.5rem; border-radius: 11px; object-fit: cover; background: color-mix(in srgb, var(--c) 18%, var(--v-surface)); font-size: 1.15rem; }
+.xb-beauty { padding: .4rem .55rem; border-radius: 11px; background: color-mix(in srgb, var(--v-pillar-beleza) 8%, var(--v-surface)); min-width: 0; }
+.xb-beauty.is-done .pend-title { text-decoration: line-through; color: var(--v-muted); }
+.xb-beauty.is-late small { color: var(--v-status-atrasado); font-weight: 600; }
+.xb-steps { display: flex; flex-wrap: wrap; gap: .3rem; margin: .35rem 0 0 2rem; }

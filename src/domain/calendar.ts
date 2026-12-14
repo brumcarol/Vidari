@@ -100,7 +100,7 @@ export function calendarItemsOn(data: CalendarData, iso: string, view: CalendarV
       position: t.position,
     })
   }
-  const routineOrigin = (b: RoutineBlock) => (b.houseTaskId ? `Casa · ${describeRoutineFull(b)}` : `Rotina · ${describeRoutine(b)}`)
+  const routineOrigin = (b: RoutineBlock) => (b.houseTaskId ? `Casa · ${describeRoutineFull(b)}` : b.beautyTaskId ? `Beleza · ${describeRoutineFull(b)}` : `Rotina · ${describeRoutine(b)}`)
   const roomColor = (b: RoutineBlock): string | null => {
     if (!b.houseTaskId) return originColor('rotina', b.pillar)
     const roomId = data.houseTasks?.find((t) => t.id === b.houseTaskId)?.roomId

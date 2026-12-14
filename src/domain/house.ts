@@ -87,10 +87,15 @@ export function stepTimes(per: number, current: number, up: boolean) {
 export const timesLabel = (per: number, done: number) => (per > 1 ? `${done} de ${per} vezes` : null)
 
 /** Atividade da rotina ligada à tarefa (a que vale para todos os dias, não as cópias de um dia só). */
-export const blockOfTask = (blocks: RoutineBlock[], taskId: string) => blocks.find((b) => b.houseTaskId === taskId && !b.onlyDate) ?? null
+export const blockOfTask = (blocks: RoutineBlock[], taskId: string, key: LinkKey = 'houseTaskId') => blocks.find((b) => b[key] === taskId && !b.onlyDate) ?? null
 
-export interface HouseDayItem {
-  task: HouseTask
+/** O campo que liga a atividade da rotina à tarefa de origem (Casa ou Beleza): as regras são as mesmas. */
+export type LinkKey = 'houseTaskId' | 'beautyTaskId'
+type Linked = { id: string; title: string }
+
+export type HouseDayItem = LinkedDayItem<HouseTask>
+export interface LinkedDayItem<T extends Linked> {
+  task: T
   block: RoutineBlock
   done: boolean
   logId: string | null
@@ -103,17 +108,18 @@ export interface HouseDayItem {
  * O que a casa pede neste dia (só o que está na rotina).
  * `flexible`: inclui as de "1 vez na semana/no mês" sem dia marcado, enquanto não foram feitas no período (Diária).
  */
-export function houseItemsOn(tasks: HouseTask[], blocks: RoutineBlock[], logs: RoutineLog[], iso: string, flexible = false): HouseDayItem[] {
-  const out: HouseDayItem[] = []
+export function houseItemsOn<T extends Linked = HouseTask>(tasks: T[], blocks: RoutineBlock[], logs: RoutineLog[], iso: string, flexible = false, key: LinkKey = 'houseTaskId'): LinkedDayItem<T>[] {
+  const out: LinkedDayItem<T>[] = []
   for (const b of blocks) {
-    if (!b.houseTaskId) continue
+    const linked = b[key]
+    if (!linked) continue
     if (!routineDueOn(b, iso)) {
       if (!flexible || !routineIsFlexible(b) || b.exdates?.includes(iso)) continue
       const p = routinePeriodOf(b, iso)
       const count = logs.filter((l) => l.routineBlockId === b.id && l.done && l.date >= p.from && l.date <= p.to && l.date !== iso).length
       if (count >= routineTargetOf(b)) continue
     }
-    const task = tasks.find((t) => t.id === b.houseTaskId)
+    const task = tasks.find((t) => t.id === linked)
     if (!task) continue
     const log = logs.find((l) => l.routineBlockId === b.id && l.date === iso) ?? null
     const perDay = perDayOf(b)
@@ -122,8 +128,9 @@ export function houseItemsOn(tasks: HouseTask[], blocks: RoutineBlock[], logs: R
   return out.sort((a, b) => (a.block.startTime ?? '99').localeCompare(b.block.startTime ?? '99') || a.task.title.localeCompare(b.task.title, 'pt-BR'))
 }
 
-export interface HouseLate {
-  task: HouseTask
+export type HouseLate = LinkedLate<HouseTask>
+export interface LinkedLate<T extends Linked> {
+  task: T
   block: RoutineBlock
   /** o dia em que era para ter sido feita */
   date: string
@@ -133,11 +140,11 @@ export interface HouseLate {
  * Atrasadas: semanais e mensais com dia marcado que passaram, nesta semana ou neste mês, sem check
  * (e sem check depois, no mesmo período). As de todo dia não acumulam.
  */
-export function houseLate(tasks: HouseTask[], blocks: RoutineBlock[], logs: RoutineLog[], today: string): HouseLate[] {
-  const out: HouseLate[] = []
+export function houseLate<T extends Linked = HouseTask>(tasks: T[], blocks: RoutineBlock[], logs: RoutineLog[], today: string, key: LinkKey = 'houseTaskId'): LinkedLate<T>[] {
+  const out: LinkedLate<T>[] = []
   for (const b of blocks) {
-    if (!b.houseTaskId || b.onlyDate || (b.frequency !== 'semanal' && b.frequency !== 'mensal')) continue
-    const task = tasks.find((t) => t.id === b.houseTaskId)
+    if (!b[key] || b.onlyDate || (b.frequency !== 'semanal' && b.frequency !== 'mensal')) continue
+    const task = tasks.find((t) => t.id === b[key])
     if (!task) continue
     const from = b.frequency === 'semanal' ? weekStartOf(today) : monthStartOf(today)
     const done = logs.filter((l) => l.routineBlockId === b.id && l.done && l.date >= from && l.date <= today).map((l) => l.date)
@@ -149,7 +156,7 @@ export function houseLate(tasks: HouseTask[], blocks: RoutineBlock[], logs: Rout
 }
 
 /** "era terça", "era dia 10". */
-export const lateLabel = (l: HouseLate) => (l.block.frequency === 'mensal' ? `era dia ${Number(l.date.slice(8))}` : `era ${WEEKDAY_LONG[weekdayOfISO(l.date)]}`)
+export const lateLabel = (l: { block: RoutineBlock; date: string }) => (l.block.frequency === 'mensal' ? `era dia ${Number(l.date.slice(8))}` : `era ${WEEKDAY_LONG[weekdayOfISO(l.date)]}`)
 
 /** Quantas vezes a casa pedia e quantas foram feitas, de `from` até `to`. */
 export function houseCount(tasks: HouseTask[], blocks: RoutineBlock[], logs: RoutineLog[], from: string, to: string, roomId?: string | null) {

@@ -1,6 +1,7 @@
 # Próximas partes (já aprovadas pela usuária em 03/12/2026)
 
 ## ➜ Onde paramos (13/12/2026, noite) — leia primeiro numa conversa nova
+14/12: Pilar Beleza completo (D153–D156): Áreas, Tarefas, Rotinas, Catálogo de cuidados, Produtos (usos, embalagens e previsão só com dados reais), pergunta do uso depois do check, seção Beleza na Wishlist e blocos Cuidados de hoje e Perto de acabar. A migração `20261225000000_beleza.sql` precisa rodar no Supabase antes do push na `main`.
 14/12: Diário terapêutico completo e publicado (D149–D152): 20 jornadas, Diário emocional, Ferramentas, Evolução, Revisões, Arquivo, Privacidade e blocos D1–D3; migração `20261224000000_diario_terapeutico.sql` já rodada no Supabase (ela confirmou e testou que salva).
 14/12: Grupo Palavras e Caderno de Poemas (D144–D146), migração `20261223000000_caderno_de_poemas.sql`. Pendentes do Caderno: blocos dele para a página principal (prévia com 5 opções), conectar o Spotify (ela disse “talvez depois”), IA (ela disse “não agora”). Ela vai criar outras páginas no grupo Palavras.
 14/12: Menu por pilar e Finanças completas (D135–D138). A migração `20261221000000_financas.sql` precisa rodar no Supabase antes do push na `main`.
@@ -11,7 +12,7 @@ Rotina semanal e Hábitos, Catálogo de cômodos, Moodboard, Favoritos, Música,
 Pendentes, nesta ordem (perguntar a ela antes de começar):
 1. Item 2 do protocolo (ela pediu para não fazer agora): os blocos a mais devem começar ligados? (hoje começam desligados). Bloco do Cofre: fazer quando a página existir.
 2. Ela conferir no site o que foi feito (visualizações novas: Músicas › Biblioteca, Playlists › Painel, Séries › Temporadas, Sagas › Ordem de leitura, Álbuns › Por ano; “Ordem das abas” no olho; as ★). Quem já tinha escolhido as visualizações de uma página precisa ligar a nova no olho.
-3. Páginas ainda “em construção”: Mercado e cardápio; Cofre de acesso (criptografia de verdade, ver CLAUDE.md); Saúde, Estudos e Beleza (Beleza ficou sem visualização especial por isso); as subpáginas da Espiritualidade (Bruxaria, Pombagira, Calendário espiritual, Conexão espiritual).
+3. Páginas ainda “em construção”: Mercado e cardápio; Cofre de acesso (criptografia de verdade, ver CLAUDE.md); Saúde e Estudos; as subpáginas da Espiritualidade (Bruxaria, Pombagira, Calendário espiritual, Conexão espiritual).
 4. As 4 páginas novas criadas do zero (ela ainda vai explicar quais).
 5. Topo da página principal (espaço entre a saudação e o relógio): 3 prévias recusadas, fica para depois.
 6. Spotify e YouTube: hoje é colando o link; conectar a conta ficou para depois.

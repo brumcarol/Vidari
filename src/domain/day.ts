@@ -6,6 +6,7 @@ import type { CalendarEvent, CalendarView, RoutineBlock } from './entities'
 import { routineDueOn } from './routine'
 import { perDayOf, stepTimes, timesDone } from './house'
 import { showsIn } from './calendar-rules'
+import { askAfterCheck } from './beauty-ask'
 
 /**
  * Consultas "do dia" compartilhadas pelo Dashboard, mini calendário e
@@ -38,10 +39,10 @@ export const routineAppliesOn = (b: RoutineBlock, iso: string) => routineDueOn(b
 /**
  * A atividade é de Casa ou de Beleza e por isso fica só no bloco dela na página principal, não na Rotina geral (pedido de 13/12):
  * Casa = veio do Catálogo de cômodos (Rotina da casa); Beleza = atividade com o pilar Beleza, a não ser que tenha mini rotina
- * (ex.: a Rotina matinal), que continua na Rotina.
+ * (ex.: a Rotina matinal), que continua na Rotina, ou que veio das Tarefas de beleza (`beautyTaskId`).
  */
-export const isBeautyRoutine = (b: Pick<RoutineBlock, 'houseTaskId' | 'pillar' | 'steps'>) => !b.houseTaskId && b.pillar === 'beleza' && !b.steps?.some((st) => !!st.miniId)
-export const isOwnModuleRoutine = (b: Pick<RoutineBlock, 'houseTaskId' | 'pillar' | 'steps'>) => !!b.houseTaskId || isBeautyRoutine(b)
+export const isBeautyRoutine = (b: Pick<RoutineBlock, 'houseTaskId' | 'pillar' | 'steps' | 'beautyTaskId'>) => !!b.beautyTaskId || (!b.houseTaskId && b.pillar === 'beleza' && !b.steps?.some((st) => !!st.miniId))
+export const isOwnModuleRoutine = (b: Pick<RoutineBlock, 'houseTaskId' | 'pillar' | 'steps' | 'beautyTaskId'>) => !!b.houseTaskId || isBeautyRoutine(b)
 
 /** Atividades da rotina de uma data, com o registro de conclusão daquele dia. */
 export function useRoutineForDay(iso: string = todayISO()) {
@@ -82,8 +83,13 @@ export function useToggleRoutine() {
       extra.times = next.times
       if (!existingLogId && log) existingLogId = log.id
     }
+    const prev = existingLogId ? logs?.find((l) => l.id === existingLogId) : logs?.find((l) => l.routineBlockId === routineBlockId && l.date === date && !l.deletedAt)
     if (existingLogId) update.mutate({ id: existingLogId, patch: { done, ...extra } })
     else insert.mutate({ routineBlockId, date, done, ...extra })
+    // Beleza: pergunta se registra o uso dos produtos (só quando marca, nunca ao desmarcar)
+    const wasDone = !!prev?.done
+    if (stepsDone) askAfterCheck(block, date, true, prev?.stepsDone ?? [], stepsDone)
+    else if (done && !wasDone) askAfterCheck(block, date, true, prev?.stepsDone ?? [], undefined)
   }
 }
 

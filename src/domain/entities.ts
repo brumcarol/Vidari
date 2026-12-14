@@ -62,6 +62,10 @@ export const taskSchema = baseSchema.extend({
   views: z.array(z.enum(CALENDAR_VIEWS)).optional(),
   /** datas puladas de uma tarefa que se repete */
   exdates: z.array(isoDate).optional(),
+  /** Beleza: área e cuidado da tarefa de uma vez só, e a duração estimada (min) */
+  beautyAreaId: z.string().uuid().nullable().optional(),
+  beautyCareId: z.string().uuid().nullable().optional(),
+  minutes: z.number().int().min(0).max(1440).nullable().optional(),
 })
 export type Task = z.infer<typeof taskSchema>
 
@@ -154,6 +158,8 @@ export const routineStepSchema = z.object({
   product: z.string().max(200).nullable().optional(),
   minutes: z.number().int().min(0).max(600).nullable().optional(),
   miniId: z.string().uuid().nullable().optional(),
+  /** Beleza: o cuidado do Catálogo que este passo faz (produtos e passo a passo vêm dele) */
+  careId: z.string().uuid().nullable().optional(),
 })
 export type RoutineStep = z.infer<typeof routineStepSchema>
 
@@ -190,6 +196,8 @@ export const routineBlockSchema = baseSchema.extend({
   steps: z.array(routineStepSchema).optional(),
   /** veio do Catálogo de cômodos (Rotina da casa) */
   houseTaskId: z.string().uuid().nullable().optional(),
+  /** veio das Tarefas de beleza */
+  beautyTaskId: z.string().uuid().nullable().optional(),
   /** quantas vezes no dia (vem da tarefa da casa); ausente = 1 */
   timesPerDay: z.number().int().min(1).max(12).optional(),
   position: z.number().default(0),
@@ -1123,3 +1131,115 @@ export const therapyEntrySchema = baseSchema.extend({
   position: z.number().default(0),
 })
 export type TherapyEntry = z.infer<typeof therapyEntrySchema>
+
+/* ---------- Beleza (14/12) ---------- */
+export const beautyAreaSchema = baseSchema.extend({
+  name: z.string().min(1).max(80),
+  icon: z.string().max(40).nullable().optional(),
+  color: z.string().regex(/^#[0-9a-fA-F]{6}$/).nullable().optional(),
+  position: z.number().default(0),
+})
+export type BeautyArea = z.infer<typeof beautyAreaSchema>
+
+export const BEAUTY_PRODUCT_STATUSES = ['quero', 'em_uso', 'pausado', 'finalizado', 'descartado'] as const
+export type BeautyProductStatus = (typeof BEAUTY_PRODUCT_STATUSES)[number]
+export const BEAUTY_PRODUCT_STATUS_LABELS: Record<BeautyProductStatus, string> = { quero: 'Quero comprar', em_uso: 'Em uso', pausado: 'Pausado', finalizado: 'Finalizado', descartado: 'Descartado' }
+
+export const beautyProductSchema = baseSchema.extend({
+  areaId: z.string().uuid().nullable().optional(),
+  name: z.string().min(1).max(200),
+  brand: z.string().max(120).nullable().optional(),
+  category: z.string().max(80).nullable().optional(),
+  photo: z.string().max(2000).nullable().optional(),
+  price: z.number().min(0).nullable().optional(),
+  store: z.string().max(120).nullable().optional(),
+  url: z.string().max(2000).nullable().optional(),
+  size: z.string().max(60).nullable().optional(),
+  status: z.enum(BEAUTY_PRODUCT_STATUSES).catch('em_uso'),
+  /** "rende X usos" (opcional, dito por ela) */
+  yieldUses: z.number().int().min(1).max(100000).nullable().optional(),
+  rating: z.number().int().min(1).max(5).nullable().optional(),
+  notes: z.string().max(4000).nullable().optional(),
+  favorite: z.boolean().default(false),
+  position: z.number().default(0),
+})
+export type BeautyProduct = z.infer<typeof beautyProductSchema>
+
+/** Um passo do cuidado: o produto vem de Produtos (por id), com a quantidade/jeito de aplicar. */
+export const beautyCareStepSchema = z.object({
+  id: z.string().min(1).max(40),
+  title: z.string().max(300).default(''),
+  productId: z.string().uuid().nullable().optional(),
+  amount: z.string().max(120).nullable().optional(),
+})
+export type BeautyCareStep = z.infer<typeof beautyCareStepSchema>
+
+export const beautyCareSchema = baseSchema.extend({
+  areaId: z.string().uuid().nullable().optional(),
+  title: z.string().min(1).max(200),
+  category: z.string().max(80).nullable().optional(),
+  description: z.string().max(4000).nullable().optional(),
+  steps: z.array(beautyCareStepSchema).default([]),
+  /** produtos usados fora dos passos */
+  productIds: z.array(z.string().uuid()).default([]),
+  /** frequência recomendada (texto livre: "1 vez na semana") */
+  frequency: z.string().max(120).nullable().optional(),
+  minutes: z.number().int().min(0).max(1440).nullable().optional(),
+  /** quantidade e observações de aplicação */
+  application: z.string().max(2000).nullable().optional(),
+  photos: z.array(z.string().max(2000)).default([]),
+  notes: z.string().max(4000).nullable().optional(),
+  favorite: z.boolean().default(false),
+  position: z.number().default(0),
+})
+export type BeautyCare = z.infer<typeof beautyCareSchema>
+
+export const beautyCareLogSchema = baseSchema.extend({
+  careId: z.string().uuid(),
+  date: isoDate,
+  note: z.string().max(4000).nullable().optional(),
+  rating: z.number().int().min(1).max(5).nullable().optional(),
+  photos: z.array(z.string().max(2000)).default([]),
+})
+export type BeautyCareLog = z.infer<typeof beautyCareLogSchema>
+
+export const beautyPackSchema = baseSchema.extend({
+  productId: z.string().uuid(),
+  price: z.number().min(0).nullable().optional(),
+  boughtOn: isoDate.nullable().optional(),
+  store: z.string().max(120).nullable().optional(),
+  size: z.string().max(60).nullable().optional(),
+  openedOn: isoDate.nullable().optional(),
+  finishedOn: isoDate.nullable().optional(),
+  notes: z.string().max(2000).nullable().optional(),
+})
+export type BeautyPack = z.infer<typeof beautyPackSchema>
+
+export const beautyUseSchema = baseSchema.extend({
+  productId: z.string().uuid(),
+  packId: z.string().uuid().nullable().optional(),
+  date: isoDate,
+  careId: z.string().uuid().nullable().optional(),
+  routineBlockId: z.string().uuid().nullable().optional(),
+  note: z.string().max(1000).nullable().optional(),
+})
+export type BeautyUse = z.infer<typeof beautyUseSchema>
+
+/** Tarefa de beleza que se repete (como o Catálogo da Casa): na rotina vira uma atividade ligada a ela. */
+export const beautyTaskSchema = baseSchema.extend({
+  areaId: z.string().uuid().nullable().optional(),
+  careId: z.string().uuid().nullable().optional(),
+  title: z.string().min(1).max(200),
+  frequency: z.enum(ROUTINE_FREQUENCIES),
+  weekdays: z.array(z.number().int().min(0).max(6)).default([]),
+  monthDays: z.array(z.number().int().min(1).max(31)).default([]),
+  timeOfDay: hhmm.nullable().optional(),
+  period: z.enum(DAY_PERIODS).nullable().optional(),
+  minutes: z.number().int().min(0).max(1440).nullable().optional(),
+  priority: z.enum(TASK_PRIORITIES).nullable().optional(),
+  description: z.string().max(4000).nullable().optional(),
+  notes: z.string().max(4000).nullable().optional(),
+  timesPerDay: z.number().int().min(1).max(12).optional(),
+  position: z.number().default(0),
+})
+export type BeautyTask = z.infer<typeof beautyTaskSchema>

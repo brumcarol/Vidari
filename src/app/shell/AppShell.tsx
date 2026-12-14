@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { lazy, Suspense, useState } from 'react'
 import { Outlet, useMatches } from '@tanstack/react-router'
 import { useMediaQuery, BREAKPOINTS } from '@/lib/useMediaQuery'
 import { useUI } from '../ui-store'
@@ -18,6 +18,18 @@ import { SpeedCheckBadge } from '@/features/settings/SpeedCheck'
 import { AppearanceTourBar } from '@/features/settings/AppearanceTourBar'
 import { TaskOptionsApplier } from '@/features/options/taskOptions'
 import { useEventKinds } from '@/features/calendar/useEventKinds'
+import { useBeautyAsk } from '@/domain/beauty-ask'
+
+// Beleza: a pergunta de registrar o uso dos produtos só carrega quando aparece
+const BeautyUsePrompt = lazy(() => import('@/features/beauty/UsePrompt').then((m) => ({ default: m.UsePrompt })))
+function BeautyAsk() {
+  const ask = useBeautyAsk((s) => s.ask)
+  return ask ? (
+    <Suspense fallback={null}>
+      <BeautyUsePrompt />
+    </Suspense>
+  ) : null
+}
 
 /**
  * Estrutura geral:
@@ -71,6 +83,7 @@ export function AppShell() {
       <QuickCapture />
       <MusicDock />
       <PeekDialog />
+      <BeautyAsk />
       <PageFabs />
       <Toaster />
       <SpeedCheckBadge />

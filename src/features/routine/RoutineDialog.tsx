@@ -44,6 +44,7 @@ function Form({ block, draft, occurrence, onDone }: { block: RoutineBlock | null
   const update = useUpdate('routine_blocks')
   const remove = useRemove('routine_blocks')
   const updateHouse = useUpdate('house_tasks')
+  const updateBeauty = useUpdate('beauty_tasks')
   const single = !!occurrence || !!block?.onlyDate
   const [title, setTitle] = useState(block?.title ?? '')
   const [start, setStart] = useState(block?.startTime ?? '')
@@ -117,6 +118,12 @@ function Form({ block, draft, occurrence, onDone }: { block: RoutineBlock | null
         id: block.houseTaskId,
         patch: { title: t, frequency, weekdays: data.weekdays, monthDays: data.monthDays ?? [], timeOfDay: base.startTime, ...(base.startTime ? { period: null } : {}) },
       })
+    // atividade das Tarefas de beleza: a tarefa acompanha a mudança
+    if (block?.beautyTaskId)
+      updateBeauty.mutate({
+        id: block.beautyTaskId,
+        patch: { title: t, frequency, weekdays: data.weekdays, monthDays: data.monthDays ?? [], timeOfDay: base.startTime, ...(base.startTime ? { period: null } : {}) },
+      })
     onDone()
   }
 
@@ -124,6 +131,7 @@ function Form({ block, draft, occurrence, onDone }: { block: RoutineBlock | null
     <form onSubmit={submit} className="flex flex-col gap-3">
       <TextField label="Atividade" value={title} onChange={(e) => setTitle(e.target.value)} autoFocus={!block} required />
       {block?.houseTaskId && <p className="m-0 text-xs text-muted">Vem do Catálogo de cômodos. O nome e o “quando” mudam lá também.</p>}
+      {block?.beautyTaskId && <p className="m-0 text-xs text-muted">Vem das Tarefas de beleza. O nome e o “quando” mudam lá também.</p>}
       <div className="grid grid-cols-2 gap-3">
         <TextField label="Início" type="time" value={start} onChange={(e) => setStart(e.target.value)} hint="Opcional" />
         <TextField label="Fim" type="time" value={end} onChange={(e) => setEnd(e.target.value)} disabled={!start} />

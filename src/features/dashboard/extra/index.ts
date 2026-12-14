@@ -30,6 +30,13 @@ const lazyBlock = (name: 'MomentoParaVoce' | 'ContinuarJornada' | 'ComoEstouAgor
 const MomentoParaVoce = lazyBlock('MomentoParaVoce')
 const ContinuarJornada = lazyBlock('ContinuarJornada')
 const ComoEstouAgora = lazyBlock('ComoEstouAgora')
+/** Blocos da Beleza: o código das páginas da Beleza só baixa quando o bloco aparece. */
+const lazyBeauty = (name: 'CuidadosHoje' | 'PertoDeAcabar'): ComponentType => {
+  const C = lazy(() => import('./beleza').then((m) => ({ default: m[name] })))
+  return () => createElement(Suspense, { fallback: null }, createElement(C))
+}
+const CuidadosHoje = lazyBeauty('CuidadosHoje')
+const PertoDeAcabar = lazyBeauty('PertoDeAcabar')
 
 const x = (id: string, of: string, label: string, component: ComponentType, size: [number, number] = [1, 2]): ExtraDef => ({ id: `x:${id}`, of, label, component, size })
 
@@ -83,6 +90,8 @@ export const EXTRA_BLOCKS: ExtraDef[] = [
   x('momento-para-voce', 'diario', 'Um momento para você', MomentoParaVoce, [1, 1.25]),
   x('continuar-jornada', 'diario', 'Continuar minha jornada', ContinuarJornada, [1, 1.25]),
   x('como-estou-agora', 'diario', 'Como estou agora', ComoEstouAgora, [1, 1.5]),
+  x('cuidados-hoje', 'beleza', 'Cuidados de hoje', CuidadosHoje, [1, 1.5]),
+  x('perto-de-acabar', 'beleza', 'Perto de acabar', PertoDeAcabar, [1, 1.25]),
   x('saldo-mes', 'financas', 'Saldo e o mês', SaldoMes, [1, 1.25]),
   x('contas-pagar', 'financas', 'Contas a pagar', ContasPagar, [1, 1.5]),
   x('gastos-categoria', 'financas', 'Gastos do mês', GastosCategoria, [1, 1.25]),

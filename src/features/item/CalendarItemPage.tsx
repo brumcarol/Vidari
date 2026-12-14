@@ -245,7 +245,7 @@ export function CalendarItemPage({ kind, id, date: dateParam }: { kind: Calendar
                   { k: 'Repete', v: repeatText },
                   { k: 'Prazo', v: task ? dueText : null },
                   { k: 'Pilar', v: pillar ? <span className="item-dot-label"><i style={{ background: pillarVar(pillar) }} />{PILLARS[pillar].name}</span> : 'Sem pilar' },
-                  { k: 'Página', v: task ? AREA_LABELS[task.area] : block ? (block.houseTaskId ? 'Rotina da casa' : 'Rotina') : habit ? 'Hábitos' : 'Calendário' },
+                  { k: 'Página', v: task ? AREA_LABELS[task.area] : block ? (block.houseTaskId ? 'Rotina da casa' : block.beautyTaskId ? 'Tarefas de beleza' : 'Rotina') : habit ? 'Hábitos' : 'Calendário' },
                   { k: 'Status', v: task ? STATUSES[task.status].label : null },
                   { k: 'Veio de', v: task && origins[task.id] ? `Caixa de entrada · ${dayMonth(origins[task.id]!)}` : task?.area === 'inbox' ? 'Caixa de entrada' : null },
                   { k: 'Prioridade', v: task?.priority ? PRIORITY_LABELS[task.priority] : null },

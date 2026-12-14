@@ -654,3 +654,15 @@ Com o Diário, o arquivo principal passava de 2 MiB, o limite de cache do PWA (w
 
 ## D152 — Privacidade do Diário sem criptografia extra (14/12)
 O pedido proíbe dizer que há criptografia sem implementá-la. O Diário não tem criptografia própria (o Cofre tem); a página Privacidade diz exatamente isso: RLS por conta, HTTPS, o disco criptografado do Supabase, e que quem entra na conta lê o Diário. Nada do Diário aparece em outros módulos, notificações ou na busca geral; os blocos do início não mostram respostas antigas; na Lixeira o rótulo é só “Registro do Diário”. “Apagar tudo” manda para a Lixeira (30 dias) pela fila de gravação, pedindo a palavra APAGAR.
+
+## D153 — Modelo da Beleza (14/12)
+Migração `20261225000000_beleza.sql`: `beauty_areas`, `beauty_products`, `beauty_cares` (etapas em jsonb com `productId` e quantidade; `product_ids` uuid[] para os outros produtos), `beauty_care_logs`, `beauty_packs` (uma linha por embalagem: comprada, aberta, acabou), `beauty_tasks` e `beauty_uses` (um uso = um dia, com o cuidado e o bloco da rotina de onde veio). As tarefas que repetem seguem a Casa (D60): `beauty_tasks` é o catálogo e `routine_blocks.beauty_task_id` é o único bloco que recebe o check (`routine_logs`); as funções de `domain/house.ts` ficaram genéricas (`houseTaskId` | `beautyTaskId`). Tarefa “uma vez só” mora em `tasks` (área e pilar beleza, com `beauty_area_id`, `beauty_care_id` e `minutes`), para aparecer em Pendências. Rotinas de beleza = blocos com pilar beleza sem tarefa de casa/beleza; as etapas ganharam `careId`. Nada é copiado: o cuidado guarda ids de produtos e a rotina guarda ids de cuidados.
+
+## D154 — Contas dos produtos só com dados reais (14/12)
+`productStats` (testado): usos, primeiro e último uso, média por semana (só com 2 usos ou mais), usos por embalagem (média das embalagens já acabadas; senão o “rende quantos usos” que ela digitou; senão nada), quanto falta na embalagem atual e a data prevista (o que falta ÷ usos por dia). Sem dados, a tela diz “sem previsão ainda”. “Perto de acabar” = em uso e acaba em até 14 dias ou falta 15% ou menos. O primeiro uso abre a embalagem e passa “quero comprar”/“pausado” para “em uso”.
+
+## D155 — Pergunta do uso depois do check e Wishlist sem duplicar (14/12)
+Opção 2a da prévia. `useToggleRoutine` chama `askAfterCheck` (store `beauty-ask`); o `UsePrompt` é global (montado no AppShell só quando há pergunta), então vale em qualquer lugar onde o check acontece. Pula os produtos que já têm uso naquele bloco e dia. Na Wishlist, os produtos com status `quero` aparecem numa seção própria lida de `beauty_products`, sem criar linhas em `wishes`.
+
+## D156 — Limite do cache do PWA em 3 MiB (14/12)
+Mesmo com as páginas, os blocos e a seção da Wishlist da Beleza carregados à parte, o arquivo principal chegou a ~2,10 MB, acima dos 2 MiB padrão do workbox. Subimos `maximumFileSizeToCacheInBytes` para 3 MiB em `vite.config.ts`, para o app continuar funcionando sem internet. Dividir o arquivo principal fica como melhoria futura.

@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { lazy, Suspense, useState } from 'react'
 import { ExternalLink, Gift, Plus } from 'lucide-react'
 import { pageByKey } from '@/config/navigation'
 import { useCollection, useInsert, useUpdate } from '@/data/hooks'
@@ -25,6 +25,8 @@ import { EditPencil } from '../common/EditPencil'
 import { MyOrderScope, useMyOrder } from '../common/MyOrder'
 
 const EMPTY: never[] = []
+// Beleza: os produtos "Quero comprar" (carrega só na Wishlist)
+const BeautyWishSection = lazy(() => import('./BeautyWish').then((m) => ({ default: m.BeautyWishSection })))
 const IDS = ['board'] as const
 type WView = (typeof IDS)[number] | AnyView
 const OPTIONS = allViewOptions(IDS, { board: 'um bloco por categoria, com foto, valor e loja' }, { board: 'Por categoria' }, { things: true, form: true })
@@ -158,6 +160,12 @@ export function WishlistPage() {
               )
             })}
           </div>
+        )}
+        {/* Beleza: os produtos "Quero comprar" (sem duplicar: o registro é o do produto) */}
+        {view === 'board' && (status === 'quero' || status === 'tudo') && cat === 'tudo' && (
+          <Suspense fallback={null}>
+            <BeautyWishSection search={search} onlyFav={onlyFav} />
+          </Suspense>
         )}
       </div>
       <WishItemDialog itemId={openId} onClose={() => setOpenId(null)} />
