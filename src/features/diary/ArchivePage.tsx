@@ -9,9 +9,8 @@ import { SearchBox } from '../common/SearchBox'
 import { ARCHIVE_TYPES, archiveOf, type ArchiveRecord, type ArchiveType } from './archive'
 import { useDiaryData, whenShort } from './data'
 import { DiaryPage } from './ui'
+import type { ArchiveSearch } from './search'
 
-export type ArchiveSearch = { abrir?: string }
-export const validateArchiveSearch = (s: Record<string, unknown>): ArchiveSearch => (typeof s.abrir === 'string' ? { abrir: s.abrir } : {})
 
 const PERIODS = [
   { key: 'tudo', label: 'Período: tudo', days: 0 },

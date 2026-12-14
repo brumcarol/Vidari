@@ -1,4 +1,4 @@
-import { createRootRoute, createRoute, createRouter, Link, redirect } from '@tanstack/react-router'
+import { createRootRoute, createRoute, createRouter, lazyRouteComponent, Link, redirect } from '@tanstack/react-router'
 import { validateReviewSearch } from '@/features/reviews/ReviewsHub'
 import { PAGES } from '@/config/navigation'
 import { AppShell } from './shell/AppShell'
@@ -46,15 +46,18 @@ import { PoemFragmentsPage } from '@/features/poems/FragmentsPage'
 import { PoemLabPage } from '@/features/poems/LabPage'
 import { PoemWorkshopPage, validateWorkshopSearch } from '@/features/poems/WorkshopPage'
 import { PoemMapPage } from '@/features/poems/MapPage'
-import { DiaryHome } from '@/features/diary/DiaryHome'
-import { JourneysPage, validateJourneysSearch } from '@/features/diary/JourneysPage'
-import { SessionPage, validateSessionSearch } from '@/features/diary/SessionPage'
-import { EmotionalPage } from '@/features/diary/EmotionalPage'
-import { ToolsPage, validateToolsSearch } from '@/features/diary/ToolsPage'
-import { EvolutionPage } from '@/features/diary/EvolutionPage'
-import { ReviewsPage as DiaryReviewsPage, validateReviewsSearch } from '@/features/diary/ReviewsPage'
-import { ArchivePage, validateArchiveSearch } from '@/features/diary/ArchivePage'
-import { PrivacyPage } from '@/features/diary/PrivacyPage'
+import { validateArchiveSearch, validateJourneysSearch, validateReviewsSearch, validateSessionSearch, validateToolsSearch } from '@/features/diary/search'
+
+/** Diário terapêutico: cada página só é baixada quando abre (o app principal continua leve). */
+const DiaryHome = lazyRouteComponent(() => import('@/features/diary/DiaryHome'), 'DiaryHome')
+const JourneysPage = lazyRouteComponent(() => import('@/features/diary/JourneysPage'), 'JourneysPage')
+const SessionPage = lazyRouteComponent(() => import('@/features/diary/SessionPage'), 'SessionPage')
+const EmotionalPage = lazyRouteComponent(() => import('@/features/diary/EmotionalPage'), 'EmotionalPage')
+const ToolsPage = lazyRouteComponent(() => import('@/features/diary/ToolsPage'), 'ToolsPage')
+const EvolutionPage = lazyRouteComponent(() => import('@/features/diary/EvolutionPage'), 'EvolutionPage')
+const DiaryReviewsPage = lazyRouteComponent(() => import('@/features/diary/ReviewsPage'), 'ReviewsPage')
+const ArchivePage = lazyRouteComponent(() => import('@/features/diary/ArchivePage'), 'ArchivePage')
+const PrivacyPage = lazyRouteComponent(() => import('@/features/diary/PrivacyPage'), 'PrivacyPage')
 
 const FilmsPage = () => <WatchListPage kind="filme" />
 const SeriesPage = () => <WatchListPage kind="serie" />
@@ -99,7 +102,7 @@ const systemRedirect = (key: string, search: Record<string, unknown>): SystemSea
   return { aba: 'configuracoes', secao: v.secao }
 }
 
-const SPECIAL: Record<string, () => React.JSX.Element> = { inbox: InboxPage, cofre: VaultPage, calendario: CalendarPage, pendencias: PendingPage, habitos: HabitsPage, casa: HousePage, 'casa-catalogo': CatalogPage, 'casa-rotina': HouseRoutinePage, metas: GoalsPage, explorar: ExplorePage, 'explorar-avaliacoes': PlaceReviewsPage, avaliacoes: AllReviewsPage, inspiracoes: InspirationsPage, generos: GenresPage, assistir: WatchPage, 'assistir-filmes': FilmsPage, 'assistir-series': SeriesPage, 'assistir-avaliacoes': ReviewsPage, biblioteca: LibraryPage, 'biblioteca-livros': BooksPage, 'biblioteca-estante': ShelfPage, 'biblioteca-sagas': SagasPage, 'biblioteca-avaliacoes': BookReviewsPage, hobbies: HobbiesPage, wishlist: WishlistPage, ouvir: ListenPage, musica: MusicPage, sons: SoundsPage, 'ouvir-avaliacoes': AlbumReviewsPage, financas: FinanceOverviewPage, 'financas-entradas': IncomesPage, 'financas-fixas': BillsPage, 'financas-variaveis': ExpensesPage, 'financas-investimentos': InvestmentsPage, poemas: PoemsHome, 'poemas-biblioteca': PoemLibraryPage, 'poemas-colecoes': PoemCollectionsPage, 'poemas-fragmentos': PoemFragmentsPage, 'poemas-laboratorio': PoemLabPage, 'poemas-oficina': PoemWorkshopPage, 'poemas-mapa': PoemMapPage, diario: DiaryHome, 'diario-jornadas': JourneysPage, 'diario-emocional': EmotionalPage, 'diario-ferramentas': ToolsPage, 'diario-evolucao': EvolutionPage, 'diario-revisoes': DiaryReviewsPage, 'diario-arquivo': ArchivePage, 'diario-privacidade': PrivacyPage }
+const SPECIAL: Record<string, (() => React.JSX.Element) | ReturnType<typeof lazyRouteComponent>> = { inbox: InboxPage, cofre: VaultPage, calendario: CalendarPage, pendencias: PendingPage, habitos: HabitsPage, casa: HousePage, 'casa-catalogo': CatalogPage, 'casa-rotina': HouseRoutinePage, metas: GoalsPage, explorar: ExplorePage, 'explorar-avaliacoes': PlaceReviewsPage, avaliacoes: AllReviewsPage, inspiracoes: InspirationsPage, generos: GenresPage, assistir: WatchPage, 'assistir-filmes': FilmsPage, 'assistir-series': SeriesPage, 'assistir-avaliacoes': ReviewsPage, biblioteca: LibraryPage, 'biblioteca-livros': BooksPage, 'biblioteca-estante': ShelfPage, 'biblioteca-sagas': SagasPage, 'biblioteca-avaliacoes': BookReviewsPage, hobbies: HobbiesPage, wishlist: WishlistPage, ouvir: ListenPage, musica: MusicPage, sons: SoundsPage, 'ouvir-avaliacoes': AlbumReviewsPage, financas: FinanceOverviewPage, 'financas-entradas': IncomesPage, 'financas-fixas': BillsPage, 'financas-variaveis': ExpensesPage, 'financas-investimentos': InvestmentsPage, poemas: PoemsHome, 'poemas-biblioteca': PoemLibraryPage, 'poemas-colecoes': PoemCollectionsPage, 'poemas-fragmentos': PoemFragmentsPage, 'poemas-laboratorio': PoemLabPage, 'poemas-oficina': PoemWorkshopPage, 'poemas-mapa': PoemMapPage, diario: DiaryHome, 'diario-jornadas': JourneysPage, 'diario-emocional': EmotionalPage, 'diario-ferramentas': ToolsPage, 'diario-evolucao': EvolutionPage, 'diario-revisoes': DiaryReviewsPage, 'diario-arquivo': ArchivePage, 'diario-privacidade': PrivacyPage }
 /** Páginas que viraram aba de outra: o endereço antigo leva para a aba (ex.: /rotina → Calendário, visão diária). */
 const INSIDE: Record<string, { to: string; search: Record<string, string> }> = { rotina: { to: '/calendario', search: { visao: 'dia' } } }
 /** Páginas que guardam a visão e a data na URL (ex.: /calendario?visao=dia&data=2026-12-03). */

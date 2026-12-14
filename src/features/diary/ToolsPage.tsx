@@ -8,24 +8,16 @@ import { fold } from '@/domain/poems'
 import { SearchBox } from '../common/SearchBox'
 import { INVENTORY_CATEGORIES, PATTERN_FIELDS, TOOLBOX_SITUATIONS, TRIGGER_FIELDS, type FieldDef } from './content/tools'
 import { dataText, useDiaryData, useDiaryPrefs, useEntrySaver, whenShort } from './data'
+import { TOOL_TABS, type ToolsSearch, type ToolTab } from './search'
 import { DiaryPage, DiscoveryDialog, IntensityPicker, useDeleteEntry, type DiscoverySource } from './ui'
 
-const TABS = [
-  { key: 'gatilhos', label: 'Mapa dos meus gatilhos' },
-  { key: 'padroes', label: 'Identificando meus padrões' },
-  { key: 'caixa', label: 'Caixa de ferramentas' },
-  { key: 'inventario', label: 'Meu inventário pessoal' },
-  { key: 'descobertas', label: 'Arquivo de descobertas' },
-] as const
-type Tab = (typeof TABS)[number]['key']
-export type ToolsSearch = { aba?: Tab }
-export const validateToolsSearch = (s: Record<string, unknown>): ToolsSearch => (TABS.some((t) => t.key === s.aba) ? { aba: s.aba as Tab } : {})
+const TABS = TOOL_TABS
 
 /** Diário › Ferramentas: cinco ferramentas de autoconhecimento, uma por aba. */
 export function ToolsPage() {
   const search = useSearch({ strict: false }) as ToolsSearch
   const navigate = useNavigate()
-  const tab = search.aba ?? 'gatilhos'
+  const tab: ToolTab = search.aba ?? 'gatilhos'
   return (
     <DiaryPage pageKey="diario-ferramentas" wide>
       <div className="dt-tabs" role="tablist" aria-label="Ferramentas">

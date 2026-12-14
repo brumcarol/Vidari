@@ -6,15 +6,10 @@ import { addDaysISO, todayISO, weekdayOfISO } from '@/lib/format'
 import { nowISO } from '@/lib/id'
 import { journeyByKey } from './content/journeys'
 import { REVIEW_TYPES, type ReviewType } from './content/tools'
+import type { ReviewsSearch } from './search'
 import { useDiaryData, useEntrySaver, whenShort } from './data'
 import { AutoArea, DiaryPage, useDeleteEntry } from './ui'
 
-export type ReviewsSearch = { tipo?: ReviewType; j?: string; abrir?: string }
-export const validateReviewsSearch = (s: Record<string, unknown>): ReviewsSearch => ({
-  ...(REVIEW_TYPES.some((r) => r.key === s.tipo) ? { tipo: s.tipo as ReviewType } : {}),
-  ...(typeof s.j === 'string' && journeyByKey(s.j) ? { j: s.j } : {}),
-  ...(typeof s.abrir === 'string' ? { abrir: s.abrir } : {}),
-})
 
 const MONTHS = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro']
 const dm = (iso: string) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}`

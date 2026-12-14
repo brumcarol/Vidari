@@ -9,13 +9,9 @@ import { useJourneyContent } from './content'
 import { INTEGRATION_QUESTIONS, journeyByKey } from './content/journeys'
 import { promptsOf, STEPS, type Chapter, type StepId } from './content/types'
 import { chapterHref, doneChapters, progressOf, roundsOf, useAnswerSaver, useDiaryData, useJourneyActions, whenShort } from './data'
+import type { SessionSearch } from './search'
 import { AutoArea, DiaryLoading, DiaryPage, DiscoveryDialog, StatusPill, type DiscoverySource } from './ui'
 
-export type SessionSearch = { rodada?: number }
-export const validateSessionSearch = (s: Record<string, unknown>): SessionSearch => {
-  const n = Number(s.rodada)
-  return Number.isInteger(n) && n > 0 ? { rodada: n } : {}
-}
 
 /** Diário › Jornadas › um capítulo (ou a Integração da jornada): as 6 etapas, uma de cada vez. */
 export function SessionPage() {

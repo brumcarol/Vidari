@@ -51,6 +51,7 @@ export function AutoArea({ label, value, onSave, rows = 4, hint, hideLabel, plac
       {hint && <span className="dt-hint">{hint}</span>}
       <textarea id={id} className="input dt-area" rows={rows} value={v} placeholder={placeholder} onChange={(e) => setV(e.target.value)}
         onBlur={flush}
+        onFocus={onSelectText ? (e) => onSelectText(e.currentTarget.value) : undefined}
         onSelect={onSelectText ? (e) => onSelectText(e.currentTarget.value.slice(e.currentTarget.selectionStart, e.currentTarget.selectionEnd) || e.currentTarget.value) : undefined}
       />
     </label>

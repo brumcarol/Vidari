@@ -1,4 +1,4 @@
-import type { ComponentType } from 'react'
+import { createElement, lazy, Suspense, type ComponentType } from 'react'
 import { AgendaHoje, AtrasadasHoje, MarcosMeta, MetaDestaque, MetasPorPilar, Proximos7, SemanaColunas, SemanaHabitos } from './dia'
 import { CasaPorComodo, SemanaCasa } from './casa'
 import { ContinuarAssistindo, FraseSua, LendoAgora, MeuAnoAssistir, MeuAnoLeitura, MiniEstante, ParaEscrever, QueroVer, SagasAndamento } from './leitura'
@@ -6,7 +6,6 @@ import { DiscoMomento, MinhasPlaylists, MusicasFavoritas, SonsAgora, TocandoAgor
 import { FotosFiz, LugaresAmei, LugaresIr, MeusHobbies, ProximaCoisa, ProximoPasseio, QueroComecar, SortearPasseio, TempoMes } from './lugares'
 import { ContasPagar, GastosCategoria, RegistrarRapido, ReservaInvestimentos, SaldoMes } from './financas'
 import { FragmentosPassando } from './poemas'
-import { ComoEstouAgora, ContinuarJornada, MomentoParaVoce } from './diario'
 import { CoresGeneros, DesejoDestaque, GeneroDestaque, InspPorPilar, MeusGeneros, ParaVerGenero, PastasFavoritas, PastasNovas, Pesquisando, ProximosDesejos, TodasPastas, TotalPorArea } from './colecoes'
 
 /**
@@ -22,6 +21,15 @@ export interface ExtraDef {
   size: [number, number]
   component: ComponentType
 }
+
+/** Blocos do Diário: o código (e as perguntas) só baixa quando o bloco aparece na página inicial. */
+const lazyBlock = (name: 'MomentoParaVoce' | 'ContinuarJornada' | 'ComoEstouAgora'): ComponentType => {
+  const C = lazy(() => import('./diario').then((m) => ({ default: m[name] })))
+  return () => createElement(Suspense, { fallback: null }, createElement(C))
+}
+const MomentoParaVoce = lazyBlock('MomentoParaVoce')
+const ContinuarJornada = lazyBlock('ContinuarJornada')
+const ComoEstouAgora = lazyBlock('ComoEstouAgora')
 
 const x = (id: string, of: string, label: string, component: ComponentType, size: [number, number] = [1, 2]): ExtraDef => ({ id: `x:${id}`, of, label, component, size })
 

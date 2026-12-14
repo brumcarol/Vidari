@@ -5569,3 +5569,5 @@ del.pm-diff-line::before { content: '− '; } ins.pm-diff-line::before { content
 .xb-quote { font-family: 'EB Garamond Variable', 'EB Garamond', Georgia, serif; font-size: 1.15rem; line-height: 1.4; }
 .xb-emos { display: flex; flex-wrap: wrap; gap: .3rem; }
 .xb-emos .dt-chip { min-height: 1.7rem; padding: 0 .6rem; font-size: .76rem; }
+.dt-step .dt-label { font-family: 'EB Garamond Variable', 'EB Garamond', Georgia, serif; font-size: 1.22rem; font-weight: 500; line-height: 1.4; }
+.dt-grid2 > [role='group'] { grid-column: 1 / -1; }

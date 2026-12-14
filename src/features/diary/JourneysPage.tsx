@@ -4,9 +4,8 @@ import { Check, ChevronLeft, Sparkles } from 'lucide-react'
 import { journeyByKey } from './content/journeys'
 import { allProgress, answeredCount, chapterHref, doneChapters, progressOf, roundsOf, useDiaryData, useJourneyActions, whenShort, type JourneyProgress, type JourneyStatus } from './data'
 import { DiaryLoading, DiaryPage, ProgressBar, StatusPill } from './ui'
+import type { JourneysSearch } from './search'
 
-export type JourneysSearch = { j?: string }
-export const validateJourneysSearch = (s: Record<string, unknown>): JourneysSearch => (typeof s.j === 'string' && journeyByKey(s.j) ? { j: s.j } : {})
 
 /** Diário › Jornadas: as 20 jornadas e, com ?j=, a página de uma jornada com os capítulos. */
 export function JourneysPage() {
