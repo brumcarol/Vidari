@@ -17,7 +17,7 @@ test('todas as páginas novas têm o botão Visualizações, com as próprias pr
   const expected: [string, string[]][] = [
     ['/casa', ['Resumo', 'Por cômodo', 'Por frequência', 'Lista']],
     ['/casa/catalogo', ['Por cômodo', 'Por frequência', 'Tabela', 'Cards']],
-    ['/casa/rotina', ['Diária', 'Semanal', 'Mensal', 'Corrente', 'Lista']],
+    ['/casa/rotina', ['Diária', 'Semanal', 'Mensal', 'Montar a rotina', 'Corrente', 'Lista']],
     ['/metas-e-projetos', ['Por pilar', 'Cards', 'Linha do tempo', 'Tabela']],
     ['/explorar', ['Cards', 'Tabela', 'Galeria', 'Moodboard', 'Lista']],
     ['/inspiracoes', ['Blocos', 'Lista', 'Tabela']],
