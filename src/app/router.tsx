@@ -154,6 +154,15 @@ const oldWishRoute = createRoute({
   },
 })
 
+/** A antiga “Mercado e cardápio” (15/12): virou Mercado, em Finanças; o cardápio saiu. */
+const oldMarketRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/mercado-e-cardapio',
+  beforeLoad: () => {
+    throw redirect({ to: '/pilares/financas/mercado', replace: true } as never)
+  },
+})
+
 /** A antiga página Privacidade do Diário (15/12): exportar e apagar foram para o Arquivo pessoal; o texto, para o Guia. */
 const oldDiaryPrivacyRoute = createRoute({
   getParentRoute: () => rootRoute,
@@ -175,6 +184,6 @@ const poemRoute = createRoute({ getParentRoute: () => rootRoute, path: '/palavra
 /** Diário terapêutico: cada capítulo de uma jornada (número) ou a Integração dela (/integracao). */
 const diarySessionRoute = createRoute({ getParentRoute: () => rootRoute, path: '/palavras/diario/jornadas/$jornada/$capitulo', component: SessionPage, validateSearch: validateSessionSearch, staticData: { pageKey: 'diario-jornadas' } })
 
-const routeTree = rootRoute.addChildren([dashboardRoute, settingsRoute, oldMusicRoute, oldWishRoute, oldDiaryPrivacyRoute, itemRoute, minisRoute, poemRoute, diarySessionRoute, ...pageRoutes])
+const routeTree = rootRoute.addChildren([dashboardRoute, settingsRoute, oldMusicRoute, oldWishRoute, oldDiaryPrivacyRoute, oldMarketRoute, itemRoute, minisRoute, poemRoute, diarySessionRoute, ...pageRoutes])
 
 export const router = createRouter({ routeTree, defaultPreload: 'intent', scrollRestoration: true })

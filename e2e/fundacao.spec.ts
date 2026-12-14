@@ -11,7 +11,7 @@ test('abre o Dashboard sem erros e sem rolagem lateral', async ({ page }) => {
 })
 
 test('todas as páginas do menu têm rota', async ({ page }) => {
-  for (const path of ['/caixa-de-entrada', '/calendario', '/habitos', '/pendencias', '/casa', '/metas-e-projetos', '/mercado-e-cardapio', '/wishlist', '/explorar', '/inspiracoes', '/assistir', '/hobbies', '/biblioteca', '/generos', '/pilares/financas', '/pilares/saude', '/pilares/estudos', '/pilares/espiritualidade', '/pilares/beleza', '/cofre', '/configuracoes', '/guia', '/ajuda']) {
+  for (const path of ['/caixa-de-entrada', '/calendario', '/habitos', '/pendencias', '/casa', '/metas-e-projetos', '/pilares/financas/mercado', '/pilares/saude/alimentacao', '/wishlist', '/explorar', '/inspiracoes', '/assistir', '/hobbies', '/biblioteca', '/generos', '/pilares/financas', '/pilares/saude', '/pilares/estudos', '/pilares/espiritualidade', '/pilares/beleza', '/cofre', '/configuracoes', '/guia', '/ajuda']) {
     await page.goto(path)
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
     await expect(page.getByText('Página não encontrada')).toHaveCount(0)

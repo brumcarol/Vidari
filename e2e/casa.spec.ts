@@ -37,7 +37,7 @@ test('Casa: cômodos, catálogo com o "quando", rotina da casa e Calendário', a
   await dialog.getByRole('button', { name: 'Pôr', exact: true }).click()
   await dialog.getByRole('button', { name: 'Criar tarefa' }).click()
   // o catálogo abre Por cômodo; Por frequência separa todo dia, toda semana e todo mês
-  await page.getByRole('tab', { name: 'Por frequência' }).click()
+  await page.getByRole('radio', { name: 'Por frequência' }).click()
   const semana = page.getByRole('region', { name: 'Toda semana' })
   await expect(semana.getByRole('button', { name: 'Limpar o fogão', exact: true })).toBeVisible()
   await expect(semana.getByRole('switch', { name: 'Na rotina: Limpar o fogão' })).toHaveAttribute('aria-checked', 'true')
@@ -205,7 +205,7 @@ test('Casa: tarefa de várias vezes no dia (lavar a louça 3 vezes) conta cada c
   await page.goto('/casa/catalogo')
   await page.getByRole('group', { name: 'Cômodos sugeridos' }).getByRole('button', { name: /Cozinha/ }).click()
   await page.getByRole('button', { name: 'Criar 1 cômodo' }).click()
-  await page.getByRole('tab', { name: 'Por frequência' }).click()
+  await page.getByRole('radio', { name: 'Por frequência' }).click()
   await page.getByRole('button', { name: 'Nova tarefa de todo dia' }).click()
   const dialog = page.getByRole('dialog')
   await dialog.getByLabel('Tarefa').fill('Louça (exemplo)')

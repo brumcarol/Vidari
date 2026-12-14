@@ -16,7 +16,7 @@ async function openView(page: Page, label: string) {
 test('todas as páginas novas têm o botão Visualizações, com as próprias primeiro e todas as do app', async ({ page }) => {
   const expected: [string, string[]][] = [
     ['/casa', ['Resumo', 'Por cômodo', 'Por frequência', 'Lista']],
-    ['/casa/catalogo', ['Por cômodo', 'Abas', 'Seções', 'Por frequência', 'Tabela', 'Cards']],
+    ['/casa/catalogo', ['Blocos', 'Abas', 'Seções', 'Tabela', 'Cards']],
     ['/casa/rotina', ['Diária', 'Semanal', 'Mensal', 'Montar a rotina', 'Corrente', 'Lista']],
     ['/metas-e-projetos', ['Por pilar', 'Cards', 'Linha do tempo', 'Tabela']],
     ['/explorar', ['Cards', 'Tabela', 'Galeria', 'Moodboard', 'Lista']],
@@ -56,7 +56,7 @@ test('Casa, Catálogo e Rotina da casa: visualizações novas e as do app', asyn
   await expect(table.getByRole('button', { name: 'Lavar a louça (exemplo)', exact: true })).toBeVisible()
   await openView(page, 'Cards')
   await expect(page.locator('.bcard-grid').getByRole('button', { name: 'Abrir Limpar o fogão (exemplo)', exact: true })).toBeVisible()
-  await page.getByRole('tab', { name: 'Por cômodo' }).click()
+  await page.getByRole('tab', { name: 'Blocos' }).click()
   await expect(page.getByRole('region', { name: /Banheiro \(exemplo\)/ })).toBeVisible()
 
   await page.goto('/casa/rotina')

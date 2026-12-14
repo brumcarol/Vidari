@@ -700,3 +700,9 @@ Pedido dela. “Exportar tudo” e “Apagar tudo” foram para o Arquivo pessoa
 
 ## D167 — Tentativas do Laboratório (15/12)
 Preferência `poemas-laboratorio` guarda, por tema, os ids do que foi salvo dali (fragmento ou poema). O ✓ conta essas tentativas; itens excluídos somem da lista sozinhos. Sem coluna nova no banco.
+
+## D168 — Agrupar × visualização no Catálogo (15/12)
+Pedido dela: “Por frequência” ao lado de “Por área”, com as mesmas 3 visualizações. O agrupamento (`by`: área ou frequência) é um botão à parte (Segmented “Agrupar o catálogo”); as abas são só o jeito de mostrar (Blocos/Abas/Seções). A antiga visualização `frequency` saiu dos IDs (registros salvos com ela são ignorados pelo `usePageViews`).
+
+## D169 — Mercado em Finanças, Alimentação em Saúde (15/12)
+A página “Mercado e cardápio” (`/mercado-e-cardapio`, planejada) virou **Mercado** em `/pilares/financas/mercado` (com redirecionamento do link antigo); o cardápio saiu. **Alimentação** entrou em `/pilares/saude/alimentacao`. As duas são páginas em construção até ela especificar.

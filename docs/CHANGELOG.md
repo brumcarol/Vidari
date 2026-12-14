@@ -819,3 +819,7 @@ Prévia aprovada: “Prévia: Sagas e Ouvir” (8 telas). Mudança no banco (mig
 - **Privacidade do Diário removida** (o link antigo leva ao Arquivo pessoal; o texto foi para o Guia).
 - **Poemas**: Biblioteca com Capas, Lista, Tabela, Kanban (rascunho/pronto), Linha do tempo e Por etiqueta; Fragmentos em Mural de post-its, Lista, Kanban e Por etiqueta, com ✎ ☆ × em ícones; Coleções com Estante (livros em pé), Cartões, Lista e Tabela; Laboratório com temas na lateral (✓ por tentativa), exemplo ao lado de Repare/Dica e “Minhas tentativas deste tema”; Oficina com 4 números, marcas Repetições/Sílabas/**Rimas no fim do verso**, “Abrir rascunho ao lado” e **Salvar como versão**; Mapa da escrita com os 5 números ocupando a linha toda.
 - Sem mudança no banco.
+
+## Catálogo por frequência com 3 visualizações; Mercado e Alimentação (15/12)
+- Catálogo de cômodos e de áreas: “Por cômodo/área” e “Por frequência” viraram botões de agrupar, lado a lado; os dois usam as 3 visualizações (Blocos, Abas, Seções). Tabela e Cards continuam no olho.
+- Finanças ganhou a subpágina **Mercado** (em construção); Saúde ganhou **Alimentação** (em construção). “Mercado e cardápio” saiu (o link antigo abre o Mercado).

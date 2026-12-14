@@ -4,7 +4,7 @@ import { useState, type ReactNode } from 'react'
 import { ChevronDown, Pencil, Plus, ShoppingBag } from 'lucide-react'
 import { pageByKey } from '@/config/navigation'
 import { useInsert } from '@/data/hooks'
-import { Button, EmptyState, PillGroup } from '@/design-system/components'
+import { Button, EmptyState, PillGroup, Segmented } from '@/design-system/components'
 import type { HouseRoom, HouseTask, RoutineFrequency, WishlistItem } from '@/domain/entities'
 import { describeWhen, houseItemsOn, houseTaskStatus, roomLabel, weekRange, type HouseTaskStatus } from '@/domain/house'
 import { priceLabel, WishDialog } from './WishDialog'
@@ -32,13 +32,17 @@ const COLUMNS: { freq: RoutineFrequency; label: string }[] = [
   { freq: 'semanal', label: 'Toda semana' },
   { freq: 'mensal', label: 'Todo mês' },
 ]
-const IDS = ['rooms', 'areatabs', 'sections', 'frequency', 'table', 'cards'] as const
+/**
+ * As 3 visualizações (Blocos, Abas e Seções) valem para os dois jeitos de agrupar, escolhidos no botão ao lado:
+ * por cômodo/área ou por frequência (15/12). Tabela e Cards ela liga em “Visualizações” se quiser.
+ */
+const IDS = ['rooms', 'areatabs', 'sections', 'table', 'cards'] as const
 type CView = (typeof IDS)[number] | AnyView
-const OPTIONS = allViewOptions(IDS, { areatabs: 'um cômodo de cada vez', sections: 'cada cômodo abre e fecha' }, { areatabs: 'Abas', sections: 'Seções' })
+type By = 'area' | 'freq'
+const OPTIONS = allViewOptions(IDS, { rooms: 'cada grupo num bloco', areatabs: 'um de cada vez', sections: 'cada um abre e fecha' }, { rooms: 'Blocos', areatabs: 'Abas', sections: 'Seções' })
 const isOwn = (v: CView) => (IDS as readonly string[]).includes(v)
-/** Abrem Por cômodo (o principal), Abas, Seções e Por frequência; as outras ela liga em “Visualizações” se quiser. */
-const DEFAULTS: CView[] = ['rooms', 'areatabs', 'sections', 'frequency']
-const OPTIONS_AREA = allViewOptions(IDS, { areatabs: 'uma área de cada vez', sections: 'cada área abre e fecha' }, { rooms: 'Por área', areatabs: 'Abas', sections: 'Seções' })
+const DEFAULTS: CView[] = ['rooms', 'areatabs', 'sections']
+const FREQ_ICON: Record<RoutineFrequency, string> = { diario: '☀', semanal: '◔', mensal: '◉' }
 const FREQ_COLOR: Record<RoutineFrequency, string> = { diario: 'var(--v-brand)', semanal: 'var(--v-strong)', mensal: 'var(--v-muted)' }
 const ALL = '__todos'
 type Situation = 'todas' | 'fazer' | 'feitas'
@@ -70,8 +74,10 @@ export function SpaceCatalog({ space: house, renderDialog, withWishes, roomExtra
   const openItem = useOpenItem()
   const openTask = (t: SpaceTask) => openItem(house.itemKind, t.id)
   const [draft, setDraft] = useState<HouseTaskDraft | null>(null)
-  const views = usePageViews(house.pages.catalog, house.viewsArea, house.key === 'casa' ? OPTIONS : OPTIONS_AREA, DEFAULTS)
+  const views = usePageViews(house.pages.catalog, house.viewsArea, OPTIONS, DEFAULTS)
   const [picked, setPicked] = useState<CView | null>(null)
+  const [by, setBy] = useState<By>('area')
+  const [freqPick, setFreqPick] = useState<RoutineFrequency>('diario')
   const view: CView = picked && views.enabled.includes(picked) ? picked : (views.enabled[0] ?? 'rooms')
   const viewData = useSpaceViewData(house.key)
   const today = todayISO()
@@ -81,7 +87,7 @@ export function SpaceCatalog({ space: house, renderDialog, withWishes, roomExtra
   // o cômodo escolhido pode ter sido excluído
   const picked0 = roomPick === ALL || roomPick === NONE || roomExists(roomPick) ? roomPick : ALL
   // na visão Abas aparece um cômodo de cada vez: sem escolha, o primeiro
-  const pick = view === 'areatabs' && picked0 === ALL ? (house.rooms[0]?.id ?? (orphans.length ? NONE : ALL)) : picked0
+  const pick = view === 'areatabs' && by === 'area' && picked0 === ALL ? (house.rooms[0]?.id ?? (orphans.length ? NONE : ALL)) : picked0
   // a situação de cada tarefa agora (pelos checks da rotina): feita, para hoje, atrasada, faltando ou em dia
   const status = new Map<string, HouseTaskStatus>(
     house.tasks.map((t) => {
@@ -106,9 +112,22 @@ export function SpaceCatalog({ space: house, renderDialog, withWishes, roomExtra
     ...house.rooms.map((r) => ({ id: r.id as string | null, label: roomLabel(r), name: r.name, icon: r.icon ?? null, color: r.color ?? null, all: house.tasks.filter((t) => t.roomId === r.id), items: house.tasks.filter((t) => t.roomId === r.id && matchesItem(t, find) && fits(t)), wishes: wishes.filter((w) => w.roomId === r.id) })),
     ...(orphans.length ? [{ id: null, label: W.noRoom, name: W.noRoom, icon: null, color: null, all: orphans, items: orphans.filter((t) => matchesItem(t, find) && fits(t)), wishes: [] as WishlistItem[] }] : []),
   ]
-  const groups = allGroups.filter((g) => pick === ALL || (pick === NONE ? g.id === null : g.id === pick))
-  const tabbed = view === 'areatabs'
-  const tabGroup = allGroups.find((g) => (g.id ?? NONE) === pick) ?? allGroups[0] ?? null
+  const freqGroups: RoomGroup[] = COLUMNS.map((c) => ({ id: c.freq, freq: c.freq, label: c.label, name: c.label, icon: FREQ_ICON[c.freq], color: FREQ_COLOR[c.freq], all: inPick.filter((t) => t.frequency === c.freq), items: shown.filter((t) => t.frequency === c.freq), wishes: [] }))
+  const byFreq = by === 'freq'
+  const groups = byFreq ? freqGroups : allGroups.filter((g) => pick === ALL || (pick === NONE ? g.id === null : g.id === pick))
+  const tabbed = view === 'areatabs' && !byFreq
+  const tabGroup = byFreq ? (freqGroups.find((g) => g.freq === freqPick) ?? null) : (allGroups.find((g) => (g.id ?? NONE) === pick) ?? allGroups[0] ?? null)
+  const newIn = (g: RoomGroup) => (g.freq ? setDraft({ roomId: draftRoom, frequency: g.freq }) : setDraft({ roomId: g.id }))
+  const freqTabs = (
+    <div className="area-tabs" role="tablist" aria-label="Frequências">
+      {freqGroups.map((g) => (
+        <button key={g.id} type="button" role="tab" aria-selected={g.freq === freqPick} className="area-tab" style={{ '--c': g.color ?? 'var(--v-muted)' } as React.CSSProperties} onClick={() => setFreqPick(g.freq!)}>
+          <span aria-hidden>{g.icon}</span>
+          {g.name} · {g.all.length}
+        </button>
+      ))}
+    </div>
+  )
   const emptyText = (g: RoomGroup) => (g.all.length === 0 ? `${house.g('Nenhuma', 'Nenhum')} ${W.task} ainda.` : situation === 'fazer' ? 'Nada para fazer agora.' : situation === 'feitas' ? `${house.g('Nenhuma feita', 'Nenhum feito')} ainda.` : 'Nada encontrado.')
   const body = (g: RoomGroup) =>
     g.items.length === 0 ? (
@@ -117,7 +136,7 @@ export function SpaceCatalog({ space: house, renderDialog, withWishes, roomExtra
       </div>
     ) : (
       <TaskList space={house} tasks={g.items} className="room-block-body" label={`${W.Task}s: ${g.label}`}>
-        {(t, handle) => <TaskCard task={t} house={house} status={statusOf(t)} showRoom={false} handle={handle} onOpen={() => openTask(t)} onEdit={() => setEditing(t)} />}
+        {(t, handle) => <TaskCard task={t} house={house} status={statusOf(t)} showRoom={!!g.freq && pick === ALL} handle={handle} onOpen={() => openTask(t)} onEdit={() => setEditing(t)} />}
       </TaskList>
     )
   const areaTabs = (
@@ -135,8 +154,8 @@ export function SpaceCatalog({ space: house, renderDialog, withWishes, roomExtra
   )
   const extras = (g: RoomGroup) => (
     <>
-      {g.id && roomExtra?.(g.id, g.label)}
-      {g.id && withWishes && <RoomWishes label={g.label} wishes={g.wishes} onOpen={(w) => openItem('desejo', w.id)} onNew={() => setWishRoom(g.id)} />}
+      {g.id && !g.freq && roomExtra?.(g.id, g.label)}
+      {g.id && !g.freq && withWishes && <RoomWishes label={g.label} wishes={g.wishes} onOpen={(w) => openItem('desejo', w.id)} onNew={() => setWishRoom(g.id)} />}
     </>
   )
 
@@ -151,9 +170,18 @@ export function SpaceCatalog({ space: house, renderDialog, withWishes, roomExtra
         ) : (
           <>
             <div className="page-toolbar">
-              <ViewTabs label="Visualização do catálogo" options={house.key === 'casa' ? OPTIONS : OPTIONS_AREA} enabled={views.enabled} value={view} onChange={setPicked} />
+              <Segmented
+                label="Agrupar o catálogo"
+                value={by}
+                onChange={setBy}
+                options={[
+                  { value: 'area', label: `Por ${W.room}` },
+                  { value: 'freq', label: 'Por frequência' },
+                ]}
+              />
+              <ViewTabs label="Visualização do catálogo" options={OPTIONS} enabled={views.enabled} value={view} onChange={setPicked} />
               <div className="ml-auto flex flex-wrap items-center gap-2">
-                <ViewsMenu pageLabel={W.catalog} options={house.key === 'casa' ? OPTIONS : OPTIONS_AREA} enabled={views.enabled} onToggle={views.toggle} onMove={views.move} />
+                <ViewsMenu pageLabel={W.catalog} options={OPTIONS} enabled={views.enabled} onToggle={views.toggle} onMove={views.move} />
                 {selectedRoom && (
                   <Button variant="secondary" size="sm" onClick={() => setEditingRoom(selectedRoom)}>
                     <Pencil /> Editar {selectedRoom.name}
@@ -197,41 +225,18 @@ export function SpaceCatalog({ space: house, renderDialog, withWishes, roomExtra
               ]}
             />
 
-            {view === 'frequency' && (
-            <div className="house-cols">
-              {COLUMNS.map((c) => {
-                const items = shown.filter((t) => t.frequency === c.freq)
-                return (
-                  <section key={c.freq} className="card room-block" aria-label={c.label} style={{ '--c': FREQ_COLOR[c.freq] } as React.CSSProperties}>
-                    <div className="room-block-head">
-                      <span className="room-ico" aria-hidden>
-                        {c.freq === 'diario' ? '☀' : c.freq === 'semanal' ? '◔' : '◉'}
-                      </span>
-                      <span className="room-block-title">
-                        <h2 className="m-0">{c.label}</h2>
-                        <small>
-                          {items.length} {items.length === 1 ? W.task : W.tasks}
-                        </small>
-                      </span>
-                      <button type="button" className="room-add ml-auto" aria-label={`${W.newTask} de ${c.label.toLowerCase()}`} onClick={() => setDraft({ roomId: draftRoom, frequency: c.freq })}>
-                        <Plus className="h-3.5 w-3.5" aria-hidden /> {W.task}
-                      </button>
-                    </div>
-                    {items.length === 0 ? (
-                      <div className="room-block-body">
-                        <p className="m-0 text-sm text-muted">Nada aqui ainda.</p>
-                      </div>
-                    ) : (
-                      <TaskList space={house} tasks={items} className="room-block-body" label={`${W.Task}s: ${c.label}`}>
-                        {(t, handle) => <TaskCard task={t} house={house} status={statusOf(t)} showRoom={pick === ALL} handle={handle} onOpen={() => openTask(t)} onEdit={() => setEditing(t)} />}
-                      </TaskList>
-                    )}
+            {view === 'rooms' && byFreq && (
+              <div className="house-cols">
+                {freqGroups.map((g) => (
+                  <section key={g.id} className="card room-block" aria-label={g.label} style={{ '--c': g.color ?? 'var(--v-muted)' } as React.CSSProperties}>
+                    <RoomHead space={house} g={g} statusOf={statusOf} onNew={() => newIn(g)} />
+                    <RoomSummary space={house} tasks={g.all} statusOf={statusOf} wishes={0} />
+                    {body(g)}
                   </section>
-                )
-              })}
-            </div>
+                ))}
+              </div>
             )}
-            {view === 'rooms' && (
+            {view === 'rooms' && !byFreq && (
               <div className="house-cols" {...(roomsMove ? roomDrag.gridProps : {})}>
                 {groups.map((g) => (
                   <section key={g.id ?? NONE} {...(roomsMove && g.id ? roomDrag.rowProps(g.id) : {})} className={cn('card room-block', roomsMove && g.id && roomDrag.rowProps(g.id).className)} aria-label={g.label} style={{ '--c': g.color ?? 'var(--v-muted)' } as React.CSSProperties}>
@@ -245,9 +250,10 @@ export function SpaceCatalog({ space: house, renderDialog, withWishes, roomExtra
             )}
             {view === 'areatabs' && (
               <>
+                {byFreq && freqTabs}
                 {tabGroup && (
                   <section className="card room-block is-wide" aria-label={tabGroup.label} style={{ '--c': tabGroup.color ?? 'var(--v-muted)' } as React.CSSProperties}>
-                    <RoomHead space={house} g={tabGroup} statusOf={statusOf} onNew={() => setDraft({ roomId: tabGroup.id })} />
+                    <RoomHead space={house} g={tabGroup} statusOf={statusOf} onNew={() => newIn(tabGroup)} />
                     <RoomSummary space={house} tasks={tabGroup.all} statusOf={statusOf} wishes={tabGroup.wishes.length} />
                     {body(tabGroup)}
                     {extras(tabGroup)}
@@ -258,7 +264,7 @@ export function SpaceCatalog({ space: house, renderDialog, withWishes, roomExtra
             {view === 'sections' && (
               <div className="room-sections">
                 {groups.map((g, i) => (
-                  <RoomSection key={g.id ?? NONE} space={house} g={g} statusOf={statusOf} startOpen={i === 0 || pick !== ALL} onNew={() => setDraft({ roomId: g.id })}>
+                  <RoomSection key={g.id ?? NONE} space={house} g={g} statusOf={statusOf} startOpen={i === 0 || (!byFreq && pick !== ALL)} onNew={() => newIn(g)}>
                     {body(g)}
                     {extras(g)}
                   </RoomSection>
@@ -307,7 +313,7 @@ export function SpaceCatalog({ space: house, renderDialog, withWishes, roomExtra
   )
 }
 
-type RoomGroup = { id: string | null; label: string; name: string; icon: string | null; color: string | null; all: SpaceTask[]; items: SpaceTask[]; wishes: WishlistItem[] }
+type RoomGroup = { freq?: RoutineFrequency; id: string | null; label: string; name: string; icon: string | null; color: string | null; all: SpaceTask[]; items: SpaceTask[]; wishes: WishlistItem[] }
 
 /** Feitas e pedidas nesta semana (pelos checks da rotina), para a barrinha do bloco. */
 function weekProgress(space: Space, tasks: SpaceTask[]) {
@@ -342,7 +348,7 @@ function RoomHead({ space, g, statusOf, handle, onNew }: { space: Space; g: Room
             {today > 0 ? ` · ${today} para hoje` : ''}
           </small>
         </span>
-        <button type="button" className="room-add ml-auto" aria-label={`${W.newTask} em ${g.label}`} onClick={onNew}>
+        <button type="button" className="room-add ml-auto" aria-label={g.freq ? `${W.newTask} de ${g.label.toLowerCase()}` : `${W.newTask} em ${g.label}`} onClick={onNew}>
           <Plus className="h-3.5 w-3.5" aria-hidden /> {W.task}
         </button>
       </div>
@@ -372,7 +378,7 @@ function RoomSection({ space, g, statusOf, startOpen, onNew, children }: { space
           </small>
           <ChevronDown className="room-section-chev ml-auto h-4 w-4" aria-hidden />
         </button>
-        <button type="button" className="icon-btn icon-btn-sm" aria-label={`${W.newTask} em ${g.label}`} onClick={onNew}>
+        <button type="button" className="icon-btn icon-btn-sm" aria-label={g.freq ? `${W.newTask} de ${g.label.toLowerCase()}` : `${W.newTask} em ${g.label}`} onClick={onNew}>
           <Plus className="h-4 w-4" />
         </button>
       </div>
