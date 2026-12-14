@@ -610,3 +610,9 @@ Tudo calculado em `domain/finance.ts` (testado), nunca guardado: saldo disponív
 
 ## D138 — Séries com vencimentos independentes (14/12)
 Cada vencimento é uma linha própria, criada por `useFinSync` até o fim do mês que vem, com id determinístico (`occurrenceId(série, data)`): dois aparelhos criam o mesmo registro, sem duplicar. `generatedUntil` guarda até onde já criou, então um vencimento excluído não volta. Editar “este e os próximos”: mesma regra → `applyFrom` muda a série e só os vencimentos em aberto a partir da data; regra diferente → `reschedule` termina a série antiga na véspera, remove os em aberto dela daí em diante e cria uma nova. Pagos e recebidos nunca mudam. Gráficos em SVG próprio (`finance/charts.tsx`): um eixo, cores `--fin-s1..s3` validadas para daltonismo (claro e escuro), legenda com 2+ séries, dica ao passar e “Ver em tabela”. `parseMoney` lê “6.000” como seis mil (grupos de 3 depois do ponto, sem vírgula).
+
+## D139 — Fechamentos em cartões (14/12)
+Fechamentos e Históricos de Finanças trocaram a tabela larga por cartões: o ano em resumo, o mês mais recente aberto e os outros em linhas que abrem. Nada novo é guardado; tudo vem de `monthSummary`. A tabela completa fica em “Ver em tabela” (acessível e para conferir). Componentes: `Closings.tsx` (History, MonthOpen, ClosingTable, YearCompare) e, em `shared.tsx`, `FinTile`, `YearNav`, `TableToggle` e `MonthlyHistory`.
+
+## D140 — Menu com ícones nos pilares e Avaliações do Explorar sem abas (14/12)
+O pilar no menu usa o mesmo ícone duotone das páginas (cor do pilar em `--pillar-c`) e a lista das subpáginas tem a borda na cor do pilar. Grupo com uma página só (Sistema) não mostra cabeçalho. Em Explorar › Avaliações, lugares e itens ficam na mesma página (pedido dela); links antigos com `?cat=itens` continuam abrindo a página.

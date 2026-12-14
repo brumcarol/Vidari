@@ -35,9 +35,19 @@ export function Sidebar({ collapsed, onNavigate, className }: { collapsed: boole
       {NAV_GROUPS.map((g) => {
         const main = g.page ? pageByKey(g.page) : undefined
         // pilar: o nome abre a página do pilar e a setinha (separada) abre as páginas de dentro; a ordem delas é a do pilar
-        if (main) return <PillarGroup key={g.key} group={g} page={main} collapsed={collapsed} arranging={arranging} onNavigate={onNavigate} />
-        const open = collapsed || arranging || !closedGroups.includes(g.key)
+        if (main) return <PillarGroup key={g.key} group={g} page={main} first={NAV_GROUPS.find((x) => x.page)?.key === g.key} collapsed={collapsed} arranging={arranging} onNavigate={onNavigate} />
         const pages = order.sorted(g.key, pagesInGroup(g.key))
+        // um grupo de uma página só (o Sistema) não ganha título: vira a última linha do menu, depois de um traço (14/12)
+        if (pages.length === 1 && !collapsed)
+          return (
+            <div key={g.key} className={cn('w-full', g.key === 'sistema' && 'mt-auto')}>
+              <div className="nav-sep" aria-hidden="true" />
+              <ul className="m-0 flex list-none flex-col gap-0.5 p-0">
+                <NavItem page={pages[0]!} collapsed={false} onNavigate={onNavigate} />
+              </ul>
+            </div>
+          )
+        const open = collapsed || arranging || !closedGroups.includes(g.key)
         const listId = `menu-grupo-${g.key}`
         return (
           <div key={g.key} className={cn('w-full', g.key === 'sistema' && 'mt-auto', collapsed && 'mt-2 border-t border-line pt-2 first-of-type:mt-0')}>
@@ -84,7 +94,7 @@ export function Sidebar({ collapsed, onNavigate, className }: { collapsed: boole
  * Um pilar no menu (14/12): o nome é um link para a página principal do pilar (o painel dele) e a setinha ao lado,
  * independente, recolhe ou mostra as páginas de dentro. Recolhido (só ícones), vira o ícone do pilar com as páginas ao lado.
  */
-function PillarGroup({ group, page, collapsed, arranging, onNavigate }: { group: NavGroup; page: PageDef; collapsed: boolean; arranging: boolean; onNavigate?: () => void }) {
+function PillarGroup({ group, page, first, collapsed, arranging, onNavigate }: { group: NavGroup; page: PageDef; first: boolean; collapsed: boolean; arranging: boolean; onNavigate?: () => void }) {
   const { closedGroups, toggleGroup } = useUI()
   const order = usePageOrder()
   const iconOf = usePageIcon()
@@ -102,10 +112,11 @@ function PillarGroup({ group, page, collapsed, arranging, onNavigate }: { group:
   const listId = `menu-grupo-${group.key}`
   const accent = chosenPageColor(page, tokens)
   return (
-    <div className="w-full">
+    <div className="w-full" style={{ '--pillar-c': pageIconColor(page, tokens) } as React.CSSProperties}>
+      {first && <div className="nav-sep" aria-hidden="true" />}
       <div className="nav-pillar">
         <Link to={page.path} onClick={onNavigate} className="nav-pillar-link" activeOptions={{ exact: true, includeSearch: false }} style={accent ? ({ '--nav-c': accent } as React.CSSProperties) : undefined}>
-          <DuoIcon name={iconOf(page)} color={pageIconColor(page, tokens)} size="sm" />
+          <DuoIcon name={iconOf(page)} color={pageIconColor(page, tokens)} />
           <span className="truncate">{group.label}</span>
         </Link>
         {pages.length > 0 && (
@@ -115,7 +126,7 @@ function PillarGroup({ group, page, collapsed, arranging, onNavigate }: { group:
         )}
       </div>
       {open && pages.length > 0 && (
-        <ul id={listId} className="m-0 flex list-none flex-col gap-0.5 p-0">
+        <ul id={listId} className="nav-pillar-pages">
           {pages.map((p, i) => (
             <NavItem key={p.key} page={p} collapsed={false} onNavigate={onNavigate} arrange={arranging ? { first: i === 0, last: i === pages.length - 1, move: (d) => order.move(page.key, pages, p.key, d) } : undefined} />
           ))}

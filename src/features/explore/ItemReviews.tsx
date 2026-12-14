@@ -43,6 +43,7 @@ export function ItemReviews() {
 
   return (
     <section className="flex flex-col gap-3" aria-label="Itens e produtos">
+      <h2 className="m-0 font-display text-xl font-semibold">Itens e produtos</h2>
       <div className="flex flex-wrap items-center gap-2">
         <FavFilter on={onlyFav} onChange={setOnlyFav} label="Só os itens favoritos" />
         <SearchBox value={q} onChange={setQ} label="Buscar nos itens" />

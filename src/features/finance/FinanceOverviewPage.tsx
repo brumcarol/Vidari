@@ -19,7 +19,6 @@ import {
   monthShort,
   monthSummary,
   monthlySeries,
-  monthsWithData,
   reservesTotalAt,
   spendByCategory,
   type MonthSummary,
@@ -38,7 +37,8 @@ import type { FinData, FinSettings } from '@/domain/finance'
 import { BarsChart, ChartBox, DonutList, Legend } from './charts'
 import { BillDialog, ExpenseDialog, IncomeDialog } from './dialogs'
 import { FinEmpty, FinSettingsDialog, MonthNav, catOf } from './ui'
-import { brDate, EvolutionChart, Fold, S1, S2, S3 } from './shared'
+import { brDate, EvolutionChart, S1, S2, S3 } from './shared'
+import { History } from './Closings'
 import { useFinData, useFinSettings, useFinSync } from './useFinance'
 
 const IDS = ['dashboard', 'history'] as const
@@ -293,114 +293,6 @@ function Charts({ ym }: { ym: YM }) {
           { key: 'i', label: 'Investimentos', color: S2, values: s12.map((x) => x.invest), dashed: true },
         ]}
       />
-    </div>
-  )
-}
-
-/** Fechamentos: cada ano, cada mês, com tudo o que entrou, saiu e foi guardado. */
-function History({ onPick }: { onPick: (ym: YM) => void }) {
-  const { data } = useFinData()
-  const { settings } = useFinSettings()
-  const today = todayISO()
-  const months = useMemo(() => monthsWithData(data, settings, today), [data, settings, today])
-  const flows = useMemo(() => availableFlows(data), [data])
-  const all = useMemo(() => months.map((x) => monthSummary(data, settings, x, today, flows)), [months, data, settings, today, flows])
-  if (!all.length)
-    return (
-      <FinEmpty title="Nenhum mês para fechar ainda">
-        Os fechamentos aparecem sozinhos, mês a mês, a partir do primeiro registro. Nada é estimado: quando falta informação, o mês avisa.
-      </FinEmpty>
-    )
-  const years = [...new Set(all.map((x) => x.ym.slice(0, 4)))].reverse()
-  const cols: { key: keyof MonthSummary; label: string }[] = [
-    { key: 'openingBalance', label: 'Saldo inicial' },
-    { key: 'received', label: 'Entradas' },
-    { key: 'fixedPaid', label: 'Fixas pagas' },
-    { key: 'variable', label: 'Variáveis' },
-    { key: 'consumption', label: 'Consumo' },
-    { key: 'toReserve', label: 'Para a reserva' },
-    { key: 'invested', label: 'Aportes' },
-    { key: 'fromReserve', label: 'Retiradas' },
-    { key: 'redeemed', label: 'Resgates' },
-    { key: 'saved', label: 'Guardado' },
-    { key: 'closingBalance', label: 'Saldo final' },
-    { key: 'netWorthEnd', label: 'Patrimônio' },
-  ]
-  const totalKeys = new Set(['received', 'fixedPaid', 'variable', 'consumption', 'toReserve', 'invested', 'fromReserve', 'redeemed', 'saved'])
-  return (
-    <div className="flex flex-col gap-4">
-      {years.map((y, i) => {
-        const list = all.filter((x) => x.ym.startsWith(y))
-        const first = list[0]!
-        const last = list[list.length - 1]!
-        return (
-          <Fold key={y} defaultOpen={i === 0} head={<span className="fin-fold-title">{y}</span>}>
-            <div className="fin-table-wrap">
-              <table className="fin-table fin-table-wide">
-                <thead>
-                  <tr>
-                    <th scope="col">Mês</th>
-                    {cols.map((c) => (
-                      <th key={c.key} scope="col">
-                        {c.label}
-                      </th>
-                    ))}
-                  </tr>
-                </thead>
-                <tbody>
-                  {[...list].reverse().map((x) => (
-                    <tr key={x.ym}>
-                      <th scope="row">
-                        <button type="button" className="fin-link" onClick={() => onPick(x.ym)}>
-                          {monthLabel(x.ym)}
-                        </button>
-                        {x.warnings.length > 0 && (
-                          <span className="fin-flag" title={x.warnings.join(' ')}>
-                            <AlertTriangle aria-hidden />
-                            <span className="sr-only">Informação incompleta: {x.warnings.join(' ')}</span>
-                          </span>
-                        )}
-                      </th>
-                      {cols.map((c) => (
-                        <td key={c.key}>{fmtBRL(x[c.key] as number)}</td>
-                      ))}
-                    </tr>
-                  ))}
-                  <tr className="is-total">
-                    <th scope="row">Ano de {y}</th>
-                    {cols.map((c) => (
-                      <td key={c.key}>{fmtBRL(totalKeys.has(c.key) ? list.reduce((s, x) => Math.round((s + (x[c.key] as number)) * 100) / 100, 0) : c.key === 'openingBalance' ? first.openingBalance : (last[c.key] as number))}</td>
-                    ))}
-                  </tr>
-                </tbody>
-              </table>
-            </div>
-            <YearCompare y={y} all={all} />
-          </Fold>
-        )
-      })}
-      <p className="m-0 text-xs text-muted">
-        <AlertTriangle aria-hidden className="inline size-3.5 align-[-2px]" /> marca os meses com informação incompleta (contas vencidas sem marcar, entradas atrasadas, saldo inicial que falta). Toque no mês para ver o resumo completo.
-      </p>
-    </div>
-  )
-}
-function YearCompare({ y, all }: { y: string; all: MonthSummary[] }) {
-  const prev = String(Number(y) - 1)
-  const a = all.filter((x) => x.ym.startsWith(y))
-  const b = all.filter((x) => x.ym.startsWith(prev))
-  if (!b.length) return null
-  const tot = (l: MonthSummary[], k: keyof MonthSummary) => l.reduce((s, x) => Math.round((s + (x[k] as number)) * 100) / 100, 0)
-  const series = [
-    { key: y, label: y, color: S1, values: [tot(a, 'received'), tot(a, 'consumption'), tot(a, 'saved')] },
-    { key: prev, label: prev, color: S2, values: [tot(b, 'received'), tot(b, 'consumption'), tot(b, 'saved')] },
-  ]
-  const labels = ['Entradas', 'Consumo', 'Guardado']
-  return (
-    <div className="mt-3">
-      <ChartBox title={`${y} × ${prev}`} sub={`Totais dos meses registrados (${a.length} e ${b.length})`} legend={<Legend series={series} />} table={{ head: ['', y, prev], rows: labels.map((l, i) => [l, fmtBRL(series[0]!.values[i]!), fmtBRL(series[1]!.values[i]!)]) }}>
-        <BarsChart labels={labels} series={series} />
-      </ChartBox>
     </div>
   )
 }

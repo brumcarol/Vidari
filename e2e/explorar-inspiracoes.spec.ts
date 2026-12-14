@@ -167,10 +167,9 @@ test('Explorar: cardápio, planejamento (orçamento × estimativa × gasto), vis
   await place.getByRole('tab', { name: 'Avaliação' }).click()
   await expect(place.getByText('média de 1 visita com nota')).toBeVisible()
 
-  // Avaliações do Explorar: Lugares e Itens e produtos (o mesmo item, sem duplicar)
+  // Avaliações do Explorar: Lugares e Itens e produtos juntos, sem filtro (o mesmo item, sem duplicar)
   await page.goto('/explorar/avaliacoes')
   await expect(page.getByRole('region', { name: 'Seus lugares' }).getByRole('button', { name: 'Avaliações de Cantina da praça' })).toContainText('gastei R$ 95')
-  await page.getByRole('tablist', { name: 'Categorias das Avaliações' }).getByRole('tab', { name: 'Itens e produtos' }).click()
   const itens = page.getByRole('list', { name: 'Itens avaliados' })
   await expect(itens.getByRole('listitem')).toHaveCount(2)
   await expect(itens.getByRole('listitem').filter({ hasText: 'Tiramisù' })).toContainText('Cantina da praça')

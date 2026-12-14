@@ -1,9 +1,9 @@
 import { useState, type ReactNode } from 'react'
-import { ChevronDown, Repeat } from 'lucide-react'
+import { ChevronDown, ChevronLeft, ChevronRight, Repeat } from 'lucide-react'
 import { cn } from '@/lib/cn'
 import { addDaysISO, todayISO } from '@/lib/format'
 import type { FinRecurrence } from '@/domain/entities'
-import { addMonthsYM, daysInMonth, describeFrequency, firstDay, fmtBRL, fmtShort, monthLabel, monthShort, sum, weekStartSunday, ymOf, type YM } from '@/domain/finance'
+import { addMonthsYM, daysInMonth, describeFrequency, firstDay, fmtBRL, fmtShort, monthLabel, monthName, monthShort, sum, weekStartSunday, ymOf, type YM } from '@/domain/finance'
 import { Money, MonthNav } from './ui'
 import { BarsChart, ChartBox, Legend, LinesChart, type Series } from './charts'
 
@@ -151,63 +151,144 @@ export function FinMonthGrid({ ym, onYm, entries, empty }: { ym: YM; onYm: (ym: 
   )
 }
 
-/** Histórico mês a mês de uma lista (entradas, contas, gastos): gráfico de barras e a tabela por ano. */
-export function MonthlyHistory({ title, rows, columns, color = S1 }: { title: string; rows: { ym: YM; values: number[] }[]; columns: string[]; color?: string }) {
-  const last = rows.slice(-12)
-  const series: Series[] = columns.slice(0, 3).map((c, i) => ({ key: c, label: c, color: [color, S2, S3][i]!, values: last.map((r) => r.values[i] ?? 0) }))
-  const years = [...new Set(rows.map((r) => r.ym.slice(0, 4)))].reverse()
-  if (!rows.length) return null
+/** Um número grande com o nome em cima (os quadrinhos do ano). */
+export function FinTile({ label, value, sub, tone }: { label: string; value: string; sub?: string; tone?: 'good' | 'bad' | 'accent' }) {
   return (
-    <div className="flex flex-col gap-4">
-      <ChartBox title={title} sub="Últimos 12 meses" legend={<Legend series={series} />} table={{ head: ['Mês', ...columns], rows: last.map((r) => [monthLabel(r.ym), ...r.values.map(fmtBRL)]) }}>
-        <BarsChart labels={last.map((r) => monthShort(r.ym, true))} series={series} />
-      </ChartBox>
-      {years.map((y, i) => {
-        const list = rows.filter((r) => r.ym.startsWith(y)).reverse()
-        return (
-          <Fold key={y} defaultOpen={i === 0} head={<span className="fin-fold-title">{y}</span>}>
-            <div className="fin-table-wrap">
-              <table className="fin-table">
-                <thead>
-                  <tr>
-                    <th scope="col">Mês</th>
-                    {columns.map((c) => (
-                      <th key={c} scope="col">
-                        {c}
-                      </th>
-                    ))}
-                    <th scope="col">vs. mês anterior</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {list.map((r) => {
-                    const prev = rows.find((x) => x.ym === addMonthsYM(r.ym, -1))
-                    const d = prev ? sum([r.values[0] ?? 0, -(prev.values[0] ?? 0)]) : null
-                    return (
-                      <tr key={r.ym}>
-                        <th scope="row">{monthLabel(r.ym)}</th>
-                        {r.values.map((v, j) => (
-                          <td key={j}>{fmtBRL(v)}</td>
-                        ))}
-                        <td className={cn(d != null && d !== 0 && (d > 0 ? 'is-up' : 'is-down'))}>{d == null ? '—' : `${d > 0 ? '+' : ''}${fmtBRL(d)}`}</td>
-                      </tr>
-                    )
-                  })}
-                  <tr className="is-total">
-                    <th scope="row">Total de {y}</th>
-                    {columns.map((c, j) => (
-                      <td key={c}>{fmtBRL(sum(list.map((r) => r.values[j] ?? 0)))}</td>
-                    ))}
-                    <td />
-                  </tr>
-                </tbody>
-              </table>
-            </div>
-          </Fold>
-        )
-      })}
+    <div className={cn('fin-tile', tone && `is-${tone}`)}>
+      <small>{label}</small>
+      <b>{value}</b>
+      {sub && <span>{sub}</span>}
     </div>
   )
+}
+/** ‹ ano › com os anos que têm registro. */
+export function YearNav({ years, value, onChange }: { years: string[]; value: string; onChange: (y: string) => void }) {
+  const i = years.indexOf(value)
+  return (
+    <div className="fin-month" role="group" aria-label="Ano">
+      <button type="button" className="fin-month-btn" aria-label="Ano anterior" disabled={i <= 0} onClick={() => onChange(years[i - 1]!)}>
+        <ChevronLeft aria-hidden />
+      </button>
+      <span className="fin-month-name fin-year-name" aria-live="polite">
+        {value}
+      </span>
+      <button type="button" className="fin-month-btn" aria-label="Próximo ano" disabled={i >= years.length - 1} onClick={() => onChange(years[i + 1]!)}>
+        <ChevronRight aria-hidden />
+      </button>
+    </div>
+  )
+}
+export function TableToggle({ on, onChange }: { on: boolean; onChange: (v: boolean) => void }) {
+  return (
+    <button type="button" className="fin-chart-toggle ml-auto" aria-pressed={on} onClick={() => onChange(!on)}>
+      {on ? 'Ver em cartões' : 'Ver em tabela'}
+    </button>
+  )
+}
+
+/**
+ * Histórico mês a mês de uma página (entradas, contas, gastos), no jeito dos Fechamentos (14/12): o ano em quadrinhos e no
+ * gráfico, e cada mês numa linha com a comparação com o mês anterior. "Ver em tabela" mostra a tabela completa.
+ */
+export function MonthlyHistory({ title, rows, columns, color = S1 }: { title: string; rows: { ym: YM; values: number[] }[]; columns: string[]; color?: string }) {
+  const years = [...new Set(rows.map((r) => r.ym.slice(0, 4)))]
+  const [picked, setPicked] = useState<string | null>(null)
+  const [asTable, setAsTable] = useState(false)
+  if (!rows.length) return null
+  const year = picked && years.includes(picked) ? picked : years[years.length - 1]!
+  const list = rows.filter((r) => r.ym.startsWith(year))
+  const series: Series[] = columns.slice(0, 3).map((c, i) => ({ key: c, label: c, color: [color, S2, S3][i]!, values: list.map((r) => r.values[i] ?? 0) }))
+  const totals = columns.map((_, j) => sum(list.map((r) => r.values[j] ?? 0)))
+  const withData = list.filter((r) => r.values[0])
+  return (
+    <div className="flex flex-col gap-4">
+      <div className="flex flex-wrap items-center gap-2">
+        <YearNav years={years} value={year} onChange={setPicked} />
+        <TableToggle on={asTable} onChange={setAsTable} />
+      </div>
+      <section className="card fin-year" aria-label={`${title}: ${year}`}>
+        <div className="fin-year-head">
+          <h2>{title}</h2>
+          <span>{year}</span>
+        </div>
+        <div className="fin-tiles">
+          {columns.map((c, j) => (
+            <FinTile key={c} label={`${c} no ano`} value={fmtBRL(totals[j]!)} tone={j === 0 ? 'accent' : undefined} />
+          ))}
+          <FinTile label={`Média por mês (${columns[0]!.toLowerCase()})`} value={fmtBRL(withData.length ? totals[0]! / withData.length : 0)} sub={`${withData.length} ${withData.length === 1 ? 'mês com registro' : 'meses com registro'}`} />
+        </div>
+        {list.length > 1 && (
+          <ChartBox title="Mês a mês" legend={<Legend series={series} />} table={{ head: ['Mês', ...columns], rows: list.map((r) => [monthLabel(r.ym), ...r.values.map(fmtBRL)]) }}>
+            <BarsChart labels={list.map((r) => monthShort(r.ym))} series={series} />
+          </ChartBox>
+        )}
+      </section>
+      {asTable ? (
+        <div className="fin-table-wrap card">
+          <table className="fin-table">
+            <thead>
+              <tr>
+                <th scope="col">Mês</th>
+                {columns.map((c) => (
+                  <th key={c} scope="col">
+                    {c}
+                  </th>
+                ))}
+                <th scope="col">vs. mês anterior</th>
+              </tr>
+            </thead>
+            <tbody>
+              {[...list].reverse().map((r) => {
+                const d = diffOf(rows, r)
+                return (
+                  <tr key={r.ym}>
+                    <th scope="row">{monthLabel(r.ym)}</th>
+                    {r.values.map((v, j) => (
+                      <td key={j}>{fmtBRL(v)}</td>
+                    ))}
+                    <td>{d == null ? '—' : `${d > 0 ? '+' : ''}${fmtBRL(d)}`}</td>
+                  </tr>
+                )
+              })}
+              <tr className="is-total">
+                <th scope="row">Total de {year}</th>
+                {totals.map((t, j) => (
+                  <td key={j}>{fmtBRL(t)}</td>
+                ))}
+                <td />
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      ) : (
+        [...list].reverse().map((r) => {
+          const d = diffOf(rows, r)
+          return (
+            <div key={r.ym} className="card fin-mrow is-static" style={{ '--cols': columns.length + 1 } as React.CSSProperties}>
+              <span className="fin-mrow-name">
+                <b>{monthName(r.ym)}</b>
+                {r.ym === ymOf(todayISO()) && <span className="fin-chip is-now">Em andamento</span>}
+              </span>
+              {r.values.map((v, j) => (
+                <span key={j} className="fin-mrow-num">
+                  <small>{columns[j]}</small>
+                  {fmtBRL(v)}
+                </span>
+              ))}
+              <span className="fin-mrow-num">
+                <small>vs. mês anterior</small>
+                {d == null || d === 0 ? '—' : `${d > 0 ? '↑ +' : '↓ −'}${fmtBRL(Math.abs(d))}`}
+              </span>
+            </div>
+          )
+        })
+      )}
+    </div>
+  )
+}
+const diffOf = (rows: { ym: YM; values: number[] }[], r: { ym: YM; values: number[] }) => {
+  const prev = rows.find((x) => x.ym === addMonthsYM(r.ym, -1))
+  return prev ? sum([r.values[0] ?? 0, -(prev.values[0] ?? 0)]) : null
 }
 
 /** A evolução de um valor (linha), para os históricos. */

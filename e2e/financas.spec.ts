@@ -141,5 +141,8 @@ test('Finanças: entradas, contas, gastos, reserva e investimento fecham o mês 
 
   // 8) fechamentos: o mês aparece com o saldo final
   await page.getByRole('tab', { name: 'Fechamentos' }).click()
+  await expect(page.getByRole('region', { name: /^Fechamento de / }).first()).toContainText(brl('970,00'))
+  await expect(page.getByRole('region', { name: /^O ano de / })).toContainText(brl('1.300,00'))
+  await page.getByRole('button', { name: 'Ver em tabela' }).click()
   await expect(page.locator('.fin-table').first()).toContainText(brl('970,00'))
 })

@@ -323,3 +323,14 @@ Pedidos seguintes (08/12, noite) — precisam de prévia:
   6. ✔ (6B) Compromissos: poder pôr etapas, se quiser.
   7. ✔ Rotina diária: letra escura sozinha nas cores claras (manteve o visual).
   8. ✖ Hábitos: ela decidiu deixar como está (08/12, noite).
+
+## Pedidos de 14/12
+- Prévia https://claude.ai/artifact/G2nsUrnBDrrrbYTk8HcSB8 aprovada: “gostei, no menu faltou só os ícones…”.
+  1. ✔ Fechamentos de Finanças melhorados (cartões do ano, mês aberto, linhas dos meses; tabela em “Ver em tabela”).
+  2. ✔ Menu mais bonito depois da mudança por pilar, com os ícones.
+  3. ✔ Históricos das outras páginas de Finanças no mesmo jeito.
+  4. ✔ Avaliações do Explorar: o filtro Lugares / Itens e produtos sumiu.
+- Ainda a fazer (cada um com prévia antes):
+  5. Sagas: página grande de cada saga, igual às outras coisas, e a página das Sagas melhorada.
+  6. Gêneros e subgêneros: página própria para cada um, com muito mais informação, fotos, referências e ligações com filmes, séries, livros, músicas, playlists e álbuns (os exemplos já ligam).
+  7. Tarefa da casa (ex.: lavar louça) que pode ser feita mais de uma vez no mesmo dia.

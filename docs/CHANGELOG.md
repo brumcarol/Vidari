@@ -731,3 +731,9 @@ Prévia aprovada: “Prévia: Sagas e Ouvir” (8 telas). Mudança no banco (mig
 - Ajustes: saldo inicial, data de início, limite do mês e formas de pagamento. Categorias com cor, ícone, ordem, subcategorias e limite.
 - Banco: migração `20261221000000_financas.sql` (8 tabelas com RLS). Lixeira cobre todas.
 - Valores no jeito brasileiro: “6.000” é seis mil.
+
+## Fechamentos novos, menu mais bonito e Avaliações sem filtro (14/12)
+- Menu: os pilares viraram linhas com o ícone de cada um (o mesmo das outras páginas), separados por uma linha fina; as subpáginas ficam presas a uma linha na cor do pilar. Sistema aparece como um item só, sem cabeçalho.
+- Finanças › Fechamentos: o ano em cartões (Entrou, Consumo, Guardado, Sobrou no ano, Patrimônio com a mudança no ano) e o gráfico mês a mês; o mês mais recente vem aberto, com o status (Em andamento, Fechado ou informação incompleta), os avisos, os 4 números grandes com barra, “Sobrou no mês” e os detalhes (o que saiu, o que foi guardado, como terminou). Os outros meses são linhas que abrem com um toque. A tabela antiga continua em “Ver em tabela”.
+- Históricos de Entradas, Despesas fixas e Despesas variáveis no mesmo jeito: cartões do ano com total e média por mês, gráfico e as linhas dos meses com a diferença para o mês anterior; “Ver em tabela” mostra a tabela.
+- Explorar › Avaliações: o filtro “Lugares / Itens e produtos” saiu. Agora aparecem juntos: Seus lugares, Itens e produtos e as avaliações escritas.
