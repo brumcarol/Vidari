@@ -357,6 +357,8 @@ export const houseTaskSchema = baseSchema.extend({
   lastDone: isoDate.nullable().optional(),
   /** quantas vezes no dia (ex.: lavar a louça 3 vezes); ausente = 1 */
   timesPerDay: z.number().int().min(1).max(12).optional(),
+  /** quantas vezes na semana ou no mês (os dias ela escolhe em Montar a rotina) */
+  perPeriod: z.number().int().min(1).max(31).nullable().optional(),
   position: z.number().default(0),
 })
 export type HouseTask = z.infer<typeof houseTaskSchema>
@@ -1212,6 +1214,8 @@ export const beautyPackSchema = baseSchema.extend({
   openedOn: isoDate.nullable().optional(),
   finishedOn: isoDate.nullable().optional(),
   notes: z.string().max(2000).nullable().optional(),
+  /** a compra lançada em Finanças (Despesas variáveis) */
+  expenseId: z.string().uuid().nullable().optional(),
 })
 export type BeautyPack = z.infer<typeof beautyPackSchema>
 
@@ -1227,7 +1231,8 @@ export type BeautyUse = z.infer<typeof beautyUseSchema>
 
 /** Tarefa de beleza que se repete (como o Catálogo da Casa): na rotina vira uma atividade ligada a ela. */
 export const beautyTaskSchema = baseSchema.extend({
-  areaId: z.string().uuid().nullable().optional(),
+  /** a área (mesmo nome de campo do cômodo na Casa, para usar as mesmas telas) */
+  roomId: z.string().uuid().nullable().optional(),
   careId: z.string().uuid().nullable().optional(),
   title: z.string().min(1).max(200),
   frequency: z.enum(ROUTINE_FREQUENCIES),
@@ -1240,6 +1245,12 @@ export const beautyTaskSchema = baseSchema.extend({
   description: z.string().max(4000).nullable().optional(),
   notes: z.string().max(4000).nullable().optional(),
   timesPerDay: z.number().int().min(1).max(12).optional(),
+  /** quantas vezes na semana ou no mês (os dias ela escolhe em Montar a rotina) */
+  perPeriod: z.number().int().min(1).max(31).nullable().optional(),
+  /** os produtos usados (de Produtos, por id): cada check conta 1 uso de cada um */
+  productIds: z.array(z.string().uuid()).default([]),
+  /** passo a passo; cada passo pode ter um produto e a quantidade */
+  steps: z.array(beautyCareStepSchema).default([]),
   position: z.number().default(0),
 })
 export type BeautyTask = z.infer<typeof beautyTaskSchema>

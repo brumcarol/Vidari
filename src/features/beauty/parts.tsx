@@ -1,13 +1,12 @@
 import type { CSSProperties, ReactNode } from 'react'
-import { Checkbox } from '@/design-system/components'
-import type { BeautyArea, BeautyProduct, BeautyTask, RoutineBlock } from '@/domain/entities'
+import type { BeautyArea, BeautyProduct, BeautyTask } from '@/domain/entities'
 import { BEAUTY_PRODUCT_STATUS_LABELS } from '@/domain/entities'
-import { areaLabel, durationLabel, isNearEnd, routineItemsOn, type ProductStats, type RoutineDayItem } from '@/domain/beauty'
+import { areaLabel, durationLabel, isNearEnd, taskProductIds, type ProductStats } from '@/domain/beauty'
 import { houseItemsOn, houseLate, lateLabel, type LinkedDayItem } from '@/domain/house'
 import { dateShort } from '@/lib/format'
 import { cn } from '@/lib/cn'
 import { Photo } from '../explore/PhotoField'
-import { FreqTag } from '../house/HouseItem'
+import { HouseCheckItem } from '../house/HouseItem'
 import { PeekPencil } from '../calendar/ItemPencil'
 import type { Beauty } from './useBeauty'
 
@@ -17,82 +16,52 @@ export const BEAUTY_STYLE = { '--p': BEAUTY_COLOR } as CSSProperties
 export const areaOf = (beauty: Pick<Beauty, 'areas'>, id: string | null | undefined): BeautyArea | null => (id ? (beauty.areas.find((a) => a.id === id) ?? null) : null)
 export const areaColorOf = (beauty: Pick<Beauty, 'areas'>, id: string | null | undefined) => areaOf(beauty, id)?.color ?? BEAUTY_COLOR
 
-/** O que a Beleza pede num dia: tarefas (que repetem) e rotinas, com o check; e as atrasadas. */
+/** O que a Beleza pede num dia: os cuidados na rotina, com o check; e os atrasados. */
 export function beautyDay(beauty: Beauty, iso: string, flexible = true) {
   const tasks: LinkedDayItem<BeautyTask>[] = houseItemsOn(beauty.tasks, beauty.blocks, beauty.logs, iso, flexible, 'beautyTaskId')
-  const routines: RoutineDayItem[] = routineItemsOn(beauty.routines, beauty.logs, iso, flexible)
   const late = houseLate(beauty.tasks, beauty.blocks, beauty.logs, iso, 'beautyTaskId').filter((l) => !tasks.some((i) => i.block.id === l.block.id))
-  return { tasks, routines, late, total: tasks.length + routines.length, done: tasks.filter((i) => i.done).length + routines.filter((i) => i.done).length }
+  return { tasks, late, total: tasks.length, done: tasks.filter((i) => i.done).length }
 }
 
-/** Uma tarefa ou rotina de beleza com check. O nome abre a paginazinha. */
-export function BeautyCheck({ title, done, late, meta, color, onToggle, onOpen, freq, times, pencil }: { title: string; done: boolean; late?: boolean; meta?: ReactNode; color?: string | null; onToggle: (v: boolean) => void; onOpen: () => void; freq?: BeautyTask['frequency']; times?: { done: number; per: number }; pencil?: { tipo: 'beleza' | 'atividade'; id: string } }) {
-  return (
-    <div className={cn('week-item house-item beauty-item', done && 'is-done', late && 'is-late')} style={{ '--p': color ?? BEAUTY_COLOR } as CSSProperties}>
-      <Checkbox checked={done} onChange={onToggle} label={`Concluir: ${title}`} />
-      <div className="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-2 gap-y-0.5">
-        <button type="button" className="week-item-title text-left" onClick={onOpen}>
-          {title}
-        </button>
-        {freq && <FreqTag frequency={freq} />}
-        {times && times.per > 1 && (
-          <span className={cn('house-times', times.done >= times.per && 'is-full')} aria-label={`${times.done} de ${times.per} vezes hoje`}>
-            {Array.from({ length: times.per }, (_, i) => (
-              <i key={i} className={i < times.done ? 'is-on' : undefined} aria-hidden />
-            ))}
-            <b>
-              {times.done}/{times.per}
-            </b>
-          </span>
-        )}
-        {meta && <span className="house-item-meta">{meta}</span>}
-      </div>
-      {pencil && <PeekPencil tipo={pencil.tipo} id={pencil.id} title={title} />}
-    </div>
-  )
-}
+/** Em uso e acabando logo, do que acaba antes para o que acaba depois. */
+export const nearEnd = (beauty: Beauty) =>
+  beauty.products
+    .filter((p) => isNearEnd(p, beauty.stats.get(p.id)!))
+    .sort((a, b) => (beauty.stats.get(a.id)!.daysLeft ?? 999) - (beauty.stats.get(b.id)!.daysLeft ?? 999))
 
-/** A lista de hoje (ou de um dia): tarefas, rotinas e atrasadas, com check direto. */
-export function BeautyDayList({ beauty, iso, areaId, openTask, openRoutine, empty }: { beauty: Beauty; iso: string; areaId?: string | null; openTask: (t: BeautyTask) => void; openRoutine: (b: RoutineBlock) => void; empty?: ReactNode }) {
+/** Para comprar: os que estão perto de acabar e os "Quero comprar" (a lista que o Mercado vai ler quando existir). */
+export const toBuy = (beauty: Beauty) => [...nearEnd(beauty), ...beauty.products.filter((p) => p.status === 'quero')]
+
+/** Os nomes dos produtos de um cuidado. */
+export const productNames = (beauty: Pick<Beauty, 'products'>, t: BeautyTask) =>
+  taskProductIds(t)
+    .map((id) => beauty.products.find((p) => p.id === id)?.name)
+    .filter((n): n is string => !!n)
+
+/** A lista de hoje (ou de um dia): cuidados e atrasados, com check direto. */
+export function BeautyDayList({ beauty, iso, areaId, openTask, empty }: { beauty: Beauty; iso: string; areaId?: string | null; openTask: (t: BeautyTask) => void; empty?: ReactNode }) {
   const day = beautyDay(beauty, iso)
-  const inArea = (t: BeautyTask) => areaId === undefined || (t.areaId ?? null) === areaId
+  const inArea = (t: BeautyTask) => areaId === undefined || (t.roomId ?? null) === areaId
   const tasks = day.tasks.filter((i) => inArea(i.task))
   const late = day.late.filter((l) => inArea(l.task))
-  const routines = areaId === undefined ? day.routines : []
-  if (!tasks.length && !late.length && !routines.length) return <>{empty ?? <p className="m-0 text-sm text-muted">Nada de beleza para este dia.</p>}</>
+  if (!tasks.length && !late.length) return <>{empty ?? <p className="m-0 text-sm text-muted">Nada de beleza para este dia.</p>}</>
   return (
     <div className="flex flex-col gap-1.5">
-      {routines.map((r) => {
-        const n = r.block.steps?.length ?? 0
-        return (
-          <BeautyCheck
-            key={r.block.id}
-            title={r.block.title}
-            done={r.done}
-            times={{ done: r.times, per: r.perDay }}
-            onToggle={(v) => beauty.toggle(r.block.id, iso, r.logId, v)}
-            onOpen={() => openRoutine(r.block)}
-            meta={[r.block.startTime, n ? `${n} ${n === 1 ? 'etapa' : 'etapas'}${r.stepsDone.length && !r.done ? ` · ${r.stepsDone.length} feitas` : ''}` : null, 'rotina'].filter(Boolean).join(' · ')}
-            pencil={{ tipo: 'atividade', id: r.block.id }}
-          />
-        )
-      })}
       {tasks.map((i) => (
-        <BeautyCheck
+        <HouseCheckItem
           key={i.block.id}
-          title={i.task.title}
+          kind="beleza"
+          task={i.task}
           done={i.done}
-          freq={i.task.frequency}
-          color={areaOf(beauty, i.task.areaId)?.color}
+          color={areaOf(beauty, i.task.roomId)?.color ?? BEAUTY_COLOR}
           times={{ done: i.times, per: i.perDay }}
           onToggle={(v) => beauty.toggle(i.block.id, iso, i.logId, v)}
           onOpen={() => openTask(i.task)}
-          meta={[i.task.timeOfDay, i.task.minutes ? `${i.task.minutes} min` : null, areaId === undefined && i.task.areaId ? areaLabel(areaOf(beauty, i.task.areaId)) : null].filter(Boolean).join(' · ')}
-          pencil={{ tipo: 'beleza', id: i.task.id }}
+          meta={[i.task.timeOfDay, i.task.minutes ? `${i.task.minutes} min` : null, areaId === undefined && i.task.roomId ? areaLabel(areaOf(beauty, i.task.roomId)) : null, productNames(beauty, i.task).join(', ') || null].filter(Boolean).join(' · ')}
         />
       ))}
       {late.map((l) => (
-        <BeautyCheck key={l.block.id} title={l.task.title} done={false} late freq={l.task.frequency} onToggle={(v) => beauty.toggle(l.block.id, iso, null, v)} onOpen={() => openTask(l.task)} meta={`atrasada · ${lateLabel(l)}`} pencil={{ tipo: 'beleza', id: l.task.id }} />
+        <HouseCheckItem key={l.block.id} kind="beleza" task={l.task} done={false} late color={areaOf(beauty, l.task.roomId)?.color ?? BEAUTY_COLOR} onToggle={(v) => beauty.toggle(l.block.id, iso, null, v)} onOpen={() => openTask(l.task)} meta={`atrasado · ${lateLabel(l)}`} />
       ))}
     </div>
   )

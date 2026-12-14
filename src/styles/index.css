@@ -5635,3 +5635,41 @@ del.pm-diff-line::before { content: '− '; } ins.pm-diff-line::before { content
 .xb-beauty.is-done .pend-title { text-decoration: line-through; color: var(--v-muted); }
 .xb-beauty.is-late small { color: var(--v-status-atrasado); font-weight: 600; }
 .xb-steps { display: flex; flex-wrap: wrap; gap: .3rem; margin: .35rem 0 0 2rem; }
+
+/* ===== Montar a rotina (Casa e Beleza, 14/12) ===== */
+.plan-grid { display: grid; gap: .8rem; }
+@media (min-width: 64rem) { .plan-grid { grid-template-columns: 15.5rem minmax(0, 1fr); align-items: start; } }
+.plan-pool { display: flex; flex-direction: column; gap: .4rem; padding: .75rem; border-radius: 14px; background: color-mix(in srgb, var(--v-surface-2) 60%, transparent); box-shadow: 0 0 0 1px var(--v-line); }
+@media (min-width: 64rem) { .plan-pool { position: sticky; top: 1rem; max-height: calc(100vh - 2rem); overflow-y: auto; } }
+.plan-h { margin: 0; font-size: .95rem; }
+.plan-sub { margin: .5rem 0 0; font-size: .7rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--v-muted); }
+.plan-item { display: flex; align-items: center; gap: .4rem; padding: .4rem .5rem; border-radius: 10px; background: var(--v-surface); box-shadow: 0 0 0 1px var(--v-line); border-left: 4px solid var(--p); cursor: grab; }
+.plan-item.is-fixed { cursor: default; }
+.plan-item.is-picked { box-shadow: 0 0 0 2px var(--v-brand); }
+.plan-grip { color: var(--v-muted); flex: none; }
+.plan-item-name { flex: 1; min-width: 0; display: flex; flex-direction: column; text-align: left; font-weight: 600; font-size: .85rem; background: none; border: 0; padding: 0; color: inherit; }
+.plan-item-name small { font-weight: 500; font-size: .72rem; color: var(--v-muted); }
+.plan-count { flex: none; font-size: .7rem; font-weight: 700; padding: .1rem .45rem; border-radius: 99px; color: var(--v-status-atrasado, #b3474f); background: color-mix(in srgb, var(--v-status-atrasado, #b3474f) 12%, transparent); white-space: nowrap; }
+.plan-count.is-ok { color: var(--v-status-concluido, #2f7a4f); background: color-mix(in srgb, var(--v-status-concluido, #2f7a4f) 14%, transparent); }
+.plan-week { display: grid; gap: .5rem; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+@media (min-width: 40rem) { .plan-week { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+@media (min-width: 64rem) { .plan-week { grid-template-columns: repeat(7, minmax(0, 1fr)); } }
+.plan-day { display: flex; flex-direction: column; gap: .3rem; min-width: 0; min-height: 9rem; padding: .5rem; border-radius: 12px; background: var(--v-surface); box-shadow: 0 0 0 1px var(--v-line); }
+.plan-day.is-target, .plan-mday.is-target { box-shadow: 0 0 0 1px var(--v-line), inset 0 0 0 2px color-mix(in srgb, var(--v-brand) 35%, transparent); }
+.plan-day-h { display: flex; flex-direction: column; margin-bottom: .1rem; }
+.plan-day-h b { font-size: .8rem; }
+.plan-day-h small { font-size: .7rem; color: var(--v-muted); }
+.plan-chip { display: flex; align-items: center; gap: .2rem; font-size: .76rem; font-weight: 600; line-height: 1.25; padding: .25rem .3rem .25rem .45rem; border-radius: 8px; background: color-mix(in srgb, var(--p) 10%, var(--v-surface)); border-left: 3px solid var(--p); cursor: grab; min-width: 0; }
+.plan-chip.is-fixed { cursor: default; color: var(--v-muted); font-weight: 500; background: color-mix(in srgb, var(--v-surface-2) 70%, transparent); }
+.plan-chip.is-picked { box-shadow: 0 0 0 2px var(--v-brand); }
+.plan-chip-name { flex: 1; min-width: 0; text-align: left; background: none; border: 0; padding: 0; font: inherit; color: inherit; overflow-wrap: anywhere; }
+.plan-chip-x { flex: none; display: grid; place-items: center; width: 1.25rem; height: 1.25rem; border-radius: 99px; background: none; border: 0; color: var(--v-muted); }
+.plan-chip-x:hover { background: color-mix(in srgb, var(--v-ink) 8%, transparent); color: var(--v-ink); }
+.plan-here { margin-top: auto; font-size: .72rem; font-weight: 700; color: var(--v-brand); border: 1.5px dashed color-mix(in srgb, var(--v-brand) 45%, transparent); border-radius: 8px; padding: .3rem; background: none; }
+.plan-month { display: grid; gap: .35rem; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+@media (min-width: 40rem) { .plan-month { grid-template-columns: repeat(7, minmax(0, 1fr)); } }
+.plan-mday { display: flex; flex-direction: column; gap: .2rem; min-width: 0; min-height: 4.2rem; padding: .35rem; border-radius: 10px; background: var(--v-surface); box-shadow: 0 0 0 1px var(--v-line); }
+.plan-mnum { font-size: .72rem; color: var(--v-muted); align-self: flex-start; background: none; border: 0; padding: 0 .2rem; border-radius: 6px; }
+.plan-mnum.is-here { color: var(--v-brand); font-weight: 700; outline: 1.5px dashed color-mix(in srgb, var(--v-brand) 45%, transparent); }
+.plan-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .6rem; margin-top: .9rem; padding: .7rem .9rem; border-radius: 14px; background: var(--v-surface); box-shadow: 0 0 0 1px var(--v-line); font-size: .85rem; }
+.plan-bar.is-dirty { box-shadow: 0 0 0 2px var(--v-brand); }

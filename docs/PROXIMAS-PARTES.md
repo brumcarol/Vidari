@@ -2,6 +2,7 @@
 
 ## ➜ Onde paramos (13/12/2026, noite) — leia primeiro numa conversa nova
 14/12: Pilar Beleza completo (D153–D156): Áreas, Tarefas, Rotinas, Catálogo de cuidados, Produtos (usos, embalagens e previsão só com dados reais), pergunta do uso depois do check, seção Beleza na Wishlist e blocos Cuidados de hoje e Perto de acabar. A migração `20261225000000_beleza.sql` precisa rodar no Supabase antes do push na `main`.
+14/12: Beleza refeita no formato da Casa (D157–D160): Catálogo de áreas, Rotina de beleza, Produtos (Para comprar, Por área), usos contados pelo check, compra lançada em Finanças e Montar a rotina na Casa e na Beleza. A migração `20261226000000_beleza_como_casa.sql` precisa rodar no Supabase antes do push. Falta: a página Mercado (vai ler a lista “Para comprar”).
 14/12: Diário terapêutico completo e publicado (D149–D152): 20 jornadas, Diário emocional, Ferramentas, Evolução, Revisões, Arquivo, Privacidade e blocos D1–D3; migração `20261224000000_diario_terapeutico.sql` já rodada no Supabase (ela confirmou e testou que salva).
 14/12: Grupo Palavras e Caderno de Poemas (D144–D146), migração `20261223000000_caderno_de_poemas.sql`. Pendentes do Caderno: blocos dele para a página principal (prévia com 5 opções), conectar o Spotify (ela disse “talvez depois”), IA (ela disse “não agora”). Ela vai criar outras páginas no grupo Palavras.
 14/12: Menu por pilar e Finanças completas (D135–D138). A migração `20261221000000_financas.sql` precisa rodar no Supabase antes do push na `main`.

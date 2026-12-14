@@ -48,6 +48,7 @@ import {
   CloudSun,
   Ruler,
   Sparkles,
+  PencilRuler,
 } from 'lucide-react'
 import type { ViewTypeId } from '@/views/types'
 import type { ViewOption } from '../common/PageViews'
@@ -88,6 +89,7 @@ export const CATALOG: Record<ViewTypeId, Omit<ViewOption, 'id'>> = {
   summary: { label: 'Resumo', icon: LayoutDashboard },
   rooms: { label: 'Por cômodo', icon: DoorOpen },
   frequency: { label: 'Por frequência', icon: Repeat, hint: 'todo dia, semana e mês' },
+  plan: { label: 'Montar a rotina', icon: PencilRuler, hint: 'arrastar para os dias e confirmar' },
   blocks: { label: 'Blocos', icon: Blocks },
   cities: { label: 'Por cidade', icon: MapPinned },
   covers: { label: 'Capas', icon: BookImage, hint: 'só as capas, juntinhas' },

@@ -16,19 +16,19 @@ const WEEKDAY_LONG = ['domingo', 'segunda', 'terça', 'quarta', 'quinta', 'sexta
 const list = (xs: string[]) => (xs.length <= 1 ? (xs[0] ?? '') : `${xs.slice(0, -1).join(', ')} e ${xs[xs.length - 1]}`)
 
 /** "todo dia · 20:00", "todo dia · manhã", "toda quinta", "seg e qui", "todo dia 10", "dias 10 e 25". */
-export function describeWhen(t: Pick<HouseTask, 'frequency' | 'weekdays' | 'monthDays' | 'timeOfDay' | 'period'>): string {
+export function describeWhen(t: Pick<HouseTask, 'frequency' | 'weekdays' | 'monthDays' | 'timeOfDay' | 'period'> & { perPeriod?: number | null }): string {
   if (t.frequency === 'diario') {
     const when = t.timeOfDay ?? (t.period ? DAY_PERIOD_LABELS[t.period].toLowerCase() : null)
     return when ? `todo dia · ${when}` : 'todo dia'
   }
   if (t.frequency === 'semanal') {
     const days = [...t.weekdays].sort()
-    if (!days.length) return 'toda semana'
+    if (!days.length) return t.perPeriod && t.perPeriod > 1 ? `${t.perPeriod} vezes na semana` : 'toda semana'
     const base = days.length === 1 ? `${days[0] === 0 || days[0] === 6 ? 'todo' : 'toda'} ${WEEKDAY_LONG[days[0]!]}` : list(days.map((d) => WEEKDAY_SHORT[d]!))
     return t.timeOfDay ? `${base} · ${t.timeOfDay}` : base
   }
   const md = [...t.monthDays].sort((a, b) => a - b)
-  if (!md.length) return 'todo mês'
+  if (!md.length) return t.perPeriod && t.perPeriod > 1 ? `${t.perPeriod} vezes no mês` : 'todo mês'
   const base = md.length === 1 ? `todo dia ${md[0]}` : `dias ${list(md.map(String))}`
   return t.timeOfDay ? `${base} · ${t.timeOfDay}` : base
 }
@@ -55,8 +55,8 @@ export function routineFieldsOf(t: HouseTask): Pick<RoutineBlock, 'title' | 'fre
     frequency: t.frequency,
     weekdays: t.frequency === 'semanal' ? t.weekdays : [],
     monthDays: t.frequency === 'mensal' ? t.monthDays : [],
-    // sem dia marcado: 1 vez na semana ou no mês, em qualquer dia
-    target: (t.frequency === 'semanal' && !t.weekdays.length) || (t.frequency === 'mensal' && !t.monthDays.length) ? 1 : null,
+    // sem dia marcado: X vezes na semana ou no mês (1 se não disse), em qualquer dia
+    target: flexTarget(t),
     startTime: t.timeOfDay ?? null,
     endTime: t.timeOfDay && t.minutes ? addMinutes(t.timeOfDay, t.minutes) : null,
     steps,
@@ -64,6 +64,14 @@ export function routineFieldsOf(t: HouseTask): Pick<RoutineBlock, 'title' | 'fre
     timesPerDay: perDayOf(t),
   }
 }
+
+/** Sem dia marcado: quantas vezes no período (o "X vezes" do Catálogo, ou 1). Com dia marcado: null. */
+export const flexTarget = (t: Pick<HouseTask, 'frequency' | 'weekdays' | 'monthDays'> & { perPeriod?: number | null }) =>
+  (t.frequency === 'semanal' && !t.weekdays.length) || (t.frequency === 'mensal' && !t.monthDays.length) ? Math.max(1, t.perPeriod ?? 1) : null
+
+/** Quantas vezes na semana (ou no mês) a tarefa pede: o "X vezes", senão os dias marcados, senão 1. Todo dia: 7 (ou os dias do mês). */
+export const timesPerPeriod = (t: Pick<HouseTask, 'frequency' | 'weekdays' | 'monthDays'> & { perPeriod?: number | null }) =>
+  t.frequency === 'semanal' ? Math.max(1, t.perPeriod ?? t.weekdays.length) : t.frequency === 'mensal' ? Math.max(1, t.perPeriod ?? t.monthDays.length) : 7
 
 /** Quantas vezes no dia a tarefa (ou a atividade da rotina) pede: 1 quando não diz. */
 export const perDayOf = (x: { timesPerDay?: number | null }) => Math.min(12, Math.max(1, x.timesPerDay ?? 1))
@@ -190,7 +198,7 @@ export function nextDueOf(block: RoutineBlock | null, today: string): string | n
   return null
 }
 
-export const roomLabel = (r: HouseRoom | undefined | null) => (r ? `${r.icon ? `${r.icon} ` : ''}${r.name}` : 'Sem cômodo')
+export const roomLabel = (r: HouseRoom | undefined | null, none = 'Sem cômodo') => (r ? `${r.icon ? `${r.icon} ` : ''}${r.name}` : none)
 
 /** Cômodos sugeridos para começar (ela escolhe quais criar). */
 export const SUGGESTED_ROOMS: { name: string; icon: string }[] = [

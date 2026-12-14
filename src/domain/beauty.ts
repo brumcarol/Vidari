@@ -1,13 +1,11 @@
 import { addDaysISO } from '@/lib/format'
-import type { BeautyArea, BeautyCare, BeautyPack, BeautyProduct, BeautyTask, BeautyUse, RoutineBlock, RoutineStep } from './entities'
-import { perDayOf, timesDone } from './house'
-import { routineDueOn, routineIsFlexible, routinePeriodOf, routineTargetOf } from './routine'
-import type { RoutineLog } from './entities'
+import type { BeautyArea, BeautyPack, BeautyProduct, BeautyTask, BeautyUse, RoutineBlock, RoutineStep } from './entities'
+import { flexTarget, perDayOf } from './house'
 
 /**
- * Regras do pilar Beleza (14/12).
- * As tarefas que se repetem seguem as mesmas regras da Casa (domain/house.ts com a chave `beautyTaskId`).
- * Produtos: as contas usam só o que ela registrou (usos e embalagens). Sem registro suficiente, não há previsão.
+ * Regras do pilar Beleza (14/12, no formato da Casa).
+ * O cuidado (beauty_tasks) segue as mesmas regras da tarefa da Casa (domain/house.ts com a chave `beautyTaskId`).
+ * Produtos: as contas usam só o que foi registrado (usos, que vêm dos checks, e embalagens). Sem registro suficiente, não há previsão.
  */
 
 /** Dias entre duas datas AAAA-MM-DD (b − a). */
@@ -18,37 +16,36 @@ const addMinutes = (hhmm: string, min: number) => {
   return `${String(Math.floor(total / 60)).padStart(2, '0')}:${String(total % 60).padStart(2, '0')}`
 }
 
-/** Os produtos de um cuidado (dos passos e os de fora dos passos), sem repetir. */
-export function careProductIds(care: Pick<BeautyCare, 'steps' | 'productIds'> | null | undefined): string[] {
-  if (!care) return []
+/** Os produtos de um cuidado (os dos passos e os "produtos que uso"), sem repetir. */
+export function taskProductIds(t: Pick<BeautyTask, 'steps' | 'productIds'> | null | undefined): string[] {
+  if (!t) return []
   const out: string[] = []
-  for (const id of [...care.steps.map((s) => s.productId), ...care.productIds]) if (id && !out.includes(id)) out.push(id)
+  for (const id of [...t.steps.map((s) => s.productId), ...t.productIds]) if (id && !out.includes(id)) out.push(id)
   return out
 }
 
 /** Os passos do cuidado como passos da atividade da rotina (com o nome do produto e a quantidade). */
-export function careRoutineSteps(care: BeautyCare | null | undefined, products: BeautyProduct[]): RoutineStep[] {
-  if (!care) return []
-  return care.steps
+export function taskRoutineSteps(t: Pick<BeautyTask, 'steps'>, products: BeautyProduct[]): RoutineStep[] {
+  return t.steps
     .filter((s) => s.title.trim() || s.productId)
     .map((s) => {
       const p = s.productId ? products.find((x) => x.id === s.productId) : null
       const product = [p?.name, s.amount?.trim()].filter(Boolean).join(' · ') || null
-      return { id: s.id, title: s.title.trim() || p?.name || 'Passo', product, careId: care.id }
+      return { id: s.id, title: s.title.trim() || p?.name || 'Passo', product }
     })
 }
 
-/** Campos da atividade da rotina que vêm da tarefa de beleza (ao pôr na rotina e ao editar a tarefa ou o cuidado). */
-export function beautyRoutineFields(t: BeautyTask, care: BeautyCare | null | undefined, products: BeautyProduct[]): Pick<RoutineBlock, 'title' | 'frequency' | 'weekdays' | 'monthDays' | 'target' | 'startTime' | 'endTime' | 'steps' | 'beautyTaskId' | 'timesPerDay' | 'pillar'> {
+/** Campos da atividade da rotina que vêm do cuidado (ao pôr na rotina e ao editar o cuidado). */
+export function beautyRoutineFields(t: BeautyTask, products: BeautyProduct[]): Pick<RoutineBlock, 'title' | 'frequency' | 'weekdays' | 'monthDays' | 'target' | 'startTime' | 'endTime' | 'steps' | 'beautyTaskId' | 'timesPerDay' | 'pillar'> {
   return {
     title: t.title,
     frequency: t.frequency,
     weekdays: t.frequency === 'semanal' ? t.weekdays : [],
     monthDays: t.frequency === 'mensal' ? t.monthDays : [],
-    target: (t.frequency === 'semanal' && !t.weekdays.length) || (t.frequency === 'mensal' && !t.monthDays.length) ? 1 : null,
+    target: flexTarget(t),
     startTime: t.timeOfDay ?? null,
     endTime: t.timeOfDay && t.minutes ? addMinutes(t.timeOfDay, t.minutes) : null,
-    steps: careRoutineSteps(care, products),
+    steps: taskRoutineSteps(t, products),
     beautyTaskId: t.id,
     timesPerDay: perDayOf(t),
     pillar: 'beleza',
@@ -176,34 +173,5 @@ export const SUGGESTED_AREAS: { name: string; icon: string }[] = [
 
 export const AREA_ICONS = ['💇‍♀️', '🧖‍♀️', '🧴', '💅', '💄', '✨', '🪞', '🫧', '🌸', '👁️', '👄', '🦶', '🌿', '☀️', '🛁', '💆‍♀️', '🪮', '💎', '🌙', '🧼']
 
-/** Categorias sugeridas (ela pode escrever outras). */
-export const CARE_CATEGORIES = ['Limpeza', 'Hidratação', 'Nutrição', 'Reconstrução', 'Esfoliação', 'Proteção', 'Tratamento', 'Finalização', 'Massagem', 'Manutenção']
+/** Categorias de produto sugeridas (ela pode escrever outras). */
 export const PRODUCT_CATEGORIES = ['Shampoo', 'Condicionador', 'Máscara', 'Leave-in', 'Óleo', 'Sabonete', 'Sérum', 'Hidratante', 'Protetor solar', 'Esfoliante', 'Maquiagem', 'Esmalte', 'Perfume', 'Ferramenta']
-
-export interface RoutineDayItem {
-  block: RoutineBlock
-  done: boolean
-  logId: string | null
-  times: number
-  perDay: number
-  /** etapas feitas no dia */
-  stepsDone: string[]
-}
-
-/** As rotinas (atividades sem tarefa) de um dia, com o check. `flexible`: inclui as de "X vezes" que ainda faltam no período. */
-export function routineItemsOn(blocks: RoutineBlock[], logs: RoutineLog[], iso: string, flexible = false): RoutineDayItem[] {
-  const out: RoutineDayItem[] = []
-  for (const b of blocks) {
-    if (b.onlyDate && b.onlyDate !== iso) continue
-    if (!routineDueOn(b, iso)) {
-      if (!flexible || !routineIsFlexible(b) || b.exdates?.includes(iso)) continue
-      const p = routinePeriodOf(b, iso)
-      const count = logs.filter((l) => l.routineBlockId === b.id && l.done && l.date >= p.from && l.date <= p.to && l.date !== iso).length
-      if (count >= routineTargetOf(b)) continue
-    }
-    const log = logs.find((l) => l.routineBlockId === b.id && l.date === iso) ?? null
-    const perDay = perDayOf(b)
-    out.push({ block: b, done: !!log?.done, logId: log?.id ?? null, times: timesDone(log, perDay), perDay, stepsDone: log?.stepsDone ?? [] })
-  }
-  return out.sort((a, b) => (a.block.startTime ?? '99').localeCompare(b.block.startTime ?? '99') || a.block.title.localeCompare(b.block.title, 'pt-BR'))
-}

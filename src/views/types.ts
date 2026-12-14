@@ -42,6 +42,7 @@ export type ViewTypeId =
   | 'summary'
   | 'rooms'
   | 'frequency'
+  | 'plan'
   | 'blocks'
   | 'cities'
   // Biblioteca

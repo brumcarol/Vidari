@@ -228,3 +228,33 @@ test('Casa: tarefa de várias vezes no dia (lavar a louça 3 vezes) conta cada c
   await expect(count).toHaveAccessibleName('2 de 3 vezes hoje')
   await expect(box).not.toBeChecked()
 })
+
+test('Montar a rotina (Casa): a tarefa “2 vezes na semana” vai para os dias e é confirmada', async ({ page }) => {
+  await page.goto('/casa/catalogo')
+  await page.getByRole('group', { name: 'Cômodos sugeridos' }).getByRole('button', { name: /Cozinha/ }).click()
+  await page.getByRole('button', { name: 'Criar 1 cômodo' }).click()
+  await page.getByRole('button', { name: 'Nova tarefa', exact: true }).click()
+  const dlg = page.getByRole('dialog', { name: 'Nova tarefa da casa' })
+  await dlg.getByLabel('Tarefa', { exact: true }).fill('Limpar a geladeira (teste)')
+  await dlg.getByRole('radio', { name: 'Toda semana' }).click()
+  await dlg.getByLabel('Quantas vezes na semana').fill('2')
+  await dlg.getByRole('button', { name: /Criar/ }).click()
+  await expect(dlg).toBeHidden()
+
+  await page.goto('/casa/rotina')
+  await page.getByRole('tab', { name: 'Montar a rotina' }).click()
+  const plan = page.getByRole('region', { name: 'Montar a rotina' })
+  await expect(plan.getByText('faltam 2', { exact: true })).toBeVisible()
+  const pick = plan.getByRole('button', { name: 'Escolher Limpar a geladeira (teste) para pôr num dia' })
+  for (const day of ['Segunda', 'Quinta']) {
+    await pick.click()
+    await plan.getByRole('region', { name: day }).getByRole('button', { name: '+ pôr aqui' }).click()
+  }
+  await plan.getByRole('button', { name: 'Confirmar rotina' }).click()
+  await expect(plan.getByRole('status')).toContainText('Tudo confirmado')
+  // tirar de um dia volta a ser rascunho; desfazer volta ao confirmado
+  await plan.getByRole('button', { name: 'Tirar Limpar a geladeira (teste) de Quinta' }).click()
+  await expect(plan.getByRole('status')).toContainText('Rascunho')
+  await plan.getByRole('button', { name: 'Desfazer mudanças' }).click()
+  await expect(plan.getByRole('status')).toContainText('Tudo confirmado')
+})

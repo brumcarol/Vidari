@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
-import type { BeautyCare, BeautyPack, BeautyProduct, BeautyTask, BeautyUse, RoutineBlock, RoutineLog } from './entities'
-import { beautyRoutineFields, careProductIds, careRoutineSteps, currentPack, daysBetween, durationLabel, isNearEnd, perWeekLabel, productStats } from './beauty'
-import { houseItemsOn, houseLate } from './house'
+import type { BeautyPack, BeautyProduct, BeautyTask, BeautyUse, RoutineBlock, RoutineLog } from './entities'
+import { beautyRoutineFields, currentPack, daysBetween, durationLabel, isNearEnd, perWeekLabel, productStats } from './beauty'
+import { flexTarget, houseItemsOn, houseLate, timesPerPeriod } from './house'
+import { taskProductIds, taskRoutineSteps } from './beauty'
 import { isBeautyRoutine, isOwnModuleRoutine } from './day'
 
 const id = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`
@@ -9,32 +10,36 @@ const stamp = { createdAt: '2026-11-01T00:00:00Z', updatedAt: '2026-11-01T00:00:
 const product = (n: number, p: Partial<BeautyProduct> = {}): BeautyProduct => ({ id: id(n), name: `Produto ${n}`, status: 'em_uso', favorite: false, position: n, ...stamp, ...p })
 const pack = (n: number, p: Partial<BeautyPack>): BeautyPack => ({ id: id(300 + n), productId: id(1), ...stamp, ...p })
 const use = (n: number, date: string, packId: string | null): BeautyUse => ({ id: id(500 + n), productId: id(1), packId, date, ...stamp })
-const care = (p: Partial<BeautyCare> = {}): BeautyCare => ({ id: id(50), title: 'Hidratação', steps: [], productIds: [], photos: [], favorite: false, position: 0, ...stamp, ...p })
-const btask = (n: number, p: Partial<BeautyTask>): BeautyTask => ({ id: id(n), title: `Cuidado ${n}`, frequency: 'semanal', weekdays: [], monthDays: [], position: n, ...stamp, ...p })
+const btask = (n: number, p: Partial<BeautyTask>): BeautyTask => ({ id: id(n), title: `Cuidado ${n}`, frequency: 'semanal', weekdays: [], monthDays: [], productIds: [], steps: [], position: n, ...stamp, ...p })
 
 describe('Beleza: cuidados', () => {
-  const c = care({ steps: [{ id: 'a', title: 'Lavar', productId: id(1) }, { id: 'b', title: 'Máscara', productId: id(2), amount: '1 colher' }, { id: 'c', title: ' ' }], productIds: [id(2), id(3)] })
+  const c = btask(50, { title: 'Hidratação', steps: [{ id: 'a', title: 'Lavar', productId: id(1) }, { id: 'b', title: 'Máscara', productId: id(2), amount: '1 colher' }, { id: 'c', title: ' ' }], productIds: [id(2), id(3)] })
   it('junta os produtos dos passos e os de fora, sem repetir', () => {
-    expect(careProductIds(c)).toEqual([id(1), id(2), id(3)])
-    expect(careProductIds(null)).toEqual([])
+    expect(taskProductIds(c)).toEqual([id(1), id(2), id(3)])
+    expect(taskProductIds(null)).toEqual([])
   })
   it('os passos vão para a rotina com o produto e a quantidade', () => {
-    const steps = careRoutineSteps(c, [product(1, { name: 'Shampoo' }), product(2, { name: 'Máscara X' })])
-    expect(steps).toEqual([
-      { id: 'a', title: 'Lavar', product: 'Shampoo', careId: c.id },
-      { id: 'b', title: 'Máscara', product: 'Máscara X · 1 colher', careId: c.id },
+    expect(taskRoutineSteps(c, [product(1, { name: 'Shampoo' }), product(2, { name: 'Máscara X' })])).toEqual([
+      { id: 'a', title: 'Lavar', product: 'Shampoo' },
+      { id: 'b', title: 'Máscara', product: 'Máscara X · 1 colher' },
     ])
   })
-  it('a tarefa vira atividade da rotina do pilar Beleza, ligada a ela', () => {
-    const f = beautyRoutineFields(btask(7, { frequency: 'semanal', weekdays: [0], timeOfDay: '19:00', minutes: 40 }), c, [])
+  it('o cuidado vira atividade da rotina do pilar Beleza, ligada a ele', () => {
+    const f = beautyRoutineFields(btask(7, { frequency: 'semanal', weekdays: [0], timeOfDay: '19:00', minutes: 40 }), [])
     expect(f).toMatchObject({ pillar: 'beleza', beautyTaskId: id(7), weekdays: [0], startTime: '19:00', endTime: '19:40', target: null })
-    expect(beautyRoutineFields(btask(8, { frequency: 'mensal' }), null, []).target).toBe(1)
+    expect(beautyRoutineFields(btask(8, { frequency: 'mensal' }), []).target).toBe(1)
+  })
+  it('"quantas vezes" vira a meta quando não tem dia fixo', () => {
+    expect(flexTarget(btask(9, { frequency: 'semanal', perPeriod: 3 }))).toBe(3)
+    expect(flexTarget(btask(9, { frequency: 'semanal', perPeriod: 3, weekdays: [1, 3] }))).toBeNull()
+    expect(timesPerPeriod(btask(9, { frequency: 'semanal', perPeriod: 3 }))).toBe(3)
+    expect(timesPerPeriod(btask(9, { frequency: 'semanal', weekdays: [1, 3, 5] }))).toBe(3)
   })
 })
 
 describe('Beleza: tarefas na rotina (mesmas regras da Casa)', () => {
   const t = btask(1, { frequency: 'semanal', weekdays: [4] }) // quinta
-  const b = { id: id(100), ...beautyRoutineFields(t, null, []), spiritual: false, exdates: [], position: 0, ...stamp } as RoutineBlock
+  const b = { id: id(100), ...beautyRoutineFields(t, []), spiritual: false, exdates: [], position: 0, ...stamp } as RoutineBlock
   it('aparece no dia e fica atrasada se passar sem check', () => {
     expect(houseItemsOn([t], [b], [], '2026-12-10', false, 'beautyTaskId').map((i) => i.task.id)).toEqual([t.id])
     expect(houseItemsOn([t], [b], [], '2026-12-10')).toEqual([])

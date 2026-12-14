@@ -118,7 +118,7 @@ function Form({ block, draft, occurrence, onDone }: { block: RoutineBlock | null
         id: block.houseTaskId,
         patch: { title: t, frequency, weekdays: data.weekdays, monthDays: data.monthDays ?? [], timeOfDay: base.startTime, ...(base.startTime ? { period: null } : {}) },
       })
-    // atividade das Tarefas de beleza: a tarefa acompanha a mudança
+    // atividade de um cuidado de beleza: o cuidado acompanha a mudança
     if (block?.beautyTaskId)
       updateBeauty.mutate({
         id: block.beautyTaskId,

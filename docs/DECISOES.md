@@ -666,3 +666,16 @@ Opção 2a da prévia. `useToggleRoutine` chama `askAfterCheck` (store `beauty-a
 
 ## D156 — Limite do cache do PWA em 3 MiB (14/12)
 Mesmo com as páginas, os blocos e a seção da Wishlist da Beleza carregados à parte, o arquivo principal chegou a ~2,10 MB, acima dos 2 MiB padrão do workbox. Subimos `maximumFileSizeToCacheInBytes` para 3 MiB em `vite.config.ts`, para o app continuar funcionando sem internet. Dividir o arquivo principal fica como melhoria futura.
+
+## D157 — Beleza no formato da Casa: telas compartilhadas por um “Space” (14/12)
+Ela pediu a Beleza igual à Casa (catálogo por área, rotina com calendário, produtos). Em vez de copiar as telas, `features/house/space.ts` define um `Space` (as palavras — cômodo/tarefa ou área/cuidado, com o gênero —, as coleções, a chave de ligação `houseTaskId`/`beautyTaskId`, as páginas, as cores, os dados e as ações). `SpaceCatalog`, `SpaceRoutine`, `RoomDialog` e `RoutinePlanner` recebem o Space; Casa e Beleza usam o mesmo código. Para isso `beauty_tasks.area_id` virou `room_id`. O cuidado agora é o próprio `beauty_task` (com `product_ids` e `steps`); `beauty_cares`/`beauty_care_logs` ficam no banco, sem uso na tela. Links antigos `/item/cuidado/…` abrem a página do cuidado novo.
+
+## D158 — Usos pelo check, sem pergunta (14/12)
+Opção 1A da prévia (substitui a pergunta da D155). `useToggleRoutine` chama `usesAfterCheck(block, date, delta)`; o `AutoUses` (carregado só quando há fila) registra 1 uso de cada produto do cuidado (os dos passos e os “que uso”, sem os finalizados/descartados) ou tira, ao desmarcar. Nas de várias vezes no dia, cada vez conta.
+
+## D159 — Compra do produto em Finanças (14/12)
+Opção 2A. Embalagem nova com preço cria `fin_expenses` (descrição = nome do produto, categoria `beleza`, data da compra) e guarda o id em `beauty_packs.expense_id`; excluir a embalagem exclui a despesa. “Para comprar” (perto de acabar + quero comprar, `toBuy`) é a lista pronta para a página Mercado quando ela existir.
+
+## D160 — “Quantas vezes” e Montar a rotina (14/12)
+`per_period` (1–31) em `house_tasks` e `beauty_tasks`: sem dias marcados, vira a meta da semana/mês do bloco da rotina (`flexTarget`); com dias, o número de dias manda. O planejador (`domain/plan.ts`, testado) trabalha num rascunho guardado na preferência `montar-casa`/`montar-beleza` (sobrevive a sair e voltar; vale entre aparelhos). “Confirmar” aplica só as mudanças: grava os dias na tarefa e cria/atualiza o bloco; sem nenhum dia, sai da rotina (fica no Catálogo); as flexíveis não encaixadas continuam como estão. Celular: tocar no item e no dia (arrastar no toque não é confiável).
+

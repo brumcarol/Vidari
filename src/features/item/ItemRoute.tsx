@@ -22,10 +22,10 @@ export const validateItemSearch = (s: Record<string, unknown>): ItemSearch => ({
 })
 
 // Beleza: as páginas carregam só quando abrem (14/12)
-const CarePage = lazy(() => import('../beauty/ItemPages').then((m) => ({ default: m.CarePage })))
 const ProductPage = lazy(() => import('../beauty/ItemPages').then((m) => ({ default: m.ProductPage })))
 const BeautyTaskPage = lazy(() => import('../beauty/ItemPages').then((m) => ({ default: m.BeautyTaskPage })))
-const BEAUTY = { cuidado: CarePage, produto: ProductPage, beleza: BeautyTaskPage } as const
+// 'cuidado' ficou como apelido de 'beleza' (links antigos): o cuidado agora é o item do Catálogo de áreas
+const BEAUTY = { cuidado: BeautyTaskPage, produto: ProductPage, beleza: BeautyTaskPage } as const
 
 const CAL = { atividade: 'routine', tarefa: 'task', habito: 'habit', compromisso: 'event' } as const
 
@@ -62,7 +62,7 @@ function ItemViewInner({ tipo, id, search }: { tipo: string; id: string; search:
     const Page = BEAUTY[tipo as keyof typeof BEAUTY]
     return (
       <Suspense fallback={<p className="item-empty">Carregando…</p>}>
-        <Page key={id} id={id} tab={search.aba} />
+        <Page key={id} id={id} />
       </Suspense>
     )
   }

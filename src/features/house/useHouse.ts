@@ -5,6 +5,7 @@ import { enqueue } from '@/data/write-queue'
 import type { HouseTask } from '@/domain/entities'
 import { blockOfTask, routineFieldsOf } from '@/domain/house'
 import { useToggleRoutine } from '@/domain/day'
+import type { PlanChange } from '@/domain/plan'
 
 const EMPTY: never[] = []
 
@@ -53,6 +54,24 @@ export function useHouse() {
     return taskId
   }
 
+  /** Montar a rotina: grava os dias escolhidos em cada tarefa e põe (ou tira) da rotina. */
+  const applyPlan = (changes: PlanChange[]) => {
+    for (const c of changes) {
+      const t = tasks.find((x) => x.id === c.taskId)
+      if (!t) continue
+      const b = blockOfTask(blocks, t.id)
+      if (c.off) {
+        if (b) enqueue('routine_blocks', 'remove', b.id, { ...b })
+        continue
+      }
+      const patch = { weekdays: c.weekdays ?? t.weekdays, monthDays: c.monthDays ?? t.monthDays }
+      updateTask.mutate({ id: t.id, patch })
+      const full = { ...t, ...patch }
+      if (b) updateBlock.mutate({ id: b.id, patch: routineFieldsOf(full) })
+      else insertBlock.mutate({ ...routineFieldsOf(full), spiritual: false, pillar: null, exdates: [], position: Date.now() })
+    }
+  }
+
   /** Exclui a tarefa e a atividade da rotina ligada a ela. */
   const deleteTask = (t: HouseTask) => {
     // a atividade da rotina vai junto para a Lixeira (sem um segundo aviso)
@@ -71,6 +90,7 @@ export function useHouse() {
     putOnRoutine,
     takeOffRoutine,
     saveTask,
+    applyPlan,
     deleteTask,
     toggle: (blockId: string, date: string, logId: string | null, done: boolean) => toggleRoutine(blockId, date, logId, done),
   }

@@ -795,3 +795,16 @@ Prévia aprovada: “Prévia: Sagas e Ouvir” (8 telas). Mudança no banco (mig
 - Wishlist: os produtos “Quero comprar” aparecem numa seção Beleza, sem virar outro item; “Comprei” passa para Em uso e cria a embalagem.
 - Blocos na página inicial: **Cuidados de hoje** e **Perto de acabar**.
 - Banco: migração `20261225000000_beleza.sql` (7 tabelas com RLS, `routine_blocks.beauty_task_id` e 3 colunas em `tasks`).
+
+## Beleza no formato da Casa e Montar a rotina (14/12)
+- A Beleza foi refeita no mesmo jeito da Casa, com 3 partes: **Catálogo de áreas**, **Rotina de beleza** e **Produtos**. Saíram as partes separadas Áreas, Tarefas, Rotinas e Catálogo de cuidados.
+- **Catálogo de áreas** (igual ao Catálogo de cômodos): áreas sugeridas (cabelo, rosto, corpo, unhas, maquiagem, sobrancelhas), Por área e Por frequência, situação de cada cuidado, Todos / Para fazer / Feitos. Cada cuidado tem área, prioridade, frequência, **quantas vezes na semana ou no mês**, horário ou período, dias, vezes no dia, tempo, os **produtos que uso** (escolhidos de Produtos) e o **passo a passo** (com o produto e a quantidade de cada passo). No fim de cada área, o que comprar ou repor dela.
+- **Rotina de beleza** (igual à Rotina da casa): Diária, Semanal e Mensal com check, atrasados, e o Calendário.
+- **Cada check conta um uso** dos produtos do cuidado, sozinho, sem pergunta; desmarcar tira o uso.
+- **Produtos**: filtros por status, **Para comprar** (os perto de acabar e os “Quero comprar”: é a lista que a página Mercado vai usar), filtro por área, **Lista** ou **Por área**, busca e ordem. O link de onde comprar abre na página do produto.
+- **Nova embalagem com preço** lança a compra em Finanças › Despesas variáveis (categoria Beleza). Excluir a embalagem tira a despesa também.
+- **Montar a rotina** (Casa e Beleza): nova visualização na Rotina da casa e na Rotina de beleza. Semana (domingo a sábado) ou Mês (dias 1 a 31): arraste cada tarefa/cuidado para os dias (no celular: toque nele e depois em “+ pôr aqui”). O número diz quantas faltam; o × tira. Fica como rascunho até “Confirmar rotina”; “Desfazer mudanças” volta ao confirmado. As de todo dia têm uma chave para entrar ou sair da rotina. A rotina da casa que já existia aparece já encaixada.
+- Casa: a tarefa ganhou “Quantas vezes na semana/no mês”.
+- Blocos da página inicial: Cuidados de hoje (com os produtos de cada cuidado) e Perto de acabar.
+- Banco: migração `20261226000000_beleza_como_casa.sql` (per_period em house_tasks e beauty_tasks; produtos e passos no cuidado; `beauty_tasks.area_id` → `room_id`; `beauty_packs.expense_id`).
+

@@ -41,6 +41,7 @@ function Form({ house, task, draft, onDone }: { house: House; task: HouseTask | 
   const [when, setWhen] = useState<When>(task?.timeOfDay ? 'horario' : (task?.period ?? 'livre'))
   const [time, setTime] = useState(task?.timeOfDay ?? '')
   const [perDay, setPerDay] = useState(String(task?.timesPerDay ?? 1))
+  const [perPeriod, setPerPeriod] = useState(String(task?.perPeriod ?? 1))
   const [minutes, setMinutes] = useState(task?.minutes != null ? String(task.minutes) : '')
   const [effort, setEffort] = useState<string>(task?.effort ?? '')
   const [description, setDescription] = useState(task?.description ?? '')
@@ -69,6 +70,9 @@ function Form({ house, task, draft, onDone }: { house: House; task: HouseTask | 
     if (n !== null && (!Number.isInteger(n) || n < 0 || n > 1440)) return setError('Os minutos precisam ser um número de 0 a 1440.')
     const times = Number(perDay || '1')
     if (!Number.isInteger(times) || times < 1 || times > 12) return setError('Vezes no dia: um número de 1 a 12.')
+    const per = Number(perPeriod || '1')
+    if (frequency !== 'diario' && (!Number.isInteger(per) || per < 1 || per > (frequency === 'semanal' ? 7 : 31))) return setError(`Quantas vezes: um número de 1 a ${frequency === 'semanal' ? 7 : 31}.`)
+    const days = frequency === 'semanal' ? weekdays : frequency === 'mensal' ? monthDays : []
     const pending = product.trim() && !products.includes(product.trim()) ? [...products, product.trim()] : products
     house.saveTask(
       task?.id ?? null,
@@ -82,6 +86,7 @@ function Form({ house, task, draft, onDone }: { house: House; task: HouseTask | 
         period: frequency === 'diario' && when !== 'horario' && when !== 'livre' ? when : null,
         minutes: n,
         timesPerDay: times,
+        perPeriod: frequency === 'diario' ? null : days.length ? Math.max(days.length, per) : per,
         effort: (effort || null) as HouseEffort | null,
         description: description.trim() || null,
         steps: steps.filter((s) => s.title.trim()).map((s) => ({ ...s, title: s.title.trim() })),
@@ -127,7 +132,19 @@ function Form({ house, task, draft, onDone }: { house: House; task: HouseTask | 
             {when === 'horario' && <TextField label="Horário" type="time" value={time} onChange={(e) => setTime(e.target.value)} />}
           </>
         )}
-        {frequency === 'semanal' && <WeekdayPicker value={weekdays} onChange={setWeekdays} label="Dia da semana" hint="Sem nenhum marcado, vale 1 vez na semana, em qualquer dia." />}
+        {frequency !== 'diario' && (
+          <TextField
+            label={frequency === 'semanal' ? 'Quantas vezes na semana' : 'Quantas vezes no mês'}
+            type="number"
+            inputMode="numeric"
+            min={1}
+            max={frequency === 'semanal' ? 7 : 31}
+            value={perPeriod}
+            onChange={(e) => setPerPeriod(e.target.value.replace(/\D/g, '').slice(0, 2))}
+            hint="Os dias você escolhe em Rotina da casa › Montar a rotina (ou marque abaixo)."
+          />
+        )}
+        {frequency === 'semanal' && <WeekdayPicker value={weekdays} onChange={setWeekdays} label="Dia da semana" hint="Sem nenhum marcado, vale o número de vezes acima, em qualquer dia." />}
         {frequency === 'mensal' && <MonthDayPicker value={monthDays} onChange={setMonthDays} />}
         {frequency !== 'diario' && <TextField label="Horário" type="time" value={time} onChange={(e) => setTime(e.target.value)} hint="Opcional" />}
         <TextField label="Vezes no dia" type="number" inputMode="numeric" min={1} max={12} value={perDay} onChange={(e) => setPerDay(e.target.value.replace(/\D/g, '').slice(0, 2))} hint="Ex.: lavar a louça 3 vezes. Cada check conta uma vez; fica feita na última." />

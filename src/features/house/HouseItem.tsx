@@ -17,7 +17,7 @@ export function FreqTag({ frequency }: { frequency: HouseTask['frequency'] }) {
 }
 
 /** Uma tarefa da casa com check (Casa e Rotina da casa). O nome abre a mini página da tarefa. */
-export function HouseCheckItem({ task, done, late, meta, color, onToggle, onOpen, compact, handle, row, times }: { task: HouseTask; done: boolean; late?: boolean; meta?: ReactNode; times?: { done: number; per: number }; color?: string | null; onToggle: (v: boolean) => void; onOpen: () => void; compact?: boolean; handle?: ReactNode; row?: { 'data-reorder-id': string; className: string | false | undefined } }) {
+export function HouseCheckItem({ task, done, late, meta, color, onToggle, onOpen, compact, handle, row, times, kind = 'casa' }: { kind?: 'casa' | 'beleza'; task: Pick<HouseTask, 'id' | 'title' | 'frequency'>; done: boolean; late?: boolean; meta?: ReactNode; times?: { done: number; per: number }; color?: string | null; onToggle: (v: boolean) => void; onOpen: () => void; compact?: boolean; handle?: ReactNode; row?: { 'data-reorder-id': string; className: string | false | undefined } }) {
   return (
     <div data-reorder-id={row?.['data-reorder-id']} className={cn('week-item house-item', done && 'is-done', late && 'is-late', compact && 'is-compact', row?.className)} style={color ? ({ '--p': color } as React.CSSProperties) : HOUSE_STYLE}>
       {handle}
@@ -39,7 +39,7 @@ export function HouseCheckItem({ task, done, late, meta, color, onToggle, onOpen
         )}
         {meta && <span className="house-item-meta">{meta}</span>}
       </div>
-      <PeekPencil tipo="casa" id={task.id} title={task.title} />
+      <PeekPencil tipo={kind} id={task.id} title={task.title} />
     </div>
   )
 }

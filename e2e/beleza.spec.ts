@@ -1,17 +1,15 @@
 import { expect, test } from '@playwright/test'
 
-/** Pilar Beleza (14/12), no modo local: páginas, o fluxo área → produto → cuidado → tarefa → check → uso registrado, Wishlist e blocos B1/B2. */
-test('Beleza: visão geral e as 5 partes abrem sem erro', async ({ page }) => {
+/** Beleza no formato da Casa (14/12), no modo local: Catálogo de áreas, Rotina de beleza (com Montar a rotina), Produtos, usos pelo check, Finanças, Wishlist e blocos B1/B2. */
+test('Beleza: visão geral e as 3 partes abrem sem erro', async ({ page }) => {
   const errors: string[] = []
   page.on('pageerror', (e) => errors.push(e.message))
   await page.goto('/pilares/beleza')
   await expect(page.getByRole('heading', { level: 1, name: 'Beleza' })).toBeVisible()
   await expect(page.getByRole('navigation', { name: 'Partes da Beleza' })).toBeVisible()
   for (const [path, title] of [
-    ['areas', 'Áreas'],
-    ['tarefas', 'Tarefas'],
-    ['rotinas', 'Rotinas'],
-    ['cuidados', 'Catálogo de cuidados'],
+    ['catalogo', 'Catálogo de áreas'],
+    ['rotina', 'Rotina de beleza'],
     ['produtos', 'Produtos'],
   ]) {
     await page.goto(`/pilares/beleza/${path}`)
@@ -20,64 +18,94 @@ test('Beleza: visão geral e as 5 partes abrem sem erro', async ({ page }) => {
   expect(errors).toEqual([])
 })
 
-test('Beleza: produto → cuidado → tarefa; o check pergunta e registra o uso', async ({ page }) => {
+test('Beleza: área → produto → cuidado com o produto; cada check conta um uso; a compra vai para Finanças', async ({ page }) => {
   const errors: string[] = []
   page.on('pageerror', (e) => errors.push(e.message))
   // área (sugestão)
-  await page.goto('/pilares/beleza/areas')
-  await page.getByRole('button', { name: /Cabelo/ }).click()
-  await expect(page.getByRole('button', { name: 'Editar Cabelo' })).toBeVisible()
+  await page.goto('/pilares/beleza/catalogo')
+  await page.getByRole('group', { name: 'Áreas sugeridas' }).getByRole('button', { name: /Cabelo/ }).click()
+  await page.getByRole('button', { name: 'Criar 1 área' }).click()
 
-  // produto, já em uso, que rende 10 usos
+  // produto da área
   await page.goto('/pilares/beleza/produtos')
   await page.getByRole('button', { name: 'Produto', exact: true }).click()
   let dlg = page.getByRole('dialog', { name: 'Novo produto' })
   await dlg.getByLabel('Nome', { exact: true }).fill('Shampoo (teste)')
   await dlg.getByLabel('Área').selectOption({ label: '💇‍♀️ Cabelo' })
-  await dlg.getByLabel('Rende quantos usos?').fill('10')
+  await dlg.getByLabel('Link').fill('https://loja.exemplo/shampoo')
   await dlg.getByRole('button', { name: 'Criar produto' }).click()
   await expect(page.getByRole('button', { name: /^Shampoo \(teste\)/ })).toBeVisible()
+  // ver por área
+  await page.getByRole('radio', { name: 'Por área' }).click()
+  await expect(page.getByRole('region', { name: '💇‍♀️ Cabelo' }).getByRole('button', { name: /^Shampoo \(teste\)/ })).toBeVisible()
 
-  // cuidado com uma etapa que usa o produto (escolhido, não digitado)
-  await page.goto('/pilares/beleza/cuidados')
-  await page.getByRole('button', { name: 'Novo cuidado' }).click()
+  // cuidado de todo dia que usa o produto
+  await page.goto('/pilares/beleza/catalogo')
+  await page.getByRole('button', { name: 'Novo cuidado', exact: true }).click()
   dlg = page.getByRole('dialog', { name: 'Novo cuidado' })
-  await dlg.getByLabel('Nome', { exact: true }).fill('Lavar o cabelo (teste)')
-  await dlg.getByRole('button', { name: 'Etapa' }).click()
-  await dlg.getByLabel('Etapa 1', { exact: true }).fill('Shampoo só na raiz')
-  await dlg.getByLabel('Produto da etapa 1').selectOption({ label: 'Shampoo (teste)' })
-  await dlg.getByRole('button', { name: 'Criar cuidado' }).click()
-
-  // o cuidado vira tarefa de todo dia (sem copiar as etapas)
-  await page.getByRole('button', { name: /^Lavar o cabelo \(teste\)/ }).first().click()
-  const peek = page.locator('.peek-sheet')
-  await expect(peek.getByRole('heading', { name: 'Lavar o cabelo (teste)' })).toBeVisible()
-  await peek.getByRole('button', { name: 'Virar tarefa' }).click()
-  dlg = page.getByRole('dialog', { name: 'Nova tarefa de beleza' })
+  await dlg.getByLabel('Cuidado', { exact: true }).fill('Lavar o cabelo (teste)')
+  await dlg.getByLabel('Área').selectOption({ label: '💇‍♀️ Cabelo' })
   await dlg.getByRole('radio', { name: 'Todo dia' }).click()
-  await dlg.getByRole('button', { name: 'Criar tarefa' }).click()
-  await page.keyboard.press('Escape')
+  await dlg.getByRole('group', { name: 'Produtos que uso' }).getByRole('button', { name: 'Shampoo (teste)' }).click()
+  await dlg.getByRole('button', { name: 'Criar cuidado' }).click()
+  await expect(dlg).toBeHidden()
 
-  // hoje: check → "Registrar o uso destes produtos?" com o produto já marcado
-  await page.goto('/pilares/beleza/tarefas')
-  await page.getByRole('region', { name: 'Tarefas de hoje' }).getByRole('checkbox', { name: 'Concluir: Lavar o cabelo (teste)' }).click()
-  const ask = page.getByRole('dialog', { name: 'Registrar o uso destes produtos?' })
-  await expect(ask).toBeVisible()
-  await expect(ask.getByRole('checkbox', { name: 'Shampoo (teste)' })).toHaveAttribute('aria-checked', 'true')
-  await ask.getByRole('button', { name: 'Registrar' }).click()
-  await expect(page.getByText('Uso registrado.')).toBeVisible()
-
-  // o produto mostra o uso (e ainda não inventa previsão: 1 uso só não dá o ritmo)
-  await page.goto('/pilares/beleza/produtos')
+  // o check na Rotina de beleza conta o uso, sem perguntar
+  await page.goto('/pilares/beleza/rotina')
+  await page.getByRole('checkbox', { name: /Lavar o cabelo \(teste\)/ }).first().click()
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+  // dentro do app (sem recarregar a página), como no uso normal
+  await page.evaluate(() => {
+    history.pushState({}, '', '/pilares/beleza/produtos')
+    dispatchEvent(new PopStateEvent('popstate'))
+  })
   await page.getByRole('button', { name: /^Shampoo \(teste\)/ }).click()
-  await peek.getByRole('button', { name: /Abrir página/ }).click()
+  await page.getByRole('button', { name: /Abrir página/ }).click()
   await expect(page.getByRole('heading', { level: 1, name: 'Shampoo (teste)' })).toBeVisible()
-  await expect(page.getByText('Lavar o cabelo (teste)').first()).toBeVisible()
-  await expect(page.getByText('sem previsão ainda').first()).toBeVisible()
+  await expect(page.locator('.item-hero')).toContainText(/Usos\s*1/)
+  await expect(page.getByRole('button', { name: 'Lavar o cabelo (teste)' }).first()).toBeVisible()
+
+  // nova embalagem com preço → despesa em Finanças
+  await page.getByRole('button', { name: 'Nova embalagem' }).click()
+  dlg = page.getByRole('dialog', { name: 'Nova embalagem' })
+  await dlg.getByLabel('Preço (R$)').fill('32,90')
+  await dlg.getByRole('button', { name: 'Guardar embalagem' }).click()
+  await expect(page.getByText('Compra lançada em Finanças (Despesas variáveis).')).toBeVisible()
+  await page.goto('/pilares/financas/despesas-variaveis')
+  await expect(page.getByText('Shampoo (teste)').first()).toBeVisible()
   expect(errors).toEqual([])
 })
 
-test('Beleza: “Quero comprar” aparece na Wishlist sem virar outro desejo', async ({ page }) => {
+test('Montar a rotina (Beleza): escolher, pôr nos dias e confirmar', async ({ page }) => {
+  await page.goto('/pilares/beleza/catalogo')
+  await page.getByRole('group', { name: 'Áreas sugeridas' }).getByRole('button', { name: /Unhas/ }).click()
+  await page.getByRole('button', { name: 'Criar 1 área' }).click()
+  await page.getByRole('button', { name: 'Novo cuidado', exact: true }).click()
+  const dlg = page.getByRole('dialog', { name: 'Novo cuidado' })
+  await dlg.getByLabel('Cuidado', { exact: true }).fill('Hidratar as cutículas (teste)')
+  await dlg.getByRole('radio', { name: 'Toda semana' }).click()
+  await dlg.getByLabel('Quantas vezes na semana').fill('2')
+  await dlg.getByRole('button', { name: 'Criar cuidado' }).click()
+  await expect(dlg).toBeHidden()
+
+  await page.goto('/pilares/beleza/rotina')
+  await page.getByRole('tab', { name: 'Montar a rotina' }).click()
+  const plan = page.getByRole('region', { name: 'Montar a rotina' })
+  const pick = plan.getByRole('button', { name: 'Escolher Hidratar as cutículas (teste) para pôr num dia' })
+  for (const day of ['Terça', 'Sexta']) {
+    await pick.click()
+    await plan.getByRole('region', { name: day }).getByRole('button', { name: '+ pôr aqui' }).click()
+  }
+  await expect(plan.getByRole('status')).toContainText('Rascunho')
+  await plan.getByRole('button', { name: 'Confirmar rotina' }).click()
+  await expect(page.getByText('Rotina confirmada.', { exact: false })).toBeVisible()
+  await expect(plan.getByRole('status')).toContainText('Tudo confirmado')
+  // o cuidado ficou com os dias marcados
+  await page.goto('/pilares/beleza/catalogo')
+  await expect(page.getByText(/terça e sexta|ter.*sex/i).first()).toBeVisible()
+})
+
+test('Beleza: “Quero comprar” aparece na Wishlist e em Para comprar', async ({ page }) => {
   await page.goto('/pilares/beleza/produtos')
   await page.getByRole('button', { name: /Quero comprar/ }).click()
   await page.getByRole('button', { name: 'Produto', exact: true }).click()
@@ -85,6 +113,8 @@ test('Beleza: “Quero comprar” aparece na Wishlist sem virar outro desejo', a
   await dlg.getByLabel('Nome', { exact: true }).fill('Máscara capilar (teste)')
   await expect(dlg.getByLabel('Status')).toHaveValue('quero')
   await dlg.getByRole('button', { name: 'Criar produto' }).click()
+  await page.getByRole('button', { name: /Para comprar/ }).click()
+  await expect(page.getByRole('button', { name: /^Máscara capilar \(teste\)/ })).toBeVisible()
   await page.goto('/pilares/financas/wishlist')
   const sec = page.getByRole('region', { name: 'Beleza' })
   await expect(sec.getByRole('button', { name: 'Máscara capilar (teste)', exact: true })).toBeVisible()

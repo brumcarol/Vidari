@@ -1,21 +1,20 @@
 import { useMemo, useState } from 'react'
 import { useNavigate } from '@tanstack/react-router'
-import { CalendarPlus, CalendarX, ExternalLink, ListPlus, PackagePlus, Pencil, Plus, Sparkles, Trash2 } from 'lucide-react'
-import { Button, Checkbox, Dialog } from '@/design-system/components'
+import { CalendarPlus, CalendarX, ExternalLink, PackagePlus, Pencil, Plus, Sparkles, Trash2 } from 'lucide-react'
+import { Button, Checkbox } from '@/design-system/components'
 import { useRemove, useUpdate } from '@/data/hooks'
-import { BEAUTY_PRODUCT_STATUS_LABELS, PRIORITY_LABELS, type BeautyCare, type BeautyCareLog, type RoutineBlock } from '@/domain/entities'
-import { areaLabel, careProductIds, daysBetween, durationLabel, packsNewestFirst, perWeekLabel } from '@/domain/beauty'
+import { BEAUTY_PRODUCT_STATUS_LABELS, PRIORITY_LABELS } from '@/domain/entities'
+import { areaLabel, daysBetween, durationLabel, packsNewestFirst, perWeekLabel, taskProductIds } from '@/domain/beauty'
 import { describeWhen, lastDoneOf, nextDueOf, perDayOf, timesDone } from '@/domain/house'
 import { monthStats, sinceCreated, streakOf, type ItemDay } from '@/domain/item-days'
 import { routineDueOn } from '@/domain/routine'
 import { addDaysISO, dateShort, dateWithWeekday, formatCurrency, relativeDay, todayISO } from '@/lib/format'
 import { Photo } from '../explore/PhotoField'
-import { RoutineSteps } from '../calendar/ItemDialog'
 import { Empty, HeatDots, ItemBadge, ItemBody, ItemHero, ItemPage, ItemTabs, Panel, Props, Stats, useGoBack } from '../item/ItemShell'
 import { useOpenItem } from '../item/useOpenItem'
-import { BeautyRoutineDialog, BeautyTaskDialog, CareDialog, CareLogDialog, PackDialog, ProductDialog, UseDialog } from './dialogs'
+import { BeautyTaskDialog, PackDialog, ProductDialog, UseDialog } from './dialogs'
 import { areaOf, BEAUTY_COLOR, productTail } from './parts'
-import { useBeauty, type Beauty } from './useBeauty'
+import { useBeauty } from './useBeauty'
 
 const when = (iso: string | null, today: string) => (iso ? [dateWithWeekday(iso), relativeDay(iso, today)].filter(Boolean).join(' · ') : null)
 const stars = (n: number | null | undefined) => (n ? '★'.repeat(n) + '☆'.repeat(5 - n) : null)
@@ -25,251 +24,6 @@ function NotFound({ kind, loading, back }: { kind: string; loading: boolean; bac
     <ItemPage color={BEAUTY_COLOR} label="Não encontrado">
       <ItemHero back={{ label: 'Voltar', onClick: back }} kind={kind} title={loading ? 'Carregando…' : 'Não encontrado'} subtitle={loading ? undefined : 'Pode ter sido excluído. Veja na Lixeira, em Configurações.'} />
     </ItemPage>
-  )
-}
-
-/* ---------- Cuidado ---------- */
-
-type CareTab = 'resumo' | 'historico'
-
-/** Página do cuidado: passo a passo com os produtos, onde ele é usado e o histórico de resultados. */
-export function CarePage({ id, tab: tabParam }: { id: string; tab?: string }) {
-  const navigate = useNavigate()
-  const beauty = useBeauty()
-  const openItem = useOpenItem()
-  const goBack = useGoBack(() => navigate({ to: '/pilares/beleza/cuidados' } as never))
-  const [tab, setTab] = useState<CareTab>(tabParam === 'historico' ? 'historico' : 'resumo')
-  const [editing, setEditing] = useState(false)
-  const [logging, setLogging] = useState(false)
-  const [toRoutine, setToRoutine] = useState(false)
-  const [newRoutine, setNewRoutine] = useState(false)
-  const [asTask, setAsTask] = useState(false)
-  const today = todayISO()
-  const care = beauty.careOf(id)
-  if (!care) return <NotFound kind="Cuidado" loading={beauty.isLoading} back={goBack} />
-
-  const area = areaOf(beauty, care.areaId)
-  const color = area?.color ?? BEAUTY_COLOR
-  const productIds = careProductIds(care)
-  const tasks = beauty.tasks.filter((t) => t.careId === care.id)
-  const routines = beauty.routines.filter((b) => b.steps?.some((s) => s.careId === care.id))
-  const loose = beauty.loose.filter((t) => t.beautyCareId === care.id)
-  // as vezes em que foi feito: os checks das tarefas dele e das etapas de rotina com ele
-  const taskBlocks = tasks.map((t) => beauty.blockOf(t)).filter((b): b is RoutineBlock => !!b)
-  const doneDates = [
-    ...beauty.logs.filter((l) => l.done && taskBlocks.some((b) => b.id === l.routineBlockId)).map((l) => l.date),
-    ...beauty.logs.filter((l) => routines.some((b) => b.id === l.routineBlockId && (l.done || b.steps?.some((s) => s.careId === care.id && l.stepsDone?.includes(s.id))))).map((l) => l.date),
-  ]
-  const results = beauty.careLogs.filter((l) => l.careId === care.id)
-  const history = [...new Set([...doneDates, ...results.map((r) => r.date)])].sort().reverse()
-  const last = history.find((d) => d <= today) ?? null
-
-  return (
-    <ItemPage color={color} label={`Cuidado: ${care.title}`}>
-      <ItemHero
-        back={{ label: 'Voltar', onClick: goBack }}
-        kind={`Cuidado · ${areaLabel(area)}`}
-        title={care.title}
-        subtitle={care.description ?? undefined}
-        media={care.photos[0] ? <Photo src={care.photos[0]} alt="" className="item-hero-photo" /> : <ItemBadge>{area?.icon ? <span className="item-badge-emoji">{area.icon}</span> : <Sparkles />}</ItemBadge>}
-        facts={[
-          ...(care.category ? [{ k: 'Categoria', v: care.category }] : []),
-          ...(care.frequency ? [{ k: 'Frequência', v: care.frequency }] : []),
-          ...(care.minutes ? [{ k: 'Tempo', v: `${care.minutes} min` }] : []),
-          { k: 'Última vez', v: when(last, today) ?? 'ainda não' },
-        ]}
-        actions={
-          <>
-            <Button size="sm" onClick={() => setEditing(true)} data-edit>
-              <Pencil /> Editar
-            </Button>
-            <Button size="sm" variant="secondary" onClick={() => setToRoutine(true)}>
-              <ListPlus /> Pôr numa rotina
-            </Button>
-            <Button size="sm" variant="secondary" onClick={() => setAsTask(true)}>
-              <CalendarPlus /> Virar tarefa
-            </Button>
-          </>
-        }
-      />
-
-      <ItemTabs tabs={[{ id: 'resumo' as const, label: 'Resumo' }, { id: 'historico' as const, label: 'Histórico e resultados' }]} value={tab} onChange={setTab} label={`Partes de ${care.title}`} />
-      <ItemBody
-        main={
-          tab === 'resumo' ? (
-            <>
-              <Panel title="Passo a passo">
-                {care.steps.length ? (
-                  <ol className="beauty-steps">
-                    {care.steps.map((s) => {
-                      const p = s.productId ? beauty.products.find((x) => x.id === s.productId) : null
-                      return (
-                        <li key={s.id}>
-                          <span>{s.title || p?.name}</span>
-                          {(p || s.amount) && (
-                            <span className="beauty-step-meta">
-                              {s.amount && <small>{s.amount}</small>}
-                              {p && (
-                                <button type="button" className="chip" onClick={() => openItem('produto', p.id)}>
-                                  {p.name}
-                                </button>
-                              )}
-                            </span>
-                          )}
-                        </li>
-                      )
-                    })}
-                  </ol>
-                ) : (
-                  <Empty>Toque em Editar para escrever o passo a passo e escolher os produtos de cada etapa.</Empty>
-                )}
-              </Panel>
-              {care.application && (
-                <Panel title="Aplicação">
-                  <p className="item-prose">{care.application}</p>
-                </Panel>
-              )}
-              {care.photos.length > 0 && (
-                <Panel title="Fotos">
-                  <div className="beauty-photos">
-                    {care.photos.map((ph) => (
-                      <Photo key={ph} src={ph} alt={`Foto de ${care.title}`} />
-                    ))}
-                  </div>
-                </Panel>
-              )}
-              {care.notes && (
-                <Panel title="Anotações">
-                  <p className="item-prose">{care.notes}</p>
-                </Panel>
-              )}
-            </>
-          ) : (
-            <Panel title="Histórico e resultados">
-              <Button size="sm" variant="secondary" className="self-start" onClick={() => setLogging(true)}>
-                <Plus /> Anotar resultado
-              </Button>
-              {history.length ? (
-                <ul className="item-history">
-                  {history.map((d) => {
-                    const rs = results.filter((r) => r.date === d)
-                    return (
-                      <li key={d} className="beauty-hist">
-                        <b>{dateWithWeekday(d)}</b>
-                        <span className="flex min-w-0 flex-col gap-1">
-                          {doneDates.includes(d) && <span>feito ✓</span>}
-                          {rs.map((r) => (
-                            <ResultRow key={r.id} result={r} />
-                          ))}
-                        </span>
-                      </li>
-                    )
-                  })}
-                </ul>
-              ) : (
-                <Empty>Quando fizer (pelo check da tarefa ou da rotina) ou anotar um resultado, aparece aqui.</Empty>
-              )}
-            </Panel>
-          )
-        }
-        side={
-          <>
-            <Panel title="Produtos usados">
-              {productIds.length ? (
-                <ul className="m-0 flex list-none flex-col gap-1 p-0">
-                  {productIds.map((pid) => {
-                    const p = beauty.products.find((x) => x.id === pid)
-                    if (!p) return null
-                    return (
-                      <li key={pid} className="beauty-mini-row">
-                        <button type="button" className="pend-title flex-1 text-left" onClick={() => openItem('produto', p.id)}>
-                          {p.name}
-                        </button>
-                        <small className="text-muted">{productTail(p, beauty.stats.get(p.id))}</small>
-                      </li>
-                    )
-                  })}
-                </ul>
-              ) : (
-                <Empty>Nenhum produto escolhido.</Empty>
-              )}
-            </Panel>
-            <Panel title="Quando e onde">
-              <Props
-                rows={[
-                  { k: 'Área', v: areaLabel(area) },
-                  { k: 'Frequência sugerida', v: care.frequency },
-                  ...tasks.map((t) => ({ k: 'Tarefa', v: <button type="button" className="pend-title text-left" onClick={() => openItem('beleza', t.id)}>{`${t.title} · ${describeWhen(t)}`}</button> })),
-                  ...routines.map((b) => ({ k: 'Rotina', v: `${b.title} (etapa ${(b.steps?.findIndex((s) => s.careId === care.id) ?? 0) + 1})` })),
-                  ...loose.map((t) => ({ k: 'Uma vez', v: `${t.title}${t.dueDate ? ` · ${dateShort(t.dueDate)}` : ''}` })),
-                ]}
-              />
-              {!tasks.length && !routines.length && !loose.length && <Empty>Ainda não está numa tarefa nem numa rotina.</Empty>}
-            </Panel>
-          </>
-        }
-      />
-
-      <CareDialog beauty={beauty} care={editing ? care : null} draft={null} onOpenChange={(o) => !o && setEditing(false)} />
-      <CareLogDialog care={logging ? care : null} onOpenChange={(o) => !o && setLogging(false)} />
-      <BeautyTaskDialog beauty={beauty} task={null} loose={null} draft={asTask ? { careId: care.id, areaId: care.areaId } : null} onOpenChange={(o) => !o && setAsTask(false)} />
-      <AddToRoutine beauty={beauty} care={toRoutine ? care : null} onClose={() => setToRoutine(false)} onNew={() => setNewRoutine(true)} />
-      <BeautyRoutineDialog beauty={beauty} routine={null} draft={newRoutine ? { careId: care.id } : null} onOpenChange={(o) => !o && setNewRoutine(false)} />
-    </ItemPage>
-  )
-}
-
-function ResultRow({ result }: { result: BeautyCareLog }) {
-  const remove = useRemove('beauty_care_logs')
-  return (
-    <span className="beauty-result">
-      {stars(result.rating) && <span className="beauty-stars" aria-label={`${result.rating} de 5`}>{stars(result.rating)}</span>}
-      {result.note && <span>“{result.note}”</span>}
-      {result.photos.length > 0 && (
-        <span className="beauty-photos is-small">
-          {result.photos.map((ph) => (
-            <Photo key={ph} src={ph} alt="Foto do resultado" />
-          ))}
-        </span>
-      )}
-      <button type="button" className="text-xs text-muted underline" onClick={() => remove.mutate(result, 'Resultado excluído')}>
-        excluir
-      </button>
-    </span>
-  )
-}
-
-/** Pôr o cuidado como etapa de uma rotina que já existe (no fim), ou criar uma rotina nova com ele. */
-function AddToRoutine({ beauty, care, onClose, onNew }: { beauty: Beauty; care: BeautyCare | null; onClose: () => void; onNew: () => void }) {
-  const update = useUpdate('routine_blocks')
-  const add = (b: RoutineBlock) => {
-    if (!care) return
-    const product = careProductIds(care).map((pid) => beauty.products.find((p) => p.id === pid)?.name).filter(Boolean).join(', ') || null
-    update.mutate({ id: b.id, patch: { steps: [...(b.steps ?? []), { id: crypto.randomUUID().slice(0, 8), title: care.title, careId: care.id, product, minutes: care.minutes ?? null }] } })
-    onClose()
-  }
-  return (
-    <Dialog open={!!care} onOpenChange={(o) => !o && onClose()} title="Pôr numa rotina" eyebrow={care?.title} accent={BEAUTY_COLOR}>
-      <div className="flex flex-col gap-2">
-        {beauty.routines.map((b) => (
-          <button key={b.id} type="button" className="beauty-pick-row" onClick={() => add(b)} disabled={!!care && !!b.steps?.some((s) => s.careId === care.id)}>
-            <b>{b.title}</b>
-            <small>{b.steps?.some((s) => s.careId === care?.id) ? 'já está nela' : `${b.steps?.length ?? 0} etapas · entra no fim`}</small>
-          </button>
-        ))}
-        {!beauty.routines.length && <p className="m-0 text-sm text-muted">Você ainda não tem rotinas de beleza.</p>}
-        <Button
-          variant="secondary"
-          className="self-start"
-          onClick={() => {
-            onClose()
-            onNew()
-          }}
-        >
-          <Plus /> Nova rotina com este cuidado
-        </Button>
-      </div>
-    </Dialog>
   )
 }
 
@@ -285,7 +39,6 @@ export function ProductPage({ id }: { id: string }) {
   const [packing, setPacking] = useState(false)
   const [using, setUsing] = useState(false)
   const updatePack = useUpdate('beauty_packs')
-  const removePack = useRemove('beauty_packs')
   const removeUse = useRemove('beauty_uses')
   const today = todayISO()
   const product = beauty.products.find((p) => p.id === id) ?? null
@@ -295,13 +48,14 @@ export function ProductPage({ id }: { id: string }) {
   const s = beauty.stats.get(product.id)!
   const packs = packsNewestFirst(beauty.packs.filter((k) => k.productId === product.id))
   const uses = beauty.uses.filter((u) => u.productId === product.id).sort((a, b) => b.date.localeCompare(a.date) || b.createdAt.localeCompare(a.createdAt))
-  const cares = beauty.cares.filter((c) => careProductIds(c).includes(product.id))
+  const usedIn = beauty.tasks.filter((t) => taskProductIds(t).includes(product.id))
   const explain =
     s.perPackFrom === 'embalagens'
       ? `“Uma embalagem dura ~${s.perPack} usos” é a média das ${s.finishedPacks === 1 ? 'embalagem que já terminou' : `${s.finishedPacks} embalagens que já terminaram`}.`
       : s.perPackFrom === 'rende'
         ? `Enquanto nenhuma embalagem termina, a conta usa o que você disse: rende ${s.perPack} usos.`
         : 'Sem embalagem terminada e sem dizer quanto rende, fica “sem previsão ainda”: o app não chuta.'
+  const source = ' Os usos vêm dos checks dos cuidados que usam este produto (e dos que você registra à mão).'
   const pace = s.perWeek ? ` Você usa ~${String(s.perWeek).replace('.', ',')} por semana.` : s.uses ? ' Com mais um uso registrado já dá para saber o ritmo.' : ''
 
   return (
@@ -343,6 +97,7 @@ export function ProductPage({ id }: { id: string }) {
       />
       <p className="item-empty">
         Como a conta é feita: {explain}
+        {source}
         {pace}
         {s.remaining !== null && s.endsOn ? ` Faltam ~${s.remaining} usos nesta embalagem.` : ''}
       </p>
@@ -369,7 +124,7 @@ export function ProductPage({ id }: { id: string }) {
                             Acabou hoje
                           </Button>
                         )}
-                        <button type="button" className="icon-btn" aria-label="Excluir esta embalagem" onClick={() => removePack.mutate(k, 'Embalagem excluída')}>
+                        <button type="button" className="icon-btn" aria-label="Excluir esta embalagem" onClick={() => beauty.removePack(k)}>
                           <Trash2 className="h-4 w-4" />
                         </button>
                       </li>
@@ -387,7 +142,7 @@ export function ProductPage({ id }: { id: string }) {
                     <li key={u.id}>
                       <b>{dateWithWeekday(u.date)}</b>
                       <span className="flex items-center gap-2">
-                        {u.careId ? (beauty.careOf(u.careId)?.title ?? 'cuidado') : 'registrado à mão'}
+                        {(u.routineBlockId && beauty.tasks.find((t) => beauty.blockOf(t)?.id === u.routineBlockId)?.title) || (u.routineBlockId ? 'cuidado' : 'registrado à mão')}
                         <button type="button" className="text-xs text-muted underline" onClick={() => removeUse.mutate(u, 'Uso excluído')}>
                           excluir
                         </button>
@@ -396,7 +151,7 @@ export function ProductPage({ id }: { id: string }) {
                   ))}
                 </ul>
               ) : (
-                <Empty>Nenhum uso ainda. Registre aqui ou ao dar check numa tarefa ou rotina com este produto.</Empty>
+                <Empty>Nenhum uso ainda. Cada check de um cuidado com este produto conta um uso. Também dá para registrar à mão.</Empty>
               )}
             </Panel>
           </>
@@ -404,13 +159,13 @@ export function ProductPage({ id }: { id: string }) {
         side={
           <>
             <Panel title="Usado em">
-              {cares.length ? (
+              {usedIn.length ? (
                 <ul className="m-0 flex list-none flex-col gap-1 p-0">
-                  {cares.map((c) => {
+                  {usedIn.map((c) => {
                     const step = c.steps.findIndex((x) => x.productId === product.id)
                     return (
                       <li key={c.id}>
-                        <button type="button" className="pend-title text-left" onClick={() => openItem('cuidado', c.id)}>
+                        <button type="button" className="pend-title text-left" onClick={() => openItem('beleza', c.id)}>
                           {c.title}
                           {step >= 0 ? ` (etapa ${step + 1})` : ''}
                         </button>
@@ -455,16 +210,16 @@ export function ProductPage({ id }: { id: string }) {
   )
 }
 
-/* ---------- Tarefa de beleza ---------- */
+/* ---------- Cuidado (o item do Catálogo de áreas) ---------- */
 
 type TaskTab = 'resumo' | 'historico'
 
-/** Página da tarefa de beleza que se repete (como a da Casa): check, etapas do cuidado, histórico. */
+/** Página do cuidado (como a tarefa da Casa): check, passo a passo, produtos e histórico. */
 export function BeautyTaskPage({ id }: { id: string }) {
   const navigate = useNavigate()
   const beauty = useBeauty()
   const openItem = useOpenItem()
-  const goBack = useGoBack(() => navigate({ to: '/pilares/beleza/tarefas' } as never))
+  const goBack = useGoBack(() => navigate({ to: '/pilares/beleza/catalogo' } as never))
   const [tab, setTab] = useState<TaskTab>('resumo')
   const [editing, setEditing] = useState(false)
   const today = todayISO()
@@ -477,10 +232,10 @@ export function BeautyTaskPage({ id }: { id: string }) {
     for (let d = addDaysISO(today, -89); d <= today; d = addDaysISO(d, 1)) out.push({ date: d, state: done.has(d) ? 'done' : !routineDueOn(block, d) ? 'off' : 'missed' })
     return sinceCreated(out, block.createdAt)
   }, [block, beauty.logs, today])
-  if (!task) return <NotFound kind="Tarefa de beleza" loading={beauty.isLoading} back={goBack} />
+  if (!task) return <NotFound kind="Cuidado" loading={beauty.isLoading} back={goBack} />
 
-  const area = areaOf(beauty, task.areaId)
-  const care = beauty.careOf(task.careId)
+  const area = areaOf(beauty, task.roomId)
+  const productIds = taskProductIds(task)
   const last = lastDoneOf(block, beauty.logs)
   const next = nextDueOf(block, today)
   const todayLog = block ? (beauty.logs.find((l) => l.routineBlockId === block.id && l.date === today) ?? null) : null
@@ -493,10 +248,10 @@ export function BeautyTaskPage({ id }: { id: string }) {
   const doneDays = days.filter((d) => d.state === 'done').reverse()
 
   return (
-    <ItemPage color={area?.color ?? BEAUTY_COLOR} label={`Tarefa de beleza: ${task.title}`}>
+    <ItemPage color={area?.color ?? BEAUTY_COLOR} label={`Cuidado: ${task.title}`}>
       <ItemHero
         back={{ label: 'Voltar', onClick: goBack }}
-        kind={`Beleza · ${areaLabel(area)}`}
+        kind={`Cuidado · ${areaLabel(area)}`}
         title={task.title}
         media={<ItemBadge>{area?.icon ? <span className="item-badge-emoji">{area.icon}</span> : <Sparkles />}</ItemBadge>}
         facts={[
@@ -543,13 +298,8 @@ export function BeautyTaskPage({ id }: { id: string }) {
           </span>
         </label>
       ) : (
-        <p className="item-empty">{block ? 'Hoje não é dia desta tarefa.' : 'Fora da rotina. Ponha na rotina para aparecer no Calendário e marcar quando fizer.'}</p>
+        <p className="item-empty">{block ? 'Hoje não é dia deste cuidado.' : 'Fora da rotina. Ponha na rotina para aparecer no Calendário e marcar quando fizer.'}</p>
       )}
-      {block && block.steps?.length ? (
-        <div className="item-panel item-steps">
-          <RoutineSteps blockId={block.id} date={today} />
-        </div>
-      ) : null}
 
       <ItemTabs tabs={[{ id: 'resumo' as const, label: 'Resumo' }, ...(block ? [{ id: 'historico' as const, label: 'Histórico' }] : [])]} value={tab} onChange={setTab} label={`Partes de ${task.title}`} />
       <ItemBody
@@ -570,14 +320,32 @@ export function BeautyTaskPage({ id }: { id: string }) {
                   <HeatDots days={days.slice(-30)} label={`Últimos 30 dias de ${task.title}: ${days.slice(-30).filter((d) => d.state === 'done').length} feitos`} />
                 </Panel>
               )}
-              {care && (
-                <Panel title="Cuidado">
-                  <button type="button" className="pend-title text-left" onClick={() => openItem('cuidado', care.id)}>
-                    {care.title} ›
-                  </button>
-                  <p className="m-0 text-xs text-muted">O passo a passo e os produtos ficam no cuidado.</p>
-                </Panel>
-              )}
+              <Panel title="Passo a passo">
+                {task.steps.length ? (
+                  <ol className="beauty-steps">
+                    {task.steps.map((st) => {
+                      const p = st.productId ? beauty.products.find((x) => x.id === st.productId) : null
+                      return (
+                        <li key={st.id}>
+                          <span>{st.title || p?.name}</span>
+                          {(p || st.amount) && (
+                            <span className="beauty-step-meta">
+                              {st.amount && <small>{st.amount}</small>}
+                              {p && (
+                                <button type="button" className="chip" onClick={() => openItem('produto', p.id)}>
+                                  {p.name}
+                                </button>
+                              )}
+                            </span>
+                          )}
+                        </li>
+                      )
+                    })}
+                  </ol>
+                ) : (
+                  <Empty>Toque em Editar para escrever o passo a passo e escolher o produto de cada etapa.</Empty>
+                )}
+              </Panel>
               {task.description && (
                 <Panel title="Descrição">
                   <p className="item-prose">{task.description}</p>
@@ -592,7 +360,7 @@ export function BeautyTaskPage({ id }: { id: string }) {
           ) : (
             <Panel title="Histórico">
               <p className="item-empty">
-                Últimos 90 dias: {doneDays.length} {doneDays.length === 1 ? 'vez feita' : 'vezes feitas'}.
+                Últimos 90 dias: {doneDays.length} {doneDays.length === 1 ? 'vez feito' : 'vezes feito'}.
               </p>
               {doneDays.length ? (
                 <ul className="item-history">
@@ -604,26 +372,48 @@ export function BeautyTaskPage({ id }: { id: string }) {
                   ))}
                 </ul>
               ) : (
-                <Empty>Ainda não foi feita nenhuma vez.</Empty>
+                <Empty>Ainda não foi feito nenhuma vez.</Empty>
               )}
             </Panel>
           )
         }
         side={
-          <Panel title="Detalhes">
-            <Props
-              rows={[
-                { k: 'Área', v: areaLabel(area) },
-                { k: 'Quando', v: describeWhen(task) },
-                { k: 'Duração', v: task.minutes ? `${task.minutes} min` : null },
-                { k: 'Prioridade', v: task.priority ? PRIORITY_LABELS[task.priority] : null },
-                { k: 'Na rotina', v: block ? 'sim' : 'não' },
-              ]}
-            />
-          </Panel>
+          <>
+            <Panel title="Produtos que uso">
+              {productIds.length ? (
+                <ul className="m-0 flex list-none flex-col gap-1 p-0">
+                  {productIds.map((pid) => {
+                    const p = beauty.products.find((x) => x.id === pid)
+                    if (!p) return null
+                    return (
+                      <li key={pid} className="beauty-mini-row">
+                        <button type="button" className="pend-title flex-1 text-left" onClick={() => openItem('produto', p.id)}>
+                          {p.name}
+                        </button>
+                        <small className="text-muted">{productTail(p, beauty.stats.get(p.id))}</small>
+                      </li>
+                    )
+                  })}
+                </ul>
+              ) : (
+                <Empty>Nenhum produto escolhido. Com produtos, cada check conta um uso deles.</Empty>
+              )}
+            </Panel>
+            <Panel title="Detalhes">
+              <Props
+                rows={[
+                  { k: 'Área', v: areaLabel(area) },
+                  { k: 'Quando', v: describeWhen(task) },
+                  { k: 'Duração', v: task.minutes ? `${task.minutes} min` : null },
+                  { k: 'Prioridade', v: task.priority ? PRIORITY_LABELS[task.priority] : null },
+                  { k: 'Na rotina', v: block ? 'sim' : 'não' },
+                ]}
+              />
+            </Panel>
+          </>
         }
       />
-      <BeautyTaskDialog beauty={beauty} task={editing ? task : null} loose={null} draft={null} onOpenChange={(o) => !o && setEditing(false)} />
+      <BeautyTaskDialog beauty={beauty} task={editing ? task : null} draft={null} onOpenChange={(o) => !o && setEditing(false)} />
     </ItemPage>
   )
 }

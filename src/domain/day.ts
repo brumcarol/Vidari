@@ -6,7 +6,7 @@ import type { CalendarEvent, CalendarView, RoutineBlock } from './entities'
 import { routineDueOn } from './routine'
 import { perDayOf, stepTimes, timesDone } from './house'
 import { showsIn } from './calendar-rules'
-import { askAfterCheck } from './beauty-ask'
+import { usesAfterCheck } from './beauty-ask'
 
 /**
  * Consultas "do dia" compartilhadas pelo Dashboard, mini calendário e
@@ -86,10 +86,8 @@ export function useToggleRoutine() {
     const prev = existingLogId ? logs?.find((l) => l.id === existingLogId) : logs?.find((l) => l.routineBlockId === routineBlockId && l.date === date && !l.deletedAt)
     if (existingLogId) update.mutate({ id: existingLogId, patch: { done, ...extra } })
     else insert.mutate({ routineBlockId, date, done, ...extra })
-    // Beleza: pergunta se registra o uso dos produtos (só quando marca, nunca ao desmarcar)
-    const wasDone = !!prev?.done
-    if (stepsDone) askAfterCheck(block, date, true, prev?.stepsDone ?? [], stepsDone)
-    else if (done && !wasDone) askAfterCheck(block, date, true, prev?.stepsDone ?? [], undefined)
+    // Beleza: cada check do cuidado conta 1 uso de cada produto dele; desmarcar tira
+    usesAfterCheck(block, date, per > 1 ? (extra.times ?? 0) - timesDone(prev, per) : (done ? 1 : 0) - (prev?.done ? 1 : 0))
   }
 }
 

@@ -18,15 +18,15 @@ import { SpeedCheckBadge } from '@/features/settings/SpeedCheck'
 import { AppearanceTourBar } from '@/features/settings/AppearanceTourBar'
 import { TaskOptionsApplier } from '@/features/options/taskOptions'
 import { useEventKinds } from '@/features/calendar/useEventKinds'
-import { useBeautyAsk } from '@/domain/beauty-ask'
+import { useBeautyUses } from '@/domain/beauty-ask'
 
-// Beleza: a pergunta de registrar o uso dos produtos só carrega quando aparece
-const BeautyUsePrompt = lazy(() => import('@/features/beauty/UsePrompt').then((m) => ({ default: m.UsePrompt })))
+// Beleza: os usos dos produtos que vêm do check; o código só carrega quando há um check de um cuidado
+const BeautyAutoUses = lazy(() => import('@/features/beauty/UsePrompt').then((m) => ({ default: m.AutoUses })))
 function BeautyAsk() {
-  const ask = useBeautyAsk((s) => s.ask)
-  return ask ? (
+  const pending = useBeautyUses((s) => s.queue.length > 0)
+  return pending ? (
     <Suspense fallback={null}>
-      <BeautyUsePrompt />
+      <BeautyAutoUses />
     </Suspense>
   ) : null
 }
