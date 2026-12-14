@@ -1082,3 +1082,44 @@ export const poemFragmentSchema = baseSchema.extend({
   position: z.number().default(0),
 })
 export type PoemFragment = z.infer<typeof poemFragmentSchema>
+
+/* ---------- Diário terapêutico (14/12) ---------- */
+export const THERAPY_JOURNEY_STATUSES = ['andamento', 'pausada', 'concluida'] as const
+export const therapyJourneySchema = baseSchema.extend({
+  journey: z.string().min(1).max(60),
+  status: z.enum(THERAPY_JOURNEY_STATUSES).default('andamento'),
+  startedAt: z.string(),
+  completedAt: z.string().nullable().optional(),
+  lastChapter: z.number().int().min(0).max(100).nullable().optional(),
+  lastStep: z.number().int().min(0).max(20).nullable().optional(),
+  lastAt: z.string().nullable().optional(),
+})
+export type TherapyJourney = z.infer<typeof therapyJourneySchema>
+/** Uma resposta guardada junto com o texto da pergunta (se o texto editorial mudar, a resposta continua com a pergunta de quando foi escrita). */
+export const therapyAnswerSchema = z.object({ q: z.string().max(4000), a: z.string().max(100000), at: z.string().optional() })
+export type TherapyAnswer = z.infer<typeof therapyAnswerSchema>
+export const therapySessionSchema = baseSchema.extend({
+  journey: z.string().min(1).max(60),
+  chapter: z.number().int().min(0).max(100),
+  round: z.number().int().min(1).max(1000).default(1),
+  status: z.enum(['andamento', 'concluida']).default('andamento'),
+  step: z.number().int().min(0).max(20).default(0),
+  answers: z.record(z.string(), therapyAnswerSchema).default({}),
+  lastAt: z.string(),
+  completedAt: z.string().nullable().optional(),
+})
+export type TherapySession = z.infer<typeof therapySessionSchema>
+export const THERAPY_ENTRY_KINDS = ['emocao', 'reflexao', 'descoberta', 'revisao', 'gatilho', 'padrao', 'estrategia', 'inventario'] as const
+export type TherapyEntryKind = (typeof THERAPY_ENTRY_KINDS)[number]
+export const therapyEntrySchema = baseSchema.extend({
+  kind: z.enum(THERAPY_ENTRY_KINDS),
+  at: z.string(),
+  day: isoDate.nullable().optional(),
+  title: z.string().max(300).nullable().optional(),
+  body: z.string().max(100000).default(''),
+  data: z.record(z.string(), z.unknown()).default({}),
+  tags: z.array(z.string().max(60)).max(30).default([]),
+  favorite: z.boolean().default(false),
+  position: z.number().default(0),
+})
+export type TherapyEntry = z.infer<typeof therapyEntrySchema>

@@ -6,6 +6,7 @@ import { DiscoMomento, MinhasPlaylists, MusicasFavoritas, SonsAgora, TocandoAgor
 import { FotosFiz, LugaresAmei, LugaresIr, MeusHobbies, ProximaCoisa, ProximoPasseio, QueroComecar, SortearPasseio, TempoMes } from './lugares'
 import { ContasPagar, GastosCategoria, RegistrarRapido, ReservaInvestimentos, SaldoMes } from './financas'
 import { FragmentosPassando } from './poemas'
+import { ComoEstouAgora, ContinuarJornada, MomentoParaVoce } from './diario'
 import { CoresGeneros, DesejoDestaque, GeneroDestaque, InspPorPilar, MeusGeneros, ParaVerGenero, PastasFavoritas, PastasNovas, Pesquisando, ProximosDesejos, TodasPastas, TotalPorArea } from './colecoes'
 
 /**
@@ -71,6 +72,9 @@ export const EXTRA_BLOCKS: ExtraDef[] = [
   x('para-ver-genero', 'generos', 'Para ver e ler deste gênero', ParaVerGenero, [1, 1]),
   x('cores-generos', 'generos', 'Cores dos gêneros', CoresGeneros, [1, 1]),
   x('fragmentos-passando', 'poemas', 'Fragmentos', FragmentosPassando, [1, 2]),
+  x('momento-para-voce', 'diario', 'Um momento para você', MomentoParaVoce, [1, 1.25]),
+  x('continuar-jornada', 'diario', 'Continuar minha jornada', ContinuarJornada, [1, 1.25]),
+  x('como-estou-agora', 'diario', 'Como estou agora', ComoEstouAgora, [1, 1.5]),
   x('saldo-mes', 'financas', 'Saldo e o mês', SaldoMes, [1, 1.25]),
   x('contas-pagar', 'financas', 'Contas a pagar', ContasPagar, [1, 1.5]),
   x('gastos-categoria', 'financas', 'Gastos do mês', GastosCategoria, [1, 1.25]),

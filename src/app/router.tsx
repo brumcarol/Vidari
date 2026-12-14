@@ -46,6 +46,15 @@ import { PoemFragmentsPage } from '@/features/poems/FragmentsPage'
 import { PoemLabPage } from '@/features/poems/LabPage'
 import { PoemWorkshopPage, validateWorkshopSearch } from '@/features/poems/WorkshopPage'
 import { PoemMapPage } from '@/features/poems/MapPage'
+import { DiaryHome } from '@/features/diary/DiaryHome'
+import { JourneysPage, validateJourneysSearch } from '@/features/diary/JourneysPage'
+import { SessionPage, validateSessionSearch } from '@/features/diary/SessionPage'
+import { EmotionalPage } from '@/features/diary/EmotionalPage'
+import { ToolsPage, validateToolsSearch } from '@/features/diary/ToolsPage'
+import { EvolutionPage } from '@/features/diary/EvolutionPage'
+import { ReviewsPage as DiaryReviewsPage, validateReviewsSearch } from '@/features/diary/ReviewsPage'
+import { ArchivePage, validateArchiveSearch } from '@/features/diary/ArchivePage'
+import { PrivacyPage } from '@/features/diary/PrivacyPage'
 
 const FilmsPage = () => <WatchListPage kind="filme" />
 const SeriesPage = () => <WatchListPage kind="serie" />
@@ -90,11 +99,11 @@ const systemRedirect = (key: string, search: Record<string, unknown>): SystemSea
   return { aba: 'configuracoes', secao: v.secao }
 }
 
-const SPECIAL: Record<string, () => React.JSX.Element> = { inbox: InboxPage, cofre: VaultPage, calendario: CalendarPage, pendencias: PendingPage, habitos: HabitsPage, casa: HousePage, 'casa-catalogo': CatalogPage, 'casa-rotina': HouseRoutinePage, metas: GoalsPage, explorar: ExplorePage, 'explorar-avaliacoes': PlaceReviewsPage, avaliacoes: AllReviewsPage, inspiracoes: InspirationsPage, generos: GenresPage, assistir: WatchPage, 'assistir-filmes': FilmsPage, 'assistir-series': SeriesPage, 'assistir-avaliacoes': ReviewsPage, biblioteca: LibraryPage, 'biblioteca-livros': BooksPage, 'biblioteca-estante': ShelfPage, 'biblioteca-sagas': SagasPage, 'biblioteca-avaliacoes': BookReviewsPage, hobbies: HobbiesPage, wishlist: WishlistPage, ouvir: ListenPage, musica: MusicPage, sons: SoundsPage, 'ouvir-avaliacoes': AlbumReviewsPage, financas: FinanceOverviewPage, 'financas-entradas': IncomesPage, 'financas-fixas': BillsPage, 'financas-variaveis': ExpensesPage, 'financas-investimentos': InvestmentsPage, poemas: PoemsHome, 'poemas-biblioteca': PoemLibraryPage, 'poemas-colecoes': PoemCollectionsPage, 'poemas-fragmentos': PoemFragmentsPage, 'poemas-laboratorio': PoemLabPage, 'poemas-oficina': PoemWorkshopPage, 'poemas-mapa': PoemMapPage }
+const SPECIAL: Record<string, () => React.JSX.Element> = { inbox: InboxPage, cofre: VaultPage, calendario: CalendarPage, pendencias: PendingPage, habitos: HabitsPage, casa: HousePage, 'casa-catalogo': CatalogPage, 'casa-rotina': HouseRoutinePage, metas: GoalsPage, explorar: ExplorePage, 'explorar-avaliacoes': PlaceReviewsPage, avaliacoes: AllReviewsPage, inspiracoes: InspirationsPage, generos: GenresPage, assistir: WatchPage, 'assistir-filmes': FilmsPage, 'assistir-series': SeriesPage, 'assistir-avaliacoes': ReviewsPage, biblioteca: LibraryPage, 'biblioteca-livros': BooksPage, 'biblioteca-estante': ShelfPage, 'biblioteca-sagas': SagasPage, 'biblioteca-avaliacoes': BookReviewsPage, hobbies: HobbiesPage, wishlist: WishlistPage, ouvir: ListenPage, musica: MusicPage, sons: SoundsPage, 'ouvir-avaliacoes': AlbumReviewsPage, financas: FinanceOverviewPage, 'financas-entradas': IncomesPage, 'financas-fixas': BillsPage, 'financas-variaveis': ExpensesPage, 'financas-investimentos': InvestmentsPage, poemas: PoemsHome, 'poemas-biblioteca': PoemLibraryPage, 'poemas-colecoes': PoemCollectionsPage, 'poemas-fragmentos': PoemFragmentsPage, 'poemas-laboratorio': PoemLabPage, 'poemas-oficina': PoemWorkshopPage, 'poemas-mapa': PoemMapPage, diario: DiaryHome, 'diario-jornadas': JourneysPage, 'diario-emocional': EmotionalPage, 'diario-ferramentas': ToolsPage, 'diario-evolucao': EvolutionPage, 'diario-revisoes': DiaryReviewsPage, 'diario-arquivo': ArchivePage, 'diario-privacidade': PrivacyPage }
 /** Páginas que viraram aba de outra: o endereço antigo leva para a aba (ex.: /rotina → Calendário, visão diária). */
 const INSIDE: Record<string, { to: string; search: Record<string, string> }> = { rotina: { to: '/calendario', search: { visao: 'dia' } } }
 /** Páginas que guardam a visão e a data na URL (ex.: /calendario?visao=dia&data=2026-12-03). */
-const SEARCH: Record<string, (s: Record<string, unknown>) => Record<string, unknown>> = { generos: (s) => (typeof s.g === 'string' ? { g: s.g } : {}), calendario: validateCalendarSearch, 'assistir-filmes': validateWatchSearch, 'assistir-series': validateWatchSearch, 'biblioteca-livros': validateBookSearch, hobbies: validateHobbySearch, musica: validateMusicSearch, sons: validateSoundSearch, avaliacoes: validateReviewSearch, 'assistir-avaliacoes': validateReviewSearch, 'biblioteca-avaliacoes': validateReviewSearch, 'explorar-avaliacoes': validateReviewSearch, 'ouvir-avaliacoes': validateReviewSearch, 'biblioteca-sagas': validateSagasSearch, 'poemas-colecoes': validateCollectionSearch, 'poemas-oficina': validateWorkshopSearch }
+const SEARCH: Record<string, (s: Record<string, unknown>) => Record<string, unknown>> = { generos: (s) => (typeof s.g === 'string' ? { g: s.g } : {}), calendario: validateCalendarSearch, 'assistir-filmes': validateWatchSearch, 'assistir-series': validateWatchSearch, 'biblioteca-livros': validateBookSearch, hobbies: validateHobbySearch, musica: validateMusicSearch, sons: validateSoundSearch, avaliacoes: validateReviewSearch, 'assistir-avaliacoes': validateReviewSearch, 'biblioteca-avaliacoes': validateReviewSearch, 'explorar-avaliacoes': validateReviewSearch, 'ouvir-avaliacoes': validateReviewSearch, 'biblioteca-sagas': validateSagasSearch, 'poemas-colecoes': validateCollectionSearch, 'poemas-oficina': validateWorkshopSearch, 'diario-jornadas': validateJourneysSearch, 'diario-ferramentas': validateToolsSearch, 'diario-revisoes': validateReviewsSearch, 'diario-arquivo': validateArchiveSearch }
 
 /** Páginas provisórias: rotas geradas a partir do menu, prontas para receber o conteúdo real. */
 const pageRoutes = PAGES.filter((p) => !['dashboard', 'sistema'].includes(p.key)).map((p) => {
@@ -148,6 +157,9 @@ const minisRoute = createRoute({ getParentRoute: () => rootRoute, path: '/calend
 /** Poemas: cada poema (ler ou escrever). /palavras/poemas/poema/novo começa um poema. */
 const poemRoute = createRoute({ getParentRoute: () => rootRoute, path: '/palavras/poemas/poema/$id', component: PoemRoutePage, validateSearch: validatePoemSearch, staticData: { pageKey: 'poemas' } })
 
-const routeTree = rootRoute.addChildren([dashboardRoute, settingsRoute, oldMusicRoute, oldWishRoute, itemRoute, minisRoute, poemRoute, ...pageRoutes])
+/** Diário terapêutico: cada capítulo de uma jornada (número) ou a Integração dela (/integracao). */
+const diarySessionRoute = createRoute({ getParentRoute: () => rootRoute, path: '/palavras/diario/jornadas/$jornada/$capitulo', component: SessionPage, validateSearch: validateSessionSearch, staticData: { pageKey: 'diario-jornadas' } })
+
+const routeTree = rootRoute.addChildren([dashboardRoute, settingsRoute, oldMusicRoute, oldWishRoute, itemRoute, minisRoute, poemRoute, diarySessionRoute, ...pageRoutes])
 
 export const router = createRouter({ routeTree, defaultPreload: 'intent', scrollRestoration: true })

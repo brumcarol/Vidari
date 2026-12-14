@@ -110,7 +110,7 @@ const hex = (h: string | undefined, fallback = '#2b2140'): RGB => {
 }
 
 /** Quebra um texto em linhas que cabem na largura (mantendo o recuo do começo do verso). */
-function wrap(font: PDFFont, size: number, text: string, maxW: number, hang = 0): string[] {
+export function wrap(font: PDFFont, size: number, text: string, maxW: number, hang = 0): string[] {
   if (font.widthOfTextAtSize(text, size) <= maxW) return [text]
   const indent = /^\s*/.exec(text)![0]
   const words = text.slice(indent.length).split(/(\s+)/)

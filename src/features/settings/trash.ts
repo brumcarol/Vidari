@@ -60,6 +60,10 @@ export const TRASHABLE: TrashKind[] = [
   { c: 'poem_versions', label: 'Versão de poema', name: (r) => `Versão ${String(r.number ?? '')}${str(r.title) ? ` de ${str(r.title)}` : ''}`, page: fixed('poemas-biblioteca') },
   { c: 'poem_collections', label: 'Coleção de poemas', name: field('name'), page: fixed('poemas-colecoes') },
   { c: 'poem_fragments', label: 'Fragmento', name: (r) => str(r.text).slice(0, 80), page: fixed('poemas-fragmentos') },
+  // Diário terapêutico: na Lixeira só aparece que é um registro do Diário, nunca o texto (privacidade, 14/12)
+  { c: 'therapy_journeys', label: 'Registro do Diário', name: () => 'Andamento de uma jornada', page: fixed('diario-jornadas') },
+  { c: 'therapy_sessions', label: 'Registro do Diário', name: () => 'Sessão de uma jornada', page: fixed('diario-jornadas') },
+  { c: 'therapy_entries', label: 'Registro do Diário', name: () => 'Registro do Diário', page: fixed('diario-arquivo') },
   { c: 'views', label: 'Visualização', name: field('name'), page: fixed('sistema') },
   { c: 'palettes', label: 'Paleta', name: field('name'), page: fixed('sistema') },
   { c: 'custom_ornaments', label: 'Ornamento', name: field('name'), page: fixed('sistema') },
