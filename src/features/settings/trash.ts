@@ -11,6 +11,7 @@ export type TrashKind = { c: CollectionName; label: string; name: (r: Row, names
 const str = (v: unknown) => (typeof v === 'string' ? v : '')
 const field = (k: string, fb?: string) => (r: Row) => str(r[k]) || (fb ? str(r[fb]) : '')
 const fixed = (k: string) => () => k
+const firstLine = (s: string) => s.split('\n').map((l) => l.trim()).find(Boolean)?.slice(0, 80) ?? ''
 
 /** Tarefa vai para a página da área (Casa, Beleza, Metas...). */
 const TASK_PAGE: Record<string, string> = { inbox: 'inbox', pendencias: 'pendencias', casa: 'casa', beleza: 'beleza', saude: 'saude', estudos: 'estudos', financas: 'financas', espiritualidade: 'espiritualidade', projetos: 'metas' }
@@ -55,6 +56,10 @@ export const TRASHABLE: TrashKind[] = [
   { c: 'fin_investment_moves', label: 'Movimentação de investimento', name: (r) => `${INVEST_MOVE[str(r.kind)] ?? 'Movimentação'} de ${str(r.date).split('-').reverse().join('/')}`, page: fixed('financas-investimentos') },
   { c: 'fin_reserves', label: 'Reserva', name: field('name'), page: fixed('financas-investimentos') },
   { c: 'fin_reserve_moves', label: 'Movimentação da reserva', name: (r) => `${RESERVE_MOVE[str(r.kind)] ?? 'Movimentação'} de ${str(r.date).split('-').reverse().join('/')}`, page: fixed('financas-investimentos') },
+  { c: 'poems', label: 'Poema', name: (r) => str(r.title) || firstLine(str(r.body)) || 'Poema sem título', page: fixed('poemas-biblioteca') },
+  { c: 'poem_versions', label: 'Versão de poema', name: (r) => `Versão ${String(r.number ?? '')}${str(r.title) ? ` de ${str(r.title)}` : ''}`, page: fixed('poemas-biblioteca') },
+  { c: 'poem_collections', label: 'Coleção de poemas', name: field('name'), page: fixed('poemas-colecoes') },
+  { c: 'poem_fragments', label: 'Fragmento', name: (r) => str(r.text).slice(0, 80), page: fixed('poemas-fragmentos') },
   { c: 'views', label: 'Visualização', name: field('name'), page: fixed('sistema') },
   { c: 'palettes', label: 'Paleta', name: field('name'), page: fixed('sistema') },
   { c: 'custom_ornaments', label: 'Ornamento', name: field('name'), page: fixed('sistema') },

@@ -1,4 +1,4 @@
-import type { Book, CalendarEvent, EntityLink, EventLog, Franchise, Genre, Goal, Habit, HabitLog, HouseRoom, HouseTask, Inspiration, MiniRoutine, MusicAlbum, MusicLink, MusicTrack, Place, PlaceItem, Project, RoutineBlock, RoutineLog, SpiritualConnection, SpiritualType, Task, TaskLog, Review, Saga, ShelfItem, Title, WishlistItem, Hobby, Draw, Preference, FinRecurrence, FinIncome, FinBill, FinExpense, FinInvestment, FinInvestmentMove, FinReserve, FinReserveMove } from '@/domain/entities'
+import type { Book, CalendarEvent, EntityLink, EventLog, Franchise, Genre, Goal, Habit, HabitLog, HouseRoom, HouseTask, Inspiration, MiniRoutine, MusicAlbum, MusicLink, MusicTrack, Place, PlaceItem, Project, RoutineBlock, RoutineLog, SpiritualConnection, SpiritualType, Task, TaskLog, Review, Saga, ShelfItem, Title, WishlistItem, Hobby, Draw, Preference, FinRecurrence, FinIncome, FinBill, FinExpense, FinInvestment, FinInvestmentMove, FinReserve, FinReserveMove, Poem, PoemVersion, PoemCollection, PoemFragment } from '@/domain/entities'
 import type { Palette } from '@/design-system/theme/types'
 import type { AppearanceLayer, CustomOrnament } from '@/design-system/theme/types'
 import type { SavedView } from '@/views/types'
@@ -55,6 +55,10 @@ export interface CollectionMap {
   fin_investment_moves: FinInvestmentMove
   fin_reserves: FinReserve
   fin_reserve_moves: FinReserveMove
+  poems: Poem
+  poem_versions: PoemVersion
+  poem_collections: PoemCollection
+  poem_fragments: PoemFragment
 }
 export type CollectionName = keyof CollectionMap
 export type RecordOf<C extends CollectionName> = CollectionMap[C]
@@ -110,4 +114,8 @@ export const COLLECTION_TABLES: Record<CollectionName, string> = {
   fin_investment_moves: 'fin_investment_moves',
   fin_reserves: 'fin_reserves',
   fin_reserve_moves: 'fin_reserve_moves',
+  poems: 'poems',
+  poem_versions: 'poem_versions',
+  poem_collections: 'poem_collections',
+  poem_fragments: 'poem_fragments',
 }

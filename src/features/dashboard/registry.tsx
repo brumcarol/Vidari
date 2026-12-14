@@ -88,12 +88,12 @@ export const BLOCKS: BlockDef[] = [
     id: `page:${p.key}`,
     label: blockLabel(p),
     page: p.key,
-    group: (isPillarGroup(p.group) ? 'Pilares e casa' : p.group === 'interesses' ? 'Interesses' : 'Dia a dia') as BlockDef['group'],
+    group: (isPillarGroup(p.group) ? 'Pilares e casa' : p.group === 'interesses' || p.group === 'palavras' ? 'Interesses' : 'Dia a dia') as BlockDef['group'],
     component: ({ mode }: { mode?: 'lista' | 'numero' }) => <PageBlock pageKey={p.key} mode={mode} />,
   })),
   ...EXTRA_BLOCKS.map((x) => {
     const p = pageByKey(x.of)
-    return { id: x.id, label: x.label, page: x.of, extra: true, group: (isPillarGroup(p?.group) ? 'Pilares e casa' : p?.group === 'interesses' ? 'Interesses' : 'Dia a dia') as BlockDef['group'], component: x.component }
+    return { id: x.id, label: x.label, page: x.of, extra: true, group: (isPillarGroup(p?.group) ? 'Pilares e casa' : p?.group === 'interesses' || p?.group === 'palavras' ? 'Interesses' : 'Dia a dia') as BlockDef['group'], component: x.component }
   }),
 ]
 export const blockById = (id: string) => BLOCKS.find((b) => b.id === id)

@@ -745,3 +745,18 @@ Prévia aprovada: “Prévia: Sagas e Ouvir” (8 telas). Mudança no banco (mig
 - Gêneros (prévia aprovada, com o pedido de separar música): a lista tem duas partes, “Filmes, séries e livros” e “Música”, cada uma com o seu botão de criar. Tocar num gênero abre a paginazinha; “Abrir página” leva à página grande em /ver/genero/<id>, também para cada subgênero. A página tem topo com números e mosaico de fotos e capas, subgêneros, Sobre, Exemplos (os que já estão no app viram link), Referências (links) e abas com o que é do gênero (filmes, séries, livros e sagas; ou músicas, álbuns, playlists e artistas), Fotos e Ligações. No Editar: Tipo, “Sobre” e “Referências”. Ligações, Sagas e o painel abrem a página nova; o endereço antigo (?g=) leva para ela.
 - Banco: migração `20261222000000_casa_vezes_e_generos.sql` (vezes no dia na tarefa, na atividade da rotina e no registro do dia; e os campos “Sobre” e “Referências” dos gêneros, para a página nova dos gêneros).
 
+
+## Grupo Palavras e Caderno de Poemas (14/12)
+- Menu: grupo novo “Palavras”, depois de Interesses. Avaliações (a geral) foi para ele, com o mesmo endereço.
+- Caderno de Poemas (prévia aprovada): Poemas (saudação, escrever na hora, guardar fragmento, continuar escrevendo, atalhos, recentes, favoritos e rascunhos), Biblioteca, Fragmentos, Coleções, Laboratório, Oficina e Mapa da escrita.
+- Folha: começa a escrever sem título; salva sozinha com “Salvando…/Salvo/Sem conexão”; cópia no aparelho para recuperar; volta no ponto onde parou; Tab faz recuo; espaços, linhas e estrofes ficam como foram escritos; “Tela limpa”.
+- Aparência do poema (fonte, tamanho, cor, papel, largura, alinhamento, espaço entre versos e estrofes) com “Usar como padrão nos novos”; capa opcional (cor ou foto, títulos, fontes, cores, posição, ramo, moldura, filete ou estrelas); referências com o player oficial do Spotify/YouTube quando o link é deles.
+- Página do poema: versos favoritos, Minha leitura (respostas à parte), versões manuais com comparação e restauração (guarda o texto de agora antes), modo leitura (controles que somem, fonte/tamanho/fundo, anterior/próximo, capa), ouvir em voz alta (voz do aparelho), duplicar, arquivar, excluir.
+- Biblioteca: grade ou lista, busca no texto inteiro, filtros (data, categoria, etiqueta, coleção, favoritos, arquivados), ordem, seleção de vários (coleções, etiquetas, categoria, duplicar, arquivar, excluir).
+- Coleções: nome, descrição, cor, capa, situação, datas, ordem dos poemas com setas, sem copiar o poema.
+- Fragmentos: captura rápida, editar, etiquetas, favoritos, busca, situação (Guardado, Em desenvolvimento, Transformado) e “Transformar em poema” (o fragmento não muda).
+- Laboratório: 13 técnicas com texto e exemplos originais, 8 exercícios, sorteio (tema, palavras, imagem, sentimento) e 5 lições de aprimorar; tudo salva como fragmento ou poema. O app não escreve poemas.
+- Oficina: sílabas por verso, repetições marcadas, versos que começam igual, estrofes, vocabulário e “Reconstruir o verso” num rascunho à parte. Sem IA; o original nunca muda.
+- Mapa da escrita: números por período, poemas por mês (com tabela), temas, palavras e expressões, versos favoritos, coleções, versões e histórico.
+- PDF de verdade (feito no aparelho): poema e coleção, A5, Livro 14×21 ou A4, com capa, fontes embutidas, texto selecionável; a coleção tem folha de rosto ou capa, dedicatória, abertura, sumário, números de página e encerramento.
+- Banco: migração `20261223000000_caderno_de_poemas.sql` (4 tabelas com RLS). Lixeira cobre poemas, versões, coleções e fragmentos.

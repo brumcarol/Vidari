@@ -1,0 +1,180 @@
+import { useMemo } from 'react'
+import { Link } from '@tanstack/react-router'
+import { BookOpen, ChartColumn, FlaskConical, LibraryBig, PenLine, Sprout, Wrench } from 'lucide-react'
+import { pageByKey } from '@/config/navigation'
+import { poemName, sortPoems } from '@/domain/poems'
+import { EmptyState } from '@/design-system/components'
+import { PageHeader } from '../common/PageHeader'
+import { usePoemsData } from './data'
+import { PoemCard, poemHref, QuickFragment, whenText } from './cards'
+import { fullStyle, fontById, useFont } from './look'
+
+const greeting = (h: number) => (h < 5 ? 'Boa noite.' : h < 12 ? 'Bom dia.' : h < 18 ? 'Boa tarde.' : 'Boa noite.')
+
+const SHORTCUTS = [
+  { to: '/palavras/poemas/biblioteca', label: 'Biblioteca', sub: 'todos os poemas', icon: BookOpen },
+  { to: '/palavras/poemas/fragmentos', label: 'Fragmentos', sub: 'palavras e versos soltos', icon: Sprout },
+  { to: '/palavras/poemas/colecoes', label: 'Coleções', sub: 'poemas por tema', icon: LibraryBig },
+  { to: '/palavras/poemas/laboratorio', label: 'Laboratório', sub: 'aprender e praticar', icon: FlaskConical },
+  { to: '/palavras/poemas/oficina', label: 'Oficina', sub: 'revisar um poema', icon: Wrench },
+  { to: '/palavras/poemas/mapa', label: 'Mapa da escrita', sub: 'a sua produção', icon: ChartColumn },
+]
+
+/** Caderno de Poemas › Poemas: o começo de tudo. Escrever na hora, continuar de onde parou e achar o resto. */
+export function PoemsHome() {
+  const page = pageByKey('poemas')!
+  const data = usePoemsData()
+  const active = useMemo(() => sortPoems(data.poems.filter((p) => !p.archived), 'editado'), [data.poems])
+  const last = active[0]
+  const favorites = active.filter((p) => p.favorite).slice(0, 6)
+  const drafts = active.filter((p) => p.status === 'rascunho').slice(0, 6)
+  const versionsOf = (id: string) => data.versions.filter((v) => v.poemId === id).length
+  const fragment = useMemo(() => {
+    const kept = data.fragments.filter((f) => f.status !== 'transformado')
+    if (!kept.length) return null
+    // um fragmento por dia (o mesmo o dia todo)
+    const day = Math.floor(Date.now() / 86_400_000)
+    return kept[day % kept.length]!
+  }, [data.fragments])
+  const lastStyle = fullStyle(last?.style)
+  useFont(lastStyle.font)
+  return (
+    <>
+      <PageHeader page={page} />
+      <div className="mx-auto flex max-w-[1240px] flex-col gap-5 px-4 pb-48 pt-6 tablet:px-8 tablet:pb-36">
+        <section className="pm-hero" aria-label="Começar">
+          <div className="flex min-w-0 flex-col gap-2">
+            <h2 className="pm-hello">{greeting(new Date().getHours())}</h2>
+            <p className="m-0 text-muted">A página está em branco. Comece por uma palavra.</p>
+            <div className="flex flex-wrap gap-2 pt-1">
+              <Link to={'/palavras/poemas/poema/novo' as never} search={{ modo: 'escrever' } as never} className="btn btn-primary">
+                <PenLine aria-hidden /> Escrever um poema
+              </Link>
+            </div>
+            <QuickFragment />
+          </div>
+          {fragment && (
+            <Link to={'/palavras/poemas/fragmentos' as never} className="pm-hero-frag" title="Um fragmento seu (muda a cada dia)">
+              <span className="pm-eyebrow">um fragmento seu</span>
+              <span className="pm-hero-frag-text">{fragment.text}</span>
+            </Link>
+          )}
+        </section>
+
+        {data.error && !data.poems.length ? (
+          <p role="alert" className="card m-0 p-4 text-sm">
+            Não deu para carregar os poemas agora. Confira a internet: o que você escrever continua guardado no aparelho e sobe quando a conexão voltar.
+          </p>
+        ) : null}
+
+        {last && (
+          <Link to={poemHref(last.id) as never} search={{ modo: 'escrever' } as never} className="card pm-continue">
+            <span className="pm-eyebrow">Continuar escrevendo</span>
+            <span className="pm-continue-name">
+              {poemName(last)} · {whenText(last.editedAt)}
+            </span>
+            <span className="pm-continue-text" style={{ fontFamily: fontById(lastStyle.font).stack }}>
+              {lastLines(last.body, last.caret)}
+            </span>
+            <span className="text-xs text-muted">Volta no mesmo lugar onde você parou.</span>
+          </Link>
+        )}
+
+        <nav className="pm-shortcuts" aria-label="Partes do Caderno">
+          {SHORTCUTS.map((s) => (
+            <Link key={s.to} to={s.to as never} className="pm-shortcut">
+              <s.icon aria-hidden />
+              <span>
+                <b>{s.label}</b>
+                <small>{s.sub}</small>
+              </span>
+            </Link>
+          ))}
+        </nav>
+
+        <section aria-labelledby="pm-recentes-h" className="flex flex-col gap-3">
+          <div className="flex items-baseline justify-between gap-2">
+            <h2 id="pm-recentes-h" className="pm-h2">
+              Recentes
+            </h2>
+            {active.length > 0 && (
+              <Link to={'/palavras/poemas/biblioteca' as never} className="text-sm font-semibold text-brand">
+                ver todos ›
+              </Link>
+            )}
+          </div>
+          {data.loading && !data.poems.length ? (
+            <p className="text-sm text-muted">Carregando os poemas…</p>
+          ) : active.length ? (
+            <ul className="pm-grid" aria-label="Poemas recentes">
+              {active.slice(0, 8).map((p) => (
+                <PoemCard key={p.id} poem={p} versions={versionsOf(p.id)} />
+              ))}
+            </ul>
+          ) : (
+            <div className="card">
+              <EmptyState title="Nenhum poema ainda.">Toque em “Escrever um poema”. Só o texto é preciso: título, capa e o resto são opcionais.</EmptyState>
+            </div>
+          )}
+        </section>
+
+        {(favorites.length > 0 || drafts.length > 0) && (
+          <div className="grid gap-4 tablet:grid-cols-2">
+            <section className="card pm-side-card" aria-labelledby="pm-fav-h">
+              <h2 id="pm-fav-h" className="pm-h2">
+                Favoritos
+              </h2>
+              {favorites.length ? (
+                <ul className="pm-mini-list">
+                  {favorites.map((p) => (
+                    <li key={p.id}>
+                      <Link to={poemHref(p.id) as never}>{poemName(p)}</Link>
+                      <span className="text-xs text-muted">{whenText(p.editedAt)}</span>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="pm-hint">Toque na estrela de um poema para ele aparecer aqui.</p>
+              )}
+            </section>
+            <section className="card pm-side-card" aria-labelledby="pm-draft-h">
+              <h2 id="pm-draft-h" className="pm-h2">
+                Rascunhos
+              </h2>
+              {drafts.length ? (
+                <ul className="pm-mini-list">
+                  {drafts.map((p) => (
+                    <li key={p.id}>
+                      <Link to={poemHref(p.id) as never}>{poemName(p)}</Link>
+                      <Link to={poemHref(p.id) as never} search={{ modo: 'escrever' } as never} className="text-xs font-semibold text-brand">
+                        continuar ›
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="pm-hint">Nenhum rascunho: todos os poemas estão marcados como prontos.</p>
+              )}
+            </section>
+          </div>
+        )}
+        {!last && !data.loading && (
+          <p className="pm-hint text-center">
+            Quer começar praticando?{' '}
+            <Link to={'/palavras/poemas/laboratorio' as never} className="font-semibold text-brand">
+              O Laboratório tem exercícios
+            </Link>
+            .
+          </p>
+        )}
+      </div>
+    </>
+  )
+}
+
+/** As linhas antes do ponto onde ela parou (até 3). */
+function lastLines(body: string, caret: number | null | undefined) {
+  const upto = body.slice(0, Math.min(caret ?? body.length, body.length))
+  const lines = upto.split('\n').filter((l, i, a) => l.trim() || i === a.length - 1)
+  return lines.slice(-3).join('\n') || 'Página em branco.'
+}

@@ -1,6 +1,7 @@
 # Próximas partes (já aprovadas pela usuária em 03/12/2026)
 
 ## ➜ Onde paramos (13/12/2026, noite) — leia primeiro numa conversa nova
+14/12: Grupo Palavras e Caderno de Poemas (D144–D146), migração `20261223000000_caderno_de_poemas.sql`. Pendentes do Caderno: blocos dele para a página principal (prévia com 5 opções), conectar o Spotify (ela disse “talvez depois”), IA (ela disse “não agora”). Ela vai criar outras páginas no grupo Palavras.
 14/12: Menu por pilar e Finanças completas (D135–D138). A migração `20261221000000_financas.sql` precisa rodar no Supabase antes do push na `main`.
 Tudo o que ela pediu até agora está feito e publicado na `main`, incluindo o “PROTOCOLO DE DESENVOLVIMENTO E IMPLEMENTAÇÃO DE MELHORIAS”:
 item 1 (aparência dos blocos a mais) e itens 3.1 a 3.14 (Dashboard, Calendário, Biblioteca/Sagas/Estante, Lixeira geral, Gêneros, Explorar e Avaliações,

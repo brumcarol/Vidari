@@ -986,3 +986,99 @@ export const finReserveMoveSchema = baseSchema.extend({
   notes: z.string().max(2000).nullable().optional(),
 })
 export type FinReserveMove = z.infer<typeof finReserveMoveSchema>
+
+/* ---------- Palavras › Caderno de Poemas ---------- */
+/** Aparência da folha do poema (tudo opcional: o que faltar vem do padrão dela ou do app). */
+export const poemStyleSchema = z.object({
+  font: z.string().max(40).optional(),
+  size: z.number().min(12).max(40).optional(),
+  color: z.string().max(40).optional(),
+  paper: z.string().max(40).optional(),
+  width: z.enum(['estreita', 'media', 'larga']).optional(),
+  align: z.enum(['left', 'center', 'right']).optional(),
+  lineHeight: z.number().min(1).max(3).optional(),
+  stanzaGap: z.enum(['pequeno', 'medio', 'grande']).optional(),
+})
+export type PoemStyle = z.infer<typeof poemStyleSchema>
+/** Capa do poema ou da coleção (separada do texto). */
+export const poemCoverSchema = z.object({
+  kind: z.enum(['cor', 'foto']),
+  bg: z.string().max(40).optional(),
+  /** foto: "midia:<caminho>" ou data URL (modo local) */
+  image: z.string().max(3_000_000).nullable().optional(),
+  title: z.string().max(200).nullable().optional(),
+  subtitle: z.string().max(300).nullable().optional(),
+  titleFont: z.string().max(40).optional(),
+  textFont: z.string().max(40).optional(),
+  ink: z.string().max(40).optional(),
+  place: z.enum(['topo', 'meio', 'baixo']).optional(),
+  align: z.enum(['left', 'center', 'right']).optional(),
+  ornament: z.enum(['nenhum', 'ramo', 'moldura', 'filete', 'estrelas']).optional(),
+  /** escurecer a foto para o texto aparecer (0 a 0,8) */
+  shade: z.number().min(0).max(0.8).optional(),
+})
+export type PoemCover = z.infer<typeof poemCoverSchema>
+export const POEM_REF_KINDS = ['musica', 'filme', 'serie', 'livro', 'outro'] as const
+export type PoemRefKind = (typeof POEM_REF_KINDS)[number]
+export const poemRefSchema = z.object({
+  id: z.string().max(40),
+  kind: z.enum(POEM_REF_KINDS),
+  title: z.string().min(1).max(300),
+  info: z.string().max(1000).nullable().optional(),
+  url: z.string().max(2000).nullable().optional(),
+})
+export type PoemRef = z.infer<typeof poemRefSchema>
+export const poemSchema = baseSchema.extend({
+  title: z.string().max(300).nullable().optional(),
+  body: z.string().max(200000).default(''),
+  status: z.enum(['rascunho', 'pronto']).default('rascunho'),
+  category: z.string().max(60).nullable().optional(),
+  tags: z.array(z.string().max(60)).max(30).default([]),
+  favorite: z.boolean().default(false),
+  archived: z.boolean().default(false),
+  style: poemStyleSchema.default({}),
+  cover: poemCoverSchema.nullable().optional(),
+  refs: z.array(poemRefSchema).max(30).default([]),
+  /** os versos favoritos, pelo texto do verso */
+  favLines: z.array(z.string().max(2000)).max(300).default([]),
+  /** Minha leitura: as respostas dela, separadas do poema */
+  reading: z.record(z.string(), z.string().max(5000)).default({}),
+  caret: z.number().int().min(0).nullable().optional(),
+  editedAt: z.string(),
+  position: z.number().default(0),
+})
+export type Poem = z.infer<typeof poemSchema>
+export const poemVersionSchema = baseSchema.extend({
+  poemId: z.string().uuid(),
+  number: z.number().int().min(1).max(100000),
+  title: z.string().max(300).nullable().optional(),
+  body: z.string().max(200000).default(''),
+  note: z.string().max(1000).nullable().optional(),
+})
+export type PoemVersion = z.infer<typeof poemVersionSchema>
+export const poemCollectionSchema = baseSchema.extend({
+  name: z.string().min(1).max(200),
+  description: z.string().max(4000).nullable().optional(),
+  color: z.string().max(40).nullable().optional(),
+  cover: poemCoverSchema.nullable().optional(),
+  poemIds: z.array(z.string().uuid()).max(2000).default([]),
+  status: z.enum(['andamento', 'concluida']).default('andamento'),
+  dedication: z.string().max(2000).nullable().optional(),
+  opening: z.string().max(20000).nullable().optional(),
+  closing: z.string().max(20000).nullable().optional(),
+  favorite: z.boolean().default(false),
+  position: z.number().default(0),
+})
+export type PoemCollection = z.infer<typeof poemCollectionSchema>
+export const FRAGMENT_STATUSES = ['guardado', 'desenvolvimento', 'transformado'] as const
+export type FragmentStatus = (typeof FRAGMENT_STATUSES)[number]
+export const FRAGMENT_STATUS_LABELS: Record<FragmentStatus, string> = { guardado: 'Guardado', desenvolvimento: 'Em desenvolvimento', transformado: 'Transformado' }
+export const poemFragmentSchema = baseSchema.extend({
+  text: z.string().min(1).max(5000),
+  status: z.enum(FRAGMENT_STATUSES).default('guardado'),
+  tags: z.array(z.string().max(60)).max(30).default([]),
+  favorite: z.boolean().default(false),
+  poemId: z.string().uuid().nullable().optional(),
+  position: z.number().default(0),
+})
+export type PoemFragment = z.infer<typeof poemFragmentSchema>

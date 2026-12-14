@@ -5,7 +5,7 @@ import type { PillarKey } from '@/domain/pillars'
  * Menu lateral, trilho recolhido, barra inferior do celular, rotas,
  * escopos de personalização e o Guia leem esta lista.
  */
-export type NavGroupKey = 'organizacao' | 'interesses' | 'financas' | 'saude' | 'estudos' | 'espiritualidade' | 'beleza' | 'sistema'
+export type NavGroupKey = 'organizacao' | 'interesses' | 'palavras' | 'financas' | 'saude' | 'estudos' | 'espiritualidade' | 'beleza' | 'sistema'
 
 export interface PageDef {
   key: string
@@ -39,6 +39,7 @@ export interface NavGroup {
 export const NAV_GROUPS: NavGroup[] = [
   { key: 'organizacao', label: 'Organização' },
   { key: 'interesses', label: 'Interesses' },
+  { key: 'palavras', label: 'Palavras' },
   { key: 'financas', label: 'Finanças', page: 'financas' },
   { key: 'saude', label: 'Saúde', page: 'saude' },
   { key: 'estudos', label: 'Estudos', page: 'estudos' },
@@ -78,7 +79,14 @@ export const PAGES: PageDef[] = [
   { key: 'biblioteca-sagas', path: '/biblioteca/sagas', label: 'Sagas', icon: 'library-big', group: 'interesses', parent: 'biblioteca', stage: 'ready', summary: 'As suas sagas e coleções: os livros em ordem, quanto já leu e a avaliação de cada uma.' },
   { key: 'biblioteca-avaliacoes', path: '/biblioteca/avaliacoes', label: 'Avaliações', icon: 'notebook-pen', group: 'interesses', parent: 'biblioteca', stage: 'ready', summary: 'As suas escritas guiadas dos livros e das sagas: o que falta escrever e o que você já escreveu.' },
   { key: 'generos', path: '/generos', label: 'Gêneros', icon: 'tags', group: 'interesses', stage: 'ready', summary: 'Os gêneros e subgêneros dos seus filmes, séries e livros, e os de música, cada um com a sua página.' },
-  { key: 'avaliacoes', path: '/avaliacoes', label: 'Avaliações', icon: 'notebook-pen', group: 'interesses', stage: 'ready', summary: 'Todas as suas escritas guiadas num lugar só: filmes, séries, livros, sagas, álbuns e lugares, o que falta escrever e o que já escreveu.' },
+  { key: 'avaliacoes', path: '/avaliacoes', label: 'Avaliações', icon: 'notebook-pen', group: 'palavras', stage: 'ready', summary: 'Todas as suas escritas guiadas num lugar só: filmes, séries, livros, sagas, álbuns e lugares, o que falta escrever e o que já escreveu.' },
+  { key: 'poemas', path: '/palavras/poemas', label: 'Caderno de Poemas', icon: 'pen-tool', group: 'palavras', stage: 'ready', summary: 'O seu ateliê de poesia: escrever, guardar, revisar e ver a sua escrita crescer.' },
+  { key: 'poemas-biblioteca', path: '/palavras/poemas/biblioteca', label: 'Biblioteca', icon: 'library', group: 'palavras', parent: 'poemas', stage: 'ready', summary: 'Todos os seus poemas, em capas ou em lista, com busca no texto, filtros e etiquetas.' },
+  { key: 'poemas-fragmentos', path: '/palavras/poemas/fragmentos', label: 'Fragmentos', icon: 'sprout', group: 'palavras', parent: 'poemas', stage: 'ready', summary: 'Palavras, frases e versos soltos, guardados na hora para virar poema um dia.' },
+  { key: 'poemas-colecoes', path: '/palavras/poemas/colecoes', label: 'Coleções', icon: 'library-big', group: 'palavras', parent: 'poemas', stage: 'ready', summary: 'Os seus poemas reunidos por tema, na ordem que você escolher.' },
+  { key: 'poemas-laboratorio', path: '/palavras/poemas/laboratorio', label: 'Laboratório', icon: 'flask-conical', group: 'palavras', parent: 'poemas', stage: 'ready', summary: 'Aprender, praticar, experimentar e aprimorar: para você escrever cada vez melhor.' },
+  { key: 'poemas-oficina', path: '/palavras/poemas/oficina', label: 'Oficina', icon: 'wrench', group: 'palavras', parent: 'poemas', stage: 'ready', summary: 'Revisar um poema: repetições, ritmo, estrofes e vocabulário, sem mudar o original.' },
+  { key: 'poemas-mapa', path: '/palavras/poemas/mapa', label: 'Mapa da escrita', icon: 'chart-column', group: 'palavras', parent: 'poemas', stage: 'ready', summary: 'Os números da sua escrita: poemas por período, temas, palavras que voltam e o histórico.' },
 
   { key: 'financas', path: '/pilares/financas', label: 'Finanças', icon: 'wallet', group: 'financas', pillar: 'financas', stage: 'ready', summary: 'Visão geral: o que entrou, o que saiu, o que está guardado e o fechamento de cada mês.' },
   { key: 'financas-entradas', path: '/pilares/financas/entradas', label: 'Entradas', icon: 'trending-up', group: 'financas', pillar: 'financas', parent: 'financas', stage: 'ready', summary: 'O que você recebe: previsto, recebido e atrasado, com a evolução da renda.' },
