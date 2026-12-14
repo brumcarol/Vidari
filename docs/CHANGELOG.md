@@ -738,9 +738,10 @@ Prévia aprovada: “Prévia: Sagas e Ouvir” (8 telas). Mudança no banco (mig
 - Históricos de Entradas, Despesas fixas e Despesas variáveis no mesmo jeito: cartões do ano com total e média por mês, gráfico e as linhas dos meses com a diferença para o mês anterior; “Ver em tabela” mostra a tabela.
 - Explorar › Avaliações: o filtro “Lugares / Itens e produtos” saiu. Agora aparecem juntos: Seus lugares, Itens e produtos e as avaliações escritas.
 
-## Sagas com página grande e tarefa da casa várias vezes no dia (14/12)
+## Sagas e Gêneros com página grande e tarefa da casa várias vezes no dia (14/12)
 - Sagas (prévia aprovada): tocar numa saga abre a paginazinha; “Abrir página ›” leva para a página grande em /ver/saga/<id>, como livros e filmes. Ela mostra “Sobre a saga” (autora, gêneros, livros, páginas, anos, datas, formato e sinopse), a nota, Continuar, e as abas Livros (cartões; tocar abre a paginazinha do livro), Avaliação completa, Citações, Linha do tempo, Ligações e Notas. Os endereços antigos (?saga=) levam para a página nova.
 - Conserto: o selo do cartão da saga dizia “Para começar” com livros já lidos; agora diz “Lendo · próximo: nº 3”.
 - Casa: “Vezes no dia” na tarefa (ex.: lavar a louça 3 vezes). Cada check conta uma vez e ela só fica feita na última; desmarcar tira uma. Bolinhas e “1/3” na Casa e na Rotina da casa; “1 de 3 vezes” no Calendário.
+- Gêneros (prévia aprovada, com o pedido de separar música): a lista tem duas partes, “Filmes, séries e livros” e “Música”, cada uma com o seu botão de criar. Tocar num gênero abre a paginazinha; “Abrir página” leva à página grande em /ver/genero/<id>, também para cada subgênero. A página tem topo com números e mosaico de fotos e capas, subgêneros, Sobre, Exemplos (os que já estão no app viram link), Referências (links) e abas com o que é do gênero (filmes, séries, livros e sagas; ou músicas, álbuns, playlists e artistas), Fotos e Ligações. No Editar: Tipo, “Sobre” e “Referências”. Ligações, Sagas e o painel abrem a página nova; o endereço antigo (?g=) leva para ela.
 - Banco: migração `20261222000000_casa_vezes_e_generos.sql` (vezes no dia na tarefa, na atividade da rotina e no registro do dia; e os campos “Sobre” e “Referências” dos gêneros, para a página nova dos gêneros).
 

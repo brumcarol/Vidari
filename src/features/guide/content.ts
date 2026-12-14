@@ -310,11 +310,12 @@ export const GENERAL_TOPICS: GuideTopic[] = [
     id: 'generos',
     title: 'Gêneros',
     body: [
-      'Todos os gêneros e subgêneros, ligados aos seus filmes, séries e livros. Na primeira vez, “Começar com a lista pronta” cria os gêneros mais comuns (só os nomes, com subgêneros). Depois você edita, apaga ou cria os seus em “+ Gênero”.',
-      'Cada cartão mostra os subgêneros, a barrinha de quantos você já viu ou leu e a nota média. Toque num cartão para abrir a página do gênero: em cima, os subgêneros em cápsulas coloridas (com “+ subgênero”; tocar num abre o detalhe dele); embaixo, o detalhe do escolhido e as Ligações. “‹ Todos os gêneros” volta. O detalhe mostra a descrição, a música que lembra, exemplos de títulos (mesmo os que você ainda não viu), referências visuais (fotos), quanto você já consumiu, a nota média e os pôsteres ligados.',
-      'Editar um gênero: “Vale para”, a cor (as prontas ou o círculo para qualquer cor), a música que lembra e exemplos de títulos, tudo em etiquetas (escreva e Enter). Em “Perguntas para descrever o gênero” há perguntas guiadas para você escrever sobre ele. Os títulos do app ligados aparecem como etiquetas que abrem a página deles.',
-      'Cada gênero diz para onde vale: Filmes, Séries e/ou Livros. Os filtros do topo mostram só os de cada tipo, e a estrela só os favoritos. Visualizações: Cards, Lista (em árvore) e Tabela, e as do app no olho.',
-      'Para ligar um título a um gênero: na página do filme ou da série, “Editar informações” › Gênero e subgênero. Dá para escolher vários e criar um gênero novo ali mesmo.',
+      'Os gêneros ficam em duas partes separadas: os de Filmes, séries e livros (as histórias que você assiste e lê) e os de Música (o que você ouve). Na primeira vez, “Começar com a lista pronta” cria os mais comuns das duas partes (só os nomes, com subgêneros). Cada parte tem o seu botão “+ Gênero” / “+ Gênero de música”.',
+      'Cada cartão mostra os subgêneros, a barrinha de quantos você já viu ou leu (ou quantas músicas tem) e a nota média. Tocar num cartão abre a paginazinha do gênero; “Abrir página” leva à página grande dele. Todo gênero e todo subgênero tem a sua página.',
+      'A página do gênero tem: no topo, o nome, os números (filmes, séries, livros, vistos, média; ou músicas, álbuns, playlists e artistas, se for de música) e um mosaico com as suas fotos e as capas; depois os subgêneros (tocar abre a página do subgênero; “+ subgênero” cria outro); “Sobre” com mais informações, a descrição e as suas respostas; “Exemplos” (os que já estão no VIDARI viram link) e “Referências” (links); e abas com o que é do gênero (Filmes, Séries, Livros e sagas; ou Músicas, Álbuns, Playlists e artistas), Fotos e Ligações.',
+      'Editar um gênero: o Tipo (Filmes, séries e livros, ou Música), “Vale para” (só nos de filmes, séries e livros), a cor, a descrição, “Sobre” (texto longo), a música que lembra (só nos de filmes, séries e livros), exemplos, as perguntas guiadas, fotos e Referências (links com nome). O subgênero segue o tipo do gênero principal.',
+      'Os filtros do topo mostram só os de cada tipo (Filmes, Séries, Livros ou Músicas), e a estrela só os favoritos. Visualizações: Cards (nas duas partes), Lista (em árvore) e Tabela, e as do app no olho.',
+      'Para ligar um título a um gênero: na página do filme ou da série, “Editar informações” › Gênero e subgênero. Dá para escolher vários e criar um gênero novo ali mesmo. Músicas e álbuns se ligam aos gêneros de música no Editar deles, na página Música.',
     ],
   },
   {

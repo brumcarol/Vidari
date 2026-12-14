@@ -1,5 +1,4 @@
 import { useMemo } from 'react'
-import { useNavigate } from '@tanstack/react-router'
 import { useCollection } from '@/data/hooks'
 import { pillarVar } from '@/domain/pillars'
 import { LINK_TYPE_LABELS, type LinkType, type Ref } from '@/domain/links'
@@ -44,12 +43,8 @@ export function useLinkables() {
 
 export const typeLabel = (t: string) => LINK_TYPE_LABELS[t as LinkType] ?? 'Coisa'
 
-/** Abrir o outro lado de uma ligação: a paginazinha dele (gênero abre a página do gênero). */
+/** Abrir o outro lado de uma ligação: a paginazinha dele (o gênero também tem a sua). */
 export function useOpenRef() {
   const open = usePeek((s) => s.open)
-  const navigate = useNavigate()
-  return (r: Ref) => {
-    if (r.type === 'genero') void navigate({ to: '/generos', search: { g: r.id } } as never)
-    else open({ tipo: r.type as PeekKind, id: r.id })
-  }
+  return (r: Ref) => open({ tipo: r.type as PeekKind, id: r.id })
 }

@@ -623,3 +623,6 @@ A saga virou um tipo de página como os outros (`ITEM_KINDS` ganhou `saga`): pag
 ## D142 — Vezes no dia (14/12)
 `house_tasks.times_per_day` e `routine_blocks.times_per_day` (1 a 12, padrão 1) e `routine_logs.times`. O check continua sendo o mesmo (`useToggleRoutine`): com mais de 1 vez, marcar soma 1 e `done` só fica verdadeiro na última; desmarcar uma feita tira 1. Registros antigos sem `times` contam como todas (se feitos) ou nenhuma. Regras em `domain/house.ts` (`perDayOf`, `timesDone`, `stepTimes`, `timesLabel`), testadas.
 
+## D143 — Gênero com página própria e música separada (14/12)
+`genero` entrou em `ITEM_KINDS`: paginazinha e página grande em `/ver/genero/<id>` (`GenrePage`), para gênero e subgênero. O detalhe dentro da lista saiu; `/generos?g=` redireciona. Ela pediu para separar gênero de música do de filmes, séries e livros: não criamos coluna nova, o tipo vem de `applies_to` (`isMusicGenre`: só `musica`). O Editar tem o Tipo (o subgênero herda o do principal); os de música não têm “Vale para” nem “Música que lembra”. Campos novos `genres.about` (texto longo) e `genres.links` (lista de {label, url}, até 50). O que é do gênero vem de `genreItems` (ele e os subgêneros; músicas também pelos álbuns do gênero; playlists que têm essas músicas; artistas) e os exemplos viram link por `matchExamples` (sem acento e maiúscula).
+

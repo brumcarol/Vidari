@@ -77,7 +77,7 @@ export const PAGES: PageDef[] = [
   { key: 'biblioteca-estante', path: '/biblioteca/estante', label: 'Estante', icon: 'book-heart', group: 'interesses', parent: 'biblioteca', stage: 'ready', summary: 'Os seus livros numa estante de verdade, no tamanho real, com filtros por status e enfeites.' },
   { key: 'biblioteca-sagas', path: '/biblioteca/sagas', label: 'Sagas', icon: 'library-big', group: 'interesses', parent: 'biblioteca', stage: 'ready', summary: 'As suas sagas e coleções: os livros em ordem, quanto já leu e a avaliação de cada uma.' },
   { key: 'biblioteca-avaliacoes', path: '/biblioteca/avaliacoes', label: 'Avaliações', icon: 'notebook-pen', group: 'interesses', parent: 'biblioteca', stage: 'ready', summary: 'As suas escritas guiadas dos livros e das sagas: o que falta escrever e o que você já escreveu.' },
-  { key: 'generos', path: '/generos', label: 'Gêneros', icon: 'tags', group: 'interesses', stage: 'ready', summary: 'Todos os gêneros e subgêneros, ligados aos seus filmes, séries e livros.' },
+  { key: 'generos', path: '/generos', label: 'Gêneros', icon: 'tags', group: 'interesses', stage: 'ready', summary: 'Os gêneros e subgêneros dos seus filmes, séries e livros, e os de música, cada um com a sua página.' },
   { key: 'avaliacoes', path: '/avaliacoes', label: 'Avaliações', icon: 'notebook-pen', group: 'interesses', stage: 'ready', summary: 'Todas as suas escritas guiadas num lugar só: filmes, séries, livros, sagas, álbuns e lugares, o que falta escrever e o que já escreveu.' },
 
   { key: 'financas', path: '/pilares/financas', label: 'Finanças', icon: 'wallet', group: 'financas', pillar: 'financas', stage: 'ready', summary: 'Visão geral: o que entrou, o que saiu, o que está guardado e o fechamento de cada mês.' },

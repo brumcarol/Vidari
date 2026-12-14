@@ -215,7 +215,7 @@ export function SagaPage({ sagaId, onBack, backLabel = 'Sagas' }: { sagaId: stri
                   ? sagaGenres.slice(0, 3).map((g, i) => (
                       <span key={g.id}>
                         {i > 0 && ' · '}
-                        <Link to="/generos" search={{ g: g.id } as never}>
+                        <Link to="/ver/$tipo/$id" params={{ tipo: 'genero', id: g.id } as never}>
                           {g.name}
                         </Link>
                       </span>
@@ -396,7 +396,7 @@ export function SagaPage({ sagaId, onBack, backLabel = 'Sagas' }: { sagaId: stri
           {sagaGenres.length ? (
             <div className="bk-links">
               {sagaGenres.map((g) => (
-                <Link key={g.id} to="/generos" search={{ g: g.id } as never}>
+                <Link key={g.id} to="/ver/$tipo/$id" params={{ tipo: 'genero', id: g.id } as never}>
                   {g.name}
                 </Link>
               ))}

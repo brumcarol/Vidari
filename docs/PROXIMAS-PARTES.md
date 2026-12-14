@@ -332,5 +332,5 @@ Pedidos seguintes (08/12, noite) — precisam de prévia:
   4. ✔ Avaliações do Explorar: o filtro Lugares / Itens e produtos sumiu.
 - Ainda a fazer (cada um com prévia antes):
   5. ✔ Sagas: página grande de cada saga, igual às outras coisas (prévia https://claude.ai/artifact/4DNfvNqYHuDzoNWeNkWZKL aprovada).
-  6. Gêneros e subgêneros (prévia https://claude.ai/artifact/CjZYasqkKH2ovZZPbgD27W, esperando resposta): página própria para cada um, com muito mais informação, fotos, referências e ligações com filmes, séries, livros, músicas, playlists e álbuns (os exemplos já ligam).
+  6. ✔ Gêneros e subgêneros (prévia aprovada, com música separada de filmes, séries e livros; D143): página própria para cada um, com muito mais informação, fotos, referências e ligações com filmes, séries, livros, músicas, playlists e álbuns (os exemplos já ligam).
   7. ✔ Tarefa da casa (ex.: lavar louça) que pode ser feita mais de uma vez no mesmo dia.

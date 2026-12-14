@@ -336,7 +336,7 @@ export function GeneroDestaque() {
         <XEmpty>Nenhum gênero ainda.</XEmpty>
       ) : (
         <div className="xb-genre" style={{ '--p': genreColor(genres, genre) } as CSSProperties}>
-          <Link to="/generos" search={{ g: genre.id } as never} className="xb-genre-name">
+          <Link to="/ver/$tipo/$id" params={{ tipo: 'genero', id: genre.id } as never} className="xb-genre-name">
             {genre.name}
           </Link>
           {genre.description && <p className="m-0 line-clamp-3 text-sm">{genre.description}</p>}
@@ -401,7 +401,7 @@ export function CoresGeneros() {
       ) : (
         <div className="xb-chips">
           {top.map((g) => (
-            <Link key={g.id} to="/generos" search={{ g: g.id } as never} className="xb-chip is-solid" style={{ '--p': genreColor(genres, g) } as CSSProperties}>
+            <Link key={g.id} to="/ver/$tipo/$id" params={{ tipo: 'genero', id: g.id } as never} className="xb-chip is-solid" style={{ '--p': genreColor(genres, g) } as CSSProperties}>
               {g.favorite && '★ '}
               {g.name}
             </Link>

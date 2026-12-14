@@ -140,3 +140,57 @@ export function genreColor(all: Genre[], g: Genre): string {
   if (parent?.color) return parent.color
   return `oklch(.55 .09 ${genreHue(parent?.name ?? g.name)})`
 }
+
+/* ---------- Página de cada gênero (14/12) ---------- */
+
+/** Gênero de música (só vale para música) ou de filmes, séries e livros. Os dois ficam separados (pedido de 14/12). */
+export const isMusicGenre = (g: Pick<Genre, 'appliesTo'>) => g.appliesTo.length > 0 && g.appliesTo.every((k) => k === 'musica')
+export const genreKindLabel = (g: Pick<Genre, 'appliesTo' | 'parentId'>) => `${g.parentId ? 'Subgênero' : 'Gênero'} ${isMusicGenre(g) ? 'de música' : 'de filmes, séries e livros'}`
+
+type WithGenres = { id: string; genreIds: string[]; deletedAt?: string | null }
+type Saga = { id: string; name: string; deletedAt?: string | null }
+type Playlist = { id: string; name: string; trackIds: string[]; deletedAt?: string | null }
+type Track = WithGenres & { title: string; artist?: string | null; albumId?: string | null }
+type Album = WithGenres & { title: string; artist?: string | null }
+
+/**
+ * Tudo o que é do gênero (ele e, se for principal, os subgêneros): filmes, séries, livros, as sagas desses livros,
+ * músicas, álbuns, as playlists que têm músicas do gênero e os artistas (pelas músicas e álbuns).
+ */
+export function genreItems<T extends WithGenres & { kind: string }, B extends WithGenres & { sagaId?: string | null }, S extends Saga, M extends Track, A extends Album, P extends Playlist>(
+  all: Genre[],
+  id: string,
+  d: { titles: T[]; books: B[]; sagas: S[]; tracks: M[]; albums: A[]; playlists: P[] },
+) {
+  const ids = familyIds(all, id)
+  const live = <X extends { deletedAt?: string | null }>(xs: X[]) => xs.filter((x) => !x.deletedAt)
+  const titles = linkedTo(live(d.titles), ids)
+  const books = linkedTo(live(d.books), ids)
+  const sagaIds = new Set(books.map((b) => b.sagaId).filter((x): x is string => !!x))
+  const sagas = live(d.sagas).filter((s) => sagaIds.has(s.id))
+  // músicas: as ligadas ao gênero e as de álbuns do gênero
+  const albums = linkedTo(live(d.albums), ids)
+  const albumIds = new Set(albums.map((a) => a.id))
+  const tracks = live(d.tracks).filter((t) => t.genreIds.some((g) => ids.has(g)) || (t.albumId && albumIds.has(t.albumId)))
+  const trackIds = new Set(tracks.map((t) => t.id))
+  const playlists = live(d.playlists)
+    .map((p) => ({ playlist: p, count: p.trackIds.filter((t) => trackIds.has(t)).length }))
+    .filter((x) => x.count > 0)
+    .sort((a, b) => b.count - a.count)
+  const artistCount = new Map<string, number>()
+  for (const x of [...tracks, ...albums]) {
+    const a = x.artist?.trim()
+    if (a) artistCount.set(a, (artistCount.get(a) ?? 0) + 1)
+  }
+  const artists = [...artistCount.entries()].map(([name, count]) => ({ name, count })).sort((a, b) => b.count - a.count || a.name.localeCompare(b.name, 'pt-BR'))
+  return { films: titles.filter((t) => t.kind === 'filme'), series: titles.filter((t) => t.kind === 'serie'), books, sagas, tracks, albums, playlists, artists }
+}
+
+const fold = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLocaleLowerCase('pt-BR').trim()
+
+/** Os exemplos escritos que já estão no VIDARI viram link: acha pelo nome (sem ligar para maiúsculas e acentos). */
+export function matchExamples<X extends { name: string }>(names: string[], pool: X[]): { name: string; match: X | null }[] {
+  const byName = new Map<string, X>()
+  for (const x of pool) if (!byName.has(fold(x.name))) byName.set(fold(x.name), x)
+  return names.map((name) => ({ name, match: byName.get(fold(name)) ?? null }))
+}

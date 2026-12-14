@@ -572,6 +572,10 @@ export const genreSchema = baseSchema.extend({
   answers: z.record(z.string(), z.string()).default({}),
   /** músicas e artistas que combinam com o gênero */
   music: z.array(z.string().max(200)).default([]),
+  /** “Sobre”: texto longo dela (história, origem, características…) */
+  about: z.string().max(20000).nullable().optional(),
+  /** referências: links com nome (artigos, vídeos, listas…) */
+  links: z.array(z.object({ label: z.string().max(80), url: z.string().max(2000) })).max(50).optional(),
 })
 export type Genre = z.infer<typeof genreSchema>
 
