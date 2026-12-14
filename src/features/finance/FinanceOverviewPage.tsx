@@ -26,6 +26,8 @@ import {
   ymOf,
 } from '@/domain/finance'
 import { PageHeader } from '../common/PageHeader'
+import { SubpageHub } from '../common/SubpageHub'
+import { useCollection } from '@/data/hooks'
 import { StatStrip, type StatItem } from '../common/StatStrip'
 import { usePageViews, ViewsMenu, ViewTabs } from '../common/PageViews'
 import { ForeignView } from '../catalog/ForeignView'
@@ -60,6 +62,7 @@ export function FinanceOverviewPage() {
   const [setup, setSetup] = useState(false)
   const [adding, setAdding] = useState<'entrada' | 'fixa' | 'gasto' | null>(null)
   const [edit, setEdit] = useState<{ income?: FinIncome; bill?: FinBill; expense?: FinExpense } | null>(null)
+  const wish = useCollection('wishlist_items').data
   const views = usePageViews('financas', 'financas', OPTIONS, DEFAULTS)
   const [picked, setPicked] = useState<OView | null>(null)
   const view: OView = picked && views.enabled.includes(picked) ? picked : (views.enabled[0] ?? 'dashboard')
@@ -85,6 +88,32 @@ export function FinanceOverviewPage() {
     { key: 'investido', label: 'Total investido', value: fmtBRL(inv.invested), sub: `valor atual ${fmtBRL(inv.current)}`, icon: 'trending-up', to: '/pilares/financas/investimentos-e-reservas' },
   ]
 
+  // os números de cada parte nos cartões do topo (sempre o mês de hoje)
+  const hubInfo = useMemo(() => {
+    const from = firstDay(ymOf(today))
+    const to = lastDay(ymOf(today))
+    const alive = <T extends { deletedAt?: string | null }>(l: T[]) => l.filter((x) => !x.deletedAt)
+    const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`
+    const inMonth = (iso: string | null | undefined) => !!iso && iso >= from && iso <= to
+    const incomes = alive(data.incomes)
+    const got = incomes.filter((i) => i.status === 'recebido' && inMonth(i.receivedDate)).length
+    const waiting = incomes.filter((i) => i.status !== 'recebido' && inMonth(i.expectedDate)).length
+    const bills = alive(data.bills).filter((b) => inMonth(b.dueDate))
+    const toPay = bills.filter((b) => b.status !== 'paga').length
+    const lateBills = bills.filter((b) => b.status !== 'paga' && b.dueDate < today).length
+    const spent = alive(data.expenses).filter((e) => inMonth(e.date)).length
+    const invs = alive(data.investments).length
+    const wishes = (wish ?? []).filter((w) => !w.deletedAt && w.status !== 'comprado').length
+    return {
+      'financas-entradas': `${plural(got, 'recebida', 'recebidas')} no mês · ${waiting} ${waiting === 1 ? 'prevista' : 'previstas'}`,
+      'financas-fixas': `${plural(toPay, 'conta a pagar', 'contas a pagar')}${lateBills ? ` · ${lateBills} ${lateBills === 1 ? 'atrasada' : 'atrasadas'}` : ''}`,
+      'financas-variaveis': `${plural(spent, 'gasto', 'gastos')} no mês`,
+      'financas-investimentos': `${plural(invs, 'investimento', 'investimentos')} · reserva ${fmtBRL(reserve)}`,
+      wishlist: plural(wishes, 'item que você quer', 'itens que você quer'),
+      mercado: 'em construção',
+    }
+  }, [data, today, wish, reserve])
+
   const shortcuts = (
     <div className="fin-shortcuts" role="group" aria-label="Registrar">
       <button type="button" className="fin-shortcut" onClick={() => setAdding('entrada')}>
@@ -109,6 +138,7 @@ export function FinanceOverviewPage() {
     <>
       <PageHeader page={page} />
       <div className="fin-page mx-auto flex max-w-[1240px] flex-col gap-4 px-4 pb-48 pt-6 tablet:px-8 tablet:pb-36">
+        <SubpageHub parent="financas" label="Partes de Finanças" info={hubInfo} />
         <div className="page-toolbar">
           <ViewTabs label="Visualização das Finanças" options={OPTIONS} enabled={views.enabled} value={view} onChange={setPicked} />
           <div className="ml-auto flex flex-wrap items-center gap-2">

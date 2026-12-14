@@ -339,7 +339,7 @@ export async function poemPdf(poem: Poem, opts: PoemPdfOptions): Promise<Uint8Ar
   const doc = await PDFDocument.create()
   doc.registerFontkit(fontkit)
   doc.setTitle(poemName(poem))
-  doc.setCreator('VIDARI · Caderno de Poemas')
+  doc.setCreator('VIDARI · Poemas')
   doc.setLanguage('pt-BR')
   const ctx: Ctx = { doc, fonts: fontLoader(doc) }
   if (opts.cover && poem.cover) await drawCover(ctx, poem.cover, poem.title ?? '')
@@ -356,7 +356,7 @@ export async function collectionPdf(c: PoemCollection, poems: Poem[], opts: Coll
   const doc = await PDFDocument.create()
   doc.registerFontkit(fontkit)
   doc.setTitle(c.name)
-  doc.setCreator('VIDARI · Caderno de Poemas')
+  doc.setCreator('VIDARI · Poemas')
   doc.setLanguage('pt-BR')
   const ctx: Ctx = { doc, fonts: fontLoader(doc) }
   const skip = new Set<number>()

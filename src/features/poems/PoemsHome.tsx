@@ -1,26 +1,20 @@
 import { useMemo } from 'react'
 import { Link } from '@tanstack/react-router'
-import { BookOpen, ChartColumn, FlaskConical, LibraryBig, PenLine, Sprout, Wrench } from 'lucide-react'
+import { PenLine } from 'lucide-react'
 import { pageByKey } from '@/config/navigation'
 import { poemName, sortPoems } from '@/domain/poems'
 import { EmptyState } from '@/design-system/components'
 import { PageHeader } from '../common/PageHeader'
+import { SubpageHub } from '../common/SubpageHub'
+import { LESSONS, PRACTICE } from './lab'
 import { usePoemsData } from './data'
 import { PoemCard, poemHref, QuickFragment, whenText } from './cards'
 import { fullStyle, fontById, useFont } from './look'
 
 const greeting = (h: number) => (h < 5 ? 'Boa noite.' : h < 12 ? 'Bom dia.' : h < 18 ? 'Boa tarde.' : 'Boa noite.')
 
-const SHORTCUTS = [
-  { to: '/palavras/poemas/biblioteca', label: 'Biblioteca', sub: 'todos os poemas', icon: BookOpen },
-  { to: '/palavras/poemas/fragmentos', label: 'Fragmentos', sub: 'palavras e versos soltos', icon: Sprout },
-  { to: '/palavras/poemas/colecoes', label: 'Coleções', sub: 'poemas por tema', icon: LibraryBig },
-  { to: '/palavras/poemas/laboratorio', label: 'Laboratório', sub: 'aprender e praticar', icon: FlaskConical },
-  { to: '/palavras/poemas/oficina', label: 'Oficina', sub: 'revisar um poema', icon: Wrench },
-  { to: '/palavras/poemas/mapa', label: 'Mapa da escrita', sub: 'a sua produção', icon: ChartColumn },
-]
 
-/** Caderno de Poemas › Poemas: o começo de tudo. Escrever na hora, continuar de onde parou e achar o resto. */
+/** Poemas: o começo de tudo. Escrever na hora, continuar de onde parou e achar o resto. */
 export function PoemsHome() {
   const page = pageByKey('poemas')!
   const data = usePoemsData()
@@ -36,12 +30,28 @@ export function PoemsHome() {
     const day = Math.floor(Date.now() / 86_400_000)
     return kept[day % kept.length]!
   }, [data.fragments])
+  const hubInfo = useMemo(() => {
+    const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`
+    const year = String(new Date().getFullYear())
+    const kept = data.fragments.filter((f) => f.status !== 'transformado').length
+    const thisYear = active.filter((p) => p.createdAt.startsWith(year)).length
+    const draftsN = active.filter((p) => p.status === 'rascunho').length
+    return {
+      'poemas-biblioteca': `${plural(active.length, 'poema', 'poemas')} · ${draftsN} ${draftsN === 1 ? 'rascunho' : 'rascunhos'}`,
+      'poemas-fragmentos': plural(kept, 'fragmento guardado', 'fragmentos guardados'),
+      'poemas-colecoes': plural(data.collections.length, 'coleção', 'coleções'),
+      'poemas-laboratorio': `${LESSONS.length} lições · ${PRACTICE.length} práticas`,
+      'poemas-oficina': 'revisar um poema',
+      'poemas-mapa': plural(thisYear, `poema em ${year}`, `poemas em ${year}`),
+    }
+  }, [active, data.fragments, data.collections.length])
   const lastStyle = fullStyle(last?.style)
   useFont(lastStyle.font)
   return (
     <>
       <PageHeader page={page} />
       <div className="mx-auto flex max-w-[1240px] flex-col gap-5 px-4 pb-48 pt-6 tablet:px-8 tablet:pb-36">
+        <SubpageHub parent="poemas" label="Partes de Poemas" info={hubInfo} />
         <section className="pm-hero" aria-label="Começar">
           <div className="flex min-w-0 flex-col gap-2">
             <h2 className="pm-hello">{greeting(new Date().getHours())}</h2>
@@ -79,18 +89,6 @@ export function PoemsHome() {
             <span className="text-xs text-muted">Volta no mesmo lugar onde você parou.</span>
           </Link>
         )}
-
-        <nav className="pm-shortcuts" aria-label="Partes do Caderno">
-          {SHORTCUTS.map((s) => (
-            <Link key={s.to} to={s.to as never} className="pm-shortcut">
-              <s.icon aria-hidden />
-              <span>
-                <b>{s.label}</b>
-                <small>{s.sub}</small>
-              </span>
-            </Link>
-          ))}
-        </nav>
 
         <section aria-labelledby="pm-recentes-h" className="flex flex-col gap-3">
           <div className="flex items-baseline justify-between gap-2">

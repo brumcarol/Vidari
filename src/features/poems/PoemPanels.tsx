@@ -100,7 +100,7 @@ export function AppearancePanel({ poem, onChange }: { poem: Poem | null; onChang
 /** Criar ou mudar a capa (do poema ou da coleção). A capa é separada do texto e pode não existir. */
 export function CoverDialog({ open, onOpenChange, value, fallbackTitle, folder, onSave }: { open: boolean; onOpenChange: (o: boolean) => void; value: PoemCover | null | undefined; fallbackTitle: string; folder: string; onSave: (c: PoemCover | null) => void }) {
   return (
-    <Dialog open={open} onOpenChange={onOpenChange} title="Capa" eyebrow="Caderno de Poemas">
+    <Dialog open={open} onOpenChange={onOpenChange} title="Capa" eyebrow="Poemas">
       {open && <CoverForm key={String(open)} value={value} fallbackTitle={fallbackTitle} folder={folder} onDone={(c) => (c !== undefined && onSave(c), onOpenChange(false))} />}
     </Dialog>
   )
@@ -318,7 +318,7 @@ export function RefsPanel({ poem, compact }: { poem: Poem; compact?: boolean }) 
           <Plus /> Referência
         </Button>
       )}
-      <Dialog open={!!editing} onOpenChange={(o) => !o && setEditing(null)} title={editing === 'novo' ? 'Nova referência' : 'Referência'} eyebrow="Caderno de Poemas">
+      <Dialog open={!!editing} onOpenChange={(o) => !o && setEditing(null)} title={editing === 'novo' ? 'Nova referência' : 'Referência'} eyebrow="Poemas">
         {editing && (
           <RefForm
             value={editing === 'novo' ? null : editing}

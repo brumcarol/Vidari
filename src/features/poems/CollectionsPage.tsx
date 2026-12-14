@@ -241,7 +241,7 @@ function AddPoemsDialog({ open, onOpenChange, c }: { open: boolean; onOpenChange
 /** Criar ou editar a coleção: nome, descrição, cor, capa e situação. */
 function CollectionDialog({ value, onClose }: { value: PoemCollection | 'nova' | null; onClose: (openId?: string) => void }) {
   return (
-    <Dialog open={!!value} onOpenChange={(o) => !o && onClose()} title={value === 'nova' ? 'Nova coleção' : 'Editar coleção'} eyebrow="Caderno de Poemas">
+    <Dialog open={!!value} onOpenChange={(o) => !o && onClose()} title={value === 'nova' ? 'Nova coleção' : 'Editar coleção'} eyebrow="Poemas">
       {value && <CollectionForm key={value === 'nova' ? 'nova' : value.id} value={value === 'nova' ? null : value} onClose={onClose} />}
     </Dialog>
   )

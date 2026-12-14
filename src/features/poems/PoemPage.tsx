@@ -36,7 +36,7 @@ export function PoemRoutePage() {
       <div className="pm-status">
         <EmptyState title="Este poema não está aqui.">Talvez tenha ido para a Lixeira (Sistema › Lixeira). Lá dá para restaurar por 30 dias.</EmptyState>
         <Link to={'/palavras/poemas' as never} className="font-semibold text-brand">
-          Voltar ao Caderno
+          Voltar a Poemas
         </Link>
       </div>
     )
