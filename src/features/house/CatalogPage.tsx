@@ -1,14 +1,14 @@
 import { useCollection, useUpdate } from '@/data/hooks'
 import { BlockCard } from '../common/BlockCard'
 import { useState, type ReactNode } from 'react'
-import { Pencil, Plus, ShoppingBag } from 'lucide-react'
+import { ChevronDown, Pencil, Plus, ShoppingBag } from 'lucide-react'
 import { pageByKey } from '@/config/navigation'
 import { useInsert } from '@/data/hooks'
 import { Button, EmptyState, PillGroup } from '@/design-system/components'
 import type { HouseRoom, HouseTask, RoutineFrequency, WishlistItem } from '@/domain/entities'
-import { describeWhen, houseTaskStatus, roomLabel, type HouseTaskStatus } from '@/domain/house'
+import { describeWhen, houseItemsOn, houseTaskStatus, roomLabel, weekRange, type HouseTaskStatus } from '@/domain/house'
 import { priceLabel, WishDialog } from './WishDialog'
-import { todayISO } from '@/lib/format'
+import { addDaysISO, todayISO } from '@/lib/format'
 import { cn } from '@/lib/cn'
 import { PageHeader } from '../common/PageHeader'
 import { ForeignView } from '../catalog/ForeignView'
@@ -22,6 +22,7 @@ import { useHouse } from './useHouse'
 import { EditPencil } from '../common/EditPencil'
 import { PeekPencil } from '../calendar/ItemPencil'
 import { SearchBox } from '../common/SearchBox'
+import { CountChips } from '../common/Toolbar'
 import { matchesItem } from '@/lib/search'
 import { NotionTable, textCol, type NCol } from '../common/NotionTable'
 import { DragHandle, useDragReorder } from '../common/Reorder'
@@ -31,13 +32,13 @@ const COLUMNS: { freq: RoutineFrequency; label: string }[] = [
   { freq: 'semanal', label: 'Toda semana' },
   { freq: 'mensal', label: 'Todo mês' },
 ]
-const IDS = ['rooms', 'frequency', 'table', 'cards'] as const
+const IDS = ['rooms', 'areatabs', 'sections', 'frequency', 'table', 'cards'] as const
 type CView = (typeof IDS)[number] | AnyView
-const OPTIONS = allViewOptions(IDS)
+const OPTIONS = allViewOptions(IDS, { areatabs: 'um cômodo de cada vez', sections: 'cada cômodo abre e fecha' }, { areatabs: 'Abas', sections: 'Seções' })
 const isOwn = (v: CView) => (IDS as readonly string[]).includes(v)
-/** Abrem só Por cômodo e Por frequência; as outras ela liga em “Visualizações” se quiser. */
-const DEFAULTS: CView[] = ['rooms', 'frequency']
-const OPTIONS_AREA = allViewOptions(IDS, {}, { rooms: 'Por área' })
+/** Abrem Por cômodo (o principal), Abas, Seções e Por frequência; as outras ela liga em “Visualizações” se quiser. */
+const DEFAULTS: CView[] = ['rooms', 'areatabs', 'sections', 'frequency']
+const OPTIONS_AREA = allViewOptions(IDS, { areatabs: 'uma área de cada vez', sections: 'cada área abre e fecha' }, { rooms: 'Por área', areatabs: 'Abas', sections: 'Seções' })
 const FREQ_COLOR: Record<RoutineFrequency, string> = { diario: 'var(--v-brand)', semanal: 'var(--v-strong)', mensal: 'var(--v-muted)' }
 const ALL = '__todos'
 type Situation = 'todas' | 'fazer' | 'feitas'
@@ -78,7 +79,9 @@ export function SpaceCatalog({ space: house, renderDialog, withWishes, roomExtra
   const roomExists = (id: string | null | undefined) => !!id && house.rooms.some((r) => r.id === id)
   const orphans = house.tasks.filter((t) => !roomExists(t.roomId))
   // o cômodo escolhido pode ter sido excluído
-  const pick = roomPick === ALL || roomPick === NONE || roomExists(roomPick) ? roomPick : ALL
+  const picked0 = roomPick === ALL || roomPick === NONE || roomExists(roomPick) ? roomPick : ALL
+  // na visão Abas aparece um cômodo de cada vez: sem escolha, o primeiro
+  const pick = view === 'areatabs' && picked0 === ALL ? (house.rooms[0]?.id ?? (orphans.length ? NONE : ALL)) : picked0
   // a situação de cada tarefa agora (pelos checks da rotina): feita, para hoje, atrasada, faltando ou em dia
   const status = new Map<string, HouseTaskStatus>(
     house.tasks.map((t) => {
@@ -99,6 +102,43 @@ export function SpaceCatalog({ space: house, renderDialog, withWishes, roomExtra
   // ⋮⋮ dos cômodos: a ordem fica no próprio cômodo e vale no app todo (Casa, Rotina da casa, Wishlist)
   const roomDrag = useDragReorder(house.roomsCollection, house.rooms)
   const roomsMove = pick === ALL
+  const allGroups: RoomGroup[] = [
+    ...house.rooms.map((r) => ({ id: r.id as string | null, label: roomLabel(r), name: r.name, icon: r.icon ?? null, color: r.color ?? null, all: house.tasks.filter((t) => t.roomId === r.id), items: house.tasks.filter((t) => t.roomId === r.id && matchesItem(t, find) && fits(t)), wishes: wishes.filter((w) => w.roomId === r.id) })),
+    ...(orphans.length ? [{ id: null, label: W.noRoom, name: W.noRoom, icon: null, color: null, all: orphans, items: orphans.filter((t) => matchesItem(t, find) && fits(t)), wishes: [] as WishlistItem[] }] : []),
+  ]
+  const groups = allGroups.filter((g) => pick === ALL || (pick === NONE ? g.id === null : g.id === pick))
+  const tabbed = view === 'areatabs'
+  const tabGroup = allGroups.find((g) => (g.id ?? NONE) === pick) ?? allGroups[0] ?? null
+  const emptyText = (g: RoomGroup) => (g.all.length === 0 ? `${house.g('Nenhuma', 'Nenhum')} ${W.task} ainda.` : situation === 'fazer' ? 'Nada para fazer agora.' : situation === 'feitas' ? `${house.g('Nenhuma feita', 'Nenhum feito')} ainda.` : 'Nada encontrado.')
+  const body = (g: RoomGroup) =>
+    g.items.length === 0 ? (
+      <div className="room-block-body">
+        <p className="m-0 text-sm text-muted">{emptyText(g)}</p>
+      </div>
+    ) : (
+      <TaskList space={house} tasks={g.items} className="room-block-body" label={`${W.Task}s: ${g.label}`}>
+        {(t, handle) => <TaskCard task={t} house={house} status={statusOf(t)} showRoom={false} handle={handle} onOpen={() => openTask(t)} onEdit={() => setEditing(t)} />}
+      </TaskList>
+    )
+  const areaTabs = (
+    <div className="area-tabs" role="tablist" aria-label={`${W.Room}s`}>
+      {allGroups.map((g) => (
+        <button key={g.id ?? NONE} type="button" role="tab" aria-selected={tabGroup === g} className="area-tab" style={{ '--c': g.color ?? 'var(--v-muted)' } as React.CSSProperties} onClick={() => setRoomPick(g.id ?? NONE)}>
+          {g.icon && <span aria-hidden>{g.icon}</span>}
+          {g.name} · {g.all.length}
+        </button>
+      ))}
+      <button type="button" className="chip chip-dashed" onClick={() => setCreatingRoom(true)}>
+        + {W.Room}
+      </button>
+    </div>
+  )
+  const extras = (g: RoomGroup) => (
+    <>
+      {g.id && roomExtra?.(g.id, g.label)}
+      {g.id && withWishes && <RoomWishes label={g.label} wishes={g.wishes} onOpen={(w) => openItem('desejo', w.id)} onNew={() => setWishRoom(g.id)} />}
+    </>
+  )
 
   return (
     <>
@@ -125,7 +165,7 @@ export function SpaceCatalog({ space: house, renderDialog, withWishes, roomExtra
               </div>
             </div>
             <div className="filter-bar">
-              <PillGroup active={pick} className="flex flex-wrap items-center gap-1.5" role="group" aria-label={W.Room + "s"}>
+              {tabbed ? areaTabs : <PillGroup active={pick} className="flex flex-wrap items-center gap-1.5" role="group" aria-label={W.Room + "s"}>
                 <button type="button" className="chip" aria-pressed={pick === ALL} onClick={() => setRoomPick(ALL)}>
                   {W.allRooms} · {house.tasks.length}
                 </button>
@@ -143,22 +183,19 @@ export function SpaceCatalog({ space: house, renderDialog, withWishes, roomExtra
                 <button type="button" className="chip chip-dashed" onClick={() => setCreatingRoom(true)}>
                   + {W.Room}
                 </button>
-              </PillGroup>
+              </PillGroup>}
               <SearchBox label="Buscar no Catálogo" value={find} onChange={setFind} />
             </div>
-            <PillGroup active={situation} className="flex flex-wrap items-center gap-1.5" role="group" aria-label={`Situação: ${W.tasks}`}>
-              {(
-                [
-                  ['todas', `${house.g('Todas', 'Todos')} · ${inPick.length}`],
-                  ['fazer', `Para fazer · ${pendingN}`],
-                  ['feitas', `${house.g('Feitas', 'Feitos')} · ${doneN}`],
-                ] as const
-              ).map(([k, label]) => (
-                <button key={k} type="button" className="chip" aria-pressed={situation === k} onClick={() => setSituation(k)}>
-                  {label}
-                </button>
-              ))}
-            </PillGroup>
+            <CountChips
+              label={`Situação: ${W.tasks}`}
+              value={situation}
+              onChange={setSituation}
+              options={[
+                { value: 'todas', label: house.g('Todas', 'Todos'), n: inPick.length },
+                { value: 'fazer', label: 'Para fazer', n: pendingN },
+                { value: 'feitas', label: house.g('Feitas', 'Feitos'), n: doneN },
+              ]}
+            />
 
             {view === 'frequency' && (
             <div className="house-cols">
@@ -167,10 +204,17 @@ export function SpaceCatalog({ space: house, renderDialog, withWishes, roomExtra
                 return (
                   <section key={c.freq} className="card room-block" aria-label={c.label} style={{ '--c': FREQ_COLOR[c.freq] } as React.CSSProperties}>
                     <div className="room-block-head">
-                      <h2 className="m-0">{c.label}</h2>
-                      <span className="room-block-n">{items.length}</span>
-                      <button type="button" className="icon-btn icon-btn-sm ml-auto" aria-label={`${W.newTask} de ${c.label.toLowerCase()}`} onClick={() => setDraft({ roomId: draftRoom, frequency: c.freq })}>
-                        <Plus className="h-4 w-4" />
+                      <span className="room-ico" aria-hidden>
+                        {c.freq === 'diario' ? '☀' : c.freq === 'semanal' ? '◔' : '◉'}
+                      </span>
+                      <span className="room-block-title">
+                        <h2 className="m-0">{c.label}</h2>
+                        <small>
+                          {items.length} {items.length === 1 ? W.task : W.tasks}
+                        </small>
+                      </span>
+                      <button type="button" className="room-add ml-auto" aria-label={`${W.newTask} de ${c.label.toLowerCase()}`} onClick={() => setDraft({ roomId: draftRoom, frequency: c.freq })}>
+                        <Plus className="h-3.5 w-3.5" aria-hidden /> {W.task}
                       </button>
                     </div>
                     {items.length === 0 ? (
@@ -189,31 +233,35 @@ export function SpaceCatalog({ space: house, renderDialog, withWishes, roomExtra
             )}
             {view === 'rooms' && (
               <div className="house-cols" {...(roomsMove ? roomDrag.gridProps : {})}>
-                {[...house.rooms.filter((r) => pick === ALL || pick === r.id).map((r) => ({ id: r.id as string | null, label: roomLabel(r), color: r.color, all: house.tasks.filter((t) => t.roomId === r.id), items: shown.filter((t) => t.roomId === r.id), wishes: wishes.filter((w) => w.roomId === r.id) })), ...((pick === ALL || pick === NONE) && orphans.length ? [{ id: null, label: W.noRoom, color: null, all: orphans, items: shown.filter((t) => !roomExists(t.roomId)), wishes: [] as WishlistItem[] }] : [])].map((g) => (
+                {groups.map((g) => (
                   <section key={g.id ?? NONE} {...(roomsMove && g.id ? roomDrag.rowProps(g.id) : {})} className={cn('card room-block', roomsMove && g.id && roomDrag.rowProps(g.id).className)} aria-label={g.label} style={{ '--c': g.color ?? 'var(--v-muted)' } as React.CSSProperties}>
-                    <div className="room-block-head">
-                      {roomsMove && g.id && <DragHandle {...roomDrag.handleProps(g.id, g.label)} className="room-grip" />}
-                      <h2 className="m-0">{g.label}</h2>
-                      <span className="room-block-n">{g.all.length}</span>
-                      <button type="button" className="icon-btn icon-btn-sm ml-auto" aria-label={`${W.newTask} em ${g.label}`} onClick={() => setDraft({ roomId: g.id })}>
-                        <Plus className="h-4 w-4" />
-                      </button>
-                    </div>
+                    <RoomHead space={house} g={g} statusOf={statusOf} handle={roomsMove && g.id ? <DragHandle {...roomDrag.handleProps(g.id, g.label)} className="room-grip" /> : null} onNew={() => setDraft({ roomId: g.id })} />
                     <RoomSummary space={house} tasks={g.all} statusOf={statusOf} wishes={g.wishes.length} />
-                    {g.items.length === 0 ? (
-                      <div className="room-block-body">
-                        <p className="m-0 text-sm text-muted">{g.all.length === 0 ? `${house.g('Nenhuma', 'Nenhum')} ${W.task} ainda.` : situation === 'fazer' ? 'Nada para fazer agora.' : situation === 'feitas' ? `${house.g('Nenhuma feita', 'Nenhum feito')} ainda.` : 'Nada encontrado.'}</p>
-                      </div>
-                    ) : (
-                      <TaskList space={house} tasks={g.items} className="room-block-body" label={`${W.Task}s: ${g.label}`}>
-                        {(t, handle) => <TaskCard task={t} house={house} status={statusOf(t)} showRoom={false} handle={handle} onOpen={() => openTask(t)} onEdit={() => setEditing(t)} />}
-                      </TaskList>
-                    )}
-                    {g.id && roomExtra?.(g.id, g.label)}
-                    {g.id && withWishes && (
-                      <RoomWishes label={g.label} wishes={g.wishes} onOpen={(w) => openItem('desejo', w.id)} onNew={() => setWishRoom(g.id)} />
-                    )}
+                    {body(g)}
+                    {extras(g)}
                   </section>
+                ))}
+              </div>
+            )}
+            {view === 'areatabs' && (
+              <>
+                {tabGroup && (
+                  <section className="card room-block is-wide" aria-label={tabGroup.label} style={{ '--c': tabGroup.color ?? 'var(--v-muted)' } as React.CSSProperties}>
+                    <RoomHead space={house} g={tabGroup} statusOf={statusOf} onNew={() => setDraft({ roomId: tabGroup.id })} />
+                    <RoomSummary space={house} tasks={tabGroup.all} statusOf={statusOf} wishes={tabGroup.wishes.length} />
+                    {body(tabGroup)}
+                    {extras(tabGroup)}
+                  </section>
+                )}
+              </>
+            )}
+            {view === 'sections' && (
+              <div className="room-sections">
+                {groups.map((g, i) => (
+                  <RoomSection key={g.id ?? NONE} space={house} g={g} statusOf={statusOf} startOpen={i === 0 || pick !== ALL} onNew={() => setDraft({ roomId: g.id })}>
+                    {body(g)}
+                    {extras(g)}
+                  </RoomSection>
                 ))}
               </div>
             )}
@@ -256,6 +304,80 @@ export function SpaceCatalog({ space: house, renderDialog, withWishes, roomExtra
         }}
       />
     </>
+  )
+}
+
+type RoomGroup = { id: string | null; label: string; name: string; icon: string | null; color: string | null; all: SpaceTask[]; items: SpaceTask[]; wishes: WishlistItem[] }
+
+/** Feitas e pedidas nesta semana (pelos checks da rotina), para a barrinha do bloco. */
+function weekProgress(space: Space, tasks: SpaceTask[]) {
+  const { from, to } = weekRange(todayISO())
+  let total = 0
+  let done = 0
+  for (let d = from; d <= to; d = addDaysISO(d, 1))
+    for (const it of houseItemsOn(tasks, space.blocks, space.logs, d, false, space.link)) {
+      total++
+      if (it.done) done++
+    }
+  return { total, done }
+}
+
+/** O topo do bloco (opção A): ícone redondo na cor clarinha, nome, "N cuidados · N para hoje", "+ cuidado" e a barrinha da semana. */
+function RoomHead({ space, g, statusOf, handle, onNew }: { space: Space; g: RoomGroup; statusOf: (t: SpaceTask) => HouseTaskStatus; handle?: ReactNode; onNew: () => void }) {
+  const W = space.w
+  const today = g.all.filter((t) => statusOf(t).state === 'hoje').length
+  const week = weekProgress(space, g.all)
+  const pct = week.total ? Math.round((week.done / week.total) * 100) : 0
+  return (
+    <>
+      <div className="room-block-head">
+        {handle}
+        <span className="room-ico" aria-hidden>
+          {g.icon ?? g.name.slice(0, 1)}
+        </span>
+        <span className="room-block-title">
+          <h2 className="m-0">{g.name}</h2>
+          <small>
+            {g.all.length} {g.all.length === 1 ? W.task : W.tasks}
+            {today > 0 ? ` · ${today} para hoje` : ''}
+          </small>
+        </span>
+        <button type="button" className="room-add ml-auto" aria-label={`${W.newTask} em ${g.label}`} onClick={onNew}>
+          <Plus className="h-3.5 w-3.5" aria-hidden /> {W.task}
+        </button>
+      </div>
+      {week.total > 0 && (
+        <span className="room-week" role="img" aria-label={`Nesta semana: ${week.done} de ${week.total}`} title={`Nesta semana: ${week.done} de ${week.total}`}>
+          <i style={{ width: `${pct}%` }} />
+        </span>
+      )}
+    </>
+  )
+}
+
+/** Visão Seções (opção D): cada cômodo/área numa linha que abre e fecha. */
+function RoomSection({ space, g, statusOf, startOpen, onNew, children }: { space: Space; g: RoomGroup; statusOf: (t: SpaceTask) => HouseTaskStatus; startOpen: boolean; onNew: () => void; children: ReactNode }) {
+  const [open, setOpen] = useState(startOpen)
+  const W = space.w
+  const today = g.all.filter((t) => statusOf(t).state === 'hoje').length
+  return (
+    <section className={cn('card room-section', open && 'is-open')} aria-label={g.label} style={{ '--c': g.color ?? 'var(--v-muted)' } as React.CSSProperties}>
+      <div className="room-section-head">
+        <button type="button" className="room-section-toggle" aria-expanded={open} onClick={() => setOpen(!open)}>
+          <i className="room-dot" aria-hidden />
+          <b>{g.label}</b>
+          <small>
+            {g.all.length} {g.all.length === 1 ? W.task : W.tasks}
+            {today > 0 ? ` · ${today} hoje` : ''}
+          </small>
+          <ChevronDown className="room-section-chev ml-auto h-4 w-4" aria-hidden />
+        </button>
+        <button type="button" className="icon-btn icon-btn-sm" aria-label={`${W.newTask} em ${g.label}`} onClick={onNew}>
+          <Plus className="h-4 w-4" />
+        </button>
+      </div>
+      {open && children}
+    </section>
   )
 }
 

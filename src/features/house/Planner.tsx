@@ -106,23 +106,35 @@ export function RoutinePlanner({ space }: { space: Space }) {
       <div className="plan-grid">
         <aside className="plan-pool" aria-label="Para encaixar">
           <h3 className="plan-h">Para encaixar</h3>
-          <p className="m-0 text-xs text-muted">Do {W.catalog}. O número diz quantas faltam.</p>
+          <p className="m-0 text-xs text-muted">Do {W.catalog}. {mode === 'semana' ? 'Aqui só as de toda semana' : 'Aqui só as de todo mês'}: cada vez vira um cartão.</p>
           <h4 className="plan-sub">{mode === 'semana' ? 'Toda semana' : 'Todo mês'}</h4>
           {pool.length === 0 && <p className="m-0 text-xs text-muted">{space.g('Nenhuma', 'Nenhum')} {W.task} {mode === 'semana' ? 'de toda semana' : 'de todo mês'} no Catálogo.</p>}
           {pool.map((t) => {
             const days = draftDays(draft, base, t)
             const need = missing(t, days)
+            const total = days.length + need
             const sel = picked?.taskId === t.id && picked.from === null
-            return (
-              <div key={t.id} className={cn('plan-item', sel && 'is-picked')} style={{ '--p': color(t) } as CSSProperties} {...dragProps({ taskId: t.id, from: null })}>
+            if (need === 0)
+              return (
+                <div key={t.id} className="plan-item is-done" style={{ '--p': color(t) } as CSSProperties}>
+                  <span className="plan-item-name">
+                    {t.title}
+                    <small>{room(t)}</small>
+                  </span>
+                  <span className="plan-count is-ok">✓ {days.length}</span>
+                </div>
+              )
+            // uma tarefa de "2 vezes no mês" vira 2 cartões para encaixar ("1 de 2", "2 de 2"); os já encaixados saem da lista
+            return Array.from({ length: need }, (_, i) => (
+              <div key={`${t.id}-${i}`} className={cn('plan-item', sel && i === 0 && 'is-picked')} style={{ '--p': color(t) } as CSSProperties} {...dragProps({ taskId: t.id, from: null })}>
                 <GripVertical className="plan-grip h-4 w-4" aria-hidden />
-                <button type="button" className="plan-item-name" aria-pressed={sel} onClick={() => setPicked(sel ? null : { taskId: t.id, from: null })} aria-label={`Escolher ${t.title} para pôr num dia`}>
+                <button type="button" className="plan-item-name" aria-pressed={sel && i === 0} onClick={() => setPicked(sel ? null : { taskId: t.id, from: null })} aria-label={`Escolher ${t.title}${total > 1 ? ` (${days.length + i + 1} de ${total})` : ''} para pôr num dia`}>
                   {t.title}
                   <small>{room(t)}</small>
                 </button>
-                <span className={cn('plan-count', need === 0 && 'is-ok')}>{need === 0 ? `✓ ${days.length}` : `${need === 1 ? 'falta' : 'faltam'} ${need}${days.length ? ` de ${days.length + need}` : ''}`}</span>
+                <span className="plan-count">{total > 1 ? `${days.length + i + 1} de ${total}` : 'falta 1'}</span>
               </div>
-            )
+            ))
           })}
           {mode === 'semana' && daily.length > 0 && (
             <>

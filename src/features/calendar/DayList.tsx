@@ -101,6 +101,7 @@ export function DayList({
             {it.title}
           </button>
           <span className="day-list-meta">{metaOf(it)}</span>
+          <ModuleTag b={b} />
           {conflict}
         </span>
         {marks?.current.has(it.key) && <span className="text-xs font-semibold text-strong">agora</span>}
@@ -235,6 +236,13 @@ function useDayDrag(items: CalendarItem[], chosen: Record<string, DayPeriod>, af
   return { ref, handleProps, rowClass, active: !!drag, over: drag?.slot ?? null }
 }
 
+/** Etiqueta de onde a atividade vem, quando é da Casa ou da Beleza (elas aparecem aqui, mas não no bloco Rotina da página inicial). */
+function ModuleTag({ b }: { b?: RoutineBlock }) {
+  const label = b?.houseTaskId ? 'Casa' : b?.beautyTaskId ? 'Beleza' : null
+  if (!label) return null
+  return <span className={cn('day-tag module-tag', label === 'Casa' ? 'is-casa' : 'is-beleza')}>{label}</span>
+}
+
 function ConflictTag({ others }: { others?: string[] }) {
   if (!others?.length) return null
   return (
@@ -289,6 +297,7 @@ function RoutineRow({
             {it.title}
           </button>
           <span className="day-list-meta">{metaOf(it)}</span>
+          <ModuleTag b={b} />
           {conflict}
         </span>
         <span className="ml-auto flex shrink-0 items-center gap-1.5">

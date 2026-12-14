@@ -229,7 +229,7 @@ function metaOf(space: Space, t: SpaceTask, extra: string | null) {
   return [extra, describeWhen(t), t.minutes ? `${t.minutes} min` : null, products].filter(Boolean).join(' · ')
 }
 
-/** Semanal: os 7 dias com as tarefas de dia marcado; as de todo dia viram uma linha "+ N de todo dia". */
+/** Semanal: os 7 dias com as tarefas de toda semana e de todo mês (as de todo dia ficam só na Diária). */
 function WeekHouse({ house, today, date, onDate, onOpen, onToggle, onOpenDay }: ViewProps & { onOpenDay: (iso: string) => void }) {
   const start = weekStartOf(date)
   const end = addDaysISO(start, 6)
@@ -248,7 +248,6 @@ function WeekHouse({ house, today, date, onDate, onOpen, onToggle, onOpenDay }: 
       />
       <div className="week-grid">
         {days.map(({ iso, items }, i) => {
-          const daily = items.filter((it) => it.task.frequency === 'diario')
           const fixed = items.filter((it) => it.task.frequency !== 'diario')
           return (
             <section key={iso} className={cn('week-col', iso === today && 'is-today')} aria-label={`${WEEKDAY_NAMES[i]}, dia ${Number(iso.slice(8))}`}>
@@ -261,21 +260,16 @@ function WeekHouse({ house, today, date, onDate, onOpen, onToggle, onOpenDay }: 
               {fixed.map((it) => (
                 <HouseCheckItem key={it.block.id} kind={house.itemKind} task={it.task} color={roomColor(house.rooms, it.task)} done={it.done} times={{ done: it.times, per: it.perDay }} onToggle={(v) => onToggle(it, iso, v)} onOpen={() => onOpen(it.task)} compact />
               ))}
-              {daily.length > 0 && (
-                <button type="button" className="house-daily-more" onClick={() => onOpenDay(iso)}>
-                  + {daily.length} de todo dia{daily.some((d) => d.done) ? ` · ${daily.filter((d) => d.done).length} ✓` : ''}
-                </button>
-              )}
             </section>
           )
         })}
       </div>
-      <p className="m-0 mt-3 text-xs text-muted">{house.g('As', 'Os')} {house.w.tasks} de todo dia ficam numa linha só para não repetir 7 vezes. Toque no dia para ver tudo na Diária.</p>
+      <p className="m-0 mt-3 text-xs text-muted">Aqui ficam {house.g('as', 'os')} de toda semana e de todo mês. {house.g('As', 'Os')} de todo dia aparecem só na Diária (toque no dia para ver tudo).</p>
     </section>
   )
 }
 
-/** Mensal: as tarefas do mês em destaque; as semanais mais clarinhas, no dia marcado. */
+/** Mensal: só as tarefas de todo mês (as de semana ficam na Semanal e na Diária). */
 function MonthHouse({ house, today, date, onDate, onOpen, onToggle, onOpenDay }: ViewProps & { onOpenDay: (iso: string) => void }) {
   const first = monthStartOf(date)
   const last = monthEndOf(date)
@@ -286,7 +280,6 @@ function MonthHouse({ house, today, date, onDate, onOpen, onToggle, onOpenDay }:
     onDate(new Date(Date.UTC(y, m - 1 + delta, 1)).toISOString().slice(0, 10))
   }
   const monthly = house.tasks.filter((t) => t.frequency === 'mensal' && house.inRoutine(t))
-  const weekly = house.tasks.filter((t) => t.frequency === 'semanal' && house.inRoutine(t))
   const list = (label: string, tasks: SpaceTask[]) => (
     <section className="card min-w-0" aria-label={label}>
       <h2 className="group-label">{label}</h2>
@@ -316,9 +309,7 @@ function MonthHouse({ house, today, date, onDate, onOpen, onToggle, onOpenDay }:
           ))}
           {Array.from({ length: weeks * 7 }, (_, i) => addDaysISO(gridStart, i)).map((iso) => {
             const inMonth = iso >= first && iso <= last
-            const items = inMonth ? houseItemsOn(house.tasks, house.blocks, house.logs, iso, false, house.link).filter((it) => it.task.frequency !== 'diario') : []
-            const mon = items.filter((it) => it.task.frequency === 'mensal')
-            const wk = items.filter((it) => it.task.frequency === 'semanal')
+            const items = inMonth ? houseItemsOn(house.tasks, house.blocks, house.logs, iso, false, house.link).filter((it) => it.task.frequency === 'mensal') : []
             return (
               <div key={iso} className={cn('month-cell', !inMonth && 'is-out', iso === today && 'is-today')} role="gridcell">
                 <button type="button" className="month-day" onClick={() => onOpenDay(iso)} aria-label={`${capitalize(longDayFmt.format(noon(iso)))}${items.length ? `, ${items.length} ${house.w.of}` : ''}. Abrir o dia`}>
@@ -326,8 +317,8 @@ function MonthHouse({ house, today, date, onDate, onOpen, onToggle, onOpenDay }:
                 </button>
                 {items.length > 0 && (
                   <span className="month-items">
-                    {[...mon, ...wk].map((it) => (
-                      <span key={it.block.id} className={cn('month-item', it.done && 'is-done', it.task.frequency === 'semanal' && 'is-week')} style={{ '--p': roomColor(house.rooms, it.task) ?? 'var(--v-no-pillar)' } as React.CSSProperties} title={`${it.task.title} · ${it.task.frequency === 'mensal' ? 'mensal' : 'semanal'}`}>
+                    {items.map((it) => (
+                      <span key={it.block.id} className={cn('month-item', it.done && 'is-done')} style={{ '--p': roomColor(house.rooms, it.task) ?? 'var(--v-no-pillar)' } as React.CSSProperties} title={`${it.task.title} · mensal`}>
                         <Checkbox checked={it.done} onChange={(v) => onToggle(it, iso, v)} label={`Concluir: ${it.task.title}`} />
                         <button type="button" className="month-item-title" onClick={() => onOpen(it.task)}>
                           {it.task.title}
@@ -340,7 +331,7 @@ function MonthHouse({ house, today, date, onDate, onOpen, onToggle, onOpenDay }:
                 {items.length > 0 && (
                   <span className="month-dots" aria-hidden="true">
                     {items.slice(0, 4).map((it) => (
-                      <i key={it.block.id} style={{ '--p': roomColor(house.rooms, it.task) ?? (it.task.frequency === 'mensal' ? 'var(--v-brand)' : 'var(--v-no-pillar)') } as React.CSSProperties} />
+                      <i key={it.block.id} style={{ '--p': roomColor(house.rooms, it.task) ?? 'var(--v-brand)' } as React.CSSProperties} />
                     ))}
                   </span>
                 )}
@@ -349,13 +340,8 @@ function MonthHouse({ house, today, date, onDate, onOpen, onToggle, onOpenDay }:
           })}
         </div>
       </section>
-      {(monthly.length > 0 || weekly.length > 0) && (
-        <div className="grid grid-cols-1 items-start gap-3 tablet:grid-cols-2">
-          {monthly.length > 0 && list('Do mês', monthly)}
-          {weekly.length > 0 && list('Da semana', weekly)}
-        </div>
-      )}
-      <p className="m-0 text-xs text-muted">As do mês aparecem em destaque; as da semana, mais clarinhas, no dia marcado. As de todo dia ficam na Diária.</p>
+      {monthly.length > 0 && list('Do mês', monthly)}
+      <p className="m-0 text-xs text-muted">Aqui só {house.g('as', 'os')} de todo mês. {house.g('As', 'Os')} de toda semana ficam na Semanal; tudo junto, na Diária.</p>
     </div>
   )
 }

@@ -1000,6 +1000,10 @@ button.cd-title:hover { text-decoration: underline; }
 .day-tags { display: flex; flex-wrap: wrap; gap: .4rem; margin: 0; padding: 0; list-style: none; }
 .day-tag { display: inline-flex; align-items: center; padding: .15rem .55rem; border-radius: 999px; font-size: .6875rem; font-weight: 700; white-space: nowrap; color: var(--v-muted); background: var(--v-surface-2); }
 .day-tag.is-conflict { color: var(--v-status-atrasado); background: color-mix(in srgb, var(--v-status-atrasado) 12%, var(--v-surface)); }
+.day-tag.module-tag.is-casa { color: #9a6a2f; background: color-mix(in srgb, #d0874a 16%, var(--v-surface)); }
+.day-tag.module-tag.is-beleza { color: #a8436c; background: color-mix(in srgb, #c2547f 14%, var(--v-surface)); }
+[data-scheme='dark'] .day-tag.module-tag.is-casa { color: #e3a96a; }
+[data-scheme='dark'] .day-tag.module-tag.is-beleza { color: #e48aae; }
 .day-tag.is-free { color: color-mix(in srgb, var(--v-status-concluido) 80%, var(--v-ink)); background: color-mix(in srgb, var(--v-status-concluido) 10%, var(--v-surface)); }
 .day-group { display: flex; flex-direction: column; gap: .4rem; }
 .day-group-title { margin: 0; font-size: .6875rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--v-muted); }
@@ -2170,11 +2174,34 @@ body.is-dragging, body.is-dragging * { cursor: grabbing !important; user-select:
 :is(.indicator-number, .stat-value, .listen-shortcut b, .music-shortcut b, .cd-num b, .house-stat-num, .watch-stat b, .blk-big b, .dash-clock-time, .week-num, .month-num, .star-value, .card-count, .focus-num) { font-weight: 500; }
 /* Catálogo de cômodos: blocos com a faixa na cor do cômodo (ou da frequência) */
 .room-block { display: flex; flex-direction: column; min-width: 0; gap: 0; padding: 0 !important; overflow: hidden; }
-.room-block-head { display: flex; align-items: center; gap: .5rem; padding: .55rem .5rem .55rem .9rem; background: var(--c); color: #fff; }
-.room-block-head h2 { font: 600 .95rem/1.2 var(--font-body); color: inherit; }
+/* opção A (15/12): cartão claro, ícone redondo na cor clarinha do cômodo/área, "+ tarefa" e a barrinha da semana */
+.room-block-head { display: flex; align-items: center; gap: .6rem; padding: .8rem .8rem .55rem .9rem; background: transparent; color: var(--v-ink); }
+.room-block-head h2 { font: 700 1rem/1.2 var(--font-body); color: inherit; }
+.room-block-title { display: flex; flex-direction: column; min-width: 0; }
+.room-block-title small { font-size: .75rem; color: var(--v-muted); }
+.room-ico { flex: none; display: grid; place-items: center; width: 2.3rem; height: 2.3rem; border-radius: 50%; font-size: 1.1rem; font-weight: 700; color: color-mix(in srgb, var(--c) 75%, var(--v-ink)); background: color-mix(in srgb, var(--c) 18%, var(--v-surface)); }
+.room-add { flex: none; display: inline-flex; align-items: center; gap: .25rem; min-height: 1.9rem; padding: 0 .7rem; border: 0; border-radius: 999px; font: 600 .75rem var(--font-body); color: color-mix(in srgb, var(--c) 70%, var(--v-ink)); background: color-mix(in srgb, var(--c) 12%, var(--v-surface)); cursor: pointer; white-space: nowrap; }
+.room-add:hover { background: color-mix(in srgb, var(--c) 22%, var(--v-surface)); }
+.room-week { display: block; height: 4px; margin: 0 .9rem .55rem; border-radius: 99px; background: color-mix(in srgb, var(--c) 14%, var(--v-surface-2)); overflow: hidden; }
+.room-week > i { display: block; height: 100%; border-radius: 99px; background: var(--c); }
 .room-block-n { font-size: .75rem; opacity: .85; }
-.room-block-head .icon-btn { color: #fff; background: rgb(255 255 255 / .16); }
 .room-block-body { display: flex; flex-direction: column; gap: .5rem; padding: .7rem; }
+.room-block.is-wide .room-block-body { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 19rem), 1fr)); }
+/* opção C: abas de cômodo/área, uma de cada vez */
+.area-tabs { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem; }
+.area-tab { display: inline-flex; align-items: center; gap: .35rem; min-height: var(--ctl-h); padding: 0 .9rem; border: 0; border-radius: 999px; font: 600 .8125rem var(--font-body); color: var(--v-ink); background: var(--v-surface); box-shadow: inset 0 0 0 1px var(--v-line); cursor: pointer; }
+.area-tab[aria-selected='true'] { color: color-mix(in srgb, var(--c) 70%, var(--v-ink)); background: color-mix(in srgb, var(--c) 16%, var(--v-surface)); box-shadow: inset 0 0 0 1.5px var(--c); }
+/* opção D: seções que abrem e fecham */
+.room-sections { display: flex; flex-direction: column; gap: .6rem; }
+.room-section { padding: 0 !important; overflow: hidden; }
+.room-section-head { display: flex; align-items: center; gap: .4rem; padding: .3rem .6rem .3rem .3rem; }
+.room-section-toggle { display: flex; flex: 1; align-items: center; gap: .55rem; min-width: 0; padding: .55rem .6rem; border: 0; border-radius: 10px; background: none; color: var(--v-ink); font: inherit; text-align: left; cursor: pointer; }
+.room-section-toggle .room-dot { background: var(--c); }
+.room-section-toggle b { font-size: .95rem; }
+.room-section-toggle small { font-size: .75rem; color: var(--v-muted); }
+.room-section-chev { color: var(--v-muted); transition: transform .15s; transform: rotate(-90deg); }
+.room-section.is-open .room-section-chev { transform: none; }
+.room-section.is-open .room-section-head { border-bottom: 1px solid var(--v-line); }
 .room-block-head .room-grip { color: inherit; opacity: .75; margin-left: -.35rem; }
 /* Filtros e abas ovais: uma trilha só e a bolinha que desliza até a escolhida */
 .has-pill { position: relative; isolation: isolate; }
@@ -4522,7 +4549,7 @@ button.tl2-play { padding: 0; border: 0; border-radius: 50%; background: none; c
 .ct-state.is-feita { color: var(--v-on-solid, #fff); background: var(--v-status-concluido); box-shadow: none; }
 .ct.is-done { opacity: .72; }
 .ct.is-done .pend-title { text-decoration: line-through; text-decoration-thickness: 1px; }
-.room-sum { display: flex; flex-wrap: wrap; gap: .15rem .9rem; margin: 0; padding: .45rem .9rem; font-size: .75rem; font-weight: 600; color: var(--v-muted); background: color-mix(in srgb, var(--c) 8%, var(--v-surface)); border-bottom: 1px solid color-mix(in srgb, var(--c) 18%, var(--v-line)); }
+.room-sum { display: flex; flex-wrap: wrap; gap: .15rem .9rem; margin: 0; padding: 0 .9rem .3rem; font-size: .72rem; font-weight: 600; color: var(--v-muted); }
 .room-sum .rs-fazer { color: var(--v-ink); }
 .room-sum .rs-fazer b { color: var(--v-status-atrasado); }
 .room-sum .rs-feita { color: var(--v-status-concluido); }
@@ -5645,6 +5672,7 @@ del.pm-diff-line::before { content: '− '; } ins.pm-diff-line::before { content
 .plan-sub { margin: .5rem 0 0; font-size: .7rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--v-muted); }
 .plan-item { display: flex; align-items: center; gap: .4rem; padding: .4rem .5rem; border-radius: 10px; background: var(--v-surface); box-shadow: 0 0 0 1px var(--v-line); border-left: 4px solid var(--p); cursor: grab; }
 .plan-item.is-fixed { cursor: default; }
+.plan-item.is-done { cursor: default; opacity: .6; }
 .plan-item.is-picked { box-shadow: 0 0 0 2px var(--v-brand); }
 .plan-grip { color: var(--v-muted); flex: none; }
 .plan-item-name { flex: 1; min-width: 0; display: flex; flex-direction: column; text-align: left; font-weight: 600; font-size: .85rem; background: none; border: 0; padding: 0; color: inherit; }
@@ -5673,3 +5701,41 @@ del.pm-diff-line::before { content: '− '; } ins.pm-diff-line::before { content
 .plan-mnum.is-here { color: var(--v-brand); font-weight: 700; outline: 1.5px dashed color-mix(in srgb, var(--v-brand) 45%, transparent); }
 .plan-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .6rem; margin-top: .9rem; padding: .7rem .9rem; border-radius: 14px; background: var(--v-surface); box-shadow: 0 0 0 1px var(--v-line); font-size: .85rem; }
 .plan-bar.is-dirty { box-shadow: 0 0 0 2px var(--v-brand); }
+
+/* ---------- barra padrão (15/12): chips com contagem em roxo ---------- */
+.count-chips { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem; }
+.chip.count-chip { gap: .4rem; }
+.chip.count-chip[aria-pressed='true'] { color: #fff; background: var(--v-brand); box-shadow: none; }
+.count-chip-n { font-size: .6875rem; font-weight: 700; color: var(--v-muted); }
+.chip.count-chip[aria-pressed='true'] .count-chip-n { color: color-mix(in srgb, #fff 80%, transparent); }
+.toolbar-row { row-gap: .5rem; }
+/* visão Tabela das páginas novas (Produtos, Poemas, Coleções) */
+.std-table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; padding: .4rem .9rem; }
+.std-table { width: 100%; border-collapse: collapse; font-size: .84rem; }
+.std-table th, .std-table td { padding: .55rem .6rem; border-bottom: 1px solid var(--v-line); text-align: left; white-space: nowrap; }
+.std-table tbody tr:last-child td { border-bottom: 0; }
+.std-table thead th { font-size: .7rem; font-weight: 700; color: var(--v-muted); text-transform: uppercase; letter-spacing: .04em; }
+.std-table tbody tr:hover { background: color-mix(in srgb, var(--v-brand) 5%, transparent); }
+.std-table .pend-title { font-weight: 600; }
+
+/* Produtos (Beleza): cartões grandes */
+.prod-cards { display: grid; gap: .75rem; grid-template-columns: repeat(auto-fill, minmax(min(100%, 15.5rem), 1fr)); }
+.prod-card { position: relative; display: flex; flex-direction: column; gap: .5rem; padding: .75rem .8rem .8rem; border-radius: 18px; background: var(--v-surface); border: 1px solid var(--v-line); min-width: 0; }
+.prod-card.is-near { border-color: color-mix(in srgb, var(--v-pillar-beleza) 55%, var(--v-line)); }
+.prod-card:is(.is-finalizado, .is-descartado) { opacity: .7; }
+.prod-card-main { display: flex; align-items: center; gap: .65rem; min-width: 0; padding: 0 1.8rem 0 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.prod-card-main small { font-size: .76rem; }
+.prod-card-info { display: flex; flex-wrap: wrap; align-items: center; gap: .35rem .6rem; font-size: .78rem; }
+.prod-price { font-weight: 700; font-variant-numeric: tabular-nums; }
+.prod-store { color: var(--v-muted); text-decoration: none; }
+a.prod-store:hover { color: var(--v-brand); text-decoration: underline; }
+.prod-card-foot { display: flex; justify-content: space-between; gap: .5rem; font-size: .76rem; color: var(--v-muted); }
+.prod-ends { font-weight: 600; }
+.prod-ends.is-near { color: var(--v-pillar-beleza); }
+.prod-bar { display: block; height: 5px; border-radius: 99px; background: color-mix(in srgb, var(--c) 14%, var(--v-surface-2)); overflow: hidden; }
+.prod-bar > i { display: block; height: 100%; border-radius: 99px; background: var(--c); }
+
+/* opção A: as tarefas como linhas suaves dentro do bloco */
+:is(.room-block, .room-section) .ct { box-shadow: none; background: color-mix(in srgb, var(--c) 7%, var(--v-surface-2)); border-radius: 12px; }
+:is(.room-block, .room-section) .ct-when { background: color-mix(in srgb, var(--c) 20%, var(--v-surface)); color: color-mix(in srgb, var(--c) 55%, var(--v-ink)); }
+.room-block .room-block-body { padding-top: .35rem; }

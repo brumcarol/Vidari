@@ -72,6 +72,13 @@ export type ViewTypeId =
   | 'bymood'
   | 'ruler'
   | 'byintent'
+  // barra padrão (15/12): Casa, Beleza, Diário e Poemas
+  | 'byarea'
+  | 'areatabs'
+  | 'sections'
+  | 'mural'
+  | 'bytag'
+  | 'shelf'
 
 export type FilterOperator = 'eq' | 'neq' | 'in' | 'contains' | 'empty' | 'notEmpty' | 'before' | 'after'
 
