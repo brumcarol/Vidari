@@ -3,7 +3,7 @@ import { useNavigate } from '@tanstack/react-router'
 import { CalendarPlus, CalendarX, House, Pencil, Trash2 } from 'lucide-react'
 import { Button, Checkbox } from '@/design-system/components'
 import { HOUSE_EFFORT_LABELS } from '@/domain/entities'
-import { blockOfTask, describeWhen, lastDoneOf, nextDueOf, roomLabel } from '@/domain/house'
+import { blockOfTask, describeWhen, lastDoneOf, nextDueOf, perDayOf, roomLabel, timesDone } from '@/domain/house'
 import { monthStats, sinceCreated, streakOf, type ItemDay } from '@/domain/item-days'
 import { routineDueOn } from '@/domain/routine'
 import { addDaysISO, dateWithWeekday, relativeDay, todayISO } from '@/lib/format'
@@ -53,6 +53,8 @@ export function HouseTaskPage({ id }: { id: string }) {
   const todayLog = block ? (house.logs.find((l) => l.routineBlockId === block.id && l.date === today) ?? null) : null
   const dueToday = block ? routineDueOn(block, today) : false
   const doneToday = !!todayLog?.done
+  const perDay = block ? perDayOf(block) : 1
+  const timesToday = timesDone(todayLog, perDay)
   const ms = monthStats(days, today)
   const streak = streakOf(days, today)
   const doneDays = days.filter((d) => d.state === 'done').reverse()
@@ -101,7 +103,7 @@ export function HouseTaskPage({ id }: { id: string }) {
           <Checkbox checked={doneToday} onChange={(v) => house.toggle(block.id, today, todayLog?.id ?? null, v)} label="Feito hoje" />
           <span>
             Feito hoje
-            <small>{doneToday ? 'feito ✓' : 'toque para marcar'}</small>
+            <small>{perDay > 1 ? `${timesToday} de ${perDay} vezes${doneToday ? ' ✓' : ' · toque a cada vez que fizer'}` : doneToday ? 'feito ✓' : 'toque para marcar'}</small>
           </span>
         </label>
       ) : (

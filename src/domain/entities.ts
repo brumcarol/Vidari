@@ -190,6 +190,8 @@ export const routineBlockSchema = baseSchema.extend({
   steps: z.array(routineStepSchema).optional(),
   /** veio do Catálogo de cômodos (Rotina da casa) */
   houseTaskId: z.string().uuid().nullable().optional(),
+  /** quantas vezes no dia (vem da tarefa da casa); ausente = 1 */
+  timesPerDay: z.number().int().min(1).max(12).optional(),
   position: z.number().default(0),
 })
 export type RoutineBlock = z.infer<typeof routineBlockSchema>
@@ -265,6 +267,8 @@ export const routineLogSchema = baseSchema.extend({
   done: z.boolean(),
   /** chaves dos passos feitos naquele dia (ex.: "a1" ou "a1/b2" dentro de uma mini rotina) */
   stepsDone: z.array(z.string()).optional(),
+  /** quantas vezes já fez no dia (atividades de mais de uma vez no dia) */
+  times: z.number().int().min(0).max(12).nullable().optional(),
 })
 export type RoutineLog = z.infer<typeof routineLogSchema>
 
@@ -343,6 +347,8 @@ export const houseTaskSchema = baseSchema.extend({
   cautions: z.string().max(2000).nullable().optional(),
   tips: z.string().max(2000).nullable().optional(),
   lastDone: isoDate.nullable().optional(),
+  /** quantas vezes no dia (ex.: lavar a louça 3 vezes); ausente = 1 */
+  timesPerDay: z.number().int().min(1).max(12).optional(),
   position: z.number().default(0),
 })
 export type HouseTask = z.infer<typeof houseTaskSchema>

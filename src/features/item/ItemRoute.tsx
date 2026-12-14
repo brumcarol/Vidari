@@ -8,9 +8,10 @@ import { ItemHero, ItemPage, useGoBack } from './ItemShell'
 import { WithItemProps } from '../common/customProps'
 import { MiniRoutinePage } from '../routine/MiniRoutinePage'
 import { useNavigate } from '@tanstack/react-router'
+import { SagaPage } from '../books/SagaPage'
 
 /** Os tipos de página completa que abrem em /ver/<tipo>/<id>. */
-export const ITEM_KINDS = ['atividade', 'tarefa', 'habito', 'compromisso', 'casa', 'meta', 'projeto', 'musica', 'album', 'playlist', 'desejo', 'inspiracao', 'lugar', 'mini'] as const
+export const ITEM_KINDS = ['atividade', 'tarefa', 'habito', 'compromisso', 'casa', 'meta', 'projeto', 'musica', 'album', 'playlist', 'desejo', 'inspiracao', 'lugar', 'mini', 'saga'] as const
 export type ItemKind = (typeof ITEM_KINDS)[number]
 export type ItemSearch = { data?: string; aba?: string }
 export const validateItemSearch = (s: Record<string, unknown>): ItemSearch => ({
@@ -47,8 +48,16 @@ function ItemViewInner({ tipo, id, search }: { tipo: string; id: string; search:
   if (tipo === 'desejo') return <WishPage key={id} id={id} />
   if (tipo === 'inspiracao') return <InspirationPage key={id} id={id} />
   if (tipo === 'lugar') return <PlacePage key={id} id={id} tab={search.aba} />
+  if (tipo === 'saga') return <SagaRoutePage key={id} id={id} />
   if (tipo === 'mini') return <MiniRoutinePage key={id} id={id} tab={search.aba} />
   return <Unknown />
+}
+
+/** A página grande da saga: “← Voltar” leva de volta para onde ela estava (ou para Sagas). */
+function SagaRoutePage({ id }: { id: string }) {
+  const navigate = useNavigate()
+  const back = useGoBack(() => navigate({ to: '/biblioteca/sagas' } as never))
+  return <SagaPage sagaId={id} onBack={back} backLabel="Voltar" />
 }
 
 function Unknown() {

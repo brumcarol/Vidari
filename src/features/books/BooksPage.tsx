@@ -3,7 +3,7 @@ import { ItemKanban } from '../common/ItemKanban'
 import { Capsule } from '../common/Capsule'
 import { useState } from 'react'
 import { Plus } from 'lucide-react'
-import { useNavigate, useSearch } from '@tanstack/react-router'
+import { Navigate, useNavigate, useSearch } from '@tanstack/react-router'
 import { pageByKey } from '@/config/navigation'
 import { useCollection, useUpdate, useInsert } from '@/data/hooks'
 import { FavStar } from '../common/FavStar'
@@ -26,7 +26,6 @@ import { FilterSelect, Poster, Stars, GenreFilter, genreFilterId, NO_GENRE, type
 import { BookDialog } from './BookDialog'
 import { BookPage } from './BookPage'
 import { HardBook } from './HardBook'
-import { SagaPage } from './SagaPage'
 import { usePeek } from '../item/peek'
 import { matchesItem } from '@/lib/search'
 import { SearchBox } from '../common/SearchBox'
@@ -96,11 +95,11 @@ export function BooksPage() {  const order = useMyOrder('livros')
 
   if (search.b) {
     const b = books.find((x) => x.id === search.b)
-    if (b) return <WithItemProps tipo="livro" id={b.id}><BookPage book={b} onBack={() => go({})} onSaga={(saga) => void navigate({ to: '/biblioteca/sagas', search: { saga, v: b.id } } as never)} /></WithItemProps>
+    if (b) return <WithItemProps tipo="livro" id={b.id}><BookPage book={b} onBack={() => go({})} onSaga={(saga) => void navigate({ to: '/ver/$tipo/$id', params: { tipo: 'saga', id: saga } } as never)} /></WithItemProps>
     if (!q.isLoading) return <Missing onBack={() => go({})} />
   }
 
-  if (search.saga) return <SagaPage sagaId={search.saga} picked={search.v} onPick={(v) => void navigate({ to: page.path, search: { saga: search.saga, v }, replace: true })} onBack={() => go({})} onOpenBook={(b) => go({ b })} backLabel="Livros" />
+  if (search.saga) return <Navigate to="/ver/$tipo/$id" params={{ tipo: 'saga', id: search.saga } as never} replace />
 
   const counts = bookCounts(books)
   const gIds = genre ? familyIds(genres, genre) : null

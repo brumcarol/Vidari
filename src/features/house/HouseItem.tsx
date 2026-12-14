@@ -17,7 +17,7 @@ export function FreqTag({ frequency }: { frequency: HouseTask['frequency'] }) {
 }
 
 /** Uma tarefa da casa com check (Casa e Rotina da casa). O nome abre a mini página da tarefa. */
-export function HouseCheckItem({ task, done, late, meta, color, onToggle, onOpen, compact, handle, row }: { task: HouseTask; done: boolean; late?: boolean; meta?: ReactNode; color?: string | null; onToggle: (v: boolean) => void; onOpen: () => void; compact?: boolean; handle?: ReactNode; row?: { 'data-reorder-id': string; className: string | false | undefined } }) {
+export function HouseCheckItem({ task, done, late, meta, color, onToggle, onOpen, compact, handle, row, times }: { task: HouseTask; done: boolean; late?: boolean; meta?: ReactNode; times?: { done: number; per: number }; color?: string | null; onToggle: (v: boolean) => void; onOpen: () => void; compact?: boolean; handle?: ReactNode; row?: { 'data-reorder-id': string; className: string | false | undefined } }) {
   return (
     <div data-reorder-id={row?.['data-reorder-id']} className={cn('week-item house-item', done && 'is-done', late && 'is-late', compact && 'is-compact', row?.className)} style={color ? ({ '--p': color } as React.CSSProperties) : HOUSE_STYLE}>
       {handle}
@@ -27,6 +27,16 @@ export function HouseCheckItem({ task, done, late, meta, color, onToggle, onOpen
           {task.title}
         </button>
         <FreqTag frequency={task.frequency} />
+        {times && times.per > 1 && (
+          <span className={cn('house-times', times.done >= times.per && 'is-full')} aria-label={`${times.done} de ${times.per} vezes hoje`}>
+            {Array.from({ length: times.per }, (_, i) => (
+              <i key={i} className={i < times.done ? 'is-on' : undefined} aria-hidden />
+            ))}
+            <b>
+              {times.done}/{times.per}
+            </b>
+          </span>
+        )}
         {meta && <span className="house-item-meta">{meta}</span>}
       </div>
       <PeekPencil tipo="casa" id={task.id} title={task.title} />

@@ -737,3 +737,10 @@ Prévia aprovada: “Prévia: Sagas e Ouvir” (8 telas). Mudança no banco (mig
 - Finanças › Fechamentos: o ano em cartões (Entrou, Consumo, Guardado, Sobrou no ano, Patrimônio com a mudança no ano) e o gráfico mês a mês; o mês mais recente vem aberto, com o status (Em andamento, Fechado ou informação incompleta), os avisos, os 4 números grandes com barra, “Sobrou no mês” e os detalhes (o que saiu, o que foi guardado, como terminou). Os outros meses são linhas que abrem com um toque. A tabela antiga continua em “Ver em tabela”.
 - Históricos de Entradas, Despesas fixas e Despesas variáveis no mesmo jeito: cartões do ano com total e média por mês, gráfico e as linhas dos meses com a diferença para o mês anterior; “Ver em tabela” mostra a tabela.
 - Explorar › Avaliações: o filtro “Lugares / Itens e produtos” saiu. Agora aparecem juntos: Seus lugares, Itens e produtos e as avaliações escritas.
+
+## Sagas com página grande e tarefa da casa várias vezes no dia (14/12)
+- Sagas (prévia aprovada): tocar numa saga abre a paginazinha; “Abrir página ›” leva para a página grande em /ver/saga/<id>, como livros e filmes. Ela mostra “Sobre a saga” (autora, gêneros, livros, páginas, anos, datas, formato e sinopse), a nota, Continuar, e as abas Livros (cartões; tocar abre a paginazinha do livro), Avaliação completa, Citações, Linha do tempo, Ligações e Notas. Os endereços antigos (?saga=) levam para a página nova.
+- Conserto: o selo do cartão da saga dizia “Para começar” com livros já lidos; agora diz “Lendo · próximo: nº 3”.
+- Casa: “Vezes no dia” na tarefa (ex.: lavar a louça 3 vezes). Cada check conta uma vez e ela só fica feita na última; desmarcar tira uma. Bolinhas e “1/3” na Casa e na Rotina da casa; “1 de 3 vezes” no Calendário.
+- Banco: migração `20261222000000_casa_vezes_e_generos.sql` (vezes no dia na tarefa, na atividade da rotina e no registro do dia; e os campos “Sobre” e “Referências” dos gêneros, para a página nova dos gêneros).
+

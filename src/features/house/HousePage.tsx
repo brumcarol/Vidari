@@ -136,7 +136,7 @@ export function HousePage() {
       {items
         .filter((it) => (only === undefined || (it.task.roomId ?? null) === only) && (!freq || it.task.frequency === freq))
         .map((it) => (
-          <HouseCheckItem key={it.block.id} task={it.task} color={roomColor(house.rooms, it.task)} done={it.done} onToggle={(v) => house.toggle(it.block.id, today, it.logId, v)} onOpen={() => openTask(it.task)} meta={only === undefined ? roomLabel(house.rooms.find((r) => r.id === it.task.roomId)) : undefined} />
+          <HouseCheckItem key={it.block.id} task={it.task} color={roomColor(house.rooms, it.task)} done={it.done} times={{ done: it.times, per: it.perDay }} onToggle={(v) => house.toggle(it.block.id, today, it.logId, v)} onOpen={() => openTask(it.task)} meta={only === undefined ? roomLabel(house.rooms.find((r) => r.id === it.task.roomId)) : undefined} />
         ))}
       {late
         .filter((l) => (only === undefined || (l.task.roomId ?? null) === only) && (!freq || l.task.frequency === freq))

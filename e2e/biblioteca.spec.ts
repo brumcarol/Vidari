@@ -162,14 +162,20 @@ test('Página da saga: progresso, trocar o livro, editar, lugar vazio e abrir o 
   await page.locator('.bk-hero').getByRole('button', { name: 'Ver a saga' }).click()
 
   const saga = page.getByRole('article', { name: 'Saga: Saga Teste' })
+  await expect(page).toHaveURL(/\/ver\/saga\//)
   await expect(saga.getByRole('heading', { level: 1, name: 'Saga Teste' })).toBeVisible()
   await expect(saga.getByText('Saga · 2 livros · 1 lido')).toBeVisible()
   await expect(saga.getByText('1 de 2 livros lidos · 300 de 500 páginas')).toBeVisible()
-  const side = page.getByRole('complementary', { name: 'O livro escolhido' })
-  await expect(side.getByRole('heading', { name: 'Volume dois' })).toBeVisible()
-  await saga.getByRole('list', { name: 'Escolher o livro' }).getByRole('button', { name: 'Livro 1: Volume um' }).click()
-  await expect(side.getByRole('heading', { name: 'Volume um' })).toBeVisible()
-  await expect(side.getByText('Livro 1 de 2')).toBeVisible()
+  const about = saga.getByRole('region', { name: 'Sobre a saga' })
+  await expect(about).toContainText('300 de 500')
+  // os livros em cartões, na ordem; o que está sendo lido fica marcado
+  const vols = saga.getByRole('list', { name: 'Os livros da saga em ordem' })
+  await expect(vols.getByRole('button')).toHaveText([/Volume um/, /Volume dois/])
+  await expect(vols.getByRole('button', { name: 'Livro 2: Volume dois' })).toContainText('Lendo agora')
+  // tocar num livro abre a paginazinha dele
+  await vols.getByRole('button', { name: 'Livro 1: Volume um' }).click()
+  await expect(page.getByRole('dialog').getByRole('heading', { name: 'Volume um' })).toBeVisible()
+  await page.getByRole('dialog').getByRole('button', { name: 'Fechar' }).click()
 
   // editar a saga
   await saga.getByRole('button', { name: 'Editar a saga' }).click()
@@ -185,9 +191,16 @@ test('Página da saga: progresso, trocar o livro, editar, lugar vazio e abrir o 
   // a avaliação da saga só abre quando todos os livros estão lidos
   await expect(saga.getByRole('region', { name: 'Minha avaliação da saga' })).toContainText('quando você terminar todos os livros')
 
-  // abrir a página do livro escolhido
-  await side.getByRole('button', { name: 'Abrir a página do livro ›' }).click()
-  await expect(page.getByRole('heading', { level: 1, name: 'Volume um' })).toBeVisible()
+  // notas da saga: salvam ao sair do campo
+  await saga.getByRole('tablist', { name: 'Partes da saga' }).getByRole('tab', { name: 'Notas' }).click()
+  await saga.getByLabel('Notas da saga').fill('Lembrar do final do 1.')
+  await saga.getByRole('tablist', { name: 'Partes da saga' }).getByRole('tab', { name: /^Livros/ }).click()
+  await saga.getByRole('tablist', { name: 'Partes da saga' }).getByRole('tab', { name: 'Notas' }).click()
+  await expect(saga.getByLabel('Notas da saga')).toHaveValue('Lembrar do final do 1.')
+
+  // Continuar abre a página do livro que está sendo lido
+  await saga.getByRole('button', { name: 'Continuar: livro 2' }).click()
+  await expect(page.getByRole('heading', { level: 1, name: 'Volume dois' })).toBeVisible()
 
 })
 

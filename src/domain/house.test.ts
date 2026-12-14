@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { HouseTask, RoutineBlock, RoutineLog } from './entities'
 import { calendarItemsOn } from './calendar'
-import { describeWhen, houseCount, houseItemsOn, houseLate, houseTaskStatus, lateLabel, periodOfTask, routineFieldsOf } from './house'
+import { describeWhen, houseCount, houseItemsOn, houseLate, houseTaskStatus, lateLabel, perDayOf, periodOfTask, routineFieldsOf, stepTimes, timesDone, timesLabel } from './house'
 
 const id = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`
 const stamp = { createdAt: '2026-12-01T00:00:00Z', updatedAt: '2026-12-01T00:00:00Z' }
@@ -122,5 +122,38 @@ describe('Catálogo: a situação de cada tarefa', () => {
     const b = block(task(4, { frequency: 'mensal' }), 4)
     expect(houseTaskStatus(b, [], today)).toMatchObject({ state: 'falta', label: 'falta 1 no mês', pending: true })
     expect(houseTaskStatus(b, [log(b, '2026-12-02', 1)], today)).toMatchObject({ state: 'feita', label: 'feita neste mês' })
+  })
+})
+
+describe('Casa: tarefa de várias vezes no dia (ex.: lavar a louça)', () => {
+  it('a atividade da rotina leva as vezes no dia; sem número, é 1', () => {
+    expect(routineFieldsOf(task(1, { frequency: 'diario', timesPerDay: 3 })).timesPerDay).toBe(3)
+    expect(routineFieldsOf(task(1, { frequency: 'diario' })).timesPerDay).toBe(1)
+    expect(perDayOf({})).toBe(1)
+    expect(perDayOf({ timesPerDay: 40 })).toBe(12)
+  })
+  it('cada check soma uma vez e só fica feita na última; desmarcar tira uma', () => {
+    expect(stepTimes(3, 0, true)).toEqual({ times: 1, done: false })
+    expect(stepTimes(3, 2, true)).toEqual({ times: 3, done: true })
+    expect(stepTimes(3, 3, true)).toEqual({ times: 3, done: true })
+    expect(stepTimes(3, 3, false)).toEqual({ times: 2, done: false })
+    expect(stepTimes(3, 0, false)).toEqual({ times: 0, done: false })
+  })
+  it('conta pelo registro do dia; registro antigo feito sem contagem vale todas', () => {
+    expect(timesDone(null, 3)).toBe(0)
+    expect(timesDone({ done: false, times: 2 }, 3)).toBe(2)
+    expect(timesDone({ done: true }, 3)).toBe(3)
+    expect(timesDone({ done: false }, 3)).toBe(0)
+    expect(timesLabel(3, 1)).toBe('1 de 3 vezes')
+    expect(timesLabel(1, 1)).toBeNull()
+  })
+  it('o dia da Casa e o Calendário mostram quantas vezes já fez', () => {
+    const t = task(5, { frequency: 'diario', timesPerDay: 3 })
+    const b = block(t, 5)
+    const l: RoutineLog = { ...log(b, '2026-12-14', 5), done: false, times: 2 }
+    const [it] = houseItemsOn([t], [b], [l], '2026-12-14')
+    expect(it).toMatchObject({ done: false, times: 2, perDay: 3 })
+    const items = calendarItemsOn({ events: [], eventLogs: [], tasks: [], taskLogs: [], routine: [b], routineLogs: [l], habits: [], habitLogs: [] }, '2026-12-14', 'dia')
+    expect(items.find((x) => x.id === b.id)?.origin).toContain('2 de 3 vezes')
   })
 })

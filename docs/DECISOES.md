@@ -616,3 +616,10 @@ Fechamentos e Históricos de Finanças trocaram a tabela larga por cartões: o a
 
 ## D140 — Menu com ícones nos pilares e Avaliações do Explorar sem abas (14/12)
 O pilar no menu usa o mesmo ícone duotone das páginas (cor do pilar em `--pillar-c`) e a lista das subpáginas tem a borda na cor do pilar. Grupo com uma página só (Sistema) não mostra cabeçalho. Em Explorar › Avaliações, lugares e itens ficam na mesma página (pedido dela); links antigos com `?cat=itens` continuam abrindo a página.
+
+## D141 — Saga em /ver/saga/<id> (14/12)
+A saga virou um tipo de página como os outros (`ITEM_KINDS` ganhou `saga`): paginazinha pelo `usePeek` e página grande em `/ver/saga/<id>`. `SagaPage` mostra a versão compacta quando está dentro da paginazinha (`useInPeek`). O painel “livro escolhido do lado” saiu: tocar num livro abre a paginazinha dele, como em todo o app. `?saga=` em Sagas e em Livros redireciona para o endereço novo. As notas da saga (coluna `notes`, que já existia) se editam na aba Notas.
+
+## D142 — Vezes no dia (14/12)
+`house_tasks.times_per_day` e `routine_blocks.times_per_day` (1 a 12, padrão 1) e `routine_logs.times`. O check continua sendo o mesmo (`useToggleRoutine`): com mais de 1 vez, marcar soma 1 e `done` só fica verdadeiro na última; desmarcar uma feita tira 1. Registros antigos sem `times` contam como todas (se feitos) ou nenhuma. Regras em `domain/house.ts` (`perDayOf`, `timesDone`, `stepTimes`, `timesLabel`), testadas.
+

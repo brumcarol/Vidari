@@ -20,7 +20,7 @@ export function HouseToday({ data }: { data: ReturnType<typeof useHouseToday> })
   return (
     <div className="mb-2 flex flex-col gap-1.5" aria-label="Rotina da casa de hoje" role="group">
       {items.map((it) => (
-        <HouseCheckItem key={it.block.id} task={it.task} color={roomColor(house.rooms, it.task)} done={it.done} compact onToggle={(v) => house.toggle(it.block.id, today, it.logId, v)} onOpen={() => openItem('casa', it.task.id)} meta={roomLabel(house.rooms.find((r) => r.id === it.task.roomId))} />
+        <HouseCheckItem key={it.block.id} task={it.task} color={roomColor(house.rooms, it.task)} done={it.done} times={{ done: it.times, per: it.perDay }} compact onToggle={(v) => house.toggle(it.block.id, today, it.logId, v)} onOpen={() => openItem('casa', it.task.id)} meta={roomLabel(house.rooms.find((r) => r.id === it.task.roomId))} />
       ))}
       {late.map((l) => (
         <HouseCheckItem key={l.block.id} task={l.task} color={roomColor(house.rooms, l.task)} done={false} late compact onToggle={(v) => house.toggle(l.block.id, today, null, v)} onOpen={() => openItem('casa', l.task.id)} meta={`atrasada · ${lateLabel(l)}`} />

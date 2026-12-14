@@ -28,19 +28,25 @@ test('Sagas: subpágina com filtros, saga nova com livros da Biblioteca na ordem
   // abre a página da saga, com B antes de A e um lugar vazio para o 3º
   const saga = page.getByRole('article', { name: 'Saga: Saga Nova (exemplo)' })
   await expect(saga.getByRole('heading', { level: 1, name: 'Saga Nova (exemplo)' })).toBeVisible()
-  await expect(saga.getByRole('list', { name: 'Escolher o livro' }).getByRole('button')).toHaveText([/Livro B/, /Livro A/, /Pôr livro/])
+  await expect(saga.getByRole('list', { name: 'Os livros da saga em ordem' }).getByRole('button')).toHaveText([/Livro B/, /Livro A/, /Pôr livro/])
   await saga.getByRole('button', { name: 'Favoritar Saga Nova (exemplo)' }).click()
 
-  // na lista das sagas: filtro Lendo (2 de 3 lidos) e não Completas
-  await saga.getByRole('button', { name: 'Sagas' }).click()
+  // na lista das sagas: filtro Lendo (2 de 3 lidos) e não Completas; o selo diz o próximo
+  await page.goto('/biblioteca/sagas')
   const filters = page.getByRole('group', { name: 'Filtrar as sagas' })
   await filters.getByRole('button', { name: /^Completas/ }).click()
   await expect(page.getByRole('button', { name: 'Abrir Saga Nova (exemplo)' })).toHaveCount(0)
   await filters.getByRole('button', { name: /^Lendo/ }).click()
   await expect(page.getByRole('button', { name: 'Abrir Saga Nova (exemplo)' })).toBeVisible()
+  await expect(page.getByText('Lendo · próximo: nº 3').first()).toBeVisible()
+
+  // tocar abre a paginazinha; “Abrir página” leva para a página grande
+  await page.getByRole('button', { name: 'Abrir Saga Nova (exemplo)' }).click()
+  await expect(page.getByRole('dialog').getByRole('heading', { name: 'Saga Nova (exemplo)' })).toBeVisible()
+  await expect(page.getByRole('dialog')).toContainText('2 de 3 lidos')
+  await openFullPage(page)
 
   // com 2 livros (os dois lidos), ela fica completa e a avaliação abre; aparece nas Avaliações da Biblioteca
-  await page.getByRole('button', { name: 'Abrir Saga Nova (exemplo)' }).click()
   await saga.getByRole('button', { name: 'Editar a saga' }).click()
   await page.getByRole('dialog').getByLabel('Quantos livros a saga tem').fill('2')
   await page.getByRole('dialog').getByRole('button', { name: 'Salvar' }).click()

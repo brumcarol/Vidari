@@ -236,7 +236,7 @@ export function SagasAndamento() {
             const next = vols.find((b) => b.status !== 'lido')
             return (
               <li key={sg.id}>
-                <button type="button" className="xb-media xb-press" onClick={() => void navigate({ to: '/biblioteca/sagas', search: { saga: sg.id } } as never)}>
+                <button type="button" className="xb-media xb-press" onClick={() => void navigate({ to: '/ver/$tipo/$id', params: { tipo: 'saga', id: sg.id } } as never)}>
                   <span className="xb-book">
                     <HardBook book={sagaAsBook(sg, vols[0])} />
                   </span>

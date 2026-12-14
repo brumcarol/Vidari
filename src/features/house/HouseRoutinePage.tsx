@@ -184,7 +184,7 @@ function DayHouse({ house, today, date, onDate, onOpen, onToggle }: ViewProps) {
           <section key={g.key} className="day-group" aria-label={g.label}>
             <h3 className="day-group-title">{g.label}</h3>
             <SortableHouse items={g.items} render={(it, handle, row) => (
-              <HouseCheckItem key={it.block.id} task={it.task} color={roomColor(house.rooms, it.task)} done={it.done} onToggle={(v) => onToggle(it, date, v)} onOpen={() => onOpen(it.task)} meta={metaOf(it.task, by === 'periodo' ? roomLabel(house.rooms.find((r) => r.id === it.task.roomId)) : null)} handle={handle} row={row} />
+              <HouseCheckItem key={it.block.id} task={it.task} color={roomColor(house.rooms, it.task)} done={it.done} times={{ done: it.times, per: it.perDay }} onToggle={(v) => onToggle(it, date, v)} onOpen={() => onOpen(it.task)} meta={metaOf(it.task, by === 'periodo' ? roomLabel(house.rooms.find((r) => r.id === it.task.roomId)) : null)} handle={handle} row={row} />
             )} />
           </section>
         ))}
@@ -194,7 +194,7 @@ function DayHouse({ house, today, date, onDate, onOpen, onToggle }: ViewProps) {
             <div className="flex flex-col gap-1.5">
               {late.map((l) => (
                 // marcar hoje conta para o período (semana ou mês) e tira das atrasadas
-                <HouseCheckItem key={l.block.id} task={l.task} color={roomColor(house.rooms, l.task)} done={false} late onToggle={(v) => onToggle({ task: l.task, block: l.block, done: false, logId: null }, today, v)} onOpen={() => onOpen(l.task)} meta={lateLabel(l)} />
+                <HouseCheckItem key={l.block.id} task={l.task} color={roomColor(house.rooms, l.task)} done={false} late onToggle={(v) => onToggle({ task: l.task, block: l.block, done: false, logId: null, times: 0, perDay: 1 }, today, v)} onOpen={() => onOpen(l.task)} meta={lateLabel(l)} />
               ))}
             </div>
           </section>
@@ -250,7 +250,7 @@ function WeekHouse({ house, today, date, onDate, onOpen, onToggle, onOpenDay }: 
                 </button>
               </header>
               {fixed.map((it) => (
-                <HouseCheckItem key={it.block.id} task={it.task} color={roomColor(house.rooms, it.task)} done={it.done} onToggle={(v) => onToggle(it, iso, v)} onOpen={() => onOpen(it.task)} compact />
+                <HouseCheckItem key={it.block.id} task={it.task} color={roomColor(house.rooms, it.task)} done={it.done} times={{ done: it.times, per: it.perDay }} onToggle={(v) => onToggle(it, iso, v)} onOpen={() => onOpen(it.task)} compact />
               ))}
               {daily.length > 0 && (
                 <button type="button" className="house-daily-more" onClick={() => onOpenDay(iso)}>

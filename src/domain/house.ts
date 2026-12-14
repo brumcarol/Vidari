@@ -48,7 +48,7 @@ const addMinutes = (hhmm: string, min: number) => {
 }
 
 /** Campos da atividade da rotina que vêm da tarefa (usados ao pôr na rotina e ao editar a tarefa). */
-export function routineFieldsOf(t: HouseTask): Pick<RoutineBlock, 'title' | 'frequency' | 'weekdays' | 'monthDays' | 'target' | 'startTime' | 'endTime' | 'steps' | 'houseTaskId'> {
+export function routineFieldsOf(t: HouseTask): Pick<RoutineBlock, 'title' | 'frequency' | 'weekdays' | 'monthDays' | 'target' | 'startTime' | 'endTime' | 'steps' | 'houseTaskId' | 'timesPerDay'> {
   const steps: RoutineStep[] = t.steps.filter((s) => s.title.trim()).map((s) => ({ id: s.id, title: s.title.trim() }))
   return {
     title: t.title,
@@ -61,8 +61,30 @@ export function routineFieldsOf(t: HouseTask): Pick<RoutineBlock, 'title' | 'fre
     endTime: t.timeOfDay && t.minutes ? addMinutes(t.timeOfDay, t.minutes) : null,
     steps,
     houseTaskId: t.id,
+    timesPerDay: perDayOf(t),
   }
 }
+
+/** Quantas vezes no dia a tarefa (ou a atividade da rotina) pede: 1 quando não diz. */
+export const perDayOf = (x: { timesPerDay?: number | null }) => Math.min(12, Math.max(1, x.timesPerDay ?? 1))
+
+/** Quantas vezes já foi feita no dia, pelo registro (registros antigos sem a contagem: feita = todas). */
+export function timesDone(log: { done: boolean; times?: number | null } | null | undefined, per: number) {
+  if (!log) return 0
+  return Math.min(per, Math.max(0, log.times ?? (log.done ? per : 0)))
+}
+
+/**
+ * O check de uma atividade de várias vezes no dia: marcar soma uma vez; desmarcar (quando já está completa) tira uma.
+ * Fica feita quando chega no número de vezes.
+ */
+export function stepTimes(per: number, current: number, up: boolean) {
+  const times = up ? Math.min(per, current + 1) : Math.max(0, current - 1)
+  return { times, done: times >= per }
+}
+
+/** "1 de 3 vezes" (ou nada, quando é 1 vez só). */
+export const timesLabel = (per: number, done: number) => (per > 1 ? `${done} de ${per} vezes` : null)
 
 /** Atividade da rotina ligada à tarefa (a que vale para todos os dias, não as cópias de um dia só). */
 export const blockOfTask = (blocks: RoutineBlock[], taskId: string) => blocks.find((b) => b.houseTaskId === taskId && !b.onlyDate) ?? null
@@ -72,6 +94,9 @@ export interface HouseDayItem {
   block: RoutineBlock
   done: boolean
   logId: string | null
+  /** vezes feitas no dia e quantas pede (tarefas de mais de uma vez no dia) */
+  times: number
+  perDay: number
 }
 
 /**
@@ -91,7 +116,8 @@ export function houseItemsOn(tasks: HouseTask[], blocks: RoutineBlock[], logs: R
     const task = tasks.find((t) => t.id === b.houseTaskId)
     if (!task) continue
     const log = logs.find((l) => l.routineBlockId === b.id && l.date === iso) ?? null
-    out.push({ task, block: b, done: !!log?.done, logId: log?.id ?? null })
+    const perDay = perDayOf(b)
+    out.push({ task, block: b, done: !!log?.done, logId: log?.id ?? null, times: timesDone(log, perDay), perDay })
   }
   return out.sort((a, b) => (a.block.startTime ?? '99').localeCompare(b.block.startTime ?? '99') || a.task.title.localeCompare(b.task.title, 'pt-BR'))
 }

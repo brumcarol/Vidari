@@ -4,6 +4,7 @@ import { occursOn } from '@/lib/recurrence'
 import { todayISO } from '@/lib/format'
 import type { CalendarEvent, CalendarView, RoutineBlock } from './entities'
 import { routineDueOn } from './routine'
+import { perDayOf, stepTimes, timesDone } from './house'
 import { showsIn } from './calendar-rules'
 
 /**
@@ -63,9 +64,24 @@ export function useRoutineForDay(iso: string = todayISO()) {
 export function useToggleRoutine() {
   const insert = useInsert('routine_logs')
   const update = useUpdate('routine_logs')
-  /** `stepsDone`: os passos feitos naquele dia (quando a atividade tem passos) */
+  const blocks = useCollection('routine_blocks').data
+  const logs = useCollection('routine_logs').data
+  /**
+   * `stepsDone`: os passos feitos naquele dia (quando a atividade tem passos).
+   * Atividade de várias vezes no dia (ex.: lavar a louça 3 vezes): marcar soma uma vez e só fica feita na última;
+   * desmarcar uma feita tira uma vez.
+   */
   return (routineBlockId: string, date: string, existingLogId: string | null, done: boolean, stepsDone?: string[]) => {
-    const extra = stepsDone ? { stepsDone } : {}
+    const extra: { stepsDone?: string[]; times?: number } = stepsDone ? { stepsDone } : {}
+    const block = blocks?.find((b) => b.id === routineBlockId)
+    const per = block ? perDayOf(block) : 1
+    if (per > 1) {
+      const log = existingLogId ? logs?.find((l) => l.id === existingLogId) : logs?.find((l) => l.routineBlockId === routineBlockId && l.date === date && !l.deletedAt)
+      const next = stepTimes(per, timesDone(log, per), done)
+      done = next.done
+      extra.times = next.times
+      if (!existingLogId && log) existingLogId = log.id
+    }
     if (existingLogId) update.mutate({ id: existingLogId, patch: { done, ...extra } })
     else insert.mutate({ routineBlockId, date, done, ...extra })
   }

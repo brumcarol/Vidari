@@ -6,6 +6,7 @@ import { eventsOn, routineAppliesOn } from './day'
 import { describeHabit, habitDueOn, isFlexible, periodOf, targetOf } from './habits'
 import { describeRoutine, describeRoutineFull, routineIsFlexible, routinePeriodOf, routineTargetOf } from './routine'
 import { routineViews } from './calendar-rules'
+import { perDayOf, timesDone, timesLabel } from './house'
 import { AREA_LABELS, describeRepeat, taskDoneOn, taskOccursOn, taskShowsIn } from './tasks'
 
 /**
@@ -126,7 +127,7 @@ export function calendarItemsOn(data: CalendarData, iso: string, view: CalendarV
       pillar: b.pillar ?? null,
       start: b.startTime ?? null,
       end: b.endTime ?? null,
-      origin: routineOrigin(b),
+      origin: [routineOrigin(b), perDayOf(b) > 1 ? timesLabel(perDayOf(b), timesDone(log, perDayOf(b))) : null].filter(Boolean).join(' · '),
       checkable: true,
       done: !!log?.done,
       logId: log?.id ?? null,

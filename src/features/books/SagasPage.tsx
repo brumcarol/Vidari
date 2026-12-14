@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Plus } from 'lucide-react'
-import { useNavigate, useSearch } from '@tanstack/react-router'
+import { Navigate, useNavigate, useSearch } from '@tanstack/react-router'
 import { pageByKey } from '@/config/navigation'
 import { useCollection, useUpdate } from '@/data/hooks'
 import { Button, EmptyState } from '@/design-system/components'
@@ -23,7 +23,8 @@ import { NotionTable, textCol, type NotionSettings } from '../common/NotionTable
 import { EditPencil } from '../common/EditPencil'
 import { Stars } from '../watch/parts'
 import { HardBook, sagaAsBook } from './HardBook'
-import { SagaDialog, SagaPage } from './SagaPage'
+import { SagaDialog } from './SagaPage'
+import { usePeek } from '../item/peek'
 import { ReadOrderView } from './ReadOrderView'
 import { MyOrderScope, OwnGrid, useMyOrder } from '../common/MyOrder'
 import { SpineFace, useSpineFonts } from './Spine'
@@ -78,9 +79,10 @@ export function SagasPage() {
   const [onlyFav, setOnlyFav] = useState(false)
   const [creating, setCreating] = useState(false)
   const [editing, setEditing] = useState<Saga | null>(null)
-  const go = (s: SagasSearch) => void navigate({ to: page.path, search: s })
+  const peek = usePeek((x) => x.open)
 
-  if (search.saga) return <SagaPage sagaId={search.saga} picked={search.v} onPick={(v) => void navigate({ to: page.path, search: { saga: search.saga, v }, replace: true })} onBack={() => go({})} onOpenBook={(b) => void navigate({ to: '/biblioteca/livros', search: { b } } as never)} />
+  // endereço antigo (?saga=): vai para a página grande da saga, em /ver/saga/<id>
+  if (search.saga) return <Navigate to="/ver/$tipo/$id" params={{ tipo: 'saga', id: search.saga } as never} replace />
 
   const rows: Row[] = (sq.data ?? EMPTY)
     .filter((s) => !s.deletedAt)
@@ -104,8 +106,10 @@ export function SagasPage() {
     .sort((a, b) => ['lendo', 'comecar', 'completa'].indexOf(a.status) - ['lendo', 'comecar', 'completa'].indexOf(b.status) || a.saga.name.localeCompare(b.saga.name, 'pt-BR'))
   const count = (f: SagaFilter) => (f === 'todas' ? rows.length : rows.filter((r) => r.status === f).length)
   const shown = order.apply(rows, (r) => r.saga.id).filter((r) => filter === 'todas' || r.status === filter).filter((r) => !onlyFav || r.saga.favorite).filter((r) => matchesQuery(`${r.saga.name} ${r.saga.author ?? ''} ${r.vols.map((b) => `${b.title} ${b.author ?? ''}`).join(' ')}`, find))
-  const open = (r: Row) => go({ saga: r.saga.id })
-  const line = (r: Row) => (r.status === 'lendo' && r.next ? `Lendo o nº ${r.next.seriesOrder ?? r.vols.indexOf(r.next) + 1}` : r.status === 'completa' ? (r.finished ? `terminou em ${r.finished.slice(5, 7)}/${r.finished.slice(0, 4)}` : 'Completa') : r.vols.some((b) => b.status === 'quero') ? `${r.vols.filter((b) => b.status === 'quero').length} na lista Quero ler` : 'Para começar')
+  const open = (r: Row) => peek({ tipo: 'saga', id: r.saga.id })
+  const upNext = (r: Row) => r.vols.find((b) => b.status !== 'lido' && b.status !== 'abandonado') ?? null
+  // lendo sem nenhum livro aberto agora (ex.: 2 de 3 lidos): diz qual é o próximo, em vez de “Para começar”
+  const line = (r: Row) => (r.status === 'lendo' && r.next ? `Lendo o nº ${r.next.seriesOrder ?? r.vols.indexOf(r.next) + 1}` : r.status === 'lendo' ? (upNext(r) ? `Lendo · próximo: nº ${upNext(r)!.seriesOrder ?? r.vols.indexOf(upNext(r)!) + 1}` : `Lendo · próximo: nº ${r.vols.length + 1}`) : r.status === 'completa' ? (r.finished ? `terminou em ${r.finished.slice(5, 7)}/${r.finished.slice(0, 4)}` : 'Completa') : r.vols.some((b) => b.status === 'quero') ? `${r.vols.filter((b) => b.status === 'quero').length} na lista Quero ler` : 'Para começar')
   const gItem = (r: Row): GItem => ({
     key: r.saga.id,
     props: { scope: 'saga', id: r.saga.id },
@@ -196,7 +200,7 @@ export function SagasPage() {
             )}
           </OwnGrid>
         ) : view === 'readorder' ? (
-          <ReadOrderView rows={shown} onOpen={(r) => go({ saga: r.saga.id })} />
+          <ReadOrderView rows={shown} onOpen={(r) => peek({ tipo: 'saga', id: r.saga.id })} />
         ) : view === 'list' ? (
           <section aria-label="Sagas">
             <ColorList label="Sagas">
@@ -246,7 +250,7 @@ export function SagasPage() {
           />
         )}
       </div>
-      <SagaDialog saga={null} open={creating} onOpenChange={setCreating} onCreated={(id) => go({ saga: id })} />
+      <SagaDialog saga={null} open={creating} onOpenChange={setCreating} onCreated={(id) => void navigate({ to: '/ver/$tipo/$id', params: { tipo: 'saga', id: id } } as never)} />
       <SagaDialog saga={editing} open={!!editing} onOpenChange={(o) => !o && setEditing(null)} />
     </MyOrderScope>
   )

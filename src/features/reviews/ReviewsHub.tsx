@@ -162,7 +162,7 @@ export function ReviewsHub({ scope, emptyPending, withSummary = false }: { scope
     const { targetType: k, targetId: id } = t.ref
     if (k === 'filme' || k === 'serie') return void navigate({ to: k === 'filme' ? '/assistir/filmes' : '/assistir/series', search: { t: id } } as never)
     if (k === 'livro') return void navigate({ to: '/biblioteca/livros', search: { b: id } } as never)
-    if (k === 'saga') return void navigate({ to: '/biblioteca/sagas', search: { saga: id } } as never)
+    if (k === 'saga') return void navigate({ to: '/ver/$tipo/$id', params: { tipo: 'saga', id: id } } as never)
     if (k === 'album') return void navigate({ to: '/ver/$tipo/$id', params: { tipo: 'album', id }, search: { aba: 'avaliacao' } } as never)
     if (k === 'lugar') return void navigate({ to: '/ver/$tipo/$id', params: { tipo: 'lugar', id }, search: { aba: 'avaliacao' } } as never)
     setWriter(t)
