@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import { useNavigate, useSearch } from '@tanstack/react-router'
-import { ArrowDown, ArrowUp, Pencil, Plus, Star, Trash2, X } from 'lucide-react'
+import { ArrowDown, ArrowUp, BriefcaseMedical, ChevronLeft, ChevronRight, ListChecks, Pencil, Plus, Repeat, Sparkles, Star, Trash2, X, Zap, type LucideIcon } from 'lucide-react'
 import type { TherapyEntry } from '@/domain/entities'
 import { Button } from '@/design-system/components'
 import { toast } from '@/design-system/components/Toaster'
@@ -9,23 +9,37 @@ import { SearchBox } from '../common/SearchBox'
 import { INVENTORY_CATEGORIES, PATTERN_FIELDS, TOOLBOX_SITUATIONS, TRIGGER_FIELDS, type FieldDef } from './content/tools'
 import { dataText, useDiaryData, useDiaryPrefs, useEntrySaver, whenShort } from './data'
 import { TOOL_TABS, type ToolsSearch, type ToolTab } from './search'
+import { cn } from '@/lib/cn'
 import { DiaryPage, DiscoveryDialog, IntensityPicker, useDeleteEntry, type DiscoverySource } from './ui'
 
 const TABS = TOOL_TABS
+const TOOL_ICONS: Record<ToolTab, LucideIcon> = { gatilhos: Zap, padroes: Repeat, caixa: BriefcaseMedical, inventario: ListChecks, descobertas: Sparkles }
+const TOOL_KIND: Record<ToolTab, string> = { gatilhos: 'gatilho', padroes: 'padrao', caixa: 'estrategia', inventario: 'inventario', descobertas: 'descoberta' }
+const TOOL_UNIT: Record<ToolTab, [string, string]> = { gatilhos: ['registro', 'registros'], padroes: ['registro', 'registros'], caixa: ['estratégia', 'estratégias'], inventario: ['item', 'itens'], descobertas: ['descoberta', 'descobertas'] }
+const toolCount = (entries: TherapyEntry[], t: ToolTab) => entries.filter((e) => e.kind === TOOL_KIND[t]).length
 
 /** Diário › Ferramentas: cinco ferramentas de autoconhecimento, uma por aba. */
 export function ToolsPage() {
   const search = useSearch({ strict: false }) as ToolsSearch
   const navigate = useNavigate()
   const tab: ToolTab = search.aba ?? 'gatilhos'
+  const data = useDiaryData()
   return (
     <DiaryPage pageKey="diario-ferramentas" wide>
-      <div className="dt-tabs" role="tablist" aria-label="Ferramentas">
-        {TABS.map((t) => (
-          <button key={t.key} type="button" role="tab" aria-selected={tab === t.key} onClick={() => void navigate({ to: '/palavras/diario/ferramentas' as never, search: { aba: t.key } as never, replace: true })}>
-            {t.label}
-          </button>
-        ))}
+      <div className="dt-toolcards" role="tablist" aria-label="Ferramentas">
+        {TABS.map((t) => {
+          const I = TOOL_ICONS[t.key]
+          const n = toolCount(data.entries, t.key)
+          return (
+            <button key={t.key} type="button" role="tab" aria-selected={tab === t.key} className="dt-toolcard" onClick={() => void navigate({ to: '/palavras/diario/ferramentas' as never, search: { aba: t.key } as never, replace: true })}>
+              <span className="dt-toolcard-ico" aria-hidden>
+                <I />
+              </span>
+              <b>{t.label}</b>
+              <small>{n ? `${n} ${n === 1 ? TOOL_UNIT[t.key][0] : TOOL_UNIT[t.key][1]}` : '—'}</small>
+            </button>
+          )
+        })}
       </div>
       <div role="tabpanel" aria-label={TABS.find((t) => t.key === tab)!.label}>
         {tab === 'gatilhos' && <FieldTool kind="gatilho" fields={TRIGGER_FIELDS} title="Mapa dos meus gatilhos" intro="Um registro para cada situação que mexeu com você: o que aconteceu, o que pensou, sentiu e fez. Só você liga os pontos." save="Salvar no mapa" />}
@@ -38,6 +52,12 @@ export function ToolsPage() {
   )
 }
 
+/** O nome curto de um passo: "Situação", "Pensamento", "O que eu precisava"… */
+const stepName = (st: FieldDef[]) => {
+  const l = st[0]!.label
+  return l.startsWith('O que eu precisava') ? 'O que eu precisava' : l.startsWith('Reação que gostaria') ? 'No futuro' : l.startsWith('Onde mais') ? 'Onde mais' : l.startsWith('Outra resposta') ? 'Outra resposta' : l.split(' ').slice(0, 2).join(' ')
+}
+
 /** Gatilhos e padrões: um formulário com os campos e a lista do que já foi salvo. */
 function FieldTool({ kind, fields, title, intro, save }: { kind: 'gatilho' | 'padrao'; fields: FieldDef[]; title: string; intro: string; save: string }) {
   const data = useDiaryData()
@@ -48,6 +68,10 @@ function FieldTool({ kind, fields, title, intro, save }: { kind: 'gatilho' | 'pa
   const [values, setValues] = useState<Record<string, string>>(empty)
   const list = data.entries.filter((e) => e.kind === kind).sort((a, b) => b.at.localeCompare(a.at))
   const has = Object.values(values).some((v) => v.trim())
+  // um campo por passo (a intensidade vai junto com a emoção)
+  const steps = fields.reduce<FieldDef[][]>((acc, f) => (f.kind === 'intensity' && acc.length ? (acc[acc.length - 1]!.push(f), acc) : [...acc, [f]]), [])
+  const [step, setStep] = useState(0)
+  const current = steps[Math.min(step, steps.length - 1)]!
   const submit = () => {
     if (!has) return
     const payload = { title: values[fields[0]!.id]!.trim().slice(0, 300) || null, data: values }
@@ -56,9 +80,11 @@ function FieldTool({ kind, fields, title, intro, save }: { kind: 'gatilho' | 'pa
     toast({ message: editing ? 'Registro atualizado.' : 'Registro guardado.' })
     setEditing(null)
     setValues(empty())
+    setStep(0)
   }
   const edit = (e: TherapyEntry) => {
     setEditing(e)
+    setStep(0)
     setValues(Object.fromEntries(fields.map((f) => [f.id, dataText(e, f.id)])))
     window.scrollTo({ top: 0, behavior: 'smooth' })
   }
@@ -67,33 +93,61 @@ function FieldTool({ kind, fields, title, intro, save }: { kind: 'gatilho' | 'pa
       <section className="card dt-form" aria-label={editing ? `Editar: ${title}` : title}>
         <h2 className="dt-h2">{title}</h2>
         <p className="dt-hint m-0">{intro}</p>
-        <div className="dt-grid2">
-          {fields.map((f) =>
+        <ol className="dt-steps" aria-label="Passos">
+          {steps.map((st, i) => (
+            <li key={i}>
+              <button type="button" aria-current={i === step ? 'step' : undefined} className={cn(i < step && 'is-past', st.some((f) => values[f.id]?.trim()) && 'is-filled')} onClick={() => setStep(i)}>
+                <span aria-hidden>{i + 1}</span>
+                {stepName(st)}
+              </button>
+            </li>
+          ))}
+        </ol>
+        <div className="flex flex-col gap-3">
+          {current.map((f) =>
             f.kind === 'intensity' ? (
               <IntensityPicker key={f.id} label={f.label} value={Number(values[f.id]) || null} onChange={(v) => setValues({ ...values, [f.id]: v ? String(v) : '' })} />
             ) : (
-              <label key={f.id} className={`dt-field ${f.kind === 'text' ? '' : 'is-wide'}`}>
+              <label key={f.id} className="dt-field">
                 <span className="dt-label">{f.label}</span>
-                {f.kind === 'text' ? <input className="input" value={values[f.id]} onChange={(e) => setValues({ ...values, [f.id]: e.target.value })} /> : <textarea className="input dt-area" rows={2} value={values[f.id]} onChange={(e) => setValues({ ...values, [f.id]: e.target.value })} />}
+                {f.kind === 'text' ? <input className="input" value={values[f.id]} onChange={(e) => setValues({ ...values, [f.id]: e.target.value })} /> : <textarea className="input dt-area" rows={4} value={values[f.id]} onChange={(e) => setValues({ ...values, [f.id]: e.target.value })} />}
               </label>
             ),
           )}
         </div>
-        <div className="flex flex-wrap gap-2">
-          <Button variant="primary" onClick={submit} disabled={!has}>
-            {editing ? 'Salvar alterações' : save}
+        <div className="flex flex-wrap items-center gap-2">
+          <Button variant="ghost" disabled={step === 0} onClick={() => setStep(step - 1)}>
+            <ChevronLeft aria-hidden /> Voltar
           </Button>
+          {step < steps.length - 1 ? (
+            <Button variant="primary" onClick={() => setStep(step + 1)}>
+              Próximo <ChevronRight aria-hidden />
+            </Button>
+          ) : (
+            <Button variant="primary" onClick={submit} disabled={!has}>
+              {editing ? 'Salvar alterações' : save}
+            </Button>
+          )}
+          {step < steps.length - 1 && has && (
+            <button type="button" className="pm-linkbtn" onClick={submit}>
+              {editing ? 'Salvar alterações' : 'Salvar assim'}
+            </button>
+          )}
           {editing && (
             <Button
               variant="ghost"
               onClick={() => {
                 setEditing(null)
                 setValues(empty())
+                setStep(0)
               }}
             >
               Cancelar
             </Button>
           )}
+          <span className="dt-hint ml-auto">
+            passo {step + 1} de {steps.length}
+          </span>
         </div>
       </section>
       <section className="flex min-w-0 flex-col gap-3" aria-label="Registros salvos">

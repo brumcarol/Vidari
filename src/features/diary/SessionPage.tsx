@@ -11,6 +11,7 @@ import { promptsOf, STEPS, type Chapter, type StepId } from './content/types'
 import { chapterHref, doneChapters, progressOf, roundsOf, useAnswerSaver, useDiaryData, useJourneyActions, whenShort } from './data'
 import type { SessionSearch } from './search'
 import { AutoArea, DiaryLoading, DiaryPage, DiscoveryDialog, StatusPill, type DiscoverySource } from './ui'
+import { useReviewRoutine } from './reviewRoutine'
 
 
 /** Diário › Jornadas › um capítulo (ou a Integração da jornada): as 6 etapas, uma de cada vez. */
@@ -67,6 +68,7 @@ function Session({ journeyKey, n, chapter, session, rounds }: { journeyKey: stri
   const title = isIntegration ? 'Integração da jornada' : (chapter?.title ?? meta.chapters[n - 1]!)
   const answer = (id: string) => session.answers?.[id]?.a ?? ''
 
+  const reviews = useReviewRoutine()
   const goStep = (s: number) => {
     const next = Math.max(0, Math.min(5, s))
     setStep(next)
@@ -82,6 +84,7 @@ function Session({ journeyKey, n, chapter, session, rounds }: { journeyKey: stri
     const allDone = meta.chapters.every((_, i) => i + 1 === n || done.has(i + 1))
     if (!isIntegration && allDone && rec && rec.status !== 'concluida') {
       actions.setStatus(rec, 'concluida')
+      reviews.onJourneyDone(meta.key, meta.title)
       toast({ message: `Você concluiu a jornada “${meta.title}”. A Integração reúne a sua síntese, quando quiser.` })
       void navigate({ to: chapterHref(meta.key, 0) as never })
       return

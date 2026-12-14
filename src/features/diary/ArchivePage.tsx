@@ -1,6 +1,9 @@
 import { useMemo, useState } from 'react'
 import { Link, useNavigate, useSearch } from '@tanstack/react-router'
-import { FileDown } from 'lucide-react'
+import { FileDown, Trash2 } from 'lucide-react'
+import { enqueue } from '@/data/write-queue'
+import { cn } from '@/lib/cn'
+import { CountChips, PillSelect, ToolbarRow, ToolbarTop, useOwnViews } from '../common/Toolbar'
 import { Button, Dialog } from '@/design-system/components'
 import { toast } from '@/design-system/components/Toaster'
 import { fold } from '@/domain/poems'
@@ -13,12 +16,13 @@ import type { ArchiveSearch } from './search'
 
 
 const PERIODS = [
-  { key: 'tudo', label: 'Período: tudo', days: 0 },
-  { key: '7', label: 'Últimos 7 dias', days: 7 },
-  { key: '30', label: 'Últimos 30 dias', days: 30 },
-  { key: '90', label: 'Últimos 3 meses', days: 90 },
-  { key: '365', label: 'Último ano', days: 365 },
+  { key: 'tudo', label: 'tudo', days: 0 },
+  { key: '7', label: 'últimos 7 dias', days: 7 },
+  { key: '30', label: 'últimos 30 dias', days: 30 },
+  { key: '90', label: 'últimos 3 meses', days: 90 },
+  { key: '365', label: 'último ano', days: 365 },
 ] as const
+const MONTH_FMT = new Intl.DateTimeFormat('pt-BR', { month: 'long', year: 'numeric' })
 
 /** Gera o PDF no aparelho e baixa. */
 export async function exportPdf(records: ArchiveRecord[], heading?: string) {
@@ -52,63 +56,38 @@ export function ArchivePage() {
   const chosen = all.filter((r) => picked.has(r.id))
   const toggle = (id: string) => setPicked((p) => (p.has(id) ? new Set([...p].filter((x) => x !== id)) : new Set([...p, id])))
   const allShown = list.length > 0 && list.every((r) => picked.has(r.id))
+  const v = useOwnViews('diario-arquivo', 'Arquivo pessoal', ['list', 'cards', 'timeline'] as const, { labels: { cards: 'Cartões' }, hints: { timeline: 'por mês' } })
+  const dayOptions = useMemo(() => [...new Set(all.map((r) => localDayOf(r.at)))].sort().reverse(), [all])
+  const openRec = (r: ArchiveRecord) => void navigate({ to: '/palavras/diario/arquivo' as never, search: { abrir: r.id } as never })
+  const months: { key: string; label: string; items: ArchiveRecord[] }[] = []
+  if (v.view === 'timeline')
+    for (const r of list) {
+      const key = localDayOf(r.at).slice(0, 7)
+      let g = months.find((x) => x.key === key)
+      if (!g) {
+        const l = MONTH_FMT.format(new Date(`${key}-15T12:00:00`))
+        months.push((g = { key, label: l.charAt(0).toUpperCase() + l.slice(1), items: [] }))
+      }
+      g.items.push(r)
+    }
+  const check = (r: ArchiveRecord) => <input type="checkbox" aria-label={`Selecionar ${r.typeLabel}: ${r.title}`} checked={picked.has(r.id)} onChange={() => toggle(r.id)} />
+  const row = (r: ArchiveRecord) => (
+    <li key={r.id}>
+      {check(r)}
+      <span className="dt-archive-type">{r.typeLabel}</span>
+      <button type="button" className="min-w-0 flex-1 text-left" onClick={() => openRec(r)}>
+        <b>{r.title || '(sem título)'}</b>
+        {r.sub && <span className="text-muted"> · {r.sub}</span>}
+      </button>
+      <span className="shrink-0 text-xs text-muted">{whenShort(r.at)}</span>
+    </li>
+  )
   return (
     <DiaryPage pageKey="diario-arquivo" wide>
-      <div className="filter-bar" role="group" aria-label="Filtrar o arquivo">
-        <SearchBox value={q} onChange={setQ} label="Buscar em tudo que você escreveu no Diário" />
-        <select className="input input-sm" aria-label="Período" value={period} onChange={(e) => setPeriod(e.target.value as typeof period)}>
-          {PERIODS.map((p) => (
-            <option key={p.key} value={p.key}>
-              {p.label}
-            </option>
-          ))}
-        </select>
-        <label className="flex items-center gap-1 text-xs text-muted">
-          Dia
-          <input type="date" className="input input-sm" value={day} max={todayISO()} onChange={(e) => setDay(e.target.value)} />
-        </label>
-        <button type="button" className="chip" aria-pressed={fav} onClick={() => setFav((f) => !f)}>
-          ★ Favoritos
-        </button>
-      </div>
-      <div className="filter-bar" role="group" aria-label="Tipo de registro">
-        {ARCHIVE_TYPES.map((t) => (
-          <button key={t.key} type="button" className="chip" aria-pressed={type === t.key} onClick={() => setType(t.key)}>
-            {t.label} ({t.key === 'tudo' ? all.length : all.filter((r) => r.type === t.key).length})
-          </button>
-        ))}
-      </div>
-
-      <section className="card dt-archive" aria-label="Registros">
-        {list.length ? (
-          <>
-            <label className="dt-archive-all">
-              <input type="checkbox" checked={allShown} onChange={() => setPicked(allShown ? new Set([...picked].filter((id) => !list.some((r) => r.id === id))) : new Set([...picked, ...list.map((r) => r.id)]))} /> Selecionar todos os mostrados ({list.length})
-            </label>
-            <ul>
-              {list.map((r) => (
-                <li key={r.id}>
-                  <input type="checkbox" aria-label={`Selecionar ${r.typeLabel}: ${r.title}`} checked={picked.has(r.id)} onChange={() => toggle(r.id)} />
-                  <span className="dt-archive-type">{r.typeLabel}</span>
-                  <button type="button" className="min-w-0 flex-1 text-left" onClick={() => void navigate({ to: '/palavras/diario/arquivo' as never, search: { abrir: r.id } as never })}>
-                    <b>{r.title || '(sem título)'}</b>
-                    {r.sub && <span className="text-muted"> · {r.sub}</span>}
-                  </button>
-                  <span className="shrink-0 text-xs text-muted">{whenShort(r.at)}</span>
-                </li>
-              ))}
-            </ul>
-          </>
-        ) : (
-          <p className="m-0 text-sm text-muted">{all.length ? 'Nada encontrado com estes filtros.' : 'Ainda não há nada no Arquivo. Tudo o que você escrever no Diário aparece aqui.'}</p>
-        )}
-      </section>
-      <div className="dt-export">
-        <b>
-          {chosen.length} {chosen.length === 1 ? 'selecionado' : 'selecionados'}
-        </b>
+      <ToolbarTop tabs={v.tabs}>
+        {v.menu}
         <Button
-          variant="primary"
+          size="sm"
           disabled={!chosen.length || busy}
           onClick={async () => {
             setBusy(true)
@@ -116,12 +95,120 @@ export function ArchivePage() {
             setBusy(false)
           }}
         >
-          <FileDown aria-hidden /> {busy ? 'Gerando…' : 'Exportar em PDF'}
+          <FileDown aria-hidden /> {busy ? 'Gerando…' : `Exportar em PDF${chosen.length ? ` (${chosen.length})` : ''}`}
         </Button>
-        <span className="dt-hint">o PDF é feito no próprio aparelho; nada é enviado para fora</span>
-      </div>
+      </ToolbarTop>
+      <ToolbarRow>
+        <CountChips label="Tipo de registro" value={type} onChange={setType} options={ARCHIVE_TYPES.map((t) => ({ value: t.key, label: t.label, n: t.key === 'tudo' ? all.length : all.filter((r) => r.type === t.key).length }))} />
+        <SearchBox value={q} onChange={setQ} label="Buscar em tudo que você escreveu no Diário" />
+      </ToolbarRow>
+      <ToolbarRow label="Filtrar o arquivo">
+        <PillSelect label="Período" value={period} neutral="tudo" onChange={setPeriod} options={PERIODS.map((p) => ({ value: p.key, label: p.label }))} />
+        <PillSelect label="Dia" value={day} neutral="" onChange={setDay} options={[{ value: '', label: 'qualquer dia' }, ...dayOptions.map((d) => ({ value: d, label: d.split('-').reverse().join('/') }))]} />
+        <button type="button" className="chip count-chip" aria-pressed={fav} onClick={() => setFav((f) => !f)}>
+          ★ Favoritos
+        </button>
+      </ToolbarRow>
+
+      <section className={v.view === 'cards' ? 'dt-archive-cards-wrap' : 'card dt-archive'} aria-label="Registros">
+        {list.length ? (
+          <>
+            <label className="dt-archive-all">
+              <input type="checkbox" checked={allShown} onChange={() => setPicked(allShown ? new Set([...picked].filter((id) => !list.some((r) => r.id === id))) : new Set([...picked, ...list.map((r) => r.id)]))} /> Selecionar todos os mostrados ({list.length})
+            </label>
+            {v.view === 'cards' ? (
+              <ul className="dt-archive-cards">
+                {list.map((r) => (
+                  <li key={r.id} className={cn('card', picked.has(r.id) && 'is-picked')}>
+                    <div className="flex items-center gap-2">
+                      {check(r)}
+                      <span className="dt-archive-type">{r.typeLabel}</span>
+                      {r.favorite && <span aria-label="Favorito">★</span>}
+                      <span className="ml-auto text-xs text-muted">{whenShort(r.at)}</span>
+                    </div>
+                    <button type="button" className="text-left" onClick={() => openRec(r)}>
+                      <b>{r.title || '(sem título)'}</b>
+                      {r.sub && <span className="block text-sm text-muted">{r.sub}</span>}
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            ) : v.view === 'timeline' ? (
+              months.map((m) => (
+                <div key={m.key} className="flex flex-col gap-1">
+                  <h3 className="dt-tl-mh">{m.label}</h3>
+                  <ul>{m.items.map(row)}</ul>
+                </div>
+              ))
+            ) : (
+              <ul>{list.map(row)}</ul>
+            )}
+          </>
+        ) : (
+          <p className="m-0 text-sm text-muted">{all.length ? 'Nada encontrado com estes filtros.' : 'Ainda não há nada no Arquivo. Tudo o que você escrever no Diário aparece aqui.'}</p>
+        )}
+      </section>
+      <p className="dt-hint m-0">Marque os registros e toque em “Exportar em PDF”. O PDF é feito no próprio aparelho; nada é enviado para fora.</p>
+      <MyData records={all} />
       <RecordReader record={opened} onClose={() => void navigate({ to: '/palavras/diario/arquivo' as never, search: {} as never, replace: true })} />
     </DiaryPage>
+  )
+}
+
+/** Cuidar dos meus dados (antes na página Privacidade): exportar tudo em PDF e apagar tudo do Diário (com confirmação). */
+function MyData({ records }: { records: ArchiveRecord[] }) {
+  const data = useDiaryData()
+  const [confirm, setConfirm] = useState(false)
+  const [word, setWord] = useState('')
+  const [busy, setBusy] = useState(false)
+  const total = data.journeys.length + data.sessions.length + data.entries.length
+  const eraseAll = () => {
+    for (const r of data.entries) enqueue('therapy_entries', 'remove', r.id, { ...r })
+    for (const r of data.sessions) enqueue('therapy_sessions', 'remove', r.id, { ...r })
+    for (const r of data.journeys) enqueue('therapy_journeys', 'remove', r.id, { ...r })
+    setConfirm(false)
+    setWord('')
+    toast({ message: 'Tudo do Diário foi para a Lixeira. Lá dá para restaurar por 30 dias; depois some de vez.' })
+  }
+  return (
+    <section className="card dt-form" aria-labelledby="dt-mydata">
+      <h2 id="dt-mydata" className="dt-h2">
+        Cuidar dos meus dados
+      </h2>
+      <p className="m-0 text-sm text-muted">Como os registros são guardados e protegidos está no Guia (Diário terapêutico). Aqui você leva tudo num PDF ou apaga tudo do Diário.</p>
+      <div className="flex flex-wrap gap-2">
+        <Button
+          variant="secondary"
+          disabled={!records.length || busy}
+          onClick={async () => {
+            setBusy(true)
+            await exportPdf(records, 'Diário terapêutico: tudo')
+            setBusy(false)
+          }}
+        >
+          <FileDown aria-hidden /> {busy ? 'Gerando…' : `Exportar tudo em PDF (${records.length})`}
+        </Button>
+        <Button variant="danger" disabled={!total} onClick={() => setConfirm(true)}>
+          <Trash2 aria-hidden /> Apagar tudo do Diário…
+        </Button>
+      </div>
+      <Dialog open={confirm} onOpenChange={setConfirm} title="Apagar tudo do Diário?" description={`São ${total} registros: jornadas, sessões, respostas, reflexões, registros emocionais, descobertas, revisões e ferramentas. Eles vão para a Lixeira e podem ser restaurados por 30 dias; depois somem de vez. Nada de outras páginas é mexido.`}>
+        <div className="flex flex-col gap-3">
+          <label className="dt-field">
+            <span className="dt-label">Para confirmar, escreva APAGAR</span>
+            <input className="input" value={word} onChange={(e) => setWord(e.target.value)} autoComplete="off" />
+          </label>
+          <div className="flex flex-wrap justify-end gap-2">
+            <Button variant="ghost" onClick={() => setConfirm(false)}>
+              Cancelar
+            </Button>
+            <Button variant="danger-solid" disabled={word.trim().toUpperCase() !== 'APAGAR'} onClick={eraseAll}>
+              Apagar tudo
+            </Button>
+          </div>
+        </div>
+      </Dialog>
+    </section>
   )
 }
 

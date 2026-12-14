@@ -6,6 +6,9 @@ import { REFLECTION_THEMES } from './content/reflections'
 import { REVIEW_TYPES } from './content/tools'
 import { chapterHref, dataList, useDiaryData, whenShort, type DiaryData } from './data'
 import { DiaryPage } from './ui'
+import { BookOpen, ChartGantt, Columns2, Feather, Heart, Lightbulb, Map as MapIcon, RotateCcw, Sparkles, Wrench, type LucideIcon } from 'lucide-react'
+import { CountChips, PillSelect, ToolbarTop } from '../common/Toolbar'
+import { ViewTabs, type ViewOption } from '../common/PageViews'
 
 /** Um acontecimento da linha do tempo (sem o texto das respostas: tocar abre o registro). */
 export interface TimelineEvent {
@@ -73,15 +76,21 @@ const PERIODS = [
   { key: 'tudo', label: 'Desde o começo', days: 0 },
 ] as const
 
+const EVO_TABS: ViewOption[] = [
+  { id: 'timeline', label: 'Linha do tempo', icon: ChartGantt },
+  { id: 'history', label: 'Antes e agora', icon: Columns2 },
+]
+const TYPE_ICON: Record<TimelineEvent['type'], LucideIcon> = { jornada: MapIcon, capitulo: BookOpen, integracao: Sparkles, emocao: Heart, reflexao: Feather, descoberta: Lightbulb, revisao: RotateCcw, ferramenta: Wrench }
+const MONTH_FMT = new Intl.DateTimeFormat('pt-BR', { month: 'long', year: 'numeric' })
+
 /** Diário › Minha evolução: linha do tempo e antes × agora, sem interpretação. */
 export function EvolutionPage() {
   const data = useDiaryData()
+  const [tab, setTab] = useState<'timeline' | 'history'>('timeline')
   return (
     <DiaryPage pageKey="diario-evolucao" wide>
-      <div className="dt-two is-even">
-        <Timeline data={data} />
-        <Compare data={data} />
-      </div>
+      <ToolbarTop tabs={<ViewTabs label="Minha evolução" options={EVO_TABS} enabled={['timeline', 'history']} value={tab} onChange={setTab} />} />
+      {tab === 'timeline' ? <Timeline data={data} /> : <Compare data={data} />}
     </DiaryPage>
   )
 }
@@ -94,40 +103,49 @@ function Timeline({ data }: { data: DiaryData }) {
   const days = PERIODS.find((p) => p.key === period)!.days
   const from = days ? addDaysISO(todayISO(), -(days - 1)) : ''
   const list = all.filter((e) => (!from || localDayOf(e.at) >= from) && (type === 'tudo' || e.type === type))
+  // agrupada por mês (o mais novo em cima)
+  const months: { key: string; label: string; items: TimelineEvent[] }[] = []
+  for (const e of list.slice(0, limit)) {
+    const key = localDayOf(e.at).slice(0, 7)
+    let g = months.find((x) => x.key === key)
+    if (!g) {
+      const l = MONTH_FMT.format(new Date(`${key}-15T12:00:00`))
+      months.push((g = { key, label: l.charAt(0).toUpperCase() + l.slice(1), items: [] }))
+    }
+    g.items.push(e)
+  }
   return (
     <section className="card dt-form" aria-labelledby="dt-tl">
       <h2 id="dt-tl" className="dt-h2">
         Linha do tempo do Diário
       </h2>
       <div className="filter-bar" role="group" aria-label="Filtrar a linha do tempo">
-        <select className="input input-sm" aria-label="Período" value={period} onChange={(e) => setPeriod(e.target.value as typeof period)}>
-          {PERIODS.map((p) => (
-            <option key={p.key} value={p.key}>
-              {p.label}
-            </option>
-          ))}
-        </select>
-        <select className="input input-sm" aria-label="Tipo" value={type} onChange={(e) => setType(e.target.value as typeof type)}>
-          {TYPES.map((t) => (
-            <option key={t.key} value={t.key}>
-              Tipo: {t.label.toLowerCase()}
-            </option>
-          ))}
-        </select>
+        <PillSelect label="Período" value={period} onChange={setPeriod} options={PERIODS.map((p) => ({ value: p.key, label: p.label.toLowerCase() }))} />
+        <PillSelect label="Tipo" value={type} neutral="tudo" onChange={setType} options={TYPES.map((t) => ({ value: t.key, label: t.label.toLowerCase() }))} />
       </div>
       {list.length ? (
-        <ol className="dt-timeline">
-          {list.slice(0, limit).map((e) => (
-            <li key={e.id} className={`is-${e.type}`}>
-              <span className="dt-tl-when">{whenShort(e.at)}</span>
-              <i aria-hidden />
-              <Link to={e.to as never} search={e.search as never}>
-                <b>{e.label}</b>
-                {e.sub && <span>{e.sub}</span>}
-              </Link>
-            </li>
-          ))}
-        </ol>
+        months.map((m) => (
+          <section key={m.key} className="dt-tl-month" aria-label={m.label}>
+            <h3 className="dt-tl-mh">{m.label}</h3>
+            <ol className="dt-timeline">
+              {m.items.map((e) => {
+                const I = TYPE_ICON[e.type]
+                return (
+                  <li key={e.id} className={`is-${e.type}`}>
+                    <span className="dt-tl-when">{whenShort(e.at)}</span>
+                    <span className="dt-tl-ico" aria-hidden>
+                      <I />
+                    </span>
+                    <Link to={e.to as never} search={e.search as never}>
+                      <b>{e.label}</b>
+                      {e.sub && <span>{e.sub}</span>}
+                    </Link>
+                  </li>
+                )
+              })}
+            </ol>
+          </section>
+        ))
       ) : (
         <p className="m-0 text-sm text-muted">{all.length ? 'Nada neste período ou tipo.' : 'A linha do tempo começa quando você inicia uma jornada, faz uma reflexão ou um registro.'}</p>
       )}
@@ -196,98 +214,37 @@ function Compare({ data }: { data: DiaryData }) {
         Antes e agora
       </h2>
       <div className="filter-bar" role="group" aria-label="O que comparar">
-        <button type="button" className="chip" aria-pressed={mode === 'capitulo'} onClick={() => setMode('capitulo')}>
-          Capítulo feito de novo
-        </button>
-        <button type="button" className="chip" aria-pressed={mode === 'reflexao'} onClick={() => setMode('reflexao')}>
-          Reflexões do mesmo tema
-        </button>
+        <CountChips
+          label="Comparar"
+          value={mode}
+          onChange={setMode}
+          options={[
+            { value: 'capitulo', label: 'Capítulo feito de novo' },
+            { value: 'reflexao', label: 'Reflexões do mesmo tema' },
+          ]}
+        />
       </div>
       {mode === 'capitulo' ? (
         multi.length ? (
-          <div className="dt-grid2">
-            <label className="dt-field is-wide">
-              <span className="dt-label">Capítulo</span>
-              <select className="input input-sm" value={chapKey} onChange={(e) => (setChap(e.target.value), setQid(''), setA(0), setB(1))}>
-                {multi.map((k) => (
-                  <option key={k} value={k}>
-                    {name(k)}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label className="dt-field is-wide">
-              <span className="dt-label">Pergunta</span>
-              <select className="input input-sm" value={q} onChange={(e) => setQid(e.target.value)}>
-                {qs.map(([id, text]) => (
-                  <option key={id} value={id}>
-                    {text}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label className="dt-field">
-              <span className="dt-label">Antes</span>
-              <select className="input input-sm" value={a} onChange={(e) => setA(Number(e.target.value))}>
-                {rounds.map((r, i) => (
-                  <option key={r.id} value={i}>
-                    {r.round}ª vez
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label className="dt-field">
-              <span className="dt-label">Agora</span>
-              <select className="input input-sm" value={b} onChange={(e) => setB(Number(e.target.value))}>
-                {rounds.map((r, i) => (
-                  <option key={r.id} value={i}>
-                    {r.round}ª vez
-                  </option>
-                ))}
-              </select>
-            </label>
+          <div className="filter-bar" role="group" aria-label="Escolher o capítulo">
+            <PillSelect label="Capítulo" value={chapKey} onChange={(v) => (setChap(v), setQid(''), setA(0), setB(1))} options={multi.map((k) => ({ value: k, label: name(k) }))} />
+            <PillSelect label="Pergunta" value={q} onChange={setQid} options={qs.map(([id, text]) => ({ value: id, label: text }))} />
+            <PillSelect label="Antes" value={String(a)} onChange={(v) => setA(Number(v))} options={rounds.map((r, i) => ({ value: String(i), label: `${r.round}ª vez` }))} />
+            <PillSelect label="Agora" value={String(b)} onChange={(v) => setB(Number(v))} options={rounds.map((r, i) => ({ value: String(i), label: `${r.round}ª vez` }))} />
           </div>
         ) : (
           <p className="m-0 text-sm text-muted">Quando você fizer um capítulo de novo (botão “Fazer de novo” no fim de um capítulo concluído), as respostas das duas vezes aparecem aqui lado a lado.</p>
         )
       ) : (
-        <div className="dt-grid2">
-          <label className="dt-field is-wide">
-            <span className="dt-label">Tema</span>
-            <select className="input input-sm" value={theme} onChange={(e) => (setTheme(e.target.value), setFa(''), setFb(''))}>
-              <option value="">Todos os temas</option>
-              {REFLECTION_THEMES.map((t) => (
-                <option key={t.key} value={t.key}>
-                  {t.label}
-                </option>
-              ))}
-            </select>
-          </label>
+        <div className="filter-bar" role="group" aria-label="Escolher as reflexões">
+          <PillSelect label="Tema" value={theme} neutral="" onChange={(v) => (setTheme(v), setFa(''), setFb(''))} options={[{ value: '', label: 'todos' }, ...REFLECTION_THEMES.map((t) => ({ value: t.key, label: t.label }))]} />
           {reflections.length > 1 ? (
             <>
-              <label className="dt-field">
-                <span className="dt-label">Antes</span>
-                <select className="input input-sm" value={fa || reflections[0]!.id} onChange={(e) => setFa(e.target.value)}>
-                  {reflections.map((r) => (
-                    <option key={r.id} value={r.id}>
-                      {r.day?.split('-').reverse().join('/')} · {r.title}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <label className="dt-field">
-                <span className="dt-label">Agora</span>
-                <select className="input input-sm" value={fb || reflections[reflections.length - 1]!.id} onChange={(e) => setFb(e.target.value)}>
-                  {reflections.map((r) => (
-                    <option key={r.id} value={r.id}>
-                      {r.day?.split('-').reverse().join('/')} · {r.title}
-                    </option>
-                  ))}
-                </select>
-              </label>
+              <PillSelect label="Antes" value={fa || reflections[0]!.id} onChange={setFa} options={reflections.map((r) => ({ value: r.id, label: `${r.day?.split('-').reverse().join('/')} · ${r.title}` }))} />
+              <PillSelect label="Agora" value={fb || reflections[reflections.length - 1]!.id} onChange={setFb} options={reflections.map((r) => ({ value: r.id, label: `${r.day?.split('-').reverse().join('/')} · ${r.title}` }))} />
             </>
           ) : (
-            <p className="is-wide m-0 text-sm text-muted">São precisas pelo menos duas reflexões{theme ? ' deste tema' : ''} para comparar.</p>
+            <p className="m-0 text-sm text-muted">São precisas pelo menos duas reflexões{theme ? ' deste tema' : ''} para comparar.</p>
           )}
         </div>
       )}

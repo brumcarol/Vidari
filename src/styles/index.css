@@ -5483,8 +5483,13 @@ del.pm-diff-line::before { content: '− '; } ins.pm-diff-line::before { content
 .dt-stats .card { display: flex; flex-direction: column; padding: .75rem .9rem; }
 .dt-stats b { font-size: 1.5rem; line-height: 1.1; }
 .dt-stats span { font-size: .78rem; color: var(--v-muted); }
-.dt-journeys { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr)); gap: .9rem; }
-.dt-journey { display: flex; flex-direction: column; gap: .5rem; padding: 1rem; }
+.dt-journeys { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 12.5rem), 1fr)); gap: .8rem; }
+@media (min-width: 1100px) { .dt .dt-journeys { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
+.dt-journey { display: flex; flex-direction: column; gap: .5rem; padding: .9rem; }
+.dt-journey[style] { background: linear-gradient(165deg, color-mix(in srgb, var(--jc) 13%, var(--v-surface)), var(--v-surface) 70%); border-top: 3px solid color-mix(in srgb, var(--jc) 70%, transparent); }
+.dt-journey[style] .dt-eyebrow { color: color-mix(in srgb, var(--jc) 75%, var(--v-ink)); }
+.dt-journey[style] .dt-bar > i, .dt-cont .dt-bar > i, .dt-jrows .dt-bar > i { background: var(--jc); }
+.dt-journey .dt-journey-name { font-size: 1.12rem; }
 .dt-journey-name { font-family: var(--font-display); font-size: 1.25rem; font-weight: 600; line-height: 1.15; color: var(--v-ink); text-decoration: none; }
 .dt-journey-name:hover { color: var(--dt); }
 .dt-journey-desc { margin: 0 0 auto; font-size: .82rem; line-height: 1.45; color: var(--v-muted); }
@@ -5739,3 +5744,79 @@ a.prod-store:hover { color: var(--v-brand); text-decoration: underline; }
 :is(.room-block, .room-section) .ct { box-shadow: none; background: color-mix(in srgb, var(--c) 7%, var(--v-surface-2)); border-radius: 12px; }
 :is(.room-block, .room-section) .ct-when { background: color-mix(in srgb, var(--c) 20%, var(--v-surface)); color: color-mix(in srgb, var(--c) 55%, var(--v-ink)); }
 .room-block .room-block-body { padding-top: .35rem; }
+
+/* Diário › Jornadas (15/12): Continuar e Lista */
+.dt-continue { display: grid; gap: .8rem; grid-template-columns: repeat(auto-fill, minmax(min(100%, 22rem), 1fr)); }
+.dt-cont { display: flex; align-items: stretch; gap: 1rem; padding: 1rem; }
+.dt-cont-n { flex: none; display: grid; place-items: center; width: 3.6rem; border-radius: 14px; font: 600 1.9rem/1 var(--font-display); color: #fff; background: var(--jc); }
+.dt-jrows { list-style: none; margin: 0; padding: .3rem .9rem; display: flex; flex-direction: column; }
+.dt-jrows > li { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem .8rem; padding: .55rem 0; border-bottom: 1px solid var(--v-line); }
+.dt-jrows > li:last-child { border-bottom: 0; }
+.dt-jrow-n { flex: none; display: grid; place-items: center; width: 1.9rem; height: 1.9rem; border-radius: 9px; font-weight: 700; font-size: .8rem; color: color-mix(in srgb, var(--jc) 75%, var(--v-ink)); background: color-mix(in srgb, var(--jc) 16%, var(--v-surface)); }
+.dt-jrow-name { flex: 1 1 12rem; min-width: 0; font-weight: 600; color: var(--v-ink); text-decoration: none; }
+.dt-jrow-name:hover { color: var(--jc); }
+.dt-jrow-bar { flex: 0 1 9rem; }
+@media (max-width: 640px) { .dt-jrow-bar { display: none; } }
+/* Diário emocional (15/12): emoção na sua cor e a escala colorida */
+.dt-chip.is-emo { border-color: color-mix(in srgb, var(--ec) 45%, var(--v-line)); color: color-mix(in srgb, var(--ec) 60%, var(--v-ink)); background: color-mix(in srgb, var(--ec) 8%, var(--v-surface)); }
+.dt-chip.is-emo::before { content: ''; width: .5rem; height: .5rem; margin-right: .4rem; border-radius: 50%; background: var(--ec); }
+.dt-chip.is-emo[aria-pressed='true'] { background: var(--ec); border-color: var(--ec); color: #fff; }
+.dt-chip.is-emo[aria-pressed='true']::before { background: #fff; }
+.dt-scale.is-color button { border-color: color-mix(in srgb, var(--ic) 70%, var(--v-line)); background: color-mix(in srgb, var(--ic) 35%, var(--v-surface)); color: var(--v-ink); }
+.dt-scale.is-color button.is-in { background: var(--ic); border-color: var(--ic); }
+.dt-scale.is-color button.is-in:nth-child(n + 6) { color: #fff; }
+.dt-scale.is-color button[aria-pressed='true'] { box-shadow: 0 0 0 2px var(--v-surface), 0 0 0 4px var(--ic); transform: translateY(-1px); }
+.dt-more { display: flex; flex-wrap: wrap; gap: .4rem; }
+.dt-more button { min-height: 1.9rem; padding: 0 .8rem; border: 1px dashed color-mix(in srgb, var(--v-muted) 50%, var(--v-line)); border-radius: 999px; background: transparent; color: var(--v-muted); font: 600 .78rem var(--font-body); cursor: pointer; }
+.dt-more button:hover { color: var(--v-ink); border-color: var(--v-muted); }
+.dt-month { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: .25rem; max-width: 17rem; }
+.dt-month > span { aspect-ratio: 1; border-radius: 7px; display: grid; place-items: center; font-size: .66rem; font-weight: 600; color: var(--v-muted); background: var(--v-surface-2); }
+.dt-month > span.is-head { aspect-ratio: auto; background: none; font-size: .62rem; text-transform: uppercase; letter-spacing: .04em; }
+.dt-month > span.is-on { color: #fff; background: var(--ec); }
+.dt-month > span.is-today { box-shadow: 0 0 0 2px var(--v-ink); }
+.dt-month-legend { display: flex; flex-wrap: wrap; gap: .3rem .8rem; font-size: .74rem; color: var(--v-muted); }
+.dt-month-legend i { display: inline-block; width: .6rem; height: .6rem; margin-right: .3rem; border-radius: 3px; background: var(--ec); vertical-align: -1px; }
+.dt-hbar[style] s { background: var(--ec); }
+/* Diário › Ferramentas (15/12): as 5 em cartões e o registro em passos */
+.dt-toolcards { display: grid; gap: .7rem; grid-template-columns: repeat(auto-fill, minmax(min(100%, 12rem), 1fr)); }
+@media (min-width: 1100px) { .dt-toolcards { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
+.dt-toolcard { display: flex; flex-direction: column; align-items: flex-start; gap: .35rem; padding: .9rem 1rem; border: 1px solid var(--v-line); border-radius: 18px; background: var(--v-surface); color: var(--v-ink); text-align: left; font: inherit; cursor: pointer; }
+.dt-toolcard b { font-size: .9rem; line-height: 1.2; }
+.dt-toolcard small { font-size: .75rem; color: var(--v-muted); }
+.dt-toolcard-ico { display: grid; place-items: center; width: 2.2rem; height: 2.2rem; border-radius: 12px; color: var(--dt, var(--v-brand)); background: color-mix(in srgb, var(--dt, var(--v-brand)) 12%, var(--v-surface)); }
+.dt-toolcard-ico svg { width: 1.1rem; height: 1.1rem; }
+.dt-toolcard:hover { border-color: color-mix(in srgb, var(--v-brand) 40%, var(--v-line)); }
+.dt-toolcard[aria-selected='true'] { background: var(--v-brand); border-color: var(--v-brand); color: #fff; }
+.dt-toolcard[aria-selected='true'] small { color: color-mix(in srgb, #fff 80%, transparent); }
+.dt-toolcard[aria-selected='true'] .dt-toolcard-ico { color: #fff; background: rgb(255 255 255 / .18); }
+.dt-steps { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: .35rem; }
+.dt-steps button { display: inline-flex; flex-direction: row; white-space: nowrap; align-items: center; gap: .4rem; min-height: 2rem; padding: 0 .75rem 0 .3rem; border: 1px solid var(--v-line); border-radius: 999px; background: var(--v-surface); color: var(--v-muted); font: 600 .76rem var(--font-body); cursor: pointer; }
+.dt-steps button > span { display: grid; place-items: center; width: 1.45rem; height: 1.45rem; border-radius: 50%; background: var(--v-surface-2); color: var(--v-ink); font-size: .72rem; }
+.dt-steps button.is-filled > span { background: color-mix(in srgb, var(--v-brand) 18%, var(--v-surface)); color: var(--v-brand); }
+.dt-steps button[aria-current='step'] { color: var(--v-ink); border-color: var(--v-brand); box-shadow: inset 0 0 0 1px var(--v-brand); }
+.dt-steps button[aria-current='step'] > span { background: var(--v-brand); color: #fff; }
+/* Diário › Revisões (15/12): os 4 cartões na largura toda, com "na Rotina" e o horário */
+.dt .dt-review-types { display: grid; gap: .8rem; grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr)); }
+@media (min-width: 1100px) { .dt .dt-review-types { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.dt-review { gap: .6rem; }
+.dt-switch { --p: var(--v-brand); margin-left: 0; align-self: flex-start; }
+/* Diário › Minha evolução (15/12): a linha do tempo por mês, com um ícone colorido por tipo */
+.dt-tl-month { display: flex; flex-direction: column; gap: .3rem; }
+.dt-tl-mh { margin: .4rem 0 0; font: 700 .72rem var(--font-body); letter-spacing: .06em; text-transform: uppercase; color: var(--v-muted); }
+.dt-timeline li { grid-template-columns: 5.5rem 1.8rem minmax(0, 1fr); align-items: center; }
+.dt-tl-ico { --t: var(--dt, #6b4c9a); display: grid; place-items: center; width: 1.8rem; height: 1.8rem; border-radius: 50%; color: var(--t); background: color-mix(in srgb, var(--t) 14%, var(--v-surface)); }
+.dt-tl-ico svg { width: .95rem; height: .95rem; }
+.dt-timeline .is-emocao .dt-tl-ico { --t: #b0588f; }
+.dt-timeline .is-reflexao .dt-tl-ico { --t: #4c6a9a; }
+.dt-timeline .is-descoberta .dt-tl-ico { --t: #b8860b; }
+.dt-timeline .is-revisao .dt-tl-ico { --t: #4c8a76; }
+.dt-timeline .is-ferramenta .dt-tl-ico { --t: #8a6a4c; }
+.dt-timeline .is-capitulo .dt-tl-ico { --t: #6f7fd0; }
+.dt-timeline .is-integracao .dt-tl-ico { --t: #c9a43a; }
+.filter-pill select { max-width: min(22rem, 70vw); text-overflow: ellipsis; }
+/* Diário › Arquivo pessoal (15/12): visão Cartões */
+.dt-archive-cards-wrap { display: flex; flex-direction: column; gap: .6rem; }
+.dt-archive-cards { list-style: none; margin: 0; padding: 0; display: grid; gap: .7rem; grid-template-columns: repeat(auto-fill, minmax(min(100%, 16rem), 1fr)); }
+.dt-archive-cards > li { display: flex; flex-direction: column; gap: .5rem; padding: .8rem .9rem; }
+.dt-archive-cards > li.is-picked { box-shadow: inset 0 0 0 2px var(--v-brand); }
+.dt-archive-cards button { border: 0; background: none; padding: 0; color: var(--v-ink); font: inherit; cursor: pointer; }

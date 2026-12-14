@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react'
+import { useState, type CSSProperties, type ReactNode } from 'react'
 import { pageByKey } from '@/config/navigation'
 import type { TherapyEntry } from '@/domain/entities'
 import { useAutosave } from '@/data/useAutosave'
@@ -10,12 +10,12 @@ import { BASE_EMOTIONS } from './content/tools'
 import { useDiaryPrefs, useEntrySaver, type JourneyStatus, JOURNEY_STATUS_LABEL } from './data'
 
 /** Moldura das páginas do Diário: cabeçalho do menu + área de leitura confortável. */
-export function DiaryPage({ pageKey, children, wide }: { pageKey: string; children: ReactNode; wide?: boolean }) {
+export function DiaryPage({ pageKey, children }: { pageKey: string; children: ReactNode; /** antes havia uma largura menor; agora todas usam a largura do site */ wide?: boolean }) {
   const page = pageByKey(pageKey)!
   return (
     <>
       <PageHeader page={page} />
-      <div className={`dt mx-auto flex ${wide ? 'max-w-[1240px]' : 'max-w-[1100px]'} flex-col gap-5 px-4 pb-48 pt-6 tablet:px-8 tablet:pb-36`}>{children}</div>
+      <div className={`dt mx-auto flex max-w-[1240px] flex-col gap-5 px-4 pb-48 pt-6 tablet:px-8 tablet:pb-36`}>{children}</div>
     </>
   )
 }
@@ -78,7 +78,7 @@ export function EmotionPicker({ value, onChange, base = BASE_EMOTIONS, allowNew 
       <span className="dt-label">{label}</span>
       <div className="dt-chips">
         {all.map((e) => (
-          <button key={e} type="button" className="dt-chip" aria-pressed={value.includes(e)} onClick={() => toggle(e)}>
+          <button key={e} type="button" className="dt-chip is-emo" style={{ '--ec': emotionColor(e) } as CSSProperties} aria-pressed={value.includes(e)} onClick={() => toggle(e)}>
             {e}
           </button>
         ))}
@@ -100,14 +100,46 @@ export function EmotionPicker({ value, onChange, base = BASE_EMOTIONS, allowNew 
   )
 }
 
+/** A cor de cada emoção (as de base têm cor própria; as que ela criou ganham uma cor fixa pelo nome). */
+const EMOTION_COLORS: Record<string, string> = {
+  Alegria: '#d9a21f',
+  Tristeza: '#4a7fb8',
+  Ansiedade: '#d0874a',
+  Medo: '#7a6bb8',
+  Raiva: '#c74848',
+  Frustração: '#c4664a',
+  Calma: '#4f9e86',
+  Tranquilidade: '#5aa9a0',
+  Solidão: '#6b7a99',
+  Entusiasmo: '#e07a3a',
+  Insegurança: '#9a7ab8',
+  Gratidão: '#c2547f',
+  Culpa: '#8a6b55',
+  Vergonha: '#b0607a',
+  Confusão: '#8a8aa0',
+  Cansaço: '#8a8f6e',
+  Esperança: '#7fa14a',
+  Alívio: '#4f9ec4',
+}
+const EXTRA_COLORS = ['#a26fc4', '#4a8fb8', '#7fa14a', '#d0668f', '#c9a43a', '#4f9e86', '#6f7fd0', '#c45656']
+export function emotionColor(name: string): string {
+  if (EMOTION_COLORS[name]) return EMOTION_COLORS[name]
+  let h = 0
+  for (const ch of name.toLowerCase()) h = (h * 31 + ch.charCodeAt(0)) >>> 0
+  return EXTRA_COLORS[h % EXTRA_COLORS.length]!
+}
+
+/** A escala de intensidade: do lilás clarinho (1) ao roxo forte (10). */
+export const INTENSITY_COLORS = ['#e6def3', '#d8cbee', '#c8b5e6', '#b89ddc', '#a886d1', '#9a70c4', '#8c5cb4', '#7d49a1', '#6c388a', '#5a2a72']
+
 /** Intensidade de 1 a 10 (tocar de novo no mesmo número tira). */
 export function IntensityPicker({ value, onChange, label = 'Intensidade' }: { value: number | null; onChange: (v: number | null) => void; label?: string }) {
   return (
     <div className="dt-field" role="group" aria-label={label}>
       <span className="dt-label">{label}</span>
-      <div className="dt-scale">
+      <div className="dt-scale is-color">
         {Array.from({ length: 10 }, (_, i) => i + 1).map((n) => (
-          <button key={n} type="button" aria-pressed={value === n} aria-label={`Intensidade ${n}`} onClick={() => onChange(value === n ? null : n)}>
+          <button key={n} type="button" style={{ '--ic': INTENSITY_COLORS[n - 1] } as CSSProperties} className={value !== null && n <= value ? 'is-in' : undefined} aria-pressed={value === n} aria-label={`Intensidade ${n}`} onClick={() => onChange(value === n ? null : n)}>
             {n}
           </button>
         ))}

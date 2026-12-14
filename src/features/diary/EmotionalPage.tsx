@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
-import { Pencil, Trash2 } from 'lucide-react'
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
+import { ChevronLeft, ChevronRight, Pencil, Trash2 } from 'lucide-react'
 import type { TherapyEntry } from '@/domain/entities'
 import { Button } from '@/design-system/components'
 import { toast } from '@/design-system/components/Toaster'
@@ -7,7 +7,9 @@ import { addDaysISO, localDayOf, todayISO } from '@/lib/format'
 import { reflectionOf } from './content/reflections'
 import { EMOTION_FIELDS } from './content/tools'
 import { dataList, dataText, useDiaryData, useEntrySaver, whenShort } from './data'
-import { AutoArea, DiaryPage, EmotionPicker, IntensityPicker, useDeleteEntry } from './ui'
+import { AutoArea, DiaryPage, EmotionPicker, emotionColor, IntensityPicker, useDeleteEntry } from './ui'
+import { PillSelect } from '../common/Toolbar'
+import { cn } from '@/lib/cn'
 
 const PERIODS = [
   { key: '7', label: 'Últimos 7 dias', days: 7 },
@@ -37,6 +39,8 @@ export function EmotionalPage() {
   )
 }
 
+const FIELD_SHORT: Record<string, string> = { situation: 'Situação', thoughts: 'Pensamentos', reactions: 'Reações', needs: 'Necessidades' }
+
 /** Data e hora local (AAAA-MM-DDTHH:MM) para o campo de data e hora. */
 const localInput = (iso: string) => {
   const d = new Date(iso)
@@ -51,6 +55,9 @@ export function EmotionForm({ entry, onDone }: { entry: TherapyEntry | null; onD
   const [fields, setFields] = useState<Record<string, string>>(() => Object.fromEntries(EMOTION_FIELDS.map((f) => [f.id, entry ? dataText(entry, f.id) : ''])))
   const [notes, setNotes] = useState(entry?.body ?? '')
   const [when, setWhen] = useState(localInput(entry?.at ?? new Date().toISOString()))
+  // os campos ficam fechados ("+ Situação") até tocar; os que já têm texto abrem sozinhos
+  const [opened, setOpened] = useState<string[]>(() => [...EMOTION_FIELDS.filter((f) => entry && dataText(entry, f.id)).map((f) => f.id), ...(entry?.body ? ['notes'] : [])])
+  const openField = (id: string) => setOpened((o) => (o.includes(id) ? o : [...o, id]))
   const save = () => {
     if (!emotions.length) return
     const at = new Date(when).toISOString()
@@ -64,13 +71,14 @@ export function EmotionForm({ entry, onDone }: { entry: TherapyEntry | null; onD
       setIntensity(null)
       setFields(Object.fromEntries(EMOTION_FIELDS.map((f) => [f.id, ''])))
       setNotes('')
+      setOpened([])
       setWhen(localInput(new Date().toISOString()))
     }
   }
   return (
     <section className="card dt-form" aria-label={entry ? 'Editar registro' : 'Novo registro'}>
       <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h2 className="dt-h2">{entry ? 'Editar registro' : 'Novo registro'}</h2>
+        <h2 className="dt-h2">{entry ? 'Editar registro' : 'Como você está?'}</h2>
         <label className="flex items-center gap-2 text-xs text-muted">
           Quando
           <input type="datetime-local" className="input input-sm" value={when} onChange={(e) => e.target.value && setWhen(e.target.value)} />
@@ -78,18 +86,33 @@ export function EmotionForm({ entry, onDone }: { entry: TherapyEntry | null; onD
       </div>
       <EmotionPicker value={emotions} onChange={setEmotions} />
       <IntensityPicker value={intensity} onChange={setIntensity} />
-      <div className="dt-grid2">
-        {EMOTION_FIELDS.map((f) => (
-          <label key={f.id} className="dt-field">
-            <span className="dt-label">{f.label}</span>
-            <textarea className="input dt-area" rows={2} value={fields[f.id]} onChange={(e) => setFields({ ...fields, [f.id]: e.target.value })} />
-          </label>
-        ))}
-      </div>
-      <label className="dt-field">
-        <span className="dt-label">Observações livres</span>
-        <textarea className="input dt-area" rows={3} value={notes} onChange={(e) => setNotes(e.target.value)} />
-      </label>
+      {opened.length > 0 && (
+        <div className="dt-grid2">
+          {EMOTION_FIELDS.filter((f) => opened.includes(f.id)).map((f) => (
+            <label key={f.id} className="dt-field">
+              <span className="dt-label">{f.label}</span>
+              <textarea className="input dt-area" rows={2} autoFocus={!entry} value={fields[f.id]} onChange={(e) => setFields({ ...fields, [f.id]: e.target.value })} />
+            </label>
+          ))}
+          {opened.includes('notes') && (
+            <label className="dt-field">
+              <span className="dt-label">Observações livres</span>
+              <textarea className="input dt-area" rows={3} value={notes} onChange={(e) => setNotes(e.target.value)} />
+            </label>
+          )}
+        </div>
+      )}
+      {opened.length < EMOTION_FIELDS.length + 1 && (
+        <div className="dt-more" role="group" aria-label="Mais campos (opcionais)">
+          {[...EMOTION_FIELDS.map((f) => ({ id: f.id, label: FIELD_SHORT[f.id] ?? f.label })), { id: 'notes', label: 'Observações' }]
+            .filter((f) => !opened.includes(f.id))
+            .map((f) => (
+              <button key={f.id} type="button" onClick={() => openField(f.id)}>
+                + {f.label}
+              </button>
+            ))}
+        </div>
+      )}
       <div className="flex flex-wrap items-center gap-3">
         <Button variant="primary" onClick={save} disabled={!emotions.length}>
           {entry ? 'Salvar alterações' : 'Salvar registro'}
@@ -177,40 +200,12 @@ function History({ entries, onEdit }: { entries: TherapyEntry[]; onEdit: (e: The
       <h2 id="dt-hist" className="dt-h2">
         Histórico
       </h2>
+      <MonthSquares entries={all} />
       <div className="filter-bar" role="group" aria-label="Filtrar o histórico">
-        <select className="input input-sm" aria-label="Período" value={period} onChange={(e) => setPeriod(e.target.value as typeof period)}>
-          {PERIODS.map((p) => (
-            <option key={p.key} value={p.key}>
-              {p.label}
-            </option>
-          ))}
-        </select>
-        <select className="input input-sm" aria-label="Emoção" value={emotion} onChange={(e) => setEmotion(e.target.value)}>
-          <option value="">Emoção: todas</option>
-          {emotionsUsed.map((x) => (
-            <option key={x} value={x}>
-              {x}
-            </option>
-          ))}
-        </select>
-        <label className="flex items-center gap-1 text-xs text-muted">
-          Intensidade
-          <select className="input input-sm" aria-label="Intensidade mínima" value={min} onChange={(e) => setMin(Math.min(Number(e.target.value), max))}>
-            {Array.from({ length: 10 }, (_, i) => (
-              <option key={i} value={i + 1}>
-                {i + 1}
-              </option>
-            ))}
-          </select>
-          a
-          <select className="input input-sm" aria-label="Intensidade máxima" value={max} onChange={(e) => setMax(Math.max(Number(e.target.value), min))}>
-            {Array.from({ length: 10 }, (_, i) => (
-              <option key={i} value={i + 1}>
-                {i + 1}
-              </option>
-            ))}
-          </select>
-        </label>
+        <PillSelect label="Período" value={period} onChange={setPeriod} options={PERIODS.map((p) => ({ value: p.key, label: p.label.toLowerCase() }))} />
+        <PillSelect label="Emoção" value={emotion} neutral="" onChange={setEmotion} options={[{ value: '', label: 'todas' }, ...emotionsUsed.map((x) => ({ value: x, label: x }))]} />
+        <PillSelect label="Intensidade" value={String(min)} neutral="1" onChange={(v) => setMin(Math.min(Number(v), max))} options={Array.from({ length: 10 }, (_, i) => ({ value: String(i + 1), label: `de ${i + 1}` }))} />
+        <PillSelect label="Até" value={String(max)} neutral="10" onChange={(v) => setMax(Math.max(Number(v), min))} options={Array.from({ length: 10 }, (_, i) => ({ value: String(i + 1), label: String(i + 1) }))} />
       </div>
       {!list.length ? (
         <p className="m-0 text-sm text-muted">{all.length ? 'Nenhum registro com estes filtros.' : 'Nenhum registro ainda. O primeiro aparece aqui assim que você salvar.'}</p>
@@ -220,7 +215,7 @@ function History({ entries, onEdit }: { entries: TherapyEntry[]; onEdit: (e: The
           {table ? null : (
             <div className="dt-hbars" role="img" aria-label={counts.map(([k, v]) => `${k}: ${v}`).join(', ')}>
               {counts.slice(0, 12).map(([k, v]) => (
-                <div key={k} className="dt-hbar" title={`${k}: ${v} ${v === 1 ? 'vez' : 'vezes'}`}>
+                <div key={k} className="dt-hbar" style={{ '--ec': emotionColor(k) } as CSSProperties} title={`${k}: ${v} ${v === 1 ? 'vez' : 'vezes'}`}>
                   <span>{k}</span>
                   <i>
                     <s style={{ width: `${(v / top) * 100}%` }} />
@@ -236,7 +231,7 @@ function History({ entries, onEdit }: { entries: TherapyEntry[]; onEdit: (e: The
               <div className="dt-vbars" role="img" aria-label={`Intensidades: ${withIntensity.map((e) => e.data?.intensity).join(', ')}`}>
                 {withIntensity.slice(-40).map((e) => (
                   <span key={e.id} title={`${whenShort(e.at)} · ${dataList(e, 'emotions').join(', ')} · intensidade ${String(e.data?.intensity)}`}>
-                    <i style={{ height: `${Number(e.data?.intensity) * 10}%` }} />
+                    <i style={{ height: `${Number(e.data?.intensity) * 10}%`, background: emotionColor(dataList(e, 'emotions')[0] ?? '') }} />
                   </span>
                 ))}
               </div>
@@ -291,5 +286,79 @@ function History({ entries, onEdit }: { entries: TherapyEntry[]; onEdit: (e: The
         </>
       )}
     </section>
+  )
+}
+
+const MONTH_FMT = new Intl.DateTimeFormat('pt-BR', { month: 'long', year: 'numeric', timeZone: 'UTC' })
+/** A emoção mais forte de cada dia: a do registro de maior intensidade (sem intensidade, o último do dia). */
+export function strongestByDay(entries: TherapyEntry[]): Map<string, { emotion: string; intensity: number }> {
+  const out = new Map<string, { emotion: string; intensity: number }>()
+  for (const e of entries) {
+    if (e.kind !== 'emocao') continue
+    const emotion = dataList(e, 'emotions')[0]
+    if (!emotion) continue
+    const day = localDayOf(e.at)
+    const intensity = Number(e.data?.intensity) || 0
+    const cur = out.get(day)
+    if (!cur || intensity >= cur.intensity) out.set(day, { emotion, intensity })
+  }
+  return out
+}
+
+/** O mês em quadradinhos: cada dia na cor da emoção mais forte registrada. */
+function MonthSquares({ entries }: { entries: TherapyEntry[] }) {
+  const today = todayISO()
+  const [month, setMonth] = useState(today.slice(0, 7))
+  const byDay = useMemo(() => strongestByDay(entries), [entries])
+  const first = `${month}-01`
+  const [y, m] = month.split('-').map(Number) as [number, number]
+  const days = new Date(Date.UTC(y, m, 0)).getUTCDate()
+  const lead = new Date(`${first}T12:00:00Z`).getUTCDay()
+  const shift = (d: number) => setMonth(new Date(Date.UTC(y, m - 1 + d, 1)).toISOString().slice(0, 7))
+  const used = [...new Set(Array.from({ length: days }, (_, i) => byDay.get(`${month}-${String(i + 1).padStart(2, '0')}`)?.emotion).filter((x): x is string => !!x))]
+  const title = MONTH_FMT.format(new Date(`${first}T12:00:00Z`))
+  return (
+    <div className="flex flex-col gap-2" role="group" aria-label="O mês em cores">
+      <div className="flex items-center gap-2">
+        <button type="button" className="icon-btn icon-btn-sm" aria-label="Mês anterior" onClick={() => shift(-1)}>
+          <ChevronLeft className="h-4 w-4" />
+        </button>
+        <b className="text-sm">{title.charAt(0).toUpperCase() + title.slice(1)}</b>
+        <button type="button" className="icon-btn icon-btn-sm" aria-label="Próximo mês" disabled={month >= today.slice(0, 7)} onClick={() => shift(1)}>
+          <ChevronRight className="h-4 w-4" />
+        </button>
+      </div>
+      <div className="dt-month">
+        {['D', 'S', 'T', 'Q', 'Q', 'S', 'S'].map((d, i) => (
+          <span key={i} className="is-head" aria-hidden>
+            {d}
+          </span>
+        ))}
+        {Array.from({ length: lead }, (_, i) => (
+          <span key={`v${i}`} aria-hidden style={{ background: 'none' }} />
+        ))}
+        {Array.from({ length: days }, (_, i) => {
+          const iso = `${month}-${String(i + 1).padStart(2, '0')}`
+          const d = byDay.get(iso)
+          return (
+            <span key={iso} className={cn(d && 'is-on', iso === today && 'is-today')} style={d ? ({ '--ec': emotionColor(d.emotion) } as CSSProperties) : undefined} title={d ? `${i + 1}: ${d.emotion}${d.intensity ? ` · ${d.intensity}` : ''}` : `${i + 1}: sem registro`}>
+              {i + 1}
+            </span>
+          )
+        })}
+      </div>
+      {used.length > 0 ? (
+        <p className="dt-month-legend m-0">
+          {used.map((e) => (
+            <span key={e} style={{ '--ec': emotionColor(e) } as CSSProperties}>
+              <i aria-hidden />
+              {e}
+            </span>
+          ))}
+        </p>
+      ) : (
+        <p className="dt-hint m-0">Nenhum registro neste mês.</p>
+      )}
+    </div>
   )
 }

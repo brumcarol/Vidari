@@ -33,8 +33,7 @@ export function DiaryHome() {
     'diario-ferramentas': '5 ferramentas',
     'diario-evolucao': 'linha do tempo',
     'diario-revisoes': plural(count('revisao'), 'feita', 'feitas'),
-    'diario-arquivo': 'busca e PDF',
-    'diario-privacidade': 'o que fica guardado',
+    'diario-arquivo': 'busca, PDF e os seus dados',
   }
   return (
     <DiaryPage pageKey="diario" wide>

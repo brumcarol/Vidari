@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test'
 
 /** Diário terapêutico (14/12), no modo local: páginas, sessão com salvamento automático, registro emocional e blocos D1–D3. */
-test('Diário: visão geral e as 7 partes abrem sem erro', async ({ page }) => {
+test('Diário: visão geral e as 6 partes abrem sem erro', async ({ page }) => {
   const errors: string[] = []
   page.on('pageerror', (e) => errors.push(e.message))
   await page.goto('/palavras/diario')
@@ -13,7 +13,8 @@ test('Diário: visão geral e as 7 partes abrem sem erro', async ({ page }) => {
     ['evolucao', 'Minha evolução'],
     ['revisoes', 'Revisões'],
     ['arquivo', 'Arquivo pessoal'],
-    ['privacidade', 'Privacidade'],
+    // a antiga Privacidade (15/12) leva para o Arquivo pessoal
+    ['privacidade', 'Arquivo pessoal'],
   ]) {
     await page.goto(`/palavras/diario/${path}`)
     await expect(page.getByRole('heading', { level: 1, name: title })).toBeVisible()

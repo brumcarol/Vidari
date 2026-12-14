@@ -9,6 +9,9 @@ import { REVIEW_TYPES, type ReviewType } from './content/tools'
 import type { ReviewsSearch } from './search'
 import { useDiaryData, useEntrySaver, whenShort } from './data'
 import { AutoArea, DiaryPage, useDeleteEntry } from './ui'
+import { useReviewRoutine, type RoutineReview } from './reviewRoutine'
+import { PillSelect } from '../common/Toolbar'
+import { cn } from '@/lib/cn'
 
 
 const MONTHS = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro']
@@ -34,16 +37,23 @@ export function ReviewsPage() {
   const reviews = data.entries.filter((e) => e.kind === 'revisao').sort((a, b) => b.at.localeCompare(a.at))
   const opened = search.abrir ? reviews.find((r) => r.id === search.abrir) : undefined
   const started = data.journeys.map((j) => journeyByKey(j.journey)).filter((m) => !!m)
+  const rr = useReviewRoutine()
+  const pendingJourneys = data.journeys.filter((j) => rr.journeyTask(j.journey)?.status === 'pendente').length
   const go = (s: ReviewsSearch) => void navigate({ to: '/palavras/diario/revisoes' as never, search: s as never })
   return (
     <DiaryPage pageKey="diario-revisoes" wide>
       <p className="dt-hint m-0">Opcionais. Nada depende delas. As anteriores ficam guardadas para reler.</p>
       <div className="dt-review-types">
         {REVIEW_TYPES.map((r) => (
-          <div key={r.key} className="card dt-box" aria-current={search.tipo === r.key && !opened ? 'true' : undefined}>
+          <div key={r.key} className="card dt-box dt-review" aria-label={`Revisão ${r.label.toLowerCase()}`} aria-current={search.tipo === r.key && !opened ? 'true' : undefined}>
             <b>{r.label}</b>
             <span className="text-sm text-muted">{r.desc}</span>
-            <button type="button" className="dt-ghost is-sm mt-auto self-start" onClick={() => go({ tipo: r.key, ...(r.key === 'jornada' && search.j ? { j: search.j } : {}) })}>
+            {r.key === 'jornada' ? (
+              <span className="dt-hint">Quando você conclui uma jornada, a revisão dela vira uma pendência (para hoje), até ser feita.{pendingJourneys ? ` Agora: ${pendingJourneys} para fazer.` : ''}</span>
+            ) : (
+              <ReviewSchedulePicker type={r.key} rr={rr} />
+            )}
+            <button type="button" className="btn btn-primary btn-sm mt-auto self-start" onClick={() => go({ tipo: r.key, ...(r.key === 'jornada' && search.j ? { j: search.j } : {}) })}>
               Fazer agora
             </button>
           </div>
@@ -109,6 +119,7 @@ export function ReviewsPage() {
 
 function ReviewForm({ type, journey, entry, onClose }: { type: ReviewType; journey?: string; entry?: TherapyEntry; onClose: () => void }) {
   const saver = useEntrySaver()
+  const rr = useReviewRoutine()
   const def = REVIEW_TYPES.find((r) => r.key === type)!
   const id = useRef<string | null>(entry?.id ?? null)
   const answers = useRef<Record<string, { q: string; a: string }>>({ ...((entry?.data?.answers ?? {}) as Record<string, { q: string; a: string }>) })
@@ -119,6 +130,8 @@ function ReviewForm({ type, journey, entry, onClose }: { type: ReviewType; journ
     const data = { type, ...(jKey ? { journey: jKey } : {}), answers: { ...answers.current } }
     if (id.current) saver.update(id.current, { data })
     else if (a.trim()) id.current = saver.create('revisao', { title, at: nowISO(), data })
+    // a revisão da jornada foi feita: a pendência dela fica concluída
+    if (type === 'jornada' && jKey && a.trim()) rr.onJourneyReviewed(jKey)
   }
   return (
     <section className="card dt-form" aria-label={`Revisão ${def.label.toLowerCase()}`}>
@@ -135,5 +148,28 @@ function ReviewForm({ type, journey, entry, onClose }: { type: ReviewType; journ
       ))}
       <span className="dt-hint">Salva sozinha. Responda só o que quiser.</span>
     </section>
+  )
+}
+
+const TIMES = Array.from({ length: 36 }, (_, i) => `${String(6 + Math.floor(i / 2)).padStart(2, '0')}:${i % 2 ? '30' : '00'}`)
+const WEEKDAYS = ['domingo', 'segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado']
+
+/** "Na Rotina" (liga e desliga a atividade da rotina) e o dia/horário dela. */
+function ReviewSchedulePicker({ type, rr }: { type: RoutineReview; rr: ReturnType<typeof useReviewRoutine> }) {
+  const on = !!rr.blockOf(type)
+  const s = rr.value.schedule[type]
+  const times = TIMES.includes(s.time) ? TIMES : [...TIMES, s.time].sort()
+  return (
+    <div className="flex flex-col gap-2">
+      <button type="button" role="switch" aria-checked={on} className={cn('ct-switch dt-switch', !on && 'is-off')} aria-label={`Revisão ${REVIEW_TYPES.find((r) => r.key === type)!.label.toLowerCase()} na Rotina`} onClick={() => rr.setOn(type, !on)}>
+        <i aria-hidden />
+        {on ? 'na Rotina e no Calendário' : 'fora da Rotina'}
+      </button>
+      <div className="flex flex-wrap gap-1.5">
+        {type === 'semanal' && <PillSelect label="Dia" value={String(s.weekday ?? 0)} onChange={(v) => rr.setSchedule(type, { weekday: Number(v) })} options={WEEKDAYS.map((w, i) => ({ value: String(i), label: w }))} />}
+        {type === 'mensal' && <PillSelect label="Dia" value={String(s.monthDay ?? 31)} onChange={(v) => rr.setSchedule(type, { monthDay: Number(v) })} options={[{ value: '31', label: 'último do mês' }, ...Array.from({ length: 28 }, (_, i) => ({ value: String(i + 1), label: `dia ${i + 1}` }))]} />}
+        <PillSelect label={type === 'diaria' ? 'Todo dia às' : 'Às'} value={s.time} onChange={(v) => rr.setSchedule(type, { time: v })} options={times.map((t) => ({ value: t, label: t }))} />
+      </div>
+    </div>
   )
 }

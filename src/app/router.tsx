@@ -57,7 +57,6 @@ const ToolsPage = lazyRouteComponent(() => import('@/features/diary/ToolsPage'),
 const EvolutionPage = lazyRouteComponent(() => import('@/features/diary/EvolutionPage'), 'EvolutionPage')
 const DiaryReviewsPage = lazyRouteComponent(() => import('@/features/diary/ReviewsPage'), 'ReviewsPage')
 const ArchivePage = lazyRouteComponent(() => import('@/features/diary/ArchivePage'), 'ArchivePage')
-const PrivacyPage = lazyRouteComponent(() => import('@/features/diary/PrivacyPage'), 'PrivacyPage')
 const BeautyHome = lazyRouteComponent(() => import('@/features/beauty/pages'), 'BeautyHome')
 const BeautyCatalogPage = lazyRouteComponent(() => import('@/features/beauty/pages'), 'BeautyCatalogPage')
 const BeautyRoutinePage = lazyRouteComponent(() => import('@/features/beauty/pages'), 'BeautyRoutinePage')
@@ -106,7 +105,7 @@ const systemRedirect = (key: string, search: Record<string, unknown>): SystemSea
   return { aba: 'configuracoes', secao: v.secao }
 }
 
-const SPECIAL: Record<string, (() => React.JSX.Element) | ReturnType<typeof lazyRouteComponent>> = { inbox: InboxPage, cofre: VaultPage, calendario: CalendarPage, pendencias: PendingPage, habitos: HabitsPage, casa: HousePage, 'casa-catalogo': CatalogPage, 'casa-rotina': HouseRoutinePage, metas: GoalsPage, explorar: ExplorePage, 'explorar-avaliacoes': PlaceReviewsPage, avaliacoes: AllReviewsPage, inspiracoes: InspirationsPage, generos: GenresPage, assistir: WatchPage, 'assistir-filmes': FilmsPage, 'assistir-series': SeriesPage, 'assistir-avaliacoes': ReviewsPage, biblioteca: LibraryPage, 'biblioteca-livros': BooksPage, 'biblioteca-estante': ShelfPage, 'biblioteca-sagas': SagasPage, 'biblioteca-avaliacoes': BookReviewsPage, hobbies: HobbiesPage, wishlist: WishlistPage, ouvir: ListenPage, musica: MusicPage, sons: SoundsPage, 'ouvir-avaliacoes': AlbumReviewsPage, financas: FinanceOverviewPage, 'financas-entradas': IncomesPage, 'financas-fixas': BillsPage, 'financas-variaveis': ExpensesPage, 'financas-investimentos': InvestmentsPage, poemas: PoemsHome, 'poemas-biblioteca': PoemLibraryPage, 'poemas-colecoes': PoemCollectionsPage, 'poemas-fragmentos': PoemFragmentsPage, 'poemas-laboratorio': PoemLabPage, 'poemas-oficina': PoemWorkshopPage, 'poemas-mapa': PoemMapPage, diario: DiaryHome, 'diario-jornadas': JourneysPage, 'diario-emocional': EmotionalPage, 'diario-ferramentas': ToolsPage, 'diario-evolucao': EvolutionPage, 'diario-revisoes': DiaryReviewsPage, 'diario-arquivo': ArchivePage, 'diario-privacidade': PrivacyPage, beleza: BeautyHome, 'beleza-catalogo': BeautyCatalogPage, 'beleza-rotina': BeautyRoutinePage, 'beleza-produtos': BeautyProductsPage }
+const SPECIAL: Record<string, (() => React.JSX.Element) | ReturnType<typeof lazyRouteComponent>> = { inbox: InboxPage, cofre: VaultPage, calendario: CalendarPage, pendencias: PendingPage, habitos: HabitsPage, casa: HousePage, 'casa-catalogo': CatalogPage, 'casa-rotina': HouseRoutinePage, metas: GoalsPage, explorar: ExplorePage, 'explorar-avaliacoes': PlaceReviewsPage, avaliacoes: AllReviewsPage, inspiracoes: InspirationsPage, generos: GenresPage, assistir: WatchPage, 'assistir-filmes': FilmsPage, 'assistir-series': SeriesPage, 'assistir-avaliacoes': ReviewsPage, biblioteca: LibraryPage, 'biblioteca-livros': BooksPage, 'biblioteca-estante': ShelfPage, 'biblioteca-sagas': SagasPage, 'biblioteca-avaliacoes': BookReviewsPage, hobbies: HobbiesPage, wishlist: WishlistPage, ouvir: ListenPage, musica: MusicPage, sons: SoundsPage, 'ouvir-avaliacoes': AlbumReviewsPage, financas: FinanceOverviewPage, 'financas-entradas': IncomesPage, 'financas-fixas': BillsPage, 'financas-variaveis': ExpensesPage, 'financas-investimentos': InvestmentsPage, poemas: PoemsHome, 'poemas-biblioteca': PoemLibraryPage, 'poemas-colecoes': PoemCollectionsPage, 'poemas-fragmentos': PoemFragmentsPage, 'poemas-laboratorio': PoemLabPage, 'poemas-oficina': PoemWorkshopPage, 'poemas-mapa': PoemMapPage, diario: DiaryHome, 'diario-jornadas': JourneysPage, 'diario-emocional': EmotionalPage, 'diario-ferramentas': ToolsPage, 'diario-evolucao': EvolutionPage, 'diario-revisoes': DiaryReviewsPage, 'diario-arquivo': ArchivePage, beleza: BeautyHome, 'beleza-catalogo': BeautyCatalogPage, 'beleza-rotina': BeautyRoutinePage, 'beleza-produtos': BeautyProductsPage }
 /** Páginas que viraram aba de outra: o endereço antigo leva para a aba (ex.: /rotina → Calendário, visão diária). */
 const INSIDE: Record<string, { to: string; search: Record<string, string> }> = { rotina: { to: '/calendario', search: { visao: 'dia' } } }
 /** Páginas que guardam a visão e a data na URL (ex.: /calendario?visao=dia&data=2026-12-03). */
@@ -155,6 +154,15 @@ const oldWishRoute = createRoute({
   },
 })
 
+/** A antiga página Privacidade do Diário (15/12): exportar e apagar foram para o Arquivo pessoal; o texto, para o Guia. */
+const oldDiaryPrivacyRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/palavras/diario/privacidade',
+  beforeLoad: () => {
+    throw redirect({ to: '/palavras/diario/arquivo', replace: true } as never)
+  },
+})
+
 /** Página completa de cada coisa: /ver/<tipo>/<id> (atividade, tarefa, hábito, meta, álbum…). */
 const itemRoute = createRoute({ getParentRoute: () => rootRoute, path: '/ver/$tipo/$id', component: ItemRoutePage, validateSearch: validateItemSearch, staticData: { pageKey: 'item' } })
 
@@ -167,6 +175,6 @@ const poemRoute = createRoute({ getParentRoute: () => rootRoute, path: '/palavra
 /** Diário terapêutico: cada capítulo de uma jornada (número) ou a Integração dela (/integracao). */
 const diarySessionRoute = createRoute({ getParentRoute: () => rootRoute, path: '/palavras/diario/jornadas/$jornada/$capitulo', component: SessionPage, validateSearch: validateSessionSearch, staticData: { pageKey: 'diario-jornadas' } })
 
-const routeTree = rootRoute.addChildren([dashboardRoute, settingsRoute, oldMusicRoute, oldWishRoute, itemRoute, minisRoute, poemRoute, diarySessionRoute, ...pageRoutes])
+const routeTree = rootRoute.addChildren([dashboardRoute, settingsRoute, oldMusicRoute, oldWishRoute, oldDiaryPrivacyRoute, itemRoute, minisRoute, poemRoute, diarySessionRoute, ...pageRoutes])
 
 export const router = createRouter({ routeTree, defaultPreload: 'intent', scrollRestoration: true })
