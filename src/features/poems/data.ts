@@ -10,7 +10,7 @@ import { usePreference } from '../prefs/usePreference'
 const EMPTY: never[] = []
 const live = <T extends { deletedAt?: string | null }>(xs: T[] | undefined) => (xs ?? EMPTY).filter((x) => !x.deletedAt)
 
-/** Tudo do Caderno de Poemas, já sem o que está na Lixeira. */
+/** Tudo de Poemas, já sem o que está na Lixeira. */
 export function usePoemsData() {
   const pq = useCollection('poems')
   const vq = useCollection('poem_versions')
@@ -29,7 +29,7 @@ export function usePoemPrefs() {
   return usePreference<PoemPrefs>('poemas', { style: {}, reader: {}, view: 'grade' })
 }
 
-/** Ações do Caderno (criar, duplicar, versão, arquivar, excluir com confirmação). */
+/** Ações de Poemas (criar, duplicar, versão, arquivar, excluir com confirmação). */
 export function usePoemActions() {
   const insert = useInsert('poems')
   const update = useUpdate('poems')

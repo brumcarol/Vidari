@@ -12,9 +12,9 @@ async function writePoem(page: Page, body: string, title?: string) {
   await expect(page.locator('.pm-save')).toHaveText('Salvo')
 }
 
-test('Caderno de Poemas: escrever, salvar sozinho, ler com versos favoritos e versões com comparação e restauração', async ({ page }) => {
+test('Poemas: escrever, salvar sozinho, ler com versos favoritos e versões com comparação e restauração', async ({ page }) => {
   await page.goto('/palavras/poemas')
-  await expect(page.getByRole('heading', { level: 1, name: 'Caderno de Poemas' })).toBeVisible()
+  await expect(page.getByRole('heading', { level: 1, name: 'Poemas' })).toBeVisible()
   await expect(page.getByText('Nenhum poema ainda.')).toBeVisible()
 
   await writePoem(page, BODY, 'Maré baixa (exemplo)')
@@ -75,7 +75,7 @@ test('Caderno de Poemas: escrever, salvar sozinho, ler com versos favoritos e ve
   await expect(page.getByRole('list', { name: 'Poemas recentes' }).getByText('Maré baixa (exemplo)')).toBeVisible()
 })
 
-test('Caderno de Poemas: Biblioteca (busca no texto, seleção, arquivar), Coleções na ordem e Fragmento que vira poema', async ({ page }) => {
+test('Poemas: Biblioteca (busca no texto, seleção, arquivar), Coleções na ordem e Fragmento que vira poema', async ({ page }) => {
   await writePoem(page, 'tenho um quintal\ndentro do peito')
   await writePoem(page, 'a lua de agosto\nno telhado', 'Lua (exemplo)')
 
@@ -119,7 +119,7 @@ test('Caderno de Poemas: Biblioteca (busca no texto, seleção, arquivar), Cole�
   await expect(page.getByRole('link', { name: /→ silêncio de geladeira/ })).toBeVisible()
 })
 
-test('Caderno de Poemas: Laboratório salva o exercício, Oficina analisa sem mudar e o Mapa conta', async ({ page }) => {
+test('Poemas: Laboratório salva o exercício, Oficina analisa sem mudar e o Mapa conta', async ({ page }) => {
   await page.goto('/palavras/poemas/laboratorio')
   await expect(page.getByRole('heading', { name: 'Metáfora' })).toBeVisible()
   await page.getByRole('radio', { name: 'Anáfora' }).click()

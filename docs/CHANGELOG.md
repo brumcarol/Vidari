@@ -760,3 +760,12 @@ Prévia aprovada: “Prévia: Sagas e Ouvir” (8 telas). Mudança no banco (mig
 - Mapa da escrita: números por período, poemas por mês (com tabela), temas, palavras e expressões, versos favoritos, coleções, versões e histórico.
 - PDF de verdade (feito no aparelho): poema e coleção, A5, Livro 14×21 ou A4, com capa, fontes embutidas, texto selecionável; a coleção tem folha de rosto ou capa, dedicatória, abertura, sumário, números de página e encerramento.
 - Banco: migração `20261223000000_caderno_de_poemas.sql` (4 tabelas com RLS). Lixeira cobre poemas, versões, coleções e fragmentos.
+
+## Poemas, menu com título Pilares e blocos de Poemas e Finanças (14/12)
+- “Caderno de Poemas” passou a se chamar **Poemas** (menu, cabeçalhos, PDF e Guia).
+- Menu: os títulos dos grupos ficaram em maiúsculas bem espaçadas com uma linha fina ao lado (opção C da prévia); a linha já separa um grupo do outro. Os pilares ganharam o título **Pilares**, que recolhe ou mostra todos eles.
+- Cartões das partes em **Finanças** (Entradas, Despesas fixas, Despesas variáveis, Investimentos e reservas, Wishlist e Mercado, com os números do mês) e em **Poemas** (Biblioteca, Fragmentos, Coleções, Laboratório, Oficina e Mapa da escrita). Os atalhos pequenos do meio da página de Poemas saíram.
+- Os cartões das partes, em todas as páginas, ficam sempre numa linha só: o tamanho se ajusta à quantidade; no celular a linha corre para o lado.
+- Poemas: no lugar do “Boa tarde”, um convite do dia para escrever, com “Outro convite”.
+- Blocos novos na página inicial: Poemas › **Fragmentos** (guardar um fragmento na hora e, embaixo, até 7 fragmentos seus sorteados para o dia, passando um de cada vez, com pausa) e Finanças › **Saldo e o mês**, **Contas a pagar** (com check), **Gastos do mês** (limites), **Registrar em Finanças** e **Reserva e investimentos**.
+

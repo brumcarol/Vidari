@@ -19,7 +19,7 @@ import { CollectionPdfDialog } from './PoemPdf'
 export const validateCollectionSearch = (s: Record<string, unknown>) => (typeof s.c === 'string' ? { c: s.c } : {})
 const fmtDate = (iso: string) => new Date(iso).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric' })
 
-/** Caderno de Poemas › Coleções: poemas reunidos por tema, na ordem que ela escolhe. O poema não é copiado. */
+/** Poemas › Coleções: poemas reunidos por tema, na ordem que ela escolhe. O poema não é copiado. */
 export function PoemCollectionsPage() {
   const page = pageByKey('poemas-colecoes')!
   const search = useSearch({ strict: false }) as { c?: string }

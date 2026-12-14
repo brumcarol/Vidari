@@ -10,7 +10,7 @@ import { drawSet, IMPROVE, LESSONS, PRACTICE, type Lesson } from './lab'
 
 type Tab = 'aprender' | 'praticar' | 'experimentar' | 'aprimorar'
 
-/** Caderno de Poemas › Laboratório: aprender, praticar, experimentar e aprimorar. O app não escreve por ela. */
+/** Poemas › Laboratório: aprender, praticar, experimentar e aprimorar. O app não escreve por ela. */
 export function PoemLabPage() {
   const page = pageByKey('poemas-laboratorio')!
   const [tab, setTab] = useState<Tab>('aprender')

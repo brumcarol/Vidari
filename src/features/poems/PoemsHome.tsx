@@ -1,4 +1,4 @@
-import { useMemo } from 'react'
+import { useMemo, useState } from 'react'
 import { Link } from '@tanstack/react-router'
 import { PenLine } from 'lucide-react'
 import { pageByKey } from '@/config/navigation'
@@ -6,18 +6,20 @@ import { poemName, sortPoems } from '@/domain/poems'
 import { EmptyState } from '@/design-system/components'
 import { PageHeader } from '../common/PageHeader'
 import { SubpageHub } from '../common/SubpageHub'
-import { LESSONS, PRACTICE } from './lab'
+import { INVITES, LESSONS, PRACTICE } from './lab'
+import { dayIndex } from '../dashboard/extra/shared'
+import { todayISO } from '@/lib/format'
 import { usePoemsData } from './data'
 import { PoemCard, poemHref, QuickFragment, whenText } from './cards'
 import { fullStyle, fontById, useFont } from './look'
 
-const greeting = (h: number) => (h < 5 ? 'Boa noite.' : h < 12 ? 'Bom dia.' : h < 18 ? 'Boa tarde.' : 'Boa noite.')
 
 
 /** Poemas: o começo de tudo. Escrever na hora, continuar de onde parou e achar o resto. */
 export function PoemsHome() {
   const page = pageByKey('poemas')!
   const data = usePoemsData()
+  const [shift, setShift] = useState(0)
   const active = useMemo(() => sortPoems(data.poems.filter((p) => !p.archived), 'editado'), [data.poems])
   const last = active[0]
   const favorites = active.filter((p) => p.favorite).slice(0, 6)
@@ -54,8 +56,16 @@ export function PoemsHome() {
         <SubpageHub parent="poemas" label="Partes de Poemas" info={hubInfo} />
         <section className="pm-hero" aria-label="Começar">
           <div className="flex min-w-0 flex-col gap-2">
-            <h2 className="pm-hello">{greeting(new Date().getHours())}</h2>
-            <p className="m-0 text-muted">A página está em branco. Comece por uma palavra.</p>
+            <span className="pm-eyebrow">convite do dia</span>
+            <h2 className="pm-hello" aria-live="polite">
+              {INVITES[(dayIndex(todayISO(), INVITES.length) + shift) % INVITES.length]}
+            </h2>
+            <div className="flex flex-wrap items-center gap-2">
+              <p className="m-0 text-muted">Se este não servir, escreva outra coisa. O importante é começar.</p>
+              <button type="button" className="pm-invite-next" onClick={() => setShift((n) => n + 1)}>
+                Outro convite
+              </button>
+            </div>
             <div className="flex flex-wrap gap-2 pt-1">
               <Link to={'/palavras/poemas/poema/novo' as never} search={{ modo: 'escrever' } as never} className="btn btn-primary">
                 <PenLine aria-hidden /> Escrever um poema

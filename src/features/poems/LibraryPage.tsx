@@ -28,7 +28,7 @@ const SORTS: { value: PoemSort; label: string }[] = [
   { value: 'titulo', label: 'Título (A–Z)' },
 ]
 
-/** Caderno de Poemas › Biblioteca: todos os poemas, com busca no texto inteiro, filtros e ações em vários de uma vez. */
+/** Poemas › Biblioteca: todos os poemas, com busca no texto inteiro, filtros e ações em vários de uma vez. */
 export function PoemLibraryPage() {
   const page = pageByKey('poemas-biblioteca')!
   const data = usePoemsData()

@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { Fragment, useRef, useState } from 'react'
 import { usePageOrder } from '@/features/common/pageOrder'
 import { Link, useRouterState } from '@tanstack/react-router'
 import { ArrowDown, ArrowUp, ArrowUpDown, Check, ChevronDown, ChevronLeft, ChevronRight } from 'lucide-react'
@@ -18,6 +18,9 @@ import { useUI } from '../ui-store'
  * ícones duotom e subpáginas. Recolhido, mostra só os ícones; passar o mouse
  * ou tocar numa página com subpáginas mostra as subpáginas ao lado.
  */
+/** Chave do título “Pilares” na lista de grupos recolhidos. */
+const PILLARS_KEY = 'pilares'
+
 export function Sidebar({ collapsed, onNavigate, className }: { collapsed: boolean; onNavigate?: () => void; className?: string }) {
   const { closedGroups, toggleGroup } = useUI()
   const order = usePageOrder()
@@ -35,7 +38,24 @@ export function Sidebar({ collapsed, onNavigate, className }: { collapsed: boole
       {NAV_GROUPS.map((g) => {
         const main = g.page ? pageByKey(g.page) : undefined
         // pilar: o nome abre a página do pilar e a setinha (separada) abre as páginas de dentro; a ordem delas é a do pilar
-        if (main) return <PillarGroup key={g.key} group={g} page={main} first={NAV_GROUPS.find((x) => x.page)?.key === g.key} collapsed={collapsed} arranging={arranging} onNavigate={onNavigate} />
+        if (main) {
+          const first = NAV_GROUPS.find((x) => x.page)?.key === g.key
+          // os pilares ficam embaixo de um título “Pilares”, igual aos outros grupos (14/12); a setinha dele esconde todos
+          const pillarsOpen = collapsed || arranging || !closedGroups.includes(PILLARS_KEY)
+          const group = pillarsOpen ? <PillarGroup group={g} page={main} collapsed={collapsed} arranging={arranging} onNavigate={onNavigate} /> : null
+          if (!first || collapsed) return <Fragment key={g.key}>{group}</Fragment>
+          return (
+            <Fragment key={g.key}>
+              <button type="button" className="nav-group" aria-expanded={pillarsOpen} aria-controls="menu-grupo-pilares" onClick={() => toggleGroup(PILLARS_KEY)}>
+                <span className="nav-group-name">Pilares</span>
+                {pillarsOpen ? <ChevronDown aria-hidden="true" /> : <ChevronRight aria-hidden="true" />}
+              </button>
+              <div id="menu-grupo-pilares" className="contents">
+                {group}
+              </div>
+            </Fragment>
+          )
+        }
         const pages = order.sorted(g.key, pagesInGroup(g.key))
         // um grupo de uma página só (o Sistema) não ganha título: vira a última linha do menu, depois de um traço (14/12)
         if (pages.length === 1 && !collapsed)
@@ -94,7 +114,7 @@ export function Sidebar({ collapsed, onNavigate, className }: { collapsed: boole
  * Um pilar no menu (14/12): o nome é um link para a página principal do pilar (o painel dele) e a setinha ao lado,
  * independente, recolhe ou mostra as páginas de dentro. Recolhido (só ícones), vira o ícone do pilar com as páginas ao lado.
  */
-function PillarGroup({ group, page, first, collapsed, arranging, onNavigate }: { group: NavGroup; page: PageDef; first: boolean; collapsed: boolean; arranging: boolean; onNavigate?: () => void }) {
+function PillarGroup({ group, page, collapsed, arranging, onNavigate }: { group: NavGroup; page: PageDef; collapsed: boolean; arranging: boolean; onNavigate?: () => void }) {
   const { closedGroups, toggleGroup } = useUI()
   const order = usePageOrder()
   const iconOf = usePageIcon()
@@ -113,7 +133,6 @@ function PillarGroup({ group, page, first, collapsed, arranging, onNavigate }: {
   const accent = chosenPageColor(page, tokens)
   return (
     <div className="w-full" style={{ '--pillar-c': pageIconColor(page, tokens) } as React.CSSProperties}>
-      {first && <div className="nav-sep" aria-hidden="true" />}
       <div className="nav-pillar">
         <Link to={page.path} onClick={onNavigate} className="nav-pillar-link" activeOptions={{ exact: true, includeSearch: false }} style={accent ? ({ '--nav-c': accent } as React.CSSProperties) : undefined}>
           <DuoIcon name={iconOf(page)} color={pageIconColor(page, tokens)} />

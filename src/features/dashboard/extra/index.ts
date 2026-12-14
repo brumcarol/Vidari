@@ -4,6 +4,8 @@ import { CasaPorComodo, SemanaCasa } from './casa'
 import { ContinuarAssistindo, FraseSua, LendoAgora, MeuAnoAssistir, MeuAnoLeitura, MiniEstante, ParaEscrever, QueroVer, SagasAndamento } from './leitura'
 import { DiscoMomento, MinhasPlaylists, MusicasFavoritas, SonsAgora, TocandoAgora } from './ouvir'
 import { FotosFiz, LugaresAmei, LugaresIr, MeusHobbies, ProximaCoisa, ProximoPasseio, QueroComecar, SortearPasseio, TempoMes } from './lugares'
+import { ContasPagar, GastosCategoria, RegistrarRapido, ReservaInvestimentos, SaldoMes } from './financas'
+import { FragmentosPassando } from './poemas'
 import { CoresGeneros, DesejoDestaque, GeneroDestaque, InspPorPilar, MeusGeneros, ParaVerGenero, PastasFavoritas, PastasNovas, Pesquisando, ProximosDesejos, TodasPastas, TotalPorArea } from './colecoes'
 
 /**
@@ -68,6 +70,12 @@ export const EXTRA_BLOCKS: ExtraDef[] = [
   x('genero-destaque', 'generos', 'Gênero em destaque', GeneroDestaque, [1, 1]),
   x('para-ver-genero', 'generos', 'Para ver e ler deste gênero', ParaVerGenero, [1, 1]),
   x('cores-generos', 'generos', 'Cores dos gêneros', CoresGeneros, [1, 1]),
+  x('fragmentos-passando', 'poemas', 'Fragmentos', FragmentosPassando, [1, 2]),
+  x('saldo-mes', 'financas', 'Saldo e o mês', SaldoMes, [1, 1.25]),
+  x('contas-pagar', 'financas', 'Contas a pagar', ContasPagar, [1, 1.5]),
+  x('gastos-categoria', 'financas', 'Gastos do mês', GastosCategoria, [1, 1.25]),
+  x('registrar-rapido', 'financas', 'Registrar em Finanças', RegistrarRapido, [1, 1]),
+  x('reserva-investimentos', 'financas', 'Reserva e investimentos', ReservaInvestimentos, [1, 1.25]),
 ]
 /** O tamanho padrão de antes de 13/12 (o resto era 1 × 2): blocos ainda com ele ganham o novo uma vez (ver `refitExtras`). */
 const OLD_SIZES: Record<string, [number, number]> = { 'semana-colunas': [2, 2], 'semana-habitos': [1.5, 2], 'casa-comodo': [1.5, 2], 'semana-casa': [1.5, 2], 'ano-assistir': [1, 1.5], 'ano-leitura': [1, 1.5], 'disco-momento': [1, 1.5], 'sons-agora': [1, 1.5], 'tocando-agora': [1, 1.5] }

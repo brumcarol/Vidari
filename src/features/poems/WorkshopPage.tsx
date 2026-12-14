@@ -20,7 +20,7 @@ const TOKEN = /([\p{L}\p{M}]+(?:['’-][\p{L}\p{M}]+)*)/u
 /** Perguntas para reconstruir um verso (ela responde escrevendo; nada é trocado sozinho). */
 const REBUILD = ['Dá para dizer o mesmo com menos palavras?', 'E se a ordem das palavras fosse invertida?', 'Que imagem concreta pode entrar no lugar de uma palavra abstrata?', 'O verbo pode ser mais preciso?', 'E se o verso quebrasse em dois?', 'Como ele soaria lido em voz alta, mais devagar?']
 
-/** Caderno de Poemas › Oficina: olhar o poema com calma. Contas feitas no próprio app, sem IA; o original nunca muda. */
+/** Poemas › Oficina: olhar o poema com calma. Contas feitas no próprio app, sem IA; o original nunca muda. */
 export function PoemWorkshopPage() {
   const page = pageByKey('poemas-oficina')!
   const search = useSearch({ strict: false }) as { poema?: string }

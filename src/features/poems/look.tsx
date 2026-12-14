@@ -5,7 +5,7 @@ import { cn } from '@/lib/cn'
 import { Photo } from '../explore/PhotoField'
 
 /**
- * Aparência do Caderno de Poemas: fontes, papéis, larguras e a capa.
+ * Aparência de Poemas: fontes, papéis, larguras e a capa.
  * As fontes são as que já vêm com o app (carregadas só quando usadas).
  */
 export type PoemFont = { id: string; label: string; stack: string; pdf: string }

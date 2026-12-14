@@ -1,5 +1,5 @@
 /**
- * PDF de verdade do Caderno de Poemas (pdf-lib, feito no próprio aparelho: nada sai dele).
+ * PDF de verdade de Poemas (pdf-lib, feito no próprio aparelho: nada sai dele).
  * O texto vai como texto (dá para selecionar e copiar), com a fonte do poema embutida e os espaços
  * e as estrofes exatamente como foram escritos. Folha A5.
  * Este arquivo só é carregado quando ela pede um PDF.

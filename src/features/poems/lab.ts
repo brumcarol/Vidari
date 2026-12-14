@@ -193,3 +193,34 @@ export function drawSet(rand = Math.random) {
   while (words.size < 3) words.add(pickFrom(DRAW.palavras, rand))
   return { tema: pickFrom(DRAW.temas, rand), palavras: [...words], imagem: pickFrom(DRAW.imagens, rand), sentimento: pickFrom(DRAW.sentimentos, rand) }
 }
+
+/**
+ * Convites para escrever, no topo de Poemas (14/12: no lugar do “Boa tarde”). Um por dia, sempre o mesmo no mesmo dia;
+ * o botão “Outro convite” passa para o seguinte. Frases do próprio VIDARI, sem citar ninguém.
+ */
+export const INVITES: string[] = [
+  'Escreva o que você viu hoje e ninguém notou.',
+  'Toda palavra começa pequena. Comece pela sua.',
+  'Que cor tem o que você está sentindo agora?',
+  'Escreva uma carta para quem você era há dez anos.',
+  'Um cheiro que te leva de volta para algum lugar.',
+  'O que a janela mostra agora? Comece por aí.',
+  'Escreva sobre as suas mãos e o que elas já fizeram.',
+  'Uma palavra que você ama só pelo som dela.',
+  'O que você guardaria numa caixa para nunca esquecer?',
+  'Escreva o silêncio da casa à noite.',
+  'Um lugar onde você foi feliz sem perceber.',
+  'Comece com “eu lembro” e deixe vir.',
+  'O que a Lua de hoje diria se pudesse falar?',
+  'Escreva o que você não disse em voz alta.',
+  'Uma pessoa, um gesto, um detalhe. Só isso.',
+  'Se este dia fosse um bicho, qual seria?',
+  'Escreva sobre algo que mudou devagar.',
+  'O primeiro verso não precisa ser bom. Só precisa existir.',
+  'Descreva uma xícara, uma chave ou uma porta como se fosse a primeira vez.',
+  'O que você está esperando? Escreva a espera.',
+  'Uma música que tocou e ficou. O que ela deixou?',
+  'Escreva o seu nome e o que ele carrega.',
+  'O que floresce em você nesta estação?',
+  'Escreva um verso para alguém que nunca vai ler.',
+]

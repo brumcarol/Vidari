@@ -145,7 +145,7 @@ const itemRoute = createRoute({ getParentRoute: () => rootRoute, path: '/ver/$ti
 /** Calendário › Mini rotinas: a página grande com todas elas. */
 const minisRoute = createRoute({ getParentRoute: () => rootRoute, path: '/calendario/mini-rotinas', component: MiniRoutinesPage, staticData: { pageKey: 'calendario' } })
 
-/** Caderno de Poemas: cada poema (ler ou escrever). /palavras/poemas/poema/novo começa um poema. */
+/** Poemas: cada poema (ler ou escrever). /palavras/poemas/poema/novo começa um poema. */
 const poemRoute = createRoute({ getParentRoute: () => rootRoute, path: '/palavras/poemas/poema/$id', component: PoemRoutePage, validateSearch: validatePoemSearch, staticData: { pageKey: 'poemas' } })
 
 const routeTree = rootRoute.addChildren([dashboardRoute, settingsRoute, oldMusicRoute, oldWishRoute, itemRoute, minisRoute, poemRoute, ...pageRoutes])

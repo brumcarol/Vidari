@@ -14,7 +14,7 @@ import { FavStar } from '../common/FavStar'
 import { useFragmentToPoem, usePoemsData } from './data'
 import { poemHref, QuickFragment, whenText } from './cards'
 
-/** Caderno de Poemas › Fragmentos: palavras, frases e versos soltos. Guardar rápido e, um dia, virar poema. */
+/** Poemas › Fragmentos: palavras, frases e versos soltos. Guardar rápido e, um dia, virar poema. */
 export function PoemFragmentsPage() {
   const page = pageByKey('poemas-fragmentos')!
   const data = usePoemsData()

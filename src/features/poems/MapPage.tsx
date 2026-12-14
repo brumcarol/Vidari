@@ -10,7 +10,7 @@ import { poemHref, whenText } from './cards'
 
 type Period = Extract<DateRange, '30d' | 'ano' | 'tudo'>
 
-/** Caderno de Poemas › Mapa da escrita: só números do que ela fez. Sem metas, sem cobrança, sem interpretar. */
+/** Poemas › Mapa da escrita: só números do que ela fez. Sem metas, sem cobrança, sem interpretar. */
 export function PoemMapPage() {
   const page = pageByKey('poemas-mapa')!
   const data = usePoemsData()
