@@ -36,7 +36,7 @@ test('Beleza: área → produto → cuidado com o produto; cada check conta um u
   await dlg.getByRole('button', { name: 'Criar produto' }).click()
   await expect(page.getByRole('button', { name: /^Shampoo \(teste\)/ })).toBeVisible()
   // ver por área
-  await page.getByRole('radio', { name: 'Por área' }).click()
+  await page.getByRole('tab', { name: 'Por área' }).click()
   await expect(page.getByRole('region', { name: '💇‍♀️ Cabelo' }).getByRole('button', { name: /^Shampoo \(teste\)/ })).toBeVisible()
 
   // cuidado de todo dia que usa o produto

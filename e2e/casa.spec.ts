@@ -176,7 +176,7 @@ test('Catálogo de cômodos: situação de cada tarefa, filtro Para fazer / Feit
   const cozinha = page.getByRole('region', { name: '🍳 Cozinha (exemplo)' })
   const louca = cozinha.locator('.ct').filter({ hasText: 'Lavar a louça (exemplo)' })
   await expect(louca.locator('.ct-state')).toHaveText('para hoje')
-  await page.getByRole('button', { name: /^Feitas · 0/ }).click()
+  await page.getByRole('button', { name: /^Feitas\D*0/ }).click()
   await expect(cozinha).toContainText('Nenhuma feita ainda.')
 
   // check na Rotina da casa: no Catálogo vira “feita hoje” e entra em Feitas
@@ -185,7 +185,7 @@ test('Catálogo de cômodos: situação de cada tarefa, filtro Para fazer / Feit
   await page.goto('/casa/catalogo')
   await expect(louca.locator('.ct-state')).toHaveText('feita hoje')
   await expect(cozinha.locator('.room-sum')).toContainText('1 feita')
-  await page.getByRole('button', { name: /^Feitas · 1/ }).click()
+  await page.getByRole('button', { name: /^Feitas\D*1/ }).click()
   await expect(cozinha.locator('.ct')).toHaveCount(1)
   await page.getByRole('button', { name: /^Para fazer/ }).click()
   await expect(louca).toHaveCount(0)
