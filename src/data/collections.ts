@@ -1,4 +1,4 @@
-import type { Book, CalendarEvent, EntityLink, EventLog, Franchise, Genre, Goal, Habit, HabitLog, HouseRoom, HouseTask, Inspiration, MiniRoutine, MusicAlbum, MusicLink, MusicTrack, Place, PlaceItem, Project, RoutineBlock, RoutineLog, SpiritualConnection, SpiritualType, Task, TaskLog, Review, Saga, ShelfItem, Title, WishlistItem, Hobby, Draw, Preference, FinRecurrence, FinIncome, FinBill, FinExpense, FinInvestment, FinInvestmentMove, FinReserve, FinReserveMove, Poem, PoemVersion, PoemCollection, PoemFragment, TherapyJourney, TherapySession, TherapyEntry, BeautyArea, BeautyProduct, BeautyCare, BeautyCareLog, BeautyPack, BeautyUse, BeautyTask } from '@/domain/entities'
+import type { Book, CalendarEvent, EntityLink, EventLog, Franchise, Genre, Goal, Habit, HabitLog, HouseRoom, HouseTask, Inspiration, MiniRoutine, MusicAlbum, MusicLink, MusicTrack, Place, PlaceItem, Project, RoutineBlock, RoutineLog, SpiritualConnection, SpiritualType, Task, TaskLog, Review, Saga, ShelfItem, Title, WishlistItem, Hobby, Draw, Preference, FinRecurrence, FinIncome, FinBill, FinExpense, FinInvestment, FinInvestmentMove, FinReserve, FinReserveMove, Poem, PoemVersion, PoemCollection, PoemFragment, TherapyJourney, TherapySession, TherapyEntry, BeautyArea, BeautyProduct, BeautyCare, BeautyCareLog, BeautyPack, BeautyUse, BeautyTask, VisualCategory, VisualRef, VisualPalette, VisualLook, VisualPanel, VisualPanelVersion, VisualAnswer, VisualTrait, VisualLibraryEntry, VisualSnapshot } from '@/domain/entities'
 import type { Palette } from '@/design-system/theme/types'
 import type { AppearanceLayer, CustomOrnament } from '@/design-system/theme/types'
 import type { SavedView } from '@/views/types'
@@ -69,6 +69,16 @@ export interface CollectionMap {
   beauty_packs: BeautyPack
   beauty_uses: BeautyUse
   beauty_tasks: BeautyTask
+  visual_categories: VisualCategory
+  visual_refs: VisualRef
+  visual_palettes: VisualPalette
+  visual_looks: VisualLook
+  visual_panels: VisualPanel
+  visual_panel_versions: VisualPanelVersion
+  visual_answers: VisualAnswer
+  visual_traits: VisualTrait
+  visual_library: VisualLibraryEntry
+  visual_snapshots: VisualSnapshot
 }
 export type CollectionName = keyof CollectionMap
 export type RecordOf<C extends CollectionName> = CollectionMap[C]
@@ -138,4 +148,14 @@ export const COLLECTION_TABLES: Record<CollectionName, string> = {
   beauty_packs: 'beauty_packs',
   beauty_uses: 'beauty_uses',
   beauty_tasks: 'beauty_tasks',
+  visual_categories: 'visual_categories',
+  visual_refs: 'visual_refs',
+  visual_palettes: 'visual_palettes',
+  visual_looks: 'visual_looks',
+  visual_panels: 'visual_panels',
+  visual_panel_versions: 'visual_panel_versions',
+  visual_answers: 'visual_answers',
+  visual_traits: 'visual_traits',
+  visual_library: 'visual_library',
+  visual_snapshots: 'visual_snapshots',
 }

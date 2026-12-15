@@ -1254,3 +1254,187 @@ export const beautyTaskSchema = baseSchema.extend({
   position: z.number().default(0),
 })
 export type BeautyTask = z.infer<typeof beautyTaskSchema>
+
+/* ---------- Minha identidade visual (15/12) ---------- */
+const strArr = (n: number, len = 120) => z.array(z.string().max(len)).max(n).default([])
+
+export const visualCategorySchema = baseSchema.extend({
+  name: z.string().min(1).max(80),
+  description: z.string().max(2000).nullable().optional(),
+  color: z.string().regex(/^#[0-9a-fA-F]{6}$/).nullable().optional(),
+  kind: z.enum(['universo', 'arquivo']).catch('universo'),
+  favorite: z.boolean().default(false),
+  archived: z.boolean().default(false),
+  position: z.number().default(0),
+})
+export type VisualCategory = z.infer<typeof visualCategorySchema>
+
+/** Uma referência do Arquivo visual: a imagem fica guardada uma vez só; categorias e painéis só apontam para ela. */
+export const visualRefSchema = baseSchema.extend({
+  image: z.string().max(2000000).nullable().optional(),
+  title: z.string().min(1).max(200),
+  description: z.string().max(4000).nullable().optional(),
+  sourceUrl: z.string().max(2000).nullable().optional(),
+  categoryIds: z.array(z.string().uuid()).max(100).default([]),
+  styleKeys: strArr(40, 80),
+  tags: strArr(40, 60),
+  colors: strArr(12, 7),
+  date: isoDate.nullable().optional(),
+  favorite: z.boolean().default(false),
+  archived: z.boolean().default(false),
+  position: z.number().default(0),
+})
+export type VisualRef = z.infer<typeof visualRefSchema>
+
+export const PALETTE_ROLES = ['principal', 'complementar', 'apoio', 'destaque'] as const
+export type PaletteRole = (typeof PALETTE_ROLES)[number]
+export const PALETTE_ROLE_LABELS: Record<PaletteRole, string> = { principal: 'Principal', complementar: 'Complementar', apoio: 'Apoio', destaque: 'Destaque' }
+export const visualColorSchema = z.object({
+  id: z.string().min(1).max(40),
+  hex: z.string().regex(/^#[0-9a-fA-F]{6}$/),
+  name: z.string().max(60).nullable().optional(),
+  role: z.enum(PALETTE_ROLES).catch('apoio'),
+  note: z.string().max(400).nullable().optional(),
+})
+export type VisualColor = z.infer<typeof visualColorSchema>
+export const visualPaletteSchema = baseSchema.extend({
+  name: z.string().min(1).max(120),
+  colors: z.array(visualColorSchema).max(40).default([]),
+  notes: z.string().max(4000).nullable().optional(),
+  tags: strArr(30, 60),
+  favorite: z.boolean().default(false),
+  archived: z.boolean().default(false),
+  position: z.number().default(0),
+})
+export type VisualPalette = z.infer<typeof visualPaletteSchema>
+
+/** Uma parte da combinação do Laboratório (roupa, sapato, bolsa…): cor, o que é e, se quiser, uma referência do Arquivo. */
+export const lookPartSchema = z.object({
+  color: z.string().regex(/^#[0-9a-fA-F]{6}$/).nullable().optional(),
+  label: z.string().max(120).nullable().optional(),
+  refId: z.string().uuid().nullable().optional(),
+  texture: z.string().max(40).nullable().optional(),
+})
+export type LookPart = z.infer<typeof lookPartSchema>
+export const visualLookSchema = baseSchema.extend({
+  name: z.string().min(1).max(120),
+  parts: z.record(z.string(), lookPartSchema).default({}),
+  baseId: z.string().uuid().nullable().optional(),
+  notes: z.string().max(4000).nullable().optional(),
+  tags: strArr(30, 60),
+  favorite: z.boolean().default(false),
+  archived: z.boolean().default(false),
+  position: z.number().default(0),
+})
+export type VisualLook = z.infer<typeof visualLookSchema>
+
+export const PANEL_STATUSES = ['rascunho', 'andamento', 'pronto'] as const
+export type PanelStatus = (typeof PANEL_STATUSES)[number]
+export const PANEL_STATUS_LABELS: Record<PanelStatus, string> = { rascunho: 'Rascunho', andamento: 'Em andamento', pronto: 'Pronto' }
+/** Um elemento do painel. A ordem na lista é a ordem das camadas (o último fica na frente). */
+export const panelElementSchema = z.object({
+  id: z.string().min(1).max(40),
+  type: z.enum(['image', 'text', 'color', 'shape', 'texture', 'look']),
+  x: z.number(),
+  y: z.number(),
+  w: z.number(),
+  h: z.number(),
+  rot: z.number().optional(),
+  opacity: z.number().min(0).max(1).optional(),
+  /** imagem: a referência do Arquivo; corte = zoom e posição (0 a 1) */
+  refId: z.string().uuid().nullable().optional(),
+  zoom: z.number().optional(),
+  cx: z.number().optional(),
+  cy: z.number().optional(),
+  /** texto */
+  text: z.string().max(2000).optional(),
+  font: z.string().max(40).optional(),
+  size: z.number().optional(),
+  bold: z.boolean().optional(),
+  italic: z.boolean().optional(),
+  align: z.enum(['left', 'center', 'right']).optional(),
+  /** cor do texto, da forma ou da amostra */
+  color: z.string().max(9).optional(),
+  /** forma: retângulo, círculo, arco, pílula */
+  shape: z.enum(['rect', 'circle', 'arch', 'pill', 'line']).optional(),
+  radius: z.number().optional(),
+  /** textura desenhada pelo app */
+  texture: z.string().max(40).optional(),
+  /** combinação do Laboratório */
+  lookId: z.string().uuid().nullable().optional(),
+  label: z.string().max(120).optional(),
+  locked: z.boolean().optional(),
+})
+export type PanelElement = z.infer<typeof panelElementSchema>
+export const visualPanelSchema = baseSchema.extend({
+  name: z.string().min(1).max(160),
+  description: z.string().max(4000).nullable().optional(),
+  template: z.string().max(40).nullable().optional(),
+  status: z.enum(PANEL_STATUSES).catch('rascunho'),
+  background: z.string().max(40).nullable().optional(),
+  width: z.number().int().min(200).max(6000).default(1200),
+  height: z.number().int().min(200).max(6000).default(900),
+  elements: z.array(panelElementSchema).default([]),
+  tags: strArr(30, 60),
+  favorite: z.boolean().default(false),
+  archived: z.boolean().default(false),
+  position: z.number().default(0),
+})
+export type VisualPanel = z.infer<typeof visualPanelSchema>
+export const visualPanelVersionSchema = baseSchema.extend({
+  panelId: z.string().uuid(),
+  note: z.string().max(400).nullable().optional(),
+  background: z.string().max(40).nullable().optional(),
+  elements: z.array(panelElementSchema).default([]),
+})
+export type VisualPanelVersion = z.infer<typeof visualPanelVersionSchema>
+
+export const visualAnswerSchema = baseSchema.extend({
+  stage: z.string().min(1).max(60),
+  question: z.string().min(1).max(80),
+  choice: z.string().max(200).nullable().optional(),
+  choices: strArr(40, 200),
+  text: z.string().max(8000).nullable().optional(),
+  data: z.record(z.string(), z.unknown()).default({}),
+})
+export type VisualAnswer = z.infer<typeof visualAnswerSchema>
+
+export const TRAIT_SIDES = ['perfil', 'atual', 'desejado'] as const
+export type TraitSide = (typeof TRAIT_SIDES)[number]
+export const visualTraitSchema = baseSchema.extend({
+  side: z.enum(TRAIT_SIDES).catch('perfil'),
+  topic: z.string().min(1).max(60),
+  text: z.string().min(1).max(2000),
+  status: z.enum(['hipotese', 'aceita', 'recusada']).catch('aceita'),
+  source: z.string().max(120).nullable().optional(),
+  image: z.string().max(2000000).nullable().optional(),
+  position: z.number().default(0),
+})
+export type VisualTrait = z.infer<typeof visualTraitSchema>
+
+export const LIBRARY_MARKS = ['gostei', 'nao_gostei', 'explorar'] as const
+export type LibraryMark = (typeof LIBRARY_MARKS)[number]
+export const LIBRARY_MARK_LABELS: Record<LibraryMark, string> = { gostei: 'Gostei', nao_gostei: 'Não gostei', explorar: 'Quero explorar' }
+export const visualLibrarySchema = baseSchema.extend({
+  kind: z.enum(['estilo', 'termo']),
+  builtinKey: z.string().max(60).nullable().optional(),
+  name: z.string().min(1).max(120),
+  description: z.string().max(4000).nullable().optional(),
+  data: z.record(z.string(), z.unknown()).default({}),
+  mark: z.enum(LIBRARY_MARKS).nullable().optional(),
+  notes: z.string().max(4000).nullable().optional(),
+  tags: strArr(30, 60),
+  favorite: z.boolean().default(false),
+  archived: z.boolean().default(false),
+  position: z.number().default(0),
+})
+export type VisualLibraryEntry = z.infer<typeof visualLibrarySchema>
+
+export const visualSnapshotSchema = baseSchema.extend({
+  title: z.string().min(1).max(160),
+  date: isoDate,
+  note: z.string().max(8000).nullable().optional(),
+  data: z.record(z.string(), z.unknown()).default({}),
+  favorite: z.boolean().default(false),
+})
+export type VisualSnapshot = z.infer<typeof visualSnapshotSchema>

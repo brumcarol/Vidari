@@ -1,0 +1,287 @@
+import { useMemo, useState, type CSSProperties } from 'react'
+import { ArrowRight, ImagePlus, LayoutDashboard, Palette, Shirt } from 'lucide-react'
+import { Button } from '@/design-system/components'
+import { usePreference } from '@/features/prefs/usePreference'
+import { useInsert } from '@/data/hooks'
+import { matches } from '@/domain/visual'
+import { cn } from '@/lib/cn'
+import { Photo } from '../explore/PhotoField'
+import { SearchBox } from '../common/SearchBox'
+import { PARTS } from './meta'
+import { Empty, HypothesisCard, ImportButton, PaletteStrip, useVisualNav, VHead } from './parts'
+import { styleItems, termItems, useAnswerMap, useHypotheses, useVisualActions, type Visual } from './useVisual'
+import { journeyTotals, nextStep, stageProgress } from './journeyState'
+import { STAGES, questionById } from './content/journey'
+import { topicLabel } from './content/traits'
+import { PanelView } from './PanelView'
+import { newPalette } from './palettes'
+
+type Mode = 'descoberta' | 'criacao'
+type Prefs = { mode: Mode } & Record<string, unknown>
+
+/** Meu universo visual: o início da Identidade Visual, com Descoberta e Criação. */
+export function VisualHome({ v }: { v: Visual }) {
+  const pref = usePreference<Prefs>('identidade-visual', { mode: 'descoberta' })
+  const mode = pref.value.mode ?? 'descoberta'
+  const nav = useVisualNav()
+  const [q, setQ] = useState('')
+  const map = useAnswerMap(v.answers)
+  const totals = journeyTotals(map)
+  const info: Record<string, string> = {
+    jornada: `${totals.stagesDone} de ${totals.stages} etapas`,
+    biblioteca: `${styleItems(v.library).length} estilos · ${termItems(v.library).length} termos`,
+    laboratorio: `${v.looks.filter((l) => !l.archived).length} combinações`,
+    estilo: `${v.traits.filter((t) => t.status === 'aceita').length} itens no perfil`,
+    arquivo: `${v.refs.filter((r) => !r.archived).length} referências`,
+    paineis: `${v.panels.filter((p) => !p.archived).length} painéis`,
+    evolucao: `${v.snapshots.length} ${v.snapshots.length === 1 ? 'momento' : 'momentos'}`,
+  }
+  return (
+    <div className="flex flex-col gap-6">
+      <section className="vi-hero">
+        <div className="min-w-0 flex-1">
+          <h2 className="vi-h1">Meu universo visual</h2>
+          <p className="vi-lead">Uma jornada sem fim para descobrir do que você gosta. O app ensina, mostra referências e propõe experiências; o que aparece sobre você são hipóteses que você aceita, edita ou recusa.</p>
+        </div>
+        <div className="vi-mode" role="radiogroup" aria-label="Modo">
+          {(['descoberta', 'criacao'] as const).map((m) => (
+            <button key={m} type="button" role="radio" aria-checked={mode === m} onClick={() => pref.save({ ...pref.value, mode: m })}>
+              {m === 'descoberta' ? '✦ Descoberta' : '✎ Criação'}
+            </button>
+          ))}
+        </div>
+      </section>
+      <div className="flex flex-wrap items-center gap-3">
+        <SearchBox value={q} onChange={setQ} label="Buscar em toda a Identidade Visual" className="vi-search" />
+        <small className="text-muted">{mode === 'descoberta' ? 'Descoberta: a jornada, as hipóteses e o seu perfil.' : 'Criação: paletas, painéis, combinações e referências, sem precisar terminar a jornada.'}</small>
+      </div>
+      {q.trim() ? (
+        <SearchResults v={v} q={q} />
+      ) : (
+        <>
+          <ul className="vi-parts">
+            {PARTS.filter((p) => p.key !== 'inicio').map((p) => (
+              <li key={p.key}>
+                <button type="button" className="vi-part" style={{ '--c': p.color } as CSSProperties} onClick={() => nav.go(p.key)}>
+                  <span className="vi-part-ico">
+                    <p.icon aria-hidden />
+                  </span>
+                  <b>{p.label}</b>
+                  <small>{info[p.key]}</small>
+                </button>
+              </li>
+            ))}
+          </ul>
+          {mode === 'descoberta' ? <Discovery v={v} /> : <Creation v={v} />}
+        </>
+      )}
+    </div>
+  )
+}
+
+function Discovery({ v }: { v: Visual }) {
+  const nav = useVisualNav()
+  const map = useAnswerMap(v.answers)
+  const next = nextStep(map)
+  const hyps = useHypotheses(v)
+  const act = useVisualActions()
+  const profile = v.traits.filter((t) => t.side === 'perfil' && t.status === 'aceita')
+  const byTopic = new Map<string, string[]>()
+  for (const t of profile) byTopic.set(t.topic, [...(byTopic.get(t.topic) ?? []), t.text])
+  const nextQ = next?.questionId ? questionById(next.questionId)?.q : null
+  return (
+    <div className="vi-grid-2">
+      <section className="vi-card">
+        <VHead title="Continuar a jornada" text="Sem fim: sempre há o que explorar." level={3} />
+        <ol className="vi-steps">
+          {STAGES.map((s, i) => {
+            const p = stageProgress(s, map)
+            return (
+              <li key={s.key}>
+                <button type="button" className={cn('vi-step', p.complete && 'is-done', next?.stage.key === s.key && 'is-next')} style={{ '--c': s.color } as CSSProperties} onClick={() => nav.go('jornada', { aba: s.key })}>
+                  <span className="vi-step-n">{p.complete ? '✓' : i + 1}</span>
+                  <span className="flex-1 truncate">{s.name}</span>
+                  <small>{p.complete ? 'feita' : p.started ? `${p.done} de ${p.total}` : ''}</small>
+                </button>
+              </li>
+            )
+          })}
+        </ol>
+        {next ? (
+          <Button className="self-start" onClick={() => nav.go('jornada', { aba: next.stage.key })}>
+            Continuar: {next.stage.name}
+            {nextQ ? ` › ${nextQ.prompt.length > 38 ? nextQ.prompt.slice(0, 36) + '…' : nextQ.prompt}` : ''} <ArrowRight className="h-4 w-4" aria-hidden />
+          </Button>
+        ) : (
+          <p className="m-0 text-sm">Você passou por todas as etapas. Volte quando quiser: as respostas podem ser editadas e a etapa de evolução fica sempre aberta.</p>
+        )}
+      </section>
+      <div className="flex flex-col gap-4">
+        <section className="vi-card">
+          <VHead title="Hipóteses sobre você" text="Vêm das suas respostas. Nada aqui é definitivo." level={3} />
+          {hyps.length ? (
+            hyps.slice(0, 4).map((h) => <HypothesisCard key={h.key} text={h.text} why={`Apareceu em ${h.sources} respostas.`} onAccept={(t) => act.answerHypothesis(h, 'aceita', t)} onReject={() => act.answerHypothesis(h, 'recusada')} />)
+          ) : (
+            <Empty>As hipóteses aparecem quando um mesmo traço se repete em respostas diferentes da Jornada ou dos testes do Laboratório.</Empty>
+          )}
+          {hyps.length > 4 && (
+            <Button size="sm" variant="ghost" className="self-start" onClick={() => nav.go('estilo', { aba: 'perfil' })}>
+              Ver todas ({hyps.length})
+            </Button>
+          )}
+        </section>
+        <section className="vi-card">
+          <VHead title="Perfil da minha identidade visual" level={3}>
+            <Button size="sm" variant="ghost" onClick={() => nav.go('estilo', { aba: 'perfil' })}>
+              Abrir
+            </Button>
+          </VHead>
+          {byTopic.size ? (
+            <dl className="vi-profile-mini">
+              {[...byTopic.entries()].map(([topic, texts]) => (
+                <div key={topic}>
+                  <dt>{topicLabel(topic)}</dt>
+                  <dd>{texts.slice(0, 3).join(' · ')}</dd>
+                </div>
+              ))}
+            </dl>
+          ) : (
+            <Empty>O perfil começa vazio. Ele se forma com as hipóteses que você aceitar e com o que você mesma escrever em Meu estilo.</Empty>
+          )}
+        </section>
+      </div>
+    </div>
+  )
+}
+
+function Creation({ v }: { v: Visual }) {
+  const nav = useVisualNav()
+  const insPal = useInsert('visual_palettes')
+  const insLook = useInsert('visual_looks')
+  const refMap = useMemo(() => new Map(v.refs.map((r) => [r.id, r])), [v.refs])
+  const lookMap = useMemo(() => new Map(v.looks.map((l) => [l.id, l])), [v.looks])
+  const panels = v.panels.filter((p) => !p.archived).slice(0, 3)
+  const pals = [...v.palettes.filter((p) => !p.archived)].sort((a, b) => Number(b.favorite) - Number(a.favorite)).slice(0, 4)
+  const refs = v.refs.filter((r) => !r.archived).slice(0, 8)
+  return (
+    <div className="flex flex-col gap-5">
+      <section className="vi-quick" aria-label="Criar">
+        <button type="button" className="vi-quick-btn" onClick={() => nav.go('biblioteca', { aba: 'paletas', id: insPal.mutate(newPalette(v.palettes.length)) })}>
+          <Palette aria-hidden /> Nova paleta
+        </button>
+        <button type="button" className="vi-quick-btn" onClick={() => nav.go('paineis', { aba: 'novo' })}>
+          <LayoutDashboard aria-hidden /> Novo painel
+        </button>
+        <button type="button" className="vi-quick-btn" onClick={() => nav.go('laboratorio', { id: insLook.mutate({ name: `Combinação ${v.looks.length + 1}`, parts: {}, baseId: null, notes: null, tags: [], favorite: false, archived: false, position: Date.now() }) })}>
+          <Shirt aria-hidden /> Nova combinação
+        </button>
+        <div className="vi-quick-btn is-import">
+          <ImagePlus aria-hidden />
+          <ImportButton label="Importar imagens" onDone={() => nav.go('arquivo')} />
+        </div>
+      </section>
+      <div className="vi-grid-2">
+        <section className="vi-card">
+          <VHead title="Painéis recentes" level={3}>
+            <Button size="sm" variant="ghost" onClick={() => nav.go('paineis')}>
+              Todos
+            </Button>
+          </VHead>
+          {panels.length ? (
+            <div className="vi-panel-row">
+              {panels.map((p) => (
+                <button key={p.id} type="button" className="vi-panel-mini" onClick={() => nav.go('paineis', { id: p.id })}>
+                  <PanelView panel={p} refs={refMap} looks={lookMap} />
+                  <span className="truncate">{p.name}</span>
+                </button>
+              ))}
+            </div>
+          ) : (
+            <Empty>Nenhum painel ainda. Comece por um modelo ou pelo editor livre.</Empty>
+          )}
+        </section>
+        <section className="vi-card">
+          <VHead title="Paletas" level={3}>
+            <Button size="sm" variant="ghost" onClick={() => nav.go('biblioteca', { aba: 'paletas' })}>
+              Todas
+            </Button>
+          </VHead>
+          {pals.length ? (
+            <div className="flex flex-col gap-2">
+              {pals.map((p) => (
+                <button key={p.id} type="button" className="vi-pal-row" onClick={() => nav.go('biblioteca', { aba: 'paletas', id: p.id })}>
+                  <PaletteStrip colors={p.colors.map((c) => c.hex)} />
+                  <span className="truncate">
+                    {p.favorite ? '★ ' : ''}
+                    {p.name}
+                  </span>
+                </button>
+              ))}
+            </div>
+          ) : (
+            <Empty>Nenhuma paleta ainda.</Empty>
+          )}
+        </section>
+      </div>
+      <section className="vi-card">
+        <VHead title="Referências recentes" level={3}>
+          <Button size="sm" variant="ghost" onClick={() => nav.go('arquivo')}>
+            Arquivo visual
+          </Button>
+        </VHead>
+        {refs.length ? (
+          <ul className="vi-ref-strip">
+            {refs.map((r) => (
+              <li key={r.id}>
+                <button type="button" onClick={() => nav.go('arquivo', { id: r.id })} aria-label={r.title}>
+                  <Photo src={r.image} alt="" className="vi-ref-strip-img" fallback={<span className="vi-ref-strip-img is-empty">{r.title}</span>} />
+                </button>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <Empty>Importe imagens do aparelho para começar o seu Arquivo visual.</Empty>
+        )}
+      </section>
+    </div>
+  )
+}
+
+/** Busca geral: referências, paletas, painéis, combinações, estilos, termos, perfil e respostas. */
+function SearchResults({ v, q }: { v: Visual; q: string }) {
+  const nav = useVisualNav()
+  const groups: { title: string; items: { id: string; label: string; meta?: string; go: () => void }[] }[] = [
+    { title: 'Referências', items: v.refs.filter((r) => matches(q, r.title, r.description, r.tags.join(' '), r.sourceUrl)).map((r) => ({ id: r.id, label: r.title, meta: r.archived ? 'arquivada' : undefined, go: () => nav.go('arquivo', { id: r.id }) })) },
+    { title: 'Paletas', items: v.palettes.filter((p) => matches(q, p.name, p.notes, p.tags.join(' '), p.colors.map((c) => `${c.name ?? ''} ${c.hex}`).join(' '))).map((p) => ({ id: p.id, label: p.name, go: () => nav.go('biblioteca', { aba: 'paletas', id: p.id }) })) },
+    { title: 'Painéis', items: v.panels.filter((p) => matches(q, p.name, p.description, p.tags.join(' '), p.elements.map((e) => e.text ?? '').join(' '))).map((p) => ({ id: p.id, label: p.name, go: () => nav.go('paineis', { id: p.id }) })) },
+    { title: 'Combinações', items: v.looks.filter((l) => matches(q, l.name, l.notes, l.tags.join(' '))).map((l) => ({ id: l.id, label: l.name, go: () => nav.go('laboratorio', { id: l.id }) })) },
+    { title: 'Estilos', items: styleItems(v.library).filter((s) => matches(q, s.name, s.entry?.description, s.entry?.notes)).map((s) => ({ id: s.key, label: s.name, go: () => nav.go('biblioteca', { aba: 'estilos', id: s.key }) })) },
+    { title: 'Vocabulário', items: termItems(v.library).filter((t) => matches(q, t.name, t.entry?.description, t.entry?.notes)).map((t) => ({ id: t.key, label: t.name, go: () => nav.go('biblioteca', { aba: 'vocabulario', id: t.key }) })) },
+    { title: 'Categorias', items: v.categories.filter((c) => matches(q, c.name, c.description)).map((c) => ({ id: c.id, label: c.name, go: () => nav.go('arquivo', { aba: c.id }) })) },
+    { title: 'Meu estilo e perfil', items: v.traits.filter((t) => t.status === 'aceita' && matches(q, t.text)).map((t) => ({ id: t.id, label: t.text, meta: topicLabel(t.topic), go: () => nav.go('estilo', { aba: t.side }) })) },
+    { title: 'Respostas da jornada', items: v.answers.filter((a) => matches(q, a.text)).map((a) => ({ id: a.id, label: a.text ?? '', meta: questionById(a.question)?.q.prompt, go: () => nav.go('jornada', { aba: questionById(a.question)?.stage ?? undefined }) })) },
+    { title: 'Minha evolução', items: v.snapshots.filter((s) => matches(q, s.title, s.note)).map((s) => ({ id: s.id, label: s.title, go: () => nav.go('evolucao', { id: s.id }) })) },
+  ].filter((g) => g.items.length)
+  if (!groups.length) return <Empty>Nada encontrado para “{q}”.</Empty>
+  return (
+    <div className="vi-results" role="region" aria-label="Resultados da busca">
+      {groups.map((g) => (
+        <section key={g.title}>
+          <h3 className="vi-h3">
+            {g.title} <small className="text-muted">({g.items.length})</small>
+          </h3>
+          <ul>
+            {g.items.slice(0, 12).map((i) => (
+              <li key={i.id}>
+                <button type="button" onClick={i.go}>
+                  <span className="truncate">{i.label}</span>
+                  {i.meta && <small className="truncate text-muted">{i.meta}</small>}
+                </button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ))}
+    </div>
+  )
+}
