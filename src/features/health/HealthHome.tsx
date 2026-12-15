@@ -58,14 +58,14 @@ export function HealthHome() {
           pageLabel="Saúde"
           blocks={[
             { id: 'treinos-hoje', title: 'Treinos de hoje', size: 'm', action: <Link to={'/pilares/saude/treinos' as never} className="text-brand">treinos ›</Link>, body: <TodayWorkouts data={data} /> },
-            { id: 'consultas', title: 'Próximas consultas', size: 'p', body: <NextList data={data} /> },
+            { id: 'consultas', title: 'Próximas consultas', size: 'm', body: <NextList data={data} /> },
             {
               id: 'pendencias',
               title: 'Para resolver',
               size: 'p',
               body: todo.length || waiting.length ? <TodoList data={data} /> : <PanelEmpty>Nada para pesquisar, agendar ou esperar.</PanelEmpty>,
             },
-            { id: 'especialidades', title: 'Especialidades', size: 'm', action: <Link to={'/pilares/saude/medicos' as never} className="text-brand">médicos ›</Link>, body: <SpecRows data={data} /> },
+            { id: 'especialidades', title: 'Especialidades', size: 'p', action: <Link to={'/pilares/saude/medicos' as never} className="text-brand">médicos ›</Link>, body: <SpecRows data={data} /> },
             {
               id: 'progresso',
               title: 'Progresso',
