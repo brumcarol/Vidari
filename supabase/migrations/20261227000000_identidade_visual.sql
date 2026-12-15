@@ -1,5 +1,5 @@
 -- =====================================================================
--- VIDARI — Minha identidade visual (subpágina da Beleza)
+-- VIDARI — Identidade Visual (subpágina da Beleza)
 -- Somente ADICIONA tabelas novas (não apaga nem muda dados existentes):
 --  • visual_categories: as categorias que ela cria (Universo estético e Arquivo visual).
 --  • visual_refs: cada referência do Arquivo visual (a imagem fica guardada UMA vez só;

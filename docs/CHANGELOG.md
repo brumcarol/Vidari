@@ -823,3 +823,13 @@ Prévia aprovada: “Prévia: Sagas e Ouvir” (8 telas). Mudança no banco (mig
 ## Catálogo por frequência com 3 visualizações; Mercado e Alimentação (15/12)
 - Catálogo de cômodos e de áreas: “Por cômodo/área” e “Por frequência” viraram botões de agrupar, lado a lado; os dois usam as 3 visualizações (Blocos, Abas, Seções). Tabela e Cards continuam no olho.
 - Finanças ganhou a subpágina **Mercado** (em construção); Saúde ganhou **Alimentação** (em construção). “Mercado e cardápio” saiu (o link antigo abre o Mercado).
+
+## Identidade Visual (15/12)
+- Nova subpágina **Beleza › Identidade Visual** (`/pilares/beleza/identidade-visual`), com 8 partes numa barra em cima: Meu universo visual (Descoberta/Criação e busca geral), Jornada, Biblioteca estética, Laboratório, Meu estilo, Arquivo visual, Painéis e Minha evolução.
+- **Jornada com 14 etapas** (pedido dela: mais de 7), com aprendizado antes, perguntas adaptativas, Não sei / Nenhuma dessas / escrever, Voltar / Pular / Próxima e respostas editáveis. Hipóteses sempre com Faz sentido / Editar / Não é.
+- **Biblioteca**: 24 estilos, 43 termos, **estilos e termos novos criados por ela** (editar, arquivar, excluir), Atlas de cores com 10 lições e roda interativa, paletas com editor completo, comparação e PNG.
+- **Laboratório** (combinações com variações, comparação e envio ao painel; 12 testes visuais), **Meu estilo** (Perfil, Atual, Desejado e comparação), **Arquivo visual** (importação, 5 visualizações, categorias ilimitadas, imagem guardada uma vez só, cores tiradas da imagem).
+- **Painéis**: 6 modelos e 4 tamanhos; editor livre com mover, redimensionar, cortar, fundo, camadas, travar, duplicar, excluir, desfazer/refazer, zoom, seleção múltipla, alinhar e distribuir; versões com restaurar; status; PNG e PDF.
+- **Minha evolução**: registros congelados de cada momento e comparação entre dois.
+- **Blocos da página inicial**: Identidade Visual (Minha paleta, Referência do dia, Jornada visual, Uma hipótese sobre você, Meu painel); e as páginas recentes completas com 5 cada: Poemas (+ Verso do dia, Continuar escrevendo, Poema do dia, Minhas coleções), Diário (+ Minhas jornadas, Meu mês no Diário) e Beleza (+ Semana de beleza, Produtos favoritos, Quero comprar).
+- Banco: migração `20261227000000_identidade_visual.sql` (10 tabelas `visual_*`, todas com RLS).

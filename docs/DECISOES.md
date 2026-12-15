@@ -706,3 +706,21 @@ Pedido dela: “Por frequência” ao lado de “Por área”, com as mesmas 3 v
 
 ## D169 — Mercado em Finanças, Alimentação em Saúde (15/12)
 A página “Mercado e cardápio” (`/mercado-e-cardapio`, planejada) virou **Mercado** em `/pilares/financas/mercado` (com redirecionamento do link antigo); o cardápio saiu. **Alimentação** entrou em `/pilares/saude/alimentacao`. As duas são páginas em construção até ela especificar.
+
+## D170 — Identidade Visual: uma rota com partes por parâmetro (15/12)
+`/pilares/beleza/identidade-visual?parte=…&aba=…&id=…` (`features/visual/search.ts`): as 8 partes, as sub-abas e o item aberto ficam no endereço (voltar do navegador funciona), sem 3 níveis de páginas no menu. Nome final escolhido por ela: “Identidade Visual”.
+
+## D171 — Identidade Visual: dados (15/12)
+10 tabelas `visual_*` (migração `20261227000000_identidade_visual.sql`, RLS por usuária, Realtime, Lixeira). A imagem fica só em `visual_refs` (bucket privado `midia:`); painéis e combinações guardam o `refId`, então tirar uma imagem de um painel ou categoria nunca apaga a original. Os elementos do painel são um `jsonb` (até 400 kB) com `x, y, w, h, rot, opacity` e os campos do tipo; versões em `visual_panel_versions`. Estilos e termos do app são marcados por uma linha em `visual_library` com `builtin_key`; os criados por ela têm `builtin_key` nulo e os dados extras em `data`.
+
+## D172 — Hipóteses: regra fixa, nunca diagnóstico (15/12)
+Cada resposta vira pistas (`features/visual/evidence.ts`); uma hipótese aparece quando um traço soma peso ≥ 3 vindo de pelo menos 2 respostas diferentes (`domain/visual.ts`, testado). Só a resposta dela é gravada (`visual_traits` com `source = hip:<traço>`: aceita, editada ou recusada); recusadas não voltam sozinhas. O app nunca diz quais cores “ficam bem”: o Atlas e as descrições de paleta só observam (temperatura, intensidade, contraste).
+
+## D173 — Painéis: editor e exportação (15/12)
+Editor em HTML (posição absoluta numa “prancha” escalada), sem biblioteca externa; salva 0,7 s depois da última mudança e ao sair. Desfazer/refazer guardam até 60 estados. O corte da imagem usa zoom + posição (`object-position` e `scale`), igual na tela e no PNG/PDF (`panelExport.ts`: canvas em 2×; PDF com pdf-lib, página do tamanho do painel). Restaurar uma versão guarda antes a de agora como versão.
+
+## D174 — Minha evolução congelada (15/12)
+“Registrar este momento” copia para `visual_snapshots.data` o perfil, atual, desejado, paletas (favoritas ou todas), estilos e termos marcados, referências e painéis favoritos e os gostos mais fortes. Mudar o resto depois não muda o registro; a comparação (`compareSnapshots`) é só entre registros.
+
+## D175 — Blocos da página inicial completos (15/12)
+Regra D122 aplicada à Identidade Visual (5 blocos, código carregado só quando o bloco aparece) e às páginas recentes que tinham menos de 5: Poemas (+4), Diário (+2, sem mostrar nenhum conteúdo escrito) e Beleza (+3). O bloco genérico da Identidade Visual conta os painéis, não as pendências da Beleza.

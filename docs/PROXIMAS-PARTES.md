@@ -1,6 +1,7 @@
 # Próximas partes (já aprovadas pela usuária em 03/12/2026)
 
 ## ➜ Onde paramos (13/12/2026, noite) — leia primeiro numa conversa nova
+15/12: Identidade Visual completa (D170–D175), subpágina da Beleza com as 8 partes, Jornada de 14 etapas, estilos e termos próprios, editor de painéis, evolução e blocos da inicial (mais os blocos que faltavam em Poemas, Diário e Beleza). A migração `20261227000000_identidade_visual.sql` precisa rodar no Supabase antes do push.
 14/12: Pilar Beleza completo (D153–D156): Áreas, Tarefas, Rotinas, Catálogo de cuidados, Produtos (usos, embalagens e previsão só com dados reais), pergunta do uso depois do check, seção Beleza na Wishlist e blocos Cuidados de hoje e Perto de acabar. A migração `20261225000000_beleza.sql` precisa rodar no Supabase antes do push na `main`.
 14/12: Beleza refeita no formato da Casa (D157–D160): Catálogo de áreas, Rotina de beleza, Produtos (Para comprar, Por área), usos contados pelo check, compra lançada em Finanças e Montar a rotina na Casa e na Beleza. A migração `20261226000000_beleza_como_casa.sql` precisa rodar no Supabase antes do push. Falta: a página Mercado (vai ler a lista “Para comprar”).
 15/12: Catálogo com Agrupar (cômodo/área ou frequência) × Blocos/Abas/Seções (D168). Mercado (Finanças) e Alimentação (Saúde) criadas em branco; “Mercado e cardápio” saiu (D169). Mercado e Alimentação esperam a especificação dela.
