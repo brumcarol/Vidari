@@ -34,7 +34,10 @@ import { InspirationDialog } from '../inspirations/InspirationDialog'
 import { linksOf } from '../inspirations/InspirationsPage'
 import { NetIcon } from '../inspirations/NetIcon'
 import { LinksPanel } from '../links/LinksPanel'
-import { ToVisualArchiveButton } from '../links/ToVisualArchive'
+import { ImagesToArchiveButton, ToVisualArchiveButton } from '../links/ToVisualArchive'
+import { PoemAboutButton } from '../links/ToPoem'
+import { ExpenseButton } from '../links/ExpenseButton'
+import { toast } from '@/design-system/components/Toaster'
 import { Empty, ItemBadge, ItemBody, ItemHero, ItemPage, ItemTabs, Panel, Props, useGoBack } from './ItemShell'
 
 function NotFound({ kind, loading, back }: { kind: string; loading: boolean; back: () => void }) {
@@ -111,6 +114,7 @@ export function WishPage({ id }: { id: string }) {
             <Button size="sm" variant={item.url ? 'secondary' : 'primary'} onClick={() => setEditing(true)} data-edit>
               <Pencil /> Editar
             </Button>
+            {item.status === 'comprado' && !!item.price && <ExpenseButton me={{ type: 'desejo', id: item.id }} kind="compras" description={[item.title, item.store].filter(Boolean).join(' · ')} amount={item.price} />}
             <Button
               size="sm"
               variant="ghost"
@@ -221,6 +225,7 @@ export function InspirationPage({ id }: { id: string }) {
               <Pencil /> Editar
             </Button>
             <ToVisualArchiveButton item={item} url={links[0]?.url ?? null} />
+            <PoemAboutButton about={{ type: 'inspiracao', id: item.id }} label="Escrever a partir disto" start={[item.name, item.description].filter(Boolean).join('\n')} />
             <button type="button" className="icon-btn" aria-pressed={item.favorite} aria-label={item.favorite ? `Tirar ${item.name} dos favoritos` : `Favoritar ${item.name}`} onClick={() => update.mutate({ id: item.id, patch: { favorite: !item.favorite } })}>
               <Star className={cn('h-4 w-4', item.favorite && 'fill-current text-brand')} />
             </button>
@@ -319,6 +324,8 @@ export function PlacePage({ id, tab: initialTab }: { id: string; tab?: string })
     const addVisit = visits.some((v) => v.date === visitedOn) ? {} : { visits: [...visits, { id: Math.random().toString(36).slice(2, 10), date: visitedOn }] }
     update.mutate({ id: p.id, patch: { status: 'visitado', visitedOn, ...addVisit } })
     write({ ...p, status: 'visitado', visitedOn })
+    // M10: que look ela usou? Registra o uso das peças nesse dia, no Guarda-roupa (se ela tocar)
+    toast({ message: 'Que look você usou?', action: { label: 'Registrar o look', onClick: () => void navigate({ to: '/pilares/beleza/guarda-roupa' as never, search: { parte: 'calendario', aba: 'dia', dia: visitedOn, usei: visitedOn } as never }) } })
   }
   const photos = [p.photo, ...p.photos].filter((x, i, a): x is string => !!x && a.indexOf(x) === i)
   const links = p.links.filter((l) => /^https?:\/\//i.test(l.url))
@@ -393,6 +400,7 @@ export function PlacePage({ id, tab: initialTab }: { id: string; tab?: string })
                 <PenLine /> {review ? (review.status === 'rascunho' ? 'Continuar a avaliação' : 'Editar a avaliação') : 'Avaliar'}
               </Button>
             )}
+            <ImagesToArchiveButton me={{ type: 'lugar', id: p.id }} title={p.name} images={[...photos, ...visits.flatMap((v) => v.photos ?? [])]} label={photos.length + visits.reduce((n, v) => n + (v.photos?.length ?? 0), 0) === 1 ? 'Mandar a foto para o Arquivo visual' : 'Mandar as fotos para o Arquivo visual'} />
             <Button size="sm" variant="ghost" onClick={() => setEditing(true)} data-edit>
               <Pencil /> Editar
             </Button>

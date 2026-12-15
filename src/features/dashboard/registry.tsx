@@ -1,4 +1,4 @@
-import type { ComponentType } from 'react'
+import { lazy, Suspense, type ComponentType } from 'react'
 import type { WidgetPlacement, WidgetSize } from './types'
 import { GoalsWidget } from './widgets/GoalsWidget'
 import { HabitsWidget } from './widgets/HabitsWidget'
@@ -59,6 +59,16 @@ export const DEFAULT_LAYOUT: WidgetPlacement[] = WIDGETS.map((w) => ({
   size: w.width,
 }))
 
+/** Conexões (M11): o código só baixa quando o bloco aparece. */
+const ConnectionsLazy = lazy(() => import('./widgets/ConnectionsWidget').then((m) => ({ default: m.ConnectionsWidget })))
+function ConnectionsWidget() {
+  return (
+    <Suspense fallback={null}>
+      <ConnectionsLazy />
+    </Suspense>
+  )
+}
+
 /** Caixa de entrada: o que ainda vai ser organizado. */
 function InboxWidget() {
   return <TaskListWidget title="Caixa de entrada" icon="inbox" areas={['inbox']} to="/caixa-de-entrada" empty="Nada esperando para ser organizado" ornament="sprig" />
@@ -83,7 +93,7 @@ const OWN_GROUP: Record<string, BlockDef['group']> = { inbox: 'Dia a dia', rotin
 const OWN_PAGE: Record<string, string | null> = { rotina: 'rotina', habitos: 'habitos', pendencias: 'pendencias', casa: 'casa', beleza: 'beleza', metas: 'metas', minicalendario: 'calendario', musica: 'ouvir', inbox: 'inbox', pilares: null }
 
 export const BLOCKS: BlockDef[] = [
-  ...[...WIDGETS.map((w) => ({ id: w.id, label: w.label, component: w.component })), { id: 'inbox', label: 'Caixa de entrada', component: InboxWidget }].map((w) => ({ ...w, page: OWN_PAGE[w.id] ?? null, group: OWN_GROUP[w.id] ?? 'Dia a dia' })),
+  ...[...WIDGETS.map((w) => ({ id: w.id, label: w.label, component: w.component })), { id: 'inbox', label: 'Caixa de entrada', component: InboxWidget }, { id: 'conexoes', label: 'Conexões', component: ConnectionsWidget }].map((w) => ({ ...w, page: OWN_PAGE[w.id] ?? null, group: OWN_GROUP[w.id] ?? 'Dia a dia' })),
   ...genericPages().map((p) => ({
     id: `page:${p.key}`,
     label: blockLabel(p),

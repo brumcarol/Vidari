@@ -31,6 +31,8 @@ function Form({ kind, title, onDone, onCreated }: { kind: TitleKind; title: Titl
   const franchises = useCollection('franchises').data ?? []
   const insert = useInsert('titles')
   const update = useUpdate('titles')
+  // o pôster que foi para o Arquivo visual (M8) continua lá: não apaga o arquivo
+  const visualRefs = useCollection('visual_refs').data
   const remove = useRemove('titles')
   const insertFranchise = useInsert('franchises')
   const uploaded = useRef<string[]>([])
@@ -94,7 +96,7 @@ function Form({ kind, title, onDone, onCreated }: { kind: TitleKind; title: Titl
       franchiseOrder: kind === 'filme' && fid ? num(order) : null,
       status,
     }
-    if (title?.poster && title.poster !== poster) void deletePhoto(title.poster)
+    if (title?.poster && title.poster !== poster && !(visualRefs ?? []).some((r) => !r.deletedAt && r.image === title.poster)) void deletePhoto(title.poster)
     if (title) update.mutate({ id: title.id, patch: data })
     else {
       const sc = Math.min(Math.max(num(seasonCount) ?? 0, 0), 50)

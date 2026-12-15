@@ -7,6 +7,8 @@ import { addDaysISO, localDayOf, todayISO } from '@/lib/format'
 import { reflectionOf } from './content/reflections'
 import { EMOTION_FIELDS } from './content/tools'
 import { dataList, dataText, useDiaryData, useEntrySaver, whenShort } from './data'
+import { strongestByDay } from './emotion'
+import { EmotionInCalendarToggle } from './DayEmotion'
 import { AutoArea, DiaryPage, EmotionPicker, emotionColor, IntensityPicker, useDeleteEntry } from './ui'
 import { PillSelect } from '../common/Toolbar'
 import { cn } from '@/lib/cn'
@@ -33,6 +35,7 @@ export function EmotionalPage() {
         <div className="flex min-w-0 flex-col gap-5">
           <ReflectionCard entries={data.entries} />
           <History entries={data.entries} onEdit={setEditing} />
+          <EmotionInCalendarToggle />
         </div>
       </div>
     </DiaryPage>
@@ -290,20 +293,7 @@ function History({ entries, onEdit }: { entries: TherapyEntry[]; onEdit: (e: The
 }
 
 const MONTH_FMT = new Intl.DateTimeFormat('pt-BR', { month: 'long', year: 'numeric', timeZone: 'UTC' })
-/** A emoção mais forte de cada dia: a do registro de maior intensidade (sem intensidade, o último do dia). */
-export function strongestByDay(entries: TherapyEntry[]): Map<string, { emotion: string; intensity: number }> {
-  const out = new Map<string, { emotion: string; intensity: number }>()
-  for (const e of entries) {
-    if (e.kind !== 'emocao') continue
-    const emotion = dataList(e, 'emotions')[0]
-    if (!emotion) continue
-    const day = localDayOf(e.at)
-    const intensity = Number(e.data?.intensity) || 0
-    const cur = out.get(day)
-    if (!cur || intensity >= cur.intensity) out.set(day, { emotion, intensity })
-  }
-  return out
-}
+export { strongestByDay } from './emotion'
 
 /** O mês em quadradinhos: cada dia na cor da emoção mais forte registrada. */
 function MonthSquares({ entries }: { entries: TherapyEntry[] }) {

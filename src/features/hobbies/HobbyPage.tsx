@@ -1,4 +1,5 @@
 import { Capsule } from '../common/Capsule'
+import { offerExpense } from '../links/ExpenseButton'
 import { useRef, useState } from 'react'
 import { Link } from '@tanstack/react-router'
 import { CalendarPlus, ImagePlus, Pencil } from 'lucide-react'
@@ -419,7 +420,10 @@ function Wishlist({ hobby }: { hobby: Hobby }) {
       <ul className="m-0 flex list-none flex-col gap-1 p-0">
         {items.map((w) => (
           <li key={w.id} className="ep">
-            <input type="checkbox" className="ep-check" checked={w.status === 'comprado'} aria-label={`Comprei ${w.title}`} onChange={(e) => update.mutate({ id: w.id, patch: { status: e.target.checked ? 'comprado' : 'quero' } })} />
+            <input type="checkbox" className="ep-check" checked={w.status === 'comprado'} aria-label={`Comprei ${w.title}`} onChange={(e) => {
+                update.mutate({ id: w.id, patch: { status: e.target.checked ? 'comprado' : 'quero' } })
+                if (e.target.checked) offerExpense(`${w.title}: comprado.`, { description: [w.title, w.store].filter(Boolean).join(' · '), amount: w.price, kind: 'compras', from: { type: 'desejo', id: w.id } })
+              }} />
             <button type="button" className={w.status === 'comprado' ? 'wish-row-title is-done' : 'wish-row-title'} onClick={() => setOpenId(w.id)}>
               {w.title}
             </button>

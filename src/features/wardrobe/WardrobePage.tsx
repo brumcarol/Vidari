@@ -31,14 +31,14 @@ export function WardrobePage() {
   const page = pageByKey('guarda-roupa')!
   const nav = useWardrobeNav()
   const w = useWardrobe()
+  const search = useSearch({ strict: false }) as WardrobeSearch
   const [add, setAdd] = useState<'rapido' | 'guiado' | null>(null)
   const [batch, setBatch] = useState(false)
-  const [wear, setWear] = useState<WearSeed | null>(null)
-  const search = useSearch({ strict: false }) as WardrobeSearch
+  const [wear, setWear] = useState<WearSeed | null>(() => (search.usei ? { date: search.usei } : null))
   // vindo do Explorar ("Escolher o look"): abre o Planejar look com o dia, para quê e o lugar
   const [plan, setPlan] = useState<PlanSeed | null>(() => (search.planejar != null ? { date: search.dia, purpose: search.planejar, placeId: search.lugar } : null))
   useEffect(() => {
-    if (search.planejar != null || search.lugar != null) nav.setSub({ planejar: undefined, lugar: undefined })
+    if (search.planejar != null || search.lugar != null || search.usei != null) nav.setSub({ planejar: undefined, lugar: undefined, usei: undefined })
     // só ao abrir a página
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])

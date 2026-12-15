@@ -1,9 +1,10 @@
 import { useState } from 'react'
 import { Camera, Pencil, Plus, Trash2 } from 'lucide-react'
 import { Button, TextArea, TextField } from '@/design-system/components'
-import { useUpdate } from '@/data/hooks'
+import { useCollection, useUpdate } from '@/data/hooks'
+import { askExpense } from '@/domain/expense-ask'
 import { PLACE_ITEM_STATUS_LABELS, PLACE_ITEM_STATUSES, type Place, type PlaceItem, type PlaceItemStatus, type PlaceVisit } from '@/domain/entities'
-import { placeMoney, placeScore } from '@/domain/places'
+import { isFoodPlace, placeMoney, placeScore } from '@/domain/places'
 import { todayISO } from '@/lib/format'
 import { cn } from '@/lib/cn'
 import { FavStar } from '../common/FavStar'
@@ -18,6 +19,8 @@ const money = (n: number | null | undefined) => (n == null ? '' : String(n).repl
 
 /** Cartão de um item (cardápio ou produto): foto, nome, preço, categoria, status e a nota. */
 /** ★ do item do cardápio ou produto (cartão, lista de avaliados e a janela do item). */
+const EMPTY: never[] = []
+
 export function ItemFav({ item, className }: { item: PlaceItem; className?: string }) {
   const update = useUpdate('place_items')
   return <FavStar className={className} on={!!item.favorite} label={item.name} onChange={(favorite) => update.mutate({ id: item.id, patch: { favorite } })} />
@@ -195,6 +198,10 @@ export function PlaceVisitsSection({ place, items, onChange }: { place: Place; i
   const oldest = [...visits].sort((a, b) => a.date.localeCompare(b.date))[0]?.id
   const [editing, setEditing] = useState<PlaceVisit | 'nova' | null>(null)
   const nameOf = (id: string) => items.find((i) => i.id === id)?.name
+  // M2: visitas já lançadas em Finanças (ligação lugar → gasto com a nota "visita:<id>", gasto fora da Lixeira)
+  const links = useCollection('entity_links').data ?? EMPTY
+  const expenses = useCollection('fin_expenses').data ?? EMPTY
+  const launched = new Set(links.filter((l) => !l.deletedAt && l.fromType === 'lugar' && l.fromId === place.id && l.toType === 'gasto' && expenses.some((e) => e.id === l.toId && !e.deletedAt)).map((l) => l.note ?? ''))
   return (
     <div className="flex flex-col gap-3">
       {editing ? (
@@ -235,6 +242,14 @@ export function PlaceVisitsSection({ place, items, onChange }: { place: Place; i
             <div className="pvisit-facts">
               {v.withWhom && <span>com {v.withWhom}</span>}
               {v.spent != null && <span>gastou {priceLabel(v.spent)}</span>}
+              {!!v.spent &&
+                (launched.has(`visita:${v.id}`) ? (
+                  <span className="pvisit-launched">lançado em Finanças</span>
+                ) : (
+                  <button type="button" className="link-btn" onClick={() => askExpense({ description: place.name, amount: v.spent, date: v.date, cats: isFoodPlace(place.kind) ? ['restaurante', 'lanche', 'alimenta'] : ['passeio', 'lazer'], fallback: isFoodPlace(place.kind) ? 'restaurantes' : 'passeios', from: { type: 'lugar', id: place.id }, linkNote: `visita:${v.id}` })}>
+                    Lançar como gasto
+                  </button>
+                ))}
               {(v.itemIds ?? []).map(nameOf).filter(Boolean).length > 0 && <span>pediu: {(v.itemIds ?? []).map(nameOf).filter(Boolean).join(', ')}</span>}
             </div>
             {v.experience && <p className="m-0 text-sm">{v.experience}</p>}

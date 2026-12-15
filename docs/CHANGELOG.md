@@ -866,3 +866,16 @@ Prévia aprovada: “Prévia: Sagas e Ouvir” (8 telas). Mudança no banco (mig
 - **Inspiração → Arquivo visual**: “Mandar para o Arquivo visual” cria uma referência com o nome e o link (as inspirações têm links, não fotos; a imagem pode ser posta depois).
 - **Explorar → Escolher o look**: num lugar com visita marcada, abre o Planejar look do Guarda-roupa no dia da visita; o look fica ligado ao lugar.
 - Sem SQL.
+
+## Mais integrações (16/12, parte 2)
+- **M1** “Comprei” num desejo com preço (Wishlist, hobby, peça “Quero comprar”) oferece “Lançar como gasto”; a página do desejo comprado tem o botão.
+- **M2** Visita com gasto: “Lançar como gasto”; depois mostra “lançado em Finanças”.
+- **M3** Calendário (visão Dia): quadro “Como você estava” com a cor e o nome da emoção do dia (sem texto), com “Mostrar aqui” e caixinha no Diário emocional.
+- **M4** Não feito: o app não tem busca geral (ver D188).
+- **M5** Diário › Minha evolução: “Hábitos e emoções” (últimos 90 dias, sem interpretação).
+- **M6/M7** “Escrever um poema sobre isto” nas Ligações e “Escrever a partir disto” nas inspirações.
+- **M8/M9** Capa, pôster ou imagem → Arquivo visual; fotos de um lugar (e das visitas) → Arquivo visual.
+- **M10** Depois do “Fui!”, “Que look você usou?” abre o Registrar uso no dia.
+- **M11** Bloco “Conexões” na página inicial (começa desligado).
+- **M12** Ligações em “Teia”.
+- Sem SQL.

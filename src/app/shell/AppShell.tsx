@@ -19,6 +19,7 @@ import { AppearanceTourBar } from '@/features/settings/AppearanceTourBar'
 import { TaskOptionsApplier } from '@/features/options/taskOptions'
 import { useEventKinds } from '@/features/calendar/useEventKinds'
 import { useBeautyUses } from '@/domain/beauty-ask'
+import { useExpenseAsk } from '@/domain/expense-ask'
 
 // Beleza: os usos dos produtos que vêm do check; o código só carrega quando há um check de um cuidado
 const BeautyAutoUses = lazy(() => import('@/features/beauty/UsePrompt').then((m) => ({ default: m.AutoUses })))
@@ -27,6 +28,17 @@ function BeautyAsk() {
   return pending ? (
     <Suspense fallback={null}>
       <BeautyAutoUses />
+    </Suspense>
+  ) : null
+}
+
+// "Lançar como gasto" de qualquer página: o código de Finanças só carrega quando ela pede
+const ExpenseAskHost = lazy(() => import('@/features/links/ExpenseAsk').then((m) => ({ default: m.ExpenseAsk })))
+function ExpenseAsk() {
+  const open = useExpenseAsk((s) => s.seed != null)
+  return open ? (
+    <Suspense fallback={null}>
+      <ExpenseAskHost />
     </Suspense>
   ) : null
 }
@@ -84,6 +96,7 @@ export function AppShell() {
       <MusicDock />
       <PeekDialog />
       <BeautyAsk />
+      <ExpenseAsk />
       <PageFabs />
       <Toaster />
       <SpeedCheckBadge />

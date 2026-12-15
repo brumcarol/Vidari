@@ -100,34 +100,8 @@ export function EmotionPicker({ value, onChange, base = BASE_EMOTIONS, allowNew 
   )
 }
 
-/** A cor de cada emoção (as de base têm cor própria; as que ela criou ganham uma cor fixa pelo nome). */
-const EMOTION_COLORS: Record<string, string> = {
-  Alegria: '#d9a21f',
-  Tristeza: '#4a7fb8',
-  Ansiedade: '#d0874a',
-  Medo: '#7a6bb8',
-  Raiva: '#c74848',
-  Frustração: '#c4664a',
-  Calma: '#4f9e86',
-  Tranquilidade: '#5aa9a0',
-  Solidão: '#6b7a99',
-  Entusiasmo: '#e07a3a',
-  Insegurança: '#9a7ab8',
-  Gratidão: '#c2547f',
-  Culpa: '#8a6b55',
-  Vergonha: '#b0607a',
-  Confusão: '#8a8aa0',
-  Cansaço: '#8a8f6e',
-  Esperança: '#7fa14a',
-  Alívio: '#4f9ec4',
-}
-const EXTRA_COLORS = ['#a26fc4', '#4a8fb8', '#7fa14a', '#d0668f', '#c9a43a', '#4f9e86', '#6f7fd0', '#c45656']
-export function emotionColor(name: string): string {
-  if (EMOTION_COLORS[name]) return EMOTION_COLORS[name]
-  let h = 0
-  for (const ch of name.toLowerCase()) h = (h * 31 + ch.charCodeAt(0)) >>> 0
-  return EXTRA_COLORS[h % EXTRA_COLORS.length]!
-}
+import { emotionColor } from './emotion'
+export { emotionColor }
 
 /** A escala de intensidade: do lilás clarinho (1) ao roxo forte (10). */
 export const INTENSITY_COLORS = ['#e6def3', '#d8cbee', '#c8b5e6', '#b89ddc', '#a886d1', '#9a70c4', '#8c5cb4', '#7d49a1', '#6c388a', '#5a2a72']

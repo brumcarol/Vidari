@@ -71,7 +71,10 @@ export function DayLookCard({ date, today }: { date: string; today: string }) {
         <button type="button" className="link-btn text-sm" onClick={() => openWardrobeDay(navigate, date)}>
           {list.length ? 'Ver no Guarda-roupa' : 'Planejar no Guarda-roupa'}
         </button>
-        <Checkbox checked={pref.show} onChange={pref.setShow} label="Mostrar looks no Calendário" className="text-xs" />
+        <label className="day-card-show">
+          <Checkbox checked={pref.show} onChange={pref.setShow} label="Mostrar looks no Calendário" />
+          <span aria-hidden>Mostrar aqui</span>
+        </label>
       </div>
     </section>
   )

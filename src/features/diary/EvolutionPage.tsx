@@ -9,6 +9,9 @@ import { DiaryPage } from './ui'
 import { BookOpen, ChartGantt, Columns2, Feather, Heart, Lightbulb, Map as MapIcon, RotateCcw, Sparkles, Wrench, type LucideIcon } from 'lucide-react'
 import { CountChips, PillSelect, ToolbarTop } from '../common/Toolbar'
 import { ViewTabs, type ViewOption } from '../common/PageViews'
+import { useCollection } from '@/data/hooks'
+import type { Habit, HabitLog, TherapyEntry } from '@/domain/entities'
+import { moodByHabit } from '@/domain/mood-habits'
 
 /** Um acontecimento da linha do tempo (sem o texto das respostas: tocar abre o registro). */
 export interface TimelineEvent {
@@ -90,7 +93,14 @@ export function EvolutionPage() {
   return (
     <DiaryPage pageKey="diario-evolucao" wide>
       <ToolbarTop tabs={<ViewTabs label="Minha evolução" options={EVO_TABS} enabled={['timeline', 'history']} value={tab} onChange={setTab} />} />
-      {tab === 'timeline' ? <Timeline data={data} /> : <Compare data={data} />}
+      {tab === 'timeline' ? (
+        <>
+          <Timeline data={data} />
+          <HabitsAndMood entries={data.entries} />
+        </>
+      ) : (
+        <Compare data={data} />
+      )}
     </DiaryPage>
   )
 }
@@ -267,3 +277,48 @@ function Compare({ data }: { data: DiaryData }) {
     </section>
   )
 }
+
+/** Hábitos e emoções (16/12, M5): a intensidade média nos dias em que fez cada hábito e nos que não fez, nos últimos 90 dias. Sem interpretação. */
+function HabitsAndMood({ entries }: { entries: TherapyEntry[] }) {
+  const habits = useCollection('habits').data ?? EMPTY_H
+  const logs = useCollection('habit_logs').data ?? EMPTY_L
+  const to = todayISO()
+  const from = addDaysISO(to, -89)
+  const rows = useMemo(() => moodByHabit(entries, habits, logs, from, to), [entries, habits, logs, from, to])
+  return (
+    <section className="card dt-form" aria-labelledby="dt-hm">
+      <h2 id="dt-hm" className="dt-h2">
+        Hábitos e emoções
+      </h2>
+      <p className="m-0 text-sm text-muted">Nos últimos 90 dias, a intensidade média das suas emoções (de 1 a 10) nos dias em que você fez cada hábito e nos dias em que não fez. São só os seus números, não uma conclusão.</p>
+      {rows.length ? (
+        <table className="dt-table">
+          <thead>
+            <tr>
+              <th scope="col">Hábito</th>
+              <th scope="col">Dias que fez</th>
+              <th scope="col">Dias que não fez</th>
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((r) => (
+              <tr key={r.habitId}>
+                <th scope="row">{r.name}</th>
+                <td>
+                  {String(r.withAvg).replace('.', ',')} <small className="text-muted">({r.withDays} dias)</small>
+                </td>
+                <td>
+                  {String(r.withoutAvg).replace('.', ',')} <small className="text-muted">({r.withoutDays} dias)</small>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      ) : (
+        <p className="m-0 text-sm text-muted">Aparece quando houver pelo menos 5 dias com registro emocional (com intensidade) em que você fez um hábito e 5 em que não fez.</p>
+      )}
+    </section>
+  )
+}
+const EMPTY_H: Habit[] = []
+const EMPTY_L: HabitLog[] = []

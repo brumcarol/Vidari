@@ -39,3 +39,40 @@ export function ToVisualArchiveButton({ item, url }: { item: Inspiration; url: s
     </Button>
   )
 }
+
+/**
+ * Capa ou fotos → Arquivo visual (16/12, M8 e M9): cada imagem vira uma referência (a mesma imagem, sem copiar o arquivo),
+ * ligada à coisa ("veio de"). Imagem que já está no Arquivo não se repete; com todas lá, o botão abre o Arquivo.
+ */
+export function ImagesToArchiveButton({ me, title, images, label }: { me: { type: string; id: string }; title: string; images: string[]; label: string }) {
+  const refs = useCollection('visual_refs').data ?? EMPTY
+  const insRef = useInsert('visual_refs')
+  const insLink = useInsert('entity_links')
+  const navigate = useNavigate()
+  const list = images.filter((x, i, a) => !!x && a.indexOf(x) === i)
+  if (!list.length) return null
+  const alive = refs.filter((r) => !r.deletedAt)
+  const missing = list.filter((img) => !alive.some((r) => r.image === img))
+  const open = (id?: string) => void navigate({ to: VISUAL as never, search: (id ? { parte: 'arquivo', id } : { parte: 'arquivo' }) as never })
+  if (!missing.length) {
+    const first = alive.find((r) => r.image === list[0])
+    return (
+      <Button size="sm" variant="secondary" onClick={() => open(first?.id)}>
+        <Images aria-hidden /> Ver no Arquivo visual
+      </Button>
+    )
+  }
+  const send = () => {
+    let last = ''
+    missing.forEach((image, i) => {
+      last = insRef.mutate({ image, title: (missing.length > 1 ? `${title} (${i + 1})` : title).slice(0, 200), description: null, sourceUrl: null, categoryIds: [], styleKeys: [], tags: [], colors: [], date: todayISO(), favorite: false, archived: false, position: Date.now() + i })
+      insLink.mutate({ fromType: 'referencia', fromId: last, toType: me.type, toId: me.id, relation: 'veio de' })
+    })
+    toast({ message: missing.length === 1 ? 'Mandada para o Arquivo visual.' : `${missing.length} imagens mandadas para o Arquivo visual.`, action: { label: 'Abrir', onClick: () => open(missing.length === 1 ? last : undefined) } })
+  }
+  return (
+    <Button size="sm" variant="secondary" onClick={send}>
+      <Images aria-hidden /> {label}
+    </Button>
+  )
+}

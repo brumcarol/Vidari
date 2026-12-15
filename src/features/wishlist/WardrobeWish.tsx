@@ -1,4 +1,5 @@
 import { useMemo, type CSSProperties } from 'react'
+import { offerExpense } from '../links/ExpenseButton'
 import { useNavigate } from '@tanstack/react-router'
 import { Shirt } from 'lucide-react'
 import { useCollection, useUpdate } from '@/data/hooks'
@@ -28,7 +29,8 @@ export function WardrobeWishSection({ search, onlyFav }: { search: string; onlyF
   const open = (i: WardrobeItem) => void navigate({ to: '/pilares/beleza/guarda-roupa', search: { parte: 'acervo', id: i.id } } as never)
   const bought = (i: WardrobeItem) => {
     update.mutate({ id: i.id, patch: { status: defaultStatus(o), acquiredOn: i.acquiredOn ?? todayISO() } })
-    toast({ message: `${itemTitle(i, o)} entrou no acervo.`, action: { label: 'Abrir', onClick: () => open(i) } })
+    if (i.price) offerExpense(`${itemTitle(i, o)} entrou no acervo.`, { description: [itemTitle(i, o), i.store].filter(Boolean).join(' · '), amount: i.price, kind: 'roupa', from: { type: 'peca', id: i.id } })
+    else toast({ message: `${itemTitle(i, o)} entrou no acervo.`, action: { label: 'Abrir', onClick: () => open(i) } })
   }
   return (
     <section className="wish-section" style={{ '--c': 'var(--v-pillar-beleza)' } as CSSProperties} aria-label="Guarda-roupa">

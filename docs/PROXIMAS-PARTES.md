@@ -1,6 +1,7 @@
 # Próximas partes (já aprovadas pela usuária em 03/12/2026)
 
 ## ➜ Onde paramos (13/12/2026, noite) — leia primeiro numa conversa nova
+16/12 (3): Mais integrações M1–M12 (D188), menos a M4 (o app não tem busca geral: perguntar se ela quer uma).
 16/12 (2): Tudo mais conectado (D185–D187): Ligações em todas as páginas novas, Diário integrado (Escrever no Diário, Virar poema, tema Minha imagem), Criar em blocos, Laboratório ↔ Guarda-roupa, Wishlist, looks no Calendário, Lançar como gasto, Inspiração → Arquivo visual, Explorar → Escolher o look. Falta: ela aprovar a lista de mais integrações (prévia).
 16/12: Meu Guarda-roupa (D180–D183) em Beleza, com acervo, cadastro rápido/guiado/em lote, looks, calendário, favoritos, estatísticas, organizar e 5 blocos da inicial; Identidade Visual na régua e nos botões padrão (D184). A migração `20261228000000_guarda_roupa.sql` precisa rodar no Supabase antes do push. Continua faltando a parte 2 de Sobre mim (abaixo).
 15/12: Identidade Visual, botões com cor, Início sem o seletor e Sobre mim parte 1 (D176–D179): Minha coloração e Meu corpo. **Falta a parte 2 (já aprovada na prévia):** Meu rosto, Escala e linhas, Provador (roteiro; decisão guardada, foto opcional) e Meu guia pessoal (PDF). Sem SQL.

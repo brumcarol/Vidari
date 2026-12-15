@@ -6,9 +6,16 @@ import { LINK_REASONS, linksOf, type Ref } from '@/domain/links'
 import { matchesQuery } from '@/lib/search'
 import { Photo } from '../explore/PhotoField'
 import { DiaryWriteButton } from './DiaryWrite'
+import { PoemAboutButton } from './ToPoem'
+import { ImagesToArchiveButton } from './ToVisualArchive'
+import { LinkWeb } from './LinkWeb'
+
 import { typeLabel, useLinkables, useOpenRef, type Linkable } from './useLinkables'
 
 const EMPTY: never[] = []
+
+/** As coisas com capa ou imagem que podem ir para o Arquivo visual (M8); lugares mandam as fotos pela página deles (M9). */
+const COVER_TYPES: Record<string, string> = { titulo: 'Mandar o pôster para o Arquivo visual', livro: 'Mandar a capa para o Arquivo visual', album: 'Mandar a capa para o Arquivo visual', playlist: 'Mandar a capa para o Arquivo visual', hobby: 'Mandar a imagem para o Arquivo visual', desejo: 'Mandar a imagem para o Arquivo visual' }
 
 /**
  * Ligações de uma coisa com qualquer outra do app (filme ↔ música, livro ↔ lugar…). Aparecem nos dois lados.
@@ -22,10 +29,32 @@ export function LinksPanel({ me, name }: { me: Ref; name: string }) {
   const openRef = useOpenRef()
   const [adding, setAdding] = useState(false)
   const list = useMemo(() => linksOf(me, links, reviews), [me, links, reviews])
+  const meItem = find(me)
+  const [view, setView] = useState<'lista' | 'teia'>('lista')
   return (
     <div className="flex flex-col gap-2">
       {list.length === 0 && <p className="item-empty">Nada ligado ainda. Ligue {name} a um filme, uma música, um livro, um lugar, um poema, uma peça do Guarda-roupa, um painel, um registro do Diário… e a ligação aparece também na página da outra coisa.</p>}
-      {list.length > 0 && (
+      {list.length > 1 && (
+        <div className="seg-mini" role="group" aria-label="Ver as ligações como">
+          <button type="button" className="chip chip-sm" aria-pressed={view === 'lista'} onClick={() => setView('lista')}>
+            Lista
+          </button>
+          <button type="button" className="chip chip-sm" aria-pressed={view === 'teia'} onClick={() => setView('teia')}>
+            Teia
+          </button>
+        </div>
+      )}
+      {list.length > 1 && view === 'teia' && (
+        <LinkWeb
+          me={meItem}
+          items={list.flatMap((l) => {
+            const o = find(l.other)
+            return o ? [{ ref: l.other, o, relation: l.relation }] : []
+          })}
+          onOpen={openRef}
+        />
+      )}
+      {list.length > 0 && (view === 'lista' || list.length < 2) && (
         <ul className="link-list">
           {list.map((l) => {
             const o = find(l.other)
@@ -66,6 +95,8 @@ export function LinksPanel({ me, name }: { me: Ref; name: string }) {
           <Plus /> Ligar
         </Button>
         {me.type !== 'diario' && <DiaryWriteButton about={me} label={name} />}
+        {me.type !== 'poema' && me.type !== 'fragmento' && me.type !== 'diario' && <PoemAboutButton about={me} />}
+        {meItem?.image && COVER_TYPES[me.type] && <ImagesToArchiveButton me={me} title={meItem.title} images={[meItem.image]} label={COVER_TYPES[me.type]!} />}
       </div>
       <LinkDialog open={adding} me={me} name={name} onClose={() => setAdding(false)} />
     </div>

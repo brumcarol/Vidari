@@ -23,6 +23,7 @@ import { FavFilter } from '../common/FavFilter'
 import { SearchBox } from '../common/SearchBox'
 import { EditPencil } from '../common/EditPencil'
 import { MyOrderScope, useMyOrder } from '../common/MyOrder'
+import { offerExpense } from '../links/ExpenseButton'
 
 const EMPTY: never[] = []
 // Beleza: os produtos "Quero comprar" (carrega só na Wishlist)
@@ -63,7 +64,12 @@ export function WishlistPage() {
   const counts = Object.fromEntries(cats.map((c) => [c.id, items.filter((w) => w.status !== 'comprado' && catOf(w.area) === c.id).length]))
   const toBuy = groups.reduce((s, g) => s + g.toBuy, 0)
   const newArea = cat === 'tudo' ? null : wishAreaOfCat(cat)
-  const toggle = (id: string, done: boolean) => update.mutate({ id, patch: { status: done ? 'comprado' : 'quero' } })
+  const toggle = (id: string, done: boolean) => {
+    update.mutate({ id, patch: { status: done ? 'comprado' : 'quero' } })
+    const w = items.find((x) => x.id === id)
+    // M1: comprado com preço → oferece lançar o gasto (ela confere antes)
+    if (done && w) offerExpense(`${w.title}: comprado.`, { description: [w.title, w.store].filter(Boolean).join(' · '), amount: w.price, kind: 'compras', from: { type: 'desejo', id: w.id } })
+  }
 
   return (
     <MyOrderScope order={order}>
