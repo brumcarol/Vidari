@@ -1,4 +1,4 @@
-import type { Book, CalendarEvent, EntityLink, EventLog, Franchise, Genre, Goal, Habit, HabitLog, HouseRoom, HouseTask, Inspiration, MiniRoutine, MusicAlbum, MusicLink, MusicTrack, Place, PlaceItem, Project, RoutineBlock, RoutineLog, SpiritualConnection, SpiritualType, Task, TaskLog, Review, Saga, ShelfItem, Title, WishlistItem, Hobby, Draw, Preference, FinRecurrence, FinIncome, FinBill, FinExpense, FinInvestment, FinInvestmentMove, FinReserve, FinReserveMove, Poem, PoemVersion, PoemCollection, PoemFragment, TherapyJourney, TherapySession, TherapyEntry, BeautyArea, BeautyProduct, BeautyCare, BeautyCareLog, BeautyPack, BeautyUse, BeautyTask, VisualCategory, VisualRef, VisualPalette, VisualLook, VisualPanel, VisualPanelVersion, VisualAnswer, VisualTrait, VisualLibraryEntry, VisualSnapshot } from '@/domain/entities'
+import type { Book, CalendarEvent, EntityLink, EventLog, Franchise, Genre, Goal, Habit, HabitLog, HouseRoom, HouseTask, Inspiration, MiniRoutine, MusicAlbum, MusicLink, MusicTrack, Place, PlaceItem, Project, RoutineBlock, RoutineLog, SpiritualConnection, SpiritualType, Task, TaskLog, Review, Saga, ShelfItem, Title, WishlistItem, Hobby, Draw, Preference, FinRecurrence, FinIncome, FinBill, FinExpense, FinInvestment, FinInvestmentMove, FinReserve, FinReserveMove, Poem, PoemVersion, PoemCollection, PoemFragment, TherapyJourney, TherapySession, TherapyEntry, BeautyArea, BeautyProduct, BeautyCare, BeautyCareLog, BeautyPack, BeautyUse, BeautyTask, VisualCategory, VisualRef, VisualPalette, VisualLook, VisualPanel, VisualPanelVersion, VisualAnswer, VisualTrait, VisualLibraryEntry, VisualSnapshot, WardrobeOption, WardrobeItem, WardrobeLook, WardrobePlan, WardrobeWear } from '@/domain/entities'
 import type { Palette } from '@/design-system/theme/types'
 import type { AppearanceLayer, CustomOrnament } from '@/design-system/theme/types'
 import type { SavedView } from '@/views/types'
@@ -79,6 +79,11 @@ export interface CollectionMap {
   visual_traits: VisualTrait
   visual_library: VisualLibraryEntry
   visual_snapshots: VisualSnapshot
+  wardrobe_options: WardrobeOption
+  wardrobe_items: WardrobeItem
+  wardrobe_looks: WardrobeLook
+  wardrobe_plans: WardrobePlan
+  wardrobe_wears: WardrobeWear
 }
 export type CollectionName = keyof CollectionMap
 export type RecordOf<C extends CollectionName> = CollectionMap[C]
@@ -158,4 +163,9 @@ export const COLLECTION_TABLES: Record<CollectionName, string> = {
   visual_traits: 'visual_traits',
   visual_library: 'visual_library',
   visual_snapshots: 'visual_snapshots',
+  wardrobe_options: 'wardrobe_options',
+  wardrobe_items: 'wardrobe_items',
+  wardrobe_looks: 'wardrobe_looks',
+  wardrobe_plans: 'wardrobe_plans',
+  wardrobe_wears: 'wardrobe_wears',
 }

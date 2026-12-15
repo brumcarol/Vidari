@@ -52,6 +52,16 @@ const ReferenciaDoDia = lazyVisual('ReferenciaDoDia')
 const JornadaVisual = lazyVisual('JornadaVisual')
 const HipotesesVisuais = lazyVisual('HipotesesVisuais')
 const PainelFavorito = lazyVisual('PainelFavorito')
+/** Blocos do Guarda-roupa: o código dele só baixa quando o bloco aparece. */
+const lazyWardrobe = (name: 'LookDeHoje' | 'NaLavanderia' | 'PecaRedescobrir' | 'LooksFavoritos' | 'ResumoAcervo'): ComponentType => {
+  const C = lazy(() => import('./guardaRoupa').then((m) => ({ default: m[name] })))
+  return () => createElement(Suspense, { fallback: null }, createElement(C))
+}
+const LookDeHoje = lazyWardrobe('LookDeHoje')
+const NaLavanderia = lazyWardrobe('NaLavanderia')
+const PecaRedescobrir = lazyWardrobe('PecaRedescobrir')
+const LooksFavoritos = lazyWardrobe('LooksFavoritos')
+const ResumoAcervo = lazyWardrobe('ResumoAcervo')
 
 const x = (id: string, of: string, label: string, component: ComponentType, size: [number, number] = [1, 2]): ExtraDef => ({ id: `x:${id}`, of, label, component, size })
 
@@ -121,6 +131,11 @@ export const EXTRA_BLOCKS: ExtraDef[] = [
   x('jornada-visual', 'identidade-visual', 'Jornada visual', JornadaVisual, [1, 1]),
   x('hipotese-visual', 'identidade-visual', 'Uma hipótese sobre você', HipotesesVisuais, [1, 1.25]),
   x('painel-favorito', 'identidade-visual', 'Meu painel', PainelFavorito, [1, 1.5]),
+  x('look-de-hoje', 'guarda-roupa', 'Look de hoje', LookDeHoje, [1, 1.5]),
+  x('na-lavanderia', 'guarda-roupa', 'Na lavanderia', NaLavanderia, [1, 1.25]),
+  x('peca-redescobrir', 'guarda-roupa', 'Peça para redescobrir', PecaRedescobrir, [1, 1.25]),
+  x('looks-favoritos', 'guarda-roupa', 'Looks favoritos', LooksFavoritos, [1, 1.5]),
+  x('resumo-acervo', 'guarda-roupa', 'Resumo do acervo', ResumoAcervo, [1, 1]),
   x('saldo-mes', 'financas', 'Saldo e o mês', SaldoMes, [1, 1.25]),
   x('contas-pagar', 'financas', 'Contas a pagar', ContasPagar, [1, 1.5]),
   x('gastos-categoria', 'financas', 'Gastos do mês', GastosCategoria, [1, 1.25]),

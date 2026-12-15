@@ -737,3 +737,18 @@ Muda a D172 só aqui, a pedido dela (“quero saber o que fica melhor em mim”)
 ## D179 — Meu corpo: formato pelas proporções (15/12)
 Medidas em cm (ou respostas do espelho) guardadas só na conta dela. Regras: oval se a cintura ≥ 90% do busto e do quadril; ampulheta se ombros (ou busto) e quadril diferem até 5% e a cintura ≤ 75% do menor; triângulo se quadril > ombros × 1,05; invertido se ombros > quadril × 1,05; senão retângulo. Pernas longas se entrepernas/altura > 0,47, tronco longo se < 0,44. Os exercícios não têm resposta certa: o princípio aparece depois e, se ela confirmou um formato, diz qual costuma equilibrar mais para ele.
 
+## D180 — Guarda-roupa: uma rota com partes por parâmetro (16/12)
+`/pilares/beleza/guarda-roupa?parte=…&aba=…&id=…&peca=…&dia=…` (`features/wardrobe/search.ts`), como a Identidade Visual (D170). `id` abre a ficha da peça ou o look; `peca` é a peça principal da combinação (separada de `id` para não abrir a ficha por cima).
+
+## D181 — Guarda-roupa: dados (16/12)
+5 tabelas `wardrobe_*` (migração `20261228000000_guarda_roupa.sql`, RLS por usuária, Lixeira): opções (categorias, estados, cores… e campos próprios; as do app têm `builtin_key` e podem ser escondidas, não apagadas), peças, looks, planos e usos. O uso é uma linha por peça por dia (`wardrobe_wears`); o “Usei” do calendário grava só as que faltam (`wearsToAdd`), então nunca duplica. O look guarda uma cópia da foto de cada peça, para continuar aparecendo se a peça sair do acervo; a foto só é apagada do armazenamento quando nenhum look a usa.
+
+## D182 — Combinação explicada, sem nota mágica (16/12)
+`suggest()` em `domain/wardrobe.ts` (testado): só peças em estado “disponível”; cada sugestão soma pontos por relação de cor (neutro, mesma família, análoga, complementar, pela cor de verdade em Lab), estilo, ocasião e clima em comum, e cada ponto vira uma frase (“por que combina”) e cada risco um cuidado. Peça para redescobrir = nunca usada ou sem uso há 60 dias. Leitura de cores da foto só sugere (a usuária toca para aceitar).
+
+## D183 — Guarda-roupa: as 4 perguntas sem resposta (16/12)
+Ficou o padrão proposto na prévia: (1) sem “tirar o fundo da foto” (o modelo pesa ~40 MB e a biblioteca é AGPL), e não há botão falso; (2) looks planejados aparecem só no calendário do Guarda-roupa, não no Calendário principal; (3) a paleta da Coloração não entra como critério da combinação; (4) o preço da peça fica só na ficha, sem lançar em Finanças. Qualquer um pode mudar depois, se ela pedir.
+
+## D184 — Identidade Visual no padrão do site (16/12)
+Substitui a D176 a pedido dela (“igual às outras páginas”): partes de cima (`PartsRuler`) e sub-abas (`SubTabs`) usam a régua padrão (`view-tabs` + `PillGroup`, barra branca, escolhida em roxo); botões e chips voltam ao padrão (branco com borda, escolhido em roxo); passos, etapas e o roteiro viram cartões brancos com uma faixa da cor à esquerda. O Guarda-roupa usa os mesmos componentes.
+

@@ -50,6 +50,7 @@ export function useSummaryData() {
     genres: useCollection('genres').data ?? [],
     tracks: useCollection('music_tracks').data ?? [],
     visualPanels: useCollection('visual_panels').data ?? [],
+    wardrobeItems: useCollection('wardrobe_items').data ?? [],
   }
 }
 export type SummaryData = ReturnType<typeof useSummaryData>
@@ -60,6 +61,7 @@ export function pageSummary(key: string, d: SummaryData, today: string): PageSum
   const page = pageByKey(key)
   const { tasks, wish, places, insp, titles, franchises, reviews, books, hobbies, genres, tracks } = d
   const visualPanels = d.visualPanels ?? []
+  const wardrobeItems = (d.wardrobeItems ?? []).filter((i) => !i.deletedAt && !i.archived)
   const s = (count: number | null, unit: string, rows: BlockRow[]): PageSummary => ({ count, unit, rows })
   const watchRows = (kind?: 'filme' | 'serie') =>
     titles.filter((t) => t.status === 'assistindo' && (!kind || t.kind === kind)).map((t) => ({ id: t.id, title: t.title, meta: t.kind === 'serie' ? 'Série' : 'Filme' }))
@@ -116,6 +118,11 @@ export function pageSummary(key: string, d: SummaryData, today: string): PageSum
       // os painéis dela (favoritos primeiro), em vez das pendências da Beleza
       const live = visualPanels.filter((p) => !p.archived).sort((a, b) => Number(b.favorite) - Number(a.favorite) || b.updatedAt.localeCompare(a.updatedAt))
       return s(live.length, live.length === 1 ? 'painel' : 'painéis', live.map((p) => ({ id: p.id, title: p.name, meta: PANEL_STATUS_LABELS[p.status] })))
+    }
+    case 'guarda-roupa': {
+      // as peças dela (favoritas primeiro), em vez das pendências da Beleza
+      const list = [...wardrobeItems].sort((a, b) => Number(b.favorite) - Number(a.favorite) || b.createdAt.localeCompare(a.createdAt))
+      return s(list.length, list.length === 1 ? 'peça' : 'peças', list.map((i) => ({ id: i.id, title: i.name.trim() || 'Peça sem nome', meta: i.favorite ? 'Favorita' : null })))
     }
     case 'musica': {
       const fav = tracks.filter((t) => t.favorite)

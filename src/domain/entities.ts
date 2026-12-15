@@ -1438,3 +1438,101 @@ export const visualSnapshotSchema = baseSchema.extend({
   favorite: z.boolean().default(false),
 })
 export type VisualSnapshot = z.infer<typeof visualSnapshotSchema>
+
+/* ---------- Guarda-roupa (Beleza › Guarda-roupa) ---------- */
+export const WARDROBE_OPTION_KINDS = ['categoria', 'estado', 'cor', 'estampa', 'estilo', 'ocasiao', 'clima', 'etiqueta', 'material', 'estacao', 'local', 'campo'] as const
+export type WardrobeOptionKind = (typeof WARDROBE_OPTION_KINDS)[number]
+export const wardrobeOptionSchema = baseSchema.extend({
+  kind: z.enum(WARDROBE_OPTION_KINDS),
+  /** a sugerida do app que esta linha muda; vazio = criada por ela */
+  builtinKey: z.string().max(60).nullable().optional(),
+  name: z.string().min(1).max(80),
+  color: z.string().regex(/^#[0-9a-fA-F]{6}$/).nullable().optional(),
+  parent: z.string().max(60).nullable().optional(),
+  hidden: z.boolean().default(false),
+  data: z.record(z.string(), z.unknown()).default({}),
+  position: z.number().default(0),
+})
+export type WardrobeOption = z.infer<typeof wardrobeOptionSchema>
+
+export const wardrobeItemSchema = baseSchema.extend({
+  name: z.string().max(120).default(''),
+  photos: strArr(12, 3000000),
+  category: z.string().max(60).nullable().optional(),
+  subcategory: z.string().max(60).nullable().optional(),
+  kind: z.string().max(80).nullable().optional(),
+  colors: strArr(20, 60),
+  patterns: strArr(20, 60),
+  size: z.string().max(40).nullable().optional(),
+  brand: z.string().max(80).nullable().optional(),
+  materials: strArr(20, 60),
+  seasons: strArr(10, 60),
+  styles: strArr(20, 60),
+  occasions: strArr(20, 60),
+  climates: strArr(10, 60),
+  tags: strArr(40, 60),
+  notes: z.string().max(4000).nullable().optional(),
+  acquiredOn: isoDate.nullable().optional(),
+  price: z.number().nullable().optional(),
+  store: z.string().max(120).nullable().optional(),
+  location: z.string().max(60).nullable().optional(),
+  care: z.string().max(2000).nullable().optional(),
+  fit: z.string().max(2000).nullable().optional(),
+  comfort: z.number().int().min(1).max(5).nullable().optional(),
+  custom: z.record(z.string(), z.unknown()).default({}),
+  status: z.string().max(60).nullable().optional(),
+  incomplete: z.boolean().default(false),
+  favorite: z.boolean().default(false),
+  archived: z.boolean().default(false),
+  position: z.number().default(0),
+})
+export type WardrobeItem = z.infer<typeof wardrobeItemSchema>
+
+/** Um elemento do look no editor: a foto e o nome da peça ficam guardados (o look antigo não se perde se a peça sair). */
+export const lookElementSchema = z.object({
+  id: z.string().min(1).max(40),
+  itemId: z.string().max(40).nullable().optional(),
+  photo: z.string().max(3000000).nullable().optional(),
+  label: z.string().max(120).optional(),
+  x: z.number(),
+  y: z.number(),
+  w: z.number(),
+  h: z.number(),
+  rot: z.number().optional(),
+})
+export type LookElement = z.infer<typeof lookElementSchema>
+export const wardrobeLookSchema = baseSchema.extend({
+  name: z.string().min(1).max(120),
+  elements: z.array(lookElementSchema).default([]),
+  itemIds: z.array(z.string()).max(60).default([]),
+  occasions: strArr(20, 60),
+  styles: strArr(20, 60),
+  seasons: strArr(10, 60),
+  climates: strArr(10, 60),
+  notes: z.string().max(4000).nullable().optional(),
+  baseId: z.string().uuid().nullable().optional(),
+  favorite: z.boolean().default(false),
+  archived: z.boolean().default(false),
+  position: z.number().default(0),
+})
+export type WardrobeLook = z.infer<typeof wardrobeLookSchema>
+
+export const wardrobePlanSchema = baseSchema.extend({
+  date: isoDate,
+  lookId: z.string().uuid().nullable().optional(),
+  period: z.string().max(40).nullable().optional(),
+  purpose: z.string().max(60).nullable().optional(),
+  status: z.enum(['planejado', 'usado']).catch('planejado'),
+  notes: z.string().max(2000).nullable().optional(),
+  position: z.number().default(0),
+})
+export type WardrobePlan = z.infer<typeof wardrobePlanSchema>
+
+export const wardrobeWearSchema = baseSchema.extend({
+  itemId: z.string().uuid(),
+  date: isoDate,
+  lookId: z.string().uuid().nullable().optional(),
+  planId: z.string().uuid().nullable().optional(),
+  source: z.enum(['manual', 'calendario']).catch('manual'),
+})
+export type WardrobeWear = z.infer<typeof wardrobeWearSchema>

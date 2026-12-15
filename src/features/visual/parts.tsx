@@ -1,7 +1,8 @@
 import { useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { useNavigate, useSearch } from '@tanstack/react-router'
-import { Check, ImagePlus, Pencil, X } from 'lucide-react'
+import { Check, ImagePlus, Pencil, X, type LucideIcon } from 'lucide-react'
 import { Button, Dialog, TextArea } from '@/design-system/components'
+import { PillGroup } from '@/design-system/components/PillGroup'
 import { MediaError, uploadPhoto } from '@/data/media'
 import { useInsert } from '@/data/hooks'
 import type { LibraryMark, VisualRef } from '@/domain/entities'
@@ -38,17 +39,33 @@ export function VHead({ title, text, children, level = 2 }: { title: string; tex
   )
 }
 
-/** Sub-abas de uma parte (Estilos / Vocabulário / Atlas…). */
+/** Sub-abas de uma parte (Estilos / Vocabulário / Atlas…), na régua padrão do site. */
 export function SubTabs<T extends string>({ value, options, onChange, label }: { value: T; options: { value: T; label: string; n?: number }[]; onChange: (v: T) => void; label: string }) {
   return (
-    <div className="vi-subtabs" role="tablist" aria-label={label}>
+    <PillGroup active={value} className="view-tabs vi-ruler vi-subtabs" role="tablist" aria-label={label}>
       {options.map((o) => (
-        <button key={o.value} type="button" role="tab" aria-selected={value === o.value} onClick={() => onChange(o.value)}>
+        <button key={o.value} type="button" role="tab" className="view-tab" aria-selected={value === o.value} onClick={() => onChange(o.value)}>
           {o.label}
           {o.n !== undefined && <span className="vi-subtabs-n">{o.n}</span>}
         </button>
       ))}
-    </div>
+    </PillGroup>
+  )
+}
+
+/** As partes de uma página grande (Identidade Visual, Guarda-roupa): a régua do topo, igual às outras páginas. */
+export function PartsRuler<K extends string>({ label, parts, value, onChange }: { label: string; parts: { key: K; short: string; icon: LucideIcon }[]; value: K; onChange: (k: K) => void }) {
+  return (
+    <nav aria-label={label} className="vi-ruler-nav">
+      <PillGroup active={value} className="view-tabs vi-ruler">
+        {parts.map((p) => (
+          <button key={p.key} type="button" className="view-tab" aria-pressed={value === p.key} aria-current={value === p.key ? 'page' : undefined} onClick={() => onChange(p.key)}>
+            <p.icon aria-hidden />
+            <span>{p.short}</span>
+          </button>
+        ))}
+      </PillGroup>
+    </nav>
   )
 }
 

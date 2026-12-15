@@ -1,7 +1,7 @@
-import { lazy, Suspense, type CSSProperties } from 'react'
+import { lazy, Suspense } from 'react'
 import { pageByKey } from '@/config/navigation'
 import { PageHeader } from '../common/PageHeader'
-import { useVisualNav, LoadState } from './parts'
+import { useVisualNav, LoadState, PartsRuler } from './parts'
 import { useVisual } from './useVisual'
 import { PARTS } from './meta'
 import { VisualHome } from './Home'
@@ -23,14 +23,7 @@ export function VisualPage() {
     <>
       <PageHeader page={page} />
       <div className="vi-wrap">
-        <nav className="vi-tabs" aria-label="Partes da Identidade Visual">
-          {PARTS.map((p) => (
-            <button key={p.key} type="button" className="vi-tab" aria-current={nav.part === p.key ? 'page' : undefined} style={{ '--c': p.color } as CSSProperties} onClick={() => nav.go(p.key)}>
-              <p.icon aria-hidden />
-              <span>{p.short}</span>
-            </button>
-          ))}
-        </nav>
+        <PartsRuler label="Partes da Identidade Visual" parts={PARTS} value={nav.part} onChange={(k) => nav.go(k)} />
         <LoadState loading={v.loading} error={v.error} onRetry={v.refetch}>
           <Suspense fallback={<p className="vi-loading">Carregando…</p>}>
             {nav.part === 'inicio' && <VisualHome v={v} />}

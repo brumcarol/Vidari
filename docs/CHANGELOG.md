@@ -842,3 +842,14 @@ Prévia aprovada: “Prévia: Sagas e Ouvir” (8 telas). Mudança no banco (mig
 - **Meu corpo**: lição dos 5 formatos com desenhos e de tronco/pernas, cintura, equilíbrio e 1/3–2/3; medidas com fita ou respostas olhando no espelho (fica só na conta dela); barras de proporção; formato como hipótese (Faz sentido / Mais ou menos / Não); 4 exercícios “qual equilibra mais e por quê” com o princípio revelado depois; conclusões.
 - Sem SQL: tudo usa as tabelas `visual_answers`, `visual_traits` e `visual_palettes`.
 
+## Meu Guarda-roupa; Identidade Visual no padrão do site (16/12)
+- Nova subpágina **Beleza › Guarda-roupa** (`/pilares/beleza/guarda-roupa`), com 7 partes na régua de cima: Visão geral, Meu acervo, Looks, Calendário, Favoritos, Estatísticas e Organizar.
+- **Acervo**: Grade e Lista, busca, contagem por categoria, filtros (mostrar, categoria, subcategoria, estado, cor, estilo, ocasião, estação, clima, etiqueta, material, onde fica) e ordem. Fotos pela câmera ou do aparelho, várias por peça: principal, ordem, cortar, girar, luz e contraste, trocar e excluir a foto sem excluir a peça.
+- **Cadastrar**: Rápido (foto + categoria), Guiado (todos os campos; as cores são lidas do centro da foto e aparecem como sugestões para tocar) e Em lote (juntar fotos da mesma peça, aplicar campos às selecionadas ou a todas, salvar tudo com progresso; o que falhar fica na fila). Ficha completa com tudo opcional, histórico de uso, ajustes, campos próprios, looks da peça, duplicar e excluir.
+- **Looks**: combinar a partir de uma peça, com sugestões por parte do look e o porquê (cor, estilo, ocasião, clima) e cuidados; editor livre (mover, tamanho, girar, frente/atrás, trocar peça), variações, planejar e registrar uso.
+- **Calendário**: Mês, Semana e Dia; planejar, “Usei” (registra cada peça, sem duplicar), desfazer, repetir em outro dia e registrar uso à mão.
+- **Favoritos**, **Estatísticas** (período, por categoria, cor e estado, mais e menos usadas, nunca usadas, looks mais usados, peças versáteis, descobertas) e **Organizar** (categorias, estados, cores, estampas, estilos, ocasiões, climas, etiquetas, materiais, estações, lugares e campos próprios; excluir pergunta para onde vão as peças).
+- Blocos da página inicial: Look de hoje, Na lavanderia, Peça para redescobrir, Looks favoritos e Resumo do acervo.
+- **Identidade Visual no padrão do site**: as partes de cima e os passos viraram a régua branca das outras páginas (a escolhida em roxo); os botões e chips seguem o padrão (branco com borda, escolhido em roxo); os blocos de Sobre mim, da Jornada e do roteiro agora são cartões brancos.
+- Banco: migração `20261228000000_guarda_roupa.sql` (5 tabelas `wardrobe_*`, todas com RLS).
+

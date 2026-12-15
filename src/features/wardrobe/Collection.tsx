@@ -1,0 +1,181 @@
+import { useMemo, useState, type CSSProperties } from 'react'
+import { Camera, Layers, Sparkles } from 'lucide-react'
+import { Button, Segmented } from '@/design-system/components'
+import type { WardrobeItem, WardrobeOptionKind } from '@/domain/entities'
+import { fold, itemText, itemTitle, optName, SORT_LABELS, SORTS, sortItems, type Sort } from '@/domain/wardrobe'
+import { dateShort } from '@/lib/format'
+import { CountChips, PillSelect, ToolbarTop } from '../common/Toolbar'
+import { SearchBox } from '../common/SearchBox'
+import { FavStar } from '../common/FavStar'
+import { Empty, ItemCard, ItemPhoto, KIND_ONE } from './parts'
+import { useWardrobeActions, type Wardrobe } from './useWardrobe'
+import { useWardrobeUI } from './ui'
+
+/** Os filtros de opção (campo da peça → tipo de opção). */
+const FILTERS: { kind: WardrobeOptionKind; field: keyof WardrobeItem; label: string }[] = [
+  { kind: 'estado', field: 'status', label: 'Estado' },
+  { kind: 'cor', field: 'colors', label: 'Cor' },
+  { kind: 'estampa', field: 'patterns', label: 'Estampa' },
+  { kind: 'estilo', field: 'styles', label: 'Estilo' },
+  { kind: 'ocasiao', field: 'occasions', label: 'Ocasião' },
+  { kind: 'estacao', field: 'seasons', label: 'Estação' },
+  { kind: 'clima', field: 'climates', label: 'Clima' },
+  { kind: 'material', field: 'materials', label: 'Material' },
+  { kind: 'local', field: 'location', label: 'Local' },
+  { kind: 'etiqueta', field: 'tags', label: 'Etiqueta' },
+]
+const has = (it: WardrobeItem, field: keyof WardrobeItem, key: string) => {
+  const v = it[field]
+  return Array.isArray(v) ? (v as string[]).includes(key) : v === key
+}
+
+type Special = 'todas' | 'favoritas' | 'completar' | 'nunca' | 'sem-foto'
+const SPECIAL: { value: Special; label: string }[] = [
+  { value: 'todas', label: 'Todas' },
+  { value: 'favoritas', label: 'Favoritas' },
+  { value: 'completar', label: 'Para completar a ficha' },
+  { value: 'nunca', label: 'Nunca usadas' },
+  { value: 'sem-foto', label: 'Sem foto' },
+]
+
+/** Meu acervo: catálogo por foto com busca em tudo, filtros combinados, ordem e grade ou lista. */
+export function CollectionPart({ w }: { w: Wardrobe }) {
+  const ui = useWardrobeUI()
+  const act = useWardrobeActions()
+  const [q, setQ] = useState('')
+  const [cat, setCat] = useState('todas')
+  const [f, setF] = useState<Partial<Record<WardrobeOptionKind, string>>>({})
+  const [special, setSpecial] = useState<Special>('todas')
+  const [sort, setSort] = useState<Sort>('recentes')
+  const [view, setView] = useState<'grade' | 'lista'>('grade')
+  const alive = useMemo(() => w.items.filter((i) => !i.archived), [w.items])
+  const texts = useMemo(() => new Map(alive.map((i) => [i.id, itemText(i, w.o)])), [alive, w.o])
+  const base = useMemo(() => {
+    const needle = fold(q.trim())
+    return alive.filter((it) => {
+      if (needle && !needle.split(/\s+/).every((t) => texts.get(it.id)!.includes(t))) return false
+      for (const x of FILTERS) {
+        const k = f[x.kind]
+        if (!k) continue
+        // o local escolhido vale para os sublocais dele também
+        if (x.kind === 'local') {
+          const loc = it.location ? w.o.byKey.get(`local:${it.location}`) : null
+          if (it.location !== k && loc?.parent !== k) return false
+        } else if (!has(it, x.field, k)) return false
+      }
+      if (special === 'favoritas' && !it.favorite) return false
+      if (special === 'completar' && !it.incomplete) return false
+      if (special === 'nunca' && (w.usage.get(it.id)?.count ?? 0) > 0) return false
+      if (special === 'sem-foto' && it.photos.length) return false
+      return true
+    })
+  }, [alive, q, f, special, texts, w.o, w.usage])
+  const cats = w.o.categoria.filter((c) => !c.parent)
+  const shown = useMemo(() => sortItems(cat === 'todas' ? base : base.filter((i) => i.category === cat), sort, w.usage, w.o), [base, cat, sort, w.usage, w.o])
+  const active = Object.values(f).filter(Boolean).length + (special !== 'todas' ? 1 : 0) + (q ? 1 : 0)
+
+  return (
+    <div className="gr-collection">
+      <ToolbarTop
+        tabs={<Segmented label="Jeito de ver" value={view} onChange={setView} options={[{ value: 'grade', label: 'Grade' }, { value: 'lista', label: 'Lista' }]} />}
+      >
+        <Button size="sm" variant="secondary" onClick={() => ui.openBatch()}>
+          <Layers aria-hidden /> Em lote
+        </Button>
+        <Button size="sm" variant="secondary" onClick={() => ui.openAdd('guiado')}>
+          <Sparkles aria-hidden /> Guiado
+        </Button>
+        <Button size="sm" onClick={() => ui.openAdd('rapido')}>
+          <Camera aria-hidden /> Cadastrar peça
+        </Button>
+      </ToolbarTop>
+      <div className="page-toolbar gr-row2">
+        <CountChips
+          label="Categorias"
+          value={cat}
+          onChange={setCat}
+          className="chip-scroll"
+          options={[{ value: 'todas', label: 'Todas', n: base.length }, ...cats.map((c) => ({ value: c.key, label: c.name, n: base.filter((i) => i.category === c.key).length, color: c.color })).filter((c) => c.n > 0 || c.value === cat)]}
+        />
+        <SearchBox value={q} onChange={setQ} label="Buscar no acervo" className="ml-auto" />
+      </div>
+      <div className="gr-filters" role="group" aria-label="Filtros">
+        <PillSelect label="Mostrar" value={special} onChange={setSpecial} options={SPECIAL} neutral="todas" />
+        {FILTERS.filter((x) => w.o[x.kind].length).map((x) => (
+          <PillSelect
+            key={x.kind}
+            label={x.label}
+            value={f[x.kind] ?? ''}
+            neutral=""
+            onChange={(v) => setF({ ...f, [x.kind]: v || undefined })}
+            options={[{ value: '', label: 'Todos' }, ...w.o[x.kind].map((o) => ({ value: o.key, label: o.parent && x.kind === 'local' ? `↳ ${o.name}` : o.name }))]}
+          />
+        ))}
+        <PillSelect label="Ordem" value={sort} onChange={setSort} options={SORTS.map((s) => ({ value: s, label: SORT_LABELS[s] }))} />
+        {active > 0 && (
+          <Button
+            size="sm"
+            variant="ghost"
+            onClick={() => {
+              setQ('')
+              setF({})
+              setSpecial('todas')
+              setCat('todas')
+            }}
+          >
+            Limpar filtros
+          </Button>
+        )}
+      </div>
+
+      {alive.length === 0 ? (
+        <Empty action={<Button onClick={() => ui.openAdd('rapido')}>Cadastrar a primeira peça</Button>}>Seu acervo ainda está vazio. Tire uma foto da peça (ou escolha da galeria) e diga a categoria: o resto é opcional.</Empty>
+      ) : shown.length === 0 ? (
+        <Empty>Nenhuma peça com esses filtros.</Empty>
+      ) : view === 'grade' ? (
+        <ul className="gr-grid" aria-label="Peças">
+          {shown.map((it) => (
+            <li key={it.id}>
+              <ItemCard item={it} o={w.o} uses={w.usage.get(it.id)?.count ?? 0} onOpen={() => ui.openItem(it.id)} extra={<FavStar className="gr-card-fav" on={it.favorite} label={itemTitle(it, w.o)} onChange={(v) => act.updateItem(it.id, { favorite: v })} />} />
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <ul className="gr-list" aria-label="Peças">
+          {shown.map((it) => {
+            const u = w.usage.get(it.id)
+            return (
+              <li key={it.id} className="gr-list-row">
+                <button type="button" className="gr-list-open" onClick={() => ui.openItem(it.id)}>
+                  <ItemPhoto item={it} o={w.o} className="gr-list-pic" />
+                  <span className="min-w-0 flex-1">
+                    <b className="block truncate">{itemTitle(it, w.o)}</b>
+                    <small className="block truncate text-muted">
+                      {[optName(w.o, 'categoria', it.subcategory) ?? optName(w.o, 'categoria', it.category), ...it.colors.map((k) => optName(w.o, 'cor', k)), it.brand].filter(Boolean).join(' · ') || 'sem detalhes'}
+                    </small>
+                  </span>
+                  <small className="gr-list-uses">{u ? `${u.count}× · ${dateShort(u.last!)}` : 'nunca usada'}</small>
+                </button>
+                <label className="gr-state-select" style={{ '--c': (it.status && w.o.byKey.get(`estado:${it.status}`)?.color) || '#5b3f94' } as CSSProperties}>
+                  <span className="sr-only">Estado de {itemTitle(it, w.o)}</span>
+                  <select value={it.status ?? ''} onChange={(e) => act.updateItem(it.id, { status: e.target.value || null })}>
+                    <option value="">sem {KIND_ONE.estado}</option>
+                    {w.o.estado.map((s) => (
+                      <option key={s.key} value={s.key}>
+                        {s.name}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <FavStar on={it.favorite} label={itemTitle(it, w.o)} onChange={(v) => act.updateItem(it.id, { favorite: v })} />
+              </li>
+            )
+          })}
+        </ul>
+      )}
+      <p className="gr-count text-sm text-muted">
+        {shown.length} de {alive.length} {alive.length === 1 ? 'peça' : 'peças'}
+      </p>
+    </div>
+  )
+}

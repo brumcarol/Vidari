@@ -1,6 +1,7 @@
 # Próximas partes (já aprovadas pela usuária em 03/12/2026)
 
 ## ➜ Onde paramos (13/12/2026, noite) — leia primeiro numa conversa nova
+16/12: Meu Guarda-roupa (D180–D183) em Beleza, com acervo, cadastro rápido/guiado/em lote, looks, calendário, favoritos, estatísticas, organizar e 5 blocos da inicial; Identidade Visual na régua e nos botões padrão (D184). A migração `20261228000000_guarda_roupa.sql` precisa rodar no Supabase antes do push. Continua faltando a parte 2 de Sobre mim (abaixo).
 15/12: Identidade Visual, botões com cor, Início sem o seletor e Sobre mim parte 1 (D176–D179): Minha coloração e Meu corpo. **Falta a parte 2 (já aprovada na prévia):** Meu rosto, Escala e linhas, Provador (roteiro; decisão guardada, foto opcional) e Meu guia pessoal (PDF). Sem SQL.
 15/12: Identidade Visual completa (D170–D175), subpágina da Beleza com as 8 partes, Jornada de 14 etapas, estilos e termos próprios, editor de painéis, evolução e blocos da inicial (mais os blocos que faltavam em Poemas, Diário e Beleza). A migração `20261227000000_identidade_visual.sql` precisa rodar no Supabase antes do push.
 14/12: Pilar Beleza completo (D153–D156): Áreas, Tarefas, Rotinas, Catálogo de cuidados, Produtos (usos, embalagens e previsão só com dados reais), pergunta do uso depois do check, seção Beleza na Wishlist e blocos Cuidados de hoje e Perto de acabar. A migração `20261225000000_beleza.sql` precisa rodar no Supabase antes do push na `main`.
