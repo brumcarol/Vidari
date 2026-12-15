@@ -30,7 +30,16 @@ export function PillarsWidget() {
   const [editing, setEditing] = useState(false)
 
   return (
-    <Card icon="compass" title="Pilares da vida" action={{ label: 'Metas e projetos', to: '/metas-e-projetos' }}>
+    <Card
+      icon="compass"
+      title="Pilares da vida"
+      action={{ label: 'Metas e projetos', to: '/metas-e-projetos' }}
+      headExtra={
+        <button type="button" className="chip chip-sm pillar-edit" onClick={() => setEditing(true)}>
+          <Pencil aria-hidden /> Editar descrições
+        </button>
+      }
+    >
       <ul className="pillar-tiles">
         {pillarList().map((p) => {
           const open = tasks.filter((t) => t.pillar === p.key && t.area !== 'inbox' && !STATUSES[t.status].closed)
@@ -58,11 +67,6 @@ export function PillarsWidget() {
           )
         })}
       </ul>
-      <div className="mt-1 flex justify-end">
-        <button type="button" className="icon-btn icon-btn-sm" aria-label="Editar descrições" title="Editar descrições" onClick={() => setEditing(true)}>
-          <Pencil />
-        </button>
-      </div>
       <DescriptionsDialog open={editing} onOpenChange={setEditing} />
     </Card>
   )

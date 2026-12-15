@@ -15,6 +15,7 @@ import { colorItem, exportPalettePng, newPalette } from './palettes'
 import type { Visual } from './useVisual'
 import { enqueue } from '@/data/write-queue'
 import { nowISO } from '@/lib/id'
+import { LinksBlock } from '../links/LinksPanel'
 
 type F = 'todas' | 'favoritas' | 'arquivadas'
 
@@ -219,6 +220,7 @@ function PaletteEditor({ p, v }: { p: VisualPalette; v: Visual }) {
         <TextArea label="Observações" defaultValue={p.notes ?? ''} maxLength={4000} onBlur={(e) => e.target.value !== (p.notes ?? '') && set({ notes: e.target.value || null })} />
         <TagInput label="Etiquetas" values={p.tags} onChange={(tags) => set({ tags })} max={30} maxLength={60} />
         <small className="text-muted">{v.panels.filter((x) => x.elements.some((e) => e.type === 'color' && p.colors.some((c) => c.hex.toLowerCase() === (e.color ?? '').toLowerCase()))).length ? 'Cores desta paleta aparecem em painéis seus.' : ''}</small>
+        <LinksBlock me={{ type: 'paleta', id: p.id }} name="esta paleta" />
       </section>
     </article>
   )

@@ -27,6 +27,7 @@ import { MyOrderScope, useMyOrder } from '../common/MyOrder'
 const EMPTY: never[] = []
 // Beleza: os produtos "Quero comprar" (carrega só na Wishlist)
 const BeautyWishSection = lazy(() => import('./BeautyWish').then((m) => ({ default: m.BeautyWishSection })))
+const WardrobeWishSection = lazy(() => import('./WardrobeWish').then((m) => ({ default: m.WardrobeWishSection })))
 const IDS = ['board'] as const
 type WView = (typeof IDS)[number] | AnyView
 const OPTIONS = allViewOptions(IDS, { board: 'um bloco por categoria, com foto, valor e loja' }, { board: 'Por categoria' }, { things: true, form: true })
@@ -165,6 +166,7 @@ export function WishlistPage() {
         {view === 'board' && (status === 'quero' || status === 'tudo') && cat === 'tudo' && (
           <Suspense fallback={null}>
             <BeautyWishSection search={search} onlyFav={onlyFav} />
+            <WardrobeWishSection search={search} onlyFav={onlyFav} />
           </Suspense>
         )}
       </div>

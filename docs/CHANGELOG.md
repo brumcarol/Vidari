@@ -853,3 +853,16 @@ Prévia aprovada: “Prévia: Sagas e Ouvir” (8 telas). Mudança no banco (mig
 - **Identidade Visual no padrão do site**: as partes de cima e os passos viraram a régua branca das outras páginas (a escolhida em roxo); os botões e chips seguem o padrão (branco com borda, escolhido em roxo); os blocos de Sobre mim, da Jornada e do roteiro agora são cartões brancos.
 - Banco: migração `20261228000000_guarda_roupa.sql` (5 tabelas `wardrobe_*`, todas com RLS).
 
+
+## Tudo mais conectado: Ligações em todo lugar, Diário integrado, Criar em blocos (16/12)
+- **Identidade Visual › Criar** virou 6 blocos grandes e coloridos: Nova paleta, Novo painel, Nova combinação, Importar imagens, Registrar este momento e Escrever no Diário. O Guarda-roupa ganhou os mesmos blocos nos atalhos.
+- **Pilares da vida** (página inicial): o lápis solto saiu; no lugar, o botão “✎ Editar descrições” no topo do bloco.
+- **Ligações** em todas as páginas novas: referências, painéis, paletas e combinações da Identidade Visual, peças e looks do Guarda-roupa, poemas, produtos de beleza e registros do Diário (“Ligado a”). Dá para ligar a fragmentos e gastos também.
+- **Diário integrado** (sai a regra de nada do Diário aparecer no resto): “Escrever no Diário” ao lado do “+ Ligar” em qualquer coisa (o registro fica “sobre” ela e ligado); as Descobertas mostram “Sobre: …”; tema novo de reflexão **Minha imagem** (13 temas); a Evolução da Identidade Visual mostra “Do Diário”; um registro pode **Virar poema**.
+- **Guarda-roupa ↔ Identidade Visual**: o Laboratório sugere peças dela para cada parte da combinação e cria o look no Guarda-roupa; o look vira painel (“Mandar para um painel”); a ficha da peça diz se as cores estão na paleta da Coloração.
+- **Guarda-roupa ↔ Wishlist**: estado novo “Quero comprar”; essas peças aparecem na Wishlist com “Comprei”.
+- **Looks no Calendário principal**: quadro “Look do dia” na visão Dia e o look na Agenda de hoje, com a caixinha para desligar (lá ou no Calendário do Guarda-roupa).
+- **Lançar como gasto**: na peça (aba Compra) e no produto de beleza, abre o gasto já preenchido em Finanças; ela confere e registra. Nunca é automático.
+- **Inspiração → Arquivo visual**: “Mandar para o Arquivo visual” cria uma referência com o nome e o link (as inspirações têm links, não fotos; a imagem pode ser posta depois).
+- **Explorar → Escolher o look**: num lugar com visita marcada, abre o Planejar look do Guarda-roupa no dia da visita; o look fica ligado ao lugar.
+- Sem SQL.

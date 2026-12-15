@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import { ToPoemButton } from '../links/ToPoem'
 import { Link, useNavigate, useSearch } from '@tanstack/react-router'
 import { FileDown, Trash2 } from 'lucide-react'
 import { enqueue } from '@/data/write-queue'
@@ -13,6 +14,7 @@ import { ARCHIVE_TYPES, archiveOf, type ArchiveRecord, type ArchiveType } from '
 import { useDiaryData, whenShort } from './data'
 import { DiaryPage } from './ui'
 import type { ArchiveSearch } from './search'
+import { LinksBlock } from '../links/LinksPanel'
 
 
 const PERIODS = [
@@ -225,10 +227,12 @@ export function RecordReader({ record, onClose }: { record: ArchiveRecord | unde
             <p className="dt-book m-0 whitespace-pre-wrap">{b.text}</p>
           </div>
         ))}
+        {record.entry && <LinksBlock me={{ type: 'diario', id: record.id }} name="este registro" title="Ligado a" />}
         <div className="flex flex-wrap gap-2">
           <Link to={record.to as never} search={record.search as never} className="btn btn-primary">
             Abrir no lugar original
           </Link>
+          <ToPoemButton text={record.blocks.map((b) => b.text).join('\n\n')} from={record.entry ? { type: 'diario', id: record.id } : undefined} />
           <Button variant="ghost" onClick={() => void exportPdf([record])}>
             <FileDown aria-hidden /> PDF deste registro
           </Button>

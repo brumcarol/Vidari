@@ -319,24 +319,27 @@ export function SeriesDialog({ open, rec, onClose }: { open: boolean; rec: FinRe
 
 /* ---------- despesas variáveis ---------- */
 
-export function ExpenseDialog({ open, expense, onClose, defaultDate }: { open: boolean; expense: FinExpense | null; onClose: () => void; defaultDate?: string }) {
+/** Um gasto já preenchido, vindo de outra página (o preço de uma peça ou de um produto): ela confere e confirma. */
+export type ExpenseSeed = { description: string; amount?: number | null; date?: string | null; category?: string | null; notes?: string | null }
+
+export function ExpenseDialog({ open, expense, onClose, defaultDate, seed, onSaved }: { open: boolean; expense: FinExpense | null; onClose: () => void; defaultDate?: string; seed?: ExpenseSeed; onSaved?: (id: string) => void }) {
   return (
-    <Dialog open={open} onOpenChange={(o) => !o && onClose()} title={expense ? 'Editar gasto' : 'Novo gasto'} eyebrow="Finanças › Despesas variáveis" accent={ACCENT}>
-      {open && <ExpenseForm key={expense?.id ?? 'novo'} expense={expense} onClose={onClose} defaultDate={defaultDate} />}
+    <Dialog open={open} onOpenChange={(o) => !o && onClose()} title={expense ? 'Editar gasto' : seed ? 'Lançar como gasto' : 'Novo gasto'} eyebrow="Finanças › Despesas variáveis" accent={ACCENT}>
+      {open && <ExpenseForm key={expense?.id ?? 'novo'} expense={expense} onClose={onClose} defaultDate={defaultDate} seed={seed} onSaved={onSaved} />}
     </Dialog>
   )
 }
-function ExpenseForm({ expense, onClose, defaultDate }: { expense: FinExpense | null; onClose: () => void; defaultDate?: string }) {
+function ExpenseForm({ expense, onClose, defaultDate, seed, onSaved }: { expense: FinExpense | null; onClose: () => void; defaultDate?: string; seed?: ExpenseSeed; onSaved?: (id: string) => void }) {
   const { settings } = useFinSettings()
   const insert = useInsert('fin_expenses')
   const update = useUpdate('fin_expenses')
   const remove = useRemove('fin_expenses')
-  const [description, setDescription] = useState(expense?.description ?? '')
-  const [amount, setAmount] = useState(moneyInput(expense?.amount))
-  const [date, setDate] = useState(expense?.date ?? defaultDate ?? todayISO())
-  const [category, setCategory] = useState(expense?.category ?? '')
+  const [description, setDescription] = useState(expense?.description ?? seed?.description ?? '')
+  const [amount, setAmount] = useState(moneyInput(expense?.amount ?? seed?.amount ?? undefined))
+  const [date, setDate] = useState(expense?.date ?? seed?.date ?? defaultDate ?? todayISO())
+  const [category, setCategory] = useState(expense?.category ?? seed?.category ?? '')
   const [method, setMethod] = useState(expense?.paymentMethod ?? '')
-  const [notes, setNotes] = useState(expense?.notes ?? '')
+  const [notes, setNotes] = useState(expense?.notes ?? seed?.notes ?? '')
   const [receipt, setReceipt] = useState<string[]>(expense?.receipt ? [expense.receipt] : [])
   const [error, setError] = useState<string | null>(null)
   const [saved, setSaved] = useState(0)
@@ -347,7 +350,11 @@ function ExpenseForm({ expense, onClose, defaultDate }: { expense: FinExpense | 
     if (!date) return setError('Informe a data.')
     const fields = { description: description.trim(), amount: value, date, category: category || null, paymentMethod: method || null, notes: notes.trim() || null, receipt: receipt[0] ?? null }
     if (expense) update.mutate({ id: expense.id, patch: fields })
-    else insert.mutate(fields)
+    else {
+      // gravar sempre; o aviso para quem abriu (ex.: ligar a peça ao gasto) vem depois
+      const id = insert.mutate(fields)
+      onSaved?.(id)
+    }
     if (!again) return onClose()
     // registrar outro no mesmo dia: fica a data e a forma de pagamento
     setSaved(saved + 1)
@@ -396,7 +403,7 @@ function ExpenseForm({ expense, onClose, defaultDate }: { expense: FinExpense | 
         <Button variant="secondary" onClick={onClose}>
           {saved ? 'Fechar' : 'Cancelar'}
         </Button>
-        {!expense && (
+        {!expense && !seed && (
           <Button variant="secondary" onClick={() => save(true)}>
             Salvar e registrar outro
           </Button>

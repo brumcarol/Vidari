@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import { ExpenseButton } from '../links/ExpenseButton'
 import { useNavigate } from '@tanstack/react-router'
 import { CalendarPlus, CalendarX, ExternalLink, PackagePlus, Pencil, Plus, Sparkles, Trash2 } from 'lucide-react'
 import { Button, Checkbox } from '@/design-system/components'
@@ -15,6 +16,7 @@ import { useOpenItem } from '../item/useOpenItem'
 import { BeautyTaskDialog, PackDialog, ProductDialog, UseDialog } from './dialogs'
 import { areaOf, BEAUTY_COLOR, productTail } from './parts'
 import { useBeauty } from './useBeauty'
+import { LinksPanel } from '../links/LinksPanel'
 
 const when = (iso: string | null, today: string) => (iso ? [dateWithWeekday(iso), relativeDay(iso, today)].filter(Boolean).join(' · ') : null)
 const stars = (n: number | null | undefined) => (n ? '★'.repeat(n) + '☆'.repeat(5 - n) : null)
@@ -82,6 +84,7 @@ export function ProductPage({ id }: { id: string }) {
             <Button size="sm" variant="secondary" onClick={() => setEditing(true)} data-edit>
               <Pencil /> Editar
             </Button>
+            {product.price != null && product.price > 0 && <ExpenseButton me={{ type: 'produto', id: product.id }} kind="beleza" description={[product.name, product.brand].filter(Boolean).join(' · ')} amount={product.price} />}
           </>
         }
       />
@@ -198,6 +201,9 @@ export function ProductPage({ id }: { id: string }) {
                   { k: 'Observações', v: product.notes },
                 ]}
               />
+            </Panel>
+            <Panel title="Ligações">
+              <LinksPanel me={{ type: 'produto', id: product.id }} name="este produto" />
             </Panel>
           </>
         }

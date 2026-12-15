@@ -14,6 +14,8 @@ import { cn } from '@/lib/cn'
 import { useGoals } from '@/features/goals/useGoals'
 import { DayDialog } from '@/features/day/DayDialog'
 import { useOpenItem } from '@/features/item/useOpenItem'
+import { openWardrobeDay, useDayLooks, useLooksInCalendar } from '@/features/wardrobe/DayLook'
+import { useNavigate } from '@tanstack/react-router'
 import { dayLabel, useExtraPrefs, WD_LETTER, XBar, XCard, XEmpty } from './shared'
 
 const colorOf = (it: Pick<CalendarItem, 'color' | 'pillar'>) => it.color ?? (it.pillar ? pillarVar(it.pillar) : 'var(--v-no-pillar)')
@@ -27,8 +29,25 @@ export function AgendaHoje() {
   const { data } = useCalendarData()
   const toggle = useToggleCalendarItem(data.tasks)
   const list = agendaOf(calendarItemsOn(data, today, null))
+  const looksPref = useLooksInCalendar()
+  const looks = useDayLooks(today).list
+  const navigate = useNavigate()
+  const shownLooks = looksPref.show ? looks : []
   return (
     <XCard page="calendario" title="Agenda de hoje" search={{ visao: 'dia' }}>
+      {shownLooks.length > 0 && (
+        <ul className="xb-list mb-2" aria-label="Look de hoje">
+          {shownLooks.map((l) => (
+            <li key={l.id} className="xb-agenda" style={{ '--p': l.color } as CSSProperties}>
+              <span className="xb-time">look</span>
+              <button type="button" className="min-w-0 flex-1 text-left" onClick={() => openWardrobeDay(navigate, today)}>
+                <b>{l.name}</b>
+                <small>Guarda-roupa · {l.stateLabel}</small>
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
       {list.length === 0 ? (
         <XEmpty>Nada marcado para hoje.</XEmpty>
       ) : (

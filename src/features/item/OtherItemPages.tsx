@@ -2,7 +2,7 @@ import { Capsule } from '../common/Capsule'
 import { PlaceStatusChip, WishStatusChip } from '../catalog/StatusChips'
 import { useState } from 'react'
 import { useNavigate } from '@tanstack/react-router'
-import { CalendarPlus, Check, ExternalLink, Gift, MapPin, PenLine, Pencil, Sparkles, Star, Trash2 } from 'lucide-react'
+import { CalendarPlus, Check, ExternalLink, Gift, MapPin, PenLine, Pencil, Shirt, Sparkles, Star, Trash2 } from 'lucide-react'
 import { useCollection, useRemove, useUpdate } from '@/data/hooks'
 import { Button } from '@/design-system/components'
 import { PLACE_AGAIN_LABELS, PLACE_STATUS_LABELS, PRIORITY_LABELS, WISH_STATUS_LABELS, WISH_STATUSES } from '@/domain/entities'
@@ -34,6 +34,7 @@ import { InspirationDialog } from '../inspirations/InspirationDialog'
 import { linksOf } from '../inspirations/InspirationsPage'
 import { NetIcon } from '../inspirations/NetIcon'
 import { LinksPanel } from '../links/LinksPanel'
+import { ToVisualArchiveButton } from '../links/ToVisualArchive'
 import { Empty, ItemBadge, ItemBody, ItemHero, ItemPage, ItemTabs, Panel, Props, useGoBack } from './ItemShell'
 
 function NotFound({ kind, loading, back }: { kind: string; loading: boolean; back: () => void }) {
@@ -219,6 +220,7 @@ export function InspirationPage({ id }: { id: string }) {
             <Button size="sm" onClick={() => setEditing(true)} data-edit>
               <Pencil /> Editar
             </Button>
+            <ToVisualArchiveButton item={item} url={links[0]?.url ?? null} />
             <button type="button" className="icon-btn" aria-pressed={item.favorite} aria-label={item.favorite ? `Tirar ${item.name} dos favoritos` : `Favoritar ${item.name}`} onClick={() => update.mutate({ id: item.id, patch: { favorite: !item.favorite } })}>
               <Star className={cn('h-4 w-4', item.favorite && 'fill-current text-brand')} />
             </button>
@@ -380,6 +382,11 @@ export function PlacePage({ id, tab: initialTab }: { id: string; tab?: string })
                 <Button size="sm" variant="secondary" onClick={() => setVisiting(true)}>
                   <CalendarPlus /> {s.visit ? 'Mudar a visita' : 'Marcar visita'}
                 </Button>
+                {s.visit && !s.overdue && (
+                  <Button size="sm" variant="secondary" onClick={() => void navigate({ to: '/pilares/beleza/guarda-roupa' as never, search: { parte: 'calendario', aba: 'dia', dia: s.visit!.date, planejar: p.name.slice(0, 60), lugar: p.id } as never })}>
+                    <Shirt /> Escolher o look
+                  </Button>
+                )}
               </>
             ) : (
               <Button size="sm" onClick={() => write()}>

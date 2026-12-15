@@ -2,6 +2,7 @@ import { useMemo, useState, type CSSProperties } from 'react'
 import { CalendarPlus, Check, ChevronLeft, ChevronRight, Copy, ListChecks, Trash2, Undo2 } from 'lucide-react'
 import { Button, Dialog, Segmented, TextField } from '@/design-system/components'
 import { toast } from '@/design-system/components/Toaster'
+import { useInsert } from '@/data/hooks'
 import type { WardrobePlan } from '@/domain/entities'
 import { fold, itemText, itemTitle, planState, PLAN_STATE_LABELS, type PlanState } from '@/domain/wardrobe'
 import { addDaysISO, dateWithWeekday, todayISO, weekdayOfISO } from '@/lib/format'
@@ -10,12 +11,12 @@ import { SearchBox } from '../common/SearchBox'
 import { VHead } from '../visual/parts'
 import { Empty, ItemPhoto } from './parts'
 import { LookCanvas } from './lookView'
+import { LooksInCalendarToggle, STATE_COLORS } from './DayLook'
 import { useWardrobeActions, useWardrobeNav, type Wardrobe } from './useWardrobe'
 import { useWardrobeUI } from './ui'
 
 const WD = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb']
 const MONTHS = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro']
-export const STATE_COLORS: Record<PlanState, string> = { usado: '#2a9d8f', planejado: '#5b3f94', 'nao-confirmado': '#c9a227' }
 const PERIODS = ['Dia todo', 'Manhã', 'Tarde', 'Noite']
 type View = 'mes' | 'semana' | 'dia'
 
@@ -91,6 +92,8 @@ export function CalendarPart({ w }: { w: Wardrobe }) {
           {pending.length === 1 ? '1 look planejado ficou sem confirmação' : `${pending.length} looks planejados ficaram sem confirmação`}: confirme se usou ou tire do calendário.
         </button>
       )}
+
+      <LooksInCalendarToggle />
 
       <ul className="gr-cal-legend" aria-label="Legenda">
         {(Object.keys(STATE_COLORS) as PlanState[]).map((s) => (
@@ -297,18 +300,21 @@ function DayPanel({ w, day, today, plans }: { w: Wardrobe; day: string; today: s
 }
 
 /** Planejar um look num dia (com período ou finalidade). */
-export function PlanDialog({ w, seed, onClose }: { w: Wardrobe; seed: { date?: string; lookId?: string | null }; onClose: () => void }) {
+export type PlanSeed = { date?: string; lookId?: string | null; purpose?: string; placeId?: string }
+export function PlanDialog({ w, seed, onClose }: { w: Wardrobe; seed: PlanSeed; onClose: () => void }) {
   const act = useWardrobeActions()
   const ui = useWardrobeUI()
   const [date, setDate] = useState(seed.date ?? todayISO())
   const [lookId, setLookId] = useState<string | null>(seed.lookId ?? null)
   const [period, setPeriod] = useState<string | null>(null)
-  const [purpose, setPurpose] = useState('')
+  const [purpose, setPurpose] = useState(seed.purpose ?? '')
   const [q, setQ] = useState('')
+  const link = useInsert('entity_links')
   const list = w.looks.filter((l) => !q.trim() || fold(l.name).includes(fold(q.trim())))
   const save = () => {
     if (!lookId || !date) return
     act.insertPlan({ date, lookId, period, purpose: purpose.trim() || null, status: 'planejado', notes: null, position: Date.now() })
+    if (seed.placeId) link.mutate({ fromType: 'look', fromId: lookId, toType: 'lugar', toId: seed.placeId, relation: 'para ir a' })
     toast({ message: `Look planejado para ${dateWithWeekday(date)}.` })
     onClose()
   }

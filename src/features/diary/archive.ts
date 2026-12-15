@@ -29,6 +29,8 @@ export interface ArchiveRecord {
   search?: Record<string, unknown>
   favorite: boolean
   haystack: string
+  /** registro solto (não sessão de jornada): pode ser ligado a outras coisas do app */
+  entry?: boolean
 }
 
 const ORDER = (id: string) => {
@@ -99,7 +101,7 @@ function entryRecord(e: TherapyEntry): ArchiveRecord {
       search: { aba: TOOL_TAB[e.kind] },
     }
   }
-  return { ...base, ...r, haystack: fold(`${r.typeLabel} ${r.title} ${r.sub} ${e.tags.join(' ')} ${r.blocks.map((b) => `${b.label ?? ''} ${b.text}`).join(' ')}`) }
+  return { ...base, ...r, entry: true, haystack: fold(`${r.typeLabel} ${r.title} ${r.sub} ${e.tags.join(' ')} ${r.blocks.map((b) => `${b.label ?? ''} ${b.text}`).join(' ')}`) }
 }
 
 /** Tudo o que ela escreveu no Diário, do mais novo para o mais antigo. Sessões sem nenhuma resposta ficam de fora. */

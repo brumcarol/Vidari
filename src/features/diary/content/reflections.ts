@@ -1,6 +1,6 @@
 /**
  * "Minha reflexão de hoje": uma pergunta por dia, independente das jornadas.
- * Os 12 temas se alternam dia a dia e, dentro de cada tema, as perguntas também (a mesma o dia todo).
+ * Os 13 temas se alternam dia a dia e, dentro de cada tema, as perguntas também (a mesma o dia todo).
  * "Outra pergunta" passa para a próxima da lista, sem apagar o que já foi escrito.
  */
 export interface ReflectionTheme {
@@ -200,6 +200,22 @@ export const REFLECTION_THEMES: ReflectionTheme[] = [
       'Que tipo de apoio faria diferença nesta semana?',
       'O que você precisa deixar de fazer para cuidar melhor das suas necessidades?',
       'Que necessidade sua mudou nos últimos tempos?',
+    ],
+  },
+  {
+    key: 'imagem',
+    label: 'Minha imagem',
+    questions: [
+      'Como você se sentiu com a sua imagem hoje?',
+      'Que roupa ou detalhe fez você se sentir mais você mesma recentemente?',
+      'Que cor, forma ou estilo você tem vontade de experimentar, e o que te segura?',
+      'Em que momento você se olhou no espelho e gostou do que viu?',
+      'O que a sua imagem de hoje contava sobre o seu humor?',
+      'Que peça você guarda mas não usa, e por quê?',
+      'De quem você herdou ideias sobre o que fica “bem” em você? Elas ainda fazem sentido?',
+      'Se a sua imagem pudesse mudar uma coisa este mês, qual seria?',
+      'Como você quer se sentir quando se arruma?',
+      'Que elogio sobre a sua aparência você recebeu e não acreditou?',
     ],
   },
 ]

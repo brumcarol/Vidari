@@ -11,6 +11,7 @@ import { dataText, useDiaryData, useDiaryPrefs, useEntrySaver, whenShort } from 
 import { TOOL_TABS, type ToolsSearch, type ToolTab } from './search'
 import { cn } from '@/lib/cn'
 import { DiaryPage, DiscoveryDialog, IntensityPicker, useDeleteEntry, type DiscoverySource } from './ui'
+import { typeLabel, useOpenRef } from '../links/useLinkables'
 
 const TABS = TOOL_TABS
 const TOOL_ICONS: Record<ToolTab, LucideIcon> = { gatilhos: Zap, padroes: Repeat, caixa: BriefcaseMedical, inventario: ListChecks, descobertas: Sparkles }
@@ -414,6 +415,7 @@ function Discoveries() {
                   </button>
                 </div>
                 {e.body && <p className="dt-book m-0 whitespace-pre-wrap">{e.body}</p>}
+                <AboutChip about={e.data?.about} />
                 <span className="text-xs text-muted">
                   {src?.label ? `de ${src.label} · ` : ''}
                   {whenShort(e.at)}
@@ -430,3 +432,16 @@ function Discoveries() {
     </div>
   )
 }
+
+/** “Sobre: painel Primavera” — o que fez escrever esta descoberta (toque abre a coisa). */
+function AboutChip({ about }: { about: unknown }) {
+  const openRef = useOpenRef()
+  const a = about as { type?: string; id?: string; label?: string } | undefined
+  if (!a?.type || !a.id) return null
+  return (
+    <button type="button" className="chip self-start" onClick={() => openRef({ type: a.type!, id: a.id! })}>
+      Sobre: {a.label ?? typeLabel(a.type)}
+    </button>
+  )
+}
+

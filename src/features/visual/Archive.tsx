@@ -18,6 +18,7 @@ import { STYLES, styleByKey } from './content/styles'
 import { confirmDelete, Empty, ImportButton, PaletteStrip, Swatches, useVisualNav, VHead } from './parts'
 import { newPalette } from './palettes'
 import type { Visual } from './useVisual'
+import { LinksBlock } from '../links/LinksPanel'
 
 const VIEWS = ['moodboard', 'gallery', 'list', 'sections', 'timeline'] as const
 type F = 'todas' | 'favoritas' | 'arquivadas'
@@ -336,6 +337,7 @@ function RefDialog({ r, v, onClose }: { r: VisualRef; v: Visual; onClose: () => 
           )}
           {looks.length > 0 && <small className="text-muted">Também ligada a {looks.length === 1 ? 'uma combinação' : `${looks.length} combinações`} do Laboratório.</small>}
         </div>
+        <LinksBlock me={{ type: 'referencia', id: r.id }} name="esta referência" />
         <div className="flex flex-wrap justify-end gap-2">
           <Button size="sm" variant="ghost" onClick={() => set({ archived: !r.archived })}>
             {r.archived ? 'Desarquivar' : 'Arquivar'}

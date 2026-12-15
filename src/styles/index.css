@@ -6722,3 +6722,40 @@ details.vi-card > summary { cursor: pointer; font-weight: 600; }
 .xb-gr-nums div { display: flex; flex-direction: column; }
 .xb-gr-nums b { font: 600 1.6rem/1.1 var(--font-display); }
 .xb-gr-nums small { color: var(--v-muted); font-size: .75rem; }
+
+/* ===== Blocos de criar / atalhos (Identidade Visual › Criar, Guarda-roupa › Visão geral), 16/12 ===== */
+.create-blocks { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 14rem), 1fr)); gap: .75rem; }
+.create-blocks > li { display: flex; flex-direction: column; gap: .3rem; min-width: 0; }
+.create-block { --c: var(--v-brand); display: flex; flex-direction: column; align-items: flex-start; gap: .35rem; width: 100%; min-height: 8.5rem; padding: 1.05rem 1.1rem; border: 1px solid color-mix(in srgb, var(--c) 18%, transparent); border-radius: 1.15rem; background: color-mix(in srgb, var(--c) 9%, var(--v-surface)); color: var(--v-ink); text-align: left; cursor: pointer; transition: transform .15s ease, box-shadow .15s ease, background .15s ease; }
+.create-block:hover { background: color-mix(in srgb, var(--c) 14%, var(--v-surface)); transform: translateY(-2px); box-shadow: 0 8px 22px -14px color-mix(in srgb, var(--c) 70%, transparent); }
+.create-block:focus-visible { outline: 2px solid var(--c); outline-offset: 2px; }
+.create-block:disabled { opacity: .65; cursor: progress; transform: none; }
+.create-block-icon { display: grid; place-items: center; width: 2.75rem; height: 2.75rem; margin-bottom: .2rem; border-radius: .9rem; background: var(--v-surface); color: var(--c); box-shadow: 0 1px 0 color-mix(in srgb, var(--c) 15%, transparent); }
+.create-block-icon svg { width: 1.35rem; height: 1.35rem; }
+.create-block b { font: 700 1rem/1.25 var(--font-body); }
+.create-block small { font-size: .82rem; line-height: 1.35; color: var(--v-muted); }
+@media (max-width: 560px) { .create-blocks { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .5rem; } .create-block { min-height: 7.5rem; padding: .85rem; } .create-block small { font-size: .76rem; } }
+
+/* Pilares da vida (16/12): “Editar descrições” no cabeçalho, no lugar do lápis solto */
+.card-head-extra { margin-left: auto; display: inline-flex; }
+.card-head-extra + .card-action { margin-left: .6rem; }
+.pillar-edit { display: inline-flex; align-items: center; gap: .35rem; }
+.pillar-edit svg { width: .85rem; height: .85rem; }
+.create-blocks.is-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.create-blocks.is-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+@media (max-width: 900px) { .create-blocks.is-3, .create-blocks.is-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.lab-wr-chip { display: inline-flex; align-items: center; gap: .4rem; padding-left: .25rem; }
+.lab-wr-photo { width: 1.7rem; height: 1.7rem; border-radius: 999px; object-fit: cover; overflow: hidden; display: grid; place-items: center; }
+.lab-wr-photo svg { width: .9rem; height: .9rem; }
+.gr-palette-note { margin: 0; display: flex; align-items: center; gap: .4rem; font-size: .82rem; color: var(--v-muted); }
+.gr-palette-note svg { width: .95rem; height: .95rem; color: var(--v-brand); flex-shrink: 0; }
+
+/* Look do dia no Calendário principal (16/12) */
+.day-looks { list-style: none; margin: 0; padding: 0; display: grid; gap: .5rem; }
+.day-look { display: flex; align-items: center; gap: .65rem; width: 100%; padding: .4rem; border: 1px solid var(--v-border); border-radius: 12px; background: var(--v-surface); text-align: left; cursor: pointer; color: inherit; font: inherit; }
+.day-look:hover { border-color: var(--v-brand); }
+.day-look b { display: block; overflow-wrap: anywhere; }
+.day-look small { display: flex; align-items: center; gap: .3rem; color: var(--v-muted); font-size: .75rem; }
+.day-look-canvas { width: 56px; flex: none; }
+.day-look-state i { width: .55rem; height: .55rem; border-radius: 999px; display: inline-block; }
+.gr-cal-sync { display: inline-flex; align-items: center; gap: .5rem; margin: .25rem 0 .75rem; font-size: .8125rem; color: var(--v-muted); cursor: pointer; }

@@ -17,6 +17,8 @@ import { QuestionView } from './Journey'
 import { BOTTOM_SHAPES, LOOK_SLOTS, LookFigure, lookColors, textureOptions } from './look'
 import { ColorPick, confirmDelete, Empty, RefPicker, Swatches, SubTabs, useVisualNav, VHead } from './parts'
 import { useAnswerMap, type Visual } from './useVisual'
+import { LinksBlock } from '../links/LinksPanel'
+import { LabWardrobe } from './LabWardrobe'
 
 export function LabPart({ v }: { v: Visual }) {
   const nav = useVisualNav()
@@ -254,6 +256,8 @@ function LookEditor({ look, v }: { look: VisualLook; v: Visual }) {
               </div>
             </div>
           )}
+          <LabWardrobe look={look} />
+          <LinksBlock me={{ type: 'combinacao', id: look.id }} name="esta combinação" />
         </div>
       </div>
       <RefPicker open={!!picking} onOpenChange={(o) => !o && setPicking(null)} refs={v.refs} onPick={(ids) => picking && setPart(picking, { refId: ids[0] ?? null })} />

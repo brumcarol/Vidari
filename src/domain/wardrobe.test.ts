@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { WardrobeItem, WardrobeLook, WardrobeOption, WardrobePlan, WardrobeWear } from './entities'
-import { allOptions, colorRelation, defaultStatus, insights, isAvailable, itemText, mergeOptions, nearestColorOptions, planState, recurringPairs, roleOf, sortItems, suggest, usageByItem, usageByLook, wearsToAdd } from './wardrobe'
+import { allOptions, colorRelation, defaultStatus, insights, isAvailable, itemText, mergeOptions, nearestColorOptions, planState, recurringPairs, roleOf, matchCombination, colorsInPalette, WISH_STATUS, sortItems, suggest, usageByItem, usageByLook, wearsToAdd } from './wardrobe'
 
 const T = '2026-12-01T00:00:00.000Z'
 let n = 0
@@ -14,7 +14,7 @@ describe('opções', () => {
   it('sugeridas + as dela; mudança e esconder valem por cima da sugerida', () => {
     const rows = [opt({ kind: 'estado', builtinKey: 'lavanderia', name: 'Lavando' }), opt({ kind: 'estado', builtinKey: 'guardada', name: 'Guardada', hidden: true }), opt({ kind: 'estado', name: 'Na costureira', position: 99 })]
     const list = mergeOptions(rows, 'estado')
-    expect(list.map((x) => x.name)).toEqual(['Em uso', 'Lavando', 'Na costureira'])
+    expect(list.map((x) => x.name)).toEqual(['Em uso', 'Lavando', 'Quero comprar', 'Na costureira'])
     expect(list[1]!.data.available).toBe(false)
   })
   it('estado padrão e disponibilidade', () => {
@@ -97,5 +97,25 @@ describe('busca, ordem e números', () => {
     const tips = insights({ items: [a, b], usage: usageByItem([wear(a.id, '2026-12-01')]), inLooks: new Map(), pairs, o })
     expect(tips.join(' ')).toContain('se repetem em 2 looks')
     expect(insights({ items: [], usage: new Map(), inLooks: new Map(), pairs: [], o })).toEqual([])
+  })
+})
+
+describe('integrações (16/12)', () => {
+  it('“Quero comprar” não está disponível para combinar', () => {
+    expect(isAvailable(item({ status: WISH_STATUS }), o)).toBe(false)
+  })
+  it('a combinação do Laboratório acha as peças da mesma parte e cor parecida, da mais perto para a mais longe', () => {
+    const preta = item({ category: 'blusas', colors: ['preto'] })
+    const azul = item({ category: 'blusas', colors: ['azul'] })
+    const calca = item({ category: 'calcas', colors: ['preto'] })
+    const lavando = item({ category: 'blusas', colors: ['preto'], status: 'lavanderia' })
+    const out = matchCombination({ cima: { color: '#151515' }, baixo: { color: '#c0392b' } }, [azul, preta, calca, lavando], o)
+    expect(out.find((x) => x.slot === 'cima')!.items.map((x) => x.item.id)).toEqual([preta.id])
+    expect(out.find((x) => x.slot === 'baixo')!.items).toEqual([])
+  })
+  it('cores da peça na paleta (ΔE até 16)', () => {
+    const p = item({ colors: ['preto', 'vermelho'] })
+    expect(colorsInPalette(p, o, ['#121212'])).toEqual(['preto'])
+    expect(colorsInPalette(p, o, [])).toEqual([])
   })
 })

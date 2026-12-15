@@ -18,13 +18,15 @@ interface CardProps {
   action?: CardAction
   /** controles extras no cabeçalho (ex.: filtros) */
   tools?: ReactNode
+  /** um botão pequeno no cabeçalho, ao lado do link (ex.: Editar) */
+  headExtra?: ReactNode
   children: ReactNode
   className?: string
   /** cor de acento opcional (ex.: cor de um pilar) */
   accent?: string
 }
 
-export function Card({ title, icon, action, tools, children, className, accent }: CardProps) {
+export function Card({ title, icon, action, tools, headExtra, children, className, accent }: CardProps) {
   return (
     <section className={cn('card', className)} style={accent ? ({ '--card-accent': accent } as React.CSSProperties) : undefined}>
       {title && (
@@ -45,6 +47,7 @@ export function Card({ title, icon, action, tools, children, className, accent }
               title
             )}
           </h2>
+          {headExtra && <span className="card-head-extra">{headExtra}</span>}
           {action && (
             <Link to={action.to} search={action.search} className="card-action">
               {action.label}

@@ -38,20 +38,36 @@ export function WardrobeHome({ w }: { w: Wardrobe }) {
 
   return (
     <div className="gr-home">
-      <div className="gr-shortcuts">
-        <Button onClick={() => ui.openAdd('rapido')}>
-          <Camera aria-hidden /> Cadastrar peça
-        </Button>
-        <Button variant="secondary" onClick={() => ui.openBatch()}>
-          <Layers aria-hidden /> Cadastrar várias (lote)
-        </Button>
-        <Button variant="secondary" onClick={() => nav.go('looks')}>
-          <LayoutGrid aria-hidden /> Montar look
-        </Button>
-        <Button variant="secondary" onClick={() => ui.openWear()}>
-          <ListChecks aria-hidden /> Registrar uso
-        </Button>
-      </div>
+      <ul className="create-blocks is-4" aria-label="Atalhos do Guarda-roupa">
+        <li>
+          <button type="button" className="create-block" style={{ '--c': '#a8506e' } as CSSProperties} onClick={() => ui.openAdd('rapido')}>
+            <span className="create-block-icon"><Camera aria-hidden /></span>
+            <b>Cadastrar peça</b>
+            <small>Foto e categoria; o resto depois.</small>
+          </button>
+        </li>
+        <li>
+          <button type="button" className="create-block" style={{ '--c': '#4f5fb0' } as CSSProperties} onClick={() => ui.openBatch()}>
+            <span className="create-block-icon"><Layers aria-hidden /></span>
+            <b>Cadastrar várias</b>
+            <small>Muitas fotos de uma vez, em lote.</small>
+          </button>
+        </li>
+        <li>
+          <button type="button" className="create-block" style={{ '--c': '#8a3f8f' } as CSSProperties} onClick={() => nav.go('looks')}>
+            <span className="create-block-icon"><LayoutGrid aria-hidden /></span>
+            <b>Montar look</b>
+            <small>Escolha uma peça e veja o que combina.</small>
+          </button>
+        </li>
+        <li>
+          <button type="button" className="create-block" style={{ '--c': '#3f8a64' } as CSSProperties} onClick={() => ui.openWear()}>
+            <span className="create-block-icon"><ListChecks aria-hidden /></span>
+            <b>Registrar uso</b>
+            <small>O que você vestiu em um dia.</small>
+          </button>
+        </li>
+      </ul>
 
       <div className="gr-kpis">
         <button type="button" className="vi-card gr-kpi" onClick={() => nav.go('acervo')}>

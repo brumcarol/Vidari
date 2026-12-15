@@ -36,8 +36,8 @@ describe('Diário: conteúdo das jornadas', () => {
 })
 
 describe('Diário: reflexão do dia', () => {
-  it('tem os 12 temas e muda de tema a cada dia', () => {
-    expect(REFLECTION_THEMES).toHaveLength(12)
+  it('tem os 13 temas e muda de tema a cada dia', () => {
+    expect(REFLECTION_THEMES).toHaveLength(13)
     expect(reflectionOf('2026-12-14').theme.key).not.toBe(reflectionOf('2026-12-15').theme.key)
     expect(reflectionOf('2026-12-14')).toEqual(reflectionOf('2026-12-14'))
     expect(reflectionOf('2026-12-14', 1).q).not.toBe(reflectionOf('2026-12-14').q)

@@ -46,6 +46,7 @@ import { ColorPick, confirmDelete, RefPicker, useVisualNav } from './parts'
 import { ElementBody, elStyle, PANEL_FONTS, PanelView, useFit } from './PanelView'
 import { TEMPLATES } from './panelTemplates'
 import type { Visual } from './useVisual'
+import { LinksBlock } from '../links/LinksPanel'
 
 type Snap = { els: PanelElement[]; bg: string }
 const TYPE_LABELS: Record<PanelElement['type'], string> = { image: 'Imagem', text: 'Texto', color: 'Cor', shape: 'Forma', texture: 'Textura', look: 'Combinação' }
@@ -649,6 +650,7 @@ function MetaDialog({ panel, els, bg, onClose, onRestore, onDuplicate, onDelete 
             <small className="text-muted">Nenhuma versão salva ainda.</small>
           )}
         </section>
+        <LinksBlock me={{ type: 'painel', id: panel.id }} name="este painel" />
         <div className="flex flex-wrap justify-end gap-2">
           <Button size="sm" variant="ghost" onClick={onDuplicate}>
             <Copy className="h-4 w-4" aria-hidden /> Duplicar painel

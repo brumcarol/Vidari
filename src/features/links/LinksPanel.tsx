@@ -5,6 +5,7 @@ import { Button, Dialog, TextField, PillGroup } from '@/design-system/components
 import { LINK_REASONS, linksOf, type Ref } from '@/domain/links'
 import { matchesQuery } from '@/lib/search'
 import { Photo } from '../explore/PhotoField'
+import { DiaryWriteButton } from './DiaryWrite'
 import { typeLabel, useLinkables, useOpenRef, type Linkable } from './useLinkables'
 
 const EMPTY: never[] = []
@@ -23,7 +24,7 @@ export function LinksPanel({ me, name }: { me: Ref; name: string }) {
   const list = useMemo(() => linksOf(me, links, reviews), [me, links, reviews])
   return (
     <div className="flex flex-col gap-2">
-      {list.length === 0 && <p className="item-empty">Nada ligado ainda. Ligue {name} a um filme, uma música, um livro, um lugar… e a ligação aparece também na página da outra coisa.</p>}
+      {list.length === 0 && <p className="item-empty">Nada ligado ainda. Ligue {name} a um filme, uma música, um livro, um lugar, um poema, uma peça do Guarda-roupa, um painel, um registro do Diário… e a ligação aparece também na página da outra coisa.</p>}
       {list.length > 0 && (
         <ul className="link-list">
           {list.map((l) => {
@@ -60,9 +61,12 @@ export function LinksPanel({ me, name }: { me: Ref; name: string }) {
           })}
         </ul>
       )}
-      <Button size="sm" variant="secondary" className="self-start" onClick={() => setAdding(true)}>
-        <Plus /> Ligar
-      </Button>
+      <div className="flex flex-wrap gap-2">
+        <Button size="sm" variant="secondary" onClick={() => setAdding(true)}>
+          <Plus /> Ligar
+        </Button>
+        {me.type !== 'diario' && <DiaryWriteButton about={me} label={name} />}
+      </div>
       <LinkDialog open={adding} me={me} name={name} onClose={() => setAdding(false)} />
     </div>
   )
@@ -101,7 +105,7 @@ function LinkForm({ me, onClose }: { me: Ref; onClose: () => void }) {
       <div className="flex flex-col gap-3">
         <label className="inspo-search">
           <Search className="h-4 w-4 text-muted" aria-hidden />
-          <input type="search" autoFocus aria-label="Buscar o que ligar" placeholder="Buscar filme, música, livro, lugar…" value={q} onChange={(e) => setQ(e.target.value)} />
+          <input type="search" autoFocus aria-label="Buscar o que ligar" placeholder="Buscar filme, livro, poema, peça, painel, Diário…" value={q} onChange={(e) => setQ(e.target.value)} />
         </label>
         <ul className="link-pick">
           {found.map((o) => (
@@ -152,5 +156,15 @@ function LinkForm({ me, onClose }: { me: Ref; onClose: () => void }) {
         <Button type="submit">Ligar</Button>
       </div>
     </form>
+  )
+}
+
+/** As Ligações com um título, para pôr no fim de uma ficha ou janela. */
+export function LinksBlock({ me, name, title = 'Ligações' }: { me: Ref; name: string; title?: string }) {
+  return (
+    <section className="flex flex-col gap-2" aria-label={title}>
+      <span className="field-label">{title}</span>
+      <LinksPanel me={me} name={name} />
+    </section>
   )
 }

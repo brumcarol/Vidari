@@ -54,6 +54,8 @@ export const BUILTINS: Record<WardrobeOptionKind, B[]> = {
     { key: 'em-uso', name: 'Em uso', color: '#5b3f94', data: { default: true, available: true } },
     { key: 'lavanderia', name: 'Na lavanderia', color: '#2a9d8f', data: { available: false } },
     { key: 'guardada', name: 'Guardada', color: '#c9a227', data: { available: true } },
+    // 16/12: aparece também na Wishlist (Guarda-roupa); “Comprei” passa para o estado padrão
+    { key: 'quero-comprar', name: 'Quero comprar', color: '#8a6248', data: { available: false } },
   ],
   cor: [
     { key: 'preto', name: 'Preto', color: '#111111' },
@@ -419,3 +421,42 @@ export function nearestColorOptions(swatches: { hex: string; weight: number }[],
   }
   return out.sort((a, b) => b.weight - a.weight).slice(0, max)
 }
+
+// ---------- Ligações com a Identidade Visual (16/12) ----------
+
+/** Que partes do Guarda-roupa servem para cada parte da combinação do Laboratório. */
+export const LAB_SLOT_ROLES: Record<string, Role[]> = { cima: ['cima', 'inteira'], casaco: ['camada'], baixo: ['baixo'], sapato: ['sapato'], bolsa: ['bolsa'], acessorios: ['acessorio'] }
+
+/** A cor mais perto de uma cor (distância em Lab, ΔE) entre as cores de uma peça; Infinity sem cor. */
+const itemColorDistance = (item: WardrobeItem, o: Options, hex: string) => Math.min(Infinity, ...item.colors.map((k) => optColor(o, k)).filter((c): c is string => !!c).map((c) => colorDistance(c, hex)))
+
+/**
+ * Montar a combinação do Laboratório com as peças de verdade: para cada parte com cor, até 3 peças disponíveis
+ * da mesma parte do look, da cor mais perto para a mais longe (até ΔE 40, “parecida”).
+ */
+export function matchCombination(parts: Record<string, { color?: string | null } | undefined>, items: WardrobeItem[], o: Options, max = 3): { slot: string; color: string; items: { item: WardrobeItem; distance: number }[] }[] {
+  const out: { slot: string; color: string; items: { item: WardrobeItem; distance: number }[] }[] = []
+  for (const [slot, roles] of Object.entries(LAB_SLOT_ROLES)) {
+    const color = parts[slot]?.color
+    if (!color) continue
+    const found = items
+      .filter((i) => !i.archived && isAvailable(i, o) && roles.includes(roleOf(i, o)))
+      .map((item) => ({ item, distance: itemColorDistance(item, o, color) }))
+      .filter((x) => x.distance <= 40)
+      .sort((a, b) => a.distance - b.distance)
+      .slice(0, max)
+    out.push({ slot, color, items: found })
+  }
+  return out
+}
+
+/** As cores da peça que estão numa paleta (ΔE até 16, a mesma conta da Coloração: “continuar usando”). */
+export function colorsInPalette(item: WardrobeItem, o: Options, palette: string[]): string[] {
+  return item.colors.filter((k) => {
+    const hex = optColor(o, k)
+    return !!hex && palette.some((p) => colorDistance(hex, p) <= 16)
+  })
+}
+
+/** O estado das peças que ela ainda quer comprar (aparecem na Wishlist). */
+export const WISH_STATUS = 'quero-comprar'

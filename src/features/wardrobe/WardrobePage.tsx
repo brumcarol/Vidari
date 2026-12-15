@@ -1,4 +1,7 @@
-import { lazy, Suspense, useMemo, useState } from 'react'
+import { lazy, Suspense, useEffect, useMemo, useState } from 'react'
+import { useSearch } from '@tanstack/react-router'
+import type { PlanSeed } from './Calendar'
+import type { WardrobeSearch } from './search'
 import { pageByKey } from '@/config/navigation'
 import { PageHeader } from '../common/PageHeader'
 import { PartsRuler } from '../visual/parts'
@@ -31,7 +34,14 @@ export function WardrobePage() {
   const [add, setAdd] = useState<'rapido' | 'guiado' | null>(null)
   const [batch, setBatch] = useState(false)
   const [wear, setWear] = useState<WearSeed | null>(null)
-  const [plan, setPlan] = useState<{ date?: string; lookId?: string | null } | null>(null)
+  const search = useSearch({ strict: false }) as WardrobeSearch
+  // vindo do Explorar ("Escolher o look"): abre o Planejar look com o dia, para quê e o lugar
+  const [plan, setPlan] = useState<PlanSeed | null>(() => (search.planejar != null ? { date: search.dia, purpose: search.planejar, placeId: search.lugar } : null))
+  useEffect(() => {
+    if (search.planejar != null || search.lugar != null) nav.setSub({ planejar: undefined, lugar: undefined })
+    // só ao abrir a página
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
   const [look, setLook] = useState<LookOpen | null>(null)
   const ui = useMemo<WardrobeUI>(
     () => ({

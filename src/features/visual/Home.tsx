@@ -1,5 +1,5 @@
-import { useMemo, useState, type CSSProperties } from 'react'
-import { ArrowRight, ImagePlus, LayoutDashboard, Palette, Shirt } from 'lucide-react'
+import { useMemo, useRef, useState, type CSSProperties } from 'react'
+import { ArrowRight, Camera, ImagePlus, LayoutDashboard, NotebookPen, Palette, Shirt } from 'lucide-react'
 import { Button } from '@/design-system/components'
 import { useInsert } from '@/data/hooks'
 import { matches } from '@/domain/visual'
@@ -7,7 +7,8 @@ import { cn } from '@/lib/cn'
 import { Photo } from '../explore/PhotoField'
 import { SearchBox } from '../common/SearchBox'
 import { PARTS } from './meta'
-import { Empty, HypothesisCard, ImportButton, PaletteStrip, useVisualNav, VHead } from './parts'
+import { Empty, HypothesisCard, PaletteStrip, useImportImages, useVisualNav, VHead } from './parts'
+import { DiaryWriteDialog } from '../links/DiaryWrite'
 import { styleItems, termItems, useAnswerMap, useHypotheses, useVisualActions, type Visual } from './useVisual'
 import { journeyTotals, nextStep, stageProgress } from './journeyState'
 import { STAGES, questionById } from './content/journey'
@@ -155,6 +156,7 @@ function Creation({ v }: { v: Visual }) {
   const nav = useVisualNav()
   const insPal = useInsert('visual_palettes')
   const insLook = useInsert('visual_looks')
+  const [diary, setDiary] = useState(false)
   const refMap = useMemo(() => new Map(v.refs.map((r) => [r.id, r])), [v.refs])
   const lookMap = useMemo(() => new Map(v.looks.map((l) => [l.id, l])), [v.looks])
   const panels = v.panels.filter((p) => !p.archived).slice(0, 3)
@@ -162,21 +164,47 @@ function Creation({ v }: { v: Visual }) {
   const refs = v.refs.filter((r) => !r.archived).slice(0, 8)
   return (
     <div className="flex flex-col gap-5">
-      <section className="vi-quick" aria-label="Criar">
-        <button type="button" className="vi-quick-btn" onClick={() => nav.go('biblioteca', { aba: 'paletas', id: insPal.mutate(newPalette(v.palettes.length)) })}>
-          <Palette aria-hidden /> Nova paleta
-        </button>
-        <button type="button" className="vi-quick-btn" onClick={() => nav.go('paineis', { aba: 'novo' })}>
-          <LayoutDashboard aria-hidden /> Novo painel
-        </button>
-        <button type="button" className="vi-quick-btn" onClick={() => nav.go('laboratorio', { id: insLook.mutate({ name: `Combinação ${v.looks.length + 1}`, parts: {}, baseId: null, notes: null, tags: [], favorite: false, archived: false, position: Date.now() }) })}>
-          <Shirt aria-hidden /> Nova combinação
-        </button>
-        <div className="vi-quick-btn is-import">
-          <ImagePlus aria-hidden />
-          <ImportButton label="Importar imagens" onDone={() => nav.go('arquivo')} />
-        </div>
-      </section>
+      <ul className="create-blocks is-3" aria-label="Criar">
+        <li>
+          <button type="button" className="create-block" style={{ '--c': '#8a3f8f' } as CSSProperties} onClick={() => nav.go('biblioteca', { aba: 'paletas', id: insPal.mutate(newPalette(v.palettes.length)) })}>
+            <span className="create-block-icon"><Palette aria-hidden /></span>
+            <b>Nova paleta</b>
+            <small>Escolha cores, dê nomes e papéis.</small>
+          </button>
+        </li>
+        <li>
+          <button type="button" className="create-block" style={{ '--c': '#4f5fb0' } as CSSProperties} onClick={() => nav.go('paineis', { aba: 'novo' })}>
+            <span className="create-block-icon"><LayoutDashboard aria-hidden /></span>
+            <b>Novo painel</b>
+            <small>Comece por um modelo ou pelo editor livre.</small>
+          </button>
+        </li>
+        <li>
+          <button type="button" className="create-block" style={{ '--c': '#a83a5a' } as CSSProperties} onClick={() => nav.go('laboratorio', { id: insLook.mutate({ name: `Combinação ${v.looks.length + 1}`, parts: {}, baseId: null, notes: null, tags: [], favorite: false, archived: false, position: Date.now() }) })}>
+            <span className="create-block-icon"><Shirt aria-hidden /></span>
+            <b>Nova combinação</b>
+            <small>Monte um look no Laboratório.</small>
+          </button>
+        </li>
+        <li>
+          <ImportBlock onDone={() => nav.go('arquivo')} />
+        </li>
+        <li>
+          <button type="button" className="create-block" style={{ '--c': '#a8692a' } as CSSProperties} onClick={() => nav.go('evolucao', { aba: 'registrar' })}>
+            <span className="create-block-icon"><Camera aria-hidden /></span>
+            <b>Registrar este momento</b>
+            <small>Guarda como está o seu estilo hoje.</small>
+          </button>
+        </li>
+        <li>
+          <button type="button" className="create-block" style={{ '--c': '#5b4a8a' } as CSSProperties} onClick={() => setDiary(true)}>
+            <span className="create-block-icon"><NotebookPen aria-hidden /></span>
+            <b>Escrever no Diário</b>
+            <small>Uma reflexão sobre a sua imagem.</small>
+          </button>
+          <DiaryWriteDialog open={diary} onOpenChange={setDiary} label="a minha imagem" title="Minha imagem" prompt="Como você está se sentindo com a sua imagem?" tags={['imagem']} />
+        </li>
+      </ul>
       <div className="vi-grid-2">
         <section className="vi-card">
           <VHead title="Painéis recentes" level={3}>
@@ -289,4 +317,37 @@ function aboutInfo(map: Map<string, VisualAnswer>) {
   const shape = map.get('corpo-formato')
   const parts = [season?.name, shape?.choice && shape.choice !== 'nao' ? BODY_SHAPE_LABELS[shape.data.shape as BodyShape] : null].filter(Boolean)
   return parts.length ? parts.join(' · ') : 'Coloração e Meu corpo'
+}
+
+/** Bloco “Importar imagens”: o bloco inteiro abre a escolha de fotos (várias de uma vez). */
+function ImportBlock({ onDone }: { onDone: () => void }) {
+  const input = useRef<HTMLInputElement>(null)
+  const imp = useImportImages()
+  return (
+    <>
+      <button type="button" className="create-block" style={{ '--c': '#3f8a64' } as CSSProperties} disabled={imp.busy} onClick={() => input.current?.click()}>
+        <span className="create-block-icon"><ImagePlus aria-hidden /></span>
+        <b>{imp.busy ? 'Enviando…' : 'Importar imagens'}</b>
+        <small>Várias de uma vez, direto para o Arquivo.</small>
+      </button>
+      <input
+        ref={input}
+        type="file"
+        accept="image/*"
+        multiple
+        hidden
+        aria-label="Importar imagens"
+        onChange={async (e) => {
+          const ids = e.target.files ? await imp.run(e.target.files) : []
+          if (input.current) input.current.value = ''
+          if (ids.length) onDone()
+        }}
+      />
+      {imp.error && (
+        <p role="alert" className="m-0 text-xs text-[color:var(--v-status-atrasado)]">
+          {imp.error}
+        </p>
+      )}
+    </>
+  )
 }

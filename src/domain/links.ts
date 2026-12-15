@@ -1,11 +1,11 @@
 import type { EntityLink, Review } from './entities'
 
 /** Tipos de coisa que podem ser ligadas (os mesmos da paginazinha, mais gênero). */
-export const LINK_TYPES = ['titulo', 'livro', 'musica', 'album', 'playlist', 'lugar', 'hobby', 'desejo', 'inspiracao', 'genero', 'meta', 'projeto'] as const
+export const LINK_TYPES = ['titulo', 'livro', 'musica', 'album', 'playlist', 'lugar', 'hobby', 'desejo', 'inspiracao', 'genero', 'meta', 'projeto', 'poema', 'fragmento', 'peca', 'look', 'referencia', 'painel', 'paleta', 'combinacao', 'produto', 'diario', 'gasto'] as const
 export type LinkType = (typeof LINK_TYPES)[number]
-export const LINK_TYPE_LABELS: Record<LinkType, string> = { titulo: 'Filme ou série', livro: 'Livro', musica: 'Música', album: 'Álbum', playlist: 'Playlist', lugar: 'Lugar', hobby: 'Hobby', desejo: 'Wishlist', inspiracao: 'Inspiração', genero: 'Gênero', meta: 'Meta', projeto: 'Projeto' }
+export const LINK_TYPE_LABELS: Record<LinkType, string> = { titulo: 'Filme ou série', livro: 'Livro', musica: 'Música', album: 'Álbum', playlist: 'Playlist', lugar: 'Lugar', hobby: 'Hobby', desejo: 'Wishlist', inspiracao: 'Inspiração', genero: 'Gênero', meta: 'Meta', projeto: 'Projeto', poema: 'Poema', fragmento: 'Fragmento', peca: 'Peça do Guarda-roupa', look: 'Look', referencia: 'Referência visual', painel: 'Painel', paleta: 'Paleta', combinacao: 'Combinação', produto: 'Produto de beleza', diario: 'Registro do Diário', gasto: 'Gasto' }
 /** Motivos prontos (ela também escreve o seu). */
-export const LINK_REASONS = ['me lembrou', 'parecido', 'mesmo clima', 'veio de'] as const
+export const LINK_REASONS = ['me lembrou', 'parecido', 'mesmo clima', 'veio de', 'escrevi sobre'] as const
 
 export type Ref = { type: string; id: string }
 /** Uma ligação vista de um dos lados: a outra coisa, o motivo e o comentário. */

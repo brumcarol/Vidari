@@ -1,9 +1,10 @@
 import { useMemo, useRef, useState, type CSSProperties } from 'react'
-import { ArrowLeft, ArrowRight, Copy, Crop, Plus, RefreshCw, Star, Trash2, X } from 'lucide-react'
+import { ArrowLeft, ArrowRight, Copy, Crop, Plus, RefreshCw, Sparkles, Star, Trash2, X } from 'lucide-react'
 import { Button, Dialog, TextArea, TextField } from '@/design-system/components'
+import { useCollection } from '@/data/hooks'
 import { deletePhoto, MediaError, uploadPhoto } from '@/data/media'
 import type { WardrobeItem } from '@/domain/entities'
-import { itemTitle, optName, type Opt } from '@/domain/wardrobe'
+import { colorsInPalette, itemTitle, optName, type Opt } from '@/domain/wardrobe'
 import { dateWithWeekday, formatCurrency, todayISO } from '@/lib/format'
 import { cn } from '@/lib/cn'
 import { FavStar } from '../common/FavStar'
@@ -14,6 +15,8 @@ import { PhotoButtons, PhotoEditor } from './PhotoEditor'
 import { LookCanvas } from './lookView'
 import { newItem, useWardrobeActions, useWardrobeNav, type Wardrobe } from './useWardrobe'
 import { useWardrobeUI } from './ui'
+import { LinksBlock } from '../links/LinksPanel'
+import { ExpenseButton } from '../links/ExpenseButton'
 
 export const PHOTO_FOLDER = 'guarda-roupa'
 const MAX_PHOTOS = 12
@@ -138,6 +141,12 @@ export function ItemSheet({ w, item, onClose }: { w: Wardrobe; item: WardrobeIte
                 onChange={(e) => set({ price: e.target.value === '' ? null : Math.max(0, Math.round(Number(e.target.value) * 100) / 100) })}
               />
             </div>
+            {item.price ? (
+              <div className="flex flex-wrap items-center gap-2">
+                <ExpenseButton me={{ type: 'peca', id: item.id }} kind="roupa" description={[itemTitle(item, w.o), item.store].filter(Boolean).join(' · ')} amount={item.price} date={item.acquiredOn ?? todayISO()} />
+                <small className="text-muted">Abre o gasto já preenchido em Finanças; você confere antes de registrar.</small>
+              </div>
+            ) : null}
             <TextField label="Loja" list="gr-stores" value={item.store ?? ''} maxLength={120} onChange={(e) => set({ store: e.target.value || null })} />
             <datalist id="gr-stores">{stores.map((s) => <option key={s} value={s} />)}</datalist>
             <LocationSelect w={w} value={item.location} onChange={(v) => set({ location: v })} />
@@ -182,6 +191,9 @@ export function ItemSheet({ w, item, onClose }: { w: Wardrobe; item: WardrobeIte
             </div>
           </section>
         )}
+
+        <PaletteNote w={w} item={item} />
+        <LinksBlock me={{ type: 'peca', id: item.id }} name="esta peça" />
 
         <div className="gr-sheet-actions">
           <Button size="sm" variant="secondary" onClick={() => ui.openWear({ itemIds: [item.id] })}>
@@ -262,10 +274,12 @@ function PhotosEditor({ w, item }: { w: Wardrobe; item: WardrobeItem }) {
   const [edit, setEdit] = useState<number | null>(null)
   const swapIndex = useRef<number | null>(null)
   const swapInput = useRef<HTMLInputElement>(null)
+  const visualRefs = useCollection('visual_refs').data ?? []
   const photos = item.photos
   const save = (next: string[]) => act.updateItem(item.id, { photos: next })
   const drop = (ref: string) => {
-    if (!photoInLooks(w, ref)) void deletePhoto(ref)
+    // a foto só sai do armazenamento se nenhum look e nenhuma referência do Arquivo visual a usam
+    if (!photoInLooks(w, ref) && !visualRefs.some((r) => r.image === ref && !r.deletedAt)) void deletePhoto(ref)
   }
   const upload = async (files: File[]) => {
     setBusy(true)
@@ -438,3 +452,23 @@ function UsageTab({ w, item }: { w: Wardrobe; item: WardrobeItem }) {
     </div>
   )
 }
+
+/** Identidade Visual → peça: as cores da peça que estão na paleta salva pela Coloração (etiqueta “coloração”). */
+function PaletteNote({ w, item }: { w: Wardrobe; item: WardrobeItem }) {
+  const palettes = (useCollection('visual_palettes').data ?? []).filter((p) => !p.deletedAt && !p.archived && p.tags.includes('coloração'))
+  const hexes = palettes.flatMap((p) => p.colors.map((c) => c.hex))
+  if (!hexes.length || !item.colors.length) return null
+  const inside = colorsInPalette(item, w.o, hexes)
+  return (
+    <p className="gr-palette-note">
+      {inside.length ? (
+        <>
+          <Sparkles aria-hidden /> Na sua paleta da coloração: {inside.map((k) => optName(w.o, 'cor', k) ?? k).join(', ')}.
+        </>
+      ) : (
+        <>As cores desta peça ficam fora da sua paleta da coloração. Se quiser, use longe do rosto.</>
+      )}
+    </p>
+  )
+}
+

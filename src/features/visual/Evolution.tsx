@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import { ArrowLeftRight, Camera, Trash2 } from 'lucide-react'
 import { Button, Dialog, TextArea, TextField } from '@/design-system/components'
-import { useInsert, useRemove, useUpdate } from '@/data/hooks'
+import { useCollection, useInsert, useRemove, useUpdate } from '@/data/hooks'
 import type { VisualSnapshot } from '@/domain/entities'
 import { LIBRARY_MARK_LABELS } from '@/domain/entities'
 import { compareSnapshots, leanings, type SnapshotData } from '@/domain/visual'
@@ -12,6 +12,8 @@ import { topicLabel, traitText } from './content/traits'
 import { allEvidence } from './evidence'
 import { confirmDelete, Empty, PaletteStrip, Swatches, useVisualNav, VHead } from './parts'
 import { styleItems, styleNameOf, termItems, type Visual } from './useVisual'
+import { useNavigate } from '@tanstack/react-router'
+import { DiaryWriteButton } from '../links/DiaryWrite'
 
 /** Monta o retrato de agora. Depois de salvo ele não muda mais, mesmo que o resto mude. */
 export function buildSnapshot(v: Visual): SnapshotData {
@@ -37,7 +39,7 @@ const dataOf = (s: VisualSnapshot) => s.data as Partial<SnapshotData>
 
 export function EvolutionPart({ v }: { v: Visual }) {
   const nav = useVisualNav()
-  const [creating, setCreating] = useState(false)
+  const [creating, setCreating] = useState(nav.aba === 'registrar')
   const [compare, setCompare] = useState<string[]>([])
   const update = useUpdate('visual_snapshots')
   // favoritar um retrato não muda o conteúdo dele
@@ -93,7 +95,16 @@ export function EvolutionPart({ v }: { v: Visual }) {
       ) : (
         <Empty action={<Button onClick={() => setCreating(true)}>Registrar o primeiro momento</Button>}>Nenhum momento registrado ainda. O primeiro registro guarda seu perfil, estilos, paletas e referências favoritas de hoje.</Empty>
       )}
-      {creating && <CreateDialog v={v} onClose={() => setCreating(false)} />}
+      <FromDiary />
+      {creating && (
+        <CreateDialog
+          v={v}
+          onClose={() => {
+            setCreating(false)
+            if (nav.aba) nav.setSub({ aba: undefined })
+          }}
+        />
+      )}
     </div>
   )
 }
@@ -312,3 +323,39 @@ function Compare({ a, b, onClose }: { a: VisualSnapshot; b: VisualSnapshot; onCl
     </section>
   )
 }
+
+const VISUAL_TYPES = new Set(['referencia', 'painel', 'paleta', 'combinacao', 'peca', 'look'])
+
+/** Do Diário: o que você escreveu sobre a sua imagem (pelo “Escrever no Diário”, ligado a algo daqui ou do Guarda-roupa, e as reflexões do tema Minha imagem). Toque abre no Diário. */
+function FromDiary() {
+  const entries = useCollection('therapy_entries').data ?? []
+  const navigate = useNavigate()
+  const list = entries
+    .filter((e) => !e.deletedAt && (e.tags.includes('imagem') || VISUAL_TYPES.has(String((e.data?.about as { type?: string } | undefined)?.type ?? '')) || (e.kind === 'reflexao' && e.data?.theme === 'imagem' && e.body.trim())))
+    .sort((a, b) => b.at.localeCompare(a.at))
+  return (
+    <section className="vi-card flex flex-col gap-3" aria-label="Do Diário">
+      <VHead title="Do Diário" level={3} text="O que você escreveu no Diário sobre a sua imagem, em ordem de data.">
+        <DiaryWriteButton label="a minha imagem" title="Minha imagem" prompt="Como você está se sentindo com a sua imagem?" tags={['imagem']} />
+      </VHead>
+      {list.length ? (
+        <ul className="vi-list">
+          {list.slice(0, 12).map((e) => {
+            const about = e.data?.about as { label?: string } | undefined
+            return (
+              <li key={e.id}>
+                <button type="button" className="vi-link-title text-left" onClick={() => void navigate({ to: '/palavras/diario/arquivo', search: { abrir: e.id } } as never)}>
+                  {e.title || (e.kind === 'reflexao' ? 'Reflexão: Minha imagem' : 'Registro do Diário')}
+                </button>
+                <small className="text-muted"> · {dateShort(e.at.slice(0, 10))}{about?.label ? ` · sobre ${about.label}` : ''}</small>
+              </li>
+            )
+          })}
+        </ul>
+      ) : (
+        <Empty>Nada ainda. Use “Escrever no Diário” aqui, no Criar ou em qualquer painel, referência, paleta ou peça.</Empty>
+      )}
+    </section>
+  )
+}
+

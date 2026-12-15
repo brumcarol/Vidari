@@ -11,6 +11,8 @@ import { ItemPhoto, OptionChips } from './parts'
 import { ElementPhoto, elementFor, elId } from './lookView'
 import { useWardrobeActions, type Wardrobe } from './useWardrobe'
 import { useWardrobeUI } from './ui'
+import { LinksBlock } from '../links/LinksPanel'
+import { ToPanelButton } from './ToPanel'
 
 type Draft = Pick<WardrobeLook, 'name' | 'elements' | 'occasions' | 'styles' | 'seasons' | 'climates' | 'notes' | 'favorite'>
 const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v))
@@ -218,6 +220,7 @@ export function LookEditor({ w, id, seed, onClose, onOpen }: { w: Wardrobe; id: 
               <OptionChips o={w.o} kind="estacao" label="Estação" value={d.seasons} onChange={(v) => set({ seasons: v })} />
               <OptionChips o={w.o} kind="clima" label="Clima" value={d.climates} onChange={(v) => set({ climates: v })} />
               <TextArea label="Observações" value={d.notes ?? ''} maxLength={4000} rows={3} onChange={(e) => set({ notes: e.target.value || null })} />
+              {look && <LinksBlock me={{ type: 'look', id: look.id }} name="este look" />}
               {look && (
                 <div className="gr-look-info">
                   <small>{u ? `Usado ${u.count} ${u.count === 1 ? 'vez' : 'vezes'}.` : 'Ainda não usado.'}</small>
@@ -259,6 +262,7 @@ export function LookEditor({ w, id, seed, onClose, onOpen }: { w: Wardrobe; id: 
               <Button size="sm" variant="ghost" onClick={() => ui.openWear({ lookId: look.id, itemIds: look.itemIds })}>
                 <ListChecks aria-hidden /> Registrar uso
               </Button>
+              <ToPanelButton look={look} />
               <Button size="sm" variant="ghost" onClick={() => copy(false)}>
                 <Copy aria-hidden /> Duplicar
               </Button>

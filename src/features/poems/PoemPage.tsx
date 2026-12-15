@@ -15,6 +15,7 @@ import { bornFromBlank, PoemEditor } from './PoemEditor'
 import { AppearancePanel, CoverDialog, DetailsPanel, ReadingPanel, RefsPanel, VersionsPanel } from './PoemPanels'
 import { ReadingMode, speechText, useSpeech } from './ReadingMode'
 import { PoemPdfDialog } from './PoemPdf'
+import { LinksPanel } from '../links/LinksPanel'
 
 export type PoemSearch = { modo?: 'escrever' | 'ler' }
 export const validatePoemSearch = (s: Record<string, unknown>): PoemSearch => (s.modo === 'escrever' || s.modo === 'ler' ? { modo: s.modo } : {})
@@ -307,6 +308,12 @@ function ReadView({ poem, startReading }: { poem: Poem; startReading: boolean })
               Referências
             </h2>
             <RefsPanel poem={poem} />
+          </section>
+          <section className="card pm-side-card" aria-labelledby="pm-links-h">
+            <h2 id="pm-links-h" className="pm-h2">
+              Ligações
+            </h2>
+            <LinksPanel me={{ type: 'poema', id: poem.id }} name="este poema" />
           </section>
           <section className="card pm-side-card" aria-labelledby="pm-leitura-h">
             <h2 id="pm-leitura-h" className="pm-h2">

@@ -1,7 +1,10 @@
 import { useMemo } from 'react'
+import { useNavigate } from '@tanstack/react-router'
 import { useCollection } from '@/data/hooks'
 import { pillarVar } from '@/domain/pillars'
 import { LINK_TYPE_LABELS, type LinkType, type Ref } from '@/domain/links'
+import { allOptions, itemTitle } from '@/domain/wardrobe'
+import { formatCurrency } from '@/lib/format'
 import { usePeek, type PeekKind } from '../item/peek'
 
 const EMPTY: never[] = []
@@ -21,7 +24,21 @@ export function useLinkables() {
   const genres = useCollection('genres').data ?? EMPTY
   const goals = useCollection('goals').data ?? EMPTY
   const projects = useCollection('projects').data ?? EMPTY
+  const poems = useCollection('poems').data ?? EMPTY
+  const fragments = useCollection('poem_fragments').data ?? EMPTY
+  const wItems = useCollection('wardrobe_items').data ?? EMPTY
+  const wLooks = useCollection('wardrobe_looks').data ?? EMPTY
+  const wOpts = useCollection('wardrobe_options').data ?? EMPTY
+  const refs = useCollection('visual_refs').data ?? EMPTY
+  const panels = useCollection('visual_panels').data ?? EMPTY
+  const palettes = useCollection('visual_palettes').data ?? EMPTY
+  const combos = useCollection('visual_looks').data ?? EMPTY
+  const products = useCollection('beauty_products').data ?? EMPTY
+  const diary = useCollection('therapy_entries').data ?? EMPTY
+  const expenses = useCollection('fin_expenses').data ?? EMPTY
   return useMemo(() => {
+    const o = allOptions(wOpts.filter((r) => !r.deletedAt))
+    const alive = <T extends { deletedAt?: string | null }>(xs: T[]) => xs.filter((x) => !x.deletedAt)
     const all: Linkable[] = [
       ...titles.map((t) => ({ type: 'titulo' as const, id: t.id, title: t.title, sub: `${t.kind === 'serie' ? 'Série' : 'Filme'}${t.year ? ` · ${t.year}` : ''}`, color: '#8a3550', image: t.poster })),
       ...books.map((b) => ({ type: 'livro' as const, id: b.id, title: b.title, sub: ['Livro', b.author].filter(Boolean).join(' · '), color: '#4e8a6a', image: b.cover })),
@@ -35,16 +52,58 @@ export function useLinkables() {
       ...genres.map((g) => ({ type: 'genero' as const, id: g.id, title: g.name, sub: 'Gênero', color: g.color ?? '#6b3f7a' })),
       ...goals.map((g) => ({ type: 'meta' as const, id: g.id, title: g.title, sub: 'Meta', color: g.pillar ? pillarVar(g.pillar) : '#6b3f7a' })),
       ...projects.map((p) => ({ type: 'projeto' as const, id: p.id, title: p.title, sub: 'Projeto', color: '#6b3f7a' })),
+      ...alive(poems).map((p) => ({ type: 'poema' as const, id: p.id, title: p.title?.trim() || firstLine(p.body) || 'Poema sem título', sub: p.status === 'pronto' ? 'Poema' : 'Poema · rascunho', color: '#7a4a8a' })),
+      ...alive(fragments).map((f) => ({ type: 'fragmento' as const, id: f.id, title: firstLine(f.text, 70), sub: 'Fragmento', color: '#8a6a3a' })),
+      ...alive(wItems).map((i) => ({ type: 'peca' as const, id: i.id, title: itemTitle(i, o), sub: 'Guarda-roupa', color: '#a8506e', image: i.photos[0] ?? null })),
+      ...alive(wLooks).map((l) => ({ type: 'look' as const, id: l.id, title: l.name, sub: 'Look do Guarda-roupa', color: '#a8506e', image: l.elements.find((e) => e.photo)?.photo ?? null })),
+      ...alive(refs).map((r) => ({ type: 'referencia' as const, id: r.id, title: r.title, sub: 'Referência visual', color: '#8b6bb8', image: r.image ?? null })),
+      ...alive(panels).map((p) => ({ type: 'painel' as const, id: p.id, title: p.name, sub: 'Painel', color: '#8b6bb8' })),
+      ...alive(palettes).map((p) => ({ type: 'paleta' as const, id: p.id, title: p.name, sub: 'Paleta', color: p.colors[0]?.hex ?? '#8b6bb8' })),
+      ...alive(combos).map((c) => ({ type: 'combinacao' as const, id: c.id, title: c.name, sub: 'Combinação do Laboratório', color: '#8b6bb8' })),
+      ...alive(products).map((p) => ({ type: 'produto' as const, id: p.id, title: p.name, sub: ['Produto de beleza', p.brand].filter(Boolean).join(' · '), color: '#b0506e', image: p.photo ?? null })),
+      ...alive(diary)
+        .filter((e) => e.kind !== 'reflexao' || e.body.trim())
+        .map((e) => ({ type: 'diario' as const, id: e.id, title: e.title?.trim() || DIARY_KIND[e.kind] || 'Registro', sub: `Diário · ${new Date(e.at).toLocaleDateString('pt-BR')}`, color: '#5b4a8a' })),
+      ...alive(expenses).map((e) => ({ type: 'gasto' as const, id: e.id, title: e.description, sub: `Gasto · ${formatCurrency(e.amount)} · ${e.date.split('-').reverse().join('/')}`, color: '#3f7a5a' })),
     ]
     const byKey = new Map(all.map((x) => [`${x.type}:${x.id}`, x]))
     return { all, find: (r: Ref) => byKey.get(`${r.type}:${r.id}`) ?? null }
-  }, [titles, books, tracks, albums, playlists, places, hobbies, wishes, inspirations, genres, goals, projects])
+  }, [titles, books, tracks, albums, playlists, places, hobbies, wishes, inspirations, genres, goals, projects, poems, fragments, wItems, wLooks, wOpts, refs, panels, palettes, combos, products, diary, expenses])
 }
 
 export const typeLabel = (t: string) => LINK_TYPE_LABELS[t as LinkType] ?? 'Coisa'
 
-/** Abrir o outro lado de uma ligação: a paginazinha dele (o gênero também tem a sua). */
+const firstLine = (t: string, max = 80) => {
+  const l = t.split('\n').find((x) => x.trim())?.trim() ?? ''
+  return l.length > max ? `${l.slice(0, max - 1)}…` : l
+}
+const DIARY_KIND: Record<string, string> = { emocao: 'Registro emocional', reflexao: 'Reflexão do dia', descoberta: 'Descoberta', revisao: 'Revisão', gatilho: 'Gatilho', padrao: 'Padrão', estrategia: 'Estratégia', inventario: 'Inventário' }
+
+const VISUAL = '/pilares/beleza/identidade-visual'
+const WARDROBE = '/pilares/beleza/guarda-roupa'
+/** Os tipos que abrem a página deles (os outros abrem a paginazinha). */
+const PAGE_OF: Partial<Record<LinkType, (id: string) => { to: string; params?: Record<string, string>; search?: Record<string, string> }>> = {
+  poema: (id) => ({ to: '/palavras/poemas/poema/$id', params: { id } }),
+  fragmento: () => ({ to: '/palavras/poemas/fragmentos' }),
+  peca: (id) => ({ to: WARDROBE, search: { parte: 'acervo', id } }),
+  look: (id) => ({ to: WARDROBE, search: { parte: 'looks', aba: 'meus', id } }),
+  referencia: (id) => ({ to: VISUAL, search: { parte: 'arquivo', id } }),
+  painel: (id) => ({ to: VISUAL, search: { parte: 'paineis', id } }),
+  paleta: (id) => ({ to: VISUAL, search: { parte: 'biblioteca', aba: 'paletas', id } }),
+  combinacao: (id) => ({ to: VISUAL, search: { parte: 'laboratorio', id } }),
+  diario: (id) => ({ to: '/palavras/diario/arquivo', search: { abrir: id } }),
+  gasto: () => ({ to: '/pilares/financas/despesas-variaveis' }),
+}
+
+/** Abrir o outro lado de uma ligação: a página dele (poema, peça, painel, Diário…) ou a paginazinha (filme, livro, lugar…). */
 export function useOpenRef() {
   const open = usePeek((s) => s.open)
-  return (r: Ref) => open({ tipo: r.type as PeekKind, id: r.id })
+  const close = usePeek((s) => s.close)
+  const navigate = useNavigate()
+  return (r: Ref) => {
+    const page = PAGE_OF[r.type as LinkType]
+    if (!page) return open({ tipo: r.type as PeekKind, id: r.id })
+    close()
+    void navigate(page(r.id) as never)
+  }
 }
