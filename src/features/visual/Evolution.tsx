@@ -181,6 +181,7 @@ function SnapshotView({ s, onBack }: { s: VisualSnapshot; onBack: () => void }) 
         <h2 className="vi-display">{s.title}</h2>
         {s.note && <p className="vi-quote">{s.note}</p>}
       </header>
+      {!Object.values(d).some((x) => Array.isArray(x) && x.length) && <Empty>Neste momento ainda não havia perfil, estilos marcados, paletas nem favoritos. Os próximos registros vão mostrar o que for chegando.</Empty>}
       <div className="vi-grid-2">
         <Group title="Perfil" items={d.profile ?? []} />
         <Group title="Estilo atual" items={d.atual ?? []} />

@@ -15,6 +15,9 @@ export const normHex = (v: string): string | null => {
   return isHex(t) ? t.toLowerCase() : null
 }
 
+/** Uma casa decimal: o bastante para HEX → HSL → HEX voltar à mesma cor. */
+const r1 = (x: number) => Math.round(x * 10) / 10
+
 export function hexToHsl(hex: string): HSL {
   const n = parseInt(hex.slice(1), 16)
   const r = ((n >> 16) & 255) / 255
@@ -23,12 +26,12 @@ export function hexToHsl(hex: string): HSL {
   const max = Math.max(r, g, b)
   const min = Math.min(r, g, b)
   const l = (max + min) / 2
-  if (max === min) return { h: 0, s: 0, l: Math.round(l * 100) }
+  if (max === min) return { h: 0, s: 0, l: r1(l * 100) }
   const d = max - min
   const s = l > 0.5 ? d / (2 - max - min) : d / (max + min)
   let h = max === r ? (g - b) / d + (g < b ? 6 : 0) : max === g ? (b - r) / d + 2 : (r - g) / d + 4
   h *= 60
-  return { h: Math.round(h) % 360, s: Math.round(s * 100), l: Math.round(l * 100) }
+  return { h: r1(h) % 360, s: r1(s * 100), l: r1(l * 100) }
 }
 
 export function hslToHex({ h, s, l }: HSL): string {

@@ -3,7 +3,7 @@ import { Card, Checkbox, ItemRow, StatusBadge } from '@/design-system/components
 import { iconOf, pageIconColor, useGlobalTokens } from '@/design-system/theme/decor'
 import { PAGES, pageByKey, type PageDef } from '@/config/navigation'
 import type { Task } from '@/domain/entities'
-import { PLACE_STATUS_LABELS, WISH_STATUS_LABELS } from '@/domain/entities'
+import { PANEL_STATUS_LABELS, PLACE_STATUS_LABELS, WISH_STATUS_LABELS } from '@/domain/entities'
 import { cn } from '@/lib/cn'
 import { isOpen, sortTasksForDisplay, TASK_ORDER_OUTSIDE, taskOrderGroup, useTasks, useToggleTask } from '@/domain/hooks'
 import { DragHandle, useDragReorder } from '../common/Reorder'
@@ -49,6 +49,7 @@ export function useSummaryData() {
     hobbies: useCollection('hobbies').data ?? [],
     genres: useCollection('genres').data ?? [],
     tracks: useCollection('music_tracks').data ?? [],
+    visualPanels: useCollection('visual_panels').data ?? [],
   }
 }
 export type SummaryData = ReturnType<typeof useSummaryData>
@@ -58,6 +59,7 @@ export const usePageSummary = (key: string) => pageSummary(key, useSummaryData()
 export function pageSummary(key: string, d: SummaryData, today: string): PageSummary {
   const page = pageByKey(key)
   const { tasks, wish, places, insp, titles, franchises, reviews, books, hobbies, genres, tracks } = d
+  const visualPanels = d.visualPanels ?? []
   const s = (count: number | null, unit: string, rows: BlockRow[]): PageSummary => ({ count, unit, rows })
   const watchRows = (kind?: 'filme' | 'serie') =>
     titles.filter((t) => t.status === 'assistindo' && (!kind || t.kind === kind)).map((t) => ({ id: t.id, title: t.title, meta: t.kind === 'serie' ? 'Série' : 'Filme' }))
@@ -109,6 +111,11 @@ export function pageSummary(key: string, d: SummaryData, today: string): PageSum
     case 'generos': {
       const top = genres.filter((g) => !g.parentId)
       return s(top.length, top.length === 1 ? 'gênero' : 'gêneros', [...top].sort((a, b) => Number(b.favorite) - Number(a.favorite)).map((g) => ({ id: g.id, title: g.name, color: g.color ?? null })))
+    }
+    case 'identidade-visual': {
+      // os painéis dela (favoritos primeiro), em vez das pendências da Beleza
+      const live = visualPanels.filter((p) => !p.archived).sort((a, b) => Number(b.favorite) - Number(a.favorite) || b.updatedAt.localeCompare(a.updatedAt))
+      return s(live.length, live.length === 1 ? 'painel' : 'painéis', live.map((p) => ({ id: p.id, title: p.name, meta: PANEL_STATUS_LABELS[p.status] })))
     }
     case 'musica': {
       const fav = tracks.filter((t) => t.favorite)

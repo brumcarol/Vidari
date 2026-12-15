@@ -1,12 +1,13 @@
-import { useState } from 'react'
+import { useState, type CSSProperties } from 'react'
+import { weekRange } from '@/domain/house'
 import { Button, Checkbox } from '@/design-system/components'
-import { todayISO } from '@/lib/format'
+import { addDaysISO, todayISO } from '@/lib/format'
 import { cn } from '@/lib/cn'
 import { useOpenItem } from '@/features/item/useOpenItem'
 import { useBeauty } from '@/features/beauty/useBeauty'
 import { beautyDay, NearEndRow, nearEnd, productNames } from '@/features/beauty/parts'
 import { PackDialog } from '@/features/beauty/dialogs'
-import { XCard, XEmpty } from './shared'
+import { dayLabel, money, WD_LETTER, XCard, XEmpty, XPic } from './shared'
 
 /**
  * Blocos da Beleza na página inicial (B1 e B2, escolhidos em 14/12).
@@ -84,6 +85,103 @@ export function PertoDeAcabar() {
         <XEmpty>Nenhum produto perto de acabar (pelo que você registrou).</XEmpty>
       )}
       <PackDialog beauty={beauty} product={beauty.products.find((p) => p.id === buying) ?? null} onOpenChange={(o) => !o && setBuying(null)} />
+    </XCard>
+  )
+}
+
+/** B3 · Semana de beleza: cada dia com os cuidados da rotina, na cor da área (forte = feito). */
+export function SemanaBeleza() {
+  const today = todayISO()
+  const beauty = useBeauty()
+  const { from } = weekRange(today)
+  const days = Array.from({ length: 7 }, (_, i) => addDaysISO(from, i))
+  const byDay = days.map((d) => beautyDay(beauty, d, false).tasks)
+  const used = beauty.areas.filter((a) => byDay.some((items) => items.some((it) => it.task.roomId === a.id)))
+  return (
+    <XCard page="beleza" title="Semana de beleza" to="/pilares/beleza/rotina">
+      {byDay.every((x) => !x.length) ? (
+        <XEmpty>Nada da rotina de beleza nesta semana.</XEmpty>
+      ) : (
+        <>
+          <div className="xb-hweek">
+            {days.map((d, i) => (
+              <div key={d} className={cn('xb-hday', d === today && 'is-today')} role="group" aria-label={`${dayLabel(d)}: ${byDay[i]!.filter((x) => x.done).length} de ${byDay[i]!.length} feitos`}>
+                <span className="xb-hday-l">{WD_LETTER[i]}</span>
+                {byDay[i]!.map((it) => (
+                  <i key={it.block.id} className={cn(it.done && 'is-on')} style={{ '--p': beauty.areas.find((a) => a.id === it.task.roomId)?.color ?? 'var(--v-no-pillar)' } as CSSProperties} title={`${it.task.title}${it.done ? ' (feito)' : ''}`} />
+                ))}
+              </div>
+            ))}
+          </div>
+          {used.length > 0 && (
+            <p className="xb-legend">
+              {used.map((a) => (
+                <span key={a.id} style={{ '--p': a.color ?? 'var(--v-no-pillar)' } as CSSProperties}>
+                  {a.name}
+                </span>
+              ))}
+            </p>
+          )}
+          <small className="text-muted">Cor forte: feito. Clarinho: ainda vai ser feito.</small>
+        </>
+      )}
+    </XCard>
+  )
+}
+
+/** B4 · Produtos favoritos (os que ela marcou com estrela e ainda usa ou quer). */
+export function ProdutosFavoritos() {
+  const beauty = useBeauty()
+  const openItem = useOpenItem()
+  const list = beauty.products.filter((p) => p.favorite && p.status !== 'descartado' && p.status !== 'finalizado')
+  return (
+    <XCard page="beleza" title="Produtos favoritos" to="/pilares/beleza/produtos">
+      {list.length ? (
+        <ul className="xb-list">
+          {list.slice(0, 6).map((p) => (
+            <li key={p.id}>
+              <button type="button" className="flex w-full items-center gap-2 border-0 bg-transparent p-0 text-left" onClick={() => openItem('produto', p.id)}>
+                <XPic src={p.photo} page="beleza" />
+                <span className="min-w-0 flex-1">
+                  <b className="block truncate">{p.name}</b>
+                  {p.brand && <small className="text-muted">{p.brand}</small>}
+                </span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <XEmpty>Nenhum produto favorito ainda.</XEmpty>
+      )}
+    </XCard>
+  )
+}
+
+/** B5 · Quero comprar: os produtos marcados como “Quero comprar”, com preço quando ela anotou. */
+export function QueroComprarBeleza() {
+  const beauty = useBeauty()
+  const openItem = useOpenItem()
+  const list = beauty.products.filter((p) => p.status === 'quero')
+  const total = list.reduce((s, p) => s + (p.price ?? 0), 0)
+  return (
+    <XCard page="beleza" title="Quero comprar" to="/pilares/beleza/produtos">
+      {list.length ? (
+        <>
+          <ul className="xb-list">
+            {list.slice(0, 6).map((p) => (
+              <li key={p.id}>
+                <button type="button" className="flex w-full items-center gap-2 border-0 bg-transparent p-0 text-left" onClick={() => openItem('produto', p.id)}>
+                  <span className="min-w-0 flex-1 truncate">{p.name}</span>
+                  {p.price != null && <small className="text-muted">{money(p.price)}</small>}
+                </button>
+              </li>
+            ))}
+          </ul>
+          {total > 0 && <small className="text-muted">Total anotado: {money(total)}</small>}
+        </>
+      ) : (
+        <XEmpty>Nenhum produto em “Quero comprar”.</XEmpty>
+      )}
     </XCard>
   )
 }

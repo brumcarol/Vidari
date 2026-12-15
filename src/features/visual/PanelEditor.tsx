@@ -224,11 +224,16 @@ export function PanelEditor({ panel, v }: { panel: VisualPanel; v: Visual }) {
   const onKey = (e: React.KeyboardEvent) => {
     if ((e.target as HTMLElement).closest('input, textarea, select')) return
     const mod = e.metaKey || e.ctrlKey
-    if (mod && e.key.toLowerCase() === 'z') (e.preventDefault(), e.shiftKey ? redo() : undo())
-    else if (mod && e.key.toLowerCase() === 'y') (e.preventDefault(), redo())
-    else if (mod && e.key.toLowerCase() === 'd') (e.preventDefault(), duplicate())
-    else if (mod && e.key.toLowerCase() === 'a') (e.preventDefault(), setSel(els.map((x) => x.id)))
-    else if (e.key === 'Delete' || e.key === 'Backspace') (e.preventDefault(), del())
+    const k = e.key.toLowerCase()
+    const stop = (f: () => void) => {
+      e.preventDefault()
+      f()
+    }
+    if (mod && k === 'z') stop(e.shiftKey ? redo : undo)
+    else if (mod && k === 'y') stop(redo)
+    else if (mod && k === 'd') stop(duplicate)
+    else if (mod && k === 'a') stop(() => setSel(els.map((x) => x.id)))
+    else if (e.key === 'Delete' || e.key === 'Backspace') stop(del)
     else if (e.key === 'Escape') setSel([])
     else if (e.key.startsWith('Arrow') && sel.length) {
       e.preventDefault()

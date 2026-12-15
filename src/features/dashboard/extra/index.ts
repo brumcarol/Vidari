@@ -5,7 +5,7 @@ import { ContinuarAssistindo, FraseSua, LendoAgora, MeuAnoAssistir, MeuAnoLeitur
 import { DiscoMomento, MinhasPlaylists, MusicasFavoritas, SonsAgora, TocandoAgora } from './ouvir'
 import { FotosFiz, LugaresAmei, LugaresIr, MeusHobbies, ProximaCoisa, ProximoPasseio, QueroComecar, SortearPasseio, TempoMes } from './lugares'
 import { ContasPagar, GastosCategoria, RegistrarRapido, ReservaInvestimentos, SaldoMes } from './financas'
-import { FragmentosPassando } from './poemas'
+import { ContinuarEscrevendo, FragmentosPassando, MinhasColecoes, PoemaDoDia, VersoDoDia } from './poemas'
 import { CoresGeneros, DesejoDestaque, GeneroDestaque, InspPorPilar, MeusGeneros, ParaVerGenero, PastasFavoritas, PastasNovas, Pesquisando, ProximosDesejos, TodasPastas, TotalPorArea } from './colecoes'
 
 /**
@@ -23,20 +23,35 @@ export interface ExtraDef {
 }
 
 /** Blocos do Diário: o código (e as perguntas) só baixa quando o bloco aparece na página inicial. */
-const lazyBlock = (name: 'MomentoParaVoce' | 'ContinuarJornada' | 'ComoEstouAgora'): ComponentType => {
+const lazyBlock = (name: 'MomentoParaVoce' | 'ContinuarJornada' | 'ComoEstouAgora' | 'MinhasJornadas' | 'MesNoDiario'): ComponentType => {
   const C = lazy(() => import('./diario').then((m) => ({ default: m[name] })))
   return () => createElement(Suspense, { fallback: null }, createElement(C))
 }
 const MomentoParaVoce = lazyBlock('MomentoParaVoce')
 const ContinuarJornada = lazyBlock('ContinuarJornada')
 const ComoEstouAgora = lazyBlock('ComoEstouAgora')
+const MinhasJornadas = lazyBlock('MinhasJornadas')
+const MesNoDiario = lazyBlock('MesNoDiario')
 /** Blocos da Beleza: o código das páginas da Beleza só baixa quando o bloco aparece. */
-const lazyBeauty = (name: 'CuidadosHoje' | 'PertoDeAcabar'): ComponentType => {
+const lazyBeauty = (name: 'CuidadosHoje' | 'PertoDeAcabar' | 'SemanaBeleza' | 'ProdutosFavoritos' | 'QueroComprarBeleza'): ComponentType => {
   const C = lazy(() => import('./beleza').then((m) => ({ default: m[name] })))
   return () => createElement(Suspense, { fallback: null }, createElement(C))
 }
 const CuidadosHoje = lazyBeauty('CuidadosHoje')
 const PertoDeAcabar = lazyBeauty('PertoDeAcabar')
+const SemanaBeleza = lazyBeauty('SemanaBeleza')
+const ProdutosFavoritos = lazyBeauty('ProdutosFavoritos')
+const QueroComprarBeleza = lazyBeauty('QueroComprarBeleza')
+/** Blocos da Identidade Visual: o código dela só baixa quando o bloco aparece. */
+const lazyVisual = (name: 'PaletaFavorita' | 'ReferenciaDoDia' | 'JornadaVisual' | 'HipotesesVisuais' | 'PainelFavorito'): ComponentType => {
+  const C = lazy(() => import('./visual').then((m) => ({ default: m[name] })))
+  return () => createElement(Suspense, { fallback: null }, createElement(C))
+}
+const PaletaFavorita = lazyVisual('PaletaFavorita')
+const ReferenciaDoDia = lazyVisual('ReferenciaDoDia')
+const JornadaVisual = lazyVisual('JornadaVisual')
+const HipotesesVisuais = lazyVisual('HipotesesVisuais')
+const PainelFavorito = lazyVisual('PainelFavorito')
 
 const x = (id: string, of: string, label: string, component: ComponentType, size: [number, number] = [1, 2]): ExtraDef => ({ id: `x:${id}`, of, label, component, size })
 
@@ -87,11 +102,25 @@ export const EXTRA_BLOCKS: ExtraDef[] = [
   x('para-ver-genero', 'generos', 'Para ver e ler deste gênero', ParaVerGenero, [1, 1]),
   x('cores-generos', 'generos', 'Cores dos gêneros', CoresGeneros, [1, 1]),
   x('fragmentos-passando', 'poemas', 'Fragmentos', FragmentosPassando, [1, 2]),
+  x('verso-do-dia', 'poemas', 'Verso do dia', VersoDoDia, [1, 1]),
+  x('continuar-escrevendo', 'poemas', 'Continuar escrevendo', ContinuarEscrevendo, [1, 1.25]),
+  x('poema-do-dia', 'poemas', 'Poema do dia', PoemaDoDia, [1, 1.5]),
+  x('minhas-colecoes', 'poemas', 'Minhas coleções (Poemas)', MinhasColecoes, [1, 1.25]),
   x('momento-para-voce', 'diario', 'Um momento para você', MomentoParaVoce, [1, 1.25]),
   x('continuar-jornada', 'diario', 'Continuar minha jornada', ContinuarJornada, [1, 1.25]),
   x('como-estou-agora', 'diario', 'Como estou agora', ComoEstouAgora, [1, 1.5]),
+  x('minhas-jornadas', 'diario', 'Minhas jornadas', MinhasJornadas, [1, 1.5]),
+  x('mes-no-diario', 'diario', 'Meu mês no Diário', MesNoDiario, [1, 1]),
   x('cuidados-hoje', 'beleza', 'Cuidados de hoje', CuidadosHoje, [1, 1.5]),
   x('perto-de-acabar', 'beleza', 'Perto de acabar', PertoDeAcabar, [1, 1.25]),
+  x('semana-beleza', 'beleza', 'Semana de beleza', SemanaBeleza, [1.5, 1.25]),
+  x('produtos-favoritos', 'beleza', 'Produtos favoritos', ProdutosFavoritos, [1, 1.25]),
+  x('quero-comprar-beleza', 'beleza', 'Quero comprar (Beleza)', QueroComprarBeleza, [1, 1.25]),
+  x('paleta-favorita', 'identidade-visual', 'Minha paleta', PaletaFavorita, [1, 1]),
+  x('referencia-do-dia', 'identidade-visual', 'Referência do dia', ReferenciaDoDia, [1, 1.75]),
+  x('jornada-visual', 'identidade-visual', 'Jornada visual', JornadaVisual, [1, 1]),
+  x('hipotese-visual', 'identidade-visual', 'Uma hipótese sobre você', HipotesesVisuais, [1, 1.25]),
+  x('painel-favorito', 'identidade-visual', 'Meu painel', PainelFavorito, [1, 1.5]),
   x('saldo-mes', 'financas', 'Saldo e o mês', SaldoMes, [1, 1.25]),
   x('contas-pagar', 'financas', 'Contas a pagar', ContasPagar, [1, 1.5]),
   x('gastos-categoria', 'financas', 'Gastos do mês', GastosCategoria, [1, 1.25]),

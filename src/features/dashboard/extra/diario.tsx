@@ -4,7 +4,8 @@ import { todayISO } from '@/lib/format'
 import { reflectionOf } from '@/features/diary/content/reflections'
 import { QUICK_EMOTIONS } from '@/features/diary/content/tools'
 import { STEPS } from '@/features/diary/content/types'
-import { chapterHref, lastJourney, useDiaryData, useEntrySaver, whenShort } from '@/features/diary/data'
+import { allProgress, chapterHref, lastJourney, useDiaryData, useEntrySaver, whenShort } from '@/features/diary/data'
+import { cn } from '@/lib/cn'
 import { toast } from '@/design-system/components/Toaster'
 import { XBar, XCard, XEmpty } from './shared'
 
@@ -97,6 +98,59 @@ export function ComoEstouAgora() {
       <button type="button" className="btn btn-primary btn-sm mt-auto self-start" disabled={!picked.length} onClick={save}>
         Registrar
       </button>
+    </XCard>
+  )
+}
+
+/** D4 · Minhas jornadas: as jornadas em andamento ou pausadas e quanto já foi (só nomes e números, nenhuma resposta). */
+export function MinhasJornadas() {
+  const data = useDiaryData()
+  const list = allProgress(data).filter((p) => p.status === 'andamento' || p.status === 'pausada')
+  return (
+    <XCard page="diario" title="Minhas jornadas" to="/palavras/diario/jornadas">
+      {list.length ? (
+        <ul className="xb-list">
+          {list.slice(0, 5).map((p) => (
+            <li key={p.meta.key} className="flex flex-col gap-1">
+              <Link to={chapterHref(p.meta.key, p.next) as never} className="truncate font-semibold text-inherit no-underline">
+                {p.meta.title}
+                {p.status === 'pausada' && <small className="font-normal text-muted"> · pausada</small>}
+              </Link>
+              <XBar pct={p.pct} label={`${p.done} de ${p.total} capítulos`} />
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <XEmpty>Nenhuma jornada em andamento.</XEmpty>
+      )}
+    </XCard>
+  )
+}
+
+/** D5 · Meu mês no Diário: em quais dias do mês ela escreveu ou fez check-in (só os dias, nenhum conteúdo). */
+export function MesNoDiario() {
+  const data = useDiaryData()
+  const today = todayISO()
+  const month = today.slice(0, 7)
+  const last = new Date(Number(month.slice(0, 4)), Number(month.slice(5, 7)), 0).getDate()
+  const days = new Set<string>()
+  for (const e of data.entries) {
+    const d = e.day ?? e.at.slice(0, 10)
+    if (d.startsWith(month)) days.add(d)
+  }
+  for (const s of data.sessions) if (s.updatedAt.slice(0, 7) === month) days.add(s.updatedAt.slice(0, 10))
+  const name = new Date(`${month}-15T12:00:00`).toLocaleDateString('pt-BR', { month: 'long' })
+  return (
+    <XCard page="diario" title="Meu mês no Diário" to="/palavras/diario">
+      <div className="xb-diary-month" role="img" aria-label={`${days.size} dias com registro em ${name}`}>
+        {Array.from({ length: last }, (_, i) => {
+          const d = `${month}-${String(i + 1).padStart(2, '0')}`
+          return <i key={d} className={cn(days.has(d) && 'is-on', d === today && 'is-today', d > today && 'is-future')} title={String(i + 1)} />
+        })}
+      </div>
+      <small className="text-muted">
+        {days.size ? `${days.size} ${days.size === 1 ? 'dia' : 'dias'} com registro em ${name}.` : `Nenhum registro em ${name} ainda.`} Só os dias aparecem aqui, nunca o que você escreveu.
+      </small>
     </XCard>
   )
 }
