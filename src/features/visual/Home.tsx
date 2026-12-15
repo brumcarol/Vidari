@@ -1,7 +1,6 @@
 import { useMemo, useState, type CSSProperties } from 'react'
 import { ArrowRight, ImagePlus, LayoutDashboard, Palette, Shirt } from 'lucide-react'
 import { Button } from '@/design-system/components'
-import { usePreference } from '@/features/prefs/usePreference'
 import { useInsert } from '@/data/hooks'
 import { matches } from '@/domain/visual'
 import { cn } from '@/lib/cn'
@@ -15,20 +14,19 @@ import { STAGES, questionById } from './content/journey'
 import { topicLabel } from './content/traits'
 import { PanelView } from './PanelView'
 import { newPalette } from './palettes'
+import { seasonByKey } from './content/seasons'
+import { BODY_SHAPE_LABELS, type BodyShape } from '@/domain/aboutMe'
+import type { VisualAnswer } from '@/domain/entities'
 
-type Mode = 'descoberta' | 'criacao'
-type Prefs = { mode: Mode } & Record<string, unknown>
-
-/** Meu universo visual: o início da Identidade Visual, com Descoberta e Criação. */
+/** Meu universo visual: o início da Identidade Visual (15/12: sem o seletor Descoberta/Criação, as duas partes juntas). */
 export function VisualHome({ v }: { v: Visual }) {
-  const pref = usePreference<Prefs>('identidade-visual', { mode: 'descoberta' })
-  const mode = pref.value.mode ?? 'descoberta'
   const nav = useVisualNav()
   const [q, setQ] = useState('')
   const map = useAnswerMap(v.answers)
   const totals = journeyTotals(map)
   const info: Record<string, string> = {
     jornada: `${totals.stagesDone} de ${totals.stages} etapas`,
+    sobre: aboutInfo(map),
     biblioteca: `${styleItems(v.library).length} estilos · ${termItems(v.library).length} termos`,
     laboratorio: `${v.looks.filter((l) => !l.archived).length} combinações`,
     estilo: `${v.traits.filter((t) => t.status === 'aceita').length} itens no perfil`,
@@ -43,17 +41,9 @@ export function VisualHome({ v }: { v: Visual }) {
           <h2 className="vi-h1">Meu universo visual</h2>
           <p className="vi-lead">Uma jornada sem fim para descobrir do que você gosta. O app ensina, mostra referências e propõe experiências; o que aparece sobre você são hipóteses que você aceita, edita ou recusa.</p>
         </div>
-        <div className="vi-mode" role="radiogroup" aria-label="Modo">
-          {(['descoberta', 'criacao'] as const).map((m) => (
-            <button key={m} type="button" role="radio" aria-checked={mode === m} onClick={() => pref.save({ ...pref.value, mode: m })}>
-              {m === 'descoberta' ? '✦ Descoberta' : '✎ Criação'}
-            </button>
-          ))}
-        </div>
       </section>
       <div className="flex flex-wrap items-center gap-3">
         <SearchBox value={q} onChange={setQ} label="Buscar em toda a Identidade Visual" className="vi-search" />
-        <small className="text-muted">{mode === 'descoberta' ? 'Descoberta: a jornada, as hipóteses e o seu perfil.' : 'Criação: paletas, painéis, combinações e referências, sem precisar terminar a jornada.'}</small>
       </div>
       {q.trim() ? (
         <SearchResults v={v} q={q} />
@@ -72,7 +62,14 @@ export function VisualHome({ v }: { v: Visual }) {
               </li>
             ))}
           </ul>
-          {mode === 'descoberta' ? <Discovery v={v} /> : <Creation v={v} />}
+          <section className="flex flex-col gap-3" aria-label="Descobrir do que eu gosto">
+            <VHead title="Descobrir do que eu gosto" text="Responder a Jornada, olhar as hipóteses e conhecer você melhor em Sobre mim." />
+            <Discovery v={v} />
+          </section>
+          <section className="flex flex-col gap-3" aria-label="Criar">
+            <VHead title="Criar" text="Paletas, painéis, combinações e referências, sem precisar terminar a Jornada." />
+            <Creation v={v} />
+          </section>
         </>
       )}
     </div>
@@ -108,7 +105,7 @@ function Discovery({ v }: { v: Visual }) {
           })}
         </ol>
         {next ? (
-          <Button className="self-start" onClick={() => nav.go('jornada', { aba: next.stage.key })}>
+          <Button className="vi-continue self-start" onClick={() => nav.go('jornada', { aba: next.stage.key })}>
             Continuar: {next.stage.name}
             {nextQ ? ` › ${nextQ.prompt.length > 38 ? nextQ.prompt.slice(0, 36) + '…' : nextQ.prompt}` : ''} <ArrowRight className="h-4 w-4" aria-hidden />
           </Button>
@@ -284,4 +281,12 @@ function SearchResults({ v, q }: { v: Visual; q: string }) {
       ))}
     </div>
   )
+}
+
+/** O que aparece no cartão Sobre mim (a estação e o formato que ela confirmou, se já tiver). */
+function aboutInfo(map: Map<string, VisualAnswer>) {
+  const season = seasonByKey(map.get('coloracao-resultado')?.choice === 'faz-sentido' ? (map.get('coloracao-resultado')?.data.season as string) : null)
+  const shape = map.get('corpo-formato')
+  const parts = [season?.name, shape?.choice && shape.choice !== 'nao' ? BODY_SHAPE_LABELS[shape.data.shape as BodyShape] : null].filter(Boolean)
+  return parts.length ? parts.join(' · ') : 'Coloração e Meu corpo'
 }

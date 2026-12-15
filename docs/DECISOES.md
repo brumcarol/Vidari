@@ -724,3 +724,16 @@ Editor em HTML (posição absoluta numa “prancha” escalada), sem biblioteca 
 
 ## D175 — Blocos da página inicial completos (15/12)
 Regra D122 aplicada à Identidade Visual (5 blocos, código carregado só quando o bloco aparece) e às páginas recentes que tinham menos de 5: Poemas (+4), Diário (+2, sem mostrar nenhum conteúdo escrito) e Beleza (+3). O bloco genérico da Identidade Visual conta os painéis, não as pendências da Beleza.
+
+## D176 — Botões da Identidade Visual sempre com cor (15/12)
+Regras só dentro de `.vi-wrap` (não muda os botões das outras páginas): comum = lilás (`--vi-btn`, marca 15% sobre a superfície) + borda + letra roxa; escolhido/ação principal = roxo cheio com letra branca; etapas da Jornada e passos de Sobre mim na cor da etapa (`--c`), sempre preenchidos. O Início perdeu o seletor Descoberta/Criação (ela não entendeu): as duas seções ficam empilhadas.
+
+## D177 — Sobre mim: o app ensina, ela escolhe (15/12)
+Nova parte `sobre` com hub de 6 temas e 4 passos cada. As respostas vão para `visual_answers` com `stage = 'sobre-mim'` (perguntas `coloracao-foto`, `coloracao-teste`, `coloracao-resultado`, `coloracao-pratica`, `corpo-medidas`, `corpo-formato`, `corpo-pratica`), que a Jornada e as hipóteses ignoram. As conclusões são `visual_traits` (lado perfil) com os temas novos `coloracao` e `corpo`, então aparecem também em Meu estilo. Parte 2 (Meu rosto, Escala e linhas, Provador, Meu guia pessoal com PDF) fica para a próxima entrega; os cartões mostram “Chega na próxima entrega”, sem botão falso.
+
+## D178 — Coloração: estação como hipótese (15/12)
+Muda a D172 só aqui, a pedido dela (“quero saber o que fica melhor em mim”): o teste diz uma estação provável, sempre com o aviso de que é hipótese (luz e câmera mudam; a análise profissional é mais confiável). Conta (`domain/aboutMe.ts`, testada): cada resposta soma nos eixos temperatura, intensidade e profundidade (tecido vale 2, pergunta 1; “não sei/não vejo diferença” não conta), normalizados de −1 a 1; o eixo mais forte escolhe a família e os outros dois a estação (das 12); abaixo de 0,15 em todos, “ainda não dá para dizer”. As paletas das 12 estações estão em `content/seasons.ts`. A comparação com as paletas dela usa ΔE (Lab): até 16 = continuar, acima de 25,6 = usar com cuidado; cores da estação longe de tudo que ela tem = começar a usar. A paleta salva tem só as cores que ela marcou “Me ilumina”, com a etiqueta `coloração` (que fica fora da comparação).
+
+## D179 — Meu corpo: formato pelas proporções (15/12)
+Medidas em cm (ou respostas do espelho) guardadas só na conta dela. Regras: oval se a cintura ≥ 90% do busto e do quadril; ampulheta se ombros (ou busto) e quadril diferem até 5% e a cintura ≤ 75% do menor; triângulo se quadril > ombros × 1,05; invertido se ombros > quadril × 1,05; senão retângulo. Pernas longas se entrepernas/altura > 0,47, tronco longo se < 0,44. Os exercícios não têm resposta certa: o princípio aparece depois e, se ela confirmou um formato, diz qual costuma equilibrar mais para ele.
+

@@ -2,7 +2,7 @@
  * Traços observáveis: o que uma resposta pode sugerir. Cada um tem o tema (onde aparece no perfil)
  * e uma frase escrita como hipótese — nunca como diagnóstico.
  */
-export const TOPICS = ['cores', 'formas', 'texturas', 'estampas', 'pecas', 'silhueta', 'acessorios', 'maquiagem', 'cabelo', 'ambientes', 'sensacoes', 'palavras', 'estilos', 'evitar', 'outros'] as const
+export const TOPICS = ['cores', 'formas', 'texturas', 'estampas', 'pecas', 'silhueta', 'acessorios', 'maquiagem', 'cabelo', 'ambientes', 'sensacoes', 'palavras', 'estilos', 'evitar', 'coloracao', 'corpo', 'outros'] as const
 export type Topic = (typeof TOPICS)[number]
 export const TOPIC_LABELS: Record<Topic, string> = {
   cores: 'Cores',
@@ -19,6 +19,8 @@ export const TOPIC_LABELS: Record<Topic, string> = {
   palavras: 'Palavras que me descrevem',
   estilos: 'Estilos que me atraem',
   evitar: 'O que não tem a ver comigo',
+  coloracao: 'Minha coloração',
+  corpo: 'Meu corpo',
   outros: 'Outros',
 }
 export const topicLabel = (t: string) => TOPIC_LABELS[t as Topic] ?? t

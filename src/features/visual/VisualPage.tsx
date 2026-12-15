@@ -7,6 +7,7 @@ import { PARTS } from './meta'
 import { VisualHome } from './Home'
 
 const Journey = lazy(() => import('./Journey').then((m) => ({ default: m.JourneyPart })))
+const AboutMe = lazy(() => import('./AboutMe').then((m) => ({ default: m.AboutMePart })))
 const Library = lazy(() => import('./Library').then((m) => ({ default: m.LibraryPart })))
 const Lab = lazy(() => import('./Lab').then((m) => ({ default: m.LabPart })))
 const MyStyle = lazy(() => import('./MyStyle').then((m) => ({ default: m.MyStylePart })))
@@ -34,6 +35,7 @@ export function VisualPage() {
           <Suspense fallback={<p className="vi-loading">Carregando…</p>}>
             {nav.part === 'inicio' && <VisualHome v={v} />}
             {nav.part === 'jornada' && <Journey v={v} />}
+            {nav.part === 'sobre' && <AboutMe v={v} />}
             {nav.part === 'biblioteca' && <Library v={v} />}
             {nav.part === 'laboratorio' && <Lab v={v} />}
             {nav.part === 'estilo' && <MyStyle v={v} />}

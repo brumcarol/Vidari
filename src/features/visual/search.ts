@@ -1,5 +1,5 @@
 /** Endereço da Identidade Visual: a parte aberta (?parte=), a sub-aba (?aba=) e um item (?id=). */
-export const VISUAL_PARTS = ['inicio', 'jornada', 'biblioteca', 'laboratorio', 'estilo', 'arquivo', 'paineis', 'evolucao'] as const
+export const VISUAL_PARTS = ['inicio', 'jornada', 'sobre', 'biblioteca', 'laboratorio', 'estilo', 'arquivo', 'paineis', 'evolucao'] as const
 export type VisualPart = (typeof VISUAL_PARTS)[number]
 export type VisualSearch = { parte?: VisualPart; aba?: string; id?: string }
 export const validateVisualSearch = (s: Record<string, unknown>): VisualSearch => {

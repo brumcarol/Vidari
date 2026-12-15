@@ -833,3 +833,12 @@ Prévia aprovada: “Prévia: Sagas e Ouvir” (8 telas). Mudança no banco (mig
 - **Minha evolução**: registros congelados de cada momento e comparação entre dois.
 - **Blocos da página inicial**: Identidade Visual (Minha paleta, Referência do dia, Jornada visual, Uma hipótese sobre você, Meu painel); e as páginas recentes completas com 5 cada: Poemas (+ Verso do dia, Continuar escrevendo, Poema do dia, Minhas coleções), Diário (+ Minhas jornadas, Meu mês no Diário) e Beleza (+ Semana de beleza, Produtos favoritos, Quero comprar).
 - Banco: migração `20261227000000_identidade_visual.sql` (10 tabelas `visual_*`, todas com RLS).
+
+## Identidade Visual: botões, Início e Sobre mim, parte 1 (15/12)
+- **Botões com cor** em toda a Identidade Visual: o comum é lilás com borda e letra roxa; o escolhido e as ações principais são roxo cheio com letra branca; as etapas da Jornada têm sempre a cor da etapa. Nenhum botão fica da cor do fundo.
+- **Início sem o seletor Descoberta/Criação**: as duas partes aparecem uma embaixo da outra, “Descobrir do que eu gosto” e “Criar”.
+- **Nova parte “Sobre mim”** (aprender a escolher), com 6 temas em 4 passos (Aprender, Testar, Praticar, Minhas conclusões). Nesta entrega funcionam **Minha coloração** e **Meu corpo**; Meu rosto, Escala e linhas, Provador e Meu guia pessoal aparecem como “Chega na próxima entrega”.
+- **Minha coloração**: lição (temperatura, intensidade, profundidade, contraste e as 12 estações), foto do rosto, 5 perguntas rápidas, 6 testes de tecido com a foto dela no meio da cor, estação provável como hipótese (Faz sentido / Não é / Refazer), barras dos 3 eixos, paleta da estação (melhores cores, neutros, metais, maquiagem e cabelo), comparação com as paletas dela (continuar, começar, usar com cuidado), praticar cada cor com a foto e salvar como paleta só as que ela marcou, e conclusões escritas por ela.
+- **Meu corpo**: lição dos 5 formatos com desenhos e de tronco/pernas, cintura, equilíbrio e 1/3–2/3; medidas com fita ou respostas olhando no espelho (fica só na conta dela); barras de proporção; formato como hipótese (Faz sentido / Mais ou menos / Não); 4 exercícios “qual equilibra mais e por quê” com o princípio revelado depois; conclusões.
+- Sem SQL: tudo usa as tabelas `visual_answers`, `visual_traits` e `visual_palettes`.
+
