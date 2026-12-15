@@ -30,9 +30,10 @@ function useWidth<T extends HTMLElement>() {
 }
 
 /** Escala com 3 ou 4 marcas "redondas" do eixo. */
-function ticksOf(min: number, max: number) {
-  const lo = Math.min(0, min)
-  const hi = Math.max(0, max)
+function ticksOf(min: number, max: number, zero = true) {
+  const pad = zero ? 0 : Math.max(0.5, (max - min) * 0.15)
+  const lo = zero ? Math.min(0, min) : min - pad
+  const hi = zero ? Math.max(0, max) : max + pad
   const span = hi - lo || 1
   const raw = span / 3
   const pow = 10 ** Math.floor(Math.log10(raw))
@@ -60,7 +61,7 @@ export function Legend({ series }: { series: { key: string; label: string; color
 }
 
 /** A moldura do gráfico: título, legenda, o desenho e "Ver em tabela". */
-export function ChartBox({ title, sub, legend, table, children, empty }: { title: string; sub?: ReactNode; legend?: ReactNode; table: { head: string[]; rows: (string | number)[][] }; children: ReactNode; empty?: string | null }) {
+export function ChartBox({ title, sub, legend, table, children, empty, fmt = fmtBRL }: { title: string; sub?: ReactNode; legend?: ReactNode; table: { head: string[]; rows: (string | number)[][] }; children: ReactNode; empty?: string | null; /** como escrever os números da tabela (padrão: reais) */ fmt?: (n: number) => string }) {
   const [asTable, setAsTable] = useState(false)
   return (
     <section className="fin-chart" aria-label={title}>
@@ -94,7 +95,7 @@ export function ChartBox({ title, sub, legend, table, children, empty }: { title
                 <tr key={i}>
                   {r.map((c, j) => (
                     <td key={j} className={typeof c === 'number' ? 'is-num' : undefined}>
-                      {typeof c === 'number' ? fmtBRL(c) : c}
+                      {typeof c === 'number' ? fmt(c) : c}
                     </td>
                   ))}
                 </tr>
@@ -116,7 +117,7 @@ const H = 210
 const PAD = { top: 12, right: 12, bottom: 26, left: 58 }
 
 /** Barras lado a lado por mês (1 a 3 séries), com a dica do mês ao passar. */
-export function BarsChart({ labels, series, height = H }: { labels: string[]; series: Series[]; height?: number }) {
+export function BarsChart({ labels, series, height = H, fmt = fmtBRL, tick = fmtShort }: { labels: string[]; series: Series[]; height?: number; fmt?: (n: number) => string; tick?: (n: number) => string }) {
   const [ref, w] = useWidth<HTMLDivElement>()
   const [hover, setHover] = useState<number | null>(null)
   const all = series.flatMap((s) => s.values)
@@ -138,7 +139,7 @@ export function BarsChart({ labels, series, height = H }: { labels: string[]; se
           <g key={t}>
             <line x1={PAD.left} x2={w - PAD.right} y1={y(t)} y2={y(t)} className={t === 0 ? 'fin-axis' : 'fin-grid'} />
             <text x={PAD.left - 8} y={y(t)} className="fin-tick" textAnchor="end" dominantBaseline="middle">
-              {fmtShort(t)}
+              {tick(t)}
             </text>
           </g>
         ))}
@@ -167,17 +168,17 @@ export function BarsChart({ labels, series, height = H }: { labels: string[]; se
           )
         })}
       </svg>
-      {hover != null && <Tip x={PAD.left + band * hover + band / 2} w={w} title={labels[hover]!} rows={series.map((s) => ({ color: s.color, label: s.label, value: s.values[hover] ?? 0 }))} />}
+      {hover != null && <Tip x={PAD.left + band * hover + band / 2} w={w} title={labels[hover]!} rows={series.map((s) => ({ color: s.color, label: s.label, value: s.values[hover] ?? 0 }))} fmt={fmt} />}
     </div>
   )
 }
 
 /** Linhas de evolução (um ponto por mês), com a linha vertical e a dica ao passar. */
-export function LinesChart({ labels, series, height = H }: { labels: string[]; series: (Series & { dashed?: boolean })[]; height?: number }) {
+export function LinesChart({ labels, series, height = H, fmt = fmtBRL, tick = fmtShort, zero = true }: { labels: string[]; series: (Series & { dashed?: boolean })[]; height?: number; fmt?: (n: number) => string; tick?: (n: number) => string; /** o eixo começa no zero (padrão); sem, fica perto dos valores (peso, medidas) */ zero?: boolean }) {
   const [ref, w] = useWidth<HTMLDivElement>()
   const [hover, setHover] = useState<number | null>(null)
   const all = series.flatMap((s) => s.values)
-  const ticks = ticksOf(Math.min(0, ...all), Math.max(1, ...all))
+  const ticks = zero ? ticksOf(Math.min(0, ...all), Math.max(1, ...all)) : ticksOf(Math.min(...all), Math.max(...all), false)
   const lo = ticks[0]!
   const hi = ticks[ticks.length - 1]!
   const iw = Math.max(10, w - PAD.left - PAD.right)
@@ -198,7 +199,7 @@ export function LinesChart({ labels, series, height = H }: { labels: string[]; s
           <g key={t}>
             <line x1={PAD.left} x2={w - PAD.right} y1={y(t)} y2={y(t)} className={t === 0 ? 'fin-axis' : 'fin-grid'} />
             <text x={PAD.left - 8} y={y(t)} className="fin-tick" textAnchor="end" dominantBaseline="middle">
-              {fmtShort(t)}
+              {tick(t)}
             </text>
           </g>
         ))}
@@ -218,12 +219,12 @@ export function LinesChart({ labels, series, height = H }: { labels: string[]; s
           </g>
         ))}
       </svg>
-      {hover != null && <Tip x={x(hover)} w={w} title={labels[hover]!} rows={series.map((s) => ({ color: s.color, label: s.label, value: s.values[hover] ?? 0 }))} />}
+      {hover != null && <Tip x={x(hover)} w={w} title={labels[hover]!} rows={series.map((s) => ({ color: s.color, label: s.label, value: s.values[hover] ?? 0 }))} fmt={fmt} />}
     </div>
   )
 }
 
-function Tip({ x, w, title, rows }: { x: number; w: number; title: string; rows: { color: string; label: string; value: number }[] }) {
+function Tip({ x, w, title, rows, fmt = fmtBRL }: { x: number; w: number; title: string; rows: { color: string; label: string; value: number }[]; fmt?: (n: number) => string }) {
   const left = Math.max(4, Math.min(w - 190, x - 95))
   return (
     <div className="fin-tip" style={{ left }} role="status">
@@ -232,7 +233,7 @@ function Tip({ x, w, title, rows }: { x: number; w: number; title: string; rows:
         <span key={r.label}>
           <i style={{ background: r.color }} aria-hidden />
           {r.label}
-          <em>{fmtBRL(r.value)}</em>
+          <em>{fmt(r.value)}</em>
         </span>
       ))}
     </div>

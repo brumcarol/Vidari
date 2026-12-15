@@ -39,7 +39,7 @@ const PILLAR_DEFAULTS: Record<string, string> = {
   financas: '#3a9a72',
   estudos: '#4778d0',
   espiritualidade: '#9b3f96',
-  saude: '#2f8f9d',
+  saude: '#d9a21b',
   beleza: '#c23e74',
 }
 const STATUS_DEFAULTS: Record<string, string> = {

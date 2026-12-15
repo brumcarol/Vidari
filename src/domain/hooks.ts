@@ -65,7 +65,8 @@ export function useToggleHabit() {
   const insert = useInsert('habit_logs')
   const update = useUpdate('habit_logs')
   return (habitId: string, date: string, existingLogId: string | null, done: boolean) => {
-    if (existingLogId) update.mutate({ id: existingLogId, patch: { done } })
+    // marcado à mão: a marcação passa a ser dela (não é mais “do treino”)
+    if (existingLogId) update.mutate({ id: existingLogId, patch: { done, source: null, sourceId: null } })
     else insert.mutate({ habitId, date, done })
   }
 }

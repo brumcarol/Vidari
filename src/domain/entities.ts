@@ -145,6 +145,9 @@ export const habitLogSchema = baseSchema.extend({
   habitId: z.string().uuid(),
   date: isoDate,
   done: z.boolean(),
+  /** de onde veio a marcação (vazio = ela marcou; 'treino' = terminou um treino ligado) */
+  source: z.string().max(40).nullable().optional(),
+  sourceId: z.string().uuid().nullable().optional(),
 })
 export type HabitLog = z.infer<typeof habitLogSchema>
 
@@ -1536,3 +1539,168 @@ export const wardrobeWearSchema = baseSchema.extend({
   source: z.enum(['manual', 'calendario']).catch('manual'),
 })
 export type WardrobeWear = z.infer<typeof wardrobeWearSchema>
+
+/* ---------- Saúde (Médicos, Treinos e Progresso) ---------- */
+export const HEALTH_ITEM_KINDS = ['consulta', 'exame', 'procedimento', 'retorno'] as const
+export type HealthItemKind = (typeof HEALTH_ITEM_KINDS)[number]
+export const HEALTH_STATUSES = ['preciso_pesquisar', 'pesquisando', 'preciso_agendar', 'agendado', 'realizado', 'aguardando_retorno', 'cancelado'] as const
+export type HealthStatus = (typeof HEALTH_STATUSES)[number]
+
+export const healthSpecialtySchema = baseSchema.extend({
+  /** a sugerida do app que esta linha muda; vazio = criada por ela */
+  builtinKey: z.string().max(60).nullable().optional(),
+  name: z.string().min(1).max(80),
+  color: z.string().regex(/^#[0-9a-fA-F]{6}$/).nullable().optional(),
+  icon: z.string().max(40).nullable().optional(),
+  hidden: z.boolean().default(false),
+  position: z.number().default(0),
+})
+export type HealthSpecialty = z.infer<typeof healthSpecialtySchema>
+
+export const healthProSchema = baseSchema.extend({
+  name: z.string().min(1).max(160),
+  specialty: z.string().max(60).nullable().optional(),
+  kind: z.enum(['profissional', 'clinica']).catch('profissional'),
+  address: z.string().max(400).nullable().optional(),
+  phone: z.string().max(120).nullable().optional(),
+  link: z.string().max(1000).nullable().optional(),
+  email: z.string().max(200).nullable().optional(),
+  whatsapp: z.string().max(60).nullable().optional(),
+  register: z.string().max(80).nullable().optional(),
+  hours: z.string().max(400).nullable().optional(),
+  coverage: z.enum(['convenio', 'particular', 'ambos']).nullable().optional(),
+  planName: z.string().max(120).nullable().optional(),
+  price: z.number().nullable().optional(),
+  rating: z.number().int().min(1).max(5).nullable().optional(),
+  notes: z.string().max(4000).nullable().optional(),
+  files: strArr(30, 3000000),
+  favorite: z.boolean().default(false),
+  position: z.number().default(0),
+})
+export type HealthPro = z.infer<typeof healthProSchema>
+
+export const healthItemSchema = baseSchema.extend({
+  kind: z.enum(HEALTH_ITEM_KINDS).catch('consulta'),
+  name: z.string().min(1).max(200),
+  description: z.string().max(4000).nullable().optional(),
+  reason: z.string().max(4000).nullable().optional(),
+  prep: z.string().max(4000).nullable().optional(),
+  result: z.string().max(8000).nullable().optional(),
+  specialty: z.string().max(60).nullable().optional(),
+  proId: z.string().uuid().nullable().optional(),
+  coverage: z.enum(['convenio', 'particular']).nullable().optional(),
+  returnOn: isoDate.nullable().optional(),
+  repeatMonths: z.number().int().nullable().optional(),
+  estimated: z.number().nullable().optional(),
+  paid: z.number().nullable().optional(),
+  date: isoDate.nullable().optional(),
+  time: hhmm.nullable().optional(),
+  deadline: isoDate.nullable().optional(),
+  place: z.string().max(400).nullable().optional(),
+  notes: z.string().max(4000).nullable().optional(),
+  status: z.enum(HEALTH_STATUSES).catch('preciso_agendar'),
+  files: strArr(30, 3000000),
+  position: z.number().default(0),
+})
+export type HealthItem = z.infer<typeof healthItemSchema>
+
+export const fitMediaSchema = z.object({ ref: z.string().max(3000000), type: z.enum(['gif', 'video', 'imagem']).catch('imagem'), caption: z.string().max(200).nullable().optional() })
+export type FitMedia = z.infer<typeof fitMediaSchema>
+
+export const fitExerciseSchema = baseSchema.extend({
+  name: z.string().min(1).max(160),
+  modality: z.string().max(60).nullable().optional(),
+  region: z.string().max(80).nullable().optional(),
+  description: z.string().max(4000).nullable().optional(),
+  objective: z.string().max(1000).nullable().optional(),
+  /** as demonstrações que ela enviou (GIFs, vídeos e fotos); vazio = sem demonstração */
+  media: z.array(fitMediaSchema).default([]),
+  guidance: z.string().max(4000).nullable().optional(),
+  startPosition: z.string().max(2000).nullable().optional(),
+  steps: strArr(30, 1000),
+  sets: z.number().int().nullable().optional(),
+  reps: z.string().max(40).nullable().optional(),
+  load: z.string().max(40).nullable().optional(),
+  duration: z.string().max(40).nullable().optional(),
+  distance: z.string().max(40).nullable().optional(),
+  restSec: z.number().int().nullable().optional(),
+  notes: z.string().max(4000).nullable().optional(),
+  adaptations: z.string().max(4000).nullable().optional(),
+  favorite: z.boolean().default(false),
+  position: z.number().default(0),
+})
+export type FitExercise = z.infer<typeof fitExerciseSchema>
+
+/** Um exercício dentro de um treino: aponta para o cadastro e pode mudar séries, repetições, carga e descanso só neste treino. */
+export const fitSessionItemSchema = z.object({
+  id: z.string().min(1).max(40),
+  exerciseId: z.string().uuid(),
+  sets: z.number().int().nullable().optional(),
+  reps: z.string().max(40).nullable().optional(),
+  load: z.string().max(40).nullable().optional(),
+  duration: z.string().max(40).nullable().optional(),
+  restSec: z.number().int().nullable().optional(),
+  notes: z.string().max(1000).nullable().optional(),
+})
+export type FitSessionItem = z.infer<typeof fitSessionItemSchema>
+
+export const fitSessionSchema = baseSchema.extend({
+  name: z.string().min(1).max(160),
+  modality: z.string().max(60).nullable().optional(),
+  /** o foco do dia (abdômen, quadríceps, a série de yoga…) */
+  focus: z.string().max(80).nullable().optional(),
+  objective: z.string().max(1000).nullable().optional(),
+  description: z.string().max(4000).nullable().optional(),
+  weekdays: z.array(z.number().int().min(0).max(6)).default([]),
+  period: z.string().max(40).nullable().optional(),
+  time: hhmm.nullable().optional(),
+  durationMin: z.number().int().nullable().optional(),
+  notes: z.string().max(4000).nullable().optional(),
+  items: z.array(fitSessionItemSchema).default([]),
+  /** a ordem dentro de cada dia do plano: { "1": 0 } */
+  planOrder: z.record(z.string(), z.number()).default({}),
+  habitId: z.string().uuid().nullable().optional(),
+  color: z.string().regex(/^#[0-9a-fA-F]{6}$/).nullable().optional(),
+  archived: z.boolean().default(false),
+  position: z.number().default(0),
+})
+export type FitSession = z.infer<typeof fitSessionSchema>
+
+export const fitSetSchema = z.object({ reps: z.string().max(40).nullable().optional(), load: z.string().max(40).nullable().optional(), done: z.boolean().default(false) })
+export type FitSet = z.infer<typeof fitSetSchema>
+export const fitEntrySchema = z.object({
+  exerciseId: z.string().max(40),
+  name: z.string().max(160),
+  done: z.boolean().default(false),
+  skipped: z.boolean().default(false),
+  sets: z.array(fitSetSchema).default([]),
+  notes: z.string().max(1000).nullable().optional(),
+})
+export type FitEntry = z.infer<typeof fitEntrySchema>
+export const fitLogSchema = baseSchema.extend({
+  sessionId: z.string().uuid().nullable().optional(),
+  sessionName: z.string().max(160).default(''),
+  modality: z.string().max(60).nullable().optional(),
+  date: isoDate,
+  startedAt: z.string().nullable().optional(),
+  finishedAt: z.string().nullable().optional(),
+  seconds: z.number().int().nullable().optional(),
+  status: z.enum(['concluido', 'parcial']).catch('concluido'),
+  feeling: z.string().max(60).nullable().optional(),
+  difficulties: z.string().max(4000).nullable().optional(),
+  notes: z.string().max(4000).nullable().optional(),
+  entries: z.array(fitEntrySchema).default([]),
+})
+export type FitLog = z.infer<typeof fitLogSchema>
+
+export const bodyPhotoSchema = z.object({ angle: z.string().max(40), ref: z.string().max(3000000) })
+export type BodyPhoto = z.infer<typeof bodyPhotoSchema>
+export const bodyCheckinSchema = baseSchema.extend({
+  date: isoDate,
+  weight: z.number().nullable().optional(),
+  measures: z.record(z.string(), z.number()).default({}),
+  photos: z.array(bodyPhotoSchema).default([]),
+  notes: z.string().max(4000).nullable().optional(),
+  extra: z.string().max(4000).nullable().optional(),
+})
+export type BodyCheckin = z.infer<typeof bodyCheckinSchema>

@@ -1,0 +1,166 @@
+import { useMemo, useRef, useState } from 'react'
+import * as RD from '@radix-ui/react-dialog'
+import { useNavigate } from '@tanstack/react-router'
+import { Search, X } from 'lucide-react'
+import { PAGES } from '@/config/navigation'
+import { useCollection } from '@/data/hooks'
+import { groupHits, searchAll, type SearchDoc, type SearchHit } from '@/domain/search-all'
+import { usePeek, type PeekKind } from '../item/peek'
+import { useLinkables, useOpenRef } from '../links/useLinkables'
+import { useSearchBox } from './searchStore'
+import type { Ref } from '@/domain/links'
+
+const EMPTY: never[] = []
+const alive = <T extends { deletedAt?: string | null }>(xs: T[]) => xs.filter((x) => !x.deletedAt)
+const br = (d?: string | null) => (d ? d.split('-').reverse().join('/') : null)
+
+/** O que fazer ao escolher um resultado. */
+type Go = { page: string } | { ref: Ref } | { peek: PeekKind; id: string } | { to: string; search?: Record<string, string> }
+type Doc = SearchDoc & { go: Go }
+
+/** A busca geral (lupa no topo ou Ctrl+K): páginas, tudo que dá para ligar e o texto do Diário e dos Poemas. */
+export default function SearchPalette() {
+  const open = useSearchBox((s) => s.open)
+  const setOpen = useSearchBox((s) => s.setOpen)
+  return (
+    <RD.Root open={open} onOpenChange={setOpen}>
+      <RD.Portal>
+        <RD.Overlay className="dialog-overlay" />
+        <RD.Content className="search-box" aria-describedby={undefined}>
+          <RD.Title className="sr-only">Buscar em tudo</RD.Title>
+          {open && <SearchBody onClose={() => setOpen(false)} />}
+        </RD.Content>
+      </RD.Portal>
+    </RD.Root>
+  )
+}
+
+function useDocs(): Doc[] {
+  const { all } = useLinkables()
+  const diary = useCollection('therapy_entries').data ?? EMPTY
+  const poems = useCollection('poems').data ?? EMPTY
+  const fragments = useCollection('poem_fragments').data ?? EMPTY
+  const tasks = useCollection('tasks').data ?? EMPTY
+  const events = useCollection('events').data ?? EMPTY
+  const habits = useCollection('habits').data ?? EMPTY
+  const house = useCollection('house_tasks').data ?? EMPTY
+  const beauty = useCollection('beauty_tasks').data ?? EMPTY
+  const bills = useCollection('fin_bills').data ?? EMPTY
+  const incomes = useCollection('fin_incomes').data ?? EMPTY
+  return useMemo(() => {
+    // o texto inteiro do Diário, dos Poemas e dos Fragmentos entra na busca (o título vem do índice das ligações)
+    const textOf = new Map<string, string>()
+    for (const e of alive(diary)) textOf.set(`diario:${e.id}`, e.body)
+    for (const p of alive(poems)) textOf.set(`poema:${p.id}`, `${p.body}\n${p.tags.join(' ')}`)
+    for (const f of alive(fragments)) textOf.set(`fragmento:${f.id}`, `${f.text}\n${f.tags.join(' ')}`)
+    const docs: Doc[] = [
+      ...PAGES.filter((p) => !p.construction).map((p) => ({ key: `page:${p.key}`, group: 'Páginas', title: p.label, sub: p.summary, go: { page: p.path } })),
+      ...all.map((x) => ({ key: `${x.type}:${x.id}`, group: groupOf(x.type), title: x.title, sub: x.sub, text: textOf.get(`${x.type}:${x.id}`) ?? null, go: { ref: { type: x.type, id: x.id } } })),
+      ...alive(tasks).map((t) => ({ key: `tarefa:${t.id}`, group: 'Agenda', title: t.title, sub: ['Tarefa', br(t.dueDate)].filter(Boolean).join(' · '), text: t.notes ?? null, go: { peek: 'tarefa' as const, id: t.id } })),
+      ...alive(events).map((e) => ({ key: `compromisso:${e.id}`, group: 'Agenda', title: e.title, sub: ['Compromisso', br(e.date)].filter(Boolean).join(' · '), text: e.notes ?? null, go: { peek: 'compromisso' as const, id: e.id } })),
+      ...alive(habits).map((h) => ({ key: `habito:${h.id}`, group: 'Agenda', title: h.name, sub: 'Hábito', go: { peek: 'habito' as const, id: h.id } })),
+      ...alive(house).map((h) => ({ key: `casa:${h.id}`, group: 'Casa e Beleza', title: h.title, sub: 'Tarefa da casa', text: h.description ?? null, go: { peek: 'casa' as const, id: h.id } })),
+      ...alive(beauty).map((b) => ({ key: `beleza:${b.id}`, group: 'Casa e Beleza', title: b.title, sub: 'Cuidado de beleza', go: { peek: 'beleza' as const, id: b.id } })),
+      ...alive(bills).map((b) => ({ key: `conta:${b.id}`, group: 'Finanças', title: b.name, sub: 'Despesa fixa', go: { to: '/pilares/financas/despesas-fixas' } })),
+      ...alive(incomes).map((i) => ({ key: `entrada:${i.id}`, group: 'Finanças', title: i.description, sub: 'Entrada', go: { to: '/pilares/financas/entradas' } })),
+    ]
+    return docs
+  }, [all, diary, poems, fragments, tasks, events, habits, house, beauty, bills, incomes])
+}
+
+function groupOf(type: string): string {
+  if (type === 'diario') return 'Diário'
+  if (type === 'poema' || type === 'fragmento') return 'Poemas'
+  if (type === 'gasto' || type === 'desejo') return 'Finanças'
+  if (['profissional', 'consulta', 'treino', 'exercicio'].includes(type)) return 'Saúde'
+  if (['peca', 'look', 'referencia', 'painel', 'paleta', 'combinacao', 'produto'].includes(type)) return 'Beleza'
+  if (['meta', 'projeto'].includes(type)) return 'Metas e projetos'
+  return 'Interesses'
+}
+
+function SearchBody({ onClose }: { onClose: () => void }) {
+  const docs = useDocs()
+  const [q, setQ] = useState('')
+  const [sel, setSel] = useState(0)
+  const listRef = useRef<HTMLDivElement>(null)
+  const hits = useMemo(() => searchAll(docs, q), [docs, q])
+  const groups = useMemo(() => groupHits(hits), [hits])
+  const flat = useMemo(() => groups.flatMap((g) => g.hits), [groups])
+  const navigate = useNavigate()
+  const openRef = useOpenRef()
+  const peek = usePeek((s) => s.open)
+
+  const go = (h: SearchHit<Doc>) => {
+    onClose()
+    const g = h.go
+    if ('page' in g) void navigate({ to: g.page } as never)
+    else if ('ref' in g) openRef(g.ref)
+    else if ('peek' in g) peek({ tipo: g.peek, id: g.id })
+    else void navigate({ to: g.to, search: g.search } as never)
+  }
+  const move = (delta: number) => {
+    if (!flat.length) return
+    const next = (sel + delta + flat.length) % flat.length
+    setSel(next)
+    listRef.current?.querySelector(`[data-i="${next}"]`)?.scrollIntoView({ block: 'nearest' })
+  }
+
+  let i = -1
+  return (
+    <>
+      <div className="search-head">
+        <Search className="h-5 w-5 shrink-0 text-muted" aria-hidden />
+        <input
+          autoFocus
+          className="search-input"
+          placeholder="Buscar em tudo: páginas, filmes, poemas, Diário, consultas…"
+          aria-label="Buscar em tudo"
+          value={q}
+          onChange={(e) => {
+            setQ(e.target.value)
+            setSel(0)
+          }}
+          onKeyDown={(e) => {
+            if (e.key === 'ArrowDown') {
+              e.preventDefault()
+              move(1)
+            } else if (e.key === 'ArrowUp') {
+              e.preventDefault()
+              move(-1)
+            } else if (e.key === 'Enter' && flat[sel]) {
+              e.preventDefault()
+              go(flat[sel])
+            }
+          }}
+        />
+        <RD.Close className="dialog-close" aria-label="Fechar">
+          <X className="h-4 w-4" />
+        </RD.Close>
+      </div>
+      <div className="search-list" ref={listRef} role="listbox" aria-label="Resultados">
+        {!q.trim() ? (
+          <p className="search-hint">Digite para procurar no app inteiro, inclusive dentro do texto do Diário e dos Poemas. Acentos não importam. Use ↑ ↓ e Enter, ou toque no resultado.</p>
+        ) : !flat.length ? (
+          <p className="search-hint">Nada encontrado para “{q.trim()}”.</p>
+        ) : (
+          groups.map((g) => (
+            <section key={g.group} className="search-group">
+              <h3 className="search-group-title">{g.group}</h3>
+              {g.hits.map((h) => {
+                i += 1
+                const n = i
+                return (
+                  <button key={h.key} type="button" role="option" aria-selected={n === sel} data-i={n} className="search-hit" onMouseMove={() => n !== sel && setSel(n)} onClick={() => go(h)}>
+                    <span className="search-hit-title">{h.title}</span>
+                    {h.sub && <span className="search-hit-sub">{h.sub}</span>}
+                    {h.snippet && <span className="search-hit-snip">{h.snippet}</span>}
+                  </button>
+                )
+              })}
+            </section>
+          ))
+        )}
+      </div>
+    </>
+  )
+}

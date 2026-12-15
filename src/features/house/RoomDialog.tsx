@@ -31,7 +31,10 @@ function Form({ space, room, taskCount, onDone, onCreated }: { space: Space; roo
     const n = name.trim()
     if (!n) return setError(`Dê um nome ${space.key === 'casa' ? 'ao' : 'à'} ${W.room}.`)
     if (room) update.mutate({ id: room.id, patch: { name: n, icon, color } })
-    else onCreated?.(insert.mutate({ name: n, icon, color, position: Date.now() }))
+    else {
+      const id = insert.mutate({ name: n, icon, color, position: Date.now() })
+      onCreated?.(id)
+    }
     onDone()
   }
 

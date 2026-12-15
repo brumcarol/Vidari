@@ -118,3 +118,67 @@ export async function mediaUrl(ref: string): Promise<string> {
   if (error) throw error
   return data.signedUrl
 }
+
+/* ---------- Arquivos da Saúde: GIF, vídeo curto, PDF e foto no tamanho original ---------- */
+const FILE_MAX = 20 * 1024 * 1024
+const FILE_LOCAL_MAX = 1.5 * 1024 * 1024
+const FILE_TYPES: Record<string, string> = { gif: 'image/gif', mp4: 'video/mp4', webm: 'video/webm', mov: 'video/quicktime', pdf: 'application/pdf', jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', webp: 'image/webp', heic: 'image/heic', heif: 'image/heif' }
+export type FileKind = 'gif' | 'video' | 'imagem' | 'pdf'
+
+/** De que tipo é o arquivo (pelo tipo ou, sem ele, pela extensão). */
+export function fileKindOf(file: { type: string; name: string }): FileKind | null {
+  const ext = (file.name.match(/\.(\w{2,5})$/)?.[1] ?? '').toLowerCase()
+  const type = file.type || FILE_TYPES[ext] || ''
+  if (type === 'image/gif') return 'gif'
+  if (type.startsWith('video/')) return 'video'
+  if (type === 'application/pdf') return 'pdf'
+  if (type.startsWith('image/')) return 'imagem'
+  return null
+}
+
+/**
+ * Envia o arquivo como ele é (sem reduzir): GIFs continuam animados, vídeos e PDFs inteiros
+ * e fotos no tamanho original (até 20 MB). No modo local, só arquivos pequenos (até 1,5 MB).
+ */
+export async function uploadFile(file: File, folder: string): Promise<{ ref: string; kind: FileKind }> {
+  const kind = fileKindOf(file)
+  if (!kind) throw new MediaError('Use uma foto, um GIF, um vídeo curto (MP4, WebM ou MOV) ou um PDF.')
+  if (file.size > FILE_MAX) throw new MediaError('O arquivo passa de 20 MB. Para vídeo, corte um trecho mais curto.')
+  if (!supabase) {
+    if (file.size > FILE_LOCAL_MAX) {
+      // no modo local, a foto grande vira uma imagem menor (GIF, vídeo e PDF grandes não cabem no navegador)
+      if (kind === 'imagem') return { ref: await toDataUrl(await shrink(file, LOCAL_SIDE)), kind }
+      throw new MediaError('No modo local, use um arquivo de até 1,5 MB.')
+    }
+    return { ref: await toDataUrl(file), kind }
+  }
+  const { data } = await supabase.auth.getUser()
+  if (!data.user) throw new MediaError('Entre na sua conta para enviar arquivos.')
+  const ext = (file.name.match(/\.(\w{2,5})$/)?.[1] ?? '').toLowerCase()
+  const type = file.type || FILE_TYPES[ext] || 'application/octet-stream'
+  const safeExt = ext && FILE_TYPES[ext] ? ext : kind === 'gif' ? 'gif' : kind === 'pdf' ? 'pdf' : kind === 'video' ? 'mp4' : 'jpg'
+  const path = `${data.user.id}/${folder}/${newId()}.${safeExt}`
+  const { error } = await supabase.storage.from('midia').upload(path, file, { contentType: type, upsert: false })
+  if (error) throw new MediaError('Não deu para enviar o arquivo. Tente de novo.')
+  return { ref: MEDIA_PREFIX + path, kind }
+}
+
+/** Endereço para mostrar qualquer arquivo guardado (link temporário de 1 h; dados locais como estão). */
+export function useFileUrl(ref: string | null | undefined): string | null {
+  const isPrivate = !!ref?.startsWith(MEDIA_PREFIX)
+  const q = useQuery({
+    queryKey: ['midia', ref],
+    enabled: isPrivate && !!supabase,
+    staleTime: 50 * 60 * 1000,
+    refetchInterval: 50 * 60 * 1000,
+    retry: 2,
+    queryFn: async () => {
+      const { data, error } = await supabase!.storage.from('midia').createSignedUrl(ref!.slice(MEDIA_PREFIX.length), 3600)
+      if (error) throw error
+      return data.signedUrl
+    },
+  })
+  if (!ref) return null
+  if (isPrivate) return q.data ?? null
+  return /^(data:(image|video|application\/pdf)|https:\/\/)/.test(ref) ? ref : null
+}

@@ -63,6 +63,14 @@ const PecaRedescobrir = lazyWardrobe('PecaRedescobrir')
 const LooksFavoritos = lazyWardrobe('LooksFavoritos')
 const ResumoAcervo = lazyWardrobe('ResumoAcervo')
 
+const lazySaude = (name: 'ProximasConsultas' | 'TreinosHoje' | 'ProgressoSemana'): ComponentType => {
+  const C = lazy(() => import('./saude').then((m) => ({ default: m[name] })))
+  return () => createElement(Suspense, { fallback: null }, createElement(C))
+}
+const ProximasConsultas = lazySaude('ProximasConsultas')
+const TreinosHoje = lazySaude('TreinosHoje')
+const ProgressoSemana = lazySaude('ProgressoSemana')
+
 const x = (id: string, of: string, label: string, component: ComponentType, size: [number, number] = [1, 2]): ExtraDef => ({ id: `x:${id}`, of, label, component, size })
 
 export const EXTRA_BLOCKS: ExtraDef[] = [
@@ -136,6 +144,9 @@ export const EXTRA_BLOCKS: ExtraDef[] = [
   x('peca-redescobrir', 'guarda-roupa', 'Peça para redescobrir', PecaRedescobrir, [1, 1.25]),
   x('looks-favoritos', 'guarda-roupa', 'Looks favoritos', LooksFavoritos, [1, 1.5]),
   x('resumo-acervo', 'guarda-roupa', 'Resumo do acervo', ResumoAcervo, [1, 1]),
+  x('proximas-consultas', 'saude-medicos', 'Próximas consultas', ProximasConsultas, [1, 1.25]),
+  x('treinos-hoje', 'saude-treinos', 'Treinos de hoje', TreinosHoje, [1, 1.5]),
+  x('progresso-semana', 'saude-progresso', 'Progresso da semana', ProgressoSemana, [1, 1]),
   x('saldo-mes', 'financas', 'Saldo e o mês', SaldoMes, [1, 1.25]),
   x('contas-pagar', 'financas', 'Contas a pagar', ContasPagar, [1, 1.5]),
   x('gastos-categoria', 'financas', 'Gastos do mês', GastosCategoria, [1, 1.25]),

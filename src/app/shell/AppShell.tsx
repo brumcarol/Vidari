@@ -20,6 +20,9 @@ import { TaskOptionsApplier } from '@/features/options/taskOptions'
 import { useEventKinds } from '@/features/calendar/useEventKinds'
 import { useBeautyUses } from '@/domain/beauty-ask'
 import { useExpenseAsk } from '@/domain/expense-ask'
+import { useWorkoutRun } from '@/features/health/runStore'
+import { openSearch, useSearchBox, useSearchShortcut } from '@/features/search/searchStore'
+import { Search } from 'lucide-react'
 
 // Beleza: os usos dos produtos que vêm do check; o código só carrega quando há um check de um cuidado
 const BeautyAutoUses = lazy(() => import('@/features/beauty/UsePrompt').then((m) => ({ default: m.AutoUses })))
@@ -33,6 +36,27 @@ function BeautyAsk() {
 }
 
 // "Lançar como gasto" de qualquer página: o código de Finanças só carrega quando ela pede
+const WorkoutRunnerHost = lazy(() => import('@/features/health/WorkoutRunner'))
+/** “Iniciar treino”: carrega só quando um treino é aberto (ou havia um em andamento). */
+function WorkoutRun() {
+  const open = useWorkoutRun((s) => s.sessionId != null)
+  return open ? (
+    <Suspense fallback={null}>
+      <WorkoutRunnerHost />
+    </Suspense>
+  ) : null
+}
+// A busca geral: a janela só carrega quando abre (lupa ou Ctrl+K)
+const SearchHost = lazy(() => import('@/features/search/SearchPalette'))
+function SearchBox() {
+  useSearchShortcut()
+  const open = useSearchBox((s) => s.open)
+  return open ? (
+    <Suspense fallback={null}>
+      <SearchHost />
+    </Suspense>
+  ) : null
+}
 const ExpenseAskHost = lazy(() => import('@/features/links/ExpenseAsk').then((m) => ({ default: m.ExpenseAsk })))
 function ExpenseAsk() {
   const open = useExpenseAsk((s) => s.seed != null)
@@ -80,8 +104,11 @@ export function AppShell() {
       <div className="flex min-w-0 flex-1 flex-col">
         <DevModeBanner />
         <div className="pointer-events-none sticky z-30 flex h-0 justify-end px-3" style={{ top: 'max(0.5rem, env(safe-area-inset-top))' }}>
-          <div className="pointer-events-auto">
+          <div className="pointer-events-auto flex items-start gap-2">
             <SaveStatus />
+            <button type="button" className="search-fab" onClick={openSearch} aria-label="Buscar em tudo (Ctrl+K)" title="Buscar em tudo (Ctrl+K)">
+              <Search className="h-4 w-4" aria-hidden />
+            </button>
           </div>
         </div>
         <main id="conteudo" className="flex-1 pb-24 tablet:pb-0" data-page={pageKey ?? undefined}>
@@ -97,6 +124,8 @@ export function AppShell() {
       <PeekDialog />
       <BeautyAsk />
       <ExpenseAsk />
+      <WorkoutRun />
+      <SearchBox />
       <PageFabs />
       <Toaster />
       <SpeedCheckBadge />

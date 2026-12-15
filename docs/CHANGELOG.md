@@ -879,3 +879,14 @@ Prévia aprovada: “Prévia: Sagas e Ouvir” (8 telas). Mudança no banco (mig
 - **M11** Bloco “Conexões” na página inicial (começa desligado).
 - **M12** Ligações em “Teia”.
 - Sem SQL.
+
+## Pilar Saúde e busca geral (17/12)
+- Saúde pronta e amarela: visão geral, **Médicos**, **Treinos** e **Progresso** (Alimentação continua em construção; Mercado fica em Finanças).
+- **Médicos**: 4 especialidades prontas + as suas (ícone e cor, editar, esconder); profissionais e clínicas com contato, WhatsApp, convênio, valor, nota e arquivos; consultas, exames, procedimentos e retornos com 7 situações, prazo, preparo, motivo, resultado, retorno, “repetir a cada X meses”, valores e arquivos; abas A fazer / Agendados / Realizados / Profissionais; mudar a situação na própria linha; “Lançar como gasto” ao realizar com valor pago.
+- **Treinos**: Hoje, Semana (domingo a sábado, uma linha por modalidade: escolher a série de musculação, yoga, alongamento e postura de cada dia, com o foco), Séries, Exercícios (biblioteca com demonstração própria em GIF, vídeo ou foto, passo a passo, cuidados, adaptações e prescrição; “Sem demonstração” quando não há arquivo), Histórico e Evolução. Página grande e paginazinha para série e exercício.
+- **Iniciar treino**: tela cheia com cronômetro, séries com repetições e carga, descanso automático com aviso sonoro, “Como fazer”, pular/voltar, resumo final; guarda o treino em andamento; marca o hábito ligado (uma vez só) e desmarca ao apagar.
+- **Progresso**: registro de sábado (peso, medidas próprias, fotos por ângulo), comparar fotos lado a lado ou deslizando, gráficos por semana ou mês e a evolução dos treinos.
+- Integrações: quadro “Saúde do dia” no Calendário (visão Dia); blocos da inicial Próximas consultas, Treinos de hoje e Progresso da semana; profissionais, consultas, treinos e exercícios nas Ligações.
+- **Busca geral**: lupa no topo e Ctrl+K; procura em todo o app, inclusive no texto do Diário e dos Poemas, sem ligar para acentos.
+- Correção: criar um exercício pela aba Exercícios não salvava (o mesmo jeito de escrever foi deixado seguro em Hobbies e Cômodos, que não tinham o problema na prática).
+- Migração `20261229000000_saude.sql` (7 tabelas, coluna de origem nas marcas de hábito e o espaço de arquivos aceitando GIF, vídeo e PDF até 20 MB).

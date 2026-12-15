@@ -4,7 +4,7 @@ import { toast } from '@/design-system/components/Toaster'
 import { askExpense } from '@/domain/expense-ask'
 import type { LinkType } from '@/domain/links'
 
-export const EXPENSE_CATS = { roupa: ['vestuario', 'roupa', 'moda'], beleza: ['beleza'], passeio: ['passeio', 'lazer'], compras: ['compra'] } as const
+export const EXPENSE_CATS = { roupa: ['vestuario', 'roupa', 'moda'], beleza: ['beleza'], passeio: ['passeio', 'lazer'], compras: ['compra'], saude: ['saude', 'medic', 'consult', 'farmac'] } as const
 
 /**
  * "Lançar como gasto" (16/12): o preço de uma coisa vira um gasto em Finanças. Nunca é automático: abre o gasto

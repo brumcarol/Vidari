@@ -57,7 +57,10 @@ function Form({ hobby, onDone, onCreated }: { hobby: Hobby | null; onDone: () =>
     // a capa enviada aqui é só dela; uma foto da galeria escolhida como capa não é apagada
     if (hobby?.cover && hobby.cover !== cover && !hobby.photos.some((p) => p.ref === hobby.cover)) void deletePhoto(hobby.cover)
     if (hobby) update.mutate({ id: hobby.id, patch: data })
-    else onCreated?.(insert.mutate({ ...data, links: [], photos: [], journal: [], lastPracticed: null, rating: null, position: Date.now() }))
+    else {
+      const id = insert.mutate({ ...data, links: [], photos: [], journal: [], lastPracticed: null, rating: null, position: Date.now() })
+      onCreated?.(id)
+    }
     onDone()
   }
 

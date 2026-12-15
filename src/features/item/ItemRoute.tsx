@@ -13,7 +13,7 @@ import { SagaPage } from '../books/SagaPage'
 import { GenrePage } from '../genres/GenrePage'
 
 /** Os tipos de página completa que abrem em /ver/<tipo>/<id>. */
-export const ITEM_KINDS = ['atividade', 'tarefa', 'habito', 'compromisso', 'casa', 'meta', 'projeto', 'musica', 'album', 'playlist', 'desejo', 'inspiracao', 'lugar', 'mini', 'saga', 'genero', 'cuidado', 'produto', 'beleza'] as const
+export const ITEM_KINDS = ['atividade', 'tarefa', 'habito', 'compromisso', 'casa', 'meta', 'projeto', 'musica', 'album', 'playlist', 'desejo', 'inspiracao', 'lugar', 'mini', 'saga', 'genero', 'cuidado', 'produto', 'beleza', 'profissional', 'consulta', 'treino', 'exercicio'] as const
 export type ItemKind = (typeof ITEM_KINDS)[number]
 export type ItemSearch = { data?: string; aba?: string }
 export const validateItemSearch = (s: Record<string, unknown>): ItemSearch => ({
@@ -26,6 +26,14 @@ const ProductPage = lazy(() => import('../beauty/ItemPages').then((m) => ({ defa
 const BeautyTaskPage = lazy(() => import('../beauty/ItemPages').then((m) => ({ default: m.BeautyTaskPage })))
 // 'cuidado' ficou como apelido de 'beleza' (links antigos): o cuidado agora é o item do Catálogo de áreas
 const BEAUTY = { cuidado: BeautyTaskPage, produto: ProductPage, beleza: BeautyTaskPage } as const
+
+// Saúde: as páginas grandes de profissional, consulta, treino e exercício (17/12)
+const HEALTH = {
+  profissional: lazy(() => import('../health/ItemPages').then((m) => ({ default: m.ProPage }))),
+  consulta: lazy(() => import('../health/ItemPages').then((m) => ({ default: m.HealthItemPage }))),
+  treino: lazy(() => import('../health/ItemPages').then((m) => ({ default: m.SessionPage }))),
+  exercicio: lazy(() => import('../health/ItemPages').then((m) => ({ default: m.ExercisePage }))),
+} as const
 
 const CAL = { atividade: 'routine', tarefa: 'task', habito: 'habit', compromisso: 'event' } as const
 
@@ -60,6 +68,14 @@ function ItemViewInner({ tipo, id, search }: { tipo: string; id: string; search:
   if (tipo === 'genero') return <GenreRoutePage key={id} id={id} />
   if (tipo in BEAUTY) {
     const Page = BEAUTY[tipo as keyof typeof BEAUTY]
+    return (
+      <Suspense fallback={<p className="item-empty">Carregando…</p>}>
+        <Page key={id} id={id} />
+      </Suspense>
+    )
+  }
+  if (tipo in HEALTH) {
+    const Page = HEALTH[tipo as keyof typeof HEALTH]
     return (
       <Suspense fallback={<p className="item-empty">Carregando…</p>}>
         <Page key={id} id={id} />

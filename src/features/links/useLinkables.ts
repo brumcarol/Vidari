@@ -36,6 +36,10 @@ export function useLinkables() {
   const products = useCollection('beauty_products').data ?? EMPTY
   const diary = useCollection('therapy_entries').data ?? EMPTY
   const expenses = useCollection('fin_expenses').data ?? EMPTY
+  const hPros = useCollection('health_pros').data ?? EMPTY
+  const hItems = useCollection('health_items').data ?? EMPTY
+  const fSessions = useCollection('fit_sessions').data ?? EMPTY
+  const fExercises = useCollection('fit_exercises').data ?? EMPTY
   return useMemo(() => {
     const o = allOptions(wOpts.filter((r) => !r.deletedAt))
     const alive = <T extends { deletedAt?: string | null }>(xs: T[]) => xs.filter((x) => !x.deletedAt)
@@ -65,10 +69,14 @@ export function useLinkables() {
         .filter((e) => e.kind !== 'reflexao' || e.body.trim())
         .map((e) => ({ type: 'diario' as const, id: e.id, title: e.title?.trim() || DIARY_KIND[e.kind] || 'Registro', sub: `Diário · ${new Date(e.at).toLocaleDateString('pt-BR')}`, color: '#5b4a8a' })),
       ...alive(expenses).map((e) => ({ type: 'gasto' as const, id: e.id, title: e.description, sub: `Gasto · ${formatCurrency(e.amount)} · ${e.date.split('-').reverse().join('/')}`, color: '#3f7a5a' })),
+      ...alive(hPros).map((p) => ({ type: 'profissional' as const, id: p.id, title: p.name, sub: p.kind === 'clinica' ? 'Clínica' : 'Profissional de saúde', color: SAUDE })),
+      ...alive(hItems).map((i) => ({ type: 'consulta' as const, id: i.id, title: i.name, sub: [HEALTH_KIND[i.kind] ?? 'Consulta', i.date ? i.date.split('-').reverse().join('/') : null].filter(Boolean).join(' · '), color: SAUDE })),
+      ...alive(fSessions).map((t) => ({ type: 'treino' as const, id: t.id, title: t.name, sub: ['Treino', t.modality, t.focus].filter(Boolean).join(' · '), color: SAUDE })),
+      ...alive(fExercises).map((e) => ({ type: 'exercicio' as const, id: e.id, title: e.name, sub: ['Exercício', e.modality, e.region].filter(Boolean).join(' · '), color: SAUDE })),
     ]
     const byKey = new Map(all.map((x) => [`${x.type}:${x.id}`, x]))
     return { all, find: (r: Ref) => byKey.get(`${r.type}:${r.id}`) ?? null }
-  }, [titles, books, tracks, albums, playlists, places, hobbies, wishes, inspirations, genres, goals, projects, poems, fragments, wItems, wLooks, wOpts, refs, panels, palettes, combos, products, diary, expenses])
+  }, [titles, books, tracks, albums, playlists, places, hobbies, wishes, inspirations, genres, goals, projects, poems, fragments, wItems, wLooks, wOpts, refs, panels, palettes, combos, products, diary, expenses, hPros, hItems, fSessions, fExercises])
 }
 
 export const typeLabel = (t: string) => LINK_TYPE_LABELS[t as LinkType] ?? 'Coisa'
@@ -77,6 +85,8 @@ const firstLine = (t: string, max = 80) => {
   const l = t.split('\n').find((x) => x.trim())?.trim() ?? ''
   return l.length > max ? `${l.slice(0, max - 1)}…` : l
 }
+const SAUDE = 'var(--v-pillar-saude, #d9a21b)'
+const HEALTH_KIND: Record<string, string> = { consulta: 'Consulta', exame: 'Exame', procedimento: 'Procedimento', retorno: 'Retorno' }
 const DIARY_KIND: Record<string, string> = { emocao: 'Registro emocional', reflexao: 'Reflexão do dia', descoberta: 'Descoberta', revisao: 'Revisão', gatilho: 'Gatilho', padrao: 'Padrão', estrategia: 'Estratégia', inventario: 'Inventário' }
 
 const VISUAL = '/pilares/beleza/identidade-visual'

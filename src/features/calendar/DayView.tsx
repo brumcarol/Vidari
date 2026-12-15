@@ -9,6 +9,7 @@ import { DayHabits, DayList } from './DayList'
 import { FolgaToggle } from './Folga'
 import { DayLookCard } from '../wardrobe/DayLook'
 import { DayEmotionCard } from '../diary/DayEmotion'
+import { DayHealthCard } from '../health/DayHealth'
 
 /**
  * Visão diária (aprovada em 07/12, no estilo da Rotina da casa): o dia em Manhã, Tarde, Noite e Sem horário, uma linha por coisa.
@@ -117,6 +118,7 @@ export function DayView({
         <h2 className="card-title mb-2">{date === today ? 'Hábitos de hoje' : 'Hábitos do dia'}</h2>
         <DayHabits items={items} date={date} today={today} onToggle={onToggle} onOpenItem={onOpenItem} />
       </section>
+      <DayHealthCard date={date} today={today} />
       <DayLookCard date={date} today={today} />
       <DayEmotionCard date={date} today={today} />
     </aside>
