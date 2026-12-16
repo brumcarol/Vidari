@@ -75,11 +75,12 @@ function WorkoutRunner({ sessionId, date, onClose }: { sessionId: string; date: 
 
   // começa quando o treino carrega (ou continua o que estava guardado)
   useEffect(() => {
-    if (run || !session) return
+    // espera a biblioteca de exercícios: sem ela, os nomes e as séries saíam errados (aberto pelo Calendário)
+    if (run || !session || data.exLoading) return
     const entries = buildRun(session, data.exercises)
     const r: RunState = { sessionId, date: date ?? todayISO(), startedAt: nowISO(), pausedMs: 0, pausedAt: null, index: 0, entries, restUntil: null, restTotal: 0 }
     setRun(r)
-  }, [run, session, data.exercises, sessionId, date])
+  }, [run, session, data.exercises, data.exLoading, sessionId, date])
   useEffect(() => saveRun(run), [run])
   useEffect(() => {
     const t = window.setInterval(() => setNow(Date.now()), 500)

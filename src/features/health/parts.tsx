@@ -18,7 +18,8 @@ export function useHealthData() {
   const specRows = useCollection('health_specialties')
   const pros = useCollection('health_pros').data ?? EMPTY
   const items = useCollection('health_items').data ?? EMPTY
-  const exercises = useCollection('fit_exercises').data ?? EMPTY
+  const exQuery = useCollection('fit_exercises')
+  const exercises = exQuery.data ?? EMPTY
   const sessions = useCollection('fit_sessions').data ?? EMPTY
   const logs = useCollection('fit_logs').data ?? EMPTY
   const checkins = useCollection('body_checkins').data ?? EMPTY
@@ -27,6 +28,8 @@ export function useHealthData() {
   return useMemo(
     () => ({
       loading: specRows.isLoading,
+      /** a biblioteca de exercícios ainda carregando (o treino guiado espera por ela) */
+      exLoading: exQuery.isLoading,
       specialties: allSpecialties(specData),
       specRows: alive(specData),
       pros: alive(pros).sort((a, b) => a.position - b.position || a.name.localeCompare(b.name)),
@@ -37,7 +40,7 @@ export function useHealthData() {
       checkins: alive(checkins).sort((a, b) => b.date.localeCompare(a.date)),
       habits: alive(habits).filter((h) => !h.archived),
     }),
-    [specRows.isLoading, specData, pros, items, exercises, sessions, logs, checkins, habits],
+    [specRows.isLoading, exQuery.isLoading, specData, pros, items, exercises, sessions, logs, checkins, habits],
   )
 }
 export type HealthData = ReturnType<typeof useHealthData>
