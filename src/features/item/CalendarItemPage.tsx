@@ -28,8 +28,8 @@ import { RoutineSteps } from '../calendar/ItemDialog'
 import { EventStepsBox, ProjectStepsBox } from './StepsBoxes'
 import { Empty, HeatDots, ItemBadge, ItemBody, ItemHero, ItemPage, ItemTabs, Panel, Props, Stats, useGoBack, WeekDots, YearDots } from './ItemShell'
 
-const KIND_LABEL: Record<CalendarItemKind, string> = { event: 'Compromisso', task: 'Tarefa', routine: 'Rotina', habit: 'Hábito' }
-const KIND_ICON = { event: CalendarDays, task: CheckSquare, routine: Sun, habit: Repeat }
+const KIND_LABEL: Record<CalendarItemKind, string> = { event: 'Compromisso', task: 'Tarefa', routine: 'Rotina', habit: 'Hábito', workout: 'Treino' }
+const KIND_ICON = { event: CalendarDays, task: CheckSquare, routine: Sun, habit: Repeat, workout: Repeat }
 const monthName = new Intl.DateTimeFormat(LOCALE.language, { month: 'long', timeZone: 'UTC' })
 const viewsText = (item: { views?: CalendarView[] | null; recurrence?: string | null }) =>
   viewsOf({ views: item.views ?? undefined, recurrence: item.recurrence })
@@ -61,6 +61,7 @@ export function CalendarItemPage({ kind, id, date: dateParam }: { kind: Calendar
     event: () => navigate({ to: '/calendario' }),
     task: () => navigate({ to: '/pendencias' }),
     habit: () => navigate({ to: '/habitos' }),
+    workout: () => navigate({ to: '/pilares/saude/treinos' } as never),
   }
   const goBack = useGoBack(fallback[kind])
 

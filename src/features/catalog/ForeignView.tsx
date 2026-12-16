@@ -466,7 +466,7 @@ function upcoming(itemsOn: (iso: string) => CalendarItem[], today: string) {
   }
   return out
 }
-const KIND = { event: 'Compromisso', task: 'Tarefa', routine: 'Rotina', habit: 'Hábito' } as const
+const KIND = { event: 'Compromisso', task: 'Tarefa', routine: 'Rotina', habit: 'Hábito', workout: 'Treino' } as const
 const dayLabel = (iso: string, today: string) => (iso === today ? 'Hoje' : iso === addDaysISO(today, 1) ? 'Amanhã' : capitalize(longDayFmt.format(noon(iso))))
 
 function ItemsTable({ data, itemsOn, today, onToggle, onOpen, stored, onStore, layout }: { layout?: 'table' | 'list'; data: CalendarData; itemsOn: (iso: string) => CalendarItem[]; today: string; onToggle: (i: CalendarItem, iso: string, v: boolean) => void; onOpen: (i: CalendarItem, iso: string) => void; stored?: NotionSettings; onStore?: (s: NotionSettings) => void }) {

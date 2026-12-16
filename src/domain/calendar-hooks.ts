@@ -1,5 +1,9 @@
 import { useMemo } from 'react'
 import { useCollection, useInsert, useUpdate } from '@/data/hooks'
+import { enqueue } from '@/data/write-queue'
+import { toast } from '@/design-system/components/Toaster'
+import { nowISO } from '@/lib/id'
+import { habitOnFinish, habitOnLogRemoved } from './health'
 import type { CalendarData, CalendarItem } from './calendar'
 import type { Task } from './entities'
 import { useToggleRoutine } from './day'
@@ -20,6 +24,8 @@ export function useCalendarData(): { data: CalendarData; isLoading: boolean } {
   const habitLogs = useCollection('habit_logs')
   const houseTasks = useCollection('house_tasks')
   const houseRooms = useCollection('house_rooms')
+  const fitSessions = useCollection('fit_sessions')
+  const fitLogs = useCollection('fit_logs')
   const data = useMemo(
     () => ({
       events: events.data ?? EMPTY,
@@ -34,8 +40,10 @@ export function useCalendarData(): { data: CalendarData; isLoading: boolean } {
       habitLogs: habitLogs.data ?? EMPTY,
       houseTasks: houseTasks.data ?? EMPTY,
       houseRooms: houseRooms.data ?? EMPTY,
+      fitSessions: fitSessions.data ?? EMPTY,
+      fitLogs: fitLogs.data ?? EMPTY,
     }),
-    [events.data, eventLogs.data, tasks.data, taskLogs.data, routine.data, routineLogs.data, habits.data, habitLogs.data, houseTasks.data, houseRooms.data],
+    [events.data, eventLogs.data, tasks.data, taskLogs.data, routine.data, routineLogs.data, habits.data, habitLogs.data, houseTasks.data, houseRooms.data, fitSessions.data, fitLogs.data],
   )
   return {
     data,
@@ -67,12 +75,57 @@ export function useToggleEvent() {
   }
 }
 
+/**
+ * Check de um treino na Rotina do dia: marca como feito sem o treino guiado (fica no Histórico como “feito”, sem as séries)
+ * e marca o hábito ligado. Tirar o check apaga só esse registro rápido; um treino guiado se apaga no Histórico.
+ */
+export function useToggleWorkout() {
+  const sessions = useCollection('fit_sessions').data ?? EMPTY
+  const logs = useCollection('fit_logs').data ?? EMPTY
+  const habitLogs = useCollection('habit_logs').data ?? EMPTY
+  const insertLog = useInsert('fit_logs')
+  const insertHabit = useInsert('habit_logs')
+  const updateHabit = useUpdate('habit_logs')
+  return (sessionId: string, date: string, done: boolean) => {
+    const s = sessions.find((x) => x.id === sessionId)
+    if (!s) return
+    const habitLog = s.habitId ? habitLogs.find((l) => l.habitId === s.habitId && l.date === date && !l.deletedAt) : undefined
+    const dayLogs = logs.filter((l) => !l.deletedAt && l.sessionId === sessionId && l.date === date)
+    if (done) {
+      if (dayLogs.length) return
+      const id = insertLog.mutate({ sessionId, sessionName: s.name, modality: s.modality ?? null, date, startedAt: null, finishedAt: nowISO(), seconds: null, status: 'concluido', feeling: null, difficulties: null, notes: null, entries: [] })
+      if (s.habitId) {
+        const what = habitOnFinish(habitLog)
+        if (what === 'criar') insertHabit.mutate({ habitId: s.habitId, date, done: true, source: 'treino', sourceId: id })
+        else if (what === 'marcar') updateHabit.mutate({ id: habitLog!.id, patch: { done: true, source: 'treino', sourceId: id } })
+      }
+      return
+    }
+    const quick = dayLogs.filter((l) => !l.entries.length)
+    if (!quick.length) {
+      if (dayLogs.length) toast({ message: 'Este treino foi feito com o “Iniciar treino”. Para apagar, use Saúde › Treinos › Histórico.' })
+      return
+    }
+    const now = nowISO()
+    for (const l of quick) {
+      enqueue('fit_logs', 'remove', l.id, { ...l, deletedAt: now })
+      if (s.habitId) {
+        const others = logs.filter((x) => !x.deletedAt && x.date === date && !quick.includes(x) && sessions.find((y) => y.id === x.sessionId)?.habitId === s.habitId).map((x) => x.id)
+        const r = habitOnLogRemoved(habitLog, l.id, others)
+        if (r.action === 'desmarcar') updateHabit.mutate({ id: habitLog!.id, patch: { done: false, source: null, sourceId: null } })
+        else if (r.action === 'passar') updateHabit.mutate({ id: habitLog!.id, patch: { sourceId: r.to } })
+      }
+    }
+  }
+}
+
 /** Check de qualquer item do Calendário (compromisso, tarefa, rotina ou hábito). */
 export function useToggleCalendarItem(tasks: Task[]) {
   const toggleEvent = useToggleEvent()
   const toggleTaskOn = useToggleTaskOn()
   const toggleRoutine = useToggleRoutine()
   const toggleHabit = useToggleHabit()
+  const toggleWorkout = useToggleWorkout()
   return (item: CalendarItem, date: string, done: boolean) => {
     if (item.kind === 'event') toggleEvent(item.id, date, item.logId, done)
     else if (item.kind === 'task') {
@@ -80,5 +133,6 @@ export function useToggleCalendarItem(tasks: Task[]) {
       if (t) toggleTaskOn(t, date, done)
     } else if (item.kind === 'routine') toggleRoutine(item.id, date, item.logId, done)
     else if (item.kind === 'habit') toggleHabit(item.id, date, item.logId, done)
+    else if (item.kind === 'workout') toggleWorkout(item.id, date, done)
   }
 }

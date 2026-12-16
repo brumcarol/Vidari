@@ -11,7 +11,7 @@ import { StepsChecklist } from '../routine/StepsChecklist'
 
 export type ItemTarget = { kind: CalendarItemKind; id: string; date: string; edit?: boolean }
 
-export const ITEM_SLUG: Record<CalendarItemKind, string> = { event: 'compromisso', task: 'tarefa', routine: 'atividade', habit: 'habito' }
+export const ITEM_SLUG: Record<CalendarItemKind, string> = { event: 'compromisso', task: 'tarefa', routine: 'atividade', habit: 'habito', workout: 'treino' }
 
 /**
  * Tocar num item do Calendário (compromisso, tarefa, rotina ou hábito) abre a paginazinha dele;

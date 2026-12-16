@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react'
-import { ChevronDown, GripVertical } from 'lucide-react'
+import { ChevronDown, GripVertical, Play } from 'lucide-react'
 import { toast } from '@/design-system/components/Toaster'
 import { useCollection } from '@/data/hooks'
 import { Checkbox } from '@/design-system/components'
@@ -14,6 +14,7 @@ import { cn } from '@/lib/cn'
 import { leafCount, leafDoneCount, StepsChecklist } from '../routine/StepsChecklist'
 import { itemStyle, nowMinutes, pillarStyle } from './shared'
 import { ItemPencil } from './ItemPencil'
+import { startWorkout } from '../health/runStore'
 
 /** Passos feitos num dia: com a atividade marcada inteira, todos. */
 export function stepsDoneOf(log: RoutineLog | null | undefined, nodes: StepNode[]) {
@@ -105,7 +106,12 @@ export function DayList({
           {conflict}
         </span>
         {marks?.current.has(it.key) && <span className="text-xs font-semibold text-strong">agora</span>}
-        <ItemPencil item={it} date={date} />
+        {it.kind === 'workout' && !it.done && date === today && (
+          <button type="button" className="day-start" aria-label={`Iniciar treino: ${it.title}`} onClick={() => startWorkout(it.id, today)}>
+            <Play className="h-3.5 w-3.5" aria-hidden /> Iniciar
+          </button>
+        )}
+        {it.kind !== 'workout' && <ItemPencil item={it} date={date} />}
       </div>
     )
   }

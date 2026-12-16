@@ -1,6 +1,6 @@
 import type { EventKind } from './entities'
 import { kindColor, kindLabel } from './eventKinds'
-import type { CalendarEvent, CalendarView, DayPeriod, EventLog, Habit, HabitLog, HouseRoom, HouseTask, RoutineBlock, RoutineLog, Task, TaskLog } from './entities'
+import type { CalendarEvent, CalendarView, DayPeriod, EventLog, FitLog, FitSession, Habit, HabitLog, HouseRoom, HouseTask, RoutineBlock, RoutineLog, Task, TaskLog } from './entities'
 import { originColor, type PillarKey } from './pillars'
 import { eventsOn, routineAppliesOn } from './day'
 import { describeHabit, habitDueOn, isFlexible, periodOf, targetOf } from './habits'
@@ -14,7 +14,8 @@ import { AREA_LABELS, describeRepeat, taskDoneOn, taskOccursOn, taskShowsIn } fr
  * (Casa, Beleza, Finanças…), a rotina e os hábitos. Em qual visão cada um aparece segue a regra
  * automática de `calendar-rules.ts` (ou a escolha manual de tarefas e compromissos).
  */
-export type CalendarItemKind = 'event' | 'task' | 'routine' | 'habit'
+/** workout = treino do plano da semana (Saúde › Treinos), só na diária */
+export type CalendarItemKind = 'event' | 'task' | 'routine' | 'habit' | 'workout'
 
 export interface CalendarItem {
   key: string
@@ -53,6 +54,42 @@ export interface CalendarData {
   /** tarefas do Catálogo de cômodos (dão o período e a origem "Casa" às atividades da rotina da casa) */
   houseTasks?: HouseTask[]
   houseRooms?: HouseRoom[]
+  /** os treinos (séries) e o que foi feito: entram sozinhos na Rotina do dia */
+  fitSessions?: FitSession[]
+  fitLogs?: FitLog[]
+}
+
+const FIT_PERIOD: Record<string, DayPeriod> = { manha: 'manha', 'manhã': 'manha', tarde: 'tarde', noite: 'noite' }
+const plusMinutes = (hhmm: string, min: number) => {
+  const [h, m] = hhmm.split(':').map(Number) as [number, number]
+  const t = Math.min(23 * 60 + 59, h * 60 + m + min)
+  return `${String(Math.floor(t / 60)).padStart(2, '0')}:${String(t % 60).padStart(2, '0')}`
+}
+
+/** Os treinos do plano da semana num dia, como itens da Rotina (check = feito). */
+export function workoutItemsOn(data: CalendarData, iso: string): CalendarItem[] {
+  const wd = new Date(`${iso}T12:00:00`).getDay()
+  return (data.fitSessions ?? [])
+    .filter((s) => !s.archived && !s.deletedAt && s.weekdays.includes(wd))
+    .map((s) => {
+      const log = (data.fitLogs ?? []).find((l) => !l.deletedAt && l.sessionId === s.id && l.date === iso) ?? null
+      return {
+        key: `w:${s.id}`,
+        kind: 'workout' as const,
+        id: s.id,
+        title: s.name,
+        pillar: 'saude' as PillarKey,
+        start: s.time ?? null,
+        end: s.time && s.durationMin ? plusMinutes(s.time, s.durationMin) : null,
+        origin: ['Treino', s.modality, s.durationMin ? `${s.durationMin} min` : null].filter(Boolean).join(' · '),
+        checkable: true,
+        done: !!log,
+        logId: log?.id ?? null,
+        period: s.time ? null : (FIT_PERIOD[(s.period ?? '').toLowerCase()] ?? null),
+        color: originColor('saude', 'saude' as PillarKey),
+        position: s.position,
+      }
+    })
 }
 
 const withRule = (base: string, rule: string | null) => (rule ? `${base} · ${rule}` : base)
@@ -165,6 +202,7 @@ export function calendarItemsOn(data: CalendarData, iso: string, view: CalendarV
       })
     }
   }
+  if (view === 'dia' || view === null) out.push(...workoutItemsOn(data, iso))
   return out.sort((a, b) => (a.start ?? '').localeCompare(b.start ?? '') || a.title.localeCompare(b.title, 'pt-BR'))
 }
 
