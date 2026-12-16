@@ -12,7 +12,8 @@ import { cn } from '@/lib/cn'
 import { PageHeader } from '../common/PageHeader'
 import { StatStrip } from '../common/StatStrip'
 import { ToolbarRow, ToolbarTop } from '../common/Toolbar'
-import { ViewTabs } from '../common/PageViews'
+import { usePageViews, ViewsMenu, ViewTabs } from '../common/PageViews'
+import { DocCards, DocKanban, DocMonth, DocTable, DOC_VIEW_IDS, DOC_VIEW_OPTIONS, type DocView } from './DoctorViews'
 import { useOpenItem } from '../item/useOpenItem'
 import { usePreference } from '../prefs/usePreference'
 import { afterDone, HealthItemDialog, ProDialog, SpecialtyDialog, type HealthItemDraft } from './dialogs'
@@ -54,6 +55,10 @@ export function DoctorsPage() {
     pref.save({ spec: k })
   }
   const [tab, setTab] = useState<Tab>('afazer')
+  const views = usePageViews<DocView>('saude-medicos', 'health_items', DOC_VIEW_OPTIONS, [...DOC_VIEW_IDS])
+  const [picked, setPicked] = useState<DocView | null>(null)
+  const view: DocView = picked && views.enabled.includes(picked) ? picked : (views.enabled[0] ?? 'list')
+  const allStatuses = view === 'kanban' || view === 'month'
   const [q, setQ] = useState('')
   const [itemDlg, setItemDlg] = useState<{ item: HealthItem | null; draft: HealthItemDraft | null } | null>(null)
   const [proDlg, setProDlg] = useState<{ pro: HealthPro | null; draft: { specialty?: string | null } | null } | null>(null)
@@ -121,6 +126,12 @@ export function DoctorsPage() {
           </Button>
         </ToolbarTop>
         <ToolbarRow>
+          {tab !== 'profissionais' && (
+            <>
+              <ViewTabs label="Visualização de Médicos" options={DOC_VIEW_OPTIONS} enabled={views.enabled} value={view} onChange={setPicked} />
+              <ViewsMenu pageLabel="Médicos" options={DOC_VIEW_OPTIONS} enabled={views.enabled} onToggle={views.toggle} onMove={views.move} />
+            </>
+          )}
           <label className="fit-search ml-auto">
             <Search className="h-4 w-4" aria-hidden />
             <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Buscar" aria-label="Buscar em Médicos" />
@@ -130,7 +141,20 @@ export function DoctorsPage() {
         {tab === 'profissionais' ? (
           <ProsList data={data} pros={pros.filter((p) => !fq || fold(`${p.name} ${p.address ?? ''} ${p.notes ?? ''}`).includes(fq))} showSpec={!spec} onNew={() => setProDlg({ pro: null, draft: { specialty: spec?.key ?? null } })} />
         ) : (
-          <ItemsList data={data} group={tab} items={sortHealthItems(items.filter((i) => healthGroup(i.status) === tab && match(i)), tab)} showSpec={!spec} onEdit={(i) => setItemDlg({ item: i, draft: null })} />
+          (() => {
+            const shown = sortHealthItems(items.filter((i) => (allStatuses || healthGroup(i.status) === tab) && match(i)), tab)
+            if (view === 'list') return <ItemsList data={data} group={tab} items={shown} showSpec={!spec} onEdit={(i) => setItemDlg({ item: i, draft: null })} />
+            if (!shown.length && !allStatuses) return <ItemsList data={data} group={tab} items={[]} />
+            return (
+              <>
+                {allStatuses && <p className="m-0 -mt-2 text-xs text-muted">{view === 'kanban' ? 'O Quadro mostra todas as situações juntas. Arraste um cartão para outra coluna para mudar a situação.' : 'O Calendário mostra todas as situações: cada coisa no dia marcado, ou no prazo se ainda não tem dia.'}</p>}
+                {view === 'cards' && <DocCards data={data} items={shown} showSpec={!spec} />}
+                {view === 'table' && <DocTable data={data} items={shown} showSpec={!spec} />}
+                {view === 'kanban' && <DocKanban data={data} items={shown} showSpec={!spec} />}
+                {view === 'month' && <DocMonth data={data} items={shown} />}
+              </>
+            )
+          })()
         )}
 
         {hidden.length > 0 && (
