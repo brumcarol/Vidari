@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react'
-import { Camera, ClipboardList, Dumbbell, GalleryHorizontal, LineChart, Pencil, Plus, X } from 'lucide-react'
+import { Apple, Camera, ClipboardList, Dumbbell, GalleryHorizontal, LineChart, Pencil, Plus, Sparkles, Stethoscope, X } from 'lucide-react'
 import { pageByKey } from '@/config/navigation'
 import { Button, Dialog, EmptyState, TextArea, TextField } from '@/design-system/components'
 import { useInsert, useRemove, useUpdate } from '@/data/hooks'
@@ -15,25 +15,37 @@ import { ViewTabs } from '../common/PageViews'
 import { ChartBox, LinesChart } from '../finance/charts'
 import { usePreference } from '../prefs/usePreference'
 import { TrainingEvolution } from './TrainingPage'
+import { PeriodPill, ProgressDoctors, ProgressFood, ProgressGeneral } from './ProgressOverview'
+import type { ProgressPeriod } from '@/domain/health-progress'
 import { Actions, Err, MediaView, useHealthData, type HealthData } from './parts'
 
 const WRAP = 'mx-auto flex max-w-[1240px] flex-col gap-5 px-4 pb-48 pt-6 tablet:px-8 tablet:pb-36'
-type Tab = 'registros' | 'fotos' | 'medidas' | 'treinos'
-const TABS = [
-  { id: 'registros', label: 'Registros', icon: ClipboardList },
-  { id: 'fotos', label: 'Comparar fotos', icon: GalleryHorizontal },
-  { id: 'medidas', label: 'Medidas', icon: LineChart },
+type Tab = 'geral' | 'medicos' | 'alimentacao' | 'treinos' | 'registros' | 'fotos' | 'medidas'
+/** régua da esquerda: as áreas da Saúde */
+const TABS_AREAS = [
+  { id: 'geral', label: 'Geral', icon: Sparkles },
+  { id: 'medicos', label: 'Médicos', icon: Stethoscope },
+  { id: 'alimentacao', label: 'Alimentação', icon: Apple },
   { id: 'treinos', label: 'Treinos', icon: Dumbbell },
 ] as const
-const TAB_IDS = TABS.map((t) => t.id) as Tab[]
+/** régua da direita: o registro de sábado */
+const TABS_BODY = [
+  { id: 'registros', label: 'Registros', icon: ClipboardList },
+  { id: 'fotos', label: 'Fotos', icon: GalleryHorizontal },
+  { id: 'medidas', label: 'Medidas', icon: LineChart },
+] as const
+const AREA_IDS = TABS_AREAS.map((t) => t.id) as Tab[]
+const BODY_IDS = TABS_BODY.map((t) => t.id) as Tab[]
 
-/** Progresso: o registro de sábado (peso, medidas e fotos), a comparação das fotos e os números dos treinos. */
+/** Progresso: o geral da Saúde (Médicos, Alimentação, Treinos e Corpo) e o registro de sábado (peso, medidas e fotos). */
 export function ProgressPage() {
   const page = pageByKey('saude-progresso')!
   const data = useHealthData()
   const extra = usePreference<{ medidas: string[] }>('saude:medidas', { medidas: [] })
   const measures = measureList(extra.value.medidas)
-  const [tab, setTab] = useState<Tab>('registros')
+  const [tab, setTab] = useState<Tab>('geral')
+  const [period, setPeriod] = useState<ProgressPeriod>('mes')
+  const isBody = BODY_IDS.includes(tab)
   const [dlg, setDlg] = useState<{ checkin: BodyCheckin | null; date: string } | null>(null)
   const today = todayISO()
   const sat = saturdayOf(today)
@@ -53,24 +65,40 @@ export function ProgressPage() {
           </div>
           <Button onClick={() => open(thisWeek ?? null, sat)}>{thisWeek ? <Pencil /> : <Plus />} {thisWeek ? 'Editar' : 'Registrar'}</Button>
         </div>
-        <StatStrip
-          label="Resumo do progresso"
-          items={[
-            { label: 'Registros', value: data.checkins.length },
-            { label: 'Último peso', value: weights.length ? `${num(weights[weights.length - 1]!.value)} kg` : '—' },
-            { label: 'Último registro', value: last ? dateShort(last.date) : '—' },
-            { label: 'Fotos', value: data.checkins.reduce((s, c) => s + c.photos.length, 0) },
-          ]}
-        />
-        <ToolbarTop tabs={<ViewTabs label="Partes do Progresso" options={TABS as never} enabled={TAB_IDS} value={tab} onChange={setTab} />}>
-          <Button size="sm" variant="secondary" onClick={() => open(null, today)}>
-            <Plus /> Registro em outra data
-          </Button>
+        <ToolbarTop
+          tabs={
+            <div className="tabs-pair">
+              <ViewTabs label="Áreas da Saúde" options={TABS_AREAS as never} enabled={AREA_IDS} value={tab} onChange={setTab} />
+              <span className="tabs-sep" aria-hidden />
+              <ViewTabs label="Registro de sábado" options={TABS_BODY as never} enabled={BODY_IDS} value={tab} onChange={setTab} />
+            </div>
+          }
+        >
+          {(tab === 'geral' || tab === 'medicos') && <PeriodPill value={period} onChange={setPeriod} />}
+          {isBody && (
+            <Button size="sm" variant="secondary" onClick={() => open(null, today)}>
+              <Plus /> Registro em outra data
+            </Button>
+          )}
         </ToolbarTop>
+        {isBody && (
+          <StatStrip
+            label="Resumo do registro de sábado"
+            items={[
+              { label: 'Registros', value: data.checkins.length },
+              { label: 'Último peso', value: weights.length ? `${num(weights[weights.length - 1]!.value)} kg` : '—' },
+              { label: 'Último registro', value: last ? dateShort(last.date) : '—' },
+              { label: 'Fotos', value: data.checkins.reduce((s, c) => s + c.photos.length, 0) },
+            ]}
+          />
+        )}
+        {tab === 'geral' && <ProgressGeneral data={data} period={period} onOpenCheckin={(c) => open(c)} />}
+        {tab === 'medicos' && <ProgressDoctors data={data} period={period} />}
+        {tab === 'alimentacao' && <ProgressFood />}
+        {tab === 'treinos' && <TrainingEvolution data={data} />}
         {tab === 'registros' && <CheckinList data={data} measures={measures} onOpen={(c) => open(c)} />}
         {tab === 'fotos' && <PhotoCompare data={data} />}
         {tab === 'medidas' && <MeasureCharts data={data} measures={measures} />}
-        {tab === 'treinos' && <TrainingEvolution data={data} />}
       </div>
       <CheckinDialog data={data} state={dlg} measures={measures} customMeasures={extra.value.medidas} onAddMeasure={(m) => extra.save({ medidas: [...extra.value.medidas, m] })} onClose={() => setDlg(null)} />
     </>

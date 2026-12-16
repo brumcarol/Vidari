@@ -787,3 +787,9 @@ O formulário da série ficou curto e não mexe mais nos exercícios: eles são 
 
 ## D196 — Treinos na Rotina do dia (17/12)
 Sem SQL: as séries do dia entram como itens virtuais `workout` (`workoutItemsOn`) só na visão Dia, pelo dia da semana, com horário e duração se tiver. Feito = existe registro do treino naquela data. O check cria um registro rápido (`entries: []`, concluído) e marca o hábito ligado; desmarcar apaga só registros rápidos. Se o treino foi feito pelo “Iniciar”, desmarcar avisa para apagar pelo Histórico. “Iniciar” aparece só no dia de hoje.
+
+## D197 — Treinos em duas réguas (17/12)
+Pedido dela: Hoje, Semana e Evolução (o dia a dia) numa régua; Séries e Exercícios (o que ela monta) em outra, ao lado (`.tabs-pair`, duas `ViewTabs` com o mesmo valor; a bolinha só aparece na régua da aba escolhida). Hoje sem os botões de treinar outra série ou criar série (Iniciar uma série de outro dia: pela aba Séries). Histórico embaixo da Evolução (B2).
+
+## D198 — Progresso geral da Saúde (17/12)
+`health-progress.ts` (testado): período até o fim do mês ou do ano (para pegar o registro deste sábado), planejados só até hoje; check-up por especialidade visível = último Realizado + “repetir a cada X meses” (em dia, vence logo em 60 dias, atrasado, agendado se houver um agendado futuro, sem “repetir”, sem registro); semanas seguidas com treino (a atual só conta se já tiver treino). Só números do que ela registrou, sem metas nem julgamentos. Alimentação aparece como “em construção” até a especificação dela. Sem SQL.

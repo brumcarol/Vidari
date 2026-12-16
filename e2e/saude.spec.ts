@@ -22,8 +22,10 @@ test('Saúde: as páginas abrem sem erro, na cor amarela', async ({ page }) => {
     await page.goto(path)
     await expect(page.getByRole('heading', { level: 1, name: title })).toBeVisible()
   }
-  const nav = page.getByRole('tablist', { name: 'Partes do Progresso' })
-  for (const tab of ['Comparar fotos', 'Medidas', 'Treinos', 'Registros']) await nav.getByRole('tab', { name: tab }).click()
+  const areas = page.getByRole('tablist', { name: 'Áreas da Saúde' })
+  for (const tab of ['Médicos', 'Alimentação', 'Treinos', 'Geral']) await areas.getByRole('tab', { name: tab }).click()
+  const body = page.getByRole('tablist', { name: 'Registro de sábado' })
+  for (const tab of ['Fotos', 'Medidas', 'Registros']) await body.getByRole('tab', { name: tab }).click()
   expect(errors).toEqual([])
 })
 
@@ -76,7 +78,7 @@ test('Treinos: exercício sem demonstração, série em todos os dias, Iniciar t
   await dlg.getByRole('button', { name: 'Criar exercício' }).click()
   await expect(dlg).toBeHidden()
 
-  await page.getByRole('tablist', { name: 'Partes de Treinos' }).getByRole('tab', { name: 'Exercícios' }).click()
+  await page.getByRole('tablist', { name: 'Montar os treinos' }).getByRole('tab', { name: 'Exercícios' }).click()
   const card = page.getByRole('article').filter({ hasText: 'Agachamento (exemplo)' })
   await expect(card.getByText('Sem demonstração')).toBeVisible()
 
@@ -114,7 +116,7 @@ test('Treinos: exercício sem demonstração, série em todos os dias, Iniciar t
   await expect(list.getByRole('listitem')).toHaveCount(1)
 
   await page.goto('/pilares/saude/treinos')
-  await page.getByRole('tablist', { name: 'Partes de Treinos' }).getByRole('tab', { name: 'Hoje' }).click()
+  await page.getByRole('tablist', { name: 'Treinos do dia a dia' }).getByRole('tab', { name: 'Hoje' }).click()
   await page.getByRole('button', { name: 'Iniciar treino: Musculação · Pernas' }).click()
   const run = page.getByRole('dialog', { name: 'Musculação · Pernas' })
   await expect(run.getByRole('heading', { name: 'Agachamento (exemplo)' })).toBeVisible()
@@ -124,8 +126,8 @@ test('Treinos: exercício sem demonstração, série em todos os dias, Iniciar t
   await run.getByRole('button', { name: 'Salvar treino' }).click()
   await expect(run).toBeHidden()
 
-  await page.getByRole('tablist', { name: 'Partes de Treinos' }).getByRole('tab', { name: 'Histórico' }).click()
-  await expect(page.getByRole('button', { name: /Musculação · Pernas/ })).toBeVisible()
+  await page.getByRole('tablist', { name: 'Treinos do dia a dia' }).getByRole('tab', { name: 'Evolução' }).click()
+  await expect(page.getByRole('region', { name: 'Histórico de treinos' }).getByRole('button', { name: /Musculação · Pernas/ })).toBeVisible()
   expect(errors).toEqual([])
 })
 
@@ -141,7 +143,7 @@ test('Séries: os dias de cada série por toque, a semana da modalidade e o exer
   await expect(page.getByRole('heading', { name: 'Musculação A', level: 1 })).toBeVisible()
 
   await page.goto('/pilares/saude/treinos')
-  await page.getByRole('tablist', { name: 'Partes de Treinos' }).getByRole('tab', { name: 'Séries' }).click()
+  await page.getByRole('tablist', { name: 'Montar os treinos' }).getByRole('tab', { name: 'Séries' }).click()
   await page.getByRole('button', { name: 'Domingo: Musculação A' }).click()
   await expect(page.getByRole('button', { name: 'Domingo: Musculação A' })).toHaveAttribute('aria-pressed', 'true')
   const week = page.getByRole('list', { name: 'Qual série em cada dia' })
@@ -156,7 +158,7 @@ test('Séries: os dias de cada série por toque, a semana da modalidade e o exer
   await page.mouse.wheel(0, 2000)
   await expect.poll(() => ex.evaluate((el) => el.scrollTop)).toBeGreaterThan(0)
   await ex.getByRole('button', { name: 'Criar exercício' }).click()
-  await page.getByRole('tablist', { name: 'Partes de Treinos' }).getByRole('tab', { name: 'Exercícios' }).click()
+  await page.getByRole('tablist', { name: 'Montar os treinos' }).getByRole('tab', { name: 'Exercícios' }).click()
   await page.getByRole('button', { name: /Abdominal \(exemplo\)/ }).first().click()
   await page.getByRole('button', { name: 'Abrir página' }).click()
   await page.getByRole('button', { name: 'Pôr numa série' }).click()
@@ -190,8 +192,8 @@ test('Rotina do dia: o treino do plano entra sozinho, com check e Iniciar', asyn
   await expect(page.getByRole('button', { name: 'Iniciar treino: Alongamento (exemplo)' })).toHaveCount(0)
 
   await page.goto('/pilares/saude/treinos')
-  await page.getByRole('tablist', { name: 'Partes de Treinos' }).getByRole('tab', { name: 'Histórico' }).click()
-  await expect(page.getByRole('button', { name: /Alongamento \(exemplo\)/ })).toBeVisible()
+  await page.getByRole('tablist', { name: 'Treinos do dia a dia' }).getByRole('tab', { name: 'Evolução' }).click()
+  await expect(page.getByRole('region', { name: 'Histórico de treinos' }).getByRole('button', { name: /Alongamento \(exemplo\)/ })).toBeVisible()
 
   // tirar o check apaga o registro rápido
   await page.goto('/calendario?visao=dia')
@@ -231,6 +233,14 @@ test('Progresso: registro da semana com peso', async ({ page }) => {
   await dlg.getByLabel('Peso (kg)').fill('60,5')
   await dlg.getByRole('button', { name: 'Registrar' }).click()
   await expect(dlg).toBeHidden()
+  // o Geral junta Médicos, Alimentação, Treinos e Corpo; o registro entra na linha do tempo
+  const geral = page.getByRole('region', { name: 'Progresso geral da saúde' })
+  await expect(geral.getByRole('region', { name: 'Linha do tempo da saúde' }).getByText(/60,5 kg/)).toBeVisible()
+  await expect(geral.getByText('em construção')).toBeVisible()
+  await expect(geral.getByRole('region', { name: 'Check-ups em dia' }).getByText('Dentista')).toBeVisible()
+  await page.getByRole('tablist', { name: 'Áreas da Saúde' }).getByRole('tab', { name: 'Médicos' }).click()
+  await expect(page.getByRole('region', { name: 'Feitos por mês' })).toBeVisible()
+  await page.getByRole('tablist', { name: 'Registro de sábado' }).getByRole('tab', { name: 'Registros' }).click()
   await expect(page.getByRole('list', { name: 'Registros' }).getByText(/60,5 kg/)).toBeVisible()
   expect(errors).toEqual([])
 })

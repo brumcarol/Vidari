@@ -900,3 +900,10 @@ Prévia aprovada: “Prévia: Sagas e Ouvir” (8 telas). Mudança no banco (mig
 - **Médicos**: o olho das visualizações com Lista, Cartões, Tabela, Quadro (arrastar entre as situações) e Calendário.
 - **Treinos na Rotina do dia** (Calendário › Dia): cada série do dia aparece com check e o botão “Iniciar”; marcar o check sem fazer o treino guiado já conta como feito (e marca o hábito ligado). O quadro “Saúde do dia” mostra só as consultas e treinos extras, para não repetir.
 - Correção: o treino guiado aberto pelo Calendário às vezes começava antes de carregar os exercícios.
+
+## Treinos e Progresso da Saúde (17/12)
+- **Treinos** com duas réguas: à esquerda Hoje, Semana e Evolução; à direita Séries e Exercícios. A aba Hoje mostra só os treinos do dia (saíram “Treinar outra série hoje” e “Nova série para…”). O Histórico agora fica embaixo da Evolução.
+- **Progresso** virou o geral da Saúde, também com duas réguas: Geral, Médicos, Alimentação e Treinos à esquerda; Registros, Fotos e Medidas (o registro de sábado) à direita; período Este mês, Últimos 3 meses ou Este ano.
+- Geral: resumo de Médicos (feitos, a fazer, agendados, retornos perto e quanto foi pago), Alimentação (em construção), Treinos (feitos × planejados e semanas seguidas treinando) e Corpo (diferença de peso no período); “Check-ups em dia” por especialidade (pelo último realizado e o “repetir a cada X meses”); e a linha do tempo do que você fez.
+- Médicos no Progresso: feitos por mês, gasto com saúde por mês, por especialidade e os check-ups.
+- Correção: os gráficos da Evolução dos Treinos agora ficam lado a lado no computador.

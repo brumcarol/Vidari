@@ -22,16 +22,20 @@ import { loadRun, startWorkout } from './runStore'
 import { DayChips, ExercisesPickerDialog, useSessionItems } from './series'
 
 const WRAP = 'mx-auto flex max-w-[1240px] flex-col gap-5 px-4 pb-48 pt-6 tablet:px-8 tablet:pb-36'
-type Tab = 'hoje' | 'semana' | 'series' | 'exercicios' | 'historico' | 'evolucao'
-const TABS = [
+type Tab = 'hoje' | 'semana' | 'evolucao' | 'series' | 'exercicios'
+/** régua da esquerda: o dia a dia */
+const TABS_DAY = [
   { id: 'hoje', label: 'Hoje', icon: ListChecks },
   { id: 'semana', label: 'Semana', icon: CalendarRange },
-  { id: 'series', label: 'Séries', icon: Dumbbell },
-  { id: 'exercicios', label: 'Exercícios', icon: LibraryBig },
-  { id: 'historico', label: 'Histórico', icon: History },
   { id: 'evolucao', label: 'Evolução', icon: TrendingUp },
 ] as const
-const TAB_IDS = TABS.map((t) => t.id) as Tab[]
+/** régua da direita: o que ela monta */
+const TABS_BUILD = [
+  { id: 'series', label: 'Séries', icon: Dumbbell },
+  { id: 'exercicios', label: 'Exercícios', icon: LibraryBig },
+] as const
+const DAY_IDS = TABS_DAY.map((t) => t.id) as Tab[]
+const BUILD_IDS = TABS_BUILD.map((t) => t.id) as Tab[]
 
 /** Treinos: o app de exercícios dentro do VIDARI. */
 export function TrainingPage() {
@@ -61,7 +65,13 @@ export function TrainingPage() {
           ]}
         />
         <ToolbarTop
-          tabs={<ViewTabs label="Partes de Treinos" options={TABS as never} enabled={TAB_IDS} value={tab} onChange={setTab} />}
+          tabs={
+            <div className="tabs-pair">
+              <ViewTabs label="Treinos do dia a dia" options={TABS_DAY as never} enabled={DAY_IDS} value={tab} onChange={setTab} />
+              <span className="tabs-sep" aria-hidden />
+              <ViewTabs label="Montar os treinos" options={TABS_BUILD as never} enabled={BUILD_IDS} value={tab} onChange={setTab} />
+            </div>
+          }
         >
           <Button size="sm" variant="secondary" onClick={() => setExDlg({ exercise: null, draft: {} })}>
             <Plus /> Exercício
@@ -71,12 +81,16 @@ export function TrainingPage() {
           </Button>
         </ToolbarTop>
 
-        {tab === 'hoje' && <TodayTab data={data} onNew={(d) => setSessionDlg({ session: null, draft: d })} />}
+        {tab === 'hoje' && <TodayTab data={data} />}
         {tab === 'semana' && <WeekTab data={data} onNew={(d) => setSessionDlg({ session: null, draft: d })} />}
         {tab === 'series' && <SeriesTab data={data} onNew={(d) => setSessionDlg({ session: null, draft: d })} />}
         {tab === 'exercicios' && <ExercisesTab data={data} onNew={(m) => setExDlg({ exercise: null, draft: { modality: m } })} />}
-        {tab === 'historico' && <HistoryTab data={data} />}
-        {tab === 'evolucao' && <TrainingEvolution data={data} />}
+        {tab === 'evolucao' && (
+          <>
+            <TrainingEvolution data={data} />
+            <HistoryTab data={data} />
+          </>
+        )}
       </div>
       {sessionDlg && <SessionDialog data={data} session={sessionDlg.session} draft={sessionDlg.draft} onOpenChange={(o) => !o && setSessionDlg(null)} onCreated={(id) => openFull('treino', id)} />}
       {exDlg && <ExerciseDialog exercise={exDlg.exercise} draft={exDlg.draft} onOpenChange={(o) => !o && setExDlg(null)} />}
@@ -120,13 +134,12 @@ export function SessionCard({ data, session, date, done, actions, compact }: { d
 
 /* ---------- Hoje ---------- */
 
-function TodayTab({ data, onNew }: { data: HealthData; onNew: (d: SessionDraft) => void }) {
+function TodayTab({ data }: { data: HealthData }) {
   const today = todayISO()
   const wd = weekdayOfISO(today)
   const list = sessionsOnWeekday(data.sessions, wd)
   const logs = data.logs.filter((l) => l.date === today)
   const extra = logs.filter((l) => !list.some((s) => s.id === l.sessionId))
-  const [picking, setPicking] = useState(false)
   const running = loadRun()
   const runningSession = running ? data.sessions.find((s) => s.id === running.sessionId) : null
   return (
@@ -158,42 +171,6 @@ function TodayTab({ data, onNew }: { data: HealthData; onNew: (d: SessionDraft) 
           Também feito hoje: {extra.map((l) => l.sessionName).join(', ')}
         </p>
       )}
-      <div className="flex flex-wrap gap-2">
-        <Button size="sm" variant="secondary" onClick={() => setPicking(true)}>
-          <Plus /> Treinar outra série hoje
-        </Button>
-        <Button size="sm" variant="ghost" onClick={() => onNew({ weekday: wd })}>
-          <Plus /> Nova série para {WEEKDAY_LONG[wd]!.toLowerCase()}
-        </Button>
-      </div>
-      <Dialog open={picking} onOpenChange={setPicking} title="Treinar hoje" eyebrow="Treinos">
-        {picking && (
-          <ul className="m-0 flex list-none flex-col gap-1.5 p-0">
-            {data.sessions.filter((s) => !s.archived).length ? (
-              data.sessions
-                .filter((s) => !s.archived)
-                .map((s) => (
-                  <li key={s.id}>
-                    <button
-                      type="button"
-                      className="fit-pick-row"
-                      style={{ '--m': modalityColor(s.modality) } as CSSProperties}
-                      onClick={() => {
-                        setPicking(false)
-                        startWorkout(s.id, today)
-                      }}
-                    >
-                      <b>{s.name}</b>
-                      <small className="text-muted">{[s.modality, s.focus].filter(Boolean).join(' · ')}</small>
-                    </button>
-                  </li>
-                ))
-            ) : (
-              <li className="text-sm text-muted">Nenhuma série criada ainda.</li>
-            )}
-          </ul>
-        )}
-      </Dialog>
     </section>
   )
 }
@@ -553,13 +530,16 @@ function HistoryTab({ data }: { data: HealthData }) {
     for (const l of list) m.set(l.date.slice(0, 7), [...(m.get(l.date.slice(0, 7)) ?? []), l])
     return [...m]
   }, [list])
-  if (!data.logs.length) return <EmptyState title="Nenhum treino feito ainda">Quando você termina um treino em “Iniciar”, ele aparece aqui com as séries, cargas e repetições que você fez.</EmptyState>
   return (
     <section className="flex flex-col gap-3" aria-label="Histórico de treinos">
+      <h2 className="fit-h2 mt-4 text-[1.35rem]">
+        <History aria-hidden /> Histórico
+      </h2>
+      {!data.logs.length && <EmptyState title="Nenhum treino feito ainda">Quando você termina um treino em “Iniciar” (ou marca o check na Rotina do dia), ele aparece aqui com as séries, cargas e repetições que você fez.</EmptyState>}
       {mods.length > 1 && <CountChips label="Modalidade" value={mod} options={[{ value: '', label: 'Todas', n: data.logs.length }, ...mods.map((m) => ({ value: m, label: m, n: data.logs.filter((l) => sameModality(l.modality, m)).length, color: modalityColor(m) }))]} onChange={setMod} />}
       {byMonth.map(([month, logs]) => (
         <div key={month} className="flex flex-col gap-1.5">
-          <h2 className="fit-h2">{new Date(`${month}-15T12:00:00`).toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' })}</h2>
+          <h3 className="fit-h2 normal-case">{new Date(`${month}-15T12:00:00`).toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' }).replace(/^./, (c) => c.toUpperCase())}</h3>
           <ul className="fit-history">
             {logs.map((l) => (
               <li key={l.id} style={{ '--m': modalityColor(l.modality) } as CSSProperties}>
@@ -671,7 +651,7 @@ export function TrainingEvolution({ data }: { data: HealthData }) {
           { label: 'Tempo treinando', value: st.minutes >= 60 ? `${Math.floor(st.minutes / 60)} h ${st.minutes % 60} min` : `${st.minutes} min` },
         ]}
       />
-      <div className="grid grid-cols-1 gap-4 laptop:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 desktop:grid-cols-2">
         <ChartBox title="Treinos por semana" sub="De domingo a sábado. Só o que você fez, sem meta." fmt={fmtN} table={{ head: ['Semana', 'Treinos'], rows: counts.map((c) => [dateShort(c.start), c.count]) }} empty={data.logs.length ? null : 'Os treinos feitos aparecem aqui.'}>
           <BarsChart labels={counts.map((c) => dateShort(c.start))} series={[{ key: 'n', label: 'Treinos', color: 'var(--v-pillar-saude, #d9a21b)', values: counts.map((c) => c.count) }]} fmt={fmtN} tick={fmtN} height={180} />
         </ChartBox>

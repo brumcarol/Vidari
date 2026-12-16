@@ -1,0 +1,230 @@
+import type { CSSProperties } from 'react'
+import { Link } from '@tanstack/react-router'
+import { Apple, Dumbbell, Ruler, Stethoscope } from 'lucide-react'
+import { EmptyState } from '@/design-system/components'
+import type { BodyCheckin } from '@/domain/entities'
+import { dateShort, formatCurrency, todayISO } from '@/lib/format'
+import { num, trainingStats } from '@/domain/health'
+import { CHECKUP_LABELS, checkups, doctorBySpecialty, doctorMonths, doctorSummary, healthTimeline, PERIOD_LABELS, periodRange, trainingStreak, weightInPeriod, type CheckupStatus, type ProgressPeriod, type TimelineEvent } from '@/domain/health-progress'
+import { ChartBox, BarsChart } from '../finance/charts'
+import { useOpenItem } from '../item/useOpenItem'
+import type { HealthData } from './parts'
+
+const MONTHS = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez']
+const monthLabel = (ym: string) => `${MONTHS[Number(ym.slice(5, 7)) - 1]}/${ym.slice(2, 4)}`
+const PERIOD_MONTHS: Record<ProgressPeriod, number> = { mes: 6, '3meses': 6, ano: 12 }
+const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`
+
+/** O período (mês, 3 meses, ano), na régua das abas. */
+export function PeriodPill({ value, onChange }: { value: ProgressPeriod; onChange: (p: ProgressPeriod) => void }) {
+  return (
+    <label className="filter-pill is-on">
+      <span className="filter-pill-label">Período:</span>
+      <select value={value} onChange={(e) => onChange(e.target.value as ProgressPeriod)} aria-label="Período do progresso">
+        {(Object.keys(PERIOD_LABELS) as ProgressPeriod[]).map((p) => (
+          <option key={p} value={p}>
+            {PERIOD_LABELS[p]}
+          </option>
+        ))}
+      </select>
+    </label>
+  )
+}
+
+/* ---------- Geral ---------- */
+
+export function ProgressGeneral({ data, period, onOpenCheckin }: { data: HealthData; period: ProgressPeriod; onOpenCheckin: (c: BodyCheckin) => void }) {
+  const today = todayISO()
+  const { from, to } = periodRange(period, today)
+  const doc = doctorSummary(data.items, from, to, today)
+  // planejados só até hoje (os dias que ainda não chegaram não contam)
+  const tr = trainingStats(data.sessions, data.logs, from, to < today ? to : today)
+  const streak = trainingStreak(data.logs, today)
+  const weight = weightInPeriod(data.checkins, from, to)
+  const lastCk = data.checkins[0]
+  const ups = checkups(data.items, data.specialties, today)
+  const timeline = healthTimeline(data, from, to)
+  const per = PERIOD_LABELS[period].toLowerCase()
+  return (
+    <section className="flex flex-col gap-4" aria-label="Progresso geral da saúde">
+      <div className="hp-tiles">
+        <Link to={'/pilares/saude/medicos' as never} className="hp-tile">
+          <span className="hp-tile-k">
+            <Stethoscope aria-hidden /> Médicos
+          </span>
+          <b className="hp-big">{doc.done}</b>
+          <span>{doc.done === 1 ? 'consulta ou exame feito' : 'consultas e exames feitos'} ({per})</span>
+          <small className="text-muted">{[doc.toDo ? `${doc.toDo} a fazer` : null, doc.scheduled ? plural(doc.scheduled, 'agendado', 'agendados') : null, doc.returnsSoon ? plural(doc.returnsSoon, 'retorno perto', 'retornos perto') : null, doc.paid ? `${formatCurrency(doc.paid)} pagos` : null].filter(Boolean).join(' · ') || 'nada pendente'}</small>
+        </Link>
+        <div className="hp-tile is-soon">
+          <span className="hp-tile-k">
+            <Apple aria-hidden /> Alimentação
+          </span>
+          <b className="hp-big">—</b>
+          <span>em construção</span>
+          <small className="text-muted">entra aqui quando a Alimentação ficar pronta</small>
+        </div>
+        <Link to={'/pilares/saude/treinos' as never} className="hp-tile">
+          <span className="hp-tile-k">
+            <Dumbbell aria-hidden /> Treinos
+          </span>
+          <b className="hp-big">{tr.planned ? `${tr.done} de ${tr.planned}` : tr.done}</b>
+          <span>treinos feitos ({per})</span>
+          <small className="text-muted">{streak ? `${plural(streak, 'semana seguida', 'semanas seguidas')} treinando` : tr.minutes ? `${tr.minutes} min treinando` : 'nenhuma semana seguida ainda'}</small>
+        </Link>
+        <div className="hp-tile">
+          <span className="hp-tile-k">
+            <Ruler aria-hidden /> Corpo
+          </span>
+          <b className="hp-big">{weight ? (weight.change ? `${weight.change > 0 ? '+' : '−'}${num(Math.abs(weight.change))} kg` : `${num(weight.last)} kg`) : '—'}</b>
+          <span>{weight ? (weight.change ? 'de diferença no peso no período' : 'último peso do período') : 'sem peso no período'}</span>
+          <small className="text-muted">{lastCk ? `último registro: ${dateShort(lastCk.date)}` : 'nenhum registro de sábado ainda'}</small>
+        </div>
+      </div>
+      <div className="grid grid-cols-1 gap-4 desktop:grid-cols-2">
+        <section className="hp-panel" aria-label="Check-ups em dia">
+          <h3>Check-ups em dia</h3>
+          <p className="m-0 text-xs text-muted">Pelo último realizado de cada especialidade e pelo “repetir a cada X meses”.</p>
+          <CheckupList list={ups} />
+        </section>
+        <section className="hp-panel" aria-label="Linha do tempo da saúde">
+          <h3>Seu período na Saúde</h3>
+          <p className="m-0 text-xs text-muted">O que você fez, do mais recente ao mais antigo.</p>
+          <Timeline list={timeline} data={data} onOpenCheckin={onOpenCheckin} />
+        </section>
+      </div>
+    </section>
+  )
+}
+
+const CHECKUP_TONE: Record<CheckupStatus, string> = { em_dia: 'ok', agendado: 'info', vence_logo: 'warn', atrasado: 'late', sem_prazo: 'none', sem_registro: 'none' }
+
+function CheckupList({ list }: { list: ReturnType<typeof checkups> }) {
+  if (!list.length) return <p className="m-0 text-sm text-muted">Nenhuma especialidade visível.</p>
+  return (
+    <ul className="hp-checkups">
+      {list.map((c) => (
+        <li key={c.specialty.key} style={{ '--m': c.specialty.color } as CSSProperties}>
+          <span className={`hp-st is-${CHECKUP_TONE[c.status]}`}>{CHECKUP_LABELS[c.status]}</span>
+          <b>
+            {c.specialty.icon} {c.specialty.name}
+          </b>
+          <small className="text-muted">
+            {c.status === 'sem_registro'
+              ? 'nenhum realizado ainda'
+              : [c.last ? `último ${dateShort(c.last)}` : null, c.scheduled ? `agendado ${dateShort(c.scheduled)}` : c.next ? `${c.status === 'atrasado' ? 'era para' : 'próximo'} ${monthLabel(c.next.slice(0, 7))}` : null].filter(Boolean).join(' · ')}
+          </small>
+        </li>
+      ))}
+    </ul>
+  )
+}
+
+const AREA_ICON = { medicos: Stethoscope, treinos: Dumbbell, corpo: Ruler }
+
+function Timeline({ list, data, onOpenCheckin }: { list: TimelineEvent[]; data: HealthData; onOpenCheckin: (c: BodyCheckin) => void }) {
+  const openItem = useOpenItem()
+  if (!list.length) return <EmptyState title="Nada no período">Consultas realizadas, treinos feitos e registros de sábado aparecem aqui.</EmptyState>
+  return (
+    <ol className="hp-timeline">
+      {list.map((e) => {
+        const I = AREA_ICON[e.area]
+        const ck = e.ref.kind === 'checkin' ? data.checkins.find((c) => c.id === e.ref.id) : null
+        const click = e.ref.kind === 'consulta' ? () => openItem('consulta', e.ref.id) : ck ? () => onOpenCheckin(ck) : null
+        const body = (
+          <>
+            <span className="hp-tl-date">{dateShort(e.date)}</span>
+            <I aria-hidden className="hp-tl-icon" />
+            <span className="min-w-0 flex-1">
+              <b>{e.title}</b>
+              {e.sub && <small className="text-muted"> · {e.sub}</small>}
+            </span>
+          </>
+        )
+        return (
+          <li key={e.key} className={`is-${e.area}`}>
+            {click ? (
+              <button type="button" className="hp-tl-row" onClick={click}>
+                {body}
+              </button>
+            ) : (
+              <div className="hp-tl-row">{body}</div>
+            )}
+          </li>
+        )
+      })}
+    </ol>
+  )
+}
+
+/* ---------- Médicos ---------- */
+
+export function ProgressDoctors({ data, period }: { data: HealthData; period: ProgressPeriod }) {
+  const today = todayISO()
+  const { from, to } = periodRange(period, today)
+  const months = doctorMonths(data.items, today, PERIOD_MONTHS[period])
+  const bySpec = doctorBySpecialty(data.items, data.specialties, from, to)
+  const doc = doctorSummary(data.items, from, to, today)
+  const hasAny = data.items.some((i) => i.status === 'realizado' && i.date)
+  const fmtN = (v: number) => num(v)
+  const maxN = Math.max(1, ...bySpec.map((x) => x.n))
+  return (
+    <section className="flex flex-col gap-4" aria-label="Progresso de Médicos">
+      <div className="hp-tiles is-3">
+        <div className="hp-tile">
+          <span className="hp-tile-k">Feitos ({PERIOD_LABELS[period].toLowerCase()})</span>
+          <b className="hp-big">{doc.done}</b>
+          <small className="text-muted">consultas, exames, procedimentos e retornos realizados</small>
+        </div>
+        <div className="hp-tile">
+          <span className="hp-tile-k">Pago no período</span>
+          <b className="hp-big">{formatCurrency(doc.paid)}</b>
+          <small className="text-muted">pelo valor pago que você anotou</small>
+        </div>
+        <div className="hp-tile">
+          <span className="hp-tile-k">Em aberto</span>
+          <b className="hp-big">{doc.toDo + doc.scheduled}</b>
+          <small className="text-muted">{`${doc.toDo} a fazer · ${doc.scheduled} ${doc.scheduled === 1 ? 'agendado' : 'agendados'}`}</small>
+        </div>
+      </div>
+      <div className="grid grid-cols-1 gap-4 desktop:grid-cols-2">
+        <ChartBox title="Feitos por mês" sub="Consultas, exames, procedimentos e retornos marcados como Realizado." fmt={fmtN} table={{ head: ['Mês', 'Feitos'], rows: months.map((m) => [monthLabel(m.month), m.done]) }} empty={hasAny ? null : 'Quando você marcar uma consulta como Realizado (com a data), ela aparece aqui.'}>
+          <BarsChart labels={months.map((m) => monthLabel(m.month))} series={[{ key: 'n', label: 'Feitos', color: 'var(--v-pillar-saude, #d9a21b)', values: months.map((m) => m.done) }]} fmt={fmtN} tick={fmtN} height={180} />
+        </ChartBox>
+        <ChartBox title="Gasto com saúde por mês" sub="Soma do valor pago de cada item realizado." table={{ head: ['Mês', 'Pago'], rows: months.map((m) => [monthLabel(m.month), m.paid]) }} empty={months.some((m) => m.paid) ? null : 'Sem valores pagos anotados nesses meses.'}>
+          <BarsChart labels={months.map((m) => monthLabel(m.month))} series={[{ key: 'p', label: 'Pago', color: 'var(--v-pillar-saude, #d9a21b)', values: months.map((m) => m.paid) }]} height={180} />
+        </ChartBox>
+      </div>
+      <div className="grid grid-cols-1 gap-4 desktop:grid-cols-2">
+        <ChartBox title="Por especialidade" sub="Realizados no período." fmt={fmtN} table={{ head: ['Especialidade', 'Feitos', 'Pago'], rows: bySpec.map((x) => [x.name, x.n, formatCurrency(x.paid)]) }} empty={bySpec.length ? null : 'Nada realizado no período.'}>
+          <ul className="fit-bars" aria-label="Realizados por especialidade">
+            {bySpec.map((x) => (
+              <li key={x.name} style={{ '--m': x.color } as CSSProperties}>
+                <span>{x.name}</span>
+                <i style={{ width: `${(x.n / maxN) * 100}%` }} aria-hidden />
+                <b>{x.n}</b>
+              </li>
+            ))}
+          </ul>
+        </ChartBox>
+        <section className="hp-panel" aria-label="Check-ups em dia (Médicos)">
+          <h3>Check-ups em dia</h3>
+          <p className="m-0 text-xs text-muted">Pelo último realizado de cada especialidade e pelo “repetir a cada X meses”.</p>
+          <CheckupList list={checkups(data.items, data.specialties, today)} />
+        </section>
+      </div>
+    </section>
+  )
+}
+
+/* ---------- Alimentação ---------- */
+
+export function ProgressFood() {
+  return (
+    <section className="hp-panel items-center text-center" aria-label="Progresso da Alimentação">
+      <Apple aria-hidden className="h-8 w-8 text-[color:var(--saude)]" />
+      <h3>Alimentação em construção</h3>
+      <p className="m-0 max-w-[36rem] text-sm text-muted">Quando a Alimentação ficar pronta, o progresso dela aparece aqui e no Geral, junto com Médicos, Treinos e Corpo.</p>
+    </section>
+  )
+}
