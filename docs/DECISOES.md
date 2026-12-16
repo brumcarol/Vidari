@@ -775,3 +775,15 @@ Registro de sábado com tudo opcional; medidas próprias com chave `x:Nome` (pre
 
 ## D192 — Busca geral (17/12)
 Lupa ao lado do “Salvo” e Ctrl/⌘+K; a janela só carrega quando abre. Procura no aparelho (`searchAll`, testado): páginas, tudo de `useLinkables`, o texto do Diário, dos Poemas e dos Fragmentos, tarefas, compromissos, hábitos, tarefas da casa e da beleza, contas e entradas. Sem acento e sem maiúsculas; todas as palavras precisam aparecer; resultados por grupo, com o trecho quando achou dentro do texto. Fecha a M4 da D188.
+
+## D193 — Janela lateral rola no computador (17/12)
+No computador a janela lateral (`Dialog side`) tinha `overflow: hidden` e só rolava quando tinha a área `.cz-body`. Regra única no CSS: sem `.cz-body`, a própria janela rola (`overflow-y: auto`, `overscroll-behavior: contain`). Vale para todas as janelas laterais do app; e2e confere a rolagem com a roda do mouse.
+
+## D194 — Séries e exercícios (17/12)
+O formulário da série ficou curto e não mexe mais nos exercícios: eles são geridos na página da série (`series.tsx`: `ExercisesPickerDialog` com seleção múltipla e criação na hora, sem janela dentro de janela; `ItemRxDialog`; `DayChips` grava `weekdays` direto). Ao criar, abre a página grande. A aba Séries agrupa por modalidade e mostra qual série cai em cada dia. “Fazer só este agora” usa uma sessão virtual (`ex:<id>`) no treino guiado; o registro fica no Histórico sem série ligada. O treino guiado espera a biblioteca de exercícios carregar antes de montar.
+
+## D195 — Visualizações de Médicos (17/12)
+`usePageViews('saude-medicos')` com 5 visões, todas ligadas por padrão (pedido dela): Lista (a de antes, com as abas), Cartões, Tabela, Quadro e Calendário. Quadro e Calendário mostram todas as situações (não seguem a aba); no Calendário o item vai pela data ou, sem data, pelo prazo. Mudar para Realizado em qualquer visão segue o mesmo caminho da lista (data de hoje, oferecer gasto e repetição).
+
+## D196 — Treinos na Rotina do dia (17/12)
+Sem SQL: as séries do dia entram como itens virtuais `workout` (`workoutItemsOn`) só na visão Dia, pelo dia da semana, com horário e duração se tiver. Feito = existe registro do treino naquela data. O check cria um registro rápido (`entries: []`, concluído) e marca o hábito ligado; desmarcar apaga só registros rápidos. Se o treino foi feito pelo “Iniciar”, desmarcar avisa para apagar pelo Histórico. “Iniciar” aparece só no dia de hoje.

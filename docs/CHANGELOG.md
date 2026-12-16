@@ -890,3 +890,13 @@ Prévia aprovada: “Prévia: Sagas e Ouvir” (8 telas). Mudança no banco (mig
 - **Busca geral**: lupa no topo e Ctrl+K; procura em todo o app, inclusive no texto do Diário e dos Poemas, sem ligar para acentos.
 - Correção: criar um exercício pela aba Exercícios não salvava (o mesmo jeito de escrever foi deixado seguro em Hobbies e Cômodos, que não tinham o problema na prática).
 - Migração `20261229000000_saude.sql` (7 tabelas, coluna de origem nas marcas de hábito e o espaço de arquivos aceitando GIF, vídeo e PDF até 20 MB).
+
+## Ajustes da Saúde (17/12)
+- Visão geral da Saúde: os blocos agora ocupam a largura toda da página.
+- Correção: no computador, as janelas laterais (ex.: “Novo exercício”) não rolavam com a roda do mouse quando o conteúdo passava da tela. Agora rolam em todo o app.
+- **Séries**: criar uma série pede só nome, modalidade, foco e dias (o resto fica em “Mais detalhes”) e já abre a página dela. Na página: os dias em que repete no alto, os exercícios em primeiro plano, “Adicionar exercícios” com busca, filtros por modalidade e região, vários de uma vez e “Criar” na hora; séries × repetições, carga, tempo e descanso por exercício; subir, descer e tirar.
+- Aba **Séries** por modalidade (Musculação A, B…, Yoga, Alongamento, Postura): cartões com os exercícios, os dias da semana para marcar e a linha “qual série em cada dia”.
+- **Exercício**: “Pôr numa série”, “Fazer só este agora” (treino guiado de um exercício só) e o gráfico da evolução (carga máxima ou repetições por treino), além do histórico.
+- **Médicos**: o olho das visualizações com Lista, Cartões, Tabela, Quadro (arrastar entre as situações) e Calendário.
+- **Treinos na Rotina do dia** (Calendário › Dia): cada série do dia aparece com check e o botão “Iniciar”; marcar o check sem fazer o treino guiado já conta como feito (e marca o hábito ligado). O quadro “Saúde do dia” mostra só as consultas e treinos extras, para não repetir.
+- Correção: o treino guiado aberto pelo Calendário às vezes começava antes de carregar os exercícios.

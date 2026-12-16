@@ -307,7 +307,7 @@ export function SessionPage({ id }: { id: string }) {
                 {rows.length > 1 && <small className="text-muted">Use as setas para mudar a ordem.</small>}
               </div>
               {rows.length ? (
-                <ol className="sess-ex-list">
+                <ol className="sess-ex-list" aria-label="Exercícios da série">
                   {rows.map(({ it, i, ex, rx }) => (
                     <li key={it.id} style={{ '--m': modalityColor(ex?.modality ?? s.modality) } as CSSProperties}>
                       <span className="fit-step-n">{i + 1}</span>
