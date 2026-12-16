@@ -15,7 +15,7 @@ import { StatStrip } from '../common/StatStrip'
 import { ToolbarRow, ToolbarTop, CountChips } from '../common/Toolbar'
 import { ViewTabs } from '../common/PageViews'
 import { ChartBox, LinesChart, BarsChart } from '../finance/charts'
-import { useOpenItem } from '../item/useOpenItem'
+import { useOpenFullItem, useOpenItem } from '../item/useOpenItem'
 import { ExerciseDialog, SessionDialog, type SessionDraft } from './dialogs'
 import { MediaView, NoDemo, useHabitFromWorkout, useHealthData, type HealthData } from './parts'
 import { loadRun, startWorkout } from './runStore'
@@ -37,7 +37,7 @@ const TAB_IDS = TABS.map((t) => t.id) as Tab[]
 export function TrainingPage() {
   const page = pageByKey('saude-treinos')!
   const data = useHealthData()
-  const openItem = useOpenItem()
+  const openFull = useOpenFullItem()
   const [tab, setTab] = useState<Tab>('hoje')
   const [sessionDlg, setSessionDlg] = useState<{ session: FitSession | null; draft: SessionDraft | null } | null>(null)
   const [exDlg, setExDlg] = useState<{ exercise: FitExercise | null; draft: { modality?: string | null } | null } | null>(null)
@@ -78,7 +78,7 @@ export function TrainingPage() {
         {tab === 'historico' && <HistoryTab data={data} />}
         {tab === 'evolucao' && <TrainingEvolution data={data} />}
       </div>
-      {sessionDlg && <SessionDialog data={data} session={sessionDlg.session} draft={sessionDlg.draft} onOpenChange={(o) => !o && setSessionDlg(null)} onCreated={(id) => openItem('treino', id)} />}
+      {sessionDlg && <SessionDialog data={data} session={sessionDlg.session} draft={sessionDlg.draft} onOpenChange={(o) => !o && setSessionDlg(null)} onCreated={(id) => openFull('treino', id)} />}
       {exDlg && <ExerciseDialog exercise={exDlg.exercise} draft={exDlg.draft} onOpenChange={(o) => !o && setExDlg(null)} />}
     </>
   )

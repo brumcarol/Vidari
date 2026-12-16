@@ -260,15 +260,22 @@ export function SessionPage({ id }: { id: string }) {
             { k: 'Última vez', v: logs[0] ? dateShort(logs[0].date) : null },
           ],
           text: s.description,
-          extra: rows.length ? (
-            <ol className="ph-list">
-              {rows.map(({ it, ex, rx }) => (
-                <li key={it.id}>
-                  <b>{ex?.name ?? 'Exercício excluído'}</b> <small className="text-muted">{prescriptionLabel(rx)}</small>
-                </li>
-              ))}
-            </ol>
-          ) : null,
+          extra: (
+            <div className="flex flex-col gap-2">
+              {rows.length > 0 && (
+                <ol className="ph-list">
+                  {rows.map(({ it, ex, rx }) => (
+                    <li key={it.id}>
+                      <b>{ex?.name ?? 'Exercício excluído'}</b> <small className="text-muted">{prescriptionLabel(rx)}</small>
+                    </li>
+                  ))}
+                </ol>
+              )}
+              <Button size="sm" variant="secondary" className="self-start" onClick={() => setPicking(true)}>
+                <Plus /> Adicionar exercícios
+              </Button>
+            </div>
+          ),
         }}
         actions={
           <>
@@ -306,7 +313,7 @@ export function SessionPage({ id }: { id: string }) {
                       <span className="fit-step-n">{i + 1}</span>
                       <div className="sess-ex">
                         <button type="button" className="sess-ex-open" onClick={() => ex && openItem('exercicio', ex.id)}>
-                          {ex?.media[0] ? <MediaView media={ex.media[0]} className="sess-ex-media" /> : <NoDemo compact className="sess-ex-media" />}
+                          {ex?.media[0] ? <MediaView media={ex.media[0]} className="sess-ex-media" /> : <NoDemo compact className="sess-ex-media fit-mini-nodemo" />}
                           <span className="min-w-0 flex-1 text-left">
                             <b className="block">{ex?.name ?? 'Exercício excluído'}</b>
                             {ex?.region && <small className="block text-muted">{ex.region}</small>}

@@ -7085,3 +7085,4 @@ details.vi-card > summary { cursor: pointer; font-weight: 600; }
 .fit-pick-new { display: inline-flex; align-items: center; gap: .4rem; align-self: flex-start; padding: .45rem .8rem; border: 1.5px dashed color-mix(in srgb, var(--saude) 60%, var(--v-line)); border-radius: 12px; background: none; color: var(--saude-text); font: 700 .85rem var(--font-body); cursor: pointer; }
 .fit-pick-foot { position: sticky; bottom: -1.4rem; z-index: 2; display: flex; justify-content: flex-end; gap: .5rem; margin: .2rem -1.4rem -1.4rem; padding: .8rem 1.4rem; background: var(--v-surface-2); border-top: 1px solid var(--v-line); }
 @media (max-width: 47.99rem) { .fit-pick-foot { bottom: calc(-1.25rem - env(safe-area-inset-bottom)); margin: .2rem -1.1rem calc(-1.25rem - env(safe-area-inset-bottom)); padding: .75rem 1.1rem calc(.75rem + env(safe-area-inset-bottom)); } }
+.item-hero.ph .sess-days { padding: 0 1.1rem; }
