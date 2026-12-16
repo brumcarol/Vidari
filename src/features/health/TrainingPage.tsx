@@ -5,7 +5,7 @@ import { Button, Dialog, EmptyState } from '@/design-system/components'
 import { enqueue } from '@/data/write-queue'
 import { useRemove, useUpdate } from '@/data/hooks'
 import type { FitExercise, FitLog, FitSession } from '@/domain/entities'
-import { exerciseEvolution, modalityColor, num, prescription, prescriptionLabel, reorderDay, sameModality, sessionsOnWeekday, trainingStats, WEEKDAY_ABBR, WEEKDAY_LONG, weekModalities, weekStart, weeklyCounts } from '@/domain/health'
+import { exerciseEvolution, MAIN_MODALITIES, modalityColor, num, prescription, prescriptionLabel, reorderDay, sameModality, sessionsOnWeekday, trainingStats, WEEKDAY_ABBR, WEEKDAY_LONG, weekModalities, weekStart, weeklyCounts } from '@/domain/health'
 import { addDaysISO, dateShort, dateWithWeekday, todayISO, weekdayOfISO } from '@/lib/format'
 import { nowISO } from '@/lib/id'
 import { fold } from '@/lib/search'
@@ -19,6 +19,7 @@ import { useOpenItem } from '../item/useOpenItem'
 import { ExerciseDialog, SessionDialog, type SessionDraft } from './dialogs'
 import { MediaView, NoDemo, useHabitFromWorkout, useHealthData, type HealthData } from './parts'
 import { loadRun, startWorkout } from './runStore'
+import { DayChips, ExercisesPickerDialog, useSessionItems } from './series'
 
 const WRAP = 'mx-auto flex max-w-[1240px] flex-col gap-5 px-4 pb-48 pt-6 tablet:px-8 tablet:pb-36'
 type Tab = 'hoje' | 'semana' | 'series' | 'exercicios' | 'historico' | 'evolucao'
@@ -36,6 +37,7 @@ const TAB_IDS = TABS.map((t) => t.id) as Tab[]
 export function TrainingPage() {
   const page = pageByKey('saude-treinos')!
   const data = useHealthData()
+  const openItem = useOpenItem()
   const [tab, setTab] = useState<Tab>('hoje')
   const [sessionDlg, setSessionDlg] = useState<{ session: FitSession | null; draft: SessionDraft | null } | null>(null)
   const [exDlg, setExDlg] = useState<{ exercise: FitExercise | null; draft: { modality?: string | null } | null } | null>(null)
@@ -76,7 +78,7 @@ export function TrainingPage() {
         {tab === 'historico' && <HistoryTab data={data} />}
         {tab === 'evolucao' && <TrainingEvolution data={data} />}
       </div>
-      {sessionDlg && <SessionDialog data={data} session={sessionDlg.session} draft={sessionDlg.draft} onOpenChange={(o) => !o && setSessionDlg(null)} />}
+      {sessionDlg && <SessionDialog data={data} session={sessionDlg.session} draft={sessionDlg.draft} onOpenChange={(o) => !o && setSessionDlg(null)} onCreated={(id) => openItem('treino', id)} />}
       {exDlg && <ExerciseDialog exercise={exDlg.exercise} draft={exDlg.draft} onOpenChange={(o) => !o && setExDlg(null)} />}
     </>
   )
@@ -347,41 +349,52 @@ function DayPickDialog({ data, pick, onClose, onNew }: { data: HealthData; pick:
 
 function SeriesTab({ data, onNew }: { data: HealthData; onNew: (d: SessionDraft) => void }) {
   const [showArchived, setShowArchived] = useState(false)
+  const [picking, setPicking] = useState<FitSession | null>(null)
   const update = useUpdate('fit_sessions')
   const mods = weekModalities(data.sessions)
   const list = data.sessions.filter((s) => s.archived === showArchived)
   const noMod = list.filter((s) => !s.modality?.trim())
+  const pickingNow = picking ? data.sessions.find((s) => s.id === picking.id) : undefined
+  const items = useSessionItems(pickingNow)
   return (
-    <section className="flex flex-col gap-4" aria-label="Séries de treino">
+    <section className="flex flex-col gap-5" aria-label="Séries de treino">
+      <p className="m-0 text-sm text-muted">Monte quantas séries quiser em cada modalidade (Musculação A, Musculação B, Yoga da manhã…). Toque nos dias de cada série para escolher em quais dias ela entra: ela se repete toda semana nesses dias.</p>
       {mods.map((m) => {
         const xs = list.filter((s) => sameModality(s.modality, m))
-        if (!xs.length && !['Musculação', 'Yoga', 'Alongamento', 'Postura'].includes(m)) return null
+        if (!xs.length && !MAIN_MODALITIES.includes(m)) return null
         return (
-          <div key={m} className="flex flex-col gap-2">
-            <h2 className="fit-h2" style={{ '--m': modalityColor(m) } as CSSProperties}>
-              <i className="fit-mod-dot" aria-hidden /> {m} <small className="text-muted">{xs.length}</small>
-            </h2>
+          <div key={m} className="fit-mod-block" style={{ '--m': modalityColor(m) } as CSSProperties}>
+            <header className="fit-mod-head">
+              <h2 className="fit-h2">
+                <i className="fit-mod-dot" aria-hidden /> {m} <small className="text-muted">{xs.length}</small>
+              </h2>
+              {!showArchived && (
+                <Button size="sm" variant="secondary" onClick={() => onNew({ modality: m })}>
+                  <Plus /> Série de {m.toLowerCase()}
+                </Button>
+              )}
+            </header>
+            {xs.length > 0 && !showArchived && <ModWeek sessions={xs} />}
             {xs.length ? (
-              <div className="fit-cards">
+              <div className="fit-series-grid">
                 {xs.map((s) => (
-                  <SessionCard key={s.id} data={data} session={s} actions={<small className="text-muted">{s.weekdays.length ? s.weekdays.map((d) => WEEKDAY_ABBR[d]).join(' · ') : 'sem dia fixo'}</small>} />
+                  <SeriesCard key={s.id} data={data} session={s} onAdd={() => setPicking(s)} />
                 ))}
               </div>
-            ) : null}
-            {!showArchived && (
-              <button type="button" className="fit-day-add self-start" onClick={() => onNew({ modality: m })}>
-                + série de {m.toLowerCase()}
-              </button>
+            ) : (
+              <p className="m-0 text-sm text-muted">Nenhuma série de {m.toLowerCase()} ainda.</p>
             )}
           </div>
         )
       })}
       {noMod.length > 0 && (
-        <div className="flex flex-col gap-2">
-          <h2 className="fit-h2">Sem modalidade</h2>
-          <div className="fit-cards">
+        <div className="fit-mod-block">
+          <header className="fit-mod-head">
+            <h2 className="fit-h2">Sem modalidade</h2>
+          </header>
+          <div className="fit-series-grid">
             {noMod.map((s) => (
-              <SessionCard key={s.id} data={data} session={s} />
+              <SeriesCard key={s.id} data={data} session={s} onAdd={() => setPicking(s)} />
             ))}
           </div>
         </div>
@@ -397,7 +410,59 @@ function SeriesTab({ data, onNew }: { data: HealthData; onNew: (d: SessionDraft)
           </button>
         </p>
       )}
+      <ExercisesPickerDialog data={data} open={!!pickingNow} title={pickingNow?.name ?? ''} modality={pickingNow?.modality} already={pickingNow?.items.map((it) => it.exerciseId) ?? []} onAdd={items.add} onClose={() => setPicking(null)} />
     </section>
+  )
+}
+
+/** A semana de uma modalidade: qual série entra em cada dia. */
+function ModWeek({ sessions }: { sessions: FitSession[] }) {
+  return (
+    <ol className="fit-modweek" aria-label="Qual série em cada dia">
+      {WEEKDAY_ABBR.map((d, wd) => {
+        const on = sessions.filter((s) => s.weekdays.includes(wd))
+        return (
+          <li key={wd} className={cn(on.length > 0 && 'is-on')}>
+            <b>{d}</b>
+            <span>{on.length ? on.map((s) => s.focus || s.name).join(' + ') : '—'}</span>
+          </li>
+        )
+      })}
+    </ol>
+  )
+}
+
+function SeriesCard({ data, session: s, onAdd }: { data: HealthData; session: FitSession; onAdd: () => void }) {
+  const openItem = useOpenItem()
+  const exs = s.items.map((it) => data.exercises.find((e) => e.id === it.exerciseId)).filter((e): e is FitExercise => !!e)
+  return (
+    <article className="fit-series" style={{ '--m': s.color ?? modalityColor(s.modality) } as CSSProperties}>
+      <button type="button" className="fit-series-main" onClick={() => openItem('treino', s.id)}>
+        <span className="fit-card-mod">{[s.modality, s.focus].filter(Boolean).join(' · ') || 'Treino'}</span>
+        <b className="fit-series-name">{s.name}</b>
+        <small className="text-muted">{[exs.length ? `${exs.length} ${exs.length === 1 ? 'exercício' : 'exercícios'}` : 'sem exercícios', s.period, s.time, s.durationMin ? `${s.durationMin} min` : null].filter(Boolean).join(' · ')}</small>
+        {exs.length > 0 && (
+          <span className="fit-series-ex">
+            {exs.slice(0, 4).map((e, i) => (
+              <span key={i} className="fit-series-exi">
+                {e.media[0] ? <MediaView media={e.media[0]} className="fit-mini" /> : <span className="fit-mini fit-mini-empty" aria-hidden />}
+                <span className="truncate">{e.name}</span>
+              </span>
+            ))}
+            {exs.length > 4 && <small className="text-muted">+ {exs.length - 4}</small>}
+          </span>
+        )}
+      </button>
+      <DayChips session={s} />
+      <div className="fit-card-acts">
+        <Button size="sm" variant="secondary" onClick={onAdd} aria-label={`Adicionar exercícios em ${s.name}`}>
+          <Plus /> Exercícios
+        </Button>
+        <Button size="sm" onClick={() => startWorkout(s.id)} aria-label={`Iniciar treino: ${s.name}`}>
+          <Play /> {loadRun()?.sessionId === s.id ? 'Continuar' : 'Iniciar'}
+        </Button>
+      </div>
+    </article>
   )
 }
 

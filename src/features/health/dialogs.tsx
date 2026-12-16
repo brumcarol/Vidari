@@ -1,17 +1,15 @@
 import { useState } from 'react'
-import { ArrowDown, ArrowUp, Plus, Search, X } from 'lucide-react'
+import { Plus, X } from 'lucide-react'
 import { Button, Dialog, MoreDetails, SelectField, TextArea, TextField } from '@/design-system/components'
 import { toast } from '@/design-system/components/Toaster'
 import { useCollection, useInsert, useRemove, useUpdate } from '@/data/hooks'
-import { HEALTH_ITEM_KINDS, HEALTH_STATUSES, type FitExercise, type FitMedia, type FitSession, type FitSessionItem, type HealthItem, type HealthItemKind, type HealthPro, type HealthStatus } from '@/domain/entities'
-import { FOCUS_SUGGESTIONS, HEALTH_KIND_LABELS, HEALTH_STATUS_LABELS, MODALITY_SUGGESTIONS, parseNum, PERIODS, prescription, prescriptionLabel, type Specialty } from '@/domain/health'
+import { HEALTH_ITEM_KINDS, HEALTH_STATUSES, type FitExercise, type FitMedia, type FitSession, type HealthItem, type HealthItemKind, type HealthPro, type HealthStatus } from '@/domain/entities'
+import { FOCUS_SUGGESTIONS, HEALTH_KIND_LABELS, HEALTH_STATUS_LABELS, MODALITY_SUGGESTIONS, parseNum, PERIODS, type Specialty } from '@/domain/health'
 import { addMonthsISO } from './dates'
-import { fold } from '@/lib/search'
-import { newId } from '@/lib/id'
 import { formatCurrency, todayISO } from '@/lib/format'
 import { WeekdayPicker } from '../common/WeekdayPicker'
 import { offerExpense } from '../links/ExpenseButton'
-import { Actions, Err, FilesField, HEALTH_COLOR, MediaField, MediaView, NoDemo, type HealthData } from './parts'
+import { Actions, Err, FilesField, HEALTH_COLOR, MediaField, type HealthData } from './parts'
 
 const ACCENT = HEALTH_COLOR
 const HHMM = /^\d{2}:\d{2}$/
@@ -499,11 +497,10 @@ function SessionForm({ data, session, draft, onDone, onCreated }: { data: Health
     habitId: s?.habitId ?? '',
   })
   const [weekdays, setWeekdays] = useState<number[]>(s?.weekdays ?? (draft.weekday !== undefined ? [draft.weekday] : []))
-  const [items, setItems] = useState<FitSessionItem[]>(s?.items ?? [])
-  const [newExercise, setNewExercise] = useState<{ name: string } | null>(null)
   const [error, setError] = useState<string | null>(null)
   const set = (k: keyof typeof f) => (e: { target: { value: string } }) => setF({ ...f, [k]: e.target.value })
   const name = f.name.trim() || [f.modality.trim(), f.focus.trim()].filter(Boolean).join(' · ')
+  const filled = !!(f.objective || f.description || f.period || f.time || f.duration || f.notes || f.habitId)
   const submit = (e: React.FormEvent) => {
     e.preventDefault()
     if (!name) return setError('Dê um nome, ou escolha a modalidade e o foco (ex.: Musculação · Quadríceps).')
@@ -516,90 +513,42 @@ function SessionForm({ data, session, draft, onDone, onCreated }: { data: Health
       habitId = insertHabit.mutate({ name, pillar: 'saude', weekdays: [...weekdays].sort(), frequency: weekdays.length ? 'semanal' : 'diario', target: null, archived: false, position: Date.now() })
       toast({ message: `Hábito “${name}” criado em Hábitos e ligado a este treino.` })
     }
-    const rec = { name, modality: t(f.modality), focus: t(f.focus), objective: t(f.objective), description: t(f.description), weekdays: [...weekdays].sort(), period: t(f.period), time: f.time || null, durationMin: dur, notes: t(f.notes), items, habitId }
+    const rec = { name, modality: t(f.modality), focus: t(f.focus), objective: t(f.objective), description: t(f.description), weekdays: [...weekdays].sort(), period: t(f.period), time: f.time || null, durationMin: dur, notes: t(f.notes), habitId }
     if (s) update.mutate({ id: s.id, patch: rec })
     else {
-      const id = insert.mutate({ ...rec, planOrder: {}, color: null, archived: false, position: Date.now() })
+      const id = insert.mutate({ ...rec, items: [], planOrder: {}, color: null, archived: false, position: Date.now() })
       onCreated?.(id)
     }
     onDone()
   }
-  const move = (i: number, d: -1 | 1) => {
-    const next = [...items]
-    const [m] = next.splice(i, 1)
-    next.splice(i + d, 0, m!)
-    setItems(next)
-  }
-  const setItem = (i: number, patch: Partial<FitSessionItem>) => setItems(items.map((x, j) => (j === i ? { ...x, ...patch } : x)))
   return (
-    <>
     <form onSubmit={submit} className="flex flex-col gap-3">
+      <TextField label="Nome" value={f.name} onChange={set('name')} maxLength={160} autoFocus={!s} placeholder={[f.modality.trim(), f.focus.trim()].filter(Boolean).join(' · ') || 'ex.: Musculação A'} hint={!f.name.trim() && name ? `Sem nome, fica “${name}”.` : undefined} />
       <div className="grid grid-cols-1 gap-3 tablet:grid-cols-2">
-        <TextField label="Modalidade" value={f.modality} onChange={set('modality')} maxLength={60} list="fit-modalities" autoFocus={!s} />
-        <TextField label="Foco do dia" value={f.focus} onChange={set('focus')} maxLength={80} list="fit-focus" placeholder="ex.: Abdômen, Quadríceps, Série para a coluna" />
+        <TextField label="Modalidade" value={f.modality} onChange={set('modality')} maxLength={60} list="fit-modalities" />
+        <TextField label="Foco do dia" value={f.focus} onChange={set('focus')} maxLength={80} list="fit-focus" placeholder="ex.: Abdômen, Quadríceps" />
       </div>
-      <TextField label="Nome" value={f.name} onChange={set('name')} maxLength={160} placeholder={[f.modality.trim(), f.focus.trim()].filter(Boolean).join(' · ') || 'ex.: Musculação A'} hint={!f.name.trim() && name ? `Sem nome, fica “${name}”.` : undefined} />
-      <TextField label="Objetivo" value={f.objective} onChange={set('objective')} maxLength={1000} />
-      <TextArea label="Descrição" value={f.description} onChange={set('description')} maxLength={4000} />
-      <WeekdayPicker label="Dias da semana" value={weekdays} onChange={setWeekdays} hint="Em quais dias esta série entra no plano da semana." />
-      <div className="grid grid-cols-1 gap-3 tablet:grid-cols-3">
-        <SelectField label="Período" value={f.period} onChange={set('period')} options={[{ value: '', label: '—' }, ...PERIODS.map((p) => ({ value: p, label: p }))]} />
-        <TextField label="Horário" type="time" value={f.time} onChange={set('time')} />
-        <TextField label="Duração (min)" type="number" min={0} value={f.duration} onChange={set('duration')} />
-      </div>
-
-      <div className="field">
-        <span className="field-label">Exercícios, em ordem</span>
-        {items.length ? (
-          <ol className="fit-items-edit">
-            {items.map((it, i) => {
-              const ex = data.exercises.find((e) => e.id === it.exerciseId)
-              const rx = prescription(it, ex)
-              return (
-                <li key={it.id}>
-                  <div className="flex items-center gap-2">
-                    <span className="fit-step-n">{i + 1}</span>
-                    {ex?.media[0] ? <MediaView media={ex.media[0]} className="fit-mini" /> : <span className="fit-mini fit-mini-empty" aria-hidden />}
-                    <span className="min-w-0 flex-1">
-                      <b className="block truncate">{ex?.name ?? 'Exercício excluído'}</b>
-                      <small className="text-muted">{prescriptionLabel(rx) || 'sem séries definidas'}</small>
-                    </span>
-                    <button type="button" className="icon-btn" aria-label={`Subir ${ex?.name ?? 'exercício'}`} disabled={i === 0} onClick={() => move(i, -1)}>
-                      <ArrowUp className="h-3.5 w-3.5" />
-                    </button>
-                    <button type="button" className="icon-btn" aria-label={`Descer ${ex?.name ?? 'exercício'}`} disabled={i === items.length - 1} onClick={() => move(i, 1)}>
-                      <ArrowDown className="h-3.5 w-3.5" />
-                    </button>
-                    <button type="button" className="icon-btn" aria-label={`Tirar ${ex?.name ?? 'exercício'} deste treino`} onClick={() => setItems(items.filter((_, j) => j !== i))}>
-                      <X className="h-4 w-4" />
-                    </button>
-                  </div>
-                  <div className="fit-item-rx">
-                    <input aria-label="Séries neste treino" inputMode="numeric" placeholder={ex?.sets != null ? `séries: ${ex.sets}` : 'séries'} value={it.sets ?? ''} onChange={(e) => setItem(i, { sets: e.target.value.trim() && Number.isInteger(Number(e.target.value)) ? Number(e.target.value) : null })} />
-                    <input aria-label="Repetições neste treino" placeholder={ex?.reps ? `reps: ${ex.reps}` : 'repetições'} maxLength={40} value={it.reps ?? ''} onChange={(e) => setItem(i, { reps: e.target.value || null })} />
-                    <input aria-label="Carga neste treino" placeholder={ex?.load ? `carga: ${ex.load}` : 'carga'} maxLength={40} value={it.load ?? ''} onChange={(e) => setItem(i, { load: e.target.value || null })} />
-                    <input aria-label="Tempo neste treino" placeholder={ex?.duration ? `tempo: ${ex.duration}` : 'tempo'} maxLength={40} value={it.duration ?? ''} onChange={(e) => setItem(i, { duration: e.target.value || null })} />
-                    <input aria-label="Descanso neste treino (segundos)" inputMode="numeric" placeholder={ex?.restSec != null ? `descanso: ${ex.restSec}s` : 'descanso (s)'} value={it.restSec ?? ''} onChange={(e) => setItem(i, { restSec: e.target.value.trim() && Number.isInteger(Number(e.target.value)) ? Number(e.target.value) : null })} />
-                  </div>
-                </li>
-              )
-            })}
-          </ol>
-        ) : (
-          <p className="m-0 text-sm text-muted">Nenhum exercício ainda.</p>
-        )}
-        <p className="m-0 text-xs text-muted">Em branco, vale o que está no cadastro do exercício. O que você preencher aqui vale só neste treino.</p>
-        <ExercisePicker data={data} modality={f.modality} onPick={(id) => setItems([...items, { id: newId().slice(0, 8), exerciseId: id }])} onNew={(n) => setNewExercise({ name: n })} />
-      </div>
-
-      <SelectField
-        label="Hábito ligado"
-        value={f.habitId}
-        onChange={set('habitId')}
-        options={[{ value: '', label: 'Nenhum' }, ...data.habits.map((h) => ({ value: h.id, label: h.name })), ...(s?.habitId && !data.habits.some((h) => h.id === s.habitId) ? [{ value: s.habitId, label: '(hábito arquivado)' }] : []), { value: 'novo', label: '+ Criar um hábito a partir deste treino' }]}
-      />
-      <p className="m-0 -mt-2 text-xs text-muted">Terminar o treino marca o hábito no dia (uma vez só). Um hábito pode estar ligado a vários treinos.</p>
-      <TextArea label="Observações" value={f.notes} onChange={set('notes')} maxLength={4000} />
+      <WeekdayPicker label="Dias da semana" value={weekdays} onChange={setWeekdays} hint="Em quais dias esta série se repete toda semana. Dá para mudar depois tocando nos dias." />
+      <MoreDetails summary="horário, duração, objetivo, hábito, observações" filled={!!s && filled}>
+        <div className="flex flex-col gap-3">
+          <div className="grid grid-cols-1 gap-3 tablet:grid-cols-3">
+            <SelectField label="Período" value={f.period} onChange={set('period')} options={[{ value: '', label: '—' }, ...PERIODS.map((p) => ({ value: p, label: p }))]} />
+            <TextField label="Horário" type="time" value={f.time} onChange={set('time')} />
+            <TextField label="Duração (min)" type="number" min={0} value={f.duration} onChange={set('duration')} />
+          </div>
+          <TextField label="Objetivo" value={f.objective} onChange={set('objective')} maxLength={1000} />
+          <TextArea label="Descrição" value={f.description} onChange={set('description')} maxLength={4000} />
+          <SelectField
+            label="Hábito ligado"
+            value={f.habitId}
+            onChange={set('habitId')}
+            options={[{ value: '', label: 'Nenhum' }, ...data.habits.map((h) => ({ value: h.id, label: h.name })), ...(s?.habitId && !data.habits.some((h) => h.id === s.habitId) ? [{ value: s.habitId, label: '(hábito arquivado)' }] : []), { value: 'novo', label: '+ Criar um hábito a partir deste treino' }]}
+          />
+          <p className="m-0 -mt-2 text-xs text-muted">Terminar o treino marca o hábito no dia (uma vez só). Um hábito pode estar ligado a vários treinos.</p>
+          <TextArea label="Observações" value={f.notes} onChange={set('notes')} maxLength={4000} />
+        </div>
+      </MoreDetails>
+      {!s && <p className="m-0 text-xs text-muted">Depois de criar, a página da série abre para você escolher os exercícios.</p>}
       <Datalists />
       <Err msg={error} />
       <Actions
@@ -615,44 +564,5 @@ function SessionForm({ data, session, draft, onDone, onCreated }: { data: Health
         }
       />
     </form>
-      <ExerciseDialog exercise={null} draft={newExercise ? { name: newExercise.name, modality: f.modality || null } : null} onOpenChange={(o) => !o && setNewExercise(null)} onCreated={(id) => setItems((cur) => [...cur, { id: newId().slice(0, 8), exerciseId: id }])} />
-    </>
-  )
-}
-
-/** Buscar na biblioteca de exercícios (os da mesma modalidade primeiro) ou criar um novo. */
-function ExercisePicker({ data, modality, onPick, onNew }: { data: HealthData; modality: string; onPick: (id: string) => void; onNew: (name: string) => void }) {
-  const [q, setQ] = useState('')
-  const fq = fold(q.trim())
-  const list = data.exercises
-    .filter((e) => !fq || fold(`${e.name} ${e.region ?? ''} ${e.modality ?? ''}`).includes(fq))
-    .sort((a, b) => Number(fold(b.modality ?? '') === fold(modality)) - Number(fold(a.modality ?? '') === fold(modality)))
-    .slice(0, 8)
-  return (
-    <div className="fit-picker">
-      <label className="fit-picker-search">
-        <Search className="h-4 w-4" aria-hidden />
-        <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Adicionar exercício: buscar na sua biblioteca" aria-label="Buscar exercício para adicionar" />
-      </label>
-      {(q.trim() || data.exercises.length > 0) && (
-        <ul className="fit-picker-list">
-          {list.map((e) => (
-            <li key={e.id}>
-              <button type="button" onClick={() => onPick(e.id)}>
-                {e.media[0] ? <MediaView media={e.media[0]} className="fit-mini" /> : <NoDemo compact className="fit-mini fit-mini-nodemo" />}
-                <span className="min-w-0 flex-1 text-left">
-                  <b className="block truncate">{e.name}</b>
-                  <small className="text-muted">{[e.modality, e.region].filter(Boolean).join(' · ')}</small>
-                </span>
-                <Plus className="h-4 w-4" aria-hidden />
-              </button>
-            </li>
-          ))}
-        </ul>
-      )}
-      <Button size="sm" variant="secondary" className="self-start" onClick={() => onNew(q.trim())}>
-        <Plus /> {q.trim() ? `Criar “${q.trim()}”` : 'Criar exercício novo'}
-      </Button>
-    </div>
   )
 }

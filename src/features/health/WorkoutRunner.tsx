@@ -9,7 +9,8 @@ import { todayISO } from '@/lib/format'
 import { nowISO } from '@/lib/id'
 import { cn } from '@/lib/cn'
 import { MediaGallery, useHabitFromWorkout, useHealthData } from './parts'
-import { loadRun, saveRun, useWorkoutRun, type RunState } from './runStore'
+import { loadRun, saveRun, SOLO, useWorkoutRun, type RunState } from './runStore'
+import type { FitSession } from '@/domain/entities'
 
 const FEELINGS = ['Leve', 'Bom', 'Puxado', 'Muito difícil']
 
@@ -50,7 +51,14 @@ function beep() {
 
 function WorkoutRunner({ sessionId, date, onClose }: { sessionId: string; date: string | null; onClose: () => void }) {
   const data = useHealthData()
-  const session = data.sessions.find((s) => s.id === sessionId)
+  const real = data.sessions.find((s) => s.id === sessionId)
+  // “Fazer só este agora”, pela página do exercício: um treino de um exercício só (não vira série)
+  const soloEx = sessionId.startsWith(SOLO) ? data.exercises.find((e) => e.id === sessionId.slice(SOLO.length)) : undefined
+  const solo = useMemo<FitSession | undefined>(
+    () => (soloEx ? { id: sessionId, name: soloEx.name, modality: soloEx.modality ?? null, focus: soloEx.region ?? null, weekdays: [], items: [{ id: 'solo', exerciseId: soloEx.id }], planOrder: {}, habitId: null, archived: false, position: 0, createdAt: '', updatedAt: '' } : undefined),
+    [soloEx, sessionId],
+  )
+  const session = real ?? solo
   const insertLog = useInsert('fit_logs')
   const habit = useHabitFromWorkout()
   const [run, setRun] = useState<RunState | null>(() => {
@@ -131,7 +139,7 @@ function WorkoutRunner({ sessionId, date, onClose }: { sessionId: string; date: 
   }
   const finish = () => {
     const entries = runToEntries(run.entries)
-    const id = insertLog.mutate({ sessionId: session.id, sessionName: session.name, modality: session.modality ?? null, date: run.date, startedAt: run.startedAt, finishedAt: nowISO(), seconds: Math.round(elapsed / 1000), status: runStatus(entries), feeling: feeling || null, difficulties: difficulties.trim() || null, notes: notes.trim() || null, entries })
+    const id = insertLog.mutate({ sessionId: real ? session.id : null, sessionName: session.name, modality: session.modality ?? null, date: run.date, startedAt: run.startedAt, finishedAt: nowISO(), seconds: Math.round(elapsed / 1000), status: runStatus(entries), feeling: feeling || null, difficulties: difficulties.trim() || null, notes: notes.trim() || null, entries })
     const marked = habit.onFinish(session, id, run.date)
     const h = session.habitId ? data.habits.find((x) => x.id === session.habitId) : null
     toast({ message: `Treino salvo no histórico${marked && h ? ` · hábito “${h.name}” marcado` : ''}.` })

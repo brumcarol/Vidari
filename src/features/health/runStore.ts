@@ -71,4 +71,7 @@ export const useWorkoutRun = create<{ sessionId: string | null; date: string | n
     set({ sessionId: null, date: null })
   },
 }))
+/** prefixo do treino de um exercício só (pela página do exercício) */
+export const SOLO = 'ex:'
+export const startExercise = (exerciseId: string) => useWorkoutRun.getState().start(SOLO + exerciseId)
 export const startWorkout = (sessionId: string, date?: string) => useWorkoutRun.getState().start(sessionId, date)

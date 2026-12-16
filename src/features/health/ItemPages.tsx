@@ -1,6 +1,6 @@
 import { useState, type CSSProperties } from 'react'
 import { useNavigate } from '@tanstack/react-router'
-import { Archive, ArchiveRestore, ExternalLink, MessageCircle, Pencil, Phone, Play, Plus, Star } from 'lucide-react'
+import { Archive, ArchiveRestore, ArrowDown, ArrowUp, ExternalLink, MessageCircle, Pencil, Phone, Play, Plus, Star, X } from 'lucide-react'
 import { Button } from '@/design-system/components'
 import { useInsert, useUpdate } from '@/data/hooks'
 import type { HealthStatus } from '@/domain/entities'
@@ -14,7 +14,9 @@ import { useOpenItem } from '../item/useOpenItem'
 import { ItemsList, since } from './DoctorsPage'
 import { afterDone, ExerciseDialog, HealthItemDialog, ProDialog, SessionDialog } from './dialogs'
 import { FilesView, HEALTH_COLOR, MediaGallery, MediaView, NoDemo, StatusPill, useHealthData } from './parts'
-import { loadRun, startWorkout } from './runStore'
+import { loadRun, startExercise, startWorkout } from './runStore'
+import { ChartBox, LinesChart } from '../finance/charts'
+import { AddToSeriesDialog, DayChips, ExercisesPickerDialog, ItemRxDialog, useSessionItems } from './series'
 
 function NotFound({ kind, loading, back }: { kind: string; loading: boolean; back: () => void }) {
   return (
@@ -35,6 +37,7 @@ export function ExercisePage({ id }: { id: string }) {
   const update = useUpdate('fit_exercises')
   const goBack = useGoBack(() => navigate({ to: '/pilares/saude/treinos' } as never))
   const [editing, setEditing] = useState(false)
+  const [toSeries, setToSeries] = useState(false)
   const ex = data.exercises.find((e) => e.id === id)
   if (!ex) return <NotFound kind="Exercício" loading={data.loading} back={goBack} />
   const rx = prescription({ id: 'x', exerciseId: ex.id }, ex)
@@ -94,6 +97,12 @@ export function ExercisePage({ id }: { id: string }) {
         }}
         actions={
           <>
+            <Button size="sm" onClick={() => setToSeries(true)}>
+              <Plus /> Pôr numa série
+            </Button>
+            <Button size="sm" variant="secondary" onClick={() => startExercise(ex.id)}>
+              <Play /> Fazer só este agora
+            </Button>
             <Button size="sm" variant="secondary" onClick={() => setEditing(true)} data-edit>
               <Pencil /> Editar
             </Button>
@@ -125,18 +134,23 @@ export function ExercisePage({ id }: { id: string }) {
             )}
             <Panel title="Evolução">
               {evo.length ? (
+                <ExerciseChart evo={evo} />
+              ) : (
+                <Empty>Quando você fizer este exercício em “Iniciar treino” (ou em “Fazer só este agora”), as cargas e repetições aparecem aqui, num gráfico.</Empty>
+              )}
+            </Panel>
+            {evo.length > 0 && (
+              <Panel title="Histórico">
                 <ul className="item-history">
-                  {[...evo].reverse().slice(0, 20).map((p, i) => (
+                  {[...evo].reverse().slice(0, 30).map((p, i) => (
                     <li key={i}>
                       <b>{dateWithWeekday(p.date)}</b>
                       <span>{[`${p.sets} ${p.sets === 1 ? 'série' : 'séries'}`, p.reps ? `${p.reps} repetições` : null, p.load !== null ? `até ${num(p.load)}` : null].filter(Boolean).join(' · ')}</span>
                     </li>
                   ))}
                 </ul>
-              ) : (
-                <Empty>Quando você fizer este exercício em “Iniciar treino”, as cargas e repetições aparecem aqui.</Empty>
-              )}
-            </Panel>
+              </Panel>
+            )}
           </>
         }
         side={
@@ -176,7 +190,28 @@ export function ExercisePage({ id }: { id: string }) {
         }
       />
       <ExerciseDialog exercise={editing ? ex : null} draft={null} onOpenChange={(o) => !o && setEditing(false)} />
+      <AddToSeriesDialog data={data} exercise={ex} open={toSeries} onClose={() => setToSeries(false)} />
     </ItemPage>
+  )
+}
+
+/** O gráfico da evolução de um exercício: a maior carga em cada treino (ou o total de repetições, se não tem carga). */
+function ExerciseChart({ evo }: { evo: { date: string; load: number | null; reps: number; sets: number }[] }) {
+  const withLoad = evo.filter((p) => p.load !== null)
+  const useLoad = withLoad.length > 0
+  const pts = useLoad ? withLoad : evo
+  const values = pts.map((p) => (useLoad ? p.load! : p.reps))
+  const best = Math.max(...values)
+  const fmt = (v: number) => num(v)
+  return (
+    <div className="flex flex-col gap-2">
+      <p className="m-0 text-sm text-muted">
+        Feito {evo.length} {evo.length === 1 ? 'vez' : 'vezes'} · último {dateShort(evo[evo.length - 1]!.date)} · {useLoad ? `maior carga: ${num(best)}` : `mais repetições num treino: ${num(best)}`}
+      </p>
+      <ChartBox title={useLoad ? 'Carga (a maior de cada treino)' : 'Repetições (total de cada treino)'} fmt={fmt} table={{ head: ['Dia', useLoad ? 'Carga' : 'Repetições'], rows: pts.map((p, i) => [dateShort(p.date), values[i]!]) }}>
+        <LinesChart labels={pts.map((p) => dateShort(p.date))} series={[{ key: 'v', label: useLoad ? 'Carga' : 'Repetições', color: 'var(--v-pillar-saude, #d9a21b)', values }]} fmt={fmt} tick={fmt} zero={false} />
+      </ChartBox>
+    </div>
   )
 }
 
@@ -189,7 +224,10 @@ export function SessionPage({ id }: { id: string }) {
   const update = useUpdate('fit_sessions')
   const goBack = useGoBack(() => navigate({ to: '/pilares/saude/treinos' } as never))
   const [editing, setEditing] = useState(false)
+  const [picking, setPicking] = useState(false)
+  const [rxOf, setRxOf] = useState<string | null>(null)
   const s = data.sessions.find((x) => x.id === id)
+  const itemsApi = useSessionItems(s)
   if (!s) return <NotFound kind="Treino" loading={data.loading} back={goBack} />
   const logs = data.logs.filter((l) => l.sessionId === s.id)
   const habit = s.habitId ? data.habits.find((h) => h.id === s.habitId) : null
@@ -245,30 +283,56 @@ export function SessionPage({ id }: { id: string }) {
             </Button>
           </>
         }
-      />
+      >
+        <div className="sess-days">
+          <span className="sess-days-label">Repete toda semana em</span>
+          <DayChips session={s} />
+        </div>
+      </ItemHero>
       <ItemBody
         main={
           <>
-            <Panel title={`Exercícios (${rows.length})`}>
+            <Panel title={`Exercícios (${rows.length})`} className="sess-panel">
+              <div className="sess-panel-tools">
+                <Button size="sm" onClick={() => setPicking(true)}>
+                  <Plus /> Adicionar exercícios
+                </Button>
+                {rows.length > 1 && <small className="text-muted">Use as setas para mudar a ordem.</small>}
+              </div>
               {rows.length ? (
                 <ol className="sess-ex-list">
                   {rows.map(({ it, i, ex, rx }) => (
                     <li key={it.id} style={{ '--m': modalityColor(ex?.modality ?? s.modality) } as CSSProperties}>
                       <span className="fit-step-n">{i + 1}</span>
-                      <button type="button" className="sess-ex" onClick={() => ex && openItem('exercicio', ex.id)}>
-                        {ex?.media[0] ? <MediaView media={ex.media[0]} className="sess-ex-media" /> : <NoDemo compact className="sess-ex-media" />}
-                        <span className="min-w-0 flex-1 text-left">
-                          <b className="block">{ex?.name ?? 'Exercício excluído'}</b>
-                          <small className="block text-muted">{[ex?.region, prescriptionLabel(rx)].filter(Boolean).join(' · ')}</small>
-                          {rx.notes && <small className="block text-muted">{rx.notes}</small>}
-                          {ex?.steps[0] && <small className="block truncate text-muted">1. {ex.steps[0]}</small>}
+                      <div className="sess-ex">
+                        <button type="button" className="sess-ex-open" onClick={() => ex && openItem('exercicio', ex.id)}>
+                          {ex?.media[0] ? <MediaView media={ex.media[0]} className="sess-ex-media" /> : <NoDemo compact className="sess-ex-media" />}
+                          <span className="min-w-0 flex-1 text-left">
+                            <b className="block">{ex?.name ?? 'Exercício excluído'}</b>
+                            {ex?.region && <small className="block text-muted">{ex.region}</small>}
+                            {rx.notes && <small className="block text-muted">{rx.notes}</small>}
+                          </span>
+                        </button>
+                        <button type="button" className="sess-rx" onClick={() => setRxOf(it.id)} aria-label={`Séries e repetições de ${ex?.name ?? 'exercício'}`}>
+                          {prescriptionLabel(rx) || 'definir séries'} <Pencil className="h-3 w-3" aria-hidden />
+                        </button>
+                        <span className="sess-ex-tools">
+                          <button type="button" className="icon-btn" aria-label={`Subir ${ex?.name ?? 'exercício'}`} disabled={i === 0} onClick={() => itemsApi.move(i, -1)}>
+                            <ArrowUp className="h-3.5 w-3.5" />
+                          </button>
+                          <button type="button" className="icon-btn" aria-label={`Descer ${ex?.name ?? 'exercício'}`} disabled={i === rows.length - 1} onClick={() => itemsApi.move(i, 1)}>
+                            <ArrowDown className="h-3.5 w-3.5" />
+                          </button>
+                          <button type="button" className="icon-btn" aria-label={`Tirar ${ex?.name ?? 'exercício'} desta série`} onClick={() => itemsApi.remove(it.id)}>
+                            <X className="h-4 w-4" />
+                          </button>
                         </span>
-                      </button>
+                      </div>
                     </li>
                   ))}
                 </ol>
               ) : (
-                <Empty>Nenhum exercício ainda. Em “Editar”, adicione os exercícios da sua biblioteca (ou crie novos) e arrume a ordem.</Empty>
+                <Empty>Nenhum exercício ainda. Toque em “Adicionar exercícios” e escolha vários de uma vez (ou crie novos pelo nome).</Empty>
               )}
             </Panel>
             <Panel title="Histórico deste treino">
@@ -307,6 +371,8 @@ export function SessionPage({ id }: { id: string }) {
         }
       />
       <SessionDialog data={data} session={editing ? s : null} draft={null} onOpenChange={(o) => !o && setEditing(false)} />
+      <ExercisesPickerDialog data={data} open={picking} title={s.name} modality={s.modality} already={s.items.map((it) => it.exerciseId)} onAdd={itemsApi.add} onClose={() => setPicking(false)} />
+      <ItemRxDialog item={s.items.find((it) => it.id === rxOf) ?? null} exercise={data.exercises.find((e) => e.id === s.items.find((it) => it.id === rxOf)?.exerciseId)} onSave={(patch) => rxOf && itemsApi.set(rxOf, patch)} onClose={() => setRxOf(null)} />
     </ItemPage>
   )
 }
