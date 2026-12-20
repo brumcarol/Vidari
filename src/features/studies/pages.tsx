@@ -3,7 +3,7 @@ import { Link, useNavigate, useSearch } from '@tanstack/react-router'
 import { ArrowDown, ArrowLeft, ArrowUp, Archive, BookOpen, FileText, LayoutGrid, Map as MapIcon, Pencil, Plus, Table2 } from 'lucide-react'
 import { pageByKey } from '@/config/navigation'
 import { Button } from '@/design-system/components'
-import type { StudyArea, StudyGroup, StudyLevel } from '@/domain/entities'
+import type { StudyArea, StudyGroup, StudyLevel, StudyTopic } from '@/domain/entities'
 import { LEVELS } from '@/domain/studies-catalog'
 import { AREA_ICONS, AREA_LABELS, AREA_PATHS, binderEntries, currentLevel, isDone, isStarted, languageTopics, STATUS_COLORS, STATUS_LABELS, STATUS_ORDER, STUDY_COLOR, topicStats } from '@/domain/studies'
 import { eventsOn } from '@/domain/day'
@@ -227,14 +227,7 @@ function LanguagesOverview({ page, data, actions }: { page: NonNullable<ReturnTy
             <Plus /> Idioma
           </Button>
         </AreaTabs>
-        {tab === 'principal' && (
-          <div className="es-langs">
-            {langs.map((l) => (
-              <LangCard key={l.id} lang={l} data={data} onOpen={() => go(l.id)} onEdit={() => setGDlg({ group: l, draft: null })} />
-            ))}
-            {!langs.length && <p className="item-empty">{data.loading ? 'Carregando…' : 'Nenhum idioma. Crie o primeiro em “+ Idioma”.'}</p>}
-          </div>
-        )}
+        {tab === 'principal' && <LanguagesHome data={data} langs={langs} topics={topics} onOpen={(id) => go(id)} onEdit={(l) => setGDlg({ group: l, draft: null })} onNew={() => setGDlg({ group: null, draft: { area: 'idiomas', kind: 'idioma' } })} />}
         {tab === 'acompanhamento' && <TopicTable data={data} actions={actions} topics={topics} opts={{ label: 'Acompanhamento de todos os idiomas', showLang: true, showLevel: true, showGroup: true }} />}
         {tab === 'materiais' && <MaterialsOverview data={data} topics={topics} label="Idiomas" />}
         {tab === 'fichario' && <Binder data={data} actions={actions} area="idiomas" />}
@@ -244,9 +237,87 @@ function LanguagesOverview({ page, data, actions }: { page: NonNullable<ReturnTy
   )
 }
 
-const langBg = (l: StudyGroup) => {
-  const c = (l.meta.colors as string[] | undefined) ?? []
-  return `linear-gradient(135deg, ${c[0] ?? l.color ?? STUDY_COLOR}, ${c[1] ?? c[0] ?? l.color ?? STUDY_COLOR})`
+/** A cor do idioma em tom suave (cartão claro com uma faixa fina de cor). */
+const langColor = (l: StudyGroup) => l.color ?? ((l.meta.colors as string[] | undefined) ?? [])[0] ?? STUDY_COLOR
+
+/** Início de Idiomas: o resumo, os idiomas em cartões claros e o que continuar, revisar e estudar hoje. */
+function LanguagesHome({ data, langs, topics, onOpen, onEdit, onNew }: { data: StudyData; langs: StudyGroup[]; topics: StudyTopic[]; onOpen: (id: string) => void; onEdit: (l: StudyGroup) => void; onNew: () => void }) {
+  const { sessions, logs } = useStudySessions()
+  const openFull = useOpenFullItem()
+  const [dlg, setDlg] = useState<CalendarEvent | null>(null)
+  const today = todayISO()
+  const isLangSession = (e: CalendarEvent) => (e.studyTopicId ? data.topicById.get(e.studyTopicId)?.area === 'idiomas' : e.studyGroupId ? data.groupById.get(e.studyGroupId)?.area === 'idiomas' : false)
+  const langSessions = sessions.filter(isLangSession)
+  const todays = eventsOn(langSessions, today)
+  const doneToday = todays.filter((e) => logs.some((l) => l.eventId === e.id && l.date === today && l.done && !l.deletedAt)).length
+  const doing = topics.filter((t) => t.status === 'em_andamento' || t.status === 'ja_iniciei').sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
+  const toReview = topics.filter((t) => t.status === 'concluido' && !t.reviewed).sort((a, b) => (a.completedOn ?? '').localeCompare(b.completedOn ?? ''))
+  const s = topicStats(topics)
+  const notes = useMemo(() => binderEntries(data.groups, data.topics, data.notes).filter((e) => e.topic.area === 'idiomas'), [data.groups, data.topics, data.notes])
+  const langOf = (t: StudyTopic) => langs.find((l) => languageTopics(l, data.groups, [t]).length > 0)
+  const row = (t: StudyTopic, end?: ReactNode) => {
+    const l = langOf(t)
+    return <PanelRow key={t.id} media={<span aria-hidden>{(l?.meta.flag as string) ?? '🗣️'}</span>} title={t.title} sub={[l?.name, t.level ? (t.level === 'C' ? 'C1/C2' : t.level) : null, STATUS_LABELS[t.status]].filter(Boolean).join(' · ')} end={end ?? <span className="text-xs text-muted">{updatedLabel(t.updatedAt)}</span>} onOpen={() => openFull('estudo', t.id)} />
+  }
+  return (
+    <div className="flex flex-col gap-5">
+      <StatStrip
+        label="Resumo dos idiomas"
+        items={[
+          { label: 'Estudando agora', value: doing.length },
+          { label: 'Concluídos', value: `${s.done} de ${s.total}`, pct: s.pct },
+          { label: 'Para revisar', value: toReview.length },
+          { label: 'Sessões de hoje', value: `${doneToday} de ${todays.length}`, pct: todays.length ? (doneToday / todays.length) * 100 : 0, to: '/pilares/estudos/calendario' },
+        ]}
+      />
+      <section aria-label="Seus idiomas" className="flex flex-col gap-2">
+        <h2 className="es-sec-title">Seus idiomas</h2>
+        <div className="es-langs">
+          {langs.map((l) => (
+            <LangCard key={l.id} lang={l} data={data} onOpen={() => onOpen(l.id)} onEdit={() => onEdit(l)} />
+          ))}
+          <button type="button" className="es-lang-new" onClick={onNew}>
+            <Plus className="h-4 w-4" aria-hidden /> Idioma
+          </button>
+        </div>
+        {!langs.length && data.loading && <p className="item-empty">Carregando…</p>}
+      </section>
+      <HubPanel
+        pageKey="estudos-idiomas"
+        pageLabel="Idiomas"
+        blocks={[
+          { id: 'continuar', title: 'Continuar de onde parei', size: 'm', body: doing.length ? <div className="flex flex-col gap-1">{doing.slice(0, 6).map((t) => row(t))}</div> : <PanelEmpty>Nenhum tópico em andamento. Abra um idioma e mude o status de um tópico para “Já iniciei” ou “Em andamento”.</PanelEmpty> },
+          {
+            id: 'hoje',
+            title: 'Sessões de hoje',
+            size: 'm',
+            action: (
+              <Link to={'/pilares/estudos/calendario' as never} className="text-brand">
+                calendário ›
+              </Link>
+            ),
+            body: <DayList iso={today} sessions={todays} logs={logs} data={data} onOpen={setDlg} empty="Nenhuma sessão de idioma hoje." />,
+          },
+          { id: 'revisar', title: 'Para revisar', size: 'm', body: toReview.length ? <div className="flex flex-col gap-1">{toReview.slice(0, 6).map((t) => row(t, <span className="text-xs text-muted">{t.completedOn ? `concluído ${t.completedOn.split('-').reverse().slice(0, 2).join('/')}` : 'concluído'}</span>))}</div> : <PanelEmpty>Nada para revisar: os tópicos concluídos e ainda não revisados aparecem aqui.</PanelEmpty> },
+          {
+            id: 'anotacoes',
+            title: 'Anotações recentes',
+            size: 'm',
+            body: notes.length ? (
+              <div className="flex flex-col gap-1">
+                {notes.slice(0, 6).map((e) => (
+                  <PanelRow key={e.note.id} media={<FileText className="h-4 w-4" aria-hidden />} title={e.topic.title} sub={e.excerpt || e.path.map((p) => p.label).join(' › ')} end={<span className="text-xs text-muted">{updatedLabel(e.updatedAt)}</span>} onOpen={() => openFull('estudo', e.topic.id)} />
+                ))}
+              </div>
+            ) : (
+              <PanelEmpty>Quando você escrever no caderno de um tópico de idioma, a anotação aparece aqui.</PanelEmpty>
+            ),
+          },
+        ]}
+      />
+      <StudySessionDialog open={!!dlg} onOpenChange={(o) => !o && setDlg(null)} event={dlg} draft={null} occurrence={today} />
+    </div>
+  )
 }
 
 function LangCard({ lang, data, onOpen, onEdit }: { lang: StudyGroup; data: StudyData; onOpen: () => void; onEdit: () => void }) {
@@ -254,22 +325,35 @@ function LangCard({ lang, data, onOpen, onEdit }: { lang: StudyGroup; data: Stud
   const s = topicStats(ts)
   const lv = currentLevel(lang, ts)
   const lvIdx = lv ? LEVELS.findIndex((x) => x.key === lv) : -1
+  const last = ts.reduce<string | null>((m, t) => (t.status !== 'nao_iniciei' && (!m || t.updatedAt > m) ? t.updatedAt : m), null)
   return (
-    <article className="es-lang" style={{ background: langBg(lang) }}>
+    <article className="es-lang" style={{ '--c': langColor(lang) } as CSSProperties}>
       <button type="button" className="es-lang-main" onClick={onOpen} aria-label={`Abrir ${lang.name}`}>
-        <span className="es-lang-flag" aria-hidden>
-          {(lang.meta.flag as string) ?? lang.icon}
+        <span className="es-lang-top">
+          <span className="es-lang-flag" aria-hidden>
+            {(lang.meta.flag as string) ?? lang.icon}
+          </span>
+          <span className="es-lang-badge">{lv ? LEVELS[lvIdx]!.name : 'não iniciado'}</span>
         </span>
         <b className="es-lang-name">{lang.name}</b>
-        <span className="text-xs">{[lang.meta.reference as string, lv ? `nível atual ${LEVELS[lvIdx]!.name}` : 'não iniciado'].filter(Boolean).join(' · ')}</span>
-        <span className="es-lang-lv" aria-hidden>
+        {lang.meta.reference ? <span className="text-xs text-muted">{lang.meta.reference as string}</span> : null}
+        <span className="es-lang-lv" aria-label={lv ? `Nível atual ${LEVELS[lvIdx]!.name}` : 'Não iniciado'}>
           {LEVELS.map((x, i) => (
-            <span key={x.key} className={cn(i <= lvIdx && 'is-on')} />
+            <span key={x.key} className={cn(i <= lvIdx && 'is-on')} title={x.name} />
           ))}
         </span>
-        <span className="text-xs">
-          {s.started} de {s.total} tópicos iniciados · {s.done} concluídos · {s.reviewed} revisados
+        <span className="es-lang-nums">
+          <span>
+            <b>{s.started}</b>/{s.total} iniciados
+          </span>
+          <span>
+            <b>{s.done}</b> concluídos
+          </span>
+          <span>
+            <b>{s.reviewed}</b> revisados
+          </span>
         </span>
+        <span className="text-xs text-muted">{last ? `último estudo: ${updatedLabel(last)}` : 'ainda sem estudo'}</span>
       </button>
       <button type="button" className="es-lang-edit" aria-label={`Editar ${lang.name}`} onClick={onEdit}>
         <Pencil className="h-4 w-4" />
@@ -290,7 +374,7 @@ function LanguageView({ lang, data, actions }: { lang: StudyGroup; data: StudyDa
   const lv = currentLevel(lang, ts)
   return (
     <>
-      <div className="es-lang-hero" style={{ background: langBg(lang) }}>
+      <div className="es-lang-hero" style={{ '--c': langColor(lang) } as CSSProperties}>
         <button type="button" className="es-back" onClick={() => go(null)}>
           <ArrowLeft className="h-4 w-4" aria-hidden /> Idiomas
         </button>

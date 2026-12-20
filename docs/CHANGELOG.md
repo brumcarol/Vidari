@@ -933,3 +933,7 @@ Prévia aprovada: “Prévia: Sagas e Ouvir” (8 telas). Mudança no banco (mig
 - **Histórico de registros** na página grande (aba Registros): Dia (linha do tempo com fotos, cor, coisa ligada e comentário), Semana (7 colunas) e Mês (calendário com as fotos e as cores de cada dia); resumo com quantos registros, em quantos dias, o total do número, as cores usadas e as coisas ligadas (ex.: os livros lidos, com quantas vezes). “+ Registro” acrescenta um registro à mão; cada um edita e exclui.
 - **Ligações de verdade**: hábitos, tarefas, atividades e compromissos entram nas Ligações (nos dois lados). Ligar um registro a um livro cria a ligação, e o hábito aparece na página do livro.
 - Banco: tabela nova `check_records` (migração `20261231000000_registros.sql`).
+
+## Revisão geral — Etapa 2, parte F1: início de Idiomas (20/12)
+- **Idiomas** ganhou uma página inicial de verdade: resumo (estudando agora, concluídos, para revisar, sessões de hoje), “Seus idiomas” e um painel com “Continuar de onde parei”, “Sessões de hoje”, “Para revisar” (concluídos ainda não revisados) e “Anotações recentes”. O painel se personaliza como os outros (mostrar, esconder, ordem, tamanho).
+- **Cartões dos idiomas** mais suaves: fundo claro com uma faixa fina na cor do idioma, o nível atual em destaque, os números (iniciados, concluídos, revisados) e o último estudo. O topo da página de cada idioma também ficou claro, com a faixa de cor.

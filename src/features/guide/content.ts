@@ -465,6 +465,7 @@ export const GENERAL_TOPICS: GuideTopic[] = [
     id: 'estudos',
     title: 'Estudos: Idiomas, Pessoais, Curiosidades, Países, Biblioteca, Fichário e Calendário',
     body: [
+      'Idiomas: o início mostra o resumo (estudando agora, concluídos, para revisar, sessões de hoje), os seus idiomas em cartões claros com a faixa na cor de cada um (nível atual, números e o último estudo) e um painel com Continuar de onde parei, Sessões de hoje, Para revisar e Anotações recentes.',
       'Estudos é azul e tem 7 páginas: Idiomas, Estudos Pessoais, Curiosidades, Países, Biblioteca, Fichário Geral e Calendário de Estudos. A visão geral mostra o que você está estudando agora, as sessões de hoje, as anotações recentes e o progresso de cada parte.',
       'Na primeira visita o app monta a estrutura uma vez só: Inglês, Espanhol, Italiano e Francês com o mapa de A1 a C2, as 11 categorias dos Estudos Pessoais, Curiosidades e os 193 países por continente. As informações dos países começam vazias, para você preencher. Tudo pode ser renomeado, movido ou excluído; “+ Tópico”, “+ Categoria”, “+ Idioma” e “+ País” criam os seus.',
       'Cada tópico é um caderno: título, descrição e objetivo; o caderno em blocos (digite “/” para escolher: texto, títulos, listas, checklist, citação, destaque, alternador, código, imagem, link, divisória; arraste pela alcinha para mudar a ordem; “Nova página” cria um subtópico); materiais (links, arquivos, livros, vídeos); datas; subtópicos com setas de ordem; e as ligações. O caderno salva sozinho.',
