@@ -108,7 +108,7 @@ export function AppShell() {
       )}
       <div className="flex min-w-0 flex-1 flex-col">
         <DevModeBanner />
-        <div className="pointer-events-none sticky z-30 flex h-0 justify-end px-3" style={{ top: 'max(0.5rem, env(safe-area-inset-top))' }}>
+        <div className="search-dock pointer-events-none fixed right-3 z-30 flex justify-end" style={{ top: 'max(0.5rem, env(safe-area-inset-top))' }}>
           <div className="pointer-events-auto flex items-start gap-2">
             <SaveStatus />
             <button type="button" className="search-fab" onClick={openSearch} aria-label="Buscar em tudo (Ctrl+K)" title="Buscar em tudo (Ctrl+K)">
