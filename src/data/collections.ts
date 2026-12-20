@@ -1,4 +1,4 @@
-import type { Book, CalendarEvent, EntityLink, EventLog, Franchise, Genre, Goal, Habit, HabitLog, HouseRoom, HouseTask, Inspiration, MiniRoutine, MusicAlbum, MusicLink, MusicTrack, Place, PlaceItem, Project, RoutineBlock, RoutineLog, SpiritualConnection, SpiritualType, Task, TaskLog, Review, Saga, ShelfItem, Title, WishlistItem, Hobby, Draw, Preference, FinRecurrence, FinIncome, FinBill, FinExpense, FinInvestment, FinInvestmentMove, FinReserve, FinReserveMove, Poem, PoemVersion, PoemCollection, PoemFragment, TherapyJourney, TherapySession, TherapyEntry, BeautyArea, BeautyProduct, BeautyCare, BeautyCareLog, BeautyPack, BeautyUse, BeautyTask, VisualCategory, VisualRef, VisualPalette, VisualLook, VisualPanel, VisualPanelVersion, VisualAnswer, VisualTrait, VisualLibraryEntry, VisualSnapshot, WardrobeOption, WardrobeItem, WardrobeLook, WardrobePlan, WardrobeWear, HealthSpecialty, HealthPro, HealthItem, FitExercise, FitSession, FitLog, BodyCheckin, StudyGroup, StudyTopic, StudyNote, StudyMaterial } from '@/domain/entities'
+import type { Book, CalendarEvent, EntityLink, EventLog, Franchise, Genre, Goal, Habit, HabitLog, HouseRoom, HouseTask, Inspiration, MiniRoutine, MusicAlbum, MusicLink, MusicTrack, Place, PlaceItem, Project, RoutineBlock, RoutineLog, SpiritualConnection, SpiritualType, Task, TaskLog, Review, Saga, ShelfItem, Title, WishlistItem, Hobby, Draw, Preference, FinRecurrence, FinIncome, FinBill, FinExpense, FinInvestment, FinInvestmentMove, FinReserve, FinReserveMove, Poem, PoemVersion, PoemCollection, PoemFragment, TherapyJourney, TherapySession, TherapyEntry, BeautyArea, BeautyProduct, BeautyCare, BeautyCareLog, BeautyPack, BeautyUse, BeautyTask, VisualCategory, VisualRef, VisualPalette, VisualLook, VisualPanel, VisualPanelVersion, VisualAnswer, VisualTrait, VisualLibraryEntry, VisualSnapshot, WardrobeOption, WardrobeItem, WardrobeLook, WardrobePlan, WardrobeWear, HealthSpecialty, HealthPro, HealthItem, FitExercise, FitSession, FitLog, BodyCheckin, StudyGroup, StudyTopic, StudyNote, StudyMaterial, CheckRecord } from '@/domain/entities'
 import type { Palette } from '@/design-system/theme/types'
 import type { AppearanceLayer, CustomOrnament } from '@/design-system/theme/types'
 import type { SavedView } from '@/views/types'
@@ -95,6 +95,7 @@ export interface CollectionMap {
   study_topics: StudyTopic
   study_notes: StudyNote
   study_materials: StudyMaterial
+  check_records: CheckRecord
 }
 export type CollectionName = keyof CollectionMap
 export type RecordOf<C extends CollectionName> = CollectionMap[C]
@@ -190,4 +191,5 @@ export const COLLECTION_TABLES: Record<CollectionName, string> = {
   study_topics: 'study_topics',
   study_notes: 'study_notes',
   study_materials: 'study_materials',
+  check_records: 'check_records',
 }

@@ -12,11 +12,12 @@ import { roomColor } from '../house/HouseItem'
 import { useHouse } from '../house/useHouse'
 import { LooseStepsBox } from './StepsBoxes'
 import { RoutineSteps } from '../calendar/ItemDialog'
+import { RecordSpecPanel, RecordsHistory, useRecordSpecs } from '../records/Records'
 import { Empty, HeatDots, ItemBadge, ItemBody, ItemHero, ItemPage, ItemTabs, Panel, Props, Stats, useGoBack } from './ItemShell'
 import { TextNote } from './GoalPage'
 import { usePreference } from '../prefs/usePreference'
 
-type Tab = 'resumo' | 'historico' | 'notas'
+type Tab = 'resumo' | 'registros' | 'historico' | 'notas'
 const when = (iso: string | null, today: string) => (iso ? [dateWithWeekday(iso), relativeDay(iso, today)].filter(Boolean).join(' · ') : null)
 
 /** Página completa de uma tarefa da casa (Catálogo, Casa e Rotina da casa abrem aqui). */
@@ -26,6 +27,7 @@ export function HouseTaskPage({ id }: { id: string }) {
   const goBack = useGoBack(() => navigate({ to: '/casa/catalogo' } as never))
   const [tab, setTab] = useState<Tab>('resumo')
   const [editing, setEditing] = useState(false)
+  const specs = useRecordSpecs()
   const notes = usePreference<{ text: string }>(`notas:casa:${id}`, { text: '' })
   const today = todayISO()
   const task = house.tasks.find((t) => t.id === id) ?? null
@@ -58,7 +60,7 @@ export function HouseTaskPage({ id }: { id: string }) {
   const ms = monthStats(days, today)
   const streak = streakOf(days, today)
   const doneDays = days.filter((d) => d.state === 'done').reverse()
-  const tabs: { id: Tab; label: string }[] = [{ id: 'resumo', label: 'Resumo' }, ...(block ? [{ id: 'historico' as const, label: 'Histórico' }] : []), { id: 'notas', label: 'Notas' }]
+  const tabs: { id: Tab; label: string }[] = [{ id: 'resumo', label: 'Resumo' }, ...(block ? [{ id: 'registros' as const, label: 'Registros' }, { id: 'historico' as const, label: 'Dias feitos' }] : []), { id: 'notas', label: 'Notas' }]
   const remove = () => {
     house.deleteTask(task)
     goBack()
@@ -188,10 +190,15 @@ export function HouseTaskPage({ id }: { id: string }) {
                 )}
               </Panel>
             )}
+            {tab === 'registros' && block && <RecordsHistory items={[{ kind: 'routine', id: block.id }]} title={task.title} spec={specs.get({ kind: 'casa', id })} />}
             {tab === 'notas' && <TextNote label="Notas" initial={notes.value.text} onSave={(text) => notes.save({ text: text ?? '' })} />}
           </>
         }
         side={
+          <>
+          <Panel title="Registro ao concluir">
+            <RecordSpecPanel owner={{ kind: 'casa', id }} title={task.title} />
+          </Panel>
           <Panel title="Detalhes">
             <Props
               rows={[
@@ -203,6 +210,7 @@ export function HouseTaskPage({ id }: { id: string }) {
               ]}
             />
           </Panel>
+          </>
         }
       />
 

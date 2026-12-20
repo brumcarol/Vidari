@@ -9,6 +9,7 @@ import type { Task } from './entities'
 import { useToggleRoutine } from './day'
 import { useToggleHabit, useToggleTask } from './hooks'
 import { isRecurring, logFor } from './tasks'
+import { askRecord } from './records'
 
 const EMPTY: never[] = []
 
@@ -62,6 +63,7 @@ export function useToggleTaskOn() {
     const log = logFor(logs, task.id, date)
     if (log) update.mutate({ id: log.id, patch: { done } })
     else insert.mutate({ taskId: task.id, date, done })
+    if (done) askRecord({ kind: 'task', id: task.id, date })
   }
 }
 
@@ -72,6 +74,7 @@ export function useToggleEvent() {
   return (eventId: string, date: string, logId: string | null, done: boolean) => {
     if (logId) update.mutate({ id: logId, patch: { done } })
     else insert.mutate({ eventId, date, done })
+    if (done) askRecord({ kind: 'event', id: eventId, date })
   }
 }
 

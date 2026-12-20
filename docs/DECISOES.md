@@ -814,3 +814,6 @@ Um padrão só: `NotionTable` (qualquer coluna com `group` ou `filter` agrupa) e
 
 ## D205 — Filtro combinado no Catálogo (20/12)
 Terceiro modo “Cômodo e frequência” (`by = 'ambos'`): as cápsulas de cômodo/área e uma linha de frequência valem juntas; os outros dois modos ficam como eram.
+
+## D206 — Registro ao concluir (20/12)
+Uma tabela só, `check_records` (item_kind + item_id + date + campos opcionais), para todo check (hábito, tarefa, atividade da rotina, compromisso); vários por dia, nunca sobrescreve. O que perguntar fica na preferência `registro:<dono>:<id>` (`RecordSpec`); o dono do cuidado de Beleza e da tarefa da Casa é o próprio cuidado/tarefa (`specOwnerOf`), então vale para a atividade da rotina deles e pode ser escolhido ao criar. Os hooks de check (`useToggleHabit`, `useToggleTask`, `useToggleTaskOn`, `useToggleEvent`, `useToggleRoutine`) chamam `askRecord`; o `RecordPrompt` global só abre se o item tiver modelo, então nenhum check fica mais lento sem registro. Ligar o registro a uma coisa cria a `entity_link` (relation “registro”) se ainda não existir. Hábito, tarefa, atividade e compromisso viraram tipos das Ligações (abrem a página grande).

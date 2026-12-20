@@ -7,6 +7,7 @@ import { dayMonth, todayISO } from '@/lib/format'
 import { newId } from '@/lib/id'
 import { WeekdayPicker } from '../common/WeekdayPicker'
 import { MonthDayPicker } from '../routine/RoutineDialog'
+import { RecordSpecEditor, useSpecDraft } from '../records/Records'
 import type { House } from './useHouse'
 
 const FREQ: { value: RoutineFrequency; label: string }[] = [
@@ -52,6 +53,7 @@ function Form({ house, task, draft, onDone }: { house: House; task: HouseTask | 
   const [tips, setTips] = useState(task?.tips ?? '')
   const [onRoutine, setOnRoutine] = useState(task ? !!block : true)
   const [error, setError] = useState<string | null>(null)
+  const rec = useSpecDraft('casa', task?.id)
 
   const addProduct = () => {
     const p = product.trim()
@@ -74,7 +76,7 @@ function Form({ house, task, draft, onDone }: { house: House; task: HouseTask | 
     if (frequency !== 'diario' && (!Number.isInteger(per) || per < 1 || per > (frequency === 'semanal' ? 7 : 31))) return setError(`Quantas vezes: um número de 1 a ${frequency === 'semanal' ? 7 : 31}.`)
     const days = frequency === 'semanal' ? weekdays : frequency === 'mensal' ? monthDays : []
     const pending = product.trim() && !products.includes(product.trim()) ? [...products, product.trim()] : products
-    house.saveTask(
+    const savedId = house.saveTask(
       task?.id ?? null,
       {
         title: t,
@@ -97,6 +99,7 @@ function Form({ house, task, draft, onDone }: { house: House; task: HouseTask | 
       },
       onRoutine,
     )
+    rec.commit(savedId)
     onDone()
   }
 
@@ -212,6 +215,7 @@ function Form({ house, task, draft, onDone }: { house: House; task: HouseTask | 
 
       <TextArea label="Cuidados" value={cautions} onChange={(e) => setCautions(e.target.value)} maxLength={2000} />
       <TextArea label="Dicas" value={tips} onChange={(e) => setTips(e.target.value)} maxLength={2000} />
+      <RecordSpecEditor value={rec.spec} onChange={rec.setSpec} title={title} />
 
       {error && (
         <p role="alert" className="m-0 text-sm text-[color:var(--v-status-atrasado)]">

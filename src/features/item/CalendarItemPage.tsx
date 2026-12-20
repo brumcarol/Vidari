@@ -25,9 +25,15 @@ import { TaskDialog } from '../pending/TaskDialog'
 import { RoutineDialog } from '../routine/RoutineDialog'
 import { EventDialog } from '../calendar/EventDialog'
 import { RoutineSteps } from '../calendar/ItemDialog'
+import { RecordSpecPanel, RecordsHistory, useRecordSpecs } from '../records/Records'
+import { LinksPanel } from '../links/LinksPanel'
+import { recordsOf } from '@/domain/records'
+import type { CheckRecord } from '@/domain/entities'
 import { EventStepsBox, ProjectStepsBox } from './StepsBoxes'
 import { Empty, HeatDots, ItemBadge, ItemBody, ItemHero, ItemPage, ItemTabs, Panel, Props, Stats, useGoBack, WeekDots, YearDots } from './ItemShell'
 
+const EMPTY_RECORDS: CheckRecord[] = []
+const LINK_KIND_OF = { habit: 'habito', task: 'tarefa', routine: 'atividade', event: 'compromisso' } as const
 const KIND_LABEL: Record<CalendarItemKind, string> = { event: 'Compromisso', task: 'Tarefa', routine: 'Rotina', habit: 'Hábito', workout: 'Treino' }
 const KIND_ICON = { event: CalendarDays, task: CheckSquare, routine: Sun, habit: Repeat, workout: Repeat }
 const monthName = new Intl.DateTimeFormat(LOCALE.language, { month: 'long', timeZone: 'UTC' })
@@ -37,7 +43,7 @@ const viewsText = (item: { views?: CalendarView[] | null; recurrence?: string | 
     .join(', ')
     .replace(/, ([^,]*)$/, ' e $1') + (isManualViews(item.views ?? undefined) ? '' : ' (automático)')
 
-type Tab = 'resumo' | 'historico' | 'notas'
+type Tab = 'resumo' | 'registros' | 'historico' | 'notas'
 type Step = { ask: 'edit' | 'delete' } | { edit: 'all' | 'day' } | null
 
 /** Página completa de uma atividade da rotina, tarefa, hábito ou compromisso (no lugar da janelinha). */
@@ -53,6 +59,11 @@ export function CalendarItemPage({ kind, id, date: dateParam }: { kind: Calendar
   const rmTask = useRemove('tasks')
   const rmRoutine = useRemove('routine_blocks')
   const [tab, setTab] = useState<Tab>('resumo')
+  const specs = useRecordSpecs()
+  const allRecords = useCollection('check_records').data ?? EMPTY_RECORDS
+  const recKind = kind === 'workout' ? null : kind
+  const recCount = recKind ? recordsOf(allRecords, recKind, id).length : 0
+  const recItems = useMemo(() => (recKind ? [{ kind: recKind, id }] : []), [recKind, id])
   const [step, setStep] = useState<Step>(null)
   const today = todayISO()
   const date = dateParam ?? today
@@ -122,7 +133,8 @@ export function CalendarItemPage({ kind, id, date: dateParam }: { kind: Calendar
   const doneLabel = date === today ? 'Feito hoje' : `Feito em ${dayMonth(date)}`
   const tabs: { id: Tab; label: string }[] = [
     { id: 'resumo', label: 'Resumo' },
-    ...(repeats ? [{ id: 'historico' as const, label: 'Histórico' }] : []),
+    ...(kind !== 'workout' ? [{ id: 'registros' as const, label: recCount ? `Registros · ${recCount}` : 'Registros' }] : []),
+    ...(repeats ? [{ id: 'historico' as const, label: 'Dias feitos' }] : []),
     { id: 'notas', label: 'Notas' },
   ]
 
@@ -233,6 +245,7 @@ export function CalendarItemPage({ kind, id, date: dateParam }: { kind: Calendar
                 )}
               </>
             )}
+            {tab === 'registros' && recKind && <RecordsHistory items={recItems} title={title} spec={specs.get(specs.ownerOf(recKind, id))} />}
             {tab === 'historico' && <History days={days} />}
             {tab === 'notas' && <Notes kind={kind} id={id} initial={event?.notes ?? task?.notes ?? null} onSave={(notes) => (event ? updEvent.mutate({ id: event.id, patch: { notes } }) : task ? updTask.mutate({ id: task.id, patch: { notes } }) : null)} />}
           </>
@@ -255,6 +268,16 @@ export function CalendarItemPage({ kind, id, date: dateParam }: { kind: Calendar
                 ]}
               />
             </Panel>
+            {recKind && (
+              <Panel title="Registro ao concluir">
+                <RecordSpecPanel owner={specs.ownerOf(recKind, id)} title={title} />
+              </Panel>
+            )}
+            {recKind && (
+              <Panel title="Ligações">
+                <LinksPanel me={{ type: LINK_KIND_OF[recKind], id }} name={`“${title}”`} />
+              </Panel>
+            )}
             {counts.length > 0 && (
               <Panel title="Conta para">
                 {counts.map((g) => (

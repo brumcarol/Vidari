@@ -7405,3 +7405,51 @@ button.hp-tl-row:hover { background: var(--v-surface-2); }
 /* D204: o botão Agrupar em cima das tabelas próprias */
 .tg-bar { display: flex; align-items: center; gap: .4rem; padding: .5rem .6rem .25rem; }
 .fin-table .nt-group th, .std-table .nt-group th, .doc-table .nt-group th, .es-table .nt-group th { text-align: left; background: transparent; }
+
+/* ---------- Registros ao concluir (20/12) ---------- */
+.rec-spec { margin: 0; padding: .75rem .85rem; border: 1px solid var(--v-line); border-radius: 14px; display: flex; flex-direction: column; gap: .6rem; }
+.rec-spec legend { padding: 0 .3rem; }
+.rec-suggest { align-self: flex-start; display: inline-flex; align-items: center; gap: .35rem; padding: .3rem .7rem; border: 1px dashed color-mix(in srgb, var(--v-brand) 45%, var(--v-line)); border-radius: 999px; background: color-mix(in srgb, var(--v-brand) 6%, transparent); color: color-mix(in srgb, var(--v-brand) 80%, var(--v-ink)); font: 600 .78rem var(--font-body); cursor: pointer; }
+.rec-pick { max-height: 14rem; overflow-y: auto; }
+.rec-history { display: flex; flex-direction: column; gap: .9rem; }
+.rec-bar { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem; }
+.rec-nav { display: flex; align-items: center; gap: .35rem; }
+.rec-nav b { min-width: 9rem; text-align: center; font-family: var(--font-display); font-size: 1.15rem; font-weight: 600; }
+.rec-sum { display: flex; flex-wrap: wrap; gap: .5rem; }
+.rec-sum > span { display: inline-flex; align-items: center; gap: .35rem; padding: .4rem .75rem; border-radius: 12px; background: color-mix(in srgb, var(--v-brand) 6%, var(--v-surface)); border: 1px solid var(--v-line); font-size: .82rem; color: var(--v-muted); }
+.rec-sum b { color: var(--v-ink); font-size: 1rem; }
+.rec-swatches i, .rec-dot { display: inline-block; width: .85rem; height: .85rem; border-radius: 50%; box-shadow: 0 0 0 1px #0002; flex: none; }
+.rec-swatches { gap: .25rem !important; }
+.rec-refs { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr)); gap: .5rem; }
+.rec-refs button, .rec-ref { width: 100%; display: flex; align-items: center; gap: .6rem; padding: .45rem .55rem; border: 1px solid var(--v-line); border-left: 3px solid var(--c, var(--v-brand)); border-radius: 12px; background: var(--v-surface); color: inherit; text-align: left; font: inherit; cursor: pointer; }
+.rec-refs b, .rec-ref b { display: block; font-size: .88rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rec-refs small, .rec-ref small { color: var(--v-muted); font-size: .75rem; }
+.rec-month { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: .3rem; }
+.rec-mhead { text-align: center; font: 700 .68rem var(--font-body); letter-spacing: .06em; text-transform: uppercase; color: var(--v-muted); }
+.rec-mday { position: relative; height: clamp(2.8rem, 7vw, 4.4rem); border: 1px solid var(--v-line); border-radius: 10px; background: var(--v-surface); color: var(--v-muted); overflow: hidden; cursor: pointer; padding: 0; }
+.rec-mday.has { background: color-mix(in srgb, var(--v-brand) 12%, var(--v-surface)); border-color: color-mix(in srgb, var(--v-brand) 35%, var(--v-line)); color: var(--v-ink); }
+.rec-mday.is-today { box-shadow: 0 0 0 2px var(--v-brand); }
+.rec-mday.is-future { opacity: .5; }
+.rec-mphoto { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: .85; }
+.rec-mnum { position: absolute; top: .2rem; left: .35rem; font: 700 .72rem var(--font-body); text-shadow: 0 0 3px var(--v-surface); }
+.rec-mdots { position: absolute; bottom: .3rem; left: 0; right: 0; display: flex; justify-content: center; gap: .15rem; }
+.rec-mdots i { width: .45rem; height: .45rem; border-radius: 50%; background: var(--v-brand); box-shadow: 0 0 0 1px var(--v-surface); }
+.rec-week { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: .35rem; }
+.rec-wcol { display: flex; flex-direction: column; gap: .3rem; min-height: 6rem; padding: .3rem; border-radius: 12px; background: color-mix(in srgb, var(--v-ink) 3%, transparent); }
+.rec-wcol.is-today { background: color-mix(in srgb, var(--v-brand) 9%, transparent); }
+.rec-whead { border: 0; background: none; color: var(--v-muted); font: 600 .7rem var(--font-body); text-transform: uppercase; cursor: pointer; display: flex; justify-content: space-between; padding: .1rem .2rem; }
+.rec-whead b { color: var(--v-ink); }
+.rec-mini { display: flex; flex-direction: column; align-items: flex-start; gap: .15rem; width: 100%; padding: .3rem; border: 1px solid var(--v-line); border-radius: 9px; background: var(--v-surface); color: inherit; font: inherit; text-align: left; cursor: pointer; min-width: 0; }
+.rec-mini b { font-size: .72rem; line-height: 1.2; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rec-mini small { font-size: .68rem; color: var(--v-muted); }
+.rec-mini-note { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.rec-mini-photo { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 6px; }
+.rec-timeline { list-style: none; margin: 0; padding: 0 0 0 1rem; border-left: 2px solid var(--v-line); display: flex; flex-direction: column; gap: .7rem; }
+.rec-timeline > li { position: relative; }
+.rec-timeline > li::before { content: ''; position: absolute; left: calc(-1rem - 6px); top: .9rem; width: 10px; height: 10px; border-radius: 50%; background: var(--v-brand); }
+.rec-card { display: flex; flex-direction: column; gap: .5rem; padding: .75rem .85rem; border: 1px solid var(--v-line); border-radius: 14px; background: var(--v-surface); }
+.rec-card header { display: flex; align-items: center; gap: .5rem; font-size: .85rem; }
+.rec-photos { display: flex; gap: .4rem; overflow-x: auto; }
+.rec-photos img { width: 6.5rem; height: 6.5rem; object-fit: cover; border-radius: 10px; flex: none; }
+.rec-all summary { cursor: pointer; font-weight: 600; font-size: .88rem; color: color-mix(in srgb, var(--v-brand) 80%, var(--v-ink)); margin-bottom: .6rem; }
+@media (max-width: 40rem) { .rec-week { grid-template-columns: 1fr; } .rec-wcol { min-height: 0; } .rec-nav b { min-width: 0; } }

@@ -1800,3 +1800,23 @@ export const studyMaterialSchema = baseSchema.extend({
   position: z.number().default(0),
 })
 export type StudyMaterial = z.infer<typeof studyMaterialSchema>
+
+/* ---------- Registros ao concluir (20/12) ---------- */
+export const CHECK_ITEM_KINDS = ['habit', 'task', 'routine', 'event'] as const
+export type CheckItemKind = (typeof CHECK_ITEM_KINDS)[number]
+
+/** O que ela registra ao marcar algo como feito: cada registro é independente (vários no mesmo dia, nada é sobrescrito). */
+export const checkRecordSchema = baseSchema.extend({
+  itemKind: z.enum(CHECK_ITEM_KINDS),
+  itemId: z.string().uuid(),
+  date: isoDate,
+  note: z.string().max(8000).nullable().optional(),
+  photos: z.array(z.string().max(3000000)).max(12).default([]),
+  color: z.string().regex(/^#[0-9a-fA-F]{6}$/).nullable().optional(),
+  colorName: z.string().max(120).nullable().optional(),
+  amount: z.number().nullable().optional(),
+  /** a coisa ligada ao registro (ex.: o livro lido), pelo tipo das Ligações */
+  refType: z.string().max(40).nullable().optional(),
+  refId: z.string().uuid().nullable().optional(),
+})
+export type CheckRecord = z.infer<typeof checkRecordSchema>

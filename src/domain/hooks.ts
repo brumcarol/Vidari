@@ -6,6 +6,7 @@ import type { Habit, Task } from './entities'
 import { habitDueOn } from './habits'
 import { effectiveStatus, STATUSES } from './statuses'
 import { priorityRank } from './tasks'
+import { askRecord } from './records'
 
 /**
  * Consultas de domínio reutilizadas pelo Dashboard e pelas páginas.
@@ -20,11 +21,13 @@ export const isOpen = (t: Pick<Task, 'status'>) => !STATUSES[t.status].closed
 
 export function useToggleTask() {
   const update = useUpdate('tasks')
-  return (task: Task, done: boolean) =>
+  return (task: Task, done: boolean) => {
     update.mutate({
       id: task.id,
       patch: done ? { status: 'concluido', completedAt: nowISO() } : { status: 'pendente', completedAt: null },
     })
+    if (done) askRecord({ kind: 'task', id: task.id, date: todayISO() })
+  }
 }
 
 /** Tarefas por área, abertas primeiro e ordenadas pelo prazo. */
@@ -68,5 +71,6 @@ export function useToggleHabit() {
     // marcado à mão: a marcação passa a ser dela (não é mais “do treino”)
     if (existingLogId) update.mutate({ id: existingLogId, patch: { done, source: null, sourceId: null } })
     else insert.mutate({ habitId, date, done })
+    if (done) askRecord({ kind: 'habit', id: habitId, date })
   }
 }

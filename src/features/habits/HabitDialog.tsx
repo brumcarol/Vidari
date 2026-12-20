@@ -6,6 +6,7 @@ import { frequencyOf } from '@/domain/habits'
 import { PILLAR_KEYS, PILLARS, type PillarKey } from '@/domain/pillars'
 import { WeekdayPicker } from '../common/WeekdayPicker'
 import { CountsFor } from '../goals/CountsFor'
+import { RecordSpecEditor, useSpecDraft } from '../records/Records'
 
 const PILLAR_OPTIONS = [{ value: '', label: 'Sem pilar' }, ...PILLAR_KEYS.map((k) => ({ value: k, label: PILLARS[k].name }))]
 type WeeklyMode = 'vezes' | 'dias'
@@ -31,6 +32,7 @@ function Form({ habit, onDone }: { habit: Habit | null; onDone: () => void }) {
   const [mode, setMode] = useState<WeeklyMode>(habit && frequencyOf(habit) === 'semanal' && habit.weekdays.length ? 'dias' : 'vezes')
   const [target, setTarget] = useState(String(habit?.target ?? (frequency === 'mensal' ? 1 : 3)))
   const [error, setError] = useState<string | null>(null)
+  const rec = useSpecDraft('habit', habit?.id)
 
   const submit = (e: React.FormEvent) => {
     e.preventDefault()
@@ -49,7 +51,7 @@ function Form({ habit, onDone }: { habit: Habit | null; onDone: () => void }) {
       target: needsTarget ? t : null,
     }
     if (habit) update.mutate({ id: habit.id, patch: data })
-    else insert.mutate({ ...data, archived: false, position: Date.now() })
+    rec.commit(habit?.id ?? insert.mutate({ ...data, archived: false, position: Date.now() }))
     onDone()
   }
 
@@ -84,6 +86,7 @@ function Form({ habit, onDone }: { habit: Habit | null; onDone: () => void }) {
         </>
       )}
       {frequency === 'mensal' && <TextField label="Vezes no mês" type="number" min={1} max={31} value={target} onChange={(e) => setTarget(e.target.value)} hint="Em qualquer dia do mês." />}
+      <RecordSpecEditor value={rec.spec} onChange={rec.setSpec} title={name} />
       <CountsFor kind="habito" refId={habit?.id} />
       {error && (
         <p role="alert" className="m-0 text-sm text-[color:var(--v-status-atrasado)]">

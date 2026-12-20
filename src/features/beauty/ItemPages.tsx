@@ -16,6 +16,7 @@ import { useOpenItem } from '../item/useOpenItem'
 import { BeautyTaskDialog, PackDialog, ProductDialog, UseDialog } from './dialogs'
 import { areaOf, BEAUTY_COLOR, productTail } from './parts'
 import { useBeauty } from './useBeauty'
+import { RecordSpecPanel, RecordsHistory, useRecordSpecs } from '../records/Records'
 import { LinksPanel } from '../links/LinksPanel'
 
 const when = (iso: string | null, today: string) => (iso ? [dateWithWeekday(iso), relativeDay(iso, today)].filter(Boolean).join(' · ') : null)
@@ -218,7 +219,7 @@ export function ProductPage({ id }: { id: string }) {
 
 /* ---------- Cuidado (o item do Catálogo de áreas) ---------- */
 
-type TaskTab = 'resumo' | 'historico'
+type TaskTab = 'resumo' | 'registros' | 'historico'
 
 /** Página do cuidado (como a tarefa da Casa): check, passo a passo, produtos e histórico. */
 export function BeautyTaskPage({ id }: { id: string }) {
@@ -227,6 +228,7 @@ export function BeautyTaskPage({ id }: { id: string }) {
   const openItem = useOpenItem()
   const goBack = useGoBack(() => navigate({ to: '/pilares/beleza/catalogo' } as never))
   const [tab, setTab] = useState<TaskTab>('resumo')
+  const specs = useRecordSpecs()
   const [editing, setEditing] = useState(false)
   const today = todayISO()
   const task = beauty.tasks.find((t) => t.id === id) ?? null
@@ -307,7 +309,7 @@ export function BeautyTaskPage({ id }: { id: string }) {
         <p className="item-empty">{block ? 'Hoje não é dia deste cuidado.' : 'Fora da rotina. Ponha na rotina para aparecer no Calendário e marcar quando fizer.'}</p>
       )}
 
-      <ItemTabs tabs={[{ id: 'resumo' as const, label: 'Resumo' }, ...(block ? [{ id: 'historico' as const, label: 'Histórico' }] : [])]} value={tab} onChange={setTab} label={`Partes de ${task.title}`} />
+      <ItemTabs tabs={[{ id: 'resumo' as const, label: 'Resumo' }, ...(block ? [{ id: 'registros' as const, label: 'Registros' }, { id: 'historico' as const, label: 'Dias feitos' }] : [])]} value={tab} onChange={setTab} label={`Partes de ${task.title}`} />
       <ItemBody
         main={
           tab === 'resumo' ? (
@@ -363,6 +365,8 @@ export function BeautyTaskPage({ id }: { id: string }) {
                 </Panel>
               )}
             </>
+          ) : tab === 'registros' && block ? (
+            <RecordsHistory items={[{ kind: 'routine', id: block.id }]} title={task.title} spec={specs.get({ kind: 'beleza', id })} />
           ) : (
             <Panel title="Histórico">
               <p className="item-empty">
@@ -385,6 +389,9 @@ export function BeautyTaskPage({ id }: { id: string }) {
         }
         side={
           <>
+            <Panel title="Registro ao concluir">
+              <RecordSpecPanel owner={{ kind: 'beleza', id }} title={task.title} />
+            </Panel>
             <Panel title="Produtos que uso">
               {productIds.length ? (
                 <ul className="m-0 flex list-none flex-col gap-1 p-0">

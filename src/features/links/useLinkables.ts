@@ -42,6 +42,10 @@ export function useLinkables() {
   const fExercises = useCollection('fit_exercises').data ?? EMPTY
   const sTopics = useCollection('study_topics').data ?? EMPTY
   const sGroups = useCollection('study_groups').data ?? EMPTY
+  const habits = useCollection('habits').data ?? EMPTY
+  const tasks = useCollection('tasks').data ?? EMPTY
+  const blocks = useCollection('routine_blocks').data ?? EMPTY
+  const events = useCollection('events').data ?? EMPTY
   return useMemo(() => {
     const o = allOptions(wOpts.filter((r) => !r.deletedAt))
     const alive = <T extends { deletedAt?: string | null }>(xs: T[]) => xs.filter((x) => !x.deletedAt)
@@ -83,10 +87,14 @@ export function useLinkables() {
         const p = g?.parentId ? sGroups.find((x) => x.id === g.parentId) : undefined
         return { type: 'estudo' as const, id: t.id, title: t.kind === 'pais' ? `${t.info?.flag ?? ''} ${t.title}`.trim() : t.title, sub: ['Estudos', p?.name, t.level ? (t.level === 'C' ? 'C1/C2' : t.level) : null, g?.name].filter(Boolean).join(' · '), color: p?.color ?? g?.color ?? ESTUDOS }
       }),
+      ...alive(habits).map((h) => ({ type: 'habito' as const, id: h.id, title: h.name, sub: h.archived ? 'Hábito · arquivado' : 'Hábito', color: h.pillar ? pillarVar(h.pillar) : '#6b4ea0' })),
+      ...alive(tasks).map((t) => ({ type: 'tarefa' as const, id: t.id, title: t.title, sub: ['Tarefa', t.dueDate ? t.dueDate.split('-').reverse().join('/') : null].filter(Boolean).join(' · '), color: t.pillar ? pillarVar(t.pillar) : '#6b4ea0' })),
+      ...alive(blocks).map((b) => ({ type: 'atividade' as const, id: b.id, title: b.title, sub: b.beautyTaskId ? 'Rotina · Beleza' : b.houseTaskId ? 'Rotina · Casa' : 'Atividade da rotina', color: b.pillar ? pillarVar(b.pillar) : '#6b4ea0' })),
+      ...alive(events).map((e) => ({ type: 'compromisso' as const, id: e.id, title: e.title, sub: `Compromisso · ${e.date.split('-').reverse().join('/')}`, color: e.color ?? (e.pillar ? pillarVar(e.pillar) : '#6b4ea0') })),
     ]
     const byKey = new Map(all.map((x) => [`${x.type}:${x.id}`, x]))
     return { all, find: (r: Ref) => byKey.get(`${r.type}:${r.id}`) ?? null }
-  }, [titles, books, tracks, albums, playlists, places, hobbies, wishes, inspirations, genres, goals, projects, poems, fragments, wItems, wLooks, wOpts, refs, panels, palettes, combos, products, diary, expenses, hPros, hItems, fSessions, fExercises, sTopics, sGroups])
+  }, [titles, books, tracks, albums, playlists, places, hobbies, wishes, inspirations, genres, goals, projects, poems, fragments, wItems, wLooks, wOpts, refs, panels, palettes, combos, products, diary, expenses, hPros, hItems, fSessions, fExercises, sTopics, sGroups, habits, tasks, blocks, events])
 }
 
 export const typeLabel = (t: string) => LINK_TYPE_LABELS[t as LinkType] ?? 'Coisa'
@@ -117,6 +125,10 @@ const PAGE_OF: Partial<Record<LinkType, (id: string) => { to: string; params?: R
   combinacao: (id) => ({ to: VISUAL, search: { parte: 'laboratorio', id } }),
   diario: (id) => ({ to: '/palavras/diario/arquivo', search: { abrir: id } }),
   gasto: () => ({ to: '/pilares/financas/despesas-variaveis' }),
+  habito: (id) => ({ to: '/ver/$tipo/$id', params: { tipo: 'habito', id } }),
+  tarefa: (id) => ({ to: '/ver/$tipo/$id', params: { tipo: 'tarefa', id } }),
+  atividade: (id) => ({ to: '/ver/$tipo/$id', params: { tipo: 'atividade', id } }),
+  compromisso: (id) => ({ to: '/ver/$tipo/$id', params: { tipo: 'compromisso', id } }),
 }
 
 /** Abrir o outro lado de uma ligação: a página dele (poema, peça, painel, Diário…) ou a paginazinha (filme, livro, lugar…). */

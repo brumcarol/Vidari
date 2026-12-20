@@ -10,6 +10,7 @@ import { newId } from '@/lib/id'
 import { WeekdayPicker } from '../common/WeekdayPicker'
 import { MonthDayPicker } from '../routine/RoutineDialog'
 import { PhotoField } from '../explore/PhotoField'
+import { RecordSpecEditor, useSpecDraft } from '../records/Records'
 import type { Beauty } from './useBeauty'
 
 const FREQ: { value: RoutineFrequency; label: string }[] = [
@@ -83,6 +84,7 @@ function CareForm({ beauty, task, draft, onDone }: { beauty: Beauty; task: Beaut
   const [notes, setNotes] = useState(task?.notes ?? '')
   const [onRoutine, setOnRoutine] = useState(task ? !!block : true)
   const [error, setError] = useState<string | null>(null)
+  const rec = useSpecDraft('beleza', task?.id)
   const products = beauty.products.filter((p) => p.status !== 'descartado' || productIds.includes(p.id) || steps.some((s) => s.productId === p.id))
   const productOptions = [{ value: '', label: 'Sem produto' }, ...products.map((p) => ({ value: p.id, label: [p.name, p.brand].filter(Boolean).join(' · ') }))]
   const setStep = (id: string, p: Partial<BeautyCareStep>) => setSteps(steps.map((s) => (s.id === id ? { ...s, ...p } : s)))
@@ -107,7 +109,7 @@ function CareForm({ beauty, task, draft, onDone }: { beauty: Beauty; task: Beaut
     const per = Number(perPeriod || '1')
     if (frequency !== 'diario' && (!Number.isInteger(per) || per < 1 || per > (frequency === 'semanal' ? 7 : 31))) return setError(`Quantas vezes: um número de 1 a ${frequency === 'semanal' ? 7 : 31}.`)
     const days = frequency === 'semanal' ? weekdays : frequency === 'mensal' ? monthDays : []
-    beauty.saveTask(
+    const savedId = beauty.saveTask(
       task?.id ?? null,
       {
         title: t,
@@ -130,6 +132,7 @@ function CareForm({ beauty, task, draft, onDone }: { beauty: Beauty; task: Beaut
       },
       onRoutine,
     )
+    rec.commit(savedId)
     onDone()
   }
 
@@ -236,6 +239,7 @@ function CareForm({ beauty, task, draft, onDone }: { beauty: Beauty; task: Beaut
 
       <TextArea label="Descrição" value={description} onChange={(e) => setDescription(e.target.value)} maxLength={4000} />
       <TextArea label="Observações" value={notes} onChange={(e) => setNotes(e.target.value)} maxLength={4000} />
+      <RecordSpecEditor value={rec.spec} onChange={rec.setSpec} title={title} />
       <Err msg={error} />
       <Actions
         onCancel={onDone}

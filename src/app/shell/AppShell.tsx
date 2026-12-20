@@ -1,4 +1,6 @@
 import { lazy, Suspense, useEffect, useState } from 'react'
+import { useRecordAsk } from '@/domain/records'
+import { RecordPrompt } from '@/features/records/Records'
 import { useQueryClient } from '@tanstack/react-query'
 import { warmCollections } from '@/data/warm'
 import { Outlet, useMatches } from '@tanstack/react-router'
@@ -47,6 +49,11 @@ function WorkoutRun() {
       <WorkoutRunnerHost />
     </Suspense>
   ) : null
+}
+// “Feito! Quer registrar?”: abre quando ela marca algo que tem registro
+function RecordAsk() {
+  const ask = useRecordAsk((s) => s.ask)
+  return ask ? <RecordPrompt /> : null
 }
 // A busca geral: a janela só carrega quando abre (lupa ou Ctrl+K)
 const SearchHost = lazy(() => import('@/features/search/SearchPalette'))
@@ -137,6 +144,7 @@ export function AppShell() {
       <ExpenseAsk />
       <WorkoutRun />
       <SearchBox />
+      <RecordAsk />
       <PageFabs />
       <Toaster />
       <SpeedCheckBadge />

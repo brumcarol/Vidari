@@ -10,6 +10,7 @@ import { CalendarViewsPicker } from '../common/CalendarViewsPicker'
 import { WeekdayPicker } from '../common/WeekdayPicker'
 import { DESTINATIONS, type TaskDestination } from '../inbox/inbox'
 import { dayMonth as dm } from '@/lib/format'
+import { RecordSpecEditor, useSpecDraft } from '../records/Records'
 
 const AREA_OPTIONS = DESTINATIONS.map((d) => ({
   value: d.value,
@@ -69,6 +70,7 @@ function Form({ task, draft, occurrence, onDone }: { task: Task | null; draft: T
   const [views, setViews] = useState<CalendarView[]>(task?.views?.length ? task.views : [...CALENDAR_VIEWS])
   const [notes, setNotes] = useState(task?.notes ?? '')
   const [error, setError] = useState<string | null>(null)
+  const rec = useSpecDraft('task', task?.id)
   const fixedPillar = DESTINATIONS.find((d) => d.value === area)?.pillar
 
   const submit = (e: React.FormEvent) => {
@@ -106,7 +108,7 @@ function Form({ task, draft, occurrence, onDone }: { task: Task | null; draft: T
         patch: { exdates: [...new Set([...(task.exdates ?? []), occurrence])] },
       })
     } else if (task) update.mutate({ id: task.id, patch: data })
-    else insert.mutate({ ...data, position: 0 })
+    rec.commit(task?.id ?? insert.mutate({ ...data, position: 0 }))
     onDone()
   }
 
@@ -158,6 +160,7 @@ function Form({ task, draft, occurrence, onDone }: { task: Task | null; draft: T
         {!noDeadline && <CalendarViewsPicker value={views} onChange={setViews} recurrence={buildRepeat(repeat, repeat === 'semanal' ? weekdays : [])} />}
         <TextArea label="Observações" value={notes} onChange={(e) => setNotes(e.target.value)} />
       </MoreDetails>
+      <RecordSpecEditor value={rec.spec} onChange={rec.setSpec} title={title} />
       {error && (
         <p role="alert" className="m-0 text-sm text-[color:var(--v-status-atrasado)]">
           {error}

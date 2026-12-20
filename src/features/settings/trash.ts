@@ -98,6 +98,7 @@ export const TRASHABLE: TrashKind[] = [
   { c: 'study_groups', label: 'Idioma, categoria ou continente (Estudos)', name: field('name'), page: (r) => STUDY_PAGE[str(r.area)] ?? 'estudos' },
   { c: 'study_topics', label: 'Tópico de estudo', name: field('title'), page: (r) => STUDY_PAGE[str(r.area)] ?? 'estudos' },
   { c: 'study_materials', label: 'Material de estudo', name: field('title'), page: fixed('estudos') },
+  { c: 'check_records', label: 'Registro ao concluir', name: (r) => `Registro de ${str(r.date).split('-').reverse().join('/')}`, page: fixed('habitos') },
   { c: 'views', label: 'Visualização', name: field('name'), page: fixed('sistema') },
   { c: 'palettes', label: 'Paleta', name: field('name'), page: fixed('sistema') },
   { c: 'custom_ornaments', label: 'Ornamento', name: field('name'), page: fixed('sistema') },
