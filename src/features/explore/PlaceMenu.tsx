@@ -97,7 +97,7 @@ export function PlaceMenuViewer({ place, food }: { place: Place; food: boolean }
   )
   if (!pages.length)
     return (
-      <div className="pm-empty">
+      <div className="pmv-empty">
         {inputs}
         <p className="item-empty m-0">{food ? 'Tire fotos das páginas do cardápio: elas viram um cardápio de folhear, com zoom.' : 'Tire fotos de preços, programação ou folhetos: elas viram páginas de folhear.'}</p>
         <Button size="sm" onClick={() => addInput.current?.click()} disabled={busy}>
@@ -107,10 +107,10 @@ export function PlaceMenuViewer({ place, food }: { place: Place; food: boolean }
       </div>
     )
   return (
-    <section className={cn('pm', full && 'is-full')} aria-label={label}>
+    <section className={cn('pmv', full && 'is-full')} aria-label={label}>
       {inputs}
-      <div className="pm-bar">
-        <span className="pm-count" aria-live="polite">
+      <div className="pmv-bar">
+        <span className="pmv-count" aria-live="polite">
           Página {cur + 1} de {pages.length}
         </span>
         <span className="flex-1" />
@@ -141,21 +141,21 @@ export function PlaceMenuViewer({ place, food }: { place: Place; food: boolean }
           {full ? <Minimize2 /> : <Maximize2 />}
         </button>
       </div>
-      <div className="pm-stage">
-        <button type="button" className="pm-arrow is-prev" aria-label="Página anterior" disabled={cur === 0} onClick={() => go(cur - 1)}>
+      <div className="pmv-stage">
+        <button type="button" className="pmv-arrow is-prev" aria-label="Página anterior" disabled={cur === 0} onClick={() => go(cur - 1)}>
           <ChevronLeft />
         </button>
-        <div className={cn('pm-page', zoom > 1 && 'is-zoomed')} style={{ '--z': zoom } as CSSProperties} onDoubleClick={() => setZoom((z) => (z > 1 ? 1 : 2))}>
-          <Photo key={pages[cur]} src={pages[cur]} alt={`${label}, página ${cur + 1}`} className="pm-img" />
+        <div className={cn('pmv-page', zoom > 1 && 'is-zoomed')} style={{ '--z': zoom } as CSSProperties} onDoubleClick={() => setZoom((z) => (z > 1 ? 1 : 2))}>
+          <Photo key={pages[cur]} src={pages[cur]} alt={`${label}, página ${cur + 1}`} className="pmv-img" />
         </div>
-        <button type="button" className="pm-arrow is-next" aria-label="Próxima página" disabled={cur === pages.length - 1} onClick={() => go(cur + 1)}>
+        <button type="button" className="pmv-arrow is-next" aria-label="Próxima página" disabled={cur === pages.length - 1} onClick={() => go(cur + 1)}>
           <ChevronRight />
         </button>
       </div>
       {pages.length > 1 && (
-        <div className="pm-thumbs" role="group" aria-label="Páginas">
+        <div className="pmv-thumbs" role="group" aria-label="Páginas">
           {pages.map((ph, k) => (
-            <button key={ph.slice(-40) + k} type="button" className="pm-thumb" aria-label={`Página ${k + 1}`} aria-current={k === cur ? 'page' : undefined} onClick={() => go(k)}>
+            <button key={ph.slice(-40) + k} type="button" className="pmv-thumb" aria-label={`Página ${k + 1}`} aria-current={k === cur ? 'page' : undefined} onClick={() => go(k)}>
               <Photo src={ph} alt="" />
             </button>
           ))}
