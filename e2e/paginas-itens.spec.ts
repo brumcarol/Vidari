@@ -18,7 +18,7 @@ test('Tarefa da casa: abre a página, marca feito hoje e volta', async ({ page }
   await expect(art.getByRole('heading', { level: 1, name: 'Lavar a louça (exemplo)' })).toBeVisible()
   await art.getByRole('checkbox', { name: 'Feito hoje' }).click()
   await expect(art.getByRole('checkbox', { name: 'Feito hoje' })).toBeChecked()
-  await art.getByRole('tab', { name: 'Histórico' }).click()
+  await art.getByRole('tab', { name: 'Dias feitos' }).click()
   await expect(art.getByText('feito ✓').first()).toBeVisible()
   await art.getByRole('button', { name: 'Voltar' }).click()
   await expect(page).toHaveURL(/\/casa\/catalogo/)
