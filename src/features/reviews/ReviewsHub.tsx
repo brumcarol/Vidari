@@ -1,5 +1,6 @@
 import { HUB_DEFAULT_COLORS, PartsHub } from '../common/SubpageHub'
 import { useState } from 'react'
+import { ReviewsSearchCtx } from './searchCtx'
 import { useNavigate, useSearch } from '@tanstack/react-router'
 import { ForeignView } from '../catalog/ForeignView'
 import { NO_DATES } from '../catalog/adapters'
@@ -105,7 +106,7 @@ export function placeTarget(p: Place, updatePlace: (id: string, rating: number |
  * Página de Avaliações (Assistir, Biblioteca, Explorar e a geral da Organização):
  * abas "Escritas" e "Para escrever" no topo; filtros de tipo, gênero, nota, ano e busca; as escritas em lista, tabela, pôsteres ou cartões.
  */
-export function ReviewsHub({ scope, emptyPending, withSummary = false }: { scope: HubKind[]; emptyPending: string; withSummary?: boolean }) {
+export function ReviewsHub({ scope, emptyPending, withSummary = false, search: sharedSearch, onSearch }: { scope: HubKind[]; emptyPending: string; withSummary?: boolean; search?: string; onSearch?: (v: string) => void }) {
   const today = todayISO()
   useMigrateAlbumReviews()
   const tq = useCollection('titles')
@@ -155,7 +156,10 @@ export function ReviewsHub({ scope, emptyPending, withSummary = false }: { scope
   const [onlyFav, setOnlyFav] = useState(false)
   const [when, setWhen] = useState('')
   const [genreF, setGenreF] = useState<GenreFilterValue>(NO_GENRE)
-  const [search, setSearch] = useState('')
+  const [ownSearch, setOwnSearch] = useState('')
+  // Avaliações do Explorar: a mesma busca vale para os itens e produtos lá em cima (20/12: sem barra repetida)
+  const search = sharedSearch ?? ownSearch
+  const setSearch = onSearch ?? setOwnSearch
   const [writer, setWriter] = useState<WriterTarget | null>(null)
   /** Avaliação pronta: abre a página da coisa, na avaliação (temporada, episódio e franquia abrem para editar). */
   const read = (t: WriterTarget) => {
@@ -701,6 +705,7 @@ export function ReviewsPageShell({ pageKey, scope, emptyPending, top, before, re
   const withSummary = pageKey === 'avaliacoes'
   const sub = withSummary ? REVIEW_SUBPAGES.find((r) => r.aba === rs.aba) : undefined
   const header = sub ? { ...page, label: sub.label, summary: SUB_SUMMARY[sub.aba], parent: page.key } : page
+  const [search, setSearch] = useState('')
   return (
     <>
       <PageHeader page={header} />
@@ -708,8 +713,8 @@ export function ReviewsPageShell({ pageKey, scope, emptyPending, top, before, re
         {top}
         {replace ?? (
           <>
-            {before}
-            <ReviewsHub scope={scope} emptyPending={emptyPending} withSummary={withSummary} />
+            <ReviewsSearchCtx.Provider value={search}>{before}</ReviewsSearchCtx.Provider>
+            <ReviewsHub scope={scope} emptyPending={emptyPending} withSummary={withSummary} search={search} onSearch={setSearch} />
           </>
         )}
       </div>

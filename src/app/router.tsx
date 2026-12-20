@@ -7,6 +7,7 @@ import { SettingsPage, type SettingsSection, type SystemSearch, type SystemTab }
 import { VaultPage } from '@/features/vault/VaultPage'
 import { InboxPage } from '@/features/inbox/InboxPage'
 import { PlaceholderPage } from '@/features/placeholder/PlaceholderPage'
+import { RoutePending } from './shell/RoutePending'
 import { CalendarPage, validateCalendarSearch } from '@/features/calendar/CalendarPage'
 import { PendingPage } from '@/features/pending/PendingPage'
 import { HabitsPage } from '@/features/habits/HabitsPage'
@@ -205,4 +206,16 @@ const diarySessionRoute = createRoute({ getParentRoute: () => rootRoute, path: '
 
 const routeTree = rootRoute.addChildren([dashboardRoute, settingsRoute, oldMusicRoute, oldWishRoute, oldDiaryPrivacyRoute, oldMarketRoute, itemRoute, minisRoute, poemRoute, diarySessionRoute, ...pageRoutes])
 
-export const router = createRouter({ routeTree, defaultPreload: 'intent', scrollRestoration: true })
+/**
+ * Navegação sem piscar (D203): se a página nova demora (o arquivo dela ainda está chegando), em vez de
+ * continuar mostrando a página anterior aparece logo o cabeçalho da página nova; e, com o aparelho parado,
+ * os arquivos das páginas que carregam sob demanda já vão sendo baixados.
+ */
+export const router = createRouter({ routeTree, defaultPreload: 'intent', scrollRestoration: true, defaultPendingMs: 120, defaultPendingMinMs: 150, defaultPendingComponent: RoutePending })
+
+if (typeof window !== 'undefined') {
+  const preload = () => {
+    for (const c of Object.values(SPECIAL)) void (c as { preload?: () => Promise<void> }).preload?.()
+  }
+  setTimeout(() => (typeof window.requestIdleCallback === 'function' ? window.requestIdleCallback(preload, { timeout: 5000 }) : preload()), 3000)
+}

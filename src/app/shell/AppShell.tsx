@@ -1,4 +1,6 @@
-import { lazy, Suspense, useState } from 'react'
+import { lazy, Suspense, useEffect, useState } from 'react'
+import { useQueryClient } from '@tanstack/react-query'
+import { warmCollections } from '@/data/warm'
 import { Outlet, useMatches } from '@tanstack/react-router'
 import { useMediaQuery, BREAKPOINTS } from '@/lib/useMediaQuery'
 import { useUI } from '../ui-store'
@@ -76,6 +78,9 @@ function ExpenseAsk() {
 export function AppShell() {
   // os tipos de compromisso dela (nome e cor) valem no Calendário todo
   useEventKinds()
+  // os dados das outras páginas vão sendo lidos com o aparelho parado: abrir uma página não pisca vazia
+  const qc = useQueryClient()
+  useEffect(() => warmCollections(qc), [qc])
   const matches = useMatches()
   const pageKey = [...matches].reverse().find((m) => m.staticData?.pageKey)?.staticData.pageKey ?? null
   const isTablet = useMediaQuery(BREAKPOINTS.tablet)
@@ -107,7 +112,13 @@ export function AppShell() {
           <div className="pointer-events-auto flex items-start gap-2">
             <SaveStatus />
             <button type="button" className="search-fab" onClick={openSearch} aria-label="Buscar em tudo (Ctrl+K)" title="Buscar em tudo (Ctrl+K)">
-              <Search className="h-4 w-4" aria-hidden />
+              <Search className="h-3.5 w-3.5 shrink-0" aria-hidden />
+              <span className="search-fab-text" aria-hidden>
+                Buscar
+              </span>
+              <kbd className="search-fab-kbd" aria-hidden>
+                Ctrl K
+              </kbd>
             </button>
           </div>
         </div>

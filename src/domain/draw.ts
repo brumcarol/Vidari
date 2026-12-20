@@ -12,7 +12,7 @@ export type DrawKind = 'geral' | DrawTarget
 export const DRAW_KIND_LABELS: Record<DrawKind, string> = { geral: 'Geral', filme: 'Filme', serie: 'Série', livro: 'Livro', hobby: 'Hobby', lugar: 'Lugar', musica: 'Música', album: 'Álbum' }
 export const DRAW_VERB: Record<DrawTarget, string> = { filme: 'Assistindo', serie: 'Assistindo', livro: 'Lendo', hobby: 'Praticando', lugar: 'Planejado', musica: 'Tocando', album: 'Tocando' }
 /** O que entra no "Geral" (o resto só quando escolhe o tipo). */
-export const DRAW_GENERAL: DrawTarget[] = ['filme', 'serie', 'livro', 'hobby']
+export const DRAW_GENERAL: DrawTarget[] = ['filme', 'serie', 'livro', 'album', 'hobby']
 /** Tipos sem "Quero": todas as cartas valem. */
 export const DRAW_NO_WANT: DrawTarget[] = ['musica', 'album']
 

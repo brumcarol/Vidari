@@ -57,6 +57,8 @@ export const GENERAL_TOPICS: GuideTopic[] = [
       'As páginas novas e as refeitas (Produtos da Beleza, Catálogos da Casa e da Beleza, Jornadas e Arquivo do Diário, Biblioteca, Fragmentos e Coleções de Poemas) têm a mesma barra em cima, em até 3 linhas.',
       'Linha 1: as visualizações em abas com ícone (a escolhida fica roxa), o olho (liga, desliga e muda a ordem das visualizações da página) e o botão principal em roxo (Escrever, + Produto, + Nova coleção…).',
       'Linha 2: os botões de filtro com quantos há em cada um (o escolhido fica roxo) e a busca à direita. Linha 3: os filtros em pílula, como “Quando: qualquer data ⌄” ou “Ordem: editados por último ⌄”; a pílula fica com contorno roxo quando está filtrando alguma coisa.',
+      'Agrupar: nas tabelas, o botão Agrupar escolhe a coluna (categoria, status, mês…). Cada grupo mostra a quantidade e abre ou fecha na setinha; “Recolher todos os grupos” fecha tudo de uma vez. Filtros, busca e ordem continuam valendo.',
+      'Catálogo de cômodos e de Beleza: “Cômodo e frequência” filtra pelos dois juntos (ex.: só a Cozinha e só o que é Todo mês).',
     ],
   },
   {
@@ -479,6 +481,7 @@ export const GENERAL_TOPICS: GuideTopic[] = [
     body: [
       'A lupa no canto de cima (ou Ctrl+K, ⌘K no Mac) abre a busca de tudo: as páginas, filmes, livros, músicas, lugares, desejos, metas, poemas e fragmentos, peças e looks, referências e painéis, produtos, gastos, contas e entradas, tarefas, compromissos, hábitos, tarefas da casa e da beleza, profissionais, consultas, treinos e exercícios, e o texto de dentro do Diário e dos Poemas (mostra o trecho onde achou).',
       'Acentos e maiúsculas não importam (“coracao” acha “coração”). Com mais de uma palavra, aparecem só os resultados que têm todas. Use ↑ ↓ e Enter, ou toque no resultado: ele abre a página ou a paginazinha. A busca é feita no próprio aparelho; nada é enviado para fora.',
+      'A busca fica na barrinha “Buscar · Ctrl K” no topo de todas as páginas (no celular, a lupa). Os resultados vêm por módulo; os botões em cima mostram só um módulo, e cada resultado diz o tipo (Filme ou série, Livro, Tópico de estudo…).',
     ],
   },
   {

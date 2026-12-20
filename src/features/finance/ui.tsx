@@ -34,10 +34,10 @@ export function Money({ value, className, sign }: { value: number; className?: s
 }
 
 const TONE: Record<string, string> = { recebido: 'ok', paga: 'ok', previsto: 'wait', pendente: 'wait', atrasado: 'late', atrasada: 'late' }
-const LABEL: Record<string, string> = { recebido: 'Recebido', paga: 'Paga', previsto: 'Previsto', pendente: 'Pendente', atrasado: 'Atrasado', atrasada: 'Atrasada' }
+export const FIN_STATUS_LABEL: Record<string, string> = { recebido: 'Recebido', paga: 'Paga', previsto: 'Previsto', pendente: 'Pendente', atrasado: 'Atrasado', atrasada: 'Atrasada' }
 /** Selo de status com texto (nunca só a cor). */
 export function FinBadge({ status }: { status: string }) {
-  return <span className={cn('fin-badge', `is-${TONE[status] ?? 'wait'}`)}>{LABEL[status] ?? status}</span>
+  return <span className={cn('fin-badge', `is-${TONE[status] ?? 'wait'}`)}>{FIN_STATUS_LABEL[status] ?? status}</span>
 }
 
 export function CatTag({ cat }: { cat: FinCat }) {

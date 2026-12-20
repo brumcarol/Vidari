@@ -156,11 +156,6 @@ export function TitlePage({ title, onBack, onFranchise }: { title: Title; onBack
                 />
               </div>
             </Panel>
-            {title.synopsis && (
-              <Panel title="Sinopse">
-                <p className="item-prose text-sm">{title.synopsis}</p>
-              </Panel>
-            )}
           </>
         }
       />

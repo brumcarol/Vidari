@@ -805,3 +805,12 @@ O Fichário não guarda cópias: lê os cadernos (`study_notes`) e monta divisó
 
 ## D202 — Menu com seções de Estudos e Espiritualidade (20/12)
 Pedido dela: Estudos e Espiritualidade continuam em Pilares (com a setinha e as subpáginas) e também viram seções próprias depois de Pilares (`MENU_SECTIONS`). O nome da seção leva à página principal; a setinha esconde (`secao-<grupo>` em `closedGroups`). A ordem das partes do menu fica na preferência `page-order` no escopo `__menu` (`sortKeys`, testado), mudada em “Mudar a ordem”; o Sistema fica sempre no fim. Com o menu recolhido, as seções não repetem (os pilares já aparecem).
+
+## D203 — Navegação sem piscar (20/12)
+Causa: a primeira vez que uma página abria, as coleções dela ainda não estavam no cache (`useCollection` sem dados), então a página aparecia vazia e depois se preenchia; nas páginas sob demanda, o arquivo ainda chegava e a página anterior ficava na tela. Correção: `warmCollections` (src/data/warm.ts) lê, com o aparelho parado, 3 coleções por vez as que ainda não estão no cache (só leitura, só memória); os componentes sob demanda do roteador são pré-carregados 3 s depois de abrir; `defaultPendingComponent` mostra o cabeçalho da página nova (o mesmo `PageHeader`) e uma linha de carregando se a troca passar de 120 ms.
+
+## D204 — Agrupar em todas as tabelas (20/12)
+Um padrão só: `NotionTable` (qualquer coluna com `group` ou `filter` agrupa) e, nas tabelas próprias, `useTableGroups` + `GroupByMenu` + `GroupedBodies` (src/features/common/TableGroups.tsx, testado). A escolha fica no aparelho (`vidari:agrupar:<tabela>`). Tabelas de resumo (gráficos, fechamentos, evolução) não agrupam: são contas, não registros.
+
+## D205 — Filtro combinado no Catálogo (20/12)
+Terceiro modo “Cômodo e frequência” (`by = 'ambos'`): as cápsulas de cômodo/área e uma linha de frequência valem juntas; os outros dois modos ficam como eram.

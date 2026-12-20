@@ -17,7 +17,8 @@ import { ChartBox, DonutList } from './charts'
 import { BillDialog, SeriesDialog } from './dialogs'
 import { SeriesList } from './IncomesPage'
 import { brDate, dayTitle, FinMonthGrid, FinRow, MonthlyHistory, monthsFrom, RepeatTag } from './shared'
-import { CategoriesButton, CatTag, catMatches, catOf, FinBadge, FinEmpty, FinFilters, initialFilters, Money, MonthNav, type FilterState } from './ui'
+import { CategoriesButton, CatTag, catMatches, catOf, FIN_STATUS_LABEL, FinBadge, FinEmpty, FinFilters, initialFilters, Money, MonthNav, type FilterState } from './ui'
+import { GroupByMenu, GroupedBodies, monthGroup, useTableGroups } from '@/features/common/TableGroups'
 import { useFinData, useFinSettings, useFinSync } from './useFinance'
 
 const IDS = ['list', 'table', 'month', 'history'] as const
@@ -55,6 +56,12 @@ export function BillsPage() {
   const ofMonth = useMemo(() => data.bills.filter((b) => b.dueDate >= firstDay(ym) && b.dueDate <= lastDay(ym)), [data.bills, ym])
   const monthShown = ofMonth.filter(match).sort((a, b) => a.dueDate.localeCompare(b.dueDate) || a.name.localeCompare(b.name))
   const periodShown = data.bills.filter((b) => b.dueDate >= filters.period.from && b.dueDate <= filters.period.to && match(b)).sort((a, b) => b.dueDate.localeCompare(a.dueDate))
+  const tg = useTableGroups('financas-fixas', periodShown, [
+    { key: 'mes', label: 'Mês', get: (b) => monthGroup(b.dueDate) },
+    { key: 'categoria', label: 'Categoria', get: (b) => catOf(settings, 'fixa', b.category).name },
+    { key: 'forma', label: 'Forma', get: (b) => b.paymentMethod },
+    { key: 'status', label: 'Status', get: (b) => FIN_STATUS_LABEL[billStatus(b, today)] ?? billStatus(b, today) },
+  ])
   const total = sum(ofMonth.map((b) => b.amount))
   const paid = ofMonth.filter((b) => b.status === 'paga')
   const pending = ofMonth.filter((b) => b.status !== 'paga')
@@ -196,6 +203,9 @@ export function BillsPage() {
               <FinEmpty title="Nada com estes filtros">Mude o período ou limpe os filtros.</FinEmpty>
             ) : view === 'table' ? (
               <div className="fin-table-wrap card">
+                <div className="tg-bar">
+                  <GroupByMenu g={tg} />
+                </div>
                 <table className="fin-table">
                   <thead>
                     <tr>
@@ -206,8 +216,10 @@ export function BillsPage() {
                       ))}
                     </tr>
                   </thead>
-                  <tbody>
-                    {periodShown.map((b) => (
+                  <GroupedBodies
+                    g={tg}
+                    span={7}
+                    render={(b) => (
                       <tr key={b.id}>
                         <th scope="row">
                           <button type="button" className="fin-link" onClick={() => setEditing(b)}>
@@ -223,7 +235,9 @@ export function BillsPage() {
                         </td>
                         <td>{fmtBRL(b.amount)}</td>
                       </tr>
-                    ))}
+                    )}
+                  />
+                  <tbody>
                     <tr className="is-total">
                       <th scope="row">Total</th>
                       <td colSpan={5} />

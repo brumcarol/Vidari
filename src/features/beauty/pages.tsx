@@ -10,6 +10,7 @@ import { addDaysISO, dateShort, dateWithWeekday, relativeDay, todayISO } from '@
 import { matchesItem } from '@/lib/search'
 import { cn } from '@/lib/cn'
 import { PageHeader } from '../common/PageHeader'
+import { GroupByMenu, GroupedBodies, useTableGroups } from '../common/TableGroups'
 import { SubpageHub } from '../common/SubpageHub'
 import { StatStrip } from '../common/StatStrip'
 import { HubPanel, PanelBars, PanelEmpty } from '../common/HubPanel'
@@ -429,8 +430,16 @@ function ProductBigCard({ product: p, beauty, onOpen }: { product: BeautyProduct
 
 /** A visão Tabela dos produtos. */
 function ProductTable({ items, beauty, onOpen }: { items: BeautyProduct[]; beauty: Beauty; onOpen: (p: BeautyProduct) => void }) {
+  const tg = useTableGroups('beleza-produtos', items, [
+    { key: 'area', label: 'Área', get: (p) => areaLabel(areaOf(beauty, p.areaId)) },
+    { key: 'status', label: 'Status', get: (p) => BEAUTY_PRODUCT_STATUS_LABELS[p.status] },
+    { key: 'onde', label: 'Onde', get: (p) => p.store || (p.url ? hostOf(p.url) : null) },
+  ])
   return (
     <div className="card std-table-wrap">
+      <div className="tg-bar">
+        <GroupByMenu g={tg} />
+      </div>
       <table className="std-table">
         <thead>
           <tr>
@@ -443,8 +452,10 @@ function ProductTable({ items, beauty, onOpen }: { items: BeautyProduct[]; beaut
             <th>Acaba</th>
           </tr>
         </thead>
-        <tbody>
-          {items.map((p) => {
+        <GroupedBodies
+          g={tg}
+          span={7}
+          render={(p) => {
             const s = beauty.stats.get(p.id)
             return (
               <tr key={p.id}>
@@ -461,8 +472,8 @@ function ProductTable({ items, beauty, onOpen }: { items: BeautyProduct[]; beaut
                 <td>{p.status === 'em_uso' && s?.endsOn ? dateShort(s.endsOn) : '—'}</td>
               </tr>
             )
-          })}
-        </tbody>
+          }}
+        />
       </table>
     </div>
   )

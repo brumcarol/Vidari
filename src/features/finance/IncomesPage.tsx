@@ -16,7 +16,8 @@ import { allViewOptions, type AnyView } from '../catalog/options'
 import { ChartBox, DonutList } from './charts'
 import { IncomeDialog, SeriesDialog } from './dialogs'
 import { brDate, EvolutionChart, FinMonthGrid, FinRow, MonthlyHistory, monthsFrom, RepeatTag, S1 } from './shared'
-import { CategoriesButton, CatTag, catMatches, catOf, FinBadge, FinEmpty, FinFilters, initialFilters, Money } from './ui'
+import { CategoriesButton, CatTag, catMatches, catOf, FIN_STATUS_LABEL, FinBadge, FinEmpty, FinFilters, initialFilters, Money } from './ui'
+import { GroupByMenu, GroupedBodies, monthGroup, useTableGroups } from '@/features/common/TableGroups'
 import { useFinData, useFinSettings, useFinSync } from './useFinance'
 
 const IDS = ['list', 'table', 'month', 'history'] as const
@@ -58,6 +59,13 @@ export function IncomesPage() {
         .sort((a, b) => dateOf(b).localeCompare(dateOf(a))),
     [data.incomes, filters, cats, q, today],
   )
+  const tg = useTableGroups('financas-entradas', shown, [
+    { key: 'mes', label: 'Mês', get: (i) => monthGroup(dateOf(i)) },
+    { key: 'categoria', label: 'Categoria', get: (i) => catOf(settings, 'entrada', i.category).name },
+    { key: 'origem', label: 'Origem', get: (i) => i.source },
+    { key: 'tipo', label: 'Tipo', get: (i) => i.incomeType },
+    { key: 'status', label: 'Status', get: (i) => FIN_STATUS_LABEL[incomeStatus(i, today)] ?? incomeStatus(i, today) },
+  ])
   const received = sum(shown.filter((i) => i.status === 'recebido').map((i) => i.amount))
   const expected = sum(shown.filter((i) => incomeStatus(i, today) === 'previsto').map((i) => i.amount))
   const late = shown.filter((i) => incomeStatus(i, today) === 'atrasado')
@@ -178,6 +186,9 @@ export function IncomesPage() {
               </div>
             ) : view === 'table' ? (
               <div className="fin-table-wrap card">
+                <div className="tg-bar">
+                  <GroupByMenu g={tg} />
+                </div>
                 <table className="fin-table">
                   <thead>
                     <tr>
@@ -188,8 +199,10 @@ export function IncomesPage() {
                       ))}
                     </tr>
                   </thead>
-                  <tbody>
-                    {shown.map((i) => (
+                  <GroupedBodies
+                    g={tg}
+                    span={8}
+                    render={(i) => (
                       <tr key={i.id}>
                         <th scope="row">
                           <button type="button" className="fin-link" onClick={() => setEditing(i)}>
@@ -206,8 +219,8 @@ export function IncomesPage() {
                         </td>
                         <td>{fmtBRL(i.amount)}</td>
                       </tr>
-                    ))}
-                  </tbody>
+                    )}
+                  />
                 </table>
               </div>
             ) : (

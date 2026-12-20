@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import { GroupByMenu, GroupedBodies, monthGroup, useTableGroups } from '@/features/common/TableGroups'
 import { Link } from '@tanstack/react-router'
 import { Archive, Copy, FolderPlus, PenLine, Tag, Tags, Trash2, X } from 'lucide-react'
 import { pageByKey } from '@/config/navigation'
@@ -279,8 +280,17 @@ export function PoemLibraryPage() {
 }
 
 function PoemTable({ poems, versionsOf, sel, onSelect }: { poems: Poem[]; versionsOf: (id: string) => number; sel: Set<string>; onSelect: (id: string, on: boolean) => void }) {
+  const tg = useTableGroups('poemas-biblioteca', poems, [
+    { key: 'situacao', label: 'Situação', get: (p) => (p.status === 'rascunho' ? 'Rascunho' : 'Pronto') },
+    { key: 'etiqueta', label: 'Etiqueta', get: (p) => (p.tags[0] ? `#${p.tags[0]}` : null) },
+    { key: 'mes', label: 'Mês da edição', get: (p) => monthGroup(p.editedAt) },
+    { key: 'favorito', label: 'Favoritos', get: (p) => (p.favorite ? { key: 'fav', label: 'Favoritos', order: 0 } : { key: 'outros', label: 'Outros', order: 1 }) },
+  ])
   return (
     <div className="card std-table-wrap">
+      <div className="tg-bar">
+        <GroupByMenu g={tg} />
+      </div>
       <table className="std-table" aria-label="Poemas">
         <thead>
           <tr>
@@ -294,8 +304,10 @@ function PoemTable({ poems, versionsOf, sel, onSelect }: { poems: Poem[]; versio
             <th>★</th>
           </tr>
         </thead>
-        <tbody>
-          {poems.map((p) => (
+        <GroupedBodies
+          g={tg}
+          span={8}
+          render={(p) => (
             <tr key={p.id}>
               <td>
                 <input type="checkbox" checked={sel.has(p.id)} aria-label={`Selecionar ${poemName(p)}`} onChange={(e) => onSelect(p.id, e.target.checked)} />
@@ -312,8 +324,8 @@ function PoemTable({ poems, versionsOf, sel, onSelect }: { poems: Poem[]; versio
               <td>{whenText(p.editedAt)}</td>
               <td>{p.favorite ? '★' : ''}</td>
             </tr>
-          ))}
-        </tbody>
+          )}
+        />
       </table>
     </div>
   )

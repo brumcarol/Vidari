@@ -8,6 +8,7 @@ import { addDaysISO, dateShort, formatCurrency, todayISO, weekdayOfISO } from '@
 import { cn } from '@/lib/cn'
 import { catalogOptions } from '../catalog/options'
 import { useOpenItem } from '../item/useOpenItem'
+import { GroupByMenu, GroupedBodies, monthGroup, useTableGroups } from '../common/TableGroups'
 import { afterDone } from './dialogs'
 import { StatusPill, type HealthData } from './parts'
 
@@ -81,8 +82,18 @@ export function DocCards({ data, items, showSpec }: { data: HealthData; items: H
 export function DocTable({ data, items, showSpec }: { data: HealthData; items: HealthItem[]; showSpec: boolean }) {
   const openItem = useOpenItem()
   const setStatus = useSetStatus(data)
+  const tg = useTableGroups('saude-medicos', items, [
+    { key: 'situacao', label: 'Situação', get: (i) => ({ key: i.status, label: HEALTH_STATUS_LABELS[i.status], order: HEALTH_STATUSES.indexOf(i.status) }) },
+    { key: 'tipo', label: 'Tipo', get: (i) => HEALTH_KIND_LABELS[i.kind] },
+    { key: 'especialidade', label: 'Especialidade', get: (i) => data.specialties.find((s) => s.key === i.specialty)?.name },
+    { key: 'profissional', label: 'Profissional', get: (i) => data.pros.find((p) => p.id === i.proId)?.name },
+    { key: 'mes', label: 'Mês', get: (i) => monthGroup(i.date ?? i.deadline) },
+  ])
   return (
     <div className="doc-table-wrap">
+      <div className="tg-bar">
+        <GroupByMenu g={tg} />
+      </div>
       <table className="doc-table">
         <thead>
           <tr>
@@ -96,8 +107,10 @@ export function DocTable({ data, items, showSpec }: { data: HealthData; items: H
             <th className="text-right">Valor</th>
           </tr>
         </thead>
-        <tbody>
-          {items.map((i) => {
+        <GroupedBodies
+          g={tg}
+          span={showSpec ? 8 : 7}
+          render={(i) => {
             const spec = data.specialties.find((s) => s.key === i.specialty)
             return (
               <tr key={i.id}>
@@ -117,8 +130,8 @@ export function DocTable({ data, items, showSpec }: { data: HealthData; items: H
                 <td className="text-right">{moneyOf(i) ?? '—'}</td>
               </tr>
             )
-          })}
-        </tbody>
+          }}
+        />
       </table>
     </div>
   )

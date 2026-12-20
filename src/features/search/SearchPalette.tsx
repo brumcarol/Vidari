@@ -8,7 +8,7 @@ import { groupHits, searchAll, type SearchDoc, type SearchHit } from '@/domain/s
 import { usePeek, type PeekKind } from '../item/peek'
 import { useLinkables, useOpenRef } from '../links/useLinkables'
 import { useSearchBox } from './searchStore'
-import type { Ref } from '@/domain/links'
+import { LINK_TYPE_LABELS, type LinkType, type Ref } from '@/domain/links'
 
 const EMPTY: never[] = []
 const alive = <T extends { deletedAt?: string | null }>(xs: T[]) => xs.filter((x) => !x.deletedAt)
@@ -16,7 +16,7 @@ const br = (d?: string | null) => (d ? d.split('-').reverse().join('/') : null)
 
 /** O que fazer ao escolher um resultado. */
 type Go = { page: string } | { ref: Ref } | { peek: PeekKind; id: string } | { to: string; search?: Record<string, string> }
-type Doc = SearchDoc & { go: Go }
+type Doc = SearchDoc & { go: Go; kind?: string }
 
 /** A busca geral (lupa no topo ou Ctrl+K): páginas, tudo que dá para ligar e o texto do Diário e dos Poemas. */
 export default function SearchPalette() {
@@ -57,8 +57,8 @@ function useDocs(): Doc[] {
     // Estudos: o caderno de cada tópico (o texto das anotações) entra na busca do tópico
     for (const n of alive(studyNotes)) if (n.plain) textOf.set(`estudo:${n.topicId}`, n.plain)
     const docs: Doc[] = [
-      ...PAGES.filter((p) => !p.construction).map((p) => ({ key: `page:${p.key}`, group: 'Páginas', title: p.label, sub: p.summary, go: { page: p.path } })),
-      ...all.map((x) => ({ key: `${x.type}:${x.id}`, group: groupOf(x.type), title: x.title, sub: x.sub, text: textOf.get(`${x.type}:${x.id}`) ?? null, go: { ref: { type: x.type, id: x.id } } })),
+      ...PAGES.filter((p) => !p.construction).map((p) => ({ key: `page:${p.key}`, group: 'Páginas', title: p.label, sub: p.summary, go: { page: p.path }, kind: 'Página' })),
+      ...all.map((x) => ({ key: `${x.type}:${x.id}`, group: groupOf(x.type), title: x.title, sub: x.sub, text: textOf.get(`${x.type}:${x.id}`) ?? null, go: { ref: { type: x.type, id: x.id } }, kind: LINK_TYPE_LABELS[x.type as LinkType] })),
       ...alive(tasks).map((t) => ({ key: `tarefa:${t.id}`, group: 'Agenda', title: t.title, sub: ['Tarefa', br(t.dueDate)].filter(Boolean).join(' · '), text: t.notes ?? null, go: { peek: 'tarefa' as const, id: t.id } })),
       ...alive(events).map((e) => ({ key: `compromisso:${e.id}`, group: 'Agenda', title: e.title, sub: ['Compromisso', br(e.date)].filter(Boolean).join(' · '), text: e.notes ?? null, go: { peek: 'compromisso' as const, id: e.id } })),
       ...alive(habits).map((h) => ({ key: `habito:${h.id}`, group: 'Agenda', title: h.name, sub: 'Hábito', go: { peek: 'habito' as const, id: h.id } })),
@@ -71,16 +71,15 @@ function useDocs(): Doc[] {
   }, [all, diary, poems, fragments, tasks, events, habits, house, beauty, bills, incomes, studyNotes])
 }
 
-function groupOf(type: string): string {
-  if (type === 'diario') return 'Diário'
-  if (type === 'poema' || type === 'fragmento') return 'Poemas'
-  if (type === 'gasto' || type === 'desejo') return 'Finanças'
-  if (['profissional', 'consulta', 'treino', 'exercicio'].includes(type)) return 'Saúde'
-  if (type === 'estudo' || type === 'estudo_grupo') return 'Estudos'
-  if (['peca', 'look', 'referencia', 'painel', 'paleta', 'combinacao', 'produto'].includes(type)) return 'Beleza'
-  if (['meta', 'projeto'].includes(type)) return 'Metas e projetos'
-  return 'Interesses'
+/** O módulo de cada tipo (o título do grupo nos resultados). */
+const MODULE_OF: Record<string, string> = {
+  diario: 'Diário', poema: 'Poemas', fragmento: 'Poemas', gasto: 'Finanças', desejo: 'Finanças',
+  profissional: 'Saúde', consulta: 'Saúde', treino: 'Saúde', exercicio: 'Saúde', estudo: 'Estudos', estudo_grupo: 'Estudos',
+  peca: 'Beleza', look: 'Beleza', referencia: 'Beleza', painel: 'Beleza', paleta: 'Beleza', combinacao: 'Beleza', produto: 'Beleza',
+  meta: 'Metas e projetos', projeto: 'Metas e projetos', titulo: 'Assistir', livro: 'Biblioteca', musica: 'Ouvir', album: 'Ouvir', playlist: 'Ouvir',
+  lugar: 'Explorar', hobby: 'Hobbies', inspiracao: 'Inspirações', genero: 'Gêneros',
 }
+const groupOf = (type: string) => MODULE_OF[type] ?? 'Interesses'
 
 function SearchBody({ onClose }: { onClose: () => void }) {
   const docs = useDocs()
@@ -88,7 +87,10 @@ function SearchBody({ onClose }: { onClose: () => void }) {
   const [sel, setSel] = useState(0)
   const listRef = useRef<HTMLDivElement>(null)
   const hits = useMemo(() => searchAll(docs, q), [docs, q])
-  const groups = useMemo(() => groupHits(hits), [hits])
+  const allGroups = useMemo(() => groupHits(hits), [hits])
+  // filtro por módulo (Tudo, Páginas, Ouvir, Saúde…): só os módulos que têm resultado
+  const [mod, setMod] = useState<string | null>(null)
+  const groups = useMemo(() => (mod ? allGroups.filter((g) => g.group === mod) : allGroups), [allGroups, mod])
   const flat = useMemo(() => groups.flatMap((g) => g.hits), [groups])
   const navigate = useNavigate()
   const openRef = useOpenRef()
@@ -123,6 +125,7 @@ function SearchBody({ onClose }: { onClose: () => void }) {
           onChange={(e) => {
             setQ(e.target.value)
             setSel(0)
+            setMod(null)
           }}
           onKeyDown={(e) => {
             if (e.key === 'ArrowDown') {
@@ -141,6 +144,18 @@ function SearchBody({ onClose }: { onClose: () => void }) {
           <X className="h-4 w-4" />
         </RD.Close>
       </div>
+      {allGroups.length > 0 && (
+        <div className="search-mods" role="group" aria-label="Filtrar por módulo">
+          <button type="button" className="search-mod" aria-pressed={mod === null} onClick={() => { setMod(null); setSel(0) }}>
+            Tudo <b>{hits.length}</b>
+          </button>
+          {allGroups.map((g) => (
+            <button key={g.group} type="button" className="search-mod" aria-pressed={mod === g.group} onClick={() => { setMod(g.group); setSel(0) }}>
+              {g.group} <b>{g.hits.length}</b>
+            </button>
+          ))}
+        </div>
+      )}
       <div className="search-list" ref={listRef} role="listbox" aria-label="Resultados">
         {!q.trim() ? (
           <p className="search-hint">Digite para procurar no app inteiro, inclusive dentro do texto do Diário e dos Poemas. Acentos não importam. Use ↑ ↓ e Enter, ou toque no resultado.</p>
@@ -149,13 +164,18 @@ function SearchBody({ onClose }: { onClose: () => void }) {
         ) : (
           groups.map((g) => (
             <section key={g.group} className="search-group">
-              <h3 className="search-group-title">{g.group}</h3>
+              <h3 className="search-group-title">
+                {g.group} <span>{g.hits.length}</span>
+              </h3>
               {g.hits.map((h) => {
                 i += 1
                 const n = i
                 return (
                   <button key={h.key} type="button" role="option" aria-selected={n === sel} data-i={n} className="search-hit" onMouseMove={() => n !== sel && setSel(n)} onClick={() => go(h)}>
-                    <span className="search-hit-title">{h.title}</span>
+                    <span className="search-hit-top">
+                      <span className="search-hit-title">{h.title}</span>
+                      {h.kind && <span className="search-hit-kind">{h.kind}</span>}
+                    </span>
                     {h.sub && <span className="search-hit-sub">{h.sub}</span>}
                     {h.snippet && <span className="search-hit-snip">{h.snippet}</span>}
                   </button>

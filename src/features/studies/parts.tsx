@@ -1,4 +1,5 @@
 import { useMemo, useState, type CSSProperties, type ReactNode } from 'react'
+import { GroupByMenu, GroupedBodies, useTableGroups } from '../common/TableGroups'
 import { BookOpen, ExternalLink, FileText, Pencil, Plus, Star, Trash2 } from 'lucide-react'
 import { Button, ColorField, Dialog, SelectField, TextArea, TextField } from '@/design-system/components'
 import { toast } from '@/design-system/components/Toaster'
@@ -104,6 +105,14 @@ export function TopicTable({ data, actions, topics, opts }: { data: StudyData; a
     return !q.trim() || matchesQuery(`${t.title} ${groupOf(t)?.name ?? ''} ${t.description ?? ''}`, q)
   })
   const shown = rows.slice(0, 120 * more)
+  const tg = useTableGroups(`estudos-${opts.label}`, shown, [
+    { key: 'status', label: 'Status', get: (t) => ({ key: t.status, label: STATUS_LABELS[t.status], order: STATUS_ORDER.indexOf(t.status) }) },
+    ...(opts.showLang ? [{ key: 'idioma', label: 'Idioma', get: (t: StudyTopic) => langOf(t)?.name }] : []),
+    ...(opts.showLevel ? [{ key: 'nivel', label: 'Nível', get: (t: StudyTopic) => (t.level ? { key: t.level, label: t.level === 'C' ? 'C1/C2' : t.level, order: LEVELS.findIndex((l) => l.key === t.level) } : null) }] : []),
+    ...(opts.showGroup ? [{ key: 'grupo', label: opts.groupLabel ?? 'Categoria', get: (t: StudyTopic) => groupOf(t)?.name }] : []),
+    { key: 'estudei', label: 'Estudei', get: (t) => (t.studied ? { key: 's', label: 'Estudei', order: 0 } : { key: 'n', label: 'Ainda não estudei', order: 1 }) },
+  ])
+  const span = 5 + (opts.showLang ? 1 : 0) + (opts.showLevel ? 1 : 0) + (opts.showGroup ? 1 : 0) + 1
   return (
     <div className="flex flex-col gap-3">
       <div className="filter-bar toolbar-row" role="group" aria-label={`Filtros: ${opts.label}`}>
@@ -112,6 +121,7 @@ export function TopicTable({ data, actions, topics, opts }: { data: StudyData; a
         {opts.showLevel && <PillSelect label="Nível" value={level} neutral="" onChange={setLevel} options={[{ value: '', label: 'Todos' }, ...LEVELS.map((l) => ({ value: l.key, label: l.name }))]} />}
         {opts.showGroup && groupNames.length > 1 && <PillSelect label={opts.groupLabel ?? 'Categoria'} value={group} neutral="" onChange={setGroup} options={[{ value: '', label: 'Todas' }, ...groupNames.map((n) => ({ value: n, label: n }))]} />}
         <PillSelect label="Status" value={status} neutral="" onChange={setStatus} options={[{ value: '', label: 'Todos' }, ...STATUS_ORDER.map((s) => ({ value: s, label: STATUS_LABELS[s] }))]} />
+        <GroupByMenu g={tg} />
         <span className="text-xs text-muted">{rows.length === 1 ? '1 tópico' : `${rows.length} tópicos`}</span>
       </div>
       {rows.length === 0 ? (
@@ -132,8 +142,10 @@ export function TopicTable({ data, actions, topics, opts }: { data: StudyData; a
                 <th>Atualizado</th>
               </tr>
             </thead>
-            <tbody>
-              {shown.map((t) => {
+            <GroupedBodies
+              g={tg}
+              span={span}
+              render={(t) => {
                 const l = langOf(t)
                 return (
                   <tr key={t.id}>
@@ -158,8 +170,8 @@ export function TopicTable({ data, actions, topics, opts }: { data: StudyData; a
                     <td className="whitespace-nowrap text-muted">{t.status === 'nao_iniciei' && !data.noteOf.get(t.id) ? '—' : updatedLabel(lastUpdate(t, data.noteOf.get(t.id)))}</td>
                   </tr>
                 )
-              })}
-            </tbody>
+              }}
+            />
           </table>
         </div>
       )}

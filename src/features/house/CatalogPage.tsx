@@ -38,7 +38,8 @@ const COLUMNS: { freq: RoutineFrequency; label: string }[] = [
  */
 const IDS = ['rooms', 'areatabs', 'sections', 'table', 'cards'] as const
 type CView = (typeof IDS)[number] | AnyView
-type By = 'area' | 'freq'
+/** 'ambos' (20/12): o filtro combinado, cômodo/área e frequência ao mesmo tempo */
+type By = 'area' | 'freq' | 'ambos'
 const OPTIONS = allViewOptions(IDS, { rooms: 'cada grupo num bloco', areatabs: 'um de cada vez', sections: 'cada um abre e fecha' }, { rooms: 'Blocos', areatabs: 'Abas', sections: 'Seções' })
 const isOwn = (v: CView) => (IDS as readonly string[]).includes(v)
 const DEFAULTS: CView[] = ['rooms', 'areatabs', 'sections']
@@ -78,6 +79,7 @@ export function SpaceCatalog({ space: house, renderDialog, withWishes, roomExtra
   const [picked, setPicked] = useState<CView | null>(null)
   const [by, setBy] = useState<By>('area')
   const [freqPick, setFreqPick] = useState<RoutineFrequency>('diario')
+  const [freqOnly, setFreqOnly] = useState<RoutineFrequency | 'todas'>('todas')
   const view: CView = picked && views.enabled.includes(picked) ? picked : (views.enabled[0] ?? 'rooms')
   const viewData = useSpaceViewData(house.key)
   const today = todayISO()
@@ -96,7 +98,8 @@ export function SpaceCatalog({ space: house, renderDialog, withWishes, roomExtra
     }),
   )
   const statusOf = (t: SpaceTask) => status.get(t.id)!
-  const fits = (t: SpaceTask) => situation === 'todas' || (situation === 'fazer' ? statusOf(t).pending : statusOf(t).state === 'feita')
+  const fitsFreq = (t: SpaceTask) => by !== 'ambos' || freqOnly === 'todas' || t.frequency === freqOnly
+  const fits = (t: SpaceTask) => fitsFreq(t) && (situation === 'todas' || (situation === 'fazer' ? statusOf(t).pending : statusOf(t).state === 'feita'))
   const inPick = pick === ALL ? house.tasks : pick === NONE ? orphans : house.tasks.filter((t) => t.roomId === pick)
   const shown = inPick.filter((t) => matchesItem(t, find) && fits(t))
   const pendingN = inPick.filter((t) => statusOf(t).pending).length
@@ -177,6 +180,7 @@ export function SpaceCatalog({ space: house, renderDialog, withWishes, roomExtra
                 options={[
                   { value: 'area', label: `Por ${W.room}` },
                   { value: 'freq', label: 'Por frequência' },
+                  { value: 'ambos', label: `${W.Room} e frequência` },
                 ]}
               />
               <ViewTabs label="Visualização do catálogo" options={OPTIONS} enabled={views.enabled} value={view} onChange={setPicked} />
@@ -214,6 +218,18 @@ export function SpaceCatalog({ space: house, renderDialog, withWishes, roomExtra
               </PillGroup>}
               <SearchBox label="Buscar no Catálogo" value={find} onChange={setFind} />
             </div>
+            {by === 'ambos' && (
+              <PillGroup active={freqOnly} className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Frequência">
+                <button type="button" className="chip" aria-pressed={freqOnly === 'todas'} onClick={() => setFreqOnly('todas')}>
+                  Todas as frequências · {inPick.length}
+                </button>
+                {COLUMNS.map((c) => (
+                  <button key={c.freq} type="button" className="chip" aria-pressed={freqOnly === c.freq} onClick={() => setFreqOnly(c.freq)}>
+                    <span aria-hidden>{FREQ_ICON[c.freq]}</span> {c.label} · {inPick.filter((t) => t.frequency === c.freq).length}
+                  </button>
+                ))}
+              </PillGroup>
+            )}
             <CountChips
               label={`Situação: ${W.tasks}`}
               value={situation}

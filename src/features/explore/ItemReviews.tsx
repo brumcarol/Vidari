@@ -1,4 +1,5 @@
-import { useMemo, useState } from 'react'
+import { useContext, useMemo, useState } from 'react'
+import { ReviewsSearchCtx } from '../reviews/searchCtx'
 import { useNavigate } from '@tanstack/react-router'
 import { MapPin, Plus } from 'lucide-react'
 import { Button } from '@/design-system/components'
@@ -24,7 +25,10 @@ export function ItemReviews() {
   const items = useCollection('place_items').data ?? []
   const places = useCollection('places').data ?? []
   const navigate = useNavigate()
-  const [q, setQ] = useState('')
+  const [ownQ, setQ] = useState('')
+  // na página de Avaliações a busca é a de baixo (a mesma das reviews): sem barra repetida aqui
+  const shared = useContext(ReviewsSearchCtx)
+  const q = shared ?? ownQ
   const [cat, setCat] = useState('')
   const [placeId, setPlaceId] = useState('')
   const [onlyFav, setOnlyFav] = useState(false)
@@ -46,7 +50,7 @@ export function ItemReviews() {
       <h2 className="m-0 font-display text-xl font-semibold">Itens e produtos</h2>
       <div className="flex flex-wrap items-center gap-2">
         <FavFilter on={onlyFav} onChange={setOnlyFav} label="Só os itens favoritos" />
-        <SearchBox value={q} onChange={setQ} label="Buscar nos itens" />
+        {shared === null && <SearchBox value={q} onChange={setQ} label="Buscar nos itens" />}
         <select className="select-sm" aria-label="Categoria do item" value={cat} onChange={(e) => setCat(e.target.value)}>
           <option value="">Todas as categorias</option>
           {cats.map((c) => (

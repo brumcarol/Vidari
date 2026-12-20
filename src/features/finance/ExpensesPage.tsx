@@ -17,6 +17,7 @@ import { ExpenseDialog } from './dialogs'
 import { brDate, dayTitle, EvolutionChart, FinMonthGrid, FinRow, Fold, MonthlyHistory, monthsFrom, S2 } from './shared'
 import { CategoriesButton, CatTag, catMatches, catOf, FinEmpty, FinFilters, FinSettingsDialog, initialFilters, Money, periodOf, type FilterState, type PeriodKey } from './ui'
 import { useFinData, useFinSettings, useFinSync } from './useFinance'
+import { GroupByMenu, GroupedBodies, monthGroup, useTableGroups } from '@/features/common/TableGroups'
 
 const IDS = ['list', 'table', 'month', 'history'] as const
 type EView = (typeof IDS)[number] | AnyView
@@ -51,6 +52,11 @@ export function ExpensesPage() {
     [data.expenses, filters, cats, q],
   )
   const total = sum(shown.map((e) => e.amount))
+  const tg = useTableGroups('financas-variaveis', shown, [
+    { key: 'mes', label: 'Mês', get: (e) => monthGroup(e.date) },
+    { key: 'categoria', label: 'Categoria', get: (e) => catOf(settings, 'variavel', e.category).name },
+    { key: 'forma', label: 'Forma', get: (e) => e.paymentMethod },
+  ])
   const days = useMemo(() => {
     const map = new Map<string, FinExpense[]>()
     for (const e of shown) map.set(e.date, [...(map.get(e.date) ?? []), e])
@@ -172,6 +178,9 @@ export function ExpensesPage() {
                   ))
                 ) : view === 'table' ? (
                   <div className="fin-table-wrap card">
+                    <div className="tg-bar">
+                      <GroupByMenu g={tg} />
+                    </div>
                     <table className="fin-table">
                       <thead>
                         <tr>
@@ -182,8 +191,10 @@ export function ExpensesPage() {
                           ))}
                         </tr>
                       </thead>
-                      <tbody>
-                        {shown.map((e) => (
+                      <GroupedBodies
+                        g={tg}
+                        span={5}
+                        render={(e) => (
                           <tr key={e.id}>
                             <td>{brDate(e.date)}</td>
                             <th scope="row">
@@ -195,7 +206,9 @@ export function ExpensesPage() {
                             <td>{e.paymentMethod ?? '—'}</td>
                             <td>{fmtBRL(e.amount)}</td>
                           </tr>
-                        ))}
+                        )}
+                      />
+                      <tbody>
                         <tr className="is-total">
                           <th scope="row">Total</th>
                           <td colSpan={3} />

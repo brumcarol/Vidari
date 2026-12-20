@@ -66,7 +66,7 @@ describe('sorteio', () => {
     expect(drawPool(cards, { ...f, platform: 'Max' }, []).map((c) => c.title)).toEqual(['Curto'])
     expect(drawPool(cards, f, [], new Set([titles[0]!.id])).map((c) => c.title)).toEqual(['Curto', 'Livro', 'Desenho'])
   })
-  it('Explorar e Música: lugares, músicas e álbuns só quando escolhe o tipo', () => {
+  it('Explorar e Música: lugares e músicas só quando escolhe o tipo; álbuns também no geral (20/12)', () => {
     const places = [
       { id: crypto.randomUUID(), name: 'Museu', status: 'quero', city: 'Recife', photos: [], ...base },
       { id: crypto.randomUUID(), name: 'Praia', status: 'visitado', photos: [], ...base },
@@ -74,7 +74,7 @@ describe('sorteio', () => {
     const albums = [{ id: crypto.randomUUID(), title: 'Disco', artist: 'Banda', cover: 'capa', genreIds: [], ...base }] as unknown as MusicAlbum[]
     const tracks = [{ id: crypto.randomUUID(), title: 'Faixa', artist: 'Banda', albumId: albums[0]!.id, genreIds: [], ...base }] as unknown as MusicTrack[]
     const all = drawCards({ titles, books, hobbies, genres: [g, sub], places, tracks, albums }, T)
-    expect(drawPool(all, f, []).map((c) => c.title)).toEqual(['Longo', 'Curto', 'Livro', 'Desenho'])
+    expect(drawPool(all, f, []).map((c) => c.title)).toEqual(['Longo', 'Curto', 'Livro', 'Desenho', 'Disco'])
     expect(drawPool(all, { ...f, kind: 'lugar' }, []).map((c) => c.title)).toEqual(['Museu'])
     expect(drawPool(all, { ...f, kind: 'lugar', onlyWant: false }, []).length).toBe(2)
     expect(drawPool(all, { ...f, kind: 'musica' }, []).map((c) => c.info)).toEqual(['Música · Banda · Disco'])

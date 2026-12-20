@@ -1,0 +1,52 @@
+import { expect, test } from '@playwright/test'
+
+/** Revisão de 20/12 — Etapa 1: busca discreta no topo, agrupar nas tabelas e o filtro combinado do Catálogo. */
+
+test('Busca geral: botão discreto no topo e resultados por módulo, com o tipo de cada um', async ({ page }) => {
+  await page.goto('/pilares/estudos')
+  await expect(page.getByRole('heading', { level: 1, name: 'Estudos' })).toBeVisible()
+  await page.getByRole('button', { name: 'Buscar em tudo (Ctrl+K)' }).click()
+  const box = page.getByRole('dialog', { name: 'Buscar em tudo' })
+  await box.getByLabel('Buscar em tudo').fill('alfabeto')
+  await expect(box.getByRole('group', { name: 'Filtrar por módulo' })).toBeVisible()
+  await box.getByRole('group', { name: 'Filtrar por módulo' }).getByRole('button', { name: /^Estudos/ }).click()
+  await expect(box.getByRole('option').first()).toContainText('Tópico de estudo')
+})
+
+test('Tabelas: agrupar por coluna, abrir e recolher o grupo', async ({ page }) => {
+  await page.goto('/pilares/estudos/idiomas')
+  await page.getByRole('tab', { name: 'Acompanhamento' }).click()
+  const table = page.getByRole('table', { name: /Idiomas|Acompanhamento/ }).first()
+  await expect(table).toBeVisible()
+  await page.getByRole('button', { name: /^Agrupar/ }).first().click()
+  await page.getByRole('menuitemradio', { name: 'Idioma' }).click()
+  await page.keyboard.press('Escape')
+  const group = table.getByRole('button', { name: /Inglês/ }).first()
+  await expect(group).toHaveAttribute('aria-expanded', 'true')
+  await group.click()
+  await expect(group).toHaveAttribute('aria-expanded', 'false')
+})
+
+test('Catálogo: cômodo e frequência ao mesmo tempo', async ({ page }) => {
+  await page.goto('/casa/catalogo')
+  await page.getByRole('group', { name: 'Cômodos sugeridos' }).getByRole('button', { name: /Cozinha/ }).click()
+  await page.getByRole('button', { name: 'Criar 1 cômodo' }).click()
+  const rooms = page.getByRole('group', { name: 'Cômodos' })
+  await rooms.getByRole('button', { name: /Cozinha · 0/ }).click()
+  for (const [title, freq] of [
+    ['Lavar a louça (exemplo)', 'Todo dia'],
+    ['Limpar a geladeira (exemplo)', 'Todo mês'],
+  ]) {
+    await page.getByRole('button', { name: 'Nova tarefa', exact: true }).click()
+    const dialog = page.getByRole('dialog')
+    await dialog.getByLabel('Tarefa').fill(title!)
+    await dialog.getByRole('radio', { name: freq! }).click()
+    await dialog.getByRole('button', { name: 'Criar tarefa' }).click()
+    await expect(dialog).toBeHidden()
+  }
+  await page.getByRole('radio', { name: 'Cômodo e frequência' }).click()
+  const freq = page.getByRole('group', { name: 'Frequência' })
+  await freq.getByRole('button', { name: /Todo mês · 1/ }).click()
+  await expect(page.getByText('Limpar a geladeira (exemplo)').first()).toBeVisible()
+  await expect(page.getByText('Lavar a louça (exemplo)')).toHaveCount(0)
+})

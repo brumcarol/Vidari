@@ -10,6 +10,7 @@ import { useOrderDrag } from './MyOrder'
 import { DragHandle } from './Reorder'
 import { Capsule } from './Capsule'
 import { PickChip } from './EditChips'
+import { GroupAllToggle } from './TableGroups'
 
 /** Uma coluna da tabela. Só `key`, `label` e `cell` são obrigatórios; o resto liga ordenar, agrupar, filtrar e a conta do rodapé. */
 export interface NCol<T> {
@@ -38,6 +39,11 @@ export interface NCol<T> {
   chipColor?: (row: T) => string | null | undefined
   /** tocar na cápsula troca a resposta (ex.: o gênero, a categoria); a cor fica em “Mudar a cor”, no fim do menu */
   pick?: { options: (row: T) => { value: string | null; label: string }[]; value: (row: T) => string | null; onPick: (row: T, v: string | null) => void }
+}
+
+/** Qualquer coluna que agrupa ou filtra serve para agrupar (D204). */
+function groupFn<T>(c: NCol<T>) {
+  return c.group ?? (c.filter ? (r: T) => c.filter!(r) : undefined)
 }
 
 export interface NotionSettings {
@@ -114,7 +120,7 @@ export function NotionTable<T>({
   const isHidden = (c: NCol<T>) => !c.fixed && (c.hiddenByDefault ? !s.shown?.includes(c.key) : !!s.hidden?.includes(c.key))
   const visible = columns.filter((c) => !isHidden(c))
   const sortCol = columns.find((c) => c.key === s.sort?.key && c.sort)
-  const groupCol = columns.find((c) => c.key === s.group && c.group)
+  const groupCol = columns.find((c) => c.key === s.group && groupFn(c))
   const filters = s.filters ?? {}
   const activeFilters = Object.values(filters).filter((v) => v.length).length
 
@@ -141,7 +147,7 @@ export function NotionTable<T>({
     if (!groupCol) return [{ key: '', label: '', tone: undefined, rows: shownRows }]
     const map = new Map<string, { key: string; label: string; order: number; tone?: 'late'; rows: T[] }>()
     for (const r of shownRows) {
-      const g = groupCol.group!(r)
+      const g = groupFn(groupCol)!(r) as { key: string; label: string; order?: number; tone?: 'late' }
       if (!map.has(g.key)) map.set(g.key, { key: g.key, label: g.label, order: g.order ?? 0, tone: g.tone, rows: [] })
       map.get(g.key)!.rows.push(r)
     }
@@ -182,12 +188,13 @@ export function NotionTable<T>({
             Sem agrupar
           </MenuRadio>
           {columns
-            .filter((c) => c.group)
+            .filter((c) => groupFn(c))
             .map((c) => (
               <MenuRadio key={c.key} checked={groupCol?.key === c.key} onClick={() => save({ group: c.key })}>
                 {c.label}
               </MenuRadio>
             ))}
+          {groupCol && groups.length > 1 && <GroupAllToggle g={{ groups, isOpen: (k) => !closed.has(k), openAll: () => setClosed(new Set()), closeAll: () => setClosed(new Set(groups.map((x) => x.key))) }} />}
         </Menu>
         {columns.some((c) => c.filter) && (
           <Menu icon={Filter} text={activeFilters ? `Filtro · ${activeFilters}` : 'Filtro'} on={activeFilters > 0} title="Filtro">

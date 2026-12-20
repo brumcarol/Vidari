@@ -18,10 +18,10 @@ import { useOpenItem } from '../item/useOpenItem'
 import { useMusic } from '../music/store'
 
 const EMPTY: never[] = []
-const KINDS: DrawKind[] = ['geral', 'filme', 'serie', 'livro', 'hobby']
+const KINDS: DrawKind[] = ['geral', 'filme', 'serie', 'livro', 'album', 'hobby']
 /** Explorar sorteia só lugares; a Música, músicas ou álbuns. */
 const kindsFor = (k: DrawKind): DrawKind[] => (k === 'lugar' ? ['lugar'] : k === 'musica' || k === 'album' ? ['musica', 'album'] : KINDS)
-const EYEBROW = (k: DrawKind) => (k === 'lugar' ? 'Aonde ir' : k === 'musica' || k === 'album' ? 'O que ouvir' : 'O que ver, ler ou praticar')
+const EYEBROW = (k: DrawKind) => (k === 'lugar' ? 'Aonde ir' : k === 'musica' || k === 'album' ? 'O que ouvir' : 'O que ver, ler, ouvir ou praticar')
 const TIMES = [
   { value: '', label: 'Tempo: qualquer' },
   { value: '90', label: 'até 1h30' },
