@@ -77,7 +77,7 @@ test('Explorar: lugar com foto, visita no Calendário, check vira Visitado e ava
   await openFullPage(page)
   const place = page.getByRole('article', { name: 'Lugar: Jardim botânico' })
   await expect(place.getByRole('heading', { level: 1, name: 'Jardim botânico' })).toBeVisible()
-  await place.getByRole('tab', { name: 'Avaliação' }).click()
+  await place.getByRole('tab', { name: /Visitas e avaliações/ }).click()
   await expect(place.getByText('“Um respiro no meio da cidade”')).toBeVisible()
   await place.getByRole('button', { name: 'Editar', exact: true }).click()
   dialog = page.getByRole('dialog')
@@ -85,7 +85,7 @@ test('Explorar: lugar com foto, visita no Calendário, check vira Visitado e ava
   await dialog.getByLabel('O que mais gostei').fill('O orquidário')
   await dialog.getByRole('group', { name: 'Voltaria?' }).getByRole('button', { name: 'Voltaria', exact: true }).click()
   await dialog.getByRole('button', { name: 'Salvar' }).click()
-  await place.getByRole('tab', { name: 'Informações' }).click()
+  await place.getByRole('tab', { name: 'Resumo' }).click()
   await expect(place.getByRole('region', { name: 'Do que gostei' })).toContainText('O orquidário')
   await place.getByRole('button', { name: 'Voltar' }).click()
   await page.getByRole('group', { name: 'Contadores' }).getByRole('button', { name: /Visitado/ }).click()
@@ -122,13 +122,13 @@ test('Explorar: cardápio, planejamento (orçamento × estimativa × gasto), vis
   await expect(place.getByText('Massas caseiras')).toBeVisible()
 
   // cardápio: um desejo com preço e um já experimentado com nota
-  await place.getByRole('tab', { name: /Cardápio e desejos/ }).click()
-  await place.getByRole('button', { name: 'Item do cardápio' }).click()
+  await place.getByRole('tab', { name: /Itens desejados/ }).click()
+  await place.getByRole('button', { name: 'Item desejado' }).click()
   let d = page.getByRole('dialog')
   await d.getByLabel('Nome', { exact: true }).fill('Lasanha')
   await d.getByLabel('Preço no cardápio (R$)').fill('58,90')
   await d.getByRole('button', { name: 'Criar' }).click()
-  await place.getByRole('button', { name: 'Item do cardápio' }).click()
+  await place.getByRole('button', { name: 'Item desejado' }).click()
   d = page.getByRole('dialog')
   await d.getByLabel('Nome', { exact: true }).fill('Tiramisù')
   await d.getByLabel('Categoria').fill('Sobremesa')
@@ -137,9 +137,9 @@ test('Explorar: cardápio, planejamento (orçamento × estimativa × gasto), vis
   await d.getByRole('group', { name: 'Nota de Tiramisù' }).getByRole('button', { name: '5 estrelas' }).click()
   await d.getByLabel('Pontos positivos').fill('Cremoso')
   await d.getByRole('button', { name: 'Criar' }).click()
-  await expect(place.getByRole('button', { name: 'Abrir Lasanha' })).toContainText('Quero experimentar')
-  await place.getByRole('group', { name: 'Filtrar os itens' }).getByRole('button', { name: /Já experimentei/ }).click()
-  await expect(place.getByRole('button', { name: 'Abrir Lasanha' })).toHaveCount(0)
+  const wish = place.getByRole('list', { name: 'Itens desejados' })
+  await expect(wish.getByRole('listitem').filter({ hasText: 'Lasanha' })).toContainText('Quero experimentar')
+  await expect(wish.getByRole('listitem').filter({ hasText: 'Tiramisù' })).toContainText('Ver avaliação')
 
   // planejamento: só o orçamento, sem gasto ainda; o desejo é estimativa, não gasto
   await place.getByRole('tab', { name: 'Planejamento' }).click()
@@ -152,7 +152,7 @@ test('Explorar: cardápio, planejamento (orçamento × estimativa × gasto), vis
   await expect(place.getByRole('region', { name: 'Estimativa' })).toContainText('R$ 58,90')
 
   // visita com gasto e o que pediu: a lasanha vira “já experimentei”
-  await place.getByRole('tab', { name: 'Visitas' }).click()
+  await place.getByRole('tab', { name: /Visitas e avaliações/ }).click()
   await place.getByRole('button', { name: 'Registrar visita' }).click()
   await place.getByLabel('Gastei (R$)').fill('95')
   await place.getByRole('group', { name: 'O que pedi' }).getByRole('button', { name: 'Lasanha' }).click()
@@ -171,8 +171,11 @@ test('Explorar: cardápio, planejamento (orçamento × estimativa × gasto), vis
   await expect(gastos).toContainText('R$ 105')
   await expect(gastos).toContainText('1 visita passou do orçamento por visita')
   await expect(place.getByRole('region', { name: 'Estimativa' })).toContainText('R$ 0')
-  await place.getByRole('tab', { name: 'Avaliação' }).click()
+  await place.getByRole('tab', { name: /Visitas e avaliações/ }).click()
   await expect(place.getByText('média de 1 visita com nota')).toBeVisible()
+  // o mesmo item: a lasanha pedida na visita já aparece como avaliada
+  await place.getByRole('tab', { name: /Itens desejados/ }).click()
+  await expect(wish.getByRole('listitem').filter({ hasText: 'Lasanha' })).toContainText('Ver avaliação')
 
   // Avaliações do Explorar: Lugares e Itens e produtos juntos, sem filtro (o mesmo item, sem duplicar)
   await page.goto('/explorar/avaliacoes')
@@ -194,6 +197,75 @@ test('Explorar: cardápio, planejamento (orçamento × estimativa × gasto), vis
   await expect(itens.getByRole('listitem').filter({ hasText: 'Café em grão' })).toContainText('Recomendaria: Sim')
   await page.reload()
   await expect(page.getByRole('list', { name: 'Itens avaliados' }).getByRole('listitem')).toHaveCount(3)
+})
+
+test('Explorar: itens desejados por tipo, virar avaliação sem duplicar, cardápio de folhear e aba no endereço', async ({ page }) => {
+  await page.goto('/explorar')
+  await page.getByRole('button', { name: 'Novo lugar' }).click()
+  const dialog = page.getByRole('dialog')
+  await dialog.getByLabel('Nome do lugar').fill('Bistrô azul')
+  await dialog.getByLabel('Tipo').fill('Restaurante')
+  await dialog.getByRole('button', { name: 'Criar lugar' }).click()
+  await page.getByRole('article', { name: 'Bistrô azul' }).getByRole('button', { name: 'Abrir Bistrô azul' }).click()
+  await openFullPage(page)
+  const place = page.getByRole('article', { name: 'Lugar: Bistrô azul' })
+
+  // um drink com link e um prato
+  await place.getByRole('tab', { name: /Itens desejados/ }).click()
+  await expect(page).toHaveURL(/aba=desejos/)
+  await place.getByRole('button', { name: 'Item desejado' }).click()
+  let d = page.getByRole('dialog')
+  await d.getByLabel('Nome', { exact: true }).fill('Negroni')
+  await d.getByRole('radiogroup', { name: 'Tipo' }).getByRole('radio', { name: 'Bebida' }).click()
+  await d.getByLabel('Link (opcional)').fill('https://exemplo.com/negroni')
+  await d.getByRole('button', { name: 'Criar' }).click()
+  await place.getByRole('button', { name: 'Item desejado' }).click()
+  d = page.getByRole('dialog')
+  await d.getByLabel('Nome', { exact: true }).fill('Risoto')
+  await d.getByRole('button', { name: 'Criar' }).click()
+  const wish = place.getByRole('list', { name: 'Itens desejados' })
+  await expect(wish.getByRole('listitem')).toHaveCount(2)
+  await place.getByRole('group', { name: 'Tipo do item' }).getByRole('button', { name: /Bebidas/ }).click()
+  await expect(wish.getByRole('listitem')).toHaveCount(1)
+  await expect(wish.getByRole('link', { name: 'Link ↗' })).toHaveAttribute('href', 'https://exemplo.com/negroni')
+
+  // virar avaliação: o mesmo registro passa para “já experimentei”
+  await wish.getByRole('button', { name: 'Virar avaliação →' }).click()
+  d = page.getByRole('dialog', { name: 'Avaliar: Negroni' })
+  await expect(d.getByRole('radio', { name: 'Já experimentei' })).toBeChecked()
+  await d.getByRole('group', { name: 'Nota de Negroni' }).getByRole('button', { name: '4 estrelas' }).click()
+  await d.getByRole('button', { name: 'Salvar' }).click()
+  await expect(wish.getByRole('listitem').filter({ hasText: 'Negroni' })).toContainText('Ver avaliação')
+  await place.getByRole('group', { name: 'Tipo do item' }).getByRole('button', { name: /Tudo/ }).click()
+  await expect(wish.getByRole('listitem')).toHaveCount(2)
+
+  // a aba fica no endereço: recarregar continua nela
+  await page.reload()
+  await expect(page.getByRole('tab', { name: /Itens desejados/ })).toHaveAttribute('aria-selected', 'true')
+
+  // cardápio: sem fotos, o botão de pôr fotos
+  await place.getByRole('tab', { name: 'Cardápio' }).click()
+  await expect(page).toHaveURL(/aba=cardapio/)
+  await expect(place.getByRole('button', { name: 'Pôr fotos' })).toBeVisible()
+  const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64')
+  await place.getByLabel('Escolher fotos do cardápio').setInputFiles([
+    { name: 'p1.png', mimeType: 'image/png', buffer: png },
+    { name: 'p2.png', mimeType: 'image/png', buffer: png },
+  ])
+  const menu = place.getByRole('region', { name: 'Cardápio', exact: true })
+  await expect(menu.getByText('Página 2 de 2')).toBeVisible()
+  await menu.getByRole('button', { name: 'Página anterior' }).click()
+  await expect(menu.getByText('Página 1 de 2')).toBeVisible()
+  await menu.getByRole('button', { name: 'Ampliar' }).click()
+  await expect(menu.getByRole('button', { name: 'Diminuir' })).toBeEnabled()
+  await menu.getByRole('button', { name: 'Mover para depois' }).click()
+  await expect(menu.getByText('Página 2 de 2')).toBeVisible()
+  await menu.getByRole('button', { name: 'Tela cheia' }).click()
+  await page.keyboard.press('Escape')
+  await expect(menu.getByRole('button', { name: 'Tela cheia' })).toBeVisible()
+  page.once('dialog', (dl) => void dl.accept())
+  await menu.getByRole('button', { name: 'Tirar esta foto' }).click()
+  await expect(menu.getByText('Página 1 de 1')).toBeVisible()
 })
 
 test('Inspirações: categoria, subcategoria com links, favoritos e busca', async ({ page }) => {

@@ -47,8 +47,8 @@ test('Hobbies: criar, diário, fotos com legenda e capa, wishlist, links, Calend
   await expect(days.getByText('Aprendi: Misturar o vermelho')).toBeVisible()
   await expect(page.getByText('Da última vez você quis tentar:')).toBeVisible()
   await expect(page.getByLabel('Status')).toHaveValue('praticando')
-  await expect(page.locator('.item-hero-facts')).toContainText('hoje')
-  await expect(page.locator('.item-hero-facts')).toContainText('1h30')
+  await expect(page.locator('.sh-chips')).toContainText('Última vez: hoje')
+  await expect(page.locator('.sh-chips')).toContainText('1h30')
 
   // fotos: envia, põe legenda e vira capa
   await page.getByRole('tab', { name: 'Fotos' }).click()

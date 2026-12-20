@@ -16,7 +16,9 @@ import { Poster, StarInput, Stars } from './parts'
 import { ReviewView } from './ReviewView'
 import { ReviewWriter, type WriterTarget } from './ReviewWriter'
 import { makeSeasons, TitleDialog } from './TitleDialog'
-import { ItemBody, ItemHero, ItemPage, ItemTabs, Panel, Props, SumCard } from '../item/ItemShell'
+import { ItemBody, ItemPage, ItemTabs, Panel, Props, SumCard } from '../item/ItemShell'
+import { HeroProgress, ShelfHero } from '../item/ShelfHero'
+import { useInPeek } from '../item/peek'
 import { FavStar } from '../common/FavStar'
 import { TitleStatusChip } from '../catalog/StatusChips'
 import type { PeekInfo } from '../item/ItemShell'
@@ -54,41 +56,80 @@ export function TitlePage({ title, onBack, onFranchise }: { title: Title; onBack
   ]
   const writeFor = (w: Omit<WriterTarget, 'poster'>) => setWriter({ poster: title.poster, ...w })
   const p = episodeProgress(title.seasons)
+  const next = title.kind === 'serie' ? nextEpisode(title.seasons) : null
+  const inPeek = useInPeek()
 
   const color = `oklch(0.55 0.11 ${genreHue(genre?.name ?? title.title)})`
   return (
     <ItemPage color={genre?.color ?? color} label={`${L.one}: ${title.title}`}>
-      <ItemHero
+      <ShelfHero
+        bc={genre?.color ?? color}
         back={{ label: L.many, onClick: onBack }}
         kind={[L.one, title.year, genre?.name, sub?.name].filter(Boolean).join(' · ')}
         title={title.title}
-        subtitle={
+        sub={[title.originalTitle, title.kind === 'serie' ? (title.seasons.length ? `${title.seasons.length} ${title.seasons.length === 1 ? 'temporada' : 'temporadas'}` : null) : title.minutes ? fmtMinutes(title.minutes) : null, title.platform].filter(Boolean).join(' · ') || undefined}
+        media={<Poster src={title.poster} title={title.title} className="poster-lg" />}
+        extra={
           <>
-            {title.originalTitle && <i>{title.originalTitle} </i>}
-            {title.rating ? <Stars value={title.rating} /> : null}
+            <StarInput value={title.rating} onChange={(rating) => patch({ rating })} label={`Nota ${title.kind === 'serie' ? 'da série' : 'do filme'}`} size="sm" />
+            {title.kind === 'serie' && p.total > 0 && <HeroProgress aria="Episódios vistos" pct={(p.watched / p.total) * 100} label={`${p.watched} de ${p.total} episódios${next ? ` · próximo: ${episodeLabel(next.season.number, next.episode.number)}` : ''}`} />}
           </>
         }
-        media={<Poster src={title.poster} title={title.title} className="poster-lg" />}
-        peekInfo={titlePeek(title, patch, today, franchise?.name)}
-        facts={[
-          { k: 'Status', v: statusLabel(title.status, title.kind) },
-          ...(title.kind === 'serie' ? [{ k: 'Temporadas', v: `${title.seasons.length}${p.total ? ` · ${p.watched}/${p.total} ep.` : ''}` }] : title.minutes ? [{ k: 'Duração', v: fmtMinutes(title.minutes) }] : []),
-          ...(title.platform ? [{ k: 'Onde', v: title.platform }] : []),
-        ]}
-        actions={
+        buttons={
           <>
-            <FavStar on={!!title.favorite} label={title.title} onChange={(favorite) => patch({ favorite })} />
-            <Button size="sm" onClick={() => setEditing(true)} data-edit>
-              <Pencil /> Editar
-            </Button>
+            <select className="bk-status" aria-label="Status" value={title.status} onChange={(e) => patch(statusPatch(title, e.target.value as TitleStatus, today))}>
+              {TITLE_STATUSES.map((st) => (
+                <option key={st} value={st}>
+                  {statusLabel(st, title.kind)}
+                </option>
+              ))}
+            </select>
+            {next && (
+              <button type="button" className="bk-btn is-main" onClick={() => patch(toggleEpisode(title, next.season.id, next.episode.id, today))}>
+                Vi o {episodeLabel(next.season.number, next.episode.number)} ✓
+              </button>
+            )}
+            {title.status === 'finalizado' && (
+              <button type="button" className="bk-btn" onClick={() => setTab('review')}>
+                Minha avaliação
+              </button>
+            )}
             {franchise && (
-              <Button size="sm" variant="secondary" onClick={() => onFranchise(franchise.id)}>
+              <button type="button" className="bk-btn" onClick={() => onFranchise(franchise.id)}>
                 Franquia: {franchise.name}
                 {title.franchiseOrder ? ` (${title.franchiseOrder}º)` : ''}
-              </Button>
+              </button>
             )}
+            <button type="button" className="bk-btn" onClick={() => setEditing(true)} data-edit>
+              <Pencil aria-hidden /> Editar
+            </button>
+            <FavStar className="bk-fav" on={!!title.favorite} label={title.title} onChange={(favorite) => patch({ favorite })} />
           </>
         }
+        peek={{
+          media: <Poster src={title.poster} title={title.title} className="poster-lg" />,
+          subtitle: (
+            <>
+              {title.originalTitle && <i>{title.originalTitle} </i>}
+              {title.rating ? <Stars value={title.rating} /> : null}
+            </>
+          ),
+          info: titlePeek(title, patch, today, franchise?.name),
+          actions: (
+            <>
+              <FavStar on={!!title.favorite} label={title.title} onChange={(favorite) => patch({ favorite })} />
+              <Button size="sm" onClick={() => setEditing(true)} data-edit>
+                <Pencil /> Editar
+              </Button>
+              {franchise && (
+                <Button size="sm" variant="secondary" onClick={() => onFranchise(franchise.id)}>
+                  Franquia: {franchise.name}
+                  {title.franchiseOrder ? ` (${title.franchiseOrder}º)` : ''}
+                </Button>
+              )}
+            </>
+          ),
+        }}
       />
 
       <ItemTabs tabs={tabs} value={tab} onChange={setTab} label={`Partes ${title.kind === 'serie' ? 'da série' : 'do filme'}`} />
@@ -139,14 +180,18 @@ export function TitlePage({ title, onBack, onFranchise }: { title: Title; onBack
           <>
             <Panel title="Detalhes">
               <div className="flex flex-col gap-3">
-                <select className="select-sm title-status self-start" aria-label="Status" value={title.status} onChange={(e) => patch(statusPatch(title, e.target.value as TitleStatus, today))}>
-                  {TITLE_STATUSES.map((s) => (
-                    <option key={s} value={s}>
-                      {statusLabel(s, title.kind)}
-                    </option>
-                  ))}
-                </select>
-                <StarInput value={title.rating} onChange={(rating) => patch({ rating })} label={`Nota ${title.kind === 'serie' ? 'da série' : 'do filme'}`} size="sm" />
+                {inPeek && (
+                  <>
+                    <select className="select-sm title-status self-start" aria-label="Status" value={title.status} onChange={(e) => patch(statusPatch(title, e.target.value as TitleStatus, today))}>
+                      {TITLE_STATUSES.map((s) => (
+                        <option key={s} value={s}>
+                          {statusLabel(s, title.kind)}
+                        </option>
+                      ))}
+                    </select>
+                    <StarInput value={title.rating} onChange={(rating) => patch({ rating })} label={`Nota ${title.kind === 'serie' ? 'da série' : 'do filme'}`} size="sm" />
+                  </>
+                )}
                 <Props
                   rows={[
                     { k: 'Ano', v: title.year ? String(title.year) : null },

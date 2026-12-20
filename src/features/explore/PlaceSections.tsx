@@ -1,9 +1,9 @@
 import { useState } from 'react'
-import { Camera, Pencil, Plus, Trash2 } from 'lucide-react'
+import { Pencil, Plus, Trash2 } from 'lucide-react'
 import { Button, TextArea, TextField } from '@/design-system/components'
 import { useCollection, useUpdate } from '@/data/hooks'
 import { askExpense } from '@/domain/expense-ask'
-import { PLACE_ITEM_STATUS_LABELS, PLACE_ITEM_STATUSES, type Place, type PlaceItem, type PlaceItemStatus, type PlaceVisit } from '@/domain/entities'
+import { PLACE_ITEM_STATUS_LABELS, type Place, type PlaceItem, type PlaceVisit } from '@/domain/entities'
 import { isFoodPlace, placeMoney, placeScore } from '@/domain/places'
 import { todayISO } from '@/lib/format'
 import { cn } from '@/lib/cn'
@@ -11,7 +11,6 @@ import { FavStar } from '../common/FavStar'
 import { parsePrice, priceLabel } from '../house/WishDialog'
 import { StarInput, Stars } from '../watch/parts'
 import { Photo, PhotoField } from './PhotoField'
-import { PlaceItemDialog, type PlaceItemDraft } from './PlaceItemDialog'
 import { shortDate } from './visit'
 
 const dmy = (iso: string) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}/${iso.slice(0, 4)}`
@@ -46,65 +45,6 @@ export function ItemCard({ item, placeName, onOpen }: { item: PlaceItem; placeNa
       </span>
     </button>
     <ItemFav item={item} className="pitem-fav" />
-    </div>
-  )
-}
-
-/** Cardápio e lista de desejos do lugar: fotos do cardápio e os itens, por status. */
-export function PlaceMenuSection({ place, items, food }: { place: Place; items: PlaceItem[]; food: boolean }) {
-  const update = useUpdate('places')
-  const [filter, setFilter] = useState<PlaceItemStatus | 'todos'>('todos')
-  const [open, setOpen] = useState<PlaceItem | null>(null)
-  const [draft, setDraft] = useState<PlaceItemDraft | null>(null)
-  const [photos, setPhotos] = useState(false)
-  const shown = items.filter((i) => filter === 'todos' || i.status === filter).sort((a, b) => a.position - b.position)
-  const count = (s: PlaceItemStatus) => items.filter((i) => i.status === s).length
-  return (
-    <div className="flex flex-col gap-3">
-      <div className="flex flex-wrap items-center gap-2">
-        <div className="flex flex-wrap gap-1.5" role="group" aria-label="Filtrar os itens">
-          <button type="button" className="chip" aria-pressed={filter === 'todos'} onClick={() => setFilter('todos')}>
-            Todos ({items.length})
-          </button>
-          {PLACE_ITEM_STATUSES.map((s) => (
-            <button key={s} type="button" className="chip" aria-pressed={filter === s} onClick={() => setFilter(s)}>
-              {PLACE_ITEM_STATUS_LABELS[s]} ({count(s)})
-            </button>
-          ))}
-        </div>
-        <Button size="sm" className="ml-auto" onClick={() => setDraft({ placeId: place.id })}>
-          <Plus /> {food ? 'Item do cardápio' : 'Item'}
-        </Button>
-      </div>
-      {shown.length ? (
-        <div className="pitem-grid">
-          {shown.map((i) => (
-            <ItemCard key={i.id} item={i} onOpen={() => setOpen(i)} />
-          ))}
-        </div>
-      ) : (
-        <p className="item-empty">{items.length ? 'Nada com esse filtro.' : food ? 'Ponha aqui os pratos, bebidas e sobremesas que quer experimentar ou já experimentou, com foto, preço e a sua nota.' : 'Ponha aqui o que quer ver, fazer ou comprar lá, com foto e preço.'}</p>
-      )}
-      <div className="flex flex-col gap-2">
-        <div className="flex items-center gap-2">
-          <span className="field-label">{food ? 'Fotos do cardápio' : 'Fotos de preços e programação'}</span>
-          <Button size="sm" variant="ghost" onClick={() => setPhotos(!photos)} aria-expanded={photos}>
-            <Camera /> {photos ? 'Pronto' : 'Mudar'}
-          </Button>
-        </div>
-        {photos ? (
-          <PhotoField label={food ? 'Fotos do cardápio' : 'Fotos'} value={place.menuPhotos ?? []} onChange={(menuPhotos) => update.mutate({ id: place.id, patch: { menuPhotos } })} folder="cardapio" max={12} />
-        ) : (place.menuPhotos ?? []).length ? (
-          <div className="item-photos">
-            {(place.menuPhotos ?? []).map((ph) => (
-              <Photo key={ph} src={ph} alt="" className="item-photo" />
-            ))}
-          </div>
-        ) : (
-          <p className="item-empty m-0">Nenhuma foto ainda.</p>
-        )}
-      </div>
-      <PlaceItemDialog item={open} draft={draft} onOpenChange={(o) => !o && (setOpen(null), setDraft(null))} />
     </div>
   )
 }

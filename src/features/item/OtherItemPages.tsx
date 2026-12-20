@@ -2,14 +2,14 @@ import { Capsule } from '../common/Capsule'
 import { PlaceStatusChip, WishStatusChip } from '../catalog/StatusChips'
 import { useState } from 'react'
 import { useNavigate } from '@tanstack/react-router'
-import { CalendarPlus, Check, ExternalLink, Gift, MapPin, PenLine, Pencil, Shirt, Sparkles, Star, Trash2 } from 'lucide-react'
+import { CalendarPlus, Check, ExternalLink, Gift, MapPin, PenLine, Pencil, Shirt, Sparkles, Trash2 } from 'lucide-react'
 import { useCollection, useRemove, useUpdate } from '@/data/hooks'
 import { Button } from '@/design-system/components'
 import { PLACE_AGAIN_LABELS, PLACE_STATUS_LABELS, PRIORITY_LABELS, WISH_STATUS_LABELS, WISH_STATUSES } from '@/domain/entities'
 import { genreHue } from '@/domain/genres'
 import { citiesOf, isFoodPlace, kindsOf, mapLink, placeCatOf, placeState } from '@/domain/places'
 import type { PlaceVisit } from '@/domain/entities'
-import { PlaceMenuSection, PlaceMoneySection, PlaceScoreBox, PlaceVisitsSection } from '../explore/PlaceSections'
+import { PlaceMoneySection, PlaceScoreBox, PlaceVisitsSection } from '../explore/PlaceSections'
 import { usePlaceCats } from '../explore/usePlaceCats'
 import { PlaceFav, PlaceKindTag } from '../explore/ExplorePage'
 import { findReview } from '@/domain/watch'
@@ -39,6 +39,10 @@ import { PoemAboutButton } from '../links/ToPoem'
 import { ExpenseButton } from '../links/ExpenseButton'
 import { toast } from '@/design-system/components/Toaster'
 import { Empty, ItemBadge, ItemBody, ItemHero, ItemPage, ItemTabs, Panel, Props, useGoBack } from './ItemShell'
+import { ShelfHero } from './ShelfHero'
+import { useInPeek } from './peek'
+import { PlaceMenuViewer, PlaceWishSection } from '../explore/PlaceMenu'
+import { PrefNotes } from '../common/SectionedNote'
 
 function NotFound({ kind, loading, back }: { kind: string; loading: boolean; back: () => void }) {
   return (
@@ -198,6 +202,7 @@ export function InspirationPage({ id }: { id: string }) {
   const navigate = useNavigate()
   const back = useGoBack(() => navigate({ to: '/inspiracoes' } as never))
   const [editing, setEditing] = useState(false)
+  const [tab, setTab] = useState<'links' | 'subs' | 'notas' | 'ligacoes'>('links')
   const item = all.find((i) => i.id === id) ?? null
   if (!item) return <NotFound kind="Inspiração" loading={q.isLoading} back={back} />
   const parent = item.parentId ? (all.find((c) => c.id === item.parentId) ?? null) : null
@@ -208,57 +213,104 @@ export function InspirationPage({ id }: { id: string }) {
   const pillar = item.pillar ?? parent?.pillar ?? null
   return (
     <ItemPage color={color} label={`Inspiração: ${item.name}`}>
-      <ItemHero
+      <ShelfHero
+        bc={color}
+        wide
         back={{ label: 'Voltar', onClick: back }}
         kind={`Inspiração · ${path}`}
         title={item.name}
-        subtitle={item.description ?? undefined}
+        sub={item.description ?? undefined}
         media={
-          <ItemBadge>
+          <span className="mu-cover" aria-hidden>
             <Sparkles />
-          </ItemBadge>
+          </span>
         }
-        facts={[{ k: 'Links', v: String(links.length) }, ...(subs.length ? [{ k: 'Subcategorias', v: String(subs.length) }] : [])]}
-        actions={
+        extra={
+          <div className="sh-chips">
+            <span className="sh-chip">
+              {links.length} {links.length === 1 ? 'link' : 'links'}
+            </span>
+            {subs.length > 0 && (
+              <span className="sh-chip">
+                {subs.length} {subs.length === 1 ? 'subcategoria' : 'subcategorias'}
+              </span>
+            )}
+            {pillar && <span className="sh-chip">{PILLARS[pillar].name}</span>}
+          </div>
+        }
+        buttons={
           <>
-            <Button size="sm" onClick={() => setEditing(true)} data-edit>
-              <Pencil /> Editar
-            </Button>
-            <ToVisualArchiveButton item={item} url={links[0]?.url ?? null} />
-            <PoemAboutButton about={{ type: 'inspiracao', id: item.id }} label="Escrever a partir disto" start={[item.name, item.description].filter(Boolean).join('\n')} />
-            <button type="button" className="icon-btn" aria-pressed={item.favorite} aria-label={item.favorite ? `Tirar ${item.name} dos favoritos` : `Favoritar ${item.name}`} onClick={() => update.mutate({ id: item.id, patch: { favorite: !item.favorite } })}>
-              <Star className={cn('h-4 w-4', item.favorite && 'fill-current text-brand')} />
+            {links[0] && (
+              <a className="bk-btn is-main" href={links[0].url} target="_blank" rel="noopener noreferrer">
+                Abrir {links[0].name} ↗
+              </a>
+            )}
+            <button type="button" className="bk-btn" onClick={() => setEditing(true)} data-edit>
+              <Pencil aria-hidden /> Editar
             </button>
+            <FavStar className="bk-fav" on={item.favorite} label={item.name} onChange={(favorite) => update.mutate({ id: item.id, patch: { favorite } })} />
           </>
         }
+        peek={{
+          media: (
+            <ItemBadge>
+              <Sparkles />
+            </ItemBadge>
+          ),
+          info: { facts: [{ k: 'Links', v: String(links.length) }, { k: 'Subcategorias', v: subs.length ? String(subs.length) : null }], text: null },
+          actions: (
+            <>
+              <Button size="sm" onClick={() => setEditing(true)} data-edit>
+                <Pencil /> Editar
+              </Button>
+              <FavStar on={item.favorite} label={item.name} onChange={(favorite) => update.mutate({ id: item.id, patch: { favorite } })} />
+            </>
+          ),
+        }}
+      />
+      <ItemTabs
+        tabs={[
+          { id: 'links', label: links.length ? `Links · ${links.length}` : 'Links' },
+          ...(subs.length ? [{ id: 'subs' as const, label: `Subcategorias · ${subs.length}` }] : []),
+          { id: 'notas', label: 'Notas' },
+          { id: 'ligacoes', label: 'Ligações' },
+        ]}
+        value={tab}
+        onChange={setTab}
+        label="Partes da inspiração"
       />
       <ItemBody
         main={
           <>
-            <Panel title="Links">
-              {links.length ? (
-                <div className="item-net-links">
-                  {links.map((n) => (
-                    <a key={n.key} className="item-link-card" href={n.url} target="_blank" rel="noopener noreferrer">
-                      <span className={`inspo-bubble inspo-${n.icon}`} aria-hidden>
-                        <NetIcon kind={n.icon} />
-                      </span>
-                      <span>
-                        <b>{n.name}</b>
-                        <small>{n.label || new URL(n.url).hostname}</small>
-                      </span>
-                      <ExternalLink className="ml-auto h-4 w-4 text-muted" aria-hidden />
-                    </a>
-                  ))}
-                </div>
-              ) : (
-                <Empty>Nenhum link ainda. Toque em Editar para pôr as pastas e playlists.</Empty>
-              )}
-            </Panel>
-            <Panel title="Ligações">
-              <LinksPanel me={{ type: 'inspiracao', id: item.id }} name="esta inspiração" />
-            </Panel>
-            {subs.length > 0 && (
+            {tab === 'links' && (
+              <Panel title="Links">
+                {links.length ? (
+                  <div className="item-net-links">
+                    {links.map((n) => (
+                      <a key={n.key} className="item-link-card" href={n.url} target="_blank" rel="noopener noreferrer">
+                        <span className={`inspo-bubble inspo-${n.icon}`} aria-hidden>
+                          <NetIcon kind={n.icon} />
+                        </span>
+                        <span>
+                          <b>{n.name}</b>
+                          <small>{n.label || new URL(n.url).hostname}</small>
+                        </span>
+                        <ExternalLink className="ml-auto h-4 w-4 text-muted" aria-hidden />
+                      </a>
+                    ))}
+                  </div>
+                ) : (
+                  <Empty>Nenhum link ainda. Toque em Editar para pôr as pastas e playlists.</Empty>
+                )}
+              </Panel>
+            )}
+            {tab === 'ligacoes' && (
+              <Panel title="Ligações">
+                <LinksPanel me={{ type: 'inspiracao', id: item.id }} name="esta inspiração" />
+              </Panel>
+            )}
+            {tab === 'notas' && <PrefNotes prefKey={`notas:inspiracao:${item.id}`} />}
+            {tab === 'subs' && subs.length > 0 && (
               <Panel title="Subcategorias">
                 {subs.map((s) => (
                   <button key={s.id} type="button" className="item-link-card" onClick={() => navigate({ to: '/ver/$tipo/$id', params: { tipo: 'inspiracao', id: s.id } } as never)}>
@@ -277,13 +329,19 @@ export function InspirationPage({ id }: { id: string }) {
         }
         side={
           <Panel title="Detalhes">
-            <Props
-              rows={[
-                { k: 'Onde', v: path },
-                { k: 'Pilar', v: pillar ? PILLARS[pillar].name : null },
-                { k: 'Favorito', v: item.favorite ? 'sim' : null },
-              ]}
-            />
+            <div className="flex flex-col gap-3">
+              <Props
+                rows={[
+                  { k: 'Onde', v: path },
+                  { k: 'Pilar', v: pillar ? PILLARS[pillar].name : null },
+                  { k: 'Favorito', v: item.favorite ? 'sim' : null },
+                ]}
+              />
+              <div className="flex flex-wrap gap-1.5">
+                <ToVisualArchiveButton item={item} url={links[0]?.url ?? null} />
+                <PoemAboutButton about={{ type: 'inspiracao', id: item.id }} label="Escrever a partir disto" start={[item.name, item.description].filter(Boolean).join('\n')} />
+              </div>
+            </div>
           </Panel>
         }
       />
@@ -294,7 +352,10 @@ export function InspirationPage({ id }: { id: string }) {
 
 /* ---------- Lugar ---------- */
 
-type PlaceTab = 'resumo' | 'cardapio' | 'dinheiro' | 'visitas' | 'avaliacao' | 'ligacoes'
+type PlaceTab = 'resumo' | 'cardapio' | 'desejos' | 'visitas' | 'dinheiro' | 'ligacoes'
+const PLACE_TABS: PlaceTab[] = ['resumo', 'cardapio', 'desejos', 'visitas', 'dinheiro', 'ligacoes']
+/** A aba do endereço (as antigas “avaliacao” e “planejamento” continuam abrindo a parte certa). */
+const placeTabOf = (t: string | undefined): PlaceTab => (t === 'avaliacao' ? 'visitas' : t === 'planejamento' ? 'dinheiro' : PLACE_TABS.includes(t as PlaceTab) ? (t as PlaceTab) : 'resumo')
 export function PlacePage({ id, tab: initialTab }: { id: string; tab?: string }) {
   const q = useCollection('places')
   const places = q.data ?? []
@@ -306,7 +367,13 @@ export function PlacePage({ id, tab: initialTab }: { id: string; tab?: string })
   const updateItem = useUpdate('place_items')
   const navigate = useNavigate()
   const back = useGoBack(() => navigate({ to: '/explorar' } as never))
-  const [tab, setTab] = useState<PlaceTab>(initialTab === 'avaliacao' ? 'avaliacao' : initialTab === 'cardapio' ? 'cardapio' : initialTab === 'visitas' ? 'visitas' : 'resumo')
+  const inPeek = useInPeek()
+  const [tab, setTabState] = useState<PlaceTab>(placeTabOf(initialTab))
+  // na página grande, a aba vai para o endereço: voltar e recarregar continuam na mesma parte
+  const setTab = (t: PlaceTab) => {
+    setTabState(t)
+    if (!inPeek) void navigate({ to: '/ver/$tipo/$id', params: { tipo: 'lugar', id }, search: t === 'resumo' ? {} : { aba: t }, replace: true } as never)
+  }
   const [editing, setEditing] = useState(false)
   const [visiting, setVisiting] = useState(false)
   const [writer, setWriter] = useState<WriterTarget | null>(null)
@@ -409,11 +476,11 @@ export function PlacePage({ id, tab: initialTab }: { id: string; tab?: string })
       />
       <ItemTabs
         tabs={[
-          { id: 'resumo', label: 'Informações' },
-          { id: 'cardapio', label: `${food ? 'Cardápio e desejos' : 'Itens e desejos'}${items.length ? ` · ${items.length}` : ''}` },
+          { id: 'resumo', label: 'Resumo' },
+          { id: 'cardapio', label: `${food ? 'Cardápio' : 'Fotos e preços'}${(p.menuPhotos ?? []).length ? ` · ${(p.menuPhotos ?? []).length}` : ''}` },
+          { id: 'desejos', label: `Itens desejados${items.length ? ` · ${items.length}` : ''}` },
+          { id: 'visitas', label: visits.length ? `Visitas e avaliações · ${visits.length}` : 'Visitas e avaliações' },
           { id: 'dinheiro', label: 'Planejamento' },
-          { id: 'visitas', label: visits.length ? `Visitas · ${visits.length}` : 'Visitas' },
-          { id: 'avaliacao', label: 'Avaliação' },
           { id: 'ligacoes', label: 'Ligações' },
         ]}
         value={tab}
@@ -477,8 +544,13 @@ export function PlacePage({ id, tab: initialTab }: { id: string; tab?: string })
             </Panel>
             )}
             {tab === 'cardapio' && (
-              <Panel title={food ? 'Cardápio e desejos' : 'Itens e desejos'}>
-                <PlaceMenuSection place={p} items={items} food={food} />
+              <Panel title={food ? 'Cardápio' : 'Fotos de preços e programação'}>
+                <PlaceMenuViewer place={p} food={food} />
+              </Panel>
+            )}
+            {tab === 'desejos' && (
+              <Panel title="Itens desejados">
+                <PlaceWishSection place={p} items={items} food={food} />
               </Panel>
             )}
             {tab === 'dinheiro' && (
@@ -491,12 +563,12 @@ export function PlacePage({ id, tab: initialTab }: { id: string; tab?: string })
                 <PlaceVisitsSection place={p} items={items} onChange={saveVisits} />
               </Panel>
             )}
-            {tab === 'avaliacao' && (
+            {tab === 'visitas' && (
               <Panel title="Nota pelas experiências">
                 <PlaceScoreBox place={p} />
               </Panel>
             )}
-            {tab === 'avaliacao' && <ReviewView type="lugar" review={review} heading="Avaliação do lugar" empty="Depois de ir, conte como foi: o que gostou, como se sentiu, se voltaria. Você pode pular qualquer pergunta." onWrite={() => write()} notYet={s.status !== 'visitado' && 'A avaliação abre depois que você for: toque em “Fui!” e ela aparece aqui.'} />}
+            {tab === 'visitas' && <ReviewView type="lugar" review={review} heading="Avaliação do lugar" empty="Depois de ir, conte como foi: o que gostou, como se sentiu, se voltaria. Você pode pular qualquer pergunta." onWrite={() => write()} notYet={s.status !== 'visitado' && 'A avaliação abre depois que você for: toque em “Fui!” e ela aparece aqui.'} />}
           </>
         }
         side={

@@ -455,6 +455,10 @@ export type Place = z.infer<typeof placeSchema>
 /** Itens de um lugar (cardápio) e produtos experimentados ou comprados, com a avaliação de cada um. */
 export const PLACE_ITEM_STATUSES = ['quero', 'experimentei', 'sem_interesse'] as const
 export type PlaceItemStatus = (typeof PLACE_ITEM_STATUSES)[number]
+/** O tipo do item desejado de um lugar (vazio = o app escolhe pelo tipo do lugar). */
+export const PLACE_ITEM_KINDS = ['comida', 'bebida', 'produto', 'experiencia'] as const
+export type PlaceItemKind = (typeof PLACE_ITEM_KINDS)[number]
+export const PLACE_ITEM_KIND_LABELS: Record<PlaceItemKind, { one: string; many: string }> = { comida: { one: 'Comida', many: 'Comidas' }, bebida: { one: 'Bebida', many: 'Bebidas' }, produto: { one: 'Produto', many: 'Produtos' }, experiencia: { one: 'Experiência', many: 'Experiências' } }
 export const PLACE_ITEM_STATUS_LABELS: Record<PlaceItemStatus, string> = { quero: 'Quero experimentar', experimentei: 'Já experimentei', sem_interesse: 'Não tenho interesse' }
 export const YES_MAYBE_NO = ['sim', 'talvez', 'nao'] as const
 export type YesMaybeNo = (typeof YES_MAYBE_NO)[number]
@@ -463,6 +467,8 @@ const money = z.preprocess((v) => (v === '' || v === undefined ? null : v), z.co
 export const placeItemSchema = baseSchema.extend({
   placeId: z.string().uuid().nullable().optional(),
   name: z.string().min(1).max(200),
+  kind: z.enum(PLACE_ITEM_KINDS).nullable().optional().catch(null),
+  url: z.string().max(2000).nullable().optional(),
   description: z.string().max(2000).nullable().optional(),
   category: z.string().max(60).nullable().optional(),
   photo: z.string().max(2000).nullable().optional(),

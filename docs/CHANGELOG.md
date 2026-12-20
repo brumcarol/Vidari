@@ -967,3 +967,15 @@ Prévia aprovada: “Prévia: Sagas e Ouvir” (8 telas). Mudança no banco (mig
 - Etapas suas: “Criar uma etapa minha” na lateral (nome e perguntas, uma por linha); dá para editar ou tirar. As respostas ficam guardadas mesmo se a etapa sair.
 - Cada resposta mudada em outro dia guarda a anterior com a data (“Mudou 1 vez” em Respostas anteriores).
 - Guarda-roupa › Meu acervo: os filtros ficam numa linha só (Mostrar, Filtros, Ordem); “Filtros” abre os outros (estado, cor, estampa…), e os escolhidos aparecem como chips com × na linha.
+
+## Revisão geral — Etapa 2, parte E: Interesses no padrão do livro (20/12)
+- Filmes e séries: o topo da página grande agora é igual ao do livro (pôster grande, ano, temporadas ou duração, onde assistir, estrelas, Status, “Vi o T1 E2 ✓” com a barra dos episódios, Minha avaliação, Franquia, Editar e a estrela). Status e nota saíram da coluna “Detalhes” (continuam na paginazinha).
+- Hobbies: o mesmo topo, com a última vez, o tempo do mês, desde quando, as fotos, o Status e “Registrar o que fiz”.
+- Inspirações: o mesmo topo, com “Abrir” o primeiro link, e abas Links, Subcategorias, Notas (com seções) e Ligações.
+- Músicas, álbuns e playlists já tinham esse topo; agora ele é um componente só (`ShelfHero`).
+
+## Revisão geral — Etapa 2, parte C: página do lugar em abas (20/12)
+- Abas Resumo, Cardápio, Itens desejados, Visitas e avaliações, Planejamento e Ligações; a aba fica no endereço (voltar e recarregar continuam nela). Os links antigos (`aba=avaliacao`) abrem Visitas e avaliações.
+- Cardápio de folhear: setas, miniaturas, ampliar, mudar a ordem, trocar, tirar, + fotos e tela cheia.
+- Itens desejados por tipo (comida, bebida, produto, experiência), com link; “Virar avaliação” abre o mesmo item como “Já experimentei”, sem cópia.
+- Migração `20270101000000_itens_do_lugar.sql`: colunas `kind` e `url` em `place_items`.

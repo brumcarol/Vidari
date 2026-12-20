@@ -1,7 +1,7 @@
 import { Capsule } from '../common/Capsule'
 import { useState, type ReactNode } from 'react'
 import { useNavigate } from '@tanstack/react-router'
-import { ArrowLeft, ClipboardPaste, ExternalLink, Heart, ListMusic, ListPlus, NotebookPen, Pause, Pencil, Play, Plus, Star } from 'lucide-react'
+import { ClipboardPaste, ExternalLink, Heart, ListMusic, ListPlus, NotebookPen, Pause, Pencil, Play, Plus, Star } from 'lucide-react'
 import { useCollection, useInsert, useUpdate } from '@/data/hooks'
 import { Button } from '@/design-system/components'
 import type { MusicLink, MusicTrack } from '@/domain/entities'
@@ -27,7 +27,7 @@ import { Empty, ItemBody, ItemHero, ItemPage, ItemTabs, Panel, Props, useGoBack,
 import { TextNote } from './GoalPage'
 import { LinksPanel } from '../links/LinksPanel'
 import { useOpenItem } from './useOpenItem'
-import { useInPeek } from './peek'
+import { ShelfHero } from './ShelfHero'
 
 const http = (u: string | null | undefined): u is string => !!u && /^https?:\/\//i.test(u)
 const hostLabel = (u: string) => (/spotify/i.test(u) ? 'Spotify' : /youtu/i.test(u) ? 'YouTube' : /deezer/i.test(u) ? 'Deezer' : /apple/i.test(u) ? 'Apple Music' : 'Abrir link')
@@ -48,29 +48,9 @@ function NotFound({ kind, loading, back }: { kind: string; loading: boolean; bac
   )
 }
 
-/**
- * A faixa de cima das páginas de música, álbum e playlist (prévia de 09/12): igual à do livro, na cor da capa,
- * com a capa (o disco, o mosaico), o nome, a nota e os botões. Na paginazinha, fica a faixa padrão das outras coisas.
- */
+/** A faixa de cima das páginas de música, álbum e playlist (prévia de 09/12): a mesma do livro, com o disco ou o mosaico. */
 function MusicHero({ bc, back, kind, title, sub, media, buttons, peek }: { bc: string; back: () => void; kind: string; title: string; sub?: ReactNode; media: ReactNode; buttons: ReactNode; peek: { media: ReactNode; actions: ReactNode; info: PeekInfo } }) {
-  const inPeek = useInPeek()
-  if (inPeek) return <ItemHero back={{ label: 'Voltar', onClick: back }} kind={kind} title={title} subtitle={sub} media={peek.media} actions={peek.actions} peekInfo={peek.info} />
-  return (
-    <header className="bk-hero mu-hero" style={{ '--bc': bc } as React.CSSProperties}>
-      <button type="button" className="item-back bk-back" onClick={back}>
-        <ArrowLeft aria-hidden /> Voltar
-      </button>
-      <div className="mu-hero-in">
-        <div className="mu-hero-media">{media}</div>
-        <div className="bk-hero-text">
-          <span className="bk-kind">{kind}</span>
-          <h1 className="bk-title">{title}</h1>
-          {sub && <p className="bk-sub mu-sub">{sub}</p>}
-          <div className="bk-btns">{buttons}</div>
-        </div>
-      </div>
-    </header>
-  )
+  return <ShelfHero bc={bc} back={{ label: 'Voltar', onClick: back }} kind={kind} title={title} sub={sub} media={media} buttons={buttons} peek={peek} wide />
 }
 
 /** Tocar aqui dentro e abrir o link lá fora, no jeito dos botões da faixa. */

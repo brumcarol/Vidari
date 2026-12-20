@@ -21,7 +21,8 @@ import { HobbyDialog } from './HobbyDialog'
 import { FavStar } from '../common/FavStar'
 import { HobbyStatusChip } from '../catalog/StatusChips'
 import { useInPeek } from '../item/peek'
-import { ItemBody, ItemHero, ItemPage, ItemTabs, Panel, Props } from '../item/ItemShell'
+import { ItemBody, ItemPage, ItemTabs, Panel, Props } from '../item/ItemShell'
+import { ShelfHero } from '../item/ShelfHero'
 import { priceLabel } from '../house/WishDialog'
 import { WishItemDialog } from '../wishlist/WishItemDialog'
 import { WriteQ, WritingArea, WritingStyleToggle } from '../reviews/WritingBox'
@@ -53,12 +54,45 @@ export function HobbyPage({ hobby, onBack }: { hobby: Hobby; onBack: () => void 
   ]
   return (
     <ItemPage color={hobby.pillar ? pillarVar(hobby.pillar) : `oklch(0.55 0.11 ${genreHue(hobby.name)})`} label={`Hobby: ${hobby.name}`}>
-      <ItemHero
+      <ShelfHero
+        bc={hobby.pillar ? pillarVar(hobby.pillar) : `oklch(0.55 0.11 ${genreHue(hobby.name)})`}
         back={{ label: 'Hobbies', onClick: onBack }}
         kind={['Hobby', hobby.category, hobby.pillar ? PILLARS[hobby.pillar].name : null].filter(Boolean).join(' · ')}
         title={hobby.name}
+        sub={hobby.description ? <span className="line-clamp-2">{hobby.description}</span> : undefined}
         media={<Poster src={coverOf(hobby)} title={hobby.name} className="poster-lg hobby-poster" />}
-        peekInfo={{
+        extra={
+          (ago || month > 0 || hobby.startedOn || hobby.photos.length > 0) && (
+            <div className="sh-chips">
+              {ago && <span className="sh-chip">Última vez: {ago}</span>}
+              {month > 0 && <span className="sh-chip">Este mês: {fmtMinutes(month)}</span>}
+              {hobby.startedOn && <span className="sh-chip">Desde {dayMonth(hobby.startedOn)}/{hobby.startedOn.slice(0, 4)}</span>}
+              {hobby.photos.length > 0 && <span className="sh-chip">{hobby.photos.length} {hobby.photos.length === 1 ? 'foto' : 'fotos'}</span>}
+            </div>
+          )
+        }
+        buttons={
+          <>
+            <select className="bk-status" aria-label="Status" value={hobby.status} onChange={(e) => patch(hobbyStatusPatch(hobby, e.target.value as HobbyStatus, today))}>
+              {HOBBY_STATUSES.map((st) => (
+                <option key={st} value={st}>
+                  {HOBBY_STATUS_LABELS[st]}
+                </option>
+              ))}
+            </select>
+            <button type="button" className="bk-btn is-main" onClick={() => setTab('diario')}>
+              Registrar o que fiz
+            </button>
+            <button type="button" className="bk-btn" onClick={() => setEditing(true)} data-edit>
+              <Pencil aria-hidden /> Editar
+            </button>
+            <FavStar className="bk-fav" on={!!hobby.favorite} label={hobby.name} onChange={(favorite) => patch({ favorite })} />
+          </>
+        }
+        peek={{
+          media: <Poster src={coverOf(hobby)} title={hobby.name} className="poster-lg hobby-poster" />,
+          subtitle: null,
+          info: {
           caps: (
             <>
               <HobbyStatusChip hobby={hobby} className="ph-cap is-main" />
@@ -73,21 +107,16 @@ export function HobbyPage({ hobby, onBack }: { hobby: Hobby; onBack: () => void 
             { k: 'Materiais', v: materialsOf(hobby.materials).slice(0, 4).join(', ') || null },
           ],
           text: hobby.description,
+        },
+          actions: (
+            <>
+              <FavStar on={!!hobby.favorite} label={hobby.name} onChange={(favorite) => patch({ favorite })} />
+              <Button size="sm" onClick={() => setEditing(true)} data-edit>
+                <Pencil /> Editar
+              </Button>
+            </>
+          ),
         }}
-        subtitle={hobby.description && !inPeek ? <span className="line-clamp-2">{hobby.description}</span> : undefined}
-        facts={[
-          { k: 'Status', v: HOBBY_STATUS_LABELS[hobby.status] },
-          ...(ago ? [{ k: 'Última vez', v: ago }] : []),
-          ...(month ? [{ k: 'Este mês', v: fmtMinutes(month) }] : []),
-        ]}
-        actions={
-          <>
-            <FavStar on={!!hobby.favorite} label={hobby.name} onChange={(favorite) => patch({ favorite })} />
-            <Button size="sm" onClick={() => setEditing(true)} data-edit>
-              <Pencil /> Editar
-            </Button>
-          </>
-        }
       />
 
       <ItemTabs tabs={tabs} value={tab} onChange={setTab} label="Partes do hobby" />
@@ -118,13 +147,15 @@ export function HobbyPage({ hobby, onBack }: { hobby: Hobby; onBack: () => void 
           <>
             <Panel title="Detalhes">
               <div className="flex flex-col gap-3">
-                <select className="select-sm title-status self-start" aria-label="Status" value={hobby.status} onChange={(e) => patch(hobbyStatusPatch(hobby, e.target.value as HobbyStatus, today))}>
-                  {HOBBY_STATUSES.map((s) => (
-                    <option key={s} value={s}>
-                      {HOBBY_STATUS_LABELS[s]}
-                    </option>
-                  ))}
-                </select>
+                {inPeek && (
+                  <select className="select-sm title-status self-start" aria-label="Status" value={hobby.status} onChange={(e) => patch(hobbyStatusPatch(hobby, e.target.value as HobbyStatus, today))}>
+                    {HOBBY_STATUSES.map((s) => (
+                      <option key={s} value={s}>
+                        {HOBBY_STATUS_LABELS[s]}
+                      </option>
+                    ))}
+                  </select>
+                )}
                 <Props
                   rows={[
                     { k: 'Categoria', v: hobby.category },

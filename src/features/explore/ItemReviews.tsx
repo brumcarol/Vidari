@@ -93,7 +93,7 @@ export function ItemReviews() {
                   {i.pricePaid != null ? <span>paguei {priceLabel(i.pricePaid)}</span> : i.price != null ? <span>{priceLabel(i.price)} no cardápio</span> : null}
                 </span>
                 {i.placeId && placeName(i.placeId) && (
-                  <button type="button" className="ireview-place" onClick={() => void navigate({ to: '/ver/$tipo/$id', params: { tipo: 'lugar', id: i.placeId! }, search: { aba: 'cardapio' } } as never)}>
+                  <button type="button" className="ireview-place" onClick={() => void navigate({ to: '/ver/$tipo/$id', params: { tipo: 'lugar', id: i.placeId! }, search: { aba: 'desejos' } } as never)}>
                     <MapPin aria-hidden /> {placeName(i.placeId)}
                   </button>
                 )}

@@ -1,4 +1,4 @@
-import type { CalendarEvent, EventLog, Place, PlaceItem, PlaceStatus } from './entities'
+import type { CalendarEvent, EventLog, Place, PlaceItem, PlaceItemKind, PlaceStatus } from './entities'
 
 /**
  * Explorar: o status do lugar segue a visita marcada no Calendário.
@@ -73,6 +73,9 @@ export function placeCats(saved: PlaceCat[] | undefined, places: Pick<Place, 'ki
 export const placeCatOf = (cats: PlaceCat[], kind: string | null | undefined) => (kind ? (cats.find((c) => slug(c.name) === slug(kind)) ?? null) : null)
 
 /** Lugar de comer e beber (mostra “Cardápio”; nos outros, “Itens e desejos”). */
+/** O tipo do item: o escolhido, ou pelo lugar (comida/bebida em lugar de comer, pela categoria; produto nos outros). */
+export const itemKindOf = (i: Pick<PlaceItem, 'kind' | 'category'>, food: boolean): PlaceItemKind => i.kind ?? (food ? (/bebida|drink|vinho|cervej|suco|caf[eé]|ch[aá]\b|coquetel/i.test(i.category ?? '') ? 'bebida' : 'comida') : 'produto')
+
 export const isFoodPlace = (kind: string | null | undefined) => !!kind && /restaur|comida|almo|jantar|pizz|burger|hamb|sorvet|gelat|doce|confeit|caf[eé]|padaria|brunch|bar\b|vinho|drink|lanch|bistr|cozinha|sushi|japon|food|cervej|churras|açaí|acai|tapioca|pastel/i.test(kind)
 
 /**

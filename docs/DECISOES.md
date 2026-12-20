@@ -839,3 +839,9 @@ Os ciclos, as etapas criadas por ela e as descobertas ficam na preferência `vis
 
 ## D213 — Filtros do acervo numa linha (20/12)
 A linha de filtros tem só Mostrar, “Filtros” (abre um painel com os filtros de opção) e Ordem; com o painel fechado, cada filtro escolhido aparece como chip com × na mesma linha. O resto do Guarda-roupa já usava a régua, os cartões e as fontes padrão.
+
+## D214 — Topo no padrão do livro para os Interesses (20/12)
+`ShelfHero` (`features/item/ShelfHero.tsx`) é a faixa da página do livro generalizada: cor do item (`--bc`), capa (pôster em pé ou quadrada com `wide`), tipo, nome, dados, um espaço `extra` (estrelas, chips, `HeroProgress`) e os botões `bk-btn`. Na paginazinha volta para o `ItemHero` padrão com o `peekInfo` de antes, por isso Status e nota continuam na coluna Detalhes só na paginazinha (no grande ficam no topo, e um `getByLabel('Status')` acha um só). Usado em música, álbum, playlist, filme, série, hobby e inspiração.
+
+## D215 — Página do lugar: abas no endereço, cardápio de folhear e tipo dos itens (20/12)
+A aba do lugar vai para `?aba=` com `replace` (só na página grande; na paginazinha fica local). `avaliacao` → `visitas` e `planejamento` → `dinheiro` para os links antigos. O cardápio continua em `places.menu_photos` (até 12); mudar a ordem troca vizinhos (botões, que funcionam no celular e no teclado), zoom de 1× a 3× com rolagem, tela cheia com `position: fixed`. Itens: `place_items.kind` (comida, bebida, produto, experiencia) e `url`; sem `kind`, `itemKindOf` escolhe pelo lugar (comida, ou bebida pela categoria, nos lugares de comer; produto nos outros). “Virar avaliação” abre o `PlaceItemDialog` do mesmo item com o status já em “Já experimentei”: a avaliação fica no próprio registro, como já era.

@@ -2,13 +2,14 @@ import { useRef, useState } from 'react'
 import { Button, Dialog, Segmented, SelectField, TextArea, TextField } from '@/design-system/components'
 import { useCollection, useInsert, useRemove, useUpdate } from '@/data/hooks'
 import { deletePhoto } from '@/data/media'
-import { PLACE_ITEM_STATUS_LABELS, PLACE_ITEM_STATUSES, YES_MAYBE_NO, YES_MAYBE_NO_LABELS, type PlaceItem, type PlaceItemStatus, type YesMaybeNo } from '@/domain/entities'
+import { PLACE_ITEM_KIND_LABELS, PLACE_ITEM_KINDS, PLACE_ITEM_STATUS_LABELS, PLACE_ITEM_STATUSES, type PlaceItemKind, YES_MAYBE_NO, YES_MAYBE_NO_LABELS, type PlaceItem, type PlaceItemStatus, type YesMaybeNo } from '@/domain/entities'
 import { todayISO } from '@/lib/format'
+import { itemKindOf } from '@/domain/places'
 import { parsePrice } from '../house/WishDialog'
 import { StarInput } from '../watch/parts'
 import { PhotoField } from './PhotoField'
 
-export type PlaceItemDraft = { placeId: string | null; status?: PlaceItemStatus }
+export type PlaceItemDraft = { placeId: string | null; status?: PlaceItemStatus; kind?: PlaceItemKind }
 
 /** As categorias de sempre do cardápio (ela pode escrever outra). */
 export const ITEM_CATEGORIES = ['Prato', 'Entrada', 'Bebida', 'Sobremesa', 'Lanche', 'Café', 'Produto']
@@ -17,11 +18,11 @@ export const ITEM_CATEGORIES = ['Prato', 'Entrada', 'Bebida', 'Sobremesa', 'Lanc
  * Um item do cardápio (prato, bebida, sobremesa…) ou um produto, com a avaliação dele.
  * O preço do cardápio é só estimativa; o que ela pagou de verdade vai em “Paguei”.
  */
-export function PlaceItemDialog({ item, draft, onOpenChange }: { item: PlaceItem | null; draft: PlaceItemDraft | null; onOpenChange: (o: boolean) => void }) {
+export function PlaceItemDialog({ item, draft, onOpenChange, tried, food }: { item: PlaceItem | null; draft: PlaceItemDraft | null; onOpenChange: (o: boolean) => void; /** “Virar avaliação”: abre o mesmo item já como experimentado */ tried?: boolean; /** o lugar é de comer (para o tipo padrão) */ food?: boolean }) {
   const open = !!item || !!draft
   return (
-    <Dialog open={open} onOpenChange={onOpenChange} title={item ? item.name : draft?.placeId ? 'Novo item do cardápio' : 'Novo item ou produto'} eyebrow="Explorar">
-      {open && <Form key={item?.id ?? 'novo'} item={item} draft={draft} onDone={() => onOpenChange(false)} />}
+    <Dialog open={open} onOpenChange={onOpenChange} title={item ? (tried ? `Avaliar: ${item.name}` : item.name) : draft?.placeId ? 'Novo item do lugar' : 'Novo item ou produto'} eyebrow="Explorar">
+      {open && <Form key={(item?.id ?? 'novo') + (tried ? ':avaliar' : '')} item={item} draft={draft} tried={!!tried} food={!!food} onDone={() => onOpenChange(false)} />}
     </Dialog>
   )
 }
@@ -29,7 +30,7 @@ export function PlaceItemDialog({ item, draft, onOpenChange }: { item: PlaceItem
 const money = (n: number | null | undefined) => (n == null ? '' : String(n).replace('.', ','))
 const yn = (v: string) => (v ? (v as YesMaybeNo) : null)
 
-function Form({ item, draft, onDone }: { item: PlaceItem | null; draft: PlaceItemDraft | null; onDone: () => void }) {
+function Form({ item, draft, onDone, tried: startTried, food }: { item: PlaceItem | null; draft: PlaceItemDraft | null; onDone: () => void; tried: boolean; food: boolean }) {
   const places = useCollection('places').data ?? []
   const all = useCollection('place_items').data ?? []
   const insert = useInsert('place_items')
@@ -44,7 +45,9 @@ function Form({ item, draft, onDone }: { item: PlaceItem | null; draft: PlaceIte
   const [photos, setPhotos] = useState<string[]>(original)
   const [price, setPrice] = useState(money(item?.price))
   const [notes, setNotes] = useState(item?.notes ?? '')
-  const [status, setStatus] = useState<PlaceItemStatus>(item?.status ?? draft?.status ?? 'quero')
+  const [status, setStatus] = useState<PlaceItemStatus>(startTried ? 'experimentei' : (item?.status ?? draft?.status ?? 'quero'))
+  const [kind, setKind] = useState<PlaceItemKind>(item ? itemKindOf(item, food) : (draft?.kind ?? (draft?.placeId ? (food ? 'comida' : 'produto') : 'produto')))
+  const [url, setUrl] = useState(item?.url ?? '')
   const [triedOn, setTriedOn] = useState(item?.triedOn ?? '')
   const [paid, setPaid] = useState(money(item?.pricePaid))
   const [rating, setRating] = useState<number | null>(item?.rating ?? null)
@@ -64,8 +67,12 @@ function Form({ item, draft, onDone }: { item: PlaceItem | null; draft: PlaceIte
     const p = parsePrice(price)
     const pp = parsePrice(paid)
     if (p === 'erro' || pp === 'erro') return setError('Escreva o valor só com números, ex.: 32,50')
+    const link = url.trim()
+    if (link && !/^https?:\/\//i.test(link)) return setError('O link precisa começar com http:// ou https://')
     const data = {
       name: n,
+      kind,
+      url: link || null,
       placeId: placeId || null,
       category: category.trim() || null,
       description: description.trim() || null,
@@ -98,8 +105,10 @@ function Form({ item, draft, onDone }: { item: PlaceItem | null; draft: PlaceIte
         <TextField label="Categoria" value={category} onChange={(e) => setCategory(e.target.value)} maxLength={60} list="place-item-cats" placeholder="ex.: Sobremesa" />
       </div>
       <datalist id="place-item-cats">{cats.map((c) => <option key={c} value={c} />)}</datalist>
+      <Segmented label="Tipo" value={kind} onChange={setKind} options={PLACE_ITEM_KINDS.map((k) => ({ value: k, label: PLACE_ITEM_KIND_LABELS[k].one }))} />
       <Segmented label="Status" value={status} onChange={setStatus} options={PLACE_ITEM_STATUSES.map((s) => ({ value: s, label: PLACE_ITEM_STATUS_LABELS[s] }))} />
       <TextField label="Preço no cardápio (R$)" inputMode="decimal" value={price} onChange={(e) => setPrice(e.target.value)} hint="Opcional. É só uma estimativa: não conta como gasto." />
+      <TextField label="Link (opcional)" type="url" value={url} onChange={(e) => setUrl(e.target.value)} maxLength={2000} placeholder="https://" />
       <TextArea label="Descrição" value={description} onChange={(e) => setDescription(e.target.value)} maxLength={2000} rows={2} />
       <PhotoField label="Fotos" value={photos} onChange={setPhotos} folder="cardapio" onUploaded={(r) => uploaded.current.push(r)} />
       <TextArea label="Observações" value={notes} onChange={(e) => setNotes(e.target.value)} maxLength={2000} rows={2} placeholder="ex.: pedir sem cebola" />
