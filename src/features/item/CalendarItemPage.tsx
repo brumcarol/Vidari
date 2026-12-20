@@ -30,6 +30,7 @@ import { LinksPanel } from '../links/LinksPanel'
 import { recordsOf } from '@/domain/records'
 import type { CheckRecord } from '@/domain/entities'
 import { EventStepsBox, ProjectStepsBox } from './StepsBoxes'
+import { SectionedNote } from '../common/SectionedNote'
 import { Empty, HeatDots, ItemBadge, ItemBody, ItemHero, ItemPage, ItemTabs, Panel, Props, Stats, useGoBack, WeekDots, YearDots } from './ItemShell'
 
 const EMPTY_RECORDS: CheckRecord[] = []
@@ -342,16 +343,10 @@ function History({ days }: { days: ReturnType<typeof itemDays> }) {
 function Notes({ kind, id, initial, onSave }: { kind: CalendarItemKind; id: string; initial: string | null; onSave: (notes: string | null) => void }) {
   const own = kind === 'routine' || kind === 'habit'
   const pref = usePreference<{ text: string }>(`notas:${kind}:${id}`, { text: '' })
-  const [text, setText] = useState<string | null>(null)
-  const value = text ?? (own ? pref.value.text : (initial ?? ''))
-  const save = () => {
-    if (text === null) return
-    if (own) pref.save({ text })
-    else onSave(text.trim() || null)
-  }
+  const value = own ? pref.value.text : (initial ?? '')
   return (
     <Panel title="Notas">
-      <textarea className="item-notes" aria-label="Notas" placeholder="Escreva aqui… (salva quando você sai do campo)" value={value} onChange={(e) => setText(e.target.value)} onBlur={save} />
+      <SectionedNote label="Notas" initial={value} onSave={(text) => (own ? pref.save({ text }) : onSave(text || null))} />
     </Panel>
   )
 }

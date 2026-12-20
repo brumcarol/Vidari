@@ -23,6 +23,7 @@ import { moveItem } from '../music/MusicDialogs'
 import { HardBook, sagaAsBook, type HardLike } from './HardBook'
 import { useCoverColor } from './Spine'
 import { sagaBooks, sagaFinishedOn, sagaStats, sagaStatus, sagaTotal, SAGA_STATUS_LABELS } from '@/domain/sagas'
+import { SectionedNote } from '../common/SectionedNote'
 
 const fmt = (n: number) => n.toLocaleString('pt-BR')
 const monthYear = (d: string) => `${d.slice(5, 7)}/${d.slice(0, 4)}`
@@ -425,10 +426,10 @@ export function SagaPage({ sagaId, onBack, backLabel = 'Sagas' }: { sagaId: stri
 
 /** Notas da saga: um espaço livre, que salva quando você sai do campo. */
 function SagaNotes({ value, onSave }: { value: string; onSave: (v: string) => void }) {
-  const [text, setText] = useState(value)
   return (
     <section className="sg-pane card flex flex-col gap-2" aria-label="Notas">
-      <TextArea label="Notas da saga" value={text} onChange={(e) => setText(e.target.value)} onBlur={() => text !== value && onSave(text)} maxLength={4000} rows={8} hint="Teorias, personagens favoritos, o que lembrar antes do próximo livro… Salva sozinho quando você sai do campo." />
+      <p className="m-0 text-sm text-muted">Teorias, personagens favoritos, o que lembrar antes do próximo livro… Separe em seções se quiser. Salva sozinho quando você sai do campo.</p>
+      <SectionedNote label="Notas da saga" initial={value} maxLength={4000} onSave={onSave} />
     </section>
   )
 }

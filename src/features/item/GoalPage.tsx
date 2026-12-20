@@ -14,6 +14,7 @@ import { GoalDialog } from '../goals/GoalDialog'
 import { GoalFlags, NextCheckpoint } from '../goals/GoalFlags'
 import { ProjectDialog } from '../goals/ProjectDialog'
 import { useGoals } from '../goals/useGoals'
+import { SectionedNote } from '../common/SectionedNote'
 import { Empty, ItemBadge, ItemBody, ItemHero, ItemPage, ItemTabs, Panel, Props, Stats, useGoBack } from './ItemShell'
 
 const colorOf = (p: Goal['pillar']) => (p ? pillarVar(p) : 'var(--v-brand)')
@@ -315,10 +316,9 @@ export function ProjectPage({ id }: { id: string }) {
 
 /** Texto longo que salva sozinho ao sair do campo (notas, reflexões). */
 export function TextNote({ label, initial, onSave }: { label: string; initial: string; onSave: (v: string) => void }) {
-  const [text, setText] = useState<string | null>(null)
   return (
     <Panel title={label}>
-      <textarea className="item-notes" aria-label={label} placeholder="Escreva aqui… (salva quando você sai do campo)" value={text ?? initial} onChange={(e) => setText(e.target.value)} onBlur={() => text !== null && onSave(text.trim())} />
+      <SectionedNote label={label} initial={initial} onSave={onSave} />
     </Panel>
   )
 }

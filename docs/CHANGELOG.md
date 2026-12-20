@@ -937,3 +937,8 @@ Prévia aprovada: “Prévia: Sagas e Ouvir” (8 telas). Mudança no banco (mig
 ## Revisão geral — Etapa 2, parte F1: início de Idiomas (20/12)
 - **Idiomas** ganhou uma página inicial de verdade: resumo (estudando agora, concluídos, para revisar, sessões de hoje), “Seus idiomas” e um painel com “Continuar de onde parei”, “Sessões de hoje”, “Para revisar” (concluídos ainda não revisados) e “Anotações recentes”. O painel se personaliza como os outros (mostrar, esconder, ordem, tamanho).
 - **Cartões dos idiomas** mais suaves: fundo claro com uma faixa fina na cor do idioma, o nível atual em destaque, os números (iniciados, concluídos, revisados) e o último estudo. O topo da página de cada idioma também ficou claro, com a faixa de cor.
+
+## Revisão geral — Etapa 2, partes F2 e G: cadernos com seções (20/12)
+- **Caderno dos Estudos**: a barra de seções (os chips que levam até cada título e o “+ Seção”) agora aparece em todos os tópicos, não só nos países. Botão **Tela cheia** deixa o caderno ocupando a tela toda, para escrever com calma (Esc ou “Sair da tela cheia” volta).
+- **Notas com seções em todo o site**: as notas das páginas grandes (hábito, tarefa, atividade, compromisso, metas e projetos, tarefa da Casa, música, álbum, playlist) e as notas da saga ganharam seções, como os cadernos dos países: chips para trocar de seção, “+ Seção”, nome editável e lixeirinha. O texto que já existia vira a seção “Geral”; nada se perde e nada muda no banco.
+

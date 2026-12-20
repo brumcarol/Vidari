@@ -820,3 +820,7 @@ Uma tabela só, `check_records` (item_kind + item_id + date + campos opcionais),
 
 ## D207 — Início de Idiomas e cores suaves (20/12)
 A cor do idioma (`color` ou a primeira de `meta.colors`) vira só a variável `--c`: faixa de 4 px, fundo levemente tingido e o nível. Nada de gradiente cheio (ela não gostou). O início usa os mesmos `StatStrip` e `HubPanel` do início de Estudos, filtrados para Idiomas (`pageKey` `estudos-idiomas`); sessões de idioma = sessões cujo tópico ou grupo é da área Idiomas.
+
+## D208 — Seções nas notas sem mudar o banco (20/12)
+As notas de texto livre continuam um texto só; cada seção começa com uma linha `## Título` (`splitSections`/`joinSections` em `src/domain/sections.ts`). O texto antes da primeira seção é a “Geral”, então as notas antigas aparecem como a primeira seção sem migração. `SectionedNote` (em `features/common`) substitui o `TextNote` e as notas da página grande e da saga, e mostra uma seção por vez (chips). No caderno em blocos dos Estudos, as seções são os blocos h1/h2, como já era nos países; agora a barra vale para todos os tópicos e há tela cheia (CSS `position: fixed`, Esc fecha).
+

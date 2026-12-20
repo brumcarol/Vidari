@@ -1,6 +1,6 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link, useNavigate } from '@tanstack/react-router'
-import { ArrowDown, ArrowUp, CalendarPlus, Check, ExternalLink, FileText, Paperclip, Plus, Star, Trash2, Upload } from 'lucide-react'
+import { ArrowDown, ArrowUp, CalendarPlus, Check, ExternalLink, FileText, Maximize2, Minimize2, Paperclip, Plus, Star, Trash2, Upload } from 'lucide-react'
 import { Button, Dialog, SelectField, TextArea, TextField } from '@/design-system/components'
 import { toast } from '@/design-system/components/Toaster'
 import { useAutosave } from '@/data/useAutosave'
@@ -44,6 +44,17 @@ function TopicView({ t, data, actions, goBack }: { t: StudyTopic; data: StudyDat
   const [blocks, setBlocks] = useStudyNote(t, note)
   const [session, setSession] = useState(false)
   const [subDlg, setSubDlg] = useState(false)
+  const [full, setFull] = useState(false)
+  useEffect(() => {
+    if (!full) return
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setFull(false)
+    window.addEventListener('keydown', onKey)
+    document.body.classList.add('es-full-open')
+    return () => {
+      window.removeEventListener('keydown', onKey)
+      document.body.classList.remove('es-full-open')
+    }
+  }, [full])
   const group = t.groupId ? data.groupById.get(t.groupId) : undefined
   const parentGroup = group?.parentId ? data.groupById.get(group.parentId) : undefined
   const color = t.kind === 'pais' ? (t.info.c1 ?? group?.color ?? STUDY_COLOR) : (parentGroup?.color ?? group?.color ?? STUDY_COLOR)
@@ -134,19 +145,20 @@ function TopicView({ t, data, actions, goBack }: { t: StudyTopic; data: StudyDat
           <>
             <AboutPanel t={t} actions={actions} />
             {isCountry && <CountryInfo t={t} actions={actions} continent={group?.name ?? ''} />}
-            <Panel title="Caderno" className="es-notebook">
-              {isCountry && sections.length > 0 && (
-                <div className="es-sections" role="group" aria-label="Ir para a seção">
-                  {sections.map((s) => (
-                    <button key={s.id} type="button" className="es-chip" onClick={() => document.querySelector(`[data-block="${s.id}"]`)?.scrollIntoView({ behavior: 'smooth', block: 'start' })}>
-                      {s.text}
-                    </button>
-                  ))}
-                  <button type="button" className="es-chip is-add" onClick={() => setBlocks([...blocks, { id: newBlockId(), type: 'h2', text: 'Nova seção' }, { id: newBlockId(), type: 'p', text: '' }])}>
-                    <Plus className="h-3.5 w-3.5" /> Seção
+            <Panel title="Caderno" className={cn('es-notebook', full && 'is-full')}>
+              <div className="es-sections" role="group" aria-label="Seções do caderno">
+                {sections.map((s) => (
+                  <button key={s.id} type="button" className="es-chip" onClick={() => document.querySelector(`[data-block="${s.id}"]`)?.scrollIntoView({ behavior: 'smooth', block: 'start' })}>
+                    {s.text}
                   </button>
-                </div>
-              )}
+                ))}
+                <button type="button" className="es-chip is-add" onClick={() => setBlocks([...blocks, { id: newBlockId(), type: 'h2', text: 'Nova seção' }, { id: newBlockId(), type: 'p', text: '' }])}>
+                  <Plus className="h-3.5 w-3.5" /> Seção
+                </button>
+                <button type="button" className="es-chip es-full-btn" aria-pressed={full} onClick={() => setFull(!full)}>
+                  {full ? <Minimize2 className="h-3.5 w-3.5" /> : <Maximize2 className="h-3.5 w-3.5" />} {full ? 'Sair da tela cheia' : 'Tela cheia'}
+                </button>
+              </div>
               <NoteEditor
                 blocks={blocks}
                 onChange={setBlocks}

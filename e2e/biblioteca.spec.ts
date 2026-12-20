@@ -198,6 +198,17 @@ test('Página da saga: progresso, trocar o livro, editar, lugar vazio e abrir o 
   await saga.getByRole('tablist', { name: 'Partes da saga' }).getByRole('tab', { name: 'Notas' }).click()
   await expect(saga.getByLabel('Notas da saga')).toHaveValue('Lembrar do final do 1.')
 
+  // seções nas notas: o texto antigo vira “Geral” e a seção nova ganha nome e texto
+  await saga.getByRole('group', { name: 'Seções destas notas' }).getByRole('button', { name: 'Seção' }).click()
+  await saga.getByLabel('Nome da seção').fill('Teorias')
+  await saga.getByLabel('Notas da saga: Teorias').fill('O vilão é o irmão.')
+  await saga.getByRole('tablist', { name: 'Partes da saga' }).getByRole('tab', { name: /^Livros/ }).click()
+  await saga.getByRole('tablist', { name: 'Partes da saga' }).getByRole('tab', { name: 'Notas' }).click()
+  const secs = saga.getByRole('group', { name: 'Seções destas notas' })
+  await expect(secs.getByRole('button', { name: 'Geral' })).toBeVisible()
+  await secs.getByRole('button', { name: 'Teorias' }).click()
+  await expect(saga.getByLabel('Notas da saga: Teorias')).toHaveValue('O vilão é o irmão.')
+
   // Continuar abre a página do livro que está sendo lido
   await saga.getByRole('button', { name: 'Continuar: livro 2' }).click()
   await expect(page.getByRole('heading', { level: 1, name: 'Volume dois' })).toBeVisible()

@@ -58,6 +58,21 @@ test('Caderno: escrever num tópico, mudar status e marcadores, e achar no Fich�
   expect(errors).toEqual([])
 })
 
+test('Caderno: seções em qualquer tópico e tela cheia', async ({ page }) => {
+  const errors = noErrors(page)
+  await page.goto('/pilares/estudos/idiomas')
+  await page.getByRole('button', { name: 'Abrir Inglês' }).click()
+  await page.getByLabel('Mapa de estudos de Inglês').getByRole('button', { name: 'Alfabeto' }).click()
+  const bar = page.getByRole('group', { name: 'Seções do caderno' })
+  await bar.getByRole('button', { name: 'Seção' }).click()
+  await expect(bar.getByRole('button', { name: 'Nova seção' })).toBeVisible()
+  await bar.getByRole('button', { name: 'Tela cheia' }).click()
+  await expect(page.locator('.es-notebook.is-full')).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(page.locator('.es-notebook.is-full')).toHaveCount(0)
+  expect(errors).toEqual([])
+})
+
 test('Calendário de Estudos: criar uma sessão e marcar como feita', async ({ page }) => {
   const errors = noErrors(page)
   await page.goto('/pilares/estudos/calendario')

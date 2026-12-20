@@ -7461,3 +7461,17 @@ button.hp-tl-row:hover { background: var(--v-surface-2); }
 .rec-photos img { width: 6.5rem; height: 6.5rem; object-fit: cover; border-radius: 10px; flex: none; }
 .rec-all summary { cursor: pointer; font-weight: 600; font-size: .88rem; color: color-mix(in srgb, var(--v-brand) 80%, var(--v-ink)); margin-bottom: .6rem; }
 @media (max-width: 40rem) { .rec-week { grid-template-columns: 1fr; } .rec-wcol { min-height: 0; } .rec-nav b { min-width: 0; } }
+
+/* Notas com seções (todas as páginas) e caderno em tela cheia (Estudos) */
+.snote { display: flex; flex-direction: column; gap: .55rem; }
+.snote-bar { display: flex; flex-wrap: wrap; gap: .35rem; }
+.snote-bar .es-chip.is-on, .es-sections .es-chip.is-on { background: color-mix(in srgb, var(--c, var(--estudos)) 14%, var(--v-surface)); box-shadow: inset 0 0 0 1px var(--c, var(--estudos)); }
+.snote-bar .es-chip.is-add { color: var(--v-ink); border-color: color-mix(in srgb, var(--c, var(--v-muted)) 50%, transparent); }
+.snote-head { display: flex; align-items: center; gap: .4rem; }
+.snote-title { flex: 1; min-width: 0; border: 0; border-bottom: 1px solid var(--v-line); background: transparent; padding: .2rem 0; font: 600 1.15rem var(--font-display, var(--font-body)); color: var(--v-ink); }
+.snote-title:focus { outline: none; border-color: var(--c, var(--v-ink)); }
+.es-sections { align-items: center; }
+.es-full-btn { margin-left: auto; color: var(--v-muted); }
+.es-notebook.is-full { position: fixed; inset: 0; z-index: 60; margin: 0; border-radius: 0; overflow: auto; padding: clamp(1rem, 4vw, 3rem) max(1rem, calc((100vw - 60rem) / 2)); background: var(--v-bg, var(--v-surface)); }
+.es-notebook.is-full .es-sections { position: sticky; top: calc(-1 * clamp(1rem, 4vw, 3rem)); z-index: 2; padding: .6rem 0; background: inherit; }
+body.es-full-open { overflow: hidden; }
