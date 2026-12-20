@@ -1,7 +1,6 @@
 import { useMemo, useState, type CSSProperties } from 'react'
 import { useNavigate } from '@tanstack/react-router'
 import { LayoutGrid, Link2, List, Plus, Star, X } from 'lucide-react'
-import { pageByKey } from '@/config/navigation'
 import { Button, Dialog } from '@/design-system/components'
 import { useCollection, useInsert, useRemove, useUpdate } from '@/data/hooks'
 import type { EntityLink } from '@/domain/entities'
@@ -11,6 +10,9 @@ import { cn } from '@/lib/cn'
 import { Photo } from '../explore/PhotoField'
 import { SearchBox } from '../common/SearchBox'
 import { useLinkables, useOpenRef, type Linkable } from '../links/useLinkables'
+import { QUICK, useQuickCreate } from '../links/LinksPanel'
+
+const LIB_QUICK = ['livro', 'filme', 'serie', 'musica']
 import { useOpenFullItem } from '../item/useOpenItem'
 import { useStudyData, type StudyData } from './data'
 import { TargetPicker } from './StudyCalendar'
@@ -29,7 +31,7 @@ const KINDS: { id: Kind; label: string }[] = [
 ]
 
 type Origin = { linkId: string; type: string; id: string; label: string; flag: string; color: string }
-type Entry = { item: Linkable; origins: Origin[]; favorite: boolean }
+type Entry = { item: Linkable; origins: Origin[] } & Info
 
 /** De onde veio a ligação: o tópico (ou o idioma, a categoria, o continente). */
 function originOf(l: EntityLink, data: StudyData): Origin | null {
@@ -51,7 +53,7 @@ function originOf(l: EntityLink, data: StudyData): Origin | null {
 export function useStudyLibrary(data: StudyData) {
   const links = useCollection('entity_links').data ?? EMPTY
   const { all, find } = useLinkables()
-  const favOf = useFavorites()
+  const infoOf = useItemInfo()
   return useMemo(() => {
     const map = new Map<string, Entry>()
     for (const l of links) {
@@ -65,29 +67,42 @@ export function useStudyLibrary(data: StudyData) {
       const o = originOf(l, data)
       if (!item || !o) continue
       const k = `${other.type}:${other.id}`
-      const e = map.get(k) ?? { item, origins: [], favorite: favOf(other.type, other.id) }
+      const e = map.get(k) ?? { item, origins: [], ...infoOf(other.type, other.id) }
       if (!e.origins.some((x) => x.type === o.type && x.id === o.id)) e.origins.push(o)
       map.set(k, e)
     }
     return { entries: [...map.values()], candidates: all.filter((x) => (LIB_TYPES as readonly string[]).includes(x.type)) }
-  }, [links, all, find, data, favOf])
+  }, [links, all, find, data, infoOf])
 }
 
-function useFavorites() {
+const BOOK_ST: Record<string, string> = { quero: 'Quero ler', lendo: 'Lendo', lido: 'Lido', abandonado: 'Abandonado' }
+const TITLE_ST: Record<string, string> = { quero: 'Quero ver', assistindo: 'Assistindo', finalizado: 'Visto', pausado: 'Pausado', abandonado: 'Abandonado' }
+type Info = { favorite: boolean; status: string | null; progress: number | null; progressLabel: string | null }
+
+/** Favorito, status e progresso de cada item (os mesmos da página original). */
+function useItemInfo() {
   const books = useCollection('books').data ?? EMPTY
   const titles = useCollection('titles').data ?? EMPTY
   const tracks = useCollection('music_tracks').data ?? EMPTY
   const albums = useCollection('music_albums').data ?? EMPTY
   const pls = useCollection('music_links').data ?? EMPTY
   return useMemo(() => {
-    const favs = new Set<string>()
-    const add = (type: string, xs: { id: string; favorite?: boolean | null }[]) => xs.forEach((x) => x.favorite && favs.add(`${type}:${x.id}`))
-    add('livro', books)
-    add('titulo', titles)
-    add('musica', tracks)
-    add('album', albums)
-    add('playlist', pls)
-    return (type: string, id: string) => favs.has(`${type}:${id}`)
+    const map = new Map<string, Info>()
+    for (const b of books) {
+      const p = b.pages && b.currentPage != null ? Math.min(1, b.currentPage / b.pages) : b.status === 'lido' ? 1 : null
+      map.set(`livro:${b.id}`, { favorite: !!b.favorite, status: BOOK_ST[b.status] ?? null, progress: p, progressLabel: b.pages && b.currentPage != null && b.status === 'lendo' ? `pág. ${b.currentPage} de ${b.pages}` : null })
+    }
+    for (const t of titles) {
+      const eps = t.seasons.flatMap((x) => x.episodes ?? [])
+      const seen = eps.filter((e) => e.watched).length
+      const p = t.kind === 'serie' && eps.length ? seen / eps.length : t.status === 'finalizado' ? 1 : null
+      map.set(`titulo:${t.id}`, { favorite: !!t.favorite, status: TITLE_ST[t.status] ?? null, progress: p, progressLabel: t.kind === 'serie' && eps.length ? `${seen} de ${eps.length} episódios` : null })
+    }
+    const plain = (type: string, xs: { id: string; favorite?: boolean | null }[]) => xs.forEach((x) => map.set(`${type}:${x.id}`, { favorite: !!x.favorite, status: null, progress: null, progressLabel: null }))
+    plain('musica', tracks)
+    plain('album', albums)
+    plain('playlist', pls)
+    return (type: string, id: string): Info => map.get(`${type}:${id}`) ?? { favorite: false, status: null, progress: null, progressLabel: null }
   }, [books, titles, tracks, albums, pls])
 }
 
@@ -163,7 +178,7 @@ export function StudyLibrary() {
         <p className="item-empty">
           {entries.length
             ? 'Nenhum item com esses filtros.'
-            : 'Nada ligado aos estudos ainda. Em “+ Ligar ou cadastrar”, escolha um livro, filme, série ou música que você já tem no app e o tópico, idioma, categoria ou país dele. Ele aparece aqui e na página do tópico, sem cópia. Vídeos e links ficam nos materiais de cada tópico.'}
+            : 'Nada ligado aos estudos ainda. Em “+ Ligar ou cadastrar”, escolha (ou cadastre na hora) um livro, filme, série ou música e o tópico, idioma, categoria ou país dele. Ele aparece aqui e na página do tópico, sem cópia. Vídeos e links ficam nos materiais de cada tópico.'}
         </p>
       ) : (
         <ul className={cn(layout === 'galeria' ? 'es-lib-grid' : 'es-lib-list')} aria-label="Itens da Biblioteca de Estudos">
@@ -174,6 +189,13 @@ export function StudyLibrary() {
                 <span className="min-w-0">
                   <b className="block">{e.item.title}</b>
                   <small className="text-muted">{e.item.sub}</small>
+                  {e.status && <span className="es-lib-status">{e.status}</span>}
+                  {e.progress != null && (
+                    <span className="es-lib-prog" role="img" aria-label={e.progressLabel ?? `${Math.round(e.progress * 100)}%`}>
+                      <span style={{ width: `${Math.round(e.progress * 100)}%` }} />
+                    </span>
+                  )}
+                  {e.progressLabel && <small className="block text-muted">{e.progressLabel}</small>}
                 </span>
               </button>
               <div className="es-lib-origins">
@@ -217,18 +239,14 @@ function LinkDialog({ open, onOpenChange, data }: { open: boolean; onOpenChange:
 }
 
 function LinkForm({ data, onDone }: { data: StudyData; onDone: () => void }) {
-  const navigate = useNavigate()
   const insert = useInsert('entity_links')
+  const quick = useQuickCreate()
   const { candidates } = useStudyLibrary(data)
   const [q, setQ] = useState('')
   const [item, setItem] = useState<Linkable | null>(null)
   const [target, setTarget] = useState<{ topicId: string | null; groupId: string | null }>({ topicId: null, groupId: null })
   const results = q.trim() ? candidates.filter((c) => matchesQuery(`${c.title} ${c.sub}`, q)).slice(0, 10) : []
   const tLabel = target.topicId ? data.topicById.get(target.topicId)?.title : target.groupId ? data.groupById.get(target.groupId)?.name : null
-  const go = (key: string) => {
-    onDone()
-    void navigate({ to: pageByKey(key)!.path } as never)
-  }
   return (
     <div className="flex flex-col gap-3">
       <div className="flex flex-col gap-1.5">
@@ -256,28 +274,31 @@ function LinkForm({ data, onDone }: { data: StudyData; onDone: () => void }) {
                 ))}
               </ul>
             )}
-            {q.trim() && !results.length && <span className="text-xs text-muted">Nada encontrado. Cadastre primeiro (botões abaixo).</span>}
+            {q.trim() && (
+              <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Cadastrar novo">
+                <span className="text-xs text-muted">{results.length ? 'Não é nenhum desses? Cadastrar' : 'Nada encontrado. Cadastrar'} “{q.trim()}” como:</span>
+                {QUICK.filter((k) => LIB_QUICK.includes(k.key)).map((k) => (
+                  <button
+                    key={k.key}
+                    type="button"
+                    className="chip chip-sm"
+                    onClick={() => {
+                      const id = quick(k, q)
+                      setItem({ type: k.type, id, title: q.trim(), sub: k.label, color: STUDY_COLOR })
+                      setQ('')
+                    }}
+                  >
+                    <Plus className="h-3.5 w-3.5" /> {k.label}
+                  </button>
+                ))}
+              </div>
+            )}
           </>
         )}
       </div>
       <div className="flex flex-col gap-1.5">
         <span className="text-sm font-semibold">2. A qual estudo</span>
         <TargetPicker data={data} value={target} label={tLabel ?? null} onChange={setTarget} />
-      </div>
-      <div className="flex flex-wrap items-center gap-2">
-        <span className="text-xs text-muted">Ainda não tem no app? Cadastre em:</span>
-        <button type="button" className="chip chip-sm" onClick={() => go('biblioteca-livros')}>
-          Livros
-        </button>
-        <button type="button" className="chip chip-sm" onClick={() => go('assistir-filmes')}>
-          Filmes
-        </button>
-        <button type="button" className="chip chip-sm" onClick={() => go('assistir-series')}>
-          Séries
-        </button>
-        <button type="button" className="chip chip-sm" onClick={() => go('musica')}>
-          Música
-        </button>
       </div>
       <div className="flex justify-end gap-2">
         <Button type="button" variant="ghost" onClick={onDone}>

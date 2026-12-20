@@ -119,7 +119,8 @@ function LinkDialog({ open, me, name, onClose }: { open: boolean; me: Ref; name:
 }
 
 /** O que dá para cadastrar na hora, só com o nome (depois a paginazinha abre para completar). */
-const QUICK: { key: string; label: string; type: LinkType; create: (ins: Inserts, name: string) => string }[] = [
+/** Cadastrar na hora, só com o nome (Ligações e Biblioteca de Estudos). */
+export const QUICK: { key: string; label: string; type: LinkType; create: (ins: Inserts, name: string) => string }[] = [
   { key: 'livro', label: 'Livro', type: 'livro', create: (i, n) => i.books.mutate(fresh(bookSchema, { title: n, status: 'quero' })) },
   { key: 'filme', label: 'Filme', type: 'titulo', create: (i, n) => i.titles.mutate(fresh(titleSchema, { title: n, kind: 'filme', status: 'quero' })) },
   { key: 'serie', label: 'Série', type: 'titulo', create: (i, n) => i.titles.mutate(fresh(titleSchema, { title: n, kind: 'serie', status: 'quero' })) },
@@ -129,18 +130,22 @@ const QUICK: { key: string; label: string; type: LinkType; create: (ins: Inserts
   { key: 'desejo', label: 'Desejo (Wishlist)', type: 'desejo', create: (i, n) => i.wishlist_items.mutate(fresh(wishlistItemSchema, { title: n, status: 'quero' })) },
   { key: 'inspiracao', label: 'Inspiração', type: 'inspiracao', create: (i, n) => i.inspirations.mutate(fresh(inspirationSchema, { name: n })) },
 ]
+type Inserts = { books: ReturnType<typeof useInsert<'books'>>; titles: ReturnType<typeof useInsert<'titles'>>; music_tracks: ReturnType<typeof useInsert<'music_tracks'>>; places: ReturnType<typeof useInsert<'places'>>; hobbies: ReturnType<typeof useInsert<'hobbies'>>; wishlist_items: ReturnType<typeof useInsert<'wishlist_items'>>; inspirations: ReturnType<typeof useInsert<'inspirations'>> }
+export function useQuickCreate() {
+  const ins: Inserts = { books: useInsert('books'), titles: useInsert('titles'), music_tracks: useInsert('music_tracks'), places: useInsert('places'), hobbies: useInsert('hobbies'), wishlist_items: useInsert('wishlist_items'), inspirations: useInsert('inspirations') }
+  return (k: (typeof QUICK)[number], name: string) => k.create(ins, name.trim().slice(0, 200))
+}
 /** Um registro novo com todos os valores padrão do tipo (listas vazias etc.), como os formulários de cada página fazem. */
 function fresh<T extends z.ZodTypeAny>(schema: T, fields: Record<string, unknown>): z.infer<T> {
   const now = nowISO()
   return schema.parse({ id: newId(), createdAt: now, updatedAt: now, ...fields })
 }
-type Inserts = { books: ReturnType<typeof useInsert<'books'>>; titles: ReturnType<typeof useInsert<'titles'>>; music_tracks: ReturnType<typeof useInsert<'music_tracks'>>; places: ReturnType<typeof useInsert<'places'>>; hobbies: ReturnType<typeof useInsert<'hobbies'>>; wishlist_items: ReturnType<typeof useInsert<'wishlist_items'>>; inspirations: ReturnType<typeof useInsert<'inspirations'>> }
 
 function LinkForm({ me, onClose }: { me: Ref; onClose: () => void }) {
   const { all } = useLinkables()
   const openRef = useOpenRef()
   const insert = useInsert('entity_links')
-  const ins: Inserts = { books: useInsert('books'), titles: useInsert('titles'), music_tracks: useInsert('music_tracks'), places: useInsert('places'), hobbies: useInsert('hobbies'), wishlist_items: useInsert('wishlist_items'), inspirations: useInsert('inspirations') }
+  const quick = useQuickCreate()
   const [q, setQ] = useState('')
   const [kind, setKind] = useState<string>('tudo')
   const [creating, setCreating] = useState(false)
@@ -156,7 +161,7 @@ function LinkForm({ me, onClose }: { me: Ref; onClose: () => void }) {
   const quickName = q.trim()
   const createNew = (k: (typeof QUICK)[number]) => {
     if (!quickName) return
-    const id = k.create(ins, quickName.slice(0, 200))
+    const id = quick(k, quickName)
     insert.mutate({ fromType: me.type, fromId: me.id, toType: k.type, toId: id, relation: 'ligado', note: null })
     onClose()
     // a paginazinha abre para completar o cadastro

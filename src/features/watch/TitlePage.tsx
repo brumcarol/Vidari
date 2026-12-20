@@ -22,8 +22,9 @@ import { TitleStatusChip } from '../catalog/StatusChips'
 import type { PeekInfo } from '../item/ItemShell'
 import { LinksPanel } from '../links/LinksPanel'
 import { LogPanel } from '../item/LogPanel'
+import { PrefNotes } from '../common/SectionedNote'
 
-type Tab = 'resumo' | 'review' | 'temporadas' | 'ligacoes' | 'vezes' | 'personagens' | 'trilha' | 'favoritos' | 'creditos'
+type Tab = 'resumo' | 'notas' | 'review' | 'temporadas' | 'ligacoes' | 'vezes' | 'personagens' | 'trilha' | 'favoritos' | 'creditos'
 
 /** A página do título: informações, review guiada, temporadas e episódios, personagens, trilha, favoritos e créditos. */
 export function TitlePage({ title, onBack, onFranchise }: { title: Title; onBack: () => void; onFranchise: (id: string) => void }) {
@@ -43,6 +44,7 @@ export function TitlePage({ title, onBack, onFranchise }: { title: Title; onBack
     { id: 'resumo', label: 'Resumo' },
     { id: 'review', label: 'Minha avaliação' },
     ...(title.kind === 'serie' ? [{ id: 'temporadas' as const, label: 'Temporadas e episódios' }] : []),
+    { id: 'notas', label: 'Notas' },
     { id: 'ligacoes', label: 'Ligações' },
     { id: 'vezes', label: watchLog.length ? `Vezes que vi · ${watchLog.length}` : 'Vezes que vi' },
     { id: 'favoritos', label: title.favorites.length ? `Frases · ${title.favorites.length}` : 'Frases' },
@@ -126,6 +128,7 @@ export function TitlePage({ title, onBack, onFranchise }: { title: Title; onBack
             )}
             {tab === 'review' && <ReviewTab title={title} onWrite={() => writeFor({ ref: { targetType: title.kind, targetId: title.id }, label: title.title, kindLabel: L.one, finishedOn: title.finishedOn, ratingTitleId: title.id })} />}
             {tab === 'temporadas' && <SeasonsTab title={title} patch={patch} today={today} onWrite={writeFor} />}
+            {tab === 'notas' && <PrefNotes prefKey={`notas:titulo:${title.id}`} />}
             {tab === 'personagens' && <CharactersTab title={title} patch={patch} />}
             {tab === 'trilha' && <SoundtrackTab title={title} patch={patch} />}
             {tab === 'favoritos' && <FavoritesTab title={title} patch={patch} />}

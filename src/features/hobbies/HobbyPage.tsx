@@ -27,9 +27,10 @@ import { WishItemDialog } from '../wishlist/WishItemDialog'
 import { WriteQ, WritingArea, WritingStyleToggle } from '../reviews/WritingBox'
 import { LinksPanel } from '../links/LinksPanel'
 import { useWritingStyle } from '../reviews/writing'
+import { PrefNotes } from '../common/SectionedNote'
 
 const sid = () => newId().slice(0, 8)
-type HobbyTab = 'diario' | 'fotos' | 'materiais' | 'aprender' | 'ligacoes'
+type HobbyTab = 'diario' | 'notas' | 'fotos' | 'materiais' | 'aprender' | 'ligacoes'
 
 /** A página do hobby: informações, materiais, wishlist, links para aprender, agenda, metas, diário e as fotos do que ela fez. */
 export function HobbyPage({ hobby, onBack }: { hobby: Hobby; onBack: () => void }) {
@@ -44,6 +45,7 @@ export function HobbyPage({ hobby, onBack }: { hobby: Hobby; onBack: () => void 
 
   const tabs: { id: HobbyTab; label: string }[] = [
     { id: 'diario', label: 'Diário' },
+    { id: 'notas', label: 'Notas' },
     { id: 'fotos', label: 'Fotos' },
     { id: 'materiais', label: 'Materiais e wishlist' },
     { id: 'aprender', label: 'Aprender' },
@@ -109,6 +111,7 @@ export function HobbyPage({ hobby, onBack }: { hobby: Hobby; onBack: () => void 
               </>
             )}
             {tab === 'aprender' && <Learn hobby={hobby} patch={patch} />}
+            {tab === 'notas' && <PrefNotes prefKey={`notas:hobby:${hobby.id}`} />}
           </>
         }
         side={

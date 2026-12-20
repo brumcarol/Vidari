@@ -827,3 +827,9 @@ As notas de texto livre continuam um texto só; cada seção começa com uma lin
 
 ## D209 — Terceiro nível do menu e cadastro rápido nas Ligações (20/12)
 O terceiro nível vem dos dados (`study_groups` de primeiro nível, não escondidos), não de páginas fixas: cada item é a página da área com `?g=<id>`, que as páginas já entendiam. Estado aberto: começa igual a “estou nesta página” e a setinha passa a mandar (estado local, sem preferência salva). O cadastro rápido das Ligações monta o registro com o `schema.parse` do tipo (para vir com as listas vazias e os padrões) e usa o `useInsert` de sempre; tipos com campos obrigatórios além do nome (tarefa, gasto, consulta…) ficam fora e continuam sendo criados nas páginas deles.
+
+## D210 — Acompanhamento dos estudos e notas de livro/filme/hobby (20/12)
+Horas = sessões de estudo (compromissos com `studyTopicId`/`studyGroupId`) marcadas como feitas em `event_logs`; a duração é fim − início (60 min se não houver horário). Semana de domingo a sábado, como no resto do app. A meta de horas fica na preferência `estudos-meta:<escopo>`. “Para revisar” = tópico concluído e não marcado como revisado (não há repetição espaçada). Livro, filme/série e hobby não têm coluna de notas: as notas com seções ficam na preferência `notas:<tipo>:<id>` (sem migração), como já era nas notas de hábito e atividade.
+
+## D211 — Quadros do dia sem sair da página (20/12)
+“Usei/Desfazer” usam o mesmo `confirmPlan`/`undoPlan` do Guarda-roupa (registros de uso por peça, sem repetir). “Trocar” só muda o `lookId` do plano (volta a planejado). Sortear evita looks planejados nos 14 dias anteriores; se todos foram, sorteia entre todos. A emoção rápida cria o mesmo `therapy_entries` (kind emocao) do Diário, com a mesma escala de intensidade (1 a 10); num dia que não é hoje, a hora fica 12:00.

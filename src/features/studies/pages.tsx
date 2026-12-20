@@ -19,6 +19,7 @@ import { ViewTabs } from '../common/PageViews'
 import { SearchBox } from '../common/SearchBox'
 import { useOpenFullItem } from '../item/useOpenItem'
 import { useStudyActions, useStudyData, type StudyActions, type StudyData } from './data'
+import { StudyProgress } from './Progress'
 import { Binder, GroupCard, GroupDialog, MaterialsOverview, NewTopicDialog, ProgressBar, TopicChip, TopicTable, updatedLabel, WRAP, type GroupDraft } from './parts'
 import { DayList, StudyCalendarView, StudySessionDialog, useStudySessions } from './StudyCalendar'
 import { StudyLibrary } from './StudyLibrary'
@@ -228,6 +229,7 @@ function LanguagesOverview({ page, data, actions }: { page: NonNullable<ReturnTy
           </Button>
         </AreaTabs>
         {tab === 'principal' && <LanguagesHome data={data} langs={langs} topics={topics} onOpen={(id) => go(id)} onEdit={(l) => setGDlg({ group: l, draft: null })} onNew={() => setGDlg({ group: null, draft: { area: 'idiomas', kind: 'idioma' } })} />}
+        {tab === 'acompanhamento' && <StudyProgress data={data} topics={topics} scope="idiomas" label="todos os idiomas" />}
         {tab === 'acompanhamento' && <TopicTable data={data} actions={actions} topics={topics} opts={{ label: 'Acompanhamento de todos os idiomas', showLang: true, showLevel: true, showGroup: true }} />}
         {tab === 'materiais' && <MaterialsOverview data={data} topics={topics} label="Idiomas" />}
         {tab === 'fichario' && <Binder data={data} actions={actions} area="idiomas" />}
@@ -439,6 +441,7 @@ function LanguageView({ lang, data, actions }: { lang: StudyGroup; data: StudyDa
             })}
           </div>
         )}
+        {tab === 'acompanhamento' && <StudyProgress data={data} topics={ts} scope={`lang:${lang.id}`} label={lang.name} color={langColor(lang)} />}
         {tab === 'acompanhamento' && <TopicTable data={data} actions={actions} topics={ts} opts={{ label: `Acompanhamento de ${lang.name}`, showLevel: true, showGroup: true }} />}
         {tab === 'materiais' && <MaterialsOverview data={data} topics={ts} label={lang.name} />}
         {tab === 'fichario' && <Binder data={data} actions={actions} area="idiomas" rootGroup={lang.id} />}
@@ -505,6 +508,7 @@ function CategoriesArea({ area, pageKey }: { area: 'pessoais' | 'curiosidades'; 
             {!cats.length && <p className="item-empty">{data.loading ? 'Carregando…' : 'Nenhuma categoria. Crie a primeira em “+ Categoria”.'}</p>}
           </div>
         )}
+        {tab === 'acompanhamento' && <StudyProgress data={data} topics={topics} scope={area} label={AREA_LABELS[area]} />}
         {tab === 'acompanhamento' && <TopicTable data={data} actions={actions} topics={topics} opts={{ label: `Acompanhamento de ${AREA_LABELS[area]}`, showGroup: true }} />}
         {tab === 'materiais' && <MaterialsOverview data={data} topics={topics} label={AREA_LABELS[area]} />}
         {tab === 'fichario' && <Binder data={data} actions={actions} area={area} />}
@@ -587,6 +591,7 @@ function CategoryView({ cat, data, actions, onBack }: { cat: StudyGroup; data: S
           ) : (
             <p className="item-empty">Nenhum tópico. Crie o primeiro em “+ Tópico”.</p>
           ))}
+        {tab === 'acompanhamento' && <StudyProgress data={data} topics={topics} scope={`cat:${cat.id}`} label={cat.name} color={cat.color ?? undefined} />}
         {tab === 'acompanhamento' && <TopicTable data={data} actions={actions} topics={topics} opts={{ label: `Acompanhamento de ${cat.name}` }} />}
         {tab === 'materiais' && <MaterialsOverview data={data} topics={topics} label={cat.name} />}
         {tab === 'fichario' && <Binder data={data} actions={actions} area={cat.area} rootGroup={cat.id} />}
@@ -663,6 +668,7 @@ export function CountriesPage() {
             </div>
           </>
         )}
+        {tab === 'acompanhamento' && <StudyProgress data={data} topics={countries} scope="paises" label="Países" />}
         {tab === 'acompanhamento' && <TopicTable data={data} actions={actions} topics={countries} opts={{ label: 'Acompanhamento dos países', showGroup: true, groupLabel: 'Continente' }} />}
         {tab === 'materiais' && <MaterialsOverview data={data} topics={countries} label="Países" />}
         {tab === 'fichario' && <Binder data={data} actions={actions} area="paises" />}

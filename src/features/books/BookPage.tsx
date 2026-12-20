@@ -26,8 +26,9 @@ import { BookDialog } from './BookDialog'
 import { SpineFace, useCoverColor, useSpineFonts } from './Spine'
 import { HardBook } from './HardBook'
 import { ReviewMini } from '../reviews/ReviewMini'
+import { PrefNotes } from '../common/SectionedNote'
 
-type Tab = 'diario' | 'citacoes' | 'review' | 'vezes' | 'ligacoes' | 'estante'
+type Tab = 'diario' | 'citacoes' | 'notas' | 'review' | 'vezes' | 'ligacoes' | 'estante'
 
 /** A página do livro: a faixa com a capa dura, a avaliação, as informações e, embaixo, o diário, as citações e o jeito dele na Estante. */
 export function BookPage({ book, onBack, onSaga }: { book: Book; onBack: () => void; onSaga?: (sagaId: string) => void }) {
@@ -60,6 +61,7 @@ export function BookPage({ book, onBack, onSaga }: { book: Book; onBack: () => v
   const tabs: { id: Tab; label: string }[] = [
     { id: 'diario', label: 'Diário de leitura' },
     { id: 'citacoes', label: book.quotes.length ? `Frases · ${book.quotes.length}` : 'Frases' },
+    { id: 'notas', label: 'Notas' },
     { id: 'review', label: 'Avaliação completa' },
     { id: 'vezes', label: readLog.length ? `Vezes que li · ${readLog.length}` : 'Vezes que li' },
     { id: 'ligacoes', label: 'Ligações' },
@@ -251,6 +253,7 @@ export function BookPage({ book, onBack, onSaga }: { book: Book; onBack: () => v
             )}
             {tab === 'diario' && <JournalTab book={book} patch={patch} />}
             {tab === 'citacoes' && <QuotesTab book={book} patch={patch} />}
+            {tab === 'notas' && <PrefNotes prefKey={`notas:livro:${book.id}`} />}
             {tab === 'estante' && <ShelfTab book={book} patch={patch} />}
           </>
         }

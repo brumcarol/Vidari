@@ -72,6 +72,13 @@ test('Livros: busca pelo ISBN, leitura, diário, citação e avaliação guiada'
   await expect(page.getByText('“Uma frase bonita.”')).toBeVisible()
   await expect(page.getByText('pág. 112')).toBeVisible()
 
+  // notas com seções (guardadas para este livro)
+  await page.getByRole('tab', { name: 'Notas' }).click()
+  await page.getByRole('textbox', { name: 'Notas', exact: true }).fill('Ler o posfácio.')
+  await page.getByRole('tab', { name: /^Frases/ }).click()
+  await page.getByRole('tab', { name: 'Notas' }).click()
+  await expect(page.getByRole('textbox', { name: 'Notas', exact: true })).toHaveValue('Ler o posfácio.')
+
   // na Biblioteca: lendo agora, anotar e terminar
   await page.goto('/biblioteca')
   const reading = page.getByRole('region', { name: 'Lendo agora' })

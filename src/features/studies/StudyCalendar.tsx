@@ -1,5 +1,6 @@
 import { useMemo, useState, type CSSProperties } from 'react'
 import { ChevronLeft, ChevronRight, ExternalLink, Plus, Trash2, X } from 'lucide-react'
+import { useNavigate } from '@tanstack/react-router'
 import { Button, Dialog, SelectField, TextArea, TextField } from '@/design-system/components'
 import { useCollection, useInsert, useRemove, useUpdate } from '@/data/hooks'
 import type { CalendarEvent, EventLog } from '@/domain/entities'
@@ -12,6 +13,7 @@ import { cn } from '@/lib/cn'
 import { WeekdayPicker } from '../common/WeekdayPicker'
 import { capitalize, monthFmt, noon } from '../calendar/shared'
 import { useOpenFullItem } from '../item/useOpenItem'
+import { hoursLabel, sessionMinutes } from '@/domain/study-progress'
 import { useStudyData, type StudyData } from './data'
 
 const EMPTY: never[] = []
@@ -111,6 +113,7 @@ export function StudyCalendarView() {
         </Button>
       </div>
 
+      <CalSummary days={view === 'mes' ? Array.from({ length: 42 }, (_, i) => addDaysISO(gridStart, i)).filter((d) => d.slice(0, 7) === date.slice(0, 7)) : view === 'semana' ? Array.from({ length: 7 }, (_, i) => addDaysISO(weekStart, i)) : [date]} on={on} logs={logs} data={data} today={today} />
       {view === 'mes' && (
         <div className="es-month" role="grid" aria-label={title}>
           {WEEKDAY_SHORT.map((w) => (
@@ -149,6 +152,49 @@ export function StudyCalendarView() {
       )}
       {view === 'dia' && <DayList iso={date} sessions={on(date)} logs={logs} data={data} onOpen={(e) => open(e, date)} />}
       <StudySessionDialog open={!!dlg} onOpenChange={(o) => !o && setDlg(null)} event={dlg?.event ?? null} draft={dlg && !dlg.event ? { date: dlg.date } : null} occurrence={dlg?.occurrence} />
+    </div>
+  )
+}
+
+/** Resumo do período: feitas, planejadas, horas, as cores (legenda) e as fichas que esperam revisão. */
+function CalSummary({ days, on, logs, data, today }: { days: string[]; on: (iso: string) => CalendarEvent[]; logs: EventLog[]; data: StudyData; today: string }) {
+  const navigate = useNavigate()
+  let done = 0
+  let planned = 0
+  let minutes = 0
+  const legend = new Map<string, string>()
+  for (const iso of days)
+    for (const e of on(iso)) {
+      const ok = !!logs.find((l) => l.eventId === e.id && l.date === iso && !l.deletedAt)?.done
+      if (ok) {
+        done++
+        minutes += sessionMinutes(e)
+      } else if (iso >= today) planned++
+      const tg = sessionTarget(e, data)
+      if (tg) legend.set(tg.label.split(' › ')[0]!, tg.color)
+    }
+  const review = data.topics.filter((t) => t.status === 'concluido' && !t.reviewed && data.noteOf.get(t.id)).length
+  return (
+    <div className="es-cal-sum" role="group" aria-label="Resumo do período">
+      <span>
+        <b>{done}</b> {done === 1 ? 'feita' : 'feitas'}
+      </span>
+      <span>
+        <b>{planned}</b> {planned === 1 ? 'planejada' : 'planejadas'}
+      </span>
+      <span>
+        <b>{hoursLabel(minutes)}</b> estudadas
+      </span>
+      {[...legend.entries()].map(([label, c]) => (
+        <span key={label} className="es-cal-key" style={{ '--c': c } as CSSProperties}>
+          <i aria-hidden /> {label}
+        </span>
+      ))}
+      {review > 0 && (
+        <button type="button" className="chip chip-sm es-cal-review" onClick={() => void navigate({ to: '/pilares/estudos/fichario' } as never)}>
+          {review === 1 ? '1 ficha para revisar' : `${review} fichas para revisar`} ›
+        </button>
+      )}
     </div>
   )
 }

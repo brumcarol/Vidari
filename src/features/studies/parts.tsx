@@ -230,6 +230,9 @@ export function GroupCard({ group, topics, onOpen, onEdit }: { group: StudyGroup
 type Sort = 'atualizadas' | 'criadas' | 'az'
 
 /** O Fichário: as anotações (os cadernos dos próprios tópicos) com divisórias. `area` = só uma área. */
+/** Ficha para revisar: o tópico foi concluído e ainda não foi marcado como revisado. */
+const toReview = (e: BinderEntry) => e.topic.status === 'concluido' && !e.topic.reviewed
+
 export function Binder({ data, actions, area, rootGroup }: { data: StudyData; actions: StudyActions; area?: StudyArea; rootGroup?: string }) {
   const openFull = useOpenFullItem()
   const all = useMemo(() => binderEntries(data.groups, data.topics, data.notes), [data.groups, data.topics, data.notes])
@@ -239,6 +242,8 @@ export function Binder({ data, actions, area, rootGroup }: { data: StudyData; ac
   const [recent, setRecent] = useState(false)
   const [div, setDiv] = useState<{ area?: StudyArea; d1?: string; d2?: string } | null>(null)
   const [statusF, setStatusF] = useState('')
+  const [review, setReview] = useState(false)
+  const [piles, setPiles] = useState(true)
   const keyed = all
     .map((e) => ({ e, k: binderKeys(e, data.groups) }))
     .filter(({ e, k }) => (!area || k.area === area) && (!rootGroup || k.d1 === rootGroup || e.topic.groupId === rootGroup))
@@ -251,6 +256,7 @@ export function Binder({ data, actions, area, rootGroup }: { data: StudyData; ac
       if (favs && !e.topic.favorite) return false
       if (recent && e.updatedAt < weekAgo) return false
       if (statusF && e.topic.status !== statusF) return false
+      if (review && !toReview(e)) return false
       return !q.trim() || matchesQuery(`${e.topic.title} ${e.note.plain ?? ''} ${e.path.map((p) => p.label).join(' ')}`, q)
     })
     .map(({ e }) => e)
@@ -270,6 +276,20 @@ export function Binder({ data, actions, area, rootGroup }: { data: StudyData; ac
     }
     return areas
   }, [keyed])
+  // as pilhas: uma por idioma, categoria ou continente, com quantas fichas faltam revisar (concluídas e ainda não revisadas)
+  const pileList = useMemo(() => {
+    const m = new Map<string, { key: string; label: string; mark: string; color: string; n: number; review: number; last: string; div: { area: StudyArea; d1?: string } }>()
+    for (const { e, k } of keyed) {
+      const key = `${k.area}:${k.d1 ?? '—'}`
+      const g = k.d1 ? data.groupById.get(k.d1) : undefined
+      const p = m.get(key) ?? { key, label: g?.name ?? AREA_LABELS[k.area], mark: (g?.meta.flag as string) ?? g?.icon ?? AREA_ICONS[k.area], color: g?.color ?? (g?.meta.colors as string[] | undefined)?.[0] ?? STUDY_COLOR, n: 0, review: 0, last: '', div: k.d1 ? { area: k.area, d1: k.d1 } : { area: k.area } }
+      p.n++
+      if (toReview(e)) p.review++
+      if (e.updatedAt > p.last) p.last = e.updatedAt
+      m.set(key, p)
+    }
+    return [...m.values()].sort((a, b) => b.review - a.review || b.last.localeCompare(a.last))
+  }, [keyed, data.groupById])
   const subLabel = (key: string) => (key.startsWith('nivel:') ? (levelOf(key.slice(6))?.name ?? key.slice(6)) : (data.groupById.get(key)?.name ?? '—'))
   const isOn = (a?: StudyArea, d1?: string, d2?: string) => (div?.area ?? null) === (a ?? null) && (div?.d1 ?? null) === (d1 ?? null) && (div?.d2 ?? null) === (d2 ?? null)
 
@@ -327,8 +347,41 @@ export function Binder({ data, actions, area, rootGroup }: { data: StudyData; ac
           <button type="button" className="chip chip-sm" aria-pressed={favs} onClick={() => setFavs((v) => !v)}>
             <Star className="h-3.5 w-3.5" /> Favoritas
           </button>
+          <button type="button" className="chip chip-sm" aria-pressed={review} onClick={() => setReview((v) => !v)}>
+            Para revisar
+          </button>
+          <button type="button" className="chip chip-sm" aria-pressed={piles && !div} onClick={() => (setDiv(null), setPiles(true), setReview(false))}>
+            Pilhas
+          </button>
         </div>
-        {list.length === 0 ? (
+        {piles && pileList.length > 1 && !div && !q.trim() && !favs && !recent && !statusF && !review ? (
+          <ul className="es-piles" aria-label="Pilhas do fichário">
+            {pileList.map((p) => (
+              <li key={p.key} className="es-pile" style={{ '--c': p.color } as CSSProperties}>
+                <button type="button" className="es-pile-open" onClick={() => (setDiv(p.div), setPiles(false))}>
+                  <span className="es-pile-stack" aria-hidden>
+                    <i />
+                    <i />
+                    <i>{p.mark}</i>
+                  </span>
+                  <span className="min-w-0">
+                    <b className="block truncate">{p.label}</b>
+                    <small className="text-muted">
+                      {p.n === 1 ? '1 ficha' : `${p.n} fichas`} · atualizada {updatedLabel(p.last)}
+                    </small>
+                  </span>
+                </button>
+                {p.review > 0 ? (
+                  <Button size="sm" variant="secondary" onClick={() => (setDiv(p.div), setReview(true), setPiles(false))}>
+                    Revisar {p.review}
+                  </Button>
+                ) : (
+                  <span className="text-xs text-muted">nada para revisar</span>
+                )}
+              </li>
+            ))}
+          </ul>
+        ) : list.length === 0 ? (
           <p className="item-empty">Nenhuma anotação com esses filtros.</p>
         ) : (
           <ul className="es-notes" aria-label="Anotações">
@@ -383,7 +436,7 @@ export function MaterialsOverview({ data, topics, label }: { data: StudyData; to
         <SearchBox value={q} onChange={setQ} label="Buscar nos materiais" />
         <PillSelect label="Tipo" value={kind} neutral="" onChange={setKind} options={[{ value: '', label: 'Todos' }, ...Object.entries(MATERIAL_LABELS).map(([value, l]) => ({ value, label: l }))]} />
       </div>
-      <ul className="es-mats" aria-label={`Materiais de ${label}`}>
+      <ul className="es-mats is-cards" aria-label={`Materiais de ${label}`}>
         {list.map((m) => {
           const t = data.topicById.get(m.topicId)
           return (

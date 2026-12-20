@@ -1,4 +1,6 @@
 import { useRef, useState } from 'react'
+import { usePreference } from '../prefs/usePreference'
+import { Panel } from '../item/ItemShell'
 import { Plus, Trash2 } from 'lucide-react'
 import { joinSections, splitSections, type TextSection } from '@/domain/sections'
 import { cn } from '@/lib/cn'
@@ -62,5 +64,15 @@ export function SectionedNote({ label, initial, onSave, maxLength = 20000, place
       )}
       <textarea className="item-notes" aria-label={cur.title ? `${label}: ${cur.title}` : label} placeholder={placeholder} value={cur.body} onChange={(e) => patch({ body: e.target.value })} onBlur={() => save()} />
     </div>
+  )
+}
+
+/** Notas com seções guardadas numa preferência própria (para coisas que não têm campo de notas no banco: livro, filme, série, hobby). */
+export function PrefNotes({ prefKey, label = 'Notas' }: { prefKey: string; label?: string }) {
+  const pref = usePreference<{ text: string }>(prefKey, { text: '' })
+  return (
+    <Panel title={label}>
+      <SectionedNote label={label} initial={pref.value.text} onSave={(text) => pref.save({ text })} />
+    </Panel>
   )
 }

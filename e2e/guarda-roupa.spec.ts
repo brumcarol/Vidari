@@ -129,6 +129,17 @@ test('Guarda-roupa: cadastrar, combinar, planejar, usar e ver os números', asyn
   await page.getByRole('button', { name: 'Usei' }).click()
   await expect(page.getByText('pelo “Usei”')).toHaveCount(2)
 
+  // o quadro do dia no Calendário: o look, “Desfazer”/“Usei” e “Trocar” ali mesmo
+  await page.goto('/calendario?visao=dia')
+  const quadro = page.getByRole('region', { name: 'Look do dia' })
+  await expect(quadro.getByText('Trabalho (exemplo)')).toBeVisible()
+  await quadro.getByRole('button', { name: 'Desfazer “Usei”' }).click()
+  await quadro.getByRole('button', { name: 'Usei' }).click()
+  await expect(quadro.getByRole('button', { name: 'Desfazer “Usei”' })).toBeVisible()
+  await quadro.getByRole('button', { name: 'Trocar' }).click()
+  await expect(page.getByRole('dialog', { name: 'Trocar o look' }).getByRole('list', { name: 'Seus looks' }).getByRole('button')).toHaveCount(1)
+  await page.keyboard.press('Escape')
+
   // histórico na ficha e estatísticas
   await page.goto(`${BASE}?parte=acervo`)
   await page.getByRole('button', { name: 'Abrir Camisa azul (exemplo)' }).click()

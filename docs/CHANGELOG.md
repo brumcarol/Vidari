@@ -946,3 +946,16 @@ Prévia aprovada: “Prévia: Sagas e Ouvir” (8 telas). Mudança no banco (mig
 ## Revisão geral — Etapa 2, partes F3 e F4: menu com terceiro nível e “Ligar ou cadastrar” (20/12)
 - **Menu**: Idiomas mostra os idiomas (com a bandeira), Estudos Pessoais e Curiosidades mostram as categorias e Países mostra os continentes. Começa fechado e abre sozinho quando você está na página; tocar abre direto o idioma, a categoria ou o continente. Espiritualidade ainda não tem conteúdo dentro das subpáginas (estão em construção); o terceiro nível entra quando elas tiverem.
 - **Ligar**: a janela ganhou os chips de tipo com a quantidade (Tudo, Tópico de estudo, Livro…) e o **“+ Cadastrar novo”**: cria livro, filme, série, música, lugar, hobby, desejo ou inspiração com o nome buscado, já ligado, e abre a paginazinha para completar.
+
+## Revisão geral — Etapa 2, partes F5, F6, F7 e G (notas): Estudos completos (20/12)
+- **Biblioteca de Estudos**: os cartões mostram o status e o progresso (páginas lidas, episódios vistos) do item original; “Ligar ou cadastrar” cadastra na hora (livro, filme, série, música) quando o item ainda não existe.
+- **Fichário em pilhas**: uma pilha por idioma, categoria ou continente, com o número de fichas e “Revisar” (concluídos ainda não revisados). Filtro “Para revisar”.
+- **Acompanhamento**: horas desta semana, sequência de dias, média, concluídos, meta de horas por semana e gráfico das últimas 8 semanas (sessões feitas).
+- **Materiais** em cartões.
+- **Calendário de Estudos**: resumo do período (feitas, planejadas, horas), legenda das cores e as fichas para revisar.
+- **Notas com seções** também em livro, filme, série e hobby (aba Notas nova).
+
+## Revisão geral — Etapa 2, parte A: Look de hoje e Como você está (20/12)
+- **Look de hoje** (Calendário, visão Dia): o look em destaque com “Usei” e “Trocar” ali mesmo; sem look, “Escolher um look” ou “Sortear um look”.
+- **Como você está hoje?**: chips de emoção na cor de cada uma; tocar abre a janelinha já preenchida (intensidade 1 a 10) para confirmar; vai para o Diário emocional. Faixa com a emoção mais forte de cada dia da semana.
+- O “Mostrar no Calendário” dos dois quadros foi para o menu ⋯.
