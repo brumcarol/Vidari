@@ -21,7 +21,7 @@ Rotina semanal e Hábitos, Catálogo de cômodos, Moodboard, Favoritos, Música,
 Pendentes, nesta ordem (perguntar a ela antes de começar):
 1. Item 2 do protocolo (ela pediu para não fazer agora): os blocos a mais devem começar ligados? (hoje começam desligados). Bloco do Cofre: fazer quando a página existir.
 2. Ela conferir no site o que foi feito (visualizações novas: Músicas › Biblioteca, Playlists › Painel, Séries › Temporadas, Sagas › Ordem de leitura, Álbuns › Por ano; “Ordem das abas” no olho; as ★). Quem já tinha escolhido as visualizações de uma página precisa ligar a nova no olho.
-3. Páginas ainda “em construção”: Mercado (Finanças) e Alimentação (Saúde); Cofre de acesso (criptografia de verdade, ver CLAUDE.md); Estudos; as subpáginas da Espiritualidade (Bruxaria, Pombagira, Calendário espiritual, Conexão espiritual).
+3. Páginas ainda “em construção”: Mercado (Finanças) e Alimentação (Saúde); Cofre de acesso (criptografia de verdade, ver CLAUDE.md); as subpáginas da Espiritualidade (Bruxaria, Pombagira, Calendário espiritual, Conexão espiritual).
 4. As 4 páginas novas criadas do zero (ela ainda vai explicar quais).
 5. Topo da página principal (espaço entre a saudação e o relógio): 3 prévias recusadas, fica para depois.
 6. Spotify e YouTube: hoje é colando o link; conectar a conta ficou para depois.

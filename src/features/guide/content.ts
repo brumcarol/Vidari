@@ -459,6 +459,21 @@ export const GENERAL_TOPICS: GuideTopic[] = [
     ],
   },
   {
+    id: 'estudos',
+    title: 'Estudos: Idiomas, Pessoais, Curiosidades, Países, Biblioteca, Fichário e Calendário',
+    body: [
+      'Estudos é azul e tem 7 páginas: Idiomas, Estudos Pessoais, Curiosidades, Países, Biblioteca, Fichário Geral e Calendário de Estudos. A visão geral mostra o que você está estudando agora, as sessões de hoje, as anotações recentes e o progresso de cada parte.',
+      'Na primeira visita o app monta a estrutura uma vez só: Inglês, Espanhol, Italiano e Francês com o mapa de A1 a C2, as 11 categorias dos Estudos Pessoais, Curiosidades e os 193 países por continente. As informações dos países começam vazias, para você preencher. Tudo pode ser renomeado, movido ou excluído; “+ Tópico”, “+ Categoria”, “+ Idioma” e “+ País” criam os seus.',
+      'Cada tópico é um caderno: título, descrição e objetivo; o caderno em blocos (digite “/” para escolher: texto, títulos, listas, checklist, citação, destaque, alternador, código, imagem, link, divisória; arraste pela alcinha para mudar a ordem; “Nova página” cria um subtópico); materiais (links, arquivos, livros, vídeos); datas; subtópicos com setas de ordem; e as ligações. O caderno salva sozinho.',
+      'Status: Não iniciei, Já iniciei, Em andamento, Concluído e Revisado. Marcadores: Estudei, Fiz exercícios e Revisei (marcar um deles num tópico “Não iniciei” já muda para “Já iniciei”). Dá para mudar na página do tópico ou direto na tabela de Acompanhamento.',
+      'Idiomas: cada idioma tem o Mapa de estudos por nível, a tabela de Acompanhamento, os Materiais e o Fichário dele. Países: busca, filtro por continente e status; cada país tem as informações (capital, idioma, moeda…) e seções do caderno.',
+      'Fichário Geral: junta as anotações de todos os cadernos, sem cópias. Divisórias à esquerda, busca, status, ordem (atualizadas, criadas, A–Z), Recentes e Favoritas. Idiomas, Pessoais, Curiosidades e Países têm o Fichário só deles na régua de cima.',
+      'Biblioteca de Estudos: os livros, filmes, séries e músicas ligados a um tópico ou área. É a mesma Biblioteca de sempre: “Ligar ou cadastrar” escolhe um item que já existe e onde ele entra (ou leva para cadastrar em Livros, Filmes, Séries ou Música); “Desligar” só tira a ligação, sem apagar o item.',
+      'Calendário de Estudos: mês, semana e dia. “Sessão de estudo” escolhe o que vai estudar, a data, o horário, a duração e a repetição; o check marca como feita. As sessões também aparecem no Calendário geral, como Estudo. Na página do tópico, “Sessão de estudo” já vem com ele escolhido.',
+      'Ligado ao resto: o texto dos cadernos entra na busca geral; tópicos e áreas entram nas Ligações; excluídos vão para a Lixeira.',
+    ],
+  },
+  {
     id: 'busca-geral',
     title: 'Busca geral',
     body: [
@@ -575,6 +590,7 @@ export const GENERAL_TOPICS: GuideTopic[] = [
       'No computador, o menu lateral fica expandido e pode ser recolhido nas duas setinhas do topo para mostrar só os ícones.',
       'Os nomes dos grupos do menu (Organização, Interesses, Palavras e Pilares) ficam em letras maiúsculas bem espaçadas, com uma linha fina ao lado que separa um grupo do outro. A setinha de cada título esconde ou mostra o grupo; a de Pilares esconde ou mostra todos os pilares de uma vez.',
       'Menu por pilar: depois de Organização, Interesses e Palavras (Avaliações e Poemas) vem o título Pilares, com Finanças, Saúde, Estudos, Espiritualidade e Beleza, cada um com as páginas dele, e por último o Sistema. Tocar no nome do pilar abre o painel dele; a setinha ao lado só mostra ou esconde as páginas (o menu lembra). As setas de arrumar mudam a ordem das páginas dentro de cada pilar.',
+      'Estudos e Espiritualidade também aparecem como seções próprias depois de Pilares, com as páginas delas embaixo. Tocar no nome da seção abre a página principal; a setinha esconde ou mostra. Em “Mudar a ordem”, as setinhas ao lado dos títulos mudam a ordem das partes do menu (Organização, Interesses, Palavras, Pilares, Estudos e Espiritualidade); “Voltar à ordem de sempre” desfaz. O Sistema fica sempre no fim.',
       'Abaixo do nome VIDARI ficam as 8 fases da Lua em ordem, com a de hoje marcada (dá para trocar em Personalizar › Ornamentos).',
       'Cada grupo do menu abre e fecha na setinha, e o menu lembra como você deixou neste aparelho.',
       'Espiritualidade tem as subpáginas Bruxaria, Pombagira, Calendário espiritual e Conexão espiritual (em construção). Com o menu recolhido, passe o mouse ou toque no ícone da Espiritualidade para ver as subpáginas ao lado.',

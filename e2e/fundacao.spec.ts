@@ -92,7 +92,8 @@ test('menu: grupos recolhem e lembram, Espiritualidade tem subpáginas em constr
   await expect(grupo).toHaveAttribute('aria-expanded', 'true')
   await grupo.click()
   await expect(nav.getByRole('link', { name: 'Explorar' })).toHaveCount(0)
-  await nav.getByRole('link', { name: /Bruxaria/ }).click()
+  // a Espiritualidade aparece em Pilares e na seção própria (D202): usa a da seção
+  await nav.getByRole('list', { name: 'Páginas de Espiritualidade' }).getByRole('link', { name: /Bruxaria/ }).click()
   await expect(page.getByRole('heading', { level: 1, name: 'Bruxaria' })).toBeVisible()
   await expect(page.getByText('Em construção').first()).toBeVisible()
   await page.reload()

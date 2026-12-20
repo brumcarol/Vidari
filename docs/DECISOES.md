@@ -793,3 +793,15 @@ Pedido dela: Hoje, Semana e Evolução (o dia a dia) numa régua; Séries e Exer
 
 ## D198 — Progresso geral da Saúde (17/12)
 `health-progress.ts` (testado): período até o fim do mês ou do ano (para pegar o registro deste sábado), planejados só até hoje; check-up por especialidade visível = último Realizado + “repetir a cada X meses” (em dia, vence logo em 60 dias, atrasado, agendado se houver um agendado futuro, sem “repetir”, sem registro); semanas seguidas com treino (a atual só conta se já tiver treino). Só números do que ela registrou, sem metas nem julgamentos. Alimentação aparece como “em construção” até a especificação dela. Sem SQL.
+
+## D199 — Estudos: modelo de dados (20/12)
+4 tabelas: `study_groups` (idioma, nível/categoria, área, continente; `parent_id`), `study_topics` (status, 3 marcadores, favorito, datas, `parent_id` para subtópicos, `info` para os países), `study_notes` (um caderno por tópico, `topic_id` único, blocos em JSON + `plain` para a busca) e `study_materials`. As sessões de estudo são `events` com `kind 'estudo'`, `pillar 'estudos'` e `study_topic_id`/`study_group_id`; o check de feita usa `event_logs`, igual ao Calendário (aparecem no Calendário geral sem copiar nada).
+
+## D200 — Estrutura inicial sem duplicar (20/12)
+A estrutura (idiomas por nível, 11 categorias pessoais, curiosidades, 193 países) é criada na primeira visita com ids fixos (`stableId(dono|estudos|chave)`) e `insertMissing` (só insere o que falta). A preferência `estudos-estrutura` guarda a versão; outro aparelho que abrir ao mesmo tempo não duplica. Informações dos países começam vazias (E2). Tópicos repetidos entre níveis foram juntados (E5).
+
+## D201 — Caderno, Fichário e Biblioteca (20/12)
+O Fichário não guarda cópias: lê os cadernos (`study_notes`) e monta divisórias pela área e pelos grupos. A nota é criada no primeiro texto, com id fixo por tópico (`note|topicId`), e salva sozinha (700 ms). A Biblioteca de Estudos são ligações (`entity_links`, relação `estudo`) entre um livro/filme/série/música/álbum/playlist e um tópico (`estudo`) ou área (`estudo_grupo`); nada é duplicado (E1). Novos tipos de ligação não precisam de SQL.
+
+## D202 — Menu com seções de Estudos e Espiritualidade (20/12)
+Pedido dela: Estudos e Espiritualidade continuam em Pilares (com a setinha e as subpáginas) e também viram seções próprias depois de Pilares (`MENU_SECTIONS`). O nome da seção leva à página principal; a setinha esconde (`secao-<grupo>` em `closedGroups`). A ordem das partes do menu fica na preferência `page-order` no escopo `__menu` (`sortKeys`, testado), mudada em “Mudar a ordem”; o Sistema fica sempre no fim. Com o menu recolhido, as seções não repetem (os pilares já aparecem).

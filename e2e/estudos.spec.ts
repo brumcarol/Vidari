@@ -1,0 +1,88 @@
+import { expect, test, type Page } from '@playwright/test'
+
+/** Estudos (20/12), no modo local: as 8 páginas, o caderno que aparece no Fichário, status e marcadores, sessão de estudo e o menu com seções. */
+
+function noErrors(page: Page) {
+  const errors: string[] = []
+  page.on('pageerror', (e) => errors.push(e.message))
+  return errors
+}
+
+test('Estudos: as páginas abrem sem erro e a estrutura inicial é criada', async ({ page }) => {
+  const errors = noErrors(page)
+  for (const [path, title] of [
+    ['/pilares/estudos', 'Estudos'],
+    ['/pilares/estudos/idiomas', 'Idiomas'],
+    ['/pilares/estudos/pessoais', 'Estudos Pessoais'],
+    ['/pilares/estudos/curiosidades', 'Curiosidades'],
+    ['/pilares/estudos/paises', 'Países'],
+    ['/pilares/estudos/biblioteca', 'Biblioteca'],
+    ['/pilares/estudos/fichario', 'Fichário Geral'],
+    ['/pilares/estudos/calendario', 'Calendário de Estudos'],
+  ]) {
+    await page.goto(path)
+    await expect(page.getByRole('heading', { level: 1, name: title })).toBeVisible()
+  }
+  await page.goto('/pilares/estudos/idiomas')
+  for (const lang of ['Inglês', 'Espanhol', 'Italiano', 'Francês']) await expect(page.getByRole('button', { name: `Abrir ${lang}` })).toBeVisible()
+  await page.goto('/pilares/estudos/paises')
+  await expect(page.getByRole('button', { name: /Brasil/ }).first()).toBeVisible()
+  await page.goto('/pilares/estudos/pessoais')
+  await expect(page.getByText('Filosofia').first()).toBeVisible()
+  expect(errors).toEqual([])
+})
+
+test('Caderno: escrever num tópico, mudar status e marcadores, e achar no Fichário', async ({ page }) => {
+  const errors = noErrors(page)
+  await page.goto('/pilares/estudos/idiomas')
+  await page.getByRole('button', { name: 'Abrir Inglês' }).click()
+  const map = page.getByLabel('Mapa de estudos de Inglês')
+  await map.getByRole('button', { name: 'Alfabeto' }).click()
+  await expect(page.getByRole('heading', { level: 1, name: 'Alfabeto' })).toBeVisible()
+
+  const caderno = page.getByRole('group', { name: 'Caderno de Alfabeto' })
+  await caderno.getByRole('textbox').first().fill('As letras com som diferente (exemplo)')
+  await page.getByLabel('Status de Alfabeto').first().selectOption('em_andamento')
+  await page.getByRole('checkbox', { name: 'Estudei: Alfabeto' }).check()
+  await expect(page.getByRole('checkbox', { name: 'Estudei: Alfabeto' })).toBeChecked()
+  await page.waitForTimeout(1200) // o caderno salva sozinho
+
+  await page.goto('/pilares/estudos/fichario')
+  const notes = page.getByLabel('Anotações')
+  await expect(notes.getByText(/As letras com som diferente/)).toBeVisible()
+  await page.getByRole('searchbox').first().fill('letras com som')
+  await expect(notes.getByText(/As letras com som diferente/)).toBeVisible()
+
+  await page.goto('/pilares/estudos')
+  await expect(page.getByText('Alfabeto').first()).toBeVisible()
+  expect(errors).toEqual([])
+})
+
+test('Calendário de Estudos: criar uma sessão e marcar como feita', async ({ page }) => {
+  const errors = noErrors(page)
+  await page.goto('/pilares/estudos/calendario')
+  await page.getByRole('button', { name: 'Sessão de estudo' }).click()
+  const dlg = page.getByRole('dialog', { name: 'Nova sessão de estudo' })
+  await dlg.getByLabel('Buscar o que vai estudar').fill('Alfabeto')
+  await dlg.getByLabel('Resultados').getByRole('button').first().click()
+  await dlg.getByRole('button', { name: 'Salvar' }).click()
+  await expect(dlg).toBeHidden()
+  await page.getByRole('tab', { name: 'Dia' }).click()
+  const done = page.getByRole('checkbox', { name: /Feita: / }).first()
+  await done.check()
+  await expect(done).toBeChecked()
+  expect(errors).toEqual([])
+})
+
+test('Menu: Estudos e Espiritualidade também viram seções depois de Pilares', async ({ page }, info) => {
+  await page.goto('/')
+  if (info.project.name === 'celular') await page.getByRole('button', { name: 'Menu' }).click()
+  if (info.project.name === 'tablet') await page.getByRole('button', { name: 'Expandir menu' }).click()
+  const nav = page.getByRole('navigation', { name: 'Menu principal' })
+  await expect(nav.getByRole('list', { name: 'Páginas de Estudos' }).getByRole('link', { name: 'Idiomas' })).toBeVisible()
+  await expect(nav.getByRole('list', { name: 'Páginas de Espiritualidade' })).toBeVisible()
+  // dentro de Pilares, Estudos continua com as subpáginas
+  await expect(nav.locator('#menu-grupo-estudos').getByRole('link', { name: 'Idiomas' })).toBeAttached()
+  await nav.locator('.nav-section-name', { hasText: 'Estudos' }).click()
+  await expect(page.getByRole('heading', { level: 1, name: 'Estudos' })).toBeVisible()
+})

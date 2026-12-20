@@ -907,3 +907,14 @@ Prévia aprovada: “Prévia: Sagas e Ouvir” (8 telas). Mudança no banco (mig
 - Geral: resumo de Médicos (feitos, a fazer, agendados, retornos perto e quanto foi pago), Alimentação (em construção), Treinos (feitos × planejados e semanas seguidas treinando) e Corpo (diferença de peso no período); “Check-ups em dia” por especialidade (pelo último realizado e o “repetir a cada X meses”); e a linha do tempo do que você fez.
 - Médicos no Progresso: feitos por mês, gasto com saúde por mês, por especialidade e os check-ups.
 - Correção: os gráficos da Evolução dos Treinos agora ficam lado a lado no computador.
+
+## Pilar Estudos e menu com seções (20/12)
+- **Estudos** pronto, com 7 páginas: Idiomas, Estudos Pessoais, Curiosidades, Países, Biblioteca, Fichário Geral e Calendário de Estudos. A visão geral mostra o que você está estudando agora, as sessões de hoje, as anotações recentes e o progresso de cada parte.
+- Estrutura inicial criada sozinha na primeira visita (uma vez só, sem duplicar): Inglês, Espanhol, Italiano e Francês com o mapa de A1 a C2 (phrasal verbs só no Inglês; nos outros, “Verbos pronominais e locuções verbais”); as 11 categorias dos Estudos Pessoais; Curiosidades; os 193 países por continente, com as informações vazias para você preencher. Tópicos repetidos foram juntados.
+- **Cada tópico é um caderno**: título, descrição, objetivo, caderno em blocos (texto, títulos, listas, checklist, citação, destaque, alternador, código, imagem, link e divisória; “/” escolhe o bloco, arrastar muda a ordem, “Nova página” cria um subtópico), materiais (links, arquivos, livros, vídeos…), status (Não iniciei, Já iniciei, Em andamento, Concluído, Revisado), os marcadores Estudei, Fiz exercícios e Revisei, datas, subtópicos com ordem e ligações.
+- **Fichário**: o Fichário Geral junta as anotações de todos os cadernos (sem cópias), com divisórias, busca, filtros, ordem, Recentes e Favoritas. Idiomas, Pessoais, Curiosidades e Países têm o Fichário só deles na régua de cima.
+- **Biblioteca de Estudos**: mostra os livros, filmes, séries e músicas ligados a um tópico; é a mesma Biblioteca de sempre, sem duplicar nada.
+- **Calendário de Estudos**: mês, semana e dia; sessões de estudo com horário, duração, repetição e o check de feita. As sessões também aparecem no Calendário geral (tipo Estudo).
+- O texto dos cadernos entra na busca geral; tópicos e áreas entram nas Ligações; o que for excluído vai para a Lixeira.
+- **Menu**: Estudos e Espiritualidade continuam dentro de Pilares (com a setinha e as subpáginas) e agora também aparecem como seções próprias depois de Pilares. O nome da seção abre a página principal; a setinha esconde ou mostra. Em “Mudar a ordem” dá para mudar a ordem das partes do menu (Organização, Interesses, Palavras, Pilares, Estudos e Espiritualidade); o Sistema fica sempre no fim.
+- Migração `20261230000000_estudos.sql` (4 tabelas e 2 colunas nos compromissos).
