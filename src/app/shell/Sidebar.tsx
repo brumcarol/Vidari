@@ -12,6 +12,8 @@ import { MOON_PHASE_NAMES, brtISO, moonPhase, phaseNameOn } from '@/lib/moon'
 import { useInboxCount } from '@/features/inbox/inbox'
 import { cn } from '@/lib/cn'
 import { useUI } from '../ui-store'
+import { useCollection } from '@/data/hooks'
+import type { StudyArea } from '@/domain/entities'
 
 /**
  * Menu A, claro e etéreo: grupos que recolhem na setinha (o estado fica salvo),
@@ -337,6 +339,7 @@ function NavItem({ page, collapsed, onNavigate, arrange }: { page: PageDef; coll
       </li>
     )
   if (page.key === 'avaliacoes' && !collapsed && !arrange) return <ReviewsNavItem page={page} link={link} onNavigate={onNavigate} />
+  if (STUDY_NAV_AREA[page.key] && !collapsed) return <StudyNavItem page={page} area={STUDY_NAV_AREA[page.key]!} link={link} onNavigate={onNavigate} />
   if (!subs.length)
     return (
       <li>
@@ -413,6 +416,50 @@ function ReviewsNavItem({ page, link, onNavigate }: { page: PageDef; link: React
                 <Link to={page.path} search={{ aba: r.aba } as never} onClick={onNavigate} className={cn('nav-item is-sub', current && 'is-current')} activeOptions={{ exact: true, includeSearch: true }} aria-current={current ? 'page' : undefined}>
                   <DuoIcon name={REVIEW_SUB_ICONS[r.aba] ?? 'star'} color={pageIconColor(page, tokens)} size="sm" />
                   <span className="truncate">{r.label}</span>
+                </Link>
+              </li>
+            )
+          })}
+        </ul>
+      )}
+    </li>
+  )
+}
+
+/** Terceiro nível do menu (20/12): os idiomas em Idiomas, as categorias em Pessoais e Curiosidades, os continentes em Países. */
+const STUDY_NAV_AREA: Record<string, StudyArea> = { 'estudos-idiomas': 'idiomas', 'estudos-pessoais': 'pessoais', 'estudos-curiosidades': 'curiosidades', 'estudos-paises': 'paises' }
+
+/** Começa fechado e abre sozinho quando você está naquela página; a setinha abre e fecha. */
+function StudyNavItem({ page, area, link, onNavigate }: { page: PageDef; area: StudyArea; link: React.ReactNode; onNavigate?: () => void }) {
+  const groups = useCollection('study_groups')
+  const loc = useRouterState({ select: (s) => s.location })
+  const here = loc.pathname === page.path
+  const g = (loc.search as { g?: string }).g
+  const [manual, setManual] = useState<boolean | null>(null)
+  const kids = (groups.data ?? []).filter((x) => x.area === area && !x.parentId && !x.hidden).sort((a, b) => a.position - b.position || a.name.localeCompare(b.name))
+  if (!kids.length) return <li>{link}</li>
+  const open = manual ?? here
+  const listId = `menu-sub-${page.key}`
+  return (
+    <li>
+      <div className="flex items-center gap-0.5">
+        <div className="min-w-0 flex-1">{link}</div>
+        <button type="button" className="nav-sub-toggle" aria-expanded={open} aria-controls={listId} aria-label={`${open ? 'Esconder' : 'Mostrar'} as partes de ${page.label}`} onClick={() => setManual(!open)}>
+          {open ? <ChevronDown aria-hidden="true" /> : <ChevronRight aria-hidden="true" />}
+        </button>
+      </div>
+      {open && (
+        <ul id={listId} className="nav-sub" aria-label={`Partes de ${page.label}`}>
+          {kids.map((k) => {
+            const current = here && g === k.id
+            const mark = (k.meta.flag as string | undefined) ?? k.icon ?? null
+            return (
+              <li key={k.id}>
+                <Link to={page.path} search={{ g: k.id } as never} onClick={onNavigate} className={cn('nav-item is-sub', current && 'is-current')} activeOptions={{ exact: true, includeSearch: true }} aria-current={current ? 'page' : undefined}>
+                  <span className="nav-kid-mark" aria-hidden="true" style={{ '--k': k.color ?? (k.meta.colors as string[] | undefined)?.[0] ?? 'var(--estudos)' } as React.CSSProperties}>
+                    {mark && !/^[a-z-]+$/.test(mark) ? mark : ''}
+                  </span>
+                  <span className="truncate">{k.name}</span>
                 </Link>
               </li>
             )

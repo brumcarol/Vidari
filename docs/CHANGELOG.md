@@ -942,3 +942,7 @@ Prévia aprovada: “Prévia: Sagas e Ouvir” (8 telas). Mudança no banco (mig
 - **Caderno dos Estudos**: a barra de seções (os chips que levam até cada título e o “+ Seção”) agora aparece em todos os tópicos, não só nos países. Botão **Tela cheia** deixa o caderno ocupando a tela toda, para escrever com calma (Esc ou “Sair da tela cheia” volta).
 - **Notas com seções em todo o site**: as notas das páginas grandes (hábito, tarefa, atividade, compromisso, metas e projetos, tarefa da Casa, música, álbum, playlist) e as notas da saga ganharam seções, como os cadernos dos países: chips para trocar de seção, “+ Seção”, nome editável e lixeirinha. O texto que já existia vira a seção “Geral”; nada se perde e nada muda no banco.
 
+
+## Revisão geral — Etapa 2, partes F3 e F4: menu com terceiro nível e “Ligar ou cadastrar” (20/12)
+- **Menu**: Idiomas mostra os idiomas (com a bandeira), Estudos Pessoais e Curiosidades mostram as categorias e Países mostra os continentes. Começa fechado e abre sozinho quando você está na página; tocar abre direto o idioma, a categoria ou o continente. Espiritualidade ainda não tem conteúdo dentro das subpáginas (estão em construção); o terceiro nível entra quando elas tiverem.
+- **Ligar**: a janela ganhou os chips de tipo com a quantidade (Tudo, Tópico de estudo, Livro…) e o **“+ Cadastrar novo”**: cria livro, filme, série, música, lugar, hobby, desejo ou inspiração com o nome buscado, já ligado, e abre a paginazinha para completar.

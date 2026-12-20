@@ -101,3 +101,34 @@ test('Menu: Estudos e Espiritualidade também viram seções depois de Pilares',
   await nav.locator('.nav-section-name', { hasText: 'Estudos' }).click()
   await expect(page.getByRole('heading', { level: 1, name: 'Estudos' })).toBeVisible()
 })
+
+test('Menu: terceiro nível com os idiomas, fechado até abrir a página', async ({ page }, info) => {
+  await page.goto('/pilares/estudos/idiomas')
+  await expect(page.getByRole('button', { name: 'Abrir Inglês' })).toBeVisible()
+  if (info.project.name === 'celular') await page.getByRole('button', { name: 'Menu' }).click()
+  if (info.project.name === 'tablet') await page.getByRole('button', { name: 'Expandir menu' }).click()
+  const nav = page.getByRole('navigation', { name: 'Menu principal' })
+  const parts = nav.getByRole('list', { name: 'Partes de Idiomas' }).last()
+  await parts.getByRole('link', { name: 'Espanhol' }).click()
+  await expect(page.getByRole('heading', { level: 1, name: 'Espanhol' })).toBeVisible()
+  // Países fica fechado enquanto você não está lá
+  await expect(nav.getByRole('list', { name: 'Partes de Países' })).toHaveCount(0)
+})
+
+test('Ligar ou cadastrar: filtrar por tipo e cadastrar um livro novo já ligado', async ({ page }) => {
+  const errors = noErrors(page)
+  await page.goto('/pilares/estudos/idiomas')
+  await page.getByRole('button', { name: 'Abrir Inglês' }).click()
+  await page.getByLabel('Mapa de estudos de Inglês').getByRole('button', { name: 'Alfabeto' }).click()
+  await page.getByRole('button', { name: 'Ligar', exact: true }).click()
+  const d = page.getByRole('dialog')
+  await expect(d.getByRole('radiogroup', { name: 'Tipo' })).toBeVisible()
+  await d.getByLabel('Buscar o que ligar').fill('Gramática viva (exemplo)')
+  await d.getByRole('button', { name: 'Cadastrar novo' }).click()
+  await d.getByRole('group', { name: 'Cadastrar como' }).getByRole('button', { name: 'Livro' }).click()
+  // a paginazinha do livro novo abre para completar
+  await expect(page.getByRole('dialog').getByText('Gramática viva (exemplo)').first()).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(page.getByRole('button', { name: /Gramática viva \(exemplo\)/ }).first()).toBeVisible()
+  expect(errors).toEqual([])
+})

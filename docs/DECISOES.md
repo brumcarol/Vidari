@@ -824,3 +824,6 @@ A cor do idioma (`color` ou a primeira de `meta.colors`) vira só a variável `-
 ## D208 — Seções nas notas sem mudar o banco (20/12)
 As notas de texto livre continuam um texto só; cada seção começa com uma linha `## Título` (`splitSections`/`joinSections` em `src/domain/sections.ts`). O texto antes da primeira seção é a “Geral”, então as notas antigas aparecem como a primeira seção sem migração. `SectionedNote` (em `features/common`) substitui o `TextNote` e as notas da página grande e da saga, e mostra uma seção por vez (chips). No caderno em blocos dos Estudos, as seções são os blocos h1/h2, como já era nos países; agora a barra vale para todos os tópicos e há tela cheia (CSS `position: fixed`, Esc fecha).
 
+
+## D209 — Terceiro nível do menu e cadastro rápido nas Ligações (20/12)
+O terceiro nível vem dos dados (`study_groups` de primeiro nível, não escondidos), não de páginas fixas: cada item é a página da área com `?g=<id>`, que as páginas já entendiam. Estado aberto: começa igual a “estou nesta página” e a setinha passa a mandar (estado local, sem preferência salva). O cadastro rápido das Ligações monta o registro com o `schema.parse` do tipo (para vir com as listas vazias e os padrões) e usa o `useInsert` de sempre; tipos com campos obrigatórios além do nome (tarefa, gasto, consulta…) ficam fora e continuam sendo criados nas páginas deles.

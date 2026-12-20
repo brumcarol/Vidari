@@ -2,7 +2,10 @@ import { useMemo, useState } from 'react'
 import { Link2, Plus, Search, Trash2 } from 'lucide-react'
 import { useCollection, useInsert, useRemove } from '@/data/hooks'
 import { Button, Dialog, TextField, PillGroup } from '@/design-system/components'
-import { LINK_REASONS, linksOf, type Ref } from '@/domain/links'
+import { z } from 'zod'
+import { bookSchema, hobbySchema, inspirationSchema, musicTrackSchema, placeSchema, titleSchema, wishlistItemSchema } from '@/domain/entities'
+import { newId, nowISO } from '@/lib/id'
+import { LINK_REASONS, linksOf, type LinkType, type Ref } from '@/domain/links'
 import { matchesQuery } from '@/lib/search'
 import { Photo } from '../explore/PhotoField'
 import { DiaryWriteButton } from './DiaryWrite'
@@ -115,15 +118,50 @@ function LinkDialog({ open, me, name, onClose }: { open: boolean; me: Ref; name:
   )
 }
 
+/** O que dá para cadastrar na hora, só com o nome (depois a paginazinha abre para completar). */
+const QUICK: { key: string; label: string; type: LinkType; create: (ins: Inserts, name: string) => string }[] = [
+  { key: 'livro', label: 'Livro', type: 'livro', create: (i, n) => i.books.mutate(fresh(bookSchema, { title: n, status: 'quero' })) },
+  { key: 'filme', label: 'Filme', type: 'titulo', create: (i, n) => i.titles.mutate(fresh(titleSchema, { title: n, kind: 'filme', status: 'quero' })) },
+  { key: 'serie', label: 'Série', type: 'titulo', create: (i, n) => i.titles.mutate(fresh(titleSchema, { title: n, kind: 'serie', status: 'quero' })) },
+  { key: 'musica', label: 'Música', type: 'musica', create: (i, n) => i.music_tracks.mutate(fresh(musicTrackSchema, { title: n })) },
+  { key: 'lugar', label: 'Lugar', type: 'lugar', create: (i, n) => i.places.mutate(fresh(placeSchema, { name: n, status: 'quero' })) },
+  { key: 'hobby', label: 'Hobby', type: 'hobby', create: (i, n) => i.hobbies.mutate(fresh(hobbySchema, { name: n, status: 'quero' })) },
+  { key: 'desejo', label: 'Desejo (Wishlist)', type: 'desejo', create: (i, n) => i.wishlist_items.mutate(fresh(wishlistItemSchema, { title: n, status: 'quero' })) },
+  { key: 'inspiracao', label: 'Inspiração', type: 'inspiracao', create: (i, n) => i.inspirations.mutate(fresh(inspirationSchema, { name: n })) },
+]
+/** Um registro novo com todos os valores padrão do tipo (listas vazias etc.), como os formulários de cada página fazem. */
+function fresh<T extends z.ZodTypeAny>(schema: T, fields: Record<string, unknown>): z.infer<T> {
+  const now = nowISO()
+  return schema.parse({ id: newId(), createdAt: now, updatedAt: now, ...fields })
+}
+type Inserts = { books: ReturnType<typeof useInsert<'books'>>; titles: ReturnType<typeof useInsert<'titles'>>; music_tracks: ReturnType<typeof useInsert<'music_tracks'>>; places: ReturnType<typeof useInsert<'places'>>; hobbies: ReturnType<typeof useInsert<'hobbies'>>; wishlist_items: ReturnType<typeof useInsert<'wishlist_items'>>; inspirations: ReturnType<typeof useInsert<'inspirations'>> }
+
 function LinkForm({ me, onClose }: { me: Ref; onClose: () => void }) {
   const { all } = useLinkables()
+  const openRef = useOpenRef()
   const insert = useInsert('entity_links')
+  const ins: Inserts = { books: useInsert('books'), titles: useInsert('titles'), music_tracks: useInsert('music_tracks'), places: useInsert('places'), hobbies: useInsert('hobbies'), wishlist_items: useInsert('wishlist_items'), inspirations: useInsert('inspirations') }
   const [q, setQ] = useState('')
+  const [kind, setKind] = useState<string>('tudo')
+  const [creating, setCreating] = useState(false)
   const [picked, setPicked] = useState<Linkable | null>(null)
   const [reason, setReason] = useState<string>(LINK_REASONS[0])
   const [own, setOwn] = useState('')
   const [note, setNote] = useState('')
-  const found = all.filter((x) => !(x.type === me.type && x.id === me.id) && (!q.trim() || matchesQuery(`${x.title} ${x.sub}`, q))).slice(0, 40)
+  const others = all.filter((x) => !(x.type === me.type && x.id === me.id))
+  const counts = new Map<string, number>()
+  for (const x of others) counts.set(x.type, (counts.get(x.type) ?? 0) + 1)
+  const kinds = [...counts.entries()].sort((a, b) => b[1] - a[1])
+  const found = others.filter((x) => (kind === 'tudo' || x.type === kind) && (!q.trim() || matchesQuery(`${x.title} ${x.sub}`, q))).slice(0, 60)
+  const quickName = q.trim()
+  const createNew = (k: (typeof QUICK)[number]) => {
+    if (!quickName) return
+    const id = k.create(ins, quickName.slice(0, 200))
+    insert.mutate({ fromType: me.type, fromId: me.id, toType: k.type, toId: id, relation: 'ligado', note: null })
+    onClose()
+    // a paginazinha abre para completar o cadastro
+    openRef({ type: k.type, id })
+  }
   const save = (e: React.FormEvent) => {
     e.preventDefault()
     if (!picked) return
@@ -138,6 +176,18 @@ function LinkForm({ me, onClose }: { me: Ref; onClose: () => void }) {
           <Search className="h-4 w-4 text-muted" aria-hidden />
           <input type="search" autoFocus aria-label="Buscar o que ligar" placeholder="Buscar filme, livro, poema, peça, painel, Diário…" value={q} onChange={(e) => setQ(e.target.value)} />
         </label>
+        {kinds.length > 1 && (
+          <div className="link-kinds" role="radiogroup" aria-label="Tipo">
+            <button type="button" role="radio" aria-checked={kind === 'tudo'} className="chip chip-sm" onClick={() => setKind('tudo')}>
+              Tudo · {others.length}
+            </button>
+            {kinds.map(([t, n]) => (
+              <button key={t} type="button" role="radio" aria-checked={kind === t} className="chip chip-sm" onClick={() => setKind(t)}>
+                {typeLabel(t)} · {n}
+              </button>
+            ))}
+          </div>
+        )}
         <ul className="link-pick">
           {found.map((o) => (
             <li key={`${o.type}:${o.id}`} style={{ '--c': o.color } as React.CSSProperties}>
@@ -150,8 +200,27 @@ function LinkForm({ me, onClose }: { me: Ref; onClose: () => void }) {
               </button>
             </li>
           ))}
-          {found.length === 0 && <li className="text-sm text-muted">Nada com esse nome.</li>}
+          {found.length === 0 && <li className="text-sm text-muted">Nada com esse nome{kind !== 'tudo' ? ` em ${typeLabel(kind)}` : ''}.</li>}
         </ul>
+        <div className="link-new">
+          {!creating ? (
+            <button type="button" className="es-chip is-add" onClick={() => setCreating(true)}>
+              <Plus className="h-3.5 w-3.5" /> Cadastrar novo
+            </button>
+          ) : (
+            <>
+              <span className="field-label">{quickName ? `Cadastrar “${quickName}” como…` : 'Escreva o nome na busca e escolha o que é:'}</span>
+              <div className="flex flex-wrap gap-1.5" role="group" aria-label="Cadastrar como">
+                {QUICK.map((k) => (
+                  <button key={k.key} type="button" className="chip chip-sm" disabled={!quickName} onClick={() => createNew(k)}>
+                    <Plus className="h-3.5 w-3.5" /> {k.label}
+                  </button>
+                ))}
+              </div>
+              <small className="text-muted">Cria com o nome, já ligado, e abre a paginazinha para você completar.</small>
+            </>
+          )}
+        </div>
       </div>
     )
   return (
