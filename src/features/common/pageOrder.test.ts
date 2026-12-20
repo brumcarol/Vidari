@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { PageDef } from '@/config/navigation'
-import { movePage, sortPages } from './pageOrder'
+import { movePage, sortKeys, sortPages } from './pageOrder'
 
 const p = (key: string) => ({ key }) as PageDef
 
@@ -14,5 +14,9 @@ describe('ordem das páginas', () => {
   it('move uma casa e não passa das pontas', () => {
     expect(movePage([p('a'), p('b'), p('c')], 'c', -1)).toEqual(['a', 'c', 'b'])
     expect(movePage([p('a'), p('b')], 'a', -1)).toBeNull()
+  })
+  it('ordena as seções do menu pela lista salva, com as novas no fim', () => {
+    expect(sortKeys(['organizacao', 'pilares', 'secao-estudos'], ['secao-estudos', 'organizacao'])).toEqual(['secao-estudos', 'organizacao', 'pilares'])
+    expect(sortKeys(['a', 'b'], undefined)).toEqual(['a', 'b'])
   })
 })

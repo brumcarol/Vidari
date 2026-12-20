@@ -3,7 +3,7 @@ import { usePageOrder } from '@/features/common/pageOrder'
 import { Link, useRouterState } from '@tanstack/react-router'
 import { ArrowDown, ArrowUp, ArrowUpDown, Check, ChevronDown, ChevronLeft, ChevronRight } from 'lucide-react'
 import { REVIEW_SUBPAGES } from '@/features/reviews/ReviewsHub'
-import { childrenOf, NAV_GROUPS, pageByKey, pagesInGroup, type NavGroup, type PageDef } from '@/config/navigation'
+import { childrenOf, groupByKey, NAV_GROUPS, pageByKey, pagesInGroup, type NavGroup, type PageDef } from '@/config/navigation'
 import { DuoIcon } from '@/design-system/icons/Icon'
 import { MoonPhaseIcon, Pentagram } from '@/design-system/icons/ornaments'
 import { NO_ORNAMENT } from '@/design-system/icons/OrnamentView'
@@ -20,11 +20,16 @@ import { useUI } from '../ui-store'
  */
 /** Chave do título “Pilares” na lista de grupos recolhidos. */
 const PILLARS_KEY = 'pilares'
+/** As partes do menu, na ordem de sempre (ela muda em “Mudar a ordem”); o Sistema fica sempre no fim. */
+const MENU_SCOPE = '__menu'
+const MENU_SECTIONS: Record<string, string> = { 'secao-estudos': 'estudos', 'secao-espiritualidade': 'espiritualidade' }
+const MENU_BLOCKS = [...NAV_GROUPS.filter((g) => !g.page && g.key !== 'sistema').map((g) => g.key as string), PILLARS_KEY, ...Object.keys(MENU_SECTIONS)]
 
 export function Sidebar({ collapsed, onNavigate, className }: { collapsed: boolean; onNavigate?: () => void; className?: string }) {
   const { closedGroups, toggleGroup } = useUI()
   const order = usePageOrder()
   const [arranging, setArranging] = useState(false)
+  const blocks = order.sortedKeys(MENU_SCOPE, MENU_BLOCKS)
   return (
     <nav aria-label="Menu principal" className={cn('menu-a flex h-full flex-col overflow-y-auto overflow-x-hidden text-menu-ink', collapsed ? 'is-collapsed w-[4.25rem] items-center px-2 py-4' : 'w-56 px-2.5 py-4', className)}>
       <div className={cn('flex items-center', collapsed ? 'mb-3 flex-col gap-3' : 'mb-1 justify-between gap-2 pl-2')}>
@@ -35,48 +40,48 @@ export function Sidebar({ collapsed, onNavigate, className }: { collapsed: boole
       </div>
       {!collapsed && <MenuOrnament />}
 
-      {NAV_GROUPS.map((g) => {
-        const main = g.page ? pageByKey(g.page) : undefined
-        // pilar: o nome abre a página do pilar e a setinha (separada) abre as páginas de dentro; a ordem delas é a do pilar
-        if (main) {
-          const first = NAV_GROUPS.find((x) => x.page)?.key === g.key
-          // os pilares ficam embaixo de um título “Pilares”, igual aos outros grupos (14/12); a setinha dele esconde todos
-          const pillarsOpen = collapsed || arranging || !closedGroups.includes(PILLARS_KEY)
-          const group = pillarsOpen ? <PillarGroup group={g} page={main} collapsed={collapsed} arranging={arranging} onNavigate={onNavigate} /> : null
-          if (!first || collapsed) return <Fragment key={g.key}>{group}</Fragment>
+      {blocks.map((key, bi) => {
+        const arrange = arranging ? { first: bi === 0, last: bi === blocks.length - 1, move: (d: -1 | 1) => order.moveKey(MENU_SCOPE, MENU_BLOCKS, key, d) } : undefined
+        // os pilares ficam embaixo de um título “Pilares”, igual aos outros grupos (14/12); a setinha dele esconde todos
+        if (key === PILLARS_KEY) {
+          const pillars = NAV_GROUPS.filter((g) => g.page)
+          if (collapsed)
+            return (
+              <Fragment key={key}>
+                {pillars.map((g) => (
+                  <PillarGroup key={g.key} group={g} page={pageByKey(g.page!)!} collapsed arranging={false} onNavigate={onNavigate} />
+                ))}
+              </Fragment>
+            )
+          const pillarsOpen = arranging || !closedGroups.includes(PILLARS_KEY)
           return (
-            <Fragment key={g.key}>
-              <button type="button" className="nav-group" aria-expanded={pillarsOpen} aria-controls="menu-grupo-pilares" onClick={() => toggleGroup(PILLARS_KEY)}>
-                <span className="nav-group-name">Pilares</span>
-                {pillarsOpen ? <ChevronDown aria-hidden="true" /> : <ChevronRight aria-hidden="true" />}
-              </button>
-              <div id="menu-grupo-pilares" className="contents">
-                {group}
-              </div>
-            </Fragment>
-          )
-        }
-        const pages = order.sorted(g.key, pagesInGroup(g.key))
-        // um grupo de uma página só (o Sistema) não ganha título: vira a última linha do menu, depois de um traço (14/12)
-        if (pages.length === 1 && !collapsed)
-          return (
-            <div key={g.key} className={cn('w-full', g.key === 'sistema' && 'mt-auto')}>
-              <div className="nav-sep" aria-hidden="true" />
-              <ul className="m-0 flex list-none flex-col gap-0.5 p-0">
-                <NavItem page={pages[0]!} collapsed={false} onNavigate={onNavigate} />
-              </ul>
+            <div key={key} className="w-full">
+              <GroupHead label="Pilares" open={pillarsOpen} listId="menu-grupo-pilares" onToggle={() => toggleGroup(PILLARS_KEY)} arrange={arrange} />
+              {pillarsOpen && (
+                <div id="menu-grupo-pilares" className="contents">
+                  {pillars.map((g) => (
+                    <PillarGroup key={g.key} group={g} page={pageByKey(g.page!)!} collapsed={false} arranging={arranging} onNavigate={onNavigate} />
+                  ))}
+                </div>
+              )}
             </div>
           )
+        }
+        // Estudos e Espiritualidade: além de pilares, têm uma parte própria no menu (20/12); o nome abre a página principal
+        const section = MENU_SECTIONS[key]
+        if (section) {
+          if (collapsed) return null
+          const page = pageByKey(section)!
+          return <SectionGroup key={key} sectionKey={key} group={groupByKey(page.group)!} page={page} arranging={arranging} arrange={arrange} onNavigate={onNavigate} />
+        }
+        const g = groupByKey(key as NavGroup['key'])
+        if (!g) return null
+        const pages = order.sorted(g.key, pagesInGroup(g.key))
         const open = collapsed || arranging || !closedGroups.includes(g.key)
         const listId = `menu-grupo-${g.key}`
         return (
-          <div key={g.key} className={cn('w-full', g.key === 'sistema' && 'mt-auto', collapsed && 'mt-2 border-t border-line pt-2 first-of-type:mt-0')}>
-            {!collapsed && (
-              <button type="button" className="nav-group" aria-expanded={open} aria-controls={listId} onClick={() => toggleGroup(g.key)}>
-                <span className="nav-group-name">{g.label}</span>
-                {open ? <ChevronDown aria-hidden="true" /> : <ChevronRight aria-hidden="true" />}
-              </button>
-            )}
+          <div key={g.key} className={cn('w-full', collapsed && 'mt-2 border-t border-line pt-2 first-of-type:mt-0')}>
+            {!collapsed && <GroupHead label={g.label} open={open} listId={listId} onToggle={() => toggleGroup(g.key)} arrange={arrange} />}
             {open && (
               <ul id={listId} className="m-0 flex list-none flex-col gap-0.5 p-0">
                 {pages.map((p, i) => (
@@ -93,6 +98,31 @@ export function Sidebar({ collapsed, onNavigate, className }: { collapsed: boole
           </div>
         )
       })}
+      {(() => {
+        // o Sistema (grupo de uma página só) não ganha título: vira a última linha do menu, depois de um traço (14/12)
+        const sys = pagesInGroup('sistema')
+        if (!sys.length) return null
+        if (collapsed)
+          return (
+            <div className="mt-auto w-full border-t border-line pt-2">
+              <ul className="m-0 flex list-none flex-col gap-0.5 p-0">
+                {sys.map((p) => (
+                  <NavItem key={p.key} page={p} collapsed onNavigate={onNavigate} />
+                ))}
+              </ul>
+            </div>
+          )
+        return (
+          <div className="mt-auto w-full">
+            <div className="nav-sep" aria-hidden="true" />
+            <ul className="m-0 flex list-none flex-col gap-0.5 p-0">
+              {sys.map((p) => (
+                <NavItem key={p.key} page={p} collapsed={false} onNavigate={onNavigate} />
+              ))}
+            </ul>
+          </div>
+        )
+      })()}
       {!collapsed && (
         <div className="menu-arrange">
           <button type="button" className={cn('menu-arrange-btn', arranging && 'is-on')} aria-pressed={arranging} onClick={() => setArranging(!arranging)}>
@@ -107,6 +137,57 @@ export function Sidebar({ collapsed, onNavigate, className }: { collapsed: boole
         </div>
       )}
     </nav>
+  )
+}
+
+/** O título de uma parte do menu (Organização, Pilares…), com as setinhas de mudar a ordem no modo “Mudar a ordem”. */
+function GroupHead({ label, open, listId, onToggle, arrange }: { label: string; open: boolean; listId: string; onToggle: () => void; arrange?: Arrange }) {
+  const head = (
+    <button type="button" className="nav-group" aria-expanded={open} aria-controls={listId} onClick={onToggle}>
+      <span className="nav-group-name">{label}</span>
+      {open ? <ChevronDown aria-hidden="true" /> : <ChevronRight aria-hidden="true" />}
+    </button>
+  )
+  if (!arrange) return head
+  return (
+    <div className="flex items-center gap-0.5">
+      <div className="min-w-0 flex-1">{head}</div>
+      <MoveArrows label={label} arrange={arrange} />
+    </div>
+  )
+}
+
+/**
+ * Parte própria de um pilar no menu (Estudos e Espiritualidade, 20/12): o nome, na cor do pilar, abre a página principal;
+ * a setinha recolhe ou mostra as páginas de dentro (a mesma ordem das páginas do pilar).
+ */
+function SectionGroup({ sectionKey, group, page, arranging, arrange, onNavigate }: { sectionKey: string; group: NavGroup; page: PageDef; arranging: boolean; arrange?: Arrange; onNavigate?: () => void }) {
+  const { closedGroups, toggleGroup } = useUI()
+  const order = usePageOrder()
+  const tokens = useGlobalTokens()
+  const pages = order.sorted(page.key, pagesInGroup(group.key))
+  const open = arranging || !closedGroups.includes(sectionKey)
+  const listId = `menu-secao-${group.key}`
+  return (
+    <div className="w-full" style={{ '--pillar-c': pageIconColor(page, tokens) } as React.CSSProperties}>
+      <div className="nav-section">
+        <Link to={page.path} onClick={onNavigate} className="nav-section-name" activeOptions={{ exact: true, includeSearch: false }}>
+          {group.label}
+        </Link>
+        <span className="nav-section-line" aria-hidden="true" />
+        <button type="button" className="nav-sub-toggle" aria-expanded={open} aria-controls={listId} aria-label={`${open ? 'Esconder' : 'Mostrar'} as páginas de ${group.label}`} onClick={() => toggleGroup(sectionKey)}>
+          {open ? <ChevronDown aria-hidden="true" /> : <ChevronRight aria-hidden="true" />}
+        </button>
+        {arrange && <MoveArrows label={group.label} arrange={arrange} />}
+      </div>
+      {open && (
+        <ul id={listId} className="m-0 flex list-none flex-col gap-0.5 p-0" aria-label={`Páginas de ${group.label}`}>
+          {pages.map((p, i) => (
+            <NavItem key={p.key} page={p} collapsed={false} onNavigate={onNavigate} arrange={arranging ? { first: i === 0, last: i === pages.length - 1, move: (d) => order.move(page.key, pages, p.key, d) } : undefined} />
+          ))}
+        </ul>
+      )}
+    </div>
   )
 }
 

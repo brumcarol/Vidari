@@ -47,12 +47,15 @@ function useDocs(): Doc[] {
   const beauty = useCollection('beauty_tasks').data ?? EMPTY
   const bills = useCollection('fin_bills').data ?? EMPTY
   const incomes = useCollection('fin_incomes').data ?? EMPTY
+  const studyNotes = useCollection('study_notes').data ?? EMPTY
   return useMemo(() => {
     // o texto inteiro do Diário, dos Poemas e dos Fragmentos entra na busca (o título vem do índice das ligações)
     const textOf = new Map<string, string>()
     for (const e of alive(diary)) textOf.set(`diario:${e.id}`, e.body)
     for (const p of alive(poems)) textOf.set(`poema:${p.id}`, `${p.body}\n${p.tags.join(' ')}`)
     for (const f of alive(fragments)) textOf.set(`fragmento:${f.id}`, `${f.text}\n${f.tags.join(' ')}`)
+    // Estudos: o caderno de cada tópico (o texto das anotações) entra na busca do tópico
+    for (const n of alive(studyNotes)) if (n.plain) textOf.set(`estudo:${n.topicId}`, n.plain)
     const docs: Doc[] = [
       ...PAGES.filter((p) => !p.construction).map((p) => ({ key: `page:${p.key}`, group: 'Páginas', title: p.label, sub: p.summary, go: { page: p.path } })),
       ...all.map((x) => ({ key: `${x.type}:${x.id}`, group: groupOf(x.type), title: x.title, sub: x.sub, text: textOf.get(`${x.type}:${x.id}`) ?? null, go: { ref: { type: x.type, id: x.id } } })),
@@ -65,7 +68,7 @@ function useDocs(): Doc[] {
       ...alive(incomes).map((i) => ({ key: `entrada:${i.id}`, group: 'Finanças', title: i.description, sub: 'Entrada', go: { to: '/pilares/financas/entradas' } })),
     ]
     return docs
-  }, [all, diary, poems, fragments, tasks, events, habits, house, beauty, bills, incomes])
+  }, [all, diary, poems, fragments, tasks, events, habits, house, beauty, bills, incomes, studyNotes])
 }
 
 function groupOf(type: string): string {
@@ -73,6 +76,7 @@ function groupOf(type: string): string {
   if (type === 'poema' || type === 'fragmento') return 'Poemas'
   if (type === 'gasto' || type === 'desejo') return 'Finanças'
   if (['profissional', 'consulta', 'treino', 'exercicio'].includes(type)) return 'Saúde'
+  if (type === 'estudo' || type === 'estudo_grupo') return 'Estudos'
   if (['peca', 'look', 'referencia', 'painel', 'paleta', 'combinacao', 'produto'].includes(type)) return 'Beleza'
   if (['meta', 'projeto'].includes(type)) return 'Metas e projetos'
   return 'Interesses'

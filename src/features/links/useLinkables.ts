@@ -40,6 +40,8 @@ export function useLinkables() {
   const hItems = useCollection('health_items').data ?? EMPTY
   const fSessions = useCollection('fit_sessions').data ?? EMPTY
   const fExercises = useCollection('fit_exercises').data ?? EMPTY
+  const sTopics = useCollection('study_topics').data ?? EMPTY
+  const sGroups = useCollection('study_groups').data ?? EMPTY
   return useMemo(() => {
     const o = allOptions(wOpts.filter((r) => !r.deletedAt))
     const alive = <T extends { deletedAt?: string | null }>(xs: T[]) => xs.filter((x) => !x.deletedAt)
@@ -73,10 +75,18 @@ export function useLinkables() {
       ...alive(hItems).map((i) => ({ type: 'consulta' as const, id: i.id, title: i.name, sub: [HEALTH_KIND[i.kind] ?? 'Consulta', i.date ? i.date.split('-').reverse().join('/') : null].filter(Boolean).join(' · '), color: SAUDE })),
       ...alive(fSessions).map((t) => ({ type: 'treino' as const, id: t.id, title: t.name, sub: ['Treino', t.modality, t.focus].filter(Boolean).join(' · '), color: SAUDE })),
       ...alive(fExercises).map((e) => ({ type: 'exercicio' as const, id: e.id, title: e.name, sub: ['Exercício', e.modality, e.region].filter(Boolean).join(' · '), color: SAUDE })),
+      ...alive(sGroups)
+        .filter((g) => !g.parentId)
+        .map((g) => ({ type: 'estudo_grupo' as const, id: g.id, title: `${(g.meta?.flag as string) ?? g.icon ?? ''} ${g.name}`.trim(), sub: `Estudos · ${STUDY_AREA[g.area] ?? ''}`, color: g.color ?? ESTUDOS })),
+      ...alive(sTopics).map((t) => {
+        const g = sGroups.find((x) => x.id === t.groupId)
+        const p = g?.parentId ? sGroups.find((x) => x.id === g.parentId) : undefined
+        return { type: 'estudo' as const, id: t.id, title: t.kind === 'pais' ? `${t.info?.flag ?? ''} ${t.title}`.trim() : t.title, sub: ['Estudos', p?.name, t.level ? (t.level === 'C' ? 'C1/C2' : t.level) : null, g?.name].filter(Boolean).join(' · '), color: p?.color ?? g?.color ?? ESTUDOS }
+      }),
     ]
     const byKey = new Map(all.map((x) => [`${x.type}:${x.id}`, x]))
     return { all, find: (r: Ref) => byKey.get(`${r.type}:${r.id}`) ?? null }
-  }, [titles, books, tracks, albums, playlists, places, hobbies, wishes, inspirations, genres, goals, projects, poems, fragments, wItems, wLooks, wOpts, refs, panels, palettes, combos, products, diary, expenses, hPros, hItems, fSessions, fExercises])
+  }, [titles, books, tracks, albums, playlists, places, hobbies, wishes, inspirations, genres, goals, projects, poems, fragments, wItems, wLooks, wOpts, refs, panels, palettes, combos, products, diary, expenses, hPros, hItems, fSessions, fExercises, sTopics, sGroups])
 }
 
 export const typeLabel = (t: string) => LINK_TYPE_LABELS[t as LinkType] ?? 'Coisa'
@@ -86,6 +96,9 @@ const firstLine = (t: string, max = 80) => {
   return l.length > max ? `${l.slice(0, max - 1)}…` : l
 }
 const SAUDE = 'var(--v-pillar-saude, #d9a21b)'
+const ESTUDOS = 'var(--v-pillar-estudos, #4778d0)'
+const STUDY_AREA: Record<string, string> = { idiomas: 'Idiomas', pessoais: 'Estudos Pessoais', curiosidades: 'Curiosidades', paises: 'Países' }
+const STUDY_PATH: Record<string, string> = { idiomas: '/pilares/estudos/idiomas', pessoais: '/pilares/estudos/pessoais', curiosidades: '/pilares/estudos/curiosidades', paises: '/pilares/estudos/paises' }
 const HEALTH_KIND: Record<string, string> = { consulta: 'Consulta', exame: 'Exame', procedimento: 'Procedimento', retorno: 'Retorno' }
 const DIARY_KIND: Record<string, string> = { emocao: 'Registro emocional', reflexao: 'Reflexão do dia', descoberta: 'Descoberta', revisao: 'Revisão', gatilho: 'Gatilho', padrao: 'Padrão', estrategia: 'Estratégia', inventario: 'Inventário' }
 
@@ -94,6 +107,7 @@ const WARDROBE = '/pilares/beleza/guarda-roupa'
 /** Os tipos que abrem a página deles (os outros abrem a paginazinha). */
 const PAGE_OF: Partial<Record<LinkType, (id: string) => { to: string; params?: Record<string, string>; search?: Record<string, string> }>> = {
   poema: (id) => ({ to: '/palavras/poemas/poema/$id', params: { id } }),
+  estudo: (id) => ({ to: '/ver/$tipo/$id', params: { tipo: 'estudo', id } }),
   fragmento: () => ({ to: '/palavras/poemas/fragmentos' }),
   peca: (id) => ({ to: WARDROBE, search: { parte: 'acervo', id } }),
   look: (id) => ({ to: WARDROBE, search: { parte: 'looks', aba: 'meus', id } }),
@@ -110,7 +124,14 @@ export function useOpenRef() {
   const open = usePeek((s) => s.open)
   const close = usePeek((s) => s.close)
   const navigate = useNavigate()
+  const sGroups = useCollection('study_groups').data ?? EMPTY
   return (r: Ref) => {
+    if (r.type === 'estudo_grupo') {
+      // idioma, categoria ou continente: a página da área, aberta nele
+      const g = sGroups.find((x) => x.id === r.id)
+      close()
+      return void navigate({ to: g ? STUDY_PATH[g.area] : '/pilares/estudos', search: g ? { g: g.parentId ?? g.id } : {} } as never)
+    }
     const page = PAGE_OF[r.type as LinkType]
     if (!page) return open({ tipo: r.type as PeekKind, id: r.id })
     close()

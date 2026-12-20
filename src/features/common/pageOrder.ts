@@ -11,6 +11,13 @@ export function sortPages(pages: PageDef[], saved: string[] | undefined): PageDe
   return [...pages].sort((a, b) => (pos.get(a.key) ?? 1e6 + pages.indexOf(a)) - (pos.get(b.key) ?? 1e6 + pages.indexOf(b)))
 }
 
+/** Ordena chaves pela lista salva; as novas vão para o fim, na ordem de sempre. */
+export function sortKeys(keys: string[], saved: string[] | undefined): string[] {
+  if (!saved?.length) return [...keys]
+  const pos = new Map(saved.map((k, i) => [k, i]))
+  return [...keys].sort((a, b) => (pos.get(a) ?? 1e6 + keys.indexOf(a)) - (pos.get(b) ?? 1e6 + keys.indexOf(b)))
+}
+
 /** Move uma página uma casa para cima (-1) ou para baixo (+1) dentro da lista já ordenada. */
 export function movePage(list: PageDef[], key: string, dir: -1 | 1): string[] | null {
   const keys = list.map((p) => p.key)
@@ -33,6 +40,16 @@ export function usePageOrder() {
     const next = movePage(sortPages(pages, order[scope]), key, dir)
     if (next) save({ order: { ...order, [scope]: next } })
   }
+  /** Para listas de chaves (ex.: a ordem das partes do menu). */
+  const sortedKeys = (scope: string, keys: string[]) => sortKeys(keys, order[scope])
+  const moveKey = (scope: string, keys: string[], key: string, dir: -1 | 1) => {
+    const list = sortKeys(keys, order[scope])
+    const i = list.indexOf(key)
+    const j = i + dir
+    if (i < 0 || j < 0 || j >= list.length) return
+    ;[list[i], list[j]] = [list[j]!, list[i]!]
+    save({ order: { ...order, [scope]: list } })
+  }
   const reset = () => save({ order: {} })
-  return { sorted, move, reset, hasCustom: Object.keys(order).length > 0 }
+  return { sorted, move, sortedKeys, moveKey, reset, hasCustom: Object.keys(order).length > 0 }
 }

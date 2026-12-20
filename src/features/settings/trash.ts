@@ -15,6 +15,8 @@ const firstLine = (s: string) => s.split('\n').map((l) => l.trim()).find(Boolean
 
 /** Tarefa vai para a página da área (Casa, Beleza, Metas...). */
 const TASK_PAGE: Record<string, string> = { inbox: 'inbox', pendencias: 'pendencias', casa: 'casa', beleza: 'beleza', saude: 'saude', estudos: 'estudos', financas: 'financas', espiritualidade: 'espiritualidade', projetos: 'metas' }
+/** Estudos: a página da área do tópico. */
+const STUDY_PAGE: Record<string, string> = { idiomas: 'estudos-idiomas', pessoais: 'estudos-pessoais', curiosidades: 'estudos-curiosidades', paises: 'estudos-paises' }
 const REVIEW_PAGE: Record<string, string> = { filme: 'assistir-avaliacoes', serie: 'assistir-avaliacoes', temporada: 'assistir-avaliacoes', episodio: 'assistir-avaliacoes', franquia: 'assistir-avaliacoes', livro: 'biblioteca-avaliacoes', saga: 'biblioteca-avaliacoes', lugar: 'explorar-avaliacoes', album: 'ouvir-avaliacoes' }
 const REVIEW_WHAT: Record<string, string> = { filme: 'filme', serie: 'série', temporada: 'temporada', episodio: 'episódio', franquia: 'franquia', livro: 'livro', saga: 'saga', lugar: 'lugar', album: 'álbum' }
 const INVEST_MOVE: Record<string, string> = { aporte: 'Aporte', resgate: 'Resgate', valor: 'Atualização de valor' }
@@ -93,6 +95,9 @@ export const TRASHABLE: TrashKind[] = [
   { c: 'fit_sessions', label: 'Treino', name: field('name'), page: fixed('saude-treinos') },
   { c: 'fit_logs', label: 'Treino feito', name: (r) => `${str(r.sessionName) || 'Treino'} de ${str(r.date).split('-').reverse().join('/')}`, page: fixed('saude-treinos') },
   { c: 'body_checkins', label: 'Registro do Progresso', name: (r) => `Registro de ${str(r.date).split('-').reverse().join('/')}`, page: fixed('saude-progresso') },
+  { c: 'study_groups', label: 'Idioma, categoria ou continente (Estudos)', name: field('name'), page: (r) => STUDY_PAGE[str(r.area)] ?? 'estudos' },
+  { c: 'study_topics', label: 'Tópico de estudo', name: field('title'), page: (r) => STUDY_PAGE[str(r.area)] ?? 'estudos' },
+  { c: 'study_materials', label: 'Material de estudo', name: field('title'), page: fixed('estudos') },
   { c: 'views', label: 'Visualização', name: field('name'), page: fixed('sistema') },
   { c: 'palettes', label: 'Paleta', name: field('name'), page: fixed('sistema') },
   { c: 'custom_ornaments', label: 'Ornamento', name: field('name'), page: fixed('sistema') },
