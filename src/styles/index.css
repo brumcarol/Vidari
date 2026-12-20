@@ -7544,3 +7544,38 @@ body.es-full-open { overflow: hidden; }
 .day-emo-week i { width: 100%; height: .55rem; border-radius: 999px; }
 .day-emo-week i.is-empty { background: var(--v-line); }
 .day-emo-week small { font-size: .65rem; color: var(--v-muted); }
+
+/* Ciclos da Jornada (D212) */
+.vi-cycles { display: flex; flex-direction: column; gap: .6rem; }
+.vi-cyc-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr)); gap: .6rem; }
+.vi-cyc { display: flex; flex-direction: column; gap: .3rem; padding: .8rem .9rem; border-radius: var(--vi-r); background: var(--v-surface); border: 1px solid var(--v-line); min-width: 0; }
+.vi-cyc.is-on { border-color: color-mix(in srgb, var(--v-brand) 45%, var(--v-line)); box-shadow: 0 1px 0 color-mix(in srgb, var(--v-brand) 20%, transparent); }
+.vi-cyc.is-next { padding: 0; border-style: dashed; background: transparent; }
+.vi-cyc-cap { font-size: .7rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--v-muted); }
+.vi-cyc.is-on .vi-cyc-cap { color: var(--v-brand); }
+.vi-cyc-sub { font-size: .8rem; color: var(--v-muted); }
+.vi-cyc-link { align-self: flex-start; border: 0; background: none; padding: 0; font-size: .8rem; color: var(--v-brand); text-decoration: underline; cursor: pointer; }
+.vi-cyc-new { display: flex; flex-direction: column; gap: .3rem; width: 100%; height: 100%; padding: .8rem .9rem; border: 0; border-radius: var(--vi-r); background: none; text-align: left; color: var(--v-ink); cursor: pointer; }
+.vi-cyc-new:hover { background: var(--v-surface-2); }
+.vi-cyc-disc summary { cursor: pointer; font-size: .85rem; }
+.vi-cyc-disc ul { list-style: none; margin: .4rem 0 0; padding: 0; display: flex; flex-direction: column; gap: .3rem; }
+.vi-cyc-disc li { display: flex; align-items: center; gap: .5rem; font-size: .85rem; }
+.vi-cyc-pick { display: flex; flex-wrap: wrap; gap: .35rem; }
+.vi-cyc-group { display: flex; flex-direction: column; gap: .4rem; padding-left: .7rem; border-left: 3px solid var(--c, var(--v-line)); }
+.vi-cyc-diff { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: .6rem; }
+.vi-cyc-diff b { display: block; font-size: .85rem; margin-bottom: .25rem; }
+.vi-cyc-cols { display: grid; grid-template-columns: 1fr 1fr; gap: .4rem; font-size: .82rem; }
+.vi-cyc-cols > div { padding: .45rem .55rem; border-radius: .6rem; background: var(--v-surface-2); overflow-wrap: anywhere; }
+.vi-cyc-cols > div.is-now { background: color-mix(in srgb, var(--c, #6b4ea0) 12%, var(--v-surface)); }
+.vi-cyc-cols > div.is-empty { color: var(--v-muted); font-style: italic; }
+.vi-cyc-cols small { display: block; font-size: .68rem; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; color: var(--v-muted); font-style: normal; }
+.vi-stage-add { width: 100%; display: flex; align-items: center; gap: .4rem; margin-top: .3rem; padding: .45rem .55rem; border: 1px dashed var(--v-line); border-radius: .7rem; background: none; color: var(--v-muted); font-size: .8rem; cursor: pointer; }
+.vi-stage-add:hover { color: var(--v-ink); background: var(--v-surface-2); }
+.vi-ans-hist { margin-top: .2rem; font-size: .75rem; color: var(--v-muted); }
+.vi-ans-hist summary { cursor: pointer; }
+.vi-ans-hist ol { margin: .2rem 0 0; padding-left: 1rem; }
+
+/* Guarda-roupa: filtros numa linha (D213) */
+.gr-more { gap: .35rem; padding: 0 .75rem; font: 600 .8125rem var(--font-body); }
+.gr-on-filter { gap: .3rem; }
+.gr-filter-panel { display: flex; flex-wrap: wrap; gap: .4rem; padding: .6rem; border-radius: var(--v-radius, 1rem); background: var(--v-surface); border: 1px solid var(--v-line); }

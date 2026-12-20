@@ -1,63 +1,89 @@
 import { useEffect, useMemo, useState, type CSSProperties } from 'react'
-import { ArrowLeft, ArrowRight, Pause, Pencil, SkipForward } from 'lucide-react'
+import { ArrowLeft, ArrowRight, Pause, Pencil, Plus, SkipForward } from 'lucide-react'
 import { Button } from '@/design-system/components'
 import type { VisualAnswer } from '@/domain/entities'
 import { colorName, REACTION_LABELS, type Reaction } from '@/domain/visual'
 import { cn } from '@/lib/cn'
 import { Art } from './Art'
-import { STAGES, stageByKey, visibleQuestions, type Question, type Stage } from './content/journey'
+import { STAGES, visibleQuestions, type Question, type Stage } from './content/journey'
 import { traitText } from './content/traits'
 import { useVisualNav } from './parts'
 import { styleNameOf, useAnswerMap, useVisualActions, type Visual } from './useVisual'
 import { lookupOf, nextStep, stageProgress } from './journeyState'
+import { CustomStageDialog, CyclesBar, useCycles } from './Cycles'
+import { CUSTOM_PREFIX, customStage, type AnswerHist } from './journeyCycles'
 
 /** Jornada de descoberta: as etapas na lateral e uma pergunta de cada vez. */
 export function JourneyPart({ v }: { v: Visual }) {
   const nav = useVisualNav()
   const map = useAnswerMap(v.answers)
-  const stage = (nav.aba && stageByKey(nav.aba)) || nextStep(map)?.stage || STAGES[0]!
+  const cyc = useCycles()
+  const custom = cyc.value.stages
+  const stages = useMemo(() => [...STAGES, ...(custom ?? []).map(customStage)], [custom])
+  const [creating, setCreating] = useState(false)
+  const stage = (nav.aba && stages.find((s) => s.key === nav.aba)) || nextStep(map)?.stage || STAGES[0]!
   return (
-    <div className="vi-journey">
-      <aside className="vi-journey-side" aria-label="Etapas da jornada">
-        <ol>
-          {STAGES.map((s, i) => {
-            const p = stageProgress(s, map)
-            return (
-              <li key={s.key}>
-                <button type="button" className={cn('vi-stage', p.complete && 'is-done')} aria-current={s.key === stage.key ? 'step' : undefined} style={{ '--c': s.color } as CSSProperties} onClick={() => nav.setSub({ aba: s.key })}>
-                  <span className="vi-stage-n">{p.complete ? '✓' : i + 1}</span>
-                  <span className="min-w-0 flex-1">
-                    <b className="block truncate">{s.name}</b>
-                    <small>{p.complete ? 'Feita (pode editar)' : p.started ? `${p.done} de ${p.total}` : `${p.total} atividades`}</small>
-                  </span>
-                </button>
-              </li>
-            )
-          })}
-        </ol>
-      </aside>
-      <StageRunner key={stage.key} stage={stage} v={v} map={map} />
+    <div className="flex flex-col gap-4">
+      <CyclesBar v={v} stages={stages} map={map} />
+      <div className="vi-journey">
+        <aside className="vi-journey-side" aria-label="Etapas da jornada">
+          <ol>
+            {stages.map((s, i) => {
+              const p = stageProgress(s, map)
+              const mine = s.key.startsWith(CUSTOM_PREFIX)
+              return (
+                <li key={s.key}>
+                  <button type="button" className={cn('vi-stage', p.complete && 'is-done')} aria-current={s.key === stage.key ? 'step' : undefined} style={{ '--c': s.color } as CSSProperties} onClick={() => nav.setSub({ aba: s.key })}>
+                    <span className="vi-stage-n">{p.complete ? '✓' : i + 1}</span>
+                    <span className="min-w-0 flex-1">
+                      <b className="block truncate">{s.name}</b>
+                      <small>
+                        {mine ? 'Sua etapa · ' : ''}
+                        {p.complete ? 'Feita (pode editar)' : p.started ? `${p.done} de ${p.total}` : `${p.total} ${mine ? 'perguntas' : 'atividades'}`}
+                      </small>
+                    </span>
+                  </button>
+                </li>
+              )
+            })}
+          </ol>
+          <button type="button" className="vi-stage-add" onClick={() => setCreating(true)}>
+            <Plus className="h-4 w-4" aria-hidden /> Criar uma etapa minha
+          </button>
+        </aside>
+        <StageRunner key={stage.key} stage={stage} stages={stages} v={v} map={map} />
+      </div>
+      {creating && <CustomStageDialog onClose={() => setCreating(false)} onSaved={(id) => nav.setSub({ aba: CUSTOM_PREFIX + id })} />}
     </div>
   )
 }
 
-function StageRunner({ stage, v, map }: { stage: Stage; v: Visual; map: Map<string, VisualAnswer> }) {
+function StageRunner({ stage, stages, v, map }: { stage: Stage; stages: Stage[]; v: Visual; map: Map<string, VisualAnswer> }) {
   const nav = useVisualNav()
+  const cyc = useCycles()
+  const own = stage.key.startsWith(CUSTOM_PREFIX) ? (cyc.value.stages ?? []).find((s) => CUSTOM_PREFIX + s.id === stage.key) : undefined
+  const [editing, setEditing] = useState(false)
   const qs = visibleQuestions(stage, lookupOf(map))
   const firstOpen = qs.findIndex((q) => !map.has(q.id))
   const [idx, setIdx] = useState<number | 'intro' | 'fim'>(() => (firstOpen === 0 ? 'intro' : firstOpen < 0 ? 'fim' : firstOpen))
   const p = stageProgress(stage, map)
-  const pos = STAGES.findIndex((s) => s.key === stage.key)
-  const nextStage = STAGES[pos + 1]
+  const pos = stages.findIndex((s) => s.key === stage.key)
+  const nextStage = stages[pos + 1]
   const go = (i: number) => setIdx(i >= qs.length ? 'fim' : Math.max(0, i))
   const answered = qs.filter((q) => map.has(q.id))
   return (
     <section className="vi-card vi-stage-card" style={{ '--c': stage.color } as CSSProperties} aria-label={`Etapa ${pos + 1}: ${stage.name}`}>
       <header className="vi-stage-head">
         <span className="vi-stage-badge">
-          Etapa {pos + 1} de {STAGES.length}
+          Etapa {pos + 1} de {stages.length}
+          {own && ' · sua'}
         </span>
         <h2 className="vi-h2">{stage.name}</h2>
+        {own && (
+          <Button size="sm" variant="ghost" className="self-start" onClick={() => setEditing(true)}>
+            <Pencil className="h-3.5 w-3.5" aria-hidden /> Editar esta etapa
+          </Button>
+        )}
         <div className="vi-progress" role="progressbar" aria-label="Andamento da etapa" aria-valuenow={p.done} aria-valuemin={0} aria-valuemax={p.total}>
           <i style={{ width: `${p.total ? (p.done / p.total) * 100 : 0}%` }} />
         </div>
@@ -114,6 +140,7 @@ function StageRunner({ stage, v, map }: { stage: Stage; v: Visual; map: Map<stri
                   <span className="min-w-0 flex-1">
                     <b className="block">{q.prompt}</b>
                     <small className="text-muted">{answerSummary(q, a)}</small>
+                    <AnswerHistory q={q} a={a} />
                   </span>
                   <Button size="sm" variant="ghost" onClick={() => go(qs.indexOf(q))}>
                     <Pencil className="h-3.5 w-3.5" aria-hidden /> Editar
@@ -124,7 +151,28 @@ function StageRunner({ stage, v, map }: { stage: Stage; v: Visual; map: Map<stri
           </ul>
         </details>
       )}
+      {editing && own && <CustomStageDialog stage={own} onClose={() => setEditing(false)} />}
     </section>
+  )
+}
+
+/** As respostas anteriores desta pergunta, com a data de quando valiam (mudanças feitas em outro dia). */
+function AnswerHistory({ q, a }: { q: Question; a: VisualAnswer }) {
+  const hist = Array.isArray(a.data.hist) ? (a.data.hist as AnswerHist[]) : []
+  if (!hist.length) return null
+  return (
+    <details className="vi-ans-hist">
+      <summary>
+        Mudou {hist.length} {hist.length === 1 ? 'vez' : 'vezes'}
+      </summary>
+      <ol>
+        {[...hist].reverse().map((h, i) => (
+          <li key={i}>
+            <small>Em {h.at.split('-').reverse().join('/')}</small> {answerSummary(q, { ...a, choice: h.choice, choices: h.choices, text: h.text, data: h.value != null ? { value: h.value } : {} })}
+          </li>
+        ))}
+      </ol>
+    </details>
   )
 }
 

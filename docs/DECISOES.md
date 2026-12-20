@@ -833,3 +833,9 @@ Horas = sessões de estudo (compromissos com `studyTopicId`/`studyGroupId`) marc
 
 ## D211 — Quadros do dia sem sair da página (20/12)
 “Usei/Desfazer” usam o mesmo `confirmPlan`/`undoPlan` do Guarda-roupa (registros de uso por peça, sem repetir). “Trocar” só muda o `lookId` do plano (volta a planejado). Sortear evita looks planejados nos 14 dias anteriores; se todos foram, sorteia entre todos. A emoção rápida cria o mesmo `therapy_entries` (kind emocao) do Diário, com a mesma escala de intensidade (1 a 10); num dia que não é hoje, a hora fica 12:00.
+
+## D212 — Ciclos da Jornada sem tabela nova (20/12)
+Os ciclos, as etapas criadas por ela e as descobertas ficam na preferência `visual-ciclos` (`{ cycles, stages, discoveries }`, em `features/visual/journeyCycles.ts`). Sem ciclos guardados, o ciclo 1 começa no dia da primeira resposta. Concluir um ciclo cria um `visual_snapshots` (o mesmo retrato de Minha evolução) com `data.cycle` e `data.answers` (pergunta → frase curta da resposta); a comparação usa essas frases contra as de agora. Etapa revisitada = alguma resposta criada ou mudada desde o começo do ciclo. As etapas próprias viram `Stage` com perguntas de texto (`stage = 'minha:<id>'`, pergunta `minha:<id>:<q>`); como não estão no conteúdo fixo, não entram nas hipóteses. O histórico de cada resposta fica em `data.hist` (até 12), gravado só quando a resposta muda em outro dia (as correções do mesmo dia não contam).
+
+## D213 — Filtros do acervo numa linha (20/12)
+A linha de filtros tem só Mostrar, “Filtros” (abre um painel com os filtros de opção) e Ordem; com o painel fechado, cada filtro escolhido aparece como chip com × na mesma linha. O resto do Guarda-roupa já usava a régua, os cartões e as fontes padrão.

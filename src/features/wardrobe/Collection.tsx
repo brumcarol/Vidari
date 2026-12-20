@@ -1,9 +1,10 @@
 import { useMemo, useState, type CSSProperties } from 'react'
-import { Camera, Layers, Sparkles } from 'lucide-react'
+import { Camera, ChevronDown, Layers, SlidersHorizontal, Sparkles, X } from 'lucide-react'
 import { Button, Segmented } from '@/design-system/components'
 import type { WardrobeItem, WardrobeOptionKind } from '@/domain/entities'
 import { fold, itemText, itemTitle, optName, SORT_LABELS, SORTS, sortItems, type Sort } from '@/domain/wardrobe'
 import { dateShort } from '@/lib/format'
+import { cn } from '@/lib/cn'
 import { CountChips, PillSelect, ToolbarTop } from '../common/Toolbar'
 import { SearchBox } from '../common/SearchBox'
 import { FavStar } from '../common/FavStar'
@@ -72,6 +73,9 @@ export function CollectionPart({ w }: { w: Wardrobe }) {
   }, [alive, q, f, special, texts, w.o, w.usage])
   const cats = w.o.categoria.filter((c) => !c.parent)
   const shown = useMemo(() => sortItems(cat === 'todas' ? base : base.filter((i) => i.category === cat), sort, w.usage, w.o), [base, cat, sort, w.usage, w.o])
+  const attrFilters = FILTERS.filter((x) => w.o[x.kind].length)
+  const nAttr = attrFilters.filter((x) => f[x.kind]).length
+  const [moreOpen, setMoreOpen] = useState(false)
   const active = Object.values(f).filter(Boolean).length + (special !== 'todas' ? 1 : 0) + (q ? 1 : 0)
 
   return (
@@ -101,17 +105,21 @@ export function CollectionPart({ w }: { w: Wardrobe }) {
       </div>
       <div className="gr-filters" role="group" aria-label="Filtros">
         <PillSelect label="Mostrar" value={special} onChange={setSpecial} options={SPECIAL} neutral="todas" />
-        {FILTERS.filter((x) => w.o[x.kind].length).map((x) => (
-          <PillSelect
-            key={x.kind}
-            label={x.label}
-            value={f[x.kind] ?? ''}
-            neutral=""
-            onChange={(v) => setF({ ...f, [x.kind]: v || undefined })}
-            options={[{ value: '', label: 'Todos' }, ...w.o[x.kind].map((o) => ({ value: o.key, label: o.parent && x.kind === 'local' ? `↳ ${o.name}` : o.name }))]}
-          />
-        ))}
+        {attrFilters.length > 0 && (
+          <button type="button" className={cn('filter-pill gr-more', nAttr > 0 && 'is-on')} aria-expanded={moreOpen} onClick={() => setMoreOpen((o) => !o)}>
+            <SlidersHorizontal className="h-3.5 w-3.5" aria-hidden /> Filtros{nAttr > 0 ? ` · ${nAttr}` : ''}
+            <ChevronDown className={cn('h-3.5 w-3.5 transition-transform', moreOpen && 'rotate-180')} aria-hidden />
+          </button>
+        )}
         <PillSelect label="Ordem" value={sort} onChange={setSort} options={SORTS.map((s) => ({ value: s, label: SORT_LABELS[s] }))} />
+        {!moreOpen &&
+          attrFilters
+            .filter((x) => f[x.kind])
+            .map((x) => (
+              <button key={x.kind} type="button" className="chip gr-on-filter" aria-label={`Tirar o filtro ${x.label}`} onClick={() => setF({ ...f, [x.kind]: undefined })}>
+                {x.label}: {w.o.byKey.get(`${x.kind}:${f[x.kind]}`)?.name ?? f[x.kind]} <X className="h-3 w-3" aria-hidden />
+              </button>
+            ))}
         {active > 0 && (
           <Button
             size="sm"
@@ -127,6 +135,20 @@ export function CollectionPart({ w }: { w: Wardrobe }) {
           </Button>
         )}
       </div>
+      {moreOpen && (
+        <div className="gr-filter-panel" role="group" aria-label="Mais filtros">
+          {attrFilters.map((x) => (
+            <PillSelect
+              key={x.kind}
+              label={x.label}
+              value={f[x.kind] ?? ''}
+              neutral=""
+              onChange={(v) => setF({ ...f, [x.kind]: v || undefined })}
+              options={[{ value: '', label: 'Todos' }, ...w.o[x.kind].map((o) => ({ value: o.key, label: o.parent && x.kind === 'local' ? `↳ ${o.name}` : o.name }))]}
+            />
+          ))}
+        </div>
+      )}
 
       {alive.length === 0 ? (
         <Empty action={<Button onClick={() => ui.openAdd('rapido')}>Cadastrar a primeira peça</Button>}>Seu acervo ainda está vazio. Tire uma foto da peça (ou escolha da galeria) e diga a categoria: o resto é opcional.</Empty>

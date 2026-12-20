@@ -6,6 +6,8 @@ import { allEvidence } from './evidence'
 import { STYLES } from './content/styles'
 import { TERMS } from './content/terms'
 import { traitText } from './content/traits'
+import { todayISO } from '@/lib/format'
+import { withHistory } from './journeyCycles'
 
 /** Tudo da Identidade Visual de uma vez (as coleções são pequenas). */
 export function useVisual() {
@@ -100,7 +102,7 @@ export function useVisualActions() {
     /** Responder (ou editar a resposta de) uma pergunta. */
     saveAnswer: (existing: VisualAnswer | undefined, a: Pick<VisualAnswer, 'stage' | 'question'> & Partial<VisualAnswer>) => {
       const patch = { choice: a.choice ?? null, choices: a.choices ?? [], text: a.text ?? null, data: a.data ?? {} }
-      if (existing) updAns.mutate({ id: existing.id, patch })
+      if (existing) updAns.mutate({ id: existing.id, patch: { ...patch, data: withHistory(existing, patch, todayISO()) } })
       else insAns.mutate({ stage: a.stage, question: a.question, ...patch })
     },
   }

@@ -959,3 +959,11 @@ Prévia aprovada: “Prévia: Sagas e Ouvir” (8 telas). Mudança no banco (mig
 - **Look de hoje** (Calendário, visão Dia): o look em destaque com “Usei” e “Trocar” ali mesmo; sem look, “Escolher um look” ou “Sortear um look”.
 - **Como você está hoje?**: chips de emoção na cor de cada uma; tocar abre a janelinha já preenchida (intensidade 1 a 10) para confirmar; vai para o Diário emocional. Faixa com a emoção mais forte de cada dia da semana.
 - O “Mostrar no Calendário” dos dois quadros foi para o menu ⋯.
+
+## Revisão geral — Etapa 2, parte D: Jornada em ciclos e filtros do Guarda-roupa (20/12)
+- Identidade Visual › Jornada: em cima, os ciclos. O ciclo em andamento mostra quantas etapas foram feitas (ciclo 1) ou revisitadas (ciclos seguintes) e as descobertas; “Concluir o ciclo” guarda um registro com as respostas, o perfil, os estilos e as paletas (aparece também em Minha evolução); “+ Começar novo ciclo” abre o próximo.
+- “O que mudou desde o ciclo N”: as respostas guardadas naquele ciclo e as de agora, lado a lado, por etapa, mais as descobertas feitas depois.
+- Descobertas: frases curtas com data, de cada ciclo.
+- Etapas suas: “Criar uma etapa minha” na lateral (nome e perguntas, uma por linha); dá para editar ou tirar. As respostas ficam guardadas mesmo se a etapa sair.
+- Cada resposta mudada em outro dia guarda a anterior com a data (“Mudou 1 vez” em Respostas anteriores).
+- Guarda-roupa › Meu acervo: os filtros ficam numa linha só (Mostrar, Filtros, Ordem); “Filtros” abre os outros (estado, cor, estampa…), e os escolhidos aparecem como chips com × na linha.

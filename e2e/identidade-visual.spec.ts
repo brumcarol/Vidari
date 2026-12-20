@@ -86,3 +86,46 @@ test('Identidade Visual: Sobre mim, teste de coloração e medidas do corpo', as
   await expect(page.getByText('Gosto de marcar a cintura.')).toBeVisible()
   expect(errors).toEqual([])
 })
+
+test('Identidade Visual: Jornada em ciclos, etapa própria, descoberta e o que mudou', async ({ page }) => {
+  const errors: string[] = []
+  page.on('pageerror', (e) => errors.push(e.message))
+  await page.goto(`${BASE}?parte=jornada&aba=gostos`)
+  const cycles = page.getByRole('region', { name: 'Ciclos da jornada' })
+  await expect(cycles.getByText('Ciclo 1 · em andamento')).toBeVisible()
+
+  // etapa criada por ela, com uma pergunta aberta
+  await page.getByRole('button', { name: 'Criar uma etapa minha' }).click()
+  await page.getByLabel('Nome da etapa').fill('Joias')
+  await page.getByLabel('Perguntas (uma por linha)').fill('Que joia eu uso todo dia?')
+  await page.getByRole('button', { name: 'Criar etapa' }).click()
+  await expect(page.getByRole('heading', { name: 'Joias' })).toBeVisible()
+  await page.getByRole('button', { name: /Começar/ }).click()
+  await page.getByLabel('Sua resposta').fill('Brincos pequenos')
+  await page.getByRole('button', { name: 'Guardar', exact: true }).click()
+
+  // descoberta e conclusão do ciclo
+  await cycles.getByRole('button', { name: 'Descoberta' }).click()
+  await page.getByLabel('O que você descobriu').fill('Dourado combina comigo')
+  await page.getByRole('dialog').getByRole('button', { name: 'Guardar' }).click()
+  await expect(cycles.getByText('1 descoberta', { exact: false })).toBeVisible()
+  await cycles.getByRole('button', { name: 'Concluir o ciclo 1' }).click()
+  await page.getByRole('dialog').getByRole('button', { name: 'Concluir o ciclo 1' }).click()
+  await expect(cycles.getByText('Ciclo 1 · concluído')).toBeVisible()
+  await cycles.getByRole('button', { name: /Começar novo ciclo/ }).click()
+  await expect(cycles.getByText('Ciclo 2 · em andamento')).toBeVisible()
+
+  // muda a resposta e compara com o ciclo 1
+  await page.getByRole('complementary', { name: 'Etapas da jornada' }).getByRole('button', { name: /Joias/ }).click()
+  await page.getByText(/Respostas anteriores desta etapa/).click()
+  await page.getByRole('button', { name: 'Editar', exact: true }).click()
+  await page.getByLabel('Sua resposta').fill('Colar dourado')
+  await page.getByRole('button', { name: 'Atualizar', exact: true }).click()
+  await cycles.getByRole('button', { name: 'O que mudou desde o ciclo 1' }).click()
+  const dlg = page.getByRole('dialog', { name: 'O que mudou desde o ciclo 1' })
+  await expect(dlg.getByText('1 resposta mudou')).toBeVisible()
+  await expect(dlg.getByText('Brincos pequenos')).toBeVisible()
+  await expect(dlg.getByText('Colar dourado')).toBeVisible()
+  await expect(dlg.getByText('Dourado combina comigo')).toBeHidden()
+  expect(errors).toEqual([])
+})
