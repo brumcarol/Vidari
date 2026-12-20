@@ -1,0 +1,252 @@
+import type { NoteBlock, StudyArea, StudyGroup, StudyLevel, StudyNote, StudyStatus, StudyTopic } from './entities'
+import { CONTINENTS, COUNTRY_SECTIONS, CURIOSITY_CATEGORIES, flagOf, LANGUAGES, LEVEL_CONTENT, LEVELS, PERSONAL_CATEGORIES } from './studies-catalog'
+
+/**
+ * Pilar Estudos: regras (status, progresso, níveis, Fichário) e a estrutura inicial.
+ * Tudo é calculado do que ela registrou: nada é inventado.
+ */
+
+export const STUDY_COLOR = '#4778d0'
+
+export const AREA_LABELS: Record<StudyArea, string> = { idiomas: 'Idiomas', pessoais: 'Estudos Pessoais', curiosidades: 'Curiosidades', paises: 'Países' }
+export const AREA_ICONS: Record<StudyArea, string> = { idiomas: '🗣️', pessoais: '🧠', curiosidades: '✨', paises: '🌍' }
+export const AREA_PATHS: Record<StudyArea, string> = { idiomas: '/pilares/estudos/idiomas', pessoais: '/pilares/estudos/pessoais', curiosidades: '/pilares/estudos/curiosidades', paises: '/pilares/estudos/paises' }
+
+export const STATUS_LABELS: Record<StudyStatus, string> = { nao_iniciei: 'Não iniciei', ja_iniciei: 'Já iniciei', em_andamento: 'Em andamento', concluido: 'Concluído', revisado: 'Revisado' }
+export const STATUS_COLORS: Record<StudyStatus, string> = { nao_iniciei: '#8a8698', ja_iniciei: '#b07a1a', em_andamento: '#4778d0', concluido: '#3f8f5a', revisado: '#7a4fa0' }
+export const STATUS_ORDER: StudyStatus[] = ['nao_iniciei', 'ja_iniciei', 'em_andamento', 'concluido', 'revisado']
+export const isDone = (s: StudyStatus) => s === 'concluido' || s === 'revisado'
+export const isStarted = (s: StudyStatus) => s !== 'nao_iniciei'
+
+/** O que muda junto com o status: a data de início ao começar e a de conclusão ao concluir (sem apagar o que ela escreveu). */
+export function statusPatch(t: Pick<StudyTopic, 'startedOn' | 'completedOn'>, status: StudyStatus, today: string): Partial<StudyTopic> {
+  const p: Partial<StudyTopic> = { status }
+  if (isStarted(status) && !t.startedOn) p.startedOn = today
+  if (isDone(status) && !t.completedOn) p.completedOn = today
+  if (!isDone(status) && t.completedOn) p.completedOn = null
+  if (status === 'revisado') p.reviewed = true
+  return p
+}
+
+/** Números de um conjunto de tópicos (só os principais: subtópicos não contam duas vezes). */
+export function topicStats(topics: StudyTopic[]) {
+  const main = topics.filter((t) => !t.deletedAt && !t.parentId)
+  const n = main.length
+  const started = main.filter((t) => isStarted(t.status)).length
+  const done = main.filter((t) => isDone(t.status)).length
+  return {
+    total: n,
+    started,
+    doing: main.filter((t) => t.status === 'em_andamento' || t.status === 'ja_iniciei').length,
+    done,
+    reviewed: main.filter((t) => t.reviewed || t.status === 'revisado').length,
+    studied: main.filter((t) => t.studied).length,
+    exercised: main.filter((t) => t.exercised).length,
+    pct: n ? Math.round((done / n) * 100) : 0,
+  }
+}
+
+/** O nível em que ela está num idioma: o que ela escolheu no lápis; sem escolha, o mais alto com algum tópico começado. */
+export function currentLevel(lang: StudyGroup, topics: StudyTopic[]): StudyLevel | null {
+  const chosen = lang.meta?.level
+  if (typeof chosen === 'string' && LEVELS.some((l) => l.key === chosen)) return chosen as StudyLevel
+  let best: StudyLevel | null = null
+  for (const l of LEVELS) if (topics.some((t) => !t.deletedAt && t.level === l.key && isStarted(t.status))) best = l.key
+  return best
+}
+
+/* ---------- O caderno ---------- */
+
+/** O texto puro do caderno (para a busca e o trecho do Fichário). */
+export function blocksToPlain(blocks: NoteBlock[]): string {
+  return blocks
+    .map((b) => [b.text, b.body, b.type === 'link' ? b.url : null].filter(Boolean).join(' '))
+    .filter((s) => s.trim())
+    .join('\n')
+}
+
+/** Tem algo escrito por ela (os títulos do modelo do país sozinhos não contam). */
+export function hasContent(blocks: NoteBlock[]): boolean {
+  return blocks.some((b) => {
+    if (b.type === 'divider') return false
+    if (b.type === 'image' || b.type === 'page') return !!(b.ref || b.url)
+    if (b.type === 'link') return !!(b.url || b.text.trim())
+    if ((b.type === 'h1' || b.type === 'h2' || b.type === 'h3') && COUNTRY_SECTIONS.includes(b.text.trim())) return false
+    return !!(b.text.trim() || b.body?.trim())
+  })
+}
+
+/** O trecho para mostrar no Fichário (começo do texto, sem os títulos). */
+export function excerpt(blocks: NoteBlock[], max = 180): string {
+  const text = blocks
+    .filter((b) => !['h1', 'h2', 'h3', 'divider', 'image', 'page'].includes(b.type))
+    .map((b) => b.text.trim())
+    .filter(Boolean)
+    .join(' · ')
+  return text.length > max ? `${text.slice(0, max - 1).trimEnd()}…` : text
+}
+
+let blockSeq = 0
+export const newBlockId = () => `b${Date.now().toString(36)}${(blockSeq++).toString(36)}${Math.random().toString(36).slice(2, 6)}`
+
+/** O caderno novo de um país já vem com os títulos das seções (ela escreve embaixo de cada um). */
+export function countryTemplate(): NoteBlock[] {
+  return COUNTRY_SECTIONS.flatMap((s) => [
+    { id: newBlockId(), type: 'h2' as const, text: s },
+    { id: newBlockId(), type: 'p' as const, text: '' },
+  ])
+}
+
+/* ---------- Caminho e Fichário ---------- */
+
+export type Crumb = { label: string; groupId?: string; topicId?: string; area?: StudyArea }
+
+/** De onde é o tópico: área › idioma › nível › categoria (ou continente) › tópico pai. */
+export function topicPath(t: StudyTopic, groups: StudyGroup[], topics: StudyTopic[]): Crumb[] {
+  const out: Crumb[] = [{ label: AREA_LABELS[t.area], area: t.area }]
+  const g = groups.find((x) => x.id === t.groupId)
+  const parent = g?.parentId ? groups.find((x) => x.id === g.parentId) : null
+  if (parent) out.push({ label: parent.name, groupId: parent.id })
+  if (t.level) out.push({ label: LEVELS.find((l) => l.key === t.level)?.name ?? t.level })
+  if (g) out.push({ label: g.name, groupId: g.id })
+  const chain: StudyTopic[] = []
+  let p = t.parentId ? topics.find((x) => x.id === t.parentId) : undefined
+  while (p && chain.length < 10) {
+    chain.unshift(p)
+    p = p.parentId ? topics.find((x) => x.id === p!.parentId) : undefined
+  }
+  for (const c of chain) out.push({ label: c.title, topicId: c.id })
+  return out
+}
+
+export type BinderEntry = { topic: StudyTopic; note: StudyNote; path: Crumb[]; excerpt: string; updatedAt: string }
+
+/** As anotações do Fichário: os cadernos com algo escrito (os mesmos registros, sem cópia). */
+export function binderEntries(groups: StudyGroup[], topics: StudyTopic[], notes: StudyNote[]): BinderEntry[] {
+  const byId = new Map(topics.filter((t) => !t.deletedAt).map((t) => [t.id, t]))
+  const out: BinderEntry[] = []
+  for (const n of notes) {
+    if (n.deletedAt) continue
+    const t = byId.get(n.topicId)
+    if (!t || !hasContent(n.blocks)) continue
+    out.push({ topic: t, note: n, path: topicPath(t, groups, topics), excerpt: excerpt(n.blocks), updatedAt: n.updatedAt })
+  }
+  return out.sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
+}
+
+/** A divisória de cada anotação: área, depois o primeiro grupo (idioma, categoria ou continente) e o segundo (nível ou categoria). */
+export function binderKeys(e: BinderEntry, groups: StudyGroup[]): { area: StudyArea; d1: string | null; d2: string | null } {
+  const g = groups.find((x) => x.id === e.topic.groupId)
+  if (!g) return { area: e.topic.area, d1: null, d2: null }
+  if (g.parentId) return { area: e.topic.area, d1: g.parentId, d2: e.topic.level ? `nivel:${e.topic.level}` : g.id }
+  return { area: e.topic.area, d1: g.id, d2: null }
+}
+
+/* ---------- Estrutura inicial ---------- */
+
+/** Um uuid fixo a partir de um texto (o mesmo texto dá sempre o mesmo id: rodar de novo não duplica). */
+export function stableId(seed: string): string {
+  let h1 = 0x811c9dc5
+  let h2 = 0x01000193
+  let h3 = 0x9e3779b9
+  let h4 = 0x85ebca6b
+  for (let i = 0; i < seed.length; i++) {
+    const c = seed.charCodeAt(i)
+    h1 = Math.imul(h1 ^ c, 0x01000193)
+    h2 = Math.imul(h2 ^ c, 0x5bd1e995)
+    h3 = Math.imul(h3 ^ c, 0x27d4eb2d)
+    h4 = Math.imul(h4 ^ c, 0x165667b1)
+    h1 ^= h4 >>> 15
+    h2 ^= h1 >>> 13
+    h3 ^= h2 >>> 16
+    h4 ^= h3 >>> 11
+  }
+  const hex = [h1, h2, h3, h4].map((h) => (h >>> 0).toString(16).padStart(8, '0')).join('')
+  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-4${hex.slice(13, 16)}-${'89ab'[parseInt(hex[16]!, 16) % 4]}${hex.slice(17, 20)}-${hex.slice(20, 32)}`
+}
+
+type GroupRow = Omit<StudyGroup, 'createdAt' | 'updatedAt'>
+type TopicRow = Omit<StudyTopic, 'createdAt' | 'updatedAt'>
+
+const group = (id: string, o: Partial<GroupRow> & Pick<GroupRow, 'area' | 'kind' | 'name' | 'builtinKey' | 'position'>): GroupRow => ({ id, parentId: null, level: null, description: null, color: null, icon: null, meta: {}, hidden: false, deletedAt: null, ...o })
+const topic = (id: string, o: Partial<TopicRow> & Pick<TopicRow, 'area' | 'title' | 'builtinKey' | 'position'>): TopicRow => ({
+  id,
+  groupId: null,
+  parentId: null,
+  kind: 'topico',
+  level: null,
+  description: null,
+  objective: null,
+  status: 'nao_iniciei',
+  studied: false,
+  exercised: false,
+  reviewed: false,
+  startedOn: null,
+  completedOn: null,
+  favorite: false,
+  info: {},
+  deletedAt: null,
+  ...o,
+})
+
+/** Versão da estrutura inicial (sobe quando entrar algo novo; o que já existe nunca é recriado). */
+export const SEED_VERSION = 1
+
+/** Todos os registros da estrutura inicial, com ids fixos por pessoa (`owner`). */
+export function seedRows(owner: string): { groups: GroupRow[]; topics: TopicRow[] } {
+  const id = (k: string) => stableId(`${owner}|estudos|${k}`)
+  const groups: GroupRow[] = []
+  const topics: TopicRow[] = []
+
+  LANGUAGES.forEach((lang, li) => {
+    const lk = `idioma:${lang.key}`
+    const langId = id(lk)
+    groups.push(group(langId, { area: 'idiomas', kind: 'idioma', name: lang.name, color: lang.colors[0], icon: lang.flag, meta: { reference: lang.reference, flag: lang.flag, colors: lang.colors }, builtinKey: lk, position: li }))
+    let gp = 0
+    for (const lv of LEVEL_CONTENT)
+      lv.categories.forEach((cat) => {
+        const ck = `${lk}:${lv.level}:${cat.name}`
+        const catId = id(ck)
+        groups.push(group(catId, { area: 'idiomas', kind: 'categoria', parentId: langId, level: lv.level, name: cat.name, builtinKey: ck, position: gp++ }))
+        cat.topics.forEach((t, ti) => {
+          const title = typeof t === 'string' ? t : lang.key === 'en' ? t.en : t.outros
+          const tk = `${ck}:${typeof t === 'string' ? t : t.en}`
+          topics.push(topic(id(tk), { area: 'idiomas', groupId: catId, level: lv.level, title, builtinKey: tk, position: ti }))
+        })
+      })
+  })
+
+  const cats = (area: 'pessoais' | 'curiosidades', list: typeof PERSONAL_CATEGORIES) =>
+    list.forEach((c, ci) => {
+      const ck = `${area}:${c.key}`
+      const catId = id(ck)
+      groups.push(group(catId, { area, kind: 'categoria', name: c.name, icon: c.icon, color: c.color, builtinKey: ck, position: ci }))
+      c.topics.forEach((t, ti) => topics.push(topic(id(`${ck}:${ti}:${t}`), { area, groupId: catId, title: t, builtinKey: `${ck}:${ti}:${t}`, position: ti })))
+    })
+  cats('pessoais', PERSONAL_CATEGORIES)
+  cats('curiosidades', CURIOSITY_CATEGORIES)
+
+  CONTINENTS.forEach((cont, ci) => {
+    const ck = `paises:${cont.key}`
+    const contId = id(ck)
+    groups.push(group(contId, { area: 'paises', kind: 'continente', name: cont.name, color: cont.color, icon: '🌍', builtinKey: ck, position: ci }))
+    cont.countries.forEach((c, i) => {
+      const tk = `pais:${c.iso}`
+      topics.push(topic(id(tk), { area: 'paises', kind: 'pais', groupId: contId, title: c.name, info: { flag: flagOf(c.iso), iso: c.iso, c1: c.colors[0], c2: c.colors[1] }, builtinKey: tk, position: i }))
+    })
+  })
+  return { groups, topics }
+}
+
+/* ---------- Ordem ---------- */
+
+export const byPosition = <T extends { position: number; createdAt?: string }>(a: T, b: T) => a.position - b.position || (a.createdAt ?? '').localeCompare(b.createdAt ?? '')
+
+/** Os tópicos de um idioma (pelas categorias dos níveis). */
+export function languageTopics(lang: StudyGroup, groups: StudyGroup[], topics: StudyTopic[]): StudyTopic[] {
+  const ids = new Set(groups.filter((g) => !g.deletedAt && (g.parentId === lang.id || g.id === lang.id)).map((g) => g.id))
+  return topics.filter((t) => !t.deletedAt && t.groupId && ids.has(t.groupId))
+}
+
+/** A última atualização de um tópico: o que mudou por último, o tópico ou o caderno. */
+export const lastUpdate = (t: StudyTopic, note: StudyNote | undefined) => (note && note.updatedAt > t.updatedAt ? note.updatedAt : t.updatedAt)

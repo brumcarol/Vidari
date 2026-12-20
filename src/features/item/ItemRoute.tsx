@@ -13,7 +13,7 @@ import { SagaPage } from '../books/SagaPage'
 import { GenrePage } from '../genres/GenrePage'
 
 /** Os tipos de página completa que abrem em /ver/<tipo>/<id>. */
-export const ITEM_KINDS = ['atividade', 'tarefa', 'habito', 'compromisso', 'casa', 'meta', 'projeto', 'musica', 'album', 'playlist', 'desejo', 'inspiracao', 'lugar', 'mini', 'saga', 'genero', 'cuidado', 'produto', 'beleza', 'profissional', 'consulta', 'treino', 'exercicio'] as const
+export const ITEM_KINDS = ['atividade', 'tarefa', 'habito', 'compromisso', 'casa', 'meta', 'projeto', 'musica', 'album', 'playlist', 'desejo', 'inspiracao', 'lugar', 'mini', 'saga', 'genero', 'cuidado', 'produto', 'beleza', 'profissional', 'consulta', 'treino', 'exercicio', 'estudo'] as const
 export type ItemKind = (typeof ITEM_KINDS)[number]
 export type ItemSearch = { data?: string; aba?: string }
 export const validateItemSearch = (s: Record<string, unknown>): ItemSearch => ({
@@ -34,6 +34,9 @@ const HEALTH = {
   treino: lazy(() => import('../health/ItemPages').then((m) => ({ default: m.SessionPage }))),
   exercicio: lazy(() => import('../health/ItemPages').then((m) => ({ default: m.ExercisePage }))),
 } as const
+
+// Estudos: a página (o caderno) de cada tópico ou país (20/12)
+const StudyTopicPage = lazy(() => import('../studies/TopicPage').then((m) => ({ default: m.StudyTopicPage })))
 
 const CAL = { atividade: 'routine', tarefa: 'task', habito: 'habit', compromisso: 'event' } as const
 
@@ -74,6 +77,12 @@ function ItemViewInner({ tipo, id, search }: { tipo: string; id: string; search:
       </Suspense>
     )
   }
+  if (tipo === 'estudo')
+    return (
+      <Suspense fallback={<p className="item-empty">Carregando…</p>}>
+        <StudyTopicPage key={id} id={id} />
+      </Suspense>
+    )
   if (tipo in HEALTH) {
     const Page = HEALTH[tipo as keyof typeof HEALTH]
     return (

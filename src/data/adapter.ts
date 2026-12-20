@@ -15,6 +15,11 @@ export interface DataAdapter {
   get<C extends CollectionName>(collection: C, id: string): Promise<RecordOf<C> | null>
   /** Cria o registro; se o id já existir, sobrescreve (torna o reenvio seguro, sem duplicar). */
   insert<C extends CollectionName>(collection: C, data: NewRecord<C>): Promise<RecordOf<C>>
+  /**
+   * Cria vários de uma vez (a estrutura inicial de um pilar). Quem já existe (mesmo id, mesmo na Lixeira)
+   * fica como está: rodar de novo nunca duplica nem ressuscita o que ela apagou.
+   */
+  insertMissing<C extends CollectionName>(collection: C, rows: NewRecord<C>[]): Promise<void>
   update<C extends CollectionName>(collection: C, id: string, patch: Patch<C>): Promise<RecordOf<C>>
   /** Exclusão suave (vai para a Lixeira). */
   remove<C extends CollectionName>(collection: C, id: string): Promise<void>

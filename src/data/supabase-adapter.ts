@@ -47,6 +47,12 @@ export class SupabaseAdapter implements DataAdapter {
     if (error) this.fail('salvar', error)
     return toCamel(data) as RecordOf<C>
   }
+  async insertMissing<C extends CollectionName>(c: C, rows: NewRecord<C>[]): Promise<void> {
+    for (let i = 0; i < rows.length; i += 400) {
+      const { error } = await this.table(c).upsert(rows.slice(i, i + 400).map((r) => toSnake(r)), { onConflict: 'id', ignoreDuplicates: true })
+      if (error) this.fail('criar a estrutura inicial', error)
+    }
+  }
   async update<C extends CollectionName>(c: C, id: string, patch: Patch<C>): Promise<RecordOf<C>> {
     const { data, error } = await this.table(c)
       .update({ ...toSnake(patch), updated_at: nowISO() })

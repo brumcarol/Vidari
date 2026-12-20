@@ -103,6 +103,9 @@ export const eventSchema = baseSchema.extend({
   views: z.array(z.enum(CALENDAR_VIEWS)).optional(),
   /** datas puladas de um compromisso que se repete */
   exdates: z.array(isoDate).optional(),
+  /** sessão de estudo: o tópico ou o grupo (idioma, categoria, continente) que vai estudar */
+  studyTopicId: z.string().uuid().nullable().optional(),
+  studyGroupId: z.string().uuid().nullable().optional(),
 })
 export type CalendarEvent = z.infer<typeof eventSchema>
 
@@ -1704,3 +1707,96 @@ export const bodyCheckinSchema = baseSchema.extend({
   extra: z.string().max(4000).nullable().optional(),
 })
 export type BodyCheckin = z.infer<typeof bodyCheckinSchema>
+
+/* ================= Estudos ================= */
+
+export const STUDY_AREAS = ['idiomas', 'pessoais', 'curiosidades', 'paises'] as const
+export type StudyArea = (typeof STUDY_AREAS)[number]
+export const STUDY_LEVELS = ['A1', 'A2', 'B1', 'B2', 'C'] as const
+export type StudyLevel = (typeof STUDY_LEVELS)[number]
+export const STUDY_STATUSES = ['nao_iniciei', 'ja_iniciei', 'em_andamento', 'concluido', 'revisado'] as const
+export type StudyStatus = (typeof STUDY_STATUSES)[number]
+
+/** Idioma, categoria (de uma área ou de um nível do idioma) ou continente. */
+export const studyGroupSchema = baseSchema.extend({
+  area: z.enum(STUDY_AREAS),
+  kind: z.enum(['idioma', 'categoria', 'continente']).catch('categoria'),
+  parentId: z.string().uuid().nullable().optional(),
+  level: z.enum(STUDY_LEVELS).nullable().optional(),
+  name: z.string().min(1).max(160),
+  description: z.string().max(4000).nullable().optional(),
+  color: z.string().nullable().optional(),
+  icon: z.string().max(40).nullable().optional(),
+  /** idioma: { reference, flag, colors: [..], level } */
+  meta: z.record(z.unknown()).default({}),
+  builtinKey: z.string().max(120).nullable().optional(),
+  hidden: z.boolean().default(false),
+  position: z.number().default(0),
+})
+export type StudyGroup = z.infer<typeof studyGroupSchema>
+
+/** Um tópico de estudo (também cada país), que é o seu próprio caderno. */
+export const studyTopicSchema = baseSchema.extend({
+  area: z.enum(STUDY_AREAS),
+  groupId: z.string().uuid().nullable().optional(),
+  parentId: z.string().uuid().nullable().optional(),
+  kind: z.enum(['topico', 'pais']).catch('topico'),
+  level: z.enum(STUDY_LEVELS).nullable().optional(),
+  title: z.string().min(1).max(200),
+  description: z.string().max(4000).nullable().optional(),
+  objective: z.string().max(4000).nullable().optional(),
+  status: z.enum(STUDY_STATUSES).catch('nao_iniciei'),
+  studied: z.boolean().default(false),
+  exercised: z.boolean().default(false),
+  reviewed: z.boolean().default(false),
+  startedOn: isoDate.nullable().optional(),
+  completedOn: isoDate.nullable().optional(),
+  favorite: z.boolean().default(false),
+  /** país: capital, idiomas, moeda, populacao, localizacao, flag */
+  info: z.record(z.string()).default({}),
+  builtinKey: z.string().max(120).nullable().optional(),
+  position: z.number().default(0),
+})
+export type StudyTopic = z.infer<typeof studyTopicSchema>
+
+export const NOTE_BLOCK_TYPES = ['h1', 'h2', 'h3', 'p', 'ul', 'ol', 'todo', 'callout', 'quote', 'image', 'link', 'divider', 'toggle', 'page'] as const
+export type NoteBlockType = (typeof NOTE_BLOCK_TYPES)[number]
+export const noteBlockSchema = z.object({
+  id: z.string(),
+  type: z.enum(NOTE_BLOCK_TYPES).catch('p'),
+  text: z.string().default(''),
+  checked: z.boolean().optional(),
+  /** link, ou o endereço da imagem */
+  url: z.string().optional(),
+  /** imagem enviada (midia:...) ou o subtópico da página interna */
+  ref: z.string().optional(),
+  color: z.string().optional(),
+  /** recuo da lista (0 a 3) */
+  indent: z.number().optional(),
+  /** destaque/alternador: texto de dentro */
+  body: z.string().optional(),
+})
+export type NoteBlock = z.infer<typeof noteBlockSchema>
+
+/** O caderno de um tópico (um por tópico). O Fichário lê estes mesmos registros. */
+export const studyNoteSchema = baseSchema.extend({
+  topicId: z.string().uuid(),
+  blocks: z.array(noteBlockSchema).catch([]),
+  plain: z.string().nullable().optional(),
+})
+export type StudyNote = z.infer<typeof studyNoteSchema>
+
+export const STUDY_MATERIAL_KINDS = ['video', 'playlist', 'aula', 'documentario', 'link', 'pdf', 'apostila', 'outro'] as const
+export type StudyMaterialKind = (typeof STUDY_MATERIAL_KINDS)[number]
+/** Vídeo, link, PDF ou apostila de um tópico (livros, filmes, séries e músicas vêm da Biblioteca, por Ligações). */
+export const studyMaterialSchema = baseSchema.extend({
+  topicId: z.string().uuid(),
+  kind: z.enum(STUDY_MATERIAL_KINDS).catch('link'),
+  title: z.string().min(1).max(300),
+  url: z.string().max(3000).nullable().optional(),
+  file: z.string().max(3000).nullable().optional(),
+  notes: z.string().max(4000).nullable().optional(),
+  done: z.boolean().default(false),
+  position: z.number().default(0),
+})
+export type StudyMaterial = z.infer<typeof studyMaterialSchema>

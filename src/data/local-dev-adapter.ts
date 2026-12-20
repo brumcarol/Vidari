@@ -55,6 +55,13 @@ export class LocalDevAdapter implements DataAdapter {
     this.write(c, existing ? rows.map((r) => (r.id === id ? row : r)) : [...rows, row])
     return row as unknown as RecordOf<C>
   }
+  async insertMissing<C extends CollectionName>(c: C, data: NewRecord<C>[]): Promise<void> {
+    const now = nowISO()
+    const rows = this.read(c)
+    const have = new Set(rows.map((r) => r.id))
+    const add = data.filter((d) => d.id && !have.has(d.id)).map((d) => ({ ...d, createdAt: now, updatedAt: now }) as unknown as Row)
+    if (add.length) this.write(c, [...rows, ...add])
+  }
   async update<C extends CollectionName>(c: C, id: string, patch: Patch<C>): Promise<RecordOf<C>> {
     const rows = this.read(c)
     const i = rows.findIndex((r) => r.id === id)
