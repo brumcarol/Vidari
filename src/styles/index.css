@@ -8232,3 +8232,14 @@ button.es-brief-row:hover .es-brief-pen, button.es-brief-row:focus-visible .es-b
 .item-panel.is-light .btn-secondary { --btn-shadow: none; background: none; min-height: 1.75rem; padding: 0 .35rem; color: var(--estudos-text, var(--v-brand)); font-size: .8rem; font-weight: 600; }
 .item-panel.is-light .btn-secondary:hover { background: color-mix(in srgb, var(--estudos) 8%, transparent); }
 .item-panel.is-light .btn-secondary svg { width: .9rem; height: .9rem; }
+
+/* ---------- Botão Baixar (Fichário e Caderno) ---------- */
+.dl-btn svg { width: 1rem; height: 1rem; }
+.dl-pop { width: min(20rem, calc(100vw - 2rem)); display: flex; flex-direction: column; gap: .35rem; }
+.dl-pop .note-menu-opt.is-on { background: color-mix(in srgb, var(--estudos) 10%, var(--v-surface)); }
+.dl-fmt { display: flex; flex-wrap: wrap; align-items: center; gap: .35rem; padding: .5rem .5rem .2rem; border-top: 1px solid var(--v-line); font-size: .78rem; color: var(--v-muted); }
+.dl-go { margin: .3rem .5rem 0; }
+.dl-note { padding: 0 .5rem .3rem; font-size: .7rem; color: var(--v-muted); line-height: 1.35; }
+.es-fold-list .filter-bar { position: relative; }
+.es-fold-dl { order: 2; }
+.es-fold-dl .nb-pop { right: 0; left: auto; }

@@ -632,7 +632,7 @@ export function BinderPage() {
       <PageHeader page={page} />
       <div className={WRAP}>
         {name && <ScopeBack name={name} back={back} />}
-        <Binder key={`${sc.a ?? ''}:${sc.g ?? ''}`} data={data} actions={actions} scope={div} />
+        <Binder key={`${sc.a ?? ''}:${sc.g ?? ''}`} data={data} actions={actions} scope={div} title={page.label} />
       </div>
     </>
   )

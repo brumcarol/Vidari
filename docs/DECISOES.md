@@ -875,3 +875,6 @@ O Fichário é um componente só (`Binder`), usado apenas na página Fichário G
 
 ## D225 — Fichário e Materiais de uma parte só e blocos do lado leves (21/12)
 As páginas de uma parte são as mesmas rotas (`/pilares/estudos/fichario` e `/materiais`) com `?a=&g=`: com eles, o título vira “Fichário de X”/“Materiais de X”, aparece “Voltar para X” (para a área, com `?g=`) e o `Binder` recebe `scope`, que corta as fichas e as divisórias de fora (sem `a`, é o Fichário Geral de sempre). Os blocos do lado usam `Panel` com `className="is-light"`, `count` e `action` (o “+”); `count`/`action` são opcionais, então os outros painéis do app não mudam. Os botões “+ Subtópico” e “+ Material” de baixo viraram o “+” do título (“Novo subtópico”, “Novo material”).
+
+## D226 — Baixar cadernos e fichas sem biblioteca nova (21/12)
+O PDF usa o mesmo pdf-lib e as fontes do Diário (Spectral e Lato, `safeText`/`wrap` dos Poemas). O Word é um .docx montado à mão (`exportNotes.ts`): `document.xml` + `styles.xml` num zip sem compressão (CRC32 próprio), para não trazer uma biblioteca grande; listas viram parágrafos com recuo e marcador, tabelas viram tabela de verdade. Tudo é carregado só quando ela pede o arquivo. Imagens enviadas e os blocos de página ficam de fora (o arquivo leva o texto); emoji que a fonte do PDF não tem vira texto simples. Na ficha única o título não se repete.

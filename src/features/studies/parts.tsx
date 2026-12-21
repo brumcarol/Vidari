@@ -15,6 +15,7 @@ import { PillSelect } from '../common/Toolbar'
 import { SearchBox } from '../common/SearchBox'
 import { useOpenFullItem } from '../item/useOpenItem'
 import type { StudyActions, StudyData } from './data'
+import { DownloadMenu, noteSection } from './DownloadMenu'
 
 export const WRAP = 'mx-auto flex max-w-[1240px] flex-col gap-5 px-4 pb-48 pt-6 tablet:px-8 tablet:pb-36'
 
@@ -237,7 +238,7 @@ const toReview = (e: BinderEntry) => e.topic.status === 'concluido' && !e.topic.
 const NO_GROUP = '—'
 
 /** O Fichário: as anotações (os cadernos dos próprios tópicos). Divisórias coloridas do lado, a lista no meio e a ficha aberta à direita. */
-export function Binder({ data, actions, initial, scope }: { data: StudyData; actions: StudyActions; initial?: BinderDiv; scope?: BinderDiv }) {
+export function Binder({ data, actions, initial, scope, title = 'Fichário Geral' }: { data: StudyData; actions: StudyActions; initial?: BinderDiv; scope?: BinderDiv; title?: string }) {
   const openFull = useOpenFullItem()
   const all = useMemo(() => binderEntries(data.groups, data.topics, data.notes), [data.groups, data.topics, data.notes])
   const [q, setQ] = useState('')
@@ -368,6 +369,22 @@ export function Binder({ data, actions, initial, scope }: { data: StudyData; act
       <div className="es-fold-body">
         <div className="es-fold-list">
           <div className="filter-bar toolbar-row" role="group" aria-label="Filtros do fichário">
+            <DownloadMenu
+              className="es-fold-dl"
+              title="Baixar do fichário"
+              options={[
+                { key: 'todo', label: scope?.area ? 'Estas fichas todas' : 'O fichário todo', hint: `${keyed.length === 1 ? '1 ficha' : `${keyed.length} fichas`}, com as divisórias como capítulos` },
+                ...(!atBase ? [{ key: 'divisoria', label: 'Só esta divisória', hint: `${divLabel} (${inDiv.length === 1 ? '1 ficha' : `${inDiv.length} fichas`})` }] : []),
+                ...(sel ? [{ key: 'ficha', label: 'Só esta ficha', hint: `${sel.topic.title}, com todas as páginas` }] : []),
+              ]}
+              build={(k) => {
+                const src = k === 'ficha' ? (sel ? [sel] : []) : (k === 'divisoria' ? inDiv : keyed).map(({ e }) => e)
+                const chap = (e: BinderEntry) => e.path.map((p) => p.label).join(' › ')
+                const list = k === 'ficha' ? src : [...src].sort((a, b) => chap(a).localeCompare(chap(b), 'pt-BR') || a.topic.title.localeCompare(b.topic.title, 'pt-BR'))
+                const docTitle = k === 'ficha' && sel ? sel.topic.title : k === 'divisoria' ? `${title} · ${divLabel}` : title
+                return { title: docTitle, sub: list.length === 1 ? '1 ficha' : `${list.length} fichas`, sections: list.map((e) => noteSection(e.topic.title, e.note.blocks, { chapter: k === 'ficha' ? undefined : chap(e), status: STATUS_LABELS[e.topic.status] })) }
+              }}
+            />
             <SearchBox value={q} onChange={setQ} label="Buscar nas anotações" placeholder={divLabel && !atBase ? `Buscar em ${divLabel}` : scope?.area ? 'Buscar nestas fichas' : 'Buscar no fichário todo'} />
             <PillSelect label="Ordem" value={sort} onChange={setSort} options={[{ value: 'atualizadas', label: 'Atualizadas' }, { value: 'criadas', label: 'Criadas' }, { value: 'az', label: 'A–Z' }]} />
             <PillSelect label="Status" value={statusF} neutral="" onChange={setStatusF} options={[{ value: '', label: 'Todos' }, ...STATUS_ORDER.map((s) => ({ value: s, label: STATUS_LABELS[s] }))]} />

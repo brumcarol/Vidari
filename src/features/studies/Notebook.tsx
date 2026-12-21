@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { ArrowLeft, ArrowRight, FolderInput, Maximize2, Minimize2, MoreHorizontal, PenLine, Plus, Trash2 } from 'lucide-react'
+import { DownloadMenu } from './DownloadMenu'
+import type { ExportDoc } from './exportNotes'
 import { toast } from '@/design-system/components/Toaster'
 import type { NoteBlock } from '@/domain/entities'
 import { hasContent, joinPages, newBlockId, pageSections, splitPages } from '@/domain/studies'
@@ -34,7 +36,7 @@ export const PAGE_REF = 'pg:'
  * O caderno de um tópico: páginas (abas), seções dentro da página, o editor em blocos e o jeito de ver
  * (folha solta ou página limpa), que ela troca quando quiser.
  */
-export function Notebook({ blocks, onChange, label, color, extras }: { blocks: NoteBlock[]; onChange: (b: NoteBlock[]) => void; label: string; color: string; extras?: EditorExtras }) {
+export function Notebook({ blocks, onChange, label, color, extras, download }: { blocks: NoteBlock[]; onChange: (b: NoteBlock[]) => void; label: string; color: string; extras?: EditorExtras; download?: { title: string; subs: number; build: (what: 'pagina' | 'caderno' | 'subtopicos', page: number) => ExportDoc | null } }) {
   const [estilo, setEstilo] = useNotebookStyle()
   const pages = splitPages(blocks)
   const [idx, setIdx] = useState(0)
@@ -161,6 +163,17 @@ export function Notebook({ blocks, onChange, label, color, extras }: { blocks: N
               </Pop>
             )}
           </span>
+          {download && (
+            <DownloadMenu
+              title="Baixar do caderno"
+              options={[
+                { key: 'pagina', label: 'Só esta página', hint: page.title },
+                { key: 'caderno', label: 'O caderno todo', hint: pages.length === 1 ? `a página de ${download.title}` : `as ${pages.length} páginas de ${download.title}` },
+                ...(download.subs ? [{ key: 'subtopicos', label: 'Com os subtópicos', hint: download.subs === 1 ? 'o tópico e o subtópico, em ordem' : `o tópico e os ${download.subs} subtópicos, em ordem` }] : []),
+              ]}
+              build={(k) => download.build(k as 'pagina' | 'caderno' | 'subtopicos', cur)}
+            />
+          )}
           <span className="nb-anchor">
             <button type="button" className="nb-tool nb-style-btn" aria-label="Jeito de ver o caderno" aria-expanded={styleMenu} onClick={() => setStyleMenu(!styleMenu)}>
               <span className={cn('nb-swatch', `is-${estilo}`)} aria-hidden /> <span className="nb-tool-t">{NOTEBOOK_STYLES.find((s) => s.id === estilo)?.label}</span>

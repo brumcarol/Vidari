@@ -1012,3 +1012,6 @@ Prévia aprovada: “Prévia: Sagas e Ouvir” (8 telas). Mudança no banco (mig
 ## Fichário e Materiais de cada parte e blocos do lado sem caixa (21/12)
 - Os botões Materiais e Fichário de um idioma, categoria, continente ou área abrem uma página só daquela parte (“Fichário de Inglês”, “Materiais de Idiomas”…), com “Voltar para…” e sem as outras áreas. O Fichário Geral e os Materiais de tudo continuam em Estudos.
 - Página do tópico (opção 4A): Subtópicos, Materiais, Datas e Da Biblioteca e ligações sem moldura, com o título pequeno, uma linha fina em cima, o número e o “+” no canto.
+
+## Baixar em PDF ou Word (21/12)
+- Botão “Baixar” no Caderno (a página aberta, o caderno todo ou o tópico com os subtópicos) e no Fichário (tudo, a divisória aberta ou a ficha aberta), em PDF ou Word (.docx, que também abre no Google Docs). Feito no aparelho, sem enviar nada.

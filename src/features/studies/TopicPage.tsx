@@ -8,7 +8,7 @@ import { useInsert, useRemove, useUpdate } from '@/data/hooks'
 import { MediaError, uploadFile, useFileUrl } from '@/data/media'
 import { STUDY_MATERIAL_KINDS, type StudyMaterial, type StudyMaterialKind, type StudyTopic } from '@/domain/entities'
 import { COUNTRY_INFO } from '@/domain/studies-catalog'
-import { AREA_PATHS, blocksToPlain, sectionsToPages, lastUpdate, STATUS_LABELS, STUDY_COLOR, topicPath } from '@/domain/studies'
+import { AREA_PATHS, blocksToPlain, sectionsToPages, lastUpdate, splitPages, STATUS_LABELS, STUDY_COLOR, topicPath } from '@/domain/studies'
 import { cn } from '@/lib/cn'
 import { LinksPanel } from '../links/LinksPanel'
 import { Empty, ItemBadge, ItemBody, ItemHero, ItemPage, Panel, useGoBack } from '../item/ItemShell'
@@ -17,6 +17,7 @@ import { useOpenFullItem } from '../item/useOpenItem'
 import { CardMenu } from '../common/CardMenu'
 import { DragHandle, useDragReorder } from '../common/Reorder'
 import { Notebook } from './Notebook'
+import { noteSection } from './DownloadMenu'
 import { noteIdOf, useStudyActions, useStudyData, useStudyNote, type StudyActions, type StudyData } from './data'
 import { MARKERS, MarkBox, MATERIAL_ICONS, MATERIAL_LABELS, StatusDot, StatusSelect, updatedLabel } from './parts'
 import { StudySessionDialog } from './StudyCalendar'
@@ -51,6 +52,13 @@ function TopicView({ t, data, actions, goBack }: { t: StudyTopic; data: StudyDat
   const color = t.kind === 'pais' ? (t.info.c1 ?? group?.color ?? STUDY_COLOR) : (parentGroup?.color ?? group?.color ?? STUDY_COLOR)
   const path = topicPath(t, data.groups, data.topics)
   const subs = data.topics.filter((x) => x.parentId === t.id)
+  // os subtópicos e os subtópicos deles, em ordem (para baixar “com os subtópicos”)
+  const descendants = (() => {
+    const out: StudyTopic[] = []
+    const walk = (id: string) => data.topics.filter((x) => x.parentId === id).sort((a, b) => a.position - b.position).forEach((x) => (out.push(x), walk(x.id)))
+    walk(t.id)
+    return out
+  })()
   const isCountry = t.kind === 'pais'
   // país com o caderno antigo (seções em títulos numa folha só): passa para uma página por seção, uma vez
   useEffect(() => {
@@ -167,6 +175,16 @@ function TopicView({ t, data, actions, goBack }: { t: StudyTopic; data: StudyDat
               onChange={setBlocks}
               color={color}
               label={`Caderno de ${t.title}`}
+              download={{
+                title: t.title,
+                subs: descendants.length,
+                build: (what, pg) => {
+                  const sub = path.map((c) => c.label).join(' › ')
+                  const head = noteSection(t.title, blocks, { status: STATUS_LABELS[t.status] }, what === 'pagina' ? pg : undefined)
+                  const rest = what === 'subtopicos' ? descendants.map((x) => noteSection(x.title, data.noteOf.get(x.id)?.blocks ?? [], { status: STATUS_LABELS[x.status] })) : []
+                  return { title: what === 'pagina' ? `${t.title} · ${head.pages[0]?.title ?? splitPages(blocks)[pg]?.title ?? ''}`.replace(/ · $/, '') : t.title, sub, sections: [head, ...rest] }
+                },
+              }}
               extras={{
                 makeSubtopic: (title, pageBlocks) => {
                   const sid = createSub(title)
