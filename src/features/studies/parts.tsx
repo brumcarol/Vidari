@@ -1,10 +1,10 @@
 import { Fragment, useMemo, useState, type CSSProperties, type ReactNode } from 'react'
 import { GroupByMenu, GroupedBodies, useTableGroups } from '../common/TableGroups'
-import { BookOpen, ExternalLink, FileText, Pencil, Plus, Star, Trash2 } from 'lucide-react'
+import { ArrowLeft, BookOpen, ExternalLink, FileText, Pencil, Plus, Star, Trash2 } from 'lucide-react'
 import { Button, ColorField, Dialog, FormMore, FormSection, SelectField, TextArea, TextField } from '@/design-system/components'
 import { toast } from '@/design-system/components/Toaster'
 import { enqueue } from '@/data/write-queue'
-import type { NoteBlock, StudyArea, StudyGroup, StudyLevel, StudyMaterial, StudyStatus, StudyTopic } from '@/domain/entities'
+import type { NoteBlock, StudyArea, StudyGroup, StudyLevel, StudyMaterial, StudyNote, StudyStatus, StudyTopic } from '@/domain/entities'
 import { STUDY_AREAS, STUDY_LEVELS } from '@/domain/entities'
 import { LEVELS, levelOf } from '@/domain/studies-catalog'
 import { AREA_ICONS, AREA_LABELS, binderEntries, binderKeys, isDone, isStarted, lastUpdate, STATUS_COLORS, STATUS_LABELS, STATUS_ORDER, STUDY_COLOR, topicStats, type BinderEntry } from '@/domain/studies'
@@ -14,7 +14,8 @@ import { cn } from '@/lib/cn'
 import { PillSelect } from '../common/Toolbar'
 import { SearchBox } from '../common/SearchBox'
 import { useOpenFullItem } from '../item/useOpenItem'
-import type { StudyActions, StudyData } from './data'
+import { useStudyNote, type StudyActions, type StudyData } from './data'
+import { Notebook } from './Notebook'
 import { DownloadMenu, noteSection } from './DownloadMenu'
 
 export const WRAP = 'mx-auto flex max-w-[1240px] flex-col gap-5 px-4 pb-48 pt-6 tablet:px-8 tablet:pb-36'
@@ -238,7 +239,7 @@ const toReview = (e: BinderEntry) => e.topic.status === 'concluido' && !e.topic.
 const NO_GROUP = '—'
 
 /** O Fichário: as anotações (os cadernos dos próprios tópicos). Divisórias coloridas do lado, a lista no meio e a ficha aberta à direita. */
-export function Binder({ data, actions, initial, scope, title = 'Fichário Geral' }: { data: StudyData; actions: StudyActions; initial?: BinderDiv; scope?: BinderDiv; title?: string }) {
+export function Binder({ data, actions, initial, scope, title = 'Fichário Geral', back }: { data: StudyData; actions: StudyActions; initial?: BinderDiv; scope?: BinderDiv; title?: string; back?: { label: string; onClick: () => void } }) {
   const openFull = useOpenFullItem()
   const all = useMemo(() => binderEntries(data.groups, data.topics, data.notes), [data.groups, data.topics, data.notes])
   const [q, setQ] = useState('')
@@ -297,29 +298,54 @@ export function Binder({ data, actions, initial, scope, title = 'Fichário Geral
   const pick = (d: BinderDiv | null) => (setDiv(d ?? (scope?.area ? scope : null)), setOpenId(null), setReview(false))
   const atBase = !div || (!!scope?.area && div.area === scope.area && div.d1 === scope.d1 && div.d2 === scope.d2)
 
-  if (!keyed.length)
-    return (
-      <div className="es-binder-empty">
-        <BookOpen className="h-6 w-6" aria-hidden />
-        <p className="m-0">O fichário junta as anotações dos tópicos{scope?.area ? ' daqui' : ''}. Ainda não há nenhuma: abra um tópico e escreva no caderno dele. Ela aparece aqui sozinha, sem cópia.</p>
-      </div>
-    )
-  return (
-    <div className={cn('es-fold', picked && 'is-reading')} style={{ '--c': color } as CSSProperties}>
-      <nav className="es-fold-tabs" aria-label="Divisórias do fichário">
-        <button type="button" className={cn('es-fold-tab', atBase && 'is-on')} aria-pressed={atBase} style={{ '--c': scope?.area ? AREA_TAB_COLORS[scope.area] : STUDY_COLOR } as CSSProperties} onClick={() => pick(null)}>
-          <span className="es-fold-tab-t">Todas</span>
-          <small>{keyed.length}</small>
-        </button>
-        {scope?.area && tree.map(([a, m]) =>
-          scope.d1
-            ? [...(m.get(scope.d1)?.subs.entries() ?? [])].map(([d2, n]) => (
-                <button key={d2} type="button" className={cn('es-fold-sub', div?.d2 === d2 && 'is-on')} aria-pressed={div?.d2 === d2} onClick={() => pick({ area: a, d1: scope.d1, d2 })}>
-                  <span className="es-fold-tab-t">{subLabel(d2)}</span>
-                  <small>{n}</small>
+  const backBtn = back && (
+    <button type="button" className="es-back esf-back self-start" onClick={back.onClick}>
+      <ArrowLeft className="h-4 w-4" aria-hidden /> {back.label}
+    </button>
+  )
+  const search = <SearchBox value={q} onChange={setQ} label="Buscar nas anotações" placeholder={divLabel && !atBase ? `Buscar em ${divLabel}` : scope?.area ? 'Buscar nestas fichas' : 'Buscar no fichário todo'} />
+  const tabs = (
+    <nav className="es-fold-tabs" aria-label="Divisórias do fichário">
+      <button type="button" className={cn('es-fold-tab', atBase && 'is-on')} aria-pressed={atBase} style={{ '--c': scope?.area ? AREA_TAB_COLORS[scope.area] : STUDY_COLOR } as CSSProperties} onClick={() => pick(null)}>
+        <span className="es-fold-tab-t">Todas</span>
+        <small>{keyed.length}</small>
+      </button>
+      {scope?.area && tree.map(([a, m]) =>
+        scope.d1
+          ? [...(m.get(scope.d1)?.subs.entries() ?? [])].map(([d2, n]) => (
+              <button key={d2} type="button" className={cn('es-fold-sub', div?.d2 === d2 && 'is-on')} aria-pressed={div?.d2 === d2} onClick={() => pick({ area: a, d1: scope.d1, d2 })}>
+                <span className="es-fold-tab-t">{subLabel(d2)}</span>
+                <small>{n}</small>
+              </button>
+            ))
+          : [...m.entries()].map(([d1, x]) => (
+              <Fragment key={d1}>
+                <button type="button" className={cn('es-fold-sub', div?.d1 === d1 && 'is-on')} aria-pressed={div?.d1 === d1 && !div?.d2} onClick={() => pick({ area: a, d1 })}>
+                  {d1Mark(d1) && <span aria-hidden>{d1Mark(d1)}</span>}
+                  <span className="es-fold-tab-t">{d1Label(d1)}</span>
+                  <small>{x.n}</small>
                 </button>
-              ))
-            : [...m.entries()].map(([d1, x]) => (
+                {div?.d1 === d1 &&
+                  [...x.subs.entries()].map(([d2, n]) => (
+                    <button key={d2} type="button" className={cn('es-fold-sub is-leaf', div?.d2 === d2 && 'is-on')} aria-pressed={div?.d2 === d2} onClick={() => pick({ area: a, d1, d2 })}>
+                      <span className="es-fold-tab-t">{subLabel(d2)}</span>
+                      <small>{n}</small>
+                    </button>
+                  ))}
+              </Fragment>
+            )),
+      )}
+      {!scope?.area && tree.map(([a, m]) => {
+        const onA = div?.area === a
+        return (
+          <Fragment key={a}>
+            <button type="button" className={cn('es-fold-tab', onA && 'is-on')} aria-pressed={onA && !div?.d1} style={{ '--c': AREA_TAB_COLORS[a] } as CSSProperties} onClick={() => pick({ area: a })}>
+              <span aria-hidden>{AREA_ICONS[a]}</span>
+              <span className="es-fold-tab-t">{AREA_LABELS[a]}</span>
+              <small>{[...m.values()].reduce((s, x) => s + x.n, 0)}</small>
+            </button>
+            {onA &&
+              [...m.entries()].map(([d1, x]) => (
                 <Fragment key={d1}>
                   <button type="button" className={cn('es-fold-sub', div?.d1 === d1 && 'is-on')} aria-pressed={div?.d1 === d1 && !div?.d2} onClick={() => pick({ area: a, d1 })}>
                     {d1Mark(d1) && <span aria-hidden>{d1Mark(d1)}</span>}
@@ -334,38 +360,28 @@ export function Binder({ data, actions, initial, scope, title = 'Fichário Geral
                       </button>
                     ))}
                 </Fragment>
-              )),
-        )}
-        {!scope?.area && tree.map(([a, m]) => {
-          const onA = div?.area === a
-          return (
-            <Fragment key={a}>
-              <button type="button" className={cn('es-fold-tab', onA && 'is-on')} aria-pressed={onA && !div?.d1} style={{ '--c': AREA_TAB_COLORS[a] } as CSSProperties} onClick={() => pick({ area: a })}>
-                <span aria-hidden>{AREA_ICONS[a]}</span>
-                <span className="es-fold-tab-t">{AREA_LABELS[a]}</span>
-                <small>{[...m.values()].reduce((s, x) => s + x.n, 0)}</small>
-              </button>
-              {onA &&
-                [...m.entries()].map(([d1, x]) => (
-                  <Fragment key={d1}>
-                    <button type="button" className={cn('es-fold-sub', div?.d1 === d1 && 'is-on')} aria-pressed={div?.d1 === d1 && !div?.d2} onClick={() => pick({ area: a, d1 })}>
-                      {d1Mark(d1) && <span aria-hidden>{d1Mark(d1)}</span>}
-                      <span className="es-fold-tab-t">{d1Label(d1)}</span>
-                      <small>{x.n}</small>
-                    </button>
-                    {div?.d1 === d1 &&
-                      [...x.subs.entries()].map(([d2, n]) => (
-                        <button key={d2} type="button" className={cn('es-fold-sub is-leaf', div?.d2 === d2 && 'is-on')} aria-pressed={div?.d2 === d2} onClick={() => pick({ area: a, d1, d2 })}>
-                          <span className="es-fold-tab-t">{subLabel(d2)}</span>
-                          <small>{n}</small>
-                        </button>
-                      ))}
-                  </Fragment>
-                ))}
-            </Fragment>
-          )
-        })}
-      </nav>
+              ))}
+          </Fragment>
+        )
+      })}
+    </nav>
+  )
+
+  if (!keyed.length)
+    return (
+      <>
+        {backBtn}
+        <div className="es-binder-empty">
+          <BookOpen className="h-6 w-6" aria-hidden />
+          <p className="m-0">O fichário junta as anotações dos tópicos{scope?.area ? ' daqui' : ''}. Ainda não há nenhuma: abra um tópico e escreva no caderno dele. Ela aparece aqui sozinha, sem cópia.</p>
+        </div>
+      </>
+    )
+  return (
+    <>
+    {backBtn}
+    <div className={cn('es-fold', picked && 'is-reading')} style={{ '--c': color } as CSSProperties}>
+      {tabs}
       <div className="es-fold-body">
         <div className="es-fold-list">
           <div className="filter-bar toolbar-row" role="group" aria-label="Filtros do fichário">
@@ -385,7 +401,7 @@ export function Binder({ data, actions, initial, scope, title = 'Fichário Geral
                 return { title: docTitle, sub: list.length === 1 ? '1 ficha' : `${list.length} fichas`, sections: list.map((e) => noteSection(e.topic.title, e.note.blocks, { chapter: k === 'ficha' ? undefined : chap(e), status: STATUS_LABELS[e.topic.status] })) }
               }}
             />
-            <SearchBox value={q} onChange={setQ} label="Buscar nas anotações" placeholder={divLabel && !atBase ? `Buscar em ${divLabel}` : scope?.area ? 'Buscar nestas fichas' : 'Buscar no fichário todo'} />
+            {search}
             <PillSelect label="Ordem" value={sort} onChange={setSort} options={[{ value: 'atualizadas', label: 'Atualizadas' }, { value: 'criadas', label: 'Criadas' }, { value: 'az', label: 'A–Z' }]} />
             <PillSelect label="Status" value={statusF} neutral="" onChange={setStatusF} options={[{ value: '', label: 'Todos' }, ...STATUS_ORDER.map((s) => ({ value: s, label: STATUS_LABELS[s] }))]} />
             <button type="button" className="chip chip-sm" aria-pressed={review} onClick={() => (setReview((v) => !v), setOpenId(null))}>
@@ -445,18 +461,26 @@ export function Binder({ data, actions, initial, scope, title = 'Fichário Geral
               {toReview(sel) && <span className="es-tag is-review">Revisar</span>}
               <small className="text-muted">atualizada {updatedLabel(sel.updatedAt)}</small>
             </span>
-            <ReadBlocks blocks={sel.note.blocks} />
+            <FichaNotebook key={sel.topic.id} topic={sel.topic} note={sel.note} data={data} color={color} />
             <div className="es-fold-actions">
               {toReview(sel) && <Button onClick={() => actions.toggle(sel.topic, 'reviewed')}>Marcar como revisada</Button>}
               <Button variant="secondary" onClick={() => openFull('estudo', sel.topic.id)}>
-                Abrir o caderno
+                Abrir a página do tópico
               </Button>
             </div>
           </article>
         )}
       </div>
     </div>
+    </>
   )
+}
+
+/** A ficha aberta é o próprio caderno do tópico: dá para escrever ali mesmo, sem cópia. */
+function FichaNotebook({ topic, note, data, color }: { topic: StudyTopic; note: StudyNote; data: StudyData; color: string }) {
+  const openFull = useOpenFullItem()
+  const [blocks, setBlocks] = useStudyNote(topic, note)
+  return <Notebook bare blocks={blocks} onChange={setBlocks} color={color} label={`Anotação de ${topic.title}`} extras={{ pageTitle: (ref) => data.topicById.get(ref)?.title ?? null, onOpenPage: (ref) => openFull('estudo', ref) }} />
 }
 
 function StatusTag({ status }: { status: StudyStatus }) {

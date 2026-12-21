@@ -1018,3 +1018,8 @@ Prévia aprovada: “Prévia: Sagas e Ouvir” (8 telas). Mudança no banco (mig
 
 ## Botões Materiais e Fichário mais bonitos (21/12)
 - Nas páginas de Idiomas, Pessoais, Curiosidades e Países, os botões viraram pílulas discretas ao lado das abas, com ícone redondo (rosa em Materiais, azul em Fichário) e o número ao lado (opção 8B da prévia).
+
+## Menu de Estudos e ficha editável (21/12)
+- Dentro de Estudos, o menu lateral vira o menu de Estudos, no mesmo estilo do menu principal: Fichário, Materiais, Biblioteca e Calendário em cima; depois cada área como uma parte, com os idiomas/categorias/continentes, os tópicos (por nível nos idiomas) e os subtópicos em vários níveis, cada um com a sua setinha. O tópico aberto fica marcado. “Menu geral” volta ao menu de sempre (e lá “Abrir o menu de Estudos” traz de volta). Vale no computador, no tablet (menu expandido) e no menu do celular.
+- Fichário: a ficha aberta agora é o próprio caderno do tópico, editável ali mesmo (com as abas das páginas); “Voltar para Estudos” em cima.
+- Correção: no celular, o texto da ficha aberta aparecia com altura zero.

@@ -12,6 +12,7 @@ import { MOON_PHASE_NAMES, brtISO, moonPhase, phaseNameOn } from '@/lib/moon'
 import { useInboxCount } from '@/features/inbox/inbox'
 import { cn } from '@/lib/cn'
 import { useUI } from '../ui-store'
+import { StudyMenu, useInStudies } from './StudyMenu'
 import { useCollection } from '@/data/hooks'
 import type { StudyArea } from '@/domain/entities'
 
@@ -28,10 +29,13 @@ const MENU_SECTIONS: Record<string, string> = { 'secao-estudos': 'estudos', 'sec
 const MENU_BLOCKS = [...NAV_GROUPS.filter((g) => !g.page && g.key !== 'sistema').map((g) => g.key as string), PILLARS_KEY, ...Object.keys(MENU_SECTIONS)]
 
 export function Sidebar({ collapsed, onNavigate, className }: { collapsed: boolean; onNavigate?: () => void; className?: string }) {
-  const { closedGroups, toggleGroup } = useUI()
+  const { closedGroups, toggleGroup, studyMenu, setStudyMenu } = useUI()
   const order = usePageOrder()
   const [arranging, setArranging] = useState(false)
   const blocks = order.sortedKeys(MENU_SCOPE, MENU_BLOCKS)
+  const inStudies = useInStudies()
+  // dentro de Estudos, o menu é o de Estudos (21/12)
+  if (inStudies && studyMenu && !collapsed) return <StudyMenu onNavigate={onNavigate} className={className} />
   return (
     <nav aria-label="Menu principal" className={cn('menu-a flex h-full flex-col overflow-y-auto overflow-x-hidden text-menu-ink', collapsed ? 'is-collapsed w-[4.25rem] items-center px-2 py-4' : 'w-56 px-2.5 py-4', className)}>
       <div className={cn('flex items-center', collapsed ? 'mb-3 flex-col gap-3' : 'mb-1 justify-between gap-2 pl-2')}>
@@ -41,6 +45,11 @@ export function Sidebar({ collapsed, onNavigate, className }: { collapsed: boole
         </Link>
       </div>
       {!collapsed && <MenuOrnament />}
+      {inStudies && !collapsed && (
+        <button type="button" className="study-menu-open" onClick={() => setStudyMenu(true)}>
+          Abrir o menu de Estudos <ChevronRight aria-hidden="true" />
+        </button>
+      )}
 
       {blocks.map((key, bi) => {
         const arrange = arranging ? { first: bi === 0, last: bi === blocks.length - 1, move: (d: -1 | 1) => order.moveKey(MENU_SCOPE, MENU_BLOCKS, key, d) } : undefined

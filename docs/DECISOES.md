@@ -881,3 +881,6 @@ O PDF usa o mesmo pdf-lib e as fontes do Diário (Spectral e Lato, `safeText`/`w
 
 ## D227 — Atalhos Materiais e Fichário em pílulas (21/12)
 Ela escolheu a opção 8B: pílulas brancas com borda fina, ícone num círculo colorido (rosa = Materiais, azul = Fichário) e só o número ao lado; a frase completa (“8 materiais”) fica na dica ao passar o mouse. Continuam ao lado das abas, para não ocupar uma linha a mais.
+
+## D228 — Menu de Estudos no lugar do menu principal, dentro de Estudos (21/12)
+Ela pediu que o menu lateral, em Estudos, seja o “menu principal de Estudos”, no mesmo estilo do menu do site: área como parte (título com linha e setinha), idioma/categoria/continente como página, tópicos e subtópicos como subpáginas, em vários níveis. Isso substituiu a ideia do quadro 6 (o menu lateral virar só as divisórias do Fichário): as divisórias continuam dentro do Fichário. O menu é trocado dentro do próprio `Sidebar` (então vale no computador, no tablet expandido e no menu do celular); recolhido (só ícones) continua o trilho de sempre. O que ela abre e fecha fica guardado no aparelho; o caminho do tópico aberto abre sozinho. A escolha “Menu geral” também fica guardada. Nos idiomas, o nível (A1…C2) é um degrau entre o idioma e os tópicos, para a lista não ficar enorme.

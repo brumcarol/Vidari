@@ -8242,3 +8242,27 @@ button.es-brief-row:hover .es-brief-pen, button.es-brief-row:focus-visible .es-b
 .es-fold-list .filter-bar { position: relative; }
 .es-fold-dl { order: 2; }
 .es-fold-dl .nb-pop { right: 0; left: auto; }
+
+/* Fichário: a ficha aberta é o caderno do tópico, para escrever ali mesmo */
+.esf-back { font-size: .85rem; margin-bottom: .4rem; }
+.es-fold-read .nb-bare { margin: 0; }
+.es-fold-read .nb-bare .nb-top { padding: 0; }
+.es-fold-read .nb-bare .nb-sheet { padding: .3rem 0 0; background: none; box-shadow: none; }
+
+/* Menu de Estudos (21/12): dentro de Estudos, o menu lateral mostra as áreas, os idiomas/categorias/continentes, os tópicos e os subtópicos */
+.study-menu-back { display: inline-flex; align-items: center; gap: .4rem; align-self: flex-start; margin: 0 0 .5rem .3rem; padding: .3rem .7rem; border: 0; border-radius: 999px; background: color-mix(in srgb, var(--v-surface) 70%, transparent); color: var(--v-menu-ink); font: 600 .78rem var(--font-body); cursor: pointer; }
+.study-menu-back:hover { color: var(--v-ink); background: var(--v-surface); }
+.study-menu-back svg { width: .9rem; height: .9rem; }
+.study-menu-title { display: flex; align-items: center; gap: .6rem; padding: .2rem .5rem .6rem .3rem; text-decoration: none; color: var(--v-ink); font: 600 1.6rem/1 var(--font-display); }
+.study-menu .nav-section { padding-top: 1.2rem; }
+.study-menu .nav-item.is-sub { min-height: 1.95rem; padding-left: .45rem; gap: .45rem; }
+.study-menu > div > ul > li > div .nav-item { font-size: .86rem; font-weight: 600; }
+.study-menu .nav-sub { margin-left: .95rem; border-left-color: color-mix(in srgb, var(--pillar-c, var(--estudos)) 28%, var(--v-line)); }
+.study-menu .nav-sub.is-deep { margin-left: .6rem; }
+.study-nav-page { width: .95rem; height: .95rem; flex: none; color: color-mix(in srgb, var(--pillar-c, var(--estudos)) 60%, var(--v-muted)); }
+.nav-item.active .study-nav-page { color: inherit; }
+.nav-kid-mark.is-plain { background: none; box-shadow: none; }
+.study-nav-level { text-align: left; color: var(--v-muted); font-weight: 600; font-size: .76rem; letter-spacing: .02em; }
+.study-menu-empty { padding: .3rem .7rem; font-size: .78rem; color: var(--v-muted); }
+.study-menu-open { display: flex; align-items: center; justify-content: space-between; gap: .4rem; width: 100%; margin: .4rem 0 .2rem; padding: .55rem .8rem; border: 0; border-radius: 14px; background: color-mix(in srgb, var(--v-pillar-estudos, var(--estudos)) 12%, var(--v-surface)); color: var(--v-ink); font: 600 .82rem var(--font-body); cursor: pointer; }
+.study-menu-open svg { width: .9rem; height: .9rem; }

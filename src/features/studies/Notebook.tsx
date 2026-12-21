@@ -36,7 +36,7 @@ export const PAGE_REF = 'pg:'
  * O caderno de um tópico: páginas (abas), seções dentro da página, o editor em blocos e o jeito de ver
  * (folha solta ou página limpa), que ela troca quando quiser.
  */
-export function Notebook({ blocks, onChange, label, color, extras, download }: { blocks: NoteBlock[]; onChange: (b: NoteBlock[]) => void; label: string; color: string; extras?: EditorExtras; download?: { title: string; subs: number; build: (what: 'pagina' | 'caderno' | 'subtopicos', page: number) => ExportDoc | null } }) {
+export function Notebook({ blocks, onChange, label, color, extras, download, bare }: { blocks: NoteBlock[]; onChange: (b: NoteBlock[]) => void; label: string; color: string; extras?: EditorExtras; bare?: boolean; download?: { title: string; subs: number; build: (what: 'pagina' | 'caderno' | 'subtopicos', page: number) => ExportDoc | null } }) {
   const [estilo, setEstilo] = useNotebookStyle()
   const pages = splitPages(blocks)
   const [idx, setIdx] = useState(0)
@@ -120,9 +120,9 @@ export function Notebook({ blocks, onChange, label, color, extras, download }: {
   )
 
   return (
-    <section className={cn('nb', `nb-${estilo}`, full && 'is-full')} style={{ '--c': color } as React.CSSProperties} aria-label="Caderno">
+    <section className={cn('nb', bare ? 'nb-c nb-bare' : `nb-${estilo}`, full && 'is-full')} style={{ '--c': color } as React.CSSProperties} aria-label={bare ? 'Anotação' : 'Caderno'}>
       <div className="nb-top">
-        <h2 className="nb-h">Caderno</h2>
+        {!bare && <h2 className="nb-h">Caderno</h2>}
         {tabs}
         <div className="nb-tools">
           <span className="nb-anchor">
@@ -174,7 +174,7 @@ export function Notebook({ blocks, onChange, label, color, extras, download }: {
               build={(k) => download.build(k as 'pagina' | 'caderno' | 'subtopicos', cur)}
             />
           )}
-          <span className="nb-anchor">
+          {!bare && <span className="nb-anchor">
             <button type="button" className="nb-tool nb-style-btn" aria-label="Jeito de ver o caderno" aria-expanded={styleMenu} onClick={() => setStyleMenu(!styleMenu)}>
               <span className={cn('nb-swatch', `is-${estilo}`)} aria-hidden /> <span className="nb-tool-t">{NOTEBOOK_STYLES.find((s) => s.id === estilo)?.label}</span>
             </button>
@@ -192,13 +192,13 @@ export function Notebook({ blocks, onChange, label, color, extras, download }: {
                 ))}
               </Pop>
             )}
-          </span>
-          <button type="button" className="nb-tool" aria-pressed={full} aria-label={full ? 'Sair da tela cheia' : 'Tela cheia'} title={full ? 'Sair da tela cheia' : 'Tela cheia'} onClick={() => setFull(!full)}>
+          </span>}
+          {!bare && <button type="button" className="nb-tool" aria-pressed={full} aria-label={full ? 'Sair da tela cheia' : 'Tela cheia'} title={full ? 'Sair da tela cheia' : 'Tela cheia'} onClick={() => setFull(!full)}>
             {full ? <Minimize2 aria-hidden /> : <Maximize2 aria-hidden />} <span className="nb-tool-t">{full ? 'Sair da tela cheia' : 'Tela cheia'}</span>
-          </button>
+          </button>}
         </div>
       </div>
-      {estilo === 'c' && <div className="nb-band" aria-hidden />}
+      {estilo === 'c' && !bare && <div className="nb-band" aria-hidden />}
       <div className="nb-body">
         <div className="nb-sheet">
           {renaming ? (

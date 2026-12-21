@@ -105,17 +105,30 @@ test('Menu: Estudos e Espiritualidade também viram seções depois de Pilares',
   await expect(page.getByRole('heading', { level: 1, name: 'Estudos' })).toBeVisible()
 })
 
-test('Menu: terceiro nível com os idiomas, fechado até abrir a página', async ({ page }, info) => {
+test('Menu de Estudos: dentro de Estudos o menu mostra áreas, idiomas, tópicos e subtópicos; Menu geral volta', async ({ page }, info) => {
   await page.goto('/pilares/estudos/idiomas')
   await expect(page.getByRole('button', { name: 'Abrir Inglês' })).toBeVisible()
-  if (info.project.name === 'celular') await page.getByRole('button', { name: 'Menu' }).click()
-  if (info.project.name === 'tablet') await page.getByRole('button', { name: 'Expandir menu' }).click()
-  const nav = page.getByRole('navigation', { name: 'Menu principal' })
-  const parts = nav.getByRole('list', { name: 'Partes de Idiomas' }).last()
-  await parts.getByRole('link', { name: 'Espanhol' }).click()
+  const openMenu = async () => {
+    if (info.project.name === 'celular') await page.getByRole('button', { name: 'Menu', exact: true }).click()
+    if (info.project.name === 'tablet' && (await page.getByRole('button', { name: 'Expandir menu' }).count())) await page.getByRole('button', { name: 'Expandir menu' }).click()
+  }
+  await openMenu()
+  const nav = page.getByRole('navigation', { name: 'Menu de Estudos' })
+  await nav.getByRole('list', { name: 'Idiomas' }).getByRole('link', { name: 'Espanhol' }).click()
   await expect(page.getByRole('heading', { level: 1, name: 'Espanhol' })).toBeVisible()
-  // Países fica fechado enquanto você não está lá
-  await expect(nav.getByRole('list', { name: 'Partes de Países' })).toHaveCount(0)
+  // Inglês › nível › tópico: abre a página do tópico, que fica marcada no menu
+  await openMenu()
+  await nav.getByRole('button', { name: 'Mostrar o que tem dentro de Inglês' }).click()
+  await nav.getByRole('button', { name: /Mostrar o que tem dentro de A1/ }).click()
+  await nav.getByRole('link', { name: 'Alfabeto', exact: true }).click()
+  await expect(page.getByRole('heading', { level: 1, name: 'Alfabeto' })).toBeVisible()
+  await openMenu()
+  await expect(nav.getByRole('link', { name: 'Alfabeto', exact: true })).toHaveAttribute('aria-current', 'page')
+  // Menu geral volta ao menu de sempre, e dá para voltar ao de Estudos
+  await nav.getByRole('button', { name: 'Menu geral' }).click()
+  const main = page.getByRole('navigation', { name: 'Menu principal' })
+  await main.getByRole('button', { name: 'Abrir o menu de Estudos' }).click()
+  await expect(nav).toBeVisible()
 })
 
 test('Ligar ou cadastrar: filtrar por tipo e cadastrar um livro novo já ligado', async ({ page }) => {

@@ -624,6 +624,7 @@ export function BinderPage() {
   const base = pageByKey('estudos-fichario')!
   const data = useStudyData()
   const actions = useStudyActions()
+  const navigate = useNavigate()
   const { sc, div, name, back } = useScope(data)
   const page = name ? { ...base, label: `Fichário de ${name}`, summary: `As anotações dos cadernos de ${name}, com as divisórias de lá. O Fichário Geral, com tudo, fica em Estudos.` } : base
   if (data.loading) return <PageHeader page={page} />
@@ -631,8 +632,7 @@ export function BinderPage() {
     <>
       <PageHeader page={page} />
       <div className={WRAP}>
-        {name && <ScopeBack name={name} back={back} />}
-        <Binder key={`${sc.a ?? ''}:${sc.g ?? ''}`} data={data} actions={actions} scope={div} title={page.label} />
+        <Binder key={`${sc.a ?? ''}:${sc.g ?? ''}`} data={data} actions={actions} scope={div} title={page.label} back={name ? { label: `Voltar para ${name}`, onClick: back } : { label: 'Voltar para Estudos', onClick: () => navigate({ to: '/pilares/estudos' } as never) }} />
       </div>
     </>
   )

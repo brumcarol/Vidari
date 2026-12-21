@@ -448,8 +448,22 @@ function AutoText({ value, onChange, className, ref, ...rest }: { value: string;
     const el = own.current
     if (!el) return
     el.style.height = 'auto'
-    el.style.height = `${el.scrollHeight}px`
+    // escondido (ficha fechada no celular): mede de novo quando aparecer
+    if (el.scrollHeight) el.style.height = `${el.scrollHeight}px`
   }, [value])
+  useEffect(() => {
+    const el = own.current
+    if (!el || typeof ResizeObserver === 'undefined') return
+    let w = el.clientWidth
+    const ro = new ResizeObserver(() => {
+      if (el.clientWidth === w) return
+      w = el.clientWidth
+      el.style.height = 'auto'
+      if (el.scrollHeight) el.style.height = `${el.scrollHeight}px`
+    })
+    ro.observe(el)
+    return () => ro.disconnect()
+  }, [])
   return (
     <textarea
       {...rest}
