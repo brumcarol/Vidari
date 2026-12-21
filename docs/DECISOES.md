@@ -878,3 +878,6 @@ As páginas de uma parte são as mesmas rotas (`/pilares/estudos/fichario` e `/m
 
 ## D226 — Baixar cadernos e fichas sem biblioteca nova (21/12)
 O PDF usa o mesmo pdf-lib e as fontes do Diário (Spectral e Lato, `safeText`/`wrap` dos Poemas). O Word é um .docx montado à mão (`exportNotes.ts`): `document.xml` + `styles.xml` num zip sem compressão (CRC32 próprio), para não trazer uma biblioteca grande; listas viram parágrafos com recuo e marcador, tabelas viram tabela de verdade. Tudo é carregado só quando ela pede o arquivo. Imagens enviadas e os blocos de página ficam de fora (o arquivo leva o texto); emoji que a fonte do PDF não tem vira texto simples. Na ficha única o título não se repete.
+
+## D227 — Atalhos Materiais e Fichário em pílulas (21/12)
+Ela escolheu a opção 8B: pílulas brancas com borda fina, ícone num círculo colorido (rosa = Materiais, azul = Fichário) e só o número ao lado; a frase completa (“8 materiais”) fica na dica ao passar o mouse. Continuam ao lado das abas, para não ocupar uma linha a mais.

@@ -1015,3 +1015,6 @@ Prévia aprovada: “Prévia: Sagas e Ouvir” (8 telas). Mudança no banco (mig
 
 ## Baixar em PDF ou Word (21/12)
 - Botão “Baixar” no Caderno (a página aberta, o caderno todo ou o tópico com os subtópicos) e no Fichário (tudo, a divisória aberta ou a ficha aberta), em PDF ou Word (.docx, que também abre no Google Docs). Feito no aparelho, sem enviar nada.
+
+## Botões Materiais e Fichário mais bonitos (21/12)
+- Nas páginas de Idiomas, Pessoais, Curiosidades e Países, os botões viraram pílulas discretas ao lado das abas, com ícone redondo (rosa em Materiais, azul em Fichário) e o número ao lado (opção 8B da prévia).

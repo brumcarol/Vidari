@@ -17,14 +17,12 @@ export function AreaShortcuts({ data, topics, scope }: { data: StudyData; topics
   const notes = data.notes.filter((n) => ids.has(n.topicId) && hasContent(n.blocks)).length
   const search = { ...(scope.a ? { a: scope.a } : {}), ...(scope.g ? { g: scope.g } : {}) }
   const tile = (id: 'materiais' | 'fichario', label: string, icon: ReactNode, n: number, hint: string) => (
-    <Link to={`/pilares/estudos/${id}` as never} search={search as never} className={cn('es-tile', `is-${id}`)} title={hint}>
+    <Link to={`/pilares/estudos/${id}` as never} search={search as never} className={cn('es-tile', `is-${id}`)} title={`${hint} · ${n === 1 ? `1 ${id === 'materiais' ? 'material' : 'anotação'}` : `${n} ${id === 'materiais' ? 'materiais' : 'anotações'}`}`}>
       <span className="es-tile-ic" aria-hidden>
         {icon}
       </span>
-      <span className="es-tile-t">
-        <b>{label}</b>
-        <small>{n === 1 ? `1 ${id === 'materiais' ? 'material' : 'anotação'}` : `${n} ${id === 'materiais' ? 'materiais' : 'anotações'}`}</small>
-      </span>
+      <b>{label}</b>
+      <small className="es-tile-n">{n}</small>
     </Link>
   )
   return (
