@@ -1,3 +1,4 @@
+import { ColResize } from '../common/NotionTable'
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { ArrowDownAZ, ArrowLeft, ArrowRight, Filter, GripVertical, ListTree, MoreHorizontal, Pencil, Plus, Trash2, X } from 'lucide-react'
@@ -60,7 +61,15 @@ export function TableBlock({ block, onPatch }: { block: NoteBlock; onPatch: (p: 
   const [tool, setTool] = useState<'f' | 'g' | null>(null)
   const toolsRef = useRef<HTMLDivElement>(null)
 
-  const set = (next: string[][], nextCols: NoteColType[] = cols, nextOpts: (NoteOpt[] | null)[] = copts) => onPatch({ rows: next, cols: nextCols, copts: nextOpts.some(Boolean) ? nextOpts : undefined })
+  const cw = Array.from({ length: width }, (_, i) => block.cw?.[i] ?? null)
+  const [liveW, setLiveW] = useState<{ c: number; w: number } | null>(null)
+  const set = (next: string[][], nextCols: NoteColType[] = cols, nextOpts: (NoteOpt[] | null)[] = copts, nextCw: (number | null)[] = cw) =>
+    onPatch({ rows: next, cols: nextCols, copts: nextOpts.some(Boolean) ? nextOpts : undefined, cw: nextCw.some((x) => x != null) ? nextCw : undefined })
+  const setWidth = (c: number, w: number | null) => {
+    setLiveW(null)
+    const next = cw.map((x, j) => (j === c ? w : x))
+    onPatch({ cw: next.some((x) => x != null) ? next : undefined })
+  }
   const setView = (v: NoteBlock['tview']) => onPatch({ tview: v && (v.f || v.g != null) ? v : undefined })
   const cell = (r: number, c: number, v: string) => set(grid.map((row, i) => (i === r ? row.map((x, j) => (j === c ? v.slice(0, 2000) : x)) : row)))
   const addRow = () => {
@@ -70,18 +79,18 @@ export function TableBlock({ block, onPatch }: { block: NoteBlock; onPatch: (p: 
     if (filter?.v[0] !== undefined) row[filter.c] = cols[filter.c] === 'caixa' ? (filter.v[0] ? '1' : '') : (optsOf(filter.c).find((o) => o.l.toLowerCase() === filter.v[0])?.l ?? filter.v[0]!)
     set([...grid, row])
   }
-  const addCol = () => width < MAX_COLS && set(grid.map((row, i) => [...row, i === 0 ? `Coluna ${width + 1}` : '']), [...cols, 'texto'], [...copts, null])
+  const addCol = () => width < MAX_COLS && set(grid.map((row, i) => [...row, i === 0 ? `Coluna ${width + 1}` : '']), [...cols, 'texto'], [...copts, null], [...cw, null])
   const delRow = (r: number) => set(grid.filter((_, i) => i !== r))
   const delCol = (c: number) => {
     if (width <= 1) return
-    set(grid.map((row) => row.filter((_, j) => j !== c)), cols.filter((_, j) => j !== c), copts.filter((_, j) => j !== c))
+    set(grid.map((row) => row.filter((_, j) => j !== c)), cols.filter((_, j) => j !== c), copts.filter((_, j) => j !== c), cw.filter((_, j) => j !== c))
     if (filter?.c === c || group === c) setView({ f: filter?.c === c ? null : filter, g: group === c ? null : group })
   }
   const moveCol = (c: number, d: -1 | 1) => {
     const t = c + d
     if (t < 0 || t >= width) return
     const sw = <T,>(a: T[]) => a.map((x, j) => (j === c ? a[t]! : j === t ? a[c]! : x))
-    set(grid.map(sw), sw(cols), sw(copts))
+    set(grid.map(sw), sw(cols), sw(copts), sw(cw))
     const at = (i: number | null | undefined) => (i === c ? t : i === t ? c : i)
     if (filter || group != null) setView({ f: filter ? { ...filter, c: at(filter.c)! } : null, g: at(group) ?? null })
   }
@@ -208,8 +217,10 @@ export function TableBlock({ block, onPatch }: { block: NoteBlock; onPatch: (p: 
           <thead>
             <tr>
               <th className="ntb-grip-h" aria-hidden />
-              {head.map((h, c) => (
-                <th key={c} className={`is-${cols[c]}`}>
+              {head.map((h, c) => {
+                const w = liveW?.c === c ? liveW.w : cw[c]
+                return (
+                <th key={c} className={`is-${cols[c]}`} style={w ? { width: w, minWidth: w, maxWidth: w } : undefined}>
                   <ColHead
                     name={h}
                     index={c}
@@ -234,8 +245,10 @@ export function TableBlock({ block, onPatch }: { block: NoteBlock; onPatch: (p: 
                     }
                     onClose={() => setColMenu(null)}
                   />
+                  <ColResize label={`Largura da coluna ${colName(c)}`} width={w ?? undefined} onLive={(v) => setLiveW(v == null ? null : { c, w: v })} onDone={(v) => setWidth(c, v)} />
                 </th>
-              ))}
+                )
+              })}
             </tr>
           </thead>
           <tbody>

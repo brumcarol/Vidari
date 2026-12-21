@@ -11,6 +11,7 @@ import { SearchBox } from '../common/SearchBox'
 import { ResizeHandle, useStoredSize } from '../common/Resize'
 import { useOpenFullItem } from '../item/useOpenItem'
 import { useStudyActions, useStudyData, useStudyNote, type StudyData } from './data'
+import { WidthButton } from './NotebookLook'
 import { DownloadMenu, noteSection } from './DownloadMenu'
 import { Notebook } from './Notebook'
 import { AREA_TAB_COLORS, MaterialsOverview, updatedLabel } from './parts'
@@ -187,7 +188,7 @@ function FichaPage({ t, data, nodes, sel, setSel }: { t: StudyTopic; data: Study
   const navigate = useNavigate()
   const note = data.noteOf.get(t.id)
   const [blocks, setBlocks] = useStudyNote(t, note)
-  const paper = useStoredSize('ficha', 860, 520, 1800)
+  const paper = useStoredSize('ficha', 860, 520, 2400)
   const group = t.groupId ? data.groupById.get(t.groupId) : undefined
   const parentGroup = group?.parentId ? data.groupById.get(group.parentId) : undefined
   const color = t.kind === 'pais' ? (t.info.c1 ?? group?.color ?? STUDY_COLOR) : (parentGroup?.color ?? group?.color ?? AREA_TAB_COLORS[t.area])
@@ -204,6 +205,10 @@ function FichaPage({ t, data, nodes, sel, setSel }: { t: StudyTopic; data: Study
           ← Voltar às fichas{up ? ` de ${up.label}` : ''}
         </button>
         <span className="fch-paper-acts">
+          <WidthButton
+            look={{ width: paper.size === 720 ? 'estreita' : paper.size === 1040 ? 'larga' : paper.size >= 2400 ? 'inteira' : 'livre' }}
+            onChange={(p) => paper.setSize(p.width === 'estreita' ? 720 : p.width === 'larga' ? 1040 : 2400)}
+          />
           <DownloadMenu title="Baixar esta ficha" options={[{ key: 'ficha', label: 'Só esta ficha', hint: `${t.title}, com todas as páginas` }]} build={() => ({ title: t.title, sub: topicPath(t, data.groups, data.topics).map((c) => c.label).join(' › '), sections: [noteSection(t.title, blocks, { status: STATUS_LABELS[t.status] })] })} />
           <button type="button" className="icon-btn icon-btn-sm" aria-pressed={t.favorite} aria-label={t.favorite ? `Tirar ${t.title} dos favoritos` : `Favoritar ${t.title}`} onClick={() => actions.toggle(t, 'favorite')}>
             <Star className={cn('h-4 w-4', t.favorite && 'fill-current text-[color:var(--v-brand)]')} />
@@ -255,7 +260,7 @@ export function MateriaisPage() {
     for (const x of data.materials) m.set(x.topicId, (m.get(x.topicId) ?? 0) + 1)
     return m
   }, [data.materials])
-  const nodes = useMemo(() => buildStudyTree(data, { topics: true, count: (t) => per.get(t.id) ?? 0, hasNote: (t) => per.has(t.id) }), [data, per])
+  const nodes = useMemo(() => buildStudyTree(data, { topics: false, count: (t) => per.get(t.id) ?? 0, hasNote: (t) => per.has(t.id) }), [data, per])
   const name = selName(nodes, sel, data)
   const topics = data.topics.filter((t) => topicIn(t, sel, data))
   return (
@@ -270,7 +275,7 @@ export function BibliotecaPage() {
   const data = useStudyData()
   const [sel, setSel] = useStudySel('/pilares/estudos/biblioteca')
   const per = useLibraryCounts(data)
-  const nodes = useMemo(() => buildStudyTree(data, { topics: true, count: (t) => per.get(t.id) ?? 0, hasNote: (t) => per.has(t.id) }), [data, per])
+  const nodes = useMemo(() => buildStudyTree(data, { topics: false, count: (t) => per.get(t.id) ?? 0, hasNote: (t) => per.has(t.id) }), [data, per])
   const name = selName(nodes, sel, data)
   return (
     <StudyShell id="biblioteca" color={sel.a ? AREA_TAB_COLORS[sel.a] : STUDY_COLOR} nodes={nodes} sel={sel} onSel={setSel} treeLabel="Divisórias da biblioteca" rootLabel="Biblioteca toda" rootCount={0} crumbs={shellCrumbs(nodes, sel, 'Biblioteca')} title={name ? `Biblioteca de ${name}` : 'Biblioteca de Estudos'} back={<AreaBack sel={sel} data={data} />}>

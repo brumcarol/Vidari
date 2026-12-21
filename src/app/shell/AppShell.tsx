@@ -137,7 +137,7 @@ export function AppShell() {
           </div>
         </div>
         <main id="conteudo" className="relative flex-1 pb-24 tablet:pb-0" data-page={pageKey ?? undefined}>
-          {isDesktop && <PageWidth key={pageKey ?? 'x'} pageKey={pageKey ?? 'x'} />}
+          {isTablet && <PageWidth key={pageKey ?? 'x'} pageKey={pageKey ?? 'x'} />}
           <PageKeyContext.Provider value={pageKey}>
             <Outlet />
           </PageKeyContext.Provider>
@@ -161,37 +161,56 @@ export function AppShell() {
   )
 }
 
-const WIDE = '.max-w-\\[1240px\\]'
+/** os jeitos de largura das páginas (a classe do contêiner e a largura de sempre) */
+const WIDTHS: [string, number][] = [
+  ['.max-w-\\[1240px\\]', 1240],
+  ['.max-w-\\[1320px\\]', 1320],
+  ['.max-w-\\[960px\\]', 960],
+  ['.max-w-2xl', 672],
+]
 
 /**
  * Largura de cada página (21/12): a beirada direita do conteúdo pode ser arrastada para alargar ou estreitar
  * a página (como no Notion). Fica guardada por página, no aparelho; dois cliques voltam à largura de sempre.
- * Só aparece nas páginas com a largura padrão (as de tela inteira, como o Fichário, já têm a própria).
+ * Vale para as páginas com contêiner centralizado (as de tela inteira, como o Fichário, já têm a própria).
  */
 function PageWidth({ pageKey }: { pageKey: string }) {
-  const w = useStoredSize(`pagina:${pageKey}`, 1240, 640, 2400)
-  const [has, setHas] = useState(false)
+  const [box, setBox] = useState<{ els: HTMLElement[]; def: number } | null>(null)
   useEffect(() => {
     const main = document.getElementById('conteudo')
     if (!main) return
-    const check = () => setHas(!!main.querySelector(WIDE))
+    const check = () => {
+      for (const [sel, def] of WIDTHS) {
+        // o cabeçalho e o conteúdo da página: os dois crescem juntos
+        const els = [...main.querySelectorAll<HTMLElement>(`:scope > ${sel}, :scope > * > ${sel}, :scope > * > * > ${sel}`)]
+        if (els.length) {
+          setBox((b) => (b && b.def === def && b.els.length === els.length && b.els.every((x, i) => x === els[i]) ? b : { els, def }))
+          return
+        }
+      }
+      setBox(null)
+    }
     check()
     const mo = new MutationObserver(check)
     mo.observe(main, { childList: true, subtree: true })
     return () => mo.disconnect()
   }, [])
+  if (!box) return null
+  return <PageWidthHandle key={`${pageKey}:${box.def}`} pageKey={pageKey} els={box.els} def={box.def} />
+}
+
+function PageWidthHandle({ pageKey, els, def }: { pageKey: string; els: HTMLElement[]; def: number }) {
+  const w = useStoredSize(`pagina:${pageKey}`, def, Math.min(def, 560), 2400)
   useEffect(() => {
     const main = document.getElementById('conteudo')
     if (!main) return
-    const on = w.size !== 1240
-    main.classList.toggle('has-page-w', on)
-    if (on) main.style.setProperty('--page-w', `${w.size}px`)
-    else main.style.removeProperty('--page-w')
+    main.style.setProperty('--page-w', `${w.size}px`)
+    const on = w.size !== def
+    if (on) for (const el of els) el.style.maxWidth = `${w.size}px`
     return () => {
-      main.classList.remove('has-page-w')
       main.style.removeProperty('--page-w')
+      for (const el of els) el.style.maxWidth = ''
     }
-  }, [w.size])
-  if (!has) return null
+  }, [w.size, def, els])
   return <ResizeHandle label="Largura desta página" {...w} factor={2} className="page-w-rs" />
 }

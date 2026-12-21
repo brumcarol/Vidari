@@ -28,7 +28,10 @@ export function DayView({
   onOpenMoon,
   onToggle,
   onOpenItem,
+  onlyDay,
 }: {
+  /** só os quadros do dia (resumo e hábitos), sem saúde, look e emoções (ex.: Calendário de Estudos) */
+  onlyDay?: boolean
   data: CalendarData
   date: string
   today: string
@@ -122,9 +125,13 @@ export function DayView({
         <h2 className="card-title mb-2">{date === today ? 'Hábitos de hoje' : 'Hábitos do dia'}</h2>
         <DayHabits items={items} date={date} today={today} onToggle={onToggle} onOpenItem={onOpenItem} />
       </section>
-      <DayHealthCard date={date} today={today} />
-      <DayLookCard date={date} today={today} />
-      <DayEmotionCard date={date} today={today} />
+      {!onlyDay && (
+        <>
+          <DayHealthCard date={date} today={today} />
+          <DayLookCard date={date} today={today} />
+          <DayEmotionCard date={date} today={today} />
+        </>
+      )}
     </aside>
     </div>
   )

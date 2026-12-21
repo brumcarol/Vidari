@@ -1812,6 +1812,7 @@ type NoteBlockShape = {
   ratios?: number[]
   copts?: (NoteOpt[] | null)[]
   tview?: { f?: { c: number; v: string[] } | null; g?: number | null }
+  cw?: (number | null)[]
 }
 export const noteBlockSchema: z.ZodType<NoteBlockShape, z.ZodTypeDef, unknown> = z.object({
   id: z.string(),
@@ -1841,6 +1842,8 @@ export const noteBlockSchema: z.ZodType<NoteBlockShape, z.ZodTypeDef, unknown> =
   copts: z.array(z.array(noteOptSchema).max(60).nullable()).max(30).optional().catch(undefined),
   /** tabela: filtro e agrupamento escolhidos */
   tview: z.object({ f: z.object({ c: z.number(), v: z.array(z.string()) }).nullable().optional(), g: z.number().nullable().optional() }).optional().catch(undefined),
+  /** tabela: a largura de cada coluna em px (arrastar a beirada do título); null = automática */
+  cw: z.array(z.number().min(40).max(1200).nullable()).max(30).optional().catch(undefined),
 }) as never
 export type NoteBlock = NoteBlockShape
 

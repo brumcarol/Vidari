@@ -14,8 +14,9 @@ export interface FontOption {
   load: () => Promise<unknown>
 }
 
-const SERIF = 'Georgia, serif'
-const SANS = 'system-ui, sans-serif'
+// "Vidari Flags" logo depois da fonte escolhida: o Windows não desenha as bandeiras dos países (mostra duas letras)
+const SERIF = '"Vidari Flags", Georgia, serif'
+const SANS = '"Vidari Flags", system-ui, sans-serif'
 
 export const FONT_OPTIONS: FontOption[] = [
   // ---- para títulos ----

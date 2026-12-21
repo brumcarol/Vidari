@@ -1,6 +1,6 @@
 import { Fragment, useMemo, useState, type CSSProperties, type ReactNode } from 'react'
 import { Link } from '@tanstack/react-router'
-import { ChevronDown, ChevronRight, FileText, PanelLeft } from 'lucide-react'
+import { ChevronDown, ChevronRight, FileText, PanelLeft, GraduationCap, BookOpen } from 'lucide-react'
 import { STUDY_AREAS, type StudyArea, type StudyGroup, type StudyTopic } from '@/domain/entities'
 import { AREA_ICONS, AREA_LABELS, languageTopics } from '@/domain/studies'
 import { LEVELS } from '@/domain/studies-catalog'
@@ -20,7 +20,7 @@ export type StudySel = { a?: StudyArea; g?: string; l?: string; t?: string }
 
 export type TreeNode = { key: string; label: string; mark?: ReactNode; sel: StudySel; kids: TreeNode[]; count: number; muted?: boolean; color?: string }
 
-const markOf = (g: StudyGroup) => groupGlyph(g, 'continent-shape is-mini')
+const markOf = (g: StudyGroup) => groupGlyph(g, 'continent-shape is-mini') ?? <BookOpen className="fch-mark-ico" />
 
 /** A árvore: áreas › idiomas, categorias, continentes › (níveis, nos idiomas) › subcategorias › tópicos › subtópicos. */
 export function buildStudyTree(data: StudyData, opts: { topics: boolean; count: (t: StudyTopic) => number; hasNote?: (t: StudyTopic) => boolean }): TreeNode[] {
@@ -38,7 +38,7 @@ export function buildStudyTree(data: StudyData, opts: { topics: boolean; count: 
       const sel = { a: area, g: g.id }
       const lv: TreeNode[] = LEVELS.filter((L) => mine.some((t) => t.level === L.key)).map((L) => {
         const ts = mine.filter((t) => t.level === L.key).map((t) => topicNode(t, { ...sel, l: L.key }))
-        return { key: `l:${g.id}:${L.key}`, label: `${L.name} · ${L.label}`, sel: { ...sel, l: L.key }, kids: opts.topics ? ts : [], count: sum(ts) }
+        return { key: `l:${g.id}:${L.key}`, label: `${L.name} · ${L.label}`, mark: <GraduationCap className="fch-mark-ico" />, sel: { ...sel, l: L.key }, kids: opts.topics ? ts : [], count: sum(ts) }
       })
       const loose = mine.filter((t) => !t.level).map((t) => topicNode(t, sel))
       return { key: `g:${g.id}`, label: g.name, mark: markOf(g), color: g.color ?? undefined, sel, kids: [...lv, ...(opts.topics ? loose : [])], count: sum(lv) + sum(loose) }

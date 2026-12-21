@@ -27,6 +27,15 @@
   --breakpoint-desktop: 80rem;
 }
 
+/* Bandeiras dos países (21/12): o Windows não desenha as bandeiras em emoji e mostra duas letras (GB, BR…).
+   Esta fonte só tem as bandeiras (Twemoji, licença CC-BY 4.0) e só é baixada quando aparece uma. */
+@font-face {
+  font-family: 'Vidari Flags';
+  unicode-range: U+1F1E6-1F1FF, U+1F3F4, U+E0062-E0063, U+E0065, U+E0067, U+E006C, U+E006E, U+E0073-E0074, U+E0077, U+E007F;
+  src: url('../assets/fonts/TwemojiCountryFlags.woff2') format('woff2');
+  font-display: swap;
+}
+
 :root {
   /* valores de segurança antes do motor de aparência rodar */
   --v-bg: #efedf5;
@@ -48,7 +57,7 @@ body {
   margin: 0;
   background: var(--v-bg);
   color: var(--v-ink);
-  font-family: var(--font-body, system-ui, sans-serif);
+  font-family: var(--font-body, 'Vidari Flags', system-ui, sans-serif);
   line-height: 1.55;
   -webkit-font-smoothing: antialiased;
   overflow-x: clip;
@@ -7943,6 +7952,9 @@ button.es-brief-row:hover .es-brief-pen, button.es-brief-row:focus-visible .es-b
 .es-tile-ic svg { width: .95rem; height: .95rem; }
 .es-tile b { font-size: .86rem; font-weight: 600; }
 .es-tile-n { font-size: .75rem; color: var(--v-muted); }
+/* só o ícone (21/12): o número vira uma bolinha no canto */
+.es-tile.is-icon { position: relative; width: 2.5rem; padding: 0; justify-content: center; }
+.es-tile.is-icon .es-tile-n { position: absolute; top: -.25rem; right: -.25rem; min-width: 1.1rem; height: 1.1rem; padding: 0 .25rem; border-radius: 999px; display: grid; place-items: center; font-size: .65rem; font-weight: 700; color: #fff; background: var(--tc); }
 .es-tile:hover, .es-tile:focus-visible { box-shadow: inset 0 0 0 1.5px var(--tc); background: color-mix(in srgb, var(--tc) 5%, var(--v-surface)); }
 @media (max-width: 40rem) { .es-tile { padding-right: .7rem; } }
 
@@ -8238,6 +8250,7 @@ button.es-brief-row:hover .es-brief-pen, button.es-brief-row:focus-visible .es-b
 .study-menu-btn { display: inline-flex; align-items: center; gap: .45rem; margin-left: auto; padding: .45rem .95rem .45rem .75rem; border: 0; border-radius: 999px; background: color-mix(in srgb, var(--v-pillar-estudos, var(--estudos)) 14%, var(--v-surface)); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--v-pillar-estudos, var(--estudos)) 35%, transparent); color: color-mix(in srgb, var(--v-pillar-estudos, var(--estudos)) 70%, var(--v-ink)); font: 600 .82rem var(--font-body); cursor: pointer; }
 .study-menu-btn:hover { background: color-mix(in srgb, var(--v-pillar-estudos, var(--estudos)) 22%, var(--v-surface)); }
 .study-menu-btn svg { width: 1rem; height: 1rem; }
+.study-menu-btn.is-icon { width: 2.4rem; height: 2.4rem; padding: 0; justify-content: center; }
 
 
 /* Caderno numa página inteira, como no Notion (21/12): a árvore das páginas do lado e a página grande */
@@ -8361,9 +8374,8 @@ body:has(.rs-handle.is-active) { cursor: col-resize; user-select: none; }
 body:has(.nt-col-rs.is-active) { cursor: col-resize; user-select: none; }
 .nt-table td.is-sized { overflow: hidden; text-overflow: ellipsis; }
 /* largura da página: a beirada direita do conteúdo (computador) */
-main.has-page-w .max-w-\[1240px\] { max-width: var(--page-w); }
 .page-w-rs { position: absolute; top: 0; bottom: 0; left: min(calc(50% + var(--page-w, 1240px) / 2 - 8px), calc(100% - 10px)); z-index: 6; }
-@media (max-width: 63.99rem) { .page-w-rs { display: none; } }
+@media (max-width: 47.99rem) { .page-w-rs { display: none; } }
 
 /* Fichário, Materiais e Biblioteca em tela inteira, com as divisórias do lado (21/12) */
 .fch { display: grid; grid-template-columns: var(--tree-w, 17rem) 10px minmax(0, 1fr); align-items: start; min-height: calc(100vh - 3rem); margin: clamp(.6rem, 2vw, 1.4rem) clamp(.6rem, 2vw, 1.4rem) 0; border-radius: 22px 22px 0 0; background: var(--v-surface); box-shadow: inset 0 0 0 1px var(--v-line); }
@@ -8381,6 +8393,7 @@ main.has-page-w .max-w-\[1240px\] { max-width: var(--page-w); }
 .fch-name svg { width: .9rem; height: .9rem; flex: none; color: color-mix(in srgb, var(--c) 60%, var(--v-muted)); }
 .fch-name small { margin-left: auto; flex: none; font-size: .7rem; font-weight: 600; color: var(--v-muted); }
 .fch-mark { flex: none; width: 1.3rem; text-align: center; font-size: .9rem; line-height: 1; }
+.fch-mark-ico { display: inline-block; width: .95rem; height: .95rem; vertical-align: middle; opacity: .7; }
 .fch-main { min-width: 0; display: flex; flex-direction: column; padding: 1.1rem clamp(1rem, 3vw, 2.4rem) 6rem; }
 .fch-head { display: flex; flex-direction: column; gap: .35rem; margin-bottom: 1rem; }
 .fch-crumbs { color: var(--estudos-text, var(--c)); margin-bottom: 0; }

@@ -1063,3 +1063,13 @@ Prévia aprovada: “Prévia: Sagas e Ouvir” (8 telas). Mudança no banco (mig
 - **Ícones em Estudos**: cada tópico e subtópico pode ter o seu emoji (clicar no ícone ao lado do título); aparece no menu de Estudos, nos cartões, no Fichário e no Caderno. Os países mostram a bandeira e os continentes o contorno de cada um.
 - **Calendário de Estudos** com as mesmas visualizações do Calendário geral (mês, semana, dia, lista do mês, semana em horas, linha do tempo, agenda, ano, roda da Lua, contagem, lista e tabela), só com o que é de estudo. Em cima, o resumo (feitas, planejadas, horas, cores e fichas para revisar). Clicar numa sessão abre a ficha dela.
 - **Larguras de arrastar** (computador): a beirada de cada página (guardada por página), os quadros do dia no Calendário e as colunas de todas as tabelas (guardadas com a tabela). Dois cliques voltam ao tamanho de sempre. Já tinham: o menu, as divisórias e a folha do Fichário, o caderno e os blocos da página principal e das páginas.
+
+## Ajustes de Estudos e larguras (21/12, noite)
+- **Bandeiras no Windows**: o Windows mostrava duas letras (GB, BR…) no lugar das bandeiras. Agora o app traz uma fonte só de bandeiras, e elas aparecem em todo lugar (idiomas, países dentro dos continentes, cartões).
+- **Ícones que faltavam**: os níveis dos idiomas (A1, A2…) e as subcategorias ganharam ícone no menu de Estudos e nas divisórias.
+- **Fichário**: a folha da ficha tem o botão de largura (↔ Estreita, Larga ou Inteira), igual ao caderno em página inteira.
+- **Materiais e Biblioteca**: só a página geral e as páginas por categoria (Idiomas, Estudos Pessoais, Curiosidades, Países e o que tem dentro), sem descer até cada tópico.
+- **Países**: tirado o filtro de continente (os cartões já levam a cada um); dentro de um continente, o título dele fica em cima e a busca procura só nele.
+- **Botões só com ícone**: Materiais e Fichário (com o número numa bolinha) e “Abrir o menu de Estudos” (o livro).
+- **Calendário de Estudos**: na visão Diária, só o Resumo e os Hábitos (sem look, saúde e emoções).
+- **Larguras**: as colunas da tabela do caderno também mudam arrastando; a beirada da página vale também para a Caixa de entrada, a página principal e as outras com largura própria; e aparece no tablet.

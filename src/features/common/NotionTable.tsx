@@ -632,7 +632,7 @@ export function textCol<T>(key: string, label: string, get: (row: T) => string |
 }
 
 /** A beirada do título da coluna: arrastar muda a largura; dois cliques voltam à automática; setas também mudam. */
-function ColResize({ label, width, onLive, onDone }: { label: string; width?: number; onLive: (w: number | null) => void; onDone: (w: number | null) => void }) {
+export function ColResize({ label, width, onLive, onDone }: { label: string; width?: number; onLive: (w: number | null) => void; onDone: (w: number | null) => void }) {
   const [active, setActive] = useState(false)
   const clamp = (v: number) => Math.round(Math.min(900, Math.max(60, v)))
   return (

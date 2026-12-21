@@ -912,3 +912,9 @@ O Calendário virou o componente `CalendarBoard`, que recebe um `scope` (filtro 
 
 ## D237 — Larguras de arrastar pelo site (21/12)
 Página: uma alça na beirada direita do conteúdo das páginas com a largura padrão (1240px), guardada por página no aparelho (`vidari:largura:pagina:<chave>`); só no computador. Quadros do dia (Calendário › Diária): alça entre o dia e os quadros. Tabelas (NotionTable): beirada do título de cada coluna, guardada com as escolhas da tabela (`widths`). Dois cliques voltam ao tamanho de sempre; no teclado, setas.
+
+## D238 — Bandeiras com fonte própria (21/12)
+Windows não desenha as bandeiras em emoji. Em vez de trocar cada bandeira por imagem, o app traz a fonte Twemoji Country Flags (só bandeiras, 78 KB, CC-BY 4.0, de `country-flag-emoji-polyfill`), servida pelo próprio site com `unicode-range` (só baixa se aparecer uma bandeira) e posta logo depois da fonte escolhida em todas as pilhas de fonte.
+
+## D239 — Materiais e Biblioteca só até a categoria (21/12)
+Ela pediu que Materiais e Biblioteca não fossem como o caderno: a árvore das divisórias vai só até as categorias (idioma, nível, categoria, continente); os tópicos ficam no Fichário.

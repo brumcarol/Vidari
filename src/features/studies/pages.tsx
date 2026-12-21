@@ -558,32 +558,33 @@ export function CountriesPage() {
         </AreaTabs>
         {tab === 'principal' && (
           <>
+            {cont && (
+              <div className="es-ct-head" style={{ '--c': cont.color ?? STUDY_COLOR } as CSSProperties}>
+                <button type="button" className="es-link" onClick={() => go(null)}>
+                  ← Todos os continentes
+                </button>
+                <h2 className="es-ct-title">{cont.name}</h2>
+                <span className="text-xs text-muted">
+                  {inCont.length} países · {inCont.filter((t) => isStarted(t.status)).length} iniciados
+                </span>
+                <button type="button" className="icon-btn icon-btn-sm" aria-label={`Editar ${cont.name}`} onClick={() => setGDlg(cont)}>
+                  <Pencil className="h-3.5 w-3.5" />
+                </button>
+              </div>
+            )}
             <div className="filter-bar toolbar-row" role="group" aria-label="Filtros dos países">
-              <SearchBox value={q} onChange={setQ} label="Buscar país" />
-              <PillSelect label="Continente" value={g ?? ''} neutral="" onChange={(v) => go(v || null)} options={[{ value: '', label: 'Todos' }, ...conts.map((c) => ({ value: c.id, label: c.name }))]} />
+              <SearchBox value={q} onChange={setQ} label={cont ? `Buscar país em ${cont.name}` : 'Buscar país'} />
               <PillSelect label="Status" value={status} neutral="" onChange={setStatus} options={[{ value: '', label: 'Todos' }, ...STATUS_ORDER.map((x) => ({ value: x, label: STATUS_LABELS[x] }))]} />
-              <span className="text-xs text-muted">
-                {s.started} de {s.total} iniciados
-              </span>
+              {!cont && (
+                <span className="text-xs text-muted">
+                  {s.started} de {s.total} iniciados
+                </span>
+              )}
             </div>
             {!g && !q.trim() && !status ? (
               <ContinentCards conts={conts} countries={countries} onOpen={(id) => go(id)} onEdit={setGDlg} />
             ) : (
               <>
-                {cont && (
-                  <div className="es-ct-head" style={{ '--c': cont.color ?? STUDY_COLOR } as CSSProperties}>
-                    <button type="button" className="es-link" onClick={() => go(null)}>
-                      ← Todos os continentes
-                    </button>
-                    <h2 className="es-ct-title">{cont.name}</h2>
-                    <span className="text-xs text-muted">
-                      {inCont.length} países · {inCont.filter((t) => isStarted(t.status)).length} iniciados
-                    </span>
-                    <button type="button" className="icon-btn icon-btn-sm" aria-label={`Editar ${cont.name}`} onClick={() => setGDlg(cont)}>
-                      <Pencil className="h-3.5 w-3.5" />
-                    </button>
-                  </div>
-                )}
                 <CountryTiles countries={shown} onOpen={(id) => openFull('estudo', id)} label={cont ? `Países de ${cont.name}` : 'Países encontrados'} />
               </>
             )}

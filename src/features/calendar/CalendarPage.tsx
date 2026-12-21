@@ -216,6 +216,7 @@ export function CalendarBoard({ scope }: { scope?: CalendarScope } = {}) {
             onOpenMoon={setMoonAt}
             onToggle={toggle}
             onOpenItem={openItem}
+            onlyDay={!!scope}
           />
         )}
         {view === 'monthlist' && <MonthListView data={data} date={date} today={today} onDate={(d) => go({ date: d })} onOpenDay={setOpenDay} onToggle={toggle} onOpenItem={openItem} />}

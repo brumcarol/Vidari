@@ -2,7 +2,7 @@ import { useMemo, type CSSProperties, type ReactNode } from 'react'
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
 import { Link, useRouterState } from '@tanstack/react-router'
-import { ArrowLeft, BookOpen, ChevronDown, ChevronRight, FileText } from 'lucide-react'
+import { ArrowLeft, BookOpen, ChevronDown, ChevronRight, FileText, GraduationCap } from 'lucide-react'
 import { pageByKey } from '@/config/navigation'
 import { DuoIcon } from '@/design-system/icons/Icon'
 import { pageIconColor, useGlobalTokens, usePageIcon } from '@/design-system/theme/decor'
@@ -131,6 +131,7 @@ export function StudyMenu({ onNavigate, className }: { onNavigate?: () => void; 
           <div className="min-w-0 flex-1">
             {n.link ?? (
               <button type="button" className="nav-item is-sub study-nav-level w-full border-0 bg-transparent" aria-expanded={open} aria-controls={id} onClick={() => flip(n.key)}>
+                {n.key.startsWith('l:') && <GraduationCap className="study-nav-page" aria-hidden />}
                 <span className="truncate">{n.label}</span>
               </button>
             )}
@@ -255,14 +256,16 @@ export function StudyMenuButton() {
   return (
     <button
       type="button"
-      className="study-menu-btn"
+      className="study-menu-btn is-icon"
+      aria-label="Abrir o menu de Estudos"
+      title="Abrir o menu de Estudos"
       onClick={() => {
         setStudyMenu(true)
         if (phone) setMobileMenu(true)
         else if (desktop && sidebarCollapsed) toggleSidebar()
       }}
     >
-      <BookOpen aria-hidden /> Abrir o menu de Estudos
+      <BookOpen aria-hidden />
     </button>
   )
 }
