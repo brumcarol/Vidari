@@ -22,6 +22,7 @@ import { noteIdOf, useStudyActions, useStudyData, useStudyNote, type StudyAction
 import { MARKERS, MarkBox, MATERIAL_ICONS, MATERIAL_LABELS, StatusDot, StatusSelect, updatedLabel } from './parts'
 import { StudySessionDialog } from './StudyCalendar'
 import { StudyMenuButton } from '@/app/shell/StudyMenu'
+import { groupGlyph, IconPicker, topicGlyph } from './StudyIcons'
 
 /** A página de um tópico (ou país): o próprio caderno, com status, marcadores, datas, materiais, Biblioteca e subtópicos. */
 export function StudyTopicPage({ id }: { id: string }) {
@@ -90,7 +91,13 @@ function TopicView({ t, data, actions, goBack }: { t: StudyTopic; data: StudyDat
         back={{ label: 'Voltar', onClick: goBack }}
         kind={crumbs}
         title={t.title}
-        media={<ItemBadge>{isCountry ? <span className="text-4xl">{t.info.flag}</span> : (group?.icon ?? (parentGroup?.meta.flag as string) ?? '📘')}</ItemBadge>}
+        media={
+          <IconPicker value={t.info.icon} label={`Ícone de ${t.title}`} onPick={(v) => actions.patchTopic(t.id, { info: v ? { ...t.info, icon: v } : Object.fromEntries(Object.entries(t.info).filter(([k]) => k !== 'icon')) })}>
+            <button type="button" className="es-badge-btn" aria-label={`Mudar o ícone de ${t.title}`} title="Mudar o ícone">
+              <ItemBadge>{topicGlyph(t) ? <span className={isCountry && !t.info.icon ? 'text-4xl' : undefined}>{topicGlyph(t)}</span> : (((group ?? parentGroup) && groupGlyph((group ?? parentGroup)!, 'continent-shape is-hero')) || '📘')}</ItemBadge>
+            </button>
+          </IconPicker>
+        }
         peekInfo={{
           caps: <span className="cap">{STATUS_LABELS[t.status]}</span>,
           facts: [

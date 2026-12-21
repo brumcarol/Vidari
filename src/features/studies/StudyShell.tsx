@@ -9,6 +9,7 @@ import { StudyMenuButton } from '@/app/shell/StudyMenu'
 import { ResizeHandle, useStoredSize } from '../common/Resize'
 import type { StudyData } from './data'
 import { AREA_TAB_COLORS } from './parts'
+import { groupGlyph, topicGlyph } from './StudyIcons'
 
 /**
  * As páginas gerais de Estudos com divisórias (21/12): Fichário, Materiais e Biblioteca.
@@ -19,10 +20,7 @@ export type StudySel = { a?: StudyArea; g?: string; l?: string; t?: string }
 
 export type TreeNode = { key: string; label: string; mark?: ReactNode; sel: StudySel; kids: TreeNode[]; count: number; muted?: boolean; color?: string }
 
-const markOf = (g: StudyGroup) => {
-  const m = (g.meta.flag as string | undefined) ?? g.icon ?? ''
-  return m && !/^[a-z-]+$/.test(m) ? m : undefined
-}
+const markOf = (g: StudyGroup) => groupGlyph(g, 'continent-shape is-mini')
 
 /** A árvore: áreas › idiomas, categorias, continentes › (níveis, nos idiomas) › subcategorias › tópicos › subtópicos. */
 export function buildStudyTree(data: StudyData, opts: { topics: boolean; count: (t: StudyTopic) => number; hasNote?: (t: StudyTopic) => boolean }): TreeNode[] {
@@ -31,7 +29,7 @@ export function buildStudyTree(data: StudyData, opts: { topics: boolean; count: 
   for (const t of topics) if (t.parentId) kidsOf.set(t.parentId, [...(kidsOf.get(t.parentId) ?? []), t])
   const topicNode = (t: StudyTopic, base: StudySel): TreeNode => {
     const kids = (kidsOf.get(t.id) ?? []).map((k) => topicNode(k, base))
-    return { key: `t:${t.id}`, label: t.title, mark: t.kind === 'pais' ? t.info.flag : undefined, sel: { ...base, t: t.id }, kids, count: opts.count(t) + kids.reduce((s, k) => s + k.count, 0), muted: opts.hasNote ? !opts.hasNote(t) : false }
+    return { key: `t:${t.id}`, label: t.title, mark: topicGlyph(t), sel: { ...base, t: t.id }, kids, count: opts.count(t) + kids.reduce((s, k) => s + k.count, 0), muted: opts.hasNote ? !opts.hasNote(t) : false }
   }
   const sum = (ns: TreeNode[]) => ns.reduce((s, n) => s + n.count, 0)
   const groupNode = (g: StudyGroup, area: StudyArea, base: StudySel): TreeNode => {

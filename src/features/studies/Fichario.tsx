@@ -16,6 +16,7 @@ import { Notebook } from './Notebook'
 import { AREA_TAB_COLORS, MaterialsOverview, updatedLabel } from './parts'
 import { StudyLibrary, useLibraryCounts } from './StudyLibrary'
 import { buildStudyTree, pathTo, selName, StudyShell, topicIn, type StudySel, type TreeNode } from './StudyShell'
+import { groupGlyph, topicGlyph } from './StudyIcons'
 
 type Sort = 'atualizadas' | 'criadas' | 'az'
 type Ficha = { topic: StudyTopic; note?: StudyNote; has: boolean; path: Crumb[]; excerpt: string; updatedAt: string }
@@ -190,7 +191,7 @@ function FichaPage({ t, data, nodes, sel, setSel }: { t: StudyTopic; data: Study
   const group = t.groupId ? data.groupById.get(t.groupId) : undefined
   const parentGroup = group?.parentId ? data.groupById.get(group.parentId) : undefined
   const color = t.kind === 'pais' ? (t.info.c1 ?? group?.color ?? STUDY_COLOR) : (parentGroup?.color ?? group?.color ?? AREA_TAB_COLORS[t.area])
-  const icon = t.kind === 'pais' ? t.info.flag : group?.icon && !/^[a-z-]+$/.test(group.icon) ? group.icon : ((parentGroup?.meta.flag as string | undefined) ?? '📘')
+  const icon = topicGlyph(t) ?? ((group ?? parentGroup) && groupGlyph((group ?? parentGroup)!, 'continent-shape is-hero')) ?? '📘'
   const has = !!note && hasContent(note.blocks)
   const f: Ficha = { topic: t, note, has, path: [], excerpt: '', updatedAt: note?.updatedAt ?? t.updatedAt }
   const subs = data.topics.filter((x) => x.parentId === t.id)

@@ -5,6 +5,7 @@ import { STUDY_COLOR, topicPath } from '@/domain/studies'
 import { useOpenFullItem } from '../item/useOpenItem'
 import { useStudyActions, useStudyData } from './data'
 import { TopicNotebook } from './TopicPage'
+import { groupGlyph, topicGlyph } from './StudyIcons'
 
 type NotebookSearch = { p?: string }
 
@@ -26,7 +27,7 @@ export function NotebookRoutePage() {
   const parentGroup = group?.parentId ? data.groupById.get(group.parentId) : undefined
   const color = t.kind === 'pais' ? (t.info.c1 ?? group?.color ?? STUDY_COLOR) : (parentGroup?.color ?? group?.color ?? STUDY_COLOR)
   const path = topicPath(t, data.groups, data.topics)
-  const icon = t.kind === 'pais' ? t.info.flag : (group?.icon && !/^[a-z-]+$/.test(group.icon) ? group.icon : ((parentGroup?.meta.flag as string | undefined) ?? '📘'))
+  const icon = topicGlyph(t) ?? ((group ?? parentGroup) && groupGlyph((group ?? parentGroup)!, 'continent-shape is-hero')) ?? '📘'
   const subs = data.topics.filter((x) => x.parentId === t.id && !x.deletedAt).sort((a, b) => a.position - b.position)
   return (
     <div className="nbp-wrap">

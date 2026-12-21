@@ -12,6 +12,7 @@ import { AREA_ICONS, AREA_LABELS, AREA_PATHS, byPosition, languageTopics } from 
 import { LEVELS } from '@/domain/studies-catalog'
 import { cn } from '@/lib/cn'
 import { useUI } from '../ui-store'
+import { groupGlyph, topicGlyph } from '@/features/studies/StudyIcons'
 
 /**
  * O menu de Estudos (21/12): dentro de Estudos, o menu lateral vira o de Estudos, no mesmo jeito do menu principal:
@@ -74,7 +75,7 @@ export function StudyMenu({ onNavigate, className }: { onNavigate?: () => void; 
     label: t.title,
     link: (
       <Link to="/ver/$tipo/$id" params={{ tipo: 'estudo', id: t.id } as never} onClick={onNavigate} className={cn('nav-item is-sub', currentId === t.id && 'active')} aria-current={currentId === t.id ? 'page' : undefined}>
-        {t.kind === 'pais' && t.info.flag ? <span className="nav-kid-mark is-plain" aria-hidden>{t.info.flag}</span> : <FileText className="study-nav-page" aria-hidden />}
+        {topicGlyph(t) ? <span className="nav-kid-mark is-plain" aria-hidden>{topicGlyph(t)}</span> : <FileText className="study-nav-page" aria-hidden />}
         <span className="truncate">{t.title}</span>
       </Link>
     ),
@@ -84,7 +85,8 @@ export function StudyMenu({ onNavigate, className }: { onNavigate?: () => void; 
     const m = (g.meta.flag as string | undefined) ?? g.icon ?? ''
     const color = g.color ?? (g.meta.colors as string[] | undefined)?.[0] ?? 'var(--estudos)'
     if (m && /^[a-z-]+$/.test(m)) return <DuoIcon name={m} color={color} size="sm" className="study-nav-icon" />
-    if (m) return <span className="study-nav-emoji" aria-hidden>{m}</span>
+    const glyph = groupGlyph(g, 'continent-shape is-mini')
+    if (glyph) return <span className="study-nav-emoji" aria-hidden>{glyph}</span>
     return <DuoIcon name="book-open" color={color} size="sm" className="study-nav-icon" />
   }
   const groupLink = (g: StudyGroup, area: StudyArea) => (

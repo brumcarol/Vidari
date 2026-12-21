@@ -15,6 +15,7 @@ import { PillSelect } from '../common/Toolbar'
 import { SearchBox } from '../common/SearchBox'
 import { useOpenFullItem } from '../item/useOpenItem'
 import type { StudyActions, StudyData } from './data'
+import { groupGlyph, topicGlyph } from './StudyIcons'
 
 export const WRAP = 'mx-auto flex max-w-[1240px] flex-col gap-5 px-4 pb-48 pt-6 tablet:px-8 tablet:pb-36'
 
@@ -190,9 +191,9 @@ export function TopicTable({ data, actions, topics, opts }: { data: StudyData; a
 export function TopicChip({ topic, onOpen }: { topic: StudyTopic; onOpen: () => void }) {
   return (
     <button type="button" className={cn('es-chip', isDone(topic.status) && 'is-done')} onClick={onOpen}>
-      {topic.kind === 'pais' ? <span aria-hidden>{topic.info.flag}</span> : <StatusDot status={topic.status} />}
+      {topicGlyph(topic) ? <span aria-hidden>{topicGlyph(topic)}</span> : <StatusDot status={topic.status} />}
       <span className="min-w-0 truncate">{topic.title}</span>
-      {topic.kind === 'pais' && isStarted(topic.status) && <StatusDot status={topic.status} />}
+      {topicGlyph(topic) && isStarted(topic.status) && <StatusDot status={topic.status} />}
     </button>
   )
 }
@@ -205,7 +206,7 @@ export function GroupCard({ group, topics, onOpen, onEdit }: { group: StudyGroup
     <article className="es-gcard" style={{ '--c': color } as CSSProperties}>
       <button type="button" className="es-gcard-main" onClick={onOpen}>
         <span className="es-gcard-name">
-          {group.icon && <span aria-hidden>{group.icon} </span>}
+          {groupGlyph(group) && <span aria-hidden className="es-gcard-ic">{groupGlyph(group)} </span>}
           {group.name}
         </span>
         <span className="text-xs text-muted">

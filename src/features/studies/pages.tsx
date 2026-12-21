@@ -24,6 +24,7 @@ import { GroupDialog, NewTopicDialog, ProgressBar, updatedLabel, WRAP, type Grou
 import { AreaShortcuts, CategoryCards, ContinentCards, CountryTiles, LevelMap, ProgressRows, TopicCards, type ProgressRow } from './AreaParts'
 import { DayList, StudyCalendarView, StudySessionDialog, useStudySessions } from './StudyCalendar'
 import type { CalendarEvent } from '@/domain/entities'
+import { groupGlyph } from './StudyIcons'
 
 export type StudySearch = { g?: string }
 /** De onde vieram os atalhos Materiais e Fichário: a área e, se houver, o idioma, a categoria ou o continente. */
@@ -491,9 +492,9 @@ function CategoryView({ cat, data, actions, onBack }: { cat: StudyGroup; data: S
           <ArrowLeft className="h-4 w-4" aria-hidden /> {AREA_LABELS[cat.area]}
         </button>
         <div className="es-lang-hero-in">
-          {cat.icon && (
+          {groupGlyph(cat, 'continent-shape is-hero') && (
             <span className="es-lang-flag is-big" aria-hidden>
-              {cat.icon}
+              {groupGlyph(cat, 'continent-shape is-hero')}
             </span>
           )}
           <div className="min-w-0 flex-1">

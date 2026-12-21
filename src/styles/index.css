@@ -8596,3 +8596,23 @@ body:has(.rs-handle.is-active) { cursor: col-resize; user-select: none; }
 .app-aside .menu-resize { position: absolute; top: 3.4rem; bottom: 0; right: -5px; height: auto; }
 [data-menustyle='flutuante'] .app-aside .menu-resize { right: -8px; }
 .nb-drawer-foot .es-link { font: 600 .82rem var(--font-body); }
+
+/* Ícones de Estudos (21/12): emoji do tópico, contorno do continente */
+.continent-shape { display: inline-block; width: 1.2em; height: 1.2em; vertical-align: -.2em; }
+.continent-shape.is-mini { width: 1.05rem; height: 1.05rem; vertical-align: middle; }
+.continent-shape.is-card { width: 2.2rem; height: 2.2rem; }
+.continent-shape.is-hero { width: 1em; height: 1em; }
+.es-badge-btn { border: 0; padding: 0; background: none; cursor: pointer; border-radius: 18px; }
+.es-badge-btn:hover .item-badge, .es-badge-btn:focus-visible .item-badge { box-shadow: 0 0 0 3px color-mix(in srgb, var(--c, var(--estudos)) 35%, transparent); }
+.es-icon-pop { width: min(19rem, 90vw); padding: .6rem; }
+.es-icon-grid { display: grid; grid-template-columns: repeat(8, 1fr); gap: .1rem; }
+.es-icon-opt { display: grid; place-items: center; aspect-ratio: 1; border: 0; border-radius: 8px; background: none; font-size: 1.2rem; cursor: pointer; }
+.es-icon-opt:hover, .es-icon-opt[aria-selected='true'] { background: var(--estudos-soft, var(--v-surface-2)); }
+.es-icon-own { display: flex; gap: .4rem; margin-top: .5rem; }
+.es-icon-own input { flex: 1; min-width: 0; border: 1px solid var(--v-line); border-radius: 10px; padding: .35rem .55rem; background: var(--v-surface); color: var(--v-ink); font: 500 .85rem var(--font-body); }
+.es-icon-clear { margin-top: .4rem; font-size: .8rem; }
+.es-ctcard-main { position: relative; overflow: hidden; }
+.es-ctcard-shape { position: absolute; right: -.4rem; bottom: -.6rem; width: 6.5rem; height: 6.5rem; color: var(--c); opacity: .2; pointer-events: none; }
+.es-ctcard-shape .continent-shape { width: 100%; height: 100%; }
+.es-ctcard-main > :not(.es-ctcard-shape) { position: relative; }
+.es-badge-btn .item-badge > span { font-size: 2.1rem; line-height: 1; }

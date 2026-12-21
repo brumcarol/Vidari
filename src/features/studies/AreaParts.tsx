@@ -8,6 +8,7 @@ import { cn } from '@/lib/cn'
 import { DragHandle, useDragReorder } from '../common/Reorder'
 import type { StudyActions, StudyData } from './data'
 import { MARKERS, MarkBox, StatusDot, StatusSelect, TopicTable, updatedLabel } from './parts'
+import { groupGlyph } from './StudyIcons'
 
 /* ---------- Atalhos Materiais e Fichário (diferentes das abas) ---------- */
 
@@ -205,7 +206,7 @@ export function CategoryCards({ cats, data, onOpen, onEdit, empty }: { cats: Stu
           <article key={c.id} data-reorder-id={rp['data-reorder-id']} className={cn('es-ccard', rp.className)} style={{ '--c': c.color ?? STUDY_COLOR } as CSSProperties}>
             <button type="button" className="es-ccard-main" onClick={() => onOpen(c.id)} aria-label={`Abrir ${c.name}`}>
               <span className="es-ccard-ic" aria-hidden>
-                {c.icon || c.name.slice(0, 1)}
+                {groupGlyph(c, 'continent-shape is-card') ?? c.name.slice(0, 1)}
               </span>
               <b className="es-ccard-name">{c.name}</b>
               <span className="es-ccard-foot">
@@ -301,6 +302,9 @@ export function ContinentCards({ conts, countries, onOpen, onEdit }: { conts: St
           <li key={c.id} {...dnd.rowProps(c.id)} className={cn('es-ctcard', dnd.rowProps(c.id).className)} style={{ '--c': c.color ?? STUDY_COLOR } as CSSProperties}>
             <button type="button" className="es-ctcard-main" onClick={() => onOpen(c.id)} aria-label={`Abrir ${c.name}`}>
               <span className="es-ctcard-band" aria-hidden />
+              <span className="es-ctcard-shape" aria-hidden>
+                {groupGlyph(c, 'continent-shape')}
+              </span>
               <span className="es-ctcard-top">
                 <b>{c.name}</b>
                 <small>{list.length === 1 ? '1 país' : `${list.length} países`}</small>
