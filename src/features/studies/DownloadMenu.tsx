@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Download } from 'lucide-react'
 import { toast } from '@/design-system/components/Toaster'
 import { cn } from '@/lib/cn'
@@ -23,6 +23,19 @@ export function DownloadMenu({ title, options, build, className }: { title: stri
   const [fmt, setFmt] = useState<ExportFormat>('pdf')
   const [busy, setBusy] = useState(false)
   const ref = useRef<HTMLSpanElement>(null)
+  const pop = useRef<HTMLDivElement>(null)
+  // a janelinha não pode ficar atrás do menu lateral nem sair da tela: empurra para dentro
+  useLayoutEffect(() => {
+    const el = pop.current
+    if (!open || !el) return
+    el.style.transform = ''
+    const r = el.getBoundingClientRect()
+    const aside = document.querySelector('.app-aside')?.getBoundingClientRect()
+    const min = (aside && aside.width && aside.right < window.innerWidth / 2 ? aside.right : 0) + 8
+    const max = window.innerWidth - 8
+    const dx = r.left < min ? min - r.left : r.right > max ? max - r.right : 0
+    if (dx) el.style.transform = `translateX(${dx}px)`
+  }, [open])
   const chosen = options.some((o) => o.key === pick) ? pick : (options[0]?.key ?? '')
   useEffect(() => {
     if (!open) return
@@ -51,11 +64,11 @@ export function DownloadMenu({ title, options, build, className }: { title: stri
   }
   return (
     <span className={cn('nb-anchor', className)} ref={ref}>
-      <button type="button" className="nb-tool dl-btn" aria-expanded={open} aria-haspopup="dialog" onClick={() => setOpen(!open)}>
+      <button type="button" className="nb-tool dl-btn" aria-label="Baixar" title="Baixar em PDF ou Word" aria-expanded={open} aria-haspopup="dialog" onClick={() => setOpen(!open)}>
         <Download aria-hidden /> <span className="nb-tool-t">Baixar</span>
       </button>
       {open && (
-        <div className="note-menu nb-pop dl-pop" role="dialog" aria-label={title}>
+        <div ref={pop} className="note-menu nb-pop dl-pop" role="dialog" aria-label={title}>
           <p className="note-menu-k">{title}</p>
           <div role="radiogroup" aria-label="O que baixar" className="flex flex-col gap-0.5">
             {options.map((o) => (
