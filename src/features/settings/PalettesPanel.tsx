@@ -1,5 +1,6 @@
 import { useState } from 'react'
-import { Copy, ImagePlus, Pencil, Plus, Search, Trash2 } from 'lucide-react'
+import { Copy, ImagePlus, Palette, Pencil, Plus, Search, Trash2 } from 'lucide-react'
+import { ManualPaletteDialog, type ManualTarget } from './ManualPalette'
 import { PhotoPaletteDialog } from './PhotoPaletteDialog'
 import { Button, Dialog, TextField, PillGroup } from '@/design-system/components'
 import { toast } from '@/design-system/components/Toaster'
@@ -29,7 +30,8 @@ function Swatches({ tokens }: { tokens: TokenValues }) {
  * (prévia); para gravar, a usuária usa "Aplicar…" e escolhe onde aplicar.
  */
 export function PalettesPanel({ current }: { current: TokenValues }) {
-  const { setMany, setEditingPalette } = useAppearanceDraft()
+  const { setMany } = useAppearanceDraft()
+  const [manual, setManual] = useState<ManualTarget | null>(null)
   const mine = useCollection('palettes')
   const insert = useInsert('palettes')
   const update = useUpdate('palettes')
@@ -50,11 +52,14 @@ export function PalettesPanel({ current }: { current: TokenValues }) {
           <Button size="sm" variant="secondary" onClick={() => setPhotoOpen(true)}>
             <ImagePlus /> Criar a partir de uma foto
           </Button>
+          <Button size="sm" variant="secondary" onClick={() => setManual({ mode: 'new' })}>
+            <Palette /> Criar à mão
+          </Button>
           <Button size="sm" variant="secondary" onClick={() => setNaming({ mode: 'create' })}>
             <Plus /> Criar com as cores atuais
           </Button>
         </div>
-        <p className="mt-0 text-sm text-muted">Ajuste as cores em “Cor livre” (aqui embaixo) e nas outras abas e salve como uma paleta sua para usar quando quiser.</p>
+        <p className="mt-0 text-sm text-muted">Crie à mão escolhendo cada cor, a partir de uma foto, ou salve as cores de agora. Editar abre o editor cor por cor.</p>
         {list.length === 0 ? (
           <p className="text-sm text-muted">Você ainda não criou paletas.</p>
         ) : (
@@ -69,10 +74,7 @@ export function PalettesPanel({ current }: { current: TokenValues }) {
                   <Button
                     size="sm"
                     variant="ghost"
-                    onClick={() => {
-                      setMany(p.tokens)
-                      setEditingPalette({ id: p.id, name: p.name })
-                    }}
+                    onClick={() => setManual({ mode: 'edit', id: p.id, name: p.name, tokens: p.tokens })}
                     aria-label={`Editar ${p.name}`}
                   >
                     <Pencil /> Editar
@@ -91,6 +93,7 @@ export function PalettesPanel({ current }: { current: TokenValues }) {
       </section>
 
       <PhotoPaletteDialog open={photoOpen} onOpenChange={setPhotoOpen} />
+      <ManualPaletteDialog target={manual} onClose={() => setManual(null)} />
       <NameDialog
         state={naming}
         onClose={() => setNaming(null)}

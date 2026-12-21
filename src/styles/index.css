@@ -7783,3 +7783,79 @@ a.bk-btn { text-decoration: none; }
 .rd-actions { display: flex; align-items: center; gap: .3rem; justify-content: flex-end; }
 .rd-quotes-field { margin: 0; padding: 0; border: 0; display: flex; flex-direction: column; gap: .5rem; }
 .rd-quote-row { display: grid; grid-template-columns: minmax(0, 1fr) 5.5rem auto; gap: .5rem; align-items: end; }
+
+/* Aparência › Paleta à mão */
+.dialog-content.dialog-wide { width: min(100vw - 2rem, 68rem); max-width: none; }
+.mp { display: flex; flex-direction: column; gap: 1rem; }
+.mp-top { display: grid; gap: .8rem; grid-template-columns: minmax(0, 1fr) minmax(0, 16rem); align-items: end; }
+.mp-grid { display: grid; gap: 1.2rem; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); align-items: start; }
+.mp-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: .35rem; }
+.mp-row { display: grid; grid-template-columns: 2.4rem minmax(0, 1fr) 6.2rem; align-items: center; gap: .6rem; padding: .35rem .45rem; border-radius: 12px; background: var(--v-surface-2); }
+.mp-color { width: 2.4rem; height: 2.4rem; padding: 0; border: 1px solid var(--v-line); border-radius: 10px; background: none; cursor: pointer; }
+.mp-color::-webkit-color-swatch-wrapper { padding: 2px; }
+.mp-color::-webkit-color-swatch { border: 0; border-radius: 7px; }
+.mp-name { display: flex; flex-direction: column; min-width: 0; }
+.mp-name b { font-size: .88rem; }
+.mp-name small { color: var(--v-muted); font-size: .74rem; }
+.mp-hex { font-family: ui-monospace, monospace; text-transform: uppercase; }
+.mp-hex.is-bad { border-color: var(--v-status-atrasado) !important; }
+.mp-side { display: flex; flex-direction: column; gap: .6rem; position: sticky; top: 0; }
+.mp-previews { display: grid; gap: .6rem; }
+.mp-previews.is-side { grid-template-columns: 1fr 1fr; }
+.mp-mini { margin: 0; padding: .55rem; border-radius: 14px; border: 1px solid var(--v-line); display: flex; flex-direction: column; gap: .35rem; overflow: hidden; }
+.mp-mini figcaption { font-size: .7rem; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; opacity: .7; }
+.mp-mini-app { display: grid; grid-template-columns: minmax(0, 7rem) minmax(0, 1fr); gap: .5rem; min-height: 11rem; font-size: .78rem; }
+.mp-previews.is-side .mp-mini-app { grid-template-columns: minmax(0, 5rem) minmax(0, 1fr); font-size: .7rem; }
+.mp-mini-app nav { display: flex; flex-direction: column; gap: .25rem; padding: .5rem .4rem; border-radius: 10px; }
+.mp-mini-app nav b { font-family: var(--font-display); letter-spacing: .08em; margin-bottom: .2rem; }
+.mp-mini-app nav span { padding: .2rem .4rem; border-radius: 7px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mp-mini-main { display: flex; flex-direction: column; gap: .4rem; min-width: 0; padding-top: .2rem; }
+.mp-mini-card { display: flex; flex-direction: column; gap: .3rem; padding: .55rem .6rem; border: 1px solid; border-radius: 10px; }
+.mp-mini-bar { height: .4rem; border-radius: 99px; overflow: hidden; }
+.mp-mini-bar i { display: block; width: 60%; height: 100%; border-radius: 99px; }
+.mp-mini-row { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem; padding-top: .35rem; border-top: 1px solid; }
+.mp-mini-btn { padding: .2rem .55rem; border-radius: 99px; font-weight: 600; }
+.mp-mini-tag { padding: .1rem .5rem; border-radius: 99px; font-weight: 600; }
+.mp-contrast { margin: 0; display: flex; flex-direction: column; gap: .15rem; padding: .5rem .7rem; border-radius: 10px; background: color-mix(in srgb, var(--v-status-concluido) 12%, var(--v-surface)); font-size: .85rem; }
+.mp-contrast.is-bad { background: color-mix(in srgb, var(--v-status-atrasado) 10%, var(--v-surface)); }
+.mp-contrast.is-bad span { font-size: .8rem; }
+@media (max-width: 860px) { .mp-grid, .mp-top { grid-template-columns: minmax(0, 1fr); } .mp-side { position: static; order: -1; } }
+
+/* Saúde › Ocorrências */
+.occ-care { margin: 0; display: flex; gap: .5rem; align-items: flex-start; padding: .55rem .8rem; border-radius: 12px; background: color-mix(in srgb, var(--v-pillar-saude) 10%, var(--v-surface)); font-size: .85rem; color: var(--v-ink); }
+.occ-care svg, .occ-alert svg { flex: none; width: 1rem; height: 1rem; margin-top: .15rem; }
+.occ-alert { margin: 0; display: flex; gap: .5rem; align-items: flex-start; padding: .7rem .9rem; border-radius: 12px; background: color-mix(in srgb, var(--v-status-atrasado) 12%, var(--v-surface)); border: 1px solid color-mix(in srgb, var(--v-status-atrasado) 40%, transparent); font-weight: 600; font-size: .9rem; color: var(--v-ink); }
+.occ-alert svg { color: var(--v-status-atrasado); }
+.occ-eps { list-style: none; margin: 0; padding: 0; display: grid; gap: .7rem; grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr)); }
+.occ-ep { width: 100%; height: 100%; display: flex; flex-direction: column; gap: .3rem; padding: .8rem .9rem; border: 1px solid var(--v-line); border-left: 4px solid var(--sc); border-radius: 14px; background: var(--v-surface); text-align: left; cursor: pointer; color: var(--v-ink); }
+.occ-ep:hover { border-color: var(--sc); }
+.occ-ep.is-open { background: color-mix(in srgb, var(--sc) 7%, var(--v-surface)); }
+.occ-ep-when { font-size: .95rem; }
+.occ-ep-main { font-size: .85rem; color: var(--v-muted); }
+.occ-ep small { font-size: .76rem; color: var(--v-muted); }
+.occ-ep-tags { display: flex; flex-wrap: wrap; gap: .25rem; }
+.occ-ep-tags i { font-style: normal; padding: .08rem .5rem; border-radius: 99px; background: var(--v-surface-2); font-size: .72rem; font-weight: 600; }
+.occ-ep-alert { display: inline-flex; align-items: center; gap: .3rem; font-size: .75rem; font-weight: 700; color: var(--v-status-atrasado); }
+.occ-ep-alert svg { width: .85rem; height: .85rem; }
+.occ-ep-cta { margin-top: auto; font-size: .78rem; font-weight: 600; color: var(--v-brand); }
+.occ-compare td { white-space: normal; min-width: 8rem; vertical-align: top; }
+.occ-doc { display: flex; flex-direction: column; gap: .8rem; }
+.occ-doc-list { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 1rem; }
+.occ-doc-list > li { padding-top: .7rem; border-top: 1px solid var(--v-line); }
+.occ-doc-list dl { margin: .4rem 0 0; display: grid; gap: .3rem; }
+.occ-doc-list dl > div { display: grid; grid-template-columns: minmax(0, 11rem) minmax(0, 1fr); gap: .6rem; font-size: .88rem; }
+.occ-doc-list dt { color: var(--v-muted); font-weight: 600; }
+.occ-doc-list dd { margin: 0; white-space: pre-line; }
+.occ-fields, .occ-extra, .occ-block { margin: 0; padding: .7rem .8rem; border: 1px solid var(--v-line); border-radius: var(--v-radius-md, 12px); display: flex; flex-direction: column; gap: .6rem; }
+.occ-field-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 9rem) auto; gap: .5rem; }
+.occ-med { display: flex; flex-direction: column; gap: .5rem; padding: .6rem; border-radius: 12px; background: var(--v-surface-2); }
+.occ-note { display: grid; grid-template-columns: 9.5rem minmax(0, 1fr) 6rem auto; gap: .5rem; align-items: start; }
+.occ-items { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: .2rem; max-height: 16rem; overflow-y: auto; }
+.occ-items li { display: flex; align-items: center; gap: .4rem; }
+.occ-item { flex: 1; min-width: 0; display: flex; align-items: center; gap: .5rem; padding: .35rem .5rem; border: 0; border-radius: 9px; background: transparent; cursor: pointer; text-align: left; color: var(--v-ink); font-size: .86rem; }
+.occ-item:hover { background: var(--v-surface-2); }
+.occ-item small { color: var(--v-muted); font-size: .74rem; white-space: nowrap; }
+.occ-item .check-box { flex: none; width: 1.1rem; height: 1.1rem; display: grid; place-items: center; border: 1.5px solid var(--v-line); border-radius: 5px; font-size: .7rem; font-weight: 700; }
+.occ-item[aria-checked='true'] .check-box { background: var(--v-brand); border-color: var(--v-brand); color: var(--v-brand-ink); }
+.occ-last { display: flex; flex-direction: column; gap: .2rem; padding: .6rem .8rem; border-radius: 12px; background: color-mix(in srgb, var(--v-brand) 9%, var(--v-surface)); font-size: .85rem; }
+@media (max-width: 640px) { .occ-note { grid-template-columns: minmax(0, 1fr) 5rem auto; } .occ-note > :nth-child(2) { grid-column: 1 / -1; grid-row: 2; } .occ-doc-list dl > div { grid-template-columns: minmax(0, 1fr); gap: 0; } }
