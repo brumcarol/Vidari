@@ -1008,3 +1008,7 @@ Prévia aprovada: “Prévia: Sagas e Ouvir” (8 telas). Mudança no banco (mig
 - Países (opção 2A): cartões de continente com bandeirinhas, contagem e barrinha de progresso; dentro, os países em blocos com bandeira, capital e status. Página do país: as informações em cartõezinhos no topo e cada seção vira uma página do caderno (os cadernos antigos passam sozinhos, sem perder nada).
 - Fichário (opção 3B, pasta com divisórias): abas coloridas por área do lado, lista de fichas no meio e a ficha aberta à direita, com “Marcar como revisada” e “Abrir o caderno”. As pilhas saíram; “Para revisar N” filtra.
 - Os botões Materiais e Fichário das áreas agora abrem páginas próprias, já filtradas pelo idioma, categoria ou continente. Página nova: Materiais (Estudos › Materiais).
+
+## Fichário e Materiais de cada parte e blocos do lado sem caixa (21/12)
+- Os botões Materiais e Fichário de um idioma, categoria, continente ou área abrem uma página só daquela parte (“Fichário de Inglês”, “Materiais de Idiomas”…), com “Voltar para…” e sem as outras áreas. O Fichário Geral e os Materiais de tudo continuam em Estudos.
+- Página do tópico (opção 4A): Subtópicos, Materiais, Datas e Da Biblioteca e ligações sem moldura, com o título pequeno, uma linha fina em cima, o número e o “+” no canto.

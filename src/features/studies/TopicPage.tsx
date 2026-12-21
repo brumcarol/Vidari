@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate } from '@tanstack/react-router'
-import { CalendarPlus, Check, ChevronLeft, ChevronRight, ExternalLink, Paperclip, PenLine, Plus, Star, Trash2, Upload } from 'lucide-react'
+import { CalendarPlus, Check, ChevronLeft, ChevronRight, ExternalLink, Paperclip, PenLine, Star, Trash2, Upload } from 'lucide-react'
 import { Button, Dialog, SelectField, TextArea, TextField } from '@/design-system/components'
 import { toast } from '@/design-system/components/Toaster'
 import { useAutosave } from '@/data/useAutosave'
@@ -188,15 +188,14 @@ function TopicView({ t, data, actions, goBack }: { t: StudyTopic; data: StudyDat
           <>
             <SubtopicsPanel subs={subs} onOpen={(id) => openFull('estudo', id)} onAdd={() => setSubDlg(true)} />
             <Materials t={t} data={data} />
-            <Panel title="Datas">
+            <Panel title="Datas" className="is-light">
               <DateRow label="Início" value={t.startedOn ?? ''} onChange={(v) => actions.patchTopic(t.id, { startedOn: v || null })} />
               <p className="m-0 text-sm">
                 <span className="text-muted">Última atualização:</span> {updatedLabel(lastUpdate(t, note))}
               </p>
               <DateRow label="Conclusão" value={t.completedOn ?? ''} onChange={(v) => actions.patchTopic(t.id, { completedOn: v || null })} />
             </Panel>
-            <Panel title="Da Biblioteca e ligações">
-              <p className="m-0 text-xs text-muted">Livros, filmes, séries e músicas que você já tem no app: ligue aqui e eles aparecem também na Biblioteca de Estudos (sem cópia).</p>
+            <Panel title="Da Biblioteca e ligações" className="is-light">
               <LinksPanel me={{ type: 'estudo', id: t.id }} name={`“${t.title}”`} />
             </Panel>
           </>
@@ -213,9 +212,9 @@ function TopicView({ t, data, actions, goBack }: { t: StudyTopic; data: StudyDat
 function SubtopicsPanel({ subs, onOpen, onAdd }: { subs: StudyTopic[]; onOpen: (id: string) => void; onAdd: () => void }) {
   const d = useDragReorder('study_topics', subs)
   return (
-    <Panel title="Subtópicos">
+    <Panel title="Subtópicos" className="is-light" count={subs.length} action={{ label: 'Novo subtópico', onClick: onAdd }}>
       {subs.length === 0 ? (
-        <Empty>Cada subtópico é uma página igual a esta, dentro deste tópico.</Empty>
+        <Empty>Nenhum ainda. O + cria uma página igual a esta, dentro deste tópico.</Empty>
       ) : (
         <ul className="es-subs" {...d.listProps}>
           {subs.map((s) => {
@@ -232,9 +231,6 @@ function SubtopicsPanel({ subs, onOpen, onAdd }: { subs: StudyTopic[]; onOpen: (
           })}
         </ul>
       )}
-      <button type="button" className="es-chip is-add self-start" onClick={onAdd}>
-        <Plus className="h-3.5 w-3.5" aria-hidden /> Subtópico
-      </button>
     </Panel>
   )
 }
@@ -315,9 +311,9 @@ function Materials({ t, data }: { t: StudyTopic; data: StudyData }) {
   const remove = useRemove('study_materials')
   const [dlg, setDlg] = useState<StudyMaterial | 'new' | null>(null)
   return (
-    <Panel title="Materiais">
+    <Panel title="Materiais" className="is-light" count={list.length} action={{ label: 'Novo material', onClick: () => setDlg('new') }}>
       {list.length === 0 ? (
-        <Empty>Vídeos, playlists, aulas, documentários, links, PDFs e apostilas deste tópico. Livros, filmes, séries e músicas entram por “Da Biblioteca”.</Empty>
+        <Empty>Nenhum ainda. O + guarda vídeos, aulas, links e PDFs deste tópico.</Empty>
       ) : (
         <ul className="es-mats">
           {list.map((m) => (
@@ -340,9 +336,6 @@ function Materials({ t, data }: { t: StudyTopic; data: StudyData }) {
           ))}
         </ul>
       )}
-      <Button size="sm" variant="secondary" className="self-start" onClick={() => setDlg('new')}>
-        <Plus /> Material
-      </Button>
       <Dialog open={!!dlg} onOpenChange={(o) => !o && setDlg(null)} title={dlg === 'new' ? 'Novo material' : 'Editar material'} accent={STUDY_COLOR}>
         {dlg && <MaterialForm key={dlg === 'new' ? 'new' : dlg.id} t={t} m={dlg === 'new' ? null : dlg} position={list.length} onDone={() => setDlg(null)} />}
       </Dialog>

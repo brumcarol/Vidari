@@ -8208,3 +8208,27 @@ button.es-brief-row:hover .es-brief-pen, button.es-brief-row:focus-visible .es-b
   .es-fold-back { display: inline-flex; }
   .es-fold-read-head h3 { font-size: 1.6rem; }
 }
+
+/* ---------- Blocos do lado sem caixa (4A): só o título pequeno, a linha fina em cima, o número e o “+” ---------- */
+.item-panel-head { display: flex; align-items: center; gap: .5rem; min-height: 1.75rem; }
+.item-panel-n { font-size: .74rem; font-weight: 500; color: var(--v-muted); }
+.item-panel-add { margin-left: auto; display: grid; place-items: center; width: 1.75rem; height: 1.75rem; border: 0; border-radius: 999px; background: none; color: var(--estudos-text, var(--v-brand)); cursor: pointer; }
+.item-panel-add:hover { background: color-mix(in srgb, currentColor 10%, transparent); }
+.item-panel-add svg { width: 1.05rem; height: 1.05rem; }
+.item-panel.is-light { background: none; border: 0; border-top: 1px solid var(--v-line); border-radius: 0; padding: .9rem .1rem .3rem; gap: .45rem; }
+.item-side:has(> .item-panel.is-light) { gap: .35rem; }
+.item-panel.is-light .item-panel-title { font: 700 .7rem var(--font-body); letter-spacing: .1em; text-transform: uppercase; color: var(--v-muted); }
+.item-panel.is-light .item-empty { font-size: .84rem; }
+.item-panel.is-light .es-subs, .item-panel.is-light .es-mats { gap: .1rem; }
+.item-panel.is-light .es-sub, .item-panel.is-light .es-mat { box-shadow: none; background: none; border-radius: 8px; padding: .3rem .35rem; }
+.item-panel.is-light .es-sub:hover, .item-panel.is-light .es-mat:hover { background: color-mix(in srgb, var(--estudos) 6%, transparent); }
+.item-panel.is-light .es-date { padding: .15rem .35rem; }
+.item-panel.is-light .es-date input { border-color: transparent; background: none; }
+.item-panel.is-light .es-date input:hover, .item-panel.is-light .es-date input:focus { border-color: var(--v-line); }
+.item-panel.is-light > p { padding-inline: .35rem; }
+.item-panel.is-light .es-sub { font-size: .9rem; }
+.item-panel.is-light .es-sub .es-link { font-weight: 500; }
+.item-panel.is-light .item-empty { margin: 0; padding: 0 .35rem; color: var(--v-muted); font-size: .8rem; line-height: 1.45; }
+.item-panel.is-light .btn-secondary { --btn-shadow: none; background: none; min-height: 1.75rem; padding: 0 .35rem; color: var(--estudos-text, var(--v-brand)); font-size: .8rem; font-weight: 600; }
+.item-panel.is-light .btn-secondary:hover { background: color-mix(in srgb, var(--estudos) 8%, transparent); }
+.item-panel.is-light .btn-secondary svg { width: .9rem; height: .9rem; }

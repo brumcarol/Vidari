@@ -1,6 +1,6 @@
 import { PillGroup } from '@/design-system/components'
 import type { ReactNode } from 'react'
-import { ArrowLeft } from 'lucide-react'
+import { ArrowLeft, Plus } from 'lucide-react'
 import { useRouter } from '@tanstack/react-router'
 import { cn } from '@/lib/cn'
 import { CustomPropsPanel } from '../common/customProps'
@@ -134,10 +134,23 @@ export function ItemBody({ main, side }: { main: ReactNode; side?: ReactNode }) 
   )
 }
 
-export function Panel({ title, children, className }: { title?: string; children: ReactNode; className?: string }) {
+export function Panel({ title, children, className, count, action }: { title?: string; children: ReactNode; className?: string; count?: number; action?: { label: string; onClick: () => void } }) {
   return (
     <section className={cn('item-panel', className)} aria-label={title}>
-      {title && <h2 className="item-panel-title">{title}</h2>}
+      {title &&
+        (count === undefined && !action ? (
+          <h2 className="item-panel-title">{title}</h2>
+        ) : (
+          <div className="item-panel-head">
+            <h2 className="item-panel-title">{title}</h2>
+            {!!count && <span className="item-panel-n">{count}</span>}
+            {action && (
+              <button type="button" className="item-panel-add" aria-label={action.label} title={action.label} onClick={action.onClick}>
+                <Plus aria-hidden />
+              </button>
+            )}
+          </div>
+        ))}
       {children}
     </section>
   )

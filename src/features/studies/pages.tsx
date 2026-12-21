@@ -29,7 +29,6 @@ import type { CalendarEvent } from '@/domain/entities'
 export type StudySearch = { g?: string }
 /** De onde vieram os atalhos Materiais e Fichário: a área e, se houver, o idioma, a categoria ou o continente. */
 export type StudyScope = { a?: StudyArea; g?: string }
-const scopeSearch = (s: StudyScope) => ({ ...(s.a ? { a: s.a } : {}), ...(s.g ? { g: s.g } : {}) })
 export const validateStudySearch = (s: Record<string, unknown>): StudySearch => (typeof s.g === 'string' && /^[0-9a-f-]{36}$/.test(s.g) ? { g: s.g } : {})
 
 type Tab = 'principal' | 'acompanhamento'
@@ -601,47 +600,64 @@ export function CountriesPage() {
 
 /* =================== Fichário Geral, Biblioteca e Calendário =================== */
 
+/** O que vem no endereço dos atalhos: a área e o grupo (idioma, categoria, continente), o nome e a volta. */
+function useScope(data: StudyData) {
+  const sc = useSearch({ strict: false }) as StudyScope
+  const navigate = useNavigate()
+  const g = sc.a && sc.g ? data.groupById.get(sc.g) : undefined
+  const div = sc.a ? (g ? (g.parentId ? { area: sc.a, d1: g.parentId, d2: g.id } : { area: sc.a, d1: g.id }) : { area: sc.a }) : undefined
+  const name = sc.a ? (g ? g.name : AREA_LABELS[sc.a]) : null
+  const back = () => sc.a && navigate({ to: AREA_PATHS[sc.a], search: g ? { g: g.id } : {} } as never)
+  return { sc, g, div, name, back }
+}
+
+function ScopeBack({ name, back }: { name: string; back: () => void }) {
+  return (
+    <button type="button" className="es-back self-start" onClick={back}>
+      <ArrowLeft className="h-4 w-4" aria-hidden /> Voltar para {name}
+    </button>
+  )
+}
+
+/** O Fichário Geral, ou o fichário só de uma parte (vindo do botão Fichário de um idioma, categoria, continente ou área). */
 export function BinderPage() {
-  const page = pageByKey('estudos-fichario')!
+  const base = pageByKey('estudos-fichario')!
   const data = useStudyData()
   const actions = useStudyActions()
-  const sc = useSearch({ strict: false }) as StudyScope
-  const g = sc.g ? data.groupById.get(sc.g) : undefined
-  const initial = sc.a ? (g ? (g.parentId ? { area: sc.a, d1: g.parentId, d2: g.id } : { area: sc.a, d1: g.id }) : { area: sc.a }) : undefined
+  const { sc, div, name, back } = useScope(data)
+  const page = name ? { ...base, label: `Fichário de ${name}`, summary: `As anotações dos cadernos de ${name}, com as divisórias de lá. O Fichário Geral, com tudo, fica em Estudos.` } : base
   if (data.loading) return <PageHeader page={page} />
   return (
     <>
       <PageHeader page={page} />
       <div className={WRAP}>
-        <Binder key={`${sc.a ?? ''}:${sc.g ?? ''}`} data={data} actions={actions} initial={initial} />
+        {name && <ScopeBack name={name} back={back} />}
+        <Binder key={`${sc.a ?? ''}:${sc.g ?? ''}`} data={data} actions={actions} scope={div} />
       </div>
     </>
   )
 }
 
-/** Os materiais de todos os tópicos (vídeos, aulas, links, PDFs), juntos. Os atalhos das áreas abrem já filtrados. */
+/** Os materiais de todos os tópicos (vídeos, aulas, links, PDFs), juntos; ou só de uma parte, vindo do botão Materiais. */
 export function StudyMaterialsPage() {
-  const page = pageByKey('estudos-materiais')!
+  const base = pageByKey('estudos-materiais')!
   const data = useStudyData()
   const navigate = useNavigate()
-  const sc = useSearch({ strict: false }) as StudyScope
-  const g = sc.g ? data.groupById.get(sc.g) : undefined
+  const { sc, g, name, back } = useScope(data)
   const topics = data.topics.filter((t) => (!sc.a || t.area === sc.a) && (!g || t.groupId === g.id || data.groupById.get(t.groupId ?? '')?.parentId === g.id))
-  const go = (n: StudyScope) => navigate({ to: '/pilares/estudos/materiais', search: scopeSearch(n) } as never)
-  const label = g ? g.name : sc.a ? AREA_LABELS[sc.a] : 'todos os estudos'
+  const page = name ? { ...base, label: `Materiais de ${name}`, summary: `Os vídeos, aulas, links, PDFs e apostilas dos tópicos de ${name}.` } : base
   return (
     <>
       <PageHeader page={page} />
       <div className={WRAP}>
-        <div className="filter-bar toolbar-row" role="group" aria-label="De onde são os materiais">
-          <PillSelect label="Área" value={sc.a ?? ''} neutral="" onChange={(a) => go(a ? { a: a as StudyArea } : {})} options={[{ value: '', label: 'Todas' }, ...STUDY_AREAS.map((a) => ({ value: a, label: AREA_LABELS[a] }))]} />
-          {g && (
-            <button type="button" className="chip chip-sm" aria-pressed onClick={() => go({ a: sc.a })} aria-label={`Tirar o filtro ${g.name}`}>
-              {(g.meta.flag as string) ?? g.icon ?? ''} {g.name} ✕
-            </button>
-          )}
-        </div>
-        <MaterialsOverview data={data} topics={topics} label={label} />
+        {name ? (
+          <ScopeBack name={name} back={back} />
+        ) : (
+          <div className="filter-bar toolbar-row" role="group" aria-label="De onde são os materiais">
+            <PillSelect label="Área" value="" neutral="" onChange={(a) => navigate({ to: '/pilares/estudos/materiais', search: a ? { a } : {} } as never)} options={[{ value: '', label: 'Todas' }, ...STUDY_AREAS.map((a) => ({ value: a, label: AREA_LABELS[a] }))]} />
+          </div>
+        )}
+        <MaterialsOverview data={data} topics={topics} label={name ?? 'todos os estudos'} />
       </div>
     </>
   )

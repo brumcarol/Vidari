@@ -237,7 +237,7 @@ const toReview = (e: BinderEntry) => e.topic.status === 'concluido' && !e.topic.
 const NO_GROUP = '—'
 
 /** O Fichário: as anotações (os cadernos dos próprios tópicos). Divisórias coloridas do lado, a lista no meio e a ficha aberta à direita. */
-export function Binder({ data, actions, initial }: { data: StudyData; actions: StudyActions; initial?: BinderDiv }) {
+export function Binder({ data, actions, initial, scope }: { data: StudyData; actions: StudyActions; initial?: BinderDiv; scope?: BinderDiv }) {
   const openFull = useOpenFullItem()
   const all = useMemo(() => binderEntries(data.groups, data.topics, data.notes), [data.groups, data.topics, data.notes])
   const [q, setQ] = useState('')
@@ -246,9 +246,15 @@ export function Binder({ data, actions, initial }: { data: StudyData; actions: S
   const [recent, setRecent] = useState(false)
   const [statusF, setStatusF] = useState('')
   const [review, setReview] = useState(false)
-  const [div, setDiv] = useState<BinderDiv | null>(initial?.area ? initial : null)
+  const [div, setDiv] = useState<BinderDiv | null>(initial?.area ? initial : scope?.area ? scope : null)
   const [openId, setOpenId] = useState<string | null>(null)
-  const keyed = useMemo(() => all.map((e) => ({ e, k: binderKeys(e, data.groups) })), [all, data.groups])
+  const keyed = useMemo(
+    () =>
+      all
+        .map((e) => ({ e, k: binderKeys(e, data.groups) }))
+        .filter(({ k }) => !scope?.area || (k.area === scope.area && (!scope.d1 || (k.d1 ?? NO_GROUP) === scope.d1) && (!scope.d2 || k.d2 === scope.d2))),
+    [all, data.groups, scope?.area, scope?.d1, scope?.d2],
+  )
   const inDiv = keyed.filter(({ k }) => (!div?.area || k.area === div.area) && (!div?.d1 || (k.d1 ?? NO_GROUP) === div.d1) && (!div?.d2 || k.d2 === div.d2))
   const reviewN = inDiv.filter(({ e }) => toReview(e)).length
   const weekAgo = new Date(Date.now() - 7 * 864e5).toISOString()
@@ -287,23 +293,49 @@ export function Binder({ data, actions, initial }: { data: StudyData; actions: S
   const subLabel = (key: string) => (key.startsWith('nivel:') ? (levelOf(key.slice(6))?.name ?? key.slice(6)) : (data.groupById.get(key)?.name ?? '—'))
   const divLabel = !div?.area ? '' : div.d2 ? subLabel(div.d2) : div.d1 ? d1Label(div.d1) : AREA_LABELS[div.area]
   const color = div?.area ? AREA_TAB_COLORS[div.area] : STUDY_COLOR
-  const pick = (d: BinderDiv | null) => (setDiv(d), setOpenId(null), setReview(false))
+  const pick = (d: BinderDiv | null) => (setDiv(d ?? (scope?.area ? scope : null)), setOpenId(null), setReview(false))
+  const atBase = !div || (!!scope?.area && div.area === scope.area && div.d1 === scope.d1 && div.d2 === scope.d2)
 
   if (!keyed.length)
     return (
       <div className="es-binder-empty">
         <BookOpen className="h-6 w-6" aria-hidden />
-        <p className="m-0">O fichário junta as anotações dos tópicos. Ainda não há nenhuma: abra um tópico e escreva no caderno dele. Ela aparece aqui sozinha, sem cópia.</p>
+        <p className="m-0">O fichário junta as anotações dos tópicos{scope?.area ? ' daqui' : ''}. Ainda não há nenhuma: abra um tópico e escreva no caderno dele. Ela aparece aqui sozinha, sem cópia.</p>
       </div>
     )
   return (
     <div className={cn('es-fold', picked && 'is-reading')} style={{ '--c': color } as CSSProperties}>
       <nav className="es-fold-tabs" aria-label="Divisórias do fichário">
-        <button type="button" className={cn('es-fold-tab', !div && 'is-on')} aria-pressed={!div} style={{ '--c': STUDY_COLOR } as CSSProperties} onClick={() => pick(null)}>
+        <button type="button" className={cn('es-fold-tab', atBase && 'is-on')} aria-pressed={atBase} style={{ '--c': scope?.area ? AREA_TAB_COLORS[scope.area] : STUDY_COLOR } as CSSProperties} onClick={() => pick(null)}>
           <span className="es-fold-tab-t">Todas</span>
           <small>{keyed.length}</small>
         </button>
-        {tree.map(([a, m]) => {
+        {scope?.area && tree.map(([a, m]) =>
+          scope.d1
+            ? [...(m.get(scope.d1)?.subs.entries() ?? [])].map(([d2, n]) => (
+                <button key={d2} type="button" className={cn('es-fold-sub', div?.d2 === d2 && 'is-on')} aria-pressed={div?.d2 === d2} onClick={() => pick({ area: a, d1: scope.d1, d2 })}>
+                  <span className="es-fold-tab-t">{subLabel(d2)}</span>
+                  <small>{n}</small>
+                </button>
+              ))
+            : [...m.entries()].map(([d1, x]) => (
+                <Fragment key={d1}>
+                  <button type="button" className={cn('es-fold-sub', div?.d1 === d1 && 'is-on')} aria-pressed={div?.d1 === d1 && !div?.d2} onClick={() => pick({ area: a, d1 })}>
+                    {d1Mark(d1) && <span aria-hidden>{d1Mark(d1)}</span>}
+                    <span className="es-fold-tab-t">{d1Label(d1)}</span>
+                    <small>{x.n}</small>
+                  </button>
+                  {div?.d1 === d1 &&
+                    [...x.subs.entries()].map(([d2, n]) => (
+                      <button key={d2} type="button" className={cn('es-fold-sub is-leaf', div?.d2 === d2 && 'is-on')} aria-pressed={div?.d2 === d2} onClick={() => pick({ area: a, d1, d2 })}>
+                        <span className="es-fold-tab-t">{subLabel(d2)}</span>
+                        <small>{n}</small>
+                      </button>
+                    ))}
+                </Fragment>
+              )),
+        )}
+        {!scope?.area && tree.map(([a, m]) => {
           const onA = div?.area === a
           return (
             <Fragment key={a}>
@@ -336,7 +368,7 @@ export function Binder({ data, actions, initial }: { data: StudyData; actions: S
       <div className="es-fold-body">
         <div className="es-fold-list">
           <div className="filter-bar toolbar-row" role="group" aria-label="Filtros do fichário">
-            <SearchBox value={q} onChange={setQ} label="Buscar nas anotações" placeholder={divLabel ? `Buscar em ${divLabel}` : 'Buscar no fichário todo'} />
+            <SearchBox value={q} onChange={setQ} label="Buscar nas anotações" placeholder={divLabel && !atBase ? `Buscar em ${divLabel}` : scope?.area ? 'Buscar nestas fichas' : 'Buscar no fichário todo'} />
             <PillSelect label="Ordem" value={sort} onChange={setSort} options={[{ value: 'atualizadas', label: 'Atualizadas' }, { value: 'criadas', label: 'Criadas' }, { value: 'az', label: 'A–Z' }]} />
             <PillSelect label="Status" value={statusF} neutral="" onChange={setStatusF} options={[{ value: '', label: 'Todos' }, ...STATUS_ORDER.map((s) => ({ value: s, label: STATUS_LABELS[s] }))]} />
             <button type="button" className="chip chip-sm" aria-pressed={review} onClick={() => (setReview((v) => !v), setOpenId(null))}>

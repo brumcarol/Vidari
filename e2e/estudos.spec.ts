@@ -171,9 +171,14 @@ test('Fichário em pasta: divisórias, “Para revisar”, ficha aberta e atalho
   const notes = page.getByLabel('Anotações')
   await expect(notes.getByText('Notas de Inglês (exemplo)')).toBeVisible()
   await expect(notes.getByText('Notas de Espanhol (exemplo)')).toHaveCount(0)
-  // todas as divisórias, depois só as para revisar
+  // é a página só de Inglês: nome próprio, sem as outras áreas, e Voltar leva ao idioma
+  await expect(page.getByRole('heading', { level: 1, name: 'Fichário de Inglês' })).toBeVisible()
   const tabs = page.getByRole('navigation', { name: 'Divisórias do fichário' })
-  await tabs.getByRole('button', { name: /^Todas/ }).click()
+  await expect(tabs.getByRole('button', { name: /Idiomas/ })).toHaveCount(0)
+  await page.getByRole('button', { name: 'Voltar para Inglês' }).click()
+  await expect(page.getByLabel('Mapa de estudos de Inglês')).toBeVisible()
+  // o Fichário Geral tem tudo; “Para revisar” filtra
+  await page.goto('/pilares/estudos/fichario')
   await expect(notes.getByText('Notas de Espanhol (exemplo)')).toBeVisible()
   await page.getByRole('button', { name: 'Para revisar 1' }).click()
   await expect(notes.getByText('Notas de Espanhol (exemplo)')).toHaveCount(0)
@@ -185,8 +190,8 @@ test('Fichário em pasta: divisórias, “Para revisar”, ficha aberta e atalho
   // o atalho Materiais abre a página de Materiais filtrada
   await page.goto('/pilares/estudos/idiomas')
   await page.getByRole('group', { name: 'Materiais e fichário' }).getByRole('link', { name: /Materiais/ }).click()
-  await expect(page.getByRole('heading', { level: 1, name: 'Materiais' })).toBeVisible()
-  await expect(page.getByLabel('Área')).toHaveValue('idiomas')
+  await expect(page.getByRole('heading', { level: 1, name: 'Materiais de Idiomas' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Voltar para Idiomas' })).toBeVisible()
 
   await page.goto('/pilares/estudos/idiomas')
   await page.getByRole('tab', { name: 'Acompanhamento' }).click()
