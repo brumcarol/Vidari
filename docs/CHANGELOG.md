@@ -979,3 +979,14 @@ Prévia aprovada: “Prévia: Sagas e Ouvir” (8 telas). Mudança no banco (mig
 - Cardápio de folhear: setas, miniaturas, ampliar, mudar a ordem, trocar, tirar, + fotos e tela cheia.
 - Itens desejados por tipo (comida, bebida, produto, experiência), com link; “Virar avaliação” abre o mesmo item como “Já experimentei”, sem cópia.
 - Migração `20270101000000_itens_do_lugar.sql`: colunas `kind` e `url` em `place_items`.
+
+## Revisão geral — Etapas 3, 4 e 5: ligações, leitura, paletas e Ocorrências (21/12)
+- **Ligações em seções**: um cartão por tipo (música com capa e ▶, livro em pé, lugar com foto, poema com o começo, gasto com valor), filtro por tipo, ligações automáticas com etiqueta verde, ligar várias de uma vez, editar o motivo e o comentário. Faixas com nome no Resumo (“Trilha que lembra”, “Para ouvir junto”, “Vi, li ou ouvi lá”) e “Gastei aqui”.
+- **Gêneros ↔ Ouvir**: “Música que lembra” com músicas e álbuns de verdade; os nomes antigos viram ligação sozinhos; os outros, “Cadastrar no Ouvir”. Música e álbum mostram os gêneros.
+- **Visita → Finanças**: o gasto da visita vai direto para Finanças e o lugar lê de lá; aviso para as visitas antigas com gasto fora de Finanças.
+- **Planejamentos** na Visão geral de Finanças: orçamento dos lugares × realizado, compras planejadas do mês (Wishlist “Quero comprar em” e itens de lugar “Planejar compra”), metas de dinheiro e a sobra prevista.
+- **Metas** medidas por uma reserva ou um investimento.
+- **Livros**: Onde ler e ouvir (versões, Kindle, audiobook, PDF, playlist), botões no topo, filtro “Tenho”; Diário de leitura em entradas separadas (sentimentos, gostei/não gostei, reflexões, trechos, fotos), com linha do tempo e cartões; “Lidos por ano” com as barras dos meses e “Sem data”.
+- **Paleta à mão**: editor cor por cor com prévia, Antes/Depois/Lado a lado, aviso de contraste, Salvar e Salvar e usar.
+- **Saúde › Ocorrências** (subpágina nova): situações com campos próprios, episódios com remédios (tempo, efeito, troca e gasto em Finanças), evolução, consultas e exames, Comparar, “Da última vez”, Resumo para o médico (PDF) e aviso de sinais de alerta.
+- Migração `20270102000000_ligacoes_leitura_ocorrencias.sql`: colunas novas em `books`, `wishlist_items.planned_for`, `place_items.planned_for` e as tabelas `reading_entries`, `health_situations` e `health_episodes`.

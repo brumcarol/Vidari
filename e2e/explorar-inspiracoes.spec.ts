@@ -159,13 +159,9 @@ test('Explorar: cardápio, planejamento (orçamento × estimativa × gasto), vis
   await place.getByRole('group', { name: 'Nota desta visita' }).getByRole('button', { name: '4 estrelas' }).click()
   await place.getByRole('button', { name: 'Salvar visita' }).click()
   await expect(place.getByText('gastou R$ 95')).toBeVisible()
-  // o gasto da visita pode ir para Finanças (ela confere antes)
-  await place.getByRole('button', { name: 'Lançar como gasto' }).click()
-  const g = page.getByRole('dialog', { name: 'Lançar como gasto' })
-  await expect(g.getByLabel('Descrição')).toHaveValue('Cantina da praça')
-  await expect(g.getByLabel('Valor')).toHaveValue('95,00')
-  await g.getByRole('button', { name: 'Registrar gasto' }).click()
-  await expect(place.getByText('lançado em Finanças')).toBeVisible()
+  // o gasto da visita vai direto para Finanças (uma fonte só)
+  await expect(place.getByText('em Finanças', { exact: true })).toBeVisible()
+  await expect(place.getByRole('button', { name: 'Lançar em Finanças' })).toHaveCount(0)
   await place.getByRole('tab', { name: 'Planejamento' }).click()
   await expect(gastos).toContainText('R$ 95')
   await expect(gastos).toContainText('R$ 105')
@@ -197,6 +193,11 @@ test('Explorar: cardápio, planejamento (orçamento × estimativa × gasto), vis
   await expect(itens.getByRole('listitem').filter({ hasText: 'Café em grão' })).toContainText('Recomendaria: Sim')
   await page.reload()
   await expect(page.getByRole('list', { name: 'Itens avaliados' }).getByRole('listitem')).toHaveCount(3)
+
+  // e está em Finanças › Variáveis, com o nome do lugar
+  await page.goto('/pilares/financas/despesas-variaveis')
+  await expect(page.getByText('Cantina da praça').first()).toBeVisible()
+  await expect(page.getByText(/95,00/).first()).toBeVisible()
 })
 
 test('Explorar: itens desejados por tipo, virar avaliação sem duplicar, cardápio de folhear e aba no endereço', async ({ page }) => {

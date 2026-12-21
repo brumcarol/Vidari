@@ -61,7 +61,17 @@ test('Livros: busca pelo ISBN, leitura, diário, citação e avaliação guiada'
   await expect(page.getByLabel('Status')).toHaveValue('lendo')
   await expect(page.getByText('25%', { exact: true }).first()).toBeVisible()
   await page.getByRole('tab', { name: 'Diário de leitura' }).click()
-  await expect(page.getByRole('list', { name: 'Dias de leitura' }).getByText('80 páginas')).toBeVisible()
+  const diary = page.getByRole('region', { name: 'Diário de leitura' })
+  await expect(diary.getByText('p. 80 (25%)')).toBeVisible()
+  await expect(diary.getByText('anotação antiga')).toBeVisible()
+  // escrever mais: a anotação vira uma entrada do diário, com o que li e um trecho
+  await diary.getByRole('button', { name: 'Escrever mais' }).click()
+  const dd = page.getByRole('dialog')
+  await expect(dd.getByRole('textbox', { name: /^Página/ }).first()).toHaveValue('80')
+  await dd.getByLabel('O que li').fill('Capítulo da viagem, gostei muito.')
+  await dd.getByRole('button', { name: 'Salvar entrada' }).click()
+  await expect(diary.getByText('Capítulo da viagem, gostei muito.')).toBeVisible()
+  await expect(diary.getByText('anotação antiga')).toHaveCount(0)
 
   // citação
   await page.getByRole('tab', { name: /^Frases/ }).click()
@@ -127,7 +137,7 @@ test('Página do livro: saga, links e a avaliação pequena', async ({ page }) =
   await d.getByLabel('Endereço do link 1').fill('https://www.skoob.com.br/livro')
   await d.getByRole('button', { name: 'Salvar' }).click()
   await expect(hero.getByText('Livro · Minha Saga, 2º')).toBeVisible()
-  await expect(page.getByRole('link', { name: 'Skoob ↗' })).toHaveAttribute('href', 'https://www.skoob.com.br/livro')
+  await expect(page.getByRole('region', { name: 'Onde ler e ouvir' }).getByRole('link', { name: /Skoob/ })).toHaveAttribute('href', 'https://www.skoob.com.br/livro')
 
   // a saga ficou guardada: o livro novo encontra a mesma, sem ligar para maiúsculas
   await hero.getByRole('button', { name: 'Editar', exact: true }).click()
@@ -317,9 +327,9 @@ test('Livros: visualizações, colunas da tabela e meta que conta livros lidos',
   await page.getByRole('region', { name: 'Lendo' }).getByRole('button', { name: /^Status de Livro B/ }).click()
   await page.getByRole('menuitemradio', { name: 'Lido' }).click()
   await expect(page.getByRole('region', { name: 'Lido' }).getByRole('button', { name: 'Livro B', exact: true })).toBeVisible()
-  await page.getByRole('tab', { name: 'Por ano' }).click()
+  await page.getByRole('tab', { name: 'Lidos por ano' }).click()
   const year = new Date().getFullYear().toString()
-  await expect(page.getByRole('region', { name: year }).getByText('2 livros')).toBeVisible()
+  await expect(page.getByRole('region', { name: `Lidos em ${year}` }).getByText('2 livros lidos')).toBeVisible()
 
   // meta que conta sozinha
   await page.goto('/metas-e-projetos')

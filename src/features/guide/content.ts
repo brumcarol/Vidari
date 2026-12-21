@@ -597,6 +597,46 @@ export const GENERAL_TOPICS: GuideTopic[] = [
     ],
   },
   {
+    id: 'ligacoes-financas-2',
+    title: 'Ligações em seções, Gêneros com o Ouvir e o dinheiro em Finanças',
+    body: [
+      'Ligações: cada tipo tem a sua seção e o seu cartão (música com capa e ▶, livro em pé, lugar com foto, poema com o começo do texto, gasto com o valor). Os chips em cima mostram só um tipo; “Teia” continua mostrando o desenho. As ligações automáticas (o álbum da música, a peça do look, o gasto da visita…) têm a etiqueta verde “automática” e só se desfazem de onde vêm. Em “Ligar” dá para marcar várias de uma vez; tirar a marca de uma que já estava ligada desliga. O lápis do cartão muda o motivo e o comentário; desligar nunca apaga a coisa.',
+      'Faixas com nome no Resumo: “Trilha que lembra” (filme ou série), “Para ouvir junto” (livro) e “Vi, li ou ouvi lá” (lugar). “Gastei aqui” mostra a soma dos gastos de Finanças ligados à página (lugar, desejo, hobby, produto de beleza, consulta).',
+      'Gêneros: “Música que lembra” usa as músicas e os álbuns do Ouvir (“Escolher no Ouvir”). Os nomes que você já tinha escrito e que existem no Ouvir viram ligação sozinhos; os outros aparecem em “Ainda não estão no Ouvir”, com “Cadastrar no Ouvir”. A música e o álbum mostram os gêneros deles e os que eles lembram.',
+      'Visitas a um lugar: o “Gastei” vai direto para Finanças (Despesas variáveis) e o lugar lê o valor de lá; mudar o valor na visita atualiza o mesmo gasto, e apagar o valor tira o gasto (com Desfazer). As visitas antigas com gasto fora de Finanças mostram “N visitas com gasto fora de Finanças” e “Lançar em Finanças” em cada uma, para você conferir (nada é lançado sozinho).',
+      'Planejamentos (Finanças › Visão geral): o orçamento de cada lugar × o que saiu de verdade, as compras planejadas do mês e as metas de dinheiro, com a “sobra prevista depois das compras planejadas”. Compras planejadas: na Wishlist, “Quero comprar em” (um mês); nos itens de um lugar, “Planejar compra”. O que já foi comprado sai do previsto; o atrasado aparece no mês de hoje.',
+      'Metas de dinheiro podem medir sozinhas por uma reserva ou um investimento (Metas › nova meta › “Como medir”): o progresso acompanha o saldo de Finanças.',
+    ],
+  },
+  {
+    id: 'leitura-2',
+    title: 'Livros: onde ler e ouvir, Diário de leitura e Lidos por ano',
+    body: [
+      'Onde ler e ouvir (Editar o livro): as versões que você tem (físico, digital, áudio), “Tenho no Kindle” e os links de audiobook, PDF e playlist. No topo do livro aparecem os botões “Ouvir audiobook”, “Abrir PDF”, “Tocar a playlist” e o selo Kindle. Os outros links ficam em “Outros links e materiais”. Em Livros, o filtro “Tenho” mostra por versão ou só os do Kindle.',
+      'Diário de leitura: “Atualizar leitura” (no topo, enquanto não terminou) ou “+ Nova entrada” abre uma entrada com data, página (a única obrigatória), capítulo, o que li, como me senti, gostei e não gostei, reflexões, trechos com a página e fotos. Cada entrada fica separada e nunca apaga a anterior; o lápis edita e a lixeira exclui (pede confirmação e vai para a Lixeira). As anotações antigas de página aparecem como “anotação antiga” e “Escrever mais” transforma numa entrada. A página atual do livro acompanha a última entrada. Veja em Linha do tempo ou Cartões. Os trechos do diário entram também em Frases.',
+      'Lidos por ano (uma visualização de Livros): as setinhas mudam o ano; as barras mostram quantos livros você terminou em cada mês (pela data de conclusão); tocar num mês mostra só ele, com a capa, o início → a conclusão e quantos dias levou. As releituras (de “Vezes que li”) vêm marcadas. Livros lidos sem data ficam em “Sem data”, com “Pôr a data”.',
+    ],
+  },
+  {
+    id: 'paleta-mao',
+    title: 'Criar uma paleta à mão',
+    body: [
+      'Sistema › Aparência › Paleta › Minhas paletas › “Criar à mão”: cada elemento com o nome, onde a cor aparece, o seletor de cor e o código HEX (digite com ou sem #). “+ mais elementos” mostra os detalhes (texto sobre o destaque, cor forte, menu, borda dos cartões…). “Começar de” traz as cores de agora, as cores padrão ou uma paleta pronta.',
+      'Ao lado, uma prévia pequena do VIDARI muda na hora; “Antes”, “Depois” e “Lado a lado” comparam com a aparência atual. O aviso de contraste diz se algum texto ficou difícil de ler. Cancelar fecha sem mudar nada; Salvar guarda em Minhas paletas; “Salvar e usar” guarda e já aplica (desliga o Automático, se estiver ligado). Editar, em qualquer paleta sua (inclusive as de foto), abre o mesmo editor.',
+    ],
+  },
+  {
+    id: 'ocorrencias',
+    title: 'Saúde › Ocorrências',
+    body: [
+      'Situações que voltam ou merecem acompanhamento, cada uma com os seus episódios. Já vêm criadas, só com o nome e os campos, Bartolinite (lado e se precisou de drenagem ou procedimento) e Inchaço intenso após picadas de mosquitos (regiões afetadas, quantas picadas, onde estava e tempo até melhorar). “+ Situação” cria outras, com campos próprios (texto, número, escolha, sim ou não, lista).',
+      'Cada episódio: começou e terminou (a duração sai sozinha; sem fim, fica “em andamento”), intensidade de 0 a 10, impacto na rotina, sintomas, os campos da situação, sinais de alerta, remédios e tratamentos, evolução dia a dia, consultas e exames de Médicos (marque os que já existem, sem cadastrar de novo), orientações, fotos e observações.',
+      'Remédios: dose, quando começou e parou (os dias saem sozinhos), se fez efeito, se trocou e por quê, e quanto gastou. O valor vai direto para Finanças como gasto (um por remédio) e a soma aparece no episódio e na situação (“Gasto com remédios”). Mudar o valor atualiza o mesmo gasto; tirar o valor ou o remédio tira o gasto.',
+      'Num episódio novo, “Da última vez” mostra quanto durou o anterior, o que você usou e o que ajudou. “Comparar” põe os episódios lado a lado. “Resumo para o médico” mostra a linha do tempo limpa e “Baixar PDF” gera o arquivo no próprio aparelho.',
+      'Cuidado: o app só organiza o que você anota; não dá diagnóstico nem diz a causa. Marcar um sinal de alerta (falta de ar, inchaço no rosto ou na garganta, febre alta, dor muito forte…) mostra o aviso para procurar atendimento médico logo.',
+    ],
+  },
+  {
     id: 'navegacao',
     title: 'Navegação no computador, tablet e celular',
     body: [
