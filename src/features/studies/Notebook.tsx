@@ -1,0 +1,207 @@
+import { useEffect, useRef, useState } from 'react'
+import { ArrowLeft, ArrowRight, Maximize2, Minimize2, MoreHorizontal, PenLine, Plus, Trash2 } from 'lucide-react'
+import type { NoteBlock } from '@/domain/entities'
+import { hasContent, joinPages, newBlockId, pageSections, splitPages } from '@/domain/studies'
+import { cn } from '@/lib/cn'
+import { usePreference } from '../prefs/usePreference'
+import { NoteEditor } from './NoteEditor'
+
+export const NOTEBOOK_STYLES = [
+  { id: 'a', label: 'Folha solta', hint: 'papel creme, cantos suaves' },
+  { id: 'c', label: 'Página limpa', hint: 'sem caixa, como no Notion' },
+] as const
+export type NotebookStyle = (typeof NOTEBOOK_STYLES)[number]['id']
+
+/** O jeito de ver o caderno vale para todos os cadernos (preferência guardada). */
+export function useNotebookStyle() {
+  const pref = usePreference<{ estilo: string }>('caderno', { estilo: 'c' })
+  const estilo = (NOTEBOOK_STYLES.some((s) => s.id === pref.value.estilo) ? pref.value.estilo : 'c') as NotebookStyle
+  return [estilo, (s: NotebookStyle) => pref.save({ estilo: s })] as const
+}
+
+type EditorExtras = Pick<Parameters<typeof NoteEditor>[0], 'onCreatePage' | 'pageTitle' | 'onOpenPage'>
+
+/**
+ * O caderno de um tópico: páginas (abas), seções dentro da página, o editor em blocos e o jeito de ver
+ * (folha solta ou página limpa), que ela troca quando quiser.
+ */
+export function Notebook({ blocks, onChange, label, color, extras }: { blocks: NoteBlock[]; onChange: (b: NoteBlock[]) => void; label: string; color: string; extras?: EditorExtras }) {
+  const [estilo, setEstilo] = useNotebookStyle()
+  const pages = splitPages(blocks)
+  const [idx, setIdx] = useState(0)
+  const cur = Math.min(idx, pages.length - 1)
+  const page = pages[cur] ?? { id: 'p0', title: 'Página 1', blocks: [], marker: null }
+  const sections = pageSections(page.blocks)
+  const [full, setFull] = useState(false)
+  const [menu, setMenu] = useState(false)
+  const [renaming, setRenaming] = useState(false)
+  const [styleMenu, setStyleMenu] = useState(false)
+
+  useEffect(() => {
+    if (!full) return
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setFull(false)
+    window.addEventListener('keydown', onKey)
+    document.body.classList.add('es-full-open')
+    return () => {
+      window.removeEventListener('keydown', onKey)
+      document.body.classList.remove('es-full-open')
+    }
+  }, [full])
+
+  const setPages = (next: typeof pages) => onChange(joinPages(next))
+  const setPage = (next: NoteBlock[]) => setPages(pages.map((p, i) => (i === cur ? { ...p, blocks: next } : p)))
+  const addPage = () => {
+    const title = `Página ${pages.length + 1}`
+    setPages([...pages, { id: newBlockId(), title, blocks: [{ id: newBlockId(), type: 'p', text: '' }], marker: { id: newBlockId(), type: 'sheet', text: title } }])
+    setIdx(pages.length)
+  }
+  const rename = (title: string) => setPages(pages.map((p, i) => (i === cur ? { ...p, title: title.slice(0, 80) } : p)))
+  const move = (d: -1 | 1) => {
+    const t = cur + d
+    if (t < 0 || t >= pages.length) return
+    const next = [...pages]
+    ;[next[cur], next[t]] = [next[t]!, next[cur]!]
+    setPages(next)
+    setIdx(t)
+  }
+  const delPage = () => {
+    if (pages.length < 2) return
+    if (hasContent(page.blocks) && !window.confirm(`Apagar a página “${page.title}” e tudo o que está escrito nela?`)) return
+    setPages(pages.filter((_, i) => i !== cur))
+    setIdx(Math.max(0, cur - 1))
+  }
+  const addSection = () => setPage([...page.blocks, { id: newBlockId(), type: 'h2', text: 'Nova seção' }, { id: newBlockId(), type: 'p', text: '' }])
+
+  const tabs = (
+    <div className="nb-tabs" role="tablist" aria-label="Páginas do caderno">
+      {pages.map((p, i) => (
+        <button key={i} type="button" role="tab" aria-selected={i === cur} className={cn('nb-tab', i === cur && 'is-on')} onClick={() => i !== cur && (setIdx(i), setMenu(false), setRenaming(false))} onDoubleClick={() => i === cur && setRenaming(true)} style={{ '--i': i } as React.CSSProperties}>
+          <span className="nb-tab-t">{p.title}</span>
+        </button>
+      ))}
+      <button type="button" className="nb-tab is-add" onClick={addPage} aria-label="Nova página" title="Nova página">
+        <Plus aria-hidden /> <span className="nb-tab-t">Página</span>
+      </button>
+    </div>
+  )
+
+  return (
+    <section className={cn('nb', `nb-${estilo}`, full && 'is-full')} style={{ '--c': color } as React.CSSProperties} aria-label="Caderno">
+      <div className="nb-top">
+        <h2 className="nb-h">Caderno</h2>
+        {tabs}
+        <div className="nb-tools">
+          <span className="nb-anchor">
+            <button type="button" className="nb-tool" aria-label="Opções da página" aria-expanded={menu} title="Opções da página" onClick={() => setMenu(!menu)}>
+              <MoreHorizontal aria-hidden />
+            </button>
+            {menu && (
+              <Pop onClose={() => setMenu(false)} label="Opções da página">
+                <button type="button" role="menuitem" className="note-menu-opt" onClick={() => (setRenaming(true), setMenu(false))}>
+                  <b>
+                    <PenLine className="nb-mi" aria-hidden /> Renomear a página
+                  </b>
+                </button>
+                <button type="button" role="menuitem" className="note-menu-opt" disabled={cur === 0} onClick={() => (move(-1), setMenu(false))}>
+                  <b>
+                    <ArrowLeft className="nb-mi" aria-hidden /> Mover para antes
+                  </b>
+                </button>
+                <button type="button" role="menuitem" className="note-menu-opt" disabled={cur === pages.length - 1} onClick={() => (move(1), setMenu(false))}>
+                  <b>
+                    <ArrowRight className="nb-mi" aria-hidden /> Mover para depois
+                  </b>
+                </button>
+                <button type="button" role="menuitem" className="note-menu-opt" disabled={pages.length < 2} onClick={() => (setMenu(false), delPage())}>
+                  <b>
+                    <Trash2 className="nb-mi" aria-hidden /> Apagar a página
+                  </b>
+                  {pages.length < 2 && <small>O caderno precisa de pelo menos uma página</small>}
+                </button>
+              </Pop>
+            )}
+          </span>
+          <span className="nb-anchor">
+            <button type="button" className="nb-tool nb-style-btn" aria-label="Jeito de ver o caderno" aria-expanded={styleMenu} onClick={() => setStyleMenu(!styleMenu)}>
+              <span className={cn('nb-swatch', `is-${estilo}`)} aria-hidden /> <span className="nb-tool-t">{NOTEBOOK_STYLES.find((s) => s.id === estilo)?.label}</span>
+            </button>
+            {styleMenu && (
+              <Pop onClose={() => setStyleMenu(false)} label="Jeito de ver o caderno">
+                <p className="note-menu-k">Vale para todos os cadernos</p>
+                {NOTEBOOK_STYLES.map((s) => (
+                  <button key={s.id} type="button" role="menuitemradio" aria-checked={s.id === estilo} className={cn('note-menu-opt nb-style-opt', s.id === estilo && 'is-on')} onClick={() => (setEstilo(s.id), setStyleMenu(false))}>
+                    <span className={cn('nb-swatch', `is-${s.id}`)} aria-hidden />
+                    <span>
+                      <b>{s.label}</b>
+                      <small>{s.hint}</small>
+                    </span>
+                  </button>
+                ))}
+              </Pop>
+            )}
+          </span>
+          <button type="button" className="nb-tool" aria-pressed={full} aria-label={full ? 'Sair da tela cheia' : 'Tela cheia'} title={full ? 'Sair da tela cheia' : 'Tela cheia'} onClick={() => setFull(!full)}>
+            {full ? <Minimize2 aria-hidden /> : <Maximize2 aria-hidden />} <span className="nb-tool-t">{full ? 'Sair da tela cheia' : 'Tela cheia'}</span>
+          </button>
+        </div>
+      </div>
+      {estilo === 'c' && <div className="nb-band" aria-hidden />}
+      <div className="nb-body">
+        <div className="nb-sheet">
+          {renaming ? (
+            <PageName title={page.title} onSave={(v) => (v.trim() && rename(v.trim()), setRenaming(false))} />
+          ) : null}
+          <div className="es-sections nb-sections" role="group" aria-label="Seções do caderno">
+            {sections.map((s) => (
+              <button key={s.id} type="button" className="es-chip" onClick={() => document.querySelector(`[data-block="${s.id}"]`)?.scrollIntoView({ behavior: 'smooth', block: 'start' })}>
+                {s.text}
+              </button>
+            ))}
+            <button type="button" className="es-chip is-add" onClick={addSection}>
+              <Plus className="h-3.5 w-3.5" aria-hidden /> Seção
+            </button>
+          </div>
+          <NoteEditor key={`${cur}-${page.id}`} blocks={page.blocks} onChange={setPage} label={label} {...extras} />
+        </div>
+      </div>
+    </section>
+  )
+}
+
+function PageName({ title, onSave }: { title: string; onSave: (v: string) => void }) {
+  const [v, setV] = useState(title)
+  return (
+    <input
+      className="nb-page-in"
+      value={v}
+      autoFocus
+      aria-label="Nome da página"
+      maxLength={80}
+      onChange={(e) => setV(e.target.value)}
+      onBlur={() => onSave(v)}
+      onKeyDown={(e) => {
+        if (e.key === 'Enter') onSave(v)
+        if (e.key === 'Escape') onSave(title)
+      }}
+    />
+  )
+}
+
+function Pop({ children, onClose, label }: { children: React.ReactNode; onClose: () => void; label: string }) {
+  const ref = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    const off = (e: MouseEvent) => ref.current && !ref.current.parentElement?.contains(e.target as Node) && onClose()
+    const esc = (e: KeyboardEvent) => e.key === 'Escape' && onClose()
+    document.addEventListener('mousedown', off)
+    document.addEventListener('keydown', esc)
+    return () => {
+      document.removeEventListener('mousedown', off)
+      document.removeEventListener('keydown', esc)
+    }
+  }, [onClose])
+  return (
+    <div ref={ref} className="note-menu nb-pop" role="menu" aria-label={label}>
+      {children}
+    </div>
+  )
+}

@@ -6,7 +6,7 @@ import { enqueue } from '@/data/write-queue'
 import type { PanelStatus, VisualPanel } from '@/domain/entities'
 import { PANEL_STATUS_LABELS, PANEL_STATUSES } from '@/domain/entities'
 import { matches } from '@/domain/visual'
-import { dateShort } from '@/lib/format'
+import { dateShort, localDayOf } from '@/lib/format'
 import { nowISO } from '@/lib/id'
 import { cn } from '@/lib/cn'
 import { FavStar } from '../common/FavStar'
@@ -67,7 +67,7 @@ export function PanelsPart({ v }: { v: Visual }) {
                 <span className="vi-panel-meta">
                   <b className="truncate">{p.name}</b>
                   <small className="text-muted">
-                    <span className={cn('vi-status', `is-${p.status}`)}>{PANEL_STATUS_LABELS[p.status]}</span> · editado {dateShort(p.updatedAt.slice(0, 10))}
+                    <span className={cn('vi-status', `is-${p.status}`)}>{PANEL_STATUS_LABELS[p.status]}</span> · editado {dateShort(localDayOf(p.updatedAt))}
                   </small>
                 </span>
               </button>

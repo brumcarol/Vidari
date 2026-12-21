@@ -60,7 +60,7 @@ export function currentLevel(lang: StudyGroup, topics: StudyTopic[]): StudyLevel
 /** O texto puro do caderno (para a busca e o trecho do Fichário). */
 export function blocksToPlain(blocks: NoteBlock[]): string {
   return blocks
-    .map((b) => [b.text, b.body, b.type === 'link' ? b.url : null].filter(Boolean).join(' '))
+    .map((b) => (b.type === 'table' ? (b.rows ?? []).map((r) => r.join(' | ')).join('\n') : [b.text, b.body, b.type === 'link' ? b.url : null].filter(Boolean).join(' ')))
     .filter((s) => s.trim())
     .join('\n')
 }
@@ -68,7 +68,8 @@ export function blocksToPlain(blocks: NoteBlock[]): string {
 /** Tem algo escrito por ela (os títulos do modelo do país sozinhos não contam). */
 export function hasContent(blocks: NoteBlock[]): boolean {
   return blocks.some((b) => {
-    if (b.type === 'divider') return false
+    if (b.type === 'divider' || b.type === 'sheet') return false
+    if (b.type === 'table') return (b.rows ?? []).some((r) => r.some((c) => c.trim()))
     if (b.type === 'image' || b.type === 'page') return !!(b.ref || b.url)
     if (b.type === 'link') return !!(b.url || b.text.trim())
     if ((b.type === 'h1' || b.type === 'h2' || b.type === 'h3') && COUNTRY_SECTIONS.includes(b.text.trim())) return false
@@ -79,12 +80,58 @@ export function hasContent(blocks: NoteBlock[]): boolean {
 /** O trecho para mostrar no Fichário (começo do texto, sem os títulos). */
 export function excerpt(blocks: NoteBlock[], max = 180): string {
   const text = blocks
-    .filter((b) => !['h1', 'h2', 'h3', 'divider', 'image', 'page'].includes(b.type))
+    .filter((b) => !['h1', 'h2', 'h3', 'divider', 'image', 'page', 'table', 'sheet'].includes(b.type))
     .map((b) => b.text.trim())
     .filter(Boolean)
     .join(' · ')
   return text.length > max ? `${text.slice(0, max - 1).trimEnd()}…` : text
 }
+
+/* ---------- Páginas do caderno ---------- */
+
+/** Uma página do caderno: o marcador (bloco “sheet”) e os blocos até a próxima. A primeira pode não ter marcador. */
+export type NotePage = { id: string; title: string; blocks: NoteBlock[]; marker: NoteBlock | null }
+
+/** Separa o caderno nas páginas (cada bloco “sheet” começa uma). Sem marcador nenhum, é uma página só. */
+export function splitPages(blocks: NoteBlock[]): NotePage[] {
+  const pages: NotePage[] = []
+  let cur: NotePage | null = null
+  for (const b of blocks) {
+    if (b.type === 'sheet') {
+      cur = { id: b.id, title: b.text.trim() || `Página ${pages.length + 1}`, blocks: [], marker: b }
+      pages.push(cur)
+    } else {
+      if (!cur) {
+        cur = { id: 'p0', title: 'Página 1', blocks: [], marker: null }
+        pages.push(cur)
+      }
+      cur.blocks.push(b)
+    }
+  }
+  return pages.length ? pages : [{ id: 'p0', title: 'Página 1', blocks: [], marker: null }]
+}
+
+/** Junta as páginas de volta num caderno só. A primeira sem marcador ganha um quando houver mais de uma página. */
+export function joinPages(pages: NotePage[]): NoteBlock[] {
+  return pages.flatMap((p, i) => {
+    const marker = p.marker ?? (pages.length > 1 || i > 0 ? { id: newBlockId(), type: 'sheet' as const, text: p.title } : null)
+    return marker ? [{ ...marker, text: p.title }, ...p.blocks] : p.blocks
+  })
+}
+
+/** Troca os blocos de uma página (pelo índice) e devolve o caderno inteiro. */
+export function setPageBlocks(blocks: NoteBlock[], index: number, next: NoteBlock[]): NoteBlock[] {
+  const pages = splitPages(blocks)
+  if (!pages[index]) return blocks
+  pages[index] = { ...pages[index]!, blocks: next }
+  return joinPages(pages)
+}
+
+/** As seções de uma página (títulos grandes e médios). */
+export const pageSections = (blocks: NoteBlock[]) => blocks.filter((b) => (b.type === 'h1' || b.type === 'h2') && b.text.trim())
+
+/** Uma tabela nova do caderno: cabeçalho e duas linhas vazias, três colunas de texto. */
+export const newTable = (): Pick<NoteBlock, 'rows' | 'cols'> => ({ rows: [['Coluna 1', 'Coluna 2', 'Coluna 3'], ['', '', ''], ['', '', '']], cols: ['texto', 'texto', 'texto'] })
 
 let blockSeq = 0
 export const newBlockId = () => `b${Date.now().toString(36)}${(blockSeq++).toString(36)}${Math.random().toString(36).slice(2, 6)}`

@@ -7,7 +7,7 @@ import { useCollection, useUpdate, useInsert } from '@/data/hooks'
 import { Button, EmptyState } from '@/design-system/components'
 import type { CalendarData } from '@/domain/calendar'
 import { HOBBY_STATUSES, type Hobby, type HobbyStatus } from '@/domain/entities'
-import { agoLabel, categoryTree, coverOf, fmtMinutes, HOBBY_STATUS_LABELS, hobbyCounts, hobbyStatusPatch, minutesInMonth, photosInOrder, splitCategory } from '@/domain/hobbies'
+import { agoLabel, categoryTree, fmtMinutes, HOBBY_STATUS_LABELS, hobbyCounts, hobbyStatusPatch, minutesInMonth, photosInOrder, splitCategory } from '@/domain/hobbies'
 import { dayMonth, todayISO } from '@/lib/format'
 import { ForeignView } from '../catalog/ForeignView'
 import { hobbyItem } from '../catalog/adapters'
@@ -19,6 +19,7 @@ import { DrawButton } from '../draw/DrawDialog'
 import { Photo } from '../explore/PhotoField'
 import { FilterSelect } from '../watch/parts'
 import { HobbyDialog } from './HobbyDialog'
+import { HobbyIcon } from './HobbyIcon'
 import { HobbyPage } from './HobbyPage'
 import { usePeek } from '../item/peek'
 import { matchesItem } from '@/lib/search'
@@ -167,6 +168,7 @@ export function HobbiesPage() {
                 filter: undefined,
                 cell: (h) => (
                   <span className="flex items-center gap-1.5">
+                    <HobbyIcon h={h} size="sm" />
                     <button type="button" className="pend-title text-left" onClick={() => open(h)}>
                       {h.name}
                     </button>
@@ -218,7 +220,7 @@ function HobbyCard({ h, today, onOpen }: { h: Hobby; today: string; onOpen: () =
       color={color}
       kicker={['Hobby', h.category].filter(Boolean).join(' · ')}
       title={h.name}
-      image={coverOf(h)}
+      icon={<HobbyIcon h={h} size="xl" />}
       onOpen={onOpen}
       actions={
         <>

@@ -1,14 +1,16 @@
-import { useMemo, useState, type CSSProperties } from 'react'
+import { useMemo, useState, type CSSProperties, type ReactNode } from 'react'
 import { useNavigate } from '@tanstack/react-router'
-import { LayoutGrid, Link2, List, Plus, Star, X } from 'lucide-react'
+import { Columns3, LayoutGrid, Library, Link2, List, Plus, Star, Table2, X } from 'lucide-react'
 import { Button, Dialog } from '@/design-system/components'
 import { useCollection, useInsert, useRemove, useUpdate } from '@/data/hooks'
-import type { EntityLink } from '@/domain/entities'
-import { AREA_PATHS, STUDY_COLOR } from '@/domain/studies'
+import { STUDY_AREAS, type EntityLink, type StudyArea } from '@/domain/entities'
+import { AREA_LABELS, AREA_PATHS, STUDY_COLOR } from '@/domain/studies'
 import { matchesQuery } from '@/lib/search'
 import { cn } from '@/lib/cn'
 import { Photo } from '../explore/PhotoField'
 import { SearchBox } from '../common/SearchBox'
+import { usePageViews, ViewsMenu, ViewTabs, type ViewOption } from '../common/PageViews'
+import { PillSelect, ToolbarTop } from '../common/Toolbar'
 import { useLinkables, useOpenRef, type Linkable } from '../links/useLinkables'
 import { QUICK, useQuickCreate } from '../links/LinksPanel'
 
@@ -23,14 +25,25 @@ export const LIB_TYPES = ['livro', 'titulo', 'musica', 'album', 'playlist'] as c
 const STUDY_TYPES = ['estudo', 'estudo_grupo']
 type Kind = 'tudo' | 'livros' | 'filmes' | 'musicas'
 const KIND_OF: Record<string, Kind> = { livro: 'livros', titulo: 'filmes', musica: 'musicas', album: 'musicas', playlist: 'musicas' }
-const KINDS: { id: Kind; label: string }[] = [
-  { id: 'tudo', label: 'Tudo' },
-  { id: 'livros', label: '📖 Livros' },
-  { id: 'filmes', label: '🎬 Filmes e séries' },
-  { id: 'musicas', label: '🎵 Músicas' },
+const KINDS: { value: Kind; label: string }[] = [
+  { value: 'tudo', label: 'Tudo' },
+  { value: 'livros', label: 'Livros' },
+  { value: 'filmes', label: 'Filmes e séries' },
+  { value: 'musicas', label: 'Músicas' },
 ]
+const TYPE_LABEL: Record<string, string> = { livro: 'Livro', titulo: 'Filme ou série', musica: 'Música', album: 'Álbum', playlist: 'Playlist' }
 
-type Origin = { linkId: string; type: string; id: string; label: string; flag: string; color: string }
+type LView = 'gallery' | 'board' | 'list' | 'table' | 'blocks'
+const VIEW_OPTIONS: ViewOption<LView>[] = [
+  { id: 'gallery', label: 'Galeria', icon: LayoutGrid, hint: 'as capas grandes', group: 'own' },
+  { id: 'board', label: 'Estante por tópico', icon: Library, hint: 'uma prateleira para cada tópico', group: 'own' },
+  { id: 'list', label: 'Lista', icon: List, hint: 'uma linha por item', group: 'own' },
+  { id: 'table', label: 'Tabela', icon: Table2, hint: 'tipo, status, progresso e estudos', group: 'own' },
+  { id: 'blocks', label: 'Por área', icon: Columns3, hint: 'Idiomas, Pessoais, Curiosidades e Países', group: 'own' },
+]
+const VIEW_DEFAULTS: LView[] = ['gallery', 'board', 'list', 'table', 'blocks']
+
+type Origin = { linkId: string; type: string; id: string; label: string; flag: string; color: string; area: StudyArea; shelf: string }
 type Entry = { item: Linkable; origins: Origin[] } & Info
 
 /** De onde veio a ligação: o tópico (ou o idioma, a categoria, o continente). */
@@ -42,11 +55,11 @@ function originOf(l: EntityLink, data: StudyData): Origin | null {
     const g = t.groupId ? data.groupById.get(t.groupId) : undefined
     const p = g?.parentId ? data.groupById.get(g.parentId) : undefined
     const flag = t.kind === 'pais' ? (t.info.flag ?? '') : ((p?.meta.flag as string) ?? g?.icon ?? '')
-    return { linkId: l.id, type, id, label: [p?.name, t.level ? (t.level === 'C' ? 'C1/C2' : t.level) : null, t.title].filter(Boolean).join(' · '), flag, color: p?.color ?? g?.color ?? STUDY_COLOR }
+    return { linkId: l.id, type, id, label: [p?.name, t.level ? (t.level === 'C' ? 'C1/C2' : t.level) : null, t.title].filter(Boolean).join(' · '), flag, color: p?.color ?? g?.color ?? STUDY_COLOR, area: t.area, shelf: t.title }
   }
   const g = data.groupById.get(id)
   if (!g) return null
-  return { linkId: l.id, type, id, label: g.name, flag: (g.meta.flag as string) ?? g.icon ?? '', color: g.color ?? STUDY_COLOR }
+  return { linkId: l.id, type, id, label: g.name, flag: (g.meta.flag as string) ?? g.icon ?? '', color: g.color ?? STUDY_COLOR, area: g.area, shelf: g.name }
 }
 
 /** Os itens ligados aos estudos (uma entrada por item, com todas as origens). */
@@ -121,7 +134,9 @@ export function StudyLibrary() {
   const removeLink = useRemove('entity_links')
   const links = useCollection('entity_links').data ?? EMPTY
   const [kind, setKind] = useState<Kind>('tudo')
-  const [layout, setLayout] = useState<'galeria' | 'lista'>('galeria')
+  const views = usePageViews('estudos-biblioteca', 'estudos-biblioteca', VIEW_OPTIONS, VIEW_DEFAULTS)
+  const [picked, setPicked] = useState<LView | null>(null)
+  const view: LView = picked && views.enabled.includes(picked) ? picked : (views.enabled[0] ?? 'gallery')
   const [q, setQ] = useState('')
   const [favs, setFavs] = useState(false)
   const [adding, setAdding] = useState(false)
@@ -142,47 +157,7 @@ export function StudyLibrary() {
     const g = data.groupById.get(o.id)
     if (g) void navigate({ to: AREA_PATHS[g.area], search: { g: g.parentId ?? g.id } } as never)
   }
-  return (
-    <div className="flex flex-col gap-4">
-      <div className="toolbar-top">
-        <div className="tabs-pair">
-          <div className="view-tabs" role="tablist" aria-label="Tipo">
-            {KINDS.map((k) => (
-              <button key={k.id} type="button" role="tab" className="view-tab" aria-selected={kind === k.id} onClick={() => setKind(k.id)}>
-                {k.label}
-              </button>
-            ))}
-          </div>
-          <span className="tabs-sep" aria-hidden />
-          <div className="view-tabs" role="tablist" aria-label="Jeito de ver">
-            <button type="button" role="tab" className="view-tab" aria-selected={layout === 'galeria'} onClick={() => setLayout('galeria')}>
-              <LayoutGrid className="h-3.5 w-3.5" /> Galeria
-            </button>
-            <button type="button" role="tab" className="view-tab" aria-selected={layout === 'lista'} onClick={() => setLayout('lista')}>
-              <List className="h-3.5 w-3.5" /> Lista
-            </button>
-          </div>
-        </div>
-        <Button size="sm" onClick={() => setAdding(true)}>
-          <Plus /> Ligar ou cadastrar
-        </Button>
-      </div>
-      <div className="filter-bar toolbar-row" role="group" aria-label="Filtros da Biblioteca de Estudos">
-        <SearchBox value={q} onChange={setQ} label="Buscar na Biblioteca de Estudos" />
-        <button type="button" className="chip chip-sm" aria-pressed={favs} onClick={() => setFavs((v) => !v)}>
-          <Star className="h-3.5 w-3.5" /> Favoritos
-        </button>
-        <span className="text-xs text-muted">{list.length === 1 ? '1 item' : `${list.length} itens`}</span>
-      </div>
-      {list.length === 0 ? (
-        <p className="item-empty">
-          {entries.length
-            ? 'Nenhum item com esses filtros.'
-            : 'Nada ligado aos estudos ainda. Em “+ Ligar ou cadastrar”, escolha (ou cadastre na hora) um livro, filme, série ou música e o tópico, idioma, categoria ou país dele. Ele aparece aqui e na página do tópico, sem cópia. Vídeos e links ficam nos materiais de cada tópico.'}
-        </p>
-      ) : (
-        <ul className={cn(layout === 'galeria' ? 'es-lib-grid' : 'es-lib-list')} aria-label="Itens da Biblioteca de Estudos">
-          {list.map((e) => (
+  const card = (e: Entry) => (
             <li key={`${e.item.type}:${e.item.id}`} className="es-lib-item" style={{ '--c': e.item.color } as CSSProperties}>
               <button type="button" className="es-lib-open" onClick={() => openRef({ type: e.item.type, id: e.item.id })}>
                 <span className="es-lib-cover">{e.item.image ? <Photo src={e.item.image} alt="" /> : <Link2 aria-hidden />}</span>
@@ -221,10 +196,148 @@ export function StudyLibrary() {
                 <Star className={cn('h-4 w-4', e.favorite && 'fill-current')} />
               </button>
             </li>
-          ))}
-        </ul>
+  )
+  return (
+    <div className="flex flex-col gap-4">
+      <ToolbarTop
+        tabs={
+          <div className="flex items-center gap-1">
+            <ViewTabs label="Visualização da Biblioteca de Estudos" options={VIEW_OPTIONS} enabled={views.enabled} value={view} onChange={setPicked} />
+            <ViewsMenu pageLabel="Biblioteca de Estudos" options={VIEW_OPTIONS} enabled={views.enabled} onToggle={views.toggle} onMove={views.move} />
+          </div>
+        }
+      >
+        <Button size="sm" onClick={() => setAdding(true)}>
+          <Plus /> Ligar ou cadastrar
+        </Button>
+      </ToolbarTop>
+      <div className="filter-bar toolbar-row" role="group" aria-label="Filtros da Biblioteca de Estudos">
+        <SearchBox value={q} onChange={setQ} label="Buscar na Biblioteca de Estudos" />
+        <PillSelect label="Tipo" value={kind} neutral="tudo" onChange={(v) => setKind(v as Kind)} options={KINDS} />
+        <button type="button" className="chip chip-sm" aria-pressed={favs} onClick={() => setFavs((v) => !v)}>
+          <Star className="h-3.5 w-3.5" /> Favoritos
+        </button>
+        <span className="text-xs text-muted">{list.length === 1 ? '1 item' : `${list.length} itens`}</span>
+      </div>
+      {list.length === 0 ? (
+        <p className="item-empty">
+          {entries.length
+            ? 'Nenhum item com esses filtros.'
+            : 'Nada ligado aos estudos ainda. Em “+ Ligar ou cadastrar”, escolha (ou cadastre na hora) um livro, filme, série ou música e o tópico, idioma, categoria ou país dele. Ele aparece aqui e na página do tópico, sem cópia. Vídeos e links ficam nos materiais de cada tópico.'}
+        </p>
+      ) : (
+        <LibraryView view={view} list={list} card={card} openRef={(e) => openRef({ type: e.item.type, id: e.item.id })} openOrigin={openOrigin} toggleFav={toggleFav} />
       )}
       <LinkDialog open={adding} onOpenChange={setAdding} data={data} />
+    </div>
+  )
+}
+
+/** O corpo da Biblioteca em cada visualização. */
+function LibraryView({ view, list, card, openRef, openOrigin, toggleFav }: { view: LView; list: Entry[]; card: (e: Entry) => ReactNode; openRef: (e: Entry) => void; openOrigin: (o: Origin) => void; toggleFav: (e: Entry) => void }) {
+  if (view === 'gallery' || view === 'list')
+    return (
+      <ul className={view === 'gallery' ? 'es-lib-grid' : 'es-lib-list'} aria-label="Itens da Biblioteca de Estudos">
+        {list.map(card)}
+      </ul>
+    )
+  if (view === 'board') {
+    const shelves = new Map<string, { o: Origin; items: Entry[] }>()
+    for (const e of list) for (const o of e.origins) {
+      const k = `${o.type}:${o.id}`
+      const sh = shelves.get(k) ?? { o, items: [] }
+      sh.items.push(e)
+      shelves.set(k, sh)
+    }
+    return (
+      <div className="es-shelves" aria-label="Itens da Biblioteca de Estudos por tópico">
+        {[...shelves.values()]
+          .sort((a, b) => a.o.label.localeCompare(b.o.label, 'pt-BR'))
+          .map(({ o, items }) => (
+            <section key={`${o.type}:${o.id}`} className="es-shelf" style={{ '--c': o.color } as CSSProperties} aria-label={o.label}>
+              <header>
+                <button type="button" className="es-link" onClick={() => openOrigin(o)}>
+                  <b>
+                    {o.flag} {o.label}
+                  </b>
+                </button>
+                <small className="text-muted">{items.length === 1 ? '1 item' : `${items.length} itens`}</small>
+              </header>
+              <ul className="es-shelf-row">
+                {items.map((e) => (
+                  <li key={`${e.item.type}:${e.item.id}`}>
+                    <button type="button" className="es-shelf-item" onClick={() => openRef(e)} title={e.item.title}>
+                      <span className="es-lib-cover">{e.item.image ? <Photo src={e.item.image} alt="" /> : <Link2 aria-hidden />}</span>
+                      <span className="es-shelf-t">{e.item.title}</span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ))}
+      </div>
+    )
+  }
+  if (view === 'blocks')
+    return (
+      <div className="es-byarea">
+        {STUDY_AREAS.map((area) => {
+          const items = list.filter((e) => e.origins.some((o) => o.area === area))
+          return (
+            <section key={area} className="es-byarea-col" aria-label={AREA_LABELS[area]}>
+              <h3>
+                {AREA_LABELS[area]} <small className="text-muted">{items.length}</small>
+              </h3>
+              {items.length ? <ul className="es-lib-list is-compact">{items.map(card)}</ul> : <p className="text-sm text-muted">Nada ligado.</p>}
+            </section>
+          )
+        })}
+      </div>
+    )
+  return (
+    <div className="ntb-scroll es-lib-table-wrap">
+      <table className="es-lib-table" aria-label="Itens da Biblioteca de Estudos">
+        <thead>
+          <tr>
+            <th>Título</th>
+            <th>Tipo</th>
+            <th>Status</th>
+            <th>Progresso</th>
+            <th>Estudos</th>
+            <th>
+              <span className="sr-only">Favorito</span>
+            </th>
+          </tr>
+        </thead>
+        <tbody>
+          {list.map((e) => (
+            <tr key={`${e.item.type}:${e.item.id}`}>
+              <td>
+                <button type="button" className="es-link text-left" onClick={() => openRef(e)}>
+                  {e.item.title}
+                </button>
+              </td>
+              <td>{TYPE_LABEL[e.item.type] ?? e.item.sub}</td>
+              <td>{e.status ?? '—'}</td>
+              <td>{e.progressLabel ?? (e.progress != null ? `${Math.round(e.progress * 100)}%` : '—')}</td>
+              <td>
+                <div className="flex flex-wrap gap-1">
+                  {e.origins.map((o) => (
+                    <button key={o.linkId} type="button" className="es-origin-mini" style={{ '--c': o.color } as CSSProperties} onClick={() => openOrigin(o)}>
+                      {o.flag} {o.label}
+                    </button>
+                  ))}
+                </div>
+              </td>
+              <td>
+                <button type="button" className="icon-btn icon-btn-sm" aria-pressed={e.favorite} aria-label={e.favorite ? `Tirar ${e.item.title} dos favoritos` : `Favoritar ${e.item.title}`} onClick={() => toggleFav(e)}>
+                  <Star className={cn('h-4 w-4', e.favorite && 'fill-current')} />
+                </button>
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
     </div>
   )
 }

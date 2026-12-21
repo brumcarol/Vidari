@@ -12,7 +12,8 @@ import { useStudySessions } from './StudyCalendar'
  * Acompanhamento (F6): horas por semana (as sessões feitas do Calendário de Estudos), a meta da semana e a sequência de dias,
  * em cima da tabela de sempre. Só conta as sessões dos tópicos (ou dos idiomas/categorias) desta página.
  */
-export function StudyProgress({ data, topics, scope, label, color = STUDY_COLOR }: { data: StudyData; topics: StudyTopic[]; scope: string; label: string; color?: string }) {
+export function StudyProgress({ data, topics, scope, label, color = STUDY_COLOR, compact }: { data: StudyData; topics: StudyTopic[]; scope: string; label: string; color?: string; compact?: boolean }) {
+  const [chart, setChart] = useState(!compact)
   const { sessions, logs } = useStudySessions()
   const goal = usePreference<{ hours: number }>(`estudos-meta:${scope}`, { hours: 0 })
   const [editing, setEditing] = useState(false)
@@ -36,7 +37,7 @@ export function StudyProgress({ data, topics, scope, label, color = STUDY_COLOR 
   const max = Math.max(goalMin, ...weeks.map((w) => w.minutes), 60)
   const done = topics.filter((t) => isDone(t.status)).length
   return (
-    <section className="es-prog" aria-label={`Progresso de ${label}`} style={{ '--c': color } as CSSProperties}>
+    <section className={compact ? 'es-prog is-compact' : 'es-prog'} aria-label={`Progresso de ${label}`} style={{ '--c': color } as CSSProperties}>
       <div className="es-prog-stats">
         <div>
           <small>Esta semana</small>
@@ -59,6 +60,11 @@ export function StudyProgress({ data, topics, scope, label, color = STUDY_COLOR 
             {done} de {topics.length}
           </b>
         </div>
+        {compact && (
+          <button type="button" className="chip chip-sm" aria-pressed={chart} onClick={() => setChart(!chart)}>
+            {chart ? 'Esconder o gráfico' : 'Ver o gráfico'}
+          </button>
+        )}
         <div className="es-prog-goal">
           {editing ? (
             <label className="flex items-center gap-1.5 text-sm">
@@ -87,6 +93,7 @@ export function StudyProgress({ data, topics, scope, label, color = STUDY_COLOR 
           )}
         </div>
       </div>
+      {chart && (
       <figure className="es-prog-chart" aria-label={`Horas estudadas por semana, últimas 8 semanas`}>
         <div className="es-prog-cols">
           {goalMin > 0 && <span className="es-prog-goalline" style={{ bottom: `${(goalMin / max) * 100}%` }} aria-hidden title={`Meta: ${hoursLabel(goalMin)}`} />}
@@ -119,6 +126,7 @@ export function StudyProgress({ data, topics, scope, label, color = STUDY_COLOR 
           </tbody>
         </table>
       </figure>
+      )}
     </section>
   )
 }

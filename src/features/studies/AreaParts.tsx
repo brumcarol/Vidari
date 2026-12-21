@@ -1,0 +1,288 @@
+import { useState, type CSSProperties, type ReactNode } from 'react'
+import { Archive, BookOpen, ChevronDown, ChevronRight, Pencil, Plus, Table2 } from 'lucide-react'
+import type { StudyGroup, StudyLevel, StudyTopic } from '@/domain/entities'
+import { LEVELS } from '@/domain/studies-catalog'
+import { hasContent, isDone, isStarted, STATUS_LABELS, STUDY_COLOR, topicStats } from '@/domain/studies'
+import { cn } from '@/lib/cn'
+import { DragHandle, useDragReorder } from '../common/Reorder'
+import type { StudyActions, StudyData } from './data'
+import { MARKERS, MarkBox, StatusDot, StatusSelect, TopicTable, updatedLabel } from './parts'
+
+/* ---------- Atalhos Materiais e Fichário (diferentes das abas) ---------- */
+
+export function AreaShortcuts({ data, topics, tab, onTab }: { data: StudyData; topics: StudyTopic[]; tab: string; onTab: (t: 'principal' | 'materiais' | 'fichario') => void }) {
+  const ids = new Set(topics.map((t) => t.id))
+  const mats = data.materials.filter((m) => ids.has(m.topicId)).length
+  const notes = data.notes.filter((n) => ids.has(n.topicId) && hasContent(n.blocks)).length
+  const tile = (id: 'materiais' | 'fichario', label: string, icon: ReactNode, n: number, hint: string) => (
+    <button type="button" className={cn('es-tile', `is-${id}`)} aria-pressed={tab === id} onClick={() => onTab(tab === id ? 'principal' : id)} title={hint}>
+      <span className="es-tile-ic" aria-hidden>
+        {icon}
+      </span>
+      <span className="es-tile-t">
+        <b>{label}</b>
+        <small>{n === 1 ? `1 ${id === 'materiais' ? 'material' : 'anotação'}` : `${n} ${id === 'materiais' ? 'materiais' : 'anotações'}`}</small>
+      </span>
+    </button>
+  )
+  return (
+    <div className="es-tiles" role="group" aria-label="Materiais e fichário">
+      {tile('materiais', 'Materiais', <BookOpen />, mats, 'Vídeos, aulas, links e PDFs dos tópicos')}
+      {tile('fichario', 'Fichário', <Archive />, notes, 'As anotações dos cadernos')}
+    </div>
+  )
+}
+
+/* ---------- Acompanhamento em linhas (uma por nível, categoria ou continente) ---------- */
+
+export type ProgressRow = { key: string; label: string; icon?: ReactNode; topics: StudyTopic[] }
+
+/** Concluído e revisado (verde), concluído a revisar (amarelo), em andamento (lilás). */
+export function rowCounts(topics: StudyTopic[]) {
+  const main = topics.filter((t) => !t.parentId)
+  const reviewed = main.filter((t) => isDone(t.status) && (t.reviewed || t.status === 'revisado')).length
+  const toReview = main.filter((t) => isDone(t.status) && !(t.reviewed || t.status === 'revisado')).length
+  const doing = main.filter((t) => isStarted(t.status) && !isDone(t.status)).length
+  return { total: main.length, reviewed, toReview, doing, done: reviewed + toReview }
+}
+
+export function StackBar({ topics, label }: { topics: StudyTopic[]; label: string }) {
+  const c = rowCounts(topics)
+  const pct = (n: number) => (c.total ? (n / c.total) * 100 : 0)
+  return (
+    <div className="es-stack" role="img" aria-label={`${label}: ${c.done} de ${c.total} concluídos, ${c.toReview} a revisar, ${c.doing} em andamento`}>
+      {c.reviewed > 0 && <span className="is-ok" style={{ width: `${pct(c.reviewed)}%` }} />}
+      {c.toReview > 0 && <span className="is-rev" style={{ width: `${pct(c.toReview)}%` }} />}
+      {c.doing > 0 && <span className="is-doing" style={{ width: `${pct(c.doing)}%` }} />}
+    </div>
+  )
+}
+
+export function ProgressRows({ rows, data, actions, label, tableOpts, color = STUDY_COLOR }: { rows: ProgressRow[]; data: StudyData; actions: StudyActions; label: string; tableOpts: Parameters<typeof TopicTable>[0]['opts']; color?: string }) {
+  const [open, setOpen] = useState<string | null>(null)
+  const [table, setTable] = useState(false)
+  const all = rows.flatMap((r) => r.topics)
+  return (
+    <section className="es-rows" aria-label={`Acompanhamento por partes: ${label}`} style={{ '--c': color } as CSSProperties}>
+      <div className="es-rows-head">
+        <span className="es-legend" aria-hidden>
+          <i className="is-ok" /> concluído <i className="is-rev" /> a revisar <i className="is-doing" /> em andamento
+        </span>
+        <button type="button" className="es-link text-sm" aria-pressed={table} onClick={() => setTable(!table)}>
+          <Table2 className="mr-1 inline h-4 w-4" aria-hidden />
+          {table ? 'Ver em linhas' : 'Ver em tabela'}
+        </button>
+      </div>
+      {table ? (
+        <TopicTable data={data} actions={actions} topics={all} opts={tableOpts} />
+      ) : (
+        <ul className="es-rows-list">
+          {rows.map((r) => {
+            const c = rowCounts(r.topics)
+            const last = r.topics.filter((t) => isStarted(t.status)).sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))[0]
+            const isOpen = open === r.key
+            return (
+              <li key={r.key} className={cn('es-row', isOpen && 'is-open')}>
+                <button type="button" className="es-row-h" aria-expanded={isOpen} onClick={() => setOpen(isOpen ? null : r.key)}>
+                  <span className="es-row-name">
+                    {r.icon && <span aria-hidden>{r.icon}</span>}
+                    <b>{r.label}</b>
+                  </span>
+                  <StackBar topics={r.topics} label={r.label} />
+                  <span className="es-row-n">
+                    {c.done} de {c.total}
+                  </span>
+                  <span className="es-row-last">{last ? `Por último: ${last.title} · ${updatedLabel(last.updatedAt)}` : 'nada iniciado'}</span>
+                  {isOpen ? <ChevronDown className="es-row-ch" aria-hidden /> : <ChevronRight className="es-row-ch" aria-hidden />}
+                </button>
+                {isOpen && (
+                  <ul className="es-row-topics" aria-label={`Tópicos de ${r.label}`}>
+                    {r.topics.length === 0 && <li className="text-sm text-muted">Nenhum tópico aqui.</li>}
+                    {r.topics.map((t) => (
+                      <li key={t.id} className={cn('es-row-t', t.parentId && 'is-sub')}>
+                        <span className="es-row-t-name">{t.title}</span>
+                        <StatusSelect topic={t} actions={actions} compact />
+                        {MARKERS.map((m) => (
+                          <MarkBox key={m.key} topic={t} k={m.key} actions={actions} />
+                        ))}
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </li>
+            )
+          })}
+        </ul>
+      )}
+    </section>
+  )
+}
+
+/* ---------- Mapa de estudos de um idioma: um nível de cada vez ---------- */
+
+export function LevelMap({ lang, cats, topics, current, onOpen, onAddTopic, onAddCat, onEditCat }: { lang: StudyGroup; cats: StudyGroup[]; topics: StudyTopic[]; current: StudyLevel | null; onOpen: (id: string) => void; onAddTopic: (level: StudyLevel, group: string) => void; onAddCat: (level: StudyLevel) => void; onEditCat: (c: StudyGroup) => void }) {
+  const [level, setLevel] = useState<StudyLevel>(current ?? 'A1')
+  const L = LEVELS.find((x) => x.key === level) ?? LEVELS[0]!
+  const lc = cats.filter((c) => c.level === L.key)
+  return (
+    <section className="es-lmap" aria-label={`Mapa de estudos de ${lang.name}`}>
+      <div className="es-ltabs" role="tablist" aria-label="Níveis">
+        {LEVELS.map((x) => {
+          const s = topicStats(topics.filter((t) => t.level === x.key))
+          return (
+            <button key={x.key} type="button" role="tab" aria-selected={x.key === level} className={cn('es-ltab', x.key === level && 'is-on', x.key === current && 'is-current')} onClick={() => setLevel(x.key)}>
+              <b>{x.name}</b>
+              <small>
+                {s.done}/{s.total}
+              </small>
+            </button>
+          )
+        })}
+      </div>
+      <p className="es-lmap-goal">
+        <b>{L.label}</b> · {L.goal}
+      </p>
+      <div className="es-lcats">
+        {lc.map((c) => (
+          <MapCategory key={c.id} cat={c} topics={topics.filter((t) => t.groupId === c.id && !t.parentId)} onOpen={onOpen} onAdd={() => onAddTopic(L.key, c.id)} onEdit={() => onEditCat(c)} levelName={L.name} />
+        ))}
+        {!lc.length && <p className="item-empty">Nenhuma categoria neste nível.</p>}
+      </div>
+      <button type="button" className="es-chip is-add self-start" onClick={() => onAddCat(L.key)}>
+        <Plus className="h-3.5 w-3.5" aria-hidden /> Categoria
+      </button>
+    </section>
+  )
+}
+
+function MapCategory({ cat, topics, onOpen, onAdd, onEdit, levelName }: { cat: StudyGroup; topics: StudyTopic[]; onOpen: (id: string) => void; onAdd: () => void; onEdit: () => void; levelName: string }) {
+  const d = useDragReorder('study_topics', topics)
+  const s = topicStats(topics)
+  return (
+    <article className="es-lcat">
+      <header className="es-lcat-h">
+        <b>{cat.name}</b>
+        <span className="text-xs text-muted">
+          {s.done} de {s.total}
+        </span>
+        <button type="button" className="icon-btn icon-btn-sm" aria-label={`Editar a categoria ${cat.name} (${levelName})`} onClick={onEdit}>
+          <Pencil className="h-3.5 w-3.5" />
+        </button>
+      </header>
+      <ul className="es-lcat-list" {...d.listProps}>
+        {topics.map((t) => {
+          const rp = d.rowProps(t.id)
+          return (
+            <li key={t.id} data-reorder-id={rp['data-reorder-id']} className={cn('es-lt', isDone(t.status) && 'is-done', rp.className)}>
+              <DragHandle {...d.handleProps(t.id, t.title)} />
+              <StatusDot status={t.status} />
+              <button type="button" className="es-lt-name" onClick={() => onOpen(t.id)} title={STATUS_LABELS[t.status]}>
+                {t.title}
+              </button>
+            </li>
+          )
+        })}
+      </ul>
+      <button type="button" className="es-lcat-add" onClick={onAdd} aria-label={`Novo tópico em ${cat.name} (${levelName})`}>
+        <Plus className="h-3.5 w-3.5" aria-hidden /> tópico
+      </button>
+    </article>
+  )
+}
+
+/* ---------- Cartões das categorias (mesmo tamanho, arrastáveis) ---------- */
+
+export function CategoryCards({ cats, data, onOpen, onEdit, empty }: { cats: StudyGroup[]; data: StudyData; onOpen: (id: string) => void; onEdit: (c: StudyGroup) => void; empty: ReactNode }) {
+  const d = useDragReorder('study_groups', cats)
+  if (!cats.length) return <p className="item-empty">{empty}</p>
+  return (
+    <div className="es-ccards" {...d.gridProps}>
+      {cats.map((c) => {
+        const ts = data.topics.filter((t) => t.groupId === c.id)
+        const s = topicStats(ts)
+        const rp = d.rowProps(c.id)
+        return (
+          <article key={c.id} data-reorder-id={rp['data-reorder-id']} className={cn('es-ccard', rp.className)} style={{ '--c': c.color ?? STUDY_COLOR } as CSSProperties}>
+            <button type="button" className="es-ccard-main" onClick={() => onOpen(c.id)} aria-label={`Abrir ${c.name}`}>
+              <span className="es-ccard-ic" aria-hidden>
+                {c.icon || c.name.slice(0, 1)}
+              </span>
+              <b className="es-ccard-name">{c.name}</b>
+              <span className="es-ccard-foot">
+                <StackBar topics={ts} label={c.name} />
+                <small>
+                  {s.total === 1 ? '1 tópico' : `${s.total} tópicos`} · {s.done} concluídos
+                </small>
+              </span>
+            </button>
+            <DragHandle className="es-ccard-drag" {...d.handleProps(c.id, c.name)} />
+            <button type="button" className="icon-btn icon-btn-sm es-ccard-edit" aria-label={`Editar ${c.name}`} onClick={() => onEdit(c)}>
+              <Pencil className="h-3.5 w-3.5" />
+            </button>
+          </article>
+        )
+      })}
+    </div>
+  )
+}
+
+/* ---------- Tópicos de uma categoria: cartões em duas colunas, com os subtópicos ---------- */
+
+export function TopicCards({ topics, data, label, onOpen, onAddSub }: { topics: StudyTopic[]; data: StudyData; label: string; onOpen: (id: string) => void; onAddSub: (parent: StudyTopic) => void }) {
+  const d = useDragReorder('study_topics', topics)
+  const [open, setOpen] = useState<Set<string>>(new Set())
+  const toggle = (id: string) => setOpen((s) => (s.has(id) ? new Set([...s].filter((x) => x !== id)) : new Set([...s, id])))
+  return (
+    <ol className="es-tcards" aria-label={label} {...d.gridProps}>
+      {topics.map((t) => {
+        const subs = data.topics.filter((x) => x.parentId === t.id)
+        const rp = d.rowProps(t.id)
+        const isOpen = open.has(t.id)
+        return (
+          <li key={t.id} data-reorder-id={rp['data-reorder-id']} className={cn('es-tcard', isDone(t.status) && 'is-done', rp.className)}>
+            <div className="es-tcard-h">
+              <DragHandle {...d.handleProps(t.id, t.title)} />
+              <button type="button" className="es-tcard-main" onClick={() => onOpen(t.id)}>
+                <b>{t.title}</b>
+                <small>
+                  <StatusDot status={t.status} /> {STATUS_LABELS[t.status]}
+                  {subs.length ? ` · ${subs.length === 1 ? '1 subtópico' : `${subs.length} subtópicos`}` : ''}
+                  {isStarted(t.status) ? ` · ${updatedLabel(t.updatedAt)}` : ''}
+                </small>
+              </button>
+              <button type="button" className="icon-btn icon-btn-sm" aria-expanded={isOpen} aria-label={isOpen ? `Fechar os subtópicos de ${t.title}` : `Ver os subtópicos de ${t.title}`} onClick={() => toggle(t.id)}>
+                {isOpen ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}
+              </button>
+            </div>
+            {isOpen && <SubList subs={subs} parent={t} onOpen={onOpen} onAdd={() => onAddSub(t)} />}
+          </li>
+        )
+      })}
+    </ol>
+  )
+}
+
+function SubList({ subs, parent, onOpen, onAdd }: { subs: StudyTopic[]; parent: StudyTopic; onOpen: (id: string) => void; onAdd: () => void }) {
+  const d = useDragReorder('study_topics', subs)
+  return (
+    <div className="es-tcard-subs">
+      <ul aria-label={`Subtópicos de ${parent.title}`} {...d.listProps}>
+        {subs.map((s) => {
+          const rp = d.rowProps(s.id)
+          return (
+            <li key={s.id} data-reorder-id={rp['data-reorder-id']} className={cn('es-lt', rp.className)}>
+              <DragHandle {...d.handleProps(s.id, s.title)} />
+              <StatusDot status={s.status} />
+              <button type="button" className="es-lt-name" onClick={() => onOpen(s.id)}>
+                {s.title}
+              </button>
+            </li>
+          )
+        })}
+      </ul>
+      <button type="button" className="es-lcat-add" onClick={onAdd}>
+        <Plus className="h-3.5 w-3.5" aria-hidden /> subtópico
+      </button>
+    </div>
+  )
+}

@@ -7,7 +7,7 @@ import { Button, Dialog, TagInput, TextField } from '@/design-system/components'
 import { useCollection, useInsert, useRemove, useUpdate } from '@/data/hooks'
 import { deletePhoto, MediaError, uploadPhoto } from '@/data/media'
 import { HOBBY_STATUSES, type Hobby, type HobbyLink, type HobbyLog, type HobbyPhoto, type HobbyStatus } from '@/domain/entities'
-import { agoLabel, coverOf, fmtMinutes, HOBBY_FEELINGS, HOBBY_STATUS_LABELS, hobbyStatusPatch, hobbyWishArea, logPractice, logsInOrder, materialsOf, materialsToText, minutesInMonth, photosInOrder, removePractice } from '@/domain/hobbies'
+import { agoLabel, fmtMinutes, HOBBY_FEELINGS, HOBBY_STATUS_LABELS, hobbyStatusPatch, hobbyWishArea, logPractice, logsInOrder, materialsOf, materialsToText, minutesInMonth, photosInOrder, removePractice } from '@/domain/hobbies'
 import { PILLARS, pillarVar } from '@/domain/pillars'
 import { genreHue } from '@/domain/genres'
 import { dayMonth, todayISO } from '@/lib/format'
@@ -16,7 +16,7 @@ import { newId } from '@/lib/id'
 import { ScheduleDialog } from '../common/ScheduleDialog'
 import { Photo } from '../explore/PhotoField'
 import { CountsFor } from '../goals/CountsFor'
-import { Poster } from '../watch/parts'
+import { HobbyIcon } from './HobbyIcon'
 import { HobbyDialog } from './HobbyDialog'
 import { FavStar } from '../common/FavStar'
 import { HobbyStatusChip } from '../catalog/StatusChips'
@@ -60,7 +60,7 @@ export function HobbyPage({ hobby, onBack }: { hobby: Hobby; onBack: () => void 
         kind={['Hobby', hobby.category, hobby.pillar ? PILLARS[hobby.pillar].name : null].filter(Boolean).join(' · ')}
         title={hobby.name}
         sub={hobby.description ? <span className="line-clamp-2">{hobby.description}</span> : undefined}
-        media={<Poster src={coverOf(hobby)} title={hobby.name} className="poster-lg hobby-poster" />}
+        media={<HobbyIcon h={hobby} size="xl" />}
         extra={
           (ago || month > 0 || hobby.startedOn || hobby.photos.length > 0) && (
             <div className="sh-chips">
@@ -90,7 +90,7 @@ export function HobbyPage({ hobby, onBack }: { hobby: Hobby; onBack: () => void 
           </>
         }
         peek={{
-          media: <Poster src={coverOf(hobby)} title={hobby.name} className="poster-lg hobby-poster" />,
+          media: <HobbyIcon h={hobby} size="xl" />,
           subtitle: null,
           info: {
           caps: (
@@ -119,6 +119,7 @@ export function HobbyPage({ hobby, onBack }: { hobby: Hobby; onBack: () => void 
         }}
       />
 
+      {hobby.cover && <Photo src={hobby.cover} alt={`Capa de ${hobby.name}`} className="hobby-cover-banner" />}
       <ItemTabs tabs={tabs} value={tab} onChange={setTab} label="Partes do hobby" />
 
       <ItemBody

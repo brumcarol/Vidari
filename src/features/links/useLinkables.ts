@@ -65,7 +65,7 @@ export function useLinkables() {
       ...alive(albums).map((a) => ({ type: 'album' as const, id: a.id, title: a.title, sub: ['Álbum', a.artist].filter(Boolean).join(' · '), color: '#b0703a', image: a.cover, url: a.url ?? null, meta: joinMeta(a.year ? String(a.year) : null, countOf(tracks.filter((t) => !t.deletedAt && t.albumId === a.id).length, 'música', 'músicas')) })),
       ...alive(playlists).map((p) => ({ type: 'playlist' as const, id: p.id, title: p.name, sub: 'Playlist', color: '#8b6bb8', image: p.cover, url: p.url ?? null, meta: countOf(p.trackIds?.length ?? 0, 'música', 'músicas') })),
       ...alive(places).map((p) => ({ type: 'lugar' as const, id: p.id, title: p.name, sub: ['Lugar', p.kind, p.city].filter(Boolean).join(' · '), color: '#4f6fb0', image: p.photo, meta: joinMeta(PLACE_STATUS[p.status], stars(p.rating), countOf(p.visits?.length ?? 0, 'visita', 'visitas')) })),
-      ...hobbies.map((h) => ({ type: 'hobby' as const, id: h.id, title: h.name, sub: 'Hobby', color: h.pillar ? pillarVar(h.pillar) : '#3f8f8f', image: h.cover })),
+      ...hobbies.map((h) => ({ type: 'hobby' as const, id: h.id, title: h.name, sub: 'Hobby', color: h.pillar ? pillarVar(h.pillar) : '#3f8f8f', image: h.icon ?? h.cover })),
       ...wishes.map((w) => ({ type: 'desejo' as const, id: w.id, title: w.title, sub: 'Wishlist', color: '#8a6248', image: w.image })),
       ...inspirations.map((i) => ({ type: 'inspiracao' as const, id: i.id, title: i.name, sub: 'Inspiração', color: i.pillar ? pillarVar(i.pillar) : '#8b6bb8' })),
       ...genres.map((g) => ({ type: 'genero' as const, id: g.id, title: g.name, sub: 'Gênero', color: g.color ?? '#6b3f7a' })),

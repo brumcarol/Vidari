@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate } from '@tanstack/react-router'
-import { ArrowDown, ArrowUp, CalendarPlus, Check, ExternalLink, FileText, Maximize2, Minimize2, Paperclip, Plus, Star, Trash2, Upload } from 'lucide-react'
+import { CalendarPlus, Check, ChevronLeft, ChevronRight, ExternalLink, Paperclip, PenLine, Plus, Star, Trash2, Upload } from 'lucide-react'
 import { Button, Dialog, SelectField, TextArea, TextField } from '@/design-system/components'
 import { toast } from '@/design-system/components/Toaster'
 import { useAutosave } from '@/data/useAutosave'
@@ -8,15 +8,17 @@ import { useInsert, useRemove, useUpdate } from '@/data/hooks'
 import { MediaError, uploadFile, useFileUrl } from '@/data/media'
 import { STUDY_MATERIAL_KINDS, type StudyMaterial, type StudyMaterialKind, type StudyTopic } from '@/domain/entities'
 import { COUNTRY_INFO } from '@/domain/studies-catalog'
-import { AREA_LABELS, AREA_PATHS, lastUpdate, newBlockId, STATUS_LABELS, STUDY_COLOR, topicPath } from '@/domain/studies'
+import { AREA_PATHS, lastUpdate, STATUS_LABELS, STUDY_COLOR, topicPath } from '@/domain/studies'
 import { cn } from '@/lib/cn'
 import { LinksPanel } from '../links/LinksPanel'
 import { Empty, ItemBadge, ItemBody, ItemHero, ItemPage, Panel, useGoBack } from '../item/ItemShell'
 import { useInPeek } from '../item/peek'
 import { useOpenFullItem } from '../item/useOpenItem'
-import { NoteEditor } from './NoteEditor'
+import { CardMenu } from '../common/CardMenu'
+import { DragHandle, useDragReorder } from '../common/Reorder'
+import { Notebook } from './Notebook'
 import { useStudyActions, useStudyData, useStudyNote, type StudyActions, type StudyData } from './data'
-import { MARKERS, MarkBox, MATERIAL_ICONS, MATERIAL_LABELS, StatusSelect, updatedLabel } from './parts'
+import { MARKERS, MarkBox, MATERIAL_ICONS, MATERIAL_LABELS, StatusDot, StatusSelect, updatedLabel } from './parts'
 import { StudySessionDialog } from './StudyCalendar'
 
 /** A página de um tópico (ou país): o próprio caderno, com status, marcadores, datas, materiais, Biblioteca e subtópicos. */
@@ -36,7 +38,6 @@ export function StudyTopicPage({ id }: { id: string }) {
 }
 
 function TopicView({ t, data, actions, goBack }: { t: StudyTopic; data: StudyData; actions: StudyActions; goBack: () => void }) {
-  const navigate = useNavigate()
   const openFull = useOpenFullItem()
   const peek = useInPeek()
   const remove = useRemove('study_topics')
@@ -44,24 +45,13 @@ function TopicView({ t, data, actions, goBack }: { t: StudyTopic; data: StudyDat
   const [blocks, setBlocks] = useStudyNote(t, note)
   const [session, setSession] = useState(false)
   const [subDlg, setSubDlg] = useState(false)
-  const [full, setFull] = useState(false)
-  useEffect(() => {
-    if (!full) return
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setFull(false)
-    window.addEventListener('keydown', onKey)
-    document.body.classList.add('es-full-open')
-    return () => {
-      window.removeEventListener('keydown', onKey)
-      document.body.classList.remove('es-full-open')
-    }
-  }, [full])
+  const [rename, setRename] = useState(false)
   const group = t.groupId ? data.groupById.get(t.groupId) : undefined
   const parentGroup = group?.parentId ? data.groupById.get(group.parentId) : undefined
   const color = t.kind === 'pais' ? (t.info.c1 ?? group?.color ?? STUDY_COLOR) : (parentGroup?.color ?? group?.color ?? STUDY_COLOR)
   const path = topicPath(t, data.groups, data.topics)
   const subs = data.topics.filter((x) => x.parentId === t.id)
   const isCountry = t.kind === 'pais'
-  const sections = blocks.filter((b) => (b.type === 'h1' || b.type === 'h2') && b.text.trim())
 
   const createSub = (title: string) => {
     const pos = subs.reduce((m, x) => Math.max(m, x.position), -1) + 1
@@ -91,19 +81,18 @@ function TopicView({ t, data, actions, goBack }: { t: StudyTopic; data: StudyDat
     </nav>
   )
 
+  const siblings = t.parentId ? data.topics.filter((x) => x.parentId === t.parentId) : []
+  const at = siblings.findIndex((x) => x.id === t.id)
+  const prev = at > 0 ? siblings[at - 1] : undefined
+  const next = at >= 0 ? siblings[at + 1] : undefined
+
   return (
-    <ItemPage color={color} label={`${isCountry ? 'País' : 'Tópico'}: ${t.title}`}>
+    <ItemPage color={color} label={`${isCountry ? 'País' : t.parentId ? 'Subtópico' : 'Tópico'}: ${t.title}`}>
       <ItemHero
         back={{ label: 'Voltar', onClick: goBack }}
         kind={crumbs}
         title={t.title}
-        subtitle={t.description ?? undefined}
         media={<ItemBadge>{isCountry ? <span className="text-4xl">{t.info.flag}</span> : (group?.icon ?? (parentGroup?.meta.flag as string) ?? '📘')}</ItemBadge>}
-        facts={[
-          { k: 'Início', v: t.startedOn ? updatedLabel(t.startedOn) : '—' },
-          { k: 'Atualizado', v: updatedLabel(lastUpdate(t, note)) },
-          { k: 'Conclusão', v: t.completedOn ? updatedLabel(t.completedOn) : '—' },
-        ]}
         peekInfo={{
           caps: <span className="cap">{STATUS_LABELS[t.status]}</span>,
           facts: [
@@ -120,16 +109,21 @@ function TopicView({ t, data, actions, goBack }: { t: StudyTopic; data: StudyDat
             <Button size="sm" variant="ghost" aria-pressed={t.favorite} onClick={() => actions.toggle(t, 'favorite')}>
               <Star className={cn(t.favorite && 'fill-current')} /> {t.favorite ? 'Favorito' : 'Favoritar'}
             </Button>
-            <Button
-              size="sm"
-              variant="ghost"
-              onClick={() => {
-                remove.mutate(t, isCountry ? 'País excluído' : 'Tópico excluído')
-                if (!peek) goBack()
-              }}
-            >
-              <Trash2 /> Excluir
-            </Button>
+            <CardMenu label="Mais opções">
+              <Button size="sm" variant="ghost" onClick={() => setRename(true)}>
+                <PenLine /> Renomear
+              </Button>
+              <Button
+                size="sm"
+                variant="ghost"
+                onClick={() => {
+                  remove.mutate(t, isCountry ? 'País excluído' : 'Tópico excluído')
+                  if (!peek) goBack()
+                }}
+              >
+                <Trash2 /> Excluir
+              </Button>
+            </CardMenu>
           </>
         }
       >
@@ -139,70 +133,46 @@ function TopicView({ t, data, actions, goBack }: { t: StudyTopic; data: StudyDat
             <MarkBox key={m.key} topic={t} k={m.key} actions={actions} />
           ))}
         </div>
+        <TopicBrief t={t} actions={actions} />
+        {t.parentId && siblings.length > 1 && (
+          <nav className="es-subnav" aria-label="Outros subtópicos">
+            <button type="button" className="es-subnav-btn" disabled={!prev} onClick={() => prev && openFull('estudo', prev.id)} aria-label={prev ? `Anterior: ${prev.title}` : 'Não há anterior'}>
+              <ChevronLeft aria-hidden /> <span>{prev?.title ?? 'anterior'}</span>
+            </button>
+            <span className="es-subnav-n">
+              {at + 1} de {siblings.length}
+            </span>
+            <button type="button" className="es-subnav-btn" disabled={!next} onClick={() => next && openFull('estudo', next.id)} aria-label={next ? `Próximo: ${next.title}` : 'Não há próximo'}>
+              <span>{next?.title ?? 'próximo'}</span> <ChevronRight aria-hidden />
+            </button>
+          </nav>
+        )}
       </ItemHero>
       <ItemBody
         main={
           <>
-            <AboutPanel t={t} actions={actions} />
             {isCountry && <CountryInfo t={t} actions={actions} continent={group?.name ?? ''} />}
-            <Panel title="Caderno" className={cn('es-notebook', full && 'is-full')}>
-              <div className="es-sections" role="group" aria-label="Seções do caderno">
-                {sections.map((s) => (
-                  <button key={s.id} type="button" className="es-chip" onClick={() => document.querySelector(`[data-block="${s.id}"]`)?.scrollIntoView({ behavior: 'smooth', block: 'start' })}>
-                    {s.text}
-                  </button>
-                ))}
-                <button type="button" className="es-chip is-add" onClick={() => setBlocks([...blocks, { id: newBlockId(), type: 'h2', text: 'Nova seção' }, { id: newBlockId(), type: 'p', text: '' }])}>
-                  <Plus className="h-3.5 w-3.5" /> Seção
-                </button>
-                <button type="button" className="es-chip es-full-btn" aria-pressed={full} onClick={() => setFull(!full)}>
-                  {full ? <Minimize2 className="h-3.5 w-3.5" /> : <Maximize2 className="h-3.5 w-3.5" />} {full ? 'Sair da tela cheia' : 'Tela cheia'}
-                </button>
-              </div>
-              <NoteEditor
-                blocks={blocks}
-                onChange={setBlocks}
-                label={`Caderno de ${t.title}`}
-                onCreatePage={async () => {
+            <Notebook
+              blocks={blocks}
+              onChange={setBlocks}
+              color={color}
+              label={`Caderno de ${t.title}`}
+              extras={{
+                onCreatePage: async () => {
                   const title = 'Nova página'
                   const sid = createSub(title)
                   return { id: sid, title }
-                }}
-                pageTitle={(pid) => data.topicById.get(pid)?.title ?? null}
-                onOpenPage={(pid) => openFull('estudo', pid)}
-              />
-            </Panel>
-            <Materials t={t} data={data} />
-            <Panel title="Subtópicos">
-              {subs.length === 0 ? (
-                <Empty>Cada subtópico é uma página igual a esta, dentro deste tópico.</Empty>
-              ) : (
-                <ul className="es-subs">
-                  {subs.map((s, i) => (
-                    <li key={s.id} className="es-sub">
-                      <button type="button" className="es-link flex-1 text-left" onClick={() => openFull('estudo', s.id)}>
-                        <FileText className="mr-1 inline h-4 w-4" aria-hidden />
-                        {s.title}
-                      </button>
-                      <span className="text-xs text-muted">{STATUS_LABELS[s.status]}</span>
-                      <button type="button" className="icon-btn icon-btn-sm" disabled={i === 0} aria-label={`Subir ${s.title}`} onClick={() => swap(actions, subs, i, i - 1)}>
-                        <ArrowUp className="h-4 w-4" />
-                      </button>
-                      <button type="button" className="icon-btn icon-btn-sm" disabled={i === subs.length - 1} aria-label={`Descer ${s.title}`} onClick={() => swap(actions, subs, i, i + 1)}>
-                        <ArrowDown className="h-4 w-4" />
-                      </button>
-                    </li>
-                  ))}
-                </ul>
-              )}
-              <Button size="sm" variant="secondary" className="self-start" onClick={() => setSubDlg(true)}>
-                <Plus /> Subtópico
-              </Button>
-            </Panel>
+                },
+                pageTitle: (pid) => data.topicById.get(pid)?.title ?? null,
+                onOpenPage: (pid) => openFull('estudo', pid),
+              }}
+            />
           </>
         }
         side={
           <>
+            <SubtopicsPanel subs={subs} onOpen={(id) => openFull('estudo', id)} onAdd={() => setSubDlg(true)} />
+            <Materials t={t} data={data} />
             <Panel title="Datas">
               <DateRow label="Início" value={t.startedOn ?? ''} onChange={(v) => actions.patchTopic(t.id, { startedOn: v || null })} />
               <p className="m-0 text-sm">
@@ -214,35 +184,44 @@ function TopicView({ t, data, actions, goBack }: { t: StudyTopic; data: StudyDat
               <p className="m-0 text-xs text-muted">Livros, filmes, séries e músicas que você já tem no app: ligue aqui e eles aparecem também na Biblioteca de Estudos (sem cópia).</p>
               <LinksPanel me={{ type: 'estudo', id: t.id }} name={`“${t.title}”`} />
             </Panel>
-            {t.parentId && (
-              <Panel title="Dentro de">
-                <button type="button" className="es-link" onClick={() => openFull('estudo', t.parentId!)}>
-                  {data.topicById.get(t.parentId)?.title ?? 'tópico excluído'}
-                </button>
-              </Panel>
-            )}
-            <Panel title="Área">
-              <Button size="sm" variant="ghost" className="self-start" onClick={() => navigate({ to: AREA_PATHS[t.area] } as never)}>
-                {AREA_LABELS[t.area]} ›
-              </Button>
-            </Panel>
           </>
         }
       />
       <StudySessionDialog open={session} onOpenChange={setSession} event={null} draft={{ topicId: t.id }} />
-      <SubDialog open={subDlg} onOpenChange={setSubDlg} onCreate={(title) => openFull('estudo', createSub(title))} />
+      <NameDialog open={subDlg} onOpenChange={setSubDlg} title="Novo subtópico" label="Nome do subtópico" submit="Criar e abrir" onSave={(title) => openFull('estudo', createSub(title))} />
+      <NameDialog open={rename} onOpenChange={setRename} title={isCountry ? 'Renomear o país' : 'Renomear'} label="Nome" initial={t.title} submit="Salvar" onSave={(title) => actions.patchTopic(t.id, { title: title.slice(0, 200) })} />
     </ItemPage>
   )
 }
 
-function swap(actions: StudyActions, list: StudyTopic[], i: number, j: number) {
-  const a = list[i]
-  const b = list[j]
-  if (!a || !b) return
-  const pa = a.position === b.position ? i : a.position
-  const pb = a.position === b.position ? j : b.position
-  actions.patchTopic(a.id, { position: pb })
-  actions.patchTopic(b.id, { position: pa })
+/** Os subtópicos: segurar o ⋮⋮ e arrastar muda a ordem (no teclado, setas ↑ ↓). */
+function SubtopicsPanel({ subs, onOpen, onAdd }: { subs: StudyTopic[]; onOpen: (id: string) => void; onAdd: () => void }) {
+  const d = useDragReorder('study_topics', subs)
+  return (
+    <Panel title="Subtópicos">
+      {subs.length === 0 ? (
+        <Empty>Cada subtópico é uma página igual a esta, dentro deste tópico.</Empty>
+      ) : (
+        <ul className="es-subs" {...d.listProps}>
+          {subs.map((s) => {
+            const rp = d.rowProps(s.id)
+            return (
+              <li key={s.id} data-reorder-id={rp['data-reorder-id']} className={cn('es-sub', rp.className)}>
+                <DragHandle {...d.handleProps(s.id, s.title)} />
+                <StatusDot status={s.status} />
+                <button type="button" className="es-link min-w-0 flex-1 truncate text-left" onClick={() => onOpen(s.id)}>
+                  {s.title}
+                </button>
+              </li>
+            )
+          })}
+        </ul>
+      )}
+      <button type="button" className="es-chip is-add self-start" onClick={onAdd}>
+        <Plus className="h-3.5 w-3.5" aria-hidden /> Subtópico
+      </button>
+    </Panel>
+  )
 }
 
 function DateRow({ label, value, onChange }: { label: string; value: string; onChange: (v: string) => void }) {
@@ -254,19 +233,46 @@ function DateRow({ label, value, onChange }: { label: string; value: string; onC
   )
 }
 
-/** Nome, descrição e objetivo (salvam sozinhos). */
-function AboutPanel({ t, actions }: { t: StudyTopic; actions: StudyActions }) {
-  const [title, setTitle, flushTitle] = useAutosave(t.title, (v) => v.trim() && actions.patchTopic(t.id, { title: v.trim().slice(0, 200) }))
-  const [desc, setDesc] = useAutosave(t.description ?? '', (v) => actions.patchTopic(t.id, { description: v.trim() ? v.slice(0, 4000) : null }))
-  const [obj, setObj] = useAutosave(t.objective ?? '', (v) => actions.patchTopic(t.id, { objective: v.trim() ? v.slice(0, 4000) : null }))
+/** “Do que se trata” e “Meu objetivo”: uma linha curta cada; um toque abre para escrever (salva sozinho). */
+function TopicBrief({ t, actions }: { t: StudyTopic; actions: StudyActions }) {
   return (
-    <Panel title="Sobre">
-      <div className="es-about">
-        <TextField label="Nome" value={title} onChange={(e) => setTitle(e.target.value)} onBlur={flushTitle} maxLength={200} />
-        <TextArea label="Descrição" value={desc} onChange={(e) => setDesc(e.target.value)} rows={2} placeholder="Do que se trata" />
-        <TextArea label="Objetivo" value={obj} onChange={(e) => setObj(e.target.value)} rows={2} placeholder="O que você quer aprender aqui" />
-      </div>
-    </Panel>
+    <div className="es-brief">
+      <BriefLine k="Do que se trata" value={t.description ?? ''} empty="escreva em uma frase" onSave={(v) => actions.patchTopic(t.id, { description: v.trim() ? v.slice(0, 4000) : null })} />
+      <BriefLine k="Meu objetivo" value={t.objective ?? ''} empty="o que você quer aprender aqui" onSave={(v) => actions.patchTopic(t.id, { objective: v.trim() ? v.slice(0, 4000) : null })} />
+    </div>
+  )
+}
+
+function BriefLine({ k, value, empty, onSave }: { k: string; value: string; empty: string; onSave: (v: string) => void }) {
+  const [editing, setEditing] = useState(false)
+  const [v, setV, flush] = useAutosave(value, onSave)
+  if (editing)
+    return (
+      <label className="es-brief-row is-editing">
+        <b>{k}:</b>
+        <textarea
+          className="es-brief-in"
+          value={v}
+          autoFocus
+          rows={2}
+          maxLength={4000}
+          placeholder={empty}
+          onChange={(e) => setV(e.target.value)}
+          onBlur={() => (flush(), setEditing(false))}
+          onKeyDown={(e) => {
+            if (e.key === 'Escape' || (e.key === 'Enter' && !e.shiftKey)) {
+              e.preventDefault()
+              e.currentTarget.blur()
+            }
+          }}
+        />
+      </label>
+    )
+  return (
+    <button type="button" className="es-brief-row" onClick={() => setEditing(true)} aria-label={`${k}: ${v || 'vazio'}. Tocar para editar`}>
+      <b>{k}:</b> <span className={cn('es-brief-t', !v && 'is-empty')}>{v || empty}</span>
+      <PenLine className="es-brief-pen" aria-hidden />
+    </button>
   )
 }
 
@@ -411,31 +417,30 @@ function MaterialForm({ t, m, position, onDone }: { t: StudyTopic; m: StudyMater
   )
 }
 
-function SubDialog({ open, onOpenChange, onCreate }: { open: boolean; onOpenChange: (o: boolean) => void; onCreate: (title: string) => void }) {
-  const [title, setTitle] = useState('')
+function NameDialog({ open, onOpenChange, onSave, title, label, submit, initial = '' }: { open: boolean; onOpenChange: (o: boolean) => void; onSave: (title: string) => void; title: string; label: string; submit: string; initial?: string }) {
+  const [name, setName] = useState(initial)
+  useEffect(() => {
+    if (open) setName(initial)
+  }, [open, initial])
   return (
-    <Dialog open={open} onOpenChange={onOpenChange} title="Novo subtópico" accent={STUDY_COLOR}>
+    <Dialog open={open} onOpenChange={onOpenChange} title={title} accent={STUDY_COLOR}>
       <form
         className="flex flex-col gap-3"
         onSubmit={(e) => {
           e.preventDefault()
-          if (!title.trim()) return
-          onCreate(title.trim())
-          setTitle('')
+          if (!name.trim()) return
+          onSave(name.trim())
           onOpenChange(false)
         }}
       >
-        <TextField label="Nome do subtópico" value={title} onChange={(e) => setTitle(e.target.value)} autoFocus maxLength={200} />
+        <TextField label={label} value={name} onChange={(e) => setName(e.target.value)} autoFocus maxLength={200} />
         <div className="flex justify-end gap-2">
           <Button type="button" variant="ghost" onClick={() => onOpenChange(false)}>
             Cancelar
           </Button>
-          <Button type="submit">
-            <Plus /> Criar e abrir
-          </Button>
+          <Button type="submit">{submit}</Button>
         </div>
       </form>
     </Dialog>
   )
 }
-

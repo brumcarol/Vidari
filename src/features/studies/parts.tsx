@@ -1,14 +1,14 @@
 import { useMemo, useState, type CSSProperties, type ReactNode } from 'react'
 import { GroupByMenu, GroupedBodies, useTableGroups } from '../common/TableGroups'
 import { BookOpen, ExternalLink, FileText, Pencil, Plus, Star, Trash2 } from 'lucide-react'
-import { Button, ColorField, Dialog, SelectField, TextArea, TextField } from '@/design-system/components'
+import { Button, ColorField, Dialog, FormMore, FormSection, SelectField, TextArea, TextField } from '@/design-system/components'
 import { toast } from '@/design-system/components/Toaster'
 import { enqueue } from '@/data/write-queue'
 import type { StudyArea, StudyGroup, StudyLevel, StudyMaterial, StudyStatus, StudyTopic } from '@/domain/entities'
 import { STUDY_LEVELS } from '@/domain/entities'
 import { LEVELS, levelOf } from '@/domain/studies-catalog'
 import { AREA_ICONS, AREA_LABELS, binderEntries, binderKeys, isDone, isStarted, lastUpdate, STATUS_COLORS, STATUS_LABELS, STATUS_ORDER, STUDY_COLOR, topicStats, type BinderEntry } from '@/domain/studies'
-import { dateShort, relativeDay, todayISO } from '@/lib/format'
+import { dateShort, localDayOf, relativeDay, todayISO } from '@/lib/format'
 import { matchesQuery } from '@/lib/search'
 import { cn } from '@/lib/cn'
 import { PillSelect } from '../common/Toolbar'
@@ -21,7 +21,7 @@ export const WRAP = 'mx-auto flex max-w-[1240px] flex-col gap-5 px-4 pb-48 pt-6 
 /** Atualizado: "hoje", "ontem" ou a data. */
 export const updatedLabel = (iso: string | null | undefined) => {
   if (!iso) return '—'
-  const d = iso.slice(0, 10)
+  const d = localDayOf(iso)
   return relativeDay(d, todayISO()) ?? dateShort(d)
 }
 
@@ -571,13 +571,21 @@ function GroupForm({ group, draft, data, actions, onDone }: { group: StudyGroup 
 
   return (
     <form className="flex flex-col gap-3" onSubmit={submit}>
-      <TextField label="Nome" value={name} onChange={(e) => setName(e.target.value)} autoFocus={!group} maxLength={160} />
-      {!isLevelCat && <TextField label={isLang ? 'Bandeira (emoji)' : 'Ícone (emoji, opcional)'} value={icon} onChange={(e) => setIcon(e.target.value)} maxLength={40} />}
-      {isLang && <TextField label="País de referência" value={reference} onChange={(e) => setReference(e.target.value)} maxLength={80} />}
-      {!isLevelCat && <ColorField label={isLang ? 'Cor principal' : 'Cor'} value={color} onChange={setColor} allowNone={!isLang} noneLabel="Azul de Estudos" />}
-      {isLang && <ColorField label="Segunda cor" value={color2} onChange={setColor2} />}
-      {isLang && <SelectField label="Nível atual" value={level} onChange={(e) => setLevel(e.target.value)} options={[{ value: '', label: 'Automático (pelo que você já começou)' }, ...STUDY_LEVELS.map((l) => ({ value: l, label: levelOf(l)!.name }))]} />}
-      <TextArea label="Descrição (opcional)" value={description} onChange={(e) => setDescription(e.target.value)} rows={2} />
+      <FormSection title="O básico">
+        <TextField label="Nome" value={name} onChange={(e) => setName(e.target.value)} autoFocus={!group} maxLength={160} />
+        {!isLevelCat && <TextField label={isLang ? 'Bandeira (emoji)' : 'Ícone (emoji, opcional)'} value={icon} onChange={(e) => setIcon(e.target.value)} maxLength={40} />}
+        {isLang && <TextField label="País de referência" value={reference} onChange={(e) => setReference(e.target.value)} maxLength={80} />}
+        {isLang && <SelectField label="Nível atual" value={level} onChange={(e) => setLevel(e.target.value)} options={[{ value: '', label: 'Automático (pelo que você já começou)' }, ...STUDY_LEVELS.map((l) => ({ value: l, label: levelOf(l)!.name }))]} />}
+      </FormSection>
+      {!isLevelCat && (
+        <FormSection title="Cores">
+          <ColorField label={isLang ? 'Cor principal' : 'Cor'} value={color} onChange={setColor} allowNone={!isLang} noneLabel="Azul de Estudos" />
+          {isLang && <ColorField label="Segunda cor" value={color2} onChange={setColor2} />}
+        </FormSection>
+      )}
+      <FormMore title="Descrição (opcional)" open={!!group?.description}>
+        <TextArea label="Descrição (opcional)" value={description} onChange={(e) => setDescription(e.target.value)} rows={2} />
+      </FormMore>
       {err && <p className="m-0 text-sm text-[color:var(--v-status-atrasado)]">{err}</p>}
       <div className="flex flex-wrap items-center justify-end gap-2">
         {group &&

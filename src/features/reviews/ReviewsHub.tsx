@@ -16,7 +16,7 @@ import { useMigrateAlbumReviews } from './migrateAlbumReviews'
 import { booksToReview } from '@/domain/books'
 import { familyIds } from '@/domain/genres'
 import { reviewLabel, toWrite } from '@/domain/watch'
-import { addDaysISO, dayMonth, todayISO } from '@/lib/format'
+import { addDaysISO, dayMonth, localDayOf, todayISO } from '@/lib/format'
 import { FilterSelect, Poster, Stars, GenreFilter, genreFilterId, NO_GENRE, type GenreFilterValue } from '../watch/parts'
 import { ReviewWriter, type WriterTarget } from '../watch/ReviewWriter'
 import { deepText, matchesQuery } from '@/lib/search'
@@ -208,7 +208,7 @@ export function ReviewsHub({ scope, emptyPending, withSummary = false, search: s
     for (const a of albums) {
       const r = all.find((x) => x.targetType === 'album' && x.targetId === a.id)
       if (r?.status === 'feita') continue
-      pending.push({ key: `album:${a.id}`, kind: 'album', genreIds: a.genreIds, label: a.title, sub: a.artist ? `Álbum · ${a.artist}` : 'Álbum', poster: a.cover, date: r?.updatedAt.slice(0, 10) ?? a.createdAt.slice(0, 10), draft: r?.status === 'rascunho', target: albumTarget(a, saveAlbumRating) })
+      pending.push({ key: `album:${a.id}`, kind: 'album', genreIds: a.genreIds, label: a.title, sub: a.artist ? `Álbum · ${a.artist}` : 'Álbum', poster: a.cover, date: (r ? localDayOf(r.updatedAt) : localDayOf(a.createdAt)), draft: r?.status === 'rascunho', target: albumTarget(a, saveAlbumRating) })
     }
   if (scope.includes('lugar'))
     for (const p of places) {
@@ -224,7 +224,7 @@ export function ReviewsHub({ scope, emptyPending, withSummary = false, search: s
     .filter((r) => r.status === 'feita')
     .map((r): Done => {
       const k = KIND_OF[r.targetType]
-      const date = r.finishedOn ?? r.updatedAt.slice(0, 10)
+      const date = r.finishedOn ?? localDayOf(r.updatedAt)
       const base = { review: r, kind: k, date, draft: false, key: r.id }
       const words = [deepText(r), ...Object.keys(r.answers)]
       if (r.targetType === 'saga') {

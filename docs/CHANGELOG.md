@@ -990,3 +990,14 @@ Prévia aprovada: “Prévia: Sagas e Ouvir” (8 telas). Mudança no banco (mig
 - **Paleta à mão**: editor cor por cor com prévia, Antes/Depois/Lado a lado, aviso de contraste, Salvar e Salvar e usar.
 - **Saúde › Ocorrências** (subpágina nova): situações com campos próprios, episódios com remédios (tempo, efeito, troca e gasto em Finanças), evolução, consultas e exames, Comparar, “Da última vez”, Resumo para o médico (PDF) e aviso de sinais de alerta.
 - Migração `20270102000000_ligacoes_leitura_ocorrencias.sql`: colunas novas em `books`, `wishlist_items.planned_for`, `place_items.planned_for` e as tabelas `reading_entries`, `health_situations` e `health_episodes`.
+
+## Estudos por dentro, caderno com páginas e ícone dos hobbies (21/12)
+- Caderno: páginas (abas com renomear, mudar a ordem e apagar), seções por página, tela cheia e dois jeitos de ver para todos os cadernos: Folha solta (folha quase branca com sombra) e Página limpa (como no Notion).
+- Tabela no caderno (“/tabela”): colunas de texto, número, data, caixinha e etiqueta; ordenar, mover e apagar colunas; arrastar e apagar linhas.
+- Página do tópico nova: topo curto (status, marcadores, “Do que se trata”, “Meu objetivo”), Anterior/Próximo nos subtópicos, caderno como parte principal e subtópicos arrastáveis ao lado; Renomear e Excluir em “Mais opções”.
+- Idiomas: “+” pequeno para novo idioma, Mapa de estudos por nível (abas A1–C2) e Acompanhamento com linhas por idioma ou nível.
+- Pessoais, Curiosidades e Países: categorias em cartões iguais, Materiais e Fichário como botões, tópicos em cartões com subtópicos, Acompanhamento por partes e ordem por arrastar em tudo.
+- Biblioteca de Estudos: visualizações Galeria, Estante por tópico, Lista, Tabela e Por área.
+- Hobbies: ícone em GIF ou PNG (ou link) com cor de fundo no lugar da capa; a capa vira uma faixa na página. Migração `20270103000000_icone_dos_hobbies.sql`.
+- Padrão novo: paginazinha com os dados em pílulas de duas colunas; janelas de criar e editar em seções (Hobby, Categoria e Idioma).
+- Corrigido: “amanhã” aparecendo em coisas feitas hoje à noite.

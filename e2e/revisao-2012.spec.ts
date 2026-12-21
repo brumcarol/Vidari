@@ -16,6 +16,7 @@ test('Busca geral: botão discreto no topo e resultados por módulo, com o tipo 
 test('Tabelas: agrupar por coluna, abrir e recolher o grupo', async ({ page }) => {
   await page.goto('/pilares/estudos/idiomas')
   await page.getByRole('tab', { name: 'Acompanhamento' }).click()
+  await page.getByRole('button', { name: 'Ver em tabela' }).first().click()
   const table = page.getByRole('table', { name: /Idiomas|Acompanhamento/ }).first()
   await expect(table).toBeVisible()
   await page.getByRole('button', { name: /^Agrupar/ }).first().click()

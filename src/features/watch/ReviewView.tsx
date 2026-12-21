@@ -3,7 +3,7 @@ import type { Review, ReviewTarget } from '@/domain/entities'
 import { answeredList } from '@/domain/review-questions'
 import { Stars } from './parts'
 import { LinkChips } from '../reviews/MeLembra'
-import { dateWithWeekday } from '@/lib/format'
+import { dateWithWeekday, localDayOf } from '@/lib/format'
 
 const ASPECT_NAMES: Record<string, string> = { historia: 'História', personagens: 'Personagens', visual: 'Visual', trilha: 'Trilha sonora', final: 'Final', escrita: 'Escrita', ritmo: 'Ritmo', ambiente: 'Ambiente', atendimento: 'Atendimento', qualidade: 'Comida ou experiência', preco: 'Preço', localizacao: 'Localização' }
 
@@ -32,7 +32,7 @@ export function ReviewView({ type, review: r, heading, empty, onWrite, notYet }:
   const qa = answeredList(type, r.answers)
   const lead = qa.find((x) => x.a.length <= 180) ?? null
   const rest = qa.filter((x) => x !== lead)
-  const when = r.finishedOn ?? r.updatedAt?.slice(0, 10) ?? null
+  const when = r.finishedOn ?? (r.updatedAt ? localDayOf(r.updatedAt) : null)
   return (
     <article className="review-mag" aria-label={heading}>
       <header className="review-mag-head">

@@ -1,11 +1,11 @@
 import { useMemo, useState, type CSSProperties, type ReactNode } from 'react'
 import { Link, useNavigate, useSearch } from '@tanstack/react-router'
-import { ArrowDown, ArrowLeft, ArrowUp, Archive, BookOpen, FileText, LayoutGrid, Map as MapIcon, Pencil, Plus, Table2 } from 'lucide-react'
+import { ArrowLeft, FileText, LayoutGrid, Map as MapIcon, Pencil, Plus, Table2 } from 'lucide-react'
 import { pageByKey } from '@/config/navigation'
-import { Button } from '@/design-system/components'
+import { Button, Dialog, TextField } from '@/design-system/components'
 import type { StudyArea, StudyGroup, StudyLevel, StudyTopic } from '@/domain/entities'
 import { LEVELS } from '@/domain/studies-catalog'
-import { AREA_ICONS, AREA_LABELS, AREA_PATHS, binderEntries, currentLevel, isDone, isStarted, languageTopics, STATUS_COLORS, STATUS_LABELS, STATUS_ORDER, STUDY_COLOR, topicStats } from '@/domain/studies'
+import { AREA_ICONS, AREA_LABELS, AREA_PATHS, binderEntries, currentLevel, isStarted, languageTopics, STATUS_LABELS, STATUS_ORDER, STUDY_COLOR, topicStats } from '@/domain/studies'
 import { eventsOn } from '@/domain/day'
 import { todayISO } from '@/lib/format'
 import { matchesQuery } from '@/lib/search'
@@ -20,7 +20,8 @@ import { SearchBox } from '../common/SearchBox'
 import { useOpenFullItem } from '../item/useOpenItem'
 import { useStudyActions, useStudyData, type StudyActions, type StudyData } from './data'
 import { StudyProgress } from './Progress'
-import { Binder, GroupCard, GroupDialog, MaterialsOverview, NewTopicDialog, ProgressBar, TopicChip, TopicTable, updatedLabel, WRAP, type GroupDraft } from './parts'
+import { Binder, GroupDialog, MaterialsOverview, NewTopicDialog, ProgressBar, TopicChip, updatedLabel, WRAP, type GroupDraft } from './parts'
+import { AreaShortcuts, CategoryCards, LevelMap, ProgressRows, TopicCards, type ProgressRow } from './AreaParts'
 import { DayList, StudyCalendarView, StudySessionDialog, useStudySessions } from './StudyCalendar'
 import { StudyLibrary } from './StudyLibrary'
 import type { CalendarEvent } from '@/domain/entities'
@@ -34,28 +35,19 @@ const tabsLeft = (first: string, firstIcon = LayoutGrid) =>
     { id: 'principal', label: first, icon: firstIcon },
     { id: 'acompanhamento', label: 'Acompanhamento', icon: Table2 },
   ] as const
-const TABS_RIGHT = [
-  { id: 'materiais', label: 'Materiais', icon: BookOpen },
-  { id: 'fichario', label: 'Fichário', icon: Archive },
-] as const
 
-/** As duas réguas de toda página de área: a principal + Acompanhamento | Materiais + Fichário. */
-function AreaTabs({ tab, setTab, first, firstIcon, children, label }: { tab: Tab; setTab: (t: Tab) => void; first: string; firstIcon?: typeof LayoutGrid; children?: ReactNode; label: string }) {
+/** A régua de toda página de área: a principal + Acompanhamento; Materiais e Fichário são atalhos à parte, com a contagem. */
+function AreaTabs({ tab, setTab, first, firstIcon, children, label, data, topics }: { tab: Tab; setTab: (t: Tab) => void; first: string; firstIcon?: typeof LayoutGrid; children?: ReactNode; label: string; data: StudyData; topics: StudyTopic[] }) {
   const left = tabsLeft(first, firstIcon)
   return (
-    <ToolbarTop
-      tabs={
-        <div className="tabs-pair">
-          <ViewTabs label={label} options={left as never} enabled={['principal', 'acompanhamento'] as Tab[]} value={tab} onChange={setTab} />
-          <span className="tabs-sep" aria-hidden />
-          <ViewTabs label="Materiais e fichário" options={TABS_RIGHT as never} enabled={['materiais', 'fichario'] as Tab[]} value={tab} onChange={setTab} />
-        </div>
-      }
-    >
+    <ToolbarTop tabs={<ViewTabs label={label} options={left as never} enabled={['principal', 'acompanhamento'] as Tab[]} value={tab} onChange={setTab} />}>
+      <AreaShortcuts data={data} topics={topics} tab={tab} onTab={setTab} />
       {children}
     </ToolbarTop>
   )
 }
+
+const levelRows = (topics: StudyTopic[]): ProgressRow[] => LEVELS.map((L) => ({ key: L.key, label: `${L.name} · ${L.label}`, topics: topics.filter((t) => t.level === L.key) }))
 
 const useG = () => (useSearch({ strict: false }) as StudySearch).g
 function useGoGroup(area: StudyArea) {
@@ -223,14 +215,9 @@ function LanguagesOverview({ page, data, actions }: { page: NonNullable<ReturnTy
     <>
       <PageHeader page={page} />
       <div className={WRAP}>
-        <AreaTabs tab={tab} setTab={setTab} first="Idiomas" label="Idiomas">
-          <Button size="sm" onClick={() => setGDlg({ group: null, draft: { area: 'idiomas', kind: 'idioma' } })}>
-            <Plus /> Idioma
-          </Button>
-        </AreaTabs>
+        <AreaTabs tab={tab} setTab={setTab} first="Idiomas" label="Idiomas" data={data} topics={topics} />
         {tab === 'principal' && <LanguagesHome data={data} langs={langs} topics={topics} onOpen={(id) => go(id)} onEdit={(l) => setGDlg({ group: l, draft: null })} onNew={() => setGDlg({ group: null, draft: { area: 'idiomas', kind: 'idioma' } })} />}
-        {tab === 'acompanhamento' && <StudyProgress data={data} topics={topics} scope="idiomas" label="todos os idiomas" />}
-        {tab === 'acompanhamento' && <TopicTable data={data} actions={actions} topics={topics} opts={{ label: 'Acompanhamento de todos os idiomas', showLang: true, showLevel: true, showGroup: true }} />}
+        {tab === 'acompanhamento' && <LanguagesProgress data={data} actions={actions} langs={langs} topics={topics} />}
         {tab === 'materiais' && <MaterialsOverview data={data} topics={topics} label="Idiomas" />}
         {tab === 'fichario' && <Binder data={data} actions={actions} area="idiomas" />}
       </div>
@@ -273,14 +260,16 @@ function LanguagesHome({ data, langs, topics, onOpen, onEdit, onNew }: { data: S
         ]}
       />
       <section aria-label="Seus idiomas" className="flex flex-col gap-2">
-        <h2 className="es-sec-title">Seus idiomas</h2>
+        <div className="es-sec-row">
+          <h2 className="es-sec-title">Seus idiomas</h2>
+          <button type="button" className="es-mini-add" onClick={onNew} aria-label="Novo idioma">
+            <Plus aria-hidden /> idioma
+          </button>
+        </div>
         <div className="es-langs">
           {langs.map((l) => (
             <LangCard key={l.id} lang={l} data={data} onOpen={() => onOpen(l.id)} onEdit={() => onEdit(l)} />
           ))}
-          <button type="button" className="es-lang-new" onClick={onNew}>
-            <Plus className="h-4 w-4" aria-hidden /> Idioma
-          </button>
         </div>
         {!langs.length && data.loading && <p className="item-empty">Carregando…</p>}
       </section>
@@ -395,59 +384,53 @@ function LanguageView({ lang, data, actions }: { lang: StudyGroup; data: StudyDa
         </div>
       </div>
       <div className={WRAP}>
-        <AreaTabs tab={tab} setTab={setTab} first="Mapa de estudos" firstIcon={MapIcon} label={`Estudos de ${lang.name}`}>
+        <AreaTabs tab={tab} setTab={setTab} first="Mapa de estudos" firstIcon={MapIcon} label={`Estudos de ${lang.name}`} data={data} topics={ts}>
           <Button size="sm" onClick={() => setTDlg({ level: lv ?? 'A1', group: null })}>
             <Plus /> Tópico
           </Button>
         </AreaTabs>
         {tab === 'principal' && (
-          <div className="es-map" aria-label={`Mapa de estudos de ${lang.name}`}>
-            {LEVELS.map((L) => {
-              const lc = cats.filter((c) => c.level === L.key)
-              const lt = ts.filter((t) => t.level === L.key)
-              return (
-                <section key={L.key} className={cn('es-map-col', lv === L.key && 'is-current')} aria-label={`${L.name} · ${L.label}`}>
-                  <header>
-                    <b>
-                      {L.name} · {L.label}
-                    </b>
-                    <span className="text-xs text-muted">{L.goal}</span>
-                    <ProgressBar topics={lt} color={lang.color ?? STUDY_COLOR} label={L.name} />
-                  </header>
-                  {lc.map((c) => {
-                    const ct = ts.filter((t) => t.groupId === c.id && !t.parentId)
-                    return (
-                      <div key={c.id} className="es-map-cat">
-                        <div className="es-map-cat-h">
-                          <span>{c.name}</span>
-                          <button type="button" className="icon-btn icon-btn-sm" aria-label={`Novo tópico em ${c.name} (${L.name})`} onClick={() => setTDlg({ level: L.key, group: c.id })}>
-                            <Plus className="h-3.5 w-3.5" />
-                          </button>
-                          <button type="button" className="icon-btn icon-btn-sm" aria-label={`Editar a categoria ${c.name} (${L.name})`} onClick={() => setGDlg({ group: c, draft: null })}>
-                            <Pencil className="h-3.5 w-3.5" />
-                          </button>
-                        </div>
-                        {ct.map((t) => (
-                          <TopicChip key={t.id} topic={t} onOpen={() => openFull('estudo', t.id)} />
-                        ))}
-                      </div>
-                    )
-                  })}
-                  <button type="button" className="es-chip is-add" onClick={() => setGDlg({ group: null, draft: { area: 'idiomas', kind: 'categoria', parentId: lang.id, level: L.key } })}>
-                    <Plus className="h-3.5 w-3.5" /> Categoria
-                  </button>
-                </section>
-              )
-            })}
-          </div>
+          <LevelMap
+            lang={lang}
+            cats={cats}
+            topics={ts}
+            current={lv}
+            onOpen={(id) => openFull('estudo', id)}
+            onAddTopic={(level, group) => setTDlg({ level, group })}
+            onAddCat={(level) => setGDlg({ group: null, draft: { area: 'idiomas', kind: 'categoria', parentId: lang.id, level } })}
+            onEditCat={(c) => setGDlg({ group: c, draft: null })}
+          />
         )}
-        {tab === 'acompanhamento' && <StudyProgress data={data} topics={ts} scope={`lang:${lang.id}`} label={lang.name} color={langColor(lang)} />}
-        {tab === 'acompanhamento' && <TopicTable data={data} actions={actions} topics={ts} opts={{ label: `Acompanhamento de ${lang.name}`, showLevel: true, showGroup: true }} />}
+        {tab === 'acompanhamento' && <StudyProgress data={data} topics={ts} scope={`lang:${lang.id}`} label={lang.name} color={langColor(lang)} compact />}
+        {tab === 'acompanhamento' && <ProgressRows rows={levelRows(ts)} data={data} actions={actions} label={lang.name} color={langColor(lang)} tableOpts={{ label: `Acompanhamento de ${lang.name}`, showLevel: true, showGroup: true }} />}
         {tab === 'materiais' && <MaterialsOverview data={data} topics={ts} label={lang.name} />}
         {tab === 'fichario' && <Binder data={data} actions={actions} area="idiomas" rootGroup={lang.id} />}
       </div>
       <GroupDialog group={gDlg?.group ?? null} draft={gDlg?.draft ?? null} onOpenChange={(o) => !o && setGDlg(null)} data={data} actions={actions} />
       <NewTopicDialog open={!!tDlg} onOpenChange={(o) => !o && setTDlg(null)} data={data} actions={actions} area="idiomas" groups={cats} level={tDlg?.level} group={tDlg?.group ?? cats.find((c) => c.level === tDlg?.level)?.id} onCreated={(id) => openFull('estudo', id)} />
+    </>
+  )
+}
+
+/** Acompanhamento dos idiomas: em “Todos”, uma linha por idioma; escolhendo um idioma, uma linha por nível. */
+function LanguagesProgress({ data, actions, langs, topics }: { data: StudyData; actions: StudyActions; langs: StudyGroup[]; topics: StudyTopic[] }) {
+  const [pick, setPick] = useState('')
+  const lang = langs.find((l) => l.id === pick)
+  const ts = lang ? languageTopics(lang, data.groups, data.topics) : topics
+  return (
+    <>
+      <div className="es-langchips" role="group" aria-label="Escolher o idioma">
+        <button type="button" className="es-chip" aria-pressed={!pick} onClick={() => setPick('')}>
+          Todos
+        </button>
+        {langs.map((l) => (
+          <button key={l.id} type="button" className="es-chip" aria-pressed={pick === l.id} onClick={() => setPick(l.id)}>
+            <span aria-hidden>{(l.meta.flag as string) ?? l.icon}</span> {l.name}
+          </button>
+        ))}
+      </div>
+      <StudyProgress key={pick || 'todos'} data={data} topics={ts} scope={lang ? `lang:${lang.id}` : 'idiomas'} label={lang ? lang.name : 'todos os idiomas'} color={lang ? langColor(lang) : undefined} compact />
+      <ProgressRows rows={lang ? levelRows(ts) : langs.map((l) => ({ key: l.id, label: l.name, icon: (l.meta.flag as string) ?? l.icon, topics: languageTopics(l, data.groups, data.topics) }))} data={data} actions={actions} label={lang ? lang.name : 'todos os idiomas'} color={lang ? langColor(lang) : undefined} tableOpts={{ label: lang ? `Acompanhamento de ${lang.name}` : 'Acompanhamento de todos os idiomas', showLang: !lang, showLevel: true, showGroup: true }} />
     </>
   )
 }
@@ -471,18 +454,11 @@ function CategoriesArea({ area, pageKey }: { area: 'pessoais' | 'curiosidades'; 
   const topics = data.topics.filter((t) => t.area === area)
   const cat = g ? cats.find((c) => c.id === g) : undefined
   if (cat) return <CategoryView key={cat.id} cat={cat} data={data} actions={actions} onBack={() => go(null)} />
-  const move = (i: number, j: number) => {
-    const a = cats[i]
-    const b = cats[j]
-    if (!a || !b) return
-    actions.patchGroup(a.id, { position: b.position === a.position ? j : b.position })
-    actions.patchGroup(b.id, { position: b.position === a.position ? i : a.position })
-  }
   return (
     <>
       <PageHeader page={page} />
       <div className={WRAP}>
-        <AreaTabs tab={tab} setTab={setTab} first="Categorias" label={AREA_LABELS[area]}>
+        <AreaTabs tab={tab} setTab={setTab} first="Categorias" label={AREA_LABELS[area]} data={data} topics={topics}>
           <Button size="sm" variant="secondary" onClick={() => setGDlg({ group: null, draft: { area, kind: 'categoria' } })}>
             <Plus /> Categoria
           </Button>
@@ -490,26 +466,9 @@ function CategoriesArea({ area, pageKey }: { area: 'pessoais' | 'curiosidades'; 
             <Plus /> Tópico
           </Button>
         </AreaTabs>
-        {tab === 'principal' && (
-          <div className="es-gcards">
-            {cats.map((c, i) => (
-              <div key={c.id} className="es-gcard-wrap">
-                <GroupCard group={c} topics={data.topics.filter((t) => t.groupId === c.id)} onOpen={() => go(c.id)} onEdit={() => setGDlg({ group: c, draft: null })} />
-                <div className="es-move">
-                  <button type="button" className="icon-btn icon-btn-sm" disabled={i === 0} aria-label={`Mover ${c.name} para antes`} onClick={() => move(i, i - 1)}>
-                    <ArrowUp className="h-3.5 w-3.5" />
-                  </button>
-                  <button type="button" className="icon-btn icon-btn-sm" disabled={i === cats.length - 1} aria-label={`Mover ${c.name} para depois`} onClick={() => move(i, i + 1)}>
-                    <ArrowDown className="h-3.5 w-3.5" />
-                  </button>
-                </div>
-              </div>
-            ))}
-            {!cats.length && <p className="item-empty">{data.loading ? 'Carregando…' : 'Nenhuma categoria. Crie a primeira em “+ Categoria”.'}</p>}
-          </div>
-        )}
-        {tab === 'acompanhamento' && <StudyProgress data={data} topics={topics} scope={area} label={AREA_LABELS[area]} />}
-        {tab === 'acompanhamento' && <TopicTable data={data} actions={actions} topics={topics} opts={{ label: `Acompanhamento de ${AREA_LABELS[area]}`, showGroup: true }} />}
+        {tab === 'principal' && <CategoryCards cats={cats} data={data} onOpen={(id) => go(id)} onEdit={(c) => setGDlg({ group: c, draft: null })} empty={data.loading ? 'Carregando…' : 'Nenhuma categoria. Crie a primeira em “+ Categoria”.'} />}
+        {tab === 'acompanhamento' && <StudyProgress data={data} topics={topics} scope={area} label={AREA_LABELS[area]} compact />}
+        {tab === 'acompanhamento' && <ProgressRows rows={cats.map((c) => ({ key: c.id, label: c.name, icon: c.icon, topics: topics.filter((t) => t.groupId === c.id) }))} data={data} actions={actions} label={AREA_LABELS[area]} tableOpts={{ label: `Acompanhamento de ${AREA_LABELS[area]}`, showGroup: true }} />}
         {tab === 'materiais' && <MaterialsOverview data={data} topics={topics} label={AREA_LABELS[area]} />}
         {tab === 'fichario' && <Binder data={data} actions={actions} area={area} />}
       </div>
@@ -524,17 +483,11 @@ function CategoryView({ cat, data, actions, onBack }: { cat: StudyGroup; data: S
   const [tab, setTab] = useState<Tab>('principal')
   const [edit, setEdit] = useState(false)
   const [newT, setNewT] = useState(false)
+  const [subOf, setSubOf] = useState<StudyTopic | null>(null)
   const topics = data.topics.filter((t) => t.groupId === cat.id)
   const main = topics.filter((t) => !t.parentId)
   const s = topicStats(topics)
   const color = cat.color ?? STUDY_COLOR
-  const move = (i: number, j: number) => {
-    const a = main[i]
-    const b = main[j]
-    if (!a || !b) return
-    actions.patchTopic(a.id, { position: b.position === a.position ? j : b.position })
-    actions.patchTopic(b.id, { position: b.position === a.position ? i : a.position })
-  }
   return (
     <>
       <div className="es-cat-hero" style={{ '--c': color } as CSSProperties}>
@@ -561,43 +514,20 @@ function CategoryView({ cat, data, actions, onBack }: { cat: StudyGroup; data: S
         </div>
       </div>
       <div className={WRAP}>
-        <AreaTabs tab={tab} setTab={setTab} first="Tópicos" firstIcon={FileText} label={cat.name}>
+        <AreaTabs tab={tab} setTab={setTab} first="Tópicos" firstIcon={FileText} label={cat.name} data={data} topics={topics}>
           <Button size="sm" onClick={() => setNewT(true)}>
             <Plus /> Tópico
           </Button>
         </AreaTabs>
-        {tab === 'principal' &&
-          (main.length ? (
-            <ol className="es-topics" aria-label={`Tópicos de ${cat.name}`}>
-              {main.map((t, i) => (
-                <li key={t.id} className={cn('es-topic', isDone(t.status) && 'is-done')} style={{ '--s': STATUS_COLORS[t.status] } as CSSProperties}>
-                  <button type="button" className="es-topic-main" onClick={() => openFull('estudo', t.id)}>
-                    <b>{t.title}</b>
-                    <small className="text-muted">
-                      {STATUS_LABELS[t.status]}
-                      {data.noteOf.get(t.id) ? ' · tem anotação' : ''}
-                      {data.topics.some((x) => x.parentId === t.id) ? ` · ${data.topics.filter((x) => x.parentId === t.id).length} subtópicos` : ''}
-                    </small>
-                  </button>
-                  <button type="button" className="icon-btn icon-btn-sm" disabled={i === 0} aria-label={`Subir ${t.title}`} onClick={() => move(i, i - 1)}>
-                    <ArrowUp className="h-3.5 w-3.5" />
-                  </button>
-                  <button type="button" className="icon-btn icon-btn-sm" disabled={i === main.length - 1} aria-label={`Descer ${t.title}`} onClick={() => move(i, i + 1)}>
-                    <ArrowDown className="h-3.5 w-3.5" />
-                  </button>
-                </li>
-              ))}
-            </ol>
-          ) : (
-            <p className="item-empty">Nenhum tópico. Crie o primeiro em “+ Tópico”.</p>
-          ))}
-        {tab === 'acompanhamento' && <StudyProgress data={data} topics={topics} scope={`cat:${cat.id}`} label={cat.name} color={cat.color ?? undefined} />}
-        {tab === 'acompanhamento' && <TopicTable data={data} actions={actions} topics={topics} opts={{ label: `Acompanhamento de ${cat.name}` }} />}
+        {tab === 'principal' && (main.length ? <TopicCards topics={main} data={data} label={`Tópicos de ${cat.name}`} onOpen={(id) => openFull('estudo', id)} onAddSub={(p) => setSubOf(p)} /> : <p className="item-empty">Nenhum tópico. Crie o primeiro em “+ Tópico”.</p>)}
+        {tab === 'acompanhamento' && <StudyProgress data={data} topics={topics} scope={`cat:${cat.id}`} label={cat.name} color={cat.color ?? undefined} compact />}
+        {tab === 'acompanhamento' && <ProgressRows rows={main.map((t) => ({ key: t.id, label: t.title, topics: [t, ...topics.filter((x) => x.parentId === t.id)] }))} data={data} actions={actions} label={cat.name} color={cat.color ?? undefined} tableOpts={{ label: `Acompanhamento de ${cat.name}` }} />}
         {tab === 'materiais' && <MaterialsOverview data={data} topics={topics} label={cat.name} />}
         {tab === 'fichario' && <Binder data={data} actions={actions} area={cat.area} rootGroup={cat.id} />}
       </div>
       <GroupDialog group={edit ? cat : null} draft={null} onOpenChange={(o) => !o && setEdit(false)} data={data} actions={actions} />
       <NewTopicDialog open={newT} onOpenChange={setNewT} data={data} actions={actions} area={cat.area} groups={[cat]} group={cat.id} onCreated={(id) => openFull('estudo', id)} />
+      <NewSubDialog parent={subOf} onClose={() => setSubOf(null)} actions={actions} subs={subOf ? data.topics.filter((x) => x.parentId === subOf.id) : []} onCreated={(id) => openFull('estudo', id)} />
     </>
   )
 }
@@ -624,7 +554,7 @@ export function CountriesPage() {
     <>
       <PageHeader page={page} />
       <div className={WRAP}>
-        <AreaTabs tab={tab} setTab={setTab} first="Continentes" label="Países">
+        <AreaTabs tab={tab} setTab={setTab} first="Continentes" label="Países" data={data} topics={countries}>
           <Button size="sm" onClick={() => setNewT(true)} disabled={!conts.length}>
             <Plus /> País
           </Button>
@@ -668,8 +598,8 @@ export function CountriesPage() {
             </div>
           </>
         )}
-        {tab === 'acompanhamento' && <StudyProgress data={data} topics={countries} scope="paises" label="Países" />}
-        {tab === 'acompanhamento' && <TopicTable data={data} actions={actions} topics={countries} opts={{ label: 'Acompanhamento dos países', showGroup: true, groupLabel: 'Continente' }} />}
+        {tab === 'acompanhamento' && <StudyProgress data={data} topics={countries} scope="paises" label="Países" compact />}
+        {tab === 'acompanhamento' && <ProgressRows rows={conts.map((c) => ({ key: c.id, label: c.name, topics: countries.filter((t) => t.groupId === c.id) }))} data={data} actions={actions} label="Países" tableOpts={{ label: 'Acompanhamento dos países', showGroup: true, groupLabel: 'Continente' }} />}
         {tab === 'materiais' && <MaterialsOverview data={data} topics={countries} label="Países" />}
         {tab === 'fichario' && <Binder data={data} actions={actions} area="paises" />}
       </div>
@@ -719,3 +649,34 @@ export function StudyCalendarPage() {
   )
 }
 
+
+/** Novo subtópico direto do cartão do tópico. */
+function NewSubDialog({ parent, onClose, actions, subs, onCreated }: { parent: StudyTopic | null; onClose: () => void; actions: StudyActions; subs: StudyTopic[]; onCreated: (id: string) => void }) {
+  const [title, setTitle] = useState('')
+  return (
+    <Dialog open={!!parent} onOpenChange={(o) => !o && (setTitle(''), onClose())} title={parent ? `Novo subtópico em ${parent.title}` : 'Novo subtópico'} accent={STUDY_COLOR}>
+      <form
+        className="flex flex-col gap-3"
+        onSubmit={(e) => {
+          e.preventDefault()
+          if (!parent || !title.trim()) return
+          const pos = subs.reduce((m, x) => Math.max(m, x.position), -1) + 1
+          const id = actions.addTopic({ area: parent.area, title: title.trim().slice(0, 200), groupId: parent.groupId ?? null, parentId: parent.id, level: parent.level ?? null, position: pos })
+          setTitle('')
+          onClose()
+          onCreated(id)
+        }}
+      >
+        <TextField label="Nome do subtópico" value={title} onChange={(e) => setTitle(e.target.value)} autoFocus maxLength={200} />
+        <div className="flex justify-end gap-2">
+          <Button type="button" variant="ghost" onClick={onClose}>
+            Cancelar
+          </Button>
+          <Button type="submit">
+            <Plus /> Criar e abrir
+          </Button>
+        </div>
+      </form>
+    </Dialog>
+  )
+}

@@ -37,7 +37,7 @@ import { useCollection, useInsert, useRemove, useUpdate } from '@/data/hooks'
 import type { PanelElement, VisualPanel, VisualPanelVersion } from '@/domain/entities'
 import { PANEL_STATUS_LABELS, PANEL_STATUSES } from '@/domain/entities'
 import { colorName } from '@/domain/visual'
-import { dateShort } from '@/lib/format'
+import { dateShort, localDayOf } from '@/lib/format'
 import { newId } from '@/lib/id'
 import { cn } from '@/lib/cn'
 import { FavStar } from '../common/FavStar'
@@ -603,7 +603,7 @@ function MetaDialog({ panel, els, bg, onClose, onRestore, onDuplicate, onDelete 
       <div className="flex flex-col gap-3">
         <PanelView panel={{ ...panel, elements: els, background: bg }} refs={empty} looks={empty} className="vp-thumb is-cover" label="Capa do painel" />
         <p className="m-0 text-sm text-muted">
-          Modelo: {tpl?.label ?? 'Livre'} · {els.length} {els.length === 1 ? 'elemento' : 'elementos'} · criado em {dateShort(panel.createdAt.slice(0, 10))} · editado em {dateShort(panel.updatedAt.slice(0, 10))}
+          Modelo: {tpl?.label ?? 'Livre'} · {els.length} {els.length === 1 ? 'elemento' : 'elementos'} · criado em {dateShort(localDayOf(panel.createdAt))} · editado em {dateShort(localDayOf(panel.updatedAt))}
         </p>
         <TextArea label="Descrição" defaultValue={panel.description ?? ''} maxLength={4000} onBlur={(e) => e.target.value !== (panel.description ?? '') && update.mutate({ id: panel.id, patch: { description: e.target.value || null } })} />
         <TagInput label="Etiquetas" values={panel.tags} onChange={(tags) => update.mutate({ id: panel.id, patch: { tags } })} max={30} maxLength={60} />

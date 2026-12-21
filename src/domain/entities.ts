@@ -888,6 +888,9 @@ export const hobbySchema = baseSchema.extend({
   status: z.enum(HOBBY_STATUSES),
   /** capa: "midia:<caminho>", data URL (modo local) ou link */
   cover: z.string().max(2000).nullable().optional(),
+  /** ícone (GIF ou PNG enviado, ou link) e a cor do fundo dele */
+  icon: z.string().max(2000).nullable().optional(),
+  iconBg: z.string().regex(/^#[0-9a-fA-F]{6}$/).nullable().optional().catch(null),
   description: z.string().max(4000).nullable().optional(),
   materials: z.string().max(4000).nullable().optional(),
   links: z.array(hobbyLinkSchema).default([]),
@@ -1781,7 +1784,10 @@ export const studyTopicSchema = baseSchema.extend({
 })
 export type StudyTopic = z.infer<typeof studyTopicSchema>
 
-export const NOTE_BLOCK_TYPES = ['h1', 'h2', 'h3', 'p', 'ul', 'ol', 'todo', 'callout', 'quote', 'image', 'link', 'divider', 'toggle', 'page'] as const
+/** Tipos de coluna da tabela do caderno. */
+export const NOTE_COL_TYPES = ['texto', 'numero', 'data', 'caixa', 'etiqueta'] as const
+export type NoteColType = (typeof NOTE_COL_TYPES)[number]
+export const NOTE_BLOCK_TYPES = ['h1', 'h2', 'h3', 'p', 'ul', 'ol', 'todo', 'callout', 'quote', 'image', 'link', 'divider', 'toggle', 'page', 'table', 'sheet'] as const
 export type NoteBlockType = (typeof NOTE_BLOCK_TYPES)[number]
 export const noteBlockSchema = z.object({
   id: z.string(),
@@ -1797,6 +1803,10 @@ export const noteBlockSchema = z.object({
   indent: z.number().optional(),
   /** destaque/alternador: texto de dentro */
   body: z.string().optional(),
+  /** tabela: as linhas (a primeira é o cabeçalho) */
+  rows: z.array(z.array(z.string().max(2000)).max(30)).max(200).optional(),
+  /** tabela: o tipo de cada coluna */
+  cols: z.array(z.enum(NOTE_COL_TYPES).catch('texto')).max(30).optional(),
 })
 export type NoteBlock = z.infer<typeof noteBlockSchema>
 

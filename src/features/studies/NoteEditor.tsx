@@ -1,7 +1,8 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 import { ChevronRight, CopyPlus, FileText, GripVertical, ImagePlus, Link2, Plus, Trash2, ArrowUp, ArrowDown } from 'lucide-react'
 import type { NoteBlock, NoteBlockType } from '@/domain/entities'
-import { newBlockId } from '@/domain/studies'
+import { newBlockId, newTable } from '@/domain/studies'
+import { TableBlock } from './TableBlock'
 import { MediaError, uploadPhoto, usePhotoUrl } from '@/data/media'
 import { toast } from '@/design-system/components/Toaster'
 import { cn } from '@/lib/cn'
@@ -27,6 +28,7 @@ export const BLOCK_OPTIONS: Opt[] = [
   { type: 'image', label: 'Imagem', hint: 'Foto do aparelho ou endereço', keys: 'imagem foto figura' },
   { type: 'link', label: 'Link', hint: 'Endereço com nome', keys: 'link endereco site url' },
   { type: 'divider', label: 'Separador', hint: 'Uma linha', keys: 'separador linha divisor ---' },
+  { type: 'table', label: 'Tabela', hint: 'Linhas e colunas, como no Notion', keys: 'tabela planilha colunas linhas grade table' },
   { type: 'page', label: 'Página interna', hint: 'Um subtópico com o próprio caderno', keys: 'pagina interna subtopico subpagina' },
 ]
 const TEXT_TYPES: NoteBlockType[] = ['p', 'h1', 'h2', 'h3', 'ul', 'ol', 'todo', 'callout', 'quote', 'toggle']
@@ -100,6 +102,12 @@ export function NoteEditor({ blocks, onChange, onCreatePage, pageTitle, onOpenPa
       const page = await onCreatePage()
       if (!page) return
       commit(list.map((x) => (x.id === id ? { id, type: 'page', text: page.title, ref: page.id } : x)))
+      return
+    }
+    if (type === 'table') {
+      const nb: NoteBlock = { id: newBlockId(), type: 'p', text: '' }
+      const i = list.findIndex((x) => x.id === id)
+      commit([...list.slice(0, i), { id, type: 'table', text: '', ...newTable() }, nb, ...list.slice(i + 1)])
       return
     }
     if (type === 'divider') {
@@ -303,6 +311,7 @@ export function NoteEditor({ blocks, onChange, onCreatePage, pageTitle, onOpenPa
             {b.type === 'divider' && <hr className="note-hr" />}
             {b.type === 'image' && <ImageBlock block={b} onPatch={(p) => patch(b.id, p)} />}
             {b.type === 'link' && <LinkBlock block={b} onPatch={(p) => patch(b.id, p)} />}
+            {b.type === 'table' && <TableBlock block={b} onPatch={(p) => patch(b.id, p)} />}
             {b.type === 'page' && (
               <button type="button" className="note-page" onClick={() => b.ref && onOpenPage?.(b.ref)}>
                 <FileText aria-hidden /> <span>{(b.ref && pageTitle?.(b.ref)) || b.text || 'Página interna'}</span>
@@ -406,7 +415,7 @@ function BlockMenu({ block, first, last, canPage, onClose, onTurn, onUp, onDown,
       {TEXT_TYPES.includes(block.type) && (
         <>
           <p className="note-menu-k">Transformar em</p>
-          {BLOCK_OPTIONS.filter((o) => TEXT_TYPES.includes(o.type) || (o.type === 'page' && canPage && !block.text)).map((o) => (
+          {BLOCK_OPTIONS.filter((o) => TEXT_TYPES.includes(o.type) || (o.type === 'page' && canPage && !block.text) || (o.type === 'table' && !block.text)).map((o) => (
             <button key={o.type} type="button" role="menuitem" className={cn('note-menu-opt', o.type === block.type && 'is-on')} onClick={() => onTurn(o.type)}>
               <b>{o.label}</b>
             </button>

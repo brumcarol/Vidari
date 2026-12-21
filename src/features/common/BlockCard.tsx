@@ -22,6 +22,7 @@ export function BlockCard({
   meta,
   children,
   image,
+  icon,
   done,
   className,
   style,
@@ -47,6 +48,8 @@ export function BlockCard({
   children?: ReactNode
   /** uma foto no lugar da cor (com a cor por cima, clarinha) */
   image?: string | null
+  /** um ícone grande no lugar da foto (ex.: o GIF do hobby) */
+  icon?: ReactNode
   done?: boolean
   className?: string
   style?: CSSProperties
@@ -59,8 +62,9 @@ export function BlockCard({
   return (
     <Tag {...rest} aria-label={label} className={cn('card bcard', done && 'is-done', extraClass, className)} style={{ '--p': color, ...style } as CSSProperties}>
       {lead}
-      <button type="button" className={cn('bcard-cover', image && 'has-image')} onClick={onOpen} aria-label={`Abrir ${title}`}>
+      <button type="button" className={cn('bcard-cover', image && 'has-image', icon && 'has-icon')} onClick={onOpen} aria-label={`Abrir ${title}`}>
         {image && <Photo src={image} alt="" className="bcard-img" />}
+        {icon && <span className="bcard-icon">{icon}</span>}
         {kicker && <span className="bcard-kicker">{kicker}</span>}
         <span className="bcard-name">{title}</span>
       </button>
