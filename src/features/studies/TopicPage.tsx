@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate } from '@tanstack/react-router'
 import { CalendarPlus, Check, ChevronLeft, ChevronRight, ExternalLink, Paperclip, PenLine, Plus, Star, Trash2, Upload } from 'lucide-react'
 import { Button, Dialog, SelectField, TextArea, TextField } from '@/design-system/components'
@@ -8,7 +8,7 @@ import { useInsert, useRemove, useUpdate } from '@/data/hooks'
 import { MediaError, uploadFile, useFileUrl } from '@/data/media'
 import { STUDY_MATERIAL_KINDS, type StudyMaterial, type StudyMaterialKind, type StudyTopic } from '@/domain/entities'
 import { COUNTRY_INFO } from '@/domain/studies-catalog'
-import { AREA_PATHS, lastUpdate, STATUS_LABELS, STUDY_COLOR, topicPath } from '@/domain/studies'
+import { AREA_PATHS, blocksToPlain, sectionsToPages, lastUpdate, STATUS_LABELS, STUDY_COLOR, topicPath } from '@/domain/studies'
 import { cn } from '@/lib/cn'
 import { LinksPanel } from '../links/LinksPanel'
 import { Empty, ItemBadge, ItemBody, ItemHero, ItemPage, Panel, useGoBack } from '../item/ItemShell'
@@ -17,7 +17,7 @@ import { useOpenFullItem } from '../item/useOpenItem'
 import { CardMenu } from '../common/CardMenu'
 import { DragHandle, useDragReorder } from '../common/Reorder'
 import { Notebook } from './Notebook'
-import { useStudyActions, useStudyData, useStudyNote, type StudyActions, type StudyData } from './data'
+import { noteIdOf, useStudyActions, useStudyData, useStudyNote, type StudyActions, type StudyData } from './data'
 import { MARKERS, MarkBox, MATERIAL_ICONS, MATERIAL_LABELS, StatusDot, StatusSelect, updatedLabel } from './parts'
 import { StudySessionDialog } from './StudyCalendar'
 
@@ -52,7 +52,17 @@ function TopicView({ t, data, actions, goBack }: { t: StudyTopic; data: StudyDat
   const path = topicPath(t, data.groups, data.topics)
   const subs = data.topics.filter((x) => x.parentId === t.id)
   const isCountry = t.kind === 'pais'
+  // país com o caderno antigo (seções em títulos numa folha só): passa para uma página por seção, uma vez
+  useEffect(() => {
+    if (!isCountry || !note) return
+    const next = sectionsToPages(note.blocks)
+    if (next !== note.blocks) setBlocks(next)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isCountry, note?.id])
 
+  const insertNote = useInsert('study_notes')
+  const latest = useRef(data)
+  latest.current = data
   const createSub = (title: string) => {
     const pos = subs.reduce((m, x) => Math.max(m, x.position), -1) + 1
     return actions.addTopic({ area: t.area, title, groupId: t.groupId ?? null, parentId: t.id, level: t.level ?? null, position: pos })
@@ -133,6 +143,7 @@ function TopicView({ t, data, actions, goBack }: { t: StudyTopic; data: StudyDat
             <MarkBox key={m.key} topic={t} k={m.key} actions={actions} />
           ))}
         </div>
+        {isCountry && <CountryInfo t={t} actions={actions} continent={group?.name ?? ''} />}
         <TopicBrief t={t} actions={actions} />
         {t.parentId && siblings.length > 1 && (
           <nav className="es-subnav" aria-label="Outros subtópicos">
@@ -151,17 +162,21 @@ function TopicView({ t, data, actions, goBack }: { t: StudyTopic; data: StudyDat
       <ItemBody
         main={
           <>
-            {isCountry && <CountryInfo t={t} actions={actions} continent={group?.name ?? ''} />}
             <Notebook
               blocks={blocks}
               onChange={setBlocks}
               color={color}
               label={`Caderno de ${t.title}`}
               extras={{
-                onCreatePage: async () => {
-                  const title = 'Nova página'
+                makeSubtopic: (title, pageBlocks) => {
                   const sid = createSub(title)
-                  return { id: sid, title }
+                  if (!sid) return null
+                  insertNote.mutate({ id: noteIdOf(sid), topicId: sid, blocks: pageBlocks, plain: blocksToPlain(pageBlocks).slice(0, 20000) } as never)
+                  return sid
+                },
+                undoSubtopic: (sid) => {
+                  const rec = latest.current.topicById.get(sid)
+                  if (rec) remove.mutate(rec)
                 },
                 pageTitle: (pid) => data.topicById.get(pid)?.title ?? null,
                 onOpenPage: (pid) => openFull('estudo', pid),
@@ -276,18 +291,19 @@ function BriefLine({ k, value, empty, onSave }: { k: string; value: string; empt
   )
 }
 
-/** As informações do país (começam vazias: ela preenche). */
+/** A ficha do país no topo: capital, idioma, moeda, população, continente e a bandeira (começam vazias: ela preenche). */
 function CountryInfo({ t, actions, continent }: { t: StudyTopic; actions: StudyActions; continent: string }) {
   const [info, setInfo] = useAutosave<Record<string, string>>(t.info, (v) => actions.patchTopic(t.id, { info: v }))
+  const fields = [...COUNTRY_INFO, { key: 'flag', label: 'Bandeira (emoji)' }]
   return (
-    <Panel title="Informações do país">
-      <div className="es-info">
-        {COUNTRY_INFO.map((f) => (
-          <TextField key={f.key} label={f.label} value={info[f.key] ?? ''} placeholder={f.key === 'localizacao' ? continent : ''} onChange={(e) => setInfo({ ...info, [f.key]: e.target.value.slice(0, 300) })} />
-        ))}
-        <TextField label="Bandeira (emoji)" value={info.flag ?? ''} onChange={(e) => setInfo({ ...info, flag: e.target.value.slice(0, 20) })} />
-      </div>
-    </Panel>
+    <div className="es-facts" role="group" aria-label="Informações do país">
+      {fields.map((f) => (
+        <label key={f.key} className={cn('es-fact', f.key === 'flag' && 'is-flag')}>
+          <span className="es-fact-k">{f.label}</span>
+          <input className="es-fact-in" value={info[f.key] ?? ''} placeholder={f.key === 'localizacao' ? continent : '—'} maxLength={f.key === 'flag' ? 20 : 300} onChange={(e) => setInfo({ ...info, [f.key]: e.target.value })} />
+        </label>
+      ))}
+    </div>
   )
 }
 

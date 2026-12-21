@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
-import { ArrowLeft, ArrowRight, Maximize2, Minimize2, MoreHorizontal, PenLine, Plus, Trash2 } from 'lucide-react'
+import { ArrowLeft, ArrowRight, FolderInput, Maximize2, Minimize2, MoreHorizontal, PenLine, Plus, Trash2 } from 'lucide-react'
+import { toast } from '@/design-system/components/Toaster'
 import type { NoteBlock } from '@/domain/entities'
 import { hasContent, joinPages, newBlockId, pageSections, splitPages } from '@/domain/studies'
 import { cn } from '@/lib/cn'
@@ -19,7 +20,15 @@ export function useNotebookStyle() {
   return [estilo, (s: NotebookStyle) => pref.save({ estilo: s })] as const
 }
 
-type EditorExtras = Pick<Parameters<typeof NoteEditor>[0], 'onCreatePage' | 'pageTitle' | 'onOpenPage'>
+type EditorExtras = Pick<Parameters<typeof NoteEditor>[0], 'pageTitle' | 'onOpenPage'> & {
+  /** cria um subtópico com o nome e os blocos da página e devolve o id */
+  makeSubtopic?: (title: string, blocks: NoteBlock[]) => string | null
+  /** desfaz o “Virar subtópico” (manda o subtópico criado para a Lixeira) */
+  undoSubtopic?: (id: string) => void
+}
+
+/** A página do próprio caderno citada no texto (bloco “Página”): `pg:<id do marcador>`. */
+export const PAGE_REF = 'pg:'
 
 /**
  * O caderno de um tópico: páginas (abas), seções dentro da página, o editor em blocos e o jeito de ver
@@ -49,11 +58,33 @@ export function Notebook({ blocks, onChange, label, color, extras }: { blocks: N
   }, [full])
 
   const setPages = (next: typeof pages) => onChange(joinPages(next))
-  const setPage = (next: NoteBlock[]) => setPages(pages.map((p, i) => (i === cur ? { ...p, blocks: next } : p)))
+  const newPage = (title: string, id = newBlockId()) => ({ id, title, blocks: [{ id: newBlockId(), type: 'p' as const, text: '' }], marker: { id, type: 'sheet' as const, text: title } })
+  // Um bloco “Página” escrito no meio do texto cria a página nova logo depois desta (a aba aparece em cima).
+  const setPage = (next: NoteBlock[]) => {
+    const known = new Set(pages.map((p) => p.id))
+    const fresh = next.filter((b) => b.type === 'page' && b.ref?.startsWith(PAGE_REF) && !known.has(b.ref.slice(PAGE_REF.length))).map((b) => newPage(b.text || 'Nova página', b.ref!.slice(PAGE_REF.length)))
+    const list = pages.map((p, i) => (i === cur ? { ...p, blocks: next } : p))
+    setPages(fresh.length ? [...list.slice(0, cur + 1), ...fresh, ...list.slice(cur + 1)] : list)
+  }
   const addPage = () => {
-    const title = `Página ${pages.length + 1}`
-    setPages([...pages, { id: newBlockId(), title, blocks: [{ id: newBlockId(), type: 'p', text: '' }], marker: { id: newBlockId(), type: 'sheet', text: title } }])
+    setPages([...pages, newPage(`Página ${pages.length + 1}`)])
     setIdx(pages.length)
+    setRenaming(true)
+  }
+  const pageOf = (ref: string) => (ref.startsWith(PAGE_REF) ? pages.findIndex((p) => p.id === ref.slice(PAGE_REF.length)) : -1)
+  /** A página vira um subtópico com o mesmo conteúdo; os blocos que citavam a página passam a abrir o subtópico. */
+  const toSubtopic = (i: number) => {
+    const pg = pages[i]
+    if (!pg || !extras?.makeSubtopic) return
+    const before = blocks
+    const id = extras.makeSubtopic(pg.title, pg.blocks)
+    if (!id) return
+    const rest = pages
+      .filter((_, k) => k !== i)
+      .map((p) => ({ ...p, blocks: p.blocks.map((b) => (b.type === 'page' && b.ref === PAGE_REF + pg.id ? { ...b, ref: id, text: pg.title } : b)) }))
+    setPages(rest.length ? rest : [newPage('Página 1', 'p0')].map((p) => ({ ...p, marker: null })))
+    setIdx(Math.max(0, Math.min(i, rest.length - 1)))
+    toast({ message: `“${pg.title}” virou subtópico.`, action: { label: 'Desfazer', onClick: () => (onChange(before), extras.undoSubtopic?.(id)) } })
   }
   const rename = (title: string) => setPages(pages.map((p, i) => (i === cur ? { ...p, title: title.slice(0, 80) } : p)))
   const move = (d: -1 | 1) => {
@@ -75,8 +106,9 @@ export function Notebook({ blocks, onChange, label, color, extras }: { blocks: N
   const tabs = (
     <div className="nb-tabs" role="tablist" aria-label="Páginas do caderno">
       {pages.map((p, i) => (
-        <button key={i} type="button" role="tab" aria-selected={i === cur} className={cn('nb-tab', i === cur && 'is-on')} onClick={() => i !== cur && (setIdx(i), setMenu(false), setRenaming(false))} onDoubleClick={() => i === cur && setRenaming(true)} style={{ '--i': i } as React.CSSProperties}>
+        <button key={i} type="button" role="tab" aria-selected={i === cur} className={cn('nb-tab', i === cur && 'is-on')} onClick={() => (i !== cur ? (setIdx(i), setMenu(false), setRenaming(false)) : setRenaming(true))} onDoubleClick={() => i === cur && setRenaming(true)} style={{ '--i': i } as React.CSSProperties}>
           <span className="nb-tab-t">{p.title}</span>
+          {i === cur && <PenLine className="nb-tab-pen" aria-hidden />}
         </button>
       ))}
       <button type="button" className="nb-tab is-add" onClick={addPage} aria-label="Nova página" title="Nova página">
@@ -112,6 +144,14 @@ export function Notebook({ blocks, onChange, label, color, extras }: { blocks: N
                     <ArrowRight className="nb-mi" aria-hidden /> Mover para depois
                   </b>
                 </button>
+                {extras?.makeSubtopic && (
+                  <button type="button" role="menuitem" className="note-menu-opt" onClick={() => (setMenu(false), toSubtopic(cur))}>
+                    <b>
+                      <FolderInput className="nb-mi" aria-hidden /> Virar subtópico
+                    </b>
+                    <small>A página sai do caderno e vira um subtópico, com o mesmo conteúdo</small>
+                  </button>
+                )}
                 <button type="button" role="menuitem" className="note-menu-opt" disabled={pages.length < 2} onClick={() => (setMenu(false), delPage())}>
                   <b>
                     <Trash2 className="nb-mi" aria-hidden /> Apagar a página
@@ -161,7 +201,16 @@ export function Notebook({ blocks, onChange, label, color, extras }: { blocks: N
               <Plus className="h-3.5 w-3.5" aria-hidden /> Seção
             </button>
           </div>
-          <NoteEditor key={`${cur}-${page.id}`} blocks={page.blocks} onChange={setPage} label={label} {...extras} />
+          <NoteEditor
+            key={`${cur}-${page.id}`}
+            blocks={page.blocks}
+            onChange={setPage}
+            label={label}
+            onCreatePage={async () => ({ id: PAGE_REF + newBlockId(), title: 'Nova página' })}
+            pageTitle={(ref) => (ref.startsWith(PAGE_REF) ? (pages[pageOf(ref)]?.title ?? null) : (extras?.pageTitle?.(ref) ?? null))}
+            onOpenPage={(ref) => (ref.startsWith(PAGE_REF) ? pageOf(ref) >= 0 && (setIdx(pageOf(ref)), setRenaming(false)) : extras?.onOpenPage?.(ref))}
+            onPageToTopic={extras?.makeSubtopic ? (ref) => pageOf(ref) >= 0 && toSubtopic(pageOf(ref)) : undefined}
+          />
         </div>
       </div>
     </section>

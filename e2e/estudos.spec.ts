@@ -17,6 +17,7 @@ test('Estudos: as páginas abrem sem erro e a estrutura inicial é criada', asyn
     ['/pilares/estudos/curiosidades', 'Curiosidades'],
     ['/pilares/estudos/paises', 'Países'],
     ['/pilares/estudos/biblioteca', 'Biblioteca'],
+    ['/pilares/estudos/materiais', 'Materiais'],
     ['/pilares/estudos/fichario', 'Fichário Geral'],
     ['/pilares/estudos/calendario', 'Calendário de Estudos'],
   ]) {
@@ -26,6 +27,7 @@ test('Estudos: as páginas abrem sem erro e a estrutura inicial é criada', asyn
   await page.goto('/pilares/estudos/idiomas')
   for (const lang of ['Inglês', 'Espanhol', 'Italiano', 'Francês']) await expect(page.getByRole('button', { name: `Abrir ${lang}` })).toBeVisible()
   await page.goto('/pilares/estudos/paises')
+  await page.getByRole('button', { name: 'Abrir América do Sul' }).click()
   await expect(page.getByRole('button', { name: /Brasil/ }).first()).toBeVisible()
   await page.goto('/pilares/estudos/pessoais')
   await expect(page.getByText('Filosofia').first()).toBeVisible()
@@ -151,7 +153,7 @@ test('Biblioteca de Estudos: cadastrar um livro na hora, ligar a um idioma e ver
   expect(errors).toEqual([])
 })
 
-test('Fichário em pilhas com “Revisar” e Acompanhamento com horas, meta e sequência', async ({ page }) => {
+test('Fichário em pasta: divisórias, “Para revisar”, ficha aberta e atalho da área; Acompanhamento com horas e meta', async ({ page }) => {
   const errors = noErrors(page)
   for (const lang of ['Inglês', 'Espanhol']) {
     await page.goto('/pilares/estudos/idiomas')
@@ -161,13 +163,30 @@ test('Fichário em pilhas com “Revisar” e Acompanhamento com horas, meta e s
     if (lang === 'Inglês') await page.getByLabel('Status de Alfabeto').first().selectOption('concluido')
     await page.waitForTimeout(1200)
   }
-  await page.goto('/pilares/estudos/fichario')
-  const piles = page.getByRole('list', { name: 'Pilhas do fichário' })
-  await expect(piles.getByRole('listitem')).toHaveCount(2)
-  await piles.getByRole('button', { name: 'Revisar 1' }).click()
+  // o atalho Fichário do idioma abre a página do Fichário já na divisória de Inglês
+  await page.goto('/pilares/estudos/idiomas')
+  await page.getByRole('button', { name: 'Abrir Inglês' }).click()
+  await page.getByRole('group', { name: 'Materiais e fichário' }).getByRole('link', { name: /Fichário/ }).click()
+  await expect(page).toHaveURL(/\/pilares\/estudos\/fichario\?a=idiomas&g=/)
   const notes = page.getByLabel('Anotações')
   await expect(notes.getByText('Notas de Inglês (exemplo)')).toBeVisible()
   await expect(notes.getByText('Notas de Espanhol (exemplo)')).toHaveCount(0)
+  // todas as divisórias, depois só as para revisar
+  const tabs = page.getByRole('navigation', { name: 'Divisórias do fichário' })
+  await tabs.getByRole('button', { name: /^Todas/ }).click()
+  await expect(notes.getByText('Notas de Espanhol (exemplo)')).toBeVisible()
+  await page.getByRole('button', { name: 'Para revisar 1' }).click()
+  await expect(notes.getByText('Notas de Espanhol (exemplo)')).toHaveCount(0)
+  await notes.getByRole('button').first().click()
+  const ficha = page.getByRole('article', { name: 'Ficha: Alfabeto' })
+  await expect(ficha).toContainText('Notas de Inglês (exemplo)')
+  await ficha.getByRole('button', { name: 'Marcar como revisada' }).click()
+  await expect(page.getByRole('button', { name: 'Para revisar 0' })).toBeVisible()
+  // o atalho Materiais abre a página de Materiais filtrada
+  await page.goto('/pilares/estudos/idiomas')
+  await page.getByRole('group', { name: 'Materiais e fichário' }).getByRole('link', { name: /Materiais/ }).click()
+  await expect(page.getByRole('heading', { level: 1, name: 'Materiais' })).toBeVisible()
+  await expect(page.getByLabel('Área')).toHaveValue('idiomas')
 
   await page.goto('/pilares/estudos/idiomas')
   await page.getByRole('tab', { name: 'Acompanhamento' }).click()

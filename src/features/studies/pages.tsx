@@ -3,7 +3,7 @@ import { Link, useNavigate, useSearch } from '@tanstack/react-router'
 import { ArrowLeft, FileText, LayoutGrid, Map as MapIcon, Pencil, Plus, Table2 } from 'lucide-react'
 import { pageByKey } from '@/config/navigation'
 import { Button, Dialog, TextField } from '@/design-system/components'
-import type { StudyArea, StudyGroup, StudyLevel, StudyTopic } from '@/domain/entities'
+import { STUDY_AREAS, type StudyArea, type StudyGroup, type StudyLevel, type StudyTopic } from '@/domain/entities'
 import { LEVELS } from '@/domain/studies-catalog'
 import { AREA_ICONS, AREA_LABELS, AREA_PATHS, binderEntries, currentLevel, isStarted, languageTopics, STATUS_LABELS, STATUS_ORDER, STUDY_COLOR, topicStats } from '@/domain/studies'
 import { eventsOn } from '@/domain/day'
@@ -20,16 +20,19 @@ import { SearchBox } from '../common/SearchBox'
 import { useOpenFullItem } from '../item/useOpenItem'
 import { useStudyActions, useStudyData, type StudyActions, type StudyData } from './data'
 import { StudyProgress } from './Progress'
-import { Binder, GroupDialog, MaterialsOverview, NewTopicDialog, ProgressBar, TopicChip, updatedLabel, WRAP, type GroupDraft } from './parts'
-import { AreaShortcuts, CategoryCards, LevelMap, ProgressRows, TopicCards, type ProgressRow } from './AreaParts'
+import { Binder, GroupDialog, MaterialsOverview, NewTopicDialog, ProgressBar, updatedLabel, WRAP, type GroupDraft } from './parts'
+import { AreaShortcuts, CategoryCards, ContinentCards, CountryTiles, LevelMap, ProgressRows, TopicCards, type ProgressRow } from './AreaParts'
 import { DayList, StudyCalendarView, StudySessionDialog, useStudySessions } from './StudyCalendar'
 import { StudyLibrary } from './StudyLibrary'
 import type { CalendarEvent } from '@/domain/entities'
 
 export type StudySearch = { g?: string }
+/** De onde vieram os atalhos Materiais e Fichário: a área e, se houver, o idioma, a categoria ou o continente. */
+export type StudyScope = { a?: StudyArea; g?: string }
+const scopeSearch = (s: StudyScope) => ({ ...(s.a ? { a: s.a } : {}), ...(s.g ? { g: s.g } : {}) })
 export const validateStudySearch = (s: Record<string, unknown>): StudySearch => (typeof s.g === 'string' && /^[0-9a-f-]{36}$/.test(s.g) ? { g: s.g } : {})
 
-type Tab = 'principal' | 'acompanhamento' | 'materiais' | 'fichario'
+type Tab = 'principal' | 'acompanhamento'
 const tabsLeft = (first: string, firstIcon = LayoutGrid) =>
   [
     { id: 'principal', label: first, icon: firstIcon },
@@ -37,11 +40,11 @@ const tabsLeft = (first: string, firstIcon = LayoutGrid) =>
   ] as const
 
 /** A régua de toda página de área: a principal + Acompanhamento; Materiais e Fichário são atalhos à parte, com a contagem. */
-function AreaTabs({ tab, setTab, first, firstIcon, children, label, data, topics }: { tab: Tab; setTab: (t: Tab) => void; first: string; firstIcon?: typeof LayoutGrid; children?: ReactNode; label: string; data: StudyData; topics: StudyTopic[] }) {
+function AreaTabs({ tab, setTab, first, firstIcon, children, label, data, topics, scope }: { tab: Tab; setTab: (t: Tab) => void; first: string; firstIcon?: typeof LayoutGrid; children?: ReactNode; label: string; data: StudyData; topics: StudyTopic[]; scope: StudyScope }) {
   const left = tabsLeft(first, firstIcon)
   return (
     <ToolbarTop tabs={<ViewTabs label={label} options={left as never} enabled={['principal', 'acompanhamento'] as Tab[]} value={tab} onChange={setTab} />}>
-      <AreaShortcuts data={data} topics={topics} tab={tab} onTab={setTab} />
+      <AreaShortcuts data={data} topics={topics} scope={scope} />
       {children}
     </ToolbarTop>
   )
@@ -88,6 +91,7 @@ export function StudiesHome() {
             'estudos-pessoais': info('pessoais'),
             'estudos-curiosidades': info('curiosidades'),
             'estudos-paises': info('paises'),
+            'estudos-materiais': data.materials.length === 1 ? '1 material' : `${data.materials.length} materiais`,
             'estudos-fichario': notes.length === 1 ? '1 anotação' : `${notes.length} anotações`,
             'estudos-calendario': todays.length ? `hoje: ${doneToday} de ${todays.length}` : 'nada hoje',
           }}
@@ -215,11 +219,9 @@ function LanguagesOverview({ page, data, actions }: { page: NonNullable<ReturnTy
     <>
       <PageHeader page={page} />
       <div className={WRAP}>
-        <AreaTabs tab={tab} setTab={setTab} first="Idiomas" label="Idiomas" data={data} topics={topics} />
+        <AreaTabs tab={tab} setTab={setTab} first="Idiomas" label="Idiomas" data={data} topics={topics} scope={{ a: 'idiomas' }} />
         {tab === 'principal' && <LanguagesHome data={data} langs={langs} topics={topics} onOpen={(id) => go(id)} onEdit={(l) => setGDlg({ group: l, draft: null })} onNew={() => setGDlg({ group: null, draft: { area: 'idiomas', kind: 'idioma' } })} />}
         {tab === 'acompanhamento' && <LanguagesProgress data={data} actions={actions} langs={langs} topics={topics} />}
-        {tab === 'materiais' && <MaterialsOverview data={data} topics={topics} label="Idiomas" />}
-        {tab === 'fichario' && <Binder data={data} actions={actions} area="idiomas" />}
       </div>
       <GroupDialog group={gDlg?.group ?? null} draft={gDlg?.draft ?? null} onOpenChange={(o) => !o && setGDlg(null)} data={data} actions={actions} />
     </>
@@ -384,7 +386,7 @@ function LanguageView({ lang, data, actions }: { lang: StudyGroup; data: StudyDa
         </div>
       </div>
       <div className={WRAP}>
-        <AreaTabs tab={tab} setTab={setTab} first="Mapa de estudos" firstIcon={MapIcon} label={`Estudos de ${lang.name}`} data={data} topics={ts}>
+        <AreaTabs tab={tab} setTab={setTab} first="Mapa de estudos" firstIcon={MapIcon} label={`Estudos de ${lang.name}`} data={data} topics={ts} scope={{ a: 'idiomas', g: lang.id }}>
           <Button size="sm" onClick={() => setTDlg({ level: lv ?? 'A1', group: null })}>
             <Plus /> Tópico
           </Button>
@@ -403,8 +405,6 @@ function LanguageView({ lang, data, actions }: { lang: StudyGroup; data: StudyDa
         )}
         {tab === 'acompanhamento' && <StudyProgress data={data} topics={ts} scope={`lang:${lang.id}`} label={lang.name} color={langColor(lang)} compact />}
         {tab === 'acompanhamento' && <ProgressRows rows={levelRows(ts)} data={data} actions={actions} label={lang.name} color={langColor(lang)} tableOpts={{ label: `Acompanhamento de ${lang.name}`, showLevel: true, showGroup: true }} />}
-        {tab === 'materiais' && <MaterialsOverview data={data} topics={ts} label={lang.name} />}
-        {tab === 'fichario' && <Binder data={data} actions={actions} area="idiomas" rootGroup={lang.id} />}
       </div>
       <GroupDialog group={gDlg?.group ?? null} draft={gDlg?.draft ?? null} onOpenChange={(o) => !o && setGDlg(null)} data={data} actions={actions} />
       <NewTopicDialog open={!!tDlg} onOpenChange={(o) => !o && setTDlg(null)} data={data} actions={actions} area="idiomas" groups={cats} level={tDlg?.level} group={tDlg?.group ?? cats.find((c) => c.level === tDlg?.level)?.id} onCreated={(id) => openFull('estudo', id)} />
@@ -458,7 +458,7 @@ function CategoriesArea({ area, pageKey }: { area: 'pessoais' | 'curiosidades'; 
     <>
       <PageHeader page={page} />
       <div className={WRAP}>
-        <AreaTabs tab={tab} setTab={setTab} first="Categorias" label={AREA_LABELS[area]} data={data} topics={topics}>
+        <AreaTabs tab={tab} setTab={setTab} first="Categorias" label={AREA_LABELS[area]} data={data} topics={topics} scope={{ a: area }}>
           <Button size="sm" variant="secondary" onClick={() => setGDlg({ group: null, draft: { area, kind: 'categoria' } })}>
             <Plus /> Categoria
           </Button>
@@ -469,8 +469,6 @@ function CategoriesArea({ area, pageKey }: { area: 'pessoais' | 'curiosidades'; 
         {tab === 'principal' && <CategoryCards cats={cats} data={data} onOpen={(id) => go(id)} onEdit={(c) => setGDlg({ group: c, draft: null })} empty={data.loading ? 'Carregando…' : 'Nenhuma categoria. Crie a primeira em “+ Categoria”.'} />}
         {tab === 'acompanhamento' && <StudyProgress data={data} topics={topics} scope={area} label={AREA_LABELS[area]} compact />}
         {tab === 'acompanhamento' && <ProgressRows rows={cats.map((c) => ({ key: c.id, label: c.name, icon: c.icon, topics: topics.filter((t) => t.groupId === c.id) }))} data={data} actions={actions} label={AREA_LABELS[area]} tableOpts={{ label: `Acompanhamento de ${AREA_LABELS[area]}`, showGroup: true }} />}
-        {tab === 'materiais' && <MaterialsOverview data={data} topics={topics} label={AREA_LABELS[area]} />}
-        {tab === 'fichario' && <Binder data={data} actions={actions} area={area} />}
       </div>
       <GroupDialog group={gDlg?.group ?? null} draft={gDlg?.draft ?? null} onOpenChange={(o) => !o && setGDlg(null)} data={data} actions={actions} />
       <NewTopicDialog open={tDlg !== false} onOpenChange={(o) => !o && setTDlg(false)} data={data} actions={actions} area={area} groups={cats} group={tDlg || null} onCreated={(id) => openFull('estudo', id)} />
@@ -514,7 +512,7 @@ function CategoryView({ cat, data, actions, onBack }: { cat: StudyGroup; data: S
         </div>
       </div>
       <div className={WRAP}>
-        <AreaTabs tab={tab} setTab={setTab} first="Tópicos" firstIcon={FileText} label={cat.name} data={data} topics={topics}>
+        <AreaTabs tab={tab} setTab={setTab} first="Tópicos" firstIcon={FileText} label={cat.name} data={data} topics={topics} scope={{ a: cat.area, g: cat.id }}>
           <Button size="sm" onClick={() => setNewT(true)}>
             <Plus /> Tópico
           </Button>
@@ -522,8 +520,6 @@ function CategoryView({ cat, data, actions, onBack }: { cat: StudyGroup; data: S
         {tab === 'principal' && (main.length ? <TopicCards topics={main} data={data} label={`Tópicos de ${cat.name}`} onOpen={(id) => openFull('estudo', id)} onAddSub={(p) => setSubOf(p)} /> : <p className="item-empty">Nenhum tópico. Crie o primeiro em “+ Tópico”.</p>)}
         {tab === 'acompanhamento' && <StudyProgress data={data} topics={topics} scope={`cat:${cat.id}`} label={cat.name} color={cat.color ?? undefined} compact />}
         {tab === 'acompanhamento' && <ProgressRows rows={main.map((t) => ({ key: t.id, label: t.title, topics: [t, ...topics.filter((x) => x.parentId === t.id)] }))} data={data} actions={actions} label={cat.name} color={cat.color ?? undefined} tableOpts={{ label: `Acompanhamento de ${cat.name}` }} />}
-        {tab === 'materiais' && <MaterialsOverview data={data} topics={topics} label={cat.name} />}
-        {tab === 'fichario' && <Binder data={data} actions={actions} area={cat.area} rootGroup={cat.id} />}
       </div>
       <GroupDialog group={edit ? cat : null} draft={null} onOpenChange={(o) => !o && setEdit(false)} data={data} actions={actions} />
       <NewTopicDialog open={newT} onOpenChange={setNewT} data={data} actions={actions} area={cat.area} groups={[cat]} group={cat.id} onCreated={(id) => openFull('estudo', id)} />
@@ -548,13 +544,15 @@ export function CountriesPage() {
   const [newT, setNewT] = useState(false)
   const conts = data.groups.filter((x) => x.area === 'paises' && !x.parentId)
   const countries = data.topics.filter((t) => t.area === 'paises')
-  const shownConts = g ? conts.filter((c) => c.id === g) : conts
+  const cont = g ? conts.find((c) => c.id === g) : undefined
+  const inCont = cont ? countries.filter((t) => t.groupId === cont.id && !t.parentId) : []
+  const shown = (cont ? inCont : countries.filter((t) => !t.parentId)).filter((t) => (!status || t.status === status) && (!q.trim() || matchesQuery(t.title, q)))
   const s = topicStats(countries)
   return (
     <>
       <PageHeader page={page} />
       <div className={WRAP}>
-        <AreaTabs tab={tab} setTab={setTab} first="Continentes" label="Países" data={data} topics={countries}>
+        <AreaTabs tab={tab} setTab={setTab} first="Continentes" label="Países" data={data} topics={countries} scope={{ a: 'paises' }}>
           <Button size="sm" onClick={() => setNewT(true)} disabled={!conts.length}>
             <Plus /> País
           </Button>
@@ -569,39 +567,31 @@ export function CountriesPage() {
                 {s.started} de {s.total} iniciados
               </span>
             </div>
-            <div className="es-conts">
-              {shownConts.map((c) => {
-                const list = countries.filter((t) => t.groupId === c.id && !t.parentId && (!status || t.status === status) && (!q.trim() || matchesQuery(t.title, q)))
-                if ((q.trim() || status) && !list.length) return null
-                const all = countries.filter((t) => t.groupId === c.id)
-                return (
-                  <section key={c.id} className="es-cont" style={{ '--c': c.color ?? STUDY_COLOR } as CSSProperties} aria-label={c.name}>
-                    <header className="es-cont-h">
-                      <button type="button" className="es-link" onClick={() => go(g === c.id ? null : c.id)}>
-                        <b>{c.name}</b>
-                      </button>
-                      <span className="text-xs text-muted">
-                        {all.length} · {all.filter((t) => isStarted(t.status)).length} iniciados
-                      </span>
-                      <button type="button" className="icon-btn icon-btn-sm" aria-label={`Editar ${c.name}`} onClick={() => setGDlg(c)}>
-                        <Pencil className="h-3.5 w-3.5" />
-                      </button>
-                    </header>
-                    <div className="es-cont-list">
-                      {list.map((t) => (
-                        <TopicChip key={t.id} topic={t} onOpen={() => openFull('estudo', t.id)} />
-                      ))}
-                    </div>
-                  </section>
-                )
-              })}
-            </div>
+            {!g && !q.trim() && !status ? (
+              <ContinentCards conts={conts} countries={countries} onOpen={(id) => go(id)} onEdit={setGDlg} />
+            ) : (
+              <>
+                {cont && (
+                  <div className="es-ct-head" style={{ '--c': cont.color ?? STUDY_COLOR } as CSSProperties}>
+                    <button type="button" className="es-link" onClick={() => go(null)}>
+                      ← Todos os continentes
+                    </button>
+                    <h2 className="es-ct-title">{cont.name}</h2>
+                    <span className="text-xs text-muted">
+                      {inCont.length} países · {inCont.filter((t) => isStarted(t.status)).length} iniciados
+                    </span>
+                    <button type="button" className="icon-btn icon-btn-sm" aria-label={`Editar ${cont.name}`} onClick={() => setGDlg(cont)}>
+                      <Pencil className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
+                )}
+                <CountryTiles countries={shown} onOpen={(id) => openFull('estudo', id)} label={cont ? `Países de ${cont.name}` : 'Países encontrados'} />
+              </>
+            )}
           </>
         )}
         {tab === 'acompanhamento' && <StudyProgress data={data} topics={countries} scope="paises" label="Países" compact />}
         {tab === 'acompanhamento' && <ProgressRows rows={conts.map((c) => ({ key: c.id, label: c.name, topics: countries.filter((t) => t.groupId === c.id) }))} data={data} actions={actions} label="Países" tableOpts={{ label: 'Acompanhamento dos países', showGroup: true, groupLabel: 'Continente' }} />}
-        {tab === 'materiais' && <MaterialsOverview data={data} topics={countries} label="Países" />}
-        {tab === 'fichario' && <Binder data={data} actions={actions} area="paises" />}
       </div>
       <GroupDialog group={gDlg} draft={null} onOpenChange={(o) => !o && setGDlg(null)} data={data} actions={actions} />
       <NewTopicDialog open={newT} onOpenChange={setNewT} data={data} actions={actions} area="paises" groups={conts} group={g ?? null} onCreated={(id) => openFull('estudo', id)} />
@@ -615,11 +605,43 @@ export function BinderPage() {
   const page = pageByKey('estudos-fichario')!
   const data = useStudyData()
   const actions = useStudyActions()
+  const sc = useSearch({ strict: false }) as StudyScope
+  const g = sc.g ? data.groupById.get(sc.g) : undefined
+  const initial = sc.a ? (g ? (g.parentId ? { area: sc.a, d1: g.parentId, d2: g.id } : { area: sc.a, d1: g.id }) : { area: sc.a }) : undefined
+  if (data.loading) return <PageHeader page={page} />
   return (
     <>
       <PageHeader page={page} />
       <div className={WRAP}>
-        <Binder data={data} actions={actions} />
+        <Binder key={`${sc.a ?? ''}:${sc.g ?? ''}`} data={data} actions={actions} initial={initial} />
+      </div>
+    </>
+  )
+}
+
+/** Os materiais de todos os tópicos (vídeos, aulas, links, PDFs), juntos. Os atalhos das áreas abrem já filtrados. */
+export function StudyMaterialsPage() {
+  const page = pageByKey('estudos-materiais')!
+  const data = useStudyData()
+  const navigate = useNavigate()
+  const sc = useSearch({ strict: false }) as StudyScope
+  const g = sc.g ? data.groupById.get(sc.g) : undefined
+  const topics = data.topics.filter((t) => (!sc.a || t.area === sc.a) && (!g || t.groupId === g.id || data.groupById.get(t.groupId ?? '')?.parentId === g.id))
+  const go = (n: StudyScope) => navigate({ to: '/pilares/estudos/materiais', search: scopeSearch(n) } as never)
+  const label = g ? g.name : sc.a ? AREA_LABELS[sc.a] : 'todos os estudos'
+  return (
+    <>
+      <PageHeader page={page} />
+      <div className={WRAP}>
+        <div className="filter-bar toolbar-row" role="group" aria-label="De onde são os materiais">
+          <PillSelect label="Área" value={sc.a ?? ''} neutral="" onChange={(a) => go(a ? { a: a as StudyArea } : {})} options={[{ value: '', label: 'Todas' }, ...STUDY_AREAS.map((a) => ({ value: a, label: AREA_LABELS[a] }))]} />
+          {g && (
+            <button type="button" className="chip chip-sm" aria-pressed onClick={() => go({ a: sc.a })} aria-label={`Tirar o filtro ${g.name}`}>
+              {(g.meta.flag as string) ?? g.icon ?? ''} {g.name} ✕
+            </button>
+          )}
+        </div>
+        <MaterialsOverview data={data} topics={topics} label={label} />
       </div>
     </>
   )

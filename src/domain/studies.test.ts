@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { z } from 'zod'
 import type { NoteBlock, StudyGroup, StudyNote, StudyTopic } from './entities'
-import { binderEntries, joinPages, splitPages, blocksToPlain, countryTemplate, currentLevel, excerpt, hasContent, seedRows, stableId, statusPatch, topicPath, topicStats } from './studies'
+import { binderEntries, joinPages, sectionsToPages, splitPages, blocksToPlain, countryTemplate, currentLevel, excerpt, hasContent, seedRows, stableId, statusPatch, topicPath, topicStats } from './studies'
 import { CONTINENTS, flagOf, PERSONAL_CATEGORIES } from './studies-catalog'
 
 const now = '2026-12-17T10:00:00Z'
@@ -134,5 +134,27 @@ describe('páginas do caderno', () => {
   it('sem nome novo, uma página só continua sem marcador', () => {
     const blocks: NoteBlock[] = [{ id: 'a', type: 'p', text: 'oi' }]
     expect(joinPages(splitPages(blocks))).toEqual(blocks)
+  })
+})
+
+describe('país: seções viram páginas', () => {
+  it('o modelo novo já vem em páginas, sem nada escrito', () => {
+    const pages = splitPages(countryTemplate())
+    expect(pages.length).toBe(8)
+    expect(pages[0]!.title).toBe('Geografia, regiões e clima')
+    expect(hasContent(countryTemplate())).toBe(false)
+  })
+  it('o caderno antigo passa para páginas levando o texto de cada seção', () => {
+    const old: NoteBlock[] = [{ id: 'h', type: 'h2', text: 'História' }, { id: 'a', type: 'p', text: 'Colônia (exemplo)' }, { id: 'g', type: 'h2', text: 'Gastronomia' }, { id: 'b', type: 'p', text: '' }]
+    const pages = splitPages(sectionsToPages(old))
+    expect(pages.map((p) => p.title)).toEqual(['História', 'Gastronomia'])
+    expect(pages[0]!.blocks.map((b) => b.text)).toEqual(['Colônia (exemplo)'])
+    expect(pages[1]!.blocks.length).toBe(1)
+  })
+  it('texto antes da primeira seção vai para “Geral”; com páginas, não mexe', () => {
+    const old: NoteBlock[] = [{ id: 'x', type: 'p', text: 'Nota solta' }, { id: 'h', type: 'h2', text: 'História' }]
+    expect(splitPages(sectionsToPages(old)).map((p) => p.title)).toEqual(['Geral', 'História'])
+    const paged = countryTemplate()
+    expect(sectionsToPages(paged)).toBe(paged)
   })
 })

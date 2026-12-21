@@ -1,6 +1,7 @@
 import { useState, type CSSProperties, type ReactNode } from 'react'
 import { Archive, BookOpen, ChevronDown, ChevronRight, Pencil, Plus, Table2 } from 'lucide-react'
-import type { StudyGroup, StudyLevel, StudyTopic } from '@/domain/entities'
+import { Link } from '@tanstack/react-router'
+import type { StudyArea, StudyGroup, StudyLevel, StudyTopic } from '@/domain/entities'
 import { LEVELS } from '@/domain/studies-catalog'
 import { hasContent, isDone, isStarted, STATUS_LABELS, STUDY_COLOR, topicStats } from '@/domain/studies'
 import { cn } from '@/lib/cn'
@@ -10,12 +11,13 @@ import { MARKERS, MarkBox, StatusDot, StatusSelect, TopicTable, updatedLabel } f
 
 /* ---------- Atalhos Materiais e Fichário (diferentes das abas) ---------- */
 
-export function AreaShortcuts({ data, topics, tab, onTab }: { data: StudyData; topics: StudyTopic[]; tab: string; onTab: (t: 'principal' | 'materiais' | 'fichario') => void }) {
+export function AreaShortcuts({ data, topics, scope }: { data: StudyData; topics: StudyTopic[]; scope: { a?: StudyArea; g?: string } }) {
   const ids = new Set(topics.map((t) => t.id))
   const mats = data.materials.filter((m) => ids.has(m.topicId)).length
   const notes = data.notes.filter((n) => ids.has(n.topicId) && hasContent(n.blocks)).length
+  const search = { ...(scope.a ? { a: scope.a } : {}), ...(scope.g ? { g: scope.g } : {}) }
   const tile = (id: 'materiais' | 'fichario', label: string, icon: ReactNode, n: number, hint: string) => (
-    <button type="button" className={cn('es-tile', `is-${id}`)} aria-pressed={tab === id} onClick={() => onTab(tab === id ? 'principal' : id)} title={hint}>
+    <Link to={`/pilares/estudos/${id}` as never} search={search as never} className={cn('es-tile', `is-${id}`)} title={hint}>
       <span className="es-tile-ic" aria-hidden>
         {icon}
       </span>
@@ -23,7 +25,7 @@ export function AreaShortcuts({ data, topics, tab, onTab }: { data: StudyData; t
         <b>{label}</b>
         <small>{n === 1 ? `1 ${id === 'materiais' ? 'material' : 'anotação'}` : `${n} ${id === 'materiais' ? 'materiais' : 'anotações'}`}</small>
       </span>
-    </button>
+    </Link>
   )
   return (
     <div className="es-tiles" role="group" aria-label="Materiais e fichário">
@@ -284,5 +286,67 @@ function SubList({ subs, parent, onOpen, onAdd }: { subs: StudyTopic[]; parent: 
         <Plus className="h-3.5 w-3.5" aria-hidden /> subtópico
       </button>
     </div>
+  )
+}
+
+/* ---------- Países: continentes em cartões e países com a bandeira grande ---------- */
+
+/** Os continentes em cartões do mesmo tamanho: faixa na cor, as primeiras bandeiras, a barrinha e quantos estudando. */
+export function ContinentCards({ conts, countries, onOpen, onEdit }: { conts: StudyGroup[]; countries: StudyTopic[]; onOpen: (id: string) => void; onEdit: (g: StudyGroup) => void }) {
+  const dnd = useDragReorder('study_groups', conts)
+  return (
+    <ul className="es-ctcards" aria-label="Continentes" {...dnd.gridProps}>
+      {conts.map((c) => {
+        const list = countries.filter((t) => t.groupId === c.id && !t.parentId)
+        const n = rowCounts(list)
+        return (
+          <li key={c.id} {...dnd.rowProps(c.id)} className={cn('es-ctcard', dnd.rowProps(c.id).className)} style={{ '--c': c.color ?? STUDY_COLOR } as CSSProperties}>
+            <button type="button" className="es-ctcard-main" onClick={() => onOpen(c.id)} aria-label={`Abrir ${c.name}`}>
+              <span className="es-ctcard-band" aria-hidden />
+              <span className="es-ctcard-top">
+                <b>{c.name}</b>
+                <small>{list.length === 1 ? '1 país' : `${list.length} países`}</small>
+              </span>
+              <span className="es-ctcard-flags" aria-hidden>
+                {list.slice(0, 6).map((t) => (
+                  <span key={t.id}>{t.info.flag}</span>
+                ))}
+              </span>
+              <StackBar topics={list} label={c.name} />
+              <small className="es-ctcard-n">
+                {n.done + n.doing} estudando · {n.done} concluídos
+              </small>
+            </button>
+            <span className="es-ctcard-tools">
+              <DragHandle {...dnd.handleProps(c.id, c.name)} />
+              <button type="button" className="icon-btn icon-btn-sm" aria-label={`Editar ${c.name}`} onClick={() => onEdit(c)}>
+                <Pencil className="h-3.5 w-3.5" />
+              </button>
+            </span>
+          </li>
+        )
+      })}
+    </ul>
+  )
+}
+
+/** Cada país num cartão: a bandeira grande, o nome, a capital e o status. */
+export function CountryTiles({ countries, onOpen, label }: { countries: StudyTopic[]; onOpen: (id: string) => void; label: string }) {
+  if (!countries.length) return <p className="m-0 text-sm text-muted">Nenhum país encontrado.</p>
+  return (
+    <ul className="es-ctiles" aria-label={label}>
+      {countries.map((t) => (
+        <li key={t.id}>
+          <button type="button" className={cn('es-ctile', isDone(t.status) && 'is-done')} onClick={() => onOpen(t.id)}>
+            <span className="es-ctile-flag" aria-hidden>
+              {t.info.flag || '🏳️'}
+            </span>
+            <b className="es-ctile-name">{t.title}</b>
+            <small className="es-ctile-cap">{t.info.capital || ' '}</small>
+            <span className={cn('es-ctile-st', `is-${t.status}`)}>{STATUS_LABELS[t.status]}</span>
+          </button>
+        </li>
+      ))}
+    </ul>
   )
 }

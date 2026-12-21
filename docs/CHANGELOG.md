@@ -1002,3 +1002,9 @@ Prévia aprovada: “Prévia: Sagas e Ouvir” (8 telas). Mudança no banco (mig
 - Padrão novo: paginazinha com os dados em pílulas de duas colunas; janelas de criar e editar em seções (Hobby, Categoria e Idioma).
 - Corrigido: “amanhã” aparecendo em coisas feitas hoje à noite.
 - Corrigido: dar nome à página quando o caderno tem uma página só (continuava “Página 1”).
+
+## Caderno com páginas no meio do texto, Países em continentes e Fichário em pasta (21/12)
+- Caderno: o bloco “Página” (“/pagina”) cria uma página nova do caderno, com aba em cima, logo depois da página atual. “Virar subtópico” (no bloco ou nas opções da página) transforma a página num subtópico com o mesmo conteúdo, com Desfazer. “+ Página” já pede o nome; a aba aberta tem o lapisinho para renomear. As abas das páginas ficam numa linha própria, em cima da folha.
+- Países (opção 2A): cartões de continente com bandeirinhas, contagem e barrinha de progresso; dentro, os países em blocos com bandeira, capital e status. Página do país: as informações em cartõezinhos no topo e cada seção vira uma página do caderno (os cadernos antigos passam sozinhos, sem perder nada).
+- Fichário (opção 3B, pasta com divisórias): abas coloridas por área do lado, lista de fichas no meio e a ficha aberta à direita, com “Marcar como revisada” e “Abrir o caderno”. As pilhas saíram; “Para revisar N” filtra.
+- Os botões Materiais e Fichário das áreas agora abrem páginas próprias, já filtradas pelo idioma, categoria ou continente. Página nova: Materiais (Estudos › Materiais).

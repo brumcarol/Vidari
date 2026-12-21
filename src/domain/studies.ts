@@ -139,9 +139,33 @@ export const newBlockId = () => `b${Date.now().toString(36)}${(blockSeq++).toStr
 /** O caderno novo de um país já vem com os títulos das seções (ela escreve embaixo de cada um). */
 export function countryTemplate(): NoteBlock[] {
   return COUNTRY_SECTIONS.flatMap((s) => [
-    { id: newBlockId(), type: 'h2' as const, text: s },
+    { id: newBlockId(), type: 'sheet' as const, text: s },
     { id: newBlockId(), type: 'p' as const, text: '' },
   ])
+}
+
+/**
+ * Caderno antigo do país (uma folha só, com as seções em títulos) → uma página por seção.
+ * O que estava escrito vai junto para a página da seção; nada se perde. Se já tem páginas, fica como está.
+ */
+export function sectionsToPages(blocks: NoteBlock[]): NoteBlock[] {
+  if (blocks.some((b) => b.type === 'sheet') || !blocks.some((b) => b.type === 'h2')) return blocks
+  const out: NoteBlock[] = []
+  let started = false
+  for (const b of blocks) {
+    if (b.type === 'h2') {
+      out.push({ id: newBlockId(), type: 'sheet', text: b.text.trim() || 'Seção' })
+      started = true
+    } else if (started || b.text.trim() || b.type !== 'p') {
+      if (!started) {
+        out.push({ id: newBlockId(), type: 'sheet', text: 'Geral' })
+        started = true
+      }
+      out.push(b)
+    }
+  }
+  // página sem nada embaixo ganha uma linha vazia para escrever
+  return out.flatMap((b, i) => (b.type === 'sheet' && (i === out.length - 1 || out[i + 1]!.type === 'sheet') ? [b, { id: newBlockId(), type: 'p' as const, text: '' }] : [b]))
 }
 
 /* ---------- Caminho e Fichário ---------- */

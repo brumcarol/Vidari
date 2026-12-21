@@ -1,11 +1,11 @@
-import { useMemo, useState, type CSSProperties, type ReactNode } from 'react'
+import { Fragment, useMemo, useState, type CSSProperties, type ReactNode } from 'react'
 import { GroupByMenu, GroupedBodies, useTableGroups } from '../common/TableGroups'
 import { BookOpen, ExternalLink, FileText, Pencil, Plus, Star, Trash2 } from 'lucide-react'
 import { Button, ColorField, Dialog, FormMore, FormSection, SelectField, TextArea, TextField } from '@/design-system/components'
 import { toast } from '@/design-system/components/Toaster'
 import { enqueue } from '@/data/write-queue'
-import type { StudyArea, StudyGroup, StudyLevel, StudyMaterial, StudyStatus, StudyTopic } from '@/domain/entities'
-import { STUDY_LEVELS } from '@/domain/entities'
+import type { NoteBlock, StudyArea, StudyGroup, StudyLevel, StudyMaterial, StudyStatus, StudyTopic } from '@/domain/entities'
+import { STUDY_AREAS, STUDY_LEVELS } from '@/domain/entities'
 import { LEVELS, levelOf } from '@/domain/studies-catalog'
 import { AREA_ICONS, AREA_LABELS, binderEntries, binderKeys, isDone, isStarted, lastUpdate, STATUS_COLORS, STATUS_LABELS, STATUS_ORDER, STUDY_COLOR, topicStats, type BinderEntry } from '@/domain/studies'
 import { dateShort, localDayOf, relativeDay, todayISO } from '@/lib/format'
@@ -225,34 +225,35 @@ export function GroupCard({ group, topics, onOpen, onEdit }: { group: StudyGroup
   )
 }
 
-/* ---------- Fichário ---------- */
+/* ---------- Fichário: pasta com divisórias ---------- */
 
 type Sort = 'atualizadas' | 'criadas' | 'az'
+export type BinderDiv = { area?: StudyArea; d1?: string; d2?: string }
 
-/** O Fichário: as anotações (os cadernos dos próprios tópicos) com divisórias. `area` = só uma área. */
+/** A cor da aba de cada área na pasta. */
+export const AREA_TAB_COLORS: Record<StudyArea, string> = { idiomas: '#3d5fae', pessoais: '#b4466e', curiosidades: '#a8641c', paises: '#2f7f4a' }
 /** Ficha para revisar: o tópico foi concluído e ainda não foi marcado como revisado. */
 const toReview = (e: BinderEntry) => e.topic.status === 'concluido' && !e.topic.reviewed
+const NO_GROUP = '—'
 
-export function Binder({ data, actions, area, rootGroup }: { data: StudyData; actions: StudyActions; area?: StudyArea; rootGroup?: string }) {
+/** O Fichário: as anotações (os cadernos dos próprios tópicos). Divisórias coloridas do lado, a lista no meio e a ficha aberta à direita. */
+export function Binder({ data, actions, initial }: { data: StudyData; actions: StudyActions; initial?: BinderDiv }) {
   const openFull = useOpenFullItem()
   const all = useMemo(() => binderEntries(data.groups, data.topics, data.notes), [data.groups, data.topics, data.notes])
   const [q, setQ] = useState('')
   const [sort, setSort] = useState<Sort>('atualizadas')
   const [favs, setFavs] = useState(false)
   const [recent, setRecent] = useState(false)
-  const [div, setDiv] = useState<{ area?: StudyArea; d1?: string; d2?: string } | null>(null)
   const [statusF, setStatusF] = useState('')
   const [review, setReview] = useState(false)
-  const [piles, setPiles] = useState(true)
-  const keyed = all
-    .map((e) => ({ e, k: binderKeys(e, data.groups) }))
-    .filter(({ e, k }) => (!area || k.area === area) && (!rootGroup || k.d1 === rootGroup || e.topic.groupId === rootGroup))
+  const [div, setDiv] = useState<BinderDiv | null>(initial?.area ? initial : null)
+  const [openId, setOpenId] = useState<string | null>(null)
+  const keyed = useMemo(() => all.map((e) => ({ e, k: binderKeys(e, data.groups) })), [all, data.groups])
+  const inDiv = keyed.filter(({ k }) => (!div?.area || k.area === div.area) && (!div?.d1 || (k.d1 ?? NO_GROUP) === div.d1) && (!div?.d2 || k.d2 === div.d2))
+  const reviewN = inDiv.filter(({ e }) => toReview(e)).length
   const weekAgo = new Date(Date.now() - 7 * 864e5).toISOString()
-  const list = keyed
-    .filter(({ e, k }) => {
-      if (div?.area && k.area !== div.area) return false
-      if (div?.d1 && k.d1 !== div.d1) return false
-      if (div?.d2 && k.d2 !== div.d2) return false
+  const list = inDiv
+    .filter(({ e }) => {
       if (favs && !e.topic.favorite) return false
       if (recent && e.updatedAt < weekAgo) return false
       if (statusF && e.topic.status !== statusF) return false
@@ -261,6 +262,8 @@ export function Binder({ data, actions, area, rootGroup }: { data: StudyData; ac
     })
     .map(({ e }) => e)
     .sort((a, b) => (sort === 'az' ? a.topic.title.localeCompare(b.topic.title, 'pt-BR') : sort === 'criadas' ? b.note.createdAt.localeCompare(a.note.createdAt) : b.updatedAt.localeCompare(a.updatedAt)))
+  const picked = list.find((e) => e.note.id === openId)
+  const sel = picked ?? list[0]
 
   // as divisórias: área › grupo (idioma, categoria, continente) › nível ou categoria
   const tree = useMemo(() => {
@@ -268,151 +271,241 @@ export function Binder({ data, actions, area, rootGroup }: { data: StudyData; ac
     for (const { k } of keyed) {
       if (!areas.has(k.area)) areas.set(k.area, new Map())
       const m = areas.get(k.area)!
-      const d1 = k.d1 ?? '—'
+      const d1 = k.d1 ?? NO_GROUP
       if (!m.has(d1)) m.set(d1, { n: 0, subs: new Map() })
       const x = m.get(d1)!
       x.n++
       if (k.d2) x.subs.set(k.d2, (x.subs.get(k.d2) ?? 0) + 1)
     }
-    return areas
+    return [...areas.entries()].sort((a, b) => STUDY_AREAS.indexOf(a[0]) - STUDY_AREAS.indexOf(b[0]))
   }, [keyed])
-  // as pilhas: uma por idioma, categoria ou continente, com quantas fichas faltam revisar (concluídas e ainda não revisadas)
-  const pileList = useMemo(() => {
-    const m = new Map<string, { key: string; label: string; mark: string; color: string; n: number; review: number; last: string; div: { area: StudyArea; d1?: string } }>()
-    for (const { e, k } of keyed) {
-      const key = `${k.area}:${k.d1 ?? '—'}`
-      const g = k.d1 ? data.groupById.get(k.d1) : undefined
-      const p = m.get(key) ?? { key, label: g?.name ?? AREA_LABELS[k.area], mark: (g?.meta.flag as string) ?? g?.icon ?? AREA_ICONS[k.area], color: g?.color ?? (g?.meta.colors as string[] | undefined)?.[0] ?? STUDY_COLOR, n: 0, review: 0, last: '', div: k.d1 ? { area: k.area, d1: k.d1 } : { area: k.area } }
-      p.n++
-      if (toReview(e)) p.review++
-      if (e.updatedAt > p.last) p.last = e.updatedAt
-      m.set(key, p)
-    }
-    return [...m.values()].sort((a, b) => b.review - a.review || b.last.localeCompare(a.last))
-  }, [keyed, data.groupById])
+  const d1Label = (d1: string) => (d1 === NO_GROUP ? 'Sem categoria' : (data.groupById.get(d1)?.name ?? '—'))
+  const d1Mark = (d1: string) => {
+    const g = data.groupById.get(d1)
+    return (g?.meta.flag as string) ?? g?.icon ?? ''
+  }
   const subLabel = (key: string) => (key.startsWith('nivel:') ? (levelOf(key.slice(6))?.name ?? key.slice(6)) : (data.groupById.get(key)?.name ?? '—'))
-  const isOn = (a?: StudyArea, d1?: string, d2?: string) => (div?.area ?? null) === (a ?? null) && (div?.d1 ?? null) === (d1 ?? null) && (div?.d2 ?? null) === (d2 ?? null)
+  const divLabel = !div?.area ? '' : div.d2 ? subLabel(div.d2) : div.d1 ? d1Label(div.d1) : AREA_LABELS[div.area]
+  const color = div?.area ? AREA_TAB_COLORS[div.area] : STUDY_COLOR
+  const pick = (d: BinderDiv | null) => (setDiv(d), setOpenId(null), setReview(false))
 
   if (!keyed.length)
     return (
       <div className="es-binder-empty">
         <BookOpen className="h-6 w-6" aria-hidden />
-        <p className="m-0">
-          O fichário junta as anotações dos tópicos{area ? ` de ${AREA_LABELS[area]}` : ''}. Ainda não há nenhuma: abra um tópico e escreva no caderno dele. Ela aparece aqui sozinha, sem cópia.
-        </p>
+        <p className="m-0">O fichário junta as anotações dos tópicos. Ainda não há nenhuma: abra um tópico e escreva no caderno dele. Ela aparece aqui sozinha, sem cópia.</p>
       </div>
     )
   return (
-    <div className="es-binder">
-      <nav className="es-binder-tabs" aria-label="Divisórias do fichário">
-        <button type="button" className={cn('es-div', isOn() && 'is-on')} onClick={() => setDiv(null)}>
-          Todas <small>{keyed.length}</small>
+    <div className={cn('es-fold', picked && 'is-reading')} style={{ '--c': color } as CSSProperties}>
+      <nav className="es-fold-tabs" aria-label="Divisórias do fichário">
+        <button type="button" className={cn('es-fold-tab', !div && 'is-on')} aria-pressed={!div} style={{ '--c': STUDY_COLOR } as CSSProperties} onClick={() => pick(null)}>
+          <span className="es-fold-tab-t">Todas</span>
+          <small>{keyed.length}</small>
         </button>
-        {[...tree.entries()].map(([a, m]) => (
-          <div key={a} className="es-div-group">
-            {!area && (
-              <button type="button" className={cn('es-div is-area', isOn(a) && 'is-on')} onClick={() => setDiv({ area: a })}>
-                {AREA_ICONS[a]} {AREA_LABELS[a]} <small>{[...m.values()].reduce((s, x) => s + x.n, 0)}</small>
+        {tree.map(([a, m]) => {
+          const onA = div?.area === a
+          return (
+            <Fragment key={a}>
+              <button type="button" className={cn('es-fold-tab', onA && 'is-on')} aria-pressed={onA && !div?.d1} style={{ '--c': AREA_TAB_COLORS[a] } as CSSProperties} onClick={() => pick({ area: a })}>
+                <span aria-hidden>{AREA_ICONS[a]}</span>
+                <span className="es-fold-tab-t">{AREA_LABELS[a]}</span>
+                <small>{[...m.values()].reduce((s, x) => s + x.n, 0)}</small>
               </button>
-            )}
-            {[...m.entries()].map(([d1, x]) => {
-              const g = data.groupById.get(d1)
-              if (rootGroup && d1 === rootGroup && !x.subs.size) return null
-              return (
-                <div key={d1} className="es-div-sub">
-                  {!(rootGroup && d1 === rootGroup) && (
-                    <button type="button" className={cn('es-div', isOn(a, d1) && 'is-on')} style={{ '--c': g?.color ?? STUDY_COLOR } as CSSProperties} onClick={() => setDiv({ area: a, d1 })}>
-                      {g?.icon ?? (g?.meta.flag as string) ?? ''} {g?.name ?? 'Sem categoria'} <small>{x.n}</small>
+              {onA &&
+                [...m.entries()].map(([d1, x]) => (
+                  <Fragment key={d1}>
+                    <button type="button" className={cn('es-fold-sub', div?.d1 === d1 && 'is-on')} aria-pressed={div?.d1 === d1 && !div?.d2} onClick={() => pick({ area: a, d1 })}>
+                      {d1Mark(d1) && <span aria-hidden>{d1Mark(d1)}</span>}
+                      <span className="es-fold-tab-t">{d1Label(d1)}</span>
+                      <small>{x.n}</small>
                     </button>
-                  )}
-                  {[...x.subs.entries()].map(([d2, n]) => (
-                    <button key={d2} type="button" className={cn('es-div is-leaf', isOn(a, d1, d2) && 'is-on')} onClick={() => setDiv({ area: a, d1, d2 })}>
-                      {subLabel(d2)} <small>{n}</small>
-                    </button>
-                  ))}
-                </div>
-              )
-            })}
-          </div>
-        ))}
+                    {div?.d1 === d1 &&
+                      [...x.subs.entries()].map(([d2, n]) => (
+                        <button key={d2} type="button" className={cn('es-fold-sub is-leaf', div?.d2 === d2 && 'is-on')} aria-pressed={div?.d2 === d2} onClick={() => pick({ area: a, d1, d2 })}>
+                          <span className="es-fold-tab-t">{subLabel(d2)}</span>
+                          <small>{n}</small>
+                        </button>
+                      ))}
+                  </Fragment>
+                ))}
+            </Fragment>
+          )
+        })}
       </nav>
-      <div className="es-binder-main">
-        <div className="filter-bar toolbar-row" role="group" aria-label="Filtros do fichário">
-          <SearchBox value={q} onChange={setQ} label="Buscar nas anotações" />
-          <PillSelect label="Ordem" value={sort} onChange={setSort} options={[{ value: 'atualizadas', label: 'Atualizadas' }, { value: 'criadas', label: 'Criadas' }, { value: 'az', label: 'A–Z' }]} />
-          <PillSelect label="Status" value={statusF} neutral="" onChange={setStatusF} options={[{ value: '', label: 'Todos' }, ...STATUS_ORDER.map((s) => ({ value: s, label: STATUS_LABELS[s] }))]} />
-          <button type="button" className="chip chip-sm" aria-pressed={recent} onClick={() => setRecent((v) => !v)}>
-            Recentes (7 dias)
-          </button>
-          <button type="button" className="chip chip-sm" aria-pressed={favs} onClick={() => setFavs((v) => !v)}>
-            <Star className="h-3.5 w-3.5" /> Favoritas
-          </button>
-          <button type="button" className="chip chip-sm" aria-pressed={review} onClick={() => setReview((v) => !v)}>
-            Para revisar
-          </button>
-          <button type="button" className="chip chip-sm" aria-pressed={piles && !div} onClick={() => (setDiv(null), setPiles(true), setReview(false))}>
-            Pilhas
-          </button>
+      <div className="es-fold-body">
+        <div className="es-fold-list">
+          <div className="filter-bar toolbar-row" role="group" aria-label="Filtros do fichário">
+            <SearchBox value={q} onChange={setQ} label="Buscar nas anotações" placeholder={divLabel ? `Buscar em ${divLabel}` : 'Buscar no fichário todo'} />
+            <PillSelect label="Ordem" value={sort} onChange={setSort} options={[{ value: 'atualizadas', label: 'Atualizadas' }, { value: 'criadas', label: 'Criadas' }, { value: 'az', label: 'A–Z' }]} />
+            <PillSelect label="Status" value={statusF} neutral="" onChange={setStatusF} options={[{ value: '', label: 'Todos' }, ...STATUS_ORDER.map((s) => ({ value: s, label: STATUS_LABELS[s] }))]} />
+            <button type="button" className="chip chip-sm" aria-pressed={review} onClick={() => (setReview((v) => !v), setOpenId(null))}>
+              Para revisar {reviewN}
+            </button>
+            <button type="button" className="chip chip-sm" aria-pressed={recent} onClick={() => setRecent((v) => !v)}>
+              Recentes (7 dias)
+            </button>
+            <button type="button" className="chip chip-sm" aria-pressed={favs} aria-label="Favoritas" onClick={() => setFavs((v) => !v)}>
+              <Star className="h-3.5 w-3.5" />
+            </button>
+          </div>
+          {list.length === 0 ? (
+            <p className="item-empty">Nenhuma anotação com esses filtros.</p>
+          ) : (
+            <ul className="es-fold-cards" aria-label="Anotações">
+              {list.map((e) => (
+                <li key={e.note.id}>
+                  <button type="button" className={cn('es-fcard', sel === e && 'is-on')} aria-pressed={sel === e} onClick={() => setOpenId(e.note.id)}>
+                    <span className="es-fcard-top">
+                      <b>
+                        {e.topic.kind === 'pais' && <span aria-hidden>{e.topic.info.flag} </span>}
+                        {e.topic.title}
+                      </b>
+                      <small>{updatedLabel(e.updatedAt)}</small>
+                    </span>
+                    <span className="es-crumb">{e.path.map((p) => p.label).join(' › ')}</span>
+                    {e.excerpt && <span className="es-note-ex">{e.excerpt}</span>}
+                    <span className="es-fcard-chips">
+                      <StatusTag status={e.topic.status} />
+                      {toReview(e) && <span className="es-tag is-review">Revisar</span>}
+                      {e.topic.favorite && <Star className="h-3.5 w-3.5 fill-current text-[color:var(--v-brand)]" aria-label="favorita" />}
+                    </span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
         </div>
-        {piles && pileList.length > 1 && !div && !q.trim() && !favs && !recent && !statusF && !review ? (
-          <ul className="es-piles" aria-label="Pilhas do fichário">
-            {pileList.map((p) => (
-              <li key={p.key} className="es-pile" style={{ '--c': p.color } as CSSProperties}>
-                <button type="button" className="es-pile-open" onClick={() => (setDiv(p.div), setPiles(false))}>
-                  <span className="es-pile-stack" aria-hidden>
-                    <i />
-                    <i />
-                    <i>{p.mark}</i>
-                  </span>
-                  <span className="min-w-0">
-                    <b className="block truncate">{p.label}</b>
-                    <small className="text-muted">
-                      {p.n === 1 ? '1 ficha' : `${p.n} fichas`} · atualizada {updatedLabel(p.last)}
-                    </small>
-                  </span>
-                </button>
-                {p.review > 0 ? (
-                  <Button size="sm" variant="secondary" onClick={() => (setDiv(p.div), setReview(true), setPiles(false))}>
-                    Revisar {p.review}
-                  </Button>
-                ) : (
-                  <span className="text-xs text-muted">nada para revisar</span>
-                )}
-              </li>
-            ))}
-          </ul>
-        ) : list.length === 0 ? (
-          <p className="item-empty">Nenhuma anotação com esses filtros.</p>
-        ) : (
-          <ul className="es-notes" aria-label="Anotações">
-            {list.map((e) => (
-              <NoteCard key={e.note.id} e={e} onOpen={() => openFull('estudo', e.topic.id)} onFav={() => actions.toggle(e.topic, 'favorite')} />
-            ))}
-          </ul>
+        {sel && (
+          <article className="es-fold-read" aria-label={`Ficha: ${sel.topic.title}`}>
+            <button type="button" className="es-fold-back" onClick={() => setOpenId(null)}>
+              ← Voltar às fichas
+            </button>
+            <span className="es-crumb">{sel.path.map((p) => p.label).join(' › ')}</span>
+            <div className="es-fold-read-head">
+              <h3>
+                {sel.topic.kind === 'pais' && <span aria-hidden>{sel.topic.info.flag} </span>}
+                {sel.topic.title}
+              </h3>
+              <button type="button" className="icon-btn icon-btn-sm" aria-pressed={sel.topic.favorite} aria-label={sel.topic.favorite ? `Tirar ${sel.topic.title} dos favoritos` : `Favoritar ${sel.topic.title}`} onClick={() => actions.toggle(sel.topic, 'favorite')}>
+                <Star className={cn('h-4 w-4', sel.topic.favorite && 'fill-current text-[color:var(--v-brand)]')} />
+              </button>
+            </div>
+            <span className="es-fcard-chips">
+              <StatusTag status={sel.topic.status} />
+              {toReview(sel) && <span className="es-tag is-review">Revisar</span>}
+              <small className="text-muted">atualizada {updatedLabel(sel.updatedAt)}</small>
+            </span>
+            <ReadBlocks blocks={sel.note.blocks} />
+            <div className="es-fold-actions">
+              {toReview(sel) && <Button onClick={() => actions.toggle(sel.topic, 'reviewed')}>Marcar como revisada</Button>}
+              <Button variant="secondary" onClick={() => openFull('estudo', sel.topic.id)}>
+                Abrir o caderno
+              </Button>
+            </div>
+          </article>
         )}
       </div>
     </div>
   )
 }
 
-function NoteCard({ e, onOpen, onFav }: { e: BinderEntry; onOpen: () => void; onFav: () => void }) {
+function StatusTag({ status }: { status: StudyStatus }) {
   return (
-    <li className="es-note">
-      <button type="button" className="es-note-main" onClick={onOpen}>
-        <span className="es-crumb">{e.path.map((p) => p.label).join(' › ')}</span>
-        <b>
-          {e.topic.kind === 'pais' && <span aria-hidden>{e.topic.info.flag} </span>}
-          {e.topic.title}
-        </b>
-        {e.excerpt && <span className="es-note-ex">{e.excerpt}</span>}
-        <span className="text-xs text-muted">
-          atualizada {updatedLabel(e.updatedAt)} · {STATUS_LABELS[e.topic.status]} · Abrir e continuar escrevendo ›
-        </span>
-      </button>
-      <button type="button" className="icon-btn icon-btn-sm" aria-pressed={e.topic.favorite} aria-label={e.topic.favorite ? `Tirar ${e.topic.title} dos favoritos` : `Favoritar ${e.topic.title}`} onClick={onFav}>
-        <Star className={cn('h-4 w-4', e.topic.favorite && 'fill-current text-[color:var(--v-brand)]')} />
-      </button>
-    </li>
+    <span className="es-tag" style={{ '--c': STATUS_COLORS[status] } as CSSProperties}>
+      {STATUS_LABELS[status]}
+    </span>
+  )
+}
+
+/** O caderno só para ler (na ficha aberta do Fichário). */
+export function ReadBlocks({ blocks }: { blocks: NoteBlock[] }) {
+  let n = 0
+  return (
+    <div className="es-read">
+      {blocks.map((b) => {
+        n = b.type === 'ol' ? n + 1 : 0
+        const pad = b.indent ? { paddingLeft: `${b.indent * 1.1}rem` } : undefined
+        switch (b.type) {
+          case 'sheet':
+            return (
+              <p key={b.id} className="es-read-page">
+                {b.text || 'Página'}
+              </p>
+            )
+          case 'h1':
+          case 'h2':
+          case 'h3':
+            return b.text.trim() ? (
+              <p key={b.id} className={`es-read-${b.type}`}>
+                {b.text}
+              </p>
+            ) : null
+          case 'ul':
+            return (
+              <p key={b.id} className="es-read-li" style={pad}>
+                <span aria-hidden>• </span>
+                {b.text}
+              </p>
+            )
+          case 'ol':
+            return (
+              <p key={b.id} className="es-read-li" style={pad}>
+                {n}. {b.text}
+              </p>
+            )
+          case 'todo':
+            return (
+              <p key={b.id} className="es-read-li" style={pad}>
+                <span aria-hidden>{b.checked ? '☑' : '☐'} </span>
+                {b.text}
+              </p>
+            )
+          case 'callout':
+          case 'quote':
+            return b.text.trim() ? (
+              <blockquote key={b.id} className={`es-read-${b.type}`}>
+                {b.text}
+              </blockquote>
+            ) : null
+          case 'toggle':
+            return (
+              <details key={b.id} className="es-read-toggle">
+                <summary>{b.text}</summary>
+                {b.body && <p>{b.body}</p>}
+              </details>
+            )
+          case 'link':
+            return b.url ? (
+              <p key={b.id}>
+                <a href={b.url} target="_blank" rel="noreferrer">
+                  {b.text || b.url}
+                </a>
+              </p>
+            ) : null
+          case 'divider':
+            return <hr key={b.id} />
+          case 'image':
+            return b.url && /^https?:/.test(b.url) ? <img key={b.id} src={b.url} alt={b.text} className="es-read-img" /> : null
+          case 'page':
+            return null
+          case 'table':
+            return (b.rows ?? []).length ? (
+              <div key={b.id} className="es-read-table">
+                <table>
+                  <tbody>
+                    {(b.rows ?? []).map((r, i) => (
+                      <tr key={i}>{r.map((c, j) => (i === 0 ? <th key={j}>{c}</th> : <td key={j}>{c}</td>))}</tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            ) : null
+          default:
+            return b.text.trim() ? <p key={b.id}>{b.text}</p> : null
+        }
+      })}
+    </div>
   )
 }
 

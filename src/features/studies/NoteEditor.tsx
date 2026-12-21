@@ -29,7 +29,7 @@ export const BLOCK_OPTIONS: Opt[] = [
   { type: 'link', label: 'Link', hint: 'Endereço com nome', keys: 'link endereco site url' },
   { type: 'divider', label: 'Separador', hint: 'Uma linha', keys: 'separador linha divisor ---' },
   { type: 'table', label: 'Tabela', hint: 'Linhas e colunas, como no Notion', keys: 'tabela planilha colunas linhas grade table' },
-  { type: 'page', label: 'Página interna', hint: 'Um subtópico com o próprio caderno', keys: 'pagina interna subtopico subpagina' },
+  { type: 'page', label: 'Página', hint: 'Uma página nova do caderno, com aba em cima', keys: 'pagina interna subtopico subpagina nova aba' },
 ]
 const TEXT_TYPES: NoteBlockType[] = ['p', 'h1', 'h2', 'h3', 'ul', 'ol', 'todo', 'callout', 'quote', 'toggle']
 const LISTS: NoteBlockType[] = ['ul', 'ol', 'todo']
@@ -48,7 +48,7 @@ const SHORTCUTS: [RegExp, NoteBlockType, Partial<NoteBlock>?][] = [
   [/^---$/, 'divider'],
 ]
 
-export function NoteEditor({ blocks, onChange, onCreatePage, pageTitle, onOpenPage, label = 'Caderno', placeholder = 'Escreva aqui. Digite “/” para títulos, listas, checklist, imagem, link e mais.' }: { blocks: NoteBlock[]; onChange: (b: NoteBlock[]) => void; /** cria o subtópico e devolve o id */ onCreatePage?: () => Promise<{ id: string; title: string } | null>; pageTitle?: (id: string) => string | null; onOpenPage?: (id: string) => void; label?: string; placeholder?: string }) {
+export function NoteEditor({ blocks, onChange, onCreatePage, pageTitle, onOpenPage, onPageToTopic, label = 'Caderno', placeholder = 'Escreva aqui. Digite “/” para títulos, listas, checklist, imagem, link e mais.' }: { blocks: NoteBlock[]; onChange: (b: NoteBlock[]) => void; /** cria o subtópico e devolve o id */ onCreatePage?: () => Promise<{ id: string; title: string } | null>; pageTitle?: (id: string) => string | null; onOpenPage?: (id: string) => void; /** a página citada vira subtópico */ onPageToTopic?: (ref: string) => void; label?: string; placeholder?: string }) {
   const list = blocks.length ? blocks : EMPTY_DOC
   const refs = useRef(new Map<string, HTMLTextAreaElement>())
   const [focus, setFocus] = useState<{ id: string; pos: number | 'end' } | null>(null)
@@ -313,10 +313,17 @@ export function NoteEditor({ blocks, onChange, onCreatePage, pageTitle, onOpenPa
             {b.type === 'link' && <LinkBlock block={b} onPatch={(p) => patch(b.id, p)} />}
             {b.type === 'table' && <TableBlock block={b} onPatch={(p) => patch(b.id, p)} />}
             {b.type === 'page' && (
-              <button type="button" className="note-page" onClick={() => b.ref && onOpenPage?.(b.ref)}>
-                <FileText aria-hidden /> <span>{(b.ref && pageTitle?.(b.ref)) || b.text || 'Página interna'}</span>
-                {b.ref && !pageTitle?.(b.ref) && <small className="text-muted">(apagada)</small>}
-              </button>
+              <span className="note-page-row">
+                <button type="button" className="note-page" onClick={() => b.ref && onOpenPage?.(b.ref)}>
+                  <FileText aria-hidden /> <span>{(b.ref && pageTitle?.(b.ref)) || b.text || 'Página'}</span>
+                  {b.ref && !pageTitle?.(b.ref) && <small className="text-muted">(apagada)</small>}
+                </button>
+                {onPageToTopic && b.ref?.startsWith('pg:') && pageTitle?.(b.ref) && (
+                  <button type="button" className="note-page-sub" onClick={() => onPageToTopic(b.ref!)} aria-label={`Virar subtópico: ${pageTitle(b.ref)}`}>
+                    Virar subtópico
+                  </button>
+                )}
+              </span>
             )}
           </div>
           {slash?.id === b.id && (
