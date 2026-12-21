@@ -3,7 +3,7 @@ import { Link, useNavigate, useSearch } from '@tanstack/react-router'
 import { ArrowLeft, FileText, LayoutGrid, Map as MapIcon, Pencil, Plus, Table2 } from 'lucide-react'
 import { pageByKey } from '@/config/navigation'
 import { Button, Dialog, TextField } from '@/design-system/components'
-import { STUDY_AREAS, type StudyArea, type StudyGroup, type StudyLevel, type StudyTopic } from '@/domain/entities'
+import { type StudyArea, type StudyGroup, type StudyLevel, type StudyTopic } from '@/domain/entities'
 import { LEVELS } from '@/domain/studies-catalog'
 import { AREA_ICONS, AREA_LABELS, AREA_PATHS, binderEntries, currentLevel, isStarted, languageTopics, STATUS_LABELS, STATUS_ORDER, STUDY_COLOR, topicStats } from '@/domain/studies'
 import { eventsOn } from '@/domain/day'
@@ -20,10 +20,9 @@ import { SearchBox } from '../common/SearchBox'
 import { useOpenFullItem } from '../item/useOpenItem'
 import { useStudyActions, useStudyData, type StudyActions, type StudyData } from './data'
 import { StudyProgress } from './Progress'
-import { Binder, GroupDialog, MaterialsOverview, NewTopicDialog, ProgressBar, updatedLabel, WRAP, type GroupDraft } from './parts'
+import { GroupDialog, NewTopicDialog, ProgressBar, updatedLabel, WRAP, type GroupDraft } from './parts'
 import { AreaShortcuts, CategoryCards, ContinentCards, CountryTiles, LevelMap, ProgressRows, TopicCards, type ProgressRow } from './AreaParts'
 import { DayList, StudyCalendarView, StudySessionDialog, useStudySessions } from './StudyCalendar'
-import { StudyLibrary } from './StudyLibrary'
 import type { CalendarEvent } from '@/domain/entities'
 
 export type StudySearch = { g?: string }
@@ -599,81 +598,6 @@ export function CountriesPage() {
 }
 
 /* =================== Fichário Geral, Biblioteca e Calendário =================== */
-
-/** O que vem no endereço dos atalhos: a área e o grupo (idioma, categoria, continente), o nome e a volta. */
-function useScope(data: StudyData) {
-  const sc = useSearch({ strict: false }) as StudyScope
-  const navigate = useNavigate()
-  const g = sc.a && sc.g ? data.groupById.get(sc.g) : undefined
-  const div = sc.a ? (g ? (g.parentId ? { area: sc.a, d1: g.parentId, d2: g.id } : { area: sc.a, d1: g.id }) : { area: sc.a }) : undefined
-  const name = sc.a ? (g ? g.name : AREA_LABELS[sc.a]) : null
-  const back = () => sc.a && navigate({ to: AREA_PATHS[sc.a], search: g ? { g: g.id } : {} } as never)
-  return { sc, g, div, name, back }
-}
-
-function ScopeBack({ name, back }: { name: string; back: () => void }) {
-  return (
-    <button type="button" className="es-back self-start" onClick={back}>
-      <ArrowLeft className="h-4 w-4" aria-hidden /> Voltar para {name}
-    </button>
-  )
-}
-
-/** O Fichário Geral, ou o fichário só de uma parte (vindo do botão Fichário de um idioma, categoria, continente ou área). */
-export function BinderPage() {
-  const base = pageByKey('estudos-fichario')!
-  const data = useStudyData()
-  const actions = useStudyActions()
-  const navigate = useNavigate()
-  const { sc, div, name, back } = useScope(data)
-  const page = name ? { ...base, label: `Fichário de ${name}`, summary: `As anotações dos cadernos de ${name}, com as divisórias de lá. O Fichário Geral, com tudo, fica em Estudos.` } : base
-  if (data.loading) return <PageHeader page={page} />
-  return (
-    <>
-      <PageHeader page={page} />
-      <div className={WRAP}>
-        <Binder key={`${sc.a ?? ''}:${sc.g ?? ''}`} data={data} actions={actions} scope={div} title={page.label} back={name ? { label: `Voltar para ${name}`, onClick: back } : { label: 'Voltar para Estudos', onClick: () => navigate({ to: '/pilares/estudos' } as never) }} />
-      </div>
-    </>
-  )
-}
-
-/** Os materiais de todos os tópicos (vídeos, aulas, links, PDFs), juntos; ou só de uma parte, vindo do botão Materiais. */
-export function StudyMaterialsPage() {
-  const base = pageByKey('estudos-materiais')!
-  const data = useStudyData()
-  const navigate = useNavigate()
-  const { sc, g, name, back } = useScope(data)
-  const topics = data.topics.filter((t) => (!sc.a || t.area === sc.a) && (!g || t.groupId === g.id || data.groupById.get(t.groupId ?? '')?.parentId === g.id))
-  const page = name ? { ...base, label: `Materiais de ${name}`, summary: `Os vídeos, aulas, links, PDFs e apostilas dos tópicos de ${name}.` } : base
-  return (
-    <>
-      <PageHeader page={page} />
-      <div className={WRAP}>
-        {name ? (
-          <ScopeBack name={name} back={back} />
-        ) : (
-          <div className="filter-bar toolbar-row" role="group" aria-label="De onde são os materiais">
-            <PillSelect label="Área" value="" neutral="" onChange={(a) => navigate({ to: '/pilares/estudos/materiais', search: a ? { a } : {} } as never)} options={[{ value: '', label: 'Todas' }, ...STUDY_AREAS.map((a) => ({ value: a, label: AREA_LABELS[a] }))]} />
-          </div>
-        )}
-        <MaterialsOverview data={data} topics={topics} label={name ?? 'todos os estudos'} />
-      </div>
-    </>
-  )
-}
-
-export function StudyLibraryPage() {
-  const page = pageByKey('estudos-biblioteca')!
-  return (
-    <>
-      <PageHeader page={page} />
-      <div className={WRAP}>
-        <StudyLibrary />
-      </div>
-    </>
-  )
-}
 
 export function StudyCalendarPage() {
   const page = pageByKey('estudos-calendario')!

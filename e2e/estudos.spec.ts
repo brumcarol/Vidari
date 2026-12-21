@@ -229,10 +229,14 @@ test('Fichário em pasta: divisórias, “Para revisar”, ficha aberta e atalho
   const notes = page.getByLabel('Anotações')
   await expect(notes.getByText('Notas de Inglês (exemplo)')).toBeVisible()
   await expect(notes.getByText('Notas de Espanhol (exemplo)')).toHaveCount(0)
-  // é a página só de Inglês: nome próprio, sem as outras áreas, e Voltar leva ao idioma
+  // é a página de Inglês: nome próprio, Inglês marcado nas divisórias (que mostram todos os tópicos, até os vazios), e Voltar leva ao idioma
   await expect(page.getByRole('heading', { level: 1, name: 'Fichário de Inglês' })).toBeVisible()
+  await expect(page.getByRole('navigation', { name: 'Onde você está' }).getByRole('button', { name: 'Fichário Geral' })).toBeVisible()
+  await expect(notes.getByText('Ainda sem anotação').first()).toBeVisible()
   const tabs = page.getByRole('navigation', { name: 'Divisórias do fichário' })
-  await expect(tabs.getByRole('button', { name: /Idiomas/ })).toHaveCount(0)
+  if (await page.getByRole('button', { name: 'Divisórias' }).isVisible()) await page.getByRole('button', { name: 'Divisórias' }).click()
+  await expect(tabs.getByRole('button', { name: /^Inglês( \d+)?$/ })).toHaveAttribute('aria-pressed', 'true')
+  await expect(tabs.getByRole('button', { name: 'Abrir A1 · Iniciante Absoluto' })).toBeVisible()
   await page.getByRole('button', { name: 'Voltar para Inglês' }).click()
   await expect(page.getByLabel('Mapa de estudos de Inglês')).toBeVisible()
   // o Fichário Geral tem tudo; “Para revisar” filtra
@@ -244,12 +248,18 @@ test('Fichário em pasta: divisórias, “Para revisar”, ficha aberta e atalho
   const ficha = page.getByRole('article', { name: 'Ficha: Alfabeto' })
   await expect(ficha).toContainText('Notas de Inglês (exemplo)')
   await ficha.getByRole('button', { name: 'Marcar como revisada' }).click()
+  await ficha.getByRole('button', { name: /Voltar às fichas/ }).click()
   await expect(page.getByRole('button', { name: 'Para revisar 0' })).toBeVisible()
   // o atalho Materiais abre a página de Materiais filtrada
   await page.goto('/pilares/estudos/idiomas')
   await page.getByRole('group', { name: 'Materiais e fichário' }).getByRole('link', { name: /Materiais/ }).click()
   await expect(page.getByRole('heading', { level: 1, name: 'Materiais de Idiomas' })).toBeVisible()
   await expect(page.getByRole('button', { name: 'Voltar para Idiomas' })).toBeVisible()
+  // a Biblioteca também tem a página de cada parte
+  await page.goto('/pilares/estudos/biblioteca?a=paises')
+  await expect(page.getByRole('heading', { level: 1, name: 'Biblioteca de Países' })).toBeVisible()
+  await page.getByRole('navigation', { name: 'Onde você está' }).getByRole('button', { name: 'Biblioteca' }).click()
+  await expect(page.getByRole('heading', { level: 1, name: 'Biblioteca de Estudos' })).toBeVisible()
 
   await page.goto('/pilares/estudos/idiomas')
   await page.getByRole('tab', { name: 'Acompanhamento' }).click()

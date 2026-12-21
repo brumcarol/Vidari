@@ -76,14 +76,19 @@ const LanguagesPage = lazyRouteComponent(() => import('@/features/studies/pages'
 const PersonalPage = lazyRouteComponent(() => import('@/features/studies/pages'), 'PersonalPage')
 const CuriositiesPage = lazyRouteComponent(() => import('@/features/studies/pages'), 'CuriositiesPage')
 const CountriesPage = lazyRouteComponent(() => import('@/features/studies/pages'), 'CountriesPage')
-const StudyLibraryPage = lazyRouteComponent(() => import('@/features/studies/pages'), 'StudyLibraryPage')
-const BinderPage = lazyRouteComponent(() => import('@/features/studies/pages'), 'BinderPage')
-const StudyMaterialsPage = lazyRouteComponent(() => import('@/features/studies/pages'), 'StudyMaterialsPage')
+const StudyLibraryPage = lazyRouteComponent(() => import('@/features/studies/Fichario'), 'BibliotecaPage')
+const BinderPage = lazyRouteComponent(() => import('@/features/studies/Fichario'), 'FicharioPage')
+const StudyMaterialsPage = lazyRouteComponent(() => import('@/features/studies/Fichario'), 'MateriaisPage')
 const StudyCalendarPage = lazyRouteComponent(() => import('@/features/studies/pages'), 'StudyCalendarPage')
 
 /** Estudos: ?g=<id> abre o idioma, a categoria ou o continente. */
 const validateStudySearch = (s: Record<string, unknown>) => (typeof s.g === 'string' && /^[0-9a-f-]{36}$/.test(s.g) ? { g: s.g } : {})
-const validateScopeSearch = (s: Record<string, unknown>) => ({ ...(typeof s.a === 'string' && ['idiomas', 'pessoais', 'curiosidades', 'paises'].includes(s.a) ? { a: s.a } : {}), ...validateStudySearch(s) })
+const validateScopeSearch = (s: Record<string, unknown>) => ({
+  ...(typeof s.a === 'string' && ['idiomas', 'pessoais', 'curiosidades', 'paises'].includes(s.a) ? { a: s.a } : {}),
+  ...validateStudySearch(s),
+  ...(typeof s.l === 'string' && /^[A-C][12]?$/.test(s.l) ? { l: s.l } : {}),
+  ...(typeof s.t === 'string' && /^[0-9a-f-]{36}$/.test(s.t) ? { t: s.t } : {}),
+})
 
 const FilmsPage = () => <WatchListPage kind="filme" />
 const SeriesPage = () => <WatchListPage kind="serie" />
@@ -132,7 +137,7 @@ const SPECIAL: Record<string, (() => React.JSX.Element) | ReturnType<typeof lazy
 /** Páginas que viraram aba de outra: o endereço antigo leva para a aba (ex.: /rotina → Calendário, visão diária). */
 const INSIDE: Record<string, { to: string; search: Record<string, string> }> = { rotina: { to: '/calendario', search: { visao: 'dia' } } }
 /** Páginas que guardam a visão e a data na URL (ex.: /calendario?visao=dia&data=2026-12-03). */
-const SEARCH: Record<string, (s: Record<string, unknown>) => Record<string, unknown>> = { generos: (s) => (typeof s.g === 'string' ? { g: s.g } : {}), calendario: validateCalendarSearch, 'assistir-filmes': validateWatchSearch, 'assistir-series': validateWatchSearch, 'biblioteca-livros': validateBookSearch, hobbies: validateHobbySearch, musica: validateMusicSearch, sons: validateSoundSearch, avaliacoes: validateReviewSearch, 'assistir-avaliacoes': validateReviewSearch, 'biblioteca-avaliacoes': validateReviewSearch, 'explorar-avaliacoes': validateReviewSearch, 'ouvir-avaliacoes': validateReviewSearch, 'biblioteca-sagas': validateSagasSearch, 'poemas-colecoes': validateCollectionSearch, 'poemas-oficina': validateWorkshopSearch, 'diario-jornadas': validateJourneysSearch, 'diario-ferramentas': validateToolsSearch, 'diario-revisoes': validateReviewsSearch, 'diario-arquivo': validateArchiveSearch, 'beleza-produtos': (s) => (typeof s.area === 'string' ? { area: s.area } : {}), 'identidade-visual': validateVisualSearch, 'guarda-roupa': validateWardrobeSearch, 'saude-ocorrencias': (s) => ({ ...(typeof s.id === 'string' ? { id: s.id } : {}), ...(typeof s.ep === 'string' ? { ep: s.ep } : {}) }), 'estudos-idiomas': validateStudySearch, 'estudos-pessoais': validateStudySearch, 'estudos-curiosidades': validateStudySearch, 'estudos-paises': validateStudySearch, 'estudos-materiais': validateScopeSearch, 'estudos-fichario': validateScopeSearch }
+const SEARCH: Record<string, (s: Record<string, unknown>) => Record<string, unknown>> = { generos: (s) => (typeof s.g === 'string' ? { g: s.g } : {}), calendario: validateCalendarSearch, 'assistir-filmes': validateWatchSearch, 'assistir-series': validateWatchSearch, 'biblioteca-livros': validateBookSearch, hobbies: validateHobbySearch, musica: validateMusicSearch, sons: validateSoundSearch, avaliacoes: validateReviewSearch, 'assistir-avaliacoes': validateReviewSearch, 'biblioteca-avaliacoes': validateReviewSearch, 'explorar-avaliacoes': validateReviewSearch, 'ouvir-avaliacoes': validateReviewSearch, 'biblioteca-sagas': validateSagasSearch, 'poemas-colecoes': validateCollectionSearch, 'poemas-oficina': validateWorkshopSearch, 'diario-jornadas': validateJourneysSearch, 'diario-ferramentas': validateToolsSearch, 'diario-revisoes': validateReviewsSearch, 'diario-arquivo': validateArchiveSearch, 'beleza-produtos': (s) => (typeof s.area === 'string' ? { area: s.area } : {}), 'identidade-visual': validateVisualSearch, 'guarda-roupa': validateWardrobeSearch, 'saude-ocorrencias': (s) => ({ ...(typeof s.id === 'string' ? { id: s.id } : {}), ...(typeof s.ep === 'string' ? { ep: s.ep } : {}) }), 'estudos-idiomas': validateStudySearch, 'estudos-pessoais': validateStudySearch, 'estudos-curiosidades': validateStudySearch, 'estudos-paises': validateStudySearch, 'estudos-materiais': validateScopeSearch, 'estudos-fichario': validateScopeSearch, 'estudos-biblioteca': validateScopeSearch }
 
 /** Páginas provisórias: rotas geradas a partir do menu, prontas para receber o conteúdo real. */
 const pageRoutes = PAGES.filter((p) => !['dashboard', 'sistema'].includes(p.key)).map((p) => {

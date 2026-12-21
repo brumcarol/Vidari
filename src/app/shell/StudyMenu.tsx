@@ -8,7 +8,7 @@ import { DuoIcon } from '@/design-system/icons/Icon'
 import { pageIconColor, useGlobalTokens, usePageIcon } from '@/design-system/theme/decor'
 import { useCollection } from '@/data/hooks'
 import { STUDY_AREAS, type StudyArea, type StudyGroup, type StudyTopic } from '@/domain/entities'
-import { AREA_LABELS, AREA_PATHS, byPosition, languageTopics } from '@/domain/studies'
+import { AREA_ICONS, AREA_LABELS, AREA_PATHS, byPosition, languageTopics } from '@/domain/studies'
 import { LEVELS } from '@/domain/studies-catalog'
 import { cn } from '@/lib/cn'
 import { useUI } from '../ui-store'
@@ -158,14 +158,63 @@ export function StudyMenu({ onNavigate, className }: { onNavigate?: () => void; 
         <span>Estudos</span>
       </Link>
       <ul className="m-0 flex list-none flex-col gap-0.5 p-0" aria-label="Páginas de Estudos">
-        {STUDY_PAGES.map((k) => pageByKey(k)).filter(Boolean).map((p) => (
-          <li key={p!.key}>
-            <Link to={p!.path} onClick={onNavigate} className="nav-item" activeOptions={{ exact: true, includeSearch: false }}>
-              <DuoIcon name={iconOf(p!)} color={pageIconColor(p!, tokens)} />
-              <span className="truncate">{p!.label}</span>
-            </Link>
-          </li>
-        ))}
+        {STUDY_PAGES.map((k) => pageByKey(k)).filter(Boolean).map((p) => {
+          // Fichário, Materiais e Biblioteca: a página geral e, na setinha, a de cada área e de cada idioma, categoria ou continente
+          const scoped = p!.key !== 'estudos-calendario'
+          const key = `p:${p!.key}`
+          const open = scoped && isOpen(key, false)
+          const id = `menu-estudos-${p!.key}`
+          return (
+            <li key={p!.key}>
+              <div className="flex items-center gap-0.5">
+                <div className="min-w-0 flex-1">
+                  <Link to={p!.path} onClick={onNavigate} className="nav-item" activeOptions={{ exact: true, includeSearch: true }}>
+                    <DuoIcon name={iconOf(p!)} color={pageIconColor(p!, tokens)} />
+                    <span className="truncate">{p!.label}</span>
+                  </Link>
+                </div>
+                {scoped && (
+                  <button type="button" className="nav-sub-toggle" aria-expanded={open} aria-controls={id} aria-label={`${open ? 'Esconder' : 'Mostrar'} as partes de ${p!.label}`} onClick={() => flip(key)}>
+                    {open ? <ChevronDown aria-hidden="true" /> : <ChevronRight aria-hidden="true" />}
+                  </button>
+                )}
+              </div>
+              {open && (
+                <ul id={id} className="nav-sub">
+                  {STUDY_AREAS.map((area) =>
+                    row(
+                      {
+                        key: `${key}:${area}`,
+                        label: AREA_LABELS[area],
+                        link: (
+                          <Link to={p!.path as never} search={{ a: area } as never} onClick={onNavigate} className="nav-item is-sub" activeOptions={{ exact: true, includeSearch: true }}>
+                            <span className="study-nav-emoji" aria-hidden>{AREA_ICONS[area]}</span>
+                            <span className="truncate">{AREA_LABELS[area]}</span>
+                          </Link>
+                        ),
+                        kids: () =>
+                          groups
+                            .filter((g) => g.area === area && !g.parentId)
+                            .map((g) => ({
+                              key: `${key}:g:${g.id}`,
+                              label: g.name,
+                              link: (
+                                <Link to={p!.path as never} search={{ a: area, g: g.id } as never} onClick={onNavigate} className="nav-item is-sub" activeOptions={{ exact: true, includeSearch: true }}>
+                                  {groupMark(g)}
+                                  <span className="truncate">{g.name}</span>
+                                </Link>
+                              ),
+                              kids: () => [],
+                            })),
+                      },
+                      2,
+                    ),
+                  )}
+                </ul>
+              )}
+            </li>
+          )
+        })}
       </ul>
       {STUDY_AREAS.map((area) => {
         const key = `a:${area}`

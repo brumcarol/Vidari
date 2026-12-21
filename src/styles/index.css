@@ -8405,3 +8405,53 @@ button.es-brief-row:hover .es-brief-pen, button.es-brief-row:focus-visible .es-b
 .page-crumbs a:hover { background: color-mix(in srgb, currentColor 12%, transparent); text-decoration: underline; text-underline-offset: 3px; }
 .page-crumbs > span:not(.duo-icon) { color: var(--v-muted); font-weight: 500; }
 .page-crumbs-sep { width: .8rem; height: .8rem; opacity: .55; flex: none; }
+
+/* Arrastar para mudar a largura (21/12) */
+.rs-handle { position: relative; flex: none; width: 10px; cursor: col-resize; touch-action: none; outline: none; z-index: 4; }
+.rs-handle::after { content: ''; position: absolute; top: 0; bottom: 0; left: 4px; width: 2px; border-radius: 2px; background: transparent; transition: background .15s; }
+.rs-handle:hover::after, .rs-handle:focus-visible::after, .rs-handle.is-active::after { background: color-mix(in srgb, var(--c, var(--v-brand)) 55%, transparent); }
+body:has(.rs-handle.is-active) { cursor: col-resize; user-select: none; }
+
+/* Fichário, Materiais e Biblioteca em tela inteira, com as divisórias do lado (21/12) */
+.fch { display: grid; grid-template-columns: var(--tree-w, 17rem) 10px minmax(0, 1fr); align-items: start; min-height: calc(100vh - 3rem); margin: clamp(.6rem, 2vw, 1.4rem) clamp(.6rem, 2vw, 1.4rem) 0; border-radius: 22px 22px 0 0; background: var(--v-surface); box-shadow: inset 0 0 0 1px var(--v-line); }
+.fch-tree { position: sticky; top: 3rem; max-height: calc(100vh - 3.5rem); overflow-y: auto; padding: 1rem .5rem 2rem .6rem; scrollbar-width: thin; }
+.fch-tree-rs { align-self: stretch; margin-left: -6px; }
+.fch-tree-rs::after { background: var(--v-line); width: 1px; left: 5px; }
+.fch-row { --d: 0; display: flex; align-items: center; gap: .1rem; padding-left: calc(var(--d) * .85rem); border-radius: 8px; }
+.fch-row:hover { background: color-mix(in srgb, var(--c) 7%, transparent); }
+.fch-row.is-on { background: color-mix(in srgb, var(--c) 15%, transparent); }
+.fch-row.is-area { margin-top: .35rem; }
+.fch-row.is-area .fch-name { font-weight: 700; font-size: .86rem; }
+.fch-row.is-muted .fch-name { color: color-mix(in srgb, var(--v-ink) 55%, var(--v-muted)); font-weight: 400; }
+.fch-name { flex: 1; min-width: 0; display: flex; align-items: center; gap: .45rem; min-height: 1.95rem; border: 0; background: none; padding: 0 .35rem; font: 500 .84rem var(--font-body); color: var(--v-ink); text-align: left; cursor: pointer; }
+.fch-row.is-on .fch-name { font-weight: 700; }
+.fch-name svg { width: .9rem; height: .9rem; flex: none; color: color-mix(in srgb, var(--c) 60%, var(--v-muted)); }
+.fch-name small { margin-left: auto; flex: none; font-size: .7rem; font-weight: 600; color: var(--v-muted); }
+.fch-mark { flex: none; width: 1.3rem; text-align: center; font-size: .9rem; line-height: 1; }
+.fch-main { min-width: 0; display: flex; flex-direction: column; padding: 1.1rem clamp(1rem, 3vw, 2.4rem) 6rem; }
+.fch-head { display: flex; flex-direction: column; gap: .35rem; margin-bottom: 1rem; }
+.fch-crumbs { color: var(--estudos-text, var(--c)); margin-bottom: 0; }
+.fch-crumb { border: 0; background: none; padding: .05rem .2rem; margin: 0 -.2rem; border-radius: 6px; font: inherit; color: inherit; cursor: pointer; }
+.fch-crumb:hover { background: color-mix(in srgb, currentColor 12%, transparent); text-decoration: underline; text-underline-offset: 3px; }
+.fch-title-row { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem .8rem; }
+.fch-title { margin: 0; font: 600 clamp(1.7rem, 3.2vw, 2.2rem)/1.1 var(--font-display); }
+.fch-tree-btn { display: none; }
+.fch-tools { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; }
+.fch-body { display: flex; flex-direction: column; gap: .8rem; }
+.fch-sum { margin: 0; font-size: .8rem; color: var(--v-muted); }
+.fch-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr)); gap: .65rem; }
+.es-fcard.is-empty { background: color-mix(in srgb, var(--v-surface-2) 60%, var(--v-surface)); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--v-line) 70%, transparent); }
+.es-note-ex.is-empty { font-style: italic; color: var(--v-muted); }
+.fch-paper { position: relative; width: 100%; max-width: min(100%, var(--paper-w, 860px)); margin: 0 auto; display: flex; flex-direction: column; gap: .55rem; padding: .4rem clamp(.2rem, 2vw, 1.6rem) 3rem; }
+.fch-paper-rs { position: absolute; top: 0; bottom: 0; right: -14px; }
+.fch-paper-top { display: flex; align-items: center; justify-content: space-between; gap: .5rem; flex-wrap: wrap; }
+.fch-paper .es-fold-back { display: inline-flex; }
+.fch-paper-acts { display: flex; align-items: center; gap: .3rem; }
+.fch-ficha-title { margin: 0; font: 600 clamp(2rem, 4.2vw, 2.8rem)/1.1 var(--font-display); }
+.fch-paper .note-editor { font-size: 1.02rem; line-height: 1.8; }
+@media (max-width: 63.99rem) {
+  .fch { grid-template-columns: minmax(0, 1fr); margin: .5rem; }
+  .fch-tree, .fch-tree-rs, .fch-paper-rs { display: none; }
+  .fch-tree.is-open { display: block; position: static; max-height: 60vh; border-bottom: 1px solid var(--v-line); }
+  .fch-tree-btn { display: inline-flex; }
+}

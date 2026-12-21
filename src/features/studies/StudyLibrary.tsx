@@ -1,3 +1,4 @@
+import { topicIn, type StudySel } from './StudyShell'
 import { useMemo, useState, type CSSProperties, type ReactNode } from 'react'
 import { useNavigate } from '@tanstack/react-router'
 import { Columns3, LayoutGrid, Library, Link2, List, Plus, Star, Table2, X } from 'lucide-react'
@@ -62,6 +63,33 @@ function originOf(l: EntityLink, data: StudyData): Origin | null {
   return { linkId: l.id, type, id, label: g.name, flag: (g.meta.flag as string) ?? g.icon ?? '', color: g.color ?? STUDY_COLOR, area: g.area, shelf: g.name }
 }
 
+/** A origem está na parte escolhida (área, idioma, categoria, continente, nível, tópico)? */
+function originIn(o: Origin, sel: StudySel, data: StudyData): boolean {
+  if (o.type === 'estudo') {
+    const t = data.topicById.get(o.id)
+    return !!t && topicIn(t, sel, data)
+  }
+  if (sel.t || sel.l) return false
+  if (o.area !== sel.a) return false
+  if (!sel.g) return true
+  let g = data.groupById.get(o.id)
+  for (let i = 0; g && i < 6; i++) {
+    if (g.id === sel.g) return true
+    g = g.parentId ? data.groupById.get(g.parentId) : undefined
+  }
+  return false
+}
+
+/** Quantos itens da Biblioteca cada tópico tem (para os números da árvore). */
+export function useLibraryCounts(data: StudyData) {
+  const { entries } = useStudyLibrary(data)
+  return useMemo(() => {
+    const m = new Map<string, number>()
+    for (const e of entries) for (const o of e.origins) if (o.type === 'estudo') m.set(o.id, (m.get(o.id) ?? 0) + 1)
+    return m
+  }, [entries])
+}
+
 /** Os itens ligados aos estudos (uma entrada por item, com todas as origens). */
 export function useStudyLibrary(data: StudyData) {
   const links = useCollection('entity_links').data ?? EMPTY
@@ -120,9 +148,10 @@ function useItemInfo() {
 }
 
 /** Biblioteca de Estudos (E1): o que já está ligado a algum estudo, sem cadastro novo. */
-export function StudyLibrary() {
+export function StudyLibrary({ sel }: { sel?: StudySel } = {}) {
   const data = useStudyData()
-  const { entries } = useStudyLibrary(data)
+  const { entries: everything } = useStudyLibrary(data)
+  const entries = useMemo(() => (sel?.a ? everything.filter((e) => e.origins.some((o) => originIn(o, sel, data))) : everything), [everything, sel, data])
   const openRef = useOpenRef()
   const openFull = useOpenFullItem()
   const navigate = useNavigate()

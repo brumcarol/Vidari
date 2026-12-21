@@ -1043,3 +1043,9 @@ Prévia aprovada: “Prévia: Sagas e Ouvir” (8 telas). Mudança no banco (mig
 - O botão “Abrir o menu de Estudos” agora fica ao lado do título das páginas de Estudos e da página de cada tópico (aparece quando o menu de Estudos está fechado, recolhido ou no celular).
 - Menu de Estudos: cada categoria, idioma e continente tem o seu ícone redondo, igual às páginas (emoji, bandeira ou ícone do desenho).
 - Guiazinho em todas as páginas: no topo, acima do título, o caminho até a página (Início › pilar ou grupo › página-mãe), com links.
+
+## Fichário, Materiais e Biblioteca com divisórias (21/12)
+- As três viraram páginas largas, em tela inteira (no jeito da página inteira do caderno), com as divisórias do lado: área › idioma, categoria ou continente › nível › tópico › subtópico, com setinhas.
+- Cada divisória é a página daquela parte (“Fichário de Inglês”, “Materiais de Idiomas”, “Biblioteca de Países”), com o caminho em cima levando de volta a cada degrau. No menu de Estudos, Fichário Geral, Materiais e Biblioteca ganharam setinha com as áreas e os idiomas, categorias e continentes.
+- O Fichário mostra todos os tópicos, até os sem anotação (mais apagadinhos), e os subtópicos na árvore. A ficha abre numa página larga, editável, com “Caderno em página inteira” e “Baixar esta ficha”.
+- Arrastar a beirada muda a largura das divisórias e da ficha (fica guardado no aparelho; dois cliques voltam ao normal).
