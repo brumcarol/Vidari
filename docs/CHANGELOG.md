@@ -1049,3 +1049,12 @@ Prévia aprovada: “Prévia: Sagas e Ouvir” (8 telas). Mudança no banco (mig
 - Cada divisória é a página daquela parte (“Fichário de Inglês”, “Materiais de Idiomas”, “Biblioteca de Países”), com o caminho em cima levando de volta a cada degrau. No menu de Estudos, Fichário Geral, Materiais e Biblioteca ganharam setinha com as áreas e os idiomas, categorias e continentes.
 - O Fichário mostra todos os tópicos, até os sem anotação (mais apagadinhos), e os subtópicos na árvore. A ficha abre numa página larga, editável, com “Caderno em página inteira” e “Baixar esta ficha”.
 - Arrastar a beirada muda a largura das divisórias e da ficha (fica guardado no aparelho; dois cliques voltam ao normal).
+
+## Caderno novo (21/12)
+- Saiu o modo leitura (botão Ler). No lugar: **Folhear** — o caderno folha por folha, com setas, teclas ← →, miniaturas embaixo e arrastar no celular, e dá para escrever na folha.
+- **Aparência** de cada caderno: letra (Manrope, Spectral, Cormorant), tamanho P/M/G, papel (liso, pautado, quadriculado, pontilhado, Cornell, sem papel), cor do papel e cor de destaque, com o círculo de qualquer cor. “Usar em todos os cadernos” vira o padrão. O jeito de ver (Folha solta ou Página limpa) foi para dentro da Aparência.
+- **Largura** da página inteira num botão discreto (↔): Estreita, Larga ou Inteira; ou arrastando a beirada da folha.
+- **Cores no texto**: selecionar um trecho mostra a bolha com negrito, itálico, sublinhado, riscado, cor do texto e marca-texto (com o círculo de qualquer cor). Ctrl+B/I/U.
+- **Colunas**: “/2 colunas” e “/3 colunas”, com o meio de arrastar; no celular ficam uma embaixo da outra. No PDF e no Word as colunas saem uma depois da outra.
+- **Tabela**: a coluna de etiqueta virou **Cápsulas**, como no Notion (escolher ou criar a opção; lápis pequeno ao passar o mouse para mudar nome e cor ou apagar). **Filtrar** e **Agrupar** por coluna, guardados na tabela.
+- **Menu**: arrastar a beirada do menu deixa ele mais largo ou mais estreito (e a página ao contrário); fica guardado no aparelho.

@@ -1,8 +1,10 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
-import { ChevronRight, CopyPlus, FileText, GripVertical, ImagePlus, Link2, Plus, Trash2, ArrowUp, ArrowDown } from 'lucide-react'
+import { createPortal } from 'react-dom'
+import { ChevronRight, CopyPlus, FileText, GripVertical, ImagePlus, Link2, Plus, Trash2, ArrowUp, ArrowDown, Highlighter, Eraser, Columns2, Columns3, Rows3 } from 'lucide-react'
 import type { NoteBlock, NoteBlockType } from '@/domain/entities'
-import { newBlockId, newTable } from '@/domain/studies'
+import { applyMark, clearMarks, joinMarks, markRuns, newBlockId, newTable, shiftMarks, splitMarks, styleAt, type MarkStyle } from '@/domain/studies'
 import { TableBlock } from './TableBlock'
+import { ColorDots } from '../common/Capsule'
 import { MediaError, uploadPhoto, usePhotoUrl } from '@/data/media'
 import { toast } from '@/design-system/components/Toaster'
 import { cn } from '@/lib/cn'
@@ -13,7 +15,7 @@ import { cn } from '@/lib/cn'
  * Enter cria o próximo bloco; Backspace no começo volta para texto ou junta com o de cima; Tab recua a lista.
  */
 
-type Opt = { type: NoteBlockType; label: string; hint: string; keys: string }
+type Opt = { type: NoteBlockType; label: string; hint: string; keys: string; n?: number }
 export const BLOCK_OPTIONS: Opt[] = [
   { type: 'p', label: 'Texto', hint: 'Um parágrafo', keys: 'texto paragrafo p' },
   { type: 'h1', label: 'Título', hint: 'Título grande', keys: 'titulo h1 #' },
@@ -29,12 +31,17 @@ export const BLOCK_OPTIONS: Opt[] = [
   { type: 'link', label: 'Link', hint: 'Endereço com nome', keys: 'link endereco site url' },
   { type: 'divider', label: 'Separador', hint: 'Uma linha', keys: 'separador linha divisor ---' },
   { type: 'table', label: 'Tabela', hint: 'Linhas e colunas, como no Notion', keys: 'tabela planilha colunas linhas grade table' },
+  { type: 'columns', n: 2, label: '2 colunas', hint: 'Lado a lado; arraste o meio para mudar a largura', keys: 'colunas lado a lado duas 2' },
+  { type: 'columns', n: 3, label: '3 colunas', hint: 'Três lado a lado', keys: 'colunas lado a lado tres 3' },
   { type: 'page', label: 'Página', hint: 'Uma página nova do caderno, com aba em cima', keys: 'pagina interna subtopico subpagina nova aba' },
 ]
 const TEXT_TYPES: NoteBlockType[] = ['p', 'h1', 'h2', 'h3', 'ul', 'ol', 'todo', 'callout', 'quote', 'toggle']
 const LISTS: NoteBlockType[] = ['ul', 'ol', 'todo']
 const CALLOUT_COLORS = ['#4778d0', '#3f8f5a', '#d9a21b', '#c0642c', '#c2577f', '#7a4fa0', '#8a8698']
 const PLACEHOLDER: Partial<Record<NoteBlockType, string>> = { h1: 'Título', h2: 'Subtítulo', h3: 'Título pequeno', ul: 'Item da lista', ol: 'Item', todo: 'Coisa para fazer', callout: 'Escreva o destaque', quote: 'Citação', toggle: 'Título do alternador' }
+/** Cores do texto e do marca-texto (pedido de 21/12), como no Notion; o círculo do fim escolhe qualquer outra. */
+export const TEXT_COLORS = [['#8a8698', 'Cinza'], ['#9a6a4a', 'Marrom'], ['#c0642c', 'Laranja'], ['#b8901a', 'Amarelo'], ['#3f8f5a', 'Verde'], ['#4778d0', 'Azul'], ['#7a4fa0', 'Roxo'], ['#c2577f', 'Rosa'], ['#c0433a', 'Vermelho']] as const
+export const HIGHLIGHTS = [['#ecebe7', 'Cinza'], ['#f1e4d8', 'Marrom'], ['#fbe1cc', 'Laranja'], ['#fbf0b4', 'Amarelo'], ['#d9efdc', 'Verde'], ['#d8e6f8', 'Azul'], ['#e9ddf3', 'Roxo'], ['#f8dbe6', 'Rosa'], ['#f8d7d3', 'Vermelho']] as const
 const fold = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
 
 const SHORTCUTS: [RegExp, NoteBlockType, Partial<NoteBlock>?][] = [
@@ -48,8 +55,12 @@ const SHORTCUTS: [RegExp, NoteBlockType, Partial<NoteBlock>?][] = [
   [/^---$/, 'divider'],
 ]
 
-export function NoteEditor({ blocks, onChange, onCreatePage, pageTitle, onOpenPage, onPageToTopic, label = 'Caderno', placeholder = 'Escreva aqui. Digite “/” para títulos, listas, checklist, imagem, link e mais.' }: { blocks: NoteBlock[]; onChange: (b: NoteBlock[]) => void; /** cria o subtópico e devolve o id */ onCreatePage?: () => Promise<{ id: string; title: string } | null>; pageTitle?: (id: string) => string | null; onOpenPage?: (id: string) => void; /** a página citada vira subtópico */ onPageToTopic?: (ref: string) => void; label?: string; placeholder?: string }) {
+type EditorProps = { blocks: NoteBlock[]; onChange: (b: NoteBlock[]) => void; /** cria o subtópico e devolve o id */ onCreatePage?: () => Promise<{ id: string; title: string } | null>; pageTitle?: (id: string) => string | null; onOpenPage?: (id: string) => void; /** a página citada vira subtópico */ onPageToTopic?: (ref: string) => void; label?: string; placeholder?: string; /** dentro de uma coluna (sem colunas dentro de colunas) */ nested?: boolean }
+
+export function NoteEditor(props: EditorProps) {
+  const { blocks, onChange, onCreatePage, pageTitle, onOpenPage, onPageToTopic, label = 'Caderno', placeholder = 'Escreva aqui. Digite “/” para títulos, listas, checklist, imagem, link e mais.', nested } = props
   const list = blocks.length ? blocks : EMPTY_DOC
+  const [bubble, setBubble] = useState<{ id: string; s: number; e: number; x: number; y: number } | null>(null)
   const refs = useRef(new Map<string, HTMLTextAreaElement>())
   const [focus, setFocus] = useState<{ id: string; pos: number | 'end' } | null>(null)
   const [slash, setSlash] = useState<{ id: string; index: number } | null>(null)
@@ -91,7 +102,7 @@ export function NoteEditor({ blocks, onChange, onCreatePage, pageTitle, onOpenPa
     commit(next)
   }
 
-  const turnInto = async (id: string, type: NoteBlockType) => {
+  const turnInto = async (id: string, type: NoteBlockType, n = 2) => {
     setSlash(null)
     setMenu(null)
     const b = list.find((x) => x.id === id)
@@ -110,6 +121,14 @@ export function NoteEditor({ blocks, onChange, onCreatePage, pageTitle, onOpenPa
       commit([...list.slice(0, i), { id, type: 'table', text: '', ...newTable() }, nb, ...list.slice(i + 1)])
       return
     }
+    if (type === 'columns') {
+      const nb: NoteBlock = { id: newBlockId(), type: 'p', text: '' }
+      const i = list.findIndex((x) => x.id === id)
+      const first: NoteBlock = { id: newBlockId(), type: 'p', text, ...(text && text === b.text && b.marks ? { marks: b.marks } : {}) }
+      const kids = Array.from({ length: n }, (_, k) => (k === 0 ? [first] : [{ id: newBlockId(), type: 'p' as const, text: '' }]))
+      commit([...list.slice(0, i), { id, type: 'columns', text: '', kids }, nb, ...list.slice(i + 1)])
+      return
+    }
     if (type === 'divider') {
       const nb: NoteBlock = { id: newBlockId(), type: 'p', text: '' }
       const i = list.findIndex((x) => x.id === id)
@@ -118,13 +137,14 @@ export function NoteEditor({ blocks, onChange, onCreatePage, pageTitle, onOpenPa
       return
     }
     const extra: Partial<NoteBlock> = type === 'todo' ? { checked: false } : type === 'callout' ? { color: b.color ?? CALLOUT_COLORS[0] } : {}
-    commit(list.map((x) => (x.id === id ? { id, type, text: TEXT_TYPES.includes(type) ? text : '', ...extra, ...(type === 'image' || type === 'link' ? { url: '' } : {}) } : x)))
+    const keep = TEXT_TYPES.includes(type) && text === b.text && b.marks ? { marks: b.marks } : {}
+    commit(list.map((x) => (x.id === id ? { id, type, text: TEXT_TYPES.includes(type) ? text : '', ...keep, ...extra, ...(type === 'image' || type === 'link' ? { url: '' } : {}) } : x)))
     if (TEXT_TYPES.includes(type)) setFocus({ id, pos: 'end' })
   }
 
   const slashOptions = (b: NoteBlock) => {
     const q = fold(b.text.slice(1))
-    return BLOCK_OPTIONS.filter((o) => (o.type !== 'page' || onCreatePage) && (!q || fold(`${o.label} ${o.keys}`).includes(q)))
+    return BLOCK_OPTIONS.filter((o) => (o.type !== 'page' || onCreatePage) && (o.type !== 'columns' || !nested) && (!q || fold(`${o.label} ${o.keys}`).includes(q)))
   }
 
   const onText = (b: NoteBlock, value: string) => {
@@ -138,7 +158,27 @@ export function NoteEditor({ blocks, onChange, onCreatePage, pageTitle, onOpenPa
     }
     if (value.startsWith('/') && !value.includes('\n') && value.length <= 30) setSlash((s) => (s?.id === b.id ? s : { id: b.id, index: 0 }))
     else if (slash?.id === b.id) setSlash(null)
-    patch(b.id, { text: value })
+    patch(b.id, { text: value, marks: shiftMarks(b.marks, b.text, value) })
+  }
+
+  // ---- cores e estilos de pedaços do texto (bolha ao selecionar) ----
+  const readSel = (el: HTMLTextAreaElement, b: NoteBlock) => {
+    if (!TEXT_TYPES.includes(b.type) || el.selectionStart === el.selectionEnd || b.text.startsWith('/')) return setBubble((v) => (v?.id === b.id ? null : v))
+    const r = el.getBoundingClientRect()
+    const p = caretXY(el, el.selectionStart)
+    setBubble({ id: b.id, s: el.selectionStart, e: el.selectionEnd, x: Math.max(8, Math.min(window.innerWidth - 300, r.left + p.x - 20)), y: r.top + p.y - el.scrollTop })
+  }
+  const styleSel = (st: MarkStyle | 'clear') => {
+    if (!bubble) return
+    const b = list.find((x) => x.id === bubble.id)
+    if (!b) return
+    const marks = st === 'clear' ? clearMarks(b.marks, b.text.length, bubble.s, bubble.e) : applyMark(b.marks, b.text.length, bubble.s, bubble.e, st)
+    patch(b.id, { marks })
+  }
+  const toggleSel = (k: 'b' | 'i' | 'u' | 'x') => {
+    if (!bubble) return
+    const b = list.find((x) => x.id === bubble.id)
+    if (b) styleSel({ [k]: styleAt(b.marks, b.text.length, bubble.s, bubble.e)[k] ? undefined : true })
   }
 
   const onKey = (e: KeyboardEvent<HTMLTextAreaElement>, b: NoteBlock) => {
@@ -155,7 +195,8 @@ export function NoteEditor({ blocks, onChange, onCreatePage, pageTitle, onOpenPa
       }
       if (e.key === 'Enter' && opts.length) {
         e.preventDefault()
-        void turnInto(b.id, opts[Math.min(slash.index, opts.length - 1)]!.type)
+        const o = opts[Math.min(slash.index, opts.length - 1)]!
+        void turnInto(b.id, o.type, o.n)
         return
       }
       if (e.key === 'Escape') {
@@ -172,10 +213,11 @@ export function NoteEditor({ blocks, onChange, onCreatePage, pageTitle, onOpenPa
       }
       const before = b.text.slice(0, at)
       const after = b.text.slice(el.selectionEnd)
+      const [ma, mb] = splitMarks(shiftMarks(b.marks, b.text, before + after), before.length + after.length, at)
       const type: NoteBlockType = LISTS.includes(b.type) ? b.type : 'p'
-      const nb: NoteBlock = { id: newBlockId(), type, text: after, ...(type === 'todo' ? { checked: false } : {}), ...(b.indent ? { indent: b.indent } : {}) }
+      const nb: NoteBlock = { id: newBlockId(), type, text: after, ...(mb ? { marks: mb } : {}), ...(type === 'todo' ? { checked: false } : {}), ...(b.indent ? { indent: b.indent } : {}) }
       const i = list.findIndex((x) => x.id === b.id)
-      commit([...list.slice(0, i), { ...b, text: before }, nb, ...list.slice(i + 1)])
+      commit([...list.slice(0, i), { ...b, text: before, marks: ma }, nb, ...list.slice(i + 1)])
       setFocus({ id: nb.id, pos: 0 })
       return
     }
@@ -191,12 +233,19 @@ export function NoteEditor({ blocks, onChange, onCreatePage, pageTitle, onOpenPa
       e.preventDefault()
       if (TEXT_TYPES.includes(prev.type)) {
         const pos = prev.text.length
-        commit(list.filter((x) => x.id !== b.id).map((x) => (x.id === prev.id ? { ...x, text: x.text + b.text } : x)))
+        commit(list.filter((x) => x.id !== b.id).map((x) => (x.id === prev.id ? { ...x, text: x.text + b.text, marks: joinMarks(x.marks, x.text.length, b.marks, b.text.length) } : x)))
         setFocus({ id: prev.id, pos })
       } else if (!b.text) {
         commit(list.filter((x) => x.id !== prev.id))
         setFocus({ id: b.id, pos: 0 })
       }
+      return
+    }
+    if ((e.ctrlKey || e.metaKey) && !collapsed && ['b', 'i', 'u'].includes(e.key.toLowerCase()) && TEXT_TYPES.includes(b.type)) {
+      e.preventDefault()
+      const k = e.key.toLowerCase() as 'b' | 'i' | 'u'
+      const cur = styleAt(b.marks, b.text.length, at, el.selectionEnd)
+      patch(b.id, { marks: applyMark(b.marks, b.text.length, at, el.selectionEnd, { [k]: cur[k] ? undefined : true }) })
       return
     }
     if (e.key === 'Tab' && LISTS.includes(b.type)) {
@@ -233,7 +282,8 @@ export function NoteEditor({ blocks, onChange, onCreatePage, pageTitle, onOpenPa
     return out
   }, [list])
 
-  const textArea = (b: NoteBlock, cls?: string) => (
+  const textArea = (b: NoteBlock, cls?: string) => {
+    const field = (
     <AutoText
       key={b.id}
       ref={(el) => {
@@ -246,12 +296,30 @@ export function NoteEditor({ blocks, onChange, onCreatePage, pageTitle, onOpenPa
       aria-label={BLOCK_OPTIONS.find((o) => o.type === b.type)?.label ?? 'Texto'}
       onChange={(v) => onText(b, v)}
       onKeyDown={(e) => onKey(e, b)}
+      onSelect={(e) => readSel(e.currentTarget, b)}
       onBlur={() => setTimeout(() => setSlash((s) => (s?.id === b.id ? null : s)), 150)}
     />
-  )
+    )
+    if (!b.marks?.length) return field
+    // com cores: o texto de verdade fica transparente e o espelho (atrás) desenha as cores no mesmo lugar
+    return (
+      <div className="note-mk">
+        <div className={cn('note-text note-mirror', cls)} aria-hidden>
+          {markRuns(b.text, b.marks).map((r, k) => (
+            <span key={k} style={markCss(r.st)}>
+              {r.t}
+            </span>
+          ))}
+          {'\u200b'}
+        </div>
+        {field}
+      </div>
+    )
+  }
+  const bubbleBlock = bubble ? list.find((x) => x.id === bubble.id) : undefined
 
   return (
-    <div className="note-editor" role="group" aria-label={label}>
+    <div className={cn('note-editor', nested && 'is-nested')} role="group" aria-label={label}>
       {list.map((b, i) => (
         <div
           key={b.id}
@@ -304,7 +372,7 @@ export function NoteEditor({ blocks, onChange, onCreatePage, pageTitle, onOpenPa
             )}
             {TEXT_TYPES.includes(b.type) && (
               <div className={cn('min-w-0 flex-1', b.type === 'callout' && 'note-callout')} style={b.type === 'callout' ? ({ '--c': b.color ?? CALLOUT_COLORS[0] } as React.CSSProperties) : undefined}>
-                {textArea(b, b.type === 'todo' && b.checked ? 'is-checked' : undefined)}
+                {textArea(b, cn(b.type === 'todo' && b.checked && 'is-checked', b.marks?.length && 'has-marks') || undefined)}
                 {b.type === 'toggle' && b.checked && <AutoText className="note-text note-toggle-body" value={b.body ?? ''} placeholder="O que fica dentro (escreva aqui)" aria-label="Texto de dentro do alternador" onChange={(v) => patch(b.id, { body: v })} />}
               </div>
             )}
@@ -312,6 +380,7 @@ export function NoteEditor({ blocks, onChange, onCreatePage, pageTitle, onOpenPa
             {b.type === 'image' && <ImageBlock block={b} onPatch={(p) => patch(b.id, p)} />}
             {b.type === 'link' && <LinkBlock block={b} onPatch={(p) => patch(b.id, p)} />}
             {b.type === 'table' && <TableBlock block={b} onPatch={(p) => patch(b.id, p)} />}
+            {b.type === 'columns' && <ColumnsBlock block={b} onPatch={(p) => patch(b.id, p)} editor={props} />}
             {b.type === 'page' && (
               <span className="note-page-row">
                 <button type="button" className="note-page" onClick={() => b.ref && onOpenPage?.(b.ref)}>
@@ -330,7 +399,7 @@ export function NoteEditor({ blocks, onChange, onCreatePage, pageTitle, onOpenPa
             <SlashMenu
               options={slashOptions(b)}
               index={slash.index}
-              onPick={(t) => void turnInto(b.id, t)}
+              onPick={(o) => void turnInto(b.id, o.type, o.n)}
             />
           )}
           {menu === b.id && (
@@ -345,33 +414,215 @@ export function NoteEditor({ blocks, onChange, onCreatePage, pageTitle, onOpenPa
               onDown={() => move(b.id, i + 1)}
               onDuplicate={() => insertAfter(b.id, { ...b, id: newBlockId(), ...(b.type === 'page' ? { type: 'p' as const, ref: undefined } : {}) }, false)}
               onDelete={() => remove(b.id)}
+              onCols={(n) => patch(b.id, setColumnCount(b, n))}
+              onUnwrap={() => {
+                const i = list.findIndex((x) => x.id === b.id)
+                const flat = (b.kids ?? []).flat().filter((k) => k.text || k.type !== 'p')
+                commit([...list.slice(0, i), ...flat, ...list.slice(i + 1)])
+              }}
             />
           )}
         </div>
       ))}
-      <button type="button" className="note-add-end" onClick={() => insertAfter(null, { id: newBlockId(), type: 'p', text: '' })}>
-        <Plus aria-hidden /> Novo bloco
+      <button type="button" className={cn('note-add-end', nested && 'is-small')} onClick={() => insertAfter(null, { id: newBlockId(), type: 'p', text: '' })}>
+        <Plus aria-hidden /> {nested ? 'Bloco' : 'Novo bloco'}
       </button>
+      {bubble && bubbleBlock && (
+        <FormatBubble key={`${bubble.id}-${bubble.s}-${bubble.e}`} x={bubble.x} y={bubble.y} style={styleAt(bubbleBlock.marks, bubbleBlock.text.length, bubble.s, bubble.e)} onToggle={toggleSel} onStyle={styleSel} onClose={() => setBubble(null)} />
+      )}
+    </div>
+  )
+}
+
+/** O estilo de um pedaço no espelho: só o que não muda a largura das letras (para o cursor não sair do lugar). */
+function markCss(st: MarkStyle): React.CSSProperties | undefined {
+  if (!Object.keys(st).length) return undefined
+  const deco = [st.u && 'underline', st.x && 'line-through'].filter(Boolean).join(' ')
+  return {
+    color: st.c,
+    background: st.h,
+    borderRadius: st.h ? 3 : undefined,
+    textShadow: st.b ? '0.035em 0 0 currentColor, -0.01em 0 0 currentColor' : undefined,
+    fontStyle: st.i ? 'italic' : undefined,
+    fontSynthesis: st.i ? 'style' : undefined,
+    textDecorationLine: deco || undefined,
+    WebkitBoxDecorationBreak: 'clone',
+    boxDecorationBreak: 'clone',
+  }
+}
+
+/** A posição (em px, dentro do campo) de uma letra do campo de texto: mede num espelho escondido. */
+function caretXY(el: HTMLTextAreaElement, pos: number) {
+  const cs = getComputedStyle(el)
+  const d = document.createElement('div')
+  for (const k of ['font', 'letterSpacing', 'lineHeight', 'padding', 'border', 'boxSizing', 'textTransform', 'wordSpacing', 'tabSize'] as const) d.style[k] = cs[k]
+  d.style.cssText += ';position:absolute;visibility:hidden;white-space:pre-wrap;overflow-wrap:break-word;top:0;left:-9999px'
+  d.style.width = `${el.clientWidth}px`
+  d.textContent = el.value.slice(0, pos)
+  const m = document.createElement('span')
+  m.textContent = el.value.slice(pos) || '.'
+  d.appendChild(m)
+  document.body.appendChild(d)
+  const out = { x: m.offsetLeft, y: m.offsetTop }
+  document.body.removeChild(d)
+  return out
+}
+
+/** A bolha que aparece ao selecionar um pedaço do texto: negrito, itálico, sublinhado, riscado, cor e marca-texto. */
+function FormatBubble({ x, y, style, onToggle, onStyle, onClose }: { x: number; y: number; style: MarkStyle; onToggle: (k: 'b' | 'i' | 'u' | 'x') => void; onStyle: (st: MarkStyle | 'clear') => void; onClose: () => void }) {
+  const [pal, setPal] = useState<'c' | 'h' | null>(null)
+  const box = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    const off = () => onClose()
+    const out = (e: MouseEvent) => !box.current?.contains(e.target as Node) && onClose()
+    window.addEventListener('scroll', off, true)
+    document.addEventListener('mousedown', out)
+    const esc = (e: globalThis.KeyboardEvent) => e.key === 'Escape' && onClose()
+    document.addEventListener('keydown', esc)
+    return () => {
+      window.removeEventListener('scroll', off, true)
+      document.removeEventListener('keydown', esc)
+      document.removeEventListener('mousedown', out)
+    }
+  }, [onClose])
+  const keep = (e: React.MouseEvent) => !(e.target as HTMLElement).closest('input') && e.preventDefault()
+  const top = y < 70 ? y + 30 : y - 44
+  return createPortal(
+    <div ref={box} className="note-bubble" role="toolbar" aria-label="Formatar o trecho" style={{ left: x, top }} onMouseDown={keep}>
+      <div className="note-bubble-row">
+        <button type="button" aria-pressed={!!style.b} aria-label="Negrito" title="Negrito (Ctrl+B)" onClick={() => onToggle('b')}>
+          <b>B</b>
+        </button>
+        <button type="button" aria-pressed={!!style.i} aria-label="Itálico" title="Itálico (Ctrl+I)" onClick={() => onToggle('i')}>
+          <i style={{ fontFamily: 'Georgia, serif' }}>I</i>
+        </button>
+        <button type="button" aria-pressed={!!style.u} aria-label="Sublinhado" title="Sublinhado (Ctrl+U)" onClick={() => onToggle('u')}>
+          <u>U</u>
+        </button>
+        <button type="button" aria-pressed={!!style.x} aria-label="Riscado" title="Riscado" onClick={() => onToggle('x')}>
+          <s>S</s>
+        </button>
+        <span className="note-bubble-sep" />
+        <button type="button" aria-expanded={pal === 'c'} aria-label="Cor do texto" title="Cor do texto" onClick={() => setPal(pal === 'c' ? null : 'c')}>
+          <span className="note-bubble-a" style={{ color: style.c ?? undefined, borderColor: style.c ?? undefined }}>A</span>
+        </button>
+        <button type="button" aria-expanded={pal === 'h'} aria-label="Marca-texto" title="Marca-texto" onClick={() => setPal(pal === 'h' ? null : 'h')}>
+          <Highlighter />
+          <i className="note-bubble-hl" style={{ background: style.h ?? 'transparent' }} />
+        </button>
+        <span className="note-bubble-sep" />
+        <button type="button" aria-label="Tirar a formatação" title="Tirar a formatação" onClick={() => onStyle('clear')}>
+          <Eraser />
+        </button>
+      </div>
+      {pal && (
+        <div className="note-bubble-pal">
+          <ColorDots label={pal === 'c' ? 'Cor do texto' : 'Cor do marca-texto'} value={(pal === 'c' ? style.c : style.h) ?? null} colors={pal === 'c' ? TEXT_COLORS : HIGHLIGHTS} auto autoLabel={pal === 'c' ? 'Cor normal' : 'Sem marca-texto'} onPick={(hex) => onStyle({ [pal]: hex ?? undefined })} />
+        </div>
+      )}
+    </div>,
+    document.body,
+  )
+}
+
+/** Muda o número de colunas: as que saem juntam seus blocos na última que fica. */
+function setColumnCount(b: NoteBlock, n: number): Partial<NoteBlock> {
+  const kids = b.kids ?? []
+  if (n === kids.length) return {}
+  if (n > kids.length) return { kids: [...kids, ...Array.from({ length: n - kids.length }, () => [{ id: newBlockId(), type: 'p' as const, text: '' }])], ratios: undefined }
+  const kept = kids.slice(0, n)
+  kept[n - 1] = [...kept[n - 1]!, ...kids.slice(n).flat()]
+  return { kids: kept, ratios: undefined }
+}
+
+/** Bloco de colunas (2 ou 3) com o meio arrastável para mudar a largura (pedido de 21/12). */
+function ColumnsBlock({ block, onPatch, editor }: { block: NoteBlock; onPatch: (p: Partial<NoteBlock>) => void; editor: EditorProps }) {
+  const kids = block.kids?.length ? block.kids : [[], []]
+  const saved = block.ratios?.length === kids.length ? block.ratios : kids.map(() => 1 / kids.length)
+  const [live, setLive] = useState<number[] | null>(null)
+  const ratios = live ?? saved
+  const box = useRef<HTMLDivElement>(null)
+  const resize = (i: number, delta: number, base = ratios) => {
+    const next = [...base]
+    const min = 0.15
+    const d = Math.max(min - next[i]!, Math.min(next[i + 1]! - min, delta))
+    next[i] = next[i]! + d
+    next[i + 1] = next[i + 1]! - d
+    return next.map((r) => Math.round(r * 1000) / 1000)
+  }
+  const start = (i: number, e: React.PointerEvent<HTMLDivElement>) => {
+    if (e.button !== 0) return
+    e.preventDefault()
+    const w = box.current?.clientWidth ?? 1
+    const x0 = e.clientX
+    const base = ratios
+    let last = base
+    const move = (ev: PointerEvent) => {
+      last = resize(i, (ev.clientX - x0) / w, base)
+      setLive(last)
+    }
+    const up = () => {
+      window.removeEventListener('pointermove', move)
+      window.removeEventListener('pointerup', up)
+      setLive(null)
+      onPatch({ ratios: last })
+    }
+    window.addEventListener('pointermove', move)
+    window.addEventListener('pointerup', up)
+  }
+  const template = ratios.flatMap((r, i) => (i ? ['1.4rem', `minmax(0, ${r}fr)`] : [`minmax(0, ${r}fr)`])).join(' ')
+  return (
+    <div ref={box} className="note-cols" style={{ gridTemplateColumns: template }}>
+      {kids.map((k, i) => [
+        i > 0 && (
+          <div
+            key={`d${i}`}
+            className="note-col-div"
+            role="separator"
+            aria-orientation="vertical"
+            aria-label={`Largura das colunas ${i} e ${i + 1} (arraste ou use as setas)`}
+            aria-valuenow={Math.round(ratios[i - 1]! * 100)}
+            tabIndex={0}
+            onPointerDown={(e) => start(i - 1, e)}
+            onDoubleClick={() => onPatch({ ratios: undefined })}
+            onKeyDown={(e) => {
+              if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return
+              e.preventDefault()
+              onPatch({ ratios: resize(i - 1, e.key === 'ArrowLeft' ? -0.05 : 0.05) })
+            }}
+          />
+        ),
+        <div key={`c${i}`} className="note-col">
+          <NoteEditor
+            {...editor}
+            nested
+            blocks={k}
+            label={`Coluna ${i + 1}`}
+            placeholder="Escreva aqui"
+            onChange={(nb) => onPatch({ kids: kids.map((x, j) => (j === i ? nb : x)) })}
+          />
+        </div>,
+      ])}
     </div>
   )
 }
 
 const EMPTY_DOC: NoteBlock[] = [{ id: 'first', type: 'p', text: '' }]
 
-function SlashMenu({ options, index, onPick }: { options: Opt[]; index: number; onPick: (t: NoteBlockType) => void }) {
+function SlashMenu({ options, index, onPick }: { options: Opt[]; index: number; onPick: (o: Opt) => void }) {
   return (
     <div className="note-menu" role="listbox" aria-label="Escolher o bloco">
       {options.length ? (
         options.map((o, i) => (
           <button
-            key={o.type}
+            key={o.label}
             type="button"
             role="option"
             aria-selected={i === index}
             className="note-menu-opt"
             onMouseDown={(e) => {
               e.preventDefault()
-              onPick(o.type)
+              onPick(o)
             }}
           >
             <b>{o.label}</b>
@@ -385,7 +636,7 @@ function SlashMenu({ options, index, onPick }: { options: Opt[]; index: number; 
   )
 }
 
-function BlockMenu({ block, first, last, canPage, onClose, onTurn, onUp, onDown, onDuplicate, onDelete }: { block: NoteBlock; first: boolean; last: boolean; canPage: boolean; onClose: () => void; onTurn: (t: NoteBlockType) => void; onUp: () => void; onDown: () => void; onDuplicate: () => void; onDelete: () => void }) {
+function BlockMenu({ block, first, last, canPage, onClose, onTurn, onUp, onDown, onDuplicate, onDelete, onCols, onUnwrap }: { block: NoteBlock; first: boolean; last: boolean; canPage: boolean; onClose: () => void; onTurn: (t: NoteBlockType) => void; onUp: () => void; onDown: () => void; onDuplicate: () => void; onDelete: () => void; onCols: (n: number) => void; onUnwrap: () => void }) {
   const ref = useRef<HTMLDivElement>(null)
   useEffect(() => {
     const off = (e: MouseEvent) => {
@@ -419,6 +670,20 @@ function BlockMenu({ block, first, last, canPage, onClose, onTurn, onUp, onDown,
           <Trash2 />
         </MenuBtn>
       </div>
+      {block.type === 'columns' && (
+        <>
+          <p className="note-menu-k">Colunas</p>
+          <button type="button" role="menuitem" className={cn('note-menu-opt is-icon', block.kids?.length === 2 && 'is-on')} onClick={act(() => onCols(2))}>
+            <b><Columns2 aria-hidden /> 2 colunas</b>
+          </button>
+          <button type="button" role="menuitem" className={cn('note-menu-opt is-icon', block.kids?.length === 3 && 'is-on')} onClick={act(() => onCols(3))}>
+            <b><Columns3 aria-hidden /> 3 colunas</b>
+          </button>
+          <button type="button" role="menuitem" className="note-menu-opt is-icon" onClick={act(onUnwrap)}>
+            <b><Rows3 aria-hidden /> Desfazer as colunas</b>
+          </button>
+        </>
+      )}
       {TEXT_TYPES.includes(block.type) && (
         <>
           <p className="note-menu-k">Transformar em</p>

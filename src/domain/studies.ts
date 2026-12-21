@@ -1,4 +1,4 @@
-import type { NoteBlock, StudyArea, StudyGroup, StudyLevel, StudyNote, StudyStatus, StudyTopic } from './entities'
+import type { NoteBlock, NoteMark, StudyArea, StudyGroup, StudyLevel, StudyNote, StudyStatus, StudyTopic } from './entities'
 import { CONTINENTS, COUNTRY_SECTIONS, CURIOSITY_CATEGORIES, flagOf, LANGUAGES, LEVEL_CONTENT, LEVELS, PERSONAL_CATEGORIES } from './studies-catalog'
 
 /**
@@ -60,7 +60,7 @@ export function currentLevel(lang: StudyGroup, topics: StudyTopic[]): StudyLevel
 /** O texto puro do caderno (para a busca e o trecho do Fichário). */
 export function blocksToPlain(blocks: NoteBlock[]): string {
   return blocks
-    .map((b) => (b.type === 'table' ? (b.rows ?? []).map((r) => r.join(' | ')).join('\n') : [b.text, b.body, b.type === 'link' ? b.url : null].filter(Boolean).join(' ')))
+    .map((b) => (b.type === 'columns' ? (b.kids ?? []).map((k) => blocksToPlain(k)).join('\n') : b.type === 'table' ? (b.rows ?? []).map((r) => r.join(' | ')).join('\n') : [b.text, b.body, b.type === 'link' ? b.url : null].filter(Boolean).join(' ')))
     .filter((s) => s.trim())
     .join('\n')
 }
@@ -69,6 +69,7 @@ export function blocksToPlain(blocks: NoteBlock[]): string {
 export function hasContent(blocks: NoteBlock[]): boolean {
   return blocks.some((b) => {
     if (b.type === 'divider' || b.type === 'sheet') return false
+    if (b.type === 'columns') return (b.kids ?? []).some((k) => hasContent(k))
     if (b.type === 'table') return (b.rows ?? []).some((r) => r.some((c) => c.trim()))
     if (b.type === 'image' || b.type === 'page') return !!(b.ref || b.url)
     if (b.type === 'link') return !!(b.url || b.text.trim())
@@ -79,12 +80,113 @@ export function hasContent(blocks: NoteBlock[]): boolean {
 
 /** O trecho para mostrar no Fichário (começo do texto, sem os títulos). */
 export function excerpt(blocks: NoteBlock[], max = 180): string {
-  const text = blocks
+  const text = flatBlocks(blocks)
     .filter((b) => !['h1', 'h2', 'h3', 'divider', 'image', 'page', 'table', 'sheet'].includes(b.type))
     .map((b) => b.text.trim())
     .filter(Boolean)
     .join(' · ')
   return text.length > max ? `${text.slice(0, max - 1).trimEnd()}…` : text
+}
+
+/** Os blocos com os de dentro das colunas no lugar delas (uma coluna depois da outra). */
+export function flatBlocks(blocks: NoteBlock[]): NoteBlock[] {
+  return blocks.flatMap((b) => (b.type === 'columns' ? (b.kids ?? []).flat() : [b]))
+}
+
+/* ---------- Cores e estilos de pedaços do texto (21/12) ---------- */
+
+export type MarkStyle = Omit<NoteMark, 's' | 'e'>
+const STYLE_KEYS = ['c', 'h', 'b', 'i', 'u', 'x'] as const
+const sameStyle = (a: MarkStyle, b: MarkStyle) => STYLE_KEYS.every((k) => (a[k] ?? undefined) === (b[k] ?? undefined))
+const cleanStyle = (st: MarkStyle): MarkStyle => {
+  const out: MarkStyle = {}
+  for (const k of STYLE_KEYS) if (st[k]) (out as Record<string, unknown>)[k] = st[k]
+  return out
+}
+const isPlain = (st: MarkStyle) => STYLE_KEYS.every((k) => !st[k])
+
+/** O estilo de cada letra (para juntar e separar os pedaços). */
+function perChar(len: number, marks: NoteMark[] | undefined): MarkStyle[] {
+  const out: MarkStyle[] = Array.from({ length: len }, () => ({}))
+  for (const m of marks ?? []) for (let i = Math.max(0, m.s); i < Math.min(len, m.e); i++) out[i] = { ...out[i], ...cleanStyle(m) }
+  return out
+}
+function toMarks(chars: MarkStyle[]): NoteMark[] | undefined {
+  const out: NoteMark[] = []
+  chars.forEach((st, i) => {
+    if (isPlain(st)) return
+    const last = out[out.length - 1]
+    if (last && last.e === i && sameStyle(last, st)) last.e = i + 1
+    else out.push({ s: i, e: i + 1, ...cleanStyle(st) })
+  })
+  return out.length ? out : undefined
+}
+
+/** Põe (ou tira, com valor vazio) um estilo de `s` até `e`. */
+export function applyMark(marks: NoteMark[] | undefined, len: number, s: number, e: number, style: MarkStyle): NoteMark[] | undefined {
+  const chars = perChar(len, marks)
+  for (let i = Math.max(0, s); i < Math.min(len, e); i++) {
+    const next = { ...chars[i] } as Record<string, unknown>
+    for (const [k, v] of Object.entries(style)) {
+      if (v) next[k] = v
+      else delete next[k]
+    }
+    chars[i] = next as MarkStyle
+  }
+  return toMarks(chars)
+}
+
+/** Tira todos os estilos de `s` até `e`. */
+export const clearMarks = (marks: NoteMark[] | undefined, len: number, s: number, e: number) => applyMark(marks, len, s, e, { c: undefined, h: undefined, b: undefined, i: undefined, u: undefined, x: undefined })
+
+/** O estilo comum de `s` até `e` (para os botões aparecerem marcados). */
+export function styleAt(marks: NoteMark[] | undefined, len: number, s: number, e: number): MarkStyle {
+  const chars = perChar(len, marks).slice(s, Math.max(s + 1, e))
+  if (!chars.length) return {}
+  return chars.reduce((acc, st) => {
+    const out: MarkStyle = {}
+    for (const k of STYLE_KEYS) if (acc[k] && acc[k] === st[k]) (out as Record<string, unknown>)[k] = acc[k]
+    return out
+  })
+}
+
+/** Depois de digitar: o que vem depois da mudança anda junto; o que foi apagado some. */
+export function shiftMarks(marks: NoteMark[] | undefined, before: string, after: string): NoteMark[] | undefined {
+  if (!marks?.length || before === after) return marks
+  let p = 0
+  while (p < before.length && p < after.length && before[p] === after[p]) p++
+  let q = 0
+  while (q < before.length - p && q < after.length - p && before[before.length - 1 - q] === after[after.length - 1 - q]) q++
+  const cutEnd = before.length - q
+  const chars = perChar(before.length, marks)
+  // o texto novo herda o estilo da letra de antes (como num editor de texto)
+  const inherit = p > 0 ? chars[p - 1]! : {}
+  const inserted = Array.from({ length: after.length - p - q }, () => ({ ...inherit }))
+  const next = [...chars.slice(0, p), ...inserted, ...chars.slice(cutEnd)]
+  return toMarks(next)
+}
+
+/** Separa os estilos em dois blocos (Enter no meio do texto). */
+export function splitMarks(marks: NoteMark[] | undefined, len: number, at: number): [NoteMark[] | undefined, NoteMark[] | undefined] {
+  const chars = perChar(len, marks)
+  return [toMarks(chars.slice(0, at)), toMarks(chars.slice(at))]
+}
+
+/** Junta os estilos de dois blocos (Backspace no começo). */
+export function joinMarks(a: NoteMark[] | undefined, aLen: number, b: NoteMark[] | undefined, bLen: number): NoteMark[] | undefined {
+  return toMarks([...perChar(aLen, a), ...perChar(bLen, b)])
+}
+
+/** O texto em pedaços, cada um com o seu estilo (para desenhar). */
+export function markRuns(text: string, marks: NoteMark[] | undefined): { t: string; st: MarkStyle }[] {
+  const chars = perChar(text.length, marks)
+  const out: { t: string; st: MarkStyle }[] = []
+  chars.forEach((st, i) => {
+    const last = out[out.length - 1]
+    if (last && sameStyle(last.st, st)) last.t += text[i]
+    else out.push({ t: text[i]!, st })
+  })
+  return out
 }
 
 /* ---------- Páginas do caderno ---------- */

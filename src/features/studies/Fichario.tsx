@@ -234,7 +234,7 @@ function FichaPage({ t, data, nodes, sel, setSel }: { t: StudyTopic; data: Study
           ))}
         </ul>
       )}
-      <Notebook bare blocks={blocks} onChange={setBlocks} color={color} label={`Anotação de ${t.title}`} extras={{ pageTitle: (ref) => data.topicById.get(ref)?.title ?? null, onOpenPage: (ref) => openFull('estudo', ref) }} />
+      <Notebook bare lookKey={t.id} blocks={blocks} onChange={setBlocks} color={color} label={`Anotação de ${t.title}`} extras={{ pageTitle: (ref) => data.topicById.get(ref)?.title ?? null, onOpenPage: (ref) => openFull('estudo', ref) }} />
       <div className="es-fold-actions">
         {toReview(f) && <Button onClick={() => actions.toggle(t, 'reviewed')}>Marcar como revisada</Button>}
         <Button variant="secondary" onClick={() => openFull('estudo', t.id)}>

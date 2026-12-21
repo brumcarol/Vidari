@@ -9,6 +9,7 @@ import speI from '@fontsource/spectral/files/spectral-latin-400-italic.woff?url'
 import latN from '@fontsource/lato/files/lato-latin-400-normal.woff?url'
 import latB from '@fontsource/lato/files/lato-latin-700-normal.woff?url'
 import type { NoteBlock } from '@/domain/entities'
+import { flatBlocks } from '@/domain/studies'
 import { safeText, wrap } from '../poems/pdf'
 
 export type ExportPage = { title: string | null; blocks: NoteBlock[] }
@@ -90,7 +91,7 @@ export async function notesPdf(d: ExportDoc): Promise<Uint8Array> {
   }
   const blocks = (bs: NoteBlock[]) => {
     let n = 0
-    for (const b of bs.filter(shown)) {
+    for (const b of flatBlocks(bs).filter(shown)) {
       n = b.type === 'ol' ? n + 1 : 0
       const ind = (b.indent ?? 0) * 14
       switch (b.type) {
@@ -215,7 +216,7 @@ function docxBody(d: ExportDoc): string {
     for (const p of s.pages) {
       if (p.title) out.push(para(p.title, 'Heading2'))
       let n = 0
-      for (const b of p.blocks.filter(shown)) {
+      for (const b of flatBlocks(p.blocks).filter(shown)) {
         n = b.type === 'ol' ? n + 1 : 0
         const ind = 360 + (b.indent ?? 0) * 360
         switch (b.type) {

@@ -1787,9 +1787,33 @@ export type StudyTopic = z.infer<typeof studyTopicSchema>
 /** Tipos de coluna da tabela do caderno. */
 export const NOTE_COL_TYPES = ['texto', 'numero', 'data', 'caixa', 'etiqueta'] as const
 export type NoteColType = (typeof NOTE_COL_TYPES)[number]
-export const NOTE_BLOCK_TYPES = ['h1', 'h2', 'h3', 'p', 'ul', 'ol', 'todo', 'callout', 'quote', 'image', 'link', 'divider', 'toggle', 'page', 'table', 'sheet'] as const
+export const NOTE_BLOCK_TYPES = ['h1', 'h2', 'h3', 'p', 'ul', 'ol', 'todo', 'callout', 'quote', 'image', 'link', 'divider', 'toggle', 'page', 'table', 'sheet', 'columns'] as const
 export type NoteBlockType = (typeof NOTE_BLOCK_TYPES)[number]
-export const noteBlockSchema = z.object({
+/** Um pedaço do texto com cor, marca-texto, negrito, itálico, sublinhado ou riscado (de `s` até antes de `e`). */
+export const noteMarkSchema = z.object({ s: z.number().int().min(0), e: z.number().int().min(0), c: z.string().max(30).optional(), h: z.string().max(30).optional(), b: z.boolean().optional(), i: z.boolean().optional(), u: z.boolean().optional(), x: z.boolean().optional() })
+export type NoteMark = z.infer<typeof noteMarkSchema>
+/** Opção de uma coluna de cápsulas da tabela (nome e cor). */
+export const noteOptSchema = z.object({ l: z.string().max(80), c: z.string().max(30) })
+export type NoteOpt = z.infer<typeof noteOptSchema>
+type NoteBlockShape = {
+  id: string
+  type: NoteBlockType
+  text: string
+  checked?: boolean
+  url?: string
+  ref?: string
+  color?: string
+  indent?: number
+  body?: string
+  rows?: string[][]
+  cols?: NoteColType[]
+  marks?: NoteMark[]
+  kids?: NoteBlockShape[][]
+  ratios?: number[]
+  copts?: (NoteOpt[] | null)[]
+  tview?: { f?: { c: number; v: string[] } | null; g?: number | null }
+}
+export const noteBlockSchema: z.ZodType<NoteBlockShape, z.ZodTypeDef, unknown> = z.object({
   id: z.string(),
   type: z.enum(NOTE_BLOCK_TYPES).catch('p'),
   text: z.string().default(''),
@@ -1807,8 +1831,18 @@ export const noteBlockSchema = z.object({
   rows: z.array(z.array(z.string().max(2000)).max(30)).max(200).optional(),
   /** tabela: o tipo de cada coluna */
   cols: z.array(z.enum(NOTE_COL_TYPES).catch('texto')).max(30).optional(),
-})
-export type NoteBlock = z.infer<typeof noteBlockSchema>
+  /** cores e estilos de pedaços do texto */
+  marks: z.array(noteMarkSchema).max(500).optional().catch(undefined),
+  /** colunas: os blocos de cada coluna (sem colunas dentro de colunas) */
+  kids: z.lazy(() => z.array(z.array(noteBlockSchema).max(400)).max(4)).optional().catch(undefined),
+  /** colunas: a largura de cada uma (frações que somam 1) */
+  ratios: z.array(z.number()).max(4).optional().catch(undefined),
+  /** tabela: as opções de cada coluna de cápsulas */
+  copts: z.array(z.array(noteOptSchema).max(60).nullable()).max(30).optional().catch(undefined),
+  /** tabela: filtro e agrupamento escolhidos */
+  tview: z.object({ f: z.object({ c: z.number(), v: z.array(z.string()) }).nullable().optional(), g: z.number().nullable().optional() }).optional().catch(undefined),
+}) as never
+export type NoteBlock = NoteBlockShape
 
 /** O caderno de um tópico (um por tópico). O Fichário lê estes mesmos registros. */
 export const studyNoteSchema = baseSchema.extend({

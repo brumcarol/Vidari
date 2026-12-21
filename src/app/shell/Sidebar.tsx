@@ -36,7 +36,7 @@ export function Sidebar({ collapsed, onNavigate, className }: { collapsed: boole
   // dentro de Estudos, o menu é o de Estudos (21/12)
   if (inStudies && studyMenu && !collapsed) return <StudyMenu onNavigate={onNavigate} className={className} />
   return (
-    <nav aria-label="Menu principal" className={cn('menu-a flex h-full flex-col overflow-y-auto overflow-x-hidden text-menu-ink', collapsed ? 'is-collapsed w-[4.25rem] items-center px-2 py-4' : 'w-56 px-2.5 py-4', className)}>
+    <nav aria-label="Menu principal" className={cn('menu-a flex h-full flex-col overflow-y-auto overflow-x-hidden text-menu-ink', collapsed ? 'is-collapsed w-[4.25rem] items-center px-2 py-4' : 'menu-w px-2.5 py-4', className)}>
       <div className={cn('flex items-center', collapsed ? 'mb-3 flex-col gap-3' : 'mb-1 justify-between gap-2 pl-2')}>
         <Link to="/" onClick={onNavigate} className="flex items-center gap-2.5 text-ink no-underline" aria-label="VIDARI, ir para o Dashboard">
           <Pentagram className="h-7 w-7" />

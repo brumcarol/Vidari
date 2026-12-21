@@ -106,6 +106,26 @@ export const useCapsuleColors = () => useContext(CapsuleCtx)
 /** A cor escolhida para um texto (nome de pilar não tem: usa sempre a do pilar). */
 export const ownCapsuleColor = (ctx: Ctx | null, text: string) => (pillarOfText(text) ? undefined : ctx?.map[capKey(text)])
 
+/**
+ * Bolinhas de cor com o círculo de “qualquer cor” no fim (pedido de 21/12: em todo lugar que escolhe cor).
+ * `colors` = [hex, nome]; `auto` mostra a bolinha “sem cor”.
+ */
+export function ColorDots({ label, value, onPick, colors = NAMED, auto, autoLabel = 'Sem cor' }: { label: string; value: string | null | undefined; onPick: (hex: string | null) => void; colors?: readonly (readonly [string, string])[]; auto?: boolean; autoLabel?: string }) {
+  const v = value?.toLowerCase() ?? null
+  const known = colors.some(([hex]) => hex.toLowerCase() === v)
+  return (
+    <div className="cap-mini" role="radiogroup" aria-label={label}>
+      {auto && <button type="button" role="radio" aria-checked={!v} className="cap-dot is-auto" title={autoLabel} aria-label={autoLabel} onMouseDown={(e) => e.preventDefault()} onClick={() => onPick(null)} />}
+      {colors.map(([hex, name]) => (
+        <button key={hex} type="button" role="radio" aria-checked={v === hex.toLowerCase()} className="cap-dot" style={{ background: hex }} title={name} aria-label={`Cor ${name}`} onMouseDown={(e) => e.preventDefault()} onClick={() => onPick(hex)} />
+      ))}
+      <label className={`cap-dot is-any${v && !known ? ' is-on' : ''}`} title="Escolher outra cor" style={v && !known ? { background: v } : undefined}>
+        <input type="color" value={v && /^#[0-9a-f]{6}$/.test(v) ? v : '#b04a82'} onChange={(e) => onPick(e.target.value)} aria-label={`${label}: outra cor`} />
+      </label>
+    </div>
+  )
+}
+
 /** As bolinhas pequenas (compactas): “de sempre”, as 12 cores e qualquer cor. */
 function MiniPalette({ text, value, onPick, auto = true }: { text: string; value: string | null; onPick: (hex: string | null) => void; auto?: boolean }) {
   return (

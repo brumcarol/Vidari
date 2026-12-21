@@ -212,6 +212,7 @@ export function TopicNotebook({ t, data, actions, color, path, layout, info, onO
       onChange={setBlocks}
       color={color}
       label={`Caderno de ${t.title}`}
+      lookKey={t.id}
       layout={layout}
       info={info}
       onOpenFull={onOpenFull}

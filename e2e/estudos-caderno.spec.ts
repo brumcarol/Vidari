@@ -15,7 +15,7 @@ async function openAlfabeto(page: Page) {
   await expect(page.getByRole('heading', { level: 1, name: 'Alfabeto' })).toBeVisible()
 }
 
-test('Caderno: páginas, tabela e o jeito de ver (Folha solta ou Página limpa)', async ({ page }) => {
+test('Caderno: páginas, tabela e a aparência (jeito de ver, letra, papel)', async ({ page }) => {
   const errors = noErrors(page)
   await openAlfabeto(page)
   const nb = page.getByRole('region', { name: 'Caderno' })
@@ -32,13 +32,77 @@ test('Caderno: páginas, tabela e o jeito de ver (Folha solta ou Página limpa)'
   await expect(nb.getByLabel('Nome da coluna 1')).toBeVisible()
   await nb.getByRole('button', { name: /linha/ }).filter({ hasText: 'linha' }).first().click()
 
-  // jeito de ver: Folha solta e volta para Página limpa
-  await nb.getByRole('button', { name: 'Jeito de ver o caderno' }).click()
-  await page.getByRole('menuitemradio', { name: /Folha solta/ }).click()
+  // aparência: jeito de ver (Folha solta e volta), letra e papel deste caderno
+  await nb.getByRole('button', { name: 'Aparência do caderno' }).click()
+  const look = page.getByRole('dialog', { name: 'Aparência do caderno' })
+  await look.getByRole('radio', { name: /Folha solta/ }).click()
   await expect(page.locator('.nb.nb-a')).toBeVisible()
-  await nb.getByRole('button', { name: 'Jeito de ver o caderno' }).click()
-  await page.getByRole('menuitemradio', { name: /Página limpa/ }).click()
+  await look.getByRole('radio', { name: /Página limpa/ }).click()
   await expect(page.locator('.nb.nb-c')).toBeVisible()
+  await look.getByRole('radio', { name: /Spectral/ }).click()
+  await look.getByRole('radio', { name: 'Quadriculado' }).click()
+  await expect(page.locator('.nb-sheet.paper-quadriculado')).toBeVisible()
+  await look.getByRole('button', { name: 'Voltar ao padrão' }).click()
+  await expect(page.locator('.nb-sheet.paper-quadriculado')).toHaveCount(0)
+  await look.getByRole('button', { name: 'Fechar a aparência' }).click()
+  await expect(look).toHaveCount(0)
+  expect(errors).toEqual([])
+})
+
+test('Caderno: cores no texto, colunas e tabela com cápsulas, filtro e grupos', async ({ page }) => {
+  const errors = noErrors(page)
+  await openAlfabeto(page)
+  const nb = page.getByRole('region', { name: 'Caderno' })
+  const first = nb.getByRole('group', { name: /Caderno de Alfabeto/ }).getByRole('textbox').first()
+  // selecionar um pedaço mostra a bolha: cor do texto e marca-texto
+  await first.fill('Vogais abertas')
+  await first.press('End')
+  for (let i = 0; i < 7; i++) await first.press('Shift+ArrowLeft')
+  const bubble = page.getByRole('toolbar', { name: 'Formatar o trecho' })
+  await expect(bubble).toBeVisible()
+  await bubble.getByRole('button', { name: 'Cor do texto' }).click()
+  await bubble.getByRole('radio', { name: 'Cor Vermelho' }).click()
+  await bubble.getByRole('button', { name: 'Negrito' }).click()
+  await expect(bubble.getByRole('button', { name: 'Negrito' })).toHaveAttribute('aria-pressed', 'true')
+  await expect(nb.locator('.note-mirror span[style*="color"]').first()).toHaveText('abertas')
+  await page.keyboard.press('Escape')
+  // digitar antes não tira a cor do lugar
+  await first.press('Home')
+  await first.pressSequentially('As ')
+  await expect(nb.locator('.note-mirror span[style*="color"]').first()).toHaveText('abertas')
+
+  // 2 colunas pelo "/"
+  await first.press('End')
+  await first.press('Enter')
+  await page.keyboard.type('/2 col')
+  await page.getByRole('listbox', { name: 'Escolher o bloco' }).getByRole('option', { name: /2 colunas/ }).click()
+  await nb.getByRole('group', { name: 'Coluna 1' }).getByRole('textbox').first().fill('Esquerda')
+  await nb.getByRole('group', { name: 'Coluna 2' }).getByRole('textbox').first().fill('Direita')
+  await expect(nb.locator('.note-col-div')).toHaveCount(1)
+
+  // tabela com cápsulas: criar opção, trocar a cor no lápis, filtrar e agrupar
+  const last = nb.getByRole('group', { name: /Caderno de Alfabeto/ }).getByRole('textbox', { name: 'Texto' }).last()
+  await last.fill('/tabela')
+  await page.getByRole('listbox', { name: 'Escolher o bloco' }).getByRole('option', { name: /Tabela/ }).click()
+  await nb.getByLabel('Nome da coluna 2').fill('Status')
+  await nb.getByRole('button', { name: 'Opções da coluna Status' }).click()
+  await page.getByRole('menuitemradio', { name: 'Cápsulas' }).click()
+  await nb.getByLabel('Coluna 1, linha 1').fill('A')
+  await nb.getByRole('button', { name: /Status, linha 1/ }).click()
+  await page.getByLabel('Procurar ou criar uma opção').fill('Aprendida')
+  await page.keyboard.press('Enter')
+  await expect(nb.getByRole('button', { name: /Status, linha 1: Aprendida/ })).toBeVisible()
+  await nb.getByRole('button', { name: /Status, linha 1/ }).click()
+  await page.getByRole('button', { name: 'Editar a opção Aprendida' }).click()
+  await page.getByRole('radio', { name: 'Cor Verde' }).click()
+  await page.keyboard.press('Escape')
+  await nb.getByRole('button', { name: 'Filtrar' }).click()
+  await page.getByRole('dialog', { name: 'Filtrar a tabela' }).getByRole('checkbox').first().check()
+  await page.keyboard.press('Escape')
+  await expect(nb.getByRole('button', { name: /Status: 1/ })).toBeVisible()
+  await nb.getByRole('button', { name: 'Agrupar' }).click()
+  await page.getByRole('menuitemradio', { name: /Status/ }).click()
+  await expect(nb.locator('tr.ntb-group')).toHaveCount(1)
   expect(errors).toEqual([])
 })
 

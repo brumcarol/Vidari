@@ -149,7 +149,7 @@ export function StudyMenu({ onNavigate, className }: { onNavigate?: () => void; 
   }
 
   return (
-    <nav aria-label="Menu de Estudos" className={cn('menu-a study-menu flex h-full w-64 flex-col overflow-y-auto overflow-x-hidden px-2.5 py-4 text-menu-ink', className)} style={{ '--pillar-c': pageIconColor(home, tokens) } as CSSProperties}>
+    <nav aria-label="Menu de Estudos" className={cn('menu-a study-menu flex h-full flex-col overflow-y-auto overflow-x-hidden px-2.5 py-4 text-menu-ink', className)} style={{ '--pillar-c': pageIconColor(home, tokens) } as CSSProperties}>
       <button type="button" className="study-menu-back" onClick={() => setStudyMenu(false)}>
         <ArrowLeft aria-hidden /> Menu geral
       </button>

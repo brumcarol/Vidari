@@ -4,7 +4,7 @@ import { ExternalLink, FileText, Pencil, Plus, Star, Trash2 } from 'lucide-react
 import { Button, ColorField, Dialog, FormMore, FormSection, SelectField, TextArea, TextField } from '@/design-system/components'
 import { toast } from '@/design-system/components/Toaster'
 import { enqueue } from '@/data/write-queue'
-import type { NoteBlock, StudyArea, StudyGroup, StudyLevel, StudyMaterial, StudyStatus, StudyTopic } from '@/domain/entities'
+import type { StudyArea, StudyGroup, StudyLevel, StudyMaterial, StudyStatus, StudyTopic } from '@/domain/entities'
 import { STUDY_LEVELS } from '@/domain/entities'
 import { LEVELS, levelOf } from '@/domain/studies-catalog'
 import { isDone, isStarted, lastUpdate, STATUS_COLORS, STATUS_LABELS, STATUS_ORDER, STUDY_COLOR, topicStats } from '@/domain/studies'
@@ -227,97 +227,6 @@ export function GroupCard({ group, topics, onOpen, onEdit }: { group: StudyGroup
 
 /** A cor de cada área (divisórias do Fichário, Materiais e Biblioteca). */
 export const AREA_TAB_COLORS: Record<StudyArea, string> = { idiomas: '#3d5fae', pessoais: '#b4466e', curiosidades: '#a8641c', paises: '#2f7f4a' }
-
-/** O caderno só para ler (na ficha aberta do Fichário). */
-export function ReadBlocks({ blocks }: { blocks: NoteBlock[] }) {
-  let n = 0
-  return (
-    <div className="es-read">
-      {blocks.map((b) => {
-        n = b.type === 'ol' ? n + 1 : 0
-        const pad = b.indent ? { paddingLeft: `${b.indent * 1.1}rem` } : undefined
-        switch (b.type) {
-          case 'sheet':
-            return (
-              <p key={b.id} className="es-read-page">
-                {b.text || 'Página'}
-              </p>
-            )
-          case 'h1':
-          case 'h2':
-          case 'h3':
-            return b.text.trim() ? (
-              <p key={b.id} className={`es-read-${b.type}`}>
-                {b.text}
-              </p>
-            ) : null
-          case 'ul':
-            return (
-              <p key={b.id} className="es-read-li" style={pad}>
-                <span aria-hidden>• </span>
-                {b.text}
-              </p>
-            )
-          case 'ol':
-            return (
-              <p key={b.id} className="es-read-li" style={pad}>
-                {n}. {b.text}
-              </p>
-            )
-          case 'todo':
-            return (
-              <p key={b.id} className="es-read-li" style={pad}>
-                <span aria-hidden>{b.checked ? '☑' : '☐'} </span>
-                {b.text}
-              </p>
-            )
-          case 'callout':
-          case 'quote':
-            return b.text.trim() ? (
-              <blockquote key={b.id} className={`es-read-${b.type}`}>
-                {b.text}
-              </blockquote>
-            ) : null
-          case 'toggle':
-            return (
-              <details key={b.id} className="es-read-toggle">
-                <summary>{b.text}</summary>
-                {b.body && <p>{b.body}</p>}
-              </details>
-            )
-          case 'link':
-            return b.url ? (
-              <p key={b.id}>
-                <a href={b.url} target="_blank" rel="noreferrer">
-                  {b.text || b.url}
-                </a>
-              </p>
-            ) : null
-          case 'divider':
-            return <hr key={b.id} />
-          case 'image':
-            return b.url && /^https?:/.test(b.url) ? <img key={b.id} src={b.url} alt={b.text} className="es-read-img" /> : null
-          case 'page':
-            return null
-          case 'table':
-            return (b.rows ?? []).length ? (
-              <div key={b.id} className="es-read-table">
-                <table>
-                  <tbody>
-                    {(b.rows ?? []).map((r, i) => (
-                      <tr key={i}>{r.map((c, j) => (i === 0 ? <th key={j}>{c}</th> : <td key={j}>{c}</td>))}</tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            ) : null
-          default:
-            return b.text.trim() ? <p key={b.id}>{b.text}</p> : null
-        }
-      })}
-    </div>
-  )
-}
 
 /* ---------- Materiais de várias páginas ---------- */
 

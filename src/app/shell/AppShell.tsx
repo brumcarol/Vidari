@@ -7,6 +7,8 @@ import { Outlet, useMatches } from '@tanstack/react-router'
 import { useMediaQuery, BREAKPOINTS } from '@/lib/useMediaQuery'
 import { useUI } from '../ui-store'
 import { MenuEdgeToggle, Sidebar } from './Sidebar'
+import { useInStudies } from './StudyMenu'
+import { ResizeHandle, useStoredSize } from '@/features/common/Resize'
 import { MobileNav } from './MobileNav'
 import { ThemeApplier } from './ThemeApplier'
 import { DevModeBanner } from './DevModeBanner'
@@ -97,6 +99,10 @@ export function AppShell() {
   const [tabletExpanded, setTabletExpanded] = useState(false)
   const collapsed = isDesktop ? sidebarCollapsed : !tabletExpanded
   const onToggle = isDesktop ? toggleSidebar : () => setTabletExpanded((v) => !v)
+  // arrastar a beirada do menu (21/12): o menu fica mais largo e a página mais estreita, ou o contrário
+  const menuW = useStoredSize('menu', 0, 0, 480)
+  const studyMenu = useUI((s) => s.studyMenu)
+  const baseW = useInStudies() && studyMenu ? 256 : 224
 
   return (
     <CapsuleColors>
@@ -108,9 +114,10 @@ export function AppShell() {
         Pular para o conteúdo
       </a>
       {isTablet && (
-        <aside className="app-aside sticky top-0 z-[35] h-dvh shrink-0">
+        <aside className="app-aside sticky top-0 z-[35] h-dvh shrink-0" style={!collapsed && menuW.size ? ({ '--menu-w': `${menuW.size}px` } as React.CSSProperties) : undefined}>
           <Sidebar collapsed={collapsed} />
           <MenuEdgeToggle collapsed={collapsed} onToggle={onToggle} />
+          {!collapsed && <ResizeHandle label="Largura do menu" size={menuW.size || baseW} setSize={(v) => menuW.setSize(Math.max(190, v))} reset={menuW.reset} min={190} max={480} className="menu-resize" />}
         </aside>
       )}
       <div className="flex min-w-0 flex-1 flex-col">

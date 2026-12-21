@@ -1,5 +1,5 @@
 import { Fragment, useEffect, useRef, useState, type ReactNode } from 'react'
-import { ArrowLeft, ArrowRight, BookOpenText, ChevronDown, ChevronRight, FileText, FolderInput, IndentDecrease, IndentIncrease, Maximize2, MoreHorizontal, PanelLeft, PenLine, Plus, Trash2 } from 'lucide-react'
+import { ArrowLeft, ArrowRight, BookOpen, ChevronDown, ChevronRight, FileText, FolderInput, IndentDecrease, IndentIncrease, Maximize2, MoreHorizontal, Palette, PanelLeft, PenLine, Plus, Trash2 } from 'lucide-react'
 import { DownloadMenu } from './DownloadMenu'
 import type { ExportDoc } from './exportNotes'
 import { toast } from '@/design-system/components/Toaster'
@@ -8,7 +8,7 @@ import { childPages, hasContent, insertSubpage, joinPages, MAX_PAGE_DEPTH, moveP
 import { cn } from '@/lib/cn'
 import { usePreference } from '../prefs/usePreference'
 import { NoteEditor } from './NoteEditor'
-import { ReadingMode } from './ReadingMode'
+import { Flipbook, LookDrawer, lookProps, PaperEdge, useNotebookLook, WidthButton, type NotebookLook } from './NotebookLook'
 
 export const NOTEBOOK_STYLES = [
   { id: 'a', label: 'Folha solta', hint: 'papel creme, cantos suaves' },
@@ -54,7 +54,7 @@ type Download = { title: string; subs: number; build: (what: 'pagina' | 'caderno
  * o editor em blocos, o modo leitura e o jeito de ver (folha solta ou página limpa).
  * `inline`: dentro da página do tópico, com as páginas em abas. `page`: a página inteira, com a árvore das páginas do lado.
  */
-export function Notebook({ blocks, onChange, label, color, extras, download, bare, layout = 'inline', info, onOpenFull }: { blocks: NoteBlock[]; onChange: (b: NoteBlock[]) => void; label: string; color: string; extras?: EditorExtras; bare?: boolean; download?: Download; layout?: 'inline' | 'page'; info?: NotebookPageInfo; onOpenFull?: (pageId: string) => void }) {
+export function Notebook({ blocks, onChange, label, color, extras, download, bare, layout = 'inline', info, onOpenFull, lookKey }: { blocks: NoteBlock[]; onChange: (b: NoteBlock[]) => void; label: string; color: string; extras?: EditorExtras; bare?: boolean; download?: Download; layout?: 'inline' | 'page'; info?: NotebookPageInfo; onOpenFull?: (pageId: string) => void; /** a aparência é guardada por caderno (o id do tópico) */ lookKey?: string }) {
   const [estilo, setEstilo] = useNotebookStyle()
   const pages = splitPages(blocks)
   const [idx, setIdx] = useState(() => Math.max(0, info?.startPage ? pages.findIndex((p) => p.id === info.startPage) : 0))
@@ -63,8 +63,9 @@ export function Notebook({ blocks, onChange, label, color, extras, download, bar
   const sections = pageSections(page.blocks)
   const [menu, setMenu] = useState(false)
   const [renaming, setRenaming] = useState(false)
-  const [styleMenu, setStyleMenu] = useState(false)
-  const [reading, setReading] = useState(false)
+  const [flip, setFlip] = useState(false)
+  const [drawer, setDrawer] = useState(false)
+  const lk = useNotebookLook(lookKey)
 
   const onPageChange = info?.onPageChange
   useEffect(() => {
@@ -222,10 +223,31 @@ export function Notebook({ blocks, onChange, label, color, extras, download, bar
       build={(k) => download.build(k as 'pagina' | 'caderno' | 'subtopicos', cur)}
     />
   )
-  const readBtn = (
-    <button type="button" className="nb-tool" onClick={() => setReading(true)} aria-label="Ler" title="Modo leitura: só a página, grande">
-      <BookOpenText aria-hidden /> <span className="nb-tool-t">Ler</span>
+  const lookBtn = (
+    <button type="button" className="nb-tool" onClick={() => setDrawer(true)} aria-label="Aparência do caderno" aria-expanded={drawer} title="Letra, tamanho, papel e cores">
+      <Palette aria-hidden /> <span className="nb-tool-t">Aparência</span>
     </button>
+  )
+  const flipBtn = (
+    <button type="button" className="nb-tool" onClick={() => setFlip(true)} aria-label="Folhear" title="Ver o caderno folha por folha (dá para escrever)">
+      <BookOpen aria-hidden /> <span className="nb-tool-t">Folhear</span>
+    </button>
+  )
+  const jeito = !bare && layout === 'inline' && (
+    <>
+      <p className="nb-drawer-k">Jeito de ver (todos os cadernos)</p>
+      <div className="nb-jeito" role="radiogroup" aria-label="Jeito de ver o caderno">
+        {NOTEBOOK_STYLES.map((s) => (
+          <button key={s.id} type="button" role="radio" aria-checked={s.id === estilo} className={cn('nb-jeito-opt', s.id === estilo && 'is-on')} onClick={() => setEstilo(s.id)}>
+            <span className={cn('nb-swatch', `is-${s.id}`)} aria-hidden />
+            <span>
+              <b>{s.label}</b>
+              <small>{s.hint}</small>
+            </span>
+          </button>
+        ))}
+      </div>
+    </>
   )
   const editor = (
     <NoteEditor
@@ -251,7 +273,13 @@ export function Notebook({ blocks, onChange, label, color, extras, download, bar
       </button>
     </div>
   )
-  const reader = reading && <ReadingMode title={download?.title ?? label} pages={pages} start={cur} color={color} onClose={() => setReading(false)} onPage={setIdx} />
+  const reader = (
+    <>
+      {flip && <Flipbook title={download?.title ?? label} pages={pages} cur={cur} onPage={select} onClose={() => setFlip(false)} look={lk.look} editor={editor} />}
+      {drawer && <LookDrawer look={lk.look} own={lk.own} hasKey={!!lookKey} onChange={lk.set} onDefault={lk.makeDefault} onReset={lk.reset} onClose={() => setDrawer(false)} jeito={jeito} />}
+    </>
+  )
+  const look = lookProps(lk.look)
 
   if (layout === 'page')
     return (
@@ -271,15 +299,19 @@ export function Notebook({ blocks, onChange, label, color, extras, download, bar
         rename={rename}
         focusTitle={renaming}
         onTitleDone={() => setRenaming(false)}
+        look={lk.look}
+        onWidth={(px) => lk.set(px ? { width: 'livre', px } : { width: 'estreita', px: undefined })}
         tools={
           <>
-            {readBtn}
+            <WidthButton look={lk.look} onChange={lk.set} />
+            {lookBtn}
+            {flipBtn}
             {downloadMenu}
             {optionsMenu}
           </>
         }
         sections={sectionsBar}
-        editor={editor}
+        editor={flip ? null : editor}
         reader={reader}
       />
     )
@@ -309,30 +341,10 @@ export function Notebook({ blocks, onChange, label, color, extras, download, bar
         {!bare && <h2 className="nb-h">Caderno</h2>}
         {tabs}
         <div className="nb-tools">
-          {readBtn}
+          {lookBtn}
+          {flipBtn}
           {optionsMenu}
           {downloadMenu}
-          {!bare && (
-            <span className="nb-anchor">
-              <button type="button" className="nb-tool nb-style-btn" aria-label="Jeito de ver o caderno" aria-expanded={styleMenu} onClick={() => setStyleMenu(!styleMenu)}>
-                <span className={cn('nb-swatch', `is-${estilo}`)} aria-hidden /> <span className="nb-tool-t">{NOTEBOOK_STYLES.find((s) => s.id === estilo)?.label}</span>
-              </button>
-              {styleMenu && (
-                <Pop onClose={() => setStyleMenu(false)} label="Jeito de ver o caderno">
-                  <p className="note-menu-k">Vale para todos os cadernos</p>
-                  {NOTEBOOK_STYLES.map((s) => (
-                    <button key={s.id} type="button" role="menuitemradio" aria-checked={s.id === estilo} className={cn('note-menu-opt nb-style-opt', s.id === estilo && 'is-on')} onClick={() => (setEstilo(s.id), setStyleMenu(false))}>
-                      <span className={cn('nb-swatch', `is-${s.id}`)} aria-hidden />
-                      <span>
-                        <b>{s.label}</b>
-                        <small>{s.hint}</small>
-                      </span>
-                    </button>
-                  ))}
-                </Pop>
-              )}
-            </span>
-          )}
           {!bare && onOpenFull && (
             <button type="button" className="nb-tool" onClick={() => onOpenFull(page.id)} aria-label="Página inteira" title="Abrir o caderno numa página grande, com as páginas do lado">
               <Maximize2 aria-hidden /> <span className="nb-tool-t">Página inteira</span>
@@ -342,10 +354,10 @@ export function Notebook({ blocks, onChange, label, color, extras, download, bar
       </div>
       {estilo === 'c' && !bare && <div className="nb-band" aria-hidden />}
       <div className="nb-body">
-        <div className="nb-sheet">
+        <div className={cn('nb-sheet', look.className)} style={look.style}>
           {renaming ? <PageName title={page.title} onSave={(v) => (v.trim() && rename(v.trim()), setRenaming(false))} /> : null}
           {sectionsBar}
-          {editor}
+          {flip ? null : editor}
         </div>
       </div>
       {reader}
@@ -354,7 +366,7 @@ export function Notebook({ blocks, onChange, label, color, extras, download, bar
 }
 
 /** A página inteira do caderno, como no Notion: a árvore das páginas do lado e a página grande no meio. */
-function PageLayout({ pages, cur, color, info, title, select, addPage, addSubpage, onDrop, rename, focusTitle, onTitleDone, tools, sections, editor, reader }: { pages: NotePage[]; cur: number; color: string; info?: NotebookPageInfo; title: string; select: (i: number) => void; addPage: () => void; addSubpage: (i: number) => void; onDrop: (from: number, target: number, mode: 'inside' | 'before') => void; rename: (t: string) => void; focusTitle: boolean; onTitleDone: () => void; tools: ReactNode; sections: ReactNode; editor: ReactNode; reader: ReactNode }) {
+function PageLayout({ pages, cur, color, info, title, select, addPage, addSubpage, onDrop, rename, focusTitle, onTitleDone, tools, sections, editor, reader, look, onWidth }: { pages: NotePage[]; cur: number; color: string; info?: NotebookPageInfo; title: string; select: (i: number) => void; addPage: () => void; addSubpage: (i: number) => void; onDrop: (from: number, target: number, mode: 'inside' | 'before') => void; rename: (t: string) => void; focusTitle: boolean; onTitleDone: () => void; tools: ReactNode; sections: ReactNode; editor: ReactNode; reader: ReactNode; look: NotebookLook; onWidth: (px: number | null) => void }) {
   const page = pages[cur]!
   const [closed, setClosed] = useState<string[]>([])
   const [treeOpen, setTreeOpen] = useState(false)
@@ -373,6 +385,8 @@ function PageLayout({ pages, cur, color, info, title, select, addPage, addSubpag
     if (isClosed(i)) hideBelow = d
   })
   const go = (i: number) => (select(i), setTreeOpen(false))
+  const paperRef = useRef<HTMLDivElement>(null)
+  const lp = lookProps(look, true)
 
   return (
     <section className="nb nb-c nb-page" style={{ '--c': color } as React.CSSProperties} aria-label="Caderno">
@@ -469,7 +483,8 @@ function PageLayout({ pages, cur, color, info, title, select, addPage, addSubpag
           </nav>
           <div className="nb-tools">{tools}</div>
         </div>
-        <div className="nbp-paper">
+        <div ref={paperRef} className={cn('nbp-paper', lp.className)} style={lp.style}>
+          <PaperEdge paper={paperRef} onWidth={onWidth} />
           {info?.icon && (
             <div className="nbp-icon" aria-hidden>
               {info.icon}
