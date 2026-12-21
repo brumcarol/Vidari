@@ -16,7 +16,7 @@ import { describeRoutine, routineRepeats } from '@/domain/routine'
 import { pillarVar, PILLARS } from '@/domain/pillars'
 import { STATUSES } from '@/domain/statuses'
 import { AREA_LABELS, isRecurring } from '@/domain/tasks'
-import { addDaysISO, dateWithWeekday, dayMonth, relativeDay, todayISO } from '@/lib/format'
+import { addDaysISO, dateWithWeekday, dayMonth, relativeDay, todayISO, formatHM } from '@/lib/format'
 import { parseRule } from '@/lib/recurrence'
 import { usePreference } from '../prefs/usePreference'
 import { ORIGIN_KEY } from '../inbox/inbox'
@@ -105,7 +105,7 @@ export function CalendarItemPage({ kind, id, date: dateParam }: { kind: Calendar
   const ms = monthStats(days, today)
   const streak = streakOf(days, today)
   const counts = goals.filter((g) => !g.deletedAt && ((kind === 'habit' && measureOf(g).kind === 'habito') || (kind === 'routine' && measureOf(g).kind === 'rotina')) && measureOf(g).refId === id)
-  const when = item?.start ? `${item.start}${item.end ? `–${item.end}` : ''}` : event?.allDay ? 'dia todo' : null
+  const when = item?.start ? `${formatHM(item.start)}${item.end ? `–${formatHM(item.end)}` : ''}` : event?.allDay ? 'dia todo' : null
   const repeatText = habit ? describeHabit(habit) : block ? describeRoutine(block) : item ? (item.origin.split(' · ').slice(1).join(' · ') || null) : null
   const dueText = task?.dueDate ? [dateWithWeekday(task.dueDate), relativeDay(task.dueDate, today)].filter(Boolean).join(' · ') : task ? 'sem prazo' : null
 
@@ -362,7 +362,7 @@ function Conflicts({ item, items }: { item: CalendarItem; items: CalendarItem[] 
         {list
           .map((c) => {
             const o = c.a.key === item.key ? c.b : c.a
-            return `${o.title} (${o.start}${o.end ? `–${o.end}` : ''})`
+            return `${o.title} (${formatHM(o.start)}${o.end ? `–${formatHM(o.end)}` : ''})`
           })
           .join(', ')}
         .

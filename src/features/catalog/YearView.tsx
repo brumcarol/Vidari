@@ -1,6 +1,6 @@
 import { useMemo } from 'react'
 import { heatLevel, yearMonths, yearWeeks } from '@/domain/catalog'
-import { weekdayOfISO } from '@/lib/format'
+import { inWeekOrder, weekLead } from '@/lib/format'
 import { cn } from '@/lib/cn'
 import { capitalize, noon } from '../calendar/shared'
 import { Nav } from '../habits/views'
@@ -79,12 +79,12 @@ export function YearView({
           <section key={month} className="year-month" aria-label={capitalize(monthNameFmt.format(noon(month)))}>
             <h3 className="year-month-name">{capitalize(monthNameFmt.format(noon(month)))}</h3>
             <div className="year-days">
-              {WD.map((w, i) => (
+              {inWeekOrder(WD).map((w, i) => (
                 <span key={i} className="year-wd" aria-hidden="true">
                   {w}
                 </span>
               ))}
-              {Array.from({ length: weekdayOfISO(month) }, (_, i) => (
+              {Array.from({ length: weekLead(month) }, (_, i) => (
                 <span key={`v${i}`} />
               ))}
               {days.map((iso) => {
@@ -145,7 +145,7 @@ export function HeatmapYear({
       <div className="overflow-x-auto pb-1" ref={year === Number(today.slice(0, 4)) ? scrollToEnd : undefined}>
         <div className="heatmap" role="img" aria-label={label}>
           <span className="heatmap-wd" aria-hidden="true">
-            {WD.map((w, i) => (
+            {inWeekOrder(WD).map((w, i) => (
               <span key={i}>{i % 2 ? w : ''}</span>
             ))}
           </span>

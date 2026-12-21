@@ -9,7 +9,7 @@ import { PILLAR_KEYS, PILLARS, pillarVar, type PillarKey } from '@/domain/pillar
 import { describeRoutine, routineFrequencyOf, routineIsFlexible, routineTargetOf } from '@/domain/routine'
 import { effectiveStatus, STATUSES, STORED_STATUS_KEYS, statusVar, type StoredStatus } from '@/domain/statuses'
 import { AREA_LABELS, buildRepeat, readRepeat, REPEAT_OPTIONS, type RepeatKind } from '@/domain/tasks'
-import { todayISO } from '@/lib/format'
+import { todayISO, formatHM } from '@/lib/format'
 import { cn } from '@/lib/cn'
 import { DESTINATIONS } from '../inbox/inbox'
 import { autoCapsuleColor, CapsuleColorField, ownCapsuleColor, useCapsuleColors } from './Capsule'
@@ -267,7 +267,7 @@ export function EventChips({ event }: { event: CalendarEvent }) {
         type="time"
         clearable
         value={event.startTime ?? ''}
-        display={event.startTime ? `${event.startTime}${event.endTime ? `–${event.endTime}` : ''}` : 'Sem horário'}
+        display={event.startTime ? `${formatHM(event.startTime)}${event.endTime ? `–${formatHM(event.endTime)}` : ''}` : 'Sem horário'}
         className={cn(!event.startTime && 'is-empty')}
         onChange={(t) => patch({ startTime: t, allDay: !t, ...(t ? {} : { endTime: null }) })}
       />

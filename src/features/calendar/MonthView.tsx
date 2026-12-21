@@ -3,7 +3,7 @@ import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { calendarItemsOn, type CalendarData, type CalendarItem } from '@/domain/calendar'
 import { Checkbox } from '@/design-system/components'
 import { monthEndOf, monthStartOf } from '@/domain/habits'
-import { addDaysISO, formatTime, toISODateInTZ, weekdayOfISO } from '@/lib/format'
+import { addDaysISO, formatTime, inWeekOrder, startOfWeekISO, toISODateInTZ, weekdayOfISO, weekLead, formatHM } from '@/lib/format'
 import { moonDay, principalPhasesBetween } from '@/lib/moon'
 import { cn } from '@/lib/cn'
 import { capitalize, longDayFmt, monthFmt, MoonMark, noon, itemStyle } from './shared'
@@ -42,8 +42,8 @@ export function MonthView({
   const order = useCalendarOrder('mes')
   const first = monthStartOf(date)
   const last = monthEndOf(date)
-  const gridStart = addDaysISO(first, -weekdayOfISO(first))
-  const weeks = Math.ceil((weekdayOfISO(first) + Number(last.slice(8))) / 7)
+  const gridStart = startOfWeekISO(first)
+  const weeks = Math.ceil((weekLead(first) + Number(last.slice(8))) / 7)
   const exact = useMemo(() => principalPhasesBetween(first, last, toISODateInTZ), [first, last])
   const days = useMemo(
     () =>
@@ -85,7 +85,7 @@ export function MonthView({
           )}
         </div>
         <div className="month-grid" role="grid" aria-label="Dias do mês">
-          {WEEK.map((w) => (
+          {inWeekOrder(WEEK).map((w) => (
             <span key={w} className="month-head" role="columnheader">
               {w}
             </span>
@@ -124,7 +124,7 @@ export function MonthView({
                         {handle}
                         <Checkbox checked={i.done} onChange={(v) => onToggle(i, iso, v)} label={`Concluir: ${i.title}`} />
                         <button type="button" className="month-item-title" onClick={() => onOpenItem(i, iso)}>
-                          {i.start && <b>{i.start} </b>}
+                          {i.start && <b>{formatHM(i.start)} </b>}
                           {i.title}
                         </button>
                         <ItemPencil item={i} date={iso} className="pencil-hover" />

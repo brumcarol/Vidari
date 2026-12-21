@@ -5,7 +5,7 @@ import { useCollection, useUpdate } from '@/data/hooks'
 import { PLACE_ITEM_STATUS_LABELS, type Place, type PlaceItem, type PlaceVisit } from '@/domain/entities'
 import { isFoodPlace, placeMoney, placeScore, visitExpenses } from '@/domain/places'
 import { useDirectExpense } from '../links/directExpense'
-import { todayISO } from '@/lib/format'
+import { todayISO, formatHM } from '@/lib/format'
 import { cn } from '@/lib/cn'
 import { FavStar } from '../common/FavStar'
 import { parsePrice, priceLabel } from '../house/WishDialog'
@@ -189,7 +189,7 @@ export function PlaceVisitsSection({ place, items, onChange }: { place: Place; i
             <div className="pvisit-head">
               <b>
                 {dmy(v.date)}
-                {v.time ? ` às ${v.time}` : ''}
+                {v.time ? ` às ${formatHM(v.time)}` : ''}
               </b>
               <span className="text-xs text-muted">{v.id === oldest ? 'Primeira vez' : 'De novo'}</span>
               {v.rating ? <Stars value={v.rating} /> : null}

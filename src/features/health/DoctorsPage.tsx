@@ -6,7 +6,7 @@ import { useInsert, useUpdate } from '@/data/hooks'
 import type { HealthItem, HealthPro, HealthStatus } from '@/domain/entities'
 import { healthGroup, HEALTH_KIND_LABELS, HEALTH_STATUS_LABELS, isOverdue, nextAppointments, sortHealthItems, totalPaid, type HealthGroup, type Specialty } from '@/domain/health'
 import { HEALTH_STATUSES } from '@/domain/entities'
-import { dateShort, dateWithWeekday, formatCurrency, relativeDay, todayISO } from '@/lib/format'
+import { dateShort, dateWithWeekday, formatCurrency, relativeDay, todayISO, formatHM } from '@/lib/format'
 import { fold } from '@/lib/search'
 import { cn } from '@/lib/cn'
 import { PageHeader } from '../common/PageHeader'
@@ -109,7 +109,7 @@ export function DoctorsPage() {
         <StatStrip
           label={`Resumo${spec ? `: ${spec.name}` : ''}`}
           items={[
-            { label: 'Próxima consulta', value: next ? `${dateShort(next.date!)}${next.time ? ` ${next.time}` : ''}` : '—' },
+            { label: 'Próxima consulta', value: next ? `${dateShort(next.date!)}${next.time ? ` ${formatHM(next.time)}` : ''}` : '—' },
             { label: 'A fazer', value: todo.length },
             { label: late.length === 1 ? 'Prazo vencido' : 'Prazos vencidos', value: late.length, tone: 'late', pct: late.length ? 100 : 0 },
             { label: 'Última realizada', value: last ? since(last.date!, today) : '—' },
@@ -214,7 +214,7 @@ export function ItemsList({ data, group, items, showSpec, onEdit }: { data: Heal
         const pro = data.pros.find((p) => p.id === i.proId)
         const spec = data.specialties.find((s) => s.key === i.specialty)
         const late = isOverdue(i, today)
-        const when = i.date ? `${dateWithWeekday(i.date)}${i.time ? ` · ${i.time}` : ''}${i.date >= today ? ` (${relativeDay(i.date, today) ?? since(i.date, today).replace('há', 'em')})` : ''}` : null
+        const when = i.date ? `${dateWithWeekday(i.date)}${i.time ? ` · ${formatHM(i.time)}` : ''}${i.date >= today ? ` (${relativeDay(i.date, today) ?? since(i.date, today).replace('há', 'em')})` : ''}` : null
         return (
           <li key={i.id} className={cn('health-row', late && 'is-late')} style={{ '--sc': spec?.color ?? 'var(--v-pillar-saude)' } as CSSProperties}>
             <button type="button" className="health-row-main" onClick={() => openItem('consulta', i.id)}>

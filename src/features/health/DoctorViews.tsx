@@ -4,7 +4,7 @@ import { useInsert, useUpdate } from '@/data/hooks'
 import type { HealthItem, HealthStatus } from '@/domain/entities'
 import { HEALTH_STATUSES } from '@/domain/entities'
 import { HEALTH_KIND_LABELS, HEALTH_STATUS_COLORS, HEALTH_STATUS_LABELS, isOverdue } from '@/domain/health'
-import { addDaysISO, dateShort, formatCurrency, todayISO, weekdayOfISO } from '@/lib/format'
+import { addDaysISO, dateShort, formatCurrency, inWeekOrder, startOfWeekISO, todayISO, formatHM } from '@/lib/format'
 import { cn } from '@/lib/cn'
 import { catalogOptions } from '../catalog/options'
 import { useOpenItem } from '../item/useOpenItem'
@@ -34,7 +34,7 @@ function useSetStatus(data: HealthData) {
   }
 }
 
-const whenOf = (i: HealthItem) => (i.date ? `${dateShort(i.date)}${i.time ? ` ${i.time}` : ''}` : null)
+const whenOf = (i: HealthItem) => (i.date ? `${dateShort(i.date)}${i.time ? ` ${formatHM(i.time)}` : ''}` : null)
 const moneyOf = (i: HealthItem) => (i.status === 'realizado' && i.paid ? formatCurrency(i.paid) : i.estimated ? `~${formatCurrency(i.estimated)}` : null)
 
 function StatusSelect({ item, onChange }: { item: HealthItem; onChange: (s: HealthStatus) => void }) {
@@ -206,7 +206,7 @@ export function DocMonth({ data, items }: { data: HealthData; items: HealthItem[
   const [ym, setYm] = useState(today.slice(0, 7))
   const [y, m] = ym.split('-').map(Number) as [number, number]
   const first = `${ym}-01`
-  const start = addDaysISO(first, -weekdayOfISO(first))
+  const start = startOfWeekISO(first)
   const days = Array.from({ length: 42 }, (_, k) => addDaysISO(start, k))
   const weeks = days[35]!.slice(0, 7) === ym ? 6 : 5
   const dayOf = (i: HealthItem) => i.date ?? i.deadline ?? null
@@ -234,7 +234,7 @@ export function DocMonth({ data, items }: { data: HealthData; items: HealthItem[
         )}
       </header>
       <div className="doc-month-grid">
-        {WD.map((d) => (
+        {inWeekOrder(WD).map((d) => (
           <span key={d} className="doc-month-wd">
             {d}
           </span>
@@ -249,7 +249,7 @@ export function DocMonth({ data, items }: { data: HealthData; items: HealthItem[
                 return (
                   <button key={i.id} type="button" className={cn('doc-ev', !i.date && 'is-deadline')} style={{ '--sc': spec?.color ?? 'var(--v-pillar-saude)' } as CSSProperties} onClick={() => openItem('consulta', i.id)} title={`${i.name} · ${HEALTH_STATUS_LABELS[i.status]}`}>
                     {!i.date && 'prazo: '}
-                    {i.time ? `${i.time} ` : ''}
+                    {i.time ? `${formatHM(i.time)} ` : ''}
                     {i.name}
                   </button>
                 )

@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react'
+import { formatHM } from '@/lib/format'
 import { ChevronDown, GripVertical, Play } from 'lucide-react'
 import { toast } from '@/design-system/components/Toaster'
 import { useCollection } from '@/data/hooks'
@@ -136,7 +137,7 @@ export function DayList({
 
 /** As informações curtas ao lado do nome (como na Rotina da página principal): o horário e de onde veio. */
 function metaOf(it: CalendarItem) {
-  return [it.start ? (it.end ? `${it.start} até ${it.end}` : it.start) : null, it.origin].filter(Boolean).join(' · ')
+  return [it.start ? (it.end ? `${formatHM(it.start)} até ${formatHM(it.end)}` : formatHM(it.start)) : null, it.origin].filter(Boolean).join(' · ')
 }
 
 /** A alça das atividades com horário: igual às outras, mas só explica que elas seguem o relógio. */

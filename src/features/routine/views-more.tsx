@@ -1,4 +1,5 @@
 import { Pentagram } from '@/design-system/icons/ornaments'
+import { formatHM } from '@/lib/format'
 import { Check } from 'lucide-react'
 import type { RoutineBlock, RoutineFrequency, RoutineLog } from '@/domain/entities'
 import { monthEndOf, monthStartOf } from '@/domain/habits'
@@ -26,7 +27,7 @@ const GROUPS: { f: RoutineFrequency; label: string }[] = [
   { f: 'mensal', label: 'Todo mês' },
 ]
 const FREQ_LABEL: Record<RoutineFrequency, string> = { diario: 'Diária', semanal: 'Semanal', mensal: 'Mensal' }
-const timeOf = (b: RoutineBlock) => (b.startTime ? `${b.startTime}${b.endTime ? `–${b.endTime}` : ''}` : 'sem horário')
+const timeOf = (b: RoutineBlock) => (b.startTime ? `${formatHM(b.startTime)}${b.endTime ? `–${formatHM(b.endTime)}` : ''}` : 'sem horário')
 
 function TodayCheck({ b, logs, today, onToggle }: Pick<Props, 'logs' | 'today' | 'onToggle'> & { b: RoutineBlock }) {
   const due = routineIsFlexible(b) || routineDueOn(b, today)

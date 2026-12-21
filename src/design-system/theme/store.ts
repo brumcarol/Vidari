@@ -18,6 +18,9 @@ interface DraftState {
   /** página escolhida em “Página por página” (null = aparência geral) */
   draftPage: string | null
   setDraftPage: (p: string | null) => void
+  /** “Várias páginas”: as outras páginas escolhidas junto com draftPage (o Salvar grava em todas) */
+  draftExtra: string[]
+  setDraftPages: (pages: string[]) => void
   /** “Ver nas páginas”: passeando pelo app com a prévia ainda ligada */
   touring: boolean
   setTouring: (on: boolean) => void
@@ -33,7 +36,9 @@ export const useAppearanceDraft = create<DraftState>((set) => ({
   editingPalette: null,
   setEditingPalette: (p) => set({ editingPalette: p }),
   draftPage: null,
-  setDraftPage: (p) => set({ draftPage: p }),
+  setDraftPage: (p) => set({ draftPage: p, draftExtra: [] }),
+  draftExtra: [],
+  setDraftPages: (pages) => set({ draftPage: pages[0] ?? null, draftExtra: pages.slice(1) }),
   touring: false,
   setTouring: (on) => set({ touring: on }),
 }))

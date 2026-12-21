@@ -4,7 +4,7 @@ import { LOCALE } from '@/config/locale'
 import { calendarItemsOn, layoutDay, type CalendarData, type CalendarItem } from '@/domain/calendar'
 import { Checkbox } from '@/design-system/components'
 import { weekStartOf } from '@/domain/habits'
-import { addDaysISO } from '@/lib/format'
+import { addDaysISO, formatHM } from '@/lib/format'
 import { cn } from '@/lib/cn'
 import { itemStyle, nowMinutes } from './shared'
 import { FolgaMark } from './Folga'
@@ -65,9 +65,9 @@ export function WeekHoursView({
   const block = (it: CalendarItem, iso: string, compact = false) => (
     <div className={cn('wh-blk', it.kind === 'event' ? 'is-event' : 'is-activity', it.done && 'is-done', compact && 'is-compact')} style={itemStyle(it)}>
       {it.checkable && <Checkbox checked={it.done} onChange={(v) => onToggle(it, iso, v)} label={`Concluir: ${it.title}`} />}
-      <button type="button" className="wh-blk-title" title={`${it.start ? `${it.start} · ` : ''}${it.title}`} onClick={() => onOpenItem(it, iso)}>
+      <button type="button" className="wh-blk-title" title={`${it.start ? `${formatHM(it.start)} · ` : ''}${it.title}`} onClick={() => onOpenItem(it, iso)}>
         {it.title}
-        {it.start && !compact && <small>{it.start}</small>}
+        {it.start && !compact && <small>{formatHM(it.start)}</small>}
       </button>
       <ItemPencil item={it} date={iso} className="pencil-hover" />
     </div>

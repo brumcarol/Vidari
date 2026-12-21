@@ -9,7 +9,7 @@ import { goalPace, goalProgress, isActive } from '@/domain/goals'
 import { PILLARS, pillarVar } from '@/domain/pillars'
 import { effectiveStatus } from '@/domain/statuses'
 import { useCollection } from '@/data/hooks'
-import { addDaysISO, todayISO } from '@/lib/format'
+import { addDaysISO, todayISO, formatHM } from '@/lib/format'
 import { cn } from '@/lib/cn'
 import { useGoals } from '@/features/goals/useGoals'
 import { DayDialog } from '@/features/day/DayDialog'
@@ -54,7 +54,7 @@ export function AgendaHoje() {
         <ul className="xb-list">
           {list.map((it) => (
             <li key={it.key} className={cn('xb-agenda', it.done && 'is-done')} style={{ '--p': colorOf(it) } as CSSProperties}>
-              <span className="xb-time">{it.start ?? 'dia todo'}</span>
+              <span className="xb-time">{it.start ? formatHM(it.start) : 'dia todo'}</span>
               <span className="min-w-0 flex-1">
                 <b>{it.title}</b>
                 {it.origin && <small>{it.origin}</small>}
@@ -87,7 +87,7 @@ export function Proximos7() {
                 <ul className="xb-list">
                   {items.map((it) => (
                     <li key={it.key} className="xb-agenda" style={{ '--p': colorOf(it) } as CSSProperties}>
-                      <span className="xb-time">{it.start ?? '—'}</span>
+                      <span className="xb-time">{it.start ? formatHM(it.start) : '—'}</span>
                       <span className="min-w-0 flex-1">
                         <b>{it.title}</b>
                       </span>
@@ -121,7 +121,7 @@ export function SemanaColunas() {
               </span>
               {items.slice(0, 4).map((it) => (
                 <span key={it.key} className={cn('xb-col-item', it.done && 'is-done')} style={{ '--p': colorOf(it) } as CSSProperties}>
-                  {it.start && <em>{it.start}</em>}
+                  {it.start && <em>{formatHM(it.start)}</em>}
                   {it.title}
                 </span>
               ))}

@@ -1,4 +1,6 @@
-import { lazy, Suspense, useEffect, useState } from 'react'
+import { Fragment, lazy, Suspense, useEffect, useState } from 'react'
+import { usePreference } from '@/features/prefs/usePreference'
+import { DEFAULT_REGION, regionPrefs, setRegionPrefs } from '@/lib/format'
 import { useRecordAsk } from '@/domain/records'
 import { RecordPrompt } from '@/features/records/Records'
 import { useQueryClient } from '@tanstack/react-query'
@@ -90,6 +92,10 @@ export function AppShell() {
   // os dados das outras páginas vão sendo lidos com o aparelho parado: abrir uma página não pisca vazia
   const qc = useQueryClient()
   useEffect(() => warmCollections(qc), [qc])
+  // horário 12/24 h, primeiro dia da semana e jeito da data (Sistema › Configurações): quando mudam, a página redesenha
+  const regionPref = usePreference('regiao', DEFAULT_REGION)
+  if (!regionPref.loading) setRegionPrefs(regionPref.value)
+  const regionSig = JSON.stringify(regionPrefs())
   const matches = useMatches()
   const pageKey = [...matches].reverse().find((m) => m.staticData?.pageKey)?.staticData.pageKey ?? null
   const isTablet = useMediaQuery(BREAKPOINTS.tablet)
@@ -139,7 +145,9 @@ export function AppShell() {
         <main id="conteudo" className="relative flex-1 pb-24 tablet:pb-0" data-page={pageKey ?? undefined}>
           {isTablet && <PageWidth key={pageKey ?? 'x'} pageKey={pageKey ?? 'x'} />}
           <PageKeyContext.Provider value={pageKey}>
-            <Outlet />
+            <Fragment key={regionSig}>
+              <Outlet />
+            </Fragment>
           </PageKeyContext.Provider>
         </main>
       </div>

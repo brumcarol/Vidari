@@ -6,7 +6,7 @@ import { useInsert, useUpdate } from '@/data/hooks'
 import type { HealthStatus } from '@/domain/entities'
 import { HEALTH_STATUSES } from '@/domain/entities'
 import { exerciseEvolution, HEALTH_KIND_LABELS, HEALTH_STATUS_LABELS, healthGroup, modalityColor, num, prescription, prescriptionLabel, restLabel, sortHealthItems, totalPaid, WEEKDAY_ABBR } from '@/domain/health'
-import { dateShort, dateWithWeekday, formatCurrency, relativeDay, todayISO } from '@/lib/format'
+import { dateShort, dateWithWeekday, formatCurrency, relativeDay, todayISO, formatHM } from '@/lib/format'
 import { ExpenseButton } from '../links/ExpenseButton'
 import { LinksPanel, SpentHere } from '../links/LinksPanel'
 import { Empty, ItemBadge, ItemBody, ItemHero, ItemPage, Panel, Props, useGoBack } from '../item/ItemShell'
@@ -521,7 +521,7 @@ export function HealthItemPage({ id }: { id: string }) {
     update.mutate({ id: i.id, patch: { status, date } })
     if (status === 'realizado' && i.status !== 'realizado') afterDone({ ...i, status, date }, data, insert.mutate)
   }
-  const when = i.date ? `${dateWithWeekday(i.date)}${i.time ? ` às ${i.time}` : ''}${relativeDay(i.date, today) ? ` (${relativeDay(i.date, today)})` : ''}` : null
+  const when = i.date ? `${dateWithWeekday(i.date)}${i.time ? ` às ${formatHM(i.time)}` : ''}${relativeDay(i.date, today) ? ` (${relativeDay(i.date, today)})` : ''}` : null
   return (
     <ItemPage color={spec?.color ?? HEALTH_COLOR} label={`${HEALTH_KIND_LABELS[i.kind]}: ${i.name}`}>
       <ItemHero

@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react'
 import { Checkbox } from '@/design-system/components'
 import type { CalendarItem } from '@/domain/calendar'
 import { dayLabel } from '@/domain/tasks'
-import { addDaysISO, formatTime, toISODateInTZ } from '@/lib/format'
+import { addDaysISO, formatTime, toISODateInTZ, formatHM } from '@/lib/format'
 import { moonDay, principalPhasesBetween } from '@/lib/moon'
 import { cn } from '@/lib/cn'
 import { MoonMark, itemStyle } from '../calendar/shared'
@@ -84,7 +84,7 @@ export function AgendaView({
                 {items.map((it) => (
                   <li key={it.key} className={cn('agenda-item', it.done && 'is-done')} style={itemStyle(it)}>
                     <Checkbox checked={it.done} onChange={(v) => onToggle(it, iso, v)} label={`Concluir: ${it.title}`} />
-                    <span className="agenda-time tabular-nums">{it.start ?? '—'}</span>
+                    <span className="agenda-time tabular-nums">{it.start ? formatHM(it.start) : '—'}</span>
                     <span className="flex min-w-0 flex-col">
                       <button type="button" className="pend-title text-left" onClick={() => onOpenItem(it, iso)}>
                         {it.title}

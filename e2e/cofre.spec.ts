@@ -5,9 +5,9 @@ test('Cofre: criar, guardar um acesso, mostrar e copiar a senha com confirmaçã
   const errors: string[] = []
   page.on('pageerror', (e) => errors.push(e.message))
   if (browserName === 'chromium') await context.grantPermissions(['clipboard-read', 'clipboard-write'])
-  // o endereço antigo leva para a aba do Sistema; o Cofre não aparece no menu nem na busca
+  // o endereço antigo leva para a subpágina do Sistema; o Cofre não aparece no menu lateral nem na busca
   await page.goto('/cofre')
-  await expect(page).toHaveURL(/\/sistema\?aba=cofre/)
+  await expect(page).toHaveURL(/\/sistema\/cofre/)
   await expect(page.getByRole('navigation').getByRole('link', { name: /Cofre/ })).toHaveCount(0)
 
   await page.getByLabel('Senha do cofre', { exact: true }).fill('teste1234')

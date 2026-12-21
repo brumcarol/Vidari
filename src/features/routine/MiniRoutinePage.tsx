@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { formatHM } from '@/lib/format'
 import { useNavigate } from '@tanstack/react-router'
 import { ListChecks, Trash2 } from 'lucide-react'
 import { Button, SelectField, TextField } from '@/design-system/components'
@@ -133,7 +134,7 @@ export function MiniRoutinePage({ id, tab }: { id: string; tab?: string }) {
                       <button type="button" className="link-btn" onClick={() => navigate({ to: '/ver/$tipo/$id', params: { tipo: 'atividade', id: b.id } } as never)}>
                         {b.title}
                       </button>
-                      <span className="text-muted"> · atividade{b.startTime ? ` às ${b.startTime}` : ''}</span>
+                      <span className="text-muted"> · atividade{b.startTime ? ` às ${formatHM(b.startTime)}` : ''}</span>
                     </li>
                   ))}
                   {usage.minis.map((m) => (

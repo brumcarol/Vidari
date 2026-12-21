@@ -347,3 +347,9 @@ Pedidos seguintes (08/12, noite) — precisam de prévia:
   5. ✔ Sagas: página grande de cada saga, igual às outras coisas (prévia https://claude.ai/artifact/4DNfvNqYHuDzoNWeNkWZKL aprovada).
   6. ✔ Gêneros e subgêneros (prévia aprovada, com música separada de filmes, séries e livros; D143): página própria para cada um, com muito mais informação, fotos, referências e ligações com filmes, séries, livros, músicas, playlists e álbuns (os exemplos já ligam).
   7. ✔ Tarefa da casa (ex.: lavar louça) que pode ser feita mais de uma vez no mesmo dia.
+
+## Pedido de 21/12 (madrugada) — Estudos, para depois do Sistema
+- Idiomas, Pessoais, Curiosidades e Países: a mesma barra em cima, com Buscar e o filtro de Status ao lado, antes dos botões de Fichário e Materiais (ela mandou print do jeito de Países).
+- Países: uma página para cada continente (igual à de todos os continentes, com os países dele em cima e o conteúdo do continente embaixo desses blocos). O botão “← Todos os continentes” vira só a setinha, e a busca e o filtro sobem para cima dessa linha.
+- Materiais de Estudos: separar por tipo: link de playlist, link de vídeo, e-book, PDF, apostila, documentário, aula, link e outros.
+- Ícones: os tópicos de Estudos (Pessoais) e de Curiosidades também ganham ícone; em tudo que tem ícone, poder enviar uma imagem ou GIF próprio, que fica guardado numa galeria de ícones dela para reusar em outros lugares (provavelmente precisa de SQL/armazenamento: checar o que já existe dos ícones de Hobbies antes).

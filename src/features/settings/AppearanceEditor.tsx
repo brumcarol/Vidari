@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useNavigate } from '@tanstack/react-router'
 import { RotateCcw } from 'lucide-react'
-import { PAGES, pageByKey } from '@/config/navigation'
+import { NAV_GROUPS, PAGES, pageByKey, type PageDef } from '@/config/navigation'
 import { Button, Card, PillGroup } from '@/design-system/components'
 import { Icon } from '@/design-system/icons/Icon'
 import { cn } from '@/lib/cn'
@@ -36,8 +36,8 @@ const PARTS: { value: Part; label: string; icon: string; ask?: string[]; dots?: 
  */
 export function AppearanceEditor({ initialPage }: { initialPage: string | null }) {
   const navigate = useNavigate()
-  const { setToken, setDraftPage, setTouring } = useAppearanceDraft()
-  const { layers, preview, count, draftPage: basePage, commit, reset } = useAppearanceDraftState()
+  const { setToken, setDraftPage, setDraftPages, setTouring } = useAppearanceDraft()
+  const { layers, preview, count, draftPage: basePage, draftPages, commit, reset } = useAppearanceDraftState()
   const resetLayer = useResetAppearance()
   const [part, setPart] = useState<Part>(initialPage ? 'pagina' : 'paleta')
 
@@ -58,6 +58,10 @@ export function AppearanceEditor({ initialPage }: { initialPage: string | null }
     reset()
     setDraftPage(p)
   }
+  const [pickMode, setPickMode] = useState<'uma' | 'varias'>(draftPages.length > 1 ? 'varias' : 'uma')
+  const [picked, setPicked] = useState<string[]>(draftPages.length > 1 ? draftPages : [])
+  const pageName = (k: string) => pageByKey(k)?.label ?? k
+  const names = draftPages.map(pageName).join(', ')
   const exceptions = layers.filter((l) => l.scope === 'page' && Object.keys(l.tokens).length > 0)
   const hasGlobal = Object.keys(layers.find((l) => l.scope === 'global')?.tokens ?? {}).length > 0
   const current = PARTS.find((p) => p.value === part)!
@@ -82,8 +86,16 @@ export function AppearanceEditor({ initialPage }: { initialPage: string | null }
       <EditingPaletteBar current={preview} />
       {basePage && (
         <p className="appearance-base" role="status">
-          Editando só a página <b>{pageByKey(basePage)?.label ?? basePage}</b>: o Salvar vale só para ela.{' '}
-          <button type="button" className="link-btn" onClick={() => setBasePage(null)}>
+          {draftPages.length > 1 ? (
+            <>
+              Editando {draftPages.length} páginas: <b>{names}</b>. O Salvar vale só para elas.{' '}
+            </>
+          ) : (
+            <>
+              Editando só a página <b>{pageName(basePage)}</b>: o Salvar vale só para ela.{' '}
+            </>
+          )}
+          <button type="button" className="link-btn" onClick={() => (setBasePage(null), setPicked([]))}>
             Voltar para a aparência geral
           </button>
         </p>
@@ -123,25 +135,80 @@ export function AppearanceEditor({ initialPage }: { initialPage: string | null }
         )}
         {part === 'pagina' && (
           <div className="flex flex-col gap-4">
-            <p className="m-0 text-sm text-muted">Toque numa página para deixar só ela diferente das outras. As mudanças aparecem na hora; o Salvar vale só para ela.</p>
-            <ul className="page-pick" aria-label="Páginas">
-              <li>
-                <button type="button" className="page-pick-btn" aria-pressed={!basePage} onClick={() => setBasePage(null)}>
-                  <Icon name="layout-grid" className="h-4 w-4" /> Aparência geral
-                </button>
-              </li>
-              {PAGES.map((p) => {
-                const own = exceptions.find((l) => l.pageKey === p.key)
-                return (
-                  <li key={p.key}>
-                    <button type="button" className="page-pick-btn" aria-pressed={basePage === p.key} onClick={() => setBasePage(p.key)}>
-                      <Icon name={p.icon} className="h-4 w-4" /> {p.parent ? `${pageByKey(p.parent)?.label} › ${p.label}` : p.label}
-                      {own && <span className="page-pick-own">própria</span>}
+            <Segmented
+              label="Quantas páginas"
+              value={pickMode}
+              options={[
+                { value: 'uma', label: 'Uma página' },
+                { value: 'varias', label: 'Várias páginas' },
+              ]}
+              onChange={(v) => setPickMode(v as 'uma' | 'varias')}
+            />
+            {pickMode === 'uma' ? (
+              <>
+                <p className="m-0 text-sm text-muted">Toque numa página para deixar só ela diferente das outras. As mudanças aparecem na hora; o Salvar vale só para ela.</p>
+                <ul className="page-pick" aria-label="Páginas">
+                  <li>
+                    <button type="button" className="page-pick-btn" aria-pressed={!basePage} onClick={() => setBasePage(null)}>
+                      <Icon name="layout-grid" className="h-4 w-4" /> Aparência geral
                     </button>
                   </li>
-                )
-              })}
-            </ul>
+                  {PAGES.map((p) => {
+                    const own = exceptions.find((l) => l.pageKey === p.key)
+                    return (
+                      <li key={p.key}>
+                        <button type="button" className="page-pick-btn" aria-pressed={draftPages.length === 1 && basePage === p.key} onClick={() => setBasePage(p.key)}>
+                          <Icon name={p.icon} className="h-4 w-4" /> {pickLabel(p)}
+                          {own && <span className="page-pick-own">própria</span>}
+                        </button>
+                      </li>
+                    )
+                  })}
+                </ul>
+              </>
+            ) : (
+              <>
+                <p className="m-0 text-sm text-muted">Marque as páginas que vão ficar com a mesma aparência. Depois, as abas Paleta, Menu, Blocos… mudam só elas; a aparência geral e as outras páginas não mudam.</p>
+                <div className="page-multi">
+                  {NAV_GROUPS.map((g) => {
+                    const list = PAGES.filter((p) => (p.group ?? null) === g.key)
+                    if (!list.length) return null
+                    return (
+                      <fieldset key={g.key} className="page-multi-group">
+                        <legend>{g.label}</legend>
+                        {list.map((p) => (
+                          <label key={p.key} className="page-multi-item">
+                            <input type="checkbox" checked={picked.includes(p.key)} onChange={() => setPicked((x) => (x.includes(p.key) ? x.filter((k) => k !== p.key) : [...x, p.key]))} />
+                            <Icon name={p.icon} className="h-4 w-4" /> {pickLabel(p)}
+                            {exceptions.some((l) => l.pageKey === p.key) && <span className="page-pick-own">própria</span>}
+                          </label>
+                        ))}
+                      </fieldset>
+                    )
+                  })}
+                </div>
+                <div className="page-multi-bar" role="status">
+                  <span className="flex-1 text-sm">
+                    <b>{picked.length === 1 ? '1 selecionada' : `${picked.length} selecionadas`}</b>
+                    {picked.length > 0 && `: ${picked.map(pageName).join(', ')}`}
+                  </span>
+                  <Button size="sm" variant="secondary" disabled={!picked.length} onClick={() => (setPicked([]), draftPages.length > 1 && setBasePage(null))}>
+                    Cancelar a seleção
+                  </Button>
+                  <Button
+                    size="sm"
+                    disabled={!picked.length}
+                    onClick={() => {
+                      reset()
+                      setDraftPages(picked)
+                      setPart('paleta')
+                    }}
+                  >
+                    Editar a aparência {picked.length === 1 ? 'dela' : 'delas'}
+                  </Button>
+                </div>
+              </>
+            )}
             {(exceptions.length > 0 || hasGlobal) && (
               <section aria-label="Personalizações salvas">
                 <h3 className="mb-1 mt-0 text-sm font-semibold">Personalizações salvas</h3>
@@ -199,7 +266,7 @@ export function AppearanceEditor({ initialPage }: { initialPage: string | null }
             disabled={!count}
             onClick={() => {
               commit()
-              toast({ message: basePage ? `Aparência de ${pageByKey(basePage)?.label ?? basePage} salva.` : 'Aparência salva para o app todo.' })
+              toast({ message: draftPages.length > 1 ? `Aparência salva em ${draftPages.length} páginas: ${names}.` : basePage ? `Aparência de ${pageName(basePage)} salva.` : 'Aparência salva para o app todo.' })
             }}
           >
             Salvar
@@ -209,6 +276,8 @@ export function AppearanceEditor({ initialPage }: { initialPage: string | null }
     </div>
   )
 }
+
+const pickLabel = (p: PageDef) => (p.parent ? `${pageByKey(p.parent)?.label} › ${p.label}` : p.label)
 
 /** Uma pergunta: as escolhas com desenho (ou a lista de fontes, com o exemplo da letra). */
 function TokenAsk({ def, value, onChange }: { def: TokenDef; value: string; onChange: (v: string) => void }) {

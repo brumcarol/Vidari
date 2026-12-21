@@ -96,8 +96,6 @@ export const GENERAL_TOPICS: GuideTopic[] = [
       'Cores: em todas as paletas, o menu tem a mesma cor dos blocos e o fundo da página tem a cor própria da paleta. A principal agora é a Lavanda e ameixa (lilás bem claro com roxo); também há Sálvia e floresta, Noite de vinho (escura), Linho e vinho, Cacau e Névoa e rosa. Nenhuma paleta tem dourado ou amarelo: o dourado fica só nas luas.',
       'Menu: o padrão é o flutuante (um cartão solto da borda). Em Sistema › Aparência › Menu › Tipo de menu dá para trocar pelo fixo, colado na borda. Nos dois, a bolinha na borda do menu encolhe para só os ícones e expande de novo. No fim do menu, “Mudar a ordem” mostra setinhas para subir e descer as páginas e as subpáginas; “Pronto” guarda. “Voltar à ordem de sempre” desfaz. O Cofre de acesso fica no fim de Organização. O menu não mostra barra de rolagem: role com o dedo ou a roda do mouse. Em Sistema › Aparência › Menu › Cor do menu: Branco (a cor dos blocos, o padrão), Lavanda, Escuro (letras claras) ou Cor livre (o “Fundo do menu” em Cor livre).',
       'Mudar a ordem: segure o ⋮⋮ ao lado de um hábito, pendência ou atividade da rotina e arraste (no teclado, setas ↑ ↓ no ⋮⋮). A ordem vale na página dela e no bloco da página principal ao mesmo tempo. Pendências do mesmo dia ficam na ordem que você quiser (a prioridade e o horário não travam); para mudar o dia, use Editar ou “Adiar 1 dia”. Na rotina, as atividades sem horário podem ficar entre as que têm horário (ex.: entre a das 07:30 e a das 14:00); as com horário seguem o relógio entre elas. Vale na Diária do Calendário, nas Pendências (Coloridas e Notion), no bloco Rotina, no bloco Pendências e nos blocos de cada pilar da página principal.',
-      'Sistema: uma página só no menu, com 5 abas grandes: Aparência (cores, letras, menu e blocos…), Configurações (Idioma e região, Dados e conta e Sobre), Lixeira, Guia e Ajuda. Os endereços antigos (Configurações, Guia, Ajuda) abrem a aba certa.',
-      'Cofre (Sistema › Cofre): guarda os seus acessos (nome, link, login, senha, categoria, um emoji de ícone e observações). Na primeira vez você cria o cofre com a senha do VIDARI e anota a chave de recuperação (ela aparece uma vez só). O cofre abre com a senha do VIDARI e fecha sozinho ao sair da página, ao trocar de aba ou depois de 5 minutos parado (ou no botão “Fechar o cofre”). As senhas ficam escondidas (••••); o olho mostra (por 20 segundos) e o botão de copiar copia sem mostrar (a cópia é apagada em 30 segundos): os dois pedem a senha do VIDARI de novo. “+ Acesso” cria; o lápis edita ou exclui (de vez, sem Lixeira); “Gerar senha forte” cria uma senha boa. “Editar categorias” cria, renomeia e apaga categorias; a busca acha pelo nome, link, login ou categoria. Tudo é cifrado no seu aparelho antes de ser guardado: nem o servidor consegue ler. Se a senha do VIDARI mudar (ou você esquecer), use “Esqueci / mudei a senha” com a chave de recuperação. O Cofre não aparece no menu, na busca, nos blocos, nas notificações nem na Lixeira.',
       'Atividades, hábitos e tarefas aparecem inteiros na cor delas (pilar, cômodo ou cor própria; sem nenhuma dessas, cinza), em todas as páginas e blocos. Nos blocos da página principal aparece tudo, sem “+1 outra”: quando não cabe, o bloco rola por dentro. Em Sistema › Aparência › Cores das coisas você escolhe a intensidade (Clarinha, Suave, Média ou Forte) e a letra (branca ou preta).',
       'Visualizações: o botão do olho, ao lado do + Novo, escolhe quais visualizações aparecem como abas na página.',
       'Cada visualização tem o seu jeito: Galeria (a capa, o nome e uma linha), Pôsteres (grandes, com o nome por cima), Capas (só as capas juntinhas), Moodboard (um mural de fotos tortinhas; o que não tem foto vira um cartão com o nome grande; nas coisas com check, o quadradinho fica no canto do quadro) e Feed (um cartão com a capa ao lado). Nas páginas de coisas (livros, filmes, hobbies…) só aparecem as que fazem sentido ali.',
@@ -111,7 +109,7 @@ export const GENERAL_TOPICS: GuideTopic[] = [
       'Em Sistema › Aparência, as abas ficam em cima: Paleta, Menu, Blocos e cartões, Cores das coisas, Letras, Símbolos e Página por página. Cada aba tem perguntas curtas, e cada escolha tem um desenhinho de como fica. Os códigos de cor (#…) ficam guardados em “Cor livre”, no fim de cada aba.',
       'O próprio app é a prévia: o que você escolhe aparece na hora na tela toda, sem salvar ainda. A barra de baixo mostra “Prévia · N mudanças”, “Ver nas páginas ›”, Desfazer e Salvar. O Salvar não faz perguntas: vale para o app todo. Sair da Aparência sem salvar volta tudo como era.',
       '“Ver nas páginas ›” leva para o app ainda na prévia, com uma barrinha embaixo para voltar à Aparência, desfazer ou salvar.',
-      'Página por página: escolha uma página para deixar só ela diferente (aparece “Editando só a página …”; “Voltar para a aparência geral” volta). Ali o Salvar vale só para ela. As páginas com aparência própria ficam marcadas “própria”, com Restaurar e Remover.',
+      'Página por página: em “Uma página”, escolha uma página para deixar só ela diferente (aparece “Editando só a página …”; “Voltar para a aparência geral” volta). Em “Várias páginas”, marque as caixinhas das páginas (separadas por área), confira a lista das selecionadas embaixo e toque em “Editar a aparência delas”: as abas Paleta, Menu, Blocos… passam a mudar só elas (aparece “Editando N páginas: …”) e o Salvar grava em todas de uma vez. “Cancelar a seleção” desmarca tudo. A aparência geral e as outras páginas não mudam. As páginas com aparência própria ficam marcadas “própria”, com Restaurar e Remover.',
       'O Salvar geral nunca apaga a aparência própria de uma página: ela continua até você usar Remover em Página por página.',
       'Paletas prontas mudam fundo, textos, menu e cards, mas nunca as cores dos pilares e dos status. A busca pelo nome e os chips de grupo (Místicos, Natureza, Roda do Ano, Whimsical, Estéticas, Clássicas claras, Clássicas escuras, Todas as escuras) filtram; aparecem 9 por vez e “Ver mais” mostra o resto; nas escuras, as cores dos pilares e dos status ficam um pouco mais claras para continuar fáceis de ler (o color code é o mesmo).',
       'Automático (no topo das Paletas): uma paleta clara de dia (6h às 18h) e uma escura à noite, no horário de Brasília. Você escolhe as duas, inclusive entre as suas. Vale para todas as páginas; aplicar outra paleta para todas as páginas desliga o automático.',
@@ -637,9 +635,9 @@ export const GENERAL_TOPICS: GuideTopic[] = [
   },
   {
     id: 'paleta-mao',
-    title: 'Criar uma paleta à mão',
+    title: 'Criar minha própria paleta',
     body: [
-      'Sistema › Aparência › Paleta › Minhas paletas › “Criar à mão”: cada elemento com o nome, onde a cor aparece, o seletor de cor e o código HEX (digite com ou sem #). “+ mais elementos” mostra os detalhes (texto sobre o destaque, cor forte, menu, borda dos cartões…). “Começar de” traz as cores de agora, as cores padrão ou uma paleta pronta.',
+      'Sistema › Aparência › Paleta › Minhas paletas › “Criar minha própria paleta” (o botão em destaque; “Da foto” e “Com as cores atuais” ficam menores ao lado): cada elemento com o nome, onde a cor aparece, o seletor de cor e o código HEX (digite com ou sem #). “+ mais elementos” mostra os detalhes (texto sobre o destaque, cor forte, menu, borda dos cartões…). “Começar de” traz as cores de agora, as cores padrão ou uma paleta pronta. “Redefinir”, ao lado de cada cor, volta só aquela cor para a original; “Restaurar a original” volta todas.',
       'Ao lado, uma prévia pequena do VIDARI muda na hora; “Antes”, “Depois” e “Lado a lado” comparam com a aparência atual. O aviso de contraste diz se algum texto ficou difícil de ler. Cancelar fecha sem mudar nada; Salvar guarda em Minhas paletas; “Salvar e usar” guarda e já aplica (desliga o Automático, se estiver ligado). Editar, em qualquer paleta sua (inclusive as de foto), abre o mesmo editor.',
     ],
   },
@@ -652,6 +650,48 @@ export const GENERAL_TOPICS: GuideTopic[] = [
       'Remédios: dose, quando começou e parou (os dias saem sozinhos), se fez efeito, se trocou e por quê, e quanto gastou. O valor vai direto para Finanças como gasto (um por remédio) e a soma aparece no episódio e na situação (“Gasto com remédios”). Mudar o valor atualiza o mesmo gasto; tirar o valor ou o remédio tira o gasto.',
       'Num episódio novo, “Da última vez” mostra quanto durou o anterior, o que você usou e o que ajudou. “Comparar” põe os episódios lado a lado. “Resumo para o médico” mostra a linha do tempo limpa e “Baixar PDF” gera o arquivo no próprio aparelho.',
       'Cuidado: o app só organiza o que você anota; não dá diagnóstico nem diz a causa. Marcar um sinal de alerta (falta de ar, inchaço no rosto ou na garganta, febre alta, dor muito forte…) mostra o aviso para procurar atendimento médico logo.',
+    ],
+  },
+  {
+    id: 'sistema',
+    title: 'Sistema: as cinco subpáginas',
+    body: [
+      'Sistema fica no fim do menu e tem cinco subpáginas, como a Casa ou os pilares: Aparência, Configurações, Lixeira, Guia e Cofre. Tocar em Sistema abre os cartões das cinco; no menu, elas aparecem embaixo do nome Sistema.',
+      'Os endereços antigos (as abas de antes, Configurações, Guia, Cofre e Ajuda) levam para a subpágina certa. A Ajuda virou a parte “Perguntas frequentes” do Guia.',
+    ],
+  },
+  {
+    id: 'configuracoes',
+    title: 'Configurações',
+    body: [
+      'Idioma e região: o idioma (português do Brasil), o país, o fuso (Brasília) e a moeda (Real) ficam fixos, só para ver: o VIDARI todo foi feito assim, e trocar mexeria nas contas de Finanças e nos horários.',
+      'Dá para escolher: o formato de horário (24 h, como 14:30, ou 12 h, como 2:30 pm), o primeiro dia da semana (domingo ou segunda: muda os calendários, as semanas da rotina, dos hábitos e dos resumos “desta semana”) e o jeito da data (21/12 ou 21 dez). Vale na hora, em todas as páginas, e fica salvo na sua conta.',
+      'Conta e sessão: o e-mail da conta (só para ver) e “Sair da conta neste aparelho”. Conexão e sincronização: se está conectado ao Supabase e se está tudo salvo (ou quantas mudanças esperam a internet). Nenhuma chave ou senha aparece aqui, e nada técnico muda sozinho.',
+      'Medir lentidão: mede por 60 segundos o que demora no aparelho e mostra o tempo para abrir a página de agora; o resultado pode ser copiado para mandar.',
+    ],
+  },
+  {
+    id: 'lixeira',
+    title: 'Lixeira',
+    body: [
+      'Tudo o que você exclui, de qualquer página, vai para a Lixeira (Sistema › Lixeira), com o nome, a página de origem e a data. Dá para buscar, filtrar, restaurar, excluir de vez e esvaziar (sempre com confirmação).',
+      'Restaurar traz de volta junto o que foi excluído com a coisa (por exemplo, os registros de um hábito) e avisa o que depende de outra coisa que ainda está na Lixeira.',
+      'O Cofre não passa pela Lixeira: excluir um acesso do Cofre apaga de vez (depois de confirmar).',
+    ],
+  },
+  {
+    id: 'cofre',
+    title: 'Cofre',
+    body: [
+      'Cofre (Sistema › Cofre): guarda os seus acessos (nome, link, login, senha, categoria, um emoji de ícone e observações). Na primeira vez você cria o cofre com a senha do VIDARI e anota a chave de recuperação (ela aparece uma vez só). O cofre abre com a senha do VIDARI e fecha sozinho ao sair da página, ao trocar de aba ou depois de 5 minutos parado (ou no botão “Fechar o cofre”). As senhas ficam escondidas (••••); o olho mostra (por 20 segundos) e o botão de copiar copia sem mostrar (a cópia é apagada em 30 segundos): os dois pedem a senha do VIDARI de novo. “+ Acesso” cria; o lápis edita ou exclui (de vez, sem Lixeira); “Gerar senha forte” cria uma senha boa. “Editar categorias” cria, renomeia e apaga categorias; a busca acha pelo nome, link, login ou categoria. Tudo é cifrado no seu aparelho antes de ser guardado: nem o servidor consegue ler. Se a senha do VIDARI mudar (ou você esquecer), use “Esqueci / mudei a senha” com a chave de recuperação. O Cofre não aparece no menu, na busca, nos blocos, nas notificações nem na Lixeira.',
+      'Revelar ou copiar uma senha pede a senha do VIDARI de novo (o servidor confere de verdade). A senha aparece por 20 segundos e a área de transferência é limpa depois de 30 segundos. As senhas são cifradas no próprio aparelho antes de sair dele: nem o Supabase consegue ler.',
+    ],
+  },
+  {
+    id: 'espiritualidade',
+    title: 'Espiritualidade',
+    body: [
+      'O pilar Espiritualidade fica em Pilares, no menu, com as subpáginas Bruxaria, Pombagira, Calendário espiritual e Conexão espiritual (em construção). A página do pilar mostra os cartões das subpáginas e o painel dela.',
     ],
   },
   {
@@ -682,3 +722,43 @@ export const GENERAL_TOPICS: GuideTopic[] = [
     ],
   },
 ]
+
+/** Exemplos de uso (didáticos, não são dados seus) que aparecem no fim de alguns tópicos do Guia. */
+export const GUIDE_EXAMPLES: Record<string, string> = {
+  'caixa-de-entrada': 'Lembrou de “ligar para o dentista” no meio do dia: anote na Caixa de entrada pela pena (captura rápida) e, depois, mova para Pendências com uma data.',
+  calendario: 'Quer ver a semana inteira com horários? Troque a visualização para Semana com horas; para ver o mês, Mensal. Tocar num dia abre o que tem nele.',
+  pendencias: 'Uma conta para pagar até sexta: crie a pendência com a data, a prioridade e, se quiser, o pilar Finanças. No dia, ela aparece em Hoje e no bloco da página inicial.',
+  rotina: 'Beber água às 9h todo dia: crie uma atividade na Rotina com o horário e “todo dia”. Ela aparece no Calendário e tem check a cada vez.',
+  habitos: 'Ler 20 minutos 3 vezes por semana: crie o hábito com a frequência. A sequência e o progresso aparecem sozinhos conforme você marca.',
+  casa: 'Trocar a roupa de cama toda semana: cadastre a tarefa no Catálogo de cômodos (Quarto) e ligue “na rotina”. Ela aparece na Rotina da casa e no Calendário.',
+  metas: 'Uma meta “Juntar para a viagem”: crie a meta, ligue as tarefas e, se quiser, a reserva de Finanças. O progresso aparece na página da meta.',
+  dashboard: 'Na página inicial, a engrenagem (Personalizar) liga, desliga e muda a ordem dos blocos; dá para deixar só os que você usa todo dia.',
+  explorar: 'Um café que você quer conhecer: cadastre o lugar com o endereço e marque “quero ir”. Depois da visita, escreva a avaliação.',
+  assistir: 'Começou uma série: cadastre em Séries e marque os episódios vistos; a série aparece em “assistindo” no painel de Assistir.',
+  biblioteca: 'Começou um livro: cadastre em Livros com o status “lendo” e registre as páginas no Diário de leitura; o ano de leitura se monta sozinho.',
+  hobbies: 'Começou a fazer crochê: crie o hobby, ponha uma foto ou ícone e registre o que fez a cada vez.',
+  financas: 'Recebeu o salário: lance em Entradas. As contas do mês ficam em Fixas e os gastos do dia a dia em Variáveis; a Visão geral mostra quanto sobra.',
+  saude: 'Uma consulta marcada: cadastre em Médicos com a data. Ela aparece no Calendário e, depois, você anota o que o médico disse.',
+  estudos: 'Estudando inglês: abra Idiomas › Inglês, escreva no caderno em blocos e marque o nível; as sessões aparecem no Calendário de Estudos.',
+  beleza: 'Hidratar o cabelo toda semana: cadastre o cuidado no Catálogo de áreas e ponha na rotina; ele aparece na Rotina de beleza com check.',
+  'caderno-de-poemas': 'Teve uma ideia de verso no ônibus: guarde em Fragmentos e, depois, use no Editor quando for escrever o poema.',
+  'diario-terapeutico': 'Num dia difícil, abra o Diário, escolha a emoção do dia e escreva livre; as Ferramentas ajudam com um exercício curto.',
+  aparencia: 'Quer só as páginas de Estudos num tom azul? Em Aparência › Página por página › Várias páginas, marque Idiomas, Pessoais e Curiosidades, toque em “Editar a aparência delas”, escolha a paleta e Salvar.',
+  configuracoes: 'Prefere a semana começando na segunda? Em Configurações › Idioma e região, troque “Primeiro dia da semana” para Segunda: todos os calendários mudam na hora.',
+  lixeira: 'Excluiu uma pendência sem querer: abra Sistema › Lixeira, busque pelo nome e toque em Restaurar.',
+  cofre: 'Guardar o acesso do banco: abra o Cofre com a senha do VIDARI, toque em “+ Acesso”, preencha o nome, o login e a senha (ou “Gerar senha forte”) e salve.',
+}
+
+/** Perguntas frequentes (antes, a aba Ajuda): ficam no fim do Guia e entram na busca. */
+export const FAQ: { q: string; a: string }[] = [
+  { q: 'Meus dados estão salvos na nuvem?', a: 'Sim. Com a sua conta conectada, tudo vai para o seu banco no Supabase, salva sozinho e sincroniza entre os aparelhos. O selo “Salvo” no canto de cima mostra quando terminou; sem internet, ele avisa quantas mudanças estão esperando.' },
+  { q: 'Como mudo as cores ou a fonte?', a: 'Em Sistema › Aparência. Paleta muda as cores, Letras muda as fontes; o app todo mostra na hora e só grava no Salvar.' },
+  { q: 'Posso mudar a aparência só de algumas páginas?', a: 'Sim. Em Aparência › Página por página: “Uma página” para uma só, ou “Várias páginas” para marcar várias de uma vez.' },
+  { q: 'Posso criar uma paleta minha?', a: 'Sim. Em Aparência › Paleta › “Criar minha própria paleta”: escolha cada cor (com o nome e onde ela aparece), veja a prévia ao lado e salve. Também dá para criar a partir de uma foto.' },
+  { q: 'Posso mudar as cores dos pilares?', a: 'Sim, em Aparência › Cores das coisas. Elas não mudam sozinhas quando você troca a paleta.' },
+  { q: 'Excluí uma coisa sem querer. E agora?', a: 'Abra Sistema › Lixeira e toque em Restaurar. O que foi excluído junto volta também.' },
+  { q: 'Como deixo o horário em 12 horas ou a semana começando na segunda?', a: 'Em Sistema › Configurações › Idioma e região.' },
+  { q: 'As senhas do Cofre ficam seguras?', a: 'Sim. Elas são cifradas no seu aparelho antes de ir para a nuvem, e revelar ou copiar pede a senha do VIDARI de novo. Guarde a chave de recuperação: sem ela, uma senha esquecida não abre o cofre.' },
+  { q: 'Como instalo no celular?', a: 'Veja o tópico “Instalar o VIDARI no celular”, em Começo.' },
+]
+

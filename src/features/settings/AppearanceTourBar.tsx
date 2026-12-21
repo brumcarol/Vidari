@@ -15,7 +15,7 @@ function TourBar() {
   const { count, draftPage, commit, reset } = useAppearanceDraftState()
   const back = () => {
     useAppearanceDraft.getState().setTouring(false)
-    void navigate({ to: '/sistema', search: { aba: 'aparencia', ...(draftPage ? { pagina: draftPage } : {}) } })
+    void navigate({ to: '/sistema/aparencia', search: (draftPage ? { pagina: draftPage } : {}) as never })
   }
   return (
     <div className="appearance-tour" role="region" aria-label="Prévia da aparência">

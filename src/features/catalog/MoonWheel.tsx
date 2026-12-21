@@ -3,7 +3,7 @@ import { Checkbox, Segmented } from '@/design-system/components'
 import { MoonPhaseIcon } from '@/design-system/icons/ornaments'
 import type { CalendarItem } from '@/domain/calendar'
 import { daysBetween, monthEndOf, monthStartOf } from '@/domain/habits'
-import { formatTime, toISODateInTZ } from '@/lib/format'
+import { formatTime, toISODateInTZ, formatHM } from '@/lib/format'
 import { moonDay, moonDayLabel, principalPhasesBetween, type MoonDay, type MoonPhaseName } from '@/lib/moon'
 import { cn } from '@/lib/cn'
 import { PHASES, inkOn, phaseColor, useMoonPrefs } from '../moon/MoonPanel'
@@ -149,7 +149,7 @@ export function MoonWheelView({
                         {it.title}
                         <small>
                           dia {Number(iso.slice(8))}
-                          {it.start ? ` · ${it.start}` : ''}
+                          {it.start ? ` · ${formatHM(it.start)}` : ''}
                         </small>
                       </button>
                       <ItemPencil item={it} date={iso} className="ml-auto" />

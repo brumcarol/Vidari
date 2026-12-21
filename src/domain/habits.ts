@@ -1,4 +1,4 @@
-import { addDaysISO, localDayOf, weekdayOfISO } from '@/lib/format'
+import { addDaysISO, localDayOf, startOfWeekISO, weekdayOfISO } from '@/lib/format'
 import type { Habit, HabitFrequency, HabitLog } from './entities'
 import { WEEKDAY_SHORT } from './tasks'
 
@@ -24,7 +24,8 @@ export function habitDueOn(h: Pick<Habit, 'frequency' | 'weekdays'>, iso: string
   return h.weekdays.length === 0 || h.weekdays.includes(weekdayOfISO(iso))
 }
 
-export const weekStartOf = (iso: string) => addDaysISO(iso, -weekdayOfISO(iso))
+/** O começo da semana (domingo ou segunda, como escolhido em Configurações). */
+export const weekStartOf = (iso: string) => startOfWeekISO(iso)
 export const monthStartOf = (iso: string) => `${iso.slice(0, 7)}-01`
 export function monthEndOf(iso: string) {
   const [y, m] = iso.split('-').map(Number) as [number, number]

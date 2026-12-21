@@ -4,7 +4,7 @@ import { MoonPhaseIcon } from '@/design-system/icons/ornaments'
 import { countdownLabel, daysUntil } from '@/domain/catalog'
 import { pillarVar, type PillarKey } from '@/domain/pillars'
 import { PRINCIPAL_PHASES, upcomingPhases } from '@/lib/moon'
-import { formatTime, toISODateInTZ } from '@/lib/format'
+import { formatTime, toISODateInTZ, formatHM } from '@/lib/format'
 import { cn } from '@/lib/cn'
 import { pillarStyle } from '../calendar/shared'
 import { inkOn, phaseColor, useMoonPrefs } from '../moon/MoonPanel'
@@ -98,7 +98,7 @@ export function CountdownView({
                   {r.node}
                   <span className="cd-when">
                     {dayWithMonth(r.date)}
-                    {r.time ? ` · ${r.time}` : ''} · <b>{countdownLabel(n)}</b>
+                    {r.time ? ` · ${formatHM(r.time)}` : ''} · <b>{countdownLabel(n)}</b>
                   </span>
                 </span>
               </li>

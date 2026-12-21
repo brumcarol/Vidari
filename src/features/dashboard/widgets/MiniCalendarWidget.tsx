@@ -5,7 +5,7 @@ import { MoonPhaseIcon } from '@/design-system/icons/ornaments'
 import { LOCALE } from '@/config/locale'
 import { calendarItemsOn } from '@/domain/calendar'
 import { useCalendarData } from '@/domain/calendar-hooks'
-import { addDaysISO, formatTime, todayISO, toISODateInTZ, weekdayOfISO } from '@/lib/format'
+import { addDaysISO, formatTime, inWeekOrder, todayISO, toISODateInTZ, weekLead } from '@/lib/format'
 import { moonDay, moonDayLabel, principalPhasesBetween } from '@/lib/moon'
 import { cn } from '@/lib/cn'
 import { DayDialog } from '@/features/day/DayDialog'
@@ -38,7 +38,7 @@ export function MiniCalendarWidget() {
   const [y, m] = month.split('-').map(Number) as [number, number]
   const daysInMonth = new Date(Date.UTC(y, m, 0)).getUTCDate()
   const last = `${month}-${String(daysInMonth).padStart(2, '0')}`
-  const lead = weekdayOfISO(first)
+  const lead = weekLead(first)
   const phases = useMemo(() => principalPhasesBetween(first, last, toISODateInTZ), [first, last])
   const busy = useMemo(() => {
     const s = new Set<string>()
@@ -69,7 +69,7 @@ export function MiniCalendarWidget() {
         </button>
       </div>
       <div className="grid grid-cols-7 gap-y-0.5 text-center text-[0.6875rem] text-muted" role="row">
-        {WEEK.map((w, i) => (
+        {inWeekOrder(WEEK).map((w, i) => (
           <span key={i} aria-hidden="true">
             {w}
           </span>

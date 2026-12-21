@@ -929,3 +929,9 @@ Ela pediu que Materiais e Biblioteca não fossem como o caderno: a árvore das d
 
 ## D241 — Materiais e Biblioteca de Estudos como páginas comuns (21/12)
 Ela não quis Materiais e Biblioteca iguais ao Fichário: viraram páginas comuns (cabeçalho, barra de filtros) com o seletor “Parte” (todas, área, idioma/categoria/continente, nível, subcategoria). O endereço continua o mesmo (?a=…&g=…&l=…), então os atalhos das áreas e do menu continuam funcionando. O Fichário segue com as divisórias.
+
+## D242 — Sistema em subpáginas; preferências de horário e semana centrais (21/12)
+- Ela pediu subpáginas, não abas: Aparência, Configurações, Lixeira, Guia e Cofre ganharam rota própria com `parent: 'sistema'` (o mesmo padrão de Casa e dos pilares). O Cofre leva `hidden: true` (não aparece no menu lateral, só nos cartões de Sistema), seguindo o pedido original do Cofre. Ajuda virou parte do Guia (a prévia aprovada dizia isso).
+- Idioma, fuso e moeda ficam fixos (o app todo depende de pt-BR, Brasília e Real; mudar arriscaria Finanças e horários). As três escolhas editáveis moram em `src/lib/format.ts` (`regionPrefs`, `formatHM`, `startOfWeekISO`, `weekLead`, `inWeekOrder`): uma cópia no navegador para a primeira tela e a preferência `regiao` na conta; ao mudar, o AppShell redesenha a página (chave no Outlet). `weekStartOf` (habits) passa a seguir a escolha, então semanas de rotina, hábitos e metas seguem junto.
+- Várias páginas na Aparência: o rascunho guarda a primeira página escolhida como base da prévia (`draftPage`) e as outras em `draftExtra`; o Salvar usa `planSave` com todas.
+- Migração do Cofre: toda tabela nova precisa do `grant … to authenticated` além das políticas (este projeto não dá a permissão automaticamente). Fica de regra para as próximas.

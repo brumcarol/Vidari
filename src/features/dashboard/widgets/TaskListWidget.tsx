@@ -4,7 +4,7 @@ import { Card, Checkbox, EmptyState, ItemRow, Segmented, StatusBadge } from '@/d
 import type { OrnamentName } from '@/design-system/icons/ornaments'
 import { effectiveStatus, STATUSES } from '@/domain/statuses'
 import { sortTasksForDisplay, TASK_ORDER_OUTSIDE, taskOrderGroup, useTasks, useToggleTask } from '@/domain/hooks'
-import { addDaysISO, formatShortDate, todayISO, toISODateInTZ, weekdayOfISO } from '@/lib/format'
+import { addDaysISO, formatShortDate, startOfWeekISO, todayISO, toISODateInTZ } from '@/lib/format'
 import { ItemDialog, type ItemTarget } from '@/features/calendar/ItemDialog'
 import { DragHandle, useDragReorder } from '@/features/common/Reorder'
 import { cn } from '@/lib/cn'
@@ -21,7 +21,7 @@ export const TASK_FILTERS: { value: TaskFilter; label: string }[] = [
 
 /** Aplica o filtro de período ao prazo (semana = domingo a sábado; mês = mês do calendário). */
 export function filterTasks(tasks: Task[], filter: TaskFilter, today: string) {
-  const weekStart = addDaysISO(today, -weekdayOfISO(today))
+  const weekStart = startOfWeekISO(today)
   const weekEnd = addDaysISO(weekStart, 6)
   const month = today.slice(0, 7)
   return tasks.filter((t) => {

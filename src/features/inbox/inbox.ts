@@ -3,7 +3,7 @@ import { useCollection } from '@/data/hooks'
 import type { Task, TaskArea } from '@/domain/entities'
 import { isOpen } from '@/domain/hooks'
 import type { PillarKey } from '@/domain/pillars'
-import { addDaysISO, toISODateInTZ, weekdayOfISO } from '@/lib/format'
+import { addDaysISO, startOfWeekISO, toISODateInTZ } from '@/lib/format'
 import { matchesItem } from '@/lib/search'
 
 /** Itens da Caixa de entrada = tarefas abertas com área "inbox". */
@@ -28,7 +28,7 @@ export const capturedOn = (t: Pick<Task, 'createdAt'>) => toISODateInTZ(new Date
 export const isStale = (t: Pick<Task, 'createdAt'>, today: string) => capturedOn(t) < addDaysISO(today, -STALE_DAYS)
 
 export function filterInbox(items: Task[], filter: InboxFilter, search: string, today: string): Task[] {
-  const weekStart = addDaysISO(today, -weekdayOfISO(today))
+  const weekStart = startOfWeekISO(today)
   return items
     .filter((t) => {
       const day = capturedOn(t)

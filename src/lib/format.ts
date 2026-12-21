@@ -18,7 +18,59 @@ const longDateFmt = new Intl.DateTimeFormat(LOCALE.language, {
 })
 
 export const formatCurrency = (value: number) => currencyFmt.format(value)
-export const formatTime = (d: Date) => timeFmt.format(d)
+/**
+ * Preferências de horário e data escolhidas em Sistema › Configurações (21/12): 12 ou 24 horas, o primeiro dia
+ * da semana e o jeito de escrever a data. O idioma, o fuso (Brasília) e a moeda (Real) continuam fixos.
+ * Ficam numa cópia no navegador (para a primeira tela já sair certa) e na preferência `regiao` (salva na conta).
+ */
+export type RegionPrefs = { hour12: boolean; weekStart: 0 | 1; dateStyle: 'numero' | 'texto' }
+export const DEFAULT_REGION: RegionPrefs = { hour12: false, weekStart: 0, dateStyle: 'numero' }
+const REGION_LS = 'vidari:regiao'
+const cleanRegion = (v: Partial<RegionPrefs> | null | undefined): RegionPrefs => ({
+  hour12: v?.hour12 === true,
+  weekStart: v?.weekStart === 1 ? 1 : 0,
+  dateStyle: v?.dateStyle === 'texto' ? 'texto' : 'numero',
+})
+let region: RegionPrefs = (() => {
+  try {
+    return cleanRegion(JSON.parse(globalThis.localStorage?.getItem(REGION_LS) ?? 'null') as Partial<RegionPrefs> | null)
+  } catch {
+    return DEFAULT_REGION
+  }
+})()
+export const regionPrefs = () => region
+/** Troca as preferências (devolve true se mudou alguma coisa). */
+export function setRegionPrefs(v: Partial<RegionPrefs>): boolean {
+  const next = cleanRegion(v)
+  if (next.hour12 === region.hour12 && next.weekStart === region.weekStart && next.dateStyle === region.dateStyle) return false
+  region = next
+  try {
+    globalThis.localStorage?.setItem(REGION_LS, JSON.stringify(next))
+  } catch {
+    /* sem armazenamento: vale só nesta aba */
+  }
+  return true
+}
+
+/** "08:30" → "08:30" (24 h) ou "8:30 am" (12 h). Aceita "HH:MM" ou "HH:MM:SS". */
+export function formatHM(hhmm: string | null | undefined): string {
+  if (!hhmm) return ''
+  const m = /^(\d{1,2}):(\d{2})/.exec(hhmm)
+  if (!m) return hhmm
+  const h = Number(m[1])
+  if (!region.hour12) return `${String(h).padStart(2, '0')}:${m[2]}`
+  return `${h % 12 || 12}:${m[2]} ${h < 12 ? 'am' : 'pm'}`
+}
+export const formatTime = (d: Date) => formatHM(timeFmt.format(d))
+
+/** Quantos dias antes do começo da semana está a data (0 = é o primeiro dia da semana escolhido). */
+export const weekLead = (iso: string) => (weekdayOfISO(iso) - region.weekStart + 7) % 7
+/** O primeiro dia da semana (domingo ou segunda, como escolhido) da semana de uma data. */
+export const startOfWeekISO = (iso: string) => addDaysISO(iso, -weekLead(iso))
+/** Os dias da semana na ordem de exibição: [0..6] ou [1..6, 0]. */
+export const weekOrder = () => (region.weekStart === 1 ? [1, 2, 3, 4, 5, 6, 0] : [0, 1, 2, 3, 4, 5, 6])
+/** Uma lista de 7 nomes (de domingo a sábado) na ordem de exibição. */
+export const inWeekOrder = <T,>(names: readonly T[]): T[] => weekOrder().map((i) => names[i]!)
 export const formatLongDate = (d: Date) => longDateFmt.format(d)
 export const formatShortDate = (d: Date) => dateWithWeekday(toISODateInTZ(d))
 
@@ -66,12 +118,14 @@ export function greeting(now: Date = new Date()): string {
   return 'Boa noite'
 }
 
-/** "2026-12-03" → "03/12" */
-export const dayMonth = (iso: string) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}`
+const MONTH_SHORT = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez']
+/** "2026-12-03" → "03/12" (ou "3 dez", com a data por extenso) */
+export const dayMonth = (iso: string) => (region.dateStyle === 'texto' ? `${Number(iso.slice(8, 10))} ${MONTH_SHORT[Number(iso.slice(5, 7)) - 1]}` : `${iso.slice(8, 10)}/${iso.slice(5, 7)}`)
 
 const WEEKDAY_SHORT = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb']
 /** "03/12"; com o ano ("14/01/2027") quando não é o ano de hoje. */
-export const dateShort = (iso: string, today: string = todayISO()) => (iso.slice(0, 4) === today.slice(0, 4) ? dayMonth(iso) : `${dayMonth(iso)}/${iso.slice(0, 4)}`)
+export const dateShort = (iso: string, today: string = todayISO()) =>
+  iso.slice(0, 4) === today.slice(0, 4) ? dayMonth(iso) : `${dayMonth(iso)}${region.dateStyle === 'texto' ? ' ' : '/'}${iso.slice(0, 4)}`
 /** "qui 03/12" (e o ano quando não é o de hoje). */
 export const dateWithWeekday = (iso: string, today: string = todayISO()) => `${WEEKDAY_SHORT[weekdayOfISO(iso)]} ${dateShort(iso, today)}`
 /** Perto de hoje, em palavras: hoje, amanhã, ontem, em 3 dias, há 2 dias (até 6 dias); longe, null. */

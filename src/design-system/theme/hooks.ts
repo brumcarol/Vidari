@@ -74,13 +74,15 @@ export function useResetAppearance() {
 
 /**
  * O rascunho da Aparência comparado com o que está salvo, e o Salvar sem perguntas:
- * na aparência geral grava para o app todo; em “Página por página”, só naquela página.
+ * na aparência geral grava para o app todo; em “Página por página”, só na página (ou nas páginas) escolhida(s).
  */
 export function useAppearanceDraftState() {
   const { layers } = useAppearanceLayers()
   const auto = useAutoPalette(layers)
   const draft = useAppearanceDraft((s) => s.draft)
   const draftPage = useAppearanceDraft((s) => s.draftPage)
+  const draftExtra = useAppearanceDraft((s) => s.draftExtra)
+  const draftPages = useMemo(() => (draftPage ? [draftPage, ...draftExtra] : []), [draftPage, draftExtra])
   const reset = useAppearanceDraft((s) => s.reset)
   const save = useSaveAppearance()
   const base = useMemo(() => resolveTokens(layers, draftPage, undefined, auto), [layers, draftPage, auto])
@@ -91,8 +93,8 @@ export function useAppearanceDraftState() {
     if (!count) return
     // escolher cores fixas para o app todo desliga o modo Automático
     const fixed = auto && !draftPage && Object.keys(changes).some((k) => (PALETTE_KEYS as readonly string[]).includes(k))
-    save(fixed ? { ...pickPalette(preview), ...changes, [AUTO_KEYS.on]: 'off' } : changes, draftPage ? { mode: 'pages', pages: [draftPage] } : { mode: 'global' }, 'keep')
+    save(fixed ? { ...pickPalette(preview), ...changes, [AUTO_KEYS.on]: 'off' } : changes, draftPage ? { mode: 'pages', pages: draftPages } : { mode: 'global' }, 'keep')
     reset()
   }
-  return { layers, auto, base, preview, changes, count, draftPage, commit, reset }
+  return { layers, auto, base, preview, changes, count, draftPage, draftPages, commit, reset }
 }

@@ -9,7 +9,7 @@ import { usePageViews, ViewsMenu, ViewTabs } from '../common/PageViews'
 import { monthEndOf, monthStartOf, weekStartOf } from '@/domain/habits'
 import { describeWhen, houseItemsOn, houseLate, lateLabel, periodOfTask, roomLabel, type LinkedDayItem } from '@/domain/house'
 import { durationLabel } from '@/domain/calendar'
-import { addDaysISO, todayISO, weekdayOfISO, dateShort } from '@/lib/format'
+import { addDaysISO, dateShort, inWeekOrder, startOfWeekISO, todayISO, weekLead } from '@/lib/format'
 import { cn } from '@/lib/cn'
 import { PageHeader } from '../common/PageHeader'
 import { capitalize, longDayFmt, monthFmt, noon, WEEKDAY_NAMES } from '../calendar/shared'
@@ -273,8 +273,8 @@ function WeekHouse({ house, today, date, onDate, onOpen, onToggle, onOpenDay }: 
 function MonthHouse({ house, today, date, onDate, onOpen, onToggle, onOpenDay }: ViewProps & { onOpenDay: (iso: string) => void }) {
   const first = monthStartOf(date)
   const last = monthEndOf(date)
-  const gridStart = addDaysISO(first, -weekdayOfISO(first))
-  const weeks = Math.ceil((weekdayOfISO(first) + Number(last.slice(8))) / 7)
+  const gridStart = startOfWeekISO(first)
+  const weeks = Math.ceil((weekLead(first) + Number(last.slice(8))) / 7)
   const shift = (delta: number) => {
     const [y, m] = first.split('-').map(Number) as [number, number]
     onDate(new Date(Date.UTC(y, m - 1 + delta, 1)).toISOString().slice(0, 10))
@@ -302,7 +302,7 @@ function MonthHouse({ house, today, date, onDate, onOpen, onToggle, onOpenDay }:
       <section className="card min-w-0">
         <Nav title={capitalize(monthFmt.format(noon(first)))} onPrev={() => shift(-1)} onNext={() => shift(1)} prevLabel="Mês anterior" nextLabel="Próximo mês" showToday={today < first || today > last} onToday={() => onDate(today)} todayLabel="Hoje" />
         <div className="month-grid" role="grid" aria-label="Dias do mês">
-          {['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'].map((w) => (
+          {inWeekOrder(['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb']).map((w) => (
             <span key={w} className="month-head" role="columnheader">
               {w}
             </span>

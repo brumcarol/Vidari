@@ -49,17 +49,17 @@ export function PalettesPanel({ current }: { current: TokenValues }) {
       <section>
         <div className="mb-1 flex flex-wrap items-center gap-2">
           <h3 className="m-0 mr-auto text-sm font-semibold">Minhas paletas</h3>
-          <Button size="sm" variant="secondary" onClick={() => setPhotoOpen(true)}>
-            <ImagePlus /> Criar a partir de uma foto
+          <Button size="sm" onClick={() => setManual({ mode: 'new' })}>
+            <Palette /> Criar minha própria paleta
           </Button>
-          <Button size="sm" variant="secondary" onClick={() => setManual({ mode: 'new' })}>
-            <Palette /> Criar à mão
-          </Button>
-          <Button size="sm" variant="secondary" onClick={() => setNaming({ mode: 'create' })}>
-            <Plus /> Criar com as cores atuais
-          </Button>
+          <button type="button" className="chip chip-sm" onClick={() => setPhotoOpen(true)} title="Criar a partir de uma foto">
+            <ImagePlus aria-hidden /> Da foto
+          </button>
+          <button type="button" className="chip chip-sm" onClick={() => setNaming({ mode: 'create' })} title="Criar com as cores atuais">
+            <Plus aria-hidden /> Com as cores atuais
+          </button>
         </div>
-        <p className="mt-0 text-sm text-muted">Crie à mão escolhendo cada cor, a partir de uma foto, ou salve as cores de agora. Editar abre o editor cor por cor.</p>
+        <p className="mt-0 text-sm text-muted">Crie a sua escolhendo cada cor, a partir de uma foto, ou salve as cores de agora. Editar abre o editor cor por cor.</p>
         {list.length === 0 ? (
           <p className="text-sm text-muted">Você ainda não criou paletas.</p>
         ) : (

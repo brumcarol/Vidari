@@ -9,7 +9,7 @@ import { useSpiritualForDay } from '@/domain/day'
 import { describeHabit, habitDueOn } from '@/domain/habits'
 import { useToggleHabit } from '@/domain/hooks'
 import { effectiveStatus } from '@/domain/statuses'
-import { addDaysISO, formatTime, todayISO, toISODateInTZ } from '@/lib/format'
+import { addDaysISO, formatTime, todayISO, toISODateInTZ, formatHM } from '@/lib/format'
 import { moonDay, moonDayLabel, principalPhasesBetween } from '@/lib/moon'
 import type { ReactNode } from 'react'
 import { ItemDialog, type ItemTarget } from '../calendar/ItemDialog'
@@ -33,7 +33,7 @@ export function DayDialog({ date, onOpenChange }: { date: string | null; onOpenC
 }
 
 const capitalize = (s: string) => s.charAt(0).toUpperCase() + s.slice(1)
-const timeOf = (i: CalendarItem) => (i.start ? `${i.start}${i.end ? `–${i.end}` : ''}` : '')
+const timeOf = (i: CalendarItem) => (i.start ? `${formatHM(i.start)}${i.end ? `–${formatHM(i.end)}` : ''}` : '')
 
 function DayContent({ date }: { date: string }) {
   const today = todayISO()
@@ -92,7 +92,7 @@ function DayContent({ date }: { date: string }) {
             <ItemRow key={i.key} pillar={i.pillar} color={i.color} done={i.done} reorderId={rp['data-reorder-id']} className={rp.className}>
               {handle}
               <Checkbox checked={i.done} onChange={(v) => toggle(i, date, v)} label={`Concluir: ${i.title}`} />
-              {i.start && <span className="item-meta w-11">{i.start}</span>}
+              {i.start && <span className="item-meta w-11">{formatHM(i.start)}</span>}
               <ItemTitle item={i} onOpen={open} />
               <span className="item-meta">{i.origin}</span>
               {status === 'atrasado' && <StatusBadge status={status} />}
@@ -105,7 +105,7 @@ function DayContent({ date }: { date: string }) {
           <ItemRow key={i.key} pillar={i.pillar} color={i.color} done={i.done} reorderId={rp['data-reorder-id']} className={rp.className}>
             {handle}
             <Checkbox checked={i.done} onChange={(v) => toggle(i, date, v)} label={`Concluir: ${i.title}`} />
-            <span className="item-meta w-11">{i.start}</span>
+            <span className="item-meta w-11">{formatHM(i.start)}</span>
             <ItemTitle item={i} onOpen={open} />
           </ItemRow>
         )} />

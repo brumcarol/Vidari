@@ -13,7 +13,7 @@ import { habitDueOn, weekStartOf } from '@/domain/habits'
 import { PILLAR_KEYS, PILLARS, pillarVar, type PillarKey } from '@/domain/pillars'
 import { describeRoutine, describeRoutineFull, routineDueOn } from '@/domain/routine'
 import { AREA_LABELS, describeRepeat, nextOccurrence, pendingGroups, taskDoneOn } from '@/domain/tasks'
-import { addDaysISO, dateWithWeekday } from '@/lib/format'
+import { addDaysISO, dateWithWeekday, formatHM } from '@/lib/format'
 import type { ViewTypeId } from '@/views/types'
 import { DayView } from '../calendar/DayView'
 import { ItemPencil } from '../calendar/ItemPencil'
@@ -428,7 +428,7 @@ export function ForeignView({
               title: item.title,
               pillar: item.pillar,
               color: item.color,
-              sub: [iso === today ? 'hoje' : dateWithWeekday(iso), item.start].filter(Boolean).join(' · '),
+              sub: [iso === today ? 'hoje' : dateWithWeekday(iso), formatHM(item.start)].filter(Boolean).join(' · '),
               done: item.done,
               checkable: item.checkable,
               onToggle: (v: boolean) => toggle(item, iso, v),
@@ -499,7 +499,7 @@ function ItemsTable({ data, itemsOn, today, onToggle, onOpen, stored, onStore, l
       cell: (r) => (
         <span className="whitespace-nowrap">
           {dayLabel(r.iso, today)}
-          {r.item.start ? ` · ${r.item.start}` : ''}
+          {r.item.start ? ` · ${formatHM(r.item.start)}` : ''}
         </span>
       ),
     },
@@ -576,7 +576,7 @@ function ItemsCards({ data, itemsOn, today, onToggle, onOpen }: { data: Calendar
           <div className="rich-card-body">
             <span className="text-xs text-muted">
               {dayLabel(iso, today)}
-              {item.start ? ` · ${item.start}` : ''}
+              {item.start ? ` · ${formatHM(item.start)}` : ''}
             </span>
             {item.checkable && (
               <span className="rich-card-bar" aria-hidden="true">

@@ -4,7 +4,7 @@ import type { CalendarItem } from '@/domain/calendar'
 import { layoutDay, toMinutes } from '@/domain/calendar'
 import { weekStartOf } from '@/domain/habits'
 import { LOCALE } from '@/config/locale'
-import { addDaysISO, weekdayOfISO } from '@/lib/format'
+import { addDaysISO, weekdayOfISO, formatHM } from '@/lib/format'
 import { cn } from '@/lib/cn'
 import { itemStyle, WEEKDAY_NAMES } from '../calendar/shared'
 import { Nav } from '../habits/views'
@@ -127,11 +127,11 @@ export function TimelineView({
                       key={t.item.key}
                       className={cn('wl-bar', t.item.done && 'is-done', t.conflict && 'is-conflict')}
                       style={{ ...itemStyle(t.item), left: pos(t.start), width: `max(${((t.end - t.start) / span) * 100}%, ${MIN_REM}rem)`, top: `${t.lane * LANE + 0.2}rem` }}
-                      title={`${t.item.start}${t.item.end ? `–${t.item.end}` : ''} · ${t.item.title} · ${t.item.origin}`}
+                      title={`${formatHM(t.item.start)}${t.item.end ? `–${formatHM(t.item.end)}` : ''} · ${t.item.title} · ${t.item.origin}`}
                     >
                       {t.item.checkable && onToggle && <Checkbox checked={t.item.done} onChange={(v) => onToggle(t.item, iso, v)} label={`Concluir: ${t.item.title}`} />}
                       <button type="button" className="wl-bar-title" onClick={() => onOpenItem(t.item, iso)}>
-                        <small>{t.item.start}</small> {t.item.title}
+                        <small>{formatHM(t.item.start)}</small> {t.item.title}
                       </button>
                       <ItemPencil item={t.item} date={iso} className="pencil-hover" />
                     </div>

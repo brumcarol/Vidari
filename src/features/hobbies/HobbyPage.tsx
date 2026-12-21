@@ -10,7 +10,7 @@ import { HOBBY_STATUSES, type Hobby, type HobbyLink, type HobbyLog, type HobbyPh
 import { agoLabel, fmtMinutes, HOBBY_FEELINGS, HOBBY_STATUS_LABELS, hobbyStatusPatch, hobbyWishArea, logPractice, logsInOrder, materialsOf, materialsToText, minutesInMonth, photosInOrder, removePractice } from '@/domain/hobbies'
 import { PILLARS, pillarVar } from '@/domain/pillars'
 import { genreHue } from '@/domain/genres'
-import { dayMonth, todayISO } from '@/lib/format'
+import { dayMonth, todayISO, formatHM } from '@/lib/format'
 import { describeRuleLong } from '@/lib/recurrence'
 import { newId } from '@/lib/id'
 import { ScheduleDialog } from '../common/ScheduleDialog'
@@ -536,7 +536,7 @@ function Schedule({ hobby, patch }: { hobby: Hobby; patch: (p: Partial<Hobby>) =
   const removeEvent = useRemove('events')
   const [open, setOpen] = useState(false)
   const marks = hobby.links.filter((l) => l.kind === 'agenda').map((l) => ({ l, e: events.find((e) => e.id === l.eventId) })).filter((x) => !!x.e)
-  const timeOf = (e: (typeof events)[number]) => (e.startTime ? `${e.startTime}${e.endTime ? `–${e.endTime}` : ''}` : 'dia todo')
+  const timeOf = (e: (typeof events)[number]) => (e.startTime ? `${formatHM(e.startTime)}${e.endTime ? `–${formatHM(e.endTime)}` : ''}` : 'dia todo')
   return (
     <section className="card flex flex-col gap-2" aria-label="Na rotina">
       <span className="lab">Na rotina</span>

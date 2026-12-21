@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Checkbox, ItemRow } from '@/design-system/components'
 import { isBeautyRoutine, useRoutineForDay, useToggleRoutine } from '@/domain/day'
-import { todayISO } from '@/lib/format'
+import { todayISO, formatHM } from '@/lib/format'
 import { ItemDialog, type ItemTarget } from '@/features/calendar/ItemDialog'
 
 /** As atividades da rotina com o pilar Beleza que caem hoje (elas ficam só no bloco Beleza, não na Rotina geral). */
@@ -25,7 +25,7 @@ export function BeautyToday({ data }: { data: ReturnType<typeof useBeautyToday> 
             <button type="button" className="item-open" onClick={() => setTarget({ kind: 'routine', id: block.id, date: data.today })}>
               {block.title}
             </button>
-            {block.startTime && <span className="block text-xs font-normal text-muted">{block.startTime}</span>}
+            {block.startTime && <span className="block text-xs font-normal text-muted">{formatHM(block.startTime)}</span>}
           </span>
         </ItemRow>
       ))}

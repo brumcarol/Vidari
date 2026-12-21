@@ -5,7 +5,7 @@ import { toast } from '@/design-system/components/Toaster'
 import { useInsert } from '@/data/hooks'
 import type { WardrobePlan } from '@/domain/entities'
 import { fold, itemText, itemTitle, planState, PLAN_STATE_LABELS, type PlanState } from '@/domain/wardrobe'
-import { addDaysISO, dateWithWeekday, todayISO, weekdayOfISO } from '@/lib/format'
+import { addDaysISO, dateWithWeekday, startOfWeekISO, todayISO, weekdayOfISO } from '@/lib/format'
 import { cn } from '@/lib/cn'
 import { SearchBox } from '../common/SearchBox'
 import { VHead } from '../visual/parts'
@@ -27,7 +27,7 @@ const addMonths = (iso: string, n: number) => {
   const d = new Date(Date.UTC(y, m, 1))
   return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}-01`
 }
-const weekStart = (iso: string) => addDaysISO(iso, -weekdayOfISO(iso))
+const weekStart = (iso: string) => startOfWeekISO(iso)
 const dayNum = (iso: string) => Number(iso.slice(8, 10))
 
 /** O mesmo “ids das peças que existem” em todo lugar (as excluídas não ganham uso). */

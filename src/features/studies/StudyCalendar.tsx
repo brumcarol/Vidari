@@ -7,7 +7,7 @@ import type { CalendarEvent, EventLog } from '@/domain/entities'
 import { eventsOn } from '@/domain/day'
 import { buildRepeat, describeRepeat, readRepeat, REPEAT_OPTIONS, type RepeatKind } from '@/domain/tasks'
 import { AREA_LABELS, STUDY_COLOR } from '@/domain/studies'
-import { addDaysISO, dateWithWeekday, todayISO, weekdayOfISO } from '@/lib/format'
+import { addDaysISO, dateWithWeekday, startOfWeekISO, todayISO, formatHM } from '@/lib/format'
 import { matchesQuery } from '@/lib/search'
 import { cn } from '@/lib/cn'
 import { WeekdayPicker } from '../common/WeekdayPicker'
@@ -69,7 +69,7 @@ export const studyOnly = (d: CalendarData): CalendarData => ({
 /** Os dias que o resumo conta, conforme a visualização. */
 const summaryDays = (view: string, date: string): string[] => {
   if (view === 'week' || view === 'weekhours') {
-    const ws = addDaysISO(date, -weekdayOfISO(date))
+    const ws = startOfWeekISO(date)
     return Array.from({ length: 7 }, (_, i) => addDaysISO(ws, i))
   }
   if (view === 'day') return [date]
@@ -175,7 +175,7 @@ export function DayList({ iso, sessions, logs, data, onOpen, empty = 'Nenhuma se
             <button type="button" className="min-w-0 flex-1 text-left" onClick={() => onOpen(e)}>
               <b className="block">{e.title}</b>
               <small className="text-muted">
-                {[e.startTime ? `${e.startTime}${e.endTime ? `–${e.endTime}` : ''}` : 'sem horário', tg?.label, describeRepeat({ recurrence: e.recurrence, dueDate: e.date })].filter(Boolean).join(' · ')}
+                {[e.startTime ? `${formatHM(e.startTime)}${e.endTime ? `–${formatHM(e.endTime)}` : ''}` : 'sem horário', tg?.label, describeRepeat({ recurrence: e.recurrence, dueDate: e.date })].filter(Boolean).join(' · ')}
               </small>
             </button>
             {tg?.topicId && (

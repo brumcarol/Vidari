@@ -1,5 +1,5 @@
 import type { BodyCheckin, FitExercise, FitLog, FitSession, FitSessionItem, HabitLog, HealthItem, HealthItemKind, HealthSpecialty, HealthStatus } from './entities'
-import { addDaysISO, weekdayOfISO } from '@/lib/format'
+import { addDaysISO, startOfWeekISO, weekdayOfISO } from '@/lib/format'
 import { fold } from '@/lib/search'
 
 /**
@@ -105,7 +105,7 @@ export const WEEKDAY_LONG = ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta',
 export const WEEKDAY_ABBR = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb']
 
 /** O domingo da semana de `iso` (a semana vai de domingo a sábado). */
-export const weekStart = (iso: string) => addDaysISO(iso, -weekdayOfISO(iso))
+export const weekStart = (iso: string) => startOfWeekISO(iso)
 /** O sábado da semana de `iso` (o dia do registro do Progresso). */
 export const saturdayOf = (iso: string) => addDaysISO(weekStart(iso), 6)
 

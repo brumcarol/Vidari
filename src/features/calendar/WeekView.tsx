@@ -3,7 +3,7 @@ import { CalendarSearch, ChevronLeft, ChevronRight } from 'lucide-react'
 import { Checkbox } from '@/design-system/components'
 import { calendarItemsOn, type CalendarData, type CalendarItem } from '@/domain/calendar'
 import { weekStartOf } from '@/domain/habits'
-import { addDaysISO, formatTime, toISODateInTZ } from '@/lib/format'
+import { addDaysISO, formatTime, toISODateInTZ, formatHM } from '@/lib/format'
 import { moonDay, principalPhasesBetween } from '@/lib/moon'
 import { cn } from '@/lib/cn'
 import { MoonMark, itemStyle, WEEKDAY_NAMES } from './shared'
@@ -147,8 +147,8 @@ export function WeekView({
                   {it.checkable ? <Checkbox checked={it.done} onChange={(v) => onToggle(it, iso, v)} label={`Concluir: ${it.title}`} /> : <span className="week-item-dot" aria-hidden="true" />}
                   {it.start && (
                     <span className="week-item-time tabular-nums">
-                      {it.start}
-                      {it.end ? `–${it.end}` : ''}
+                      {formatHM(it.start)}
+                      {it.end ? `–${formatHM(it.end)}` : ''}
                     </span>
                   )}
                   <button type="button" className="week-item-title text-left" onClick={() => onOpenItem(it, iso)}>

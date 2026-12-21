@@ -45,26 +45,28 @@ export function paletteContrast(t: TokenValues) {
 export type ManualTarget = { mode: 'new' } | { mode: 'edit'; id: string; name: string; tokens: TokenValues }
 
 /**
- * “Criar à mão”: escolher cada cor da paleta (nome, onde aparece, seletor e HEX), com uma prévia de verdade do VIDARI
+ * “Criar minha própria paleta”: escolher cada cor da paleta (nome, onde aparece, seletor e HEX), com uma prévia de verdade do VIDARI
  * ao lado, Antes / Depois / Lado a lado e o aviso de contraste. Cancelar fecha sem mudar nada.
  */
 export function ManualPaletteDialog({ target, onClose }: { target: ManualTarget | null; onClose: () => void }) {
   return (
-    <Dialog wide open={!!target} onOpenChange={(o) => !o && onClose()} title={target?.mode === 'edit' ? `Editar a paleta ${target.name}` : 'Criar uma paleta à mão'} eyebrow="Aparência › Minhas paletas">
+    <Dialog wide open={!!target} onOpenChange={(o) => !o && onClose()} title={target?.mode === 'edit' ? `Editar a paleta ${target.name}` : 'Criar minha própria paleta'} eyebrow="Aparência › Minhas paletas">
       {target && <Editor key={target.mode === 'edit' ? target.id : 'nova'} target={target} onClose={onClose} />}
     </Dialog>
   )
 }
 
 function Editor({ target, onClose }: { target: ManualTarget; onClose: () => void }) {
-  const { base, auto, draftPage } = useAppearanceDraftState()
+  const { base, auto, draftPage, draftPages } = useAppearanceDraftState()
   const reset = useAppearanceDraft((s) => s.reset)
   const save = useSaveAppearance()
   const insert = useInsert('palettes')
   const update = useUpdate('palettes')
   const before = full(base)
   const [name, setName] = useState(target.mode === 'edit' ? target.name : '')
-  const [colors, setColors] = useState<TokenValues>(target.mode === 'edit' ? full(target.tokens) : before)
+  // a “original”: as cores com que a janela abriu (a paleta sendo editada ou as cores de agora); Redefinir volta a ela
+  const [original] = useState<TokenValues>(() => (target.mode === 'edit' ? full(target.tokens) : before))
+  const [colors, setColors] = useState<TokenValues>(original)
   const [typed, setTyped] = useState<Record<string, string>>({})
   const [compare, setCompare] = useState<'antes' | 'depois' | 'lado'>('depois')
   const [more, setMore] = useState(false)
@@ -90,7 +92,7 @@ function Editor({ target, onClose }: { target: ManualTarget; onClose: () => void
     else insert.mutate({ name: n, tokens })
     if (use) {
       // usar: vale para o app todo (ou para a página que está sendo editada); escolher cores fixas desliga o Automático
-      save(auto && !draftPage ? { ...tokens, [AUTO_KEYS.on]: 'off' } : tokens, draftPage ? { mode: 'pages', pages: [draftPage] } : { mode: 'global' }, 'keep')
+      save(auto && !draftPage ? { ...tokens, [AUTO_KEYS.on]: 'off' } : tokens, draftPage ? { mode: 'pages', pages: draftPages } : { mode: 'global' }, 'keep')
       reset()
     }
     toast({ message: use ? `Paleta “${n}” salva e em uso.` : `Paleta “${n}” salva em Minhas paletas.` })
@@ -142,6 +144,16 @@ function Editor({ target, onClose }: { target: ManualTarget; onClose: () => void
                   }}
                   onBlur={() => setTyped((x) => ({ ...x, [el.key]: colors[el.key]! }))}
                 />
+                <button
+                  type="button"
+                  className="link-btn mp-reset"
+                  disabled={v === original[el.key]}
+                  aria-label={`Redefinir ${el.label}`}
+                  title="Voltar esta cor para a original"
+                  onClick={() => (set(el.key, original[el.key]!), setTyped((x) => ({ ...x, [el.key]: original[el.key]! })))}
+                >
+                  Redefinir
+                </button>
               </li>
             )
           })}
@@ -185,6 +197,9 @@ function Editor({ target, onClose }: { target: ManualTarget; onClose: () => void
         </p>
       )}
       <div className="flex flex-wrap items-center justify-end gap-2">
+        <Button variant="ghost" className="mr-auto" disabled={PALETTE_KEYS.every((k) => colors[k] === original[k])} onClick={() => (setColors(original), setTyped({}))}>
+          Restaurar a original
+        </Button>
         <Button variant="secondary" onClick={onClose}>
           Cancelar
         </Button>

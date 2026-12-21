@@ -262,7 +262,7 @@ function NavItem({ page, collapsed, onNavigate, arrange }: { page: PageDef; coll
   const tokens = useGlobalTokens()
   const accent = chosenPageColor(page, tokens)
   const order = usePageOrder()
-  const subs = order.sorted(page.key, childrenOf(page.key))
+  const subs = order.sorted(page.key, childrenOf(page.key).filter((s) => !s.hidden))
   const { closedSubs, toggleSubs } = useUI()
   const link = (
     <Link

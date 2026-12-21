@@ -3,7 +3,7 @@ import { Link } from '@tanstack/react-router'
 import { pageByKey } from '@/config/navigation'
 import { Button } from '@/design-system/components'
 import { healthGroup, isOverdue, measureSeries, nextAppointments, num, saturdayOf, sessionsOnWeekday, trainingStats, weekStart } from '@/domain/health'
-import { addDaysISO, dateShort, dateWithWeekday, relativeDay, todayISO, weekdayOfISO } from '@/lib/format'
+import { addDaysISO, dateShort, dateWithWeekday, relativeDay, todayISO, weekdayOfISO, formatHM } from '@/lib/format'
 import { cn } from '@/lib/cn'
 import { PageHeader } from '../common/PageHeader'
 import { SubpageHub } from '../common/SubpageHub'
@@ -124,7 +124,7 @@ export function NextList({ data, max = 6 }: { data: HealthData; max?: number }) 
             </button>
             <span className="text-xs text-muted">
               {relativeDay(i.date!, today) ?? dateWithWeekday(i.date!)}
-              {i.time ? ` ${i.time}` : ''}
+              {i.time ? ` ${formatHM(i.time)}` : ''}
             </span>
           </li>
         )

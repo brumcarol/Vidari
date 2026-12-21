@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import { formatHM } from '@/lib/format'
 import { nextEventDate } from '@/domain/catalog'
 import { CALENDAR_VIEW_LABELS, type CalendarEvent } from '@/domain/entities'
 import { PILLARS } from '@/domain/pillars'
@@ -13,7 +14,7 @@ import { useUpdate } from '@/data/hooks'
 import { pillarPick } from '../common/pillarPick'
 
 type Row = { e: CalendarEvent; next: string | null }
-const time = (e: CalendarEvent) => (e.allDay || !e.startTime ? 'dia todo' : `${e.startTime}${e.endTime ? `–${e.endTime}` : ''}`)
+const time = (e: CalendarEvent) => (e.allDay || !e.startTime ? 'dia todo' : `${formatHM(e.startTime)}${e.endTime ? `–${formatHM(e.endTime)}` : ''}`)
 
 function useRows(events: CalendarEvent[], today: string) {
   return useMemo(() => {

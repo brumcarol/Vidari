@@ -8,31 +8,72 @@ async function withDemo(page: Page) {
 }
 const todayBR = () => new Date().toLocaleDateString('sv-SE', { timeZone: 'America/Sao_Paulo' })
 
-test('Sistema: Aparência, Configurações, Guia e Ajuda num lugar só; os endereços antigos levam para lá', async ({ page }, info) => {
+test('Sistema: cinco subpáginas (Aparência, Configurações, Lixeira, Guia e Cofre); os endereços antigos levam para a certa', async ({ page }, info) => {
   await page.goto('/sistema')
-  const tabs = page.getByRole('tablist', { name: 'Partes do Sistema' })
-  await expect(tabs.getByRole('tab', { name: 'Aparência' })).toHaveAttribute('aria-selected', 'true')
-  await tabs.getByRole('tab', { name: 'Configurações' }).click()
-  await expect(page.getByRole('tablist', { name: 'Seções de Configurações' })).toBeVisible()
-  await tabs.getByRole('tab', { name: 'Guia' }).click()
-  await expect(page).toHaveURL(/aba=guia/)
+  const hub = page.getByRole('navigation', { name: 'Partes do Sistema' })
+  await expect(hub.locator('.sub-hub-card')).toHaveCount(5)
+  await hub.getByRole('link', { name: /^Configurações/ }).click()
+  await expect(page).toHaveURL(/\/sistema\/configuracoes$/)
+  await expect(page.getByRole('heading', { level: 1, name: 'Configurações' })).toBeVisible()
+  await expect(page.getByLabel('Formato de horário')).toBeVisible()
 
-  // o menu tem só “Sistema”, sem Configurações, Guia e Ajuda soltos (no celular, o menu lateral fica escondido)
-  if (info.project.name !== 'celular') {
+  // no menu: Sistema com as subpáginas embaixo; o Cofre fica só nos cartões (no tablet o menu começa recolhido; no celular, escondido)
+  if (info.project.name === 'computador') {
     const nav = page.getByRole('navigation').first()
     await expect(nav.getByRole('link', { name: 'Sistema' })).toBeVisible()
-    await expect(nav.getByRole('link', { name: 'Guia', exact: true })).toHaveCount(0)
+    await expect(nav.getByRole('link', { name: /Cofre/ })).toHaveCount(0)
   }
 
-  await page.goto('/ajuda')
-  await expect(page).toHaveURL(/\/sistema\?aba=ajuda/)
-  await page.goto('/configuracoes?secao=lixeira')
-  await expect(page).toHaveURL(/\/sistema\?aba=lixeira/)
-  await expect(page.getByRole('tab', { name: 'Lixeira' })).toHaveAttribute('aria-selected', 'true')
+  for (const [from, to] of [
+    ['/ajuda', /\/sistema\/guia\?topico=perguntas$/],
+    ['/guia', /\/sistema\/guia$/],
+    ['/cofre', /\/sistema\/cofre$/],
+    ['/configuracoes?secao=lixeira', /\/sistema\/lixeira$/],
+    ['/configuracoes?secao=dados', /\/sistema\/configuracoes$/],
+    ['/sistema?aba=aparencia&pagina=casa', /\/sistema\/aparencia\?pagina=casa$/],
+  ] as const) {
+    await page.goto(from)
+    await expect(page).toHaveURL(to)
+  }
+  await expect(page.getByRole('heading', { level: 1, name: 'Aparência' })).toBeVisible()
+})
+
+test('Guia: busca em tudo, partes por área e as perguntas frequentes', async ({ page }) => {
+  await page.goto('/sistema/guia')
+  const parts = page.getByRole('navigation', { name: 'Partes do Guia' })
+  await parts.getByRole('button', { name: /^Organização/ }).click()
+  await expect(page.getByRole('heading', { level: 2, name: 'Organização' })).toBeVisible()
+  await expect(page.getByRole('heading', { level: 3, name: /Caixa de entrada/ })).toBeVisible()
+  await expect(page.getByText('Exemplo:').first()).toBeVisible()
+  await parts.getByRole('button', { name: /^Perguntas frequentes/ }).click()
+  await expect(page.getByText('Excluí uma coisa sem querer. E agora?')).toBeVisible()
+  await parts.getByRole('searchbox', { name: 'Buscar no Guia' }).fill('lixeira')
+  await expect(page.getByRole('heading', { level: 2, name: /resultado\(s\) para “lixeira”/ })).toBeVisible()
+  await expect(page.getByRole('heading', { level: 3, name: 'Lixeira', exact: true })).toBeVisible()
+  await parts.getByRole('searchbox', { name: 'Buscar no Guia' }).fill('zzzxq')
+  await expect(page.getByRole('heading', { level: 2, name: 'Nada encontrado para “zzzxq”' })).toBeVisible()
+})
+
+test('Configurações: 12 horas, semana na segunda e data por extenso valem na hora e ficam salvas', async ({ page }) => {
+  await page.goto('/sistema/configuracoes')
+  await page.getByLabel('Formato de horário').selectOption('12')
+  await expect(page.getByRole('status').filter({ hasText: 'Agora:' })).toContainText(/\d{1,2}:\d{2} (am|pm)/)
+  await page.getByLabel('Formato de data').selectOption('texto')
+  await expect(page.getByRole('status').filter({ hasText: 'Agora:' })).toContainText(/\d{1,2} (jan|fev|mar|abr|mai|jun|jul|ago|set|out|nov|dez)/)
+  await page.getByLabel('Primeiro dia da semana').selectOption('1')
+  await page.goto('/calendario?visao=mes')
+  await expect(page.getByRole('columnheader').first()).toHaveText('Seg')
+  await page.reload()
+  await expect(page.getByRole('columnheader').first()).toHaveText('Seg')
+  await page.goto('/sistema/configuracoes')
+  await expect(page.getByLabel('Primeiro dia da semana')).toHaveValue('1')
+  await page.getByLabel('Primeiro dia da semana').selectOption('0')
+  await page.goto('/calendario?visao=mes')
+  await expect(page.getByRole('columnheader').first()).toHaveText('Dom')
 })
 
 test('Lixeira geral: nome, tipo, página e data; busca, filtros, restaurar, excluir e esvaziar com confirmação', async ({ page }) => {
-  await page.goto('/sistema?aba=lixeira')
+  await page.goto('/sistema/lixeira')
   await expect(page.getByText('A Lixeira está vazia')).toBeVisible()
   const stamp = new Date().toISOString()
   const base = (id: string) => ({ id: `00000000-0000-4000-8000-00000000000${id}`, createdAt: stamp, updatedAt: stamp, deletedAt: stamp })

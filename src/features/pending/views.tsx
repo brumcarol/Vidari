@@ -11,7 +11,7 @@ import { monthEndOf, monthStartOf } from '@/domain/habits'
 import { PILLAR_KEYS, PILLARS, pillarVar, type PillarKey } from '@/domain/pillars'
 import { effectiveStatus, STATUSES, STORED_STATUS_KEYS, statusVar, type DisplayStatus, type StoredStatus } from '@/domain/statuses'
 import { AREA_LABELS, describeRepeat, isLate, priorityRank, taskDoneOn, taskOccursOn, type PendingEntry, type PendingGroup } from '@/domain/tasks'
-import { addDaysISO, weekdayOfISO, dateWithWeekday } from '@/lib/format'
+import { addDaysISO, dateWithWeekday, inWeekOrder, weekLead } from '@/lib/format'
 import { cn } from '@/lib/cn'
 import { capitalize, monthFmt, noon, pillarStyle } from '../calendar/shared'
 import { PickChip, TaskChips } from '../common/EditChips'
@@ -620,7 +620,7 @@ export function CalendarGridView({ tasks, logs, today, onOpen, onNew }: PendingV
   const [month, setMonth] = useState(monthStartOf(today))
   const first = month
   const last = monthEndOf(first)
-  const lead = weekdayOfISO(first)
+  const lead = weekLead(first)
   const days = Array.from({ length: Number(last.slice(8)) }, (_, i) => addDaysISO(first, i))
   const shift = (d: number) => {
     const [y, m] = first.split('-').map(Number) as [number, number]
@@ -639,7 +639,7 @@ export function CalendarGridView({ tasks, logs, today, onOpen, onNew }: PendingV
         </button>
       </div>
       <div className="month-grid">
-        {['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'].map((w) => (
+        {inWeekOrder(['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb']).map((w) => (
           <span key={w} className="month-head">
             {w}
           </span>
