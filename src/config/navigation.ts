@@ -59,7 +59,6 @@ export const PAGES: PageDef[] = [
   { key: 'casa-catalogo', path: '/casa/catalogo', label: 'Catálogo de cômodos', icon: 'notebook-pen', group: 'organizacao', parent: 'casa', stage: 'ready', summary: 'Tudo o que a casa pede, cômodo por cômodo: todo dia, toda semana e todo mês.' },
   { key: 'casa-rotina', path: '/casa/rotina', label: 'Rotina da casa', icon: 'clock', group: 'organizacao', parent: 'casa', stage: 'ready', summary: 'As tarefas do Catálogo que estão na rotina, com check. Elas aparecem também no Calendário.' },
   { key: 'metas', path: '/metas-e-projetos', label: 'Metas e projetos', icon: 'target', group: 'organizacao', stage: 'ready', summary: 'A meta se liga ao que você já faz nas outras páginas e o progresso anda sozinho. Projetos têm etapas que são pendências.' },
-  { key: 'cofre', path: '/cofre', label: 'Cofre de acesso', icon: 'key-round', group: 'organizacao', stage: 'planned', summary: 'Senhas e dados de acesso, com criptografia no próprio dispositivo.' },
 
   { key: 'explorar', path: '/explorar', label: 'Explorar', icon: 'compass', group: 'interesses', stage: 'ready', summary: 'Os lugares que você quer conhecer, os que já planejou e os que já visitou.' },
   { key: 'explorar-avaliacoes', path: '/explorar/avaliacoes', label: 'Avaliações', icon: 'notebook-pen', group: 'interesses', parent: 'explorar', stage: 'ready', summary: 'Os lugares que você visitou e os itens e produtos que experimentou, com as suas notas.' },
@@ -132,6 +131,7 @@ export const PAGES: PageDef[] = [
   { key: 'sistema', path: '/sistema', label: 'Sistema', icon: 'settings', group: 'sistema', stage: 'ready', summary: 'Aparência, Configurações, Lixeira, Guia e Ajuda, num lugar só.' },
   { key: 'configuracoes', path: '/configuracoes', label: 'Configurações', icon: 'settings', group: 'sistema', stage: 'ready', inside: 'sistema', summary: 'Idioma e região, dados e conta e sobre.' },
   { key: 'guia', path: '/guia', label: 'Guia', icon: 'book-marked', group: 'sistema', stage: 'ready', inside: 'sistema', summary: 'Como usar cada página do VIDARI.' },
+  { key: 'cofre', path: '/cofre', label: 'Cofre', icon: 'key-round', group: 'sistema', stage: 'ready', inside: 'sistema', summary: 'Senhas e acessos, com criptografia no próprio aparelho.' },
   { key: 'ajuda', path: '/ajuda', label: 'Ajuda', icon: 'message-circle-question', group: 'sistema', stage: 'ready', inside: 'sistema', summary: 'Dúvidas frequentes e atalhos.' },
 ]
 

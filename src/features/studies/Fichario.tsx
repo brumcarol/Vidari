@@ -7,6 +7,8 @@ import { AREA_LABELS, AREA_PATHS, excerpt, hasContent, STATUS_COLORS, STATUS_LAB
 import { matchesQuery } from '@/lib/search'
 import { cn } from '@/lib/cn'
 import { PillSelect } from '../common/Toolbar'
+import { PageHeader } from '../common/PageHeader'
+import { pageByKey } from '@/config/navigation'
 import { SearchBox } from '../common/SearchBox'
 import { ResizeHandle, useStoredSize } from '../common/Resize'
 import { useOpenFullItem } from '../item/useOpenItem'
@@ -14,8 +16,8 @@ import { useStudyActions, useStudyData, useStudyNote, type StudyData } from './d
 import { WidthButton } from './NotebookLook'
 import { DownloadMenu, noteSection } from './DownloadMenu'
 import { Notebook } from './Notebook'
-import { AREA_TAB_COLORS, MaterialsOverview, updatedLabel } from './parts'
-import { StudyLibrary, useLibraryCounts } from './StudyLibrary'
+import { AREA_TAB_COLORS, MaterialsOverview, updatedLabel, WRAP } from './parts'
+import { StudyLibrary } from './StudyLibrary'
 import { buildStudyTree, pathTo, selName, StudyShell, topicIn, type StudySel, type TreeNode } from './StudyShell'
 import { groupGlyph, topicGlyph } from './StudyIcons'
 
@@ -251,36 +253,67 @@ function FichaPage({ t, data, nodes, sel, setSel }: { t: StudyTopic; data: Study
   )
 }
 
-/** Materiais (21/12): a página geral e a de cada parte, com as divisórias do lado, no mesmo jeito do Fichário. */
+/** As partes que dá para escolher (área › idioma, categoria, continente › nível, subcategoria), numa lista só. */
+function scopeOptions(nodes: TreeNode[]): { value: string; label: string; sel: StudySel }[] {
+  const out: { value: string; label: string; sel: StudySel }[] = []
+  const walk = (ns: TreeNode[], depth: number) => {
+    for (const n of ns) {
+      if (n.key.startsWith('t:')) continue
+      out.push({ value: n.key, label: `${'\u2003'.repeat(depth)}${n.label}`, sel: n.sel })
+      walk(n.kids, depth + 1)
+    }
+  }
+  walk(nodes, 0)
+  return out
+}
+
+/** A escolha da parte: “Parte: Todas / Idiomas / Inglês / Inglês A1…”, como os filtros das outras páginas. */
+function ScopePick({ nodes, sel, onSel }: { nodes: TreeNode[]; sel: StudySel; onSel: (s: StudySel) => void }) {
+  const opts = scopeOptions(nodes)
+  const cur = pathTo(nodes, sel).filter((n) => !n.key.startsWith('t:')).pop()?.key ?? ''
+  return <PillSelect label="Parte" value={cur} neutral="" onChange={(v) => onSel(opts.find((o) => o.value === v)?.sel ?? {})} options={[{ value: '', label: 'Todas' }, ...opts]} />
+}
+
+/** Materiais (21/12, noite): página comum do app, com a escolha da parte no topo (geral ou por categoria). */
 export function MateriaisPage() {
   const data = useStudyData()
   const [sel, setSel] = useStudySel('/pilares/estudos/materiais')
-  const per = useMemo(() => {
-    const m = new Map<string, number>()
-    for (const x of data.materials) m.set(x.topicId, (m.get(x.topicId) ?? 0) + 1)
-    return m
-  }, [data.materials])
-  const nodes = useMemo(() => buildStudyTree(data, { topics: false, count: (t) => per.get(t.id) ?? 0, hasNote: (t) => per.has(t.id) }), [data, per])
+  const nodes = useMemo(() => buildStudyTree(data, { topics: false, count: () => 0 }), [data])
   const name = selName(nodes, sel, data)
   const topics = data.topics.filter((t) => topicIn(t, sel, data))
   return (
-    <StudyShell id="materiais" color={sel.a ? AREA_TAB_COLORS[sel.a] : STUDY_COLOR} nodes={nodes} sel={sel} onSel={setSel} treeLabel="Divisórias dos materiais" rootLabel="Todos os materiais" rootCount={data.materials.length} crumbs={shellCrumbs(nodes, sel, 'Materiais')} title={name ? `Materiais de ${name}` : 'Materiais'} back={<AreaBack sel={sel} data={data} />}>
-      {data.loading ? <p className="nbp-status">Abrindo…</p> : <MaterialsOverview data={data} topics={topics} label={name ?? 'todos os estudos'} />}
-    </StudyShell>
+    <>
+      <PageHeader page={pageByKey('estudos-materiais')!} />
+      <div className={WRAP}>
+        <AreaBack sel={sel} data={data} />
+        <div className="filter-bar toolbar-row" role="group" aria-label="Parte dos estudos">
+          <ScopePick nodes={nodes} sel={sel} onSel={setSel} />
+          {name && <h2 className="m-0 text-xl font-semibold">Materiais de {name}</h2>}
+        </div>
+        {data.loading ? <p className="nbp-status">Abrindo…</p> : <MaterialsOverview data={data} topics={topics} label={name ?? 'todos os estudos'} />}
+      </div>
+    </>
   )
 }
 
-/** Biblioteca de Estudos (21/12): geral e de cada parte, com as divisórias do lado. */
+/** Biblioteca de Estudos (21/12, noite): página comum do app, geral ou por categoria. */
 export function BibliotecaPage() {
   const data = useStudyData()
   const [sel, setSel] = useStudySel('/pilares/estudos/biblioteca')
-  const per = useLibraryCounts(data)
-  const nodes = useMemo(() => buildStudyTree(data, { topics: false, count: (t) => per.get(t.id) ?? 0, hasNote: (t) => per.has(t.id) }), [data, per])
+  const nodes = useMemo(() => buildStudyTree(data, { topics: false, count: () => 0 }), [data])
   const name = selName(nodes, sel, data)
   return (
-    <StudyShell id="biblioteca" color={sel.a ? AREA_TAB_COLORS[sel.a] : STUDY_COLOR} nodes={nodes} sel={sel} onSel={setSel} treeLabel="Divisórias da biblioteca" rootLabel="Biblioteca toda" rootCount={0} crumbs={shellCrumbs(nodes, sel, 'Biblioteca')} title={name ? `Biblioteca de ${name}` : 'Biblioteca de Estudos'} back={<AreaBack sel={sel} data={data} />}>
-      <StudyLibrary key={JSON.stringify(sel)} sel={sel} />
-    </StudyShell>
+    <>
+      <PageHeader page={pageByKey('estudos-biblioteca')!} />
+      <div className={WRAP}>
+        <AreaBack sel={sel} data={data} />
+        <div className="filter-bar toolbar-row" role="group" aria-label="Parte dos estudos">
+          <ScopePick nodes={nodes} sel={sel} onSel={setSel} />
+          {name && <h2 className="m-0 text-xl font-semibold">Biblioteca de {name}</h2>}
+        </div>
+        <StudyLibrary key={JSON.stringify(sel)} sel={sel} />
+      </div>
+    </>
   )
 }
 

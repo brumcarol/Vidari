@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { lazy, Suspense, useState } from 'react'
 import { useNavigate, useSearch } from '@tanstack/react-router'
 import { useQueryClient } from '@tanstack/react-query'
 import { pageByKey } from '@/config/navigation'
@@ -10,15 +10,18 @@ import { PageHeader } from '../common/PageHeader'
 import { AppearanceEditor } from './AppearanceEditor'
 import { canUseDemo, clearDemo, hasDemo, loadDemo } from './demo-data'
 import { TrashSection } from './TrashSection'
+
+/** O Cofre só carrega quando a aba é aberta. */
+const VaultContent = lazy(() => import('../vault/VaultPage').then((m) => ({ default: m.VaultContent })))
 import { SpeedCheckCard } from './SpeedCheck'
-import { BookMarked, MessageCircleQuestion, Palette, Settings, Trash2 } from 'lucide-react'
+import { BookMarked, KeyRound, MessageCircleQuestion, Palette, Settings, Trash2 } from 'lucide-react'
 import { GuideContent } from '../guide/GuidePage'
 import { HelpContent } from '../help/HelpPage'
 import { supabase } from '@/data/supabase-client'
 import { hasUnsavedChanges, resetWriteQueue } from '@/data/write-queue'
 import { stopWatchingAll } from '@/data/hooks'
 
-export type SystemTab = 'aparencia' | 'configuracoes' | 'lixeira' | 'guia' | 'ajuda'
+export type SystemTab = 'aparencia' | 'configuracoes' | 'lixeira' | 'guia' | 'ajuda' | 'cofre'
 export type SettingsSection = 'regiao' | 'dados' | 'sobre'
 export const SYSTEM_TABS: { key: SystemTab; label: string; icon: typeof Palette }[] = [
   { key: 'aparencia', label: 'Aparência', icon: Palette },
@@ -26,6 +29,7 @@ export const SYSTEM_TABS: { key: SystemTab; label: string; icon: typeof Palette 
   { key: 'lixeira', label: 'Lixeira', icon: Trash2 },
   { key: 'guia', label: 'Guia', icon: BookMarked },
   { key: 'ajuda', label: 'Ajuda', icon: MessageCircleQuestion },
+  { key: 'cofre', label: 'Cofre', icon: KeyRound },
 ]
 export const SETTINGS_SECTIONS: { key: SettingsSection; label: string }[] = [
   { key: 'regiao', label: 'Idioma e região' },
@@ -72,6 +76,11 @@ export function SettingsPage() {
         {tab === 'lixeira' && <TrashSection />}
         {tab === 'guia' && <GuideContent />}
         {tab === 'ajuda' && <HelpContent />}
+        {tab === 'cofre' && (
+          <Suspense fallback={<p className="text-muted">Abrindo…</p>}>
+            <VaultContent />
+          </Suspense>
+        )}
       </div>
     </>
   )

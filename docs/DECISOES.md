@@ -918,3 +918,14 @@ Windows não desenha as bandeiras em emoji. Em vez de trocar cada bandeira por i
 
 ## D239 — Materiais e Biblioteca só até a categoria (21/12)
 Ela pediu que Materiais e Biblioteca não fossem como o caderno: a árvore das divisórias vai só até as categorias (idioma, nível, categoria, continente); os tópicos ficam no Fichário.
+
+## D240 — Cofre: criptografia no aparelho, duas chaves, guardado fora das coleções (21/12)
+- **Algoritmos** (Web Crypto do navegador, nada inventado): PBKDF2-SHA256 com 600 mil rodadas e sal aleatório deriva, da senha, a chave que tranca; AES-GCM 256 (criptografia autenticada) cifra tudo; a chave de recuperação (160 bits aleatórios) passa por HKDF-SHA256. Cada texto cifrado é amarrado ao id do acesso (dado adicional do GCM), então não dá para trocar linhas.
+- **Duas chaves aleatórias**: a de dados (nome, link, login, observações, categorias) e a de senhas. Abrir o cofre deixa só a de dados na memória. Mostrar, copiar ou gravar uma senha pede a senha de novo: o Supabase confere a senha da conta (login de verdade) **e** a chave de senhas só é destrancada com ela; fica 2 minutos na memória e some ao fechar.
+- **Senha**: a da conta do VIDARI (ela escolheu). Limite conhecido: o Supabase recebe essa senha no login (guarda só o hash). Se a senha mudar pelo “esqueci a senha”, o cofre abre com a chave de recuperação e é trancado de novo com a senha nova. Sem a senha antiga nem a chave, ninguém abre (nem o servidor).
+- **Onde fica**: tabelas `vault_keys` e `vault_items` (RLS só da dona, só texto cifrado), acessadas por `features/vault/store.ts`, fora das coleções do app: não passa pela fila de gravação, busca, Lixeira, blocos ou notificações; excluir é definitivo. No modo local, fica cifrado no navegador e usa uma senha só do cofre.
+- **Na tela**: senha escondida por padrão; mostrada some em 20 s; copiar não mostra e limpa a área de cópia em 30 s; fecha ao sair da página, ao esconder a aba e com 5 minutos parado; 5 erros seguidos = esperar 30 s. Ícone da plataforma: a inicial colorida ou um emoji escolhido (buscar o ícone do site num serviço de fora revelaria a lista de sites).
+- **Lugar**: aba Cofre de Sistema (o endereço /cofre leva para lá); saiu do menu de Organização e da busca.
+
+## D241 — Materiais e Biblioteca de Estudos como páginas comuns (21/12)
+Ela não quis Materiais e Biblioteca iguais ao Fichário: viraram páginas comuns (cabeçalho, barra de filtros) com o seletor “Parte” (todas, área, idioma/categoria/continente, nível, subcategoria). O endereço continua o mesmo (?a=…&g=…&l=…), então os atalhos das áreas e do menu continuam funcionando. O Fichário segue com as divisórias.

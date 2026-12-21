@@ -8625,3 +8625,29 @@ body:has(.nt-col-rs.is-active) { cursor: col-resize; user-select: none; }
 .es-ctcard-shape .continent-shape { width: 100%; height: 100%; }
 .es-ctcard-main > :not(.es-ctcard-shape) { position: relative; }
 .es-badge-btn .item-badge > span { font-size: 2.1rem; line-height: 1; }
+
+/* ---------- Cofre (21/12) ---------- */
+.vault-panel { margin-top: 1.5rem; padding: 1.75rem; }
+.vault-panel-ic { display: grid; place-items: center; width: 3.25rem; height: 3.25rem; margin: 0 auto; border-radius: 999px; background: color-mix(in srgb, var(--v-brand) 12%, transparent); color: var(--v-brand); }
+.vault-panel-ic svg { width: 1.6rem; height: 1.6rem; }
+.vault-recovery { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 1.05rem; letter-spacing: .06em; line-height: 1.7; word-break: break-word; padding: .9rem 1rem; border-radius: .9rem; background: var(--v-surface-2, #f3f0f8); border: 1px dashed var(--v-line); user-select: all; }
+.vault-bar { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem; padding: .8rem 1rem; }
+.vault-layout { display: grid; gap: 1.25rem; align-items: start; }
+@media (min-width: 48rem) { .vault-layout { grid-template-columns: 14rem minmax(0, 1fr); } }
+.vault-cats { display: flex; flex-direction: column; gap: .15rem; padding: .6rem; }
+.vault-cats-title { font-size: .72rem; letter-spacing: .12em; text-transform: uppercase; color: var(--v-muted); padding: .35rem .6rem; }
+.vault-cat { display: flex; align-items: center; justify-content: space-between; gap: .5rem; min-height: 2.4rem; padding: .45rem .7rem; border: 0; border-radius: .65rem; background: transparent; color: inherit; font: inherit; font-size: .9rem; text-align: left; cursor: pointer; }
+.vault-cat:hover { background: color-mix(in srgb, var(--v-brand) 7%, transparent); }
+.vault-cat.is-on { background: color-mix(in srgb, var(--v-brand) 13%, transparent); font-weight: 700; }
+.vault-cat.is-edit { justify-content: flex-start; color: var(--v-brand); margin-top: .3rem; }
+.vault-list { list-style: none; margin: 0; padding: 0; overflow: hidden; }
+.vault-row { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem 1rem; padding: .85rem 1rem; border-bottom: 1px solid var(--v-line); }
+.vault-row:last-child { border-bottom: 0; }
+.vault-ic { display: grid; place-items: center; flex: none; width: 2.5rem; height: 2.5rem; border-radius: .8rem; color: #fff; font-weight: 700; font-size: 1.1rem; background: var(--v-surface-2, #f3f0f8); }
+.vault-col { display: flex; flex-direction: column; flex: 1 1 8.5rem; min-width: 0; font-size: .92rem; }
+.vault-col.is-name { flex-basis: 9rem; }
+.vault-label { font-size: .68rem; letter-spacing: .1em; text-transform: uppercase; color: var(--v-muted); }
+.vault-link { display: inline-flex; align-items: center; gap: .25rem; font-size: .8rem; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.vault-secret { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: .08em; }
+.vault-secret.is-open { letter-spacing: .02em; user-select: all; }
+.vault-tag { font-size: .75rem; padding: .2rem .6rem; border-radius: 999px; background: color-mix(in srgb, var(--v-brand) 9%, transparent); }

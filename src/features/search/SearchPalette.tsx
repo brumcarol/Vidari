@@ -57,7 +57,7 @@ function useDocs(): Doc[] {
     // Estudos: o caderno de cada tópico (o texto das anotações) entra na busca do tópico
     for (const n of alive(studyNotes)) if (n.plain) textOf.set(`estudo:${n.topicId}`, n.plain)
     const docs: Doc[] = [
-      ...PAGES.filter((p) => !p.construction).map((p) => ({ key: `page:${p.key}`, group: 'Páginas', title: p.label, sub: p.summary, go: { page: p.path }, kind: 'Página' })),
+      ...PAGES.filter((p) => !p.construction && p.key !== 'cofre').map((p) => ({ key: `page:${p.key}`, group: 'Páginas', title: p.label, sub: p.summary, go: { page: p.path }, kind: 'Página' })),
       ...all.map((x) => ({ key: `${x.type}:${x.id}`, group: groupOf(x.type), title: x.title, sub: x.sub, text: textOf.get(`${x.type}:${x.id}`) ?? null, go: { ref: { type: x.type, id: x.id } }, kind: LINK_TYPE_LABELS[x.type as LinkType] })),
       ...alive(tasks).map((t) => ({ key: `tarefa:${t.id}`, group: 'Agenda', title: t.title, sub: ['Tarefa', br(t.dueDate)].filter(Boolean).join(' · '), text: t.notes ?? null, go: { peek: 'tarefa' as const, id: t.id } })),
       ...alive(events).map((e) => ({ key: `compromisso:${e.id}`, group: 'Agenda', title: e.title, sub: ['Compromisso', br(e.date)].filter(Boolean).join(' · '), text: e.notes ?? null, go: { peek: 'compromisso' as const, id: e.id } })),

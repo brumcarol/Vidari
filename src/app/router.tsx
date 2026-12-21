@@ -4,7 +4,6 @@ import { PAGES } from '@/config/navigation'
 import { AppShell } from './shell/AppShell'
 import { DashboardPage } from '@/features/dashboard/DashboardPage'
 import { SettingsPage, type SettingsSection, type SystemSearch, type SystemTab } from '@/features/settings/SettingsPage'
-import { VaultPage } from '@/features/vault/VaultPage'
 import { InboxPage } from '@/features/inbox/InboxPage'
 import { PlaceholderPage } from '@/features/placeholder/PlaceholderPage'
 import { RoutePending } from './shell/RoutePending'
@@ -114,7 +113,7 @@ const rootRoute = createRootRoute({
 
 const dashboardRoute = createRoute({ getParentRoute: () => rootRoute, path: '/', component: DashboardPage, staticData: { pageKey: 'dashboard' } })
 
-const TABS: SystemTab[] = ['aparencia', 'configuracoes', 'lixeira', 'guia', 'ajuda']
+const TABS: SystemTab[] = ['aparencia', 'configuracoes', 'lixeira', 'guia', 'ajuda', 'cofre']
 const SECTIONS: SettingsSection[] = ['regiao', 'dados', 'sobre']
 /** A Lixeira era uma seção de Configurações (?secao=lixeira): o endereço antigo abre a aba Lixeira. */
 const validateSystemSearch = (s: Record<string, unknown>): SystemSearch => ({
@@ -127,13 +126,14 @@ const settingsRoute = createRoute({ getParentRoute: () => rootRoute, path: '/sis
 const systemRedirect = (key: string, search: Record<string, unknown>): SystemSearch => {
   if (key === 'guia') return { aba: 'guia' }
   if (key === 'ajuda') return { aba: 'ajuda' }
+  if (key === 'cofre') return { aba: 'cofre' }
   if (search.secao === 'lixeira') return { aba: 'lixeira' }
   const v = validateSystemSearch(search)
   if (search.secao === 'aparencia' || !v.secao) return { aba: 'aparencia', ...(v.pagina ? { pagina: v.pagina } : {}) }
   return { aba: 'configuracoes', secao: v.secao }
 }
 
-const SPECIAL: Record<string, (() => React.JSX.Element) | ReturnType<typeof lazyRouteComponent>> = { inbox: InboxPage, cofre: VaultPage, calendario: CalendarPage, pendencias: PendingPage, habitos: HabitsPage, casa: HousePage, 'casa-catalogo': CatalogPage, 'casa-rotina': HouseRoutinePage, metas: GoalsPage, explorar: ExplorePage, 'explorar-avaliacoes': PlaceReviewsPage, avaliacoes: AllReviewsPage, inspiracoes: InspirationsPage, generos: GenresPage, assistir: WatchPage, 'assistir-filmes': FilmsPage, 'assistir-series': SeriesPage, 'assistir-avaliacoes': ReviewsPage, biblioteca: LibraryPage, 'biblioteca-livros': BooksPage, 'biblioteca-estante': ShelfPage, 'biblioteca-sagas': SagasPage, 'biblioteca-avaliacoes': BookReviewsPage, hobbies: HobbiesPage, wishlist: WishlistPage, ouvir: ListenPage, musica: MusicPage, sons: SoundsPage, 'ouvir-avaliacoes': AlbumReviewsPage, financas: FinanceOverviewPage, 'financas-entradas': IncomesPage, 'financas-fixas': BillsPage, 'financas-variaveis': ExpensesPage, 'financas-investimentos': InvestmentsPage, poemas: PoemsHome, 'poemas-biblioteca': PoemLibraryPage, 'poemas-colecoes': PoemCollectionsPage, 'poemas-fragmentos': PoemFragmentsPage, 'poemas-laboratorio': PoemLabPage, 'poemas-oficina': PoemWorkshopPage, 'poemas-mapa': PoemMapPage, diario: DiaryHome, 'diario-jornadas': JourneysPage, 'diario-emocional': EmotionalPage, 'diario-ferramentas': ToolsPage, 'diario-evolucao': EvolutionPage, 'diario-revisoes': DiaryReviewsPage, 'diario-arquivo': ArchivePage, beleza: BeautyHome, 'beleza-catalogo': BeautyCatalogPage, 'beleza-rotina': BeautyRoutinePage, 'beleza-produtos': BeautyProductsPage, 'identidade-visual': VisualPage, 'guarda-roupa': WardrobePage, saude: HealthHome, 'saude-medicos': DoctorsPage, 'saude-treinos': TrainingPage, 'saude-ocorrencias': OccurrencesPage, 'saude-progresso': ProgressPage, estudos: StudiesHome, 'estudos-idiomas': LanguagesPage, 'estudos-pessoais': PersonalPage, 'estudos-curiosidades': CuriositiesPage, 'estudos-paises': CountriesPage, 'estudos-biblioteca': StudyLibraryPage, 'estudos-materiais': StudyMaterialsPage, 'estudos-fichario': BinderPage, 'estudos-calendario': StudyCalendarPage }
+const SPECIAL: Record<string, (() => React.JSX.Element) | ReturnType<typeof lazyRouteComponent>> = { inbox: InboxPage, calendario: CalendarPage, pendencias: PendingPage, habitos: HabitsPage, casa: HousePage, 'casa-catalogo': CatalogPage, 'casa-rotina': HouseRoutinePage, metas: GoalsPage, explorar: ExplorePage, 'explorar-avaliacoes': PlaceReviewsPage, avaliacoes: AllReviewsPage, inspiracoes: InspirationsPage, generos: GenresPage, assistir: WatchPage, 'assistir-filmes': FilmsPage, 'assistir-series': SeriesPage, 'assistir-avaliacoes': ReviewsPage, biblioteca: LibraryPage, 'biblioteca-livros': BooksPage, 'biblioteca-estante': ShelfPage, 'biblioteca-sagas': SagasPage, 'biblioteca-avaliacoes': BookReviewsPage, hobbies: HobbiesPage, wishlist: WishlistPage, ouvir: ListenPage, musica: MusicPage, sons: SoundsPage, 'ouvir-avaliacoes': AlbumReviewsPage, financas: FinanceOverviewPage, 'financas-entradas': IncomesPage, 'financas-fixas': BillsPage, 'financas-variaveis': ExpensesPage, 'financas-investimentos': InvestmentsPage, poemas: PoemsHome, 'poemas-biblioteca': PoemLibraryPage, 'poemas-colecoes': PoemCollectionsPage, 'poemas-fragmentos': PoemFragmentsPage, 'poemas-laboratorio': PoemLabPage, 'poemas-oficina': PoemWorkshopPage, 'poemas-mapa': PoemMapPage, diario: DiaryHome, 'diario-jornadas': JourneysPage, 'diario-emocional': EmotionalPage, 'diario-ferramentas': ToolsPage, 'diario-evolucao': EvolutionPage, 'diario-revisoes': DiaryReviewsPage, 'diario-arquivo': ArchivePage, beleza: BeautyHome, 'beleza-catalogo': BeautyCatalogPage, 'beleza-rotina': BeautyRoutinePage, 'beleza-produtos': BeautyProductsPage, 'identidade-visual': VisualPage, 'guarda-roupa': WardrobePage, saude: HealthHome, 'saude-medicos': DoctorsPage, 'saude-treinos': TrainingPage, 'saude-ocorrencias': OccurrencesPage, 'saude-progresso': ProgressPage, estudos: StudiesHome, 'estudos-idiomas': LanguagesPage, 'estudos-pessoais': PersonalPage, 'estudos-curiosidades': CuriositiesPage, 'estudos-paises': CountriesPage, 'estudos-biblioteca': StudyLibraryPage, 'estudos-materiais': StudyMaterialsPage, 'estudos-fichario': BinderPage, 'estudos-calendario': StudyCalendarPage }
 /** Páginas que viraram aba de outra: o endereço antigo leva para a aba (ex.: /rotina → Calendário, visão diária). */
 const INSIDE: Record<string, { to: string; search: Record<string, string> }> = { rotina: { to: '/calendario', search: { visao: 'dia' } } }
 /** Páginas que guardam a visão e a data na URL (ex.: /calendario?visao=dia&data=2026-12-03). */

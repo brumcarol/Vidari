@@ -263,13 +263,14 @@ test('Fichário em pasta: divisórias, “Para revisar”, ficha aberta e atalho
   // o atalho Materiais abre a página de Materiais filtrada
   await page.goto('/pilares/estudos/idiomas')
   await page.getByRole('group', { name: 'Materiais e fichário' }).getByRole('link', { name: /Materiais/ }).click()
-  await expect(page.getByRole('heading', { level: 1, name: 'Materiais de Idiomas' })).toBeVisible()
+  await expect(page.getByRole('heading', { level: 2, name: 'Materiais de Idiomas' })).toBeVisible()
   await expect(page.getByRole('button', { name: 'Voltar para Idiomas' })).toBeVisible()
   // a Biblioteca também tem a página de cada parte
   await page.goto('/pilares/estudos/biblioteca?a=paises')
-  await expect(page.getByRole('heading', { level: 1, name: 'Biblioteca de Países' })).toBeVisible()
-  await page.getByRole('navigation', { name: 'Onde você está' }).getByRole('button', { name: 'Biblioteca' }).click()
-  await expect(page.getByRole('heading', { level: 1, name: 'Biblioteca de Estudos' })).toBeVisible()
+  await expect(page.getByRole('heading', { level: 2, name: 'Biblioteca de Países' })).toBeVisible()
+  await page.getByRole('combobox', { name: 'Parte' }).selectOption({ label: 'Todas' })
+  await expect(page.getByRole('heading', { level: 1, name: 'Biblioteca' })).toBeVisible()
+  await expect(page.getByRole('heading', { level: 2, name: /Biblioteca de/ })).toHaveCount(0)
 
   await page.goto('/pilares/estudos/idiomas')
   await page.getByRole('tab', { name: 'Acompanhamento' }).click()

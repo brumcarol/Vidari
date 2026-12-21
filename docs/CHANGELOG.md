@@ -1073,3 +1073,7 @@ Prévia aprovada: “Prévia: Sagas e Ouvir” (8 telas). Mudança no banco (mig
 - **Botões só com ícone**: Materiais e Fichário (com o número numa bolinha) e “Abrir o menu de Estudos” (o livro).
 - **Calendário de Estudos**: na visão Diária, só o Resumo e os Hábitos (sem look, saúde e emoções).
 - **Larguras**: as colunas da tabela do caderno também mudam arrastando; a beirada da página vale também para a Caixa de entrada, a página principal e as outras com largura própria; e aparece no tablet.
+
+## Cofre e Materiais/Biblioteca como páginas comuns (21/12, noite)
+- **Cofre** (Sistema › Cofre): guarda os seus acessos (nome, link, login, senha, categoria, ícone e observações) com criptografia feita no aparelho. Abre com a senha do VIDARI; mostrar ou copiar uma senha pede a senha de novo (conferida no Supabase e pela criptografia). Senhas escondidas (••••), a mostrada some em 20 s, a cópia é apagada em 30 s, e o cofre fecha sozinho ao sair da página, ao trocar de aba ou depois de 5 minutos parado. Categorias editáveis, busca, filtro, gerador de senha forte e chave de recuperação (para quando a senha mudar). Excluir apaga de vez. Não aparece no menu, na busca, nos blocos, nas notificações nem na Lixeira. **Precisa da migração `20270104000000_cofre.sql`.**
+- **Materiais e Biblioteca de Estudos** voltaram a ser páginas comuns do app (sem as divisórias do lado): no topo, “Parte: Todas / Idiomas / Inglês / Inglês A1…”.

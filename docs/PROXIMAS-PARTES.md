@@ -20,9 +20,9 @@ item 1 (aparência dos blocos a mais) e itens 3.1 a 3.14 (Dashboard, Calendário
 Rotina semanal e Hábitos, Catálogo de cômodos, Moodboard, Favoritos, Música, visualizações especiais e ordem). Detalhes no CHANGELOG e em DECISOES (D122 a D134).
 
 Pendentes, nesta ordem (perguntar a ela antes de começar):
-1. Item 2 do protocolo (ela pediu para não fazer agora): os blocos a mais devem começar ligados? (hoje começam desligados). Bloco do Cofre: fazer quando a página existir.
+1. Item 2 do protocolo (ela pediu para não fazer agora): os blocos a mais devem começar ligados? (hoje começam desligados). Bloco do Cofre: não fazer (o Cofre não aparece fora de Sistema, pedido de 21/12).
 2. Ela conferir no site o que foi feito (visualizações novas: Músicas › Biblioteca, Playlists › Painel, Séries › Temporadas, Sagas › Ordem de leitura, Álbuns › Por ano; “Ordem das abas” no olho; as ★). Quem já tinha escolhido as visualizações de uma página precisa ligar a nova no olho.
-3. Páginas ainda “em construção”: Mercado (Finanças) e Alimentação (Saúde); Cofre de acesso (criptografia de verdade, ver CLAUDE.md); as subpáginas da Espiritualidade (Bruxaria, Pombagira, Calendário espiritual, Conexão espiritual).
+3. Páginas ainda “em construção”: Mercado (Finanças) e Alimentação (Saúde); as subpáginas da Espiritualidade (Bruxaria, Pombagira, Calendário espiritual, Conexão espiritual).
 4. As 4 páginas novas criadas do zero (ela ainda vai explicar quais).
 5. Topo da página principal (espaço entre a saudação e o relógio): 3 prévias recusadas, fica para depois.
 6. Spotify e YouTube: hoje é colando o link; conectar a conta ficou para depois.
