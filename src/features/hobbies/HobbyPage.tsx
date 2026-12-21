@@ -26,7 +26,7 @@ import { ShelfHero } from '../item/ShelfHero'
 import { priceLabel } from '../house/WishDialog'
 import { WishItemDialog } from '../wishlist/WishItemDialog'
 import { WriteQ, WritingArea, WritingStyleToggle } from '../reviews/WritingBox'
-import { LinksPanel } from '../links/LinksPanel'
+import { LinksPanel, SpentHere } from '../links/LinksPanel'
 import { useWritingStyle } from '../reviews/writing'
 import { PrefNotes } from '../common/SectionedNote'
 
@@ -165,6 +165,7 @@ export function HobbyPage({ hobby, onBack }: { hobby: Hobby; onBack: () => void 
                   ]}
                 />
                 <CountsFor kind="hobby" refId={hobby.id} />
+                <SpentHere me={{ type: 'hobby', id: hobby.id }} onAll={() => setTab('ligacoes')} />
               </div>
             </Panel>
             <Schedule hobby={hobby} patch={patch} />

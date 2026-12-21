@@ -22,7 +22,7 @@ import { useInPeek } from '../item/peek'
 import { FavStar } from '../common/FavStar'
 import { TitleStatusChip } from '../catalog/StatusChips'
 import type { PeekInfo } from '../item/ItemShell'
-import { LinksPanel } from '../links/LinksPanel'
+import { LinksPanel, LinkStrip } from '../links/LinksPanel'
 import { LogPanel } from '../item/LogPanel'
 import { PrefNotes } from '../common/SectionedNote'
 
@@ -155,6 +155,7 @@ export function TitlePage({ title, onBack, onFranchise }: { title: Title; onBack
                     ))}
                   </div>
                 )}
+                <LinkStrip me={{ type: 'titulo', id: title.id }} title="Trilha que lembra" types={['musica', 'album', 'playlist']} onAll={() => setTab('ligacoes')} />
               </>
             )}
             {tab === 'ligacoes' && (

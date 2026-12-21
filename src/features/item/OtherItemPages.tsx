@@ -33,7 +33,8 @@ import { priceLabel, WishDialog } from '../house/WishDialog'
 import { InspirationDialog } from '../inspirations/InspirationDialog'
 import { linksOf } from '../inspirations/InspirationsPage'
 import { NetIcon } from '../inspirations/NetIcon'
-import { LinksPanel } from '../links/LinksPanel'
+import { monthLabel, type YM } from '@/domain/finance'
+import { LinksPanel, LinkStrip, SpentHere } from '../links/LinksPanel'
 import { ImagesToArchiveButton, ToVisualArchiveButton } from '../links/ToVisualArchive'
 import { PoemAboutButton } from '../links/ToPoem'
 import { ExpenseButton } from '../links/ExpenseButton'
@@ -106,6 +107,7 @@ export function WishPage({ id }: { id: string }) {
           { k: 'Status', v: WISH_STATUS_LABELS[item.status] },
           ...(item.price != null ? [{ k: 'Valor', v: priceLabel(item.price) }] : []),
           ...(item.store ? [{ k: 'Onde comprar', v: item.store }] : []),
+          ...(item.plannedFor && item.status !== 'comprado' ? [{ k: 'Quero comprar em', v: monthLabel(item.plannedFor.slice(0, 7) as YM) }] : []),
         ]}
         actions={
           <>
@@ -148,6 +150,7 @@ export function WishPage({ id }: { id: string }) {
                 ))}
               </ol>
             </Panel>
+            <SpentHere me={{ type: 'desejo', id: item.id }} />
             {item.image && (
               <Panel title="Foto">
                 <Photo src={item.image} alt={item.title} className="item-photo" />
@@ -492,6 +495,8 @@ export function PlacePage({ id, tab: initialTab }: { id: string; tab?: string })
           <>
             {tab === 'resumo' && (
               <>
+                <LinkStrip me={{ type: 'lugar', id: p.id }} title="Vi, li ou ouvi lá" types={['titulo', 'livro', 'musica', 'album', 'playlist', 'poema', 'diario']} onAll={() => setTab('ligacoes')} />
+                <SpentHere me={{ type: 'lugar', id: p.id }} onAll={() => setTab('ligacoes')} />
                 {p.description && (
                   <Panel title="Descrição">
                     <p className="item-prose">{p.description}</p>

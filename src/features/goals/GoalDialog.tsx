@@ -24,6 +24,8 @@ const KIND_OPTIONS: { value: Exclude<GoalMeasureKind, 'manual'>; label: string }
   { value: 'series', label: 'Séries finalizadas' },
   { value: 'lugares', label: 'Lugares visitados' },
   { value: 'hobby', label: 'Dias praticando um hobby' },
+  { value: 'reserva', label: 'Saldo de uma reserva (Finanças)' },
+  { value: 'investimento', label: 'Valor de um investimento (Finanças)' },
 ]
 const PER_OPTIONS: { value: GoalPeriod; label: string }[] = [
   { value: 'total', label: 'Até o prazo' },
@@ -80,10 +82,14 @@ function Form({ goal, src, projects, onDone, onOpenProject, onNewProject }: { go
           ? [{ value: '', label: 'Todas as tarefas da casa' }, ...src.houseTasks.map((t) => ({ value: t.id, label: t.title }))]
           : kind === 'hobby'
             ? (src.hobbies ?? []).map((h) => ({ value: h.id, label: h.name }))
-            : []
+            : kind === 'reserva'
+              ? (src.reserves ?? []).filter((r) => !r.deletedAt).map((r) => ({ value: r.id, label: r.name }))
+              : kind === 'investimento'
+                ? (src.investments ?? []).filter((r) => !r.deletedAt && !r.archived).map((r) => ({ value: r.id, label: r.name }))
+                : []
 
   const buildMeasure = (): GoalMeasure =>
-    auto === 'manual' ? { kind: 'manual' } : { kind, refId: kind === 'habito' || kind === 'rotina' || kind === 'casa' || kind === 'hobby' ? refId || null : null, area: kind === 'tarefas' ? area || null : null, per }
+    auto === 'manual' ? { kind: 'manual' } : { kind, refId: kind === 'habito' || kind === 'rotina' || kind === 'casa' || kind === 'hobby' || kind === 'reserva' || kind === 'investimento' ? refId || null : null, area: kind === 'tarefas' ? area || null : null, per }
 
   const submit = (e: React.FormEvent) => {
     e.preventDefault()
@@ -93,7 +99,7 @@ function Form({ goal, src, projects, onDone, onOpenProject, onNewProject }: { go
     const cur = num(current)
     if (Number.isNaN(tg) || (tg !== null && tg <= 0)) return setError('A meta precisa ser um número maior que zero, ex.: 12.')
     if (Number.isNaN(cur)) return setError('O valor atual precisa ser um número.')
-    if (auto === 'auto' && (kind === 'habito' || kind === 'rotina' || kind === 'hobby') && !refId) return setError(kind === 'habito' ? 'Escolha o hábito.' : kind === 'hobby' ? 'Escolha o hobby.' : 'Escolha a atividade da rotina.')
+    if (auto === 'auto' && (kind === 'habito' || kind === 'rotina' || kind === 'hobby' || kind === 'reserva' || kind === 'investimento') && !refId) return setError(kind === 'habito' ? 'Escolha o hábito.' : kind === 'hobby' ? 'Escolha o hobby.' : kind === 'reserva' ? 'Escolha a reserva.' : kind === 'investimento' ? 'Escolha o investimento.' : 'Escolha a atividade da rotina.')
     if (start && due && due < start) return setError('O prazo precisa ser depois do início.')
     const data = {
       title: t,
@@ -143,12 +149,12 @@ function Form({ goal, src, projects, onDone, onOpenProject, onNewProject }: { go
             {kind === 'tarefas' ? (
               <SelectField label="De qual página" value={area} onChange={(e) => setArea(e.target.value)} options={[{ value: '', label: 'Todas as páginas' }, ...AREAS.map((a) => ({ value: a, label: AREA_LABELS[a] }))]} />
             ) : kind === 'livros' || kind === 'filmes' || kind === 'series' || kind === 'lugares' ? null : (
-              <SelectField label={kind === 'habito' ? 'Hábito' : kind === 'rotina' ? 'Atividade da rotina' : kind === 'hobby' ? 'Hobby' : 'Tarefa da casa'} value={refId} onChange={(e) => setRefId(e.target.value)} options={[...(kind === 'casa' ? [] : [{ value: '', label: 'Escolha…' }]), ...refOptions]} />
+              <SelectField label={kind === 'habito' ? 'Hábito' : kind === 'rotina' ? 'Atividade da rotina' : kind === 'hobby' ? 'Hobby' : kind === 'reserva' ? 'Reserva' : kind === 'investimento' ? 'Investimento' : 'Tarefa da casa'} value={refId} onChange={(e) => setRefId(e.target.value)} options={[...(kind === 'casa' ? [] : [{ value: '', label: 'Escolha…' }]), ...refOptions]} />
             )}
-            <div className="field">
+            {kind !== 'reserva' && kind !== 'investimento' && (<div className="field">
               <span className="field-label">Conta</span>
               <Segmented label="Período da contagem" value={per} onChange={setPer} options={PER_OPTIONS} />
-            </div>
+            </div>)}
           </>
         )}
         <div className="grid grid-cols-2 gap-3 tablet:grid-cols-3">

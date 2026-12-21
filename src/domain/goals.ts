@@ -1,5 +1,6 @@
 import { addDaysISO, dayMonth, todayISO, toISODateInTZ } from '@/lib/format'
-import type { Book, Goal, GoalMeasure, GoalPeriod, Habit, HabitLog, Hobby, HouseTask, Place, Project, RoutineBlock, RoutineLog, Task, Title } from './entities'
+import type { Book, FinInvestment, FinInvestmentMove, FinReserve, FinReserveMove, Goal, GoalMeasure, GoalPeriod, Habit, HabitLog, Hobby, HouseTask, Place, Project, RoutineBlock, RoutineLog, Task, Title } from './entities'
+import { investStateAt, reserveBalanceAt } from './finance'
 import { monthEndOf, monthStartOf, weekStartOf } from './habits'
 import { effectiveStatus, STATUSES } from './statuses'
 import { AREA_LABELS } from './tasks'
@@ -23,6 +24,11 @@ export interface GoalSources {
   places?: Place[]
   /** Hobbies (dias com prática anotada no diário) */
   hobbies?: Hobby[]
+  /** Finanças (metas de dinheiro que acompanham o saldo de uma reserva ou de um investimento) */
+  reserves?: FinReserve[]
+  reserveMoves?: FinReserveMove[]
+  investments?: FinInvestment[]
+  investMoves?: FinInvestmentMove[]
 }
 
 export const measureOf = (g: Pick<Goal, 'measure'>): GoalMeasure => g.measure ?? { kind: 'manual' }
@@ -65,6 +71,14 @@ export function autoCount(g: Goal, src: GoalSources, today: string = todayISO())
       return (src.places ?? []).filter((p) => p.status === 'visitado' && inRange(p.visitedOn, r)).length
     case 'hobby':
       return new Set((src.hobbies ?? []).find((h) => h.id === m.refId)?.journal.filter((l) => inRange(l.date, r)).map((l) => l.date) ?? []).size
+    case 'reserva': {
+      const res = (src.reserves ?? []).find((x) => x.id === m.refId && !x.deletedAt)
+      return res ? reserveBalanceAt(res, src.reserveMoves ?? [], today) : 0
+    }
+    case 'investimento': {
+      const inv = (src.investments ?? []).find((x) => x.id === m.refId && !x.deletedAt)
+      return inv ? investStateAt(inv, src.investMoves ?? [], today).current : 0
+    }
   }
 }
 
@@ -98,7 +112,7 @@ export function goalProgress(g: Goal, src: GoalSources, today: string = todayISO
 }
 
 /** "conta sozinho: dias com o hábito Meditação feito". */
-export function describeMeasure(g: Pick<Goal, 'measure'>, src: Pick<GoalSources, 'habits' | 'routine' | 'houseTasks' | 'hobbies'>): string {
+export function describeMeasure(g: Pick<Goal, 'measure'>, src: Pick<GoalSources, 'habits' | 'routine' | 'houseTasks' | 'hobbies' | 'reserves' | 'investments'>): string {
   const m = measureOf(g)
   const per = m.per === 'semana' ? ' (por semana)' : m.per === 'mes' ? ' (por mês)' : ''
   switch (m.kind) {
@@ -122,12 +136,16 @@ export function describeMeasure(g: Pick<Goal, 'measure'>, src: Pick<GoalSources,
       return `conta sozinho: lugares visitados${per}`
     case 'hobby':
       return `conta sozinho: dias praticando ${src.hobbies?.find((h) => h.id === m.refId)?.name ?? '(hobby excluído)'}${per}`
+    case 'reserva':
+      return `acompanha sozinho o saldo da reserva ${src.reserves?.find((x) => x.id === m.refId)?.name ?? '(reserva excluída)'} em Finanças`
+    case 'investimento':
+      return `acompanha sozinho o valor do investimento ${src.investments?.find((x) => x.id === m.refId)?.name ?? '(investimento excluído)'} em Finanças`
   }
 }
 
 /** Etiqueta curta da ligação ("ligada a Hábitos"). */
 export function sourceLabel(g: Pick<Goal, 'measure'>): string {
-  return { manual: 'valor manual', habito: 'ligada a Hábitos', rotina: 'ligada à Rotina', tarefas: 'ligada às Pendências', casa: 'ligada à Casa', livros: 'ligada à Biblioteca', filmes: 'ligada a Filmes', series: 'ligada a Séries', lugares: 'ligada a Explorar', hobby: 'ligada a Hobbies' }[measureOf(g).kind]
+  return { manual: 'valor manual', habito: 'ligada a Hábitos', rotina: 'ligada à Rotina', tarefas: 'ligada às Pendências', casa: 'ligada à Casa', livros: 'ligada à Biblioteca', filmes: 'ligada a Filmes', series: 'ligada a Séries', lugares: 'ligada a Explorar', hobby: 'ligada a Hobbies', reserva: 'ligada a Finanças', investimento: 'ligada a Finanças' }[measureOf(g).kind]
 }
 
 /** Metas que contam a partir deste item (para a etiqueta "conta para"). */

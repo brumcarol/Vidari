@@ -18,7 +18,7 @@ import { ItemBody, ItemHero, ItemPage, ItemTabs, Panel } from '../item/ItemShell
 import { FavStar } from '../common/FavStar'
 import { BookStatusChip } from '../catalog/StatusChips'
 import { useInPeek } from '../item/peek'
-import { LinksPanel } from '../links/LinksPanel'
+import { LinksPanel, LinkStrip } from '../links/LinksPanel'
 import { LogPanel } from '../item/LogPanel'
 import { ReviewView } from '../watch/ReviewView'
 import { ReviewWriter, type WriterTarget } from '../watch/ReviewWriter'
@@ -224,6 +224,7 @@ export function BookPage({ book, onBack, onSaga }: { book: Book; onBack: () => v
         </section>
       </div>
 
+      <LinkStrip me={{ type: 'livro', id: book.id }} title="Para ouvir junto" types={['musica', 'album', 'playlist']} onAll={() => setTab('ligacoes')} />
       <div id="bk-tabs">
         <ItemTabs tabs={tabs} value={tab} onChange={setTab} label="Partes do livro" />
       </div>

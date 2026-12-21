@@ -8,7 +8,11 @@ import { formatCurrency } from '@/lib/format'
 import { usePeek, type PeekKind } from '../item/peek'
 
 const EMPTY: never[] = []
-export type Linkable = { type: LinkType; id: string; title: string; sub: string; color: string; image?: string | null }
+/**
+ * Uma coisa que dá para ligar. Além do nome, o que o cartão de cada tipo mostra:
+ * `meta` (status, nota, quantas visitas…), `url` (o ▶ da música), `snippet` (o começo do poema), `swatches` (as cores da paleta), `amount` (o gasto).
+ */
+export type Linkable = { type: LinkType; id: string; title: string; sub: string; color: string; image?: string | null; meta?: string | null; url?: string | null; snippet?: string | null; swatches?: string[]; amount?: number | null }
 
 /** Tudo o que dá para ligar, num índice só (para buscar em “+ Ligar” e mostrar o nome do outro lado). */
 export function useLinkables() {
@@ -46,35 +50,40 @@ export function useLinkables() {
   const tasks = useCollection('tasks').data ?? EMPTY
   const blocks = useCollection('routine_blocks').data ?? EMPTY
   const events = useCollection('events').data ?? EMPTY
+  const situations = useCollection('health_situations').data ?? EMPTY
+  const episodes = useCollection('health_episodes').data ?? EMPTY
   return useMemo(() => {
     const o = allOptions(wOpts.filter((r) => !r.deletedAt))
     const alive = <T extends { deletedAt?: string | null }>(xs: T[]) => xs.filter((x) => !x.deletedAt)
     const all: Linkable[] = [
-      ...titles.map((t) => ({ type: 'titulo' as const, id: t.id, title: t.title, sub: `${t.kind === 'serie' ? 'Série' : 'Filme'}${t.year ? ` · ${t.year}` : ''}`, color: '#8a3550', image: t.poster })),
-      ...books.map((b) => ({ type: 'livro' as const, id: b.id, title: b.title, sub: ['Livro', b.author].filter(Boolean).join(' · '), color: '#4e8a6a', image: b.cover })),
-      ...tracks.map((t) => ({ type: 'musica' as const, id: t.id, title: t.title, sub: ['Música', t.artist].filter(Boolean).join(' · '), color: '#c2577f' })),
-      ...albums.map((a) => ({ type: 'album' as const, id: a.id, title: a.title, sub: ['Álbum', a.artist].filter(Boolean).join(' · '), color: '#b0703a', image: a.cover })),
-      ...playlists.map((p) => ({ type: 'playlist' as const, id: p.id, title: p.name, sub: 'Playlist', color: '#8b6bb8', image: p.cover })),
-      ...places.map((p) => ({ type: 'lugar' as const, id: p.id, title: p.name, sub: ['Lugar', p.kind, p.city].filter(Boolean).join(' · '), color: '#4f6fb0', image: p.photo })),
+      ...alive(titles).map((t) => ({ type: 'titulo' as const, id: t.id, title: t.title, sub: `${t.kind === 'serie' ? 'Série' : 'Filme'}${t.year ? ` · ${t.year}` : ''}`, color: '#8a3550', image: t.poster, meta: joinMeta(TITLE_STATUS[t.status], stars(t.rating)) })),
+      ...alive(books).map((b) => ({ type: 'livro' as const, id: b.id, title: b.title, sub: ['Livro', b.author].filter(Boolean).join(' · '), color: '#4e8a6a', image: b.cover, meta: joinMeta(BOOK_STATUS[b.status], stars(b.rating)) })),
+      ...alive(tracks).map((t) => {
+        const al = t.albumId ? albums.find((a) => a.id === t.albumId) : undefined
+        return { type: 'musica' as const, id: t.id, title: t.title, sub: ['Música', t.artist].filter(Boolean).join(' · '), color: '#c2577f', image: al?.cover ?? null, url: t.url ?? null, meta: joinMeta(t.durationSec ? duration(t.durationSec) : null, al ? `do álbum ${al.title}` : null) }
+      }),
+      ...alive(albums).map((a) => ({ type: 'album' as const, id: a.id, title: a.title, sub: ['Álbum', a.artist].filter(Boolean).join(' · '), color: '#b0703a', image: a.cover, url: a.url ?? null, meta: joinMeta(a.year ? String(a.year) : null, countOf(tracks.filter((t) => !t.deletedAt && t.albumId === a.id).length, 'música', 'músicas')) })),
+      ...alive(playlists).map((p) => ({ type: 'playlist' as const, id: p.id, title: p.name, sub: 'Playlist', color: '#8b6bb8', image: p.cover, url: p.url ?? null, meta: countOf(p.trackIds?.length ?? 0, 'música', 'músicas') })),
+      ...alive(places).map((p) => ({ type: 'lugar' as const, id: p.id, title: p.name, sub: ['Lugar', p.kind, p.city].filter(Boolean).join(' · '), color: '#4f6fb0', image: p.photo, meta: joinMeta(PLACE_STATUS[p.status], stars(p.rating), countOf(p.visits?.length ?? 0, 'visita', 'visitas')) })),
       ...hobbies.map((h) => ({ type: 'hobby' as const, id: h.id, title: h.name, sub: 'Hobby', color: h.pillar ? pillarVar(h.pillar) : '#3f8f8f', image: h.cover })),
       ...wishes.map((w) => ({ type: 'desejo' as const, id: w.id, title: w.title, sub: 'Wishlist', color: '#8a6248', image: w.image })),
       ...inspirations.map((i) => ({ type: 'inspiracao' as const, id: i.id, title: i.name, sub: 'Inspiração', color: i.pillar ? pillarVar(i.pillar) : '#8b6bb8' })),
       ...genres.map((g) => ({ type: 'genero' as const, id: g.id, title: g.name, sub: 'Gênero', color: g.color ?? '#6b3f7a' })),
       ...goals.map((g) => ({ type: 'meta' as const, id: g.id, title: g.title, sub: 'Meta', color: g.pillar ? pillarVar(g.pillar) : '#6b3f7a' })),
       ...projects.map((p) => ({ type: 'projeto' as const, id: p.id, title: p.title, sub: 'Projeto', color: '#6b3f7a' })),
-      ...alive(poems).map((p) => ({ type: 'poema' as const, id: p.id, title: p.title?.trim() || firstLine(p.body) || 'Poema sem título', sub: p.status === 'pronto' ? 'Poema' : 'Poema · rascunho', color: '#7a4a8a' })),
+      ...alive(poems).map((p) => ({ type: 'poema' as const, id: p.id, title: p.title?.trim() || firstLine(p.body) || 'Poema sem título', sub: p.status === 'pronto' ? 'Poema' : 'Poema · rascunho', color: '#7a4a8a', snippet: firstLines(p.body, 2) })),
       ...alive(fragments).map((f) => ({ type: 'fragmento' as const, id: f.id, title: firstLine(f.text, 70), sub: 'Fragmento', color: '#8a6a3a' })),
       ...alive(wItems).map((i) => ({ type: 'peca' as const, id: i.id, title: itemTitle(i, o), sub: 'Guarda-roupa', color: '#a8506e', image: i.photos[0] ?? null })),
       ...alive(wLooks).map((l) => ({ type: 'look' as const, id: l.id, title: l.name, sub: 'Look do Guarda-roupa', color: '#a8506e', image: l.elements.find((e) => e.photo)?.photo ?? null })),
       ...alive(refs).map((r) => ({ type: 'referencia' as const, id: r.id, title: r.title, sub: 'Referência visual', color: '#8b6bb8', image: r.image ?? null })),
       ...alive(panels).map((p) => ({ type: 'painel' as const, id: p.id, title: p.name, sub: 'Painel', color: '#8b6bb8' })),
-      ...alive(palettes).map((p) => ({ type: 'paleta' as const, id: p.id, title: p.name, sub: 'Paleta', color: p.colors[0]?.hex ?? '#8b6bb8' })),
+      ...alive(palettes).map((p) => ({ type: 'paleta' as const, id: p.id, title: p.name, sub: 'Paleta', color: p.colors[0]?.hex ?? '#8b6bb8', swatches: p.colors.slice(0, 6).map((c) => c.hex) })),
       ...alive(combos).map((c) => ({ type: 'combinacao' as const, id: c.id, title: c.name, sub: 'Combinação do Laboratório', color: '#8b6bb8' })),
       ...alive(products).map((p) => ({ type: 'produto' as const, id: p.id, title: p.name, sub: ['Produto de beleza', p.brand].filter(Boolean).join(' · '), color: '#b0506e', image: p.photo ?? null })),
       ...alive(diary)
         .filter((e) => e.kind !== 'reflexao' || e.body.trim())
         .map((e) => ({ type: 'diario' as const, id: e.id, title: e.title?.trim() || DIARY_KIND[e.kind] || 'Registro', sub: `Diário · ${new Date(e.at).toLocaleDateString('pt-BR')}`, color: '#5b4a8a' })),
-      ...alive(expenses).map((e) => ({ type: 'gasto' as const, id: e.id, title: e.description, sub: `Gasto · ${formatCurrency(e.amount)} · ${e.date.split('-').reverse().join('/')}`, color: '#3f7a5a' })),
+      ...alive(expenses).map((e) => ({ type: 'gasto' as const, id: e.id, title: e.description, sub: `Gasto · ${formatCurrency(e.amount)} · ${e.date.split('-').reverse().join('/')}`, color: '#3f7a5a', amount: e.amount })),
       ...alive(hPros).map((p) => ({ type: 'profissional' as const, id: p.id, title: p.name, sub: p.kind === 'clinica' ? 'Clínica' : 'Profissional de saúde', color: SAUDE })),
       ...alive(hItems).map((i) => ({ type: 'consulta' as const, id: i.id, title: i.name, sub: [HEALTH_KIND[i.kind] ?? 'Consulta', i.date ? i.date.split('-').reverse().join('/') : null].filter(Boolean).join(' · '), color: SAUDE })),
       ...alive(fSessions).map((t) => ({ type: 'treino' as const, id: t.id, title: t.name, sub: ['Treino', t.modality, t.focus].filter(Boolean).join(' · '), color: SAUDE })),
@@ -90,15 +99,28 @@ export function useLinkables() {
       ...alive(habits).map((h) => ({ type: 'habito' as const, id: h.id, title: h.name, sub: h.archived ? 'Hábito · arquivado' : 'Hábito', color: h.pillar ? pillarVar(h.pillar) : '#6b4ea0' })),
       ...alive(tasks).map((t) => ({ type: 'tarefa' as const, id: t.id, title: t.title, sub: ['Tarefa', t.dueDate ? t.dueDate.split('-').reverse().join('/') : null].filter(Boolean).join(' · '), color: t.pillar ? pillarVar(t.pillar) : '#6b4ea0' })),
       ...alive(blocks).map((b) => ({ type: 'atividade' as const, id: b.id, title: b.title, sub: b.beautyTaskId ? 'Rotina · Beleza' : b.houseTaskId ? 'Rotina · Casa' : 'Atividade da rotina', color: b.pillar ? pillarVar(b.pillar) : '#6b4ea0' })),
+      ...alive(situations).map((x) => ({ type: 'situacao' as const, id: x.id, title: x.name, sub: 'Saúde · Ocorrência', color: x.color ?? SAUDE, meta: countOf(episodes.filter((e) => !e.deletedAt && e.situationId === x.id).length, 'episódio', 'episódios') })),
+      ...alive(episodes).map((e) => ({ type: 'episodio' as const, id: e.id, title: `${situations.find((x) => x.id === e.situationId)?.name ?? 'Episódio'} · ${e.startDate.split('-').reverse().join('/')}`, sub: 'Episódio de saúde', color: SAUDE, meta: e.intensity != null ? `intensidade ${e.intensity}` : null })),
       ...alive(events).map((e) => ({ type: 'compromisso' as const, id: e.id, title: e.title, sub: `Compromisso · ${e.date.split('-').reverse().join('/')}`, color: e.color ?? (e.pillar ? pillarVar(e.pillar) : '#6b4ea0') })),
     ]
     const byKey = new Map(all.map((x) => [`${x.type}:${x.id}`, x]))
     return { all, find: (r: Ref) => byKey.get(`${r.type}:${r.id}`) ?? null }
-  }, [titles, books, tracks, albums, playlists, places, hobbies, wishes, inspirations, genres, goals, projects, poems, fragments, wItems, wLooks, wOpts, refs, panels, palettes, combos, products, diary, expenses, hPros, hItems, fSessions, fExercises, sTopics, sGroups, habits, tasks, blocks, events])
+  }, [titles, books, tracks, albums, playlists, places, hobbies, wishes, inspirations, genres, goals, projects, poems, fragments, wItems, wLooks, wOpts, refs, panels, palettes, combos, products, diary, expenses, hPros, hItems, fSessions, fExercises, sTopics, sGroups, habits, tasks, blocks, events, situations, episodes])
 }
 
 export const typeLabel = (t: string) => LINK_TYPE_LABELS[t as LinkType] ?? 'Coisa'
 
+const BOOK_STATUS: Record<string, string> = { quero: 'quero ler', lendo: 'lendo', lido: 'lido', abandonado: 'abandonado' }
+const TITLE_STATUS: Record<string, string> = { quero: 'quero ver', assistindo: 'assistindo', finalizado: 'visto', pausado: 'pausado', abandonado: 'abandonado' }
+const PLACE_STATUS: Record<string, string> = { quero: 'quero conhecer', planejado: 'planejado', visitado: 'visitado' }
+const joinMeta = (...xs: (string | null | undefined)[]) => xs.filter(Boolean).join(' · ') || null
+const stars = (n: number | null | undefined) => (n ? `★ ${n.toLocaleString('pt-BR')}` : null)
+const countOf = (n: number, one: string, many: string) => (n ? `${n} ${n === 1 ? one : many}` : null)
+const duration = (sec: number) => `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`
+const firstLines = (t: string, n: number) => {
+  const ls = t.split('\n').map((x) => x.trim()).filter(Boolean).slice(0, n)
+  return ls.length ? ls.join(' / ').slice(0, 160) : null
+}
 const firstLine = (t: string, max = 80) => {
   const l = t.split('\n').find((x) => x.trim())?.trim() ?? ''
   return l.length > max ? `${l.slice(0, max - 1)}…` : l
@@ -129,6 +151,8 @@ const PAGE_OF: Partial<Record<LinkType, (id: string) => { to: string; params?: R
   tarefa: (id) => ({ to: '/ver/$tipo/$id', params: { tipo: 'tarefa', id } }),
   atividade: (id) => ({ to: '/ver/$tipo/$id', params: { tipo: 'atividade', id } }),
   compromisso: (id) => ({ to: '/ver/$tipo/$id', params: { tipo: 'compromisso', id } }),
+  situacao: (id) => ({ to: '/pilares/saude/ocorrencias', search: { id } }),
+  episodio: (id) => ({ to: '/pilares/saude/ocorrencias', search: { ep: id } }),
 }
 
 /** Abrir o outro lado de uma ligação: a página dele (poema, peça, painel, Diário…) ou a paginazinha (filme, livro, lugar…). */

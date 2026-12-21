@@ -17,7 +17,7 @@ import { BeautyTaskDialog, PackDialog, ProductDialog, UseDialog } from './dialog
 import { areaOf, BEAUTY_COLOR, productTail } from './parts'
 import { useBeauty } from './useBeauty'
 import { RecordSpecPanel, RecordsHistory, useRecordSpecs } from '../records/Records'
-import { LinksPanel } from '../links/LinksPanel'
+import { LinksPanel, SpentHere } from '../links/LinksPanel'
 
 const when = (iso: string | null, today: string) => (iso ? [dateWithWeekday(iso), relativeDay(iso, today)].filter(Boolean).join(' · ') : null)
 const stars = (n: number | null | undefined) => (n ? '★'.repeat(n) + '☆'.repeat(5 - n) : null)
@@ -203,6 +203,7 @@ export function ProductPage({ id }: { id: string }) {
                 ]}
               />
             </Panel>
+            <SpentHere me={{ type: 'produto', id: product.id }} />
             <Panel title="Ligações">
               <LinksPanel me={{ type: 'produto', id: product.id }} name="este produto" />
             </Panel>

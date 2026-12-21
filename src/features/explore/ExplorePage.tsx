@@ -7,7 +7,7 @@ import { useCollection, useUpdate } from '@/data/hooks'
 import { Button, EmptyState } from '@/design-system/components'
 import type { CalendarData } from '@/domain/calendar'
 import { PLACE_AGAIN_LABELS, PLACE_STATUS_LABELS, type Place } from '@/domain/entities'
-import { citiesOf, kindsOf, mapLink, placeCatOf, placeCounts, placeMoney, placeScore, placeState, stars, type PlaceState } from '@/domain/places'
+import { citiesOf, kindsOf, mapLink, placeCatOf, placeCounts, placeMoney, placeScore, placeState, stars, visitExpenses, type PlaceState } from '@/domain/places'
 import { priceLabel } from '../house/WishDialog'
 import { CategoryChips, CategoryDialog, type Category } from '../common/CategoryDialog'
 import { usePlaceCats } from './usePlaceCats'
@@ -333,7 +333,9 @@ function PlaceActions({ r, onSchedule, onVisited, onReview, reviewStatus }: { r:
 /** O resumo do lugar no cartão: a nota pelas visitas, quantas vezes foi, quanto gastou e os desejos do cardápio. */
 function PlaceCardFacts({ p }: { p: Place }) {
   const items = (useCollection('place_items').data ?? []).filter((i) => i.placeId === p.id)
-  const m = placeMoney(p, items)
+  const links = useCollection('entity_links').data ?? []
+  const expenses = useCollection('fin_expenses').data ?? []
+  const m = placeMoney(p, items, visitExpenses(p.id, expenses, links).spentOf)
   const sc = placeScore(p)
   const visits = (p.visits ?? []).length
   const bits = [visits ? `${visits} ${visits === 1 ? 'visita' : 'visitas'}` : null, sc.count ? `média das visitas ${sc.score!.toLocaleString('pt-BR')}★` : null, m.spent ? `gastei ${priceLabel(m.spent)}` : null, m.wantedCount ? `${m.wantedCount} ${m.wantedCount === 1 ? 'desejo' : 'desejos'}${m.estimate ? ` (~${priceLabel(m.estimate)})` : ''}` : null, m.budget != null ? `orçamento ${priceLabel(m.budget)}` : null].filter(Boolean)

@@ -1,4 +1,4 @@
-import type { CalendarEvent, EventLog, Place, PlaceItem, PlaceItemKind, PlaceStatus } from './entities'
+import type { CalendarEvent, EntityLink, EventLog, FinExpense, Place, PlaceItem, PlaceItemKind, PlaceStatus, PlaceVisit } from './entities'
 
 /**
  * Explorar: o status do lugar segue a visita marcada no Calendário.
@@ -84,8 +84,8 @@ export const isFoodPlace = (kind: string | null | undefined) => !!kind && /resta
  *  • estimativa: a soma dos preços do cardápio que ela ainda quer experimentar (não é gasto);
  *  • gasto real: só o que foi registrado nas visitas.
  */
-export function placeMoney(p: Pick<Place, 'budget' | 'visitBudget' | 'visits'>, items: Pick<PlaceItem, 'status' | 'price'>[]) {
-  const visits = p.visits ?? []
+export function placeMoney(p: Pick<Place, 'budget' | 'visitBudget' | 'visits'>, items: Pick<PlaceItem, 'status' | 'price'>[], spentOf: (v: PlaceVisit) => number | null = (v) => v.spent ?? null) {
+  const visits = (p.visits ?? []).map((v) => ({ ...v, spent: spentOf(v) }))
   const spentVisits = visits.filter((v) => v.spent != null)
   const spent = spentVisits.reduce((n, v) => n + (v.spent ?? 0), 0)
   const wanted = items.filter((i) => i.status === 'quero')
@@ -111,4 +111,25 @@ export function placeScore(p: Pick<Place, 'rating' | 'visits'>) {
   const rated = (p.visits ?? []).filter((v) => v.rating != null && v.rating > 0)
   if (!rated.length) return { score: p.rating ?? null, count: 0 }
   return { score: Math.round((rated.reduce((n, v) => n + v.rating!, 0) / rated.length) * 10) / 10, count: rated.length }
+}
+
+/** O gasto de cada visita em Finanças (Etapa 3C): pelo id guardado na visita ou pela ligação antiga “visita:<id>”. */
+export type VisitExpenseState = { state: 'financas'; expense: Pick<FinExpense, 'id' | 'amount'> } | { state: 'apagado' } | { state: 'fora'; spent: number } | { state: 'sem' }
+export function visitExpenses(placeId: string, expenses: Pick<FinExpense, 'id' | 'amount' | 'deletedAt'>[], links: Pick<EntityLink, 'fromType' | 'fromId' | 'toType' | 'toId' | 'note' | 'deletedAt'>[]) {
+  const byId = new Map(expenses.map((e) => [e.id, e]))
+  const oldLink = new Map(links.filter((l) => !l.deletedAt && l.fromType === 'lugar' && l.fromId === placeId && l.toType === 'gasto' && l.note?.startsWith('visita:')).map((l) => [l.note!.slice(7), l.toId]))
+  const of = (v: PlaceVisit): VisitExpenseState => {
+    const id = v.expenseId ?? oldLink.get(v.id)
+    if (id) {
+      const e = byId.get(id)
+      return e && !e.deletedAt ? { state: 'financas', expense: e } : { state: 'apagado' }
+    }
+    return v.spent ? { state: 'fora', spent: v.spent } : { state: 'sem' }
+  }
+  /** O valor que conta no planejamento: o de Finanças; sem gasto lá, o anotado na visita (ainda fora de Finanças). */
+  const spentOf = (v: PlaceVisit): number | null => {
+    const st = of(v)
+    return st.state === 'financas' ? st.expense.amount : st.state === 'fora' ? st.spent : st.state === 'apagado' ? null : (v.spent ?? null)
+  }
+  return { of, spentOf }
 }

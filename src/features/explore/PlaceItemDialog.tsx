@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react'
-import { Button, Dialog, Segmented, SelectField, TextArea, TextField } from '@/design-system/components'
+import { Button, Checkbox, Dialog, Segmented, SelectField, TextArea, TextField } from '@/design-system/components'
 import { useCollection, useInsert, useRemove, useUpdate } from '@/data/hooks'
 import { deletePhoto } from '@/data/media'
 import { PLACE_ITEM_KIND_LABELS, PLACE_ITEM_KINDS, PLACE_ITEM_STATUS_LABELS, PLACE_ITEM_STATUSES, type PlaceItemKind, YES_MAYBE_NO, YES_MAYBE_NO_LABELS, type PlaceItem, type PlaceItemStatus, type YesMaybeNo } from '@/domain/entities'
@@ -56,6 +56,8 @@ function Form({ item, draft, onDone, tried: startTried, food }: { item: PlaceIte
   const [cons, setCons] = useState(item?.cons ?? '')
   const [buyAgain, setBuyAgain] = useState<string>(item?.buyAgain ?? '')
   const [recommend, setRecommend] = useState<string>(item?.recommend ?? '')
+  const [plan, setPlan] = useState(!!item?.plannedFor)
+  const [month, setMonth] = useState(item?.plannedFor?.slice(0, 7) ?? todayISO().slice(0, 7))
   const [error, setError] = useState<string | null>(null)
   const cats = [...new Set([...ITEM_CATEGORIES, ...all.map((i) => i.category).filter((c): c is string => !!c)])]
   const tried = status === 'experimentei'
@@ -69,8 +71,11 @@ function Form({ item, draft, onDone, tried: startTried, food }: { item: PlaceIte
     if (p === 'erro' || pp === 'erro') return setError('Escreva o valor só com números, ex.: 32,50')
     const link = url.trim()
     if (link && !/^https?:\/\//i.test(link)) return setError('O link precisa começar com http:// ou https://')
+    if (plan && !tried && !/^\d{4}-\d{2}$/.test(month)) return setError('Escolha o mês em que quer comprar.')
     const data = {
       name: n,
+      // “Planejar compra”: só os itens que ela marca entram como previsto em Finanças
+      plannedFor: plan && !tried ? `${month}-01` : null,
       kind,
       url: link || null,
       placeId: placeId || null,
@@ -108,6 +113,16 @@ function Form({ item, draft, onDone, tried: startTried, food }: { item: PlaceIte
       <Segmented label="Tipo" value={kind} onChange={setKind} options={PLACE_ITEM_KINDS.map((k) => ({ value: k, label: PLACE_ITEM_KIND_LABELS[k].one }))} />
       <Segmented label="Status" value={status} onChange={setStatus} options={PLACE_ITEM_STATUSES.map((s) => ({ value: s, label: PLACE_ITEM_STATUS_LABELS[s] }))} />
       <TextField label="Preço no cardápio (R$)" inputMode="decimal" value={price} onChange={(e) => setPrice(e.target.value)} hint="Opcional. É só uma estimativa: não conta como gasto." />
+      {!tried && (
+        <div className="pitem-plan">
+          <div className="flex items-center gap-2">
+            <Checkbox checked={plan} onChange={setPlan} label="Planejar compra" />
+            <span className="text-sm">Planejar compra</span>
+            <span className="text-xs text-muted">entra como previsto em Finanças</span>
+          </div>
+          {plan && <TextField label="Quero comprar em" type="month" value={month} onChange={(e) => setMonth(e.target.value)} />}
+        </div>
+      )}
       <TextField label="Link (opcional)" type="url" value={url} onChange={(e) => setUrl(e.target.value)} maxLength={2000} placeholder="https://" />
       <TextArea label="Descrição" value={description} onChange={(e) => setDescription(e.target.value)} maxLength={2000} rows={2} />
       <PhotoField label="Fotos" value={photos} onChange={setPhotos} folder="cardapio" onUploaded={(r) => uploaded.current.push(r)} />

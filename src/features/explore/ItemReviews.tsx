@@ -5,7 +5,7 @@ import { MapPin, Plus } from 'lucide-react'
 import { Button } from '@/design-system/components'
 import { useCollection } from '@/data/hooks'
 import { YES_MAYBE_NO_LABELS, type PlaceItem } from '@/domain/entities'
-import { placeMoney, placeScore } from '@/domain/places'
+import { placeMoney, placeScore, visitExpenses } from '@/domain/places'
 import { SearchBox } from '../common/SearchBox'
 import { FavFilter } from '../common/FavFilter'
 import { ItemFav } from './PlaceSections'
@@ -125,6 +125,8 @@ export function ItemReviews() {
 export function PlaceReviewCards() {
   const places = useCollection('places').data ?? []
   const items = useCollection('place_items').data ?? []
+  const links = useCollection('entity_links').data ?? []
+  const expenses = useCollection('fin_expenses').data ?? []
   const navigate = useNavigate()
   const visited = places.filter((p) => p.status === 'visitado' || (p.visits ?? []).length).sort((a, b) => (b.visitedOn ?? '').localeCompare(a.visitedOn ?? ''))
   if (!visited.length) return null
@@ -134,7 +136,7 @@ export function PlaceReviewCards() {
       <div className="plrev-grid">
         {visited.map((p) => {
           const mine = items.filter((i) => i.placeId === p.id)
-          const m = placeMoney(p, mine)
+          const m = placeMoney(p, mine, visitExpenses(p.id, expenses, links).spentOf)
           const s = placeScore(p)
           const dates = [...(p.visits ?? [])].map((v) => v.date).sort().reverse()
           const rated = mine.filter((i) => i.status === 'experimentei').length

@@ -10,6 +10,7 @@ import { ExpandText } from '../common/ExpandText'
 import { FavStar } from '../common/FavStar'
 import { Photo } from '../explore/PhotoField'
 import { LinksPanel } from '../links/LinksPanel'
+import { GenreMusicSection } from './GenreMusic'
 import { ItemHero, ItemPage, ItemTabs } from '../item/ItemShell'
 import { useInPeek, usePeek, type PeekKind } from '../item/peek'
 import { Poster, Stars } from '../watch/parts'
@@ -92,8 +93,6 @@ export function GenrePage({ id, onBack }: { id: string; onBack: () => void }) {
     ? [...tracks.filter((x) => !x.deletedAt).map((x) => ({ name: x.title, tipo: 'musica' as const, id: x.id, icon: '♪' })), ...albums.filter((x) => !x.deletedAt).map((x) => ({ name: x.title, tipo: 'album' as const, id: x.id, icon: '◉' })), ...playlists.filter((x) => !x.deletedAt).map((x) => ({ name: x.name, tipo: 'playlist' as const, id: x.id, icon: '♫' }))]
     : [...titles.filter((x) => !x.deletedAt).map((x) => ({ name: x.title, tipo: 'titulo' as const, id: x.id, icon: '▶' })), ...books.filter((x) => !x.deletedAt).map((x) => ({ name: x.title, tipo: 'livro' as const, id: x.id, icon: '❧' })), ...sagas.filter((x) => !x.deletedAt).map((x) => ({ name: x.name, tipo: 'saga' as const, id: x.id, icon: '❧' }))]
   const examples = matchExamples(tagsFromText(g.examples), pool)
-  const musicPool = [...tracks.filter((x) => !x.deletedAt).map((x) => ({ name: x.title, tipo: 'musica' as const, id: x.id, icon: '♪' })), ...albums.filter((x) => !x.deletedAt).map((x) => ({ name: x.title, tipo: 'album' as const, id: x.id, icon: '◉' }))]
-  const remembers = music ? [] : matchExamples(g.music ?? [], musicPool)
   // mosaico: as fotos dela primeiro, depois as capas do que é do gênero
   const covers = [...g.refs.map((r) => ({ key: r, src: r, photo: true })), ...[...films, ...series, ...bookThings, ...albumThings].filter((x) => x.cover).map((x) => ({ key: x.key, src: x.cover!, photo: false }))].slice(0, 7)
   const answers = GENRE_QUESTIONS.filter((q) => g.answers?.[q.id])
@@ -279,24 +278,7 @@ export function GenrePage({ id, onBack }: { id: string; onBack: () => void }) {
             <p className="item-empty">Escreva exemplos em Editar ({music ? 'músicas, álbuns, artistas' : 'filmes, séries, livros'}).</p>
           )}
           {examples.some((e) => !e.match) && <small className="text-muted">Os que já estão no VIDARI viram link; os outros ficam como texto até você pôr {music ? 'na Música' : 'em Assistir ou na Biblioteca'}.</small>}
-          {remembers.length > 0 && (
-            <>
-              <h3>Música que lembra</h3>
-              <ul className="gn-chips" aria-label="Música que lembra">
-                {remembers.map((e) => (
-                  <li key={e.name}>
-                    {e.match ? (
-                      <button type="button" className="gn-chip is-link" onClick={() => open(e.match!.tipo, e.match!.id)}>
-                        <span aria-hidden>{e.match.icon}</span> {e.name} ›
-                      </button>
-                    ) : (
-                      <span className="gn-chip">♪ {e.name}</span>
-                    )}
-                  </li>
-                ))}
-              </ul>
-            </>
-          )}
+          {!music && <GenreMusicSection g={g} />}
           <h2>Referências</h2>
           {links.length ? (
             <ul className="gn-links">

@@ -216,7 +216,7 @@ export type RoutineBlock = z.infer<typeof routineBlockSchema>
  * e tarefas da Rotina da casa feitas. `per`: no prazo todo, por semana ou por mês.
  * (Livros, filmes/séries e lugares entram quando essas páginas existirem.)
  */
-export const GOAL_MEASURE_KINDS = ['manual', 'habito', 'rotina', 'tarefas', 'casa', 'livros', 'filmes', 'series', 'lugares', 'hobby'] as const
+export const GOAL_MEASURE_KINDS = ['manual', 'habito', 'rotina', 'tarefas', 'casa', 'livros', 'filmes', 'series', 'lugares', 'hobby', 'reserva', 'investimento'] as const
 export type GoalMeasureKind = (typeof GOAL_MEASURE_KINDS)[number]
 export const GOAL_PERIODS = ['total', 'semana', 'mes'] as const
 export type GoalPeriod = (typeof GOAL_PERIODS)[number]
@@ -383,6 +383,8 @@ export const wishlistItemSchema = baseSchema.extend({
   url: z.string().max(2000).nullable().optional(),
   store: z.string().max(120).nullable().optional(),
   status: z.enum(WISH_STATUSES),
+  /** quero comprar em (1º dia do mês): aparece como previsto em Finanças */
+  plannedFor: isoDate.nullable().optional(),
   image: z.string().max(2000).nullable().optional(),
   notes: z.string().max(4000).nullable().optional(),
   favorite: z.boolean().optional(),
@@ -410,6 +412,8 @@ export const placeVisitSchema = z.object({
   withWhom: z.string().max(200).nullable().optional(),
   note: z.string().max(2000).nullable().optional(),
   spent: z.number().min(0).nullable().optional(),
+  /** o gasto em Finanças criado por esta visita (o valor de verdade mora lá) */
+  expenseId: z.string().uuid().nullable().optional(),
   /** os itens do cardápio que consumiu (place_items) */
   itemIds: z.array(z.string()).max(60).optional(),
   photos: z.array(z.string()).max(12).optional(),
@@ -469,6 +473,8 @@ export const placeItemSchema = baseSchema.extend({
   name: z.string().min(1).max(200),
   kind: z.enum(PLACE_ITEM_KINDS).nullable().optional().catch(null),
   url: z.string().max(2000).nullable().optional(),
+  /** quero comprar em (1º dia do mês): aparece como previsto em Finanças */
+  plannedFor: isoDate.nullable().optional(),
   description: z.string().max(2000).nullable().optional(),
   category: z.string().max(60).nullable().optional(),
   photo: z.string().max(2000).nullable().optional(),
@@ -763,6 +769,9 @@ export type BookSpine = z.infer<typeof bookSpineSchema>
 export const bookQuoteSchema = z.object({ id: z.string().min(1).max(40), text: z.string().max(2000), page: z.string().max(20).optional(), note: z.string().max(1000).optional() })
 export type BookQuote = z.infer<typeof bookQuoteSchema>
 /** Diário de leitura: em que página parou naquele dia. */
+export const BOOK_VERSIONS = ['fisico', 'digital', 'audio'] as const
+export type BookVersion = (typeof BOOK_VERSIONS)[number]
+export const BOOK_VERSION_LABELS: Record<BookVersion, string> = { fisico: 'Físico', digital: 'Digital', audio: 'Áudio' }
 export const readingLogSchema = z.object({ id: z.string().min(1).max(40), date: isoDate, page: z.number().int().min(0).max(30000), note: z.string().max(1000).optional() })
 export type ReadingLog = z.infer<typeof readingLogSchema>
 export const bookSchema = baseSchema.extend({
@@ -803,6 +812,13 @@ export const bookSchema = baseSchema.extend({
   stackOn: z.string().uuid().nullable().optional(),
   quotes: z.array(bookQuoteSchema).default([]),
   readingLog: z.array(readingLogSchema).default([]),
+  /** onde ler e ouvir (opcionais) */
+  audiobookUrl: z.string().max(2000).nullable().optional(),
+  pdfUrl: z.string().max(2000).nullable().optional(),
+  playlistUrl: z.string().max(2000).nullable().optional(),
+  kindle: z.boolean().optional(),
+  /** as versões que ela tem */
+  versions: z.array(z.enum(BOOK_VERSIONS)).optional(),
   synopsis: z.string().max(6000).nullable().optional(),
   favorite: z.boolean().optional(),
   /** vezes que leu (releituras): data, com quem e comentário */
@@ -1826,3 +1842,82 @@ export const checkRecordSchema = baseSchema.extend({
   refId: z.string().uuid().nullable().optional(),
 })
 export type CheckRecord = z.infer<typeof checkRecordSchema>
+
+/* ---------- Diário de Leitura (Etapa 4) ---------- */
+export const readingQuoteSchema = z.object({ id: z.string().min(1).max(40), text: z.string().max(4000), page: z.number().int().min(0).max(30000).nullable().optional() })
+export type ReadingQuote = z.infer<typeof readingQuoteSchema>
+/** Cada atualização de leitura é uma entrada independente do diário do livro (nada é sobrescrito). */
+export const readingEntrySchema = baseSchema.extend({
+  bookId: z.string().uuid(),
+  date: isoDate,
+  page: z.number().int().min(0).max(30000).nullable().optional(),
+  chapter: z.string().max(200).nullable().optional(),
+  body: z.string().max(20000).nullable().optional(),
+  feelings: z.array(z.string().max(60)).max(20).default([]),
+  liked: z.string().max(4000).nullable().optional(),
+  disliked: z.string().max(4000).nullable().optional(),
+  reflections: z.string().max(8000).nullable().optional(),
+  quotes: z.array(readingQuoteSchema).max(60).default([]),
+  photos: z.array(z.string().max(3000000)).max(12).default([]),
+})
+export type ReadingEntry = z.infer<typeof readingEntrySchema>
+
+/* ---------- Saúde › Ocorrências (Etapa 5) ---------- */
+export const SITUATION_FIELD_TYPES = ['texto', 'numero', 'opcao', 'sim_nao', 'lista'] as const
+export type SituationFieldType = (typeof SITUATION_FIELD_TYPES)[number]
+export const situationFieldSchema = z.object({ id: z.string().min(1).max(40), label: z.string().min(1).max(80), type: z.enum(SITUATION_FIELD_TYPES).catch('texto'), options: z.array(z.string().max(60)).max(20).optional() })
+export type SituationField = z.infer<typeof situationFieldSchema>
+/** Situação de saúde que volta ou merece acompanhamento (ex.: Bartolinite). Os episódios ficam em health_episodes. */
+export const healthSituationSchema = baseSchema.extend({
+  name: z.string().min(1).max(160),
+  description: z.string().max(4000).nullable().optional(),
+  color: z.string().regex(/^#[0-9a-fA-F]{6}$/).nullable().optional(),
+  fields: z.array(situationFieldSchema).max(30).default([]),
+  notes: z.string().max(8000).nullable().optional(),
+  favorite: z.boolean().default(false),
+  archived: z.boolean().default(false),
+  position: z.number().default(0),
+})
+export type HealthSituation = z.infer<typeof healthSituationSchema>
+export const EPISODE_IMPACTS = ['nenhum', 'pouco', 'medio', 'muito', 'parou'] as const
+export type EpisodeImpact = (typeof EPISODE_IMPACTS)[number]
+export const EPISODE_IMPACT_LABELS: Record<EpisodeImpact, string> = { nenhum: 'Não atrapalhou', pouco: 'Atrapalhou pouco', medio: 'Atrapalhou', muito: 'Atrapalhou muito', parou: 'Parei as atividades' }
+export const MED_EFFECTS = ['sim', 'parcial', 'nao', 'cedo'] as const
+export type MedEffect = (typeof MED_EFFECTS)[number]
+export const MED_EFFECT_LABELS: Record<MedEffect, string> = { sim: 'Fez efeito', parcial: 'Ajudou um pouco', nao: 'Não fez efeito', cedo: 'Ainda não sei' }
+export const episodeMedSchema = z.object({
+  id: z.string().min(1).max(40),
+  name: z.string().min(1).max(160),
+  dose: z.string().max(200).nullable().optional(),
+  start: isoDate.nullable().optional(),
+  end: isoDate.nullable().optional(),
+  effect: z.enum(MED_EFFECTS).nullable().optional().catch(null),
+  /** trocou por (o nome do remédio seguinte) */
+  switchedTo: z.string().max(160).nullable().optional(),
+  /** por que trocou ou parou */
+  why: z.string().max(1000).nullable().optional(),
+  /** quanto pagou (vira um gasto em Finanças; o valor de verdade mora lá) */
+  cost: z.number().min(0).nullable().optional(),
+  expenseId: z.string().uuid().nullable().optional(),
+  notes: z.string().max(2000).nullable().optional(),
+})
+export type EpisodeMed = z.infer<typeof episodeMedSchema>
+export const episodeNoteSchema = z.object({ id: z.string().min(1).max(40), date: isoDate, text: z.string().max(4000), intensity: z.number().int().min(0).max(10).nullable().optional() })
+export type EpisodeNote = z.infer<typeof episodeNoteSchema>
+export const healthEpisodeSchema = baseSchema.extend({
+  situationId: z.string().uuid(),
+  startDate: isoDate,
+  endDate: isoDate.nullable().optional(),
+  intensity: z.number().int().min(0).max(10).nullable().optional(),
+  impact: z.enum(EPISODE_IMPACTS).nullable().optional().catch(null),
+  symptoms: z.array(z.string().max(120)).max(40).default([]),
+  evolution: z.array(episodeNoteSchema).max(200).default([]),
+  meds: z.array(episodeMedSchema).max(40).default([]),
+  itemIds: z.array(z.string().uuid()).max(40).default([]),
+  guidance: z.string().max(8000).nullable().optional(),
+  extra: z.record(z.string(), z.union([z.string(), z.number(), z.boolean(), z.array(z.string())])).default({}),
+  alerts: z.array(z.string().max(60)).max(20).default([]),
+  photos: z.array(z.string().max(3000000)).max(20).default([]),
+  notes: z.string().max(8000).nullable().optional(),
+})
+export type HealthEpisode = z.infer<typeof healthEpisodeSchema>

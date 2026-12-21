@@ -8,7 +8,7 @@ import { HEALTH_STATUSES } from '@/domain/entities'
 import { exerciseEvolution, HEALTH_KIND_LABELS, HEALTH_STATUS_LABELS, healthGroup, modalityColor, num, prescription, prescriptionLabel, restLabel, sortHealthItems, totalPaid, WEEKDAY_ABBR } from '@/domain/health'
 import { dateShort, dateWithWeekday, formatCurrency, relativeDay, todayISO } from '@/lib/format'
 import { ExpenseButton } from '../links/ExpenseButton'
-import { LinksPanel } from '../links/LinksPanel'
+import { LinksPanel, SpentHere } from '../links/LinksPanel'
 import { Empty, ItemBadge, ItemBody, ItemHero, ItemPage, Panel, Props, useGoBack } from '../item/ItemShell'
 import { useOpenItem } from '../item/useOpenItem'
 import { ItemsList, since } from './DoctorsPage'
@@ -618,6 +618,7 @@ export function HealthItemPage({ id }: { id: string }) {
                 ]}
               />
             </Panel>
+            <SpentHere me={{ type: 'consulta', id: i.id }} />
             <LinksPanel me={{ type: 'consulta', id: i.id }} name={i.name} />
           </>
         }

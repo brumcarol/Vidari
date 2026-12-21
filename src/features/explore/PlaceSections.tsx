@@ -2,9 +2,9 @@ import { useState } from 'react'
 import { Pencil, Plus, Trash2 } from 'lucide-react'
 import { Button, TextArea, TextField } from '@/design-system/components'
 import { useCollection, useUpdate } from '@/data/hooks'
-import { askExpense } from '@/domain/expense-ask'
 import { PLACE_ITEM_STATUS_LABELS, type Place, type PlaceItem, type PlaceVisit } from '@/domain/entities'
-import { isFoodPlace, placeMoney, placeScore } from '@/domain/places'
+import { isFoodPlace, placeMoney, placeScore, visitExpenses } from '@/domain/places'
+import { useDirectExpense } from '../links/directExpense'
 import { todayISO } from '@/lib/format'
 import { cn } from '@/lib/cn'
 import { FavStar } from '../common/FavStar'
@@ -55,7 +55,9 @@ export function ItemCard({ item, placeName, onOpen }: { item: PlaceItem; placeNa
  */
 export function PlaceMoneySection({ place, items }: { place: Place; items: PlaceItem[] }) {
   const update = useUpdate('places')
-  const m = placeMoney(place, items)
+  const links = useCollection('entity_links').data ?? EMPTY
+  const expenses = useCollection('fin_expenses').data ?? EMPTY
+  const m = placeMoney(place, items, visitExpenses(place.id, expenses, links).spentOf)
   const [editing, setEditing] = useState(false)
   const [budget, setBudget] = useState(money(place.budget))
   const [visitBudget, setVisitBudget] = useState(money(place.visitBudget))
@@ -117,7 +119,7 @@ export function PlaceMoneySection({ place, items }: { place: Place; items: Place
       <section aria-label="Gastos reais" className="flex flex-col gap-2">
         <h3 className="money-h">Gastos reais</h3>
         <div className="money-grid">
-          {box('Gasto', priceLabel(m.spent) || 'R$ 0', 'soma do que gastou nas visitas')}
+          {box('Gasto', priceLabel(m.spent) || 'R$ 0', 'soma dos gastos das visitas (em Finanças)')}
           {box('Saldo', m.balance == null ? '—' : priceLabel(Math.abs(m.balance)), m.balance == null ? 'defina o orçamento para ver' : m.balance >= 0 ? 'ainda cabe no orçamento' : 'passou do orçamento', m.balance != null && m.balance < 0 ? 'is-over' : undefined)}
           {box('Média por visita', m.perVisit == null ? '—' : priceLabel(Math.round(m.perVisit * 100) / 100), m.overVisits ? `${m.overVisits} ${m.overVisits === 1 ? 'visita passou' : 'visitas passaram'} do orçamento por visita` : 'nas visitas com gasto registrado', m.overVisits ? 'is-over' : undefined)}
         </div>
@@ -138,18 +140,34 @@ export function PlaceVisitsSection({ place, items, onChange }: { place: Place; i
   const oldest = [...visits].sort((a, b) => a.date.localeCompare(b.date))[0]?.id
   const [editing, setEditing] = useState<PlaceVisit | 'nova' | null>(null)
   const nameOf = (id: string) => items.find((i) => i.id === id)?.name
-  // M2: visitas já lançadas em Finanças (ligação lugar → gasto com a nota "visita:<id>", gasto fora da Lixeira)
+  // Etapa 3C: o gasto da visita mora em Finanças (uma fonte só); as antigas, com gasto só anotado, ganham "Lançar em Finanças"
   const links = useCollection('entity_links').data ?? EMPTY
-  const expenses = useCollection('fin_expenses').data ?? EMPTY
-  const launched = new Set(links.filter((l) => !l.deletedAt && l.fromType === 'lugar' && l.fromId === place.id && l.toType === 'gasto' && expenses.some((e) => e.id === l.toId && !e.deletedAt)).map((l) => l.note ?? ''))
+  const direct = useDirectExpense()
+  const ve = visitExpenses(place.id, direct.expenses, links)
+  const food = isFoodPlace(place.kind)
+  const seed = (v: PlaceVisit) => (v.spent ? { description: place.name, amount: v.spent, date: v.date, cats: food ? ['restaurante', 'lanche', 'alimenta'] : ['passeio', 'lazer'], fallback: food ? 'restaurantes' : 'passeios', notes: `Visita a ${place.name}` } : null)
+  const currentExpenseId = (v: PlaceVisit) => {
+    const st = ve.of(v)
+    return st.state === 'financas' ? st.expense.id : null
+  }
+  const withExpense = (v: PlaceVisit, prev: PlaceVisit | null): PlaceVisit => {
+    // sem mudança no valor nem na data de uma visita sem gasto em Finanças (ex.: gasto antigo anotado), não lança sozinho
+    if (prev && !currentExpenseId(prev) && prev.spent === v.spent && prev.date === v.date) return v
+    return { ...v, expenseId: direct.sync(prev ? currentExpenseId(prev) : null, seed(v)) }
+  }
+  const launch = (v: PlaceVisit) => onChange((place.visits ?? []).map((x) => (x.id === v.id ? { ...x, expenseId: direct.sync(null, seed(x)) } : x)), [])
+  const outside = visits.filter((v) => ve.of(v).state === 'fora')
   return (
     <div className="flex flex-col gap-3">
       {editing ? (
         <VisitForm
-          visit={editing === 'nova' ? null : editing}
+          key={editing === 'nova' ? 'nova' : editing.id}
+          visit={editing === 'nova' ? null : { ...editing, spent: ve.spentOf(editing) }}
           items={items}
           onCancel={() => setEditing(null)}
-          onSave={(v, tried) => {
+          onSave={(v0, tried) => {
+            const prev = editing === 'nova' ? null : (place.visits ?? []).find((x) => x.id === v0.id) ?? null
+            const v = withExpense(v0, prev)
             onChange(editing === 'nova' ? [...(place.visits ?? []), v] : (place.visits ?? []).map((x) => (x.id === v.id ? v : x)), tried)
             setEditing(null)
           }}
@@ -158,6 +176,11 @@ export function PlaceVisitsSection({ place, items, onChange }: { place: Place; i
         <Button size="sm" className="self-start" onClick={() => setEditing('nova')}>
           <Plus /> Registrar visita
         </Button>
+      )}
+      {outside.length > 0 && (
+        <p className="pvisit-note" role="status">
+          {outside.length === 1 ? '1 visita com gasto fora de Finanças' : `${outside.length} visitas com gasto fora de Finanças`}. Confira e toque em “Lançar em Finanças” em cada uma (se você já tinha lançado à mão, deixe como está para não duplicar).
+        </p>
       )}
       {!visits.length && !editing && <p className="item-empty">Nenhuma visita registrada. Registre cada vez que for: a data, com quem, quanto gastou, o que pediu, fotos e como foi.</p>}
       <ol className="pvisit-list">
@@ -181,15 +204,27 @@ export function PlaceVisitsSection({ place, items, onChange }: { place: Place; i
             </div>
             <div className="pvisit-facts">
               {v.withWhom && <span>com {v.withWhom}</span>}
-              {v.spent != null && <span>gastou {priceLabel(v.spent)}</span>}
-              {!!v.spent &&
-                (launched.has(`visita:${v.id}`) ? (
-                  <span className="pvisit-launched">lançado em Finanças</span>
-                ) : (
-                  <button type="button" className="link-btn" onClick={() => askExpense({ description: place.name, amount: v.spent, date: v.date, cats: isFoodPlace(place.kind) ? ['restaurante', 'lanche', 'alimenta'] : ['passeio', 'lazer'], fallback: isFoodPlace(place.kind) ? 'restaurantes' : 'passeios', from: { type: 'lugar', id: place.id }, linkNote: `visita:${v.id}` })}>
-                    Lançar como gasto
-                  </button>
-                ))}
+              {(() => {
+                const st = ve.of(v)
+                if (st.state === 'financas')
+                  return (
+                    <>
+                      <span>gastou {priceLabel(st.expense.amount)}</span>
+                      <span className="pvisit-launched">em Finanças</span>
+                    </>
+                  )
+                if (st.state === 'apagado') return <span className="pvisit-launched is-off">gasto tirado de Finanças</span>
+                if (st.state === 'fora')
+                  return (
+                    <>
+                      <span>gastou {priceLabel(st.spent)}</span>
+                      <button type="button" className="link-btn" onClick={() => launch(v)}>
+                        Lançar em Finanças
+                      </button>
+                    </>
+                  )
+                return null
+              })()}
               {(v.itemIds ?? []).map(nameOf).filter(Boolean).length > 0 && <span>pediu: {(v.itemIds ?? []).map(nameOf).filter(Boolean).join(', ')}</span>}
             </div>
             {v.experience && <p className="m-0 text-sm">{v.experience}</p>}

@@ -26,6 +26,7 @@ import { useCoverColor } from '../books/Spine'
 import { Empty, ItemBody, ItemHero, ItemPage, ItemTabs, Panel, Props, useGoBack, type PeekInfo } from './ItemShell'
 import { TextNote } from './GoalPage'
 import { LinksPanel } from '../links/LinksPanel'
+import { MusicGenres } from '../genres/GenreMusic'
 import { useOpenItem } from './useOpenItem'
 import { ShelfHero } from './ShelfHero'
 
@@ -257,6 +258,9 @@ export function TrackPage({ id, tab: initialTab }: { id: string; tab?: string })
             </Panel>
           ) : tab === 'sobre' ? (
             <>
+              <Panel title="Gêneros">
+                <MusicGenres me={{ type: 'musica', id: t.id }} genreIds={t.genreIds} onEdit={() => setEditing(true)} />
+              </Panel>
               {album ? (
                 <Panel title={`Do álbum ${album.title}`}>
                   <TrackTable tracks={siblings} albums={albums} label={`Músicas de ${album.title}`} current={t.id} onOpen={(x) => open('musica', x.id)} />
@@ -429,6 +433,9 @@ export function AlbumPage({ id, tab: initialTab }: { id: string; tab?: string })
             )}
             {tab === 'musicas' && (
               <>
+                <Panel title="Gêneros">
+                  <MusicGenres me={{ type: 'album', id: a.id }} genreIds={a.genreIds} onEdit={() => setEditing(true)} />
+                </Panel>
                 <Panel title="Músicas">
                   {mine.length ? (
                     <TrackTable tracks={mine} albums={albums} lists={lists} label="Músicas" onOpen={(t) => open('musica', t.id)} onReorder={reorder} onRemove={(t) => updateTrack.mutate({ id: t.id, patch: { albumId: null } })} removeLabel="Tirar do álbum:" />

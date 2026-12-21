@@ -41,6 +41,7 @@ import { BillDialog, ExpenseDialog, IncomeDialog } from './dialogs'
 import { FinEmpty, FinSettingsDialog, MonthNav, catOf } from './ui'
 import { brDate, EvolutionChart, S1, S2, S3 } from './shared'
 import { History } from './Closings'
+import { PlansBlock } from './Plans'
 import { useFinData, useFinSettings, useFinSync } from './useFinance'
 
 const IDS = ['dashboard', 'history'] as const
@@ -174,6 +175,7 @@ export function FinanceOverviewPage() {
               </div>
               <StatStrip label={`Finanças de ${monthLabel(ym)}`} items={stats} />
               {m.warnings.length > 0 && <Warnings list={m.warnings} />}
+              <PlansBlock ym={ym} currentYm={ymOf(today)} available={available} />
               <MonthCompare m={m} prev={prev} />
               <Charts ym={ym} />
             </>
