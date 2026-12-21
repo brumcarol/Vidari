@@ -8346,3 +8346,55 @@ button.es-brief-row:hover .es-brief-pen, button.es-brief-row:focus-visible .es-b
   .nbp-top { border-radius: 22px 22px 0 0; padding-left: .8rem; }
   .nbp-add { opacity: 1; }
 }
+
+/* Sobre mim, parte 2 (21/12): Meu rosto, Escala e linhas, Provador e Meu guia pessoal */
+.vi-shapes:has(> li:nth-child(6)) { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+.vi-shapes:has(> li:nth-child(3)):not(:has(> li:nth-child(4))) { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.vi-face-svg { width: 5rem; height: auto; }
+.vi-look-opt .vi-face-svg, .vi-look-opt .vi-swatch-svg { width: 7rem; }
+.vi-swatch-svg { width: 4.5rem; height: auto; }
+.vi-looks.is-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.vi-face-test { display: flex; flex-wrap: wrap; gap: 1.2rem; align-items: flex-start; }
+.vi-face-photo { position: relative; width: 15rem; max-width: 100%; aspect-ratio: 4 / 5; border-radius: 1rem; overflow: hidden; background: var(--v-surface-2, var(--v-bg)); flex: none; }
+.vi-face-photo img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.vi-face-photo svg { position: absolute; left: 50%; transform: translateX(-50%); height: auto; pointer-events: none; overflow: visible; }
+.vi-face-photo path { fill: none; stroke: #fff; stroke-width: 1.6; stroke-dasharray: 4 3; filter: drop-shadow(0 0 1.5px rgba(0, 0, 0, .8)); vector-effect: non-scaling-stroke; }
+.vi-range { display: flex; flex-direction: column; gap: .25rem; font: 600 .82rem var(--font-body); color: var(--v-ink); max-width: 20rem; }
+.vi-range input { accent-color: var(--v-brand); }
+.vi-face-tips { margin: 0; padding-left: 1.1rem; display: flex; flex-direction: column; gap: .2rem; font-size: .9rem; }
+.vi-fit-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.vi-fit-list li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem .8rem; padding: .7rem 0; border-bottom: 1px solid var(--v-line); }
+.vi-fit-list li > div:first-child { display: flex; flex-direction: column; gap: .1rem; flex: 1 1 16rem; }
+.vi-fit-list small { color: var(--v-muted); font-size: .78rem; }
+.vi-fit-score { margin: 0; padding: .6rem .9rem; border-radius: .8rem; background: color-mix(in srgb, #c9a227 14%, var(--v-surface)); font-weight: 600; }
+.vi-fit-photo { width: 10rem; max-width: 100%; aspect-ratio: 3 / 4; object-fit: cover; border-radius: .8rem; }
+.vi-fit-decisions { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.vi-fit-decisions li { display: flex; align-items: center; gap: .75rem; padding: .7rem 0; border-bottom: 1px solid var(--v-line); }
+.vi-fit-decisions li > div { display: flex; flex-direction: column; gap: .1rem; }
+.vi-fit-decisions small { color: var(--v-muted); font-size: .8rem; overflow: hidden; text-overflow: ellipsis; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.vi-fit-decisions img, .vi-fit-ph { width: 3rem; height: 3.6rem; border-radius: .6rem; object-fit: cover; flex: none; background: color-mix(in srgb, #c9a227 18%, var(--v-surface)); }
+.vi-fit-tag { flex: none; padding: .2rem .7rem; border-radius: 999px; font: 700 .75rem var(--font-body); background: var(--v-surface-2, var(--v-bg)); color: var(--v-ink); }
+.vi-fit-tag.is-usar { background: #dff1e4; color: #1f5a33; }
+.vi-fit-tag.is-pensar { background: #fdf0cf; color: #6b4e06; }
+.vi-fit-tag.is-deixar { background: #f3e1e4; color: #7a2b3a; }
+.vi-guide { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .9rem; }
+.vi-guide-card { display: flex; flex-direction: column; gap: .5rem; border-top: 5px solid var(--c); }
+.vi-guide-card small { color: var(--v-muted); }
+.vi-guide-k { font: 700 .7rem var(--font-body); letter-spacing: .07em; text-transform: uppercase; color: var(--c); margin-top: .3rem; }
+.vi-guide-rules { margin: 0; padding-left: 1.1rem; display: flex; flex-direction: column; gap: .2rem; }
+.vi-guide-swatches { display: flex; flex-wrap: wrap; gap: .3rem; }
+.vi-guide-swatches span { width: 1.5rem; height: 1.5rem; border-radius: 50%; box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .08); }
+.vi-link-btn { align-self: flex-start; margin-top: auto; padding: 0; border: 0; background: none; font: 600 .85rem var(--font-body); color: var(--v-brand); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+@media (max-width: 900px) {
+  .vi-shapes:has(> li:nth-child(6)) { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .vi-guide { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 560px) {
+  .vi-shapes:has(> li:nth-child(6)), .vi-shapes:has(> li:nth-child(3)):not(:has(> li:nth-child(4))) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .vi-looks.is-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .4rem; }
+  .vi-look-opt { padding: .6rem .3rem; }
+  .vi-look-opt .vi-face-svg, .vi-look-opt .vi-swatch-svg { width: 100%; max-width: 6rem; }
+  .vi-fit-decisions li { flex-wrap: wrap; }
+  .vi-face-test { flex-direction: column; align-items: stretch; }
+  .vi-face-photo { width: 100%; max-width: 18rem; align-self: center; }
+}

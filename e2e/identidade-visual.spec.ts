@@ -63,7 +63,7 @@ test('Identidade Visual: Sobre mim, teste de coloração e medidas do corpo', as
   page.on('pageerror', (e) => errors.push(e.message))
   await page.goto(`${BASE}?parte=sobre`)
   await expect(page.getByRole('heading', { name: 'Minha coloração' })).toBeVisible()
-  await expect(page.getByText('Chega na próxima entrega.').first()).toBeVisible()
+  await expect(page.getByText('Chega na próxima entrega.')).toHaveCount(0)
   await page.getByRole('button', { name: /Começar/ }).first().click()
   await page.getByRole('button', { name: /Ir para o teste/ }).click()
   for (const q of ['No sol, a sua pele…', 'As veias do pulso parecem…', 'Perto do rosto, o que te favorece mais?', 'Cabelo, olhos e pele, juntos, têm…', 'Seus olhos e seu cabelo natural são…']) await page.getByRole('group', { name: q }).getByRole('button').first().click()
@@ -84,6 +84,60 @@ test('Identidade Visual: Sobre mim, teste de coloração e medidas do corpo', as
   await page.getByLabel('Nova conclusão').fill('Gosto de marcar a cintura.')
   await page.getByRole('button', { name: 'Guardar conclusão' }).click()
   await expect(page.getByText('Gosto de marcar a cintura.')).toBeVisible()
+  expect(errors).toEqual([])
+})
+
+test('Identidade Visual: Sobre mim parte 2 — rosto, escala, provador e guia', async ({ page }) => {
+  const errors: string[] = []
+  page.on('pageerror', (e) => errors.push(e.message))
+  // Meu rosto: perguntas, hipótese, prática e conclusão
+  await page.goto(`${BASE}?parte=sobre&aba=rosto&id=testar`)
+  for (const [q, a] of [
+    ['Comparando o comprimento com a largura, o rosto é…', 'quase igual'],
+    ['O maxilar e o queixo são…', 'arredondados'],
+  ])
+    await page.getByRole('group', { name: q }).getByRole('button', { name: a }).click()
+  await page.getByRole('button', { name: 'Ver o formato que lembra' }).click()
+  await expect(page.getByText('Redondo', { exact: true })).toBeVisible()
+  await page.getByRole('button', { name: 'Faz sentido' }).click()
+  await page.goto(`${BASE}?parte=sobre&aba=rosto&id=praticar`)
+  await page.getByRole('button', { name: 'Escolho Brinco comprido' }).click()
+  await expect(page.getByText(/Para o rosto redondo, costuma funcionar mais: brinco comprido\. Você escolheu a mesma/)).toBeVisible()
+  await page.goto(`${BASE}?parte=sobre&aba=rosto&id=conclusoes`)
+  await page.getByLabel('Nova conclusão').fill('Brincos compridos me deixam mais leve.')
+  await page.getByRole('button', { name: 'Guardar conclusão' }).click()
+  await expect(page.getByText('Brincos compridos me deixam mais leve.')).toBeVisible()
+
+  // Escala e linhas
+  await page.goto(`${BASE}?parte=sobre&aba=escala&id=testar`)
+  for (const [q, a] of [
+    ['Envolvendo o pulso com o polegar e o dedo médio da outra mão…', 'os dedos passam um do outro'],
+    ['Os traços do rosto (olhos, nariz, boca) são…', 'pequenos, delicados'],
+    ['O contorno do rosto tem…', 'mais curvas'],
+  ])
+    await page.getByRole('group', { name: q }).getByRole('button', { name: a }).click()
+  await page.getByRole('button', { name: 'Ver a minha escala' }).click()
+  await expect(page.getByText('Delicada', { exact: true })).toBeVisible()
+  await page.getByRole('button', { name: 'Faz sentido' }).click()
+
+  // Provador: roteiro e decisão guardada
+  await page.goto(`${BASE}?parte=sobre&aba=provador`)
+  await expect(page.getByText('Seu rosto: Redondo.')).toBeVisible()
+  await page.getByLabel('Que peça é?').fill('Blusa de linho')
+  await page.getByRole('group', { name: 'A cor perto do rosto me ilumina?' }).getByRole('button', { name: 'Sim' }).click()
+  await page.getByRole('group', { name: 'É confortável para o meu dia?' }).getByRole('button', { name: 'Não' }).click()
+  await expect(page.getByText(/1 de 2 a favor/)).toBeVisible()
+  await page.getByRole('button', { name: 'Pensar mais' }).click()
+  const list = page.getByRole('region', { name: 'Minhas decisões' })
+  await expect(list.getByText('Blusa de linho')).toBeVisible()
+  await expect(list.getByText('Pensar mais', { exact: true })).toBeVisible()
+
+  // Meu guia pessoal: junta tudo e baixa em PDF
+  await page.goto(`${BASE}?parte=sobre&aba=guia`)
+  await expect(page.getByRole('region', { name: 'Meu rosto' }).getByText('Brincos compridos me deixam mais leve.')).toBeVisible()
+  await expect(page.getByRole('region', { name: 'Escala e linhas' }).getByText('Delicada')).toBeVisible()
+  const [dl] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Baixar PDF' }).click()])
+  expect(dl.suggestedFilename()).toBe('meu-guia-pessoal.pdf')
   expect(errors).toEqual([])
 })
 

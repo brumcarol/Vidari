@@ -154,3 +154,64 @@ export function lengthOf(m: Measures): 'pernas' | 'tronco' | 'iguais' | null {
   const r = m.entrepernas / m.altura
   return r > 0.47 ? 'pernas' : r < 0.44 ? 'tronco' : 'iguais'
 }
+
+// ---------- Meu rosto ----------
+
+export const FACE_SHAPES = ['oval', 'redondo', 'quadrado', 'coracao', 'longo', 'diamante'] as const
+export type FaceShape = (typeof FACE_SHAPES)[number]
+export const FACE_SHAPE_LABELS: Record<FaceShape, string> = { oval: 'Oval', redondo: 'Redondo', quadrado: 'Quadrado', coracao: 'Coração', longo: 'Longo', diamante: 'Diamante' }
+
+/** Respostas olhando no espelho (ou na foto com o cabelo preso). */
+export type FaceAnswers = { comprimento?: 'longo' | 'um-pouco' | 'parecido'; maxilar?: 'angular' | 'suave' | 'fino'; largo?: 'testa' | 'macas' | 'maxilar' | 'igual' }
+
+/**
+ * O formato que as respostas lembram (precisa do comprimento e do maxilar).
+ * Queixo fino: coração (testa mais larga) ou diamante (maçãs mais largas). Bem mais comprido que largo: longo.
+ * Maxilar marcado: quadrado. Maxilar suave: redondo (largura parecida) ou oval (um pouco mais comprido).
+ */
+export function faceShapeFrom(a: FaceAnswers): FaceShape | null {
+  if (!a.comprimento || !a.maxilar) return null
+  if (a.maxilar === 'fino') return a.largo === 'macas' ? 'diamante' : 'coracao'
+  if (a.comprimento === 'longo') return 'longo'
+  if (a.maxilar === 'angular') return 'quadrado'
+  return a.comprimento === 'parecido' ? 'redondo' : 'oval'
+}
+
+// ---------- Escala e linhas ----------
+
+export type Scale = 'delicada' | 'media' | 'marcante'
+export type Lines = 'retas' | 'curvas' | 'mistas'
+export const SCALE_LABELS: Record<Scale, string> = { delicada: 'Delicada', media: 'Média', marcante: 'Marcante' }
+export const LINES_LABELS: Record<Lines, string> = { retas: 'Retas', curvas: 'Curvas', mistas: 'Mistas' }
+export type ScaleAnswers = { altura?: 'baixa' | 'media' | 'alta'; pulso?: 'fino' | 'medio' | 'largo'; tracos?: 'delicados' | 'medios' | 'marcantes'; rosto?: 'retas' | 'curvas' | 'mistas'; ombros?: 'retos' | 'arredondados' }
+
+/** Altura em cm vira baixa (até 1,58), média ou alta (a partir de 1,70). */
+export const heightBand = (cm: number | undefined): ScaleAnswers['altura'] => (typeof cm === 'number' && cm > 0 ? (cm <= 158 ? 'baixa' : cm >= 170 ? 'alta' : 'media') : undefined)
+
+/** A escala soma altura, pulso (a estrutura dos ossos) e traços do rosto: −1, 0 ou +1 cada. Precisa do pulso e dos traços. */
+export function scaleFrom(a: ScaleAnswers): Scale | null {
+  if (!a.pulso || !a.tracos) return null
+  const n = { baixa: -1, media: 0, alta: 1 }[a.altura ?? 'media'] + { fino: -1, medio: 0, largo: 1 }[a.pulso] + { delicados: -1, medios: 0, marcantes: 1 }[a.tracos]
+  return n <= -2 ? 'delicada' : n >= 2 ? 'marcante' : 'media'
+}
+
+/** As linhas: o rosto decide; os ombros confirmam (iguais = retas ou curvas; diferentes = mistas). */
+export function linesFrom(a: ScaleAnswers): Lines | null {
+  if (!a.rosto) return null
+  if (a.rosto === 'mistas' || !a.ombros) return a.rosto
+  const body = a.ombros === 'retos' ? 'retas' : 'curvas'
+  return body === a.rosto ? a.rosto : 'mistas'
+}
+
+// ---------- Provador ----------
+
+export type FitAnswer = 'sim' | 'mais-ou-menos' | 'nao'
+export type FitDecision = 'usar' | 'pensar' | 'deixar'
+export const FIT_DECISION_LABELS: Record<FitDecision, string> = { usar: 'Comprar / usar', pensar: 'Pensar mais', deixar: 'Deixar' }
+
+/** Quantas respostas foram “sim” (mais ou menos vale meio), de quantas respondidas. */
+export function fitScore(answers: Record<string, FitAnswer | undefined>) {
+  const list = Object.values(answers).filter((x): x is FitAnswer => !!x)
+  const yes = list.reduce((s, x) => s + (x === 'sim' ? 1 : x === 'mais-ou-menos' ? 0.5 : 0), 0)
+  return { yes, of: list.length, no: list.filter((x) => x === 'nao').length }
+}

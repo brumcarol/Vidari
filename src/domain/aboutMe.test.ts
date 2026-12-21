@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { colorAxes, colorDistance, compareWithSeason, lengthOf, proportions, seasonOf, shapeFromMeasures, shapeFromMirror, SEASON_KEYS, COLOR_ITEMS } from './aboutMe'
+import { colorAxes, colorDistance, compareWithSeason, faceShapeFrom, fitScore, heightBand, lengthOf, linesFrom, proportions, scaleFrom, seasonOf, shapeFromMeasures, shapeFromMirror, SEASON_KEYS, COLOR_ITEMS } from './aboutMe'
 import { SEASONS } from '@/features/visual/content/seasons'
 
 describe('coloração', () => {
@@ -74,5 +74,49 @@ describe('meu corpo', () => {
     expect(lengthOf({ altura: 160, entrepernas: 78 })).toBe('pernas')
     expect(lengthOf({ altura: 160, entrepernas: 68 })).toBe('tronco')
     expect(lengthOf({ altura: 160, entrepernas: 72 })).toBe('iguais')
+  })
+})
+
+describe('Meu rosto', () => {
+  it('precisa do comprimento e do maxilar', () => {
+    expect(faceShapeFrom({})).toBeNull()
+    expect(faceShapeFrom({ comprimento: 'longo' })).toBeNull()
+  })
+  it('lê os 6 formatos', () => {
+    expect(faceShapeFrom({ comprimento: 'um-pouco', maxilar: 'fino', largo: 'testa' })).toBe('coracao')
+    expect(faceShapeFrom({ comprimento: 'um-pouco', maxilar: 'fino', largo: 'macas' })).toBe('diamante')
+    expect(faceShapeFrom({ comprimento: 'longo', maxilar: 'angular' })).toBe('longo')
+    expect(faceShapeFrom({ comprimento: 'parecido', maxilar: 'angular' })).toBe('quadrado')
+    expect(faceShapeFrom({ comprimento: 'parecido', maxilar: 'suave' })).toBe('redondo')
+    expect(faceShapeFrom({ comprimento: 'um-pouco', maxilar: 'suave' })).toBe('oval')
+  })
+})
+
+describe('Escala e linhas', () => {
+  it('altura em faixas', () => {
+    expect(heightBand(155)).toBe('baixa')
+    expect(heightBand(165)).toBe('media')
+    expect(heightBand(172)).toBe('alta')
+    expect(heightBand(undefined)).toBeUndefined()
+  })
+  it('escala pela soma de altura, pulso e traços', () => {
+    expect(scaleFrom({ pulso: 'fino' })).toBeNull()
+    expect(scaleFrom({ altura: 'baixa', pulso: 'fino', tracos: 'medios' })).toBe('delicada')
+    expect(scaleFrom({ pulso: 'medio', tracos: 'medios' })).toBe('media')
+    expect(scaleFrom({ altura: 'alta', pulso: 'largo', tracos: 'medios' })).toBe('marcante')
+    expect(scaleFrom({ altura: 'alta', pulso: 'fino', tracos: 'marcantes' })).toBe('media')
+  })
+  it('linhas pelo rosto e pelos ombros', () => {
+    expect(linesFrom({})).toBeNull()
+    expect(linesFrom({ rosto: 'retas' })).toBe('retas')
+    expect(linesFrom({ rosto: 'retas', ombros: 'retos' })).toBe('retas')
+    expect(linesFrom({ rosto: 'curvas', ombros: 'retos' })).toBe('mistas')
+    expect(linesFrom({ rosto: 'curvas', ombros: 'arredondados' })).toBe('curvas')
+  })
+})
+
+describe('Provador', () => {
+  it('conta sim, meio e não', () => {
+    expect(fitScore({ a: 'sim', b: 'mais-ou-menos', c: 'nao', d: undefined })).toEqual({ yes: 1.5, of: 3, no: 1 })
   })
 })

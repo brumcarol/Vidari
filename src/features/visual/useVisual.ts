@@ -85,6 +85,7 @@ export function useVisualActions() {
   const updLib = useUpdate('visual_library')
   const insAns = useInsert('visual_answers')
   const updAns = useUpdate('visual_answers')
+  const remAns = useRemove('visual_answers')
   return {
     /** Faz sentido / editei / não é. */
     answerHypothesis: (h: { key: string; topic: string; text: string }, status: 'aceita' | 'recusada', text?: string) =>
@@ -105,5 +106,6 @@ export function useVisualActions() {
       if (existing) updAns.mutate({ id: existing.id, patch: { ...patch, data: withHistory(existing, patch, todayISO()) } })
       else insAns.mutate({ stage: a.stage, question: a.question, ...patch })
     },
+    removeAnswer: (a: VisualAnswer) => remAns.mutate(a, 'Item excluído'),
   }
 }

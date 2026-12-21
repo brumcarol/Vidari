@@ -1029,3 +1029,11 @@ Prévia aprovada: “Prévia: Sagas e Ouvir” (8 telas). Mudança no banco (mig
 - Páginas dentro de páginas (até 4 níveis): “+” ao lado de cada página na árvore, “Nova página dentro desta” nas opções, “Pôr dentro da página de cima” e “Tirar de dentro”; arrastar uma página para cima de outra põe dentro dela (na beirada de cima, põe antes). Mudar de ordem leva junto as páginas de dentro; apagar ou virar subtópico sobe as de dentro um nível. Uma página criada no meio do texto (“/pagina”) já nasce dentro da página onde está.
 - Modo leitura: o botão “Ler” (no caderno do tópico, na página inteira e na ficha do Fichário) mostra só a página, grande, numa folha. Setas (e as teclas ← →), as pílulas das páginas embaixo, arrastar para o lado no celular; Esc ou “Sair da leitura” fecha.
 - O antigo “Tela cheia” do caderno deu lugar à “Página inteira”.
+
+## Sobre mim, parte 2 (21/12)
+- **Meu rosto:** os 6 formatos com desenhos e o que conversam (decote, brincos, óculos, cabelo); teste com a foto (contorno por cima, com tamanho e altura) e 3 perguntas; hipótese com dicas; 3 exercícios (brinco, óculos, decote); conclusões.
+- **Escala e linhas:** escala (delicada, média, marcante) por altura, pulso e traços; linhas (retas, curvas, mistas) pelo rosto e pelos ombros; dicas de estampa e acessório; 3 exercícios (tamanho de estampa, colar e tipo de estampa); conclusões. A altura vem do Meu corpo quando existe.
+- **Provador:** roteiro de 7 perguntas com dicas das conclusões dela, conta “a favor”, decisão (Comprar / usar, Pensar mais, Deixar) com anotação e foto opcionais; “Minhas decisões” com filtro, Rever e excluir.
+- **Meu guia pessoal:** junta o que ela confirmou e as regras de cada tema, mais o resumo do Provador; baixa em PDF ou Word.
+- Sem SQL: tudo fica nas tabelas que já existem (respostas e conclusões da Identidade Visual).
+
