@@ -1037,3 +1037,9 @@ Prévia aprovada: “Prévia: Sagas e Ouvir” (8 telas). Mudança no banco (mig
 - **Meu guia pessoal:** junta o que ela confirmou e as regras de cada tema, mais o resumo do Provador; baixa em PDF ou Word.
 - Sem SQL: tudo fica nas tabelas que já existem (respostas e conclusões da Identidade Visual).
 
+
+## Menu e guiazinho (21/12)
+- Menu principal: saíram as seções Estudos e Espiritualidade lá de baixo; as duas ficam só dentro de Pilares. Saiu também o botão “Abrir o menu de Estudos” do menu principal.
+- O botão “Abrir o menu de Estudos” agora fica ao lado do título das páginas de Estudos e da página de cada tópico (aparece quando o menu de Estudos está fechado, recolhido ou no celular).
+- Menu de Estudos: cada categoria, idioma e continente tem o seu ícone redondo, igual às páginas (emoji, bandeira ou ícone do desenho).
+- Guiazinho em todas as páginas: no topo, acima do título, o caminho até a página (Início › pilar ou grupo › página-mãe), com links.

@@ -131,16 +131,20 @@ test('Calendário de Estudos: criar uma sessão e marcar como feita', async ({ p
   expect(errors).toEqual([])
 })
 
-test('Menu: Estudos e Espiritualidade também viram seções depois de Pilares', async ({ page }, info) => {
+test('Menu: Estudos e Espiritualidade só dentro de Pilares; guiazinho no topo das páginas', async ({ page }, info) => {
   await page.goto('/')
   if (info.project.name === 'celular') await page.getByRole('button', { name: 'Menu' }).click()
   if (info.project.name === 'tablet') await page.getByRole('button', { name: 'Expandir menu' }).click()
   const nav = page.getByRole('navigation', { name: 'Menu principal' })
-  await expect(nav.getByRole('list', { name: 'Páginas de Estudos' }).getByRole('link', { name: 'Idiomas' })).toBeVisible()
-  await expect(nav.getByRole('list', { name: 'Páginas de Espiritualidade' })).toBeVisible()
-  // dentro de Pilares, Estudos continua com as subpáginas
   await expect(nav.locator('#menu-grupo-estudos').getByRole('link', { name: 'Idiomas' })).toBeAttached()
-  await nav.locator('.nav-section-name', { hasText: 'Estudos' }).click()
+  await expect(nav.getByRole('list', { name: 'Páginas de Estudos' })).toHaveCount(0)
+  await expect(nav.getByRole('list', { name: 'Páginas de Espiritualidade' })).toHaveCount(0)
+  await expect(nav.getByRole('button', { name: 'Abrir o menu de Estudos' })).toHaveCount(0)
+  // guiazinho: Início › Estudos, e clicar leva de volta
+  await page.goto('/pilares/estudos/idiomas')
+  const crumbs = page.getByRole('navigation', { name: 'Onde você está' })
+  await expect(crumbs.getByRole('link', { name: 'Início' })).toBeVisible()
+  await crumbs.getByRole('link', { name: 'Estudos' }).click()
   await expect(page.getByRole('heading', { level: 1, name: 'Estudos' })).toBeVisible()
 })
 
@@ -165,8 +169,10 @@ test('Menu de Estudos: dentro de Estudos o menu mostra áreas, idiomas, tópicos
   await expect(nav.getByRole('link', { name: 'Alfabeto', exact: true })).toHaveAttribute('aria-current', 'page')
   // Menu geral volta ao menu de sempre, e dá para voltar ao de Estudos
   await nav.getByRole('button', { name: 'Menu geral' }).click()
-  const main = page.getByRole('navigation', { name: 'Menu principal' })
-  await main.getByRole('button', { name: 'Abrir o menu de Estudos' }).click()
+  await expect(page.getByRole('navigation', { name: 'Menu principal' })).toBeVisible()
+  if (info.project.name === 'celular') await page.getByRole('button', { name: 'Fechar menu' }).click()
+  // o botão para voltar ao menu de Estudos fica no topo da página de Estudos
+  await page.getByRole('main').getByRole('button', { name: 'Abrir o menu de Estudos' }).click()
   await expect(nav).toBeVisible()
 })
 

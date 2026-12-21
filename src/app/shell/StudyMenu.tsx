@@ -2,7 +2,7 @@ import { useMemo, type CSSProperties, type ReactNode } from 'react'
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
 import { Link, useRouterState } from '@tanstack/react-router'
-import { ArrowLeft, ChevronDown, ChevronRight, FileText } from 'lucide-react'
+import { ArrowLeft, BookOpen, ChevronDown, ChevronRight, FileText } from 'lucide-react'
 import { pageByKey } from '@/config/navigation'
 import { DuoIcon } from '@/design-system/icons/Icon'
 import { pageIconColor, useGlobalTokens, usePageIcon } from '@/design-system/theme/decor'
@@ -82,11 +82,10 @@ export function StudyMenu({ onNavigate, className }: { onNavigate?: () => void; 
   })
   const groupMark = (g: StudyGroup) => {
     const m = (g.meta.flag as string | undefined) ?? g.icon ?? ''
-    return (
-      <span className="nav-kid-mark" aria-hidden style={{ '--k': g.color ?? (g.meta.colors as string[] | undefined)?.[0] ?? 'var(--estudos)' } as CSSProperties}>
-        {m && !/^[a-z-]+$/.test(m) ? m : ''}
-      </span>
-    )
+    const color = g.color ?? (g.meta.colors as string[] | undefined)?.[0] ?? 'var(--estudos)'
+    if (m && /^[a-z-]+$/.test(m)) return <DuoIcon name={m} color={color} size="sm" className="study-nav-icon" />
+    if (m) return <span className="study-nav-emoji" aria-hidden>{m}</span>
+    return <DuoIcon name="book-open" color={color} size="sm" className="study-nav-icon" />
   }
   const groupLink = (g: StudyGroup, area: StudyArea) => (
     <Link to={AREA_PATHS[area] as never} search={{ g: g.parentId ?? g.id } as never} onClick={onNavigate} className="nav-item is-sub" activeOptions={{ exact: true, includeSearch: true }}>
@@ -193,5 +192,26 @@ export function StudyMenu({ onNavigate, className }: { onNavigate?: () => void; 
         )
       })}
     </nav>
+  )
+}
+
+/** Botão “Menu de Estudos”, no cabeçalho das páginas de Estudos (21/12): traz o menu de Estudos para o lado (e abre o menu no celular). */
+export function StudyMenuButton() {
+  const { studyMenu, setStudyMenu, sidebarCollapsed, toggleSidebar, setMobileMenu } = useUI()
+  const phone = typeof window !== 'undefined' && window.matchMedia('(max-width: 47.99rem)').matches
+  const desktop = typeof window !== 'undefined' && window.matchMedia('(min-width: 80rem)').matches
+  if (studyMenu && !phone && !(desktop && sidebarCollapsed)) return null
+  return (
+    <button
+      type="button"
+      className="study-menu-btn"
+      onClick={() => {
+        setStudyMenu(true)
+        if (phone) setMobileMenu(true)
+        else if (desktop && sidebarCollapsed) toggleSidebar()
+      }}
+    >
+      <BookOpen aria-hidden /> Abrir o menu de Estudos
+    </button>
   )
 }

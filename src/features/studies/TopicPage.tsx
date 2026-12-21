@@ -21,6 +21,7 @@ import { noteSection } from './DownloadMenu'
 import { noteIdOf, useStudyActions, useStudyData, useStudyNote, type StudyActions, type StudyData } from './data'
 import { MARKERS, MarkBox, MATERIAL_ICONS, MATERIAL_LABELS, StatusDot, StatusSelect, updatedLabel } from './parts'
 import { StudySessionDialog } from './StudyCalendar'
+import { StudyMenuButton } from '@/app/shell/StudyMenu'
 
 /** A página de um tópico (ou país): o próprio caderno, com status, marcadores, datas, materiais, Biblioteca e subtópicos. */
 export function StudyTopicPage({ id }: { id: string }) {
@@ -100,6 +101,7 @@ function TopicView({ t, data, actions, goBack }: { t: StudyTopic; data: StudyDat
         }}
         actions={
           <>
+            {!peek && <StudyMenuButton />}
             <Button size="sm" variant="secondary" onClick={() => setSession(true)}>
               <CalendarPlus /> Sessão de estudo
             </Button>
