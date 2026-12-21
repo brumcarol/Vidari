@@ -111,10 +111,10 @@ export function splitPages(blocks: NoteBlock[]): NotePage[] {
   return pages.length ? pages : [{ id: 'p0', title: 'Página 1', blocks: [], marker: null }]
 }
 
-/** Junta as páginas de volta num caderno só. A primeira sem marcador ganha um quando houver mais de uma página. */
+/** Junta as páginas de volta num caderno só. A primeira sem marcador ganha um quando houver mais de uma página ou quando ela ganha um nome. */
 export function joinPages(pages: NotePage[]): NoteBlock[] {
   return pages.flatMap((p, i) => {
-    const marker = p.marker ?? (pages.length > 1 || i > 0 ? { id: newBlockId(), type: 'sheet' as const, text: p.title } : null)
+    const marker = p.marker ?? (pages.length > 1 || i > 0 || p.title !== `Página ${i + 1}` ? { id: newBlockId(), type: 'sheet' as const, text: p.title } : null)
     return marker ? [{ ...marker, text: p.title }, ...p.blocks] : p.blocks
   })
 }

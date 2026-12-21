@@ -1001,3 +1001,4 @@ Prévia aprovada: “Prévia: Sagas e Ouvir” (8 telas). Mudança no banco (mig
 - Hobbies: ícone em GIF ou PNG (ou link) com cor de fundo no lugar da capa; a capa vira uma faixa na página. Migração `20270103000000_icone_dos_hobbies.sql`.
 - Padrão novo: paginazinha com os dados em pílulas de duas colunas; janelas de criar e editar em seções (Hobby, Categoria e Idioma).
 - Corrigido: “amanhã” aparecendo em coisas feitas hoje à noite.
+- Corrigido: dar nome à página quando o caderno tem uma página só (continuava “Página 1”).

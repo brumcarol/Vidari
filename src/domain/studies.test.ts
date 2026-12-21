@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { z } from 'zod'
 import type { NoteBlock, StudyGroup, StudyNote, StudyTopic } from './entities'
-import { binderEntries, blocksToPlain, countryTemplate, currentLevel, excerpt, hasContent, seedRows, stableId, statusPatch, topicPath, topicStats } from './studies'
+import { binderEntries, joinPages, splitPages, blocksToPlain, countryTemplate, currentLevel, excerpt, hasContent, seedRows, stableId, statusPatch, topicPath, topicStats } from './studies'
 import { CONTINENTS, flagOf, PERSONAL_CATEGORIES } from './studies-catalog'
 
 const now = '2026-12-17T10:00:00Z'
@@ -120,5 +120,19 @@ describe('Estudos: caderno e Fichário', () => {
     expect(e[0]!.note).toBe(notes[0])
     expect(e[0]!.path.map((c) => c.label)).toEqual(['Idiomas', 'Inglês', 'A1', 'Vocabulário básico'])
     expect(topicPath(japao, groups, topics).map((c) => c.label)).toEqual(['Países', 'Ásia'])
+  })
+})
+
+describe('páginas do caderno', () => {
+  it('dá nome à única página (antes ficava “Página 1”)', () => {
+    const blocks: NoteBlock[] = [{ id: 'a', type: 'p', text: 'oi' }]
+    const pages = splitPages(blocks).map((p) => ({ ...p, title: 'Vogais' }))
+    const back = splitPages(joinPages(pages))
+    expect(back.map((p) => p.title)).toEqual(['Vogais'])
+    expect(back[0]!.blocks.map((b) => b.text)).toEqual(['oi'])
+  })
+  it('sem nome novo, uma página só continua sem marcador', () => {
+    const blocks: NoteBlock[] = [{ id: 'a', type: 'p', text: 'oi' }]
+    expect(joinPages(splitPages(blocks))).toEqual(blocks)
   })
 })
