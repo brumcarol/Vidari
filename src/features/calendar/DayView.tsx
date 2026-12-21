@@ -1,4 +1,4 @@
-import { useMemo } from 'react'
+import { useMemo, type CSSProperties } from 'react'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { calendarItemsOn, conflictsOf, durationLabel, freeSlots, fromMinutes, layoutDay, type CalendarData, type CalendarItem } from '@/domain/calendar'
 import { cn } from '@/lib/cn'
@@ -10,6 +10,7 @@ import { FolgaToggle } from './Folga'
 import { DayLookCard } from '../wardrobe/DayLook'
 import { DayEmotionCard } from '../diary/DayEmotion'
 import { DayHealthCard } from '../health/DayHealth'
+import { ResizeHandle, useStoredSize } from '../common/Resize'
 
 /**
  * Visão diária (aprovada em 07/12, no estilo da Rotina da casa): o dia em Manhã, Tarde, Noite e Sem horário, uma linha por coisa.
@@ -58,10 +59,12 @@ export function DayView({
   const checkable = items.filter((i) => i.checkable)
   const doneCount = checkable.filter((i) => i.done).length
   const listed = items.filter((i) => i.kind !== 'habit')
+  // arrastar a beirada dos quadros do dia (21/12): o dia fica mais largo e os quadros mais estreitos, ou o contrário
+  const side = useStoredSize('quadros-do-dia', 288, 220, 560)
   const timedCount = listed.filter((i) => i.start).length
 
   return (
-    <div className="day-layout">
+    <div className="day-layout" style={{ '--side-w': `${side.size}px` } as CSSProperties}>
     <section className="card day-card min-w-0" aria-label="O dia em lista">
       <div className="cal-nav">
         <button type="button" className="icon-btn" onClick={() => onDate(addDaysISO(date, -1))} aria-label="Dia anterior">
@@ -97,6 +100,7 @@ export function DayView({
       <DayList items={items} data={data} date={date} today={today} conflictWith={conflictWith} onToggle={onToggle} onOpenItem={onOpenItem} />
     </section>
 
+    <ResizeHandle label="Largura dos quadros do dia" {...side} side="left" className="day-side-rs" />
     <aside className="day-side" aria-label="Quadros do dia">
       <section className="card" aria-label="Resumo do dia">
         <h2 className="card-title mb-2">Resumo do dia</h2>

@@ -136,7 +136,8 @@ export function AppShell() {
             </button>
           </div>
         </div>
-        <main id="conteudo" className="flex-1 pb-24 tablet:pb-0" data-page={pageKey ?? undefined}>
+        <main id="conteudo" className="relative flex-1 pb-24 tablet:pb-0" data-page={pageKey ?? undefined}>
+          {isDesktop && <PageWidth key={pageKey ?? 'x'} pageKey={pageKey ?? 'x'} />}
           <PageKeyContext.Provider value={pageKey}>
             <Outlet />
           </PageKeyContext.Provider>
@@ -158,4 +159,39 @@ export function AppShell() {
     </div>
     </CapsuleColors>
   )
+}
+
+const WIDE = '.max-w-\\[1240px\\]'
+
+/**
+ * Largura de cada página (21/12): a beirada direita do conteúdo pode ser arrastada para alargar ou estreitar
+ * a página (como no Notion). Fica guardada por página, no aparelho; dois cliques voltam à largura de sempre.
+ * Só aparece nas páginas com a largura padrão (as de tela inteira, como o Fichário, já têm a própria).
+ */
+function PageWidth({ pageKey }: { pageKey: string }) {
+  const w = useStoredSize(`pagina:${pageKey}`, 1240, 640, 2400)
+  const [has, setHas] = useState(false)
+  useEffect(() => {
+    const main = document.getElementById('conteudo')
+    if (!main) return
+    const check = () => setHas(!!main.querySelector(WIDE))
+    check()
+    const mo = new MutationObserver(check)
+    mo.observe(main, { childList: true, subtree: true })
+    return () => mo.disconnect()
+  }, [])
+  useEffect(() => {
+    const main = document.getElementById('conteudo')
+    if (!main) return
+    const on = w.size !== 1240
+    main.classList.toggle('has-page-w', on)
+    if (on) main.style.setProperty('--page-w', `${w.size}px`)
+    else main.style.removeProperty('--page-w')
+    return () => {
+      main.classList.remove('has-page-w')
+      main.style.removeProperty('--page-w')
+    }
+  }, [w.size])
+  if (!has) return null
+  return <ResizeHandle label="Largura desta página" {...w} factor={2} className="page-w-rs" />
 }

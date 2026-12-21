@@ -1058,3 +1058,8 @@ Prévia aprovada: “Prévia: Sagas e Ouvir” (8 telas). Mudança no banco (mig
 - **Colunas**: “/2 colunas” e “/3 colunas”, com o meio de arrastar; no celular ficam uma embaixo da outra. No PDF e no Word as colunas saem uma depois da outra.
 - **Tabela**: a coluna de etiqueta virou **Cápsulas**, como no Notion (escolher ou criar a opção; lápis pequeno ao passar o mouse para mudar nome e cor ou apagar). **Filtrar** e **Agrupar** por coluna, guardados na tabela.
 - **Menu**: arrastar a beirada do menu deixa ele mais largo ou mais estreito (e a página ao contrário); fica guardado no aparelho.
+
+## Ícones, Calendário de Estudos e larguras de arrastar (21/12)
+- **Ícones em Estudos**: cada tópico e subtópico pode ter o seu emoji (clicar no ícone ao lado do título); aparece no menu de Estudos, nos cartões, no Fichário e no Caderno. Os países mostram a bandeira e os continentes o contorno de cada um.
+- **Calendário de Estudos** com as mesmas visualizações do Calendário geral (mês, semana, dia, lista do mês, semana em horas, linha do tempo, agenda, ano, roda da Lua, contagem, lista e tabela), só com o que é de estudo. Em cima, o resumo (feitas, planejadas, horas, cores e fichas para revisar). Clicar numa sessão abre a ficha dela.
+- **Larguras de arrastar** (computador): a beirada de cada página (guardada por página), os quadros do dia no Calendário e as colunas de todas as tabelas (guardadas com a tabela). Dois cliques voltam ao tamanho de sempre. Já tinham: o menu, as divisórias e a folha do Fichário, o caderno e os blocos da página principal e das páginas.

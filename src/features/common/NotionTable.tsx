@@ -52,6 +52,8 @@ export interface NotionSettings {
   filters?: Record<string, string[]>
   hidden?: string[]
   shown?: string[]
+  /** largura de cada coluna, em px (arrastar a beirada do título); sem valor = automática */
+  widths?: Record<string, number>
 }
 
 /**
@@ -113,6 +115,7 @@ export function NotionTable<T>({
   const [q, setQ] = useState('')
   const pageSearch = usePageHasSearch()
   const [closed, setClosed] = useState<Set<string>>(new Set())
+  const [live, setLive] = useState<{ key: string; w: number } | null>(null)
   const cp = useCustomProps(props)
   const idOf = propId ?? rowKey
   const columns = withCustomProps(baseColumns, cp, idOf)
@@ -305,8 +308,9 @@ export function NotionTable<T>({
                 )}
                 {visible.map((c) => {
                   const Icon = c.icon
+                  const w = live?.key === c.key ? live.w : s.widths?.[c.key]
                   return (
-                    <th key={c.key} scope="col" className={c.className} aria-sort={sortCol?.key === c.key ? (s.sort!.dir === 1 ? 'ascending' : 'descending') : undefined}>
+                    <th key={c.key} scope="col" className={c.className} style={w ? { width: w, minWidth: w, maxWidth: w } : undefined} aria-sort={sortCol?.key === c.key ? (s.sort!.dir === 1 ? 'ascending' : 'descending') : undefined}>
                       {c.sort ? (
                         <button type="button" className="th-sort" onClick={() => clickSort(c)}>
                           {Icon && <Icon aria-hidden />}
@@ -319,6 +323,18 @@ export function NotionTable<T>({
                           {c.label}
                         </span>
                       )}
+                      <ColResize
+                        label={`Largura da coluna ${c.label}`}
+                        width={w}
+                        onLive={(v) => setLive(v == null ? null : { key: c.key, w: v })}
+                        onDone={(v) => {
+                          setLive(null)
+                          const next = { ...(s.widths ?? {}) }
+                          if (v == null) delete next[c.key]
+                          else next[c.key] = v
+                          save({ widths: next })
+                        }}
+                      />
                     </th>
                   )
                 })}
@@ -613,4 +629,57 @@ export function textCol<T>(key: string, label: string, get: (row: T) => string |
     isEmpty: (r) => v(r) === '',
     ...extra,
   }
+}
+
+/** A beirada do título da coluna: arrastar muda a largura; dois cliques voltam à automática; setas também mudam. */
+function ColResize({ label, width, onLive, onDone }: { label: string; width?: number; onLive: (w: number | null) => void; onDone: (w: number | null) => void }) {
+  const [active, setActive] = useState(false)
+  const clamp = (v: number) => Math.round(Math.min(900, Math.max(60, v)))
+  return (
+    <span
+      role="separator"
+      aria-orientation="vertical"
+      aria-label={label}
+      aria-valuenow={width}
+      tabIndex={0}
+      title={`${label} (arraste; dois cliques voltam ao automático)`}
+      className={active ? 'nt-col-rs is-active' : 'nt-col-rs'}
+      onClick={(e) => e.stopPropagation()}
+      onPointerDown={(e) => {
+        if (e.button !== 0) return
+        e.preventDefault()
+        e.stopPropagation()
+        const th = e.currentTarget.parentElement as HTMLElement
+        const from = th.getBoundingClientRect().width
+        const start = e.clientX
+        const el = e.currentTarget
+        el.setPointerCapture(e.pointerId)
+        setActive(true)
+        let last = from
+        const move = (ev: PointerEvent) => {
+          last = clamp(from + ev.clientX - start)
+          onLive(last)
+        }
+        const up = () => {
+          setActive(false)
+          el.removeEventListener('pointermove', move)
+          el.removeEventListener('pointerup', up)
+          el.removeEventListener('pointercancel', up)
+          if (Math.abs(last - from) >= 2) onDone(last)
+          else onLive(null)
+        }
+        el.addEventListener('pointermove', move)
+        el.addEventListener('pointerup', up)
+        el.addEventListener('pointercancel', up)
+      }}
+      onDoubleClick={() => onDone(null)}
+      onKeyDown={(e) => {
+        if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return
+        e.preventDefault()
+        const th = e.currentTarget.parentElement as HTMLElement
+        const base = width ?? th.getBoundingClientRect().width
+        onDone(clamp(base + (e.key === 'ArrowRight' ? 1 : -1) * (e.shiftKey ? 64 : 16)))
+      }}
+    />
+  )
 }

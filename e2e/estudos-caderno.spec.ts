@@ -238,3 +238,25 @@ test('Baixar: página do caderno em PDF e fichário em Word (.docx), feitos no a
   expect(docBytes.toString('utf8')).toContain('Letras com som diferente (exemplo)')
   expect(errors).toEqual([])
 })
+
+test('Ícones: emoji no tópico (aparece no menu de Estudos) e o contorno dos continentes em Países', async ({ page }, info) => {
+  const errors: string[] = []
+  page.on('pageerror', (e) => errors.push(e.message))
+  await openAlfabeto(page)
+  await page.getByRole('button', { name: 'Mudar o ícone de Alfabeto' }).click()
+  await page.getByRole('option', { name: 'Usar 💡' }).click()
+  await expect(page.getByRole('button', { name: 'Mudar o ícone de Alfabeto' })).toContainText('💡')
+  // o mesmo emoji no menu de Estudos (computador: o menu está aberto)
+  if (info.project.name === 'computador') {
+    const nav = page.getByRole('navigation', { name: 'Menu de Estudos' })
+    await expect(nav.getByRole('link', { name: /Alfabeto/ })).toContainText('💡')
+  }
+  // tirar o ícone
+  await page.getByRole('button', { name: 'Mudar o ícone de Alfabeto' }).click()
+  await page.getByRole('button', { name: 'Sem ícone' }).click()
+  await expect(page.getByRole('button', { name: 'Mudar o ícone de Alfabeto' })).not.toContainText('💡')
+  // Países: cada continente com o seu contorno
+  await page.goto('/pilares/estudos/paises')
+  await expect(page.locator('svg.continent-shape').first()).toBeVisible()
+  expect(errors).toEqual([])
+})

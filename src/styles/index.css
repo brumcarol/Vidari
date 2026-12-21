@@ -3284,7 +3284,9 @@ button.inspo-capsule { border: 0; cursor: pointer; font-family: var(--font-body)
 
 /* Diária no estilo da Rotina da casa (07/12): uma linha por coisa, quadros do lado (embaixo no celular) */
 .day-layout { display: grid; gap: 1rem; align-items: start; min-width: 0; }
-@media (min-width: 64rem) { .day-layout { grid-template-columns: minmax(0, 1fr) 18rem; } }
+@media (min-width: 64rem) { .day-layout { grid-template-columns: minmax(0, 1fr) 10px var(--side-w, 18rem); column-gap: .5rem; } }
+.day-side-rs { align-self: stretch; }
+@media (max-width: 63.99rem) { .day-side-rs { display: none; } }
 .day-side { display: flex; flex-direction: column; gap: 1rem; min-width: 0; }
 .day-list-item, .day-list-head { align-items: center; }
 .day-list-item .week-item-title { font-size: .875rem; }
@@ -8351,6 +8353,17 @@ button.es-brief-row:hover .es-brief-pen, button.es-brief-row:focus-visible .es-b
 .rs-handle::after { content: ''; position: absolute; top: 0; bottom: 0; left: 4px; width: 2px; border-radius: 2px; background: transparent; transition: background .15s; }
 .rs-handle:hover::after, .rs-handle:focus-visible::after, .rs-handle.is-active::after { background: color-mix(in srgb, var(--c, var(--v-brand)) 55%, transparent); }
 body:has(.rs-handle.is-active) { cursor: col-resize; user-select: none; }
+/* largura das colunas das tabelas: a beirada direita do título da coluna */
+.nt-table th { position: relative; }
+.nt-col-rs { position: absolute; top: 0; bottom: 0; right: -5px; width: 10px; cursor: col-resize; touch-action: none; z-index: 2; outline: none; }
+.nt-col-rs::after { content: ''; position: absolute; top: 20%; bottom: 20%; left: 4px; width: 2px; border-radius: 2px; background: transparent; transition: background .15s; }
+.nt-col-rs:hover::after, .nt-col-rs:focus-visible::after, .nt-col-rs.is-active::after { background: color-mix(in srgb, var(--v-brand) 55%, transparent); }
+body:has(.nt-col-rs.is-active) { cursor: col-resize; user-select: none; }
+.nt-table td.is-sized { overflow: hidden; text-overflow: ellipsis; }
+/* largura da página: a beirada direita do conteúdo (computador) */
+main.has-page-w .max-w-\[1240px\] { max-width: var(--page-w); }
+.page-w-rs { position: absolute; top: 0; bottom: 0; left: calc(50% + min(var(--page-w, 1240px), 100%) / 2 - 8px); z-index: 6; }
+@media (max-width: 63.99rem) { .page-w-rs { display: none; } }
 
 /* Fichário, Materiais e Biblioteca em tela inteira, com as divisórias do lado (21/12) */
 .fch { display: grid; grid-template-columns: var(--tree-w, 17rem) 10px minmax(0, 1fr); align-items: start; min-height: calc(100vh - 3rem); margin: clamp(.6rem, 2vw, 1.4rem) clamp(.6rem, 2vw, 1.4rem) 0; border-radius: 22px 22px 0 0; background: var(--v-surface); box-shadow: inset 0 0 0 1px var(--v-line); }
