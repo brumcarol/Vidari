@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Book, Review, ShelfItem } from './entities'
-import { bookCounts, bookDims, bookStatusPatch, booksToReview, isIsbn, logPage, ornamentGaps, packShelves, pagesADay, pagesPerDay, readingPct, readingYear, shelfBooks, shelfOf, shelfUnits, spineLook, unitSize } from './books'
+import { bookCounts, bookDims, bookStatusPatch, booksToReview, finishedReads, readsYear, isIsbn, logPage, ornamentGaps, packShelves, pagesADay, pagesPerDay, readingPct, readingYear, shelfBooks, shelfOf, shelfUnits, spineLook, unitSize } from './books'
 
 let n = 0
 const id = () => `00000000-0000-4000-8000-${String(++n).padStart(12, '0')}`
@@ -153,5 +153,29 @@ describe('estante', () => {
     expect(spineLook(b).ink).toBe('#2b2233')
     expect(spineLook({ ...b, spine: { color: '#151519' } }).ink).toBe('#f6ecd8')
     expect(spineLook({ ...b, coverType: 'capa_dura' }).finish).toBe('hard')
+  })
+})
+
+describe('finishedReads / readsYear', () => {
+  const base = { genreIds: [], spine: {}, shelfPose: 'em_pe', quotes: [], readingLog: [], position: 0, createdAt: '', updatedAt: '', deletedAt: null } as const
+  const bk = (id: string, x: Partial<Book>) => ({ ...base, id, title: id, status: 'lido', ...x }) as Book
+  it('conta só os lidos, marca releituras e separa os sem data', () => {
+    const { reads, noDate } = finishedReads([
+      bk('a', { startedOn: '2026-10-02', finishedOn: '2026-11-04' }),
+      bk('b', { finishedOn: '2026-11-21', readLog: [{ id: '1', date: '2025-03-01' }, { id: '2', date: '2026-11-21' }] }),
+      bk('c', {}),
+      bk('d', { status: 'lendo', finishedOn: '2026-11-01' }),
+    ])
+    expect(reads.map((r) => [r.book.id, r.date, r.reread, r.days])).toEqual([
+      ['b', '2025-03-01', false, null],
+      ['a', '2026-11-04', false, 34],
+      ['b', '2026-11-21', true, null],
+    ])
+    expect(noDate.map((b) => b.id)).toEqual(['c'])
+    const y = readsYear(reads, 2026)
+    expect(y.total).toBe(2)
+    expect(y.counts[10]).toBe(2)
+    expect(y.best).toBe(10)
+    expect(y.years).toEqual([2025, 2026])
   })
 })

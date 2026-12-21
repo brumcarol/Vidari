@@ -5,8 +5,8 @@ import { ArrowLeft, Pencil, Plus } from 'lucide-react'
 import { Button, PillGroup } from '@/design-system/components'
 import { useCollection, useUpdate } from '@/data/hooks'
 import { deletePhoto } from '@/data/media'
-import { BOOK_STATUSES, SHELF_POSES, type Book, type BookQuote, type BookStatus } from '@/domain/entities'
-import { BOOK_MEDIA_LABELS, BOOK_STATUS_LABELS, bookDims, bookStatusPatch, logPage, pagesADay, pagesPerDay, readingDays, readingPct, SHELF_POSE_LABELS, SPINE_FONTS, spineLook } from '@/domain/books'
+import { BOOK_STATUSES, BOOK_VERSION_LABELS, SHELF_POSES, type Book, type BookQuote, type BookStatus } from '@/domain/entities'
+import { BOOK_MEDIA_LABELS, BOOK_STATUS_LABELS, bookDims, bookStatusPatch, logPage, pagesADay, readingDays, readingPct, SHELF_POSE_LABELS, SPINE_FONTS, spineLook } from '@/domain/books'
 import { genreHue, genrePair } from '@/domain/genres'
 import { findReview } from '@/domain/watch'
 import { dayMonth, todayISO } from '@/lib/format'
@@ -23,6 +23,7 @@ import { LogPanel } from '../item/LogPanel'
 import { ReviewView } from '../watch/ReviewView'
 import { ReviewWriter, type WriterTarget } from '../watch/ReviewWriter'
 import { BookDialog } from './BookDialog'
+import { diaryQuotes, ReadingDiary, useBookEntries } from './ReadingDiary'
 import { SpineFace, useCoverColor, useSpineFonts } from './Spine'
 import { HardBook } from './HardBook'
 import { ReviewMini } from '../reviews/ReviewMini'
@@ -40,6 +41,13 @@ export function BookPage({ book, onBack, onSaga }: { book: Book; onBack: () => v
   const [tab, setTab] = useState<Tab>('diario')
   const readLog = book.readLog ?? []
   const [editing, setEditing] = useState(false)
+  const [newEntry, setNewEntry] = useState(false)
+  const entries = useBookEntries(book.id)
+  const dq = diaryQuotes(entries)
+  const update_ = () => {
+    setTab('diario')
+    setNewEntry(true)
+  }
   const [writer, setWriter] = useState<WriterTarget | null>(null)
   const today = todayISO()
   const { genre, sub } = genrePair(genres, book.genreIds)
@@ -60,7 +68,7 @@ export function BookPage({ book, onBack, onSaga }: { book: Book; onBack: () => v
   }
   const tabs: { id: Tab; label: string }[] = [
     { id: 'diario', label: 'Diário de leitura' },
-    { id: 'citacoes', label: book.quotes.length ? `Frases · ${book.quotes.length}` : 'Frases' },
+    { id: 'citacoes', label: book.quotes.length + dq.length ? `Frases · ${book.quotes.length + dq.length}` : 'Frases' },
     { id: 'notas', label: 'Notas' },
     { id: 'review', label: 'Avaliação completa' },
     { id: 'vezes', label: readLog.length ? `Vezes que li · ${readLog.length}` : 'Vezes que li' },
@@ -73,6 +81,7 @@ export function BookPage({ book, onBack, onSaga }: { book: Book; onBack: () => v
     perDay ? `${perDay} páginas por dia` : null,
   ].filter(Boolean)
   const kind = ['Livro', sagaName ? `${sagaName}${book.seriesOrder ? `, ${book.seriesOrder}º` : ''}` : null].filter(Boolean).join(' · ')
+  const playlist = book.playlistUrl ?? book.spine.playlist ?? null
   const notYet = book.status !== 'lido' && 'A avaliação abre quando você terminar o livro: marque como Lido e ela aparece aqui.'
 
   if (inPeek)
@@ -167,6 +176,27 @@ export function BookPage({ book, onBack, onSaga }: { book: Book; onBack: () => v
                   {review ? (review.status === 'rascunho' ? 'Continuar a avaliação' : 'Editar a avaliação') : 'Escrever avaliação'}
                 </button>
               )}
+              {book.status !== 'lido' && (
+                <button type="button" className="bk-btn is-main" onClick={update_}>
+                  <Plus aria-hidden /> Atualizar leitura
+                </button>
+              )}
+              {book.audiobookUrl && (
+                <a className="bk-btn" href={book.audiobookUrl} target="_blank" rel="noopener noreferrer">
+                  Ouvir audiobook ↗
+                </a>
+              )}
+              {book.pdfUrl && (
+                <a className="bk-btn" href={book.pdfUrl} target="_blank" rel="noopener noreferrer">
+                  Abrir PDF ↗
+                </a>
+              )}
+              {playlist && (
+                <a className="bk-btn" href={playlist} target="_blank" rel="noopener noreferrer">
+                  Tocar a playlist ↗
+                </a>
+              )}
+              {book.kindle && <span className="bk-btn bk-tag">Kindle</span>}
               {book.sagaId && onSaga && (
                 <button type="button" className="bk-btn" onClick={() => onSaga(book.sagaId!)}>
                   Ver a saga
@@ -207,20 +237,7 @@ export function BookPage({ book, onBack, onSaga }: { book: Book; onBack: () => v
           )}
           <h2 className="bk-h">Sinopse</h2>
           {book.synopsis ? <p className="item-prose">{book.synopsis}</p> : <p className="item-empty">Sem sinopse. Toque em Editar para escrever.</p>}
-          {(book.links?.length || book.spine.playlist) && (
-            <div className="bk-links" aria-label="Links">
-              {(book.links ?? []).map((l, i) => (
-                <a key={i} href={l.url} target="_blank" rel="noopener noreferrer">
-                  {l.label} ↗
-                </a>
-              ))}
-              {book.spine.playlist && (
-                <a href={book.spine.playlist} target="_blank" rel="noopener noreferrer">
-                  Playlist do livro ↗
-                </a>
-              )}
-            </div>
-          )}
+          <WhereToRead book={book} playlist={playlist} onEdit={() => setEditing(true)} />
         </section>
       </div>
 
@@ -252,8 +269,8 @@ export function BookPage({ book, onBack, onSaga }: { book: Book; onBack: () => v
                 notYet={notYet}
               />
             )}
-            {tab === 'diario' && <JournalTab book={book} patch={patch} />}
-            {tab === 'citacoes' && <QuotesTab book={book} patch={patch} />}
+            {tab === 'diario' && <ReadingDiary book={book} patch={patch} openNew={newEntry} onOpenedNew={() => setNewEntry(false)} />}
+            {tab === 'citacoes' && <QuotesTab book={book} patch={patch} diary={dq} onDiary={() => setTab('diario')} />}
             {tab === 'notas' && <PrefNotes prefKey={`notas:livro:${book.id}`} />}
             {tab === 'estante' && <ShelfTab book={book} patch={patch} />}
           </>
@@ -263,6 +280,62 @@ export function BookPage({ book, onBack, onSaga }: { book: Book; onBack: () => v
       <BookDialog book={book} open={editing} onOpenChange={setEditing} />
       <ReviewWriter target={writer} onClose={() => setWriter(null)} />
     </ItemPage>
+  )
+}
+
+/** “Onde ler e ouvir”: as versões que ela tem, o Kindle, audiobook, PDF, playlist e os outros links. */
+function WhereToRead({ book, playlist, onEdit }: { book: Book; playlist: string | null; onEdit: () => void }) {
+  const versions = book.versions ?? []
+  const rows = [
+    book.audiobookUrl ? { k: 'Audiobook', icon: '🎧', url: book.audiobookUrl } : null,
+    book.pdfUrl ? { k: 'PDF', icon: '📄', url: book.pdfUrl } : null,
+    playlist ? { k: 'Playlist', icon: '♫', url: playlist } : null,
+  ].filter((x): x is { k: string; icon: string; url: string } => !!x)
+  const others = book.links ?? []
+  const empty = !versions.length && !book.kindle && !rows.length && !others.length
+  return (
+    <section className="bk-where" aria-label="Onde ler e ouvir">
+      <div className="flex items-baseline gap-2">
+        <h2 className="bk-h m-0">Onde ler e ouvir</h2>
+        <button type="button" className="link-btn ml-auto" onClick={onEdit}>
+          Editar
+        </button>
+      </div>
+      {empty ? (
+        <p className="item-empty">Versões que você tem, Kindle, audiobook, PDF e playlist. Toque em Editar para pôr.</p>
+      ) : (
+        <>
+          {(versions.length > 0 || book.kindle) && (
+            <div className="bk-where-tags">
+              {versions.map((v) => (
+                <span key={v} className="bk-where-tag">
+                  ✓ {BOOK_VERSION_LABELS[v]}
+                </span>
+              ))}
+              {book.kindle && <span className="bk-where-tag">✓ Tenho no Kindle</span>}
+            </div>
+          )}
+          {(rows.length > 0 || others.length > 0) && (
+            <ul className="bk-where-list">
+              {rows.map((r) => (
+                <li key={r.k}>
+                  <a href={r.url} target="_blank" rel="noopener noreferrer">
+                    <span aria-hidden>{r.icon}</span> {r.k} <small>abrir ↗</small>
+                  </a>
+                </li>
+              ))}
+              {others.map((l, i) => (
+                <li key={i}>
+                  <a href={l.url} target="_blank" rel="noopener noreferrer">
+                    <span aria-hidden>🔗</span> {l.label} <small>outro link ↗</small>
+                  </a>
+                </li>
+              ))}
+            </ul>
+          )}
+        </>
+      )}
+    </section>
   )
 }
 
@@ -292,59 +365,13 @@ function Progress({ book, pct, onPage }: { book: Book; pct: number | null; onPag
   )
 }
 
-function JournalTab({ book, patch }: { book: Book; patch: (p: Partial<Book>) => void }) {
-  const rows = pagesPerDay(book.readingLog).reverse()
-  const [note, setNote] = useState<{ id: string; text: string } | null>(null)
-  return (
-    <section className="card flex flex-col gap-2">
-      <span className="lab">Diário de leitura</span>
-      {rows.length === 0 ? (
-        <p className="m-0 text-sm text-muted">Cada vez que você diz em que página está (“Estou na página”), o dia entra aqui com quantas páginas você leu. Dá para escrever uma notinha em cada dia.</p>
-      ) : (
-        <ul className="m-0 flex list-none flex-col gap-1 p-0" aria-label="Dias de leitura">
-          {rows.map((l) => (
-            <li key={l.id} className="ep flex-wrap">
-              <b className="w-12 text-sm">{dayMonth(l.date)}</b>
-              <span className="text-sm">
-                até a página {l.page} <span className="text-xs text-muted">· {l.read} {l.read === 1 ? 'página' : 'páginas'}</span>
-              </span>
-              {note?.id === l.id ? (
-                <input
-                  className="input input-sm min-w-0 flex-1"
-                  aria-label={`Nota de ${dayMonth(l.date)}`}
-                  autoFocus
-                  value={note.text}
-                  maxLength={1000}
-                  onChange={(e) => setNote({ id: l.id, text: e.target.value })}
-                  onBlur={() => {
-                    patch({ readingLog: book.readingLog.map((x) => (x.id === l.id ? { ...x, note: note.text.trim() || undefined } : x)) })
-                    setNote(null)
-                  }}
-                  onKeyDown={(e) => e.key === 'Enter' && (e.target as HTMLInputElement).blur()}
-                />
-              ) : (
-                <button type="button" className="min-w-0 flex-1 truncate border-0 bg-transparent p-0 text-left text-xs text-muted" onClick={() => setNote({ id: l.id, text: l.note ?? '' })}>
-                  {l.note ? `“${l.note}”` : '+ nota'}
-                </button>
-              )}
-              <button type="button" className="icon-btn icon-btn-sm" aria-label={`Tirar o dia ${dayMonth(l.date)}`} onClick={() => patch({ readingLog: book.readingLog.filter((x) => x.id !== l.id) })}>
-                ×
-              </button>
-            </li>
-          ))}
-        </ul>
-      )}
-    </section>
-  )
-}
-
 const QUOTE_FIELDS: EntryField[] = [
   { key: 'text', label: 'O trecho', type: 'textarea', required: true, max: 2000 },
   { key: 'page', label: 'Página', type: 'text', max: 20, placeholder: 'ex.: 112' },
   { key: 'note', label: 'Por que marcou', type: 'textarea', max: 1000 },
 ]
 
-function QuotesTab({ book, patch }: { book: Book; patch: (p: Partial<Book>) => void }) {
+function QuotesTab({ book, patch, diary, onDiary }: { book: Book; patch: (p: Partial<Book>) => void; diary: ReturnType<typeof diaryQuotes>; onDiary: () => void }) {
   const [editing, setEditing] = useState<BookQuote | null>(null)
   const [creating, setCreating] = useState(false)
   const save = (v: Entry) => {
@@ -354,13 +381,21 @@ function QuotesTab({ book, patch }: { book: Book; patch: (p: Partial<Book>) => v
   return (
     <section className="card flex flex-col gap-2">
       <span className="lab">Citações</span>
-      {book.quotes.length === 0 && <p className="m-0 text-sm text-muted">Os trechos que você quer guardar, com a página.</p>}
+      {book.quotes.length === 0 && !diary.length && <p className="m-0 text-sm text-muted">Os trechos que você quer guardar, com a página.</p>}
       <ul className="m-0 flex list-none flex-col gap-1.5 p-0" aria-label="Citações">
         {book.quotes.map((q) => (
           <li key={q.id}>
             <button type="button" className="writer-q book-quote w-full border-0 text-left" onClick={() => (setCreating(false), setEditing(q))}>
               <span className="whitespace-pre-line text-sm text-ink">“{q.text}”</span>
               <span className="text-xs text-muted">{[q.page ? `pág. ${q.page}` : null, q.note].filter(Boolean).join(' · ')}</span>
+            </button>
+          </li>
+        ))}
+        {diary.map(({ entry, q }) => (
+          <li key={`${entry.id}:${q.id}`}>
+            <button type="button" className="writer-q book-quote w-full border-0 text-left" onClick={onDiary}>
+              <span className="whitespace-pre-line text-sm text-ink">“{q.text}”</span>
+              <span className="text-xs text-muted">{[q.page != null ? `pág. ${q.page}` : null, `do diário, ${entry.date.split('-').reverse().slice(0, 2).join('/')}`].filter(Boolean).join(' · ')}</span>
             </button>
           </li>
         ))}
@@ -387,7 +422,8 @@ function ShelfTab({ book, patch }: { book: Book; patch: (p: Partial<Book>) => vo
   useSpineFonts()
   const look = spineLook(book)
   const d = bookDims(book)
-  const [playlist, setPlaylist] = useState(book.spine.playlist ?? '')
+  const saved = book.playlistUrl ?? book.spine.playlist ?? ''
+  const [playlist, setPlaylist] = useState(saved)
   const setSpine = (p: Partial<Book['spine']>) => patch({ spine: { ...book.spine, ...p } })
   const scale = 9
   return (
@@ -441,10 +477,10 @@ function ShelfTab({ book, patch }: { book: Book; patch: (p: Partial<Book>) => vo
       </div>
       <label className="field">
         <span className="field-label">Playlist do livro</span>
-        <input className="input" type="url" placeholder="https:// (Spotify, YouTube…)" value={playlist} maxLength={500} onChange={(e) => setPlaylist(e.target.value)} onBlur={() => /^https?:\/\//i.test(playlist.trim()) || !playlist.trim() ? setSpine({ playlist: playlist.trim() || undefined }) : setPlaylist(book.spine.playlist ?? '')} />
+        <input className="input" type="url" placeholder="https:// (Spotify, YouTube…)" value={playlist} maxLength={500} onChange={(e) => setPlaylist(e.target.value)} onBlur={() => (/^https?:\/\//i.test(playlist.trim()) || !playlist.trim() ? patch({ playlistUrl: playlist.trim() || null, spine: { ...book.spine, playlist: undefined } }) : setPlaylist(saved))} />
       </label>
-      {book.spine.playlist && (
-        <a href={book.spine.playlist} target="_blank" rel="noopener noreferrer" className="self-start text-sm font-semibold text-brand">
+      {saved && (
+        <a href={saved} target="_blank" rel="noopener noreferrer" className="self-start text-sm font-semibold text-brand">
           Ouvir a playlist ↗
         </a>
       )}

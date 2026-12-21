@@ -9,7 +9,7 @@ import { useCollection, useUpdate, useInsert } from '@/data/hooks'
 import { FavStar } from '../common/FavStar'
 import { Button, EmptyState } from '@/design-system/components'
 import type { CalendarData } from '@/domain/calendar'
-import { BOOK_MEDIA, BOOK_STATUSES, type Book, type BookStatus, type Genre } from '@/domain/entities'
+import { BOOK_MEDIA, BOOK_STATUSES, BOOK_VERSION_LABELS, BOOK_VERSIONS, type Book, type BookVersion, type BookStatus, type Genre } from '@/domain/entities'
 import { BOOK_MEDIA_LABELS, BOOK_STATUS_LABELS, bookCounts, bookStatusPatch, pagesADay, readingPct } from '@/domain/books'
 import { familyIds, genrePair } from '@/domain/genres'
 import { dayMonth, todayISO } from '@/lib/format'
@@ -24,6 +24,7 @@ import { allViewOptions, type AnyView } from '../catalog/options'
 import { usePageViews, ViewsMenu, ViewTabs } from '../common/PageViews'
 import { FilterSelect, Poster, Stars, GenreFilter, genreFilterId, NO_GENRE, type GenreFilterValue } from '../watch/parts'
 import { BookDialog } from './BookDialog'
+import { ReadByYear } from './ReadByYear'
 import { BookPage } from './BookPage'
 import { HardBook } from './HardBook'
 import { usePeek } from '../item/peek'
@@ -42,7 +43,7 @@ type Show = 'todos' | 'quero' | 'lendo' | 'lido'
 const STATUS_TONE: Record<BookStatus, string> = { quero: 'var(--v-muted)', lendo: 'var(--v-status-em-andamento)', lido: 'var(--v-status-concluido)', abandonado: 'var(--v-status-cancelado)' }
 const IDS = ['covers', 'hardbook', 'table', 'list', 'kanban', 'byyear'] as const
 type BView = (typeof IDS)[number] | AnyView
-const OPTIONS = allViewOptions(IDS, { covers: 'as capas, como numa livraria', kanban: 'por status', table: 'cada linha na cor do gênero' }, { table: 'Planilha' }, { things: true, form: true })
+const OPTIONS = allViewOptions(IDS, { covers: 'as capas, como numa livraria', byyear: 'os meses de cada ano, com os livros que terminei', kanban: 'por status', table: 'cada linha na cor do gênero' }, { table: 'Planilha', byyear: 'Lidos por ano' }, { things: true, form: true })
 const isOwn = (v: BView) => (IDS as readonly string[]).includes(v)
 const DEFAULTS: BView[] = ['covers', 'hardbook', 'table', 'list', 'kanban', 'byyear']
 const EMPTY: never[] = []
@@ -82,6 +83,7 @@ export function BooksPage() {  const order = useMyOrder('livros')
   const [genreF, setGenreF] = useState<GenreFilterValue>(NO_GENRE)
   const genre = genreFilterId(genreF)
   const [media, setMedia] = useState('')
+  const [have, setHave] = useState('')
   const [find, setFind] = useState('')
   const [onlyFav, setOnlyFav] = useState(false)
   const [creating, setCreating] = useState(false)
@@ -103,12 +105,14 @@ export function BooksPage() {  const order = useMyOrder('livros')
 
   const counts = bookCounts(books)
   const gIds = genre ? familyIds(genres, genre) : null
-  const shownBase = books
-    .filter((b) => show === 'todos' || b.status === show)
+  const filtered = books
     .filter((b) => !gIds || b.genreIds.some((id) => gIds.has(id)))
     .filter((b) => !media || b.bookFormat === media)
+    .filter((b) => !have || (have === 'kindle' ? !!b.kindle : hasVersion(b, have as BookVersion)))
     .filter((b) => !onlyFav || b.favorite)
     .filter((b) => matchesItem(b, find, ...genres.filter((g) => b.genreIds.includes(g.id)).map((g) => g.name)))
+  const shownBase = filtered
+    .filter((b) => show === 'todos' || b.status === show)
     .sort((a, b) => STATUS_ORDER[a.status] - STATUS_ORDER[b.status] || (b.finishedOn ?? '').localeCompare(a.finishedOn ?? '') || b.position - a.position)
   const shown = order.apply(shownBase, (b) => b.id)
   const STATS: { key: Show; n: number; label: string }[] = [
@@ -139,6 +143,7 @@ export function BooksPage() {  const order = useMyOrder('livros')
           <div className="flex flex-wrap items-center gap-3">
             <GenreFilter genres={genres} kind={'livro'} value={genreF} onChange={setGenreF} />
             <FilterSelect label="Tipo" value={media} onChange={setMedia} options={BOOK_MEDIA.map((m) => ({ value: m, label: BOOK_MEDIA_LABELS[m] }))} />
+            <FilterSelect label="Tenho" value={have} onChange={setHave} options={[...BOOK_VERSIONS.map((v) => ({ value: v, label: BOOK_VERSION_LABELS[v] })), { value: 'kindle', label: 'No Kindle' }]} />
             <FavFilter on={onlyFav} onChange={setOnlyFav} label="Só os livros favoritos" />
             <SearchBox className="ml-auto" label="Buscar em Livros" value={find} onChange={setFind} />
           </div>
@@ -244,7 +249,7 @@ export function BooksPage() {  const order = useMyOrder('livros')
             })}
           />
         ) : view === 'byyear' ? (
-          <ByYear books={shown} onOpen={openBook} />
+          <ReadByYear books={filtered} onOpen={openBook} />
         ) : (
           <BookTable rows={shown} genres={genres} today={today} onOpen={openBook} onStatus={setStatus} stored={views.optionsOf('table').nt as NotionSettings | undefined} onStore={(nt) => views.setOptions('table', { nt })} />
         )}
@@ -253,6 +258,9 @@ export function BooksPage() {  const order = useMyOrder('livros')
     </MyOrderScope>
   )
 }
+
+/** A versão que ela tem: as marcadas; sem nenhuma marcada, o tipo do livro (físico, e-book, áudio). */
+const hasVersion = (b: Book, v: BookVersion) => (b.versions?.length ? b.versions.includes(v) : b.bookFormat === (v === 'digital' ? 'ebook' : v))
 
 const STATUS_ORDER: Record<BookStatus, number> = { lendo: 0, quero: 1, lido: 2, abandonado: 3 }
 
@@ -295,41 +303,6 @@ function CoverItem({ b, onOpen }: { b: Book; onOpen: (b: Book) => void }) {
 }
 
 /** Os lidos de cada ano (os outros ficam em "Sem data"). */
-function ByYear({ books, onOpen }: { books: Book[]; onOpen: (b: Book) => void }) {
-  const groups = new Map<string, Book[]>()
-  for (const b of books) {
-    const y = b.status === 'lido' && b.finishedOn ? b.finishedOn.slice(0, 4) : b.status === 'lido' ? 'Lidos sem data' : 'Ainda não lidos'
-    groups.set(y, [...(groups.get(y) ?? []), b])
-  }
-  const keys = [...groups.keys()].sort((a, b) => (/^\d/.test(a) && /^\d/.test(b) ? b.localeCompare(a) : /^\d/.test(a) ? -1 : /^\d/.test(b) ? 1 : a.localeCompare(b)))
-  return (
-    <div className="flex flex-col gap-4">
-      {keys.map((k) => {
-        const list = groups.get(k)!
-        const pages = list.reduce((n, b) => n + (b.pages ?? 0), 0)
-        return (
-          <section key={k} className="card flex flex-col gap-3" aria-label={k}>
-            <div className="flex flex-wrap items-baseline gap-2">
-              <h2 className="m-0 text-xl font-semibold">{k}</h2>
-              <span className="text-xs text-muted">
-                {list.length} {list.length === 1 ? 'livro' : 'livros'}
-                {/^\d/.test(k) && pages ? ` · ${pages.toLocaleString('pt-BR')} páginas` : ''}
-              </span>
-            </div>
-            <ul className="book-covers is-small">
-              {list.map((b) => (
-                <li key={b.id}>
-                  <CoverItem b={b} onOpen={onOpen} />
-                </li>
-              ))}
-            </ul>
-          </section>
-        )
-      })}
-    </div>
-  )
-}
-
 function BookTable({ rows, genres, today, onOpen, onStatus, stored, onStore, layout }: { rows: Book[]; genres: Genre[]; today: string; onOpen: (b: Book) => void; onStatus: (b: Book, s: BookStatus) => void; stored?: NotionSettings; onStore: (s: NotionSettings) => void; layout?: 'table' | 'list' }) {
   const pair = (b: Book) => genrePair(genres, b.genreIds)
   const updateBook = useUpdate('books')

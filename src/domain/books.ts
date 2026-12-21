@@ -311,3 +311,35 @@ export function shelfOf(rows: ShelfUnit[][], bookId: string) {
 export const daysSince = (date: string | null | undefined, today: string) => (date ? Math.round((Date.parse(today) - Date.parse(date)) / 86400000) : null)
 export const lastReadOn = (b: Pick<Book, 'readingLog'>) => [...b.readingLog].sort((a, c) => a.date.localeCompare(c.date)).at(-1)?.date ?? null
 export const weekAgo = (today: string) => addDaysISO(today, -7)
+
+/** Uma leitura terminada: a data de conclusão do livro ou uma das “Vezes que li”. A primeira é a leitura; as outras, releituras. */
+export type FinishedRead = { key: string; book: Book; date: string; startedOn: string | null; days: number | null; reread: boolean }
+
+/** Todas as leituras terminadas (só livros lidos) e os lidos sem nenhuma data, para o “Sem data”. */
+export function finishedReads(books: Book[]) {
+  const reads: FinishedRead[] = []
+  const noDate: Book[] = []
+  for (const b of books) {
+    if (b.deletedAt || b.status !== 'lido') continue
+    const dates = [...new Set([b.finishedOn, ...(b.readLog ?? []).map((l) => l.date)].filter((d): d is string => !!d))].sort()
+    if (!dates.length) {
+      noDate.push(b)
+      continue
+    }
+    dates.forEach((d, i) => {
+      const main = d === b.finishedOn
+      const start = main && b.startedOn && b.startedOn <= d ? b.startedOn : null
+      reads.push({ key: `${b.id}:${d}`, book: b, date: d, startedOn: start, days: start ? Math.round((Date.parse(d) - Date.parse(start)) / 86400000) + 1 : null, reread: i > 0 })
+    })
+  }
+  return { reads: reads.sort((a, b) => a.date.localeCompare(b.date) || a.book.title.localeCompare(b.book.title)), noDate }
+}
+
+/** Um ano de leituras: quantas em cada mês (0 = janeiro), a média por mês e o mês com mais. */
+export function readsYear(reads: FinishedRead[], year: number) {
+  const list = reads.filter((r) => r.date.startsWith(`${year}-`))
+  const months = Array.from({ length: 12 }, (_, m) => list.filter((r) => Number(r.date.slice(5, 7)) === m + 1))
+  const counts = months.map((m) => m.length)
+  const max = Math.max(0, ...counts)
+  return { list, months, counts, total: list.length, perMonth: list.length / 12, best: max ? counts.indexOf(max) : null, years: [...new Set(reads.map((r) => Number(r.date.slice(0, 4))))].sort((a, b) => a - b) }
+}

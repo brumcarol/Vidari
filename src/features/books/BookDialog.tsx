@@ -4,7 +4,7 @@ import { Button, Dialog, SelectField, TextArea, TextField } from '@/design-syste
 import { useCollection, useInsert, useRemove, useUpdate } from '@/data/hooks'
 import { deletePhoto } from '@/data/media'
 import { lookupBook, LookupError, type FoundBook } from '@/data/book-lookup'
-import { BOOK_FORMATS, BOOK_MEDIA, BOOK_STATUSES, type Book, type BookMedia, type BookSize, type BookStatus } from '@/domain/entities'
+import { BOOK_FORMATS, BOOK_MEDIA, BOOK_STATUSES, BOOK_VERSION_LABELS, BOOK_VERSIONS, type BookVersion, type Book, type BookMedia, type BookSize, type BookStatus } from '@/domain/entities'
 import { BOOK_MEDIA_LABELS, BOOK_SIZE_LABELS, BOOK_STATUS_LABELS, bookStatusPatch } from '@/domain/books'
 import { todayISO } from '@/lib/format'
 import { GenrePicker, Poster, PosterField } from '../watch/parts'
@@ -57,6 +57,11 @@ function Form({ book, onDone, onCreated }: { book: Book | null; onDone: () => vo
   const [finishedOn, setFinishedOn] = useState(book?.finishedOn ?? '')
   const [boughtAt, setBoughtAt] = useState(book?.boughtAt ?? '')
   const [lentTo, setLentTo] = useState(book?.lentTo ?? '')
+  const [versions, setVersions] = useState<BookVersion[]>(book?.versions ?? [])
+  const [kindle, setKindle] = useState(!!book?.kindle)
+  const [audiobookUrl, setAudiobookUrl] = useState(book?.audiobookUrl ?? '')
+  const [pdfUrl, setPdfUrl] = useState(book?.pdfUrl ?? '')
+  const [playlistUrl, setPlaylistUrl] = useState(book?.playlistUrl ?? book?.spine.playlist ?? '')
   const [error, setError] = useState<string | null>(null)
 
   const fill = (f: FoundBook) => {
@@ -92,6 +97,8 @@ function Form({ book, onDone, onCreated }: { book: Book | null; onDone: () => vo
     if (th !== null && (th < 0.1 || th > 30)) return setError('A grossura precisa estar entre 0,1 e 30 cm.')
     const ln = cleanLinks(links)
     if (ln.error) return setError(ln.error)
+    const urls = { audiobookUrl: audiobookUrl.trim(), pdfUrl: pdfUrl.trim(), playlistUrl: playlistUrl.trim() }
+    if (Object.values(urls).some((u) => u && !/^https?:\/\//i.test(u))) return setError('Os links de “Onde ler e ouvir” precisam começar com http:// ou https://')
     // a saga: a que já existe com este nome (sem ligar para maiúsculas), ou uma nova
     const sagaName = seriesName.trim().replace(/\s+/g, ' ')
     const saga = sagaName ? sagas.find((x) => x.name.trim().toLowerCase() === sagaName.toLowerCase()) : null
@@ -120,6 +127,13 @@ function Form({ book, onDone, onCreated }: { book: Book | null; onDone: () => vo
       seriesOrder: sagaName ? int(seriesOrder) : null,
       sagaId,
       links: ln.links,
+      versions,
+      kindle,
+      audiobookUrl: urls.audiobookUrl || null,
+      pdfUrl: urls.pdfUrl || null,
+      playlistUrl: urls.playlistUrl || null,
+      // a playlist antiga (da aba Na estante) passa a morar em playlistUrl
+      ...(book?.spine.playlist ? { spine: { ...book.spine, playlist: undefined } } : {}),
       startedOn: dates.startedOn ?? (startedOn || null),
       finishedOn: dates.finishedOn ?? (finishedOn || null),
       ...(dates.currentPage !== undefined ? { currentPage: dates.currentPage } : {}),
@@ -189,7 +203,26 @@ function Form({ book, onDone, onCreated }: { book: Book | null; onDone: () => vo
         </datalist>
         {seriesName.trim() && <TextField label="Número na saga" inputMode="numeric" value={seriesOrder} onChange={(e) => setSeriesOrder(e.target.value.replace(/\D/g, '').slice(0, 3))} />}
       </div>
-      <LinkListField label="Links (Goodreads, Skoob, onde comprar…)" value={links} onChange={setLinks} />
+      <fieldset className="m-0 flex flex-col gap-3 rounded-[var(--v-radius-md)] border border-line p-3">
+        <legend className="field-label px-1">Onde ler e ouvir</legend>
+        <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Versões que eu tenho">
+          <span className="text-sm text-muted">Tenho em:</span>
+          {BOOK_VERSIONS.map((v) => (
+            <button key={v} type="button" className="chip" aria-pressed={versions.includes(v)} onClick={() => setVersions((l) => (l.includes(v) ? l.filter((x) => x !== v) : BOOK_VERSIONS.filter((x) => x === v || l.includes(x))))}>
+              {BOOK_VERSION_LABELS[v]}
+            </button>
+          ))}
+          <button type="button" className="chip" aria-pressed={kindle} onClick={() => setKindle((k) => !k)}>
+            Tenho no Kindle
+          </button>
+        </div>
+        <TextField label="Audiobook (link)" type="url" value={audiobookUrl} onChange={(e) => setAudiobookUrl(e.target.value)} maxLength={2000} placeholder="https://" />
+        <div className="grid grid-cols-1 gap-3 tablet:grid-cols-2">
+          <TextField label="PDF (link)" type="url" value={pdfUrl} onChange={(e) => setPdfUrl(e.target.value)} maxLength={2000} placeholder="https://" />
+          <TextField label="Playlist (link)" type="url" value={playlistUrl} onChange={(e) => setPlaylistUrl(e.target.value)} maxLength={2000} placeholder="Spotify, YouTube…" hint="As playlists do Ouvir você liga em Ligações." />
+        </div>
+      </fieldset>
+      <LinkListField label="Outros links e materiais (Goodreads, Skoob, onde comprar…)" value={links} onChange={setLinks} />
       <div className="grid grid-cols-2 gap-3">
         <TextField label="Comecei" type="date" value={startedOn} onChange={(e) => setStartedOn(e.target.value)} />
         <TextField label="Terminei" type="date" value={finishedOn} onChange={(e) => setFinishedOn(e.target.value)} />
