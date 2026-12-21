@@ -8362,7 +8362,7 @@ body:has(.nt-col-rs.is-active) { cursor: col-resize; user-select: none; }
 .nt-table td.is-sized { overflow: hidden; text-overflow: ellipsis; }
 /* largura da página: a beirada direita do conteúdo (computador) */
 main.has-page-w .max-w-\[1240px\] { max-width: var(--page-w); }
-.page-w-rs { position: absolute; top: 0; bottom: 0; left: calc(50% + min(var(--page-w, 1240px), 100%) / 2 - 8px); z-index: 6; }
+.page-w-rs { position: absolute; top: 0; bottom: 0; left: min(calc(50% + var(--page-w, 1240px) / 2 - 8px), calc(100% - 10px)); z-index: 6; }
 @media (max-width: 63.99rem) { .page-w-rs { display: none; } }
 
 /* Fichário, Materiais e Biblioteca em tela inteira, com as divisórias do lado (21/12) */
