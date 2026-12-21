@@ -207,7 +207,11 @@ const poemRoute = createRoute({ getParentRoute: () => rootRoute, path: '/palavra
 /** Diário terapêutico: cada capítulo de uma jornada (número) ou a Integração dela (/integracao). */
 const diarySessionRoute = createRoute({ getParentRoute: () => rootRoute, path: '/palavras/diario/jornadas/$jornada/$capitulo', component: SessionPage, validateSearch: validateSessionSearch, staticData: { pageKey: 'diario-jornadas' } })
 
-const routeTree = rootRoute.addChildren([dashboardRoute, settingsRoute, oldMusicRoute, oldWishRoute, oldDiaryPrivacyRoute, oldMarketRoute, itemRoute, minisRoute, poemRoute, diarySessionRoute, ...pageRoutes])
+// o caderno de um tópico numa página grande, como no Notion (21/12)
+const StudyNotebookPage = lazyRouteComponent(() => import('@/features/studies/NotebookPage'), 'NotebookRoutePage')
+const validateNotebookSearch = (s: Record<string, unknown>): { p?: string } => (typeof s.p === 'string' && /^[\w-]{1,40}$/.test(s.p) ? { p: s.p } : {})
+const notebookRoute = createRoute({ getParentRoute: () => rootRoute, path: '/pilares/estudos/caderno/$id', component: StudyNotebookPage, validateSearch: validateNotebookSearch, staticData: { pageKey: 'estudos' } })
+const routeTree = rootRoute.addChildren([notebookRoute, dashboardRoute, settingsRoute, oldMusicRoute, oldWishRoute, oldDiaryPrivacyRoute, oldMarketRoute, itemRoute, minisRoute, poemRoute, diarySessionRoute, ...pageRoutes])
 
 /**
  * Navegação sem piscar (D203): se a página nova demora (o arquivo dela ainda está chegando), em vez de

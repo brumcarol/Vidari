@@ -16,7 +16,7 @@ import { useInPeek } from '../item/peek'
 import { useOpenFullItem } from '../item/useOpenItem'
 import { CardMenu } from '../common/CardMenu'
 import { DragHandle, useDragReorder } from '../common/Reorder'
-import { Notebook } from './Notebook'
+import { Notebook, type NotebookPageInfo } from './Notebook'
 import { noteSection } from './DownloadMenu'
 import { noteIdOf, useStudyActions, useStudyData, useStudyNote, type StudyActions, type StudyData } from './data'
 import { MARKERS, MarkBox, MATERIAL_ICONS, MATERIAL_LABELS, StatusDot, StatusSelect, updatedLabel } from './parts'
@@ -40,10 +40,10 @@ export function StudyTopicPage({ id }: { id: string }) {
 
 function TopicView({ t, data, actions, goBack }: { t: StudyTopic; data: StudyData; actions: StudyActions; goBack: () => void }) {
   const openFull = useOpenFullItem()
+  const navigate = useNavigate()
   const peek = useInPeek()
   const remove = useRemove('study_topics')
   const note = data.noteOf.get(t.id)
-  const [blocks, setBlocks] = useStudyNote(t, note)
   const [session, setSession] = useState(false)
   const [subDlg, setSubDlg] = useState(false)
   const [rename, setRename] = useState(false)
@@ -52,29 +52,8 @@ function TopicView({ t, data, actions, goBack }: { t: StudyTopic; data: StudyDat
   const color = t.kind === 'pais' ? (t.info.c1 ?? group?.color ?? STUDY_COLOR) : (parentGroup?.color ?? group?.color ?? STUDY_COLOR)
   const path = topicPath(t, data.groups, data.topics)
   const subs = data.topics.filter((x) => x.parentId === t.id)
-  // os subtópicos e os subtópicos deles, em ordem (para baixar “com os subtópicos”)
-  const descendants = (() => {
-    const out: StudyTopic[] = []
-    const walk = (id: string) => data.topics.filter((x) => x.parentId === id).sort((a, b) => a.position - b.position).forEach((x) => (out.push(x), walk(x.id)))
-    walk(t.id)
-    return out
-  })()
   const isCountry = t.kind === 'pais'
-  // país com o caderno antigo (seções em títulos numa folha só): passa para uma página por seção, uma vez
-  useEffect(() => {
-    if (!isCountry || !note) return
-    const next = sectionsToPages(note.blocks)
-    if (next !== note.blocks) setBlocks(next)
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isCountry, note?.id])
-
-  const insertNote = useInsert('study_notes')
-  const latest = useRef(data)
-  latest.current = data
-  const createSub = (title: string) => {
-    const pos = subs.reduce((m, x) => Math.max(m, x.position), -1) + 1
-    return actions.addTopic({ area: t.area, title, groupId: t.groupId ?? null, parentId: t.id, level: t.level ?? null, position: pos })
-  }
+  const createSub = (title: string) => newSubtopic(t, data, actions, title)
 
   const crumbs = (
     <nav className="es-crumbs" aria-label="Onde está este tópico">
@@ -170,36 +149,7 @@ function TopicView({ t, data, actions, goBack }: { t: StudyTopic; data: StudyDat
       <ItemBody
         main={
           <>
-            <Notebook
-              blocks={blocks}
-              onChange={setBlocks}
-              color={color}
-              label={`Caderno de ${t.title}`}
-              download={{
-                title: t.title,
-                subs: descendants.length,
-                build: (what, pg) => {
-                  const sub = path.map((c) => c.label).join(' › ')
-                  const head = noteSection(t.title, blocks, { status: STATUS_LABELS[t.status] }, what === 'pagina' ? pg : undefined)
-                  const rest = what === 'subtopicos' ? descendants.map((x) => noteSection(x.title, data.noteOf.get(x.id)?.blocks ?? [], { status: STATUS_LABELS[x.status] })) : []
-                  return { title: what === 'pagina' ? `${t.title} · ${head.pages[0]?.title ?? splitPages(blocks)[pg]?.title ?? ''}`.replace(/ · $/, '') : t.title, sub, sections: [head, ...rest] }
-                },
-              }}
-              extras={{
-                makeSubtopic: (title, pageBlocks) => {
-                  const sid = createSub(title)
-                  if (!sid) return null
-                  insertNote.mutate({ id: noteIdOf(sid), topicId: sid, blocks: pageBlocks, plain: blocksToPlain(pageBlocks).slice(0, 20000) } as never)
-                  return sid
-                },
-                undoSubtopic: (sid) => {
-                  const rec = latest.current.topicById.get(sid)
-                  if (rec) remove.mutate(rec)
-                },
-                pageTitle: (pid) => data.topicById.get(pid)?.title ?? null,
-                onOpenPage: (pid) => openFull('estudo', pid),
-              }}
-            />
+            <TopicNotebook t={t} data={data} actions={actions} color={color} path={path} onOpenFull={(pg) => navigate({ to: '/pilares/estudos/caderno/$id', params: { id: t.id }, search: pg !== 'p0' ? { p: pg } : {} } as never)} />
           </>
         }
         side={
@@ -223,6 +173,71 @@ function TopicView({ t, data, actions, goBack }: { t: StudyTopic; data: StudyDat
       <NameDialog open={subDlg} onOpenChange={setSubDlg} title="Novo subtópico" label="Nome do subtópico" submit="Criar e abrir" onSave={(title) => openFull('estudo', createSub(title))} />
       <NameDialog open={rename} onOpenChange={setRename} title={isCountry ? 'Renomear o país' : 'Renomear'} label="Nome" initial={t.title} submit="Salvar" onSave={(title) => actions.patchTopic(t.id, { title: title.slice(0, 200) })} />
     </ItemPage>
+  )
+}
+
+/** Um subtópico novo dentro do tópico, no fim da lista. */
+export function newSubtopic(t: StudyTopic, data: StudyData, actions: StudyActions, title: string) {
+  const subs = data.topics.filter((x) => x.parentId === t.id)
+  const pos = subs.reduce((m, x) => Math.max(m, x.position), -1) + 1
+  return actions.addTopic({ area: t.area, title, groupId: t.groupId ?? null, parentId: t.id, level: t.level ?? null, position: pos })
+}
+
+/** O caderno do tópico (na página do tópico ou na página inteira do caderno): salva sozinho, baixa, vira subtópico. */
+export function TopicNotebook({ t, data, actions, color, path, layout, info, onOpenFull }: { t: StudyTopic; data: StudyData; actions: StudyActions; color: string; path: { label: string }[]; layout?: 'inline' | 'page'; info?: NotebookPageInfo; onOpenFull?: (pageId: string) => void }) {
+  const openFull = useOpenFullItem()
+  const remove = useRemove('study_topics')
+  const insertNote = useInsert('study_notes')
+  const note = data.noteOf.get(t.id)
+  const [blocks, setBlocks] = useStudyNote(t, note)
+  const latest = useRef(data)
+  latest.current = data
+  const isCountry = t.kind === 'pais'
+  // país com o caderno antigo (seções em títulos numa folha só): passa para uma página por seção, uma vez
+  useEffect(() => {
+    if (!isCountry || !note) return
+    const next = sectionsToPages(note.blocks)
+    if (next !== note.blocks) setBlocks(next)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isCountry, note?.id])
+  // os subtópicos e os subtópicos deles, em ordem (para baixar “com os subtópicos”)
+  const descendants: StudyTopic[] = []
+  const walk = (id: string) => data.topics.filter((x) => x.parentId === id).sort((a, b) => a.position - b.position).forEach((x) => (descendants.push(x), walk(x.id)))
+  walk(t.id)
+  return (
+    <Notebook
+      blocks={blocks}
+      onChange={setBlocks}
+      color={color}
+      label={`Caderno de ${t.title}`}
+      layout={layout}
+      info={info}
+      onOpenFull={onOpenFull}
+      download={{
+        title: t.title,
+        subs: descendants.length,
+        build: (what, pg) => {
+          const sub = path.map((c) => c.label).join(' › ')
+          const head = noteSection(t.title, blocks, { status: STATUS_LABELS[t.status] }, what === 'pagina' ? pg : undefined)
+          const rest = what === 'subtopicos' ? descendants.map((x) => noteSection(x.title, data.noteOf.get(x.id)?.blocks ?? [], { status: STATUS_LABELS[x.status] })) : []
+          return { title: what === 'pagina' ? `${t.title} · ${head.pages[0]?.title ?? splitPages(blocks)[pg]?.title ?? ''}`.replace(/ · $/, '') : t.title, sub, sections: [head, ...rest] }
+        },
+      }}
+      extras={{
+        makeSubtopic: (title, pageBlocks) => {
+          const sid = newSubtopic(t, data, actions, title)
+          if (!sid) return null
+          insertNote.mutate({ id: noteIdOf(sid), topicId: sid, blocks: pageBlocks, plain: blocksToPlain(pageBlocks).slice(0, 20000) } as never)
+          return sid
+        },
+        undoSubtopic: (sid) => {
+          const rec = latest.current.topicById.get(sid)
+          if (rec) remove.mutate(rec)
+        },
+        pageTitle: (pid) => data.topicById.get(pid)?.title ?? null,
+        onOpenPage: (pid) => openFull('estudo', pid),
+      }}
+    />
   )
 }
 

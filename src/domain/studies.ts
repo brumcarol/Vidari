@@ -321,3 +321,87 @@ export function languageTopics(lang: StudyGroup, groups: StudyGroup[], topics: S
 
 /** A última atualização de um tópico: o que mudou por último, o tópico ou o caderno. */
 export const lastUpdate = (t: StudyTopic, note: StudyNote | undefined) => (note && note.updatedAt > t.updatedAt ? note.updatedAt : t.updatedAt)
+
+/* ---------- Páginas dentro de páginas (caderno como o Notion, 21/12) ---------- */
+
+/** Até quantos níveis uma página pode ficar dentro de outra. */
+export const MAX_PAGE_DEPTH = 3
+
+/** O nível da página na árvore (0 = página de cima). Fica no recuo do marcador da página. */
+export const pageDepth = (p: NotePage) => Math.max(0, Math.min(MAX_PAGE_DEPTH, p.marker?.indent ?? 0))
+
+/** A página com outro nível (cria o marcador se ela ainda não tinha). */
+export function withDepth(p: NotePage, depth: number): NotePage {
+  const d = Math.max(0, Math.min(MAX_PAGE_DEPTH, depth))
+  if (d === pageDepth(p)) return p
+  const base = p.marker ?? { id: p.id === 'p0' ? newBlockId() : p.id, type: 'sheet' as const, text: p.title }
+  const rest = { ...base }
+  delete rest.indent
+  return { ...p, id: base.id, marker: d ? { ...rest, indent: d } : rest }
+}
+
+/** Deixa a árvore coerente: a primeira página fica em cima, e nenhuma pula um nível. */
+export function normalizeDepths(pages: NotePage[]): NotePage[] {
+  let prev = -1
+  return pages.map((p) => {
+    const d = Math.min(pageDepth(p), prev + 1)
+    prev = d
+    return withDepth(p, d)
+  })
+}
+
+/** Onde terminam as páginas de dentro de uma página (o índice logo depois da última). */
+export function subtreeEnd(pages: NotePage[], i: number): number {
+  const d = pages[i] ? pageDepth(pages[i]!) : 0
+  let j = i + 1
+  while (j < pages.length && pageDepth(pages[j]!) > d) j++
+  return j
+}
+
+/** As páginas logo de dentro de uma página (um nível abaixo). */
+export function childPages(pages: NotePage[], i: number): number[] {
+  const d = pageDepth(pages[i]!)
+  const out: number[] = []
+  for (let j = i + 1; j < subtreeEnd(pages, i); j++) if (pageDepth(pages[j]!) === d + 1) out.push(j)
+  return out
+}
+
+/** O caminho até a página (as páginas de fora dela, de cima para baixo). */
+export function pageAncestors(pages: NotePage[], i: number): number[] {
+  const out: number[] = []
+  let d = pages[i] ? pageDepth(pages[i]!) : 0
+  for (let j = i - 1; j >= 0 && d > 0; j--) {
+    if (pageDepth(pages[j]!) < d) {
+      out.unshift(j)
+      d = pageDepth(pages[j]!)
+    }
+  }
+  return out
+}
+
+/**
+ * Move uma página (junto com as de dentro dela) para dentro de outra (`inside`) ou para logo antes dela (`before`).
+ * Devolve as páginas novas e onde a página movida foi parar.
+ */
+export function movePage(pages: NotePage[], from: number, target: number, mode: 'inside' | 'before'): { pages: NotePage[]; at: number } {
+  const end = subtreeEnd(pages, from)
+  if (target >= from && target < end) return { pages, at: from }
+  const block = pages.slice(from, end)
+  const rest = [...pages.slice(0, from), ...pages.slice(end)]
+  const t = target > from ? target - block.length : target
+  const tp = rest[t]
+  if (!tp) return { pages, at: from }
+  const baseDepth = mode === 'inside' ? pageDepth(tp) + 1 : pageDepth(tp)
+  const delta = baseDepth - pageDepth(block[0]!)
+  const moved = block.map((p) => withDepth(p, pageDepth(p) + delta))
+  const at = mode === 'inside' ? subtreeEnd(rest, t) : t
+  const next = normalizeDepths([...rest.slice(0, at), ...moved, ...rest.slice(at)])
+  return { pages: next, at }
+}
+
+/** Põe uma página nova dentro de outra, depois das que já estão lá. */
+export function insertSubpage(pages: NotePage[], parent: number, page: NotePage): { pages: NotePage[]; at: number } {
+  const at = subtreeEnd(pages, parent)
+  const child = withDepth(page, pageDepth(pages[parent]!) + 1)
+  return { pages: [...pages.slice(0, at), child, ...pages.slice(at)], at }
+}

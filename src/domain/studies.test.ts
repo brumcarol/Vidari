@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { z } from 'zod'
 import type { NoteBlock, StudyGroup, StudyNote, StudyTopic } from './entities'
-import { binderEntries, joinPages, sectionsToPages, splitPages, blocksToPlain, countryTemplate, currentLevel, excerpt, hasContent, seedRows, stableId, statusPatch, topicPath, topicStats } from './studies'
+import { binderEntries, childPages, insertSubpage, joinPages, movePage, normalizeDepths, pageAncestors, pageDepth, sectionsToPages, splitPages, subtreeEnd, withDepth, blocksToPlain, countryTemplate, currentLevel, excerpt, hasContent, seedRows, stableId, statusPatch, topicPath, topicStats, type NotePage } from './studies'
 import { CONTINENTS, flagOf, PERSONAL_CATEGORIES } from './studies-catalog'
 
 const now = '2026-12-17T10:00:00Z'
@@ -156,5 +156,45 @@ describe('país: seções viram páginas', () => {
     expect(splitPages(sectionsToPages(old)).map((p) => p.title)).toEqual(['Geral', 'História'])
     const paged = countryTemplate()
     expect(sectionsToPages(paged)).toBe(paged)
+  })
+})
+
+describe('páginas dentro de páginas', () => {
+  const pg = (id: string, indent = 0): NotePage => ({ id, title: id, blocks: [{ id: `${id}-t`, type: 'p', text: id }], marker: { id, type: 'sheet', text: id, ...(indent ? { indent } : {}) } })
+  const shape = (ps: NotePage[]) => ps.map((p) => `${p.id}:${pageDepth(p)}`).join(' ')
+  it('acha as de dentro, o fim e o caminho', () => {
+    const ps = [pg('a'), pg('b', 1), pg('c', 2), pg('d', 1), pg('e')]
+    expect(subtreeEnd(ps, 0)).toBe(4)
+    expect(childPages(ps, 0)).toEqual([1, 3])
+    expect(pageAncestors(ps, 2)).toEqual([0, 1])
+  })
+  it('move uma página com as de dentro para dentro de outra', () => {
+    const ps = [pg('a'), pg('b'), pg('c', 1), pg('d')]
+    const r = movePage(ps, 1, 3, 'inside')
+    expect(shape(r.pages)).toBe('a:0 d:0 b:1 c:2')
+    expect(r.at).toBe(2)
+  })
+  it('move para antes de outra, no mesmo nível dela', () => {
+    const ps = [pg('a'), pg('b', 1), pg('c')]
+    expect(shape(movePage(ps, 2, 1, 'before').pages)).toBe('a:0 c:1 b:1')
+  })
+  it('não deixa a página entrar nela mesma e arruma os níveis', () => {
+    const ps = [pg('a'), pg('b', 1)]
+    expect(movePage(ps, 0, 1, 'inside').pages).toBe(ps)
+    expect(shape(normalizeDepths([pg('a', 2), pg('b', 3)]))).toBe('a:0 b:1')
+  })
+  it('subpágina nova entra depois das que já estão dentro', () => {
+    const ps = [pg('a'), pg('b', 1), pg('c')]
+    const r = insertSubpage(ps, 0, pg('n'))
+    expect(shape(r.pages)).toBe('a:0 b:1 n:1 c:0')
+    // e o nível vai para o marcador, que o caderno salva
+    expect(joinPages(r.pages).find((b) => b.id === 'n')?.indent).toBe(1)
+  })
+  it('a primeira página sem marcador ganha um ao mudar de nível', () => {
+    const p: NotePage = { id: 'p0', title: 'Página 1', blocks: [], marker: null }
+    const w = withDepth(p, 1)
+    expect(w.marker?.type).toBe('sheet')
+    expect(w.marker?.indent).toBe(1)
+    expect(w.id).not.toBe('p0')
   })
 })

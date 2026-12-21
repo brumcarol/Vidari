@@ -48,7 +48,8 @@ export function StudyMenu({ onNavigate, className }: { onNavigate?: () => void; 
   const topics = useMemo(() => (topicsQ.data ?? []).filter((t) => !t.deletedAt).sort(byPosition), [topicsQ.data])
 
   // o caminho do tópico aberto fica aberto no menu
-  const currentId = path.startsWith('/ver/estudo/') ? path.slice('/ver/estudo/'.length).split('/')[0] : null
+  const CUR = ['/ver/estudo/', '/pilares/estudos/caderno/'].find((x) => path.startsWith(x))
+  const currentId = CUR ? path.slice(CUR.length).split('/')[0] : null
   const onPath = useMemo(() => {
     const keys = new Set<string>()
     let t = currentId ? topics.find((x) => x.id === currentId) : undefined

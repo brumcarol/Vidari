@@ -60,7 +60,7 @@ test('Caderno: escrever num tópico, mudar status e marcadores, e achar no Fich�
   expect(errors).toEqual([])
 })
 
-test('Caderno: seções em qualquer tópico e tela cheia', async ({ page }) => {
+test('Caderno: seções em qualquer tópico e página inteira', async ({ page }) => {
   const errors = noErrors(page)
   await page.goto('/pilares/estudos/idiomas')
   await page.getByRole('button', { name: 'Abrir Inglês' }).click()
@@ -69,10 +69,49 @@ test('Caderno: seções em qualquer tópico e tela cheia', async ({ page }) => {
   await bar.getByRole('button', { name: 'Seção' }).click()
   await expect(bar.getByRole('button', { name: 'Nova seção' })).toBeVisible()
   const nb = page.getByRole('region', { name: 'Caderno' })
-  await nb.getByRole('button', { name: 'Tela cheia' }).click()
-  await expect(page.locator('.nb.is-full')).toBeVisible()
+  await nb.getByRole('button', { name: 'Página inteira' }).click()
+  await expect(page).toHaveURL(/\/pilares\/estudos\/caderno\//)
+  await expect(page.getByRole('textbox', { name: 'Nome da página' })).toBeVisible()
+  await page.getByRole('button', { name: 'Voltar para Alfabeto' }).click()
+  await expect(page.getByRole('heading', { level: 1, name: 'Alfabeto' })).toBeVisible()
+  expect(errors).toEqual([])
+})
+
+test('Caderno em página inteira: páginas dentro de páginas e modo leitura', async ({ page }) => {
+  const errors = noErrors(page)
+  await page.goto('/pilares/estudos/idiomas')
+  await page.getByRole('button', { name: 'Abrir Inglês' }).click()
+  await page.getByLabel('Mapa de estudos de Inglês').getByRole('button', { name: 'Alfabeto', exact: true }).click()
+  await page.getByRole('region', { name: 'Caderno' }).getByRole('button', { name: 'Página inteira' }).click()
+  await expect(page).toHaveURL(/\/pilares\/estudos\/caderno\//)
+  const tree = page.getByRole('complementary', { name: 'Páginas e subpáginas' })
+  const openTree = async () => {
+    const btn = page.getByRole('button', { name: 'Páginas', exact: true })
+    if ((await btn.isVisible()) && (await btn.getAttribute('aria-expanded')) === 'false') await btn.click()
+  }
+  // uma página dentro da primeira
+  const first = (await page.getByRole('textbox', { name: 'Nome da página' }).inputValue()) || 'Página 1'
+  await openTree()
+  await tree.getByRole('button', { name: `Nova página dentro de ${first}` }).click()
+  await page.keyboard.type('Sons longos')
+  await page.keyboard.press('Enter')
+  await expect(page.getByRole('textbox', { name: 'Nome da página' })).toHaveValue('Sons longos')
+  await expect(page).toHaveURL(/\?p=/)
+  // a página de dentro aparece na página de cima, e no caminho
+  await openTree()
+  await tree.getByRole('button', { name: first, exact: true }).click()
+  await expect(page.getByRole('list', { name: 'Páginas dentro desta' }).getByText('Sons longos')).toBeVisible()
+  // modo leitura: setas, índice e Esc
+  await page.getByRole('button', { name: 'Ler' }).click()
+  const reader = page.getByRole('dialog', { name: /Modo leitura/ })
+  await expect(reader).toBeVisible()
+  await expect(reader.getByRole('heading', { level: 2, name: first })).toBeVisible()
+  await page.keyboard.press('ArrowRight')
+  await expect(reader.getByRole('heading', { level: 2, name: 'Sons longos' })).toBeVisible()
+  await reader.getByRole('button', { name: 'Página anterior' }).click()
+  await expect(reader.getByRole('heading', { level: 2, name: first })).toBeVisible()
   await page.keyboard.press('Escape')
-  await expect(page.locator('.nb.is-full')).toHaveCount(0)
+  await expect(reader).toHaveCount(0)
   expect(errors).toEqual([])
 })
 
