@@ -5,7 +5,7 @@ import { ChevronDown, ListChecks, Plus } from 'lucide-react'
 import { pageByKey } from '@/config/navigation'
 import { useCollection } from '@/data/hooks'
 import { Button } from '@/design-system/components'
-import { calendarItemsOn, type CalendarItem } from '@/domain/calendar'
+import { calendarItemsOn, type CalendarData, type CalendarItem } from '@/domain/calendar'
 import type { RoutineBlock } from '@/domain/entities'
 import { leafKeys, stepTree } from '@/domain/mini-routines'
 import { useToggleRoutine } from '@/domain/day'
@@ -74,21 +74,52 @@ const byTime = (a: RoutineBlock, b: RoutineBlock) => (a.startTime ?? '99').local
  */
 export function CalendarPage() {
   const page = pageByKey('calendario')!
+  return (
+    <>
+      <PageHeader page={page} />
+      <div className="mx-auto flex max-w-[1240px] flex-col gap-5 px-4 pb-48 pt-6 tablet:px-8 tablet:pb-36">
+        <CalendarBoard />
+      </div>
+    </>
+  )
+}
+
+export type CalendarScope = {
+  /** chave das preferências das visualizações */
+  key: string
+  label: string
+  path: string
+  filter: (d: CalendarData) => CalendarData
+  /** botão de criar próprio (ex.: Sessão de estudo) no lugar do "+ Novo" */
+  create?: (date: string) => React.ReactNode
+  /** abrir um compromisso de um jeito próprio (ex.: a ficha da sessão de estudo) */
+  openEvent?: (id: string, date: string) => boolean
+  /** acima das visualizações (ex.: o resumo das horas) */
+  top?: (view: string, date: string, data: CalendarData) => React.ReactNode
+}
+
+/**
+ * As visualizações do Calendário. Sem `scope`, é o Calendário geral (tudo junto);
+ * com `scope`, as mesmas visualizações filtradas (ex.: o Calendário de Estudos).
+ */
+export function CalendarBoard({ scope }: { scope?: CalendarScope } = {}) {
   const today = todayISO()
-  const search = useSearch({ strict: false }) as CalendarSearch
+  const search = validateCalendarSearch(useSearch({ strict: false }) as Record<string, unknown>)
   const navigate = useNavigate()
-  const views = usePageViews('calendario', 'events', OPTIONS, DEFAULTS)
+  const views = usePageViews(scope?.key ?? 'calendario', 'events', OPTIONS, DEFAULTS)
   const wanted = search.visao ? URL_VIEW[search.visao] : null
   const view: CalView = wanted && views.enabled.includes(wanted) ? wanted : (views.enabled[0] ?? 'month')
   const date = search.data ?? today
   const go = (next: { view?: CalView; date?: string }) =>
     void navigate({
-      to: '/calendario',
+      to: scope?.path ?? '/calendario',
       search: { visao: VIEW_URL[next.view ?? view], data: next.date ?? date },
       replace: true,
-    })
+    } as never)
 
-  const { data: allData } = useCalendarData()
+  const { data: rawData } = useCalendarData()
+  const filter = scope?.filter
+  const allData = useMemo(() => (filter ? filter(rawData) : rawData), [rawData, filter])
   const [find, setFind] = useState('')
   const data = useMemo(
     () => (find.trim() ? { ...allData, events: allData.events.filter((x) => matchesItem(x, find)), tasks: allData.tasks.filter((x) => matchesItem(x, find)), routine: allData.routine.filter((x) => matchesItem(x, find)), habits: allData.habits.filter((x) => matchesItem(x, find)) } : allData),
@@ -113,7 +144,10 @@ export function CalendarPage() {
   const [moonAt, setMoonAt] = useState<Date | null>(null)
   const [draft, setDraft] = useState<EventDraft | null>(null)
   const [target, setTarget] = useState<ItemTarget | null>(null)
-  const openItem = (item: CalendarItem, d: string) => setTarget({ kind: item.kind, id: item.id, date: d })
+  const openItem = (item: CalendarItem, d: string) => {
+    if (item.kind === 'event' && scope?.openEvent?.(item.id, d)) return
+    setTarget({ kind: item.kind, id: item.id, date: d })
+  }
 
   const itemsOn = useCallback((iso: string) => calendarItemsOn(data, iso, null), [data])
   // roda lunar: compromissos, tarefas e rituais; ano: só compromissos e tarefas (a rotina e os hábitos deixariam todo dia igual)
@@ -142,26 +176,31 @@ export function CalendarPage() {
 
   return (
     <>
-      <PageHeader page={page} />
-      <div className="mx-auto flex max-w-[1240px] flex-col gap-5 px-4 pb-48 pt-6 tablet:px-8 tablet:pb-36">
         <div className="page-toolbar">
-          <ViewTabs label="Visão do calendário" options={OPTIONS} enabled={views.enabled} value={view} onChange={(v) => go({ view: v })} />
+          <ViewTabs label={scope ? `Visão do ${scope.label}` : 'Visão do calendário'} options={OPTIONS} enabled={views.enabled} value={view} onChange={(v) => go({ view: v })} />
           <div className="ml-auto flex flex-wrap items-center gap-2">
-            <ViewsMenu pageLabel="Calendário" options={OPTIONS} enabled={views.enabled} onToggle={views.toggle} onMove={views.move} />
-            <FolgaMenu date={date} />
-            <Button size="sm" variant="secondary" onClick={() => navigate({ to: '/calendario/mini-rotinas' } as never)}>
-              <ListChecks /> Mini rotinas
-            </Button>
-            <NewMenu
-              onEvent={() => setDraft({ date: newDate })}
-              onTask={() => setTaskDraft({ dueDate: newDate })}
-              onRoutine={() => setRoutineDraft({ frequency: view === 'month' ? 'mensal' : view === 'week' ? 'semanal' : 'diario' })}
-            />
+            <ViewsMenu pageLabel={scope?.label ?? 'Calendário'} options={OPTIONS} enabled={views.enabled} onToggle={views.toggle} onMove={views.move} />
+            {!scope && <FolgaMenu date={date} />}
+            {!scope && (
+              <Button size="sm" variant="secondary" onClick={() => navigate({ to: '/calendario/mini-rotinas' } as never)}>
+                <ListChecks /> Mini rotinas
+              </Button>
+            )}
+            {scope?.create ? (
+              scope.create(newDate)
+            ) : (
+              <NewMenu
+                onEvent={() => setDraft({ date: newDate })}
+                onTask={() => setTaskDraft({ dueDate: newDate })}
+                onRoutine={() => setRoutineDraft({ frequency: view === 'month' ? 'mensal' : view === 'week' ? 'semanal' : 'diario' })}
+              />
+            )}
           </div>
         </div>
         <div className="filter-bar">
-          <SearchBox label="Buscar no Calendário" value={find} onChange={setFind} />
+          <SearchBox label={`Buscar no ${scope?.label ?? 'Calendário'}`} value={find} onChange={setFind} />
         </div>
+        {scope?.top?.(view, date, data)}
 
         {view === 'month' && <MonthView data={data} date={date} today={today} onDate={(d) => go({ date: d })} onOpenDay={setOpenDay} onOpenMoon={setMoonAt} onToggle={toggle} onOpenItem={openItem} />}
         {view === 'week' && <WeekView data={data} date={date} today={today} onDate={(d) => go({ date: d })} onOpenDay={setOpenDay} onOpenMoon={setMoonAt} onToggle={toggle} onOpenItem={openItem} />}
@@ -230,7 +269,6 @@ export function CalendarPage() {
           </>
         )}
         {!isOwn(view) && <ForeignView key={view} id={view} data={foreignData} today={today} options={views.optionsOf(view)} setOptions={(p) => views.setOptions(view, p)} />}
-      </div>
       <DayDialog date={openDay} onOpenChange={(o) => !o && setOpenDay(null)} />
       {moonAt && <MoonDialog open onOpenChange={(o) => !o && setMoonAt(null)} date={moonAt} />}
       <EventDialog event={null} draft={draft} onOpenChange={(o) => !o && setDraft(null)} />

@@ -120,7 +120,7 @@ test('Caderno em página inteira: páginas dentro de páginas, largura e folhear
   expect(errors).toEqual([])
 })
 
-test('Calendário de Estudos: criar uma sessão e marcar como feita', async ({ page }) => {
+test('Calendário de Estudos: as visualizações do Calendário geral, criar uma sessão e marcar como feita', async ({ page }) => {
   const errors = noErrors(page)
   await page.goto('/pilares/estudos/calendario')
   await page.getByRole('button', { name: 'Sessão de estudo' }).click()
@@ -129,10 +129,15 @@ test('Calendário de Estudos: criar uma sessão e marcar como feita', async ({ p
   await dlg.getByLabel('Resultados').getByRole('button').first().click()
   await dlg.getByRole('button', { name: 'Salvar' }).click()
   await expect(dlg).toBeHidden()
-  await page.getByRole('tab', { name: 'Dia' }).click()
-  const done = page.getByRole('checkbox', { name: /Feita: / }).first()
+  // as mesmas visualizações do Calendário geral, só com o que é de estudo
+  await page.getByRole('tab', { name: 'Diária' }).click()
+  const done = page.getByRole('checkbox', { name: 'Concluir: Alfabeto' }).first()
   await done.check()
   await expect(done).toBeChecked()
+  await expect(page.getByRole('group', { name: 'Resumo do período' })).toContainText('1 feita')
+  // clicar na sessão abre a ficha da sessão de estudo
+  await page.getByRole('button', { name: 'Alfabeto', exact: false }).filter({ hasText: 'Alfabeto' }).first().click()
+  await expect(page.getByRole('dialog', { name: /sessão de estudo/i })).toBeVisible()
   expect(errors).toEqual([])
 })
 

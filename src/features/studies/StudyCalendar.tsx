@@ -1,20 +1,21 @@
 import { useMemo, useState, type CSSProperties } from 'react'
-import { ChevronLeft, ChevronRight, ExternalLink, Plus, Trash2, X } from 'lucide-react'
+import { ExternalLink, Plus, Trash2, X } from 'lucide-react'
 import { useNavigate } from '@tanstack/react-router'
 import { Button, Dialog, SelectField, TextArea, TextField } from '@/design-system/components'
 import { useCollection, useInsert, useRemove, useUpdate } from '@/data/hooks'
 import type { CalendarEvent, EventLog } from '@/domain/entities'
 import { eventsOn } from '@/domain/day'
-import { buildRepeat, describeRepeat, readRepeat, REPEAT_OPTIONS, WEEKDAY_SHORT, type RepeatKind } from '@/domain/tasks'
+import { buildRepeat, describeRepeat, readRepeat, REPEAT_OPTIONS, type RepeatKind } from '@/domain/tasks'
 import { AREA_LABELS, STUDY_COLOR } from '@/domain/studies'
 import { addDaysISO, dateWithWeekday, todayISO, weekdayOfISO } from '@/lib/format'
 import { matchesQuery } from '@/lib/search'
 import { cn } from '@/lib/cn'
 import { WeekdayPicker } from '../common/WeekdayPicker'
-import { capitalize, monthFmt, noon } from '../calendar/shared'
 import { useOpenFullItem } from '../item/useOpenItem'
 import { hoursLabel, sessionMinutes } from '@/domain/study-progress'
 import { useStudyData, type StudyData } from './data'
+import { CalendarBoard, type CalendarScope } from '../calendar/CalendarPage'
+import type { CalendarData } from '@/domain/calendar'
 
 const EMPTY: never[] = []
 const HHMM = /^\d{2}:\d{2}$/
@@ -54,103 +55,62 @@ const plusMinutes = (a: string, min: number) => {
 
 /* ---------- Página ---------- */
 
-type View = 'mes' | 'semana' | 'dia'
+/** Só o que é de estudo: sessões de estudo, tarefas de Estudos e o que é do pilar Estudos (compromissos, rotina, hábitos). */
+export const studyOnly = (d: CalendarData): CalendarData => ({
+  ...d,
+  events: d.events.filter((e) => isStudySession(e) || (!e.deletedAt && e.pillar === 'estudos')),
+  tasks: d.tasks.filter((t) => t.area === 'estudos' || t.pillar === 'estudos'),
+  routine: d.routine.filter((b) => b.pillar === 'estudos'),
+  habits: d.habits.filter((h) => h.pillar === 'estudos'),
+  houseTasks: [],
+  fitSessions: [],
+})
 
-/** Calendário de Estudos: mês, semana (começa no domingo) e dia; as sessões são as mesmas do Calendário geral. */
+/** Os dias que o resumo conta, conforme a visualização. */
+const summaryDays = (view: string, date: string): string[] => {
+  if (view === 'week' || view === 'weekhours') {
+    const ws = addDaysISO(date, -weekdayOfISO(date))
+    return Array.from({ length: 7 }, (_, i) => addDaysISO(ws, i))
+  }
+  if (view === 'day') return [date]
+  const m0 = `${date.slice(0, 7)}-01`
+  return Array.from({ length: 31 }, (_, i) => addDaysISO(m0, i)).filter((d) => d.slice(0, 7) === date.slice(0, 7))
+}
+
+/** Calendário de Estudos: as mesmas visualizações do Calendário geral, só com o que é de estudo. */
 export function StudyCalendarView() {
   const data = useStudyData()
-  const { sessions, logs } = useStudySessions()
+  const { logs } = useStudySessions()
   const today = todayISO()
-  const [view, setView] = useState<View>('semana')
-  const [date, setDate] = useState(today)
   const [dlg, setDlg] = useState<{ event: CalendarEvent | null; date: string; occurrence?: string } | null>(null)
-  const weekStart = addDaysISO(date, -weekdayOfISO(date))
-  const month0 = `${date.slice(0, 7)}-01`
-  const gridStart = addDaysISO(month0, -weekdayOfISO(month0))
-  const step = (dir: number) => {
-    if (view === 'dia') setDate(addDaysISO(date, dir))
-    else if (view === 'semana') setDate(addDaysISO(date, dir * 7))
-    else {
-      const d = noon(month0)
-      d.setUTCMonth(d.getUTCMonth() + dir)
-      setDate(d.toISOString().slice(0, 10))
-    }
-  }
-  const title = view === 'mes' ? capitalize(monthFmt.format(noon(month0))) : view === 'semana' ? `Semana de ${dateWithWeekday(weekStart)} a ${dateWithWeekday(addDaysISO(weekStart, 6))}` : capitalize(dateWithWeekday(date))
-  const on = (iso: string) => eventsOn(sessions, iso)
-  const open = (e: CalendarEvent, iso: string) => setDlg({ event: e, date: iso, occurrence: iso })
-
-  return (
-    <div className="flex flex-col gap-3">
-      <div className="es-cal-head">
-        <div className="view-tabs" role="tablist" aria-label="Visão do Calendário de Estudos">
-          {(
-            [
-              ['mes', 'Mês'],
-              ['semana', 'Semana'],
-              ['dia', 'Dia'],
-            ] as const
-          ).map(([v, l]) => (
-            <button key={v} type="button" role="tab" aria-selected={view === v} className={cn('view-tab', view === v && 'is-on')} onClick={() => setView(v)}>
-              {l}
-            </button>
-          ))}
-        </div>
-        <div className="flex items-center gap-1">
-          <button type="button" className="icon-btn" aria-label="Anterior" onClick={() => step(-1)}>
-            <ChevronLeft className="h-4 w-4" />
-          </button>
-          <Button size="sm" variant="ghost" onClick={() => setDate(today)}>
-            Hoje
-          </Button>
-          <button type="button" className="icon-btn" aria-label="Próximo" onClick={() => step(1)}>
-            <ChevronRight className="h-4 w-4" />
-          </button>
-        </div>
-        <h2 className="m-0 flex-1 text-base font-semibold">{title}</h2>
-        <Button size="sm" onClick={() => setDlg({ event: null, date: view === 'mes' && date.slice(0, 7) !== today.slice(0, 7) ? month0 : date })}>
+  const events = useCollection('events').data ?? EMPTY
+  const scope = useMemo<CalendarScope>(
+    () => ({
+      key: 'estudos-calendario',
+      label: 'Calendário de Estudos',
+      path: '/pilares/estudos/calendario',
+      filter: studyOnly,
+      create: (date) => (
+        <Button size="sm" onClick={() => setDlg({ event: null, date })}>
           <Plus /> Sessão de estudo
         </Button>
-      </div>
-
-      <CalSummary days={view === 'mes' ? Array.from({ length: 42 }, (_, i) => addDaysISO(gridStart, i)).filter((d) => d.slice(0, 7) === date.slice(0, 7)) : view === 'semana' ? Array.from({ length: 7 }, (_, i) => addDaysISO(weekStart, i)) : [date]} on={on} logs={logs} data={data} today={today} />
-      {view === 'mes' && (
-        <div className="es-month" role="grid" aria-label={title}>
-          {WEEKDAY_SHORT.map((w) => (
-            <div key={w} className="es-month-wd" role="columnheader">
-              {w}
-            </div>
-          ))}
-          {Array.from({ length: 42 }, (_, i) => addDaysISO(gridStart, i)).map((iso) => (
-            <div key={iso} role="gridcell" className={cn('es-month-day', iso.slice(0, 7) !== date.slice(0, 7) && 'is-out', iso === today && 'is-today')}>
-              <button type="button" className="es-month-n" aria-label={`Ver ${dateWithWeekday(iso)}`} onClick={() => (setDate(iso), setView('dia'))}>
-                {Number(iso.slice(8))}
-              </button>
-              {on(iso).map((e) => (
-                <SessionPill key={e.id} e={e} iso={iso} logs={logs} data={data} onOpen={() => open(e, iso)} compact />
-              ))}
-            </div>
-          ))}
-        </div>
-      )}
-      {view === 'semana' && (
-        <div className="es-week">
-          {Array.from({ length: 7 }, (_, i) => addDaysISO(weekStart, i)).map((iso) => (
-            <section key={iso} className={cn('es-week-day', iso === today && 'is-today')} aria-label={dateWithWeekday(iso)}>
-              <button type="button" className="es-week-h" onClick={() => (setDate(iso), setView('dia'))}>
-                <b>{WEEKDAY_SHORT[weekdayOfISO(iso)]}</b> {iso.slice(8)}/{iso.slice(5, 7)}
-              </button>
-              {on(iso).map((e) => (
-                <SessionPill key={e.id} e={e} iso={iso} logs={logs} data={data} onOpen={() => open(e, iso)} />
-              ))}
-              <button type="button" className="es-week-add" aria-label={`Nova sessão em ${dateWithWeekday(iso)}`} onClick={() => setDlg({ event: null, date: iso })}>
-                <Plus className="h-3.5 w-3.5" />
-              </button>
-            </section>
-          ))}
-        </div>
-      )}
-      {view === 'dia' && <DayList iso={date} sessions={on(date)} logs={logs} data={data} onOpen={(e) => open(e, date)} />}
+      ),
+      openEvent: (id, date) => {
+        const e = events.find((x) => x.id === id)
+        if (!e || !isStudySession(e)) return false
+        setDlg({ event: e, date, occurrence: date })
+        return true
+      },
+      top: (view, date, cal) => {
+        const sessions = cal.events.filter(isStudySession)
+        return <CalSummary days={summaryDays(view, date)} on={(iso) => eventsOn(sessions, iso)} logs={logs} data={data} today={today} />
+      },
+    }),
+    [events, logs, data, today],
+  )
+  return (
+    <div className="flex flex-col gap-5">
+      <CalendarBoard scope={scope} />
       <StudySessionDialog open={!!dlg} onOpenChange={(o) => !o && setDlg(null)} event={dlg?.event ?? null} draft={dlg && !dlg.event ? { date: dlg.date } : null} occurrence={dlg?.occurrence} />
     </div>
   )
@@ -227,16 +187,6 @@ export function DayList({ iso, sessions, logs, data, onOpen, empty = 'Nenhuma se
         )
       })}
     </ul>
-  )
-}
-
-function SessionPill({ e, iso, logs, data, onOpen, compact }: { e: CalendarEvent; iso: string; logs: EventLog[]; data: StudyData; onOpen: () => void; compact?: boolean }) {
-  const done = !!logs.find((l) => l.eventId === e.id && l.date === iso && !l.deletedAt)?.done
-  const tg = sessionTarget(e, data)
-  return (
-    <button type="button" className={cn('es-ev', done && 'is-done', compact && 'is-compact')} style={{ '--c': tg?.color ?? STUDY_COLOR } as CSSProperties} onClick={onOpen} title={tg?.label}>
-      {e.startTime && <span className="es-ev-t">{e.startTime}</span>} {e.title}
-    </button>
   )
 }
 
