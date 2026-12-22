@@ -6,6 +6,10 @@ export type WardrobeUI = {
   openBatch: () => void
   openWear: (seed?: { itemIds?: string[]; lookId?: string | null; date?: string }) => void
   openItem: (id: string) => void
+  /** a ficha da peça para editar (do lado) */
+  editItem: (id: string) => void
+  /** o editor do look */
+  editLook: (id: string) => void
   openLook: (id: string | 'novo', seed?: { itemIds: string[]; occasion?: string | null; climate?: string | null }) => void
   openPlan: (seed?: { date?: string; lookId?: string | null }) => void
 }

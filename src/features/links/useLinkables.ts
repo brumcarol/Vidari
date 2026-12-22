@@ -133,17 +133,11 @@ const HEALTH_KIND: Record<string, string> = { consulta: 'Consulta', exame: 'Exam
 const DIARY_KIND: Record<string, string> = { emocao: 'Registro emocional', reflexao: 'Reflexão do dia', descoberta: 'Descoberta', revisao: 'Revisão', gatilho: 'Gatilho', padrao: 'Padrão', estrategia: 'Estratégia', inventario: 'Inventário' }
 
 const VISUAL = '/pilares/beleza/identidade-visual'
-const WARDROBE = '/pilares/beleza/guarda-roupa'
 /** Os tipos que abrem a página deles (os outros abrem a paginazinha). */
 const PAGE_OF: Partial<Record<LinkType, (id: string) => { to: string; params?: Record<string, string>; search?: Record<string, string> }>> = {
   poema: (id) => ({ to: '/palavras/poemas/poema/$id', params: { id } }),
   estudo: (id) => ({ to: '/ver/$tipo/$id', params: { tipo: 'estudo', id } }),
   fragmento: () => ({ to: '/palavras/poemas/fragmentos' }),
-  peca: (id) => ({ to: WARDROBE, search: { parte: 'acervo', id } }),
-  look: (id) => ({ to: WARDROBE, search: { parte: 'looks', aba: 'meus', id } }),
-  referencia: (id) => ({ to: VISUAL, search: { parte: 'arquivo', id } }),
-  painel: (id) => ({ to: VISUAL, search: { parte: 'paineis', id } }),
-  paleta: (id) => ({ to: VISUAL, search: { parte: 'biblioteca', aba: 'paletas', id } }),
   combinacao: (id) => ({ to: VISUAL, search: { parte: 'laboratorio', id } }),
   diario: (id) => ({ to: '/palavras/diario/arquivo', search: { abrir: id } }),
   gasto: () => ({ to: '/pilares/financas/despesas-variaveis' }),

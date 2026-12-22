@@ -31,6 +31,14 @@ const row = Buffer.concat([Buffer.from([0]), Buffer.from(Array.from({ length: SI
 const PNG = Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), chunk('IHDR', ihdr), chunk('IDAT', deflateSync(Buffer.concat(Array(SIZE).fill(row)))), chunk('IEND', Buffer.alloc(0))])
 const file = (name: string) => ({ name, mimeType: 'image/png', buffer: PNG })
 
+/** 22/12: tocar na peça abre a paginazinha; “Editar” abre a ficha (do lado). */
+async function openSheet(page: Page, name: string) {
+  await page.getByRole('button', { name: `Abrir ${name}` }).click()
+  const peek = page.getByRole('dialog', { name: 'Paginazinha' })
+  await expect(peek.getByRole('heading', { name })).toBeVisible()
+  await peek.locator('[data-edit]').click()
+}
+
 async function addQuick(page: Page, cat: string, name: string) {
   await page.getByRole('button', { name: 'Cadastrar peça' }).first().click()
   const dlg = page.getByRole('dialog', { name: 'Cadastrar peça' })
@@ -96,7 +104,7 @@ test('Guarda-roupa: cadastrar, combinar, planejar, usar e ver os números', asyn
   await page.getByLabel('Buscar no acervo').fill('')
 
   // ficha: estado e duas fotos (o tênis ficou com duas)
-  await page.getByRole('button', { name: 'Abrir Tênis branco (exemplo)' }).click()
+  await openSheet(page, 'Tênis branco (exemplo)')
   const ficha = page.getByRole('dialog', { name: 'Tênis branco (exemplo)' })
   await expect(ficha.getByRole('img', { name: 'Foto 2' })).toBeVisible()
   await ficha.getByRole('button', { name: 'Tornar a foto 2 a principal' }).click()
@@ -142,7 +150,7 @@ test('Guarda-roupa: cadastrar, combinar, planejar, usar e ver os números', asyn
 
   // histórico na ficha e estatísticas
   await page.goto(`${BASE}?parte=acervo`)
-  await page.getByRole('button', { name: 'Abrir Camisa azul (exemplo)' }).click()
+  await openSheet(page, 'Camisa azul (exemplo)')
   const camisa = page.getByRole('dialog', { name: 'Camisa azul (exemplo)' })
   await camisa.getByRole('tab', { name: /Uso/ }).click()
   await expect(camisa.getByText('pelo calendário · Trabalho (exemplo)')).toBeVisible()
@@ -155,7 +163,7 @@ test('Guarda-roupa: cadastrar, combinar, planejar, usar e ver os números', asyn
 test('Guarda-roupa: excluir um estado pede para onde vão as peças', async ({ page }) => {
   await page.goto(`${BASE}?parte=acervo`)
   await addQuick(page, 'Saias', 'Saia (exemplo)')
-  await page.getByRole('button', { name: 'Abrir Saia (exemplo)' }).click()
+  await openSheet(page, 'Saia (exemplo)')
   await page.getByRole('dialog').getByRole('group', { name: 'Estado' }).getByRole('button', { name: 'Guardada' }).click()
   await page.keyboard.press('Escape')
   await page.goto(`${BASE}?parte=organizar`)

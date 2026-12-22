@@ -13,7 +13,7 @@ import { SagaPage } from '../books/SagaPage'
 import { GenrePage } from '../genres/GenrePage'
 
 /** Os tipos de página completa que abrem em /ver/<tipo>/<id>. */
-export const ITEM_KINDS = ['atividade', 'tarefa', 'habito', 'compromisso', 'casa', 'meta', 'projeto', 'musica', 'album', 'playlist', 'desejo', 'inspiracao', 'lugar', 'mini', 'saga', 'genero', 'cuidado', 'produto', 'beleza', 'profissional', 'consulta', 'treino', 'exercicio', 'estudo', 'episodio'] as const
+export const ITEM_KINDS = ['atividade', 'tarefa', 'habito', 'compromisso', 'casa', 'meta', 'projeto', 'musica', 'album', 'playlist', 'desejo', 'inspiracao', 'lugar', 'mini', 'saga', 'genero', 'cuidado', 'produto', 'beleza', 'profissional', 'consulta', 'treino', 'exercicio', 'estudo', 'episodio', 'peca', 'look', 'paleta', 'referencia', 'painel'] as const
 export type ItemKind = (typeof ITEM_KINDS)[number]
 export type ItemSearch = { data?: string; aba?: string }
 export const validateItemSearch = (s: Record<string, unknown>): ItemSearch => ({
@@ -39,6 +39,15 @@ const HEALTH = {
 
 // Estudos: a página (o caderno) de cada tópico ou país (20/12)
 const StudyTopicPage = lazy(() => import('../studies/TopicPage').then((m) => ({ default: m.StudyTopicPage })))
+
+// 22/12: peças e looks do Guarda-roupa; paletas, referências e painéis da Identidade Visual abrem para ver
+const BEAUTY_MORE = {
+  peca: lazy(() => import('../wardrobe/ItemPages').then((m) => ({ default: m.PecaPage }))),
+  look: lazy(() => import('../wardrobe/ItemPages').then((m) => ({ default: m.LookPage }))),
+  paleta: lazy(() => import('../visual/ItemPages').then((m) => ({ default: m.PaletaPage }))),
+  referencia: lazy(() => import('../visual/ItemPages').then((m) => ({ default: m.RefPage }))),
+  painel: lazy(() => import('../visual/ItemPages').then((m) => ({ default: m.PainelPage }))),
+} as const
 
 const CAL = { atividade: 'routine', tarefa: 'task', habito: 'habit', compromisso: 'event' } as const
 
@@ -85,6 +94,14 @@ function ItemViewInner({ tipo, id, search }: { tipo: string; id: string; search:
         <StudyTopicPage key={id} id={id} />
       </Suspense>
     )
+  if (tipo in BEAUTY_MORE) {
+    const Page = BEAUTY_MORE[tipo as keyof typeof BEAUTY_MORE]
+    return (
+      <Suspense fallback={<p className="item-empty">Carregando…</p>}>
+        <Page key={id} id={id} />
+      </Suspense>
+    )
+  }
   if (tipo in HEALTH) {
     const Page = HEALTH[tipo as keyof typeof HEALTH]
     return (

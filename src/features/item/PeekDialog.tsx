@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import * as RD from '@radix-ui/react-dialog'
 import { useNavigate, useRouterState } from '@tanstack/react-router'
-import { ArrowRight, X } from 'lucide-react'
+import { ArrowRight, Maximize2, PanelRight, X } from 'lucide-react'
 import { useCollection, useUpdate } from '@/data/hooks'
 import { addDaysISO, todayISO } from '@/lib/format'
 import { TitlePage } from '../watch/TitlePage'
@@ -10,6 +10,8 @@ import { HobbyPage } from '../hobbies/HobbyPage'
 import { ItemView } from './ItemRoute'
 import { CustomPropsPanel, WithItemProps } from '../common/customProps'
 import { PeekContext, usePeek, type PeekTarget } from './peek'
+import { useOpenModes } from './openMode'
+import { useSidePeekOpen } from '@/design-system/components/sidePeek'
 
 const noop = () => {}
 
@@ -18,9 +20,20 @@ const noop = () => {}
  * (nome, fatos e ações). “Abrir página ›” leva para a página grande. No celular, sobe de baixo.
  */
 export function PeekDialog() {
-  const { target, close } = usePeek()
+  const { target, close, open } = usePeek()
   const navigate = useNavigate()
   const href = useRouterState({ select: (s) => s.location.href })
+  const path = useRouterState({ select: (s) => s.location.pathname })
+  const { modeOf } = useOpenModes()
+  // “Ao tocar, abrir:” da página (o lápis sempre abre a janela de editar; na lateral, ela vem do lado)
+  const mode = target ? (target.como ?? modeOf(path)) : 'mini'
+  const side = mode === 'lateral'
+  const full = mode === 'grande' && !target?.edit
+  const setSideFlag = useSidePeekOpen((s) => s.set)
+  useEffect(() => {
+    setSideFlag(!!target && side)
+    return () => setSideFlag(false)
+  }, [target, side, setSideFlag])
   const first = useRef(href)
   // mudou de página (ex.: “Ver o dia”): a paginazinha fecha
   useEffect(() => {
@@ -84,29 +97,47 @@ export function PeekDialog() {
     else if (t.tipo === 'hobby') void navigate({ to: '/hobbies', search: { h: t.id } } as never)
     else void navigate({ to: '/ver/$tipo/$id', params: { tipo: t.tipo, id: t.id }, search: { ...(t.data ? { data: t.data } : {}), ...(t.aba ? { aba: t.aba } : {}) } } as never)
   }
+  // “Página grande”: vai direto para ela
+  useEffect(() => {
+    if (target && full) openFull(target)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [target, full])
+  if (full) return null
   return (
     <RD.Root open={!!target} onOpenChange={(o) => !o && close()}>
       <RD.Portal>
         <RD.Overlay className={hidden ? 'dialog-overlay is-peek-hidden' : 'dialog-overlay'} />
-        <RD.Content ref={sheet} className={hidden ? 'peek-sheet is-peek-hidden' : 'peek-sheet'} aria-describedby={undefined}>
-          <RD.Title className="sr-only">Paginazinha</RD.Title>
+        <RD.Content ref={sheet} className={['peek-sheet', side && 'is-side', hidden && 'is-peek-hidden'].filter(Boolean).join(' ')} aria-describedby={undefined}>
+          <RD.Title className="sr-only">{side ? 'Página lateral' : 'Paginazinha'}</RD.Title>
+          {side && target && (
+            <button type="button" className="peek-close peek-expand" aria-label="Abrir a página grande" title="Abrir a página grande" onClick={() => openFull(target)}>
+              <Maximize2 />
+            </button>
+          )}
           <RD.Close className="peek-close" aria-label="Fechar">
             <X />
           </RD.Close>
           {target && (
-            <PeekContext.Provider value={true}>
-              <div className="item-peek">
+            <PeekContext.Provider value={!side}>
+              <div className={side ? 'item-sidepeek' : 'item-peek'}>
                 <WithItemProps tipo={target.tipo} id={target.id}>
                   <PeekBody target={target} />
-                  <div className="peek-props">
-                    <CustomPropsPanel />
-                  </div>
+                  {!side && (
+                    <div className="peek-props">
+                      <CustomPropsPanel />
+                    </div>
+                  )}
                 </WithItemProps>
               </div>
               <div className="peek-foot">
                 {task && !task.recurrence && task.status !== 'concluido' && (
                   <button type="button" className="btn btn-secondary" onClick={postpone}>
                     Adiar 1 dia
+                  </button>
+                )}
+                {!side && (
+                  <button type="button" className="btn btn-secondary" onClick={() => open({ ...target, como: 'lateral' })} title="Abrir na página lateral">
+                    <PanelRight aria-hidden /> Lateral
                   </button>
                 )}
                 <button type="button" className="btn btn-primary" onClick={() => openFull(target)}>

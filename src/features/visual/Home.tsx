@@ -18,6 +18,7 @@ import { newPalette } from './palettes'
 import { seasonByKey } from './content/seasons'
 import { BODY_SHAPE_LABELS, type BodyShape } from '@/domain/aboutMe'
 import type { VisualAnswer } from '@/domain/entities'
+import { useOpenItem } from '../item/useOpenItem'
 
 /** Meu universo visual: o início da Identidade Visual (15/12: sem o seletor Descoberta/Criação, as duas partes juntas). */
 export function VisualHome({ v }: { v: Visual }) {
@@ -153,6 +154,7 @@ function Discovery({ v }: { v: Visual }) {
 }
 
 function Creation({ v }: { v: Visual }) {
+  const openItem = useOpenItem()
   const nav = useVisualNav()
   const insPal = useInsert('visual_palettes')
   const insLook = useInsert('visual_looks')
@@ -215,7 +217,7 @@ function Creation({ v }: { v: Visual }) {
           {panels.length ? (
             <div className="vi-panel-row">
               {panels.map((p) => (
-                <button key={p.id} type="button" className="vi-panel-mini" onClick={() => nav.go('paineis', { id: p.id })}>
+                <button key={p.id} type="button" className="vi-panel-mini" onClick={() => openItem('painel', p.id)}>
                   <PanelView panel={p} refs={refMap} looks={lookMap} />
                   <span className="truncate">{p.name}</span>
                 </button>
@@ -234,7 +236,7 @@ function Creation({ v }: { v: Visual }) {
           {pals.length ? (
             <div className="flex flex-col gap-2">
               {pals.map((p) => (
-                <button key={p.id} type="button" className="vi-pal-row" onClick={() => nav.go('biblioteca', { aba: 'paletas', id: p.id })}>
+                <button key={p.id} type="button" className="vi-pal-row" onClick={() => openItem('paleta', p.id)}>
                   <PaletteStrip colors={p.colors.map((c) => c.hex)} />
                   <span className="truncate">
                     {p.favorite ? '★ ' : ''}
@@ -258,7 +260,7 @@ function Creation({ v }: { v: Visual }) {
           <ul className="vi-ref-strip">
             {refs.map((r) => (
               <li key={r.id}>
-                <button type="button" onClick={() => nav.go('arquivo', { id: r.id })} aria-label={r.title}>
+                <button type="button" onClick={() => openItem('referencia', r.id)} aria-label={r.title}>
                   <Photo src={r.image} alt="" className="vi-ref-strip-img" fallback={<span className="vi-ref-strip-img is-empty">{r.title}</span>} />
                 </button>
               </li>
@@ -274,11 +276,12 @@ function Creation({ v }: { v: Visual }) {
 
 /** Busca geral: referências, paletas, painéis, combinações, estilos, termos, perfil e respostas. */
 function SearchResults({ v, q }: { v: Visual; q: string }) {
+  const openItem = useOpenItem()
   const nav = useVisualNav()
   const groups: { title: string; items: { id: string; label: string; meta?: string; go: () => void }[] }[] = [
-    { title: 'Referências', items: v.refs.filter((r) => matches(q, r.title, r.description, r.tags.join(' '), r.sourceUrl)).map((r) => ({ id: r.id, label: r.title, meta: r.archived ? 'arquivada' : undefined, go: () => nav.go('arquivo', { id: r.id }) })) },
-    { title: 'Paletas', items: v.palettes.filter((p) => matches(q, p.name, p.notes, p.tags.join(' '), p.colors.map((c) => `${c.name ?? ''} ${c.hex}`).join(' '))).map((p) => ({ id: p.id, label: p.name, go: () => nav.go('biblioteca', { aba: 'paletas', id: p.id }) })) },
-    { title: 'Painéis', items: v.panels.filter((p) => matches(q, p.name, p.description, p.tags.join(' '), p.elements.map((e) => e.text ?? '').join(' '))).map((p) => ({ id: p.id, label: p.name, go: () => nav.go('paineis', { id: p.id }) })) },
+    { title: 'Referências', items: v.refs.filter((r) => matches(q, r.title, r.description, r.tags.join(' '), r.sourceUrl)).map((r) => ({ id: r.id, label: r.title, meta: r.archived ? 'arquivada' : undefined, go: () => openItem('referencia', r.id) })) },
+    { title: 'Paletas', items: v.palettes.filter((p) => matches(q, p.name, p.notes, p.tags.join(' '), p.colors.map((c) => `${c.name ?? ''} ${c.hex}`).join(' '))).map((p) => ({ id: p.id, label: p.name, go: () => openItem('paleta', p.id) })) },
+    { title: 'Painéis', items: v.panels.filter((p) => matches(q, p.name, p.description, p.tags.join(' '), p.elements.map((e) => e.text ?? '').join(' '))).map((p) => ({ id: p.id, label: p.name, go: () => openItem('painel', p.id) })) },
     { title: 'Combinações', items: v.looks.filter((l) => matches(q, l.name, l.notes, l.tags.join(' '))).map((l) => ({ id: l.id, label: l.name, go: () => nav.go('laboratorio', { id: l.id }) })) },
     { title: 'Estilos', items: styleItems(v.library).filter((s) => matches(q, s.name, s.entry?.description, s.entry?.notes)).map((s) => ({ id: s.key, label: s.name, go: () => nav.go('biblioteca', { aba: 'estilos', id: s.key }) })) },
     { title: 'Vocabulário', items: termItems(v.library).filter((t) => matches(q, t.name, t.entry?.description, t.entry?.notes)).map((t) => ({ id: t.key, label: t.name, go: () => nav.go('biblioteca', { aba: 'vocabulario', id: t.key }) })) },

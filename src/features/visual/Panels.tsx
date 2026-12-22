@@ -16,6 +16,7 @@ import { Empty, useVisualNav, VHead } from './parts'
 import { PanelView } from './PanelView'
 import { SIZES, TEMPLATES, templateElements, type TemplateKey } from './panelTemplates'
 import { useAnswerMap, type Visual } from './useVisual'
+import { useOpenItem } from '../item/useOpenItem'
 
 const PanelEditor = lazy(() => import('./PanelEditor').then((m) => ({ default: m.PanelEditor })))
 
@@ -24,6 +25,7 @@ type F = 'todos' | 'favoritos' | 'arquivados'
 export function PanelsPart({ v }: { v: Visual }) {
   const nav = useVisualNav()
   const open = nav.id ? v.panels.find((p) => p.id === nav.id) : null
+  const openItem = useOpenItem()
   const [creating, setCreating] = useState(nav.aba === 'novo')
   const [q, setQ] = useState('')
   const [f, setF] = useState<F>('todos')
@@ -62,7 +64,7 @@ export function PanelsPart({ v }: { v: Visual }) {
         <ul className="vi-panel-grid">
           {list.map((p) => (
             <li key={p.id} className="vi-panel-card">
-              <button type="button" className="vi-panel-open" onClick={() => nav.setSub({ id: p.id, aba: undefined })}>
+              <button type="button" className="vi-panel-open" onClick={() => openItem('painel', p.id)}>
                 <PanelView panel={p} refs={refMap} looks={lookMap} />
                 <span className="vi-panel-meta">
                   <b className="truncate">{p.name}</b>

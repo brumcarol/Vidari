@@ -10,6 +10,8 @@ import { toast } from '@/design-system/components/Toaster'
 import type { SavedView, ViewTypeId } from '@/views/types'
 import { emptyConfig } from '@/views/types'
 import { DragHandle, useDragReorder } from './Reorder'
+import { useRouterState } from '@tanstack/react-router'
+import { OPEN_MODES, useOpenModes } from '../item/openMode'
 
 /**
  * "⚙ Visualizações": cada página guarda quais visualizações aparecem como abas.
@@ -159,6 +161,7 @@ export function ViewsMenu<Id extends ViewTypeId>({ pageLabel, options, enabled, 
             })}
           </div>
           <p className="mb-0 mt-2 text-xs text-muted">Cada página guarda a sua escolha. As “outras do app” mostram os dados desta página do jeito delas.</p>
+          <OpenModePicker />
         </Popover.Content>
       </Popover.Portal>
     </Popover.Root>
@@ -186,6 +189,25 @@ function TabOrder<Id extends ViewTypeId>({ options, enabled, onMove }: { options
           )
         })}
       </ol>
+    </div>
+  )
+}
+
+/** “Ao tocar, abrir:” (22/12): paginazinha, página lateral ou página grande, guardado para esta página. */
+export function OpenModePicker() {
+  const path = useRouterState({ select: (s) => s.location.pathname })
+  const { modeOf, setMode } = useOpenModes()
+  const mode = modeOf(path)
+  return (
+    <div className="views-open">
+      <p className="views-group">Ao tocar, abrir:</p>
+      <div className="views-open-row" role="radiogroup" aria-label="Ao tocar, abrir">
+        {OPEN_MODES.map((m) => (
+          <button key={m.value} type="button" role="radio" aria-checked={mode === m.value} className={cn('chip chip-sm', mode === m.value && 'is-on')} onClick={() => setMode(path, m.value)}>
+            {m.label}
+          </button>
+        ))}
+      </div>
     </div>
   )
 }

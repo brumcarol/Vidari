@@ -2,6 +2,7 @@ import { useRef, useState, type ReactNode } from 'react'
 import * as RD from '@radix-ui/react-dialog'
 import { X } from 'lucide-react'
 import { cn } from '@/lib/cn'
+import { useSidePeekOpen } from './sidePeek'
 
 /**
  * Janela (mini página). Arredondada e leve; no celular sobe de baixo como uma folha,
@@ -11,6 +12,9 @@ import { cn } from '@/lib/cn'
 export function Dialog({ open, onOpenChange, title, description, eyebrow, accent, side, wide, children }: { open: boolean; onOpenChange: (o: boolean) => void; title: string; description?: string; eyebrow?: ReactNode; accent?: string; /** no computador, abre como painel do lado direito */ side?: boolean; /** janela mais larga (editores com prévia ao lado) */ wide?: boolean; children: ReactNode }) {
   const start = useRef<number | null>(null)
   const [drag, setDrag] = useState(0)
+  // aberta a partir da página lateral (ex.: “Editar”): vem do lado também
+  const fromSide = useSidePeekOpen((s) => s.on)
+  if (fromSide) side = true
   const end = () => {
     if (drag > 90) onOpenChange(false)
     start.current = null

@@ -16,6 +16,7 @@ import type { Visual } from './useVisual'
 import { enqueue } from '@/data/write-queue'
 import { nowISO } from '@/lib/id'
 import { LinksBlock } from '../links/LinksPanel'
+import { useOpenItem } from '../item/useOpenItem'
 
 type F = 'todas' | 'favoritas' | 'arquivadas'
 
@@ -27,6 +28,7 @@ export function PalettesPart({ v }: { v: Visual }) {
   const [f, setF] = useState<F>('todas')
   const [compare, setCompare] = useState<string[]>([])
   const open = nav.id ? v.palettes.find((p) => p.id === nav.id) : null
+  const openItem = useOpenItem()
   if (nav.id && open) return <PaletteEditor key={open.id} p={open} v={v} />
   const list = v.palettes.filter((p) => (f === 'arquivadas' ? p.archived : !p.archived && (f === 'todas' || p.favorite)) && matches(q, p.name, p.notes, p.tags.join(' '), p.colors.map((c) => `${c.name ?? ''} ${c.hex}`).join(' ')))
   const cmp = compare.map((id) => v.palettes.find((p) => p.id === id)).filter((p): p is VisualPalette => !!p)
@@ -55,7 +57,7 @@ export function PalettesPart({ v }: { v: Visual }) {
         <ul className="vi-pal-grid">
           {list.map((p) => (
             <li key={p.id} className="vi-pal-card">
-              <button type="button" className="vi-pal-open" onClick={() => nav.setSub({ id: p.id })}>
+              <button type="button" className="vi-pal-open" onClick={() => openItem('paleta', p.id)}>
                 <PaletteStrip colors={p.colors.map((c) => c.hex)} className="vi-pal-strip" />
                 <b className="truncate">{p.name}</b>
                 <small className="text-muted">

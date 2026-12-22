@@ -10,6 +10,7 @@ import { PARTS } from './meta'
 import { useWardrobe, useWardrobeNav } from './useWardrobe'
 import { WardrobeUICtx, type WardrobeUI } from './ui'
 import { WardrobeHome } from './Home'
+import { usePeek } from '../item/peek'
 
 const Collection = lazy(() => import('./Collection').then((m) => ({ default: m.CollectionPart })))
 const Looks = lazy(() => import('./Looks').then((m) => ({ default: m.LooksPart })))
@@ -42,14 +43,24 @@ export function WardrobePage() {
     // só ao abrir a página
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
-  const [look, setLook] = useState<LookOpen | null>(null)
+  const [look, setLook] = useState<LookOpen | null>(() => (search.look ? { id: search.look } : null))
+  useEffect(() => {
+    if (!search.look) return
+    setLook({ id: search.look })
+    nav.setSub({ look: undefined })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [search.look])
+  const peek = usePeek((s) => s.open)
   const ui = useMemo<WardrobeUI>(
     () => ({
       openAdd: setAdd,
       openBatch: () => setBatch(true),
       openWear: (seed) => setWear(seed ?? {}),
-      openItem: (id) => nav.setSub({ id }),
-      openLook: (id, seed) => setLook({ id, seed }),
+      // 22/12: tocar abre para ver (paginazinha, lateral ou página grande); editar é um botão
+      openItem: (id) => peek({ tipo: 'peca', id }),
+      editItem: (id) => nav.setSub({ id }),
+      openLook: (id, seed) => (id === 'novo' ? setLook({ id, seed }) : peek({ tipo: 'look', id })),
+      editLook: (id) => setLook({ id }),
       openPlan: (seed) => setPlan(seed ?? {}),
     }),
     // nav.setSub só usa o navigate (estável)

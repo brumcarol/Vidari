@@ -19,6 +19,7 @@ import { confirmDelete, Empty, ImportButton, PaletteStrip, Swatches, useVisualNa
 import { newPalette } from './palettes'
 import type { Visual } from './useVisual'
 import { LinksBlock } from '../links/LinksPanel'
+import { useOpenItem } from '../item/useOpenItem'
 
 const VIEWS = ['moodboard', 'gallery', 'list', 'sections', 'timeline'] as const
 type F = 'todas' | 'favoritas' | 'arquivadas'
@@ -43,6 +44,7 @@ export function ArchivePart({ v }: { v: Visual }) {
       matches(q, r.title, r.description, r.tags.join(' '), r.sourceUrl, r.categoryIds.map((id) => catMap.get(id)?.name).join(' ')),
   )
   const open = nav.id ? v.refs.find((r) => r.id === nav.id) : null
+  const openItem = useOpenItem()
   const newRef = () => nav.setSub({ id: ins.mutate({ image: null, title: 'Nova referência', description: null, sourceUrl: null, categoryIds: cat && !cat.startsWith('st:') && cat !== 'sem' ? [cat] : [], styleKeys: cat.startsWith('st:') ? [cat.slice(3)] : [], tags: [], colors: [], date: todayISO(), favorite: false, archived: false, position: Date.now() }) })
   return (
     <div className="flex flex-col gap-4">
@@ -88,12 +90,12 @@ export function ArchivePart({ v }: { v: Visual }) {
       {!list.length ? (
         <Empty action={!v.refs.length ? <ImportButton variant="primary" label="Importar as primeiras imagens" /> : undefined}>{v.refs.length ? 'Nada com esses filtros.' : 'O Arquivo visual está vazio. Importe imagens do aparelho (pode escolher várias de uma vez) ou crie uma referência só com link e descrição.'}</Empty>
       ) : views.view === 'sections' ? (
-        <Universe v={v} list={list} onOpen={(id) => nav.setSub({ id })} onEdit={setCatEdit} />
+        <Universe v={v} list={list} onOpen={(id) => openItem('referencia', id)} onEdit={setCatEdit} />
       ) : views.view === 'list' ? (
         <ul className="vi-ref-list">
           {list.map((r) => (
             <li key={r.id}>
-              <button type="button" className="vi-ref-row" onClick={() => nav.setSub({ id: r.id })}>
+              <button type="button" className="vi-ref-row" onClick={() => openItem('referencia', r.id)}>
                 <Photo src={r.image} alt="" className="vi-ref-thumb" fallback={<span className="vi-ref-thumb is-empty" />} />
                 <span className="min-w-0 flex-1">
                   <b className="block truncate">
@@ -108,12 +110,12 @@ export function ArchivePart({ v }: { v: Visual }) {
           ))}
         </ul>
       ) : views.view === 'timeline' ? (
-        <Timeline list={list} onOpen={(id) => nav.setSub({ id })} />
+        <Timeline list={list} onOpen={(id) => openItem('referencia', id)} />
       ) : (
         <ul className={cn(views.view === 'moodboard' ? 'vi-mural' : 'vi-gallery')}>
           {list.map((r) => (
             <li key={r.id}>
-              <RefTile r={r} onOpen={() => nav.setSub({ id: r.id })} />
+              <RefTile r={r} onOpen={() => openItem('referencia', r.id)} />
             </li>
           ))}
         </ul>
@@ -247,6 +249,7 @@ async function extractColors(url: string, n = 5): Promise<string[]> {
 }
 
 function RefDialog({ r, v, onClose }: { r: VisualRef; v: Visual; onClose: () => void }) {
+  const openItem = useOpenItem()
   const nav = useVisualNav()
   const update = useUpdate('visual_refs')
   const remove = useRemove('visual_refs')
@@ -323,7 +326,7 @@ function RefDialog({ r, v, onClose }: { r: VisualRef; v: Visual; onClose: () => 
             <ul className="vi-list">
               {panels.map((p) => (
                 <li key={p.id} className="flex items-center gap-2">
-                  <button type="button" className="pm-linkbtn flex-1 text-left" onClick={() => nav.go('paineis', { id: p.id })}>
+                  <button type="button" className="pm-linkbtn flex-1 text-left" onClick={() => openItem('painel', p.id)}>
                     {p.name}
                   </button>
                   <Button size="sm" variant="ghost" onClick={() => updPanel.mutate({ id: p.id, patch: { elements: p.elements.filter((e) => e.refId !== r.id) } })}>
