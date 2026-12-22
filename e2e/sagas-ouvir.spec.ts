@@ -18,6 +18,8 @@ test('Sagas: subpágina com filtros, saga nova com livros da Biblioteca na ordem
   await d.getByLabel('Nome da saga').fill('Saga Nova (exemplo)')
   await d.getByLabel('Quantos livros a saga tem').fill('3')
   const pick = d.getByRole('combobox', { name: 'Pôr um livro da Biblioteca' })
+  // rola até os livros: o rodapé fixo da janela pode cobrir o botão
+  await pick.evaluate((el) => el.scrollIntoView({ block: 'center' }))
   await pick.selectOption({ label: 'Livro A (exemplo)' })
   await d.getByRole('button', { name: 'Pôr', exact: true }).click()
   await pick.selectOption({ label: 'Livro B (exemplo)' })

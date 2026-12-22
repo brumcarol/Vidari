@@ -10119,3 +10119,5 @@ body:has(.floating-candle) .page-fabs.is-right { bottom: calc(16.4rem + env(safe
 .room-block > .room-week { display: none; }
 @media (min-width: 40rem) { .house-cols:has(> .room-block) { grid-template-columns: repeat(auto-fill, minmax(min(100%, 25rem), 1fr)); } }
 @media (min-width: 72rem) { .house-cols:has(> .is-freq) { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+/* o campo focado para acima do rodapé fixo das janelas */
+.dialog-content { scroll-padding-bottom: 5.5rem; }
