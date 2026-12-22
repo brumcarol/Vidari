@@ -94,8 +94,7 @@ test('Música: abas no topo (igual Sons), músicas com gênero e clima, tocar, f
   await page.getByRole('tablist', { name: 'Partes das Avaliações' }).getByRole('tab', { name: /^Para escrever/ }).click()
   await expect(page.getByRole('main')).toContainText('Álbum (exemplo)')
   // a página Gêneros conta as músicas
-  await page.goto('/generos')
-  await page.getByRole('group', { name: 'Filtrar' }).getByRole('button', { name: 'Músicas' }).click()
+  await page.goto('/generos/musicas')
   await expect(page.getByText('MPB (exemplo)').first()).toBeVisible()
 })
 

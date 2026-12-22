@@ -961,3 +961,4 @@ Ela não quis Materiais e Biblioteca iguais ao Fichário: viraram páginas comun
 - Painel do mês: visualização nova `panel`, primeira em Variáveis e Fixas. Para quem já tinha as visualizações guardadas, ela é ligada uma vez e posta na frente (`useIntroduceView`, preferência `visao-nova:<página>`); se ela desligar depois, não volta.
 - “Ainda posso gastar”: usa o limite geral do mês; sem ele, a soma dos limites das categorias; sem nenhum, mostra só o gasto. “Anotar um gasto” grava para hoje.
 - Paletas de Aparência: favoritas e escondidas na preferência `paletas-marcas` (as suas como `minha:<id>`). Paleta pronta nunca é apagada, só escondida.
+- Gêneros: as subpáginas (`/generos/filmes-series-e-livros`, `/generos/musicas`) usam a mesma lista de antes filtrada pelo tipo, e as visualizações e a “Minha ordem” continuam guardadas como `generos` (vale nas duas). `/generos?g=` continua levando à página do gênero.

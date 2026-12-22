@@ -8947,3 +8947,16 @@ body:has(.nt-col-rs.is-active) { cursor: col-resize; user-select: none; }
 .fin-bill-paid { color: #2f7a52; background: color-mix(in srgb, #2f8a5b 12%, var(--v-surface)); border-color: transparent; }
 .fin-bill-paid svg { width: .85rem; height: .85rem; }
 @media (max-width: 520px) { .fin-bill { grid-template-columns: auto minmax(0, 1fr) auto; } .fin-bill > :last-child { grid-column: 2 / -1; justify-self: start; } }
+
+/* 22/12: Gêneros — visão geral das duas subpáginas */
+.gn-over { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr)); align-items: start; }
+.gn-over-card { display: flex; flex-direction: column; gap: .6rem; padding: 1.1rem 1.2rem; border-radius: 20px; background: var(--v-surface); box-shadow: inset 0 0 0 1px var(--v-line); }
+.gn-over-card header { display: flex; align-items: center; gap: .8rem; }
+.gn-over-card h2 { margin: 0; font: 600 1.3rem var(--v-font-display, Georgia, serif); }
+.gn-over-card header p { margin: 0; font-size: .82rem; color: var(--v-muted); }
+.gn-over-card h3 { margin: .4rem 0 0; font-size: .7rem; font-weight: 700; letter-spacing: .07em; text-transform: uppercase; color: var(--v-muted); }
+.gn-over-ic { display: grid; place-items: center; width: 2.8rem; height: 2.8rem; border-radius: 14px; background: color-mix(in srgb, var(--v-brand) 10%, var(--v-surface)); font-size: 1.4rem; flex: none; }
+.gn-over-top { list-style: none; margin: 0; padding: 0; display: grid; gap: .35rem; grid-template-columns: repeat(auto-fill, minmax(min(100%, 10rem), 1fr)); counter-reset: gn; }
+.gn-over-top li button { width: 100%; display: flex; flex-direction: column; align-items: flex-start; gap: .05rem; padding: .45rem .65rem .45rem .8rem; border: 0; border-radius: 12px; background: color-mix(in srgb, var(--p) 9%, var(--v-surface)); box-shadow: inset 3px 0 0 var(--p); color: var(--v-ink); font: inherit; font-weight: 600; text-align: left; cursor: pointer; }
+.gn-over-top li button:hover { background: color-mix(in srgb, var(--p) 16%, var(--v-surface)); }
+.gn-over-top small { font-size: .72rem; font-weight: 500; color: var(--v-muted); }

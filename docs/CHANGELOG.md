@@ -1125,3 +1125,8 @@ Prévia aprovada: “Prévia: Sagas e Ouvir” (8 telas). Mudança no banco (mig
 - **Acompanhamento de Estudos**: os quatro números com ícones e as linhas viraram cartões com ícone grande e a barra colorida.
 - Sem SQL novo (favoritas/escondidas e a escolha da comparação ficam nas preferências).
 - Testes: `e2e/financas.spec.ts` (painel das fixas e das variáveis, anotar rápido), `e2e/revisao-2112.spec.ts` (paginazinha, Editar e página grande do episódio) e os de paletas atualizados.
+
+## Gêneros com duas subpáginas (22/12)
+- No menu, **Gêneros** ganhou **Filmes, Séries e Livros** e **Músicas**. Cada subpágina mostra só os gêneros dela, com as visualizações, o olho, a busca, os favoritos e o “+ Gênero”.
+- A página **Gêneros** virou a visão geral das duas: quantos gêneros e subgêneros, os **mais vistos e lidos** e os **mais ouvidos** (tocar abre a paginazinha do gênero), os favoritos e “Abrir ›” para cada subpágina. Sem gêneros, a lista pronta continua lá.
+- Testes: `e2e/assistir-generos.spec.ts` (visão geral e subpáginas) e os que abriam `/generos` foram para a subpágina certa.

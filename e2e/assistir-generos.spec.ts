@@ -6,12 +6,22 @@ test('Gêneros: lista pronta em duas partes, página do subgênero, favorito e t
   await expect(page.getByRole('heading', { level: 1, name: 'Gêneros' })).toBeVisible()
   await page.getByRole('button', { name: 'Começar com a lista pronta' }).click()
 
+  // 22/12: a página Gêneros é a visão geral; cada parte tem a sua subpágina
+  await expect(page.getByRole('region', { name: 'Filmes, séries e livros' })).toContainText('gêneros')
+  await page.getByRole('region', { name: 'Música' }).getByRole('link', { name: /^Abrir/ }).click()
+  await expect(page).toHaveURL(/\/generos\/musicas$/)
+  await expect(page.getByRole('heading', { level: 1, name: 'Músicas' })).toBeVisible()
+  await expect(page.getByRole('list', { name: 'Gêneros de filmes, séries e livros' })).toHaveCount(0)
+  await page.goto('/generos/filmes-series-e-livros')
+
   // os gêneros de música ficam separados dos de filmes, séries e livros
   const cards = page.getByRole('list', { name: 'Gêneros de filmes, séries e livros' })
   const songs = page.getByRole('list', { name: 'Gêneros de música' })
   await expect(cards.getByRole('button', { name: /^Abrir Suspense/ })).toBeVisible()
   await expect(cards.getByRole('button', { name: /^Abrir MPB/ })).toHaveCount(0)
+  await page.goto('/generos/musicas')
   await expect(songs.getByRole('button', { name: /^Abrir MPB/ })).toBeVisible()
+  await page.goto('/generos/filmes-series-e-livros')
 
   // tocar no cartão abre a paginazinha; “Abrir página” leva à página do gênero
   await cards.getByRole('button', { name: /^Abrir Suspense/ }).click()
@@ -55,7 +65,7 @@ test('Gêneros: lista pronta em duas partes, página do subgênero, favorito e t
   await expect(page).toHaveURL(url)
 
   // filtro de favoritos e tabela
-  await page.goto('/generos')
+  await page.goto('/generos/filmes-series-e-livros')
   await page.getByRole('button', { name: 'Só os favoritos' }).click()
   await expect(cards.getByRole('button', { name: /^Abrir Suspense/ })).toBeVisible()
   await expect(cards.getByRole('button', { name: /^Abrir Romance/ })).toHaveCount(0)
@@ -74,6 +84,7 @@ test('Gêneros: gênero de música novo tem a sua página com músicas', async (
   await dialog.getByRole('textbox', { name: 'Exemplos de músicas, álbuns e artistas' }).fill('Garota de Ipanema')
   await page.keyboard.press('Enter')
   await dialog.getByRole('button', { name: 'Criar' }).click()
+  await page.goto('/generos/musicas')
   const songs = page.getByRole('list', { name: 'Gêneros de música' })
   await songs.getByRole('button', { name: /^Abrir Bossa/ }).click()
   await openFullPage(page)

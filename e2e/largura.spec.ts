@@ -38,6 +38,7 @@ test('Largura: arrastar a beirada do título de uma coluna da tabela', async ({ 
   test.skip(info.project.name === 'celular', 'no celular a tabela rola de lado; arrastar com o dedo fica para o computador e o tablet')
   await page.goto('/generos')
   await page.getByRole('button', { name: 'Começar com a lista pronta' }).click()
+  await page.goto('/generos/filmes-series-e-livros')
   await page.getByRole('tab', { name: 'Tabela' }).click()
   const th = page.getByRole('columnheader', { name: 'Tipo' })
   const w0 = (await th.boundingBox())!.width

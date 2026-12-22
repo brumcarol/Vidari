@@ -50,7 +50,7 @@ test('Minha ordem nas Sagas: o ⋮⋮ das Coleções vale na Lista e fica guarda
 test('Minha ordem nos Gêneros: o ⋮⋮ dos cartões fica guardado', async ({ page }) => {
   const g = (n: number, name: string) => ({ id: id(n), name, parentId: null, appliesTo: ['filme'], vibe: [], refs: [], answers: {}, music: [], favorite: false, position: n })
   await seed(page, { genres: [g(1, 'Aventura (exemplo)'), g(2, 'Comédia (exemplo)')] })
-  await page.goto('/generos')
+  await page.goto('/generos/filmes-series-e-livros')
   const cards = page.getByRole('list', { name: 'Gêneros de filmes, séries e livros' }).getByRole('listitem')
   await expect(cards.first()).toContainText('Aventura (exemplo)')
   await page.getByRole('button', { name: 'Mudar a ordem: Comédia (exemplo)' }).focus()

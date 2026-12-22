@@ -1,6 +1,6 @@
 import { Fragment, useState } from 'react'
 import { Plus, Star } from 'lucide-react'
-import { Navigate, useSearch } from '@tanstack/react-router'
+import { Link, Navigate, useSearch } from '@tanstack/react-router'
 import { pageByKey } from '@/config/navigation'
 import { useCollection, useInsert, useUpdate } from '@/data/hooks'
 import { Button, EmptyState, PillGroup } from '@/design-system/components'
@@ -51,11 +51,138 @@ export function GenresPage() {
   const search = useSearch({ strict: false }) as { g?: string }
   // o endereço antigo (?g=) leva para a página do gênero
   if (search.g) return <Navigate to="/ver/$tipo/$id" params={{ tipo: 'genero', id: search.g } as never} replace />
-  return <GenresList />
+  return <GenresOverview />
 }
 
-function GenresList() {
+/** Gêneros › Filmes, Séries e Livros (22/12): só os gêneros das histórias. */
+export function GenresMediaPage() {
+  return <GenresList type="midia" />
+}
+/** Gêneros › Músicas (22/12): só os gêneros do que ela ouve. */
+export function GenresMusicPage() {
+  return <GenresList type="musica" />
+}
+
+/** A lista pronta dos gêneros mais comuns (só os nomes), uma vez, sem repetir os que já existem. */
+function useSeedGenres(raw: Genre[]) {
+  const insert = useInsert('genres')
+  return () => {
+    let pos = Date.now()
+    for (const s of STARTER_GENRES) {
+      if (raw.some((g) => !g.parentId && g.name.toLowerCase() === s.name.toLowerCase())) continue
+      const appliesTo = appliesFromCode(s.applies)
+      const id = insert.mutate({ name: s.name, appliesTo, vibe: [], refs: [], answers: {}, music: [], favorite: false, position: pos++ })
+      for (const sub of s.subs) insert.mutate({ name: sub, parentId: id, appliesTo, vibe: [], refs: [], answers: {}, music: [], favorite: false, position: pos++ })
+    }
+  }
+}
+
+/** Gêneros (visão geral, 22/12): as duas partes lado a lado, com os mais vistos e lidos e os mais ouvidos. */
+function GenresOverview() {
   const page = pageByKey('generos')!
+  const peek = usePeek((x) => x.open)
+  const q = useCollection('genres')
+  const raw = q.data ?? EMPTY
+  const titles = useCollection('titles').data ?? EMPTY
+  const books = useCollection('books').data ?? EMPTY
+  const music = useMusicItems()
+  const seed = useSeedGenres(raw)
+  const [draft, setDraft] = useState<GenreDraft | null>(null)
+  const tops = topGenres(raw)
+  const all = raw.filter((g) => !g.parentId || tops.some((t) => t.id === g.parentId))
+  return (
+    <>
+      <PageHeader page={page} />
+      <div className="mx-auto flex max-w-[1240px] flex-col gap-5 px-4 pb-48 pt-6 tablet:px-8 tablet:pb-36">
+        {q.isLoading ? (
+          <p className="m-0 text-sm text-muted">Carregando…</p>
+        ) : !tops.length ? (
+          <div className="card">
+            <EmptyState title="Nenhum gênero ainda">
+              <p className="m-0">Comece com a lista pronta dos gêneros mais comuns (de filmes, séries e livros, e de música; só os nomes, com os subgêneros) e depois edite, apague ou crie os seus. Ou crie do zero.</p>
+              <div className="mt-3 flex flex-wrap justify-center gap-2">
+                <Button onClick={seed}>Começar com a lista pronta</Button>
+                <Button variant="secondary" onClick={() => setDraft({ parentId: null, type: 'midia' })}>
+                  Criar gênero
+                </Button>
+                <Button variant="secondary" onClick={() => setDraft({ parentId: null, type: 'musica' })}>
+                  Criar gênero de música
+                </Button>
+              </div>
+            </EmptyState>
+          </div>
+        ) : (
+          <div className="gn-over">
+            {SECTIONS.map((sec) => {
+              const sub = pageByKey(sec.type === 'musica' ? 'generos-musica' : 'generos-midia')!
+              const mine = tops.filter((g) => typeOf(g) === sec.type)
+              const subCount = all.filter((g) => g.parentId && mine.some((t) => t.id === g.parentId)).length
+              const score = (g: Genre) => {
+                const c = genreCount(all, g.id, titles, books, music)
+                return sec.type === 'musica' ? c.musicas : c.vistos.filmes + c.vistos.series + c.vistos.livros
+              }
+              const best = mine
+                .map((g) => ({ g, n: score(g) }))
+                .filter((x) => x.n > 0)
+                .sort((a, b) => b.n - a.n)
+                .slice(0, 6)
+              const favs = all.filter((g) => g.favorite && typeOf(g) === sec.type).slice(0, 8)
+              return (
+                <section key={sec.type} className="gn-over-card" aria-label={sec.title}>
+                  <header>
+                    <span className="gn-over-ic" aria-hidden>
+                      {sec.type === 'musica' ? '🎵' : '🎬'}
+                    </span>
+                    <div className="min-w-0">
+                      <h2>{sub.label}</h2>
+                      <p>
+                        {mine.length} {mine.length === 1 ? 'gênero' : 'gêneros'} · {subCount} {subCount === 1 ? 'subgênero' : 'subgêneros'}
+                      </p>
+                    </div>
+                    <Link to={sub.path} className="btn btn-secondary btn-sm ml-auto">
+                      Abrir ›
+                    </Link>
+                  </header>
+                  <h3>{sec.type === 'musica' ? 'Mais ouvidos' : 'Mais vistos e lidos'}</h3>
+                  {best.length ? (
+                    <ol className="gn-over-top">
+                      {best.map(({ g, n }) => (
+                        <li key={g.id} style={{ '--p': genreColor(all, g) } as React.CSSProperties}>
+                          <button type="button" onClick={() => peek({ tipo: 'genero', id: g.id })}>
+                            <span className="min-w-0 truncate">{g.name}</span>
+                            <small>{sec.type === 'musica' ? `${n} ${n === 1 ? 'música' : 'músicas'}` : `${n} ${n === 1 ? 'visto ou lido' : 'vistos ou lidos'}`}</small>
+                          </button>
+                        </li>
+                      ))}
+                    </ol>
+                  ) : (
+                    <p className="m-0 text-sm text-muted">{sec.type === 'musica' ? 'Quando as músicas tiverem gênero, os mais ouvidos aparecem aqui.' : 'Quando os filmes, séries e livros vistos ou lidos tiverem gênero, os mais frequentes aparecem aqui.'}</p>
+                  )}
+                  {favs.length > 0 && (
+                    <>
+                      <h3>Favoritos</h3>
+                      <div className="flex flex-wrap gap-1.5">
+                        {favs.map((g) => (
+                          <button key={g.id} type="button" className="chip chip-sm" style={{ '--p': genreColor(all, g) } as React.CSSProperties} onClick={() => peek({ tipo: 'genero', id: g.id })}>
+                            ★ {g.name}
+                          </button>
+                        ))}
+                      </div>
+                    </>
+                  )}
+                </section>
+              )
+            })}
+          </div>
+        )}
+      </div>
+      <GenreDialog genre={null} draft={draft} onOpenChange={(o) => !o && setDraft(null)} />
+    </>
+  )
+}
+
+function GenresList({ type }: { type: GenreType }) {
+  const page = pageByKey(type === 'musica' ? 'generos-musica' : 'generos-midia')!
   const today = todayISO()
   const peek = usePeek((x) => x.open)
   const q = useCollection('genres')
@@ -63,8 +190,8 @@ function GenresList() {
   const titles = useCollection('titles').data ?? EMPTY
   const books = useCollection('books').data ?? EMPTY
   const music = useMusicItems()
-  const insert = useInsert('genres')
   const update = useUpdate('genres')
+  const seed = useSeedGenres(raw)
   const [filter, setFilter] = useState<Filter>('tudo')
   const [onlyFav, setOnlyFav] = useState(false)
   const [find, setFind] = useState('')
@@ -79,6 +206,7 @@ function GenresList() {
   const all = raw.filter((g) => !g.parentId || tops.some((t) => t.id === g.parentId))
   const words = find.trim().toLocaleLowerCase('pt-BR')
   const pass = (g: Genre) =>
+    typeOf(g) === type &&
     (filter === 'tudo' || g.appliesTo.includes(filter)) &&
     (!onlyFav || g.favorite || subsOf(all, g.id).some((s) => s.favorite)) &&
     (!words || [g, ...subsOf(all, g.id)].some((x) => x.name.toLocaleLowerCase('pt-BR').includes(words)))
@@ -89,16 +217,6 @@ function GenresList() {
   const toggleFav = (g: Genre) => update.mutate({ id: g.id, patch: { favorite: !g.favorite } })
   // abre a paginazinha do gênero; de lá, “Abrir página” leva à página grande
   const pick = (g: Genre) => peek({ tipo: 'genero', id: g.id })
-
-  const seed = () => {
-    let pos = Date.now()
-    for (const s of STARTER_GENRES) {
-      if (raw.some((g) => !g.parentId && g.name.toLowerCase() === s.name.toLowerCase())) continue
-      const appliesTo = appliesFromCode(s.applies)
-      const id = insert.mutate({ name: s.name, appliesTo, vibe: [], refs: [], answers: {}, music: [], favorite: false, position: pos++ })
-      for (const sub of s.subs) insert.mutate({ name: sub, parentId: id, appliesTo, vibe: [], refs: [], answers: {}, music: [], favorite: false, position: pos++ })
-    }
-  }
 
   const genreSheet = (layout: 'table' | 'list', stored: NotionSettings | undefined, onStore: (s: NotionSettings) => void) => (
     <NotionTable
@@ -146,19 +264,21 @@ function GenresList() {
           <ViewTabs label="Visualização dos gêneros" options={OPTIONS} enabled={views.enabled} value={view} onChange={setPicked} />
           <div className="ml-auto flex flex-wrap items-center gap-2">
             <ViewsMenu pageLabel="Gêneros" options={OPTIONS} enabled={views.enabled} onToggle={views.toggle} onMove={views.move} />
-            <Button size="sm" onClick={() => (setEditing(null), setDraft({ parentId: null }))}>
-              <Plus /> Gênero
+            <Button size="sm" onClick={() => (setEditing(null), setDraft({ parentId: null, type }))}>
+              <Plus /> {type === 'musica' ? 'Gênero de música' : 'Gênero'}
             </Button>
           </div>
         </div>
         <div className="filter-bar">
-          <PillGroup active={filter} className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Filtrar">
-            {(['tudo', 'filme', 'serie', 'livro', 'musica'] as const).map((f) => (
-              <button key={f} type="button" className="chip" aria-pressed={filter === f} onClick={() => setFilter(f)}>
-                {f === 'tudo' ? 'Tudo' : MEDIA_KIND_LABELS[f]}
-              </button>
-            ))}
-          </PillGroup>
+          {type === 'midia' && (
+            <PillGroup active={filter} className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Filtrar">
+              {(['tudo', 'filme', 'serie', 'livro'] as const).map((f) => (
+                <button key={f} type="button" className="chip" aria-pressed={filter === f} onClick={() => setFilter(f)}>
+                  {f === 'tudo' ? 'Tudo' : MEDIA_KIND_LABELS[f]}
+                </button>
+              ))}
+            </PillGroup>
+          )}
           <FavFilter on={onlyFav} onChange={setOnlyFav} />
           <SearchBox label="Buscar em Gêneros" value={find} onChange={setFind} />
         </div>
@@ -177,7 +297,7 @@ function GenresList() {
             }))} />
         ) : q.isLoading ? (
           <p className="m-0 text-sm text-muted">Carregando…</p>
-        ) : tops.length === 0 ? (
+        ) : !tops.some((g) => typeOf(g) === type) ? (
           <div className="card">
             <EmptyState title="Nenhum gênero ainda">
               <p className="m-0">Comece com a lista pronta dos gêneros mais comuns (de filmes, séries e livros, e de música; só os nomes, com os subgêneros) e depois edite, apague ou crie os seus. Ou crie do zero.</p>
@@ -193,20 +313,11 @@ function GenresList() {
             </EmptyState>
           </div>
         ) : view === 'cards' ? (
-          SECTIONS.map((sec) => {
-            const list = visible.filter((g) => typeOf(g) === sec.type)
-            if (!list.length && (filter !== 'tudo' || onlyFav || words)) return null
+          SECTIONS.filter((sec) => sec.type === type).map((sec) => {
+            const list = visible
+            if (!list.length && (filter !== 'tudo' || onlyFav || words)) return <p key={sec.type} className="m-0 text-sm text-muted">Nenhum gênero com esses filtros.</p>
             return (
               <section key={sec.type} className="gn-board" aria-label={sec.label}>
-                <header className="gn-board-head">
-                  <div>
-                    <h2>{sec.title}</h2>
-                    <p>{sec.hint}</p>
-                  </div>
-                  <Button size="sm" variant="ghost" onClick={() => (setEditing(null), setDraft({ parentId: null, type: sec.type }))}>
-                    <Plus /> {sec.type === 'musica' ? 'Gênero de música' : 'Gênero'}
-                  </Button>
-                </header>
                 {list.length ? (
                   <BlockGrid label={sec.label} reorder>
                     {list.map((g) => {
