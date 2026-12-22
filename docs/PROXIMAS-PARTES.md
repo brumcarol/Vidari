@@ -368,3 +368,8 @@ Pedidos seguintes (08/12, noite) — precisam de prévia:
 - Calendário de Estudos: a busca ao lado do olho.
 - Fichário: o menu lateral do Fichário desliza junto com a página e deixa um buraco branco em cima — deixar fixo.
 - Estudos: na página inteira do caderno, a barra do menu do lado precisa deixar arrastar para mudar a largura; o Voltar da página do tópico (depois de ir à página inteira e voltar) volta para a página inteira em vez da página da categoria.
+- Calendário de Estudos: ter o 'organizar a rotina de estudos' igual ao da Casa (pedido 22/12, entra na prévia).
+- Calendário geral: também ter um 'organizar a rotina' no estilo da Casa (pedido 22/12, entra na prévia).
+- Janelinhas de cadastrar coisa nova (todas do site): desenho novo, igual para todas (pedido 22/12, entra na prévia).
+- Gêneros: 2 subpáginas — Filmes, Séries e Livros; e Músicas (pedido 22/12, entra na prévia).
+- Hábitos: visão semanal mais delicada (pedido 22/12, entra na prévia).
