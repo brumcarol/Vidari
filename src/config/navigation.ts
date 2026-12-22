@@ -3,7 +3,7 @@ import type { PillarKey } from '@/domain/pillars'
 /**
  * FONTE ÚNICA DO MENU.
  * Menu lateral, trilho recolhido, barra inferior do celular, rotas,
- * escopos de personalização e o Guia leem esta lista.
+ * escopos de personalização e a busca leem esta lista.
  */
 export type NavGroupKey = 'organizacao' | 'interesses' | 'palavras' | 'financas' | 'saude' | 'estudos' | 'espiritualidade' | 'beleza' | 'sistema'
 
@@ -14,7 +14,7 @@ export interface PageDef {
   icon: string
   group: NavGroupKey
   pillar?: PillarKey
-  /** Frase curta usada no cabeçalho e no Guia. */
+  /** Frase curta usada no cabeçalho e nos cartões. */
   summary: string
   /** 'ready' = funcional; 'planned' = estrutura pronta, aguardando especificação */
   stage: 'ready' | 'planned'
@@ -130,13 +130,10 @@ export const PAGES: PageDef[] = [
   { key: 'identidade-visual', path: '/pilares/beleza/identidade-visual', label: 'Identidade Visual', icon: 'palette', group: 'beleza', pillar: 'beleza', parent: 'beleza', stage: 'ready', summary: 'Uma jornada para descobrir do que você gosta: estilos, cores, referências, combinações, painéis e a sua evolução.' },
   { key: 'guarda-roupa', path: '/pilares/beleza/guarda-roupa', label: 'Guarda-roupa', icon: 'shirt', group: 'beleza', pillar: 'beleza', parent: 'beleza', stage: 'ready', summary: 'Suas roupas, calçados, bolsas e acessórios por foto: looks, calendário, usos e estatísticas.' },
 
-  { key: 'sistema', path: '/sistema', label: 'Sistema', icon: 'settings', group: 'sistema', stage: 'ready', summary: 'Aparência, Configurações, Lixeira, Guia e Cofre, num lugar só.' },
-  { key: 'aparencia', path: '/sistema/aparencia', label: 'Aparência', icon: 'palette', group: 'sistema', parent: 'sistema', stage: 'ready', summary: 'Paletas, menu, blocos, letras, símbolos e a aparência de cada página.' },
-  { key: 'configuracoes', path: '/sistema/configuracoes', label: 'Configurações', icon: 'settings', group: 'sistema', parent: 'sistema', stage: 'ready', summary: 'Idioma e região, horário e datas, conta, conexão e lentidão.' },
-  { key: 'lixeira', path: '/sistema/lixeira', label: 'Lixeira', icon: 'trash-2', group: 'sistema', parent: 'sistema', stage: 'ready', summary: 'Tudo o que foi excluído, de todas as páginas: restaurar ou apagar de vez.' },
-  { key: 'guia', path: '/sistema/guia', label: 'Guia', icon: 'book-marked', group: 'sistema', parent: 'sistema', stage: 'ready', summary: 'Como usar cada parte do VIDARI, com busca, exemplos e perguntas frequentes.' },
-  { key: 'cofre', path: '/sistema/cofre', label: 'Cofre', icon: 'key-round', group: 'sistema', parent: 'sistema', hidden: true, stage: 'ready', summary: 'Senhas e acessos, com criptografia no próprio aparelho.' },
-  { key: 'ajuda', path: '/ajuda', label: 'Ajuda', icon: 'message-circle-question', group: 'sistema', stage: 'ready', inside: 'sistema', summary: 'Agora dentro do Guia: perguntas frequentes.' },
+  { key: 'aparencia', path: '/sistema/aparencia', label: 'Aparência', icon: 'palette', group: 'sistema', stage: 'ready', summary: 'Paletas, menu, blocos, letras, símbolos e a aparência de cada página.' },
+  { key: 'configuracoes', path: '/sistema/configuracoes', label: 'Configurações', icon: 'settings', group: 'sistema', stage: 'ready', summary: 'Idioma e região, horário e datas, conta, conexão e lentidão.' },
+  { key: 'lixeira', path: '/sistema/lixeira', label: 'Lixeira', icon: 'trash-2', group: 'sistema', stage: 'ready', summary: 'Tudo o que foi excluído, de todas as páginas: restaurar ou apagar de vez.' },
+  { key: 'cofre', path: '/sistema/cofre', label: 'Cofre', icon: 'key-round', group: 'sistema', stage: 'ready', summary: 'Senhas e acessos, com criptografia no próprio aparelho.' },
 ]
 
 export const pageByKey = (key: string) => PAGES.find((p) => p.key === key)

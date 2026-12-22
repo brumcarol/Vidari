@@ -16,7 +16,7 @@ App pessoal de organização da vida (PWA). Leia antes de começar:
 - Migração SQL nova: validar no Postgres local, mandar o SQL para ela rodar no Supabase (SQL Editor) e só fazer o push depois que ela confirmar "Success".
 - Qualidade acima de velocidade. Verificar a estrutura que já existe antes de mudar.
 - Não inventar funcionalidades nem descartar pedidos sem perguntar. Não mexer em páginas fora do escopo sem explicar.
-- Atualizar CHANGELOG, DECISOES e o Guia (`src/features/guide/content.ts`) a cada entrega.
+- Atualizar CHANGELOG e DECISOES a cada entrega. (A página Guia saiu em 22/12, a pedido dela.)
 - Formatação: o projeto não tem config do Prettier. Não rode `prettier --write` com o padrão (ele troca aspas e põe ponto e vírgula). Estilo: sem ponto e vírgula, aspas simples, linhas longas (~200).
 
 ## Segurança e dados

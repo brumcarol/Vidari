@@ -177,7 +177,7 @@ function MyData({ records }: { records: ArchiveRecord[] }) {
       <h2 id="dt-mydata" className="dt-h2">
         Cuidar dos meus dados
       </h2>
-      <p className="m-0 text-sm text-muted">Como os registros são guardados e protegidos está no Guia (Diário terapêutico). Aqui você leva tudo num PDF ou apaga tudo do Diário.</p>
+      <p className="m-0 text-sm text-muted">Com a conta conectada, o Diário fica no seu banco do Supabase e só a sua conta consegue ler; os dados viajam por conexão segura. Ele não tem a criptografia própria do Cofre: proteja a sua senha e o seu aparelho. Aqui você leva tudo num PDF ou apaga tudo do Diário.</p>
       <div className="flex flex-wrap gap-2">
         <Button
           variant="secondary"

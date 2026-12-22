@@ -8,25 +8,28 @@ async function withDemo(page: Page) {
 }
 const todayBR = () => new Date().toLocaleDateString('sv-SE', { timeZone: 'America/Sao_Paulo' })
 
-test('Sistema: cinco subpáginas (Aparência, Configurações, Lixeira, Guia e Cofre); os endereços antigos levam para a certa', async ({ page }, info) => {
-  await page.goto('/sistema')
-  const hub = page.getByRole('navigation', { name: 'Partes do Sistema' })
-  await expect(hub.locator('.sub-hub-card')).toHaveCount(5)
-  await hub.getByRole('link', { name: /^Configurações/ }).click()
-  await expect(page).toHaveURL(/\/sistema\/configuracoes$/)
+test('Sistema: categoria do menu com Aparência, Configurações, Lixeira e Cofre; sem Guia; os endereços antigos levam para a certa', async ({ page }, info) => {
+  await page.goto('/sistema/configuracoes')
   await expect(page.getByRole('heading', { level: 1, name: 'Configurações' })).toBeVisible()
   await expect(page.getByLabel('Formato de horário')).toBeVisible()
 
-  // no menu: Sistema com as subpáginas embaixo; o Cofre fica só nos cartões (no tablet o menu começa recolhido; no celular, escondido)
+  // no menu (no tablet ele começa recolhido; no celular, escondido): o título Sistema e as quatro páginas, sem Guia
   if (info.project.name === 'computador') {
-    const nav = page.getByRole('navigation').first()
-    await expect(nav.getByRole('link', { name: 'Sistema' })).toBeVisible()
-    await expect(nav.getByRole('link', { name: /Cofre/ })).toHaveCount(0)
+    const nav = page.getByRole('navigation', { name: 'Menu principal' })
+    await expect(nav.getByRole('button', { name: 'Sistema' })).toBeVisible()
+    const list = nav.locator('#menu-grupo-sistema')
+    await expect(list.getByRole('link')).toHaveCount(4)
+    for (const name of ['Aparência', 'Configurações', 'Lixeira', 'Cofre']) await expect(list.getByRole('link', { name })).toBeVisible()
+    await expect(nav.getByRole('link', { name: 'Guia' })).toHaveCount(0)
+    await list.getByRole('link', { name: 'Cofre' }).click()
+    await expect(page).toHaveURL(/\/sistema\/cofre$/)
   }
 
   for (const [from, to] of [
-    ['/ajuda', /\/sistema\/guia\?topico=perguntas$/],
-    ['/guia', /\/sistema\/guia$/],
+    ['/sistema', /\/sistema\/configuracoes$/],
+    ['/sistema/guia', /\/sistema\/configuracoes$/],
+    ['/ajuda', /\/sistema\/configuracoes$/],
+    ['/guia', /\/sistema\/configuracoes$/],
     ['/cofre', /\/sistema\/cofre$/],
     ['/configuracoes?secao=lixeira', /\/sistema\/lixeira$/],
     ['/configuracoes?secao=dados', /\/sistema\/configuracoes$/],
@@ -36,22 +39,6 @@ test('Sistema: cinco subpáginas (Aparência, Configurações, Lixeira, Guia e C
     await expect(page).toHaveURL(to)
   }
   await expect(page.getByRole('heading', { level: 1, name: 'Aparência' })).toBeVisible()
-})
-
-test('Guia: busca em tudo, partes por área e as perguntas frequentes', async ({ page }) => {
-  await page.goto('/sistema/guia')
-  const parts = page.getByRole('navigation', { name: 'Partes do Guia' })
-  await parts.getByRole('button', { name: /^Organização/ }).click()
-  await expect(page.getByRole('heading', { level: 2, name: 'Organização' })).toBeVisible()
-  await expect(page.getByRole('heading', { level: 3, name: /Caixa de entrada/ })).toBeVisible()
-  await expect(page.getByText('Exemplo:').first()).toBeVisible()
-  await parts.getByRole('button', { name: /^Perguntas frequentes/ }).click()
-  await expect(page.getByText('Excluí uma coisa sem querer. E agora?')).toBeVisible()
-  await parts.getByRole('searchbox', { name: 'Buscar no Guia' }).fill('lixeira')
-  await expect(page.getByRole('heading', { level: 2, name: /resultado\(s\) para “lixeira”/ })).toBeVisible()
-  await expect(page.getByRole('heading', { level: 3, name: 'Lixeira', exact: true })).toBeVisible()
-  await parts.getByRole('searchbox', { name: 'Buscar no Guia' }).fill('zzzxq')
-  await expect(page.getByRole('heading', { level: 2, name: 'Nada encontrado para “zzzxq”' })).toBeVisible()
 })
 
 test('Configurações: 12 horas, semana na segunda e data por extenso valem na hora e ficam salvas', async ({ page }) => {

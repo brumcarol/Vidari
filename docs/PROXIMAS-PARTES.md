@@ -364,3 +364,5 @@ Pedidos seguintes (08/12, noite) — precisam de prévia:
 - Rotina de beleza: busca ao lado do olho.
 - Guarda-roupa: tirar o botão “Guiado” (o Cadastrar peça já tem a opção guiada).
 - Ocorrências de saúde: melhorar o registro da evolução do dia (está feio); poder marcar que “está acontecendo de novo” e registrar todo dia a evolução durante o episódio; comparar com as vezes anteriores; marcar se está melhorando mais rápido/devagar, se mudou remédio ou tratamento. Remédios aparecem (aba Comprar) já com 1 registro, não 2.
+- Materiais, Biblioteca (e Fichário, que usa o mesmo seletor) de Estudos: trocar o seletor único “Parte” por três: Categoria, Tópico e Subtópico. Na Biblioteca, Buscar, Tipo, Favoritos e a contagem sobem para a linha do seletor (à direita), economizando uma linha.
+- Calendário de Estudos: a busca ao lado do olho.

@@ -1,7 +1,7 @@
 import { lazy, Suspense, useEffect, useState, type ReactNode } from 'react'
-import { useNavigate, useSearch } from '@tanstack/react-router'
+import { useSearch } from '@tanstack/react-router'
 import { useQueryClient } from '@tanstack/react-query'
-import { childrenOf, pageByKey, PAGES } from '@/config/navigation'
+import { pageByKey, PAGES } from '@/config/navigation'
 import { LOCALE } from '@/config/locale'
 import { Button, Card } from '@/design-system/components'
 import { SelectField } from '@/design-system/components/Field'
@@ -9,12 +9,10 @@ import { getAdapter } from '@/data'
 import { DEFAULT_REGION, formatCurrency, formatLongDate, formatTime, dateShort, todayISO, type RegionPrefs } from '@/lib/format'
 import { usePreference } from '../prefs/usePreference'
 import { PageHeader } from '../common/PageHeader'
-import { SubpageHub } from '../common/SubpageHub'
 import { AppearanceEditor } from './AppearanceEditor'
 import { canUseDemo, clearDemo, hasDemo, loadDemo } from './demo-data'
 import { TrashSection } from './TrashSection'
 import { SpeedCheckCard } from './SpeedCheck'
-import { GUIDE_AREAS, GuideContent, type GuideArea } from '../guide/GuidePage'
 import { supabase } from '@/data/supabase-client'
 import { hasUnsavedChanges, resetWriteQueue, useWriteQueue } from '@/data/write-queue'
 import { stopWatchingAll } from '@/data/hooks'
@@ -22,22 +20,7 @@ import { stopWatchingAll } from '@/data/hooks'
 /** O Cofre só carrega quando a subpágina é aberta. */
 const VaultContent = lazy(() => import('../vault/VaultPage').then((m) => ({ default: m.VaultContent })))
 
-/**
- * Sistema (21/12): a página é o resumo com os cartões das cinco subpáginas (Aparência, Configurações,
- * Lixeira, Guia e Cofre), como a Casa e os pilares; cada subpágina tem endereço próprio (/sistema/…).
- */
-export function SystemHome() {
-  const page = pageByKey('sistema')!
-  return (
-    <>
-      <PageHeader page={page} />
-      <div className="mx-auto flex max-w-[1240px] flex-col gap-6 px-4 pt-6 pb-48 tablet:px-8 tablet:pb-36">
-        <SubpageHub parent="sistema" label="Partes do Sistema" info={Object.fromEntries(childrenOf('sistema').map((c) => [c.key, c.summary]))} />
-      </div>
-    </>
-  )
-}
-
+/** Sistema (22/12): só uma categoria do menu; Aparência, Configurações, Lixeira e Cofre são páginas comuns. */
 function SystemSub({ pageKey, children }: { pageKey: string; children: ReactNode }) {
   const page = pageByKey(pageKey)!
   return (
@@ -62,29 +45,6 @@ export function TrashPage() {
   return (
     <SystemSub pageKey="lixeira">
       <TrashSection />
-    </SystemSub>
-  )
-}
-
-export const validateGuideSearch = (s: Record<string, unknown>): { topico?: GuideArea; q?: string } => ({
-  ...(GUIDE_AREAS.some((a) => a.key === s.topico) ? { topico: s.topico as GuideArea } : {}),
-  ...(typeof s.q === 'string' && s.q ? { q: s.q.slice(0, 80) } : {}),
-})
-export function GuideSystemPage() {
-  const search = useSearch({ strict: false }) as { topico?: GuideArea; q?: string }
-  const navigate = useNavigate()
-  const [q, setQ] = useState(search.q ?? '')
-  return (
-    <SystemSub pageKey="guia">
-      <GuideContent
-        area={search.topico ?? 'comeco'}
-        q={q}
-        onChange={(n) => {
-          if (n.q !== undefined) setQ(n.q)
-          const topico = n.area ?? search.topico
-          void navigate({ to: '/sistema/guia', search: { ...(topico ? { topico } : {}), ...(n.q ? { q: n.q } : {}) } as never, replace: !n.area })
-        }}
-      />
     </SystemSub>
   )
 }

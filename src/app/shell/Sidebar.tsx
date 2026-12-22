@@ -97,27 +97,20 @@ export function Sidebar({ collapsed, onNavigate, className }: { collapsed: boole
         )
       })}
       {(() => {
-        // o Sistema (grupo de uma página só) não ganha título: vira a última linha do menu, depois de um traço (14/12)
-        const sys = pagesInGroup('sistema')
+        // Sistema (22/12): uma categoria como as outras (título + páginas), sempre a última do menu
+        const sys = order.sorted('sistema', pagesInGroup('sistema'))
         if (!sys.length) return null
-        if (collapsed)
-          return (
-            <div className="mt-auto w-full border-t border-line pt-2">
-              <ul className="m-0 flex list-none flex-col gap-0.5 p-0">
-                {sys.map((p) => (
-                  <NavItem key={p.key} page={p} collapsed onNavigate={onNavigate} />
+        const open = collapsed || arranging || !closedGroups.includes('sistema')
+        return (
+          <div className={cn('mt-auto w-full', collapsed && 'border-t border-line pt-2')}>
+            {!collapsed && <GroupHead label="Sistema" open={open} listId="menu-grupo-sistema" onToggle={() => toggleGroup('sistema')} />}
+            {open && (
+              <ul id="menu-grupo-sistema" className="m-0 flex list-none flex-col gap-0.5 p-0">
+                {sys.map((p, i) => (
+                  <NavItem key={p.key} page={p} collapsed={collapsed} onNavigate={onNavigate} arrange={arranging ? { first: i === 0, last: i === sys.length - 1, move: (d) => order.move('sistema', sys, p.key, d) } : undefined} />
                 ))}
               </ul>
-            </div>
-          )
-        return (
-          <div className="mt-auto w-full">
-            <div className="nav-sep" aria-hidden="true" />
-            <ul className="m-0 flex list-none flex-col gap-0.5 p-0">
-              {sys.map((p) => (
-                <NavItem key={p.key} page={p} collapsed={false} onNavigate={onNavigate} />
-              ))}
-            </ul>
+            )}
           </div>
         )
       })()}

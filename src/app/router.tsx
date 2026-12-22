@@ -3,7 +3,7 @@ import { validateReviewSearch } from '@/features/reviews/ReviewsHub'
 import { PAGES } from '@/config/navigation'
 import { AppShell } from './shell/AppShell'
 import { DashboardPage } from '@/features/dashboard/DashboardPage'
-import { AppearancePage, ConfigPage, GuideSystemPage, SystemHome, TrashPage, validateAppearanceSearch, validateGuideSearch, VaultSystemPage } from '@/features/settings/SettingsPage'
+import { AppearancePage, ConfigPage, TrashPage, validateAppearanceSearch, VaultSystemPage } from '@/features/settings/SettingsPage'
 import { InboxPage } from '@/features/inbox/InboxPage'
 import { PlaceholderPage } from '@/features/placeholder/PlaceholderPage'
 import { RoutePending } from './shell/RoutePending'
@@ -114,63 +114,45 @@ const rootRoute = createRootRoute({
 const dashboardRoute = createRoute({ getParentRoute: () => rootRoute, path: '/', component: DashboardPage, staticData: { pageKey: 'dashboard' } })
 
 /**
- * Sistema (21/12): Aparência, Configurações, Lixeira, Guia e Cofre viraram subpáginas (/sistema/…).
- * Os endereços antigos (abas ?aba=, /configuracoes, /guia, /cofre, /ajuda) levam para a subpágina certa.
+ * Sistema (22/12): virou só uma categoria do menu; Aparência, Configurações, Lixeira e Cofre são páginas comuns (/sistema/…).
+ * O Guia saiu. Os endereços antigos (/sistema e as abas ?aba=, /configuracoes, /guia, /cofre, /ajuda, /sistema/guia) levam para a página certa.
  */
 const SETTINGS_SECTIONS = ['regiao', 'dados', 'sobre']
-const systemTarget = (key: string, search: Record<string, unknown>): { to: string; search: Record<string, string> } | null => {
+const systemTarget = (key: string, search: Record<string, unknown>): { to: string; search: Record<string, string> } => {
   const aba = typeof search.aba === 'string' ? search.aba : key
   const pagina: Record<string, string> = typeof search.pagina === 'string' && PAGES.some((p) => p.key === search.pagina) ? { pagina: search.pagina } : {}
-  if (aba === 'guia') return { to: '/sistema/guia', search: {} }
-  if (aba === 'ajuda') return { to: '/sistema/guia', search: { topico: 'perguntas' } }
   if (aba === 'cofre') return { to: '/sistema/cofre', search: {} }
   if (aba === 'lixeira' || search.secao === 'lixeira') return { to: '/sistema/lixeira', search: {} }
   if (aba === 'aparencia' || search.secao === 'aparencia') return { to: '/sistema/aparencia', search: pagina }
-  if (aba === 'configuracoes') return SETTINGS_SECTIONS.includes(search.secao as string) ? { to: '/sistema/configuracoes', search: {} } : { to: '/sistema/aparencia', search: pagina }
-  return null
+  if (aba === 'configuracoes' && !SETTINGS_SECTIONS.includes(search.secao as string)) return { to: '/sistema/aparencia', search: pagina }
+  return { to: '/sistema/configuracoes', search: {} }
 }
-const settingsRoute = createRoute({
-  getParentRoute: () => rootRoute,
-  path: '/sistema',
-  component: SystemHome,
-  staticData: { pageKey: 'sistema' },
-  validateSearch: (s: Record<string, unknown>) => s,
-  beforeLoad: ({ search }) => {
-    const t = systemTarget('sistema', search)
-    if (t) throw redirect({ ...(t as { to: '/' }), replace: true })
-  },
-})
-const oldSystemRoutes = ['/configuracoes', '/guia', '/cofre'].map((path) =>
+const oldSystemRoutes = ['/sistema', '/configuracoes', '/guia', '/cofre', '/ajuda', '/sistema/guia'].map((path) =>
   createRoute({
     getParentRoute: () => rootRoute,
     path,
     validateSearch: (s: Record<string, unknown>) => s,
     beforeLoad: ({ search }) => {
-      throw redirect({ ...((systemTarget(path.slice(1), search) ?? { to: '/sistema' }) as { to: '/' }), replace: true })
+      throw redirect({ ...(systemTarget(path.split('/').pop() ?? '', search) as { to: '/' }), replace: true })
     },
   }),
 )
 
-const SPECIAL: Record<string, (() => React.JSX.Element) | ReturnType<typeof lazyRouteComponent>> = { aparencia: AppearancePage, configuracoes: ConfigPage, lixeira: TrashPage, guia: GuideSystemPage, cofre: VaultSystemPage, inbox: InboxPage, calendario: CalendarPage, pendencias: PendingPage, habitos: HabitsPage, casa: HousePage, 'casa-catalogo': CatalogPage, 'casa-rotina': HouseRoutinePage, metas: GoalsPage, explorar: ExplorePage, 'explorar-avaliacoes': PlaceReviewsPage, avaliacoes: AllReviewsPage, inspiracoes: InspirationsPage, generos: GenresPage, assistir: WatchPage, 'assistir-filmes': FilmsPage, 'assistir-series': SeriesPage, 'assistir-avaliacoes': ReviewsPage, biblioteca: LibraryPage, 'biblioteca-livros': BooksPage, 'biblioteca-estante': ShelfPage, 'biblioteca-sagas': SagasPage, 'biblioteca-avaliacoes': BookReviewsPage, hobbies: HobbiesPage, wishlist: WishlistPage, ouvir: ListenPage, musica: MusicPage, sons: SoundsPage, 'ouvir-avaliacoes': AlbumReviewsPage, financas: FinanceOverviewPage, 'financas-entradas': IncomesPage, 'financas-fixas': BillsPage, 'financas-variaveis': ExpensesPage, 'financas-investimentos': InvestmentsPage, poemas: PoemsHome, 'poemas-biblioteca': PoemLibraryPage, 'poemas-colecoes': PoemCollectionsPage, 'poemas-fragmentos': PoemFragmentsPage, 'poemas-laboratorio': PoemLabPage, 'poemas-oficina': PoemWorkshopPage, 'poemas-mapa': PoemMapPage, diario: DiaryHome, 'diario-jornadas': JourneysPage, 'diario-emocional': EmotionalPage, 'diario-ferramentas': ToolsPage, 'diario-evolucao': EvolutionPage, 'diario-revisoes': DiaryReviewsPage, 'diario-arquivo': ArchivePage, beleza: BeautyHome, 'beleza-catalogo': BeautyCatalogPage, 'beleza-rotina': BeautyRoutinePage, 'beleza-produtos': BeautyProductsPage, 'identidade-visual': VisualPage, 'guarda-roupa': WardrobePage, saude: HealthHome, 'saude-medicos': DoctorsPage, 'saude-treinos': TrainingPage, 'saude-ocorrencias': OccurrencesPage, 'saude-progresso': ProgressPage, estudos: StudiesHome, 'estudos-idiomas': LanguagesPage, 'estudos-pessoais': PersonalPage, 'estudos-curiosidades': CuriositiesPage, 'estudos-paises': CountriesPage, 'estudos-biblioteca': StudyLibraryPage, 'estudos-materiais': StudyMaterialsPage, 'estudos-fichario': BinderPage, 'estudos-calendario': StudyCalendarPage }
+const SPECIAL: Record<string, (() => React.JSX.Element) | ReturnType<typeof lazyRouteComponent>> = { aparencia: AppearancePage, configuracoes: ConfigPage, lixeira: TrashPage, cofre: VaultSystemPage, inbox: InboxPage, calendario: CalendarPage, pendencias: PendingPage, habitos: HabitsPage, casa: HousePage, 'casa-catalogo': CatalogPage, 'casa-rotina': HouseRoutinePage, metas: GoalsPage, explorar: ExplorePage, 'explorar-avaliacoes': PlaceReviewsPage, avaliacoes: AllReviewsPage, inspiracoes: InspirationsPage, generos: GenresPage, assistir: WatchPage, 'assistir-filmes': FilmsPage, 'assistir-series': SeriesPage, 'assistir-avaliacoes': ReviewsPage, biblioteca: LibraryPage, 'biblioteca-livros': BooksPage, 'biblioteca-estante': ShelfPage, 'biblioteca-sagas': SagasPage, 'biblioteca-avaliacoes': BookReviewsPage, hobbies: HobbiesPage, wishlist: WishlistPage, ouvir: ListenPage, musica: MusicPage, sons: SoundsPage, 'ouvir-avaliacoes': AlbumReviewsPage, financas: FinanceOverviewPage, 'financas-entradas': IncomesPage, 'financas-fixas': BillsPage, 'financas-variaveis': ExpensesPage, 'financas-investimentos': InvestmentsPage, poemas: PoemsHome, 'poemas-biblioteca': PoemLibraryPage, 'poemas-colecoes': PoemCollectionsPage, 'poemas-fragmentos': PoemFragmentsPage, 'poemas-laboratorio': PoemLabPage, 'poemas-oficina': PoemWorkshopPage, 'poemas-mapa': PoemMapPage, diario: DiaryHome, 'diario-jornadas': JourneysPage, 'diario-emocional': EmotionalPage, 'diario-ferramentas': ToolsPage, 'diario-evolucao': EvolutionPage, 'diario-revisoes': DiaryReviewsPage, 'diario-arquivo': ArchivePage, beleza: BeautyHome, 'beleza-catalogo': BeautyCatalogPage, 'beleza-rotina': BeautyRoutinePage, 'beleza-produtos': BeautyProductsPage, 'identidade-visual': VisualPage, 'guarda-roupa': WardrobePage, saude: HealthHome, 'saude-medicos': DoctorsPage, 'saude-treinos': TrainingPage, 'saude-ocorrencias': OccurrencesPage, 'saude-progresso': ProgressPage, estudos: StudiesHome, 'estudos-idiomas': LanguagesPage, 'estudos-pessoais': PersonalPage, 'estudos-curiosidades': CuriositiesPage, 'estudos-paises': CountriesPage, 'estudos-biblioteca': StudyLibraryPage, 'estudos-materiais': StudyMaterialsPage, 'estudos-fichario': BinderPage, 'estudos-calendario': StudyCalendarPage }
 /** Páginas que viraram aba de outra: o endereço antigo leva para a aba (ex.: /rotina → Calendário, visão diária). */
 const INSIDE: Record<string, { to: string; search: Record<string, string> }> = { rotina: { to: '/calendario', search: { visao: 'dia' } } }
 /** Páginas que guardam a visão e a data na URL (ex.: /calendario?visao=dia&data=2026-12-03). */
-const SEARCH: Record<string, (s: Record<string, unknown>) => Record<string, unknown>> = { aparencia: validateAppearanceSearch, guia: validateGuideSearch, generos: (s) => (typeof s.g === 'string' ? { g: s.g } : {}), calendario: validateCalendarSearch, 'assistir-filmes': validateWatchSearch, 'assistir-series': validateWatchSearch, 'biblioteca-livros': validateBookSearch, hobbies: validateHobbySearch, musica: validateMusicSearch, sons: validateSoundSearch, avaliacoes: validateReviewSearch, 'assistir-avaliacoes': validateReviewSearch, 'biblioteca-avaliacoes': validateReviewSearch, 'explorar-avaliacoes': validateReviewSearch, 'ouvir-avaliacoes': validateReviewSearch, 'biblioteca-sagas': validateSagasSearch, 'poemas-colecoes': validateCollectionSearch, 'poemas-oficina': validateWorkshopSearch, 'diario-jornadas': validateJourneysSearch, 'diario-ferramentas': validateToolsSearch, 'diario-revisoes': validateReviewsSearch, 'diario-arquivo': validateArchiveSearch, 'beleza-produtos': (s) => (typeof s.area === 'string' ? { area: s.area } : {}), 'identidade-visual': validateVisualSearch, 'guarda-roupa': validateWardrobeSearch, 'saude-ocorrencias': (s) => ({ ...(typeof s.id === 'string' ? { id: s.id } : {}), ...(typeof s.ep === 'string' ? { ep: s.ep } : {}) }), 'estudos-idiomas': validateStudySearch, 'estudos-pessoais': validateStudySearch, 'estudos-curiosidades': validateStudySearch, 'estudos-paises': validateStudySearch, 'estudos-materiais': validateScopeSearch, 'estudos-fichario': validateScopeSearch, 'estudos-biblioteca': validateScopeSearch }
+const SEARCH: Record<string, (s: Record<string, unknown>) => Record<string, unknown>> = { aparencia: validateAppearanceSearch, generos: (s) => (typeof s.g === 'string' ? { g: s.g } : {}), calendario: validateCalendarSearch, 'assistir-filmes': validateWatchSearch, 'assistir-series': validateWatchSearch, 'biblioteca-livros': validateBookSearch, hobbies: validateHobbySearch, musica: validateMusicSearch, sons: validateSoundSearch, avaliacoes: validateReviewSearch, 'assistir-avaliacoes': validateReviewSearch, 'biblioteca-avaliacoes': validateReviewSearch, 'explorar-avaliacoes': validateReviewSearch, 'ouvir-avaliacoes': validateReviewSearch, 'biblioteca-sagas': validateSagasSearch, 'poemas-colecoes': validateCollectionSearch, 'poemas-oficina': validateWorkshopSearch, 'diario-jornadas': validateJourneysSearch, 'diario-ferramentas': validateToolsSearch, 'diario-revisoes': validateReviewsSearch, 'diario-arquivo': validateArchiveSearch, 'beleza-produtos': (s) => (typeof s.area === 'string' ? { area: s.area } : {}), 'identidade-visual': validateVisualSearch, 'guarda-roupa': validateWardrobeSearch, 'saude-ocorrencias': (s) => ({ ...(typeof s.id === 'string' ? { id: s.id } : {}), ...(typeof s.ep === 'string' ? { ep: s.ep } : {}) }), 'estudos-idiomas': validateStudySearch, 'estudos-pessoais': validateStudySearch, 'estudos-curiosidades': validateStudySearch, 'estudos-paises': validateStudySearch, 'estudos-materiais': validateScopeSearch, 'estudos-fichario': validateScopeSearch, 'estudos-biblioteca': validateScopeSearch }
 
 /** Páginas provisórias: rotas geradas a partir do menu, prontas para receber o conteúdo real. */
-const pageRoutes = PAGES.filter((p) => !['dashboard', 'sistema'].includes(p.key)).map((p) => {
+const pageRoutes = PAGES.filter((p) => p.key !== 'dashboard').map((p) => {
   const Special = SPECIAL[p.key]
   return createRoute({
     getParentRoute: () => rootRoute,
     path: p.path,
     staticData: { pageKey: p.key },
-    validateSearch: p.inside === 'sistema' ? (s: Record<string, unknown>) => s : SEARCH[p.key],
-    beforeLoad:
-      p.inside === 'sistema'
-        ? ({ search }: { search: Record<string, unknown> }) => {
-            throw redirect({ ...((systemTarget(p.key, search) ?? { to: '/sistema' }) as { to: '/' }), replace: true })
-          }
-        : INSIDE[p.key]
+    validateSearch: SEARCH[p.key],
+    beforeLoad: INSIDE[p.key]
           ? () => {
               throw redirect({ ...(INSIDE[p.key] as { to: '/' }), replace: true })
             }
@@ -209,7 +191,7 @@ const oldMarketRoute = createRoute({
   },
 })
 
-/** A antiga página Privacidade do Diário (15/12): exportar e apagar foram para o Arquivo pessoal; o texto, para o Guia. */
+/** A antiga página Privacidade do Diário (15/12): exportar e apagar foram para o Arquivo pessoal; o texto, para o próprio Arquivo. */
 const oldDiaryPrivacyRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/palavras/diario/privacidade',
@@ -234,7 +216,7 @@ const diarySessionRoute = createRoute({ getParentRoute: () => rootRoute, path: '
 const StudyNotebookPage = lazyRouteComponent(() => import('@/features/studies/NotebookPage'), 'NotebookRoutePage')
 const validateNotebookSearch = (s: Record<string, unknown>): { p?: string } => (typeof s.p === 'string' && /^[\w-]{1,40}$/.test(s.p) ? { p: s.p } : {})
 const notebookRoute = createRoute({ getParentRoute: () => rootRoute, path: '/pilares/estudos/caderno/$id', component: StudyNotebookPage, validateSearch: validateNotebookSearch, staticData: { pageKey: 'estudos' } })
-const routeTree = rootRoute.addChildren([notebookRoute, dashboardRoute, settingsRoute, ...oldSystemRoutes, oldMusicRoute, oldWishRoute, oldDiaryPrivacyRoute, oldMarketRoute, itemRoute, minisRoute, poemRoute, diarySessionRoute, ...pageRoutes])
+const routeTree = rootRoute.addChildren([notebookRoute, dashboardRoute, ...oldSystemRoutes, oldMusicRoute, oldWishRoute, oldDiaryPrivacyRoute, oldMarketRoute, itemRoute, minisRoute, poemRoute, diarySessionRoute, ...pageRoutes])
 
 /**
  * Navegação sem piscar (D203): se a página nova demora (o arquivo dela ainda está chegando), em vez de
