@@ -7,11 +7,11 @@ import { emptyConfig } from './types'
  * sem reconstruir a página. Excluir uma visualização nunca apaga dados.
  */
 export function useViews(pageKey: string, defaults: Omit<SavedView, 'id' | 'createdAt' | 'updatedAt' | 'pageKey'>[] = []) {
-  const q = useCollection('views', { pageKey })
+  const q = useCollection('views')
   const insert = useInsert('views')
   const update = useUpdate('views')
   const remove = useRemove('views')
-  const saved = [...(q.data ?? [])].sort((a, b) => a.position - b.position)
+  const saved = (q.data ?? []).filter((v) => v.pageKey === pageKey).sort((a, b) => a.position - b.position)
   const views: SavedView[] = saved.length
     ? saved
     : defaults.map((d, i) => ({ ...d, pageKey, id: `default-${i}`, createdAt: '', updatedAt: '' }))

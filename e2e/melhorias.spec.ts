@@ -24,9 +24,10 @@ test('Calendário tudo junto: /rotina leva para a diária, sem abas Agenda e Rot
   await page.getByRole('button', { name: 'Novo', exact: true }).click()
   for (const m of ['Compromisso', 'Tarefa', 'Atividade da rotina']) await expect(page.getByRole('menuitem', { name: new RegExp(`^${m}`) })).toBeVisible()
   await page.keyboard.press('Escape')
-  await page.getByRole('button', { name: 'Mini rotinas' }).click()
-  await expect(page).toHaveURL(/\/calendario\/mini-rotinas$/)
-  await expect(page.getByRole('heading', { level: 1, name: 'Mini rotinas' })).toBeVisible()
+  // as mini rotinas moram em Montar a rotina (22/12); o endereço antigo leva para lá
+  await page.goto('/calendario/mini-rotinas')
+  await expect(page).toHaveURL(/\/calendario\/montar-a-rotina/)
+  await expect(page.getByRole('region', { name: 'Mini rotinas' })).toBeVisible()
   await page.goBack()
   // fora do menu
   await expect(page.locator('nav').getByRole('link', { name: 'Rotina', exact: true })).toHaveCount(0)
@@ -169,10 +170,10 @@ test('diária limpa (edita tocando no nome) e etiquetas que editam ali mesmo nos
   await page.keyboard.press('Escape')
 
   await page.goto('/habitos')
-  const leitura = page.locator('.hd-card', { hasText: 'Leitura (exemplo)' })
+  const leitura = page.locator('.hl-row', { hasText: 'Leitura (exemplo)' })
   await leitura.getByRole('button', { name: /^Frequência:/ }).click()
   await page.getByRole('menuitemradio', { name: 'Semanal' }).click()
-  const moved = page.locator('.hd-card', { hasText: 'Leitura (exemplo)' })
+  const moved = page.locator('.hl-row', { hasText: 'Leitura (exemplo)' })
   await expect(moved.getByRole('button', { name: /^Meta: 3×\/sem|^Vezes na semana/ })).toBeVisible()
   await expect(moved).toContainText('3 vezes por semana')
 })

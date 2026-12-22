@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import { Link } from '@tanstack/react-router'
-import { ChevronLeft, ChevronRight, Plus } from 'lucide-react'
+import { CalendarRange, ChevronLeft, ChevronRight, Plus } from 'lucide-react'
 import { pageByKey } from '@/config/navigation'
 import { Button, Checkbox, Dialog, EmptyState, Segmented } from '@/design-system/components'
 import { ForeignView } from '../catalog/ForeignView'
@@ -43,7 +43,7 @@ export function SpaceRoutine({ space: houseAll }: { space: Space }) {
   const today = todayISO()
   const views = usePageViews(houseAll.pages.routine, houseAll.viewsArea, OPTIONS, DEFAULTS)
   const [picked, setPicked] = useState<RView | null>(null)
-  const view: RView = picked && views.enabled.includes(picked) ? picked : (views.enabled[0] ?? 'day')
+  const view: RView = picked && (picked === 'plan' || views.enabled.includes(picked)) ? picked : (views.enabled.find((v) => v !== 'plan') ?? 'day')
   const viewData = useSpaceViewData(houseAll.key)
   const openDay = (iso: string) => {
     setDate(iso)
@@ -66,10 +66,13 @@ export function SpaceRoutine({ space: houseAll }: { space: Space }) {
       <PageHeader page={page} />
       <div className="mx-auto flex max-w-[1240px] flex-col gap-5 px-4 pb-48 pt-6 tablet:px-8 tablet:pb-36">
         <div className="page-toolbar">
-          <ViewTabs label={`Visão da ${W.routine.toLowerCase()}`} options={OPTIONS} enabled={views.enabled} value={view} onChange={setPicked} />
+          <ViewTabs label={`Visão da ${W.routine.toLowerCase()}`} options={OPTIONS} enabled={views.enabled.filter((v) => v !== 'plan')} value={view} onChange={setPicked} />
           <div className="ml-auto flex flex-wrap items-center gap-2">
             <SearchBox className="tb-search" label={`Buscar na ${W.routine}`} value={find} onChange={setFind} />
-            <ViewsMenu pageLabel={W.routine} options={OPTIONS} enabled={views.enabled} onToggle={views.toggle} onMove={views.move} />
+            <ViewsMenu pageLabel={W.routine} options={OPTIONS.filter((o) => o.id !== 'plan')} enabled={views.enabled.filter((v) => v !== 'plan')} onToggle={views.toggle} onMove={views.move} />
+            <button type="button" className="btn btn-secondary btn-sm" aria-pressed={view === 'plan'} onClick={() => setPicked(view === 'plan' ? null : 'plan')}>
+              <CalendarRange /> Montar a rotina
+            </button>
             <Button size="sm" onClick={() => setAdding(true)}>
               <Plus /> Do catálogo
             </Button>
@@ -81,7 +84,7 @@ export function SpaceRoutine({ space: houseAll }: { space: Space }) {
           <div className="card">
             <EmptyState title={`Nada na ${W.routine.toLowerCase()} ainda`}>
               <p className="m-0">
-                Escolha {W.tasks} do {W.catalog} para pôr na rotina{views.enabled.includes('plan') ? ' (ou use Montar a rotina)' : ''}. {house.g('Elas', 'Eles')} aparecem aqui e no Calendário.
+                Escolha {W.tasks} do {W.catalog} para pôr na rotina (ou use Montar a rotina). {house.g('Elas', 'Eles')} aparecem aqui e no Calendário.
               </p>
               <div className="mt-3 flex flex-wrap justify-center gap-2">
                 <Button onClick={() => setAdding(true)}>Pôr do catálogo</Button>

@@ -7,6 +7,7 @@ import { Button, Card } from '@/design-system/components'
 import { SelectField } from '@/design-system/components/Field'
 import { getAdapter } from '@/data'
 import { DEFAULT_REGION, formatCurrency, formatLongDate, formatTime, dateShort, todayISO, type RegionPrefs } from '@/lib/format'
+import { CityPicker } from '../weather/WeatherParts'
 import { usePreference } from '../prefs/usePreference'
 import { PageHeader } from '../common/PageHeader'
 import { AppearanceEditor } from './AppearanceEditor'
@@ -65,6 +66,9 @@ export function ConfigPage() {
     <SystemSub pageKey="configuracoes">
       <div className="config-grid">
         <RegionCard />
+        <Card title="Clima">
+          <CityPicker />
+        </Card>
         <div className="flex flex-col gap-4">
           <AccountCard />
           <SyncCard />

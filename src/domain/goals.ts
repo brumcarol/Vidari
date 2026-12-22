@@ -178,3 +178,11 @@ export function projectProgress(p: Project, tasks: Task[], today: string = today
 
 /** Ativo = nem concluído nem cancelado. */
 export const isActive = (x: { status: Goal['status'] }) => !STATUSES[x.status].closed
+
+/** Os pontos de checagem que valem (entre zero e a meta), em ordem, com o que já foi alcançado e quanto falta. */
+export function checkpointsOf(goal: Pick<Goal, 'milestones'>, current: number | null, target: number | null) {
+  return (goal.milestones ?? [])
+    .filter((m) => Number.isFinite(m.value) && m.value > 0 && (!target || m.value <= target))
+    .sort((a, b) => a.value - b.value)
+    .map((m) => ({ ...m, done: (current ?? 0) >= m.value, left: Math.round((m.value - (current ?? 0)) * 100) / 100 }))
+}

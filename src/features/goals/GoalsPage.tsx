@@ -242,7 +242,7 @@ function EntryCard({ e, src, today, onOpen }: { e: Entry; src: ListProps['src'];
         </div>
         {e.kind === 'meta' && <GoalFlags goal={e.goal} current={e.p.current} target={e.p.target} />}
       </div>
-      {e.kind === 'meta' && <NextCheckpoint goal={e.goal} current={e.p.current} unit={e.goal.unit} />}
+      {e.kind === 'meta' && <NextCheckpoint goal={e.goal} current={e.p.current} target={e.p.target} unit={e.goal.unit} />}
       {e.kind === 'meta' ? (
         <>
           <span className="text-xs text-muted">

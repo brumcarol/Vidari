@@ -11,6 +11,7 @@ import { DayLookCard } from '../wardrobe/DayLook'
 import { DayEmotionCard } from '../diary/DayEmotion'
 import { DayHealthCard } from '../health/DayHealth'
 import { ResizeHandle, useStoredSize } from '../common/Resize'
+import { DayWeatherMark } from '../weather/WeatherParts'
 
 /**
  * Visão diária (aprovada em 07/12, no estilo da Rotina da casa): o dia em Manhã, Tarde, Noite e Sem horário, uma linha por coisa.
@@ -80,6 +81,7 @@ export function DayView({
           <ChevronRight className="h-5 w-5" />
         </button>
         <span className="cal-nav-extra inline-flex items-center gap-1.5 text-xs font-semibold text-muted">
+          <DayWeatherMark date={date} />
           <MoonMark moon={moon} size="md" onOpen={() => onOpenMoon(moon.exact?.at ?? new Date(date + 'T12:00:00-03:00'))} />
           {moon.exact ? `${moon.exact.name} às ${formatTime(moon.exact.at)}` : moon.name} · {moon.illumination}%
         </span>

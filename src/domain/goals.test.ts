@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Goal, Habit, HabitLog, Project, RoutineBlock, RoutineLog, Task } from './entities'
-import { autoCount, describeMeasure, goalPace, goalProgress, goalRange, goalsCountingFrom, projectProgress, sourceLabel, type GoalSources } from './goals'
+import { autoCount, checkpointsOf, describeMeasure, goalPace, goalProgress, goalRange, goalsCountingFrom, projectProgress, sourceLabel, type GoalSources } from './goals'
 
 const id = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`
 const stamp = { createdAt: '2026-11-01T00:00:00Z', updatedAt: '2026-11-01T00:00:00Z' }
@@ -108,5 +108,14 @@ describe('Projetos: etapas são pendências', () => {
     expect(r).toMatchObject({ done: 1, total: 3, pct: 33, late: 1 })
     expect(r.next?.id).toBe(tasks[2]!.id)
     expect(projectProgress({ ...p, status: 'concluido' }, [], today).pct).toBe(100)
+  })
+})
+
+describe('pontos de checagem', () => {
+  it('em ordem, com o que já foi alcançado e quanto falta; fora do caminho não conta', () => {
+    const g = goal({ milestones: [{ id: 'b', value: 9, label: 'quase lá' }, { id: 'a', value: 6, label: 'metade' }, { id: 'c', value: 20 }, { id: 'd', value: 0 }] } as Partial<Goal>)
+    expect(checkpointsOf(g, 7, 12).map((m) => [m.value, m.done, m.left])).toEqual([[6, true, -1], [9, false, 2]])
+    expect(checkpointsOf(g, null, null).map((m) => m.value)).toEqual([6, 9, 20])
+    expect(checkpointsOf(goal({}), 3, 10)).toEqual([])
   })
 })

@@ -1,4 +1,5 @@
 import { useState, type CSSProperties } from 'react'
+import { MoodWeatherList } from '../weather/JournalWeather'
 import { inPeriod, isAllTime, MONTHS_LONG, MONTHS_SHORT, periodLabel, periodYears, type PeriodSel } from '@/domain/journal'
 import { todayISO } from '@/lib/format'
 import { PeriodPicker } from '../common/PeriodPicker'
@@ -97,6 +98,10 @@ export function RetroPage() {
             <section className="card jn-side" aria-label="Emoções mais registradas">
               <h3 className="jn-h3">Emoções mais registradas</h3>
               <EmotionBars list={s.emotions} />
+            </section>
+            <section className="card jn-side" aria-label="Humor e clima">
+              <h3 className="jn-h3">Humor e clima</h3>
+              <MoodWeatherList j={j} days={s.days} />
             </section>
           </div>
           <Words j={j} days={s.days} />

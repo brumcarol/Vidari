@@ -71,6 +71,12 @@ const ProximasConsultas = lazySaude('ProximasConsultas')
 const TreinosHoje = lazySaude('TreinosHoje')
 const ProgressoSemana = lazySaude('ProgressoSemana')
 
+/** Os blocos novos de 22/12 (5 por página, desligados até ela escolher): cada arquivo só baixa quando um bloco dele aparece. */
+const FILES = { dia: () => import('./novos-dia'), casa: () => import('./novos-casa'), palavras: () => import('./novos-palavras') }
+const late = (file: keyof typeof FILES, name: string): ComponentType => {
+  const C = lazy(() => FILES[file]().then((m) => ({ default: (m as unknown as Record<string, ComponentType>)[name]! })))
+  return () => createElement(Suspense, { fallback: null }, createElement(C))
+}
 const x = (id: string, of: string, label: string, component: ComponentType, size: [number, number] = [1, 2]): ExtraDef => ({ id: `x:${id}`, of, label, component, size })
 
 export const EXTRA_BLOCKS: ExtraDef[] = [
@@ -152,6 +158,61 @@ export const EXTRA_BLOCKS: ExtraDef[] = [
   x('gastos-categoria', 'financas', 'Gastos do mês', GastosCategoria, [1, 1.25]),
   x('registrar-rapido', 'financas', 'Registrar em Finanças', RegistrarRapido, [1, 1]),
   x('reserva-investimentos', 'financas', 'Reserva e investimentos', ReservaInvestimentos, [1, 1.25]),
+  x('anotar-agora', 'inbox', 'Anotar agora', late('dia', 'AnotarAgora'), [1, 1.25]),
+  x('ultimas-capturas', 'inbox', 'Últimas capturas', late('dia', 'UltimasCapturas'), [1, 1.25]),
+  x('parados-7', 'inbox', 'Parados há mais de 7 dias', late('dia', 'ParadosMais7'), [1, 1.25]),
+  x('organizar-um', 'inbox', 'Organizar um por vez', late('dia', 'OrganizarUm'), [1, 1]),
+  x('quantos-esperam', 'inbox', 'Quantos esperam', late('dia', 'QuantosEsperam'), [1, 1]),
+  x('clima-agenda', 'calendario', 'Clima e agenda', late('dia', 'ClimaAgenda'), [1, 1.75]),
+  x('mini-rotinas-hoje', 'calendario', 'Mini rotinas de hoje', late('dia', 'MiniRotinasHoje'), [1, 1.5]),
+  x('proxima-folga', 'calendario', 'Próxima folga', late('dia', 'ProximaFolga'), [1, 0.75]),
+  x('contagem', 'calendario', 'Contagem regressiva', late('dia', 'ContagemRegressiva'), [1, 1]),
+  x('horas-livres', 'calendario', 'Horas livres de hoje', late('dia', 'HorasLivres'), [1, 1.25]),
+  x('habitos-faltam', 'habitos', 'Só os que faltam hoje', late('dia', 'HabitosFaltam'), [1, 1.25]),
+  x('maior-sequencia', 'habitos', 'Maior sequência', late('dia', 'MaiorSequencia'), [1, 1.5]),
+  x('mes-linhas', 'habitos', 'Mês em linhas', late('dia', 'MesEmLinhas'), [2, 1.5]),
+  x('habito-destaque', 'habitos', 'Um hábito em destaque', late('dia', 'HabitoDestaque'), [1, 1.25]),
+  x('semana-passada', 'habitos', 'Semana x semana passada', late('dia', 'SemanaPassada'), [1, 1.25]),
+  x('tres-prioridades', 'pendencias', 'Só 3 prioridades', late('dia', 'TresPrioridades'), [1, 1.25]),
+  x('pendencias-pilar', 'pendencias', 'Pendências por pilar', late('dia', 'PendenciasPorPilar'), [1, 1.25]),
+  x('sem-prazo', 'pendencias', 'Pendências sem prazo', late('dia', 'SemPrazo'), [1, 1.5]),
+  x('concluidas-semana', 'pendencias', 'Concluídas na semana', late('dia', 'ConcluidasSemana'), [1, 1.25]),
+  x('foco-dia', 'pendencias', 'Foco do dia', late('dia', 'FocoDoDia'), [1, 1]),
+  x('comodo-dia', 'casa', 'Cômodo do dia', late('casa', 'ComodoDoDia'), [1, 1.25]),
+  x('acabando-casa', 'casa', 'Acabando em casa', late('casa', 'AcabandoCasa'), [1, 1.25]),
+  x('tarefa-rapida', 'casa', 'Tarefa rápida (até 10 min)', late('casa', 'TarefaRapida'), [1, 1]),
+  x('dia-lavar', 'casa', 'Dia bom para lavar roupa', late('casa', 'DiaBomLavar'), [1, 1.25]),
+  x('tempo-sem-fazer', 'casa', 'Há mais tempo sem fazer', late('casa', 'MaisTempoSemFazer'), [1, 1.5]),
+  x('estudando-agora', 'estudos', 'Estudando agora', late('palavras', 'EstudandoAgora'), [1, 1.25]),
+  x('sessoes-hoje', 'estudos', 'Sessões de estudo de hoje', late('palavras', 'SessoesHoje'), [1, 1.25]),
+  x('ultima-anotacao', 'estudos', 'Última anotação', late('palavras', 'UltimaAnotacao'), [1, 1]),
+  x('progresso-idioma', 'estudos', 'Progresso por idioma', late('palavras', 'ProgressoIdioma'), [1, 1.5]),
+  x('curiosidade-rever', 'estudos', 'Curiosidade para rever', late('palavras', 'CuriosidadeRever'), [1, 1]),
+  x('proxima-refeicao', 'alimentacao', 'Próxima refeição', late('casa', 'ProximaRefeicao'), [1, 1]),
+  x('semana-prato', 'alimentacao', 'Semana no prato', late('casa', 'SemanaNoPrato'), [1, 1.5]),
+  x('acabando-estoque', 'alimentacao', 'Acabando no estoque', late('casa', 'AcabandoEstoque'), [1, 1.25]),
+  x('receita-favorita', 'alimentacao', 'Receita favorita', late('casa', 'ReceitaFavorita'), [1, 1]),
+  x('da-para-fazer', 'alimentacao', 'Dá para fazer com o que tem', late('casa', 'DaParaFazer'), [1, 1.25]),
+  x('lista-aberta', 'mercado', 'Lista aberta', late('casa', 'ListaAberta'), [1, 1.5]),
+  x('gasto-compras', 'mercado', 'Gasto do mês em compras', late('casa', 'GastoCompras'), [1, 1]),
+  x('selecionados-mes', 'mercado', 'Selecionados do mês', late('casa', 'SelecionadosMes'), [1, 1.25]),
+  x('preco-mudou', 'mercado', 'Preço que subiu ou baixou', late('casa', 'PrecoMudou'), [1, 1.25]),
+  x('presentes', 'mercado', 'Presentes chegando', late('casa', 'PresentesChegando'), [1, 1.25]),
+  x('como-foi-ontem', 'diario-pessoal', 'Como foi ontem', late('palavras', 'ComoFoiOntem'), [1, 1]),
+  x('pergunta-dia', 'diario-pessoal', 'Pergunta do dia', late('palavras', 'PerguntaDoDia'), [1, 1.75]),
+  x('neste-dia', 'diario-pessoal', 'Neste dia (antes)', late('palavras', 'NesteDia'), [1, 1.25]),
+  x('humor-clima', 'diario-pessoal', 'Humor e clima do mês', late('palavras', 'HumorClimaMes'), [1, 1.25]),
+  x('dias-escritos', 'diario-pessoal', 'Dias escritos', late('palavras', 'DiasEscritos'), [1, 1.25]),
+  x('frase-guardada', 'diario-leitura', 'Frase guardada', late('palavras', 'FraseGuardada'), [1, 1]),
+  x('registrar-leitura', 'diario-leitura', 'Registrar leitura', late('palavras', 'RegistrarLeitura'), [1, 1]),
+  x('paginas-semana', 'diario-leitura', 'Páginas na semana', late('palavras', 'PaginasSemana'), [1, 1.5]),
+  x('falta-avaliar', 'diario-leitura', 'Livros para avaliar', late('palavras', 'FaltaAvaliar'), [1, 1.25]),
+  x('ultimo-livro', 'diario-leitura', 'Último livro terminado', late('palavras', 'UltimoLivro'), [1, 0.75]),
+  x('ocorrencia-andamento', 'saude', 'Ocorrência em andamento', late('casa', 'OcorrenciaAndamento'), [1, 1]),
+  x('remedios-hoje', 'saude', 'Remédios de hoje', late('casa', 'RemediosHoje'), [1, 1]),
+  x('dias-sem-episodio', 'saude', 'Dias sem episódio', late('casa', 'DiasSemEpisodio'), [1, 1]),
+  x('peso-medidas', 'saude', 'Peso e medidas', late('casa', 'PesoMedidas'), [1, 1.25]),
+  x('exames-agendar', 'saude', 'Exames para agendar', late('casa', 'ExamesAgendar'), [1, 1.25]),
 ]
 /** O tamanho padrão de antes de 13/12 (o resto era 1 × 2): blocos ainda com ele ganham o novo uma vez (ver `refitExtras`). */
 const OLD_SIZES: Record<string, [number, number]> = { 'semana-colunas': [2, 2], 'semana-habitos': [1.5, 2], 'casa-comodo': [1.5, 2], 'semana-casa': [1.5, 2], 'ano-assistir': [1, 1.5], 'ano-leitura': [1, 1.5], 'disco-momento': [1, 1.5], 'sons-agora': [1, 1.5], 'tocando-agora': [1, 1.5] }

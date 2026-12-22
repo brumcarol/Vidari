@@ -33,8 +33,8 @@ const WD_NAMES = ['domingo', 'segunda', 'terça', 'quarta', 'quinta', 'sexta', '
 
 /** A escolha Diária/Semanal/Mensal fica salva (tabela `views`, página "dashboard-rotina"), em todos os aparelhos. */
 function useRoutinePeriod(): [Period, (p: Period) => void] {
-  const q = useCollection('views', { pageKey: 'dashboard-rotina' })
-  const row = (q.data ?? []).find((v) => !v.deletedAt)
+  const q = useCollection('views')
+  const row = (q.data ?? []).find((v) => v.pageKey === 'dashboard-rotina' && !v.deletedAt)
   const value: Period = row && (['day', 'week', 'month'] as string[]).includes(row.type) ? (row.type as Period) : 'day'
   const set = (p: Period) => {
     if (row) return enqueue('views', 'update', row.id, { type: p, name: p, updatedAt: nowISO() })

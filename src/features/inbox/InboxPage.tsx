@@ -96,13 +96,19 @@ export function InboxPage() {
           {all.length === 0 ? 'Nada esperando para ser organizado.' : all.length === 1 ? '1 item esperando para ser organizado.' : `${all.length} itens esperando para ser organizados.`}
         </p>
       </PageHeader>
-      <div className="mx-auto flex max-w-[960px] flex-col gap-4 px-4 pb-48 pt-6 tablet:px-8 tablet:pb-36">
+      <div className="mx-auto flex max-w-[1240px] flex-col gap-4 px-4 pb-48 pt-6 tablet:px-8 tablet:pb-36">
         <Composer />
 
         <div className="page-toolbar">
-          <ViewTabs label="Visualização da Caixa de entrada" options={OPTIONS} enabled={views.enabled} value={view} onChange={setPicked} />
+          {views.enabled.length > 1 && <ViewTabs label="Visualização da Caixa de entrada" options={OPTIONS} enabled={views.enabled} value={view} onChange={setPicked} />}
+          <div className="filter-seg">
+            <Segmented label="Filtrar capturas" value={filter} onChange={setFilter} options={INBOX_FILTERS} />
+          </div>
           <div className="ml-auto flex flex-wrap items-center gap-2">
-            <ViewsMenu pageLabel="Caixa de entrada" options={OPTIONS} enabled={views.enabled} onToggle={views.toggle} onMove={views.move} />
+            <SearchBox className="tb-search" label="Buscar na Caixa de entrada" value={search} onChange={setSearch} />
+            <ViewsMenu pageLabel="Caixa de entrada" options={OPTIONS} enabled={views.enabled} onToggle={views.toggle} onMove={views.move}>
+              {view === 'list' && <ListStyleSwitch value={notionList ? 'notion' : 'cor'} onChange={(v) => (stopSelecting(), views.setOptions('list', { listStyle: v }))} />}
+            </ViewsMenu>
             {all.length > 0 &&
               view === 'list' &&
               !notionList &&
@@ -117,14 +123,7 @@ export function InboxPage() {
               ))}
           </div>
         </div>
-        <div className="filter-bar">
-          <div className="filter-seg">
-            <Segmented label="Filtrar capturas" value={filter} onChange={setFilter} options={INBOX_FILTERS} />
-          </div>
-          <SearchBox label="Buscar na Caixa de entrada" value={search} onChange={setSearch} />
-        </div>
 
-        {view === 'list' && <ListStyleSwitch value={notionList ? 'notion' : 'cor'} onChange={(v) => (stopSelecting(), views.setOptions('list', { listStyle: v }))} />}
         {(view !== 'list' || notionList) &&
           (items.length ? (
             <InboxChipsContext.Provider value={{ ids: new Set(all.map((t) => t.id)), onOrganize: (id) => setOrganizing(all.find((t) => t.id === id) ?? null) }}>
@@ -162,7 +161,7 @@ export function InboxPage() {
                   <span className="text-muted">{chosen.length ? `${chosen.length} selecionado${chosen.length > 1 ? 's' : ''}` : 'Selecionar todos'}</span>
                 </div>
               )}
-              <ul className="m-0 flex list-none flex-col p-0" aria-label="Itens da Caixa de entrada">
+              <ul className="inbox-grid" aria-label="Itens da Caixa de entrada">
                 {items.map((t) => {
                   const stale = isStale(t, today)
                   return (

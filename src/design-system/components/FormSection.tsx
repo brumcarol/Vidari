@@ -58,7 +58,7 @@ export function CreateFoot({ creating, submitLabel, onCancel, onDelete, onAndOpe
       )}
       {creating && onAnother && (
         <label className="form-another mr-auto">
-          <input type="checkbox" checked={!!another} onChange={(e) => onAnother(e.target.checked)} /> + outro depois
+          <input type="checkbox" checked={!!another} onChange={(e) => onAnother(e.target.checked)} /> criar outro depois
         </label>
       )}
       {children}

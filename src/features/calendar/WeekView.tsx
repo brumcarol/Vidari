@@ -11,6 +11,7 @@ import { FolgaMark } from './Folga'
 import { useFolga } from './useFolga'
 import { ItemPencil } from './ItemPencil'
 import { OrderedItems, useCalendarOrder } from './CalendarOrder'
+import { DayWeatherMark } from '../weather/WeatherParts'
 
 /** Número da semana no ano (a semana começa no domingo, como no resto do Vidari). */
 export function weekOfYear(sunday: string) {
@@ -121,6 +122,7 @@ export function WeekView({
                 </span>
               </button>
               <span className="inline-flex items-center gap-1.5">
+                <DayWeatherMark date={iso} />
                 {items.some((x) => x.checkable) && (
                   <span className={cn('week-count', items.every((x) => !x.checkable || x.done) && 'is-all')} title="Feitas no dia">
                     {items.filter((x) => x.checkable && x.done).length}/{items.filter((x) => x.checkable).length}

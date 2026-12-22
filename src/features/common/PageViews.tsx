@@ -1,4 +1,4 @@
-import { useMemo } from 'react'
+import { useMemo, type ReactNode } from 'react'
 import * as Popover from '@radix-ui/react-popover'
 import { Eye } from 'lucide-react'
 import { useCollection } from '@/data/hooks'
@@ -28,13 +28,14 @@ export interface ViewOption<Id extends ViewTypeId = ViewTypeId> {
 }
 
 export function usePageViews<Id extends ViewTypeId>(pageKey: string, source: string, options: ViewOption<Id>[], defaults: Id[]) {
-  const q = useCollection('views', { pageKey })
+  // a coleção inteira (já fica pronta na memória): ler só a desta página fazia as abas padrão aparecerem antes das escolhidas
+  const q = useCollection('views')
   const saved = useMemo(() => {
     const has = (id: string) => options.some((o) => o.id === id)
     // "Mensal" e "Calendário" viraram um só: a escolha antiga continua valendo com o nome novo
     const same = (t: string) => (has(t) ? t : t === 'calendar' && has('month') ? 'month' : t === 'month' && has('calendar') ? 'calendar' : t)
-    return (q.data ?? []).filter((v) => !v.deletedAt).map((v) => (same(v.type) === v.type ? v : { ...v, type: same(v.type) as typeof v.type })).filter((v) => has(v.type))
-  }, [q.data, options])
+    return (q.data ?? []).filter((v) => v.pageKey === pageKey && !v.deletedAt).map((v) => (same(v.type) === v.type ? v : { ...v, type: same(v.type) as typeof v.type })).filter((v) => has(v.type))
+  }, [q.data, options, pageKey])
   // a ordem das abas (3.14): a `position` de cada registro; sem nada guardado, a ordem das opções. Só muda as abas, nunca os registros de dentro.
   const enabled = useMemo(() => {
     if (!saved.length) return options.filter((o) => defaults.includes(o.id)).map((o) => o.id)
@@ -125,7 +126,7 @@ export function ViewTabs<Id extends string>({ options, enabled, value, onChange,
 }
 
 /** Botão do olho (Visualizações) com a lista para ligar e desligar. */
-export function ViewsMenu<Id extends ViewTypeId>({ pageLabel, options, enabled, onToggle, onMove }: { pageLabel: string; options: ViewOption<Id>[]; enabled: Id[]; onToggle: (id: Id) => void; /** mudar a ordem das abas (3.14) */ onMove?: (id: Id, toIndex: number) => void }) {
+export function ViewsMenu<Id extends ViewTypeId>({ pageLabel, options, enabled, onToggle, onMove, children }: { pageLabel: string; options: ViewOption<Id>[]; enabled: Id[]; onToggle: (id: Id) => void; /** escolhas a mais desta página (ex.: jeito da lista) */ children?: ReactNode; /** mudar a ordem das abas (3.14) */ onMove?: (id: Id, toIndex: number) => void }) {
   return (
     <Popover.Root>
       <Popover.Trigger asChild>
@@ -137,6 +138,7 @@ export function ViewsMenu<Id extends ViewTypeId>({ pageLabel, options, enabled, 
         <Popover.Content className="popover" align="end" sideOffset={6} collisionPadding={12}>
           <p className="m-0 font-display text-xl font-semibold">Visualizações desta página</p>
           <p className="mb-2 mt-1 text-xs text-muted">Escolha quais aparecem como abas em {pageLabel}.</p>
+          {children}
           {onMove && enabled.length > 1 && <TabOrder options={options} enabled={enabled} onMove={onMove} />}
           <div className="views-list flex flex-col">
             {options.map((o, i) => {

@@ -1,9 +1,10 @@
 import { useState, type CSSProperties, type DragEvent, type ReactNode } from 'react'
-import { Check, GripVertical, Undo2, X } from 'lucide-react'
+import { Check, GripVertical, Pencil, Plus, Undo2, X } from 'lucide-react'
 import { Button } from '@/design-system/components'
 import { toast } from '@/design-system/components/Toaster'
 import { durationLabel } from '@/domain/calendar'
 import { cn } from '@/lib/cn'
+import { todayISO, weekdayOfISO } from '@/lib/format'
 import { WEEKDAY_NAMES } from '../calendar/shared'
 
 /**
@@ -25,6 +26,10 @@ export type WeekItem = {
   /** de todo dia: vai na faixa de cima */
   daily?: boolean
   dailyOn?: boolean
+  /** pode ir a quantos dias ela quiser: não conta como “falta” */
+  optional?: boolean
+  /** abre a janela de editar */
+  onEdit?: () => void
   /** controles próprios (ex.: vezes, duração e horário do estudo) */
   extra?: ReactNode
 }
@@ -40,6 +45,9 @@ export type WeekSource = {
   hasDraft: boolean
   confirm: () => void
   reset: () => void
+  /** caixa própria, ao lado do “Para encaixar”, com “Nova” */
+  box?: boolean
+  onNew?: () => void
   /** texto quando não há nada (ex.: “Marque um tópico como Em andamento”) */
   empty?: ReactNode
 }
@@ -58,7 +66,7 @@ export function WeekPlanner({ sources, label = 'Montar a rotina', note }: { sour
     return s && it ? { s, it } : null
   }
   const dirty = sources.reduce((n, s) => n + s.dirty, 0)
-  const left = shown.reduce((n, s) => n + s.items.filter((i) => !i.daily).reduce((m, i) => m + Math.max(0, i.times - i.days.length), 0), 0)
+  const left = shown.reduce((n, s) => n + s.items.filter((i) => !i.daily && !i.optional).reduce((m, i) => m + Math.max(0, i.times - i.days.length), 0), 0)
   const colorOf = (s: WeekSource, it: WeekItem) => (sources.length > 1 ? s.color : (it.color ?? s.color))
 
   const drop = (day: number, p: Pick | null) => {
@@ -91,43 +99,19 @@ export function WeekPlanner({ sources, label = 'Montar a rotina', note }: { sour
   }
   const daily = shown.flatMap((s) => s.items.filter((i) => i.daily && i.dailyOn).map((it) => ({ s, it })))
 
-  return (
-    <section className="card plan wk-plan min-w-0" aria-label={label}>
-      {sources.length > 1 && (
-        <div className="wk-filter" role="group" aria-label="Mostrar">
-          <button type="button" className="chip chip-sm" aria-pressed={!only} onClick={() => setOnly(null)}>
-            Tudo
-          </button>
-          {sources.map((s) => (
-            <button key={s.key} type="button" className="chip chip-sm wk-filter-chip" style={{ '--p': s.color } as CSSProperties} aria-pressed={only === s.key} onClick={() => setOnly(only === s.key ? null : s.key)}>
-              <i aria-hidden /> {s.label}
-            </button>
-          ))}
-        </div>
-      )}
-      {daily.length > 0 && (
-        <div className="wk-daily" aria-label="Todo dia">
-          <b>Todo dia</b>
-          {daily.map(({ s, it }) => (
-            <span key={`${s.key}-${it.id}`} className="plan-chip is-fixed" style={{ '--p': colorOf(s, it) } as CSSProperties}>
-              {it.title}
-            </span>
-          ))}
-        </div>
-      )}
-      <p className="m-0 mb-3 text-xs text-muted">Arraste da lista para um dia (ou toque no cartão e depois no dia). O × tira.</p>
-      <div className="plan-grid">
-        <aside className="plan-pool" aria-label="Para encaixar">
-          <h3 className="plan-h">Para encaixar</h3>
-          {shown.map((s) => {
+  /** as que têm caixa própria (mini rotinas) ficam ao lado do “Para encaixar” */
+  const main = shown.filter((s) => !s.box)
+  const boxes = shown.filter((s) => s.box)
+  const wdToday = weekdayOfISO(todayISO())
+  const source = (s: WeekSource) => {
             const weekly = s.items.filter((i) => !i.daily)
             const dailies = s.items.filter((i) => i.daily)
             return (
               <div key={s.key} className="wk-src" style={{ '--p': s.color } as CSSProperties}>
-                {sources.length > 1 && <h4 className="plan-sub wk-src-h">{s.label}</h4>}
+                {sources.length > 1 && !s.box && <h4 className="plan-sub wk-src-h">{s.label}</h4>}
                 {s.items.length === 0 && <p className="m-0 text-xs text-muted">{s.empty ?? 'Nada para encaixar.'}</p>}
                 {weekly.map((it) => {
-                  const need = Math.max(0, it.times - it.days.length)
+                  const need = it.optional ? 1 : Math.max(0, it.times - it.days.length)
                   const p = { src: s.key, id: it.id, from: null }
                   const c = colorOf(s, it)
                   return (
@@ -148,7 +132,12 @@ export function WeekPlanner({ sources, label = 'Montar a rotina', note }: { sour
                               {it.title}
                               {it.sub && <small>{it.sub}</small>}
                             </button>
-                            <span className="plan-count">{it.times > 1 ? `${it.days.length + i + 1} de ${it.times}` : 'falta 1'}</span>
+                            <span className={cn('plan-count', it.optional && 'is-ok')}>{it.optional ? (it.days.length ? `${it.days.length}×` : 'pôr') : it.times > 1 ? `${it.days.length + i + 1} de ${it.times}` : 'falta 1'}</span>
+                            {it.onEdit && (
+                              <button type="button" className="icon-btn pencil-btn" aria-label={`Editar ${it.title}`} onClick={it.onEdit}>
+                                <Pencil aria-hidden />
+                              </button>
+                            )}
                           </div>
                         ))
                       )}
@@ -179,14 +168,76 @@ export function WeekPlanner({ sources, label = 'Montar a rotina', note }: { sour
                 )}
               </div>
             )
-          })}
+  }
+
+  return (
+    <section className={cn('card plan wk-plan min-w-0', sources.length > 1 && 'is-wide')} aria-label={label}>
+      <div className={cn('plan-bar', dirty > 0 && 'is-dirty')} role="status">
+        <span>
+          {dirty ? <b>Rascunho</b> : <b>Tudo confirmado</b>}
+          {dirty ? ` · ${dirty} ${dirty === 1 ? 'mudança ainda não confirmada' : 'mudanças ainda não confirmadas'}` : ''}
+          {left ? ` · ${left === 1 ? 'falta 1' : `faltam ${left}`} para encaixar` : ''}
+        </span>
+        <span className="flex flex-wrap gap-2">
+          <Button variant="secondary" size="sm" disabled={!sources.some((s) => s.hasDraft)} onClick={() => (sources.forEach((s) => s.reset()), setPicked(null))}>
+            <Undo2 /> Desfazer mudanças
+          </Button>
+          <Button size="sm" disabled={!dirty} onClick={confirm}>
+            <Check /> Confirmar rotina
+          </Button>
+        </span>
+      </div>
+      {sources.length > 1 && (
+        <div className="wk-filter" role="group" aria-label="Mostrar">
+          <button type="button" className="chip chip-sm" aria-pressed={!only} onClick={() => setOnly(null)}>
+            Tudo
+          </button>
+          {sources.map((s) => (
+            <button key={s.key} type="button" className="chip chip-sm wk-filter-chip" style={{ '--p': s.color } as CSSProperties} aria-pressed={only === s.key} onClick={() => setOnly(only === s.key ? null : s.key)}>
+              <i aria-hidden /> {s.label}
+            </button>
+          ))}
+        </div>
+      )}
+      {daily.length > 0 && (
+        <div className="wk-daily" aria-label="Todo dia">
+          <b>Todo dia</b>
+          {daily.map(({ s, it }) => (
+            <span key={`${s.key}-${it.id}`} className="plan-chip is-fixed" style={{ '--p': colorOf(s, it) } as CSSProperties}>
+              {it.title}
+            </span>
+          ))}
+        </div>
+      )}
+      <p className="m-0 mb-3 text-xs text-muted">Arraste da lista para um dia (ou toque no cartão e depois no dia). O × tira.</p>
+      <div className="plan-grid">
+        <div className="plan-pools">
+        {main.length > 0 && (
+        <aside className="plan-pool" aria-label="Para encaixar">
+          <h3 className="plan-h">Para encaixar</h3>
+          <div className="wk-srcs">{main.map(source)}</div>
         </aside>
+        )}
+        {boxes.map((s) => (
+          <aside key={s.key} className="plan-pool" aria-label={s.label}>
+            <div className="plan-pool-h">
+              <h3 className="plan-h">{s.label}</h3>
+              {s.onNew && (
+                <button type="button" className="text-add" onClick={s.onNew}>
+                  <Plus aria-hidden /> Nova
+                </button>
+              )}
+            </div>
+            {source(s)}
+          </aside>
+        ))}
+        </div>
         <div className="plan-week">
           {WEEK.map((d) => {
             const here = shown.flatMap((s) => s.items.filter((i) => !i.daily && i.days.includes(d)).map((it) => ({ s, it })))
             const minutes = [...daily, ...here].reduce((n, x) => n + (x.it.minutes ?? 0), 0)
             return (
-              <section key={d} className={cn('plan-day', picked && 'is-target')} aria-label={WEEKDAY_NAMES[d]} onDragOver={(e) => e.preventDefault()} onDrop={onDrop(d)}>
+              <section key={d} className={cn('plan-day', picked && 'is-target', d === wdToday && 'is-today')} aria-label={WEEKDAY_NAMES[d]} onDragOver={(e) => e.preventDefault()} onDrop={onDrop(d)}>
                 <header className="plan-day-h">
                   <b>{WEEKDAY_NAMES[d]}</b>
                   <small>
@@ -216,21 +267,6 @@ export function WeekPlanner({ sources, label = 'Montar a rotina', note }: { sour
             )
           })}
         </div>
-      </div>
-      <div className={cn('plan-bar', dirty > 0 && 'is-dirty')} role="status">
-        <span>
-          {dirty ? <b>Rascunho</b> : <b>Tudo confirmado</b>}
-          {dirty ? ` · ${dirty} ${dirty === 1 ? 'mudança ainda não confirmada' : 'mudanças ainda não confirmadas'}` : ''}
-          {left ? ` · ${left === 1 ? 'falta 1' : `faltam ${left}`} para encaixar` : ''}
-        </span>
-        <span className="flex flex-wrap gap-2">
-          <Button variant="secondary" size="sm" disabled={!sources.some((s) => s.hasDraft)} onClick={() => (sources.forEach((s) => s.reset()), setPicked(null))}>
-            <Undo2 /> Desfazer mudanças
-          </Button>
-          <Button size="sm" disabled={!dirty} onClick={confirm}>
-            <Check /> Confirmar rotina
-          </Button>
-        </span>
       </div>
       {note && <p className="m-0 mt-2 text-xs text-muted">{note}</p>}
     </section>

@@ -59,6 +59,7 @@ export const PAGES: PageDef[] = [
   { key: 'dashboard', path: '/', label: 'Dashboard', icon: 'layout-grid', group: 'organizacao', stage: 'ready', summary: 'Centro de comando: o que está acontecendo hoje na sua vida.' },
   { key: 'inbox', path: '/caixa-de-entrada', label: 'Caixa de entrada', icon: 'inbox', group: 'organizacao', stage: 'ready', summary: 'Captura rápida de tudo que ainda vai ser organizado.' },
   { key: 'calendario', path: '/calendario', label: 'Calendário', icon: 'calendar', group: 'organizacao', stage: 'ready', summary: 'Tudo num lugar só: compromissos, tarefas de todas as páginas, rotina, hábitos e fases da Lua.' },
+  { key: 'montar-rotina', path: '/calendario/montar-a-rotina', label: 'Montar a rotina', icon: 'calendar-check', group: 'organizacao', parent: 'calendario', stage: 'ready', summary: 'Encaixe na semana a rotina, a casa, a beleza, os estudos, os treinos e as suas mini rotinas.' },
   { key: 'rotina', path: '/rotina', label: 'Rotina', icon: 'sun', group: 'organizacao', stage: 'ready', inside: 'calendario', summary: 'O que você faz todo dia, toda semana e todo mês, com check de cada vez.' },
   { key: 'habitos', path: '/habitos', label: 'Hábitos', icon: 'repeat', group: 'organizacao', stage: 'ready', summary: 'Hábitos diários, semanais e mensais, com check do dia e a evolução de cada um.' },
   { key: 'pendencias', path: '/pendencias', label: 'Pendências', icon: 'list-checks', group: 'organizacao', stage: 'ready', summary: 'Tudo o que precisa ser feito, de todas as páginas: lista, tabela, kanban e mais.' },

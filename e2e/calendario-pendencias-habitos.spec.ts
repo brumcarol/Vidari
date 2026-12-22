@@ -73,7 +73,7 @@ test('hábitos: diária, semanal, mensal, evolução e hábito semanal novo', as
   await expect(page.getByRole('checkbox', { name: /^Academia \(exemplo\), domingo \d+: não é dia/ })).toBeVisible()
   // os mensais também entram, com os 7 dias e o total do mês
   await expect(semana.getByRole('row', { name: 'Dias de Dia de spa (exemplo)' }).getByRole('checkbox')).toHaveCount(7)
-  await expect(semana.locator('.m-group')).toHaveText(['Diários', 'Semanais', 'Mensais'])
+  await expect(semana.getByRole('heading', { level: 3 })).toHaveText(['Diários', 'Semanais', 'Mensais'])
 
   await page.getByRole('tab', { name: 'Mensal' }).click()
   await expect(page.getByRole('table', { name: /^Hábitos de / })).toBeVisible()
@@ -100,6 +100,7 @@ test('Calendário: arrastar muda a ordem dentro do dia e ela fica depois de reca
   await page.goto('/calendario?visao=semana')
   const col = page.locator('.week-col.is-today')
   const titles = () => col.locator('.week-item-title').allInnerTexts()
+  await expect.poll(async () => (await titles()).length).toBeGreaterThan(1)
   const before = await titles()
   expect(before.length).toBeGreaterThan(1)
   await col.getByRole('button', { name: `Mudar a ordem: ${before[1]}` }).focus()
@@ -130,14 +131,15 @@ test('Calendário Semanal: número da semana, ir para o dia de outra semana e a 
 
 test('Hábitos: ⋮⋮ muda a ordem na Diária e na Mensal, e ela fica depois de recarregar', async ({ page }) => {
   await withDemo(page, '/habitos')
-  const daily = page.locator('.hd-grid').first().locator('.hd-card .pend-title')
+  const daily = page.locator('.hl-list').first().locator('.pend-title')
+  await expect.poll(() => daily.count()).toBeGreaterThan(1)
   const before = await daily.allInnerTexts()
   expect(before.length).toBeGreaterThan(1)
   await page.getByRole('button', { name: `Mudar a ordem: ${before[1]}` }).focus()
   await page.keyboard.press('ArrowUp')
   await expect.poll(() => daily.allInnerTexts()).toEqual([before[1], before[0], ...before.slice(2)])
   await page.getByRole('tab', { name: 'Mensal' }).click()
-  const month = page.locator('.m-grid .m-name .pend-title')
+  const month = page.locator('.ml-grid .ml-name .pend-title')
   await expect.poll(() => month.allInnerTexts().then((x) => x.slice(0, 2))).toEqual([before[1], before[0]])
   await page.getByRole('button', { name: `Mudar a ordem: ${before[1]}` }).focus()
   await page.keyboard.press('ArrowDown')

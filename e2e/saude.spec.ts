@@ -236,7 +236,8 @@ test('Progresso: registro da semana com peso', async ({ page }) => {
   // o Geral junta Médicos, Alimentação, Treinos e Corpo; o registro entra na linha do tempo
   const geral = page.getByRole('region', { name: 'Progresso geral da saúde' })
   await expect(geral.getByRole('region', { name: 'Linha do tempo da saúde' }).getByText(/60,5 kg/)).toBeVisible()
-  await expect(geral.getByText('em construção')).toBeVisible()
+  // a Alimentação já entra no Geral com as refeições de verdade (nada planejado neste teste)
+  await expect(geral.getByText('nada planejado')).toBeVisible()
   await expect(geral.getByRole('region', { name: 'Check-ups em dia' }).getByText('Dentista')).toBeVisible()
   await page.getByRole('tablist', { name: 'Áreas da Saúde' }).getByRole('tab', { name: 'Médicos' }).click()
   await expect(page.getByRole('region', { name: 'Feitos por mês' })).toBeVisible()

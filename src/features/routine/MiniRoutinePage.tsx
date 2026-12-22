@@ -24,7 +24,7 @@ export function MiniRoutinePage({ id, tab }: { id: string; tab?: string }) {
   const loaded = useCollection('mini_routines').data !== undefined
   const mini = minis.find((m) => m.id === id) ?? null
   const isNew = id === 'nova'
-  const toList = () => navigate({ to: '/calendario/mini-rotinas' } as never)
+  const toList = () => navigate({ to: '/calendario/montar-a-rotina', hash: 'mini-rotinas' } as never)
   const back = useGoBack(toList)
   const [view, setView] = useState<Tab>(tab === 'editar' || isNew ? 'editar' : 'fazer')
   const usage = useMiniUsage()(id)

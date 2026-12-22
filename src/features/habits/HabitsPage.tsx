@@ -14,6 +14,9 @@ import { usePageViews, ViewsMenu, ViewTabs } from '../common/PageViews'
 import { HabitDialog } from './HabitDialog'
 import { ProgressView } from './ProgressView'
 import { DayHabits, MonthHabits, NavSearch, WeekHabits } from './views'
+import { DayLines, MonthBoth, WeekLetters } from './views-new'
+import { PillGroup } from '@/design-system/components'
+import { usePreference } from '../prefs/usePreference'
 import { BalanceHabits, CardsHabits, ChainHabits, HeatmapHabits, TableHabits, YearHabits } from './views-more'
 import { SearchBox } from '../common/SearchBox'
 import { matchesItem } from '@/lib/search'
@@ -36,6 +39,8 @@ export function HabitsPage() {
   const logs = useMemo(() => logsData ?? [], [logsData])
   const toggle = useToggleHabit()
   const views = usePageViews('habitos', 'habits', OPTIONS, DEFAULTS)
+  const look = usePreference<{ classico: boolean }>('habitos-jeito', { classico: false })
+  const classic = look.value.classico
   const [picked, setPicked] = useState<HView | null>(null)
   const view: HView = picked && views.enabled.includes(picked) ? picked : (views.enabled[0] ?? 'day')
   const [date, setDate] = useState(today)
@@ -65,7 +70,16 @@ export function HabitsPage() {
         <div className="page-toolbar">
           <ViewTabs label="Visualização dos hábitos" options={OPTIONS} enabled={views.enabled} value={view} onChange={setPicked} />
           <div className="ml-auto flex flex-wrap items-center gap-2">
-            <ViewsMenu pageLabel="Hábitos" options={OPTIONS} enabled={views.enabled} onToggle={views.toggle} onMove={views.move} />
+            <ViewsMenu pageLabel="Hábitos" options={OPTIONS} enabled={views.enabled} onToggle={views.toggle} onMove={views.move}>
+              <PillGroup active={String(classic)} className="mb-2 flex flex-wrap items-center gap-1.5" role="group" aria-label="Jeito da Diária, Semanal e Mensal">
+                <span className="text-xs font-semibold text-muted">Jeito</span>
+                {[false, true].map((c) => (
+                  <button key={String(c)} type="button" className="chip" aria-pressed={classic === c} onClick={() => look.save({ classico: c })}>
+                    {c ? 'Clássico' : 'Novo'}
+                  </button>
+                ))}
+              </PillGroup>
+            </ViewsMenu>
             <Button size="sm" onClick={() => setCreating(true)}>
               <Plus /> Novo hábito
             </Button>
@@ -86,9 +100,9 @@ export function HabitsPage() {
           </div>
         ) : (
           <NavSearch.Provider value={NAV_VIEWS.includes(view) ? search : null}>
-            {view === 'day' && <DayHabits {...props} />}
-            {view === 'week' && <WeekHabits {...props} />}
-            {view === 'month' && <MonthHabits {...props} />}
+            {view === 'day' && (classic ? <DayHabits {...props} /> : <DayLines {...props} />)}
+            {view === 'week' && (classic ? <WeekHabits {...props} /> : <WeekLetters {...props} />)}
+            {view === 'month' && (classic ? <MonthHabits {...props} /> : <MonthBoth {...props} />)}
             {view === 'progress' && <ProgressView habits={habits} logs={logs} today={today} />}
             {view === 'heatmap' && <HeatmapHabits {...props} />}
             {view === 'chain' && <ChainHabits {...props} />}

@@ -1054,3 +1054,23 @@ Ela não quis Materiais e Biblioteca iguais ao Fichário: viraram páginas comun
 - Planejamentos: compras gerais “selecionadas” entram nas compras planejadas (mês da data; sem data, mês em que foram criadas; as da Wishlist contam pelo desejo).
 - Diário › Meu dia: uma linha “Neste dia: …” com refeições, treino, rotina, hábitos, pendências e compras do dia (só mostra; nada é salvo no Diário).
 - Modo Hoje: Tudo | Hoje embaixo dos atalhos das subpáginas em Casa, Beleza, Saúde, Alimentação, Compras, Finanças e Estudos (preferência `modo-hoje`, por página). Em Hoje, aparecem só os itens do dia com check e o resto da página some.
+
+## D259 — Clima com o Open-Meteo (22/12)
+- Gratuito e sem chave. A CSP libera só `api.open-meteo.com` e `geocoding-api.open-meteo.com`. Vão para lá apenas a busca digitada e as coordenadas da cidade escolhida.
+- Cidade na preferência `clima`; o clima dos dias escritos na `clima-diario`; a última resposta em `localStorage` (`vidari-clima`). Sem SQL novo. O clima nunca muda nada sozinho: avisa e sugere.
+- A cidade dela é dado pessoal: não entra em código, testes nem documentos.
+
+## D260 — Janelas de criar e editar (22/12)
+- Um padrão só em `Dialog` + `Field`: faixa na cor da coisa, ícone grande, nome em serifa, cápsulas para pilar, status e frequência, dados em quadradinhos, “Mais detalhes” fechado. No computador abre do lado; no celular sobe de baixo.
+
+## D261 — Montar a rotina é subpágina do Calendário (22/12)
+- `/calendario/montar-a-rotina`; `/calendario/mini-rotinas` redireciona. Casa, Beleza e Estudos continuam com o Montar a rotina próprio (botão na página).
+
+## D262 — Hábitos: linhas e calendários juntos (22/12)
+- Mensal mostra as duas formas com os mesmos registros. O desenho anterior continua como “Clássico”, no olho.
+
+## D264 — A vela fica com os botões redondos (22/12)
+- Escolha dela entre 3 lugares (opção B). No início aparece sempre (apagada ou acesa); nas outras páginas, pequena, só depois de acesa.
+
+## D263 — Versão nova só ao abrir (22/12)
+- O app não recarrega mais no meio do uso; a versão nova entra na próxima abertura.

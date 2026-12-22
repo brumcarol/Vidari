@@ -168,7 +168,7 @@ test('Casa no Calendário principal: semanal na Semanal e Diária; mensal nas 3;
   }
 })
 
-test('Catálogo de cômodos: situação de cada tarefa, filtro Para fazer / Feitas e o que comprar ou repor no cômodo', async ({ page }) => {
+test('Catálogo de cômodos: situação de cada tarefa e o que comprar ou repor no cômodo', async ({ page }) => {
   await page.goto('/configuracoes?secao=dados')
   await page.getByRole('button', { name: 'Carregar exemplos' }).click()
   await page.getByRole('button', { name: 'Apagar exemplos' }).waitFor()
@@ -176,20 +176,13 @@ test('Catálogo de cômodos: situação de cada tarefa, filtro Para fazer / Feit
   const cozinha = page.getByRole('region', { name: '🍳 Cozinha (exemplo)' })
   const louca = cozinha.locator('.ct').filter({ hasText: 'Lavar a louça (exemplo)' })
   await expect(louca.locator('.ct-state')).toHaveText('para hoje')
-  await page.getByRole('button', { name: /^Feitas\D*0/ }).click()
-  await expect(cozinha).toContainText('Nenhuma feita ainda.')
 
-  // check na Rotina da casa: no Catálogo vira “feita hoje” e entra em Feitas
+  // check na Rotina da casa: no Catálogo vira “feita hoje”
   await page.goto('/casa/rotina')
   await page.getByRole('checkbox', { name: 'Concluir: Lavar a louça (exemplo)' }).first().click()
   await page.goto('/casa/catalogo')
   await expect(louca.locator('.ct-state')).toHaveText('feita hoje')
   await expect(cozinha.locator('.room-sum')).toContainText('1 feita')
-  await page.getByRole('button', { name: /^Feitas\D*1/ }).click()
-  await expect(cozinha.locator('.ct')).toHaveCount(1)
-  await page.getByRole('button', { name: /^Para fazer/ }).click()
-  await expect(louca).toHaveCount(0)
-  await page.getByRole('button', { name: /^Todas/ }).click()
 
   // comprar ou repor: um desejo da Casa já ligado ao cômodo (o mesmo da Wishlist)
   await page.getByRole('button', { name: 'Comprar ou repor em 🍳 Cozinha (exemplo)' }).click()
@@ -242,7 +235,7 @@ test('Montar a rotina (Casa): a tarefa “2 vezes na semana” vai para os dias 
   await expect(dlg).toBeHidden()
 
   await page.goto('/casa/rotina')
-  await page.getByRole('tab', { name: 'Montar a rotina' }).click()
+  await page.getByRole('button', { name: 'Montar a rotina' }).click()
   const plan = page.getByRole('region', { name: 'Montar a rotina' })
   // 2 vezes na semana = 2 cartões, um para cada vez
   await expect(plan.getByRole('button', { name: 'Escolher Limpar a geladeira (teste) (1 de 2) para pôr num dia' })).toBeVisible()

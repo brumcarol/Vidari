@@ -11,7 +11,7 @@ import { iconOf, pageIconColor, useGlobalTokens } from '@/design-system/theme/de
  * “+ outro depois” (22/12): a janela pode recomeçar o formulário (limpo) sem fechar. `again` remonta o conteúdo;
  * `another` fica guardado aqui para continuar marcado entre um cadastro e outro.
  */
-export const DialogFlowCtx = createContext<{ again: () => void; another: boolean; setAnother: (v: boolean) => void } | null>(null)
+export const DialogFlowCtx = createContext<{ again: () => void; another: boolean; setAnother: (v: boolean) => void; /** a cor da coisa (ex.: o pilar escolhido) pinta a faixa do topo */ setTint: (c: string | null) => void } | null>(null)
 export const useDialogFlow = () => useContext(DialogFlowCtx)
 
 /** A página aberta (pelo endereço): a janela usa a cor e o ícone dela no topo (22/12). */
@@ -28,13 +28,15 @@ export function Dialog({ open, onOpenChange, title, description, eyebrow, accent
   const [drag, setDrag] = useState(0)
   const [round, setRound] = useState(0)
   const [another, setAnother] = useState(false)
+  const [tint, setTint] = useState<string | null>(null)
   if (!open && another) setAnother(false)
+  if (!open && tint) setTint(null)
   // aberta a partir da página lateral (ex.: “Editar”): vem do lado também
   const fromSide = useSidePeekOpen((s) => s.on)
   if (fromSide) side = true
   const tokens = useGlobalTokens()
   const page = typeof window === 'undefined' ? undefined : pageOfPath(window.location.pathname)
-  const color = accent ?? (page ? pageIconColor(page, tokens) : 'var(--v-brand)')
+  const color = accent ?? tint ?? (page ? pageIconColor(page, tokens) : 'var(--v-brand)')
   const end = () => {
     if (drag > 90) onOpenChange(false)
     start.current = null
@@ -61,7 +63,7 @@ export function Dialog({ open, onOpenChange, title, description, eyebrow, accent
           <div className="dialog-head is-band">
             {page && (
               <span className="dialog-ico">
-                <DuoIcon name={iconOf(page, tokens)} color={color} size="sm" />
+                <DuoIcon name={iconOf(page, tokens)} color={color} />
               </span>
             )}
             <div className="min-w-0 flex-1">
@@ -73,7 +75,7 @@ export function Dialog({ open, onOpenChange, title, description, eyebrow, accent
             </RD.Close>
           </div>
           {description ? <RD.Description className="mb-4 mt-0 text-sm text-muted">{description}</RD.Description> : <RD.Description className="sr-only">{title}</RD.Description>}
-          <DialogFlowCtx.Provider value={{ again: () => setRound((r) => r + 1), another, setAnother }}>
+          <DialogFlowCtx.Provider value={{ again: () => setRound((r) => r + 1), another, setAnother, setTint }}>
             <Fragment key={round}>{children}</Fragment>
           </DialogFlowCtx.Provider>
         </RD.Content>

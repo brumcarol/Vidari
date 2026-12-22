@@ -34,7 +34,7 @@ export function FlowAnother({ flow }: { flow: CreateFlow }) {
   const { another, setAnother } = flow.ctx
   return (
     <label className="form-another mr-auto">
-      <input type="checkbox" checked={another} onChange={(e) => setAnother(e.target.checked)} /> + outro depois
+      <input type="checkbox" checked={another} onChange={(e) => setAnother(e.target.checked)} /> criar outro depois
     </label>
   )
 }

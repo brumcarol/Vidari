@@ -104,7 +104,7 @@ export function GoalPage({ id }: { id: string }) {
                       <span>{p.label}</span>
                       {pace && <span className="text-muted">· {pace}</span>}
                     </div>
-                    <NextCheckpoint goal={goal} current={p.current} unit={goal.unit} />
+                    <NextCheckpoint goal={goal} current={p.current} target={p.target} unit={goal.unit} />
                   </div>
                 </Panel>
                 {goal.why && (

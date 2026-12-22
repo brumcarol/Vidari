@@ -27,8 +27,7 @@ test('Calendário de Estudos: o tópico estudando agora vai para os dias e vira 
 })
 
 test('Calendário geral: tudo junto com filtro por página', async ({ page }) => {
-  await page.goto('/calendario')
-  await page.getByRole('radio', { name: 'Montar a rotina' }).click()
+  await page.goto('/calendario/montar-a-rotina')
   const plan = page.getByRole('region', { name: 'Montar a rotina' })
   const filter = plan.getByRole('group', { name: 'Mostrar' })
   for (const n of ['Tudo', 'Rotina', 'Casa', 'Beleza', 'Estudos', 'Treinos']) await expect(filter.getByRole('button', { name: n, exact: true })).toBeVisible()

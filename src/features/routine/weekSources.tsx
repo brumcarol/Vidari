@@ -9,6 +9,9 @@ import { planBase, planSessionOf, studyPlanOps } from '@/domain/study-plan'
 import { todayISO } from '@/lib/format'
 import { usePreference } from '../prefs/usePreference'
 import { roomColor } from '../house/HouseItem'
+import type { RoutineBlock } from '@/domain/entities'
+import { miniStepCount, stepTree } from '@/domain/mini-routines'
+import { newId } from '@/lib/id'
 import type { Space, SpaceTask } from '../house/space'
 import type { WeekItem, WeekSource } from './WeekPlanner'
 
@@ -60,7 +63,7 @@ export function useSpaceWeek(space: Space, label: string, color: string): WeekSo
 
 /** Rotina: as atividades de toda semana (e as de todo dia, na faixa de cima). As da Casa e da Beleza ficam nas fontes delas. */
 export function useRoutineWeek(color: string): WeekSource {
-  const blocks = (useCollection('routine_blocks').data ?? EMPTY).filter((b) => !b.deletedAt && !b.houseTaskId && !b.beautyTaskId && !b.onlyDate && b.frequency !== 'mensal')
+  const blocks = (useCollection('routine_blocks').data ?? EMPTY).filter((b) => !b.deletedAt && !b.houseTaskId && !b.beautyTaskId && !b.onlyDate && b.frequency !== 'mensal' && !miniOf(b))
   const pref = usePreference<{ draft: Record<string, number[]> | null }>('montar-rotina', { draft: null })
   const update = useUpdate('routine_blocks')
   const draft = pref.value.draft ?? {}
@@ -85,6 +88,51 @@ export function useRoutineWeek(color: string): WeekSource {
     },
     reset: () => pref.save({ draft: null }),
     empty: 'Nenhuma atividade de toda semana na Rotina.',
+  }
+}
+
+/** Uma atividade que é só uma mini rotina posta na semana (sem horário nem outros passos): aparece na fonte das mini rotinas. */
+const miniOf = (b: Pick<RoutineBlock, 'steps' | 'frequency' | 'startTime' | 'houseTaskId' | 'beautyTaskId' | 'onlyDate'>) => (b.frequency === 'semanal' && !b.startTime && !b.houseTaskId && !b.beautyTaskId && !b.onlyDate && b.steps?.length === 1 && b.steps[0]!.miniId ? b.steps[0]!.miniId : null)
+
+/** Mini rotinas (22/12): arrastar para um dia cria (ou muda) a atividade da semana que só tem aquela mini rotina. */
+export function useMiniWeek(color: string): WeekSource {
+  const minis = useCollection('mini_routines').data ?? EMPTY
+  const blocks = (useCollection('routine_blocks').data ?? EMPTY).filter((b) => !b.deletedAt)
+  const pref = usePreference<{ draft: Record<string, number[]> | null }>('montar-minis', { draft: null })
+  const insert = useInsert('routine_blocks')
+  const update = useUpdate('routine_blocks')
+  const remove = useRemove('routine_blocks')
+  const draft = pref.value.draft ?? {}
+  const blockOf = (id: string) => blocks.find((b) => miniOf(b) === id)
+  const base = (id: string) => blockOf(id)?.weekdays ?? EMPTY
+  const items: WeekItem[] = [...minis]
+    .filter((m) => !m.deletedAt)
+    .sort((a, b) => a.position - b.position)
+    .map((m) => {
+      const days = draft[m.id] ?? base(m.id)
+      return { id: m.id, title: m.title, sub: `${miniStepCount(m, minis)} passos`, days, times: days.length, optional: true, minutes: stepTree([{ id: 'x', title: '', miniId: m.id }], minis)[0]?.minutes ?? null }
+    })
+  const changed = minis.filter((m) => draft[m.id] && !same(draft[m.id]!, base(m.id)))
+  return {
+    key: 'minis',
+    label: 'Mini rotinas',
+    color,
+    items,
+    setDays: (id, days) => pref.save({ draft: { ...draft, [id]: days } }),
+    dirty: changed.length,
+    hasDraft: !!pref.value.draft,
+    confirm: () => {
+      for (const m of changed) {
+        const weekdays = sorted(draft[m.id]!)
+        const b = blockOf(m.id)
+        if (b && !weekdays.length) remove.mutate(b, 'Mini rotina tirada da semana')
+        else if (b) update.mutate({ id: b.id, patch: { weekdays } })
+        else if (weekdays.length) insert.mutate({ title: m.title, frequency: 'semanal', weekdays, pillar: m.pillar ?? null, spiritual: false, steps: [{ id: newId().slice(0, 8), title: '', miniId: m.id }], position: blocks.length })
+      }
+      pref.save({ draft: null })
+    },
+    reset: () => pref.save({ draft: null }),
+    empty: 'Nenhuma mini rotina ainda. Toque em “Nova” para criar a primeira.',
   }
 }
 

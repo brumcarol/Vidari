@@ -63,7 +63,7 @@ test('filtros da rotina e das pendências', async ({ page }) => {
 
 test('registrar conexão espiritual atualiza o indicador e aparece no dia', async ({ page }) => {
   await withDemo(page)
-  // a vela acesa ao lado da Lua abre o registro (o indicador não tem mais "+")
+  // a vela no canto, acima dos botões redondos, abre o registro (o indicador não tem mais "+")
   await expect(page.getByRole('button', { name: 'Registrar conexão espiritual' })).toHaveCount(1)
   await page.locator('.candle').click()
   const dlg = page.getByRole('dialog')

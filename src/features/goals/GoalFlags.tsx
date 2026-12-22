@@ -1,17 +1,42 @@
-import { Flag } from 'lucide-react'
+import { useEffect } from 'react'
+import { Check, Flag } from 'lucide-react'
+import { toast } from '@/design-system/components/Toaster'
 import type { Goal } from '@/domain/entities'
+import { checkpointsOf } from '@/domain/goals'
+import { cn } from '@/lib/cn'
 
-/** Os pontos de checagem como bandeirinhas na barra: cheia quando já chegou, vazada quando ainda falta. */
+const num = (n: number) => n.toLocaleString('pt-BR', { maximumFractionDigits: 2 })
+
+/** Os pontos já alcançados de cada meta, para comemorar só quando um ponto novo é alcançado (nunca ao abrir a página). */
+const seen = new Map<string, Set<string>>()
+function useCelebrate(goal: Goal, done: { id: string; value: number; label?: string | null }[]) {
+  const key = done.map((m) => m.id).join('|')
+  useEffect(() => {
+    const before = seen.get(goal.id)
+    seen.set(goal.id, new Set(done.map((m) => m.id)))
+    const fresh = before && done.filter((m) => !before.has(m.id))
+    if (fresh?.length) toast({ message: `Ponto de checagem alcançado: ${fresh.map((m) => m.label || num(m.value)).join(', ')} 🎉` })
+    // só importa quais pontos estão feitos
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [goal.id, key])
+}
+
+/** Os pontos de checagem como bolinhas na barra, com o número e o nome: cheia quando já chegou, vazada quando ainda falta. */
 export function GoalFlags({ goal, current, target }: { goal: Goal; current: number | null; target: number | null }) {
-  const ms = (goal.milestones ?? []).filter((m) => target && m.value > 0 && m.value < target)
+  const ms = checkpointsOf(goal, current, target)
+  useCelebrate(goal, ms.filter((m) => m.done))
   if (!ms.length || !target) return null
+  /** com outro ponto muito perto, fica só o número (o nome está nas etiquetas embaixo) */
+  const crowded = (i: number) => [ms[i - 1], ms[i + 1]].some((n) => n && Math.abs(n.value - ms[i]!.value) / target < 0.45)
   return (
-    <ul className="goal-flags" aria-label={`Pontos de checagem de ${goal.title}`}>
-      {ms.map((m) => {
-        const done = (current ?? 0) >= m.value
+    <ul className="goal-dots" aria-label={`Pontos de checagem de ${goal.title}`}>
+      {ms.map((m, i) => {
+        const pct = (m.value / target) * 100
+        const name = m.label || 'Ponto de checagem'
         return (
-          <li key={m.id} className={done ? 'is-done' : undefined} style={{ left: `${(m.value / target) * 100}%` }} title={`${m.label || 'Ponto de checagem'}: ${m.value}`} aria-label={`${m.label || 'Ponto de checagem'} em ${m.value}${done ? ', alcançado' : ''}`}>
-            <Flag aria-hidden />
+          <li key={m.id} className={cn(m.done && 'is-done', pct > 85 && 'is-end', pct < 12 && 'is-start')} style={{ left: `${pct}%` }} title={`${name}: ${num(m.value)}`} aria-label={`${name} em ${num(m.value)}${m.done ? ', alcançado' : ''}`}>
+            <em aria-hidden>{m.label && !crowded(i) ? `${num(m.value)} · ${m.label}` : num(m.value)}</em>
+            <i aria-hidden />
           </li>
         )
       })}
@@ -19,13 +44,18 @@ export function GoalFlags({ goal, current, target }: { goal: Goal; current: numb
   )
 }
 
-export function NextCheckpoint({ goal, current, unit }: { goal: Goal; current: number | null; unit?: string | null }) {
-  const next = [...(goal.milestones ?? [])].sort((a, b) => a.value - b.value).find((m) => (current ?? 0) < m.value)
-  if (!next) return null
+/** Embaixo da barra: o que já foi alcançado e quanto falta para os próximos pontos. */
+export function NextCheckpoint({ goal, current, target, unit }: { goal: Goal; current: number | null; target: number | null; unit?: string | null }) {
+  const ms = checkpointsOf(goal, current, target)
+  if (!ms.length) return null
   return (
-    <span className="goal-next">
-      <Flag aria-hidden /> Próximo ponto: <b>{next.value}{unit ? ` ${unit}` : ''}</b>
-      {next.label ? ` · ${next.label}` : ''}
-    </span>
+    <ul className="goal-ms-chips" aria-label="Pontos de checagem">
+      {ms.map((m) => (
+        <li key={m.id} className={m.done ? 'is-hit' : undefined}>
+          {m.done ? <Check aria-hidden /> : <Flag aria-hidden />}
+          {m.done ? `${m.label || num(m.value)}, alcançado` : `${m.left === 1 ? 'falta' : 'faltam'} ${num(m.left)}${unit ? ` ${unit}` : ''} para ${m.label || num(m.value)}`}
+        </li>
+      ))}
+    </ul>
   )
 }

@@ -1,7 +1,7 @@
 import { useCallback, useMemo, useState } from 'react'
 import { useNavigate, useSearch } from '@tanstack/react-router'
 import * as Popover from '@radix-ui/react-popover'
-import { ListChecks, Plus } from 'lucide-react'
+import { Plus } from 'lucide-react'
 import { pageByKey } from '@/config/navigation'
 import { useCollection } from '@/data/hooks'
 import { calendarItemsOn, type CalendarData, type CalendarItem } from '@/domain/calendar'
@@ -40,8 +40,6 @@ import { usePeek } from '../item/peek'
 import { SearchBox } from '../common/SearchBox'
 import { matchesItem } from '@/lib/search'
 import { FolgaMenu } from './Folga'
-import { PlanSwitch } from '../routine/PlanSwitch'
-import { GeneralPlanner } from '../routine/GeneralPlanner'
 
 const IDS = ['month', 'week', 'day', 'monthlist', 'weekhours', 'timeline', 'agenda', 'year', 'moonwheel', 'countdown', 'list', 'table'] as const
 type OwnView = (typeof IDS)[number]
@@ -75,13 +73,11 @@ const byTime = (a: RoutineBlock, b: RoutineBlock) => (a.startTime ?? '99').local
  */
 export function CalendarPage() {
   const page = pageByKey('calendario')!
-  const [view, setView] = useState<'cal' | 'montar'>('cal')
   return (
     <>
       <PageHeader page={page} />
       <div className="mx-auto flex max-w-[1240px] flex-col gap-5 px-4 pb-48 pt-6 tablet:px-8 tablet:pb-36">
-        <PlanSwitch view={view} onChange={setView} />
-        {view === 'montar' ? <GeneralPlanner /> : <CalendarBoard />}
+        <CalendarBoard />
       </div>
     </>
   )
@@ -185,11 +181,6 @@ export function CalendarBoard({ scope }: { scope?: CalendarScope } = {}) {
             <SearchBox className="tb-search" label={`Buscar no ${scope?.label ?? 'Calendário'}`} value={find} onChange={setFind} />
             <ViewsMenu pageLabel={scope?.label ?? 'Calendário'} options={OPTIONS} enabled={views.enabled} onToggle={views.toggle} onMove={views.move} />
             {!scope && <FolgaMenu date={date} />}
-            {!scope && (
-              <button type="button" className="views-eye" aria-label="Mini rotinas" title="Mini rotinas" onClick={() => navigate({ to: '/calendario/mini-rotinas' } as never)}>
-                <ListChecks aria-hidden />
-              </button>
-            )}
             {scope?.create ? (
               scope.create(newDate)
             ) : (

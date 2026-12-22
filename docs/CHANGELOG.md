@@ -1193,3 +1193,16 @@ Bloco Refeições (Hoje/Amanhã) no início; estado vazio desenhado; página do 
 
 ## 22/12 — Integrações e Modo Hoje ✔
 Listas com data no Calendário; aviso de estoque da casa e dos gatos; dia de treino no bloco Refeições; hábito ligado às refeições; inspiração vira receita; presentes para aniversários; compras selecionadas nos Planejamentos; “Neste dia” no Diário; Modo Hoje nas páginas principais.
+
+## 22/12 — Primeira leva de melhorias em todas as páginas ✔
+- Início: Céu do dia (faixa que muda com a hora e o tempo, com saudação, clima, Lua e relógio). A vela fica no canto, acima dos botões redondos.
+- Clima no app todo (Open-Meteo, sem chave): próximos dias, tempo nos dias do Calendário, avisos nas páginas, clima do dia no Diário, sorteio “só lugar fechado” com chuva. Só avisa e sugere. A cidade fica na preferência `clima`, escolhida por ela.
+- 55 blocos novos no Personalizar, todos começam desligados.
+- Fim da piscada ao abrir as páginas; versão nova do app só entra ao abrir.
+- Janelas de criar e editar no estilo da página lateral, com “Mais detalhes”, “criar outro depois” e “Criar e abrir”.
+- Lápis e “+” só no traço. O caminho no topo termina na página atual, em negrito.
+- Caixa de entrada em três colunas e uma barra só; Coloridas/Notion ficam no olho.
+- Montar a rotina virou subpágina do Calendário, com as Mini rotinas dentro (o endereço antigo leva para lá).
+- Hábitos: Diária em linhas, Semanal com as letras dos dias, Mensal com linhas em cima e calendários embaixo (um preenche o outro). O jeito de antes está no olho, em “Clássico”.
+- Pendências e Catálogo por frequência refeitos, com cores.
+- Metas: pontos de checagem funcionando (bolinhas no caminho, quanto falta e comemoração ao alcançar).

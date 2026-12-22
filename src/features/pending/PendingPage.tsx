@@ -172,6 +172,18 @@ export function PendingPage() {
               setScope(null)
             }}
           />
+          <div className="flex flex-wrap items-center gap-1.5">
+            <PagesMenu areas={areas} onToggle={toggleArea} onClear={() => setAreas([])} />
+            <select className="select-sm" aria-label="Filtrar por pilar" value={pillar} onChange={(e) => setPillar(e.target.value)}>
+              <option value="">Todos os pilares</option>
+              {PILLAR_KEYS.map((k) => (
+                <option key={k} value={k}>
+                  {PILLARS[k].name}
+                </option>
+              ))}
+              <option value="none">Sem pilar</option>
+            </select>
+          </div>
           <div className="ml-auto flex flex-wrap items-center gap-2">
             <ViewsMenu pageLabel="Pendências" options={OPTIONS} enabled={views.enabled} onToggle={views.toggle} onMove={views.move} />
             <Button size="sm" onClick={() => setDraft({ dueDate: activeScope === 'hoje' ? today : undefined })}>
@@ -190,18 +202,6 @@ export function PendingPage() {
               ))}
             </PillGroup>
           )}
-          <div className="flex flex-wrap items-center gap-1.5">
-            <PagesMenu areas={areas} onToggle={toggleArea} onClear={() => setAreas([])} />
-            <select className="select-sm" aria-label="Filtrar por pilar" value={pillar} onChange={(e) => setPillar(e.target.value)}>
-              <option value="">Todos os pilares</option>
-              {PILLAR_KEYS.map((k) => (
-                <option key={k} value={k}>
-                  {PILLARS[k].name}
-                </option>
-              ))}
-              <option value="none">Sem pilar</option>
-            </select>
-          </div>
           <SearchBox label="Buscar em Pendências" value={find} onChange={setFind} />
         </div>
 

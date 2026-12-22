@@ -6,9 +6,7 @@ import { useCollection, useUpdate } from '@/data/hooks'
 import type { MiniRoutine } from '@/domain/entities'
 import { durationLabel, miniStepCount, stepTree } from '@/domain/mini-routines'
 import { pillarVar, PILLARS } from '@/domain/pillars'
-import { pageByKey } from '@/config/navigation'
 import { matchesItem } from '@/lib/search'
-import { PageHeader } from '../common/PageHeader'
 import { SearchBox } from '../common/SearchBox'
 import { MiniChecklist, useMiniDone } from './miniDone'
 
@@ -27,10 +25,8 @@ export function useMiniUsage() {
 export const miniColor = (m: Pick<MiniRoutine, 'pillar'> | null | undefined) => (m?.pillar ? pillarVar(m.pillar) : 'var(--v-brand)')
 export const miniMinutes = (m: MiniRoutine, minis: MiniRoutine[]) => stepTree([{ id: 'x', title: '', miniId: m.id }], minis)[0]?.minutes ?? 0
 
-/** Calendário › Mini rotinas: todas em cartões, com o que já fez hoje, para organizar e criar mais (aprovado em 07/12). */
-export function MiniRoutinesPage() {
-  const cal = pageByKey('calendario')!
-  const page = { ...cal, label: 'Mini rotinas', summary: 'Conjuntos de passos que se repetem. Crie uma vez, ponha em quantas atividades quiser e marque o que já fez hoje.', parent: cal.key }
+/** As mini rotinas em cartões, com o que já fez hoje, para organizar e criar mais (em Calendário › Montar a rotina desde 22/12). */
+export function MiniRoutinesSection() {
   const minis = useCollection('mini_routines').data ?? EMPTY
   const update = useUpdate('mini_routines')
   const navigate = useNavigate()
@@ -49,19 +45,17 @@ export function MiniRoutinesPage() {
     update.mutate({ id: other.id, patch: { position: m.position } })
   }
   return (
-    <>
-      <PageHeader page={page} />
-      <div className="mx-auto flex max-w-[1240px] flex-col gap-5 px-4 pb-48 pt-6 tablet:px-8 tablet:pb-36">
-        <div className="page-toolbar">
-          <div className="ml-auto flex flex-wrap items-center gap-2">
-            <Button size="sm" onClick={() => open('nova')}>
-              <Plus /> Mini rotina
-            </Button>
-          </div>
+    <section id="mini-rotinas" className="card wk-minis" aria-label="Mini rotinas">
+      <header className="wk-minis-head">
+        <div>
+          <h2 className="card-title m-0">Mini rotinas</h2>
+          <p className="m-0 text-xs text-muted">Conjuntos de passos que se repetem. Crie uma vez e ponha nos dias pela lista “Para encaixar”, ou dentro de uma atividade.</p>
         </div>
-        <div className="filter-bar">
-          <SearchBox value={q} onChange={setQ} label="Buscar nas mini rotinas" />
-        </div>
+        {minis.length > 3 && <SearchBox className="tb-search" value={q} onChange={setQ} label="Buscar nas mini rotinas" />}
+        <Button size="sm" onClick={() => open('nova')}>
+          <Plus /> Mini rotina
+        </Button>
+      </header>
         <ul className="mini-cards" aria-label="Suas mini rotinas">
           {shown.map((m) => {
             const i = sorted.findIndex((x) => x.id === m.id)
@@ -99,8 +93,7 @@ export function MiniRoutinesPage() {
           )}
         </ul>
         {q && !shown.length && <p className="m-0 text-sm text-muted">Nenhuma mini rotina com “{q}”.</p>}
-      </div>
-    </>
+    </section>
   )
 }
 

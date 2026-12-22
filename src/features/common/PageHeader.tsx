@@ -1,10 +1,15 @@
-import { Fragment, type ReactNode } from 'react'
+import { Fragment, lazy, Suspense, type ReactNode } from 'react'
 import { Link } from '@tanstack/react-router'
 import { ChevronRight } from 'lucide-react'
 import { groupByKey, pageByKey, type PageDef } from '@/config/navigation'
 import { DuoIcon } from '@/design-system/icons/Icon'
 import { DECOR, iconOf, pageIconColor, useGlobalTokens } from '@/design-system/theme/decor'
+import { useCity } from '../weather/useWeather'
 import { StudyMenuButton, useInStudies } from '@/app/shell/StudyMenu'
+
+/** O aviso do clima (só nas páginas em que ele serve e com a cidade escolhida). */
+const WeatherTip = lazy(() => import('../weather/WeatherTip'))
+const WITH_TIP = ['calendario', 'rotina', 'montar-rotina', 'habitos', 'casa', 'casa-rotina', 'saude-treinos', 'beleza', 'beleza-rotina', 'guarda-roupa', 'alimentacao', 'explorar']
 
 /** Cabeçalho compartilhado das páginas (sem ornamento no canto, a pedido dela). Espiritualidade mantém o fundo próprio. */
 export function PageHeader({ page, children }: { page: PageDef; children?: ReactNode }) {
@@ -12,6 +17,7 @@ export function PageHeader({ page, children }: { page: PageDef; children?: React
   const accent = page.pillar || tokens[DECOR.color(page.key)] ? pageIconColor(page, tokens) : 'var(--v-ornament)'
   const special = page.key === 'espiritualidade'
   const inStudies = useInStudies()
+  const hasCity = useCity().value.lat != null
   return (
     <header
       className={
@@ -30,12 +36,25 @@ export function PageHeader({ page, children }: { page: PageDef; children?: React
                 {c.path ? <Link to={c.path as never}>{c.label}</Link> : <span>{c.label}</span>}
               </Fragment>
             ))}
+            {page.key !== 'dashboard' && (
+              <>
+                <ChevronRight className="page-crumbs-sep" aria-hidden />
+                <span className="page-crumbs-here" aria-current="page">
+                  {page.label}
+                </span>
+              </>
+            )}
           </nav>
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
             <h1 className="m-0 text-[clamp(1.75rem,3.4vw,2.15rem)] font-semibold leading-none">{page.label}</h1>
             {inStudies && <StudyMenuButton />}
           </div>
           <p className="mb-0 mt-2 max-w-[60ch] text-sm text-muted">{page.summary}</p>
+          {hasCity && WITH_TIP.includes(page.key) && (
+            <Suspense fallback={null}>
+              <WeatherTip pageKey={page.key} />
+            </Suspense>
+          )}
           {children}
         </div>
       </div>
@@ -44,7 +63,7 @@ export function PageHeader({ page, children }: { page: PageDef; children?: React
   )
 }
 
-/** Guiazinho do topo: Início › grupo ou pilar › página-mãe (a própria página é o título logo abaixo). */
+/** Guiazinho do topo: Início › grupo ou pilar › página-mãe (a página atual entra no fim, 22/12). */
 export function crumbsOf(page: PageDef): { label: string; path?: string }[] {
   if (page.key === 'dashboard') return [{ label: 'Início' }]
   const chain: PageDef[] = []

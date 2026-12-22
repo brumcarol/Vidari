@@ -34,3 +34,4 @@ export const pillarVar = (key: PillarKey) => `var(--v-pillar-${key})`
  */
 export const originColor = (pageKey: string | null, pillar: PillarKey | null | undefined) =>
   pillar ? `var(--v-page-${pillar}, ${pillarVar(pillar)})` : pageKey ? `var(--v-page-${pageKey}, var(--v-np))` : 'var(--v-no-pillar)'
+export const isPillarKey = (v: unknown): v is PillarKey => PILLAR_KEYS.includes(v as PillarKey)

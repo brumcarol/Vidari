@@ -1,5 +1,7 @@
+import { useDialogFlow } from './Dialog'
+import { isPillarKey, pillarVar } from '@/domain/pillars'
 import { useSlidingPill } from './useSlidingPill'
-import { forwardRef, useId, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes, type TextareaHTMLAttributes } from 'react'
+import { forwardRef, useEffect, useId, useRef, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes, type CSSProperties, type TextareaHTMLAttributes } from 'react'
 import { cn } from '@/lib/cn'
 import { AlignLeft, CalendarDays, CircleDot, Clock, Diamond, Flag, FolderOpen, Hash, House, LayoutGrid, Link2, MapPin, PenLine, Repeat, Tag, Target, Timer, User, Wallet, type LucideIcon } from 'lucide-react'
 
@@ -26,7 +28,7 @@ const ICONS: [RegExp, LucideIcon][] = [
 ]
 export const fieldIcon = (label: string): LucideIcon => ICONS.find(([r]) => r.test(label.trim()))?.[1] ?? PenLine
 /** "Nome" e "Título" viram o nome grande, sem caixa, no topo da janela. */
-const isTitleLabel = (label: string) => /^(nome|título)( d[ao] (franquia|música|paleta|playlist|ambiente|cômodo|hobby|livro|lugar|som|álbum))?$/i.test(label.trim())
+const isTitleLabel = (label: string) => /^(nome|título|meta|hábito|compromisso)( d[ao] (franquia|música|paleta|playlist|ambiente|cômodo|hobby|livro|lugar|som|álbum))?$/i.test(label.trim())
 function FieldLabel({ label }: { label: string }) {
   const Icon = fieldIcon(label)
   return (
@@ -64,19 +66,55 @@ export function TextArea({ label, hint, className, id, ...props }: TextareaHTMLA
   )
 }
 
+/** As escolhas que viram cápsulas nas janelas de criar e editar. */
+const PILL_LABEL = /^(pilar|status|situação|frequência|prioridade|período)/i
 export function SelectField({ label, options, className, id, ...props }: SelectHTMLAttributes<HTMLSelectElement> & { label: string; options: { value: string; label: string }[] }) {
   const autoId = useId()
   const fid = id ?? autoId
+  const ref = useRef<HTMLSelectElement>(null)
+  const dialog = useDialogFlow()
+  const pills = !!dialog && !props.disabled && PILL_LABEL.test(label.trim()) && options.length <= 9
+  const tint = dialog && /^pilar/i.test(label) && isPillarKey(props.value) ? pillarVar(props.value) : null
+  const setTint = dialog?.setTint
+  const isPillar = /^pilar/i.test(label)
+  useEffect(() => {
+    if (isPillar) setTint?.(tint)
+  }, [isPillar, tint, setTint])
+  /** escolhe como se fosse no próprio campo: o formulário recebe o mesmo aviso de mudança */
+  const pick = (v: string) => {
+    const el = ref.current
+    if (!el || el.value === v) return
+    el.value = v
+    el.dispatchEvent(new Event('change', { bubbles: true }))
+  }
   return (
     <label htmlFor={fid} className={cn('field', className)}>
       <FieldLabel label={label} />
-      <select id={fid} className="input" {...props}>
+      <select ref={ref} id={fid} className={cn('input', pills && 'is-under-pills')} {...props}>
         {options.map((o) => (
           <option key={o.value} value={o.value}>
             {o.label}
           </option>
         ))}
       </select>
+      {/* nas janelas, as escolhas curtas viram cápsulas para tocar; o campo de verdade continua ali (teclado e leitor de tela) */}
+      {pills && (
+        <span className="field-pills" aria-hidden>
+          {options.map((o) => (
+            <span
+              key={o.value}
+              className={cn('chip', String(props.value) === o.value && 'is-on')}
+              style={isPillarKey(o.value) ? ({ '--pc': pillarVar(o.value) } as CSSProperties) : undefined}
+              onClick={(e) => {
+                e.preventDefault()
+                pick(o.value)
+              }}
+            >
+              {o.label}
+            </span>
+          ))}
+        </span>
+      )}
     </label>
   )
 }

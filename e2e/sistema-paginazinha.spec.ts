@@ -178,6 +178,7 @@ test('a ordem vale nos dois lados: mudar no bloco da página principal muda na p
   await page.goto('/')
   const block = page.getByRole('table', { name: 'Hábitos da semana' })
   const names = () => block.locator('.m-name .pend-title').allTextContents()
+  await expect.poll(async () => (await names()).length).toBeGreaterThan(1)
   const before = await names()
   expect(before.length).toBeGreaterThan(1)
   // no teclado: seta para baixo no ⋮⋮ do primeiro
@@ -186,12 +187,12 @@ test('a ordem vale nos dois lados: mudar no bloco da página principal muda na p
 
   await page.goto('/habitos')
   await page.getByRole('tab', { name: 'Semanal' }).click()
-  const rows = page.locator('.m-grid.is-week .m-name .pend-title')
+  const rows = page.locator('.hw-line .pend-title')
   await expect(rows.first()).toHaveText(before[1]!)
 
   // e arrastando com o mouse, na página: volta o primeiro para o lugar
   const handle = page.getByRole('button', { name: `Mudar a ordem: ${before[0]}` })
-  const target = page.locator('.m-grid.is-week .m-name').first()
+  const target = page.locator('.hw-line-name').first()
   const h = (await handle.boundingBox())!
   const t = (await target.boundingBox())!
   await page.mouse.move(h.x + h.width / 2, h.y + h.height / 2)

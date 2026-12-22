@@ -11,6 +11,7 @@ import { FolgaMark } from './Folga'
 import { useFolga } from './useFolga'
 import { ItemPencil } from './ItemPencil'
 import { OrderedItems, useCalendarOrder } from './CalendarOrder'
+import { DayWeatherMark } from '../weather/WeatherParts'
 
 const WEEK = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb']
 const MAX_ITEMS = 3
@@ -105,6 +106,7 @@ export function MonthView({
                 </span>
               </button>
               <span className="month-moon">
+                <DayWeatherMark date={iso} />
                 <MoonMark moon={moon} onOpen={() => onOpenMoon(moon.exact?.at ?? new Date(iso + 'T12:00:00-03:00'))} />
               </span>
               {off && <FolgaMark compact />}

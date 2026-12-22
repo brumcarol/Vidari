@@ -6,6 +6,8 @@ import { useCollection, useInsert, useUpdate } from '@/data/hooks'
 import type { DrawTarget } from '@/domain/entities'
 import { bookStatusPatch } from '@/domain/books'
 import { DRAW_KIND_LABELS, DRAW_NO_WANT, DRAW_VERB, drawCards, drawPool, pickCard, recentDraws, type DrawCard, type DrawKind } from '@/domain/draw'
+import { isOutdoor, isRainy } from '@/domain/weather'
+import { useWeather } from '../weather/useWeather'
 import { topGenres } from '@/domain/genres'
 import { hobbyStatusPatch } from '@/domain/hobbies'
 import { platformsOf, statusPatch } from '@/domain/watch'
@@ -102,11 +104,16 @@ function Game({ initial, onClose }: { initial: DrawKind; onClose: () => void }) 
   const [accepted, setAccepted] = useState(false)
   const [shuffling, setShuffling] = useState(false)
   const [count, setCount] = useState(0)
+  const wToday = useWeather().day(today)
+  const rainy = kindsFor(initial).includes('lugar') && !!wToday && isRainy(wToday)
+  const [indoor, setIndoor] = useState(true)
   const [scheduling, setScheduling] = useState(false)
   const timer = useRef<number | null>(null)
   useEffect(() => () => void (timer.current && window.clearTimeout(timer.current)), [])
 
-  const cards = useMemo(() => drawCards({ titles, books, hobbies, genres, places, tracks, albums }, today), [titles, books, hobbies, genres, places, tracks, albums, today])
+  const allCards = useMemo(() => drawCards({ titles, books, hobbies, genres, places, tracks, albums }, today), [titles, books, hobbies, genres, places, tracks, albums, today])
+  // dia de chuva: só os lugares fechados entram (ela pode desligar)
+  const cards = rainy && indoor ? allCards.filter((c) => { const p = places.find((x) => x.id === c.id); return !p || !isOutdoor(`${p.name} ${p.kind ?? ''} ${p.tags.join(' ')}`) }) : allCards
   const noWant = DRAW_NO_WANT.includes(kind as DrawTarget)
   const noGenre = kind === 'hobby' || kind === 'lugar'
   const filters = { kind, onlyWant: onlyWant && !noWant, genreId: noGenre ? '' : genreId, maxMinutes: (kind === 'geral' || kind === 'filme') && time ? Number(time) : null, platform: kind === 'geral' || kind === 'filme' || kind === 'serie' ? platform : '' }
@@ -198,6 +205,11 @@ function Game({ initial, onClose }: { initial: DrawKind; onClose: () => void }) 
           {!noWant && (
             <label className="chip draw-check">
               <input type="checkbox" checked={onlyWant} onChange={(e) => (setOnlyWant(e.target.checked), reset())} /> {kind === 'lugar' ? 'Só onde ainda não fui' : 'Só o que está em “Quero”'}
+            </label>
+          )}
+          {rainy && (
+            <label className="chip draw-check">
+              <input type="checkbox" checked={indoor} onChange={(e) => (setIndoor(e.target.checked), reset())} /> Chuva hoje: só lugar fechado
             </label>
           )}
           {!noGenre && genreOptions.length > 0 && (

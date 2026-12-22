@@ -22,7 +22,6 @@ import { useHouse } from './useHouse'
 import { EditPencil } from '../common/EditPencil'
 import { PeekPencil } from '../calendar/ItemPencil'
 import { SearchBox } from '../common/SearchBox'
-import { CountChips } from '../common/Toolbar'
 import { matchesItem } from '@/lib/search'
 import { NotionTable, textCol, type NCol } from '../common/NotionTable'
 import { DragHandle, useDragReorder } from '../common/Reorder'
@@ -44,9 +43,8 @@ const OPTIONS = allViewOptions(IDS, { rooms: 'cada grupo num bloco', areatabs: '
 const isOwn = (v: CView) => (IDS as readonly string[]).includes(v)
 const DEFAULTS: CView[] = ['rooms', 'areatabs', 'sections']
 const FREQ_ICON: Record<RoutineFrequency, string> = { diario: '☀', semanal: '◔', mensal: '◉' }
-const FREQ_COLOR: Record<RoutineFrequency, string> = { diario: 'var(--v-brand)', semanal: 'var(--v-strong)', mensal: 'var(--v-muted)' }
+const FREQ_COLOR: Record<RoutineFrequency, string> = { diario: '#4f8f6f', semanal: '#4a78b8', mensal: '#a8557f' }
 const ALL = '__todos'
-type Situation = 'todas' | 'fazer' | 'feitas'
 const NONE = '__sem'
 
 /** Catálogo de cômodos: tudo o que a casa pede, cômodo por cômodo, todo dia, toda semana e todo mês. */
@@ -67,7 +65,6 @@ export function SpaceCatalog({ space: house, renderDialog, withWishes, roomExtra
   const W = house.w
   const [roomPick, setRoomPick] = useState<string>(ALL)
   const [find, setFind] = useState('')
-  const [situation, setSituation] = useState<Situation>('todas')
   const [wishRoom, setWishRoom] = useState<string | null | undefined>(undefined)
   const [editingRoom, setEditingRoom] = useState<HouseRoom | null>(null)
   const [creatingRoom, setCreatingRoom] = useState(false)
@@ -99,11 +96,9 @@ export function SpaceCatalog({ space: house, renderDialog, withWishes, roomExtra
   )
   const statusOf = (t: SpaceTask) => status.get(t.id)!
   const fitsFreq = (t: SpaceTask) => by !== 'ambos' || freqOnly === 'todas' || t.frequency === freqOnly
-  const fits = (t: SpaceTask) => fitsFreq(t) && (situation === 'todas' || (situation === 'fazer' ? statusOf(t).pending : statusOf(t).state === 'feita'))
+  const fits = (t: SpaceTask) => fitsFreq(t)
   const inPick = pick === ALL ? house.tasks : pick === NONE ? orphans : house.tasks.filter((t) => t.roomId === pick)
   const shown = inPick.filter((t) => matchesItem(t, find) && fits(t))
-  const pendingN = inPick.filter((t) => statusOf(t).pending).length
-  const doneN = inPick.filter((t) => statusOf(t).state === 'feita').length
   // o que falta comprar ou repor: os desejos da Casa ligados ao cômodo, ainda não comprados
   const wishes = (useCollection('wishlist_items').data ?? []).filter((x) => withWishes && x.area === 'casa' && x.status !== 'comprado').sort((a, b) => a.position - b.position)
   const selectedRoom = house.rooms.find((r) => r.id === pick) ?? null
@@ -131,7 +126,7 @@ export function SpaceCatalog({ space: house, renderDialog, withWishes, roomExtra
       ))}
     </div>
   )
-  const emptyText = (g: RoomGroup) => (g.all.length === 0 ? `${house.g('Nenhuma', 'Nenhum')} ${W.task} ainda.` : situation === 'fazer' ? 'Nada para fazer agora.' : situation === 'feitas' ? `${house.g('Nenhuma feita', 'Nenhum feito')} ainda.` : 'Nada encontrado.')
+  const emptyText = (g: RoomGroup) => (g.all.length === 0 ? `${house.g('Nenhuma', 'Nenhum')} ${W.task} ainda.` : 'Nada encontrado.')
   const body = (g: RoomGroup) =>
     g.items.length === 0 ? (
       <div className="room-block-body">
@@ -230,21 +225,10 @@ export function SpaceCatalog({ space: house, renderDialog, withWishes, roomExtra
                 ))}
               </PillGroup>
             )}
-            <CountChips
-              label={`Situação: ${W.tasks}`}
-              value={situation}
-              onChange={setSituation}
-              options={[
-                { value: 'todas', label: house.g('Todas', 'Todos'), n: inPick.length },
-                { value: 'fazer', label: 'Para fazer', n: pendingN },
-                { value: 'feitas', label: house.g('Feitas', 'Feitos'), n: doneN },
-              ]}
-            />
-
             {view === 'rooms' && byFreq && (
               <div className="house-cols">
                 {freqGroups.map((g) => (
-                  <section key={g.id} className="card room-block" aria-label={g.label} style={{ '--c': g.color ?? 'var(--v-muted)' } as React.CSSProperties}>
+                  <section key={g.id} className="card room-block is-freq" aria-label={g.label} style={{ '--c': g.color ?? 'var(--v-muted)' } as React.CSSProperties}>
                     <RoomHead space={house} g={g} statusOf={statusOf} onNew={() => newIn(g)} />
                     <RoomSummary space={house} tasks={g.all} statusOf={statusOf} wishes={0} />
                     {body(g)}

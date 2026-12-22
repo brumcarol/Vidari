@@ -6,6 +6,7 @@ import { RecordPrompt } from '@/features/records/Records'
 import { useQueryClient } from '@tanstack/react-query'
 import { warmCollections } from '@/data/warm'
 import { Outlet, useMatches } from '@tanstack/react-router'
+import { BootGate } from '../BootGate'
 import { useMediaQuery, BREAKPOINTS } from '@/lib/useMediaQuery'
 import { useUI } from '../ui-store'
 import { MenuEdgeToggle, Sidebar } from './Sidebar'
@@ -146,7 +147,9 @@ export function AppShell() {
           {isTablet && <PageWidth key={pageKey ?? 'x'} pageKey={pageKey ?? 'x'} />}
           <PageKeyContext.Provider value={pageKey}>
             <Fragment key={regionSig}>
-              <Outlet />
+              <BootGate>
+                <Outlet />
+              </BootGate>
             </Fragment>
           </PageKeyContext.Provider>
         </main>

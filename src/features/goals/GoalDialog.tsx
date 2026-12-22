@@ -39,7 +39,7 @@ const num = (s: string) => {
   const n = Number(t)
   return Number.isFinite(n) ? n : NaN
 }
-const show = (n: number | null | undefined) => (n == null ? '' : String(n).replace('.', ','))
+const show = (n: number | null | undefined) => (n == null || Number.isNaN(n) ? '' : String(n).replace('.', ','))
 
 /** Mini página da meta: por que, como mede, prazo, pontos de checagem, reflexões e os projetos ligados. */
 export function GoalDialog({ goal, creating, src, projects, onOpenChange, onOpenProject, onNewProject }: { goal: Goal | null; creating: boolean; src: GoalSources; projects: Project[]; onOpenChange: (o: boolean) => void; onOpenProject: (p: Project) => void; onNewProject: (goalId: string) => void }) {
@@ -72,6 +72,8 @@ function Form({ goal, src, projects, onDone, onOpenProject, onNewProject }: { go
   const [start, setStart] = useState(goal?.startDate ?? '')
   const [due, setDue] = useState(goal?.targetDate ?? '')
   const [milestones, setMilestones] = useState<GoalMilestone[]>(goal?.milestones ?? [])
+  // o que está escrito em cada ponto (texto): dá para digitar vírgula e apagar sem perder o valor
+  const [msText, setMsText] = useState<Record<string, string>>(() => Object.fromEntries((goal?.milestones ?? []).map((m) => [m.id, show(m.value)])))
   const [reflections, setReflections] = useState(goal?.reflections ?? '')
   const [error, setError] = useState<string | null>(null)
 
@@ -102,6 +104,10 @@ function Form({ goal, src, projects, onDone, onOpenProject, onNewProject }: { go
     if (Number.isNaN(tg) || (tg !== null && tg <= 0)) return setError('A meta precisa ser um número maior que zero, ex.: 12.')
     if (Number.isNaN(cur)) return setError('O valor atual precisa ser um número.')
     if (auto === 'auto' && (kind === 'habito' || kind === 'rotina' || kind === 'hobby' || kind === 'reserva' || kind === 'investimento') && !refId) return setError(kind === 'habito' ? 'Escolha o hábito.' : kind === 'hobby' ? 'Escolha o hobby.' : kind === 'reserva' ? 'Escolha a reserva.' : kind === 'investimento' ? 'Escolha o investimento.' : 'Escolha a atividade da rotina.')
+    const badMs = milestones.find((x) => (msText[x.id] ?? '').trim() || x.label.trim() ? !(x.value > 0) : false)
+    if (badMs) return setError(`O ponto de checagem${badMs.label ? ` “${badMs.label}”` : ''} precisa de um número maior que zero.`)
+    const highMs = tg !== null ? milestones.find((x) => x.value > tg) : undefined
+    if (highMs) return setError(`O ponto de checagem ${show(highMs.value)} passa da meta (${show(tg)}). Diminua o ponto ou aumente a meta.`)
     if (start && due && due < start) return setError('O prazo precisa ser depois do início.')
     const data = {
       title: t,
@@ -181,7 +187,7 @@ function Form({ goal, src, projects, onDone, onOpenProject, onNewProject }: { go
         <p className="m-0 text-xs text-muted">Pontos no meio do caminho para comemorar (ex.: meta de 12 livros, um ponto no 6 chamado “metade”).</p>
         {milestones.map((ms, i) => (
           <div key={ms.id} className="flex items-center gap-2">
-            <input className="input w-24" inputMode="decimal" aria-label={`Valor do ponto de checagem ${i + 1}`} value={show(ms.value)} onChange={(e) => setMilestones(milestones.map((x) => (x.id === ms.id ? { ...x, value: num(e.target.value) ?? NaN } : x)))} />
+            <input className="input w-24" inputMode="decimal" aria-label={`Valor do ponto de checagem ${i + 1}`} placeholder="ex.: 6" value={msText[ms.id] ?? ''} onChange={(e) => (setMsText({ ...msText, [ms.id]: e.target.value }), setMilestones(milestones.map((x) => (x.id === ms.id ? { ...x, value: num(e.target.value) ?? NaN } : x))))} />
             <input className="input flex-1" aria-label={`Nome do ponto de checagem ${i + 1}`} placeholder="ex.: metade do caminho" value={ms.label} maxLength={200} onChange={(e) => setMilestones(milestones.map((x) => (x.id === ms.id ? { ...x, label: e.target.value } : x)))} />
             {preview?.current != null && Number.isFinite(ms.value) && preview.current >= ms.value && <span className="tag">feito</span>}
             <button type="button" className="icon-btn" aria-label={`Tirar o ponto de checagem ${i + 1}`} onClick={() => setMilestones(milestones.filter((x) => x.id !== ms.id))}>

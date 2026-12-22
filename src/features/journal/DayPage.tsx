@@ -16,6 +16,7 @@ import { useDeleteEntry } from '../diary/ui'
 import { useDayWriter, useJournal } from './data'
 import { ExtraPageEditor, ExtraPagesGrid } from './ExtraPages'
 import { QuestionsEditor } from './QuestionsEditor'
+import { WrittenDayWeather } from '../weather/JournalWeather'
 import { DayNav, EmotionChips, JournalFrame, longDay, ProgressRing } from './ui'
 import type { DaySearch } from './search'
 
@@ -50,7 +51,7 @@ export function DayPage() {
           </button>
         ))}
       </div>
-      {aba === 'dia' && <MyDay key={day} day={day} rec={rec} cats={j.cats} />}
+      {aba === 'dia' && <MyDay j={j} key={day} day={day} rec={rec} cats={j.cats} />}
       {aba === 'emocional' && <MyEmotions key={day} day={day} entries={emos} />}
       {aba === 'paginas' && (open ? <ExtraPageEditor key={open.id} page={open} onBack={() => go({ pg: undefined })} /> : <ExtraPagesGrid day={day} pages={pages} onOpen={(id) => go({ pg: id })} />)}
     </JournalFrame>
@@ -59,7 +60,7 @@ export function DayPage() {
 
 /* ---------- Meu dia ---------- */
 
-function MyDay({ day, rec, cats }: { day: string; rec: JournalDay | undefined; cats: JournalCat[] }) {
+function MyDay({ day, rec, cats, j }: { j: ReturnType<typeof useJournal>; day: string; rec: JournalDay | undefined; cats: JournalCat[] }) {
   const writer = useDayWriter()
   const [editing, setEditing] = useState(false)
   const [opened, setOpened] = useState<string[]>([])
@@ -94,6 +95,7 @@ function MyDay({ day, rec, cats }: { day: string; rec: JournalDay | undefined; c
       </nav>
       <article className="jn-paper" aria-label={`Meu dia: ${longDay(day)}`}>
         <input className="jn-daytitle" value={title} onChange={(e) => setTitle(e.target.value)} onBlur={flushTitle} placeholder="Um título para este dia (opcional)" aria-label="Título do dia" maxLength={300} />
+        <WrittenDayWeather day={day} j={j} />
         <DaySummary day={day} />
         {cats.map((c) => {
           const answered = c.qs.filter((q) => rec?.answers[q.id]?.a.trim() || opened.includes(q.id))
