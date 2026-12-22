@@ -127,3 +127,18 @@ test('selecionar vários itens e mover de uma vez; contador no menu', async ({ p
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
   expect(overflow).toBeLessThanOrEqual(0)
 })
+
+test('tocar no item abre a página da captura (não a de tarefa) e resolver fecha', async ({ page }) => {
+  await page.goto('/caixa-de-entrada')
+  await capture(page, 'Ideia de presente\nalgo de cerâmica')
+  await list(page).getByRole('button', { name: 'Ideia de presente', exact: true }).click()
+  const box = page.getByRole('dialog')
+  await expect(box.getByText(/Registrado hoje às/)).toBeVisible()
+  await expect(box.getByText('algo de cerâmica')).toBeVisible()
+  await expect(box.getByRole('button', { name: /Ver o dia|Adiar/ })).toHaveCount(0)
+  await box.getByRole('button', { name: 'Organizar' }).click()
+  await page.getByRole('dialog', { name: 'Organizar' }).getByRole('button', { name: 'Cancelar' }).click()
+  await box.getByRole('button', { name: 'Resolvido' }).click()
+  await expect(box).toHaveCount(0)
+  await expect(page.getByText('Tudo organizado')).toBeVisible()
+})

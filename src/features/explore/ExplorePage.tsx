@@ -9,7 +9,7 @@ import type { CalendarData } from '@/domain/calendar'
 import { PLACE_AGAIN_LABELS, PLACE_STATUS_LABELS, type Place } from '@/domain/entities'
 import { citiesOf, kindsOf, mapLink, placeCatOf, placeCounts, placeMoney, placeScore, placeState, stars, visitExpenses, type PlaceState } from '@/domain/places'
 import { priceLabel } from '../house/WishDialog'
-import { CategoryChips, CategoryDialog, type Category } from '../common/CategoryDialog'
+import { CategoryDialog, CategoryMenu, type Category } from '../common/CategoryDialog'
 import { usePlaceCats } from './usePlaceCats'
 import { DuoIcon } from '@/design-system/icons/Icon'
 import { todayISO } from '@/lib/format'
@@ -132,6 +132,54 @@ export function ExplorePage() {
         <SubpageHub parent="explorar" label="Partes de Explorar" info={{ 'explorar-avaliacoes': `${reviewsToWrite} para escrever · ${reviewsDone} ${reviewsDone === 1 ? 'escrita' : 'escritas'}` }} />
         <StatStrip label="Contadores" buttons items={STATS.map((st) => ({ key: st.key, label: st.label, value: st.n, pct: counts.todos ? (st.n / counts.todos) * 100 : 0, pressed: show === st.key, onClick: () => setShow(st.key) }))} />
 
+        <div className="page-toolbar">
+          <ViewTabs label="Visualização dos lugares" options={OPTIONS} enabled={views.enabled} value={view} onChange={setPicked} />
+          <div className="ml-auto flex flex-wrap items-center gap-2">
+            <SearchBox className="tb-search" label="Buscar em Explorar" value={find} onChange={setFind} />
+            <ViewsMenu pageLabel="Explorar" options={OPTIONS} enabled={views.enabled} onToggle={views.toggle} onMove={views.move} />
+            <DrawButton kind="lugar" />
+            <Button size="sm" onClick={() => setCreating(true)}>
+              <Plus /> Novo lugar
+            </Button>
+          </div>
+        </div>
+        <div className="flex flex-wrap items-center gap-3">
+          <CategoryMenu select cats={cats} value={kind} onChange={setKind} onEdit={(c) => setEditingCat(c)} onNew={() => setEditingCat('nova')} counts={Object.fromEntries(cats.map((c) => [c.id, places.filter((p) => placeCatOf(cats, p.kind)?.id === c.id).length]))} />
+          <FavFilter on={onlyFav} onChange={setOnlyFav} label="Só os lugares favoritos" />
+        </div>
+
+        {!isOwn(view) ? (
+          <ForeignView key={view} id={view} data={viewData} today={today} options={views.optionsOf(view)} setOptions={(p) => views.setOptions(view, p)} items={shown.map((r) => placeItem(r.p, () => openItem('lugar', r.p.id), () => editItem('lugar', r.p.id)))} />
+        ) : placesQ.isLoading ? (
+          <p className="m-0 text-sm text-muted">Carregando…</p>
+        ) : shown.length === 0 ? (
+          <div className="card">
+            <EmptyState title={places.length ? 'Nada aqui com este filtro' : 'Nenhum lugar ainda'}>
+              <p className="m-0">Guarde os lugares que você quer conhecer: foto, endereço, preço, horário e o que for útil. Depois é só agendar a visita.</p>
+              <Button className="mt-3" onClick={() => setCreating(true)}>
+                Adicionar lugar
+              </Button>
+            </EmptyState>
+          </div>
+        ) : view === 'cards' ? (
+          <OwnGrid className="inspo-cats bcard-grid" label="Lugares" items={shown.map((r) => ({ ...r, id: r.p.id }))} name={(r) => r.p.name}>
+            {(r) => <PlaceCard r={r} {...actions} />}
+          </OwnGrid>
+        ) : view === 'gallery' ? (
+          <PlaceGallery rows={shown} onOpen={actions.onOpen} />
+        ) : view === 'moodboard' ? (
+          <PlaceMoodboard rows={shown} onOpen={actions.onOpen} />
+        ) : view === 'list' ? (
+          <StyledList
+            options={views.optionsOf('list')}
+            setOptions={(o) => views.setOptions('list', o)}
+            colored={<PlaceList rows={shown} {...actions} />}
+            notion={(stored, onStore) => <PlaceTable layout="list" rows={shown} onOpen={actions.onOpen} stored={stored} onStore={onStore} />}
+          />
+        ) : (
+          <PlaceTable rows={shown} onOpen={actions.onOpen} stored={views.optionsOf('table').nt as NotionSettings | undefined} onStore={(nt) => views.setOptions('table', { nt })} />
+        )}
+
         <HubPanel
           pageKey="explorar"
           pageLabel="Explorar"
@@ -188,54 +236,6 @@ export function ExplorePage() {
             },
           ]}
         />
-
-        <div className="page-toolbar">
-          <ViewTabs label="Visualização dos lugares" options={OPTIONS} enabled={views.enabled} value={view} onChange={setPicked} />
-          <div className="ml-auto flex flex-wrap items-center gap-2">
-            <SearchBox className="tb-search" label="Buscar em Explorar" value={find} onChange={setFind} />
-            <ViewsMenu pageLabel="Explorar" options={OPTIONS} enabled={views.enabled} onToggle={views.toggle} onMove={views.move} />
-            <DrawButton kind="lugar" />
-            <Button size="sm" onClick={() => setCreating(true)}>
-              <Plus /> Novo lugar
-            </Button>
-          </div>
-        </div>
-        <div className="flex flex-wrap items-center gap-3">
-          <CategoryChips label="Categorias" cats={cats} value={kind} onChange={setKind} onEdit={(c) => setEditingCat(c)} onNew={() => setEditingCat('nova')} counts={Object.fromEntries(cats.map((c) => [c.id, places.filter((p) => placeCatOf(cats, p.kind)?.id === c.id).length]))} />
-          <FavFilter on={onlyFav} onChange={setOnlyFav} label="Só os lugares favoritos" />
-        </div>
-
-        {!isOwn(view) ? (
-          <ForeignView key={view} id={view} data={viewData} today={today} options={views.optionsOf(view)} setOptions={(p) => views.setOptions(view, p)} items={shown.map((r) => placeItem(r.p, () => openItem('lugar', r.p.id), () => editItem('lugar', r.p.id)))} />
-        ) : placesQ.isLoading ? (
-          <p className="m-0 text-sm text-muted">Carregando…</p>
-        ) : shown.length === 0 ? (
-          <div className="card">
-            <EmptyState title={places.length ? 'Nada aqui com este filtro' : 'Nenhum lugar ainda'}>
-              <p className="m-0">Guarde os lugares que você quer conhecer: foto, endereço, preço, horário e o que for útil. Depois é só agendar a visita.</p>
-              <Button className="mt-3" onClick={() => setCreating(true)}>
-                Adicionar lugar
-              </Button>
-            </EmptyState>
-          </div>
-        ) : view === 'cards' ? (
-          <OwnGrid className="inspo-cats bcard-grid" label="Lugares" items={shown.map((r) => ({ ...r, id: r.p.id }))} name={(r) => r.p.name}>
-            {(r) => <PlaceCard r={r} {...actions} />}
-          </OwnGrid>
-        ) : view === 'gallery' ? (
-          <PlaceGallery rows={shown} onOpen={actions.onOpen} />
-        ) : view === 'moodboard' ? (
-          <PlaceMoodboard rows={shown} onOpen={actions.onOpen} />
-        ) : view === 'list' ? (
-          <StyledList
-            options={views.optionsOf('list')}
-            setOptions={(o) => views.setOptions('list', o)}
-            colored={<PlaceList rows={shown} {...actions} />}
-            notion={(stored, onStore) => <PlaceTable layout="list" rows={shown} onOpen={actions.onOpen} stored={stored} onStore={onStore} />}
-          />
-        ) : (
-          <PlaceTable rows={shown} onOpen={actions.onOpen} stored={views.optionsOf('table').nt as NotionSettings | undefined} onStore={(nt) => views.setOptions('table', { nt })} />
-        )}
       </div>
 
       <PlaceDialog

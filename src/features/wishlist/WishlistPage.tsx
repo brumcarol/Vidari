@@ -1,8 +1,8 @@
-import { lazy, Suspense, useEffect, useRef, useState } from 'react'
-import { Check, ChevronDown, ExternalLink, Gift, Heart, Pencil, Plus, Star, Trash2 } from 'lucide-react'
+import { lazy, Suspense, useState } from 'react'
+import { Check, ExternalLink, Gift, Heart, Pencil, Plus, Star, Trash2 } from 'lucide-react'
 import { pageByKey } from '@/config/navigation'
 import { useCollection, useInsert, useRemove, useUpdate } from '@/data/hooks'
-import { Button, EmptyState, PillGroup, Segmented } from '@/design-system/components'
+import { Button, EmptyState, Segmented } from '@/design-system/components'
 import { WISH_STATUS_LABELS, WISH_STATUSES, type WishStatus } from '@/domain/entities'
 import { isBuiltinWishCat, wishAreaOfCat, wishCatIdOf, wishGroupOf, wishGroups } from '@/domain/wishlist'
 import { PageHeader } from '../common/PageHeader'
@@ -13,7 +13,7 @@ import { ForeignView } from '../catalog/ForeignView'
 import { NO_DATES, wishItem } from '../catalog/adapters'
 import { allViewOptions, type AnyView } from '../catalog/options'
 import { usePageViews, ViewsMenu, ViewTabs } from '../common/PageViews'
-import { CategoryDialog, type Category } from '../common/CategoryDialog'
+import { CategoryDialog, CategoryMenu, type Category } from '../common/CategoryDialog'
 import { CardMenu } from '../common/CardMenu'
 import { monthLabel, ymOf } from '@/domain/finance'
 import { Photo } from '../explore/PhotoField'
@@ -211,70 +211,5 @@ export function WishlistPage() {
         onClose={() => setEditingCat(null)}
       />
     </MyOrderScope>
-  )
-}
-
-/** O menu “Categoria: Todas ▾”: escolher a categoria; “Editar categorias…” deixa tocar numa para editar; “+ Nova categoria”. */
-function CategoryMenu({ cats, value, onChange, onEdit, onNew, counts }: { cats: Category[]; value: string; onChange: (id: string) => void; onEdit: (c: Category) => void; onNew: () => void; counts: Record<string, number> }) {
-  const [open, setOpen] = useState(false)
-  const [editing, setEditing] = useState(false)
-  const ref = useRef<HTMLDivElement>(null)
-  useEffect(() => {
-    if (!open) return
-    const close = (e: MouseEvent | KeyboardEvent) => {
-      if (e instanceof KeyboardEvent ? e.key === 'Escape' : !ref.current?.contains(e.target as Node)) setOpen(false)
-    }
-    document.addEventListener('mousedown', close)
-    document.addEventListener('keydown', close)
-    return () => {
-      document.removeEventListener('mousedown', close)
-      document.removeEventListener('keydown', close)
-    }
-  }, [open])
-  const current = cats.find((c) => c.id === value)
-  const pick = (c: Category | null) => {
-    if (editing && c) onEdit(c)
-    else onChange(c?.id ?? 'tudo')
-    setOpen(false)
-    setEditing(false)
-  }
-  return (
-    <div className="card-menu wish-cat-menu" ref={ref}>
-      <button type="button" className="chip chip-sm" aria-expanded={open} onClick={() => setOpen(!open)}>
-        {current && <i className="cat-dot" style={{ '--c': current.color } as React.CSSProperties} aria-hidden />}
-        Categoria: <b>{current?.name ?? 'Todas'}</b> <ChevronDown aria-hidden className="h-3.5 w-3.5" />
-      </button>
-      {open && (
-        <div className="card-menu-pop wish-cat-pop" style={{ left: 0, right: 'auto' }}>
-          <PillGroup active={editing ? '' : value} className="flex w-full flex-col gap-0.5" role="group" aria-label="Categorias">
-            {!editing && (
-              <button type="button" className="wish-cat-opt" aria-pressed={value === 'tudo'} onClick={() => pick(null)}>
-                Todas
-              </button>
-            )}
-            {cats.map((c) => (
-              <button key={c.id} type="button" className="wish-cat-opt" style={{ '--c': c.color } as React.CSSProperties} aria-pressed={!editing && value === c.id} onClick={() => pick(c)} aria-label={editing ? `Editar a categoria ${c.name}` : undefined}>
-                <i className="cat-dot" aria-hidden /> {c.name}
-                {editing ? <Pencil aria-hidden className="ml-auto h-3.5 w-3.5" /> : counts[c.id] ? <small className="ml-auto text-muted">{counts[c.id]}</small> : null}
-              </button>
-            ))}
-          </PillGroup>
-          <hr className="wish-cat-sep" />
-          <button type="button" className="card-menu-item" aria-pressed={editing} onClick={() => setEditing(!editing)}>
-            {editing ? 'Pronto' : '✎ Editar categorias…'}
-          </button>
-          <button
-            type="button"
-            className="card-menu-item"
-            onClick={() => {
-              setOpen(false)
-              onNew()
-            }}
-          >
-            + Nova categoria
-          </button>
-        </div>
-      )}
-    </div>
   )
 }

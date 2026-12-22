@@ -21,6 +21,8 @@ import { parseRule } from '@/lib/recurrence'
 import { usePreference } from '../prefs/usePreference'
 import { ORIGIN_KEY } from '../inbox/inbox'
 import { HabitDialog } from '../habits/HabitDialog'
+import { isInboxItem } from '../inbox/inbox'
+import { InboxItem } from '../inbox/InboxItem'
 import { TaskDialog } from '../pending/TaskDialog'
 import { RoutineDialog } from '../routine/RoutineDialog'
 import { EventDialog } from '../calendar/EventDialog'
@@ -35,7 +37,7 @@ import { Empty, HeatDots, ItemBadge, ItemBody, ItemHero, ItemPage, ItemTabs, Pan
 
 const EMPTY_RECORDS: CheckRecord[] = []
 const LINK_KIND_OF = { habit: 'habito', task: 'tarefa', routine: 'atividade', event: 'compromisso' } as const
-const KIND_LABEL: Record<CalendarItemKind, string> = { event: 'Compromisso', task: 'Tarefa', routine: 'Rotina', habit: 'Hábito', workout: 'Treino', meal: 'Refeição', shop: 'Lista de compras' }
+const KIND_LABEL: Record<CalendarItemKind, string> = { event: 'Compromisso', task: 'Tarefa', routine: 'Rotina', habit: 'Hábito', workout: 'Treino', meal: 'Refeição', shop: 'Lista de compras', visit: 'Visita' }
 const KIND_ICON = { event: CalendarDays, task: CheckSquare, routine: Sun, habit: Repeat, workout: Repeat }
 const monthName = new Intl.DateTimeFormat(LOCALE.language, { month: 'long', timeZone: 'UTC' })
 const viewsText = (item: { views?: CalendarView[] | null; recurrence?: string | null }) =>
@@ -83,7 +85,7 @@ function ItemPageBody({ kind, id, date: dateParam }: { kind: Exclude<CalendarIte
   const fallback: Record<Exclude<CalendarItemKind, LinkedKind>, () => void> = {
     routine: () => navigate({ to: '/calendario', search: { visao: 'dia' } as never }),
     event: () => navigate({ to: '/calendario' }),
-    task: () => navigate({ to: '/pendencias' }),
+    task: () => navigate({ to: task?.area === 'inbox' ? '/caixa-de-entrada' : '/pendencias' }),
     habit: () => navigate({ to: '/habitos' }),
     workout: () => navigate({ to: '/corpo/treinos' } as never),
   }
@@ -109,6 +111,9 @@ function ItemPageBody({ kind, id, date: dateParam }: { kind: Exclude<CalendarIte
       </ItemPage>
     )
   }
+
+  // o que ainda está na Caixa de entrada não é tarefa: abre como captura
+  if (task && isInboxItem(task)) return <InboxItem item={task} onBack={goBack} />
 
   const title = 'title' in entity ? entity.title : entity.name
   const pillar = entity.pillar ?? null

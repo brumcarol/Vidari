@@ -199,6 +199,7 @@ test('Minha ordem: ⋮⋮ nos cartões e na lista, e a ordem vale nas outras vis
   }
   await page.goto('/assistir/filmes')
   const names = () => page.locator('.poster-grid [data-reorder-id]').evaluateAll((els) => els.map((e) => e.textContent ?? ''))
+  await expect.poll(async () => (await names()).length).toBeGreaterThan(1)
   const before = await names()
   const first = before[0]!.includes('Ordem A') ? 'Ordem A' : 'Ordem B'
   const second = first === 'Ordem A' ? 'Ordem B' : 'Ordem A'

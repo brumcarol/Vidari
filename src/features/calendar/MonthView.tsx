@@ -124,7 +124,7 @@ export function MonthView({
                     row={(i, handle, rp) => (
                       <span key={i.key} {...rp} className={cn('month-item', i.kind === 'event' ? 'is-event' : 'is-activity', i.done && 'is-done', rp.className)} style={itemStyle(i)}>
                         {handle}
-                        <Checkbox checked={i.done} onChange={(v) => onToggle(i, iso, v)} label={`Concluir: ${i.title}`} />
+                        {i.checkable && <Checkbox checked={i.done} onChange={(v) => onToggle(i, iso, v)} label={`Concluir: ${i.title}`} />}
                         <button type="button" className="month-item-title" onClick={() => onOpenItem(i, iso)}>
                           {i.start && <b>{formatHM(i.start)} </b>}
                           {i.title}

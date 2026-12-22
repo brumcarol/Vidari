@@ -1,6 +1,6 @@
 import type { EventKind } from './entities'
 import { kindColor, kindLabel } from './eventKinds'
-import type { CalendarEvent, CalendarView, DayPeriod, EventLog, FitLog, FitSession, FoodItem, FoodMeal, ShopList, Habit, HabitLog, HouseRoom, HouseTask, RoutineBlock, RoutineLog, Task, TaskLog } from './entities'
+import type { CalendarEvent, CalendarView, DayPeriod, EventLog, FitLog, FitSession, FoodItem, FoodMeal, ShopList, Habit, HabitLog, HouseRoom, HouseTask, Place, RoutineBlock, RoutineLog, Task, TaskLog } from './entities'
 import { originColor, type PillarKey } from './pillars'
 import { eventsOn, routineAppliesOn } from './day'
 import { describeHabit, habitDueOn, isFlexible, periodOf, targetOf } from './habits'
@@ -17,11 +17,11 @@ import { AREA_LABELS, describeRepeat, taskDoneOn, taskOccursOn, taskShowsIn } fr
 /** workout = treino do plano da semana (Saúde › Treinos), só na diária */
 /** meal = refeição planejada na Alimentação (23/12), só na diária, check = feita (sem baixa no estoque) */
 /** shop = lista de compras com data (só mostra; abre a lista) */
-export type CalendarItemKind = 'event' | 'task' | 'routine' | 'habit' | 'workout' | 'meal' | 'shop'
+export type CalendarItemKind = 'event' | 'task' | 'routine' | 'habit' | 'workout' | 'meal' | 'shop' | 'visit'
 /** Os tipos que moram em outra página (abrem lá, sem paginazinha nem lápis). */
-export type LinkedKind = 'meal' | 'shop'
-export const isLinkedKind = (k: CalendarItemKind): k is LinkedKind => k === 'meal' || k === 'shop'
-export const linkedRoute = (k: LinkedKind, id: string) => (k === 'meal' ? { to: '/corpo/alimentacao/refeicoes' } : { to: '/pilares/financas/compras/listas', search: { lista: id } })
+export type LinkedKind = 'meal' | 'shop' | 'visit'
+export const isLinkedKind = (k: CalendarItemKind): k is LinkedKind => k === 'meal' || k === 'shop' || k === 'visit'
+export const linkedRoute = (k: LinkedKind, id: string) => (k === 'visit' ? { to: '/ver/$tipo/$id', params: { tipo: 'lugar', id }, search: { aba: 'visitas' } } : k === 'meal' ? { to: '/corpo/alimentacao/refeicoes' } : { to: '/pilares/financas/compras/listas', search: { lista: id } })
 
 export interface CalendarItem {
   key: string
@@ -68,6 +68,8 @@ export interface CalendarData {
   foodItems?: FoodItem[]
   /** listas de compras abertas com data planejada */
   shopLists?: ShopList[]
+  /** os lugares visitados e avaliados: ficam de registro no dia em que ela foi (22/12) */
+  places?: Place[]
 }
 
 const FIT_PERIOD: Record<string, DayPeriod> = { manha: 'manha', 'manhã': 'manha', tarde: 'tarde', noite: 'noite' }
@@ -135,6 +137,21 @@ export function shopItemsOn(data: CalendarData, iso: string): CalendarItem[] {
   return (data.shopLists ?? [])
     .filter((l) => !l.deletedAt && l.status === 'aberta' && l.plannedFor === iso)
     .map((l) => ({ key: `s:${l.id}`, kind: 'shop' as const, id: l.id, title: l.name, pillar: 'financas' as PillarKey, start: null, end: null, origin: ['Lista de compras', l.store].filter(Boolean).join(' · '), checkable: false, done: false, logId: null, color: originColor('mercado', 'financas' as PillarKey) }))
+}
+
+const stars = (n: number) => `nota ${String(n).replace('.', ',')} de 5`
+
+/** Lugares visitados e avaliados, no dia da visita (sem check: é só o registro; tocar abre o lugar). */
+export function visitItemsOn(data: CalendarData, iso: string): CalendarItem[] {
+  return (data.places ?? [])
+    .filter((p) => !p.deletedAt)
+    .flatMap((p) => {
+      const visit = (p.visits ?? []).find((v) => v.date === iso)
+      // a nota da visita; sem ela, a do lugar vale para o dia em que foi
+      const rating = visit?.rating || (p.status === 'visitado' && p.visitedOn === iso ? p.rating : null)
+      if (!rating) return []
+      return [{ key: `v:${p.id}`, kind: 'visit' as const, id: p.id, title: p.name, pillar: null, start: visit?.time || null, end: null, origin: `Visita · ${stars(rating)}`, checkable: false, done: false, logId: null, color: 'var(--v-page-explorar, var(--v-brand))' }]
+    })
 }
 
 const withRule = (base: string, rule: string | null) => (rule ? `${base} · ${rule}` : base)
@@ -248,7 +265,7 @@ export function calendarItemsOn(data: CalendarData, iso: string, view: CalendarV
     }
   }
   if (view === 'dia' || view === null) out.push(...workoutItemsOn(data, iso), ...mealItemsOn(data, iso))
-  if (view === null || view === 'dia' || view === 'semana' || view === 'mes') out.push(...shopItemsOn(data, iso))
+  if (view === null || view === 'dia' || view === 'semana' || view === 'mes') out.push(...shopItemsOn(data, iso), ...visitItemsOn(data, iso))
   return out.sort((a, b) => (a.start ?? '').localeCompare(b.start ?? '') || a.title.localeCompare(b.title, 'pt-BR'))
 }
 
@@ -325,7 +342,9 @@ export interface Conflict {
   to: number
 }
 
-export function conflictsOf(timed: TimedItem[]): Conflict[] {
+export function conflictsOf(all: TimedItem[]): Conflict[] {
+  // a visita já feita é só um registro: não briga com nada
+  const timed = all.filter((t) => t.item.kind !== 'visit')
   const out: Conflict[] = []
   for (let i = 0; i < timed.length; i++)
     for (let j = i + 1; j < timed.length; j++) {

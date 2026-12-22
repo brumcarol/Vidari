@@ -1,14 +1,13 @@
 import { useMemo, useRef, useState } from 'react'
 import { ArrowUp, Check, FolderInput, Pencil, Trash2, X } from 'lucide-react'
 import { pageByKey } from '@/config/navigation'
-import { LOCALE } from '@/config/locale'
 import { useCollection, useInsert, useUpdate } from '@/data/hooks'
 import { enqueue } from '@/data/write-queue'
-import { Button, Card, Checkbox, Dialog, EmptyState, SelectField, TextArea, TextField } from '@/design-system/components'
+import { Button, Card, Checkbox, Dialog, EmptyState, SelectField } from '@/design-system/components'
 import { toast } from '@/design-system/components/Toaster'
 import type { Task } from '@/domain/entities'
 import { isOpen } from '@/domain/hooks'
-import { addDaysISO, todayISO, dateShort } from '@/lib/format'
+import { todayISO } from '@/lib/format'
 import { nowISO } from '@/lib/id'
 import { cn } from '@/lib/cn'
 import { InboxChipsContext, PillarChip } from '../common/EditChips'
@@ -20,21 +19,12 @@ import { ForeignView } from '../catalog/ForeignView'
 import { allViewOptions, type AnyView } from '../catalog/options'
 import { onlyTasks } from '@/domain/catalog'
 import { splitCapture } from './QuickCapture'
+import { capturedLabel, daysBetween } from './captured'
+import { EditDialog } from './EditDialog'
 import { OrganizeDialog } from './OrganizeDialog'
 import { usePreference } from '../prefs/usePreference'
 import { SearchBox } from '../common/SearchBox'
 import { capturedOn, DESTINATIONS, destinationLabel, filterInbox, INBOX_FILTERS, isInboxItem, isStale, ORIGIN_KEY, taskPatch, type InboxFilter, type TaskDestination } from './inbox'
-
-const timeFmt = new Intl.DateTimeFormat(LOCALE.language, { hour: '2-digit', minute: '2-digit', hourCycle: LOCALE.hourCycle, timeZone: LOCALE.timeZone })
-const daysBetween = (a: string, b: string) => Math.round((Date.parse(b) - Date.parse(a)) / 86400000)
-
-function capturedLabel(t: Task, today: string) {
-  const day = capturedOn(t)
-  const time = timeFmt.format(new Date(t.createdAt))
-  if (day === today) return `Registrado hoje às ${time}`
-  if (day === addDaysISO(today, -1)) return `Registrado ontem às ${time}`
-  return `Registrado em ${dateShort(day)} às ${time}`
-}
 
 const IDS = ['list', 'cards', 'table', 'kanban'] as const
 type IView = (typeof IDS)[number] | AnyView
@@ -281,42 +271,6 @@ function Composer() {
       <p id="inbox-captura-dica" className="m-0 basis-full px-2 text-[0.6875rem] text-muted">
         A 1ª linha vira o título; as outras, a descrição. Enter adiciona · Shift+Enter pula linha.
       </p>
-    </form>
-  )
-}
-
-function EditDialog({ item, onOpenChange }: { item: Task | null; onOpenChange: (o: boolean) => void }) {
-  return (
-    <Dialog open={!!item} onOpenChange={onOpenChange} title="Editar item">
-      {item && <EditForm key={item.id} item={item} onDone={() => onOpenChange(false)} />}
-    </Dialog>
-  )
-}
-
-function EditForm({ item, onDone }: { item: Task; onDone: () => void }) {
-  const update = useUpdate('tasks')
-  const [title, setTitle] = useState(item.title)
-  const [notes, setNotes] = useState(item.notes ?? '')
-  return (
-    <form
-      className="flex flex-col gap-3"
-      onSubmit={(e) => {
-        e.preventDefault()
-        if (!title.trim()) return
-        update.mutate({ id: item.id, patch: { title: title.trim(), notes: notes.trim() || null } })
-        onDone()
-      }}
-    >
-      <TextField label="Título" value={title} maxLength={500} onChange={(e) => setTitle(e.target.value)} required autoFocus />
-      <TextArea label="Descrição (opcional)" value={notes} maxLength={20000} onChange={(e) => setNotes(e.target.value)} />
-      <div className="flex justify-end gap-2">
-        <Button variant="secondary" onClick={onDone}>
-          Cancelar
-        </Button>
-        <Button type="submit" disabled={!title.trim()}>
-          Salvar
-        </Button>
-      </div>
     </form>
   )
 }

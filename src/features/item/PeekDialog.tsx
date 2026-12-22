@@ -127,7 +127,7 @@ export function PeekDialog() {
                 </WithItemProps>
               </div>
               <div className="peek-foot">
-                {task && !task.recurrence && task.status !== 'concluido' && (
+                {task && task.area !== 'inbox' && !task.recurrence && task.status !== 'concluido' && (
                   <button type="button" className="btn btn-secondary" onClick={postpone}>
                     Adiar 1 dia
                   </button>

@@ -20,15 +20,15 @@ const HHMM = /^\d{2}:\d{2}$/
  * Organizar um item da Caixa de entrada: vira tarefa de uma página
  * ou compromisso no Calendário. Depois disso ele sai da Caixa de entrada.
  */
-export function OrganizeDialog({ item, onOpenChange }: { item: Task | null; onOpenChange: (o: boolean) => void }) {
+export function OrganizeDialog({ item, onOpenChange, onMoved }: { item: Task | null; onOpenChange: (o: boolean) => void; /** depois de mover de verdade (não ao cancelar) */ onMoved?: () => void }) {
   return (
     <Dialog open={!!item} onOpenChange={onOpenChange} title="Organizar" description="Escolha para onde este item vai. Depois disso ele sai da Caixa de entrada.">
-      {item && <Form key={item.id} item={item} onDone={() => onOpenChange(false)} />}
+      {item && <Form key={item.id} item={item} onCancel={() => onOpenChange(false)} onDone={() => (onOpenChange(false), onMoved?.())} />}
     </Dialog>
   )
 }
 
-function Form({ item, onDone }: { item: Task; onDone: () => void }) {
+function Form({ item, onCancel, onDone }: { item: Task; onCancel: () => void; onDone: () => void }) {
   const updateTask = useUpdate('tasks')
   const insertEvent = useInsert('events')
   const origins = usePreference<Record<string, string>>(ORIGIN_KEY, {})
@@ -160,7 +160,7 @@ function Form({ item, onDone }: { item: Task; onDone: () => void }) {
         </p>
       )}
       <div className="flex justify-end gap-2">
-        <Button type="button" variant="secondary" onClick={onDone}>
+        <Button type="button" variant="secondary" onClick={onCancel}>
           Cancelar
         </Button>
         <Button type="submit">{kind === 'tarefa' ? 'Mover' : 'Criar compromisso'}</Button>

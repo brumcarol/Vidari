@@ -30,6 +30,7 @@ export function useCalendarData(): { data: CalendarData; isLoading: boolean } {
   const foodMeals = useCollection('food_meals')
   const foodItems = useCollection('food_items')
   const shopLists = useCollection('shop_lists')
+  const places = useCollection('places')
   const data = useMemo(
     () => ({
       events: events.data ?? EMPTY,
@@ -49,8 +50,9 @@ export function useCalendarData(): { data: CalendarData; isLoading: boolean } {
       foodMeals: foodMeals.data ?? EMPTY,
       foodItems: foodItems.data ?? EMPTY,
       shopLists: shopLists.data ?? EMPTY,
+      places: places.data ?? EMPTY,
     }),
-    [events.data, eventLogs.data, tasks.data, taskLogs.data, routine.data, routineLogs.data, habits.data, habitLogs.data, houseTasks.data, houseRooms.data, fitSessions.data, fitLogs.data, foodMeals.data, foodItems.data, shopLists.data],
+    [events.data, eventLogs.data, tasks.data, taskLogs.data, routine.data, routineLogs.data, habits.data, habitLogs.data, houseTasks.data, houseRooms.data, fitSessions.data, fitLogs.data, foodMeals.data, foodItems.data, shopLists.data, places.data],
   )
   return {
     data,

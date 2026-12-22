@@ -1,4 +1,5 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import { ChevronDown, Pencil } from 'lucide-react'
 import { Button, ColorField, Dialog, TextField, PillGroup } from '@/design-system/components'
 import { DuoIcon } from '@/design-system/icons/Icon'
 import { IconPicker } from '../settings/DecorPanels'
@@ -100,28 +101,74 @@ function Form({ cat, withIcon, taken, onSave, onDelete, onClose }: { cat: Catego
   )
 }
 
-/** Fileira de filtros por categoria: Tudo, cada categoria com a bolinha da cor (lápis para editar) e "+ categoria". */
-export function CategoryChips({ label, cats, value, onChange, onEdit, onNew, counts }: { label: string; cats: Category[]; value: string; onChange: (id: string) => void; onEdit: (c: Category) => void; onNew: () => void; counts?: Record<string, number> }) {
+/** O menu “Categoria: Todas ▾”: escolher a categoria; “Editar categorias…” deixa tocar numa para editar; “+ Nova categoria”. */
+export function CategoryMenu({ cats, value, onChange, onEdit, onNew, counts, select }: { /** o botão igual ao “Todos os pilares” */ select?: boolean; cats: Category[]; value: string; onChange: (id: string) => void; onEdit: (c: Category) => void; onNew: () => void; counts: Record<string, number> }) {
+  const [open, setOpen] = useState(false)
+  const [editing, setEditing] = useState(false)
+  const ref = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (!open) return
+    const close = (e: MouseEvent | KeyboardEvent) => {
+      if (e instanceof KeyboardEvent ? e.key === 'Escape' : !ref.current?.contains(e.target as Node)) setOpen(false)
+    }
+    document.addEventListener('mousedown', close)
+    document.addEventListener('keydown', close)
+    return () => {
+      document.removeEventListener('mousedown', close)
+      document.removeEventListener('keydown', close)
+    }
+  }, [open])
+  const current = cats.find((c) => c.id === value)
+  const pick = (c: Category | null) => {
+    if (editing && c) onEdit(c)
+    else onChange(c?.id ?? 'tudo')
+    setOpen(false)
+    setEditing(false)
+  }
   return (
-    <PillGroup active={value} className="cat-chips" role="group" aria-label={label}>
-      <button type="button" className="chip" aria-pressed={value === 'tudo'} onClick={() => onChange('tudo')}>
-        Tudo
-      </button>
-      {cats.map((c) => (
-        <span key={c.id} className="cat-chip" style={{ '--c': c.color } as React.CSSProperties}>
-          <button type="button" className="chip cat-chip-main" aria-pressed={value === c.id} onClick={() => onChange(c.id)}>
-            {c.icon ? <DuoIcon name={c.icon} color={value === c.id ? '#fff' : c.color} size="sm" /> : <i className="cat-dot" aria-hidden />}
-            {c.name}
-            {counts?.[c.id] ? <small>{counts[c.id]}</small> : null}
+    <div className="card-menu wish-cat-menu" ref={ref}>
+      {select ? (
+        <button type="button" className="select-sm is-menu" aria-expanded={open} aria-label={`Categoria: ${current?.name ?? 'todas'}`} onClick={() => setOpen(!open)}>
+          {current && <i className="cat-dot" style={{ '--c': current.color } as React.CSSProperties} aria-hidden />}
+          {current?.name ?? 'Todas as categorias'} <ChevronDown aria-hidden className="h-3.5 w-3.5" />
+        </button>
+      ) : (
+        <button type="button" className="chip chip-sm" aria-expanded={open} onClick={() => setOpen(!open)}>
+          {current && <i className="cat-dot" style={{ '--c': current.color } as React.CSSProperties} aria-hidden />}
+          Categoria: <b>{current?.name ?? 'Todas'}</b> <ChevronDown aria-hidden className="h-3.5 w-3.5" />
+        </button>
+      )}
+      {open && (
+        <div className="card-menu-pop wish-cat-pop" style={{ left: 0, right: 'auto' }}>
+          <PillGroup active={editing ? '' : value} className="flex w-full flex-col gap-0.5" role="group" aria-label="Categorias">
+            {!editing && (
+              <button type="button" className="wish-cat-opt" aria-pressed={value === 'tudo'} onClick={() => pick(null)}>
+                Todas
+              </button>
+            )}
+            {cats.map((c) => (
+              <button key={c.id} type="button" className="wish-cat-opt" style={{ '--c': c.color } as React.CSSProperties} aria-pressed={!editing && value === c.id} onClick={() => pick(c)} aria-label={editing ? `Editar a categoria ${c.name}` : undefined}>
+                <i className="cat-dot" aria-hidden /> {c.name}
+                {editing ? <Pencil aria-hidden className="ml-auto h-3.5 w-3.5" /> : counts[c.id] ? <small className="ml-auto text-muted">{counts[c.id]}</small> : null}
+              </button>
+            ))}
+          </PillGroup>
+          <hr className="wish-cat-sep" />
+          <button type="button" className="card-menu-item" aria-pressed={editing} onClick={() => setEditing(!editing)}>
+            {editing ? 'Pronto' : '✎ Editar categorias…'}
           </button>
-          <button type="button" className="cat-chip-edit" aria-label={`Editar a categoria ${c.name}`} title="Editar" onClick={() => onEdit(c)}>
-            ✎
+          <button
+            type="button"
+            className="card-menu-item"
+            onClick={() => {
+              setOpen(false)
+              onNew()
+            }}
+          >
+            + Nova categoria
           </button>
-        </span>
-      ))}
-      <button type="button" className="chip chip-dashed" onClick={onNew}>
-        + categoria
-      </button>
-    </PillGroup>
+        </div>
+      )}
+    </div>
   )
 }
