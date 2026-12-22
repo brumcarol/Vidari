@@ -96,7 +96,7 @@ test('Montar a rotina (Beleza): escolher, pôr nos dias e confirmar', async ({ p
     await pick.click()
     await plan.getByRole('region', { name: day }).getByRole('button', { name: '+ pôr aqui' }).click()
   }
-  await expect(plan.getByRole('status')).toContainText('Rascunho')
+  await expect(plan.getByRole('status')).toContainText('mudança')
   await plan.getByRole('button', { name: 'Confirmar rotina' }).click()
   await expect(page.getByText('Rotina confirmada.', { exact: false })).toBeVisible()
   await expect(plan.getByRole('status')).toContainText('Tudo confirmado')

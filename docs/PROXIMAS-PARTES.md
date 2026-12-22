@@ -397,3 +397,11 @@ Novo pedido: as outras páginas de Finanças parecidas com essas; os botões da 
 5. Favoritos do mês (nova).
 6. Planejamento (nova).
 7. Melhorias gerais do app todo.
+
+## Pedidos de 22/12 (2ª leva)
+1. Explorar: o painel depois dos cartões; botões das categorias no padrão do site.
+2. Todas as páginas pequenas, laterais e de criar do site no modelo novo (o do hábito). Extremamente importante para ela.
+3. Lugares: página grande e avaliações mais bonitas; “o que comprei lá” escolhe dos itens já cadastrados no lugar; item com página pequena, lateral e grande (valores, avaliações). Página de avaliações do Explorar e a leitura de uma avaliação. Mandar prévia antes.
+4. Caixa de entrada: tocar no item abre uma tela errada.
+5. Páginas completas no padrão de filmes e livros em todo o app. Mandar prévia antes.
+6. Avaliação do lugar aparece no Calendário geral, no dia da visita.

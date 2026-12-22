@@ -1079,3 +1079,7 @@ Ela não quis Materiais e Biblioteca iguais ao Fichário: viraram páginas comun
 - Criar e editar abrem sempre no centro, mesmo a partir da página lateral (muda a D260).
 - A imagem do topo fica em `dashboard` (`sky` e `skyPhoto`); o padrão é a Lua da fase de hoje.
 - Montar a rotina com várias páginas tem desenho próprio em `WeekPlanner`; com uma página só (Estudos) continua o de antes.
+
+## D266 — Um só desenho para Montar a rotina (22/12)
+- `WeekPlanner` com mais de uma fonte serve o geral, a Casa e a Beleza (`filter` troca os filtros por Semana/Mês; `byItem` usa a cor do cômodo). As classes são `.rw-*` (`.pw-*` é dos produtos de Lugares).
+- A mini rotina é criada e editada em `MiniDialog` (no AppShell, aberta por `useMiniDialog`); `/ver/mini/nova` abre a janela.

@@ -20,6 +20,7 @@ import { Toaster } from '@/design-system/components/Toaster'
 import { PageKeyContext } from '@/design-system/icons/OrnamentView'
 import { MusicDock } from '@/features/music/MusicDock'
 import { PeekDialog } from '@/features/item/PeekDialog'
+import { MiniDialog } from '@/features/routine/MiniDialog'
 import { QuickCapture } from '@/features/inbox/QuickCapture'
 import { PageFabs } from '@/features/dashboard/PageFabs'
 import { CapsuleColors } from '@/features/common/Capsule'
@@ -159,6 +160,7 @@ export function AppShell() {
       <QuickCapture />
       <MusicDock />
       <PeekDialog />
+      <MiniDialog />
       <BeautyAsk />
       <ExpenseAsk />
       <WorkoutRun />

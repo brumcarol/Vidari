@@ -13,12 +13,8 @@ export function PlannerPage() {
   }, [])
   return (
     <>
-      <PageHeader page={pageByKey('montar-rotina')!} />
-      <div className="mx-auto flex max-w-[1320px] flex-col gap-5 px-4 pb-48 pt-6 tablet:px-8 tablet:pb-36">
-        <GeneralPlanner />
-        <button type="button" className="btn btn-secondary btn-sm self-start" aria-expanded={cards} onClick={() => setCards((v) => !v)}>
-          {cards ? 'Fechar os cartões das mini rotinas' : 'Ver as mini rotinas em cartões'}
-        </button>
+      <div className="mx-auto flex max-w-[1240px] flex-col gap-5 px-4 pb-48 pt-6 tablet:px-8 tablet:pb-36 tablet:pt-7">
+        <GeneralPlanner head={<PageHeader page={pageByKey('montar-rotina')!} bare />} cards={cards} onCards={() => setCards((v) => !v)} />
         {cards && <MiniRoutinesSection />}
       </div>
     </>

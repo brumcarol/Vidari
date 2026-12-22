@@ -236,9 +236,9 @@ test('Montar a rotina (Casa): a tarefa “2 vezes na semana” vai para os dias 
   await page.goto('/casa/rotina')
   await page.getByRole('button', { name: 'Montar a rotina' }).click()
   const plan = page.getByRole('region', { name: 'Montar a rotina' })
-  // 2 vezes na semana = 2 cartões, um para cada vez
-  await expect(plan.getByRole('button', { name: 'Escolher Limpar a geladeira (teste) (1 de 2) para pôr num dia' })).toBeVisible()
-  await expect(plan.getByRole('button', { name: 'Escolher Limpar a geladeira (teste) (2 de 2) para pôr num dia' })).toBeVisible()
+  // o desenho do Montar a rotina geral: o que falta, e as mini rotinas ao lado
+  await expect(plan.getByRole('region', { name: 'Para encaixar' })).toContainText('faltam 2')
+  await expect(plan.getByRole('region', { name: 'Mini rotinas' }).getByRole('button', { name: 'Nova' })).toBeVisible()
   const pick = plan.getByRole('button', { name: /^Escolher Limpar a geladeira \(teste\)/ }).first()
   for (const day of ['Segunda', 'Quinta']) {
     await pick.click()
@@ -248,7 +248,7 @@ test('Montar a rotina (Casa): a tarefa “2 vezes na semana” vai para os dias 
   await expect(plan.getByRole('status')).toContainText('Tudo confirmado')
   // tirar de um dia volta a ser rascunho; desfazer volta ao confirmado
   await plan.getByRole('button', { name: 'Tirar Limpar a geladeira (teste) de Quinta' }).click()
-  await expect(plan.getByRole('status')).toContainText('Rascunho')
-  await plan.getByRole('button', { name: 'Desfazer mudanças' }).click()
+  await expect(plan.getByRole('status')).toContainText('1 mudança')
+  await plan.getByRole('button', { name: 'Desfazer' }).click()
   await expect(plan.getByRole('status')).toContainText('Tudo confirmado')
 })

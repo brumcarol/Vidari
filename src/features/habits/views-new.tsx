@@ -134,11 +134,11 @@ export function WeekLetters(props: HabitViewProps) {
     <div className="flex flex-col gap-4">
       <Nav label={`${dateShort(start)} a ${dateShort(end)}`} onPrev={() => onDate(addDaysISO(start, -7))} onNext={() => onDate(addDaysISO(start, 7))} prevLabel="Semana anterior" nextLabel="Próxima semana" extra={<BackButton show={today < start || today > end} label="Esta semana" onClick={() => onDate(today)} />} />
       <section className="card min-w-0">
-        <div role="table" aria-label={`Hábitos da semana de ${dateShort(start)} a ${dateShort(end)}`} {...reorder.listProps}>
+        <div className="hw-table" role="table" aria-label={`Hábitos da semana de ${dateShort(start)} a ${dateShort(end)}`} {...reorder.listProps}>
           {GROUPS.map((g) => {
             const list = habits.filter((h) => frequencyOf(h) === g.f)
             return list.length ? (
-              <div key={g.f} className="contents">
+              <div key={g.f} className="hw-group">
                 <h3 className="routine-sub m-0 mt-3 first:mt-0">{g.label}</h3>
                 {list.map((h) => {
                   const d = done.get(h.id)!

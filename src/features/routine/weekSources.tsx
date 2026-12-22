@@ -1,9 +1,10 @@
 import { useMemo } from 'react'
 import { useCollection, useInsert, useRemove, useUpdate } from '@/data/hooks'
 import { PAGES } from '@/config/navigation'
-import { pageIconColor, useGlobalTokens } from '@/design-system/theme/decor'
+import { DECOR, pageIconColor, useGlobalTokens } from '@/design-system/theme/decor'
 import { timesPerPeriod } from '@/domain/house'
 import { currentDraft, draftDays, planChanges, type PlanDraft, type PlanTask } from '@/domain/plan'
+import { pillarVar } from '@/domain/pillars'
 import { AREA_LABELS, STUDY_COLOR } from '@/domain/studies'
 import { planBase, planSessionOf, studyPlanOps } from '@/domain/study-plan'
 import { todayISO } from '@/lib/format'
@@ -25,6 +26,12 @@ export function usePageColor(key: string, fallback: string) {
   const page = PAGES.find((p) => p.key === key)
   const c = page ? pageIconColor(page, tokens) : null
   return !c || c === 'var(--v-brand)' ? fallback : c
+}
+
+/** No Montar a rotina geral valem as cores da prévia aprovada (22/12), a não ser que ela tenha escolhido uma cor para a página. */
+export function usePlanColor(key: string, fallback: string) {
+  const tokens = useGlobalTokens()
+  return tokens[DECOR.color(key)] || fallback
 }
 
 /** Casa ou Beleza: as de toda semana e as de todo dia, com o mesmo rascunho do “Montar a rotina” da página. */
@@ -110,7 +117,7 @@ export function useMiniWeek(color: string): WeekSource {
     .sort((a, b) => a.position - b.position)
     .map((m) => {
       const days = draft[m.id] ?? base(m.id)
-      return { id: m.id, title: m.title, sub: [`${miniStepCount(m, minis)} passos`, minutesText(stepTree([{ id: 'x', title: '', miniId: m.id }], minis)[0]?.minutes ?? 0)].filter(Boolean).join(' · '), days, times: days.length, optional: true, minutes: stepTree([{ id: 'x', title: '', miniId: m.id }], minis)[0]?.minutes ?? null }
+      return { id: m.id, title: m.title, color: m.pillar ? (m.pillar === 'saude' ? '#4f8f6f' : pillarVar(m.pillar)) : undefined, sub: [`${miniStepCount(m, minis)} passos`, minutesText(stepTree([{ id: 'x', title: '', miniId: m.id }], minis)[0]?.minutes ?? 0)].filter(Boolean).join(' · '), days, times: days.length, optional: true, minutes: stepTree([{ id: 'x', title: '', miniId: m.id }], minis)[0]?.minutes ?? null }
     })
   const changed = minis.filter((m) => draft[m.id] && !same(draft[m.id]!, base(m.id)))
   return {
@@ -200,6 +207,7 @@ export function useStudyWeek(color: string = STUDY_COLOR): WeekSource {
     return {
       id: t.id,
       title: t.title,
+      brief: `${minutes} min`,
       sub: [g.label ?? AREA_LABELS[t.area], `${times}× na semana · ${minutes} min · ${at}`].join(' · '),
       color: (t.kind === 'pais' ? t.info.c1 : g.color) ?? color,
       days,

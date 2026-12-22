@@ -1,23 +1,20 @@
-import { useState } from 'react'
+import { useEffect } from 'react'
 import { formatHM } from '@/lib/format'
 import { useNavigate } from '@tanstack/react-router'
-import { ListChecks, Trash2 } from 'lucide-react'
-import { Button, SelectField, TextField } from '@/design-system/components'
-import { useCollection, useInsert, useRemove, useUpdate } from '@/data/hooks'
-import type { MiniRoutine, RoutineStep } from '@/domain/entities'
-import { durationLabel, miniStepCount, nestableMinis, stepTree } from '@/domain/mini-routines'
-import { PILLAR_KEYS, PILLARS, type PillarKey } from '@/domain/pillars'
+import { ListChecks, Pencil, Trash2 } from 'lucide-react'
+import { Button } from '@/design-system/components'
+import { useCollection, useRemove } from '@/data/hooks'
+import { durationLabel, miniStepCount } from '@/domain/mini-routines'
+import { PILLARS } from '@/domain/pillars'
 import { StepsBar } from '../calendar/ItemDialog'
-import { Empty, ItemBadge, ItemBody, ItemHero, ItemPage, ItemTabs, Panel, useGoBack } from '../item/ItemShell'
-import { cleanSteps, StepsEditor } from './StepsEditor'
+import { Empty, ItemBadge, ItemBody, ItemHero, ItemPage, Panel, useGoBack } from '../item/ItemShell'
+import { useMiniDialog } from './miniBox'
 import { MiniChecklist, useMiniDone } from './miniDone'
 import { miniColor, miniMinutes, useMiniUsage } from './MiniRoutinesPage'
 
 const EMPTY: never[] = []
-const PILLAR_OPTIONS = [{ value: '', label: 'Sem pilar' }, ...PILLAR_KEYS.map((k) => ({ value: k, label: PILLARS[k].name }))]
-type Tab = 'fazer' | 'editar'
 
-/** Página grande de uma mini rotina (/ver/mini/<id>): marcar o que já fez hoje e editar tudo; /ver/mini/nova cria uma. */
+/** Página grande de uma mini rotina (/ver/mini/<id>): marcar o que já fez hoje e ver onde é usada. Criar e editar é na janela (MiniDialog). */
 export function MiniRoutinePage({ id, tab }: { id: string; tab?: string }) {
   const navigate = useNavigate()
   const minis = useCollection('mini_routines').data ?? EMPTY
@@ -26,7 +23,14 @@ export function MiniRoutinePage({ id, tab }: { id: string; tab?: string }) {
   const isNew = id === 'nova'
   const toList = () => navigate({ to: '/calendario/montar-a-rotina', hash: 'mini-rotinas' } as never)
   const back = useGoBack(toList)
-  const [view, setView] = useState<Tab>(tab === 'editar' || isNew ? 'editar' : 'fazer')
+  const dialog = useMiniDialog((x) => x.open)
+  // endereço antigo de criar (/ver/mini/nova) e “?aba=editar”: abrem a janela
+  useEffect(() => {
+    if (isNew) {
+      dialog()
+      navigate({ to: '/calendario/montar-a-rotina', replace: true } as never)
+    } else if (tab === 'editar') dialog({ id })
+  }, [isNew, tab, id, dialog, navigate])
   const usage = useMiniUsage()(id)
   const done = useMiniDone(mini, minis)
   const remove = useRemove('mini_routines')
@@ -66,6 +70,10 @@ export function MiniRoutinePage({ id, tab }: { id: string; tab?: string }) {
         }
         actions={
           mini && (
+            <>
+            <Button size="sm" onClick={() => dialog({ id: mini.id })} data-edit>
+              <Pencil /> Editar
+            </Button>
             <Button
               size="sm"
               variant="ghost"
@@ -76,24 +84,13 @@ export function MiniRoutinePage({ id, tab }: { id: string; tab?: string }) {
             >
               <Trash2 /> Excluir
             </Button>
+            </>
           )
         }
-      >
-        {mini && (
-          <ItemTabs
-            label="Partes da mini rotina"
-            value={view}
-            onChange={setView}
-            tabs={[
-              { id: 'fazer', label: 'Fazer hoje' },
-              { id: 'editar', label: 'Editar' },
-            ]}
-          />
-        )}
-      </ItemHero>
+      />
       <ItemBody
         main={
-          view === 'fazer' && mini ? (
+          mini && (
             <Panel title="O que já fiz hoje">
               <div className="flex flex-col gap-2">
                 <b className="text-xs text-muted">
@@ -108,19 +105,6 @@ export function MiniRoutinePage({ id, tab }: { id: string; tab?: string }) {
                 )}
                 <p className="m-0 text-xs text-muted">O que você marca aqui vale para hoje; amanhã começa de novo.</p>
               </div>
-            </Panel>
-          ) : (
-            <Panel title={mini ? 'Editar' : 'Criar'}>
-              <MiniEditor
-                key={mini?.id ?? 'nova'}
-                mini={mini}
-                minis={minis}
-                onSaved={(newId) => {
-                  if (newId) navigate({ to: '/ver/$tipo/$id', params: { tipo: 'mini', id: newId }, replace: true } as never)
-                  else setView('fazer')
-                }}
-                onCancel={() => (mini ? setView('fazer') : back())}
-              />
             </Panel>
           )
         }
@@ -154,57 +138,5 @@ export function MiniRoutinePage({ id, tab }: { id: string; tab?: string }) {
         }
       />
     </ItemPage>
-  )
-}
-
-/** Criar ou editar a mini rotina completa: nome, pilar e passos (com produto, minutos e outras mini rotinas dentro). */
-function MiniEditor({ mini, minis, onSaved, onCancel }: { mini: MiniRoutine | null; minis: MiniRoutine[]; onSaved: (newId?: string) => void; onCancel: () => void }) {
-  const insert = useInsert('mini_routines')
-  const update = useUpdate('mini_routines')
-  const [title, setTitle] = useState(mini?.title ?? '')
-  const [pillar, setPillar] = useState<string>(mini?.pillar ?? '')
-  const [steps, setSteps] = useState<RoutineStep[]>(mini?.steps ?? [])
-  const [error, setError] = useState<string | null>(null)
-  // uma mini rotina que já está dentro de outra não pode receber outra (limite de 2 níveis)
-  const isInside = !!mini && minis.some((m) => m.steps.some((s) => s.miniId === mini.id))
-  const options = isInside ? [] : mini ? nestableMinis(minis, mini) : minis.filter((m) => !m.steps.some((s) => s.miniId))
-  const total = stepTree(steps, minis).reduce((a, n) => a + n.minutes, 0)
-
-  const submit = (e: React.FormEvent) => {
-    e.preventDefault()
-    const t = title.trim()
-    if (!t) return setError('Dê um nome à mini rotina.')
-    const clean = cleanSteps(steps)
-    if (!clean.length) return setError('Ponha pelo menos um passo.')
-    const data = { title: t, pillar: (pillar || null) as PillarKey | null, steps: clean }
-    if (mini) {
-      update.mutate({ id: mini.id, patch: data })
-      onSaved()
-    } else {
-      const last = minis.reduce((a, m) => Math.max(a, m.position), 0)
-      onSaved(insert.mutate({ ...data, position: last + 1 }))
-    }
-  }
-  return (
-    <form onSubmit={submit} className="flex flex-col gap-4">
-      <div className="grid gap-3 tablet:grid-cols-[1fr_12rem]">
-        <TextField label="Nome" value={title} onChange={(e) => setTitle(e.target.value)} autoFocus={!mini} required maxLength={200} placeholder="Ex.: Skincare da manhã" />
-        <SelectField label="Pilar (dá a cor)" value={pillar} onChange={(e) => setPillar(e.target.value)} options={PILLAR_OPTIONS} />
-      </div>
-      <StepsEditor value={steps} onChange={setSteps} minis={options} allMinis={minis} />
-      {total > 0 && <p className="m-0 text-xs text-muted">Tempo total: {durationLabel(total)}. Cada passo pode ter um produto (opcional) e quantos minutos leva.</p>}
-      {isInside && <p className="m-0 text-xs text-muted">Esta mini rotina já está dentro de outra, então ela só pode ter passos (limite de 2 níveis).</p>}
-      {error && (
-        <p role="alert" className="m-0 text-sm text-[color:var(--v-status-atrasado)]">
-          {error}
-        </p>
-      )}
-      <div className="flex flex-wrap items-center justify-end gap-2">
-        <Button variant="secondary" onClick={onCancel}>
-          Cancelar
-        </Button>
-        <Button type="submit">{mini ? 'Salvar' : 'Criar mini rotina'}</Button>
-      </div>
-    </form>
   )
 }

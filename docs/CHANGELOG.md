@@ -1215,3 +1215,9 @@ Listas com data no Calendário; aviso de estoque da casa e dos gatos; dia de tre
 - Metas: nome dos pontos embaixo da barra e botão “+ ponto”. Pendências: períodos numa régua branca e “Todas as páginas” igual a “Todos os pilares” (escolhe várias).
 - Catálogo: saiu “Cômodo e frequência”; tarefas em linhas separadas por frequência, com os dias em bolinhas (opção C); Por frequência com o topo cheio na cor. Caixa de entrada: filtros embaixo da régua, em cápsulas com a quantidade (opção C).
 - O Catálogo de Beleza usa a mesma tela, então ganhou as mesmas linhas com bolinhas.
+
+## 22/12 (3) — Montar a rotina igual à prévia, Casa e Beleza no mesmo desenho ✔
+- Montar a rotina: título e botões na mesma linha, cores da prévia (Casa terracota, Treinos verde), sem bordas; “Para encaixar” mostra as 4 primeiras e “Mostrar mais”. O × aparece ao passar o mouse.
+- Montar a rotina da Casa e da Beleza com o mesmo desenho, com Mini rotinas ao lado. O Mês continua, com os dias 1 a 31.
+- Criar e editar mini rotina numa janela no centro, no modelo das outras (passos numerados, “criar outro depois”, “Criar e abrir”).
+- Hábitos, Semanal: o cartão ocupa a página, com dois hábitos por linha no computador.

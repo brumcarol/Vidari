@@ -12,12 +12,38 @@ const WeatherTip = lazy(() => import('../weather/WeatherTip'))
 const WITH_TIP = ['calendario', 'rotina', 'montar-rotina', 'habitos', 'casa', 'casa-rotina', 'saude-treinos', 'beleza', 'beleza-rotina', 'guarda-roupa', 'alimentacao', 'explorar']
 
 /** Cabeçalho compartilhado das páginas (sem ornamento no canto, a pedido dela). Espiritualidade mantém o fundo próprio. */
-export function PageHeader({ page, children }: { page: PageDef; children?: ReactNode }) {
+export function PageHeader({ page, children, bare }: { page: PageDef; children?: ReactNode; /** só o caminho e o título, para pôr ao lado dos botões (sem a faixa) */ bare?: boolean }) {
   const tokens = useGlobalTokens()
   const accent = page.pillar || tokens[DECOR.color(page.key)] ? pageIconColor(page, tokens) : 'var(--v-ornament)'
   const special = page.key === 'espiritualidade'
   const inStudies = useInStudies()
   const hasCity = useCity().value.lat != null
+  const crumbs = (
+    <nav className="page-crumbs" aria-label="Onde você está" style={{ color: accent }}>
+      <DuoIcon name={iconOf(page, tokens)} color={pageIconColor(page, tokens)} size="sm" />
+      {crumbsOf(page).map((c, i) => (
+        <Fragment key={i}>
+          {i > 0 && <ChevronRight className="page-crumbs-sep" aria-hidden />}
+          {c.path ? <Link to={c.path as never}>{c.label}</Link> : <span>{c.label}</span>}
+        </Fragment>
+      ))}
+      {page.key !== 'dashboard' && (
+        <>
+          <ChevronRight className="page-crumbs-sep" aria-hidden />
+          <span className="page-crumbs-here" aria-current="page">
+            {page.label}
+          </span>
+        </>
+      )}
+    </nav>
+  )
+  if (bare)
+    return (
+      <header className="min-w-0">
+        {crumbs}
+        <h1 className="m-0 text-[clamp(1.75rem,3.4vw,2.15rem)] font-semibold leading-none">{page.label}</h1>
+      </header>
+    )
   return (
     <header
       className={
@@ -28,23 +54,7 @@ export function PageHeader({ page, children }: { page: PageDef; children?: React
     >
       <div className="relative mx-auto max-w-[1240px] px-4 py-6 tablet:px-8 tablet:py-7">
         <div>
-          <nav className="page-crumbs" aria-label="Onde você está" style={{ color: accent }}>
-            <DuoIcon name={iconOf(page, tokens)} color={pageIconColor(page, tokens)} size="sm" />
-            {crumbsOf(page).map((c, i) => (
-              <Fragment key={i}>
-                {i > 0 && <ChevronRight className="page-crumbs-sep" aria-hidden />}
-                {c.path ? <Link to={c.path as never}>{c.label}</Link> : <span>{c.label}</span>}
-              </Fragment>
-            ))}
-            {page.key !== 'dashboard' && (
-              <>
-                <ChevronRight className="page-crumbs-sep" aria-hidden />
-                <span className="page-crumbs-here" aria-current="page">
-                  {page.label}
-                </span>
-              </>
-            )}
-          </nav>
+          {crumbs}
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
             <h1 className="m-0 text-[clamp(1.75rem,3.4vw,2.15rem)] font-semibold leading-none">{page.label}</h1>
             {inStudies && <StudyMenuButton />}

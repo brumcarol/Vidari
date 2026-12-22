@@ -16,6 +16,8 @@ export type WeekItem = {
   id: string
   title: string
   sub?: string
+  /** versão curta do `sub`, para o Montar a rotina geral */
+  brief?: string
   /** a cor do cartão (sem ela, a da página) */
   color?: string
   /** os dias em que está (no rascunho ou como está hoje) */
@@ -48,18 +50,23 @@ export type WeekSource = {
   /** caixa própria, ao lado do “Para encaixar”, com “Nova” */
   box?: boolean
   onNew?: () => void
+  /** abre e fecha os cartões completos, embaixo */
+  more?: { open: boolean; toggle: () => void }
   /** texto quando não há nada (ex.: “Marque um tópico como Em andamento”) */
   empty?: ReactNode
 }
 
 const WEEK = [0, 1, 2, 3, 4, 5, 6]
+/** quantas aparecem em “Para encaixar” antes do “Mostrar mais” */
+const POOL_MAX = 4
 type Pick = { src: string; id: string; from: number | null }
 const sorted = (xs: number[]) => [...new Set(xs)].sort((a, b) => a - b)
 
-export function WeekPlanner({ sources, label = 'Montar a rotina', note }: { sources: WeekSource[]; label?: string; note?: ReactNode }) {
+export function WeekPlanner({ sources, label = 'Montar a rotina', note, head, filter, byItem }: { /** no lugar dos filtros por página */ filter?: ReactNode; /** cada item na sua cor (ex.: a do cômodo), não na da página */ byItem?: boolean; sources: WeekSource[]; label?: string; note?: ReactNode; /** o título da página, na mesma linha dos botões */ head?: ReactNode }) {
   const [picked, setPicked] = useState<Pick | null>(null)
   const [only, setOnly] = useState<string | null>(null)
-  const shown = sources.filter((s) => !only || s.key === only)
+  const [more, setMore] = useState(false)
+  const shown = sources.filter((s) => !only || s.box || s.key === only)
   const find = (p: Pick) => {
     const s = sources.find((x) => x.key === p.src)
     const it = s?.items.find((x) => x.id === p.id)
@@ -68,6 +75,9 @@ export function WeekPlanner({ sources, label = 'Montar a rotina', note }: { sour
   const dirty = sources.reduce((n, s) => n + s.dirty, 0)
   const left = shown.reduce((n, s) => n + s.items.filter((i) => !i.daily && !i.optional).reduce((m, i) => m + Math.max(0, i.times - i.days.length), 0), 0)
   const colorOf = (s: WeekSource, it: WeekItem) => (sources.length > 1 ? s.color : (it.color ?? s.color))
+
+  /** a cor da página; a mini rotina usa a do pilar dela */
+  const tint = (s: WeekSource, it: WeekItem) => (s.box || byItem ? (it.color ?? s.color) : s.color)
 
   const drop = (day: number, p: Pick | null) => {
     const f = p && find(p)
@@ -183,17 +193,22 @@ export function WeekPlanner({ sources, label = 'Montar a rotina', note }: { sour
   // várias páginas juntas: o desenho da prévia do item 10 (só o que falta encaixar, na cor da página; a semana num cartão só)
   if (sources.length > 1) {
     const needOf = (it: WeekItem) => Math.max(0, it.times - it.days.length)
-    const missing = main.flatMap((s) => s.items.filter((i) => (i.daily ? !!s.toggleDaily && !i.dailyOn : i.optional || needOf(i) > 0)).map((it) => ({ s, it })))
+    const all = main.flatMap((s) => s.items.map((it) => ({ s, it })))
+    // primeiro o que falta; o que é de todo dia e está fora da rotina fica atrás do “Mostrar mais”
+    const needed = all.filter(({ it }) => !it.daily && (it.optional || needOf(it) > 0))
+    const missing = [...needed, ...all.filter(({ s, it }) => it.daily && !!s.toggleDaily && !it.dailyOn)]
+    const top = Math.min(needed.length, POOL_MAX)
+    const listed = more ? missing : missing.slice(0, top)
     const alone = only ? main.find((s) => s.key === only) : undefined
     const row = (s: WeekSource, it: WeekItem) => {
       const p = { src: s.key, id: it.id, from: null }
       const on = isPicked(p)
       const need = needOf(it)
       const state = it.daily ? 'todo dia · fora da rotina' : it.optional ? (it.days.length ? `em ${it.days.length} ${it.days.length === 1 ? 'dia' : 'dias'}` : 'ainda não usada') : need === 1 ? 'falta 1' : `faltam ${need}`
-      const text = [it.sub, state].filter(Boolean).join(' · ')
+      const text = [it.brief ?? it.sub, state].filter(Boolean).join(' · ')
       return (
-        <li key={`${s.key}-${it.id}`} className={cn('pw-item', on && 'is-picked', it.daily && 'is-fixed')} style={{ '--p': s.color } as CSSProperties} {...(it.daily ? {} : dragProps(p))}>
-          <button type="button" className="pw-item-name" aria-pressed={it.daily ? undefined : on} aria-label={it.daily ? `Pôr ${it.title} todo dia` : `Escolher ${it.title} para pôr num dia`} onClick={() => (it.daily ? s.toggleDaily!(it.id) : setPicked(on ? null : p))}>
+        <li key={`${s.key}-${it.id}`} className={cn('rw-item', on && 'is-picked', it.daily && 'is-fixed')} style={{ '--p': tint(s, it) } as CSSProperties} {...(it.daily ? {} : dragProps(p))}>
+          <button type="button" className="rw-item-name" aria-pressed={it.daily ? undefined : on} aria-label={it.daily ? `Pôr ${it.title} todo dia` : `Escolher ${it.title} para pôr num dia`} onClick={() => (it.daily ? s.toggleDaily!(it.id) : setPicked(on ? null : p))}>
             <b>{it.title}</b>
             <small>{text}</small>
           </button>
@@ -208,35 +223,50 @@ export function WeekPlanner({ sources, label = 'Montar a rotina', note }: { sour
       )
     }
     return (
-      <section className="pw" aria-label={label}>
-        <div className="pw-top">
-          <div className="wk-filter" role="group" aria-label="Mostrar">
-            <button type="button" className="chip chip-sm" aria-pressed={!only} onClick={() => setOnly(null)}>
-              Tudo
+      <section className="rw" aria-label={label}>
+        <div className="rw-top">
+          {head}
+          <div className="rw-actions">
+            <small role="status">{dirty ? `${dirty} ${dirty === 1 ? 'mudança' : 'mudanças'}` : 'Tudo confirmado'}</small>
+            <button type="button" className="rw-pill" disabled={!sources.some((s) => s.hasDraft)} onClick={() => (sources.forEach((s) => s.reset()), setPicked(null))}>
+              Desfazer
             </button>
-            {sources.map((s) => (
-              <button key={s.key} type="button" className="chip chip-sm wk-filter-chip" style={{ '--p': s.color } as CSSProperties} aria-pressed={only === s.key} onClick={() => setOnly(only === s.key ? null : s.key)}>
-                <i aria-hidden /> {s.label}
-              </button>
-            ))}
-          </div>
-          <div className="pw-actions">
-            <small role="status">{dirty ? `Rascunho · ${dirty} ${dirty === 1 ? 'mudança' : 'mudanças'}` : 'Tudo confirmado'}</small>
-            {actions}
+            <button type="button" className="rw-pill is-main" disabled={!dirty} onClick={confirm}>
+              Confirmar rotina
+            </button>
           </div>
         </div>
-        <div className={cn('pw-pools', (!main.length || !boxes.length) && 'is-one')}>
+        {filter ?? (
+          <div className="rw-filter" role="group" aria-label="Mostrar">
+            <button type="button" className="rw-pill" aria-pressed={!only} onClick={() => setOnly(null)}>
+              Tudo
+            </button>
+            {sources
+              .filter((s) => !s.box)
+              .map((s) => (
+                <button key={s.key} type="button" className="rw-pill" style={{ '--p': s.color } as CSSProperties} aria-pressed={only === s.key} onClick={() => setOnly(only === s.key ? null : s.key)}>
+                  <i aria-hidden /> {s.label}
+                </button>
+              ))}
+          </div>
+        )}
+        <div className={cn('rw-pools', (!main.length || !boxes.length) && 'is-one')}>
           {main.length > 0 && (
-            <section className="card pw-pool" aria-label="Para encaixar">
+            <section className="card rw-pool" aria-label="Para encaixar">
               <header>
                 <h2>Para encaixar</h2>
                 <small>{left ? `${left} faltando` : 'nada faltando'}</small>
               </header>
-              {missing.length > 0 ? <ul>{missing.map(({ s, it }) => row(s, it))}</ul> : <p className="m-0 text-sm text-muted">{alone && !alone.items.length ? (alone.empty ?? 'Nada para encaixar.') : 'Tudo já está num dia da semana.'}</p>}
+              {listed.length > 0 ? <ul>{listed.map(({ s, it }) => row(s, it))}</ul> : <p className="m-0 text-sm text-muted">{alone && !alone.items.length ? (alone.empty ?? 'Nada para encaixar.') : 'Tudo já está num dia da semana.'}</p>}
+              {missing.length > top && (
+                <button type="button" className="rw-more" aria-expanded={more} onClick={() => setMore((v) => !v)}>
+                  {more ? 'Mostrar menos' : needed.length > top ? `Mostrar mais ${missing.length - top}` : `${missing.length - top} de todo dia fora da rotina`}
+                </button>
+              )}
             </section>
           )}
           {boxes.map((s) => (
-            <section key={s.key} className="card pw-pool" aria-label={s.label}>
+            <section key={s.key} className="card rw-pool" aria-label={s.label}>
               <header>
                 <h2>{s.label}</h2>
                 {s.onNew && (
@@ -246,15 +276,20 @@ export function WeekPlanner({ sources, label = 'Montar a rotina', note }: { sour
                 )}
               </header>
               {s.items.length > 0 ? <ul>{s.items.map((it) => row(s, it))}</ul> : <p className="m-0 text-sm text-muted">{s.empty ?? 'Nenhuma ainda.'}</p>}
+              {s.more && s.items.length > 0 && (
+                <button type="button" className="rw-more" aria-expanded={s.more.open} onClick={s.more.toggle}>
+                  {s.more.open ? 'Fechar os cartões' : 'Ver em cartões, com os passos'}
+                </button>
+              )}
             </section>
           ))}
         </div>
-        <section className="card pw-week" aria-label="A semana">
+        <section className="card rw-week" aria-label="A semana">
           {daily.length > 0 && (
-            <div className="pw-daily" aria-label="Todo dia">
+            <div className="rw-daily" aria-label="Todo dia">
               <b>Todo dia</b>
               {daily.map(({ s, it }) => (
-                <span key={`${s.key}-${it.id}`} className="pw-tag" style={{ '--p': s.color } as CSSProperties}>
+                <span key={`${s.key}-${it.id}`} className="rw-tag" style={{ '--p': tint(s, it) } as CSSProperties}>
                   {it.title}
                   {s.toggleDaily && (
                     <button type="button" onClick={() => s.toggleDaily!(it.id)} aria-label={`Tirar ${it.title} de todo dia`}>
@@ -265,9 +300,9 @@ export function WeekPlanner({ sources, label = 'Montar a rotina', note }: { sour
               ))}
             </div>
           )}
-          <div className="pw-days">
+          <div className="rw-days">
             {WEEK.map((d) => (
-              <section key={d} className={cn('pw-day', picked && 'is-target', d === wdToday && 'is-today')} aria-label={WEEKDAY_NAMES[d]} onDragOver={(e) => e.preventDefault()} onDrop={onDrop(d)}>
+              <section key={d} className={cn('rw-day', picked && 'is-target', d === wdToday && 'is-today')} aria-label={WEEKDAY_NAMES[d]} onDragOver={(e) => e.preventDefault()} onDrop={onDrop(d)}>
                 <b>{WEEKDAY_NAMES[d]!.slice(0, 3)}</b>
                 {shown.flatMap((s) =>
                   s.items
@@ -275,18 +310,18 @@ export function WeekPlanner({ sources, label = 'Montar a rotina', note }: { sour
                     .map((it) => {
                       const p = { src: s.key, id: it.id, from: d }
                       return (
-                        <span key={`${s.key}-${it.id}`} className={cn('pw-chip', isPicked(p) && 'is-picked')} style={{ '--p': s.color } as CSSProperties} {...dragProps(p)}>
-                          <button type="button" className="pw-chip-name" onClick={() => setPicked(isPicked(p) ? null : p)} aria-pressed={isPicked(p)} aria-label={`Mudar de dia: ${it.title}`}>
+                        <span key={`${s.key}-${it.id}`} className={cn('rw-chip', isPicked(p) && 'is-picked')} style={{ '--p': tint(s, it) } as CSSProperties} {...dragProps(p)}>
+                          <button type="button" className="rw-chip-name" onClick={() => setPicked(isPicked(p) ? null : p)} aria-pressed={isPicked(p)} aria-label={`Mudar de dia: ${it.title}`}>
                             {it.title}
                           </button>
-                          <button type="button" className="pw-chip-x" onClick={() => s.setDays(it.id, it.days.filter((x) => x !== d))} aria-label={`Tirar ${it.title} de ${WEEKDAY_NAMES[d]}`}>
+                          <button type="button" className="rw-chip-x" onClick={() => s.setDays(it.id, it.days.filter((x) => x !== d))} aria-label={`Tirar ${it.title} de ${WEEKDAY_NAMES[d]}`}>
                             <X aria-hidden />
                           </button>
                         </span>
                       )
                     }),
                 )}
-                <button type="button" className="pw-here" onClick={() => (picked ? drop(d, picked) : toast({ message: 'Toque primeiro no que você quer pôr (em Para encaixar ou Mini rotinas) e depois no dia.' }))}>
+                <button type="button" className="rw-here" onClick={() => (picked ? drop(d, picked) : toast({ message: 'Toque primeiro no que você quer pôr (em Para encaixar ou Mini rotinas) e depois no dia.' }))}>
                   + pôr aqui
                 </button>
               </section>

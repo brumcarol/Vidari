@@ -8,6 +8,7 @@ import { durationLabel, miniStepCount, stepTree } from '@/domain/mini-routines'
 import { pillarVar, PILLARS } from '@/domain/pillars'
 import { matchesItem } from '@/lib/search'
 import { SearchBox } from '../common/SearchBox'
+import { useMiniDialog } from './miniBox'
 import { MiniChecklist, useMiniDone } from './miniDone'
 
 const EMPTY: never[] = []
@@ -31,6 +32,7 @@ export function MiniRoutinesSection() {
   const update = useUpdate('mini_routines')
   const navigate = useNavigate()
   const usage = useMiniUsage()
+  const dialog = useMiniDialog((x) => x.open)
   const [q, setQ] = useState('')
   const sorted = [...minis].sort((a, b) => a.position - b.position)
   const shown = sorted.filter((m) => matchesItem(m, q, m.pillar ? PILLARS[m.pillar].name : null))
@@ -52,7 +54,7 @@ export function MiniRoutinesSection() {
           <p className="m-0 text-xs text-muted">Conjuntos de passos que se repetem. Crie uma vez e ponha nos dias pela lista “Para encaixar”, ou dentro de uma atividade.</p>
         </div>
         {minis.length > 3 && <SearchBox className="tb-search" value={q} onChange={setQ} label="Buscar nas mini rotinas" />}
-        <Button size="sm" onClick={() => open('nova')}>
+        <Button size="sm" onClick={() => dialog()}>
           <Plus /> Mini rotina
         </Button>
       </header>
@@ -74,7 +76,7 @@ export function MiniRoutinesSection() {
                     <button type="button" className="icon-btn icon-btn-sm" aria-label={`Descer ${m.title}`} disabled={i === sorted.length - 1} onClick={() => move(m, 1)}>
                       <ArrowDown className="h-3.5 w-3.5" />
                     </button>
-                    <button type="button" className="icon-btn icon-btn-sm" aria-label={`Editar ${m.title}`} onClick={() => open(m.id)}>
+                    <button type="button" className="icon-btn icon-btn-sm" aria-label={`Editar ${m.title}`} onClick={() => dialog({ id: m.id })}>
                       <Pencil className="h-3.5 w-3.5" />
                     </button>
                   </span>
@@ -86,7 +88,7 @@ export function MiniRoutinesSection() {
           })}
           {!q && (
             <li>
-              <button type="button" className="mini-card is-add" onClick={() => open('nova')}>
+              <button type="button" className="mini-card is-add" onClick={() => dialog()}>
                 <Plus aria-hidden /> Nova mini rotina
               </button>
             </li>
