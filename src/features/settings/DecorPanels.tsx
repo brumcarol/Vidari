@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react'
+import { GalleryPicker } from '../common/IconGallery'
 import { ArrowLeft, ArrowRight, ImagePlus, Plus, RotateCcw, Trash2 } from 'lucide-react'
 import { PAGES, pageByKey, type PageDef } from '@/config/navigation'
 import { Button, ColorField, Dialog, PillGroup } from '@/design-system/components'
@@ -314,14 +315,17 @@ export function IconPicker({ value, color, onPick }: { value: string; color: str
   const list = ICON_LIBRARY.filter((i) => (group === 'todos' || i.group === group) && (!q.trim() || norm(i.label).includes(norm(q.trim()))))
   return (
     <div className="flex flex-col gap-2">
-      <input className="input" type="search" aria-label="Buscar ícone" placeholder={`Buscar entre ${ICON_LIBRARY.length} ícones…`} value={q} onChange={(e) => setQ(e.target.value)} />
+      {group !== 'imagens' && <input className="input" type="search" aria-label="Buscar ícone" placeholder={`Buscar entre ${ICON_LIBRARY.length} ícones…`} value={q} onChange={(e) => setQ(e.target.value)} />}
       <PillGroup active={group} className="chip-scroll" role="group" aria-label="Grupos de ícones">
-        {['todos', ...ICON_GROUPS].map((g) => (
+        {['todos', 'imagens', ...ICON_GROUPS].map((g) => (
           <button key={g} type="button" className="chip chip-sm" aria-pressed={group === g} onClick={() => setGroup(g)}>
-            {g === 'todos' ? 'Todos' : g}
+            {g === 'todos' ? 'Todos' : g === 'imagens' ? 'Minhas imagens' : g}
           </button>
         ))}
       </PillGroup>
+      {group === 'imagens' ? (
+        <GalleryPicker selected={value} onPick={(v) => onPick(v)} />
+      ) : (
       <div className="icon-grid" role="group" aria-label="Ícones">
         {list.map((i) => (
           <button key={i.name} type="button" aria-pressed={value === i.name} title={i.label} aria-label={i.label} className={cn('icon-choice', value === i.name && 'is-on')} onClick={() => onPick(i.name)}>
@@ -330,6 +334,7 @@ export function IconPicker({ value, color, onPick }: { value: string; color: str
         ))}
         {list.length === 0 && <p className="col-span-full m-0 text-sm text-muted">Nenhum ícone com esse nome.</p>}
       </div>
+      )}
     </div>
   )
 }

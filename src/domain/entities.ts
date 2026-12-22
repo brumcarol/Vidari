@@ -1855,7 +1855,7 @@ export const studyNoteSchema = baseSchema.extend({
 })
 export type StudyNote = z.infer<typeof studyNoteSchema>
 
-export const STUDY_MATERIAL_KINDS = ['video', 'playlist', 'aula', 'documentario', 'link', 'pdf', 'apostila', 'outro'] as const
+export const STUDY_MATERIAL_KINDS = ['playlist', 'video', 'ebook', 'pdf', 'apostila', 'documentario', 'aula', 'link', 'outro'] as const
 export type StudyMaterialKind = (typeof STUDY_MATERIAL_KINDS)[number]
 /** Vídeo, link, PDF ou apostila de um tópico (livros, filmes, séries e músicas vêm da Biblioteca, por Ligações). */
 export const studyMaterialSchema = baseSchema.extend({

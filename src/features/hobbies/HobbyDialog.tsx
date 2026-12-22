@@ -61,7 +61,7 @@ function Form({ hobby, onDone, onCreated }: { hobby: Hobby | null; onDone: () =>
     }
     // a capa enviada aqui é só dela; uma foto da galeria escolhida como capa não é apagada
     if (hobby?.cover && hobby.cover !== cover && !hobby.photos.some((p) => p.ref === hobby.cover)) void deletePhoto(hobby.cover)
-    if (hobby?.icon && hobby.icon !== icon) void deletePhoto(hobby.icon)
+    // o ícone enviado fica na galeria de ícones (22/12): trocar não apaga o arquivo
     if (hobby) update.mutate({ id: hobby.id, patch: data })
     else {
       const id = insert.mutate({ ...data, links: [], photos: [], journal: [], lastPracticed: null, rating: null, position: Date.now() })
@@ -76,7 +76,7 @@ function Form({ hobby, onDone, onCreated }: { hobby: Hobby | null; onDone: () =>
         <TextField label="Nome do hobby" value={name} onChange={(e) => setName(e.target.value)} maxLength={120} autoFocus={!hobby} required placeholder="ex.: Desenho" />
       </FormHead>
       <FormSection title="Ícone">
-        <HobbyIconField name={name} pillar={(pillar || null) as PillarKey | null} icon={icon} bg={iconBg} onIcon={setIcon} onBg={setIconBg} onUploaded={(r) => uploaded.current.push(r)} />
+        <HobbyIconField name={name} pillar={(pillar || null) as PillarKey | null} icon={icon} bg={iconBg} onIcon={setIcon} onBg={setIconBg} />
       </FormSection>
       <FormSection title="O básico">
         <div className="grid grid-cols-2 gap-3">

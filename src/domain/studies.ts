@@ -507,3 +507,11 @@ export function insertSubpage(pages: NotePage[], parent: number, page: NotePage)
   const child = withDepth(page, pageDepth(pages[parent]!) + 1)
   return { pages: [...pages.slice(0, at), child, ...pages.slice(at)], at }
 }
+
+/* ---------- Página do continente (22/12) ---------- */
+
+/** O tópico “Sobre o continente”: o caderno, o status e os materiais do continente (fica no grupo do continente, mas não conta como país). */
+export const CONTINENT_TOPIC_TITLE = 'Sobre o continente'
+export const isContinentTopic = (t: Pick<StudyTopic, 'info'>) => t.info?.continente === '1'
+/** Os países (e os subtópicos deles), sem o tópico de cada continente. */
+export const countryTopics = (topics: StudyTopic[]) => topics.filter((t) => t.area === 'paises' && !isContinentTopic(t))

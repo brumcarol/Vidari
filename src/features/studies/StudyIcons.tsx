@@ -2,6 +2,8 @@ import { useState, type ReactNode } from 'react'
 import * as Popover from '@radix-ui/react-popover'
 import type { StudyGroup, StudyTopic } from '@/domain/entities'
 import { CONTINENT_SHAPES } from '@/domain/continent-shapes'
+import { GalleryImg, isGalleryIcon } from '@/data/iconGallery'
+import { GalleryPicker } from '../common/IconGallery'
 
 /**
  * Ícones de Estudos (pedido de 21/12): cada tópico e subtópico pode ter um emoji; o país usa a bandeira;
@@ -26,11 +28,18 @@ export function groupGlyph(g: StudyGroup, className?: string): ReactNode {
   const k = continentKey(g)
   if (k && CONTINENT_SHAPES[k]) return <ContinentShape k={k} color={g.color} className={className} />
   const m = (g.meta.flag as string | undefined) ?? g.icon ?? ''
+  if (isGalleryIcon(g.icon)) return <GalleryImg value={g.icon} className="es-glyph-img" />
   return m && !/^[a-z-]+$/.test(m) ? m : undefined
 }
 
-/** O ícone de um tópico: o emoji escolhido; no país, a bandeira. */
-export const topicGlyph = (t: StudyTopic): string | undefined => t.info.icon || (t.kind === 'pais' ? t.info.flag : undefined) || undefined
+/** O ícone de um tópico: o emoji ou a imagem da galeria escolhidos; no país, a bandeira. */
+export function topicGlyph(t: StudyTopic): ReactNode | undefined {
+  const v = t.info.icon || (t.kind === 'pais' ? t.info.flag : undefined) || undefined
+  return isGalleryIcon(v) ? <GalleryImg value={v} className="es-glyph-img" /> : v
+}
+
+/** Mostra um valor de ícone de Estudos (emoji ou imagem da galeria). */
+export const glyphOf = (v: string | null | undefined): ReactNode => (isGalleryIcon(v) ? <GalleryImg value={v} className="es-glyph-img" /> : v || null)
 
 const EMOJIS = [
   '📘', '📗', '📕', '📙', '📓', '📝', '✏️', '🖋️', '📚', '🔖', '🗂️', '📎',
@@ -45,6 +54,7 @@ const EMOJIS = [
 export function IconPicker({ value, onPick, children, label }: { value?: string; onPick: (v: string | null) => void; children: ReactNode; label: string }) {
   const [open, setOpen] = useState(false)
   const [own, setOwn] = useState('')
+  const [tab, setTab] = useState<'emoji' | 'img'>(isGalleryIcon(value) ? 'img' : 'emoji')
   const pick = (v: string | null) => {
     onPick(v)
     setOpen(false)
@@ -55,7 +65,17 @@ export function IconPicker({ value, onPick, children, label }: { value?: string;
       <Popover.Trigger asChild>{children}</Popover.Trigger>
       <Popover.Portal>
         <Popover.Content className="chip-menu es-icon-pop" align="start" sideOffset={8} collisionPadding={12} aria-label={label}>
-          <p className="note-menu-k">Ícone</p>
+          <div className="gal-tabs" role="group" aria-label="Tipo de ícone">
+            <button type="button" className="chip chip-sm" aria-pressed={tab === 'emoji'} onClick={() => setTab('emoji')}>
+              Emojis
+            </button>
+            <button type="button" className="chip chip-sm" aria-pressed={tab === 'img'} onClick={() => setTab('img')}>
+              Minhas imagens
+            </button>
+          </div>
+          {tab === 'img' && <GalleryPicker selected={value} onPick={(v) => pick(v)} />}
+          {tab === 'emoji' && (
+          <>
           <div className="es-icon-grid" role="listbox" aria-label="Emojis">
             {EMOJIS.map((e) => (
               <button key={e} type="button" role="option" aria-selected={value === e} className="es-icon-opt" aria-label={`Usar ${e}`} onClick={() => pick(e)}>
@@ -76,6 +96,8 @@ export function IconPicker({ value, onPick, children, label }: { value?: string;
               Usar
             </button>
           </form>
+          </>
+          )}
           {value && (
             <button type="button" className="es-link es-icon-clear" onClick={() => pick(null)}>
               Sem ícone

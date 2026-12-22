@@ -5,7 +5,7 @@ import { pageByKey } from '@/config/navigation'
 import { Button, Dialog, TextField } from '@/design-system/components'
 import { type StudyArea, type StudyGroup, type StudyLevel, type StudyTopic } from '@/domain/entities'
 import { LEVELS } from '@/domain/studies-catalog'
-import { AREA_ICONS, AREA_LABELS, AREA_PATHS, binderEntries, currentLevel, isStarted, languageTopics, STATUS_LABELS, STATUS_ORDER, STUDY_COLOR, topicStats } from '@/domain/studies'
+import { AREA_ICONS, AREA_LABELS, AREA_PATHS, binderEntries, countryTopics, currentLevel, isStarted, languageTopics, STATUS_LABELS, STATUS_ORDER, STUDY_COLOR, topicStats } from '@/domain/studies'
 import { eventsOn } from '@/domain/day'
 import { todayISO } from '@/lib/format'
 import { matchesQuery } from '@/lib/search'
@@ -25,6 +25,7 @@ import { AreaShortcuts, CategoryCards, ContinentCards, CountryTiles, LevelMap, P
 import { DayList, StudyCalendarView, StudySessionDialog, useStudySessions } from './StudyCalendar'
 import type { CalendarEvent } from '@/domain/entities'
 import { groupGlyph } from './StudyIcons'
+import { ContinentStudy } from './TopicPage'
 
 export type StudySearch = { g?: string }
 /** De onde vieram os atalhos Materiais e Fichário: a área e, se houver, o idioma, a categoria ou o continente. */
@@ -39,13 +40,41 @@ const tabsLeft = (first: string, firstIcon = LayoutGrid) =>
   ] as const
 
 /** A régua de toda página de área: a principal + Acompanhamento; Materiais e Fichário são atalhos à parte, com a contagem. */
-function AreaTabs({ tab, setTab, first, firstIcon, children, label, data, topics, scope }: { tab: Tab; setTab: (t: Tab) => void; first: string; firstIcon?: typeof LayoutGrid; children?: ReactNode; label: string; data: StudyData; topics: StudyTopic[]; scope: StudyScope }) {
+function AreaTabs({ tab, setTab, first, firstIcon, children, label, data, topics, scope, filter, searchLabel }: { tab: Tab; setTab: (t: Tab) => void; first: string; firstIcon?: typeof LayoutGrid; children?: ReactNode; label: string; data: StudyData; topics: StudyTopic[]; scope: StudyScope; filter?: TopicFilter; searchLabel?: string }) {
   const left = tabsLeft(first, firstIcon)
   return (
     <ToolbarTop tabs={<ViewTabs label={label} options={left as never} enabled={['principal', 'acompanhamento'] as Tab[]} value={tab} onChange={setTab} />}>
+      {filter && tab === 'principal' && (
+        <>
+          <SearchBox value={filter.q} onChange={filter.setQ} label={searchLabel ?? `Buscar em ${label}`} />
+          <PillSelect label="Status" value={filter.status} neutral="" onChange={filter.setStatus} options={[{ value: '', label: 'Todos' }, ...STATUS_ORDER.map((x) => ({ value: x, label: STATUS_LABELS[x] }))]} />
+        </>
+      )}
       <AreaShortcuts data={data} topics={topics} scope={scope} />
       {children}
     </ToolbarTop>
+  )
+}
+
+/** Buscar e Status da barra de cima (22/12): iguais em Idiomas, Pessoais, Curiosidades e Países. */
+type TopicFilter = { q: string; setQ: (v: string) => void; status: string; setStatus: (v: string) => void; active: boolean; match: (t: StudyTopic) => boolean }
+function useTopicFilter(): TopicFilter {
+  const [q, setQ] = useState('')
+  const [status, setStatus] = useState('')
+  const active = !!q.trim() || !!status
+  const match = (t: StudyTopic) => (!status || t.status === status) && (!q.trim() || matchesQuery(t.title, q))
+  return { q, setQ, status, setStatus, active, match }
+}
+
+/** O que a busca e o Status acharam: os tópicos (e subtópicos) em cartões. */
+function FilterResults({ topics, data, label, onOpen, actions }: { topics: StudyTopic[]; data: StudyData; label: string; onOpen: (id: string) => void; actions?: StudyActions }) {
+  return (
+    <section className="flex flex-col gap-2" aria-label={label}>
+      <p className="m-0 text-sm text-muted" role="status">
+        {topics.length ? (topics.length === 1 ? '1 tópico encontrado' : `${topics.length} tópicos encontrados`) : 'Nenhum tópico encontrado.'}
+      </p>
+      {topics.length > 0 && <TopicCards topics={topics} data={data} label={label} onOpen={onOpen} onAddSub={(p) => onOpen(p.id)} actions={actions} />}
+    </section>
   )
 }
 
@@ -70,7 +99,7 @@ export function StudiesHome() {
   const todays = eventsOn(sessions, today)
   const doing = data.topics.filter((t) => t.status === 'em_andamento' || t.status === 'ja_iniciei').sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
   const notes = useMemo(() => binderEntries(data.groups, data.topics, data.notes), [data.groups, data.topics, data.notes])
-  const byArea = (a: StudyArea) => data.topics.filter((t) => t.area === a)
+  const byArea = (a: StudyArea) => (a === 'paises' ? countryTopics(data.topics) : data.topics.filter((t) => t.area === a))
   const all = topicStats(data.topics)
   const langs = data.groups.filter((g) => g.kind === 'idioma')
   const doneToday = todays.filter((e) => logs.some((l) => l.eventId === e.id && l.date === today && l.done && !l.deletedAt)).length
@@ -210,16 +239,33 @@ export function LanguagesPage() {
 
 function LanguagesOverview({ page, data, actions }: { page: NonNullable<ReturnType<typeof pageByKey>>; data: StudyData; actions: StudyActions }) {
   const go = useGoGroup('idiomas')
+  const openFull = useOpenFullItem()
+  const f = useTopicFilter()
   const [tab, setTab] = useState<Tab>('principal')
   const [gDlg, setGDlg] = useState<{ group: StudyGroup | null; draft: GroupDraft | null } | null>(null)
   const langs = data.groups.filter((x) => x.kind === 'idioma')
   const topics = data.topics.filter((t) => t.area === 'idiomas')
+  const langHits = f.q.trim() && !f.status ? langs.filter((l) => matchesQuery(l.name, f.q)) : []
   return (
     <>
       <PageHeader page={page} />
       <div className={WRAP}>
-        <AreaTabs tab={tab} setTab={setTab} first="Idiomas" label="Idiomas" data={data} topics={topics} scope={{ a: 'idiomas' }} />
-        {tab === 'principal' && <LanguagesHome data={data} langs={langs} topics={topics} onOpen={(id) => go(id)} onEdit={(l) => setGDlg({ group: l, draft: null })} onNew={() => setGDlg({ group: null, draft: { area: 'idiomas', kind: 'idioma' } })} />}
+        <AreaTabs tab={tab} setTab={setTab} first="Idiomas" label="Idiomas" data={data} topics={topics} scope={{ a: 'idiomas' }} filter={f} searchLabel="Buscar idioma ou tópico" />
+        {tab === 'principal' && f.active && (
+          <>
+            {langHits.length > 0 && (
+              <div className="flex flex-wrap gap-2" role="group" aria-label="Idiomas encontrados">
+                {langHits.map((l) => (
+                  <button key={l.id} type="button" className="chip" onClick={() => go(l.id)}>
+                    <span aria-hidden>{(l.meta.flag as string) ?? l.icon}</span> {l.name}
+                  </button>
+                ))}
+              </div>
+            )}
+            <FilterResults topics={topics.filter(f.match)} data={data} label="Tópicos encontrados em Idiomas" onOpen={(id) => openFull('estudo', id)} />
+          </>
+        )}
+        {tab === 'principal' && !f.active && <LanguagesHome data={data} langs={langs} topics={topics} onOpen={(id) => go(id)} onEdit={(l) => setGDlg({ group: l, draft: null })} onNew={() => setGDlg({ group: null, draft: { area: 'idiomas', kind: 'idioma' } })} />}
         {tab === 'acompanhamento' && <LanguagesProgress data={data} actions={actions} langs={langs} topics={topics} />}
       </div>
       <GroupDialog group={gDlg?.group ?? null} draft={gDlg?.draft ?? null} onOpenChange={(o) => !o && setGDlg(null)} data={data} actions={actions} />
@@ -360,6 +406,7 @@ function LanguageView({ lang, data, actions }: { lang: StudyGroup; data: StudyDa
   const [tab, setTab] = useState<Tab>('principal')
   const [gDlg, setGDlg] = useState<{ group: StudyGroup | null; draft: GroupDraft | null } | null>(null)
   const [tDlg, setTDlg] = useState<{ level: StudyLevel | null; group: string | null } | null>(null)
+  const f = useTopicFilter()
   const cats = data.groups.filter((x) => x.parentId === lang.id)
   const ts = languageTopics(lang, data.groups, data.topics)
   const s = topicStats(ts)
@@ -385,12 +432,13 @@ function LanguageView({ lang, data, actions }: { lang: StudyGroup; data: StudyDa
         </div>
       </div>
       <div className={WRAP}>
-        <AreaTabs tab={tab} setTab={setTab} first="Mapa de estudos" firstIcon={MapIcon} label={`Estudos de ${lang.name}`} data={data} topics={ts} scope={{ a: 'idiomas', g: lang.id }}>
+        <AreaTabs tab={tab} setTab={setTab} first="Mapa de estudos" firstIcon={MapIcon} label={`Estudos de ${lang.name}`} data={data} topics={ts} scope={{ a: 'idiomas', g: lang.id }} filter={f} searchLabel={`Buscar em ${lang.name}`}>
           <Button size="sm" onClick={() => setTDlg({ level: lv ?? 'A1', group: null })}>
             <Plus /> Tópico
           </Button>
         </AreaTabs>
-        {tab === 'principal' && (
+        {tab === 'principal' && f.active && <FilterResults topics={ts.filter(f.match)} data={data} label={`Tópicos encontrados em ${lang.name}`} onOpen={(id) => openFull('estudo', id)} />}
+        {tab === 'principal' && !f.active && (
           <LevelMap
             lang={lang}
             cats={cats}
@@ -449,6 +497,7 @@ function CategoriesArea({ area, pageKey }: { area: 'pessoais' | 'curiosidades'; 
   const [tab, setTab] = useState<Tab>('principal')
   const [gDlg, setGDlg] = useState<{ group: StudyGroup | null; draft: GroupDraft | null } | null>(null)
   const [tDlg, setTDlg] = useState<string | null | false>(false)
+  const f = useTopicFilter()
   const cats = data.groups.filter((x) => x.area === area && !x.parentId)
   const topics = data.topics.filter((t) => t.area === area)
   const cat = g ? cats.find((c) => c.id === g) : undefined
@@ -457,7 +506,7 @@ function CategoriesArea({ area, pageKey }: { area: 'pessoais' | 'curiosidades'; 
     <>
       <PageHeader page={page} />
       <div className={WRAP}>
-        <AreaTabs tab={tab} setTab={setTab} first="Categorias" label={AREA_LABELS[area]} data={data} topics={topics} scope={{ a: area }}>
+        <AreaTabs tab={tab} setTab={setTab} first="Categorias" label={AREA_LABELS[area]} data={data} topics={topics} scope={{ a: area }} filter={f} searchLabel={`Buscar tópico em ${AREA_LABELS[area]}`}>
           <Button size="sm" variant="secondary" onClick={() => setGDlg({ group: null, draft: { area, kind: 'categoria' } })}>
             <Plus /> Categoria
           </Button>
@@ -465,7 +514,8 @@ function CategoriesArea({ area, pageKey }: { area: 'pessoais' | 'curiosidades'; 
             <Plus /> Tópico
           </Button>
         </AreaTabs>
-        {tab === 'principal' && <CategoryCards cats={cats} data={data} onOpen={(id) => go(id)} onEdit={(c) => setGDlg({ group: c, draft: null })} empty={data.loading ? 'Carregando…' : 'Nenhuma categoria. Crie a primeira em “+ Categoria”.'} />}
+        {tab === 'principal' && f.active && <FilterResults topics={topics.filter(f.match)} data={data} label={`Tópicos encontrados em ${AREA_LABELS[area]}`} onOpen={(id) => openFull('estudo', id)} actions={actions} />}
+        {tab === 'principal' && !f.active && <CategoryCards cats={cats} data={data} onOpen={(id) => go(id)} onEdit={(c) => setGDlg({ group: c, draft: null })} empty={data.loading ? 'Carregando…' : 'Nenhuma categoria. Crie a primeira em “+ Categoria”.'} />}
         {tab === 'acompanhamento' && <StudyProgress data={data} topics={topics} scope={area} label={AREA_LABELS[area]} compact />}
         {tab === 'acompanhamento' && <ProgressRows rows={cats.map((c) => ({ key: c.id, label: c.name, icon: c.icon, topics: topics.filter((t) => t.groupId === c.id) }))} data={data} actions={actions} label={AREA_LABELS[area]} tableOpts={{ label: `Acompanhamento de ${AREA_LABELS[area]}`, showGroup: true }} />}
       </div>
@@ -481,6 +531,7 @@ function CategoryView({ cat, data, actions, onBack }: { cat: StudyGroup; data: S
   const [edit, setEdit] = useState(false)
   const [newT, setNewT] = useState(false)
   const [subOf, setSubOf] = useState<StudyTopic | null>(null)
+  const f = useTopicFilter()
   const topics = data.topics.filter((t) => t.groupId === cat.id)
   const main = topics.filter((t) => !t.parentId)
   const s = topicStats(topics)
@@ -511,12 +562,13 @@ function CategoryView({ cat, data, actions, onBack }: { cat: StudyGroup; data: S
         </div>
       </div>
       <div className={WRAP}>
-        <AreaTabs tab={tab} setTab={setTab} first="Tópicos" firstIcon={FileText} label={cat.name} data={data} topics={topics} scope={{ a: cat.area, g: cat.id }}>
+        <AreaTabs tab={tab} setTab={setTab} first="Tópicos" firstIcon={FileText} label={cat.name} data={data} topics={topics} scope={{ a: cat.area, g: cat.id }} filter={f} searchLabel={`Buscar em ${cat.name}`}>
           <Button size="sm" onClick={() => setNewT(true)}>
             <Plus /> Tópico
           </Button>
         </AreaTabs>
-        {tab === 'principal' && (main.length ? <TopicCards topics={main} data={data} label={`Tópicos de ${cat.name}`} onOpen={(id) => openFull('estudo', id)} onAddSub={(p) => setSubOf(p)} /> : <p className="item-empty">Nenhum tópico. Crie o primeiro em “+ Tópico”.</p>)}
+        {tab === 'principal' && f.active && <FilterResults topics={topics.filter(f.match)} data={data} label={`Tópicos encontrados em ${cat.name}`} onOpen={(id) => openFull('estudo', id)} actions={actions} />}
+        {tab === 'principal' && !f.active && (main.length ? <TopicCards topics={main} data={data} label={`Tópicos de ${cat.name}`} onOpen={(id) => openFull('estudo', id)} onAddSub={(p) => setSubOf(p)}  actions={actions} /> : <p className="item-empty">Nenhum tópico. Crie o primeiro em “+ Tópico”.</p>)}
         {tab === 'acompanhamento' && <StudyProgress data={data} topics={topics} scope={`cat:${cat.id}`} label={cat.name} color={cat.color ?? undefined} compact />}
         {tab === 'acompanhamento' && <ProgressRows rows={main.map((t) => ({ key: t.id, label: t.title, topics: [t, ...topics.filter((x) => x.parentId === t.id)] }))} data={data} actions={actions} label={cat.name} color={cat.color ?? undefined} tableOpts={{ label: `Acompanhamento de ${cat.name}` }} />}
       </div>
@@ -536,32 +588,31 @@ export function CountriesPage() {
   const openFull = useOpenFullItem()
   const g = useG()
   const go = useGoGroup('paises')
+  const f = useTopicFilter()
   const [tab, setTab] = useState<Tab>('principal')
-  const [q, setQ] = useState('')
-  const [status, setStatus] = useState('')
   const [gDlg, setGDlg] = useState<StudyGroup | null>(null)
   const [newT, setNewT] = useState(false)
   const conts = data.groups.filter((x) => x.area === 'paises' && !x.parentId)
-  const countries = data.topics.filter((t) => t.area === 'paises')
+  const countries = countryTopics(data.topics)
   const cont = g ? conts.find((c) => c.id === g) : undefined
   const inCont = cont ? countries.filter((t) => t.groupId === cont.id && !t.parentId) : []
-  const shown = (cont ? inCont : countries.filter((t) => !t.parentId)).filter((t) => (!status || t.status === status) && (!q.trim() || matchesQuery(t.title, q)))
+  const shown = (cont ? inCont : countries.filter((t) => !t.parentId)).filter(f.match)
   const s = topicStats(countries)
   return (
     <>
       <PageHeader page={page} />
       <div className={WRAP}>
-        <AreaTabs tab={tab} setTab={setTab} first="Continentes" label="Países" data={data} topics={countries} scope={{ a: 'paises' }}>
+        <AreaTabs tab={tab} setTab={setTab} first="Continentes" label="Países" data={data} topics={countries} scope={{ a: 'paises' }} filter={f} searchLabel={cont ? `Buscar país em ${cont.name}` : 'Buscar país'}>
           <Button size="sm" onClick={() => setNewT(true)} disabled={!conts.length}>
             <Plus /> País
           </Button>
         </AreaTabs>
         {tab === 'principal' && (
           <>
-            {cont && (
+            {cont ? (
               <div className="es-ct-head" style={{ '--c': cont.color ?? STUDY_COLOR } as CSSProperties}>
-                <button type="button" className="es-link" onClick={() => go(null)}>
-                  ← Todos os continentes
+                <button type="button" className="es-ct-back" onClick={() => go(null)} aria-label="Todos os continentes" title="Todos os continentes">
+                  <ArrowLeft className="h-4 w-4" aria-hidden />
                 </button>
                 <h2 className="es-ct-title">{cont.name}</h2>
                 <span className="text-xs text-muted">
@@ -571,23 +622,17 @@ export function CountriesPage() {
                   <Pencil className="h-3.5 w-3.5" />
                 </button>
               </div>
+            ) : (
+              <p className="m-0 text-xs text-muted">
+                {s.started} de {s.total} iniciados
+              </p>
             )}
-            <div className="filter-bar toolbar-row" role="group" aria-label="Filtros dos países">
-              <SearchBox value={q} onChange={setQ} label={cont ? `Buscar país em ${cont.name}` : 'Buscar país'} />
-              <PillSelect label="Status" value={status} neutral="" onChange={setStatus} options={[{ value: '', label: 'Todos' }, ...STATUS_ORDER.map((x) => ({ value: x, label: STATUS_LABELS[x] }))]} />
-              {!cont && (
-                <span className="text-xs text-muted">
-                  {s.started} de {s.total} iniciados
-                </span>
-              )}
-            </div>
-            {!g && !q.trim() && !status ? (
+            {!cont && !f.active ? (
               <ContinentCards conts={conts} countries={countries} onOpen={(id) => go(id)} onEdit={setGDlg} />
             ) : (
-              <>
-                <CountryTiles countries={shown} onOpen={(id) => openFull('estudo', id)} label={cont ? `Países de ${cont.name}` : 'Países encontrados'} />
-              </>
+              <CountryTiles countries={shown} onOpen={(id) => openFull('estudo', id)} label={cont ? `Países de ${cont.name}` : 'Países encontrados'} />
             )}
+            {cont && <ContinentStudy key={cont.id} cont={cont} data={data} actions={actions} />}
           </>
         )}
         {tab === 'acompanhamento' && <StudyProgress data={data} topics={countries} scope="paises" label="Países" compact />}

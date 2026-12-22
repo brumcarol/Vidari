@@ -1086,3 +1086,11 @@ Prévia aprovada: “Prévia: Sagas e Ouvir” (8 telas). Mudança no banco (mig
 - **Guia**: busca em todos os tópicos e perguntas (sem acento), índice por área na ordem do menu (Começo, Organização, Interesses, Palavras, pilares, Sistema, Perguntas frequentes), exemplos de uso e “Abrir …” em cada tópico. Tópicos novos: Sistema, Configurações, Lixeira, Cofre e Espiritualidade.
 - Testes: unitários das preferências (12 h, segunda, data escrita); e2e das subpáginas e endereços antigos, Guia, Configurações, Redefinir/Restaurar e várias páginas.
 - Menu de Estudos: o nome “Estudos” no topo do menu dele ficou do mesmo tamanho dos outros nomes do menu (antes era um título grande).
+
+## Estudos: barra igual, página do continente, materiais por tipo e galeria de ícones (22/12)
+- Sistema publicado e Cofre corrigido (ela rodou o SQL de permissão: Success).
+- **Barra de cima igual** em Idiomas, Estudos Pessoais, Curiosidades e Países (e dentro de uma categoria ou idioma): Buscar e Status antes dos botões de Fichário e Materiais. Com busca ou status, aparecem os tópicos encontrados (em Idiomas, também os idiomas).
+- **Página de cada continente**: a setinha (←) no lugar de “← Todos os continentes”, a busca e o Status na linha de cima, os países e, embaixo, “Sobre {continente}”: status, marcadores, caderno e materiais do continente (tópico “Sobre o continente”, que não conta como país).
+- **Materiais por tipo**: link de playlist, link de vídeo, e-book (novo), PDF, apostila, documentário, aula, link e outros; a página Materiais tem filtro por tipo com as quantidades e a lista em grupos. Migração `20270106000000_materiais_ebook.sql` (só a regra do tipo; validada no Postgres local).
+- **Ícones nos tópicos** de Pessoais e Curiosidades (e nos de busca), com o da categoria clarinho quando não tem. **Galeria de ícones**: “Minhas imagens” em todos os seletores de ícone (Estudos, páginas e categorias, Finanças, Hobbies); a imagem enviada fica guardada para usar de novo.
+- Testes: `e2e/estudos-2212.spec.ts` (barra, continente, e-book e grupos, galeria) nos 3 tamanhos.

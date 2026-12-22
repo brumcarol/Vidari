@@ -9,6 +9,7 @@ import {
   type LucideProps,
 } from 'lucide-react'
 import { cn } from '@/lib/cn'
+import { GalleryImg, isGalleryIcon } from '@/data/iconGallery'
 import { DRAWN_ICONS, MORE_ICONS, OLD_ICON_GROUP, type IconGroup } from './moreIcons'
 
 type IconComponent = React.ComponentType<LucideProps>
@@ -79,9 +80,11 @@ const OTHER: Record<string, IconComponent> = {
 }
 
 const ICONS: Record<string, IconComponent> = { ...OTHER, ...Object.fromEntries(ICON_LIBRARY.map((i) => [i.name, i.C])) }
-export const hasIcon = (name: string) => name in ICONS
+export const hasIcon = (name: string) => name in ICONS || isGalleryIcon(name)
 
 export function Icon({ name, ...props }: { name: string } & LucideProps) {
+  // imagem ou GIF da galeria dela (22/12): `img:<id>`
+  if (isGalleryIcon(name)) return <GalleryImg value={name} className={props.className} />
   const C = ICONS[name] ?? Circle
   return <C aria-hidden="true" strokeWidth={1.75} {...props} />
 }

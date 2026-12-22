@@ -6,9 +6,9 @@ import { toast } from '@/design-system/components/Toaster'
 import { useAutosave } from '@/data/useAutosave'
 import { useInsert, useRemove, useUpdate } from '@/data/hooks'
 import { MediaError, uploadFile, useFileUrl } from '@/data/media'
-import { STUDY_MATERIAL_KINDS, type StudyMaterial, type StudyMaterialKind, type StudyTopic } from '@/domain/entities'
+import { STUDY_MATERIAL_KINDS, type StudyGroup, type StudyMaterial, type StudyMaterialKind, type StudyTopic } from '@/domain/entities'
 import { COUNTRY_INFO } from '@/domain/studies-catalog'
-import { AREA_PATHS, blocksToPlain, sectionsToPages, lastUpdate, splitPages, STATUS_LABELS, STUDY_COLOR, topicPath } from '@/domain/studies'
+import { AREA_PATHS, blocksToPlain, CONTINENT_TOPIC_TITLE, isContinentTopic, sectionsToPages, lastUpdate, splitPages, STATUS_LABELS, STUDY_COLOR, topicPath } from '@/domain/studies'
 import { cn } from '@/lib/cn'
 import { LinksPanel } from '../links/LinksPanel'
 import { Empty, ItemBadge, ItemBody, ItemHero, ItemPage, Panel, useGoBack } from '../item/ItemShell'
@@ -494,5 +494,49 @@ function NameDialog({ open, onOpenChange, onSave, title, label, submit, initial 
         </div>
       </form>
     </Dialog>
+  )
+}
+
+/**
+ * O estudo do continente (22/12), embaixo dos países na página dele: status, marcadores, o caderno e os materiais.
+ * Fica num tópico “Sobre o continente” do grupo do continente (não conta como país); criado só quando ela começa.
+ */
+export function ContinentStudy({ cont, data, actions }: { cont: StudyGroup; data: StudyData; actions: StudyActions }) {
+  const openFull = useOpenFullItem()
+  const navigate = useNavigate()
+  const t = data.topics.find((x) => isContinentTopic(x) && x.groupId === cont.id)
+  const color = cont.color ?? STUDY_COLOR
+  if (!t)
+    return (
+      <section className="es-cont-study is-empty" aria-label={`Sobre ${cont.name}`}>
+        <h2 className="es-cont-study-h">Sobre {cont.name}</h2>
+        <p className="m-0 text-sm text-muted">Um caderno só do continente, com status e materiais, além dos países: geografia, história, culturas, o que quiser.</p>
+        <Button size="sm" className="self-start" onClick={() => actions.addTopic({ area: 'paises', title: CONTINENT_TOPIC_TITLE, groupId: cont.id, info: { continente: '1' }, position: -1 })}>
+          <PenLine /> Começar o caderno de {cont.name}
+        </Button>
+      </section>
+    )
+  const path = topicPath(t, data.groups, data.topics)
+  return (
+    <section className="es-cont-study" aria-label={`Sobre ${cont.name}`}>
+      <div className="es-cont-study-top">
+        <h2 className="es-cont-study-h">Sobre {cont.name}</h2>
+        <StatusSelect topic={t} actions={actions} />
+        <Button size="sm" variant="ghost" onClick={() => openFull('estudo', t.id)}>
+          <ExternalLink /> Abrir em página inteira
+        </Button>
+      </div>
+      <div className="es-hero-bar">
+        {MARKERS.map((m) => (
+          <MarkBox key={m.key} topic={t} k={m.key} actions={actions} />
+        ))}
+      </div>
+      <div className="es-cont-study-body">
+        <div className="min-w-0">
+          <TopicNotebook t={t} data={data} actions={actions} color={color} path={path} onOpenFull={(pg) => navigate({ to: '/pilares/estudos/caderno/$id', params: { id: t.id }, search: pg !== 'p0' ? { p: pg } : {} } as never)} />
+        </div>
+        <Materials t={t} data={data} />
+      </div>
+    </section>
   )
 }

@@ -8,7 +8,7 @@ import { cn } from '@/lib/cn'
 import { DragHandle, useDragReorder } from '../common/Reorder'
 import type { StudyActions, StudyData } from './data'
 import { MARKERS, MarkBox, StatusDot, StatusSelect, TopicTable, updatedLabel } from './parts'
-import { groupGlyph } from './StudyIcons'
+import { groupGlyph, IconPicker, topicGlyph } from './StudyIcons'
 
 /* ---------- Atalhos Materiais e Fichário (diferentes das abas) ---------- */
 
@@ -228,7 +228,7 @@ export function CategoryCards({ cats, data, onOpen, onEdit, empty }: { cats: Stu
 
 /* ---------- Tópicos de uma categoria: cartões em duas colunas, com os subtópicos ---------- */
 
-export function TopicCards({ topics, data, label, onOpen, onAddSub }: { topics: StudyTopic[]; data: StudyData; label: string; onOpen: (id: string) => void; onAddSub: (parent: StudyTopic) => void }) {
+export function TopicCards({ topics, data, label, onOpen, onAddSub, actions }: { topics: StudyTopic[]; data: StudyData; label: string; onOpen: (id: string) => void; onAddSub: (parent: StudyTopic) => void; actions?: StudyActions }) {
   const d = useDragReorder('study_topics', topics)
   const [open, setOpen] = useState<Set<string>>(new Set())
   const toggle = (id: string) => setOpen((s) => (s.has(id) ? new Set([...s].filter((x) => x !== id)) : new Set([...s, id])))
@@ -242,6 +242,7 @@ export function TopicCards({ topics, data, label, onOpen, onAddSub }: { topics: 
           <li key={t.id} data-reorder-id={rp['data-reorder-id']} className={cn('es-tcard', isDone(t.status) && 'is-done', rp.className)}>
             <div className="es-tcard-h">
               <DragHandle {...d.handleProps(t.id, t.title)} />
+              {actions && <TopicIconButton t={t} data={data} actions={actions} />}
               <button type="button" className="es-tcard-main" onClick={() => onOpen(t.id)}>
                 <b>{t.title}</b>
                 <small>
@@ -259,6 +260,20 @@ export function TopicCards({ topics, data, label, onOpen, onAddSub }: { topics: 
         )
       })}
     </ol>
+  )
+}
+
+/** O ícone do tópico na lista (22/12): o escolhido ou, clarinho, o da categoria; tocar abre emojis e “Minhas imagens”. */
+function TopicIconButton({ t, data, actions }: { t: StudyTopic; data: StudyData; actions: StudyActions }) {
+  const own = topicGlyph(t)
+  const g = t.groupId ? data.groupById.get(t.groupId) : undefined
+  const fallback = g ? groupGlyph(g, 'continent-shape is-mini') : undefined
+  return (
+    <IconPicker value={t.info.icon} label={`Ícone de ${t.title}`} onPick={(v) => actions.patchTopic(t.id, { info: v ? { ...t.info, icon: v } : Object.fromEntries(Object.entries(t.info).filter(([k]) => k !== 'icon')) })}>
+      <button type="button" className={cn('es-tcard-ic', !own && 'is-pale')} aria-label={own ? `Trocar o ícone de ${t.title}` : `Escolher o ícone de ${t.title}`} title={own ? 'Trocar o ícone' : 'Escolher o ícone'}>
+        {own ?? fallback ?? '📘'}
+      </button>
+    </IconPicker>
   )
 }
 

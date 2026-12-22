@@ -5,7 +5,7 @@ import { Button, ColorField, Dialog, FormMore, FormSection, SelectField, TextAre
 import { toast } from '@/design-system/components/Toaster'
 import { enqueue } from '@/data/write-queue'
 import type { StudyArea, StudyGroup, StudyLevel, StudyMaterial, StudyStatus, StudyTopic } from '@/domain/entities'
-import { STUDY_LEVELS } from '@/domain/entities'
+import { STUDY_LEVELS, STUDY_MATERIAL_KINDS } from '@/domain/entities'
 import { LEVELS, levelOf } from '@/domain/studies-catalog'
 import { isDone, isStarted, lastUpdate, STATUS_COLORS, STATUS_LABELS, STATUS_ORDER, STUDY_COLOR, topicStats } from '@/domain/studies'
 import { dateShort, localDayOf, relativeDay, todayISO } from '@/lib/format'
@@ -15,7 +15,7 @@ import { PillSelect } from '../common/Toolbar'
 import { SearchBox } from '../common/SearchBox'
 import { useOpenFullItem } from '../item/useOpenItem'
 import type { StudyActions, StudyData } from './data'
-import { groupGlyph, topicGlyph } from './StudyIcons'
+import { glyphOf, groupGlyph, IconPicker, topicGlyph } from './StudyIcons'
 
 export const WRAP = 'mx-auto flex max-w-[1240px] flex-col gap-5 px-4 pb-48 pt-6 tablet:px-8 tablet:pb-36'
 
@@ -231,52 +231,69 @@ export const AREA_TAB_COLORS: Record<StudyArea, string> = { idiomas: '#3d5fae', 
 
 /* ---------- Materiais de várias páginas ---------- */
 
-export const MATERIAL_LABELS: Record<StudyMaterial['kind'], string> = { video: 'Vídeo', playlist: 'Playlist', aula: 'Aula', documentario: 'Documentário', link: 'Link', pdf: 'PDF', apostila: 'Apostila', outro: 'Outro' }
-export const MATERIAL_ICONS: Record<StudyMaterial['kind'], string> = { video: '▶', playlist: '☰', aula: '🎓', documentario: '🎬', link: '🔗', pdf: '📄', apostila: '📘', outro: '📎' }
+export const MATERIAL_LABELS: Record<StudyMaterial['kind'], string> = { playlist: 'Link de playlist', video: 'Link de vídeo', ebook: 'E-book', pdf: 'PDF', apostila: 'Apostila', documentario: 'Documentário', aula: 'Aula', link: 'Link', outro: 'Outros' }
+export const MATERIAL_ICONS: Record<StudyMaterial['kind'], string> = { playlist: '🎵', video: '▶', ebook: '📕', pdf: '📄', apostila: '📒', documentario: '🎬', aula: '🎓', link: '🔗', outro: '📎' }
 
-/** Os materiais dos tópicos de uma página (os mesmos registros dos tópicos, juntos aqui). */
+/** Os materiais dos tópicos de uma página (os mesmos registros dos tópicos, juntos aqui), separados por tipo (22/12). */
 export function MaterialsOverview({ data, topics, label }: { data: StudyData; topics: StudyTopic[]; label: string }) {
   const openFull = useOpenFullItem()
   const ids = new Set(topics.map((t) => t.id))
   const [q, setQ] = useState('')
-  const [kind, setKind] = useState('')
-  const list = data.materials.filter((m) => ids.has(m.topicId) && (!kind || m.kind === kind) && (!q.trim() || matchesQuery(`${m.title} ${m.notes ?? ''} ${data.topicById.get(m.topicId)?.title ?? ''}`, q)))
+  const [kind, setKind] = useState<StudyMaterial['kind'] | ''>('')
   const all = data.materials.filter((m) => ids.has(m.topicId))
-  if (!all.length) return <p className="item-empty">Nenhum material ainda. Vídeos, aulas, links, PDFs e apostilas entram pela página de cada tópico (em “Materiais”) e aparecem juntos aqui.</p>
+  const found = all.filter((m) => !q.trim() || matchesQuery(`${m.title} ${m.notes ?? ''} ${data.topicById.get(m.topicId)?.title ?? ''}`, q))
+  if (!all.length) return <p className="item-empty">Nenhum material ainda. Playlists, vídeos, e-books, PDFs, apostilas, documentários, aulas e links entram pela página de cada tópico (em “Materiais”) e aparecem juntos aqui, separados por tipo.</p>
+  const kinds = STUDY_MATERIAL_KINDS.filter((k) => !kind || k === kind)
+  const groups = kinds.map((k) => ({ k, list: found.filter((m) => m.kind === k) })).filter((g) => g.list.length)
   return (
     <div className="flex flex-col gap-3">
       <div className="filter-bar toolbar-row" role="group" aria-label={`Filtros dos materiais de ${label}`}>
         <SearchBox value={q} onChange={setQ} label="Buscar nos materiais" />
-        <PillSelect label="Tipo" value={kind} neutral="" onChange={setKind} options={[{ value: '', label: 'Todos' }, ...Object.entries(MATERIAL_LABELS).map(([value, l]) => ({ value, label: l }))]} />
       </div>
-      <ul className="es-mats is-cards" aria-label={`Materiais de ${label}`}>
-        {list.map((m) => {
-          const t = data.topicById.get(m.topicId)
-          return (
-            <li key={m.id} className={cn('es-mat', m.done && 'is-done')}>
-              <span className="es-mat-ic" aria-hidden>
-                {MATERIAL_ICONS[m.kind]}
-              </span>
-              <span className="min-w-0 flex-1">
-                <b className="block truncate">{m.title}</b>
-                <small className="text-muted">
-                  {MATERIAL_LABELS[m.kind]} · {t ? t.title : 'tópico excluído'}
-                </small>
-              </span>
-              {m.url && (
-                <a className="icon-btn icon-btn-sm" href={m.url} target="_blank" rel="noreferrer" aria-label={`Abrir ${m.title}`}>
-                  <ExternalLink className="h-4 w-4" />
-                </a>
-              )}
-              {t && (
-                <Button size="sm" variant="ghost" onClick={() => openFull('estudo', t.id)}>
-                  <FileText /> Tópico
-                </Button>
-              )}
-            </li>
-          )
-        })}
-      </ul>
+      <div className="es-mat-types" role="group" aria-label="Tipo de material">
+        <button type="button" className="chip chip-sm" aria-pressed={!kind} onClick={() => setKind('')}>
+          Todos <span className="es-mat-n">{found.length}</span>
+        </button>
+        {STUDY_MATERIAL_KINDS.map((k) => (
+          <button key={k} type="button" className="chip chip-sm" aria-pressed={kind === k} onClick={() => setKind(kind === k ? '' : k)}>
+            {MATERIAL_LABELS[k]} <span className="es-mat-n">{found.filter((m) => m.kind === k).length}</span>
+          </button>
+        ))}
+      </div>
+      {!groups.length && <p className="item-empty">Nenhum material {kind ? `do tipo “${MATERIAL_LABELS[kind]}”` : ''}{q.trim() ? ` com “${q.trim()}”` : ''}.</p>}
+      {groups.map(({ k, list }) => (
+        <section key={k} className="es-mat-group" aria-label={`${MATERIAL_LABELS[k]} (${list.length})`}>
+          <h3 className="es-mat-group-h">
+            <span aria-hidden>{MATERIAL_ICONS[k]}</span> {MATERIAL_LABELS[k]} <span className="text-muted">{list.length}</span>
+          </h3>
+          <ul className="es-mats is-cards" aria-label={`${MATERIAL_LABELS[k]} de ${label}`}>
+            {list.map((m) => {
+              const t = data.topicById.get(m.topicId)
+              return (
+                <li key={m.id} className={cn('es-mat', m.done && 'is-done')}>
+                  <span className="es-mat-ic" aria-hidden>
+                    {MATERIAL_ICONS[m.kind]}
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <b className="block truncate">{m.title}</b>
+                    <small className="text-muted">{t ? t.title : 'tópico excluído'}</small>
+                  </span>
+                  {m.url && (
+                    <a className="icon-btn icon-btn-sm" href={m.url} target="_blank" rel="noreferrer" aria-label={`Abrir ${m.title}`}>
+                      <ExternalLink className="h-4 w-4" />
+                    </a>
+                  )}
+                  {t && (
+                    <Button size="sm" variant="ghost" onClick={() => openFull('estudo', t.id)}>
+                      <FileText /> Tópico
+                    </Button>
+                  )}
+                </li>
+              )
+            })}
+          </ul>
+        </section>
+      ))}
     </div>
   )
 }
@@ -386,7 +403,20 @@ function GroupForm({ group, draft, data, actions, onDone }: { group: StudyGroup 
     <form className="flex flex-col gap-3" onSubmit={submit}>
       <FormSection title="O básico">
         <TextField label="Nome" value={name} onChange={(e) => setName(e.target.value)} autoFocus={!group} maxLength={160} />
-        {!isLevelCat && <TextField label={isLang ? 'Bandeira (emoji)' : 'Ícone (emoji, opcional)'} value={icon} onChange={(e) => setIcon(e.target.value)} maxLength={40} />}
+        {!isLevelCat && isLang && <TextField label="Bandeira (emoji)" value={icon} onChange={(e) => setIcon(e.target.value)} maxLength={40} />}
+        {!isLevelCat && !isLang && (
+          <div className="field">
+            <span className="field-label">Ícone (opcional)</span>
+            <div className="flex items-center gap-2">
+              <IconPicker value={icon || undefined} label="Ícone" onPick={(v) => setIcon(v ?? '')}>
+                <button type="button" className="es-icon-btn" aria-label={icon ? 'Trocar o ícone' : 'Escolher o ícone'}>
+                  {glyphOf(icon) ?? <span className="text-muted">＋</span>}
+                </button>
+              </IconPicker>
+              <span className="text-xs text-muted">Emoji ou uma imagem/GIF seu.</span>
+            </div>
+          </div>
+        )}
         {isLang && <TextField label="País de referência" value={reference} onChange={(e) => setReference(e.target.value)} maxLength={80} />}
         {isLang && <SelectField label="Nível atual" value={level} onChange={(e) => setLevel(e.target.value)} options={[{ value: '', label: 'Automático (pelo que você já começou)' }, ...STUDY_LEVELS.map((l) => ({ value: l, label: levelOf(l)!.name }))]} />}
       </FormSection>

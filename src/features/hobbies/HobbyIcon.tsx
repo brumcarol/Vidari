@@ -6,6 +6,7 @@ import type { Hobby } from '@/domain/entities'
 import { pillarVar } from '@/domain/pillars'
 import { cn } from '@/lib/cn'
 import { Photo } from '../explore/PhotoField'
+import { GalleryPicker, useIconGalleryActions } from '../common/IconGallery'
 
 export const ICON_BGS = ['#f3e7ff', '#ffe4ec', '#fff1d6', '#e3f4e8', '#dff0fb', '#ece9f3', '#2f2540']
 const ICON_MAX = 2 * 1024 * 1024
@@ -28,6 +29,8 @@ export function HobbyIconField({ name, pillar, icon, bg, onIcon, onBg, onUploade
   const input = useRef<HTMLInputElement>(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [gallery, setGallery] = useState(false)
+  const gal = useIconGalleryActions()
   const isLink = !!icon && /^https?:\/\//i.test(icon)
   const pick = async (f: File | undefined) => {
     if (!f) return
@@ -38,6 +41,8 @@ export function HobbyIconField({ name, pillar, icon, bg, onIcon, onBg, onUploade
     try {
       const { ref } = await uploadFile(f, 'hobbies')
       onUploaded?.(ref)
+      // fica também na galeria de ícones, para usar em outros lugares (22/12)
+      gal.add(ref)
       onIcon(ref)
     } catch (e) {
       setError(e instanceof MediaError ? e.message : 'Não deu para enviar o ícone. Tente de novo.')
@@ -61,6 +66,10 @@ export function HobbyIconField({ name, pillar, icon, bg, onIcon, onBg, onUploade
           )}
           <input ref={input} type="file" accept="image/gif,image/png,image/webp,image/jpeg" className="sr-only" tabIndex={-1} aria-label="Arquivo do ícone" onChange={(e) => void pick(e.target.files?.[0])} />
         </div>
+        <button type="button" className="chip self-start" aria-expanded={gallery} onClick={() => setGallery((v) => !v)}>
+          {gallery ? 'Fechar a galeria' : 'Escolher da minha galeria'}
+        </button>
+        {gallery && <GalleryPicker selected={icon} onPick={(_, item) => (onIcon(item.ref), setGallery(false))} />}
         <TextField label="ou o link da imagem" type="url" placeholder="https://" value={isLink ? icon : ''} onChange={(e) => onIcon(e.target.value.trim() || null)} maxLength={2000} />
         <div className="flex flex-wrap items-center gap-1.5" role="radiogroup" aria-label="Cor do fundo do ícone">
           <span className="text-xs text-muted">Fundo:</span>

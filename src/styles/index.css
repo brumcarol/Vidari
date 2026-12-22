@@ -8683,3 +8683,44 @@ body:has(.nt-col-rs.is-active) { cursor: col-resize; user-select: none; }
 .config-list dt { color: var(--v-muted); }
 .config-list dd { margin: 0; }
 .config-list small { color: var(--v-muted); }
+
+/* Materiais separados por tipo (22/12) */
+.es-mat-types { display: flex; flex-wrap: wrap; gap: .4rem; }
+.es-mat-n { margin-left: .3rem; font-size: .72rem; opacity: .7; font-variant-numeric: tabular-nums; }
+.es-mat-group { display: flex; flex-direction: column; gap: .5rem; margin-top: .4rem; }
+.es-mat-group-h { display: flex; align-items: center; gap: .45rem; margin: 0; font-size: .98rem; font-weight: 700; }
+.es-mat-group-h .text-muted { font-weight: 500; font-size: .82rem; }
+
+/* Página do continente (22/12): só a setinha para voltar e o estudo do continente embaixo dos países */
+.es-ct-back { display: grid; place-items: center; width: 2.1rem; height: 2.1rem; border-radius: 999px; border: 1px solid var(--v-border); background: var(--v-surface); color: var(--v-ink); cursor: pointer; flex: none; }
+.es-ct-back:hover { border-color: var(--c); color: var(--c); }
+.es-cont-study { display: flex; flex-direction: column; gap: .8rem; margin-top: 1.4rem; padding: 1.1rem 1.2rem; border-radius: 1.2rem; border: 1px solid var(--v-border); background: var(--v-surface); }
+.es-cont-study.is-empty { gap: .6rem; }
+.es-cont-study-top { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem; }
+.es-cont-study-h { margin: 0; flex: 1; min-width: 12rem; font: 600 1.5rem/1.2 var(--font-display); }
+.es-cont-study-body { display: grid; grid-template-columns: minmax(0, 1fr) minmax(15rem, 19rem); gap: 1rem; align-items: start; }
+@media (max-width: 900px) { .es-cont-study-body { grid-template-columns: 1fr; } }
+
+/* Galeria de ícones (22/12) */
+.gal-icon { display: inline-block; width: 1.25em; height: 1.25em; object-fit: cover; border-radius: .35em; vertical-align: middle; }
+.gal-icon.is-empty { background: var(--v-surface-2); }
+.duo-icon .gal-icon { width: 100%; height: 100%; border-radius: inherit; }
+.es-glyph-img { width: 1.3em; height: 1.3em; }
+.gal-tabs { display: flex; gap: .35rem; margin-bottom: .55rem; }
+.gal-pick { display: flex; flex-direction: column; gap: .5rem; }
+.gal-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(2.7rem, 1fr)); gap: .4rem; max-height: 14rem; overflow-y: auto; padding: 2px; }
+.gal-up, .gal-opt { width: 100%; aspect-ratio: 1; border-radius: .7rem; display: grid; place-items: center; cursor: pointer; padding: 0; overflow: hidden; }
+.gal-up { border: 1.5px dashed var(--v-border-strong, var(--v-border)); background: var(--v-surface-2); color: var(--v-brand); }
+.gal-opt { border: 1px solid var(--v-border); background: var(--v-surface); }
+.gal-opt .gal-icon { width: 100%; height: 100%; border-radius: 0; }
+.gal-item { position: relative; }
+.gal-item.is-on .gal-opt { outline: 2px solid var(--v-brand); outline-offset: 1px; }
+.gal-del { position: absolute; top: -.3rem; right: -.3rem; width: 1.15rem; height: 1.15rem; border-radius: 50%; border: 1px solid var(--v-border); background: var(--v-surface); color: var(--v-muted); display: grid; place-items: center; cursor: pointer; opacity: 0; transition: opacity .15s; }
+.gal-item:hover .gal-del, .gal-item:focus-within .gal-del { opacity: 1; }
+@media (hover: none) { .gal-del { opacity: 1; } }
+.gal-hint { margin: 0; font-size: .75rem; color: var(--v-muted); }
+.es-tcard-ic { flex: none; width: 2.1rem; height: 2.1rem; border-radius: 50%; display: grid; place-items: center; border: 0; background: color-mix(in srgb, var(--estudos) 10%, var(--v-surface)); font-size: 1.05rem; cursor: pointer; overflow: hidden; }
+.es-tcard-ic.is-pale > * , .es-tcard-ic.is-pale { opacity: .55; }
+.es-tcard-ic:hover { opacity: 1; box-shadow: 0 0 0 2px color-mix(in srgb, var(--estudos) 35%, transparent); }
+.es-tcard-ic .continent-shape { width: 1.2rem; height: 1.2rem; }
+.es-icon-btn { width: 2.6rem; height: 2.6rem; border-radius: .8rem; border: 1px solid var(--v-border); background: var(--v-surface); display: grid; place-items: center; font-size: 1.3rem; cursor: pointer; }
