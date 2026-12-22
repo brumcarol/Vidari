@@ -4,7 +4,7 @@ import { answered } from '@/domain/journal'
 import { cn } from '@/lib/cn'
 import { SubpageHub } from '../common/SubpageHub'
 import { useJournal } from './data'
-import { JOURNAL_ROUTINE_TITLE, useJournalRoutine, type JournalRoutine } from './routine'
+import { useJournalRoutine, type JournalRoutine } from './routine'
 import { DayLink, dayMonthLong, JournalFrame, longDay, ProgressRing, WEEKDAYS, WEEKDAYS_SHORT } from './ui'
 
 /** Diário (o do dia a dia) › início: as partes, o dia de hoje, a semana e a Rotina. */
@@ -51,6 +51,7 @@ export function JournalHome() {
               + Página extra{pages.length ? ` (${pages.length})` : ''}
             </DayLink>
           </div>
+          <RoutineButtons />
           <div className="jn-week" aria-label="Os últimos 7 dias">
             {week.map((d) => {
               const s = j.statusOf(d).status
@@ -89,43 +90,25 @@ export function JournalHome() {
               Ver o Arquivo ›
             </Link>
           </section>
-          <RoutineCard />
         </div>
       </div>
     </JournalFrame>
   )
 }
 
-/** Os Diários na Rotina: ligar, desligar e escolher o horário (sem horário até ela escolher). */
-function RoutineCard() {
+/** Na Rotina (22/12): só 2 botõezinhos que ligam e desligam (o horário fica para a Rotina). */
+function RoutineButtons() {
   const r = useJournalRoutine()
-  const row = (k: JournalRoutine) => {
-    const b = r.blockOf(k)
-    return (
-      <div key={k} className="jn-rt">
-        <label className="jn-switch">
-          <input type="checkbox" role="switch" checked={!!b} onChange={(e) => r.setOn(k, e.target.checked)} aria-label={`${JOURNAL_ROUTINE_TITLE[k]} na Rotina, todo dia`} />
-          <span aria-hidden />
-        </label>
-        <span className="min-w-0">
-          <b>{JOURNAL_ROUTINE_TITLE[k]}</b>
-          <small>{b ? `todo dia${b.startTime ? ` · ${b.startTime}` : ' · sem horário'}` : 'fora da Rotina'}</small>
-        </span>
-        {b && (
-          <label className="jn-time">
-            <span className="sr-only">Horário de {JOURNAL_ROUTINE_TITLE[k]}</span>
-            <input type="time" className="input input-sm" value={b.startTime ?? ''} onChange={(e) => r.setTime(k, e.target.value || null)} />
-          </label>
-        )}
-      </div>
-    )
-  }
   return (
-    <section className="card jn-side" aria-label="Na Rotina">
-      <h2 className="jn-h2">Na Rotina</h2>
-      <p className="m-0 text-sm text-muted">Viram atividades de todo dia na Rotina, com check e histórico. O “Abrir” de lá traz você direto para o Diário.</p>
-      {row('diario')}
-      {row('terapeutico')}
-    </section>
+    <div className="jn-rt-btns" role="group" aria-label="Na Rotina, todo dia">
+      {(['diario', 'terapeutico'] as JournalRoutine[]).map((k) => {
+        const on = !!r.blockOf(k)
+        return (
+          <button key={k} type="button" className="chip count-chip" aria-pressed={on} onClick={() => r.setOn(k, !on)} title={on ? 'Está na Rotina, todo dia. Toque para tirar.' : 'Pôr na Rotina, todo dia'}>
+            {on ? '✓' : '+'} {k === 'diario' ? 'Diário' : 'Diário terapêutico'} na Rotina
+          </button>
+        )
+      })}
+    </div>
   )
 }

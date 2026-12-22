@@ -5,6 +5,7 @@ import { todayISO, weekOrder } from '@/lib/format'
 import { cn } from '@/lib/cn'
 import { PeriodPicker } from '../common/PeriodPicker'
 import { usePageViews, ViewsMenu, ViewTabs, type ViewOption } from '../common/PageViews'
+import { CountChips, PillSelect, ToolbarRow, ToolbarTop } from '../common/Toolbar'
 import { EMOTION_FIELDS } from '../diary/content/tools'
 import { dataList, dataText } from '../diary/data'
 import { useJournal } from './data'
@@ -16,13 +17,13 @@ const OPTIONS: ViewOption<V>[] = [
   { id: 'year', label: 'Ano', icon: CalendarRange, hint: 'os 12 meses' },
   { id: 'list', label: 'Lista', icon: List, hint: 'os dias com o começo do texto' },
 ]
-const FILTERS = [
-  { id: 'paginas', label: 'Com páginas extras' },
-  { id: 'emocional', label: 'Com emocional' },
-  { id: 'completo', label: 'Completos' },
-  { id: 'parcial', label: 'Parciais' },
-] as const
-type F = (typeof FILTERS)[number]['id']
+type St = 'todos' | 'completo' | 'parcial'
+type Ex = '' | 'paginas' | 'emocional'
+const EXTRAS: { value: Ex; label: string }[] = [
+  { value: '', label: 'tudo' },
+  { value: 'paginas', label: 'com páginas extras' },
+  { value: 'emocional', label: 'com emocional' },
+]
 
 const fold = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
 const daysIn = (ym: string) => new Date(Number(ym.slice(0, 4)), Number(ym.slice(5, 7)), 0).getDate()
@@ -40,7 +41,8 @@ export function JournalArchivePage() {
   const cur = view && views.enabled.includes(view) ? view : views.enabled[0]!
   const [q, setQ] = useState('')
   const [period, setPeriod] = useState<PeriodSel>({})
-  const [filters, setFilters] = useState<F[]>([])
+  const [st, setSt] = useState<St>('todos')
+  const [extra, setExtra] = useState<Ex>('')
   const [month, setMonth] = useState(today.slice(0, 7))
   const [year, setYear] = useState(today.slice(0, 4))
 
@@ -53,19 +55,17 @@ export function JournalArchivePage() {
     }
     return m
   }, [j])
-  const match = (d: string) => {
+  // tudo menos o “completo/parcial” (as contagens dos chips usam isto)
+  const base = (d: string) => {
     if (!inPeriod(d, period)) return false
     if (q.trim() && !texts.get(d)?.includes(fold(q.trim()))) return false
-    const s = j.statusOf(d).status
-    for (const f of filters) {
-      if (f === 'paginas' && !j.pages.get(d)?.length) return false
-      if (f === 'emocional' && !j.emotions.get(d)?.length) return false
-    }
-    const st: string[] = filters.filter((f) => f === 'completo' || f === 'parcial')
-    if (st.length && !st.includes(s)) return false
+    if (extra === 'paginas' && !j.pages.get(d)?.length) return false
+    if (extra === 'emocional' && !j.emotions.get(d)?.length) return false
     return true
   }
-  const shown = j.written.filter(match)
+  const baseList = j.written.filter(base)
+  const isFull = (d: string) => j.statusOf(d).status === 'completo'
+  const shown = baseList.filter((d) => st === 'todos' || (st === 'completo' ? isFull(d) : !isFull(d)))
   const shownSet = new Set(shown)
   const years = periodYears(j.written, today)
 
@@ -101,19 +101,27 @@ export function JournalArchivePage() {
 
   return (
     <JournalFrame pageKey="diario-pessoal-arquivo">
-      <div className="flex flex-wrap items-center gap-2">
-        <ViewTabs options={OPTIONS} enabled={views.enabled} value={cur} onChange={setView} label="Jeito de ver o Arquivo" />
+      {/* a barra padrão do site: abas + olho; chips com contagem + busca; filtros em pílula */}
+      <ToolbarTop tabs={<ViewTabs options={OPTIONS} enabled={views.enabled} value={cur} onChange={setView} label="Jeito de ver o Arquivo" />}>
         <ViewsMenu pageLabel="Arquivo do Diário" options={OPTIONS} enabled={views.enabled} onToggle={views.toggle} onMove={views.move} />
-      </div>
-      <div className="filter-bar" role="group" aria-label="Buscar e filtrar">
-        <input type="search" className="input input-sm jn-search" placeholder="Buscar nas palavras do Diário" aria-label="Buscar nas palavras do Diário" value={q} onChange={(e) => setQ(e.target.value)} />
+      </ToolbarTop>
+      <ToolbarRow>
+        <CountChips<St>
+          label="Dias"
+          value={st}
+          onChange={setSt}
+          options={[
+            { value: 'todos', label: 'Todos', n: baseList.length },
+            { value: 'completo', label: 'Completos', n: baseList.filter(isFull).length },
+            { value: 'parcial', label: 'Parciais', n: baseList.filter((d) => !isFull(d)).length },
+          ]}
+        />
+        <input type="search" className="input input-sm jn-search ml-auto" placeholder="Buscar nas palavras do Diário" aria-label="Buscar nas palavras do Diário" value={q} onChange={(e) => setQ(e.target.value)} />
+      </ToolbarRow>
+      <ToolbarRow>
         <PeriodPicker value={period} onChange={setPeriod} years={years} />
-        {FILTERS.map((f) => (
-          <button key={f.id} type="button" className={cn('filter-pill', filters.includes(f.id) && 'is-on')} aria-pressed={filters.includes(f.id)} onClick={() => setFilters(filters.includes(f.id) ? filters.filter((x) => x !== f.id) : [...filters, f.id])}>
-            {f.label}
-          </button>
-        ))}
-      </div>
+        <PillSelect<Ex> label="Mostrar" value={extra} options={EXTRAS} onChange={setExtra} neutral="" />
+      </ToolbarRow>
       <p className="m-0 text-sm text-muted" aria-live="polite">
         {shown.length} {shown.length === 1 ? 'dia encontrado' : 'dias encontrados'}
       </p>

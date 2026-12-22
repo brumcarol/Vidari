@@ -2,6 +2,7 @@ import { useState, type CSSProperties } from 'react'
 import { inPeriod, isAllTime, MONTHS_LONG, MONTHS_SHORT, periodLabel, periodYears, type PeriodSel } from '@/domain/journal'
 import { todayISO } from '@/lib/format'
 import { PeriodPicker } from '../common/PeriodPicker'
+import { PillSelect } from '../common/Toolbar'
 import { emotionColor } from '../diary/emotion'
 import { dataList } from '../diary/data'
 import { useJournal } from './data'
@@ -66,22 +67,9 @@ export function RetroPage() {
             </button>
           ))}
         </div>
-        {tab === 'mes' && (
-          <label className="flex items-center gap-2 text-sm">
-            <span className="sr-only">Mês</span>
-            <input type="month" className="input input-sm" value={month} onChange={(e) => /^\d{4}-\d{2}$/.test(e.target.value) && setMonth(e.target.value)} />
-          </label>
-        )}
-        {tab === 'ano' && (
-          <label className="flex items-center gap-2 text-sm">
-            <span className="sr-only">Ano</span>
-            <select className="input input-sm" value={year} onChange={(e) => setYear(e.target.value)}>
-              {years.map((y) => (
-                <option key={y}>{y}</option>
-              ))}
-            </select>
-          </label>
-        )}
+        {/* mês e ano no formato dos outros filtros do site (pílula com ⌄) */}
+        {tab === 'mes' && <PillSelect label="Mês" value={month} onChange={setMonth} options={[...years].sort().reverse().flatMap((y) => MONTHS_LONG.map((m, i) => ({ value: `${y}-${String(i + 1).padStart(2, '0')}`, label: `${m} de ${y}` })))} />}
+        {tab === 'ano' && <PillSelect label="Ano" value={year} onChange={setYear} options={years.map((y) => ({ value: y, label: y }))} />}
       </div>
       <p className="m-0 text-sm text-muted">Feita só com o que você escreveu: contagens e os seus próprios trechos, sem interpretações.</p>
       {tab !== 'comparar' ? (

@@ -1165,3 +1165,9 @@ Prévia aprovada: “Prévia: Sagas e Ouvir” (8 telas). Mudança no banco (mig
 - Menu: nova categoria Corpo, antes dos Pilares, com Alimentação e Treinos (saíram de dentro da Saúde e continuam ligados a ela: cor, cartões da Saúde, filtros).
 - Corpo mostra “Saúde” ao lado do nome; Palavras mostra “Estudos”.
 - Endereços antigos dos Treinos e da Alimentação levam para os novos.
+
+## Diário: ajustes (22/12)
+- Arquivo: barra padrão do site (abas + olho; chips Todos/Completos/Parciais com contagem + busca; Período e “Mostrar” em pílula).
+- Retrospectiva: mês e ano em pílula com ⌄, no formato dos outros filtros (sem a caixa de data).
+- Hoje e Caderno: “ir para a data” virou um botão redondo com o calendário.
+- Visão geral: “Na Rotina” virou 2 botõezinhos dentro do cartão do dia.
