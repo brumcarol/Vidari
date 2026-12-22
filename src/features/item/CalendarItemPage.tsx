@@ -73,7 +73,7 @@ export function CalendarItemPage({ kind, id, date: dateParam }: { kind: Calendar
     event: () => navigate({ to: '/calendario' }),
     task: () => navigate({ to: '/pendencias' }),
     habit: () => navigate({ to: '/habitos' }),
-    workout: () => navigate({ to: '/pilares/saude/treinos' } as never),
+    workout: () => navigate({ to: '/corpo/treinos' } as never),
   }
   const goBack = useGoBack(fallback[kind])
 

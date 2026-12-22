@@ -64,7 +64,7 @@ export function ProgressGeneral({ data, period, onOpenCheckin }: { data: HealthD
           <span>em construção</span>
           <small className="text-muted">entra aqui quando a Alimentação ficar pronta</small>
         </div>
-        <Link to={'/pilares/saude/treinos' as never} className="hp-tile">
+        <Link to={'/corpo/treinos' as never} className="hp-tile">
           <span className="hp-tile-k">
             <Dumbbell aria-hidden /> Treinos
           </span>

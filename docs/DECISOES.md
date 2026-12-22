@@ -989,3 +989,9 @@ Ela não quis Materiais e Biblioteca iguais ao Fichário: viraram páginas comun
 - Páginas lidas: até − da página; sem “da página”, até − a maior página anterior da mesma leitura.
 - A página é uma só em `/palavras/diario-de-leitura` e `/biblioteca/diario-de-leitura` (chave antiga `biblioteca-avaliacoes` mantida para os blocos e a Lixeira); `/biblioteca/avaliacoes` redireciona para `?parte=avaliacoes`. As abas usam `usePageViews` com chave fixa (`diario-leitura` e `diario-leitura-livro`), então a ordem vale nos dois lugares.
 - Período (meses × anos independentes) é um componente comum (`PeriodPicker`) usado no Arquivo, na Retrospectiva, nas Estatísticas e na Estante (guardado nas opções da Estante).
+
+## D250 — Categoria Corpo no menu (22/12)
+- Nova categoria **Corpo** (antes dos Pilares) com Alimentação e Treinos, que saíram de dentro da Saúde. Endereços novos `/corpo/alimentacao` e `/corpo/treinos`; os antigos redirecionam (com a busca).
+- As páginas continuam com `pillar: 'saude'` (cor, filtros) e `linkedTo: 'saude'`: aparecem também nos cartões da página da Saúde.
+- `NavGroup.linked`: a categoria mostra o nome do pilar ao lado do título no menu (Corpo → Saúde, Palavras → Estudos). As páginas de Palavras não mudaram de cor.
+- Treinos fica sem subpáginas no menu por enquanto (a página vai ser refeita).

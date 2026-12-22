@@ -15,6 +15,7 @@ import { useUI } from '../ui-store'
 import { StudyMenu, useInStudies } from './StudyMenu'
 import { useCollection } from '@/data/hooks'
 import type { StudyArea } from '@/domain/entities'
+import { PILLARS, pillarVar, type PillarKey } from '@/domain/pillars'
 
 /**
  * Menu A, claro e etéreo: grupos que recolhem na setinha (o estado fica salvo),
@@ -79,7 +80,7 @@ export function Sidebar({ collapsed, onNavigate, className }: { collapsed: boole
         const listId = `menu-grupo-${g.key}`
         return (
           <div key={g.key} className={cn('w-full', collapsed && 'mt-2 border-t border-line pt-2 first-of-type:mt-0')}>
-            {!collapsed && <GroupHead label={g.label} open={open} listId={listId} onToggle={() => toggleGroup(g.key)} arrange={arrange} />}
+            {!collapsed && <GroupHead label={g.label} linked={g.linked} open={open} listId={listId} onToggle={() => toggleGroup(g.key)} arrange={arrange} />}
             {open && (
               <ul id={listId} className="m-0 flex list-none flex-col gap-0.5 p-0">
                 {pages.map((p, i) => (
@@ -132,10 +133,16 @@ export function Sidebar({ collapsed, onNavigate, className }: { collapsed: boole
 }
 
 /** O título de uma parte do menu (Organização, Pilares…), com as setinhas de mudar a ordem no modo “Mudar a ordem”. */
-function GroupHead({ label, open, listId, onToggle, arrange }: { label: string; open: boolean; listId: string; onToggle: () => void; arrange?: Arrange }) {
+function GroupHead({ label, linked, open, listId, onToggle, arrange }: { label: string; linked?: PillarKey; open: boolean; listId: string; onToggle: () => void; arrange?: Arrange }) {
   const head = (
     <button type="button" className="nav-group" aria-expanded={open} aria-controls={listId} onClick={onToggle}>
       <span className="nav-group-name">{label}</span>
+      {/* categoria ligada a um pilar (22/12): Corpo → Saúde, Palavras → Estudos */}
+      {linked && (
+        <span className="nav-group-link" style={{ '--p': pillarVar(linked) } as React.CSSProperties} title={`Ligada ao pilar ${PILLARS[linked].name}`}>
+          {PILLARS[linked].name}
+        </span>
+      )}
       {open ? <ChevronDown aria-hidden="true" /> : <ChevronRight aria-hidden="true" />}
     </button>
   )

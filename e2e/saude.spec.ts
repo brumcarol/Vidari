@@ -16,7 +16,7 @@ test('Saúde: as páginas abrem sem erro, na cor amarela', async ({ page }) => {
   expect(color).toBe('#d9a21b')
   for (const [path, title] of [
     ['/pilares/saude/medicos', 'Médicos'],
-    ['/pilares/saude/treinos', 'Treinos'],
+    ['/corpo/treinos', 'Treinos'],
     ['/pilares/saude/progresso', 'Progresso'],
   ]) {
     await page.goto(path)
@@ -68,7 +68,7 @@ test('Médicos: especialidade, profissional e consulta que vira realizada', asyn
 test('Treinos: exercício sem demonstração, série em todos os dias, Iniciar treino e histórico', async ({ page }) => {
   const errors = await noErrors(page)
   page.on('dialog', (d) => void d.accept())
-  await page.goto('/pilares/saude/treinos')
+  await page.goto('/corpo/treinos')
   await page.getByRole('button', { name: 'Exercício', exact: true }).click()
   let dlg = page.getByRole('dialog', { name: 'Novo exercício' })
   await dlg.getByLabel('Nome', { exact: true }).fill('Agachamento (exemplo)')
@@ -115,7 +115,7 @@ test('Treinos: exercício sem demonstração, série em todos os dias, Iniciar t
   await page.getByRole('button', { name: 'Tirar Prancha (exemplo) desta série' }).click()
   await expect(list.getByRole('listitem')).toHaveCount(1)
 
-  await page.goto('/pilares/saude/treinos')
+  await page.goto('/corpo/treinos')
   await page.getByRole('tablist', { name: 'Treinos do dia a dia' }).getByRole('tab', { name: 'Hoje' }).click()
   await page.getByRole('button', { name: 'Iniciar treino: Musculação · Pernas' }).click()
   const run = page.getByRole('dialog', { name: 'Musculação · Pernas' })
@@ -133,7 +133,7 @@ test('Treinos: exercício sem demonstração, série em todos os dias, Iniciar t
 
 test('Séries: os dias de cada série por toque, a semana da modalidade e o exercício com “Pôr numa série”', async ({ page }) => {
   const errors = await noErrors(page)
-  await page.goto('/pilares/saude/treinos')
+  await page.goto('/corpo/treinos')
   await page.getByRole('button', { name: 'Série de treino', exact: true }).click()
   const dlg = page.getByRole('dialog', { name: 'Nova série de treino' })
   await dlg.getByLabel('Nome', { exact: true }).fill('Musculação A')
@@ -142,7 +142,7 @@ test('Séries: os dias de cada série por toque, a semana da modalidade e o exer
   await dlg.getByRole('button', { name: 'Criar série' }).click()
   await expect(page.getByRole('heading', { name: 'Musculação A', level: 1 })).toBeVisible()
 
-  await page.goto('/pilares/saude/treinos')
+  await page.goto('/corpo/treinos')
   await page.getByRole('tablist', { name: 'Montar os treinos' }).getByRole('tab', { name: 'Séries' }).click()
   await page.getByRole('button', { name: 'Domingo: Musculação A' }).click()
   await expect(page.getByRole('button', { name: 'Domingo: Musculação A' })).toHaveAttribute('aria-pressed', 'true')
@@ -175,7 +175,7 @@ test('Séries: os dias de cada série por toque, a semana da modalidade e o exer
 
 test('Rotina do dia: o treino do plano entra sozinho, com check e Iniciar', async ({ page }) => {
   const errors = await noErrors(page)
-  await page.goto('/pilares/saude/treinos')
+  await page.goto('/corpo/treinos')
   await page.getByRole('button', { name: 'Série de treino', exact: true }).click()
   const dlg = page.getByRole('dialog', { name: 'Nova série de treino' })
   await dlg.getByLabel('Nome', { exact: true }).fill('Alongamento (exemplo)')
@@ -191,7 +191,7 @@ test('Rotina do dia: o treino do plano entra sozinho, com check e Iniciar', asyn
   await expect(page.getByRole('checkbox', { name: 'Concluir: Alongamento (exemplo)' })).toBeChecked()
   await expect(page.getByRole('button', { name: 'Iniciar treino: Alongamento (exemplo)' })).toHaveCount(0)
 
-  await page.goto('/pilares/saude/treinos')
+  await page.goto('/corpo/treinos')
   await page.getByRole('tablist', { name: 'Treinos do dia a dia' }).getByRole('tab', { name: 'Evolução' }).click()
   await expect(page.getByRole('region', { name: 'Histórico de treinos' }).getByRole('button', { name: /Alongamento \(exemplo\)/ })).toBeVisible()
 

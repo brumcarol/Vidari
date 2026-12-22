@@ -217,6 +217,18 @@ const oldBookReviewsRoute = createRoute({
   },
 })
 
+/** Treinos e Alimentação saíram da Saúde e foram para Corpo (22/12): os endereços antigos levam para os novos. */
+const oldBodyRoutes = (['treinos', 'alimentacao'] as const).map((k) =>
+  createRoute({
+    getParentRoute: () => rootRoute,
+    path: `/pilares/saude/${k}`,
+    validateSearch: (s: Record<string, unknown>) => s,
+    beforeLoad: ({ search }) => {
+      throw redirect({ to: `/corpo/${k}`, search, replace: true } as never)
+    },
+  }),
+)
+
 /** Página completa de cada coisa: /ver/<tipo>/<id> (atividade, tarefa, hábito, meta, álbum…). */
 const itemRoute = createRoute({ getParentRoute: () => rootRoute, path: '/ver/$tipo/$id', component: ItemRoutePage, validateSearch: validateItemSearch, staticData: { pageKey: 'item' } })
 
@@ -233,7 +245,7 @@ const diarySessionRoute = createRoute({ getParentRoute: () => rootRoute, path: '
 const StudyNotebookPage = lazyRouteComponent(() => import('@/features/studies/NotebookPage'), 'NotebookRoutePage')
 const validateNotebookSearch = (s: Record<string, unknown>): { p?: string } => (typeof s.p === 'string' && /^[\w-]{1,40}$/.test(s.p) ? { p: s.p } : {})
 const notebookRoute = createRoute({ getParentRoute: () => rootRoute, path: '/pilares/estudos/caderno/$id', component: StudyNotebookPage, validateSearch: validateNotebookSearch, staticData: { pageKey: 'estudos' } })
-const routeTree = rootRoute.addChildren([notebookRoute, dashboardRoute, ...oldSystemRoutes, oldMusicRoute, oldWishRoute, oldDiaryPrivacyRoute, oldMarketRoute, oldBookReviewsRoute, itemRoute, minisRoute, poemRoute, diarySessionRoute, ...pageRoutes])
+const routeTree = rootRoute.addChildren([notebookRoute, dashboardRoute, ...oldSystemRoutes, oldMusicRoute, oldWishRoute, oldDiaryPrivacyRoute, oldMarketRoute, oldBookReviewsRoute, ...oldBodyRoutes, itemRoute, minisRoute, poemRoute, diarySessionRoute, ...pageRoutes])
 
 /**
  * Navegação sem piscar (D203): se a página nova demora (o arquivo dela ainda está chegando), em vez de

@@ -49,7 +49,7 @@ export function HealthHome() {
           items={[
             { label: 'Próxima consulta', value: next[0] ? `${dateShort(next[0].date!)}${next[0].time ? ` ${next[0].time}` : ''}` : '—', to: '/pilares/saude/medicos' },
             { label: 'Para agendar ou pesquisar', value: todo.length, to: '/pilares/saude/medicos' },
-            { label: 'Treinos da semana', value: `${st.done} de ${st.planned}`, pct: st.planned ? Math.min(100, (st.done / st.planned) * 100) : 0, to: '/pilares/saude/treinos' },
+            { label: 'Treinos da semana', value: `${st.done} de ${st.planned}`, pct: st.planned ? Math.min(100, (st.done / st.planned) * 100) : 0, to: '/corpo/treinos' },
             { label: 'Registro de sábado', value: thisWeek ? 'feito' : 'falta', to: '/pilares/saude/progresso' },
           ]}
         />
@@ -57,7 +57,7 @@ export function HealthHome() {
           pageKey="saude"
           pageLabel="Saúde"
           blocks={[
-            { id: 'treinos-hoje', title: 'Treinos de hoje', size: 'm', action: <Link to={'/pilares/saude/treinos' as never} className="text-brand">treinos ›</Link>, body: <TodayWorkouts data={data} /> },
+            { id: 'treinos-hoje', title: 'Treinos de hoje', size: 'm', action: <Link to={'/corpo/treinos' as never} className="text-brand">treinos ›</Link>, body: <TodayWorkouts data={data} /> },
             { id: 'consultas', title: 'Próximas consultas', size: 'm', body: <NextList data={data} /> },
             {
               id: 'pendencias',

@@ -5,7 +5,7 @@ import type { PillarKey } from '@/domain/pillars'
  * Menu lateral, trilho recolhido, barra inferior do celular, rotas,
  * escopos de personalização e a busca leem esta lista.
  */
-export type NavGroupKey = 'organizacao' | 'interesses' | 'palavras' | 'financas' | 'saude' | 'estudos' | 'espiritualidade' | 'beleza' | 'sistema'
+export type NavGroupKey = 'organizacao' | 'interesses' | 'palavras' | 'corpo' | 'financas' | 'saude' | 'estudos' | 'espiritualidade' | 'beleza' | 'sistema'
 
 export interface PageDef {
   key: string
@@ -24,6 +24,8 @@ export interface PageDef {
   construction?: boolean
   /** mora dentro de outra página (não aparece no menu; o endereço antigo leva para lá) */
   inside?: string
+  /** mora em outra categoria do menu, mas continua ligada a este pilar: aparece também nos cartões da página dele (22/12) */
+  linkedTo?: string
   /** subpágina que não aparece no menu lateral, só nos cartões da página-mãe (o Cofre, 21/12) */
   hidden?: boolean
 }
@@ -37,11 +39,14 @@ export interface NavGroup {
   label: string
   /** pilar: a página principal do grupo */
   page?: string
+  /** categoria ligada a um pilar (22/12): Corpo → Saúde, Palavras → Estudos (aparece ao lado do nome no menu) */
+  linked?: PillarKey
 }
 export const NAV_GROUPS: NavGroup[] = [
   { key: 'organizacao', label: 'Organização' },
   { key: 'interesses', label: 'Interesses' },
-  { key: 'palavras', label: 'Palavras' },
+  { key: 'palavras', label: 'Palavras', linked: 'estudos' },
+  { key: 'corpo', label: 'Corpo', linked: 'saude' },
   { key: 'financas', label: 'Finanças', page: 'financas' },
   { key: 'saude', label: 'Saúde', page: 'saude' },
   { key: 'estudos', label: 'Estudos', page: 'estudos' },
@@ -111,10 +116,11 @@ export const PAGES: PageDef[] = [
   { key: 'financas-investimentos', path: '/pilares/financas/investimentos-e-reservas', label: 'Investimentos e reservas', icon: 'piggy-bank', group: 'financas', pillar: 'financas', parent: 'financas', stage: 'ready', summary: 'Os seus investimentos e a reserva de emergência, com aportes, resgates e a evolução.' },
   { key: 'wishlist', path: '/pilares/financas/wishlist', label: 'Wishlist', icon: 'gift', group: 'financas', pillar: 'financas', parent: 'financas', stage: 'ready', summary: 'Tudo o que você quer comprar, nas suas categorias, com foto, valor, loja e link.' },
   { key: 'mercado', path: '/pilares/financas/mercado', label: 'Mercado', icon: 'shopping-basket', group: 'financas', pillar: 'financas', parent: 'financas', construction: true, stage: 'planned', summary: 'A lista de compras do mercado (em construção).' },
+  { key: 'alimentacao', path: '/corpo/alimentacao', label: 'Alimentação', icon: 'apple', group: 'corpo', pillar: 'saude', linkedTo: 'saude', construction: true, stage: 'planned', summary: 'Alimentação: página de Corpo, ligada à Saúde (em construção).' },
+  { key: 'saude-treinos', path: '/corpo/treinos', label: 'Treinos', icon: 'dumbbell', group: 'corpo', pillar: 'saude', linkedTo: 'saude', stage: 'ready', summary: 'O plano da semana, os treinos, os exercícios com a sua demonstração, o modo “Iniciar treino” e o histórico.' },
+
   { key: 'saude', path: '/pilares/saude', label: 'Saúde', icon: 'heart', group: 'saude', pillar: 'saude', stage: 'ready', summary: 'Visão geral da saúde: próximas consultas, o que falta agendar, os treinos da semana e o registro de sábado.' },
   { key: 'saude-medicos', path: '/pilares/saude/medicos', label: 'Médicos', icon: 'stethoscope', group: 'saude', pillar: 'saude', parent: 'saude', stage: 'ready', summary: 'Cada especialidade com os profissionais, as consultas, exames e procedimentos (do “preciso pesquisar” ao histórico).' },
-  { key: 'alimentacao', path: '/pilares/saude/alimentacao', label: 'Alimentação', icon: 'apple', group: 'saude', pillar: 'saude', parent: 'saude', construction: true, stage: 'planned', summary: 'Alimentação: subpágina da Saúde (em construção).' },
-  { key: 'saude-treinos', path: '/pilares/saude/treinos', label: 'Treinos', icon: 'dumbbell', group: 'saude', pillar: 'saude', parent: 'saude', stage: 'ready', summary: 'O plano da semana, os treinos, os exercícios com a sua demonstração, o modo “Iniciar treino” e o histórico.' },
   { key: 'saude-ocorrencias', path: '/pilares/saude/ocorrencias', label: 'Ocorrências', icon: 'activity', group: 'saude', pillar: 'saude', parent: 'saude', stage: 'ready', summary: 'Situações que voltam (ex.: Bartolinite): cada episódio com datas, intensidade, sintomas, remédios (tempo, efeito, troca e gasto), consultas, comparação e resumo para o médico.' },
   { key: 'saude-progresso', path: '/pilares/saude/progresso', label: 'Progresso', icon: 'trending-up', group: 'saude', pillar: 'saude', parent: 'saude', stage: 'ready', summary: 'O geral da sua saúde (Médicos, Alimentação, Treinos e Corpo) e o registro de sábado (peso, medidas e fotos).' },
   { key: 'estudos', path: '/pilares/estudos', label: 'Estudos', icon: 'book-open', group: 'estudos', pillar: 'estudos', stage: 'ready', summary: 'Visão geral dos estudos: o que você está estudando agora, as sessões de hoje, as anotações recentes e o progresso de cada parte.' },

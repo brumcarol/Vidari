@@ -9463,3 +9463,6 @@ body:has(.nt-col-rs.is-active) { cursor: col-resize; user-select: none; }
 .jn-leaf-page small { font: 400 .85rem/1.4 var(--font-body); font-style: normal; color: var(--v-muted); }
 .dt-level-row > .dt-field { flex: 1 1 16rem; }
 .dt-level-row > .dt-field > .dt-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* Categoria ligada a um pilar (22/12): o nome do pilar ao lado do título no menu (Corpo → Saúde, Palavras → Estudos) */
+.nav-group-link { flex: none; text-transform: none; padding: .05rem .45rem; border-radius: 99px; font-size: .6rem; font-weight: 600; letter-spacing: .02em; color: color-mix(in srgb, var(--p) 70%, var(--v-ink)); background: color-mix(in srgb, var(--p) 16%, transparent); }

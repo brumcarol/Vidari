@@ -1160,3 +1160,8 @@ Prévia aprovada: “Prévia: Sagas e Ouvir” (8 telas). Mudança no banco (mig
 - **Estante**: filtro **Lidos em** (meses de cada ano, pela data em que terminou) nas três visualizações.
 - SQL: `20270107000000_diario_e_leitura.sql` (tabelas `journal_days` e `journal_pages`, colunas novas em `reading_entries`).
 - Testes: `e2e/diarios-2212.spec.ts`, `src/domain/journal.test.ts`; ajustados `biblioteca.spec.ts`, `diario.spec.ts` e a Lixeira.
+
+## Categoria Corpo no menu (22/12)
+- Menu: nova categoria Corpo, antes dos Pilares, com Alimentação e Treinos (saíram de dentro da Saúde e continuam ligados a ela: cor, cartões da Saúde, filtros).
+- Corpo mostra “Saúde” ao lado do nome; Palavras mostra “Estudos”.
+- Endereços antigos dos Treinos e da Alimentação levam para os novos.

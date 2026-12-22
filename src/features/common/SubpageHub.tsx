@@ -1,7 +1,7 @@
 import { useState, type CSSProperties, type ReactNode } from 'react'
 import { Link } from '@tanstack/react-router'
 import { ChevronRight, Pencil } from 'lucide-react'
-import { childrenOf, type PageDef } from '@/config/navigation'
+import { childrenOf, PAGES, type PageDef } from '@/config/navigation'
 import { Icon } from '@/design-system/icons/Icon'
 import { chosenPageColor, DECOR, iconOf, useGlobalTokens } from '@/design-system/theme/decor'
 import { Photo } from '../explore/PhotoField'
@@ -78,7 +78,8 @@ export function SubpageHub({ parent, info, stats, label }: { parent: string; inf
   const tokens = useGlobalTokens()
   const [editing, setEditing] = useState<PageDef | null>(null)
   const order = usePageOrder()
-  const pages = order.sorted(parent, childrenOf(parent))
+  // as páginas de outra categoria ligadas a este pilar (Corpo → Saúde, 22/12) aparecem junto
+  const pages = order.sorted(parent, [...childrenOf(parent), ...PAGES.filter((p) => p.linkedTo === parent)])
   if (!pages.length) return null
   return (
     <nav className={pages.length === 1 ? 'sub-hub is-single' : 'sub-hub'} aria-label={label}>
