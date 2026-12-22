@@ -152,7 +152,6 @@ const PAGE_OF: Partial<Record<LinkType, (id: string) => { to: string; params?: R
   atividade: (id) => ({ to: '/ver/$tipo/$id', params: { tipo: 'atividade', id } }),
   compromisso: (id) => ({ to: '/ver/$tipo/$id', params: { tipo: 'compromisso', id } }),
   situacao: (id) => ({ to: '/pilares/saude/ocorrencias', search: { id } }),
-  episodio: (id) => ({ to: '/pilares/saude/ocorrencias', search: { ep: id } }),
 }
 
 /** Abrir o outro lado de uma ligação: a página dele (poema, peça, painel, Diário…) ou a paginazinha (filme, livro, lugar…). */

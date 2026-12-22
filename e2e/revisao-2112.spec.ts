@@ -33,6 +33,22 @@ test('Ocorrências: situações iniciais, episódio com remédio que vai para Fi
   await expect(eps).toContainText('ajudou: Anti-inflamatório (exemplo)')
   await expect(page.getByRole('region', { name: 'Resumo: Bartolinite' }).or(page.getByLabel('Resumo: Bartolinite'))).toContainText('R$ 32,50')
 
+  // 22/12: tocar no cartão abre a paginazinha (não a janela de editar); “Editar” é um botão; “Abrir página” leva à página grande
+  await eps.getByRole('button').first().click()
+  const peek = page.getByRole('dialog').filter({ hasText: 'Episódio · Bartolinite' })
+  await expect(peek).toContainText('Anti-inflamatório (exemplo)')
+  await peek.getByRole('button', { name: 'Editar' }).click()
+  const ed = page.getByRole('dialog', { name: /^Episódio de / })
+  await expect(ed.getByLabel('Remédio 1')).toHaveValue('Anti-inflamatório (exemplo)')
+  await ed.getByRole('button', { name: 'Cancelar' }).click()
+  await page.keyboard.press('Escape')
+  await eps.getByRole('button').first().click()
+  await peek.getByRole('button', { name: 'Abrir página' }).click()
+  await expect(page).toHaveURL(/\/ver\/episodio\//)
+  await expect(page.getByRole('article', { name: /^Episódio de Bartolinite/ })).toContainText('Lado')
+  await page.getByRole('button', { name: 'Voltar' }).first().click()
+  await expect(eps).toBeVisible()
+
   // comparar já mostra com um episódio (22/12); o resumo para o médico lista o que foi anotado
   await page.getByRole('tab', { name: 'Comparar' }).click()
   await expect(page.getByRole('region', { name: 'Comparar episódios' })).toContainText('Anti-inflamatório (exemplo)')

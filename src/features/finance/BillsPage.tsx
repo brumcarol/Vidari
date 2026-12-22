@@ -15,16 +15,17 @@ import { NO_DATES } from '../catalog/adapters'
 import { allViewOptions, type AnyView } from '../catalog/options'
 import { ChartBox, DonutList } from './charts'
 import { BillDialog, SeriesDialog } from './dialogs'
+import { BillsPanel, useIntroduceView } from './MonthPanels'
 import { SeriesList } from './IncomesPage'
 import { brDate, dayTitle, FinMonthGrid, FinRow, MonthlyHistory, monthsFrom, RepeatTag } from './shared'
 import { CategoriesButton, CatTag, catMatches, catOf, FIN_STATUS_LABEL, FinBadge, FinEmpty, FinFilters, initialFilters, Money, MonthNav, type FilterState } from './ui'
 import { GroupByMenu, GroupedBodies, monthGroup, useTableGroups } from '@/features/common/TableGroups'
 import { useFinData, useFinSettings, useFinSync } from './useFinance'
 
-const IDS = ['list', 'table', 'month', 'history'] as const
+const IDS = ['panel', 'list', 'table', 'month', 'history'] as const
 type BView = (typeof IDS)[number] | AnyView
-const OPTIONS = allViewOptions(IDS, { list: 'os vencimentos do mês, para marcar como pagos', month: 'cada conta no dia do vencimento', history: 'mês a mês, pagas e pendentes' }, { list: 'Do mês', month: 'Calendário', history: 'Histórico' }, { things: true })
-const DEFAULTS: BView[] = ['list', 'table', 'month', 'history']
+const OPTIONS = allViewOptions(IDS, { panel: 'o que já paguei e o que falta, com “Paguei”', list: 'os vencimentos do mês, para marcar como pagos', month: 'cada conta no dia do vencimento', history: 'mês a mês, pagas e pendentes' }, { panel: 'Painel do mês', list: 'Do mês', month: 'Calendário', history: 'Histórico' }, { things: true })
+const DEFAULTS: BView[] = ['panel', 'list', 'table', 'month', 'history']
 const STATUSES = (['pendente', 'paga', 'atrasada'] as const).map((s) => ({ value: s, label: BILL_STATUS_LABEL[s] }))
 
 /**
@@ -44,6 +45,7 @@ export function BillsPage() {
   const [editing, setEditing] = useState<FinBill | 'nova' | null>(null)
   const [series, setSeries] = useState<FinRecurrence | null>(null)
   const views = usePageViews('financas-fixas', 'fin_bills', OPTIONS, DEFAULTS)
+  useIntroduceView(views, 'panel', 'financas-fixas')
   const [picked, setPicked] = useState<BView | null>(null)
   const view: BView = picked && views.enabled.includes(picked) ? picked : (views.enabled[0] ?? 'list')
 
@@ -128,6 +130,8 @@ export function BillsPage() {
           <FinEmpty title="Nenhuma despesa fixa ainda" actions={<Button onClick={() => setEditing('nova')}>Cadastrar a primeira conta</Button>}>
             Aluguel, luz, internet, assinaturas… Cadastre uma vez com o vencimento e a frequência: os próximos vencimentos aparecem sozinhos, cada um pendente até você marcar como pago.
           </FinEmpty>
+        ) : view === 'panel' ? (
+          <BillsPanel data={data} settings={settings} ym={ym} onYm={setYm} today={today} onOpen={setEditing} setPaid={setPaid} />
         ) : view === 'month' ? (
           <FinMonthGrid
             ym={ym}

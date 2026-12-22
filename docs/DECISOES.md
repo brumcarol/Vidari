@@ -954,3 +954,10 @@ Ela não quis Materiais e Biblioteca iguais ao Fichário: viraram páginas comun
 - Um registro por data: o painel carrega o do dia escolhido e salvar substitui. A comparação usa a intensidade no mesmo dia do episódio (a do dia ou a última antes dele; o dia 1 usa a intensidade do episódio) e só fala quando as duas existem; diferença de até 1 ponto é “parecido”.
 - “Está acontecendo de novo” cria o episódio vazio (sem copiar remédios): os remédios da última vez aparecem só como sugestão ao marcar uma mudança — nada é anotado por ela sem ela escolher.
 - Caderno em página inteira: o Voltar usa o histórico (`useGoBack`), com a página do tópico como plano B.
+
+## D246 — Abrir para ver: episódio com paginazinha e página grande; painel do mês nas Despesas (22/12)
+- Episódio de ocorrência virou um tipo de página (`/ver/episodio/<id>`, `EpisodePage`), com a paginazinha do sistema. O link antigo `?ep=` abre a paginazinha. Editar continua sendo a janela de sempre, aberta por botão.
+- Comparar: cor de cada episódio presa a ele (pela posição na lista inteira), para que tirar um da comparação não repinte os outros. A marquinha “melhor” só aparece quando um só ganha.
+- Painel do mês: visualização nova `panel`, primeira em Variáveis e Fixas. Para quem já tinha as visualizações guardadas, ela é ligada uma vez e posta na frente (`useIntroduceView`, preferência `visao-nova:<página>`); se ela desligar depois, não volta.
+- “Ainda posso gastar”: usa o limite geral do mês; sem ele, a soma dos limites das categorias; sem nenhum, mostra só o gasto. “Anotar um gasto” grava para hoje.
+- Paletas de Aparência: favoritas e escondidas na preferência `paletas-marcas` (as suas como `minha:<id>`). Paleta pronta nunca é apagada, só escondida.

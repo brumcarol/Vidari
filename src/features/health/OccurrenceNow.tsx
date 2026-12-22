@@ -86,7 +86,7 @@ const draftOf = (ep: HealthEpisode, date: string): Draft => {
   return { date, intensity: n?.intensity ?? null, trend: n?.trend ?? '', change: n?.change ?? '', changeWhat: n?.changeWhat ?? '', text: n?.text ?? '' }
 }
 
-function DayTracker({ sit, ep, episodes, today }: { sit: HealthSituation; ep: HealthEpisode; episodes: HealthEpisode[]; today: string }) {
+export function DayTracker({ sit, ep, episodes, today }: { sit: HealthSituation; ep: HealthEpisode; episodes: HealthEpisode[]; today: string }) {
   const update = useUpdate('health_episodes')
   const [draft, setDraft] = useState<Draft>(() => draftOf(ep, today))
   const set = (p: Partial<Draft>) => setDraft((x) => ({ ...x, ...p }))
@@ -202,7 +202,7 @@ function LastTimeCompare({ ep, prev, day }: { ep: HealthEpisode; prev: HealthEpi
 }
 
 /** A curva da intensidade por dia do episódio: agora × a última vez. */
-function Curve({ ep, prev, name }: { ep: HealthEpisode; prev: HealthEpisode | null; name: string }) {
+export function Curve({ ep, prev, name }: { ep: HealthEpisode; prev: HealthEpisode | null; name: string }) {
   const now = intensityCurve(ep)
   const before = prev ? intensityCurve(prev) : []
   if (!now.length && !before.length) return null
@@ -259,7 +259,7 @@ function Curve({ ep, prev, name }: { ep: HealthEpisode; prev: HealthEpisode | nu
 }
 
 /** Os dias deste episódio, do mais novo para o mais velho; tocar no lápis carrega o dia para corrigir. */
-function Timeline({ ep, onEdit, onRemove }: { ep: HealthEpisode; onEdit: (n: EpisodeNote) => void; onRemove: (n: EpisodeNote) => void }) {
+export function Timeline({ ep, onEdit, onRemove }: { ep: HealthEpisode; onEdit?: (n: EpisodeNote) => void; onRemove?: (n: EpisodeNote) => void }) {
   const list = notesByDay(ep)
   if (!list.length) return null
   return (
@@ -279,12 +279,16 @@ function Timeline({ ep, onEdit, onRemove }: { ep: HealthEpisode; onEdit: (n: Epi
           </span>
           <span className="occ-tl-acts">
             {n.trend ? <span className={cn('occ-trend', `is-${n.trend}`)}>{n.trend === 'melhor' ? '↑ melhor' : n.trend === 'pior' ? '↓ pior' : '= igual'}</span> : i === list.length - 1 ? <span className="occ-trend is-igual">primeiro registro</span> : null}
-            <button type="button" className="icon-btn icon-btn-sm" aria-label={`Corrigir o registro de ${dateShort(n.date)}`} onClick={() => onEdit(n)}>
-              <Pencil aria-hidden />
-            </button>
-            <button type="button" className="icon-btn icon-btn-sm" aria-label={`Tirar o registro de ${dateShort(n.date)}`} onClick={() => onRemove(n)}>
-              <Trash2 aria-hidden />
-            </button>
+            {onEdit && (
+              <button type="button" className="icon-btn icon-btn-sm" aria-label={`Corrigir o registro de ${dateShort(n.date)}`} onClick={() => onEdit(n)}>
+                <Pencil aria-hidden />
+              </button>
+            )}
+            {onRemove && (
+              <button type="button" className="icon-btn icon-btn-sm" aria-label={`Tirar o registro de ${dateShort(n.date)}`} onClick={() => onRemove(n)}>
+                <Trash2 aria-hidden />
+              </button>
+            )}
           </span>
         </li>
       ))}

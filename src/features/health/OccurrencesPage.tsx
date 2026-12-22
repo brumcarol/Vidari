@@ -18,10 +18,10 @@ import { ViewTabs } from '../common/PageViews'
 import { usePreference } from '../prefs/usePreference'
 import { PhotoField } from '../explore/PhotoField'
 import { LinksPanel } from '../links/LinksPanel'
-import { useDirectExpense } from '../links/directExpense'
 import { useOpenItem } from '../item/useOpenItem'
+import { useDirectExpense } from '../links/directExpense'
 import { useHealthData } from './parts'
-import { NowPanel } from './OccurrenceNow'
+import { intensityColor, NowPanel } from './OccurrenceNow'
 
 const WRAP = 'mx-auto flex max-w-[1240px] flex-col gap-5 px-4 pb-48 pt-6 tablet:px-8 tablet:pb-36'
 const EMPTY: never[] = []
@@ -40,7 +40,7 @@ const days = (n: number) => `${n} ${n === 1 ? 'dia' : 'dias'}`
 const fmt1 = (n: number) => n.toLocaleString('pt-BR', { maximumFractionDigits: 1 })
 
 /** As situações e os episódios (só os que não foram para a Lixeira) e o valor de cada gasto em Finanças. */
-function useOccurrences() {
+export function useOccurrences() {
   const sq = useCollection('health_situations')
   const eq = useCollection('health_episodes')
   const expenses = useCollection('fin_expenses').data ?? EMPTY
@@ -84,7 +84,14 @@ export function OccurrencesPage() {
   const [sitDlg, setSitDlg] = useState<{ s: HealthSituation | null } | null>(null)
   const [epDlg, setEpDlg] = useState<{ ep: HealthEpisode | null } | null>(null)
   const go = (s: OccurrenceSearch) => void navigate({ to: page.path, search: s } as never)
-  const openEp = fromEp && !epDlg ? { ep: fromEp } : epDlg
+  const openItem = useOpenItem()
+  // link antigo (?ep=): abre a paginazinha do episódio, como os cartões
+  useEffect(() => {
+    if (!fromEp) return
+    openItem('episodio', fromEp.id)
+    go({ id: fromEp.situationId })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [fromEp?.id])
   const sum = sit ? situationSummary(episodes, sit.id, today, amountOf) : null
 
   return (
@@ -128,7 +135,7 @@ export function OccurrencesPage() {
               </Button>
             </div>
             {sit.description && <p className="m-0 -mt-2 whitespace-pre-line text-sm text-muted">{sit.description}</p>}
-            <NowPanel sit={sit} episodes={episodes} today={today} onOpenEp={(ep) => setEpDlg({ ep })} onPast={() => setEpDlg({ ep: null })} />
+            <NowPanel sit={sit} episodes={episodes} today={today} onOpenEp={(ep) => openItem('episodio', ep.id)} onPast={() => setEpDlg({ ep: null })} />
             <StatStrip
               label={`Resumo: ${sit.name}`}
               items={[
@@ -140,7 +147,7 @@ export function OccurrencesPage() {
               ]}
             />
             <ViewTabs label="Partes da situação" options={TABS as never} enabled={TABS.map((t) => t.id) as Tab[]} value={tab} onChange={setTab} />
-            {tab === 'episodios' && <EpisodeList sit={sit} list={sum.list} today={today} amountOf={amountOf} onOpen={(ep) => setEpDlg({ ep })} onNew={() => setEpDlg({ ep: null })} />}
+            {tab === 'episodios' && <EpisodeList sit={sit} list={sum.list} today={today} amountOf={amountOf} onOpen={(ep) => openItem('episodio', ep.id)} onNew={() => setEpDlg({ ep: null })} />}
             {tab === 'comparar' && <Compare sit={sit} list={sum.list} today={today} amountOf={amountOf} />}
             {tab === 'resumo' && <DoctorSummary sit={sit} list={sum.list} today={today} amountOf={amountOf} />}
             {tab === 'ligacoes' && (
@@ -156,12 +163,9 @@ export function OccurrencesPage() {
         <EpisodeDialog
           sit={sit}
           episodes={episodes}
-          target={openEp}
+          target={epDlg}
           amountOf={amountOf}
-          onClose={() => {
-            setEpDlg(null)
-            if (search.ep) go({ id: sit.id })
-          }}
+          onClose={() => setEpDlg(null)}
         />
       )}
     </>
@@ -187,36 +191,34 @@ function EpisodeList({ sit, list, today, amountOf, onOpen, onNew }: { sit: Healt
         const cost = episodeCost(e, amountOf)
         const helped = whatHelped(e)
         const extras = sit.fields.map((f) => [f.label, fieldText(f, e.extra[f.id])] as const).filter(([, v]) => v)
+        const curve = intensityCurve(e)
+        const range = curve.length > 1 ? `intensidade ${curve[0]!.value} → ${curve[curve.length - 1]!.value}` : curve.length ? `intensidade ${curve[0]!.value}` : null
+        const trend = curve.length > 1 ? Math.sign(curve[curve.length - 1]!.value - curve[curve.length - 2]!.value) : 0
+        const [dd, mm] = [e.startDate.slice(8), MONTHS[Number(e.startDate.slice(5, 7)) - 1]]
         return (
           <li key={e.id}>
-            <button type="button" className={cn('occ-ep', d.ongoing && 'is-open')} onClick={() => onOpen(e)} style={{ '--sc': sit.color ?? 'var(--v-pillar-saude)' } as CSSProperties}>
-              <span className="occ-ep-when">
-                <b>{dateShort(e.startDate)}</b>
-                {e.endDate ? ` → ${dateShort(e.endDate)}` : ''}
+            <button type="button" className={cn('occ-ep occ-epc', d.ongoing && 'is-open')} onClick={() => onOpen(e)} style={{ '--sc': sit.color ?? 'var(--v-pillar-saude)' } as CSSProperties} aria-label={`Episódio de ${dateShort(e.startDate)}${e.endDate ? ` a ${dateShort(e.endDate)}` : ''}`}>
+              <span className="occ-epc-cal" aria-hidden>
+                <b>{dd}</b>
+                <small>{mm}</small>
               </span>
-              <span className="occ-ep-main">{d.ongoing ? `em andamento · dia ${d.days}` : days(d.days)}{e.intensity != null ? ` · intensidade ${e.intensity}` : ''}</span>
-              {(e.symptoms.length > 0 || e.impact) && (
-                <span className="occ-ep-tags">
-                  {e.impact && <i>{EPISODE_IMPACT_LABELS[e.impact]}</i>}
-                  {e.symptoms.slice(0, 4).map((s) => (
-                    <i key={s}>{s}</i>
-                  ))}
-                </span>
-              )}
+              <span className="occ-epc-h">
+                <b>{d.ongoing ? 'Agora' : e.endDate ? `até ${dateShort(e.endDate)}` : dateShort(e.startDate)}</b>
+                <span className={cn('occ-st', d.ongoing && 'is-on')}>{d.ongoing ? `em andamento · dia ${d.days}` : days(d.days)}</span>
+              </span>
+              {curve.length > 0 && <Spark curve={curve} />}
+              <small>{[range, e.symptoms.slice(0, 3).join(', ') || null, e.impact ? EPISODE_IMPACT_LABELS[e.impact].toLowerCase() : null].filter(Boolean).join(' · ') || 'sem intensidade anotada'}</small>
               {extras.length > 0 && <small>{extras.map(([k, v]) => `${k}: ${v}`).join(' · ')}</small>}
-              {e.meds.length > 0 && (
-                <small>
-                  {e.meds.length} {e.meds.length === 1 ? 'remédio' : 'remédios'}
-                  {helped.length ? ` · ajudou: ${helped.join(', ')}` : ''}
-                  {cost ? ` · ${formatCurrency(cost)}` : ''}
-                </small>
-              )}
-              {e.alerts.length > 0 && (
-                <span className="occ-ep-alert">
-                  <AlertTriangle aria-hidden /> sinal de alerta
-                </span>
-              )}
-              {d.ongoing && <span className="occ-ep-cta">anotar a evolução →</span>}
+              <span className="occ-epc-foot">
+                {helped.length > 0 ? <i>ajudou: {helped.join(', ')}</i> : e.meds.length > 0 ? <i>💊 {e.meds.map((m) => m.name).join(', ')}</i> : null}
+                {d.ongoing && trend !== 0 && <i className={trend < 0 ? 'is-good' : 'is-bad'}>{trend < 0 ? '↓ melhorando' : '↑ piorou'}</i>}
+                {cost > 0 && <i>{formatCurrency(cost)}</i>}
+                {e.alerts.length > 0 && (
+                  <span className="occ-ep-alert">
+                    <AlertTriangle aria-hidden /> sinal de alerta
+                  </span>
+                )}
+              </span>
             </button>
           </li>
         )
@@ -225,17 +227,42 @@ function EpisodeList({ sit, list, today, amountOf, onOpen, onNew }: { sit: Healt
   )
 }
 
+const MONTHS = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez']
+
+/** A mini curva do cartão: uma barrinha por dia registrado, da cor da intensidade. */
+function Spark({ curve }: { curve: { day: number; value: number }[] }) {
+  const pts = curve.slice(-12)
+  return (
+    <span className="occ-spark" role="img" aria-label={`Intensidade por dia: ${pts.map((p) => p.value).join(', ')}`}>
+      {pts.map((p) => (
+        <i key={p.day} style={{ height: `${Math.max(8, p.value * 10)}%`, background: intensityColor(p.value) }} />
+      ))}
+    </span>
+  )
+}
+
 /** Comparar: os episódios lado a lado (duração, intensidade, impacto, sintomas, campos próprios, remédios, o que ajudou, gasto). */
 function Compare({ sit, list, today, amountOf }: { sit: HealthSituation; list: HealthEpisode[]; today: string; amountOf: (id: string) => number | null }) {
   const [picked, setPicked] = useState<string[]>(() => list.slice(0, 4).map((e) => e.id))
+  const view = usePreference('ocorrencias-comparar', { como: 'cartoes' as 'cartoes' | 'tabela' })
   const cols = [...list].reverse().filter((e) => picked.includes(e.id))
   // 22/12: já aparece com um episódio (ele sozinho); com mais, lado a lado
   if (list.length < 1) return <p className="card m-0 text-sm text-muted">Quando tiver um episódio anotado, ele aparece aqui (e os próximos, lado a lado).</p>
+  // a cor segue o episódio (pela ordem na lista inteira), então tirar um da comparação não repinta os outros
+  const colorOf = (e: HealthEpisode) => (list.indexOf(e) === 0 ? (sit.color ?? 'var(--v-pillar-saude)') : CMP_COLORS[(list.indexOf(e) - 1) % CMP_COLORS.length]!)
+  const rangeOf = (e: HealthEpisode) => {
+    const c = intensityCurve(e)
+    return c.length > 1 ? `${c[0]!.value} → ${c[c.length - 1]!.value}` : c.length ? String(c[0]!.value) : '—'
+  }
+  const rhythm = (e: HealthEpisode) => {
+    const r = dropPerDay(e)
+    return r == null ? '—' : r > 0 ? `−${fmt1(r)} por dia` : r < 0 ? `+${fmt1(-r)} por dia (piorou)` : 'sem mudança'
+  }
   const rows: [string, (e: HealthEpisode) => string][] = [
     ['Início', (e) => dateShort(e.startDate)],
     ['Duração', (e) => (e.endDate ? days(episodeDays(e, today).days) : `em andamento (dia ${episodeDays(e, today).days})`)],
-    ['Intensidade (começo → último registro)', (e) => { const c = intensityCurve(e); return c.length > 1 ? `${c[0]!.value} → ${c[c.length - 1]!.value}` : c.length ? String(c[0]!.value) : '—' }],
-    ['Ritmo (queda por dia)', (e) => { const r = dropPerDay(e); return r == null ? '—' : r > 0 ? `−${fmt1(r)} por dia` : r < 0 ? `+${fmt1(-r)} por dia (piorou)` : 'sem mudança' }],
+    ['Intensidade (começo → último registro)', rangeOf],
+    ['Ritmo (queda por dia)', rhythm],
     ['Dias registrados', (e) => String(e.evolution.length)],
     ['Mudanças', (e) => changesOf(e).join('; ') || '—'],
     ['Impacto na rotina', (e) => (e.impact ? EPISODE_IMPACT_LABELS[e.impact] : '—')],
@@ -245,42 +272,161 @@ function Compare({ sit, list, today, amountOf }: { sit: HealthSituation; list: H
     ['O que ajudou', (e) => whatHelped(e).join(', ') || '—'],
     ['Gasto', (e) => formatCurrency(episodeCost(e, amountOf))],
   ]
+  // a marquinha “melhor” de cada linha (só quando há mais de um para comparar e um só ganha)
+  const bestOf = <T,>(vals: [HealthEpisode, T | null][], better: (a: T, b: T) => boolean) => {
+    const ok = vals.filter((v): v is [HealthEpisode, T] => v[1] != null)
+    if (ok.length < 2) return null
+    const top = ok.reduce((m, v) => (better(v[1], m[1]) ? v : m))
+    return ok.filter((v) => !better(top[1], v[1]) && !better(v[1], top[1])).length === 1 ? top[0].id : null
+  }
+  const shortest = bestOf(cols.map((e) => [e, e.endDate ? episodeDays(e, today).days : null]), (a, b) => a < b)
+  const fastest = bestOf(cols.map((e) => [e, dropPerDay(e)]), (a, b) => a > b)
+  const cheapest = bestOf(cols.map((e) => [e, e.meds.length ? episodeCost(e, amountOf) : null]), (a, b) => a < b)
+  const Best = ({ on, children }: { on: boolean; children: string }) => (on ? <span className="occ-best">{children}</span> : null)
   return (
     <section className="card flex flex-col gap-3" aria-label="Comparar episódios">
-      <div className="flex flex-wrap gap-1.5" role="group" aria-label="Episódios na comparação">
+      <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Episódios na comparação">
+        <span className="text-sm text-muted">Comparando:</span>
         {list.map((e) => (
           <button key={e.id} type="button" className="chip" aria-pressed={picked.includes(e.id)} onClick={() => setPicked((p) => (p.includes(e.id) ? p.filter((x) => x !== e.id) : [...p, e.id]))}>
-            {dateShort(e.startDate)}
+            <i className="occ-dot" style={{ background: colorOf(e) }} aria-hidden /> {dateShort(e.startDate)}
           </button>
         ))}
+        <span className="ml-auto" />
+        <Segmented
+          label="Ver a comparação como"
+          value={view.value.como}
+          onChange={(v) => view.save({ como: v })}
+          options={[
+            { value: 'cartoes', label: 'Cartões' },
+            { value: 'tabela', label: 'Tabela' },
+          ]}
+        />
       </div>
-      <div className="fin-table-wrap">
-        <table className="fin-table occ-compare">
-          <thead>
-            <tr>
-              <th scope="col">
-                <span className="sr-only">Item</span>
-              </th>
-              {cols.map((e) => (
-                <th key={e.id} scope="col">
-                  {dateShort(e.startDate)}
+      {view.value.como === 'tabela' ? (
+        <div className="fin-table-wrap">
+          <table className="fin-table occ-compare">
+            <thead>
+              <tr>
+                <th scope="col">
+                  <span className="sr-only">Item</span>
                 </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map(([label, f]) => (
-              <tr key={label}>
-                <th scope="row">{label}</th>
                 {cols.map((e) => (
-                  <td key={e.id}>{f(e)}</td>
+                  <th key={e.id} scope="col">
+                    {dateShort(e.startDate)}
+                  </th>
                 ))}
               </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+            </thead>
+            <tbody>
+              {rows.map(([label, f]) => (
+                <tr key={label}>
+                  <th scope="row">{label}</th>
+                  {cols.map((e) => (
+                    <td key={e.id}>{f(e)}</td>
+                  ))}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      ) : (
+        <>
+          <CompareCurves eps={cols} colorOf={colorOf} name={sit.name} />
+          <ul className="occ-cmpcards" aria-label="Episódios lado a lado">
+            {cols.map((e) => {
+              const d = episodeDays(e, today)
+              return (
+                <li key={e.id} className="occ-cc">
+                  <h4>
+                    <i className="occ-dot" style={{ background: colorOf(e) }} aria-hidden />
+                    {dateShort(e.startDate)}
+                    <span className={cn('occ-st', d.ongoing && 'is-on')}>{d.ongoing ? `dia ${d.days}` : days(d.days)}</span>
+                  </h4>
+                  <dl>
+                    <dt>Duração</dt>
+                    <dd>
+                      {d.ongoing ? 'em andamento' : days(d.days)} <Best on={shortest === e.id}>mais curto</Best>
+                    </dd>
+                    <dt>Intensidade</dt>
+                    <dd>{rangeOf(e)}</dd>
+                    <dt>Ritmo</dt>
+                    <dd>
+                      {rhythm(e)} <Best on={fastest === e.id}>caiu mais rápido</Best>
+                    </dd>
+                    <dt>Mudanças</dt>
+                    <dd>{changesOf(e).join('; ') || '—'}</dd>
+                    <dt>Ajudou</dt>
+                    <dd>{whatHelped(e).join(', ') || '—'}</dd>
+                    {e.impact && (
+                      <>
+                        <dt>Impacto</dt>
+                        <dd>{EPISODE_IMPACT_LABELS[e.impact]}</dd>
+                      </>
+                    )}
+                    <dt>Gasto</dt>
+                    <dd>
+                      {formatCurrency(episodeCost(e, amountOf))} <Best on={cheapest === e.id}>menor</Best>
+                    </dd>
+                  </dl>
+                </li>
+              )
+            })}
+          </ul>
+        </>
+      )}
     </section>
+  )
+}
+
+const CMP_COLORS = ['#4a6fc0', '#2f8a5b', '#c98a2b', '#8a63c9', '#8f8a9c', '#3b9aa8']
+
+/** As curvas dos episódios escolhidos num gráfico só, dia 1 com dia 1. */
+function CompareCurves({ eps, colorOf, name }: { eps: HealthEpisode[]; colorOf: (e: HealthEpisode) => string; name: string }) {
+  const series = eps.map((e) => ({ e, pts: intensityCurve(e) })).filter((s) => s.pts.length)
+  if (!series.length) return <p className="m-0 text-sm text-muted">Sem intensidade anotada nos episódios escolhidos, então não há curva para mostrar.</p>
+  const maxDay = Math.max(3, ...series.flatMap((s) => s.pts.map((p) => p.day)))
+  const W = 640, H = 170, L = 26, R = 12, T = 12, B = 24
+  const x = (d: number) => L + ((d - 1) / Math.max(1, maxDay - 1)) * (W - L - R)
+  const y = (v: number) => T + (1 - v / 10) * (H - T - B)
+  const ticks = maxDay <= 10 ? Array.from({ length: maxDay }, (_, i) => i + 1) : [1, Math.ceil(maxDay / 3), Math.ceil((2 * maxDay) / 3), maxDay]
+  return (
+    <figure className="occ-curve occ-curve-cmp" aria-label={`Curvas dos episódios de ${name}`}>
+      <svg viewBox={`0 0 ${W} ${H}`} width="100%" role="img" aria-label={series.map((s) => `${dateShort(s.e.startDate)}: ${s.pts.map((p) => `dia ${p.day} ${p.value}`).join(', ')}`).join('. ')}>
+        {[0, 5, 10].map((v) => (
+          <g key={v}>
+            <line x1={L} x2={W - R} y1={y(v)} y2={y(v)} className="occ-curve-grid" />
+            <text x={4} y={y(v) + 3} className="occ-curve-t">
+              {v}
+            </text>
+          </g>
+        ))}
+        {ticks.map((d) => (
+          <text key={d} x={x(d)} y={H - 6} textAnchor="middle" className="occ-curve-t">
+            {d === 1 ? 'dia 1' : d}
+          </text>
+        ))}
+        {series.map(({ e, pts }) => (
+          <g key={e.id} style={{ color: colorOf(e) }}>
+            {pts.length > 1 && <polyline points={pts.map((p) => `${x(p.day)},${y(p.value)}`).join(' ')} fill="none" stroke="currentColor" strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" />}
+            {pts.map((p) => (
+              <circle key={p.day} cx={x(p.day)} cy={y(p.value)} r={4} fill="currentColor" className="occ-cmp-dot">
+                <title>{`${dateShort(e.startDate)}, dia ${p.day}: ${p.value}`}</title>
+              </circle>
+            ))}
+          </g>
+        ))}
+      </svg>
+      <div className="occ-curve-legend">
+        {series.map(({ e }) => (
+          <span key={e.id}>
+            <i style={{ background: colorOf(e) }} />
+            {dateShort(e.startDate)}
+            {e.endDate ? '' : ' (agora)'}
+          </span>
+        ))}
+      </div>
+    </figure>
   )
 }
 
@@ -323,43 +469,112 @@ function DoctorSummary({ sit, list, today, amountOf }: { sit: HealthSituation; l
     setBusy(false)
   }
   const sum = situationSummary(list, sit.id, today, amountOf)
+  const asc = [...list].reverse()
+  const starts = asc.map((e) => episodeDays(e, today))
+  const firsts = asc.map((e) => intensityCurve(e)[0]?.value).filter((v): v is number => v != null)
+  const gaps = asc.slice(1).map((e, i) => daysBetweenISO(asc[i]!.startDate, e.startDate))
+  const avgGap = gaps.length ? Math.round(gaps.reduce((n, g) => n + g, 0) / gaps.length) : null
   return (
     <section className="card occ-doc" aria-label="Resumo para o médico">
-      <div className="flex flex-wrap items-baseline gap-2">
-        <h3 className="m-0 font-display text-xl font-semibold">{sit.name}</h3>
-        <span className="text-sm text-muted">
-          {sum.count} {sum.count === 1 ? 'episódio' : 'episódios'}
-          {sum.avgDays != null ? ` · duração média ${days(Math.round(sum.avgDays))}` : ''}
-        </span>
-        <Button size="sm" variant="secondary" className="ml-auto" onClick={() => void pdf()} disabled={!list.length || busy}>
-          <FileDown /> {busy ? 'Gerando…' : 'Baixar PDF'}
-        </Button>
-      </div>
+      <header className="occ-doc-h">
+        <div className="min-w-0">
+          <span className="text-xs font-semibold uppercase tracking-wider text-muted">Resumo para o médico</span>
+          <h3 className="m-0 font-display text-2xl font-semibold">{sit.name}</h3>
+        </div>
+        <div className="flex flex-col items-end gap-1">
+          <Button size="sm" variant="secondary" onClick={() => void pdf()} disabled={!list.length || busy}>
+            <FileDown /> {busy ? 'Gerando…' : 'Baixar PDF'}
+          </Button>
+          <span className="text-xs text-muted">feito em {dateShort(today)}</span>
+        </div>
+      </header>
       {sit.description && <p className="m-0 whitespace-pre-line text-sm">{sit.description}</p>}
+      <div className="occ-kpis">
+        <div>
+          <b>{sum.count}</b>
+          <small>{sum.count === 1 ? 'episódio' : 'episódios'}</small>
+        </div>
+        <div>
+          <b>{sum.avgDays != null ? days(Math.round(sum.avgDays)) : '—'}</b>
+          <small>duração média</small>
+        </div>
+        <div>
+          <b>{firsts.length ? fmt1(firsts.reduce((n, v) => n + v, 0) / firsts.length) : '—'}</b>
+          <small>intensidade média no início</small>
+        </div>
+        <div>
+          <b>{avgGap != null ? `~${days(avgGap)}` : '—'}</b>
+          <small>entre um e outro</small>
+        </div>
+      </div>
+      {asc.length > 0 && <DocTimeline eps={asc} lens={starts.map((d) => d.days)} color={sit.color ?? 'var(--v-pillar-saude)'} />}
       {!list.length ? (
         <p className="m-0 text-sm text-muted">Sem episódios ainda.</p>
       ) : (
         <ol className="occ-doc-list">
-          {[...list].reverse().map((e) => (
-            <li key={e.id}>
-              <b>
-                {dateShort(e.startDate)}
-                {e.endDate ? ` a ${dateShort(e.endDate)}` : ' (em andamento)'}
-              </b>
-              <dl>
-                {blocksOf(e).map((b) => (
-                  <div key={b.label}>
-                    <dt>{b.label}</dt>
-                    <dd>{b.text}</dd>
-                  </div>
-                ))}
-              </dl>
-            </li>
-          ))}
+          {list.map((e) => {
+            const d = episodeDays(e, today)
+            const c = intensityCurve(e)
+            return (
+              <li key={e.id} className="occ-docep">
+                <div className="occ-docep-when">
+                  <b>
+                    {dateShort(e.startDate)}
+                    {e.endDate ? ` a ${dateShort(e.endDate)}` : ' (em andamento)'}
+                  </b>
+                  <span className="text-xs text-muted">{[e.endDate ? days(d.days) : `dia ${d.days}`, c.length > 1 ? `intensidade ${c[0]!.value} → ${c[c.length - 1]!.value}` : c.length ? `intensidade ${c[0]!.value}` : null].filter(Boolean).join(' · ')}</span>
+                </div>
+                <dl>
+                  {blocksOf(e)
+                    .filter((b) => b.label !== 'Duração')
+                    .map((b) => (
+                      <div key={b.label}>
+                        <dt>{b.label}</dt>
+                        <dd>{b.text}</dd>
+                      </div>
+                    ))}
+                </dl>
+              </li>
+            )
+          })}
         </ol>
       )}
       <p className="m-0 text-xs text-muted">Organizado a partir do que foi anotado no VIDARI. Não é diagnóstico.</p>
     </section>
+  )
+}
+
+const daysBetweenISO = (a: string, b: string) => Math.round((Date.parse(`${b}T12:00:00Z`) - Date.parse(`${a}T12:00:00Z`)) / 86400000)
+
+/** A linha do tempo do resumo: cada episódio é uma pílula na régua, do primeiro até hoje. */
+function DocTimeline({ eps, lens, color }: { eps: HealthEpisode[]; lens: number[]; color: string }) {
+  const first = eps[0]!.startDate
+  const span = Math.max(10, ...eps.map((e, i) => daysBetweenISO(first, e.startDate) + lens[i]!))
+  const W = 640, L = 12, R = 12
+  const x = (d: number) => L + (d / span) * (W - L - R)
+  // as datas embaixo não se encavalam: pula a que ficaria em cima da anterior
+  let lastLabel = -Infinity
+  const showLabel = (x0: number) => (x0 - lastLabel >= 46 ? ((lastLabel = x0), true) : false)
+  return (
+    <svg viewBox={`0 0 ${W} 44`} width="100%" role="img" aria-label={`Linha do tempo: ${eps.map((e) => dateShort(e.startDate)).join(', ')}`} className="occ-doc-tl">
+      <line x1={L} x2={W - R} y1={18} y2={18} className="occ-curve-grid" strokeWidth={2} />
+      {eps.map((e, i) => {
+        const x0 = x(daysBetweenISO(first, e.startDate))
+        const w = Math.max(10, x(daysBetweenISO(first, e.startDate) + lens[i]!) - x0)
+        return (
+          <g key={e.id}>
+            <rect x={x0} y={11} width={w} height={14} rx={7} fill={color} opacity={e.endDate ? 0.55 : 1}>
+              <title>{`${dateShort(e.startDate)}: ${lens[i]} ${lens[i] === 1 ? 'dia' : 'dias'}`}</title>
+            </rect>
+            {showLabel(x0) && (
+              <text x={Math.min(x0, W - 40)} y={40} className="occ-curve-t">
+                {dateShort(e.startDate)}
+              </text>
+            )}
+          </g>
+        )
+      })}
+    </svg>
   )
 }
 
@@ -461,7 +676,7 @@ function SituationForm({ s, onDone, onCreated, onDeleted }: { s: HealthSituation
 type MedDraft = Omit<EpisodeMed, 'cost'> & { costText: string }
 type NoteDraft = EpisodeNote
 
-function EpisodeDialog({ sit, episodes, target, amountOf, onClose }: { sit: HealthSituation; episodes: HealthEpisode[]; target: { ep: HealthEpisode | null } | null; amountOf: (id: string) => number | null; onClose: () => void }) {
+export function EpisodeDialog({ sit, episodes, target, amountOf, onClose }: { sit: HealthSituation; episodes: HealthEpisode[]; target: { ep: HealthEpisode | null } | null; amountOf: (id: string) => number | null; onClose: () => void }) {
   return (
     <Dialog open={!!target} onOpenChange={(o) => !o && onClose()} title={target?.ep ? `Episódio de ${dateShort(target.ep.startDate)}` : 'Novo episódio'} eyebrow={`Ocorrências › ${sit.name}`} accent={sit.color ?? undefined}>
       {target && <EpisodeForm key={target.ep?.id ?? 'novo'} sit={sit} episodes={episodes} ep={target.ep} amountOf={amountOf} onDone={onClose} />}

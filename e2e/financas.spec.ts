@@ -73,8 +73,14 @@ test('Finanças: entradas, contas, gastos, reserva e investimento fecham o mês 
   await d.getByLabel('Valor').fill('1.200,00')
   await d.getByLabel('Vencimento').fill(today)
   await d.getByRole('button', { name: 'Adicionar conta' }).click()
-  await page.getByRole('checkbox', { name: 'Aluguel: paga' }).first().check()
+  // 22/12: o Painel do mês vem primeiro: “✓ Paguei” leva a conta para Pagas
+  const panelF = page.getByRole('group', { name: /^Despesas fixas de / })
+  await expect(panelF).toContainText('Contas do mês')
+  await page.getByRole('button', { name: 'Paguei Aluguel' }).click()
+  await expect(page.getByRole('heading', { name: 'Pagas' })).toBeVisible()
   await expect(page.getByText(/paga em/).first()).toBeVisible()
+  await expect(panelF.locator('.fin-tile').filter({ hasText: 'Já paguei' })).toContainText(brl('1.200,00'))
+  await page.getByRole('tablist', { name: 'Visualização das Despesas fixas' }).getByRole('tab', { name: 'Do mês', exact: true }).click()
 
   // o vencimento do mês que vem já existe; mudar "este e os próximos" não mexe no que já foi pago
   await page.getByRole('button', { name: 'Próximo mês' }).click()
@@ -89,6 +95,7 @@ test('Finanças: entradas, contas, gastos, reserva e investimento fecham o mês 
 
   // 4) dois gastos no mesmo dia ("salvar e registrar outro") e o limite avisando, sem bloquear
   await page.goto('/pilares/financas/despesas-variaveis')
+  await page.getByRole('tablist', { name: 'Visualização das Despesas variáveis' }).getByRole('tab', { name: 'Por dia' }).click()
   await page.getByRole('button', { name: 'Registrar um gasto' }).click()
   d = page.getByRole('dialog')
   await d.getByLabel('Descrição').fill('Mercado')
@@ -102,6 +109,17 @@ test('Finanças: entradas, contas, gastos, reserva e investimento fecham o mês 
   const limits = page.getByRole('region', { name: 'Limites do mês' })
   await expect(limits).toContainText('106%')
   await expect(limits).toContainText('passou do limite')
+
+  // 22/12: o Painel do mês mostra quanto passou do limite, e anota um gasto sem abrir janela
+  await page.getByRole('tablist', { name: 'Visualização das Despesas variáveis' }).getByRole('tab', { name: 'Painel do mês' }).click()
+  const tiles = page.getByRole('group', { name: /^Resumo de / })
+  await expect(tiles.locator('.fin-tile').filter({ hasText: 'Gastei no mês' })).toContainText(brl('530,00'))
+  await expect(tiles.locator('.fin-tile').filter({ hasText: 'Ainda posso gastar' })).toContainText('acima')
+  const quick = page.getByRole('form', { name: 'Anotar um gasto' })
+  await quick.getByLabel('Valor').fill('0')
+  await quick.getByLabel('O quê').fill('Teste zero (exemplo)')
+  await quick.getByRole('button', { name: 'Salvar' }).click()
+  await expect(page.getByRole('region', { name: 'Gastos do mês' })).toContainText('Teste zero (exemplo)')
 
   // 5) reserva: depositar é transferência, não gasto
   await page.goto('/pilares/financas/investimentos-e-reservas?aba=reserva')

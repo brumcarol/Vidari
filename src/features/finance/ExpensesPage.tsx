@@ -14,15 +14,16 @@ import { NO_DATES } from '../catalog/adapters'
 import { allViewOptions, type AnyView } from '../catalog/options'
 import { ChartBox, DonutList, Meter } from './charts'
 import { ExpenseDialog } from './dialogs'
+import { ExpensesPanel, useIntroduceView } from './MonthPanels'
 import { brDate, dayTitle, EvolutionChart, FinMonthGrid, FinRow, Fold, MonthlyHistory, monthsFrom, S2 } from './shared'
 import { CategoriesButton, CatTag, catMatches, catOf, FinEmpty, FinFilters, FinSettingsDialog, initialFilters, Money, periodOf, type FilterState, type PeriodKey } from './ui'
 import { useFinData, useFinSettings, useFinSync } from './useFinance'
 import { GroupByMenu, GroupedBodies, monthGroup, useTableGroups } from '@/features/common/TableGroups'
 
-const IDS = ['list', 'table', 'month', 'history'] as const
+const IDS = ['panel', 'list', 'table', 'month', 'history'] as const
 type EView = (typeof IDS)[number] | AnyView
-const OPTIONS = allViewOptions(IDS, { list: 'agrupado por dia, abrindo cada dia', month: 'o total de cada dia no mês', history: 'mês a mês, comparando' }, { list: 'Por dia', month: 'Calendário', history: 'Histórico' }, { things: true })
-const DEFAULTS: EView[] = ['list', 'table', 'month', 'history']
+const OPTIONS = allViewOptions(IDS, { panel: 'o mês num olhar: quanto ainda posso gastar e por categoria', list: 'agrupado por dia, abrindo cada dia', month: 'o total de cada dia no mês', history: 'mês a mês, comparando' }, { panel: 'Painel do mês', list: 'Por dia', month: 'Calendário', history: 'Histórico' }, { things: true })
+const DEFAULTS: EView[] = ['panel', 'list', 'table', 'month', 'history']
 const QUICK: PeriodKey[] = ['hoje', 'semana', 'mes']
 
 /** Finanças › Despesas variáveis: o dia a dia (vários gastos por dia), com limites que avisam sem bloquear. */
@@ -39,6 +40,7 @@ export function ExpensesPage() {
   const [setup, setSetup] = useState(false)
   const [ym, setYm] = useState<YM>(ymOf(today))
   const views = usePageViews('financas-variaveis', 'fin_expenses', OPTIONS, DEFAULTS)
+  useIntroduceView(views, 'panel', 'financas-variaveis')
   const [picked, setPicked] = useState<EView | null>(null)
   const view: EView = picked && views.enabled.includes(picked) ? picked : (views.enabled[0] ?? 'list')
 
@@ -112,7 +114,7 @@ export function ExpensesPage() {
             </Button>
           </div>
         </div>
-        {view !== 'month' && view !== 'history' && data.expenses.length > 0 && (
+        {view !== 'month' && view !== 'history' && view !== 'panel' && data.expenses.length > 0 && (
           <div className="filter-bar">
             <PillGroup active={QUICK.includes(filters.period.key) ? filters.period.key : ''} className="flex flex-wrap gap-1.5" role="group" aria-label="Período rápido">
               {QUICK.map((k) => (
@@ -128,10 +130,12 @@ export function ExpensesPage() {
 
         {loading ? (
           <p className="m-0 text-sm text-muted">Carregando…</p>
-        ) : !data.expenses.length ? (
+        ) : !data.expenses.length && view !== 'panel' ? (
           <FinEmpty title="Nenhum gasto registrado" actions={<Button onClick={() => add()}>Registrar um gasto</Button>}>
             Mercado, transporte, delivery, farmácia… Anote cada gasto do dia, quantos quiser, com a foto do comprovante se quiser. Os limites do mês avisam quando estiver perto, sem bloquear nada.
           </FinEmpty>
+        ) : view === 'panel' ? (
+          <ExpensesPanel data={data} settings={settings} ym={ym} onYm={setYm} today={today} onOpen={setEditing} onAddDay={add} />
         ) : view === 'month' ? (
           <FinMonthGrid ym={ym} onYm={setYm} empty="Nenhum gasto neste mês." entries={data.expenses.map((e) => ({ key: e.id, date: e.date, amount: e.amount, label: e.description, color: catOf(settings, 'variavel', e.category).color, onOpen: () => setEditing(e) }))} />
         ) : view === 'history' ? (

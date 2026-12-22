@@ -1113,3 +1113,15 @@ Prévia aprovada: “Prévia: Sagas e Ouvir” (8 telas). Mudança no banco (mig
 - **Caderno em página inteira**: a coluna das páginas do lado alarga e estreita arrastando a beirada; o Voltar volta de verdade (antes abria a página do tópico de novo e o Voltar dela caía na página inteira).
 - Sem SQL novo (os campos novos ficam no JSON da evolução).
 - Testes: `e2e/ocorrencias-dia.spec.ts` e as contas novas em `src/domain/occurrences.test.ts`.
+
+## Prévia de 22/12 (parte 2), primeira leva: Ocorrências, Finanças, paletas, Hábitos, Fichário e Acompanhamento (22/12)
+- **Ocorrências**: os episódios viraram cartões (data grande, em andamento/quantos dias, mini curva da intensidade, o que ajudou, gasto e alerta). Tocar abre a **paginazinha** do episódio (não mais a janela de editar); “Abrir página” leva para a **página grande** (registrar o dia se estiver em andamento, ou a curva e o dia a dia; remédios, resumo e ligações), com **Editar** e **Acabou** como botões. As ligações para um episódio também abrem a paginazinha.
+- **Comparar**: as curvas de todos os escolhidos num gráfico só (dia 1 com dia 1) e um cartão por episódio, com a marquinha verde do melhor (mais curto, caiu mais rápido, menor gasto). A tabela continua lá, no botão “Tabela” (fica guardado).
+- **Resumo para o médico** com cara de documento: título, data, quatro números (episódios, duração média, intensidade média no início, tempo entre um e outro), a linha do tempo dos episódios e cada episódio com a data à esquerda.
+- **Despesas variáveis e fixas**: a primeira visualização agora é o **Painel do mês** (as outras continuam no olho). Variáveis: Gastei no mês, Ainda posso gastar (pelo limite do mês ou a soma dos limites das categorias), Por dia até o fim do mês, Hoje; **anotar um gasto** sem abrir janela (valor, o quê, categoria, Salvar); a tabela **por categoria** (Gastei, Limite, barra, Ainda posso com ok/perto/acima; sem limite, só o gasto) e os gastos do mês por dia. Fixas: Contas do mês, Já paguei, Falta pagar, Próximo vencimento; as contas em Atrasadas, Próximos e Pagas com **✓ Paguei** (tocar em “paga” desfaz) e a tabela por categoria (quanto já foi pago).
+- **Aparência › Paletas**: ★ para favoritar e lixeira em todas. As prontas não são apagadas: a lixeira só esconde (filtro “Escondidas” traz de volta pelo olho). Filtros Favoritas e Escondidas. As suas paletas favoritas vêm primeiro.
+- **Hábitos › Semanal** mais delicada: bolinhas no lugar dos quadrados, pontinho no dia que não é do hábito, linhas finas, o dia de hoje com um fundo leve, o total num anel e o lápis só ao passar o mouse.
+- **Fichário**: cada ficha com o ícone do tópico (a bandeira no caso dos idiomas e países) na cor dele.
+- **Acompanhamento de Estudos**: os quatro números com ícones e as linhas viraram cartões com ícone grande e a barra colorida.
+- Sem SQL novo (favoritas/escondidas e a escolha da comparação ficam nas preferências).
+- Testes: `e2e/financas.spec.ts` (painel das fixas e das variáveis, anotar rápido), `e2e/revisao-2112.spec.ts` (paginazinha, Editar e página grande do episódio) e os de paletas atualizados.
