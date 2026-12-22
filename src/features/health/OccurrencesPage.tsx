@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { useNavigate, useSearch } from '@tanstack/react-router'
 import { AlertTriangle, FileDown, Pencil, Plus, Trash2, X } from 'lucide-react'
 import { pageByKey } from '@/config/navigation'
-import { Button, Dialog, EmptyState, Segmented, SelectField, TagInput, TextArea, TextField } from '@/design-system/components'
+import { Button, CreateFoot, Dialog, EmptyState, FormMore, Segmented, SelectField, TagInput, TextArea, TextField } from '@/design-system/components'
 import { toast } from '@/design-system/components/Toaster'
 import { useCollection, useInsert, useRemove, useUpdate } from '@/data/hooks'
 import { deletePhoto } from '@/data/media'
@@ -22,6 +22,7 @@ import { useOpenItem } from '../item/useOpenItem'
 import { useDirectExpense } from '../links/directExpense'
 import { useHealthData } from './parts'
 import { intensityColor, NowPanel } from './OccurrenceNow'
+import { useCreateFlow } from '../common/createFlow'
 
 const WRAP = 'mx-auto flex max-w-[1240px] flex-col gap-5 px-4 pb-48 pt-6 tablet:px-8 tablet:pb-36'
 const EMPTY: never[] = []
@@ -699,6 +700,7 @@ function EpisodeForm({ sit, episodes, ep, amountOf, onDone }: { sit: HealthSitua
   const direct = useDirectExpense()
   const health = useHealthData()
   const openItem = useOpenItem()
+  const flow = useCreateFlow('episodio')
   const today = todayISO()
   const uploaded = useRef<string[]>([])
   const [start, setStart] = useState(ep?.startDate ?? today)
@@ -760,7 +762,9 @@ function EpisodeForm({ sit, episodes, ep, amountOf, onDone }: { sit: HealthSitua
       notes: obs.trim() || null,
     }
     if (ep) update.mutate({ id: ep.id, patch: data })
-    else insert.mutate(data)
+    else {
+      return flow.after(insert.mutate(data), onDone, 'Episódio salvo')
+    }
     onDone()
   }
   const cancel = () => {
@@ -783,6 +787,16 @@ function EpisodeForm({ sit, episodes, ep, amountOf, onDone }: { sit: HealthSitua
       </div>
       <Segmented label="Impacto na rotina" value={impact} onChange={setImpact} options={[{ value: '', label: '—' }, ...EPISODE_IMPACTS.map((k) => ({ value: k, label: EPISODE_IMPACT_LABELS[k] }))]} />
       <TagInput label="Sintomas" values={symptoms} onChange={setSymptoms} suggestions={symptomPool} max={40} />
+      <FormMore title="⚠ Sinais de alerta" hint="marque se teve algum" open={alerts.length > 0}>
+        <div className="flex flex-wrap gap-1.5" role="group" aria-label="Sinais de alerta">
+          {ALERT_SIGNS.map((a) => (
+            <button key={a} type="button" className="chip" aria-pressed={alerts.includes(a)} onClick={() => setAlerts((l) => (l.includes(a) ? l.filter((x) => x !== a) : [...l, a]))}>
+              {a}
+            </button>
+          ))}
+        </div>
+      </FormMore>
+      <FormMore title="Mais detalhes" hint={`${sit.fields.length ? `campos de ${sit.name}, ` : ''}remédios, dia a dia, consultas, orientações, fotos`} open={!!ep && (meds.length > 0 || notes.length > 0 || itemIds.length > 0 || !!guidance || photos.length > 0 || !!obs || Object.keys(extra).length > 0)}>
       {sit.fields.length > 0 && (
         <fieldset className="occ-extra">
           <legend className="field-label">{sit.name}</legend>
@@ -793,16 +807,6 @@ function EpisodeForm({ sit, episodes, ep, amountOf, onDone }: { sit: HealthSitua
           </div>
         </fieldset>
       )}
-      <fieldset className="occ-block">
-        <legend className="field-label">Sinais de alerta</legend>
-        <div className="flex flex-wrap gap-1.5" role="group" aria-label="Sinais de alerta">
-          {ALERT_SIGNS.map((a) => (
-            <button key={a} type="button" className="chip" aria-pressed={alerts.includes(a)} onClick={() => setAlerts((l) => (l.includes(a) ? l.filter((x) => x !== a) : [...l, a]))}>
-              {a}
-            </button>
-          ))}
-        </div>
-      </fieldset>
 
       <fieldset className="occ-block">
         <legend className="field-label">Remédios e tratamentos</legend>
@@ -889,30 +893,29 @@ function EpisodeForm({ sit, episodes, ep, amountOf, onDone }: { sit: HealthSitua
       <TextArea label="Orientações recebidas" value={guidance} onChange={(e) => setGuidance(e.target.value)} maxLength={8000} rows={3} />
       <PhotoField label="Fotos e anexos" value={photos} onChange={setPhotos} folder="ocorrencias" max={20} onUploaded={(r) => uploaded.current.push(r)} />
       <TextArea label="Observações" value={obs} onChange={(e) => setObs(e.target.value)} maxLength={8000} rows={2} />
+      </FormMore>
       {error && (
         <p role="alert" className="m-0 text-sm text-[color:var(--v-status-atrasado)]">
           {error}
         </p>
       )}
-      <div className="flex flex-wrap items-center justify-end gap-2">
-        {ep && (
-          <Button
-            variant="ghost"
-            className="mr-auto"
-            onClick={() => {
-              if (!window.confirm(`Excluir o episódio de ${dateShort(ep.startDate)}? Fica na Lixeira por 30 dias. Os gastos em Finanças continuam lá.`)) return
-              remove.mutate(ep, 'Episódio excluído')
-              onDone()
-            }}
-          >
-            Excluir
-          </Button>
-        )}
-        <Button variant="secondary" onClick={cancel}>
-          Cancelar
-        </Button>
-        <Button type="submit">{ep ? 'Salvar' : 'Salvar episódio'}</Button>
-      </div>
+      <CreateFoot
+        creating={!ep}
+        submitLabel={ep ? 'Salvar' : 'Salvar episódio'}
+        onCancel={cancel}
+        onAndOpen={() => (flow.andOpen.current = true)}
+        another={flow.ctx?.another}
+        onAnother={flow.ctx?.setAnother}
+        onDelete={
+          ep
+            ? () => {
+                if (!window.confirm(`Excluir o episódio de ${dateShort(ep.startDate)}? Fica na Lixeira por 30 dias. Os gastos em Finanças continuam lá.`)) return
+                remove.mutate(ep, 'Episódio excluído')
+                onDone()
+              }
+            : undefined
+        }
+      />
     </form>
   )
 }

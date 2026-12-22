@@ -8,6 +8,7 @@ import { PILLAR_KEYS, PILLARS, type PillarKey } from '@/domain/pillars'
 import { todayISO } from '@/lib/format'
 import { PosterField } from '../watch/parts'
 import { HobbyIconField } from './HobbyIcon'
+import { FlowAnother, useCreateFlow } from '../common/createFlow'
 
 /** Criar ou editar as informações de um hobby. */
 export function HobbyDialog({ hobby, open, onOpenChange, onCreated }: { hobby: Hobby | null; open: boolean; onOpenChange: (o: boolean) => void; onCreated?: (id: string) => void }) {
@@ -19,6 +20,7 @@ export function HobbyDialog({ hobby, open, onOpenChange, onCreated }: { hobby: H
 }
 
 function Form({ hobby, onDone, onCreated }: { hobby: Hobby | null; onDone: () => void; onCreated?: (id: string) => void }) {
+  const flow = useCreateFlow()
   const all = useCollection('hobbies').data ?? []
   const tree = categoryTree(all)
   const insert = useInsert('hobbies')
@@ -65,6 +67,7 @@ function Form({ hobby, onDone, onCreated }: { hobby: Hobby | null; onDone: () =>
     if (hobby) update.mutate({ id: hobby.id, patch: data })
     else {
       const id = insert.mutate({ ...data, links: [], photos: [], journal: [], lastPracticed: null, rating: null, position: Date.now() })
+      if (flow.ctx?.another) return flow.after(id, onDone, 'Hobby criado')
       onCreated?.(id)
     }
     onDone()
@@ -123,6 +126,7 @@ function Form({ hobby, onDone, onCreated }: { hobby: Hobby | null; onDone: () =>
             Excluir
           </Button>
         )}
+        {!hobby && <FlowAnother flow={flow} />}
         <Button variant="secondary" onClick={cancel}>
           Cancelar
         </Button>

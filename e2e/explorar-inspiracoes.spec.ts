@@ -18,6 +18,8 @@ test('Explorar: lugar com foto, visita no Calendário, check vira Visitado e ava
   await dialog.getByLabel('Endereço').fill('Rua Jardim Botânico, 1008')
   await dialog.getByLabel('Enviar fotos').setInputFiles({ name: 'foto.png', mimeType: 'image/png', buffer: PNG })
   await expect(dialog.getByRole('img', { name: 'Foto principal' })).toBeVisible()
+  // 22/12: o resto fica em “Mais detalhes”
+  await dialog.getByText('Mais detalhes').click()
   await dialog.getByLabel('Etiquetas').fill('dia inteiro, ao ar livre')
   await dialog.getByRole('button', { name: 'Criar lugar' }).click()
 

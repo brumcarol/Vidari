@@ -9,6 +9,7 @@ import { BOOK_MEDIA_LABELS, BOOK_SIZE_LABELS, BOOK_STATUS_LABELS, bookStatusPatc
 import { todayISO } from '@/lib/format'
 import { GenrePicker, Poster, PosterField } from '../watch/parts'
 import { cleanLinks, LinkListField, type NamedLink } from '../common/LinkListField'
+import { FlowAnother, useCreateFlow } from '../common/createFlow'
 
 /** Criar ou editar um livro. No livro novo, dá para buscar os dados pelo ISBN ou pelo título. */
 export function BookDialog({ book, open, onOpenChange, onCreated }: { book: Book | null; open: boolean; onOpenChange: (o: boolean) => void; onCreated?: (id: string) => void }) {
@@ -27,6 +28,7 @@ const int = (s: string) => {
 const str = (n: number | null | undefined) => (n === null || n === undefined ? '' : String(n).replace('.', ','))
 
 function Form({ book, onDone, onCreated }: { book: Book | null; onDone: () => void; onCreated?: (id: string) => void }) {
+  const flow = useCreateFlow()
   const insert = useInsert('books')
   const update = useUpdate('books')
   const remove = useRemove('books')
@@ -144,6 +146,7 @@ function Form({ book, onDone, onCreated }: { book: Book | null; onDone: () => vo
     if (book) update.mutate({ id: book.id, patch: data })
     else {
       const id = insert.mutate({ ...(data as Omit<Book, 'id' | 'createdAt' | 'updatedAt'>), rating: null, currentPage: data.currentPage ?? null, spine: {}, shelfPose: 'em_pe', stackOn: null, quotes: [], readingLog: [], position: Date.now() })
+      if (flow.ctx?.another) return flow.after(id, onDone, 'Livro criado')
       onCreated?.(id)
     }
     onDone()
@@ -247,6 +250,7 @@ function Form({ book, onDone, onCreated }: { book: Book | null; onDone: () => vo
             Excluir
           </Button>
         )}
+        {!book && <FlowAnother flow={flow} />}
         <Button variant="secondary" onClick={cancel}>
           Cancelar
         </Button>

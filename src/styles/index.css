@@ -9010,3 +9010,26 @@ body:has(.nt-col-rs.is-active) { cursor: col-resize; user-select: none; }
 .vi-item-img { width: 6.5rem; aspect-ratio: 1; border-radius: 14px; object-fit: cover; }
 .vi-item-bigimg { width: 100%; max-height: 70vh; object-fit: contain; border-radius: 14px; }
 .vi-item-panel { width: 100%; border-radius: 12px; overflow: hidden; }
+
+/* ---------- Janelas (22/12): o topo na cor da página, com o ícone dela ---------- */
+.dialog-head.is-band { position: relative; align-items: center; gap: .8rem; margin: -1.25rem -1.4rem 1rem; padding: 1.05rem 1.4rem .95rem; background: linear-gradient(135deg, color-mix(in srgb, var(--dlg-accent) 17%, var(--v-surface)), color-mix(in srgb, var(--dlg-accent) 5%, var(--v-surface)) 75%); border-bottom: 1px solid color-mix(in srgb, var(--dlg-accent) 16%, var(--v-line)); border-radius: 24px 24px 0 0; }
+.dialog-head.is-band .dialog-eyebrow { color: color-mix(in srgb, var(--dlg-accent) 78%, var(--v-ink)); }
+.dialog-head.is-band .dialog-close { background: color-mix(in srgb, var(--v-surface) 75%, transparent); }
+.dialog-ico { display: grid; place-items: center; flex: none; width: 2.6rem; height: 2.6rem; border-radius: 14px; background: var(--v-surface); box-shadow: 0 6px 14px -8px color-mix(in srgb, var(--dlg-accent) 70%, transparent); }
+.dialog-side .dialog-head.is-band { border-radius: 22px 0 0 0; }
+.dialog-side:has(.cz-body) .dialog-head.is-band { flex: none; }
+@media (max-width: 47.99rem) {
+  .dialog-head.is-band { margin: -.4rem -1.1rem .9rem; padding: 1.4rem 1.1rem .85rem; border-radius: 22px 22px 0 0; }
+  .dialog-content.has-band > .dialog-grab { position: absolute; top: 0; left: 0; right: 0; z-index: 2; padding-top: .4rem; }
+  .dialog-ico { width: 2.2rem; height: 2.2rem; border-radius: 12px; }
+}
+.form-two { display: grid; grid-template-columns: minmax(0, 1fr); gap: .7rem; }
+@media (min-width: 40rem) { .form-two { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.dialog-content .form-two { row-gap: .6rem; }
+.form-another { display: inline-flex; align-items: center; gap: .4rem; font-size: .82rem; font-weight: 600; color: var(--v-muted); cursor: pointer; }
+.form-another input { accent-color: var(--dlg-accent, var(--v-brand)); }
+.dialog-content .form-more { border: 1px solid var(--v-line); border-radius: 14px; padding: .65rem .85rem; }
+.dialog-content .form-more > summary { text-transform: none; letter-spacing: 0; font: 600 .85rem var(--font-body); }
+.dialog-content .form-more > summary small { font-weight: 400; color: var(--v-muted); margin-left: .25rem; }
+.dialog-content form .form-two .field:not(.is-title, .is-area) { display: flex; flex-direction: column; align-items: stretch; gap: .3rem; }
+.dialog-content form .form-two .field:not(.is-title, .is-area) > * { grid-column: auto; }

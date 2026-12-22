@@ -11,6 +11,7 @@ import { AREA_LABELS } from '@/domain/tasks'
 
 const AREAS = TASK_AREAS.filter((a) => a !== 'inbox')
 import { newId } from '@/lib/id'
+import { AndOpenButton, FlowAnother, useCreateFlow } from '../common/createFlow'
 
 const PILLAR_OPTIONS = [{ value: '', label: 'Sem pilar' }, ...PILLAR_KEYS.map((k) => ({ value: k, label: PILLARS[k].name }))]
 const STATUS_OPTIONS = STORED_STATUS_KEYS.map((k) => ({ value: k, label: STATUSES[k].label }))
@@ -51,6 +52,7 @@ export function GoalDialog({ goal, creating, src, projects, onOpenChange, onOpen
 }
 
 function Form({ goal, src, projects, onDone, onOpenProject, onNewProject }: { goal: Goal | null; src: GoalSources; projects: Project[]; onDone: () => void; onOpenProject: (p: Project) => void; onNewProject: (goalId: string) => void }) {
+  const flow = useCreateFlow('meta')
   const insert = useInsert('goals')
   const update = useUpdate('goals')
   const remove = useRemove('goals')
@@ -116,7 +118,7 @@ function Form({ goal, src, projects, onDone, onOpenProject, onNewProject }: { go
       reflections: reflections.trim() || null,
     }
     if (goal) update.mutate({ id: goal.id, patch: data })
-    else insert.mutate({ ...data, progress: 0 })
+    else return flow.after(insert.mutate({ ...data, progress: 0 }), onDone, 'Meta criada')
     onDone()
   }
 
@@ -227,9 +229,11 @@ function Form({ goal, src, projects, onDone, onOpenProject, onNewProject }: { go
             Excluir
           </Button>
         )}
+        {!goal && <FlowAnother flow={flow} />}
         <Button variant="secondary" onClick={onDone}>
           Cancelar
         </Button>
+        {!goal && <AndOpenButton flow={flow} />}
         <Button type="submit">{goal ? 'Salvar' : 'Criar meta'}</Button>
       </div>
     </form>

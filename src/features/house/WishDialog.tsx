@@ -10,6 +10,7 @@ import { deletePhoto } from '@/data/media'
 import { Photo, PhotoField } from '../explore/PhotoField'
 import { FavStar } from '../common/FavStar'
 import { useWishCats } from '../wishlist/useWishCats'
+import { AndOpenButton, FlowAnother, useCreateFlow } from '../common/createFlow'
 
 /**
  * Criar ou editar um desejo da Wishlist. A mesma Wishlist aparece na Casa (área "casa"), nos Hobbies ("h:<id>")
@@ -35,6 +36,7 @@ export function parsePrice(s: string): number | null | 'erro' {
 export const priceLabel = (n: number | null | undefined) => (n == null ? '' : n.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL', minimumFractionDigits: n % 1 ? 2 : 0 }))
 
 function Form({ item, area: newArea, roomId: newRoom, onDone }: { item: WishlistItem | null; area: string | null; roomId?: string | null; onDone: () => void }) {
+  const flow = useCreateFlow('desejo')
   const rooms = useCollection('house_rooms').data ?? []
   const hobbies = useCollection('hobbies').data ?? []
   const { cats } = useWishCats()
@@ -73,7 +75,7 @@ function Form({ item, area: newArea, roomId: newRoom, onDone }: { item: Wishlist
     if (img && !/^(https?:\/\/|midia:|data:image\/)/i.test(img)) return setError('O link da foto precisa começar com http:// ou https://')
     const data = { title: t, area: area || null, roomId: area === 'casa' ? roomId || null : null, priority: (priority || null) as TaskPriority | null, status, price: p, url: link || null, store: store.trim() || null, notes: notes.trim() || null, image: img || null, favorite, plannedFor: /^\d{4}-\d{2}$/.test(month) ? `${month}-01` : null }
     if (item) update.mutate({ id: item.id, patch: data })
-    else insert.mutate({ ...data, position: Date.now() })
+    else return flow.after(insert.mutate({ ...data, position: Date.now() }), () => close(true), 'Desejo criado')
     close(true)
   }
 
@@ -142,9 +144,11 @@ function Form({ item, area: newArea, roomId: newRoom, onDone }: { item: Wishlist
             Excluir
           </Button>
         )}
+        {!item && <FlowAnother flow={flow} />}
         <Button variant="secondary" onClick={() => close(false)}>
           Cancelar
         </Button>
+        {!item && <AndOpenButton flow={flow} />}
         <Button type="submit">{item ? 'Salvar' : 'Criar desejo'}</Button>
       </div>
     </form>

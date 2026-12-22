@@ -15,6 +15,7 @@ test('Ocorrências: começa de novo, registra os dias, compara com a última vez
   await d.getByLabel('Começou em').fill(past)
   await d.getByLabel('Terminou em').fill(new Date(Date.now() - 35 * 864e5).toISOString().slice(0, 10))
   await d.getByLabel('Intensidade (0 a 10)').fill('8')
+  await d.getByText('Mais detalhes').click()
   await d.getByRole('button', { name: 'Remédio ou tratamento' }).click()
   await d.getByLabel('Remédio 1').fill('Remédio A (exemplo)')
   await d.getByLabel('Fez efeito?').selectOption('sim')

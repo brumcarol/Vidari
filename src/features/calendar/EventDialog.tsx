@@ -11,6 +11,7 @@ import { CalendarViewsPicker } from '../common/CalendarViewsPicker'
 import { WeekdayPicker } from '../common/WeekdayPicker'
 import { dayMonth as dm } from '@/lib/format'
 import { kindIcon } from './shared'
+import { AndOpenButton, FlowAnother, useCreateFlow } from '../common/createFlow'
 
 const PILLAR_OPTIONS = [{ value: '', label: 'Sem pilar' }, ...PILLAR_KEYS.map((k) => ({ value: k, label: PILLARS[k].name }))]
 const HHMM = /^\d{2}:\d{2}$/
@@ -42,6 +43,7 @@ export function EventDialog({
 }
 
 function Form({ event, draft, occurrence, onDone }: { event: CalendarEvent | null; draft: EventDraft | null; occurrence: string | null; onDone: () => void }) {
+  const flow = useCreateFlow('compromisso')
   const insert = useInsert('events')
   const update = useUpdate('events')
   const remove = useRemove('events')
@@ -98,7 +100,7 @@ function Form({ event, draft, occurrence, onDone }: { event: CalendarEvent | nul
         },
       })
     } else if (event) update.mutate({ id: event.id, patch: data })
-    else insert.mutate(data)
+    else return flow.after(insert.mutate(data), onDone, 'Compromisso criado')
     onDone()
   }
 
@@ -168,9 +170,11 @@ function Form({ event, draft, occurrence, onDone }: { event: CalendarEvent | nul
             Excluir
           </Button>
         )}
+        {!event && <FlowAnother flow={flow} />}
         <Button variant="secondary" onClick={onDone}>
           Cancelar
         </Button>
+        {!event && <AndOpenButton flow={flow} />}
         <Button type="submit">{event ? 'Salvar' : 'Criar compromisso'}</Button>
       </div>
     </form>

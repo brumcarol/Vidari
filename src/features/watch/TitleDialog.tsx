@@ -8,6 +8,7 @@ import { platformsOf, statusLabel, statusPatch, TITLE_KIND_LABELS } from '@/doma
 import { todayISO } from '@/lib/format'
 import { newId } from '@/lib/id'
 import { GenrePicker, PosterField } from './parts'
+import { FlowAnother, useCreateFlow } from '../common/createFlow'
 
 /** Criar ou editar as informações de um filme ou série. */
 export function TitleDialog({ kind, title, open, onOpenChange, onCreated }: { kind: TitleKind; title: Title | null; open: boolean; onOpenChange: (o: boolean) => void; onCreated?: (id: string) => void }) {
@@ -27,6 +28,7 @@ export function makeSeasons(count: number, episodes: number, from = 1): Season[]
 const num = (s: string) => (s.trim() && Number.isFinite(Number(s)) ? Math.round(Number(s)) : null)
 
 function Form({ kind, title, onDone, onCreated }: { kind: TitleKind; title: Title | null; onDone: () => void; onCreated?: (id: string) => void }) {
+  const flow = useCreateFlow()
   const titles = useCollection('titles').data ?? []
   const franchises = useCollection('franchises').data ?? []
   const insert = useInsert('titles')
@@ -102,6 +104,7 @@ function Form({ kind, title, onDone, onCreated }: { kind: TitleKind; title: Titl
       const sc = Math.min(Math.max(num(seasonCount) ?? 0, 0), 50)
       const ec = Math.min(Math.max(num(epCount) ?? 0, 0), 200)
       const id = insert.mutate({ ...data, kind, rating: null, seasons: kind === 'serie' ? makeSeasons(sc, ec) : [], characters: [], soundtrack: [], favorites: [], position: Date.now() })
+      if (flow.ctx?.another) return flow.after(id, onDone, 'Criado')
       onCreated?.(id)
     }
     onDone()
@@ -171,6 +174,7 @@ function Form({ kind, title, onDone, onCreated }: { kind: TitleKind; title: Titl
             Excluir
           </Button>
         )}
+        {!title && <FlowAnother flow={flow} />}
         <Button variant="secondary" onClick={cancel}>
           Cancelar
         </Button>

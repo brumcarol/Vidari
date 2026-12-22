@@ -7,6 +7,7 @@ import { PILLAR_KEYS, PILLARS, type PillarKey } from '@/domain/pillars'
 import { WeekdayPicker } from '../common/WeekdayPicker'
 import { CountsFor } from '../goals/CountsFor'
 import { RecordSpecEditor, useSpecDraft } from '../records/Records'
+import { AndOpenButton, FlowAnother, useCreateFlow } from '../common/createFlow'
 
 const PILLAR_OPTIONS = [{ value: '', label: 'Sem pilar' }, ...PILLAR_KEYS.map((k) => ({ value: k, label: PILLARS[k].name }))]
 type WeeklyMode = 'vezes' | 'dias'
@@ -22,6 +23,7 @@ export function HabitDialog({ habit, creating, onOpenChange }: { habit: Habit | 
 }
 
 function Form({ habit, onDone }: { habit: Habit | null; onDone: () => void }) {
+  const flow = useCreateFlow('habito')
   const insert = useInsert('habits')
   const update = useUpdate('habits')
   const remove = useRemove('habits')
@@ -51,7 +53,9 @@ function Form({ habit, onDone }: { habit: Habit | null; onDone: () => void }) {
       target: needsTarget ? t : null,
     }
     if (habit) update.mutate({ id: habit.id, patch: data })
-    rec.commit(habit?.id ?? insert.mutate({ ...data, archived: false, position: Date.now() }))
+    const id = habit?.id ?? insert.mutate({ ...data, archived: false, position: Date.now() })
+    rec.commit(id)
+    if (!habit) return flow.after(id, onDone, 'Hábito criado')
     onDone()
   }
 
@@ -117,9 +121,11 @@ function Form({ habit, onDone }: { habit: Habit | null; onDone: () => void }) {
             </Button>
           </>
         )}
+        {!habit && <FlowAnother flow={flow} />}
         <Button variant="secondary" onClick={onDone}>
           Cancelar
         </Button>
+        {!habit && <AndOpenButton flow={flow} />}
         <Button type="submit">{habit ? 'Salvar' : 'Criar hábito'}</Button>
       </div>
     </form>

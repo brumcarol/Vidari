@@ -17,6 +17,7 @@ test('Ocorrências: situações iniciais, episódio com remédio que vai para Fi
   await page.getByRole('button', { name: 'Novo episódio' }).first().click()
   const d = page.getByRole('dialog', { name: 'Novo episódio' })
   await d.getByLabel('Intensidade (0 a 10)').fill('7')
+  await d.getByText('Mais detalhes').click()
   await d.getByLabel('Lado').selectOption('Esquerdo')
   await d.getByRole('button', { name: 'Remédio ou tratamento' }).click()
   await d.getByLabel('Remédio 1').fill('Anti-inflamatório (exemplo)')

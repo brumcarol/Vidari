@@ -13,6 +13,7 @@ import { useMusic } from './store'
 import { useAlbums, useCustomSounds, useFreqPrefs, useTracks, type CustomSound } from './useMusicData'
 import { matchesItem } from '@/lib/search'
 import { fmtDuration, parseDuration } from '@/domain/tracklist'
+import { AndOpenButton, FlowAnother, useCreateFlow } from '../common/createFlow'
 
 export const MOOD_SUGGESTIONS = ['calma', 'estudo', 'foco', 'dormir', 'chuva', 'ritual', 'meditação', 'feliz', 'nostalgia', 'romântica', 'treino', 'limpeza da casa', 'viagem', 'festa', 'triste', 'noite']
 
@@ -50,6 +51,7 @@ export function TrackDialog({ track, open, onOpenChange, albumId }: { track: Mus
 }
 
 function TrackForm({ track, albumId, onDone }: { track: MusicTrack | null; albumId?: string; onDone: () => void }) {
+  const flow = useCreateFlow('musica')
   const tracks = useTracks()
   const albums = useAlbums()
   const insert = useInsert('music_tracks')
@@ -82,7 +84,7 @@ function TrackForm({ track, albumId, onDone }: { track: MusicTrack | null; album
     if (duration.trim() && !durationSec) return setError('Escreva a duração assim: 3:58 (minutos:segundos).')
     const data = { title: t, artist: artist.trim() || null, albumId: album || null, url: u || null, durationSec, lyrics: lyrics.trim() || null, genreIds, moods, notes: notes.trim() || null, rating, favorite }
     if (track) update.mutate({ id: track.id, patch: data })
-    else insert.mutate({ ...data, position: Date.now() })
+    else return flow.after(insert.mutate({ ...data, position: Date.now() }), onDone, 'Música criada')
     onDone()
   }
   return (
@@ -125,9 +127,11 @@ function TrackForm({ track, albumId, onDone }: { track: MusicTrack | null; album
             Excluir
           </Button>
         )}
+        {!track && <FlowAnother flow={flow} />}
         <Button variant="secondary" onClick={onDone}>
           Cancelar
         </Button>
+        {!track && <AndOpenButton flow={flow} />}
         <Button type="submit">{track ? 'Salvar' : 'Pôr música'}</Button>
       </div>
     </form>

@@ -8,6 +8,7 @@ import { todayISO } from '@/lib/format'
 import { PhotoField } from '../explore/PhotoField'
 import { CatSelect, DeleteButton, MethodSelect, MoneyField } from './ui'
 import { useFinSettings, useSeriesEdit } from './useFinance'
+import { FlowAnother, useCreateFlow } from '../common/createFlow'
 
 /**
  * As janelas de criar e editar das Finanças. Tudo grava nas coleções de sempre (fila de gravação, Lixeira com Desfazer).
@@ -75,6 +76,7 @@ export function IncomeDialog({ open, income, onClose }: { open: boolean; income:
   )
 }
 function IncomeForm({ income, onClose }: { income: FinIncome | null; onClose: () => void }) {
+  const flow = useCreateFlow()
   const { settings } = useFinSettings()
   const recs = useCollection('fin_recurrences').data ?? []
   const rec = income?.recurrenceId ? recs.find((r) => r.id === income.recurrenceId) : null
@@ -113,7 +115,7 @@ function IncomeForm({ income, onClose }: { income: FinIncome | null; onClose: ()
         const rid = insertRec.mutate({ kind: 'entrada', name: fields.description, amount: value, category: fields.category, source: fields.source, incomeType: fields.incomeType, notes: fields.notes, ...rule, startDate: expected, active: true, generatedUntil: expected, position: 0, paymentMethod: null })
         insert.mutate({ ...fields, id: occurrenceId(rid, expected), recurrenceId: rid, recurrenceDate: expected })
       }
-      return onClose()
+      return flow.after(null, onClose, 'Entrada adicionada')
     }
     update.mutate({ id: income.id, patch: fields })
     if (rec && scope === 'proximos') {
@@ -160,6 +162,7 @@ function IncomeForm({ income, onClose }: { income: FinIncome | null; onClose: ()
       <Err text={error} />
       <div className="flex flex-wrap items-center justify-end gap-2">
         {income && <DeleteButton label="Excluir entrada" onDelete={() => (remove.mutate(income, 'Entrada excluída'), onClose())} />}
+        {!income && <FlowAnother flow={flow} />}
         <Button variant="secondary" onClick={onClose}>
           Cancelar
         </Button>
@@ -195,6 +198,7 @@ export function BillDialog({ open, bill, onClose }: { open: boolean; bill: FinBi
   )
 }
 function BillForm({ bill, onClose }: { bill: FinBill | null; onClose: () => void }) {
+  const flow = useCreateFlow()
   const { settings } = useFinSettings()
   const recs = useCollection('fin_recurrences').data ?? []
   const rec = bill?.recurrenceId ? recs.find((r) => r.id === bill.recurrenceId) : null
@@ -232,7 +236,7 @@ function BillForm({ bill, onClose }: { bill: FinBill | null; onClose: () => void
         const rid = newRec(due)
         insert.mutate({ ...fields, id: occurrenceId(rid, due), recurrenceId: rid, recurrenceDate: due })
       }
-      return onClose()
+      return flow.after(null, onClose, 'Conta adicionada')
     }
     update.mutate({ id: bill.id, patch: fields })
     if (rec && scope === 'proximos') {
@@ -275,6 +279,7 @@ function BillForm({ bill, onClose }: { bill: FinBill | null; onClose: () => void
       <Err text={error} />
       <div className="flex flex-wrap items-center justify-end gap-2">
         {bill && <DeleteButton label="Excluir vencimento" onDelete={() => (remove.mutate(bill, 'Vencimento excluído'), onClose())} />}
+        {!bill && <FlowAnother flow={flow} />}
         <Button variant="secondary" onClick={onClose}>
           Cancelar
         </Button>

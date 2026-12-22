@@ -8,6 +8,7 @@ import { useToggleTask } from '@/domain/hooks'
 import { PILLAR_KEYS, PILLARS, pillarVar, type PillarKey } from '@/domain/pillars'
 import { effectiveStatus, STATUSES, STORED_STATUS_KEYS, type StoredStatus } from '@/domain/statuses'
 import { dayMonth, todayISO } from '@/lib/format'
+import { AndOpenButton, FlowAnother, useCreateFlow } from '../common/createFlow'
 
 const PILLAR_OPTIONS = [{ value: '', label: 'Sem pilar' }, ...PILLAR_KEYS.map((k) => ({ value: k, label: PILLARS[k].name }))]
 const STATUS_OPTIONS = STORED_STATUS_KEYS.map((k) => ({ value: k, label: STATUSES[k].label }))
@@ -23,6 +24,7 @@ export function ProjectDialog({ project, draftGoalId, goals, tasks, onOpenChange
 }
 
 function Form({ project, draftGoalId, goals, tasks, onDone }: { project: Project | null; draftGoalId: string | null; goals: Goal[]; tasks: Task[]; onDone: () => void }) {
+  const flow = useCreateFlow('projeto')
   const today = todayISO()
   const insert = useInsert('projects')
   const update = useUpdate('projects')
@@ -57,7 +59,7 @@ function Form({ project, draftGoalId, goals, tasks, onDone }: { project: Project
     if (start && due && due < start) return setError('O prazo precisa ser depois do início.')
     const data = { title: t, pillar: (pillar || null) as PillarKey | null, status, goalId: goalId || null, startDate: start || null, dueDate: due || null, notes: notes.trim() || null }
     if (project) update.mutate({ id: project.id, patch: data })
-    else insert.mutate(data)
+    else return flow.after(insert.mutate(data), onDone, 'Projeto criado')
     onDone()
   }
 
@@ -135,9 +137,11 @@ function Form({ project, draftGoalId, goals, tasks, onDone }: { project: Project
             Excluir
           </Button>
         )}
+        {!project && <FlowAnother flow={flow} />}
         <Button variant="secondary" onClick={onDone}>
           Cancelar
         </Button>
+        {!project && <AndOpenButton flow={flow} />}
         <Button type="submit">{project ? 'Salvar' : 'Criar projeto'}</Button>
       </div>
     </form>
