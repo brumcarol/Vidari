@@ -67,7 +67,7 @@ test('Diário: rotinas Preencher Diário entram na Rotina sem duplicar', async (
   await expect(page.getByText('Preencher Diário', { exact: true })).toHaveCount(1)
 })
 
-test('Diário de leitura: registro com páginas lidas, frase que vai para o livro, abas que mudam de ordem', async ({ page }) => {
+test('Diário de leitura: Lendo agora, registro, estrelinhas e frase que vai para o livro', async ({ page }) => {
   const errors: string[] = []
   page.on('pageerror', (e) => errors.push(e.message))
   await page.goto('/biblioteca/livros')
@@ -79,10 +79,10 @@ test('Diário de leitura: registro com páginas lidas, frase que vai para o livr
   await d.getByRole('button', { name: 'Criar livro' }).click()
   await expect(page.getByRole('heading', { level: 1, name: 'Livro do Diário (teste)' })).toBeVisible()
 
-  // a mesma página nos dois lugares
-  await page.goto('/palavras/diario-de-leitura')
-  await expect(page.getByRole('heading', { level: 1, name: 'Diário de leitura' })).toBeVisible()
-  const now = page.getByRole('region', { name: 'Lendo agora: Livro do Diário (teste)' })
+  // Lendo agora: capa dura, registro e a página do livro no diário
+  await page.goto('/palavras/diario-de-leitura/lendo-agora')
+  await expect(page.getByRole('heading', { level: 1, name: 'Lendo agora' })).toBeVisible()
+  const now = page.getByRole('region', { name: 'Lendo agora' })
   await now.getByRole('button', { name: 'Registro' }).click()
   const f = page.getByRole('dialog')
   await f.getByLabel('Da página').fill('10')
@@ -93,20 +93,23 @@ test('Diário de leitura: registro com páginas lidas, frase que vai para o livr
   await f.getByRole('button', { name: 'Frase' }).click()
   await f.getByRole('textbox', { name: 'Frase 1' }).fill('Uma frase guardada (teste).')
   await f.getByRole('button', { name: 'Salvar registro' }).click()
-  await expect(now.getByText(/Página 40 de 200/)).toBeVisible()
+  await expect(now.getByText(/pág\. 40 de 200/)).toBeVisible()
 
-  await now.getByRole('button', { name: 'Abrir o diário do livro' }).click()
+  await now.getByRole('button', { name: 'Abrir Livro do Diário (teste) no Diário de leitura' }).click()
   const area = page.getByRole('article', { name: 'Diário de leitura: Livro do Diário (teste)' })
   await expect(area.getByText('Começou muito bem (teste).')).toBeVisible()
+  // estrelinhas: a nota de Personagens vai para a avaliação
+  await area.getByRole('group', { name: 'Avaliação em estrelas' }).getByRole('button').nth(3).click()
+  await expect(area.getByRole('button', { name: 'Continuar' })).toBeVisible()
   await area.getByRole('tab', { name: 'Frases' }).click()
   await expect(area.getByText('“Uma frase guardada (teste).”')).toBeVisible()
-  await area.getByRole('tab', { name: 'Avaliação completa' }).dispatchEvent('click')
-  await expect(area.getByText(/A avaliação abre quando você terminar/)).toBeVisible()
 
   // a frase é a mesma da página do livro
   await area.getByRole('link', { name: 'Na Biblioteca' }).click()
   await page.getByRole('tab', { name: /^Frases/ }).click()
   await expect(page.getByText('“Uma frase guardada (teste).”')).toBeVisible()
+  await page.getByRole('link', { name: 'Diário de leitura ›' }).click()
+  await expect(page.getByRole('article', { name: 'Diário de leitura: Livro do Diário (teste)' })).toBeVisible()
 
   // a antiga Biblioteca › Avaliações leva para o Diário de leitura, na parte das avaliações
   await page.goto('/biblioteca/avaliacoes')

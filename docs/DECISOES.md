@@ -995,3 +995,16 @@ Ela não quis Materiais e Biblioteca iguais ao Fichário: viraram páginas comun
 - As páginas continuam com `pillar: 'saude'` (cor, filtros) e `linkedTo: 'saude'`: aparecem também nos cartões da página da Saúde.
 - `NavGroup.linked`: a categoria mostra o nome do pilar ao lado do título no menu (Corpo → Saúde, Palavras → Estudos). As páginas de Palavras não mudaram de cor.
 - Treinos fica sem subpáginas no menu por enquanto (a página vai ser refeita).
+
+## D251 — Diário de leitura como o caderno dela (22/12)
+- Duas subpáginas: **Lendo agora** (capas de capa dura dos livros “lendo”, com Registro) e **Meu diário** (só os terminados; Capas ou Folhear na régua, período por ano e mês, busca).
+- A página de cada livro é um livro aberto: folha 1 = capa, dados e estrelinhas; folhas seguintes = a avaliação completa (as mesmas perguntas da Avaliação), continuando nas próximas folhas se for longa (setas).
+- Dados ao lado da capa e estrelinhas são escolhidos por ela (preferências `diario-leitura-dados` e `diario-leitura-criterios`; dados próprios por livro em `diario-leitura-livro:<id>`). Estrelinha “Geral” = nota do livro; as outras = notas por aspecto da avaliação, e aparecem também dentro da parte da avaliação com o mesmo nome.
+- Embaixo: Registros | Frases (página, quem disse, comentário) | Releituras, reordenáveis. Saíram Impressões (aqui) e Notas (na Biblioteca). Botões “Diário de leitura ›” e “Na Biblioteca ›”.
+- A página principal mantém Linha do tempo, Estatísticas e Avaliações na régua (nada se perdeu). Capas abrem em paginazinha/lateral/grande (tipo `leitura`).
+- Capas/Folhear ficaram como abas da régua (não subpáginas): é o mesmo conjunto de livros, só muda o jeito de ver.
+
+## D252 — Modelos de página do Diário montados (22/12)
+- Os modelos prontos das páginas extras agora vêm com a página montada (colunas, fichas em tabela, destaques, espaço de foto e galeria), não só títulos.
+- “Salvar como modelo” no menu ⋯ de qualquer página cria um modelo dela (preferência `diario-modelos`); aparecem em “Meus modelos” na Nova página, com opção de apagar. “Em branco” continua.
+- Folha do Diário sem pauta e sem amarelo (cor da superfície do tema).

@@ -766,7 +766,7 @@ export const bookSpineSchema = z.object({
   playlist: z.string().max(500).optional(),
 })
 export type BookSpine = z.infer<typeof bookSpineSchema>
-export const bookQuoteSchema = z.object({ id: z.string().min(1).max(40), text: z.string().max(2000), page: z.string().max(20).optional(), note: z.string().max(1000).optional(), /** quando foi guardada (Diário de leitura) */ date: isoDate.optional(), /** o registro de leitura de onde veio */ entryId: z.string().max(40).optional() })
+export const bookQuoteSchema = z.object({ id: z.string().min(1).max(40), text: z.string().max(2000), page: z.string().max(20).optional(), note: z.string().max(1000).optional(), /** quem disse (personagem) */ who: z.string().max(120).optional(), /** quando foi guardada (Diário de leitura) */ date: isoDate.optional(), /** o registro de leitura de onde veio */ entryId: z.string().max(40).optional() })
 export type BookQuote = z.infer<typeof bookQuoteSchema>
 /** Diário de leitura: em que página parou naquele dia. */
 export const BOOK_VERSIONS = ['fisico', 'digital', 'audio'] as const

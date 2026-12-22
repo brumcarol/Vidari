@@ -2,6 +2,7 @@ import { SpinePalette } from './SpinePalette'
 import { Capsule } from '../common/Capsule'
 import { useState } from 'react'
 import { ArrowLeft, Pencil, Plus } from 'lucide-react'
+import { Link } from '@tanstack/react-router'
 import { Button, PillGroup } from '@/design-system/components'
 import { useCollection, useUpdate } from '@/data/hooks'
 import { deletePhoto } from '@/data/media'
@@ -27,9 +28,8 @@ import { diaryQuotes, ReadingDiary, useBookEntries } from './ReadingDiary'
 import { SpineFace, useCoverColor, useSpineFonts } from './Spine'
 import { HardBook } from './HardBook'
 import { ReviewMini } from '../reviews/ReviewMini'
-import { PrefNotes } from '../common/SectionedNote'
 
-type Tab = 'diario' | 'citacoes' | 'notas' | 'review' | 'vezes' | 'ligacoes' | 'estante'
+type Tab = 'diario' | 'citacoes' | 'review' | 'vezes' | 'ligacoes' | 'estante'
 
 /** A página do livro: a faixa com a capa dura, a avaliação, as informações e, embaixo, o diário, as citações e o jeito dele na Estante. */
 export function BookPage({ book, onBack, onSaga }: { book: Book; onBack: () => void; onSaga?: (sagaId: string) => void }) {
@@ -69,7 +69,6 @@ export function BookPage({ book, onBack, onSaga }: { book: Book; onBack: () => v
   const tabs: { id: Tab; label: string }[] = [
     { id: 'diario', label: 'Diário de leitura' },
     { id: 'citacoes', label: book.quotes.length + dq.length ? `Frases · ${book.quotes.length + dq.length}` : 'Frases' },
-    { id: 'notas', label: 'Notas' },
     { id: 'review', label: 'Avaliação completa' },
     { id: 'vezes', label: readLog.length ? `Vezes que li · ${readLog.length}` : 'Vezes que li' },
     { id: 'ligacoes', label: 'Ligações' },
@@ -176,6 +175,9 @@ export function BookPage({ book, onBack, onSaga }: { book: Book; onBack: () => v
                   {review ? (review.status === 'rascunho' ? 'Continuar a avaliação' : 'Editar a avaliação') : 'Escrever avaliação'}
                 </button>
               )}
+              <Link to={'/palavras/diario-de-leitura/meu-diario' as never} search={{ livro: book.id } as never} className="bk-btn">
+                Diário de leitura ›
+              </Link>
               {book.status !== 'lido' && (
                 <button type="button" className="bk-btn is-main" onClick={update_}>
                   <Plus aria-hidden /> Atualizar leitura
@@ -271,7 +273,6 @@ export function BookPage({ book, onBack, onSaga }: { book: Book; onBack: () => v
             )}
             {tab === 'diario' && <ReadingDiary book={book} patch={patch} openNew={newEntry} onOpenedNew={() => setNewEntry(false)} />}
             {tab === 'citacoes' && <QuotesTab book={book} patch={patch} diary={dq} onDiary={() => setTab('diario')} />}
-            {tab === 'notas' && <PrefNotes prefKey={`notas:livro:${book.id}`} />}
             {tab === 'estante' && <ShelfTab book={book} patch={patch} />}
           </>
         }
@@ -368,14 +369,15 @@ function Progress({ book, pct, onPage }: { book: Book; pct: number | null; onPag
 const QUOTE_FIELDS: EntryField[] = [
   { key: 'text', label: 'O trecho', type: 'textarea', required: true, max: 2000 },
   { key: 'page', label: 'Página', type: 'text', max: 20, placeholder: 'ex.: 112' },
-  { key: 'note', label: 'Por que marcou', type: 'textarea', max: 1000 },
+  { key: 'who', label: 'Quem disse', type: 'text', max: 120, placeholder: 'o personagem (opcional)' },
+  { key: 'note', label: 'Meu comentário', type: 'textarea', max: 1000 },
 ]
 
 function QuotesTab({ book, patch, diary, onDiary }: { book: Book; patch: (p: Partial<Book>) => void; diary: ReturnType<typeof diaryQuotes>; onDiary: () => void }) {
   const [editing, setEditing] = useState<BookQuote | null>(null)
   const [creating, setCreating] = useState(false)
   const save = (v: Entry) => {
-    const q = { id: editing?.id ?? newId().slice(0, 8), text: v.text ?? '', page: v.page ?? undefined, note: v.note ?? undefined }
+    const q: BookQuote = { ...(editing ?? {}), id: editing?.id ?? newId().slice(0, 8), text: v.text ?? '', page: v.page || undefined, who: v.who || undefined, note: v.note || undefined, date: editing?.date ?? todayISO() }
     patch({ quotes: editing ? book.quotes.map((x) => (x.id === editing.id ? q : x)) : [...book.quotes, q] })
   }
   return (
@@ -387,7 +389,7 @@ function QuotesTab({ book, patch, diary, onDiary }: { book: Book; patch: (p: Par
           <li key={q.id}>
             <button type="button" className="writer-q book-quote w-full border-0 text-left" onClick={() => (setCreating(false), setEditing(q))}>
               <span className="whitespace-pre-line text-sm text-ink">“{q.text}”</span>
-              <span className="text-xs text-muted">{[q.page ? `pág. ${q.page}` : null, q.note].filter(Boolean).join(' · ')}</span>
+              <span className="text-xs text-muted">{[q.page ? `pág. ${q.page}` : null, q.who ? `disse: ${q.who}` : null, q.note].filter(Boolean).join(' · ')}</span>
             </button>
           </li>
         ))}

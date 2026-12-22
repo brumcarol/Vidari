@@ -6,6 +6,7 @@ import { useCollection, useUpdate } from '@/data/hooks'
 import { addDaysISO, todayISO } from '@/lib/format'
 import { TitlePage } from '../watch/TitlePage'
 import { BookPage } from '../books/BookPage'
+import { ReadingPeek } from '../reading/ReadingDiaryPage'
 import { HobbyPage } from '../hobbies/HobbyPage'
 import { ItemView } from './ItemRoute'
 import { CustomPropsPanel, WithItemProps } from '../common/customProps'
@@ -93,7 +94,8 @@ export function PeekDialog() {
     if (t.tipo === 'titulo') {
       const kind = titles?.find((x) => x.id === t.id)?.kind
       void navigate({ to: kind === 'serie' ? '/assistir/series' : '/assistir/filmes', search: { t: t.id } } as never)
-    } else if (t.tipo === 'livro') void navigate({ to: '/biblioteca/livros', search: { b: t.id } } as never)
+    } else if (t.tipo === 'leitura') void navigate({ to: '/palavras/diario-de-leitura/meu-diario', search: { livro: t.id } } as never)
+    else if (t.tipo === 'livro') void navigate({ to: '/biblioteca/livros', search: { b: t.id } } as never)
     else if (t.tipo === 'hobby') void navigate({ to: '/hobbies', search: { h: t.id } } as never)
     else void navigate({ to: '/ver/$tipo/$id', params: { tipo: t.tipo, id: t.id }, search: { ...(t.data ? { data: t.data } : {}), ...(t.aba ? { aba: t.aba } : {}) } } as never)
   }
@@ -155,6 +157,7 @@ export function PeekDialog() {
 function PeekBody({ target }: { target: PeekTarget }) {
   if (target.tipo === 'titulo') return <TitlePeek id={target.id} />
   if (target.tipo === 'livro') return <BookPeek id={target.id} />
+  if (target.tipo === 'leitura') return <ReadingPeek id={target.id} />
   if (target.tipo === 'hobby') return <HobbyPeek id={target.id} />
   return <ItemView tipo={target.tipo} id={target.id} search={{ data: target.data, aba: target.aba }} />
 }

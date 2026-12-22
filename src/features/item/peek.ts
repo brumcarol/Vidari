@@ -3,7 +3,7 @@ import { create } from 'zustand'
 import type { ItemKind } from './ItemRoute'
 
 /** O que a paginazinha pode mostrar: as coisas de /ver/<tipo>/<id> e filmes/séries, livros e hobbies. */
-export type PeekKind = ItemKind | 'titulo' | 'livro' | 'hobby'
+export type PeekKind = ItemKind | 'titulo' | 'livro' | 'hobby' | 'leitura'
 /** `edit`: veio do lápis; abre direto a janela de editar (a paginazinha fica por trás, escondida). */
 /** `como`: força um jeito de abrir (ex.: o botão “Lateral” da paginazinha); sem ele, vale o “Ao tocar, abrir:” da página. */
 export type PeekTarget = { tipo: PeekKind; id: string; data?: string; aba?: string; edit?: boolean; como?: 'mini' | 'lateral' | 'grande' }

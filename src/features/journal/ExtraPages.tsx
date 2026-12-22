@@ -8,13 +8,27 @@ import { Button, Dialog } from '@/design-system/components'
 import { toast } from '@/design-system/components/Toaster'
 import { NoteEditor } from '../studies/NoteEditor'
 import { firstImage, usePageWriter } from './data'
-import { PAGE_TEMPLATES, templateOf } from './templates'
+import { fromMine, PAGE_TEMPLATES, templateOf, type MyTemplate } from './templates'
+import { usePreference } from '../prefs/usePreference'
+import { newId } from '@/lib/id'
+
+function useMyTemplates() {
+  const pref = usePreference<{ list: MyTemplate[] }>('diario-modelos', { list: [] })
+  return { list: pref.value.list, save: (list: MyTemplate[]) => pref.save({ list }) }
+}
 import { dayMonthLong, isISODay } from './ui'
 
 /** As páginas extras de um dia: cartões (com a primeira foto de capa) e “+ Nova página”. */
 export function ExtraPagesGrid({ day, pages, onOpen }: { day: string; pages: JournalPage[]; onOpen: (id: string) => void }) {
   const [picking, setPicking] = useState(false)
   const writer = usePageWriter()
+  const mine = useMyTemplates()
+  const createMine = (t: MyTemplate) => {
+    const pos = pages.length ? Math.max(...pages.map((p) => p.position)) + 1 : 0
+    const id = writer.create(day, t.label, null, fromMine(t), pos)
+    setPicking(false)
+    onOpen(id)
+  }
   const create = (tplId: string) => {
     const t = templateOf(tplId)
     const pos = pages.length ? Math.max(...pages.map((p) => p.position)) + 1 : 0
@@ -34,7 +48,26 @@ export function ExtraPagesGrid({ day, pages, onOpen }: { day: string; pages: Jou
         </button>
       </div>
       {picking && (
-        <Dialog open onOpenChange={setPicking} title="Nova página" description={`Para ${dayMonthLong(day)}. O modelo é só um começo: dá para mudar tudo depois.`}>
+        <Dialog open onOpenChange={setPicking} title="Nova página" description={`Para ${dayMonthLong(day)}. Os modelos já vêm montados; dá para mudar tudo depois.`}>
+          <h3 className="jn-tpl-h">Meus modelos</h3>
+          {mine.list.length ? (
+            <div className="jn-tpl">
+              {mine.list.map((t) => (
+                <div key={t.id} className="jn-tpl-mine">
+                  <button type="button" className="jn-tpl-opt" onClick={() => createMine(t)}>
+                    <i aria-hidden>★</i>
+                    {t.label}
+                  </button>
+                  <button type="button" className="icon-btn icon-btn-sm" aria-label={`Apagar o modelo ${t.label}`} onClick={() => window.confirm(`Apagar o modelo “${t.label}”? As páginas feitas com ele continuam.`) && mine.save(mine.list.filter((x) => x.id !== t.id))}>
+                    ×
+                  </button>
+                </div>
+              ))}
+            </div>
+          ) : (
+            <p className="m-0 text-sm text-muted">Monte uma página do jeito que quiser e, no menu dela (⋯), toque em “Salvar como modelo”. Ela aparece aqui.</p>
+          )}
+          <h3 className="jn-tpl-h">Prontos</h3>
           <div className="jn-tpl">
             {PAGE_TEMPLATES.map((t) => (
               <button key={t.id} type="button" className="jn-tpl-opt" style={{ '--tc': t.color } as CSSProperties} onClick={() => create(t.id)}>
@@ -61,6 +94,7 @@ function Cover({ page }: { page: JournalPage }) {
 
 function PageCard({ page, index, pages, onOpen }: { page: JournalPage; index: number; pages: JournalPage[]; onOpen: () => void }) {
   const writer = usePageWriter()
+  const mine = useMyTemplates()
   const [moving, setMoving] = useState(false)
   const name = page.title || 'Página sem título'
   const swap = (d: number) => {
@@ -97,6 +131,16 @@ function PageCard({ page, index, pages, onOpen }: { page: JournalPage; index: nu
             <Popover.Close asChild>
               <button type="button" onClick={() => (writer.duplicate(page), toast({ message: 'Página duplicada.' }))}>
                 Duplicar
+              </button>
+            </Popover.Close>
+            <Popover.Close asChild>
+              <button type="button" onClick={() => {
+                const label = window.prompt('Nome do modelo', page.title || 'Meu modelo')
+                if (!label?.trim()) return
+                mine.save([...mine.list, { id: newId().slice(0, 8), label: label.trim().slice(0, 60), blocks: page.blocks }])
+                toast({ message: `Modelo “${label.trim()}” salvo. Ele aparece em Nova página.` })
+              }}>
+                Salvar como modelo
               </button>
             </Popover.Close>
             <Popover.Close asChild>

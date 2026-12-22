@@ -1171,3 +1171,9 @@ Prévia aprovada: “Prévia: Sagas e Ouvir” (8 telas). Mudança no banco (mig
 - Retrospectiva: mês e ano em pílula com ⌄, no formato dos outros filtros (sem a caixa de data).
 - Hoje e Caderno: “ir para a data” virou um botão redondo com o calendário.
 - Visão geral: “Na Rotina” virou 2 botõezinhos dentro do cartão do dia.
+
+## Diário de leitura no formato do caderno (22/12)
+- Subpáginas Lendo agora e Meu diário; página do livro em livro aberto (capa, dados e estrelinhas editáveis, avaliação completa folheável).
+- Frases com “quem disse”; saíram Impressões e a aba Notas da Biblioteca; botões entre Biblioteca e Diário de leitura.
+- Diário: folha lisa (sem pauta, sem amarelo); modelos de página montados de verdade + “Salvar como modelo”.
+
