@@ -1,0 +1,391 @@
+import { useMemo, useState, type ReactNode } from 'react'
+import { Check, Minus, Plus, Search, Trash2, X } from 'lucide-react'
+import { Button, Dialog, SelectField, TextArea, TextField } from '@/design-system/components'
+import type { FoodIngredient, FoodItem, FoodKind } from '@/domain/entities'
+import { fmtQty, round } from '@/domain/food'
+import { todayISO } from '@/lib/format'
+import { cn } from '@/lib/cn'
+import { Photo, PhotoField } from '../explore/PhotoField'
+import type { Food } from './useFood'
+
+const fold = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
+export const num = (s: string) => {
+  const t = s.replace(/\s/g, '').replace(/\.(?=\d{3}(\D|$))/g, '').replace(',', '.')
+  if (!t) return null
+  const n = Number(t)
+  return Number.isFinite(n) ? n : null
+}
+export const numIn = (n: number | null | undefined) => (n == null ? '' : String(round(n, 3)).replace('.', ','))
+
+/** Cápsula de cantos suaves (a da prévia): tom claro da cor, texto escuro. */
+export function Cap({ text, color, onClick, title, className }: { text: ReactNode; color?: string | null; onClick?: () => void; title?: string; className?: string }) {
+  const style = { '--c': color ?? 'var(--v-muted)' } as React.CSSProperties
+  return onClick ? (
+    <button type="button" className={cn('cap-n', className)} style={style} onClick={onClick} title={title}>
+      {text}
+    </button>
+  ) : (
+    <span className={cn('cap-n', className)} style={style} title={title}>
+      {text}
+    </span>
+  )
+}
+
+export const KIND_LABELS: Record<FoodKind, string> = { ingrediente: 'Ingrediente', preparo: 'Receita / preparo', montagem: 'Montagem de prato', produto: 'Produto de casa' }
+
+/** A cor e o nome da categoria de uma coisa (Biblioteca para receitas; Mercado para ingredientes e produtos). */
+export function catInfo(food: Food, it: FoodItem) {
+  const c = food.catOf(it.category)
+  if (c) return { label: c.label, color: c.color }
+  const m = food.marketCatOf(it.marketCat)
+  if (m) return { label: m.label, color: m.group === 'casa' ? '#3f8f8f' : '#5a6fa0' }
+  if (it.kind === 'montagem') return { label: 'Montagem', color: '#b0703a' }
+  return { label: KIND_LABELS[it.kind], color: '#8a8399' }
+}
+
+export function Thumb({ it, className }: { it: Pick<FoodItem, 'photo' | 'name'>; className?: string }) {
+  return <Photo src={it.photo} alt="" className={cn('fd-thumb', className)} fallback={<span className={cn('fd-thumb is-empty', className)}>{it.name.slice(0, 1).toUpperCase()}</span>} />
+}
+
+/** Escolher coisas da Biblioteca (busca + categorias + fotos). Marca várias e devolve os ids. */
+export function ItemPicker({ food, open, onClose, title, filter, onPick, multi = true, chosen = [] }: { food: Food; open: boolean; onClose: () => void; title: string; filter?: (it: FoodItem) => boolean; onPick: (ids: string[]) => void; multi?: boolean; chosen?: string[] }) {
+  const [q, setQ] = useState('')
+  const [cat, setCat] = useState<string | null>(null)
+  const [sel, setSel] = useState<string[]>([])
+  const pool = useMemo(() => food.items.filter((i) => (filter ? filter(i) : true)), [food.items, filter])
+  const cats = useMemo(() => {
+    const seen = new Map<string, { label: string; color: string }>()
+    for (const i of pool) {
+      const c = catInfo(food, i)
+      seen.set(c.label, c)
+    }
+    return [...seen.values()]
+  }, [pool, food])
+  const shown = pool.filter((i) => (!q || fold(i.name).includes(fold(q))) && (!cat || catInfo(food, i).label === cat))
+  const close = () => {
+    setSel([])
+    setQ('')
+    onClose()
+  }
+  return (
+    <Dialog open={open} onOpenChange={(o) => !o && close()} title={title} wide>
+      <div className="flex flex-col gap-3">
+        <label className="fd-search">
+          <Search aria-hidden className="h-4 w-4" />
+          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Buscar na Biblioteca" aria-label="Buscar na Biblioteca" />
+        </label>
+        <div className="flex flex-wrap gap-1">
+          <Cap text="Todas" color={cat ? null : 'var(--v-brand)'} onClick={() => setCat(null)} />
+          {cats.map((c) => (
+            <Cap key={c.label} text={c.label} color={c.color} onClick={() => setCat(cat === c.label ? null : c.label)} className={cat === c.label ? 'is-on' : undefined} />
+          ))}
+        </div>
+        {shown.length ? (
+          <div className="fd-pick">
+            {shown.map((i) => {
+              const on = sel.includes(i.id) || chosen.includes(i.id)
+              const c = catInfo(food, i)
+              return (
+                <button
+                  key={i.id}
+                  type="button"
+                  className={cn('fd-pc', on && 'is-on')}
+                  aria-pressed={on}
+                  onClick={() => {
+                    if (!multi) {
+                      onPick([i.id])
+                      close()
+                      return
+                    }
+                    setSel((s) => (s.includes(i.id) ? s.filter((x) => x !== i.id) : [...s, i.id]))
+                  }}
+                >
+                  <Thumb it={i} />
+                  <b>{i.name}</b>
+                  <Cap text={c.label} color={c.color} />
+                </button>
+              )
+            })}
+          </div>
+        ) : (
+          <p className="m-0 text-sm text-muted">Nada encontrado. Cadastre na Biblioteca.</p>
+        )}
+        {multi && (
+          <div className="flex justify-end gap-2">
+            <Button variant="ghost" onClick={close}>
+              Cancelar
+            </Button>
+            <Button
+              disabled={!sel.length}
+              onClick={() => {
+                onPick(sel)
+                close()
+              }}
+            >
+              Adicionar {sel.length ? `(${sel.length})` : ''}
+            </Button>
+          </div>
+        )}
+      </div>
+    </Dialog>
+  )
+}
+
+/** Cadastrar ou editar qualquer coisa da Biblioteca (o mesmo registro serve ao estoque e às compras). */
+export function FoodItemDialog({ food, open, onClose, item, preset }: { food: Food; open: boolean; onClose: () => void; item?: FoodItem | null; preset?: Partial<FoodItem> }) {
+  return open ? <FoodItemForm food={food} onClose={onClose} item={item ?? null} preset={preset ?? {}} /> : null
+}
+
+function FoodItemForm({ food, onClose, item, preset }: { food: Food; onClose: () => void; item: FoodItem | null; preset: Partial<FoodItem> }) {
+  const base = { ...preset, ...(item ?? {}) } as Partial<FoodItem>
+  const [kind, setKind] = useState<FoodKind>(base.kind ?? 'preparo')
+  const [f, setF] = useState({
+    name: base.name ?? '',
+    category: base.category ?? '',
+    marketCat: base.marketCat ?? '',
+    description: base.description ?? '',
+    unit: base.unit ?? '',
+    stock: numIn(base.stock),
+    stockMin: numIn(base.stockMin),
+    stockIdeal: numIn(base.stockIdeal),
+    location: base.location ?? '',
+    priceEst: numIn(base.priceEst),
+    servings: numIn(base.servings ?? 2),
+    minutes: base.minutes == null ? '' : String(base.minutes),
+    yieldText: base.yieldText ?? '',
+    glasses: base.glasses == null ? '' : String(base.glasses),
+    difficulty: base.difficulty ?? '',
+    steps: (base.steps ?? []).join('\n'),
+    links: (base.links ?? []).map((l) => (l.label ? `${l.label} | ${l.url}` : l.url)).join('\n'),
+    notes: base.notes ?? '',
+  })
+  const [photo, setPhoto] = useState<string[]>(base.photo ? [base.photo] : [])
+  const [ings, setIngs] = useState<FoodIngredient[]>(base.ingredients ?? [])
+  const [picking, setPicking] = useState(false)
+  const [newIng, setNewIng] = useState('')
+  const set = (k: keyof typeof f) => (e: { target: { value: string } }) => setF((s) => ({ ...s, [k]: e.target.value }))
+  const stocky = kind === 'ingrediente' || kind === 'produto'
+  const save = () => {
+    if (!f.name.trim()) return
+    const data: Partial<FoodItem> = {
+      kind,
+      name: f.name.trim().slice(0, 200),
+      category: f.category || null,
+      marketCat: f.marketCat || null,
+      photo: photo[0] ?? null,
+      description: f.description.trim() || null,
+      unit: f.unit.trim() || null,
+      stockMin: num(f.stockMin),
+      stockIdeal: num(f.stockIdeal),
+      location: f.location.trim() || null,
+      priceEst: num(f.priceEst),
+      servings: num(f.servings) && num(f.servings)! > 0 ? num(f.servings)! : 2,
+      minutes: f.minutes ? Math.max(0, Math.round(Number(f.minutes)) || 0) : null,
+      yieldText: f.yieldText.trim() || null,
+      glasses: f.glasses ? Math.max(0, Math.round(Number(f.glasses)) || 0) : null,
+      difficulty: f.difficulty || null,
+      steps: f.steps.split('\n').map((s) => s.trim()).filter(Boolean),
+      links: f.links
+        .split('\n')
+        .map((l) => l.trim())
+        .filter(Boolean)
+        .map((l) => {
+          const [a, b] = l.includes('|') ? l.split('|').map((x) => x.trim()) : ['', l]
+          return { label: (a ?? '').slice(0, 120), url: (b ?? '').slice(0, 2000) }
+        }),
+      notes: f.notes.trim() || null,
+      ingredients: ings,
+    }
+    if (item) {
+      // o estoque atual muda pelo histórico (− / + ou compra), não aqui; só no primeiro cadastro
+      food.updateItem.mutate({ id: item.id, patch: data })
+    } else {
+      food.insertItem.mutate({ ...data, stock: num(f.stock), parts: preset.parts ?? [], uses: [], favorite: false, position: Date.now() } as never)
+    }
+    onClose()
+  }
+  const addNewIngredient = () => {
+    const name = newIng.trim()
+    if (!name) return
+    const id = food.insertItem.mutate({ kind: 'ingrediente', name, ingredients: [], parts: [], steps: [], servings: 2, links: [], uses: [], favorite: false, position: Date.now() } as never)
+    setIngs((s) => [...s, { id, qty: null, unit: null }])
+    setNewIng('')
+  }
+  return (
+    <Dialog open onOpenChange={(o) => !o && onClose()} title={item ? `Editar ${item.name}` : 'Novo na Biblioteca'} wide>
+      <div className="flex flex-col gap-3">
+        {!item && (
+          <SelectField label="Tipo" value={kind} onChange={(e) => setKind(e.target.value as FoodKind)} options={(Object.keys(KIND_LABELS) as FoodKind[]).filter((k) => k !== 'montagem').map((k) => ({ value: k, label: KIND_LABELS[k] }))} />
+        )}
+        <TextField label="Nome" value={f.name} onChange={set('name')} autoFocus />
+        <div className="grid gap-3 tablet:grid-cols-2">
+          {!stocky && <SelectField label="Categoria da Biblioteca" value={f.category} onChange={set('category')} options={[{ value: '', label: '—' }, ...food.foodCats.map((c) => ({ value: c.id, label: c.label }))]} />}
+          <SelectField label="Categoria no Mercado" value={f.marketCat} onChange={set('marketCat')} options={[{ value: '', label: '—' }, ...food.marketCats.map((c) => ({ value: c.id, label: `${c.emoji} ${c.label}` }))]} />
+        </div>
+        <PhotoField label="Foto" value={photo} onChange={setPhoto} folder="alimentacao" max={1} />
+        <TextArea label="Descrição" value={f.description} onChange={set('description')} rows={2} />
+        {stocky ? (
+          <div className="grid gap-3 tablet:grid-cols-3">
+            <TextField label="Unidade (g, kg, ml, L, un…)" value={f.unit} onChange={set('unit')} />
+            {!item && <TextField label="Tenho agora" value={f.stock} onChange={set('stock')} inputMode="decimal" />}
+            <TextField label="Mínimo" value={f.stockMin} onChange={set('stockMin')} inputMode="decimal" />
+            <TextField label="Ideal" value={f.stockIdeal} onChange={set('stockIdeal')} inputMode="decimal" />
+            <TextField label="Local (geladeira, despensa…)" value={f.location} onChange={set('location')} />
+            <TextField label="Preço estimado (R$)" value={f.priceEst} onChange={set('priceEst')} inputMode="decimal" />
+          </div>
+        ) : (
+          <>
+            <div className="grid gap-3 tablet:grid-cols-3">
+              <TextField label="Porções (pessoas)" value={f.servings} onChange={set('servings')} inputMode="decimal" />
+              <TextField label="Tempo (min)" value={f.minutes} onChange={set('minutes')} inputMode="numeric" />
+              <TextField label="Rendimento" value={f.yieldText} onChange={set('yieldText')} placeholder="ex.: 1 forma" />
+              <TextField label="Copos / xícaras" value={f.glasses} onChange={set('glasses')} inputMode="numeric" />
+              <SelectField label="Dificuldade" value={f.difficulty} onChange={set('difficulty')} options={[{ value: '', label: '—' }, { value: 'Fácil', label: 'Fácil' }, { value: 'Média', label: 'Média' }, { value: 'Difícil', label: 'Difícil' }]} />
+            </div>
+            <fieldset className="fd-fset">
+              <legend>Ingredientes (para {f.servings || 2} porções)</legend>
+              {ings.map((g, i) => {
+                const it = food.byId.get(g.id)
+                return (
+                  <div key={`${g.id}-${i}`} className="fd-ing-row">
+                    <span className="truncate font-semibold">{it?.name ?? 'Item excluído'}</span>
+                    <input aria-label={`Quantidade de ${it?.name ?? ''}`} value={numIn(g.qty)} inputMode="decimal" placeholder="qtd." onChange={(e) => setIngs((s) => s.map((x, j) => (j === i ? { ...x, qty: num(e.target.value) } : x)))} />
+                    <input aria-label={`Unidade de ${it?.name ?? ''}`} value={g.unit ?? it?.unit ?? ''} placeholder="un." onChange={(e) => setIngs((s) => s.map((x, j) => (j === i ? { ...x, unit: e.target.value.slice(0, 20) || null } : x)))} />
+                    <button type="button" className="icon-btn" aria-label={`Tirar ${it?.name ?? ''}`} onClick={() => setIngs((s) => s.filter((_, j) => j !== i))}>
+                      <X aria-hidden className="h-4 w-4" />
+                    </button>
+                  </div>
+                )
+              })}
+              <div className="flex flex-wrap items-center gap-2">
+                <Button variant="secondary" size="sm" onClick={() => setPicking(true)}>
+                  <Plus aria-hidden className="h-4 w-4" /> Da Biblioteca
+                </Button>
+                <input className="fd-inline" value={newIng} onChange={(e) => setNewIng(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && (e.preventDefault(), addNewIngredient())} placeholder="ou digite um ingrediente novo" aria-label="Ingrediente novo" />
+                {newIng.trim() && (
+                  <Button size="sm" variant="ghost" onClick={addNewIngredient}>
+                    Criar
+                  </Button>
+                )}
+              </div>
+            </fieldset>
+            <TextArea label="Modo de preparo (uma etapa por linha)" value={f.steps} onChange={set('steps')} rows={4} />
+            <TextArea label="Vídeos e links (um por linha: nome | link)" value={f.links} onChange={set('links')} rows={2} />
+          </>
+        )}
+        <TextArea label="Observações" value={f.notes} onChange={set('notes')} rows={2} />
+        <div className="flex justify-end gap-2">
+          <Button variant="ghost" onClick={onClose}>
+            Cancelar
+          </Button>
+          <Button onClick={save} disabled={!f.name.trim()}>
+            Salvar
+          </Button>
+        </div>
+      </div>
+      <ItemPicker food={food} open={picking} onClose={() => setPicking(false)} title="Ingredientes da Biblioteca" filter={(i) => i.id !== item?.id && i.kind !== 'montagem'} onPick={(ids) => setIngs((s) => [...s, ...ids.filter((id) => !s.some((x) => x.id === id)).map((id) => ({ id, qty: null, unit: food.byId.get(id)?.unit ?? null }))])} />
+    </Dialog>
+  )
+}
+
+/** Conferir a baixa no estoque: nada sai sem ela confirmar, e dá para mudar cada quantidade. */
+export function ConsumeDialog({ food, rows, open, onClose, title, refId, note, onDone }: { food: Food; rows: { itemId: string; qty: number; unit: string | null }[]; open: boolean; onClose: () => void; title: string; refId: string; note: string; onDone?: () => void }) {
+  return open ? <ConsumeForm food={food} rows={rows} onClose={onClose} title={title} refId={refId} note={note} onDone={onDone} /> : null
+}
+function ConsumeForm({ food, rows, onClose, title, refId, note, onDone }: { food: Food; rows: { itemId: string; qty: number; unit: string | null }[]; onClose: () => void; title: string; refId: string; note: string; onDone?: () => void }) {
+  const [vals, setVals] = useState(() => rows.map((r) => ({ ...r, on: true, txt: numIn(r.qty) })))
+  return (
+    <Dialog open onOpenChange={(o) => !o && onClose()} title={title} description="Confira o que realmente usou. Só sai do estoque o que estiver marcado.">
+      <div className="flex flex-col gap-2">
+        {vals.length ? (
+          vals.map((v, i) => {
+            const it = food.byId.get(v.itemId)
+            return (
+              <label key={v.itemId + i} className="fd-ing-row">
+                <input type="checkbox" checked={v.on} onChange={(e) => setVals((s) => s.map((x, j) => (j === i ? { ...x, on: e.target.checked } : x)))} />
+                <span className="truncate font-semibold">{it?.name}</span>
+                <input aria-label={`Quanto usou de ${it?.name ?? ''}`} value={v.txt} inputMode="decimal" onChange={(e) => setVals((s) => s.map((x, j) => (j === i ? { ...x, txt: e.target.value } : x)))} />
+                <span className="text-sm text-muted">
+                  {v.unit ?? it?.unit ?? ''} · tem {fmtQty(it?.stock, it?.unit)}
+                </span>
+              </label>
+            )
+          })
+        ) : (
+          <p className="m-0 text-sm text-muted">Esta preparação ainda não tem ingredientes com quantidade.</p>
+        )}
+        <div className="flex justify-end gap-2">
+          <Button variant="ghost" onClick={onClose}>
+            Não dar baixa
+          </Button>
+          <Button
+            disabled={!vals.some((v) => v.on)}
+            onClick={() => {
+              food.consume(vals.filter((v) => v.on).map((v) => ({ itemId: v.itemId, qty: num(v.txt) ?? 0 })), refId, note)
+              onDone?.()
+              onClose()
+            }}
+          >
+            <Check aria-hidden className="h-4 w-4" /> Dar baixa
+          </Button>
+        </div>
+      </div>
+    </Dialog>
+  )
+}
+
+/** − e + do estoque (ajuste, fica no histórico). */
+export function StockStepper({ food, it }: { food: Food; it: FoodItem }) {
+  const step = it.unit && /^(g|ml)$/i.test(it.unit) ? 100 : 1
+  return (
+    <span className="fd-step">
+      <button type="button" aria-label={`Tirar ${step} de ${it.name}`} onClick={() => food.moveStock(it, -Math.min(step, Math.max(0, it.stock ?? 0)) || -0, 'ajuste')} disabled={(it.stock ?? 0) <= 0}>
+        <Minus aria-hidden />
+      </button>
+      <button type="button" aria-label={`Pôr ${step} em ${it.name}`} onClick={() => food.moveStock(it, step, 'ajuste')}>
+        <Plus aria-hidden />
+      </button>
+    </span>
+  )
+}
+
+/** Registrar uma compra de verdade (vai para o histórico de preços e soma ao estoque). */
+export function PurchaseDialog({ food, it, open, onClose }: { food: Food; it: FoodItem; open: boolean; onClose: () => void }) {
+  const [qty, setQty] = useState('')
+  const [price, setPrice] = useState('')
+  const [store, setStore] = useState('')
+  const [day, setDay] = useState(todayISO())
+  if (!open) return null
+  return (
+    <Dialog open onOpenChange={(o) => !o && onClose()} title={`Compra de ${it.name}`}>
+      <div className="grid gap-3 tablet:grid-cols-2">
+        <TextField label={`Quantidade (${it.unit ?? 'un'})`} value={qty} onChange={(e) => setQty(e.target.value)} inputMode="decimal" autoFocus />
+        <TextField label="Valor pago (R$)" value={price} onChange={(e) => setPrice(e.target.value)} inputMode="decimal" />
+        <TextField label="Estabelecimento" value={store} onChange={(e) => setStore(e.target.value)} />
+        <TextField label="Data" type="date" value={day} onChange={(e) => setDay(e.target.value)} />
+      </div>
+      <div className="mt-3 flex justify-end gap-2">
+        <Button variant="ghost" onClick={onClose}>
+          Cancelar
+        </Button>
+        <Button
+          disabled={!(num(qty) && num(qty)! > 0)}
+          onClick={() => {
+            food.moveStock(it, num(qty)!, 'compra', { price: num(price), store: store.trim() || null, day })
+            onClose()
+          }}
+        >
+          Registrar compra
+        </Button>
+      </div>
+    </Dialog>
+  )
+}
+
+export function DeleteButton({ label, onClick }: { label: string; onClick: () => void }) {
+  return (
+    <Button variant="ghost" size="sm" onClick={onClick} aria-label={label}>
+      <Trash2 aria-hidden className="h-4 w-4" /> Excluir
+    </Button>
+  )
+}

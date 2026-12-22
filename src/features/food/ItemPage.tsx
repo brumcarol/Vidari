@@ -1,0 +1,342 @@
+import { useState } from 'react'
+import { ChevronLeft, ExternalLink, Pencil, Plus, ShoppingBasket, Star, Utensils } from 'lucide-react'
+import { Button, Dialog, TextArea, TextField } from '@/design-system/components'
+import type { FoodItem } from '@/domain/entities'
+import { avgUnitPrice, consolidate, fmtMoney, fmtQty, needsOf, purchasesOf, restockQty, round, stockState, STOCK_STATE_COLORS, STOCK_STATE_LABELS, toBuy } from '@/domain/food'
+import { longDate } from '../reading/BookArea'
+import { todayISO } from '@/lib/format'
+import { Photo, PhotoField } from '../explore/PhotoField'
+import { Cap, catInfo, ConsumeDialog, DeleteButton, FoodItemDialog, KIND_LABELS, PurchaseDialog, StockStepper } from './parts'
+import type { Food } from './useFood'
+
+/** A página de cada coisa da Biblioteca: ingrediente/produto (estoque e compras) ou receita/montagem (porções × estoque). */
+export function FoodItemPage({ food, it, onBack, onOpen }: { food: Food; it: FoodItem; onBack: () => void; onOpen: (id: string) => void }) {
+  const [edit, setEdit] = useState(false)
+  const c = catInfo(food, it)
+  const stocky = it.kind === 'ingrediente' || it.kind === 'produto'
+  return (
+    <article className="fd-page" aria-label={it.name}>
+      <button type="button" className="fd-back" onClick={onBack}>
+        <ChevronLeft aria-hidden className="h-4 w-4" /> Voltar
+      </button>
+      <header className="fd-hero" style={{ '--c': c.color } as React.CSSProperties}>
+        <Photo src={it.photo} alt="" className="fd-hero-ph" fallback={<span className="fd-hero-ph is-empty">{it.name.slice(0, 1)}</span>} />
+        <div className="min-w-0">
+          <p className="fd-kind">{KIND_LABELS[it.kind]}</p>
+          <h2 className="fd-title">{it.name}</h2>
+          <div className="flex flex-wrap gap-1">
+            <Cap text={c.label} color={c.color} />
+            {it.minutes != null && <Cap text={`${it.minutes} min`} color="#8a8399" />}
+            {it.difficulty && <Cap text={it.difficulty} color="#4e8a6a" />}
+            {it.yieldText && <Cap text={it.yieldText} color="#8a6248" />}
+            {it.glasses != null && <Cap text={`${it.glasses} copos`} color="#8b6bb8" />}
+            {stocky && it.location && <Cap text={it.location} color="#3f8f8f" />}
+          </div>
+          {it.description && <p className="mt-2 text-sm">{it.description}</p>}
+          <div className="mt-2 flex flex-wrap gap-2">
+            <Button size="sm" variant="secondary" onClick={() => setEdit(true)}>
+              <Pencil aria-hidden className="h-4 w-4" /> Editar
+            </Button>
+            <DeleteButton
+              label={`Excluir ${it.name}`}
+              onClick={() => {
+                food.removeItem.mutate(it, `${it.name} excluído`)
+                onBack()
+              }}
+            />
+          </div>
+        </div>
+      </header>
+      {stocky ? <StockSide food={food} it={it} /> : <RecipeSide food={food} it={it} onOpen={onOpen} />}
+      {it.notes && (
+        <section className="fd-sec">
+          <h3>Observações</h3>
+          <p className="m-0 whitespace-pre-line text-sm">{it.notes}</p>
+        </section>
+      )}
+      <FoodItemDialog food={food} open={edit} onClose={() => setEdit(false)} item={it} />
+    </article>
+  )
+}
+
+function StockSide({ food, it }: { food: Food; it: FoodItem }) {
+  const [buy, setBuy] = useState(false)
+  const st = stockState(it)
+  const ps = purchasesOf(food.moves, it.id)
+  const avg = avgUnitPrice(food.moves, it.id)
+  const restock = restockQty(it)
+  const moves = food.moves.filter((m) => m.itemId === it.id).sort((a, b) => b.day.localeCompare(a.day) || b.createdAt.localeCompare(a.createdAt))
+  const last = ps[0]
+  return (
+    <>
+      <div className="fd-stats">
+        <div className="fd-stat">
+          <small>Tem agora</small>
+          <b>{fmtQty(it.stock, it.unit)}</b>
+          <StockStepper food={food} it={it} />
+        </div>
+        <div className="fd-stat">
+          <small>Situação</small>
+          <Cap text={STOCK_STATE_LABELS[st]} color={STOCK_STATE_COLORS[st]} />
+        </div>
+        <div className="fd-stat">
+          <small>Mínimo · ideal</small>
+          <b>
+            {fmtQty(it.stockMin)} · {fmtQty(it.stockIdeal, it.unit)}
+          </b>
+        </div>
+        <div className="fd-stat">
+          <small>Média de preço</small>
+          <b>{avg == null ? '—' : `${fmtMoney(avg)}/${it.unit ?? 'un'}`}</b>
+          <small>{ps.length ? `${ps.length} ${ps.length === 1 ? 'compra' : 'compras'}` : 'sem compras registradas'}</small>
+        </div>
+        <div className="fd-stat">
+          <small>Última compra</small>
+          <b>{last ? longDate(last.day) : '—'}</b>
+          <small>{last ? [last.store, last.price != null ? fmtMoney(last.price) : null].filter(Boolean).join(' · ') : ''}</small>
+        </div>
+      </div>
+      <div className="flex flex-wrap gap-2">
+        <Button onClick={() => setBuy(true)}>
+          <Plus aria-hidden className="h-4 w-4" /> Registrar compra
+        </Button>
+        <Button
+          variant="secondary"
+          disabled={restock <= 0}
+          onClick={() => food.addToMarket([{ itemId: it.id, unit: it.unit ?? null, need: 0, buy: restock, sources: [{ t: 'estoque', id: it.id, label: 'reposição do mínimo' }] }], null)}
+        >
+          <ShoppingBasket aria-hidden className="h-4 w-4" /> {restock > 0 ? `Repor ${fmtQty(restock, it.unit)} no Mercado` : 'Estoque em dia'}
+        </Button>
+      </div>
+      <section className="fd-sec">
+        <h3>Entradas e saídas</h3>
+        {moves.length ? (
+          <div className="nt-scroll">
+            <table className="nt-table" aria-label={`Histórico de ${it.name}`}>
+              <thead>
+                <tr>
+                  <th>Data</th>
+                  <th>Movimento</th>
+                  <th>Quantidade</th>
+                  <th>Valor pago</th>
+                  <th>Preço por {it.unit ?? 'un'}</th>
+                  <th>Onde / por quê</th>
+                </tr>
+              </thead>
+              <tbody>
+                {moves.map((m) => (
+                  <tr key={m.id}>
+                    <td>{longDate(m.day)}</td>
+                    <td>
+                      <Cap text={m.reason === 'compra' ? 'Compra' : m.reason === 'uso' ? 'Uso' : 'Ajuste'} color={m.reason === 'compra' ? '#4e8a6a' : m.reason === 'uso' ? '#b4533f' : '#8a8399'} />
+                    </td>
+                    <td className="tabular-nums">{(m.delta > 0 ? '+' : '') + fmtQty(m.delta, it.unit)}</td>
+                    <td>{m.price != null ? fmtMoney(m.price) : '—'}</td>
+                    <td>{m.price != null && m.delta > 0 ? fmtMoney(round(m.price / m.delta, 4)) : '—'}</td>
+                    <td className="text-muted">{[m.store, m.note].filter(Boolean).join(' · ') || '—'}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        ) : (
+          <p className="m-0 text-sm text-muted">Nenhum movimento ainda.</p>
+        )}
+      </section>
+      <PurchaseDialog food={food} it={it} open={buy} onClose={() => setBuy(false)} />
+    </>
+  )
+}
+
+function RecipeSide({ food, it, onOpen }: { food: Food; it: FoodItem; onOpen: (id: string) => void }) {
+  const base = it.servings || 2
+  const [servings, setServings] = useState(base)
+  const [custom, setCustom] = useState(false)
+  const [sel, setSel] = useState<Set<string>>(new Set())
+  const [used, setUsed] = useState(false)
+  const [useLog, setUseLog] = useState(false)
+  const rows = consolidate(needsOf(it, servings, food.byId, { t: it.kind === 'montagem' ? 'montagem' : 'receita', id: it.id, label: it.name }))
+  const lines = rows.map((r) => {
+    const ing = food.byId.get(r.itemId)!
+    const have = Math.max(0, ing?.stock ?? 0)
+    const missing = round(Math.max(0, r.need - have), 3)
+    const belowMin = ing?.stockMin != null && have - r.need < ing.stockMin
+    return { r, ing, have, missing, belowMin, buy: toBuy(r.need, ing?.stock, ing?.stockMin) }
+  })
+  const opts = [1, 2, 3, 4]
+  return (
+    <>
+      <div className="flex flex-wrap items-center gap-2">
+        <b className="text-sm">Porções</b>
+        <div className="fd-seg" role="group" aria-label="Porções">
+          {opts.map((n) => (
+            <button key={n} type="button" aria-pressed={servings === n && !custom} onClick={() => (setCustom(false), setServings(n))}>
+              {n}
+            </button>
+          ))}
+          <button type="button" aria-pressed={custom} onClick={() => setCustom(true)}>
+            +
+          </button>
+        </div>
+        {custom && <input className="fd-inline w-20" aria-label="Outras porções" inputMode="numeric" value={servings} onChange={(e) => setServings(Math.max(1, Math.min(100, Number(e.target.value) || 1)))} />}
+        <span className="text-sm text-muted">
+          para {servings} {servings === 1 ? 'pessoa' : 'pessoas'}
+          {servings !== base ? ` · a receita guardada é para ${base}` : ''}
+        </span>
+      </div>
+      {it.kind === 'montagem' && (
+        <section className="fd-sec">
+          <h3>Componentes</h3>
+          <div className="flex flex-wrap gap-1">
+            {it.parts.map((p) => {
+              const part = food.byId.get(p.id)
+              if (!part) return null
+              const pc = catInfo(food, part)
+              return <Cap key={p.id + p.role} text={part.name} color={pc.color} onClick={() => onOpen(part.id)} />
+            })}
+          </div>
+        </section>
+      )}
+      <section className="fd-sec">
+        <h3>Ingredientes × estoque</h3>
+        {lines.length ? (
+          <>
+            <div className="nt-scroll">
+              <table className="nt-table" aria-label="Ingredientes e estoque">
+                <thead>
+                  <tr>
+                    <th aria-label="Comprar" />
+                    <th>Ingrediente</th>
+                    <th>Precisa</th>
+                    <th>Tem</th>
+                    <th>Situação</th>
+                    <th>Comprar</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {lines.map((l) => (
+                    <tr key={l.r.itemId + (l.r.unit ?? '')}>
+                      <td>
+                        <input type="checkbox" aria-label={`Comprar ${l.ing?.name}`} checked={sel.has(l.r.itemId)} onChange={(e) => setSel((s) => { const n = new Set(s); if (e.target.checked) n.add(l.r.itemId); else n.delete(l.r.itemId); return n })} />
+                      </td>
+                      <td>
+                        <button type="button" className="fd-link" onClick={() => onOpen(l.r.itemId)}>
+                          {l.ing?.name}
+                        </button>
+                      </td>
+                      <td className="tabular-nums">{fmtQty(l.r.need, l.r.unit)}</td>
+                      <td className="tabular-nums">{l.ing?.stock == null ? '—' : fmtQty(l.have, l.ing.unit)}</td>
+                      <td>{l.missing > 0 ? <Cap text={`falta ${fmtQty(l.missing, l.r.unit)}`} color="#b4533f" /> : l.belowMin ? <Cap text="fica abaixo do mínimo" color="#b0703a" /> : <Cap text="tem" color="#4e8a6a" />}</td>
+                      <td className="tabular-nums">{l.buy > 0 ? fmtQty(l.buy, l.r.unit) : '—'}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              <Button disabled={!sel.size} onClick={() => (food.addToMarket(lines.filter((l) => sel.has(l.r.itemId)).map((l) => ({ ...l.r, buy: l.buy > 0 ? l.buy : l.r.need })), null), setSel(new Set()))}>
+                <ShoppingBasket aria-hidden className="h-4 w-4" /> Pôr os marcados no Mercado
+              </Button>
+              <Button variant="secondary" onClick={() => setSel(new Set(lines.filter((l) => l.buy > 0).map((l) => l.r.itemId)))}>
+                Marcar o que falta
+              </Button>
+              <Button variant="secondary" onClick={() => setUsed(true)}>
+                <Utensils aria-hidden className="h-4 w-4" /> Fiz agora (baixa no estoque)
+              </Button>
+            </div>
+          </>
+        ) : (
+          <p className="m-0 text-sm text-muted">Ainda sem ingredientes com quantidade. Toque em Editar para pôr.</p>
+        )}
+      </section>
+      {it.steps.length > 0 && (
+        <section className="fd-sec">
+          <h3>Modo de preparo</h3>
+          <ol className="fd-steps">
+            {it.steps.map((s, i) => (
+              <li key={i}>{s}</li>
+            ))}
+          </ol>
+        </section>
+      )}
+      {it.links.length > 0 && (
+        <section className="fd-sec">
+          <h3>Vídeos e referências</h3>
+          <ul className="fd-links">
+            {it.links.map((l, i) => (
+              <li key={i}>
+                <a href={l.url} target="_blank" rel="noreferrer">
+                  <ExternalLink aria-hidden className="h-3.5 w-3.5" /> {l.label || l.url}
+                </a>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+      <section className="fd-sec">
+        <div className="flex items-center justify-between gap-2">
+          <h3>Histórico de uso</h3>
+          <Button size="sm" variant="secondary" onClick={() => setUseLog(true)}>
+            <Plus aria-hidden className="h-4 w-4" /> Registrar
+          </Button>
+        </div>
+        {it.uses.length ? (
+          <ul className="fd-uses">
+            {[...it.uses].sort((a, b) => b.day.localeCompare(a.day)).map((u) => (
+              <li key={u.id}>
+                {u.photo && <Photo src={u.photo} alt="" className="fd-use-ph" />}
+                <div>
+                  <b>{longDate(u.day)}</b> {u.rating ? <span aria-label={`${u.rating} estrelas`}>{'★'.repeat(u.rating)}{'☆'.repeat(5 - u.rating)}</span> : null}
+                  {u.comment && <p className="m-0 text-sm">{u.comment}</p>}
+                </div>
+                <button type="button" className="icon-btn ml-auto" aria-label="Apagar registro" onClick={() => food.updateItem.mutate({ id: it.id, patch: { uses: it.uses.filter((x) => x.id !== u.id) } })}>
+                  ×
+                </button>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="m-0 text-sm text-muted">Quando fizer, registre aqui a nota, o que mudaria e uma foto.</p>
+        )}
+      </section>
+      <ConsumeDialog food={food} open={used} onClose={() => setUsed(false)} title={`Baixa: ${it.name}`} rows={rows.map((r) => ({ itemId: r.itemId, qty: r.need, unit: r.unit }))} refId={`item:${it.id}`} note={it.name} onDone={() => setUseLog(true)} />
+      {useLog && <UseDialog food={food} it={it} onClose={() => setUseLog(false)} />}
+    </>
+  )
+}
+
+function UseDialog({ food, it, onClose }: { food: Food; it: FoodItem; onClose: () => void }) {
+  const [day, setDay] = useState(todayISO())
+  const [rating, setRating] = useState<number | null>(null)
+  const [comment, setComment] = useState('')
+  const [photo, setPhoto] = useState<string[]>([])
+  return (
+    <Dialog open onOpenChange={(o) => !o && onClose()} title={`Como ficou: ${it.name}`}>
+      <div className="flex flex-col gap-3">
+        <TextField label="Data" type="date" value={day} onChange={(e) => setDay(e.target.value)} />
+        <div className="flex items-center gap-1" role="group" aria-label="Avaliação">
+          {[1, 2, 3, 4, 5].map((n) => (
+            <button key={n} type="button" className="icon-btn" aria-label={`${n} estrelas`} aria-pressed={rating === n} onClick={() => setRating(rating === n ? null : n)}>
+              <Star aria-hidden className="h-5 w-5" fill={rating && n <= rating ? 'currentColor' : 'none'} />
+            </button>
+          ))}
+        </div>
+        <TextArea label="O que achou e o que mudaria" value={comment} onChange={(e) => setComment(e.target.value)} rows={3} />
+        <PhotoField label="Foto do resultado" value={photo} onChange={setPhoto} folder="alimentacao" max={1} />
+        <div className="flex justify-end gap-2">
+          <Button variant="ghost" onClick={onClose}>
+            Agora não
+          </Button>
+          <Button
+            onClick={() => {
+              food.updateItem.mutate({ id: it.id, patch: { uses: [...it.uses, { id: crypto.randomUUID().slice(0, 12), day, rating, comment: comment.trim() || null, photo: photo[0] ?? null }].slice(-500) } })
+              onClose()
+            }}
+          >
+            Salvar
+          </Button>
+        </div>
+      </div>
+    </Dialog>
+  )
+}

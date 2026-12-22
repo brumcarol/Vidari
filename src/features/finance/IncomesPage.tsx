@@ -215,7 +215,7 @@ export function IncomesPage() {
                             {i.description}
                           </button>
                         </th>
-                        <td>{catOf(settings, 'entrada', i.category).name}</td>
+                        <td>{(() => { const c = catOf(settings, 'entrada', i.category); return <span className="cap-n" style={{ '--c': c.color } as React.CSSProperties}>{c.name}</span> })()}</td>
                         <td>{i.source ?? '—'}</td>
                         <td>{i.incomeType ?? '—'}</td>
                         <td>{brDate(i.expectedDate)}</td>

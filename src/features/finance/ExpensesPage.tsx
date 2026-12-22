@@ -208,7 +208,7 @@ export function ExpensesPage() {
                                 {e.description}
                               </button>
                             </th>
-                            <td>{catOf(settings, 'variavel', e.category).name}</td>
+                            <td>{(() => { const c = catOf(settings, 'variavel', e.category); return <span className="cap-n" style={{ '--c': c.color } as React.CSSProperties}>{c.name}</span> })()}</td>
                             <td>{e.paymentMethod ?? '—'}</td>
                             <td>{fmtBRL(e.amount)}</td>
                           </tr>

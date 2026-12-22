@@ -2014,3 +2014,118 @@ export const healthEpisodeSchema = baseSchema.extend({
   notes: z.string().max(8000).nullable().optional(),
 })
 export type HealthEpisode = z.infer<typeof healthEpisodeSchema>
+
+// ── Alimentação e Compras (22/12): um Mercado só, compartilhado ──────────
+export const FOOD_KINDS = ['ingrediente', 'preparo', 'montagem', 'produto'] as const
+export type FoodKind = (typeof FOOD_KINDS)[number]
+/** Um ingrediente de uma receita: a coisa da Biblioteca (o mesmo registro do estoque) e a quantidade para as porções da receita. */
+export const foodIngredientSchema = z.object({ id: z.string().min(1).max(40), qty: z.number().min(0).max(1000000).nullable().optional(), unit: z.string().max(20).nullable().optional(), note: z.string().max(120).nullable().optional() })
+export type FoodIngredient = z.infer<typeof foodIngredientSchema>
+/** Um componente de uma montagem (proteína, acompanhamento, molho…): aponta para o preparo da Biblioteca. */
+export const foodPartSchema = z.object({ id: z.string().min(1).max(40), role: z.string().max(30) })
+export type FoodPart = z.infer<typeof foodPartSchema>
+export const foodLinkSchema = z.object({ label: z.string().max(120).default(''), url: z.string().max(2000) })
+/** Cada vez que fez: data, nota, o que mudaria e foto. */
+export const foodUseSchema = z.object({ id: z.string().min(1).max(40), day: isoDate, rating: z.number().int().min(1).max(5).nullable().optional(), comment: z.string().max(2000).nullable().optional(), photo: z.string().max(2000).nullable().optional() })
+export type FoodUse = z.infer<typeof foodUseSchema>
+export const foodItemSchema = baseSchema.extend({
+  kind: z.enum(FOOD_KINDS).catch('ingrediente'),
+  name: z.string().min(1).max(200),
+  category: z.string().max(60).nullable().optional(),
+  marketCat: z.string().max(60).nullable().optional(),
+  photo: z.string().max(2000).nullable().optional(),
+  description: z.string().max(4000).nullable().optional(),
+  unit: z.string().max(20).nullable().optional(),
+  stock: z.number().nullable().optional(),
+  stockMin: z.number().min(0).nullable().optional(),
+  stockIdeal: z.number().min(0).nullable().optional(),
+  location: z.string().max(60).nullable().optional(),
+  priceEst: z.number().min(0).nullable().optional(),
+  ingredients: z.array(foodIngredientSchema).catch([]),
+  parts: z.array(foodPartSchema).catch([]),
+  steps: z.array(z.string().max(4000)).catch([]),
+  minutes: z.number().int().min(0).nullable().optional(),
+  servings: z.number().positive().catch(2),
+  yieldText: z.string().max(120).nullable().optional(),
+  glasses: z.number().int().min(0).nullable().optional(),
+  difficulty: z.string().max(20).nullable().optional(),
+  links: z.array(foodLinkSchema).catch([]),
+  notes: z.string().max(8000).nullable().optional(),
+  uses: z.array(foodUseSchema).catch([]),
+  favorite: z.boolean().default(false),
+  position: z.number().default(0),
+})
+export type FoodItem = z.infer<typeof foodItemSchema>
+export const MEAL_SLOTS = ['cafe', 'almoco', 'lanche', 'jantar', 'sobremesa', 'extra'] as const
+export type MealSlot = (typeof MEAL_SLOTS)[number]
+/** Um item de um horário: a coisa da Biblioteca, quantas porções e (no café e no lanche) se é de comer ou de beber. */
+export const mealItemSchema = z.object({ id: z.string().min(1).max(40), servings: z.number().positive().max(1000).nullable().optional(), role: z.enum(['comer', 'beber']).nullable().optional() })
+export type MealItem = z.infer<typeof mealItemSchema>
+export const foodMealSchema = baseSchema.extend({
+  day: isoDate,
+  slot: z.enum(MEAL_SLOTS),
+  title: z.string().max(120).nullable().optional(),
+  items: z.array(mealItemSchema).catch([]),
+  done: z.boolean().default(false),
+  stockDone: z.boolean().default(false),
+  note: z.string().max(2000).nullable().optional(),
+  position: z.number().default(0),
+})
+export type FoodMeal = z.infer<typeof foodMealSchema>
+export const stockMoveSchema = baseSchema.extend({
+  itemId: z.string().uuid(),
+  day: isoDate,
+  delta: z.number(),
+  reason: z.enum(['compra', 'uso', 'ajuste']),
+  price: z.number().min(0).nullable().optional(),
+  store: z.string().max(120).nullable().optional(),
+  note: z.string().max(500).nullable().optional(),
+  ref: z.string().max(80).nullable().optional(),
+})
+export type StockMove = z.infer<typeof stockMoveSchema>
+export const shopListSchema = baseSchema.extend({
+  name: z.string().min(1).max(120),
+  plannedFor: isoDate.nullable().optional(),
+  category: z.string().max(60).nullable().optional(),
+  store: z.string().max(120).nullable().optional(),
+  notes: z.string().max(4000).nullable().optional(),
+  status: z.enum(['aberta', 'concluida']).catch('aberta'),
+  doneOn: isoDate.nullable().optional(),
+  expenseId: z.string().uuid().nullable().optional(),
+  position: z.number().default(0),
+})
+export type ShopList = z.infer<typeof shopListSchema>
+export const SHOP_STATUSES = ['desejado', 'pendente', 'selecionado', 'comprado', 'cancelado'] as const
+export type ShopStatus = (typeof SHOP_STATUSES)[number]
+export const SHOP_STATUS_LABELS: Record<ShopStatus, string> = { desejado: 'Desejado', pendente: 'Pendente', selecionado: 'Selecionado', comprado: 'Comprado', cancelado: 'Cancelado' }
+/** De onde veio a necessidade (“para quê”): a receita, a refeição, o mínimo do estoque… */
+export const shopSourceSchema = z.object({ t: z.string().max(20), id: z.string().max(80).nullable().optional(), label: z.string().max(120), qty: z.number().nullable().optional() })
+export type ShopSource = z.infer<typeof shopSourceSchema>
+export const shopItemSchema = baseSchema.extend({
+  kind: z.enum(['mercado', 'geral']).catch('geral'),
+  listId: z.string().uuid().nullable().optional(),
+  itemId: z.string().uuid().nullable().optional(),
+  name: z.string().min(1).max(200),
+  category: z.string().max(60).nullable().optional(),
+  image: z.string().max(2000).nullable().optional(),
+  description: z.string().max(4000).nullable().optional(),
+  qty: z.number().min(0).nullable().optional(),
+  unit: z.string().max(20).nullable().optional(),
+  priceEst: z.number().min(0).nullable().optional(),
+  url: z.string().max(2000).nullable().optional(),
+  store: z.string().max(120).nullable().optional(),
+  priority: z.enum(['baixa', 'media', 'alta']).nullable().optional(),
+  dueDate: isoDate.nullable().optional(),
+  notes: z.string().max(4000).nullable().optional(),
+  origin: z.string().max(30).nullable().optional(),
+  originId: z.string().max(80).nullable().optional(),
+  sources: z.array(shopSourceSchema).catch([]),
+  status: z.enum(SHOP_STATUSES).catch('pendente'),
+  boughtQty: z.number().min(0).nullable().optional(),
+  paid: z.number().min(0).nullable().optional(),
+  boughtOn: isoDate.nullable().optional(),
+  boughtStore: z.string().max(120).nullable().optional(),
+  expenseId: z.string().uuid().nullable().optional(),
+  position: z.number().default(0),
+})
+export type ShopItem = z.infer<typeof shopItemSchema>

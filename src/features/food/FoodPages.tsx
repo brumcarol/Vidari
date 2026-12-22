@@ -1,0 +1,840 @@
+import { useMemo, useState } from 'react'
+import { useNavigate, useRouterState, useSearch } from '@tanstack/react-router'
+import { AlertTriangle, ArrowDown, ArrowUp, Check, ChefHat, ChevronLeft, ChevronRight, Copy, LayoutGrid, Plus, Settings2, ShoppingBasket, Sparkles, Table2, Trash2, X } from 'lucide-react'
+import { Button, Dialog, SelectField, TextField } from '@/design-system/components'
+import { pageByKey } from '@/config/navigation'
+import type { FoodItem, FoodMeal, MealItem, MealSlot } from '@/domain/entities'
+import { addDays, consolidate, DEFAULT_FOOD_CATS, fmtMoney, fmtQty, MEAL_SLOT_ICONS, MEAL_SLOT_LABELS, needsOfMeals, PLAN_SLOTS, restockQty, SPLIT_SLOTS, STARTER_ITEMS, stockState, STOCK_STATE_COLORS, STOCK_STATE_LABELS, avgUnitPrice, purchasesOf, weekStart, type FoodCat } from '@/domain/food'
+import { todayISO } from '@/lib/format'
+import { cn } from '@/lib/cn'
+import { PageHeader } from '../common/PageHeader'
+import { SubpageHub } from '../common/SubpageHub'
+import { NotionTable, textCol, type NCol } from '../common/NotionTable'
+import { longDate } from '../reading/BookArea'
+import { Cap, catInfo, ConsumeDialog, FoodItemDialog, ItemPicker, StockStepper, Thumb } from './parts'
+import { FoodItemPage } from './ItemPage'
+import { MarketView, GenerateDialog } from './Market'
+import { useFood, type Food } from './useFood'
+import type { FoodSearch } from './search'
+
+const WD = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb']
+const dm = (iso: string) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}`
+const wd = (iso: string) => WD[new Date(`${iso}T12:00:00`).getDay()]!
+
+/** Alimentação (Saúde/Corpo) e as subpáginas: a mesma página escolhe a parte pelo endereço. */
+export function FoodPage() {
+  const path = useRouterState({ select: (s) => s.location.pathname })
+  const key = path.endsWith('/refeicoes') ? 'alimentacao-refeicoes' : path.endsWith('/biblioteca') ? 'alimentacao-biblioteca' : path.endsWith('/estoque') ? 'alimentacao-estoque' : path.endsWith('/mercado') ? 'alimentacao-mercado' : 'alimentacao'
+  const page = pageByKey(key)!
+  const search = useSearch({ strict: false }) as FoodSearch
+  const navigate = useNavigate()
+  const food = useFood()
+  const open = (id: string) => void navigate({ to: path as never, search: { item: id } as never })
+  const item = search.item ? food.byId.get(search.item) : undefined
+  return (
+    <>
+      <PageHeader page={item ? { ...page, label: item.name } : page} />
+      <div className="mx-auto flex max-w-[1240px] flex-col gap-5 px-4 pb-48 pt-6 tablet:px-8 tablet:pb-36">
+        {item ? (
+          <FoodItemPage food={food} it={item} onOpen={open} onBack={() => void navigate({ to: path as never, search: {} as never })} />
+        ) : key === 'alimentacao-refeicoes' ? (
+          <MealsPlan food={food} onOpen={open} />
+        ) : key === 'alimentacao-biblioteca' ? (
+          <Library food={food} onOpen={open} />
+        ) : key === 'alimentacao-estoque' ? (
+          <StockView food={food} scope="alimentacao" onOpen={open} />
+        ) : key === 'alimentacao-mercado' ? (
+          <MarketView food={food} scope="alimentacao" listId={search.lista} onList={(id) => void navigate({ to: path as never, search: (id ? { lista: id } : {}) as never })} onOpen={open} />
+        ) : (
+          <FoodHome food={food} onOpen={open} />
+        )}
+      </div>
+    </>
+  )
+}
+
+/* ─────────────────────────── refeições: ajudantes ─────────────────────────── */
+
+function useMealOps(food: Food) {
+  const find = (day: string, slot: MealSlot) => food.meals.find((m) => m.day === day && m.slot === slot)
+  const setItems = (day: string, slot: MealSlot, items: MealItem[], meal?: FoodMeal) => {
+    const m = meal ?? find(day, slot)
+    if (m) food.updateMeal.mutate({ id: m.id, patch: { items } })
+    else food.insertMeal.mutate({ day, slot, items, done: false, stockDone: false, position: Date.now() })
+  }
+  const add = (day: string, slot: MealSlot, ids: string[], role?: 'comer' | 'beber', meal?: FoodMeal) => {
+    const m = meal ?? find(day, slot)
+    const cur = m?.items ?? []
+    setItems(day, slot, [...cur, ...ids.filter((id) => !cur.some((x) => x.id === id && (x.role ?? null) === (role ?? null))).map((id) => ({ id, role: role ?? null }))], m)
+  }
+  /** copia os horários de um dia para outro (soma ao que já tem, sem repetir) */
+  const copyDay = (from: string, to: string) => {
+    for (const m of food.meals.filter((x) => x.day === from)) {
+      if (m.slot === 'extra') {
+        food.insertMeal.mutate({ day: to, slot: 'extra', title: m.title ?? null, items: m.items, done: false, stockDone: false, position: Date.now() })
+        continue
+      }
+      const t = find(to, m.slot)
+      const merged = [...(t?.items ?? [])]
+      for (const i of m.items) if (!merged.some((x) => x.id === i.id && (x.role ?? null) === (i.role ?? null))) merged.push(i)
+      setItems(to, m.slot, merged, t)
+    }
+  }
+  const clearDay = (day: string) => food.meals.filter((m) => m.day === day).forEach((m) => food.removeMeal.mutate(m, 'Dia limpo'))
+  return { find, setItems, add, copyDay, clearDay }
+}
+
+const isDrink = (food: Food, it: FoodItem) => !!food.catOf(it.category)?.drink
+
+/** Um horário (café, almoço…) de um dia: itens com foto, + comer / + beber, trocar, marcar feita. */
+function SlotCard({ food, day, slot, meal, onOpen, compact }: { food: Food; day: string; slot: MealSlot; meal?: FoodMeal; onOpen: (id: string) => void; compact?: boolean }) {
+  const ops = useMealOps(food)
+  const [pick, setPick] = useState<null | 'comer' | 'beber' | 'tudo' | { swap: number }>(null)
+  const [consume, setConsume] = useState(false)
+  const split = SPLIT_SLOTS.includes(slot)
+  const items = meal?.items ?? []
+  const needs = meal ? consolidate(needsOfMeals([meal], food.byId)) : []
+  const missing = needs.filter((n) => {
+    const it = food.byId.get(n.itemId)
+    return it?.stock != null && it.stock < n.need
+  })
+  const row = (role: 'comer' | 'beber' | null) =>
+    items
+      .map((mi, idx) => ({ mi, idx }))
+      .filter(({ mi }) => (role ? (mi.role ?? 'comer') === role : true))
+      .map(({ mi, idx }) => {
+        const it = food.byId.get(mi.id)
+        if (!it) return null
+        return (
+          <li key={`${mi.id}-${idx}`} className="fd-mi">
+            <button type="button" className="fd-mi-open" onClick={() => onOpen(it.id)}>
+              <Thumb it={it} />
+              <span className="truncate">{it.name}</span>
+            </button>
+            {!compact && (
+              <span className="fd-mi-act">
+                <button type="button" className="icon-btn" aria-label={`Trocar ${it.name}`} title="Trocar" onClick={() => setPick({ swap: idx })}>
+                  ⇄
+                </button>
+                <button type="button" className="icon-btn" aria-label={`Tirar ${it.name}`} onClick={() => ops.setItems(day, slot, items.filter((_, j) => j !== idx), meal)}>
+                  <X aria-hidden className="h-3.5 w-3.5" />
+                </button>
+              </span>
+            )}
+          </li>
+        )
+      })
+  const swapRole = pick && typeof pick === 'object' ? (items[pick.swap]?.role ?? null) : null
+  return (
+    <section className={cn('fd-slot', meal?.done && 'is-done')} aria-label={`${MEAL_SLOT_LABELS[slot]} ${dm(day)}`}>
+      <header>
+        <span className="fd-slot-t">
+          {MEAL_SLOT_ICONS[slot]} {meal?.title || MEAL_SLOT_LABELS[slot]}
+        </span>
+        {meal?.done && <Cap text="✓ Feita" color="#4e8a6a" />}
+      </header>
+      {split ? (
+        <>
+          <p className="fd-lbl">Comer</p>
+          <ul className="fd-mis">{row('comer')}</ul>
+          <p className="fd-lbl">Beber</p>
+          <ul className="fd-mis">{row('beber')}</ul>
+        </>
+      ) : (
+        <ul className="fd-mis">{row(null)}</ul>
+      )}
+      {!items.length && <p className="m-0 text-xs text-muted">Nada planejado.</p>}
+      {missing.length > 0 && <Cap text={`falta ${missing.map((m) => food.byId.get(m.itemId)?.name).join(', ')}`} color="#b0703a" />}
+      {!compact && (
+        <div className="fd-slot-act">
+          {split ? (
+            <>
+              <button type="button" className="cap-n is-add" onClick={() => setPick('comer')}>
+                + comer
+              </button>
+              <button type="button" className="cap-n is-add" onClick={() => setPick('beber')}>
+                + beber
+              </button>
+            </>
+          ) : (
+            <button type="button" className="cap-n is-add" onClick={() => setPick('tudo')}>
+              + item
+            </button>
+          )}
+          {meal && items.length > 0 && (
+            <Button
+              size="sm"
+              variant={meal.done ? 'ghost' : 'secondary'}
+              onClick={() => {
+                if (meal.done) food.updateMeal.mutate({ id: meal.id, patch: { done: false } })
+                else {
+                  food.updateMeal.mutate({ id: meal.id, patch: { done: true } })
+                  if (!meal.stockDone && needs.length) setConsume(true)
+                }
+              }}
+            >
+              <Check aria-hidden className="h-4 w-4" /> {meal.done ? 'Desmarcar' : 'Marcar feita'}
+            </Button>
+          )}
+        </div>
+      )}
+      <ItemPicker
+        food={food}
+        open={!!pick}
+        onClose={() => setPick(null)}
+        title={pick === 'beber' || swapRole === 'beber' ? `Bebidas: ${MEAL_SLOT_LABELS[slot]}` : `${MEAL_SLOT_LABELS[slot]}: escolher`}
+        multi={!(pick && typeof pick === 'object')}
+        filter={(it) => it.kind !== 'produto' && (pick === 'beber' || swapRole === 'beber' ? isDrink(food, it) : pick === 'comer' || swapRole === 'comer' ? !isDrink(food, it) : true)}
+        onPick={(ids) => {
+          if (pick && typeof pick === 'object') {
+            ops.setItems(day, slot, items.map((x, j) => (j === pick.swap ? { ...x, id: ids[0]! } : x)), meal)
+          } else ops.add(day, slot, ids, pick === 'beber' ? 'beber' : pick === 'comer' ? 'comer' : undefined, meal)
+        }}
+      />
+      {meal && (
+        <ConsumeDialog
+          food={food}
+          open={consume}
+          onClose={() => setConsume(false)}
+          title={`Dar baixa no estoque? ${MEAL_SLOT_LABELS[slot]}`}
+          rows={needs.map((n) => ({ itemId: n.itemId, qty: n.need, unit: n.unit }))}
+          refId={`meal:${meal.id}`}
+          note={`${MEAL_SLOT_LABELS[slot]} ${dm(day)}`}
+          onDone={() => food.updateMeal.mutate({ id: meal.id, patch: { stockDone: true } })}
+        />
+      )}
+    </section>
+  )
+}
+
+function DaySlots({ food, day, onOpen }: { food: Food; day: string; onOpen: (id: string) => void }) {
+  const [extra, setExtra] = useState(false)
+  const [name, setName] = useState('')
+  const extras = food.meals.filter((m) => m.day === day && m.slot === 'extra')
+  return (
+    <>
+      <div className="fd-slots">
+        {PLAN_SLOTS.map((s) => (
+          <SlotCard key={s} food={food} day={day} slot={s} meal={food.meals.find((m) => m.day === day && m.slot === s)} onOpen={onOpen} />
+        ))}
+        {extras.map((m) => (
+          <SlotCard key={m.id} food={food} day={day} slot="extra" meal={m} onOpen={onOpen} />
+        ))}
+      </div>
+      <div>
+        <Button variant="secondary" size="sm" onClick={() => setExtra(true)}>
+          <Plus aria-hidden className="h-4 w-4" /> Refeição extra
+        </Button>
+      </div>
+      <Dialog open={extra} onOpenChange={setExtra} title="Refeição extra">
+        <TextField label="Nome (ex.: ceia, pré-treino)" value={name} onChange={(e) => setName(e.target.value)} autoFocus />
+        <div className="mt-3 flex justify-end">
+          <Button
+            onClick={() => {
+              food.insertMeal.mutate({ day, slot: 'extra', title: name.trim() || 'Extra', items: [], done: false, stockDone: false, position: Date.now() })
+              setName('')
+              setExtra(false)
+            }}
+          >
+            Criar
+          </Button>
+        </div>
+      </Dialog>
+    </>
+  )
+}
+
+/* ─────────────────────────────── Início ─────────────────────────────── */
+
+function FoodHome({ food, onOpen }: { food: Food; onOpen: (id: string) => void }) {
+  const today = todayISO()
+  const [day, setDay] = useState(today)
+  const [gen, setGen] = useState(false)
+  const navigate = useNavigate()
+  const near = food.meals.filter((m) => (m.day === today || m.day === addDays(today, 1)) && !m.done)
+  const missing = consolidate(needsOfMeals(near, food.byId)).filter((n) => {
+    const it = food.byId.get(n.itemId)
+    return it?.stock != null && it.stock < n.need
+  })
+  const low = food.items.filter((i) => (i.kind === 'ingrediente' || i.kind === 'produto') && !food.marketCatOf(i.marketCat)?.group?.startsWith('casa') && ['acabando', 'acabou'].includes(stockState(i)))
+  const pending = food.shop.filter((s) => s.kind === 'mercado' && food.isFood(s) && s.status !== 'comprado' && s.status !== 'cancelado').length
+  return (
+    <>
+      <SubpageHub parent="alimentacao" label="Partes de Alimentação" info={{ 'alimentacao-refeicoes': `${food.meals.filter((m) => m.day >= weekStart(today) && m.day < addDays(weekStart(today), 7)).length} horários nesta semana`, 'alimentacao-biblioteca': `${food.items.length} na Biblioteca`, 'alimentacao-estoque': `${low.length} acabando`, 'alimentacao-mercado': `${pending} para comprar` }} />
+      <div className="flex flex-wrap items-center gap-2">
+        <div className="fd-seg" role="group" aria-label="Dia">
+          <button type="button" aria-pressed={day === today} onClick={() => setDay(today)}>
+            Hoje
+          </button>
+          <button type="button" aria-pressed={day === addDays(today, 1)} onClick={() => setDay(addDays(today, 1))}>
+            Amanhã
+          </button>
+        </div>
+        <span className="text-sm text-muted">{longDate(day)}</span>
+      </div>
+      <DaySlots food={food} day={day} onOpen={onOpen} />
+      {missing.length > 0 && (
+        <div className="fd-alert">
+          <AlertTriangle aria-hidden className="h-4 w-4" />
+          <span>
+            <b>
+              {missing.length} {missing.length === 1 ? 'ingrediente faltando' : 'ingredientes faltando'}
+            </b>{' '}
+            para hoje e amanhã: {missing.map((m) => food.byId.get(m.itemId)?.name).join(', ')}
+          </span>
+          <Button size="sm" variant="secondary" className="ml-auto" onClick={() => setGen(true)}>
+            Pôr na lista
+          </Button>
+        </div>
+      )}
+      {low.length > 0 && (
+        <div className="fd-alert is-red">
+          <ShoppingBasket aria-hidden className="h-4 w-4" />
+          <span>
+            <b>{low.length} abaixo do mínimo</b> no estoque: {low.slice(0, 6).map((i) => i.name).join(', ')}
+            {low.length > 6 ? '…' : ''}
+          </span>
+          <Button size="sm" variant="secondary" className="ml-auto" onClick={() => void navigate({ to: '/corpo/alimentacao/estoque' as never })}>
+            Ver estoque
+          </Button>
+        </div>
+      )}
+      <GenerateDialog food={food} open={gen} onClose={() => setGen(false)} initial={{ mode: 'dias', from: today, to: addDays(today, 1) }} />
+    </>
+  )
+}
+
+/* ─────────────────────────────── Refeições ─────────────────────────────── */
+
+function MealsPlan({ food, onOpen }: { food: Food; onOpen: (id: string) => void }) {
+  const today = todayISO()
+  const [mode, setMode] = useState<'dia' | 'semana' | 'mes'>('semana')
+  const [anchor, setAnchor] = useState(today)
+  const [gen, setGen] = useState(false)
+  const [copy, setCopy] = useState<null | { from: string; week?: boolean }>(null)
+  const [cell, setCell] = useState<null | { day: string; slot: MealSlot }>(null)
+  const ops = useMealOps(food)
+  const ws = weekStart(anchor)
+  const days = Array.from({ length: 7 }, (_, i) => addDays(ws, i))
+  const ym = anchor.slice(0, 7)
+  const move = (n: number) => {
+    if (mode === 'dia') setAnchor(addDays(anchor, n))
+    else if (mode === 'semana') setAnchor(addDays(anchor, 7 * n))
+    else {
+      const d = new Date(`${ym}-01T12:00:00`)
+      d.setMonth(d.getMonth() + n)
+      setAnchor(d.toISOString().slice(0, 10))
+    }
+  }
+  const range = mode === 'dia' ? { from: anchor, to: anchor } : mode === 'semana' ? { from: ws, to: addDays(ws, 6) } : { from: `${ym}-01`, to: addDays(`${ym}-01`, new Date(Number(ym.slice(0, 4)), Number(ym.slice(5, 7)), 0).getDate() - 1) }
+  const caps = (m?: FoodMeal) =>
+    (m?.items ?? []).map((mi, i) => {
+      const it = food.byId.get(mi.id)
+      if (!it) return null
+      const c = catInfo(food, it)
+      return <Cap key={mi.id + i} text={it.name} color={c.color} onClick={() => onOpen(it.id)} />
+    })
+  const label = mode === 'dia' ? longDate(anchor) : mode === 'semana' ? `${dm(days[0]!)} a ${dm(days[6]!)}` : new Date(`${ym}-01T12:00:00`).toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' })
+  return (
+    <>
+      <div className="flex flex-wrap items-center gap-2">
+        <div className="fd-seg" role="group" aria-label="Período">
+          {(['dia', 'semana', 'mes'] as const).map((m) => (
+            <button key={m} type="button" aria-pressed={mode === m} onClick={() => setMode(m)}>
+              {m === 'dia' ? 'Dia' : m === 'semana' ? 'Semana' : 'Mês'}
+            </button>
+          ))}
+        </div>
+        <button type="button" className="icon-btn" aria-label="Anterior" onClick={() => move(-1)}>
+          <ChevronLeft aria-hidden className="h-4 w-4" />
+        </button>
+        <span className="text-sm font-semibold">{label}</span>
+        <button type="button" className="icon-btn" aria-label="Próximo" onClick={() => move(1)}>
+          <ChevronRight aria-hidden className="h-4 w-4" />
+        </button>
+        <button type="button" className="cap-n is-add" onClick={() => setAnchor(today)}>
+          Hoje
+        </button>
+        <span className="ml-auto flex flex-wrap gap-2">
+          {mode === 'semana' && (
+            <Button size="sm" variant="secondary" onClick={() => setCopy({ from: ws, week: true })}>
+              <Copy aria-hidden className="h-4 w-4" /> Copiar semana
+            </Button>
+          )}
+          <Button size="sm" variant="secondary" onClick={() => setGen(true)}>
+            <ShoppingBasket aria-hidden className="h-4 w-4" /> Ingredientes do período
+          </Button>
+        </span>
+      </div>
+      {mode === 'dia' ? (
+        <>
+          <DaySlots food={food} day={anchor} onOpen={onOpen} />
+          <div className="flex gap-2">
+            <Button size="sm" variant="ghost" onClick={() => setCopy({ from: anchor })}>
+              <Copy aria-hidden className="h-4 w-4" /> Copiar este dia
+            </Button>
+            <Button size="sm" variant="ghost" onClick={() => ops.clearDay(anchor)}>
+              <Trash2 aria-hidden className="h-4 w-4" /> Limpar o dia
+            </Button>
+          </div>
+        </>
+      ) : mode === 'semana' ? (
+        <div className="nt-scroll">
+          <table className="nt-table fd-week" aria-label="Refeições da semana">
+            <thead>
+              <tr>
+                <th>Dia</th>
+                {PLAN_SLOTS.map((s) => (
+                  <th key={s}>
+                    {MEAL_SLOT_ICONS[s]} {MEAL_SLOT_LABELS[s]}
+                  </th>
+                ))}
+                <th aria-label="Ações" />
+              </tr>
+            </thead>
+            <tbody>
+              {days.map((d) => (
+                <tr key={d} className={d === today ? 'is-today' : undefined}>
+                  <td className="fd-day">
+                    <button type="button" className="fd-link" onClick={() => (setAnchor(d), setMode('dia'))}>
+                      {wd(d)}
+                    </button>
+                    <small>
+                      {dm(d)}
+                      {d === today ? ' · hoje' : ''}
+                    </small>
+                  </td>
+                  {PLAN_SLOTS.map((s) => {
+                    const m = food.meals.find((x) => x.day === d && x.slot === s)
+                    return (
+                      <td key={s} className={cn('fd-cell', m?.done && 'is-done')}>
+                        {caps(m)}
+                        <button type="button" className="cap-n is-add" aria-label={`Editar ${MEAL_SLOT_LABELS[s]} de ${dm(d)}`} onClick={() => setCell({ day: d, slot: s })}>
+                          +
+                        </button>
+                      </td>
+                    )
+                  })}
+                  <td>
+                    <button type="button" className="icon-btn" aria-label={`Copiar ${dm(d)}`} title="Copiar o dia" onClick={() => setCopy({ from: d })}>
+                      <Copy aria-hidden className="h-4 w-4" />
+                    </button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      ) : (
+        <MonthGrid food={food} ym={ym} onDay={(d) => (setAnchor(d), setMode('dia'))} />
+      )}
+      {cell && (
+        <Dialog open onOpenChange={(o) => !o && setCell(null)} title={`${MEAL_SLOT_LABELS[cell.slot]} · ${wd(cell.day)} ${dm(cell.day)}`}>
+          <SlotCard food={food} day={cell.day} slot={cell.slot} meal={food.meals.find((m) => m.day === cell.day && m.slot === cell.slot)} onOpen={(id) => (setCell(null), onOpen(id))} />
+        </Dialog>
+      )}
+      {copy && <CopyDialog food={food} from={copy.from} week={!!copy.week} onClose={() => setCopy(null)} />}
+      <GenerateDialog food={food} open={gen} onClose={() => setGen(false)} initial={{ mode: 'dias', ...range }} />
+    </>
+  )
+}
+
+function MonthGrid({ food, ym, onDay }: { food: Food; ym: string; onDay: (d: string) => void }) {
+  const first = `${ym}-01`
+  const start = weekStart(first)
+  const cells = Array.from({ length: 42 }, (_, i) => addDays(start, i)).filter((d, i) => i < 35 || d.slice(0, 7) === ym)
+  return (
+    <div className="fd-month" role="grid" aria-label="Refeições do mês">
+      {WD.map((w) => (
+        <span key={w} className="fd-month-h">
+          {w}
+        </span>
+      ))}
+      {cells.map((d) => {
+        const ms = food.meals.filter((m) => m.day === d)
+        return (
+          <button key={d} type="button" className={cn('fd-mday', d.slice(0, 7) !== ym && 'is-out', d === todayISO() && 'is-today')} onClick={() => onDay(d)} aria-label={`Abrir ${dm(d)}`}>
+            <b>{Number(d.slice(8, 10))}</b>
+            {ms.flatMap((m) => m.items).slice(0, 4).map((mi, i) => {
+              const it = food.byId.get(mi.id)
+              return it ? <Cap key={i} text={it.name} color={catInfo(food, it).color} /> : null
+            })}
+            {ms.flatMap((m) => m.items).length > 4 && <small>+{ms.flatMap((m) => m.items).length - 4}</small>}
+          </button>
+        )
+      })}
+    </div>
+  )
+}
+
+function CopyDialog({ food, from, week, onClose }: { food: Food; from: string; week: boolean; onClose: () => void }) {
+  const ops = useMealOps(food)
+  const [to, setTo] = useState(addDays(from, week ? 7 : 1))
+  return (
+    <Dialog open onOpenChange={(o) => !o && onClose()} title={week ? 'Copiar a semana' : `Copiar ${dm(from)}`} description="Soma ao que já está planejado lá, sem repetir.">
+      <TextField label={week ? 'Para a semana que começa em' : 'Para o dia'} type="date" value={to} onChange={(e) => setTo(e.target.value)} />
+      <div className="mt-3 flex justify-end gap-2">
+        <Button variant="ghost" onClick={onClose}>
+          Cancelar
+        </Button>
+        <Button
+          onClick={() => {
+            if (week) {
+              const ws = weekStart(to)
+              for (let i = 0; i < 7; i++) ops.copyDay(addDays(from, i), addDays(ws, i))
+            } else ops.copyDay(from, to)
+            onClose()
+          }}
+        >
+          Copiar
+        </Button>
+      </div>
+    </Dialog>
+  )
+}
+
+/* ─────────────────────────────── Biblioteca ─────────────────────────────── */
+
+function Library({ food, onOpen }: { food: Food; onOpen: (id: string) => void }) {
+  const [cat, setCat] = useState<string>('todas')
+  const [view, setView] = useState<'cards' | 'table'>('cards')
+  const [q, setQ] = useState('')
+  const [adding, setAdding] = useState<Partial<FoodItem> | null>(null)
+  const [cats, setCats] = useState(false)
+  const [build, setBuild] = useState(false)
+  const fold = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
+  const inCat = (it: FoodItem) => (cat === 'todas' ? true : cat === 'montagens' ? it.kind === 'montagem' : cat === 'ing' ? it.kind === 'ingrediente' || it.kind === 'produto' : it.category === cat)
+  const shown = food.items.filter((it) => inCat(it) && (!q || fold(`${it.name} ${it.description ?? ''}`).includes(fold(q))))
+  const cur = food.foodCats.find((c) => c.id === cat)
+  const seed = () => {
+    let n = 0
+    const have = new Set(food.items.map((i) => `${i.category}|${fold(i.name)}`))
+    for (const g of STARTER_ITEMS)
+      for (const name of g.names) {
+        if (have.has(`${g.cat}|${fold(name)}`)) continue
+        food.insertItem.mutate({ kind: 'preparo', name, category: g.cat, ingredients: [], parts: [], steps: [], servings: 2, links: [], uses: [], favorite: false, position: Date.now() + n++ } as never)
+      }
+  }
+  const columns: NCol<FoodItem>[] = [
+    { key: 'name', label: 'Nome', fixed: true, cell: (it) => <button type="button" className="fd-link font-semibold" onClick={() => onOpen(it.id)}>{it.name}</button>, sort: (it) => it.name.toLowerCase() },
+    textCol('cat', 'Categoria', (it) => catInfo(food, it).label, { chipColor: (it) => catInfo(food, it).color }),
+    textCol('ing', 'Ingredientes', (it) => (it.kind === 'preparo' ? it.ingredients.length : it.kind === 'montagem' ? it.parts.length : null)),
+    textCol('min', 'Tempo', (it) => (it.minutes != null ? `${it.minutes} min` : null)),
+    textCol('serv', 'Porções', (it) => (it.kind === 'preparo' || it.kind === 'montagem' ? it.servings : null)),
+    textCol('stock', 'Estoque', (it) => (it.stock != null ? fmtQty(it.stock, it.unit) : null)),
+  ]
+  return (
+    <>
+      <div className="flex flex-wrap items-center gap-2">
+        <label className="fd-search">
+          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Buscar na Biblioteca" aria-label="Buscar na Biblioteca" />
+        </label>
+        <div className="fd-seg" role="group" aria-label="Visualização">
+          <button type="button" aria-pressed={view === 'cards'} onClick={() => setView('cards')}>
+            <LayoutGrid aria-hidden className="h-4 w-4" /> Cartões
+          </button>
+          <button type="button" aria-pressed={view === 'table'} onClick={() => setView('table')}>
+            <Table2 aria-hidden className="h-4 w-4" /> Tabela
+          </button>
+        </div>
+        <span className="ml-auto flex flex-wrap gap-2">
+          <Button variant="secondary" onClick={() => setBuild(true)}>
+            <ChefHat aria-hidden className="h-4 w-4" /> Montar prato
+          </Button>
+          <Button onClick={() => setAdding(cat === 'ing' ? { kind: 'ingrediente' } : cur ? { kind: cur.kind, category: cur.kind === 'preparo' ? cur.id : null } : { kind: 'preparo' })}>
+            <Plus aria-hidden className="h-4 w-4" /> Novo{cur ? ` em ${cur.label}` : ''}
+          </Button>
+        </span>
+      </div>
+      <div className="flex flex-wrap gap-1" role="group" aria-label="Categorias">
+        <Cap text={`Todas · ${food.items.length}`} color={cat === 'todas' ? 'var(--v-brand)' : '#8a8399'} onClick={() => setCat('todas')} />
+        {food.foodCats.map((c) => (
+          <Cap key={c.id} text={`${c.label} · ${food.items.filter((i) => i.category === c.id).length}`} color={c.color} className={cat === c.id ? 'is-on' : undefined} onClick={() => setCat(c.id)} />
+        ))}
+        <Cap text="Montagens" color="#b0703a" className={cat === 'montagens' ? 'is-on' : undefined} onClick={() => setCat('montagens')} />
+        <Cap text="Ingredientes e produtos" color="#5a6fa0" className={cat === 'ing' ? 'is-on' : undefined} onClick={() => setCat('ing')} />
+        <button type="button" className="cap-n is-add" onClick={() => setCats(true)}>
+          <Settings2 aria-hidden className="mr-1 h-3.5 w-3.5" /> categorias
+        </button>
+      </div>
+      {!food.items.length && !food.loading && (
+        <div className="fd-alert">
+          <Sparkles aria-hidden className="h-4 w-4" />
+          <span>A Biblioteca está vazia. Quer começar com os nomes que você listou (proteínas, acompanhamentos, legumes, molhos, massas, extras, cafés e vitaminas)? Entram só os nomes, para você completar.</span>
+          <Button size="sm" className="ml-auto" onClick={seed}>
+            Adicionar os nomes
+          </Button>
+        </div>
+      )}
+      {view === 'cards' ? (
+        shown.length ? (
+          <div className="fd-gal">
+            {shown.map((it) => {
+              const c = catInfo(food, it)
+              return (
+                <button key={it.id} type="button" className="fd-card" onClick={() => onOpen(it.id)}>
+                  <Thumb it={it} className="is-big" />
+                  <b>{it.name}</b>
+                  <span className="flex flex-wrap gap-1">
+                    <Cap text={c.label} color={c.color} />
+                    {it.minutes != null && <Cap text={`${it.minutes} min`} color="#8a8399" />}
+                    {(it.kind === 'preparo' || it.kind === 'montagem') && <Cap text={`${it.servings} porç.`} color="#8a8399" />}
+                  </span>
+                </button>
+              )
+            })}
+          </div>
+        ) : (
+          <p className="text-sm text-muted">Nada aqui ainda.</p>
+        )
+      ) : (
+        <NotionTable label="Biblioteca da Alimentação" rows={shown} columns={columns} rowKey={(it) => it.id} searchText={(it) => it.name} countLabel={(n) => `${n} na Biblioteca`} onNew={(name) => food.insertItem.mutate({ kind: cur?.kind ?? 'preparo', name, category: cur?.id ?? null, ingredients: [], parts: [], steps: [], servings: 2, links: [], uses: [], favorite: false, position: Date.now() } as never)} newLabel="Novo" />
+      )}
+      <FoodItemDialog food={food} open={!!adding} onClose={() => setAdding(null)} preset={adding ?? {}} />
+      {cats && <FoodCatsDialog food={food} onClose={() => setCats(false)} />}
+      {build && <Builder food={food} onClose={() => setBuild(false)} onOpen={onOpen} />}
+    </>
+  )
+}
+
+function FoodCatsDialog({ food, onClose }: { food: Food; onClose: () => void }) {
+  const [list, setList] = useState<FoodCat[]>(food.foodCats)
+  const upd = (i: number, p: Partial<FoodCat>) => setList((l) => l.map((c, j) => (j === i ? { ...c, ...p } : c)))
+  const mv = (i: number, d: number) => setList((l) => { const n = [...l]; const [x] = n.splice(i, 1); n.splice(Math.max(0, Math.min(n.length, i + d)), 0, x!); return n })
+  return (
+    <Dialog open onOpenChange={(o) => !o && onClose()} title="Categorias da Biblioteca" wide>
+      <div className="flex flex-col gap-2">
+        {list.map((c, i) => (
+          <div key={c.id} className="fd-cat-row">
+            <input type="color" aria-label={`Cor de ${c.label}`} value={c.color.startsWith('#') ? c.color : '#8a8399'} onChange={(e) => upd(i, { color: e.target.value })} />
+            <input aria-label="Nome da categoria" value={c.label} onChange={(e) => upd(i, { label: e.target.value.slice(0, 60) })} />
+            <label className="text-sm">
+              <input type="checkbox" checked={!!c.drink} onChange={(e) => upd(i, { drink: e.target.checked })} /> bebida
+            </label>
+            <select aria-label={`Papel de ${c.label} no Montar prato`} value={c.role ?? ''} onChange={(e) => upd(i, { role: e.target.value || undefined })}>
+              <option value="">— no Montar prato</option>
+              {['proteina', 'acompanhamento', 'legume', 'molho', 'massa', 'extra'].map((r) => (
+                <option key={r} value={r}>
+                  {r}
+                </option>
+              ))}
+            </select>
+            <button type="button" className="icon-btn" aria-label="Subir" onClick={() => mv(i, -1)}>
+              <ArrowUp aria-hidden className="h-4 w-4" />
+            </button>
+            <button type="button" className="icon-btn" aria-label="Descer" onClick={() => mv(i, 1)}>
+              <ArrowDown aria-hidden className="h-4 w-4" />
+            </button>
+            <button type="button" className="icon-btn" aria-label={`Excluir ${c.label}`} onClick={() => setList((l) => l.filter((_, j) => j !== i))}>
+              <Trash2 aria-hidden className="h-4 w-4" />
+            </button>
+          </div>
+        ))}
+        <div className="flex flex-wrap justify-between gap-2">
+          <span className="flex gap-2">
+            <Button variant="secondary" size="sm" onClick={() => setList((l) => [...l, { id: `c${Date.now().toString(36)}`, label: 'Nova categoria', color: '#8b6bb8', kind: 'preparo' }])}>
+              <Plus aria-hidden className="h-4 w-4" /> Categoria
+            </Button>
+            <Button variant="ghost" size="sm" onClick={() => setList(DEFAULT_FOOD_CATS)}>
+              Voltar às de antes
+            </Button>
+          </span>
+          <Button onClick={() => (food.saveFoodCats(list.filter((c) => c.label.trim())), onClose())}>Salvar</Button>
+        </div>
+      </div>
+    </Dialog>
+  )
+}
+
+/* ─────────────────────────────── Montar prato ─────────────────────────────── */
+
+const BUILDS = {
+  tradicional: [
+    { role: 'proteina', label: 'Proteína', min: 1, hint: 'escolha pelo menos uma' },
+    { role: 'acompanhamento', label: 'Acompanhamento', min: 1, hint: 'pelo menos um' },
+    { role: 'legume', label: 'Legumes e vegetais', min: 1, hint: 'pelo menos um' },
+    { role: 'extra', label: 'Extras', min: 0, hint: 'se quiser' },
+  ],
+  massa: [
+    { role: 'massa', label: 'Massa', min: 1, hint: 'pelo menos uma' },
+    { role: 'molho', label: 'Molhos', min: 1, hint: 'um ou mais' },
+    { role: 'proteina', label: 'Proteína', min: 1, hint: 'pelo menos uma' },
+    { role: 'legume', label: 'Legumes', min: 0, hint: 'se quiser' },
+    { role: 'extra', label: 'Extras', min: 0, hint: 'se quiser' },
+  ],
+} as const
+
+function Builder({ food, onClose, onOpen }: { food: Food; onClose: () => void; onOpen: (id: string) => void }) {
+  const [type, setType] = useState<keyof typeof BUILDS>('tradicional')
+  const [sel, setSel] = useState<Record<string, string[]>>({})
+  const [servings, setServings] = useState(2)
+  const [name, setName] = useState('')
+  const [day, setDay] = useState(todayISO())
+  const [slot, setSlot] = useState<MealSlot>('almoco')
+  const steps = BUILDS[type]
+  const roleOf = (it: FoodItem) => food.catOf(it.category)?.role
+  const chosen = steps.flatMap((s) => (sel[s.role] ?? []).map((id) => ({ id, role: s.role })))
+  const ok = steps.every((s) => (sel[s.role]?.length ?? 0) >= s.min)
+  const auto = chosen.map((c) => food.byId.get(c.id)?.name).filter(Boolean).slice(0, 4).join(', ')
+  const montagem = useMemo(() => ({ kind: 'montagem' as const, parts: chosen, servings, ingredients: [], steps: [], links: [], uses: [], favorite: false, position: Date.now() }), [chosen, servings])
+  const missing = consolidate(needsOfMeals([{ id: 'x', createdAt: '', updatedAt: '', day: todayISO(), slot: 'almoco', items: chosen.map((c) => ({ id: c.id, servings })), done: false, stockDone: false, position: 0 }], food.byId)).filter((n) => {
+    const it = food.byId.get(n.itemId)
+    return it?.stock != null && it.stock < n.need
+  })
+  const save = () => food.insertItem.mutate({ ...montagem, name: (name.trim() || auto || 'Montagem').slice(0, 200), category: null } as never)
+  return (
+    <Dialog open onOpenChange={(o) => !o && onClose()} title="Montar prato" wide>
+      <div className="fd-seg mb-3" role="group" aria-label="Tipo de prato">
+        <button type="button" aria-pressed={type === 'tradicional'} onClick={() => (setType('tradicional'), setSel({}))}>
+          Tradicional
+        </button>
+        <button type="button" aria-pressed={type === 'massa'} onClick={() => (setType('massa'), setSel({}))}>
+          Massa
+        </button>
+      </div>
+      <div className="fd-build">
+        <div className="min-w-0">
+          {steps.map((s, i) => {
+            const pool = food.items.filter((it) => it.kind === 'preparo' && roleOf(it) === s.role)
+            return (
+              <section key={s.role} aria-label={s.label}>
+                <p className="fd-step-t">
+                  <span className="fd-n">{i + 1}</span> {s.label} <i>{s.hint}</i>
+                </p>
+                {pool.length ? (
+                  <div className="fd-pick">
+                    {pool.map((it) => {
+                      const on = sel[s.role]?.includes(it.id)
+                      return (
+                        <button key={it.id} type="button" className={cn('fd-pc', on && 'is-on')} aria-pressed={!!on} onClick={() => setSel((x) => ({ ...x, [s.role]: on ? (x[s.role] ?? []).filter((y) => y !== it.id) : [...(x[s.role] ?? []), it.id] }))}>
+                          <Thumb it={it} />
+                          <b>{it.name}</b>
+                        </button>
+                      )
+                    })}
+                  </div>
+                ) : (
+                  <p className="m-0 text-sm text-muted">Nada em {s.label} na Biblioteca ainda.</p>
+                )}
+              </section>
+            )
+          })}
+        </div>
+        <aside className="fd-plate" aria-label="Seu prato">
+          <p className="text-center text-sm text-muted">Seu prato</p>
+          <div className="fd-dish">
+            {chosen.slice(0, 5).map((c, i) => {
+              const it = food.byId.get(c.id)
+              return it ? <Thumb key={c.id} it={it} className={`fd-dish-${i}`} /> : null
+            })}
+          </div>
+          <div className="flex flex-wrap justify-center gap-1">
+            {chosen.map((c) => {
+              const it = food.byId.get(c.id)
+              return it ? <Cap key={c.id + c.role} text={it.name} color={catInfo(food, it).color} onClick={() => onOpen(it.id)} /> : null
+            })}
+          </div>
+          <div className="my-2 flex items-center justify-center gap-2">
+            <b className="text-sm">Porções</b>
+            <div className="fd-seg" role="group" aria-label="Porções do prato">
+              {[1, 2, 3, 4].map((n) => (
+                <button key={n} type="button" aria-pressed={servings === n} onClick={() => setServings(n)}>
+                  {n}
+                </button>
+              ))}
+            </div>
+          </div>
+          {missing.length > 0 && <p className="m-0 text-center text-xs text-muted">Falta no estoque: {missing.map((m) => food.byId.get(m.itemId)?.name).join(', ')}</p>}
+          <TextField label="Nome da montagem" value={name} onChange={(e) => setName(e.target.value)} placeholder={auto || 'ex.: Frango com arroz'} />
+          <Button className="mt-2 w-full" disabled={!ok} onClick={() => (save(), onClose())}>
+            Salvar montagem
+          </Button>
+          <div className="mt-3 grid grid-cols-2 gap-2">
+            <TextField label="Dia" type="date" value={day} onChange={(e) => setDay(e.target.value)} />
+            <SelectField label="Horário" value={slot} onChange={(e) => setSlot(e.target.value as MealSlot)} options={PLAN_SLOTS.map((s) => ({ value: s, label: MEAL_SLOT_LABELS[s] }))} />
+          </div>
+          <Button
+            variant="secondary"
+            className="mt-2 w-full"
+            disabled={!ok}
+            onClick={() => {
+              const id = save()
+              const m = food.meals.find((x) => x.day === day && x.slot === slot)
+              const items = [...(m?.items ?? []), { id, servings, role: null }]
+              if (m) food.updateMeal.mutate({ id: m.id, patch: { items } })
+              else food.insertMeal.mutate({ day, slot, items, done: false, stockDone: false, position: Date.now() })
+              onClose()
+            }}
+          >
+            Salvar e pôr no planejamento
+          </Button>
+          {!ok && <p className="m-0 mt-1 text-center text-xs text-muted">Escolha os obrigatórios para salvar.</p>}
+        </aside>
+      </div>
+    </Dialog>
+  )
+}
+
+/* ─────────────────────────────── Estoque ─────────────────────────────── */
+
+export function StockView({ food, scope, onOpen }: { food: Food; scope: 'alimentacao' | 'casa' | 'tudo'; onOpen: (id: string) => void }) {
+  const [adding, setAdding] = useState(false)
+  const inScope = (it: FoodItem) => {
+    if (it.kind !== 'ingrediente' && it.kind !== 'produto') return false
+    const g = food.marketCatOf(it.marketCat)?.group ?? (it.kind === 'produto' ? 'casa' : 'alimentacao')
+    return scope === 'tudo' || g === scope
+  }
+  const rows = food.items.filter(inScope)
+  const low = rows.filter((i) => ['acabando', 'acabou'].includes(stockState(i)))
+  const restock = rows.filter((i) => restockQty(i) > 0)
+  const est = restock.reduce((t, i) => t + (avgUnitPrice(food.moves, i.id) ?? (i.priceEst ?? 0)) * restockQty(i), 0)
+  const columns: NCol<FoodItem>[] = [
+    { key: 'name', label: 'Produto', fixed: true, cell: (it) => <button type="button" className="fd-link font-semibold" onClick={() => onOpen(it.id)}>{it.name}</button>, sort: (it) => it.name.toLowerCase() },
+    textCol('cat', 'Categoria', (it) => food.marketCatOf(it.marketCat)?.label ?? null, { group: (it) => { const c = food.marketCatOf(it.marketCat); return { key: c?.id ?? '—', label: c ? `${c.emoji} ${c.label}` : 'Sem categoria', order: c ? food.marketCats.indexOf(c) : 999 } } }),
+    textCol('loc', 'Local', (it) => it.location ?? null),
+    {
+      key: 'tem',
+      label: 'Tem',
+      sort: (it) => it.stock ?? -1,
+      cell: (it) => {
+        const ideal = it.stockIdeal ?? it.stockMin ?? null
+        const pct = ideal ? Math.min(100, Math.max(0, ((it.stock ?? 0) / ideal) * 100)) : null
+        return (
+          <span className="fd-tem">
+            <span className="tabular-nums">{fmtQty(it.stock, it.unit)}</span>
+            {pct != null && (
+              <span className="fd-qbar" aria-hidden>
+                <b style={{ width: `${pct}%`, background: STOCK_STATE_COLORS[stockState(it)] }} />
+              </span>
+            )}
+            <StockStepper food={food} it={it} />
+          </span>
+        )
+      },
+    },
+    textCol('st', 'Situação', (it) => STOCK_STATE_LABELS[stockState(it)], { chipColor: (it) => STOCK_STATE_COLORS[stockState(it)] }),
+    textCol('min', 'Mín · ideal', (it) => (it.stockMin == null && it.stockIdeal == null ? null : `${fmtQty(it.stockMin)} · ${fmtQty(it.stockIdeal, it.unit)}`)),
+    textCol('last', 'Última compra', (it) => { const p = purchasesOf(food.moves, it.id)[0]; return p ? [dm(p.day), p.store, p.price != null ? fmtMoney(p.price) : null].filter(Boolean).join(' · ') : null }),
+    textCol('avg', 'Média', (it) => { const a = avgUnitPrice(food.moves, it.id); return a == null ? null : `${fmtMoney(a)}/${it.unit ?? 'un'}` }),
+  ]
+  return (
+    <>
+      <div className="fd-stats">
+        <div className="fd-stat"><small>Produtos</small><b>{rows.length}</b></div>
+        <div className="fd-stat"><small>Acabando ou acabou</small><b style={low.length ? { color: '#b4533f' } : undefined}>{low.length}</b></div>
+        <div className="fd-stat"><small>Para repor</small><b>{restock.length}</b></div>
+        <div className="fd-stat"><small>Reposição (estimada)</small><b>{est > 0 ? fmtMoney(est) : '—'}</b><small>pela média real ou preço estimado</small></div>
+      </div>
+      <div className="flex flex-wrap gap-2">
+        <Button onClick={() => setAdding(true)}>
+          <Plus aria-hidden className="h-4 w-4" /> Produto
+        </Button>
+        <Button variant="secondary" disabled={!restock.length} onClick={() => food.addToMarket(restock.map((i) => ({ itemId: i.id, unit: i.unit ?? null, need: 0, buy: restockQty(i), sources: [{ t: 'estoque', id: i.id, label: 'reposição do mínimo' }] })), null)}>
+          <ShoppingBasket aria-hidden className="h-4 w-4" /> Pôr a reposição no Mercado
+        </Button>
+      </div>
+      <NotionTable label="Estoque" rows={rows} columns={columns} rowKey={(it) => it.id} searchText={(it) => `${it.name} ${it.location ?? ''}`} countLabel={(n) => `${n} produtos`} defaults={{ group: 'cat' }} empty="Nenhum produto no estoque ainda. Toque em + Produto." />
+      <FoodItemDialog food={food} open={adding} onClose={() => setAdding(false)} preset={{ kind: scope === 'casa' ? 'produto' : 'ingrediente' }} />
+    </>
+  )
+}

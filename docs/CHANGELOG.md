@@ -1181,3 +1181,9 @@ Prévia aprovada: “Prévia: Sagas e Ouvir” (8 telas). Mudança no banco (mig
 - Páginas laterais com um topo só (cor, capa, pílulas, botões, dados em quadradinhos), inclusive Livro, Saga e Gênero.
 - Estudos: Folhear em livro aberto; no Fichário, Folhear no lugar do caderno com menu e tela cheia; botão de largura em tópicos, subtópicos e categorias.
 
+
+## Alimentação e Compras (22/12)
+- Alimentação: Início (hoje e amanhã, cinco horários, comer e beber separados, alertas do que falta e do que está acabando), Refeições (dia, semana em tabela e mês; copiar dia e semana; refeição extra), Biblioteca (categorias editáveis, cartões ou tabela, Montar prato), página de cada item (estoque, compras, média real, receita com porções e o que falta, modo de preparo, histórico de uso), Estoque e Mercado.
+- Compras (antiga página Mercado de Finanças): início, Compras gerais (Wishlist, Beleza e avulsos; Tabela, Lista, Kanban, Galeria e Calendário), Mercado completo e Listas.
+- Comprar registra quantidade, preço, loja e data; soma ao estoque e atualiza a origem com a confirmação dela; lançamento em Finanças sem duplicar.
+- Tabelas de cápsulas no visual da prévia, também em Finanças.

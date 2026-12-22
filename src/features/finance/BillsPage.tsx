@@ -232,7 +232,7 @@ export function BillsPage() {
                             {b.name}
                           </button>
                         </th>
-                        <td>{catOf(settings, 'fixa', b.category).name}</td>
+                        <td>{(() => { const c = catOf(settings, 'fixa', b.category); return <span className="cap-n" style={{ '--c': c.color } as React.CSSProperties}>{c.name}</span> })()}</td>
                         <td>{brDate(b.dueDate)}</td>
                         <td>{brDate(b.paidDate)}</td>
                         <td>{b.paymentMethod ?? '—'}</td>

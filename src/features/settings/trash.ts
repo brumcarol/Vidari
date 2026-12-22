@@ -107,6 +107,11 @@ export const TRASHABLE: TrashKind[] = [
   { c: 'views', label: 'Visualização', name: field('name'), page: fixed('sistema') },
   { c: 'palettes', label: 'Paleta', name: field('name'), page: fixed('sistema') },
   { c: 'custom_ornaments', label: 'Ornamento', name: field('name'), page: fixed('sistema') },
+  { c: 'food_items', label: 'Item da Biblioteca (Alimentação)', name: field('name'), page: fixed('alimentacao-biblioteca') },
+  { c: 'food_meals', label: 'Refeição planejada', name: (r) => `${str(r.title) || 'Refeição'} de ${str(r.day).split('-').reverse().join('/')}`, page: fixed('alimentacao-refeicoes') },
+  { c: 'stock_moves', label: 'Entrada/saída do estoque', name: (r) => `Movimento de ${str(r.day).split('-').reverse().join('/')}`, page: fixed('alimentacao-estoque') },
+  { c: 'shop_lists', label: 'Lista de compras', name: field('name'), page: fixed('compras-listas') },
+  { c: 'shop_items', label: 'Item de compra', name: field('name'), page: (r) => (r.kind === 'geral' ? 'compras-gerais' : 'compras-mercado') },
 ]
 
 /** De onde vem o nome de cada avaliação (o filme, o livro, o lugar...). */

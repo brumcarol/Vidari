@@ -1018,3 +1018,20 @@ Ela não quis Materiais e Biblioteca iguais ao Fichário: viraram páginas comun
 - Folhear mostra duas folhas lado a lado com a dobra no meio (uma no celular); escreve na folha escolhida, a outra mostra o texto e vira editável ao tocar. Setas passam de duas em duas.
 - No Fichário, Folhear abre no lugar do caderno (não por cima), com o menu das páginas do lado, botão “Tela cheia” e “Voltar ao caderno”.
 - Botão de largura (Estreita, Larga, Inteira) nas páginas de tópico, subtópico e categoria; uma escolha só para todas (`estudos-largura`). Larga é a de antes.
+
+## D255 — Alimentação e Compras com um Mercado só (22/12)
+- Banco: `food_items` (Biblioteca inteira: ingredientes, preparos, montagens e produtos de casa, com estoque), `food_meals` (horários do dia), `stock_moves` (entradas e saídas; o histórico de preço é a soma das compras com preço), `shop_lists` e `shop_items` (Mercado e Compras gerais). Migração `20270108000000_alimentacao_e_compras.sql` (ela rodou: Success).
+- Um Mercado só: Alimentação › Mercado mostra só a comida; Compras › Mercado mostra tudo (limpeza, banheiro, lavanderia, casa) e o estoque da casa e da comida. As listas e os itens são os mesmos nas duas portas.
+- Lavanderia não tem página: virou categoria do Mercado (grupo casa).
+- Wishlist e Beleza (“Para comprar”) aparecem em Compras gerais lendo os próprios registros. Só viram um `shop_item` (com origem e id) quando ela mexe no item; nunca duplicam.
+- Estoque nunca sai sozinho: marcar a refeição feita abre a confirmação, quantidade por quantidade. Comprar soma ao estoque só se ela deixar marcado.
+- Finanças: lançar a despesa é sempre uma escolha dela (na compra solta ou ao concluir a lista). Uma lista ou item com `expense_id` não lança de novo.
+- Gerar lista: junta os ingredientes (receitas e montagens, com as porções escolhidas), soma os repetidos, desconta o que tem e completa até o mínimo; ela ajusta tudo antes de criar.
+- Média de preço só de compras registradas com preço; sem compra, aparece “—”.
+- A Biblioteca começa vazia; o botão “Adicionar os nomes” põe só os nomes que ela listou (sem receitas inventadas).
+- Finanças › Mercado virou Compras (`/pilares/financas/compras`); o endereço antigo leva ao Mercado novo.
+
+## D256 — Tabela de cápsulas no resto do site (22/12)
+- A tabela estilo Notion do site ganhou o desenho da prévia: bloco branco arredondado, cabeçalho cinza, divisórias finas, cápsulas com cor clara e texto escuro.
+- Finanças (Entradas, Despesas fixas e Despesas variáveis, visão Tabela): o mesmo desenho, com a categoria em cápsula colorida. Os totais e o agrupar continuam iguais.
+- Estudos: os cadernos e o Fichário já têm o bloco Tabela (o mesmo componente), então ficam com o desenho novo também.

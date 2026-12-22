@@ -1,0 +1,143 @@
+import { useMemo } from 'react'
+import { useCollection, useInsert, useRemove, useUpdate } from '@/data/hooks'
+import type { FoodItem, FoodMeal, ShopItem, ShopList, ShopSource, StockMove } from '@/domain/entities'
+import { DEFAULT_FOOD_CATS, DEFAULT_MARKET_CATS, DEFAULT_SHOP_CATS, round, type Consolidated, type FoodCat, type MarketCat } from '@/domain/food'
+import { todayISO } from '@/lib/format'
+import { toast } from '@/design-system/components/Toaster'
+import { usePreference } from '../prefs/usePreference'
+
+/**
+ * Alimentação e Compras (22/12): um sistema só. A Biblioteca (food_items) é o cadastro de cada ingrediente,
+ * receita, bebida, montagem e produto de casa; o estoque é dela; as compras (shop_items) e as listas (shop_lists)
+ * servem às duas portas (Saúde › Alimentação › Mercado e Finanças › Compras › Mercado).
+ */
+export function useFood() {
+  const itemsQ = useCollection('food_items')
+  const mealsQ = useCollection('food_meals')
+  const movesQ = useCollection('stock_moves')
+  const listsQ = useCollection('shop_lists')
+  const shopQ = useCollection('shop_items')
+  const cats = usePreference<{ list: FoodCat[] }>('alimentacao-categorias', { list: DEFAULT_FOOD_CATS })
+  const mcats = usePreference<{ list: MarketCat[] }>('mercado-categorias', { list: DEFAULT_MARKET_CATS })
+  const scats = usePreference<{ list: string[] }>('compras-categorias', { list: DEFAULT_SHOP_CATS })
+
+  const insertItem = useInsert('food_items')
+  const updateItem = useUpdate('food_items')
+  const removeItem = useRemove('food_items')
+  const insertMeal = useInsert('food_meals')
+  const updateMeal = useUpdate('food_meals')
+  const removeMeal = useRemove('food_meals')
+  const insertMove = useInsert('stock_moves')
+  const insertList = useInsert('shop_lists')
+  const updateList = useUpdate('shop_lists')
+  const removeList = useRemove('shop_lists')
+  const insertShop = useInsert('shop_items')
+  const updateShop = useUpdate('shop_items')
+  const removeShop = useRemove('shop_items')
+  const insertExpense = useInsert('fin_expenses')
+
+  const items = useMemo(() => [...(itemsQ.data ?? [])].sort((a, b) => a.position - b.position || a.name.localeCompare(b.name, 'pt-BR')), [itemsQ.data])
+  const byId = useMemo(() => new Map(items.map((i) => [i.id, i])), [items])
+  const meals = mealsQ.data ?? []
+  const moves = movesQ.data ?? []
+  const lists = useMemo(() => [...(listsQ.data ?? [])].sort((a, b) => (a.status === b.status ? b.createdAt.localeCompare(a.createdAt) : a.status === 'aberta' ? -1 : 1)), [listsQ.data])
+  const shop = shopQ.data ?? []
+  const foodCats = cats.value.list?.length ? cats.value.list : DEFAULT_FOOD_CATS
+  const marketCats = mcats.value.list?.length ? mcats.value.list : DEFAULT_MARKET_CATS
+  const shopCats = scats.value.list?.length ? scats.value.list : DEFAULT_SHOP_CATS
+  const catOf = (id: string | null | undefined) => foodCats.find((c) => c.id === id)
+  const marketCatOf = (id: string | null | undefined) => marketCats.find((c) => c.id === id)
+  /** é de comida? (aparece no Mercado da Alimentação) */
+  const isFood = (s: Pick<ShopItem, 'category' | 'itemId'>) => {
+    const mc = marketCatOf(s.category)
+    if (mc) return mc.group === 'alimentacao'
+    const it = s.itemId ? byId.get(s.itemId) : undefined
+    return !!it && it.kind !== 'produto'
+  }
+
+  /** Entrada ou saída no estoque: o movimento fica no histórico e a quantidade da coisa muda junto. */
+  const moveStock = (item: FoodItem, delta: number, reason: StockMove['reason'], extra: Partial<Pick<StockMove, 'price' | 'store' | 'note' | 'ref' | 'day'>> = {}) => {
+    if (!delta) return
+    insertMove.mutate({ itemId: item.id, day: extra.day ?? todayISO(), delta: round(delta, 3), reason, price: extra.price ?? null, store: extra.store ?? null, note: extra.note ?? null, ref: extra.ref ?? null })
+    updateItem.mutate({ id: item.id, patch: { stock: round((item.stock ?? 0) + delta, 3) } })
+  }
+
+  /** Dar baixa (depois que ela confirmou as quantidades). */
+  const consume = (rows: { itemId: string; qty: number }[], ref: string, note: string) => {
+    let n = 0
+    for (const r of rows) {
+      const it = byId.get(r.itemId)
+      if (it && r.qty > 0) {
+        moveStock(it, -r.qty, 'uso', { ref, note })
+        n++
+      }
+    }
+    if (n) toast({ message: `Baixa no estoque de ${n} ${n === 1 ? 'item' : 'itens'}.` })
+  }
+
+  /**
+   * Põe necessidades no Mercado (numa lista ou solta). Um ingrediente que já está pendente na mesma lista
+   * não vira outra linha: a quantidade soma e as origens juntam.
+   */
+  const addToMarket = (rows: (Consolidated & { buy: number })[], listId: string | null) => {
+    let n = 0
+    for (const r of rows) {
+      if (r.buy <= 0) continue
+      const it = byId.get(r.itemId)
+      if (!it) continue
+      const sources: ShopSource[] = r.sources.map((s) => ({ t: s.t, id: s.id, label: s.label }))
+      const same = shop.find((s) => s.itemId === r.itemId && (s.listId ?? null) === listId && s.status !== 'comprado' && s.status !== 'cancelado' && (s.unit ?? '') === (r.unit ?? ''))
+      if (same) {
+        const merged = [...same.sources]
+        for (const s of sources) if (!merged.some((m) => m.t === s.t && m.id === s.id && m.label === s.label)) merged.push(s)
+        updateShop.mutate({ id: same.id, patch: { qty: round((same.qty ?? 0) + r.buy, 3), sources: merged.slice(0, 60) } })
+      } else {
+        insertShop.mutate({ kind: 'mercado', listId, itemId: it.id, name: it.name, category: it.marketCat ?? null, image: it.photo ?? null, qty: r.buy, unit: r.unit ?? it.unit ?? null, priceEst: it.priceEst ?? null, origin: sources[0]?.t ?? 'estoque', sources: sources.slice(0, 60), status: 'pendente', position: Date.now() + n })
+      }
+      n++
+    }
+    if (n) toast({ message: `${n} ${n === 1 ? 'item foi' : 'itens foram'} para o Mercado.` })
+    return n
+  }
+
+  /** Lança em Finanças › Despesas variáveis, uma vez só (o id da despesa fica guardado e impede repetir). */
+  const launchExpense = (target: { kind: 'list'; list: ShopList } | { kind: 'item'; item: ShopItem }, amount: number, category: string) => {
+    const already = target.kind === 'list' ? target.list.expenseId : target.item.expenseId
+    if (already) {
+      toast({ message: 'Essa compra já foi lançada em Finanças.' })
+      return null
+    }
+    if (!(amount > 0)) return null
+    const description = target.kind === 'list' ? target.list.name : target.item.name
+    const store = target.kind === 'list' ? target.list.store : target.item.boughtStore
+    const date = (target.kind === 'list' ? target.list.doneOn : target.item.boughtOn) ?? todayISO()
+    const id = insertExpense.mutate({ description, amount: round(amount, 2), date, category, notes: [store, 'Compras'].filter(Boolean).join(' · ') })
+    if (target.kind === 'list') updateList.mutate({ id: target.list.id, patch: { expenseId: id } })
+    else updateShop.mutate({ id: target.item.id, patch: { expenseId: id } })
+    toast({ message: 'Lançado em Finanças (Despesas variáveis).' })
+    return id
+  }
+
+  const listTotals = (listId: string) => {
+    const rows = shop.filter((s) => s.listId === listId && s.status !== 'cancelado')
+    return {
+      rows,
+      est: round(rows.reduce((t, s) => t + (s.priceEst ?? 0) * (s.kind === 'mercado' ? 1 : 1), 0), 2),
+      paid: round(rows.reduce((t, s) => t + (s.paid ?? 0), 0), 2),
+      done: rows.filter((s) => s.status === 'comprado').length,
+    }
+  }
+
+  return {
+    loading: itemsQ.isLoading || shopQ.isLoading,
+    items, byId, meals, moves, lists, shop,
+    foodCats, marketCats, shopCats, catOf, marketCatOf, isFood,
+    saveFoodCats: (list: FoodCat[]) => cats.save({ list }),
+    saveMarketCats: (list: MarketCat[]) => mcats.save({ list }),
+    saveShopCats: (list: string[]) => scats.save({ list }),
+    insertItem, updateItem, removeItem, insertMeal, updateMeal, removeMeal, insertList, updateList, removeList, insertShop, updateShop, removeShop,
+    moveStock, consume, addToMarket, launchExpense, listTotals,
+  }
+}
+export type Food = ReturnType<typeof useFood>
+export type { FoodMeal }
