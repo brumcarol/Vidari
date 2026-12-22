@@ -373,3 +373,4 @@ Pedidos seguintes (08/12, noite) — precisam de prévia:
 - Janelinhas de cadastrar coisa nova (todas do site): desenho novo, igual para todas (pedido 22/12, entra na prévia).
 - Gêneros: 2 subpáginas — Filmes, Séries e Livros; e Músicas (pedido 22/12, entra na prévia).
 - Hábitos: visão semanal mais delicada (pedido 22/12, entra na prévia).
+- Finanças: Despesas fixas e variáveis com painel do mês (quanto ainda posso gastar no total e por categoria, tabela das categorias, anotar gasto rápido) (pedido 22/12, entra na prévia).
