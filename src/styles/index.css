@@ -9048,3 +9048,34 @@ body:has(.nt-col-rs.is-active) { cursor: col-resize; user-select: none; }
 .wk-study-opts select, .wk-study-opts input { font-size: .78rem; padding: .2rem .35rem; border-radius: 8px; border: 1px solid var(--v-line); background: var(--v-surface); color: var(--v-ink); }
 .wk-plan .plan-chip { min-width: 0; max-width: 100%; }
 .wk-plan .plan-chip-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; word-break: normal; overflow-wrap: normal; }
+
+/* Finanças (22/12): listas curtas dos painéis (vence nos próximos dias, a receber, recebidas) */
+.fin-soon { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: .4rem; }
+.fin-soon > li { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: .6rem; padding: .5rem .65rem; border-radius: 14px; background: var(--v-surface); box-shadow: inset 0 0 0 1px var(--v-line); }
+.fin-soon > li.is-late { box-shadow: inset 3px 0 0 var(--v-status-atrasado), inset 0 0 0 1px var(--v-line); }
+.fin-soon-main { all: unset; cursor: pointer; display: flex; flex-direction: column; min-width: 0; }
+.fin-soon-main b { font-size: .92rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fin-soon-main small { color: var(--v-muted); font-size: .78rem; }
+.fin-soon-main:focus-visible { outline: 2px solid var(--v-brand); outline-offset: 3px; border-radius: 6px; }
+.fin-soon .is-ok { color: var(--v-pillar-financas); }
+.fin-left .is-acima { color: var(--v-status-atrasado); } .fin-left .is-perto { color: #b27a12; } .fin-left .is-ok { color: var(--v-pillar-financas); }
+@media (max-width: 520px) { .fin-soon > li { grid-template-columns: minmax(0, 1fr) auto; } .fin-soon > li > :last-child:not(:nth-child(2)) { grid-column: 1 / -1; justify-self: start; } }
+
+/* Wishlist (22/12): filtros novos e cartão com status, “Comprei” e ⋯ */
+.wish-filters { flex-wrap: wrap; row-gap: .5rem; }
+.wish-fav svg { width: .9rem; height: .9rem; }
+.wish-fav.is-on { color: #b27a12; box-shadow: inset 0 0 0 1px #b27a12; }
+.wish-cat-pop { min-width: 15rem; gap: .35rem; }
+.wish-cat-opt { all: unset; box-sizing: border-box; cursor: pointer; display: flex; align-items: center; gap: .5rem; width: 100%; padding: .35rem .5rem; border-radius: 9px; font-size: .9rem; }
+.wish-cat-opt:hover, .wish-cat-opt[aria-pressed='true'] { background: color-mix(in srgb, var(--v-brand) 10%, transparent); }
+.wish-cat-opt[aria-pressed='true'] { font-weight: 600; }
+.wish-cat-opt:focus-visible { outline: 2px solid var(--v-brand); }
+.wish-cat-sep { width: 100%; border: 0; border-top: 1px solid var(--v-line); margin: .2rem 0; }
+.card-menu-item { all: unset; cursor: pointer; display: inline-flex; align-items: center; gap: .45rem; font-size: .88rem; }
+.card-menu-item svg { width: .95rem; height: .95rem; }
+.card-menu-item.is-danger { color: var(--v-status-atrasado); }
+.card-menu-item:focus-visible { outline: 2px solid var(--v-brand); outline-offset: 2px; border-radius: 4px; }
+.wish-card-status { position: absolute; top: .5rem; left: .5rem; padding: .1rem .5rem; border-radius: 999px; font-size: .7rem; font-weight: 600; background: color-mix(in srgb, var(--v-surface) 88%, transparent); color: var(--v-ink); }
+.wish-card-status.is-pesquisando { color: #8a5a00; } .wish-card-status.is-comprado { color: var(--v-pillar-financas); }
+.wish-card-foot { display: flex; align-items: center; gap: .4rem; margin-top: .15rem; }
+.wish-card-body .wish-card-meta { display: block; }

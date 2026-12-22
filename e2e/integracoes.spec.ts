@@ -125,7 +125,7 @@ test('Mais integrações: desejo comprado vira gasto, poema sobre uma peça, tei
   await d.getByLabel('Valor (R$)').fill('120')
   await d.getByRole('button', { name: 'Criar desejo' }).click()
   await expect(d).toBeHidden()
-  await page.getByRole('checkbox', { name: 'Comprei Luminária (exemplo)' }).first().click()
+  await page.getByRole('button', { name: 'Comprei Luminária (exemplo)' }).first().click()
   await page.getByRole('button', { name: 'Lançar como gasto' }).click()
   d = page.getByRole('dialog', { name: 'Lançar como gasto' })
   await expect(d.getByLabel('Descrição')).toHaveValue('Luminária (exemplo)')

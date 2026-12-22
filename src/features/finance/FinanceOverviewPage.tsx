@@ -12,13 +12,13 @@ import {
   delta,
   firstDay,
   fmtBRL,
-  investTotalsAt,
   lastDay,
   lastMonths,
   monthLabel,
   monthShort,
   monthSummary,
   monthlySeries,
+  reserveProgress,
   reservesTotalAt,
   spendByCategory,
   type MonthSummary,
@@ -28,7 +28,6 @@ import {
 import { PageHeader } from '../common/PageHeader'
 import { SubpageHub } from '../common/SubpageHub'
 import { useCollection } from '@/data/hooks'
-import { StatStrip, type StatItem } from '../common/StatStrip'
 import { usePageViews, ViewsMenu, ViewTabs } from '../common/PageViews'
 import { ForeignView } from '../catalog/ForeignView'
 import { NO_DATES } from '../catalog/adapters'
@@ -41,6 +40,8 @@ import { BillDialog, ExpenseDialog, IncomeDialog } from './dialogs'
 import { FinEmpty, FinSettingsDialog, MonthNav, catOf } from './ui'
 import { brDate, EvolutionChart, S1, S2, S3 } from './shared'
 import { History } from './Closings'
+import { OverviewPanel } from './MonthPanels'
+import { useOpenItem } from '../item/useOpenItem'
 import { PlansBlock } from './Plans'
 import { useFinData, useFinSettings, useFinSync } from './useFinance'
 
@@ -58,6 +59,7 @@ export function FinanceOverviewPage() {
   const page = pageByKey('financas')!
   const { data, loading } = useFinData()
   const { settings } = useFinSettings()
+  const openItem = useOpenItem()
   const today = todayISO()
   const [ym, setYm] = useState<YM>(ymOf(today))
   const [setup, setSetup] = useState(false)
@@ -75,19 +77,10 @@ export function FinanceOverviewPage() {
   const at = isNow ? today : lastDay(ym) < today ? lastDay(ym) : today
   const available = availableAt(data, settings, at, flows)
   const reserve = reservesTotalAt(data, at)
-  const inv = investTotalsAt(data, at)
   const empty = !data.incomes.length && !data.bills.length && !data.expenses.length && !data.investments.length && !data.reserves.length && settings.startBalance == null
 
-  const stats: StatItem[] = [
-    { key: 'saldo', label: 'Saldo disponível', value: fmtBRL(available), sub: isNow ? 'hoje' : `em ${brDate(at)}`, icon: 'wallet', color: 'var(--v-pillar-financas)', tone: available < 0 ? 'late' : undefined },
-    { key: 'entradas', label: 'Entradas recebidas', value: fmtBRL(m.received), sub: m.expected ? `${fmtBRL(m.expected)} previstas${m.late ? ` · ${fmtBRL(m.late)} atrasadas` : ''}` : 'nada previsto em aberto', icon: 'trending-up', to: '/pilares/financas/entradas' },
-    { key: 'fixas', label: 'Fixas pagas', value: fmtBRL(m.fixedDuePaid), sub: m.fixedDuePending ? `${fmtBRL(m.fixedDuePending)} pendentes${m.fixedDueLate ? ` · ${fmtBRL(m.fixedDueLate)} atrasadas` : ''}` : m.fixedDue ? 'tudo pago' : 'nenhuma no mês', icon: 'receipt', tone: m.fixedDueLate ? 'late' : undefined, to: '/pilares/financas/despesas-fixas' },
-    { key: 'variaveis', label: 'Despesas variáveis', value: fmtBRL(m.variable), sub: deltaText(m.variable, prev.variable), icon: 'shopping-bag', to: '/pilares/financas/despesas-variaveis' },
-    { key: 'consumo', label: 'Total de consumo', value: fmtBRL(m.consumption), sub: 'fixas pagas + variáveis', icon: 'chart-pie' },
-    { key: 'guardado', label: 'Guardado no mês', value: fmtBRL(m.saved), sub: 'reserva + investimentos', icon: 'piggy-bank' },
-    { key: 'reserva', label: 'Saldo da reserva', value: fmtBRL(reserve), icon: 'shield', to: '/pilares/financas/investimentos-e-reservas', search: { aba: 'reserva' } },
-    { key: 'investido', label: 'Total investido', value: fmtBRL(inv.invested), sub: `valor atual ${fmtBRL(inv.current)}`, icon: 'trending-up', to: '/pilares/financas/investimentos-e-reservas' },
-  ]
+  const firstReserve = data.reserves.find((r) => !r.deletedAt)
+  const mainReserve = firstReserve ? reserveProgress(firstReserve, data, settings, today) : null
 
   // os números de cada parte nos cartões do topo (sempre o mês de hoje)
   const hubInfo = useMemo(() => {
@@ -173,7 +166,7 @@ export function FinanceOverviewPage() {
                 <MonthNav ym={ym} onChange={setYm} />
                 {shortcuts}
               </div>
-              <StatStrip label={`Finanças de ${monthLabel(ym)}`} items={stats} />
+              <OverviewPanel data={data} settings={settings} ym={ym} today={today} summary={m} available={available} reserve={mainReserve} onOpenBill={(b) => openItem('conta', b.id)} onOpenIncome={(i) => openItem('entrada', i.id)} />
               {m.warnings.length > 0 && <Warnings list={m.warnings} />}
               <PlansBlock ym={ym} currentYm={ymOf(today)} available={available} />
               <MonthCompare m={m} prev={prev} />
@@ -192,14 +185,6 @@ export function FinanceOverviewPage() {
       <ExpenseDialog open={adding === 'gasto' || !!edit?.expense} expense={edit?.expense ?? null} onClose={() => (setAdding(null), setEdit(null))} />
     </>
   )
-}
-
-function deltaText(now: number, before: number) {
-  const d = delta(now, before)
-  if (!before && !now) return 'sem gastos'
-  if (d.pct == null) return 'mês passado sem registro'
-  if (Math.abs(d.pct) < 0.5) return 'igual ao mês passado'
-  return `${d.pct > 0 ? '+' : ''}${Math.round(d.pct)}% vs. mês passado`
 }
 
 function Warnings({ list }: { list: string[] }) {

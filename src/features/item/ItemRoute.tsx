@@ -13,7 +13,7 @@ import { SagaPage } from '../books/SagaPage'
 import { GenrePage } from '../genres/GenrePage'
 
 /** Os tipos de página completa que abrem em /ver/<tipo>/<id>. */
-export const ITEM_KINDS = ['atividade', 'tarefa', 'habito', 'compromisso', 'casa', 'meta', 'projeto', 'musica', 'album', 'playlist', 'desejo', 'inspiracao', 'lugar', 'mini', 'saga', 'genero', 'cuidado', 'produto', 'beleza', 'profissional', 'consulta', 'treino', 'exercicio', 'estudo', 'episodio', 'peca', 'look', 'paleta', 'referencia', 'painel'] as const
+export const ITEM_KINDS = ['atividade', 'tarefa', 'habito', 'compromisso', 'casa', 'meta', 'projeto', 'musica', 'album', 'playlist', 'desejo', 'inspiracao', 'lugar', 'mini', 'saga', 'genero', 'cuidado', 'produto', 'beleza', 'profissional', 'consulta', 'treino', 'exercicio', 'estudo', 'episodio', 'peca', 'look', 'paleta', 'referencia', 'painel', 'entrada', 'conta', 'gasto', 'investimento'] as const
 export type ItemKind = (typeof ITEM_KINDS)[number]
 export type ItemSearch = { data?: string; aba?: string }
 export const validateItemSearch = (s: Record<string, unknown>): ItemSearch => ({
@@ -47,6 +47,14 @@ const BEAUTY_MORE = {
   paleta: lazy(() => import('../visual/ItemPages').then((m) => ({ default: m.PaletaPage }))),
   referencia: lazy(() => import('../visual/ItemPages').then((m) => ({ default: m.RefPage }))),
   painel: lazy(() => import('../visual/ItemPages').then((m) => ({ default: m.PainelPage }))),
+} as const
+
+// 22/12: entradas, contas fixas, gastos e investimentos de Finanças abrem para ver
+const FIN = {
+  entrada: lazy(() => import('../finance/FinItemPages').then((m) => ({ default: m.IncomeItemPage }))),
+  conta: lazy(() => import('../finance/FinItemPages').then((m) => ({ default: m.BillItemPage }))),
+  gasto: lazy(() => import('../finance/FinItemPages').then((m) => ({ default: m.ExpenseItemPage }))),
+  investimento: lazy(() => import('../finance/FinItemPages').then((m) => ({ default: m.InvestmentItemPage }))),
 } as const
 
 const CAL = { atividade: 'routine', tarefa: 'task', habito: 'habit', compromisso: 'event' } as const
@@ -104,6 +112,14 @@ function ItemViewInner({ tipo, id, search }: { tipo: string; id: string; search:
   }
   if (tipo in HEALTH) {
     const Page = HEALTH[tipo as keyof typeof HEALTH]
+    return (
+      <Suspense fallback={<p className="item-empty">Carregando…</p>}>
+        <Page key={id} id={id} />
+      </Suspense>
+    )
+  }
+  if (tipo in FIN) {
+    const Page = FIN[tipo as keyof typeof FIN]
     return (
       <Suspense fallback={<p className="item-empty">Carregando…</p>}>
         <Page key={id} id={id} />

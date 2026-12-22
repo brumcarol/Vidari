@@ -17,6 +17,7 @@ import { ExpenseDialog } from './dialogs'
 import { ExpensesPanel, useIntroduceView } from './MonthPanels'
 import { brDate, dayTitle, EvolutionChart, FinMonthGrid, FinRow, Fold, MonthlyHistory, monthsFrom, S2 } from './shared'
 import { CategoriesButton, CatTag, catMatches, catOf, FinEmpty, FinFilters, FinSettingsDialog, initialFilters, Money, periodOf, type FilterState, type PeriodKey } from './ui'
+import { useOpenItem } from '../item/useOpenItem'
 import { useFinData, useFinSettings, useFinSync } from './useFinance'
 import { GroupByMenu, GroupedBodies, monthGroup, useTableGroups } from '@/features/common/TableGroups'
 
@@ -32,6 +33,7 @@ export function ExpensesPage() {
   const page = pageByKey('financas-variaveis')!
   const { data, loading } = useFinData()
   const { settings } = useFinSettings()
+  const openItem = useOpenItem()
   const today = todayISO()
   const [filters, setFilters] = useState<FilterState>(initialFilters)
   const [search, setSearch] = useState('')
@@ -80,7 +82,7 @@ export function ExpensesPage() {
       <FinRow
         key={e.id}
         color={c.color}
-        onOpen={() => setEditing(e)}
+        onOpen={() => openItem('gasto', e.id)}
         title={e.description}
         meta={
           <>
@@ -135,9 +137,9 @@ export function ExpensesPage() {
             Mercado, transporte, delivery, farmácia… Anote cada gasto do dia, quantos quiser, com a foto do comprovante se quiser. Os limites do mês avisam quando estiver perto, sem bloquear nada.
           </FinEmpty>
         ) : view === 'panel' ? (
-          <ExpensesPanel data={data} settings={settings} ym={ym} onYm={setYm} today={today} onOpen={setEditing} onAddDay={add} />
+          <ExpensesPanel data={data} settings={settings} ym={ym} onYm={setYm} today={today} onOpen={(x) => openItem('gasto', x.id)} onAddDay={add} />
         ) : view === 'month' ? (
-          <FinMonthGrid ym={ym} onYm={setYm} empty="Nenhum gasto neste mês." entries={data.expenses.map((e) => ({ key: e.id, date: e.date, amount: e.amount, label: e.description, color: catOf(settings, 'variavel', e.category).color, onOpen: () => setEditing(e) }))} />
+          <FinMonthGrid ym={ym} onYm={setYm} empty="Nenhum gasto neste mês." entries={data.expenses.map((e) => ({ key: e.id, date: e.date, amount: e.amount, label: e.description, color: catOf(settings, 'variavel', e.category).color, onOpen: () => openItem('gasto', e.id) }))} />
         ) : view === 'history' ? (
           <div className="flex flex-col gap-4">
             <EvolutionChart title="Evolução dos gastos variáveis" sub="Total de cada mês" labels={year.map((m) => monthShort(m, true))} series={[{ key: 'v', label: 'Variáveis', color: S2, values: year.map((m) => history.find((h) => h.ym === m)?.values[0] ?? 0) }]} />
@@ -202,7 +204,7 @@ export function ExpensesPage() {
                           <tr key={e.id}>
                             <td>{brDate(e.date)}</td>
                             <th scope="row">
-                              <button type="button" className="fin-link" onClick={() => setEditing(e)}>
+                              <button type="button" className="fin-link" onClick={() => openItem('gasto', e.id)}>
                                 {e.description}
                               </button>
                             </th>
@@ -231,7 +233,7 @@ export function ExpensesPage() {
                     setOptions={(p) => views.setOptions(view, p)}
                     items={shown.map((e) => {
                       const c = catOf(settings, 'variavel', e.category)
-                      return { key: e.id, title: e.description, color: c.color, image: e.receipt, group: { key: c.id || 'sem', label: c.name, color: c.color }, facts: [{ label: 'Valor', value: fmtBRL(e.amount) }, { label: 'Data', value: brDate(e.date) }, { label: 'Categoria', value: c.name }, { label: 'Forma', value: e.paymentMethod ?? '—' }], note: e.notes, onOpen: () => setEditing(e), onEdit: () => setEditing(e) }
+                      return { key: e.id, title: e.description, color: c.color, image: e.receipt, group: { key: c.id || 'sem', label: c.name, color: c.color }, facts: [{ label: 'Valor', value: fmtBRL(e.amount) }, { label: 'Data', value: brDate(e.date) }, { label: 'Categoria', value: c.name }, { label: 'Forma', value: e.paymentMethod ?? '—' }], note: e.notes, onOpen: () => openItem('gasto', e.id), onEdit: () => setEditing(e) }
                     })}
                   />
                 )}
@@ -243,7 +245,7 @@ export function ExpensesPage() {
                     <h2 className="m-0 mb-2 font-display text-lg font-semibold">Maiores gastos</h2>
                     <ol className="fin-rows">
                       {biggest.map((e) => (
-                        <FinRow key={e.id} color={catOf(settings, 'variavel', e.category).color} onOpen={() => setEditing(e)} title={e.description} meta={<span>{brDate(e.date, true)}</span>} value={<Money value={e.amount} />} />
+                        <FinRow key={e.id} color={catOf(settings, 'variavel', e.category).color} onOpen={() => openItem('gasto', e.id)} title={e.description} meta={<span>{brDate(e.date, true)}</span>} value={<Money value={e.amount} />} />
                       ))}
                     </ol>
                   </section>

@@ -1,8 +1,8 @@
-import { lazy, Suspense, useState } from 'react'
-import { ExternalLink, Gift, Plus } from 'lucide-react'
+import { lazy, Suspense, useEffect, useRef, useState } from 'react'
+import { Check, ChevronDown, ExternalLink, Gift, Pencil, Plus, Star, Trash2 } from 'lucide-react'
 import { pageByKey } from '@/config/navigation'
-import { useCollection, useInsert, useUpdate } from '@/data/hooks'
-import { Button, Checkbox, EmptyState, PillGroup } from '@/design-system/components'
+import { useCollection, useInsert, useRemove, useUpdate } from '@/data/hooks'
+import { Button, EmptyState, PillGroup, Segmented } from '@/design-system/components'
 import { WISH_STATUS_LABELS, WISH_STATUSES, type WishStatus } from '@/domain/entities'
 import { isBuiltinWishCat, wishAreaOfCat, wishCatIdOf, wishGroupOf, wishGroups } from '@/domain/wishlist'
 import { PageHeader } from '../common/PageHeader'
@@ -13,15 +13,15 @@ import { ForeignView } from '../catalog/ForeignView'
 import { NO_DATES, wishItem } from '../catalog/adapters'
 import { allViewOptions, type AnyView } from '../catalog/options'
 import { usePageViews, ViewsMenu, ViewTabs } from '../common/PageViews'
-import { CategoryChips, CategoryDialog, type Category } from '../common/CategoryDialog'
+import { CategoryDialog, type Category } from '../common/CategoryDialog'
+import { CardMenu } from '../common/CardMenu'
+import { monthLabel, ymOf } from '@/domain/finance'
 import { Photo } from '../explore/PhotoField'
 import { FavStar } from '../common/FavStar'
 import { todayISO } from '@/lib/format'
 import { useWishCats } from './useWishCats'
 import { useEditItem } from '../item/useOpenItem'
-import { FavFilter } from '../common/FavFilter'
 import { SearchBox } from '../common/SearchBox'
-import { EditPencil } from '../common/EditPencil'
 import { MyOrderScope, useMyOrder } from '../common/MyOrder'
 import { offerExpense } from '../links/ExpenseButton'
 
@@ -43,7 +43,8 @@ export function WishlistPage() {
   const hobbies = useCollection('hobbies').data ?? EMPTY
   const update = useUpdate('wishlist_items')
   const insert = useInsert('wishlist_items')
-  const { cats, add, edit, remove } = useWishCats()
+  const remove = useRemove('wishlist_items')
+  const { cats, add, edit, remove: removeCat } = useWishCats()
   const [status, setStatus] = useState<WishStatus | 'tudo'>('quero')
   const [cat, setCat] = useState('tudo')
   const [search, setSearch] = useState('')
@@ -78,24 +79,21 @@ export function WishlistPage() {
         <div className="page-toolbar">
           <ViewTabs label="Visualização da Wishlist" options={OPTIONS} enabled={views.enabled} value={view} onChange={setPicked} />
           <div className="ml-auto flex flex-wrap items-center gap-2">
+            <SearchBox label="Buscar na Wishlist" value={search} onChange={setSearch} />
             <ViewsMenu pageLabel="Wishlist" options={OPTIONS} enabled={views.enabled} onToggle={views.toggle} onMove={views.move} />
             <Button size="sm" onClick={() => setCreating(true)}>
               <Plus /> Novo desejo
             </Button>
           </div>
         </div>
-        <CategoryChips label="Categorias" cats={cats} value={cat} onChange={setCat} onEdit={(c) => setEditingCat(c)} onNew={() => setEditingCat('nova')} counts={counts} />
-        <div className="filter-bar">
-          <PillGroup active={status} className="flex flex-wrap gap-1.5" role="group" aria-label="Status">
-            {[...WISH_STATUSES, 'tudo' as const].map((s) => (
-              <button key={s} type="button" className="chip chip-sm" aria-pressed={status === s} onClick={() => setStatus(s)}>
-                {s === 'tudo' ? 'Todos' : WISH_STATUS_LABELS[s]}
-              </button>
-            ))}
-          </PillGroup>
-          {toBuy > 0 && <span className="text-xs font-semibold text-muted">{priceLabel(toBuy)} a comprar</span>}
-          <FavFilter on={onlyFav} onChange={setOnlyFav} />
-          <SearchBox className="ml-auto" label="Buscar na Wishlist" value={search} onChange={setSearch} />
+        {/* 22/12 (prévia aprovada): categoria num menu, status numa régua, favoritos com nome e o total à direita */}
+        <div className="filter-bar wish-filters">
+          <CategoryMenu cats={cats} value={cat} onChange={setCat} onEdit={(c) => setEditingCat(c)} onNew={() => setEditingCat('nova')} counts={counts} />
+          <Segmented label="Status" value={status} onChange={setStatus} options={[...WISH_STATUSES.map((s) => ({ value: s, label: WISH_STATUS_LABELS[s] })), { value: 'tudo' as const, label: 'Todos' }]} />
+          <button type="button" className={onlyFav ? 'chip chip-sm wish-fav is-on' : 'chip chip-sm wish-fav'} aria-pressed={onlyFav} onClick={() => setOnlyFav(!onlyFav)}>
+            <Star aria-hidden fill={onlyFav ? 'currentColor' : 'none'} /> Só favoritos
+          </button>
+          {toBuy > 0 && <span className="ml-auto text-sm font-semibold text-muted">{priceLabel(toBuy)} a comprar</span>}
         </div>
 
         {view !== 'board' ? (
@@ -140,24 +138,48 @@ export function WishlistPage() {
                         <button type="button" className="wish-card-photo" onClick={() => setOpenId(w.id)} aria-label={`Abrir ${w.title}`}>
                           {w.image ? <Photo src={w.image} alt="" /> : <Gift aria-hidden />}
                         </button>
+                        <span className={`wish-card-status is-${w.status}`}>{WISH_STATUS_LABELS[w.status]}</span>
                         <FavStar className="wish-card-star" on={!!w.favorite} label={w.title} onChange={(v) => update.mutate({ id: w.id, patch: { favorite: v } })} />
                         <div className="wish-card-body">
-                          <div className="flex items-start gap-2">
-                            <Checkbox checked={w.status === 'comprado'} onChange={(v) => toggle(w.id, v)} label={`Comprei ${w.title}`} />
-                            <button type="button" className="wish-row-title flex-1 text-left" onClick={() => setOpenId(w.id)}>
-                              {w.title}
-                            </button>
-                            <EditPencil title={w.title} onClick={() => editItem('desejo', w.id)} />
-                          </div>
-                          <div className="wish-card-meta">
+                          <button type="button" className="wish-row-title text-left" onClick={() => setOpenId(w.id)}>
+                            {w.title}
+                          </button>
+                          {(w.store || w.plannedFor) && <small className="wish-card-meta">{[w.store, w.plannedFor ? `comprar em ${monthLabel(ymOf(w.plannedFor)).toLowerCase()}` : null].filter(Boolean).join(' · ')}</small>}
+                          <div className="wish-card-foot">
                             {w.price != null && <b className="wish-price">{priceLabel(w.price)}</b>}
-                            {w.store && <span>{w.store}</span>}
-                            {w.status === 'pesquisando' && <span className="tag">pesquisando</span>}
                             {w.url && (
                               <a className="wish-link" href={w.url} target="_blank" rel="noopener noreferrer" aria-label={`Abrir o link de ${w.title}`}>
                                 <ExternalLink aria-hidden />
                               </a>
                             )}
+                            <span className="ml-auto" />
+                            {w.status === 'comprado' ? (
+                              <button type="button" className="chip chip-sm" onClick={() => toggle(w.id, false)} aria-label={`Desfazer: comprei ${w.title}`}>
+                                ✓ Comprado
+                              </button>
+                            ) : (
+                              <Button size="sm" variant="secondary" onClick={() => toggle(w.id, true)} aria-label={`Comprei ${w.title}`}>
+                                <Check aria-hidden /> Comprei
+                              </Button>
+                            )}
+                            <CardMenu label={`Mais opções de ${w.title}`}>
+                              <button type="button" className="card-menu-item" onClick={() => editItem('desejo', w.id)}>
+                                <Pencil aria-hidden /> Editar
+                              </button>
+                              <span className="text-xs font-semibold text-muted">Mover para</span>
+                              <div className="flex flex-wrap gap-1">
+                                {cats
+                                  .filter((c) => c.id !== 'hobby' && c.id !== catOf(w.area))
+                                  .map((c) => (
+                                    <button key={c.id} type="button" className="chip chip-sm" onClick={() => update.mutate({ id: w.id, patch: { area: wishAreaOfCat(c.id) } })}>
+                                      {c.name}
+                                    </button>
+                                  ))}
+                              </div>
+                              <button type="button" className="card-menu-item is-danger" onClick={() => remove.mutate(w, 'Desejo excluído')}>
+                                <Trash2 aria-hidden /> Excluir
+                              </button>
+                            </CardMenu>
                           </div>
                         </div>
                       </li>
@@ -184,9 +206,74 @@ export function WishlistPage() {
         eyebrow="Wishlist"
         taken={cats.map((c) => c.name)}
         onSave={(c) => (editingCat === 'nova' ? setCat(add(c)) : editingCat && edit(editingCat.id, c))}
-        onDelete={editingCat && editingCat !== 'nova' && !isBuiltinWishCat(editingCat.id) ? () => (remove(editingCat.id), setCat('tudo')) : undefined}
+        onDelete={editingCat && editingCat !== 'nova' && !isBuiltinWishCat(editingCat.id) ? () => (removeCat(editingCat.id), setCat('tudo')) : undefined}
         onClose={() => setEditingCat(null)}
       />
     </MyOrderScope>
+  )
+}
+
+/** O menu “Categoria: Todas ▾”: escolher a categoria; “Editar categorias…” deixa tocar numa para editar; “+ Nova categoria”. */
+function CategoryMenu({ cats, value, onChange, onEdit, onNew, counts }: { cats: Category[]; value: string; onChange: (id: string) => void; onEdit: (c: Category) => void; onNew: () => void; counts: Record<string, number> }) {
+  const [open, setOpen] = useState(false)
+  const [editing, setEditing] = useState(false)
+  const ref = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (!open) return
+    const close = (e: MouseEvent | KeyboardEvent) => {
+      if (e instanceof KeyboardEvent ? e.key === 'Escape' : !ref.current?.contains(e.target as Node)) setOpen(false)
+    }
+    document.addEventListener('mousedown', close)
+    document.addEventListener('keydown', close)
+    return () => {
+      document.removeEventListener('mousedown', close)
+      document.removeEventListener('keydown', close)
+    }
+  }, [open])
+  const current = cats.find((c) => c.id === value)
+  const pick = (c: Category | null) => {
+    if (editing && c) onEdit(c)
+    else onChange(c?.id ?? 'tudo')
+    setOpen(false)
+    setEditing(false)
+  }
+  return (
+    <div className="card-menu wish-cat-menu" ref={ref}>
+      <button type="button" className="chip chip-sm" aria-expanded={open} onClick={() => setOpen(!open)}>
+        {current && <i className="cat-dot" style={{ '--c': current.color } as React.CSSProperties} aria-hidden />}
+        Categoria: <b>{current?.name ?? 'Todas'}</b> <ChevronDown aria-hidden className="h-3.5 w-3.5" />
+      </button>
+      {open && (
+        <div className="card-menu-pop wish-cat-pop" style={{ left: 0, right: 'auto' }}>
+          <PillGroup active={editing ? '' : value} className="flex w-full flex-col gap-0.5" role="group" aria-label="Categorias">
+            {!editing && (
+              <button type="button" className="wish-cat-opt" aria-pressed={value === 'tudo'} onClick={() => pick(null)}>
+                Todas
+              </button>
+            )}
+            {cats.map((c) => (
+              <button key={c.id} type="button" className="wish-cat-opt" style={{ '--c': c.color } as React.CSSProperties} aria-pressed={!editing && value === c.id} onClick={() => pick(c)} aria-label={editing ? `Editar a categoria ${c.name}` : undefined}>
+                <i className="cat-dot" aria-hidden /> {c.name}
+                {editing ? <Pencil aria-hidden className="ml-auto h-3.5 w-3.5" /> : counts[c.id] ? <small className="ml-auto text-muted">{counts[c.id]}</small> : null}
+              </button>
+            ))}
+          </PillGroup>
+          <hr className="wish-cat-sep" />
+          <button type="button" className="card-menu-item" aria-pressed={editing} onClick={() => setEditing(!editing)}>
+            {editing ? 'Pronto' : '✎ Editar categorias…'}
+          </button>
+          <button
+            type="button"
+            className="card-menu-item"
+            onClick={() => {
+              setOpen(false)
+              onNew()
+            }}
+          >
+            + Nova categoria
+          </button>
+        </div>
+      )}
+    </div>
   )
 }

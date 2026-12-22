@@ -14,7 +14,7 @@ async function openMenu(page: Page, project: string) {
   if (project === 'tablet' && (await page.getByRole('button', { name: 'Expandir menu' }).count())) await page.getByRole('button', { name: 'Expandir menu' }).click()
   return page.getByRole('navigation', { name: 'Menu principal' })
 }
-const stat = (page: Page, label: string) => page.locator('.stat-item').filter({ hasText: label }).first()
+const stat = (page: Page, label: string) => page.locator('.stat-item, .fin-tile').filter({ hasText: label }).first()
 
 test('menu: o nome do pilar abre o painel e a setinha mostra as páginas', async ({ page }, info) => {
   await page.goto('/')
@@ -61,9 +61,15 @@ test('Finanças: entradas, contas, gastos, reserva e investimento fecham o mês 
   await d.getByLabel('Data prevista').fill(today)
   await d.getByLabel('Repetir').selectOption('mensal')
   await d.getByRole('button', { name: 'Adicionar entrada' }).click()
-  await expect(page.getByRole('button', { name: 'Marcar Salário como recebido hoje' })).toHaveCount(1)
-  await page.getByRole('button', { name: 'Marcar Salário como recebido hoje' }).click()
-  await expect(page.getByText(/recebido em/)).toBeVisible()
+  // 22/12: o Painel do mês vem primeiro, com “Recebi”
+  await expect(page.getByRole('button', { name: 'Recebi Salário' })).toHaveCount(1)
+  await page.getByRole('button', { name: 'Recebi Salário' }).click()
+  await expect(page.getByRole('heading', { name: 'Recebidas' })).toBeVisible()
+  await expect(stat(page, 'Recebido')).toContainText(brl('3.000,00'))
+  // tocar na entrada abre a paginazinha (não mais direto o editar)
+  await page.getByRole('region', { name: 'Entradas do mês' }).getByRole('button', { name: /^Salário/ }).click()
+  await expect(page.getByRole('dialog', { name: 'Paginazinha' })).toContainText('Recebido')
+  await page.keyboard.press('Escape')
 
   // 3) conta fixa mensal: pendente não sai do saldo; marcada como paga, sai
   await page.goto('/pilares/financas/despesas-fixas')
@@ -85,10 +91,13 @@ test('Finanças: entradas, contas, gastos, reserva e investimento fecham o mês 
   // o vencimento do mês que vem já existe; mudar "este e os próximos" não mexe no que já foi pago
   await page.getByRole('button', { name: 'Próximo mês' }).click()
   await page.getByRole('button', { name: /^Aluguel/ }).first().click()
-  d = page.getByRole('dialog')
+  await page.getByRole('dialog', { name: 'Paginazinha' }).locator('[data-edit]').click()
+  d = page.getByRole('dialog').last()
   await d.getByRole('button', { name: 'Este e os próximos em aberto' }).click()
   await d.getByLabel('Valor').fill('1.300,00')
   await d.getByRole('button', { name: 'Salvar' }).click()
+  await page.keyboard.press('Escape')
+  await expect(page.getByRole('dialog')).toHaveCount(0)
   await expect(page.locator('.fin-row').filter({ hasText: 'Aluguel' }).first()).toContainText(brl('1.300,00'))
   await page.getByRole('button', { name: 'Mês anterior' }).click()
   await expect(page.locator('.fin-row').filter({ hasText: 'Aluguel' }).first()).toContainText(brl('1.200,00'))
@@ -144,15 +153,17 @@ test('Finanças: entradas, contas, gastos, reserva e investimento fecham o mês 
   d = page.getByRole('dialog')
   await d.getByLabel('Valor atual').fill('1.010')
   await d.getByRole('button', { name: 'Salvar' }).click()
-  await expect(stat(page, 'Ganho registrado')).toContainText(brl('10,00'))
+  await expect(stat(page, 'Rendeu')).toContainText(brl('10,00'))
 
   // 7) a Visão geral: 1.000 + 3.000 − 1.200 − 530 − 300 − 1.000 = 970; consumo 1.730; guardado 1.300
   await page.goto('/pilares/financas')
   await expect(stat(page, 'Saldo disponível')).toContainText(brl('970,00'))
-  await expect(stat(page, 'Total de consumo')).toContainText(brl('1.730,00'))
+  await expect(stat(page, 'Saiu no mês')).toContainText(brl('1.730,00'))
   await expect(stat(page, 'Guardado no mês')).toContainText(brl('1.300,00'))
-  await expect(stat(page, 'Saldo da reserva')).toContainText(brl('300,00'))
-  await expect(stat(page, 'Total investido')).toContainText(brl('1.000,00'))
+  // 22/12: o painel novo mostra o que ainda dá para gastar e a reserva perto da meta
+  await expect(page.getByRole('region', { name: 'Ainda posso gastar' })).toContainText('acima')
+  await expect(page.getByRole('region', { name: 'Vence nos próximos dias' })).toContainText(/Reserva de emergência: R\$\s300,00 de R\$\s6\.000,00/)
+  await expect(page.getByRole('region', { name: 'Para onde foi' }).locator('tr').filter({ hasText: 'Contas sem categoria' })).toContainText('69%')
   // patrimônio = 970 + 300 + 1.010
   await expect(page.getByRole('region', { name: /^Resumo de/ }).getByRole('row', { name: /Patrimônio no fim do mês/ })).toContainText(brl('2.280,00'))
   await expect(page.getByRole('region', { name: 'Entradas × saídas' })).toBeVisible()

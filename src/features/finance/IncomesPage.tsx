@@ -14,16 +14,18 @@ import { ForeignView } from '../catalog/ForeignView'
 import { NO_DATES } from '../catalog/adapters'
 import { allViewOptions, type AnyView } from '../catalog/options'
 import { ChartBox, DonutList } from './charts'
+import { IncomesPanel, useIntroduceView } from './MonthPanels'
 import { IncomeDialog, SeriesDialog } from './dialogs'
 import { brDate, EvolutionChart, FinMonthGrid, FinRow, MonthlyHistory, monthsFrom, RepeatTag, S1 } from './shared'
 import { CategoriesButton, CatTag, catMatches, catOf, FIN_STATUS_LABEL, FinBadge, FinEmpty, FinFilters, initialFilters, Money } from './ui'
 import { GroupByMenu, GroupedBodies, monthGroup, useTableGroups } from '@/features/common/TableGroups'
+import { useOpenItem } from '../item/useOpenItem'
 import { useFinData, useFinSettings, useFinSync } from './useFinance'
 
-const IDS = ['list', 'table', 'month', 'history'] as const
+const IDS = ['panel', 'list', 'table', 'month', 'history'] as const
 type IView = (typeof IDS)[number] | AnyView
-const OPTIONS = allViewOptions(IDS, { list: 'uma entrada por linha, com o status', month: 'cada entrada no dia dela', history: 'mês a mês, comparando' }, { list: 'Lista', month: 'Calendário', history: 'Histórico' }, { things: true })
-const DEFAULTS: IView[] = ['list', 'table', 'month', 'history']
+const OPTIONS = allViewOptions(IDS, { panel: 'recebido, a receber e de onde veio, com “Recebi”', list: 'uma entrada por linha, com o status', month: 'cada entrada no dia dela', history: 'mês a mês, comparando' }, { panel: 'Painel do mês', list: 'Lista', month: 'Calendário', history: 'Histórico' }, { things: true })
+const DEFAULTS: IView[] = ['panel', 'list', 'table', 'month', 'history']
 const STATUSES = (['previsto', 'recebido', 'atrasado'] as const).map((s) => ({ value: s, label: INCOME_STATUS_LABEL[s] }))
 
 /** Finanças › Entradas: o que você recebe. Só o que foi recebido entra no saldo; o previsto fica à parte, e o atrasado é calculado pela data. */
@@ -32,6 +34,7 @@ export function IncomesPage() {
   const page = pageByKey('financas-entradas')!
   const { data, loading } = useFinData()
   const { settings } = useFinSettings()
+  const openItem = useOpenItem()
   const update = useUpdate('fin_incomes')
   const today = todayISO()
   const [filters, setFilters] = useState(initialFilters)
@@ -40,6 +43,7 @@ export function IncomesPage() {
   const [series, setSeries] = useState<FinRecurrence | null>(null)
   const [ym, setYm] = useState<YM>(ymOf(today))
   const views = usePageViews('financas-entradas', 'fin_incomes', OPTIONS, DEFAULTS)
+  useIntroduceView(views, 'panel', 'financas-entradas')
   const [picked, setPicked] = useState<IView | null>(null)
   const view: IView = picked && views.enabled.includes(picked) ? picked : (views.enabled[0] ?? 'list')
 
@@ -80,7 +84,7 @@ export function IncomesPage() {
         key={i.id}
         color={c.color}
         muted={st === 'previsto'}
-        onOpen={() => setEditing(i)}
+        onOpen={() => openItem('entrada', i.id)}
         title={i.description}
         meta={
           <>
@@ -130,7 +134,7 @@ export function IncomesPage() {
             </Button>
           </div>
         </div>
-        {view !== 'month' && view !== 'history' && (
+        {view !== 'month' && view !== 'history' && view !== 'panel' && (
           <div className="filter-bar">
             <FinFilters value={filters} onChange={setFilters} kind="entrada" settings={settings} statuses={STATUSES} withMethod={false} />
             <span className="text-sm text-muted">{filters.period.key === 'tudo' ? 'Todo o período' : `${brDate(filters.period.from)} a ${brDate(filters.period.to)}`}</span>
@@ -144,6 +148,8 @@ export function IncomesPage() {
           <FinEmpty title="Nenhuma entrada ainda" actions={<Button onClick={() => setEditing('nova')}>Registrar a primeira entrada</Button>}>
             Salário, adiantamento, trabalho extra, reembolso… Registre o que você recebe ou vai receber. As que se repetem (como o salário) são criadas sozinhas todo mês, e você só marca “Recebi”.
           </FinEmpty>
+        ) : view === 'panel' ? (
+          <IncomesPanel data={data} settings={settings} ym={ym} onYm={setYm} today={today} onOpen={(x) => openItem('entrada', x.id)} onReceived={markReceived} />
         ) : view === 'month' ? (
           <FinMonthGrid
             ym={ym}
@@ -151,7 +157,7 @@ export function IncomesPage() {
             empty="Nenhuma entrada neste mês."
             entries={data.incomes.map((i) => {
               const st = incomeStatus(i, today)
-              return { key: i.id, date: dateOf(i), amount: i.amount, label: `${i.description} · ${INCOME_STATUS_LABEL[st]}`, color: catOf(settings, 'entrada', i.category).color, tone: st === 'atrasado' ? 'late' : st === 'previsto' ? 'wait' : 'ok', onOpen: () => setEditing(i) }
+              return { key: i.id, date: dateOf(i), amount: i.amount, label: `${i.description} · ${INCOME_STATUS_LABEL[st]}`, color: catOf(settings, 'entrada', i.category).color, tone: st === 'atrasado' ? 'late' : st === 'previsto' ? 'wait' : 'ok', onOpen: () => openItem('entrada', i.id) }
             })}
           />
         ) : view === 'history' ? (
@@ -205,7 +211,7 @@ export function IncomesPage() {
                     render={(i) => (
                       <tr key={i.id}>
                         <th scope="row">
-                          <button type="button" className="fin-link" onClick={() => setEditing(i)}>
+                          <button type="button" className="fin-link" onClick={() => openItem('entrada', i.id)}>
                             {i.description}
                           </button>
                         </th>
@@ -233,7 +239,7 @@ export function IncomesPage() {
                 setOptions={(p) => views.setOptions(view, p)}
                 items={shown.map((i) => {
                   const c = catOf(settings, 'entrada', i.category)
-                  return { key: i.id, title: i.description, color: c.color, status: { label: INCOME_STATUS_LABEL[incomeStatus(i, today)] }, group: { key: c.id || 'sem', label: c.name, color: c.color }, facts: [{ label: 'Valor', value: fmtBRL(i.amount) }, { label: 'Data', value: brDate(dateOf(i)) }, { label: 'Categoria', value: c.name }, { label: 'Origem', value: i.source ?? '—' }], note: i.notes, onOpen: () => setEditing(i), onEdit: () => setEditing(i) }
+                  return { key: i.id, title: i.description, color: c.color, status: { label: INCOME_STATUS_LABEL[incomeStatus(i, today)] }, group: { key: c.id || 'sem', label: c.name, color: c.color }, facts: [{ label: 'Valor', value: fmtBRL(i.amount) }, { label: 'Data', value: brDate(dateOf(i)) }, { label: 'Categoria', value: c.name }, { label: 'Origem', value: i.source ?? '—' }], note: i.notes, onOpen: () => openItem('entrada', i.id), onEdit: () => setEditing(i) }
                 })}
               />
             )}

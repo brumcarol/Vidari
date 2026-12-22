@@ -20,6 +20,7 @@ import { SeriesList } from './IncomesPage'
 import { brDate, dayTitle, FinMonthGrid, FinRow, MonthlyHistory, monthsFrom, RepeatTag } from './shared'
 import { CategoriesButton, CatTag, catMatches, catOf, FIN_STATUS_LABEL, FinBadge, FinEmpty, FinFilters, initialFilters, Money, MonthNav, type FilterState } from './ui'
 import { GroupByMenu, GroupedBodies, monthGroup, useTableGroups } from '@/features/common/TableGroups'
+import { useOpenItem } from '../item/useOpenItem'
 import { useFinData, useFinSettings, useFinSync } from './useFinance'
 
 const IDS = ['panel', 'list', 'table', 'month', 'history'] as const
@@ -37,6 +38,7 @@ export function BillsPage() {
   const page = pageByKey('financas-fixas')!
   const { data, loading } = useFinData()
   const { settings } = useFinSettings()
+  const openItem = useOpenItem()
   const update = useUpdate('fin_bills')
   const today = todayISO()
   const [ym, setYm] = useState<YM>(ymOf(today))
@@ -81,7 +83,7 @@ export function BillsPage() {
         color={c.color}
         muted={st === 'paga'}
         side={<Checkbox checked={st === 'paga'} onChange={(v) => setPaid(b, v)} label={`${b.name}: paga`} />}
-        onOpen={() => setEditing(b)}
+        onOpen={() => openItem('conta', b.id)}
         title={b.name}
         meta={
           <>
@@ -131,7 +133,7 @@ export function BillsPage() {
             Aluguel, luz, internet, assinaturas… Cadastre uma vez com o vencimento e a frequência: os próximos vencimentos aparecem sozinhos, cada um pendente até você marcar como pago.
           </FinEmpty>
         ) : view === 'panel' ? (
-          <BillsPanel data={data} settings={settings} ym={ym} onYm={setYm} today={today} onOpen={setEditing} setPaid={setPaid} />
+          <BillsPanel data={data} settings={settings} ym={ym} onYm={setYm} today={today} onOpen={(x) => openItem('conta', x.id)} setPaid={setPaid} />
         ) : view === 'month' ? (
           <FinMonthGrid
             ym={ym}
@@ -139,7 +141,7 @@ export function BillsPage() {
             empty="Nenhum vencimento neste mês."
             entries={data.bills.map((b) => {
               const st = billStatus(b, today)
-              return { key: b.id, date: b.dueDate, amount: b.amount, label: `${b.name} · ${BILL_STATUS_LABEL[st]}`, color: catOf(settings, 'fixa', b.category).color, tone: st === 'atrasada' ? 'late' : st === 'pendente' ? 'wait' : 'ok', onOpen: () => setEditing(b) }
+              return { key: b.id, date: b.dueDate, amount: b.amount, label: `${b.name} · ${BILL_STATUS_LABEL[st]}`, color: catOf(settings, 'fixa', b.category).color, tone: st === 'atrasada' ? 'late' : st === 'pendente' ? 'wait' : 'ok', onOpen: () => openItem('conta', b.id) }
             })}
           />
         ) : view === 'history' ? (
@@ -180,7 +182,7 @@ export function BillsPage() {
                   {next.length ? (
                     <ul className="fin-rows">
                       {next.map((b) => (
-                        <FinRow key={b.id} color={catOf(settings, 'fixa', b.category).color} onOpen={() => setEditing(b)} title={b.name} meta={<span>{dayTitle(b.dueDate)}</span>} value={<Money value={b.amount} />} />
+                        <FinRow key={b.id} color={catOf(settings, 'fixa', b.category).color} onOpen={() => openItem('conta', b.id)} title={b.name} meta={<span>{dayTitle(b.dueDate)}</span>} value={<Money value={b.amount} />} />
                       ))}
                     </ul>
                   ) : (
@@ -226,7 +228,7 @@ export function BillsPage() {
                     render={(b) => (
                       <tr key={b.id}>
                         <th scope="row">
-                          <button type="button" className="fin-link" onClick={() => setEditing(b)}>
+                          <button type="button" className="fin-link" onClick={() => openItem('conta', b.id)}>
                             {b.name}
                           </button>
                         </th>
@@ -261,7 +263,7 @@ export function BillsPage() {
                 items={periodShown.map((b) => {
                   const c = catOf(settings, 'fixa', b.category)
                   const st = billStatus(b, today)
-                  return { key: b.id, title: b.name, color: c.color, status: { label: BILL_STATUS_LABEL[st] }, done: st === 'paga', onToggle: (v: boolean) => setPaid(b, v), group: { key: c.id || 'sem', label: c.name, color: c.color }, facts: [{ label: 'Valor', value: fmtBRL(b.amount) }, { label: 'Vencimento', value: brDate(b.dueDate) }, { label: 'Categoria', value: c.name }, { label: 'Forma', value: b.paymentMethod ?? '—' }], note: b.notes, onOpen: () => setEditing(b), onEdit: () => setEditing(b) }
+                  return { key: b.id, title: b.name, color: c.color, status: { label: BILL_STATUS_LABEL[st] }, done: st === 'paga', onToggle: (v: boolean) => setPaid(b, v), group: { key: c.id || 'sem', label: c.name, color: c.color }, facts: [{ label: 'Valor', value: fmtBRL(b.amount) }, { label: 'Vencimento', value: brDate(b.dueDate) }, { label: 'Categoria', value: c.name }, { label: 'Forma', value: b.paymentMethod ?? '—' }], note: b.notes, onOpen: () => openItem('conta', b.id), onEdit: () => setEditing(b) }
                 })}
               />
             )}

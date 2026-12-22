@@ -4,11 +4,11 @@ import { ArrowDownLeft, ArrowUpRight, ExternalLink, LineChart, Pencil, Plus, Set
 import { pageByKey } from '@/config/navigation'
 import { Button, PillGroup } from '@/design-system/components'
 import type { FinInvestment, FinInvestmentMove, FinInvestMoveKind, FinReserve, FinReserveMove, FinReserveMoveKind } from '@/domain/entities'
-import { catsOf, fmtBRL, investStateAt, investTotalsAt, lastDay, lastMonths, monthLabel, monthShort, reserveBalanceAt, reserveProgress, sum, ymOf } from '@/domain/finance'
+import { addMonthsYM, catsOf, fmtBRL, monthSummary, investStateAt, investTotalsAt, lastDay, lastMonths, monthLabel, monthShort, reserveBalanceAt, reserveProgress, sum, ymOf } from '@/domain/finance'
 import { todayISO } from '@/lib/format'
 import { cn } from '@/lib/cn'
 import { PageHeader } from '../common/PageHeader'
-import { StatStrip } from '../common/StatStrip'
+import { Tile } from './MonthPanels'
 import { usePageViews, ViewsMenu, ViewTabs } from '../common/PageViews'
 import { ForeignView } from '../catalog/ForeignView'
 import { NO_DATES } from '../catalog/adapters'
@@ -17,6 +17,7 @@ import { BarsChart, ChartBox, DonutList, Legend, Meter } from './charts'
 import { InvestMoveDialog, InvestmentDialog, ReserveDialog, ReserveMoveDialog } from './dialogs'
 import { brDate, EvolutionChart, Fold, S1, S2, S3 } from './shared'
 import { CategoriesButton, CatTag, catOf, FinEmpty, Money } from './ui'
+import { useOpenItem } from '../item/useOpenItem'
 import { useFinData, useFinSettings, useFinSync } from './useFinance'
 
 const IDS = ['cards', 'table', 'history'] as const
@@ -59,6 +60,7 @@ const MOVE_LABEL: Record<FinInvestMoveKind, string> = { aporte: 'Aporte', resgat
 function InvestmentsTab() {
   const { data, loading } = useFinData()
   const { settings } = useFinSettings()
+  const openItem = useOpenItem()
   const today = todayISO()
   const [editing, setEditing] = useState<FinInvestment | 'novo' | null>(null)
   const [move, setMove] = useState<{ inv: FinInvestment; move: FinInvestmentMove | null; kind?: FinInvestMoveKind } | null>(null)
@@ -76,6 +78,7 @@ function InvestmentsTab() {
     return [...map.entries()].filter(([, v]) => v > 0).map(([id, v]) => ({ cat: catOf(settings, 'investimento', id), value: v }))
   }, [states, settings])
   const moves = useMemo(() => [...data.investMoves].sort((a, b) => b.date.localeCompare(a.date) || b.createdAt.localeCompare(a.createdAt)), [data.investMoves])
+  const monthIn = sum(data.investMoves.filter((m) => !m.deletedAt && m.kind === 'aporte' && ymOf(m.date) === ymOf(today)).map((m) => m.amount))
   const invOf = (id: string) => data.investments.find((i) => i.id === id)
 
   return (
@@ -98,14 +101,12 @@ function InvestmentsTab() {
         </FinEmpty>
       ) : (
         <>
-          <StatStrip
-            label="Totais dos investimentos"
-            items={[
-              { key: 'inv', label: 'Total investido', value: fmtBRL(totals.invested), sub: `aportes ${fmtBRL(totals.contributed)} − resgates ${fmtBRL(totals.redeemed)}`, icon: 'piggy-bank', color: 'var(--v-pillar-financas)' },
-              { key: 'cur', label: 'Valor atual', value: fmtBRL(totals.current), sub: 'pelo último valor informado', icon: 'trending-up' },
-              { key: 'gain', label: totals.gain >= 0 ? 'Ganho registrado' : 'Perda registrada', value: fmtBRL(totals.gain), sub: totals.invested > 0 ? `${totals.gain >= 0 ? '+' : ''}${((totals.gain / totals.invested) * 100).toFixed(2).replace('.', ',')}% sobre o investido` : '—', tone: totals.gain < 0 ? 'late' : undefined, icon: 'chart-pie' },
-            ]}
-          />
+          <div className="fin-tiles" role="group" aria-label="Totais dos investimentos">
+            <Tile label="Valor atual" value={fmtBRL(totals.current)} sub="pelo último valor informado" tone="good" />
+            <Tile label="Total aportado" value={fmtBRL(totals.invested)} sub={`aportes ${fmtBRL(totals.contributed)} − resgates ${fmtBRL(totals.redeemed)}`} />
+            <Tile label={totals.gain >= 0 ? 'Rendeu' : 'Perdeu'} value={fmtBRL(totals.gain)} sub={totals.invested > 0 ? `${totals.gain >= 0 ? '+' : ''}${((totals.gain / totals.invested) * 100).toFixed(2).replace('.', ',')}% sobre o aportado` : '—'} tone={totals.gain < 0 ? 'bad' : undefined} />
+            <Tile label="Aportes no mês" value={fmtBRL(monthIn)} sub={monthLabel(ymOf(today))} />
+          </div>
           {view === 'cards' ? (
             <div className="fin-cols">
               <div className="fin-invest-grid">
@@ -116,7 +117,11 @@ function InvestmentsTab() {
                     <article key={inv.id} className="card fin-invest" style={{ '--c': c.color } as React.CSSProperties}>
                       <header className="flex items-start gap-2">
                         <div className="min-w-0 flex-1">
-                          <h3 className="m-0 font-display text-lg font-semibold">{inv.name}</h3>
+                          <h3 className="m-0 font-display text-lg font-semibold">
+                            <button type="button" className="fin-soon-main" onClick={() => openItem('investimento', inv.id)}>
+                              {inv.name}
+                            </button>
+                          </h3>
                           <p className="m-0 flex flex-wrap items-center gap-x-2 text-xs text-muted">
                             {inv.category && <CatTag cat={c} />}
                             {inv.institution && <span>{inv.institution}</span>}
@@ -200,7 +205,7 @@ function InvestmentsTab() {
                   {states.map(({ inv, st }) => (
                     <tr key={inv.id}>
                       <th scope="row">
-                        <button type="button" className="fin-link" onClick={() => setEditing(inv)}>
+                        <button type="button" className="fin-link" onClick={() => openItem('investimento', inv.id)}>
                           {inv.name}
                         </button>
                       </th>
@@ -253,7 +258,7 @@ function InvestmentsTab() {
               setOptions={(p) => views.setOptions(view, p)}
               items={states.map(({ inv, st }) => {
                 const c = catOf(settings, 'investimento', inv.category)
-                return { key: inv.id, title: inv.name, color: c.color, group: { key: c.id || 'sem', label: c.name, color: c.color }, facts: [{ label: 'Valor atual', value: fmtBRL(st.current) }, { label: 'Investido', value: fmtBRL(st.invested) }, { label: 'Tipo', value: c.name }, { label: 'Instituição', value: inv.institution ?? '—' }], note: inv.notes, onOpen: () => setEditing(inv), onEdit: () => setEditing(inv) }
+                return { key: inv.id, title: inv.name, color: c.color, group: { key: c.id || 'sem', label: c.name, color: c.color }, facts: [{ label: 'Valor atual', value: fmtBRL(st.current) }, { label: 'Investido', value: fmtBRL(st.invested) }, { label: 'Tipo', value: c.name }, { label: 'Instituição', value: inv.institution ?? '—' }], note: inv.notes, onOpen: () => openItem('investimento', inv.id), onEdit: () => setEditing(inv) }
               })}
             />
           )}
@@ -336,6 +341,10 @@ function ReserveBlock({ r, onEdit, onMove }: { r: FinReserve; onEdit: () => void
   const moves = data.reserveMoves.filter((m) => m.reserveId === r.id).sort((a, b) => a.date.localeCompare(b.date) || a.createdAt.localeCompare(b.createdAt))
   // saldo depois de cada movimentação (o valor inicial conta a partir da data de início)
   const rows = moves.map((m, i) => ({ m, after: reserveBalanceAt(r, moves.slice(0, i + 1), m.date) }))
+  const savedMonth = sum(moves.filter((m) => ymOf(m.date) === ymOf(today) && m.kind !== 'ajuste').map((m) => (m.kind === 'retirada' ? -m.amount : m.amount)))
+  // "≈ X meses dos seus gastos": a média do que saiu nos últimos 3 meses completos (só aparece com 3 meses de registro)
+  const spent3 = lastMonths(addMonthsYM(ymOf(today), -1), 3).map((m) => monthSummary(data, settings, m, today).consumption)
+  const coverage = p.goal != null && spent3.every((v) => v > 0) ? `≈ ${(p.goal / (sum(spent3) / 3)).toFixed(1).replace('.', ',').replace(',0', '')} meses dos seus gastos` : null
   const cats = [...catsOf(settings, 'fixa').map((c) => ({ key: `fixa:${c.id}`, name: c.name })), ...catsOf(settings, 'variavel').map((c) => ({ key: `variavel:${c.id}`, name: c.name }))]
   return (
     <section className="card fin-reserve" aria-label={r.name}>
@@ -348,15 +357,12 @@ function ReserveBlock({ r, onEdit, onMove }: { r: FinReserve; onEdit: () => void
           <Settings2 aria-hidden /> Configurar
         </Button>
       </header>
-      <StatStrip
-        label={`Números de ${r.name}`}
-        items={[
-          { key: 'saldo', label: 'Saldo da reserva', value: fmtBRL(p.balance), icon: 'shield', color: 'var(--v-pillar-financas)' },
-          { key: 'meta', label: 'Meta', value: p.goal != null ? fmtBRL(p.goal) : 'a calcular', sub: r.goalMode === 'meses' ? `${r.months ?? 6} meses de despesas essenciais` : 'valor definido por você', icon: 'target' },
-          { key: 'falta', label: 'Falta', value: p.left != null ? fmtBRL(p.left) : '—', sub: p.left === 0 ? 'meta alcançada' : undefined, icon: 'flag' },
-          { key: 'pct', label: 'Da meta', value: p.pct != null ? `${Math.round(p.pct)}%` : '—', pct: p.pct, icon: 'chart-pie' },
-        ]}
-      />
+      <div className="fin-tiles" role="group" aria-label={`Números de ${r.name}`}>
+        <Tile label="Na reserva" value={fmtBRL(p.balance)} sub={p.pct != null ? `${Math.round(p.pct)}% da meta` : undefined} tone="good" />
+        <Tile label="Meta" value={p.goal != null ? fmtBRL(p.goal) : 'a calcular'} sub={coverage ?? (r.goalMode === 'meses' ? `${r.months ?? 6} meses de despesas essenciais` : 'valor definido por você')} />
+        <Tile label="Falta" value={p.left != null ? fmtBRL(p.left) : '—'} sub={p.left === 0 ? 'meta alcançada' : p.left ? `com R$ 500/mês: ${Math.ceil(p.left / 500)} ${Math.ceil(p.left / 500) === 1 ? 'mês' : 'meses'}` : undefined} />
+        <Tile label="Guardado no mês" value={fmtBRL(savedMonth)} sub={monthLabel(ymOf(today))} />
+      </div>
       {p.pct != null && <Meter pct={p.pct} label={`${Math.round(p.pct)}% da meta`} />}
       {r.goalMode === 'meses' && (
         <p className="m-0 text-xs text-muted">
