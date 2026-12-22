@@ -4,7 +4,7 @@ import { AlertTriangle, ArrowDown, ArrowUp, Check, ChefHat, ChevronLeft, Chevron
 import { Button, Dialog, SelectField, TextField } from '@/design-system/components'
 import { pageByKey } from '@/config/navigation'
 import type { FoodItem, FoodMeal, MealItem, MealSlot } from '@/domain/entities'
-import { addDays, consolidate, DEFAULT_FOOD_CATS, fmtMoney, fmtQty, MEAL_SLOT_ICONS, MEAL_SLOT_LABELS, needsOfMeals, PLAN_SLOTS, restockQty, SPLIT_SLOTS, STARTER_ITEMS, stockState, STOCK_STATE_COLORS, STOCK_STATE_LABELS, avgUnitPrice, purchasesOf, weekStart, type FoodCat } from '@/domain/food'
+import { addDays, consolidate, DEFAULT_FOOD_CATS, fmtMoney, fmtQty, MEAL_SLOT_ICONS, MEAL_SLOT_LABELS, needsOf, needsOfMeals, PLAN_SLOTS, restockQty, SPLIT_SLOTS, STARTER_ITEMS, stockState, STOCK_STATE_COLORS, STOCK_STATE_LABELS, avgUnitPrice, purchasesOf, weekStart, type FoodCat } from '@/domain/food'
 import { todayISO } from '@/lib/format'
 import { cn } from '@/lib/cn'
 import { PageHeader } from '../common/PageHeader'
@@ -664,6 +664,16 @@ const BUILDS = {
   ],
 } as const
 
+/** “tem / acabou / falta” no cartão de escolher: olha o estoque do próprio item ou dos ingredientes dele. */
+function StockTag({ food, it }: { food: Food; it: FoodItem }) {
+  const rows = it.kind === 'ingrediente' || it.kind === 'produto' ? [{ itemId: it.id, need: 0 }] : consolidate(needsOf(it, it.servings || 1, food.byId, { t: 'receita', id: it.id, label: it.name }))
+  const tracked = rows.map((r) => ({ r, ing: food.byId.get(r.itemId) })).filter((x) => x.ing?.stock != null)
+  if (!tracked.length) return null
+  const out = tracked.filter((x) => (x.ing!.stock ?? 0) <= 0 || (x.r.need > 0 && x.ing!.stock! < x.r.need))
+  const st = !out.length ? 'tem' : out.length === tracked.length && tracked.length === 1 ? 'acabou' : 'falta'
+  return <span className={`fd-st is-${st}`}>{st === 'falta' ? `falta ${out.length}` : st}</span>
+}
+
 function Builder({ food, onClose, onOpen }: { food: Food; onClose: () => void; onOpen: (id: string) => void }) {
   const [type, setType] = useState<keyof typeof BUILDS>('tradicional')
   const [sel, setSel] = useState<Record<string, string[]>>({})
@@ -684,7 +694,7 @@ function Builder({ food, onClose, onOpen }: { food: Food; onClose: () => void; o
   const save = () => food.insertItem.mutate({ ...montagem, name: (name.trim() || auto || 'Montagem').slice(0, 200), category: null } as never)
   return (
     <Dialog open onOpenChange={(o) => !o && onClose()} title="Montar prato" wide>
-      <div className="fd-seg mb-3" role="group" aria-label="Tipo de prato">
+      <div className="fd-pills mb-3" role="group" aria-label="Tipo de prato">
         <button type="button" aria-pressed={type === 'tradicional'} onClick={() => (setType('tradicional'), setSel({}))}>
           Tradicional
         </button>
@@ -709,6 +719,7 @@ function Builder({ food, onClose, onOpen }: { food: Food; onClose: () => void; o
                         <button key={it.id} type="button" className={cn('fd-pc', on && 'is-on')} aria-pressed={!!on} onClick={() => setSel((x) => ({ ...x, [s.role]: on ? (x[s.role] ?? []).filter((y) => y !== it.id) : [...(x[s.role] ?? []), it.id] }))}>
                           <Thumb it={it} />
                           <b>{it.name}</b>
+                          <StockTag food={food} it={it} />
                         </button>
                       )
                     })}

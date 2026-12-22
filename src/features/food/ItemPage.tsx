@@ -1,8 +1,8 @@
 import { useState } from 'react'
-import { ChevronLeft, ExternalLink, Pencil, Plus, ShoppingBasket, Star, Utensils } from 'lucide-react'
+import { ChevronLeft, Clock, ExternalLink, Heart, Pencil, Plus, Repeat, ShoppingBasket, Star, Users, Utensils, Wallet } from 'lucide-react'
 import { Button, Dialog, TextArea, TextField } from '@/design-system/components'
-import type { FoodItem } from '@/domain/entities'
-import { avgUnitPrice, consolidate, fmtMoney, fmtQty, needsOf, purchasesOf, restockQty, round, stockState, STOCK_STATE_COLORS, STOCK_STATE_LABELS, toBuy } from '@/domain/food'
+import { MEAL_SLOTS, type FoodItem, type MealSlot } from '@/domain/entities'
+import { avgUnitPrice, consolidate, MEAL_SLOT_LABELS, fmtMoney, fmtQty, needsOf, purchasesOf, restockQty, round, stockState, STOCK_STATE_COLORS, STOCK_STATE_LABELS, toBuy } from '@/domain/food'
 import { longDate } from '../reading/BookArea'
 import { todayISO } from '@/lib/format'
 import { Photo, PhotoField } from '../explore/PhotoField'
@@ -12,6 +12,7 @@ import type { Food } from './useFood'
 /** A página de cada coisa da Biblioteca: ingrediente/produto (estoque e compras) ou receita/montagem (porções × estoque). */
 export function FoodItemPage({ food, it, onBack, onOpen }: { food: Food; it: FoodItem; onBack: () => void; onOpen: (id: string) => void }) {
   const [edit, setEdit] = useState(false)
+  const [put, setPut] = useState(false)
   const c = catInfo(food, it)
   const stocky = it.kind === 'ingrediente' || it.kind === 'produto'
   return (
@@ -19,22 +20,32 @@ export function FoodItemPage({ food, it, onBack, onOpen }: { food: Food; it: Foo
       <button type="button" className="fd-back" onClick={onBack}>
         <ChevronLeft aria-hidden className="h-4 w-4" /> Voltar
       </button>
-      <header className="fd-hero" style={{ '--c': c.color } as React.CSSProperties}>
-        <Photo src={it.photo} alt="" className="fd-hero-ph" fallback={<span className="fd-hero-ph is-empty">{it.name.slice(0, 1)}</span>} />
-        <div className="min-w-0">
-          <p className="fd-kind">{KIND_LABELS[it.kind]}</p>
+      <header className="fd-prod" style={{ '--c': c.color } as React.CSSProperties}>
+        <div className="fd-prod-pic">
+          <Photo src={it.photo} alt="" className="fd-prod-img" fallback={<span className="fd-prod-img is-empty">{it.name.slice(0, 1)}</span>} />
+          <button type="button" className="fd-heart" aria-pressed={it.favorite} aria-label={it.favorite ? 'Tirar dos favoritos' : 'Pôr nos favoritos'} onClick={() => food.updateItem.mutate({ id: it.id, patch: { favorite: !it.favorite } })}>
+            <Heart aria-hidden className="h-4 w-4" fill={it.favorite ? 'currentColor' : 'none'} />
+          </button>
+        </div>
+        <div className="fd-prod-inf">
+          <p className="fd-kind">
+            {KIND_LABELS[it.kind]} · {c.label}
+          </p>
           <h2 className="fd-title">{it.name}</h2>
           <div className="flex flex-wrap gap-1">
-            <Cap text={c.label} color={c.color} />
-            {it.minutes != null && <Cap text={`${it.minutes} min`} color="#8a8399" />}
             {it.difficulty && <Cap text={it.difficulty} color="#4e8a6a" />}
             {it.yieldText && <Cap text={it.yieldText} color="#8a6248" />}
             {it.glasses != null && <Cap text={`${it.glasses} copos`} color="#8b6bb8" />}
             {stocky && it.location && <Cap text={it.location} color="#3f8f8f" />}
           </div>
-          {it.description && <p className="mt-2 text-sm">{it.description}</p>}
-          <div className="mt-2 flex flex-wrap gap-2">
-            <Button size="sm" variant="secondary" onClick={() => setEdit(true)}>
+          {it.description && <p className="m-0 text-sm text-muted">{it.description}</p>}
+          <ProdFacts food={food} it={it} stocky={stocky} />
+          {!stocky && <IngChips food={food} it={it} onOpen={onOpen} />}
+          <div className="fd-prod-act">
+            <Button onClick={() => setPut(true)}>
+              <Utensils aria-hidden className="h-4 w-4" /> Pôr numa refeição
+            </Button>
+            <Button variant="secondary" onClick={() => setEdit(true)}>
               <Pencil aria-hidden className="h-4 w-4" /> Editar
             </Button>
             <DeleteButton
@@ -55,6 +66,7 @@ export function FoodItemPage({ food, it, onBack, onOpen }: { food: Food; it: Foo
         </section>
       )}
       <FoodItemDialog food={food} open={edit} onClose={() => setEdit(false)} item={it} />
+      {put && <PutInMeal food={food} it={it} onClose={() => setPut(false)} />}
     </article>
   )
 }
@@ -334,6 +346,105 @@ function UseDialog({ food, it, onClose }: { food: Food; it: FoodItem; onClose: (
             }}
           >
             Salvar
+          </Button>
+        </div>
+      </div>
+    </Dialog>
+  )
+}
+
+/** Custo do prato pelas compras de verdade: só aparece se todos os ingredientes têm preço registrado. */
+export function recipeCost(food: Food, it: FoodItem) {
+  const rows = consolidate(needsOf(it, it.servings || 2, food.byId, { t: 'receita', id: it.id, label: it.name }))
+  if (!rows.length) return null
+  let total = 0
+  for (const r of rows) {
+    const ing = food.byId.get(r.itemId)
+    const avg = avgUnitPrice(food.moves, r.itemId)
+    if (avg == null || !ing || (r.unit ?? null) !== (ing.unit ?? null)) return null
+    total += avg * r.need
+  }
+  return round(total, 2)
+}
+
+/** A faixa de informações com ícone (prévia aprovada em 23/12). */
+function ProdFacts({ food, it, stocky }: { food: Food; it: FoodItem; stocky: boolean }) {
+  const last = [...it.uses].sort((a, b) => b.day.localeCompare(a.day))[0]
+  const cost = stocky ? avgUnitPrice(food.moves, it.id) : recipeCost(food, it)
+  const facts = stocky
+    ? [
+        { I: ShoppingBasket, v: fmtQty(it.stock, it.unit), l: 'tem agora' },
+        { I: Wallet, v: cost == null ? '—' : `${fmtMoney(cost)}/${it.unit ?? 'un'}`, l: 'preço médio' },
+      ]
+    : [
+        { I: Clock, v: it.minutes != null ? `${it.minutes} min` : '—', l: 'tempo' },
+        { I: Users, v: String(it.servings || 2), l: 'porções' },
+        { I: Repeat, v: it.uses.length ? `${it.uses.length} ${it.uses.length === 1 ? 'vez' : 'vezes'}` : 'nunca', l: last ? `feito · última ${longDate(last.day)}` : 'feito' },
+        { I: Wallet, v: cost == null ? '—' : fmtMoney(cost), l: cost == null ? 'custo (sem preços)' : 'custo pelas compras' },
+      ]
+  return (
+    <div className="fd-facts">
+      {facts.map((f) => (
+        <div key={f.l}>
+          <i aria-hidden>
+            <f.I className="h-4 w-4" />
+          </i>
+          <b>{f.v}</b>
+          <small>{f.l}</small>
+        </div>
+      ))}
+    </div>
+  )
+}
+
+/** Os ingredientes em pílulas com foto; o que falta no estoque fica marcado. */
+function IngChips({ food, it, onOpen }: { food: Food; it: FoodItem; onOpen: (id: string) => void }) {
+  const rows = consolidate(needsOf(it, it.servings || 2, food.byId, { t: 'receita', id: it.id, label: it.name }))
+  if (!rows.length) return null
+  return (
+    <div className="fd-ing" aria-label="Ingredientes">
+      {rows.map((r) => {
+        const ing = food.byId.get(r.itemId)
+        if (!ing) return null
+        const miss = ing.stock != null && ing.stock < r.need
+        return (
+          <button key={r.itemId + (r.unit ?? '')} type="button" className={miss ? 'is-miss' : undefined} onClick={() => onOpen(ing.id)} title={miss ? 'Falta no estoque' : undefined}>
+            <Photo src={ing.photo} alt="" className="fd-ing-ph" fallback={<span className="fd-ing-ph is-empty">{ing.name.slice(0, 1)}</span>} />
+            {miss && <span className="sr-only">Falta: </span>}
+            {ing.name} {r.need ? <small>{fmtQty(r.need, r.unit)}</small> : null}
+          </button>
+        )
+      })}
+    </div>
+  )
+}
+
+/** Pôr numa refeição: o dia e o horário em pílulas. */
+function PutInMeal({ food, it, onClose }: { food: Food; it: FoodItem; onClose: () => void }) {
+  const [day, setDay] = useState(todayISO())
+  const [slot, setSlot] = useState<MealSlot>('almoco')
+  return (
+    <Dialog open onOpenChange={(o) => !o && onClose()} title={`Pôr numa refeição: ${it.name}`}>
+      <div className="flex flex-col gap-3">
+        <TextField label="Dia" type="date" value={day} onChange={(e) => setDay(e.target.value)} />
+        <div className="fd-pills" role="group" aria-label="Horário">
+          {MEAL_SLOTS.map((s) => (
+            <button key={s} type="button" aria-pressed={slot === s} onClick={() => setSlot(s)}>
+              {MEAL_SLOT_LABELS[s]}
+            </button>
+          ))}
+        </div>
+        <div className="flex justify-end gap-2">
+          <Button variant="ghost" onClick={onClose}>
+            Cancelar
+          </Button>
+          <Button
+            onClick={() => {
+              if (day) food.addToMeal(day, slot, it.id)
+              onClose()
+            }}
+          >
+            Pôr na refeição
           </Button>
         </div>
       </div>

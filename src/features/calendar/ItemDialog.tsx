@@ -1,3 +1,4 @@
+import { useNavigate } from '@tanstack/react-router'
 import { useEffect, useMemo } from 'react'
 import { usePeek } from '../item/peek'
 import type { ItemKind } from '../item/ItemRoute'
@@ -11,7 +12,7 @@ import { StepsChecklist } from '../routine/StepsChecklist'
 
 export type ItemTarget = { kind: CalendarItemKind; id: string; date: string; edit?: boolean }
 
-export const ITEM_SLUG: Record<CalendarItemKind, string> = { event: 'compromisso', task: 'tarefa', routine: 'atividade', habit: 'habito', workout: 'treino' }
+export const ITEM_SLUG: Record<CalendarItemKind, string> = { event: 'compromisso', task: 'tarefa', routine: 'atividade', habit: 'habito', workout: 'treino', meal: 'refeicao' }
 
 /**
  * Tocar num item do Calendário (compromisso, tarefa, rotina ou hábito) abre a paginazinha dele;
@@ -19,8 +20,14 @@ export const ITEM_SLUG: Record<CalendarItemKind, string> = { event: 'compromisso
  */
 export function ItemDialog({ target, onClose }: { target: ItemTarget | null; onClose: () => void; onOpenDay?: (date: string) => void }) {
   const open = usePeek((s) => s.open)
+  const navigate = useNavigate()
   useEffect(() => {
     if (!target) return
+    // refeição: a página dela é a de Refeições da Alimentação
+    if (target.kind === 'meal') {
+      void navigate({ to: '/corpo/alimentacao/refeicoes' as never })
+      return onClose()
+    }
     open({ tipo: ITEM_SLUG[target.kind] as ItemKind, id: target.id, data: target.date, edit: target.edit })
     onClose()
     // eslint-disable-next-line react-hooks/exhaustive-deps

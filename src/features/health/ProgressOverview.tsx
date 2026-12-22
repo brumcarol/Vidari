@@ -2,6 +2,7 @@ import type { CSSProperties } from 'react'
 import { Link } from '@tanstack/react-router'
 import { Apple, Dumbbell, Ruler, Stethoscope } from 'lucide-react'
 import { EmptyState } from '@/design-system/components'
+import { useCollection } from '@/data/hooks'
 import type { BodyCheckin } from '@/domain/entities'
 import { dateShort, formatCurrency, todayISO } from '@/lib/format'
 import { num, trainingStats } from '@/domain/health'
@@ -56,14 +57,7 @@ export function ProgressGeneral({ data, period, onOpenCheckin }: { data: HealthD
           <span>{doc.done === 1 ? 'consulta ou exame feito' : 'consultas e exames feitos'} ({per})</span>
           <small className="text-muted">{[doc.toDo ? `${doc.toDo} a fazer` : null, doc.scheduled ? plural(doc.scheduled, 'agendado', 'agendados') : null, doc.returnsSoon ? plural(doc.returnsSoon, 'retorno perto', 'retornos perto') : null, doc.paid ? `${formatCurrency(doc.paid)} pagos` : null].filter(Boolean).join(' · ') || 'nada pendente'}</small>
         </Link>
-        <div className="hp-tile is-soon">
-          <span className="hp-tile-k">
-            <Apple aria-hidden /> Alimentação
-          </span>
-          <b className="hp-big">—</b>
-          <span>em construção</span>
-          <small className="text-muted">entra aqui quando a Alimentação ficar pronta</small>
-        </div>
+        <FoodTile from={from} to={to} per={per} />
         <Link to={'/corpo/treinos' as never} className="hp-tile">
           <span className="hp-tile-k">
             <Dumbbell aria-hidden /> Treinos
@@ -217,14 +211,67 @@ export function ProgressDoctors({ data, period }: { data: HealthData; period: Pr
   )
 }
 
-/* ---------- Alimentação ---------- */
+/* ---------- Alimentação (23/12: dados de verdade das Refeições) ---------- */
 
-export function ProgressFood() {
+function useFoodStats(from: string, to: string) {
+  const meals = useCollection('food_meals').data ?? []
+  const items = useCollection('food_items').data ?? []
+  const inP = meals.filter((m) => !m.deletedAt && m.day >= from && m.day <= to && (m.items.length || m.title))
+  const done = inP.filter((m) => m.done)
+  const count = new Map<string, number>()
+  for (const m of done) for (const x of m.items) count.set(x.id, (count.get(x.id) ?? 0) + 1)
+  const top = [...count.entries()].sort((a, b) => b[1] - a[1]).slice(0, 5).map(([id, n]) => ({ it: items.find((i) => i.id === id), n })).filter((x) => x.it)
+  return { planned: inP.length, done: done.length, top, favorites: items.filter((i) => !i.deletedAt && i.favorite).length }
+}
+
+function FoodTile({ from, to, per }: { from: string; to: string; per: string }) {
+  const f = useFoodStats(from, to)
   return (
-    <section className="hp-panel items-center text-center" aria-label="Progresso da Alimentação">
-      <Apple aria-hidden className="h-8 w-8 text-[color:var(--saude)]" />
-      <h3>Alimentação em construção</h3>
-      <p className="m-0 max-w-[36rem] text-sm text-muted">Quando a Alimentação ficar pronta, o progresso dela aparece aqui e no Geral, junto com Médicos, Treinos e Corpo.</p>
+    <Link to={'/corpo/alimentacao' as never} className="hp-tile">
+      <span className="hp-tile-k">
+        <Apple aria-hidden /> Alimentação
+      </span>
+      <b className="hp-big">{f.done}</b>
+      <span>{f.done === 1 ? 'refeição feita' : 'refeições feitas'} ({per})</span>
+      <small className="text-muted">{f.planned ? `${f.planned} planejadas` : 'nada planejado'}</small>
+    </Link>
+  )
+}
+
+export function ProgressFood({ period }: { period: ProgressPeriod }) {
+  const { from, to } = periodRange(period, todayISO())
+  const f = useFoodStats(from, to)
+  return (
+    <section className="hp-panel" aria-label="Progresso da Alimentação">
+      <div className="hp-tiles">
+        <div className="hp-tile">
+          <span className="hp-tile-k">Feitas</span>
+          <b className="hp-big">{f.done}</b>
+          <span>de {f.planned} planejadas</span>
+        </div>
+        <div className="hp-tile">
+          <span className="hp-tile-k">Cumprido</span>
+          <b className="hp-big">{f.planned ? Math.round((f.done / f.planned) * 100) : 0}%</b>
+          <span>{PERIOD_LABELS[period].toLowerCase()}</span>
+        </div>
+        <div className="hp-tile">
+          <span className="hp-tile-k">Favoritos</span>
+          <b className="hp-big">{f.favorites}</b>
+          <span>na Biblioteca</span>
+        </div>
+      </div>
+      <h3>O que mais fez</h3>
+      {f.top.length ? (
+        <ul className="m-0 flex list-none flex-col gap-1 p-0 text-sm">
+          {f.top.map((x) => (
+            <li key={x.it!.id}>
+              <b>{x.it!.name}</b> <span className="text-muted">· {x.n} {x.n === 1 ? 'vez' : 'vezes'}</span>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <EmptyState ornament="sprig" title="Nenhuma refeição marcada como feita nesse período" />
+      )}
     </section>
   )
 }

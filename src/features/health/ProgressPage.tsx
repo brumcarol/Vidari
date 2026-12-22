@@ -94,7 +94,7 @@ export function ProgressPage() {
         )}
         {tab === 'geral' && <ProgressGeneral data={data} period={period} onOpenCheckin={(c) => open(c)} />}
         {tab === 'medicos' && <ProgressDoctors data={data} period={period} />}
-        {tab === 'alimentacao' && <ProgressFood />}
+        {tab === 'alimentacao' && <ProgressFood period={period} />}
         {tab === 'treinos' && <TrainingEvolution data={data} />}
         {tab === 'registros' && <CheckinList data={data} measures={measures} onOpen={(c) => open(c)} />}
         {tab === 'fotos' && <PhotoCompare data={data} />}

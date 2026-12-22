@@ -50,6 +50,7 @@ export const WIDGETS: WidgetDef[] = [
   { id: 'minicalendario', label: 'Mini calendário', width: 'third', component: MiniCalendarWidget },
   { id: 'musica', label: 'Música', width: 'third', component: MusicWidget },
   { id: 'pilares', label: 'Pilares da vida', width: 'full', component: PillarsWidget },
+  { id: 'refeicoes', label: 'Refeições', width: 'half', component: (() => <MealsWidget />) as ComponentType },
 ]
 
 /** Ordem padrão: 1ª linha rotina+hábitos · 2ª pendências · 3ª casa+beleza+metas · 4ª mini calendário. */
@@ -65,6 +66,16 @@ function ConnectionsWidget() {
   return (
     <Suspense fallback={null}>
       <ConnectionsLazy />
+    </Suspense>
+  )
+}
+
+/** Refeições (23/12): o código da Alimentação só baixa quando o bloco aparece. */
+const MealsLazy = lazy(() => import('./widgets/MealsWidget').then((m) => ({ default: m.MealsWidget })))
+function MealsWidget() {
+  return (
+    <Suspense fallback={null}>
+      <MealsLazy />
     </Suspense>
   )
 }
@@ -89,8 +100,8 @@ export interface BlockDef {
   component: ComponentType<{ mode?: 'lista' | 'numero' }>
 }
 
-const OWN_GROUP: Record<string, BlockDef['group']> = { inbox: 'Dia a dia', rotina: 'Dia a dia', minicalendario: 'Dia a dia', pendencias: 'Dia a dia', habitos: 'Dia a dia', metas: 'Dia a dia', casa: 'Pilares e casa', beleza: 'Pilares e casa', pilares: 'Pilares e casa', musica: 'Interesses' }
-const OWN_PAGE: Record<string, string | null> = { rotina: 'rotina', habitos: 'habitos', pendencias: 'pendencias', casa: 'casa', beleza: 'beleza', metas: 'metas', minicalendario: 'calendario', musica: 'ouvir', inbox: 'inbox', pilares: null }
+const OWN_GROUP: Record<string, BlockDef['group']> = { inbox: 'Dia a dia', rotina: 'Dia a dia', minicalendario: 'Dia a dia', pendencias: 'Dia a dia', habitos: 'Dia a dia', metas: 'Dia a dia', refeicoes: 'Dia a dia', casa: 'Pilares e casa', beleza: 'Pilares e casa', pilares: 'Pilares e casa', musica: 'Interesses' }
+const OWN_PAGE: Record<string, string | null> = { rotina: 'rotina', habitos: 'habitos', pendencias: 'pendencias', casa: 'casa', beleza: 'beleza', metas: 'metas', minicalendario: 'calendario', musica: 'ouvir', inbox: 'inbox', refeicoes: 'alimentacao', pilares: null }
 
 export const BLOCKS: BlockDef[] = [
   ...[...WIDGETS.map((w) => ({ id: w.id, label: w.label, component: w.component })), { id: 'inbox', label: 'Caixa de entrada', component: InboxWidget }, { id: 'conexoes', label: 'Conexões', component: ConnectionsWidget }].map((w) => ({ ...w, page: OWN_PAGE[w.id] ?? null, group: OWN_GROUP[w.id] ?? 'Dia a dia' })),

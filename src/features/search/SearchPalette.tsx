@@ -48,6 +48,8 @@ function useDocs(): Doc[] {
   const bills = useCollection('fin_bills').data ?? EMPTY
   const incomes = useCollection('fin_incomes').data ?? EMPTY
   const studyNotes = useCollection('study_notes').data ?? EMPTY
+  const foods = useCollection('food_items').data ?? EMPTY
+  const shop = useCollection('shop_items').data ?? EMPTY
   return useMemo(() => {
     // o texto inteiro do Diário, dos Poemas e dos Fragmentos entra na busca (o título vem do índice das ligações)
     const textOf = new Map<string, string>()
@@ -66,10 +68,15 @@ function useDocs(): Doc[] {
       ...alive(beauty).map((b) => ({ key: `beleza:${b.id}`, group: 'Casa e Beleza', title: b.title, sub: 'Cuidado de beleza', go: { peek: 'beleza' as const, id: b.id } })),
       ...alive(bills).map((b) => ({ key: `conta:${b.id}`, group: 'Finanças', title: b.name, sub: 'Despesa fixa', go: { to: '/pilares/financas/despesas-fixas' } })),
       ...alive(incomes).map((i) => ({ key: `entrada:${i.id}`, group: 'Finanças', title: i.description, sub: 'Entrada', go: { to: '/pilares/financas/entradas' } })),
+      // Alimentação e Compras (23/12): cada coisa da Biblioteca abre a página dela; as compras abrem Compras gerais
+      ...alive(foods).map((f) => ({ key: `comida:${f.id}`, group: 'Alimentação', title: f.name, sub: FOOD_KIND[f.kind] ?? 'Alimentação', text: f.description ?? null, go: { to: '/corpo/alimentacao/biblioteca', search: { item: f.id } } })),
+      ...alive(shop).filter((x) => x.kind === 'geral' && x.status !== 'cancelado').map((x) => ({ key: `compra:${x.id}`, group: 'Compras', title: x.name, sub: ['Compra', x.category].filter(Boolean).join(' · '), text: x.description ?? null, go: { to: '/pilares/financas/compras/gerais' } })),
     ]
     return docs
-  }, [all, diary, poems, fragments, tasks, events, habits, house, beauty, bills, incomes, studyNotes])
+  }, [all, diary, poems, fragments, tasks, events, habits, house, beauty, bills, incomes, studyNotes, foods, shop])
 }
+
+const FOOD_KIND: Record<string, string> = { ingrediente: 'Ingrediente', preparo: 'Receita', montagem: 'Montagem', produto: 'Produto' }
 
 /** O módulo de cada tipo (o título do grupo nos resultados). */
 const MODULE_OF: Record<string, string> = {

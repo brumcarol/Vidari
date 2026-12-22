@@ -1,6 +1,6 @@
 import type { EventKind } from './entities'
 import { kindColor, kindLabel } from './eventKinds'
-import type { CalendarEvent, CalendarView, DayPeriod, EventLog, FitLog, FitSession, Habit, HabitLog, HouseRoom, HouseTask, RoutineBlock, RoutineLog, Task, TaskLog } from './entities'
+import type { CalendarEvent, CalendarView, DayPeriod, EventLog, FitLog, FitSession, FoodItem, FoodMeal, Habit, HabitLog, HouseRoom, HouseTask, RoutineBlock, RoutineLog, Task, TaskLog } from './entities'
 import { originColor, type PillarKey } from './pillars'
 import { eventsOn, routineAppliesOn } from './day'
 import { describeHabit, habitDueOn, isFlexible, periodOf, targetOf } from './habits'
@@ -15,7 +15,8 @@ import { AREA_LABELS, describeRepeat, taskDoneOn, taskOccursOn, taskShowsIn } fr
  * automática de `calendar-rules.ts` (ou a escolha manual de tarefas e compromissos).
  */
 /** workout = treino do plano da semana (Saúde › Treinos), só na diária */
-export type CalendarItemKind = 'event' | 'task' | 'routine' | 'habit' | 'workout'
+/** meal = refeição planejada na Alimentação (23/12), só na diária, check = feita (sem baixa no estoque) */
+export type CalendarItemKind = 'event' | 'task' | 'routine' | 'habit' | 'workout' | 'meal'
 
 export interface CalendarItem {
   key: string
@@ -57,6 +58,9 @@ export interface CalendarData {
   /** os treinos (séries) e o que foi feito: entram sozinhos na Rotina do dia */
   fitSessions?: FitSession[]
   fitLogs?: FitLog[]
+  /** as refeições planejadas e a Biblioteca (para o nome): entram sozinhas no dia */
+  foodMeals?: FoodMeal[]
+  foodItems?: FoodItem[]
 }
 
 const FIT_PERIOD: Record<string, DayPeriod> = { manha: 'manha', 'manhã': 'manha', tarde: 'tarde', noite: 'noite' }
@@ -90,6 +94,33 @@ export function workoutItemsOn(data: CalendarData, iso: string): CalendarItem[] 
         position: s.position,
       }
     })
+}
+
+const MEAL_LABEL: Record<string, string> = { cafe: 'Café da manhã', almoco: 'Almoço', lanche: 'Lanche', jantar: 'Jantar', sobremesa: 'Sobremesa', extra: 'Extra' }
+const MEAL_PERIOD: Record<string, DayPeriod | null> = { cafe: 'manha', almoco: 'tarde', lanche: 'tarde', jantar: 'noite', sobremesa: 'noite', extra: null }
+const MEAL_ORDER: Record<string, number> = { cafe: 1, almoco: 2, lanche: 3, jantar: 4, sobremesa: 5, extra: 6 }
+
+/** As refeições planejadas de um dia, como itens do dia (check = feita; a baixa no estoque continua pedindo confirmação na Alimentação). */
+export function mealItemsOn(data: CalendarData, iso: string): CalendarItem[] {
+  const names = new Map((data.foodItems ?? []).map((i) => [i.id, i.name]))
+  return (data.foodMeals ?? [])
+    .filter((m) => !m.deletedAt && m.day === iso && (m.items.length || m.title))
+    .map((m) => ({
+      key: `m:${m.id}`,
+      kind: 'meal' as const,
+      id: m.id,
+      title: m.title?.trim() || m.items.map((x) => names.get(x.id)).filter(Boolean).join(' + ') || MEAL_LABEL[m.slot]!,
+      pillar: 'saude' as PillarKey,
+      start: null,
+      end: null,
+      origin: `Refeição · ${MEAL_LABEL[m.slot]}`,
+      checkable: true,
+      done: m.done,
+      logId: null,
+      period: MEAL_PERIOD[m.slot] ?? null,
+      color: originColor('alimentacao', 'saude' as PillarKey),
+      position: MEAL_ORDER[m.slot],
+    }))
 }
 
 const withRule = (base: string, rule: string | null) => (rule ? `${base} · ${rule}` : base)
@@ -202,7 +233,7 @@ export function calendarItemsOn(data: CalendarData, iso: string, view: CalendarV
       })
     }
   }
-  if (view === 'dia' || view === null) out.push(...workoutItemsOn(data, iso))
+  if (view === 'dia' || view === null) out.push(...workoutItemsOn(data, iso), ...mealItemsOn(data, iso))
   return out.sort((a, b) => (a.start ?? '').localeCompare(b.start ?? '') || a.title.localeCompare(b.title, 'pt-BR'))
 }
 

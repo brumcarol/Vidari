@@ -118,6 +118,17 @@ export function useFood() {
     return id
   }
 
+  /** Põe uma coisa da Biblioteca num horário de um dia (soma ao que já tem, sem repetir). */
+  const addToMeal = (day: string, slot: FoodMeal['slot'], id: string, servings?: number | null) => {
+    const m = meals.find((x) => x.day === day && x.slot === slot)
+    const cur = m?.items ?? []
+    if (cur.some((x) => x.id === id)) return toast({ message: 'Já está nesse horário.' })
+    const items = [...cur, { id, servings: servings ?? null, role: null }]
+    if (m) updateMeal.mutate({ id: m.id, patch: { items } })
+    else insertMeal.mutate({ day, slot, items, done: false, stockDone: false, position: Date.now() })
+    toast({ message: 'Posto na refeição.' })
+  }
+
   const listTotals = (listId: string) => {
     const rows = shop.filter((s) => s.listId === listId && s.status !== 'cancelado')
     return {
@@ -136,7 +147,7 @@ export function useFood() {
     saveMarketCats: (list: MarketCat[]) => mcats.save({ list }),
     saveShopCats: (list: string[]) => scats.save({ list }),
     insertItem, updateItem, removeItem, insertMeal, updateMeal, removeMeal, insertList, updateList, removeList, insertShop, updateShop, removeShop,
-    moveStock, consume, addToMarket, launchExpense, listTotals,
+    moveStock, consume, addToMarket, addToMeal, launchExpense, listTotals,
   }
 }
 export type Food = ReturnType<typeof useFood>

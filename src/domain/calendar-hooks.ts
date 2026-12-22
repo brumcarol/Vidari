@@ -27,6 +27,8 @@ export function useCalendarData(): { data: CalendarData; isLoading: boolean } {
   const houseRooms = useCollection('house_rooms')
   const fitSessions = useCollection('fit_sessions')
   const fitLogs = useCollection('fit_logs')
+  const foodMeals = useCollection('food_meals')
+  const foodItems = useCollection('food_items')
   const data = useMemo(
     () => ({
       events: events.data ?? EMPTY,
@@ -43,8 +45,10 @@ export function useCalendarData(): { data: CalendarData; isLoading: boolean } {
       houseRooms: houseRooms.data ?? EMPTY,
       fitSessions: fitSessions.data ?? EMPTY,
       fitLogs: fitLogs.data ?? EMPTY,
+      foodMeals: foodMeals.data ?? EMPTY,
+      foodItems: foodItems.data ?? EMPTY,
     }),
-    [events.data, eventLogs.data, tasks.data, taskLogs.data, routine.data, routineLogs.data, habits.data, habitLogs.data, houseTasks.data, houseRooms.data, fitSessions.data, fitLogs.data],
+    [events.data, eventLogs.data, tasks.data, taskLogs.data, routine.data, routineLogs.data, habits.data, habitLogs.data, houseTasks.data, houseRooms.data, fitSessions.data, fitLogs.data, foodMeals.data, foodItems.data],
   )
   return {
     data,
@@ -129,6 +133,7 @@ export function useToggleCalendarItem(tasks: Task[]) {
   const toggleRoutine = useToggleRoutine()
   const toggleHabit = useToggleHabit()
   const toggleWorkout = useToggleWorkout()
+  const updateMeal = useUpdate('food_meals')
   return (item: CalendarItem, date: string, done: boolean) => {
     if (item.kind === 'event') toggleEvent(item.id, date, item.logId, done)
     else if (item.kind === 'task') {
@@ -137,5 +142,6 @@ export function useToggleCalendarItem(tasks: Task[]) {
     } else if (item.kind === 'routine') toggleRoutine(item.id, date, item.logId, done)
     else if (item.kind === 'habit') toggleHabit(item.id, date, item.logId, done)
     else if (item.kind === 'workout') toggleWorkout(item.id, date, done)
+    else if (item.kind === 'meal') updateMeal.mutate({ id: item.id, patch: { done } })
   }
 }

@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import { useNavigate, useRouterState, useSearch } from '@tanstack/react-router'
-import { CalendarDays, Columns3, Image as ImageIcon, LayoutList, ListPlus, Plus, ShoppingBasket, Table2 } from 'lucide-react'
+import { CalendarDays, CalendarPlus, Columns3, ExternalLink, Heart, Image as ImageIcon, LayoutList, Link2, ListPlus, Minus, Pencil, Plus, ShoppingBasket, Store, Table2, Wallet } from 'lucide-react'
 import { Button, Dialog, SelectField, TextArea, TextField } from '@/design-system/components'
 import { pageByKey } from '@/config/navigation'
 import { useCollection, useUpdate } from '@/data/hooks'
@@ -155,6 +155,9 @@ const VIEWS: { id: GView; label: string; icon: typeof Table2 }[] = [
 function GeneralView({ food, g }: { food: Food; g: General }) {
   const [view, setView] = useState<GView>('table')
   const [edit, setEdit] = useState<GRow | 'new' | null>(null)
+  const [openKey, setOpenKey] = useState<string | null>(null)
+  const setOpen = (r: GRow) => setOpenKey(r.key)
+  const opened = openKey ? g.rows.find((r) => r.key === openKey || (r.shop && (r.shop.originId ? `${r.origin === 'wishlist' ? 'w' : 'b'}:${r.shop.originId}` : '') === openKey)) : undefined
   const [buy, setBuy] = useState<GRow | null>(null)
   const [origin, setOrigin] = useState<string | null>(null)
   const [status, setStatus] = useState<ShopStatus | null>(null)
@@ -176,17 +179,24 @@ function GeneralView({ food, g }: { food: Food; g: General }) {
   ]
   const card = (r: GRow) => (
     <article key={r.key} className="fd-gcard">
-      <button type="button" className="fd-gcard-ph" onClick={() => setEdit(r)} aria-label={`Abrir ${r.name}`}>
+      <button type="button" className="fd-gcard-ph" onClick={() => setOpen(r)} aria-label={`Abrir ${r.name}`}>
         <Photo src={r.image} alt="" className="fd-gimg" fallback={<span className="fd-gimg is-empty">🛍</span>} />
       </button>
-      <div className="p-2.5">
+      <button type="button" className="fd-heart is-sm" aria-pressed={r.priority === 'alta'} aria-label={r.priority === 'alta' ? `Tirar ${r.name} dos favoritos` : `Favoritar ${r.name} (prioridade alta)`} onClick={() => g.patch(r, { priority: r.priority === 'alta' ? null : 'alta' })}>
+        <Heart aria-hidden className="h-4 w-4" fill={r.priority === 'alta' ? 'currentColor' : 'none'} />
+      </button>
+      <div className="fd-gcard-b">
+        <small className="text-muted">{r.category ?? ORIGIN_LABEL[r.origin] ?? ''}</small>
         <b className="block truncate">{r.name}</b>
-        <span className="flex flex-wrap gap-1">
-          <Cap text={ORIGIN_LABEL[r.origin] ?? r.origin} color={ORIGIN_COLOR[r.origin]} />
+        <div className="flex items-center gap-1">
+          <b className="fd-gprice">{r.price != null ? fmtMoney(r.price) : '—'}</b>
           <Cap text={SHOP_STATUS_LABELS[r.status]} color={STATUS_COLORS[r.status]} />
-          {r.priority && <Cap text={PRIO_LABEL[r.priority]} color={PRIO_COLOR[r.priority]} />}
-        </span>
-        <span className="text-sm">{r.price != null ? fmtMoney(r.price) : ''}</span>
+          {r.status !== 'selecionado' && r.status !== 'comprado' && (
+            <button type="button" className="fd-plus" aria-label={`Selecionar ${r.name} para o mês`} title="Selecionar para o mês" onClick={() => g.patch(r, { status: 'selecionado' })}>
+              <Plus aria-hidden className="h-4 w-4" />
+            </button>
+          )}
+        </div>
       </div>
     </article>
   )
@@ -243,11 +253,129 @@ function GeneralView({ food, g }: { food: Food; g: General }) {
       ) : view === 'gallery' ? (
         <div className="fd-ggal">{rows.map(card)}</div>
       ) : (
-        <CalendarList rows={rows} onOpen={setEdit} />
+        <CalendarList rows={rows} onOpen={setOpen} />
       )}
+      {opened && <ProductSheet food={food} g={g} row={opened} onClose={() => setOpenKey(null)} onEdit={(r) => (setOpenKey(null), setEdit(r))} onBuy={(r) => (setOpenKey(null), setBuy(r))} />}
       {edit && <GeneralItemDialog food={food} g={g} row={edit === 'new' ? null : edit} onClose={() => setEdit(null)} onBuy={(r) => (setEdit(null), setBuy(r))} />}
       {buy && <BuyGeneral food={food} g={g} row={buy} onClose={() => setBuy(null)} />}
     </>
+  )
+}
+
+type PTab = 'detalhes' | 'uso' | 'preco' | 'ligacoes'
+const PTABS: { id: PTab; label: string }[] = [
+  { id: 'detalhes', label: 'Detalhes' },
+  { id: 'uso', label: 'Como usar' },
+  { id: 'preco', label: 'Histórico de preço' },
+  { id: 'ligacoes', label: 'Ligações' },
+]
+
+/** Página do produto (prévia aprovada em 23/12): foto grande, fatos com ícone, − 1 +, Selecionar para o mês e Comprei. */
+function ProductSheet({ food, g, row, onClose, onEdit, onBuy }: { food: Food; g: General; row: GRow; onClose: () => void; onEdit: (r: GRow) => void; onBuy: (r: GRow) => void }) {
+  const [tab, setTab] = useState<PTab>('detalhes')
+  const qty = row.shop?.qty ?? 1
+  const fold = (x: string) => x.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim()
+  const history = food.shop.filter((x) => x.kind === 'geral' && x.status === 'comprado' && x.paid != null && fold(x.name) === fold(row.name)).sort((a, b) => (b.boughtOn ?? '').localeCompare(a.boughtOn ?? ''))
+  const facts = [
+    { I: Wallet, v: row.price != null ? fmtMoney(row.price) : '—', l: 'preço estimado' },
+    { I: Store, v: row.store ?? '—', l: 'loja' },
+    { I: CalendarPlus, v: row.due ? longDate(row.due) : '—', l: 'quando' },
+    { I: Heart, v: row.priority ? PRIO_LABEL[row.priority] : '—', l: 'prioridade' },
+  ]
+  const usage = row.beauty?.notes ?? row.notes
+  return (
+    <Dialog open onOpenChange={(o) => !o && onClose()} title={row.name} wide>
+      <div className="fd-prod is-sheet" style={{ '--c': ORIGIN_COLOR[row.origin] } as React.CSSProperties}>
+        <div className="fd-prod-pic is-contain">
+          <Photo src={row.image} alt="" className="fd-prod-img" fallback={<span className="fd-prod-img is-empty">🛍</span>} />
+          <button type="button" className="fd-heart" aria-pressed={row.priority === 'alta'} aria-label={row.priority === 'alta' ? 'Tirar dos favoritos' : 'Favoritar (prioridade alta)'} onClick={() => g.patch(row, { priority: row.priority === 'alta' ? null : 'alta' })}>
+            <Heart aria-hidden className="h-4 w-4" fill={row.priority === 'alta' ? 'currentColor' : 'none'} />
+          </button>
+        </div>
+        <div className="fd-prod-inf">
+          <p className="fd-kind">
+            {[row.category, ORIGIN_LABEL[row.origin]].filter(Boolean).join(' · ')}
+          </p>
+          <div className="flex flex-wrap gap-1">
+            <Cap text={SHOP_STATUS_LABELS[row.status]} color={STATUS_COLORS[row.status]} />
+          </div>
+          <div className="fd-facts">
+            {facts.map((f) => (
+              <div key={f.l}>
+                <i aria-hidden>
+                  <f.I className="h-4 w-4" />
+                </i>
+                <b>{f.v}</b>
+                <small>{f.l}</small>
+              </div>
+            ))}
+          </div>
+          <div className="fd-tabs" role="tablist" aria-label="Partes do produto">
+            {PTABS.map((t) => (
+              <button key={t.id} type="button" role="tab" aria-selected={tab === t.id} onClick={() => setTab(t.id)}>
+                {t.label}
+              </button>
+            ))}
+          </div>
+          <div className="text-sm" role="tabpanel">
+            {tab === 'detalhes' ? (
+              <p className="m-0 whitespace-pre-line">{row.shop?.description || row.wish?.notes || 'Sem descrição. Toque em Editar para pôr.'}</p>
+            ) : tab === 'uso' ? (
+              <p className="m-0 whitespace-pre-line">{usage || 'Sem instruções anotadas.'}</p>
+            ) : tab === 'preco' ? (
+              history.length ? (
+                <ul className="m-0 flex list-none flex-col gap-1 p-0">
+                  {history.map((h) => (
+                    <li key={h.id} className="flex gap-2">
+                      <span className="text-muted">{h.boughtOn ? longDate(h.boughtOn) : '—'}</span> <b>{fmtMoney(h.paid)}</b> <span className="text-muted">{h.boughtStore ?? ''}</span>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="m-0 text-muted">Ainda sem compras registradas deste produto.</p>
+              )
+            ) : (
+              <div className="flex flex-col gap-1">
+                <span>
+                  Origem: <b>{ORIGIN_LABEL[row.origin] ?? row.origin}</b>
+                  {row.wish ? ` (status lá: ${g.wishStatus(row.wish)})` : ''}
+                </span>
+                {row.listId && <span>Lista: <b>{food.lists.find((l) => l.id === row.listId)?.name}</b></span>}
+                {row.url && (
+                  <a className="fd-link inline-flex items-center gap-1" href={row.url} target="_blank" rel="noopener noreferrer">
+                    <Link2 aria-hidden className="h-4 w-4" /> Abrir o link <ExternalLink aria-hidden className="h-3.5 w-3.5" />
+                  </a>
+                )}
+              </div>
+            )}
+          </div>
+          <div className="fd-prod-act">
+            <div className="fd-step" role="group" aria-label="Quantidade">
+              <button type="button" aria-label="Menos um" disabled={qty <= 1} onClick={() => g.patch(row, { qty: Math.max(1, qty - 1) })}>
+                <Minus aria-hidden className="h-4 w-4" />
+              </button>
+              <b>{qty}</b>
+              <button type="button" aria-label="Mais um" onClick={() => g.patch(row, { qty: qty + 1 })}>
+                <Plus aria-hidden className="h-4 w-4" />
+              </button>
+            </div>
+            {row.status !== 'selecionado' && row.status !== 'comprado' && (
+              <Button variant="secondary" onClick={() => g.patch(row, { status: 'selecionado' })}>
+                Selecionar para o mês
+              </Button>
+            )}
+            {row.status !== 'comprado' && (
+              <Button onClick={() => onBuy(row)}>
+                <ShoppingBasket aria-hidden className="h-4 w-4" /> Comprei
+              </Button>
+            )}
+            <Button variant="ghost" onClick={() => onEdit(row)}>
+              <Pencil aria-hidden className="h-4 w-4" /> Editar
+            </Button>
+          </div>
+        </div>
+      </div>
+    </Dialog>
   )
 }
 

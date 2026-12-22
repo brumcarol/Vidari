@@ -1035,3 +1035,12 @@ Ela não quis Materiais e Biblioteca iguais ao Fichário: viraram páginas comun
 - A tabela estilo Notion do site ganhou o desenho da prévia: bloco branco arredondado, cabeçalho cinza, divisórias finas, cápsulas com cor clara e texto escuro.
 - Finanças (Entradas, Despesas fixas e Despesas variáveis, visão Tabela): o mesmo desenho, com a categoria em cápsula colorida. Os totais e o agrupar continuam iguais.
 - Estudos: os cadernos e o Fichário já têm o bloco Tabela (o mesmo componente), então ficam com o desenho novo também.
+
+## D257 — Refeições no início, página do prato e do produto, integrações (22/12)
+- Bloco próprio `refeicoes` (metade, como a Rotina; Hoje/Amanhã). Check = feita; **nunca** dá baixa no estoque (a baixa segue na página de Refeições, com confirmação). Entra visível para quem já tem o layout salvo (regra dos blocos novos).
+- Estado vazio desenhado: `EmptyState` volta a mostrar o ornamento num círculo suave; some com Ornamentos = nenhum.
+- Página do prato/item em formato produto: foto grande, coração (= `favorite`), faixa de fatos (tempo, porções, “feito X vezes · última em…” pelos `uses`, custo só quando todos os ingredientes têm preço de compra registrado), ingredientes em pílulas com foto (o que falta fica em vermelho) e “Pôr numa refeição”. kcal não entrou: não existe o campo (pediria SQL).
+- Montar prato: tipo em pílulas, selo tem/acabou/falta em cada cartão (pelo estoque).
+- Compras gerais: galeria com foto inteira em fundo claro, coração (= prioridade alta, não existe favorito na compra), preço e + (= Selecionar para o mês). Tocar abre a página do produto (abas Detalhes, Como usar, Histórico de preço só de compras registradas, Ligações; − 1 +; Selecionar para o mês; Comprei). Wishlist: coração no lugar da estrela e foto inteira.
+- Integrações feitas: refeições no dia do Calendário (tipo `meal`, por período, check = feita, abre Refeições); Progresso da Saúde › Alimentação com dados reais; busca geral acha comida e compras. Já existiam: Beleza acabando → Compras, Wishlist/Hobbies → Compras, Lavanderia → Compras.
+- Ficaram para a próxima rodada (não feitas aqui): listas com data no Calendário, Casa ↔ estoque de limpeza, gatos, treino ↔ refeição, hábitos das refeições, inspiração → receita, presentes ↔ aniversários, compras selecionadas nos Planejamentos, “Meu dia” no Diário e o Modo Hoje.

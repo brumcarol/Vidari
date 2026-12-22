@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useNavigate } from '@tanstack/react-router'
 import { AlertTriangle, CalendarDays, CheckSquare, Pencil, Repeat, Sun, Target, Trash2 } from 'lucide-react'
 import { Button, Checkbox } from '@/design-system/components'
@@ -35,7 +35,7 @@ import { Empty, HeatDots, ItemBadge, ItemBody, ItemHero, ItemPage, ItemTabs, Pan
 
 const EMPTY_RECORDS: CheckRecord[] = []
 const LINK_KIND_OF = { habit: 'habito', task: 'tarefa', routine: 'atividade', event: 'compromisso' } as const
-const KIND_LABEL: Record<CalendarItemKind, string> = { event: 'Compromisso', task: 'Tarefa', routine: 'Rotina', habit: 'Hábito', workout: 'Treino' }
+const KIND_LABEL: Record<CalendarItemKind, string> = { event: 'Compromisso', task: 'Tarefa', routine: 'Rotina', habit: 'Hábito', workout: 'Treino', meal: 'Refeição' }
 const KIND_ICON = { event: CalendarDays, task: CheckSquare, routine: Sun, habit: Repeat, workout: Repeat }
 const monthName = new Intl.DateTimeFormat(LOCALE.language, { month: 'long', timeZone: 'UTC' })
 const viewsText = (item: { views?: CalendarView[] | null; recurrence?: string | null }) =>
@@ -48,7 +48,19 @@ type Tab = 'resumo' | 'registros' | 'historico' | 'notas'
 type Step = { ask: 'edit' | 'delete' } | { edit: 'all' | 'day' } | null
 
 /** Página completa de uma atividade da rotina, tarefa, hábito ou compromisso (no lugar da janelinha). */
-export function CalendarItemPage({ kind, id, date: dateParam }: { kind: CalendarItemKind; id: string; date?: string }) {
+export function CalendarItemPage({ kind, id, date }: { kind: CalendarItemKind; id: string; date?: string }) {
+  if (kind === 'meal') return <MealRedirect />
+  return <ItemPageBody kind={kind} id={id} date={date} />
+}
+
+/** Refeição do Calendário: a página dela é a de Refeições da Alimentação. */
+function MealRedirect() {
+  const navigate = useNavigate()
+  useEffect(() => void navigate({ to: '/corpo/alimentacao/refeicoes' as never, replace: true }), [navigate])
+  return null
+}
+
+function ItemPageBody({ kind, id, date: dateParam }: { kind: Exclude<CalendarItemKind, 'meal'>; id: string; date?: string }) {
   const navigate = useNavigate()
   const { data, isLoading } = useCalendarData()
   const goals = useCollection('goals').data ?? []
@@ -68,7 +80,7 @@ export function CalendarItemPage({ kind, id, date: dateParam }: { kind: Calendar
   const [step, setStep] = useState<Step>(null)
   const today = todayISO()
   const date = dateParam ?? today
-  const fallback: Record<CalendarItemKind, () => void> = {
+  const fallback: Record<Exclude<CalendarItemKind, 'meal'>, () => void> = {
     routine: () => navigate({ to: '/calendario', search: { visao: 'dia' } as never }),
     event: () => navigate({ to: '/calendario' }),
     task: () => navigate({ to: '/pendencias' }),

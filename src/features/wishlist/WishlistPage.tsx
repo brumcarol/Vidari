@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
-import { Check, ChevronDown, ExternalLink, Gift, Pencil, Plus, Star, Trash2 } from 'lucide-react'
+import { Check, ChevronDown, ExternalLink, Gift, Heart, Pencil, Plus, Star, Trash2 } from 'lucide-react'
 import { pageByKey } from '@/config/navigation'
 import { useCollection, useInsert, useRemove, useUpdate } from '@/data/hooks'
 import { Button, EmptyState, PillGroup, Segmented } from '@/design-system/components'
@@ -17,7 +17,6 @@ import { CategoryDialog, type Category } from '../common/CategoryDialog'
 import { CardMenu } from '../common/CardMenu'
 import { monthLabel, ymOf } from '@/domain/finance'
 import { Photo } from '../explore/PhotoField'
-import { FavStar } from '../common/FavStar'
 import { todayISO } from '@/lib/format'
 import { useWishCats } from './useWishCats'
 import { useEditItem } from '../item/useOpenItem'
@@ -139,7 +138,9 @@ export function WishlistPage() {
                           {w.image ? <Photo src={w.image} alt="" /> : <Gift aria-hidden />}
                         </button>
                         <span className={`wish-card-status is-${w.status}`}>{WISH_STATUS_LABELS[w.status]}</span>
-                        <FavStar className="wish-card-star" on={!!w.favorite} label={w.title} onChange={(v) => update.mutate({ id: w.id, patch: { favorite: v } })} />
+                        <button type="button" className="fd-heart is-sm" aria-pressed={!!w.favorite} aria-label={w.favorite ? `Tirar ${w.title} dos favoritos` : `Favoritar ${w.title}`} onClick={() => update.mutate({ id: w.id, patch: { favorite: !w.favorite } })}>
+                          <Heart aria-hidden className="h-4 w-4" fill={w.favorite ? 'currentColor' : 'none'} />
+                        </button>
                         <div className="wish-card-body">
                           <button type="button" className="wish-row-title text-left" onClick={() => setOpenId(w.id)}>
                             {w.title}

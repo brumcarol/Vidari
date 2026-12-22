@@ -120,7 +120,7 @@ export function DayList({
             Abrir
           </Link>
         )}
-        {it.kind !== 'workout' && <ItemPencil item={it} date={date} />}
+        {it.kind !== 'workout' && it.kind !== 'meal' && <ItemPencil item={it} date={date} />}
       </div>
     )
   }
