@@ -73,7 +73,9 @@ test('Guarda-roupa: lançar a peça como gasto, looks no Calendário e escolher 
   page.on('pageerror', (e) => errors.push(e.message))
   await page.goto(`${BASE}?parte=acervo`)
   await addQuick(page, 'Camisas', 'Camisa listrada (exemplo)')
+  // 22/12: tocar abre a paginazinha; o Editar abre a ficha
   await page.getByRole('button', { name: 'Abrir Camisa listrada (exemplo)' }).click()
+  await page.getByRole('dialog', { name: 'Paginazinha' }).locator('[data-edit]').click()
   const ficha = page.getByRole('dialog', { name: 'Camisa listrada (exemplo)' })
   await ficha.getByRole('tab', { name: 'Compra e cuidado' }).click()
   await expect(ficha.getByRole('button', { name: 'Lançar como gasto' })).toHaveCount(0)
@@ -136,6 +138,7 @@ test('Mais integrações: desejo comprado vira gasto, poema sobre uma peça, tei
   await page.goto(`${BASE}?parte=acervo`)
   await addQuick(page, 'Camisas', 'Blusa de seda (exemplo)')
   await page.getByRole('button', { name: 'Abrir Blusa de seda (exemplo)' }).click()
+  await page.getByRole('dialog', { name: 'Paginazinha' }).locator('[data-edit]').click()
   await page.getByRole('dialog', { name: 'Blusa de seda (exemplo)' }).getByRole('button', { name: 'Escrever um poema sobre isto' }).click()
   await expect(page).toHaveURL(/\/palavras\/poemas\/poema\//)
   await page.goto(page.url().replace(/\?.*$/, ''))
@@ -150,7 +153,7 @@ test('Mais integrações: desejo comprado vira gasto, poema sobre uma peça, tei
   const teia = page.getByRole('group', { name: 'Mapa das ligações' })
   await expect(teia.getByRole('button')).toHaveCount(2)
   await teia.getByRole('button', { name: /Blusa de seda/ }).click()
-  await expect(page.getByRole('dialog', { name: 'Blusa de seda (exemplo)' })).toBeVisible()
+  await expect(page.getByRole('dialog', { name: 'Paginazinha' }).getByRole('heading', { name: 'Blusa de seda (exemplo)' })).toBeVisible()
 
   // M3: a emoção do dia no Calendário, com a caixinha para desligar
   await page.goto('/calendario?visao=dia')

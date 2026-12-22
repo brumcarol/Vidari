@@ -200,7 +200,7 @@ export function OpenModePicker() {
   const mode = modeOf(path)
   return (
     <div className="views-open">
-      <p className="views-group">Ao tocar, abrir:</p>
+      <p className="views-group views-order-title">Ao tocar, abrir:</p>
       <div className="views-open-row" role="radiogroup" aria-label="Ao tocar, abrir">
         {OPEN_MODES.map((m) => (
           <button key={m.value} type="button" role="radio" aria-checked={mode === m.value} className={cn('chip chip-sm', mode === m.value && 'is-on')} onClick={() => setMode(path, m.value)}>
