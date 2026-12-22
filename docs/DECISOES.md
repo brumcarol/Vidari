@@ -962,3 +962,11 @@ Ela não quis Materiais e Biblioteca iguais ao Fichário: viraram páginas comun
 - “Ainda posso gastar”: usa o limite geral do mês; sem ele, a soma dos limites das categorias; sem nenhum, mostra só o gasto. “Anotar um gasto” grava para hoje.
 - Paletas de Aparência: favoritas e escondidas na preferência `paletas-marcas` (as suas como `minha:<id>`). Paleta pronta nunca é apagada, só escondida.
 - Gêneros: as subpáginas (`/generos/filmes-series-e-livros`, `/generos/musicas`) usam a mesma lista de antes filtrada pelo tipo, e as visualizações e a “Minha ordem” continuam guardadas como `generos` (vale nas duas). `/generos?g=` continua levando à página do gênero.
+
+## D247 — Abrir como (paginazinha/lateral/grande), janelas de cadastrar e Montar a rotina geral (22/12)
+- O jeito de abrir é resolvido dentro da paginazinha (`PeekDialog`), pela preferência `abrir-como` (por endereço). Assim todos os lugares que já abriam a paginazinha seguem a escolha, sem mexer em cada um. Na página grande, Editar continua sendo a janela.
+- Com a lateral aberta, as janelas de editar abrem também de lado (marca global `useSidePeekOpen`).
+- Peça, look, paleta, referência e painel viraram tipos de página (`/ver/<tipo>/<id>`). O Editar leva à tela de edição que já existia (no Guarda-roupa e na Identidade Visual), sem copiar formulários.
+- A faixa de cima das janelas pega a página pelo endereço (prefixo mais longo). “+ outro depois” fica no `Dialog` (remonta o conteúdo); “Criar e abrir” usa a paginazinha do tipo criado (`useCreateFlow`). Onde o cadastro já abria a coisa nova (livro, filme, hobby), só entrou o “+ outro depois”.
+- Rotina de estudos sem migração: cada tópico vira uma sessão de estudo que se repete (o compromisso “Estudo” que já existia, ligado ao tópico), não uma atividade da Rotina (a Rotina não tem ligação com tópico). Mudar os dias termina a sessão antiga ontem (UNTIL) e começa outra hoje, para não perder o histórico de “feita”.
+- Montar a rotina geral: cada página é uma “fonte” com o seu rascunho (Casa e Beleza usam o mesmo rascunho do Montar a rotina delas). Só entra o que é de toda semana e de todo dia; as de todo mês continuam no Montar a rotina da Casa e da Beleza.

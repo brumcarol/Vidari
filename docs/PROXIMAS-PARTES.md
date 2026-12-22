@@ -379,5 +379,7 @@ Pedidos seguintes (08/12, noite) — precisam de prévia:
 https://claude.ai/artifact/2MDP6xaFC8Npif5A8Xbvdb
 Respostas: página grande = a que já existe (como a dos livros); lateral mais bonita; paletas = só as de Aparência; rotina de estudos só com tópicos "estudando agora"; "ainda posso gastar" usa os limites de Categorias (sem limite = só o gasto).
 Itens: 1 Ocorrências (cartões, paginazinha/página do episódio, Comparar, Resumo) · 2 abrir as coisas (paginazinha/lateral/grande; Editar na lateral) · 3 paletas ★/lixeira · 4 ícone no Fichário · 5 Acompanhamento · 6 Montar a rotina (Estudos e geral) · 7 janelas de cadastrar · 8 Gêneros 2 subpáginas · 9 Hábitos semana · 10 Finanças painel do mês.
-Feitos e publicados (22/12): 1 Ocorrências, 3 paletas, 4 Fichário, 5 Acompanhamento, 8 Gêneros, 9 Hábitos, 10 Finanças. Faltam: 2 (abrir as coisas), 6 (Montar a rotina em Estudos e no Calendário), 7 (janelas de cadastrar).
+Feitos e publicados (22/12): todos os 10 itens.
+Ainda no item 7: as outras janelas de cadastrar já têm a faixa nova; reorganizar cada uma em grupos com “Mais detalhes” (como Novo lugar e Novo episódio) vai sendo feito aos poucos.
+Lugares em que tocar no nome ainda abre o editar (mandar para ela antes de mexer): listas de Finanças (despesas, entradas, investimentos, contas), chip do hábito em Hábitos, Lidos por ano (livros), chips de Sons, chip de Progresso em Estudos, linhas da página do tópico.
 Novo pedido (precisa de prévia): as outras páginas de Finanças parecidas com essas; os botões da Wishlist estão estranhos.

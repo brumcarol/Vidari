@@ -1130,3 +1130,11 @@ Prévia aprovada: “Prévia: Sagas e Ouvir” (8 telas). Mudança no banco (mig
 - No menu, **Gêneros** ganhou **Filmes, Séries e Livros** e **Músicas**. Cada subpágina mostra só os gêneros dela, com as visualizações, o olho, a busca, os favoritos e o “+ Gênero”.
 - A página **Gêneros** virou a visão geral das duas: quantos gêneros e subgêneros, os **mais vistos e lidos** e os **mais ouvidos** (tocar abre a paginazinha do gênero), os favoritos e “Abrir ›” para cada subpágina. Sem gêneros, a lista pronta continua lá.
 - Testes: `e2e/assistir-generos.spec.ts` (visão geral e subpáginas) e os que abriam `/generos` foram para a subpágina certa.
+
+## Abrir as coisas, janelas de cadastrar e Montar a rotina (22/12)
+- **Ao tocar, abrir:** no olho de cada página dá para escolher **Paginazinha** (o normal), **Página lateral** ou **Página grande**. A paginazinha ganhou o botão **Lateral**; a lateral tem o botão de ir para a página grande. **Editar**, com a lateral aberta, abre ao lado.
+- **Guarda-roupa** (peças e looks) e **Identidade Visual** (paletas, referências e painéis) agora abrem para ver, com **Editar** — antes abriam direto a tela de editar.
+- **Janelas de cadastrar:** todas ganharam a faixa de cima com a cor e o ícone da página. **Novo lugar** e **Novo episódio** foram reorganizados (o essencial em cima, o resto em “Mais detalhes”). Nas principais (lugar, episódio, hábito, desejo, meta, projeto, compromisso, música) há **Criar e abrir** e **+ outro depois** (a janela fica aberta e limpa); em livro, filme/série, hobby, entrada e conta, o **+ outro depois**.
+- **Montar a rotina** no **Calendário de Estudos**: à esquerda os tópicos “estudando agora” (Já iniciei ou Em andamento), cada um com vezes na semana, duração e horário; arrasta para os dias e **Confirmar rotina** cria as sessões de estudo que se repetem.
+- **Montar a rotina** no **Calendário geral**: Rotina, Casa, Beleza, Estudos e Treinos juntos, cada um na cor da página, com filtro em cima e a faixa “Todo dia”. Confirmar muda também na página de origem.
+- Testes: `e2e/abrir.spec.ts`, `e2e/montar-rotina.spec.ts`, `src/domain/study-plan.test.ts`; ajustados os que preenchiam campos que foram para “Mais detalhes”.
