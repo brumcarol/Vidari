@@ -5,6 +5,7 @@ import { pageByKey } from '@/config/navigation'
 import { useCollection, useUpdate } from '@/data/hooks'
 import { PRIORITY_LABELS, TASK_PRIORITIES, WISH_STATUS_LABELS, WISH_STATUSES, type HouseTask, type RoutineFrequency, type WishlistItem } from '@/domain/entities'
 import { describeWhen, houseCount, houseItemsOn, houseLate, lateLabel, monthRange, roomLabel, weekRange } from '@/domain/house'
+import { LowStockAlert } from '../food/LowStockAlert'
 import { PageHeader } from '../common/PageHeader'
 import { HubPanel, PanelBars, PanelEmpty } from '../common/HubPanel'
 import { SubpageHub } from '../common/SubpageHub'
@@ -158,6 +159,7 @@ export function HousePage() {
             'casa-rotina': `hoje ${doneToday} de ${items.length} · semana ${weekCount.done} de ${weekCount.total}`,
           }}
         />
+        <LowStockAlert />
 
         <div className="page-toolbar">
           <ViewTabs label="Visualização da casa" options={OPTIONS} enabled={views.enabled} value={view} onChange={setPicked} />

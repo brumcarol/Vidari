@@ -1,12 +1,14 @@
 import { useMemo, useState } from 'react'
 import { useNavigate, useRouterState, useSearch } from '@tanstack/react-router'
-import { CalendarDays, CalendarPlus, Columns3, ExternalLink, Heart, Image as ImageIcon, LayoutList, Link2, ListPlus, Minus, Pencil, Plus, ShoppingBasket, Store, Table2, Wallet } from 'lucide-react'
+import { CalendarDays, CalendarPlus, Columns3, ExternalLink, Gift, Heart, Image as ImageIcon, LayoutList, Link2, ListPlus, Minus, Pencil, Plus, ShoppingBasket, Store, Table2, Wallet } from 'lucide-react'
 import { Button, Dialog, SelectField, TextArea, TextField } from '@/design-system/components'
 import { pageByKey } from '@/config/navigation'
 import { useCollection, useUpdate } from '@/data/hooks'
 import { SHOP_STATUSES, SHOP_STATUS_LABELS, WISH_STATUS_LABELS, type BeautyProduct, type ShopItem, type ShopStatus, type WishlistItem } from '@/domain/entities'
 import { fmtMoney, round } from '@/domain/food'
-import { todayISO } from '@/lib/format'
+import { addDaysISO, todayISO } from '@/lib/format'
+import { useCalendarData } from '@/domain/calendar-hooks'
+import { calendarItemsOn } from '@/domain/calendar'
 import { PageHeader } from '../common/PageHeader'
 import { SubpageHub } from '../common/SubpageHub'
 import { NotionTable, textCol, type NCol } from '../common/NotionTable'
@@ -25,8 +27,8 @@ import { useFood, type Food } from './useFood'
 const STATUS_COLORS: Record<ShopStatus, string> = { desejado: '#8a8399', pendente: '#b0703a', selecionado: '#4f6fb0', comprado: '#4e8a6a', cancelado: '#a33a2e' }
 const PRIO_LABEL = { baixa: 'Baixa', media: 'Média', alta: 'Alta' } as const
 const PRIO_COLOR = { baixa: '#4e8a6a', media: '#b8901e', alta: '#b4533f' } as const
-const ORIGIN_LABEL: Record<string, string> = { wishlist: 'Wishlist', beleza: 'Beleza', lavanderia: 'Lavanderia', avulso: 'Avulso' }
-const ORIGIN_COLOR: Record<string, string> = { wishlist: '#c2577f', beleza: '#b0507a', lavanderia: '#3f8f8f', avulso: '#8a8399' }
+const ORIGIN_LABEL: Record<string, string> = { wishlist: 'Wishlist', beleza: 'Beleza', lavanderia: 'Lavanderia', aniversario: 'Aniversário', avulso: 'Avulso' }
+const ORIGIN_COLOR: Record<string, string> = { wishlist: '#c2577f', beleza: '#b0507a', lavanderia: '#3f8f8f', aniversario: '#d0679d', avulso: '#8a8399' }
 
 /** Finanças › Compras (a antiga página Mercado) e as subpáginas. */
 export function ShopPage() {
@@ -499,6 +501,43 @@ function ListsView({ food, onList }: { food: Food; onList: (id: string) => void 
 
 /* ─────────────────────────────── Início ─────────────────────────────── */
 
+/** Presentes ↔ aniversários (23/12): os aniversários dos próximos 30 dias, com “+ presente” (vira um item de Compras com a data). */
+function GiftsAhead({ food }: { food: Food }) {
+  const { data } = useCalendarData()
+  const today = todayISO()
+  const out: { id: string; title: string; day: string }[] = []
+  for (let i = 0; i <= 30; i++) {
+    const d = addDaysISO(today, i)
+    for (const it of calendarItemsOn(data, d, null)) if (it.kind === 'event' && it.eventKind === 'aniversario' && !out.some((o) => o.id === it.id)) out.push({ id: it.id, title: it.title, day: d })
+  }
+  if (!out.length) return null
+  const giftOf = (o: { id: string; day: string }) => food.shop.find((x) => x.origin === 'aniversario' && x.originId === o.id && x.dueDate === o.day)
+  return (
+    <section className="fd-sec" aria-label="Aniversários chegando">
+      <h3>Aniversários chegando</h3>
+      <div className="flex flex-col gap-1">
+        {out.map((o) => {
+          const gift = giftOf(o)
+          return (
+            <div key={o.id + o.day} className="flex flex-wrap items-center gap-2 text-sm">
+              <Gift aria-hidden className="h-4 w-4 text-muted" />
+              <b>{o.title}</b>
+              <span className="text-muted">{longDate(o.day)}</span>
+              {gift ? (
+                <Cap text={`presente: ${SHOP_STATUS_LABELS[gift.status].toLowerCase()}`} color={STATUS_COLORS[gift.status]} />
+              ) : (
+                <Button size="sm" variant="secondary" className="ml-auto" onClick={() => food.insertShop.mutate({ kind: 'geral', name: `Presente: ${o.title}`.slice(0, 200), category: 'Presentes', dueDate: o.day, origin: 'aniversario', originId: o.id, sources: [], status: 'desejado', position: Date.now() } as never)}>
+                  <Plus aria-hidden className="h-4 w-4" /> presente
+                </Button>
+              )}
+            </div>
+          )
+        })}
+      </div>
+    </section>
+  )
+}
+
 function ShopHome({ food, g }: { food: Food; g: General }) {
   const navigate = useNavigate()
   const [list, setList] = useState(false)
@@ -517,6 +556,7 @@ function ShopHome({ food, g }: { food: Food; g: General }) {
         <div className="fd-stat"><small>Mercado (listas abertas)</small><b>{fmtMoney(round(open.reduce((t, l) => t + food.listTotals(l.id).est, 0)))}</b></div>
         <div className="fd-stat"><small>Comprado neste mês</small><b>{fmtMoney(boughtMonth)}</b><small>valores pagos registrados</small></div>
       </div>
+      <GiftsAhead food={food} />
       <div className="flex flex-wrap gap-2">
         <Button onClick={() => void navigate({ to: '/pilares/financas/compras/gerais' as never })}>
           <Plus aria-hidden className="h-4 w-4" /> Item

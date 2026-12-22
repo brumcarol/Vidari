@@ -2,7 +2,7 @@ import { useNavigate } from '@tanstack/react-router'
 import { useEffect, useMemo } from 'react'
 import { usePeek } from '../item/peek'
 import type { ItemKind } from '../item/ItemRoute'
-import type { CalendarItemKind } from '@/domain/calendar'
+import { isLinkedKind, linkedRoute, type CalendarItemKind } from '@/domain/calendar'
 import { useCalendarData } from '@/domain/calendar-hooks'
 import { useCollection } from '@/data/hooks'
 import { durationLabel, leafKeys, routineMinutes, stepTree, toggleStep } from '@/domain/mini-routines'
@@ -12,7 +12,7 @@ import { StepsChecklist } from '../routine/StepsChecklist'
 
 export type ItemTarget = { kind: CalendarItemKind; id: string; date: string; edit?: boolean }
 
-export const ITEM_SLUG: Record<CalendarItemKind, string> = { event: 'compromisso', task: 'tarefa', routine: 'atividade', habit: 'habito', workout: 'treino', meal: 'refeicao' }
+export const ITEM_SLUG: Record<CalendarItemKind, string> = { event: 'compromisso', task: 'tarefa', routine: 'atividade', habit: 'habito', workout: 'treino', meal: 'refeicao', shop: 'lista' }
 
 /**
  * Tocar num item do Calendário (compromisso, tarefa, rotina ou hábito) abre a paginazinha dele;
@@ -24,8 +24,8 @@ export function ItemDialog({ target, onClose }: { target: ItemTarget | null; onC
   useEffect(() => {
     if (!target) return
     // refeição: a página dela é a de Refeições da Alimentação
-    if (target.kind === 'meal') {
-      void navigate({ to: '/corpo/alimentacao/refeicoes' as never })
+    if (isLinkedKind(target.kind)) {
+      void navigate(linkedRoute(target.kind, target.id) as never)
       return onClose()
     }
     open({ tipo: ITEM_SLUG[target.kind] as ItemKind, id: target.id, data: target.date, edit: target.edit })

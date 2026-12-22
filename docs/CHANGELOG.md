@@ -1190,3 +1190,6 @@ Prévia aprovada: “Prévia: Sagas e Ouvir” (8 telas). Mudança no banco (mig
 
 ## 22/12 — Refeições no início, página do prato e do produto ✔
 Bloco Refeições (Hoje/Amanhã) no início; estado vazio desenhado; página do prato em estilo produto (coração, feito X vezes, custo real, ingredientes com o que falta, pôr numa refeição); Montar prato com pílulas e selo do estoque; Compras com cartões de produto e página do produto; coração na Wishlist; refeições no Calendário; Progresso › Alimentação; busca com comida e compras.
+
+## 22/12 — Integrações e Modo Hoje ✔
+Listas com data no Calendário; aviso de estoque da casa e dos gatos; dia de treino no bloco Refeições; hábito ligado às refeições; inspiração vira receita; presentes para aniversários; compras selecionadas nos Planejamentos; “Neste dia” no Diário; Modo Hoje nas páginas principais.

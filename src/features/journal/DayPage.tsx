@@ -1,3 +1,6 @@
+import { useCollection } from '@/data/hooks'
+import { useCalendarData } from '@/domain/calendar-hooks'
+import { calendarItemsOn } from '@/domain/calendar'
 import { useState } from 'react'
 import { Link, useNavigate, useSearch } from '@tanstack/react-router'
 import { Pencil, Plus, Settings2, Trash2 } from 'lucide-react'
@@ -91,6 +94,7 @@ function MyDay({ day, rec, cats }: { day: string; rec: JournalDay | undefined; c
       </nav>
       <article className="jn-paper" aria-label={`Meu dia: ${longDay(day)}`}>
         <input className="jn-daytitle" value={title} onChange={(e) => setTitle(e.target.value)} onBlur={flushTitle} placeholder="Um título para este dia (opcional)" aria-label="Título do dia" maxLength={300} />
+        <DaySummary day={day} />
         {cats.map((c) => {
           const answered = c.qs.filter((q) => rec?.answers[q.id]?.a.trim() || opened.includes(q.id))
           const rest = c.qs.filter((q) => !answered.includes(q))
@@ -141,6 +145,26 @@ function MyDay({ day, rec, cats }: { day: string; rec: JournalDay | undefined; c
       {editing && <QuestionsEditor onClose={() => setEditing(false)} />}
     </div>
   )
+}
+
+/** “Meu dia” (23/12): o que o resto do app registrou nesse dia, só para lembrar ao escrever (nada é salvo no Diário). */
+function DaySummary({ day }: { day: string }) {
+  const { data } = useCalendarData()
+  const shop = useCollection('shop_items').data ?? []
+  const items = calendarItemsOn(data, day, null)
+  const doneOf = (k: string) => items.filter((i) => i.kind === k && i.done)
+  const meals = items.filter((i) => i.kind === 'meal')
+  const bought = shop.filter((x) => !x.deletedAt && x.status === 'comprado' && x.boughtOn === day)
+  const parts = [
+    meals.length ? `${meals.filter((m) => m.done).length} de ${meals.length} refeições` : null,
+    doneOf('workout').length ? `treino: ${doneOf('workout').map((w) => w.title).join(', ')}` : null,
+    doneOf('routine').length ? `${doneOf('routine').length} da rotina` : null,
+    doneOf('habit').length ? `${doneOf('habit').length} ${doneOf('habit').length === 1 ? 'hábito' : 'hábitos'}` : null,
+    doneOf('task').length ? `${doneOf('task').length} ${doneOf('task').length === 1 ? 'pendência' : 'pendências'}` : null,
+    bought.length ? `comprou ${bought.map((b) => b.name).slice(0, 3).join(', ')}` : null,
+  ].filter(Boolean)
+  if (!parts.length) return null
+  return <p className="jn-summary">Neste dia: {parts.join(' · ')}</p>
 }
 
 function Answer({ label, value, onSave, autoFocus }: { label: string; value: string; onSave: (v: string) => void; autoFocus?: boolean }) {

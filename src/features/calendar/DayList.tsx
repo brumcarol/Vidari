@@ -4,7 +4,7 @@ import { ChevronDown, GripVertical, Play } from 'lucide-react'
 import { toast } from '@/design-system/components/Toaster'
 import { useCollection } from '@/data/hooks'
 import { Checkbox } from '@/design-system/components'
-import { type CalendarData, type CalendarItem } from '@/domain/calendar'
+import { isLinkedKind, type CalendarData, type CalendarItem } from '@/domain/calendar'
 import { canMoveInDay, groupDay, moveInDay, nowMarks, stepInDay, type DayMove, type DaySlot } from '@/domain/day-order'
 import { useDayPeriods } from './useDayPeriods'
 import { DragHandle } from '../common/Reorder'
@@ -120,7 +120,7 @@ export function DayList({
             Abrir
           </Link>
         )}
-        {it.kind !== 'workout' && it.kind !== 'meal' && <ItemPencil item={it} date={date} />}
+        {it.kind !== 'workout' && !isLinkedKind(it.kind) && <ItemPencil item={it} date={date} />}
       </div>
     )
   }

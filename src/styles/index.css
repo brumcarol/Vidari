@@ -9747,3 +9747,8 @@ button.cap-n { cursor: pointer; } button.cap-n:hover { background: color-mix(in 
 .fd-prod-act .fd-step b { min-width: 1.4rem; text-align: center; }
 .wish-card-photo { height: 10rem; background: color-mix(in srgb, var(--v-ink) 3%, var(--v-surface)); }
 .wish-card-photo img { object-fit: contain; padding: .7rem; }
+.ml-fit { display: flex; align-items: center; gap: .35rem; margin: 0 0 .5rem; font-size: .75rem; font-weight: 600; color: var(--v-muted); }
+.jn-summary { margin: 0 0 1rem; font-size: .8125rem; color: var(--v-muted); }
+/* Modo Hoje: em “Hoje”, o que vem depois na página some */
+.today-mode.is-on ~ * { display: none !important; }
+.today-mode.is-on { padding: 1rem; border-radius: 18px; background: var(--v-surface); box-shadow: 0 0 0 1px var(--v-line); }

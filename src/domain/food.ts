@@ -47,7 +47,7 @@ export interface MarketCat { id: string; label: string; group: 'alimentacao' | '
 const mk = (group: MarketCat['group'], rows: string[][]): MarketCat[] => rows.map(([id, label, emoji]) => ({ id: id!, label: label!, emoji: emoji!, group }))
 export const DEFAULT_MARKET_CATS: MarketCat[] = [...mk('alimentacao', [
   ['proteinas', 'Proteínas', '🥩'], ['laticinios', 'Laticínios', '🥛'], ['frios', 'Frios', '🧀'], ['frutas', 'Frutas', '🍎'], ['verduras', 'Verduras e legumes', '🥦'], ['mercearia', 'Mercearia', '🥫'], ['massas', 'Massas', '🍝'], ['graos', 'Grãos e cereais', '🍚'], ['temperos', 'Temperos', '🧂'], ['molhos', 'Molhos', '🥣'], ['bebidas', 'Bebidas', '🧃'], ['doces', 'Sobremesas e ingredientes', '🍫'], ['padaria', 'Padaria', '🥖'],
-]), ...mk('casa', [['limpeza', 'Limpeza', '🧽'], ['banheiro', 'Banheiro e higiene', '🧻'], ['lavanderia', 'Lavanderia', '🧺'], ['casa', 'Produtos para casa', '🏠'], ['outros', 'Outros', '📦']])]
+]), ...mk('casa', [['limpeza', 'Limpeza', '🧽'], ['banheiro', 'Banheiro e higiene', '🧻'], ['lavanderia', 'Lavanderia', '🧺'], ['casa', 'Produtos para casa', '🏠'], ['gatos', 'Gatos (ração e areia)', '🐈'], ['outros', 'Outros', '📦']])]
 
 /** Categorias das Compras gerais (editáveis). */
 export const DEFAULT_SHOP_CATS = ['Beleza', 'Roupas', 'Acessórios', 'Casa', 'Eletrônicos', 'Organização', 'Estudos', 'Espiritualidade', 'Presentes', 'Gatos', 'Outros']

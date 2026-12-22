@@ -20,6 +20,11 @@ export function useFood() {
   const cats = usePreference<{ list: FoodCat[] }>('alimentacao-categorias', { list: DEFAULT_FOOD_CATS })
   const mcats = usePreference<{ list: MarketCat[] }>('mercado-categorias', { list: DEFAULT_MARKET_CATS })
   const scats = usePreference<{ list: string[] }>('compras-categorias', { list: DEFAULT_SHOP_CATS })
+  /** hábito ligado às refeições (opt-in, 23/12): marca o hábito do dia quando todas as refeições planejadas estão feitas */
+  const mealHabit = usePreference<{ habitId: string | null }>('alimentacao-habito', { habitId: null })
+  const habitLogs = useCollection('habit_logs').data
+  const insertHabitLog = useInsert('habit_logs')
+  const updateHabitLog = useUpdate('habit_logs')
 
   const insertItem = useInsert('food_items')
   const updateItem = useUpdate('food_items')
@@ -129,6 +134,20 @@ export function useFood() {
     toast({ message: 'Posto na refeição.' })
   }
 
+  /** Marca/desmarca uma refeição como feita (nunca mexe no estoque). Com o hábito ligado, o dia completo marca o hábito. */
+  const setMealDone = (meal: FoodMeal, done: boolean) => {
+    updateMeal.mutate({ id: meal.id, patch: { done } })
+    const habitId = mealHabit.value.habitId
+    if (!habitId) return
+    const day = meals.filter((m) => m.day === meal.day && (m.items.length || m.title))
+    const allDone = day.every((m) => (m.id === meal.id ? done : m.done))
+    const log = (habitLogs ?? []).find((l) => l.habitId === habitId && l.date === meal.day && !l.deletedAt)
+    if (allDone && done) {
+      if (!log) insertHabitLog.mutate({ habitId, date: meal.day, done: true, source: 'refeicoes', sourceId: null })
+      else if (!log.done) updateHabitLog.mutate({ id: log.id, patch: { done: true, source: 'refeicoes' } })
+    } else if (!done && log?.done && log.source === 'refeicoes') updateHabitLog.mutate({ id: log.id, patch: { done: false, source: null } })
+  }
+
   const listTotals = (listId: string) => {
     const rows = shop.filter((s) => s.listId === listId && s.status !== 'cancelado')
     return {
@@ -147,7 +166,7 @@ export function useFood() {
     saveMarketCats: (list: MarketCat[]) => mcats.save({ list }),
     saveShopCats: (list: string[]) => scats.save({ list }),
     insertItem, updateItem, removeItem, insertMeal, updateMeal, removeMeal, insertList, updateList, removeList, insertShop, updateShop, removeShop,
-    moveStock, consume, addToMarket, addToMeal, launchExpense, listTotals,
+    moveStock, consume, addToMarket, addToMeal, setMealDone, mealHabitId: mealHabit.value.habitId, saveMealHabit: (habitId: string | null) => mealHabit.save({ habitId }), launchExpense, listTotals,
   }
 }
 export type Food = ReturnType<typeof useFood>

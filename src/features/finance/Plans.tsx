@@ -1,5 +1,5 @@
 import { useMemo } from 'react'
-import { Link } from '@tanstack/react-router'
+import { Link, useNavigate } from '@tanstack/react-router'
 import { useCollection } from '@/data/hooks'
 import { placeMoney, visitExpenses } from '@/domain/places'
 import { plannedPurchases, plannedTotal } from '@/domain/plans'
@@ -22,13 +22,15 @@ export function PlansBlock({ ym, currentYm, available }: { ym: YM; currentYm: YM
   const places = useCollection('places').data ?? EMPTY
   const items = useCollection('place_items').data ?? EMPTY
   const wishes = useCollection('wishlist_items').data ?? EMPTY
+  const shop = useCollection('shop_items').data ?? EMPTY
+  const navigate = useNavigate()
   const links = useCollection('entity_links').data ?? EMPTY
   const expenses = useCollection('fin_expenses').data ?? EMPTY
   const { goals, src } = useGoals()
   const openRef = useOpenRef()
   const future = ym >= currentYm
 
-  const planned = useMemo(() => plannedPurchases(ym, currentYm, wishes, items), [ym, currentYm, wishes, items])
+  const planned = useMemo(() => plannedPurchases(ym, currentYm, wishes, items, shop), [ym, currentYm, wishes, items, shop])
   const total = plannedTotal(planned)
   const noPrice = planned.filter((p) => p.price == null).length
 
@@ -89,10 +91,10 @@ export function PlansBlock({ ym, currentYm, available }: { ym: YM; currentYm: YM
               <ul className="fplan-buys" aria-label="Compras planejadas">
                 {planned.map((p) => (
                   <li key={p.key}>
-                    <button type="button" className="fplan-buy" onClick={() => openRef(p.kind === 'desejo' ? { type: 'desejo', id: p.id } : { type: 'lugar', id: p.placeId ?? '' })}>
+                    <button type="button" className="fplan-buy" onClick={() => (p.kind === 'compra' ? void navigate({ to: '/pilares/financas/compras/gerais' as never }) : openRef(p.kind === 'desejo' ? { type: 'desejo', id: p.id } : { type: 'lugar', id: p.placeId ?? '' }))}>
                       <span>{p.title}</span>
                       <small>
-                        {p.kind === 'desejo' ? 'Wishlist' : (places.find((x) => x.id === p.placeId)?.name ?? 'Item de lugar')}
+                        {p.kind === 'desejo' ? 'Wishlist' : p.kind === 'compra' ? 'Compras' : (places.find((x) => x.id === p.placeId)?.name ?? 'Item de lugar')}
                         {p.late ? ` · era para ${monthLabel(p.plannedFor.slice(0, 7) as YM)}` : ''}
                       </small>
                       <b>{p.price != null ? fmtBRL(p.price) : 'sem preço'}</b>

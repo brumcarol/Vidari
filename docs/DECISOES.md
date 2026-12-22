@@ -1043,4 +1043,14 @@ Ela não quis Materiais e Biblioteca iguais ao Fichário: viraram páginas comun
 - Montar prato: tipo em pílulas, selo tem/acabou/falta em cada cartão (pelo estoque).
 - Compras gerais: galeria com foto inteira em fundo claro, coração (= prioridade alta, não existe favorito na compra), preço e + (= Selecionar para o mês). Tocar abre a página do produto (abas Detalhes, Como usar, Histórico de preço só de compras registradas, Ligações; − 1 +; Selecionar para o mês; Comprei). Wishlist: coração no lugar da estrela e foto inteira.
 - Integrações feitas: refeições no dia do Calendário (tipo `meal`, por período, check = feita, abre Refeições); Progresso da Saúde › Alimentação com dados reais; busca geral acha comida e compras. Já existiam: Beleza acabando → Compras, Wishlist/Hobbies → Compras, Lavanderia → Compras.
-- Ficaram para a próxima rodada (não feitas aqui): listas com data no Calendário, Casa ↔ estoque de limpeza, gatos, treino ↔ refeição, hábitos das refeições, inspiração → receita, presentes ↔ aniversários, compras selecionadas nos Planejamentos, “Meu dia” no Diário e o Modo Hoje.
+
+## D258 — As outras integrações e o Modo Hoje (22/12)
+- Listas de compras abertas com data entram no Calendário (tipo `shop`, sem check; abrem a lista). `isLinkedKind`/`linkedRoute` cuidam dos tipos que moram em outra página (refeição e lista).
+- Casa: aviso “Acabando em casa” (limpeza, banheiro, lavanderia, produtos para casa e a categoria nova do Mercado **Gatos (ração e areia)**), com “Pôr no Mercado” só ao toque. A categoria Gatos só aparece sozinha para quem não personalizou as categorias do Mercado.
+- Treino ↔ refeição: o bloco Refeições avisa “Dia de treino” quando o plano tem treino no dia.
+- Hábito das refeições (opt-in, preferência `alimentacao-habito`): escolhido no início da Alimentação; quando todas as refeições planejadas do dia estão feitas, marca o hábito (`source: refeicoes`); desmarcar uma refeição desmarca só o que ela marcou. Vale para o bloco e para a página de Refeições (o check pelo Calendário não marca o hábito).
+- Inspiração → receita: “Virar receita” cria uma receita com nome, descrição e links (nota `inspiração:<id>` evita duplicar; depois vira “Abrir a receita”).
+- Presentes ↔ aniversários: o início de Compras mostra os aniversários dos próximos 30 dias com “+ presente” (item de Compras, categoria Presentes, data do aniversário, origem `aniversario`).
+- Planejamentos: compras gerais “selecionadas” entram nas compras planejadas (mês da data; sem data, mês em que foram criadas; as da Wishlist contam pelo desejo).
+- Diário › Meu dia: uma linha “Neste dia: …” com refeições, treino, rotina, hábitos, pendências e compras do dia (só mostra; nada é salvo no Diário).
+- Modo Hoje: Tudo | Hoje embaixo dos atalhos das subpáginas em Casa, Beleza, Saúde, Alimentação, Compras, Finanças e Estudos (preferência `modo-hoje`, por página). Em Hoje, aparecem só os itens do dia com check e o resto da página some.

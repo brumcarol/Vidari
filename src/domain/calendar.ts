@@ -1,6 +1,6 @@
 import type { EventKind } from './entities'
 import { kindColor, kindLabel } from './eventKinds'
-import type { CalendarEvent, CalendarView, DayPeriod, EventLog, FitLog, FitSession, FoodItem, FoodMeal, Habit, HabitLog, HouseRoom, HouseTask, RoutineBlock, RoutineLog, Task, TaskLog } from './entities'
+import type { CalendarEvent, CalendarView, DayPeriod, EventLog, FitLog, FitSession, FoodItem, FoodMeal, ShopList, Habit, HabitLog, HouseRoom, HouseTask, RoutineBlock, RoutineLog, Task, TaskLog } from './entities'
 import { originColor, type PillarKey } from './pillars'
 import { eventsOn, routineAppliesOn } from './day'
 import { describeHabit, habitDueOn, isFlexible, periodOf, targetOf } from './habits'
@@ -16,7 +16,12 @@ import { AREA_LABELS, describeRepeat, taskDoneOn, taskOccursOn, taskShowsIn } fr
  */
 /** workout = treino do plano da semana (Saúde › Treinos), só na diária */
 /** meal = refeição planejada na Alimentação (23/12), só na diária, check = feita (sem baixa no estoque) */
-export type CalendarItemKind = 'event' | 'task' | 'routine' | 'habit' | 'workout' | 'meal'
+/** shop = lista de compras com data (só mostra; abre a lista) */
+export type CalendarItemKind = 'event' | 'task' | 'routine' | 'habit' | 'workout' | 'meal' | 'shop'
+/** Os tipos que moram em outra página (abrem lá, sem paginazinha nem lápis). */
+export type LinkedKind = 'meal' | 'shop'
+export const isLinkedKind = (k: CalendarItemKind): k is LinkedKind => k === 'meal' || k === 'shop'
+export const linkedRoute = (k: LinkedKind, id: string) => (k === 'meal' ? { to: '/corpo/alimentacao/refeicoes' } : { to: '/pilares/financas/compras/listas', search: { lista: id } })
 
 export interface CalendarItem {
   key: string
@@ -61,6 +66,8 @@ export interface CalendarData {
   /** as refeições planejadas e a Biblioteca (para o nome): entram sozinhas no dia */
   foodMeals?: FoodMeal[]
   foodItems?: FoodItem[]
+  /** listas de compras abertas com data planejada */
+  shopLists?: ShopList[]
 }
 
 const FIT_PERIOD: Record<string, DayPeriod> = { manha: 'manha', 'manhã': 'manha', tarde: 'tarde', noite: 'noite' }
@@ -121,6 +128,13 @@ export function mealItemsOn(data: CalendarData, iso: string): CalendarItem[] {
       color: originColor('alimentacao', 'saude' as PillarKey),
       position: MEAL_ORDER[m.slot],
     }))
+}
+
+/** Listas de compras abertas com data: aparecem no dia (sem check; concluir é na lista, que pergunta da despesa). */
+export function shopItemsOn(data: CalendarData, iso: string): CalendarItem[] {
+  return (data.shopLists ?? [])
+    .filter((l) => !l.deletedAt && l.status === 'aberta' && l.plannedFor === iso)
+    .map((l) => ({ key: `s:${l.id}`, kind: 'shop' as const, id: l.id, title: l.name, pillar: 'financas' as PillarKey, start: null, end: null, origin: ['Lista de compras', l.store].filter(Boolean).join(' · '), checkable: false, done: false, logId: null, color: originColor('mercado', 'financas' as PillarKey) }))
 }
 
 const withRule = (base: string, rule: string | null) => (rule ? `${base} · ${rule}` : base)
@@ -234,6 +248,7 @@ export function calendarItemsOn(data: CalendarData, iso: string, view: CalendarV
     }
   }
   if (view === 'dia' || view === null) out.push(...workoutItemsOn(data, iso), ...mealItemsOn(data, iso))
+  if (view === null || view === 'dia' || view === 'semana' || view === 'mes') out.push(...shopItemsOn(data, iso))
   return out.sort((a, b) => (a.start ?? '').localeCompare(b.start ?? '') || a.title.localeCompare(b.title, 'pt-BR'))
 }
 

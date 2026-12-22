@@ -1,3 +1,4 @@
+import { useCollection } from '@/data/hooks'
 import { useMemo, useState } from 'react'
 import { useNavigate, useRouterState, useSearch } from '@tanstack/react-router'
 import { AlertTriangle, ArrowDown, ArrowUp, Check, ChefHat, ChevronLeft, ChevronRight, Copy, LayoutGrid, Plus, Settings2, ShoppingBasket, Sparkles, Table2, Trash2, X } from 'lucide-react'
@@ -166,9 +167,9 @@ function SlotCard({ food, day, slot, meal, onOpen, compact }: { food: Food; day:
               size="sm"
               variant={meal.done ? 'ghost' : 'secondary'}
               onClick={() => {
-                if (meal.done) food.updateMeal.mutate({ id: meal.id, patch: { done: false } })
+                if (meal.done) food.setMealDone(meal, false)
                 else {
-                  food.updateMeal.mutate({ id: meal.id, patch: { done: true } })
+                  food.setMealDone(meal, true)
                   if (!meal.stockDone && needs.length) setConsume(true)
                 }
               }}
@@ -246,6 +247,25 @@ function DaySlots({ food, day, onOpen }: { food: Food; day: string; onOpen: (id:
 
 /* ─────────────────────────────── Início ─────────────────────────────── */
 
+/** Opt-in: um hábito que se marca sozinho quando todas as refeições planejadas do dia estão feitas. */
+function MealHabitPick({ food }: { food: Food }) {
+  const habits = (useCollection('habits').data ?? []).filter((h) => !h.deletedAt && !h.archived)
+  if (!habits.length) return null
+  return (
+    <div className="flex flex-wrap items-center gap-2 text-sm text-muted">
+      <span>Marcar um hábito quando todas as refeições do dia forem feitas:</span>
+      <select className="fd-sel" aria-label="Hábito ligado às refeições" value={food.mealHabitId ?? ''} onChange={(e) => food.saveMealHabit(e.target.value || null)}>
+        <option value="">nenhum</option>
+        {habits.map((h) => (
+          <option key={h.id} value={h.id}>
+            {h.name}
+          </option>
+        ))}
+      </select>
+    </div>
+  )
+}
+
 function FoodHome({ food, onOpen }: { food: Food; onOpen: (id: string) => void }) {
   const today = todayISO()
   const [day, setDay] = useState(today)
@@ -299,6 +319,7 @@ function FoodHome({ food, onOpen }: { food: Food; onOpen: (id: string) => void }
           </Button>
         </div>
       )}
+      <MealHabitPick food={food} />
       <GenerateDialog food={food} open={gen} onClose={() => setGen(false)} initial={{ mode: 'dias', from: today, to: addDays(today, 1) }} />
     </>
   )

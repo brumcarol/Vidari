@@ -2,13 +2,13 @@ import { Capsule } from '../common/Capsule'
 import { PlaceStatusChip, WishStatusChip } from '../catalog/StatusChips'
 import { useState } from 'react'
 import { useNavigate } from '@tanstack/react-router'
-import { CalendarPlus, Check, ExternalLink, Gift, MapPin, PenLine, Pencil, Shirt, Sparkles, Trash2 } from 'lucide-react'
-import { useCollection, useRemove, useUpdate } from '@/data/hooks'
+import { CalendarPlus, Check, ChefHat, ExternalLink, Gift, MapPin, PenLine, Pencil, Shirt, Sparkles, Trash2 } from 'lucide-react'
+import { useCollection, useInsert, useRemove, useUpdate } from '@/data/hooks'
 import { Button } from '@/design-system/components'
 import { PLACE_AGAIN_LABELS, PLACE_STATUS_LABELS, PRIORITY_LABELS, WISH_STATUS_LABELS, WISH_STATUSES } from '@/domain/entities'
 import { genreHue } from '@/domain/genres'
 import { citiesOf, isFoodPlace, kindsOf, mapLink, placeCatOf, placeState } from '@/domain/places'
-import type { PlaceVisit } from '@/domain/entities'
+import type { Inspiration, PlaceVisit } from '@/domain/entities'
 import { PlaceMoneySection, PlaceScoreBox, PlaceVisitsSection } from '../explore/PlaceSections'
 import { usePlaceCats } from '../explore/usePlaceCats'
 import { PlaceFav, PlaceKindTag } from '../explore/ExplorePage'
@@ -198,6 +198,28 @@ export function WishPage({ id }: { id: string }) {
 
 /* ---------- Inspiração ---------- */
 
+/** Inspiração → receita (23/12): cria uma receita na Biblioteca da Alimentação com o nome, a descrição e os links, e abre a página dela. */
+function ToRecipeButton({ item, links }: { item: Inspiration; links: { url: string; label?: string | null; name: string }[] }) {
+  const foods = useCollection('food_items').data ?? []
+  const insert = useInsert('food_items')
+  const navigate = useNavigate()
+  const go = (id: string) => void navigate({ to: '/corpo/alimentacao/biblioteca' as never, search: { item: id } as never })
+  const same = foods.find((f) => !f.deletedAt && f.kind === 'preparo' && f.notes?.includes(`inspiração:${item.id}`))
+  return (
+    <button
+      type="button"
+      className="chip"
+      onClick={() =>
+        same
+          ? go(same.id)
+          : go(insert.mutate({ kind: 'preparo', name: item.name.slice(0, 200), description: item.description ?? null, links: links.map((l) => ({ label: l.label || l.name, url: l.url })).slice(0, 20), notes: `Veio de uma inspiração (inspiração:${item.id}).`, ingredients: [], parts: [], steps: [], uses: [], favorite: false, position: Date.now() } as never))
+      }
+    >
+      <ChefHat aria-hidden /> {same ? 'Abrir a receita' : 'Virar receita'}
+    </button>
+  )
+}
+
 export function InspirationPage({ id }: { id: string }) {
   const q = useCollection('inspirations')
   const all = q.data ?? []
@@ -343,6 +365,7 @@ export function InspirationPage({ id }: { id: string }) {
               <div className="flex flex-wrap gap-1.5">
                 <ToVisualArchiveButton item={item} url={links[0]?.url ?? null} />
                 <PoemAboutButton about={{ type: 'inspiracao', id: item.id }} label="Escrever a partir disto" start={[item.name, item.description].filter(Boolean).join('\n')} />
+                <ToRecipeButton item={item} links={links} />
               </div>
             </div>
           </Panel>

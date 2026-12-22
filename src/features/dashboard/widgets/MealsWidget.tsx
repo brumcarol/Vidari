@@ -1,5 +1,6 @@
 import { useState } from 'react'
-import { Plus } from 'lucide-react'
+import { Dumbbell, Plus } from 'lucide-react'
+import { useCollection } from '@/data/hooks'
 import { useNavigate } from '@tanstack/react-router'
 import { Card, Checkbox, EmptyState, Segmented } from '@/design-system/components'
 import type { FoodMeal, MealSlot } from '@/domain/entities'
@@ -42,6 +43,8 @@ export function MealsWidget() {
   const rows = [...PLAN_SLOTS, 'extra' as const].map((s) => ({ slot: s, meal: bySlot.get(s) })).filter((r) => r.meal || r.slot !== 'extra')
   const planned = rows.filter((r) => r.meal)
   const done = planned.filter((r) => r.meal!.done).length
+  // treino ↔ refeição (23/12): se o plano de treinos tem treino nesse dia, o bloco avisa
+  const fit = (useCollection('fit_sessions').data ?? []).filter((x) => !x.archived && !x.deletedAt && x.weekdays.includes(new Date(`${day}T12:00:00`).getDay()))
   const open = (id?: string) => void navigate({ to: '/corpo/alimentacao/refeicoes' as never, search: (id ? { item: id } : {}) as never })
   return (
     <Card
@@ -54,6 +57,11 @@ export function MealsWidget() {
         </div>
       }
     >
+      {fit.length > 0 && (
+        <p className="ml-fit">
+          <Dumbbell aria-hidden className="h-3.5 w-3.5" /> Dia de treino: {fit.map((x) => [x.name, x.time].filter(Boolean).join(' às ')).join(', ')}
+        </p>
+      )}
       {!planned.length ? (
         <EmptyState ornament="sprig" title={when === 'hoje' ? 'Nenhuma refeição planejada para hoje' : 'Nenhuma refeição planejada para amanhã'}>
           <button type="button" className="fd-link" onClick={() => open()}>
@@ -77,7 +85,7 @@ export function MealsWidget() {
             const name = mealName(food, meal) || MEAL_SLOT_LABELS[slot]
             return (
               <div key={slot} className={cn('week-item house-item rt-item ml-row', meal.done && 'is-done')} style={{ '--p': COLOR } as React.CSSProperties}>
-                <Checkbox checked={meal.done} onChange={(v) => food.updateMeal.mutate({ id: meal.id, patch: { done: v } })} label={`Feita: ${name}`} />
+                <Checkbox checked={meal.done} onChange={(v) => food.setMealDone(meal, v)} label={`Feita: ${name}`} />
                 <Photo src={first?.photo} alt="" className="ml-ph" fallback={<span className="ml-ph is-empty" aria-hidden>{name.slice(0, 1)}</span>} />
                 <div className="flex min-w-0 flex-1 flex-col">
                   <button type="button" className="week-item-title truncate text-left" onClick={() => open(meal.items.length === 1 ? meal.items[0]!.id : undefined)}>

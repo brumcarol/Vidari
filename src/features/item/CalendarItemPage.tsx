@@ -4,7 +4,7 @@ import { AlertTriangle, CalendarDays, CheckSquare, Pencil, Repeat, Sun, Target, 
 import { Button, Checkbox } from '@/design-system/components'
 import { LOCALE } from '@/config/locale'
 import { useCollection, useRemove, useUpdate } from '@/data/hooks'
-import { calendarItemsOn, conflictsOf, layoutDay, type CalendarItem, type CalendarItemKind } from '@/domain/calendar'
+import { calendarItemsOn, conflictsOf, isLinkedKind, layoutDay, linkedRoute, type LinkedKind, type CalendarItem, type CalendarItemKind } from '@/domain/calendar'
 import { useCalendarData, useToggleCalendarItem } from '@/domain/calendar-hooks'
 import { kindLabel } from '@/domain/eventKinds'
 import { CALENDAR_VIEW_LABELS, PRIORITY_LABELS, type CalendarView } from '@/domain/entities'
@@ -35,7 +35,7 @@ import { Empty, HeatDots, ItemBadge, ItemBody, ItemHero, ItemPage, ItemTabs, Pan
 
 const EMPTY_RECORDS: CheckRecord[] = []
 const LINK_KIND_OF = { habit: 'habito', task: 'tarefa', routine: 'atividade', event: 'compromisso' } as const
-const KIND_LABEL: Record<CalendarItemKind, string> = { event: 'Compromisso', task: 'Tarefa', routine: 'Rotina', habit: 'Hábito', workout: 'Treino', meal: 'Refeição' }
+const KIND_LABEL: Record<CalendarItemKind, string> = { event: 'Compromisso', task: 'Tarefa', routine: 'Rotina', habit: 'Hábito', workout: 'Treino', meal: 'Refeição', shop: 'Lista de compras' }
 const KIND_ICON = { event: CalendarDays, task: CheckSquare, routine: Sun, habit: Repeat, workout: Repeat }
 const monthName = new Intl.DateTimeFormat(LOCALE.language, { month: 'long', timeZone: 'UTC' })
 const viewsText = (item: { views?: CalendarView[] | null; recurrence?: string | null }) =>
@@ -49,18 +49,18 @@ type Step = { ask: 'edit' | 'delete' } | { edit: 'all' | 'day' } | null
 
 /** Página completa de uma atividade da rotina, tarefa, hábito ou compromisso (no lugar da janelinha). */
 export function CalendarItemPage({ kind, id, date }: { kind: CalendarItemKind; id: string; date?: string }) {
-  if (kind === 'meal') return <MealRedirect />
+  if (isLinkedKind(kind)) return <LinkedRedirect kind={kind} id={id} />
   return <ItemPageBody kind={kind} id={id} date={date} />
 }
 
 /** Refeição do Calendário: a página dela é a de Refeições da Alimentação. */
-function MealRedirect() {
+function LinkedRedirect({ kind, id }: { kind: LinkedKind; id: string }) {
   const navigate = useNavigate()
-  useEffect(() => void navigate({ to: '/corpo/alimentacao/refeicoes' as never, replace: true }), [navigate])
+  useEffect(() => void navigate({ ...linkedRoute(kind, id), replace: true } as never), [navigate, kind, id])
   return null
 }
 
-function ItemPageBody({ kind, id, date: dateParam }: { kind: Exclude<CalendarItemKind, 'meal'>; id: string; date?: string }) {
+function ItemPageBody({ kind, id, date: dateParam }: { kind: Exclude<CalendarItemKind, LinkedKind>; id: string; date?: string }) {
   const navigate = useNavigate()
   const { data, isLoading } = useCalendarData()
   const goals = useCollection('goals').data ?? []
@@ -80,7 +80,7 @@ function ItemPageBody({ kind, id, date: dateParam }: { kind: Exclude<CalendarIte
   const [step, setStep] = useState<Step>(null)
   const today = todayISO()
   const date = dateParam ?? today
-  const fallback: Record<Exclude<CalendarItemKind, 'meal'>, () => void> = {
+  const fallback: Record<Exclude<CalendarItemKind, LinkedKind>, () => void> = {
     routine: () => navigate({ to: '/calendario', search: { visao: 'dia' } as never }),
     event: () => navigate({ to: '/calendario' }),
     task: () => navigate({ to: '/pendencias' }),

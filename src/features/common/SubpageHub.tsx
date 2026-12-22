@@ -7,6 +7,7 @@ import { chosenPageColor, DECOR, iconOf, useGlobalTokens } from '@/design-system
 import { Photo } from '../explore/PhotoField'
 import { PageDecorDialog } from '../settings/DecorPanels'
 import { usePageOrder } from './pageOrder'
+import { hasTodayMode, TodayMode } from './TodayMode'
 
 /** Cores dos cartões quando a página ainda não tem uma escolhida: cor principal, azul, sálvia, marrom. */
 export const HUB_DEFAULT_COLORS = ['var(--v-brand)', '#3f6fa8', '#3c8a5c', '#7a5338'] as const
@@ -82,6 +83,7 @@ export function SubpageHub({ parent, info, stats, label }: { parent: string; inf
   const pages = order.sorted(parent, [...childrenOf(parent), ...PAGES.filter((p) => p.linkedTo === parent)])
   if (!pages.length) return null
   return (
+    <>
     <nav className={pages.length === 1 ? 'sub-hub is-single' : 'sub-hub'} aria-label={label}>
       {pages.map((p, i) => {
         const num = stats?.[p.key] ? null : splitNumber(info?.[p.key])
@@ -130,5 +132,7 @@ export function SubpageHub({ parent, info, stats, label }: { parent: string; inf
         }
       />
     </nav>
+    {hasTodayMode(parent) && <TodayMode page={parent} />}
+    </>
   )
 }
