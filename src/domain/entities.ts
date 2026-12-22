@@ -1949,7 +1949,20 @@ export const episodeMedSchema = z.object({
   notes: z.string().max(2000).nullable().optional(),
 })
 export type EpisodeMed = z.infer<typeof episodeMedSchema>
-export const episodeNoteSchema = z.object({ id: z.string().min(1).max(40), date: isoDate, text: z.string().max(4000), intensity: z.number().int().min(0).max(10).nullable().optional() })
+/** 22/12: o registro do dia ganhou “comparado a ontem” e “mudei alguma coisa” (o que mudou e em quê). */
+export const EPISODE_TRENDS = ['melhor', 'igual', 'pior'] as const
+export type EpisodeTrend = (typeof EPISODE_TRENDS)[number]
+export const EPISODE_CHANGES = ['comecei', 'troquei', 'parei', 'outro'] as const
+export type EpisodeChange = (typeof EPISODE_CHANGES)[number]
+export const episodeNoteSchema = z.object({
+  id: z.string().min(1).max(40),
+  date: isoDate,
+  text: z.string().max(4000),
+  intensity: z.number().int().min(0).max(10).nullable().optional(),
+  trend: z.enum(EPISODE_TRENDS).nullable().optional().catch(null),
+  change: z.enum(EPISODE_CHANGES).nullable().optional().catch(null),
+  changeWhat: z.string().max(200).nullable().optional(),
+})
 export type EpisodeNote = z.infer<typeof episodeNoteSchema>
 export const healthEpisodeSchema = baseSchema.extend({
   situationId: z.string().uuid(),

@@ -11,7 +11,7 @@ test('Ocorrências: situações iniciais, episódio com remédio que vai para Fi
   await expect(chips.getByRole('button', { name: /^Bartolinite/ })).toBeVisible()
   await expect(chips.getByRole('button', { name: /^Inchaço intenso/ })).toBeVisible()
   await chips.getByRole('button', { name: /^Bartolinite/ }).click()
-  await expect(page.getByText('Nenhum episódio anotado')).toBeVisible()
+  await expect(page.getByText('Nenhum episódio anotado', { exact: true })).toBeVisible()
 
   // episódio novo com os campos próprios da Bartolinite e um remédio com gasto
   await page.getByRole('button', { name: 'Novo episódio' }).first().click()
@@ -33,9 +33,9 @@ test('Ocorrências: situações iniciais, episódio com remédio que vai para Fi
   await expect(eps).toContainText('ajudou: Anti-inflamatório (exemplo)')
   await expect(page.getByRole('region', { name: 'Resumo: Bartolinite' }).or(page.getByLabel('Resumo: Bartolinite'))).toContainText('R$ 32,50')
 
-  // comparar pede dois episódios; o resumo para o médico lista o que foi anotado
+  // comparar já mostra com um episódio (22/12); o resumo para o médico lista o que foi anotado
   await page.getByRole('tab', { name: 'Comparar' }).click()
-  await expect(page.getByText('Com dois episódios ou mais')).toBeVisible()
+  await expect(page.getByRole('region', { name: 'Comparar episódios' })).toContainText('Anti-inflamatório (exemplo)')
   await page.getByRole('tab', { name: 'Resumo para o médico' }).click()
   await expect(page.getByRole('region', { name: 'Resumo para o médico' })).toContainText('Anti-inflamatório (exemplo)')
 

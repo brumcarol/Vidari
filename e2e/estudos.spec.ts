@@ -267,10 +267,13 @@ test('Fichário em pasta: divisórias, “Para revisar”, ficha aberta e atalho
   await expect(page.getByRole('button', { name: 'Voltar para Idiomas' })).toBeVisible()
   // a Biblioteca também tem a página de cada parte
   await page.goto('/pilares/estudos/biblioteca?a=paises')
-  await expect(page.getByRole('heading', { level: 2, name: 'Biblioteca de Países' })).toBeVisible()
-  await page.getByRole('combobox', { name: 'Parte' }).selectOption({ label: 'Todas' })
-  await expect(page.getByRole('heading', { level: 1, name: 'Biblioteca' })).toBeVisible()
-  await expect(page.getByRole('heading', { level: 2, name: /Biblioteca de/ })).toHaveCount(0)
+  // 22/12: três filtros (Categoria, Tópico, Subtópico) na mesma linha da busca
+  const cat = page.getByRole('combobox', { name: 'Categoria' })
+  await expect(cat.locator('option:checked')).toHaveText('Países')
+  await expect(page.getByRole('combobox', { name: 'Tópico' })).toBeVisible()
+  await cat.selectOption({ label: 'Todas' })
+  await expect(page).toHaveURL(/\/pilares\/estudos\/biblioteca$/)
+  await expect(page.getByRole('combobox', { name: 'Tópico' })).toHaveCount(0)
 
   await page.goto('/pilares/estudos/idiomas')
   await page.getByRole('tab', { name: 'Acompanhamento' }).click()

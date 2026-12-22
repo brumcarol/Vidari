@@ -7,7 +7,7 @@ import { toast } from '@/design-system/components/Toaster'
 import { useCollection, useInsert, useRemove, useUpdate } from '@/data/hooks'
 import { deletePhoto } from '@/data/media'
 import { EPISODE_IMPACT_LABELS, EPISODE_IMPACTS, MED_EFFECT_LABELS, MED_EFFECTS, SITUATION_FIELD_TYPES, type EpisodeImpact, type EpisodeMed, type EpisodeNote, type HealthEpisode, type HealthSituation, type MedEffect, type SituationField, type SituationFieldType } from '@/domain/entities'
-import { ALERT_SIGNS, ALERT_TEXT, episodeCost, episodeDays, fieldText, INITIAL_SITUATIONS, medCost, medDays, previousEpisode, situationSummary, whatHelped } from '@/domain/occurrences'
+import { ALERT_SIGNS, ALERT_TEXT, changesOf, dropPerDay, episodeCost, intensityCurve, episodeDays, fieldText, INITIAL_SITUATIONS, medCost, medDays, previousEpisode, situationSummary, whatHelped } from '@/domain/occurrences'
 import { HEALTH_KIND_LABELS } from '@/domain/health'
 import { dateShort, formatCurrency, todayISO } from '@/lib/format'
 import { newId } from '@/lib/id'
@@ -21,6 +21,7 @@ import { LinksPanel } from '../links/LinksPanel'
 import { useDirectExpense } from '../links/directExpense'
 import { useOpenItem } from '../item/useOpenItem'
 import { useHealthData } from './parts'
+import { NowPanel } from './OccurrenceNow'
 
 const WRAP = 'mx-auto flex max-w-[1240px] flex-col gap-5 px-4 pb-48 pt-6 tablet:px-8 tablet:pb-36'
 const EMPTY: never[] = []
@@ -127,6 +128,7 @@ export function OccurrencesPage() {
               </Button>
             </div>
             {sit.description && <p className="m-0 -mt-2 whitespace-pre-line text-sm text-muted">{sit.description}</p>}
+            <NowPanel sit={sit} episodes={episodes} today={today} onOpenEp={(ep) => setEpDlg({ ep })} onPast={() => setEpDlg({ ep: null })} />
             <StatStrip
               label={`Resumo: ${sit.name}`}
               items={[
@@ -227,11 +229,15 @@ function EpisodeList({ sit, list, today, amountOf, onOpen, onNew }: { sit: Healt
 function Compare({ sit, list, today, amountOf }: { sit: HealthSituation; list: HealthEpisode[]; today: string; amountOf: (id: string) => number | null }) {
   const [picked, setPicked] = useState<string[]>(() => list.slice(0, 4).map((e) => e.id))
   const cols = [...list].reverse().filter((e) => picked.includes(e.id))
-  if (list.length < 2) return <p className="card m-0 text-sm text-muted">Com dois episódios ou mais, eles aparecem aqui lado a lado.</p>
+  // 22/12: já aparece com um episódio (ele sozinho); com mais, lado a lado
+  if (list.length < 1) return <p className="card m-0 text-sm text-muted">Quando tiver um episódio anotado, ele aparece aqui (e os próximos, lado a lado).</p>
   const rows: [string, (e: HealthEpisode) => string][] = [
     ['Início', (e) => dateShort(e.startDate)],
     ['Duração', (e) => (e.endDate ? days(episodeDays(e, today).days) : `em andamento (dia ${episodeDays(e, today).days})`)],
-    ['Intensidade', (e) => (e.intensity != null ? String(e.intensity) : '—')],
+    ['Intensidade (começo → último registro)', (e) => { const c = intensityCurve(e); return c.length > 1 ? `${c[0]!.value} → ${c[c.length - 1]!.value}` : c.length ? String(c[0]!.value) : '—' }],
+    ['Ritmo (queda por dia)', (e) => { const r = dropPerDay(e); return r == null ? '—' : r > 0 ? `−${fmt1(r)} por dia` : r < 0 ? `+${fmt1(-r)} por dia (piorou)` : 'sem mudança' }],
+    ['Dias registrados', (e) => String(e.evolution.length)],
+    ['Mudanças', (e) => changesOf(e).join('; ') || '—'],
     ['Impacto na rotina', (e) => (e.impact ? EPISODE_IMPACT_LABELS[e.impact] : '—')],
     ['Sintomas', (e) => e.symptoms.join(', ') || '—'],
     ...sit.fields.map((f): [string, (e: HealthEpisode) => string] => [f.label, (e) => fieldText(f, e.extra[f.id]) ?? '—']),

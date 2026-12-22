@@ -3,6 +3,7 @@ import { useNavigate, useParams, useSearch } from '@tanstack/react-router'
 import { ArrowLeft } from 'lucide-react'
 import { STUDY_COLOR, topicPath } from '@/domain/studies'
 import { useOpenFullItem } from '../item/useOpenItem'
+import { useGoBack } from '../item/ItemShell'
 import { useStudyActions, useStudyData } from './data'
 import { TopicNotebook } from './TopicPage'
 import { groupGlyph, topicGlyph } from './StudyIcons'
@@ -22,6 +23,8 @@ export function NotebookRoutePage() {
   const actions = useStudyActions()
   const t = data.topicById.get(id)
   const onPageChange = useCallback((p: string) => navigate({ to: '/pilares/estudos/caderno/$id', params: { id }, search: { p }, replace: true } as never), [navigate, id])
+  // 22/12: voltar é voltar mesmo (antes abria a página do tópico de novo, e o Voltar dela caía aqui outra vez)
+  const goBack = useGoBack(() => openFull('estudo', id))
   if (!t) return <p className="nbp-status">{data.loading ? 'Abrindo o caderno…' : 'Este caderno não existe mais. Pode ter ido para a Lixeira (em Sistema).'}</p>
   const group = t.groupId ? data.groupById.get(t.groupId) : undefined
   const parentGroup = group?.parentId ? data.groupById.get(group.parentId) : undefined
@@ -31,7 +34,7 @@ export function NotebookRoutePage() {
   const subs = data.topics.filter((x) => x.parentId === t.id && !x.deletedAt).sort((a, b) => a.position - b.position)
   return (
     <div className="nbp-wrap">
-      <button type="button" className="es-back self-start" onClick={() => openFull('estudo', t.id)}>
+      <button type="button" className="es-back self-start" onClick={goBack}>
         <ArrowLeft className="h-4 w-4" aria-hidden /> Voltar para {t.title}
       </button>
       <TopicNotebook

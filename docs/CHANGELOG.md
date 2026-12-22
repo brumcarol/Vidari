@@ -1094,3 +1094,22 @@ Prévia aprovada: “Prévia: Sagas e Ouvir” (8 telas). Mudança no banco (mig
 - **Materiais por tipo**: link de playlist, link de vídeo, e-book (novo), PDF, apostila, documentário, aula, link e outros; a página Materiais tem filtro por tipo com as quantidades e a lista em grupos. Migração `20270106000000_materiais_ebook.sql` (só a regra do tipo; validada no Postgres local).
 - **Ícones nos tópicos** de Pessoais e Curiosidades (e nos de busca), com o da categoria clarinho quando não tem. **Galeria de ícones**: “Minhas imagens” em todos os seletores de ícone (Estudos, páginas e categorias, Finanças, Hobbies); a imagem enviada fica guardada para usar de novo.
 - Testes: `e2e/estudos-2212.spec.ts` (barra, continente, e-book e grupos, galeria) nos 3 tamanhos.
+
+## Sistema no menu, sem Guia, barras mais enxutas e filtros de Estudos (22/12)
+- **Sistema** virou só uma categoria do menu (com título, como Organização): Aparência, Configurações, Lixeira e **Cofre** (agora no menu). Sem a página de cartões. `/sistema` e os endereços antigos levam para a página certa.
+- **Guia** saiu (ela não achou útil); `/guia`, `/ajuda` e `/sistema/guia` levam para Configurações. O texto de proteção do Diário foi para o Arquivo pessoal.
+- **Busca ao lado do olho** (sempre visível, mesmo sem itens): Calendário (e Calendário de Estudos), Casa, Rotina da casa e de beleza, Explorar, Filmes, Séries, Livros e Avaliações.
+- **Hábitos**: a busca fica na linha da data (Diária, Semanal, Mensal).
+- **Calendário**: Mini rotinas só com o ícone e Novo só com o +; o nome aparece ao passar o mouse.
+- **Avaliações**: as duas réguas (Escritas/Para escrever e Lista/Tabela/…) lado a lado, com a busca e o olho na mesma linha; os filtros embaixo.
+- **Guarda-roupa**: sem o botão “Guiado” no acervo (o Cadastrar peça já tem a opção).
+- **Materiais e Biblioteca de Estudos**: o seletor “Parte” virou três: Categoria, Tópico e Subtópico. Na Biblioteca, busca, tipo, favoritos e a contagem subiram para a mesma linha.
+- **Caderno do continente**: leva o nome do continente (os criados como “Sobre o continente” são renomeados sozinhos).
+
+## Ocorrências: acompanhar o dia a dia + Fichário e caderno (22/12)
+- **Ocorrências de saúde** (prévia aprovada): sem episódio aberto, “Está acontecendo de novo” começa um hoje (e “Registrar um episódio passado” abre a janela de sempre). Com episódio aberto, o topo da situação vira o acompanhamento: registrar o dia (intensidade 0–10, comparado ao dia anterior, se começou/trocou/parou remédio ou outro tratamento, com os remédios do episódio e da última vez para escolher, e um texto), a comparação automática com a última vez no mesmo dia do episódio (mais rápido, parecido, mais devagar; e o que ajudou), a curva da intensidade (agora × última vez), a linha do tempo dos dias (corrigir e tirar) e “Acabou”. Um registro por dia: salvar de novo no mesmo dia atualiza. “Comecei” um remédio novo entra na lista do episódio; “Parei” marca o fim dele.
+- **Comparar** já funciona com 1 episódio e ganhou: intensidade do começo ao último registro, ritmo (queda por dia), dias registrados e as mudanças.
+- **Fichário**: o menu das divisórias fica preso no topo ao rolar (sem o buraco branco em cima).
+- **Caderno em página inteira**: a coluna das páginas do lado alarga e estreita arrastando a beirada; o Voltar volta de verdade (antes abria a página do tópico de novo e o Voltar dela caía na página inteira).
+- Sem SQL novo (os campos novos ficam no JSON da evolução).
+- Testes: `e2e/ocorrencias-dia.spec.ts` e as contas novas em `src/domain/occurrences.test.ts`.

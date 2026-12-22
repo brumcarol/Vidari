@@ -940,3 +940,17 @@ Ela não quis Materiais e Biblioteca iguais ao Fichário: viraram páginas comun
 - O estudo do continente é um tópico comum (área Países, grupo do continente) marcado com `info.continente = '1'` e título “Sobre o continente”: reaproveita caderno, status, marcadores, materiais, página inteira e Fichário sem tabela nova. `countryTopics()` tira ele das contagens e cartões de países. Ele só é criado quando ela toca em “Começar o caderno” (criar sozinho ao abrir arriscaria duplicar).
 - Tipos de material: `ebook` entrou na regra do banco; os outros mantêm o valor (só os nomes mudaram: “Link de vídeo”, “Link de playlist”, “Outros”).
 - Galeria de ícones sem tabela nova: a lista fica na preferência `galeria-icones` ({ id, ref, hidden? }) e um ícone aponta para a imagem com `img:<id>` (12 letras; cabe nos campos de ícone de 40). O `Icon` do design system desenha esse valor como imagem, então páginas, categorias e Finanças funcionam sem mudar cada lugar. Hobbies continuam guardando a ref da imagem (coluna própria) e o arquivo enviado não é mais apagado ao trocar o ícone (agora pertence à galeria). Tirar da galeria só esconde (`hidden`), para não quebrar o que já usa a imagem.
+
+## D244 — Sistema como categoria, sem Guia, busca na linha de cima (22/12)
+- Sistema não tem mais página própria: as quatro páginas são do grupo `sistema` sem `parent`, e o menu desenha o grupo com título no fim (dobrável e com “Mudar a ordem”). O Cofre entrou no menu (sem a página de cartões ele ficaria sem caminho). `/sistema` redireciona (Configurações por padrão; as abas antigas `?aba=` continuam valendo).
+- O Guia saiu a pedido dela. Pasta `features/guide` apagada; a regra do CLAUDE.md de atualizar o Guia foi tirada.
+- Busca na linha de cima: o `SearchBox` com a classe `tb-search` vai antes do olho e aparece sempre (antes, em várias páginas, sumia sem itens — por isso ela achou que Explorar, Filmes, Séries e Livros estavam sem busca). No celular ela ocupa a linha inteira.
+- Hábitos: a busca entra na linha da data por um contexto (`NavSearch`) só nas visões com a data no topo (Diária, Semanal, Mensal); nas outras, fica na linha própria.
+- Estudos: o seletor de parte usa a árvore com tópicos; Categoria = áreas/grupos/níveis, Tópico = os primeiros tópicos dentro da categoria, Subtópico = os filhos do tópico.
+- O caderno do continente passa a ter o título do continente; `CONTINENT_TOPIC_TITLE` fica só para renomear os antigos.
+
+## D245 — Ocorrências: o dia a dia no centro (22/12)
+- O registro do dia continua dentro de `evolution` (jsonb), com campos opcionais novos: `trend` (melhor/igual/pior), `change` (comecei/troquei/parei/outro) e `changeWhat`. Sem migração.
+- Um registro por data: o painel carrega o do dia escolhido e salvar substitui. A comparação usa a intensidade no mesmo dia do episódio (a do dia ou a última antes dele; o dia 1 usa a intensidade do episódio) e só fala quando as duas existem; diferença de até 1 ponto é “parecido”.
+- “Está acontecendo de novo” cria o episódio vazio (sem copiar remédios): os remédios da última vez aparecem só como sugestão ao marcar uma mudança — nada é anotado por ela sem ela escolher.
+- Caderno em página inteira: o Voltar usa o histórico (`useGoBack`), com a página do tópico como plano B.

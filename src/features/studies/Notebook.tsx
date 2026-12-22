@@ -6,6 +6,7 @@ import { toast } from '@/design-system/components/Toaster'
 import type { NoteBlock } from '@/domain/entities'
 import { childPages, hasContent, insertSubpage, joinPages, MAX_PAGE_DEPTH, movePage, newBlockId, normalizeDepths, pageAncestors, pageDepth, pageSections, splitPages, subtreeEnd, withDepth, type NotePage } from '@/domain/studies'
 import { cn } from '@/lib/cn'
+import { ResizeHandle, useStoredSize } from '../common/Resize'
 import { usePreference } from '../prefs/usePreference'
 import { NoteEditor } from './NoteEditor'
 import { Flipbook, LookDrawer, lookProps, PaperEdge, useNotebookLook, WidthButton, type NotebookLook } from './NotebookLook'
@@ -387,9 +388,11 @@ function PageLayout({ pages, cur, color, info, title, select, addPage, addSubpag
   const go = (i: number) => (select(i), setTreeOpen(false))
   const paperRef = useRef<HTMLDivElement>(null)
   const lp = lookProps(look, true)
+  // 22/12: a árvore das páginas também alarga e estreita arrastando a beirada (como as divisórias do Fichário)
+  const treeW = useStoredSize('caderno-arvore', 248, 180, 520)
 
   return (
-    <section className="nb nb-c nb-page" style={{ '--c': color } as React.CSSProperties} aria-label="Caderno">
+    <section className="nb nb-c nb-page" style={{ '--c': color, '--nbp-tree-w': `${treeW.size}px` } as React.CSSProperties} aria-label="Caderno">
       <aside className={cn('nbp-tree', treeOpen && 'is-open')} aria-label="Páginas e subpáginas">
         <p className="nbp-tree-k">Páginas de {title}</p>
         <ul className="nbp-list" aria-label={`Páginas de ${title}`}>
@@ -461,6 +464,7 @@ function PageLayout({ pages, cur, color, info, title, select, addPage, addSubpag
         )}
         <p className="nbp-hint">Arraste uma página para cima de outra para pôr dentro dela (ou para a beirada de cima, para pôr antes).</p>
       </aside>
+      <ResizeHandle label="Largura das páginas do lado" {...treeW} className="fch-tree-rs nbp-tree-rs" />
       <div className="nbp-main">
         <div className="nbp-top">
           <button type="button" className="nb-tool nbp-tree-btn" aria-expanded={treeOpen} onClick={() => setTreeOpen(!treeOpen)}>

@@ -355,7 +355,7 @@ Pedidos seguintes (08/12, noite) — precisam de prévia:
 - Ícones: os tópicos de Estudos (Pessoais) e de Curiosidades também ganham ícone; em tudo que tem ícone, poder enviar uma imagem ou GIF próprio, que fica guardado numa galeria de ícones dela para reusar em outros lugares (provavelmente precisa de SQL/armazenamento: checar o que já existe dos ícones de Hobbies antes).
 
 ## Pedidos de 22/12 (com prints) — espaço nas barras e Ocorrências de saúde
-- Sistema vira só categoria do menu (sem página de cartões); as subpáginas viram páginas comuns. Tirar a página Guia (ela não achou útil). Falta ela responder se o Cofre entra no menu (senão fica sem caminho pelo app).
+- ~~Sistema vira categoria; tirar Guia~~ (feito em 22/12).
 - Hábitos: a data (“Segunda-feira, 21 de dezembro” com as setas) sobe para a linha de baixo da régua, e a busca fica na mesma linha dela.
 - Calendário: “Mini rotinas” vira só o ícone e “Novo” só o +; o nome aparece ao passar o mouse.
 - Casa: a busca ao lado do olho (sobe os blocos).
@@ -363,6 +363,8 @@ Pedidos seguintes (08/12, noite) — precisam de prévia:
 - Avaliações: as duas réguas (Escritas/Para escrever e Lista/Tabela/…) lado a lado; busca e olho ao lado dos filtros; onde não couber (Para escrever), a busca em cima, ao lado do olho.
 - Rotina de beleza: busca ao lado do olho.
 - Guarda-roupa: tirar o botão “Guiado” (o Cadastrar peça já tem a opção guiada).
-- Ocorrências de saúde: melhorar o registro da evolução do dia (está feio); poder marcar que “está acontecendo de novo” e registrar todo dia a evolução durante o episódio; comparar com as vezes anteriores; marcar se está melhorando mais rápido/devagar, se mudou remédio ou tratamento. Remédios aparecem (aba Comprar) já com 1 registro, não 2.
+- ~~Ocorrências: acompanhar o dia a dia~~ (feito em 22/12).
 - Materiais, Biblioteca (e Fichário, que usa o mesmo seletor) de Estudos: trocar o seletor único “Parte” por três: Categoria, Tópico e Subtópico. Na Biblioteca, Buscar, Tipo, Favoritos e a contagem sobem para a linha do seletor (à direita), economizando uma linha.
 - Calendário de Estudos: a busca ao lado do olho.
+- Fichário: o menu lateral do Fichário desliza junto com a página e deixa um buraco branco em cima — deixar fixo.
+- Estudos: na página inteira do caderno, a barra do menu do lado precisa deixar arrastar para mudar a largura; o Voltar da página do tópico (depois de ir à página inteira e voltar) volta para a página inteira em vez da página da categoria.

@@ -1,4 +1,4 @@
-import type { EpisodeMed, HealthEpisode, HealthSituation, SituationField } from './entities'
+import type { EpisodeChange, EpisodeMed, EpisodeNote, EpisodeTrend, HealthEpisode, HealthSituation, SituationField } from './entities'
 
 /**
  * Saúde › Ocorrências: as contas dos episódios de uma situação (duração, gastos com remédios, comparação).
@@ -89,3 +89,59 @@ export function fieldText(f: SituationField, v: unknown): string | null {
 
 /** O que ajudou num episódio: os remédios que fizeram efeito (ou ajudaram um pouco). */
 export const whatHelped = (ep: Pick<HealthEpisode, 'meds'>) => ep.meds.filter((m) => m.effect === 'sim' || m.effect === 'parcial').map((m) => m.name)
+
+/* ---------- O acompanhamento do dia a dia (22/12) ---------- */
+
+export const TREND_LABELS: Record<EpisodeTrend, string> = { melhor: 'Melhor', igual: 'Igual', pior: 'Pior' }
+export const CHANGE_LABELS: Record<EpisodeChange, string> = { comecei: 'Comecei um remédio', troquei: 'Troquei um remédio', parei: 'Parei um remédio', outro: 'Outro tratamento' }
+export const CHANGE_SHORT: Record<EpisodeChange, string> = { comecei: 'Comecei', troquei: 'Troquei', parei: 'Parei', outro: 'Tratamento' }
+
+/** O episódio em andamento da situação (o mais recente sem fim), se houver. */
+export const ongoingEpisode = (episodes: HealthEpisode[], situationId: string) =>
+  episodes.filter((e) => !e.deletedAt && e.situationId === situationId && !e.endDate).sort((a, b) => b.startDate.localeCompare(a.startDate))[0] ?? null
+
+/** Em que dia do episódio cai uma data (o primeiro dia é o 1). */
+export const dayOfEpisode = (ep: Pick<HealthEpisode, 'startDate'>, date: string) => Math.max(1, daysBetween(ep.startDate, date))
+
+/** Os dias anotados, do mais novo para o mais velho, com o número do dia. */
+export const notesByDay = (ep: Pick<HealthEpisode, 'startDate' | 'evolution'>) =>
+  [...ep.evolution].sort((a, b) => b.date.localeCompare(a.date)).map((n) => ({ ...n, day: dayOfEpisode(ep, n.date) }))
+
+/** A curva da intensidade: um ponto por dia anotado (o começo usa a intensidade do episódio, se o dia 1 não foi anotado). */
+export function intensityCurve(ep: Pick<HealthEpisode, 'startDate' | 'evolution' | 'intensity'>): { day: number; value: number }[] {
+  const pts = new Map<number, number>()
+  if (ep.intensity != null) pts.set(1, ep.intensity)
+  for (const n of [...ep.evolution].sort((a, b) => a.date.localeCompare(b.date))) if (n.intensity != null) pts.set(dayOfEpisode(ep, n.date), n.intensity)
+  return [...pts.entries()].sort((a, b) => a[0] - b[0]).map(([day, value]) => ({ day, value }))
+}
+
+/** A intensidade num dia do episódio: a do dia ou, se não anotou, a última antes dele. */
+export function intensityOnDay(ep: Pick<HealthEpisode, 'startDate' | 'evolution' | 'intensity'>, day: number): number | null {
+  let v: number | null = null
+  for (const p of intensityCurve(ep)) if (p.day <= day) v = p.value
+  return v
+}
+
+/**
+ * O ritmo comparado com a última vez, no mesmo dia do episódio: quanto a intensidade caiu desde o começo.
+ * Só compara o que ela anotou (sem as duas pontas, não diz nada).
+ */
+export function paceVsLast(cur: Pick<HealthEpisode, 'startDate' | 'evolution' | 'intensity'>, prev: Pick<HealthEpisode, 'startDate' | 'evolution' | 'intensity'>, day: number) {
+  const now = intensityOnDay(cur, day)
+  const before = intensityOnDay(prev, day)
+  if (now == null || before == null) return null
+  const pace: 'mais rapido' | 'parecido' | 'mais devagar' = now < before - 1 ? 'mais rapido' : now > before + 1 ? 'mais devagar' : 'parecido'
+  return { now, before, pace }
+}
+
+/** O ritmo de um episódio inteiro (para a tabela de comparar): a queda média por dia, da primeira à última anotação. */
+export function dropPerDay(ep: Pick<HealthEpisode, 'startDate' | 'evolution' | 'intensity'>): number | null {
+  const c = intensityCurve(ep)
+  if (c.length < 2) return null
+  const a = c[0]!, b = c[c.length - 1]!
+  return (a.value - b.value) / Math.max(1, b.day - a.day)
+}
+
+/** As mudanças (remédio ou tratamento) anotadas nos dias, em ordem. */
+export const changesOf = (ep: Pick<HealthEpisode, 'startDate' | 'evolution'>) =>
+  [...ep.evolution].filter((n): n is EpisodeNote & { change: EpisodeChange } => !!n.change).sort((a, b) => a.date.localeCompare(b.date)).map((n) => `dia ${dayOfEpisode(ep, n.date)}: ${CHANGE_SHORT[n.change].toLowerCase()}${n.changeWhat ? ` ${n.changeWhat}` : ''}`)
