@@ -35,7 +35,7 @@ export function AreaShortcuts({ data, topics, scope }: { data: StudyData; topics
 
 /* ---------- Acompanhamento em linhas (uma por nível, categoria ou continente) ---------- */
 
-export type ProgressRow = { key: string; label: string; icon?: ReactNode; topics: StudyTopic[] }
+export type ProgressRow = { key: string; label: string; icon?: ReactNode; color?: string; topics: StudyTopic[] }
 
 /** Concluído e revisado (verde), concluído a revisar (amarelo), em andamento (lilás). */
 export function rowCounts(topics: StudyTopic[]) {
@@ -82,18 +82,21 @@ export function ProgressRows({ rows, data, actions, label, tableOpts, color = ST
             const last = r.topics.filter((t) => isStarted(t.status)).sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))[0]
             const isOpen = open === r.key
             return (
-              <li key={r.key} className={cn('es-row', isOpen && 'is-open')}>
+              <li key={r.key} className={cn('es-row es-row-card', isOpen && 'is-open')} style={r.color ? ({ '--c': r.color } as CSSProperties) : undefined}>
                 <button type="button" className="es-row-h" aria-expanded={isOpen} onClick={() => setOpen(isOpen ? null : r.key)}>
+                  <span className="es-row-ic" aria-hidden>
+                    {r.icon || r.label.slice(0, 1)}
+                  </span>
                   <span className="es-row-name">
-                    {r.icon && <span aria-hidden>{r.icon}</span>}
                     <b>{r.label}</b>
+                    <span className="es-row-last">{last ? `Por último: ${last.title} · ${updatedLabel(last.updatedAt)}` : 'nada iniciado'}</span>
                   </span>
-                  <StackBar topics={r.topics} label={r.label} />
                   <span className="es-row-n">
-                    {c.done} de {c.total}
+                    <b>{c.done}</b>
+                    <small>de {c.total}</small>
                   </span>
-                  <span className="es-row-last">{last ? `Por último: ${last.title} · ${updatedLabel(last.updatedAt)}` : 'nada iniciado'}</span>
                   {isOpen ? <ChevronDown className="es-row-ch" aria-hidden /> : <ChevronRight className="es-row-ch" aria-hidden />}
+                  <StackBar topics={r.topics} label={r.label} />
                 </button>
                 {isOpen && (
                   <ul className="es-row-topics" aria-label={`Tópicos de ${r.label}`}>

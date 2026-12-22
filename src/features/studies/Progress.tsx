@@ -1,5 +1,5 @@
 import { useMemo, useState, type CSSProperties } from 'react'
-import { Flame, Target } from 'lucide-react'
+import { CheckCircle2, Clock, Flame, Target, TrendingUp } from 'lucide-react'
 import type { StudyTopic } from '@/domain/entities'
 import { isDone, STUDY_COLOR } from '@/domain/studies'
 import { hoursLabel, minutesByDay, studyStreak, weeklyMinutes } from '@/domain/study-progress'
@@ -39,22 +39,32 @@ export function StudyProgress({ data, topics, scope, label, color = STUDY_COLOR,
   return (
     <section className={compact ? 'es-prog is-compact' : 'es-prog'} aria-label={`Progresso de ${label}`} style={{ '--c': color } as CSSProperties}>
       <div className="es-prog-stats">
-        <div>
+        <div className="es-prog-stat">
+          <span className="es-prog-si" aria-hidden>
+            <Clock />
+          </span>
           <small>Esta semana</small>
           <b>{hoursLabel(cur)}</b>
           {goalMin > 0 && <span className="text-xs text-muted">de {hoursLabel(goalMin)} ({Math.min(100, Math.round((cur / goalMin) * 100))}%)</span>}
         </div>
-        <div>
-          <small>
-            <Flame className="inline h-3.5 w-3.5" aria-hidden /> Sequência
-          </small>
+        <div className="es-prog-stat">
+          <span className="es-prog-si" aria-hidden>
+            <Flame />
+          </span>
+          <small>Sequência</small>
           <b>{streak === 1 ? '1 dia' : `${streak} dias`}</b>
         </div>
-        <div>
+        <div className="es-prog-stat">
+          <span className="es-prog-si" aria-hidden>
+            <TrendingUp />
+          </span>
           <small>Média por semana</small>
           <b>{hoursLabel(avg)}</b>
         </div>
-        <div>
+        <div className="es-prog-stat">
+          <span className="es-prog-si" aria-hidden>
+            <CheckCircle2 />
+          </span>
           <small>Concluídos</small>
           <b>
             {done} de {topics.length}

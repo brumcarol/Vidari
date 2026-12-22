@@ -226,7 +226,7 @@ export function WeekHabits({ habits, logs, today, date, onDate, onToggle, onEdit
         }
       />
       <HabitGrid week habits={habits} done={done} days={days} today={today} label={`Hábitos da semana de ${short(start)} a ${short(end)}`} total={total} onToggle={onToggle} onEdit={onEdit} />
-      <p className="m-0 text-xs text-muted">Cada quadradinho é um dia: toque para marcar ou desmarcar. Total = feitos / dias do hábito na semana (nos de “X vezes”, quantas vezes na semana; nos mensais, no mês). Segure os pontinhos ao lado do nome para mudar a ordem.</p>
+      <p className="m-0 text-xs text-muted">Cada bolinha é um dia: toque para marcar ou desmarcar (o pontinho é dia que não é do hábito). O anel = feitos / dias do hábito na semana (nos de “X vezes”, quantas vezes na semana; nos mensais, no mês). Segure os pontinhos ao lado do nome para mudar a ordem.</p>
     </div>
   )
 }
@@ -237,7 +237,7 @@ function HabitGrid({ habits, done, days, today, label, week, total, onToggle, on
   const cols = week ? undefined : `minmax(10.5rem, 15rem) repeat(${days.length}, minmax(1.15rem, 1fr)) 3.2rem`
   const dayName = (iso: string) => (week ? `${WD[new Date(`${iso}T12:00:00Z`).getUTCDay()]} ${Number(iso.slice(8))}` : `dia ${Number(iso.slice(8))}`)
   return (
-    <section className="card min-w-0">
+    <section className={cn('card min-w-0', week && 'hg-week')}>
       <div className="mb-2 flex flex-wrap gap-3 text-xs font-semibold text-muted">
         {legendPillars(habits).map((p) => (
           <span key={p ?? 'none'} className="inline-flex items-center gap-1.5">
@@ -313,9 +313,15 @@ function HabitGrid({ habits, done, days, today, label, week, total, onToggle, on
                           </button>
                         )
                       })}
-                      <b className="text-right text-xs tabular-nums" title={t.title}>
-                        {t.text}
-                      </b>
+                      {week ? (
+                        <b className="hg-ring" title={t.title} style={{ ...pillarStyle(h.pillar), '--pct': `${ringPct(t.text)}%` } as React.CSSProperties}>
+                          <span>{t.text}</span>
+                        </b>
+                      ) : (
+                        <b className="text-right text-xs tabular-nums" title={t.title}>
+                          {t.text}
+                        </b>
+                      )}
                     </div>
                   )
                 })}
@@ -326,6 +332,12 @@ function HabitGrid({ habits, done, days, today, label, week, total, onToggle, on
       </div>
     </section>
   )
+}
+
+/** “2/3” → 67 (o anel do total na Semanal). */
+const ringPct = (text: string) => {
+  const [a, b] = text.split('/').map(Number)
+  return a != null && b ? Math.min(100, Math.round((a / b) * 100)) : 0
 }
 
 /* ---------------- Mensal ---------------- */
@@ -361,7 +373,7 @@ export function MonthHabits({ habits, logs, today, date, onDate, onToggle, onEdi
         }
       />
       <HabitGrid habits={habits} done={done} days={days} today={today} label={`Hábitos de ${monthFmt.format(noon(first))}`} total={total} onToggle={onToggle} onEdit={onEdit} />
-      <p className="m-0 text-xs text-muted">Cada quadradinho é um dia: toque para marcar ou desmarcar. Total = feitos / dias do hábito até hoje (nos de “X vezes”, quantas vezes no mês). Segure os pontinhos ao lado do nome para mudar a ordem.</p>
+      <p className="m-0 text-xs text-muted">Cada bolinha é um dia: toque para marcar ou desmarcar (o pontinho é dia que não é do hábito). O anel = feitos / dias do hábito até hoje (nos de “X vezes”, quantas vezes no mês). Segure os pontinhos ao lado do nome para mudar a ordem.</p>
     </div>
   )
 }

@@ -24,7 +24,7 @@ import { GroupDialog, NewTopicDialog, ProgressBar, updatedLabel, WRAP, type Grou
 import { AreaShortcuts, CategoryCards, ContinentCards, CountryTiles, LevelMap, ProgressRows, TopicCards, type ProgressRow } from './AreaParts'
 import { DayList, StudyCalendarView, StudySessionDialog, useStudySessions } from './StudyCalendar'
 import type { CalendarEvent } from '@/domain/entities'
-import { groupGlyph } from './StudyIcons'
+import { groupGlyph, topicGlyph } from './StudyIcons'
 import { ContinentStudy } from './TopicPage'
 
 export type StudySearch = { g?: string }
@@ -78,7 +78,7 @@ function FilterResults({ topics, data, label, onOpen, actions }: { topics: Study
   )
 }
 
-const levelRows = (topics: StudyTopic[]): ProgressRow[] => LEVELS.map((L) => ({ key: L.key, label: `${L.name} · ${L.label}`, topics: topics.filter((t) => t.level === L.key) }))
+const levelRows = (topics: StudyTopic[]): ProgressRow[] => LEVELS.map((L) => ({ key: L.key, label: `${L.name} · ${L.label}`, icon: <b className="es-lv-ic">{L.key}</b>, topics: topics.filter((t) => t.level === L.key) }))
 
 const useG = () => (useSearch({ strict: false }) as StudySearch).g
 function useGoGroup(area: StudyArea) {
@@ -477,7 +477,7 @@ function LanguagesProgress({ data, actions, langs, topics }: { data: StudyData; 
         ))}
       </div>
       <StudyProgress key={pick || 'todos'} data={data} topics={ts} scope={lang ? `lang:${lang.id}` : 'idiomas'} label={lang ? lang.name : 'todos os idiomas'} color={lang ? langColor(lang) : undefined} compact />
-      <ProgressRows rows={lang ? levelRows(ts) : langs.map((l) => ({ key: l.id, label: l.name, icon: (l.meta.flag as string) ?? l.icon, topics: languageTopics(l, data.groups, data.topics) }))} data={data} actions={actions} label={lang ? lang.name : 'todos os idiomas'} color={lang ? langColor(lang) : undefined} tableOpts={{ label: lang ? `Acompanhamento de ${lang.name}` : 'Acompanhamento de todos os idiomas', showLang: !lang, showLevel: true, showGroup: true }} />
+      <ProgressRows rows={lang ? levelRows(ts) : langs.map((l) => ({ key: l.id, label: l.name, icon: (l.meta.flag as string) ?? l.icon, color: langColor(l), topics: languageTopics(l, data.groups, data.topics) }))} data={data} actions={actions} label={lang ? lang.name : 'todos os idiomas'} color={lang ? langColor(lang) : undefined} tableOpts={{ label: lang ? `Acompanhamento de ${lang.name}` : 'Acompanhamento de todos os idiomas', showLang: !lang, showLevel: true, showGroup: true }} />
     </>
   )
 }
@@ -517,7 +517,7 @@ function CategoriesArea({ area, pageKey }: { area: 'pessoais' | 'curiosidades'; 
         {tab === 'principal' && f.active && <FilterResults topics={topics.filter(f.match)} data={data} label={`Tópicos encontrados em ${AREA_LABELS[area]}`} onOpen={(id) => openFull('estudo', id)} actions={actions} />}
         {tab === 'principal' && !f.active && <CategoryCards cats={cats} data={data} onOpen={(id) => go(id)} onEdit={(c) => setGDlg({ group: c, draft: null })} empty={data.loading ? 'Carregando…' : 'Nenhuma categoria. Crie a primeira em “+ Categoria”.'} />}
         {tab === 'acompanhamento' && <StudyProgress data={data} topics={topics} scope={area} label={AREA_LABELS[area]} compact />}
-        {tab === 'acompanhamento' && <ProgressRows rows={cats.map((c) => ({ key: c.id, label: c.name, icon: c.icon, topics: topics.filter((t) => t.groupId === c.id) }))} data={data} actions={actions} label={AREA_LABELS[area]} tableOpts={{ label: `Acompanhamento de ${AREA_LABELS[area]}`, showGroup: true }} />}
+        {tab === 'acompanhamento' && <ProgressRows rows={cats.map((c) => ({ key: c.id, label: c.name, icon: groupGlyph(c, 'continent-shape'), color: c.color ?? undefined, topics: topics.filter((t) => t.groupId === c.id) }))} data={data} actions={actions} label={AREA_LABELS[area]} tableOpts={{ label: `Acompanhamento de ${AREA_LABELS[area]}`, showGroup: true }} />}
       </div>
       <GroupDialog group={gDlg?.group ?? null} draft={gDlg?.draft ?? null} onOpenChange={(o) => !o && setGDlg(null)} data={data} actions={actions} />
       <NewTopicDialog open={tDlg !== false} onOpenChange={(o) => !o && setTDlg(false)} data={data} actions={actions} area={area} groups={cats} group={tDlg || null} onCreated={(id) => openFull('estudo', id)} />
@@ -570,7 +570,7 @@ function CategoryView({ cat, data, actions, onBack }: { cat: StudyGroup; data: S
         {tab === 'principal' && f.active && <FilterResults topics={topics.filter(f.match)} data={data} label={`Tópicos encontrados em ${cat.name}`} onOpen={(id) => openFull('estudo', id)} actions={actions} />}
         {tab === 'principal' && !f.active && (main.length ? <TopicCards topics={main} data={data} label={`Tópicos de ${cat.name}`} onOpen={(id) => openFull('estudo', id)} onAddSub={(p) => setSubOf(p)}  actions={actions} /> : <p className="item-empty">Nenhum tópico. Crie o primeiro em “+ Tópico”.</p>)}
         {tab === 'acompanhamento' && <StudyProgress data={data} topics={topics} scope={`cat:${cat.id}`} label={cat.name} color={cat.color ?? undefined} compact />}
-        {tab === 'acompanhamento' && <ProgressRows rows={main.map((t) => ({ key: t.id, label: t.title, topics: [t, ...topics.filter((x) => x.parentId === t.id)] }))} data={data} actions={actions} label={cat.name} color={cat.color ?? undefined} tableOpts={{ label: `Acompanhamento de ${cat.name}` }} />}
+        {tab === 'acompanhamento' && <ProgressRows rows={main.map((t) => ({ key: t.id, label: t.title, icon: topicGlyph(t) || groupGlyph(cat, 'continent-shape'), topics: [t, ...topics.filter((x) => x.parentId === t.id)] }))} data={data} actions={actions} label={cat.name} color={cat.color ?? undefined} tableOpts={{ label: `Acompanhamento de ${cat.name}` }} />}
       </div>
       <GroupDialog group={edit ? cat : null} draft={null} onOpenChange={(o) => !o && setEdit(false)} data={data} actions={actions} />
       <NewTopicDialog open={newT} onOpenChange={setNewT} data={data} actions={actions} area={cat.area} groups={[cat]} group={cat.id} onCreated={(id) => openFull('estudo', id)} />
@@ -636,7 +636,7 @@ export function CountriesPage() {
           </>
         )}
         {tab === 'acompanhamento' && <StudyProgress data={data} topics={countries} scope="paises" label="Países" compact />}
-        {tab === 'acompanhamento' && <ProgressRows rows={conts.map((c) => ({ key: c.id, label: c.name, topics: countries.filter((t) => t.groupId === c.id) }))} data={data} actions={actions} label="Países" tableOpts={{ label: 'Acompanhamento dos países', showGroup: true, groupLabel: 'Continente' }} />}
+        {tab === 'acompanhamento' && <ProgressRows rows={conts.map((c) => ({ key: c.id, label: c.name, icon: groupGlyph(c, 'continent-shape'), color: c.color ?? undefined, topics: countries.filter((t) => t.groupId === c.id) }))} data={data} actions={actions} label="Países" tableOpts={{ label: 'Acompanhamento dos países', showGroup: true, groupLabel: 'Continente' }} />}
       </div>
       <GroupDialog group={gDlg} draft={null} onOpenChange={(o) => !o && setGDlg(null)} data={data} actions={actions} />
       <NewTopicDialog open={newT} onOpenChange={setNewT} data={data} actions={actions} area="paises" groups={conts} group={g ?? null} onCreated={(id) => openFull('estudo', id)} />

@@ -151,10 +151,13 @@ function Fichas({ data, nodes, sel, setSel, title }: { data: StudyData; nodes: T
         <ul className="es-fold-cards fch-cards" aria-label="Anotações">
           {shown.map((f) => (
             <li key={f.topic.id}>
-              <button type="button" className={cn('es-fcard', !f.has && 'is-empty')} onClick={() => open(f.topic)}>
+              <button type="button" className={cn('es-fcard fch-fcard', !f.has && 'is-empty')} onClick={() => open(f.topic)} style={{ '--c': fichaColor(data, f.topic) } as CSSProperties}>
+                <span className="fch-ic" aria-hidden>
+                  {fichaGlyph(data, f.topic)}
+                </span>
+                <span className="fch-body">
                 <span className="es-fcard-top">
                   <b>
-                    {f.topic.kind === 'pais' && <span aria-hidden>{f.topic.info.flag} </span>}
                     {f.topic.title}
                   </b>
                   {f.has && <small>{updatedLabel(f.updatedAt)}</small>}
@@ -167,6 +170,7 @@ function Fichas({ data, nodes, sel, setSel, title }: { data: StudyData; nodes: T
                   </span>
                   {toReview(f) && <span className="es-tag is-review">Revisar</span>}
                   {f.topic.favorite && <Star className="h-3.5 w-3.5 fill-current text-[color:var(--v-brand)]" aria-label="favorita" />}
+                </span>
                 </span>
               </button>
             </li>
@@ -348,4 +352,21 @@ function AreaBack({ sel, data }: { sel: StudySel; data: StudyData }) {
       <ArrowLeft className="h-4 w-4" aria-hidden /> Voltar para {g?.name ?? AREA_LABELS[a]}
     </button>
   )
+}
+
+/** 22/12: cada ficha com o ícone do tópico (ou o da categoria), num quadradinho com a cor dela. */
+function fichaGroups(data: StudyData, t: StudyTopic) {
+  const root = t.parentId ? data.topicById.get(t.parentId) : undefined
+  const group = (t.groupId ? data.groupById.get(t.groupId) : undefined) ?? (root?.groupId ? data.groupById.get(root.groupId) : undefined)
+  const parent = group?.parentId ? data.groupById.get(group.parentId) : undefined
+  return { group, parent }
+}
+function fichaGlyph(data: StudyData, t: StudyTopic) {
+  const { group, parent } = fichaGroups(data, t)
+  const parentTopic = t.parentId ? data.topicById.get(t.parentId) : undefined
+  return topicGlyph(t) || (parentTopic && topicGlyph(parentTopic)) || (group && groupGlyph(group, 'continent-shape')) || (parent && groupGlyph(parent, 'continent-shape')) || '📘'
+}
+function fichaColor(data: StudyData, t: StudyTopic) {
+  const { group, parent } = fichaGroups(data, t)
+  return t.kind === 'pais' ? (t.info.c1 ?? group?.color ?? STUDY_COLOR) : (parent?.color ?? group?.color ?? STUDY_COLOR)
 }

@@ -141,11 +141,11 @@ test('paletas por tema, com busca', async ({ page }) => {
   // 9 por vez, com "Ver mais"
   await expect(page.getByRole('button', { name: /^Ver mais/ })).toBeVisible()
   await groups.getByRole('button', { name: 'Roda do Ano' }).click()
-  await expect(page.getByRole('button', { name: /Samhain/ })).toBeVisible()
+  await expect(page.getByRole('button', { name: /^Samhain/ })).toBeVisible()
   await groups.getByRole('button', { name: 'Todas', exact: true }).click()
   await page.getByRole('searchbox', { name: 'Buscar paleta' }).fill('tarô')
-  await expect(page.getByRole('button', { name: /Tarô/ })).toBeVisible()
-  await expect(page.getByRole('button', { name: /Samhain/ })).toHaveCount(0)
+  await expect(page.getByRole('button', { name: /^Tarô/ })).toBeVisible()
+  await expect(page.getByRole('button', { name: /^Samhain/ })).toHaveCount(0)
 })
 
 /* ---------- Melhorias 2 ---------- */

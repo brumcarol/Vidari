@@ -1,5 +1,7 @@
 import { useState } from 'react'
-import { Copy, ImagePlus, Palette, Pencil, Plus, Search, Trash2 } from 'lucide-react'
+import { Copy, Eye, ImagePlus, Palette, Pencil, Plus, Search, Trash2 } from 'lucide-react'
+import { FavStar } from '../common/FavStar'
+import { usePreference } from '../prefs/usePreference'
 import { ManualPaletteDialog, type ManualTarget } from './ManualPalette'
 import { PhotoPaletteDialog } from './PhotoPaletteDialog'
 import { Button, Dialog, TextField, PillGroup } from '@/design-system/components'
@@ -12,6 +14,18 @@ import { AUTO_KEYS, autoSettings, DAY_START, NIGHT_START } from '@/design-system
 import { pickPalette, PRESETS, type Preset } from '@/design-system/tokens/presets'
 import { THEME_GROUPS } from '@/design-system/tokens/presets-themed'
 import type { TokenValues } from '@/design-system/tokens/definitions'
+
+/**
+ * 22/12: ★ e lixeira em todas as paletas. Fica numa preferência (sem SQL): as favoritas e as prontas escondidas
+ * (a lixeira de uma pronta só esconde; volta em “Escondidas”). As próprias continuam indo para a Lixeira de verdade.
+ */
+type Marks = { fav: string[]; hidden: string[] }
+function usePaletteMarks() {
+  const pref = usePreference<Marks>('paletas-marcas', { fav: [], hidden: [] })
+  const { fav, hidden } = pref.value
+  const toggle = (list: 'fav' | 'hidden', id: string, on: boolean) => pref.save({ [list]: on ? [...new Set([...pref.value[list], id])] : pref.value[list].filter((x) => x !== id) } as Partial<Marks>)
+  return { isFav: (id: string) => fav.includes(id), isHidden: (id: string) => hidden.includes(id), setFav: (id: string, on: boolean) => toggle('fav', id, on), setHidden: (id: string, on: boolean) => toggle('hidden', id, on), favCount: fav.length, hiddenCount: hidden.length }
+}
 
 const SWATCH = ['color.bg', 'card.bg', 'color.brand', 'color.strong', 'color.ornament'] as const
 
@@ -38,13 +52,14 @@ export function PalettesPanel({ current }: { current: TokenValues }) {
   const remove = useRemove('palettes')
   const [naming, setNaming] = useState<null | { mode: 'create' } | { mode: 'rename'; id: string; name: string }>(null)
   const [photoOpen, setPhotoOpen] = useState(false)
-  const list = [...(mine.data ?? [])].sort((a, b) => a.name.localeCompare(b.name, 'pt-BR'))
+  const marks = usePaletteMarks()
+  const list = [...(mine.data ?? [])].sort((a, b) => Number(marks.isFav(`minha:${b.id}`)) - Number(marks.isFav(`minha:${a.id}`)) || a.name.localeCompare(b.name, 'pt-BR'))
 
   return (
     <div className="flex flex-col gap-6">
       <AutoScheme />
 
-      <ReadyPalettes onPick={setMany} />
+      <ReadyPalettes onPick={setMany} marks={marks} mine={list} />
 
       <section>
         <div className="mb-1 flex flex-wrap items-center gap-2">
@@ -70,7 +85,8 @@ export function PalettesPanel({ current }: { current: TokenValues }) {
                   <Swatches tokens={p.tokens} />
                   <span className="block truncate text-sm font-semibold">{p.name}</span>
                 </button>
-                <div className="mt-2 flex flex-wrap gap-1">
+                <div className="mt-2 flex flex-wrap items-center gap-1">
+                  <FavStar on={marks.isFav(`minha:${p.id}`)} label={p.name} onChange={(on) => marks.setFav(`minha:${p.id}`, on)} />
                   <Button
                     size="sm"
                     variant="ghost"
@@ -110,17 +126,37 @@ export function PalettesPanel({ current }: { current: TokenValues }) {
   )
 }
 
-function PresetGrid({ presets, onPick }: { presets: Preset[]; onPick: (t: TokenValues) => void }) {
+type PaletteCard = { id: string; name: string; tokens: TokenValues; description?: string; dark?: boolean; mine?: boolean }
+
+function PresetGrid({ presets, onPick, marks }: { presets: PaletteCard[]; onPick: (t: TokenValues) => void; marks: ReturnType<typeof usePaletteMarks> }) {
   return (
     <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,12rem),1fr))] gap-3">
-      {presets.map((p) => (
-        <button key={p.id} type="button" onClick={() => onPick(p.tokens)} className="cursor-pointer rounded-[var(--v-radius)] border border-line bg-surface p-3 text-left text-ink hover:border-ornament">
-          <Swatches tokens={p.tokens} />
-          <span className="block text-sm font-semibold">{p.name}</span>
-          {p.description && <span className="block text-xs text-muted">{p.description}</span>}
-          {p.group && p.scheme === 'dark' && <span className="block text-xs text-muted">escura</span>}
-        </button>
-      ))}
+      {presets.map((p) => {
+        const hidden = marks.isHidden(p.id)
+        return (
+          <div key={p.id} className="pal-card rounded-[var(--v-radius)] border border-line bg-surface p-3 text-ink hover:border-ornament">
+            <button type="button" onClick={() => onPick(p.tokens)} className="block w-full cursor-pointer border-0 bg-transparent p-0 text-left text-ink">
+              <Swatches tokens={p.tokens} />
+              <span className="block text-sm font-semibold">{p.name}</span>
+              {p.description && <span className="block text-xs text-muted">{p.description}</span>}
+              {(p.dark || p.mine) && <span className="block text-xs text-muted">{[p.mine && 'minha', p.dark && 'escura'].filter(Boolean).join(' · ')}</span>}
+            </button>
+            <div className="pal-tools">
+              <FavStar on={marks.isFav(p.id)} label={p.name} onChange={(on) => marks.setFav(p.id, on)} />
+              {!p.mine &&
+                (hidden ? (
+                  <button type="button" className="icon-btn" aria-label={`Mostrar ${p.name} de novo`} title="Mostrar de novo" onClick={() => marks.setHidden(p.id, false)}>
+                    <Eye aria-hidden />
+                  </button>
+                ) : (
+                  <button type="button" className="icon-btn" aria-label={`Esconder ${p.name}`} title="Tirar da lista (volta em Escondidas)" onClick={() => (marks.setHidden(p.id, true), toast({ message: `“${p.name}” foi para Escondidas.` }))}>
+                    <Trash2 aria-hidden />
+                  </button>
+                ))}
+            </div>
+          </div>
+        )
+      })}
     </div>
   )
 }
@@ -220,23 +256,29 @@ function EditingBar({ current, editingPalette }: { current: TokenValues; editing
 const fold = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
 
 /** Paletas prontas: grupos em botões, busca e 9 por vez (com "Ver mais"). */
-function ReadyPalettes({ onPick }: { onPick: (t: TokenValues) => void }) {
+function ReadyPalettes({ onPick, marks, mine }: { onPick: (t: TokenValues) => void; marks: ReturnType<typeof usePaletteMarks>; mine: { id: string; name: string; tokens: TokenValues }[] }) {
   const [q, setQ] = useState('')
   const [group, setGroup] = useState<string>('todas')
   const [limit, setLimit] = useState(9)
+  const card = (p: Preset): PaletteCard => ({ id: p.id, name: p.name, tokens: p.tokens, description: p.description, dark: !!p.group && p.scheme === 'dark' })
+  const shown = PRESETS.filter((p) => !marks.isHidden(p.id))
   const sections = [
-    ...THEME_GROUPS.map((g) => ({ title: g as string, list: PRESETS.filter((p) => p.group === g) })),
-    { title: 'Clássicas claras', list: PRESETS.filter((p) => !p.group && p.scheme === 'light') },
-    { title: 'Clássicas escuras', list: PRESETS.filter((p) => !p.group && p.scheme === 'dark') },
+    ...THEME_GROUPS.map((g) => ({ title: g as string, list: shown.filter((p) => p.group === g) })),
+    { title: 'Clássicas claras', list: shown.filter((p) => !p.group && p.scheme === 'light') },
+    { title: 'Clássicas escuras', list: shown.filter((p) => !p.group && p.scheme === 'dark') },
   ]
-  const pool = group === 'todas' ? PRESETS : group === 'escuras' ? PRESETS.filter((p) => p.scheme === 'dark') : (sections.find((x) => x.title === group)?.list ?? [])
-  const list = pool.filter((p) => !q.trim() || fold(`${p.name} ${p.group ?? ''} ${p.description ?? ''}`).includes(fold(q.trim())))
+  const favs: PaletteCard[] = [...PRESETS.filter((p) => marks.isFav(p.id)).map(card), ...mine.filter((p) => marks.isFav(`minha:${p.id}`)).map((p) => ({ id: `minha:${p.id}`, name: p.name, tokens: p.tokens, mine: true }))]
+  const pool: PaletteCard[] =
+    group === 'favoritas' ? favs : group === 'escondidas' ? PRESETS.filter((p) => marks.isHidden(p.id)).map(card) : (group === 'todas' ? shown : group === 'escuras' ? shown.filter((p) => p.scheme === 'dark') : (sections.find((x) => x.title === group)?.list ?? [])).map(card)
+  const list = pool.filter((p) => !q.trim() || fold(`${p.name} ${p.description ?? ''} ${PRESETS.find((x) => x.id === p.id)?.group ?? ''}`).includes(fold(q.trim())))
   const pick = (g: string) => (setGroup(g), setLimit(9))
+  const pills = ['todas', 'favoritas', ...sections.map((x) => x.title), 'escuras', ...(marks.hiddenCount ? ['escondidas'] : [])]
+  const pillLabel = (g: string) => (g === 'todas' ? 'Todas' : g === 'escuras' ? 'Todas as escuras' : g === 'favoritas' ? `★ Favoritas ${favs.length}` : g === 'escondidas' ? `Escondidas ${marks.hiddenCount}` : g)
   return (
     <section className="flex flex-col gap-3">
       <div>
-        <h3 className="mb-1 mt-0 text-sm font-semibold">Paletas prontas · {PRESETS.length}</h3>
-        <p className="m-0 text-sm text-muted">Mudam fundo, textos, menu e cards. As cores dos pilares e dos status não mudam. Toque numa e o app todo já mostra como fica.</p>
+        <h3 className="mb-1 mt-0 text-sm font-semibold">Paletas prontas · {shown.length}</h3>
+        <p className="m-0 text-sm text-muted">Mudam fundo, textos, menu e cards. As cores dos pilares e dos status não mudam. Toque numa e o app todo já mostra como fica. A ★ guarda nas Favoritas; a lixeira tira da lista (volta em Escondidas).</p>
       </div>
       <div className="flex">
         <label className="inbox-search">
@@ -246,13 +288,17 @@ function ReadyPalettes({ onPick }: { onPick: (t: TokenValues) => void }) {
         </label>
       </div>
       <PillGroup active={group} className="chip-scroll" role="group" aria-label="Grupos de paletas">
-        {['todas', ...sections.map((x) => x.title), 'escuras'].map((g) => (
+        {pills.map((g) => (
           <button key={g} type="button" className="chip chip-sm" aria-pressed={group === g} onClick={() => pick(g)}>
-            {g === 'todas' ? 'Todas' : g === 'escuras' ? 'Todas as escuras' : g}
+            {pillLabel(g)}
           </button>
         ))}
       </PillGroup>
-      {list.length === 0 ? <p className="m-0 text-sm text-muted">Nenhuma paleta com esse nome.</p> : <PresetGrid presets={list.slice(0, limit)} onPick={onPick} />}
+      {list.length === 0 ? (
+        <p className="m-0 text-sm text-muted">{group === 'favoritas' && !q ? 'Nenhuma favorita ainda: toque na ★ de uma paleta.' : 'Nenhuma paleta com esse nome.'}</p>
+      ) : (
+        <PresetGrid presets={list.slice(0, limit)} onPick={onPick} marks={marks} />
+      )}
       {list.length > limit && (
         <Button variant="secondary" size="sm" className="self-start" onClick={() => setLimit((n) => n + 18)}>
           Ver mais ({list.length - limit})
