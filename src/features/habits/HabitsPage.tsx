@@ -109,7 +109,7 @@ export function HabitsPage() {
               <ul className="m-0 mt-1 flex list-none flex-wrap gap-2 p-0">
                 {archived.map((h) => (
                   <li key={h.id}>
-                    <button type="button" className="chip" onClick={() => setEditing(h)}>
+                    <button type="button" className="chip" onClick={() => peek({ tipo: 'habito', id: h.id })}>
                       {h.name}
                     </button>
                   </li>

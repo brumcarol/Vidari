@@ -1,6 +1,6 @@
 import { Fragment, useState } from 'react'
 import { Plus, Star } from 'lucide-react'
-import { Link, Navigate, useSearch } from '@tanstack/react-router'
+import { Navigate, useSearch } from '@tanstack/react-router'
 import { pageByKey } from '@/config/navigation'
 import { useCollection, useInsert, useUpdate } from '@/data/hooks'
 import { Button, EmptyState, PillGroup } from '@/design-system/components'
@@ -10,6 +10,7 @@ import { appliesFromCode, countLine, genreColor, genreCount, isMusicGenre, START
 import { fmtRating } from '@/domain/watch'
 import { cn } from '@/lib/cn'
 import { todayISO } from '@/lib/format'
+import { SubpageHub } from '../common/SubpageHub'
 import { PageHeader } from '../common/PageHeader'
 import { ForeignView } from '../catalog/ForeignView'
 import { allViewOptions, type AnyView } from '../catalog/options'
@@ -94,6 +95,19 @@ function GenresOverview() {
     <>
       <PageHeader page={page} />
       <div className="mx-auto flex max-w-[1240px] flex-col gap-5 px-4 pb-48 pt-6 tablet:px-8 tablet:pb-36">
+        {/* 22/12: os cartões das subpáginas no padrão do site (com os números); embaixo, o que mais aparece e os favoritos */}
+        <SubpageHub
+          parent="generos"
+          label="Partes de Gêneros"
+          stats={Object.fromEntries(
+            SECTIONS.map((sec) => {
+              const mine = tops.filter((g) => typeOf(g) === sec.type)
+              const subs = all.filter((g) => g.parentId && mine.some((t) => t.id === g.parentId)).length
+              const favs = all.filter((g) => g.favorite && typeOf(g) === sec.type).length
+              return [sec.type === 'musica' ? 'generos-musica' : 'generos-midia', [{ n: mine.length, label: mine.length === 1 ? 'gênero' : 'gêneros' }, { n: subs, label: subs === 1 ? 'subgênero' : 'subgêneros' }, ...(favs ? [{ n: favs, label: favs === 1 ? 'favorito' : 'favoritos' }] : [])]]
+            }),
+          )}
+        />
         {q.isLoading ? (
           <p className="m-0 text-sm text-muted">Carregando…</p>
         ) : !tops.length ? (
@@ -112,11 +126,12 @@ function GenresOverview() {
             </EmptyState>
           </div>
         ) : (
+          <>
+          {/* 22/12: os cartões das subpáginas no padrão do site; embaixo, o que mais aparece e os favoritos */}
           <div className="gn-over">
             {SECTIONS.map((sec) => {
               const sub = pageByKey(sec.type === 'musica' ? 'generos-musica' : 'generos-midia')!
               const mine = tops.filter((g) => typeOf(g) === sec.type)
-              const subCount = all.filter((g) => g.parentId && mine.some((t) => t.id === g.parentId)).length
               const score = (g: Genre) => {
                 const c = genreCount(all, g.id, titles, books, music)
                 return sec.type === 'musica' ? c.musicas : c.vistos.filmes + c.vistos.series + c.vistos.livros
@@ -134,16 +149,10 @@ function GenresOverview() {
                       {sec.type === 'musica' ? '🎵' : '🎬'}
                     </span>
                     <div className="min-w-0">
-                      <h2>{sub.label}</h2>
-                      <p>
-                        {mine.length} {mine.length === 1 ? 'gênero' : 'gêneros'} · {subCount} {subCount === 1 ? 'subgênero' : 'subgêneros'}
-                      </p>
+                      <h2>{sec.type === 'musica' ? 'Mais ouvidos' : 'Mais vistos e lidos'}</h2>
+                      <p>{sub.label}</p>
                     </div>
-                    <Link to={sub.path} className="btn btn-secondary btn-sm ml-auto">
-                      Abrir ›
-                    </Link>
                   </header>
-                  <h3>{sec.type === 'musica' ? 'Mais ouvidos' : 'Mais vistos e lidos'}</h3>
                   {best.length ? (
                     <ol className="gn-over-top">
                       {best.map(({ g, n }) => (
@@ -157,6 +166,23 @@ function GenresOverview() {
                     </ol>
                   ) : (
                     <p className="m-0 text-sm text-muted">{sec.type === 'musica' ? 'Quando as músicas tiverem gênero, os mais ouvidos aparecem aqui.' : 'Quando os filmes, séries e livros vistos ou lidos tiverem gênero, os mais frequentes aparecem aqui.'}</p>
+                  )}
+                  {/* 22/12: todos os gêneros à mão, com quantos subgêneros cada um tem */}
+                  {mine.length > 0 && (
+                    <>
+                      <h3>Os gêneros</h3>
+                      <div className="flex flex-wrap gap-1.5">
+                        {mine.map((g) => {
+                          const subs = all.filter((x) => x.parentId === g.id).length
+                          return (
+                            <button key={g.id} type="button" className="chip chip-sm" style={{ '--p': genreColor(all, g) } as React.CSSProperties} onClick={() => peek({ tipo: 'genero', id: g.id })}>
+                              {g.name}
+                              {subs > 0 && <small className="text-muted"> · {subs}</small>}
+                            </button>
+                          )
+                        })}
+                      </div>
+                    </>
                   )}
                   {favs.length > 0 && (
                     <>
@@ -174,6 +200,7 @@ function GenresOverview() {
               )
             })}
           </div>
+          </>
         )}
       </div>
       <GenreDialog genre={null} draft={draft} onOpenChange={(o) => !o && setDraft(null)} />

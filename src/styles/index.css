@@ -9079,3 +9079,27 @@ body:has(.nt-col-rs.is-active) { cursor: col-resize; user-select: none; }
 .wish-card-status.is-pesquisando { color: #8a5a00; } .wish-card-status.is-comprado { color: var(--v-pillar-financas); }
 .wish-card-foot { display: flex; align-items: center; gap: .4rem; margin-top: .15rem; }
 .wish-card-body .wish-card-meta { display: block; }
+
+/* Página lateral (22/12): o cartão de cima na proporção da lateral (36rem), em todos os desenhos de topo */
+.item-sidepeek .item-hero, .item-sidepeek .bk-hero, .item-sidepeek .gn-hero, .item-sidepeek .mu-hero, .item-sidepeek .vi-hero, .item-sidepeek .pm-hero { border-radius: 0; padding: 1.1rem 1.2rem 1rem; }
+.item-sidepeek .item-hero-title { font-size: calc(1.45rem * var(--dz, 1)); padding-right: 4.4rem; }
+.item-sidepeek .item-media { max-width: 4.75rem; }
+.item-sidepeek .item-media .item-badge, .item-sidepeek .item-hero-photo { width: 4.75rem; height: 4.75rem; max-height: 4.75rem; object-fit: cover; border-radius: 16px; }
+.item-sidepeek .item-media > .hobby-icon { width: 4.75rem !important; height: 4.75rem; border-radius: 18px; }
+.item-sidepeek .item-hero-facts { font-size: .82rem; gap: .25rem .9rem; }
+.item-sidepeek .gn-hero { grid-template-columns: minmax(0, 1fr); gap: .8rem; }
+.item-sidepeek .gn-title { font-size: calc(2rem * var(--dz, 1)); padding-right: 4.4rem; }
+.item-sidepeek .gn-stats dd { font-size: 1.1rem; }
+.item-sidepeek .gn-mosaic { grid-auto-rows: 3.6rem; }
+.item-sidepeek .gn-mosaic-empty { grid-row: span 1; padding: .6rem; font-size: .8rem; }
+.item-sidepeek .bk-hero-in { grid-template-columns: 6.5rem minmax(0, 1fr); gap: 1rem; }
+.item-sidepeek .bk-hero-book { margin-bottom: 0; }
+.item-sidepeek .bk-title { font-size: calc(1.6rem * var(--dz, 1)); padding-right: 4.4rem; }
+.item-sidepeek .sg-hero-in, .item-sidepeek .mu-hero-in, .item-sidepeek .mu-hero-in.is-poster { grid-template-columns: 6.5rem minmax(0, 1fr); gap: 1rem; }
+.item-sidepeek .sg-hero-books > .hc { max-width: 3rem; }
+.item-sidepeek .mu-hero-media, .item-sidepeek .mu-hero-media .mosaic, .item-sidepeek .mu-hero-media .mu-cover { max-width: 6.5rem; width: 100%; }
+.item-sidepeek .mu-hero-in .mu-hero-media > .hobby-icon { width: 5.5rem !important; height: 5.5rem; }
+.item-sidepeek .es-lang-hero, .item-sidepeek .es-cat-hero { padding: 1rem 1.2rem; }
+.item-sidepeek .pm-hero { grid-template-columns: minmax(0, 1fr); }
+.item-sidepeek .gn-hero { border-radius: 18px; }
+.item-sidepeek .gn-top { grid-template-columns: minmax(0, 1fr) !important; }

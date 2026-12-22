@@ -19,7 +19,6 @@ import {
   monthSummary,
   monthlySeries,
   reserveProgress,
-  reservesTotalAt,
   spendByCategory,
   type MonthSummary,
   type YM,
@@ -76,7 +75,6 @@ export function FinanceOverviewPage() {
   const isNow = ym === ymOf(today)
   const at = isNow ? today : lastDay(ym) < today ? lastDay(ym) : today
   const available = availableAt(data, settings, at, flows)
-  const reserve = reservesTotalAt(data, at)
   const empty = !data.incomes.length && !data.bills.length && !data.expenses.length && !data.investments.length && !data.reserves.length && settings.startBalance == null
 
   const firstReserve = data.reserves.find((r) => !r.deletedAt)
@@ -87,7 +85,6 @@ export function FinanceOverviewPage() {
     const from = firstDay(ymOf(today))
     const to = lastDay(ymOf(today))
     const alive = <T extends { deletedAt?: string | null }>(l: T[]) => l.filter((x) => !x.deletedAt)
-    const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`
     const inMonth = (iso: string | null | undefined) => !!iso && iso >= from && iso <= to
     const incomes = alive(data.incomes)
     const got = incomes.filter((i) => i.status === 'recebido' && inMonth(i.receivedDate)).length
@@ -97,16 +94,21 @@ export function FinanceOverviewPage() {
     const lateBills = bills.filter((b) => b.status !== 'paga' && b.dueDate < today).length
     const spent = alive(data.expenses).filter((e) => inMonth(e.date)).length
     const invs = alive(data.investments).length
+    const reserves = alive(data.reserves).length
     const wishes = (wish ?? []).filter((w) => !w.deletedAt && w.status !== 'comprado').length
+    // 22/12: números em cápsulas, como nas outras páginas (Ouvir); só o Mercado continua com texto
+    const st = (n: number, one: string, many: string, search?: Record<string, string>) => ({ n, label: n === 1 ? one : many, search })
     return {
-      'financas-entradas': `${plural(got, 'recebida', 'recebidas')} no mês · ${waiting} ${waiting === 1 ? 'prevista' : 'previstas'}`,
-      'financas-fixas': `${plural(toPay, 'conta a pagar', 'contas a pagar')}${lateBills ? ` · ${lateBills} ${lateBills === 1 ? 'atrasada' : 'atrasadas'}` : ''}`,
-      'financas-variaveis': `${plural(spent, 'gasto', 'gastos')} no mês`,
-      'financas-investimentos': `${plural(invs, 'investimento', 'investimentos')} · reserva ${fmtBRL(reserve)}`,
-      wishlist: plural(wishes, 'item que você quer', 'itens que você quer'),
-      mercado: 'em construção',
+      stats: {
+        'financas-entradas': [st(got, 'recebida', 'recebidas'), st(waiting, 'prevista', 'previstas')],
+        'financas-fixas': [st(toPay, 'a pagar', 'a pagar'), ...(lateBills ? [st(lateBills, 'atrasada', 'atrasadas')] : [])],
+        'financas-variaveis': [st(spent, 'gasto no mês', 'gastos no mês')],
+        'financas-investimentos': [st(invs, 'investimento', 'investimentos'), st(reserves, 'reserva', 'reservas', { aba: 'reserva' })],
+        wishlist: [st(wishes, 'desejo', 'desejos')],
+      },
+      info: { mercado: 'em construção' },
     }
-  }, [data, today, wish, reserve])
+  }, [data, today, wish])
 
   const shortcuts = (
     <div className="fin-shortcuts" role="group" aria-label="Registrar">
@@ -132,7 +134,7 @@ export function FinanceOverviewPage() {
     <>
       <PageHeader page={page} />
       <div className="fin-page mx-auto flex max-w-[1240px] flex-col gap-4 px-4 pb-48 pt-6 tablet:px-8 tablet:pb-36">
-        <SubpageHub parent="financas" label="Partes de Finanças" info={hubInfo} />
+        <SubpageHub parent="financas" label="Partes de Finanças" info={hubInfo.info} stats={hubInfo.stats} />
         <div className="page-toolbar">
           <ViewTabs label="Visualização das Finanças" options={OPTIONS} enabled={views.enabled} value={view} onChange={setPicked} />
           <div className="ml-auto flex flex-wrap items-center gap-2">
