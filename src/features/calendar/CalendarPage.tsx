@@ -40,6 +40,8 @@ import { usePeek } from '../item/peek'
 import { SearchBox } from '../common/SearchBox'
 import { matchesItem } from '@/lib/search'
 import { FolgaMenu } from './Folga'
+import { PlanSwitch } from '../routine/PlanSwitch'
+import { GeneralPlanner } from '../routine/GeneralPlanner'
 
 const IDS = ['month', 'week', 'day', 'monthlist', 'weekhours', 'timeline', 'agenda', 'year', 'moonwheel', 'countdown', 'list', 'table'] as const
 type OwnView = (typeof IDS)[number]
@@ -73,11 +75,13 @@ const byTime = (a: RoutineBlock, b: RoutineBlock) => (a.startTime ?? '99').local
  */
 export function CalendarPage() {
   const page = pageByKey('calendario')!
+  const [view, setView] = useState<'cal' | 'montar'>('cal')
   return (
     <>
       <PageHeader page={page} />
       <div className="mx-auto flex max-w-[1240px] flex-col gap-5 px-4 pb-48 pt-6 tablet:px-8 tablet:pb-36">
-        <CalendarBoard />
+        <PlanSwitch view={view} onChange={setView} />
+        {view === 'montar' ? <GeneralPlanner /> : <CalendarBoard />}
       </div>
     </>
   )

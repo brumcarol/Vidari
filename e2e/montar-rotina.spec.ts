@@ -1,0 +1,38 @@
+import { expect, test } from '@playwright/test'
+
+/** Montar a rotina (22/12): no Calendário de Estudos (os tópicos “estudando agora”) e no Calendário geral (tudo junto, com filtro). */
+test('Calendário de Estudos: o tópico estudando agora vai para os dias e vira sessão de estudo', async ({ page }) => {
+  await page.goto('/pilares/estudos/idiomas')
+  await page.getByRole('button', { name: 'Abrir Inglês' }).click()
+  await page.getByLabel('Mapa de estudos de Inglês').getByRole('button', { name: 'Alfabeto', exact: true }).click()
+  await page.getByLabel('Status de Alfabeto').first().selectOption('em_andamento')
+  await page.goto('/pilares/estudos/calendario')
+  await page.getByRole('radio', { name: 'Montar a rotina' }).click()
+  const plan = page.getByRole('region', { name: 'Montar a rotina de estudos' })
+  await plan.getByLabel('Vezes na semana: Alfabeto').selectOption('2')
+  await plan.getByLabel('Duração: Alfabeto').selectOption('45')
+  await plan.getByRole('button', { name: /^Escolher Alfabeto/ }).first().click()
+  await plan.getByRole('region', { name: 'Segunda' }).getByRole('button', { name: '+ pôr aqui' }).click()
+  await plan.getByRole('button', { name: /^Escolher Alfabeto/ }).first().click()
+  await plan.getByRole('region', { name: 'Quinta' }).getByRole('button', { name: '+ pôr aqui' }).click()
+  await expect(plan.getByRole('status')).toContainText('1 mudança ainda não confirmada')
+  await plan.getByRole('button', { name: 'Confirmar rotina' }).click()
+  await expect(plan.getByRole('status')).toContainText('Tudo confirmado')
+  // os dias ficaram gravados na sessão (lidos de volta do Calendário)
+  await page.reload()
+  await page.getByRole('radio', { name: 'Montar a rotina' }).click()
+  await expect(plan.getByRole('region', { name: 'Segunda' })).toContainText('Alfabeto')
+  await expect(plan.getByRole('region', { name: 'Quinta' })).toContainText('Alfabeto')
+  await expect(plan.getByRole('status')).toContainText('Tudo confirmado')
+})
+
+test('Calendário geral: tudo junto com filtro por página', async ({ page }) => {
+  await page.goto('/calendario')
+  await page.getByRole('radio', { name: 'Montar a rotina' }).click()
+  const plan = page.getByRole('region', { name: 'Montar a rotina' })
+  const filter = plan.getByRole('group', { name: 'Mostrar' })
+  for (const n of ['Tudo', 'Rotina', 'Casa', 'Beleza', 'Estudos', 'Treinos']) await expect(filter.getByRole('button', { name: n, exact: true })).toBeVisible()
+  await filter.getByRole('button', { name: 'Estudos', exact: true }).click()
+  await expect(plan.getByText(/Nenhum tópico “estudando agora”/)).toBeVisible()
+  await expect(plan.getByRole('button', { name: 'Confirmar rotina' })).toBeDisabled()
+})

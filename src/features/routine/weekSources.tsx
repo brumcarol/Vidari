@@ -1,0 +1,212 @@
+import { useMemo } from 'react'
+import { useCollection, useInsert, useRemove, useUpdate } from '@/data/hooks'
+import { PAGES } from '@/config/navigation'
+import { pageIconColor, useGlobalTokens } from '@/design-system/theme/decor'
+import { timesPerPeriod } from '@/domain/house'
+import { currentDraft, draftDays, planChanges, type PlanDraft, type PlanTask } from '@/domain/plan'
+import { AREA_LABELS, STUDY_COLOR } from '@/domain/studies'
+import { planBase, planSessionOf, studyPlanOps } from '@/domain/study-plan'
+import { todayISO } from '@/lib/format'
+import { usePreference } from '../prefs/usePreference'
+import { roomColor } from '../house/HouseItem'
+import type { Space, SpaceTask } from '../house/space'
+import type { WeekItem, WeekSource } from './WeekPlanner'
+
+const EMPTY: never[] = []
+const sorted = (xs: number[]) => [...new Set(xs)].sort((a, b) => a - b)
+const same = (a: number[], b: number[]) => a.length === b.length && sorted(a).every((x, i) => x === sorted(b)[i])
+
+/** Cor da página (a escolhida por ela; sem cor própria, uma fixa para cada página ficar diferente das outras). */
+export function usePageColor(key: string, fallback: string) {
+  const tokens = useGlobalTokens()
+  const page = PAGES.find((p) => p.key === key)
+  const c = page ? pageIconColor(page, tokens) : null
+  return !c || c === 'var(--v-brand)' ? fallback : c
+}
+
+/** Casa ou Beleza: as de toda semana e as de todo dia, com o mesmo rascunho do “Montar a rotina” da página. */
+export function useSpaceWeek(space: Space, label: string, color: string): WeekSource {
+  const pref = usePreference<{ draft: PlanDraft | null }>(`montar-${space.key}`, { draft: null })
+  const tasks = space.tasks as (SpaceTask & PlanTask)[]
+  const isIn = (t: PlanTask) => space.inRoutine(t as SpaceTask)
+  const base = currentDraft(tasks, isIn)
+  const draft = pref.value.draft ?? { week: {}, month: {}, daily: {} }
+  const items: WeekItem[] = tasks
+    .filter((t) => t.frequency === 'semanal' || t.frequency === 'diario')
+    .map((t) => {
+      const days = draftDays(draft, base, t)
+      const room = space.rooms.find((r) => r.id === t.roomId)
+      const common = { id: t.id, title: t.title, sub: room?.name ?? space.w.noRoom, color: roomColor(space.rooms, t) ?? color, minutes: t.minutes ?? null }
+      return t.frequency === 'diario' ? { ...common, days: [], times: 0, daily: true, dailyOn: draft.daily[t.id] ?? base.daily[t.id] ?? false } : { ...common, days, times: Math.max(timesPerPeriod(t), days.length) }
+    })
+  const changes = planChanges(tasks, isIn, draft)
+  return {
+    key: space.key,
+    label,
+    color,
+    items,
+    setDays: (id, days) => pref.save({ draft: { ...draft, week: { ...draft.week, [id]: days } } }),
+    toggleDaily: (id) => pref.save({ draft: { ...draft, daily: { ...draft.daily, [id]: !(draft.daily[id] ?? base.daily[id] ?? false) } } }),
+    dirty: changes.length,
+    hasDraft: !!pref.value.draft,
+    confirm: () => {
+      space.applyPlan(changes)
+      pref.save({ draft: null })
+    },
+    reset: () => pref.save({ draft: null }),
+    empty: `Nada de toda semana no ${space.w.catalog}.`,
+  }
+}
+
+/** Rotina: as atividades de toda semana (e as de todo dia, na faixa de cima). As da Casa e da Beleza ficam nas fontes delas. */
+export function useRoutineWeek(color: string): WeekSource {
+  const blocks = (useCollection('routine_blocks').data ?? EMPTY).filter((b) => !b.deletedAt && !b.houseTaskId && !b.beautyTaskId && !b.onlyDate && b.frequency !== 'mensal')
+  const pref = usePreference<{ draft: Record<string, number[]> | null }>('montar-rotina', { draft: null })
+  const update = useUpdate('routine_blocks')
+  const draft = pref.value.draft ?? {}
+  const items: WeekItem[] = blocks.map((b) => {
+    const daily = (b.frequency ?? 'diario') === 'diario' && !b.weekdays.length
+    const days = draft[b.id] ?? b.weekdays
+    const minutes = b.startTime && b.endTime ? Math.max(0, Number(b.endTime.slice(0, 2)) * 60 + Number(b.endTime.slice(3)) - (Number(b.startTime.slice(0, 2)) * 60 + Number(b.startTime.slice(3)))) : null
+    return { id: b.id, title: b.title, sub: b.startTime ? b.startTime : undefined, days: daily ? [] : days, times: daily ? 0 : Math.max(b.target ?? b.weekdays.length ?? 1, days.length, 1), minutes, daily, dailyOn: daily }
+  })
+  const changed = blocks.filter((b) => draft[b.id] && !same(draft[b.id]!, b.weekdays))
+  return {
+    key: 'rotina',
+    label: 'Rotina',
+    color,
+    items,
+    setDays: (id, days) => pref.save({ draft: { ...draft, [id]: days } }),
+    dirty: changed.length,
+    hasDraft: !!pref.value.draft,
+    confirm: () => {
+      for (const b of changed) update.mutate({ id: b.id, patch: { weekdays: sorted(draft[b.id]!) } })
+      pref.save({ draft: null })
+    },
+    reset: () => pref.save({ draft: null }),
+    empty: 'Nenhuma atividade de toda semana na Rotina.',
+  }
+}
+
+/** Treinos: cada treino nos dias da semana (o mesmo plano da página Treinos). */
+export function useFitWeek(color: string): WeekSource {
+  const sessions = (useCollection('fit_sessions').data ?? EMPTY).filter((s) => !s.deletedAt && !s.archived)
+  const pref = usePreference<{ draft: Record<string, number[]> | null }>('montar-treinos', { draft: null })
+  const update = useUpdate('fit_sessions')
+  const draft = pref.value.draft ?? {}
+  const items: WeekItem[] = sessions.map((s) => {
+    const days = draft[s.id] ?? s.weekdays
+    return { id: s.id, title: s.name, sub: s.focus ?? s.modality ?? undefined, color: s.color ?? undefined, days, times: Math.max(s.weekdays.length, days.length, 1), minutes: s.durationMin ?? null }
+  })
+  const changed = sessions.filter((s) => draft[s.id] && !same(draft[s.id]!, s.weekdays))
+  return {
+    key: 'treinos',
+    label: 'Treinos',
+    color,
+    items,
+    setDays: (id, days) => pref.save({ draft: { ...draft, [id]: days } }),
+    dirty: changed.length,
+    hasDraft: !!pref.value.draft,
+    confirm: () => {
+      for (const s of changed) update.mutate({ id: s.id, patch: { weekdays: sorted(draft[s.id]!) } })
+      pref.save({ draft: null })
+    },
+    reset: () => pref.save({ draft: null }),
+    empty: 'Nenhum treino criado ainda.',
+  }
+}
+
+type StudyDraft = { days?: Record<string, number[]>; times?: Record<string, number>; min?: Record<string, number>; at?: Record<string, string> }
+
+/** Estudos: os tópicos “estudando agora” (Já iniciei ou Em andamento) e os que já têm sessão na rotina. */
+export function useStudyWeek(color: string = STUDY_COLOR): WeekSource {
+  const topics = useCollection('study_topics').data ?? EMPTY
+  const groups = useCollection('study_groups').data ?? EMPTY
+  const events = useCollection('events').data ?? EMPTY
+  const pref = usePreference<{ draft: StudyDraft | null }>('montar-estudos', { draft: null })
+  const insert = useInsert('events')
+  const update = useUpdate('events')
+  const remove = useRemove('events')
+  const today = todayISO()
+  const draft = pref.value.draft ?? {}
+  const save = (d: StudyDraft) => pref.save({ draft: d })
+  const list = useMemo(() => topics.filter((t) => !t.deletedAt && (t.status === 'em_andamento' || t.status === 'ja_iniciei' || !!planSessionOf(events, t.id, today))), [topics, events, today])
+  const groupName = (id?: string | null) => {
+    const g = id ? groups.find((x) => x.id === id) : undefined
+    const p = g?.parentId ? groups.find((x) => x.id === g.parentId) : undefined
+    return { label: p?.name ?? g?.name, color: p?.color ?? g?.color ?? null }
+  }
+  const plan = list.map((t) => {
+    const base = planBase(events, t.id, today)
+    const days = draft.days?.[t.id] ?? base.days
+    return { t, base, days, times: draft.times?.[t.id] ?? Math.max(base.days.length, 2), minutes: draft.min?.[t.id] ?? base.minutes ?? 30, at: draft.at?.[t.id] ?? base.at ?? '19:00' }
+  })
+  const ops = studyPlanOps(
+    events,
+    plan.map((p) => ({ topicId: p.t.id, title: p.t.title, days: p.days, at: p.at, minutes: p.minutes })),
+    today,
+  )
+  const set = <K extends keyof StudyDraft>(k: K, id: string, v: NonNullable<StudyDraft[K]>[string]) => save({ ...draft, [k]: { ...(draft[k] ?? {}), [id]: v } })
+  const items: WeekItem[] = plan.map(({ t, days, times, minutes, at }) => {
+    const g = groupName(t.groupId)
+    return {
+      id: t.id,
+      title: t.title,
+      sub: [g.label ?? AREA_LABELS[t.area], `${times}× na semana · ${minutes} min · ${at}`].join(' · '),
+      color: (t.kind === 'pais' ? t.info.c1 : g.color) ?? color,
+      days,
+      times: Math.max(times, days.length),
+      minutes,
+      extra: (
+        <div className="wk-study-opts" role="group" aria-label={`Como estudar ${t.title}`}>
+          <label>
+            <span>Vezes</span>
+            <select value={times} onChange={(e) => set('times', t.id, Number(e.target.value))} aria-label={`Vezes na semana: ${t.title}`}>
+              {[1, 2, 3, 4, 5, 6, 7].map((n) => (
+                <option key={n} value={n}>
+                  {n}× na semana
+                </option>
+              ))}
+            </select>
+          </label>
+          <label>
+            <span>Duração</span>
+            <select value={minutes} onChange={(e) => set('min', t.id, Number(e.target.value))} aria-label={`Duração: ${t.title}`}>
+              {[15, 20, 30, 45, 60, 90, 120].map((n) => (
+                <option key={n} value={n}>
+                  {n < 60 ? `${n} min` : `${n / 60} h`}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label>
+            <span>Horário</span>
+            <input type="time" value={at} onChange={(e) => e.target.value && set('at', t.id, e.target.value)} aria-label={`Horário: ${t.title}`} />
+          </label>
+        </div>
+      ),
+    }
+  })
+  return {
+    key: 'estudos',
+    label: 'Estudos',
+    color,
+    items,
+    setDays: (id, days) => set('days', id, days),
+    dirty: ops.length,
+    hasDraft: !!pref.value.draft,
+    confirm: () => {
+      for (const o of ops) {
+        if (o.op === 'create') insert.mutate(o.data)
+        else if (o.op === 'update') update.mutate({ id: o.id, patch: o.patch })
+        else {
+          const e = events.find((x) => x.id === o.id)
+          if (e) remove.mutate(e)
+        }
+      }
+      pref.save({ draft: null })
+    },
+    reset: () => pref.save({ draft: null }),
+    empty: 'Nenhum tópico “estudando agora”. Marque um tópico como “Já iniciei” ou “Em andamento” e ele aparece aqui.',
+  }
+}

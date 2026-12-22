@@ -16,6 +16,9 @@ import { hoursLabel, sessionMinutes } from '@/domain/study-progress'
 import { useStudyData, type StudyData } from './data'
 import { CalendarBoard, type CalendarScope } from '../calendar/CalendarPage'
 import type { CalendarData } from '@/domain/calendar'
+import { PlanSwitch } from '../routine/PlanSwitch'
+import { WeekPlanner } from '../routine/WeekPlanner'
+import { useStudyWeek } from '../routine/weekSources'
 
 const EMPTY: never[] = []
 const HHMM = /^\d{2}:\d{2}$/
@@ -83,6 +86,7 @@ export function StudyCalendarView() {
   const { logs } = useStudySessions()
   const today = todayISO()
   const [dlg, setDlg] = useState<{ event: CalendarEvent | null; date: string; occurrence?: string } | null>(null)
+  const [view, setView] = useState<'cal' | 'montar'>('cal')
   const events = useCollection('events').data ?? EMPTY
   const scope = useMemo<CalendarScope>(
     () => ({
@@ -110,10 +114,17 @@ export function StudyCalendarView() {
   )
   return (
     <div className="flex flex-col gap-5">
-      <CalendarBoard scope={scope} />
+      <PlanSwitch view={view} onChange={setView} />
+      {view === 'montar' ? <StudyPlanner /> : <CalendarBoard scope={scope} />}
       <StudySessionDialog open={!!dlg} onOpenChange={(o) => !o && setDlg(null)} event={dlg?.event ?? null} draft={dlg && !dlg.event ? { date: dlg.date } : null} occurrence={dlg?.occurrence} />
     </div>
   )
+}
+
+/** Montar a rotina de estudos: só os estudos, cada tópico na cor do seu idioma ou categoria. */
+function StudyPlanner() {
+  const src = useStudyWeek()
+  return <WeekPlanner sources={[src]} label="Montar a rotina de estudos" note="Ao confirmar, cada tópico vira uma sessão de estudo que se repete nesses dias (no Calendário de Estudos e no Calendário geral). Se mudar depois, a sessão antiga termina ontem e o que já foi feito continua no histórico." />
 }
 
 /** Resumo do período: feitas, planejadas, horas, as cores (legenda) e as fichas que esperam revisão. */

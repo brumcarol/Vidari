@@ -9033,3 +9033,18 @@ body:has(.nt-col-rs.is-active) { cursor: col-resize; user-select: none; }
 .dialog-content .form-more > summary small { font-weight: 400; color: var(--v-muted); margin-left: .25rem; }
 .dialog-content form .form-two .field:not(.is-title, .is-area) { display: flex; flex-direction: column; align-items: stretch; gap: .3rem; }
 .dialog-content form .form-two .field:not(.is-title, .is-area) > * { grid-column: auto; }
+/* Montar a rotina com várias páginas (Calendário geral e de Estudos, 22/12) */
+.wk-switch { display: flex; justify-content: flex-start; }
+.wk-filter { display: flex; flex-wrap: wrap; gap: .4rem; margin-bottom: .75rem; }
+.wk-filter-chip i { width: .6rem; height: .6rem; border-radius: 99px; background: var(--p); display: inline-block; }
+.wk-daily { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem; padding: .55rem .7rem; margin-bottom: .75rem; border-radius: 12px; background: var(--v-surface-2); }
+.wk-daily > b { font-size: .75rem; letter-spacing: .04em; text-transform: uppercase; color: var(--v-muted); margin-right: .25rem; }
+.wk-src + .wk-src { margin-top: .75rem; padding-top: .6rem; border-top: 1px dashed var(--v-line); }
+.wk-src-h { display: flex; align-items: center; gap: .4rem; }
+.wk-src-h::before { content: ''; width: .6rem; height: .6rem; border-radius: 99px; background: var(--p); }
+.wk-pool-item { display: flex; flex-direction: column; gap: .3rem; }
+.wk-study-opts { display: flex; flex-wrap: wrap; gap: .35rem; padding: 0 .15rem .35rem; }
+.wk-study-opts label { display: flex; flex-direction: column; gap: .1rem; font-size: .68rem; color: var(--v-muted); }
+.wk-study-opts select, .wk-study-opts input { font-size: .78rem; padding: .2rem .35rem; border-radius: 8px; border: 1px solid var(--v-line); background: var(--v-surface); color: var(--v-ink); }
+.wk-plan .plan-chip { min-width: 0; max-width: 100%; }
+.wk-plan .plan-chip-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; word-break: normal; overflow-wrap: normal; }
