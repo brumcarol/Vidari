@@ -22,6 +22,8 @@ import { todayISO } from '@/lib/format'
 import { SearchBox } from '../common/SearchBox'
 import { matchesItem } from '@/lib/search'
 import { DrawButton } from '../draw/DrawDialog'
+import { PeriodPicker } from '../common/PeriodPicker'
+import { finishedIn, isAllTime, periodLabel, periodYears, type PeriodSel } from '@/domain/journal'
 import { useEditItem } from '../item/useOpenItem'
 
 const IDS = ['board'] as const
@@ -72,7 +74,10 @@ export function ShelfPage() {
   const views = usePageViews('biblioteca-estante', 'books', OPTIONS, DEFAULTS)
   const stored = views.optionsOf('board').shelfFilter as ShelfFilter | undefined
   const filter: ShelfFilter = stored && SHELF_FILTERS.includes(stored) ? stored : 'todos'
-  const all = (bq.data ?? EMPTY).filter((b) => matchesItem(b, find))
+  // período (22/12): os livros terminados nos meses/anos escolhidos (pela data em que terminou, e as releituras); vale nas três visualizações
+  const period = (views.optionsOf('board').period as PeriodSel | undefined) ?? {}
+  const years = periodYears((bq.data ?? EMPTY).flatMap((b) => [b.finishedOn, ...(b.readLog ?? []).map((r) => r.date)]), todayISO())
+  const all = (bq.data ?? EMPTY).filter((b) => matchesItem(b, find) && finishedIn(b, period))
   const books = shelfBooks(all, filter)
   const count = (f: ShelfFilter) => shelfBooks(all, f).length
   const { ref, width } = useShelfWidth()
@@ -97,6 +102,7 @@ export function ShelfPage() {
           <ViewTabs label="Visualização da estante" options={OPTIONS} enabled={views.enabled} value={view} onChange={setPicked} />
           <div className="ml-auto flex flex-wrap items-center gap-2">
             <SearchBox label="Buscar na Estante" value={find} onChange={setFind} />
+            <PeriodPicker label="Lidos em" value={period} onChange={(p) => views.setOptions('board', { period: p })} years={years} />
             <ViewsMenu pageLabel="Estante" options={OPTIONS} enabled={views.enabled} onToggle={views.toggle} onMove={views.move} />
             <DrawButton kind="livro" />
             {view === 'board' && <ShelfTools wood={wood} onWood={setWood} onArrange={() => setArranging((v) => !v)} onOrnament={() => setOrn('novo')} />}
@@ -126,7 +132,7 @@ export function ShelfPage() {
               </button>
             ))}
           </div>
-          {!books.length && <p className="shelf-empty">{filter === 'todos' ? 'Os livros que você cadastrar em Livros aparecem aqui sozinhos.' : `Nenhum livro em “${SHELF_FILTER_LABELS[filter]}”.`}</p>}
+          {!books.length && <p className="shelf-empty">{!isAllTime(period) ? `Nenhum livro terminado em ${periodLabel(period)}.` : filter === 'todos' ? 'Os livros que você cadastrar em Livros aparecem aqui sozinhos.' : `Nenhum livro em “${SHELF_FILTER_LABELS[filter]}”.`}</p>}
           <div ref={ref} className="shelf-inner">
             {rows.map((row, r) => {
               const gaps = ornamentGaps(row, inner, scale, rowH - 6)

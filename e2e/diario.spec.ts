@@ -49,7 +49,7 @@ test('Diário: sessão guiada salva sozinha e aparece no Arquivo', async ({ page
 test('Diário emocional: registrar uma emoção e ver no histórico', async ({ page }) => {
   await page.goto('/palavras/diario/emocional')
   const form = page.getByRole('region', { name: 'Novo registro' })
-  await form.getByRole('group', { name: 'Emoções (uma ou mais)' }).getByRole('button', { name: 'Calma', exact: true }).click()
+  await form.getByRole('group', { name: 'Emoções (a primeira é a principal)' }).getByRole('button', { name: 'Calma', exact: true }).click()
   await form.getByRole('button', { name: 'Intensidade 4' }).click()
   await form.getByRole('button', { name: 'Salvar registro' }).click()
   await expect(page.getByText('Registro emocional guardado.')).toBeVisible()

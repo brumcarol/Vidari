@@ -1,0 +1,138 @@
+import { expect, test } from '@playwright/test'
+
+/** Diário pessoal e Diário de leitura (22/12), no modo local. */
+test('Diário: responder uma pergunta, salvar sozinho e ver no Arquivo e no Caderno', async ({ page }) => {
+  const errors: string[] = []
+  page.on('pageerror', (e) => errors.push(e.message))
+  await page.goto('/palavras/meu-diario')
+  await expect(page.getByRole('heading', { level: 1, name: 'Diário' })).toBeVisible()
+  await page.getByRole('link', { name: 'Começar a escrever' }).click()
+  await expect(page.getByRole('heading', { level: 1, name: 'Hoje' })).toBeVisible()
+  const paper = page.getByRole('article', { name: /^Meu dia:/ })
+  await paper.getByRole('button', { name: '+ Como foi meu dia?' }).click()
+  await paper.getByLabel('Como foi meu dia?').fill('Um dia tranquilo de teste.')
+  await paper.getByLabel('Título do dia').click()
+  await paper.getByLabel('Título do dia').fill('Dia de teste')
+  await paper.getByRole('textbox', { name: 'Escrita livre' }).click()
+  await page.waitForTimeout(1200)
+  await page.reload()
+  await expect(paper.getByLabel('Como foi meu dia?')).toHaveValue('Um dia tranquilo de teste.')
+  await expect(paper.getByLabel('Título do dia')).toHaveValue('Dia de teste')
+
+  // emocional: o mesmo registro aparece no Diário emocional (sem duplicar)
+  await page.getByRole('tab', { name: 'Meu emocional' }).click()
+  const form = page.getByRole('region', { name: 'Novo registro' })
+  await form.getByRole('group', { name: 'Emoções (a primeira é a principal)' }).getByRole('button', { name: 'Calma', exact: true }).click()
+  await form.getByRole('button', { name: 'Intensidade 4' }).click()
+  await form.getByRole('button', { name: 'Salvar registro' }).click()
+  await expect(page.getByRole('article', { name: /^Registro emocional das/ })).toHaveCount(1)
+  await page.goto('/palavras/diario/emocional')
+  await expect(page.getByRole('button', { name: 'Excluir registro' })).toHaveCount(1)
+
+  // páginas extras
+  await page.goto('/palavras/meu-diario/dia?aba=paginas')
+  await page.getByRole('button', { name: 'Nova página' }).click()
+  await page.getByRole('dialog').getByRole('button', { name: /Memória/ }).first().click()
+  await page.getByLabel('Nome da página').fill('Uma memória (teste)')
+  await page.getByLabel('Nome da página').blur()
+  await page.waitForTimeout(1000)
+  await page.goto('/palavras/meu-diario/dia?aba=paginas')
+  await expect(page.getByRole('button', { name: /^Uma memória \(teste\)/ })).toBeVisible()
+
+  // arquivo e caderno
+  await page.goto('/palavras/meu-diario/arquivo')
+  await expect(page.getByText('1 dia encontrado')).toBeVisible()
+  await page.getByRole('button', { name: 'Com páginas extras' }).click()
+  await expect(page.getByText('1 dia encontrado')).toBeVisible()
+  await page.getByRole('button', { name: 'Completos' }).click()
+  await expect(page.getByText('0 dias encontrados')).toBeVisible()
+  await page.goto('/palavras/meu-diario/caderno')
+  await expect(page.getByRole('heading', { name: 'Dia de teste' })).toBeVisible()
+  await expect(page.getByText('Um dia tranquilo de teste.')).toBeVisible()
+  await page.goto('/palavras/meu-diario/retrospectiva')
+  await expect(page.getByText('Um dia tranquilo de teste.')).toBeVisible()
+  expect(errors).toEqual([])
+})
+
+test('Diário: rotinas Preencher Diário entram na Rotina sem duplicar', async ({ page }) => {
+  await page.goto('/palavras/meu-diario')
+  const sw = page.getByRole('switch', { name: 'Preencher Diário na Rotina, todo dia' })
+  await sw.check()
+  await expect(page.getByText('todo dia · sem horário').first()).toBeVisible()
+  await sw.uncheck()
+  await sw.check()
+  await page.goto('/rotina')
+  await expect(page.getByText('Preencher Diário', { exact: true })).toHaveCount(1)
+})
+
+test('Diário de leitura: registro com páginas lidas, frase que vai para o livro, abas que mudam de ordem', async ({ page }) => {
+  const errors: string[] = []
+  page.on('pageerror', (e) => errors.push(e.message))
+  await page.goto('/biblioteca/livros')
+  await page.getByRole('button', { name: 'Novo livro' }).click()
+  const d = page.getByRole('dialog')
+  await d.getByLabel('Nome do livro').fill('Livro do Diário (teste)')
+  await d.getByLabel('Páginas', { exact: true }).fill('200')
+  await d.getByLabel('Status').selectOption('lendo')
+  await d.getByRole('button', { name: 'Criar livro' }).click()
+  await expect(page.getByRole('heading', { level: 1, name: 'Livro do Diário (teste)' })).toBeVisible()
+
+  // a mesma página nos dois lugares
+  await page.goto('/palavras/diario-de-leitura')
+  await expect(page.getByRole('heading', { level: 1, name: 'Diário de leitura' })).toBeVisible()
+  const now = page.getByRole('region', { name: 'Lendo agora: Livro do Diário (teste)' })
+  await now.getByRole('button', { name: 'Registro' }).click()
+  const f = page.getByRole('dialog')
+  await f.getByLabel('Da página').fill('10')
+  await f.getByLabel('Até a página').fill('40')
+  await expect(f.getByText('30 páginas lidas neste registro')).toBeVisible()
+  await f.getByLabel('Tempo (minutos)').fill('45')
+  await f.getByLabel('Comentários sobre o trecho').fill('Começou muito bem (teste).')
+  await f.getByRole('button', { name: 'Frase' }).click()
+  await f.getByRole('textbox', { name: 'Frase 1' }).fill('Uma frase guardada (teste).')
+  await f.getByRole('button', { name: 'Salvar registro' }).click()
+  await expect(now.getByText(/Página 40 de 200/)).toBeVisible()
+
+  await now.getByRole('button', { name: 'Abrir o diário do livro' }).click()
+  const area = page.getByRole('article', { name: 'Diário de leitura: Livro do Diário (teste)' })
+  await expect(area.getByText('Começou muito bem (teste).')).toBeVisible()
+  await area.getByRole('tab', { name: 'Frases' }).click()
+  await expect(area.getByText('“Uma frase guardada (teste).”')).toBeVisible()
+  await area.getByRole('tab', { name: 'Avaliação completa' }).dispatchEvent('click')
+  await expect(area.getByText(/A avaliação abre quando você terminar/)).toBeVisible()
+
+  // a frase é a mesma da página do livro
+  await area.getByRole('link', { name: 'Na Biblioteca' }).click()
+  await page.getByRole('tab', { name: /^Frases/ }).click()
+  await expect(page.getByText('“Uma frase guardada (teste).”')).toBeVisible()
+
+  // a antiga Biblioteca › Avaliações leva para o Diário de leitura, na parte das avaliações
+  await page.goto('/biblioteca/avaliacoes')
+  await expect(page).toHaveURL(/\/biblioteca\/diario-de-leitura\?parte=avaliacoes/)
+  await expect(page.getByRole('tablist', { name: 'Partes das Avaliações' })).toBeVisible()
+
+  // estatísticas com período
+  await page.goto('/palavras/diario-de-leitura?parte=stats')
+  await expect(page.getByText('páginas lidas', { exact: true })).toBeVisible()
+  expect(errors).toEqual([])
+})
+
+test('Estante: filtro de período (lidos em) nas três visualizações', async ({ page }) => {
+  await page.goto('/biblioteca/livros')
+  await page.getByRole('button', { name: 'Novo livro' }).click()
+  const d = page.getByRole('dialog')
+  await d.getByLabel('Nome do livro').fill('Lido na estante (teste)')
+  await d.getByLabel('Status').selectOption('lido')
+  await d.getByRole('button', { name: 'Criar livro' }).click()
+  await expect(page.getByRole('heading', { level: 1, name: 'Lido na estante (teste)' })).toBeVisible()
+  await page.goto('/biblioteca/estante')
+  await page.getByRole('button', { name: /^Lidos em: tudo/ }).click()
+  const y = String(new Date().getFullYear())
+  await page.getByRole('dialog').getByRole('button', { name: `janeiro de ${y}` }).click()
+  await page.getByRole('dialog').getByRole('button', { name: 'Pronto' }).click()
+  await expect(page.getByText(`Nenhum livro terminado em jan ${y}.`)).toBeVisible()
+  await page.getByRole('button', { name: /^Lidos em:/ }).click()
+  await page.getByRole('dialog').getByRole('button', { name: 'Limpar' }).click()
+  await page.getByRole('dialog').getByRole('button', { name: 'Pronto' }).click()
+  await expect(page.getByText(`Nenhum livro terminado em jan ${y}.`)).toHaveCount(0)
+})

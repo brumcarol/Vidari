@@ -18,7 +18,7 @@ describe('Lixeira geral', () => {
   it('nome, tipo, página de origem e a mais recente primeiro', () => {
     expect(items.map((i) => i.name)).toEqual(['Duna', 'Avaliação de livro: Duna', 'Trocar a lâmpada', 'Dark'])
     expect(items[2]).toMatchObject({ type: 'Tarefa', module: 'Casa' })
-    expect(items[1]).toMatchObject({ module: 'Avaliações', page: 'biblioteca-avaliacoes' })
+    expect(items[1]).toMatchObject({ module: 'Diário de leitura', page: 'biblioteca-avaliacoes' })
     expect(items[3]).toMatchObject({ type: 'Filme ou série', module: 'Séries' })
   })
 

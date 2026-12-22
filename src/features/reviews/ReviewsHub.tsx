@@ -40,7 +40,7 @@ export const REVIEW_SUBPAGES = [
 /** As Avaliações de cada página, em cartões na Avaliações geral. */
 const OTHER_HUBS: { key: string; label: string; path: string; icon: string; color: string; kinds: HubKind[] }[] = [
   { key: 'assistir', label: 'Assistir', path: '/assistir/avaliacoes', icon: 'clapperboard', color: '#3c8a5c', kinds: ['filme', 'serie'] },
-  { key: 'biblioteca', label: 'Biblioteca', path: '/biblioteca/avaliacoes', icon: 'library', color: '#7a5338', kinds: ['livro', 'saga'] },
+  { key: 'biblioteca', label: 'Biblioteca', path: '/biblioteca/diario-de-leitura', icon: 'library', color: '#7a5338', kinds: ['livro', 'saga'] },
   { key: 'explorar', label: 'Explorar', path: '/explorar/avaliacoes', icon: 'compass', color: '#8a4a7a', kinds: ['lugar'] },
   { key: 'ouvir', label: 'Ouvir', path: '/ouvir/avaliacoes', icon: 'headphones', color: '#2c6a80', kinds: ['album'] },
 ]
@@ -140,7 +140,8 @@ export function ReviewsHub({ scope, emptyPending, withSummary = false, search: s
   const rs = useSearch({ strict: false }) as ReviewSearch
   // só a Avaliações geral tem resumo e subpáginas; nas outras, Escritas e Para escrever são abas dentro da página (07/12)
   const tab = rs.aba ?? (withSummary ? 'resumo' : 'escritas')
-  const setTab = (aba: 'escrever' | 'escritas') => void navigate({ to: '.', search: withSummary || aba !== 'escritas' ? { aba } : {} } as never)
+  // mantém o resto do endereço (no Diário de leitura, a parte ?parte=avaliacoes)
+  const setTab = (aba: 'escrever' | 'escritas') => void navigate({ to: '.', search: ((s: Record<string, unknown>) => ({ ...s, aba: withSummary || aba !== 'escritas' ? aba : undefined })) as never } as never)
   const vkey = scope.filter((k) => !LATER_KINDS.includes(k)).join('-') || scope.join('-')
   const views = usePageViews(`avaliacoes-${vkey}`, 'reviews', OPTIONS, DEFAULTS)
   const [picked, setPicked] = useState<RView | null>(null)
@@ -361,7 +362,7 @@ export function ReviewsHub({ scope, emptyPending, withSummary = false, search: s
             parts={OTHER_HUBS.map((h) => {
               const d = done.filter((x) => h.kinds.includes(x.kind)).length
               const pd = pending.filter((x) => h.kinds.includes(x.kind)).length
-              return { key: h.key, label: h.label, info: `${pd} para escrever · ${d} ${d === 1 ? 'escrita' : 'escritas'}`, icon: h.icon, color: h.color, onOpen: () => void navigate({ to: h.path } as never) }
+              return { key: h.key, label: h.label, info: `${pd} para escrever · ${d} ${d === 1 ? 'escrita' : 'escritas'}`, icon: h.icon, color: h.color, onOpen: () => void navigate({ to: h.path, search: h.key === 'biblioteca' ? { parte: 'avaliacoes' } : {} } as never) }
             })}
           />
           <div className="grid gap-4 tablet:grid-cols-2">

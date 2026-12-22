@@ -5,7 +5,7 @@ import { Button } from '@/design-system/components'
 import { toast } from '@/design-system/components/Toaster'
 import { addDaysISO, localDayOf, todayISO } from '@/lib/format'
 import { reflectionOf } from './content/reflections'
-import { EMOTION_FIELDS } from './content/tools'
+import { EMOTION_FIELD_SHORT, EMOTION_FIELDS } from './content/tools'
 import { dataList, dataText, useDiaryData, useEntrySaver, whenShort } from './data'
 import { strongestByDay } from './emotion'
 import { EmotionInCalendarToggle } from './DayEmotion'
@@ -42,8 +42,6 @@ export function EmotionalPage() {
   )
 }
 
-const FIELD_SHORT: Record<string, string> = { situation: 'Situação', thoughts: 'Pensamentos', reactions: 'Reações', needs: 'Necessidades' }
-
 /** Data e hora local (AAAA-MM-DDTHH:MM) para o campo de data e hora. */
 const localInput = (iso: string) => {
   const d = new Date(iso)
@@ -51,50 +49,97 @@ const localInput = (iso: string) => {
   return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`
 }
 
-export function EmotionForm({ entry, onDone }: { entry: TherapyEntry | null; onDone: () => void }) {
+/** A intensidade de cada emoção de um registro (os antigos só têm uma: vale para a principal). */
+export function levelsOf(e: TherapyEntry): Record<string, number> {
+  const raw = e.data?.levels
+  const out: Record<string, number> = {}
+  if (raw && typeof raw === 'object') for (const [k, v] of Object.entries(raw as Record<string, unknown>)) if (Number(v) > 0) out[k] = Number(v)
+  const first = dataList(e, 'emotions')[0]
+  if (first && !out[first] && Number(e.data?.intensity) > 0) out[first] = Number(e.data?.intensity)
+  return out
+}
+
+/**
+ * Registrar o que sente (o mesmo registro aparece aqui e no Diário › Meu emocional).
+ * A primeira emoção é a principal; cada emoção pode ter a sua intensidade (a da principal fica em `intensity`, como antes).
+ */
+export function EmotionForm({ entry, onDone, defaultDay, title }: { entry: TherapyEntry | null; onDone: () => void; /** o dia do Diário em que o registro novo nasce */ defaultDay?: string; title?: string }) {
   const saver = useEntrySaver()
   const [emotions, setEmotions] = useState<string[]>(entry ? dataList(entry, 'emotions') : [])
-  const [intensity, setIntensity] = useState<number | null>(entry ? Number(entry.data?.intensity) || null : null)
+  const [levels, setLevels] = useState<Record<string, number>>(() => (entry ? levelsOf(entry) : {}))
   const [fields, setFields] = useState<Record<string, string>>(() => Object.fromEntries(EMOTION_FIELDS.map((f) => [f.id, entry ? dataText(entry, f.id) : ''])))
   const [notes, setNotes] = useState(entry?.body ?? '')
-  const [when, setWhen] = useState(localInput(entry?.at ?? new Date().toISOString()))
+  const startAt = () => (defaultDay && defaultDay !== todayISO() ? new Date(`${defaultDay}T21:00`).toISOString() : new Date().toISOString())
+  const [when, setWhen] = useState(localInput(entry?.at ?? startAt()))
   // os campos ficam fechados ("+ Situação") até tocar; os que já têm texto abrem sozinhos
   const [opened, setOpened] = useState<string[]>(() => [...EMOTION_FIELDS.filter((f) => entry && dataText(entry, f.id)).map((f) => f.id), ...(entry?.body ? ['notes'] : [])])
   const openField = (id: string) => setOpened((o) => (o.includes(id) ? o : [...o, id]))
+  const main = emotions[0]
+  const setMain = (e: string) => setEmotions([e, ...emotions.filter((x) => x !== e)])
+  const setLevel = (e: string, n: number | null) => setLevels((l) => {
+    const next = { ...l }
+    if (n) next[e] = n
+    else delete next[e]
+    return next
+  })
   const save = () => {
     if (!emotions.length) return
     const at = new Date(when).toISOString()
-    const payload = { at, day: localDayOf(at), title: emotions.join(', '), body: notes, data: { emotions, intensity, ...fields } }
+    const lv = Object.fromEntries(emotions.filter((e) => levels[e]).map((e) => [e, levels[e]!]))
+    const payload = { at, day: localDayOf(at), title: emotions.join(', '), body: notes, data: { ...(entry?.data ?? {}), emotions, intensity: main ? (lv[main] ?? null) : null, levels: lv, ...fields } }
     if (entry) saver.update(entry.id, payload)
     else saver.create('emocao', payload)
-    toast({ message: entry ? 'Registro atualizado.' : 'Registro emocional guardado.' })
+    toast({ message: entry ? 'Registro atualizado.' : defaultDay ? 'Registro emocional guardado (aparece também no Diário emocional).' : 'Registro emocional guardado.' })
     onDone()
     if (!entry) {
       setEmotions([])
-      setIntensity(null)
+      setLevels({})
       setFields(Object.fromEntries(EMOTION_FIELDS.map((f) => [f.id, ''])))
       setNotes('')
       setOpened([])
-      setWhen(localInput(new Date().toISOString()))
+      setWhen(localInput(startAt()))
     }
   }
   return (
     <section className="card dt-form" aria-label={entry ? 'Editar registro' : 'Novo registro'}>
       <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h2 className="dt-h2">{entry ? 'Editar registro' : 'Como você está?'}</h2>
+        <h2 className="dt-h2">{entry ? 'Editar registro' : (title ?? 'Como você está?')}</h2>
         <label className="flex items-center gap-2 text-xs text-muted">
           Quando
           <input type="datetime-local" className="input input-sm" value={when} onChange={(e) => e.target.value && setWhen(e.target.value)} />
         </label>
       </div>
-      <EmotionPicker value={emotions} onChange={setEmotions} />
-      <IntensityPicker value={intensity} onChange={setIntensity} />
+      <EmotionPicker value={emotions} onChange={setEmotions} label="Emoções (a primeira é a principal)" />
+      {emotions.length === 1 && <IntensityPicker value={levels[main!] ?? null} onChange={(n) => setLevel(main!, n)} />}
+      {emotions.length > 1 && (
+        <div className="dt-field" role="group" aria-label="Intensidade de cada emoção">
+          <span className="dt-label">Intensidade de cada emoção</span>
+          <div className="dt-levels">
+            {emotions.map((e) => (
+              <div key={e} className="dt-level-row" style={{ '--ec': emotionColor(e) } as CSSProperties}>
+                <span className="dt-level-name">
+                  <i aria-hidden />
+                  {e}
+                  {e === main ? (
+                    <small className="dt-main-tag">principal</small>
+                  ) : (
+                    <button type="button" className="dt-main-btn" onClick={() => setMain(e)} aria-label={`Fazer de ${e} a emoção principal`}>
+                      tornar principal
+                    </button>
+                  )}
+                </span>
+                <IntensityPicker value={levels[e] ?? null} onChange={(n) => setLevel(e, n)} label={`Intensidade de ${e}`} />
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
       {opened.length > 0 && (
         <div className="dt-grid2">
           {EMOTION_FIELDS.filter((f) => opened.includes(f.id)).map((f) => (
             <label key={f.id} className="dt-field">
               <span className="dt-label">{f.label}</span>
-              <textarea className="input dt-area" rows={2} autoFocus={!entry} value={fields[f.id]} onChange={(e) => setFields({ ...fields, [f.id]: e.target.value })} />
+              <textarea className="input dt-area" rows={3} autoFocus={!entry} value={fields[f.id]} onChange={(e) => setFields({ ...fields, [f.id]: e.target.value })} />
             </label>
           ))}
           {opened.includes('notes') && (
@@ -107,7 +152,7 @@ export function EmotionForm({ entry, onDone }: { entry: TherapyEntry | null; onD
       )}
       {opened.length < EMOTION_FIELDS.length + 1 && (
         <div className="dt-more" role="group" aria-label="Mais campos (opcionais)">
-          {[...EMOTION_FIELDS.map((f) => ({ id: f.id, label: FIELD_SHORT[f.id] ?? f.label })), { id: 'notes', label: 'Observações' }]
+          {[...EMOTION_FIELDS.map((f) => ({ id: f.id, label: EMOTION_FIELD_SHORT[f.id] ?? f.label })), { id: 'notes', label: 'Observações' }]
             .filter((f) => !opened.includes(f.id))
             .map((f) => (
               <button key={f.id} type="button" onClick={() => openField(f.id)}>

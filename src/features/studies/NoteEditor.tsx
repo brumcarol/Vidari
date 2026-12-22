@@ -5,7 +5,8 @@ import type { NoteBlock, NoteBlockType } from '@/domain/entities'
 import { applyMark, clearMarks, joinMarks, markRuns, newBlockId, newTable, shiftMarks, splitMarks, styleAt, type MarkStyle } from '@/domain/studies'
 import { TableBlock } from './TableBlock'
 import { ColorDots } from '../common/Capsule'
-import { MediaError, uploadPhoto, usePhotoUrl } from '@/data/media'
+import { MediaError, uploadFile, uploadPhoto, useFileUrl, usePhotoUrl } from '@/data/media'
+import { embedUrl } from '../music/embed'
 import { toast } from '@/design-system/components/Toaster'
 import { cn } from '@/lib/cn'
 
@@ -28,6 +29,8 @@ export const BLOCK_OPTIONS: Opt[] = [
   { type: 'quote', label: 'Citação', hint: 'Trecho com barra ao lado', keys: 'citacao quote >' },
   { type: 'toggle', label: 'Alternador', hint: 'Abre e fecha o texto de dentro', keys: 'alternador toggle esconder' },
   { type: 'image', label: 'Imagem', hint: 'Foto do aparelho ou endereço', keys: 'imagem foto figura' },
+  { type: 'gallery', label: 'Galeria', hint: 'Várias fotos ou GIFs lado a lado', keys: 'galeria fotos colagem imagens gif mosaico' },
+  { type: 'video', label: 'Vídeo ou GIF', hint: 'Vídeo curto enviado, GIF ou link do YouTube', keys: 'video gif youtube filme animacao' },
   { type: 'link', label: 'Link', hint: 'Endereço com nome', keys: 'link endereco site url' },
   { type: 'divider', label: 'Separador', hint: 'Uma linha', keys: 'separador linha divisor ---' },
   { type: 'table', label: 'Tabela', hint: 'Linhas e colunas, como no Notion', keys: 'tabela planilha colunas linhas grade table' },
@@ -138,7 +141,7 @@ export function NoteEditor(props: EditorProps) {
     }
     const extra: Partial<NoteBlock> = type === 'todo' ? { checked: false } : type === 'callout' ? { color: b.color ?? CALLOUT_COLORS[0] } : {}
     const keep = TEXT_TYPES.includes(type) && text === b.text && b.marks ? { marks: b.marks } : {}
-    commit(list.map((x) => (x.id === id ? { id, type, text: TEXT_TYPES.includes(type) ? text : '', ...keep, ...extra, ...(type === 'image' || type === 'link' ? { url: '' } : {}) } : x)))
+    commit(list.map((x) => (x.id === id ? { id, type, text: TEXT_TYPES.includes(type) ? text : '', ...keep, ...extra, ...(type === 'image' || type === 'link' || type === 'video' ? { url: '' } : {}), ...(type === 'gallery' ? { refs: [] } : {}) } : x)))
     if (TEXT_TYPES.includes(type)) setFocus({ id, pos: 'end' })
   }
 
@@ -378,6 +381,8 @@ export function NoteEditor(props: EditorProps) {
             )}
             {b.type === 'divider' && <hr className="note-hr" />}
             {b.type === 'image' && <ImageBlock block={b} onPatch={(p) => patch(b.id, p)} />}
+            {b.type === 'gallery' && <GalleryBlock block={b} onPatch={(p) => patch(b.id, p)} />}
+            {b.type === 'video' && <VideoBlock block={b} onPatch={(p) => patch(b.id, p)} />}
             {b.type === 'link' && <LinkBlock block={b} onPatch={(p) => patch(b.id, p)} />}
             {b.type === 'table' && <TableBlock block={b} onPatch={(p) => patch(b.id, p)} />}
             {b.type === 'columns' && <ColumnsBlock block={b} onPatch={(p) => patch(b.id, p)} editor={props} />}
@@ -785,6 +790,111 @@ function ImageBlock({ block, onPatch }: { block: NoteBlock; onPatch: (p: Partial
     <figure className="note-figure">
       <img src={src} alt={block.text || 'Imagem do caderno'} loading="lazy" />
       <AutoText className="note-text note-caption" value={block.text} placeholder="Legenda (opcional)" aria-label="Legenda da imagem" onChange={(v) => onPatch({ text: v })} />
+    </figure>
+  )
+}
+
+/** Uma foto da galeria (as guardadas na pasta privada abrem com link temporário). */
+function GalleryItem({ src, onRemove, alt }: { src: string; onRemove: () => void; alt: string }) {
+  const url = useFileUrl(src)
+  return (
+    <span className="note-gallery-item">
+      {url ? <img src={url} alt={alt} loading="lazy" /> : <span className="note-gallery-wait" aria-hidden />}
+      <button type="button" className="note-gallery-x" aria-label={`Tirar ${alt}`} onClick={onRemove}>
+        <Trash2 aria-hidden />
+      </button>
+    </span>
+  )
+}
+
+/** Galeria: várias fotos e GIFs (os GIFs continuam animados). */
+function GalleryBlock({ block, onPatch }: { block: NoteBlock; onPatch: (p: Partial<NoteBlock>) => void }) {
+  const refs = block.refs ?? []
+  const [busy, setBusy] = useState(false)
+  const input = useRef<HTMLInputElement>(null)
+  const pick = async (files: FileList | null) => {
+    if (!files?.length) return
+    setBusy(true)
+    const out = [...refs]
+    try {
+      for (const f of [...files].slice(0, 24 - refs.length)) {
+        if (f.type === 'image/gif') out.push((await uploadFile(f, 'diario')).ref)
+        else out.push(await uploadPhoto(f, 'diario'))
+      }
+    } catch (e) {
+      toast({ message: e instanceof MediaError ? e.message : 'Não deu para enviar a imagem.', tone: 'error' })
+    } finally {
+      onPatch({ refs: out })
+      setBusy(false)
+    }
+  }
+  return (
+    <figure className="note-gallery-wrap">
+      <div className={cn('note-gallery', refs.length === 1 && 'is-one', refs.length === 2 && 'is-two')}>
+        {refs.map((r, i) => (
+          <GalleryItem key={`${i}-${r.slice(-16)}`} src={r} alt={`imagem ${i + 1} da galeria`} onRemove={() => onPatch({ refs: refs.filter((_, j) => j !== i) })} />
+        ))}
+        {refs.length < 24 && (
+          <button type="button" className="note-gallery-add" disabled={busy} onClick={() => input.current?.click()}>
+            <ImagePlus aria-hidden /> {busy ? 'Enviando…' : refs.length ? 'Mais fotos' : 'Escolher fotos ou GIFs'}
+          </button>
+        )}
+      </div>
+      <input ref={input} type="file" accept="image/*" multiple hidden onChange={(e) => void pick(e.target.files)} />
+      <AutoText className="note-text note-caption" value={block.text} placeholder="Legenda (opcional)" aria-label="Legenda da galeria" onChange={(v) => onPatch({ text: v })} />
+    </figure>
+  )
+}
+
+/** Vídeo curto ou GIF enviado (até 20 MB), ou um link do YouTube (toca aqui dentro). */
+function VideoBlock({ block, onPatch }: { block: NoteBlock; onPatch: (p: Partial<NoteBlock>) => void }) {
+  const url = useFileUrl(block.ref ?? null)
+  const [busy, setBusy] = useState(false)
+  const [addr, setAddr] = useState('')
+  const input = useRef<HTMLInputElement>(null)
+  const yt = block.url ? embedUrl(block.url) : null
+  const pick = async (f: File | undefined) => {
+    if (!f) return
+    setBusy(true)
+    try {
+      const up = await uploadFile(f, 'diario')
+      if (up.kind !== 'video' && up.kind !== 'gif') throw new MediaError('Use um vídeo curto (MP4, WebM ou MOV) ou um GIF.')
+      onPatch({ ref: up.ref, url: '', color: up.kind })
+    } catch (e) {
+      toast({ message: e instanceof MediaError ? e.message : 'Não deu para enviar o vídeo.', tone: 'error' })
+    } finally {
+      setBusy(false)
+    }
+  }
+  if (!block.ref && !yt)
+    return (
+      <div className="note-image-empty">
+        <input ref={input} type="file" accept="video/mp4,video/webm,video/quicktime,image/gif" hidden onChange={(e) => void pick(e.target.files?.[0])} />
+        <button type="button" className="note-image-btn" disabled={busy} onClick={() => input.current?.click()}>
+          <ImagePlus aria-hidden /> {busy ? 'Enviando…' : 'Enviar vídeo ou GIF'}
+        </button>
+        <span className="text-xs text-muted">ou</span>
+        <input className="note-inline-input" placeholder="cole o link do YouTube e Enter" aria-label="Link do vídeo" value={addr} onChange={(e) => setAddr(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key !== 'Enter') return
+            if (embedUrl(addr.trim())) onPatch({ url: addr.trim() })
+            else toast({ message: 'Use um link do YouTube (ou envie o vídeo do aparelho).', tone: 'error' })
+          }}
+        />
+      </div>
+    )
+  return (
+    <figure className="note-figure note-video">
+      {yt ? (
+        <iframe src={yt} title={block.text || 'Vídeo'} loading="lazy" allow="encrypted-media; picture-in-picture" allowFullScreen />
+      ) : !url ? (
+        <span className="note-gallery-wait" aria-hidden />
+      ) : block.color === 'gif' ? (
+        <img src={url} alt={block.text || 'GIF'} loading="lazy" />
+      ) : (
+        <video src={url} controls playsInline preload="metadata" aria-label={block.text || 'Vídeo'} />
+      )}
+      <AutoText className="note-text note-caption" value={block.text} placeholder="Legenda (opcional)" aria-label="Legenda do vídeo" onChange={(v) => onPatch({ text: v })} />
     </figure>
   )
 }

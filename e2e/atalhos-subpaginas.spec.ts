@@ -5,7 +5,7 @@ test('cartões das subpáginas: abrem a subpágina e trocam cor e símbolo', asy
   for (const [url, label, names] of [
     ['/casa', 'Partes da Casa', ['Catálogo de cômodos', 'Rotina da casa']],
     ['/assistir', 'Partes de Assistir', ['Filmes', 'Séries', 'Avaliações']],
-    ['/biblioteca', 'Partes da Biblioteca', ['Livros', 'Estante', 'Avaliações']],
+    ['/biblioteca', 'Partes da Biblioteca', ['Livros', 'Estante', 'Diário de leitura']],
     ['/explorar', 'Partes de Explorar', ['Avaliações']],
     ['/ouvir', 'Partes de Ouvir', ['Música', 'Sons', 'Avaliações']],
     ['/pilares/espiritualidade', 'Partes de Espiritualidade', ['Bruxaria', 'Pombagira', 'Calendário espiritual', 'Conexão espiritual']],

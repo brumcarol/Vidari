@@ -79,6 +79,16 @@ export type ViewTypeId =
   | 'mural'
   | 'bytag'
   | 'shelf'
+  // Diário de leitura (22/12): abas da página e da área de cada livro
+  | 'reading'
+  | 'books'
+  | 'stats'
+  | 'reviews'
+  | 'entries'
+  | 'quotes'
+  | 'notes'
+  | 'rereads'
+  | 'review'
 
 export type FilterOperator = 'eq' | 'neq' | 'in' | 'contains' | 'empty' | 'notEmpty' | 'before' | 'after'
 

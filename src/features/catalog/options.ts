@@ -53,6 +53,12 @@ import {
   Ruler,
   Sparkles,
   PencilRuler,
+  BookOpenText,
+  ChartColumn,
+  Star,
+  NotebookPen,
+  Quote,
+  MessageSquareText,
 } from 'lucide-react'
 import type { ViewTypeId } from '@/views/types'
 import type { ViewOption } from '../common/PageViews'
@@ -123,6 +129,15 @@ export const CATALOG: Record<ViewTypeId, Omit<ViewOption, 'id'>> = {
   mural: { label: 'Mural', icon: StickyNote, hint: 'post-its' },
   bytag: { label: 'Por etiqueta', icon: Tags, hint: 'um grupo por etiqueta' },
   shelf: { label: 'Estante', icon: LibraryBig, hint: 'cada uma como um livro em pé' },
+  reading: { label: 'Lendo agora', icon: BookOpenText },
+  books: { label: 'Livros', icon: LibraryBig },
+  stats: { label: 'Estatísticas', icon: ChartColumn },
+  reviews: { label: 'Avaliações', icon: Star },
+  entries: { label: 'Registros', icon: NotebookPen },
+  quotes: { label: 'Frases', icon: Quote },
+  notes: { label: 'Impressões', icon: MessageSquareText },
+  rereads: { label: 'Leituras', icon: Repeat },
+  review: { label: 'Avaliação completa', icon: Star },
   diary: { label: 'Diário' },
   dashboard: { label: 'Painel' },
   history: { label: 'Histórico' },

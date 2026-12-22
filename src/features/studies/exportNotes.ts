@@ -20,7 +20,7 @@ export type ExportFormat = 'pdf' | 'docx'
 
 /** O que tem algo para mostrar no arquivo (imagens enviadas e links de página ficam de fora). */
 const shown = (b: NoteBlock) => {
-  if (b.type === 'page' || b.type === 'image' || b.type === 'sheet') return false
+  if (b.type === 'page' || b.type === 'image' || b.type === 'gallery' || b.type === 'video' || b.type === 'sheet') return false
   if (b.type === 'divider') return true
   if (b.type === 'table') return (b.rows ?? []).some((r) => r.some((c) => c.trim()))
   if (b.type === 'link') return !!(b.url || b.text.trim())

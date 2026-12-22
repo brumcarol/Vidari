@@ -979,3 +979,13 @@ Ela não quis Materiais e Biblioteca iguais ao Fichário: viraram páginas comun
 - Ficam como estão, por serem edição de um campo e não abrir uma coisa: o chip de Progresso em Estudos, as linhas de resumo da página do tópico e “Editar os seus:” em Sons (escrito assim de propósito).
 - Cartões das subpáginas: o padrão é o `SubpageHub` com os números em cápsulas (`stats`), como em Ouvir; texto (`info`) só para o que não é número (ex.: “em construção”).
 - Página lateral: regras só dentro de `.item-sidepeek` (36rem), para cada desenho de topo (`item-hero`, `gn-hero`, `bk-hero`, `sg-hero-in`, `mu-hero-in`, `es-*-hero`, `pm-hero`, `vi-hero`); a página grande não muda.
+
+## D249 — Diário pessoal e Diário de leitura (22/12)
+- Diário pessoal em duas tabelas: `journal_days` (um por data, criado só quando ela escreve; respostas em `answers` jsonb guardando também o texto da pergunta e a categoria, para a resposta sobreviver se a pergunta mudar) e `journal_pages` (páginas extras com os blocos do editor de Estudos). As perguntas ficam na preferência `diario-pessoal`.
+- Completo = pelo menos uma resposta em cada categoria de agora; parcial = alguma coisa escrita com categoria faltando (decisão dela na prévia).
+- Meu emocional não tem tabela: são os `therapy_entries` de tipo `emocao` do dia (a mesma fonte do Diário emocional). Várias emoções: a primeira é a principal; `data.intensity` continua sendo a da principal (para os gráficos de antes) e `data.levels` guarda a de cada uma.
+- Rotinas: blocos de rotina comuns (títulos “Preencher Diário” e “Preencher Diário terapêutico”), começam sem horário; ligar de novo reaproveita o bloco com o mesmo título (sem duplicar). O “Abrir” da Rotina do dia é reconhecido pelo título.
+- Diário de leitura reaproveita tudo da Biblioteca: `reading_entries` ganhou `page_from`, `minutes` e `topic` (impressão = registro com assunto e sem página). Frase nova vai para `books.quotes` (com `entryId` e `date`); os trechos antigos dos registros continuam e aparecem junto. Releitura usa “Vezes que li” (`readLog`), sem livro novo: a leitura de uma data é 1 + leituras terminadas antes dela.
+- Páginas lidas: até − da página; sem “da página”, até − a maior página anterior da mesma leitura.
+- A página é uma só em `/palavras/diario-de-leitura` e `/biblioteca/diario-de-leitura` (chave antiga `biblioteca-avaliacoes` mantida para os blocos e a Lixeira); `/biblioteca/avaliacoes` redireciona para `?parte=avaliacoes`. As abas usam `usePageViews` com chave fixa (`diario-leitura` e `diario-leitura-livro`), então a ordem vale nos dois lugares.
+- Período (meses × anos independentes) é um componente comum (`PeriodPicker`) usado no Arquivo, na Retrospectiva, nas Estatísticas e na Estante (guardado nas opções da Estante).

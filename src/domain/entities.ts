@@ -766,7 +766,7 @@ export const bookSpineSchema = z.object({
   playlist: z.string().max(500).optional(),
 })
 export type BookSpine = z.infer<typeof bookSpineSchema>
-export const bookQuoteSchema = z.object({ id: z.string().min(1).max(40), text: z.string().max(2000), page: z.string().max(20).optional(), note: z.string().max(1000).optional() })
+export const bookQuoteSchema = z.object({ id: z.string().min(1).max(40), text: z.string().max(2000), page: z.string().max(20).optional(), note: z.string().max(1000).optional(), /** quando foi guardada (Diário de leitura) */ date: isoDate.optional(), /** o registro de leitura de onde veio */ entryId: z.string().max(40).optional() })
 export type BookQuote = z.infer<typeof bookQuoteSchema>
 /** Diário de leitura: em que página parou naquele dia. */
 export const BOOK_VERSIONS = ['fisico', 'digital', 'audio'] as const
@@ -1787,7 +1787,7 @@ export type StudyTopic = z.infer<typeof studyTopicSchema>
 /** Tipos de coluna da tabela do caderno. */
 export const NOTE_COL_TYPES = ['texto', 'numero', 'data', 'caixa', 'etiqueta'] as const
 export type NoteColType = (typeof NOTE_COL_TYPES)[number]
-export const NOTE_BLOCK_TYPES = ['h1', 'h2', 'h3', 'p', 'ul', 'ol', 'todo', 'callout', 'quote', 'image', 'link', 'divider', 'toggle', 'page', 'table', 'sheet', 'columns'] as const
+export const NOTE_BLOCK_TYPES = ['h1', 'h2', 'h3', 'p', 'ul', 'ol', 'todo', 'callout', 'quote', 'image', 'link', 'divider', 'toggle', 'page', 'table', 'sheet', 'columns', 'gallery', 'video'] as const
 export type NoteBlockType = (typeof NOTE_BLOCK_TYPES)[number]
 /** Um pedaço do texto com cor, marca-texto, negrito, itálico, sublinhado ou riscado (de `s` até antes de `e`). */
 export const noteMarkSchema = z.object({ s: z.number().int().min(0), e: z.number().int().min(0), c: z.string().max(30).optional(), h: z.string().max(30).optional(), b: z.boolean().optional(), i: z.boolean().optional(), u: z.boolean().optional(), x: z.boolean().optional() })
@@ -1809,6 +1809,8 @@ type NoteBlockShape = {
   cols?: NoteColType[]
   marks?: NoteMark[]
   kids?: NoteBlockShape[][]
+  /** galeria: as imagens (midia:… ou link) */
+  refs?: string[]
   ratios?: number[]
   copts?: (NoteOpt[] | null)[]
   tview?: { f?: { c: number; v: string[] } | null; g?: number | null }
@@ -1836,6 +1838,8 @@ export const noteBlockSchema: z.ZodType<NoteBlockShape, z.ZodTypeDef, unknown> =
   marks: z.array(noteMarkSchema).max(500).optional().catch(undefined),
   /** colunas: os blocos de cada coluna (sem colunas dentro de colunas) */
   kids: z.lazy(() => z.array(z.array(noteBlockSchema).max(400)).max(4)).optional().catch(undefined),
+  /** galeria: as imagens (midia:…, imagem local ou link) */
+  refs: z.array(z.string().max(3000000)).max(24).optional().catch(undefined),
   /** colunas: a largura de cada uma (frações que somam 1) */
   ratios: z.array(z.number()).max(4).optional().catch(undefined),
   /** tabela: as opções de cada coluna de cápsulas */
@@ -1906,8 +1910,37 @@ export const readingEntrySchema = baseSchema.extend({
   reflections: z.string().max(8000).nullable().optional(),
   quotes: z.array(readingQuoteSchema).max(60).default([]),
   photos: z.array(z.string().max(3000000)).max(12).default([]),
+  /** de que página começou o trecho (as páginas lidas = page − pageFrom) */
+  pageFrom: z.number().int().min(0).max(30000).nullable().optional(),
+  /** tempo de leitura, em minutos (opcional) */
+  minutes: z.number().int().min(0).max(1440).nullable().optional(),
+  /** impressão: o assunto (personagens, teoria…); sem assunto = registro de leitura */
+  topic: z.string().max(40).nullable().optional(),
 })
 export type ReadingEntry = z.infer<typeof readingEntrySchema>
+
+/* ---------- Diário (o do dia a dia, 22/12) ---------- */
+/** Uma resposta guarda a pergunta e a categoria daquele dia (se ela mudar as perguntas depois, o que foi escrito continua com a pergunta de então). */
+export const journalAnswerSchema = z.object({ q: z.string().max(400), c: z.string().max(40).optional(), a: z.string().max(100000) })
+export type JournalAnswer = z.infer<typeof journalAnswerSchema>
+/** Um dia escrito do Diário. Dia sem nada não tem registro. */
+export const journalDaySchema = baseSchema.extend({
+  day: isoDate,
+  title: z.string().max(300).nullable().optional(),
+  answers: z.record(z.string(), journalAnswerSchema).default({}),
+  freeText: z.string().max(200000).nullable().optional(),
+})
+export type JournalDay = z.infer<typeof journalDaySchema>
+/** Página extra de um dia (o mesmo editor em blocos do Caderno de Estudos). */
+export const journalPageSchema = baseSchema.extend({
+  day: isoDate,
+  title: z.string().max(200).default(''),
+  template: z.string().max(40).nullable().optional(),
+  blocks: z.array(noteBlockSchema).catch([]),
+  plain: z.string().nullable().optional(),
+  position: z.number().default(0),
+})
+export type JournalPage = z.infer<typeof journalPageSchema>
 
 /* ---------- Saúde › Ocorrências (Etapa 5) ---------- */
 export const SITUATION_FIELD_TYPES = ['texto', 'numero', 'opcao', 'sim_nao', 'lista'] as const

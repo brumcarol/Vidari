@@ -16,6 +16,8 @@ import { leafCount, leafDoneCount, StepsChecklist } from '../routine/StepsCheckl
 import { itemStyle, nowMinutes, pillarStyle } from './shared'
 import { ItemPencil } from './ItemPencil'
 import { startWorkout } from '../health/runStore'
+import { Link } from '@tanstack/react-router'
+import { useJournalRoutineLink } from '../journal/routine'
 
 /** Passos feitos num dia: com a atividade marcada inteira, todos. */
 export function stepsDoneOf(log: RoutineLog | null | undefined, nodes: StepNode[]) {
@@ -55,6 +57,7 @@ export function DayList({
   const chosen = useDayPeriods()
   const drag = useDayDrag(items, chosen.items, chosen.after, (m) => chosen.apply(m, data))
   const groups = groupDay(items, chosen.items, drag.active, chosen.after)
+  const journalLink = useJournalRoutineLink()
   const blockOf = (it: CalendarItem) => (it.kind === 'routine' ? data.routine.find((b) => b.id === it.id) : undefined)
   const logOf = (b: RoutineBlock) => data.routineLogs.find((l) => l.routineBlockId === b.id && l.date === date) ?? null
   const now = useNow(date === today)
@@ -111,6 +114,11 @@ export function DayList({
           <button type="button" className="day-start" aria-label={`Iniciar treino: ${it.title}`} onClick={() => startWorkout(it.id, today)}>
             <Play className="h-3.5 w-3.5" aria-hidden /> Iniciar
           </button>
+        )}
+        {b && journalLink(b.id) && (
+          <Link to={journalLink(b.id) as never} search={(journalLink(b.id)!.endsWith('/dia') ? { d: date } : {}) as never} className="day-start" aria-label={`Abrir: ${it.title}`}>
+            Abrir
+          </Link>
         )}
         {it.kind !== 'workout' && <ItemPencil item={it} date={date} />}
       </div>

@@ -140,12 +140,12 @@ export function LibraryPage() {
               title: 'Para avaliar',
               size: 'm',
               action: (
-                <Link to="/biblioteca/avaliacoes" className="text-brand">
+                <Link to={"/biblioteca/diario-de-leitura" as never} search={{ parte: "avaliacoes" } as never} className="text-brand">
                   abrir ›
                 </Link>
               ),
               body: pending.length ? (
-                pending.slice(0, 8).map((x) => <PanelRow key={x.book.id} media={<Poster src={x.book.cover} title={x.book.title} className="poster-xs" />} title={x.book.title} sub={[x.draft ? 'rascunho' : 'para escrever', x.date ? dateShort(x.date) : null].filter(Boolean).join(' · ')} onOpen={() => void navigate({ to: '/biblioteca/avaliacoes' })} />)
+                pending.slice(0, 8).map((x) => <PanelRow key={x.book.id} media={<Poster src={x.book.cover} title={x.book.title} className="poster-xs" />} title={x.book.title} sub={[x.draft ? 'rascunho' : 'para escrever', x.date ? dateShort(x.date) : null].filter(Boolean).join(' · ')} onOpen={() => void navigate({ to: '/biblioteca/diario-de-leitura' as never, search: { parte: 'avaliacoes' } as never })} />)
               ) : (
                 <PanelEmpty>Nenhuma avaliação esperando.</PanelEmpty>
               ),

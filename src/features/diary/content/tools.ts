@@ -14,11 +14,19 @@ export interface FieldDef {
 
 /** Campos do registro emocional (além das emoções e da intensidade). */
 export const EMOTION_FIELDS: FieldDef[] = [
+  { id: 'feeling', label: 'Como estou me sentindo?' },
+  { id: 'cause', label: 'O que provocou esses sentimentos?' },
   { id: 'situation', label: 'Situação ou acontecimento' },
   { id: 'thoughts', label: 'Pensamentos presentes' },
-  { id: 'reactions', label: 'Reações e comportamentos' },
-  { id: 'needs', label: 'Necessidades percebidas' },
+  { id: 'reactions', label: 'Como reagi (reações e comportamentos)' },
+  { id: 'needs', label: 'O que precisava naquele momento?' },
+  { id: 'expressed', label: 'Consegui expressar o que sentia?' },
+  { id: 'welcome', label: 'Como poderia ter me acolhido?' },
+  { id: 'needNow', label: 'O que preciso emocionalmente agora?' },
+  { id: 'tomorrow', label: 'O que posso fazer por mim amanhã?' },
 ]
+/** Nome curto de cada campo (nos botões “+ …”). As perguntas novas (22/12) vieram com o Diário. */
+export const EMOTION_FIELD_SHORT: Record<string, string> = { feeling: 'Como estou', cause: 'O que provocou', situation: 'Situação', thoughts: 'Pensamentos', reactions: 'Reações', needs: 'O que precisava', expressed: 'Consegui expressar?', welcome: 'Como me acolher', needNow: 'O que preciso agora', tomorrow: 'Amanhã' }
 
 /** Mapa dos meus gatilhos. */
 export const TRIGGER_FIELDS: FieldDef[] = [

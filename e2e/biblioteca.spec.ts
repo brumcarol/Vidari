@@ -67,9 +67,9 @@ test('Livros: busca pelo ISBN, leitura, diário, citação e avaliação guiada'
   // escrever mais: a anotação vira uma entrada do diário, com o que li e um trecho
   await diary.getByRole('button', { name: 'Escrever mais' }).click()
   const dd = page.getByRole('dialog')
-  await expect(dd.getByRole('textbox', { name: /^Página/ }).first()).toHaveValue('80')
-  await dd.getByLabel('O que li').fill('Capítulo da viagem, gostei muito.')
-  await dd.getByRole('button', { name: 'Salvar entrada' }).click()
+  await expect(dd.getByRole('textbox', { name: /^Até a página/ })).toHaveValue('80')
+  await dd.getByLabel('Comentários sobre o trecho').fill('Capítulo da viagem, gostei muito.')
+  await dd.getByRole('button', { name: 'Salvar registro' }).click()
   await expect(diary.getByText('Capítulo da viagem, gostei muito.')).toBeVisible()
   await expect(diary.getByText('anotação antiga')).toHaveCount(0)
 
