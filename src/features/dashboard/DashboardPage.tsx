@@ -40,6 +40,8 @@ export function DashboardPage() {
             now={now}
             moon={moon}
             showGreeting={showGreeting}
+            image={dash.prefs.sky}
+            photo={dash.prefs.skyPhoto}
             showMoon={showMoon}
             onMoon={() => setMoonOpen(true)}
             tools={

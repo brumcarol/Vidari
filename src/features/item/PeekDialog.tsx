@@ -12,7 +12,6 @@ import { ItemView } from './ItemRoute'
 import { CustomPropsPanel, WithItemProps } from '../common/customProps'
 import { PeekContext, SideContext, usePeek, type PeekTarget } from './peek'
 import { useOpenModes } from './openMode'
-import { useSidePeekOpen } from '@/design-system/components/sidePeek'
 
 const noop = () => {}
 
@@ -26,15 +25,10 @@ export function PeekDialog() {
   const href = useRouterState({ select: (s) => s.location.href })
   const path = useRouterState({ select: (s) => s.location.pathname })
   const { modeOf } = useOpenModes()
-  // “Ao tocar, abrir:” da página (o lápis sempre abre a janela de editar; na lateral, ela vem do lado)
+  // “Ao tocar, abrir:” da página (o lápis sempre abre a janela de editar, no centro)
   const mode = target ? (target.como ?? modeOf(path)) : 'mini'
   const side = mode === 'lateral'
   const full = mode === 'grande' && !target?.edit
-  const setSideFlag = useSidePeekOpen((s) => s.set)
-  useEffect(() => {
-    setSideFlag(!!target && side)
-    return () => setSideFlag(false)
-  }, [target, side, setSideFlag])
   const first = useRef(href)
   // mudou de página (ex.: “Ver o dia”): a paginazinha fecha
   useEffect(() => {

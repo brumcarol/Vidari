@@ -18,9 +18,9 @@ test('Abrir as coisas: paginazinha, lateral pelo botão, e a escolha do olho', a
   await mini.getByRole('button', { name: 'Lateral' }).click()
   const side = page.getByRole('dialog', { name: 'Página lateral' })
   await expect(side.getByRole('heading', { name: 'Museu de arte (exemplo)' })).toBeVisible()
-  // na lateral, o Editar abre do lado também
+  // o Editar abre a janela de sempre, no centro (a lateral é só para ver)
   await side.locator('[data-edit]').first().click()
-  await expect(page.locator('.dialog-content.dialog-side')).toBeVisible()
+  await expect(page.locator('.dialog-content:not(.dialog-side) form')).toBeVisible()
   await page.keyboard.press('Escape')
   await page.keyboard.press('Escape')
 

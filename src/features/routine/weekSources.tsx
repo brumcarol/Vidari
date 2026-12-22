@@ -10,7 +10,7 @@ import { todayISO } from '@/lib/format'
 import { usePreference } from '../prefs/usePreference'
 import { roomColor } from '../house/HouseItem'
 import type { RoutineBlock } from '@/domain/entities'
-import { miniStepCount, stepTree } from '@/domain/mini-routines'
+import { durationLabel as minutesText, miniStepCount, stepTree } from '@/domain/mini-routines'
 import { newId } from '@/lib/id'
 import type { Space, SpaceTask } from '../house/space'
 import type { WeekItem, WeekSource } from './WeekPlanner'
@@ -110,7 +110,7 @@ export function useMiniWeek(color: string): WeekSource {
     .sort((a, b) => a.position - b.position)
     .map((m) => {
       const days = draft[m.id] ?? base(m.id)
-      return { id: m.id, title: m.title, sub: `${miniStepCount(m, minis)} passos`, days, times: days.length, optional: true, minutes: stepTree([{ id: 'x', title: '', miniId: m.id }], minis)[0]?.minutes ?? null }
+      return { id: m.id, title: m.title, sub: [`${miniStepCount(m, minis)} passos`, minutesText(stepTree([{ id: 'x', title: '', miniId: m.id }], minis)[0]?.minutes ?? 0)].filter(Boolean).join(' · '), days, times: days.length, optional: true, minutes: stepTree([{ id: 'x', title: '', miniId: m.id }], minis)[0]?.minutes ?? null }
     })
   const changed = minis.filter((m) => draft[m.id] && !same(draft[m.id]!, base(m.id)))
   return {

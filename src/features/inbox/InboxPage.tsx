@@ -4,7 +4,7 @@ import { pageByKey } from '@/config/navigation'
 import { LOCALE } from '@/config/locale'
 import { useCollection, useInsert, useUpdate } from '@/data/hooks'
 import { enqueue } from '@/data/write-queue'
-import { Button, Card, Checkbox, Dialog, EmptyState, Segmented, SelectField, TextArea, TextField } from '@/design-system/components'
+import { Button, Card, Checkbox, Dialog, EmptyState, SelectField, TextArea, TextField } from '@/design-system/components'
 import { toast } from '@/design-system/components/Toaster'
 import type { Task } from '@/domain/entities'
 import { isOpen } from '@/domain/hooks'
@@ -101,9 +101,6 @@ export function InboxPage() {
 
         <div className="page-toolbar">
           {views.enabled.length > 1 && <ViewTabs label="Visualização da Caixa de entrada" options={OPTIONS} enabled={views.enabled} value={view} onChange={setPicked} />}
-          <div className="filter-seg">
-            <Segmented label="Filtrar capturas" value={filter} onChange={setFilter} options={INBOX_FILTERS} />
-          </div>
           <div className="ml-auto flex flex-wrap items-center gap-2">
             <SearchBox className="tb-search" label="Buscar na Caixa de entrada" value={search} onChange={setSearch} />
             <ViewsMenu pageLabel="Caixa de entrada" options={OPTIONS} enabled={views.enabled} onToggle={views.toggle} onMove={views.move}>
@@ -122,6 +119,14 @@ export function InboxPage() {
                 </Button>
               ))}
           </div>
+        </div>
+
+        <div className="count-caps" role="radiogroup" aria-label="Filtrar capturas">
+          {INBOX_FILTERS.map((f) => (
+            <button key={f.value} type="button" role="radio" aria-checked={filter === f.value} aria-label={f.label} onClick={() => setFilter(f.value)}>
+              {f.label} <em aria-hidden>{filterInbox(all, f.value, '', today).length}</em>
+            </button>
+          ))}
         </div>
 
         {(view !== 'list' || notionList) &&

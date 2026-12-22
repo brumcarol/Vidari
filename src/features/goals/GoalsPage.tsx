@@ -225,6 +225,7 @@ function EntryCard({ e, src, today, onOpen }: { e: Entry; src: ListProps['src'];
   const pillar = pillarOf(e)
   const color = colorOf(pillar)
   const update = useUpdate('goals')
+  const peek = usePeek((x) => x.open)
   return (
     <BlockCard
       as="article"
@@ -242,7 +243,7 @@ function EntryCard({ e, src, today, onOpen }: { e: Entry; src: ListProps['src'];
         </div>
         {e.kind === 'meta' && <GoalFlags goal={e.goal} current={e.p.current} target={e.p.target} />}
       </div>
-      {e.kind === 'meta' && <NextCheckpoint goal={e.goal} current={e.p.current} target={e.p.target} unit={e.goal.unit} />}
+      {e.kind === 'meta' && <NextCheckpoint goal={e.goal} current={e.p.current} target={e.p.target} unit={e.goal.unit} onAdd={() => peek({ tipo: 'meta', id: e.goal.id, edit: true })} />}
       {e.kind === 'meta' ? (
         <>
           <span className="text-xs text-muted">

@@ -102,7 +102,8 @@ test('Montar a rotina (Beleza): escolher, pôr nos dias e confirmar', async ({ p
   await expect(plan.getByRole('status')).toContainText('Tudo confirmado')
   // o cuidado ficou com os dias marcados
   await page.goto('/pilares/beleza/catalogo')
-  await expect(page.getByText(/terça e sexta|ter.*sex/i).first()).toBeVisible()
+  const days = page.locator('.cr').filter({ hasText: 'Hidratar as cutículas (teste)' }).locator('.cr-days .is-on')
+  await expect(days).toHaveText(['T', 'S'])
 })
 
 test('Beleza: “Quero comprar” aparece na Wishlist e em Para comprar', async ({ page }) => {

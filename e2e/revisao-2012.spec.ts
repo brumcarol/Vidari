@@ -28,7 +28,7 @@ test('Tabelas: agrupar por coluna, abrir e recolher o grupo', async ({ page }) =
   await expect(group).toHaveAttribute('aria-expanded', 'false')
 })
 
-test('Catálogo: cômodo e frequência ao mesmo tempo', async ({ page }) => {
+test('Catálogo: um cômodo escolhido, agrupado por frequência', async ({ page }) => {
   await page.goto('/casa/catalogo')
   await page.getByRole('group', { name: 'Cômodos sugeridos' }).getByRole('button', { name: /Cozinha/ }).click()
   await page.getByRole('button', { name: 'Criar 1 cômodo' }).click()
@@ -45,11 +45,11 @@ test('Catálogo: cômodo e frequência ao mesmo tempo', async ({ page }) => {
     await dialog.getByRole('button', { name: 'Criar tarefa' }).click()
     await expect(dialog).toBeHidden()
   }
-  await page.getByRole('radio', { name: 'Cômodo e frequência' }).click()
-  const freq = page.getByRole('group', { name: 'Frequência' })
-  await freq.getByRole('button', { name: /Todo mês · 1/ }).click()
-  await expect(page.getByText('Limpar a geladeira (exemplo)').first()).toBeVisible()
-  await expect(page.getByText('Lavar a louça (exemplo)')).toHaveCount(0)
+  // “Cômodo e frequência” saiu (22/12): só as duas formas
+  await expect(page.getByRole('radiogroup', { name: 'Agrupar o catálogo' }).getByRole('radio')).toHaveCount(2)
+  await page.getByRole('radio', { name: 'Por frequência' }).click()
+  await expect(page.getByRole('region', { name: 'Todo mês' }).getByText('Limpar a geladeira (exemplo)').first()).toBeVisible()
+  await expect(page.getByRole('region', { name: 'Todo mês' }).getByText('Lavar a louça (exemplo)')).toHaveCount(0)
 })
 
 test('Registro ao concluir: escolhe ao criar, pergunta ao marcar e mostra o histórico na página do hábito', async ({ page }) => {

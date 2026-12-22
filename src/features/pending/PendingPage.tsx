@@ -194,7 +194,7 @@ export function PendingPage() {
 
         <div className="filter-bar">
           {List && (
-            <PillGroup active={activeScope} className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Período">
+            <PillGroup active={activeScope} className="scope-rule" role="group" aria-label="Período">
               {PENDING_SCOPES.map((s) => (
                 <button key={s.value} type="button" className="chip" aria-pressed={activeScope === s.value} onClick={() => setScope(s.value)}>
                   {s.label}
@@ -290,8 +290,8 @@ function PagesMenu({ areas, onToggle, onClear }: { areas: TaskArea[]; onToggle: 
   return (
     <Popover.Root>
       <Popover.Trigger asChild>
-        <button type="button" className="chip inline-flex items-center gap-1" aria-pressed={areas.length > 0}>
-          Páginas{areas.length ? ` · ${areas.length}` : ''} <ChevronDown className="h-3.5 w-3.5" aria-hidden />
+        <button type="button" className="select-sm is-menu" aria-label={`Páginas: ${areas.length ? areas.map((a) => AREA_LABELS[a]).join(', ') : 'todas'}`}>
+          {!areas.length ? 'Todas as páginas' : areas.length === 1 ? AREA_LABELS[areas[0]!] : `${areas.length} páginas`} <ChevronDown className="h-3.5 w-3.5" aria-hidden />
         </button>
       </Popover.Trigger>
       <Popover.Portal>

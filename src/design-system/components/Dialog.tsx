@@ -2,7 +2,6 @@ import { createContext, Fragment, useContext, useRef, useState, type ReactNode }
 import * as RD from '@radix-ui/react-dialog'
 import { X } from 'lucide-react'
 import { cn } from '@/lib/cn'
-import { useSidePeekOpen } from './sidePeek'
 import { PAGES } from '@/config/navigation'
 import { DuoIcon } from '@/design-system/icons/Icon'
 import { iconOf, pageIconColor, useGlobalTokens } from '@/design-system/theme/decor'
@@ -31,9 +30,6 @@ export function Dialog({ open, onOpenChange, title, description, eyebrow, accent
   const [tint, setTint] = useState<string | null>(null)
   if (!open && another) setAnother(false)
   if (!open && tint) setTint(null)
-  // aberta a partir da página lateral (ex.: “Editar”): vem do lado também
-  const fromSide = useSidePeekOpen((s) => s.on)
-  if (fromSide) side = true
   const tokens = useGlobalTokens()
   const page = typeof window === 'undefined' ? undefined : pageOfPath(window.location.pathname)
   const color = accent ?? tint ?? (page ? pageIconColor(page, tokens) : 'var(--v-brand)')

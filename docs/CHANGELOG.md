@@ -1206,3 +1206,12 @@ Listas com data no Calendário; aviso de estoque da casa e dos gatos; dia de tre
 - Hábitos: Diária em linhas, Semanal com as letras dos dias, Mensal com linhas em cima e calendários embaixo (um preenche o outro). O jeito de antes está no olho, em “Clássico”.
 - Pendências e Catálogo por frequência refeitos, com cores.
 - Metas: pontos de checagem funcionando (bolinhas no caminho, quanto falta e comemoração ao alcançar).
+
+## 22/12 (2) — Ajustes da primeira leva, igual à prévia ✔
+- Montar a rotina refeita: “Para encaixar” só com o que falta, Mini rotinas ao lado e a semana num cartão só. Os cartões das mini rotinas ficam no botão “Ver as mini rotinas em cartões”.
+- Hábitos: Mensal com pontinhos e pílulas, sem deslizar; calendários brancos com bolinhas; Semanal com o nome perto das bolinhas.
+- Janelas de criar e editar no centro da tela (a lateral é só para ver).
+- Topo do início com a Lua da fase de hoje; em Personalizar › Aparência dá para trocar por “Tempo lá fora” ou “Minha foto”.
+- Metas: nome dos pontos embaixo da barra e botão “+ ponto”. Pendências: períodos numa régua branca e “Todas as páginas” igual a “Todos os pilares” (escolhe várias).
+- Catálogo: saiu “Cômodo e frequência”; tarefas em linhas separadas por frequência, com os dias em bolinhas (opção C); Por frequência com o topo cheio na cor. Caixa de entrada: filtros embaixo da régua, em cápsulas com a quantidade (opção C).
+- O Catálogo de Beleza usa a mesma tela, então ganhou as mesmas linhas com bolinhas.

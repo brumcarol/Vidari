@@ -1074,3 +1074,8 @@ Ela não quis Materiais e Biblioteca iguais ao Fichário: viraram páginas comun
 
 ## D263 — Versão nova só ao abrir (22/12)
 - O app não recarrega mais no meio do uso; a versão nova entra na próxima abertura.
+
+## D265 — Ajustes da primeira leva (22/12)
+- Criar e editar abrem sempre no centro, mesmo a partir da página lateral (muda a D260).
+- A imagem do topo fica em `dashboard` (`sky` e `skyPhoto`); o padrão é a Lua da fase de hoje.
+- Montar a rotina com várias páginas tem desenho próprio em `WeekPlanner`; com uma página só (Estudos) continua o de antes.

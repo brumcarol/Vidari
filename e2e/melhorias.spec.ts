@@ -27,7 +27,7 @@ test('Calendário tudo junto: /rotina leva para a diária, sem abas Agenda e Rot
   // as mini rotinas moram em Montar a rotina (22/12); o endereço antigo leva para lá
   await page.goto('/calendario/mini-rotinas')
   await expect(page).toHaveURL(/\/calendario\/montar-a-rotina/)
-  await expect(page.getByRole('region', { name: 'Mini rotinas' })).toBeVisible()
+  await expect(page.getByRole('list', { name: 'Suas mini rotinas' })).toBeVisible()
   await page.goBack()
   // fora do menu
   await expect(page.locator('nav').getByRole('link', { name: 'Rotina', exact: true })).toHaveCount(0)

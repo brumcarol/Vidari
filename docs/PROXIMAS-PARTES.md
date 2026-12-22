@@ -1,7 +1,8 @@
 # Próximas partes (já aprovadas pela usuária em 03/12/2026)
 
 ## ➜ Onde paramos (13/12/2026, noite) — leia primeiro numa conversa nova
-**22/12 (5) — ESTADO ATUAL:** 1ª leva de 14 melhorias em todas as páginas feita (D259–D263). Depois: as próximas partes da lista dela e, no fim, Espiritualidade, Favoritos e Organização (cada uma com prompt e prévia próprios).
+**22/12 (6) — ESTADO ATUAL:** ajustes da 1ª leva feitos (D265).
+22/12 (5): 1ª leva de 14 melhorias em todas as páginas feita (D259–D263). Depois: as próximas partes da lista dela e, no fim, Espiritualidade, Favoritos e Organização (cada uma com prompt e prévia próprios).
 22/12 (4): feitos e publicados o bloco Refeições, a página do prato e do produto, o Montar prato, as Compras/Wishlist em cartões, as integrações e o Modo Hoje (D257–D258). Sem SQL pendente. **Próximo passo:** ela vai cadastrar uns 5 exemplos por página para testar tudo e mandar UMA lista com as mudanças de todas as páginas. Fazer tudo junto (prévia antes do que for página nova ou mudança visual grande). Depois disso: as 3 páginas que faltam, **Espiritualidade, Favoritos e Organização** (esperar o prompt dela de cada uma). Ficou de fora e pode ser retomado se ela pedir: kcal no prato (pede SQL), redesenho da página principal da Alimentação e o planner em caderno.
 22/12 (3): Alimentação e Compras com um Mercado só (D255) e a tabela de cápsulas no resto do site (D256). A migração `20270108000000_alimentacao_e_compras.sql` já rodou no Supabase. Próximos prompts dela: Espiritualidade, Favoritos do mês, Planejamento e as melhorias gerais.
 22/12 (2): Diário pessoal e Diário de leitura (D249). A migração `20270107000000_diario_e_leitura.sql` precisa rodar no Supabase antes do push. Próximos prompts dela: Mercado → Compras, Alimentação, Espiritualidade, Favoritos do mês, Planejamento e as melhorias gerais.

@@ -17,6 +17,8 @@ export const W_MAX = 3
 export const H_MIN = 4 / 11
 export type BlockMode = 'lista' | 'numero'
 
+export type SkyImage = 'lua' | 'tempo' | 'foto'
+
 export interface BlockPlace {
   id: string
   w: BlockW
@@ -59,6 +61,9 @@ export interface DashPrefs extends Record<string, unknown> {
   doneMode: 'somem' | 'riscadas'
   showGreeting: boolean
   showMoon: boolean
+  /** a imagem do topo: a Lua da fase de hoje, o tempo lá fora ou uma foto dela (22/12) */
+  sky?: SkyImage
+  skyPhoto?: string | null
   /** já ajustou a altura dos blocos a mais que estavam com o tamanho padrão antigo (13/12) */
   xfit?: boolean
 }

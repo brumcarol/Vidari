@@ -10,7 +10,8 @@ import { COUNTER_STYLES, useCounterStyle } from '@/features/common/counterStyles
 import { StatStrip } from '@/features/common/StatStrip'
 import { BLOCKS, blockById, extrasOfPage, pageOfBlock, type BlockDef } from './registry'
 import { heightLabel, widthLabel } from './DashGrid'
-import { DEFAULT_BLOCKS, describeWhen, MAX_FABS, newArrangement, sizeFor, WHEN_PRESETS, type Arrangement, type ArrangementWhen } from './prefs'
+import { DEFAULT_BLOCKS, describeWhen, MAX_FABS, newArrangement, sizeFor, WHEN_PRESETS, type Arrangement, type ArrangementWhen, type SkyImage } from './prefs'
+import { PhotoField } from '../explore/PhotoField'
 import type { Counter } from './counters'
 import type { DashState } from './useDashboard'
 
@@ -481,6 +482,11 @@ function LookTab({ dash, onClose }: { dash: DashState; onClose: () => void }) {
           <span>Lua de hoje e a vela</span>
           <Toggle checked={prefs.showMoon} onChange={(showMoon) => dash.change({ showMoon })} label="" />
         </div>
+      </section>
+      <section className="cz-sec" aria-label="Imagem do topo">
+        <h3>Imagem do topo</h3>
+        <Segmented<SkyImage> label="Imagem do topo" value={prefs.sky ?? 'lua'} onChange={(sky) => dash.change({ sky })} options={[{ value: 'lua', label: 'Lua de hoje' }, { value: 'tempo', label: 'Tempo lá fora' }, { value: 'foto', label: 'Minha foto' }]} />
+        {prefs.sky === 'foto' && <PhotoField label="Foto do topo" value={prefs.skyPhoto ? [prefs.skyPhoto] : []} onChange={(v) => dash.change({ skyPhoto: v[0] ?? null })} folder="topo" max={1} />}
       </section>
       <section className="cz-sec" aria-label="Cores">
         <h3>Cores, fundo, letras e cantos</h3>

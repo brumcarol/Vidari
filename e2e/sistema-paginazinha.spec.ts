@@ -222,5 +222,5 @@ test('tipo de compromisso e filtro “Páginas ▾” das Pendências', async ({
   await page.getByRole('button', { name: /^Páginas/ }).click()
   await page.getByRole('checkbox', { name: 'Casa' }).check()
   await page.keyboard.press('Escape')
-  await expect(page.getByRole('button', { name: /^Páginas · 1/ })).toBeVisible()
+  await expect(page.getByRole('button', { name: /^Páginas: (?!todas)/ })).toBeVisible()
 })

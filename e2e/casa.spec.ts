@@ -40,8 +40,9 @@ test('Casa: cômodos, catálogo com o "quando", rotina da casa e Calendário', a
   await page.getByRole('radio', { name: 'Por frequência' }).click()
   const semana = page.getByRole('region', { name: 'Toda semana' })
   await expect(semana.getByRole('button', { name: 'Limpar o fogão', exact: true })).toBeVisible()
-  await expect(semana.getByRole('switch', { name: 'Na rotina: Limpar o fogão' })).toHaveAttribute('aria-checked', 'true')
-  await expect(semana.getByText('bicarbonato')).toBeVisible()
+  // na rotina: o dia da semana aparece em bolinhas; produtos e o resto ficam na página da tarefa
+  await expect(semana.getByRole('switch', { name: 'Na rotina: Limpar o fogão' })).toHaveCount(0)
+  await expect(semana.locator('.cr-days .is-on')).toHaveCount(1)
 
   // tarefa diária com período (noite), fora da rotina, depois posta pelo botão “na rotina”
   await page.getByRole('button', { name: 'Nova tarefa de todo dia' }).click()
@@ -51,12 +52,12 @@ test('Casa: cômodos, catálogo com o "quando", rotina da casa e Calendário', a
   await dialog.getByRole('switch').click()
   await dialog.getByRole('button', { name: 'Criar tarefa' }).click()
   const dia = page.getByRole('region', { name: 'Todo dia' })
-  await expect(dia.locator('.ct-when', { hasText: 'todo dia' })).toBeVisible()
-  await expect(dia.getByText('noite', { exact: true })).toBeVisible()
+  await expect(dia.locator('.cr small')).toContainText('noite')
   const sw = dia.getByRole('switch', { name: 'Na rotina: Lavar a louça' })
   await expect(sw).toHaveAttribute('aria-checked', 'false')
   await sw.click()
-  await expect(sw).toHaveAttribute('aria-checked', 'true')
+  await expect(sw).toHaveCount(0)
+  await expect(dia.locator('.cr-days .is-on')).toHaveCount(7)
 
   // Rotina da casa: Diária com check
   await page.goto('/casa/rotina')
@@ -174,15 +175,14 @@ test('Catálogo de cômodos: situação de cada tarefa e o que comprar ou repor 
   await page.getByRole('button', { name: 'Apagar exemplos' }).waitFor()
   await page.goto('/casa/catalogo')
   const cozinha = page.getByRole('region', { name: '🍳 Cozinha (exemplo)' })
-  const louca = cozinha.locator('.ct').filter({ hasText: 'Lavar a louça (exemplo)' })
-  await expect(louca.locator('.ct-state')).toHaveText('para hoje')
+  const louca = cozinha.locator('.cr').filter({ hasText: 'Lavar a louça (exemplo)' })
+  await expect(louca.locator('.cr-state')).toHaveText('para hoje')
 
   // check na Rotina da casa: no Catálogo vira “feita hoje”
   await page.goto('/casa/rotina')
   await page.getByRole('checkbox', { name: 'Concluir: Lavar a louça (exemplo)' }).first().click()
   await page.goto('/casa/catalogo')
-  await expect(louca.locator('.ct-state')).toHaveText('feita hoje')
-  await expect(cozinha.locator('.room-sum')).toContainText('1 feita')
+  await expect(louca.locator('.cr-state')).toHaveText('feita hoje')
 
   // comprar ou repor: um desejo da Casa já ligado ao cômodo (o mesmo da Wishlist)
   await page.getByRole('button', { name: 'Comprar ou repor em 🍳 Cozinha (exemplo)' }).click()
@@ -191,7 +191,6 @@ test('Catálogo de cômodos: situação de cada tarefa e o que comprar ou repor 
   await d.getByLabel('O que você quer').fill('Esponja nova')
   await d.getByRole('button', { name: /Salvar|Adicionar|Criar/ }).last().click()
   await expect(cozinha.getByRole('group', { name: /^Para comprar ou repor/ }).getByRole('button', { name: 'Esponja nova' })).toBeVisible()
-  await expect(cozinha.locator('.room-sum')).toContainText('para comprar')
 })
 
 test('Casa: tarefa de várias vezes no dia (lavar a louça 3 vezes) conta cada check', async ({ page }) => {

@@ -214,6 +214,7 @@ export function MonthBoth(props: HabitViewProps) {
                 <div key={h.id} role="row" aria-label={`Dias de ${h.name}`} data-reorder-id={rp['data-reorder-id']} className={cn('ml-line', rp.className)} style={pillarStyle(h.pillar)}>
                   <span className="ml-name">
                     <DragHandle {...reorder.handleProps(h.id, h.name)} />
+                    <i className="ml-dot" aria-hidden />
                     <HabitName h={h} onEdit={onEdit} />
                   </span>
                   {days.map((iso) => {
@@ -228,7 +229,7 @@ export function MonthBoth(props: HabitViewProps) {
                         disabled={iso > today}
                         aria-label={`${h.name}, dia ${dayNum(iso)}: ${st}`}
                         title={`${h.name} · ${dateShort(iso)} · ${st}`}
-                        className={cn('ml-day', on && 'is-on', st === 'não é dia' && 'is-off', on && iso !== first && d.has(addDaysISO(iso, -1)) && 'is-joined-l', on && iso !== last && d.has(addDaysISO(iso, 1)) && 'is-joined-r')}
+                        className={cn('ml-day', iso > today && 'is-future', on && 'is-on', st === 'não é dia' && 'is-off', on && iso !== first && d.has(addDaysISO(iso, -1)) && 'is-joined-l', on && iso !== last && d.has(addDaysISO(iso, 1)) && 'is-joined-r')}
                         onClick={() => onToggle(h, iso, !on)}
                       />
                     )
@@ -245,10 +246,12 @@ export function MonthBoth(props: HabitViewProps) {
         {habits.map((h) => {
           const d = done.get(h.id)!
           return (
-            <section key={h.id} className="hm-card is-new" style={pillarStyle(h.pillar)} aria-label={`Calendário de ${h.name}`}>
+            <section key={h.id} className="hc-card" style={pillarStyle(h.pillar)} aria-label={`Calendário de ${h.name}`}>
               <div className="flex items-start justify-between gap-2">
                 <HabitName h={h} onEdit={onEdit} />
-                <b className="hl-count">{countOf(h, d)}</b>
+                <small className="hc-count">
+                  {countDone(d, first, last)} {countDone(d, first, last) === 1 ? 'dia' : 'dias'}
+                </small>
               </div>
               <div className="hm-cal">
                 {LETTERS.map((l, i) => (
