@@ -382,4 +382,13 @@ Itens: 1 Ocorrências (cartões, paginazinha/página do episódio, Comparar, Res
 Feitos e publicados (22/12): todos os 10 itens.
 Ainda no item 7: as outras janelas de cadastrar já têm a faixa nova; reorganizar cada uma em grupos com “Mais detalhes” (como Novo lugar e Novo episódio) vai sendo feito aos poucos.
 Lugares em que tocar no nome ainda abre o editar (mandar para ela antes de mexer): listas de Finanças (despesas, entradas, investimentos, contas), chip do hábito em Hábitos, Lidos por ano (livros), chips de Sons, chip de Progresso em Estudos, linhas da página do tópico.
-Novo pedido (precisa de prévia): as outras páginas de Finanças parecidas com essas; os botões da Wishlist estão estranhos.
+Novo pedido: as outras páginas de Finanças parecidas com essas; os botões da Wishlist — prévia aprovada (https://claude.ai/artifact/9WSzbrmWX7phoeixbAtrqv) e FEITO em 22/12, junto com: as listas de Finanças e o hábito arquivado abrindo para ver, cartões das subpáginas (Gêneros e Finanças) no padrão com números, e o cartão de cima da página lateral na proporção.
+
+## Próximos (ela vai mandar os textos, nesta ordem)
+1. As 2 páginas novas de diários.
+2. Mercado vira Compras.
+3. Alimentação.
+4. Espiritualidade.
+5. Favoritos do mês (nova).
+6. Planejamento (nova).
+7. Melhorias gerais do app todo.

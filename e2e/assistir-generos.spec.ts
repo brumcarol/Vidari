@@ -7,8 +7,11 @@ test('Gêneros: lista pronta em duas partes, página do subgênero, favorito e t
   await page.getByRole('button', { name: 'Começar com a lista pronta' }).click()
 
   // 22/12: a página Gêneros é a visão geral; cada parte tem a sua subpágina
-  await expect(page.getByRole('region', { name: 'Filmes, séries e livros' })).toContainText('gêneros')
-  await page.getByRole('region', { name: 'Música' }).getByRole('link', { name: /^Abrir/ }).click()
+  // (22/12, depois) os cartões das subpáginas no padrão do site, com os números; embaixo, os gêneros de cada parte
+  const hub = page.getByRole('navigation', { name: 'Partes de Gêneros' })
+  await expect(hub.getByRole('link', { name: /gêneros$/ }).first()).toBeVisible()
+  await expect(page.getByRole('region', { name: 'Filmes, séries e livros' }).getByRole('button', { name: /^Suspense/ })).toBeVisible()
+  await hub.getByRole('link', { name: /^Músicas/ }).click()
   await expect(page).toHaveURL(/\/generos\/musicas$/)
   await expect(page.getByRole('heading', { level: 1, name: 'Músicas' })).toBeVisible()
   await expect(page.getByRole('list', { name: 'Gêneros de filmes, séries e livros' })).toHaveCount(0)

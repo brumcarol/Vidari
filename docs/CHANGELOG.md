@@ -1138,3 +1138,14 @@ Prévia aprovada: “Prévia: Sagas e Ouvir” (8 telas). Mudança no banco (mig
 - **Montar a rotina** no **Calendário de Estudos**: à esquerda os tópicos “estudando agora” (Já iniciei ou Em andamento), cada um com vezes na semana, duração e horário; arrasta para os dias e **Confirmar rotina** cria as sessões de estudo que se repetem.
 - **Montar a rotina** no **Calendário geral**: Rotina, Casa, Beleza, Estudos e Treinos juntos, cada um na cor da página, com filtro em cima e a faixa “Todo dia”. Confirmar muda também na página de origem.
 - Testes: `e2e/abrir.spec.ts`, `e2e/montar-rotina.spec.ts`, `src/domain/study-plan.test.ts`; ajustados os que preenchiam campos que foram para “Mais detalhes”.
+
+## Finanças com painéis, Wishlist nova, tudo abre para ver e cartões das subpáginas (22/12)
+- Prévia aprovada: https://claude.ai/artifact/9WSzbrmWX7phoeixbAtrqv
+- Finanças › Visão geral: no lugar da faixa de 8 números, o painel do mês — saldo disponível hoje, entrou, saiu (fixas · variáveis) e guardado; “Ainda posso gastar este mês” com quanto dá por dia; “Para onde foi” por categoria (fixas e variáveis); “Vence nos próximos dias” com “Paguei”/“Recebi” e a reserva perto da meta.
+- Entradas: “Painel do mês” como primeira visualização (recebido, falta receber, previsto, comparado ao mês passado; de onde veio; a receber com “Recebi”; recebidas).
+- Investimentos: valor atual, total aportado, rendeu (%) e aportes no mês. Reserva: na reserva, meta (≈ quantos meses dos seus gastos, quando há 3 meses de registro), falta (com R$ 500/mês) e guardado no mês.
+- Entradas, contas fixas, gastos e investimentos agora abrem a paginazinha (ou a lateral/página grande), com Editar, Recebi/Paguei e Aportar/Resgatar/Atualizar valor. Antes, tocar abria direto o editar.
+- Wishlist: busca na linha de cima; “Categoria: Todas ▾” num menu (com “Editar categorias…” e “+ Nova categoria”); status numa régua; “☆ Só favoritos” com nome; “R$ X a comprar” à direita. Cartão com status e ★ na foto, loja e “comprar em”, preço, “✓ Comprei” e ⋯ (Editar, Mover para, Excluir).
+- Hábitos arquivados abrem a paginazinha do hábito.
+- Gêneros: os cartões das duas subpáginas no padrão do site (com os números em cápsulas), sempre visíveis; embaixo, os mais vistos/ouvidos, todos os gêneros e os favoritos. Finanças: os cartões das partes também com os números em cápsulas.
+- Página lateral: o cartão de cima ficou na proporção da lateral em todos os desenhos (gênero, livro, saga, música, hobby, estudos e os demais) — antes, alguns ficavam enormes (o título do gênero chegava a quebrar letra por letra).
