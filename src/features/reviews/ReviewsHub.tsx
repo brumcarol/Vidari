@@ -423,29 +423,25 @@ export function ReviewsHub({ scope, emptyPending, withSummary = false, search: s
         </>
       )}
       {/* na Avaliações geral, Escritas e Para escrever são páginas inteiras (com o menu): sem as abas (09/12) */}
-      {tab !== 'resumo' && !withSummary && (
-        <PillGroup active={tab} className="view-tabs music-tabs self-start" role="tablist" aria-label="Partes das Avaliações">
-          {REVIEW_SUBPAGES.map((t) => (
-            <button key={t.aba} type="button" role="tab" aria-selected={tab === t.aba} className="view-tab" onClick={() => setTab(t.aba)}>
-              {t.label}
-              <span className="text-muted"> · {t.aba === 'escritas' ? done.length : pending.length}</span>
-            </button>
-          ))}
-        </PillGroup>
-      )}
-      {tab === 'escritas' && (
+      {/* 22/12: as duas réguas lado a lado; a busca e o olho à direita, na mesma linha */}
+      {tab !== 'resumo' && (
         <div className="page-toolbar">
-          <ViewTabs label="Jeito de ver as escritas" options={OPTIONS} enabled={views.enabled} value={view} onChange={setPicked} />
-          <div className="ml-auto">
-            <ViewsMenu pageLabel="Avaliações" options={OPTIONS} enabled={views.enabled} onToggle={views.toggle} onMove={views.move} />
-          </div>
-        </div>
-      )}
-      {tab === 'escrever' && (
-        <div className="page-toolbar">
-          <ViewTabs label="Jeito de ver o que falta escrever" options={OPTIONS} enabled={pViews.enabled} value={pView} onChange={setPPicked} />
-          <div className="ml-auto">
-            <ViewsMenu pageLabel="Para escrever" options={OPTIONS} enabled={pViews.enabled} onToggle={pViews.toggle} onMove={pViews.move} />
+          {!withSummary && (
+            <PillGroup active={tab} className="view-tabs music-tabs" role="tablist" aria-label="Partes das Avaliações">
+              {REVIEW_SUBPAGES.map((t) => (
+                <button key={t.aba} type="button" role="tab" aria-selected={tab === t.aba} className="view-tab" onClick={() => setTab(t.aba)}>
+                  {t.label}
+                  <span className="text-muted"> · {t.aba === 'escritas' ? done.length : pending.length}</span>
+                </button>
+              ))}
+            </PillGroup>
+          )}
+          {tab === 'escritas' && <ViewTabs label="Jeito de ver as escritas" options={OPTIONS} enabled={views.enabled} value={view} onChange={setPicked} />}
+          {tab === 'escrever' && <ViewTabs label="Jeito de ver o que falta escrever" options={OPTIONS} enabled={pViews.enabled} value={pView} onChange={setPPicked} />}
+          <div className="ml-auto flex flex-wrap items-center gap-2">
+            <SearchBox className="tb-search" label="Buscar nas reviews" value={search} onChange={setSearch} />
+            {tab === 'escritas' && <ViewsMenu pageLabel="Avaliações" options={OPTIONS} enabled={views.enabled} onToggle={views.toggle} onMove={views.move} />}
+            {tab === 'escrever' && <ViewsMenu pageLabel="Para escrever" options={OPTIONS} enabled={pViews.enabled} onToggle={pViews.toggle} onMove={pViews.move} />}
           </div>
         </div>
       )}
@@ -482,7 +478,6 @@ export function ReviewsHub({ scope, emptyPending, withSummary = false, search: s
                 <FilterSelect label="Terminou" value={when} onChange={setWhen} options={[{ value: 'mes', label: 'Este mês' }, { value: 'ano', label: 'Este ano' }]} />
               </>
             )}
-            <SearchBox label="Buscar nas reviews" value={search} onChange={setSearch} />
           </div>
       )}
 

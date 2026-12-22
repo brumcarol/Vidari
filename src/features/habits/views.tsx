@@ -1,5 +1,5 @@
 import { DragHandle, useDragReorder } from '../common/Reorder'
-import { useMemo } from 'react'
+import { createContext, useContext, useMemo, type ReactNode } from 'react'
 import { Check, ChevronLeft, ChevronRight, Plus } from 'lucide-react'
 import type { Habit, HabitFrequency, HabitLog } from '@/domain/entities'
 import { completion, countDone, describeHabit, doneDates, frequencyOf, habitDueOn, isFlexible, monthEndOf, monthStartOf, periodOf, streakLabel, streakOf, targetOf, weekStartOf, daysBetween } from '@/domain/habits'
@@ -35,6 +35,9 @@ function useDone(logs: HabitLog[], habits: Habit[]) {
   return useMemo(() => new Map(habits.map((h) => [h.id, doneDates(logs, h.id)])), [logs, habits])
 }
 
+/** A busca da página, que fica na mesma linha da data (Diária, Semanal e Mensal; 22/12). */
+export const NavSearch = createContext<ReactNode>(null)
+
 export function Nav({ label, onPrev, onNext, prevLabel, nextLabel, extra }: { label: string; onPrev: () => void; onNext: () => void; prevLabel: string; nextLabel: string; extra?: React.ReactNode }) {
   return (
     <div className="cal-nav">
@@ -48,8 +51,13 @@ export function Nav({ label, onPrev, onNext, prevLabel, nextLabel, extra }: { la
         <ChevronRight className="h-5 w-5" />
       </button>
       {extra}
+      <NavSearchSlot />
     </div>
   )
+}
+function NavSearchSlot() {
+  const search = useContext(NavSearch)
+  return search ? <div className="cal-nav-search">{search}</div> : null
 }
 
 function Bar({ value, max }: { value: number; max: number }) {

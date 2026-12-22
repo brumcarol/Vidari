@@ -192,6 +192,7 @@ export function ExplorePage() {
         <div className="page-toolbar">
           <ViewTabs label="Visualização dos lugares" options={OPTIONS} enabled={views.enabled} value={view} onChange={setPicked} />
           <div className="ml-auto flex flex-wrap items-center gap-2">
+            <SearchBox className="tb-search" label="Buscar em Explorar" value={find} onChange={setFind} />
             <ViewsMenu pageLabel="Explorar" options={OPTIONS} enabled={views.enabled} onToggle={views.toggle} onMove={views.move} />
             <DrawButton kind="lugar" />
             <Button size="sm" onClick={() => setCreating(true)}>
@@ -202,7 +203,6 @@ export function ExplorePage() {
         <div className="flex flex-wrap items-center gap-3">
           <CategoryChips label="Categorias" cats={cats} value={kind} onChange={setKind} onEdit={(c) => setEditingCat(c)} onNew={() => setEditingCat('nova')} counts={Object.fromEntries(cats.map((c) => [c.id, places.filter((p) => placeCatOf(cats, p.kind)?.id === c.id).length]))} />
           <FavFilter on={onlyFav} onChange={setOnlyFav} label="Só os lugares favoritos" />
-            {places.length > 0 && <SearchBox className="ml-auto" label="Buscar em Explorar" value={find} onChange={setFind} />}
         </div>
 
         {!isOwn(view) ? (

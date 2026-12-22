@@ -1,10 +1,9 @@
 import { useCallback, useMemo, useState } from 'react'
 import { useNavigate, useSearch } from '@tanstack/react-router'
 import * as Popover from '@radix-ui/react-popover'
-import { ChevronDown, ListChecks, Plus } from 'lucide-react'
+import { ListChecks, Plus } from 'lucide-react'
 import { pageByKey } from '@/config/navigation'
 import { useCollection } from '@/data/hooks'
-import { Button } from '@/design-system/components'
 import { calendarItemsOn, type CalendarData, type CalendarItem } from '@/domain/calendar'
 import type { RoutineBlock } from '@/domain/entities'
 import { leafKeys, stepTree } from '@/domain/mini-routines'
@@ -179,12 +178,13 @@ export function CalendarBoard({ scope }: { scope?: CalendarScope } = {}) {
         <div className="page-toolbar">
           <ViewTabs label={scope ? `Visão do ${scope.label}` : 'Visão do calendário'} options={OPTIONS} enabled={views.enabled} value={view} onChange={(v) => go({ view: v })} />
           <div className="ml-auto flex flex-wrap items-center gap-2">
+            <SearchBox className="tb-search" label={`Buscar no ${scope?.label ?? 'Calendário'}`} value={find} onChange={setFind} />
             <ViewsMenu pageLabel={scope?.label ?? 'Calendário'} options={OPTIONS} enabled={views.enabled} onToggle={views.toggle} onMove={views.move} />
             {!scope && <FolgaMenu date={date} />}
             {!scope && (
-              <Button size="sm" variant="secondary" onClick={() => navigate({ to: '/calendario/mini-rotinas' } as never)}>
-                <ListChecks /> Mini rotinas
-              </Button>
+              <button type="button" className="views-eye" aria-label="Mini rotinas" title="Mini rotinas" onClick={() => navigate({ to: '/calendario/mini-rotinas' } as never)}>
+                <ListChecks aria-hidden />
+              </button>
             )}
             {scope?.create ? (
               scope.create(newDate)
@@ -196,9 +196,6 @@ export function CalendarBoard({ scope }: { scope?: CalendarScope } = {}) {
               />
             )}
           </div>
-        </div>
-        <div className="filter-bar">
-          <SearchBox label={`Buscar no ${scope?.label ?? 'Calendário'}`} value={find} onChange={setFind} />
         </div>
         {scope?.top?.(view, date, data)}
 
@@ -308,8 +305,8 @@ function NewMenu({ onEvent, onTask, onRoutine }: { onEvent: () => void; onTask: 
   return (
     <Popover.Root open={open} onOpenChange={setOpen}>
       <Popover.Trigger asChild>
-        <button type="button" className="btn btn-primary btn-sm" aria-haspopup="menu">
-          <Plus /> Novo <ChevronDown className="h-3.5 w-3.5" aria-hidden />
+        <button type="button" className="btn btn-primary btn-sm btn-round" aria-haspopup="menu" aria-label="Novo" title="Novo">
+          <Plus aria-hidden />
         </button>
       </Popover.Trigger>
       <Popover.Portal>

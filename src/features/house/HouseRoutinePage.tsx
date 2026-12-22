@@ -68,14 +68,12 @@ export function SpaceRoutine({ space: houseAll }: { space: Space }) {
         <div className="page-toolbar">
           <ViewTabs label={`Visão da ${W.routine.toLowerCase()}`} options={OPTIONS} enabled={views.enabled} value={view} onChange={setPicked} />
           <div className="ml-auto flex flex-wrap items-center gap-2">
+            <SearchBox className="tb-search" label={`Buscar na ${W.routine}`} value={find} onChange={setFind} />
             <ViewsMenu pageLabel={W.routine} options={OPTIONS} enabled={views.enabled} onToggle={views.toggle} onMove={views.move} />
             <Button size="sm" onClick={() => setAdding(true)}>
               <Plus /> Do catálogo
             </Button>
           </div>
-        </div>
-        <div className="filter-bar">
-          <SearchBox label={`Buscar na ${W.routine}`} value={find} onChange={setFind} />
         </div>
         {house.isLoading ? (
           <p className="m-0 text-sm text-muted">Carregando…</p>

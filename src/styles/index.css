@@ -8724,3 +8724,12 @@ body:has(.nt-col-rs.is-active) { cursor: col-resize; user-select: none; }
 .es-tcard-ic:hover { opacity: 1; box-shadow: 0 0 0 2px color-mix(in srgb, var(--estudos) 35%, transparent); }
 .es-tcard-ic .continent-shape { width: 1.2rem; height: 1.2rem; }
 .es-icon-btn { width: 2.6rem; height: 2.6rem; border-radius: .8rem; border: 1px solid var(--v-border); background: var(--v-surface); display: grid; place-items: center; font-size: 1.3rem; cursor: pointer; }
+
+/* Hábitos (22/12): a busca na linha da data */
+.cal-nav-search { margin-left: auto; min-width: min(100%, 16rem); }
+@media (max-width: 47.99rem) { .cal-nav-search { flex-basis: 100%; margin-left: 0; order: 11; } }
+
+/* 22/12: a busca na linha de cima, ao lado do olho; botões só com ícone (o nome aparece ao passar o mouse) */
+.page-toolbar .tb-search input, .tb-search input { width: 10rem; }
+.btn.btn-round { width: var(--ctl-h, 2.125rem); min-width: var(--ctl-h, 2.125rem); padding: 0; justify-content: center; border-radius: 999px; }
+@media (max-width: 47.99rem) { .tb-search { flex: 1 1 100%; order: -1; } .tb-search input { width: 100%; max-width: none; } }

@@ -127,6 +127,7 @@ export function WatchListPage({ kind }: { kind: TitleKind }) {  const order = us
         <div className="page-toolbar">
           <ViewTabs label={`Visualização d${kind === 'serie' ? 'as séries' : 'os filmes'}`} options={opts} enabled={views.enabled} value={view} onChange={setPicked} />
           <div className="ml-auto flex flex-wrap items-center gap-2">
+            <SearchBox className="tb-search" label={`Buscar em ${L.many}`} value={find} onChange={setFind} />
             <ViewsMenu pageLabel={L.many} options={opts} enabled={views.enabled} onToggle={views.toggle} onMove={views.move} />
             <DrawButton kind={kind} />
             <Button size="sm" onClick={() => setCreating(true)}>
@@ -150,7 +151,6 @@ export function WatchListPage({ kind }: { kind: TitleKind }) {  const order = us
               </div>
             )}
             <FavFilter on={onlyFav} onChange={setOnlyFav} label="Só os favoritos" />
-            <SearchBox className="ml-auto" label={`Buscar em ${L.many}`} value={find} onChange={setFind} />
           </div>
         )}
 

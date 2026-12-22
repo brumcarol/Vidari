@@ -506,12 +506,20 @@ export function ContinentStudy({ cont, data, actions }: { cont: StudyGroup; data
   const navigate = useNavigate()
   const t = data.topics.find((x) => isContinentTopic(x) && x.groupId === cont.id)
   const color = cont.color ?? STUDY_COLOR
+  // 22/12: o caderno leva o nome do continente; os criados antes com “Sobre o continente” ganham o nome sozinhos
+  const oldTitle = t?.title === CONTINENT_TOPIC_TITLE ? t.id : null
+  const renamed = useRef<string | null>(null)
+  useEffect(() => {
+    if (!oldTitle || renamed.current === oldTitle) return
+    renamed.current = oldTitle
+    actions.patchTopic(oldTitle, { title: cont.name })
+  }, [oldTitle, cont.name, actions])
   if (!t)
     return (
       <section className="es-cont-study is-empty" aria-label={`Sobre ${cont.name}`}>
         <h2 className="es-cont-study-h">Sobre {cont.name}</h2>
         <p className="m-0 text-sm text-muted">Um caderno só do continente, com status e materiais, além dos países: geografia, história, culturas, o que quiser.</p>
-        <Button size="sm" className="self-start" onClick={() => actions.addTopic({ area: 'paises', title: CONTINENT_TOPIC_TITLE, groupId: cont.id, info: { continente: '1' }, position: -1 })}>
+        <Button size="sm" className="self-start" onClick={() => actions.addTopic({ area: 'paises', title: cont.name, groupId: cont.id, info: { continente: '1' }, position: -1 })}>
           <PenLine /> Começar o caderno de {cont.name}
         </Button>
       </section>

@@ -148,7 +148,7 @@ function useItemInfo() {
 }
 
 /** Biblioteca de Estudos (E1): o que já está ligado a algum estudo, sem cadastro novo. */
-export function StudyLibrary({ sel }: { sel?: StudySel } = {}) {
+export function StudyLibrary({ sel, scope }: { sel?: StudySel; scope?: ReactNode } = {}) {
   const data = useStudyData()
   const { entries: everything } = useStudyLibrary(data)
   const entries = useMemo(() => (sel?.a ? everything.filter((e) => e.origins.some((o) => originIn(o, sel, data))) : everything), [everything, sel, data])
@@ -228,6 +228,15 @@ export function StudyLibrary({ sel }: { sel?: StudySel } = {}) {
   )
   return (
     <div className="flex flex-col gap-4">
+      <div className="filter-bar toolbar-row" role="group" aria-label="Filtros da Biblioteca de Estudos">
+        {scope}
+        <SearchBox className="ml-auto" value={q} onChange={setQ} label="Buscar na Biblioteca de Estudos" />
+        <PillSelect label="Tipo" value={kind} neutral="tudo" onChange={(v) => setKind(v as Kind)} options={KINDS} />
+        <button type="button" className="chip chip-sm" aria-pressed={favs} onClick={() => setFavs((v) => !v)}>
+          <Star className="h-3.5 w-3.5" /> Favoritos
+        </button>
+        <span className="text-xs text-muted">{list.length === 1 ? '1 item' : `${list.length} itens`}</span>
+      </div>
       <ToolbarTop
         tabs={
           <div className="flex items-center gap-1">
@@ -240,14 +249,6 @@ export function StudyLibrary({ sel }: { sel?: StudySel } = {}) {
           <Plus /> Ligar ou cadastrar
         </Button>
       </ToolbarTop>
-      <div className="filter-bar toolbar-row" role="group" aria-label="Filtros da Biblioteca de Estudos">
-        <SearchBox value={q} onChange={setQ} label="Buscar na Biblioteca de Estudos" />
-        <PillSelect label="Tipo" value={kind} neutral="tudo" onChange={(v) => setKind(v as Kind)} options={KINDS} />
-        <button type="button" className="chip chip-sm" aria-pressed={favs} onClick={() => setFavs((v) => !v)}>
-          <Star className="h-3.5 w-3.5" /> Favoritos
-        </button>
-        <span className="text-xs text-muted">{list.length === 1 ? '1 item' : `${list.length} itens`}</span>
-      </div>
       {list.length === 0 ? (
         <p className="item-empty">
           {entries.length

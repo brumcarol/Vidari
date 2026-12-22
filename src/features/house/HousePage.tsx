@@ -161,12 +161,10 @@ export function HousePage() {
 
         <div className="page-toolbar">
           <ViewTabs label="Visualização da casa" options={OPTIONS} enabled={views.enabled} value={view} onChange={setPicked} />
-          <div className="ml-auto">
+          <div className="ml-auto flex flex-wrap items-center gap-2">
+            <SearchBox className="tb-search" label="Buscar na Casa" value={find} onChange={setFind} />
             <ViewsMenu pageLabel="Casa" options={OPTIONS} enabled={views.enabled} onToggle={views.toggle} onMove={views.move} />
           </div>
-        </div>
-        <div className="filter-bar">
-          <SearchBox label="Buscar na Casa" value={find} onChange={setFind} />
         </div>
         {view === 'summary' && (
           <>

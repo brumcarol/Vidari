@@ -267,19 +267,43 @@ function scopeOptions(nodes: TreeNode[]): { value: string; label: string; sel: S
   return out
 }
 
-/** A escolha da parte: “Parte: Todas / Idiomas / Inglês / Inglês A1…”, como os filtros das outras páginas. */
+/**
+ * A escolha da parte (22/12): três filtros, como nas outras páginas — Categoria (área, idioma, categoria, continente, nível…),
+ * Tópico (os tópicos da categoria escolhida) e Subtópico (os do tópico escolhido). Os dois últimos só aparecem quando têm o que mostrar.
+ */
 function ScopePick({ nodes, sel, onSel }: { nodes: TreeNode[]; sel: StudySel; onSel: (s: StudySel) => void }) {
   const opts = scopeOptions(nodes)
-  const cur = pathTo(nodes, sel).filter((n) => !n.key.startsWith('t:')).pop()?.key ?? ''
-  return <PillSelect label="Parte" value={cur} neutral="" onChange={(v) => onSel(opts.find((o) => o.value === v)?.sel ?? {})} options={[{ value: '', label: 'Todas' }, ...opts]} />
+  const path = pathTo(nodes, sel)
+  const scope = path.filter((n) => !n.key.startsWith('t:')).pop()
+  const [topic, sub] = path.filter((n) => n.key.startsWith('t:'))
+  // os tópicos da categoria: os primeiros tópicos que aparecem descendo pela árvore dela (passando por níveis e subcategorias)
+  const topicsOf = (n: TreeNode): TreeNode[] => n.kids.flatMap((k) => (k.key.startsWith('t:') ? [k] : topicsOf(k)))
+  const topics = scope ? topicsOf(scope) : []
+  const subs = topic?.kids ?? []
+  const pick = (list: { value: string; sel: StudySel }[], v: string, fallback: StudySel) => onSel(list.find((o) => o.value === v)?.sel ?? fallback)
+  const strip = (x: string) => x.replace(/^\u2003+/, '')
+  return (
+    <>
+      <PillSelect label="Categoria" value={scope?.key ?? ''} neutral="" onChange={(v) => pick(opts, v, {})} options={[{ value: '', label: 'Todas' }, ...opts]} />
+      {topics.length > 0 && (
+        <PillSelect label="Tópico" value={topic?.key ?? ''} neutral="" onChange={(v) => pick(topics.map((t) => ({ value: t.key, sel: t.sel })), v, scope!.sel)} options={[{ value: '', label: 'Todos' }, ...topics.map((t) => ({ value: t.key, label: strip(t.label) }))]} />
+      )}
+      {subs.length > 0 && (
+        <PillSelect label="Subtópico" value={sub?.key ?? ''} neutral="" onChange={(v) => pick(subs.map((t) => ({ value: t.key, sel: t.sel })), v, topic!.sel)} options={[{ value: '', label: 'Todos' }, ...subs.map((t) => ({ value: t.key, label: t.label }))]} />
+      )}
+    </>
+  )
 }
+
+/** O nome da parte escolhida: o subtópico ou o tópico, se houver; senão a categoria. */
+const pickedName = (nodes: TreeNode[], sel: StudySel, data: StudyData) => (sel.t ? (data.topicById.get(sel.t)?.title ?? null) : selName(nodes, sel, data))
 
 /** Materiais (21/12, noite): página comum do app, com a escolha da parte no topo (geral ou por categoria). */
 export function MateriaisPage() {
   const data = useStudyData()
   const [sel, setSel] = useStudySel('/pilares/estudos/materiais')
-  const nodes = useMemo(() => buildStudyTree(data, { topics: false, count: () => 0 }), [data])
-  const name = selName(nodes, sel, data)
+  const nodes = useMemo(() => buildStudyTree(data, { topics: true, count: () => 0 }), [data])
+  const name = pickedName(nodes, sel, data)
   const topics = data.topics.filter((t) => topicIn(t, sel, data))
   return (
     <>
@@ -300,18 +324,14 @@ export function MateriaisPage() {
 export function BibliotecaPage() {
   const data = useStudyData()
   const [sel, setSel] = useStudySel('/pilares/estudos/biblioteca')
-  const nodes = useMemo(() => buildStudyTree(data, { topics: false, count: () => 0 }), [data])
-  const name = selName(nodes, sel, data)
+  const nodes = useMemo(() => buildStudyTree(data, { topics: true, count: () => 0 }), [data])
   return (
     <>
       <PageHeader page={pageByKey('estudos-biblioteca')!} />
       <div className={WRAP}>
         <AreaBack sel={sel} data={data} />
-        <div className="filter-bar toolbar-row" role="group" aria-label="Parte dos estudos">
-          <ScopePick nodes={nodes} sel={sel} onSel={setSel} />
-          {name && <h2 className="m-0 text-xl font-semibold">Biblioteca de {name}</h2>}
-        </div>
-        <StudyLibrary key={JSON.stringify(sel)} sel={sel} />
+        {/* 22/12: a busca, o tipo, os favoritos e a contagem sobem para a linha da escolha da parte */}
+        <StudyLibrary key={JSON.stringify(sel)} sel={sel} scope={<ScopePick nodes={nodes} sel={sel} onSel={setSel} />} />
       </div>
     </>
   )

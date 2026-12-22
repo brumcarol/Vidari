@@ -1,5 +1,5 @@
 import { useMemo, useState, type CSSProperties } from 'react'
-import { Camera, ChevronDown, Layers, SlidersHorizontal, Sparkles, X } from 'lucide-react'
+import { Camera, ChevronDown, Layers, SlidersHorizontal, X } from 'lucide-react'
 import { Button, Segmented } from '@/design-system/components'
 import type { WardrobeItem, WardrobeOptionKind } from '@/domain/entities'
 import { fold, itemText, itemTitle, optName, SORT_LABELS, SORTS, sortItems, type Sort } from '@/domain/wardrobe'
@@ -85,9 +85,6 @@ export function CollectionPart({ w }: { w: Wardrobe }) {
       >
         <Button size="sm" variant="secondary" onClick={() => ui.openBatch()}>
           <Layers aria-hidden /> Em lote
-        </Button>
-        <Button size="sm" variant="secondary" onClick={() => ui.openAdd('guiado')}>
-          <Sparkles aria-hidden /> Guiado
         </Button>
         <Button size="sm" onClick={() => ui.openAdd('rapido')}>
           <Camera aria-hidden /> Cadastrar peça

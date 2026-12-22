@@ -132,6 +132,7 @@ export function BooksPage() {  const order = useMyOrder('livros')
         <div className="page-toolbar">
           <ViewTabs label="Visualização dos livros" options={OPTIONS} enabled={views.enabled} value={view} onChange={setPicked} />
           <div className="ml-auto flex flex-wrap items-center gap-2">
+            <SearchBox className="tb-search" label="Buscar em Livros" value={find} onChange={setFind} />
             <ViewsMenu pageLabel="Livros" options={OPTIONS} enabled={views.enabled} onToggle={views.toggle} onMove={views.move} />
             <DrawButton kind="livro" />
             <Button size="sm" onClick={() => setCreating(true)}>
@@ -145,7 +146,6 @@ export function BooksPage() {  const order = useMyOrder('livros')
             <FilterSelect label="Tipo" value={media} onChange={setMedia} options={BOOK_MEDIA.map((m) => ({ value: m, label: BOOK_MEDIA_LABELS[m] }))} />
             <FilterSelect label="Tenho" value={have} onChange={setHave} options={[...BOOK_VERSIONS.map((v) => ({ value: v, label: BOOK_VERSION_LABELS[v] })), { value: 'kindle', label: 'No Kindle' }]} />
             <FavFilter on={onlyFav} onChange={setOnlyFav} label="Só os livros favoritos" />
-            <SearchBox className="ml-auto" label="Buscar em Livros" value={find} onChange={setFind} />
           </div>
         )}
 

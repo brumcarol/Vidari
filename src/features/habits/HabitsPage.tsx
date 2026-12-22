@@ -13,7 +13,7 @@ import { onlyHabits } from '@/domain/catalog'
 import { usePageViews, ViewsMenu, ViewTabs } from '../common/PageViews'
 import { HabitDialog } from './HabitDialog'
 import { ProgressView } from './ProgressView'
-import { DayHabits, MonthHabits, WeekHabits } from './views'
+import { DayHabits, MonthHabits, NavSearch, WeekHabits } from './views'
 import { BalanceHabits, CardsHabits, ChainHabits, HeatmapHabits, TableHabits, YearHabits } from './views-more'
 import { SearchBox } from '../common/SearchBox'
 import { matchesItem } from '@/lib/search'
@@ -22,6 +22,8 @@ import { usePeek } from '../item/peek'
 const IDS = ['day', 'week', 'month', 'progress', 'heatmap', 'chain', 'year', 'balance', 'table', 'cards'] as const
 type HView = (typeof IDS)[number] | AnyView
 const OPTIONS = allViewOptions(IDS, { balance: 'a semana em 5 pontas' }, { month: 'Mensal' })
+/** As visualizações com a data em cima: a busca vai para a linha dela (22/12). */
+const NAV_VIEWS: HView[] = ['day', 'week', 'month']
 const isOwn = (v: HView) => (IDS as readonly string[]).includes(v)
 const DEFAULTS: HView[] = ['day', 'week', 'month', 'progress', 'year']
 
@@ -54,6 +56,8 @@ export function HabitsPage() {
   const props = { habits, logs, today, date, onDate: setDate, onToggle, onEdit: (h: Habit) => peek({ tipo: 'habito', id: h.id, data: date }), onNew: () => setCreating(true) }
   const habitsData = useMemo(() => onlyHabits(all.filter((h) => !h.archived && matchesItem(h, find)), logs), [all, logs, find])
 
+  const search = <SearchBox label="Buscar em Hábitos" value={find} onChange={setFind} />
+
   return (
     <>
       <PageHeader page={page} />
@@ -67,9 +71,7 @@ export function HabitsPage() {
             </Button>
           </div>
         </div>
-        <div className="filter-bar">
-          <SearchBox label="Buscar em Hábitos" value={find} onChange={setFind} />
-        </div>
+        {!NAV_VIEWS.includes(view) && <div className="filter-bar">{search}</div>}
 
         {habitsQ.isLoading ? (
           <p className="m-0 text-sm text-muted">Carregando…</p>
@@ -83,7 +85,7 @@ export function HabitsPage() {
             </EmptyState>
           </div>
         ) : (
-          <>
+          <NavSearch.Provider value={NAV_VIEWS.includes(view) ? search : null}>
             {view === 'day' && <DayHabits {...props} />}
             {view === 'week' && <WeekHabits {...props} />}
             {view === 'month' && <MonthHabits {...props} />}
@@ -95,7 +97,7 @@ export function HabitsPage() {
             {view === 'table' && <TableHabits {...props} />}
             {view === 'cards' && <CardsHabits {...props} />}
             {!isOwn(view) && <ForeignView key={view} id={view} data={habitsData} today={today} options={views.optionsOf(view)} setOptions={(p) => views.setOptions(view, p)} />}
-          </>
+          </NavSearch.Provider>
         )}
 
         {archived.length > 0 && (
