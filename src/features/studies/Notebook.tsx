@@ -276,7 +276,7 @@ export function Notebook({ blocks, onChange, label, color, extras, download, bar
   )
   const reader = (
     <>
-      {flip && <Flipbook title={download?.title ?? label} pages={pages} cur={cur} onPage={select} onClose={() => setFlip(false)} look={lk.look} editor={editor} />}
+      {flip && !(bare && layout !== 'page') && <Flipbook title={download?.title ?? label} pages={pages} cur={cur} onPage={select} onClose={() => setFlip(false)} look={lk.look} editor={editor} />}
       {drawer && <LookDrawer look={lk.look} own={lk.own} hasKey={!!lookKey} onChange={lk.set} onDefault={lk.makeDefault} onReset={lk.reset} onClose={() => setDrawer(false)} jeito={jeito} />}
     </>
   )
@@ -355,11 +355,15 @@ export function Notebook({ blocks, onChange, label, color, extras, download, bar
       </div>
       {estilo === 'c' && !bare && <div className="nb-band" aria-hidden />}
       <div className="nb-body">
-        <div className={cn('nb-sheet', look.className)} style={look.style}>
-          {renaming ? <PageName title={page.title} onSave={(v) => (v.trim() && rename(v.trim()), setRenaming(false))} /> : null}
-          {sectionsBar}
-          {flip ? null : editor}
-        </div>
+        {flip && bare ? (
+          <Flipbook inline title={download?.title ?? label} pages={pages} cur={cur} onPage={select} onClose={() => setFlip(false)} look={lk.look} editor={editor} />
+        ) : (
+          <div className={cn('nb-sheet', look.className)} style={look.style}>
+            {renaming ? <PageName title={page.title} onSave={(v) => (v.trim() && rename(v.trim()), setRenaming(false))} /> : null}
+            {sectionsBar}
+            {flip ? null : editor}
+          </div>
+        )}
       </div>
       {reader}
     </section>

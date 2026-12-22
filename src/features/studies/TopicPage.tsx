@@ -22,6 +22,7 @@ import { noteIdOf, useStudyActions, useStudyData, useStudyNote, type StudyAction
 import { MARKERS, MarkBox, MATERIAL_ICONS, MATERIAL_LABELS, StatusDot, StatusSelect, updatedLabel } from './parts'
 import { StudySessionDialog } from './StudyCalendar'
 import { StudyMenuButton } from '@/app/shell/StudyMenu'
+import { useStudyWidth } from './NotebookLook'
 import { groupGlyph, IconPicker, topicGlyph } from './StudyIcons'
 
 /** A página de um tópico (ou país): o próprio caderno, com status, marcadores, datas, materiais, Biblioteca e subtópicos. */
@@ -44,6 +45,7 @@ function TopicView({ t, data, actions, goBack }: { t: StudyTopic; data: StudyDat
   const openFull = useOpenFullItem()
   const navigate = useNavigate()
   const peek = useInPeek()
+  const width = useStudyWidth()
   const remove = useRemove('study_topics')
   const note = data.noteOf.get(t.id)
   const [session, setSession] = useState(false)
@@ -86,7 +88,7 @@ function TopicView({ t, data, actions, goBack }: { t: StudyTopic; data: StudyDat
   const next = at >= 0 ? siblings[at + 1] : undefined
 
   return (
-    <ItemPage color={color} label={`${isCountry ? 'País' : t.parentId ? 'Subtópico' : 'Tópico'}: ${t.title}`}>
+    <ItemPage color={color} style={peek ? undefined : width.style} label={`${isCountry ? 'País' : t.parentId ? 'Subtópico' : 'Tópico'}: ${t.title}`}>
       <ItemHero
         back={{ label: 'Voltar', onClick: goBack }}
         kind={crumbs}
@@ -109,6 +111,7 @@ function TopicView({ t, data, actions, goBack }: { t: StudyTopic; data: StudyDat
         actions={
           <>
             {!peek && <StudyMenuButton />}
+            {!peek && width.button}
             <Button size="sm" variant="secondary" onClick={() => setSession(true)}>
               <CalendarPlus /> Sessão de estudo
             </Button>

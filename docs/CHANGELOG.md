@@ -1177,3 +1177,7 @@ Prévia aprovada: “Prévia: Sagas e Ouvir” (8 telas). Mudança no banco (mig
 - Frases com “quem disse”; saíram Impressões e a aba Notas da Biblioteca; botões entre Biblioteca e Diário de leitura.
 - Diário: folha lisa (sem pauta, sem amarelo); modelos de página montados de verdade + “Salvar como modelo”.
 
+## Páginas laterais e Estudos (22/12)
+- Páginas laterais com um topo só (cor, capa, pílulas, botões, dados em quadradinhos), inclusive Livro, Saga e Gênero.
+- Estudos: Folhear em livro aberto; no Fichário, Folhear no lugar do caderno com menu e tela cheia; botão de largura em tópicos, subtópicos e categorias.
+

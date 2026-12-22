@@ -10,7 +10,7 @@ import { ReadingPeek } from '../reading/ReadingDiaryPage'
 import { HobbyPage } from '../hobbies/HobbyPage'
 import { ItemView } from './ItemRoute'
 import { CustomPropsPanel, WithItemProps } from '../common/customProps'
-import { PeekContext, usePeek, type PeekTarget } from './peek'
+import { PeekContext, SideContext, usePeek, type PeekTarget } from './peek'
 import { useOpenModes } from './openMode'
 import { useSidePeekOpen } from '@/design-system/components/sidePeek'
 
@@ -121,6 +121,7 @@ export function PeekDialog() {
           </RD.Close>
           {target && (
             <PeekContext.Provider value={!side}>
+            <SideContext.Provider value={side}>
               <div className={side ? 'item-sidepeek' : 'item-peek'}>
                 <WithItemProps tipo={target.tipo} id={target.id}>
                   <PeekBody target={target} />
@@ -146,6 +147,7 @@ export function PeekDialog() {
                   Abrir página <ArrowRight aria-hidden />
                 </button>
               </div>
+            </SideContext.Provider>
             </PeekContext.Provider>
           )}
         </RD.Content>

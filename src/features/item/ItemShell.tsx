@@ -4,16 +4,16 @@ import { ArrowLeft, Plus } from 'lucide-react'
 import { useRouter } from '@tanstack/react-router'
 import { cn } from '@/lib/cn'
 import { CustomPropsPanel } from '../common/customProps'
-import { useInPeek } from './peek'
+import { useInPeek, useInSide } from './peek'
 
 /**
  * Base das páginas completas de cada coisa (aprovada em 05/12):
  * faixa em cima na cor da coisa, com “← Voltar”, o tipo, o nome grande, os fatos e as ações;
  * embaixo, abas com o conteúdo e uma coluna do lado com os detalhes. No celular, uma coluna só.
  */
-export function ItemPage({ color, children, label }: { color: string; children: ReactNode; label: string }) {
+export function ItemPage({ color, children, label, style }: { color: string; children: ReactNode; label: string; /** ex.: a largura escolhida nos Estudos */ style?: React.CSSProperties }) {
   return (
-    <article className="item-page" style={{ '--c': color } as React.CSSProperties} aria-label={label}>
+    <article className="item-page" style={{ '--c': color, ...style } as React.CSSProperties} aria-label={label}>
       {children}
     </article>
   )
@@ -33,7 +33,8 @@ export type PeekInfo = { caps?: ReactNode; facts?: { k: string; v: ReactNode }[]
 
 export function ItemHero({ back, kind, title, subtitle, facts, media, actions, children, peekInfo }: { back: { label: string; onClick: () => void }; kind: ReactNode; title: string; subtitle?: ReactNode; facts?: { k: string; v: ReactNode }[]; media?: ReactNode; actions?: ReactNode; children?: ReactNode; peekInfo?: PeekInfo }) {
   const peek = useInPeek()
-  if (peek && peekInfo) {
+  const side = useInSide()
+  if ((peek || side) && peekInfo) {
     const rows = (peekInfo.facts ?? []).filter((r) => r.v !== null && r.v !== undefined && r.v !== false && r.v !== '')
     return (
       <header className="item-hero ph">

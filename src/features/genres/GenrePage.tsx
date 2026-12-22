@@ -12,7 +12,7 @@ import { Photo } from '../explore/PhotoField'
 import { LinksPanel } from '../links/LinksPanel'
 import { GenreMusicSection } from './GenreMusic'
 import { ItemHero, ItemPage, ItemTabs } from '../item/ItemShell'
-import { useInPeek, usePeek, type PeekKind } from '../item/peek'
+import { useInPeek, useInSide, usePeek, type PeekKind } from '../item/peek'
 import { Poster, Stars } from '../watch/parts'
 import { GenreDialog, type GenreDraft } from './GenreDialog'
 
@@ -38,6 +38,7 @@ export function GenrePage({ id, onBack }: { id: string; onBack: () => void }) {
   const playlists = useCollection('music_links').data ?? EMPTY
   const update = useUpdate('genres')
   const inPeek = useInPeek()
+  const inSide = useInSide()
   const peek = usePeek((x) => x.open)
   const navigate = useNavigate()
   const [tab, setTab] = useState<Tab>('tudo')
@@ -98,9 +99,7 @@ export function GenrePage({ id, onBack }: { id: string; onBack: () => void }) {
   const answers = GENRE_QUESTIONS.filter((q) => g.answers?.[q.id])
   const links = g.links ?? []
 
-  if (inPeek)
-    return (
-      <ItemPage color={color} label={`Gênero: ${g.name}`}>
+  const compactHero = (
         <ItemHero
           back={{ label: 'Gêneros', onClick: onBack }}
           kind={genreKindLabel(g)}
@@ -130,6 +129,11 @@ export function GenrePage({ id, onBack }: { id: string; onBack: () => void }) {
             text: g.description ?? g.about ?? null,
           }}
         />
+  )
+  if (inPeek)
+    return (
+      <ItemPage color={color} label={`Gênero: ${g.name}`}>
+        {compactHero}
         <GenreDialog genre={editing} draft={draft} onOpenChange={(o) => !o && (setEditing(null), setDraft(null))} />
       </ItemPage>
     )
@@ -156,7 +160,7 @@ export function GenrePage({ id, onBack }: { id: string; onBack: () => void }) {
 
   return (
     <ItemPage color={color} label={`Gênero: ${g.name}`}>
-      <header className="gn-hero" style={{ '--gc': color } as React.CSSProperties}>
+      {inSide ? compactHero : (<header className="gn-hero" style={{ '--gc': color } as React.CSSProperties}>
         <div className="gn-hero-text">
           <button type="button" className="item-back bk-back" onClick={onBack}>
             ← Voltar
@@ -218,7 +222,7 @@ export function GenrePage({ id, onBack }: { id: string; onBack: () => void }) {
             <p className="gn-mosaic-empty">As suas fotos (em Editar) e as capas do que é deste gênero aparecem aqui.</p>
           )}
         </div>
-      </header>
+      </header>)}
 
       {(subs.length > 0 || !g.parentId) && (
         <div className="gn-subs" role="group" aria-label={`Subgêneros de ${g.name}`}>

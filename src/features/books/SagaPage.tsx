@@ -16,7 +16,7 @@ import { Poster, PosterField, Stars } from '../watch/parts'
 import { ReviewMini } from '../reviews/ReviewMini'
 import { FavStar } from '../common/FavStar'
 import { ItemHero, ItemPage, ItemTabs } from '../item/ItemShell'
-import { useInPeek, usePeek } from '../item/peek'
+import { useInPeek, useInSide, usePeek } from '../item/peek'
 import { Link, useNavigate } from '@tanstack/react-router'
 import { cleanLinks, LinkListField, type NamedLink } from '../common/LinkListField'
 import { moveItem } from '../music/MusicDialogs'
@@ -44,6 +44,7 @@ export function SagaPage({ sagaId, onBack, backLabel = 'Sagas' }: { sagaId: stri
   const reviews = useCollection('reviews').data ?? []
   const update = useUpdate('sagas')
   const inPeek = useInPeek()
+  const inSide = useInSide()
   const peek = usePeek((x) => x.open)
   const navigate = useNavigate()
   const [writer, setWriter] = useState<WriterTarget | null>(null)
@@ -90,9 +91,7 @@ export function SagaPage({ sagaId, onBack, backLabel = 'Sagas' }: { sagaId: stri
   const progText = `${st.read} de ${total} ${total === 1 ? 'livro lido' : 'livros lidos'}${st.pages ? ` · ${fmt(st.pagesRead)} de ${fmt(st.pages)} páginas` : ''}`
   const fav = (cls?: string) => <FavStar className={cls} on={saga.favorite} label={saga.name} onChange={(favorite) => update.mutate({ id: saga.id, patch: { favorite } })} />
 
-  if (inPeek)
-    return (
-      <ItemPage color={`color-mix(in oklab, ${bc} 72%, #1a1020)`} label={`Saga: ${saga.name}`}>
+  const compactHero = (
         <ItemHero
           back={{ label: backLabel, onClick: onBack }}
           kind="Saga"
@@ -137,6 +136,11 @@ export function SagaPage({ sagaId, onBack, backLabel = 'Sagas' }: { sagaId: stri
             text: saga.synopsis,
           }}
         />
+  )
+  if (inPeek)
+    return (
+      <ItemPage color={`color-mix(in oklab, ${bc} 72%, #1a1020)`} label={`Saga: ${saga.name}`}>
+        {compactHero}
         <SagaDialog saga={saga} open={editing} onOpenChange={setEditing} />
       </ItemPage>
     )
@@ -155,7 +159,7 @@ export function SagaPage({ sagaId, onBack, backLabel = 'Sagas' }: { sagaId: stri
   const since = started ? (finished ? `Lida de ${monthYear(started)} a ${monthYear(finished)}` : `Lendo desde ${monthYear(started)}`) : null
   return (
     <ItemPage color={`color-mix(in oklab, ${bc} 72%, #1a1020)`} label={`Saga: ${saga.name}`}>
-      <header className="bk-hero sg-hero" style={{ '--bc': bc } as React.CSSProperties}>
+      {inSide ? compactHero : (<header className="bk-hero sg-hero" style={{ '--bc': bc } as React.CSSProperties}>
         <button type="button" className="item-back bk-back" onClick={onBack}>
           <ArrowLeft aria-hidden /> {backLabel}
         </button>
@@ -193,7 +197,7 @@ export function SagaPage({ sagaId, onBack, backLabel = 'Sagas' }: { sagaId: stri
             </div>
           </div>
         </div>
-      </header>
+      </header>)}
 
       <div className="sg-top">
         <div className="sg-top-side">

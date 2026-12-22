@@ -1008,3 +1008,13 @@ Ela não quis Materiais e Biblioteca iguais ao Fichário: viraram páginas comun
 - Os modelos prontos das páginas extras agora vêm com a página montada (colunas, fichas em tabela, destaques, espaço de foto e galeria), não só títulos.
 - “Salvar como modelo” no menu ⋯ de qualquer página cria um modelo dela (preferência `diario-modelos`); aparecem em “Meus modelos” na Nova página, com opção de apagar. “Em branco” continua.
 - Folha do Diário sem pauta e sem amarelo (cor da superfície do tema).
+
+## D253 — Páginas laterais num padrão só (22/12)
+- Na página lateral, o topo é sempre o mesmo bloco da paginazinha: faixa de cor do item, capa/foto/ícone à esquerda, tipo, título, pílulas (status etc.), linha de botões e os dados em quadradinhos (3 por linha; 2 no celular). Depois vêm as abas e o resto da página.
+- Vale para tudo que usa ItemHero/ShelfHero (lugares, filmes, séries, hobbies, peças, finanças, estudos…) e também para Livro, Saga e Gênero, que tinham topo próprio escuro (`useInSide`).
+- Na lateral, o corpo do livro vira uma coluna só.
+
+## D254 — Estudos: Folhear em livro aberto, Folhear no Fichário, largura nas páginas (22/12)
+- Folhear mostra duas folhas lado a lado com a dobra no meio (uma no celular); escreve na folha escolhida, a outra mostra o texto e vira editável ao tocar. Setas passam de duas em duas.
+- No Fichário, Folhear abre no lugar do caderno (não por cima), com o menu das páginas do lado, botão “Tela cheia” e “Voltar ao caderno”.
+- Botão de largura (Estreita, Larga, Inteira) nas páginas de tópico, subtópico e categoria; uma escolha só para todas (`estudos-largura`). Larga é a de antes.

@@ -9524,3 +9524,52 @@ body:has(.nt-col-rs.is-active) { cursor: col-resize; user-select: none; }
 .rdb-star > span:first-child { flex: 1 1 auto; min-width: 0; }
 .rdb-star > :last-child { flex: 0 0 auto; white-space: nowrap; }
 .rdb-stars { grid-template-columns: repeat(auto-fill, minmax(min(100%, 14rem), 1fr)); }
+
+/* Páginas laterais (22/12): um padrão só. O topo é sempre o bloco da paginazinha (cor, capa/foto à esquerda, pílulas, botões, dados em quadradinhos); depois as abas e o resto. */
+.item-sidepeek .item-hero.ph { border-radius: 0; border: 0; padding: 0; background: none; box-shadow: none; }
+.item-sidepeek .ph-head { padding: 1.3rem 5.6rem 1.2rem 1.2rem; }
+.item-sidepeek .ph-media .poster, .item-sidepeek .ph-media .item-cover { width: 5.2rem !important; }
+.item-sidepeek .ph-media > .hobby-icon { width: 5rem; height: 5rem; }
+.item-sidepeek .ph-body { padding: .9rem 1.2rem .2rem; }
+.item-sidepeek .ph-facts { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.item-sidepeek .item-hero-title { font-size: calc(1.7rem * var(--dz, 1)); }
+.item-sidepeek .item-hero:not(.ph) .item-hero-facts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .4rem; margin-top: .5rem; }
+.item-sidepeek .item-hero:not(.ph) .item-hero-facts > div { flex-direction: column; gap: .05rem; padding: .45rem .65rem; border-radius: 12px; background: color-mix(in srgb, var(--c) 8%, var(--v-surface)); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--c) 14%, transparent); }
+.item-sidepeek .item-hero:not(.ph) .item-hero-facts dt { font-size: .68rem; font-weight: 600; }
+.item-sidepeek .item-hero:not(.ph) .item-hero-facts dd { font-size: .84rem; }
+.item-sidepeek .item-hero:not(.ph) { padding: 1.3rem 1.2rem 1.1rem; }
+.item-sidepeek .item-hero:not(.ph) .item-hero-title { padding-right: 4.4rem; }
+.item-sidepeek .item-media { max-width: 5.2rem; }
+@media (max-width: 30rem) { .item-sidepeek .ph-facts, .item-sidepeek .item-hero:not(.ph) .item-hero-facts { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.ph-media .poster-title { font-size: .62rem; line-height: 1.15; overflow-wrap: normal; word-break: normal; hyphens: auto; }
+.item-sidepeek .bk-body { display: flex !important; flex-direction: column; gap: 1rem; padding: 0 !important; margin-top: 0 !important; }
+.item-sidepeek :is(.bk-left, .bk-right) { margin: 0 !important; padding: 0 !important; width: auto !important; }
+.item-sidepeek .bk-info { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+
+/* Estudos › Folhear como livro aberto (22/12): duas folhas com a dobra no meio */
+.nb-book { position: relative; flex: 0 1 92rem; min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); border-radius: 8px; box-shadow: 0 2px 0 var(--v-line), 0 4px 0 color-mix(in srgb, var(--v-line) 70%, var(--v-muted)), 0 24px 50px -26px #0007; overflow: hidden; }
+.nb-book::after { content: ''; position: absolute; left: 50%; top: 0; bottom: 0; width: 46px; transform: translateX(-50%); background: linear-gradient(90deg, transparent, #00000014 50%, transparent); pointer-events: none; }
+[data-scheme='dark'] .nb-book::after { background: linear-gradient(90deg, transparent, #00000048 50%, transparent); }
+.nb-book.is-next { animation: nb-flip-next .38s cubic-bezier(.2, .7, .3, 1); }
+.nb-book.is-prev { animation: nb-flip-prev .38s cubic-bezier(.2, .7, .3, 1); }
+.nb-book .nb-book-leaf { position: relative; min-width: 0; min-height: 0; overflow-y: auto; margin: 0; padding: 2.2rem clamp(1.2rem, 3.5vw, 3rem) 3.2rem; border: 0; border-radius: 0; box-shadow: none; animation: none; background-color: var(--nb-paper, var(--v-surface)); color: var(--v-ink); text-align: left; font: inherit; }
+.nb-book .nb-book-leaf + .nb-book-leaf { box-shadow: inset 1px 0 0 var(--v-line); }
+.nb-book .nb-book-leaf.is-read { cursor: text; display: flex; flex-direction: column; }
+.nb-book .nb-book-leaf.is-read:hover { background-color: color-mix(in srgb, var(--nb-paper, var(--v-surface)) 94%, var(--c, var(--estudos))); }
+.nb-book-text { margin: 0; white-space: pre-line; font-family: var(--nb-font, inherit); font-size: var(--nb-size, 1rem); line-height: 1.7; color: color-mix(in srgb, var(--v-ink) 86%, transparent); }
+.nb-book-n { position: absolute; bottom: .9rem; left: 0; right: 0; text-align: center; font: 600 .72rem var(--font-body); color: var(--v-muted); }
+@media (prefers-reduced-motion: reduce) { .nb-book.is-next, .nb-book.is-prev { animation: none; } }
+@media (max-width: 47.99rem) { .nb-book { grid-template-columns: minmax(0, 1fr); } .nb-book::after { display: none; } .nb-book .nb-book-leaf:not(.nb-flip-sheet) { display: none; } }
+/* Folhear dentro do Fichário: no lugar do caderno, menu das páginas do lado e tela cheia */
+.nb-flip-mid { display: contents; }
+.nb-flip.is-inline:not(.is-full) { position: relative; inset: auto; z-index: auto; display: flex; flex-direction: column; min-height: 34rem; border-radius: 18px; background: color-mix(in srgb, var(--v-bg, #f4f1f8) 70%, var(--v-surface)); box-shadow: inset 0 0 0 1px var(--v-line); animation: none; overflow: hidden; }
+.nb-flip.is-inline .nb-flip-mid { display: grid; grid-template-columns: 12.5rem minmax(0, 1fr); flex: 1; min-height: 0; }
+.nb-flip.is-inline.is-full .nb-flip-mid { min-height: 0; }
+.nb-flip.is-inline .nb-flip-stage { padding: .8rem; }
+.nb-flip.is-inline:not(.is-full) .nb-book { max-height: 70vh; }
+.nb-flip-side { display: flex; flex-direction: column; gap: .15rem; padding: .7rem .5rem; overflow-y: auto; border-right: 1px solid var(--v-line); background: var(--v-surface); }
+.nb-flip-side-i { display: flex; align-items: center; gap: .45rem; width: 100%; padding: .4rem .55rem; border: 0; border-radius: 10px; background: none; color: var(--v-ink); font: 500 .84rem var(--font-body); text-align: left; cursor: pointer; }
+.nb-flip-side-i:hover { background: var(--v-surface-2); }
+.nb-flip-side-i.is-open { background: color-mix(in srgb, var(--c, var(--estudos)) 8%, var(--v-surface)); }
+.nb-flip-side-i.is-on { background: color-mix(in srgb, var(--c, var(--estudos)) 18%, var(--v-surface)); font-weight: 700; }
+@media (max-width: 47.99rem) { .nb-flip.is-inline .nb-flip-mid { grid-template-columns: minmax(0, 1fr); } .nb-flip-side { flex-direction: row; overflow-x: auto; border-right: 0; border-bottom: 1px solid var(--v-line); } .nb-flip-side-i { flex: none; width: auto; } }

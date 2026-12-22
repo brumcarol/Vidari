@@ -1,7 +1,7 @@
 import type { CSSProperties, ReactNode } from 'react'
 import { ArrowLeft } from 'lucide-react'
 import { ItemHero, type PeekInfo } from './ItemShell'
-import { useInPeek } from './peek'
+import { useInPeek, useInSide } from './peek'
 
 /**
  * A faixa de cima no padrão da página do livro (Etapa 2, E): na cor do item, com a capa grande, o tipo, o nome,
@@ -9,7 +9,8 @@ import { useInPeek } from './peek'
  */
 export function ShelfHero({ bc, back, kind, title, sub, media, buttons, extra, peek, wide }: { bc: string; back: { label: string; onClick: () => void }; kind: ReactNode; title: string; sub?: ReactNode; media: ReactNode; buttons: ReactNode; extra?: ReactNode; peek: { media: ReactNode; actions: ReactNode; info: PeekInfo; subtitle?: ReactNode }; /** capa retangular em pé (pôster): coluna mais estreita */ wide?: boolean }) {
   const inPeek = useInPeek()
-  if (inPeek) return <ItemHero back={back} kind={kind} title={title} subtitle={'subtitle' in peek ? peek.subtitle : sub} media={peek.media} actions={peek.actions} peekInfo={peek.info} />
+  const inSide = useInSide()
+  if (inPeek || inSide) return <ItemHero back={back} kind={kind} title={title} subtitle={'subtitle' in peek ? peek.subtitle : sub} media={peek.media} actions={peek.actions} peekInfo={peek.info} />
   return (
     <header className="bk-hero mu-hero" style={{ '--bc': bc } as CSSProperties}>
       <button type="button" className="item-back bk-back" onClick={back.onClick}>

@@ -26,6 +26,7 @@ import { DayList, StudyCalendarView, StudySessionDialog, useStudySessions } from
 import type { CalendarEvent } from '@/domain/entities'
 import { groupGlyph, topicGlyph } from './StudyIcons'
 import { ContinentStudy } from './TopicPage'
+import { useStudyWidth } from './NotebookLook'
 
 export type StudySearch = { g?: string }
 /** De onde vieram os atalhos Materiais e Fichário: a área e, se houver, o idioma, a categoria ou o continente. */
@@ -536,8 +537,9 @@ function CategoryView({ cat, data, actions, onBack }: { cat: StudyGroup; data: S
   const main = topics.filter((t) => !t.parentId)
   const s = topicStats(topics)
   const color = cat.color ?? STUDY_COLOR
+  const width = useStudyWidth()
   return (
-    <>
+    <div className="mx-auto flex w-full flex-col" style={width.style}>
       <div className="es-cat-hero" style={{ '--c': color } as CSSProperties}>
         <button type="button" className="es-back" onClick={onBack}>
           <ArrowLeft className="h-4 w-4" aria-hidden /> {AREA_LABELS[cat.area]}
@@ -556,6 +558,7 @@ function CategoryView({ cat, data, actions, onBack }: { cat: StudyGroup; data: S
             {cat.description && <p className="m-0 mt-1 text-sm">{cat.description}</p>}
             <ProgressBar topics={topics} color={color} label={cat.name} />
           </div>
+          {width.button}
           <button type="button" className="icon-btn" aria-label={`Editar ${cat.name}`} onClick={() => setEdit(true)}>
             <Pencil className="h-4 w-4" />
           </button>
@@ -575,7 +578,7 @@ function CategoryView({ cat, data, actions, onBack }: { cat: StudyGroup; data: S
       <GroupDialog group={edit ? cat : null} draft={null} onOpenChange={(o) => !o && setEdit(false)} data={data} actions={actions} />
       <NewTopicDialog open={newT} onOpenChange={setNewT} data={data} actions={actions} area={cat.area} groups={[cat]} group={cat.id} onCreated={(id) => openFull('estudo', id)} />
       <NewSubDialog parent={subOf} onClose={() => setSubOf(null)} actions={actions} subs={subOf ? data.topics.filter((x) => x.parentId === subOf.id) : []} onCreated={(id) => openFull('estudo', id)} />
-    </>
+    </div>
   )
 }
 

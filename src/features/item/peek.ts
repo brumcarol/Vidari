@@ -18,3 +18,6 @@ export const usePeek = create<{ target: PeekTarget | null; open: (t: PeekTarget)
 /** Verdadeiro dentro da paginazinha (o topo da página fica compacto e o resto some). */
 export const PeekContext = createContext(false)
 export const useInPeek = () => useContext(PeekContext)
+/** Verdadeiro dentro da página lateral: o topo usa o mesmo bloco da paginazinha (padrão único, 22/12) e o resto da página aparece. */
+export const SideContext = createContext(false)
+export const useInSide = () => useContext(SideContext)

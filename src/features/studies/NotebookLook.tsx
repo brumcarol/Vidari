@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
-import { ChevronLeft, ChevronRight, MoveHorizontal, X } from 'lucide-react'
+import { ChevronLeft, ChevronRight, Maximize2, Minimize2, MoveHorizontal, X } from 'lucide-react'
 import { ensureFontLoaded } from '@/design-system/tokens/fonts'
 import { blocksToPlain, type NotePage } from '@/domain/studies'
 import { cn } from '@/lib/cn'
@@ -130,6 +130,16 @@ export function WidthButton({ look, onChange }: { look: NotebookLook; onChange: 
   )
 }
 
+/** A largura das páginas de tópico, subtópico e categoria dos Estudos (22/12): uma escolha só, para todas. */
+export function useStudyWidth() {
+  const pref = usePreference<{ w: 'estreita' | 'larga' | 'inteira' }>('estudos-largura', { w: 'larga' })
+  const w = pref.value.w
+  return {
+    button: <WidthButton look={{ width: w } as NotebookLook} onChange={(p) => p.width && p.width !== 'livre' && pref.save({ w: p.width })} />,
+    style: { maxWidth: w === 'estreita' ? '760px' : w === 'larga' ? '1240px' : 'none' } as React.CSSProperties,
+  }
+}
+
 /** A beirada da folha: arrastar muda a largura (livre); dois toques voltam para Estreita. */
 export function PaperEdge({ paper, onWidth }: { paper: React.RefObject<HTMLElement | null>; onWidth: (px: number | null) => void }) {
   const start = (e: React.PointerEvent) => {
@@ -246,8 +256,14 @@ export function LookDrawer({ look, own, hasKey, onChange, onDefault, onReset, on
  * Folhear (pedido de 21/12): o caderno como folhas de verdade, uma por vez, ainda dá para escrever.
  * Setas, teclas ← → (fora do texto), arrastar para o lado no celular e as miniaturas embaixo.
  */
-export function Flipbook({ title, pages, cur, onPage, onClose, look, editor }: { title: string; pages: NotePage[]; cur: number; onPage: (i: number) => void; onClose: () => void; look: NotebookLook; editor: ReactNode }) {
+export function Flipbook({ title, pages, cur, onPage, onClose, look, editor, inline }: { title: string; pages: NotePage[]; cur: number; onPage: (i: number) => void; onClose: () => void; look: NotebookLook; editor: ReactNode; /** no Fichário (22/12): no lugar do caderno, com o menu das páginas do lado e o botão de tela cheia */ inline?: boolean }) {
+  const [full, setFull] = useState(false)
+  const fixed = !inline || full
   const [dir, setDir] = useState<'next' | 'prev' | null>(null)
+  /** O livro aberto (22/12): duas folhas lado a lado (no celular, uma); escreve na folha escolhida, a outra mostra o texto. */
+  const narrow = typeof window !== 'undefined' && window.matchMedia('(max-width: 47.99rem)').matches
+  const left = narrow ? cur : cur - (cur % 2)
+  const step = narrow ? 1 : 2
   const go = (i: number) => {
     if (i < 0 || i >= pages.length || i === cur) return
     setDir(i > cur ? 'next' : 'prev')
@@ -260,37 +276,53 @@ export function Flipbook({ title, pages, cur, onPage, onClose, look, editor }: {
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
       const t = e.target as HTMLElement
-      if (e.key === 'Escape') return onClose()
+      if (e.key === 'Escape') return inline && full ? setFull(false) : onClose()
       if (t.closest('textarea, input, select, [contenteditable]')) return
+      if (inline && !full && !t.closest('.nb-flip')) return
       if (e.key === 'ArrowRight') goRef.current(curRef.current + 1)
       if (e.key === 'ArrowLeft') goRef.current(curRef.current - 1)
     }
     document.addEventListener('keydown', key)
     const prev = document.body.style.overflow
-    document.body.style.overflow = 'hidden'
+    if (fixed) document.body.style.overflow = 'hidden'
     return () => {
       document.removeEventListener('keydown', key)
       document.body.style.overflow = prev
     }
-  }, [onClose])
+  }, [onClose, inline, full, fixed])
   const touch = useRef<{ x: number; y: number } | null>(null)
   const lp = lookProps(look)
-  const page = pages[cur]
   const thumbs = useRef<HTMLDivElement>(null)
   useEffect(() => {
     thumbs.current?.querySelector<HTMLElement>('[aria-current="page"]')?.scrollIntoView({ inline: 'center', block: 'nearest', behavior: 'smooth' })
   }, [cur])
-  return createPortal(
-    <div className="nb-flip" role="dialog" aria-label={`Folhear: ${title}`}>
+  const side = inline && (
+    <nav className="nb-flip-side" aria-label="Páginas do caderno">
+      {pages.map((p, i) => (
+        <button key={p.id} type="button" className={cn('nb-flip-side-i', i === cur && 'is-on', (i === left || i === left + 1) && 'is-open')} aria-current={i === cur ? 'page' : undefined} onClick={() => go(i)}>
+          <span className="nb-flip-n">{i + 1}</span> <span className="truncate">{p.title}</span>
+        </button>
+      ))}
+    </nav>
+  )
+  const body = (
+    <div className={cn('nb-flip', inline && 'is-inline', full && 'is-full')} role={fixed ? 'dialog' : 'region'} aria-label={`Folhear: ${title}`}>
       <header className="nb-flip-top">
         <b className="truncate">{title}</b>
         <span className="nb-flip-count">
           Página {cur + 1} de {pages.length}
         </span>
-        <button type="button" className="nb-tool" onClick={onClose} aria-label="Parar de folhear">
-          <X aria-hidden /> <span className="nb-tool-t">Fechar</span>
+        {inline && (
+          <button type="button" className="nb-tool" onClick={() => setFull(!full)} aria-pressed={full} aria-label={full ? 'Sair da tela cheia' : 'Tela cheia'}>
+            {full ? <Minimize2 aria-hidden /> : <Maximize2 aria-hidden />} <span className="nb-tool-t">{full ? 'Sair da tela cheia' : 'Tela cheia'}</span>
+          </button>
+        )}
+        <button type="button" className="nb-tool" onClick={onClose} aria-label={inline ? 'Voltar ao caderno' : 'Parar de folhear'}>
+          <X aria-hidden /> <span className="nb-tool-t">{inline ? 'Voltar ao caderno' : 'Fechar'}</span>
         </button>
       </header>
+      <div className="nb-flip-mid">
+      {side}
       <div
         className="nb-flip-stage"
         onTouchStart={(e) => (touch.current = { x: e.touches[0]!.clientX, y: e.touches[0]!.clientY })}
@@ -303,18 +335,34 @@ export function Flipbook({ title, pages, cur, onPage, onClose, look, editor }: {
           if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.5) go(cur + (dx < 0 ? 1 : -1))
         }}
       >
-        <button type="button" className="nb-flip-arrow is-prev" aria-label="Página anterior" disabled={cur === 0} onClick={() => go(cur - 1)}>
+        <button type="button" className="nb-flip-arrow is-prev" aria-label="Folhas anteriores" disabled={left === 0} onClick={() => go(Math.max(0, left - step))}>
           <ChevronLeft aria-hidden />
         </button>
-        <article key={page?.id} className={cn('nb-flip-sheet', lp.className, dir && `is-${dir}`)} style={{ ...lp.style, '--c': look.accent ?? undefined } as React.CSSProperties} aria-label={page?.title}>
-          <h2 className="nb-flip-title">{page?.title}</h2>
-          {editor}
-        </article>
-        <button type="button" className="nb-flip-arrow is-next" aria-label="Próxima página" disabled={cur >= pages.length - 1} onClick={() => go(cur + 1)}>
+        <div key={left} className={cn('nb-book', dir && `is-${dir}`)}>
+          {[left, left + 1].map((i) => {
+            const pg = pages[i]
+            if (!pg) return <div key={i} className={cn('nb-book-leaf is-blank', lp.className)} style={{ ...lp.style, '--c': look.accent ?? undefined } as React.CSSProperties} aria-hidden />
+            return i === cur ? (
+              <article key={i} className={cn('nb-book-leaf nb-flip-sheet', lp.className)} style={{ ...lp.style, '--c': look.accent ?? undefined } as React.CSSProperties} aria-label={pg.title}>
+                <h2 className="nb-flip-title">{pg.title}</h2>
+                {editor}
+                <span className="nb-book-n">{i + 1}</span>
+              </article>
+            ) : (
+              <button key={i} type="button" className={cn('nb-book-leaf is-read', lp.className)} style={{ ...lp.style, '--c': look.accent ?? undefined } as React.CSSProperties} onClick={() => onPage(i)} aria-label={`Escrever em ${pg.title}`}>
+                <h2 className="nb-flip-title">{pg.title}</h2>
+                <p className="nb-book-text">{blocksToPlain(pg.blocks) || 'Página em branco. Toque para escrever.'}</p>
+                <span className="nb-book-n">{i + 1}</span>
+              </button>
+            )
+          })}
+        </div>
+        <button type="button" className="nb-flip-arrow is-next" aria-label="Próximas folhas" disabled={left + step >= pages.length} onClick={() => go(left + step)}>
           <ChevronRight aria-hidden />
         </button>
       </div>
-      <div ref={thumbs} className="nb-flip-thumbs" role="group" aria-label="Páginas">
+      </div>
+      {!inline && <div ref={thumbs} className="nb-flip-thumbs" role="group" aria-label="Páginas">
         {pages.map((p, i) => (
           <button key={p.id} type="button" className={cn('nb-flip-thumb', i === cur && 'is-on')} aria-current={i === cur ? 'page' : undefined} aria-label={`Ir para ${p.title}`} onClick={() => go(i)}>
             <span className={cn('nb-flip-mini', lp.className)} style={lp.style}>
@@ -324,10 +372,10 @@ export function Flipbook({ title, pages, cur, onPage, onClose, look, editor }: {
             <span className="nb-flip-n">{i + 1}</span>
           </button>
         ))}
-      </div>
-    </div>,
-    document.body,
+      </div>}
+    </div>
   )
+  return fixed && !inline ? createPortal(body, document.body) : full ? createPortal(body, document.body) : body
 }
 
 function useOutside(ref: React.RefObject<HTMLElement | null>, on: boolean, close: () => void) {

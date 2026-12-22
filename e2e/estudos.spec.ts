@@ -110,8 +110,11 @@ test('Caderno em página inteira: páginas dentro de páginas, largura e folhear
   const book = page.getByRole('dialog', { name: /Folhear/ })
   await expect(book).toBeVisible()
   await expect(book.getByRole('heading', { level: 2, name: first })).toBeVisible()
-  await book.getByRole('button', { name: 'Próxima página' }).click()
-  await expect(book.getByRole('heading', { level: 2, name: 'Sons longos' })).toBeVisible()
+  // livro aberto: a folha do lado mostra a próxima; tocar nela passa a escrever ali
+  const side = book.getByRole('button', { name: 'Escrever em Sons longos' })
+  if (await side.isVisible()) await side.click()
+  else await book.getByRole('button', { name: 'Próximas folhas' }).click()
+  await expect(book.getByRole('article', { name: 'Sons longos' })).toBeVisible()
   await expect(book.getByRole('textbox').first()).toBeVisible()
   await book.getByRole('button', { name: `Ir para ${first}` }).click()
   await expect(book.getByRole('heading', { level: 2, name: first })).toBeVisible()

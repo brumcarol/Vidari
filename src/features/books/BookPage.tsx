@@ -18,7 +18,7 @@ import { Poster, StarInput, Stars } from '../watch/parts'
 import { ItemBody, ItemHero, ItemPage, ItemTabs, Panel } from '../item/ItemShell'
 import { FavStar } from '../common/FavStar'
 import { BookStatusChip } from '../catalog/StatusChips'
-import { useInPeek } from '../item/peek'
+import { useInPeek, useInSide } from '../item/peek'
 import { LinksPanel, LinkStrip } from '../links/LinksPanel'
 import { LogPanel } from '../item/LogPanel'
 import { ReviewView } from '../watch/ReviewView'
@@ -38,6 +38,7 @@ export function BookPage({ book, onBack, onSaga }: { book: Book; onBack: () => v
   const sagas = useCollection('sagas').data ?? []
   const update = useUpdate('books')
   const inPeek = useInPeek()
+  const inSide = useInSide()
   const [tab, setTab] = useState<Tab>('diario')
   const readLog = book.readLog ?? []
   const [editing, setEditing] = useState(false)
@@ -83,9 +84,7 @@ export function BookPage({ book, onBack, onSaga }: { book: Book; onBack: () => v
   const playlist = book.playlistUrl ?? book.spine.playlist ?? null
   const notYet = book.status !== 'lido' && 'A avaliação abre quando você terminar o livro: marque como Lido e ela aparece aqui.'
 
-  if (inPeek)
-    return (
-      <ItemPage color={genre?.color ?? `oklch(0.55 0.11 ${genreHue(genre?.name ?? book.title)})`} label={`Livro: ${book.title}`}>
+  const compactHero = (
         <ItemHero
           back={{ label: 'Livros', onClick: onBack }}
           kind={['Livro', book.year, genre?.name, sub?.name].filter(Boolean).join(' · ')}
@@ -130,6 +129,11 @@ export function BookPage({ book, onBack, onSaga }: { book: Book; onBack: () => v
             </>
           }
         />
+  )
+  if (inPeek)
+    return (
+      <ItemPage color={genre?.color ?? `oklch(0.55 0.11 ${genreHue(genre?.name ?? book.title)})`} label={`Livro: ${book.title}`}>
+        {compactHero}
         <BookDialog book={book} open={editing} onOpenChange={setEditing} />
       </ItemPage>
     )
@@ -149,7 +153,7 @@ export function BookPage({ book, onBack, onSaga }: { book: Book; onBack: () => v
 
   return (
     <ItemPage color={`color-mix(in oklab, ${bc} 72%, #1a1020)`} label={`Livro: ${book.title}`}>
-      <header className="bk-hero" style={{ '--bc': bc } as React.CSSProperties}>
+      {inSide ? compactHero : (<header className="bk-hero" style={{ '--bc': bc } as React.CSSProperties}>
         <button type="button" className="item-back bk-back" onClick={onBack}>
           <ArrowLeft aria-hidden /> Livros
         </button>
@@ -211,7 +215,7 @@ export function BookPage({ book, onBack, onSaga }: { book: Book; onBack: () => v
             </div>
           </div>
         </div>
-      </header>
+      </header>)}
 
       <div className="bk-body">
         <div className="bk-left">
