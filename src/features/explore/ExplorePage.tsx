@@ -236,18 +236,36 @@ export function ExplorePage() {
                 <PanelEmpty>Os lugares que você quer conhecer aparecem aqui, por cidade.</PanelEmpty>
               ),
             },
-            ...(next.length > 1
-              ? [
+            // nos cartões, a primeira visita já está no destaque
+            ...(view === 'cards' && next.length === 1
+              ? []
+              : [
                   {
                     id: 'proximas',
                     title: 'Próximas visitas',
                     size: 'm' as const,
-                    body: (
-                      next.slice(1).map((r) => <PanelRow key={r.p.id} media={<PlaceThumb p={r.p} />} title={r.p.name} sub={[visitLabel(r.s.visit!), r.p.city].filter(Boolean).join(' · ')} onOpen={() => openItem('lugar', r.p.id)} end={r.s.overdue ? <Button size="sm" variant="secondary" onClick={() => markVisited(r)}>Fui!</Button> : undefined} />)
+                    body: next.length ? (
+                      (view === 'cards' ? next.slice(1) : next).map((r) => (
+                        <PanelRow
+                          key={r.p.id}
+                          media={<PlaceThumb p={r.p} />}
+                          title={r.p.name}
+                          sub={[visitLabel(r.s.visit!), r.p.city].filter(Boolean).join(' · ')}
+                          onOpen={() => openItem('lugar', r.p.id)}
+                          end={
+                            r.s.overdue ? (
+                              <Button size="sm" variant="secondary" onClick={() => markVisited(r)}>
+                                Fui!
+                              </Button>
+                            ) : undefined
+                          }
+                        />
+                      ))
+                    ) : (
+                      <PanelEmpty>Nenhuma visita marcada. Agende pelo lugar e ela aparece aqui (e no Calendário).</PanelEmpty>
                     ),
                   },
-                ]
-              : []),
+                ]),
           ]}
         />
       </div>
@@ -381,7 +399,11 @@ function NextVisit({ r, onOpen, onSchedule, onVisited }: { r: Row } & Actions) {
         <span>
           {s.overdue ? 'A visita já passou' : 'Próxima visita'} · {visitLabel(s.visit!)}
         </span>
-        <h2>{p.name}</h2>
+        <h2>
+          <button type="button" className="xh-open" onClick={() => onOpen(r)}>
+            {p.name}
+          </button>
+        </h2>
         {about && <p>{about}</p>}
         <div className="flex flex-wrap gap-2">
           <Button variant="secondary" onClick={() => onOpen(r)}>

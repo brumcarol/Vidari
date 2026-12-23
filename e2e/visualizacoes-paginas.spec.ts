@@ -71,6 +71,8 @@ test('Casa, Catálogo e Rotina da casa: visualizações novas e as do app', asyn
 test('Explorar: galeria, moodboard e lista; Metas: Kanban com as etapas', async ({ page }) => {
   await withDemo(page)
   await page.goto('/explorar')
+  // a próxima visita em destaque
+  await expect(page.getByRole('region', { name: 'Próxima visita', exact: true }).getByRole('button', { name: 'Ver o lugar' })).toBeVisible()
   await page.getByRole('group', { name: 'Contadores' }).getByRole('button', { name: /Todos/ }).click()
   await page.getByRole('tab', { name: 'Galeria' }).click()
   await expect(page.getByRole('list', { name: 'Galeria de lugares' }).getByText('Café com jardim (exemplo)')).toBeVisible()

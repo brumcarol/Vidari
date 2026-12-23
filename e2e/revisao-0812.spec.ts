@@ -160,7 +160,7 @@ test('Páginas principais como painel: blocos, Personalizar (mostrar, ordem), l�
   for (const [path, names] of [
     ['/biblioteca', ['Lendo agora', 'Meta de leitura do ano', 'Estante', 'Últimos lidos', 'Citações guardadas', 'Para avaliar']],
     ['/ouvir', ['Tocados há pouco', 'Favoritos', 'Ambiente do momento', 'Playlists', 'Frequências por intenção']],
-    ['/explorar', ['Próxima visita', 'Últimos visitados', 'Para avaliar', 'Quero conhecer']],
+    ['/explorar', ['Próximas visitas', 'Últimos visitados', 'Para avaliar', 'Quero conhecer']],
     ['/pilares/espiritualidade', ['Lua de hoje', 'Próximas datas do calendário espiritual', 'Práticas da semana', 'Atalhos']],
   ] as const) {
     await page.goto(path)
