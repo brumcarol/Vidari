@@ -425,4 +425,6 @@ Novo pedido: as outras páginas de Finanças parecidas com essas; os botões da 
 13. Estante: livros mais reais (prévia antes); botões Todos, Lendo, Lido e Quero ler menores; filtro do período em que ela leu; os mesmos filtros nas outras visualizações da página. ✔
 14. Sagas: manter as lombadas dos livros cadastrados e as visões Ordem de leitura e Coleções, tudo mais bonito, no mesmo estilo da Estante. ✔
 18. Ajustes de 23/12 à noite: menu sem o corte da faixa; Assistir (avaliações em cartazes, gêneros em blocos); Biblioteca (últimos lidos, últimas notas e para avaliar com o livro de verdade); Gêneros em cards; Sagas menores e só com lombadas; coração no lugar da estrela de favorito em tudo; cuidado com blocos grandes demais. ✔
-19. “Últimos que vi”, “O seu 2026” e “livros lidos em 2026”: ela achou feios. Prévia com opções A e B: https://claude.ai/artifact/9YSH4PuaCSHTWKPnipZLPz, esperando a escolha dela.
+19. “Últimos que vi”, “O seu 2026” e “livros lidos em 2026”: ela achou feios. Prévia com opções A e B: https://claude.ai/artifact/9YSH4PuaCSHTWKPnipZLPz. Ela escolheu 1B, 2A e 3B. ✔
+20. Revisão dela depois da publicação: vela em todas as páginas; “Vendo agora” com o mesmo cartaz das outras prateleiras; painel de Ouvir menor; Sons abrindo na visão nova; explicar no formulário que a frequência não precisa de arquivo. ✔
+21. Caixa de entrada mais bonita: prévia em https://claude.ai/artifact/Es358TSECQjMYgBWhafdG9. Ela escolheu a A. ✔

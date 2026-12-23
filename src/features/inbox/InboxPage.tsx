@@ -1,5 +1,5 @@
 import { useMemo, useRef, useState } from 'react'
-import { ArrowUp, Check, FolderInput, Pencil, Trash2, X } from 'lucide-react'
+import { ArrowUp, Check, Feather, FolderInput, Trash2, X } from 'lucide-react'
 import { pageByKey } from '@/config/navigation'
 import { useCollection, useInsert, useUpdate } from '@/data/hooks'
 import { enqueue } from '@/data/write-queue'
@@ -10,7 +10,7 @@ import { isOpen } from '@/domain/hooks'
 import { todayISO } from '@/lib/format'
 import { nowISO } from '@/lib/id'
 import { cn } from '@/lib/cn'
-import { InboxChipsContext, PillarChip } from '../common/EditChips'
+import { InboxChipsContext } from '../common/EditChips'
 import { usePeek } from '../item/peek'
 import { PageHeader } from '../common/PageHeader'
 import { usePageViews, ViewsMenu, ViewTabs } from '../common/PageViews'
@@ -19,12 +19,13 @@ import { ForeignView } from '../catalog/ForeignView'
 import { allViewOptions, type AnyView } from '../catalog/options'
 import { onlyTasks } from '@/domain/catalog'
 import { splitCapture } from './QuickCapture'
-import { capturedLabel, daysBetween } from './captured'
+import { capturedLabel } from './captured'
 import { EditDialog } from './EditDialog'
+import { InboxFocus, type OrganizePreset } from './InboxFocus'
 import { OrganizeDialog } from './OrganizeDialog'
 import { usePreference } from '../prefs/usePreference'
 import { SearchBox } from '../common/SearchBox'
-import { capturedOn, DESTINATIONS, destinationLabel, filterInbox, INBOX_FILTERS, isInboxItem, isStale, ORIGIN_KEY, taskPatch, type InboxFilter, type TaskDestination } from './inbox'
+import { capturedOn, DESTINATIONS, destinationLabel, filterInbox, INBOX_FILTERS, isInboxItem, ORIGIN_KEY, taskPatch, type InboxFilter, type TaskDestination } from './inbox'
 
 const IDS = ['list', 'cards', 'table', 'kanban'] as const
 type IView = (typeof IDS)[number] | AnyView
@@ -50,6 +51,10 @@ export function InboxPage() {
   const viewData = useMemo(() => onlyTasks(items.map((t) => ({ ...t, area: 'pendencias' as const, dueDate: t.dueDate ?? capturedOn(t) })), []), [items])
 
   const [organizing, setOrganizing] = useState<Task | null>(null)
+  const [preset, setPreset] = useState<OrganizePreset | undefined>()
+  /** a anotação que está na vez; sem escolha, a mais nova */
+  const [focusId, setFocusId] = useState<string | null>(null)
+  const nowRef = useRef<HTMLDivElement>(null)
   const [editing, setEditing] = useState<Task | null>(null)
   const [selecting, setSelecting] = useState(false)
   const [selected, setSelected] = useState<Set<string>>(new Set())
@@ -121,7 +126,7 @@ export function InboxPage() {
 
         {(view !== 'list' || notionList) &&
           (items.length ? (
-            <InboxChipsContext.Provider value={{ ids: new Set(all.map((t) => t.id)), onOrganize: (id) => setOrganizing(all.find((t) => t.id === id) ?? null) }}>
+            <InboxChipsContext.Provider value={{ ids: new Set(all.map((t) => t.id)), onOrganize: (id) => (setPreset(undefined), setOrganizing(all.find((t) => t.id === id) ?? null)) }}>
               <ForeignView key={view} id={view} notionList={notionList} data={viewData} today={today} options={views.optionsOf(view)} setOptions={(p) => views.setOptions(view, p)} onOpenTask={(id) => setEditing(all.find((t) => t.id === id) ?? null)} />
             </InboxChipsContext.Provider>
           ) : (
@@ -132,7 +137,29 @@ export function InboxPage() {
             </Card>
           ))}
 
-        {view === 'list' && !notionList && (
+        {view === 'list' && !notionList && !selecting && items.length > 0 && (
+          <div ref={nowRef} className="scroll-mt-4">
+            <InboxFocus
+              items={items}
+              focusId={focusId}
+              today={today}
+              onFocus={(id) => {
+                setFocusId(id)
+                nowRef.current?.scrollIntoView({ block: 'nearest' })
+              }}
+              onOpen={(t) => peek({ tipo: 'tarefa', id: t.id })}
+              onOrganize={(t, p) => {
+                setPreset(p)
+                setOrganizing(t)
+              }}
+              onEdit={setEditing}
+              onResolve={(t) => resolve([t])}
+              onRemove={(t) => remove([t])}
+            />
+          </div>
+        )}
+
+        {view === 'list' && !notionList && (selecting || items.length === 0) && (
         <Card icon="inbox" title={filter === 'todos' && !search ? 'Para organizar' : `Resultado · ${items.length}`}>
           {items.length === 0 ? (
             all.length === 0 ? (
@@ -146,56 +173,20 @@ export function InboxPage() {
             )
           ) : (
             <>
-              {selecting && (
-                <div className="mb-2 flex items-center gap-2 text-sm">
-                  <Checkbox
-                    checked={chosen.length === items.length}
-                    onChange={(v) => setSelected(v ? new Set(items.map((t) => t.id)) : new Set())}
-                    label="Selecionar todos os itens visíveis"
-                  />
-                  <span className="text-muted">{chosen.length ? `${chosen.length} selecionado${chosen.length > 1 ? 's' : ''}` : 'Selecionar todos'}</span>
-                </div>
-              )}
+              <div className="mb-2 flex items-center gap-2 text-sm">
+                <Checkbox checked={chosen.length === items.length} onChange={(v) => setSelected(v ? new Set(items.map((t) => t.id)) : new Set())} label="Selecionar todos os itens visíveis" />
+                <span className="text-muted">{chosen.length ? `${chosen.length} selecionado${chosen.length > 1 ? 's' : ''}` : 'Selecionar todos'}</span>
+              </div>
               <ul className="inbox-grid" aria-label="Itens da Caixa de entrada">
-                {items.map((t) => {
-                  const stale = isStale(t, today)
-                  return (
-                    <li key={t.id} className={cn('item-row inbox-item', selected.has(t.id) && 'is-selected')}>
-                      {selecting && <Checkbox checked={selected.has(t.id)} onChange={() => toggle(t.id)} label={`Selecionar: ${t.title}`} />}
-                      <div className="min-w-0 flex-1">
-                        <button type="button" className="item-title inbox-open" onClick={() => peek({ tipo: 'tarefa', id: t.id })}>
-                          {t.title}
-                        </button>
-                        {t.notes && <p className="m-0 mt-0.5 line-clamp-3 whitespace-pre-line text-[0.8125rem] text-muted">{t.notes}</p>}
-                        <p className="m-0 mt-1 flex flex-wrap items-center gap-x-2 text-xs text-muted">
-                          <span>{capturedLabel(t, today)}</span>
-                          {stale && <span className="inbox-stale">parado há {daysBetween(capturedOn(t), today)} dias</span>}
-                        </p>
-                        {!selecting && (
-                          <span className="edit-chips mt-1.5">
-                            <button type="button" className="edit-chip is-organize" onClick={() => setOrganizing(t)} aria-label={`Organizar: ${t.title}`}>
-                              <FolderInput aria-hidden /> Organizar
-                            </button>
-                            <PillarChip value={t.pillar} onPick={(p) => update.mutate({ id: t.id, patch: { pillar: p } })} />
-                          </span>
-                        )}
-                      </div>
-                      {!selecting && (
-                        <div className="inbox-actions">
-                          <button type="button" className="icon-btn" onClick={() => resolve([t])} aria-label={`Marcar como resolvido: ${t.title}`} title="Resolvido">
-                            <Check className="h-4 w-4" />
-                          </button>
-                          <button type="button" className="icon-btn pencil-btn" onClick={() => setEditing(t)} aria-label={`Editar: ${t.title}`} title="Editar">
-                            <Pencil className="h-4 w-4" />
-                          </button>
-                          <button type="button" className="icon-btn" onClick={() => remove([t])} aria-label={`Excluir: ${t.title}`} title="Excluir">
-                            <Trash2 className="h-4 w-4" />
-                          </button>
-                        </div>
-                      )}
-                    </li>
-                  )
-                })}
+                {items.map((t) => (
+                  <li key={t.id} className={cn('item-row inbox-item', selected.has(t.id) && 'is-selected')}>
+                    <Checkbox checked={selected.has(t.id)} onChange={() => toggle(t.id)} label={`Selecionar: ${t.title}`} />
+                    <div className="min-w-0 flex-1">
+                      <b className="item-title">{t.title}</b>
+                      <p className="m-0 mt-1 text-xs text-muted">{capturedLabel(t, today)}</p>
+                    </div>
+                  </li>
+                ))}
               </ul>
             </>
           )}
@@ -218,7 +209,7 @@ export function InboxPage() {
         </div>
       )}
 
-      <OrganizeDialog item={organizing} onOpenChange={(o) => !o && setOrganizing(null)} />
+      <OrganizeDialog item={organizing} preset={preset} onOpenChange={(o) => !o && setOrganizing(null)} />
       <EditDialog item={editing} onOpenChange={(o) => !o && setEditing(null)} />
       <BulkMoveDialog open={moving} items={chosen} onOpenChange={setMoving} onDone={stopSelecting} />
     </>
@@ -248,10 +239,11 @@ function Composer() {
       <label htmlFor="inbox-captura" className="sr-only">
         Capturar algo novo
       </label>
+      <Feather className="inbox-pen" aria-hidden />
       <textarea
         id="inbox-captura"
         ref={ref}
-        rows={2}
+        rows={Math.min(6, text.split('\n').length)}
         value={text}
         maxLength={20000}
         placeholder="O que você não quer esquecer?"
@@ -268,7 +260,7 @@ function Composer() {
       <button type="submit" className="chat-send" aria-label="Adicionar à Caixa de entrada" disabled={!text.trim()}>
         <ArrowUp className="h-4 w-4" />
       </button>
-      <p id="inbox-captura-dica" className="m-0 basis-full px-2 text-[0.6875rem] text-muted">
+      <p id="inbox-captura-dica" className={text ? 'm-0 basis-full px-2 text-xs text-muted' : 'sr-only'}>
         A 1ª linha vira o título; as outras, a descrição. Enter adiciona · Shift+Enter pula linha.
       </p>
     </form>

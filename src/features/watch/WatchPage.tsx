@@ -35,11 +35,8 @@ export function WatchPage() {
   const watchingFilms = films.filter((t) => t.status === 'assistindo')
   const year = today.slice(0, 4)
   const ys = yearStats(titles, year)
-  const tops = topGenresOf(genres, ys.done)
   const allTops = topGenresOf(genres, titles.filter((t) => t.status === 'finalizado'), 6)
-  const months = Array.from({ length: 12 }, (_, i) => ys.done.filter((t) => Number(t.finishedOn!.slice(5, 7)) === i + 1).length)
-  const maxMonth = Math.max(0, ...months)
-  const last = titles.filter((t) => t.status === 'finalizado' && t.finishedOn).sort((a, b) => b.finishedOn!.localeCompare(a.finishedOn!)).slice(0, 12)
+  const last = titles.filter((t) => t.status === 'finalizado' && t.finishedOn).sort((a, b) => b.finishedOn!.localeCompare(a.finishedOn!)).slice(0, 5)
   const favs = titles.filter((t) => t.favorite)
   const want = titles.filter((t) => t.status === 'quero')
   const suggestion = want.length ? want[dayIndex(today, want.length)]! : null
@@ -73,7 +70,7 @@ export function WatchPage() {
                   ver todos ›
                 </Link>
               ),
-              body: last.length ? <PosterRail label="Últimos que vi" list={last} onOpen={open} dates /> : <PanelEmpty>Quando terminar um filme ou série, ele aparece aqui.</PanelEmpty>,
+              body: last.length ? <LastSeen list={last} onOpen={open} /> : <PanelEmpty>Quando terminar um filme ou série, ele aparece aqui.</PanelEmpty>,
             },
             {
               id: 'hoje',
@@ -105,39 +102,7 @@ export function WatchPage() {
               fit: true,
               bare: 'hero',
               body: (
-                <div className="year-band">
-                  <div className="min-w-0">
-                    <h3>O seu {year}</h3>
-                    <p className="year-nums">
-                      <span>
-                        <b>{ys.filmes}</b> {ys.filmes === 1 ? 'filme visto' : 'filmes vistos'}
-                      </span>
-                      <span>
-                        <b>{ys.series}</b> {ys.series === 1 ? 'série finalizada' : 'séries finalizadas'}
-                      </span>
-                      <span>
-                        <b>{ys.media ? fmtRating(ys.media) : '—'}</b> de nota média
-                      </span>
-                    </p>
-                    <p className="year-more">
-                      {tops.length ? (
-                        <>
-                          Gêneros mais vistos: {tops.map((g) => `${g.genre.name} (${g.count})`).join(' · ')} · <Link to="/generos">ver Gêneros</Link>
-                        </>
-                      ) : (
-                        'Os gêneros mais vistos aparecem aqui quando você ligar gêneros aos títulos que terminou.'
-                      )}
-                    </p>
-                  </div>
-                  <div className="year-bars" role="img" aria-label={`Por mês: ${months.map((n, i) => `${MONTHS[i]} ${n}`).join(', ')}`}>
-                    {months.map((n, i) => (
-                      <span key={i}>
-                        <i style={{ height: `${maxMonth ? (n / maxMonth) * 4.6 : 0}rem` }} />
-                        {MONTHS[i]![0]!.toUpperCase()}
-                      </span>
-                    ))}
-                  </div>
-                </div>
+                <YearWall year={year} done={ys.done} films={ys.filmes} series={ys.series} media={ys.media} onOpen={open} />
               ),
             },
             {
@@ -276,8 +241,86 @@ function NowPlaying({ list, today, onOpen }: { list: Title[]; today: string; onO
   )
 }
 
+/** O último em destaque e os outros quatro ao lado (24/12, opção 1B). */
+function LastSeen({ list, onOpen }: { list: Title[]; onOpen: (t: Title) => void }) {
+  const first = list[0]!
+  return (
+    <div className="last5" role="list" aria-label="Últimos que vi">
+      <div role="listitem">
+        <button type="button" className="last5-big" onClick={() => onOpen(first)} aria-label={`Abrir ${first.title}`}>
+          <span className="last5-img" aria-hidden>
+            <Poster plain src={first.poster} title={first.title} />
+          </span>
+          <span className="last5-tx">
+            <small>O último · {dateShort(first.finishedOn!)}</small>
+            <b>{first.title}</b>
+            {first.rating ? <Stars value={first.rating} /> : null}
+          </span>
+        </button>
+      </div>
+      {list.length > 1 && (
+        <div className="last5-more" role="presentation">
+          {list.slice(1, 5).map((t) => (
+            <button key={t.id} type="button" role="listitem" onClick={() => onOpen(t)} aria-label={`Abrir ${t.title}`}>
+              <Poster src={t.poster} title={t.title} />
+              <b>{t.title}</b>
+              {t.rating ? <Stars value={t.rating} className="stars-sm" /> : null}
+              <small>{dateShort(t.finishedOn!)}</small>
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  )
+}
+
+/** O ano mês a mês, com os cartazes do que ela terminou em cada um (24/12, opção 2A). Até 3 por mês; o resto vira “+ N”. */
+function YearWall({ year, done, films, series, media, onOpen }: { year: string; done: Title[]; films: number; series: number; media: number | null; onOpen: (t: Title) => void }) {
+  return (
+    <div className="year-wall">
+      <header>
+        <h3>O seu {year}</h3>
+        <p>
+          <span>
+            <b>{films}</b> {films === 1 ? 'filme' : 'filmes'}
+          </span>
+          <span>
+            <b>{series}</b> {series === 1 ? 'série' : 'séries'}
+          </span>
+          <span>
+            <b>{media ? fmtRating(media) : '—'}</b> de nota média
+          </span>
+        </p>
+      </header>
+      <ol aria-label={`O que você viu em ${year}, por mês`}>
+        {MONTHS.map((m, i) => {
+          const mine = done.filter((t) => Number(t.finishedOn!.slice(5, 7)) === i + 1).sort((a, b) => a.finishedOn!.localeCompare(b.finishedOn!))
+          const show = mine.slice(-3)
+          return (
+            <li key={m} aria-label={`${m}: ${mine.length}`}>
+              {mine.length > 3 && <em>+ {mine.length - 3}</em>}
+              <span>
+                {show.length ? (
+                  show.map((t) => (
+                    <button key={t.id} type="button" onClick={() => onOpen(t)} aria-label={`Abrir ${t.title}`} title={t.title}>
+                      <Poster plain src={t.poster} title={t.title} />
+                    </button>
+                  ))
+                ) : (
+                  <i />
+                )}
+              </span>
+              <small>{m}</small>
+            </li>
+          )
+        })}
+      </ol>
+    </div>
+  )
+}
+
 /** Pôsteres lado a lado, com a nota. */
-function PosterRail({ label, list, onOpen, dates }: { label: string; list: Title[]; onOpen: (t: Title) => void; dates?: boolean }) {
+function PosterRail({ label, list, onOpen }: { label: string; list: Title[]; onOpen: (t: Title) => void }) {
   return (
     <div className="p-rail" role="list" aria-label={label}>
       {list.map((t) => (
@@ -285,7 +328,6 @@ function PosterRail({ label, list, onOpen, dates }: { label: string; list: Title
           <Poster src={t.poster} title={t.title} />
           <b>{t.title}</b>
           {t.rating ? <Stars value={t.rating} className="stars-sm" /> : null}
-          {dates && t.finishedOn && <small>{dateShort(t.finishedOn)}</small>}
         </button>
       ))}
     </div>

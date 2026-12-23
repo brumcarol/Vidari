@@ -8,7 +8,7 @@ import { useSpiritualDone } from './useSpiritualDone'
 
 /**
  * A vela fica acima dos botões redondos (22/12, escolha dela). Na página principal, sempre, apagada ou acesa;
- * nas outras páginas, pequena, só depois de acesa (prática espiritual no dia).
+ * nas outras páginas, pequena, também sempre (24/12: antes só aparecia depois de acesa).
  */
 export function FloatingCandle() {
   const matches = useMatches()
@@ -17,7 +17,7 @@ export function FloatingCandle() {
   const { value: prefs } = useDashPrefs()
   const [open, setOpen] = useState(false)
   const home = pageKey === 'dashboard'
-  if (home ? !prefs.showMoon : !lit) return null
+  if (home && !prefs.showMoon) return null
   return (
     <>
       <div className="floating-candle">

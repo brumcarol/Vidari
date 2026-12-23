@@ -8,6 +8,11 @@ const capture = async (page: Page, text: string) => {
   await box.press('Enter')
 }
 const list = (page: Page) => page.getByRole('list', { name: 'Itens da Caixa de entrada' })
+/** põe na frente uma anotação da fila (24/12: uma coisa de cada vez) */
+const front = async (page: Page, title: string) => {
+  await list(page).locator('.ibx-q', { hasText: title }).click()
+  await expect(list(page).locator('.ibx-title')).toHaveText(title)
+}
 const counter = (page: Page) => page.locator('header p[aria-live]')
 
 test('capturar, buscar, editar, resolver e excluir com desfazer', async ({ page }) => {
@@ -18,8 +23,10 @@ test('capturar, buscar, editar, resolver e excluir com desfazer', async ({ page 
   await capture(page, 'Ligar para a ótica')
   await expect(list(page).getByRole('listitem')).toHaveCount(2)
   await expect(list(page).getByRole('listitem').first()).toContainText('Ligar para a ótica') // mais recente primeiro
+  await expect(list(page).getByText(/Registrado hoje às/)).toBeVisible()
+  await front(page, 'Comprar presente da Ana')
   await expect(list(page).getByText('algo de cerâmica')).toBeVisible()
-  await expect(list(page).getByText(/Registrado hoje às/).first()).toBeVisible()
+  await front(page, 'Ligar para a ótica')
   await expect(counter(page)).toHaveText('2 itens esperando para ser organizados.')
 
   // busca sem acento encontra a descrição
@@ -43,6 +50,7 @@ test('capturar, buscar, editar, resolver e excluir com desfazer', async ({ page 
   await expect(list(page).getByRole('listitem')).toHaveCount(2)
 
   // excluir e desfazer
+  await front(page, 'Comprar presente da Ana')
   await page.getByRole('button', { name: 'Excluir: Comprar presente da Ana' }).click()
   await expect(list(page).getByRole('listitem')).toHaveCount(1)
   await page.getByRole('button', { name: 'Desfazer' }).click()
@@ -52,6 +60,7 @@ test('capturar, buscar, editar, resolver e excluir com desfazer', async ({ page 
   await page.reload()
   await expect(list(page).getByRole('listitem')).toHaveCount(2)
   // tocar no nome abre a paginazinha do item, como em todo o app
+  await front(page, 'Comprar presente da Ana')
   await list(page).getByRole('button', { name: 'Comprar presente da Ana', exact: true }).click()
   await expect(page.getByRole('dialog', { name: 'Paginazinha' })).toContainText('Comprar presente da Ana')
 })
@@ -62,6 +71,7 @@ test('organizar como tarefa e como compromisso aparece no Dashboard', async ({ p
   await capture(page, 'Consulta com a dermatologista')
   await capture(page, 'Aniversário da prima')
 
+  await front(page, 'Trocar a lâmpada da sala')
   await page.getByRole('button', { name: 'Organizar: Trocar a lâmpada da sala' }).click()
   const dlg = page.getByRole('dialog')
   await dlg.getByLabel('Vai para').selectOption('casa')
@@ -70,8 +80,10 @@ test('organizar como tarefa e como compromisso aparece no Dashboard', async ({ p
   await expect(page.getByText('Movido para Casa.')).toBeVisible()
   await expect(list(page).getByRole('listitem')).toHaveCount(2)
 
-  await page.getByRole('button', { name: 'Organizar: Consulta com a dermatologista' }).click()
-  await dlg.getByRole('radio', { name: 'Compromisso no Calendário' }).click()
+  // tocar em “Calendário” já abre a janela em compromisso
+  await front(page, 'Consulta com a dermatologista')
+  await list(page).getByRole('button', { name: 'Calendário', exact: true }).click()
+  await expect(dlg.getByRole('radio', { name: 'Compromisso no Calendário' })).toBeChecked()
   await dlg.getByLabel('Início (opcional)').fill('23:30')
   await dlg.getByLabel('Local (opcional)').fill('Clínica')
   await expect(dlg.getByRole('button', { name: 'Automático' })).toHaveAttribute('aria-pressed', 'true')
@@ -141,4 +153,18 @@ test('tocar no item abre a página da captura (não a de tarefa) e resolver fech
   await box.getByRole('button', { name: 'Resolvido' }).click()
   await expect(box).toHaveCount(0)
   await expect(page.getByText('Tudo organizado')).toBeVisible()
+})
+
+test('um toque no lugar manda a anotação e a próxima da fila vem para a frente', async ({ page }) => {
+  await page.goto('/caixa-de-entrada')
+  await capture(page, 'Regar as plantas')
+  await capture(page, 'Comprar esmalte')
+  await expect(list(page).getByText('1 de 2 para organizar')).toBeVisible()
+  await list(page).getByRole('button', { name: 'Beleza', exact: true }).click()
+  await expect(page.getByText('Movido para Beleza.')).toBeVisible()
+  await expect(list(page).locator('.ibx-title')).toHaveText('Regar as plantas')
+  await page.getByRole('button', { name: 'Desfazer' }).click()
+  await expect(list(page).getByText('1 de 2 para organizar')).toBeVisible()
+  await list(page).getByRole('button', { name: 'Projeto', exact: true }).click()
+  await expect(page.getByRole('dialog', { name: 'Organizar' }).getByLabel('Vai para')).toHaveValue('projetos')
 })

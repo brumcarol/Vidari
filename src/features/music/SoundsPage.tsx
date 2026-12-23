@@ -70,7 +70,7 @@ function SoundsTab() {
   const own = useCustomSounds().value.sounds
   const [editing, setEditing] = useState<CustomSound | null>(null)
   const [creating, setCreating] = useState(false)
-  const iv = useItemViews('sons-v2', 'Cartões', 'os sons em cartões, por grupo, com a intensidade e a nota', ['board', 'mixer', 'shelves', 'list'], [{ id: 'mixer', after: true }, { id: 'shelves', after: true }])
+  const iv = useItemViews('sons-v2', 'Cartões', 'os sons em cartões, por grupo, com a intensidade e a nota', ['board', 'mixer', 'shelves', 'list'], [{ id: 'mixer', after: true }, { id: 'shelves', after: true }], false, 'sons-v3')
   const infos = useSoundInfos()
   const { sounds, toggleSound } = useMusic()
   const groupLabel = (g: string) => SOUND_GROUPS.find((x) => x.key === g)?.label ?? 'Meus sons'

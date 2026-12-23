@@ -20,25 +20,25 @@ const HHMM = /^\d{2}:\d{2}$/
  * Organizar um item da Caixa de entrada: vira tarefa de uma página
  * ou compromisso no Calendário. Depois disso ele sai da Caixa de entrada.
  */
-export function OrganizeDialog({ item, onOpenChange, onMoved }: { item: Task | null; onOpenChange: (o: boolean) => void; /** depois de mover de verdade (não ao cancelar) */ onMoved?: () => void }) {
+export function OrganizeDialog({ item, preset, onOpenChange, onMoved }: { item: Task | null; /** abre já em “um projeto” ou em “compromisso” */ preset?: 'projetos' | 'compromisso'; onOpenChange: (o: boolean) => void; /** depois de mover de verdade (não ao cancelar) */ onMoved?: () => void }) {
   return (
     <Dialog open={!!item} onOpenChange={onOpenChange} title="Organizar" description="Escolha para onde este item vai. Depois disso ele sai da Caixa de entrada.">
-      {item && <Form key={item.id} item={item} onCancel={() => onOpenChange(false)} onDone={() => (onOpenChange(false), onMoved?.())} />}
+      {item && <Form key={item.id} item={item} preset={preset} onCancel={() => onOpenChange(false)} onDone={() => (onOpenChange(false), onMoved?.())} />}
     </Dialog>
   )
 }
 
-function Form({ item, onCancel, onDone }: { item: Task; onCancel: () => void; onDone: () => void }) {
+function Form({ item, preset, onCancel, onDone }: { item: Task; preset?: 'projetos' | 'compromisso'; onCancel: () => void; onDone: () => void }) {
   const updateTask = useUpdate('tasks')
   const insertEvent = useInsert('events')
   const origins = usePreference<Record<string, string>>(ORIGIN_KEY, {})
   const projectsData = useCollection('projects').data
   const projects = useMemo(() => (projectsData ?? []).filter(isOpen).sort((a, b) => a.title.localeCompare(b.title, 'pt-BR')), [projectsData])
 
-  const [kind, setKind] = useState<Kind>('tarefa')
+  const [kind, setKind] = useState<Kind>(preset === 'compromisso' ? 'compromisso' : 'tarefa')
   const [title, setTitle] = useState(item.title)
   const [notes, setNotes] = useState(item.notes ?? '')
-  const [destination, setDestination] = useState<TaskDestination>('pendencias')
+  const [destination, setDestination] = useState<TaskDestination>(preset === 'projetos' ? 'projetos' : 'pendencias')
   const [projectId, setProjectId] = useState('')
   const [pillar, setPillar] = useState<string>(item.pillar ?? '')
   const [date, setDate] = useState(kind === 'compromisso' ? todayISO() : '')

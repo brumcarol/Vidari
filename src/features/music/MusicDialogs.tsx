@@ -512,6 +512,7 @@ function FrequencyForm({ freq, group, onDone }: { freq: Frequency | null; group?
         </p>
       ) : (
         <>
+          <p className="m-0 text-sm text-muted">Não precisa de arquivo nem de link: escreva o número em Hz e o próprio app cria o som. Para usar um áudio seu, vá em Sons › + Meu som.</p>
           <TextField label="Nome" value={name} onChange={(e) => setName(e.target.value)} maxLength={60} required autoFocus={!freq} placeholder="ex.: Para a cólica" />
           <TextField label="Frequência (Hz)" value={hz} onChange={(e) => setHz(e.target.value.replace(/[^\d,.]/g, '').slice(0, 7))} inputMode="decimal" required placeholder="ex.: 174" hint="De 20 a 2000 Hz." />
           <Toggle checked={binaural} onChange={setBinaural} label="Onda binaural (precisa de fone)" />

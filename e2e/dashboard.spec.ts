@@ -61,6 +61,13 @@ test('filtros da rotina e das pendências', async ({ page }) => {
   await expect(pend.getByText(/Caixa/)).toHaveCount(0)
 })
 
+test('a vela aparece em todas as páginas, mesmo apagada', async ({ page }) => {
+  for (const path of ['/', '/pendencias', '/ouvir', '/caixa-de-entrada']) {
+    await page.goto(path)
+    await expect(page.getByRole('button', { name: 'Registrar conexão espiritual (vela apagada' })).toBeVisible()
+  }
+})
+
 test('registrar conexão espiritual atualiza o indicador e aparece no dia', async ({ page }) => {
   await withDemo(page)
   // a vela no canto, acima dos botões redondos, abre o registro (o indicador não tem mais "+")

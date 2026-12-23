@@ -91,7 +91,7 @@ export function LibraryPage() {
               bare: 'hero',
               body: <Quotes quotes={quotes} today={today} onOpen={open} />,
             },
-            { id: 'meta', title: `Meta de ${year}`, label: 'Meta de leitura do ano', w: 1.25, fit: true, bare: 'hero', body: <ReadingGoal year={year} done={ys.lidos} pages={ys.paginas} media={ys.media} /> },
+            { id: 'meta', title: `Meta de ${year}`, label: 'Meta de leitura do ano', w: 1.25, fit: true, bare: 'hero', body: <ReadingGoal year={year} books={ys.done} done={ys.lidos} pages={ys.paginas} media={ys.media} /> },
             {
               id: 'ultimos',
               title: 'As últimas notas',
@@ -288,7 +288,7 @@ function Quotes({ quotes, today, onOpen }: { quotes: { b: Book; q: Book['quotes'
 }
 
 /** A meta de livros do ano: ela escolhe o número e a barrinha anda sozinha com os livros terminados. */
-function ReadingGoal({ year, done, pages, media }: { year: string; done: number; pages: number; media: number | null }) {
+function ReadingGoal({ year, books, done, pages, media }: { year: string; books: Book[]; done: number; pages: number; media: number | null }) {
   const { value, save } = usePreference<{ goals: Record<string, number> }>('meta-leitura', { goals: {} })
   const goal = value.goals[year] ?? 0
   const [draft, setDraft] = useState('')
@@ -300,29 +300,47 @@ function ReadingGoal({ year, done, pages, media }: { year: string; done: number;
   }
   return (
     <div className="goal-pile">
-      {done > 0 && (
-        <span className="pile" aria-hidden>
-          {Array.from({ length: Math.min(12, done) }, (_, i) => (
-            <i key={i} style={{ width: `${70 + ((i * 13) % 30)}%`, background: PILE[i % PILE.length] }} />
-          ))}
-        </span>
-      )}
-      <div className="flex min-w-0 flex-col gap-1">
-        <h3>{goal ? `${done} de ${goal}` : done}</h3>
-        <p>{goal ? `livros da sua meta de ${year}` : done === 1 ? `livro lido em ${year}` : `livros lidos em ${year}`}</p>
-        {goal > 0 && <p className="text-sm">{done >= goal ? 'Meta alcançada!' : `Faltam ${goal - done}.`}</p>}
-        <p className="text-sm">{[`${pages.toLocaleString('pt-BR')} páginas`, media ? `nota média ${fmtRating(media)}★` : null].filter(Boolean).join(' · ')}</p>
-        <div className="flex items-center gap-1.5">
-        <input className="input input-sm w-20" inputMode="numeric" placeholder={goal ? String(goal) : 'meta'} aria-label={`Meta de livros em ${year}`} value={draft} onChange={(e) => setDraft(e.target.value.replace(/\D/g, '').slice(0, 4))} onKeyDown={(e) => e.key === 'Enter' && (e.preventDefault(), set())} />
-        <Button size="sm" variant="secondary" onClick={set} disabled={!draft.trim()}>
-          {goal ? 'Mudar meta' : 'Pôr meta'}
-        </Button>
+      <div className="goal-tx">
+        <h3>
+          <b>{done}</b> {done === 1 ? 'livro lido' : 'livros lidos'} em {year}
+        </h3>
+        <p>{[`${pages.toLocaleString('pt-BR')} páginas`, media ? `nota média ${fmtRating(media)}` : null].filter(Boolean).join(' · ')}</p>
+        {goal > 0 && (
+          <>
+            <span className="goal-bar" role="img" aria-label={`${done} de ${goal} livros da meta`}>
+              <i style={{ width: `${Math.min(100, (done / goal) * 100)}%` }} />
+            </span>
+            <p>{done >= goal ? `Meta de ${goal} livros alcançada!` : `Meta de ${goal} livros: faltam ${goal - done}`}</p>
+          </>
+        )}
+        <div className="goal-set">
+          <input className="input input-sm" inputMode="numeric" placeholder={goal ? String(goal) : 'meta'} aria-label={`Meta de livros em ${year}`} value={draft} onChange={(e) => setDraft(e.target.value.replace(/\D/g, '').slice(0, 4))} onKeyDown={(e) => e.key === 'Enter' && (e.preventDefault(), set())} />
+          <Button size="sm" variant="secondary" onClick={set} disabled={!draft.trim()}>
+            {goal ? 'Mudar meta' : 'Pôr meta'}
+          </Button>
+        </div>
       </div>
-      </div>
+      <ol className="goal-months" aria-label={`Livros lidos em ${year}, por mês`}>
+        {MONTHS.map((m, i) => {
+          const mine = books.filter((b) => Number(b.finishedOn!.slice(5, 7)) === i + 1)
+          return (
+            <li key={m} aria-label={`${m}: ${mine.length}`} title={mine.map((b) => b.title).join(', ') || undefined}>
+              <span aria-hidden>
+                {mine.length > 7 && <em>+{mine.length - 7}</em>}
+                {mine.slice(0, 7).map((b, k) => (
+                  <i key={b.id} style={{ width: `${76 + ((i * 7 + k * 11) % 24)}%`, background: PILE[(i * 3 + k) % PILE.length] }} />
+                ))}
+              </span>
+              <small>{m}</small>
+            </li>
+          )
+        })}
+      </ol>
     </div>
   )
 }
 
+const MONTHS = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez']
 const PILE = ['#24485a', '#7a2f3d', '#2f5a48', '#33305a', '#8fb3c7', '#5a3a2e', '#a9563f', '#4b2f56']
 
 /** Um pedacinho da Estante: os últimos lidos de capa dura, na prateleira (23/12: eram as lombadas). */

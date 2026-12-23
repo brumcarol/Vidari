@@ -16,7 +16,7 @@ export type OwnView = { id: ViewTypeId; label?: string; hint?: string; /** vem d
  * Olho de visualizações numa página de coisas sem datas: a visão própria da página (id `board`, com o nome dela)
  * e todas as visões gerais do app, alimentadas pelos `GItem` da página.
  */
-export function useItemViews(pageKey: string, ownLabel: string, ownHint: string, defaults: V[] = ['board', 'sheet', 'covercards'], extra: OwnView[] = [], withForm = false) {
+export function useItemViews(pageKey: string, ownLabel: string, ownHint: string, defaults: V[] = ['board', 'sheet', 'covercards'], extra: OwnView[] = [], withForm = false, /** a chave das abas, quando elas precisam recomeçar sem perder a “Minha ordem” (que fica em `pageKey`) */ viewsKey = pageKey) {
   const [options] = useState(() =>
     allViewOptions<ViewTypeId>(
       [...extra.filter((e) => !e.after).map((e) => e.id), 'board', ...extra.filter((e) => e.after).map((e) => e.id)],
@@ -25,7 +25,7 @@ export function useItemViews(pageKey: string, ownLabel: string, ownHint: string,
       { things: true, form: withForm },
     ),
   )
-  const views = usePageViews(pageKey, pageKey, options, defaults)
+  const views = usePageViews(viewsKey, viewsKey, options, defaults)
   // “Minha ordem”: a ordem arrastada pelo ⋮⋮ vale nas visões gerais e nas próprias (use `order.apply`)
   const order = useMyOrder(pageKey)
   const [picked, setPicked] = useState<V | null>(null)

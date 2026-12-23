@@ -1272,3 +1272,10 @@ Listas com data no Calendário; aviso de estoque da casa e dos gatos; dia de tre
 - Notas para sons, ambientes e frequências.
 - Assistir: avaliações esperando em cartazes e gêneros em blocos. Biblioteca: últimos lidos, últimas notas e para avaliar com o livro de verdade. Gêneros em cards. Sagas menores, só com as lombadas.
 - Coração no lugar da estrela em todos os favoritos. A faixa do topo não aparece mais cortada ao lado do menu.
+
+## 24/12 — Assistir, Biblioteca e Ouvir: ajustes da revisão
+- Últimos que vi, O seu ano e livros lidos no desenho escolhido.
+- “Vendo agora” igual às outras prateleiras; vela em todas as páginas; painel de Ouvir menor; Sons abre nos cartões novos.
+- O formulário de frequência explica que não precisa de arquivo nem link.
+- Conserto: nos cartazes e álbuns as estrelas apareciam sempre cheias.
+- Caixa de entrada nova: uma anotação de cada vez, com os lugares do lado e a fila embaixo.

@@ -1137,3 +1137,14 @@ Ela não quis Materiais e Biblioteca iguais ao Fichário: viraram páginas comun
 - O desenho do ambiente (`art.tsx`) vem do ambiente pronto ou, nos dela, do som que mais combina.
 - Com o menu flutuante, a faixa do topo passa por baixo dele, em vez de começar cortada na borda.
 - Blocos compactos: conferir a altura no computador e no celular antes de publicar.
+
+## D276 — Escolhas 1B, 2A e 3B e a vela em todas as páginas (24/12)
+- “Últimos que vi”: o último em destaque e quatro ao lado. “O seu ano”: os cartazes de cada mês (até 3, o resto vira “+ N”). Livros lidos: uma pilha por mês (até 7) e a barra da meta.
+- Filmes e Séries › Pôsteres: “Vendo agora” usa o mesmo cartaz das outras prateleiras, com o botão do próximo episódio ou “Terminei”. Marcar episódio por episódio fica na visão Temporadas.
+- A vela aparece em todas as páginas, apagada ou acesa (muda a regra de 22/12). Na página principal continua a opção de esconder.
+- As abas de Sons › Sons recomeçaram (`sons-v3`): quem já tinha mudado a ordem continuava abrindo na visão antiga. A “Minha ordem” não se perde.
+
+## D277 — Caixa de entrada: uma coisa de cada vez (24/12, opção A)
+- A anotação da vez aparece grande, com os lugares do lado; as outras ficam na fila e um toque põe na frente. Começa pela mais nova.
+- Pendências, Casa e os pilares: um toque já move, com Desfazer. “Projeto” e “Calendário” abrem a janela no ponto certo, porque falta escolher qual projeto ou que dia. “Com prazo e detalhes” abre a janela completa.
+- Busca, filtros, seleção de vários e as outras visualizações continuam.
