@@ -418,8 +418,8 @@ Novo pedido: as outras páginas de Finanças parecidas com essas; os botões da 
 9. Topo de todas as páginas, diferente para página, subpágina e subpágina da subpágina: prévia https://claude.ai/artifact/Xet3xRfuZemJJW1wqjNwKJ; ela gostou das três: A é o padrão e as três ficam na Aparência. ✔
 10. Blocos quadradões arredondados e cards menores no Explorar e nas Inspirações. ✔
 11. Páginas principais de Assistir, Ouvir, Biblioteca e Gêneros, as duas subpáginas de Gêneros, a Estante e as Sagas: prévia https://claude.ai/artifact/Sr1ZFQaZ37Lh77Cto6uJHT, aprovada em 23/12 (“amei tudo”). Ajustes dela: o card de cada gênero mostra quantos subgêneros tem; na Biblioteca, o livro da vez usa o livro de verdade que já existe na página de cada livro (`HardBook`). ✔
-15. Filmes, Séries, Playlists, Álbuns, Sons, Ambientes e Frequências no mesmo estilo (prévia antes). As próximas melhorias seguem esse estilo.
-16. Nota e avaliação para os sons (SQL para ela rodar).
+15. Filmes, Séries, Playlists, Álbuns, Sons, Ambientes e Frequências no mesmo estilo: prévia https://claude.ai/artifact/RErpKAKPtbmWBfED3UVX87 mandada em 23/12, esperando a aprovação dela. As próximas melhorias seguem esse estilo.
+16. Nota e avaliação para os sons, ambientes e frequências. Sem SQL: eles já ficam nas preferências (`music-sounds`, `music-mixes`, `music-freqs`), e a nota pode ficar junto.
 17. Hobbies, Inspirações, Explorar e as subpáginas deles, Metas e projetos, Casa, Hábitos e Caixa de entrada: mais bonitos, nesse mesmo estilo (prévia antes).
 12. Avaliações de filmes, séries, músicas e sons iguais às dos lugares, com a visualização de ler. ✔ (faltam os sons: ainda não têm nota, precisa de SQL)
 13. Estante: livros mais reais (prévia antes); botões Todos, Lendo, Lido e Quero ler menores; filtro do período em que ela leu; os mesmos filtros nas outras visualizações da página. ✔
