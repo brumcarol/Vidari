@@ -42,6 +42,8 @@ const OPTIONS = allViewOptions(IDS, { rooms: 'cada grupo num bloco', areatabs: '
 const isOwn = (v: CView) => (IDS as readonly string[]).includes(v)
 const DEFAULTS: CView[] = ['rooms', 'areatabs', 'sections']
 const FREQ_ICON: Record<RoutineFrequency, string> = { diario: '☀', semanal: '◔', mensal: '◉' }
+/** cômodo sem cor escolhida: uma cor de reserva, para nenhum ficar cinza (a que ela escolher em “Editar” vale sempre) */
+const SPARE_COLORS = ['#4f9e86', '#d0668f', '#4a8fb8', '#a26fc4', '#d0874a', '#6f7fd0', '#7fa14a', '#c45656']
 const FREQ_COLOR: Record<RoutineFrequency, string> = { diario: '#4f8f6f', semanal: '#4a78b8', mensal: '#a8557f' }
 const ALL = '__todos'
 const NONE = '__sem'
@@ -103,7 +105,7 @@ export function SpaceCatalog({ space: house, renderDialog, withWishes, roomExtra
   const roomDrag = useDragReorder(house.roomsCollection, house.rooms)
   const roomsMove = pick === ALL
   const allGroups: RoomGroup[] = [
-    ...house.rooms.map((r) => ({ id: r.id as string | null, label: roomLabel(r), name: r.name, icon: r.icon ?? null, color: r.color ?? null, all: house.tasks.filter((t) => t.roomId === r.id), items: house.tasks.filter((t) => t.roomId === r.id && matchesItem(t, find)), wishes: wishes.filter((w) => w.roomId === r.id) })),
+    ...house.rooms.map((r, i) => ({ id: r.id as string | null, label: roomLabel(r), name: r.name, icon: r.icon ?? null, color: r.color ?? SPARE_COLORS[i % SPARE_COLORS.length]!, all: house.tasks.filter((t) => t.roomId === r.id), items: house.tasks.filter((t) => t.roomId === r.id && matchesItem(t, find)), wishes: wishes.filter((w) => w.roomId === r.id) })),
     ...(orphans.length ? [{ id: null, label: W.noRoom, name: W.noRoom, icon: null, color: null, all: orphans, items: orphans.filter((t) => matchesItem(t, find)), wishes: [] as WishlistItem[] }] : []),
   ]
   const freqGroups: RoomGroup[] = COLUMNS.map((c) => ({ id: c.freq, freq: c.freq, label: c.label, name: c.label, icon: FREQ_ICON[c.freq], color: FREQ_COLOR[c.freq], all: inPick.filter((t) => t.frequency === c.freq), items: shown.filter((t) => t.frequency === c.freq), wishes: [] }))
@@ -231,7 +233,7 @@ export function SpaceCatalog({ space: house, renderDialog, withWishes, roomExtra
             {view === 'rooms' && !byFreq && (
               <div className="house-cols" {...(roomsMove ? roomDrag.gridProps : {})}>
                 {groups.map((g) => (
-                  <section key={g.id ?? NONE} {...(roomsMove && g.id ? roomDrag.rowProps(g.id) : {})} className={cn('card room-block', roomsMove && g.id && roomDrag.rowProps(g.id).className)} aria-label={g.label} style={{ '--c': g.color ?? 'var(--v-muted)' } as React.CSSProperties}>
+                  <section key={g.id ?? NONE} {...(roomsMove && g.id ? roomDrag.rowProps(g.id) : {})} className={cn('card room-block is-room', roomsMove && g.id && roomDrag.rowProps(g.id).className)} aria-label={g.label} style={{ '--c': g.color ?? 'var(--v-muted)' } as React.CSSProperties}>
                     <RoomHead space={house} g={g} statusOf={statusOf} handle={roomsMove && g.id ? <DragHandle {...roomDrag.handleProps(g.id, g.label)} className="room-grip" /> : null} onNew={() => setDraft({ roomId: g.id })} />
                     {body(g)}
                     {extras(g)}
@@ -243,7 +245,7 @@ export function SpaceCatalog({ space: house, renderDialog, withWishes, roomExtra
               <>
                 {byFreq && freqTabs}
                 {tabGroup && (
-                  <section className="card room-block is-wide" aria-label={tabGroup.label} style={{ '--c': tabGroup.color ?? 'var(--v-muted)' } as React.CSSProperties}>
+                  <section className={cn('card room-block is-wide', byFreq ? 'is-freq' : 'is-room')} aria-label={tabGroup.label} style={{ '--c': tabGroup.color ?? 'var(--v-muted)' } as React.CSSProperties}>
                     <RoomHead space={house} g={tabGroup} statusOf={statusOf} onNew={() => newIn(tabGroup)} />
                     {body(tabGroup)}
                     {extras(tabGroup)}
@@ -357,7 +359,7 @@ function RoomSection({ space, g, statusOf, startOpen, onNew, children }: { space
   const W = space.w
   const today = g.all.filter((t) => statusOf(t).state === 'hoje').length
   return (
-    <section className={cn('card room-section', open && 'is-open')} aria-label={g.label} style={{ '--c': g.color ?? 'var(--v-muted)' } as React.CSSProperties}>
+    <section className={cn('card room-section', !g.freq && 'is-room', open && 'is-open')} aria-label={g.label} style={{ '--c': g.color ?? 'var(--v-muted)' } as React.CSSProperties}>
       <div className="room-section-head">
         <button type="button" className="room-section-toggle" aria-expanded={open} onClick={() => setOpen(!open)}>
           <i className="room-dot" aria-hidden />

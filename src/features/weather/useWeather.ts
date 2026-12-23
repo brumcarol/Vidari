@@ -35,7 +35,7 @@ export function useWeather() {
         longitude: city.lon!.toFixed(2),
         timezone: 'America/Sao_Paulo',
         past_days: '14',
-        forecast_days: '10',
+        forecast_days: '16',
         current: 'temperature_2m,weather_code,is_day',
         hourly: 'temperature_2m,precipitation_probability,weather_code',
         daily: 'weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,uv_index_max',

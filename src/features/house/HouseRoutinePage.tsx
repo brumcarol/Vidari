@@ -34,7 +34,17 @@ export function HouseRoutinePage() {
   return <SpaceRoutine space={useHouseSpace()} />
 }
 
-/** A Rotina de um espaço (Casa ou Beleza): Diária, Semanal, Mensal e Montar a rotina. */
+/** Casa › Montar a rotina (23/12): página própria, no menu. */
+export function HousePlanPage() {
+  const house = useHouseSpace()
+  return (
+    <div className="mx-auto flex max-w-[1240px] flex-col gap-5 px-4 pb-48 pt-6 tablet:px-8 tablet:pb-36 tablet:pt-7">
+      {house.isLoading ? <p className="m-0 text-sm text-muted">Carregando…</p> : <RoutinePlanner space={house} head={<PageHeader page={pageByKey('casa-montar')!} bare />} />}
+    </div>
+  )
+}
+
+/** A Rotina de um espaço (Casa ou Beleza): Diária, Semanal e Mensal (na Beleza, também o botão Montar a rotina; na Casa é página própria). */
 export function SpaceRoutine({ space: houseAll }: { space: Space }) {
   const page = pageByKey(houseAll.pages.routine)!
   const W = houseAll.w
@@ -70,9 +80,11 @@ export function SpaceRoutine({ space: houseAll }: { space: Space }) {
           <div className="ml-auto flex flex-wrap items-center gap-2">
             <SearchBox className="tb-search" label={`Buscar na ${W.routine}`} value={find} onChange={setFind} />
             <ViewsMenu pageLabel={W.routine} options={OPTIONS.filter((o) => o.id !== 'plan')} enabled={views.enabled.filter((v) => v !== 'plan')} onToggle={views.toggle} onMove={views.move} />
-            <button type="button" className="btn btn-secondary btn-sm" aria-pressed={view === 'plan'} onClick={() => setPicked(view === 'plan' ? null : 'plan')}>
-              <CalendarRange /> Montar a rotina
-            </button>
+            {!houseAll.paths.plan && (
+              <button type="button" className="btn btn-secondary btn-sm" aria-pressed={view === 'plan'} onClick={() => setPicked(view === 'plan' ? null : 'plan')}>
+                <CalendarRange /> Montar a rotina
+              </button>
+            )}
             <Button size="sm" onClick={() => setAdding(true)}>
               <Plus /> Do catálogo
             </Button>

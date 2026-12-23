@@ -147,7 +147,7 @@ function Form({ house, task, draft, onDone }: { house: House; task: HouseTask | 
             max={frequency === 'semanal' ? 7 : 31}
             value={perPeriod}
             onChange={(e) => setPerPeriod(e.target.value.replace(/\D/g, '').slice(0, 2))}
-            hint="Os dias você escolhe em Rotina da casa › Montar a rotina (ou marque abaixo)."
+            hint="Os dias você escolhe em Casa › Montar a rotina (ou marque abaixo)."
           />
         )}
         {frequency === 'semanal' && <WeekdayPicker value={weekdays} onChange={setWeekdays} label="Dia da semana" hint="Sem nenhum marcado, vale o número de vezes acima, em qualquer dia." />}

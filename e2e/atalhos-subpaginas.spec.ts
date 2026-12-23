@@ -3,7 +3,7 @@ import { expect, test } from '@playwright/test'
 /** Páginas com subpáginas: cartões coloridos de atalho, com cor e símbolo escolhidos pela usuária. */
 test('cartões das subpáginas: abrem a subpágina e trocam cor e símbolo', async ({ page }) => {
   for (const [url, label, names] of [
-    ['/casa', 'Partes da Casa', ['Catálogo de cômodos', 'Rotina da casa']],
+    ['/casa', 'Partes da Casa', ['Catálogo de cômodos', 'Rotina da casa', 'Montar a rotina']],
     ['/assistir', 'Partes de Assistir', ['Filmes', 'Séries', 'Avaliações']],
     ['/biblioteca', 'Partes da Biblioteca', ['Livros', 'Estante', 'Diário de leitura']],
     ['/explorar', 'Partes de Explorar', ['Avaliações']],

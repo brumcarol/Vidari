@@ -10,6 +10,7 @@ import { itemStyle, nowMinutes } from './shared'
 import { FolgaMark } from './Folga'
 import { useFolga } from './useFolga'
 import { ItemPencil } from './ItemPencil'
+import { DayWeatherMark } from '../weather/WeatherParts'
 
 const WD = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb']
 const rangeFmt = new Intl.DateTimeFormat(LOCALE.language, { day: 'numeric', month: 'short', timeZone: 'UTC' })
@@ -96,7 +97,7 @@ export function WeekHoursView({
           <span />
           {days.map(({ iso }) => (
             <button key={iso} type="button" className={cn('wh-head', iso === today && 'is-today')} onClick={() => onOpenDay(iso)} aria-label={`Abrir o dia ${Number(iso.slice(8))}`}>
-              {WD[new Date(iso + 'T12:00:00Z').getUTCDay()]} <b>{Number(iso.slice(8))}</b>
+              {WD[new Date(iso + 'T12:00:00Z').getUTCDay()]} <b>{Number(iso.slice(8))}</b> <DayWeatherMark date={iso} />
             </button>
           ))}
           {hasUntimed && (

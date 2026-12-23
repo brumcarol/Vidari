@@ -1,4 +1,4 @@
-import { useState, type CSSProperties, type DragEvent, type ReactNode } from 'react'
+import { Fragment, useState, type CSSProperties, type DragEvent, type ReactNode } from 'react'
 import { Check, GripVertical, Pencil, Plus, Undo2, X } from 'lucide-react'
 import { Button } from '@/design-system/components'
 import { toast } from '@/design-system/components/Toaster'
@@ -52,6 +52,8 @@ export type WeekSource = {
   onNew?: () => void
   /** abre e fecha os cartões completos, embaixo */
   more?: { open: boolean; toggle: () => void }
+  /** escolher mais itens da página (ex.: “Escolher dos Estudos”), no pé do “Para encaixar” */
+  adder?: ReactNode
   /** texto quando não há nada (ex.: “Marque um tópico como Em andamento”) */
   empty?: ReactNode
 }
@@ -193,11 +195,16 @@ export function WeekPlanner({ sources, label = 'Montar a rotina', note, head, fi
   // várias páginas juntas: o desenho da prévia do item 10 (só o que falta encaixar, na cor da página; a semana num cartão só)
   if (sources.length > 1) {
     const needOf = (it: WeekItem) => Math.max(0, it.times - it.days.length)
-    const all = main.flatMap((s) => s.items.map((it) => ({ s, it })))
+    // uma de cada página por vez, para nenhuma ficar escondida no “Mostrar mais”
+    const longest = Math.max(0, ...main.map((s) => s.items.length))
+    const turns = (keep: (s: WeekSource, it: WeekItem) => boolean) => {
+      const by = main.map((s) => s.items.filter((it) => keep(s, it)).map((it) => ({ s, it })))
+      return Array.from({ length: longest }, (_, i) => by.flatMap((l) => l.slice(i, i + 1))).flat()
+    }
     // primeiro o que falta; o que é de todo dia e está fora da rotina fica atrás do “Mostrar mais”
-    const needed = all.filter(({ it }) => !it.daily && (it.optional || needOf(it) > 0))
-    const missing = [...needed, ...all.filter(({ s, it }) => it.daily && !!s.toggleDaily && !it.dailyOn)]
-    const top = Math.min(needed.length, POOL_MAX)
+    const needed = turns((_, it) => !it.daily && (!!it.optional || needOf(it) > 0))
+    const missing = [...needed, ...turns((s, it) => !!it.daily && !!s.toggleDaily && !it.dailyOn)]
+    const top = Math.min(needed.length, Math.max(POOL_MAX, main.filter((s) => needed.some((x) => x.s === s)).length))
     const listed = more ? missing : missing.slice(0, top)
     const alone = only ? main.find((s) => s.key === only) : undefined
     const row = (s: WeekSource, it: WeekItem) => {
@@ -263,6 +270,7 @@ export function WeekPlanner({ sources, label = 'Montar a rotina', note, head, fi
                   {more ? 'Mostrar menos' : needed.length > top ? `Mostrar mais ${missing.length - top}` : `${missing.length - top} de todo dia fora da rotina`}
                 </button>
               )}
+              {main.map((s) => s.adder && <Fragment key={s.key}>{s.adder}</Fragment>)}
             </section>
           )}
           {boxes.map((s) => (
@@ -360,6 +368,7 @@ export function WeekPlanner({ sources, label = 'Montar a rotina', note, head, fi
         <aside className="plan-pool" aria-label="Para encaixar">
           <h3 className="plan-h">Para encaixar</h3>
           <div className="wk-srcs">{main.map(source)}</div>
+          {main.map((s) => s.adder && <Fragment key={s.key}>{s.adder}</Fragment>)}
         </aside>
         )}
         {boxes.map((s) => (

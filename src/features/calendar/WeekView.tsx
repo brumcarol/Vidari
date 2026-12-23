@@ -122,7 +122,6 @@ export function WeekView({
                 </span>
               </button>
               <span className="inline-flex items-center gap-1.5">
-                <DayWeatherMark date={iso} />
                 {items.some((x) => x.checkable) && (
                   <span className={cn('week-count', items.every((x) => !x.checkable || x.done) && 'is-all')} title="Feitas no dia">
                     {items.filter((x) => x.checkable && x.done).length}/{items.filter((x) => x.checkable).length}
@@ -131,6 +130,7 @@ export function WeekView({
                 )}
                 <MoonMark moon={moon} size="md" onOpen={() => onOpenMoon(moon.exact?.at ?? new Date(iso + 'T12:00:00-03:00'))} />
               </span>
+              <DayWeatherMark date={iso} full />
             </header>
             {off && <FolgaMark />}
             {moon.exact && (

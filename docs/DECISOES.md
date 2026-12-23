@@ -1093,3 +1093,9 @@ Ela não quis Materiais e Biblioteca iguais ao Fichário: viraram páginas comun
 ## D268 — Páginas no mesmo molde (22/12)
 - `ItemHero` desenha a pequena e a lateral; `BigHero` a grande. O painel “Detalhes” sobe para baixo da faixa só na grande.
 - As janelas de criar são sempre `<form>` dentro de `Dialog` (o desenho vem do CSS por `form`), e `useCreateFlow` precisa ser chamado dentro da janela, não no componente que a desenha.
+
+## D269 — Estudos no Montar a rotina e o tempo nos dias (23/12)
+- `studyPlanOps` aceita um grupo inteiro (idioma, país, categoria): o id vai como `g:<id>` e a sessão grava `studyGroupId`. O que ela escolheu e ainda não tem dia fica em `montar-estudos.draft.extra`.
+- `Space.paths.plan` diz se o Montar a rotina é página própria (Casa) ou botão na Rotina (Beleza).
+- A previsão pede 16 dias (o máximo do serviço). Além disso não há previsão, e o dia fica sem símbolo: nada é inventado.
+- A cor de reserva do cômodo é só do desenho do Catálogo; nada é gravado no cômodo.

@@ -81,7 +81,7 @@ export function DayView({
           <ChevronRight className="h-5 w-5" />
         </button>
         <span className="cal-nav-extra inline-flex items-center gap-1.5 text-xs font-semibold text-muted">
-          <DayWeatherMark date={date} />
+          <DayWeatherMark date={date} full big />
           <MoonMark moon={moon} size="md" onOpen={() => onOpenMoon(moon.exact?.at ?? new Date(date + 'T12:00:00-03:00'))} />
           {moon.exact ? `${moon.exact.name} às ${formatTime(moon.exact.at)}` : moon.name} · {moon.illumination}%
         </span>

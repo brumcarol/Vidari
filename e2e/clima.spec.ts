@@ -27,6 +27,8 @@ test('Clima: escolher a cidade no início, ver os próximos dias e o tempo no Ca
   await page.getByRole('button', { name: /^Clima em Cidade \(exemplo\): 24°/ }).click()
   await expect(page.getByRole('dialog')).toContainText('80% de chuva')
   await page.keyboard.press('Escape')
-  await page.goto('/calendario?visao=dia')
-  await expect(page.getByRole('main').getByText('29°').first()).toBeVisible()
+  for (const v of ['dia', 'semana', 'mes']) {
+    await page.goto(`/calendario?visao=${v}`)
+    await expect(page.getByRole('main').getByRole('img', { name: 'chuva, máxima 29°, mínima 19°' }).first()).toBeVisible()
+  }
 })

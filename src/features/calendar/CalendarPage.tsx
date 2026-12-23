@@ -15,6 +15,7 @@ import { nextEventDate } from '@/domain/catalog'
 import { AREA_LABELS, describeRepeat, nextOccurrence } from '@/domain/tasks'
 import { useCalendarData, useToggleCalendarItem } from '@/domain/calendar-hooks'
 import { todayISO } from '@/lib/format'
+import { CityInvite } from '../weather/WeatherParts'
 import { PageHeader } from '../common/PageHeader'
 import { usePageViews, ViewsMenu, ViewTabs } from '../common/PageViews'
 import { StyledList } from '../common/ListStyle'
@@ -193,6 +194,7 @@ export function CalendarBoard({ scope }: { scope?: CalendarScope } = {}) {
           </div>
         </div>
         {scope?.top?.(view, date, data)}
+        {!scope && <CityInvite />}
 
         {view === 'month' && <MonthView data={data} date={date} today={today} onDate={(d) => go({ date: d })} onOpenDay={setOpenDay} onOpenMoon={setMoonAt} onToggle={toggle} onOpenItem={openItem} />}
         {view === 'week' && <WeekView data={data} date={date} today={today} onDate={(d) => go({ date: d })} onOpenDay={setOpenDay} onOpenMoon={setMoonAt} onToggle={toggle} onOpenItem={openItem} />}

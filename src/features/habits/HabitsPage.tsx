@@ -61,7 +61,7 @@ export function HabitsPage() {
   const props = { habits, logs, today, date, onDate: setDate, onToggle, onEdit: (h: Habit) => peek({ tipo: 'habito', id: h.id, data: date }), onNew: () => setCreating(true) }
   const habitsData = useMemo(() => onlyHabits(all.filter((h) => !h.archived && matchesItem(h, find)), logs), [all, logs, find])
 
-  const search = <SearchBox label="Buscar em Hábitos" value={find} onChange={setFind} />
+  const search = <SearchBox className="tb-search" label="Buscar em Hábitos" value={find} onChange={setFind} />
 
   return (
     <>
@@ -70,6 +70,7 @@ export function HabitsPage() {
         <div className="page-toolbar">
           <ViewTabs label="Visualização dos hábitos" options={OPTIONS} enabled={views.enabled} value={view} onChange={setPicked} />
           <div className="ml-auto flex flex-wrap items-center gap-2">
+            {!NAV_VIEWS.includes(view) && search}
             <ViewsMenu pageLabel="Hábitos" options={OPTIONS} enabled={views.enabled} onToggle={views.toggle} onMove={views.move}>
               <PillGroup active={String(classic)} className="mb-2 flex flex-wrap items-center gap-1.5" role="group" aria-label="Jeito da Diária, Semanal e Mensal">
                 <span className="text-xs font-semibold text-muted">Jeito</span>
@@ -85,7 +86,6 @@ export function HabitsPage() {
             </Button>
           </div>
         </div>
-        {!NAV_VIEWS.includes(view) && <div className="filter-bar">{search}</div>}
 
         {habitsQ.isLoading ? (
           <p className="m-0 text-sm text-muted">Carregando…</p>

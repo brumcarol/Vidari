@@ -1,5 +1,6 @@
+import { cn } from '@/lib/cn'
 import { useState, type FormEvent } from 'react'
-import { Cloud, CloudFog, CloudLightning, CloudRain, CloudSun, Moon, Snowflake, Sun, type LucideIcon } from 'lucide-react'
+import { MapPin, Cloud, CloudFog, CloudLightning, CloudRain, CloudSun, Moon, Snowflake, Sun, type LucideIcon } from 'lucide-react'
 import { Button, Dialog } from '@/design-system/components'
 import { SKY_LABELS, skyKind, type SkyKind } from '@/domain/weather'
 import { hourInBrasilia, todayISO } from '@/lib/format'
@@ -15,16 +16,33 @@ export function SkyIcon({ code, night, className = 'h-4 w-4' }: { code: number; 
 const WD = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb']
 const wd = (iso: string, today: string) => (iso === today ? 'hoje' : WD[new Date(`${iso}T12:00:00Z`).getUTCDay()]!)
 
-/** O tempo de um dia, pequeno (símbolo e máxima), nos dias do Calendário. Sem cidade ou sem previsão, não aparece nada. */
-export function DayWeatherMark({ date }: { date: string }) {
+/** O tempo de um dia (símbolo e máxima; com `full`, a mínima também), nos dias do Calendário. Sem cidade ou fora da previsão, não aparece nada. */
+export function DayWeatherMark({ date, full, big }: { date: string; full?: boolean; big?: boolean }) {
   const d = useWeather().day(date)
-  if (!d || date < todayISO()) return null
+  if (!d) return null
+  const past = date < todayISO()
   const label = `${SKY_LABELS[skyKind(d.code)]}, máxima ${d.max}°, mínima ${d.min}°`
   return (
-    <span className="wx-mark" role="img" aria-label={label} title={label}>
-      <SkyIcon code={d.code} className="h-3.5 w-3.5" />
+    <span className={cn('wx-mark', past && 'is-past', big && 'is-big')} role="img" aria-label={label} title={label}>
+      <SkyIcon code={d.code} className={big ? 'h-5 w-5' : 'h-4 w-4'} />
       {d.max}°
+      {full && <small>{d.min}°</small>}
     </span>
+  )
+}
+
+/** No Calendário, enquanto ela não escolheu a cidade: o convite para o tempo aparecer nos dias. */
+export function CityInvite() {
+  const { hasCity, loading } = useWeather()
+  const [open, setOpen] = useState(false)
+  if (loading || (hasCity && !open)) return null
+  return (
+    <>
+      <button type="button" className="text-add self-start" onClick={() => setOpen(true)}>
+        <MapPin aria-hidden /> Escolher a cidade para ver o tempo em cada dia
+      </button>
+      <WeatherDialog open={open} onOpenChange={setOpen} />
+    </>
   )
 }
 
@@ -123,7 +141,7 @@ export function WeatherDialog({ open, onOpenChange }: { open: boolean; onOpenCha
   const [changing, setChanging] = useState(false)
   const today = todayISO()
   const now = `${String(hourInBrasilia()).padStart(2, '0')}:00`
-  const days = (weather?.days ?? []).filter((d) => d.date >= today)
+  const days = (weather?.days ?? []).filter((d) => d.date >= today).slice(0, 10)
   const hours = [...(days[0]?.hours ?? []).filter((h) => h.time >= now), ...(days[1]?.hours ?? [])].slice(0, 12)
   const top = Math.max(...days.map((d) => d.max))
   const low = Math.min(...days.map((d) => d.min))

@@ -14,11 +14,15 @@ const same = (a: number[], b: number[]) => a.length === b.length && sorted(a).ev
 
 export type StudyPlanItem = { topicId: string; title: string; days: number[]; at: string; minutes: number }
 
+/** Um idioma, país ou categoria inteiros também vão para a rotina: o id leva `g:` na frente. */
+export const groupPlanId = (groupId: string) => `g:${groupId}`
+const isFor = (e: CalendarEvent, id: string) => (id.startsWith('g:') ? !e.studyTopicId && e.studyGroupId === id.slice(2) : e.studyTopicId === id)
+
 /** A sessão da rotina de um tópico: a que se repete toda semana em dias marcados e ainda vale (sem fim, ou fim de hoje em diante). */
 export function planSessionOf(events: CalendarEvent[], topicId: string, today: string): CalendarEvent | null {
   return (
     events.find((e) => {
-      if (e.deletedAt || e.studyTopicId !== topicId) return false
+      if (e.deletedAt || !isFor(e, topicId)) return false
       const r = parseRule(e.recurrence)
       return !!r && r.freq === 'WEEKLY' && !!r.byDay?.length && (!r.until || r.until >= today)
     }) ?? null
@@ -50,7 +54,7 @@ const yesterday = (iso: string) => {
 }
 
 export type StudyPlanOp =
-  | { op: 'create'; data: Pick<CalendarEvent, 'title' | 'kind' | 'pillar' | 'date' | 'startTime' | 'endTime' | 'allDay' | 'recurrence' | 'studyTopicId' | 'exdates'> }
+  | { op: 'create'; data: Pick<CalendarEvent, 'title' | 'kind' | 'pillar' | 'date' | 'startTime' | 'endTime' | 'allDay' | 'recurrence' | 'studyTopicId' | 'studyGroupId' | 'exdates'> }
   | { op: 'update'; id: string; patch: Partial<CalendarEvent> }
   | { op: 'remove'; id: string }
 
@@ -70,7 +74,7 @@ export function studyPlanOps(events: CalendarEvent[], items: StudyPlanItem[], to
       continue
     }
     if (cur) out.push({ op: 'update', id: cur.id, patch: { recurrence: weekly(parseRule(cur.recurrence)?.byDay ?? [], yesterday(today)) } })
-    if (days.length) out.push({ op: 'create', data: { title: it.title, kind: 'estudo', pillar: 'estudos', date: today, ...times, allDay: false, recurrence: weekly(days), studyTopicId: it.topicId, exdates: [] } })
+    if (days.length) out.push({ op: 'create', data: { title: it.title, kind: 'estudo', pillar: 'estudos', date: today, ...times, allDay: false, recurrence: weekly(days), ...(it.topicId.startsWith('g:') ? { studyTopicId: null, studyGroupId: it.topicId.slice(2) } : { studyTopicId: it.topicId }), exdates: [] } })
   }
   return out
 }

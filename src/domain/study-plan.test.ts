@@ -26,4 +26,11 @@ describe('Montar a rotina de estudos', () => {
     expect(studyPlanOps([e], [{ topicId: T, title: 'Inglês', days: [1], at: '19:00', minutes: 30 }], '2026-12-22')).toEqual([])
     expect(studyPlanOps([ev({ date: '2026-12-22', recurrence: 'FREQ=WEEKLY;BYDAY=MO' })], [{ topicId: T, title: 'Inglês', days: [], at: '19:00', minutes: 30 }], '2026-12-22')).toEqual([{ op: 'remove', id: 'e1' }])
   })
+  it('um idioma inteiro (g:) vira sessão do grupo e é lido de volta', () => {
+    const [op] = studyPlanOps([], [{ topicId: `g:${T}`, title: 'Inglês', days: [2], at: '19:00', minutes: 30 }], '2026-12-22')
+    expect(op).toMatchObject({ op: 'create', data: { studyTopicId: null, studyGroupId: T } })
+    const e = ev({ studyTopicId: null, studyGroupId: T, recurrence: 'FREQ=WEEKLY;BYDAY=TU' })
+    expect(planBase([e], `g:${T}`, '2026-12-22').days).toEqual([2])
+    expect(planBase([e], T, '2026-12-22').days).toEqual([])
+  })
 })

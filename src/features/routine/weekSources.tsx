@@ -1,4 +1,3 @@
-import { useMemo } from 'react'
 import { useCollection, useInsert, useRemove, useUpdate } from '@/data/hooks'
 import { PAGES } from '@/config/navigation'
 import { DECOR, pageIconColor, useGlobalTokens } from '@/design-system/theme/decor'
@@ -6,7 +5,7 @@ import { timesPerPeriod } from '@/domain/house'
 import { currentDraft, draftDays, planChanges, type PlanDraft, type PlanTask } from '@/domain/plan'
 import { pillarVar } from '@/domain/pillars'
 import { AREA_LABELS, STUDY_COLOR } from '@/domain/studies'
-import { planBase, planSessionOf, studyPlanOps } from '@/domain/study-plan'
+import { groupPlanId, planBase, planSessionOf, studyPlanOps } from '@/domain/study-plan'
 import { todayISO } from '@/lib/format'
 import { usePreference } from '../prefs/usePreference'
 import { roomColor } from '../house/HouseItem'
@@ -14,6 +13,7 @@ import type { RoutineBlock } from '@/domain/entities'
 import { durationLabel as minutesText, miniStepCount, stepTree } from '@/domain/mini-routines'
 import { newId } from '@/lib/id'
 import type { Space, SpaceTask } from '../house/space'
+import { StudyAdder } from './StudyAdder'
 import type { WeekItem, WeekSource } from './WeekPlanner'
 
 const EMPTY: never[] = []
@@ -171,9 +171,9 @@ export function useFitWeek(color: string): WeekSource {
   }
 }
 
-type StudyDraft = { days?: Record<string, number[]>; times?: Record<string, number>; min?: Record<string, number>; at?: Record<string, string> }
+type StudyDraft = { /** escolhidos dos Estudos por ela, mesmo sem “Já iniciei” */ extra?: string[]; days?: Record<string, number[]>; times?: Record<string, number>; min?: Record<string, number>; at?: Record<string, string> }
 
-/** Estudos: os tópicos “estudando agora” (Já iniciei ou Em andamento) e os que já têm sessão na rotina. */
+/** Estudos: os “estudando agora” (Já iniciei ou Em andamento), os que já têm sessão na rotina e os que ela escolher (tópico, idioma, país ou categoria). */
 export function useStudyWeek(color: string = STUDY_COLOR): WeekSource {
   const topics = useCollection('study_topics').data ?? EMPTY
   const groups = useCollection('study_groups').data ?? EMPTY
@@ -185,7 +185,15 @@ export function useStudyWeek(color: string = STUDY_COLOR): WeekSource {
   const today = todayISO()
   const draft = pref.value.draft ?? {}
   const save = (d: StudyDraft) => pref.save({ draft: d })
-  const list = useMemo(() => topics.filter((t) => !t.deletedAt && (t.status === 'em_andamento' || t.status === 'ja_iniciei' || !!planSessionOf(events, t.id, today))), [topics, events, today])
+  const extra = draft.extra ?? EMPTY
+  const list = [
+    ...topics
+      .filter((t) => !t.deletedAt && (t.status === 'em_andamento' || t.status === 'ja_iniciei' || extra.includes(t.id) || !!planSessionOf(events, t.id, today)))
+      .map((t) => ({ id: t.id, title: t.title, area: t.area, groupId: t.groupId, tint: t.kind === 'pais' ? t.info.c1 : null })),
+    ...groups
+      .filter((g) => !g.deletedAt && (extra.includes(groupPlanId(g.id)) || !!planSessionOf(events, groupPlanId(g.id), today)))
+      .map((g) => ({ id: groupPlanId(g.id), title: g.name, area: g.area, groupId: g.parentId, tint: g.color })),
+  ]
   const groupName = (id?: string | null) => {
     const g = id ? groups.find((x) => x.id === id) : undefined
     const p = g?.parentId ? groups.find((x) => x.id === g.parentId) : undefined
@@ -201,7 +209,7 @@ export function useStudyWeek(color: string = STUDY_COLOR): WeekSource {
     plan.map((p) => ({ topicId: p.t.id, title: p.t.title, days: p.days, at: p.at, minutes: p.minutes })),
     today,
   )
-  const set = <K extends keyof StudyDraft>(k: K, id: string, v: NonNullable<StudyDraft[K]>[string]) => save({ ...draft, [k]: { ...(draft[k] ?? {}), [id]: v } })
+  const set = <K extends Exclude<keyof StudyDraft, 'extra'>>(k: K, id: string, v: NonNullable<StudyDraft[K]>[string]) => save({ ...draft, [k]: { ...(draft[k] ?? {}), [id]: v } })
   const items: WeekItem[] = plan.map(({ t, days, times, minutes, at }) => {
     const g = groupName(t.groupId)
     return {
@@ -209,7 +217,7 @@ export function useStudyWeek(color: string = STUDY_COLOR): WeekSource {
       title: t.title,
       brief: `${minutes} min`,
       sub: [g.label ?? AREA_LABELS[t.area], `${times}× na semana · ${minutes} min · ${at}`].join(' · '),
-      color: (t.kind === 'pais' ? t.info.c1 : g.color) ?? color,
+      color: t.tint ?? g.color ?? color,
       days,
       times: Math.max(times, days.length),
       minutes,
@@ -260,9 +268,12 @@ export function useStudyWeek(color: string = STUDY_COLOR): WeekSource {
           if (e) remove.mutate(e)
         }
       }
-      pref.save({ draft: null })
+      // o que foi escolhido e ainda não tem dia continua esperando em “Para encaixar”
+      const waiting = extra.filter((id) => !plan.find((p) => p.t.id === id)?.days.length)
+      pref.save({ draft: waiting.length ? { extra: waiting } : null })
     },
     reset: () => pref.save({ draft: null }),
-    empty: 'Nenhum tópico “estudando agora”. Marque um tópico como “Já iniciei” ou “Em andamento” e ele aparece aqui.',
+    adder: <StudyAdder topics={topics} groups={groups} has={list.map((t) => t.id)} onAdd={(id) => save({ ...draft, extra: [...extra, id] })} />,
+    empty: 'Nenhum estudo na rotina ainda. Escolha abaixo (ou marque um tópico como “Já iniciei” e ele aparece aqui).',
   }
 }

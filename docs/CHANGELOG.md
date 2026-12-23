@@ -1229,3 +1229,11 @@ Listas com data no Calendário; aviso de estoque da casa e dos gatos; dia de tre
 - Páginas pequenas e laterais no modelo do hábito; páginas grandes no modelo dos livros (faixa escura, capa, quadradinhos), em todo o app.
 - Janelas de criar: as que faltavam ganharam “criar outro depois” e, quando a coisa tem página, “Criar e abrir”. O nome aparece grande no topo e as escolhas em cápsulas ocupam a linha.
 - Caixa de entrada: tocar no item abre a página da captura. Avaliação de lugar aparece no Calendário no dia da visita.
+
+## 23/12 — Estudos na rotina, cores dos cômodos e o tempo no Calendário ✔
+- Montar a rotina geral: o “Para encaixar” mostra uma coisa de cada página por vez (os Estudos ficavam atrás do “Mostrar mais”) e ganhou “Escolher dos Estudos”: qualquer tópico, idioma, país ou categoria, mesmo sem “Já iniciei”. Também no Calendário de Estudos.
+- Hábitos: a busca fica ao lado do olho na Evolução e nas outras visualizações sem navegação própria.
+- Catálogo de cômodos (e o de áreas da Beleza): o topo do bloco na cor do cômodo, em Blocos, Abas e Seções. Cômodo sem cor escolhida usa uma de reserva.
+- Casa › Montar a rotina: página própria no menu; saiu o botão da Rotina da casa. Na Beleza o botão continua.
+- Avaliações do Explorar: o bloco largo do lugar um pouco menor.
+- Calendário: símbolo do tempo e graus em cada dia, no Mensal, Semanal, Diário, Semana por hora e Lista do mês. Duas semanas para trás e 16 dias para a frente. Sem cidade, um convite para escolher.

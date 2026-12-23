@@ -10371,13 +10371,13 @@ button.oitem:hover { box-shadow: inset 0 0 0 1.5px var(--c); }
 .xgroup { display: flex; flex-direction: column; gap: .9rem; margin-bottom: 1rem; }
 .xgroup-h { margin: 0; font: 600 1.35rem/1.15 var(--font-display); }
 .xfeat { display: grid; grid-template-columns: minmax(0, 38%) minmax(0, 1fr); border-radius: 24px; overflow: hidden; color: #fff; background: linear-gradient(120deg, color-mix(in oklab, var(--c) 40%, #1a1020), color-mix(in oklab, var(--c) 66%, #1a1020)); }
-.xfeat-pic { display: grid; place-items: center; min-height: 17rem; position: relative; background: color-mix(in oklab, var(--c) 80%, #1a1020); }
+.xfeat-pic { display: grid; place-items: center; min-height: 13.5rem; position: relative; background: color-mix(in oklab, var(--c) 80%, #1a1020); }
 .xfeat-pic img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .xfeat-pic svg { width: 4.4rem; height: 4.4rem; stroke-width: 1.2; }
-.xfeat-t { display: flex; flex-direction: column; justify-content: center; align-items: flex-start; gap: .55rem; padding: 1.5rem; min-width: 0; }
+.xfeat-t { display: flex; flex-direction: column; justify-content: center; align-items: flex-start; gap: .4rem; padding: 1.1rem 1.35rem; min-width: 0; }
 .xfeat-t small { font-size: .84rem; color: #ffffffd9; }
-.xfeat-t h2 { margin: 0; color: #fff; font: 600 calc(clamp(1.9rem, 4.2vw, 2.8rem) * var(--dz, 1))/1.06 var(--font-display); overflow-wrap: anywhere; }
-.xfeat-q { margin: 0; font: 500 1.3rem/1.35 var(--font-display); }
+.xfeat-t h2 { margin: 0; color: #fff; font: 600 calc(clamp(1.6rem, 3.4vw, 2.25rem) * var(--dz, 1))/1.08 var(--font-display); overflow-wrap: anywhere; }
+.xfeat-q { margin: 0; font: 500 1.12rem/1.35 var(--font-display); }
 .xfeat .stars { color: #ffffff59; font-size: 1.15rem; }
 .xfeat .stars-on { color: #fff; }
 .xfeat-acts { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: .3rem; }
@@ -10400,7 +10400,7 @@ button.oitem:hover { box-shadow: inset 0 0 0 1.5px var(--c); }
 .xcard-fav { position: absolute; top: .55rem; right: .55rem; background: var(--v-surface); }
 @media (max-width: 700px) {
   .rdiary, .xfeat { grid-template-columns: minmax(0, 1fr); }
-  .xfeat-pic { min-height: 11.5rem; }
+  .xfeat-pic { min-height: 9.5rem; }
 }
 
 :is(.item-peek, .item-sidepeek) .item-hero.ph .ph-media > .item-cover:not(.mu-cover, .poster) { width: 4.4rem; height: 4.4rem; aspect-ratio: 1; border-radius: 18px; overflow: hidden; }
@@ -10426,3 +10426,38 @@ button.oitem:hover { box-shadow: inset 0 0 0 1.5px var(--c); }
 :is(.item-peek, .item-sidepeek) .item-stat { display: flex; flex-direction: column-reverse; justify-content: flex-end; gap: .1rem; min-height: 0; padding: .55rem .7rem; border-radius: 12px; background: color-mix(in srgb, var(--c) 7%, var(--v-surface)); border: 1px solid color-mix(in srgb, var(--c) 18%, var(--v-surface)); }
 :is(.item-peek, .item-sidepeek) .item-stat b { font: 700 .92rem/1.25 var(--font-body); }
 :is(.item-peek, .item-sidepeek) .item-stat small { font-size: .7rem; color: var(--v-muted); }
+
+/* 23/12: cada cômodo com a sua cor no bloco, como as frequências (a cor um pouco mais funda, para o branco ler bem em qualquer uma) */
+.room-block.is-room, .room-section.is-room { --top: color-mix(in srgb, var(--c) 74%, #1a1020); }
+.room-block.is-room > .room-block-head, .room-section.is-room > .room-section-head { background: var(--top); color: #fff; }
+.room-block.is-room > .room-block-head :is(h2, small), .room-section.is-room > .room-section-head :is(b, small, .room-section-toggle, .room-section-chev) { color: #fff; }
+.room-block.is-room > .room-block-head :is(.room-ico, .room-add) { background: rgb(255 255 255 / .2); color: #fff; }
+.room-section.is-room > .room-section-head .icon-btn { color: #fff; }
+.room-section.is-room > .room-section-head .icon-btn:hover { background: rgb(255 255 255 / .2); }
+.room-section.is-room > .room-section-head .room-dot { background: #fff; }
+.room-section.is-room.is-open > .room-section-head { border-bottom: 0; }
+
+/* 23/12: o tempo em cada dia do Calendário */
+.wx-mark { font-size: .78rem; color: var(--v-ink); gap: .2rem; }
+.wx-mark small { font-size: .85em; font-weight: 500; color: var(--v-muted); }
+.wx-mark.is-past { opacity: .55; }
+.wx-mark.is-big { font-size: .95rem; }
+.month-moon { display: inline-flex; align-items: center; gap: .3rem; }
+.mlist-date .wx-mark { margin-top: .2rem; font-size: .72rem; }
+.wh-head .wx-mark { align-self: center; font-size: .72rem; }
+@media (max-width: 47.99rem) {
+  .month-moon .wx-mark { position: absolute; right: 0; bottom: 1.35rem; font-size: .66rem; gap: .08rem; }
+  .month-moon .wx-mark svg { width: .75rem; height: .75rem; }
+  .wh-head { flex-wrap: wrap; }
+}
+
+/* 23/12: Montar a rotina, escolher dos Estudos */
+.rw-study { display: flex; flex-direction: column; gap: .5rem; margin-top: .6rem; }
+.rw-study-list { display: flex; flex-wrap: wrap; gap: .4rem; margin: 0; padding: 0; list-style: none; }
+.rw-study-list button { display: inline-flex; align-items: baseline; gap: .35rem; max-width: 100%; padding: .4rem .8rem; border: 1px solid var(--v-line); border-radius: 999px; background: var(--v-surface); color: var(--v-ink); font: 600 .84rem var(--font-body); text-align: left; cursor: pointer; }
+.rw-study-list button:hover { border-color: var(--p); }
+.rw-study-list small { font-weight: 500; color: var(--v-muted); }
+.week-head { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .3rem .25rem; }
+.week-head > .wx-mark { grid-column: 1 / -1; }
+.week-col.is-today .week-head :is(.week-day, .week-wd, .week-num) { color: inherit; }
+.week-col.is-today .week-head .wx-mark, .week-col.is-today .week-head .wx-mark small { color: inherit; }

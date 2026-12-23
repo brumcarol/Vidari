@@ -13,6 +13,7 @@ import { kindLabel } from '@/domain/eventKinds'
 import { FolgaMark } from './Folga'
 import { useFolga } from './useFolga'
 import { ItemPencil } from './ItemPencil'
+import { DayWeatherMark } from '../weather/WeatherParts'
 
 const WD = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb']
 const shortMonth = new Intl.DateTimeFormat(LOCALE.language, { month: 'short', timeZone: 'UTC' })
@@ -83,6 +84,7 @@ export function MonthListView({
               <button type="button" className="mlist-date" onClick={() => onOpenDay(iso)} aria-label={`Abrir o dia ${Number(iso.slice(8))}`} aria-current={iso === today ? 'date' : undefined}>
                 <b>{Number(iso.slice(8))}</b>
                 <small>{WD[weekdayOfISO(iso)]}</small>
+                <DayWeatherMark date={iso} />
               </button>
               <div className="mlist-items">
                 {off && <FolgaMark />}

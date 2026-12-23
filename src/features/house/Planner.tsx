@@ -25,7 +25,7 @@ type Pick = { taskId: string; from: number | null }
  * as de todo dia e a semana (ou o mês) num cartão só. Arrastar (computador) ou tocar na atividade e depois no dia (celular).
  * Tudo é rascunho, guardado na preferência `montar-<espaço>`, até "Confirmar rotina".
  */
-export function RoutinePlanner({ space }: { space: Space }) {
+export function RoutinePlanner({ space, head = TITLE }: { space: Space; head?: ReactNode }) {
   const [mode, setMode] = useState<Mode>('semana')
   const own = useSpaceWeek(space, space.key === 'casa' ? 'Casa' : 'Beleza', 'var(--v-brand)')
   const minis = useMiniBox(space.key === 'casa' ? undefined : 'beleza')
@@ -38,11 +38,11 @@ export function RoutinePlanner({ space }: { space: Space }) {
       ))}
     </div>
   )
-  return mode === 'semana' ? <WeekPlanner sources={[own, minis]} byItem head={TITLE} filter={filter} /> : <MonthPlanner space={space} filter={filter} />
+  return mode === 'semana' ? <WeekPlanner sources={[own, minis]} byItem head={head} filter={filter} /> : <MonthPlanner space={space} head={head} filter={filter} />
 }
 
 /** O mês: as de todo mês nos dias 1 a 31. */
-function MonthPlanner({ space, filter }: { space: Space; filter: ReactNode }) {
+function MonthPlanner({ space, head, filter }: { space: Space; head: ReactNode; filter: ReactNode }) {
   const W = space.w
   const pref = usePreference<{ draft: PlanDraft | null }>(`montar-${space.key}`, { draft: null })
   const [more, setMore] = useState(false)
@@ -109,7 +109,7 @@ function MonthPlanner({ space, filter }: { space: Space; filter: ReactNode }) {
   return (
     <section className="rw" aria-label="Montar a rotina">
       <div className="rw-top">
-        {TITLE}
+        {head}
         <div className="rw-actions">
           <small role="status">{changes.length ? `${changes.length} ${changes.length === 1 ? 'mudança' : 'mudanças'}` : 'Tudo confirmado'}</small>
           <button type="button" className="rw-pill" disabled={!pref.value.draft} onClick={() => (pref.save({ draft: null }), setPicked(null))}>

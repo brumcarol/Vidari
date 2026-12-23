@@ -88,7 +88,8 @@ export interface Space {
   /** o tipo da paginazinha (useOpenItem) */
   itemKind: 'casa' | 'beleza'
   pages: { catalog: 'casa-catalogo' | 'beleza-catalogo'; routine: 'casa-rotina' | 'beleza-rotina' }
-  paths: { catalog: string; routine: string }
+  /** `plan`: Montar a rotina em página própria (sem ela, fica como botão na Rotina) */
+  paths: { catalog: string; routine: string; plan?: string }
   /** chave das visualizações (usePageViews) */
   viewsArea: 'house' | 'beauty'
   suggested: { name: string; icon: string }[]
@@ -123,7 +124,7 @@ export function useHouseSpace(): Space {
     tasksCollection: 'house_tasks',
     itemKind: 'casa',
     pages: { catalog: 'casa-catalogo', routine: 'casa-rotina' },
-    paths: { catalog: '/casa/catalogo', routine: '/casa/rotina' },
+    paths: { catalog: '/casa/catalogo', routine: '/casa/rotina', plan: '/casa/montar-a-rotina' },
     viewsArea: 'house',
     suggested: SUGGESTED_ROOMS,
     icons: ROOM_ICONS,

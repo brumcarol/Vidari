@@ -234,7 +234,10 @@ test('Montar a rotina (Casa): a tarefa “2 vezes na semana” vai para os dias 
   await expect(dlg).toBeHidden()
 
   await page.goto('/casa/rotina')
-  await page.getByRole('button', { name: 'Montar a rotina' }).click()
+  // virou página própria (23/12): sem botão na Rotina da casa
+  await expect(page.getByRole('button', { name: 'Do catálogo' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Montar a rotina' })).toHaveCount(0)
+  await page.goto('/casa/montar-a-rotina')
   const plan = page.getByRole('region', { name: 'Montar a rotina' })
   // o desenho do Montar a rotina geral: o que falta, e as mini rotinas ao lado
   await expect(plan.getByRole('region', { name: 'Para encaixar' })).toContainText('faltam 2')
