@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, type CSSProperties } from 'react'
 import { Link } from '@tanstack/react-router'
 import { Dices } from 'lucide-react'
 import { pageByKey } from '@/config/navigation'
@@ -8,6 +8,7 @@ import { toast } from '@/design-system/components/Toaster'
 import { PageHeader } from '../common/PageHeader'
 import { usePoemActions, usePoemsData } from './data'
 import { poemName } from '@/domain/poems'
+import { toneAt } from '../common/tones'
 import { usePreference } from '../prefs/usePreference'
 import { poemHref, whenText } from './cards'
 import { drawSet, IMPROVE, LESSONS, PRACTICE, type Lesson } from './lab'
@@ -53,10 +54,13 @@ export function PoemLabPage() {
         {tab === 'aprimorar' && <Lessons list={IMPROVE} label="O que aprimorar" lab={lab} />}
         {tab === 'praticar' && (
           <ul className="pm-exercises" aria-label="Exercícios">
-            {PRACTICE.map((e) => (
-              <li key={e.id} className="card pm-side-card">
-                <h2 className="pm-h2">{e.title}</h2>
-                <p className="m-0">{e.prompt}</p>
+            {PRACTICE.map((e, i) => (
+              <li key={e.id} className="pm-prac" style={{ '--c': toneAt(i) } as CSSProperties}>
+                <div className="pm-prac-top">
+                  <i aria-hidden>{i + 1}</i>
+                  <h2>{e.title}</h2>
+                  <p>{e.prompt}</p>
+                </div>
                 <ExerciseBox prompt={e.prompt} onSaved={(kind, id) => lab.add(e.id, kind, id)} />
                 {lab.of(e.id).length > 0 && <span className="pm-lab-n self-start">✓ {lab.of(e.id).length}</span>}
               </li>
@@ -168,19 +172,19 @@ function Experiment() {
           </Button>
         </div>
         <dl className="pm-draw">
-          <div>
+          <div style={{ '--c': toneAt(0) } as CSSProperties}>
             <dt>Tema</dt>
             <dd>{set.tema}</dd>
           </div>
-          <div>
+          <div style={{ '--c': toneAt(1) } as CSSProperties}>
             <dt>Palavras para usar</dt>
             <dd>{set.palavras.join(' · ')}</dd>
           </div>
-          <div>
+          <div style={{ '--c': toneAt(2) } as CSSProperties}>
             <dt>Imagem</dt>
             <dd>{set.imagem}</dd>
           </div>
-          <div>
+          <div style={{ '--c': toneAt(3) } as CSSProperties}>
             <dt>Sentimento</dt>
             <dd>{set.sentimento}</dd>
           </div>

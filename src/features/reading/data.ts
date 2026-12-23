@@ -23,12 +23,12 @@ export function useReadingData() {
 }
 
 /** Uma frase do livro, venha de onde vier: as Frases do livro (a fonte única) e os trechos antigos dos registros. */
-export type AnyQuote = { key: string; text: string; page: string | null; note?: string | null; date: string | null; src: 'book'; q: BookQuote } | { key: string; text: string; page: string | null; note?: null; date: string; src: 'entry'; q: ReadingQuote; entry: ReadingEntry }
+export type AnyQuote = { key: string; text: string; page: string | null; note?: string | null; date: string | null; src: 'book'; q: BookQuote } | { key: string; text: string; page: string | null; note?: string | null; date: string; src: 'entry'; q: ReadingQuote; entry: ReadingEntry }
 
 export function quotesOf(book: Book, entries: ReadingEntry[]): AnyQuote[] {
   return [
     ...book.quotes.map((q) => ({ key: `b:${q.id}`, text: q.text, page: q.page ?? null, note: q.note ?? null, date: q.date ?? null, src: 'book' as const, q })),
-    ...entries.flatMap((e) => e.quotes.filter((q) => q.text.trim()).map((q) => ({ key: `e:${e.id}:${q.id}`, text: q.text, page: q.page != null ? String(q.page) : null, note: null, date: e.date, src: 'entry' as const, q, entry: e }))),
+    ...entries.flatMap((e) => e.quotes.filter((q) => q.text.trim()).map((q) => ({ key: `e:${e.id}:${q.id}`, text: q.text, page: q.page != null ? String(q.page) : null, note: q.note ?? null, date: e.date, src: 'entry' as const, q, entry: e }))),
   ]
 }
 

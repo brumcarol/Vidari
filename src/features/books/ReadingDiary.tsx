@@ -232,7 +232,7 @@ function EntryForm({ book, entries, entry, from, topic: newTopic, patch, onDone 
   const [reflections, setReflections] = useState(entry?.reflections ?? '')
   // os trechos antigos ficam no registro; os novos vão para as Frases do livro (a mesma lista da página do livro)
   const [quotes, setQuotes] = useState<{ id: string; text: string; page: string; src: 'entry' | 'book'; note?: string }[]>(() => [
-    ...(entry?.quotes ?? []).map((q) => ({ id: q.id, text: q.text, page: q.page != null ? String(q.page) : '', src: 'entry' as const })),
+    ...(entry?.quotes ?? []).map((q) => ({ id: q.id, text: q.text, page: q.page != null ? String(q.page) : '', src: 'entry' as const, note: q.note })),
     ...(entry ? book.quotes.filter((q) => q.entryId === entry.id).map((q) => ({ id: q.id, text: q.text, page: q.page ?? '', src: 'book' as const, note: q.note })) : []),
   ])
   const [photos, setPhotos] = useState<string[]>(entry?.photos ?? [])
@@ -251,9 +251,9 @@ function EntryForm({ book, entries, entry, from, topic: newTopic, patch, onDone 
     if (mins != null && (!Number.isFinite(mins) || mins < 0 || mins > 1440)) return setError('O tempo vai de 0 a 1440 minutos.')
     if (!date) return setError('Escolha a data.')
     if (date > today) return setError('A data não pode ser depois de hoje.')
-    const qs: ReadingQuote[] = quotes.filter((q) => q.src === 'entry' && q.text.trim()).map((q) => ({ id: q.id, text: q.text.trim().slice(0, 4000), page: q.page.trim() && Number.isFinite(Number(q.page)) ? Math.round(Number(q.page)) : null }))
+    const qs: ReadingQuote[] = quotes.filter((q) => q.src === 'entry' && q.text.trim()).map((q) => ({ id: q.id, text: q.text.trim().slice(0, 4000), page: q.page.trim() && Number.isFinite(Number(q.page)) ? Math.round(Number(q.page)) : null, note: q.note?.trim() || undefined }))
     const id = entryId.current
-    const bookQs = quotes.filter((q) => q.src === 'book' && q.text.trim()).map((q) => ({ id: q.id, text: q.text.trim().slice(0, 2000), page: q.page.trim() ? q.page.trim().slice(0, 20) : undefined, note: q.note, date, entryId: id }))
+    const bookQs = quotes.filter((q) => q.src === 'book' && q.text.trim()).map((q) => ({ id: q.id, text: q.text.trim().slice(0, 2000), page: q.page.trim() ? q.page.trim().slice(0, 20) : undefined, note: q.note?.trim() || undefined, date, entryId: id }))
     const data = { bookId: book.id, date, page: hasPage ? Math.round(p) : null, pageFrom: hasPage && pf != null ? Math.round(pf) : null, minutes: mins, topic: impression ? subject.trim().slice(0, 40) || 'Outro' : null, chapter: chapter.trim() || null, body: body.trim() || null, feelings, liked: liked.trim() || null, disliked: disliked.trim() || null, reflections: reflections.trim() || null, quotes: qs, photos }
     for (const r of entry?.photos ?? []) if (!photos.includes(r)) void deletePhoto(r)
     if (entry) update.mutate({ id: entry.id, patch: data })
@@ -333,6 +333,7 @@ function EntryForm({ book, entries, entry, from, topic: newTopic, patch, onDone 
             <button type="button" className="icon-btn icon-btn-sm" aria-label={`Tirar a frase ${i + 1}`} onClick={() => setQuotes((l) => l.filter((x) => x.id !== q.id))}>
               <X aria-hidden />
             </button>
+            <TextArea label={`Meu comentário sobre a frase ${i + 1}`} value={q.note ?? ''} onChange={(e) => setQuotes((l) => l.map((x) => (x.id === q.id ? { ...x, note: e.target.value } : x)))} maxLength={1000} rows={2} />
           </div>
         ))}
         {quotes.length < 60 && (

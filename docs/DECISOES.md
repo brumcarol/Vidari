@@ -1169,3 +1169,12 @@ Ela não quis Materiais e Biblioteca iguais ao Fichário: viraram páginas comun
 - A cápsula é só CSS: `.music-pill::before` desenha o fundo dos dois botões e `.fab` (Captura rápida) fica por cima, transparente. Mudar a altura de um pede mudar `.music-dock`, `.page-fabs` e o `::before` juntos.
 - `NowPlaying` com `panel` é a versão da janelinha, sem título nem “Parar tudo” (os dois estão no cabeçalho dela).
 - Testes: a pedido dela, em cada entrega rodam só os das partes que mudaram.
+
+## D282 — Ajustes de 23/12: nada na cor do fundo, livro em três páginas (23/12)
+- Blocos, calendários e listas soltas ganham fundo (`--v-surface` ou a cor da parte). `.pm-plain` passou a ser um cartão branco em todas as páginas que usam.
+- Favorito é só o coração: o `CountChips` troca sozinho qualquer opção chamada “Favoritos/Favoritas” pelo ícone, e os outros filtros usam o `FavFilter`. A palavra fica só no nome para leitor de tela e nos títulos de seção.
+- Livro no Diário de leitura: `BookDiaryPage` tem a faixa de cor (`--cb`, da capa) fixa e três páginas (avaliação, frases, diário). Quem está lendo abre no diário; terminado, na avaliação. No Meu diário o `pager` emenda a terceira página com o próximo livro. No celular, a faixa encurta nas páginas 2 e 3.
+- Comentário da frase: `note` também nas frases antigas guardadas dentro do registro (JSON, sem migração).
+- Diário: ontem à esquerda, hoje à direita; as setas voltam de dois em dois dias escritos. No celular, hoje vem primeiro.
+- Modelo de página extra: “Criar um modelo” abre uma página em branco e “Salvar como modelo”, no topo, guarda (mesmo nome = atualiza).
+- Saiu do Arquivo pessoal o bloco “Cuidar dos meus dados” (PDF e apagar tudo), a pedido dela. O PDF continua em cima.

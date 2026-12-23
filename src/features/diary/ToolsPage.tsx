@@ -13,6 +13,7 @@ import { cn } from '@/lib/cn'
 import { toneAt } from '../common/tones'
 import { DiaryPage, DiscoveryDialog, IntensityPicker, useDeleteEntry, type DiscoverySource } from './ui'
 import { typeLabel, useOpenRef } from '../links/useLinkables'
+import { FavFilter } from '../common/FavFilter'
 
 const TABS = TOOL_TABS
 const TOOL_ICONS: Record<ToolTab, LucideIcon> = { gatilhos: Zap, padroes: Repeat, caixa: BriefcaseMedical, inventario: ListChecks, descobertas: Sparkles }
@@ -392,9 +393,7 @@ function Discoveries() {
             ))}
           </select>
         )}
-        <button type="button" className="chip" aria-pressed={fav} onClick={() => setFav((f) => !f)}>
-          ♥ Favoritas
-        </button>
+        <FavFilter on={fav} onChange={setFav} />
         <SearchBox value={q} onChange={setQ} label="Buscar nas descobertas" className="ml-auto" />
       </div>
       {list.length ? (

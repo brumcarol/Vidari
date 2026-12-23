@@ -91,18 +91,21 @@ test('Diário de leitura: Lendo agora, registro, estrelinhas e frase que vai par
   await f.getByLabel('Tempo (minutos)').fill('45')
   await f.getByLabel('Comentários sobre o trecho').fill('Começou muito bem (teste).')
   await f.getByRole('button', { name: 'Frase' }).click()
-  await f.getByRole('textbox', { name: 'Frase 1' }).fill('Uma frase guardada (teste).')
+  await f.getByRole('textbox', { name: 'Frase 1', exact: true }).fill('Uma frase guardada (teste).')
+  await f.getByRole('textbox', { name: 'Meu comentário sobre a frase 1' }).fill('O que pensei dela (teste).')
   await f.getByRole('button', { name: 'Salvar registro' }).click()
   await expect(now.getByText(/página 40 de 200/)).toBeVisible()
 
   await now.getByRole('button', { name: 'Abrir Livro do Diário (teste) no Diário de leitura' }).click()
   const area = page.getByRole('article', { name: 'Diário de leitura: Livro do Diário (teste)' })
   await expect(area.getByText('Começou muito bem (teste).')).toBeVisible()
+  await area.getByRole('tab', { name: 'Avaliação' }).click()
   // estrelinhas: a nota de Personagens vai para a avaliação
   await area.getByRole('group', { name: 'Avaliação em estrelas' }).getByRole('button').nth(3).click()
   await expect(area.getByRole('button', { name: 'Continuar' })).toBeVisible()
   await area.getByRole('tab', { name: 'Frases' }).click()
   await expect(area.getByText('“Uma frase guardada (teste).”')).toBeVisible()
+  await expect(area.getByText('O que pensei dela (teste).')).toBeVisible()
 
   // a frase é a mesma da página do livro
   await area.getByRole('link', { name: 'Na Biblioteca' }).click()

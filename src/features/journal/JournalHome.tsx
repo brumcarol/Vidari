@@ -1,5 +1,6 @@
-import { type CSSProperties } from 'react'
+import { useState, type CSSProperties } from 'react'
 import { Link } from '@tanstack/react-router'
+import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { addDaysISO, todayISO, weekdayOfISO } from '@/lib/format'
 import { answered } from '@/domain/journal'
 import { cn } from '@/lib/cn'
@@ -12,10 +13,7 @@ import { DayLink, dayMonthLong, dayMood, JournalFrame, WEEKDAYS, WEEKDAYS_SHORT 
 export function JournalHome() {
   const j = useJournal()
   const today = todayISO()
-  const rec = j.days.get(today)
   const prog = j.statusOf(today)
-  const pages = j.pages.get(today) ?? []
-  const emos = j.emotions.get(today) ?? []
   const month = today.slice(0, 7)
   const inMonth = j.written.filter((d) => d.startsWith(month))
   const plural = (n: number, a: string, b: string) => `${n} ${n === 1 ? a : b}`
@@ -26,54 +24,40 @@ export function JournalHome() {
     'diario-pessoal-retrospectiva': 'o mês e o ano',
   }
   const week = Array.from({ length: 7 }, (_, i) => addDaysISO(today, i - 6))
-  const prev = [...j.written].reverse().find((d) => d < today)
-  const prevRec = prev ? j.days.get(prev) : undefined
-  const prevText = prevRec ? [...answered(prevRec).map(([, v]) => v.a), prevRec.freeText ?? ''].filter((t) => t.trim()).join('\n\n') : ''
-  const lines = rec ? [...answered(rec).map(([, v]) => v.a), rec.freeText ?? ''].filter((t) => t.trim()).join('\n\n') : ''
+  // o caderno aberto: os dias escritos na ordem, hoje sempre por último (à direita)
+  const days = [...j.written.filter((d) => d < today).sort(), today]
+  const [back, setBack] = useState(0)
+  const right = Math.max(days.length === 1 ? 0 : 1, days.length - 1 - back * 2)
+  const pair = [right > 0 ? days[right - 1] : undefined, days[right]]
   return (
     <JournalFrame pageKey="diario-pessoal">
       <SubpageHub parent="diario-pessoal" label="Partes do Diário" info={info} />
-      <div className="jn-spread is-home">
-        <section className="jn-leaf" aria-label="Hoje">
-          <span className="jn-leaf-day">{WEEKDAYS[weekdayOfISO(today)]}</span>
-          <p className="jn-bigdate">{dayMonthLong(today)}</p>
-          <DayLink day={today} className="jn-lines">
-            {rec?.title && <b>{rec.title}</b>}
-            {lines || (!rec?.title && 'A página de hoje ainda está em branco. Como foi o seu dia?')}
-          </DayLink>
-          <div className="jn-leaf-acts">
-            <DayLink day={today} className="btn btn-primary">
-              {prog.status === 'vazio' ? 'Começar a escrever' : 'Continuar escrevendo'}
-            </DayLink>
-            <DayLink day={today} aba="emocional">
-              + Registro emocional{emos.length ? ` (${emos.length})` : ''}
-            </DayLink>
-            <DayLink day={today} aba="paginas">
-              + Página extra{pages.length ? ` (${pages.length})` : ''}
-            </DayLink>
-          </div>
-        </section>
-        <section className="jn-leaf" aria-label="O último dia escrito">
-          {prev ? (
-            <>
-              <span className="jn-leaf-day">
-                {prev === addDaysISO(today, -1) ? 'ontem, ' : ''}
-                {WEEKDAYS[weekdayOfISO(prev)]}
-                {prev === addDaysISO(today, -1) ? '' : `, ${dayMonthLong(prev)}`}
-              </span>
-              <h2 className="jn-leaf-title">{prevRec?.title || 'Sem título'}</h2>
-              <DayLink day={prev} className="jn-lines">
-                {prevText || 'Neste dia ficou só o registro emocional ou uma página extra.'}
-              </DayLink>
-              <div className="jn-leaf-acts">
-                <DayLink day={prev}>ler o dia inteiro ›</DayLink>
-              </div>
-            </>
+      <div className={cn('jn-spread is-home', back === 0 && 'has-today')} key={back}>
+        {pair.map((d, i) =>
+          d ? (
+            <HomeLeaf key={d} j={j} day={d} />
           ) : (
-            <p className="jn-leaf-empty">Amanhã, o que você escrever hoje aparece deste lado.</p>
-          )}
-        </section>
+            <section key={i} className="jn-leaf" aria-label="Ontem">
+              <p className="jn-leaf-empty">Amanhã, o que você escrever hoje aparece deste lado.</p>
+            </section>
+          ),
+        )}
       </div>
+      {days.length > 2 && (
+        <div className="jn-nbbar" role="group" aria-label="Folhear os dias">
+          <button type="button" className="jn-turn" onClick={() => setBack(back + 1)} disabled={right <= 1} aria-label="Dias mais antigos">
+            <ChevronLeft aria-hidden /> <span>mais antigos</span>
+          </button>
+          {back > 0 && (
+            <button type="button" className="jn-turn" onClick={() => setBack(0)}>
+              hoje
+            </button>
+          )}
+          <button type="button" className="jn-turn" onClick={() => setBack(back - 1)} disabled={back === 0} aria-label="Dias mais novos">
+            <span>mais novos</span> <ChevronRight aria-hidden />
+          </button>
+        </div>
+      )}
       <section aria-label="Os últimos 7 dias" className="flex flex-col gap-3">
         <div className="pm-tt">
           <h2>Esta semana</h2>
@@ -103,6 +87,47 @@ export function JournalHome() {
         </Link>
       </div>
     </JournalFrame>
+  )
+}
+
+/** Uma folha do caderno aberto: hoje (com o convite para escrever) ou um dia já escrito. */
+function HomeLeaf({ j, day }: { j: ReturnType<typeof useJournal>; day: string }) {
+  const today = todayISO()
+  const rec = j.days.get(day)
+  const text = rec ? [...answered(rec).map(([, v]) => v.a), rec.freeText ?? ''].filter((t) => t.trim()).join('\n\n') : ''
+  const isToday = day === today
+  const emos = j.emotions.get(day) ?? []
+  const pages = j.pages.get(day) ?? []
+  return (
+    <section className={cn('jn-leaf', isToday && 'is-today')} aria-label={isToday ? 'Hoje' : dayMonthLong(day)}>
+      <span className="jn-leaf-day">
+        {isToday ? 'hoje, ' : day === addDaysISO(today, -1) ? 'ontem, ' : ''}
+        {WEEKDAYS[weekdayOfISO(day)]}
+      </span>
+      <p className="jn-bigdate">{dayMonthLong(day)}</p>
+      {!isToday && rec?.title && <h2 className="jn-leaf-title">{rec.title}</h2>}
+      <DayLink day={day} className="jn-lines">
+        {isToday && rec?.title && <b>{rec.title}</b>}
+        {text || (isToday ? !rec?.title && 'A página de hoje ainda está em branco. Como foi o seu dia?' : 'Neste dia ficou só o registro emocional ou uma página extra.')}
+      </DayLink>
+      <div className="jn-leaf-acts">
+        {isToday ? (
+          <>
+            <DayLink day={day} className="btn btn-primary">
+              {j.statusOf(day).status === 'vazio' ? 'Começar a escrever' : 'Continuar escrevendo'}
+            </DayLink>
+            <DayLink day={day} aba="emocional">
+              + Registro emocional{emos.length ? ` (${emos.length})` : ''}
+            </DayLink>
+            <DayLink day={day} aba="paginas">
+              + Página extra{pages.length ? ` (${pages.length})` : ''}
+            </DayLink>
+          </>
+        ) : (
+          <DayLink day={day}>ler o dia inteiro ›</DayLink>
+        )}
+      </div>
+    </section>
   )
 }
 

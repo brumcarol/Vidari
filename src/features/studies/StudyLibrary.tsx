@@ -19,6 +19,7 @@ const LIB_QUICK = ['livro', 'filme', 'serie', 'musica']
 import { useOpenFullItem } from '../item/useOpenItem'
 import { useStudyData, type StudyData } from './data'
 import { TargetPicker } from './StudyCalendar'
+import { FavFilter } from '../common/FavFilter'
 
 const EMPTY: never[] = []
 /** O que a Biblioteca de Estudos mostra: os mesmos livros, filmes, séries e músicas do app (vídeos e links ficam nos tópicos). */
@@ -232,9 +233,7 @@ export function StudyLibrary({ sel, scope }: { sel?: StudySel; scope?: ReactNode
         {scope}
         <SearchBox className="ml-auto" value={q} onChange={setQ} label="Buscar na Biblioteca de Estudos" />
         <PillSelect label="Tipo" value={kind} neutral="tudo" onChange={(v) => setKind(v as Kind)} options={KINDS} />
-        <button type="button" className="chip chip-sm" aria-pressed={favs} onClick={() => setFavs((v) => !v)}>
-          <Heart className="h-3.5 w-3.5" /> Favoritos
-        </button>
+        <FavFilter on={favs} onChange={setFavs} />
         <span className="text-xs text-muted">{list.length === 1 ? '1 item' : `${list.length} itens`}</span>
       </div>
       <ToolbarTop

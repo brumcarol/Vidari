@@ -1294,3 +1294,10 @@ Listas com data no Calendário; aviso de estoque da casa e dos gatos; dia de tre
 - Os botões de Sons e da Caixa de entrada viraram uma cápsula clara só. Tocando, o nome do som aparece ao lado.
 - Vela nova em todas as páginas, sem dourado; continua acendendo quando há prática espiritual no dia.
 - Janelinha da Caixa de entrada: papel com linhas e as guardadas por dia embaixo. Janelinha de Sons: o que toca em cima e os ambientes em cenas.
+
+## 23/12: ajustes depois de Hobbies ✔
+- Filtro da janelinha de Sons aparece ao escolher; favoritos só com o coração em todas as páginas.
+- Poemas: “Você estava escrevendo” menor; Favoritos e Rascunhos com capinhas. Laboratório com menu e lições em blocos brancos, Praticar e Experimentar coloridos.
+- Diário: ontem e hoje na ordem certa e folheável; páginas extras abrem direto nos modelos; Arquivo, Retrospectiva e semana sem a cor do fundo.
+- Diário de leitura: cada livro em três páginas (avaliação, frases com comentário, diário), e o Meu diário passa por todas.
+- Diário terapêutico: “Registrar hoje” em botão, Sumário e Diário emocional em blocos brancos, reflexão menor e em verde claro, Arquivo pessoal sem o bloco de baixo.

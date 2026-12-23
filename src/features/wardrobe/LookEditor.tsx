@@ -213,7 +213,6 @@ export function LookEditor({ w, id, seed, onClose, onOpen }: { w: Wardrobe; id: 
               <TextField label="Nome do look" value={d.name} maxLength={120} placeholder="Ex.: Trabalho de sexta" onChange={(e) => set({ name: e.target.value })} />
               <div className="flex items-center gap-2">
                 <FavStar on={d.favorite} label="este look" onChange={(v) => set({ favorite: v })} />
-                <small className="text-muted">{d.favorite ? 'Favorito' : 'Favoritar'}</small>
               </div>
               <OptionChips o={w.o} kind="ocasiao" label="Ocasiões" value={d.occasions} onChange={(v) => set({ occasions: v })} />
               <OptionChips o={w.o} kind="estilo" label="Estilo" value={d.styles} onChange={(v) => set({ styles: v })} />

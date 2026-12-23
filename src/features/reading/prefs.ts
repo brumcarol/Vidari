@@ -40,7 +40,7 @@ export const FIELD_CATALOG: FieldDef[] = [
   { id: 'idioma', label: 'Idioma', value: (b) => b.language ?? null },
   { id: 'leitura', label: 'Leitura', value: (b) => `${currentReadingNumber(b)}ª` },
 ]
-export const DEFAULT_FIELDS = ['autor', 'paginas', 'comecei', 'terminei', 'genero']
+export const DEFAULT_FIELDS = ['autor', 'ano', 'comecei', 'terminei', 'paginas', 'genero']
 export const CUSTOM = 'c:'
 
 export function useFields() {

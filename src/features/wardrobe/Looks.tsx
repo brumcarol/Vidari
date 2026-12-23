@@ -13,6 +13,7 @@ import { Empty, ItemPhoto, OptionChips } from './parts'
 import { LookCanvas } from './lookView'
 import { useWardrobeActions, useWardrobeNav, type Wardrobe } from './useWardrobe'
 import { useWardrobeUI } from './ui'
+import { FavFilter } from '../common/FavFilter'
 
 /** Montar looks: combinar a partir de uma peça (com o porquê de cada sugestão) e a lista dos looks salvos. */
 export function LooksPart({ w }: { w: Wardrobe }) {
@@ -260,7 +261,7 @@ function MyLooks({ w }: { w: Wardrobe }) {
   return (
     <div className="gr-mylooks">
       <div className="page-toolbar">
-        <PillSelect label="Mostrar" value={fav} neutral="todos" onChange={setFav} options={[{ value: 'todos', label: 'Todos' }, { value: 'favoritos', label: 'Favoritos' }]} />
+        <FavFilter on={fav === 'favoritos'} onChange={(on) => setFav(on ? 'favoritos' : 'todos')} />
         <PillSelect label="Ocasião" value={occ} neutral="" onChange={setOcc} options={[{ value: '', label: 'Todas' }, ...w.o.ocasiao.map((o) => ({ value: o.key, label: o.name }))]} />
         <PillSelect
           label="Ordem"

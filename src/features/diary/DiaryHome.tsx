@@ -1,5 +1,6 @@
 import { useMemo, type CSSProperties } from 'react'
 import { Link } from '@tanstack/react-router'
+import { HeartPulse } from 'lucide-react'
 import { todayISO, weekdayOfISO } from '@/lib/format'
 import { SubpageHub } from '../common/SubpageHub'
 import { WEEKDAYS_SHORT } from '../journal/ui'
@@ -49,10 +50,12 @@ export function DiaryHome() {
           </Link>
         </section>
       )}
-      <section className="flex flex-col gap-3" aria-label="Como você tem se sentido">
-        <div className="pm-tt">
-          <h2>Como você tem se sentido</h2>
-          <Link to={EMOTIONAL as never}>registrar agora ›</Link>
+      <section className="dt-feel" aria-label="Como você tem se sentido">
+        <div className="dt-feel-h">
+          <h2>Como você está se sentindo?</h2>
+          <Link to={EMOTIONAL as never} className="btn btn-primary">
+            <HeartPulse aria-hidden /> Registrar hoje
+          </Link>
         </div>
         {moods.length ? (
           <ul className="dt-ems">

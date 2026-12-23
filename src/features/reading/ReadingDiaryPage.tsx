@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link, useNavigate, useRouterState, useSearch } from '@tanstack/react-router'
-import { BookOpen, BookOpenText, CalendarRange, ChartColumn, ChevronLeft, ChevronRight, LayoutGrid, LibraryBig, Star } from 'lucide-react'
+import { BookOpen, BookOpenText, CalendarRange, ChartColumn, LayoutGrid, LibraryBig, Star } from 'lucide-react'
 import { pageByKey } from '@/config/navigation'
 import type { Book } from '@/domain/entities'
 import { readingPct } from '@/domain/books'
@@ -275,7 +275,7 @@ function ReadingNow({ d }: { d: D }) {
 
 type MV = 'hardbook' | 'diary'
 const MY_VIEWS: ViewOption<MV>[] = [
-  { id: 'diary', label: 'Folhear', icon: BookOpen },
+  { id: 'diary', label: 'Páginas', icon: BookOpen },
   { id: 'hardbook', label: 'Capas', icon: LayoutGrid },
 ]
 
@@ -288,6 +288,7 @@ function MyDiary({ d }: { d: D }) {
   const [q, setQ] = useState('')
   const [period, setPeriod] = useState<PeriodSel>({})
   const [at, setAt] = useState(0)
+  const [part, setPart] = useState(0)
   const open = usePeek((s) => s.open)
   const all = finished(d)
   const years = periodYears(all.map((b) => b.finishedOn).filter((x): x is string => !!x), today)
@@ -300,8 +301,8 @@ function MyDiary({ d }: { d: D }) {
         <ViewsMenu pageLabel="Meu diário" options={MY_VIEWS} enabled={views.enabled} onToggle={views.toggle} onMove={views.move} />
       </ToolbarTop>
       <ToolbarRow>
-        <PeriodPicker value={period} onChange={(p) => (setPeriod(p), setAt(0))} years={years} label="Terminados em" />
-        <input type="search" className="input input-sm jn-search ml-auto" placeholder="Buscar no diário" aria-label="Buscar no diário" value={q} onChange={(e) => (setQ(e.target.value), setAt(0))} />
+        <PeriodPicker value={period} onChange={(p) => (setPeriod(p), (setAt(0), setPart(0)))} years={years} label="Terminados em" />
+        <input type="search" className="input input-sm jn-search ml-auto" placeholder="Buscar no diário" aria-label="Buscar no diário" value={q} onChange={(e) => (setQ(e.target.value), (setAt(0), setPart(0)))} />
       </ToolbarRow>
       {!books.length ? (
         <p className="card m-0 p-4 text-sm text-muted">{all.length ? 'Nenhum livro terminado com estes filtros.' : 'Quando você terminar um livro (status “Lido”), ele entra no seu diário.'}</p>
@@ -310,18 +311,18 @@ function MyDiary({ d }: { d: D }) {
       ) : (
         shown && (
           <>
-            <div className="jn-nbbar" role="group" aria-label="Folhear os livros">
-              <button type="button" className="jn-turn" onClick={() => setAt(i - 1)} disabled={i === 0} aria-label="Livro anterior">
-                <ChevronLeft aria-hidden /> <span>livro anterior</span>
-              </button>
-              <span className="text-sm text-muted">
-                {shown.title} · {i + 1} de {books.length}
-              </span>
-              <button type="button" className="jn-turn" onClick={() => setAt(i + 1)} disabled={i >= books.length - 1} aria-label="Próximo livro">
-                <span>próximo livro</span> <ChevronRight aria-hidden />
-              </button>
-            </div>
-            <BookDiaryPage key={shown.id} book={shown} entries={d.byBook.get(shown.id) ?? []} />
+            <BookDiaryPage
+              key={shown.id}
+              book={shown}
+              entries={d.byBook.get(shown.id) ?? []}
+              pager={{
+                page: part,
+                onPage: setPart,
+                label: `${shown.title}, livro ${i + 1} de ${books.length}`,
+                onPrevBook: i > 0 ? () => (setAt(i - 1), setPart(2)) : undefined,
+                onNextBook: i < books.length - 1 ? () => (setAt(i + 1), setPart(0)) : undefined,
+              }}
+            />
           </>
         )
       )}

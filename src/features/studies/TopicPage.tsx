@@ -115,8 +115,8 @@ function TopicView({ t, data, actions, goBack }: { t: StudyTopic; data: StudyDat
             <Button size="sm" variant="secondary" onClick={() => setSession(true)}>
               <CalendarPlus /> Sessão de estudo
             </Button>
-            <Button size="sm" variant="ghost" aria-pressed={t.favorite} onClick={() => actions.toggle(t, 'favorite')}>
-              <Heart className={cn(t.favorite && 'fill-current')} /> {t.favorite ? 'Favorito' : 'Favoritar'}
+            <Button size="sm" variant="ghost" aria-pressed={t.favorite} aria-label={t.favorite ? `Tirar ${t.title} dos favoritos` : `Favoritar ${t.title}`} onClick={() => actions.toggle(t, 'favorite')}>
+              <Heart className={cn(t.favorite && 'fill-current')} />
             </Button>
             <CardMenu label="Mais opções">
               <Button size="sm" variant="ghost" onClick={() => setRename(true)}>

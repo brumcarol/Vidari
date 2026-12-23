@@ -20,6 +20,7 @@ import { AREA_TAB_COLORS, MaterialsOverview, updatedLabel, WRAP } from './parts'
 import { StudyLibrary } from './StudyLibrary'
 import { buildStudyTree, pathTo, selName, StudyShell, topicIn, type StudySel, type TreeNode } from './StudyShell'
 import { groupGlyph, topicGlyph } from './StudyIcons'
+import { FavFilter } from '../common/FavFilter'
 
 type Sort = 'atualizadas' | 'criadas' | 'az'
 type Ficha = { topic: StudyTopic; note?: StudyNote; has: boolean; path: Crumb[]; excerpt: string; updatedAt: string }
@@ -138,9 +139,7 @@ function Fichas({ data, nodes, sel, setSel, title }: { data: StudyData; nodes: T
         <button type="button" className="chip chip-sm" aria-pressed={recent} onClick={() => setRecent((v) => !v)}>
           Recentes (7 dias)
         </button>
-        <button type="button" className="chip chip-sm" aria-pressed={favs} aria-label="Favoritas" onClick={() => setFavs((v) => !v)}>
-          <Heart className="h-3.5 w-3.5" />
-        </button>
+        <FavFilter on={favs} onChange={setFavs} />
       </div>
       <p className="fch-sum">
         {all.length === 1 ? '1 tópico' : `${all.length} tópicos`} · {written.length === 1 ? '1 com anotação' : `${written.length} com anotação`}

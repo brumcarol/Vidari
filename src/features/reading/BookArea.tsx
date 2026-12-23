@@ -1,15 +1,10 @@
-import { useState } from 'react'
-import { Clock, Pencil, Plus, Repeat } from 'lucide-react'
+import { Clock, Pencil, Repeat } from 'lucide-react'
 import { Photo } from '../explore/PhotoField'
-import { useRemove } from '@/data/hooks'
-import type { Book, BookQuote, ReadingEntry } from '@/domain/entities'
+import type { Book, ReadingEntry } from '@/domain/entities'
 import { currentReadingNumber, finishedReadings, readingNumberAt, readingPoints } from '@/domain/journal'
-import { dayMonth, todayISO } from '@/lib/format'
-import { newId } from '@/lib/id'
-import { EntryView, oldNotes, type EntryTarget } from '../books/ReadingDiary'
 import { LogPanel } from '../item/LogPanel'
-import { EntryDialog as QuoteDialog, type Entry, type EntryField } from '../watch/EntryDialog'
-import { quotesOf, type AnyQuote, type TimelineItem } from './data'
+import type { EntryField } from '../watch/EntryDialog'
+import type { TimelineItem } from './data'
 
 const MONTHS = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro']
 export const longDate = (iso: string) => `${Number(iso.slice(8, 10))} de ${MONTHS[Number(iso.slice(5, 7)) - 1]} de ${iso.slice(0, 4)}`
@@ -98,94 +93,14 @@ export function TimelineCard({ it, onEdit, onBook }: { it: TimelineItem; onEdit?
   )
 }
 
-/* ---------- Registros ---------- */
-
-export function Entries({ book, entries, onEdit }: { book: Book; entries: ReadingEntry[]; onEdit: (t: EntryTarget) => void }) {
-  const olds = oldNotes(book, entries)
-  const remove = useRemove('reading_entries')
-  const pctOf = (p: number | null | undefined) => (p != null && book.pages ? Math.min(100, Math.round((p / book.pages) * 100)) : null)
-  return (
-    <section className="card rd" aria-label="Registros de leitura">
-      <div className="rd-head">
-        <span className="text-sm text-muted">{entries.length ? `${entries.length} ${entries.length === 1 ? 'registro' : 'registros'}, do mais novo ao mais antigo` : 'Nenhum registro ainda'}</span>
-        <button type="button" className="btn btn-sm ml-auto" onClick={() => onEdit({ entry: null })}>
-          <Plus className="h-4 w-4" aria-hidden /> Registro
-        </button>
-      </div>
-      <ol className="rd-list is-line">
-        {entries.map((e) => (
-          <EntryView key={e.id} e={e} pct={pctOf(e.page)} onEdit={() => onEdit({ entry: e })} onRemove={() => window.confirm(`Excluir o registro de ${longDate(e.date)}? Fica na Lixeira por 30 dias.`) && remove.mutate(e, 'Registro excluído')} />
-        ))}
-        {olds.map((l) => (
-          <li key={l.id} className="rd-item is-old">
-            <div className="rd-when">
-              <b>{longDate(l.date)}</b>
-              <span>p. {l.page}</span>
-              <span className="rd-tag">anotação antiga</span>
-            </div>
-            <div className="rd-actions">
-              <button type="button" className="link-btn" onClick={() => onEdit({ entry: null, from: l })}>
-                Escrever mais
-              </button>
-            </div>
-          </li>
-        ))}
-      </ol>
-    </section>
-  )
-}
-
 /* ---------- Frases (as mesmas da página do livro) ---------- */
 
 export const QUOTE_FIELDS: EntryField[] = [
   { key: 'text', label: 'O trecho', type: 'textarea', required: true, max: 2000 },
+  { key: 'note', label: 'Meu comentário', type: 'textarea', max: 1000, placeholder: 'o que essa frase me fez pensar…' },
   { key: 'page', label: 'Página', type: 'text', max: 20, placeholder: 'ex.: 112' },
   { key: 'who', label: 'Quem disse', type: 'text', max: 120, placeholder: 'o personagem (opcional)' },
-  { key: 'note', label: 'Meu comentário', type: 'textarea', max: 1000 },
 ]
-
-export function Quotes({ book, entries, patch, onEditEntry }: { book: Book; entries: ReadingEntry[]; patch: (p: Partial<Book>) => void; onEditEntry: (e: ReadingEntry) => void }) {
-  const [editing, setEditing] = useState<BookQuote | null>(null)
-  const [creating, setCreating] = useState(false)
-  const all = quotesOf(book, entries)
-  const save = (v: Entry) => {
-    const q: BookQuote = { ...(editing ?? {}), id: editing?.id ?? newId().slice(0, 8), text: v.text ?? '', page: v.page || undefined, who: v.who || undefined, note: v.note || undefined, date: editing?.date ?? todayISO() }
-    patch({ quotes: editing ? book.quotes.map((x) => (x.id === editing.id ? q : x)) : [...book.quotes, q] })
-  }
-  const open = (q: AnyQuote) => (q.src === 'book' ? (setCreating(false), setEditing(q.q)) : onEditEntry(q.entry))
-  return (
-    <section aria-label="Frases favoritas" className="flex flex-col gap-3">
-      <div className="flex flex-wrap items-center gap-2">
-        <span className="text-sm text-muted">É a mesma lista das Frases da página do livro: mudar aqui muda lá.</span>
-        <button type="button" className="btn btn-sm ml-auto" onClick={() => (setEditing(null), setCreating(true))}>
-          <Plus className="h-4 w-4" aria-hidden /> Frase
-        </button>
-      </div>
-      {!all.length && <p className="card m-0 p-4 text-sm text-muted">Os trechos que você quer guardar, com a página.</p>}
-      <div className="rd-quotes">
-        {all.map((q) => (
-          <button key={q.key} type="button" className="rd-qc" onClick={() => open(q)}>
-            <p>“{q.text}”</p>
-            <span className="rd-qc-f">
-              <span>{[q.page ? `p. ${q.page}` : null, q.src === 'book' && q.q.who ? `disse: ${q.q.who}` : null, q.note].filter(Boolean).join(' · ')}</span>
-              <span>{q.date ? dayMonth(q.date) : ''}</span>
-            </span>
-          </button>
-        ))}
-      </div>
-      <QuoteDialog
-        title={editing ? 'Editar frase' : 'Nova frase'}
-        eyebrow={book.title}
-        fields={QUOTE_FIELDS}
-        value={editing as unknown as Entry}
-        open={!!editing || creating}
-        onOpenChange={(o) => !o && (setEditing(null), setCreating(false))}
-        onSave={save}
-        onRemove={() => editing && patch({ quotes: book.quotes.filter((x) => x.id !== editing.id) })}
-      />
-    </section>
-  )
-}
 
 /* ---------- Leituras (releituras) ---------- */
 

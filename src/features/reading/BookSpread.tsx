@@ -1,10 +1,10 @@
 import { useMemo, useState, type CSSProperties } from 'react'
 import { Link } from '@tanstack/react-router'
-import { ArrowLeft, ChevronLeft, ChevronRight, ListChecks, Pencil, Plus, Quote, Repeat, Settings2, Trash2 } from 'lucide-react'
-import { useCollection, useInsert, useUpdate } from '@/data/hooks'
-import { BOOK_STATUSES, type Book, type BookStatus, type ReadingEntry, type Review } from '@/domain/entities'
+import { ArrowLeft, ChevronLeft, ChevronRight, Pencil, Plus, Repeat, Settings2, Trash2 } from 'lucide-react'
+import { useCollection, useInsert, useRemove, useUpdate } from '@/data/hooks'
+import { BOOK_STATUSES, type Book, type BookQuote, type BookStatus, type ReadingEntry, type Review } from '@/domain/entities'
 import { BOOK_STATUS_LABELS, bookStatusPatch } from '@/domain/books'
-import { currentReadingNumber } from '@/domain/journal'
+import { currentReadingNumber, MONTHS_SHORT } from '@/domain/journal'
 import { CUSTOM_PREFIX, stepsFor } from '@/domain/review-questions'
 import { findReview } from '@/domain/watch'
 import { todayISO } from '@/lib/format'
@@ -12,28 +12,20 @@ import { newId } from '@/lib/id'
 import { cn } from '@/lib/cn'
 import { Dialog } from '@/design-system/components'
 import { toast } from '@/design-system/components/Toaster'
-import { usePageViews, ViewsMenu, ViewTabs, type ViewOption } from '../common/PageViews'
 import { HardBook } from '../books/HardBook'
 import { useCoverColor } from '../books/Spine'
-import { EntryDialog, type EntryTarget } from '../books/ReadingDiary'
-import { StarInput } from '../watch/parts'
+import { EntryDialog, oldNotes, type EntryTarget } from '../books/ReadingDiary'
+import { EntryDialog as QuoteDialog, type Entry } from '../watch/EntryDialog'
+import { Photo } from '../explore/PhotoField'
+import { StarInput, Stars } from '../watch/parts'
 import { ReviewWriter, type WriterTarget } from '../watch/ReviewWriter'
-import { Entries, Quotes, Readings } from './BookArea'
-import { quotesOf } from './data'
+import { hm, longDate, QUOTE_FIELDS, Readings } from './BookArea'
+import { quotesOf, type AnyQuote } from './data'
 import { CUSTOM, FIELD_CATALOG, useCriteria, useCustomValues, useFields, type Criterion } from './prefs'
 
-type T = 'list' | 'cards' | 'history'
-const OPTIONS: ViewOption<T>[] = [
-  { id: 'list', label: 'Registros', icon: ListChecks },
-  { id: 'cards', label: 'Frases', icon: Quote },
-  { id: 'history', label: 'Releituras', icon: Repeat },
-]
-const ALL: T[] = OPTIONS.map((o) => o.id)
 
 /** Um pedaço da avaliação numa folha: o título da etapa, as estrelinhas ligadas a ela e as respostas. */
-type Block = { key: string; title?: string; q?: string; a?: string; stars?: Criterion[]; /** a página da frase guardada */ page?: string | null }
-/** Quantas letras cabem, mais ou menos, numa folha do livro aberto. */
-const LEAF = 1500
+type Block = { key: string; title?: string; q?: string; a?: string; stars?: Criterion[] }
 
 /** A avaliação completa em blocos, na ordem das etapas; as estrelinhas aparecem junto da parte que falam dela. */
 function reviewBlocks(r: Review | null, criteria: Criterion[]): Block[] {
@@ -59,62 +51,34 @@ function reviewBlocks(r: Review | null, criteria: Criterion[]): Block[] {
   return out
 }
 
-/** Divide os blocos em folhas (uma resposta muito longa continua na folha seguinte). */
-function toLeaves(blocks: Block[]): Block[][] {
-  const leaves: Block[][] = []
-  let cur: Block[] = []
-  let size = 0
-  const push = () => {
-    if (cur.length) leaves.push(cur)
-    cur = []
-    size = 0
-  }
-  for (const b of blocks) {
-    const cost = (b.a?.length ?? 0) + (b.title ? 90 : 60) + (b.stars?.length ?? 0) * 45
-    if (b.a && b.a.length > LEAF) {
-      // resposta enorme: corta em pedaços pelas frases
-      let rest = b.a
-      let first = true
-      while (rest.length) {
-        const room = Math.max(300, LEAF - size - 60)
-        let cut = rest.length <= room ? rest.length : rest.lastIndexOf(' ', room)
-        if (cut < 100) cut = Math.min(rest.length, room)
-        cur.push({ ...b, key: `${b.key}:${rest.length}`, q: first ? b.q : `${b.q} (continuação)`, a: rest.slice(0, cut).trim(), stars: first ? b.stars : undefined })
-        size += cut + 60
-        rest = rest.slice(cut)
-        first = false
-        if (rest.length) push()
-      }
-      continue
-    }
-    if (size + cost > LEAF && cur.length) push()
-    cur.push(b)
-    size += cost
-  }
-  push()
-  return leaves
-}
+const PAGES = ['Avaliação', 'Frases', 'Diário'] as const
 
-/** A página de um livro no Diário de leitura: o caderno aberto (capa, dados e estrelinhas | a avaliação) e, embaixo, registros, frases e releituras. */
-export function BookDiaryPage({ book, entries, onBack, backLabel = 'Diário de leitura', compact }: { book: Book; entries: ReadingEntry[]; onBack?: () => void; backLabel?: string; /** paginazinha: só o caderno, numa coluna */ compact?: boolean }) {
+/** Quem passa as páginas por fora (o Meu diário): depois da terceira página vem o próximo livro. */
+export type BookPager = { page: number; onPage: (p: number) => void; label: string; onPrevBook?: () => void; onNextBook?: () => void }
+
+/**
+ * Um livro no Diário de leitura (23/12): a faixa de cor com o livro fica à esquerda e a direita tem três páginas,
+ * a avaliação, as frases (cada uma com o comentário dela) e o diário (os relatos de cada progresso).
+ */
+export function BookDiaryPage({ book, entries, onBack, backLabel = 'Diário de leitura', compact, pager }: { book: Book; entries: ReadingEntry[]; onBack?: () => void; backLabel?: string; /** paginazinha: só o principal, sem editar */ compact?: boolean; pager?: BookPager }) {
   const reviews = useCollection('reviews').data ?? []
   const genresQ = useCollection('genres').data
   const update = useUpdate('books')
   const insertReview = useInsert('reviews')
   const updateReview = useUpdate('reviews')
   const today = todayISO()
-  const views = usePageViews<T>('diario-leitura-caderno', 'books', OPTIONS, ALL)
-  const [tab, setTab] = useState<T | null>(null)
-  const cur = tab && views.enabled.includes(tab) ? tab : views.enabled[0]!
+  // quem está lendo cai direto no diário, para registrar; nos terminados, na avaliação
+  const [own, setOwn] = useState(book.status === 'lido' || compact ? 0 : 2)
+  const at = pager?.page ?? own
+  const go = pager?.onPage ?? setOwn
   const [target, setTarget] = useState<EntryTarget | null>(null)
   const [writer, setWriter] = useState<WriterTarget | null>(null)
   const [editing, setEditing] = useState<'fields' | 'criteria' | null>(null)
-  const [spread, setSpread] = useState(0)
   const criteria = useCriteria()
   const fields = useFields()
   const custom = useCustomValues(book.id)
   const patch = (p: Partial<Book>) => update.mutate({ id: book.id, patch: p })
-  const review = findReview(reviews, { targetType: 'livro', targetId: book.id })
+  const review = findReview(reviews, { targetType: 'livro', targetId: book.id }) ?? null
   const coverColor = useCoverColor(book.cover)
   const bc = coverColor ?? book.spine.color ?? '#4a3566'
   const genreNames = useMemo(() => new Map((genresQ ?? []).map((g) => [g.id, g.name])), [genresQ])
@@ -141,141 +105,15 @@ export function BookDiaryPage({ book, entries, onBack, backLabel = 'Diário de l
     else insertReview.mutate({ targetType: 'livro', targetId: book.id, season: null, episode: null, status: 'rascunho', rating: book.rating ?? null, feelings: [], answers: {}, aspects, links: [], finishedOn: book.finishedOn ?? null })
   }
   const valueOf = (id: string) => (id === 'geral' ? (book.rating ?? review?.rating ?? null) : (review?.aspects[id] ?? null))
-
-  // depois da avaliação guiada, as frases guardadas (o começo sempre na folha seguinte)
-  const written = toLeaves(reviewBlocks(review ?? null, criteria.list))
   const quotes = quotesOf(book, entries)
-  const phrases = quotes.length ? toLeaves([{ key: 'f', title: 'Frases que guardei' }, ...quotes.map((x) => ({ key: `f:${x.key}`, a: `“${x.text}”`, page: x.page != null && x.page !== '' ? String(x.page) : '' }))]) : []
-  const leaves = [...(written.length ? written : [[]]), ...phrases]
-  // folha 1 = capa e dados; as outras, a avaliação. Cada “abertura” mostra duas folhas.
-  const all = 1 + leaves.length
-  const spreads = Math.ceil(all / 2)
-  const at = Math.min(spread, spreads - 1)
-  const leafAt = (i: number) => (i === 0 ? <InfoLeaf key="info" /> : <ReviewLeaf key={i} i={i} />)
+  const prev = at > 0 ? () => go(at - 1) : pager?.onPrevBook
+  const next = at < 2 ? () => go(at + 1) : pager?.onNextBook
+  const main = criteria.list.find((c) => c.id === 'geral')
+  const general = valueOf('geral')
 
-  function InfoLeaf() {
-    return (
-      <section className="jn-leaf rdb-info" aria-label="O livro">
-        <div className="rdb-top">
-          <div className="rdb-cover">
-            <HardBook book={book} color={bc} />
-          </div>
-          <div className="min-w-0">
-            <h2 className="rdb-title">{book.title}</h2>
-            <dl className="rdb-data">
-              {fields.list.map((id) => {
-                if (id.startsWith(CUSTOM)) {
-                  const label = id.slice(CUSTOM.length)
-                  return (
-                    <div key={id}>
-                      <dt>{label}</dt>
-                      <dd>
-                        <input className="rdb-custom" aria-label={label} defaultValue={custom.values[label] ?? ''} placeholder="escrever…" onBlur={(e) => e.target.value !== (custom.values[label] ?? '') && custom.set(label, e.target.value)} />
-                      </dd>
-                    </div>
-                  )
-                }
-                const f = FIELD_CATALOG.find((x) => x.id === id)
-                if (!f) return null
-                const v = f.value(book, genreNames)
-                return (
-                  <div key={id}>
-                    <dt>{f.label}</dt>
-                    <dd className={cn(!v && 'is-empty')}>{v ?? '—'}</dd>
-                  </div>
-                )
-              })}
-            </dl>
-            {!compact && (
-              <button type="button" className="rdb-edit" onClick={() => setEditing('fields')}>
-                <Settings2 aria-hidden /> Escolher os dados
-              </button>
-            )}
-          </div>
-        </div>
-        <h3 className="rdb-h">Minhas notas</h3>
-        <div className="rdb-stars" role="group" aria-label="Avaliação em estrelas">
-          {criteria.list.map((c) => (
-            <div key={c.id} className={cn('rdb-star', c.id === 'geral' && 'is-main')}>
-              <span>{c.label}</span>
-              <StarInput value={valueOf(c.id)} onChange={(v) => rate(c.id, v)} label={c.label} size="sm" />
-            </div>
-          ))}
-        </div>
-        {!compact && (
-          <button type="button" className="rdb-edit" onClick={() => setEditing('criteria')}>
-            <Settings2 aria-hidden /> Escolher as estrelinhas
-          </button>
-        )}
-        <span className="jn-leaf-pn">1</span>
-      </section>
-    )
-  }
-
-  function ReviewLeaf({ i }: { i: number }) {
-    const blocks = leaves[i - 1]?.length ? leaves[i - 1] : null
-    const isPhrases = i > Math.max(1, written.length)
-    return (
-      <section className="jn-leaf rdb-review" aria-label={isPhrases ? `Frases que guardei, folha ${i}` : i === 1 ? 'Minha avaliação' : `Minha avaliação, folha ${i}`}>
-        {i === 1 && (
-          <div className="rdb-rhead">
-            <h3 className="rdb-h">Minha avaliação</h3>
-            {!compact && (
-              <button type="button" className="btn btn-sm btn-ghost" onClick={write}>
-                <Pencil className="h-4 w-4" aria-hidden /> {!review ? 'Escrever' : review.status === 'rascunho' ? 'Continuar' : 'Editar'}
-              </button>
-            )}
-          </div>
-        )}
-        {!blocks ? (
-          <div className="rdb-empty">
-            <p>{book.status === 'lido' ? 'Aqui vai o seu relato do livro, com as perguntas da avaliação completa: personagens, enredo, o mundo, os trechos, o final… Você pula o que quiser.' : 'Enquanto lê, vá registrando os trechos e as frases embaixo. A avaliação você escreve quando quiser: ela aparece aqui.'}</p>
-            {!compact && (
-              <button type="button" className="btn btn-primary btn-sm" onClick={write}>
-                Escrever minha avaliação
-              </button>
-            )}
-          </div>
-        ) : (
-          blocks.map((b) =>
-            b.title ? (
-              <div key={b.key} className="rdb-step">
-                <h3>{b.title}</h3>
-                {b.stars?.map((c) => (
-                  <span key={c.id} className="rdb-inline-star">
-                    {c.label} <StarInput value={valueOf(c.id)} onChange={(v) => rate(c.id, v)} label={`${c.label} (na avaliação)`} size="sm" />
-                  </span>
-                ))}
-              </div>
-            ) : b.page !== undefined ? (
-              <blockquote key={b.key} className="rdb-phrase">
-                {b.a}
-                {b.page && <small>página {b.page}</small>}
-              </blockquote>
-            ) : (
-              <p key={b.key} className="jn-leaf-qa">
-                <span className="jn-leaf-q">
-                  {b.q}
-                  {b.stars?.map((c) => (
-                    <span key={c.id} className="rdb-inline-star">
-                      <StarInput value={valueOf(c.id)} onChange={(v) => rate(c.id, v)} label={`${c.label} (na avaliação)`} size="sm" />
-                    </span>
-                  ))}
-                </span>
-                {b.a}
-              </p>
-            ),
-          )
-        )}
-        <span className="jn-leaf-pn">{i + 1}</span>
-      </section>
-    )
-  }
-
-  const pageIdx = compact ? [0, 1] : [at * 2, at * 2 + 1].filter((i) => i < all)
   return (
-    <article className="rdb jn" style={{ '--bc': bc } as CSSProperties} aria-label={`Diário de leitura: ${book.title}`}>
-      {!compact && (
+    <article className={cn('rdb', compact && 'is-compact')} style={{ '--c': bc } as CSSProperties} aria-label={`Diário de leitura: ${book.title}`}>
+      {!compact && !pager && (
         <div className="rdb-bar">
           {onBack && (
             <button type="button" className="jn-back" onClick={onBack}>
@@ -290,9 +128,6 @@ export function BookDiaryPage({ book, entries, onBack, backLabel = 'Diário de l
               </option>
             ))}
           </select>
-          <button type="button" className="btn btn-primary btn-sm" onClick={() => setTarget({ entry: null })}>
-            <Plus className="h-4 w-4" aria-hidden /> Registro de leitura
-          </button>
           {book.status === 'lido' && (
             <button type="button" className="btn btn-ghost btn-sm" onClick={reread}>
               <Repeat className="h-4 w-4" aria-hidden /> Começar releitura
@@ -303,31 +138,95 @@ export function BookDiaryPage({ book, entries, onBack, backLabel = 'Diário de l
           </Link>
         </div>
       )}
-      <div className={cn('jn-spread rdb-spread', compact && 'is-compact')}>{pageIdx.map(leafAt)}</div>
-      {!compact && spreads > 1 && (
-        <div className="jn-nbbar rdb-flip" role="group" aria-label="Folhear a avaliação e as frases">
-          <button type="button" className="jn-round" onClick={() => setSpread(at - 1)} disabled={at === 0} aria-label="Folhas anteriores">
-            <ChevronLeft aria-hidden />
-          </button>
-          <span className="text-sm text-muted">
-            folhas {at * 2 + 1}–{Math.min(all, at * 2 + 2)} de {all}
-          </span>
-          <button type="button" className="jn-round" onClick={() => setSpread(at + 1)} disabled={at >= spreads - 1} aria-label="Próximas folhas">
-            <ChevronRight aria-hidden />
-          </button>
+      <div className={`rdiary rdb-open is-page-${at}`}>
+        <aside className="rdiary-l">
+          <div className="rdb-cover">
+            <HardBook book={book} color={bc} />
+          </div>
+          <h2>{book.title}</h2>
+          {main && (
+            <div className="rdb-main">
+              <StarInput value={general} onChange={(v) => rate('geral', v)} label={main.label} />
+            </div>
+          )}
+          <dl className="rdb-data">
+            {fields.list.map((id) => {
+              if (id.startsWith(CUSTOM)) {
+                const label = id.slice(CUSTOM.length)
+                return (
+                  <div key={id}>
+                    <dt>{label}</dt>
+                    <dd>
+                      <input className="rdb-custom" aria-label={label} defaultValue={custom.values[label] ?? ''} placeholder="escrever…" onBlur={(e) => e.target.value !== (custom.values[label] ?? '') && custom.set(label, e.target.value)} />
+                    </dd>
+                  </div>
+                )
+              }
+              const f = FIELD_CATALOG.find((x) => x.id === id)
+              const v = f?.value(book, genreNames)
+              // sem dado, sem linha: a faixa mostra só o que existe
+              return f && v ? (
+                <div key={id}>
+                  <dt>{f.label}</dt>
+                  <dd>{v}</dd>
+                </div>
+              ) : null
+            })}
+          </dl>
+          <div className="rdb-stars" role="group" aria-label="Avaliação em estrelas">
+            {criteria.list
+              .filter((c) => c.id !== 'geral' && (!compact || valueOf(c.id) != null))
+              .map((c) => (
+                <div key={c.id} className="rdb-star">
+                  <span>{c.label}</span>
+                  <StarInput value={valueOf(c.id)} onChange={(v) => rate(c.id, v)} label={c.label} size="sm" />
+                </div>
+              ))}
+          </div>
+          {!compact && (
+            <div className="rdb-choose">
+              <button type="button" className="rdb-edit" onClick={() => setEditing('fields')}>
+                <Settings2 aria-hidden /> Escolher os dados
+              </button>
+              <button type="button" className="rdb-edit" onClick={() => setEditing('criteria')}>
+                <Settings2 aria-hidden /> Escolher as estrelinhas
+              </button>
+            </div>
+          )}
+        </aside>
+        <div className="rdiary-r">
+          <header>
+            <div className="rdb-pages" role="tablist" aria-label="Páginas deste livro">
+              {PAGES.map((p, i) => (
+                <button key={p} type="button" role="tab" aria-selected={at === i} onClick={() => go(i)}>
+                  {p}
+                </button>
+              ))}
+            </div>
+            {!compact && at === 0 && (
+              <button type="button" className="btn btn-sm btn-secondary ml-auto" onClick={write}>
+                <Pencil className="h-4 w-4" aria-hidden /> {!review ? 'Escrever' : review.status === 'rascunho' ? 'Continuar' : 'Editar'}
+              </button>
+            )}
+          </header>
+          <div className="rdb-body" key={at} role="tabpanel" aria-label={PAGES[at]}>
+            {at === 0 && <ReviewPage review={review} criteria={criteria.list} valueOf={valueOf} onWrite={compact ? undefined : write} done={book.status === 'lido'} />}
+            {at === 1 && <QuotesPage book={book} quotes={quotes} patch={compact ? undefined : patch} onEditEntry={(e) => setTarget({ entry: e })} />}
+            {at === 2 && <LogPage book={book} entries={entries} patch={patch} onReread={reread} onEdit={compact ? undefined : setTarget} />}
+          </div>
+          <footer className="rdb-foot" role="group" aria-label="Passar as páginas">
+            <button type="button" className="jn-round" onClick={prev} disabled={!prev} aria-label="Página anterior">
+              <ChevronLeft aria-hidden />
+            </button>
+            <span>{pager ? pager.label : `página ${at + 1} de 3`}</span>
+            <button type="button" className="jn-round" onClick={next} disabled={!next} aria-label="Próxima página">
+              <ChevronRight aria-hidden />
+            </button>
+          </footer>
         </div>
-      )}
+      </div>
       {!compact && (
         <>
-          <div className="rd-tabs-row">
-            <ViewTabs options={OPTIONS} enabled={views.enabled} value={cur} onChange={setTab} label="Registros, frases e releituras" />
-            <ViewsMenu pageLabel="o livro no Diário de leitura" options={OPTIONS} enabled={views.enabled} onToggle={views.toggle} onMove={views.move} />
-          </div>
-          <div className="rd-area-body">
-            {cur === 'list' && <Entries book={book} entries={[...entries].filter((e) => !e.topic).sort((a, b) => b.date.localeCompare(a.date) || (b.page ?? 0) - (a.page ?? 0))} onEdit={setTarget} />}
-            {cur === 'cards' && <Quotes book={book} entries={entries} patch={patch} onEditEntry={(e) => setTarget({ entry: e })} />}
-            {cur === 'history' && <Readings book={book} entries={entries} patch={patch} onReread={reread} />}
-          </div>
           <EntryDialog book={book} entries={entries} target={target} patch={patch} onClose={() => setTarget(null)} />
           <ReviewWriter target={writer} onClose={() => setWriter(null)} />
           {editing === 'criteria' && <CriteriaDialog list={criteria.list} onSave={criteria.save} onClose={() => setEditing(null)} />}
@@ -335,6 +234,213 @@ export function BookDiaryPage({ book, entries, onBack, backLabel = 'Diário de l
         </>
       )}
     </article>
+  )
+}
+
+/** Página 1: a avaliação escrita, como na página de ler das outras avaliações. */
+function ReviewPage({ review, criteria, valueOf, onWrite, done }: { review: Review | null; criteria: Criterion[]; valueOf: (id: string) => number | null; onWrite?: () => void; done: boolean }) {
+  const all = reviewBlocks(review, criteria)
+  // a frase que resume fica em destaque no topo; etapa que só tinha ela não deixa um título solto
+  const blocks = all.filter((b) => b.key !== 'frase').filter((b, i, l) => !b.title || (l[i + 1] && !l[i + 1]!.title))
+  const phrase = review?.answers.frase?.trim()
+  if (!all.length)
+    return (
+      <div className="rdb-none">
+        <p>{done ? 'Aqui vai o que você achou do livro: personagens, enredo, o mundo, o final… Você pula o que quiser.' : 'Enquanto lê, guarde frases e relatos. A avaliação pode ficar para quando terminar.'}</p>
+        {onWrite && (
+          <button type="button" className="btn btn-primary btn-sm" onClick={onWrite}>
+            Escrever minha avaliação
+          </button>
+        )}
+      </div>
+    )
+  return (
+    <>
+      {phrase && <p className="rdiary-q">“{phrase}”</p>}
+      {blocks.map((b) => {
+          const stars = b.stars?.filter((c) => valueOf(c.id) != null)
+          return b.title ? (
+            <div key={b.key} className="rdb-part">
+              <h3>{b.title}</h3>
+              {stars?.map((c) => (
+                <span key={c.id}>
+                  {c.label} <Stars value={valueOf(c.id)} />
+                </span>
+              ))}
+            </div>
+          ) : (
+            <section key={b.key}>
+              <h4 className="rdb-q">{b.q}</h4>
+              <p>{b.a}</p>
+            </section>
+          )
+        })}
+    </>
+  )
+}
+
+/** Página 2: todas as frases guardadas, cada uma com o comentário dela. */
+function QuotesPage({ book, quotes, patch, onEditEntry }: { book: Book; quotes: AnyQuote[]; patch?: (p: Partial<Book>) => void; onEditEntry: (e: ReadingEntry) => void }) {
+  const [editing, setEditing] = useState<BookQuote | null>(null)
+  const [creating, setCreating] = useState(false)
+  const save = (v: Entry) => {
+    const q: BookQuote = { ...(editing ?? {}), id: editing?.id ?? newId().slice(0, 8), text: v.text ?? '', page: v.page || undefined, who: v.who || undefined, note: v.note || undefined, date: editing?.date ?? todayISO() }
+    patch?.({ quotes: editing ? book.quotes.map((x) => (x.id === editing.id ? q : x)) : [...book.quotes, q] })
+  }
+  const open = (q: AnyQuote) => (q.src === 'book' ? setEditing(q.q) : onEditEntry(q.entry))
+  return (
+    <>
+      {!quotes.length && <p className="m-0 text-muted">Os trechos que você quer guardar, cada um com o seu comentário.</p>}
+      <ul className="rdb-quotes" aria-label="Frases guardadas">
+        {quotes.map((q) => (
+          <li key={q.key}>
+            <blockquote>“{q.text}”</blockquote>
+            <small>
+              {[q.src === 'book' && q.q.who ? q.q.who : null, q.page ? `página ${q.page}` : null, q.date ? longDate(q.date) : null].filter(Boolean).join(' · ')}
+              {patch && (
+                <button type="button" className="icon-btn icon-btn-sm" aria-label={`Editar a frase “${q.text.slice(0, 40)}”`} onClick={() => open(q)}>
+                  <Pencil aria-hidden />
+                </button>
+              )}
+            </small>
+            {q.note ? (
+              <p>{q.note}</p>
+            ) : (
+              patch && (
+                <button type="button" className="rdb-addnote" onClick={() => open(q)}>
+                  + escrever o meu comentário
+                </button>
+              )
+            )}
+          </li>
+        ))}
+      </ul>
+      {patch && (
+        <>
+          <button type="button" className="btn btn-primary btn-sm self-start" onClick={() => setCreating(true)}>
+            <Plus className="h-4 w-4" aria-hidden /> Frase
+          </button>
+          <QuoteDialog
+            title={editing ? 'Editar frase' : 'Nova frase'}
+            eyebrow={book.title}
+            fields={QUOTE_FIELDS}
+            value={editing as unknown as Entry}
+            open={!!editing || creating}
+            onOpenChange={(o) => !o && (setEditing(null), setCreating(false))}
+            onSave={save}
+            onRemove={() => editing && patch({ quotes: book.quotes.filter((x) => x.id !== editing.id) })}
+          />
+        </>
+      )}
+    </>
+  )
+}
+
+/** Página 3: o diário da leitura, um relato para cada progresso. */
+function LogPage({ book, entries, patch, onEdit, onReread }: { book: Book; entries: ReadingEntry[]; patch: (p: Partial<Book>) => void; onEdit?: (t: EntryTarget) => void; onReread: () => void }) {
+  const remove = useRemove('reading_entries')
+  const olds = oldNotes(book, entries)
+  const list = [...entries].sort((a, b) => b.date.localeCompare(a.date) || (b.page ?? 0) - (a.page ?? 0))
+  const pct = (p: number | null | undefined) => (p != null && book.pages ? Math.min(100, Math.round((p / book.pages) * 100)) : null)
+  const day = (iso: string) => (
+    <span className="rdb-log-d">
+      <b>{Number(iso.slice(8))}</b>
+      <small>{MONTHS_SHORT[Number(iso.slice(5, 7)) - 1]}</small>
+      <small>{iso.slice(0, 4)}</small>
+    </span>
+  )
+  return (
+    <>
+      {onEdit && (
+        <button type="button" className="btn btn-primary btn-sm self-start" onClick={() => onEdit({ entry: null })}>
+          <Plus className="h-4 w-4" aria-hidden /> Registro de leitura
+        </button>
+      )}
+      {!list.length && !olds.length && <p className="m-0 text-muted">Cada vez que você registrar o que leu, o seu relato aparece aqui.</p>}
+      <ol className="rdb-log" aria-label="Relatos da leitura">
+        {list.map((e) => {
+          const p = pct(e.page)
+          const more = [
+            ['Gostei', e.liked],
+            ['Não gostei', e.disliked],
+            ['Impressões', e.reflections],
+          ].filter((x): x is [string, string] => !!x[1])
+          return (
+            <li key={e.id}>
+              {day(e.date)}
+              <div>
+                <div className="rdb-log-h">
+                  <b>{e.topic ?? (e.page != null ? (e.pageFrom != null ? `Páginas ${e.pageFrom} a ${e.page}` : `Até a página ${e.page}`) : 'Relato')}</b>
+                  <small>{[e.chapter, e.minutes ? hm(e.minutes) : null, p != null ? `${p}% do livro` : null].filter(Boolean).join(' · ')}</small>
+                  {onEdit && (
+                    <span className="ml-auto flex">
+                      <button type="button" className="icon-btn icon-btn-sm" aria-label={`Editar o registro de ${longDate(e.date)}`} onClick={() => onEdit({ entry: e })}>
+                        <Pencil aria-hidden />
+                      </button>
+                      <button type="button" className="icon-btn icon-btn-sm" aria-label={`Excluir o registro de ${longDate(e.date)}`} onClick={() => window.confirm(`Excluir o registro de ${longDate(e.date)}? Fica na Lixeira por 30 dias.`) && remove.mutate(e, 'Registro excluído.')}>
+                        <Trash2 aria-hidden />
+                      </button>
+                    </span>
+                  )}
+                </div>
+                {p != null && (
+                  <i className="rdb-log-bar" aria-hidden>
+                    <u style={{ width: `${p}%` }} />
+                  </i>
+                )}
+                {e.body && <p>{e.body}</p>}
+                {more.map(([k, v]) => (
+                  <p key={k} className="is-more">
+                    <b>{k}</b> {v}
+                  </p>
+                ))}
+                {e.quotes
+                  .filter((q) => q.text.trim())
+                  .map((q) => (
+                    <blockquote key={q.id}>“{q.text}”</blockquote>
+                  ))}
+                {e.feelings.length > 0 && (
+                  <div className="rdiary-feel">
+                    {e.feelings.map((f) => (
+                      <span key={f}>{f}</span>
+                    ))}
+                  </div>
+                )}
+                {e.photos.length > 0 && (
+                  <div className="rd-photos">
+                    {e.photos.map((x) => (
+                      <Photo key={x} src={x} alt="Foto da leitura" />
+                    ))}
+                  </div>
+                )}
+              </div>
+            </li>
+          )
+        })}
+        {olds.map((l) => (
+          <li key={l.id}>
+            {day(l.date)}
+            <div>
+              <div className="rdb-log-h">
+                <b>Até a página {l.page}</b>
+                {onEdit && (
+                  <button type="button" className="link-btn ml-auto" onClick={() => onEdit({ entry: null, from: l })}>
+                    Escrever mais
+                  </button>
+                )}
+              </div>
+              {l.note && <p>{l.note}</p>}
+            </div>
+          </li>
+        ))}
+      </ol>
+      {onEdit && (
+        <details className="rdb-re">
+          <summary>Releituras</summary>
+          <Readings book={book} entries={entries} patch={patch} onReread={onReread} />
+        </details>
+      )}
+    </>
   )
 }
 

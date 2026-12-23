@@ -20,6 +20,7 @@ import { ExerciseDialog, SessionDialog, type SessionDraft } from './dialogs'
 import { MediaView, NoDemo, useHabitFromWorkout, useHealthData, type HealthData } from './parts'
 import { loadRun, startWorkout } from './runStore'
 import { DayChips, ExercisesPickerDialog, useSessionItems } from './series'
+import { FavFilter } from '../common/FavFilter'
 
 const WRAP = 'mx-auto flex max-w-[1240px] flex-col gap-5 px-4 pb-48 pt-6 tablet:px-8 tablet:pb-36'
 type Tab = 'hoje' | 'semana' | 'evolucao' | 'series' | 'exercicios'
@@ -481,9 +482,7 @@ function ExercisesTab({ data, onNew }: { data: HealthData; onNew: (modality: str
             </select>
           </label>
         )}
-        <button type="button" className={cn('filter-pill', onlyFav && 'is-on')} aria-pressed={onlyFav} onClick={() => setOnlyFav(!onlyFav)}>
-          <Heart className="h-3.5 w-3.5" aria-hidden /> Favoritos
-        </button>
+        <FavFilter on={onlyFav} onChange={setOnlyFav} />
         {noDemo > 0 && <small className="text-muted">{noDemo} sem demonstração</small>}
       </div>
       {list.length ? (

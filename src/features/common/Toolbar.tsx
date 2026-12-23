@@ -1,3 +1,4 @@
+import { Heart } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
 import type { ViewTypeId } from '@/views/types'
 import { cn } from '@/lib/cn'
@@ -35,13 +36,16 @@ export function ToolbarTop({ tabs, children }: { tabs?: ReactNode; children?: Re
 export type CountOption<V extends string> = { value: V; label: string; n?: number; color?: string | null }
 
 /** Linha 2: chips com contagem; o escolhido fica roxo. */
+/** Favoritos é sempre só o coração, sem a palavra (23/12, a pedido dela). */
+const isFav = (label: string) => /^(♥ )?Favorit[oa]s$/.test(label)
+
 export function CountChips<V extends string>({ label, value, options, onChange, className }: { label: string; value: V; options: CountOption<V>[]; onChange: (v: V) => void; className?: string }) {
   return (
     <div className={cn('count-chips', className)} role="group" aria-label={label}>
       {options.map((o) => (
-        <button key={o.value} type="button" className="chip count-chip" aria-pressed={value === o.value} onClick={() => onChange(o.value)}>
+        <button key={o.value} type="button" className="chip count-chip" aria-pressed={value === o.value} aria-label={isFav(o.label) ? `Só os favoritos${o.n === undefined ? '' : `: ${o.n}`}` : undefined} title={isFav(o.label) ? 'Só os favoritos' : undefined} onClick={() => onChange(o.value)}>
           {o.color && <i className="room-dot" style={{ background: o.color }} aria-hidden />}
-          {o.label}
+          {isFav(o.label) ? <Heart aria-hidden className="h-4 w-4" fill={value === o.value ? 'currentColor' : 'none'} /> : o.label}
           {o.n !== undefined && <span className="count-chip-n">{o.n}</span>}
         </button>
       ))}

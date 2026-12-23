@@ -11,6 +11,7 @@ import { FavStar } from '../common/FavStar'
 import { Empty, ItemCard, ItemPhoto, KIND_ONE } from './parts'
 import { useWardrobeActions, type Wardrobe } from './useWardrobe'
 import { useWardrobeUI } from './ui'
+import { FavFilter } from '../common/FavFilter'
 
 /** Os filtros de opção (campo da peça → tipo de opção). */
 const FILTERS: { kind: WardrobeOptionKind; field: keyof WardrobeItem; label: string }[] = [
@@ -33,7 +34,6 @@ const has = (it: WardrobeItem, field: keyof WardrobeItem, key: string) => {
 type Special = 'todas' | 'favoritas' | 'completar' | 'nunca' | 'sem-foto'
 const SPECIAL: { value: Special; label: string }[] = [
   { value: 'todas', label: 'Todas' },
-  { value: 'favoritas', label: 'Favoritas' },
   { value: 'completar', label: 'Para completar a ficha' },
   { value: 'nunca', label: 'Nunca usadas' },
   { value: 'sem-foto', label: 'Sem foto' },
@@ -101,7 +101,8 @@ export function CollectionPart({ w }: { w: Wardrobe }) {
         <SearchBox value={q} onChange={setQ} label="Buscar no acervo" className="ml-auto" />
       </div>
       <div className="gr-filters" role="group" aria-label="Filtros">
-        <PillSelect label="Mostrar" value={special} onChange={setSpecial} options={SPECIAL} neutral="todas" />
+        <FavFilter on={special === 'favoritas'} onChange={(on) => setSpecial(on ? 'favoritas' : 'todas')} />
+        <PillSelect label="Mostrar" value={special === 'favoritas' ? 'todas' : special} onChange={setSpecial} options={SPECIAL} neutral="todas" />
         {attrFilters.length > 0 && (
           <button type="button" className={cn('filter-pill gr-more', nAttr > 0 && 'is-on')} aria-expanded={moreOpen} onClick={() => setMoreOpen((o) => !o)}>
             <SlidersHorizontal className="h-3.5 w-3.5" aria-hidden /> Filtros{nAttr > 0 ? ` · ${nAttr}` : ''}

@@ -29,6 +29,16 @@ export function ExtraPagesGrid({ day, pages, onOpen }: { day: string; pages: Jou
     setPicking(false)
     onOpen(id)
   }
+  /** Um modelo novo dela: guarda o nome e abre a página em branco; o que ela montar nesta página vira o modelo (menu ⋯ › Salvar como modelo). */
+  const createTemplate = () => {
+    const label = window.prompt('Nome do modelo novo')?.trim().slice(0, 60)
+    if (!label) return
+    const pos = pages.length ? Math.max(...pages.map((p) => p.position)) + 1 : 0
+    const id = writer.create(day, label, null, templateOf('branco').make(), pos)
+    setPicking(false)
+    onOpen(id)
+    toast({ message: 'Monte a página do seu jeito e toque em “Salvar como modelo”, no topo.' })
+  }
   const create = (tplId: string) => {
     const t = templateOf(tplId)
     const pos = pages.length ? Math.max(...pages.map((p) => p.position)) + 1 : 0
@@ -38,7 +48,6 @@ export function ExtraPagesGrid({ day, pages, onOpen }: { day: string; pages: Jou
   }
   return (
     <section aria-label="Páginas extras" className="flex flex-col gap-3">
-      <p className="m-0 text-sm text-muted">Quantas páginas quiser neste dia: memórias, fotos, listas, poemas… Use um modelo ou comece em branco.</p>
       <div className="jn-xp">
         {pages.map((p, i) => (
           <PageCard key={p.id} page={p} index={i} pages={pages} onOpen={() => onOpen(p.id)} />
@@ -48,33 +57,31 @@ export function ExtraPagesGrid({ day, pages, onOpen }: { day: string; pages: Jou
         </button>
       </div>
       {picking && (
-        <Dialog open onOpenChange={setPicking} title="Nova página" description={`Para ${dayMonthLong(day)}. Os modelos já vêm montados; dá para mudar tudo depois.`}>
-          <h3 className="jn-tpl-h">Meus modelos</h3>
-          {mine.list.length ? (
-            <div className="jn-tpl">
-              {mine.list.map((t) => (
-                <div key={t.id} className="jn-tpl-mine">
-                  <button type="button" className="jn-tpl-opt" onClick={() => createMine(t)}>
-                    <i aria-hidden>★</i>
-                    {t.label}
-                  </button>
-                  <button type="button" className="icon-btn icon-btn-sm" aria-label={`Apagar o modelo ${t.label}`} onClick={() => window.confirm(`Apagar o modelo “${t.label}”? As páginas feitas com ele continuam.`) && mine.save(mine.list.filter((x) => x.id !== t.id))}>
-                    ×
-                  </button>
-                </div>
-              ))}
-            </div>
-          ) : (
-            <p className="m-0 text-sm text-muted">Monte uma página do jeito que quiser e, no menu dela (⋯), toque em “Salvar como modelo”. Ela aparece aqui.</p>
-          )}
-          <h3 className="jn-tpl-h">Prontos</h3>
+        <Dialog open onOpenChange={setPicking} title="Nova página">
           <div className="jn-tpl">
+            {mine.list.map((t) => (
+              <div key={t.id} className="jn-tpl-mine">
+                <button type="button" className="jn-tpl-opt" onClick={() => createMine(t)}>
+                  <i aria-hidden>📄</i>
+                  {t.label}
+                </button>
+                <button type="button" className="icon-btn icon-btn-sm" aria-label={`Apagar o modelo ${t.label}`} onClick={() => window.confirm(`Apagar o modelo “${t.label}”? As páginas feitas com ele continuam.`) && mine.save(mine.list.filter((x) => x.id !== t.id))}>
+                  ×
+                </button>
+              </div>
+            ))}
             {PAGE_TEMPLATES.map((t) => (
               <button key={t.id} type="button" className="jn-tpl-opt" style={{ '--tc': t.color } as CSSProperties} onClick={() => create(t.id)}>
                 <i aria-hidden>{t.emoji}</i>
                 {t.label}
               </button>
             ))}
+            <button type="button" className="jn-tpl-opt is-new" onClick={createTemplate}>
+              <i aria-hidden>
+                <Plus />
+              </i>
+              Criar um modelo
+            </button>
           </div>
         </Dialog>
       )}
@@ -198,14 +205,30 @@ function MoveDialog({ page, onClose }: { page: JournalPage; onClose: () => void 
 
 /** Uma página extra aberta: o nome e o editor em blocos do Caderno (salva sozinha). */
 export function ExtraPageEditor({ page, onBack }: { page: JournalPage; onBack: () => void }) {
+  const mine = useMyTemplates()
   const writer = usePageWriter()
   const [title, setTitle, flushTitle] = useAutosave(page.title, (v) => writer.save(page, { title: v.slice(0, 200) }))
   const [blocks, setBlocks] = useAutosave(page.blocks, (b) => writer.save(page, { blocks: b }))
   return (
     <section className="jn-paper jn-xp-page" aria-label={`Página extra: ${page.title || 'sem título'}`}>
-      <button type="button" className="jn-back" onClick={onBack}>
-        <ArrowLeft aria-hidden /> Páginas de {dayMonthLong(page.day)}
-      </button>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <button type="button" className="jn-back" onClick={onBack}>
+          <ArrowLeft aria-hidden /> Páginas de {dayMonthLong(page.day)}
+        </button>
+        <button
+          type="button"
+          className="btn btn-secondary btn-sm"
+          onClick={() => {
+            const label = (window.prompt('Nome do modelo', title || 'Meu modelo') ?? '').trim().slice(0, 60)
+            if (!label) return
+            const same = mine.list.find((t) => t.label === label)
+            mine.save(same ? mine.list.map((t) => (t.id === same.id ? { ...t, blocks } : t)) : [...mine.list, { id: newId().slice(0, 8), label, blocks }])
+            toast({ message: same ? 'Modelo atualizado.' : 'Modelo guardado. Ele aparece em “Nova página”.' })
+          }}
+        >
+          Salvar como modelo
+        </button>
+      </div>
       <input className="jn-daytitle" value={title} placeholder="Nome da página" aria-label="Nome da página" maxLength={200} onChange={(e) => setTitle(e.target.value)} onBlur={flushTitle} />
       <NoteEditor key={page.id} blocks={blocks} onChange={setBlocks} label="Página extra" placeholder="Escreva aqui. Digite “/” para títulos, listas, fotos, galeria, vídeo, GIF, colunas e mais." />
     </section>

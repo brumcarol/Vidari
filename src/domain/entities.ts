@@ -1897,7 +1897,7 @@ export const checkRecordSchema = baseSchema.extend({
 export type CheckRecord = z.infer<typeof checkRecordSchema>
 
 /* ---------- Diário de Leitura (Etapa 4) ---------- */
-export const readingQuoteSchema = z.object({ id: z.string().min(1).max(40), text: z.string().max(4000), page: z.number().int().min(0).max(30000).nullable().optional() })
+export const readingQuoteSchema = z.object({ id: z.string().min(1).max(40), text: z.string().max(4000), page: z.number().int().min(0).max(30000).nullable().optional(), /** o comentário dela sobre a frase */ note: z.string().max(1000).optional() })
 export type ReadingQuote = z.infer<typeof readingQuoteSchema>
 /** Cada atualização de leitura é uma entrada independente do diário do livro (nada é sobrescrito). */
 export const readingEntrySchema = baseSchema.extend({

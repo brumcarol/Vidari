@@ -141,7 +141,7 @@ export function ListenPage() {
                               <i>{on ? <Pause /> : <Play />}</i>
                             </span>
                             <b>{l.name}</b>
-                            {l.favorite && <small>♥ favorita</small>}
+                            {l.favorite && <small aria-label="favorita">♥</small>}
                           </button>
                         </li>
                       )

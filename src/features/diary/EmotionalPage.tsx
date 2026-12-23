@@ -31,7 +31,7 @@ export function EmotionalPage() {
   return (
     <DiaryPage pageKey="diario-emocional" wide>
       <EmotionForm key={editing?.id ?? 'novo'} entry={editing} onDone={() => setEditing(null)} />
-      <section className="flex flex-col gap-3" aria-label="O seu mês">
+      <section className="dt-mbox flex flex-col gap-3" aria-label="O seu mês">
         <div className="pm-tt">
           <h2>O seu mês</h2>
           <span>a cor é a emoção principal</span>

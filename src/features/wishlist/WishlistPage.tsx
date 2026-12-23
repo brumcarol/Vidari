@@ -5,6 +5,7 @@ import { useCollection, useInsert, useRemove, useUpdate } from '@/data/hooks'
 import { Button, EmptyState, Segmented } from '@/design-system/components'
 import { WISH_STATUS_LABELS, WISH_STATUSES, type WishStatus } from '@/domain/entities'
 import { isBuiltinWishCat, wishAreaOfCat, wishCatIdOf, wishGroupOf, wishGroups } from '@/domain/wishlist'
+import { FavFilter } from '../common/FavFilter'
 import { PageHeader } from '../common/PageHeader'
 import { priceLabel, WishDialog } from '../house/WishDialog'
 import { WishItemDialog } from './WishItemDialog'
@@ -89,9 +90,7 @@ export function WishlistPage() {
         <div className="filter-bar wish-filters">
           <CategoryMenu cats={cats} value={cat} onChange={setCat} onEdit={(c) => setEditingCat(c)} onNew={() => setEditingCat('nova')} counts={counts} />
           <Segmented label="Status" value={status} onChange={setStatus} options={[...WISH_STATUSES.map((s) => ({ value: s, label: WISH_STATUS_LABELS[s] })), { value: 'tudo' as const, label: 'Todos' }]} />
-          <button type="button" className={onlyFav ? 'chip chip-sm wish-fav is-on' : 'chip chip-sm wish-fav'} aria-pressed={onlyFav} onClick={() => setOnlyFav(!onlyFav)}>
-            <Heart aria-hidden fill={onlyFav ? 'currentColor' : 'none'} /> Só favoritos
-          </button>
+          <FavFilter on={onlyFav} onChange={setOnlyFav} />
           {toBuy > 0 && <span className="ml-auto text-sm font-semibold text-muted">{priceLabel(toBuy)} a comprar</span>}
         </div>
 

@@ -1,8 +1,7 @@
 import { useMemo, useState } from 'react'
 import { ToPoemButton } from '../links/ToPoem'
 import { Link, useNavigate, useSearch } from '@tanstack/react-router'
-import { FileDown, Trash2 } from 'lucide-react'
-import { enqueue } from '@/data/write-queue'
+import { FileDown } from 'lucide-react'
 import { cn } from '@/lib/cn'
 import { CountChips, PillSelect, ToolbarRow, ToolbarTop, useOwnViews } from '../common/Toolbar'
 import { Button, Dialog } from '@/design-system/components'
@@ -16,6 +15,7 @@ import { useDiaryData, whenShort } from './data'
 import { DiaryPage } from './ui'
 import type { ArchiveSearch } from './search'
 import { LinksBlock } from '../links/LinksPanel'
+import { FavFilter } from '../common/FavFilter'
 
 
 const PERIODS = [
@@ -110,9 +110,7 @@ export function ArchivePage() {
       <ToolbarRow label="Filtrar o arquivo">
         <PillSelect label="Período" value={period} neutral="tudo" onChange={setPeriod} options={PERIODS.map((p) => ({ value: p.key, label: p.label }))} />
         <PillSelect label="Dia" value={day} neutral="" onChange={setDay} options={[{ value: '', label: 'qualquer dia' }, ...dayOptions.map((d) => ({ value: d, label: d.split('-').reverse().join('/') }))]} />
-        <button type="button" className="chip count-chip" aria-pressed={fav} onClick={() => setFav((f) => !f)}>
-          ♥ Favoritos
-        </button>
+        <FavFilter on={fav} onChange={setFav} />
       </ToolbarRow>
 
       <section className={v.view === 'list' ? 'card dt-archive' : 'dt-archive-cards-wrap'} aria-label="Registros">
@@ -185,67 +183,8 @@ export function ArchivePage() {
           <p className="m-0 text-sm text-muted">{all.length ? 'Nada encontrado com estes filtros.' : 'Ainda não há nada no Arquivo. Tudo o que você escrever no Diário aparece aqui.'}</p>
         )}
       </section>
-      <p className="dt-hint m-0">Marque os registros e toque em “Exportar em PDF”. O PDF é feito no próprio aparelho; nada é enviado para fora.</p>
-      <MyData records={all} />
       <RecordReader record={opened} onClose={() => void navigate({ to: '/palavras/diario/arquivo' as never, search: {} as never, replace: true })} />
     </DiaryPage>
-  )
-}
-
-/** Cuidar dos meus dados (antes na página Privacidade): exportar tudo em PDF e apagar tudo do Diário (com confirmação). */
-function MyData({ records }: { records: ArchiveRecord[] }) {
-  const data = useDiaryData()
-  const [confirm, setConfirm] = useState(false)
-  const [word, setWord] = useState('')
-  const [busy, setBusy] = useState(false)
-  const total = data.journeys.length + data.sessions.length + data.entries.length
-  const eraseAll = () => {
-    for (const r of data.entries) enqueue('therapy_entries', 'remove', r.id, { ...r })
-    for (const r of data.sessions) enqueue('therapy_sessions', 'remove', r.id, { ...r })
-    for (const r of data.journeys) enqueue('therapy_journeys', 'remove', r.id, { ...r })
-    setConfirm(false)
-    setWord('')
-    toast({ message: 'Tudo do Diário foi para a Lixeira. Lá dá para restaurar por 30 dias; depois some de vez.' })
-  }
-  return (
-    <section className="card dt-form" aria-labelledby="dt-mydata">
-      <h2 id="dt-mydata" className="dt-h2">
-        Cuidar dos meus dados
-      </h2>
-      <p className="m-0 text-sm text-muted">Com a conta conectada, o Diário fica no seu banco do Supabase e só a sua conta consegue ler; os dados viajam por conexão segura. Ele não tem a criptografia própria do Cofre: proteja a sua senha e o seu aparelho. Aqui você leva tudo num PDF ou apaga tudo do Diário.</p>
-      <div className="flex flex-wrap gap-2">
-        <Button
-          variant="secondary"
-          disabled={!records.length || busy}
-          onClick={async () => {
-            setBusy(true)
-            await exportPdf(records, 'Diário terapêutico: tudo')
-            setBusy(false)
-          }}
-        >
-          <FileDown aria-hidden /> {busy ? 'Gerando…' : `Exportar tudo em PDF (${records.length})`}
-        </Button>
-        <Button variant="danger" disabled={!total} onClick={() => setConfirm(true)}>
-          <Trash2 aria-hidden /> Apagar tudo do Diário…
-        </Button>
-      </div>
-      <Dialog open={confirm} onOpenChange={setConfirm} title="Apagar tudo do Diário?" description={`São ${total} registros: jornadas, sessões, respostas, reflexões, registros emocionais, descobertas, revisões e ferramentas. Eles vão para a Lixeira e podem ser restaurados por 30 dias; depois somem de vez. Nada de outras páginas é mexido.`}>
-        <div className="flex flex-col gap-3">
-          <label className="dt-field">
-            <span className="dt-label">Para confirmar, escreva APAGAR</span>
-            <input className="input" value={word} onChange={(e) => setWord(e.target.value)} autoComplete="off" />
-          </label>
-          <div className="flex flex-wrap justify-end gap-2">
-            <Button variant="ghost" onClick={() => setConfirm(false)}>
-              Cancelar
-            </Button>
-            <Button variant="danger-solid" disabled={word.trim().toUpperCase() !== 'APAGAR'} onClick={eraseAll}>
-              Apagar tudo
-            </Button>
-          </div>
-        </div>
-      </Dialog>
-    </section>
   )
 }
 

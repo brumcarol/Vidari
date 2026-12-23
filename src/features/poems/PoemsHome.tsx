@@ -2,6 +2,7 @@ import { useMemo, useState, type CSSProperties } from 'react'
 import { Link } from '@tanstack/react-router'
 import { PenLine } from 'lucide-react'
 import { pageByKey } from '@/config/navigation'
+import type { Poem } from '@/domain/entities'
 import { poemName, sortPoems, verses } from '@/domain/poems'
 import { EmptyState } from '@/design-system/components'
 import { PageHeader } from '../common/PageHeader'
@@ -10,6 +11,7 @@ import { INVITES, LESSONS, PRACTICE } from './lab'
 import { dayIndex } from '../dashboard/extra/shared'
 import { todayISO } from '@/lib/format'
 import { usePoemsData } from './data'
+import { CoverArt, PoemThumb } from './look'
 import { poemHref, PoemSheet, QuickFragment, whenText } from './cards'
 import { toneOf } from '../common/tones'
 
@@ -87,7 +89,7 @@ export function PoemsHome() {
               <span>editado {whenText(last.editedAt)}</span>
             </div>
             <div className="pm-cont">
-              <PoemSheet as="div" poem={last} big lines={12} />
+              <PoemSheet as="div" poem={last} lines={6} />
               <div>
                 <p className="m-0 text-sm text-muted">
                   {verses(last.body).length} {verses(last.body).length === 1 ? 'verso' : 'versos'} · {last.status === 'rascunho' ? 'rascunho' : 'pronto'}
@@ -144,14 +146,7 @@ export function PoemsHome() {
                 Favoritos
               </h2>
               {favorites.length ? (
-                <ul className="pm-mini-list">
-                  {favorites.map((p) => (
-                    <li key={p.id}>
-                      <Link to={poemHref(p.id) as never}>{poemName(p)}</Link>
-                      <span className="text-xs text-muted">{whenText(p.editedAt)}</span>
-                    </li>
-                  ))}
-                </ul>
+                <MiniCovers poems={favorites} label="Poemas favoritos" />
               ) : (
                 <p className="pm-hint">Toque no coração de um poema para ele aparecer aqui.</p>
               )}
@@ -161,16 +156,7 @@ export function PoemsHome() {
                 Rascunhos
               </h2>
               {drafts.length ? (
-                <ul className="pm-mini-list">
-                  {drafts.map((p) => (
-                    <li key={p.id}>
-                      <Link to={poemHref(p.id) as never}>{poemName(p)}</Link>
-                      <Link to={poemHref(p.id) as never} search={{ modo: 'escrever' } as never} className="text-xs font-semibold text-brand">
-                        continuar ›
-                      </Link>
-                    </li>
-                  ))}
-                </ul>
+                <MiniCovers poems={drafts} label="Rascunhos" write />
               ) : (
                 <p className="pm-hint">Nenhum rascunho: todos os poemas estão marcados como prontos.</p>
               )}
@@ -188,5 +174,22 @@ export function PoemsHome() {
         )}
       </div>
     </>
+  )
+}
+
+/** As capinhas dos poemas (a que ela pôs, ou o começo do texto no papel dele), com o nome. */
+function MiniCovers({ poems, label, write }: { poems: Poem[]; label: string; /** abre já para continuar escrevendo */ write?: boolean }) {
+  return (
+    <ul className="pm-covers" aria-label={label}>
+      {poems.map((p) => (
+        <li key={p.id}>
+          <Link to={poemHref(p.id) as never} search={(write ? { modo: 'escrever' } : {}) as never}>
+            <span className="pm-covers-art">{p.cover ? <CoverArt cover={p.cover} fallbackTitle={p.title ?? ''} size="sm" /> : <PoemThumb body={p.body} style={p.style} />}</span>
+            <b>{poemName(p)}</b>
+            <small>{whenText(p.editedAt)}</small>
+          </Link>
+        </li>
+      ))}
+    </ul>
   )
 }

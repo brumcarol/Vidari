@@ -432,3 +432,21 @@ Novo pedido: as outras páginas de Finanças parecidas com essas; os botões da 
 23. Avaliações em duas partes (todas), Poemas, Diário, Diário de leitura e Diário terapêutico, com as subpáginas: prévias https://claude.ai/artifact/LJXSdknYoBxYyc8HjGDSuJ e https://claude.ai/artifact/EBeh5Ppbhgt7yewpRAMVtj aprovadas; Jornadas 1A com a 1B no olho; Arquivo 2A. ✔
 24. Hobbies: prévia https://claude.ai/artifact/JngC7saNnmYjFUiMCE3Ecg aprovada. ✔
 25. Botões flutuantes 2B (cápsula), vela da prévia, janelinha de Sons e janelinha da Caixa de entrada opção A (https://claude.ai/artifact/J2wCMtQY5uxbRb5CLqiAgH). ✔
+
+## Pedidos de 23/12 (depois da entrega de Hobbies)
+Correções descritas por ela (fazer direto):
+26. ✔ Janelinha de Sons: o filtro escolhido some, fica branco.
+27. ✔ Poemas, página principal: “Você estava escrevendo” menor; Favoritos e Rascunhos com a capinha do poema e o título.
+28. ✔ Botões de favoritos: só o coração, sem a palavra, em todas as páginas.
+29. ✔ (menos Minha evolução, que vai no 36) Nada “da cor do fundo”: menu em árvore do Laboratório, Aprimorar, blocos dos dias do Diário, calendário do Arquivo, Retrospectiva, Sumário das Jornadas, Diário emocional, Minha evolução.
+30. ✔ Laboratório: blocos de Praticar e Experimentar um pouco mais bonitos.
+31. ✔ Diário › Hoje, páginas extras: sem os textos antes; ao clicar, só os modelos e a opção de criar um novo.
+32. ✔ Diário, página principal: ontem à esquerda e hoje à direita, e dá para folhear os dias antigos ali.
+33. ✔ Diário de leitura, avaliação do livro em 3 páginas: (1) a de ler, igual às outras avaliações: à esquerda a faixa de cor com o livro realista, autor, ano, começo, fim e estrelas; à direita a avaliação escrita; (2) as frases salvas, cada uma com o comentário dela; (3) os relatos de cada progresso. Meu diário passa por todas as avaliações, página por página; a faixa da esquerda fica e só a direita muda.
+34. ✔ Diário terapêutico: “Registrar hoje” como botão de verdade; bloco de baixo do Diário emocional menor e sem o verde escuro; Arquivo pessoal sem o bloco de baixo (PDF e apagar).
+Prévia antes:
+35. Site inteiro: clicar abre a paginazinha com só o principal; depois a lateral; depois a inteira. Editar e criar iguais à lateral, em tudo.
+36. Diário terapêutico: Ferramentas, Minha evolução e Revisões (com visualizações mais bonitas das revisões anteriores).
+37. Alimentação e todas as subpáginas mais bonitas; Refeições passa a se chamar Cardápio.
+38. Treinos: página principal e 3 subpáginas (Rotina, Catálogo de treinos, Catálogo de exercícios). Os exercícios montam os treinos, os treinos entram na rotina, com a página de Montar a rotina igual às outras.
+39. Inspirações, Explorar e subpáginas, Metas e projetos, Casa e Hábitos (item 17).

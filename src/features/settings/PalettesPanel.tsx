@@ -273,7 +273,7 @@ function ReadyPalettes({ onPick, marks, mine }: { onPick: (t: TokenValues) => vo
   const list = pool.filter((p) => !q.trim() || fold(`${p.name} ${p.description ?? ''} ${PRESETS.find((x) => x.id === p.id)?.group ?? ''}`).includes(fold(q.trim())))
   const pick = (g: string) => (setGroup(g), setLimit(9))
   const pills = ['todas', 'favoritas', ...sections.map((x) => x.title), 'escuras', ...(marks.hiddenCount ? ['escondidas'] : [])]
-  const pillLabel = (g: string) => (g === 'todas' ? 'Todas' : g === 'escuras' ? 'Todas as escuras' : g === 'favoritas' ? `♥ Favoritas ${favs.length}` : g === 'escondidas' ? `Escondidas ${marks.hiddenCount}` : g)
+  const pillLabel = (g: string) => (g === 'todas' ? 'Todas' : g === 'escuras' ? 'Todas as escuras' : g === 'favoritas' ? `♥ ${favs.length}` : g === 'escondidas' ? `Escondidas ${marks.hiddenCount}` : g)
   return (
     <section className="flex flex-col gap-3">
       <div>
@@ -289,7 +289,7 @@ function ReadyPalettes({ onPick, marks, mine }: { onPick: (t: TokenValues) => vo
       </div>
       <PillGroup active={group} className="chip-scroll" role="group" aria-label="Grupos de paletas">
         {pills.map((g) => (
-          <button key={g} type="button" className="chip chip-sm" aria-pressed={group === g} onClick={() => pick(g)}>
+          <button key={g} type="button" className="chip chip-sm" aria-pressed={group === g} aria-label={g === 'favoritas' ? `Só as favoritas: ${favs.length}` : undefined} onClick={() => pick(g)}>
             {pillLabel(g)}
           </button>
         ))}

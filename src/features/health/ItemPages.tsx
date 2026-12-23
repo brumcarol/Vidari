@@ -84,7 +84,7 @@ export function ExercisePage({ id }: { id: string }) {
           caps: (
             <>
               {!ex.media.length && <span className="cap">sem demonstração</span>}
-              {ex.favorite && <span className="cap">♥ favorito</span>}
+              {ex.favorite && <span className="cap" aria-label="favorito">♥</span>}
             </>
           ),
           facts: [
@@ -106,8 +106,8 @@ export function ExercisePage({ id }: { id: string }) {
             <Button size="sm" variant="secondary" onClick={() => setEditing(true)} data-edit>
               <Pencil /> Editar
             </Button>
-            <Button size="sm" variant="ghost" aria-pressed={ex.favorite} onClick={() => update.mutate({ id: ex.id, patch: { favorite: !ex.favorite } })}>
-              <Heart /> {ex.favorite ? 'Favorito' : 'Favoritar'}
+            <Button size="sm" variant="ghost" aria-pressed={ex.favorite} aria-label={ex.favorite ? `Tirar ${ex.name} dos favoritos` : `Favoritar ${ex.name}`} onClick={() => update.mutate({ id: ex.id, patch: { favorite: !ex.favorite } })}>
+              <Heart fill={ex.favorite ? 'currentColor' : 'none'} />
             </Button>
           </>
         }
