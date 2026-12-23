@@ -83,7 +83,7 @@ test('Diário de leitura: Lendo agora, registro, estrelinhas e frase que vai par
   await page.goto('/palavras/diario-de-leitura/lendo-agora')
   await expect(page.getByRole('heading', { level: 1, name: 'Lendo agora' })).toBeVisible()
   const now = page.getByRole('region', { name: 'Lendo agora' })
-  await now.getByRole('button', { name: 'Registro' }).click()
+  await now.getByRole('button', { name: 'Registrar Livro do Diário (teste)' }).click()
   const f = page.getByRole('dialog')
   await f.getByLabel('Da página').fill('10')
   await f.getByLabel('Até a página').fill('40')
@@ -93,7 +93,7 @@ test('Diário de leitura: Lendo agora, registro, estrelinhas e frase que vai par
   await f.getByRole('button', { name: 'Frase' }).click()
   await f.getByRole('textbox', { name: 'Frase 1' }).fill('Uma frase guardada (teste).')
   await f.getByRole('button', { name: 'Salvar registro' }).click()
-  await expect(now.getByText(/pág\. 40 de 200/)).toBeVisible()
+  await expect(now.getByText(/página 40 de 200/)).toBeVisible()
 
   await now.getByRole('button', { name: 'Abrir Livro do Diário (teste) no Diário de leitura' }).click()
   const area = page.getByRole('article', { name: 'Diário de leitura: Livro do Diário (teste)' })

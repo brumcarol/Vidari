@@ -71,7 +71,6 @@ function Analysis({ poem, all }: { poem: Poem; all: Poem[] }) {
   const rhymes = useMemo(() => rhymeScheme(a.lines.map((l) => l.text)), [a.lines])
   const rhymeCount = new Set(rhymes.filter(Boolean)).size
   const shortest = a.stanzas.length > 1 ? a.stanzas.indexOf(Math.min(...a.stanzas)) : -1
-  const side = draftOpen || line !== null
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center gap-2">
@@ -90,33 +89,7 @@ function Analysis({ poem, all }: { poem: Poem; all: Poem[] }) {
           <Columns2 /> {draftOpen ? 'Fechar o rascunho' : 'Abrir rascunho ao lado'}
         </Button>
       </div>
-      <dl className="pm-shop-nums">
-        <div>
-          <dt>Versos</dt>
-          <dd>{a.lines.length}</dd>
-          <span>{a.stanzas.length} {a.stanzas.length === 1 ? 'estrofe' : 'estrofes'}</span>
-        </div>
-        <div>
-          <dt>Sílabas</dt>
-          <dd>{fmt1(a.avgSyllables)}</dd>
-          <span>
-            média · de {a.minSyllables} a {a.maxSyllables}
-          </span>
-        </div>
-        <div>
-          <dt>Repetidas</dt>
-          <dd>{a.repeated.length}</dd>
-          <span>{a.repeated.length === 1 ? 'palavra' : 'palavras'} com sentido</span>
-        </div>
-        <div>
-          <dt>Variedade</dt>
-          <dd>{a.words ? `${Math.round((a.distinct / a.words) * 100)}%` : '—'}</dd>
-          <span>
-            {a.distinct} de {a.words} palavras
-          </span>
-        </div>
-      </dl>
-      <div className={cn('pm-shop', !side && 'is-single')}>
+      <div className="pm-shop">
       <div className="flex min-w-0 flex-col gap-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <Link to={poemHref(poem.id) as never} className="pm-h2 no-underline">
@@ -160,15 +133,10 @@ function Analysis({ poem, all }: { poem: Poem; all: Poem[] }) {
         </ol>
         <p className="pm-hint">Toque num verso para reconstruir num rascunho ao lado. O poema original não muda.</p>
       </div>
-      {side && (
-        <div className="flex min-w-0 flex-col gap-3">
+      <div className="pm-shop-cards">
           {line !== null && a.lines[line] && <Rebuild key={line} text={a.lines[line].text} onClose={() => setLine(null)} />}
           {draftOpen && <PoemDraft poem={poem} onClose={() => setDraftOpen(false)} />}
-        </div>
-      )}
-      </div>
-      <div className="pm-shop-cards">
-        <section className="card pm-side-card" aria-labelledby="pm-o-rep">
+        <section className="pm-nt" style={{ '--c': '#a8446c' } as CSSProperties} aria-labelledby="pm-o-rep">
           <h2 id="pm-o-rep" className="pm-h2">
             Repetições
           </h2>
@@ -191,7 +159,7 @@ function Analysis({ poem, all }: { poem: Poem; all: Poem[] }) {
           {a.sameStart.length > 0 && <p className="m-0 text-sm">Versos que começam igual: {a.sameStart.map((s) => `“${s.word}” (${s.count}×)`).join(', ')}.</p>}
           {(a.repeated.length > 0 || a.sameStart.length > 0) && <p className="pm-hint">A repetição pode ser força (ritmo, insistência) ou cansaço. É de propósito? Só você decide.</p>}
         </section>
-        <section className="card pm-side-card" aria-labelledby="pm-o-rit">
+        <section className="pm-nt" style={{ '--c': '#3f6fa8' } as CSSProperties} aria-labelledby="pm-o-rit">
           <h2 id="pm-o-rit" className="pm-h2">
             Ritmo
           </h2>
@@ -200,7 +168,7 @@ function Analysis({ poem, all }: { poem: Poem; all: Poem[] }) {
           </p>
           {a.maxSyllables - a.minSyllables >= 6 && <p className="m-0 text-sm">Há versos bem curtos ao lado de versos longos: leia em voz alta e veja se a mudança de passo é a que você quer.</p>}
         </section>
-        <section className="card pm-side-card" aria-labelledby="pm-o-est">
+        <section className="pm-nt" style={{ '--c': '#2f6b57' } as CSSProperties} aria-labelledby="pm-o-est">
           <h2 id="pm-o-est" className="pm-h2">
             Estrofes
           </h2>
@@ -209,7 +177,7 @@ function Analysis({ poem, all }: { poem: Poem; all: Poem[] }) {
           </p>
           {shortest >= 0 && new Set(a.stanzas).size > 1 && <p className="m-0 text-sm">A {shortest + 1}ª estrofe é a mais curta: ela pode ser um respiro ou um fecho.</p>}
         </section>
-        <section className="card pm-side-card" aria-labelledby="pm-o-voc">
+        <section className="pm-nt" style={{ '--c': '#6b4c9a' } as CSSProperties} aria-labelledby="pm-o-voc">
           <h2 id="pm-o-voc" className="pm-h2">
             Vocabulário e fluidez
           </h2>
@@ -219,6 +187,7 @@ function Analysis({ poem, all }: { poem: Poem; all: Poem[] }) {
           {a.lines.some((l) => l.words >= 14) && <p className="m-0 text-sm">Há versos com 14 palavras ou mais. Verso longo pode respirar bem, ou pedir uma quebra.</p>}
           {mine.length > 0 && <p className="m-0 text-sm">Palavras que você mais usa em todos os poemas: {mine.map((w) => `“${w.word}”`).join(', ')}.</p>}
         </section>
+      </div>
       </div>
     </div>
   )

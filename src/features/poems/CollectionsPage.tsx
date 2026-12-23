@@ -19,7 +19,7 @@ import { CoverDialog } from './PoemPanels'
 import { CollectionPdfDialog } from './PoemPdf'
 
 export const validateCollectionSearch = (s: Record<string, unknown>) => (typeof s.c === 'string' ? { c: s.c } : {})
-const VIEWS = ['shelf', 'cards', 'list', 'table'] as const
+const VIEWS = ['cards', 'shelf', 'list', 'table'] as const
 type Stat = 'todas' | 'andamento' | 'concluida' | 'fav'
 const colorOf = (c: PoemCollection) => (c.cover?.kind === 'cor' && c.cover.bg ? c.cover.bg : c.color && /^#[0-9a-f]{6}$/i.test(c.color) ? c.color : '#3c4f45')
 const fmtDate = (iso: string) => new Date(iso).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric' })
@@ -33,7 +33,7 @@ export function PoemCollectionsPage() {
   const [editing, setEditing] = useState<PoemCollection | 'nova' | null>(null)
   const open = data.collections.find((c) => c.id === search.c)
   const go = (c: string | null) => void navigate({ to: '/palavras/poemas/colecoes', search: c ? { c } : {} } as never)
-  const v = useOwnViews('poemas-colecoes', 'Coleções', VIEWS, { labels: { cards: 'Cartões' } })
+  const v = useOwnViews('poemas-colecoes-2', 'Coleções', VIEWS, { oldKey: 'poemas-colecoes', labels: { cards: 'Livros' } })
   const [stat, setStat] = useState<Stat>('todas')
   const [q, setQ] = useState('')
   const countOf = (c: PoemCollection) => collectionPoems(c, data.poems).length
@@ -125,22 +125,29 @@ export function PoemCollectionsPage() {
               ) : (
                 <ul className="pm-cols" aria-label="Coleções">
                   {cols.map((c) => {
-                    const n = countOf(c)
+                    const items = collectionPoems(c, data.poems)
+                    const bg = colorOf(c)
                     return (
-                      <li key={c.id}>
-                        <button type="button" className="pm-col-card" onClick={() => go(c.id)} aria-label={`Abrir a coleção ${c.name}`}>
-                          <span className="pm-col-art">{c.cover ? <CoverArt cover={c.cover} fallbackTitle={c.name} size="sm" /> : <ColorCover c={c} />}</span>
-                          <span className="flex min-w-0 flex-col gap-0.5 text-left">
-                            <b className="pm-col-name">{c.name}</b>
-                            <span className="text-xs text-muted">
-                              {n} {n === 1 ? 'poema' : 'poemas'} · {c.status === 'concluida' ? 'concluída' : 'em andamento'}
-                            </span>
-                            <span className="text-xs text-muted">
-                              criada {fmtDate(c.createdAt)} · editada {whenText(c.updatedAt)}
-                            </span>
-                          </span>
+                      <li key={c.id} className="pm-colbook">
+                        <button type="button" className="pm-colbook-art" style={{ '--b': bg, '--ink': inkFor(bg) } as CSSProperties} onClick={() => go(c.id)} aria-label={`Abrir a coleção ${c.name}`}>
+                          {c.cover ? <CoverArt cover={c.cover} fallbackTitle={c.name} size="sm" /> : <b>{c.name}</b>}
                         </button>
-                        {c.favorite && <span className="pm-col-fav" aria-label="Favorita">♥</span>}
+                        <div>
+                          <h3 className="pm-col-name">
+                            {c.name} {c.favorite && <span className="text-[color:var(--fav)]" aria-label="Favorita">♥</span>}
+                          </h3>
+                          <small>
+                            {items.length} {items.length === 1 ? 'poema' : 'poemas'} · {c.status === 'concluida' ? 'concluída' : 'em andamento'}
+                          </small>
+                          <ol>
+                            {items.slice(0, 3).map((p) => (
+                              <li key={p.id}>
+                                <Link to={poemHref(p.id) as never}>{poemName(p)}</Link>
+                              </li>
+                            ))}
+                          </ol>
+                          {items.length > 3 && <small>e mais {items.length - 3}</small>}
+                        </div>
                       </li>
                     )
                   })}

@@ -1,14 +1,14 @@
 import { useCollection } from '@/data/hooks'
 import { useCalendarData } from '@/domain/calendar-hooks'
 import { calendarItemsOn } from '@/domain/calendar'
-import { useState } from 'react'
+import { useState, type CSSProperties } from 'react'
 import { Link, useNavigate, useSearch } from '@tanstack/react-router'
 import { Pencil, Plus, Settings2, Trash2 } from 'lucide-react'
 import type { JournalDay, TherapyEntry } from '@/domain/entities'
 import { dayProgress, type JournalCat } from '@/domain/journal'
 import { useAutosave } from '@/data/useAutosave'
 import { todayISO } from '@/lib/format'
-import { cn } from '@/lib/cn'
+import { toneAt } from '../common/tones'
 import { EMOTION_FIELDS } from '../diary/content/tools'
 import { dataText } from '../diary/data'
 import { EmotionForm, levelsOf } from '../diary/EmotionalPage'
@@ -64,6 +64,8 @@ function MyDay({ day, rec, cats, j }: { j: ReturnType<typeof useJournal>; day: s
   const writer = useDayWriter()
   const [editing, setEditing] = useState(false)
   const [opened, setOpened] = useState<string[]>([])
+  const [cat, setCat] = useState<string | null>(null)
+  const cur = cats.find((c) => c.id === cat) ?? cats[0]
   const prog = dayProgress(rec, cats)
   const [title, setTitle, flushTitle] = useAutosave(rec?.title ?? '', (v) => writer.patch(day, rec, { title: v.slice(0, 300) || null }))
   const [free, setFree, flushFree] = useAutosave(rec?.freeText ?? '', (v) => writer.patch(day, rec, { freeText: v || null }))
@@ -81,13 +83,13 @@ function MyDay({ day, rec, cats, j }: { j: ReturnType<typeof useJournal>; day: s
             {prog.status === 'completo' ? 'dia completo' : prog.status === 'parcial' ? 'dia parcial' : 'nada escrito ainda'}
           </span>
         </div>
-        {prog.perCat.map((c) => (
-          <a key={c.id} href={`#cat-${c.id}`} className={cn('jn-idx-link', c.any && 'is-on')} onClick={(e) => (e.preventDefault(), document.getElementById(`cat-${c.id}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' }))}>
-            {c.name}
+        {prog.perCat.map((c, i) => (
+          <button key={c.id} type="button" className="jn-idx-link" style={{ '--c': toneAt(i) } as CSSProperties} aria-pressed={cur?.id === c.id} onClick={() => setCat(c.id)}>
+            <b>{c.name}</b>
             <small>
-              {c.n}/{c.total}
+              {c.n} de {c.total}
             </small>
-          </a>
+          </button>
         ))}
         <button type="button" className="jn-idx-edit" onClick={() => setEditing(true)}>
           <Settings2 aria-hidden /> Editar perguntas
@@ -97,7 +99,7 @@ function MyDay({ day, rec, cats, j }: { j: ReturnType<typeof useJournal>; day: s
         <input className="jn-daytitle" value={title} onChange={(e) => setTitle(e.target.value)} onBlur={flushTitle} placeholder="Um título para este dia (opcional)" aria-label="Título do dia" maxLength={300} />
         <WrittenDayWeather day={day} j={j} />
         <DaySummary day={day} />
-        {cats.map((c) => {
+        {(cur ? [cur] : []).map((c) => {
           const answered = c.qs.filter((q) => rec?.answers[q.id]?.a.trim() || opened.includes(q.id))
           const rest = c.qs.filter((q) => !answered.includes(q))
           return (
@@ -112,6 +114,7 @@ function MyDay({ day, rec, cats, j }: { j: ReturnType<typeof useJournal>; day: s
               {answered.map((q) => (
                 <Answer key={q.id} label={q.text} value={rec?.answers[q.id]?.a ?? ''} autoFocus={opened.includes(q.id) && !rec?.answers[q.id]} onSave={(a) => writer.answer(day, rec, q.id, { q: q.text, c: c.id, a })} />
               ))}
+              {rest.length > 0 && <small className="jn-ask">Responda só o que quiser:</small>}
               {rest.length > 0 && (
                 <div className="jn-closed" role="group" aria-label={`Perguntas de ${c.name} ainda sem resposta`}>
                   {rest.map((q) => (

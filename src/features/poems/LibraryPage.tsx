@@ -15,7 +15,7 @@ import { CountChips, PillSelect, ToolbarRow, ToolbarTop, useOwnViews, type Count
 import { ItemKanban } from '../common/ItemKanban'
 import { FavStar } from '../common/FavStar'
 import { usePoemActions, usePoemsData } from './data'
-import { PoemCard, poemHref, whenText } from './cards'
+import { PoemCard, poemHref, PoemSheet, whenText } from './cards'
 import { useMeta } from './PoemPage'
 
 const RANGES: { value: DateRange; label: string }[] = [
@@ -30,7 +30,7 @@ const SORTS: { value: PoemSort; label: string }[] = [
   { value: 'titulo', label: 'título (A–Z)' },
 ]
 
-const VIEWS = ['covers', 'list', 'table', 'kanban', 'timeline', 'bytag'] as const
+const VIEWS = ['cards', 'covers', 'list', 'table', 'kanban', 'timeline', 'bytag'] as const
 type Stat = 'todos' | 'rascunho' | 'pronto' | 'fav'
 const monthLabel = (iso: string) => {
   const t = new Date(iso).toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' })
@@ -43,7 +43,7 @@ export function PoemLibraryPage() {
   const data = usePoemsData()
   const actions = usePoemActions()
   const meta = useMeta(data.poems)
-  const v = useOwnViews('poemas-biblioteca', 'Biblioteca', VIEWS, { labels: { covers: 'Capas' }, hints: { kanban: 'arraste entre rascunho e pronto', timeline: 'por mês' } })
+  const v = useOwnViews('poemas-biblioteca-2', 'Biblioteca', VIEWS, { oldKey: 'poemas-biblioteca', labels: { cards: 'Folhas', covers: 'Capas' }, hints: { kanban: 'arraste entre rascunho e pronto', timeline: 'por mês' } })
   const [q, setQ] = useState('')
   const [range, setRange] = useState<DateRange>('tudo')
   const [stat, setStat] = useState<Stat>('todos')
@@ -99,6 +99,13 @@ export function PoemLibraryPage() {
     <ul className="pm-grid" aria-label={label}>
       {items.map((p) => (
         <PoemCard key={p.id} poem={p} versions={versionsOf(p.id)} selected={sel.has(p.id)} onSelect={(on) => pick(p.id, on)} />
+      ))}
+    </ul>
+  )
+  const sheets = (items: Poem[], label = 'Poemas') => (
+    <ul className="pm-leafs" aria-label={label}>
+      {items.map((p) => (
+        <PoemSheet key={p.id} poem={p} meta selected={sel.has(p.id)} onSelect={(on) => pick(p.id, on)} />
       ))}
     </ul>
   )
@@ -260,11 +267,13 @@ export function PoemLibraryPage() {
               <h2 className="group-label m-0 flex items-center gap-2">
                 {g.label} <span className="text-xs font-normal text-muted">{g.items.length}</span>
               </h2>
-              {v.view === 'timeline' ? rows(g.items, `Poemas de ${g.label}`) : covers(g.items, `Poemas: ${g.label}`)}
+              {v.view === 'timeline' ? rows(g.items, `Poemas de ${g.label}`) : sheets(g.items, `Poemas: ${g.label}`)}
             </section>
           ))
-        ) : (
+        ) : v.view === 'covers' ? (
           covers(list)
+        ) : (
+          sheets(list)
         )}
         {list.length > 0 && v.view !== 'kanban' && (
           <p className="pm-hint">

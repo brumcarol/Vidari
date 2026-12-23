@@ -1,6 +1,6 @@
-import { ReviewFeature, ReviewSmall, type FeatureData } from './ReviewFeature'
+import { ReviewFeature, ReviewMini, ReviewParts, ReviewWait, type FeatureData } from './ReviewFeature'
 import { SEE, trackReadId, useSeeTarget } from './readTarget'
-import { HUB_DEFAULT_COLORS, PartsHub } from '../common/SubpageHub'
+import { PartsHub } from '../common/SubpageHub'
 import { useState } from 'react'
 import { useNavigate, useSearch } from '@tanstack/react-router'
 import { ForeignView } from '../catalog/ForeignView'
@@ -321,7 +321,6 @@ export function ReviewsHub({ scope, emptyPending, withSummary = false, search: s
   const show = (k: HubKind | '', only: boolean) => {
     setKind(k)
     setOnlyTracks(only)
-    if (!withSummary && tab !== 'escritas') setTab('escritas')
   }
   const featureOf = (d: Done): FeatureData => ({
     name: d.label,
@@ -334,7 +333,7 @@ export function ReviewsHub({ scope, emptyPending, withSummary = false, search: s
     meta: d.date ? `${verb(d.kind) === 'foi' ? 'fui' : d.kind === 'album' ? 'avaliei' : 'terminei'} em ${dayMonth(d.date)}` : undefined,
   })
   const trackCard = (t: MusicTrack) => (
-    <ReviewSmall
+    <ReviewMini
       key={t.id}
       d={{ name: t.title, kind: ['Música', t.artist].filter(Boolean).join(' · '), color: KIND_HEX.album, image: albums.find((a) => a.id === t.albumId)?.cover, rating: t.rating, quote: t.notes?.trim() || null }}
       onRead={() => void navigate({ to: '/ver/$tipo/$id', params: { tipo: 'avaliacao', id: trackReadId(t.id) } } as never)}
@@ -365,6 +364,21 @@ export function ReviewsHub({ scope, emptyPending, withSummary = false, search: s
       const al = albums.find((a) => a.id === t.albumId)
       groupAt(al ? `album:${al.id}` : 'avulsas', al?.title ?? 'Músicas sem álbum').tracks.push(t)
     }
+
+  // a mais nova em destaque; as sozinhas em linha; e, no fim, as que têm coisas dentro (temporadas, filmes, volumes, músicas)
+  const first = groups[0]?.head ? groups[0] : null
+  const others = first ? groups.slice(1) : groups
+  const alone = (g: (typeof groups)[number]) => !!g.head && !g.list.length && !g.tracks.length
+  const singles = others.filter(alone)
+  const families = others.filter((g) => !alone(g))
+  const mini = (d: Done) => <ReviewMini key={d.key} d={featureOf(d)} onRead={() => read(d)} />
+  const inside = (g: (typeof groups)[number]) =>
+    (g.list.length > 0 || g.tracks.length > 0) && (
+      <ul className="rv-lines is-in" aria-label={`Dentro de ${g.name}`}>
+        {g.list.map(mini)}
+        {g.tracks.map(trackCard)}
+      </ul>
+    )
 
   const reviewSheet = (layout: 'table' | 'list', stored: NotionSettings | undefined, onStore: (s: NotionSettings) => void) => (
     <NotionTable
@@ -401,18 +415,12 @@ export function ReviewsHub({ scope, emptyPending, withSummary = false, search: s
     />
   )
 
+  const inTodo = tab === 'escrever'
   return (
     <>
+      <ReviewParts done={done.length + rated.length} todo={pending.length} drafts={pending.filter((p) => p.draft).length} value={tab === 'resumo' ? null : tab} onPick={(v) => (setKind(''), setOnlyTracks(false), setTab(v))} />
       {tab === 'resumo' && (
         <>
-          {/* a página principal: as 2 subpáginas em cartões e um pouco de cada uma */}
-          <PartsHub
-            label="Subpáginas das Avaliações"
-            parts={[
-              { key: 'escritas', label: 'Escritas', info: `${done.length} ${done.length === 1 ? 'avaliação' : 'avaliações'}`, icon: 'notebook-pen', color: HUB_DEFAULT_COLORS[0], onOpen: () => setTab('escritas') },
-              { key: 'escrever', label: 'Para escrever', info: `${pending.length} esperando`, icon: 'list-todo', color: HUB_DEFAULT_COLORS[1], onOpen: () => setTab('escrever') },
-            ]}
-          />
           {/* e as Avaliações de cada página (Assistir, Biblioteca, Explorar), com quantas faltam e quantas já foram escritas */}
           <PartsHub
             label="Avaliações de cada página"
@@ -485,23 +493,18 @@ export function ReviewsHub({ scope, emptyPending, withSummary = false, search: s
       {tab !== 'resumo' && (
         <div className="xbar">
           <div className="flex flex-wrap gap-1.5" role="group" aria-label={withSummary ? 'Tipo' : 'Mostrar'}>
-            <button type="button" className="chip" aria-pressed={(withSummary || tab === 'escritas') && !kind && !onlyTracks} onClick={() => show('', false)}>
-              Tudo · {withSummary && tab === 'escrever' ? pending.length : done.length + rated.length}
+            <button type="button" className="chip" aria-pressed={!kind && !onlyTracks} onClick={() => show('', false)}>
+              Tudo · {inTodo ? pending.length : done.length + rated.length}
             </button>
             {(scope.length > 1 || rated.length > 0) &&
               scope.map((k) => (
-                <button key={k} type="button" className="chip" aria-pressed={(withSummary || tab === 'escritas') && kind === k} onClick={() => show(k, false)}>
-                  {KIND_LABELS[k]} · {(withSummary && tab === 'escrever' ? pending : done).filter((d) => d.kind === k).length}
+                <button key={k} type="button" className="chip" aria-pressed={kind === k} onClick={() => show(k, false)}>
+                  {KIND_LABELS[k]} · {(inTodo ? pending : done).filter((d) => d.kind === k).length}
                 </button>
               ))}
-            {rated.length > 0 && (
-              <button type="button" className="chip" aria-pressed={tab === 'escritas' && onlyTracks} onClick={() => show('', true)}>
+            {!inTodo && rated.length > 0 && (
+              <button type="button" className="chip" aria-pressed={onlyTracks} onClick={() => show('', true)}>
                 Músicas · {rated.length}
-              </button>
-            )}
-            {!withSummary && (
-              <button type="button" className="chip" aria-pressed={tab === 'escrever'} onClick={() => (setKind(''), setOnlyTracks(false), setTab('escrever'))}>
-                Para escrever · {pending.length}
               </button>
             )}
           </div>
@@ -536,16 +539,18 @@ export function ReviewsHub({ scope, emptyPending, withSummary = false, search: s
       {tab === 'escrever' && pViewIds.length > 1 && <ViewTabs label="Jeito de ver o que falta escrever" options={OPTIONS} enabled={pViewIds} value={pView} onChange={setPPicked} />}
 
       {tab === 'resumo' ? null : tab === 'escrever' && pView === 'feature' && !rq.isLoading && pendingShown.length ? (
-        <section className="flex flex-col gap-4" aria-label="Para escrever">
-          {pendingShown.map((p) => (
-            <ReviewFeature
-              key={p.key}
-              d={{ name: p.label, kind: p.sub, color: KIND_HEX[p.kind], image: p.poster, tall: TALL.includes(p.kind), meta: p.draft ? 'começada' : (endedLabel(p.date, today, verb(p.kind)) ?? undefined) }}
-              onWrite={() => setWriter(p.target)}
-              draft={p.draft}
-              see={{ label: SEE[p.target.ref.targetType], go: () => see(p.target.ref) }}
-            />
-          ))}
+        <section aria-label="Para escrever">
+          <ul className="rv-waits">
+            {pendingShown.map((p) => (
+              <ReviewWait
+                key={p.key}
+                d={{ name: p.label, kind: p.sub, color: KIND_HEX[p.kind], image: p.poster, meta: p.draft ? 'começada' : endedLabel(p.date, today, verb(p.kind)) }}
+                onWrite={() => setWriter(p.target)}
+                draft={p.draft}
+                onSee={() => see(p.target.ref)}
+              />
+            ))}
+          </ul>
         </section>
       ) : tab === 'escrever' ? (
         <PendingViews
@@ -566,21 +571,21 @@ export function ReviewsHub({ scope, emptyPending, withSummary = false, search: s
         <p className="m-0 text-sm text-muted">Carregando…</p>
       ) : view === 'feature' && (doneShown.length > 0 || ratedShown.length > 0) ? (
         <section className="flex flex-col gap-4" aria-label="Escritas">
-          {(onlyTracks ? [] : groups).map((g) => (
-            <section key={g.key} className="xgroup" aria-label={g.name}>
-              {g.head ? <ReviewFeature d={featureOf(g.head)} onRead={() => read(g.head!)} see={{ label: SEE[g.head.review.targetType], go: () => see(g.head!.review) }} /> : <h2 className="xgroup-h">{g.name}</h2>}
-              {(g.list.length > 0 || g.tracks.length > 0) && (
-                <ul className="xcards" aria-label={`Dentro de ${g.name}`}>
-                  {g.list.map((d) => (
-                    <ReviewSmall key={d.key} d={featureOf(d)} onRead={() => read(d)} />
-                  ))}
-                  {g.tracks.map(trackCard)}
-                </ul>
-              )}
-            </section>
-          ))}
+          {!onlyTracks && first?.head && <ReviewFeature d={featureOf(first.head)} onRead={() => read(first.head!)} see={{ label: SEE[first.head.review.targetType], go: () => see(first.head!.review) }} />}
+          {!onlyTracks && first?.head && inside(first)}
+          {!onlyTracks && singles.length > 0 && <ul className="rv-lines">{singles.map((g) => mini(g.head!))}</ul>}
+          {!onlyTracks &&
+            families.map((g) => (
+              <section key={g.key} className="flex flex-col gap-3" aria-label={g.name}>
+                <div className="pm-tt">
+                  <h2>{g.name}</h2>
+                </div>
+                {g.head && <ul className="rv-lines">{mini(g.head)}</ul>}
+                {inside(g)}
+              </section>
+            ))}
           {onlyTracks && (
-            <ul className="xcards" aria-label="Músicas avaliadas">
+            <ul className="rv-lines" aria-label="Músicas avaliadas">
               {ratedShown.map(trackCard)}
             </ul>
           )}

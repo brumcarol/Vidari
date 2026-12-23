@@ -71,8 +71,7 @@ test('Poemas: escrever, salvar sozinho, ler com versos favoritos e versões com 
 
   // o início mostra o poema para continuar escrevendo
   await page.goto('/palavras/poemas')
-  await expect(page.getByRole('link', { name: /Continuar escrevendo/ })).toBeVisible()
-  await expect(page.getByRole('list', { name: 'Poemas recentes' }).getByText('Maré baixa (exemplo)')).toBeVisible()
+  await expect(page.getByRole('link', { name: 'Continuar escrevendo Maré baixa (exemplo)' }).first()).toBeVisible()
 })
 
 test('Poemas: Biblioteca (busca no texto, seleção, arquivar), Coleções na ordem e Fragmento que vira poema', async ({ page }) => {

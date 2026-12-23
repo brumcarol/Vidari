@@ -91,7 +91,7 @@ test('Música: abas no topo (igual Sons), músicas com gênero e clima, tocar, f
   // as avaliações dos álbuns ficam em Ouvir › Avaliações (o endereço antigo leva para lá)
   await page.goto('/ouvir/musica?aba=avaliacoes')
   await expect(page).toHaveURL(/\/ouvir\/avaliacoes/)
-  await page.getByRole('group', { name: 'Mostrar' }).getByRole('button', { name: /^Para escrever/ }).click()
+  await page.getByRole('group', { name: 'Escritas ou para escrever' }).getByRole('button', { name: /para escrever/ }).click()
   await expect(page.getByRole('main')).toContainText('Álbum (exemplo)')
   // a página Gêneros conta as músicas
   await page.goto('/generos/musicas')

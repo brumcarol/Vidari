@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, type CSSProperties } from 'react'
 import { Link } from '@tanstack/react-router'
 import { Heart } from 'lucide-react'
 import type { Poem } from '@/domain/entities'
@@ -7,7 +7,8 @@ import { useInsert } from '@/data/hooks'
 import { cn } from '@/lib/cn'
 import { Button } from '@/design-system/components'
 import { toast } from '@/design-system/components/Toaster'
-import { CoverArt, PoemThumb } from './look'
+import { toneOf } from '../common/tones'
+import { CoverArt, fontById, fullStyle, PoemThumb, useFont } from './look'
 
 /** “hoje”, “ontem” ou a data (dd/mm). */
 export function whenText(iso: string, now = new Date()) {
@@ -20,6 +21,30 @@ export function whenText(iso: string, now = new Date()) {
 }
 
 export const poemHref = (id: string) => `/palavras/poemas/poema/${id}`
+
+/** O poema numa folha, com os versos à mostra. */
+export function PoemSheet({ poem, big, meta, selected, onSelect, lines = 7, as: Tag = 'li' }: { poem: Poem; big?: boolean; meta?: boolean; selected?: boolean; onSelect?: (on: boolean) => void; lines?: number; as?: 'li' | 'div' }) {
+  const s = fullStyle(poem.style)
+  useFont(s.font)
+  return (
+    <Tag className={cn('pm-leaf', big && 'is-big', selected && 'is-selected')} style={{ '--c': toneOf(poem.id) } as CSSProperties}>
+      <Link to={poemHref(poem.id) as never} className="pm-leaf-link">
+        <span className="pm-card-name">{poemName(poem)}</span>
+        <span className="pm-leaf-text" style={{ fontFamily: fontById(s.font).stack, WebkitLineClamp: lines }}>
+          {poem.body.replace(/\r\n?/g, '\n').trim() || 'Página em branco.'}
+        </span>
+        {meta && (
+          <span className="pm-card-meta">
+            {poem.status === 'rascunho' ? 'rascunho · ' : ''}
+            {whenText(poem.editedAt)}
+          </span>
+        )}
+      </Link>
+      {poem.favorite && <Heart className="pm-card-fav" fill="currentColor" aria-label="Favorito" />}
+      {onSelect && <input type="checkbox" className="pm-leaf-check" checked={!!selected} aria-label={`Selecionar ${poemName(poem)}`} onChange={(e) => onSelect(e.target.checked)} />}
+    </Tag>
+  )
+}
 
 /** O cartão do poema: a capa (ou o começo do texto num papel), o nome e quando foi editado. */
 export function PoemCard({ poem, versions, selected, onSelect, extra }: { poem: Poem; versions?: number; selected?: boolean; onSelect?: (on: boolean) => void; extra?: React.ReactNode }) {

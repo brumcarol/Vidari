@@ -95,6 +95,7 @@ export function EvolutionPage() {
       <ToolbarTop tabs={<ViewTabs label="Minha evolução" options={EVO_TABS} enabled={['timeline', 'history']} value={tab} onChange={setTab} />} />
       {tab === 'timeline' ? (
         <>
+          <ThenAndNow data={data} />
           <Timeline data={data} />
           <HabitsAndMood entries={data.entries} />
         </>
@@ -102,6 +103,26 @@ export function EvolutionPage() {
         <Compare data={data} />
       )}
     </DiaryPage>
+  )
+}
+
+/** No topo: a primeira e a última reflexão que ela escreveu, lado a lado (só quando há pelo menos duas, de dias diferentes). */
+function ThenAndNow({ data }: { data: DiaryData }) {
+  const list = data.entries.filter((e) => e.kind === 'reflexao' && e.body.trim()).sort((a, b) => a.at.localeCompare(b.at))
+  const [first, now] = [list[0], list.at(-1)]
+  if (!first || !now || localDayOf(first.at) === localDayOf(now.at)) return null
+  const part = (e: TherapyEntry) => (
+    <div>
+      <small>{whenShort(e.at)}, você escreveu</small>
+      <p>“{e.body.length > 240 ? `${e.body.slice(0, 240).trimEnd()}…` : e.body}”</p>
+      {!!e.data?.q && <small>{String(e.data.q)}</small>}
+    </div>
+  )
+  return (
+    <section className="dt-an" aria-label="Antes e agora">
+      {part(first)}
+      {part(now)}
+    </section>
   )
 }
 
@@ -125,7 +146,7 @@ function Timeline({ data }: { data: DiaryData }) {
     g.items.push(e)
   }
   return (
-    <section className="card dt-form" aria-labelledby="dt-tl">
+    <section className="flex flex-col gap-3" aria-labelledby="dt-tl">
       <h2 id="dt-tl" className="dt-h2">
         Linha do tempo do Diário
       </h2>
@@ -259,16 +280,16 @@ function Compare({ data }: { data: DiaryData }) {
         </div>
       )}
       {left && right && (mode === 'reflexao' ? reflections.length > 1 : multi.length > 0) && (
-        <div className="dt-compare">
+        <div className="dt-an">
           {[
             ['Antes', left],
             ['Agora', right],
           ].map(([k, s]) => (
             <div key={k as string}>
-              <span className="dt-eyebrow">
+              <small>
                 {k as string} · {(s as Side).label}
-              </span>
-              <p className="dt-book m-0 whitespace-pre-wrap">{(s as Side).text || <span className="text-muted">(sem resposta)</span>}</p>
+              </small>
+              <p className="whitespace-pre-wrap">{(s as Side).text || '(sem resposta)'}</p>
             </div>
           ))}
         </div>

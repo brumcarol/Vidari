@@ -76,10 +76,11 @@ function Lessons({ list, label, lab }: { list: Lesson[]; label: string; lab: Lab
     <div className="pm-lab">
       <nav className="pm-lab-side" aria-label={label}>
         <div role="radiogroup" aria-label={label} className="pm-lab-topics">
-          {list.map((x) => {
+          {list.map((x, i) => {
             const n = lab.of(x.id).length
             return (
               <button key={x.id} type="button" role="radio" aria-checked={x.id === l.id} className="pm-lab-topic" onClick={() => setId(x.id)}>
+                <i aria-hidden>{i + 1}</i>
                 <span className="min-w-0 flex-1 truncate">{x.title}</span>
                 {n > 0 && (
                   <span className="pm-lab-n" aria-label={`${n} ${n === 1 ? 'tentativa' : 'tentativas'}`}>
@@ -92,32 +93,25 @@ function Lessons({ list, label, lab }: { list: Lesson[]; label: string; lab: Lab
         </div>
       </nav>
       <div className="flex min-w-0 flex-col gap-4">
-        <article className="card pm-lesson" aria-labelledby={`pm-l-${l.id}`}>
-          <h2 id={`pm-l-${l.id}`} className="pm-hello">
-            {l.title}
-          </h2>
-          <p className="m-0 text-[1.02rem] leading-relaxed">{l.what}</p>
-          <div className="pm-lesson-cols">
-            <div className="pm-lesson-ex">
-              <span className="pm-eyebrow">Exemplo</span>
-              <p className="pm-lesson-quote">{l.example}</p>
-            </div>
-            <div className="pm-lesson-notes">
-              <div>
-                <span className="pm-eyebrow">Repare</span>
-                <p className="m-0">{l.notice}</p>
-              </div>
-              {l.tip && (
-                <div>
-                  <span className="pm-eyebrow">Dica</span>
-                  <p className="m-0">{l.tip}</p>
-                </div>
-              )}
-            </div>
+        <article className="pm-lesson" aria-labelledby={`pm-l-${l.id}`}>
+          <div className="pm-lesson-top">
+            <h2 id={`pm-l-${l.id}`}>{l.title}</h2>
+            <p>{l.example}</p>
+          </div>
+          <p className="pm-lesson-what">{l.what}</p>
+          <div className="pm-lesson-notes">
+            <p>
+              <b>Repare</b> {l.notice}
+            </p>
+            {l.tip && (
+              <p>
+                <b>Dica</b> {l.tip}
+              </p>
+            )}
           </div>
           <div className="pm-lesson-try">
-            <span className="pm-eyebrow">Experimente agora</span>
-            <p className="m-0 font-semibold">{l.try}</p>
+            <b>Experimente agora</b>
+            <p className="m-0">{l.try}</p>
             <ExerciseBox key={l.id} prompt={l.try} onSaved={(kind, savedId) => lab.add(l.id, kind, savedId)} />
           </div>
         </article>
@@ -141,7 +135,7 @@ function Attempts({ topic, lab }: { topic: string; lab: LabAttempts }) {
     .filter((x) => !!x)
     .reverse()
   return (
-    <section className="card pm-side-card" aria-label="Minhas tentativas deste tema">
+    <section className="pm-plain" aria-label="Minhas tentativas deste tema">
       <h2 className="pm-h2">Minhas tentativas deste tema</h2>
       {items.length ? (
         <ul className="pm-attempts">

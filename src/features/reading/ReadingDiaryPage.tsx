@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link, useNavigate, useRouterState, useSearch } from '@tanstack/react-router'
-import { BookOpen, BookOpenText, CalendarRange, ChartColumn, ChevronLeft, ChevronRight, LayoutGrid, LibraryBig, Plus, Star } from 'lucide-react'
+import { BookOpen, BookOpenText, CalendarRange, ChartColumn, ChevronLeft, ChevronRight, LayoutGrid, LibraryBig, Star } from 'lucide-react'
 import { pageByKey } from '@/config/navigation'
 import type { Book } from '@/domain/entities'
 import { readingPct } from '@/domain/books'
@@ -18,7 +18,11 @@ import { useUpdate } from '@/data/hooks'
 import { useReadingData } from './data'
 import { BookDiaryPage } from './BookSpread'
 import type { ReadingPart, ReadingSearch } from './search'
-import { activityDates } from './data'
+import { Stars } from '../watch/parts'
+import { activityDates, quotesOf } from './data'
+import { QUOTE_FIELDS } from './BookArea'
+import { EntryDialog as QuoteDialog } from '../watch/EntryDialog'
+import { newId } from '@/lib/id'
 import { AllTimeline, Stats } from './ReadingOverview'
 import { ReviewsHub } from '../reviews/ReviewsHub'
 
@@ -97,7 +101,7 @@ function Home({ d, part, onPart }: { d: D; part?: ReadingPart; onPart: (p: Readi
           <PeriodPicker value={period} onChange={setPeriod} years={years} />
         </ToolbarRow>
       )}
-      {cur === 'progress' && <ReadingNow d={d} />}
+      {cur === 'progress' && <NowAndLast d={d} done={done} onOpen={(b) => open({ tipo: 'leitura', id: b.id })} />}
       {cur === 'covers' &&
         (done.length ? (
           <section className="flex flex-col gap-3" aria-label="Os últimos do diário">
@@ -131,6 +135,98 @@ function Covers({ books, onOpen }: { books: Book[]; onOpen: (b: Book) => void })
   )
 }
 
+/** O começo do Diário de leitura: o livro de agora em destaque, os outros em andamento e os três últimos terminados. */
+function NowAndLast({ d, done, onOpen }: { d: D; done: Book[]; onOpen: (b: Book) => void }) {
+  const navigate = useNavigate()
+  const update = useUpdate('books')
+  const [entry, setEntry] = useState(false)
+  const [phrase, setPhrase] = useState(false)
+  const reading = d.books.filter((b) => b.status === 'lendo')
+  const lastOf = (b: Book) => (d.byBook.get(b.id) ?? []).reduce((m, e) => (e.date > m ? e.date : m), b.startedOn ?? '')
+  const [book, ...others] = [...reading].sort((a, b) => lastOf(b).localeCompare(lastOf(a)))
+  const entries = book ? (d.byBook.get(book.id) ?? []) : []
+  const pct = book ? readingPct(book) : null
+  const last = book ? [...quotesOf(book, entries)].sort((a, b) => (b.date ?? '').localeCompare(a.date ?? ''))[0] : undefined
+  const patch = (p: Partial<Book>) => book && update.mutate({ id: book.id, patch: p })
+  const toBook = (b: Book) => void navigate({ to: LENDO as never, search: { livro: b.id } as never })
+  return (
+    <>
+      {book ? (
+        <section className="rd-feat" aria-label="Lendo agora">
+          <button type="button" className="rd-cover-btn" onClick={() => toBook(book)} aria-label={`Abrir ${book.title} no Diário de leitura`}>
+            <HardBook book={book} />
+          </button>
+          <div>
+            <small>Lendo agora</small>
+            <h2>{book.title}</h2>
+            <p>{[book.author, book.currentPage ? `página ${book.currentPage}${book.pages ? ` de ${book.pages}` : ''}` : 'ainda sem página'].filter(Boolean).join(' · ')}</p>
+            {pct != null && (
+              <span className="rd-prog" role="progressbar" aria-label={`Progresso de ${book.title}: ${pct}%`} aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100}>
+                <i style={{ width: `${pct}%` }} />
+              </span>
+            )}
+            {last && (
+              <blockquote className="rdb-phrase">
+                “{last.text}”<small>{last.page ? `a última frase que você guardou, página ${last.page}` : 'a última frase que você guardou'}</small>
+              </blockquote>
+            )}
+            <div className="rd-feat-acts">
+              <button type="button" className="btn btn-primary" onClick={() => setEntry(true)}>
+                Registrar leitura
+              </button>
+              <button type="button" className="btn btn-secondary" onClick={() => setPhrase(true)}>
+                Anotar uma frase
+              </button>
+            </div>
+            {others.length > 0 && (
+              <p className="rd-feat-more">
+                Também lendo:{' '}
+                {others.map((b) => (
+                  <button key={b.id} type="button" onClick={() => toBook(b)}>
+                    {b.title}
+                  </button>
+                ))}
+              </p>
+            )}
+          </div>
+          <EntryDialog book={book} entries={entries} target={entry ? { entry: null } : null} patch={patch} onClose={() => setEntry(false)} />
+          <QuoteDialog
+            title="Nova frase"
+            eyebrow={book.title}
+            fields={QUOTE_FIELDS}
+            value={null as never}
+            open={phrase}
+            onOpenChange={setPhrase}
+            onSave={(v) => patch({ quotes: [...book.quotes, { id: newId().slice(0, 8), text: v.text ?? '', page: v.page || undefined, who: v.who || undefined, note: v.note || undefined, date: todayISO() }] })}
+          />
+        </section>
+      ) : (
+        <p className="m-0 text-muted">Nenhum livro em andamento. Quando você marcar um livro como “Lendo” na Biblioteca, ele aparece aqui.</p>
+      )}
+      {done.length > 0 && (
+        <section className="flex flex-col gap-3" aria-label="Os últimos terminados">
+          <div className="pm-tt">
+            <h2>Últimos do diário</h2>
+            <Link to={MEU as never}>ver todos ›</Link>
+          </div>
+          <div className="rd-last">
+            {done.slice(0, 3).map((b) => (
+              <button key={b.id} type="button" onClick={() => onOpen(b)} aria-label={`Abrir ${b.title} no Diário de leitura`}>
+                <HardBook book={b} />
+                <span>
+                  <b>{b.title}</b>
+                  {b.rating != null && <Stars value={b.rating} />}
+                  <small>{quotesOf(b, d.byBook.get(b.id) ?? [])[0] ? `“${quotesOf(b, d.byBook.get(b.id) ?? [])[0]!.text.slice(0, 90)}”` : b.author}</small>
+                </span>
+              </button>
+            ))}
+          </div>
+        </section>
+      )}
+    </>
+  )
+}
+
 /** Lendo agora: os livros com status “lendo”, em capas. Tocar abre a página do livro no diário, para registrar. */
 function ReadingNow({ d }: { d: D }) {
   const navigate = useNavigate()
@@ -140,16 +236,16 @@ function ReadingNow({ d }: { d: D }) {
   const live = target ? (d.books.find((b) => b.id === target.book.id) ?? target.book) : null
   return (
     <section className="flex flex-col gap-3" aria-label="Lendo agora">
-      <div className="flex flex-wrap items-center gap-2">
-        <h2 className="jn-h2 m-0">Lendo agora</h2>
-        <Link to={'/biblioteca/livros' as never} className="btn btn-ghost btn-sm ml-auto">
-          Na Biblioteca ›
-        </Link>
+      <div className="pm-tt">
+        <span>
+          {books.length} {books.length === 1 ? 'livro' : 'livros'} em andamento
+        </span>
+        <Link to={'/biblioteca/livros' as never}>Na Biblioteca ›</Link>
       </div>
       {!books.length ? (
         <p className="card m-0 p-4 text-sm text-muted">Nenhum livro em andamento. Quando você marcar um livro como “Lendo” na Biblioteca, ele aparece aqui para você ir registrando.</p>
       ) : (
-        <div className="rd-grid">
+        <div className="rd-grid is-now">
           {books.map((b) => {
             const pct = readingPct(b)
             return (
@@ -158,14 +254,14 @@ function ReadingNow({ d }: { d: D }) {
                   <HardBook book={b} />
                 </button>
                 <b>{b.title}</b>
-                <small>{b.currentPage ? `pág. ${b.currentPage}${b.pages ? ` de ${b.pages}` : ''}` : 'ainda sem página'}</small>
+                <small>{b.currentPage ? `página ${b.currentPage}${b.pages ? ` de ${b.pages}` : ''}` : 'ainda sem página'}</small>
                 {pct != null && (
                   <span className="rd-prog" role="progressbar" aria-label={`Progresso de ${b.title}: ${pct}%`} aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100}>
                     <i style={{ width: `${pct}%` }} />
                   </span>
                 )}
-                <button type="button" className="btn btn-primary btn-sm" onClick={() => setTarget({ book: b, t: { entry: null } })}>
-                  <Plus className="h-4 w-4" aria-hidden /> Registro
+                <button type="button" className="btn btn-primary btn-sm" onClick={() => setTarget({ book: b, t: { entry: null } })} aria-label={`Registrar ${b.title}`}>
+                  Registrar
                 </button>
               </div>
             )
@@ -179,14 +275,14 @@ function ReadingNow({ d }: { d: D }) {
 
 type MV = 'hardbook' | 'diary'
 const MY_VIEWS: ViewOption<MV>[] = [
-  { id: 'hardbook', label: 'Capas', icon: LayoutGrid },
   { id: 'diary', label: 'Folhear', icon: BookOpen },
+  { id: 'hardbook', label: 'Capas', icon: LayoutGrid },
 ]
 
 /** Meu diário: só os livros terminados, em capas (abre como ela escolher no olho) ou folheando um por um. */
 function MyDiary({ d }: { d: D }) {
   const today = todayISO()
-  const views = usePageViews<MV>('diario-leitura-meu', 'books', MY_VIEWS, ['hardbook', 'diary'])
+  const views = usePageViews<MV>('diario-leitura-meu-2', 'books', MY_VIEWS, ['diary', 'hardbook'], 'diario-leitura-meu')
   const [view, setView] = useState<MV | null>(null)
   const cur = view && views.enabled.includes(view) ? view : views.enabled[0]!
   const [q, setQ] = useState('')
@@ -215,14 +311,14 @@ function MyDiary({ d }: { d: D }) {
         shown && (
           <>
             <div className="jn-nbbar" role="group" aria-label="Folhear os livros">
-              <button type="button" className="jn-round" onClick={() => setAt(i - 1)} disabled={i === 0} aria-label="Livro anterior">
-                <ChevronLeft aria-hidden />
+              <button type="button" className="jn-turn" onClick={() => setAt(i - 1)} disabled={i === 0} aria-label="Livro anterior">
+                <ChevronLeft aria-hidden /> <span>livro anterior</span>
               </button>
               <span className="text-sm text-muted">
                 {shown.title} · {i + 1} de {books.length}
               </span>
-              <button type="button" className="jn-round" onClick={() => setAt(i + 1)} disabled={i >= books.length - 1} aria-label="Próximo livro">
-                <ChevronRight aria-hidden />
+              <button type="button" className="jn-turn" onClick={() => setAt(i + 1)} disabled={i >= books.length - 1} aria-label="Próximo livro">
+                <span>próximo livro</span> <ChevronRight aria-hidden />
               </button>
             </div>
             <BookDiaryPage key={shown.id} book={shown} entries={d.byBook.get(shown.id) ?? []} />

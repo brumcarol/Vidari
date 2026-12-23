@@ -1281,3 +1281,10 @@ Listas com data no Calendário; aviso de estoque da casa e dos gatos; dia de tre
 - Caixa de entrada nova: uma anotação de cada vez, com os lugares do lado e a fila embaixo.
 - Correções: Caixa de entrada, Sons, Ambientes, Frequências, Playlists e Séries abrem no desenho novo mesmo com abas salvas; vela sem o fundo branco; citação da Biblioteca com título e capa.
 - Avaliações: régua e busca em cima, coração e filtros embaixo à esquerda. Assistir conta só as avaliações de filmes, séries e franquias (antes somava lugares, álbuns e sagas).
+
+## 23/12 (noite): Avaliações em duas partes, Poemas e os três diários
+- Avaliações (Assistir, Biblioteca, Explorar, Ouvir e a geral): duas partes grandes no topo, já escritas e para escrever; a mais nova em destaque, as outras em linha e as que faltam em cartazes com o botão.
+- Poemas e as 6 subpáginas: convite escuro, folhas coloridas, bilhetes, coleções como livros, lições numeradas, Oficina com o poema e as notas lado a lado, Mapa mais leve.
+- Diário e subpáginas: caderno aberto e alto, com linhas; a cor do dia é a emoção; o Dia mostra um tema por vez.
+- Diário de leitura: o livro de agora em destaque; caderno do livro mais alto, com dados ao lado da capa, notas embaixo, avaliação guiada na folha ao lado e, nas próximas, as frases. Meu diário abre folheando.
+- Diário terapêutico: pergunta do dia, trilha da jornada, emoções em bolas de cor; Jornadas em portais (ou Sumário, no olho); Ferramentas e Revisões coloridas; Evolução com o antes e o agora; Arquivo como um livro por mês.

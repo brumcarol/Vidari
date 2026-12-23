@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useMemo, useState, type CSSProperties } from 'react'
 import { Link } from '@tanstack/react-router'
 import { pageByKey } from '@/config/navigation'
 import { activityOf, collectionPoems, inRange, perMonth, poemName, topPairs, topWords, type DateRange } from '@/domain/poems'
@@ -7,6 +7,7 @@ import { PageHeader } from '../common/PageHeader'
 import { PanelBars } from '../common/HubPanel'
 import { usePoemsData } from './data'
 import { poemHref, whenText } from './cards'
+import { toneOf } from '../common/tones'
 
 type Period = Extract<DateRange, '30d' | 'ano' | 'tudo'>
 
@@ -69,13 +70,13 @@ export function PoemMapPage() {
           <>
             <dl className="pm-nums">
               {nums.map((x) => (
-                <div key={x.label} className="card">
+                <div key={x.label}>
                   <dt>{x.label}</dt>
                   <dd>{x.n.toLocaleString('pt-BR')}</dd>
                 </div>
               ))}
             </dl>
-            <section className="card pm-side-card" aria-labelledby="pm-m-mes">
+            <section className="pm-plain" aria-labelledby="pm-m-mes">
               <h2 id="pm-m-mes" className="pm-h2">
                 Poemas começados por mês
               </h2>
@@ -109,25 +110,25 @@ export function PoemMapPage() {
               </details>
             </section>
             <div className="grid gap-4 tablet:grid-cols-2">
-              <section className="card pm-side-card" aria-labelledby="pm-m-temas">
+              <section className="pm-plain" aria-labelledby="pm-m-temas">
                 <h2 id="pm-m-temas" className="pm-h2">
                   Temas (categorias e etiquetas)
                 </h2>
                 {themes.length ? <PanelBars label="Temas" rows={themes.map((t) => ({ key: t.key, label: t.label, n: t.n, max: themes[0]!.n }))} /> : <p className="pm-hint">Ponha categoria ou etiquetas nos poemas (Editar › Detalhes) para os temas aparecerem.</p>}
               </section>
-              <section className="card pm-side-card" aria-labelledby="pm-m-pal">
+              <section className="pm-plain" aria-labelledby="pm-m-pal">
                 <h2 id="pm-m-pal" className="pm-h2">
                   Palavras e expressões que mais aparecem
                 </h2>
                 {words.length || pairs.length ? (
                   <>
-                    <div className="flex flex-wrap gap-1.5">
-                      {words.map((w) => (
-                        <span key={w.word} className="pm-badge">
-                          {w.word} · {w.count}
+                    <p className="pm-cloud">
+                      {words.map((w, i) => (
+                        <span key={w.word} title={`${w.count} vezes`} style={{ '--c': toneOf(w.word), '--s': `${(1 + 1.5 * (w.count / words[0]!.count) * (1 - i / (words.length * 1.6))).toFixed(2)}rem` } as CSSProperties}>
+                          {w.word} <small>{w.count}</small>
                         </span>
                       ))}
-                    </div>
+                    </p>
                     {pairs.length > 0 && (
                       <div className="flex flex-wrap gap-1.5">
                         {pairs.map((w) => (
@@ -143,7 +144,7 @@ export function PoemMapPage() {
                 )}
                 <p className="pm-hint">Conta só palavras com sentido (tira “de”, “que”, “o”…).</p>
               </section>
-              <section className="card pm-side-card" aria-labelledby="pm-m-fav">
+              <section className="pm-plain" aria-labelledby="pm-m-fav">
                 <h2 id="pm-m-fav" className="pm-h2">
                   Versos favoritos
                 </h2>
@@ -162,7 +163,7 @@ export function PoemMapPage() {
                   <p className="pm-hint">Na página do poema, toque num verso para marcar como favorito.</p>
                 )}
               </section>
-              <section className="card pm-side-card" aria-labelledby="pm-m-col">
+              <section className="pm-plain" aria-labelledby="pm-m-col">
                 <h2 id="pm-m-col" className="pm-h2">
                   Coleções
                 </h2>
@@ -183,13 +184,13 @@ export function PoemMapPage() {
                   <p className="pm-hint">Nenhuma coleção ainda.</p>
                 )}
               </section>
-              <section className="card pm-side-card" aria-labelledby="pm-m-ver">
+              <section className="pm-plain" aria-labelledby="pm-m-ver">
                 <h2 id="pm-m-ver" className="pm-h2">
                   Poemas mais trabalhados (versões)
                 </h2>
                 {byVersions.length ? <PanelBars label="Versões por poema" rows={byVersions.map((x) => ({ key: x.p.id, label: poemName(x.p), n: x.n, max: byVersions[0]!.n }))} /> : <p className="pm-hint">Nenhuma versão salva ainda.</p>}
               </section>
-              <section className="card pm-side-card" aria-labelledby="pm-m-hist">
+              <section className="pm-plain" aria-labelledby="pm-m-hist">
                 <h2 id="pm-m-hist" className="pm-h2">
                   Histórico de atividade
                 </h2>

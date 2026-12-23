@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useMemo, useState, type CSSProperties } from 'react'
 import { CalendarDays, ChevronLeft, ChevronRight, List, CalendarRange } from 'lucide-react'
 import { dayText, inPeriod, MONTHS_LONG, MONTHS_SHORT, periodYears, type PeriodSel } from '@/domain/journal'
 import { todayISO, weekOrder } from '@/lib/format'
@@ -9,7 +9,7 @@ import { CountChips, PillSelect, ToolbarRow, ToolbarTop } from '../common/Toolba
 import { EMOTION_FIELDS } from '../diary/content/tools'
 import { dataList, dataText } from '../diary/data'
 import { useJournal } from './data'
-import { DayLink, JournalFrame, longDay, WEEKDAYS_SHORT } from './ui'
+import { DayLink, dayMood, JournalFrame, longDay, WEEKDAYS_SHORT } from './ui'
 
 type V = 'calendar' | 'year' | 'list'
 const OPTIONS: ViewOption<V>[] = [
@@ -67,15 +67,18 @@ export function JournalArchivePage() {
   const isFull = (d: string) => j.statusOf(d).status === 'completo'
   const shown = baseList.filter((d) => st === 'todos' || (st === 'completo' ? isFull(d) : !isFull(d)))
   const shownSet = new Set(shown)
+  const inMonth = shown.filter((d) => d.startsWith(month)).reverse()
   const years = periodYears(j.written, today)
 
   const cell = (d: string) => {
     const has = j.written.includes(d)
     const st = has ? j.statusOf(d).status : 'vazio'
-    const cls = cn('jn-cal-day', has && shownSet.has(d) && st === 'completo' && 'is-full', has && shownSet.has(d) && st !== 'completo' && 'is-part', has && !shownSet.has(d) && 'is-dim', !!j.pages.get(d)?.length && 'has-x', !!j.emotions.get(d)?.length && 'has-e', d === today && 'is-today')
+    const mood = has && shownSet.has(d) ? dayMood(j.emotions.get(d)) : null
+    const cls = cn('jn-cal-day', mood && 'has-mood', !mood && has && shownSet.has(d) && 'is-written', has && !shownSet.has(d) && 'is-dim', !!j.pages.get(d)?.length && 'has-x', d === today && 'is-today')
     const label = `${longDay(d)}${has ? ` · ${st === 'vazio' ? 'só emocional ou páginas' : st}${j.pages.get(d)?.length ? ' · com páginas extras' : ''}${j.emotions.get(d)?.length ? ' · com emocional' : ''}` : ' · sem registro'}`
     return (
       <DayLink key={d} day={d} className={cls}>
+        {mood && <i style={{ background: mood.color }} aria-hidden />}
         <span aria-hidden>{Number(d.slice(8))}</span>
         <span className="sr-only">{label}</span>
       </DayLink>
@@ -126,7 +129,8 @@ export function JournalArchivePage() {
         {shown.length} {shown.length === 1 ? 'dia encontrado' : 'dias encontrados'}
       </p>
       {cur === 'calendar' && (
-        <section className="card jn-cal-card" aria-label={`${MONTHS_LONG[Number(month.slice(5)) - 1]} de ${month.slice(0, 4)}`}>
+        <div className="jn-arq">
+        <section className="jn-cal-card" aria-label={`${MONTHS_LONG[Number(month.slice(5)) - 1]} de ${month.slice(0, 4)}`}>
           <div className="jn-cal-head">
             <button type="button" className="jn-round" onClick={() => setMonth(shiftMonth(month, -1))} aria-label="Mês anterior">
               <ChevronLeft aria-hidden />
@@ -141,9 +145,19 @@ export function JournalArchivePage() {
           {monthGrid(month)}
           <Legend />
         </section>
+        <section className="jn-arq-list" aria-label="Os dias deste mês">
+          {!inMonth.length && <p className="m-0 text-muted">Nenhum dia escrito neste mês{j.written.length ? ' com estes filtros' : ''}.</p>}
+          {inMonth.map((d) => (
+            <DayLink key={d} day={d}>
+              <b style={{ '--c': dayMood(j.emotions.get(d))?.color ?? 'var(--v-brand)' } as CSSProperties}>{Number(d.slice(8))}</b>
+              <span>{j.days.get(d)?.title || dayText(j.days.get(d) ?? ({ answers: {} } as never)).split('\n')[0]?.slice(0, 90) || 'Só emocional ou páginas extras'}</span>
+            </DayLink>
+          ))}
+        </section>
+        </div>
       )}
       {cur === 'year' && (
-        <section className="card jn-cal-card" aria-label={`Ano ${year}`}>
+        <section className="jn-cal-card" aria-label={`Ano ${year}`}>
           <div className="jn-cal-head">
             <button type="button" className="jn-round" onClick={() => setYear(String(Number(year) - 1))} aria-label="Ano anterior">
               <ChevronLeft aria-hidden />
@@ -201,17 +215,12 @@ export function JournalArchivePage() {
 function Legend() {
   return (
     <p className="jn-leg">
+      <span>a cor é a emoção do dia</span>
       <span>
-        <i className="is-full" /> completo
+        <i className="is-part" /> escrito, sem registro emocional
       </span>
       <span>
-        <i className="is-part" /> parcial
-      </span>
-      <span>
-        <i className="is-x" /> página extra
-      </span>
-      <span>
-        <i className="is-e" /> emocional
+        <i className="is-x" /> com página extra
       </span>
     </p>
   )

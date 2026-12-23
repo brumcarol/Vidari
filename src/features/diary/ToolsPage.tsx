@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useMemo, useState, type CSSProperties } from 'react'
 import { useNavigate, useSearch } from '@tanstack/react-router'
 import { ArrowDown, ArrowUp, BriefcaseMedical, ChevronLeft, ChevronRight, Heart, ListChecks, Pencil, Plus, Repeat, Sparkles, Trash2, type LucideIcon, X, Zap } from 'lucide-react'
 import type { TherapyEntry } from '@/domain/entities'
@@ -10,6 +10,7 @@ import { INVENTORY_CATEGORIES, PATTERN_FIELDS, TOOLBOX_SITUATIONS, TRIGGER_FIELD
 import { dataText, useDiaryData, useDiaryPrefs, useEntrySaver, whenShort } from './data'
 import { TOOL_TABS, type ToolsSearch, type ToolTab } from './search'
 import { cn } from '@/lib/cn'
+import { toneAt } from '../common/tones'
 import { DiaryPage, DiscoveryDialog, IntensityPicker, useDeleteEntry, type DiscoverySource } from './ui'
 import { typeLabel, useOpenRef } from '../links/useLinkables'
 
@@ -28,11 +29,11 @@ export function ToolsPage() {
   return (
     <DiaryPage pageKey="diario-ferramentas" wide>
       <div className="dt-toolcards" role="tablist" aria-label="Ferramentas">
-        {TABS.map((t) => {
+        {TABS.map((t, i) => {
           const I = TOOL_ICONS[t.key]
           const n = toolCount(data.entries, t.key)
           return (
-            <button key={t.key} type="button" role="tab" aria-selected={tab === t.key} className="dt-toolcard" onClick={() => void navigate({ to: '/palavras/diario/ferramentas' as never, search: { aba: t.key } as never, replace: true })}>
+            <button key={t.key} type="button" role="tab" aria-selected={tab === t.key} className="dt-toolcard" style={{ '--c': toneAt(i) } as CSSProperties} onClick={() => void navigate({ to: '/palavras/diario/ferramentas' as never, search: { aba: t.key } as never, replace: true })}>
               <span className="dt-toolcard-ico" aria-hidden>
                 <I />
               </span>
@@ -90,8 +91,8 @@ function FieldTool({ kind, fields, title, intro, save }: { kind: 'gatilho' | 'pa
     window.scrollTo({ top: 0, behavior: 'smooth' })
   }
   return (
-    <div className="dt-two">
-      <section className="card dt-form" aria-label={editing ? `Editar: ${title}` : title}>
+    <div className="flex flex-col gap-5">
+      <section className="dt-toolform" aria-label={editing ? `Editar: ${title}` : title}>
         <h2 className="dt-h2">{title}</h2>
         <p className="dt-hint m-0">{intro}</p>
         <ol className="dt-steps" aria-label="Passos">

@@ -1156,3 +1156,10 @@ Ela não quis Materiais e Biblioteca iguais ao Fichário: viraram páginas comun
 
 ## D279 — Barra das Avaliações (24/12)
 - Primeira linha: a régua dos tipos à esquerda; a busca e o olho à direita. Segunda linha, à esquerda: coração, Nota, Quando e os outros filtros. Vale em todas as páginas de Avaliações, inclusive Para escrever e Explorar.
+
+## D280 — Palavras e Avaliações no estilo novo (23/12)
+- `ReviewParts` (duas partes), `ReviewMini` e `ReviewWait` em `reviews/ReviewFeature.tsx` valem para todas as páginas de Avaliações. No Explorar, um lugar visitado sem avaliação pronta conta só em “para escrever”; os itens dele continuam nas escritas, com o nome do lugar em cima.
+- Página redesenhada usa chave de visualização nova (`poemas-biblioteca-2`, `diario-jornadas-2`, `diario-arquivo-2`, `diario-leitura-meu-2`…) com `oldKey`, para o desenho novo abrir primeiro sem perder o que ela tinha ligado.
+- As frases do livro entram no caderno só para leitura; a fonte continua sendo `book.quotes` e os registros. Folha do caderno do livro: `LEAF = 1500` caracteres, 48rem de altura.
+- Na página inicial do Diário terapêutico saíram os números e a lista das 20 jornadas (estão em Jornadas e nas subpáginas), como na prévia aprovada.
+- `common/tones.ts` guarda as cinco cores usadas em folhas, bilhetes e jornadas; sem dourado.

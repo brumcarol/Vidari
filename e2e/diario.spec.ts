@@ -26,7 +26,8 @@ test('Diário: visão geral e as 6 partes abrem sem erro', async ({ page }) => {
 
 test('Diário: sessão guiada salva sozinha e aparece no Arquivo', async ({ page }) => {
   await page.goto('/palavras/diario/jornadas')
-  await page.getByRole('link', { name: 'Iniciar Quem sou eu' }).click()
+  await page.getByRole('list', { name: 'Jornadas' }).getByRole('link', { name: /Quem sou eu/ }).click()
+  await page.getByRole('link', { name: 'Iniciar a jornada' }).click()
   await expect(page.getByRole('article', { name: 'Preparação' })).toBeVisible()
   await page.getByRole('button', { name: /Próxima/ }).click()
   await expect(page.getByRole('article', { name: 'Contextualização' })).toBeVisible()

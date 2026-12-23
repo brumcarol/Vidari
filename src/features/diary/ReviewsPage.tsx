@@ -1,4 +1,4 @@
-import { useRef } from 'react'
+import { useRef, type CSSProperties } from 'react'
 import { useNavigate, useSearch } from '@tanstack/react-router'
 import { Trash2 } from 'lucide-react'
 import type { TherapyEntry } from '@/domain/entities'
@@ -12,6 +12,7 @@ import { AutoArea, DiaryPage, useDeleteEntry } from './ui'
 import { useReviewRoutine, type RoutineReview } from './reviewRoutine'
 import { PillSelect } from '../common/Toolbar'
 import { cn } from '@/lib/cn'
+import { toneAt } from '../common/tones'
 
 
 const MONTHS = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro']
@@ -44,8 +45,8 @@ export function ReviewsPage() {
     <DiaryPage pageKey="diario-revisoes" wide>
       <p className="dt-hint m-0">Opcionais. Nada depende delas. As anteriores ficam guardadas para reler.</p>
       <div className="dt-review-types">
-        {REVIEW_TYPES.map((r) => (
-          <div key={r.key} className="card dt-box dt-review" aria-label={`Revisão ${r.label.toLowerCase()}`} aria-current={search.tipo === r.key && !opened ? 'true' : undefined}>
+        {REVIEW_TYPES.map((r, i) => (
+          <div key={r.key} className="dt-review" style={{ '--c': toneAt([0, 1, 2, 4][i] ?? 0) } as CSSProperties} aria-label={`Revisão ${r.label.toLowerCase()}`} aria-current={search.tipo === r.key && !opened ? 'true' : undefined}>
             <b>{r.label}</b>
             <span className="text-sm text-muted">{r.desc}</span>
             {r.key === 'jornada' ? (
@@ -53,7 +54,7 @@ export function ReviewsPage() {
             ) : (
               <ReviewSchedulePicker type={r.key} rr={rr} />
             )}
-            <button type="button" className="btn btn-primary btn-sm mt-auto self-start" onClick={() => go({ tipo: r.key, ...(r.key === 'jornada' && search.j ? { j: search.j } : {}) })}>
+            <button type="button" className="btn btn-secondary btn-sm self-start" onClick={() => go({ tipo: r.key, ...(r.key === 'jornada' && search.j ? { j: search.j } : {}) })}>
               Fazer agora
             </button>
           </div>

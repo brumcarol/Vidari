@@ -75,17 +75,28 @@ export function RetroPage() {
       <p className="m-0 text-sm text-muted">Feita só com o que você escreveu: contagens e os seus próprios trechos, sem interpretações.</p>
       {tab !== 'comparar' ? (
         <>
-          <h2 className="jn-h2 is-big">{tab === 'mes' ? `${MONTHS_LONG[Number(month.slice(5)) - 1]} de ${month.slice(0, 4)}` : year}</h2>
-          <div className="jn-tiles">
-            <Tile n={s.written} label="dias escritos" hl />
-            <Tile n={s.full} label="dias completos" />
-            <Tile n={s.partial} label="dias parciais" />
-            <Tile n={s.pages} label="páginas extras" />
-            <Tile n={s.emotional} label="registros emocionais" />
-          </div>
+          <section className="jn-ret" aria-label="O período">
+            <h2>{tab === 'mes' ? `O seu ${MONTHS_LONG[Number(month.slice(5)) - 1]}${month.slice(0, 4) === today.slice(0, 4) ? '' : ` de ${month.slice(0, 4)}`}` : `O seu ${year}`}</h2>
+            <p>
+              <b>{s.written}</b> {s.written === 1 ? 'dia escrito' : 'dias escritos'} ({s.full} {s.full === 1 ? 'completo' : 'completos'}, {s.partial} {s.partial === 1 ? 'parcial' : 'parciais'}), <b>{s.pages}</b>{' '}
+              {s.pages === 1 ? 'página extra' : 'páginas extras'} e <b>{s.emotional}</b> {s.emotional === 1 ? 'registro emocional' : 'registros emocionais'}.
+            </p>
+            {s.emotions.length > 0 ? (
+              <ul className="jn-ret-emo" aria-label="Emoções mais registradas">
+                {s.emotions.slice(0, 8).map(([k, n]) => (
+                  <li key={k} style={{ '--c': emotionColor(k), flexGrow: n } as CSSProperties}>
+                    {k.toLowerCase()}
+                    <small>{n}</small>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <small>Nenhum registro emocional neste período.</small>
+            )}
+          </section>
           <div className="jn-retro-grid">
             {tab === 'ano' && (
-              <section className="card jn-side" aria-label="Dias escritos por mês">
+              <section className="pm-plain" aria-label="Dias escritos por mês">
                 <h3 className="jn-h3">Dias escritos por mês</h3>
                 <MonthBars year={year} perMonth={s.perMonth} />
                 {s.perMonth.size > 0 && (
@@ -95,11 +106,7 @@ export function RetroPage() {
                 )}
               </section>
             )}
-            <section className="card jn-side" aria-label="Emoções mais registradas">
-              <h3 className="jn-h3">Emoções mais registradas</h3>
-              <EmotionBars list={s.emotions} />
-            </section>
-            <section className="card jn-side" aria-label="Humor e clima">
+            <section className="pm-plain" aria-label="Humor e clima">
               <h3 className="jn-h3">Humor e clima</h3>
               <MoodWeatherList j={j} days={s.days} />
             </section>
@@ -110,15 +117,6 @@ export function RetroPage() {
         <Compare j={j} years={years} a={a} b={b} setA={setA} setB={setB} />
       )}
     </JournalFrame>
-  )
-}
-
-function Tile({ n, label, hl }: { n: number; label: string; hl?: boolean }) {
-  return (
-    <div className={hl ? 'jn-tile is-hl' : 'jn-tile'}>
-      <b>{n}</b>
-      <small>{label}</small>
-    </div>
   )
 }
 
@@ -138,24 +136,6 @@ function MonthBars({ year, perMonth }: { year: string; perMonth: Map<string, num
   )
 }
 
-function EmotionBars({ list }: { list: [string, number][] }) {
-  if (!list.length) return <p className="m-0 text-sm text-muted">Nenhum registro emocional neste período.</p>
-  const top = Math.max(1, ...list.map((x) => x[1]))
-  return (
-    <div className="jn-bars">
-      {list.slice(0, 8).map(([k, v]) => (
-        <div key={k} style={{ '--c': emotionColor(k) } as CSSProperties}>
-          <span>{k}</span>
-          <i>
-            <s style={{ width: `${(v / top) * 100}%` }} />
-          </i>
-          <b>{v}</b>
-        </div>
-      ))}
-    </div>
-  )
-}
-
 function Words({ j, days }: { j: J; days: string[] }) {
   const groups = WORD_GROUPS.map((g) => ({
     ...g,
@@ -164,14 +144,16 @@ function Words({ j, days }: { j: J; days: string[] }) {
   if (!groups.length) return null
   return (
     <section aria-label="Nas suas palavras" className="flex flex-col gap-3">
-      <h3 className="jn-h2">Nas suas palavras</h3>
+      <div className="pm-tt">
+        <h2>Trechos que você escreveu</h2>
+      </div>
       <div className="jn-words">
         {groups.map((g) => (
-          <div key={g.cat} className="jn-paper jn-words-g">
-            <span className="jn-kicker">{g.label.toUpperCase()}</span>
+          <div key={g.cat} className="pm-plain">
+            <small className="text-muted">{g.label}</small>
             {g.items.map((x, i) => (
               <blockquote key={i} className="jn-quote">
-                {x.a.length > 280 ? `${x.a.slice(0, 280)}…` : x.a}
+                “{x.a.length > 280 ? `${x.a.slice(0, 280)}…` : x.a}”
                 <small>
                   <DayLink day={x.d}>{dayMonthLong(x.d)}</DayLink> · {x.q}
                 </small>

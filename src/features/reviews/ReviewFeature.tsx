@@ -64,21 +64,58 @@ export function ReviewFeature({ d, onRead, onWrite, draft, see }: { d: FeatureDa
   )
 }
 
-/** O cartão menor, para o que vem dentro: temporadas, filmes da franquia, livros da saga, músicas do álbum. */
-export function ReviewSmall({ d, onRead, extra }: { d: FeatureData; onRead: () => void; extra?: ReactNode }) {
+/** O topo de toda página de Avaliações (23/12): duas partes grandes, o que já foi escrito e o que falta escrever. */
+export function ReviewParts({ done, todo, drafts, value, onPick, label = 'Escritas ou para escrever' }: { done: number; todo: number; drafts: number; value: 'escritas' | 'escrever' | null; onPick: (v: 'escritas' | 'escrever') => void; label?: string }) {
   return (
-    <li className="xcard" style={{ '--c': d.color } as CSSProperties}>
-      <button type="button" className="xcard-main" onClick={onRead} aria-label={`Ler a avaliação de ${d.name}`}>
-        <Pic src={d.image} name={d.name} tall={d.tall} className="xcard-pic" />
-        <span className="xcard-t">
-          <small className="xcard-k">{d.kind}</small>
+    <div className="rv-two" role="group" aria-label={label}>
+      <button type="button" aria-pressed={value === 'escritas'} onClick={() => onPick('escritas')}>
+        <b>{done}</b>
+        <span>
+          {done === 1 ? 'já escrita' : 'já escritas'}
+          <small>para reler quando quiser</small>
+        </span>
+      </button>
+      <button type="button" aria-pressed={value === 'escrever'} onClick={() => onPick('escrever')}>
+        <b>{todo}</b>
+        <span>
+          para escrever
+          <small>{drafts ? `${drafts} já ${drafts === 1 ? 'começada' : 'começadas'}` : todo ? 'quando der vontade' : 'tudo em dia'}</small>
+        </span>
+      </button>
+    </div>
+  )
+}
+
+/** Uma avaliação escrita, em linha: a capa pequena, a nota e a frase. */
+export function ReviewMini({ d, onRead, extra }: { d: FeatureData; onRead: () => void; extra?: ReactNode }) {
+  return (
+    <li className="rv-line" style={{ '--c': d.color } as CSSProperties}>
+      <button type="button" onClick={onRead} aria-label={`Ler a avaliação de ${d.name}`}>
+        <Pic src={d.image} name={d.name} tall={d.tall} className={cn('rv-line-pic', !d.tall && 'is-sq')} />
+        <span className="rv-line-t">
           <b>{d.name}</b>
-          <Stars value={d.rating} />
-          {d.quote && <span className="xcard-q">“{d.quote}”</span>}
-          {d.meta && <small>{d.meta}</small>}
+          <small>{[d.kind, d.meta].filter(Boolean).join(' · ')}</small>
+          {d.rating ? <Stars value={d.rating} /> : <small>sem nota</small>}
+          {d.quote && <span>“{d.quote}”</span>}
         </span>
       </button>
       {extra}
+    </li>
+  )
+}
+
+/** O que falta escrever: a capa em pé, quando terminou e o botão. */
+export function ReviewWait({ d, onWrite, draft, onSee }: { d: FeatureData; onWrite: () => void; draft?: boolean; onSee: () => void }) {
+  return (
+    <li className="rv-wait" style={{ '--c': d.color } as CSSProperties}>
+      <button type="button" className="rv-wait-pic" onClick={onSee} aria-label={`Ver ${d.name}`}>
+        <Pic src={d.image} name={d.name} className="rv-wait-in" />
+      </button>
+      <b>{d.name}</b>
+      <small>{[d.kind, d.meta].filter(Boolean).join(' · ')}</small>
+      <button type="button" className={cn('btn btn-sm', draft ? 'btn-primary' : 'btn-secondary')} onClick={onWrite} aria-label={`${draft ? 'Continuar' : 'Escrever'}: ${d.name}`}>
+        {draft ? 'Continuar' : 'Escrever'}
+      </button>
     </li>
   )
 }

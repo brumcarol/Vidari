@@ -30,14 +30,17 @@ export function EmotionalPage() {
   }, [])
   return (
     <DiaryPage pageKey="diario-emocional" wide>
-      <div className="dt-two">
-        <EmotionForm key={editing?.id ?? 'novo'} entry={editing} onDone={() => setEditing(null)} />
-        <div className="flex min-w-0 flex-col gap-5">
-          <ReflectionCard entries={data.entries} />
-          <History entries={data.entries} onEdit={setEditing} />
-          <EmotionInCalendarToggle />
+      <EmotionForm key={editing?.id ?? 'novo'} entry={editing} onDone={() => setEditing(null)} />
+      <section className="flex flex-col gap-3" aria-label="O seu mês">
+        <div className="pm-tt">
+          <h2>O seu mês</h2>
+          <span>a cor é a emoção principal</span>
         </div>
-      </div>
+        <MonthSquares entries={data.entries.filter((e) => e.kind === 'emocao')} />
+      </section>
+      <ReflectionCard entries={data.entries} />
+      <History entries={data.entries} onEdit={setEditing} />
+      <EmotionInCalendarToggle />
     </DiaryPage>
   )
 }
@@ -101,7 +104,8 @@ export function EmotionForm({ entry, onDone, defaultDay, title }: { entry: Thera
     }
   }
   return (
-    <section className="card dt-form" aria-label={entry ? 'Editar registro' : 'Novo registro'}>
+    <section className="dt-es" aria-label={entry ? 'Editar registro' : 'Novo registro'}>
+      <div className="dt-es-pick">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <h2 className="dt-h2">{entry ? 'Editar registro' : (title ?? 'Como você está?')}</h2>
         <label className="flex items-center gap-2 text-xs text-muted">
@@ -110,6 +114,9 @@ export function EmotionForm({ entry, onDone, defaultDay, title }: { entry: Thera
         </label>
       </div>
       <EmotionPicker value={emotions} onChange={setEmotions} label="Emoções (a primeira é a principal)" />
+      </div>
+      <div className="dt-es-side">
+      {main ? <h3 className="dt-es-main">{main}</h3> : <p className="m-0 text-muted">Toque numa emoção para começar.</p>}
       {emotions.length === 1 && <IntensityPicker value={levels[main!] ?? null} onChange={(n) => setLevel(main!, n)} />}
       {emotions.length > 1 && (
         <div className="dt-field" role="group" aria-label="Intensidade de cada emoção">
@@ -172,30 +179,32 @@ export function EmotionForm({ entry, onDone, defaultDay, title }: { entry: Thera
         )}
         <span className="dt-hint">nenhum campo é obrigatório além de uma emoção</span>
       </div>
+      </div>
     </section>
   )
 }
 
 /** "Minha reflexão de hoje": uma pergunta por dia; escolher outra data mostra a reflexão daquele dia. */
-export function ReflectionCard({ entries }: { entries: TherapyEntry[] }) {
+export function ReflectionCard({ entries, closed }: { entries: TherapyEntry[]; /** na página inicial: a caixa de escrever só abre ao tocar em Responder */ closed?: boolean }) {
   const today = todayISO()
   const [day, setDay] = useState(today)
   return (
-    <section id="reflexao" className="card dt-form" aria-label="Minha reflexão de hoje">
+    <section id="reflexao" className="dt-calm" aria-label="Minha reflexão de hoje">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h2 className="dt-h2">{day === today ? 'Minha reflexão de hoje' : 'Reflexão do dia'}</h2>
-        <label className="flex items-center gap-2 text-xs text-muted">
+        <h2 className="dt-calm-h">{day === today ? 'Minha reflexão de hoje' : 'Reflexão do dia'}</h2>
+        <label className={closed ? 'hidden' : 'flex items-center gap-2 text-sm'}>
           Data
           <input type="date" className="input input-sm" value={day} max={today} onChange={(e) => e.target.value && setDay(e.target.value)} />
         </label>
       </div>
-      <ReflectionDay key={day} day={day} entry={entries.find((e) => e.kind === 'reflexao' && e.day === day)} />
-      <span className="dt-hint">Salva sozinha. Fica separada das jornadas. Para reler as anteriores, escolha a data aqui ou veja no Arquivo pessoal.</span>
+      <ReflectionDay key={day} day={day} entry={entries.find((e) => e.kind === 'reflexao' && e.day === day)} closed={closed} />
+      {!closed && <span className="dt-calm-s">Salva sozinha. Fica separada das jornadas. Para reler as anteriores, escolha a data aqui ou veja no Arquivo pessoal.</span>}
     </section>
   )
 }
 
-function ReflectionDay({ day, entry }: { day: string; entry: TherapyEntry | undefined }) {
+function ReflectionDay({ day, entry, closed }: { day: string; entry: TherapyEntry | undefined; closed?: boolean }) {
+  const [open, setOpen] = useState(!closed)
   const saver = useEntrySaver()
   const [shift, setShift] = useState(0)
   const created = useRef<string | null>(null)
@@ -209,14 +218,22 @@ function ReflectionDay({ day, entry }: { day: string; entry: TherapyEntry | unde
   }
   return (
     <>
-      <span className="dt-eyebrow">{theme}</span>
-      <p className="dt-today-q">{q}</p>
+      <p className="dt-calm-q">{q}</p>
+      <span className="dt-calm-s">{theme}</span>
+      {closed && !open && entry?.body.trim() && <p className="dt-calm-a">“{entry.body.length > 220 ? `${entry.body.slice(0, 220).trimEnd()}…` : entry.body}”</p>}
+      {open && <AutoArea label="Sua reflexão" hideLabel value={entry?.body ?? ''} onSave={save} rows={5} placeholder="Escreva livremente…" />}
+      <div className="flex flex-wrap items-center gap-2">
+        {!open && (
+          <button type="button" className="xfeat-btn is-main" onClick={() => setOpen(true)}>
+            {entry?.body.trim() ? 'Continuar a reflexão' : 'Responder'}
+          </button>
+        )}
       {!entry?.body.trim() && !created.current && (
-        <button type="button" className="pm-linkbtn self-start" onClick={() => setShift((s) => s + 1)}>
+        <button type="button" className="xfeat-btn" onClick={() => setShift((s) => s + 1)}>
           Outra pergunta
         </button>
       )}
-      <AutoArea label="Sua reflexão" hideLabel value={entry?.body ?? ''} onSave={save} rows={5} placeholder="Escreva livremente…" />
+      </div>
     </>
   )
 }
@@ -248,7 +265,6 @@ function History({ entries, onEdit }: { entries: TherapyEntry[]; onEdit: (e: The
       <h2 id="dt-hist" className="dt-h2">
         Histórico
       </h2>
-      <MonthSquares entries={all} />
       <div className="filter-bar" role="group" aria-label="Filtrar o histórico">
         <PillSelect label="Período" value={period} onChange={setPeriod} options={PERIODS.map((p) => ({ value: p.key, label: p.label.toLowerCase() }))} />
         <PillSelect label="Emoção" value={emotion} neutral="" onChange={setEmotion} options={[{ value: '', label: 'todas' }, ...emotionsUsed.map((x) => ({ value: x, label: x }))]} />

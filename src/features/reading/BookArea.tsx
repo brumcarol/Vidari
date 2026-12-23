@@ -137,7 +137,7 @@ export function Entries({ book, entries, onEdit }: { book: Book; entries: Readin
 
 /* ---------- Frases (as mesmas da página do livro) ---------- */
 
-const QUOTE_FIELDS: EntryField[] = [
+export const QUOTE_FIELDS: EntryField[] = [
   { key: 'text', label: 'O trecho', type: 'textarea', required: true, max: 2000 },
   { key: 'page', label: 'Página', type: 'text', max: 20, placeholder: 'ex.: 112' },
   { key: 'who', label: 'Quem disse', type: 'text', max: 120, placeholder: 'o personagem (opcional)' },

@@ -6,26 +6,26 @@ const listOf = (v: unknown): string[] => (Array.isArray(v) ? v.filter((x): x is 
 
 /** A cor de cada emoção (as de base têm cor própria; as que ela criou ganham uma cor fixa pelo nome). */
 const EMOTION_COLORS: Record<string, string> = {
-  Alegria: '#d9a21f',
-  Tristeza: '#4a7fb8',
-  Ansiedade: '#d0874a',
-  Medo: '#7a6bb8',
-  Raiva: '#c74848',
-  Frustração: '#c4664a',
-  Calma: '#4f9e86',
-  Tranquilidade: '#5aa9a0',
-  Solidão: '#6b7a99',
-  Entusiasmo: '#e07a3a',
-  Insegurança: '#9a7ab8',
-  Gratidão: '#c2547f',
-  Culpa: '#8a6b55',
-  Vergonha: '#b0607a',
-  Confusão: '#8a8aa0',
-  Cansaço: '#8a8f6e',
-  Esperança: '#7fa14a',
-  Alívio: '#4f9ec4',
+  Alegria: '#e39a86',
+  Tristeza: '#7fa3c9',
+  Ansiedade: '#a58ad0',
+  Medo: '#7f8dbd',
+  Raiva: '#d07a7a',
+  Frustração: '#cf8d78',
+  Calma: '#9cc9b8',
+  Tranquilidade: '#8cc4c0',
+  Solidão: '#9aa6ba',
+  Entusiasmo: '#e8a07a',
+  Insegurança: '#b79fd0',
+  Gratidão: '#d98aa8',
+  Culpa: '#b3988a',
+  Vergonha: '#cf93a6',
+  Confusão: '#a9a9c0',
+  Cansaço: '#b8a29a',
+  Esperança: '#7fb8b0',
+  Alívio: '#8bbfda',
 }
-const EXTRA_COLORS = ['#a26fc4', '#4a8fb8', '#7fa14a', '#d0668f', '#c9a43a', '#4f9e86', '#6f7fd0', '#c45656']
+const EXTRA_COLORS = ['#b99ad6', '#86b4d0', '#9fc08a', '#dd9ab4', '#d9a48c', '#86bfaa', '#9aa6dc', '#d98f8f']
 export function emotionColor(name: string): string {
   if (EMOTION_COLORS[name]) return EMOTION_COLORS[name]
   let h = 0

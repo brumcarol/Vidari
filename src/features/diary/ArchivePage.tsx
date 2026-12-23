@@ -8,9 +8,10 @@ import { CountChips, PillSelect, ToolbarRow, ToolbarTop, useOwnViews } from '../
 import { Button, Dialog } from '@/design-system/components'
 import { toast } from '@/design-system/components/Toaster'
 import { fold } from '@/domain/poems'
-import { addDaysISO, localDayOf, todayISO } from '@/lib/format'
+import { addDaysISO, localDayOf, todayISO, weekdayOfISO } from '@/lib/format'
 import { SearchBox } from '../common/SearchBox'
 import { ARCHIVE_TYPES, archiveOf, type ArchiveRecord, type ArchiveType } from './archive'
+import { WEEKDAYS_SHORT } from '../journal/ui'
 import { useDiaryData, whenShort } from './data'
 import { DiaryPage } from './ui'
 import type { ArchiveSearch } from './search'
@@ -58,7 +59,8 @@ export function ArchivePage() {
   const chosen = all.filter((r) => picked.has(r.id))
   const toggle = (id: string) => setPicked((p) => (p.has(id) ? new Set([...p].filter((x) => x !== id)) : new Set([...p, id])))
   const allShown = list.length > 0 && list.every((r) => picked.has(r.id))
-  const v = useOwnViews('diario-arquivo', 'Arquivo pessoal', ['list', 'cards', 'timeline'] as const, { labels: { cards: 'Cartões' }, hints: { timeline: 'por mês' } })
+  const v = useOwnViews('diario-arquivo-2', 'Arquivo pessoal', ['timeline', 'list', 'cards'] as const, { oldKey: 'diario-arquivo', labels: { timeline: 'Livro', cards: 'Cartões' }, hints: { timeline: 'um capítulo por mês' } })
+  const [monthPick, setMonthPick] = useState('')
   const dayOptions = useMemo(() => [...new Set(all.map((r) => localDayOf(r.at)))].sort().reverse(), [all])
   const openRec = (r: ArchiveRecord) => void navigate({ to: '/palavras/diario/arquivo' as never, search: { abrir: r.id } as never })
   const months: { key: string; label: string; items: ArchiveRecord[] }[] = []
@@ -72,6 +74,7 @@ export function ArchivePage() {
       }
       g.items.push(r)
     }
+  const month = months.find((m) => m.key === monthPick) ?? months[0]
   const check = (r: ArchiveRecord) => <input type="checkbox" aria-label={`Selecionar ${r.typeLabel}: ${r.title}`} checked={picked.has(r.id)} onChange={() => toggle(r.id)} />
   const row = (r: ArchiveRecord) => (
     <li key={r.id}>
@@ -112,7 +115,7 @@ export function ArchivePage() {
         </button>
       </ToolbarRow>
 
-      <section className={v.view === 'cards' ? 'dt-archive-cards-wrap' : 'card dt-archive'} aria-label="Registros">
+      <section className={v.view === 'list' ? 'card dt-archive' : 'dt-archive-cards-wrap'} aria-label="Registros">
         {list.length ? (
           <>
             <label className="dt-archive-all">
@@ -136,12 +139,44 @@ export function ArchivePage() {
                 ))}
               </ul>
             ) : v.view === 'timeline' ? (
-              months.map((m) => (
-                <div key={m.key} className="flex flex-col gap-1">
-                  <h3 className="dt-tl-mh">{m.label}</h3>
-                  <ul>{m.items.map(row)}</ul>
+              <div className="dt-abook">
+                <div className="dt-abook-m">
+                  <h3>{month?.label}</h3>
+                  <small>
+                    {month?.items.length} {month?.items.length === 1 ? 'registro' : 'registros'}
+                  </small>
+                  <div role="group" aria-label="Meses">
+                    {months.map((m) => (
+                      <button key={m.key} type="button" aria-pressed={m.key === month?.key} onClick={() => setMonthPick(m.key)}>
+                        {m.label} <small>{m.items.length}</small>
+                      </button>
+                    ))}
+                  </div>
                 </div>
-              ))
+                <ul className="dt-abook-e">
+                  {month?.items.map((r) => {
+                    const day = localDayOf(r.at)
+                    const text = r.blocks.find((b) => b.text.trim())?.text ?? r.sub
+                    return (
+                      <li key={r.id}>
+                        <span className="dt-abook-d">
+                          <b>{Number(day.slice(8))}</b>
+                          <small>{WEEKDAYS_SHORT[weekdayOfISO(day)]}</small>
+                          {check(r)}
+                        </span>
+                        <button type="button" onClick={() => openRec(r)}>
+                          <small>
+                            {r.typeLabel}
+                            {r.favorite && ' · ♥'}
+                          </small>
+                          <b>{r.title || '(sem título)'}</b>
+                          {text && text !== r.title && <span>{text}</span>}
+                        </button>
+                      </li>
+                    )
+                  })}
+                </ul>
+              </div>
             ) : (
               <ul>{list.map(row)}</ul>
             )}

@@ -12,9 +12,9 @@ import { usePageViews, ViewsMenu, ViewTabs } from './PageViews'
  */
 
 /** As visualizações próprias de uma página: as abas e o olho (que liga e desliga cada uma). */
-export function useOwnViews<Id extends ViewTypeId>(pageKey: string, pageLabel: string, ids: readonly Id[], opts: { labels?: Partial<Record<Id, string>>; hints?: Partial<Record<Id, string>>; defaults?: Id[] } = {}) {
+export function useOwnViews<Id extends ViewTypeId>(pageKey: string, pageLabel: string, ids: readonly Id[], opts: { oldKey?: string; labels?: Partial<Record<Id, string>>; hints?: Partial<Record<Id, string>>; defaults?: Id[] } = {}) {
   const [options] = useState(() => catalogOptions(ids, opts.hints ?? {}, opts.labels ?? {}))
-  const views = usePageViews(pageKey, pageKey, options, opts.defaults ?? [...ids])
+  const views = usePageViews(pageKey, pageKey, options, opts.defaults ?? [...ids], opts.oldKey)
   const [picked, setPicked] = useState<Id | null>(null)
   const view: Id = picked && views.enabled.includes(picked) ? picked : (views.enabled[0] ?? ids[0]!)
   const tabs = <ViewTabs label={`Visualização: ${pageLabel}`} options={options} enabled={views.enabled} value={view} onChange={setPicked} />

@@ -6,7 +6,7 @@ import type { TherapyEntry } from '@/domain/entities'
 import { MONTHS_LONG } from '@/domain/journal'
 import { addDaysISO, todayISO, weekdayOfISO } from '@/lib/format'
 import { PageHeader } from '../common/PageHeader'
-import { emotionColor } from '../diary/emotion'
+import { emotionColor, strongestByDay } from '../diary/emotion'
 import { dataList } from '../diary/data'
 import { isISODay } from './search'
 
@@ -91,4 +91,10 @@ export function DayLink({ day, children, className, aba }: { day: string; childr
       {children}
     </Link>
   )
+}
+
+/** A cor do dia: a da emoção mais forte registrada nele (sem registro emocional, nenhuma). */
+export function dayMood(entries: TherapyEntry[] | undefined) {
+  const e = entries?.length ? [...strongestByDay(entries).values()][0]?.emotion : undefined
+  return e ? { emotion: e, color: emotionColor(e) } : null
 }

@@ -19,6 +19,7 @@ import { EntryDialog, type EntryTarget } from '../books/ReadingDiary'
 import { StarInput } from '../watch/parts'
 import { ReviewWriter, type WriterTarget } from '../watch/ReviewWriter'
 import { Entries, Quotes, Readings } from './BookArea'
+import { quotesOf } from './data'
 import { CUSTOM, FIELD_CATALOG, useCriteria, useCustomValues, useFields, type Criterion } from './prefs'
 
 type T = 'list' | 'cards' | 'history'
@@ -30,9 +31,9 @@ const OPTIONS: ViewOption<T>[] = [
 const ALL: T[] = OPTIONS.map((o) => o.id)
 
 /** Um pedaço da avaliação numa folha: o título da etapa, as estrelinhas ligadas a ela e as respostas. */
-type Block = { key: string; title?: string; q?: string; a?: string; stars?: Criterion[] }
+type Block = { key: string; title?: string; q?: string; a?: string; stars?: Criterion[]; /** a página da frase guardada */ page?: string | null }
 /** Quantas letras cabem, mais ou menos, numa folha do livro aberto. */
-const LEAF = 1300
+const LEAF = 1500
 
 /** A avaliação completa em blocos, na ordem das etapas; as estrelinhas aparecem junto da parte que falam dela. */
 function reviewBlocks(r: Review | null, criteria: Criterion[]): Block[] {
@@ -141,9 +142,13 @@ export function BookDiaryPage({ book, entries, onBack, backLabel = 'Diário de l
   }
   const valueOf = (id: string) => (id === 'geral' ? (book.rating ?? review?.rating ?? null) : (review?.aspects[id] ?? null))
 
-  const leaves = toLeaves(reviewBlocks(review ?? null, criteria.list))
+  // depois da avaliação guiada, as frases guardadas (o começo sempre na folha seguinte)
+  const written = toLeaves(reviewBlocks(review ?? null, criteria.list))
+  const quotes = quotesOf(book, entries)
+  const phrases = quotes.length ? toLeaves([{ key: 'f', title: 'Frases que guardei' }, ...quotes.map((x) => ({ key: `f:${x.key}`, a: `“${x.text}”`, page: x.page != null && x.page !== '' ? String(x.page) : '' }))]) : []
+  const leaves = [...(written.length ? written : [[]]), ...phrases]
   // folha 1 = capa e dados; as outras, a avaliação. Cada “abertura” mostra duas folhas.
-  const all = 1 + Math.max(1, leaves.length)
+  const all = 1 + leaves.length
   const spreads = Math.ceil(all / 2)
   const at = Math.min(spread, spreads - 1)
   const leafAt = (i: number) => (i === 0 ? <InfoLeaf key="info" /> : <ReviewLeaf key={i} i={i} />)
@@ -188,6 +193,7 @@ export function BookDiaryPage({ book, entries, onBack, backLabel = 'Diário de l
             )}
           </div>
         </div>
+        <h3 className="rdb-h">Minhas notas</h3>
         <div className="rdb-stars" role="group" aria-label="Avaliação em estrelas">
           {criteria.list.map((c) => (
             <div key={c.id} className={cn('rdb-star', c.id === 'geral' && 'is-main')}>
@@ -207,12 +213,13 @@ export function BookDiaryPage({ book, entries, onBack, backLabel = 'Diário de l
   }
 
   function ReviewLeaf({ i }: { i: number }) {
-    const blocks = leaves[i - 1]
+    const blocks = leaves[i - 1]?.length ? leaves[i - 1] : null
+    const isPhrases = i > Math.max(1, written.length)
     return (
-      <section className="jn-leaf rdb-review" aria-label={i === 1 ? 'Minha avaliação' : `Minha avaliação, folha ${i}`}>
+      <section className="jn-leaf rdb-review" aria-label={isPhrases ? `Frases que guardei, folha ${i}` : i === 1 ? 'Minha avaliação' : `Minha avaliação, folha ${i}`}>
         {i === 1 && (
           <div className="rdb-rhead">
-            <span className="jn-leaf-d">MINHA AVALIAÇÃO</span>
+            <h3 className="rdb-h">Minha avaliação</h3>
             {!compact && (
               <button type="button" className="btn btn-sm btn-ghost" onClick={write}>
                 <Pencil className="h-4 w-4" aria-hidden /> {!review ? 'Escrever' : review.status === 'rascunho' ? 'Continuar' : 'Editar'}
@@ -240,6 +247,11 @@ export function BookDiaryPage({ book, entries, onBack, backLabel = 'Diário de l
                   </span>
                 ))}
               </div>
+            ) : b.page !== undefined ? (
+              <blockquote key={b.key} className="rdb-phrase">
+                {b.a}
+                {b.page && <small>página {b.page}</small>}
+              </blockquote>
             ) : (
               <p key={b.key} className="jn-leaf-qa">
                 <span className="jn-leaf-q">
@@ -293,7 +305,7 @@ export function BookDiaryPage({ book, entries, onBack, backLabel = 'Diário de l
       )}
       <div className={cn('jn-spread rdb-spread', compact && 'is-compact')}>{pageIdx.map(leafAt)}</div>
       {!compact && spreads > 1 && (
-        <div className="jn-nbbar rdb-flip" role="group" aria-label="Folhear a avaliação">
+        <div className="jn-nbbar rdb-flip" role="group" aria-label="Folhear a avaliação e as frases">
           <button type="button" className="jn-round" onClick={() => setSpread(at - 1)} disabled={at === 0} aria-label="Folhas anteriores">
             <ChevronLeft aria-hidden />
           </button>

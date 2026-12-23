@@ -12,6 +12,7 @@ import { FavFilter } from '../common/FavFilter'
 import { SearchBox } from '../common/SearchBox'
 import { priceLabel } from '../house/WishDialog'
 import { noteLabel } from '../reviews/ReviewDiary'
+import { ReviewMini, ReviewParts, ReviewWait } from '../reviews/ReviewFeature'
 import { itemReadId } from '../reviews/ReviewReadPage'
 import { placeTarget, type ReviewSearch } from '../reviews/ReviewsHub'
 import { FilterSelect, Stars } from '../watch/parts'
@@ -55,6 +56,7 @@ export function PlaceReviews() {
   const visited = places.filter((p) => p.status === 'visitado' || (p.visits ?? []).length).sort((a, b) => (lastDay(b) ?? '').localeCompare(lastDay(a) ?? ''))
   const tried = items.filter((i) => i.status === 'experimentei')
   const pending = visited.filter((p) => reviewOf(p)?.status !== 'feita')
+  const written = visited.filter((p) => !pending.includes(p))
   const itemCats = [...new Set(tried.map((i) => i.category).filter((c): c is string => !!c))].sort()
   const inTime = (d: string | null | undefined) => !when || (d ?? '').startsWith(when === 'mes' ? today.slice(0, 7) : today.slice(0, 4))
   const enough = (n: number | null | undefined) => !stars || (n ?? 0) >= Number(stars)
@@ -62,37 +64,39 @@ export function PlaceReviews() {
   const okItem = (i: PlaceItem) => (!onlyFav || !!i.favorite) && (!cat || i.category === cat) && enough(i.rating) && inTime(i.triedOn) && matchesQuery([i.name, i.category, i.comments, i.pros, i.cons, nameOf(i.placeId)].filter(Boolean).join(' '), q)
   const okPlace = (p: Place) => !cat && (!onlyFav || !!p.favorite) && enough(placeScore(p).score) && inTime(lastDay(p)) && matchesQuery([deepText(p), deepText(reviewOf(p))].join(' '), q)
   const shownItems = tried.filter(okItem).sort((a, b) => (b.triedOn ?? '').localeCompare(a.triedOn ?? '') || b.updatedAt.localeCompare(a.updatedAt))
-  const shownPlaces = (part === 'escrever' ? pending : visited).filter(okPlace)
+  const shownPlaces = (part === 'escrever' ? pending : written).filter(okPlace)
   const write = (p: Place) => setWriter(placeTarget(p, (id, rating) => updatePlace.mutate({ id, patch: { rating } })))
   const read = (id: string) => void navigate({ to: '/ver/$tipo/$id', params: { tipo: 'avaliacao', id } } as never)
 
   const itemCard = (i: PlaceItem) => (
-    <li key={i.id} className="xcard" style={{ '--c': ITEM_COLOR } as React.CSSProperties}>
-      <button type="button" className="xcard-main" onClick={() => read(itemReadId(i.id))} aria-label={`Ler a avaliação de ${i.name}`}>
-        <span className="xcard-pic">
-          <Photo src={i.photo ?? i.photos[0]} alt="" fallback={<span aria-hidden>{i.name.slice(0, 1).toUpperCase()}</span>} />
-        </span>
-        <span className="xcard-t">
-          <small className="xcard-k">{[i.category ?? 'Item', nameOf(i.placeId)].filter(Boolean).join(' · ')}</small>
-          <b>{i.name}</b>
-          {i.rating ? <Stars value={i.rating} /> : <small>sem nota</small>}
-          {i.comments && <span className="xcard-q">“{i.comments}”</span>}
-          <small>{[i.triedOn ? shortDate(i.triedOn) : null, i.pricePaid != null ? `paguei ${priceLabel(i.pricePaid)}` : null].filter(Boolean).join(' · ')}</small>
-        </span>
-      </button>
-      <ItemFav item={i} className="xcard-fav" />
-    </li>
+    <ReviewMini
+      key={i.id}
+      d={{ name: i.name, kind: [i.category ?? 'Item', nameOf(i.placeId)].filter(Boolean).join(' · '), color: ITEM_COLOR, image: i.photo ?? i.photos[0], rating: i.rating, quote: i.comments, meta: [i.triedOn ? shortDate(i.triedOn) : null, i.pricePaid != null ? `paguei ${priceLabel(i.pricePaid)}` : null].filter(Boolean).join(' · ') }}
+      onRead={() => read(itemReadId(i.id))}
+      extra={<ItemFav item={i} />}
+    />
   )
+  const colorOf = (p: Place) => placeCatOf(cats, p.kind)?.color ?? '#b8486a'
+  const seePlace = (p: Place) => void navigate({ to: '/ver/$tipo/$id', params: { tipo: 'lugar', id: p.id } } as never)
+  const placeMini = (p: Place) => {
+    const r = reviewOf(p)
+    return <ReviewMini key={p.id} d={{ name: p.name, kind: [p.kind ?? 'Lugar', p.city].filter(Boolean).join(' · '), color: colorOf(p), image: p.photo ?? p.photos[0], rating: placeScore(p).score ?? r?.rating, quote: r?.answers.frase?.trim() || p.review.liked, meta: factsOf(p) }} onRead={() => (r ? read(r.id) : seePlace(p))} />
+  }
+
+  /** "fui em 12 de dez · 2 visitas · gastei R$ 95" */
+  const factsOf = (p: Place) => {
+    const spent = placeMoney(p, [], visitExpenses(p.id, expenses, links).spentOf).spent
+    const n = (p.visits ?? []).length
+    const day = lastDay(p)
+    return [day ? `fui em ${shortDate(day)}` : null, n ? `${n} ${n === 1 ? 'visita' : 'visitas'}` : null, spent ? `gastei ${priceLabel(spent)}` : null].filter(Boolean).join(' · ')
+  }
 
   const feature = (p: Place) => {
     const r = reviewOf(p)
     const sc = placeScore(p).score ?? r?.rating ?? null
-    const spent = placeMoney(p, [], visitExpenses(p.id, expenses, links).spentOf).spent
-    const n = (p.visits ?? []).length
-    const day = lastDay(p)
     const quote = r?.answers.frase?.trim() || [...(p.visits ?? [])].sort((a, b) => b.date.localeCompare(a.date)).find((v) => v.experience)?.experience || p.review.liked
     return (
-      <article className="xfeat" style={{ '--c': placeCatOf(cats, p.kind)?.color ?? '#b8486a' } as React.CSSProperties} aria-label={`Avaliação de ${p.name}`}>
+      <article className="xfeat" style={{ '--c': colorOf(p) } as React.CSSProperties} aria-label={`Avaliação de ${p.name}`}>
         <span className="xfeat-pic">
           <Photo src={p.photo ?? p.photos[0]} alt="" fallback={<MapPin aria-hidden />} />
         </span>
@@ -106,7 +110,7 @@ export function PlaceReviews() {
             </span>
           ) : null}
           {quote && <p className="xfeat-q">“{quote}”</p>}
-          <small>{[day ? `fui em ${shortDate(day)}` : null, n ? `${n} ${n === 1 ? 'visita' : 'visitas'}` : null, spent ? `gastei ${priceLabel(spent)}` : null].filter(Boolean).join(' · ')}</small>
+          <small>{factsOf(p)}</small>
           <span className="xfeat-acts">
             {r ? (
               <button type="button" className="xfeat-btn is-main" onClick={() => read(r.id)} aria-label={`Ler a avaliação de ${p.name}`}>
@@ -118,7 +122,7 @@ export function PlaceReviews() {
                 <Pencil aria-hidden /> {r ? 'Continuar' : 'Escrever'}
               </button>
             )}
-            <button type="button" className="xfeat-btn" onClick={() => void navigate({ to: '/ver/$tipo/$id', params: { tipo: 'lugar', id: p.id } } as never)} aria-label={`Ver ${p.name}`}>
+            <button type="button" className="xfeat-btn" onClick={() => seePlace(p)} aria-label={`Ver ${p.name}`}>
               Ver o lugar
             </button>
           </span>
@@ -139,17 +143,17 @@ export function PlaceReviews() {
     if (loose.length) groups.push({ p: null, big: false, list: loose })
   }
   const PARTS: { id: Part; label: string; n: number }[] = [
-    { id: 'tudo', label: 'Tudo', n: visited.length + tried.length },
-    { id: 'lugares', label: 'Lugares', n: visited.length },
+    { id: 'tudo', label: 'Tudo', n: written.length + tried.length },
+    { id: 'lugares', label: 'Lugares', n: written.length },
     { id: 'itens', label: 'Itens', n: tried.length },
-    { id: 'escrever', label: 'Para escrever', n: pending.length },
   ]
   const nothing = part === 'tudo' ? !groups.length : part === 'itens' ? !shownItems.length : !shownPlaces.length
   return (
     <section className="flex flex-col gap-4" aria-label="Avaliações do Explorar">
+      <ReviewParts done={written.length + tried.length} todo={pending.length} drafts={pending.filter((p) => reviewOf(p)).length} value={part === 'escrever' ? 'escrever' : 'escritas'} onPick={(v) => setPart(v === 'escrever' ? 'escrever' : 'tudo')} />
       <div className="xbar">
         <div className="flex flex-wrap gap-1.5" role="group" aria-label="Mostrar">
-          {PARTS.map((p) => (
+          {(part === 'escrever' ? [{ id: 'escrever' as Part, label: 'Tudo', n: pending.length }] : PARTS).map((p) => (
             <button key={p.id} type="button" className="chip" aria-pressed={part === p.id} onClick={() => setPart(p.id)}>
               {p.label} · {p.n}
             </button>
@@ -168,18 +172,37 @@ export function PlaceReviews() {
           <FilterSelect label="Quando" value={when} onChange={setWhen} options={[{ value: 'mes', label: 'Este mês' }, { value: 'ano', label: 'Este ano' }]} />
         </div>
       </div>
-      {nothing && <p className="item-empty">{part === 'escrever' && !pending.length ? 'Nada pendente. Quando você marcar um lugar como visitado, ele aparece aqui pedindo a avaliação.' : visited.length + tried.length ? 'Nada com esse filtro.' : 'Quando você registrar uma visita ou marcar um item como “Já experimentei”, aparece aqui com a sua nota.'}</p>}
-      {(part === 'lugares' || part === 'escrever') && shownPlaces.map((p) => <div key={p.id}>{feature(p)}</div>)}
+      {nothing && <p className="item-empty">{part === 'escrever' && !pending.length ? 'Nada pendente. Quando você marcar um lugar como visitado, ele aparece aqui pedindo a avaliação.' : (part === 'escrever' ? pending : [...written, ...tried]).length ? 'Nada com esse filtro.' : 'As avaliações dos lugares e os itens que você marcar como “Já experimentei” aparecem aqui, com a sua nota.'}</p>}
+      {part === 'escrever' && shownPlaces.length > 0 && (
+        <ul className="rv-waits" aria-label="Para escrever">
+          {shownPlaces.map((p) => {
+            const begun = !!reviewOf(p)
+            return <ReviewWait key={p.id} d={{ name: p.name, kind: p.kind ?? 'Lugar', color: colorOf(p), image: p.photo ?? p.photos[0], meta: begun ? 'começada' : factsOf(p) }} draft={begun} onWrite={() => write(p)} onSee={() => seePlace(p)} />
+          })}
+        </ul>
+      )}
+      {part === 'lugares' && shownPlaces[0] && feature(shownPlaces[0])}
+      {part === 'lugares' && shownPlaces.length > 1 && <ul className="rv-lines">{shownPlaces.slice(1).map(placeMini)}</ul>}
       {part === 'itens' && shownItems.length > 0 && (
-        <ul className="xcards" aria-label="Itens avaliados">
+        <ul className="rv-lines" aria-label="Itens avaliados">
           {shownItems.map(itemCard)}
         </ul>
       )}
-      {groups.map((g) => (
-        <section key={g.p?.id ?? 'sem'} className="xgroup" aria-label={g.p ? g.p.name : 'Sem lugar'}>
-          {g.p && g.big ? feature(g.p) : <h2 className="xgroup-h">{g.p?.name ?? 'Produtos sem lugar'}</h2>}
+      {groups.map((g, i) => (
+        <section key={g.p?.id ?? 'sem'} className="flex flex-col gap-3" aria-label={g.p ? g.p.name : 'Sem lugar'}>
+          {g.p && g.big && i === 0 ? (
+            feature(g.p)
+          ) : (
+            <>
+              <div className="pm-tt">
+                <h2>{g.p?.name ?? 'Produtos sem lugar'}</h2>
+                {g.p && !g.big && <span>{factsOf(g.p)}</span>}
+              </div>
+              {g.p && g.big && <ul className="rv-lines">{placeMini(g.p)}</ul>}
+            </>
+          )}
           {g.list.length > 0 && (
-            <ul className="xcards" aria-label={g.p ? `O que pedi em ${g.p.name}` : 'Itens sem lugar'}>
+            <ul className="rv-lines is-in" aria-label={g.p ? `O que pedi em ${g.p.name}` : 'Itens sem lugar'}>
               {g.list.map(itemCard)}
             </ul>
           )}

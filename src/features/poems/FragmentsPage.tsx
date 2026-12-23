@@ -15,14 +15,12 @@ import { CountChips, PillSelect, ToolbarRow, ToolbarTop, useOwnViews, type Count
 import { ItemKanban } from '../common/ItemKanban'
 import { useFragmentToPoem, usePoemsData } from './data'
 import { poemHref, QuickFragment, whenText } from './cards'
+import { toneOf } from '../common/tones'
 
 const VIEWS = ['mural', 'list', 'kanban', 'bytag'] as const
 type Filter = FragmentStatus | 'todos' | 'fav'
-/** As cores dos post-its (claras, no tema escuro também) e das colunas do Kanban. */
-const NOTE = ['#fff6c9', '#ffe1e6', '#dff2e4', '#e2ecff', '#f1e6ff', '#ffe9d6']
+/** As cores das colunas do Kanban. */
 const STATUS_COLOR: Record<FragmentStatus, string> = { guardado: '#d9a441', desenvolvimento: '#7c6cf0', transformado: '#5a9e6f' }
-const noteOf = (id: string) => NOTE[[...id].reduce((n, c) => n + c.charCodeAt(0), 0) % NOTE.length]!
-const tiltOf = (id: string) => ([...id].reduce((n, c) => n * 31 + c.charCodeAt(0), 7) % 5) - 2
 
 /** Poemas › Fragmentos: palavras, frases e versos soltos. Guardar rápido e, um dia, virar poema. */
 export function PoemFragmentsPage() {
@@ -64,7 +62,7 @@ export function PoemFragmentsPage() {
     <>
       <PageHeader page={page} />
       <div className="mx-auto flex max-w-[1240px] flex-col gap-4 px-4 pb-48 pt-6 tablet:px-8 tablet:pb-36">
-        <section className="card p-4" aria-label="Guardar um fragmento">
+        <section className="pm-composer" aria-label="Guardar um fragmento">
           <QuickFragment />
         </section>
         <ToolbarTop tabs={v.tabs}>{v.menu}</ToolbarTop>
@@ -153,7 +151,7 @@ function FragmentCard({ f, tagSuggestions, variant }: { f: PoemFragment; tagSugg
   const [text, setText, flush] = useAutosave(f.text, (v) => v.trim() && update.mutate({ id: f.id, patch: { text: v.slice(0, 5000) } }))
   const [tagsOpen, setTagsOpen] = useState(false)
   const poem = f.poemId ? data.poems.find((p) => p.id === f.poemId) : undefined
-  const style = variant === 'note' ? ({ '--note': noteOf(f.id), '--tilt': `${tiltOf(f.id) * 0.6}deg` } as CSSProperties) : undefined
+  const style = variant === 'note' ? ({ '--c': toneOf(f.id) } as CSSProperties) : undefined
   return (
     <li className={cn('pm-frag', variant === 'note' ? 'is-note' : 'is-row')} style={style}>
       <div className="pm-frag-tools">

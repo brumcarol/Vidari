@@ -1,8 +1,8 @@
-import { useMemo, useState } from 'react'
+import { useMemo, useState, type CSSProperties } from 'react'
 import { Link } from '@tanstack/react-router'
 import { PenLine } from 'lucide-react'
 import { pageByKey } from '@/config/navigation'
-import { poemName, sortPoems } from '@/domain/poems'
+import { poemName, sortPoems, verses } from '@/domain/poems'
 import { EmptyState } from '@/design-system/components'
 import { PageHeader } from '../common/PageHeader'
 import { SubpageHub } from '../common/SubpageHub'
@@ -10,10 +10,8 @@ import { INVITES, LESSONS, PRACTICE } from './lab'
 import { dayIndex } from '../dashboard/extra/shared'
 import { todayISO } from '@/lib/format'
 import { usePoemsData } from './data'
-import { PoemCard, poemHref, QuickFragment, whenText } from './cards'
-import { fullStyle, fontById, useFont } from './look'
-
-
+import { poemHref, PoemSheet, QuickFragment, whenText } from './cards'
+import { toneOf } from '../common/tones'
 
 /** Poemas: o começo de tudo. Escrever na hora, continuar de onde parou e achar o resto. */
 export function PoemsHome() {
@@ -24,14 +22,13 @@ export function PoemsHome() {
   const last = active[0]
   const favorites = active.filter((p) => p.favorite).slice(0, 6)
   const drafts = active.filter((p) => p.status === 'rascunho').slice(0, 6)
-  const versionsOf = (id: string) => data.versions.filter((v) => v.poemId === id).length
-  const fragment = useMemo(() => {
+  const slips = useMemo(() => {
     const kept = data.fragments.filter((f) => f.status !== 'transformado')
-    if (!kept.length) return null
-    // um fragmento por dia (o mesmo o dia todo)
-    const day = Math.floor(Date.now() / 86_400_000)
-    return kept[day % kept.length]!
+    // quatro por dia (os mesmos o dia todo)
+    const start = kept.length > 4 ? Math.floor(Date.now() / 86_400_000) % kept.length : 0
+    return Array.from({ length: Math.min(4, kept.length) }, (_, i) => kept[(start + i) % kept.length]!)
   }, [data.fragments])
+  const inCollections = last ? data.collections.filter((c) => c.poemIds.includes(last.id)).map((c) => c.name) : []
   const hubInfo = useMemo(() => {
     const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`
     const year = String(new Date().getFullYear())
@@ -47,8 +44,6 @@ export function PoemsHome() {
       'poemas-mapa': plural(thisYear, `poema em ${year}`, `poemas em ${year}`),
     }
   }, [active, data.fragments, data.collections.length])
-  const lastStyle = fullStyle(last?.style)
-  useFont(lastStyle.font)
   return (
     <>
       <PageHeader page={page} />
@@ -71,14 +66,10 @@ export function PoemsHome() {
                 <PenLine aria-hidden /> Escrever um poema
               </Link>
             </div>
+          </div>
+          <div className="pm-slip">
             <QuickFragment />
           </div>
-          {fragment && (
-            <Link to={'/palavras/poemas/fragmentos' as never} className="pm-hero-frag" title="Um fragmento seu (muda a cada dia)">
-              <span className="pm-eyebrow">um fragmento seu</span>
-              <span className="pm-hero-frag-text">{fragment.text}</span>
-            </Link>
-          )}
         </section>
 
         {data.error && !data.poems.length ? (
@@ -87,48 +78,68 @@ export function PoemsHome() {
           </p>
         ) : null}
 
-        {last && (
-          <Link to={poemHref(last.id) as never} search={{ modo: 'escrever' } as never} className="card pm-continue">
-            <span className="pm-eyebrow">Continuar escrevendo</span>
-            <span className="pm-continue-name">
-              {poemName(last)} · {whenText(last.editedAt)}
-            </span>
-            <span className="pm-continue-text" style={{ fontFamily: fontById(lastStyle.font).stack }}>
-              {lastLines(last.body, last.caret)}
-            </span>
-            <span className="text-xs text-muted">Volta no mesmo lugar onde você parou.</span>
-          </Link>
+        {data.loading && !data.poems.length ? (
+          <p className="text-sm text-muted">Carregando os poemas…</p>
+        ) : last ? (
+          <>
+            <div className="pm-tt">
+              <h2>Você estava escrevendo</h2>
+              <span>editado {whenText(last.editedAt)}</span>
+            </div>
+            <div className="pm-cont">
+              <PoemSheet as="div" poem={last} big lines={12} />
+              <div>
+                <p className="m-0 text-sm text-muted">
+                  {verses(last.body).length} {verses(last.body).length === 1 ? 'verso' : 'versos'} · {last.status === 'rascunho' ? 'rascunho' : 'pronto'}
+                  {inCollections.length ? ` · na coleção ${inCollections.join(', ')}` : ''}
+                </p>
+                <div className="flex flex-wrap gap-2">
+                  <Link to={poemHref(last.id) as never} search={{ modo: 'escrever' } as never} className="btn btn-primary" aria-label={`Continuar escrevendo ${poemName(last)}`}>
+                    Continuar
+                  </Link>
+                  <Link to={poemHref(last.id) as never} className="btn btn-secondary">
+                    Ler
+                  </Link>
+                </div>
+                {active.length > 1 && (
+                  <section aria-labelledby="pm-recentes-h" className="flex flex-col gap-2">
+                    <div className="pm-tt is-sm">
+                      <h2 id="pm-recentes-h">Recentes</h2>
+                      <Link to={'/palavras/poemas/biblioteca' as never}>ver todos ›</Link>
+                    </div>
+                    <ul className="pm-leafs is-3" aria-label="Poemas recentes">
+                      {active.slice(1, 4).map((p) => (
+                        <PoemSheet key={p.id} poem={p} lines={4} />
+                      ))}
+                    </ul>
+                  </section>
+                )}
+              </div>
+            </div>
+          </>
+        ) : (
+          <EmptyState title="Nenhum poema ainda.">Toque em “Escrever um poema”. Só o texto é preciso: título, capa e o resto são opcionais.</EmptyState>
         )}
 
-        <section aria-labelledby="pm-recentes-h" className="flex flex-col gap-3">
-          <div className="flex items-baseline justify-between gap-2">
-            <h2 id="pm-recentes-h" className="pm-h2">
-              Recentes
-            </h2>
-            {active.length > 0 && (
-              <Link to={'/palavras/poemas/biblioteca' as never} className="text-sm font-semibold text-brand">
-                ver todos ›
-              </Link>
-            )}
-          </div>
-          {data.loading && !data.poems.length ? (
-            <p className="text-sm text-muted">Carregando os poemas…</p>
-          ) : active.length ? (
-            <ul className="pm-grid" aria-label="Poemas recentes">
-              {active.slice(0, 8).map((p) => (
-                <PoemCard key={p.id} poem={p} versions={versionsOf(p.id)} />
+        {slips.length > 0 && (
+          <section aria-labelledby="pm-frag-h" className="flex flex-col gap-3">
+            <div className="pm-tt">
+              <h2 id="pm-frag-h">Fragmentos soltos</h2>
+              <Link to={'/palavras/poemas/fragmentos' as never}>ver todos ›</Link>
+            </div>
+            <ul className="pm-slips" aria-label="Fragmentos soltos">
+              {slips.map((f) => (
+                <li key={f.id} style={{ '--c': toneOf(f.id) } as CSSProperties}>
+                  <Link to={'/palavras/poemas/fragmentos' as never}>{f.text}</Link>
+                </li>
               ))}
             </ul>
-          ) : (
-            <div className="card">
-              <EmptyState title="Nenhum poema ainda.">Toque em “Escrever um poema”. Só o texto é preciso: título, capa e o resto são opcionais.</EmptyState>
-            </div>
-          )}
-        </section>
+          </section>
+        )}
 
         {(favorites.length > 0 || drafts.length > 0) && (
           <div className="grid gap-4 tablet:grid-cols-2">
-            <section className="card pm-side-card" aria-labelledby="pm-fav-h">
+            <section className="pm-plain" aria-labelledby="pm-fav-h">
               <h2 id="pm-fav-h" className="pm-h2">
                 Favoritos
               </h2>
@@ -145,7 +156,7 @@ export function PoemsHome() {
                 <p className="pm-hint">Toque no coração de um poema para ele aparecer aqui.</p>
               )}
             </section>
-            <section className="card pm-side-card" aria-labelledby="pm-draft-h">
+            <section className="pm-plain" aria-labelledby="pm-draft-h">
               <h2 id="pm-draft-h" className="pm-h2">
                 Rascunhos
               </h2>
@@ -178,11 +189,4 @@ export function PoemsHome() {
       </div>
     </>
   )
-}
-
-/** As linhas antes do ponto onde ela parou (até 3). */
-function lastLines(body: string, caret: number | null | undefined) {
-  const upto = body.slice(0, Math.min(caret ?? body.length, body.length))
-  const lines = upto.split('\n').filter((l, i, a) => l.trim() || i === a.length - 1)
-  return lines.slice(-3).join('\n') || 'Página em branco.'
 }
