@@ -132,7 +132,7 @@ export function PoemFragmentsPage() {
         )}
         <p className="pm-hint">“Transformar em poema” (✎) abre um poema novo com o fragmento dentro. O fragmento continua igual e passa a mostrar para qual poema foi.</p>
       </div>
-      <Dialog open={!!openF} onOpenChange={(o) => !o && setOpened(null)} title="Fragmento">
+      <Dialog side open={!!openF} onOpenChange={(o) => !o && setOpened(null)} title="Fragmento">
         {openF && (
           <ul className="pm-frags" aria-label="Fragmento aberto">
             <FragmentCard f={openF} tagSuggestions={tags} variant="note" />

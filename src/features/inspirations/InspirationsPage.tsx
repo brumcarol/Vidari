@@ -259,11 +259,18 @@ function CategoryGrid({ cats, all, onEnter, onEdit, onOpen, onNew }: { cats: Ins
 function CategoryTile({ cat, color, subs, onEnter, onEdit, onOpen, drag }: { cat: Inspiration; color: string; subs: Inspiration[]; onEnter: () => void; onEdit: () => void; onOpen: (i: Inspiration) => void; drag?: { row: { 'data-reorder-id'?: string; className?: string }; handle: React.ReactNode } }) {
   const links = [cat, ...subs].reduce((n, i) => n + linkCount(i.links), 0)
   const Art = artOf(cat.name)
-  const max = cat.favorite ? 8 : 4
+  const max = 4
   const shown = subs.length > max ? subs.slice(0, max - 1) : subs
   return (
-    <div role="listitem" data-reorder-id={drag?.row['data-reorder-id']} className={cn('im-tile', cat.favorite && 'is-big', drag?.row.className)} style={{ '--p': color } as React.CSSProperties}>
-      <Art className="im-art" aria-hidden />
+    <div role="listitem" data-reorder-id={drag?.row['data-reorder-id']} className={cn('im-tile is-mosaic', drag?.row.className)} style={{ '--p': color } as React.CSSProperties}>
+      <span className="im-mos" aria-hidden>
+        <i>
+          <Art />
+        </i>
+        <i />
+        <i />
+        <i />
+      </span>
       <div className="im-top">
         <button type="button" className="im-open" onClick={onEnter} aria-label={`Abrir ${cat.name}`}>
           <small>{groupLabel(groupOf(cat))}</small>

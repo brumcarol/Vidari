@@ -1178,3 +1178,10 @@ Ela não quis Materiais e Biblioteca iguais ao Fichário: viraram páginas comun
 - Diário: ontem à esquerda, hoje à direita; as setas voltam de dois em dois dias escritos. No celular, hoje vem primeiro.
 - Modelo de página extra: “Criar um modelo” abre uma página em branco e “Salvar como modelo”, no topo, guarda (mesmo nome = atualiza).
 - Saiu do Arquivo pessoal o bloco “Cuidar dos meus dados” (PDF e apagar tudo), a pedido dela. O PDF continua em cima.
+
+## D283 — Lateral para criar e editar; Treinos em páginas (23/12)
+- No computador e no tablet, toda janela com formulário abre à direita (regra única no CSS, `.dialog-content:has(form)`); janela sem `<form>` usa `side`. Os botões do fim ficam colados embaixo.
+- Treinos: `saude-treinos` é a principal; `treinos-rotina`, `treinos-catalogo`, `treinos-exercicios` e `treinos-montar` são filhas dela. As tabelas são as mesmas. A cor de um treino é a escolhida ou uma por ordem (`colorOf`).
+- Rio das emoções: conta quantas vezes cada emoção foi registrada em cada um dos últimos 6 meses (as 5 mais frequentes), sem interpretação.
+- O desenho do hábito vem do nome (`HabitIcon`); sem palavra conhecida, o símbolo do pilar. O jeito “Clássico” continua no olho.
+- Contadores claros (jeitos Mistura e Cores) ficaram brancos, para não parecerem da cor do fundo.

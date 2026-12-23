@@ -323,7 +323,7 @@ function UseDialog({ food, it, onClose }: { food: Food; it: FoodItem; onClose: (
   const [comment, setComment] = useState('')
   const [photo, setPhoto] = useState<string[]>([])
   return (
-    <Dialog open onOpenChange={(o) => !o && onClose()} title={`Como ficou: ${it.name}`}>
+    <Dialog side open onOpenChange={(o) => !o && onClose()} title={`Como ficou: ${it.name}`}>
       <div className="flex flex-col gap-3">
         <TextField label="Data" type="date" value={day} onChange={(e) => setDay(e.target.value)} />
         <div className="flex items-center gap-1" role="group" aria-label="Avaliação">

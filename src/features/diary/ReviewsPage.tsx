@@ -1,16 +1,17 @@
-import { useRef, type CSSProperties } from 'react'
+import { useRef, useState, type CSSProperties } from 'react'
 import { useNavigate, useSearch } from '@tanstack/react-router'
 import { Trash2 } from 'lucide-react'
 import type { TherapyEntry } from '@/domain/entities'
-import { addDaysISO, todayISO, weekdayOfISO } from '@/lib/format'
+import { addDaysISO, localDayOf, todayISO, weekdayOfISO } from '@/lib/format'
 import { nowISO } from '@/lib/id'
 import { journeyByKey } from './content/journeys'
 import { REVIEW_TYPES, type ReviewType } from './content/tools'
 import type { ReviewsSearch } from './search'
-import { useDiaryData, useEntrySaver, whenShort } from './data'
+import { useDiaryData, useEntrySaver } from './data'
+import { emotionColor, strongestByDay } from './emotion'
 import { AutoArea, DiaryPage, useDeleteEntry } from './ui'
 import { useReviewRoutine, type RoutineReview } from './reviewRoutine'
-import { PillSelect } from '../common/Toolbar'
+import { CountChips, PillSelect } from '../common/Toolbar'
 import { cn } from '@/lib/cn'
 import { toneAt } from '../common/tones'
 
@@ -29,6 +30,17 @@ export function reviewTitle(type: ReviewType, today: string, journey?: string): 
   return journeyByKey(journey ?? '')?.title ?? 'jornada'
 }
 
+/** As cores das emoções registradas no período da revisão (o dia, a semana ou o mês), para a faixa do cartão. */
+function reviewColors(r: TherapyEntry, entries: TherapyEntry[]): string[] {
+  const day = localDayOf(r.at)
+  const monday = addDaysISO(day, -((weekdayOfISO(day) + 6) % 7))
+  const [from, to] = r.data?.type === 'semanal' ? [monday, addDaysISO(monday, 6)] : r.data?.type === 'mensal' ? [`${day.slice(0, 7)}-01`, `${day.slice(0, 7)}-31`] : [day, day]
+  return [...strongestByDay(entries)]
+    .filter(([d]) => d >= from && d <= to)
+    .sort(([a], [b]) => a.localeCompare(b))
+    .map(([, m]) => emotionColor(m.emotion))
+}
+
 /** Diário › Revisões: diária, semanal, mensal e por jornada. Opcionais; as anteriores ficam para reler. */
 export function ReviewsPage() {
   const search = useSearch({ strict: false }) as ReviewsSearch
@@ -40,6 +52,10 @@ export function ReviewsPage() {
   const started = data.journeys.map((j) => journeyByKey(j.journey)).filter((m) => !!m)
   const rr = useReviewRoutine()
   const pendingJourneys = data.journeys.filter((j) => rr.journeyTask(j.journey)?.status === 'pendente').length
+  const [type, setType] = useState<ReviewType | ''>('')
+  const [journey, setJourney] = useState('')
+  const journeys = [...new Set(reviews.map((r) => r.data?.journey as string | undefined).filter((k): k is string => !!k))]
+  const shown = reviews.filter((r) => (!type || r.data?.type === type) && (!journey || r.data?.journey === journey))
   const go = (s: ReviewsSearch) => void navigate({ to: '/palavras/diario/revisoes' as never, search: s as never })
   return (
     <DiaryPage pageKey="diario-revisoes" wide>
@@ -47,8 +63,8 @@ export function ReviewsPage() {
       <div className="dt-review-types">
         {REVIEW_TYPES.map((r, i) => (
           <div key={r.key} className="dt-review" style={{ '--c': toneAt([0, 1, 2, 4][i] ?? 0) } as CSSProperties} aria-label={`Revisão ${r.label.toLowerCase()}`} aria-current={search.tipo === r.key && !opened ? 'true' : undefined}>
-            <b>{r.label}</b>
-            <span className="text-sm text-muted">{r.desc}</span>
+            <b>{r.key === 'jornada' ? 'Por jornada' : r.label}</b>
+            <span className="text-sm">{r.desc}</span>
             {r.key === 'jornada' ? (
               <span className="dt-hint">Quando você conclui uma jornada, a revisão dela vira uma pendência (para hoje), até ser feita.{pendingJourneys ? ` Agora: ${pendingJourneys} para fazer.` : ''}</span>
             ) : (
@@ -84,24 +100,36 @@ export function ReviewsPage() {
         )
       ) : null}
 
-      <section className="card dt-form" aria-labelledby="dt-prev">
-        <h2 id="dt-prev" className="dt-h2">
-          Revisões anteriores
-        </h2>
-        {reviews.length ? (
-          <ul className="dt-records">
-            {reviews.map((r) => {
-              const t = REVIEW_TYPES.find((x) => x.key === r.data?.type)
-              const n = Object.values((r.data?.answers ?? {}) as Record<string, { a: string }>).filter((x) => x.a?.trim()).length
+      <section className="flex flex-col gap-3" aria-labelledby="dt-prev">
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+          <h2 id="dt-prev" className="dt-h2">
+            Revisões anteriores
+          </h2>
+          {reviews.length > 0 && (
+            <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Filtrar as revisões">
+              <CountChips label="Tipo" value={type} options={[{ value: '' as ReviewType | '', label: 'Todas', n: reviews.length }, ...REVIEW_TYPES.map((r) => ({ value: r.key as ReviewType | '', label: r.label, n: reviews.filter((x) => x.data?.type === r.key).length }))]} onChange={(v) => (setType(v), setJourney(''))} />
+              {type === 'jornada' && journeys.length > 0 && <PillSelect label="Jornada" value={journey} neutral="" onChange={setJourney} options={[{ value: '', label: 'todas' }, ...journeys.map((k) => ({ value: k, label: journeyByKey(k)?.title ?? k }))]} />}
+            </div>
+          )}
+        </div>
+        {shown.length ? (
+          <ul className="dt-revs">
+            {shown.map((r) => {
+              const i = REVIEW_TYPES.findIndex((x) => x.key === r.data?.type)
+              const said = Object.values((r.data?.answers ?? {}) as Record<string, { a: string }>).filter((x) => x.a?.trim())
+              const colors = reviewColors(r, data.entries)
               return (
-                <li key={r.id}>
-                  <button type="button" className="min-w-0 flex-1 text-left" onClick={() => go({ abrir: r.id })}>
-                    <b>
-                      {t?.label ?? 'Revisão'} · {r.title}
-                    </b>
-                    <span className="block text-xs text-muted">
-                      {whenShort(r.at)} · {n} {n === 1 ? 'resposta' : 'respostas'}
+                <li key={r.id} style={{ '--c': toneAt([0, 1, 2, 4][i] ?? 0) } as CSSProperties}>
+                  <button type="button" className="dt-rev" onClick={() => go({ abrir: r.id })}>
+                    <span className="dt-rev-fx" aria-hidden>
+                      {(colors.length ? colors : ['var(--c)']).map((c, k) => (
+                        <i key={k} style={{ background: c }} />
+                      ))}
                     </span>
+                    <small>{i < 0 ? 'Revisão' : i === 3 ? 'Por jornada' : REVIEW_TYPES[i]!.label}</small>
+                    <b>{r.title}</b>
+                    {said[0] && <q>{said[0].a.trim()}</q>}
+                    <span className="dt-rev-go">reler ›</span>
                   </button>
                   <button type="button" className="dt-icon" aria-label="Excluir revisão" onClick={() => del(r, 'esta revisão') && opened?.id === r.id && go({})}>
                     <Trash2 aria-hidden />
@@ -111,7 +139,7 @@ export function ReviewsPage() {
             })}
           </ul>
         ) : (
-          <p className="m-0 text-sm text-muted">Nenhuma revisão feita ainda.</p>
+          <p className="m-0 text-sm text-muted">{reviews.length ? 'Nenhuma revisão com este filtro.' : 'Nenhuma revisão feita ainda.'}</p>
         )}
       </section>
     </DiaryPage>

@@ -1301,3 +1301,9 @@ Listas com data no Calendário; aviso de estoque da casa e dos gatos; dia de tre
 - Diário: ontem e hoje na ordem certa e folheável; páginas extras abrem direto nos modelos; Arquivo, Retrospectiva e semana sem a cor do fundo.
 - Diário de leitura: cada livro em três páginas (avaliação, frases com comentário, diário), e o Meu diário passa por todas.
 - Diário terapêutico: “Registrar hoje” em botão, Sumário e Diário emocional em blocos brancos, reflexão menor e em verde claro, Arquivo pessoal sem o bloco de baixo.
+
+## 23/12 — Treinos, Diário terapêutico, Hábitos, Metas, Inspirações e Explorar novos ✔
+- Criar e editar abrem na lateral, no site inteiro, com os botões sempre embaixo; a paginazinha ficou só com o principal.
+- Treinos: página principal (treino de hoje, semana em bolinhas, evolução) e as subpáginas Rotina, Catálogo de treinos, Catálogo de exercícios e Montar a rotina. “Série de treino” agora se chama “treino”.
+- Diário terapêutico: mapa em trilha, caixa de ferramentas colorida, rio das emoções, marcos e Revisões anteriores em cartões com filtro (diária, semanal, mensal e por jornada).
+- Hábitos com bolinhas grandes, metas com anel, passos do projeto em linha, Inspirações em mosaico, Explorar com cartões menores e “Por onde andei”.

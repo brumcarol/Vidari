@@ -77,7 +77,7 @@ export function ExercisePage({ id }: { id: string }) {
         facts={[
           { k: 'Prescrição', v: prescriptionLabel(rx) || '—' },
           ...(ex.distance ? [{ k: 'Distância', v: ex.distance }] : []),
-          { k: 'Em séries', v: String(inSessions.length) },
+          { k: 'Em treinos', v: String(inSessions.length) },
           ...(lastLoad ? [{ k: 'Última carga', v: `${num(lastLoad.load!)} (${dateShort(lastLoad.date)})` }] : []),
         ]}
         peekInfo={{
@@ -90,7 +90,7 @@ export function ExercisePage({ id }: { id: string }) {
           facts: [
             { k: 'Prescrição', v: prescriptionLabel(rx) || null },
             { k: 'Grupo ou região', v: ex.region },
-            { k: 'Em séries', v: inSessions.length ? inSessions.map((s) => s.name).join(', ') : null },
+            { k: 'Em treinos', v: inSessions.length ? inSessions.map((s) => s.name).join(', ') : null },
           ],
           text: ex.description,
           extra: ex.startPosition || ex.steps.length || ex.guidance ? <div className="ph-how">{how}</div> : null,
@@ -98,7 +98,7 @@ export function ExercisePage({ id }: { id: string }) {
         actions={
           <>
             <Button size="sm" onClick={() => setToSeries(true)}>
-              <Plus /> Pôr numa série
+              <Plus /> Pôr num treino
             </Button>
             <Button size="sm" variant="secondary" onClick={() => startExercise(ex.id)}>
               <Play /> Fazer só este agora
@@ -155,7 +155,7 @@ export function ExercisePage({ id }: { id: string }) {
         }
         side={
           <>
-            <Panel title="Nas séries">
+            <Panel title="Nos treinos">
               {inSessions.length ? (
                 <ul className="m-0 flex list-none flex-col gap-1 p-0">
                   {inSessions.map((s) => (
@@ -168,7 +168,7 @@ export function ExercisePage({ id }: { id: string }) {
                   ))}
                 </ul>
               ) : (
-                <Empty>Ainda não está em nenhuma série.</Empty>
+                <Empty>Ainda não está em nenhum treino.</Empty>
               )}
             </Panel>
             <Panel title="Detalhes">
@@ -307,7 +307,7 @@ export function SessionPage({ id }: { id: string }) {
                 {rows.length > 1 && <small className="text-muted">Use as setas para mudar a ordem.</small>}
               </div>
               {rows.length ? (
-                <ol className="sess-ex-list" aria-label="Exercícios da série">
+                <ol className="sess-ex-list" aria-label="Exercícios do treino">
                   {rows.map(({ it, i, ex, rx }) => (
                     <li key={it.id} style={{ '--m': modalityColor(ex?.modality ?? s.modality) } as CSSProperties}>
                       <span className="fit-step-n">{i + 1}</span>
@@ -330,7 +330,7 @@ export function SessionPage({ id }: { id: string }) {
                           <button type="button" className="icon-btn" aria-label={`Descer ${ex?.name ?? 'exercício'}`} disabled={i === rows.length - 1} onClick={() => itemsApi.move(i, 1)}>
                             <ArrowDown className="h-3.5 w-3.5" />
                           </button>
-                          <button type="button" className="icon-btn" aria-label={`Tirar ${ex?.name ?? 'exercício'} desta série`} onClick={() => itemsApi.remove(it.id)}>
+                          <button type="button" className="icon-btn" aria-label={`Tirar ${ex?.name ?? 'exercício'} deste treino`} onClick={() => itemsApi.remove(it.id)}>
                             <X className="h-4 w-4" />
                           </button>
                         </span>

@@ -1,6 +1,6 @@
 import { useMemo, useState, type CSSProperties } from 'react'
 import { useNavigate, useSearch } from '@tanstack/react-router'
-import { ArrowDown, ArrowUp, BriefcaseMedical, ChevronLeft, ChevronRight, Heart, ListChecks, Pencil, Plus, Repeat, Sparkles, Trash2, type LucideIcon, X, Zap } from 'lucide-react'
+import { ArrowDown, ArrowUp, BriefcaseMedical, ChevronLeft, ChevronRight, CloudRain, Flag, Footprints, HandHeart, Heart, ListChecks, type LucideIcon, MessageCircle, Pencil, Plus, Repeat, Sparkles, Sprout, Trash2, X, Zap } from 'lucide-react'
 import type { TherapyEntry } from '@/domain/entities'
 import { Button } from '@/design-system/components'
 import { toast } from '@/design-system/components/Toaster'
@@ -54,6 +54,9 @@ export function ToolsPage() {
     </DiaryPage>
   )
 }
+
+/** O desenho de cada passo na trilha. */
+const STEP_ICONS: Record<string, LucideIcon> = { situation: CloudRain, thought: MessageCircle, emotion: Heart, reaction: Zap, need: HandHeart, future: Sprout, behavior: Footprints, result: Flag, repeat: Repeat, other: Sprout }
 
 /** O nome curto de um passo: "Situação", "Pensamento", "O que eu precisava"… */
 const stepName = (st: FieldDef[]) => {
@@ -156,30 +159,42 @@ function FieldTool({ kind, fields, title, intro, save }: { kind: 'gatilho' | 'pa
       <section className="flex min-w-0 flex-col gap-3" aria-label="Registros salvos">
         {list.length ? (
           list.map((e) => (
-            <article key={e.id} className="card dt-tool-card">
-              <div className="flex items-start gap-2">
-                <span className="dt-eyebrow flex-1">{whenShort(e.at)}</span>
+            <article key={e.id} className="dt-path">
+              <header>
+                <h3>{kind === 'gatilho' ? 'Mapa' : 'Padrão'} de {whenShort(e.at)}</h3>
                 <button type="button" className="dt-icon" aria-label="Editar" onClick={() => edit(e)}>
                   <Pencil aria-hidden />
                 </button>
                 <button type="button" className="dt-icon" aria-label="Excluir" onClick={() => del(e)}>
                   <Trash2 aria-hidden />
                 </button>
-              </div>
+              </header>
               <dl>
-                {fields
-                  .filter((f) => dataText(e, f.id))
-                  .map((f) => (
-                    <div key={f.id}>
-                      <dt>{f.label}</dt>
-                      <dd>{dataText(e, f.id)}</dd>
-                    </div>
-                  ))}
+                {steps
+                  .filter((st) => st.some((f) => dataText(e, f.id)))
+                  .map((st) => {
+                    const i = steps.indexOf(st)
+                    const I = STEP_ICONS[st[0]!.id] ?? Sparkles
+                    return (
+                      <div key={st[0]!.id} style={{ '--c': toneAt(i) } as CSSProperties}>
+                        <i aria-hidden>
+                          <I />
+                        </i>
+                        <dt>{stepName(st)}</dt>
+                        <dd>
+                          {st
+                            .map((f) => (f.kind === 'intensity' ? (dataText(e, f.id) ? `${dataText(e, f.id)} de 10` : '') : dataText(e, f.id)))
+                            .filter(Boolean)
+                            .join(', ')}
+                        </dd>
+                      </div>
+                    )
+                  })}
               </dl>
             </article>
           ))
         ) : (
-          <p className="card m-0 p-4 text-sm text-muted">Nada salvo ainda. O que você registrar aparece aqui, do mais novo para o mais antigo.</p>
+          <p className="dt-path m-0 text-sm text-muted">Nada salvo ainda. O que você registrar aparece aqui em forma de trilha, do mais novo para o mais antigo.</p>
         )}
       </section>
     </div>
@@ -216,11 +231,11 @@ function Toolbox() {
         <p className="dt-hint m-0">O que costuma ajudar você em cada situação. Só estratégias suas: o app não sugere nem avalia nada.</p>
       </div>
       <div className="dt-toolbox">
-        {situations.map((sit) => {
+        {situations.map((sit, si) => {
           const mine = strategies.filter((s) => dataText(s, 'situation') === sit).sort((a, b) => a.position - b.position)
           const custom = !(TOOLBOX_SITUATIONS as readonly string[]).includes(sit)
           return (
-            <section key={sit} className="card dt-box" aria-label={sit}>
+            <section key={sit} className="dt-box" style={{ '--c': toneAt(si) } as CSSProperties} aria-label={sit}>
               <div className="flex items-center gap-2">
                 <b className="flex-1">{sit}</b>
                 {custom && !mine.length && (
@@ -261,7 +276,7 @@ function Toolbox() {
             </section>
           )
         })}
-        <section className="card dt-box is-new" aria-label="Nova situação">
+        <section className="dt-box is-new" aria-label="Nova situação">
           <b>Outra situação</b>
           <div className="flex gap-1">
             <input className="input input-sm flex-1" aria-label="Nome da situação" value={newSit} maxLength={60} onChange={(e) => setNewSit(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && addSituation()} />
@@ -398,10 +413,10 @@ function Discoveries() {
       </div>
       {list.length ? (
         <ul className="dt-discoveries">
-          {list.map((e) => {
+          {list.map((e, ei) => {
             const src = e.data?.source as DiscoverySource | undefined
             return (
-              <li key={e.id} className="card">
+              <li key={e.id} style={{ '--c': toneAt(ei) } as CSSProperties}>
                 <div className="flex items-start gap-2">
                   <b className="flex-1">{e.title || 'Descoberta'}</b>
                   <button type="button" className="dt-icon" aria-pressed={e.favorite} aria-label={e.favorite ? 'Tirar dos favoritos' : 'Favoritar'} onClick={() => saver.update(e.id, { favorite: !e.favorite })}>

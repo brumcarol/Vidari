@@ -623,7 +623,7 @@ function FoodCatsDialog({ food, onClose }: { food: Food; onClose: () => void }) 
   const upd = (i: number, p: Partial<FoodCat>) => setList((l) => l.map((c, j) => (j === i ? { ...c, ...p } : c)))
   const mv = (i: number, d: number) => setList((l) => { const n = [...l]; const [x] = n.splice(i, 1); n.splice(Math.max(0, Math.min(n.length, i + d)), 0, x!); return n })
   return (
-    <Dialog open onOpenChange={(o) => !o && onClose()} title="Categorias da Biblioteca" wide>
+    <Dialog side open onOpenChange={(o) => !o && onClose()} title="Categorias da Biblioteca" wide>
       <div className="flex flex-col gap-2">
         {list.map((c, i) => (
           <div key={c.id} className="fd-cat-row">
@@ -714,7 +714,7 @@ function Builder({ food, onClose, onOpen }: { food: Food; onClose: () => void; o
   })
   const save = () => food.insertItem.mutate({ ...montagem, name: (name.trim() || auto || 'Montagem').slice(0, 200), category: null } as never)
   return (
-    <Dialog open onOpenChange={(o) => !o && onClose()} title="Montar prato" wide>
+    <Dialog side open onOpenChange={(o) => !o && onClose()} title="Montar prato" wide>
       <div className="fd-pills mb-3" role="group" aria-label="Tipo de prato">
         <button type="button" aria-pressed={type === 'tradicional'} onClick={() => (setType('tradicional'), setSel({}))}>
           Tradicional

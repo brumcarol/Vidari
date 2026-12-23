@@ -378,7 +378,7 @@ function CategoryDialog({ cat, v, onClose, onCreated }: { cat: VisualCategory | 
     onClose()
   }
   return (
-    <Dialog open onOpenChange={(o) => !o && onClose()} title={cat ? 'Editar categoria' : 'Nova categoria'} description="Sem limite de categorias. Apagar uma categoria nunca apaga as imagens.">
+    <Dialog side open onOpenChange={(o) => !o && onClose()} title={cat ? 'Editar categoria' : 'Nova categoria'} description="Sem limite de categorias. Apagar uma categoria nunca apaga as imagens.">
       <div className="flex flex-col gap-3">
         <TextField label="Nome" value={name} maxLength={80} onChange={(e) => setName(e.target.value)} />
         <TextArea label="Descrição" value={desc} maxLength={2000} onChange={(e) => setDesc(e.target.value)} />

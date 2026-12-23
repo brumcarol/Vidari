@@ -152,7 +152,7 @@ function DiscoveryForm({ onOpenChange, entry, initial }: { onOpenChange: (o: boo
     onOpenChange(false)
   }
   return (
-    <Dialog open onOpenChange={onOpenChange} title={entry ? 'Editar descoberta' : 'Guardar como descoberta'} description="Uma ideia, uma frase ou um trecho que você quer reencontrar. Nada é copiado sozinho: só o que você escolher.">
+    <Dialog side open onOpenChange={onOpenChange} title={entry ? 'Editar descoberta' : 'Guardar como descoberta'} description="Uma ideia, uma frase ou um trecho que você quer reencontrar. Nada é copiado sozinho: só o que você escolher.">
       <div className="flex flex-col gap-3">
         <label className="dt-field">
           <span className="dt-label">Título (opcional)</span>

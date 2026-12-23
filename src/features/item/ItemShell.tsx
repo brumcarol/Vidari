@@ -60,7 +60,9 @@ export function ItemHero({ back, kind, title, subtitle, facts, media, actions, c
   const peek = useInPeek()
   const side = useInSide()
   if ((peek || side) && peekInfo) {
-    const rows = (peekInfo.facts ?? []).filter((r) => r.v !== null && r.v !== undefined && r.v !== false && r.v !== '')
+    const all = (peekInfo.facts ?? []).filter((r) => r.v !== null && r.v !== undefined && r.v !== false && r.v !== '')
+    // a paginazinha é um resumo (23/12): só os quatro primeiros fatos; o resto fica na lateral e na página inteira
+    const rows = peek ? all.slice(0, 4) : all
     return (
       <header className="item-hero ph">
         <div className="ph-head">
@@ -277,7 +279,7 @@ export function Props({ rows }: { rows: { k: string; v: ReactNode }[] }) {
   const peek = useInPeek()
   const shown = rows.filter((r) => r.v !== null && r.v !== undefined && r.v !== false && r.v !== '')
   if (!shown.length) return null
-  if (peek) return <Ingredients rows={shown} />
+  if (peek) return <Ingredients rows={shown.slice(0, 5)} />
   return (
     <dl className="item-props">
       {shown.map((r) => (

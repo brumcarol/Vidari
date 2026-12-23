@@ -16,7 +16,7 @@ import { PageHeader } from '../common/PageHeader'
 import { DrawButton } from '../draw/DrawDialog'
 import { HubPanel, PanelBars, PanelEmpty, PanelRow } from '../common/HubPanel'
 import { SubpageHub } from '../common/SubpageHub'
-import { StatStrip } from '../common/StatStrip'
+import { CountChips } from '../common/Toolbar'
 import { ForeignView } from '../catalog/ForeignView'
 import { placeItem } from '../catalog/adapters'
 import { allViewOptions, type AnyView } from '../catalog/options'
@@ -162,7 +162,7 @@ export function ExplorePage() {
       <div className="mx-auto flex max-w-[1240px] flex-col gap-5 px-4 pb-48 pt-6 tablet:px-8 tablet:pb-36">
         <SubpageHub parent="explorar" label="Partes de Explorar" info={{ 'explorar-avaliacoes': `${reviewsToWrite} para escrever · ${reviewsDone} ${reviewsDone === 1 ? 'escrita' : 'escritas'}` }} />
         {view === 'cards' && next[0] && <NextVisit r={next[0]} {...actions} />}
-        <StatStrip label="Contadores" buttons items={STATS.map((st) => ({ key: st.key, label: st.label, value: st.n, pct: counts.todos ? (st.n / counts.todos) * 100 : 0, pressed: show === st.key, onClick: () => setShow(st.key) }))} />
+        <CountChips label="Contadores" value={show} options={STATS.map((st) => ({ value: st.key, label: st.label, n: st.n }))} onChange={setShow} />
 
         <div className="page-toolbar">
           <ViewTabs label="Visualização dos lugares" options={OPTIONS} enabled={views.enabled} value={view} onChange={setPicked} />
@@ -219,6 +219,12 @@ export function ExplorePage() {
               ) : (
                 <PanelEmpty>Nenhum lugar esperando avaliação.</PanelEmpty>
               ),
+            },
+            {
+              id: 'andei',
+              title: 'Por onde andei',
+              size: 'p',
+              body: <MonthsOut places={places} today={today} />,
             },
             {
               id: 'quero',
@@ -367,6 +373,28 @@ function PlaceCardFacts({ p }: { p: Place }) {
   const bits = [visits ? `${visits} ${visits === 1 ? 'visita' : 'visitas'}` : null, sc.count ? `média das visitas ${sc.score!.toLocaleString('pt-BR')}★` : null, m.spent ? `gastei ${priceLabel(m.spent)}` : null, m.wantedCount ? `${m.wantedCount} ${m.wantedCount === 1 ? 'desejo' : 'desejos'}${m.estimate ? ` (~${priceLabel(m.estimate)})` : ''}` : null, m.budget != null ? `orçamento ${priceLabel(m.budget)}` : null].filter(Boolean)
   if (!bits.length) return null
   return <small className="place-facts">{bits.join(' · ')}</small>
+}
+
+/** Por onde andei: uma bolinha por mês, maior quanto mais visitas (os últimos 6 meses). */
+function MonthsOut({ places, today }: { places: Place[]; today: string }) {
+  const months = Array.from({ length: 6 }, (_, i) => new Date(Date.UTC(Number(today.slice(0, 4)), Number(today.slice(5, 7)) - 6 + i, 1)).toISOString().slice(0, 7))
+  const days = places.flatMap((p) => [...new Set([...(p.visits ?? []).map((v) => v.date), p.visitedOn].filter(Boolean) as string[])])
+  return (
+    <ol className="xm" aria-label="Visitas por mês">
+      {months.map((m) => {
+        const n = days.filter((d) => d.startsWith(m)).length
+        const z = `${1.2 + Math.min(5, n) * 0.45}rem`
+        return (
+          <li key={m}>
+            <i className={n ? undefined : 'is-zero'} style={{ width: z, height: z }}>
+              {n || ''}
+            </i>
+            {new Date(`${m}-15T12:00:00`).toLocaleDateString('pt-BR', { month: 'short' }).replace('.', '')}
+          </li>
+        )
+      })}
+    </ol>
+  )
 }
 
 /** A foto do lugar; sem foto, a cor e o ícone da categoria. */

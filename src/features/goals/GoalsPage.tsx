@@ -89,10 +89,6 @@ export function GoalsPage() {
   const peek = usePeek((s) => s.open)
   const open = (e: Entry) => peek({ tipo: e.kind === 'meta' ? 'meta' : 'projeto', id: e.kind === 'meta' ? e.goal.id : e.project.id })
 
-  // em destaque: a meta aberta de prazo mais próximo
-  const focus = entries.filter((e): e is GoalEntry => e.kind === 'meta' && !!dueOf(e) && !STATUSES[statusOf(e)].closed).sort((a, b) => dueOf(a)!.localeCompare(dueOf(b)!))[0]
-  const rest = entries.filter((e) => e !== focus)
-
   return (
     <MyOrderScope order={order}>
       <PageHeader page={page} />
@@ -141,9 +137,8 @@ export function GoalsPage() {
           </div>
         ) : (
           <>
-            {(view === 'cards' || view === 'pillars') && focus && <GoalHero e={focus} src={src} today={today} onOpen={() => open(focus)} />}
-            {view === 'cards' && <Cards entries={rest} mine={order.on} src={src} today={today} onOpen={open} />}
-            {view === 'pillars' && <ByPillar entries={rest} src={src} today={today} onOpen={open} />}
+            {view === 'cards' && <Cards entries={entries} mine={order.on} src={src} today={today} onOpen={open} />}
+            {view === 'pillars' && <ByPillar entries={entries} src={src} today={today} onOpen={open} />}
             {view === 'timeline' && <Timeline entries={entries} today={today} onOpen={open} />}
             {view === 'table' && <Table entries={entries} today={today} onOpen={open} />}
           </>
@@ -362,33 +357,6 @@ function ProjectCard({ e, today, onOpen }: { e: ProjectEntry; today: string; onO
   )
 }
 const stepsLabel = (e: ProjectEntry) => `${e.p.done} de ${e.p.total} ${e.p.total === 1 ? 'etapa' : 'etapas'}`
-
-/** Em destaque (23/12, opção A): a meta de prazo mais próximo. */
-function GoalHero({ e, src, today, onOpen }: { e: GoalEntry; src: ListProps['src']; today: string; onOpen: () => void }) {
-  const due = dueOf(e)!
-  return (
-    <article className="mgp-hero" aria-label={`Meta: ${titleOf(e)}`} style={{ '--p': colorOf(pillarOf(e)) } as React.CSSProperties}>
-      <Ring e={e} />
-      <div className="mgp-t">
-        <small>
-          {due < today ? 'O prazo passou' : 'Prazo mais próximo'} · {dayMonth(due)} · {kickerOf(e)}
-        </small>
-        <span className="mgp-title">
-          <button type="button" aria-label={`Abrir ${titleOf(e)}`} onClick={onOpen}>
-            {titleOf(e)}
-          </button>
-          <PeekPencil tipo="meta" id={e.goal.id} title={titleOf(e)} />
-        </span>
-        <span>
-          <b>{e.p.label}</b>
-        </span>
-        <small>{[goalPace(e.goal, e.p, today), describeMeasure(e.goal, src)].filter(Boolean).join(' · ')}</small>
-        <GoalSteps goal={e.goal} />
-      </div>
-      <GoalPoints e={e} />
-    </article>
-  )
-}
 
 function Timeline({ entries, today, onOpen }: Omit<ListProps, 'src'>) {
   const dated = [...entries].filter((e) => dueOf(e)).sort((a, b) => dueOf(a)!.localeCompare(dueOf(b)!))

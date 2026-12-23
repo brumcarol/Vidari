@@ -1,11 +1,12 @@
 import { useMemo, useState, type CSSProperties } from 'react'
-import { ArrowDown, ArrowUp, CalendarDays, CalendarRange, Dumbbell, Heart, History, LibraryBig, ListChecks, Play, Plus, Search, TrendingUp, X } from 'lucide-react'
+import { Link } from '@tanstack/react-router'
+import { ArrowDown, ArrowUp, CalendarCheck, CalendarDays, CalendarRange, Check, ChevronLeft, ChevronRight, Heart, History, ListChecks, Play, Plus, Search, TrendingUp, X } from 'lucide-react'
 import { pageByKey } from '@/config/navigation'
 import { Button, Dialog, EmptyState } from '@/design-system/components'
 import { enqueue } from '@/data/write-queue'
 import { useRemove, useUpdate } from '@/data/hooks'
 import type { FitExercise, FitLog, FitSession } from '@/domain/entities'
-import { exerciseEvolution, MAIN_MODALITIES, modalityColor, num, prescription, prescriptionLabel, reorderDay, sameModality, sessionsOnWeekday, trainingStats, WEEKDAY_ABBR, WEEKDAY_LONG, weekModalities, weekStart, weeklyCounts } from '@/domain/health'
+import { exerciseEvolution, modalityColor, num, prescription, prescriptionLabel, reorderDay, sameModality, sessionsOnWeekday, trainingStats, WEEKDAY_ABBR, WEEKDAY_LONG, weekModalities, weekStart, weeklyCounts } from '@/domain/health'
 import { addDaysISO, dateShort, dateWithWeekday, todayISO, weekdayOfISO } from '@/lib/format'
 import { nowISO } from '@/lib/id'
 import { fold } from '@/lib/search'
@@ -19,87 +20,197 @@ import { useOpenFullItem, useOpenItem } from '../item/useOpenItem'
 import { ExerciseDialog, SessionDialog, type SessionDraft } from './dialogs'
 import { MediaView, NoDemo, useHabitFromWorkout, useHealthData, type HealthData } from './parts'
 import { loadRun, startWorkout } from './runStore'
-import { DayChips, ExercisesPickerDialog, useSessionItems } from './series'
+import { AddToSeriesDialog, DayChips, ExercisesPickerDialog, useSessionItems } from './series'
 import { FavFilter } from '../common/FavFilter'
+import { SubpageHub } from '../common/SubpageHub'
+import { toneAt } from '../common/tones'
+import { useMiniBox } from '../routine/miniBox'
+import { WeekPlanner } from '../routine/WeekPlanner'
+import { useFitWeek } from '../routine/weekSources'
 
 const WRAP = 'mx-auto flex max-w-[1240px] flex-col gap-5 px-4 pb-48 pt-6 tablet:px-8 tablet:pb-36'
-type Tab = 'hoje' | 'semana' | 'evolucao' | 'series' | 'exercicios'
-/** régua da esquerda: o dia a dia */
-const TABS_DAY = [
-  { id: 'hoje', label: 'Hoje', icon: ListChecks },
-  { id: 'semana', label: 'Semana', icon: CalendarRange },
+const TABS = [
+  { id: 'resumo', label: 'Resumo', icon: ListChecks },
   { id: 'evolucao', label: 'Evolução', icon: TrendingUp },
 ] as const
-/** régua da direita: o que ela monta */
-const TABS_BUILD = [
-  { id: 'series', label: 'Séries', icon: Dumbbell },
-  { id: 'exercicios', label: 'Exercícios', icon: LibraryBig },
-] as const
-const DAY_IDS = TABS_DAY.map((t) => t.id) as Tab[]
-const BUILD_IDS = TABS_BUILD.map((t) => t.id) as Tab[]
+type Tab = (typeof TABS)[number]['id']
 
-/** Treinos: o app de exercícios dentro do VIDARI. */
+/** A cor de cada treino: a que ela escolheu ou uma por ordem, para dois treinos da mesma modalidade não ficarem iguais. */
+const colorOf = (data: HealthData, s: FitSession) => s.color ?? toneAt(Math.max(0, data.sessions.findIndex((x) => x.id === s.id)))
+
+/** Treinos (23/12): a principal, com o treino de hoje, a semana e a evolução. O resto fica nas subpáginas. */
 export function TrainingPage() {
   const page = pageByKey('saude-treinos')!
   const data = useHealthData()
-  const openFull = useOpenFullItem()
-  const [tab, setTab] = useState<Tab>('hoje')
-  const [sessionDlg, setSessionDlg] = useState<{ session: FitSession | null; draft: SessionDraft | null } | null>(null)
-  const [exDlg, setExDlg] = useState<{ exercise: FitExercise | null; draft: { modality?: string | null } | null } | null>(null)
-  const today = todayISO()
-  const ws = weekStart(today)
-  const st = trainingStats(data.sessions, data.logs, ws, addDaysISO(ws, 6))
-  const todaySessions = sessionsOnWeekday(data.sessions, weekdayOfISO(today))
-  const doneToday = data.logs.filter((l) => l.date === today)
-
+  const [tab, setTab] = useState<Tab>('resumo')
+  const active = data.sessions.filter((s) => !s.archived)
+  const inWeek = active.reduce((n, s) => n + s.weekdays.length, 0)
   return (
     <>
       <PageHeader page={page} />
       <div className={WRAP}>
-        <StatStrip
-          label="Resumo dos treinos"
-          items={[
-            { label: 'Hoje', value: `${Math.min(doneToday.length, todaySessions.length || doneToday.length)} de ${todaySessions.length}`, pct: todaySessions.length ? (Math.min(doneToday.length, todaySessions.length) / todaySessions.length) * 100 : 0 },
-            { label: 'Esta semana', value: `${st.done} de ${st.planned}`, pct: st.planned ? Math.min(100, (st.done / st.planned) * 100) : 0 },
-            { label: 'Exercícios feitos na semana', value: st.exercises },
-            { label: 'Biblioteca', value: `${data.exercises.length} ${data.exercises.length === 1 ? 'exercício' : 'exercícios'}` },
-          ]}
+        <SubpageHub
+          parent="saude-treinos"
+          label="Partes de Treinos"
+          info={{ 'treinos-rotina': `${inWeek} ${inWeek === 1 ? 'treino' : 'treinos'} na semana`, 'treinos-catalogo': `${active.length} ${active.length === 1 ? 'treino' : 'treinos'}`, 'treinos-exercicios': `${data.exercises.length} ${data.exercises.length === 1 ? 'exercício' : 'exercícios'}` }}
         />
-        <ToolbarTop
-          tabs={
-            <div className="tabs-pair">
-              <ViewTabs label="Treinos do dia a dia" options={TABS_DAY as never} enabled={DAY_IDS} value={tab} onChange={setTab} />
-              <span className="tabs-sep" aria-hidden />
-              <ViewTabs label="Montar os treinos" options={TABS_BUILD as never} enabled={BUILD_IDS} value={tab} onChange={setTab} />
+        <ToolbarTop tabs={<ViewTabs label="Treinos" options={TABS as never} enabled={TABS.map((t) => t.id)} value={tab} onChange={setTab} />} />
+        {tab === 'resumo' ? (
+          <>
+            <TodayTab data={data} />
+            <div className="tr-two">
+              <WeekRings data={data} />
+              <LoadGlance data={data} />
             </div>
-          }
-        >
-          <Button size="sm" variant="secondary" onClick={() => setExDlg({ exercise: null, draft: {} })}>
-            <Plus /> Exercício
-          </Button>
-          <Button size="sm" onClick={() => setSessionDlg({ session: null, draft: {} })}>
-            <Plus /> Série de treino
-          </Button>
-        </ToolbarTop>
-
-        {tab === 'hoje' && <TodayTab data={data} />}
-        {tab === 'semana' && <WeekTab data={data} onNew={(d) => setSessionDlg({ session: null, draft: d })} />}
-        {tab === 'series' && <SeriesTab data={data} onNew={(d) => setSessionDlg({ session: null, draft: d })} />}
-        {tab === 'exercicios' && <ExercisesTab data={data} onNew={(m) => setExDlg({ exercise: null, draft: { modality: m } })} />}
-        {tab === 'evolucao' && (
+          </>
+        ) : (
           <>
             <TrainingEvolution data={data} />
             <HistoryTab data={data} />
           </>
         )}
       </div>
-      {sessionDlg && <SessionDialog data={data} session={sessionDlg.session} draft={sessionDlg.draft} onOpenChange={(o) => !o && setSessionDlg(null)} onCreated={(id) => openFull('treino', id)} />}
-      {exDlg && <ExerciseDialog exercise={exDlg.exercise} draft={exDlg.draft} onOpenChange={(o) => !o && setExDlg(null)} />}
     </>
   )
 }
 
-/* ---------- Um treino em cartão (usado em Hoje, Semana e Séries) ---------- */
+/** A semana em bolinhas: cheias quando fez, claras quando ainda falta. */
+function WeekRings({ data }: { data: HealthData }) {
+  const today = todayISO()
+  const ws = weekStart(today)
+  const st = trainingStats(data.sessions, data.logs, ws, addDaysISO(ws, 6))
+  return (
+    <section className="tr-card" aria-label="Esta semana">
+      <header>
+        <h2>Esta semana</h2>
+        <small>
+          {st.done} de {st.planned} feitos
+        </small>
+      </header>
+      <ol className="tr-rings">
+        {WEEKDAY_ABBR.map((d, wd) => {
+          const iso = addDaysISO(ws, wd)
+          const plan = sessionsOnWeekday(data.sessions, wd)
+          const logs = data.logs.filter((l) => l.date === iso)
+          const first = plan[0] ?? data.sessions.find((s) => s.id === logs[0]?.sessionId)
+          return (
+            <li key={d}>
+              <i className={cn(logs.length > 0 && 'is-done', iso === today && 'is-today', !plan.length && !logs.length && 'is-off')} style={{ '--m': first ? colorOf(data, first) : 'var(--v-brand)' } as CSSProperties} title={plan.map((s) => s.name).join(', ') || 'descanso'}>
+                {logs.length > 0 && <Check aria-label="feito" />}
+              </i>
+              <small>{d}</small>
+            </li>
+          )
+        })}
+      </ol>
+    </section>
+  )
+}
+
+/** As últimas cargas do exercício mais registrado, em barras. */
+function LoadGlance({ data }: { data: HealthData }) {
+  const count = new Map<string, number>()
+  for (const l of data.logs) for (const e of l.entries) if (e.sets.some((x) => x.load)) count.set(e.exerciseId, (count.get(e.exerciseId) ?? 0) + 1)
+  const id = [...count].sort((a, b) => b[1] - a[1])[0]?.[0]
+  const pts = id ? exerciseEvolution(data.logs, id).filter((p) => p.load !== null).slice(-7) : []
+  const max = Math.max(1, ...pts.map((p) => p.load ?? 0))
+  const name = data.exercises.find((e) => e.id === id)?.name
+  return (
+    <section className="tr-card" aria-label="Sua evolução">
+      <header>
+        <h2>Sua evolução</h2>
+        {name && <small>{name}, maior carga</small>}
+      </header>
+      {pts.length ? (
+        <ol className="tr-bars">
+          {pts.map((p) => (
+            <li key={p.date} title={dateShort(p.date)}>
+              <i style={{ height: `${Math.max(22, ((p.load ?? 0) / max) * 100)}%` }}>{num(p.load ?? 0)}</i>
+            </li>
+          ))}
+        </ol>
+      ) : (
+        <p className="m-0 text-sm text-muted">Quando você anotar a carga em “Iniciar treino”, ela aparece aqui.</p>
+      )}
+    </section>
+  )
+}
+
+const R_TABS = [
+  { id: 'semana', label: 'Semana', icon: CalendarRange },
+  { id: 'hoje', label: 'Hoje', icon: ListChecks },
+  { id: 'mes', label: 'Mês', icon: CalendarDays },
+] as const
+
+/** Treinos › Rotina: o treino de cada dia. */
+export function TrainingRoutinePage() {
+  const data = useHealthData()
+  const openFull = useOpenFullItem()
+  const [tab, setTab] = useState<(typeof R_TABS)[number]['id']>('semana')
+  const [draft, setDraft] = useState<SessionDraft | null>(null)
+  return (
+    <>
+      <PageHeader page={pageByKey('treinos-rotina')!} />
+      <div className={WRAP}>
+        <ToolbarTop tabs={<ViewTabs label="Rotina de treinos" options={R_TABS as never} enabled={R_TABS.map((t) => t.id)} value={tab} onChange={setTab} />}>
+          <Link to={'/corpo/treinos/montar-a-rotina' as never} className="btn btn-primary btn-sm">
+            <CalendarCheck aria-hidden /> Montar a rotina
+          </Link>
+        </ToolbarTop>
+        {tab === 'semana' && <WeekTab data={data} onNew={setDraft} />}
+        {tab === 'hoje' && <TodayTab data={data} />}
+        {tab === 'mes' && <MonthTab data={data} />}
+      </div>
+      {draft && <SessionDialog data={data} session={null} draft={draft} onOpenChange={(o) => !o && setDraft(null)} onCreated={(id) => openFull('treino', id)} />}
+    </>
+  )
+}
+
+/** Treinos › Catálogo de treinos: cada treino montado com os exercícios do outro catálogo. */
+export function WorkoutCatalogPage() {
+  const data = useHealthData()
+  const openFull = useOpenFullItem()
+  const [draft, setDraft] = useState<SessionDraft | null>(null)
+  return (
+    <>
+      <PageHeader page={pageByKey('treinos-catalogo')!} />
+      <div className={WRAP}>
+        <SeriesTab data={data} onNew={setDraft} />
+      </div>
+      {draft && <SessionDialog data={data} session={null} draft={draft} onOpenChange={(o) => !o && setDraft(null)} onCreated={(id) => openFull('treino', id)} />}
+    </>
+  )
+}
+
+/** Treinos › Catálogo de exercícios. */
+export function ExerciseCatalogPage() {
+  const data = useHealthData()
+  const [draft, setDraft] = useState<{ modality?: string | null } | null>(null)
+  return (
+    <>
+      <PageHeader page={pageByKey('treinos-exercicios')!} />
+      <div className={WRAP}>
+        <ExercisesTab data={data} onNew={(m) => setDraft({ modality: m })} />
+      </div>
+      {draft && <ExerciseDialog exercise={null} draft={draft} onOpenChange={(o) => !o && setDraft(null)} />}
+    </>
+  )
+}
+
+/** Treinos › Montar a rotina: o mesmo desenho do Calendário, da Casa e da Beleza. */
+export function TrainingPlanPage() {
+  const data = useHealthData()
+  const week = useFitWeek('var(--v-brand)')
+  const fit = { ...week, items: week.items.map((it) => ({ ...it, color: it.color ?? toneAt(Math.max(0, data.sessions.findIndex((s) => s.id === it.id))) })) }
+  const minis = useMiniBox('saude')
+  return (
+    <div className="mx-auto flex max-w-[1240px] flex-col gap-5 px-4 pb-48 pt-6 tablet:px-8 tablet:pb-36 tablet:pt-7">
+      <WeekPlanner sources={[fit, minis]} byItem head={<PageHeader page={pageByKey('treinos-montar')!} bare />} />
+    </div>
+  )
+}
+
+/* ---------- Um treino em cartão (usado na Saúde) ---------- */
 
 export function SessionCard({ data, session, date, done, actions, compact }: { data: HealthData; session: FitSession; date?: string; done?: FitLog[]; actions?: React.ReactNode; compact?: boolean }) {
   const openItem = useOpenItem()
@@ -155,17 +266,14 @@ function TodayTab({ data }: { data: HealthData }) {
           </Button>
         </div>
       )}
-      <h2 className="fit-h2">
-        {WEEKDAY_LONG[wd]}, {dateShort(today)}
-      </h2>
       {list.length ? (
-        <div className="fit-cards">
-          {list.map((s) => (
-            <SessionCard key={s.id} data={data} session={s} date={today} done={logs.filter((l) => l.sessionId === s.id)} />
-          ))}
-        </div>
+        list.map((s) => <TodayCard key={s.id} data={data} session={s} done={logs.some((l) => l.sessionId === s.id)} />)
       ) : (
-        <EmptyState title="Nenhum treino marcado para hoje">Na aba Semana você escolhe a série de cada modalidade em cada dia.</EmptyState>
+        <div className="tr-card">
+          <EmptyState title="Nenhum treino marcado para hoje">
+            {WEEKDAY_LONG[wd]}, {dateShort(today)}. Em Montar a rotina você escolhe o treino de cada dia.
+          </EmptyState>
+        </div>
       )}
       {extra.length > 0 && (
         <p className="m-0 text-sm text-muted">
@@ -176,13 +284,48 @@ function TodayTab({ data }: { data: HealthData }) {
   )
 }
 
-/* ---------- Semana: dia a dia, uma linha por modalidade ---------- */
+/** O treino de hoje: à esquerda o nome e o Iniciar; à direita os exercícios na ordem. */
+function TodayCard({ data, session: s, done }: { data: HealthData; session: FitSession; done: boolean }) {
+  const openItem = useOpenItem()
+  return (
+    <article className="tr-today" style={{ '--m': colorOf(data, s) } as CSSProperties} aria-label={s.name}>
+      <div>
+        <small>{done ? 'Feito hoje' : 'Treino de hoje'}</small>
+        <button type="button" className="tr-today-name" onClick={() => openItem('treino', s.id)}>
+          {s.name}
+        </button>
+        <p>{[s.items.length ? `${s.items.length} ${s.items.length === 1 ? 'exercício' : 'exercícios'}` : 'sem exercícios ainda', s.period, s.time, s.durationMin ? `${s.durationMin} min` : null].filter(Boolean).join(' · ')}</p>
+        <button type="button" className="tr-today-go" onClick={() => startWorkout(s.id, todayISO())} aria-label={`Iniciar treino: ${s.name}`}>
+          <Play aria-hidden /> {loadRun()?.sessionId === s.id ? 'Continuar' : done ? 'Fazer de novo' : 'Iniciar treino'}
+        </button>
+      </div>
+      {s.items.length > 0 && (
+        <ol>
+          {s.items.slice(0, 6).map((it, i) => {
+            const e = data.exercises.find((x) => x.id === it.exerciseId)
+            return (
+              <li key={it.id}>
+                <i aria-hidden>{i + 1}</i>
+                {e?.media[0] && <MediaView media={e.media[0]} className="fit-mini" />}
+                <b>{e?.name ?? 'Exercício'}</b>
+                {e && <small>{prescriptionLabel(prescription(it, e))}</small>}
+              </li>
+            )
+          })}
+          {s.items.length > 6 && <li className="is-more">e mais {s.items.length - 6}</li>}
+        </ol>
+      )}
+    </article>
+  )
+}
+
+/* ---------- Semana: uma coluna por dia ---------- */
 
 function WeekTab({ data, onNew }: { data: HealthData; onNew: (d: SessionDraft) => void }) {
   const today = todayISO()
   const ws = weekStart(today)
   const update = useUpdate('fit_sessions')
-  const mods = weekModalities(data.sessions)
+  const openItem = useOpenItem()
   const [pick, setPick] = useState<{ wd: number; modality: string } | null>(null)
   const logsOf = (iso: string, id: string) => data.logs.filter((l) => l.date === iso && l.sessionId === id)
   const move = (wd: number, list: FitSession[], id: string, to: number) => {
@@ -195,56 +338,48 @@ function WeekTab({ data, onNew }: { data: HealthData; onNew: (d: SessionDraft) =
   const removeFromDay = (s: FitSession, wd: number) => update.mutate({ id: s.id, patch: { weekdays: s.weekdays.filter((d) => d !== wd) } })
   return (
     <section className="flex flex-col gap-3" aria-label="Plano da semana">
-      <p className="m-0 text-sm text-muted">Domingo a sábado. Em cada dia, escolha a série de cada modalidade (ex.: Musculação · Abdômen no domingo, Quadríceps na segunda). A série que você escolhe para um dia passa a valer toda semana nesse dia.</p>
-      <div className="fit-week">
+      <div className="tr-week">
         {WEEKDAY_LONG.map((label, wd) => {
           const iso = addDaysISO(ws, wd)
           const all = sessionsOnWeekday(data.sessions, wd)
           return (
-            <section key={wd} className={cn('fit-day', iso === today && 'is-today')} aria-label={label}>
-              <header className="fit-day-head">
-                <b>{label}</b>
-                <small className="text-muted">{dateShort(iso)}</small>
+            <section key={wd} className={cn('tr-day', iso === today && 'is-today')} aria-label={label}>
+              <header>
+                <h2>{WEEKDAY_ABBR[wd]}</h2>
+                <small>{dateShort(iso)}</small>
               </header>
-              {mods.map((m) => {
-                const list = all.filter((s) => sameModality(s.modality, m))
-                const main = ['Musculação', 'Yoga', 'Alongamento', 'Postura'].includes(m)
-                if (!list.length && !main) return null
-                return (
-                  <div key={m} className="fit-day-mod" style={{ '--m': modalityColor(m) } as CSSProperties}>
-                    <span className="fit-day-mod-label">{m}</span>
-                    {list.map((s) => {
-                      const i = all.indexOf(s)
-                      const done = logsOf(iso, s.id)
-                      return (
-                        <div key={s.id} className={cn('fit-day-item', done.length && 'is-done')}>
-                          <SessionLine data={data} session={s} />
-                          <div className="fit-day-acts">
-                            <button type="button" className="icon-btn" aria-label={`Subir ${s.name} em ${label}`} disabled={i === 0} onClick={() => move(wd, all, s.id, i - 1)}>
-                              <ArrowUp className="h-3.5 w-3.5" />
-                            </button>
-                            <button type="button" className="icon-btn" aria-label={`Descer ${s.name} em ${label}`} disabled={i === all.length - 1} onClick={() => move(wd, all, s.id, i + 1)}>
-                              <ArrowDown className="h-3.5 w-3.5" />
-                            </button>
-                            <button type="button" className="icon-btn" aria-label={`Tirar ${s.name} de ${label}`} onClick={() => removeFromDay(s, wd)}>
-                              <X className="h-3.5 w-3.5" />
-                            </button>
-                            <button type="button" className="icon-btn fit-play" aria-label={`Iniciar ${s.name}`} onClick={() => startWorkout(s.id, iso <= today ? iso : today)}>
-                              <Play className="h-3.5 w-3.5" />
-                            </button>
-                          </div>
-                        </div>
-                      )
-                    })}
-                    <button type="button" className="fit-day-add" onClick={() => setPick({ wd, modality: m })}>
-                      + {list.length ? 'outra série' : `escolher a série de ${m.toLowerCase()}`}
+              <div className="tr-day-list">
+                {all.map((s, i) => (
+                  <div key={s.id} className="tr-block" style={{ '--m': colorOf(data, s) } as CSSProperties}>
+                    <button type="button" className="tr-block-main" onClick={() => openItem('treino', s.id)}>
+                      <b>{s.name}</b>
+                      <small>{[logsOf(iso, s.id).length ? '✓ feito' : null, s.durationMin ? `${s.durationMin} min` : `${s.items.length} exerc.`].filter(Boolean).join(' · ')}</small>
                     </button>
+                    <span className="tr-block-acts">
+                      <button type="button" aria-label={`Iniciar ${s.name}`} title="Iniciar" onClick={() => startWorkout(s.id, iso <= today ? iso : today)}>
+                        <Play />
+                      </button>
+                      {all.length > 1 && (
+                        <>
+                          <button type="button" aria-label={`Subir ${s.name} em ${label}`} disabled={i === 0} onClick={() => move(wd, all, s.id, i - 1)}>
+                            <ArrowUp />
+                          </button>
+                          <button type="button" aria-label={`Descer ${s.name} em ${label}`} disabled={i === all.length - 1} onClick={() => move(wd, all, s.id, i + 1)}>
+                            <ArrowDown />
+                          </button>
+                        </>
+                      )}
+                      <button type="button" aria-label={`Tirar ${s.name} de ${label}`} title="Tirar deste dia" onClick={() => removeFromDay(s, wd)}>
+                        <X />
+                      </button>
+                    </span>
                   </div>
-                )
-              })}
-              <button type="button" className="fit-day-add is-other" onClick={() => setPick({ wd, modality: '' })}>
-                + outra modalidade
-              </button>
+                ))}
+                {!all.length && <small className="tr-rest">descanso</small>}
+                <button type="button" className="tr-add" aria-label={`Pôr um treino em ${label}`} onClick={() => setPick({ wd, modality: '' })}>
+                  + pôr aqui
+                </button>
+              </div>
             </section>
           )
         })}
@@ -254,21 +389,60 @@ function WeekTab({ data, onNew }: { data: HealthData; onNew: (d: SessionDraft) =
   )
 }
 
-function SessionLine({ data, session }: { data: HealthData; session: FitSession }) {
+/** O mês: os treinos do plano em cada dia; os feitos ficam cheios. */
+function MonthTab({ data }: { data: HealthData }) {
   const openItem = useOpenItem()
-  const first = session.items.map((it) => data.exercises.find((e) => e.id === it.exerciseId)).find((e) => e?.media[0])
+  const today = todayISO()
+  const [ym, setYm] = useState(today.slice(0, 7))
+  const first = `${ym}-01`
+  const from = addDaysISO(first, -weekdayOfISO(first))
+  const last = new Date(Date.UTC(Number(ym.slice(0, 4)), Number(ym.slice(5, 7)), 0)).toISOString().slice(0, 10)
+  const n = Math.ceil((weekdayOfISO(first) + Number(last.slice(8))) / 7) * 7
+  const go = (d: number) => setYm(new Date(Date.UTC(Number(ym.slice(0, 4)), Number(ym.slice(5, 7)) - 1 + d, 1)).toISOString().slice(0, 7))
   return (
-    <button type="button" className="fit-day-line" onClick={() => openItem('treino', session.id)}>
-      {first?.media[0] ? <MediaView media={first.media[0]} className="fit-mini" /> : null}
-      <span className="min-w-0">
-        <b className="block truncate">{session.focus || session.name}</b>
-        <small className="text-muted">{[session.focus && session.name !== [session.modality, session.focus].filter(Boolean).join(' · ') ? session.name : null, `${session.items.length} exerc.`, session.time].filter(Boolean).join(' · ')}</small>
-      </span>
-    </button>
+    <section className="tr-card" aria-label="Treinos do mês">
+      <header>
+        <button type="button" className="icon-btn" aria-label="Mês anterior" onClick={() => go(-1)}>
+          <ChevronLeft aria-hidden />
+        </button>
+        <h2>{new Date(`${first}T12:00:00`).toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' }).replace(/^./, (c) => c.toUpperCase())}</h2>
+        <button type="button" className="icon-btn mr-auto" aria-label="Próximo mês" onClick={() => go(1)}>
+          <ChevronRight aria-hidden />
+        </button>
+      </header>
+      <div className="tr-month">
+        {WEEKDAY_ABBR.map((d) => (
+          <small key={d}>{d}</small>
+        ))}
+        {Array.from({ length: n }, (_, i) => {
+          const iso = addDaysISO(from, i)
+          const logs = data.logs.filter((l) => l.date === iso)
+          const plan = iso >= today ? sessionsOnWeekday(data.sessions, weekdayOfISO(iso)).filter((s) => !logs.some((l) => l.sessionId === s.id)) : []
+          return (
+            <div key={iso} className={cn(iso.slice(0, 7) !== ym && 'is-out', iso === today && 'is-today')}>
+              <b>{Number(iso.slice(8))}</b>
+              {logs.map((l) => {
+                const s = data.sessions.find((x) => x.id === l.sessionId)
+                return (
+                  <button key={l.id} type="button" className="is-done" disabled={!s} style={{ '--m': s ? colorOf(data, s) : modalityColor(l.modality) } as CSSProperties} onClick={() => s && openItem('treino', s.id)}>
+                    ✓ {l.sessionName}
+                  </button>
+                )
+              })}
+              {plan.map((s) => (
+                <button key={s.id} type="button" style={{ '--m': colorOf(data, s) } as CSSProperties} onClick={() => openItem('treino', s.id)}>
+                  {s.name}
+                </button>
+              ))}
+            </div>
+          )
+        })}
+      </div>
+    </section>
   )
 }
 
-/** Escolher a série de uma modalidade para um dia (a mesma série pode estar em vários dias). */
+/** Escolher o treino de um dia (o mesmo treino pode estar em vários dias). */
 function DayPickDialog({ data, pick, onClose, onNew }: { data: HealthData; pick: { wd: number; modality: string } | null; onClose: () => void; onNew: (d: SessionDraft) => void }) {
   const update = useUpdate('fit_sessions')
   const [modality, setModality] = useState('')
@@ -281,7 +455,7 @@ function DayPickDialog({ data, pick, onClose, onNew }: { data: HealthData; pick:
     update.mutate({ id: s.id, patch: { weekdays: on ? s.weekdays.filter((d) => d !== pick.wd) : [...s.weekdays, pick.wd].sort() } })
   }
   return (
-    <Dialog open={!!pick} onOpenChange={(o) => !o && (onClose(), setModality(''))} title={pick ? `${WEEKDAY_LONG[pick.wd]}${m ? ` · ${m}` : ''}` : ''} eyebrow="Escolher a série do dia">
+    <Dialog open={!!pick} onOpenChange={(o) => !o && (onClose(), setModality(''))} title={pick ? `${WEEKDAY_LONG[pick.wd]}${m ? ` · ${m}` : ''}` : ''} eyebrow="Escolher o treino do dia">
       {pick && (
         <div className="flex flex-col gap-3">
           {!pick.modality && (
@@ -298,9 +472,9 @@ function DayPickDialog({ data, pick, onClose, onNew }: { data: HealthData; pick:
                         {on ? '✓' : ''}
                       </span>
                       <span className="min-w-0 flex-1 text-left">
-                        <b className="block">{s.focus || s.name}</b>
+                        <b className="block">{s.name}</b>
                         <small className="text-muted">
-                          {[s.focus ? s.name : s.modality, `${s.items.length} exerc.`, s.weekdays.length ? s.weekdays.map((d) => WEEKDAY_ABBR[d]).join(', ') : 'sem dia'].filter(Boolean).join(' · ')}
+                          {[s.modality, s.focus, `${s.items.length} exerc.`, s.weekdays.length ? s.weekdays.map((d) => WEEKDAY_ABBR[d]).join(', ') : 'sem dia'].filter(Boolean).join(' · ')}
                         </small>
                       </span>
                     </button>
@@ -309,11 +483,11 @@ function DayPickDialog({ data, pick, onClose, onNew }: { data: HealthData; pick:
               })}
             </ul>
           ) : (
-            <p className="m-0 text-sm text-muted">Nenhuma série {m ? `de ${m.toLowerCase()} ` : ''}ainda.</p>
+            <p className="m-0 text-sm text-muted">Nenhum treino {m ? `de ${m.toLowerCase()} ` : ''}ainda.</p>
           )}
           <div className="flex flex-wrap justify-end gap-2">
             <Button variant="secondary" onClick={() => onNew({ modality: m || null, weekday: pick.wd })}>
-              <Plus /> Nova série {m ? `de ${m.toLowerCase()}` : ''} para {WEEKDAY_LONG[pick.wd]!.toLowerCase()}
+              <Plus /> Novo treino {m ? `de ${m.toLowerCase()}` : ''} para {WEEKDAY_LONG[pick.wd]!.toLowerCase()}
             </Button>
             <Button onClick={onClose}>Pronto</Button>
           </div>
@@ -323,90 +497,50 @@ function DayPickDialog({ data, pick, onClose, onNew }: { data: HealthData; pick:
   )
 }
 
-/* ---------- Séries ---------- */
+/* ---------- Catálogo de treinos ---------- */
 
 function SeriesTab({ data, onNew }: { data: HealthData; onNew: (d: SessionDraft) => void }) {
   const [showArchived, setShowArchived] = useState(false)
+  const [mod, setMod] = useState('')
   const [picking, setPicking] = useState<FitSession | null>(null)
   const update = useUpdate('fit_sessions')
-  const mods = weekModalities(data.sessions)
-  const list = data.sessions.filter((s) => s.archived === showArchived)
-  const noMod = list.filter((s) => !s.modality?.trim())
+  const pool = data.sessions.filter((s) => s.archived === showArchived)
+  const mods = weekModalities(data.sessions).filter((m) => pool.some((s) => sameModality(s.modality, m)))
+  const list = pool.filter((s) => !mod || sameModality(s.modality, mod))
+  const archived = data.sessions.filter((s) => s.archived).length
   const pickingNow = picking ? data.sessions.find((s) => s.id === picking.id) : undefined
   const items = useSessionItems(pickingNow)
   return (
-    <section className="flex flex-col gap-5" aria-label="Séries de treino">
-      <p className="m-0 text-sm text-muted">Monte quantas séries quiser em cada modalidade (Musculação A, Musculação B, Yoga da manhã…). Toque nos dias de cada série para escolher em quais dias ela entra: ela se repete toda semana nesses dias.</p>
-      {mods.map((m) => {
-        const xs = list.filter((s) => sameModality(s.modality, m))
-        if (!xs.length && !MAIN_MODALITIES.includes(m)) return null
-        return (
-          <div key={m} className="fit-mod-block" style={{ '--m': modalityColor(m) } as CSSProperties}>
-            <header className="fit-mod-head">
-              <h2 className="fit-h2">
-                <i className="fit-mod-dot" aria-hidden /> {m} <small className="text-muted">{xs.length}</small>
-              </h2>
-              {!showArchived && (
-                <Button size="sm" variant="secondary" onClick={() => onNew({ modality: m })}>
-                  <Plus /> Série de {m.toLowerCase()}
-                </Button>
-              )}
-            </header>
-            {xs.length > 0 && !showArchived && <ModWeek sessions={xs} />}
-            {xs.length ? (
-              <div className="fit-series-grid">
-                {xs.map((s) => (
-                  <SeriesCard key={s.id} data={data} session={s} onAdd={() => setPicking(s)} />
-                ))}
-              </div>
-            ) : (
-              <p className="m-0 text-sm text-muted">Nenhuma série de {m.toLowerCase()} ainda.</p>
-            )}
-          </div>
-        )
-      })}
-      {noMod.length > 0 && (
-        <div className="fit-mod-block">
-          <header className="fit-mod-head">
-            <h2 className="fit-h2">Sem modalidade</h2>
-          </header>
-          <div className="fit-series-grid">
-            {noMod.map((s) => (
-              <SeriesCard key={s.id} data={data} session={s} onAdd={() => setPicking(s)} />
-            ))}
-          </div>
+    <section className="flex flex-col gap-4" aria-label="Catálogo de treinos">
+      <ToolbarRow label="Filtros dos treinos">
+        <CountChips label="Modalidade" value={mod} options={[{ value: '', label: 'Todos', n: pool.length }, ...mods.map((m) => ({ value: m, label: m, n: pool.filter((s) => sameModality(s.modality, m)).length }))]} onChange={setMod} />
+        {(archived > 0 || showArchived) && (
+          <button type="button" className="chip" aria-pressed={showArchived} onClick={() => setShowArchived(!showArchived)}>
+            Arquivados {archived}
+          </button>
+        )}
+        <Button size="sm" className="ml-auto" onClick={() => onNew({ modality: mod || null })}>
+          <Plus /> Treino
+        </Button>
+      </ToolbarRow>
+      {list.length ? (
+        <div className="tr-cat">
+          {list.map((s) => (
+            <SeriesCard key={s.id} data={data} session={s} onAdd={() => setPicking(s)} />
+          ))}
+        </div>
+      ) : (
+        <div className="tr-card">
+          <EmptyState title={showArchived ? 'Nenhum treino arquivado' : 'Nenhum treino ainda'}>Crie um treino e escolha os exercícios dele no Catálogo de exercícios. Depois é só pôr na rotina.</EmptyState>
         </div>
       )}
-      <label className="flex items-center gap-2 text-sm text-muted">
-        <input type="checkbox" checked={showArchived} onChange={(e) => setShowArchived(e.target.checked)} /> Mostrar só as arquivadas ({data.sessions.filter((s) => s.archived).length})
-      </label>
       {showArchived && list.length > 0 && (
-        <p className="m-0 text-xs text-muted">
-          Para voltar a usar, abra a série e toque em “Desarquivar”.{' '}
-          <button type="button" className="underline" onClick={() => list.forEach((s) => update.mutate({ id: s.id, patch: { archived: false } }))}>
-            Desarquivar todas
-          </button>
-        </p>
+        <Button size="sm" variant="secondary" className="self-start" onClick={() => list.forEach((s) => update.mutate({ id: s.id, patch: { archived: false } }))}>
+          Desarquivar todos
+        </Button>
       )}
       <ExercisesPickerDialog data={data} open={!!pickingNow} title={pickingNow?.name ?? ''} modality={pickingNow?.modality} already={pickingNow?.items.map((it) => it.exerciseId) ?? []} onAdd={items.add} onClose={() => setPicking(null)} />
     </section>
-  )
-}
-
-/** A semana de uma modalidade: qual série entra em cada dia. */
-function ModWeek({ sessions }: { sessions: FitSession[] }) {
-  return (
-    <ol className="fit-modweek" aria-label="Qual série em cada dia">
-      {WEEKDAY_ABBR.map((d, wd) => {
-        const on = sessions.filter((s) => s.weekdays.includes(wd))
-        return (
-          <li key={wd} className={cn(on.length > 0 && 'is-on')}>
-            <b>{d}</b>
-            <span>{on.length ? on.map((s) => s.focus || s.name).join(' + ') : '—'}</span>
-          </li>
-        )
-      })}
-    </ol>
   )
 }
 
@@ -414,25 +548,26 @@ function SeriesCard({ data, session: s, onAdd }: { data: HealthData; session: Fi
   const openItem = useOpenItem()
   const exs = s.items.map((it) => data.exercises.find((e) => e.id === it.exerciseId)).filter((e): e is FitExercise => !!e)
   return (
-    <article className="fit-series" style={{ '--m': s.color ?? modalityColor(s.modality) } as CSSProperties}>
-      <button type="button" className="fit-series-main" onClick={() => openItem('treino', s.id)}>
-        <span className="fit-card-mod">{[s.modality, s.focus].filter(Boolean).join(' · ') || 'Treino'}</span>
-        <b className="fit-series-name">{s.name}</b>
-        <small className="text-muted">{[exs.length ? `${exs.length} ${exs.length === 1 ? 'exercício' : 'exercícios'}` : 'sem exercícios', s.period, s.time, s.durationMin ? `${s.durationMin} min` : null].filter(Boolean).join(' · ')}</small>
-        {exs.length > 0 && (
-          <span className="fit-series-ex">
-            {exs.slice(0, 4).map((e, i) => (
-              <span key={i} className="fit-series-exi">
-                {e.media[0] ? <MediaView media={e.media[0]} className="fit-mini" /> : <span className="fit-mini fit-mini-empty" aria-hidden />}
-                <span className="truncate">{e.name}</span>
-              </span>
-            ))}
-            {exs.length > 4 && <small className="text-muted">+ {exs.length - 4}</small>}
-          </span>
-        )}
+    <article className="tr-w" style={{ '--m': colorOf(data, s) } as CSSProperties}>
+      <button type="button" className="tr-w-top" onClick={() => openItem('treino', s.id)}>
+        <small>{[s.modality, s.focus, s.durationMin ? `${s.durationMin} min` : null].filter(Boolean).join(' · ') || 'Treino'}</small>
+        <b>{s.name}</b>
       </button>
-      <DayChips session={s} />
-      <div className="fit-card-acts">
+      {exs.length ? (
+        <ol>
+          {exs.slice(0, 5).map((e, i) => (
+            <li key={i}>
+              <i aria-hidden>{i + 1}</i>
+              <span>{e.name}</span>
+            </li>
+          ))}
+          {exs.length > 5 && <li className="is-more">e mais {exs.length - 5}</li>}
+        </ol>
+      ) : (
+        <p>Escolha os exercícios deste treino.</p>
+      )}
+      <DayChips session={s} color={colorOf(data, s)} />
+      <div className="tr-w-acts">
         <Button size="sm" variant="secondary" onClick={onAdd} aria-label={`Adicionar exercícios em ${s.name}`}>
           <Plus /> Exercícios
         </Button>
@@ -453,6 +588,7 @@ function ExercisesTab({ data, onNew }: { data: HealthData; onNew: (modality: str
   const [mod, setMod] = useState('')
   const [region, setRegion] = useState('')
   const [onlyFav, setOnlyFav] = useState(false)
+  const [put, setPut] = useState<FitExercise | null>(null)
   const mods = [...new Set(data.exercises.map((e) => e.modality?.trim()).filter((x): x is string => !!x))]
   const regions = [...new Set(data.exercises.filter((e) => !mod || sameModality(e.modality, mod)).map((e) => e.region?.trim()).filter((x): x is string => !!x))].sort()
   const fq = fold(q.trim())
@@ -460,7 +596,7 @@ function ExercisesTab({ data, onNew }: { data: HealthData; onNew: (modality: str
   const noDemo = data.exercises.filter((e) => !e.media.length).length
   const usedIn = (id: string) => data.sessions.filter((s) => s.items.some((it) => it.exerciseId === id)).length
   return (
-    <section className="flex flex-col gap-3" aria-label="Biblioteca de exercícios">
+    <section className="flex flex-col gap-3" aria-label="Catálogo de exercícios">
       <ToolbarRow label="Filtros dos exercícios">
         <CountChips label="Modalidade" value={mod} options={[{ value: '', label: 'Todas', n: data.exercises.length }, ...mods.map((m) => ({ value: m, label: m, n: data.exercises.filter((e) => sameModality(e.modality, m)).length, color: modalityColor(m) }))]} onChange={(v) => { setMod(v); setRegion('') }} />
         <label className="fit-search ml-auto">
@@ -483,6 +619,9 @@ function ExercisesTab({ data, onNew }: { data: HealthData; onNew: (modality: str
           </label>
         )}
         <FavFilter on={onlyFav} onChange={setOnlyFav} />
+        <Button size="sm" className="order-last ml-auto" onClick={() => onNew(mod || null)}>
+          <Plus /> Exercício
+        </Button>
         {noDemo > 0 && <small className="text-muted">{noDemo} sem demonstração</small>}
       </div>
       {list.length ? (
@@ -494,8 +633,11 @@ function ExercisesTab({ data, onNew }: { data: HealthData; onNew: (modality: str
                 <span className="fit-ex-text">
                   <b>{e.name}</b>
                   <small>{[e.modality, e.region].filter(Boolean).join(' · ') || 'sem modalidade'}</small>
-                  <small className="text-muted">{[prescriptionLabel(prescription({ id: 'x', exerciseId: e.id }, e)), usedIn(e.id) ? `em ${usedIn(e.id)} ${usedIn(e.id) === 1 ? 'série' : 'séries'}` : null].filter(Boolean).join(' · ')}</small>
+                  <small className="text-muted">{[prescriptionLabel(prescription({ id: 'x', exerciseId: e.id }, e)), usedIn(e.id) ? `em ${usedIn(e.id)} ${usedIn(e.id) === 1 ? 'treino' : 'treinos'}` : null].filter(Boolean).join(' · ')}</small>
                 </span>
+              </button>
+              <button type="button" className="tr-put" onClick={() => setPut(e)}>
+                + pôr num treino
               </button>
               <button type="button" className={cn('fit-fav', e.favorite && 'is-on')} aria-pressed={e.favorite} aria-label={e.favorite ? `Tirar ${e.name} dos favoritos` : `Favoritar ${e.name}`} onClick={() => update.mutate({ id: e.id, patch: { favorite: !e.favorite } })}>
                 <Heart className="h-4 w-4" />
@@ -504,13 +646,11 @@ function ExercisesTab({ data, onNew }: { data: HealthData; onNew: (modality: str
           ))}
         </div>
       ) : (
-        <EmptyState title={data.exercises.length ? 'Nenhum exercício com esses filtros' : 'Sua biblioteca de exercícios está vazia'}>
-          Cada exercício tem a demonstração (GIF, vídeo ou foto seus), a posição inicial, o passo a passo e os cuidados. Ele é reaproveitado em quantas séries você quiser.
+        <EmptyState title={data.exercises.length ? 'Nenhum exercício com esses filtros' : 'O seu catálogo de exercícios está vazio'}>
+          Cada exercício tem a demonstração (GIF, vídeo ou foto seus), a posição inicial, o passo a passo e os cuidados. Ele é reaproveitado em quantos treinos você quiser.
         </EmptyState>
       )}
-      <Button size="sm" variant="secondary" className="self-start" onClick={() => onNew(mod || null)}>
-        <Plus /> Novo exercício{mod ? ` de ${mod.toLowerCase()}` : ''}
-      </Button>
+      {put && <AddToSeriesDialog data={data} exercise={put} open onClose={() => setPut(null)} />}
     </section>
   )
 }
@@ -701,7 +841,7 @@ export function TrainingEvolution({ data }: { data: HealthData }) {
       </ChartBox>
       <p className="m-0 text-xs text-muted">
         <CalendarDays className="mr-1 inline h-3.5 w-3.5" aria-hidden />
-        Planejados vêm dos dias da semana de cada série (desde que ela foi criada). O app não cria metas sozinho.
+        Planejados vêm dos dias da semana de cada treino (desde que ele foi criado). O app não cria metas sozinho.
       </p>
     </section>
   )

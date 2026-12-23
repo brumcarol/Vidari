@@ -12,14 +12,14 @@ import { HEALTH_COLOR, MediaView, NoDemo, type HealthData } from './parts'
 const itemId = () => newId().slice(0, 8)
 
 /** Os 7 dias como botões: tocar liga/desliga a série naquele dia (a série se repete toda semana nos dias ligados). */
-export function DayChips({ session, size = 'md' }: { session: FitSession; size?: 'sm' | 'md' }) {
+export function DayChips({ session, color, size = 'md' }: { session: FitSession; color?: string; size?: 'sm' | 'md' }) {
   const update = useUpdate('fit_sessions')
   const toggle = (wd: number) => {
     const on = session.weekdays.includes(wd)
     update.mutate({ id: session.id, patch: { weekdays: on ? session.weekdays.filter((d) => d !== wd) : [...session.weekdays, wd].sort() } })
   }
   return (
-    <div className={cn('fit-days', size === 'sm' && 'is-sm')} role="group" aria-label={`Dias de ${session.name}`} style={{ '--m': session.color ?? modalityColor(session.modality) } as CSSProperties}>
+    <div className={cn('fit-days', size === 'sm' && 'is-sm')} role="group" aria-label={`Dias de ${session.name}`} style={{ '--m': color ?? session.color ?? modalityColor(session.modality) } as CSSProperties}>
       {WEEKDAY_ABBR.map((d, wd) => {
         const on = session.weekdays.includes(wd)
         return (
@@ -135,7 +135,7 @@ function PickerBody({ data, modality, already, onAdd, onClose }: { data: HealthD
                 {e.media[0] ? <MediaView media={e.media[0]} className="fit-mini" /> : <NoDemo compact className="fit-mini fit-mini-nodemo" />}
                 <span className="min-w-0 flex-1 text-left">
                   <b className="block truncate">{e.name}</b>
-                  <small className="text-muted">{[e.modality, e.region, inside ? 'já está nesta série' : null].filter(Boolean).join(' · ') || 'sem modalidade'}</small>
+                  <small className="text-muted">{[e.modality, e.region, inside ? 'já está neste treino' : null].filter(Boolean).join(' · ') || 'sem modalidade'}</small>
                 </span>
               </button>
             </li>
@@ -170,7 +170,7 @@ function PickerBody({ data, modality, already, onAdd, onClose }: { data: HealthD
 /** Janela pequena: séries, repetições, carga, tempo e descanso de um exercício só nesta série. */
 export function ItemRxDialog({ item, exercise, onSave, onClose }: { item: FitSessionItem | null; exercise: FitExercise | undefined; onSave: (patch: Partial<FitSessionItem>) => void; onClose: () => void }) {
   return (
-    <Dialog open={!!item} onOpenChange={(o) => !o && onClose()} title={exercise?.name ?? 'Exercício'} eyebrow="Nesta série" accent={HEALTH_COLOR}>
+    <Dialog open={!!item} onOpenChange={(o) => !o && onClose()} title={exercise?.name ?? 'Exercício'} eyebrow="Neste treino" accent={HEALTH_COLOR}>
       {item && <RxForm key={item.id} item={item} exercise={exercise} onSave={onSave} onClose={onClose} />}
     </Dialog>
   )
@@ -196,7 +196,7 @@ function RxForm({ item, exercise: ex, onSave, onClose }: { item: FitSessionItem;
         <TextField label="Tempo" value={f.duration} onChange={set('duration')} maxLength={40} placeholder={ex?.duration ?? 'ex.: 40 s'} />
         <TextField label="Descanso (s)" inputMode="numeric" value={f.rest} onChange={set('rest')} placeholder={ex?.restSec != null ? String(ex.restSec) : 'ex.: 60'} />
       </div>
-      <TextField label="Observação nesta série" value={f.notes} onChange={set('notes')} maxLength={1000} />
+      <TextField label="Observação neste treino" value={f.notes} onChange={set('notes')} maxLength={1000} />
       <p className="m-0 text-xs text-muted">Em branco, vale o que está no cadastro do exercício{ex && prescriptionLabel(prescription({ id: 'x', exerciseId: ex.id }, ex)) ? ` (${prescriptionLabel(prescription({ id: 'x', exerciseId: ex.id }, ex))})` : ''}.</p>
       <div className="flex justify-end gap-2">
         <Button variant="ghost" onClick={onClose}>
@@ -217,7 +217,7 @@ export function AddToSeriesDialog({ data, exercise, open, onClose }: { data: Hea
     update.mutate({ id: s.id, patch: { items: has ? s.items.filter((it) => it.exerciseId !== exercise.id) : [...s.items, { id: itemId(), exerciseId: exercise.id }] } })
   }
   return (
-    <Dialog open={open} onOpenChange={(o) => !o && onClose()} title={`Pôr “${exercise.name}” numa série`} eyebrow="Séries de treino" accent={HEALTH_COLOR}>
+    <Dialog open={open} onOpenChange={(o) => !o && onClose()} title={`Pôr “${exercise.name}” num treino`} eyebrow="Catálogo de treinos" accent={HEALTH_COLOR}>
       <div className="flex flex-col gap-3">
         {list.length ? (
           <ul className="m-0 flex list-none flex-col gap-1.5 p-0">
@@ -239,7 +239,7 @@ export function AddToSeriesDialog({ data, exercise, open, onClose }: { data: Hea
             })}
           </ul>
         ) : (
-          <p className="m-0 text-sm text-muted">Você ainda não tem séries. Crie uma em Treinos › Séries.</p>
+          <p className="m-0 text-sm text-muted">Você ainda não tem treinos. Crie um em Treinos › Catálogo de treinos.</p>
         )}
         <div className="flex justify-end">
           <Button onClick={onClose}>Pronto</Button>

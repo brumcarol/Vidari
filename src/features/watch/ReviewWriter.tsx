@@ -30,7 +30,7 @@ export interface WriterTarget {
 /** A escrita guiada: abre em passos, salva sozinha e pode parar e continuar depois. */
 export function ReviewWriter({ target, onClose }: { target: WriterTarget | null; onClose: () => void }) {
   return (
-    <Dialog open={!!target} onOpenChange={(o) => !o && onClose()} title={target?.label ?? ''} eyebrow={target ? `Avaliação · ${target.kindLabel}` : undefined}>
+    <Dialog side open={!!target} onOpenChange={(o) => !o && onClose()} title={target?.label ?? ''} eyebrow={target ? `Avaliação · ${target.kindLabel}` : undefined}>
       {target && <Writer key={JSON.stringify(target.ref)} target={target} onClose={onClose} />}
     </Dialog>
   )

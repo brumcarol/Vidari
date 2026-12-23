@@ -450,3 +450,25 @@ Prévia antes:
 37. Alimentação e todas as subpáginas mais bonitas; Refeições passa a se chamar Cardápio.
 38. Treinos: página principal e 3 subpáginas (Rotina, Catálogo de treinos, Catálogo de exercícios). Os exercícios montam os treinos, os treinos entram na rotina, com a página de Montar a rotina igual às outras.
 39. Inspirações, Explorar e subpáginas, Metas e projetos, Casa e Hábitos (item 17).
+
+Resposta dela à prévia dos itens 35 a 39 (aprovada, com estas mudanças):
+- 35: a paginazinha já existe: só melhorar o layout e deixar mais resumida. A lateral e a inteira ficam como estão; padronizar as que não estão na última versão. Editar e criar na lateral.
+- 36: aprovado. Revisões anteriores com filtro: diária, semanal, mensal, por jornada.
+- 37: “A mesa de hoje” vira “Cardápio de hoje” e não pode ficar grande demais. Página do Cardápio: a semana com fotinho, não só texto. Estoque: o que cabe em pote aparece em pote; ovos numa bandejinha, suco numa jarra, e assim por diante. Mercado: ao pôr no carrinho, anotar o preço exato de lá e a quantidade que pegou, somando; previsto (pelas médias) ao lado do real.
+- 38: aprovado. 39: aprovado, menos a casa desenhada no meio da página Casa (tirar).
+- Em tudo: nada na cor do fundo.
+
+Pedidos novos (prévia antes, menos onde a descrição já basta):
+40. Biblioteca da Alimentação: tudo o que já tem, menos “Receitas completas”. Melhorar a parte de editar as categorias. Botões dessa página no padrão do site; conferir se há outras páginas fora do padrão.
+41. Alimentação › Receitas (subpágina nova): galeria e página de cada receita no formato de ler avaliação (faixa de cor à esquerda com foto, se já fez, primeira vez e outras informações; ingredientes e modo de preparo à direita). Quando já fez: avaliação e foto de como ficou, que também aparecem na avaliação geral das receitas feitas. Filtros: entrada, prato principal, salada, sobremesa (gelada, quente, todas), vitamina, café (quente, gelado), lanche, molho, suco, legume ou vegetal.
+42. Ao montar o cardápio (e no Mercado e em Finanças), escolher sempre da Biblioteca ou das Receitas prontas.
+43. Oficina dos Poemas: melhorar para ajudar mais a escrever.
+44. Diário: escrever na própria folha, que cresce com o texto (sem rolagem dentro da caixa). Setinhas de trocar de página na própria folha, para folhear os outros dias. Páginas extras e o resto dessa parte mais bonitos.
+
+## Resposta dela à prévia 2 (23/12): APROVADA, com estes ajustes
+- **Receitas:** na faixa lateral, o vídeo (YouTube, Instagram ou TikTok). Nos ingredientes, um símbolo antes do nome de cada um. “Fiz de novo” desconta os ingredientes do estoque e já abre a avaliação. “Pôr no mercado” é um botão que manda os ingredientes para a próxima lista, dizendo de qual receita são. Botões “Fiz” e “Pôr no cardápio” (escolhe o dia e a refeição). “Como ficou” mostra o resumo (frase, estrelas, data, qual vez) e, ao clicar, abre a avaliação, que também aparece na página geral de avaliações.
+- **Estoque:** botão “O que posso fazer com o estoque”: sugere o máximo de receitas (café, almoço, jantar…) que dá para fazer com o que tem; ela seleciona e põe no cardápio do dia, desta semana ou da próxima, ou ignora. Marcar como feita ou consumida tira do estoque.
+- **Casa:** “Esta semana” mostra quais são as coisas da semana (não círculos). As semanais ficam em “Esta semana”, não em “Hoje”. A barra dos cômodos é referente à semana.
+- **Diário:** a folha não é pautada. Trocar o iconezinho das páginas extras.
+- **Oficina:** gostou de Escrever; faltou mostrar “Revisar”, que ela acha feio; não gostou dos blocos coloridos do lado (talvez brancos com um destaque). **Mostrar prévia só disso.**
+- Cardápio, Alimentação, Mercado e o resto: aprovados como na prévia.

@@ -1,11 +1,13 @@
-import { useMemo, useState } from 'react'
+import { useMemo, useState, type CSSProperties } from 'react'
 import { Link } from '@tanstack/react-router'
 import { addDaysISO, localDayOf, todayISO } from '@/lib/format'
 import { JOURNEYS, journeyByKey } from './content/journeys'
 import { REFLECTION_THEMES } from './content/reflections'
 import { REVIEW_TYPES } from './content/tools'
 import { chapterHref, dataList, useDiaryData, whenShort, type DiaryData } from './data'
+import { emotionColor } from './emotion'
 import { DiaryPage } from './ui'
+import { toneAt } from '../common/tones'
 import { BookOpen, ChartGantt, Columns2, Feather, Heart, Lightbulb, Map as MapIcon, RotateCcw, Sparkles, Wrench, type LucideIcon } from 'lucide-react'
 import { CountChips, PillSelect, ToolbarTop } from '../common/Toolbar'
 import { ViewTabs, type ViewOption } from '../common/PageViews'
@@ -95,7 +97,9 @@ export function EvolutionPage() {
       <ToolbarTop tabs={<ViewTabs label="Minha evolução" options={EVO_TABS} enabled={['timeline', 'history']} value={tab} onChange={setTab} />} />
       {tab === 'timeline' ? (
         <>
+          <MoodRiver entries={data.entries} />
           <ThenAndNow data={data} />
+          <Milestones data={data} />
           <Timeline data={data} />
           <HabitsAndMood entries={data.entries} />
         </>
@@ -106,22 +110,129 @@ export function EvolutionPage() {
   )
 }
 
-/** No topo: a primeira e a última reflexão que ela escreveu, lado a lado (só quando há pelo menos duas, de dias diferentes). */
+const MONTH_ABBR = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez']
+const MONTH_NAME = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro']
+
+/** O rio das emoções: quantas vezes cada emoção apareceu nos registros de cada mês (as 5 mais registradas em 6 meses). */
+function MoodRiver({ entries }: { entries: TherapyEntry[] }) {
+  const { months, rows } = useMemo(() => {
+    const now = todayISO()
+    const months = Array.from({ length: 6 }, (_, i) => new Date(Date.UTC(Number(now.slice(0, 4)), Number(now.slice(5, 7)) - 6 + i, 1)).toISOString().slice(0, 7))
+    const count = new Map<string, number[]>()
+    for (const e of entries) {
+      if (e.kind !== 'emocao') continue
+      const i = months.indexOf(localDayOf(e.at).slice(0, 7))
+      if (i < 0) continue
+      for (const name of dataList(e, 'emotions')) {
+        const r = count.get(name) ?? months.map(() => 0)
+        r[i] = r[i]! + 1
+        count.set(name, r)
+      }
+    }
+    const sum = (r: number[]) => r.reduce((a, b) => a + b, 0)
+    return { months, rows: [...count].sort((a, b) => sum(b[1]) - sum(a[1])).slice(0, 5) }
+  }, [entries])
+  const W = 600
+  const H = 190
+  const max = Math.max(1, ...months.map((_, i) => rows.reduce((s, r) => s + r[1][i]!, 0)))
+  const k = (H - 14) / max
+  let base = months.map((_, i) => (H - rows.reduce((s, r) => s + r[1][i]!, 0) * k) / 2)
+  const x = (i: number) => (i * W) / 5
+  const line = (ys: number[], back = false) => ys.map((y, i) => (i ? `C${x(back ? 5.5 - i : i - 0.5)} ${ys[i - 1]} ${x(back ? 5.5 - i : i - 0.5)} ${y} ${x(back ? 5 - i : i)} ${y}` : '')).join('')
+  const bands = rows.map(([name, v]) => {
+    const top = base
+    const bottom = base.map((y, i) => y + v[i]! * k)
+    base = bottom
+    const rb = [...bottom].reverse()
+    return { name, v, d: `M0 ${top[0]}${line(top)}L${W} ${rb[0]}${line(rb, true)}Z` }
+  })
+  return (
+    <section className="dt-river" aria-label="As suas emoções, mês a mês">
+      <header>
+        <h2 className="dt-h2">As suas emoções, mês a mês</h2>
+        <small>só o que você registrou</small>
+      </header>
+      {rows.length ? (
+        <>
+          <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" role="img" aria-label={`Emoções de ${MONTH_NAME[Number(months[0]!.slice(5)) - 1]} a ${MONTH_NAME[Number(months[5]!.slice(5)) - 1]}`}>
+            {bands.map((b) => (
+              <path key={b.name} d={b.d} fill={emotionColor(b.name)}>
+                <title>{`${b.name}: ${b.v.map((n, i) => `${MONTH_ABBR[Number(months[i]!.slice(5)) - 1]} ${n}`).join(', ')}`}</title>
+              </path>
+            ))}
+          </svg>
+          <div className="dt-river-ms" aria-hidden>
+            {months.map((m) => (
+              <small key={m}>{MONTH_ABBR[Number(m.slice(5)) - 1]}</small>
+            ))}
+          </div>
+          <ul>
+            {rows.map(([name]) => (
+              <li key={name}>
+                <i style={{ background: emotionColor(name) }} aria-hidden />
+                {name}
+              </li>
+            ))}
+          </ul>
+        </>
+      ) : (
+        <p className="m-0 text-sm text-muted">O rio se forma com os seus registros de emoção dos últimos 6 meses.</p>
+      )}
+    </section>
+  )
+}
+
+/** A primeira e a última reflexão que ela escreveu, lado a lado (só quando há pelo menos duas, de dias diferentes). */
 function ThenAndNow({ data }: { data: DiaryData }) {
   const list = data.entries.filter((e) => e.kind === 'reflexao' && e.body.trim()).sort((a, b) => a.at.localeCompare(b.at))
   const [first, now] = [list[0], list.at(-1)]
   if (!first || !now || localDayOf(first.at) === localDayOf(now.at)) return null
-  const part = (e: TherapyEntry) => (
-    <div>
-      <small>{whenShort(e.at)}, você escreveu</small>
-      <p>“{e.body.length > 240 ? `${e.body.slice(0, 240).trimEnd()}…` : e.body}”</p>
-      {!!e.data?.q && <small>{String(e.data.q)}</small>}
-    </div>
-  )
+  const same = localDayOf(first.at).slice(0, 7) === localDayOf(now.at).slice(0, 7)
+  const part = (e: TherapyEntry) => {
+    const d = localDayOf(e.at)
+    return (
+      <div>
+        <small>{same ? `Você em ${whenShort(e.at)}` : `Você em ${MONTH_NAME[Number(d.slice(5, 7)) - 1]}${d.slice(0, 4) === todayISO().slice(0, 4) ? '' : ` de ${d.slice(0, 4)}`}`}</small>
+        <p>“{e.body.length > 240 ? `${e.body.slice(0, 240).trimEnd()}…` : e.body}”</p>
+        {!!e.data?.q && <small>{String(e.data.q)}</small>}
+      </div>
+    )
+  }
   return (
     <section className="dt-an" aria-label="Antes e agora">
       {part(first)}
       {part(now)}
+    </section>
+  )
+}
+
+/** Os marcos: a primeira jornada, a última descoberta, a última jornada concluída e os registros do ano. */
+function Milestones({ data }: { data: DiaryData }) {
+  const all = useMemo(() => timelineOf(data), [data])
+  const year = todayISO().slice(0, 4)
+  const n = data.entries.filter((e) => localDayOf(e.at).startsWith(year)).length
+  const list = [
+    all.filter((e) => e.type === 'jornada' && e.label === 'Jornada iniciada').at(-1),
+    all.find((e) => e.type === 'descoberta'),
+    all.find((e) => e.type === 'jornada' && e.label === 'Jornada concluída'),
+  ].filter((e): e is TimelineEvent => !!e)
+  if (!list.length && !n) return null
+  return (
+    <section className="dt-marks" aria-label="Marcos">
+      {list.map((e, i) => (
+        <Link key={e.id} to={e.to as never} search={e.search as never} style={{ '--c': toneAt([0, 3, 2][i]!) } as CSSProperties}>
+          <small>{whenShort(e.at)}</small>
+          <b>{e.type === 'descoberta' ? 'Guardou uma descoberta' : `${e.label === 'Jornada iniciada' ? 'Começou' : 'Concluiu'} “${e.sub}”`}</b>
+        </Link>
+      ))}
+      {n > 0 && (
+        <div style={{ '--c': toneAt(1) } as CSSProperties}>
+          <small>{year}</small>
+          <b>
+            {n} {n === 1 ? 'registro' : 'registros'} no ano
+          </b>
+        </div>
+      )}
     </section>
   )
 }
@@ -146,7 +257,7 @@ function Timeline({ data }: { data: DiaryData }) {
     g.items.push(e)
   }
   return (
-    <section className="flex flex-col gap-3" aria-labelledby="dt-tl">
+    <section className="dt-river" aria-labelledby="dt-tl">
       <h2 id="dt-tl" className="dt-h2">
         Linha do tempo do Diário
       </h2>

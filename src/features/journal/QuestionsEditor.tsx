@@ -29,7 +29,7 @@ export function QuestionsEditor({ onClose }: { onClose: () => void }) {
     onClose()
   }
   return (
-    <Dialog open onOpenChange={(o) => !o && onClose()} title="Editar perguntas" description="Mude, crie, tire e reorganize as perguntas e as categorias. Nenhuma é obrigatória; o que você já escreveu continua guardado com a pergunta daquele dia." wide>
+    <Dialog side open onOpenChange={(o) => !o && onClose()} title="Editar perguntas" description="Mude, crie, tire e reorganize as perguntas e as categorias. Nenhuma é obrigatória; o que você já escreveu continua guardado com a pergunta daquele dia." wide>
       <div className="jn-qedit">
         {cats.map((c, i) => (
           <section key={c.id} className="jn-qedit-cat" aria-label={`Categoria ${c.name}`}>

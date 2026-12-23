@@ -482,7 +482,7 @@ export type SessionDraft = { modality?: string | null; weekday?: number; focus?:
 export function SessionDialog({ data, session, draft, onOpenChange, onCreated }: { data: HealthData; session: FitSession | null; draft: SessionDraft | null; onOpenChange: (o: boolean) => void; onCreated?: (id: string) => void }) {
   const open = !!session || !!draft
   return (
-    <Dialog open={open} onOpenChange={onOpenChange} title={session ? session.name : 'Nova série de treino'} eyebrow="Treinos" accent={ACCENT} side>
+    <Dialog open={open} onOpenChange={onOpenChange} title={session ? session.name : 'Novo treino'} eyebrow="Treinos" accent={ACCENT} side>
       {open && <SessionForm key={session?.id ?? 'nova'} data={data} session={session} draft={draft ?? {}} onDone={() => onOpenChange(false)} onCreated={onCreated} />}
     </Dialog>
   )
@@ -539,7 +539,7 @@ function SessionForm({ data, session, draft, onDone, onCreated }: { data: Health
         <TextField label="Modalidade" value={f.modality} onChange={set('modality')} maxLength={60} list="fit-modalities" />
         <TextField label="Foco do dia" value={f.focus} onChange={set('focus')} maxLength={80} list="fit-focus" placeholder="ex.: Abdômen, Quadríceps" />
       </div>
-      <WeekdayPicker label="Dias da semana" value={weekdays} onChange={setWeekdays} hint="Em quais dias esta série se repete toda semana. Dá para mudar depois tocando nos dias." />
+      <WeekdayPicker label="Dias da semana" value={weekdays} onChange={setWeekdays} hint="Em quais dias este treino se repete toda semana. Dá para mudar depois tocando nos dias." />
       <MoreDetails summary="horário, duração, objetivo, hábito, observações" filled={!!s && filled}>
         <div className="flex flex-col gap-3">
           <div className="grid grid-cols-1 gap-3 tablet:grid-cols-3">
@@ -559,13 +559,13 @@ function SessionForm({ data, session, draft, onDone, onCreated }: { data: Health
           <TextArea label="Observações" value={f.notes} onChange={set('notes')} maxLength={4000} />
         </div>
       </MoreDetails>
-      {!s && <p className="m-0 text-xs text-muted">Depois de criar, a página da série abre para você escolher os exercícios.</p>}
+      {!s && <p className="m-0 text-xs text-muted">Depois de criar, a página do treino abre para você escolher os exercícios.</p>}
       <Datalists />
       <Err msg={error} />
       <Actions
         flow={!s && (onCreated ? { ...flow, kind: undefined } : flow)}
         onCancel={onDone}
-        submit={s ? 'Salvar' : 'Criar série'}
+        submit={s ? 'Salvar' : 'Criar treino'}
         onDelete={
           s
             ? () => {

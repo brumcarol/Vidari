@@ -8,6 +8,7 @@ import { capitalize, longDayFmt, monthFmt, noon, pillarStyle } from '../calendar
 import { ItemPencil } from '../calendar/ItemPencil'
 import { HabitChips } from '../common/EditChips'
 import { DragHandle, useDragReorder } from '../common/Reorder'
+import { HabitIcon } from './HabitIcon'
 import { Nav, type HabitViewProps } from './views'
 
 /** O jeito novo da Diária, Semanal e Mensal (22/12, prévia aprovada). O de antes continua em views.tsx: “Clássico”, no olho. */
@@ -46,7 +47,7 @@ function HabitName({ h, onEdit, sub }: { h: Habit; onEdit: (h: Habit) => void; s
   )
 }
 
-/* ---------------- Diária: linhas claras com o check redondo ---------------- */
+/* ---------------- Diária: bolinhas grandes com o desenho do hábito (23/12) ---------------- */
 
 export function DayLines(props: HabitViewProps) {
   const { habits, today, date, onDate, onToggle, onEdit, onNew } = props
@@ -55,6 +56,7 @@ export function DayLines(props: HabitViewProps) {
   const reorder = useDragReorder('habits', habits)
   const shown = habits.filter((h) => isFlexible(h) || habitDueOn(h, date))
   const doneN = shown.filter((h) => done.get(h.id)!.has(date)).length
+  const last = daysBetween(addDaysISO(date, -6), date)
   const row = (h: Habit) => {
     const d = done.get(h.id)!
     const isDone = d.has(date)
@@ -65,9 +67,14 @@ export function DayLines(props: HabitViewProps) {
     return (
       <li key={h.id} data-reorder-id={rp['data-reorder-id']} className={cn('hl-row', isDone && 'is-done', rp.className)} style={pillarStyle(h.pillar)}>
         <button type="button" role="checkbox" aria-checked={isDone} aria-label={`Feito: ${h.name}`} disabled={future} className={cn('hl-check', isDone && 'is-on')} onClick={() => onToggle(h, date, !isDone)}>
-          {isDone && <Check aria-hidden />}
+          {isDone ? <Check aria-hidden /> : <HabitIcon habit={h} aria-hidden />}
         </button>
         <HabitName h={h} onEdit={onEdit} sub={[describeHabit(h), streakLabel(streakOf(h, d, today))].filter(Boolean).join(' · ')} />
+        <span className="hl-dots" role="img" aria-label={`Últimos 7 dias: ${last.filter((x) => d.has(x)).length} feitos`}>
+          {last.map((iso) => (
+            <i key={iso} className={d.has(iso) ? 'is-on' : undefined} title={dateShort(iso)} />
+          ))}
+        </span>
         <span className="hl-end">
           <HabitChips habit={h} />
           {isFlexible(h) && (
@@ -83,21 +90,21 @@ export function DayLines(props: HabitViewProps) {
   return (
     <div className="flex flex-col gap-4">
       <Nav label={capitalize(longDayFmt.format(noon(date)))} onPrev={() => onDate(addDaysISO(date, -1))} onNext={() => onDate(addDaysISO(date, 1))} prevLabel="Dia anterior" nextLabel="Próximo dia" extra={<BackButton show={date !== today} label="Hoje" onClick={() => onDate(today)} />} />
-      <section className="card" aria-label={date === today ? 'Hábitos de hoje' : 'Hábitos do dia'}>
-        <div className="hb-today-head">
+      <section aria-label={date === today ? 'Hábitos de hoje' : 'Hábitos do dia'}>
+        <div className="hl-head">
           <h2 className="m-0">{date === today ? 'Hoje' : 'Neste dia'}</h2>
           <span className="hb-today-count">
             <b>{doneN}</b> de {shown.length} feitos
           </span>
         </div>
         {!shown.length && <p className="m-0 text-sm text-muted">Nenhum hábito para este dia.</p>}
-        <div {...reorder.listProps}>
+        <div className="flex flex-col gap-4">
           {GROUPS.map((g) => {
             const list = shown.filter((h) => frequencyOf(h) === g.f)
             return list.length ? (
               <div key={g.f}>
-                <h3 className="routine-sub m-0 mt-3">{g.label}</h3>
-                <ul className="hl-list">{list.map(row)}</ul>
+                <h3 className="routine-sub m-0">{g.label}</h3>
+                <ul className="hl-list hl-orbs" {...reorder.gridProps}>{list.map(row)}</ul>
               </div>
             ) : null
           })}
