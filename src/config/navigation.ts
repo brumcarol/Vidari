@@ -66,6 +66,7 @@ export const PAGES: PageDef[] = [
   { key: 'casa', path: '/casa', label: 'Casa', icon: 'house', group: 'organizacao', stage: 'ready', summary: 'O resumo da casa, com atalhos para o Catálogo de cômodos e a Rotina da casa.' },
   { key: 'casa-catalogo', path: '/casa/catalogo', label: 'Catálogo de cômodos', icon: 'notebook-pen', group: 'organizacao', parent: 'casa', stage: 'ready', summary: 'Tudo o que a casa pede, cômodo por cômodo: todo dia, toda semana e todo mês.' },
   { key: 'casa-rotina', path: '/casa/rotina', label: 'Rotina da casa', icon: 'clock', group: 'organizacao', parent: 'casa', stage: 'ready', summary: 'As tarefas do Catálogo que estão na rotina, com check. Elas aparecem também no Calendário.' },
+  { key: 'casa-estoque', path: '/casa/estoque', label: 'Estoque', icon: 'archive', group: 'organizacao', parent: 'casa', stage: 'ready', summary: 'O que tem em casa, da comida à limpeza. É o mesmo Estoque da Alimentação.' },
   { key: 'casa-montar', path: '/casa/montar-a-rotina', label: 'Montar a rotina', icon: 'calendar-check', group: 'organizacao', parent: 'casa', stage: 'ready', summary: 'Encaixe as tarefas da casa e as mini rotinas nos dias da semana ou do mês. Nada muda antes de você confirmar.' },
   { key: 'metas', path: '/metas-e-projetos', label: 'Metas e projetos', icon: 'target', group: 'organizacao', stage: 'ready', summary: 'A meta se liga ao que você já faz nas outras páginas e o progresso anda sozinho. Projetos têm etapas que são pendências.' },
 

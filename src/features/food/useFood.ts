@@ -11,6 +11,9 @@ import { usePreference } from '../prefs/usePreference'
  * receita, bebida, montagem e produto de casa; o estoque é dela; as compras (shop_items) e as listas (shop_lists)
  * servem às duas portas (Saúde › Alimentação › Mercado e Finanças › Compras › Mercado).
  */
+/** Palavras de limpeza, higiene e casa: o item sem categoria com uma delas entra no estoque geral, não no de comida. */
+const HOME_WORDS = /\b(detergente|sabao|sabonete|amaciante|desinfetante|agua sanitaria|alvejante|esponja|papel (higienico|toalha|aluminio)|guardanapo|saco|lixo|shampoo|condicionador|pasta de dente|creme dental|escova|fio dental|absorvente|desodorante|lampada|pilha|vela|fosforo|isqueiro|inseticida|limpador|multiuso|lustra|vassoura|rodo|pano|luva|racao|areia|filtro|algodao|cotonete|alcool)/i
+
 export function useFood() {
   const itemsQ = useCollection('food_items')
   const mealsQ = useCollection('food_meals')
@@ -71,6 +74,18 @@ export function useFood() {
     if (!delta) return
     insertMove.mutate({ itemId: item.id, day: extra.day ?? todayISO(), delta: round(delta, 3), reason, price: extra.price ?? null, store: extra.store ?? null, note: extra.note ?? null, ref: extra.ref ?? null })
     updateItem.mutate({ id: item.id, patch: { stock: round((item.stock ?? 0) + delta, 3) } })
+  }
+
+  /** O produto do estoque de um item comprado: o ligado, o de mesmo nome ou um novo (o que foi só digitado na lista também entra no estoque). */
+  const stockItemOf = (s: ShopItem): FoodItem => {
+    const same = (s.itemId ? byId.get(s.itemId) : undefined) ?? items.find((x) => (x.kind === 'ingrediente' || x.kind === 'produto') && x.name.trim().toLowerCase() === s.name.trim().toLowerCase())
+    if (same) return same
+    const mc = marketCatOf(s.category)
+    const home = mc ? mc.group === 'casa' : HOME_WORDS.test(s.name.normalize('NFD').replace(/[\u0300-\u036f]/g, ''))
+    const data = { kind: home ? 'produto' : 'ingrediente', name: s.name, marketCat: mc?.id ?? null, unit: s.unit ?? null, ingredients: [], parts: [], steps: [], servings: 2, links: [], uses: [], favorite: false, position: Date.now() }
+    const id = insertItem.mutate(data as never)
+    updateShop.mutate({ id: s.id, patch: { itemId: id } })
+    return { ...data, id, stock: 0 } as unknown as FoodItem
   }
 
   /** Dar baixa (depois que ela confirmou as quantidades). */
@@ -190,7 +205,7 @@ export function useFood() {
     saveMarketCats: (list: MarketCat[]) => mcats.save({ list }),
     saveShopCats: (list: string[]) => scats.save({ list }),
     insertItem, updateItem, removeItem, insertMeal, updateMeal, removeMeal, insertList, updateList, removeList, insertShop, updateShop, removeShop,
-    moveStock, consume, addToMarket, addToMeal, addManyToMeals, nextList, setMealDone, mealHabitId: mealHabit.value.habitId, saveMealHabit: (habitId: string | null) => mealHabit.save({ habitId }), launchExpense, listTotals,
+    moveStock, stockItemOf, consume, addToMarket, addToMeal, addManyToMeals, nextList, setMealDone, mealHabitId: mealHabit.value.habitId, saveMealHabit: (habitId: string | null) => mealHabit.save({ habitId }), launchExpense, listTotals,
   }
 }
 export type Food = ReturnType<typeof useFood>

@@ -77,13 +77,13 @@ test('Diário: responder uma pergunta, salvar sozinho e ver no Arquivo e no Cade
 
 test('Diário: rotinas Preencher Diário entram na Rotina sem duplicar', async ({ page }) => {
   await page.goto('/palavras/meu-diario')
-  const btn = page.getByRole('group', { name: 'Na Rotina, todo dia' }).getByRole('button').first()
-  await btn.click()
-  await expect(btn).toHaveAttribute('aria-pressed', 'true')
-  await btn.click()
-  await expect(btn).toHaveAttribute('aria-pressed', 'false')
-  await btn.click()
-  await expect(btn).toHaveAttribute('aria-pressed', 'true')
+  // os dois entram sozinhos, sem horário; ela escolhe a hora ali mesmo
+  const hora = page.getByLabel('Horário do Diário na Rotina')
+  await expect(hora).toHaveValue('')
+  await expect(page.getByLabel('Horário do Diário terapêutico na Rotina')).toBeVisible()
+  await hora.fill('21:30')
+  await page.reload()
+  await expect(hora).toHaveValue('21:30')
   await page.goto('/rotina')
   await expect(page.getByText('Preencher Diário', { exact: true })).toHaveCount(1)
 })

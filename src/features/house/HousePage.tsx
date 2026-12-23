@@ -194,6 +194,7 @@ export function HousePage() {
           label="Partes da Casa"
           info={{
             'casa-catalogo': `${house.rooms.length} ${house.rooms.length === 1 ? 'cômodo' : 'cômodos'} · ${house.tasks.length} ${house.tasks.length === 1 ? 'tarefa' : 'tarefas'}`,
+            'casa-estoque': 'comida e coisas da casa',
             'casa-rotina': `hoje ${doneToday} de ${items.length} · semana ${weekCount.done} de ${weekCount.total}`,
           }}
         />
@@ -263,31 +264,31 @@ export function HousePage() {
               body: weekly.length === 0 ? <PanelEmpty>Nenhuma tarefa semanal na rotina.</PanelEmpty> : weekList,
             },
             {
-              id: 'mes',
-              title: 'Este mês',
-              size: 'm',
+              id: 'casa-atrasadas',
+              title: 'Tarefas atrasadas',
+              w: 1,
               fit: true,
               h: 1.6,
-              action: monthly.length ? <small className="text-muted">{monthCount.done} de {monthCount.total}</small> : undefined,
-              body: monthly.length === 0 ? <PanelEmpty>Nenhuma tarefa mensal na rotina.</PanelEmpty> : monthList,
+              action: late.length ? <small className="text-muted">{late.length}</small> : undefined,
+              body: late.length ? lateList : <PanelEmpty>Nada atrasado.</PanelEmpty>,
             },
             {
-              id: 'grandes',
+              id: 'casa-grandes',
               title: 'Próximas tarefas grandes',
               label: 'Outras tarefas da casa',
-              w: 0.75,
+              w: 1,
               fit: true,
               h: 1.6,
               body: loose.length ? looseList : <PanelEmpty>Tarefas soltas da casa (de Pendências ou da Caixa de entrada) aparecem aqui, pela data.</PanelEmpty>,
             },
             {
-              id: 'atrasadas',
-              title: 'Tarefas atrasadas',
-              w: 0.75,
+              id: 'casa-mes',
+              title: 'Este mês',
+              w: 1,
               fit: true,
               h: 1.6,
-              action: late.length ? <small className="text-muted">{late.length}</small> : undefined,
-              body: late.length ? lateList : <PanelEmpty>Nada atrasado.</PanelEmpty>,
+              action: monthly.length ? <small className="text-muted">{monthCount.done} de {monthCount.total}</small> : undefined,
+              body: monthly.length === 0 ? <PanelEmpty>Nenhuma tarefa mensal na rotina.</PanelEmpty> : monthList,
             },
           ]}
         />

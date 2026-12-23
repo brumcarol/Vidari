@@ -120,12 +120,19 @@ export function JournalHome() {
 function RoutineButtons() {
   const r = useJournalRoutine()
   return (
-    <div className="jn-rt-btns" role="group" aria-label="Na Rotina, todo dia">
+    <div className="jn-rt" role="group" aria-label="Na Rotina, todo dia">
+      <span>Na sua Rotina, todo dia:</span>
       {(['diario', 'terapeutico'] as JournalRoutine[]).map((k) => {
-        const on = !!r.blockOf(k)
-        return (
-          <button key={k} type="button" className="chip count-chip" aria-pressed={on} onClick={() => r.setOn(k, !on)} title={on ? 'Está na Rotina, todo dia. Toque para tirar.' : 'Pôr na Rotina, todo dia'}>
-            {on ? '✓' : '+'} {k === 'diario' ? 'Diário' : 'Diário terapêutico'} na Rotina
+        const b = r.blockOf(k)
+        const name = k === 'diario' ? 'Diário' : 'Diário terapêutico'
+        return b ? (
+          <label key={k}>
+            <b>{name}</b>
+            <input type="time" aria-label={`Horário do ${name} na Rotina`} title="Sem horário até você escolher" value={b.startTime?.slice(0, 5) ?? ''} onChange={(e) => r.setTime(k, e.target.value || null)} />
+          </label>
+        ) : (
+          <button key={k} type="button" className="chip" onClick={() => r.setOn(k, true)}>
+            + {name}
           </button>
         )
       })}

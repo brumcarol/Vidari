@@ -65,7 +65,7 @@ function StockList({ page, title, foods, to }: { page: string; title: string; fo
     </XCard>
   )
 }
-export const AcabandoCasa = () => <StockList page="casa" title="Acabando em casa" foods={false} to="/corpo/alimentacao/estoque" />
+export const AcabandoCasa = () => <StockList page="casa" title="Acabando em casa" foods={false} to="/casa/estoque" />
 export const AcabandoEstoque = () => <StockList page="alimentacao" title="Acabando no estoque" foods to="/corpo/alimentacao/estoque" />
 
 export function TarefaRapida() {

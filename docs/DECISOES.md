@@ -1200,3 +1200,9 @@ Ela não quis Materiais e Biblioteca iguais ao Fichário: viraram páginas comun
 - **Diário:** Hoje e Caderno são uma página só (`/palavras/meu-diario/dia`; `/caderno` redireciona). Faixa com o que há para preencher, folha com emocional, perguntas e escrita livre; a página seguinte é a das páginas extras. Em dias passados, as perguntas sem resposta ficam escondidas. Modelos dela têm nome e desenho próprios.
 - **Oficina:** modelo A da prévia com o círculo colorido do B; reescrever acontece embaixo do verso. Escrever usa só o que é dela (poemas, fragmentos) e uma lista curta de palavras comuns para as rimas, sem IA.
 - O olho fica onde há jeitos de ver a mesma coisa. Abas que são partes de uma página (ex.: Rotina de treinos, Minha evolução) seguem sem ele.
+
+## D286 — Estoque nas duas portas e compra que sempre entra no estoque (23/12)
+- `/casa/estoque` é a mesma página de `/corpo/alimentacao/estoque` (`StockView`, escopo tudo); os três botões filtram pelo grupo da categoria de mercado.
+- Ao terminar a compra, item sem cadastro usa o produto de mesmo nome ou cria um (`stockItemOf`). Sem categoria, palavras de limpeza e higiene vão para o geral; o resto, para alimentos.
+- Os dois Diários entram na Rotina uma vez, ao abrir o Diário (`diario-rotinas.auto`). Se ela tirar, não voltam.
+- `DayPicker` (common) substitui o calendário do navegador onde ele aparecia quadrado.

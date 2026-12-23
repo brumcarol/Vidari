@@ -100,6 +100,14 @@ test('fluxo real: ingrediente → receita → refeição → gerar lista → com
   await page.goto('/corpo/alimentacao/mercado')
   await page.getByRole('button', { name: 'Abrir a lista Lista de teste' }).click()
   await expect(page.getByRole('group', { name: 'pão (teste)', exact: true })).toBeVisible()
+  // o que foi só digitado também entra no estoque ao terminar; o Estoque da Casa é o mesmo
+  await page.getByRole('button', { name: 'Peguei: pão (teste)' }).click()
+  await page.getByRole('button', { name: 'Terminar compra' }).click()
+  await dialog(page, 'Terminar compra').getByRole('button', { name: 'Terminar', exact: true }).click()
+  await page.goto('/casa/estoque')
+  await expect(page.getByRole('button', { name: 'pão (teste)', exact: true })).toBeVisible()
+  await page.getByRole('group', { name: 'Tipo de produto' }).getByRole('button', { name: /Geral da casa/ }).click()
+  await expect(page.getByRole('button', { name: 'pão (teste)', exact: true })).toHaveCount(0)
   await page.goto('/pilares/financas/despesas-variaveis')
   await expect(page.getByText('Compra da semana').first()).toBeVisible()
 

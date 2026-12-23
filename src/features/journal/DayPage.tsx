@@ -1,3 +1,4 @@
+import { DayPicker } from '../common/DayPicker'
 import { useCollection } from '@/data/hooks'
 import { useCalendarData } from '@/domain/calendar-hooks'
 import { calendarItemsOn } from '@/domain/calendar'
@@ -18,7 +19,7 @@ import { ExtraPageEditor, ExtraPagesGrid } from './ExtraPages'
 import { Answer, DayTitle, FreeWriting } from './Leaf'
 import { QuestionsEditor } from './QuestionsEditor'
 import { WrittenDayWeather } from '../weather/JournalWeather'
-import { dayMonthLong, EmotionChips, isISODay, JournalFrame, longDay } from './ui'
+import { dayMonthLong, EmotionChips, JournalFrame, longDay } from './ui'
 import { MONTHS_SHORT } from '@/domain/journal'
 import type { DaySearch } from './search'
 
@@ -48,12 +49,12 @@ export function DayPage() {
   return (
     <JournalFrame pageKey="diario-pessoal-dia">
       <div className="xbar">
-        <CountChips label="Ano" value={year} onChange={jump} options={[...new Set([year, ...YEAR_ALL(j.written, today)])].sort().reverse().map((y) => ({ value: y, label: y }))} />
+        <div className="jd-when">
+          <CountChips label="Ano" value={year} onChange={jump} options={[...new Set([year, ...YEAR_ALL(j.written, today)])].sort().reverse().map((y) => ({ value: y, label: y }))} />
+          <CountChips label="Mês" value={day.slice(0, 7)} onChange={jump} options={MONTHS_SHORT.map((m, i) => ({ value: `${year}-${String(i + 1).padStart(2, '0')}`, label: m, n: inMonth(`${year}-${String(i + 1).padStart(2, '0')}`) || undefined }))} />
+        </div>
         <div className="xbar-find">
-          <label className="jn-goto">
-            <span className="sr-only">Ir para a data</span>
-            <input type="date" className="input input-sm" value={day} onChange={(e) => isISODay(e.target.value) && go({ d: e.target.value })} />
-          </label>
+          <DayPicker label="Ir para a data" value={day} onChange={(d) => go({ d })} marks={j.written} />
           {day !== today && (
             <Button size="sm" variant="secondary" onClick={() => go({ d: today })}>
               Hoje
@@ -64,7 +65,6 @@ export function DayPage() {
           </Button>
         </div>
       </div>
-      <CountChips label="Mês" value={day.slice(0, 7)} onChange={jump} options={MONTHS_SHORT.map((m, i) => ({ value: `${year}-${String(i + 1).padStart(2, '0')}`, label: m, n: inMonth(`${year}-${String(i + 1).padStart(2, '0')}`) || undefined }))} />
       {extras ? (
         <section className="jd-sheet is-extras" aria-label={`Páginas extras: ${longDay(day)}`}>
           <Turn onPrev={() => go({})} onNext={() => go({ d: addDaysISO(day, 1) })} prev="Voltar para a página do dia" next="Dia seguinte" label={longDay(day)} />

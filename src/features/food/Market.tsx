@@ -1,3 +1,4 @@
+import type { FoodItem } from '@/domain/entities'
 import { StockShape } from './Shapes'
 import { fold } from '@/lib/search'
 import { FlowAnother, useCreateFlow } from '../common/createFlow'
@@ -329,11 +330,15 @@ function FinishDialog({ food, list, rows, onClose }: { food: Food; list: ShopLis
       const id = food.insertList.mutate(data)
       target = { ...data, id, createdAt: '', updatedAt: '' } as ShopList
     } else if (!closed) food.updateList.mutate({ id: target.id, patch: { status: 'concluida', doneOn: day, store: where } })
+    // o mesmo produto em duas linhas soma as duas
+    const seen = new Map<string, FoodItem>()
     for (const s of cart) {
       food.updateShop.mutate({ id: s.id, patch: { status: 'comprado', boughtOn: day, boughtStore: where, listId: target.id } })
-      const it = s.itemId ? food.byId.get(s.itemId) : undefined
-      const q = it ? (convertQty(s.boughtQty ?? 0, s.unit, it.unit) ?? s.boughtQty ?? 0) : 0
-      if (it && q > 0) food.moveStock(it, q, 'compra', { price: s.paid ?? null, store: where, day, ref: `shop:${s.id}` })
+      const key = s.itemId ?? fold(s.name.trim())
+      const it = seen.get(key) ?? food.stockItemOf(s)
+      const q = convertQty(s.boughtQty ?? 0, s.unit, it.unit) ?? s.boughtQty ?? 0
+      if (q > 0) food.moveStock(it, q, 'compra', { price: s.paid ?? null, store: where, day, ref: `shop:${s.id}` })
+      seen.set(key, { ...it, stock: (it.stock ?? 0) + q })
     }
     if (keep && !closed) for (const s of left) food.updateShop.mutate({ id: s.id, patch: { listId: null } })
     if (launch && !target.expenseId) food.launchExpense({ kind: 'list', list: { ...target, doneOn: day, store: where } }, num(amount) ?? 0, cat)
@@ -550,10 +555,15 @@ function ListDialogBody({ food, list, onClose, onCreated, onDeleted }: Parameter
         )}
         {!list && (
           <div className="mk-new">
-            <TextField label="Itens" list="mk-itens" value={item} onChange={(e) => setItem(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && item.trim() && (e.preventDefault(), addItem())} placeholder="ex.: arroz, leite, detergente" />
-            <Button variant="secondary" onClick={addItem} disabled={!item.trim()}>
-              <Plus aria-hidden /> Pôr
-            </Button>
+            <label className="pill-f">
+              Itens
+              <span className="mk-add">
+                <input list="mk-itens" value={item} onChange={(e) => setItem(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && item.trim() && (e.preventDefault(), addItem())} placeholder="ex.: arroz, leite, detergente" />
+                <button type="button" aria-label="Pôr" title="Pôr na lista" onClick={addItem} disabled={!item.trim()}>
+                  <Plus aria-hidden />
+                </button>
+              </span>
+            </label>
             <datalist id="mk-itens">
               {food.items.filter((x) => x.kind === 'ingrediente' || x.kind === 'produto').map((x) => (
                 <option key={x.id} value={x.name} />
@@ -800,10 +810,14 @@ function GenerateForm({ food, onClose, initial, listId, onCreated }: { food: Foo
         ) : (
           <p className="m-0 text-sm text-muted">Nada para comprar nesse período (as refeições já feitas não entram; receitas sem ingredientes com quantidade também não).</p>
         )}
-        <div className="grid gap-3 tablet:grid-cols-2">
-          <SelectField label="Pôr em" value={target} onChange={(e) => setTarget(e.target.value)} options={[{ value: 'nova', label: 'Uma lista nova' }, ...food.lists.filter((l) => l.status === 'aberta').map((l) => ({ value: l.id, label: l.name })), { value: 'solta', label: 'Sem lista (só no Mercado)' }]} />
-          {target === 'nova' && <TextField label="Nome da lista" value={newName} onChange={(e) => setNewName(e.target.value)} />}
-        </div>
+        <h3>Em qual lista?</h3>
+        <CountChips label="Pôr em" value={target} onChange={setTarget} options={[{ value: 'nova', label: '+ Lista nova' }, ...food.lists.filter((l) => l.status === 'aberta').map((l) => ({ value: l.id, label: l.name }))]} />
+        {target === 'nova' && (
+          <label className="pill-f">
+            Nome da lista
+            <input value={newName} maxLength={200} onChange={(e) => setNewName(e.target.value)} />
+          </label>
+        )}
         <div className="flex justify-end gap-2">
           <Button variant="ghost" onClick={onClose}>
             Cancelar

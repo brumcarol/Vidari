@@ -18,7 +18,7 @@ import { EntryDialog, oldNotes, type EntryTarget } from '../books/ReadingDiary'
 import { EntryDialog as QuoteDialog, type Entry } from '../watch/EntryDialog'
 import { Photo } from '../explore/PhotoField'
 import { StarInput, Stars } from '../watch/parts'
-import { ReviewWriter, type WriterTarget } from '../watch/ReviewWriter'
+import { reviewStepCount, Writer, type WriterTarget } from '../watch/ReviewWriter'
 import { hm, longDate, QUOTE_FIELDS, Readings } from './BookArea'
 import { quotesOf, type AnyQuote } from './data'
 import { CUSTOM, FIELD_CATALOG, useCriteria, useCustomValues, useFields, type Criterion } from './prefs'
@@ -82,7 +82,9 @@ export function BookDiaryPage({ book, entries, onBack, backLabel = 'Diário de l
   const coverColor = useCoverColor(book.cover)
   const bc = coverColor ?? book.spine.color ?? '#4a3566'
   const genreNames = useMemo(() => new Map((genresQ ?? []).map((g) => [g.id, g.name])), [genresQ])
-  const write = () => setWriter({ ref: { targetType: 'livro', targetId: book.id }, label: book.title, kindLabel: 'Livro', poster: book.cover, finishedOn: book.finishedOn, ratingBookId: book.id })
+  const [step, setStep] = useState(0)
+  const steps = reviewStepCount('livro')
+  const write = () => (setStep(0), setWriter({ ref: { targetType: 'livro', targetId: book.id }, label: book.title, kindLabel: 'Livro', poster: book.cover, finishedOn: book.finishedOn, ratingBookId: book.id, rating: book.rating }))
   const n = currentReadingNumber(book)
   const reread = () => {
     if (!window.confirm(`Começar a ${n + 1}ª leitura de “${book.title}”? A leitura que terminou fica guardada em Releituras, com os registros dela.`)) return
@@ -106,8 +108,10 @@ export function BookDiaryPage({ book, entries, onBack, backLabel = 'Diário de l
   }
   const valueOf = (id: string) => (id === 'geral' ? (book.rating ?? review?.rating ?? null) : (review?.aspects[id] ?? null))
   const quotes = quotesOf(book, entries)
-  const prev = at > 0 ? () => go(at - 1) : pager?.onPrevBook
-  const next = at < 2 ? () => go(at + 1) : pager?.onNextBook
+  // escrevendo, as setas passam as etapas da avaliação; depois da última vêm as frases
+  const writing = at === 0 && !!writer && !compact
+  const prev = writing && step > 0 ? () => setStep(step - 1) : at > 0 ? () => go(at - 1) : pager?.onPrevBook
+  const next = writing && step < steps - 1 ? () => setStep(step + 1) : at < 2 ? () => go(at + 1) : pager?.onNextBook
   const main = criteria.list.find((c) => c.id === 'geral')
   const general = valueOf('geral')
 
@@ -204,13 +208,14 @@ export function BookDiaryPage({ book, entries, onBack, backLabel = 'Diário de l
               ))}
             </div>
             {!compact && at === 0 && (
-              <button type="button" className="btn btn-sm btn-secondary ml-auto" onClick={write}>
-                <Pencil className="h-4 w-4" aria-hidden /> {!review ? 'Escrever' : review.status === 'rascunho' ? 'Continuar' : 'Editar'}
+              <button type="button" className="btn btn-sm btn-secondary ml-auto" onClick={writing ? () => setWriter(null) : write}>
+                <Pencil className="h-4 w-4" aria-hidden /> {writing ? 'Ver pronta' : !review ? 'Escrever' : review.status === 'rascunho' ? 'Continuar' : 'Editar'}
               </button>
             )}
           </header>
           <div className="rdb-body" key={at} role="tabpanel" aria-label={PAGES[at]}>
-            {at === 0 && <ReviewPage review={review} criteria={criteria.list} valueOf={valueOf} onWrite={compact ? undefined : write} done={book.status === 'lido'} />}
+            {writing && <Writer key={book.id} target={writer} inline={{ step, onStep: setStep }} onClose={() => setWriter(null)} />}
+            {at === 0 && !writing && <ReviewPage review={review} criteria={criteria.list} valueOf={valueOf} onWrite={compact ? undefined : write} done={book.status === 'lido'} />}
             {at === 1 && <QuotesPage book={book} quotes={quotes} patch={compact ? undefined : patch} onEditEntry={(e) => setTarget({ entry: e })} />}
             {at === 2 && <LogPage book={book} entries={entries} patch={patch} onReread={reread} onEdit={compact ? undefined : setTarget} />}
           </div>
@@ -218,7 +223,7 @@ export function BookDiaryPage({ book, entries, onBack, backLabel = 'Diário de l
             <button type="button" className="jn-round" onClick={prev} disabled={!prev} aria-label="Página anterior">
               <ChevronLeft aria-hidden />
             </button>
-            <span>{pager ? pager.label : `página ${at + 1} de 3`}</span>
+            <span>{writing ? `etapa ${step + 1} de ${steps}` : pager ? pager.label : `página ${at + 1} de 3`}</span>
             <button type="button" className="jn-round" onClick={next} disabled={!next} aria-label="Próxima página">
               <ChevronRight aria-hidden />
             </button>
@@ -228,7 +233,6 @@ export function BookDiaryPage({ book, entries, onBack, backLabel = 'Diário de l
       {!compact && (
         <>
           <EntryDialog book={book} entries={entries} target={target} patch={patch} onClose={() => setTarget(null)} />
-          <ReviewWriter target={writer} onClose={() => setWriter(null)} />
           {editing === 'criteria' && <CriteriaDialog list={criteria.list} onSave={criteria.save} onClose={() => setEditing(null)} />}
           {editing === 'fields' && <FieldsDialog list={fields.list} onSave={fields.save} onClose={() => setEditing(null)} />}
         </>

@@ -23,6 +23,8 @@ export interface WriterTarget {
   ratingTitleId?: string | null
   /** o livro cuja nota acompanha a desta avaliação */
   ratingBookId?: string | null
+  /** a nota que o livro já tem, para começar por ela */
+  rating?: number | null
   /** chamado a cada salvamento (ex.: o lugar guarda a nota) */
   onSaved?: (d: Pick<Review, 'rating'>, status: Review['status']) => void
 }
@@ -38,7 +40,11 @@ export function ReviewWriter({ target, onClose }: { target: WriterTarget | null;
 
 type Draft = Pick<Review, 'answers' | 'feelings' | 'rating' | 'aspects' | 'links'>
 
-function Writer({ target, onClose }: { target: WriterTarget; onClose: () => void }) {
+/** A escrita na própria página (Diário de leitura): as etapas em cima e, embaixo, as setas de quem a mostra. */
+export type InlineSteps = { step: number; onStep: (i: number) => void }
+export const reviewStepCount = (type: ReviewTarget) => stepsFor(type).length
+
+export function Writer({ target, onClose, inline }: { target: WriterTarget; onClose: () => void; inline?: InlineSteps }) {
   const reviews = useCollection('reviews').data ?? []
   const insert = useInsert('reviews')
   const update = useUpdate('reviews')
@@ -48,8 +54,10 @@ function Writer({ target, onClose }: { target: WriterTarget; onClose: () => void
   const existing = findReview(reviews, target.ref)
   const idRef = useRef<string | null>(existing?.id ?? null)
   const statusRef = useRef<Review['status']>(existing?.status ?? 'rascunho')
-  const [draft, setDraft] = useState<Draft>({ answers: existing?.answers ?? {}, feelings: existing?.feelings ?? [], rating: existing?.rating ?? null, aspects: existing?.aspects ?? {}, links: existing?.links ?? [] })
-  const [step, setStep] = useState(0)
+  const [draft, setDraft] = useState<Draft>({ answers: existing?.answers ?? {}, feelings: existing?.feelings ?? [], rating: existing?.rating ?? target.rating ?? null, aspects: existing?.aspects ?? {}, links: existing?.links ?? [] })
+  const [own, setOwn] = useState(0)
+  const step = inline?.step ?? own
+  const setStep = inline?.onStep ?? setOwn
   const [saved, setSaved] = useState<boolean | null>(null)
   const [style, setStyle] = useWritingStyle(true)
   const type = target.ref.targetType
@@ -100,6 +108,17 @@ function Writer({ target, onClose }: { target: WriterTarget; onClose: () => void
     if (timer.current) clearTimeout(timer.current)
     timer.current = setTimeout(() => persist(draftRef.current), 700)
   }
+  // na própria página, as estrelinhas da faixa mudam ao mesmo tempo: a escrita acompanha para não apagar nenhuma
+  const out = inline ? JSON.stringify([existing?.id, existing?.aspects, existing?.rating ?? target.rating]) : ''
+  useEffect(() => {
+    if (!inline || !existing) return
+    if (!idRef.current) idRef.current = existing.id
+    if (dirty.current) return
+    const d = { ...draftRef.current, aspects: existing.aspects, rating: existing.rating ?? target.rating ?? null }
+    draftRef.current = d
+    setDraft(d)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [out])
   const answer = (id: string, v: string) => change({ answers: { ...draftRef.current.answers, [id]: v } })
   const addLink = (l: ReviewLink) => change({ links: [...draftRef.current.links, l] })
   const removeLink = (id: string) => change({ links: draftRef.current.links.filter((l) => l.id !== id) })
@@ -152,14 +171,14 @@ function Writer({ target, onClose }: { target: WriterTarget; onClose: () => void
   )
 
   return (
-    <div className="flex flex-col gap-4">
-      <div className="flex flex-wrap items-center gap-3">
+    <div className={cn('flex flex-col gap-4', inline && 'is-inline-writer')}>
+      {!inline && <div className="flex flex-wrap items-center gap-3">
         <Poster src={target.poster} title={target.label} className="poster-sm" />
         <div className="min-w-0 flex-1 basis-48 text-sm text-muted">
           {existing?.status === 'feita' ? 'Avaliação pronta: você pode mudar o que quiser.' : 'Responda o que quiser e pule o resto. Fica salvo sozinho, dá para parar e continuar depois.'}
         </div>
         <WritingStyleToggle reviews value={style} onChange={setStyle} />
-      </div>
+      </div>}
       <div className="writer-grid">
         <nav className="writer-rail" aria-label="Etapas">
           <div className="writer-rail-head">
@@ -275,17 +294,17 @@ function Writer({ target, onClose }: { target: WriterTarget; onClose: () => void
         <Button variant="ghost" onClick={() => setAsking(!asking)} aria-expanded={asking}>
           <Plus /> minha pergunta
         </Button>
-        {step > 0 && (
+        {!inline && step > 0 && (
           <Button variant="secondary" onClick={() => go(step - 1)}>
             Voltar
           </Button>
         )}
-        {!last && (
+        {!inline && !last && (
           <Button variant="ghost" onClick={() => go(step + 1)}>
             Pular
           </Button>
         )}
-        {last ? <Button onClick={finish}>Concluir avaliação</Button> : <Button onClick={() => go(step + 1)}>Próxima</Button>}
+        {inline || last ? <Button onClick={finish}>Concluir avaliação</Button> : <Button onClick={() => go(step + 1)}>Próxima</Button>}
       </div>
     </div>
   )

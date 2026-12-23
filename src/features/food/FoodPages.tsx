@@ -1,8 +1,9 @@
+import { DayPicker } from '../common/DayPicker'
 import { fold } from '@/lib/search'
 import { useCollection } from '@/data/hooks'
 import { Fragment, useMemo, useState, type CSSProperties } from 'react'
 import { useNavigate, useRouterState, useSearch } from '@tanstack/react-router'
-import { ArrowDown, ArrowUp, Check, ChefHat, ChevronLeft, ChevronRight, Copy, Pencil, Plus, Settings2, ShoppingBasket, Sparkles, Trash2, X } from 'lucide-react'
+import { Apple, ArrowDown, ArrowUp, Check, ChefHat, ChevronLeft, ChevronRight, Copy, LayoutGrid, Pencil, Plus, Settings2, ShoppingBasket, Sparkles, SprayCan, Trash2, X } from 'lucide-react'
 import { Button, Dialog, SelectField, TextField } from '@/design-system/components'
 import { pageByKey } from '@/config/navigation'
 import type { FoodItem, FoodMeal, MealItem, MealSlot } from '@/domain/entities'
@@ -32,7 +33,7 @@ const wd = (iso: string) => WD[new Date(`${iso}T12:00:00`).getDay()]!
 /** Alimentação (Saúde/Corpo) e as subpáginas: a mesma página escolhe a parte pelo endereço. */
 export function FoodPage() {
   const path = useRouterState({ select: (s) => s.location.pathname })
-  const key = path.endsWith('/refeicoes') ? 'alimentacao-refeicoes' : path.endsWith('/receitas') ? 'alimentacao-receitas' : path.endsWith('/biblioteca') ? 'alimentacao-biblioteca' : path.endsWith('/estoque') ? 'alimentacao-estoque' : path.endsWith('/mercado') ? 'alimentacao-mercado' : 'alimentacao'
+  const key = path.endsWith('/refeicoes') ? 'alimentacao-refeicoes' : path.endsWith('/receitas') ? 'alimentacao-receitas' : path.endsWith('/biblioteca') ? 'alimentacao-biblioteca' : path === '/casa/estoque' ? 'casa-estoque' : path.endsWith('/estoque') ? 'alimentacao-estoque' : path.endsWith('/mercado') ? 'alimentacao-mercado' : 'alimentacao'
   const page = pageByKey(key)!
   const search = useSearch({ strict: false }) as FoodSearch
   const navigate = useNavigate()
@@ -53,8 +54,8 @@ export function FoodPage() {
           <RecipesView food={food} onOpen={open} />
         ) : key === 'alimentacao-biblioteca' ? (
           <Library food={food} onOpen={open} />
-        ) : key === 'alimentacao-estoque' ? (
-          <StockView food={food} scope="alimentacao" onOpen={open} />
+        ) : key === 'alimentacao-estoque' || key === 'casa-estoque' ? (
+          <StockView food={food} scope="tudo" onOpen={open} />
         ) : key === 'alimentacao-mercado' ? (
           <MarketView food={food} scope="alimentacao" listId={search.lista} onList={(id) => void navigate({ to: path as never, search: (id ? { lista: id } : {}) as never })} onOpen={open} />
         ) : (
@@ -685,16 +686,16 @@ function Library({ food, onOpen }: { food: Food; onOpen: (id: string) => void })
           </Button>
         </span>
       </div>
-      <div className="flex flex-wrap items-center gap-2">
+      <div className="chips-plus">
         <CountChips
           label="Categorias"
           value={cat}
           onChange={setCat}
           options={[{ value: 'todas', label: 'Todas', n: lib.length }, ...libCats.map((c) => ({ value: c.id, label: c.label, n: lib.filter((i) => i.category === c.id).length })), { value: 'montagens', label: 'Montagens', n: lib.filter((i) => i.kind === 'montagem').length }, { value: 'ing', label: 'Ingredientes e produtos', n: lib.filter((i) => i.kind === 'ingrediente' || i.kind === 'produto').length }]}
         />
-        <Button size="sm" variant="secondary" onClick={() => setCats(true)}>
-          <Settings2 aria-hidden /> Editar categorias
-        </Button>
+        <button type="button" className="chip chip-ico" aria-label="Editar categorias" title="Editar categorias" onClick={() => setCats(true)}>
+          <Settings2 aria-hidden />
+        </button>
       </div>
       {!food.items.length && !food.loading && (
         <div className="fd-alert">
@@ -934,13 +935,16 @@ function Builder({ food, onClose, onOpen }: { food: Food; onClose: () => void; o
             </div>
           </div>
           {missing.length > 0 && <p className="m-0 text-center text-xs text-muted">Falta no estoque: {missing.map((m) => food.byId.get(m.itemId)?.name).join(', ')}</p>}
-          <TextField label="Nome da montagem" value={name} onChange={(e) => setName(e.target.value)} placeholder={auto || 'ex.: Frango com arroz'} />
+          <label className="pill-f">
+            Nome da montagem
+            <input value={name} maxLength={200} onChange={(e) => setName(e.target.value)} placeholder={auto || 'ex.: Frango com arroz'} />
+          </label>
           <Button className="mt-2 w-full" disabled={!ok} onClick={() => (save(), onClose())}>
             Salvar montagem
           </Button>
-          <div className="mt-3 grid grid-cols-2 gap-2">
-            <TextField label="Dia" type="date" value={day} onChange={(e) => setDay(e.target.value)} />
-            <SelectField label="Horário" value={slot} onChange={(e) => setSlot(e.target.value as MealSlot)} options={PLAN_SLOTS.map((s) => ({ value: s, label: MEAL_SLOT_LABELS[s] }))} />
+          <div className="fd-when">
+            <DayPicker label="Dia" value={day} onChange={setDay} text={`${wd(day)}, ${dm(day)}`} />
+            <CountChips label="Horário" value={slot} onChange={setSlot} options={PLAN_SLOTS.map((s) => ({ value: s, label: MEAL_SLOT_LABELS[s] }))} />
           </div>
           <Button
             variant="secondary"
@@ -975,12 +979,14 @@ export function StockView({ food, scope, onOpen }: { food: Food; scope: 'aliment
   const view = picked && views.enabled.includes(picked) ? picked : (views.enabled[0] ?? 'cards')
   const [q, setQ] = useState('')
   const [where, setWhere] = useState('')
-  const inScope = (it: FoodItem) => {
+  // comida ou coisas da casa: só na página do Estoque (a mesma na Alimentação e na Casa)
+  const [kind, setKind] = useState<'' | 'alimentacao' | 'casa'>('')
+  const inScope = (it: FoodItem, only: typeof kind = '') => {
     if (it.kind !== 'ingrediente' && it.kind !== 'produto') return false
     const g = food.marketCatOf(it.marketCat)?.group ?? (it.kind === 'produto' ? 'casa' : 'alimentacao')
-    return scope === 'tudo' || g === scope
+    return scope === 'tudo' ? !only || g === only : g === scope
   }
-  const rows = food.items.filter((it) => inScope(it) && fold(it.name).includes(fold(q)))
+  const rows = food.items.filter((it) => inScope(it, kind) && fold(it.name).includes(fold(q)))
   const low = rows.filter((i) => ['acabando', 'acabou'].includes(stockState(i)))
   const restock = rows.filter((i) => restockQty(i) > 0)
   const est = restock.reduce((t, i) => t + (avgUnitPrice(food.moves, i.id) ?? (i.priceEst ?? 0)) * restockQty(i), 0)
@@ -1041,6 +1047,22 @@ export function StockView({ food, scope, onOpen }: { food: Food; scope: 'aliment
         </Button>
         </span>
       </div>
+      {scope === 'tudo' && (
+        <div className="stk-kinds" role="group" aria-label="Tipo de produto">
+          {([['', 'Todos', LayoutGrid], ['alimentacao', 'Alimentos', Apple], ['casa', 'Geral da casa', SprayCan]] as const).map(([id, label, Icon]) => {
+            const n = food.items.filter((it) => inScope(it, id)).length
+            return (
+              <button key={id} type="button" aria-pressed={kind === id} onClick={() => (setKind(id), setWhere(''))}>
+                <i aria-hidden>
+                  <Icon />
+                </i>
+                <b>{label}</b>
+                <small>{n === 1 ? '1 produto' : `${n} produtos`}</small>
+              </button>
+            )
+          })}
+        </div>
+      )}
       {view === 'cards' && (
         <>
           <CountChips label="Onde está" value={where} onChange={setWhere} options={[{ value: '', label: 'Tudo', n: rows.length }, { value: '!', label: 'Acabando', n: low.length }, ...shelves.map(([l, x]) => ({ value: l, label: l, n: x.length }))]} />
@@ -1069,7 +1091,7 @@ export function StockView({ food, scope, onOpen }: { food: Food; scope: 'aliment
       )}
       {ideas && <StockIdeas food={food} onClose={() => setIdeas(false)} onOpen={onOpen} />}
       {view === 'table' && <NotionTable label="Estoque" rows={rows} columns={columns} rowKey={(it) => it.id} searchText={(it) => `${it.name} ${it.location ?? ''}`} countLabel={(n) => `${n} produtos`} defaults={{ group: 'cat' }} empty="Nenhum produto no estoque ainda. Toque em + Produto." />}
-      <FoodItemDialog food={food} open={adding} onClose={() => setAdding(false)} preset={{ kind: scope === 'casa' ? 'produto' : 'ingrediente' }} />
+      <FoodItemDialog food={food} open={adding} onClose={() => setAdding(false)} preset={{ kind: scope === 'casa' || kind === 'casa' ? 'produto' : 'ingrediente' }} />
     </>
   )
 }

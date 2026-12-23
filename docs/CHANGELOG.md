@@ -1319,3 +1319,6 @@ Listas com data no Calendário; aviso de estoque da casa e dos gatos; dia de tre
 
 ## 23/12 (noite) — Revisão geral ✔
 Páginas inteiras sem buracos e sem nada na cor do fundo; Metas com contagem em cima e cartões novos; Casa com cômodos e tarefas atrasadas; Treinos, Rotina e Calendário com os mesmos dias; Cardápio, Estoque e Biblioteca da Alimentação no padrão; Mercado por listas com histórico; Diário com o Caderno único, resumo e modelos; Oficina com Escrever e Revisar; Explorar e Biblioteca ajustados; comentário ao anotar a página do livro. Nada de SQL.
+
+## 23/12 (ajustes) ✔
+Casa: atrasadas, grandes e este mês em três blocos iguais; Estoque também na Casa, com Todos, Alimentos e Geral da casa. Tudo o que é comprado entra no estoque, até o que foi só digitado na lista. Campos e calendário arredondados (Montar prato, Gerar lista, Nova lista, Caderno). Diários na Rotina sozinhos, com o horário para escolher. Avaliação do livro escrita na própria página. Biblioteca: painel com a largura toda e mais baixo.
