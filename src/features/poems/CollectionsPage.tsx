@@ -42,7 +42,7 @@ export function PoemCollectionsPage() {
     { value: 'todas', label: 'Todas', n: data.collections.length },
     { value: 'andamento', label: 'Em andamento', n: data.collections.filter((c) => c.status === 'andamento').length },
     { value: 'concluida', label: 'Concluídas', n: data.collections.filter((c) => c.status === 'concluida').length },
-    { value: 'fav', label: '★ Favoritas', n: data.collections.filter((c) => c.favorite).length },
+    { value: 'fav', label: '♥ Favoritas', n: data.collections.filter((c) => c.favorite).length },
   ]
   return (
     <>
@@ -87,7 +87,7 @@ export function PoemCollectionsPage() {
                           {countOf(c)} {countOf(c) === 1 ? 'poema' : 'poemas'} · {whenText(c.updatedAt)}
                         </span>
                       </span>
-                      {c.favorite && <span className="text-[#e0a92e]" aria-label="Favorita">★</span>}
+                      {c.favorite && <span className="text-[color:var(--fav)]" aria-label="Favorita">♥</span>}
                     </li>
                   ))}
                 </ul>
@@ -101,7 +101,7 @@ export function PoemCollectionsPage() {
                         <th>Poemas</th>
                         <th>Criada</th>
                         <th>Editada</th>
-                        <th>★</th>
+                        <th>♥</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -116,7 +116,7 @@ export function PoemCollectionsPage() {
                           <td className="tabular-nums">{countOf(c)}</td>
                           <td>{fmtDate(c.createdAt)}</td>
                           <td>{whenText(c.updatedAt)}</td>
-                          <td>{c.favorite ? '★' : ''}</td>
+                          <td>{c.favorite ? '♥' : ''}</td>
                         </tr>
                       ))}
                     </tbody>
@@ -140,7 +140,7 @@ export function PoemCollectionsPage() {
                             </span>
                           </span>
                         </button>
-                        {c.favorite && <span className="pm-col-fav" aria-label="Favorita">★</span>}
+                        {c.favorite && <span className="pm-col-fav" aria-label="Favorita">♥</span>}
                       </li>
                     )
                   })}
@@ -178,7 +178,7 @@ function Shelf({ cols, countOf, onOpen }: { cols: PoemCollection[]; countOf: (c:
               <button type="button" className="pm-book" style={{ '--b': bg, '--ink': inkFor(bg), '--h': `${Math.min(15, 10 + n * 0.5)}rem`, '--w': `${Math.min(4.4, 2.8 + n * 0.12)}rem` } as CSSProperties} onClick={() => onOpen(c.id)} aria-label={`Abrir a coleção ${c.name}`} title={`${c.name} · ${n} ${n === 1 ? 'poema' : 'poemas'}`}>
                 <span className="pm-book-name">{c.name}</span>
                 <span className="pm-book-n">{n}</span>
-                {c.favorite && <span className="pm-book-fav">★</span>}
+                {c.favorite && <span className="pm-book-fav">♥</span>}
               </button>
             </li>
           )

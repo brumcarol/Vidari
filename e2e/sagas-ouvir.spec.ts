@@ -95,12 +95,12 @@ test('Álbum: colar a lista de músicas com a duração, total, mudar a ordem, l
   await list.getByRole('combobox', { name: 'Pôr Quarta numa playlist' }).selectOption({ label: 'Lista (exemplo)' })
   await expect(list.getByRole('listitem').nth(3)).toContainText('em “Lista (exemplo)”')
 
-  // no cartão Discos: 5 músicas e “+ 2 músicas”
+  // no cartão Discos: 3 músicas e “+ 4 músicas”
   await page.goto('/ouvir/musica?aba=albuns')
   const card = page.getByRole('list', { name: 'Músicas de Disco Colado (exemplo)' })
-  await expect(card.getByRole('listitem')).toHaveCount(6)
+  await expect(card.getByRole('listitem')).toHaveCount(4)
   await expect(card.getByRole('listitem').first()).toContainText('Segunda')
-  await expect(card).toContainText('+ 2 músicas · abrir o álbum')
+  await expect(card).toContainText('+ 4 músicas · abrir o álbum')
 
   // a letra fica na música, na aba Letra e notas
   await page.goto('/ouvir/musica')

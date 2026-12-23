@@ -1,5 +1,5 @@
 import { lazy, Suspense, useState } from 'react'
-import { Check, ExternalLink, Gift, Heart, Pencil, Plus, Star, Trash2 } from 'lucide-react'
+import { Check, ExternalLink, Gift, Heart, Pencil, Plus, Trash2 } from 'lucide-react'
 import { pageByKey } from '@/config/navigation'
 import { useCollection, useInsert, useRemove, useUpdate } from '@/data/hooks'
 import { Button, EmptyState, Segmented } from '@/design-system/components'
@@ -90,7 +90,7 @@ export function WishlistPage() {
           <CategoryMenu cats={cats} value={cat} onChange={setCat} onEdit={(c) => setEditingCat(c)} onNew={() => setEditingCat('nova')} counts={counts} />
           <Segmented label="Status" value={status} onChange={setStatus} options={[...WISH_STATUSES.map((s) => ({ value: s, label: WISH_STATUS_LABELS[s] })), { value: 'tudo' as const, label: 'Todos' }]} />
           <button type="button" className={onlyFav ? 'chip chip-sm wish-fav is-on' : 'chip chip-sm wish-fav'} aria-pressed={onlyFav} onClick={() => setOnlyFav(!onlyFav)}>
-            <Star aria-hidden fill={onlyFav ? 'currentColor' : 'none'} /> Só favoritos
+            <Heart aria-hidden fill={onlyFav ? 'currentColor' : 'none'} /> Só favoritos
           </button>
           {toBuy > 0 && <span className="ml-auto text-sm font-semibold text-muted">{priceLabel(toBuy)} a comprar</span>}
         </div>

@@ -1128,3 +1128,12 @@ Ela não quis Materiais e Biblioteca iguais ao Fichário: viraram páginas comun
 - As cores automáticas dos gêneros e das capas sem imagem não caem mais em mostarda ou oliva; as cores que ela escolheu ficam.
 - As lombadas não usam dourado: letras e frisos em creme.
 - Uma frequência por intenção no Ouvir: a que está tocando ou, sem nenhuma, a primeira da categoria.
+
+## D275 — Por dentro de Assistir e Ouvir, notas dos sons e coração (23/12)
+- Favorito é sempre coração (`--fav`); a estrela é só nota.
+- Filmes e Séries abrem em Pôsteres (`TitleShelves`): vendo agora, quero ver, já vi e franquias. Playlists, Sons, Ambientes e Frequências abrem na visão nova; as outras visões continuam nas abas.
+- A nota de som, ambiente e frequência (`ratings`) fica nas preferências (`music-sounds`, `music-mixes`, `music-freqs`), sem SQL. Tocar de novo na mesma estrela tira a nota.
+- Voltou o botão de criar frequência na página (antes só dava para criar ambiente), também em cada grupo, já com o grupo escolhido.
+- O desenho do ambiente (`art.tsx`) vem do ambiente pronto ou, nos dela, do som que mais combina.
+- Com o menu flutuante, a faixa do topo passa por baixo dele, em vez de começar cortada na borda.
+- Blocos compactos: conferir a altura no computador e no celular antes de publicar.

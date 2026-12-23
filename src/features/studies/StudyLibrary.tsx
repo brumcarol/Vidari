@@ -1,7 +1,7 @@
 import { topicIn, type StudySel } from './StudyShell'
 import { useMemo, useState, type CSSProperties, type ReactNode } from 'react'
 import { useNavigate } from '@tanstack/react-router'
-import { Columns3, LayoutGrid, Library, Link2, List, Plus, Star, Table2, X } from 'lucide-react'
+import { Columns3, Heart, LayoutGrid, Library, Link2, List, Plus, Table2, X } from 'lucide-react'
 import { Button, Dialog } from '@/design-system/components'
 import { useCollection, useInsert, useRemove, useUpdate } from '@/data/hooks'
 import { STUDY_AREAS, type EntityLink, type StudyArea } from '@/domain/entities'
@@ -222,7 +222,7 @@ export function StudyLibrary({ sel, scope }: { sel?: StudySel; scope?: ReactNode
                 ))}
               </div>
               <button type="button" className="icon-btn icon-btn-sm es-lib-fav" aria-pressed={e.favorite} aria-label={e.favorite ? `Tirar ${e.item.title} dos favoritos` : `Favoritar ${e.item.title}`} onClick={() => toggleFav(e)}>
-                <Star className={cn('h-4 w-4', e.favorite && 'fill-current')} />
+                <Heart className={cn('h-4 w-4', e.favorite && 'fill-current')} />
               </button>
             </li>
   )
@@ -233,7 +233,7 @@ export function StudyLibrary({ sel, scope }: { sel?: StudySel; scope?: ReactNode
         <SearchBox className="ml-auto" value={q} onChange={setQ} label="Buscar na Biblioteca de Estudos" />
         <PillSelect label="Tipo" value={kind} neutral="tudo" onChange={(v) => setKind(v as Kind)} options={KINDS} />
         <button type="button" className="chip chip-sm" aria-pressed={favs} onClick={() => setFavs((v) => !v)}>
-          <Star className="h-3.5 w-3.5" /> Favoritos
+          <Heart className="h-3.5 w-3.5" /> Favoritos
         </button>
         <span className="text-xs text-muted">{list.length === 1 ? '1 item' : `${list.length} itens`}</span>
       </div>
@@ -361,7 +361,7 @@ function LibraryView({ view, list, card, openRef, openOrigin, toggleFav }: { vie
               </td>
               <td>
                 <button type="button" className="icon-btn icon-btn-sm" aria-pressed={e.favorite} aria-label={e.favorite ? `Tirar ${e.item.title} dos favoritos` : `Favoritar ${e.item.title}`} onClick={() => toggleFav(e)}>
-                  <Star className={cn('h-4 w-4', e.favorite && 'fill-current')} />
+                  <Heart className={cn('h-4 w-4', e.favorite && 'fill-current')} />
                 </button>
               </td>
             </tr>

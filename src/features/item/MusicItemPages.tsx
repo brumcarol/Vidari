@@ -1,7 +1,7 @@
 import { Capsule } from '../common/Capsule'
 import { useState, type ReactNode } from 'react'
 import { useNavigate } from '@tanstack/react-router'
-import { ClipboardPaste, ExternalLink, Heart, ListMusic, ListPlus, NotebookPen, Pause, Pencil, Play, Plus, Star } from 'lucide-react'
+import { ClipboardPaste, ExternalLink, Heart, ListMusic, ListPlus, NotebookPen, Pause, Pencil, Play, Plus } from 'lucide-react'
 import { useCollection, useInsert, useUpdate } from '@/data/hooks'
 import { Button } from '@/design-system/components'
 import type { MusicLink, MusicTrack } from '@/domain/entities'
@@ -106,10 +106,10 @@ function PlayActions({ playRef, url, name, onEdit }: { playRef: PlayRef; url: st
   )
 }
 
-function FavButton({ on, name, onToggle, heart }: { on: boolean; name: string; onToggle: () => void; heart?: boolean }) {
+function FavButton({ on, name, onToggle }: { on: boolean; name: string; onToggle: () => void }) {
   return (
     <button type="button" className="icon-btn" aria-pressed={on} aria-label={on ? `Tirar ${name} dos favoritos` : `Favoritar ${name}`} onClick={onToggle}>
-      {heart ? <Heart className={cn('h-4 w-4', on && 'fill-current text-brand')} /> : <Star className={cn('h-4 w-4', on && 'fill-current text-brand')} />}
+      <Heart className={cn('h-4 w-4', on && 'fill-current text-brand')} />
     </button>
   )
 }
@@ -226,7 +226,7 @@ export function TrackPage({ id, tab: initialTab }: { id: string; tab?: string })
           actions: (
             <>
               <PlayActions playRef={`track:${t.id}`} url={t.url} name={t.title} onEdit={() => setEditing(true)} />
-              <FavButton heart on={t.favorite} name={t.title} onToggle={fav} />
+              <FavButton on={t.favorite} name={t.title} onToggle={fav} />
             </>
           ),
           info: {

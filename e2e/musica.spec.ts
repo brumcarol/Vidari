@@ -115,7 +115,8 @@ test('Música: playlist com as músicas dela, na ordem escolhida', async ({ page
   await order.getByRole('button', { name: 'Subir Terceira (exemplo)', exact: true }).click()
   await order.getByRole('button', { name: 'Tirar Segunda (exemplo) da playlist' }).click()
   await d.getByRole('button', { name: 'Criar playlist' }).click()
-  // Painel (abre nele): capa, quantas músicas, os artistas que mais aparecem e a ★
+  // Painel: capa, quantas músicas, os artistas que mais aparecem e o coração
+  await page.getByRole('tab', { name: 'Painel', exact: true }).click()
   const card = page.getByRole('article', { name: 'Playlist Para estudar (exemplo)' })
   await expect(card).toContainText('2 músicas')
   await expect(card.getByRole('definition')).toHaveText('C, A')
@@ -123,7 +124,7 @@ test('Música: playlist com as músicas dela, na ordem escolhida', async ({ page
   await page.getByRole('button', { name: 'Só as playlists favoritas' }).click()
   await expect(page.getByRole('article', { name: 'Playlist Para estudar (exemplo)' })).toBeVisible()
   await page.getByRole('button', { name: 'Só as playlists favoritas' }).click()
-  // na visualização Playlists, o cartão mostra todas as músicas, na ordem
+  // na visualização Playlists, a de cima mostra as músicas na ordem
   await page.getByRole('tab', { name: 'Playlists', exact: true }).click()
   await expect(page.getByRole('list', { name: 'Playlists' })).toContainText('2 músicas')
   await expect(page.getByRole('list', { name: 'Músicas de Para estudar (exemplo)' }).getByRole('listitem')).toHaveText([/Terceira/, /Primeira/])
@@ -170,7 +171,7 @@ test('Música: ambientes, volume de cada som, timer, salvar ambiente e frequênc
   await page.getByRole('tablist', { name: 'Partes de Sons' }).getByRole('tab', { name: /^Ambientes/ }).click()
   await page.getByRole('tab', { name: 'Cartões', exact: true }).click()
   const aside = page.getByRole('region', { name: 'Música e sons de ambiente' })
-  const mixes = page.getByRole('list', { name: 'Lista de ambientes' })
+  const mixes = page.getByRole('region', { name: 'Ambientes prontos' })
   await mixes.getByRole('listitem').filter({ hasText: 'Lua cheia' }).getByRole('button', { name: 'Tocar' }).click()
   // “Tocando agora” fica embaixo das abas do botão de sons
   await page.getByRole('button', { name: /^Música e sons de ambiente \(tocando/ }).click()
@@ -193,13 +194,22 @@ test('Música: ambientes, volume de cada som, timer, salvar ambiente e frequênc
   await expect(aside).toContainText('Nada tocando')
   await page.getByRole('button', { name: 'Fechar música', exact: true }).click()
 
-  // frequências: não tem "criar" (só ambientes); dá para tocar e trocar o texto de uma pronta
+  // frequências: dá para criar a dela em qualquer grupo, dar nota e trocar o texto de uma pronta
   await page.getByRole('tablist', { name: 'Partes de Sons' }).getByRole('tab', { name: /^Frequências/ }).click()
   await page.getByRole('tab', { name: 'Cartões', exact: true }).click()
-  await expect(page.getByRole('button', { name: 'Frequência sua' })).toHaveCount(0)
-  const grid = page.getByRole('list', { name: 'Frequências' })
-  await page.getByRole('group', { name: 'Para quê' }).getByRole('button', { name: 'Todas' }).click()
-  await grid.getByRole('button', { name: 'Editar 528 Hz' }).click()
+  const grid = page.getByRole('region', { name: 'Frequências (página)' })
+  await grid.getByRole('button', { name: 'Pôr uma frequência em Dormir' }).click()
+  const nova = page.getByRole('dialog')
+  await nova.getByLabel('Nome').fill('Sono meu (exemplo)')
+  await nova.getByLabel('Frequência (Hz)').fill('174')
+  await nova.getByRole('button', { name: 'Criar frequência' }).click()
+  await expect(page.getByRole('list', { name: 'Frequências: Dormir' })).toContainText('Sono meu (exemplo)')
+  const notas = grid.getByRole('group', { name: /^Nota de Sono meu \(exemplo\)/ })
+  await notas.getByRole('button', { name: /^4 estrelas/ }).click()
+  await expect(notas).toHaveAccessibleName('Nota de Sono meu (exemplo): 4 de 5')
+  await notas.getByRole('button', { name: /^4 estrelas/ }).click()
+  await expect(notas).toHaveAccessibleName('Nota de Sono meu (exemplo), sem nota')
+  await grid.getByRole('button', { name: 'Editar: 528 Hz' }).click()
   await page.getByRole('dialog').getByLabel('Para quê').fill('Autoestima (exemplo)')
   await page.getByRole('dialog').getByRole('button', { name: 'Salvar' }).click()
   await expect(grid).toContainText('Autoestima (exemplo)')
@@ -218,7 +228,7 @@ test('Música: ambientes, volume de cada som, timer, salvar ambiente e frequênc
 test('Ouvir: editar, favoritar, excluir e trazer de volta um ambiente; atalhos e tocados há pouco', async ({ page }) => {
   await page.goto('/ouvir/sons?aba=ambientes')
   await page.getByRole('tab', { name: 'Cartões', exact: true }).click()
-  const mixes = page.getByRole('list', { name: 'Lista de ambientes' })
+  const mixes = page.getByRole('region', { name: 'Ambientes prontos' })
   // editar um pronto: tira um som e muda o nome
   await page.getByRole('button', { name: 'Editar Estudo' }).click()
   const d = page.getByRole('dialog')
@@ -236,7 +246,7 @@ test('Ouvir: editar, favoritar, excluir e trazer de volta um ambiente; atalhos e
   // voltar ao original
   await page.getByRole('button', { name: 'Editar Estudo calmo (exemplo)', exact: true }).click()
   await page.getByRole('dialog').getByRole('button', { name: 'Voltar ao original' }).click()
-  await expect(mixes.getByRole('listitem').filter({ hasText: /^.?Estudo/ }).first()).toContainText('Pronto')
+  await expect(mixes.getByRole('listitem').filter({ hasText: /^.?Estudo/ }).first()).not.toContainText('do seu jeito')
   // criar um do zero e excluir
   await page.getByRole('button', { name: 'Ambiente', exact: true }).click()
   const n = page.getByRole('dialog')

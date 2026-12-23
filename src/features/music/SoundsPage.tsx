@@ -1,19 +1,20 @@
 import { useState } from 'react'
 import { useNavigate, useSearch } from '@tanstack/react-router'
-import { Pause, Pencil, Play, Plus, RotateCcw, Star, Trash2 } from 'lucide-react'
+import { Plus, RotateCcw } from 'lucide-react'
 import { pageByKey } from '@/config/navigation'
 import { Button, PillGroup } from '@/design-system/components'
 import { cn } from '@/lib/cn'
 import { PageHeader } from '../common/PageHeader'
 import { AMBIENT_SOUNDS, SOUND_GROUP_COLORS, SOUND_GROUPS } from './ambient'
 import { useItemViews } from '../catalog/useItemViews'
-import { MyOrderScope, OwnGrid } from '../common/MyOrder'
-import { FREQ_CATEGORIES, FREQ_COLORS, needsHeadphones, type Frequency } from './frequencies'
+import { MyOrderScope } from '../common/MyOrder'
+import { FREQ_CATEGORIES, FREQ_COLORS, needsHeadphones, type FreqCategory, type Frequency } from './frequencies'
 import { IntentView, MixCoversView, MixerView, MixMoodsView, RulerView, SoundShelvesView, type MixActions } from './SoundViews'
 import { MixDialog } from './MixDialog'
 import { MIX_MOODS, mixMood, type Mix, type ShownMix } from './mixes'
 import { CustomSoundDialog, FrequencyDialog } from './MusicDialogs'
-import { FrequencyGrid, SoundGrid, useSoundInfos } from './MusicPanel'
+import { useSoundInfos } from './MusicPanel'
+import { FreqBoard, MixingDesk, MixScenes, SoundsBoard } from './SoundBoards'
 import { useMusic } from './store'
 import { FavFilter } from '../common/FavFilter'
 import { useCustomSounds, useFrequencies, useMixes, useMixPrefs, type CustomSound } from './useMusicData'
@@ -68,23 +69,29 @@ export function SoundsPage() {
 function SoundsTab() {
   const own = useCustomSounds().value.sounds
   const [editing, setEditing] = useState<CustomSound | null>(null)
-  const iv = useItemViews('sons-v2', 'Cartões', 'os sons em cartões, por grupo', ['mixer', 'shelves', 'board', 'list'], [{ id: 'mixer' }, { id: 'shelves' }])
+  const [creating, setCreating] = useState(false)
+  const iv = useItemViews('sons-v2', 'Cartões', 'os sons em cartões, por grupo, com a intensidade e a nota', ['board', 'mixer', 'shelves', 'list'], [{ id: 'mixer', after: true }, { id: 'shelves', after: true }])
   const infos = useSoundInfos()
   const { sounds, toggleSound } = useMusic()
   const groupLabel = (g: string) => SOUND_GROUPS.find((x) => x.key === g)?.label ?? 'Meus sons'
   return (
-    <section className="card flex flex-col gap-3" aria-label="Sons">
+    <section className={cn('flex flex-col gap-4', iv.view !== 'board' && 'card')} aria-label="Sons">
+      {iv.view === 'board' && <MixingDesk />}
       <div className="flex flex-wrap items-center gap-2">
         {iv.tabs}
-        <div className="ml-auto">{iv.menu}</div>
+        <div className="ml-auto flex flex-wrap items-center gap-2">
+          {iv.menu}
+          <Button size="sm" onClick={() => setCreating(true)}>
+            <Plus /> Meu som
+          </Button>
+        </div>
       </div>
-      <span className="text-xs text-muted">Toque para ligar; dá para misturar vários. Cada um tem 3 intensidades.</span>
       {iv.view === 'mixer' ? (
         <MixerView />
       ) : iv.view === 'shelves' ? (
         <SoundShelvesView />
       ) : iv.own ? (
-        <SoundGrid grouped />
+        <SoundsBoard onEdit={setEditing} />
       ) : (
         iv.foreign(
           infos.map((x) => {
@@ -94,7 +101,7 @@ function SoundsTab() {
           }),
         )
       )}
-      {own.length > 0 && (
+      {own.length > 0 && iv.view !== 'board' && (
         <div className="flex flex-wrap items-center gap-1.5">
           <span className="text-xs font-semibold text-muted">Editar os seus:</span>
           {own.map((s) => (
@@ -106,6 +113,7 @@ function SoundsTab() {
       )}
       <p className="m-0 text-xs text-muted">Gravações reais do Freesound, livres para uso (créditos em /sons/CREDITOS.txt). Os ruídos são gerados pelo app.</p>
       <CustomSoundDialog sound={editing} open={!!editing} onOpenChange={(o) => !o && setEditing(null)} />
+      <CustomSoundDialog sound={null} open={creating} onOpenChange={setCreating} />
     </section>
   )
 }
@@ -124,7 +132,7 @@ function MixesTab() {
   const [editing, setEditing] = useState<ShownMix | null>(null)
   const [creating, setCreating] = useState(false)
   const [confirm, setConfirm] = useState<string | null>(null)
-  const iv = useItemViews('ambientes', 'Cartões', 'cada ambiente num cartão com Tocar, Editar e Excluir', ['mixcovers', 'bymood', 'board', 'list'], [{ id: 'mixcovers' }, { id: 'bymood' }])
+  const iv = useItemViews('ambientes', 'Cartões', 'cada ambiente uma cena, separados por clima', ['board', 'mixcovers', 'bymood', 'list'], [{ id: 'mixcovers', after: true }, { id: 'bymood', after: true }])
   const all = [...own, ...ready]
   const list = iv.order.apply(all.filter((m) => (!onlyFav || m.favorite) && (filter === 'meus' ? m.own : filter === 'prontos' ? !m.own : true)), (m) => m.id)
   const favs = new Set(value.favorites ?? [])
@@ -144,10 +152,15 @@ function MixesTab() {
   }
   return (
     <>
-      <section className="card flex flex-col gap-3" aria-label="Ambientes prontos">
+      <section className={cn('flex flex-col gap-4', iv.view !== 'board' && 'card')} aria-label="Ambientes prontos">
         <div className="flex flex-wrap items-center gap-2">
           {iv.tabs}
-          <div className="ml-auto">{iv.menu}</div>
+          <div className="ml-auto flex flex-wrap items-center gap-2">
+            {iv.menu}
+            <Button size="sm" onClick={() => setCreating(true)}>
+              <Plus /> Ambiente
+            </Button>
+          </div>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <PillGroup active={filter} className="chip-scroll" role="group" aria-label="Mostrar ambientes">
@@ -164,13 +177,10 @@ function MixesTab() {
             ))}
           </PillGroup>
           <FavFilter on={onlyFav} onChange={setOnlyFav} />
-          <Button size="sm" variant="secondary" className="ml-auto" onClick={() => setCreating(true)}>
-            <Plus /> Ambiente
-          </Button>
         </div>
         <p className="m-0 text-xs text-muted">Misturas de gravações reais (não são gravações daquele lugar) e às vezes uma frequência. Dá para editar todos, até os prontos: a sua versão fica guardada e você pode voltar ao original.</p>
-        {list.length === 0 && <p className="m-0 text-sm text-muted">{onlyFav ? 'Toque na ★ de um ambiente para ele aparecer aqui.' : 'Nenhum ambiente aqui ainda.'}</p>}
-        {iv.view !== 'board' && confirmed && (
+        {list.length === 0 && <p className="m-0 text-sm text-muted">{onlyFav ? 'Toque no ♥ de um ambiente para ele aparecer aqui.' : 'Nenhum ambiente aqui ainda.'}</p>}
+        {confirmed && (
           <div className="mix-confirm" role="alertdialog" aria-label={`Excluir ${confirmed.name}?`}>
             <span>{confirmed.own ? `Excluir “${confirmed.name}”? Ele fica em “Tirados” e dá para trazer de volta.` : `Tirar “${confirmed.name}” da lista? Dá para trazer de volta em “Tirados”.`}</span>
             <span className="flex gap-1.5">
@@ -196,51 +206,9 @@ function MixesTab() {
             }),
           )
         ) : (
-        <MyOrderScope order={iv.order}>
-        <OwnGrid className="mix-cards" label="Lista de ambientes" items={list} name={(m) => m.name} itemClass="mix-card-wrap">
-          {(m) => (
-            <div className={cn('mix-card h-full', mixId === m.id && 'is-on')}>
-              <div className="mix-card-top">
-                <span className="mix-card-glyph" aria-hidden>
-                  {m.glyph ?? '★'}
-                </span>
-                <div className="min-w-0 flex-1">
-                  <b className="mix-card-name">{m.name}</b>
-                  <span className="mix-card-sub">{m.own ? 'Seu' : m.changed ? 'Pronto, do seu jeito' : 'Pronto'}</span>
-                </div>
-                <button type="button" className="icon-btn icon-btn-sm" aria-pressed={m.favorite} aria-label={`Favoritar ${m.name}`} onClick={() => toggleFav(m.id)}>
-                  <Star className={cn('h-4 w-4', m.favorite && 'fill-current text-brand')} />
-                </button>
-              </div>
-              <p className="mix-card-desc">{m.note || describe(m)}</p>
-              <div className="mix-card-actions">
-                <Button size="sm" variant={mixId === m.id ? 'primary' : 'secondary'} aria-pressed={mixId === m.id} onClick={() => (mixId === m.id ? stopAll() : playMix(m))}>
-                  {mixId === m.id ? <Pause /> : <Play />} {mixId === m.id ? 'Parar' : 'Tocar'}
-                </Button>
-                <Button size="sm" variant="ghost" onClick={() => setEditing(m)} aria-label={`Editar ${m.name}`}>
-                  <Pencil /> Editar
-                </Button>
-                <Button size="sm" variant="ghost" onClick={() => setConfirm(m.id)} aria-label={`Excluir ${m.name}`}>
-                  <Trash2 /> Excluir
-                </Button>
-              </div>
-              {confirm === m.id && (
-                <div className="mix-confirm" role="alertdialog" aria-label={`Excluir ${m.name}?`}>
-                  <span>{m.own ? `Excluir “${m.name}”? Ele fica em “Tirados” e dá para trazer de volta.` : `Tirar “${m.name}” da lista? Dá para trazer de volta em “Tirados”.`}</span>
-                  <span className="flex gap-1.5">
-                    <Button size="sm" onClick={() => remove(m)}>
-                      Excluir
-                    </Button>
-                    <Button size="sm" variant="secondary" onClick={() => setConfirm(null)}>
-                      Cancelar
-                    </Button>
-                  </span>
-                </div>
-              )}
-            </div>
-          )}
-        </OwnGrid>
-        </MyOrderScope>
+          <MyOrderScope order={iv.order}>
+            <MixScenes list={list} actions={actions} describe={describe} />
+          </MyOrderScope>
         )}
       </section>
       {(hiddenReady.length > 0 || trash.length > 0) && (
@@ -281,14 +249,20 @@ function MixesTab() {
 
 function FrequenciesTab() {
   const [editing, setEditing] = useState<Frequency | null>(null)
-  const iv = useItemViews('frequencias', 'Cartões', 'as frequências em cartões, com o “para quê”', ['ruler', 'byintent', 'board', 'list'], [{ id: 'ruler' }, { id: 'byintent' }])
+  const [creating, setCreating] = useState<FreqCategory | 'nova' | null>(null)
+  const iv = useItemViews('frequencias', 'Cartões', 'a onda, o número e para que serve, por intenção', ['board', 'ruler', 'byintent', 'list'], [{ id: 'ruler', after: true }, { id: 'byintent', after: true }])
   const all = useFrequencies()
   const { tones, toggleTone } = useMusic()
   return (
-    <section className="card flex min-w-0 flex-col gap-3" aria-label="Frequências (página)">
+    <section className={cn('flex min-w-0 flex-col gap-4', iv.view !== 'board' && 'card')} aria-label="Frequências (página)">
       <div className="flex flex-wrap items-center gap-2">
         {iv.tabs}
-        <div className="ml-auto">{iv.menu}</div>
+        <div className="ml-auto flex flex-wrap items-center gap-2">
+          {iv.menu}
+          <Button size="sm" onClick={() => setCreating('nova')}>
+            <Plus /> Frequência
+          </Button>
+        </div>
       </div>
       <p className="m-0 text-xs text-muted">
         Os tons são gerados pelo próprio app (não precisa de internet). As ondas binaurais (marcadas “fone”) só funcionam com fone. O “para quê” de cada uma vem da tradição de uso, não é comprovado: você pode trocar o texto. Comece com o volume baixo.
@@ -298,7 +272,7 @@ function FrequenciesTab() {
       ) : iv.view === 'byintent' ? (
         <IntentView onEdit={setEditing} />
       ) : iv.own ? (
-        <FrequencyGrid onEdit={setEditing} />
+        <FreqBoard onEdit={setEditing} onCreate={setCreating} />
       ) : (
         iv.foreign(
           all.map((f) => {
@@ -310,6 +284,7 @@ function FrequenciesTab() {
         )
       )}
       <FrequencyDialog freq={editing} open={!!editing} onOpenChange={(o) => !o && setEditing(null)} />
+      <FrequencyDialog freq={null} group={creating && creating !== 'nova' ? creating : undefined} open={!!creating} onOpenChange={(o) => !o && setCreating(null)} />
     </section>
   )
 }

@@ -108,7 +108,7 @@ export function ArchivePage() {
         <PillSelect label="Período" value={period} neutral="tudo" onChange={setPeriod} options={PERIODS.map((p) => ({ value: p.key, label: p.label }))} />
         <PillSelect label="Dia" value={day} neutral="" onChange={setDay} options={[{ value: '', label: 'qualquer dia' }, ...dayOptions.map((d) => ({ value: d, label: d.split('-').reverse().join('/') }))]} />
         <button type="button" className="chip count-chip" aria-pressed={fav} onClick={() => setFav((f) => !f)}>
-          ★ Favoritos
+          ♥ Favoritos
         </button>
       </ToolbarRow>
 
@@ -125,7 +125,7 @@ export function ArchivePage() {
                     <div className="flex items-center gap-2">
                       {check(r)}
                       <span className="dt-archive-type">{r.typeLabel}</span>
-                      {r.favorite && <span aria-label="Favorito">★</span>}
+                      {r.favorite && <span aria-label="Favorito">♥</span>}
                       <span className="ml-auto text-xs text-muted">{whenShort(r.at)}</span>
                     </div>
                     <button type="button" className="text-left" onClick={() => openRec(r)}>

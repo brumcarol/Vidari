@@ -76,6 +76,8 @@ export const needsHeadphones = (f: Pick<Frequency, 'beat'>) => !!f.beat
 export interface FreqPrefs extends Record<string, unknown> {
   own: Frequency[]
   purposes: Record<string, string>
+  /** a nota (1 a 5) de cada frequência */
+  ratings?: Record<string, number>
 }
 export const FREQ_PREFS: FreqPrefs = { own: [], purposes: {} }
 

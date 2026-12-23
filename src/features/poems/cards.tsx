@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link } from '@tanstack/react-router'
-import { Star } from 'lucide-react'
+import { Heart } from 'lucide-react'
 import type { Poem } from '@/domain/entities'
 import { poemName } from '@/domain/poems'
 import { useInsert } from '@/data/hooks'
@@ -35,7 +35,7 @@ export function PoemCard({ poem, versions, selected, onSelect, extra }: { poem: 
           {poem.archived ? ' · arquivado' : ''}
         </span>
       </Link>
-      {poem.favorite && <Star className="pm-card-fav" fill="currentColor" aria-label="Favorito" />}
+      {poem.favorite && <Heart className="pm-card-fav" fill="currentColor" aria-label="Favorito" />}
       {onSelect && <input type="checkbox" className="pm-card-check" checked={!!selected} aria-label={`Selecionar ${poemName(poem)}`} onChange={(e) => onSelect(e.target.checked)} />}
       {extra}
     </li>

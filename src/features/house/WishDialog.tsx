@@ -87,7 +87,7 @@ function Form({ item, area: newArea, roomId: newRoom, onDone }: { item: Wishlist
           <TextField label="O que você quer" value={title} onChange={(e) => setTitle(e.target.value)} maxLength={200} autoFocus={!item} required />
           <div className="flex items-center gap-2">
             <FavStar on={favorite} label="este desejo" onChange={setFavorite} />
-            <span className="text-xs text-muted">{favorite ? 'Favorito' : 'Tocar na estrela para favoritar'}</span>
+            <span className="text-xs text-muted">{favorite ? 'Favorito' : 'Tocar no coração para favoritar'}</span>
           </div>
         </div>
       </div>

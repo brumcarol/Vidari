@@ -9,7 +9,8 @@ import { dateShort, todayISO } from '@/lib/format'
 import { PageHeader } from '../common/PageHeader'
 import { SubpageHub } from '../common/SubpageHub'
 import { DrawButton } from '../draw/DrawDialog'
-import { HubPanel, PanelBars, PanelEmpty, PanelRow } from '../common/HubPanel'
+import { HubPanel, PanelEmpty, WaitRail } from '../common/HubPanel'
+import { GenreTiles } from '../genres/tiles'
 import { Poster, Stars } from './parts'
 import type { Title } from '@/domain/entities'
 
@@ -145,7 +146,7 @@ export function WatchPage() {
               size: 'g',
               fit: true,
               bare: true,
-              body: favs.length ? <PosterRail label="Favoritos de Assistir" list={favs} onOpen={open} /> : <PanelEmpty>Marque um filme ou série com a estrela para ele aparecer aqui.</PanelEmpty>,
+              body: favs.length ? <PosterRail label="Favoritos de Assistir" list={favs} onOpen={open} /> : <PanelEmpty>Marque um filme ou série com o coração para ele aparecer aqui.</PanelEmpty>,
             },
             {
               id: 'generos',
@@ -157,7 +158,7 @@ export function WatchPage() {
                   ver todos ›
                 </Link>
               ),
-              body: allTops.length ? <PanelBars label="Gêneros mais vistos" rows={allTops.map((g) => ({ key: g.genre.id, label: g.genre.name, n: g.count, max: allTops[0]!.count, color: g.genre.color ?? undefined }))} /> : <PanelEmpty>Ligue gêneros aos títulos para ver quais você mais assiste.</PanelEmpty>,
+              body: allTops.length ? <GenreTiles mini label="Gêneros mais vistos" all={genres} rows={allTops.slice(0, 5).map((x) => ({ g: x.genre, n: x.count }))} titles={titles} books={EMPTY} count={(n) => `${n} ${n === 1 ? 'visto' : 'vistos'}`} /> : <PanelEmpty>Ligue gêneros aos títulos para ver quais você mais assiste.</PanelEmpty>,
             },
             {
               id: 'avaliacoes',
@@ -170,7 +171,14 @@ export function WatchPage() {
                 </Link>
               ),
               body: pending.length ? (
-                pending.slice(0, 5).map((w) => <PanelRow key={`${w.ref.targetType}-${w.ref.targetId}`} title={w.label} sub={[w.kindLabel, w.draft ? 'rascunho' : null, w.date ? dateShort(w.date) : null].filter(Boolean).join(' · ')} onOpen={() => void navigate({ to: '/assistir/avaliacoes' })} />)
+                <WaitRail
+                  label="Avaliações esperando"
+                  rows={pending.slice(0, 12).map((w) => {
+                    const t = w.source
+                    const film = 'kind' in t ? t : films.find((f) => f.franchiseId === t.id && f.poster)
+                    return { key: `${w.ref.targetType}-${w.ref.targetId}-${w.ref.season ?? ''}-${w.ref.episode ?? ''}`, title: w.label, sub: [w.kindLabel, w.draft ? 'rascunho' : null, w.date ? dateShort(w.date) : null].filter(Boolean).join(' · '), art: <Poster src={film?.poster} title={film?.title ?? w.label} />, onOpen: () => void navigate({ to: '/assistir/avaliacoes' }) }
+                  })}
+                />
               ) : (
                 <PanelEmpty>Nenhuma avaliação esperando. Tudo escrito!</PanelEmpty>
               ),

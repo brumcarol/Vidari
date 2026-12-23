@@ -99,7 +99,7 @@ export function ArchivePart({ v }: { v: Visual }) {
                 <Photo src={r.image} alt="" className="vi-ref-thumb" fallback={<span className="vi-ref-thumb is-empty" />} />
                 <span className="min-w-0 flex-1">
                   <b className="block truncate">
-                    {r.favorite ? '★ ' : ''}
+                    {r.favorite ? '♥ ' : ''}
                     {r.title}
                   </b>
                   <small className="block truncate text-muted">{[r.date ? dateShort(r.date) : null, ...r.categoryIds.map((id) => catMap.get(id)?.name).filter(Boolean), ...r.tags].filter(Boolean).join(' · ')}</small>
@@ -150,7 +150,7 @@ function Universe({ v, list, onOpen, onEdit }: { v: Visual; list: VisualRef[]; o
           <section key={c.id} className="vi-universe" style={{ '--c': c.color ?? '#b5838d' } as CSSProperties}>
             <div className="vi-universe-head">
               <h3 className="vi-h3">
-                {c.favorite ? '★ ' : ''}
+                {c.favorite ? '♥ ' : ''}
                 {c.name} <small className="text-muted">({items.length})</small>
               </h3>
               {c.description && <p className="m-0 text-sm text-muted">{c.description}</p>}

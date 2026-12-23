@@ -23,7 +23,6 @@ import { ColorList, ColorRow } from '../common/ColorRow'
 import { NotionTable, textCol, type NotionSettings } from '../common/NotionTable'
 import { EditPencil } from '../common/EditPencil'
 import { Stars } from '../watch/parts'
-import { HardBook, sagaAsBook } from './HardBook'
 import { SagaDialog } from './SagaPage'
 import { usePeek } from '../item/peek'
 import { ReadOrderView } from './ReadOrderView'
@@ -262,22 +261,17 @@ export function SagasPage() {
 
 /**
  * A caixinha da saga: as lombadas dos livros de pé na prateleira; os que ainda não estão na Biblioteca tracejados.
- * A capa da saga só aparece (de capa dura) quando ainda não há nenhum livro dela na Biblioteca (13/12).
+ * A saga não tem capa: só as lombadas (23/12).
  */
 function SagaBox({ row }: { row: Row }) {
   useSpineFonts()
   const missing = Math.min(8, row.total - row.vols.length)
   return (
     <span className="sg-box" aria-hidden>
-      {row.saga.cover && row.vols.length === 0 && (
-        <span className="sg-box-front">
-          <HardBook book={sagaAsBook(row.saga, row.vols[0])} />
-        </span>
-      )}
       {row.vols.slice(0, 10).map((b) => {
         const d = bookDims(b)
-        const w = Math.max(20, Math.round(d.t * 13))
-        const h = Math.min(182, Math.round(d.h * 8))
+        const w = Math.max(17, Math.round(d.t * 10.5))
+        const h = Math.min(146, Math.round(d.h * 6.4))
         return (
           <span key={b.id} className="sg-box-spine" style={{ width: w, height: h }}>
             <SpineFace book={b} w={w} h={h} />

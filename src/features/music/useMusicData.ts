@@ -29,8 +29,18 @@ export interface CustomSound {
   glyph: string
   ref: string
 }
+export type Ratings = Record<string, number>
+/** Põe ou tira (`null`) a nota de uma coisa. */
+export const withRating = (r: Ratings | undefined, id: string, v: number | null): Ratings => {
+  const next = { ...(r ?? {}) }
+  if (v) next[id] = v
+  else delete next[id]
+  return next
+}
 export interface SoundPrefs extends Record<string, unknown> {
   sounds: CustomSound[]
+  /** a nota (1 a 5) de cada som, pela chave dele */
+  ratings?: Ratings
 }
 const SOUND_PREFS: SoundPrefs = { sounds: [] }
 export const customKey = (s: Pick<CustomSound, 'id'>) => `u:${s.id}`

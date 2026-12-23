@@ -1,6 +1,6 @@
 import { useState, type CSSProperties } from 'react'
 import { useNavigate } from '@tanstack/react-router'
-import { Stethoscope, Dumbbell, Archive, ArchiveRestore, ArrowDown, ArrowUp, ExternalLink, MessageCircle, Pencil, Phone, Play, Plus, Star, X } from 'lucide-react'
+import { Archive, ArchiveRestore, ArrowDown, ArrowUp, Dumbbell, ExternalLink, Heart, MessageCircle, Pencil, Phone, Play, Plus, Stethoscope, X } from 'lucide-react'
 import { Button } from '@/design-system/components'
 import { useInsert, useUpdate } from '@/data/hooks'
 import type { HealthStatus } from '@/domain/entities'
@@ -84,7 +84,7 @@ export function ExercisePage({ id }: { id: string }) {
           caps: (
             <>
               {!ex.media.length && <span className="cap">sem demonstração</span>}
-              {ex.favorite && <span className="cap">★ favorito</span>}
+              {ex.favorite && <span className="cap">♥ favorito</span>}
             </>
           ),
           facts: [
@@ -107,7 +107,7 @@ export function ExercisePage({ id }: { id: string }) {
               <Pencil /> Editar
             </Button>
             <Button size="sm" variant="ghost" aria-pressed={ex.favorite} onClick={() => update.mutate({ id: ex.id, patch: { favorite: !ex.favorite } })}>
-              <Star /> {ex.favorite ? 'Favorito' : 'Favoritar'}
+              <Heart /> {ex.favorite ? 'Favorito' : 'Favoritar'}
             </Button>
           </>
         }

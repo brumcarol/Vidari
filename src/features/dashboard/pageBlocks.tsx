@@ -80,7 +80,7 @@ export function pageSummary(key: string, d: SummaryData, today: string): PageSum
     }
     case 'inspiracoes': {
       const subs = insp.filter((i) => i.parentId)
-      return s(subs.length, subs.length === 1 ? 'pasta' : 'pastas', [...subs].sort((a, b) => Number(b.favorite) - Number(a.favorite)).map((i) => ({ id: i.id, title: i.name, meta: i.favorite ? '★' : null })))
+      return s(subs.length, subs.length === 1 ? 'pasta' : 'pastas', [...subs].sort((a, b) => Number(b.favorite) - Number(a.favorite)).map((i) => ({ id: i.id, title: i.name, meta: i.favorite ? '♥' : null })))
     }
     case 'assistir': {
       const rows = watchRows()

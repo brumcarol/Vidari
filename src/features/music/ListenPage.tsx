@@ -141,7 +141,7 @@ export function ListenPage() {
                               <i>{on ? <Pause /> : <Play />}</i>
                             </span>
                             <b>{l.name}</b>
-                            {l.favorite && <small>★ favorita</small>}
+                            {l.favorite && <small>♥ favorita</small>}
                           </button>
                         </li>
                       )
@@ -172,7 +172,7 @@ export function ListenPage() {
                 fit: true,
                 body:
                   favMixes.length + favLinks.length + favTracks.length === 0 ? (
-                    <PanelEmpty>Marque ★ nos ambientes, playlists e músicas que você mais ama para eles ficarem aqui.</PanelEmpty>
+                    <PanelEmpty>Marque ♥ nos ambientes, playlists e músicas que você mais ama para eles ficarem aqui.</PanelEmpty>
                   ) : (
                     <ul className="listen-tiles" aria-label="Favoritos">
                       {favMixes.map((m) => (

@@ -239,7 +239,7 @@ function Creation({ v }: { v: Visual }) {
                 <button key={p.id} type="button" className="vi-pal-row" onClick={() => openItem('paleta', p.id)}>
                   <PaletteStrip colors={p.colors.map((c) => c.hex)} />
                   <span className="truncate">
-                    {p.favorite ? '★ ' : ''}
+                    {p.favorite ? '♥ ' : ''}
                     {p.name}
                   </span>
                 </button>

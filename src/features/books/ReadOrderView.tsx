@@ -23,7 +23,7 @@ export function ReadOrderView({ rows, onOpen }: { rows: ReadOrderRow[]; onOpen: 
           <section key={r.saga.id} role="listitem" className="ro-saga card" aria-label={r.saga.name}>
             <header className="ro-head">
               <button type="button" className="ro-title" onClick={() => onOpen(r)}>
-                {r.saga.favorite ? '★ ' : ''}
+                {r.saga.favorite ? '♥ ' : ''}
                 {r.saga.name}
               </button>
               <span className="ro-sub">{[r.saga.author ?? r.vols.find((b) => b.author)?.author, `${r.read} de ${r.total} lidos`, `${pct}%`].filter(Boolean).join(' · ')}</span>

@@ -32,7 +32,7 @@ test('Séries › Temporadas: o andamento de cada temporada e o check do próxim
     ],
   })
   await page.goto('/assistir/series')
-  await expect(page.getByRole('tab', { name: 'Temporadas' })).toHaveAttribute('aria-selected', 'true')
+  await page.getByRole('tab', { name: 'Temporadas' }).click()
   const card = page.getByRole('article', { name: 'Série (exemplo)' })
   await expect(card.getByRole('listitem', { name: 'Temporada 1: 2 de 2 episódios' })).toBeVisible()
   await expect(card.getByRole('listitem', { name: 'Temporada 2: 1 de 3 episódios' })).toBeVisible()

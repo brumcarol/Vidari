@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { BookOpen, Camera, Dumbbell, Feather, Flower2, Music, Palette, Pencil, Plane, Plus, Scissors, Shirt, Sofa, Sparkles, Star, Utensils, type LucideIcon } from 'lucide-react'
+import { BookOpen, Camera, Dumbbell, Feather, Flower2, Heart, Music, Palette, Pencil, Plane, Plus, Scissors, Shirt, Sofa, Sparkles, type LucideIcon, Utensils } from 'lucide-react'
 import { pageByKey } from '@/config/navigation'
 import { useCollection, useUpdate } from '@/data/hooks'
 import { Button, EmptyState, PillGroup } from '@/design-system/components'
@@ -191,7 +191,7 @@ export function InspirationsPage() {
               <h2 className="inspo-title m-0">{mode === 'busca' ? `Busca: “${search.trim()}”` : 'Favoritos'}</h2>
             )}
             {blockList.length === 0 ? (
-              <p className="m-0 text-sm text-muted">{mode === 'busca' ? 'Nada encontrado.' : mode === 'favoritos' ? 'Toque na estrela de uma categoria ou subcategoria para ela aparecer aqui.' : 'Nenhuma subcategoria ainda. Use “+ Subcategoria”.'}</p>
+              <p className="m-0 text-sm text-muted">{mode === 'busca' ? 'Nada encontrado.' : mode === 'favoritos' ? 'Toque no coração de uma categoria ou subcategoria para ela aparecer aqui.' : 'Nenhuma subcategoria ainda. Use “+ Subcategoria”.'}</p>
             ) : view === 'blocks' ? (
               <div className="im">
                 {blockList.map((i, n) => (
@@ -387,7 +387,7 @@ function FavButton({ item }: { item: Inspiration }) {
   const update = useUpdate('inspirations')
   return (
     <button type="button" className={cn('inspo-star', item.favorite && 'is-on')} aria-pressed={item.favorite} aria-label={item.favorite ? `Tirar ${item.name} dos favoritos` : `Favoritar ${item.name}`} onClick={() => update.mutate({ id: item.id, patch: { favorite: !item.favorite } })}>
-      <Star className="h-4 w-4" fill={item.favorite ? 'currentColor' : 'none'} />
+      <Heart className="h-4 w-4" fill={item.favorite ? 'currentColor' : 'none'} />
     </button>
   )
 }

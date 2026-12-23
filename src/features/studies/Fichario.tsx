@@ -1,6 +1,6 @@
 import { useMemo, useState, type CSSProperties } from 'react'
 import { useNavigate, useSearch } from '@tanstack/react-router'
-import { ArrowLeft, Maximize2, Star } from 'lucide-react'
+import { ArrowLeft, Heart, Maximize2 } from 'lucide-react'
 import { Button } from '@/design-system/components'
 import type { StudyNote, StudyTopic } from '@/domain/entities'
 import { AREA_LABELS, AREA_PATHS, excerpt, hasContent, STATUS_COLORS, STATUS_LABELS, STATUS_ORDER, STUDY_COLOR, topicPath, type Crumb } from '@/domain/studies'
@@ -139,7 +139,7 @@ function Fichas({ data, nodes, sel, setSel, title }: { data: StudyData; nodes: T
           Recentes (7 dias)
         </button>
         <button type="button" className="chip chip-sm" aria-pressed={favs} aria-label="Favoritas" onClick={() => setFavs((v) => !v)}>
-          <Star className="h-3.5 w-3.5" />
+          <Heart className="h-3.5 w-3.5" />
         </button>
       </div>
       <p className="fch-sum">
@@ -169,7 +169,7 @@ function Fichas({ data, nodes, sel, setSel, title }: { data: StudyData; nodes: T
                     {STATUS_LABELS[f.topic.status]}
                   </span>
                   {toReview(f) && <span className="es-tag is-review">Revisar</span>}
-                  {f.topic.favorite && <Star className="h-3.5 w-3.5 fill-current text-[color:var(--v-brand)]" aria-label="favorita" />}
+                  {f.topic.favorite && <Heart className="h-3.5 w-3.5 fill-current text-[color:var(--v-brand)]" aria-label="favorita" />}
                 </span>
                 </span>
               </button>
@@ -217,7 +217,7 @@ function FichaPage({ t, data, nodes, sel, setSel }: { t: StudyTopic; data: Study
           />
           <DownloadMenu title="Baixar esta ficha" options={[{ key: 'ficha', label: 'Só esta ficha', hint: `${t.title}, com todas as páginas` }]} build={() => ({ title: t.title, sub: topicPath(t, data.groups, data.topics).map((c) => c.label).join(' › '), sections: [noteSection(t.title, blocks, { status: STATUS_LABELS[t.status] })] })} />
           <button type="button" className="icon-btn icon-btn-sm" aria-pressed={t.favorite} aria-label={t.favorite ? `Tirar ${t.title} dos favoritos` : `Favoritar ${t.title}`} onClick={() => actions.toggle(t, 'favorite')}>
-            <Star className={cn('h-4 w-4', t.favorite && 'fill-current text-[color:var(--v-brand)]')} />
+            <Heart className={cn('h-4 w-4', t.favorite && 'fill-current text-[color:var(--v-brand)]')} />
           </button>
           <Button size="sm" variant="ghost" onClick={() => navigate({ to: '/pilares/estudos/caderno/$id', params: { id: t.id } } as never)}>
             <Maximize2 /> Caderno em página inteira

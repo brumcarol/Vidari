@@ -1,7 +1,7 @@
 import { FlowAnother, useCreateFlow } from '../common/createFlow'
 import { useState, type CSSProperties, type ReactNode } from 'react'
 import { GroupByMenu, GroupedBodies, useTableGroups } from '../common/TableGroups'
-import { ExternalLink, FileText, Pencil, Plus, Star, Trash2 } from 'lucide-react'
+import { ExternalLink, FileText, Heart, Pencil, Plus, Trash2 } from 'lucide-react'
 import { Button, ColorField, Dialog, FormMore, FormSection, SelectField, TextArea, TextField } from '@/design-system/components'
 import { toast } from '@/design-system/components/Toaster'
 import { enqueue } from '@/data/write-queue'
@@ -156,7 +156,7 @@ export function TopicTable({ data, actions, topics, opts }: { data: StudyData; a
                         {t.kind === 'pais' && <span aria-hidden>{t.info.flag} </span>}
                         {t.title}
                       </button>
-                      {t.favorite && <Star className="ml-1 inline h-3 w-3 fill-current text-[color:var(--v-brand)]" aria-label="favorito" />}
+                      {t.favorite && <Heart className="ml-1 inline h-3 w-3 fill-current text-[color:var(--v-brand)]" aria-label="favorito" />}
                     </td>
                     {opts.showLang && <td>{l ? `${(l.meta.flag as string) ?? ''} ${l.name}` : '—'}</td>}
                     {opts.showLevel && <td>{t.level ? (levelOf(t.level)?.key === 'C' ? 'C1/C2' : t.level) : '—'}</td>}

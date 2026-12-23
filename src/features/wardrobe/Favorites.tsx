@@ -7,7 +7,7 @@ import { LookCanvas } from './lookView'
 import { useWardrobeActions, type Wardrobe } from './useWardrobe'
 import { useWardrobeUI } from './ui'
 
-/** Favoritos: peças e looks marcados com a estrela. */
+/** Favoritos: peças e looks marcados com o coração. */
 export function FavoritesPart({ w }: { w: Wardrobe }) {
   const ui = useWardrobeUI()
   const act = useWardrobeActions()

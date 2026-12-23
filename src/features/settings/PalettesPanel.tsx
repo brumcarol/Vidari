@@ -273,7 +273,7 @@ function ReadyPalettes({ onPick, marks, mine }: { onPick: (t: TokenValues) => vo
   const list = pool.filter((p) => !q.trim() || fold(`${p.name} ${p.description ?? ''} ${PRESETS.find((x) => x.id === p.id)?.group ?? ''}`).includes(fold(q.trim())))
   const pick = (g: string) => (setGroup(g), setLimit(9))
   const pills = ['todas', 'favoritas', ...sections.map((x) => x.title), 'escuras', ...(marks.hiddenCount ? ['escondidas'] : [])]
-  const pillLabel = (g: string) => (g === 'todas' ? 'Todas' : g === 'escuras' ? 'Todas as escuras' : g === 'favoritas' ? `★ Favoritas ${favs.length}` : g === 'escondidas' ? `Escondidas ${marks.hiddenCount}` : g)
+  const pillLabel = (g: string) => (g === 'todas' ? 'Todas' : g === 'escuras' ? 'Todas as escuras' : g === 'favoritas' ? `♥ Favoritas ${favs.length}` : g === 'escondidas' ? `Escondidas ${marks.hiddenCount}` : g)
   return (
     <section className="flex flex-col gap-3">
       <div>
@@ -295,7 +295,7 @@ function ReadyPalettes({ onPick, marks, mine }: { onPick: (t: TokenValues) => vo
         ))}
       </PillGroup>
       {list.length === 0 ? (
-        <p className="m-0 text-sm text-muted">{group === 'favoritas' && !q ? 'Nenhuma favorita ainda: toque na ★ de uma paleta.' : 'Nenhuma paleta com esse nome.'}</p>
+        <p className="m-0 text-sm text-muted">{group === 'favoritas' && !q ? 'Nenhuma favorita ainda: toque no ♥ de uma paleta.' : 'Nenhuma paleta com esse nome.'}</p>
       ) : (
         <PresetGrid presets={list.slice(0, limit)} onPick={onPick} marks={marks} />
       )}

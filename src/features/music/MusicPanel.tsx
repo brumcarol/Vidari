@@ -43,29 +43,11 @@ function SoundButton({ s }: { s: SoundInfo }) {
   )
 }
 
-/** O som em cartão (página Sons): o símbolo grande; tocando, ganha borda e o volume dele. */
-function SoundCard({ s }: { s: SoundInfo }) {
-  const { sounds, loading, vols, toggleSound, setVol } = useMusic()
-  const on = sounds.includes(s.key)
-  return (
-    <li className={cn('sound-card', on && 'is-on')} style={{ '--sc': SOUND_GROUP_COLORS[s.group] } as React.CSSProperties}>
-      <button type="button" className="sound-card-main" aria-pressed={on} aria-busy={loading.includes(s.key)} onClick={() => toggleSound(s.key)}>
-        <span className="sound-card-glyph" aria-hidden>
-          {s.glyph}
-        </span>
-        <span className="sound-card-name">{s.label}</span>
-        <span className="sound-card-state">{loading.includes(s.key) ? 'carregando…' : on ? 'tocando' : 'tocar'}</span>
-      </button>
-      {on && <input type="range" className="amb-volume" min={0} max={1} step={0.05} value={volOf(vols, s.key)} onChange={(e) => setVol(s.key, Number(e.target.value))} aria-label={`Volume de ${s.label}`} />}
-    </li>
-  )
-}
-
 /**
  * Os sons de ambiente: tocar liga e desliga; dá para misturar vários.
- * `grouped` (página Sons) mostra por grupo, com chips para ver um grupo só; no painel, chips filtram a grade.
+ * Os chips filtram a grade (na página Sons os cartões são outros: SoundBoards).
  */
-export function SoundGrid({ compact, grouped }: { compact?: boolean; grouped?: boolean }) {
+export function SoundGrid({ compact }: { compact?: boolean }) {
   const infos = useSoundInfos()
   const [group, setGroup] = useState<SoundGroup | 'meus' | 'todos'>('todos')
   const failed = useMusic((s) => s.failed)
@@ -73,48 +55,20 @@ export function SoundGrid({ compact, grouped }: { compact?: boolean; grouped?: b
   const failedLabel = infos.find((s) => s.key === failed)?.label.toLowerCase()
   return (
     <div className="flex flex-col gap-2.5">
-      {grouped ? (
-        <>
-          <PillGroup active={group} className="chip-scroll" role="group" aria-label="Grupo de sons">
-            {[{ key: 'todos' as const, label: 'Todos' }, ...groups].map((g) => (
-              <button key={g.key} type="button" className="chip chip-sm" aria-pressed={group === g.key} onClick={() => setGroup(g.key)}>
-                {g.label}
-              </button>
-            ))}
-          </PillGroup>
-          {groups
-            .filter((g) => group === 'todos' || g.key === group)
-            .map((g) => (
-              <section key={g.key} className="flex flex-col gap-1.5" aria-label={g.label}>
-                <h3 className="amb-now-title">{g.label}</h3>
-                <ul className="sound-cards" aria-label={`Sons: ${g.label}`}>
-                  {infos
-                    .filter((s) => s.group === g.key)
-                    .map((s) => (
-                      <SoundCard key={s.key} s={s} />
-                    ))}
-                </ul>
-              </section>
-            ))}
-        </>
-      ) : (
-        <>
-          <PillGroup active={group} className="chip-scroll" role="group" aria-label="Grupo de sons">
-            {[{ key: 'todos' as const, label: 'Todos' }, ...groups].map((g) => (
-              <button key={g.key} type="button" className="chip chip-sm" aria-pressed={group === g.key} onClick={() => setGroup(g.key)}>
-                {g.label}
-              </button>
-            ))}
-          </PillGroup>
-          <div className={cn('amb-grid', compact && 'is-compact')} role="group" aria-label="Sons de ambiente">
-            {infos
-              .filter((s) => group === 'todos' || s.group === group)
-              .map((s) => (
-                <SoundButton key={s.key} s={s} />
-              ))}
-          </div>
-        </>
-      )}
+      <PillGroup active={group} className="chip-scroll" role="group" aria-label="Grupo de sons">
+        {[{ key: 'todos' as const, label: 'Todos' }, ...groups].map((g) => (
+          <button key={g.key} type="button" className="chip chip-sm" aria-pressed={group === g.key} onClick={() => setGroup(g.key)}>
+            {g.label}
+          </button>
+        ))}
+      </PillGroup>
+      <div className={cn('amb-grid', compact && 'is-compact')} role="group" aria-label="Sons de ambiente">
+        {infos
+          .filter((s) => group === 'todos' || s.group === group)
+          .map((s) => (
+            <SoundButton key={s.key} s={s} />
+          ))}
+      </div>
       {failed && (
         <p role="alert" className="m-0 text-sm text-[color:var(--v-status-atrasado)]">
           Não consegui carregar {failedLabel ?? 'o som'}. Confira a internet e toque de novo.
@@ -125,7 +79,7 @@ export function SoundGrid({ compact, grouped }: { compact?: boolean; grouped?: b
 }
 
 /** As frequências em cartões; tocar liga e desliga. */
-export function FrequencyGrid({ compact, onEdit }: { compact?: boolean; onEdit?: (f: Frequency) => void }) {
+export function FrequencyGrid({ compact }: { compact?: boolean }) {
   const all = useFrequencies()
   const { tones, toggleTone } = useMusic()
   const [cat, setCat] = useState<FreqCategory | 'todas' | 'minhas'>('todas')
@@ -156,11 +110,6 @@ export function FrequencyGrid({ compact, onEdit }: { compact?: boolean; onEdit?:
                 </span>
                 {!compact && <span className="freq-purpose">{f.purpose}</span>}
               </button>
-              {onEdit && (
-                <button type="button" className="freq-edit" onClick={() => onEdit(f)} aria-label={`Editar ${f.name}`}>
-                  Editar
-                </button>
-              )}
             </li>
           )
         })}

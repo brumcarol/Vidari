@@ -459,15 +459,15 @@ export function TrackPicker({ chosen, onToggle, onClose }: { chosen: string[]; o
 
 /* ---------- Frequência ---------- */
 
-export function FrequencyDialog({ freq, open, onOpenChange }: { freq: Frequency | null; open: boolean; onOpenChange: (o: boolean) => void }) {
+export function FrequencyDialog({ freq, group, open, onOpenChange }: { freq: Frequency | null; /** o grupo já escolhido ao criar */ group?: FreqCategory; open: boolean; onOpenChange: (o: boolean) => void }) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange} title={freq ? freq.name : 'Nova frequência'} eyebrow="Frequências">
-      {open && <FrequencyForm key={freq?.id ?? 'nova'} freq={freq} onDone={() => onOpenChange(false)} />}
+      {open && <FrequencyForm key={freq?.id ?? 'nova'} freq={freq} group={group} onDone={() => onOpenChange(false)} />}
     </Dialog>
   )
 }
 
-function FrequencyForm({ freq, onDone }: { freq: Frequency | null; onDone: () => void }) {
+function FrequencyForm({ freq, group, onDone }: { freq: Frequency | null; group?: FreqCategory; onDone: () => void }) {
   const flow = useCreateFlow()
   const { value, save } = useFreqPrefs()
   const { tones, toggleTone } = useMusic()
@@ -477,7 +477,7 @@ function FrequencyForm({ freq, onDone }: { freq: Frequency | null; onDone: () =>
   const [hz, setHz] = useState(freq ? String(freq.hz).replace('.', ',') : '')
   const [binaural, setBinaural] = useState(!!freq?.beat)
   const [beat, setBeat] = useState(freq?.beat ? String(freq.beat).replace('.', ',') : '')
-  const [category, setCategory] = useState<FreqCategory>(freq?.category ?? 'calma')
+  const [category, setCategory] = useState<FreqCategory>(freq?.category ?? group ?? 'calma')
   const [purpose, setPurpose] = useState(freq?.purpose ?? '')
   const [error, setError] = useState<string | null>(null)
   const num = (s: string) => Number(s.replace(',', '.'))

@@ -402,3 +402,18 @@ export function PanelBars({ rows, label }: { rows: { key: string; label: string;
 export function PanelEmpty({ children }: { children: ReactNode }) {
   return <p className="m-0 text-sm text-muted">{children}</p>
 }
+
+/** O que espera avaliação (23/12): cartazes ou livros pequenos lado a lado, com o nome e a data. */
+export function WaitRail({ label, rows }: { label: string; rows: { key: string; title: string; sub: string; art: ReactNode; onOpen: () => void }[] }) {
+  return (
+    <div className="p-rail is-sm" role="list" aria-label={label}>
+      {rows.map((r) => (
+        <button key={r.key} type="button" role="listitem" onClick={r.onOpen} aria-label={`Avaliar ${r.title}`}>
+          {r.art}
+          <b>{r.title}</b>
+          <small>{r.sub}</small>
+        </button>
+      ))}
+    </div>
+  )
+}

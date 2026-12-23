@@ -4,7 +4,7 @@ import { pageByKey } from '@/config/navigation'
 import { useCollection, useUpdate } from '@/data/hooks'
 import { Button } from '@/design-system/components'
 import type { Book } from '@/domain/entities'
-import { bookCounts, bookDims, bookStatusPatch, booksToReview, logPage, readingPct, readingYear } from '@/domain/books'
+import { bookCounts, bookStatusPatch, booksToReview, logPage, readingPct, readingYear } from '@/domain/books'
 import { topGenresOf } from '@/domain/genres'
 import { sagaBooks, sagaStatus } from '@/domain/sagas'
 import { fmtRating } from '@/domain/watch'
@@ -17,10 +17,9 @@ import { Poster, Stars } from '../watch/parts'
 import { dayIndex } from '../watch/WatchPage'
 import { DrawButton } from '../draw/DrawDialog'
 import { PeekPencil } from '../calendar/ItemPencil'
-import { HubPanel, PanelEmpty, PanelNums, PanelRow } from '../common/HubPanel'
+import { HubPanel, PanelEmpty, PanelNums, WaitRail } from '../common/HubPanel'
 import { usePreference } from '../prefs/usePreference'
 import { HardBook } from './HardBook'
-import { SpineFace, useSpineFonts } from './Spine'
 
 const EMPTY: never[] = []
 
@@ -44,8 +43,8 @@ export function LibraryPage() {
   const ys = readingYear(books, year)
   const tops = topGenresOf(genres, ys.done)
   const read = books.filter((b) => b.status === 'lido').sort((a, b) => (b.finishedOn ?? '').localeCompare(a.finishedOn ?? ''))
-  const last = read.filter((b) => b.finishedOn).slice(0, 12)
-  const shelf = read.slice(0, 22)
+  const last = read.filter((b) => b.rating).slice(0, 12)
+  const shelf = read.slice(0, 14)
   const quotes = books
     .flatMap((b) => b.quotes.filter((q) => q.text.trim()).map((q) => ({ b, q })))
     .sort((x, y) => y.b.updatedAt.localeCompare(x.b.updatedAt))
@@ -82,7 +81,7 @@ export function LibraryPage() {
                   abrir a Estante ›
                 </Link>
               ),
-              body: shelf.length ? <ShelfBit books={shelf} onOpen={open} /> : <PanelEmpty>Os livros lidos aparecem aqui como lombadas.</PanelEmpty>,
+              body: shelf.length ? <ShelfBit books={shelf} onOpen={open} /> : <PanelEmpty>Os livros lidos aparecem aqui na prateleira.</PanelEmpty>,
             },
             {
               id: 'citacoes',
@@ -104,7 +103,7 @@ export function LibraryPage() {
                 <div className="p-rail" role="list" aria-label="Últimos lidos">
                   {last.map((b) => (
                     <button key={b.id} type="button" role="listitem" onClick={() => open(b)} aria-label={`Abrir ${b.title}`}>
-                      <Poster src={b.cover} title={b.title} />
+                      <HardBook book={b} />
                       <b>{b.title}</b>
                       {b.rating ? <Stars value={b.rating} className="stars-sm" /> : null}
                       {b.finishedOn && <small>{dateShort(b.finishedOn)}</small>}
@@ -112,7 +111,7 @@ export function LibraryPage() {
                   ))}
                 </div>
               ) : (
-                <PanelEmpty>Quando terminar um livro, ele aparece aqui.</PanelEmpty>
+                <PanelEmpty>Quando der nota a um livro lido, ele aparece aqui.</PanelEmpty>
               ),
             },
             {
@@ -126,7 +125,10 @@ export function LibraryPage() {
                 </Link>
               ),
               body: pending.length ? (
-                pending.slice(0, 5).map((x) => <PanelRow key={x.book.id} media={<Poster src={x.book.cover} title={x.book.title} className="poster-xs" />} title={x.book.title} sub={[x.draft ? 'rascunho' : 'para escrever', x.date ? dateShort(x.date) : null].filter(Boolean).join(' · ')} onOpen={() => void navigate({ to: '/biblioteca/diario-de-leitura' as never, search: { parte: 'avaliacoes' } as never })} />)
+                <WaitRail
+                  label="Livros para avaliar"
+                  rows={pending.slice(0, 12).map((x) => ({ key: x.book.id, title: x.book.title, sub: [x.draft ? 'rascunho' : null, x.date ? dateShort(x.date) : null].filter(Boolean).join(' · '), art: <HardBook book={x.book} />, onOpen: () => void navigate({ to: '/biblioteca/diario-de-leitura' as never, search: { parte: 'avaliacoes' } as never }) }))}
+                />
               ) : (
                 <PanelEmpty>Nenhuma avaliação esperando.</PanelEmpty>
               ),
@@ -323,23 +325,17 @@ function ReadingGoal({ year, done, pages, media }: { year: string; done: number;
 
 const PILE = ['#24485a', '#7a2f3d', '#2f5a48', '#33305a', '#8fb3c7', '#5a3a2e', '#a9563f', '#4b2f56']
 
-/** Um pedacinho da Estante: as lombadas dos últimos lidos, em pé, do tamanho de verdade (em escala). */
+/** Um pedacinho da Estante: os últimos lidos de capa dura, na prateleira (23/12: eram as lombadas). */
 function ShelfBit({ books, onOpen }: { books: Book[]; onOpen: (b: Book) => void }) {
-  useSpineFonts()
   return (
     <div className="wood-case">
-    <div className="wood-row" role="list" aria-label="Lombadas dos últimos lidos">
-      {books.map((b) => {
-        const d = bookDims(b)
-        const w = Math.max(15, Math.round(d.t * 13))
-        const h = Math.min(172, Math.round(d.h * 7))
-        return (
-          <button key={b.id} type="button" role="listitem" onClick={() => onOpen(b)} aria-label={`Abrir ${b.title}`} title={b.title} style={{ width: w, height: h }}>
-            <SpineFace book={b} w={w} h={h} />
+      <div className="wood-row is-hard" role="list" aria-label="Últimos lidos na prateleira">
+        {books.map((b) => (
+          <button key={b.id} type="button" role="listitem" onClick={() => onOpen(b)} aria-label={`Abrir ${b.title}`} title={b.title}>
+            <HardBook book={b} />
           </button>
-        )
-      })}
-    </div>
+        ))}
+      </div>
     </div>
   )
 }

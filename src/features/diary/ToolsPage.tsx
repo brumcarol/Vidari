@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import { useNavigate, useSearch } from '@tanstack/react-router'
-import { ArrowDown, ArrowUp, BriefcaseMedical, ChevronLeft, ChevronRight, ListChecks, Pencil, Plus, Repeat, Sparkles, Star, Trash2, X, Zap, type LucideIcon } from 'lucide-react'
+import { ArrowDown, ArrowUp, BriefcaseMedical, ChevronLeft, ChevronRight, Heart, ListChecks, Pencil, Plus, Repeat, Sparkles, Trash2, type LucideIcon, X, Zap } from 'lucide-react'
 import type { TherapyEntry } from '@/domain/entities'
 import { Button } from '@/design-system/components'
 import { toast } from '@/design-system/components/Toaster'
@@ -392,7 +392,7 @@ function Discoveries() {
           </select>
         )}
         <button type="button" className="chip" aria-pressed={fav} onClick={() => setFav((f) => !f)}>
-          ★ Favoritas
+          ♥ Favoritas
         </button>
         <SearchBox value={q} onChange={setQ} label="Buscar nas descobertas" className="ml-auto" />
       </div>
@@ -405,7 +405,7 @@ function Discoveries() {
                 <div className="flex items-start gap-2">
                   <b className="flex-1">{e.title || 'Descoberta'}</b>
                   <button type="button" className="dt-icon" aria-pressed={e.favorite} aria-label={e.favorite ? 'Tirar dos favoritos' : 'Favoritar'} onClick={() => saver.update(e.id, { favorite: !e.favorite })}>
-                    <Star aria-hidden fill={e.favorite ? 'currentColor' : 'none'} />
+                    <Heart aria-hidden fill={e.favorite ? 'currentColor' : 'none'} />
                   </button>
                   <button type="button" className="dt-icon" aria-label="Editar" onClick={() => setOpen(e)}>
                     <Pencil aria-hidden />

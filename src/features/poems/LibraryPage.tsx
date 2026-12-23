@@ -86,7 +86,7 @@ export function PoemLibraryPage() {
     { value: 'todos', label: 'Todos', n: base.length },
     { value: 'rascunho', label: 'Rascunhos', n: base.filter((p) => p.status === 'rascunho').length },
     { value: 'pronto', label: 'Prontos', n: base.filter((p) => p.status === 'pronto').length },
-    { value: 'fav', label: '★ Favoritos', n: base.filter((p) => p.favorite).length },
+    { value: 'fav', label: '♥ Favoritos', n: base.filter((p) => p.favorite).length },
   ]
   const rows = (items: Poem[], label = 'Poemas') => (
     <ul className="pm-rows" aria-label={label}>
@@ -239,7 +239,7 @@ export function PoemLibraryPage() {
               onOpen: () => actions.open(p.id),
               chips: (
                 <>
-                  {p.favorite && <span className="pm-badge">★</span>}
+                  {p.favorite && <span className="pm-badge">♥</span>}
                   {p.tags.slice(0, 2).map((t) => (
                     <span key={t} className="pm-badge is-tag">
                       #{t}
@@ -301,7 +301,7 @@ function PoemTable({ poems, versionsOf, sel, onSelect }: { poems: Poem[]; versio
             <th>Versões</th>
             <th>Etiquetas</th>
             <th>Editado</th>
-            <th>★</th>
+            <th>♥</th>
           </tr>
         </thead>
         <GroupedBodies
@@ -322,7 +322,7 @@ function PoemTable({ poems, versionsOf, sel, onSelect }: { poems: Poem[]; versio
               <td className="tabular-nums">{versionsOf(p.id) || '—'}</td>
               <td>{p.tags.length ? p.tags.slice(0, 3).map((t) => `#${t}`).join(' ') : '—'}</td>
               <td>{whenText(p.editedAt)}</td>
-              <td>{p.favorite ? '★' : ''}</td>
+              <td>{p.favorite ? '♥' : ''}</td>
             </tr>
           )}
         />

@@ -45,7 +45,7 @@ export function PoemFragmentsPage() {
   const chips: CountOption<Filter>[] = [
     { value: 'todos', label: 'Todos', n: data.fragments.length },
     ...FRAGMENT_STATUSES.map((s) => ({ value: s, label: FRAGMENT_STATUS_LABELS[s], n: data.fragments.filter((f) => f.status === s).length, color: STATUS_COLOR[s] })),
-    { value: 'fav', label: '★ Favoritos', n: data.fragments.filter((f) => f.favorite).length },
+    { value: 'fav', label: '♥ Favoritos', n: data.fragments.filter((f) => f.favorite).length },
   ]
   const mural = (items: PoemFragment[], label = 'Fragmentos', variant: 'note' | 'row' = 'note') => (
     <ul className={variant === 'note' ? 'pm-frags pm-mural' : 'pm-frag-rows'} aria-label={label}>
@@ -108,7 +108,7 @@ export function PoemFragmentsPage() {
               onOpen: () => setOpened(f.id),
               chips: (
                 <>
-                  {f.favorite && <span className="pm-badge">★</span>}
+                  {f.favorite && <span className="pm-badge">♥</span>}
                   {f.tags.slice(0, 2).map((t) => (
                     <span key={t} className="pm-badge is-tag">
                       #{t}

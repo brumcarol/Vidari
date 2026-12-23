@@ -1,5 +1,5 @@
 import { useMemo, useState, type CSSProperties } from 'react'
-import { ArrowDown, ArrowUp, CalendarDays, CalendarRange, Dumbbell, History, LibraryBig, ListChecks, Play, Plus, Search, Star, TrendingUp, X } from 'lucide-react'
+import { ArrowDown, ArrowUp, CalendarDays, CalendarRange, Dumbbell, Heart, History, LibraryBig, ListChecks, Play, Plus, Search, TrendingUp, X } from 'lucide-react'
 import { pageByKey } from '@/config/navigation'
 import { Button, Dialog, EmptyState } from '@/design-system/components'
 import { enqueue } from '@/data/write-queue'
@@ -482,7 +482,7 @@ function ExercisesTab({ data, onNew }: { data: HealthData; onNew: (modality: str
           </label>
         )}
         <button type="button" className={cn('filter-pill', onlyFav && 'is-on')} aria-pressed={onlyFav} onClick={() => setOnlyFav(!onlyFav)}>
-          <Star className="h-3.5 w-3.5" aria-hidden /> Favoritos
+          <Heart className="h-3.5 w-3.5" aria-hidden /> Favoritos
         </button>
         {noDemo > 0 && <small className="text-muted">{noDemo} sem demonstração</small>}
       </div>
@@ -499,7 +499,7 @@ function ExercisesTab({ data, onNew }: { data: HealthData; onNew: (modality: str
                 </span>
               </button>
               <button type="button" className={cn('fit-fav', e.favorite && 'is-on')} aria-pressed={e.favorite} aria-label={e.favorite ? `Tirar ${e.name} dos favoritos` : `Favoritar ${e.name}`} onClick={() => update.mutate({ id: e.id, patch: { favorite: !e.favorite } })}>
-                <Star className="h-4 w-4" />
+                <Heart className="h-4 w-4" />
               </button>
             </article>
           ))}

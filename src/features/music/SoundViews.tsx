@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Headphones, Pause, Pencil, Play, Star, Trash2 } from 'lucide-react'
+import { Headphones, Heart, Pause, Pencil, Play, Trash2 } from 'lucide-react'
 import { cn } from '@/lib/cn'
 import { SOUND_GROUP_COLORS, SOUND_GROUPS } from './ambient'
 import { FREQ_CATEGORIES, FREQ_COLORS, needsHeadphones, type Frequency } from './frequencies'
@@ -132,7 +132,7 @@ function MixCover({ m, a }: { m: ShownMix; a: MixActions }) {
       </ul>
       <div className="mixcover-foot">
         <button type="button" className="icon-btn icon-btn-sm" aria-pressed={m.favorite} aria-label={`Favoritar ${m.name}`} onClick={() => a.onFav(m.id)}>
-          <Star className={cn('h-4 w-4', m.favorite && 'fill-current text-brand')} />
+          <Heart className={cn('h-4 w-4', m.favorite && 'fill-current text-brand')} />
         </button>
         <span className="relative">
           <button type="button" className="icon-btn icon-btn-sm" aria-expanded={menu} aria-haspopup="menu" aria-label={`Opções de ${m.name}`} onClick={() => setMenu((x) => !x)}>

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate } from '@tanstack/react-router'
-import { CalendarPlus, Check, ChevronLeft, ChevronRight, ExternalLink, Paperclip, PenLine, Star, Trash2, Upload } from 'lucide-react'
+import { CalendarPlus, Check, ChevronLeft, ChevronRight, ExternalLink, Heart, Paperclip, PenLine, Trash2, Upload } from 'lucide-react'
 import { Button, Dialog, SelectField, TextArea, TextField } from '@/design-system/components'
 import { toast } from '@/design-system/components/Toaster'
 import { useAutosave } from '@/data/useAutosave'
@@ -116,7 +116,7 @@ function TopicView({ t, data, actions, goBack }: { t: StudyTopic; data: StudyDat
               <CalendarPlus /> Sessão de estudo
             </Button>
             <Button size="sm" variant="ghost" aria-pressed={t.favorite} onClick={() => actions.toggle(t, 'favorite')}>
-              <Star className={cn(t.favorite && 'fill-current')} /> {t.favorite ? 'Favorito' : 'Favoritar'}
+              <Heart className={cn(t.favorite && 'fill-current')} /> {t.favorite ? 'Favorito' : 'Favoritar'}
             </Button>
             <CardMenu label="Mais opções">
               <Button size="sm" variant="ghost" onClick={() => setRename(true)}>

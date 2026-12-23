@@ -1264,3 +1264,11 @@ Listas com data no Calendário; aviso de estoque da casa e dos gatos; dia de tre
 - Biblioteca: o livro da vez aberto, com o livro de capa dura de verdade de um lado e a página de onde ela parou do outro; os últimos lidos na madeira; a citação grande (com “outra citação”); a meta com a pilha de livros.
 - Gêneros: o mapa dos mais vistos e lidos, as barras dos mais ouvidos e todos os gêneros à mão. Nas duas subpáginas, cartões com as capas dela ou com o disco saindo da capa. Todo gênero mostra quantos subgêneros tem.
 - Estante e Sagas: lombadas de couro com nervuras, pano ou papel, em madeira escura, sem dourado; o título cabe na lombada. Nas Coleções, cada saga na sua prateleira com o lugar do livro que falta; a Ordem de leitura virou um caminho numerado.
+
+## 23/12 — Assistir e Ouvir por dentro, ajustes nos Interesses
+- Filmes e Séries em prateleiras; nas séries, um risquinho por episódio para tocar e marcar.
+- Playlists com a última tocada em destaque; Álbuns com o disco e as músicas.
+- Sons com a mesa do que está tocando, cartões com símbolo, intensidade e nota; Ambientes em cenas por clima; Frequências com a onda e o número, e dá para criar as suas em cada grupo.
+- Notas para sons, ambientes e frequências.
+- Assistir: avaliações esperando em cartazes e gêneros em blocos. Biblioteca: últimos lidos, últimas notas e para avaliar com o livro de verdade. Gêneros em cards. Sagas menores, só com as lombadas.
+- Coração no lugar da estrela em todos os favoritos. A faixa do topo não aparece mais cortada ao lado do menu.

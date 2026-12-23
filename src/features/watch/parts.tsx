@@ -46,6 +46,20 @@ export function StarInput({ value, onChange, label = 'Nota', size }: { value: nu
   )
 }
 
+/** A nota num cartão (23/12): cinco estrelas pequenas para tocar; tocar de novo na mesma tira a nota. */
+export function TapStars({ value, name, onChange }: { value: number | null | undefined; name: string; onChange: (v: number | null) => void }) {
+  const v = value ?? 0
+  return (
+    <span className={cn('tap-stars', !v && 'is-empty')} role="group" aria-label={`Nota de ${name}${v ? `: ${v} de 5` : ', sem nota'}`}>
+      {[1, 2, 3, 4, 5].map((n) => (
+        <button key={n} type="button" className={cn(n <= v && 'is-on')} aria-label={`${n} ${n === 1 ? 'estrela' : 'estrelas'} para ${name}`} aria-pressed={v === n} onClick={() => onChange(v === n ? null : n)}>
+          ★
+        </button>
+      ))}
+    </span>
+  )
+}
+
 /** Pôster (ou capa): a imagem enviada ou o link; sem imagem, um degradê com o nome. */
 export function Poster({ src, title, className, hue, plain }: { src: string | null | undefined; title: string; className?: string; hue?: number; plain?: boolean }) {
   // sem os tons de mostarda e oliva (ela não gosta de amarelo)

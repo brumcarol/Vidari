@@ -142,7 +142,7 @@ export function PoemsHome() {
                   ))}
                 </ul>
               ) : (
-                <p className="pm-hint">Toque na estrela de um poema para ele aparecer aqui.</p>
+                <p className="pm-hint">Toque no coração de um poema para ele aparecer aqui.</p>
               )}
             </section>
             <section className="card pm-side-card" aria-labelledby="pm-draft-h">

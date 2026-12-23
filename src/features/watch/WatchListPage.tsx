@@ -23,8 +23,8 @@ import { usePageViews, ViewsMenu, ViewTabs } from '../common/PageViews'
 import { DrawButton } from '../draw/DrawDialog'
 import { FranchisePage } from './FranchisePage'
 import { FilterSelect, Poster, Stars, GenreFilter, genreFilterId, NO_GENRE, type GenreFilterValue } from './parts'
-import { StatusTag } from './StatusTag'
 import { TitleDialog } from './TitleDialog'
+import { TitleShelves } from './TitleShelves'
 import { TitlePage } from './TitlePage'
 import { usePeek } from '../item/peek'
 import { matchesItem } from '@/lib/search'
@@ -41,16 +41,16 @@ type Show = 'todos' | 'quero' | 'assistindo' | 'finalizado'
 /** cor da cápsula do status na tabela */
 const STATUS_TONE: Record<TitleStatus, string> = { quero: 'var(--v-muted)', assistindo: 'var(--v-status-em-andamento)', finalizado: 'var(--v-status-concluido)', pausado: 'var(--v-status-pausado)', abandonado: 'var(--v-status-cancelado)' }
 const IDS = ['posters', 'table', 'kanban', 'gallery'] as const
-/** As Séries têm também Temporadas (3.13), a primeira delas. */
-const SERIE_IDS = ['seasons', ...IDS] as const
+/** As Séries têm também Temporadas (3.13). */
+const SERIE_IDS = ['posters', 'seasons', 'table', 'kanban', 'gallery'] as const
 type WView = (typeof SERIE_IDS)[number] | AnyView
-const HINTS = { posters: 'pôster com as informações ao lado', kanban: 'por status', gallery: 'só os pôsteres', seasons: 'o andamento de cada temporada e o próximo episódio' }
-const LABELS = { posters: 'Pôster completo', table: 'Planilha' }
+const HINTS = { posters: 'em prateleiras: vendo agora, quero ver, já vi e franquias', kanban: 'por status', gallery: 'só os pôsteres', seasons: 'o andamento de cada temporada e o próximo episódio' }
+const LABELS = { posters: 'Pôsteres', table: 'Planilha' }
 const OPTIONS = allViewOptions<WView>(IDS, HINTS, LABELS, { things: true, form: true })
 const SERIE_OPTIONS = allViewOptions<WView>(SERIE_IDS, HINTS, LABELS, { things: true, form: true })
 const isOwn = (v: WView) => (SERIE_IDS as readonly string[]).includes(v)
 const DEFAULTS: WView[] = ['posters', 'table', 'kanban', 'gallery']
-const SERIE_DEFAULTS: WView[] = ['seasons', 'posters', 'table', 'kanban', 'gallery']
+const SERIE_DEFAULTS: WView[] = ['posters', 'seasons', 'table', 'kanban', 'gallery']
 const EMPTY: never[] = []
 const NO_DATES: CalendarData = { events: EMPTY, eventLogs: EMPTY, tasks: EMPTY, taskLogs: EMPTY, routine: EMPTY, routineLogs: EMPTY, habits: EMPTY, habitLogs: EMPTY }
 
@@ -139,12 +139,12 @@ export function WatchListPage({ kind }: { kind: TitleKind }) {  const order = us
           <div className="flex flex-wrap items-center gap-3">
             <GenreFilter genres={genres} kind={kind} value={genreF} onChange={setGenreF} />
             {platformsOf(titles).length > 0 && <FilterSelect label="Plataforma" value={platform} onChange={setPlatform} options={platformsOf(titles).map((p) => ({ value: p, label: p }))} />}
-            {kindFranchises.length > 0 && (
+            {kindFranchises.length > 0 && view !== 'posters' && (
               <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Franquias">
                 <span className="text-xs font-semibold text-muted">Franquias</span>
                 {kindFranchises.map((f) => (
                   <button key={f.id} type="button" className="chip" onClick={() => go({ f: f.id })}>
-                    {f.favorite ? '★ ' : ''}
+                    {f.favorite ? '♥ ' : ''}
                     {f.name} ›
                   </button>
                 ))}
@@ -183,9 +183,14 @@ export function WatchListPage({ kind }: { kind: TitleKind }) {  const order = us
         ) : view === 'seasons' ? (
           <SeasonsView titles={shown} onOpen={openTitle} />
         ) : view === 'posters' ? (
-          <OwnGrid className="poster-grid" label={L.many} items={shown} name={(t) => t.title}>
-            {(t) => <PosterCard t={t} genres={genres} onOpen={openTitle} />}
-          </OwnGrid>
+          <TitleShelves
+            kind={kind}
+            titles={shown}
+            genres={genres}
+            franchises={show === 'todos' && !find && !genre && !platform ? kindFranchises.map((f) => ({ f, films: titles.filter((t) => t.franchiseId === f.id).sort((a, b) => (a.franchiseOrder ?? 0) - (b.franchiseOrder ?? 0)) })) : []}
+            onOpen={openTitle}
+            onFranchise={(id) => go({ f: id })}
+          />
         ) : view === 'gallery' ? (
           <OwnGrid className="poster-gallery" label={`Galeria de ${L.many.toLowerCase()}`} items={shown} name={(t) => t.title}>
             {(t) => (
@@ -250,31 +255,6 @@ function Missing({ what, onBack }: { what: string; onBack: () => void }) {
         </EmptyState>
       </div>
     </div>
-  )
-}
-
-function PosterCard({ t, genres, onOpen }: { t: Title; genres: Genre[]; onOpen: (t: Title) => void }) {
-  const { genre, sub } = genrePair(genres, t.genreIds)
-  const update = useUpdate('titles')
-  return (
-    <article className="poster-card has-star" aria-label={t.title}>
-      <FavStar className="card-star" on={!!t.favorite} label={t.title} onChange={(favorite) => update.mutate({ id: t.id, patch: { favorite } })} />
-      <button type="button" className="poster-btn" onClick={() => onOpen(t)} aria-label={`Abrir ${t.title}`}>
-        <Poster src={t.poster} title={t.title} />
-      </button>
-      <div className="flex min-w-0 flex-col gap-1.5">
-        <span className="flex min-w-0 items-start gap-1.5">
-          <button type="button" className="goal-card-title" onClick={() => onOpen(t)}>
-            {t.title}
-          </button>
-          <PeekPencil tipo="titulo" id={t.id} title={t.title} />
-        </span>
-        <span className="text-xs text-muted">{[t.year, [genre?.name, sub?.name].filter(Boolean).join(' › '), t.platform].filter(Boolean).join(' · ') || 'Sem ano, gênero ou plataforma ainda'}</span>
-        <span className="self-start">
-          <StatusTag t={t} />
-        </span>
-      </div>
-    </article>
   )
 }
 

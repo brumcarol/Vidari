@@ -100,7 +100,7 @@ export function TodasPastas() {
         <div className="xb-chips">
           {all.map((i) => (
             <button key={i.id} type="button" className="xb-chip" style={{ '--p': groupColor(groupOf(i)) } as CSSProperties} onClick={() => peek({ tipo: 'inspiracao', id: i.id })} title={`${linkCount(i.links)} links`}>
-              {i.favorite && '★ '}
+              {i.favorite && '♥ '}
               {i.name}
             </button>
           ))}
@@ -402,7 +402,7 @@ export function CoresGeneros() {
         <div className="xb-chips">
           {top.map((g) => (
             <Link key={g.id} to="/ver/$tipo/$id" params={{ tipo: 'genero', id: g.id } as never} className="xb-chip is-solid" style={{ '--p': genreColor(genres, g) } as CSSProperties}>
-              {g.favorite && '★ '}
+              {g.favorite && '♥ '}
               {g.name}
             </Link>
           ))}

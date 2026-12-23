@@ -76,8 +76,21 @@ test('Lista padrão e editar pela cápsula: Pendências Notion com a barra; stat
 
 test('Sons: Mesa de som, Prateleiras, Capas (lápis com Editar e Excluir), Por clima, Régua e Por intenção', async ({ page }) => {
   await page.goto('/ouvir/sons')
-  // Mesa de som abre primeiro: tocar liga o anel e mostra o volume
-  await expect(page.getByRole('tab', { name: 'Mesa de som', exact: true })).toHaveAttribute('aria-selected', 'true')
+  // Cartões abre primeiro (23/12): tocar acende o cartão e põe o volume na mesa; guardar vira um ambiente
+  await expect(page.getByRole('tab', { name: 'Cartões', exact: true })).toHaveAttribute('aria-selected', 'true')
+  const mesa = page.getByRole('region', { name: 'Mesa de som' })
+  await expect(mesa).toContainText('Nada tocando')
+  await page.getByRole('list', { name: 'Sons: Chuva e água' }).getByRole('button', { name: 'Chuva', exact: true }).click()
+  await mesa.getByRole('slider', { name: 'Volume de Chuva' }).fill('0.4')
+  await page.getByRole('group', { name: 'Intensidade de Chuva', exact: true }).getByRole('button', { name: 'Forte: Chuva' }).click()
+  await page.getByRole('group', { name: 'Nota de Chuva, sem nota', exact: true }).getByRole('button', { name: /^5 estrelas/ }).click()
+  await mesa.getByRole('button', { name: 'Guardar como ambiente' }).click()
+  await mesa.getByLabel('Nome do ambiente').fill('Só chuva (exemplo)')
+  await mesa.getByRole('button', { name: 'Guardar', exact: true }).click()
+  await mesa.getByRole('button', { name: 'Parar tudo' }).click()
+  await expect(mesa).toContainText('Nada tocando')
+  // Mesa de som: tocar liga o anel e mostra o volume
+  await page.getByRole('tab', { name: 'Mesa de som', exact: true }).click()
   const chuva = page.getByRole('list', { name: 'Mesa de som: Chuva e água' }).getByRole('button', { name: 'Chuva', exact: true })
   await chuva.click()
   await expect(chuva).toHaveAttribute('aria-pressed', 'true')
@@ -88,7 +101,8 @@ test('Sons: Mesa de som, Prateleiras, Capas (lápis com Editar e Excluir), Por c
   await expect(page.getByRole('group', { name: 'Bruxaria' })).toBeVisible()
   // Ambientes em capas: ▶ redondo; Editar e Excluir no lápis
   await page.getByRole('tablist', { name: 'Partes de Sons' }).getByRole('tab', { name: /^Ambientes/ }).click()
-  await expect(page.getByRole('tab', { name: 'Capas', exact: true })).toHaveAttribute('aria-selected', 'true')
+  await expect(page.getByRole('list', { name: /^Ambientes: / }).filter({ hasText: 'Só chuva (exemplo)' })).toBeVisible()
+  await page.getByRole('tab', { name: 'Capas', exact: true }).click()
   await page.getByRole('button', { name: 'Tocar Acampamento' }).click()
   await expect(page.getByRole('button', { name: 'Parar Acampamento' })).toBeVisible()
   await page.getByRole('button', { name: 'Parar Acampamento' }).click()
@@ -102,6 +116,7 @@ test('Sons: Mesa de som, Prateleiras, Capas (lápis com Editar e Excluir), Por c
   await expect(page.getByRole('group', { name: 'Ritual' })).toContainText('Pombagira')
   // Frequências: Régua e Por intenção
   await page.getByRole('tablist', { name: 'Partes de Sons' }).getByRole('tab', { name: /^Frequências/ }).click()
+  await page.getByRole('tab', { name: 'Régua', exact: true }).click()
   await expect(page.getByRole('region', { name: 'Tons' })).toBeVisible()
   await page.getByRole('button', { name: /^528 Hz:/ }).click()
   await expect(page.getByRole('button', { name: /^528 Hz:/ })).toHaveAttribute('aria-pressed', 'true')

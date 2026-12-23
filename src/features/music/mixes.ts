@@ -72,6 +72,8 @@ export interface MixPrefs extends Record<string, unknown> {
   hidden?: string[]
   trash?: Mix[]
   favorites?: string[]
+  /** a nota (1 a 5) de cada ambiente */
+  ratings?: Record<string, number>
 }
 export const MIX_PREFS: MixPrefs = { mixes: [] }
 
