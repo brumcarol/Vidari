@@ -1106,3 +1106,9 @@ Ela não quis Materiais e Biblioteca iguais ao Fichário: viraram páginas comun
 - Inspirações: o mural (`.im`) usa a cor do pilar; quando a mesma cor se repete, a segunda e a terceira categoria ganham outro tom. O desenho do canto sai do nome da categoria (`artOf`), sem campo novo no banco. Favorita ocupa mais espaço.
 - Explorar: a próxima visita sai do painel e vira destaque; as demais visitas marcadas continuam no painel. As categorias viram botões com ícone que filtram (saíram do painel). Lugar sem foto usa a cor e o ícone da categoria.
 - Metas: o destaque é só para meta aberta com prazo. Projeto fica em cartão largo com as etapas. "Cards" passa a ser a primeira aba para quem nunca mudou a ordem das abas.
+
+## D271 — Ordem do Explorar e o lado de dentro das Inspirações (23/12)
+- Os contadores do Explorar voltam ao `StatStrip`, como no resto do app (os sublinhados da prévia saíram a pedido dela).
+- `CategoryMenu` ganhou `manage`: só edita e cria, para páginas em que as categorias já são botões.
+- A categoria aberta mostra os próprios links na capa (não vira mais um bloco repetido embaixo).
+- Topo das páginas: em prévia, com três opções; esperando a escolha.

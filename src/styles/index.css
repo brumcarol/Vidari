@@ -10506,11 +10506,6 @@ button.oitem:hover { box-shadow: inset 0 0 0 1.5px var(--c); }
 @media (max-width: 47.99rem) { .im > *, .im > .is-big { grid-column: 1 / -1; } .im-tile { min-height: 0; } .im-tile .im-subs { grid-template-columns: minmax(0, 1fr); } .im-tile.is-big .im-art { width: 7.4rem; height: 7.4rem; } .im-new .inspo-cat-add { min-height: 4rem; } }
 
 /* ---------- 23/12: Explorar, a próxima visita em destaque e os lugares com foto (opção A) ---------- */
-.xc { display: flex; flex-wrap: wrap; gap: .3rem 1.6rem; }
-.xc button { display: inline-flex; align-items: baseline; gap: .35rem; padding: .1rem 0 .3rem; border: 0; border-bottom: 3px solid transparent; background: none; color: var(--v-muted); font: 600 1rem var(--font-body); cursor: pointer; }
-.xc b { order: -1; font: 500 1.75rem/1 var(--font-display); color: var(--v-ink); }
-.xc button:hover { color: var(--v-ink); }
-.xc [aria-pressed='true'] { color: var(--v-ink); border-color: var(--v-brand); }
 .xh { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 4fr); min-height: 21rem; border-radius: 26px; overflow: hidden; background: #28495a; color: #fff; }
 .xh-t { display: flex; flex-direction: column; justify-content: center; align-items: flex-start; gap: .5rem; padding: 1.6rem; }
 .xh-t h2 { margin: 0; font: 500 calc(clamp(1.9rem, 3.6vw, 2.8rem) * var(--dz, 1))/1.08 var(--font-display); color: #fff; overflow-wrap: anywhere; }
@@ -10519,11 +10514,6 @@ button.oitem:hover { box-shadow: inset 0 0 0 1.5px var(--c); }
 .xt-ph svg { width: 4rem; height: 4rem; }
 .xh .xt-ph svg { width: 8rem; height: 8rem; }
 .xt-img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
-.xk { display: flex; flex-wrap: wrap; gap: .5rem; }
-.xk button { display: inline-flex; align-items: center; gap: .5rem; padding: .6rem 1rem; border: 0; border-radius: 14px; background: color-mix(in srgb, var(--p) 13%, var(--v-surface)); color: color-mix(in srgb, var(--p) 70%, var(--v-ink)); font: 600 .92rem var(--font-body); cursor: pointer; }
-.xk button:hover { background: color-mix(in srgb, var(--p) 24%, var(--v-surface)); }
-.xk [aria-pressed='true'] { background: color-mix(in oklab, var(--p) 84%, #1a1020) !important; color: #fff; }
-.xk svg { width: 1.05rem; height: 1.05rem; }
 .xw { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .9rem; margin: 0; padding: 0; list-style: none; }
 .xw > li { min-width: 0; }
 .xt { position: relative; display: flex; flex-direction: column; height: 100%; border-radius: 22px; overflow: hidden; background: var(--v-surface); box-shadow: 0 6px 18px rgb(60 40 90 / .05); }
@@ -10595,3 +10585,34 @@ button.oitem:hover { box-shadow: inset 0 0 0 1.5px var(--c); }
 .xh-open:focus-visible { outline: none; }
 .xh-open:focus-visible::after { outline: 3px solid #fff; outline-offset: -5px; }
 .xh-t > div { position: relative; z-index: 1; }
+/* 23/12: dentro de uma categoria das Inspirações, no mesmo desenho do mural */
+.im-cover { --bg: color-mix(in oklab, var(--p) 84%, #1a1020); position: relative; display: flex; flex-direction: column; gap: .35rem; padding: 1.5rem 1.6rem 1.6rem; border-radius: 26px; overflow: hidden; background: var(--bg); color: #fff; }
+.im-cover .im-art { top: -1.2rem; right: 1rem; width: 14rem; height: 14rem; }
+.im-cover > :not(.im-art) { position: relative; }
+.im-back { align-self: flex-start; margin: 0 0 .6rem -.3rem; padding: .35rem .9rem; border: 0; border-radius: 99px; background: rgb(255 255 255 / .18); color: #fff; font: 600 .85rem var(--font-body); cursor: pointer; }
+.im-back:hover { background: rgb(255 255 255 / .32); }
+.im-cover h2 { margin: 0; font: 500 calc(clamp(2.3rem, 5vw, 3.4rem) * var(--dz, 1))/1.05 var(--font-display); color: #fff; overflow-wrap: anywhere; }
+.im-cover h2 button { padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.im-cover h2 button:hover { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: .15em; }
+.im-cover p { margin: 0; max-width: 60ch; }
+.im-cover small { font-size: .85rem; opacity: .92; }
+.im-cover-acts { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem; margin-top: .7rem; }
+.im-cover-acts :is(.inspo-star, .icon-btn.pencil-btn) { display: grid; place-items: center; width: 2.3rem; height: 2.3rem; border-radius: 50%; background: rgb(255 255 255 / .18); color: #fff; opacity: 1; }
+.im-cover-acts .icon-btn.pencil-btn svg { width: 1rem !important; height: 1rem !important; }
+.im-cover-acts .inspo-star.is-on { background: #fff; color: var(--bg); }
+.im-cover-acts .im-sub-new { display: inline-flex; align-items: center; gap: .4rem; min-height: 2.3rem; padding: .4rem 1.1rem; border: 0; border-radius: 99px; background: #fff; color: var(--bg); font: 600 .9rem var(--font-body); cursor: pointer; }
+.im-cover a.inspo-bubble { background: #fff; color: var(--bg); }
+.im-links li > a { display: flex; align-items: center; gap: .65rem; flex: 1; min-width: 0; color: #fff; text-decoration: none; overflow-wrap: anywhere; }
+.im-links li > a:hover b { text-decoration: underline; }
+.im-links li { padding-left: .5rem; }
+.im-links i { display: grid; place-items: center; flex: none; width: 1.95rem; height: 1.95rem; border-radius: 50%; background: #fff; color: var(--bg); }
+.im-links svg { width: 1rem; height: 1rem; }
+.im-links b, .im-links small { display: block; }
+.im-links small { font-size: .8rem; opacity: .9; }
+.im-add { position: relative; z-index: 1; display: flex; flex-wrap: wrap; gap: .35rem; margin-top: auto; padding-top: .8rem; }
+.im-links + .im-add { margin-top: 0; }
+.im-add button { display: grid; place-items: center; width: 1.95rem; height: 1.95rem; border: 1.5px dashed rgb(255 255 255 / .6); border-radius: 50%; background: none; color: #fff; cursor: pointer; }
+.im-add button:hover { background: rgb(255 255 255 / .2); }
+.im-add svg { width: .95rem; height: .95rem; }
+@media (max-width: 47.99rem) { .im-cover .im-art { right: -1.6rem; width: 9rem; height: 9rem; } }
+.im-path { display: block; font: 500 .85rem var(--font-body); }

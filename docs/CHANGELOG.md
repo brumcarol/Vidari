@@ -1243,3 +1243,7 @@ Listas com data no Calendário; aviso de estoque da casa e dos gatos; dia de tre
 - Inspirações: mural na cor de cada categoria, com as subcategorias e os links abrindo direto; as favoritas ficam maiores.
 - Explorar: a próxima visita em destaque, contadores numa linha, categorias com ícone e os lugares em cartões com foto; embaixo, Últimos visitados, Para avaliar e Quero conhecer.
 - Metas e projetos: a meta de prazo mais próximo em destaque, as metas com anel e os projetos com as etapas.
+
+## 23/12 — Explorar em ordem e o lado de dentro das Inspirações ✔
+- Explorar na ordem das outras páginas: Avaliações no topo, a próxima visita, os contadores no modelo do app, a barra, as categorias, os lugares e o painel. “Editar categorias” fica ao lado dos botões (as categorias não aparecem mais em dobro).
+- Inspirações: dentro de uma categoria, a busca e os favoritos também no desenho do mural; cada link numa linha que abre direto.

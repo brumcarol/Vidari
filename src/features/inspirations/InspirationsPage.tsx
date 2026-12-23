@@ -28,8 +28,6 @@ import { DragHandle } from '../common/Reorder'
 
 type Filter = 'todos' | 'favoritos' | InspirationGroup
 const EMPTY: never[] = []
-/** Cores das cápsulas das subcategorias (as que não têm pilar). */
-const CAPSULE_COLORS = ['#c2577f', '#8b6bb8', '#4f6fb0', '#4e8a6a', '#b0703a', '#8a3550', '#3f8f8f', '#8a6248']
 const colorOf = (i: Inspiration) => (i.pillar ? pillarVar(i.pillar) : 'var(--v-brand)')
 /** O desenho grande no canto do bloco, pelo nome da categoria. */
 const ARTS: [RegExp, LucideIcon][] = [
@@ -47,10 +45,11 @@ const ARTS: [RegExp, LucideIcon][] = [
   [/pele|unha|make|maquia|skin|beleza/, Sparkles],
 ]
 const artOf = (name: string) => ARTS.find(([re]) => re.test(fold(name)))?.[1] ?? Feather
+/** Três tons da mesma cor, para blocos vizinhos não ficarem iguais. */
+const toneOf = (color: string, n: number) => (n % 3 === 1 ? `color-mix(in oklab, ${color} 45%, #4470b8)` : n % 3 === 2 ? `color-mix(in oklab, ${color} 58%, #b0456c)` : color)
 /** A cor do bloco: a do pilar; a segunda e a terceira categoria da mesma cor ganham outro tom, para não ficarem iguais. */
 const tileColor = (c: Inspiration, cats: Inspiration[]) => {
-  const n = cats.filter((x) => colorOf(x) === colorOf(c)).indexOf(c)
-  return n % 3 === 1 ? `color-mix(in oklab, ${colorOf(c)} 45%, #4470b8)` : n % 3 === 2 ? `color-mix(in oklab, ${colorOf(c)} 58%, #b0456c)` : colorOf(c)
+  return toneOf(colorOf(c), cats.filter((x) => colorOf(x) === colorOf(c)).indexOf(c))
 }
 const IDS = ['blocks', 'list', 'table'] as const
 type IView = (typeof IDS)[number] | AnyView
@@ -97,7 +96,7 @@ export function InspirationsPage() {
       : mode === 'favoritos'
         ? all.filter((i) => alive(i) && i.favorite)
         : current
-          ? [...(linkCount(current.links) || current.description ? [current] : []), ...childrenOf(all, current.id)]
+          ? childrenOf(all, current.id)
           : []
   const openNew = (d: InspirationDraft) => (setEditing(null), setDraft(d))
   const edit = (i: Inspiration) => (setDraft(null), setEditing(i))
@@ -106,7 +105,7 @@ export function InspirationsPage() {
     setFilter(f)
     setSelected(null)
   }
-  const showPath = (i: Inspiration) => (mode === 'busca' || mode === 'favoritos' || i.id === current?.id ? pathOf(i) : null)
+  const showPath = (i: Inspiration) => (mode === 'busca' || mode === 'favoritos' ? pathOf(i) : null)
 
   return (
     <MyOrderScope order={order}>
@@ -179,44 +178,24 @@ export function InspirationsPage() {
         ) : (
           <div className="flex min-w-0 flex-col gap-3">
             {mode === 'categoria' && current ? (
-              <div className="flex flex-col" style={{ '--p': colorOf(current) } as React.CSSProperties}>
-                <button type="button" className="inspo-crumb" onClick={() => setSelected(null)}>
-                  ‹ Todas as categorias
-                </button>
-                <span className="inspo-eyebrow">
-                  <i aria-hidden /> {groupLabel(groupOf(current))}
-                </span>
-                <div className="flex flex-wrap items-center gap-2">
-                  <h2 className="inspo-title m-0">{current.name}</h2>
-                  <FavButton item={current} />
-                  <button type="button" className="icon-btn pencil-btn" aria-label={`Editar ${current.name}`} onClick={() => edit(current)}>
-                    <Pencil className="h-4 w-4" />
-                  </button>
-                  <Button size="sm" variant="secondary" className="ml-auto" onClick={() => openNew({ parentId: current.id })}>
-                    <Plus /> Subcategoria
-                  </Button>
-                </div>
-                <p className="m-0 mt-1 text-xs text-muted">{countsOf(current, all)}</p>
-                {current.description && <p className="m-0 mt-2 max-w-[65ch] text-sm">{current.description}</p>}
-                {childrenOf(all, current.id).length > 0 && (
-                  <div className="inspo-capsules mt-2" role="group" aria-label={`Subcategorias de ${current.name}`}>
-                    {childrenOf(all, current.id).map((sub, i) => (
-                      <button key={sub.id} type="button" className="inspo-capsule" style={{ '--cc': sub.pillar ? pillarVar(sub.pillar) : CAPSULE_COLORS[i % CAPSULE_COLORS.length] } as React.CSSProperties} onClick={() => openItem('inspiracao', sub.id)}>
-                        {sub.name}
-                      </button>
-                    ))}
-                  </div>
-                )}
-              </div>
+              <CategoryCover
+                cat={current}
+                color={tileColor(current, order.apply(visibleCats, (c) => c.id))}
+                counts={countsOf(current, all)}
+                onBack={() => setSelected(null)}
+                onOpen={() => openItem('inspiracao', current.id)}
+                onEdit={() => edit(current)}
+                onNewSub={() => openNew({ parentId: current.id })}
+              />
             ) : (
               <h2 className="inspo-title m-0">{mode === 'busca' ? `Busca: “${search.trim()}”` : 'Favoritos'}</h2>
             )}
             {blockList.length === 0 ? (
               <p className="m-0 text-sm text-muted">{mode === 'busca' ? 'Nada encontrado.' : mode === 'favoritos' ? 'Toque na estrela de uma categoria ou subcategoria para ela aparecer aqui.' : 'Nenhuma subcategoria ainda. Use “+ Subcategoria”.'}</p>
             ) : view === 'blocks' ? (
-              <div className="inspo-grid">
-                {blockList.map((i) => (
-                  <InspoBlock key={i.id} item={i} path={showPath(i)} onEdit={() => edit(i)} onOpen={() => openItem('inspiracao', i.id)} />
+              <div className="im">
+                {blockList.map((i, n) => (
+                  <InspoBlock key={i.id} item={i} color={toneOf(colorOf(i.pillar || !current ? i : current), mode === 'categoria' ? n + 1 : 0)} path={showPath(i)} onEdit={() => edit(i)} onOpen={() => openItem('inspiracao', i.id)} />
                 ))}
               </div>
             ) : view === 'list' ? (
@@ -415,54 +394,87 @@ function FavButton({ item }: { item: Inspiration }) {
 
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`
 
-function InspoBlock({ item, path, onEdit, onOpen }: { item: Inspiration; path: string | null; onEdit: () => void; onOpen: () => void }) {
+/** O topo de dentro de uma categoria: o bloco dela, grande, com voltar, estrela, lápis e “+ Subcategoria”. */
+function CategoryCover({ cat, color, counts, onBack, onOpen, onEdit, onNewSub }: { cat: Inspiration; color: string; counts: string; onBack: () => void; onOpen: () => void; onEdit: () => void; onNewSub: () => void }) {
+  const Art = artOf(cat.name)
+  return (
+    <div className="im-cover" style={{ '--p': color } as React.CSSProperties}>
+      <Art className="im-art" aria-hidden />
+      <button type="button" className="im-back" onClick={onBack}>
+        ‹ Todas as categorias
+      </button>
+      <small>{groupLabel(groupOf(cat))}</small>
+      <h2>
+        <button type="button" onClick={onOpen}>
+          {cat.name}
+        </button>
+      </h2>
+      {cat.description && <p>{cat.description}</p>}
+      <small>{counts}</small>
+      {linkCount(cat.links) > 0 && <SmallBubbles item={cat} />}
+      <div className="im-cover-acts">
+        <button type="button" className="im-sub-new" onClick={onNewSub}>
+          <Plus className="h-4 w-4" /> Subcategoria
+        </button>
+        <FavButton item={cat} />
+        <button type="button" className="icon-btn pencil-btn" aria-label={`Editar ${cat.name}`} onClick={onEdit}>
+          <Pencil />
+        </button>
+      </div>
+    </div>
+  )
+}
+
+/** Uma subcategoria (ou o achado da busca e dos favoritos) no desenho do mural: cada link numa linha que abre direto. */
+function InspoBlock({ item, color, path, onEdit, onOpen }: { item: Inspiration; color: string; path: string | null; onEdit: () => void; onOpen: () => void }) {
   const missing = INSPIRATION_NETWORKS.filter((k) => !safeUrl(item.links[k]?.url))
   const named = linksOf(item)
+  const Art = artOf(item.name)
   return (
-    <section className="card inspo-block" style={{ '--p': colorOf(item) } as React.CSSProperties} aria-label={item.name}>
-      <div className="inspo-cover">
-        <h3 className="m-0 min-w-0">
-          <button type="button" className="inspo-cover-title" onClick={onOpen}>
-            {item.name}
+    <section className={cn('im-tile', item.favorite && 'is-big')} style={{ '--p': color } as React.CSSProperties} aria-label={item.name}>
+      <Art className="im-art" aria-hidden />
+      <div className="im-top">
+        <h3 className="m-0 min-w-0 flex-1">
+          {path && <small className="im-path">{path}</small>}
+          <button type="button" className="im-open" onClick={onOpen}>
+            <span className="im-name">{item.name}</span>
           </button>
         </h3>
-        <EditPencil title={item.name} onClick={onEdit} />
-        <FavButton item={item} />
+        <span className="im-acts">
+          <EditPencil title={item.name} onClick={onEdit} />
+          <FavButton item={item} />
+        </span>
       </div>
-      <div className="inspo-body">
-        {path && <span className="text-xs font-semibold text-muted">{path}</span>}
-        {item.description && <p className="m-0 text-sm text-muted">{item.description}</p>}
-        <div className="inspo-bubbles">
+      {item.description && <p className="im-desc">{item.description}</p>}
+      {named.length > 0 && (
+        <ul className="im-subs im-links">
           {named.map((n) => (
-            <a key={n.key} className={`inspo-bubble inspo-${n.icon}`} href={n.url} target="_blank" rel="noopener noreferrer" aria-label={`Abrir ${n.name}`} title={n.label ? `${n.name} · ${n.label}` : n.name}>
-              <NetIcon kind={n.icon} />
-            </a>
+            <li key={n.key}>
+              <a href={n.url} target="_blank" rel="noopener noreferrer" aria-label={['Abrir', n.name, n.label].filter(Boolean).join(' ')}>
+                <i aria-hidden>
+                  <NetIcon kind={n.icon} />
+                </i>
+                <span>
+                  <b>{n.name}</b>
+                  {n.label && <small>{n.label}</small>}
+                </span>
+              </a>
+            </li>
           ))}
-          {item.parentId && missing.map((k) => (
-            <button key={k} type="button" className="inspo-bubble is-off" aria-label={`Pôr link do ${INSPIRATION_NETWORK_LABELS[k]}`} title={`Pôr link do ${INSPIRATION_NETWORK_LABELS[k]}`} onClick={onEdit}>
+        </ul>
+      )}
+      {item.parentId && (
+        <div className="im-add">
+          {missing.map((k) => (
+            <button key={k} type="button" aria-label={`Pôr link do ${INSPIRATION_NETWORK_LABELS[k]}`} title={`Pôr link do ${INSPIRATION_NETWORK_LABELS[k]}`} onClick={onEdit}>
               <NetIcon kind={k} />
             </button>
           ))}
-          {item.parentId && (
-            <button type="button" className="inspo-bubble is-off" aria-label="Pôr outro link" title="Pôr outro link" onClick={onEdit}>
-              <NetIcon kind="mais" />
-            </button>
-          )}
+          <button type="button" aria-label="Pôr outro link" title="Pôr outro link" onClick={onEdit}>
+            <NetIcon kind="mais" />
+          </button>
         </div>
-        {named.length > 0 && (
-          <ul className="inspo-names m-0 list-none p-0">
-            {named.map((n) => (
-              <li key={n.key}>
-                <a href={n.url} target="_blank" rel="noopener noreferrer">
-                  <b>{n.name}</b>
-                  {n.label && <span> {n.label}</span>}
-                  <span aria-hidden> ↗</span>
-                </a>
-              </li>
-            ))}
-          </ul>
-        )}
-      </div>
+      )}
     </section>
   )
 }

@@ -102,9 +102,9 @@ function Form({ cat, withIcon, taken, onSave, onDelete, onClose }: { cat: Catego
 }
 
 /** O menu “Categoria: Todas ▾”: escolher a categoria; “Editar categorias…” deixa tocar numa para editar; “+ Nova categoria”. */
-export function CategoryMenu({ cats, value, onChange, onEdit, onNew, counts, select }: { /** o botão igual ao “Todos os pilares” */ select?: boolean; cats: Category[]; value: string; onChange: (id: string) => void; onEdit: (c: Category) => void; onNew: () => void; counts: Record<string, number> }) {
+export function CategoryMenu({ cats, value, onChange, onEdit, onNew, counts, select, manage }: { /** só para editar e criar (as categorias já aparecem como botões na página) */ manage?: boolean; /** o botão igual ao “Todos os pilares” */ select?: boolean; cats: Category[]; value: string; onChange: (id: string) => void; onEdit: (c: Category) => void; onNew: () => void; counts: Record<string, number> }) {
   const [open, setOpen] = useState(false)
-  const [editing, setEditing] = useState(false)
+  const [editing, setEditing] = useState(!!manage)
   const ref = useRef<HTMLDivElement>(null)
   useEffect(() => {
     if (!open) return
@@ -123,11 +123,15 @@ export function CategoryMenu({ cats, value, onChange, onEdit, onNew, counts, sel
     if (editing && c) onEdit(c)
     else onChange(c?.id ?? 'tudo')
     setOpen(false)
-    setEditing(false)
+    setEditing(!!manage)
   }
   return (
     <div className="card-menu wish-cat-menu" ref={ref}>
-      {select ? (
+      {manage ? (
+        <button type="button" className="select-sm is-menu" aria-expanded={open} onClick={() => setOpen(!open)}>
+          Editar categorias <ChevronDown aria-hidden className="h-3.5 w-3.5" />
+        </button>
+      ) : select ? (
         <button type="button" className="select-sm is-menu" aria-expanded={open} aria-label={`Categoria: ${current?.name ?? 'todas'}`} onClick={() => setOpen(!open)}>
           {current && <i className="cat-dot" style={{ '--c': current.color } as React.CSSProperties} aria-hidden />}
           {current?.name ?? 'Todas as categorias'} <ChevronDown aria-hidden className="h-3.5 w-3.5" />
@@ -154,9 +158,11 @@ export function CategoryMenu({ cats, value, onChange, onEdit, onNew, counts, sel
             ))}
           </PillGroup>
           <hr className="wish-cat-sep" />
-          <button type="button" className="card-menu-item" aria-pressed={editing} onClick={() => setEditing(!editing)}>
-            {editing ? 'Pronto' : '✎ Editar categorias…'}
-          </button>
+          {!manage && (
+            <button type="button" className="card-menu-item" aria-pressed={editing} onClick={() => setEditing(!editing)}>
+              {editing ? 'Pronto' : '✎ Editar categorias…'}
+            </button>
+          )}
           <button
             type="button"
             className="card-menu-item"

@@ -3,7 +3,7 @@ import { PlaceStatusChip } from '../catalog/StatusChips'
 import { Compass, MapPin, Plus } from 'lucide-react'
 import { pageByKey } from '@/config/navigation'
 import { useCollection, useUpdate } from '@/data/hooks'
-import { Button, EmptyState } from '@/design-system/components'
+import { Button, EmptyState, PillGroup } from '@/design-system/components'
 import type { CalendarData } from '@/domain/calendar'
 import { PLACE_AGAIN_LABELS, PLACE_STATUS_LABELS, type Place } from '@/domain/entities'
 import { citiesOf, kindsOf, mapLink, placeCatOf, placeCounts, placeMoney, placeScore, placeState, stars, visitExpenses, type PlaceState } from '@/domain/places'
@@ -16,6 +16,7 @@ import { PageHeader } from '../common/PageHeader'
 import { DrawButton } from '../draw/DrawDialog'
 import { HubPanel, PanelBars, PanelEmpty, PanelRow } from '../common/HubPanel'
 import { SubpageHub } from '../common/SubpageHub'
+import { StatStrip } from '../common/StatStrip'
 import { ForeignView } from '../catalog/ForeignView'
 import { placeItem } from '../catalog/adapters'
 import { allViewOptions, type AnyView } from '../catalog/options'
@@ -159,6 +160,9 @@ export function ExplorePage() {
     <MyOrderScope order={order}>
       <PageHeader page={page} />
       <div className="mx-auto flex max-w-[1240px] flex-col gap-5 px-4 pb-48 pt-6 tablet:px-8 tablet:pb-36">
+        <SubpageHub parent="explorar" label="Partes de Explorar" info={{ 'explorar-avaliacoes': `${reviewsToWrite} para escrever · ${reviewsDone} ${reviewsDone === 1 ? 'escrita' : 'escritas'}` }} />
+        {view === 'cards' && next[0] && <NextVisit r={next[0]} {...actions} />}
+        <StatStrip label="Contadores" buttons items={STATS.map((st) => ({ key: st.key, label: st.label, value: st.n, pct: counts.todos ? (st.n / counts.todos) * 100 : 0, pressed: show === st.key, onClick: () => setShow(st.key) }))} />
 
         <div className="page-toolbar">
           <ViewTabs label="Visualização dos lugares" options={OPTIONS} enabled={views.enabled} value={view} onChange={setPicked} />
@@ -171,36 +175,26 @@ export function ExplorePage() {
             </Button>
           </div>
         </div>
-        {view === 'cards' && next[0] && <NextVisit r={next[0]} {...actions} />}
-        <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
-          <div className="xc" role="group" aria-label="Contadores">
-            {STATS.map((st) => (
-              <button key={st.key} type="button" aria-pressed={show === st.key} onClick={() => setShow(st.key)}>
-                <span>{st.label}</span> <b>{st.n}</b>
-              </button>
-            ))}
-          </div>
-          <span className="ml-auto flex flex-wrap items-center gap-3">
-          <CategoryMenu select cats={cats} value={kind} onChange={setKind} onEdit={(c) => setEditingCat(c)} onNew={() => setEditingCat('nova')} counts={Object.fromEntries(cats.map((c) => [c.id, places.filter((p) => placeCatOf(cats, p.kind)?.id === c.id).length]))} />
-          <FavFilter on={onlyFav} onChange={setOnlyFav} label="Só os lugares favoritos" />
-          </span>
-        </div>
-
-        {catCounts.some((c) => c.n) && (
-          <div className="xk" role="group" aria-label="Filtrar por categoria">
+        <div className="filter-bar">
+          <PillGroup active={kind} className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Filtrar por categoria">
+            <button type="button" className="chip" aria-pressed={kind === 'tudo'} onClick={() => setKind('tudo')}>
+              Todas
+            </button>
             {catCounts
               .filter((c) => c.n)
               .map((c) => (
-                <button key={c.id} type="button" aria-pressed={kind === c.id} style={{ '--p': c.color } as React.CSSProperties} onClick={() => setKind(kind === c.id ? 'tudo' : c.id)}>
-                  <Icon name={c.icon} aria-hidden /> {c.name} {c.n}
+                <button key={c.id} type="button" className="chip" aria-pressed={kind === c.id} onClick={() => setKind(kind === c.id ? 'tudo' : c.id)}>
+                  <Icon name={c.icon} className="h-3.5 w-3.5" aria-hidden /> {c.name} {c.n}
                 </button>
               ))}
-          </div>
-        )}
+          </PillGroup>
+          <FavFilter on={onlyFav} onChange={setOnlyFav} label="Só os lugares favoritos" />
+          <span className="ml-auto">
+            <CategoryMenu manage cats={cats} value={kind} onChange={setKind} onEdit={(c) => setEditingCat(c)} onNew={() => setEditingCat('nova')} counts={Object.fromEntries(cats.map((c) => [c.id, places.filter((p) => placeCatOf(cats, p.kind)?.id === c.id).length]))} />
+          </span>
+        </div>
 
         {list}
-
-        <SubpageHub parent="explorar" label="Partes de Explorar" info={{ 'explorar-avaliacoes': `${reviewsToWrite} para escrever · ${reviewsDone} ${reviewsDone === 1 ? 'escrita' : 'escritas'}` }} />
 
         <HubPanel
           pageKey="explorar"
