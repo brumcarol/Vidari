@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { HouseTask, RoutineBlock, RoutineLog } from './entities'
 import { calendarItemsOn } from './calendar'
-import { describeWhen, houseCount, houseItemsOn, houseLate, houseTaskStatus, lateLabel, perDayOf, periodOfTask, routineFieldsOf, stepTimes, timesDone, timesLabel } from './house'
+import { describeWhen, houseCount, houseItemsOn, houseLate, houseTaskStatus, houseWeek, lateLabel, perDayOf, periodOfTask, routineFieldsOf, stepTimes, timesDone, timesLabel, weekCheckDay } from './house'
 
 const id = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`
 const stamp = { createdAt: '2026-12-01T00:00:00Z', updatedAt: '2026-12-01T00:00:00Z' }
@@ -155,5 +155,23 @@ describe('Casa: tarefa de várias vezes no dia (ex.: lavar a louça)', () => {
     expect(it).toMatchObject({ done: false, times: 2, perDay: 3 })
     const items = calendarItemsOn({ events: [], eventLogs: [], tasks: [], taskLogs: [], routine: [b], routineLogs: [l], habits: [], habitLogs: [] }, '2026-12-14', 'dia')
     expect(items.find((x) => x.id === b.id)?.origin).toContain('2 de 3 vezes')
+  })
+})
+
+describe('Casa: as coisas desta semana (23/12)', () => {
+  // quarta-feira, 23/12; a semana vai de domingo 20 a sábado 26
+  const today = '2026-12-23'
+  const seg = task(1, { title: 'Banheiro', weekdays: [1] })
+  const duas = task(2, { title: 'Aspirar', weekdays: [2, 5] })
+  const livre = task(3, { title: 'Trocar toalhas' })
+  const dia = task(4, { title: 'Louça', frequency: 'diario' })
+  const blocks = [seg, duas, livre, dia].map((t, i) => block(t, i + 1))
+  it('traz só as semanais, na ordem dos dias, com o que falta e o que passou', () => {
+    const w = houseWeek([seg, duas, livre, dia], blocks, [log(blocks[1]!, '2026-12-22', 1)], today)
+    expect(w.map((x) => [x.task.title, x.done, x.total, x.late])).toEqual([['Banheiro', 0, 1, '2026-12-21'], ['Aspirar', 1, 2, null], ['Trocar toalhas', 0, 1, null]])
+  })
+  it('o check vale hoje; se hoje já foi, o dia anterior desta semana ainda sem check', () => {
+    expect(weekCheckDay({ doneOn: [] }, today)).toBe('2026-12-23')
+    expect(weekCheckDay({ doneOn: ['2026-12-23'] }, today)).toBe('2026-12-22')
   })
 })

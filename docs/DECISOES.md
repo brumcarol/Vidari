@@ -1185,3 +1185,10 @@ Ela não quis Materiais e Biblioteca iguais ao Fichário: viraram páginas comun
 - Rio das emoções: conta quantas vezes cada emoção foi registrada em cada um dos últimos 6 meses (as 5 mais frequentes), sem interpretação.
 - O desenho do hábito vem do nome (`HabitIcon`); sem palavra conhecida, o símbolo do pilar. O jeito “Clássico” continua no olho.
 - Contadores claros (jeitos Mistura e Cores) ficaram brancos, para não parecerem da cor do fundo.
+
+## D284 — Alimentação, Casa e Diário redesenhados (23/12)
+- Receita = `food_items` do tipo preparo com categoria `receitas` ou `receitas:<tipo>`; o vídeo é um link em `links` e cada avaliação é um item de `uses`. Nada de SQL novo. `foodPath` decide se o item abre em Receitas ou na Biblioteca.
+- Mercado: “no carrinho” = `status: 'selecionado'` com `boughtQty`; só vira `comprado` (e entra no estoque) em “Terminar compra”. Em g e ml conta por embalagem (a quantidade pedida).
+- “O que posso fazer” só sugere o que tem quantidade de tudo no estoque; unidades diferentes não são adivinhadas (g↔kg e ml↔L são convertidas).
+- Casa: as semanais ficam só em “Esta semana” (menos as atrasadas, que também aparecem em Hoje). O check da semana marca hoje; se hoje já foi, o último dia da semana ainda sem check.
+- Diário: `AutoText` ajusta a altura ao texto; `Book` tem as setas na própria página. A folha da esquerda, em Hoje, é a do dia anterior, só para ler.

@@ -18,6 +18,8 @@ import { longDate } from '../reading/BookArea'
 import { useBeauty } from '../beauty/useBeauty'
 import { toBuy as beautyToBuy } from '../beauty/parts'
 import { Cap, num, numIn } from './parts'
+import { ViewTabs } from '../common/PageViews'
+import { CountChips } from '../common/Toolbar'
 import { BuyDialog, ListDialog, MarketView } from './Market'
 import { StockView } from './FoodPages'
 import type { FoodSearch } from './search'
@@ -67,17 +69,7 @@ function MarketTabs({ food, listId, onList, onOpen }: { food: Food; listId?: str
   const [tab, setTab] = useState<'lista' | 'casa' | 'comida'>('lista')
   return (
     <>
-      <div className="fd-seg" role="group" aria-label="Parte do Mercado">
-        <button type="button" aria-pressed={tab === 'lista'} onClick={() => setTab('lista')}>
-          Listas e itens
-        </button>
-        <button type="button" aria-pressed={tab === 'casa'} onClick={() => setTab('casa')}>
-          Estoque da casa
-        </button>
-        <button type="button" aria-pressed={tab === 'comida'} onClick={() => setTab('comida')}>
-          Estoque da comida
-        </button>
-      </div>
+      <CountChips label="Parte do Mercado" value={tab} onChange={setTab} options={[{ value: 'lista', label: 'Listas e itens' }, { value: 'casa', label: 'Estoque da casa' }, { value: 'comida', label: 'Estoque da comida' }]} />
       {tab === 'lista' ? <MarketView food={food} scope="tudo" listId={listId} onList={onList} onOpen={onOpen} /> : <StockView food={food} scope={tab === 'casa' ? 'casa' : 'alimentacao'} onOpen={onOpen} />}
     </>
   )
@@ -206,13 +198,7 @@ function GeneralView({ food, g }: { food: Food; g: General }) {
   return (
     <>
       <div className="flex flex-wrap items-center gap-2">
-        <div className="fd-seg" role="group" aria-label="Visualização">
-          {VIEWS.map((v) => (
-            <button key={v.id} type="button" aria-pressed={view === v.id} onClick={() => setView(v.id)}>
-              <v.icon aria-hidden className="h-4 w-4" /> {v.label}
-            </button>
-          ))}
-        </div>
+        <ViewTabs label="Visualização" options={VIEWS} enabled={VIEWS.map((v) => v.id)} value={view} onChange={setView} />
         <Button className="ml-auto" onClick={() => setEdit('new')}>
           <Plus aria-hidden className="h-4 w-4" /> Item
         </Button>

@@ -63,6 +63,40 @@ export function fmtQty(n: number | null | undefined, unit?: string | null) {
 }
 export const fmtMoney = (n: number | null | undefined) => (n == null ? '—' : n.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' }))
 
+/* ── Receitas (23/12): a página própria. O tipo fica na categoria (“receitas:sobremesa-gelada”), sem coluna nova. ── */
+
+export interface RecipeType { id: string; label: string; group: string; groupLabel: string; sub?: string; color: string; slots: MealSlot[]; drink?: boolean }
+export const RECIPE_TYPES: RecipeType[] = [
+  { id: 'entrada', label: 'Entrada', group: 'entrada', groupLabel: 'Entradas', color: '#7a5a34', slots: ['almoco', 'jantar'] },
+  { id: 'principal', label: 'Prato principal', group: 'principal', groupLabel: 'Pratos principais', color: '#8a4a36', slots: ['almoco', 'jantar'] },
+  { id: 'salada', label: 'Salada', group: 'salada', groupLabel: 'Saladas', color: '#3d6b45', slots: ['almoco', 'jantar'] },
+  { id: 'sobremesa-gelada', label: 'Sobremesa gelada', group: 'sobremesa', groupLabel: 'Sobremesas', sub: 'Geladas', color: '#96406a', slots: ['sobremesa'] },
+  { id: 'sobremesa-quente', label: 'Sobremesa quente', group: 'sobremesa', groupLabel: 'Sobremesas', sub: 'Quentes', color: '#8c3f50', slots: ['sobremesa'] },
+  { id: 'vitamina', label: 'Vitamina', group: 'vitamina', groupLabel: 'Vitaminas', color: '#a8446c', slots: ['cafe', 'lanche'], drink: true },
+  { id: 'cafe-quente', label: 'Café quente', group: 'cafe', groupLabel: 'Cafés', sub: 'Quentes', color: '#6b4636', slots: ['cafe', 'lanche'], drink: true },
+  { id: 'cafe-gelado', label: 'Café gelado', group: 'cafe', groupLabel: 'Cafés', sub: 'Gelados', color: '#75543f', slots: ['cafe', 'lanche'], drink: true },
+  { id: 'lanche', label: 'Lanche', group: 'lanche', groupLabel: 'Lanches', color: '#4d3377', slots: ['lanche', 'cafe'] },
+  { id: 'molho', label: 'Molho', group: 'molho', groupLabel: 'Molhos', color: '#93402f', slots: ['almoco', 'jantar'] },
+  { id: 'suco', label: 'Suco', group: 'suco', groupLabel: 'Sucos', color: '#a04d2c', slots: ['cafe', 'lanche'], drink: true },
+  { id: 'legume', label: 'Legume ou vegetal', group: 'legume', groupLabel: 'Legumes e vegetais', color: '#2f6a5a', slots: ['almoco', 'jantar'] },
+]
+/** os filtros da página, sem repetir (Sobremesas e Cafés têm quentes e gelados dentro) */
+export const RECIPE_GROUPS = [...new Map(RECIPE_TYPES.map((t) => [t.group, { id: t.group, label: t.groupLabel }])).values()]
+export const isRecipe = (it: Pick<FoodItem, 'kind' | 'category'>) => it.kind === 'preparo' && !!it.category && (it.category === 'receitas' || it.category.startsWith('receitas:'))
+export const recipeTypeOf = (it: Pick<FoodItem, 'category'>) => RECIPE_TYPES.find((t) => `receitas:${t.id}` === it.category)
+export const RECIPE_COLOR = '#8a4a36'
+
+/** 200 g para um produto guardado em kg: 0,2. Unidades que não conversam (g e xícara) voltam null. */
+export function convertQty(qty: number, from: string | null | undefined, to: string | null | undefined): number | null {
+  const f = (from ?? '').trim().toLowerCase()
+  const t = (to ?? '').trim().toLowerCase()
+  if (!f || !t || f === t) return qty
+  const mass: Record<string, number> = { mg: 0.001, g: 1, kg: 1000 }
+  const vol: Record<string, number> = { ml: 1, l: 1000 }
+  for (const m of [mass, vol]) if (m[f] && m[t]) return round((qty * m[f]) / m[t], 4)
+  return null
+}
+
 /** Uma necessidade: quanto de uma coisa e para quê. */
 export interface Need { itemId: string; qty: number; unit: string | null; source: { t: string; id: string | null; label: string } }
 
@@ -85,9 +119,79 @@ export function needsOf(item: FoodItem, servings: number, byId: Map<string, Food
     if (!it || ing.qty == null) return []
     const qty = scaleQty(ing.qty, item.servings || 2, servings) ?? 0
     if (it.kind === 'preparo' || it.kind === 'montagem') return needsOf(it, qty, byId, source, depth + 1)
-    return [{ itemId: it.id, qty, unit: ing.unit ?? it.unit ?? null, source }]
+    // na unidade do estoque (200 g de um produto guardado em kg = 0,2 kg), para comparar e dar baixa certo
+    const own = it.unit ? convertQty(qty, ing.unit, it.unit) : null
+    return [own != null ? { itemId: it.id, qty: own, unit: it.unit ?? null, source } : { itemId: it.id, qty, unit: ing.unit ?? it.unit ?? null, source }]
   })
 }
+
+/** Dá para fazer com o que tem? Só diz que sim quando a quantidade de tudo está no Estoque; o que não tem controle não é adivinhado. */
+export function canMake(needs: Consolidated[], byId: Map<string, FoodItem>) {
+  return needs.length > 0 && needs.every((n) => {
+    const it = byId.get(n.itemId)
+    if (it?.stock == null || it.stock <= 0) return false
+    const q = convertQty(n.need, n.unit, it.unit)
+    return q != null && q <= it.stock
+  })
+}
+
+/** A que horas uma coisa combina: receitas pelo tipo, o resto pela categoria. */
+export function slotsFor(it: FoodItem, cat?: { id: string; role?: string; drink?: boolean }): MealSlot[] {
+  const t = recipeTypeOf(it)
+  if (t) return t.slots
+  if (cat?.id === 'sobremesas') return ['sobremesa']
+  if (cat?.id === 'ideias-lanche') return ['lanche', 'cafe']
+  if (cat?.id === 'ideias-cafe' || cat?.drink) return ['cafe', 'lanche']
+  return ['almoco', 'jantar']
+}
+
+/* ── o desenho de cada comida pelo nome ── */
+const FOOD_EMOJI: [RegExp, string][] = [
+  [/suco|limonada/, '🧃'], [/vitamina|smoothie|milk ?shake/, '🥤'], [/bolo de caneca|cupcake|muffin/, '🧁'], [/bolo|torta doce|cheesecake|brownie/, '🍰'], [/sorvete|gelato|picole/, '🍨'], [/pudim|flan|mousse|gelatina/, '🍮'],
+  [/panqueca|crepioca|waffle/, '🥞'], [/pizza/, '🍕'], [/hamburguer|burger/, '🍔'], [/cachorro.quente|hot ?dog/, '🌭'], [/sanduiche|misto|toast/, '🥪'], [/wrap|burrito/, '🌯'], [/taco/, '🌮'], [/sopa|caldo de|caldo\b|canja|creme de abobora/, '🍲'],
+  [/salada/, '🥗'], [/macarrao|espaguete|massa|lasanha|nhoque|rondelli|penne|talharim/, '🍝'], [/tapioca/, '🫓'], [/omelete|ovo mexido|ovos mexidos|ovo frito/, '🍳'], [/ovo/, '🥚'], [/iogurte|coalhada/, '🥣'], [/aveia|granola|cereal|mingau|chia|linhaca/, '🥣'],
+  [/cafe|cappuccino|capuccino|expresso|espresso|mocha|latte/, '☕'], [/\bcha\b|matcha|mate\b/, '🍵'], [/leite condensado|leite em po/, '🥫'], [/leite|creme de leite|nata/, '🥛'], [/manteiga|margarina/, '🧈'], [/queijo|mucarela|mussarela|parmesao|ricota|requeijao|cream cheese/, '🧀'],
+  [/frango|peru|galinha|coxa/, '🍗'], [/bacon|presunto|linguica|calabresa|salame|peito de peru/, '🥓'], [/carne|bife|patinho|alcatra|costela|picanha|acem/, '🥩'], [/camarao/, '🦐'], [/peixe|atum|salmao|tilapia|sardinha|bacalhau/, '🐟'],
+  [/batata.doce/, '🍠'], [/batata frita|batata palha/, '🍟'], [/batata/, '🥔'], [/arroz/, '🍚'], [/feijao|lentilha|grao.de.bico|ervilha/, '🫘'], [/pao|torrada|baguete/, '🍞'], [/farinha|fuba|amido|maizena|fermento|trigo/, '🌾'], [/biscoito|bolacha|cookie/, '🍪'],
+  [/tomate/, '🍅'], [/cebola/, '🧅'], [/alho/, '🧄'], [/cenoura/, '🥕'], [/brocolis|couve.flor/, '🥦'], [/abobora|moranga/, '🎃'], [/abobrinha|pepino/, '🥒'], [/berinjela/, '🍆'], [/milho|pipoca/, '🌽'], [/pimentao/, '🫑'], [/pimenta/, '🌶️'], [/cogumelo|champignon/, '🍄'],
+  [/alface|couve|espinafre|rucula|repolho|agriao|folha/, '🥬'], [/salsinha|cebolinha|coentro|manjericao|oregano|alecrim|hortela|tempero|louro|tomilho/, '🌿'], [/gengibre/, '🫚'], [/aipim|mandioca|inhame|beterraba|chuchu/, '🥔'], [/azeitona/, '🫒'], [/abacate/, '🥑'],
+  [/banana/, '🍌'], [/maca\b|macas\b/, '🍎'], [/morango|frutas vermelhas|framboesa/, '🍓'], [/mirtilo|blueberry|acai/, '🫐'], [/limao/, '🍋'], [/laranja|tangerina|mexerica/, '🍊'], [/uva|passas/, '🍇'], [/manga|mamao/, '🥭'], [/abacaxi/, '🍍'], [/melancia/, '🍉'], [/melao/, '🍈'], [/pera\b/, '🍐'], [/pessego/, '🍑'], [/kiwi/, '🥝'], [/coco/, '🥥'], [/cereja/, '🍒'],
+  [/chocolate|cacau|nutella/, '🍫'], [/\bmel\b/, '🍯'], [/acucar|adocante/, '🍚'], [/\bsal\b/, '🧂'], [/azeite|oleo|vinagre/, '🫙'], [/amendoim|castanha|nozes|amendoa/, '🥜'], [/molho|extrato|ketchup|mostarda|maionese/, '🥫'], [/agua/, '💧'], [/vinho/, '🍷'], [/gelo/, '🧊'],
+]
+const plain = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
+export function foodEmoji(name: string, fallback = '🍽️') {
+  const n = plain(name)
+  return FOOD_EMOJI.find(([r]) => r.test(n))?.[1] ?? fallback
+}
+
+/* ── vídeo da receita ── */
+export interface RecipeVideo { url: string; site: 'YouTube' | 'Instagram' | 'TikTok'; embed: string | null; tall: boolean }
+/** O link é de um vídeo do YouTube, do Instagram ou do TikTok? `embed` toca aqui; sem ele, abre no site. */
+export function videoOf(url: string): RecipeVideo | null {
+  let u: URL
+  try {
+    u = new URL(url.trim())
+  } catch {
+    return null
+  }
+  if (u.protocol !== 'https:' && u.protocol !== 'http:') return null
+  const h = u.hostname.replace(/^(www|m)\./, '')
+  if (h === 'youtube.com' || h === 'youtu.be' || h === 'music.youtube.com') {
+    const short = u.pathname.match(/^\/(shorts|live|embed)\/([\w-]{6,20})/)
+    const id = h === 'youtu.be' ? u.pathname.slice(1) : (short?.[2] ?? u.searchParams.get('v') ?? '')
+    return { url, site: 'YouTube', embed: /^[\w-]{6,20}$/.test(id) ? `https://www.youtube-nocookie.com/embed/${id}` : null, tall: short?.[1] === 'shorts' }
+  }
+  if (h === 'instagram.com') {
+    const m = u.pathname.match(/\/(reels?|p|tv)\/([\w-]+)/)
+    return { url, site: 'Instagram', embed: m ? `https://www.instagram.com/${m[1] === 'reels' ? 'reel' : m[1]}/${m[2]}/embed` : null, tall: true }
+  }
+  if (h === 'tiktok.com' || h.endsWith('.tiktok.com')) {
+    const m = u.pathname.match(/\/video\/(\d+)/)
+    return { url, site: 'TikTok', embed: m ? `https://www.tiktok.com/embed/v2/${m[1]}` : null, tall: true }
+  }
+  return null
+}
+export const recipeVideo = (it: Pick<FoodItem, 'links'>) => it.links.map((l) => videoOf(l.url)).find(Boolean) ?? null
 
 /** As necessidades das refeições planejadas (cada item com as porções dele; sem porções, as da receita). */
 export function needsOfMeals(meals: FoodMeal[], byId: Map<string, FoodItem>, slotLabel = (m: FoodMeal) => MEAL_SLOT_LABELS[m.slot]): Need[] {
@@ -169,3 +273,6 @@ export const daysBetween = (from: string, to: string) => {
   for (let d = from; d <= to && out.length < 400; d = addDays(d, 1)) out.push(d)
   return out
 }
+
+/** A página de um item: as receitas ficam em Receitas; o resto, na Biblioteca. */
+export const foodPath = (it: Pick<FoodItem, 'kind' | 'category'>) => (isRecipe(it) ? '/corpo/alimentacao/receitas' : '/corpo/alimentacao/biblioteca')

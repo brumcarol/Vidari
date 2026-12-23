@@ -22,7 +22,7 @@ test('cor do cômodo: escolhida no Catálogo, aparece no Calendário', async ({ 
 
 test('wishlist da casa separada por cômodo, contadores no estilo novo', async ({ page }) => {
   await withDemo(page, '/casa')
-  await expect(page.getByRole('list', { name: 'Resumo da casa' })).toContainText('Feitas hoje')
+  await expect(page.getByRole('region', { name: 'Hoje na casa' })).toBeVisible()
   const group = page.getByRole('rowgroup', { name: 'Cozinha (exemplo)' })
   await expect(group.locator('.nt-count')).toHaveText('1')
   await expect(group.getByRole('button', { name: 'Organizador de gaveta (exemplo)', exact: true })).toBeVisible()

@@ -2027,8 +2027,8 @@ export type FoodIngredient = z.infer<typeof foodIngredientSchema>
 export const foodPartSchema = z.object({ id: z.string().min(1).max(40), role: z.string().max(30) })
 export type FoodPart = z.infer<typeof foodPartSchema>
 export const foodLinkSchema = z.object({ label: z.string().max(120).default(''), url: z.string().max(2000) })
-/** Cada vez que fez: data, nota, o que mudaria e foto. */
-export const foodUseSchema = z.object({ id: z.string().min(1).max(40), day: isoDate, rating: z.number().int().min(1).max(5).nullable().optional(), comment: z.string().max(2000).nullable().optional(), photo: z.string().max(2000).nullable().optional() })
+/** Cada vez que fez (a avaliação da receita): data, nota, a frase, o que achou, o que mudaria e foto. */
+export const foodUseSchema = z.object({ id: z.string().min(1).max(40), day: isoDate, rating: z.number().min(0.5).max(5).nullable().optional(), phrase: z.string().max(300).nullable().optional(), comment: z.string().max(2000).nullable().optional(), change: z.string().max(2000).nullable().optional(), photo: z.string().max(2000).nullable().optional() })
 export type FoodUse = z.infer<typeof foodUseSchema>
 export const foodItemSchema = baseSchema.extend({
   kind: z.enum(FOOD_KINDS).catch('ingrediente'),

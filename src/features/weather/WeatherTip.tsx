@@ -1,3 +1,4 @@
+import { foodPath } from '@/domain/food'
 import { useState, type ReactNode } from 'react'
 import { Link } from '@tanstack/react-router'
 import { useCollection } from '@/data/hooks'
@@ -176,7 +177,7 @@ function FoodTip() {
       {list.map((x, i) => (
         <span key={x.id}>
           {i > 0 && ', '}
-          <Link to={'/corpo/alimentacao/biblioteca' as never} search={{ item: x.id } as never} className="link-btn">
+          <Link to={foodPath(x) as never} search={{ item: x.id } as never} className="link-btn">
             {x.name}
           </Link>
         </span>

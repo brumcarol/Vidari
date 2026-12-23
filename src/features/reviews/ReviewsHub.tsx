@@ -9,6 +9,8 @@ import type { GItem } from '../catalog/ItemViews'
 import { allViewOptions, type AnyView } from '../catalog/options'
 import { usePageViews, ViewsMenu, ViewTabs } from '../common/PageViews'
 import { useCollection, useUpdate } from '@/data/hooks'
+import { isRecipe, RECIPE_COLOR, recipeTypeOf } from '@/domain/food'
+import { phraseOf, usesInOrder } from '../food/recipeUses'
 import { Button, EmptyState } from '@/design-system/components'
 import type { Book, MusicAlbum, Place, Review, Saga, Title, MusicTrack } from '@/domain/entities'
 import { sagaBooks, sagaFinishedOn, sagaStatus } from '@/domain/sagas'
@@ -159,6 +161,8 @@ export function ReviewsHub({ scope, emptyPending, withSummary = false, search: s
   const pViewIds = withFeature(pViews.enabled)
   const pView: RView = pPicked && pViewIds.includes(pPicked) ? pPicked : pViewIds[0]!
   const [onlyTracks, setOnlyTracks] = useState(false)
+  const [onlyFood, setOnlyFood] = useState(false)
+  const foods = useCollection('food_items').data ?? EMPTY
   const see = useSeeTarget()
   const tracks = useCollection('music_tracks').data ?? EMPTY
   const [pState, setPState] = useState('')
@@ -321,6 +325,7 @@ export function ReviewsHub({ scope, emptyPending, withSummary = false, search: s
   const show = (k: HubKind | '', only: boolean) => {
     setKind(k)
     setOnlyTracks(only)
+    setOnlyFood(false)
   }
   const featureOf = (d: Done): FeatureData => ({
     name: d.label,
@@ -364,6 +369,29 @@ export function ReviewsHub({ scope, emptyPending, withSummary = false, search: s
       const al = albums.find((a) => a.id === t.albumId)
       groupAt(al ? `album:${al.id}` : 'avulsas', al?.title ?? 'Músicas sem álbum').tracks.push(t)
     }
+
+  // receitas (23/12): cada vez que ela avaliou uma receita aparece na página geral, e abre na página dela
+  const cooked = withSummary
+    ? foods
+        .filter((f) => isRecipe(f))
+        .flatMap((f) => usesInOrder(f).map((u, i) => ({ f, u, n: i + 1 })))
+        .filter(({ u }) => u.rating || u.phrase || u.comment || u.change || u.photo)
+        .sort((a, b) => b.u.day.localeCompare(a.u.day))
+    : []
+  const cookedShown = cooked.filter(
+    ({ f, u }) => (!onlyFav || f.favorite) && (!stars || (u.rating ?? 0) >= Number(stars)) && (!when || u.day.startsWith(when === 'mes' ? today.slice(0, 7) : today.slice(0, 4))) && matchesQuery([f.name, u.phrase, u.comment, u.change].filter(Boolean).join(' '), search),
+  )
+  const cookedList = (
+    <ul className="rv-lines" aria-label="Avaliações de receitas">
+      {cookedShown.map(({ f, u, n }) => (
+        <ReviewMini
+          key={f.id + u.id}
+          d={{ name: f.name, kind: 'Receita', color: recipeTypeOf(f)?.color ?? RECIPE_COLOR, image: u.photo ?? f.photo, rating: u.rating, quote: phraseOf(u), meta: `${n}ª vez, ${dayMonth(u.day)}` }}
+          onRead={() => void navigate({ to: '/corpo/alimentacao/receitas', search: { item: f.id, vez: u.id } } as never)}
+        />
+      ))}
+    </ul>
+  )
 
   // a mais nova em destaque; as sozinhas em linha; e, no fim, as que têm coisas dentro (temporadas, filmes, volumes, músicas)
   const first = groups[0]?.head ? groups[0] : null
@@ -418,17 +446,17 @@ export function ReviewsHub({ scope, emptyPending, withSummary = false, search: s
   const inTodo = tab === 'escrever'
   return (
     <>
-      <ReviewParts done={done.length + rated.length} todo={pending.length} drafts={pending.filter((p) => p.draft).length} value={tab === 'resumo' ? null : tab} onPick={(v) => (setKind(''), setOnlyTracks(false), setTab(v))} />
+      <ReviewParts done={done.length + rated.length + cooked.length} todo={pending.length} drafts={pending.filter((p) => p.draft).length} value={tab === 'resumo' ? null : tab} onPick={(v) => (setKind(''), setOnlyTracks(false), setOnlyFood(false), setTab(v))} />
       {tab === 'resumo' && (
         <>
           {/* e as Avaliações de cada página (Assistir, Biblioteca, Explorar), com quantas faltam e quantas já foram escritas */}
           <PartsHub
             label="Avaliações de cada página"
-            parts={OTHER_HUBS.map((h) => {
+            parts={[...OTHER_HUBS.map((h) => {
               const d = done.filter((x) => h.kinds.includes(x.kind)).length
               const pd = pending.filter((x) => h.kinds.includes(x.kind)).length
               return { key: h.key, label: h.label, info: `${pd} para escrever · ${d} ${d === 1 ? 'escrita' : 'escritas'}`, icon: h.icon, color: h.color, onOpen: () => void navigate({ to: h.path, search: h.key === 'biblioteca' ? { parte: 'avaliacoes' } : {} } as never) }
-            })}
+            }), { key: 'receitas', label: 'Receitas', info: `${cooked.length} ${cooked.length === 1 ? 'escrita' : 'escritas'}`, icon: 'cooking-pot', color: '#8a4a36', onOpen: () => (setOnlyFood(true), setTab('escritas')) }]}
           />
           <div className="grid gap-4 tablet:grid-cols-2">
             <section className="card flex flex-col gap-2" aria-label="Últimas escritas">
@@ -493,8 +521,8 @@ export function ReviewsHub({ scope, emptyPending, withSummary = false, search: s
       {tab !== 'resumo' && (
         <div className="xbar">
           <div className="flex flex-wrap gap-1.5" role="group" aria-label={withSummary ? 'Tipo' : 'Mostrar'}>
-            <button type="button" className="chip" aria-pressed={!kind && !onlyTracks} onClick={() => show('', false)}>
-              Tudo · {inTodo ? pending.length : done.length + rated.length}
+            <button type="button" className="chip" aria-pressed={!kind && !onlyTracks && !onlyFood} onClick={() => show('', false)}>
+              Tudo · {inTodo ? pending.length : done.length + rated.length + cooked.length}
             </button>
             {(scope.length > 1 || rated.length > 0) &&
               scope.map((k) => (
@@ -502,6 +530,11 @@ export function ReviewsHub({ scope, emptyPending, withSummary = false, search: s
                   {KIND_LABELS[k]} · {(inTodo ? pending : done).filter((d) => d.kind === k).length}
                 </button>
               ))}
+            {!inTodo && cooked.length > 0 && (
+              <button type="button" className="chip" aria-pressed={onlyFood} onClick={() => (show('', false), setOnlyFood(true))}>
+                Receitas · {cooked.length}
+              </button>
+            )}
             {!inTodo && rated.length > 0 && (
               <button type="button" className="chip" aria-pressed={onlyTracks} onClick={() => show('', true)}>
                 Músicas · {rated.length}
@@ -565,11 +598,13 @@ export function ReviewsHub({ scope, emptyPending, withSummary = false, search: s
           group={(p) => ({ key: p.kind, label: KIND_LABELS[p.kind], color: KIND_COLOR[p.kind] })}
           onWrite={(p) => setWriter(p.target)}
         />
+      ) : onlyFood ? (
+        cookedShown.length ? cookedList : <p className="m-0 text-sm text-muted">Nada com este filtro.</p>
       ) : !isOwn(view) ? (
         <ForeignView key={view} id={view} data={NO_DATES} today={today} options={views.optionsOf(view)} setOptions={(p) => views.setOptions(view, p)} items={doneShown.map(gItemOf)} />
       ) : rq.isLoading ? (
         <p className="m-0 text-sm text-muted">Carregando…</p>
-      ) : view === 'feature' && (doneShown.length > 0 || ratedShown.length > 0) ? (
+      ) : view === 'feature' && (doneShown.length > 0 || ratedShown.length > 0 || cookedShown.length > 0) ? (
         <section className="flex flex-col gap-4" aria-label="Escritas">
           {!onlyTracks && first?.head && <ReviewFeature d={featureOf(first.head)} onRead={() => read(first.head!)} see={{ label: SEE[first.head.review.targetType], go: () => see(first.head!.review) }} />}
           {!onlyTracks && first?.head && inside(first)}
@@ -584,6 +619,14 @@ export function ReviewsHub({ scope, emptyPending, withSummary = false, search: s
                 {inside(g)}
               </section>
             ))}
+          {!onlyTracks && cookedShown.length > 0 && (
+            <section className="flex flex-col gap-3" aria-label="Receitas">
+              <div className="pm-tt">
+                <h2>Receitas</h2>
+              </div>
+              {cookedList}
+            </section>
+          )}
           {onlyTracks && (
             <ul className="rv-lines" aria-label="Músicas avaliadas">
               {ratedShown.map(trackCard)}

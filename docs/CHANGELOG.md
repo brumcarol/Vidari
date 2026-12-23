@@ -1307,3 +1307,12 @@ Listas com data no Calendário; aviso de estoque da casa e dos gatos; dia de tre
 - Treinos: página principal (treino de hoje, semana em bolinhas, evolução) e as subpáginas Rotina, Catálogo de treinos, Catálogo de exercícios e Montar a rotina. “Série de treino” agora se chama “treino”.
 - Diário terapêutico: mapa em trilha, caixa de ferramentas colorida, rio das emoções, marcos e Revisões anteriores em cartões com filtro (diária, semanal, mensal e por jornada).
 - Hábitos com bolinhas grandes, metas com anel, passos do projeto em linha, Inspirações em mosaico, Explorar com cartões menores e “Por onde andei”.
+
+## Receitas, Cardápio, Estoque, Mercado, Casa e Diário (23/12) ✔
+- **Receitas (página nova):** galeria com filtros, e a página de cada receita com a faixa de cor (foto, notas, já fiz, vídeo do YouTube, Instagram ou TikTok), ingredientes com símbolo e modo de preparo. “Fiz” desconta do estoque e já abre a avaliação; “Pôr no cardápio”; “Pôr no mercado” manda para a próxima lista dizendo a receita. “Como ficou” resume cada vez e abre a avaliação, que também aparece na página geral de Avaliações.
+- **Cardápio** (era Refeições): a semana e o mês em pratinhos; escolher da Biblioteca ou das Receitas. **Alimentação:** cardápio de hoje pequeno, amanhã e o que está acabando.
+- **Estoque** em prateleiras (pote, bandeja, jarra, cesta…) e “O que posso fazer com o estoque”, que sugere tudo o que dá e põe no dia, na semana ou na próxima.
+- **Mercado** em nota: peguei × preço de lá, total na hora ao lado do previsto; “Terminar compra” põe no estoque e lança em Finanças uma vez só.
+- **Biblioteca** sem as receitas completas; editar categorias refeito; botões no padrão do site.
+- **Casa:** Hoje (todo dia e atrasadas), Esta semana com as coisas da semana, e um cartão por cômodo com a barra da semana, que abre o Catálogo nele.
+- **Diário:** folha dupla sem pauta, escrita na própria folha (cresce com o texto), setas de folhear na página, e páginas extras em folhinhas com desenhos no lugar dos símbolos.

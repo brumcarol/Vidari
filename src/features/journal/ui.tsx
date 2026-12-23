@@ -31,22 +31,26 @@ export function JournalFrame({ pageKey, label, children }: { pageKey: string; la
 }
 
 /** ‹ dia anterior · ir para a data · dia seguinte › (e “Hoje”). */
-export function DayNav({ day, onGo, extra }: { day: string; onGo: (d: string) => void; extra?: ReactNode }) {
+export function DayNav({ day, onGo, extra, arrows = true }: { day: string; onGo: (d: string) => void; extra?: ReactNode; /** false: as setas ficam na própria folha */ arrows?: boolean }) {
   const today = todayISO()
   return (
     <div className="jn-daynav" role="group" aria-label="Escolher o dia">
-      <button type="button" className="jn-round" onClick={() => onGo(addDaysISO(day, -1))} aria-label="Dia anterior">
-        <ChevronLeft aria-hidden />
-      </button>
+      {arrows && (
+        <button type="button" className="jn-round" onClick={() => onGo(addDaysISO(day, -1))} aria-label="Dia anterior">
+          <ChevronLeft aria-hidden />
+        </button>
+      )}
       <div className="jn-daynav-mid">
         <span className="jn-kicker">{day === today ? 'Hoje' : WEEKDAYS[weekdayOfISO(day)]}</span>
         <b className="jn-daynav-date">
           {dayMonthLong(day)} <span>de {day.slice(0, 4)}</span>
         </b>
       </div>
-      <button type="button" className="jn-round" onClick={() => onGo(addDaysISO(day, 1))} aria-label="Dia seguinte">
-        <ChevronRight aria-hidden />
-      </button>
+      {arrows && (
+        <button type="button" className="jn-round" onClick={() => onGo(addDaysISO(day, 1))} aria-label="Dia seguinte">
+          <ChevronRight aria-hidden />
+        </button>
+      )}
       <label className="jn-goto">
         <span className="sr-only">Ir para a data</span>
         <input type="date" className="input input-sm" value={day} onChange={(e) => isISODay(e.target.value) && onGo(e.target.value)} />
@@ -85,9 +89,9 @@ export function ProgressRing({ pct, label }: { pct: number; label: string }) {
 }
 
 /** Link para a página de um dia. */
-export function DayLink({ day, children, className, aba }: { day: string; children: ReactNode; className?: string; aba?: string }) {
+export function DayLink({ day, children, className, aba, style }: { day: string; children: ReactNode; className?: string; aba?: string; style?: CSSProperties }) {
   return (
-    <Link to={'/palavras/meu-diario/dia' as never} search={{ d: day, ...(aba ? { aba } : {}) } as never} className={className}>
+    <Link to={'/palavras/meu-diario/dia' as never} search={{ d: day, ...(aba ? { aba } : {}) } as never} className={className} style={style}>
       {children}
     </Link>
   )

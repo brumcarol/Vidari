@@ -198,12 +198,12 @@ export function WishPage({ id }: { id: string }) {
 
 /* ---------- Inspiração ---------- */
 
-/** Inspiração → receita (23/12): cria uma receita na Biblioteca da Alimentação com o nome, a descrição e os links, e abre a página dela. */
+/** Inspiração → receita (23/12): cria uma receita nas Receitas da Alimentação com o nome, a descrição e os links, e abre a página dela. */
 function ToRecipeButton({ item, links }: { item: Inspiration; links: { url: string; label?: string | null; name: string }[] }) {
   const foods = useCollection('food_items').data ?? []
   const insert = useInsert('food_items')
   const navigate = useNavigate()
-  const go = (id: string) => void navigate({ to: '/corpo/alimentacao/biblioteca' as never, search: { item: id } as never })
+  const go = (id: string) => void navigate({ to: '/corpo/alimentacao/receitas' as never, search: { item: id } as never })
   const same = foods.find((f) => !f.deletedAt && f.kind === 'preparo' && f.notes?.includes(`inspiração:${item.id}`))
   return (
     <button

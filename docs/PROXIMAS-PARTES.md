@@ -445,11 +445,11 @@ Correções descritas por ela (fazer direto):
 33. ✔ Diário de leitura, avaliação do livro em 3 páginas: (1) a de ler, igual às outras avaliações: à esquerda a faixa de cor com o livro realista, autor, ano, começo, fim e estrelas; à direita a avaliação escrita; (2) as frases salvas, cada uma com o comentário dela; (3) os relatos de cada progresso. Meu diário passa por todas as avaliações, página por página; a faixa da esquerda fica e só a direita muda.
 34. ✔ Diário terapêutico: “Registrar hoje” como botão de verdade; bloco de baixo do Diário emocional menor e sem o verde escuro; Arquivo pessoal sem o bloco de baixo (PDF e apagar).
 Prévia antes:
-35. Site inteiro: clicar abre a paginazinha com só o principal; depois a lateral; depois a inteira. Editar e criar iguais à lateral, em tudo.
-36. Diário terapêutico: Ferramentas, Minha evolução e Revisões (com visualizações mais bonitas das revisões anteriores).
-37. Alimentação e todas as subpáginas mais bonitas; Refeições passa a se chamar Cardápio.
-38. Treinos: página principal e 3 subpáginas (Rotina, Catálogo de treinos, Catálogo de exercícios). Os exercícios montam os treinos, os treinos entram na rotina, com a página de Montar a rotina igual às outras.
-39. Inspirações, Explorar e subpáginas, Metas e projetos, Casa e Hábitos (item 17).
+35. ✔ Site inteiro: clicar abre a paginazinha com só o principal; depois a lateral; depois a inteira. Editar e criar iguais à lateral, em tudo.
+36. ✔ Diário terapêutico: Ferramentas, Minha evolução e Revisões (com visualizações mais bonitas das revisões anteriores).
+37. ✔ Alimentação e todas as subpáginas mais bonitas; Refeições passa a se chamar Cardápio.
+38. ✔ Treinos: página principal e 3 subpáginas (Rotina, Catálogo de treinos, Catálogo de exercícios). Os exercícios montam os treinos, os treinos entram na rotina, com a página de Montar a rotina igual às outras.
+39. ✔ Inspirações, Explorar e subpáginas, Metas e projetos, Casa e Hábitos (item 17).
 
 Resposta dela à prévia dos itens 35 a 39 (aprovada, com estas mudanças):
 - 35: a paginazinha já existe: só melhorar o layout e deixar mais resumida. A lateral e a inteira ficam como estão; padronizar as que não estão na última versão. Editar e criar na lateral.
@@ -459,11 +459,11 @@ Resposta dela à prévia dos itens 35 a 39 (aprovada, com estas mudanças):
 - Em tudo: nada na cor do fundo.
 
 Pedidos novos (prévia antes, menos onde a descrição já basta):
-40. Biblioteca da Alimentação: tudo o que já tem, menos “Receitas completas”. Melhorar a parte de editar as categorias. Botões dessa página no padrão do site; conferir se há outras páginas fora do padrão.
-41. Alimentação › Receitas (subpágina nova): galeria e página de cada receita no formato de ler avaliação (faixa de cor à esquerda com foto, se já fez, primeira vez e outras informações; ingredientes e modo de preparo à direita). Quando já fez: avaliação e foto de como ficou, que também aparecem na avaliação geral das receitas feitas. Filtros: entrada, prato principal, salada, sobremesa (gelada, quente, todas), vitamina, café (quente, gelado), lanche, molho, suco, legume ou vegetal.
-42. Ao montar o cardápio (e no Mercado e em Finanças), escolher sempre da Biblioteca ou das Receitas prontas.
+40. ✔ Biblioteca da Alimentação: tudo o que já tem, menos “Receitas completas”. Melhorar a parte de editar as categorias. Botões dessa página no padrão do site; conferir se há outras páginas fora do padrão.
+41. ✔ Alimentação › Receitas (subpágina nova): galeria e página de cada receita no formato de ler avaliação (faixa de cor à esquerda com foto, se já fez, primeira vez e outras informações; ingredientes e modo de preparo à direita). Quando já fez: avaliação e foto de como ficou, que também aparecem na avaliação geral das receitas feitas. Filtros: entrada, prato principal, salada, sobremesa (gelada, quente, todas), vitamina, café (quente, gelado), lanche, molho, suco, legume ou vegetal.
+42. ✔ Ao montar o cardápio (e no Mercado e em Finanças), escolher sempre da Biblioteca ou das Receitas prontas.
 43. Oficina dos Poemas: melhorar para ajudar mais a escrever.
-44. Diário: escrever na própria folha, que cresce com o texto (sem rolagem dentro da caixa). Setinhas de trocar de página na própria folha, para folhear os outros dias. Páginas extras e o resto dessa parte mais bonitos.
+44. ✔ Diário: escrever na própria folha, que cresce com o texto (sem rolagem dentro da caixa). Setinhas de trocar de página na própria folha, para folhear os outros dias. Páginas extras e o resto dessa parte mais bonitos.
 
 ## Resposta dela à prévia 2 (23/12): APROVADA, com estes ajustes
 - **Receitas:** na faixa lateral, o vídeo (YouTube, Instagram ou TikTok). Nos ingredientes, um símbolo antes do nome de cada um. “Fiz de novo” desconta os ingredientes do estoque e já abre a avaliação. “Pôr no mercado” é um botão que manda os ingredientes para a próxima lista, dizendo de qual receita são. Botões “Fiz” e “Pôr no cardápio” (escolhe o dia e a refeição). “Como ficou” mostra o resumo (frase, estrelas, data, qual vez) e, ao clicar, abre a avaliação, que também aparece na página geral de avaliações.
@@ -472,3 +472,4 @@ Pedidos novos (prévia antes, menos onde a descrição já basta):
 - **Diário:** a folha não é pautada. Trocar o iconezinho das páginas extras.
 - **Oficina:** gostou de Escrever; faltou mostrar “Revisar”, que ela acha feio; não gostou dos blocos coloridos do lado (talvez brancos com um destaque). **Mostrar prévia só disso.**
 - Cardápio, Alimentação, Mercado e o resto: aprovados como na prévia.
+- **Feito e publicado em 23/12**, menos a Oficina › Revisar (43), que espera a aprovação da prévia 3.

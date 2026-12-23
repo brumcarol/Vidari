@@ -50,7 +50,7 @@ export function MealsWidget() {
     <Card
       icon="utensils"
       title={planned.length ? <>Refeições <span className="card-count">{done}/{planned.length}</span></> : 'Refeições'}
-      action={{ label: 'Ver refeições', to: '/corpo/alimentacao/refeicoes' }}
+      action={{ label: 'Ver cardápio', to: '/corpo/alimentacao/refeicoes' }}
       tools={
         <div className="filter-seg flex flex-wrap items-center gap-1.5">
           <Segmented<When> label="Dia das refeições" value={when} onChange={setWhen} options={WHEN} />

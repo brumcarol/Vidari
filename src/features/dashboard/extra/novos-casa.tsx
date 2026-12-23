@@ -5,7 +5,7 @@ import { useCollection } from '@/data/hooks'
 import { calendarItemsOn } from '@/domain/calendar'
 import { useCalendarData } from '@/domain/calendar-hooks'
 import type { FoodItem, FoodMeal, HealthEpisode, HealthSituation, HouseTask } from '@/domain/entities'
-import { consolidate, daysBetween, fmtMoney, MEAL_SLOT_LABELS, needsOf, PLAN_SLOTS, purchasesOf, STOCK_STATE_COLORS, STOCK_STATE_LABELS, stockState, weekStart } from '@/domain/food'
+import { consolidate, daysBetween, fmtMoney, MEAL_SLOT_LABELS, needsOf, PLAN_SLOTS, purchasesOf, STOCK_STATE_COLORS, STOCK_STATE_LABELS, stockState, weekStart, foodPath } from '@/domain/food'
 import { houseItemsOn, roomLabel } from '@/domain/house'
 import { measureSeries } from '@/domain/health'
 import { episodeDays } from '@/domain/occurrences'
@@ -222,18 +222,16 @@ export function SemanaNoPrato() {
   )
 }
 
-const LIB = '/corpo/alimentacao/biblioteca'
-
 export function ReceitaFavorita() {
   const food = useFood()
   const list = food.items.filter((i) => i.favorite && i.kind !== 'ingrediente')
   const [n, setN] = useState(0)
   const r = list.length ? list[(dayIndex(todayISO(), list.length) + n) % list.length]! : null
   return (
-    <XCard page="alimentacao" title="Receita favorita" to="/corpo/alimentacao/biblioteca">
+    <XCard page="alimentacao" title="Receita favorita" to="/corpo/alimentacao/receitas">
       {r ? (
         <div className="flex flex-col items-start gap-2">
-          <Link to={LIB as never} search={{ item: r.id } as never} className="xb-now no-underline">
+          <Link to={foodPath(r) as never} search={{ item: r.id } as never} className="xb-now no-underline">
             <XPic src={r.photo} page="alimentacao" />
             <Big value={r.name} text sub={[food.catOf(r.category)?.label, r.minutes ? `${r.minutes} min` : null].filter(Boolean).join(' · ')} />
           </Link>
@@ -260,8 +258,8 @@ export function DaParaFazer() {
   }
   const list = food.items.filter((i) => i.kind !== 'ingrediente' && i.ingredients.length > 0 && can(i)).slice(0, 6)
   return (
-    <XCard page="alimentacao" title="Dá para fazer com o que tem" to="/corpo/alimentacao/biblioteca">
-      {list.length ? <Rows>{list.map((i) => <Row key={i.id} title={i.name} right={i.minutes ? `${i.minutes} min` : null} onClick={() => void navigate({ to: LIB, search: { item: i.id } } as never)} />)}</Rows> : <XEmpty>Nenhuma receita com todos os ingredientes anotados no Estoque agora.</XEmpty>}
+    <XCard page="alimentacao" title="Dá para fazer com o que tem" to="/corpo/alimentacao/receitas">
+      {list.length ? <Rows>{list.map((i) => <Row key={i.id} title={i.name} right={i.minutes ? `${i.minutes} min` : null} onClick={() => void navigate({ to: foodPath(i), search: { item: i.id } } as never)} />)}</Rows> : <XEmpty>Nenhuma receita com todos os ingredientes anotados no Estoque agora.</XEmpty>}
     </XCard>
   )
 }

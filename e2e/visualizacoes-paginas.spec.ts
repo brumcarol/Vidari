@@ -39,7 +39,7 @@ test('todas as páginas novas têm o botão Visualizações, com as próprias pr
 test('Casa, Catálogo e Rotina da casa: visualizações novas e as do app', async ({ page }) => {
   await withDemo(page)
   await page.goto('/casa')
-  await expect(page.getByRole('list', { name: 'Resumo da casa' })).toBeVisible()
+  await expect(page.getByRole('region', { name: 'Hoje na casa' })).toBeVisible()
   await page.getByRole('tab', { name: 'Por cômodo' }).click()
   await expect(page.getByRole('region', { name: /Cozinha \(exemplo\)/ }).getByText('Lavar a louça (exemplo)')).toBeVisible()
   await page.getByRole('tab', { name: 'Lista' }).click()

@@ -1,12 +1,13 @@
-import { useState } from 'react'
+import { useState, type CSSProperties } from 'react'
 import { useNavigate, useSearch } from '@tanstack/react-router'
-import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { answered } from '@/domain/journal'
 import { addDaysISO, todayISO } from '@/lib/format'
 import { EMOTION_FIELDS } from '../diary/content/tools'
 import { dataText } from '../diary/data'
 import { levelsOf } from '../diary/EmotionalPage'
-import { useJournal } from './data'
+import { useDayWriter, useJournal } from './data'
+import { Answer, Book, DayTitle, FreeWriting } from './Leaf'
+import { Sticker } from './Sticker'
 import { templateOf } from './templates'
 import { DayLink, EmotionChips, isISODay, JournalFrame, longDay } from './ui'
 
@@ -15,6 +16,7 @@ export function NotebookPage() {
   const search = useSearch({ strict: false }) as { d?: string }
   const navigate = useNavigate()
   const j = useJournal()
+  const writer = useDayWriter()
   const today = todayISO()
   const [skip, setSkip] = useState(true)
   const day = search.d ?? (j.written.includes(today) || !j.written.length ? today : j.written[j.written.length - 1]!)
@@ -34,23 +36,14 @@ export function NotebookPage() {
   const idx = j.written.indexOf(day)
   return (
     <JournalFrame pageKey="diario-pessoal-caderno">
-      <div className="jn-spread" aria-label={`Caderno: ${longDay(day)}`}>
-        <section className="jn-leaf">
+      <Book label={`Caderno: ${longDay(day)}`} onPrev={() => step(-1)} onNext={() => step(1)} canPrev={canPrev} canNext={canNext} prevLabel={skip ? 'Dia escrito anterior' : 'Dia anterior'} nextLabel={skip ? 'Próximo dia escrito' : 'Dia seguinte'}>
+        <section key={day} className="jn-leaf" aria-label="A folha do dia">
           <span className="jn-leaf-day">{longDay(day)}</span>
-          <h2 className="jn-leaf-title">{rec?.title || (empty ? 'Um dia em branco' : 'Sem título')}</h2>
-          {empty && <p className="jn-leaf-empty">Nada foi escrito neste dia. Tudo bem: o caderno guarda só o que você quiser.</p>}
+          <DayTitle day={day} rec={rec} />
           {ans.map(([id, v]) => (
-            <p key={id} className="jn-leaf-qa">
-              <span className="jn-leaf-q">{v.q}</span>
-              {v.a}
-            </p>
+            <Answer key={id} label={v.q} value={v.a} onSave={(a) => writer.answer(day, rec, id, { ...v, a })} />
           ))}
-          {rec?.freeText?.trim() && (
-            <p className="jn-leaf-qa">
-              <span className="jn-leaf-q">Escrita livre</span>
-              {rec.freeText}
-            </p>
-          )}
+          <FreeWriting day={day} rec={rec} />
           <span className="jn-leaf-pn">{idx >= 0 ? `dia ${idx + 1} de ${j.written.length}` : '—'}</span>
         </section>
         <section className="jn-leaf">
@@ -77,8 +70,8 @@ export function NotebookPage() {
               <ul className="jn-leaf-pages">
                 {pages.map((p) => (
                   <li key={p.id}>
-                    <DayLink day={day} aba="paginas" className="jn-leaf-page">
-                      <i aria-hidden>{templateOf(p.template).emoji}</i>
+                    <DayLink day={day} aba="paginas" className="jn-leaf-page" style={{ '--c': templateOf(p.template).color } as CSSProperties}>
+                      <Sticker id={p.template} />
                       <span>
                         <b>{p.title || 'Página sem título'}</b>
                         <small>{(p.plain ?? '').slice(0, 120)}</small>
@@ -91,18 +84,12 @@ export function NotebookPage() {
           )}
           {!emos.length && !pages.length && <p className="jn-leaf-empty">{empty ? '' : 'Sem registro emocional nem páginas extras neste dia.'}</p>}
         </section>
-      </div>
+      </Book>
       <div className="jn-nbbar" role="group" aria-label="Folhear">
-        <button type="button" className="jn-turn" onClick={() => step(-1)} disabled={!canPrev} aria-label={skip ? 'Dia escrito anterior' : 'Dia anterior'}>
-          <ChevronLeft aria-hidden /> <span>dia anterior</span>
-        </button>
         <label className="jn-goto">
           <span className="sr-only">Ir para a data</span>
           <input type="date" className="input input-sm" value={day} onChange={(e) => isISODay(e.target.value) && go(e.target.value)} />
         </label>
-        <button type="button" className="jn-turn" onClick={() => step(1)} disabled={!canNext} aria-label={skip ? 'Próximo dia escrito' : 'Dia seguinte'}>
-          <span>dia seguinte</span> <ChevronRight aria-hidden />
-        </button>
         <label className="flex items-center gap-2 text-sm">
           <input type="checkbox" checked={skip} onChange={(e) => setSkip(e.target.checked)} /> Pular dias vazios
         </label>

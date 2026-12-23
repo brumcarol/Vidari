@@ -1,3 +1,4 @@
+import { foodPath } from '@/domain/food'
 import { useMemo, useRef, useState } from 'react'
 import * as RD from '@radix-ui/react-dialog'
 import { useNavigate } from '@tanstack/react-router'
@@ -69,7 +70,7 @@ function useDocs(): Doc[] {
       ...alive(bills).map((b) => ({ key: `conta:${b.id}`, group: 'Finanças', title: b.name, sub: 'Despesa fixa', go: { to: '/pilares/financas/despesas-fixas' } })),
       ...alive(incomes).map((i) => ({ key: `entrada:${i.id}`, group: 'Finanças', title: i.description, sub: 'Entrada', go: { to: '/pilares/financas/entradas' } })),
       // Alimentação e Compras (23/12): cada coisa da Biblioteca abre a página dela; as compras abrem Compras gerais
-      ...alive(foods).map((f) => ({ key: `comida:${f.id}`, group: 'Alimentação', title: f.name, sub: FOOD_KIND[f.kind] ?? 'Alimentação', text: f.description ?? null, go: { to: '/corpo/alimentacao/biblioteca', search: { item: f.id } } })),
+      ...alive(foods).map((f) => ({ key: `comida:${f.id}`, group: 'Alimentação', title: f.name, sub: FOOD_KIND[f.kind] ?? 'Alimentação', text: f.description ?? null, go: { to: foodPath(f), search: { item: f.id } } })),
       ...alive(shop).filter((x) => x.kind === 'geral' && x.status !== 'cancelado').map((x) => ({ key: `compra:${x.id}`, group: 'Compras', title: x.name, sub: ['Compra', x.category].filter(Boolean).join(' · '), text: x.description ?? null, go: { to: '/pilares/financas/compras/gerais' } })),
     ]
     return docs

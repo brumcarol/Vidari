@@ -1,6 +1,7 @@
 import { useCollection, useUpdate } from '@/data/hooks'
 import { BlockCard } from '../common/BlockCard'
 import { useState, type ReactNode } from 'react'
+import { useSearch } from '@tanstack/react-router'
 import { ChevronDown, Pencil, Plus, ShoppingBag } from 'lucide-react'
 import { pageByKey } from '@/config/navigation'
 import { useInsert } from '@/data/hooks'
@@ -64,7 +65,7 @@ export type TaskDialogProps = { task: SpaceTask | null; draft: HouseTaskDraft | 
 export function SpaceCatalog({ space: house, renderDialog, withWishes, roomExtra }: { space: Space; renderDialog: (p: TaskDialogProps) => ReactNode; withWishes?: boolean; roomExtra?: (roomId: string, label: string) => ReactNode }) {
   const page = pageByKey(house.pages.catalog)!
   const W = house.w
-  const [roomPick, setRoomPick] = useState<string>(ALL)
+  const [roomPick, setRoomPick] = useState<string>((useSearch({ strict: false }) as { comodo?: string }).comodo ?? ALL)
   const [find, setFind] = useState('')
   const [wishRoom, setWishRoom] = useState<string | null | undefined>(undefined)
   const [editingRoom, setEditingRoom] = useState<HouseRoom | null>(null)

@@ -1,12 +1,12 @@
 import { useState, type CSSProperties } from 'react'
 import { Link } from '@tanstack/react-router'
-import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { addDaysISO, todayISO, weekdayOfISO } from '@/lib/format'
 import { answered } from '@/domain/journal'
 import { cn } from '@/lib/cn'
 import { SubpageHub } from '../common/SubpageHub'
 import { useJournal } from './data'
 import { useJournalRoutine, type JournalRoutine } from './routine'
+import { Book, DayTitle, FreeWriting } from './Leaf'
 import { DayLink, dayMonthLong, dayMood, JournalFrame, WEEKDAYS, WEEKDAYS_SHORT } from './ui'
 
 /** Diário (o do dia a dia) › início: as partes, o dia de hoje, a semana e a Rotina. */
@@ -32,7 +32,7 @@ export function JournalHome() {
   return (
     <JournalFrame pageKey="diario-pessoal">
       <SubpageHub parent="diario-pessoal" label="Partes do Diário" info={info} />
-      <div className={cn('jn-spread is-home', back === 0 && 'has-today')} key={back}>
+      <Book key={back} label="O caderno aberto" className={cn('is-home', back === 0 && 'has-today')} onPrev={() => setBack(back + 1)} onNext={() => setBack(back - 1)} canPrev={right > 1} canNext={back > 0} prevLabel="Dias mais antigos" nextLabel="Dias mais novos">
         {pair.map((d, i) =>
           d ? (
             <HomeLeaf key={d} j={j} day={d} />
@@ -42,22 +42,7 @@ export function JournalHome() {
             </section>
           ),
         )}
-      </div>
-      {days.length > 2 && (
-        <div className="jn-nbbar" role="group" aria-label="Folhear os dias">
-          <button type="button" className="jn-turn" onClick={() => setBack(back + 1)} disabled={right <= 1} aria-label="Dias mais antigos">
-            <ChevronLeft aria-hidden /> <span>mais antigos</span>
-          </button>
-          {back > 0 && (
-            <button type="button" className="jn-turn" onClick={() => setBack(0)}>
-              hoje
-            </button>
-          )}
-          <button type="button" className="jn-turn" onClick={() => setBack(back - 1)} disabled={back === 0} aria-label="Dias mais novos">
-            <span>mais novos</span> <ChevronRight aria-hidden />
-          </button>
-        </div>
-      )}
+      </Book>
       <section aria-label="Os últimos 7 dias" className="flex flex-col gap-3">
         <div className="pm-tt">
           <h2>Esta semana</h2>
@@ -105,11 +90,25 @@ function HomeLeaf({ j, day }: { j: ReturnType<typeof useJournal>; day: string })
         {WEEKDAYS[weekdayOfISO(day)]}
       </span>
       <p className="jn-bigdate">{dayMonthLong(day)}</p>
-      {!isToday && rec?.title && <h2 className="jn-leaf-title">{rec.title}</h2>}
-      <DayLink day={day} className="jn-lines">
-        {isToday && rec?.title && <b>{rec.title}</b>}
-        {text || (isToday ? !rec?.title && 'A página de hoje ainda está em branco. Como foi o seu dia?' : 'Neste dia ficou só o registro emocional ou uma página extra.')}
-      </DayLink>
+      {isToday ? (
+        <>
+          <DayTitle day={day} rec={rec} />
+          {(rec ? answered(rec) : []).map(([id, v]) => (
+            <div key={id} className="jn-qa">
+              <span className="jn-q">{v.q}</span>
+              <p className="jn-write">{v.a}</p>
+            </div>
+          ))}
+          <FreeWriting day={day} rec={rec} />
+        </>
+      ) : (
+        <>
+          {rec?.title && <h2 className="jn-leaf-title">{rec.title}</h2>}
+          <DayLink day={day} className="jn-write is-free">
+            {text || 'Neste dia ficou só o registro emocional ou uma página extra.'}
+          </DayLink>
+        </>
+      )}
       <div className="jn-leaf-acts">
         {isToday ? (
           <>

@@ -166,6 +166,44 @@ export function houseLate<T extends Linked = HouseTask>(tasks: T[], blocks: Rout
 /** "era terça", "era dia 10". */
 export const lateLabel = (l: { block: RoutineBlock; date: string }) => (l.block.frequency === 'mensal' ? `era dia ${Number(l.date.slice(8))}` : `era ${WEEKDAY_LONG[weekdayOfISO(l.date)]}`)
 
+/** Uma tarefa semanal nesta semana: quantas vezes pede, quantas já foram feitas e o dia a marcar (ou desmarcar) agora. */
+export interface HouseWeekItem {
+  task: HouseTask
+  block: RoutineBlock
+  total: number
+  done: number
+  /** os dias da semana em que foi feita */
+  doneOn: string[]
+  /** o dia que passou sem ela (nesta semana), se passou */
+  late: string | null
+}
+
+/** As coisas desta semana (23/12): as semanais da rotina, pela ordem dos dias; as sem dia marcado ficam no fim. */
+export function houseWeek(tasks: HouseTask[], blocks: RoutineBlock[], logs: RoutineLog[], today: string): HouseWeekItem[] {
+  const { from, to } = weekRange(today)
+  const late = houseLate(tasks, blocks, logs, today)
+  return blocks
+    .flatMap((b) => {
+      const task = b.frequency === 'semanal' && !b.onlyDate ? tasks.find((t) => t.id === b.houseTaskId) : undefined
+      if (!task) return []
+      const due: string[] = []
+      for (let d = from; d <= to; d = addDaysISO(d, 1)) if (routineDueOn(b, d)) due.push(d)
+      const flexible = routineIsFlexible(b)
+      const total = flexible ? routineTargetOf(b) : due.length
+      if (!total) return []
+      const doneOn = logs.filter((l) => l.routineBlockId === b.id && l.done && l.date >= from && l.date <= to).map((l) => l.date).sort()
+      return [{ item: { task, block: b, total, done: Math.min(total, doneOn.length), doneOn, late: late.find((l) => l.block.id === b.id)?.date ?? null }, at: due[0] ?? '9' }]
+    })
+    .sort((a, b) => a.at.localeCompare(b.at) || a.item.task.title.localeCompare(b.item.task.title, 'pt-BR'))
+    .map((x) => x.item)
+}
+
+/** O dia que o check da semana marca: hoje; se hoje já foi, o último dia desta semana (até hoje) ainda sem check. */
+export function weekCheckDay(it: Pick<HouseWeekItem, 'doneOn'>, today: string) {
+  for (let d = today; d >= weekRange(today).from; d = addDaysISO(d, -1)) if (!it.doneOn.includes(d)) return d
+  return today
+}
+
 /** Quantas vezes a casa pedia e quantas foram feitas, de `from` até `to`. */
 export function houseCount(tasks: HouseTask[], blocks: RoutineBlock[], logs: RoutineLog[], from: string, to: string, roomId?: string | null) {
   let total = 0

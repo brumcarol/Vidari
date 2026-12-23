@@ -23,6 +23,8 @@ export interface DiaryData {
   eyebrow?: string
   name: string
   image?: string | null
+  /** o que aparece sem foto (nas receitas, o prato) */
+  fallback?: ReactNode
   /** capa em pé (filme, livro) ou foto larga (lugar, item, álbum) */
   tall?: boolean
   rating?: number | null
@@ -63,8 +65,8 @@ export function ReviewDiary({ d, onEdit, editLabel = 'Editar', onOpenItem, actio
   return (
     <article className="rdiary" aria-label={d.label}>
       <aside className="rdiary-l">
-        <span className={cn('rdiary-pic', d.tall && 'is-tall', !d.image && 'is-empty')}>
-          <Photo src={d.image} alt="" fallback={d.tall ? <span aria-hidden>{d.name}</span> : <MapPin aria-hidden />} />
+        <span className={cn('rdiary-pic', d.tall && 'is-tall', !d.image && !d.fallback && 'is-empty')}>
+          <Photo src={d.image} alt="" fallback={d.fallback ?? (d.tall ? <span aria-hidden>{d.name}</span> : <MapPin aria-hidden />)} />
         </span>
         {d.rating ? (
           <>

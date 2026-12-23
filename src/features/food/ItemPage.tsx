@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { ChevronLeft, Clock, ExternalLink, Heart, Pencil, Plus, Repeat, ShoppingBasket, Star, Users, Utensils, Wallet } from 'lucide-react'
 import { Button, Dialog, TextArea, TextField } from '@/design-system/components'
 import { MEAL_SLOTS, type FoodItem, type MealSlot } from '@/domain/entities'
-import { avgUnitPrice, consolidate, MEAL_SLOT_LABELS, fmtMoney, fmtQty, needsOf, purchasesOf, restockQty, round, stockState, STOCK_STATE_COLORS, STOCK_STATE_LABELS, toBuy } from '@/domain/food'
+import { avgUnitPrice, consolidate, MEAL_SLOT_LABELS, fmtMoney, fmtQty, needsOf, purchasesOf, restockQty, round, slotsFor, stockState, STOCK_STATE_COLORS, STOCK_STATE_LABELS, toBuy } from '@/domain/food'
 import { longDate } from '../reading/BookArea'
 import { todayISO } from '@/lib/format'
 import { Photo, PhotoField } from '../explore/PhotoField'
@@ -43,7 +43,7 @@ export function FoodItemPage({ food, it, onBack, onOpen }: { food: Food; it: Foo
           {!stocky && <IngChips food={food} it={it} onOpen={onOpen} />}
           <div className="fd-prod-act">
             <Button onClick={() => setPut(true)}>
-              <Utensils aria-hidden className="h-4 w-4" /> Pôr numa refeição
+              <Utensils aria-hidden className="h-4 w-4" /> Pôr no cardápio
             </Button>
             <Button variant="secondary" onClick={() => setEdit(true)}>
               <Pencil aria-hidden className="h-4 w-4" /> Editar
@@ -420,11 +420,11 @@ function IngChips({ food, it, onOpen }: { food: Food; it: FoodItem; onOpen: (id:
 }
 
 /** Pôr numa refeição: o dia e o horário em pílulas. */
-function PutInMeal({ food, it, onClose }: { food: Food; it: FoodItem; onClose: () => void }) {
+export function PutInMeal({ food, it, onClose }: { food: Food; it: FoodItem; onClose: () => void }) {
   const [day, setDay] = useState(todayISO())
-  const [slot, setSlot] = useState<MealSlot>('almoco')
+  const [slot, setSlot] = useState<MealSlot>(slotsFor(it, food.catOf(it.category))[0]!)
   return (
-    <Dialog open onOpenChange={(o) => !o && onClose()} title={`Pôr numa refeição: ${it.name}`}>
+    <Dialog open onOpenChange={(o) => !o && onClose()} title={`Pôr no cardápio: ${it.name}`}>
       <div className="flex flex-col gap-3">
         <TextField label="Dia" type="date" value={day} onChange={(e) => setDay(e.target.value)} />
         <div className="fd-pills" role="group" aria-label="Horário">
@@ -444,7 +444,7 @@ function PutInMeal({ food, it, onClose }: { food: Food; it: FoodItem; onClose: (
               onClose()
             }}
           >
-            Pôr na refeição
+            Pôr no cardápio
           </Button>
         </div>
       </div>

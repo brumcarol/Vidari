@@ -8,6 +8,7 @@ import { Button, Dialog } from '@/design-system/components'
 import { toast } from '@/design-system/components/Toaster'
 import { NoteEditor } from '../studies/NoteEditor'
 import { firstImage, usePageWriter } from './data'
+import { Sticker } from './Sticker'
 import { fromMine, PAGE_TEMPLATES, templateOf, type MyTemplate } from './templates'
 import { usePreference } from '../prefs/usePreference'
 import { newId } from '@/lib/id'
@@ -62,7 +63,7 @@ export function ExtraPagesGrid({ day, pages, onOpen }: { day: string; pages: Jou
             {mine.list.map((t) => (
               <div key={t.id} className="jn-tpl-mine">
                 <button type="button" className="jn-tpl-opt" onClick={() => createMine(t)}>
-                  <i aria-hidden>📄</i>
+                  <Sticker id="branco" />
                   {t.label}
                 </button>
                 <button type="button" className="icon-btn icon-btn-sm" aria-label={`Apagar o modelo ${t.label}`} onClick={() => window.confirm(`Apagar o modelo “${t.label}”? As páginas feitas com ele continuam.`) && mine.save(mine.list.filter((x) => x.id !== t.id))}>
@@ -71,15 +72,13 @@ export function ExtraPagesGrid({ day, pages, onOpen }: { day: string; pages: Jou
               </div>
             ))}
             {PAGE_TEMPLATES.map((t) => (
-              <button key={t.id} type="button" className="jn-tpl-opt" style={{ '--tc': t.color } as CSSProperties} onClick={() => create(t.id)}>
-                <i aria-hidden>{t.emoji}</i>
+              <button key={t.id} type="button" className="jn-tpl-opt" style={{ '--c': t.color } as CSSProperties} onClick={() => create(t.id)}>
+                <Sticker id={t.id} />
                 {t.label}
               </button>
             ))}
             <button type="button" className="jn-tpl-opt is-new" onClick={createTemplate}>
-              <i aria-hidden>
-                <Plus />
-              </i>
+              <Plus aria-hidden className="jn-stk" />
               Criar um modelo
             </button>
           </div>
@@ -93,8 +92,9 @@ function Cover({ page }: { page: JournalPage }) {
   const src = useFileUrl(firstImage(page.blocks))
   const t = templateOf(page.template)
   return (
-    <span className="jn-xp-cover" style={{ '--tc': t.color } as CSSProperties} aria-hidden>
-      {src ? <img src={src} alt="" loading="lazy" /> : <i>{t.emoji}</i>}
+    <span className="jn-sheet" style={{ '--c': t.color } as CSSProperties} aria-hidden>
+      {src ? <img src={src} alt="" loading="lazy" /> : <em>{(page.plain ?? '').slice(0, 110)}</em>}
+      <Sticker id={t.id} />
     </span>
   )
 }
@@ -116,7 +116,7 @@ function PageCard({ page, index, pages, onOpen }: { page: JournalPage; index: nu
         <Cover page={page} />
         <span className="jn-xp-text">
           <b>{name}</b>
-          <small>{(page.plain ?? '').slice(0, 80) || templateOf(page.template).label}</small>
+          <small>{templateOf(page.template).label}</small>
         </span>
       </button>
       <Popover.Root>

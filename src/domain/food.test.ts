@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { FoodItem, FoodMeal, StockMove } from './entities'
-import { avgUnitPrice, consolidate, needsOf, needsOfMeals, restockQty, scaleQty, stockState, toBuy, weekStart } from './food'
+import { avgUnitPrice, canMake, consolidate, convertQty, isRecipe, needsOf, needsOfMeals, restockQty, scaleQty, stockState, toBuy, videoOf, weekStart } from './food'
 
 let n = 0
 const id = () => `00000000-0000-4000-8000-${String(++n).padStart(12, '0')}`
@@ -60,5 +60,30 @@ describe('alimentação: porções e compras', () => {
   it('a semana começa no domingo', () => {
     expect(weekStart('2026-12-22')).toBe('2026-12-20')
     expect(weekStart('2026-12-20')).toBe('2026-12-20')
+  })
+})
+
+describe('receitas (23/12)', () => {
+  it('converte g e kg, ml e L; unidade diferente não é adivinhada', () => {
+    expect(convertQty(500, 'g', 'kg')).toBe(0.5)
+    expect(convertQty(1.5, 'L', 'ml')).toBe(1500)
+    expect(convertQty(2, 'un', 'g')).toBeNull()
+  })
+  it('só dá para fazer o que tem de tudo no estoque', () => {
+    const arroz = item({ name: 'Arroz', unit: 'kg', stock: 1 })
+    const r = item({ kind: 'preparo', category: 'receitas:principal', servings: 2, ingredients: [{ id: arroz.id, qty: 300, unit: 'g' }] })
+    const byId = new Map([arroz, r].map((i) => [i.id, i]))
+    const need = (n: number) => consolidate(needsOf(r, n, byId, { t: 'receita', id: r.id, label: r.name }))
+    expect(canMake(need(2), byId)).toBe(true)
+    expect(canMake(need(8), byId)).toBe(false)
+    expect(canMake([], byId)).toBe(false)
+    expect([isRecipe(r), isRecipe(arroz)]).toEqual([true, false])
+  })
+  it('reconhece o vídeo do YouTube, do Instagram e do TikTok, e mais nada', () => {
+    expect(videoOf('https://youtu.be/dQw4w9WgXcQ')).not.toBeNull()
+    expect(videoOf('https://www.instagram.com/reel/ABC123/')).not.toBeNull()
+    expect(videoOf('https://www.tiktok.com/@alguem/video/7234567890123456789')).not.toBeNull()
+    expect(videoOf('https://exemplo.com/video')).toBeNull()
+    expect(videoOf('javascript:alert(1)')).toBeNull()
   })
 })

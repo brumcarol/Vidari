@@ -1,14 +1,15 @@
 import { FlowAnother, useCreateFlow } from '../common/createFlow'
-import { useMemo, useState } from 'react'
-import { Check, History, ListPlus, Pencil, Plus, Sparkles, Trash2 } from 'lucide-react'
+import { Fragment, useMemo, useState } from 'react'
+import { Check, ListPlus, Pencil, Plus, Sparkles, Trash2 } from 'lucide-react'
 import { Button, Dialog, SelectField, TextArea, TextField } from '@/design-system/components'
 import type { FoodMeal, MealSlot, ShopItem, ShopList } from '@/domain/entities'
-import { addDays, consolidate, daysBetween, fmtMoney, fmtQty, MEAL_SLOT_LABELS, needsOf, needsOfMeals, PLAN_SLOTS, restockQty, round, toBuy, weekStart, type Consolidated } from '@/domain/food'
+import { addDays, consolidate, convertQty, daysBetween, foodEmoji, fmtMoney, fmtQty, MEAL_SLOT_LABELS, needsOf, needsOfMeals, PLAN_SLOTS, restockQty, round, toBuy, weekStart, type Consolidated } from '@/domain/food'
 import { catsOf } from '@/domain/finance'
 import { todayISO } from '@/lib/format'
 import { cn } from '@/lib/cn'
 import { useFinSettings } from '../finance/useFinance'
 import { longDate } from '../reading/BookArea'
+import { CountChips } from '../common/Toolbar'
 import { Cap, ItemPicker, num, numIn } from './parts'
 import type { Food } from './useFood'
 
@@ -16,183 +17,320 @@ const dm = (iso: string) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}`
 export const LIST_PRESETS = ['Compra do mês', 'Compra da semana', 'Reposição de casa', 'Alimentação', 'Beleza', 'Compras específicas', 'Compra rápida']
 const SOURCE_COLORS: Record<string, string> = { refeicao: '#4f6fb0', receita: '#4f6fb0', montagem: '#b0703a', estoque: '#8a8399', wishlist: '#c2577f', beleza: '#b0507a', avulso: '#7d7790', lavanderia: '#3f8f8f' }
 
+/** No carrinho: pegou, mas a compra ainda não terminou (só então entra no estoque). */
+export const inCart = (s: ShopItem) => s.status === 'selecionado' && s.boughtQty != null
+/** g e ml são contados por embalagem (1 pacote de 500 g); o resto, pela própria quantidade. */
+const packOf = (s: ShopItem) => (/^(g|ml|mg)$/i.test(s.unit ?? '') ? s.qty || 1 : 1)
+const countOf = (s: ShopItem) => round((s.boughtQty ?? 0) / packOf(s), 3)
+
+/** O preço de lá (de uma unidade ou embalagem); o total da linha é ele vezes quantas pegou. */
+function PriceInput({ s, onSave }: { s: ShopItem; onSave: (unit: number | null) => void }) {
+  const n = countOf(s) || 1
+  const [txt, setTxt] = useState(s.paid != null ? round(s.paid / n, 2).toFixed(2).replace('.', ',') : '')
+  return (
+    <label className="mk-price">
+      <span>R$</span>
+      <input aria-label={`Preço de ${s.name}`} value={txt} inputMode="decimal" placeholder="0,00" onChange={(e) => setTxt(e.target.value)} onBlur={() => { const v = num(txt); if (v !== (s.paid != null ? round(s.paid / n, 2) : null)) onSave(v) }} onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()} />
+    </label>
+  )
+}
+
 /**
  * O Mercado (um só): Alimentação mostra só a comida; Compras mostra tudo (casa, limpeza, lavanderia…) e também os itens
  * das Compras gerais que estão numa lista. As listas, os itens e o histórico são os mesmos nas duas portas.
+ * 23/12: em nota, com o que pegou × o preço de lá, somando ao lado do previsto.
  */
 export function MarketView({ food, scope, listId, onList, onOpen }: { food: Food; scope: 'alimentacao' | 'tudo'; listId?: string; onList: (id: string | null) => void; onOpen: (id: string) => void }) {
   const [gen, setGen] = useState(false)
   const [add, setAdd] = useState(false)
   const [editList, setEditList] = useState<ShopList | 'new' | null>(null)
   const [done, setDone] = useState(false)
-  const [buy, setBuy] = useState<ShopItem | null>(null)
+  const [edit, setEdit] = useState<ShopItem | null>(null)
   const [hist, setHist] = useState(false)
   const list = listId ? food.lists.find((l) => l.id === listId) : undefined
   const visible = (s: ShopItem) => (scope === 'tudo' ? s.kind === 'mercado' || !!s.listId : s.kind === 'mercado' && food.isFood(s))
   const open = food.lists.filter((l) => l.status === 'aberta')
   const rows = food.shop.filter((s) => visible(s) && s.status !== 'cancelado' && (list ? s.listId === list.id : s.status !== 'comprado' || s.boughtOn === todayISO()))
-  const est = round(rows.reduce((t, s) => t + (s.priceEst ?? 0), 0), 2)
-  const paid = round(rows.reduce((t, s) => t + (s.paid ?? 0), 0), 2)
+  const sum = (l: ShopItem[], k: 'priceEst' | 'paid') => round(l.reduce((t, s) => t + (s[k] ?? 0), 0), 2)
+  const cart = rows.filter(inCart)
+  const got = rows.filter((s) => inCart(s) || s.status === 'comprado')
+  const closed = list?.status === 'concluida'
   const groups = useMemo(() => {
     const g = new Map<string, { label: string; order: number; rows: ShopItem[] }>()
     for (const s of rows) {
       const mc = food.marketCatOf(s.category)
       const key = mc?.id ?? (s.kind === 'geral' ? `g:${s.category ?? ''}` : '—')
-      const label = mc ? `${mc.emoji} ${mc.label}` : s.kind === 'geral' ? `🛍 ${s.category ?? 'Compras gerais'}` : 'Sem categoria'
+      const label = mc ? mc.label : s.kind === 'geral' ? (s.category ?? 'Compras gerais') : 'Sem categoria'
       const cur = g.get(key) ?? { label, order: mc ? food.marketCats.indexOf(mc) : 900, rows: [] }
       cur.rows.push(s)
       g.set(key, cur)
     }
-    return [...g.values()].sort((a, b) => a.order - b.order).map((x) => ({ ...x, rows: x.rows.sort((a, b) => Number(a.status === 'comprado') - Number(b.status === 'comprado') || a.name.localeCompare(b.name, 'pt-BR')) }))
+    return [...g.values()].sort((a, b) => a.order - b.order).map((x) => ({ ...x, rows: x.rows.sort((a, b) => a.name.localeCompare(b.name, 'pt-BR')) }))
   }, [rows, food])
+  const patch = (s: ShopItem, p: Partial<ShopItem>) => food.updateShop.mutate({ id: s.id, patch: p })
   const toggle = (s: ShopItem) => {
-    if (s.status === 'comprado') food.updateShop.mutate({ id: s.id, patch: { status: 'pendente' } })
-    else setBuy(s)
+    if (inCart(s) || s.status === 'comprado') patch(s, { status: 'pendente', boughtQty: null, paid: null })
+    else patch(s, { status: 'selecionado', boughtQty: /^(g|ml|mg)$/i.test(s.unit ?? '') ? packOf(s) : s.qty || 1, paid: null })
   }
+  const setCount = (s: ShopItem, n: number) => {
+    const unit = s.paid != null && countOf(s) ? s.paid / countOf(s) : null
+    patch(s, { boughtQty: round(n * packOf(s), 3), paid: unit != null ? round(unit * n, 2) : null })
+  }
+  const tab = hist ? 'hist' : (list?.id ?? '')
   return (
     <>
-      <div className="flex flex-wrap items-center gap-1" role="tablist" aria-label="Listas">
-        <button type="button" role="tab" aria-selected={!list && !hist} className={cn('fd-tab', !list && !hist && 'is-on')} onClick={() => (setHist(false), onList(null))}>
-          Tudo pendente
-        </button>
-        {open.map((l) => (
-          <button key={l.id} type="button" role="tab" aria-selected={list?.id === l.id && !hist} className={cn('fd-tab', list?.id === l.id && !hist && 'is-on')} onClick={() => (setHist(false), onList(l.id))}>
-            {l.name}
-          </button>
-        ))}
-        {list && list.status === 'concluida' && (
-          <button type="button" role="tab" aria-selected className="fd-tab is-on">
-            {list.name} ✓
-          </button>
-        )}
-        <button type="button" className="fd-tab is-add" onClick={() => setEditList('new')}>
-          <ListPlus aria-hidden className="h-4 w-4" /> Lista
-        </button>
-        <button type="button" role="tab" aria-selected={hist} className={cn('fd-tab', hist && 'is-on')} onClick={() => setHist(true)}>
-          <History aria-hidden className="h-4 w-4" /> Histórico
-        </button>
+      <div className="xbar">
+        <CountChips
+          label="Listas"
+          value={tab}
+          onChange={(v) => (setHist(v === 'hist'), v !== 'hist' && onList(v || null))}
+          options={[{ value: '', label: 'Tudo pendente' }, ...open.map((l) => ({ value: l.id, label: l.name })), ...(list && closed ? [{ value: list.id, label: `${list.name} (concluída)` }] : []), { value: 'hist', label: 'Histórico' }]}
+        />
+        <div className="xbar-find">
+          <Button size="sm" variant="secondary" onClick={() => setEditList('new')}>
+            <ListPlus aria-hidden className="h-4 w-4" /> Lista
+          </Button>
+          <Button size="sm" variant="secondary" onClick={() => setGen(true)}>
+            <Sparkles aria-hidden className="h-4 w-4" /> Gerar lista
+          </Button>
+        </div>
       </div>
       {hist ? (
         <MarketHistory food={food} scope={scope} onList={(id) => (setHist(false), onList(id))} onOpen={onOpen} />
       ) : (
-        <>
-          {list && (
-            <p className="m-0 text-sm text-muted">
-              {[list.plannedFor ? `planejada para ${longDate(list.plannedFor)}` : null, list.store, list.category, list.status === 'concluida' ? `concluída em ${list.doneOn ? longDate(list.doneOn) : ''}` : null, list.expenseId ? 'lançada em Finanças' : null].filter(Boolean).join(' · ')}
-            </p>
-          )}
-          <div className="fd-stats">
-            <div className="fd-stat"><small>Itens</small><b>{rows.length}</b></div>
-            <div className="fd-stat"><small>Comprados</small><b>{rows.filter((r) => r.status === 'comprado').length}</b></div>
-            <div className="fd-stat"><small>Estimado</small><b>{est > 0 ? fmtMoney(est) : '—'}</b></div>
-            <div className="fd-stat"><small>Pago</small><b>{paid > 0 ? fmtMoney(paid) : '—'}</b></div>
-          </div>
-          <div className="flex flex-wrap gap-2">
-            <Button onClick={() => setGen(true)}>
-              <Sparkles aria-hidden className="h-4 w-4" /> Gerar lista
-            </Button>
-            <Button variant="secondary" onClick={() => setAdd(true)}>
-              <Plus aria-hidden className="h-4 w-4" /> Item
-            </Button>
+        <div className="mk-note">
+          <section aria-label={list ? `Lista ${list.name}` : 'Mercado'}>
+            <header>
+              <h2>{list ? list.name : 'Tudo pendente'}</h2>
+              <small>{rows.length ? `${got.length} de ${rows.length} ${closed ? 'comprados' : 'no carrinho'}` : ''}</small>
+              {list && (
+                <button type="button" className="icon-btn" aria-label="Editar lista" onClick={() => setEditList(list)}>
+                  <Pencil aria-hidden className="h-4 w-4" />
+                </button>
+              )}
+            </header>
             {list && (
-              <>
-                <Button variant="secondary" onClick={() => setEditList(list)}>
-                  <Pencil aria-hidden className="h-4 w-4" /> Editar lista
-                </Button>
-                {list.status === 'aberta' ? (
-                  <Button variant="secondary" onClick={() => setDone(true)}>
-                    <Check aria-hidden className="h-4 w-4" /> Concluir lista
-                  </Button>
-                ) : (
-                  !list.expenseId && (
-                    <Button variant="secondary" onClick={() => setDone(true)}>
-                      Lançar em Finanças
-                    </Button>
-                  )
-                )}
-              </>
+              <p className="mk-sub">
+                {[list.plannedFor ? `planejada para ${longDate(list.plannedFor)}` : null, list.store, list.category, closed ? `concluída${list.doneOn ? ` em ${longDate(list.doneOn)}` : ''}` : null, list.expenseId ? 'lançada em Finanças' : null, list.notes].filter(Boolean).join(' · ')}
+              </p>
             )}
-          </div>
-          {rows.length ? (
-            <div className="nt-scroll">
-              <table className="nt-table fd-market" aria-label={list ? `Lista ${list.name}` : 'Mercado'}>
-                <thead>
-                  <tr>
-                    <th aria-label="Comprado" />
-                    <th>Item</th>
-                    <th>Qtd.</th>
-                    <th>Categoria</th>
-                    <th>Para quê</th>
-                    {!list && <th>Lista</th>}
-                    <th>Estimado</th>
-                    <th>Pago</th>
-                    <th aria-label="Ações" />
-                  </tr>
-                </thead>
-                <tbody>
-                  {groups.map((g) => [
-                    <tr key={`g-${g.label}`} className="nt-group">
-                      <td colSpan={list ? 8 : 9}>
-                        {g.label} <span className="text-muted">· {g.rows.length}</span>
-                      </td>
-                    </tr>,
-                    ...g.rows.map((s) => {
-                      const mc = food.marketCatOf(s.category)
-                      const ls = s.listId ? food.lists.find((l) => l.id === s.listId) : undefined
+            {rows.length ? (
+              <>
+                <div className="mk-row is-head" aria-hidden>
+                  <span />
+                  <small>Item</small>
+                  <small>Peguei</small>
+                  <small>Preço de lá</small>
+                  <small>Total</small>
+                </div>
+                {groups.map((g) => (
+                  <Fragment key={g.label}>
+                    {groups.length > 1 && <h3 className="mk-cat">{g.label}</h3>}
+                    {g.rows.map((s) => {
+                      const on = inCart(s) || s.status === 'comprado'
+                      const why = s.sources.filter((x) => x.t !== 'avulso')
+                      const pack = packOf(s)
+                      const n = countOf(s)
+                      const step = Number.isInteger(n) ? 1 : 0.5
                       return (
-                        <tr key={s.id} className={cn(s.status === 'comprado' && 'is-bought')}>
-                          <td>
-                            <button type="button" className={cn('fd-ck', s.status === 'comprado' && 'is-on')} aria-pressed={s.status === 'comprado'} aria-label={`${s.status === 'comprado' ? 'Desmarcar' : 'Marcar comprado'}: ${s.name}`} onClick={() => toggle(s)}>
-                              {s.status === 'comprado' ? '✓' : ''}
-                            </button>
-                          </td>
-                          <td className="fd-nm">{s.itemId ? <button type="button" className="fd-link" onClick={() => onOpen(s.itemId!)}>{s.name}</button> : s.name}</td>
-                          <td>
-                            <input className="fd-qty" aria-label={`Quantidade de ${s.name}`} defaultValue={numIn(s.qty)} inputMode="decimal" onBlur={(e) => { const v = num(e.target.value); if (v !== (s.qty ?? null)) food.updateShop.mutate({ id: s.id, patch: { qty: v } }) }} />
-                            <span className="text-xs text-muted"> {s.unit ?? ''}</span>
-                          </td>
-                          <td>{mc ? <Cap text={mc.label} color={mc.group === 'casa' ? '#3f8f8f' : '#4e8a6a'} /> : s.category ? <Cap text={s.category} color="#8b6bb8" /> : '—'}</td>
-                          <td>{s.sources.length ? s.sources.slice(0, 3).map((x, i) => <Cap key={i} text={x.label} color={SOURCE_COLORS[x.t] ?? '#8a8399'} />) : s.origin ? <Cap text={s.origin} color={SOURCE_COLORS[s.origin] ?? '#8a8399'} /> : '—'}{s.sources.length > 3 && <small className="text-muted">+{s.sources.length - 3}</small>}</td>
-                          {!list && (
-                            <td>
-                              <select className="fd-sel" aria-label={`Lista de ${s.name}`} value={s.listId ?? ''} onChange={(e) => food.updateShop.mutate({ id: s.id, patch: { listId: e.target.value || null } })}>
-                                <option value="">—</option>
-                                {open.map((l) => (
-                                  <option key={l.id} value={l.id}>
-                                    {l.name}
-                                  </option>
-                                ))}
-                              </select>
-                              {ls && ls.status !== 'aberta' ? ` ${ls.name}` : ''}
-                            </td>
+                        <div key={s.id} className={cn('mk-row', on && 'is-on')} role="group" aria-label={s.name}>
+                          <button type="button" className="mk-ck" aria-pressed={on} disabled={closed} aria-label={`${on ? 'Desmarcar' : 'Peguei'}: ${s.name}`} onClick={() => toggle(s)}>
+                            {on && <Check aria-hidden />}
+                          </button>
+                          <button type="button" className="mk-item" onClick={() => setEdit(s)} aria-label={`Editar ${s.name}`}>
+                            <b>
+                              <span aria-hidden>{foodEmoji(s.name, food.marketCatOf(s.category)?.emoji ?? '🛍️')}</span> {s.name}
+                            </b>
+                            <small>{[s.qty != null ? fmtQty(s.qty, s.unit) : null, s.priceEst != null ? `previsto ${fmtMoney(s.priceEst)}` : null].filter(Boolean).join(', ')}</small>
+                            {why.length > 0 && <small className="mk-why">para {[...new Set(why.map((x) => x.label))].slice(0, 2).join(', ')}{why.length > 2 ? '…' : ''}</small>}
+                          </button>
+                          {inCart(s) ? (
+                            <>
+                              <span className="mk-count" role="group" aria-label={`Quantos peguei de ${s.name}`}>
+                                <button type="button" aria-label="Menos" disabled={n <= step} onClick={() => setCount(s, round(n - step, 3))}>
+                                  −
+                                </button>
+                                <span title={pack > 1 ? `${n} de ${fmtQty(pack, s.unit)}` : undefined}>{fmtQty(n, pack > 1 ? null : s.unit)}</span>
+                                <button type="button" aria-label="Mais" onClick={() => setCount(s, round(n + step, 3))}>
+                                  +
+                                </button>
+                              </span>
+                              <PriceInput key={`${s.id}-${s.paid}`} s={s} onSave={(u) => patch(s, { paid: u == null ? null : round(u * n, 2) })} />
+                              <b className="mk-tot">{s.paid != null ? fmtMoney(s.paid) : '—'}</b>
+                            </>
+                          ) : on ? (
+                            <>
+                              <span className="mk-done">{s.boughtQty != null ? fmtQty(s.boughtQty, s.unit) : ''}</span>
+                              <span />
+                              <b className="mk-tot">{s.paid != null ? fmtMoney(s.paid) : '—'}</b>
+                            </>
+                          ) : (
+                            <small className="mk-hint">{closed ? 'não comprei' : 'toque quando pegar'}</small>
                           )}
-                          <td>
-                            <input className="fd-qty" aria-label={`Estimado de ${s.name}`} defaultValue={numIn(s.priceEst)} inputMode="decimal" placeholder="R$" onBlur={(e) => { const v = num(e.target.value); if (v !== (s.priceEst ?? null)) food.updateShop.mutate({ id: s.id, patch: { priceEst: v } }) }} />
-                          </td>
-                          <td className="tabular-nums">{s.paid != null ? fmtMoney(s.paid) : ''}</td>
-                          <td>
-                            <button type="button" className="icon-btn" aria-label={`Tirar ${s.name}`} onClick={() => food.removeShop.mutate(s, `${s.name} saiu da lista`)}>
-                              <Trash2 aria-hidden className="h-4 w-4" />
-                            </button>
-                          </td>
-                        </tr>
+                        </div>
                       )
-                    }),
-                  ])}
-                </tbody>
-              </table>
+                    })}
+                  </Fragment>
+                ))}
+              </>
+            ) : (
+              <p className="text-sm text-muted">Nada para comprar aqui. Use “Gerar lista” para trazer o que o cardápio, as receitas e o estoque pedem.</p>
+            )}
+          </section>
+          <aside aria-label="Total da compra">
+            <small>{closed ? 'Total pago' : 'No carrinho agora'}</small>
+            <b className="mk-big">{fmtMoney(sum(got, 'paid'))}</b>
+            <small>Previsto para esses itens</small>
+            <b>{fmtMoney(sum(got, 'priceEst'))}</b>
+            <small>Previsto da lista inteira</small>
+            <b>{fmtMoney(sum(rows, 'priceEst'))}</b>
+            {got.some((s) => s.paid == null) && <small>{got.filter((s) => s.paid == null).length} sem preço ainda</small>}
+            <div className="mk-acts">
+              {!closed && (
+                <Button disabled={!cart.length && !(list && got.length)} onClick={() => setDone(true)}>
+                  Terminar compra
+                </Button>
+              )}
+              {closed && !list!.expenseId && <Button onClick={() => setDone(true)}>Lançar em Finanças</Button>}
+              {!closed && (
+                <Button variant="secondary" onClick={() => setAdd(true)}>
+                  <Plus aria-hidden className="h-4 w-4" /> Item
+                </Button>
+              )}
             </div>
-          ) : (
-            <p className="text-sm text-muted">Nada para comprar aqui. Use “Gerar lista” para trazer o que as refeições, as receitas e o estoque pedem.</p>
-          )}
-        </>
+          </aside>
+        </div>
       )}
       <GenerateDialog food={food} open={gen} onClose={() => setGen(false)} initial={{ mode: 'semana', from: weekStart(todayISO()), to: addDays(weekStart(todayISO()), 6) }} listId={list?.status === 'aberta' ? list.id : undefined} onCreated={onList} />
       {add && <AddMarketItem food={food} scope={scope} listId={list?.status === 'aberta' ? list.id : null} onClose={() => setAdd(false)} />}
       {editList && <ListDialog food={food} list={editList === 'new' ? null : editList} onClose={() => setEditList(null)} onCreated={onList} onDeleted={() => onList(null)} />}
-      {done && list && <CompleteListDialog food={food} list={list} onClose={() => setDone(false)} />}
-      {buy && <BuyDialog food={food} s={buy} onClose={() => setBuy(null)} />}
+      {done && <FinishDialog food={food} list={list ?? null} rows={rows} onClose={() => setDone(false)} />}
+      {edit && <EditMarketItem food={food} s={edit} onClose={() => setEdit(null)} onOpen={(id) => (setEdit(null), onOpen(id))} />}
     </>
+  )
+}
+
+/** Mudar um item da lista: quantidade, previsto, categoria, em que lista está. */
+function EditMarketItem({ food, s, onClose, onOpen }: { food: Food; s: ShopItem; onClose: () => void; onOpen: (id: string) => void }) {
+  const [f, setF] = useState({ name: s.name, qty: numIn(s.qty), unit: s.unit ?? '', priceEst: numIn(s.priceEst), category: s.category ?? '', listId: s.listId ?? '' })
+  const set = (k: keyof typeof f) => (e: { target: { value: string } }) => setF((x) => ({ ...x, [k]: e.target.value }))
+  return (
+    <Dialog side open onOpenChange={(o) => !o && onClose()} title={s.name}>
+      <form
+        className="flex flex-col gap-3"
+        onSubmit={(e) => {
+          e.preventDefault()
+          food.updateShop.mutate({ id: s.id, patch: { name: f.name.trim().slice(0, 200) || s.name, qty: num(f.qty), unit: f.unit.trim() || null, priceEst: num(f.priceEst), category: f.category || null, listId: f.listId || null } })
+          onClose()
+        }}
+      >
+        {!s.itemId && <TextField label="Nome" value={f.name} onChange={set('name')} />}
+        <div className="grid grid-cols-2 gap-3">
+          <TextField label="Quantidade" value={f.qty} onChange={set('qty')} inputMode="decimal" />
+          <TextField label="Unidade" value={f.unit} onChange={set('unit')} placeholder="un, kg, L…" />
+        </div>
+        <TextField label="Quanto acho que vai custar (R$)" value={f.priceEst} onChange={set('priceEst')} inputMode="decimal" />
+        {s.kind === 'mercado' && <SelectField label="Categoria" value={f.category} onChange={set('category')} options={[{ value: '', label: '—' }, ...food.marketCats.map((c) => ({ value: c.id, label: `${c.emoji} ${c.label}` }))]} />}
+        <SelectField label="Lista" value={f.listId} onChange={set('listId')} options={[{ value: '', label: 'Sem lista' }, ...food.lists.filter((l) => l.status === 'aberta' || l.id === s.listId).map((l) => ({ value: l.id, label: l.name }))]} />
+        {s.sources.length > 0 && <p className="m-0 text-sm text-muted">Para: {s.sources.map((x) => x.label).join(', ')}</p>}
+        <div className="flex flex-wrap gap-2">
+          {s.itemId && (
+            <Button size="sm" variant="secondary" onClick={() => onOpen(s.itemId!)}>
+              Abrir a página
+            </Button>
+          )}
+          <Button size="sm" variant="ghost" onClick={() => (food.removeShop.mutate(s, `${s.name} saiu da lista`), onClose())}>
+            <Trash2 aria-hidden /> Tirar da lista
+          </Button>
+        </div>
+        <div className="flex justify-end gap-2">
+          <Button variant="secondary" onClick={onClose}>
+            Cancelar
+          </Button>
+          <Button type="submit">Salvar</Button>
+        </div>
+      </form>
+    </Dialog>
+  )
+}
+
+/** Terminar a compra: o que está no carrinho vira comprado, entra no estoque com o preço e (se ela quiser) vai para Finanças, uma vez só. */
+function FinishDialog({ food, list, rows, onClose }: { food: Food; list: ShopList | null; rows: ShopItem[]; onClose: () => void }) {
+  const today = todayISO()
+  const cart = rows.filter(inCart)
+  const got = list ? rows.filter((r) => inCart(r) || r.status === 'comprado') : cart
+  const left = list ? rows.filter((r) => !inCart(r) && r.status !== 'comprado') : []
+  const paid = round(got.reduce((t, r) => t + (r.paid ?? 0), 0), 2)
+  const est = round(got.reduce((t, r) => t + (r.priceEst ?? 0), 0), 2)
+  const { settings } = useFinSettings()
+  const cats = catsOf(settings, 'variavel')
+  const [cat, setCat] = useState(cats.find((c) => c.id === 'alimentacao')?.id ?? cats[0]?.id ?? '')
+  const [store, setStore] = useState(list?.store ?? '')
+  const [day, setDay] = useState(list?.doneOn ?? today)
+  const [amount, setAmount] = useState(numIn(paid || null))
+  const [launch, setLaunch] = useState(!list?.expenseId && paid > 0)
+  const [keep, setKeep] = useState(true)
+  const closed = list?.status === 'concluida'
+  const go = () => {
+    const where = store.trim() || null
+    let target = list
+    if (!target) {
+      // compra sem lista: vira uma lista concluída, para ficar no histórico e lançar uma vez só
+      const data = { name: `Compra de ${dm(day)}`, status: 'concluida' as const, doneOn: day, store: where, category: 'Mercado', position: Date.now() }
+      const id = food.insertList.mutate(data)
+      target = { ...data, id, createdAt: '', updatedAt: '' } as ShopList
+    } else if (!closed) food.updateList.mutate({ id: target.id, patch: { status: 'concluida', doneOn: day, store: where } })
+    for (const s of cart) {
+      food.updateShop.mutate({ id: s.id, patch: { status: 'comprado', boughtOn: day, boughtStore: where, listId: target.id } })
+      const it = s.itemId ? food.byId.get(s.itemId) : undefined
+      const q = it ? (convertQty(s.boughtQty ?? 0, s.unit, it.unit) ?? s.boughtQty ?? 0) : 0
+      if (it && q > 0) food.moveStock(it, q, 'compra', { price: s.paid ?? null, store: where, day, ref: `shop:${s.id}` })
+    }
+    if (keep && !closed) for (const s of left) food.updateShop.mutate({ id: s.id, patch: { listId: null } })
+    if (launch && !target.expenseId) food.launchExpense({ kind: 'list', list: { ...target, doneOn: day, store: where } }, num(amount) ?? 0, cat)
+    onClose()
+  }
+  return (
+    <Dialog side open onOpenChange={(o) => !o && onClose()} title={closed ? `Lançar: ${list.name}` : 'Terminar compra'}>
+      <form className="flex flex-col gap-3 text-sm" onSubmit={(e) => (e.preventDefault(), go())}>
+        <p className="m-0">
+          {got.length} {got.length === 1 ? 'item' : 'itens'}, total {fmtMoney(paid)}
+          {est > 0 ? ` (previsto ${fmtMoney(est)})` : ''}.{cart.some((s) => s.itemId) ? ' O que tem cadastro entra no estoque com o preço de hoje.' : ''}
+        </p>
+        {!closed && (
+          <div className="grid gap-3 tablet:grid-cols-2">
+            <TextField label="Estabelecimento" value={store} onChange={(e) => setStore(e.target.value)} />
+            <TextField label="Data" type="date" value={day} onChange={(e) => e.target.value && setDay(e.target.value)} />
+          </div>
+        )}
+        {!closed && left.length > 0 && (
+          <label className="flex items-center gap-2">
+            <input type="checkbox" checked={keep} onChange={(e) => setKeep(e.target.checked)} /> Deixar {left.length === 1 ? 'o item que não peguei' : `os ${left.length} que não peguei`} para a próxima
+          </label>
+        )}
+        {list?.expenseId ? (
+          <Cap text="Esta lista já foi lançada em Finanças" color="#4e8a6a" />
+        ) : (
+          <>
+            <label className="flex items-center gap-2">
+              <input type="checkbox" checked={launch} onChange={(e) => setLaunch(e.target.checked)} /> Lançar em Finanças › Despesas variáveis
+            </label>
+            {launch && (
+              <div className="grid gap-3 tablet:grid-cols-2">
+                <TextField label="Valor (R$)" value={amount} onChange={(e) => setAmount(e.target.value)} inputMode="decimal" />
+                <SelectField label="Categoria" value={cat} onChange={(e) => setCat(e.target.value)} options={cats.map((c) => ({ value: c.id, label: c.name }))} />
+              </div>
+            )}
+          </>
+        )}
+        <div className="flex justify-end gap-2">
+          <Button variant="secondary" onClick={onClose}>
+            Ainda não
+          </Button>
+          <Button type="submit">{closed ? 'Lançar' : 'Terminar'}</Button>
+        </div>
+      </form>
+    </Dialog>
   )
 }
 
@@ -319,57 +457,6 @@ export function BuyDialog({ food, s, onClose, extra }: { food: Food; s: ShopItem
         >
           <Check aria-hidden className="h-4 w-4" /> Marcar comprado
         </Button>
-      </div>
-    </Dialog>
-  )
-}
-
-/** Concluir a lista e (se ela quiser) lançar o total pago em Finanças. Uma lista lançada não lança de novo. */
-function CompleteListDialog({ food, list, onClose }: { food: Food; list: ShopList; onClose: () => void }) {
-  const t = food.listTotals(list.id)
-  const pending = t.rows.filter((r) => r.status !== 'comprado')
-  const { settings } = useFinSettings()
-  const cats = catsOf(settings, 'variavel')
-  const [cat, setCat] = useState(cats.find((c) => c.id === 'alimentacao')?.id ?? cats[0]?.id ?? '')
-  const [amount, setAmount] = useState(numIn(t.paid || null))
-  const [launch, setLaunch] = useState(!list.expenseId && t.paid > 0)
-  return (
-    <Dialog open onOpenChange={(o) => !o && onClose()} title={list.status === 'aberta' ? `Concluir: ${list.name}` : `Lançar: ${list.name}`}>
-      <div className="flex flex-col gap-3 text-sm">
-        <p className="m-0">
-          {t.done} de {t.rows.length} comprados · estimado {fmtMoney(t.est)} · pago {fmtMoney(t.paid)}
-        </p>
-        {pending.length > 0 && list.status === 'aberta' && <p className="m-0 text-muted">{pending.length} ainda sem marcar ficam na lista concluída como não comprados.</p>}
-        {list.expenseId ? (
-          <Cap text="Esta lista já foi lançada em Finanças" color="#4e8a6a" />
-        ) : (
-          <>
-            <label className="flex items-center gap-2">
-              <input type="checkbox" checked={launch} onChange={(e) => setLaunch(e.target.checked)} /> Lançar em Finanças › Despesas variáveis
-            </label>
-            {launch && (
-              <div className="grid gap-3 tablet:grid-cols-2">
-                <TextField label="Valor (R$)" value={amount} onChange={(e) => setAmount(e.target.value)} inputMode="decimal" />
-                <SelectField label="Categoria" value={cat} onChange={(e) => setCat(e.target.value)} options={cats.map((c) => ({ value: c.id, label: c.name }))} />
-              </div>
-            )}
-          </>
-        )}
-        <div className="flex justify-end gap-2">
-          <Button variant="ghost" onClick={onClose}>
-            Cancelar
-          </Button>
-          <Button
-            onClick={() => {
-              const doneOn = list.doneOn ?? todayISO()
-              if (list.status === 'aberta') food.updateList.mutate({ id: list.id, patch: { status: 'concluida', doneOn } })
-              if (launch && !list.expenseId) food.launchExpense({ kind: 'list', list: { ...list, doneOn } }, num(amount) ?? 0, cat)
-              onClose()
-            }}
-          >
-            {list.status === 'aberta' ? 'Concluir' : 'Lançar'}
-          </Button>
-        </div>
       </div>
     </Dialog>
   )
@@ -567,11 +654,7 @@ function GenerateForm({ food, onClose, initial, listId, onCreated }: { food: Foo
   return (
     <Dialog open onOpenChange={(o) => !o && onClose()} title="Gerar lista" wide>
       <div className="flex flex-col gap-3">
-        <div className="flex flex-wrap gap-1" role="group" aria-label="De onde">
-          {(Object.keys(GEN_LABELS) as GenMode[]).map((m) => (
-            <Cap key={m} text={GEN_LABELS[m]} color="#8b6bb8" className={mode === m ? 'is-on' : undefined} onClick={() => setMode(m)} />
-          ))}
-        </div>
+        <CountChips label="De onde" value={mode} onChange={setMode} options={(Object.keys(GEN_LABELS) as GenMode[]).map((m) => ({ value: m, label: GEN_LABELS[m] }))} />
         {mode === 'receita' ? (
           <div className="flex flex-col gap-2">
             {recipes.map((r, i) => (
@@ -604,10 +687,10 @@ function GenerateForm({ food, onClose, initial, listId, onCreated }: { food: Foo
           <div className="flex flex-wrap items-center gap-1 text-sm">
             <span className="text-muted">Horários:</span>
             {([...PLAN_SLOTS, 'extra'] as MealSlot[]).map((s) => (
-              <Cap key={s} text={MEAL_SLOT_LABELS[s]} color={slots.includes(s) ? '#4f6fb0' : '#bbb'} className={slots.includes(s) ? 'is-on' : undefined} onClick={() => setSlots((x) => (x.includes(s) ? x.filter((y) => y !== s) : [...x, s]))} />
+              <button key={s} type="button" className="chip" aria-pressed={slots.includes(s)} onClick={() => setSlots((x) => (x.includes(s) ? x.filter((y) => y !== s) : [...x, s]))}>{MEAL_SLOT_LABELS[s]}</button>
             ))}
-            <Cap text="só bebidas" color="#8b6bb8" onClick={() => setSlots(['cafe', 'lanche'])} />
-            <Cap text="só sobremesas" color="#c2577f" onClick={() => setSlots(['sobremesa'])} />
+            <button type="button" className="chip" onClick={() => setSlots(['cafe', 'lanche'])}>só bebidas</button>
+            <button type="button" className="chip" onClick={() => setSlots(['sobremesa'])}>só sobremesas</button>
           </div>
         )}
         {mode !== 'reposicao' && (

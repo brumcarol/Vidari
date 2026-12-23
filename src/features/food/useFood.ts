@@ -1,7 +1,7 @@
 import { useMemo } from 'react'
 import { useCollection, useInsert, useRemove, useUpdate } from '@/data/hooks'
 import type { FoodItem, FoodMeal, ShopItem, ShopList, ShopSource, StockMove } from '@/domain/entities'
-import { DEFAULT_FOOD_CATS, DEFAULT_MARKET_CATS, DEFAULT_SHOP_CATS, round, type Consolidated, type FoodCat, type MarketCat } from '@/domain/food'
+import { DEFAULT_FOOD_CATS, DEFAULT_MARKET_CATS, DEFAULT_SHOP_CATS, round, RECIPE_COLOR, recipeTypeOf, type Consolidated, type FoodCat, type MarketCat } from '@/domain/food'
 import { todayISO } from '@/lib/format'
 import { toast } from '@/design-system/components/Toaster'
 import { usePreference } from '../prefs/usePreference'
@@ -50,7 +50,13 @@ export function useFood() {
   const foodCats = cats.value.list?.length ? cats.value.list : DEFAULT_FOOD_CATS
   const marketCats = mcats.value.list?.length ? mcats.value.list : DEFAULT_MARKET_CATS
   const shopCats = scats.value.list?.length ? scats.value.list : DEFAULT_SHOP_CATS
-  const catOf = (id: string | null | undefined) => foodCats.find((c) => c.id === id)
+  /** a categoria da Biblioteca ou, nas receitas, o tipo (com a cor e se é de beber) */
+  const catOf = (id: string | null | undefined): FoodCat | undefined => {
+    const t = id?.startsWith('receitas:') ? recipeTypeOf({ category: id }) : undefined
+    if (t) return { id: id!, label: t.label, color: t.color, kind: 'preparo', drink: t.drink }
+    if (id === 'receitas') return { id, label: 'Receita', color: RECIPE_COLOR, kind: 'preparo' }
+    return foodCats.find((c) => c.id === id)
+  }
   const marketCatOf = (id: string | null | undefined) => marketCats.find((c) => c.id === id)
   /** é de comida? (aparece no Mercado da Alimentação) */
   const isFood = (s: Pick<ShopItem, 'category' | 'itemId'>) => {
@@ -101,7 +107,7 @@ export function useFood() {
       }
       n++
     }
-    if (n) toast({ message: `${n} ${n === 1 ? 'item foi' : 'itens foram'} para o Mercado.` })
+    if (n) toast({ message: `${n} ${n === 1 ? 'item foi' : 'itens foram'} para ${listId ? `a lista “${lists.find((l) => l.id === listId)?.name ?? 'nova'}”` : 'o Mercado'}.` })
     return n
   }
 
@@ -128,11 +134,29 @@ export function useFood() {
     const m = meals.find((x) => x.day === day && x.slot === slot)
     const cur = m?.items ?? []
     if (cur.some((x) => x.id === id)) return toast({ message: 'Já está nesse horário.' })
-    const items = [...cur, { id, servings: servings ?? null, role: null }]
+    const items = [...cur, { id, servings: servings ?? null, role: catOf(byId.get(id)?.category)?.drink ? ('beber' as const) : null }]
     if (m) updateMeal.mutate({ id: m.id, patch: { items } })
     else insertMeal.mutate({ day, slot, items, done: false, stockDone: false, position: Date.now() })
     toast({ message: 'Posto na refeição.' })
   }
+
+  /** Várias de uma vez (sugestões do estoque): junta por dia e horário antes de gravar, para não criar dois cafés no mesmo dia. */
+  const addManyToMeals = (rows: { day: string; slot: FoodMeal['slot']; id: string; servings?: number | null }[]) => {
+    const g = new Map<string, typeof rows>()
+    for (const r of rows) g.set(`${r.day}|${r.slot}`, [...(g.get(`${r.day}|${r.slot}`) ?? []), r])
+    for (const list of g.values()) {
+      const { day, slot } = list[0]!
+      const m = meals.find((x) => x.day === day && x.slot === slot)
+      const items = [...(m?.items ?? [])]
+      for (const r of list) if (!items.some((x) => x.id === r.id)) items.push({ id: r.id, servings: r.servings ?? null, role: catOf(byId.get(r.id)?.category)?.drink ? 'beber' : null })
+      if (m) updateMeal.mutate({ id: m.id, patch: { items } })
+      else insertMeal.mutate({ day, slot, items, done: false, stockDone: false, position: Date.now() })
+    }
+    if (rows.length) toast({ message: rows.length === 1 ? 'Foi para o cardápio.' : `${rows.length} receitas foram para o cardápio.` })
+  }
+
+  /** A próxima lista de compras (a aberta mais perto); sem nenhuma, fica em “Tudo pendente”. */
+  const nextList = [...lists].filter((l) => l.status === 'aberta').sort((a, b) => (a.plannedFor ?? '9').localeCompare(b.plannedFor ?? '9'))[0] ?? null
 
   /** Marca/desmarca uma refeição como feita (nunca mexe no estoque). Com o hábito ligado, o dia completo marca o hábito. */
   const setMealDone = (meal: FoodMeal, done: boolean) => {
@@ -166,7 +190,7 @@ export function useFood() {
     saveMarketCats: (list: MarketCat[]) => mcats.save({ list }),
     saveShopCats: (list: string[]) => scats.save({ list }),
     insertItem, updateItem, removeItem, insertMeal, updateMeal, removeMeal, insertList, updateList, removeList, insertShop, updateShop, removeShop,
-    moveStock, consume, addToMarket, addToMeal, setMealDone, mealHabitId: mealHabit.value.habitId, saveMealHabit: (habitId: string | null) => mealHabit.save({ habitId }), launchExpense, listTotals,
+    moveStock, consume, addToMarket, addToMeal, addManyToMeals, nextList, setMealDone, mealHabitId: mealHabit.value.habitId, saveMealHabit: (habitId: string | null) => mealHabit.save({ habitId }), launchExpense, listTotals,
   }
 }
 export type Food = ReturnType<typeof useFood>

@@ -1,23 +1,24 @@
 import { useCollection } from '@/data/hooks'
 import { useCalendarData } from '@/domain/calendar-hooks'
 import { calendarItemsOn } from '@/domain/calendar'
-import { useState, type CSSProperties } from 'react'
+import { useState } from 'react'
 import { Link, useNavigate, useSearch } from '@tanstack/react-router'
 import { Pencil, Plus, Settings2, Trash2 } from 'lucide-react'
 import type { JournalDay, TherapyEntry } from '@/domain/entities'
 import { dayProgress, type JournalCat } from '@/domain/journal'
-import { useAutosave } from '@/data/useAutosave'
-import { todayISO } from '@/lib/format'
-import { toneAt } from '../common/tones'
+import { Button } from '@/design-system/components'
+import { addDaysISO, todayISO } from '@/lib/format'
+import { CountChips } from '../common/Toolbar'
 import { EMOTION_FIELDS } from '../diary/content/tools'
 import { dataText } from '../diary/data'
 import { EmotionForm, levelsOf } from '../diary/EmotionalPage'
 import { useDeleteEntry } from '../diary/ui'
 import { useDayWriter, useJournal } from './data'
 import { ExtraPageEditor, ExtraPagesGrid } from './ExtraPages'
+import { Answer, Book, DayTitle, FreeWriting, ReadLeaf } from './Leaf'
 import { QuestionsEditor } from './QuestionsEditor'
 import { WrittenDayWeather } from '../weather/JournalWeather'
-import { DayNav, EmotionChips, JournalFrame, longDay, ProgressRing } from './ui'
+import { DayNav, EmotionChips, JournalFrame, longDay } from './ui'
 import type { DaySearch } from './search'
 
 const TABS = [
@@ -38,11 +39,12 @@ export function DayPage() {
   const pages = j.pages.get(day) ?? []
   const emos = j.emotions.get(day) ?? []
   const go = (patch: DaySearch) => void navigate({ to: '/palavras/meu-diario/dia' as never, search: { d: day, aba, ...patch } as never, replace: true })
+  const goDay = (d: string) => void navigate({ to: '/palavras/meu-diario/dia' as never, search: { d, aba } as never })
   const open = pages.find((p) => p.id === search.pg)
   const counts = { dia: dayProgress(rec, j.cats).n, emocional: emos.length, paginas: pages.length }
   return (
     <JournalFrame pageKey="diario-pessoal-dia" label={day === today ? 'Hoje' : longDay(day)}>
-      <DayNav day={day} onGo={(d) => void navigate({ to: '/palavras/meu-diario/dia' as never, search: { d, aba } as never })} />
+      <DayNav day={day} onGo={goDay} arrows={aba !== 'dia'} />
       <div className="jn-tabs" role="tablist" aria-label="Partes do dia">
         {TABS.map((t) => (
           <button key={t.id} type="button" role="tab" aria-selected={aba === t.id} className="jn-tab" onClick={() => go({ aba: t.id, pg: undefined })}>
@@ -51,7 +53,7 @@ export function DayPage() {
           </button>
         ))}
       </div>
-      {aba === 'dia' && <MyDay j={j} key={day} day={day} rec={rec} cats={j.cats} />}
+      {aba === 'dia' && <MyDay onGo={goDay} j={j} key={day} day={day} rec={rec} cats={j.cats} />}
       {aba === 'emocional' && <MyEmotions key={day} day={day} entries={emos} />}
       {aba === 'paginas' && (open ? <ExtraPageEditor key={open.id} page={open} onBack={() => go({ pg: undefined })} /> : <ExtraPagesGrid day={day} pages={pages} onOpen={(id) => go({ pg: id })} />)}
     </JournalFrame>
@@ -60,93 +62,62 @@ export function DayPage() {
 
 /* ---------- Meu dia ---------- */
 
-function MyDay({ day, rec, cats, j }: { j: ReturnType<typeof useJournal>; day: string; rec: JournalDay | undefined; cats: JournalCat[] }) {
+function MyDay({ day, rec, cats, j, onGo }: { onGo: (d: string) => void; j: ReturnType<typeof useJournal>; day: string; rec: JournalDay | undefined; cats: JournalCat[] }) {
   const writer = useDayWriter()
   const [editing, setEditing] = useState(false)
   const [opened, setOpened] = useState<string[]>([])
   const [cat, setCat] = useState<string | null>(null)
   const cur = cats.find((c) => c.id === cat) ?? cats[0]
   const prog = dayProgress(rec, cats)
-  const [title, setTitle, flushTitle] = useAutosave(rec?.title ?? '', (v) => writer.patch(day, rec, { title: v.slice(0, 300) || null }))
-  const [free, setFree, flushFree] = useAutosave(rec?.freeText ?? '', (v) => writer.patch(day, rec, { freeText: v || null }))
   // respostas a perguntas que saíram da lista continuam aparecendo (com a pergunta de então)
   const known = new Set(cats.flatMap((c) => c.qs.map((q) => q.id)))
   const orphans = Object.entries(rec?.answers ?? {}).filter(([id, v]) => !known.has(id) && v.a.trim())
+  const before = addDaysISO(day, -1)
+  const today = todayISO()
   return (
-    <div className="jn-day">
-      <nav className="jn-idx" aria-label="Categorias do dia">
-        <div className="jn-idx-ring">
-          <ProgressRing pct={prog.pct} label={`${prog.n} de ${prog.total} perguntas respondidas`} />
-          <span className="text-sm text-muted">
-            {prog.n} de {prog.total} respondidas
-            <br />
-            {prog.status === 'completo' ? 'dia completo' : prog.status === 'parcial' ? 'dia parcial' : 'nada escrito ainda'}
-          </span>
+    <div className="flex flex-col gap-4">
+      <div className="xbar">
+        <CountChips label="Categorias do dia" value={cur?.id ?? ''} onChange={setCat} options={prog.perCat.map((c) => ({ value: c.id, label: c.name, n: c.n || undefined }))} />
+        <div className="xbar-find">
+          <Button size="sm" variant="secondary" onClick={() => setEditing(true)}>
+            <Settings2 aria-hidden /> Editar perguntas
+          </Button>
         </div>
-        {prog.perCat.map((c, i) => (
-          <button key={c.id} type="button" className="jn-idx-link" style={{ '--c': toneAt(i) } as CSSProperties} aria-pressed={cur?.id === c.id} onClick={() => setCat(c.id)}>
-            <b>{c.name}</b>
-            <small>
-              {c.n} de {c.total}
-            </small>
-          </button>
-        ))}
-        <button type="button" className="jn-idx-edit" onClick={() => setEditing(true)}>
-          <Settings2 aria-hidden /> Editar perguntas
-        </button>
-      </nav>
-      <article className="jn-paper" aria-label={`Meu dia: ${longDay(day)}`}>
-        <input className="jn-daytitle" value={title} onChange={(e) => setTitle(e.target.value)} onBlur={flushTitle} placeholder="Um título para este dia (opcional)" aria-label="Título do dia" maxLength={300} />
-        <WrittenDayWeather day={day} j={j} />
-        <DaySummary day={day} />
-        {(cur ? [cur] : []).map((c) => {
-          const answered = c.qs.filter((q) => rec?.answers[q.id]?.a.trim() || opened.includes(q.id))
-          const rest = c.qs.filter((q) => !answered.includes(q))
-          return (
-            <section key={c.id} id={`cat-${c.id}`} className="jn-cat" aria-label={c.name}>
-              <div className="jn-cath">
-                <h3>{c.name}</h3>
-                <span className="jn-ln" aria-hidden />
-                <small>
-                  {c.qs.filter((q) => rec?.answers[q.id]?.a.trim()).length}/{c.qs.length}
-                </small>
-              </div>
-              {answered.map((q) => (
-                <Answer key={q.id} label={q.text} value={rec?.answers[q.id]?.a ?? ''} autoFocus={opened.includes(q.id) && !rec?.answers[q.id]} onSave={(a) => writer.answer(day, rec, q.id, { q: q.text, c: c.id, a })} />
-              ))}
-              {rest.length > 0 && <small className="jn-ask">Responda só o que quiser:</small>}
-              {rest.length > 0 && (
-                <div className="jn-closed" role="group" aria-label={`Perguntas de ${c.name} ainda sem resposta`}>
-                  {rest.map((q) => (
-                    <button key={q.id} type="button" onClick={() => setOpened((o) => [...o, q.id])}>
-                      + {q.text}
-                    </button>
-                  ))}
-                </div>
+      </div>
+      <Book label="O caderno aberto" onPrev={() => onGo(before)} onNext={() => onGo(addDaysISO(day, 1))}>
+        <ReadLeaf day={before} rec={j.days.get(before)} />
+        <article className="jn-leaf" aria-label={`Meu dia: ${longDay(day)}`}>
+          <span className="jn-leaf-day">{day === today ? `hoje, ${longDay(day)}` : longDay(day)}</span>
+          <DayTitle day={day} rec={rec} />
+          <WrittenDayWeather day={day} j={j} />
+          <DaySummary day={day} />
+          {cur && (
+            <section aria-label={cur.name} id={`cat-${cur.id}`}>
+              {cur.qs.map((q) =>
+                rec?.answers[q.id]?.a.trim() || opened.includes(q.id) ? (
+                  <Answer key={q.id} label={q.text} value={rec?.answers[q.id]?.a ?? ''} autoFocus={opened.includes(q.id) && !rec?.answers[q.id]} onSave={(a) => writer.answer(day, rec, q.id, { q: q.text, c: cur.id, a })} />
+                ) : (
+                  <button key={q.id} type="button" className="jn-qopen" onClick={() => setOpened((o) => [...o, q.id])}>
+                    {q.text}
+                  </button>
+                ),
               )}
             </section>
-          )
-        })}
-        {orphans.length > 0 && (
-          <section className="jn-cat" aria-label="Respostas a perguntas antigas">
-            <div className="jn-cath">
-              <h3>Perguntas que você mudou</h3>
-              <span className="jn-ln" aria-hidden />
-            </div>
-            {orphans.map(([id, v]) => (
-              <Answer key={id} label={v.q} value={v.a} onSave={(a) => writer.answer(day, rec, id, { ...v, a })} />
-            ))}
-          </section>
-        )}
-        <section className="jn-cat" aria-label="Escrita livre">
-          <div className="jn-cath">
-            <h3>Escrita livre</h3>
-            <span className="jn-ln" aria-hidden />
-          </div>
-          <textarea className="jn-ans" rows={4} value={free} onChange={(e) => setFree(e.target.value)} onBlur={flushFree} placeholder="O que mais quiser escrever sobre o dia…" aria-label="Escrita livre" />
-        </section>
-        <p className="jn-saved">Tudo se salva sozinho. Nenhuma pergunta é obrigatória.</p>
-      </article>
+          )}
+          {orphans.length > 0 && (
+            <section aria-label="Respostas a perguntas antigas">
+              <small className="jn-ask">Perguntas que você mudou:</small>
+              {orphans.map(([id, v]) => (
+                <Answer key={id} label={v.q} value={v.a} onSave={(a) => writer.answer(day, rec, id, { ...v, a })} />
+              ))}
+            </section>
+          )}
+          <FreeWriting day={day} rec={rec} />
+          <span className="jn-leaf-pn">
+            {prog.n ? `${prog.n} de ${prog.total} respondidas · ` : ''}responda só o que quiser, tudo se salva sozinho
+          </span>
+        </article>
+      </Book>
       {editing && <QuestionsEditor onClose={() => setEditing(false)} />}
     </div>
   )
@@ -170,16 +141,6 @@ function DaySummary({ day }: { day: string }) {
   ].filter(Boolean)
   if (!parts.length) return null
   return <p className="jn-summary">Neste dia: {parts.join(' · ')}</p>
-}
-
-function Answer({ label, value, onSave, autoFocus }: { label: string; value: string; onSave: (v: string) => void; autoFocus?: boolean }) {
-  const [v, setV, flush] = useAutosave(value, onSave)
-  return (
-    <label className="jn-qa">
-      <span className="jn-q">{label}</span>
-      <textarea className="jn-ans" rows={Math.max(2, Math.min(14, Math.ceil(v.length / 70) + v.split('\n').length))} value={v} autoFocus={autoFocus} onChange={(e) => setV(e.target.value)} onBlur={flush} />
-    </label>
-  )
 }
 
 /* ---------- Meu emocional (os registros do Diário emocional) ---------- */

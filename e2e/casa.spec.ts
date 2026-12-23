@@ -75,7 +75,17 @@ test('Casa: cômodos, catálogo com o "quando", rotina da casa e Calendário', a
 
   // a Casa principal resume e a Wishlist da casa recebe um desejo
   await page.goto('/casa')
-  await expect(page.getByRole('list', { name: 'Resumo da casa' }).getByText('1 de 2')).toBeVisible()
+  // Hoje só com as de todo dia; a semanal fica em Esta semana, e dá para marcar ali
+  const hojeCasa = page.getByRole('region', { name: 'Hoje na casa' })
+  await expect(hojeCasa.getByText('1 de 1')).toBeVisible()
+  await expect(hojeCasa.getByText('Limpar o fogão')).toHaveCount(0)
+  const naSemana = page.getByRole('region', { name: 'Esta semana' })
+  await naSemana.getByRole('checkbox', { name: 'Concluir: Limpar o fogão' }).click()
+  await expect(naSemana.getByText('1 de 1')).toBeVisible()
+  // o cartão do cômodo abre o Catálogo nele
+  await page.getByRole('list', { name: 'A semana por cômodo' }).getByRole('link', { name: /Cozinha/ }).click()
+  await expect(page).toHaveURL(/\/casa\/catalogo\?comodo=/)
+  await page.goBack()
   await page.getByRole('button', { name: 'Novo desejo' }).click()
   dialog = page.getByRole('dialog')
   await dialog.getByLabel('O que você quer').fill('Tapete do banheiro')

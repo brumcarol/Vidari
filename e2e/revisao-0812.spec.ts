@@ -12,7 +12,7 @@ test('Casa: Resumo com Hoje, Esta semana e Este mês; a frequência aparece em c
   await page.goto('/casa')
   for (const name of ['Hoje na casa', 'Esta semana', 'Este mês']) await expect(page.getByRole('region', { name })).toBeVisible()
   await expect(page.getByRole('region', { name: 'Esta semana' }).getByRole('list', { name: 'Tarefas da semana' })).toContainText('Limpar o fogão (exemplo)')
-  await expect(page.getByRole('region', { name: 'Hoje na casa' }).locator('.freq-tag', { hasText: 'diária' }).first()).toBeVisible()
+  await expect(page.getByRole('region', { name: 'Hoje na casa' }).getByText('Lavar a louça (exemplo)').first()).toBeVisible()
   // Rotina da casa: o ⋮⋮ para mudar a ordem
   await page.goto('/casa/rotina')
   await expect(page.getByRole('button', { name: 'Mudar a ordem: Lavar a louça (exemplo)' })).toBeVisible()

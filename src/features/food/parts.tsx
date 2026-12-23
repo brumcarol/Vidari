@@ -3,10 +3,12 @@ import { useMemo, useState, type ReactNode } from 'react'
 import { Check, Minus, Plus, Search, Trash2, X } from 'lucide-react'
 import { Button, Dialog, SelectField, TextArea, TextField } from '@/design-system/components'
 import type { FoodIngredient, FoodItem, FoodKind } from '@/domain/entities'
-import { fmtQty, round } from '@/domain/food'
+import { fmtQty, isRecipe, RECIPE_TYPES, round, videoOf } from '@/domain/food'
 import { todayISO } from '@/lib/format'
 import { cn } from '@/lib/cn'
 import { Photo, PhotoField } from '../explore/PhotoField'
+import { CountChips } from '../common/Toolbar'
+import { RecipeCover, symbolOf } from './Shapes'
 import type { Food } from './useFood'
 
 const fold = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
@@ -53,7 +55,13 @@ export function ItemPicker({ food, open, onClose, title, filter, onPick, multi =
   const [q, setQ] = useState('')
   const [cat, setCat] = useState<string | null>(null)
   const [sel, setSel] = useState<string[]>([])
-  const pool = useMemo(() => food.items.filter((i) => (filter ? filter(i) : true)), [food.items, filter])
+  const [from, setFrom] = useState<'receitas' | 'biblioteca' | null>(null)
+  const every = useMemo(() => food.items.filter((i) => (filter ? filter(i) : true)), [food.items, filter])
+  // escolher das Receitas ou da Biblioteca (23/12); com um lado vazio, as abas nem aparecem
+  const recipes = every.filter(isRecipe)
+  const both = recipes.length > 0 && recipes.length < every.length
+  const side = both ? (from ?? 'receitas') : null
+  const pool = useMemo(() => (side ? every.filter((i) => isRecipe(i) === (side === 'receitas')) : every), [every, side])
   const cats = useMemo(() => {
     const seen = new Map<string, { label: string; color: string }>()
     for (const i of pool) {
@@ -71,16 +79,14 @@ export function ItemPicker({ food, open, onClose, title, filter, onPick, multi =
   return (
     <Dialog open={open} onOpenChange={(o) => !o && close()} title={title} wide>
       <div className="flex flex-col gap-3">
-        <label className="fd-search">
-          <Search aria-hidden className="h-4 w-4" />
-          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Buscar na Biblioteca" aria-label="Buscar na Biblioteca" />
-        </label>
-        <div className="flex flex-wrap gap-1">
-          <Cap text="Todas" color={cat ? null : 'var(--v-brand)'} onClick={() => setCat(null)} />
-          {cats.map((c) => (
-            <Cap key={c.label} text={c.label} color={c.color} onClick={() => setCat(cat === c.label ? null : c.label)} className={cat === c.label ? 'is-on' : undefined} />
-          ))}
+        <div className="flex flex-wrap items-center gap-2">
+          {side && <CountChips label="De onde" value={side} onChange={(v) => (setFrom(v), setCat(null))} options={[{ value: 'receitas', label: 'Receitas', n: recipes.length }, { value: 'biblioteca', label: 'Biblioteca', n: every.length - recipes.length }]} />}
+          <label className="fd-search">
+            <Search aria-hidden className="h-4 w-4" />
+            <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Buscar" aria-label={side === 'receitas' ? 'Buscar nas receitas' : 'Buscar na Biblioteca'} />
+          </label>
         </div>
+        {cats.length > 1 && <CountChips label="Categorias" value={cat ?? ''} onChange={(v) => setCat(v || null)} options={[{ value: '', label: 'Todas' }, ...cats.map((c) => ({ value: c.label, label: c.label }))]} />}
         {shown.length ? (
           <div className="fd-pick">
             {shown.map((i) => {
@@ -101,9 +107,9 @@ export function ItemPicker({ food, open, onClose, title, filter, onPick, multi =
                     setSel((s) => (s.includes(i.id) ? s.filter((x) => x !== i.id) : [...s, i.id]))
                   }}
                 >
-                  <Thumb it={i} />
+                  <RecipeCover food={food} it={i} className="is-lib" />
                   <b>{i.name}</b>
-                  <Cap text={c.label} color={c.color} />
+                  <small>{c.label}</small>
                 </button>
               )
             })}
@@ -140,7 +146,7 @@ export function FoodItemDialog({ food, open, onClose, item, preset }: { food: Fo
 function FoodItemForm(props: { food: Food; onClose: () => void; item: FoodItem | null; preset: Partial<FoodItem> }) {
   const { item, onClose } = props
   return (
-    <Dialog open onOpenChange={(o) => !o && onClose()} title={item ? `Editar ${item.name}` : 'Novo na Biblioteca'} wide>
+    <Dialog open onOpenChange={(o) => !o && onClose()} title={item ? `Editar ${item.name}` : props.preset.category?.startsWith('receitas') ? 'Nova receita' : 'Novo na Biblioteca'} wide>
       <FoodItemFormBody {...props} />
     </Dialog>
   )
@@ -150,6 +156,8 @@ function FoodItemFormBody({ food, onClose, item, preset }: Parameters<typeof Foo
   const flow = useCreateFlow()
   const base = { ...preset, ...(item ?? {}) } as Partial<FoodItem>
   const [kind, setKind] = useState<FoodKind>(base.kind ?? 'preparo')
+  const firstVideo = (base.links ?? []).find((l) => videoOf(l.url))
+  const [video, setVideo] = useState(firstVideo?.url ?? '')
   const [f, setF] = useState({
     name: base.name ?? '',
     category: base.category ?? '',
@@ -167,7 +175,7 @@ function FoodItemFormBody({ food, onClose, item, preset }: Parameters<typeof Foo
     glasses: base.glasses == null ? '' : String(base.glasses),
     difficulty: base.difficulty ?? '',
     steps: (base.steps ?? []).join('\n'),
-    links: (base.links ?? []).map((l) => (l.label ? `${l.label} | ${l.url}` : l.url)).join('\n'),
+    links: (base.links ?? []).filter((l) => l !== firstVideo).map((l) => (l.label ? `${l.label} | ${l.url}` : l.url)).join('\n'),
     notes: base.notes ?? '',
   })
   const [photo, setPhoto] = useState<string[]>(base.photo ? [base.photo] : [])
@@ -175,6 +183,7 @@ function FoodItemFormBody({ food, onClose, item, preset }: Parameters<typeof Foo
   const [picking, setPicking] = useState(false)
   const [newIng, setNewIng] = useState('')
   const set = (k: keyof typeof f) => (e: { target: { value: string } }) => setF((s) => ({ ...s, [k]: e.target.value }))
+  const recipe = !!f.category?.startsWith('receitas') && kind === 'preparo'
   const stocky = kind === 'ingrediente' || kind === 'produto'
   const save = () => {
     if (!f.name.trim()) return
@@ -196,7 +205,9 @@ function FoodItemFormBody({ food, onClose, item, preset }: Parameters<typeof Foo
       glasses: f.glasses ? Math.max(0, Math.round(Number(f.glasses)) || 0) : null,
       difficulty: f.difficulty || null,
       steps: f.steps.split('\n').map((s) => s.trim()).filter(Boolean),
-      links: f.links
+      links: [
+        ...(video.trim() && !stocky ? [{ label: 'Vídeo', url: video.trim().slice(0, 2000) }] : []),
+        ...f.links
         .split('\n')
         .map((l) => l.trim())
         .filter(Boolean)
@@ -204,6 +215,7 @@ function FoodItemFormBody({ food, onClose, item, preset }: Parameters<typeof Foo
           const [a, b] = l.includes('|') ? l.split('|').map((x) => x.trim()) : ['', l]
           return { label: (a ?? '').slice(0, 120), url: (b ?? '').slice(0, 2000) }
         }),
+      ],
       notes: f.notes.trim() || null,
       ingredients: ings,
     }
@@ -225,15 +237,23 @@ function FoodItemFormBody({ food, onClose, item, preset }: Parameters<typeof Foo
   return (
     <>
       <form className="flex flex-col gap-3" onSubmit={(e) => (e.preventDefault(), f.name.trim() && save())}>
-        {!item && (
+        {!item && !recipe && (
           <SelectField label="Tipo" value={kind} onChange={(e) => setKind(e.target.value as FoodKind)} options={(Object.keys(KIND_LABELS) as FoodKind[]).filter((k) => k !== 'montagem').map((k) => ({ value: k, label: KIND_LABELS[k] }))} />
         )}
         <TextField label="Nome" value={f.name} onChange={set('name')} autoFocus />
         <div className="grid gap-3 tablet:grid-cols-2">
-          {!stocky && <SelectField label="Categoria da Biblioteca" value={f.category} onChange={set('category')} options={[{ value: '', label: '—' }, ...food.foodCats.map((c) => ({ value: c.id, label: c.label }))]} />}
-          <SelectField label="Categoria no Mercado" value={f.marketCat} onChange={set('marketCat')} options={[{ value: '', label: '—' }, ...food.marketCats.map((c) => ({ value: c.id, label: `${c.emoji} ${c.label}` }))]} />
+          {!stocky && (
+            <SelectField
+              label={recipe ? 'Tipo de receita' : 'Categoria da Biblioteca'}
+              value={f.category}
+              onChange={set('category')}
+              options={recipe ? [...(f.category === 'receitas' ? [{ value: 'receitas', label: 'Escolha o tipo' }] : []), ...RECIPE_TYPES.map((t) => ({ value: `receitas:${t.id}`, label: t.label }))] : [{ value: '', label: '—' }, ...food.foodCats.filter((c) => c.id !== 'receitas').map((c) => ({ value: c.id, label: c.label })), ...RECIPE_TYPES.map((t) => ({ value: `receitas:${t.id}`, label: `Receita: ${t.label}` }))]}
+            />
+          )}
+          {!recipe && <SelectField label="Categoria no Mercado" value={f.marketCat} onChange={set('marketCat')} options={[{ value: '', label: '—' }, ...food.marketCats.map((c) => ({ value: c.id, label: `${c.emoji} ${c.label}` }))]} />}
         </div>
         <PhotoField label="Foto" value={photo} onChange={setPhoto} folder="alimentacao" max={1} />
+        {!stocky && <TextField label="Vídeo (link do YouTube, Instagram ou TikTok)" value={video} onChange={(e) => setVideo(e.target.value)} inputMode="url" placeholder="https://" hint={video.trim() && !videoOf(video) ? 'Este link não é do YouTube, do Instagram ou do TikTok: ele fica em Links.' : undefined} />}
         <TextArea label="Descrição" value={f.description} onChange={set('description')} rows={2} />
         {stocky ? (
           <div className="grid gap-3 tablet:grid-cols-3">
@@ -259,7 +279,10 @@ function FoodItemFormBody({ food, onClose, item, preset }: Parameters<typeof Foo
                 const it = food.byId.get(g.id)
                 return (
                   <div key={`${g.id}-${i}`} className="fd-ing-row">
-                    <span className="truncate font-semibold">{it?.name ?? 'Item excluído'}</span>
+                    <span className="truncate font-semibold">
+                      {it && <span aria-hidden>{symbolOf(food, it)} </span>}
+                      {it?.name ?? 'Item excluído'}
+                    </span>
                     <input aria-label={`Quantidade de ${it?.name ?? ''}`} value={numIn(g.qty)} inputMode="decimal" placeholder="qtd." onChange={(e) => setIngs((s) => s.map((x, j) => (j === i ? { ...x, qty: num(e.target.value) } : x)))} />
                     <input aria-label={`Unidade de ${it?.name ?? ''}`} value={g.unit ?? it?.unit ?? ''} placeholder="un." onChange={(e) => setIngs((s) => s.map((x, j) => (j === i ? { ...x, unit: e.target.value.slice(0, 20) || null } : x)))} />
                     <button type="button" className="icon-btn" aria-label={`Tirar ${it?.name ?? ''}`} onClick={() => setIngs((s) => s.filter((_, j) => j !== i))}>
@@ -281,7 +304,7 @@ function FoodItemFormBody({ food, onClose, item, preset }: Parameters<typeof Foo
               </div>
             </fieldset>
             <TextArea label="Modo de preparo (uma etapa por linha)" value={f.steps} onChange={set('steps')} rows={4} />
-            <TextArea label="Vídeos e links (um por linha: nome | link)" value={f.links} onChange={set('links')} rows={2} />
+            <TextArea label="Outros links (um por linha: nome | link)" value={f.links} onChange={set('links')} rows={2} />
           </>
         )}
         <TextArea label="Observações" value={f.notes} onChange={set('notes')} rows={2} />
