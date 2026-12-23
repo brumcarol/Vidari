@@ -1,4 +1,3 @@
-import { BlockCard } from '../common/BlockCard'
 import { useMemo, useState } from 'react'
 import { Minus, Plus } from 'lucide-react'
 import { pageByKey } from '@/config/navigation'
@@ -28,11 +27,11 @@ import { NotionTable, textCol, type NCol } from '../common/NotionTable'
 import { MyOrderScope, OwnGrid, useMyOrder } from '../common/MyOrder'
 import { pillarPick } from '../common/pillarPick'
 
-const IDS = ['pillars', 'cards', 'timeline', 'table'] as const
+const IDS = ['cards', 'pillars', 'timeline', 'table'] as const
 type GView = (typeof IDS)[number] | AnyView
 const OPTIONS = allViewOptions(IDS, { timeline: 'até o prazo de cada uma' })
 const isOwn = (v: GView) => (IDS as readonly string[]).includes(v)
-const DEFAULTS: GView[] = ['pillars', 'cards', 'timeline', 'table']
+const DEFAULTS: GView[] = ['cards', 'pillars', 'timeline', 'table']
 const NONE: never[] = []
 type Show = 'pendentes' | 'progresso' | 'concluidas' | 'todas'
 const SHOWS: { value: Show; label: string }[] = [
@@ -60,7 +59,7 @@ export function GoalsPage() {
   const { goals, projects, src, isLoading } = useGoals()
   const views = usePageViews('metas', 'goals', OPTIONS, DEFAULTS)
   const [picked, setPicked] = useState<GView | null>(null)
-  const view: GView = picked && views.enabled.includes(picked) ? picked : (views.enabled[0] ?? 'pillars')
+  const view: GView = picked && views.enabled.includes(picked) ? picked : (views.enabled[0] ?? 'cards')
   // nas outras visualizações, os dados com data desta página são as etapas dos projetos (pendências de verdade)
   const { data: cal } = useCalendarData()
   const viewData = useMemo<CalendarData>(() => {
@@ -90,6 +89,10 @@ export function GoalsPage() {
   const peek = usePeek((s) => s.open)
   const open = (e: Entry) => peek({ tipo: e.kind === 'meta' ? 'meta' : 'projeto', id: e.kind === 'meta' ? e.goal.id : e.project.id })
 
+  // em destaque: a meta aberta de prazo mais próximo
+  const focus = entries.filter((e): e is GoalEntry => e.kind === 'meta' && !!dueOf(e) && !STATUSES[statusOf(e)].closed).sort((a, b) => dueOf(a)!.localeCompare(dueOf(b)!))[0]
+  const rest = entries.filter((e) => e !== focus)
+
   return (
     <MyOrderScope order={order}>
       <PageHeader page={page} />
@@ -118,16 +121,6 @@ export function GoalsPage() {
           <SearchBox label="Buscar em Metas e projetos" value={find} onChange={setFind} />
         </div>
 
-        <StatStrip
-          label="Resumo das metas"
-          items={[
-            { label: activeGoals.length === 1 ? 'Meta ativa' : 'Metas ativas', value: activeGoals.length },
-            { label: activeProjects.length === 1 ? 'Projeto em andamento' : 'Projetos em andamento', value: activeProjects.length },
-            { label: 'Progresso médio', value: `${avg}%`, pct: avg },
-            { label: lateSteps === 1 ? 'Etapa atrasada' : 'Etapas atrasadas', value: lateSteps, tone: 'late', pct: lateSteps ? 100 : 0 },
-          ]}
-        />
-
         {isLoading ? (
           <p className="m-0 text-sm text-muted">Carregando…</p>
         ) : !isOwn(view) ? (
@@ -148,12 +141,22 @@ export function GoalsPage() {
           </div>
         ) : (
           <>
-            {view === 'pillars' && <ByPillar entries={entries} src={src} today={today} onOpen={open} />}
-            {view === 'cards' && <Cards entries={entries} mine={order.on} src={src} today={today} onOpen={open} />}
+            {(view === 'cards' || view === 'pillars') && focus && <GoalHero e={focus} src={src} today={today} onOpen={() => open(focus)} />}
+            {view === 'cards' && <Cards entries={rest} mine={order.on} src={src} today={today} onOpen={open} />}
+            {view === 'pillars' && <ByPillar entries={rest} src={src} today={today} onOpen={open} />}
             {view === 'timeline' && <Timeline entries={entries} today={today} onOpen={open} />}
             {view === 'table' && <Table entries={entries} today={today} onOpen={open} />}
           </>
         )}
+        <StatStrip
+          label="Resumo das metas"
+          items={[
+            { label: activeGoals.length === 1 ? 'Meta ativa' : 'Metas ativas', value: activeGoals.length },
+            { label: activeProjects.length === 1 ? 'Projeto em andamento' : 'Projetos em andamento', value: activeProjects.length },
+            { label: 'Progresso médio', value: `${avg}%`, pct: avg },
+            { label: lateSteps === 1 ? 'Etapa atrasada' : 'Etapas atrasadas', value: lateSteps, tone: 'late', pct: lateSteps ? 100 : 0 },
+          ]}
+        />
       </div>
 
       <GoalDialog
@@ -210,79 +213,180 @@ function ByPillar({ entries, src, today, onOpen }: ListProps) {
 function Cards({ entries, mine, ...rest }: ListProps & { mine: boolean }) {
   // pelo prazo, até ela arrumar do jeito dela pelo ⋮⋮
   const sorted = mine ? entries : [...entries].sort((a, b) => (dueOf(a) ?? '9').localeCompare(dueOf(b) ?? '9'))
-  return <EntryGrid entries={sorted} label="Metas e projetos" {...rest} />
+  const goals = sorted.filter((e) => e.kind === 'meta')
+  const projects = sorted.filter((e) => e.kind === 'projeto')
+  return (
+    <>
+      {goals.length > 0 && (
+        <section className="flex flex-col gap-3" aria-label="Metas">
+          <h2 className="mgp-h">Metas</h2>
+          <EntryGrid entries={goals} label="Metas" {...rest} />
+        </section>
+      )}
+      {projects.length > 0 && (
+        <section className="flex flex-col gap-3" aria-label="Projetos">
+          <h2 className="mgp-h">Projetos</h2>
+          <EntryGrid entries={projects} label="Projetos" {...rest} />
+        </section>
+      )}
+    </>
+  )
 }
 
+/** As metas em duas colunas, com o anel; os projetos na largura toda, com as etapas. */
 function EntryGrid({ entries, label, src, today, onOpen }: ListProps & { label: string }) {
   return (
-    <OwnGrid className="inspo-cats bcard-grid" itemClass="grid" label={label} items={entries.map((e) => ({ id: idOf(e), e }))} name={(x) => titleOf(x.e)}>
-      {(x) => <EntryCard e={x.e} src={src} today={today} onOpen={() => onOpen(x.e)} />}
+    <OwnGrid className="mgp" label={label} items={entries.map((e) => ({ id: idOf(e), e }))} name={(x) => titleOf(x.e)}>
+      {(x) => (x.e.kind === 'meta' ? <GoalCard e={x.e} src={src} today={today} onOpen={() => onOpen(x.e)} /> : <ProjectCard e={x.e} today={today} onOpen={() => onOpen(x.e)} />)}
     </OwnGrid>
   )
 }
 
-function EntryCard({ e, src, today, onOpen }: { e: Entry; src: ListProps['src']; today: string; onOpen: () => void }) {
-  const pillar = pillarOf(e)
-  const color = colorOf(pillar)
-  const update = useUpdate('goals')
-  const peek = usePeek((x) => x.open)
+/** O quanto já foi feito, em anel. */
+function Ring({ e }: { e: Entry }) {
+  const pct = Math.min(100, Math.max(0, pctOf(e)))
   return (
-    <BlockCard
-      as="article"
-      className="goal-bcard"
-      label={`${e.kind === 'meta' ? 'Meta' : 'Projeto'}: ${titleOf(e)}`}
-      color={color}
-      kicker={`${e.kind === 'meta' ? 'Meta' : 'Projeto'}${pillar ? ` · ${PILLARS[pillar].name}` : ''}`}
-      title={titleOf(e)}
-      onOpen={onOpen}
-      actions={<PeekPencil tipo={e.kind} id={e.kind === 'meta' ? e.goal.id : e.project.id} title={titleOf(e)} />}
-    >
+    <span className="mgp-ring" role="progressbar" aria-label={`Progresso de ${titleOf(e)}`} aria-valuenow={pctOf(e)} aria-valuemin={0} aria-valuemax={100} style={{ '--n': pct } as React.CSSProperties}>
+      <b>{pctOf(e)}%</b>
+    </span>
+  )
+}
+
+type GoalEntry = Extract<Entry, { kind: 'meta' }>
+type ProjectEntry = Extract<Entry, { kind: 'projeto' }>
+
+/** − e + da meta de valor atualizado por ela. */
+function GoalSteps({ goal }: { goal: Goal }) {
+  const update = useUpdate('goals')
+  if (measureOf(goal).kind !== 'manual' || !goal.target) return null
+  return (
+    <span className="mgp-pm">
+      <button type="button" aria-label={`Diminuir 1 em ${goal.title}`} onClick={() => update.mutate({ id: goal.id, patch: { current: Math.max(0, (goal.current ?? 0) - 1) } })}>
+        <Minus aria-hidden />
+      </button>
+      <button type="button" aria-label={`Somar 1 em ${goal.title}`} onClick={() => update.mutate({ id: goal.id, patch: { current: (goal.current ?? 0) + 1 } })}>
+        <Plus aria-hidden />
+      </button>
+    </span>
+  )
+}
+
+/** Os pontos de checagem da meta (só quando ela tem): a barra com as bolinhas e as etiquetas. */
+function GoalPoints({ e }: { e: GoalEntry }) {
+  const peek = usePeek((x) => x.open)
+  if (!e.goal.milestones?.length) return null
+  return (
+    <div className="mgp-pts">
       <div className="goal-track">
-        <div className="goal-bar" role="progressbar" aria-label={`Progresso de ${titleOf(e)}`} aria-valuenow={pctOf(e)} aria-valuemin={0} aria-valuemax={100}>
-          <i style={{ width: `${pctOf(e)}%` }} />
+        <div className="goal-bar" aria-hidden>
+          <i style={{ width: `${Math.min(100, pctOf(e))}%` }} />
         </div>
-        {e.kind === 'meta' && <GoalFlags goal={e.goal} current={e.p.current} target={e.p.target} />}
+        <GoalFlags goal={e.goal} current={e.p.current} target={e.p.target} />
       </div>
-      {e.kind === 'meta' && <NextCheckpoint goal={e.goal} current={e.p.current} target={e.p.target} unit={e.goal.unit} onAdd={() => peek({ tipo: 'meta', id: e.goal.id, edit: true })} />}
-      {e.kind === 'meta' ? (
-        <>
-          <span className="text-xs text-muted">
-            <b className="text-ink">{e.p.label}</b> · {describeMeasure(e.goal, src)}
-          </span>
-          <div className="flex flex-wrap items-center gap-1.5">
-            <span className="tag">{sourceLabel(e.goal)}</span>
-            {goalPace(e.goal, e.p, today) && <span className="text-xs text-muted">{goalPace(e.goal, e.p, today)}</span>}
-            {measureOf(e.goal).kind === 'manual' && e.goal.target ? (
-              <span className="ml-auto inline-flex gap-1">
-                <button type="button" className="icon-btn icon-btn-sm" aria-label={`Diminuir 1 em ${e.goal.title}`} onClick={() => update.mutate({ id: e.goal.id, patch: { current: Math.max(0, (e.goal.current ?? 0) - 1) } })}>
-                  <Minus className="h-3.5 w-3.5" />
-                </button>
-                <button type="button" className="icon-btn icon-btn-sm" aria-label={`Somar 1 em ${e.goal.title}`} onClick={() => update.mutate({ id: e.goal.id, patch: { current: (e.goal.current ?? 0) + 1 } })}>
-                  <Plus className="h-3.5 w-3.5" />
-                </button>
-              </span>
-            ) : null}
-          </div>
-        </>
-      ) : (
-        <>
-          <span className="text-xs text-muted">
-            <b className="text-ink">
-              {e.p.done} de {e.p.total} {e.p.total === 1 ? 'etapa' : 'etapas'}
-            </b>{' '}
-            · cada etapa é uma pendência
-          </span>
-          {e.p.next && (
-            <span className="text-xs">
-              <span className="text-muted">Próxima: </span>
-              {e.p.next.title}
-              {e.p.next.dueDate && <span className="text-muted"> · {dayMonth(e.p.next.dueDate)}</span>}
-            </span>
-          )}
-          {e.p.late > 0 && <span className="text-xs font-semibold text-[color:var(--v-status-atrasado)]">{e.p.late === 1 ? '1 etapa atrasada' : `${e.p.late} etapas atrasadas`}</span>}
-        </>
+      <NextCheckpoint goal={e.goal} current={e.p.current} target={e.p.target} unit={e.goal.unit} onAdd={() => peek({ tipo: 'meta', id: e.goal.id, edit: true })} />
+    </div>
+  )
+}
+
+const kickerOf = (e: Entry) => [pillarOf(e) ? PILLARS[pillarOf(e)!].name : 'Sem pilar', e.kind === 'meta' && measureOf(e.goal).kind !== 'manual' ? sourceLabel(e.goal) : null].filter(Boolean).join(' · ')
+
+function GoalCard({ e, src, today, onOpen }: { e: GoalEntry; src: ListProps['src']; today: string; onOpen: () => void }) {
+  return (
+    <article className="mgp-goal" aria-label={`Meta: ${titleOf(e)}`} style={{ '--p': colorOf(pillarOf(e)) } as React.CSSProperties}>
+      <Ring e={e} />
+      <div className="mgp-t">
+        <span className="mgp-k">{kickerOf(e)}</span>
+        <span className="mgp-title">
+          <button type="button" aria-label={`Abrir ${titleOf(e)}`} onClick={onOpen}>
+            {titleOf(e)}
+          </button>
+          <PeekPencil tipo="meta" id={e.goal.id} title={titleOf(e)} />
+        </span>
+        <small>
+          <b>{e.p.label}</b>
+        </small>
+        <small>{[goalPace(e.goal, e.p, today), describeMeasure(e.goal, src)].filter(Boolean).join(' · ')}</small>
+      </div>
+      <GoalSteps goal={e.goal} />
+      <GoalPoints e={e} />
+    </article>
+  )
+}
+
+/** As etapas do projeto numa linha: cheia quando feita. */
+function ProjectSteps({ e, today, onOpen }: { e: ProjectEntry; today: string; onOpen: () => void }) {
+  const max = 8
+  // as feitas primeiro, depois pelo prazo
+  const rank = (t: (typeof e.p.steps)[number]) => (t.status === 'concluido' ? '0' : `1${t.dueDate ?? '9'}`)
+  const sorted = [...e.p.steps].sort((a, b) => rank(a).localeCompare(rank(b)))
+  const steps = sorted.length > max ? sorted.slice(0, max - 1) : sorted
+  if (!steps.length) return <small>Sem etapas ainda. Abra o projeto para pôr a primeira.</small>
+  return (
+    <ol className="mgp-steps" aria-label={`Etapas de ${titleOf(e)}`}>
+      {steps.map((t) => {
+        const st = effectiveStatus(t, today)
+        const done = st === 'concluido'
+        return (
+          <li key={t.id} className={done ? 'is-done' : st === 'atrasado' ? 'is-late' : undefined}>
+            <span>{t.title}</span>
+            <small>{done ? 'feita' : t.dueDate ? `${st === 'atrasado' ? 'atrasada, era' : 'até'} ${dayMonth(t.dueDate)}` : 'sem prazo'}</small>
+          </li>
+        )
+      })}
+      {steps.length < e.p.steps.length && (
+        <li>
+          <button type="button" onClick={onOpen}>
+            Ver mais {e.p.steps.length - steps.length}
+          </button>
+        </li>
       )}
-    </BlockCard>
+    </ol>
+  )
+}
+
+function ProjectCard({ e, today, onOpen }: { e: ProjectEntry; today: string; onOpen: () => void }) {
+  return (
+    <article className="mgp-proj" aria-label={`Projeto: ${titleOf(e)}`} style={{ '--p': colorOf(pillarOf(e)) } as React.CSSProperties}>
+      <div className="mgp-ph">
+        <span className="mgp-title">
+          <button type="button" aria-label={`Abrir ${titleOf(e)}`} onClick={onOpen}>
+            {titleOf(e)}
+          </button>
+          <PeekPencil tipo="projeto" id={e.project.id} title={titleOf(e)} />
+        </span>
+        <span className="mgp-k">{kickerOf(e)}</span>
+        <small>{stepsLabel(e)}</small>
+      </div>
+      <ProjectSteps e={e} today={today} onOpen={onOpen} />
+    </article>
+  )
+}
+const stepsLabel = (e: ProjectEntry) => `${e.p.done} de ${e.p.total} ${e.p.total === 1 ? 'etapa' : 'etapas'}`
+
+/** Em destaque (23/12, opção A): a meta de prazo mais próximo. */
+function GoalHero({ e, src, today, onOpen }: { e: GoalEntry; src: ListProps['src']; today: string; onOpen: () => void }) {
+  const due = dueOf(e)!
+  return (
+    <article className="mgp-hero" aria-label={`Meta: ${titleOf(e)}`} style={{ '--p': colorOf(pillarOf(e)) } as React.CSSProperties}>
+      <Ring e={e} />
+      <div className="mgp-t">
+        <small>
+          {due < today ? 'O prazo passou' : 'Prazo mais próximo'} · {dayMonth(due)} · {kickerOf(e)}
+        </small>
+        <span className="mgp-title">
+          <button type="button" aria-label={`Abrir ${titleOf(e)}`} onClick={onOpen}>
+            {titleOf(e)}
+          </button>
+          <PeekPencil tipo="meta" id={e.goal.id} title={titleOf(e)} />
+        </span>
+        <span>
+          <b>{e.p.label}</b>
+        </span>
+        <small>{[goalPace(e.goal, e.p, today), describeMeasure(e.goal, src)].filter(Boolean).join(' · ')}</small>
+        <GoalSteps goal={e.goal} />
+      </div>
+      <GoalPoints e={e} />
+    </article>
   )
 }
 

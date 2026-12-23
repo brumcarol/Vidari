@@ -1099,3 +1099,10 @@ Ela não quis Materiais e Biblioteca iguais ao Fichário: viraram páginas comun
 - `Space.paths.plan` diz se o Montar a rotina é página própria (Casa) ou botão na Rotina (Beleza).
 - A previsão pede 16 dias (o máximo do serviço). Além disso não há previsão, e o dia fica sem símbolo: nada é inventado.
 - A cor de reserva do cômodo é só do desenho do Catálogo; nada é gravado no cômodo.
+
+## D270 — Largura de cada página e o desenho novo de Inspirações, Explorar e Metas (23/12)
+- Toda página tem duas alças invisíveis (esquerda e direita) que aparecem ao passar o mouse; puxar uma abre ou fecha os dois lados. A largura fica no aparelho, por página (`vidari:largura:pagina:<chave>`); dois cliques voltam ao normal. No celular não se aplica. `--page-w` vale também para `/ver/...`, Montar a rotina e Fichário.
+- Escolha dela: Inspirações A, Explorar A (primeiro disse B e corrigiu), Metas e projetos A.
+- Inspirações: o mural (`.im`) usa a cor do pilar; quando a mesma cor se repete, a segunda e a terceira categoria ganham outro tom. O desenho do canto sai do nome da categoria (`artOf`), sem campo novo no banco. Favorita ocupa mais espaço.
+- Explorar: a próxima visita sai do painel e vira destaque; as demais visitas marcadas continuam no painel. As categorias viram botões com ícone que filtram (saíram do painel). Lugar sem foto usa a cor e o ícone da categoria.
+- Metas: o destaque é só para meta aberta com prazo. Projeto fica em cartão largo com as etapas. "Cards" passa a ser a primeira aba para quem nunca mudou a ordem das abas.

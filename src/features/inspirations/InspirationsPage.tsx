@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Pencil, Plus, Star } from 'lucide-react'
+import { BookOpen, Camera, Dumbbell, Feather, Flower2, Music, Palette, Pencil, Plane, Plus, Scissors, Shirt, Sofa, Sparkles, Star, Utensils, type LucideIcon } from 'lucide-react'
 import { pageByKey } from '@/config/navigation'
 import { useCollection, useUpdate } from '@/data/hooks'
 import { Button, EmptyState, PillGroup } from '@/design-system/components'
@@ -7,6 +7,7 @@ import { INSPIRATION_NETWORK_LABELS, INSPIRATION_NETWORKS, type Inspiration } fr
 import { categoriesOf, childrenOf, groupLabel, groupOf, INSPIRATION_GROUPS, linkCount, matches, safeUrl, type InspirationGroup } from '@/domain/inspirations'
 import { pillarVar } from '@/domain/pillars'
 import { cn } from '@/lib/cn'
+import { fold } from '@/lib/search'
 import { todayISO } from '@/lib/format'
 import type { CalendarData } from '@/domain/calendar'
 import { PageHeader } from '../common/PageHeader'
@@ -30,9 +31,30 @@ const EMPTY: never[] = []
 /** Cores das cápsulas das subcategorias (as que não têm pilar). */
 const CAPSULE_COLORS = ['#c2577f', '#8b6bb8', '#4f6fb0', '#4e8a6a', '#b0703a', '#8a3550', '#3f8f8f', '#8a6248']
 const colorOf = (i: Inspiration) => (i.pillar ? pillarVar(i.pillar) : 'var(--v-brand)')
+/** O desenho grande no canto do bloco, pelo nome da categoria. */
+const ARTS: [RegExp, LucideIcon][] = [
+  [/cabelo|penteado|corte/, Scissors],
+  [/decora|casa|sala|quarto|movel/, Sofa],
+  [/arte|desenho|pintura|aquarela|cor/, Palette],
+  [/foto|camera|ensaio/, Camera],
+  [/roupa|look|moda|estilo|vestid/, Shirt],
+  [/receita|comida|bolo|cozinha|doce/, Utensils],
+  [/viage|viaj|destino|lugar/, Plane],
+  [/treino|exercicio|yoga|danca/, Dumbbell],
+  [/livro|leitura|estudo|frase|escrita/, BookOpen],
+  [/musica|playlist|som/, Music],
+  [/planta|flor|jardim/, Flower2],
+  [/pele|unha|make|maquia|skin|beleza/, Sparkles],
+]
+const artOf = (name: string) => ARTS.find(([re]) => re.test(fold(name)))?.[1] ?? Feather
+/** A cor do bloco: a do pilar; a segunda e a terceira categoria da mesma cor ganham outro tom, para não ficarem iguais. */
+const tileColor = (c: Inspiration, cats: Inspiration[]) => {
+  const n = cats.filter((x) => colorOf(x) === colorOf(c)).indexOf(c)
+  return n % 3 === 1 ? `color-mix(in oklab, ${colorOf(c)} 45%, #4470b8)` : n % 3 === 2 ? `color-mix(in oklab, ${colorOf(c)} 58%, #b0456c)` : colorOf(c)
+}
 const IDS = ['blocks', 'list', 'table'] as const
 type IView = (typeof IDS)[number] | AnyView
-const OPTIONS = allViewOptions(IDS, { blocks: 'capas na cor do pilar', list: 'compacta, com as bolinhas' }, {}, { things: true })
+const OPTIONS = allViewOptions(IDS, { blocks: 'mural na cor de cada categoria', list: 'compacta, com as bolinhas' }, {}, { things: true })
 const isOwn = (v: IView) => (IDS as readonly string[]).includes(v)
 const DEFAULTS: IView[] = ['blocks', 'list', 'table']
 const NO_DATES: CalendarData = { events: EMPTY, eventLogs: EMPTY, tasks: EMPTY, taskLogs: EMPTY, routine: EMPTY, routineLogs: EMPTY, habits: EMPTY, habitLogs: EMPTY }
@@ -142,7 +164,7 @@ export function InspirationsPage() {
         ) : mode === 'inicio' ? (
           view === 'blocks' ? (
             <MyOrderScope order={order}>
-              <CategoryGrid cats={order.apply(visibleCats, (c) => c.id)} all={all} onEnter={(c) => setSelected(c.id)} onEdit={edit} onNew={newCategory} />
+              <CategoryGrid cats={order.apply(visibleCats, (c) => c.id)} all={all} onEnter={(c) => setSelected(c.id)} onEdit={edit} onOpen={(i) => openItem('inspiracao', i.id)} onNew={newCategory} />
             </MyOrderScope>
           ) : view === 'list' ? (
             <StyledList
@@ -238,16 +260,15 @@ const countsOf = (c: Inspiration, all: Inspiration[]) => {
   return `${plural(subs.length, 'subcategoria', 'subcategorias')} · ${plural([c, ...subs].reduce((n, i) => n + linkCount(i.links), 0), 'link', 'links')}`
 }
 
-/** Cartão de uma categoria (a página começa por eles). */
-/** As categorias em blocos, com o ⋮⋮ da “Minha ordem” das Inspirações (3.14) e o “+ Categoria” no fim. */
-function CategoryGrid({ cats, all, onEnter, onEdit, onNew }: { cats: Inspiration[]; all: Inspiration[]; onEnter: (c: Inspiration) => void; onEdit: (c: Inspiration) => void; onNew: () => void }) {
+/** As categorias num mural (23/12, opção A), com o ⋮⋮ da “Minha ordem” e o “+ Categoria” no fim. As favoritas ficam maiores. */
+function CategoryGrid({ cats, all, onEnter, onEdit, onOpen, onNew }: { cats: Inspiration[]; all: Inspiration[]; onEnter: (c: Inspiration) => void; onEdit: (c: Inspiration) => void; onOpen: (i: Inspiration) => void; onNew: () => void }) {
   const d = useOrderDrag(cats.map((c) => c.id))
   return (
-    <div className="inspo-cats" role="list" aria-label="Categorias" {...(d ? d.gridProps : {})}>
+    <div className="im" role="list" aria-label="Categorias" {...(d ? d.gridProps : {})}>
       {cats.map((c) => (
-        <CategoryCard key={c.id} cat={c} subs={childrenOf(all, c.id)} onEnter={() => onEnter(c)} onEdit={() => onEdit(c)} drag={d ? { row: d.rowProps(c.id), handle: <DragHandle {...d.handleProps(c.id, c.name)} className="drag-handle-over" /> } : undefined} />
+        <CategoryTile key={c.id} cat={c} color={tileColor(c, cats)} subs={childrenOf(all, c.id)} onEnter={() => onEnter(c)} onEdit={() => onEdit(c)} onOpen={onOpen} drag={d ? { row: d.rowProps(c.id), handle: <DragHandle {...d.handleProps(c.id, c.name)} className="im-grip" /> } : undefined} />
       ))}
-      <div role="listitem">
+      <div role="listitem" className="im-new">
         <button type="button" className="inspo-cat-add" onClick={onNew}>
           <Plus className="h-4 w-4" /> Categoria
         </button>
@@ -256,38 +277,49 @@ function CategoryGrid({ cats, all, onEnter, onEdit, onNew }: { cats: Inspiration
   )
 }
 
-function CategoryCard({ cat, subs, onEnter, onEdit, drag }: { cat: Inspiration; subs: Inspiration[]; onEnter: () => void; onEdit: () => void; drag?: { row: { 'data-reorder-id'?: string; className?: string }; handle: React.ReactNode } }) {
+function CategoryTile({ cat, color, subs, onEnter, onEdit, onOpen, drag }: { cat: Inspiration; color: string; subs: Inspiration[]; onEnter: () => void; onEdit: () => void; onOpen: (i: Inspiration) => void; drag?: { row: { 'data-reorder-id'?: string; className?: string }; handle: React.ReactNode } }) {
   const links = [cat, ...subs].reduce((n, i) => n + linkCount(i.links), 0)
+  const Art = artOf(cat.name)
+  const max = cat.favorite ? 8 : 4
+  const shown = subs.length > max ? subs.slice(0, max - 1) : subs
   return (
-    <div role="listitem" data-reorder-id={drag?.row['data-reorder-id']} className={cn('card inspo-cat relative', drag?.row.className)} style={{ '--p': colorOf(cat) } as React.CSSProperties}>
-      {drag?.handle}
-      <button type="button" className="inspo-cat-btn" onClick={onEnter} aria-label={`Abrir ${cat.name}`}>
-        <span className="inspo-cat-cover">
-          <span className="inspo-cat-group">{groupLabel(groupOf(cat))}</span>
-          <span className="inspo-cat-name">{cat.name}</span>
+    <div role="listitem" data-reorder-id={drag?.row['data-reorder-id']} className={cn('im-tile', cat.favorite && 'is-big', drag?.row.className)} style={{ '--p': color } as React.CSSProperties}>
+      <Art className="im-art" aria-hidden />
+      <div className="im-top">
+        <button type="button" className="im-open" onClick={onEnter} aria-label={`Abrir ${cat.name}`}>
+          <small>{groupLabel(groupOf(cat))}</small>
+          <span className="im-name">{cat.name}</span>
+        </button>
+        <span className="im-acts">
+          {drag?.handle}
+          <EditPencil title={cat.name} onClick={onEdit} />
+          <FavButton item={cat} />
         </span>
-        <span className="inspo-cat-body">
-          {cat.description && <span className="inspo-cat-desc">{cat.description}</span>}
-          {subs.length > 0 ? (
-            <span className="inspo-capsules">
-              {subs.map((sub, i) => (
-                <span key={sub.id} className="inspo-capsule" style={{ '--cc': sub.pillar ? pillarVar(sub.pillar) : CAPSULE_COLORS[i % CAPSULE_COLORS.length] } as React.CSSProperties}>
-                  {sub.name}
-                </span>
-              ))}
-            </span>
-          ) : (
-            <span className="text-muted">Nenhuma subcategoria ainda</span>
+      </div>
+      {cat.description && <p className="im-desc">{cat.description}</p>}
+      {linkCount(cat.links) > 0 && <SmallBubbles item={cat} />}
+      <small className="im-count">
+        {plural(subs.length, 'subcategoria', 'subcategorias')} · {plural(links, 'link', 'links')}
+      </small>
+      {subs.length > 0 && (
+        <ul className="im-subs">
+          {shown.map((x) => (
+            <li key={x.id}>
+              <button type="button" onClick={() => onOpen(x)}>
+                {x.name}
+              </button>
+              {linkCount(x.links) > 0 && <SmallBubbles item={x} />}
+            </li>
+          ))}
+          {shown.length < subs.length && (
+            <li>
+              <button type="button" onClick={onEnter}>
+                Ver mais {subs.length - shown.length}
+              </button>
+            </li>
           )}
-          <small className="text-muted">
-            {plural(subs.length, 'subcategoria', 'subcategorias')} · {plural(links, 'link', 'links')}
-          </small>
-        </span>
-      </button>
-      <span className="inspo-cat-star">
-        <EditPencil title={cat.name} onClick={onEdit} />
-        <FavButton item={cat} />
-      </span>
+        </ul>
+      )}
     </div>
   )
 }

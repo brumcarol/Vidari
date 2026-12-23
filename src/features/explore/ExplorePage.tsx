@@ -1,4 +1,3 @@
-import { BlockCard } from '../common/BlockCard'
 import { useEffect, useMemo, useState } from 'react'
 import { PlaceStatusChip } from '../catalog/StatusChips'
 import { Compass, MapPin, Plus } from 'lucide-react'
@@ -11,13 +10,12 @@ import { citiesOf, kindsOf, mapLink, placeCatOf, placeCounts, placeMoney, placeS
 import { priceLabel } from '../house/WishDialog'
 import { CategoryDialog, CategoryMenu, type Category } from '../common/CategoryDialog'
 import { usePlaceCats } from './usePlaceCats'
-import { DuoIcon } from '@/design-system/icons/Icon'
+import { DuoIcon, Icon } from '@/design-system/icons/Icon'
 import { todayISO } from '@/lib/format'
 import { PageHeader } from '../common/PageHeader'
 import { DrawButton } from '../draw/DrawDialog'
 import { HubPanel, PanelBars, PanelEmpty, PanelRow } from '../common/HubPanel'
 import { SubpageHub } from '../common/SubpageHub'
-import { StatStrip } from '../common/StatStrip'
 import { ForeignView } from '../catalog/ForeignView'
 import { placeItem } from '../catalog/adapters'
 import { allViewOptions, type AnyView } from '../catalog/options'
@@ -125,30 +123,7 @@ export function ExplorePage() {
     { key: 'todos', n: counts.todos, label: 'Todos' },
   ]
 
-  return (
-    <MyOrderScope order={order}>
-      <PageHeader page={page} />
-      <div className="mx-auto flex max-w-[1240px] flex-col gap-5 px-4 pb-48 pt-6 tablet:px-8 tablet:pb-36">
-        <SubpageHub parent="explorar" label="Partes de Explorar" info={{ 'explorar-avaliacoes': `${reviewsToWrite} para escrever · ${reviewsDone} ${reviewsDone === 1 ? 'escrita' : 'escritas'}` }} />
-        <StatStrip label="Contadores" buttons items={STATS.map((st) => ({ key: st.key, label: st.label, value: st.n, pct: counts.todos ? (st.n / counts.todos) * 100 : 0, pressed: show === st.key, onClick: () => setShow(st.key) }))} />
-
-        <div className="page-toolbar">
-          <ViewTabs label="Visualização dos lugares" options={OPTIONS} enabled={views.enabled} value={view} onChange={setPicked} />
-          <div className="ml-auto flex flex-wrap items-center gap-2">
-            <SearchBox className="tb-search" label="Buscar em Explorar" value={find} onChange={setFind} />
-            <ViewsMenu pageLabel="Explorar" options={OPTIONS} enabled={views.enabled} onToggle={views.toggle} onMove={views.move} />
-            <DrawButton kind="lugar" />
-            <Button size="sm" onClick={() => setCreating(true)}>
-              <Plus /> Novo lugar
-            </Button>
-          </div>
-        </div>
-        <div className="flex flex-wrap items-center gap-3">
-          <CategoryMenu select cats={cats} value={kind} onChange={setKind} onEdit={(c) => setEditingCat(c)} onNew={() => setEditingCat('nova')} counts={Object.fromEntries(cats.map((c) => [c.id, places.filter((p) => placeCatOf(cats, p.kind)?.id === c.id).length]))} />
-          <FavFilter on={onlyFav} onChange={setOnlyFav} label="Só os lugares favoritos" />
-        </div>
-
-        {!isOwn(view) ? (
+  const list = !isOwn(view) ? (
           <ForeignView key={view} id={view} data={viewData} today={today} options={views.optionsOf(view)} setOptions={(p) => views.setOptions(view, p)} items={shown.map((r) => placeItem(r.p, () => openItem('lugar', r.p.id), () => editItem('lugar', r.p.id)))} />
         ) : placesQ.isLoading ? (
           <p className="m-0 text-sm text-muted">Carregando…</p>
@@ -162,7 +137,7 @@ export function ExplorePage() {
             </EmptyState>
           </div>
         ) : view === 'cards' ? (
-          <OwnGrid className="inspo-cats bcard-grid" label="Lugares" items={shown.map((r) => ({ ...r, id: r.p.id }))} name={(r) => r.p.name}>
+          <OwnGrid className="xw" label="Lugares" items={shown.map((r) => ({ ...r, id: r.p.id }))} name={(r) => r.p.name}>
             {(r) => <PlaceCard r={r} {...actions} />}
           </OwnGrid>
         ) : view === 'gallery' ? (
@@ -178,30 +153,77 @@ export function ExplorePage() {
           />
         ) : (
           <PlaceTable rows={shown} onOpen={actions.onOpen} stored={views.optionsOf('table').nt as NotionSettings | undefined} onStore={(nt) => views.setOptions('table', { nt })} />
+        )
+
+  return (
+    <MyOrderScope order={order}>
+      <PageHeader page={page} />
+      <div className="mx-auto flex max-w-[1240px] flex-col gap-5 px-4 pb-48 pt-6 tablet:px-8 tablet:pb-36">
+
+        <div className="page-toolbar">
+          <ViewTabs label="Visualização dos lugares" options={OPTIONS} enabled={views.enabled} value={view} onChange={setPicked} />
+          <div className="ml-auto flex flex-wrap items-center gap-2">
+            <SearchBox className="tb-search" label="Buscar em Explorar" value={find} onChange={setFind} />
+            <ViewsMenu pageLabel="Explorar" options={OPTIONS} enabled={views.enabled} onToggle={views.toggle} onMove={views.move} />
+            <DrawButton kind="lugar" />
+            <Button size="sm" onClick={() => setCreating(true)}>
+              <Plus /> Novo lugar
+            </Button>
+          </div>
+        </div>
+        {view === 'cards' && next[0] && <NextVisit r={next[0]} {...actions} />}
+        <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
+          <div className="xc" role="group" aria-label="Contadores">
+            {STATS.map((st) => (
+              <button key={st.key} type="button" aria-pressed={show === st.key} onClick={() => setShow(st.key)}>
+                <span>{st.label}</span> <b>{st.n}</b>
+              </button>
+            ))}
+          </div>
+          <span className="ml-auto flex flex-wrap items-center gap-3">
+          <CategoryMenu select cats={cats} value={kind} onChange={setKind} onEdit={(c) => setEditingCat(c)} onNew={() => setEditingCat('nova')} counts={Object.fromEntries(cats.map((c) => [c.id, places.filter((p) => placeCatOf(cats, p.kind)?.id === c.id).length]))} />
+          <FavFilter on={onlyFav} onChange={setOnlyFav} label="Só os lugares favoritos" />
+          </span>
+        </div>
+
+        {catCounts.some((c) => c.n) && (
+          <div className="xk" role="group" aria-label="Filtrar por categoria">
+            {catCounts
+              .filter((c) => c.n)
+              .map((c) => (
+                <button key={c.id} type="button" aria-pressed={kind === c.id} style={{ '--p': c.color } as React.CSSProperties} onClick={() => setKind(kind === c.id ? 'tudo' : c.id)}>
+                  <Icon name={c.icon} aria-hidden /> {c.name} {c.n}
+                </button>
+              ))}
+          </div>
         )}
+
+        {list}
+
+        <SubpageHub parent="explorar" label="Partes de Explorar" info={{ 'explorar-avaliacoes': `${reviewsToWrite} para escrever · ${reviewsDone} ${reviewsDone === 1 ? 'escrita' : 'escritas'}` }} />
 
         <HubPanel
           pageKey="explorar"
           pageLabel="Explorar"
           blocks={[
             {
-              id: 'proximas',
-              title: 'Próximas visitas',
-              size: 'm',
-              body: next.length ? (
-                next.map((r) => <PanelRow key={r.p.id} media={<PlaceThumb p={r.p} />} title={r.p.name} sub={[visitLabel(r.s.visit!), r.p.city].filter(Boolean).join(' · ')} onOpen={() => openItem('lugar', r.p.id)} end={r.s.overdue ? <Button size="sm" variant="secondary" onClick={() => markVisited(r)}>Fui!</Button> : undefined} />)
-              ) : (
-                <PanelEmpty>Nenhuma visita marcada. Agende pelo lugar e ela aparece aqui (e no Calendário).</PanelEmpty>
-              ),
-            },
-            {
               id: 'visitados',
               title: 'Últimos visitados',
-              size: 'm',
+              size: 'p',
               body: visited.length ? (
                 visited.map((r) => <PanelRow key={r.p.id} media={<PlaceThumb p={r.p} />} title={r.p.name} sub={[r.p.visitedOn ? shortDate(r.p.visitedOn) : null, r.p.city].filter(Boolean).join(' · ')} onOpen={() => openItem('lugar', r.p.id)} end={r.p.rating ? <span className="text-xs text-brand" aria-label={`nota ${r.p.rating}`}>{stars(r.p.rating)}</span> : undefined} />)
               ) : (
                 <PanelEmpty>Quando você for a um lugar, ele aparece aqui com a nota.</PanelEmpty>
+              ),
+            },
+            {
+              id: 'avaliar',
+              title: 'Para avaliar',
+              size: 'p',
+              body: toReview.length ? (
+                toReview.map((r) => <PanelRow key={r.p.id} media={<PlaceThumb p={r.p} />} title={r.p.name} sub={reviewOf(r.p)?.status === 'rascunho' ? 'rascunho' : 'para escrever'} onOpen={() => openItem('lugar', r.p.id)} end={<Button size="sm" onClick={() => review(r.p)}>Avaliar</Button>} />)
+              ) : (
+                <PanelEmpty>Nenhum lugar esperando avaliação.</PanelEmpty>
               ),
             },
             {
@@ -214,26 +236,18 @@ export function ExplorePage() {
                 <PanelEmpty>Os lugares que você quer conhecer aparecem aqui, por cidade.</PanelEmpty>
               ),
             },
-            {
-              id: 'avaliar',
-              title: 'Para avaliar',
-              size: 'p',
-              body: toReview.length ? (
-                toReview.map((r) => <PanelRow key={r.p.id} title={r.p.name} sub={reviewOf(r.p)?.status === 'rascunho' ? 'rascunho' : 'para escrever'} onOpen={() => openItem('lugar', r.p.id)} end={<Button size="sm" variant="secondary" onClick={() => review(r.p)}>Avaliar</Button>} />)
-              ) : (
-                <PanelEmpty>Nenhum lugar esperando avaliação.</PanelEmpty>
-              ),
-            },
-            {
-              id: 'categorias',
-              title: 'Categorias',
-              size: 'p',
-              body: catCounts.some((c) => c.n) ? (
-                <PanelBars label="Lugares por categoria" rows={catCounts.filter((c) => c.n).sort((x, y) => y.n - x.n).map((c) => ({ key: c.id, label: c.name, n: c.n, max: Math.max(...catCounts.map((x) => x.n)), color: c.color }))} />
-              ) : (
-                <PanelEmpty>Quantos lugares você tem em cada categoria aparecem aqui.</PanelEmpty>
-              ),
-            },
+            ...(next.length > 1
+              ? [
+                  {
+                    id: 'proximas',
+                    title: 'Próximas visitas',
+                    size: 'm' as const,
+                    body: (
+                      next.slice(1).map((r) => <PanelRow key={r.p.id} media={<PlaceThumb p={r.p} />} title={r.p.name} sub={[visitLabel(r.s.visit!), r.p.city].filter(Boolean).join(' · ')} onOpen={() => openItem('lugar', r.p.id)} end={r.s.overdue ? <Button size="sm" variant="secondary" onClick={() => markVisited(r)}>Fui!</Button> : undefined} />)
+                    ),
+                  },
+                ]
+              : []),
           ]}
         />
       </div>
@@ -343,60 +357,86 @@ function PlaceCardFacts({ p }: { p: Place }) {
   return <small className="place-facts">{bits.join(' · ')}</small>
 }
 
+/** A foto do lugar; sem foto, a cor e o ícone da categoria. */
+function PlaceCover({ p }: { p: Place }) {
+  const { cats } = usePlaceCats()
+  const cat = p.kind ? placeCatOf(cats, p.kind) : null
+  const photo = p.photo ?? p.photos[0]
+  return (
+    <span className="xt-ph" style={{ '--p': cat?.color ?? `oklch(.55 .09 ${hueOf(p.kind ?? p.name)})` } as React.CSSProperties}>
+      {cat ? <Icon name={cat.icon} strokeWidth={1.2} aria-hidden /> : <MapPin strokeWidth={1.2} aria-hidden />}
+      {photo && <Photo src={photo} alt="" className="xt-img" />}
+    </span>
+  )
+}
+
+/** A próxima visita em destaque (23/12, opção A): a foto grande e, ao lado, quando é e o que dá para fazer. */
+function NextVisit({ r, onOpen, onSchedule, onVisited }: { r: Row } & Actions) {
+  const { p, s } = r
+  const about = [p.kind, p.city, p.price, ...p.tags.slice(0, 1)].filter(Boolean).join(' · ')
+  return (
+    <section className="xh" aria-label="Próxima visita">
+      <PlaceCover p={p} />
+      <div className="xh-t">
+        <span>
+          {s.overdue ? 'A visita já passou' : 'Próxima visita'} · {visitLabel(s.visit!)}
+        </span>
+        <h2>{p.name}</h2>
+        {about && <p>{about}</p>}
+        <div className="flex flex-wrap gap-2">
+          <Button variant="secondary" onClick={() => onOpen(r)}>
+            Ver o lugar
+          </Button>
+          {s.overdue && <Button onClick={() => onVisited(r)}>Fui!</Button>}
+          <Button onClick={() => onSchedule(r)}>{s.overdue ? 'Remarcar' : 'Mudar a data'}</Button>
+        </div>
+      </div>
+    </section>
+  )
+}
+
+/** O lugar em cartão (23/12, opção A): a foto em cima; embaixo, o nome, onde fica e a próxima ação. */
 function PlaceCard({ r, ...a }: { r: Row } & Actions) {
   const { p } = r
-  const { cats } = usePlaceCats()
   const map = mapLink(p)
-  const where = [p.address, p.city].filter(Boolean).join(' · ')
-  const color = (p.kind ? placeCatOf(cats, p.kind)?.color : null) ?? `oklch(.55 .09 ${hueOf(p.kind ?? p.name)})`
+  const about = [p.kind, p.address, p.city, p.price, ...p.tags.slice(0, 2)].filter(Boolean).join(' · ')
   return (
-    <BlockCard
-      as="article"
-      label={p.name}
-      className="h-full"
-      color={color}
-      kicker={['Lugar', p.kind, p.city].filter(Boolean).join(' · ')}
-      title={p.name}
-      image={p.photo}
-      onOpen={() => a.onOpen(r)}
-      actions={
-        <>
-          <PlaceFav p={p} />
-          <PeekPencil tipo="lugar" id={p.id} title={p.name} />
-        </>
-      }
-      capsules={[p.price ? { text: p.price } : null, ...p.tags.slice(0, 3).map((t) => ({ text: t }))]}
-      meta={
-        where ? (
-          <span className="flex items-start gap-1">
-            <MapPin className="mt-0.5 h-3 w-3 flex-none" aria-hidden />
-            <span>
-              {where}
-              {map && (
-                <>
-                  {' · '}
-                  <a href={map} target="_blank" rel="noopener noreferrer" className="text-brand">
-                    abrir no mapa ↗
-                  </a>
-                </>
-              )}
-            </span>
-          </span>
-        ) : null
-      }
-    >
-      <div className="self-start">
-        <StatusTag r={r} />
+    <article className="xt" aria-label={p.name}>
+      <button type="button" className="xt-open" onClick={() => a.onOpen(r)} aria-label={`Abrir ${p.name}`}>
+        <PlaceCover p={p} />
+        <span className="xt-name">{p.name}</span>
+      </button>
+      <span className="xt-acts">
+        <PlaceFav p={p} />
+        <PeekPencil tipo="lugar" id={p.id} title={p.name} />
+      </span>
+      <div className="xt-t">
+        {(about || map) && (
+          <small>
+            {about}
+            {map && (
+              <>
+                {about && ' · '}
+                <a href={map} target="_blank" rel="noopener noreferrer">
+                  abrir no mapa ↗
+                </a>
+              </>
+            )}
+          </small>
+        )}
+        <PlaceCardFacts p={p} />
+        {r.s.status === 'visitado' && (p.review.liked || p.review.again) && (
+          <small className="xt-quote">
+            {p.review.liked ? `“${p.review.liked}”` : ''}
+            {p.review.again ? `${p.review.liked ? ' · ' : ''}${PLACE_AGAIN_LABELS[p.review.again]}` : ''}
+          </small>
+        )}
+        <div className="xt-more">
+          <PlaceActions r={r} {...a} />
+          <StatusTag r={r} />
+        </div>
       </div>
-      <PlaceCardFacts p={p} />
-      {r.s.status === 'visitado' && (p.review.liked || p.review.again) && (
-        <span className="text-xs italic text-muted">
-          {p.review.liked ? `“${p.review.liked}”` : ''}
-          {p.review.again ? `${p.review.liked ? ' · ' : ''}${PLACE_AGAIN_LABELS[p.review.again]}` : ''}
-        </span>
-      )}
-      <PlaceActions r={r} {...a} />
-    </BlockCard>
+    </article>
   )
 }
 

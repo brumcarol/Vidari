@@ -406,7 +406,7 @@ Novo pedido: as outras páginas de Finanças parecidas com essas; os botões da 
 5. Páginas completas no padrão de filmes e livros em todo o app. Mandar prévia antes.
 6. Avaliação do lugar aparece no Calendário geral, no dia da visita.
 
-## Pedidos de 23/12 (1, 2, 3, 4, 6 e 7 feitos; 5 na prévia, esperando ela escolher A ou B em cada página: https://claude.ai/artifact/Bj8b8egDgwXbBWoawH1ZgZ)
+## Pedidos de 23/12 (todos feitos; no 5 ela escolheu Inspirações A, Explorar A e Metas A; prévia: https://claude.ai/artifact/Bj8b8egDgwXbBWoawH1ZgZ)
 1. Montar a rotina geral: faltam os itens de Estudos (depois entram Espiritualidade e Organização).
 2. Hábitos › Evolução: barra de pesquisa ao lado do olho.
 3. Catálogo de cômodos: cada cômodo com a sua cor no bloco, como já é nas frequências.
@@ -414,3 +414,4 @@ Novo pedido: as outras páginas de Finanças parecidas com essas; os botões da 
 5. Inspirações, página principal do Explorar e Metas e projetos: melhorar o visual. Mandar prévia antes.
 6. Avaliações do Explorar: diminuir só um pouco o bloco largo do lugar.
 7. Calendário geral (Diário, Semanal e Mensal): em cada dia, os graus e um símbolo do tempo (sol, chuva, nublado).
+8. Todas as páginas: puxar a beirada (esquerda ou direita) para mudar a largura, abrindo os dois lados juntos. Alça invisível.

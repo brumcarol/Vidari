@@ -80,6 +80,9 @@ test('Metas e projetos: meta que conta sozinha, meta manual, projeto com etapas 
   await filtro.getByRole('button', { name: 'Em progresso' }).click()
 
   // visualizações
+  await expect(page.getByRole('region', { name: 'Metas', exact: true }).getByRole('article')).toHaveCount(2)
+  await expect(page.getByRole('region', { name: 'Projetos', exact: true }).getByRole('article')).toHaveCount(1)
+  await page.getByRole('tab', { name: 'Por pilar' }).click()
   await expect(page.getByRole('region', { name: 'Estudos' })).toBeVisible()
   await page.getByRole('tab', { name: 'Linha do tempo' }).click()
   await expect(page.getByRole('region', { name: 'Linha do tempo' }).getByRole('button', { name: 'Planejar a viagem', exact: true })).toBeVisible()

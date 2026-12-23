@@ -160,7 +160,7 @@ test('Páginas principais como painel: blocos, Personalizar (mostrar, ordem), l�
   for (const [path, names] of [
     ['/biblioteca', ['Lendo agora', 'Meta de leitura do ano', 'Estante', 'Últimos lidos', 'Citações guardadas', 'Para avaliar']],
     ['/ouvir', ['Tocados há pouco', 'Favoritos', 'Ambiente do momento', 'Playlists', 'Frequências por intenção']],
-    ['/explorar', ['Próximas visitas', 'Últimos visitados', 'Quero conhecer', 'Para avaliar', 'Categorias']],
+    ['/explorar', ['Próxima visita', 'Últimos visitados', 'Para avaliar', 'Quero conhecer']],
     ['/pilares/espiritualidade', ['Lua de hoje', 'Próximas datas do calendário espiritual', 'Práticas da semana', 'Atalhos']],
   ] as const) {
     await page.goto(path)
@@ -252,7 +252,7 @@ test('Minha ordem em Metas e no Catálogo de cômodos (cômodos e tarefas)', asy
     await d.getByRole('button', { name: 'Criar meta' }).click()
     await expect(page.getByRole('article', { name: `Meta: ${name}` })).toBeVisible()
   }
-  const goals = () => page.locator('.bcard-grid [data-reorder-id]').evaluateAll((els) => els.map((e) => e.textContent ?? ''))
+  const goals = () => page.locator('.mgp [data-reorder-id]').evaluateAll((els) => els.map((e) => e.textContent ?? ''))
   const g0 = (await goals())[0]!.includes('Meta A') ? 'Meta A (exemplo)' : 'Meta B (exemplo)'
   const g1 = g0 === 'Meta A (exemplo)' ? 'Meta B (exemplo)' : 'Meta A (exemplo)'
   await page.getByRole('button', { name: `Mudar a ordem: ${g1}` }).focus()

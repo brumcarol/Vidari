@@ -1237,3 +1237,9 @@ Listas com data no Calendário; aviso de estoque da casa e dos gatos; dia de tre
 - Casa › Montar a rotina: página própria no menu; saiu o botão da Rotina da casa. Na Beleza o botão continua.
 - Avaliações do Explorar: o bloco largo do lugar um pouco menor.
 - Calendário: símbolo do tempo e graus em cada dia, no Mensal, Semanal, Diário, Semana por hora e Lista do mês. Duas semanas para trás e 16 dias para a frente. Sem cidade, um convite para escolher.
+
+## 23/12 — Largura das páginas, Inspirações, Explorar e Metas e projetos ✔
+- Em todas as páginas dá para puxar a beirada do conteúdo, dos dois lados, e cada página guarda a sua largura.
+- Inspirações: mural na cor de cada categoria, com as subcategorias e os links abrindo direto; as favoritas ficam maiores.
+- Explorar: a próxima visita em destaque, contadores numa linha, categorias com ícone e os lugares em cartões com foto; embaixo, Últimos visitados, Para avaliar e Quero conhecer.
+- Metas e projetos: a meta de prazo mais próximo em destaque, as metas com anel e os projetos com as etapas.

@@ -18,7 +18,7 @@ test('todas as páginas novas têm o botão Visualizações, com as próprias pr
     ['/casa', ['Resumo', 'Por cômodo', 'Por frequência', 'Lista']],
     ['/casa/catalogo', ['Blocos', 'Abas', 'Seções', 'Tabela', 'Cards']],
     ['/casa/rotina', ['Diária', 'Semanal', 'Mensal', 'Corrente', 'Lista']],
-    ['/metas-e-projetos', ['Por pilar', 'Cards', 'Linha do tempo', 'Tabela']],
+    ['/metas-e-projetos', ['Cards', 'Por pilar', 'Linha do tempo', 'Tabela']],
     ['/explorar', ['Cards', 'Tabela', 'Galeria', 'Moodboard', 'Lista']],
     ['/inspiracoes', ['Blocos', 'Lista', 'Tabela']],
   ]
