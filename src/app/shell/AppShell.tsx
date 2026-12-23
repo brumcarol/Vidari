@@ -100,6 +100,8 @@ export function AppShell() {
   const regionSig = JSON.stringify(regionPrefs())
   const matches = useMatches()
   const pageKey = [...matches].reverse().find((m) => m.staticData?.pageKey)?.staticData.pageKey ?? null
+  // a largura é de cada página; nas páginas dos itens, de cada tipo (ex.: /ver/lugar)
+  const widthKey = pageKey ?? ((matches[matches.length - 1]?.pathname ?? '').split('/').slice(1, 3).join('-') || 'x')
   const isTablet = useMediaQuery(BREAKPOINTS.tablet)
   const isDesktop = useMediaQuery(BREAKPOINTS.desktop)
   const { sidebarCollapsed, toggleSidebar } = useUI()
@@ -145,7 +147,7 @@ export function AppShell() {
           </div>
         </div>
         <main id="conteudo" className="relative flex-1 pb-24 tablet:pb-0" data-page={pageKey ?? undefined}>
-          {isTablet && <PageWidth key={pageKey ?? 'x'} pageKey={pageKey ?? 'x'} />}
+          {isTablet && <PageWidth key={widthKey} pageKey={widthKey} />}
           <PageKeyContext.Provider value={pageKey}>
             <Fragment key={regionSig}>
               <BootGate>
@@ -178,14 +180,18 @@ export function AppShell() {
 const WIDTHS: [string, number][] = [
   ['.max-w-\\[1240px\\]', 1240],
   ['.max-w-\\[1320px\\]', 1320],
+  // as páginas grandes dos itens e dos poemas
+  ['.item-page', 1240],
+  ['.pm-page', 1240],
+  // tela inteira (Fichário, Materiais, Biblioteca de estudos): começa ocupando tudo
+  ['.fch', 2400],
   ['.max-w-\\[960px\\]', 960],
   ['.max-w-2xl', 672],
 ]
 
 /**
- * Largura de cada página (21/12): a beirada direita do conteúdo pode ser arrastada para alargar ou estreitar
- * a página (como no Notion). Fica guardada por página, no aparelho; dois cliques voltam à largura de sempre.
- * Vale para as páginas com contêiner centralizado (as de tela inteira, como o Fichário, já têm a própria).
+ * Largura de cada página (21/12): as duas beiradas do conteúdo podem ser arrastadas para alargar ou estreitar
+ * a página (23/12: também a da esquerda); os dois lados abrem juntos. Fica guardada por página, no aparelho; dois cliques voltam à largura de sempre.
  */
 function PageWidth({ pageKey }: { pageKey: string }) {
   const [box, setBox] = useState<{ els: HTMLElement[]; def: number } | null>(null)
@@ -225,5 +231,11 @@ function PageWidthHandle({ pageKey, els, def }: { pageKey: string; els: HTMLElem
       for (const el of els) el.style.maxWidth = ''
     }
   }, [w.size, def, els])
-  return <ResizeHandle label="Largura desta página" {...w} factor={2} className="page-w-rs" />
+  const limit = () => document.getElementById('conteudo')?.clientWidth ?? w.max
+  return (
+    <>
+      <ResizeHandle label="Largura desta página (lado esquerdo)" {...w} factor={2} side="left" limit={limit} className="page-w-rs is-l" />
+      <ResizeHandle label="Largura desta página (lado direito)" {...w} factor={2} limit={limit} className="page-w-rs" />
+    </>
+  )
 }

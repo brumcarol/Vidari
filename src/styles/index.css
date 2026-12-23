@@ -4036,7 +4036,7 @@ span.panel-row-main { cursor: default; }
 .rv-mini-feel span { padding: .1rem .55rem; border: 1px solid var(--v-line); border-radius: 999px; background: var(--v-surface); font-size: .71875rem; }
 
 /* ---------- Página da saga (versão 1, aprovada em 09/12) ---------- */
-.saga-page { width: min(1240px, calc(100% - 2rem)); margin: 1.25rem auto 12rem; display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); border: 1px solid var(--v-card-border); border-radius: 24px; overflow: hidden; background: var(--v-surface); }
+.saga-page { width: calc(100% - 2rem); max-width: 1240px; margin: 1.25rem auto 12rem; display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); border: 1px solid var(--v-card-border); border-radius: 24px; overflow: hidden; background: var(--v-surface); }
 .saga-main { display: flex; flex-direction: column; gap: 1.4rem; padding: 1rem clamp(1rem, 3vw, 1.9rem) 1.9rem; min-width: 0; }
 .saga-main > .item-back { align-self: flex-start; margin-bottom: -.4rem; }
 .saga-top { display: grid; grid-template-columns: minmax(0, 1fr) 12.5rem; gap: 1.4rem; align-items: start; }
@@ -4076,7 +4076,7 @@ span.panel-row-main { cursor: default; }
 .bk-link-btn { padding: .35rem .85rem; border: 1px solid var(--v-line); border-radius: 999px; background: var(--v-surface); color: var(--v-ink); font: 600 .8125rem var(--font-body); cursor: pointer; }
 .bk-link-btn:hover { border-color: var(--v-brand); color: var(--v-brand); }
 @media (prefers-reduced-motion: reduce) { .saga-vol .hc { transition: none; } }
-@media (min-width: 768px) { .saga-page { width: min(1240px, calc(100% - 4rem)); } }
+@media (min-width: 768px) { .saga-page { width: calc(100% - 4rem); } }
 @media (max-width: 860px) {
   .saga-page { grid-template-columns: 1fr; }
   .saga-side { border-left: 0; border-top: 1px solid var(--v-card-border); }
@@ -4085,7 +4085,7 @@ span.panel-row-main { cursor: default; }
 }
 
 /* ---------- Sagas (prévia de 09/12): faixa, abas, lista dos livros e a subpágina ---------- */
-.item-page .saga-page { width: 100%; margin: 0; }
+.item-page .saga-page { width: 100%; max-width: none; margin: 0; }
 .sg-hero-in { display: grid; grid-template-columns: minmax(0, 17rem) minmax(0, 1fr); gap: clamp(1rem, 3vw, 2.2rem); align-items: center; margin-top: .4rem; }
 .sg-hero-books { display: flex; align-items: flex-end; gap: .55rem; }
 .sg-hero-books > .hc { flex: 1 1 0; min-width: 0; max-width: 7.5rem; }
@@ -10461,3 +10461,11 @@ button.oitem:hover { box-shadow: inset 0 0 0 1.5px var(--c); }
 .week-head > .wx-mark { grid-column: 1 / -1; }
 .week-col.is-today .week-head :is(.week-day, .week-wd, .week-num) { color: inherit; }
 .week-col.is-today .week-head .wx-mark, .week-col.is-today .week-head .wx-mark small { color: inherit; }
+
+/* 23/12: a largura de cada página, puxada pelas duas beiradas (a alça só aparece ao passar o mouse, a pedido dela) */
+#conteudo :is(.item-page, .pm-page, .vi-wrap, .es-lang-hero-in, .route-pending) { max-width: var(--page-w, 1240px); }
+#conteudo .page-w-rs { width: 14px; left: min(calc(50% + var(--page-w, 1240px) / 2 - 7px), calc(100% - 14px)); }
+#conteudo .page-w-rs.is-l { left: max(calc(50% - var(--page-w, 1240px) / 2 - 7px), 10px); }
+.page-w-rs.rs-handle::after { left: 6px; }
+@media (min-width: 48rem) { .fch { width: calc(100% - 2 * clamp(.6rem, 2vw, 1.4rem)); margin-inline: auto; } }
+@media print { .page-w-rs { display: none; } }

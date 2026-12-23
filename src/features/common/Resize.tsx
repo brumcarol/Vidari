@@ -32,7 +32,7 @@ export function useStoredSize(key: string, def: number, min: number, max: number
  * A alça de arrastar (uma barrinha vertical na beirada). `factor` 2 serve para o que fica no meio da tela
  * (a página centralizada cresce para os dois lados); `side` 'left' para a alça na beirada esquerda.
  */
-export function ResizeHandle({ label, size, setSize, reset, min, max, factor = 1, side = 'right', className, style }: { label: string; size: number; setSize: (v: number) => void; reset: () => void; min: number; max: number; factor?: number; side?: 'left' | 'right'; className?: string; style?: CSSProperties }) {
+export function ResizeHandle({ label, size, setSize, reset, min, max, factor = 1, side = 'right', limit, className, style }: { label: string; size: number; setSize: (v: number) => void; reset: () => void; min: number; max: number; factor?: number; side?: 'left' | 'right'; /** o que cabe na tela agora: arrastar começa e termina no que se vê */ limit?: () => number; className?: string; style?: CSSProperties }) {
   const [active, setActive] = useState(false)
   const dir = side === 'right' ? 1 : -1
   return (
@@ -51,11 +51,12 @@ export function ResizeHandle({ label, size, setSize, reset, min, max, factor = 1
         if (e.button !== 0) return
         e.preventDefault()
         const start = e.clientX
-        const from = size
+        const room = limit?.() ?? max
+        const from = Math.min(size, room)
         const el = e.currentTarget
         el.setPointerCapture(e.pointerId)
         setActive(true)
-        const move = (ev: PointerEvent) => setSize(from + (ev.clientX - start) * factor * dir)
+        const move = (ev: PointerEvent) => setSize(Math.min(room, from + (ev.clientX - start) * factor * dir))
         const up = () => {
           setActive(false)
           el.removeEventListener('pointermove', move)

@@ -19,8 +19,8 @@ test('Largura: arrastar a beirada da página e dos quadros do dia (computador)',
   // dois cliques voltam ao tamanho de sempre
   await side.dblclick()
   await expect.poll(async () => Math.round((await card.boundingBox())!.width)).toBe(Math.round(before))
-  // a página: a alça na beirada direita do conteúdo; estreitar e ver que fica guardado
-  const edge = page.getByRole('separator', { name: 'Largura desta página' })
+  // a página: as alças nas duas beiradas do conteúdo; estreitar pela direita e ver que fica guardado
+  const edge = page.getByRole('separator', { name: 'Largura desta página (lado direito)' })
   const eb = (await edge.boundingBox())!
   await page.mouse.move(eb.x + 5, eb.y + 300)
   await page.mouse.down()
@@ -30,8 +30,20 @@ test('Largura: arrastar a beirada da página e dos quadros do dia (computador)',
   await page.reload()
   await expect(card).toBeVisible()
   expect((await card.boundingBox())!.width).toBeLessThan(before - 150)
-  await page.getByRole('separator', { name: 'Largura desta página' }).dblclick()
+  const left = page.getByRole('separator', { name: 'Largura desta página (lado esquerdo)' })
+  await left.dblclick()
   await expect.poll(async () => Math.round((await card.boundingBox())!.width)).toBe(Math.round(before))
+  // pela esquerda: puxar para dentro estreita os dois lados
+  const x0 = (await card.boundingBox())!.x
+  const lb = (await left.boundingBox())!
+  await page.mouse.move(lb.x + 7, lb.y + 300)
+  await page.mouse.down()
+  await page.mouse.move(lb.x + 107, lb.y + 300, { steps: 5 })
+  await page.mouse.up()
+  await expect.poll(async () => (await card.boundingBox())!.x).toBeGreaterThan(x0 + 60)
+  // cada página tem a sua: a de Hábitos continua como era
+  await page.goto('/habitos')
+  await expect(page.getByRole('separator', { name: 'Largura desta página (lado esquerdo)' })).toHaveAttribute('aria-valuenow', '1240')
 })
 
 test('Largura: arrastar a beirada do título de uma coluna da tabela', async ({ page }, info) => {
