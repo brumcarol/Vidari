@@ -60,7 +60,7 @@ export type BookPager = { page: number; onPage: (p: number) => void; label: stri
  * Um livro no Diário de leitura (23/12): a faixa de cor com o livro fica à esquerda e a direita tem três páginas,
  * a avaliação, as frases (cada uma com o comentário dela) e o diário (os relatos de cada progresso).
  */
-export function BookDiaryPage({ book, entries, onBack, backLabel = 'Diário de leitura', compact, pager }: { book: Book; entries: ReadingEntry[]; onBack?: () => void; backLabel?: string; /** paginazinha: só o principal, sem editar */ compact?: boolean; pager?: BookPager }) {
+export function BookDiaryPage({ startWriting, book, entries, onBack, backLabel = 'Diário de leitura', compact, pager }: { /** já abre escrevendo a avaliação */ startWriting?: boolean; book: Book; entries: ReadingEntry[]; onBack?: () => void; backLabel?: string; /** paginazinha: só o principal, sem editar */ compact?: boolean; pager?: BookPager }) {
   const reviews = useCollection('reviews').data ?? []
   const genresQ = useCollection('genres').data
   const update = useUpdate('books')
@@ -68,11 +68,12 @@ export function BookDiaryPage({ book, entries, onBack, backLabel = 'Diário de l
   const updateReview = useUpdate('reviews')
   const today = todayISO()
   // quem está lendo cai direto no diário, para registrar; nos terminados, na avaliação
-  const [own, setOwn] = useState(book.status === 'lido' || compact ? 0 : 2)
+  const [own, setOwn] = useState(book.status === 'lido' || compact || startWriting ? 0 : 2)
   const at = pager?.page ?? own
   const go = pager?.onPage ?? setOwn
   const [target, setTarget] = useState<EntryTarget | null>(null)
-  const [writer, setWriter] = useState<WriterTarget | null>(null)
+  const mine: WriterTarget = { ref: { targetType: 'livro', targetId: book.id }, label: book.title, kindLabel: 'Livro', poster: book.cover, finishedOn: book.finishedOn, ratingBookId: book.id, rating: book.rating }
+  const [writer, setWriter] = useState<WriterTarget | null>(startWriting ? mine : null)
   const [editing, setEditing] = useState<'fields' | 'criteria' | null>(null)
   const criteria = useCriteria()
   const fields = useFields()
@@ -84,7 +85,7 @@ export function BookDiaryPage({ book, entries, onBack, backLabel = 'Diário de l
   const genreNames = useMemo(() => new Map((genresQ ?? []).map((g) => [g.id, g.name])), [genresQ])
   const [step, setStep] = useState(0)
   const steps = reviewStepCount('livro')
-  const write = () => (setStep(0), setWriter({ ref: { targetType: 'livro', targetId: book.id }, label: book.title, kindLabel: 'Livro', poster: book.cover, finishedOn: book.finishedOn, ratingBookId: book.id, rating: book.rating }))
+  const write = () => (setStep(0), setWriter(mine))
   const n = currentReadingNumber(book)
   const reread = () => {
     if (!window.confirm(`Começar a ${n + 1}ª leitura de “${book.title}”? A leitura que terminou fica guardada em Releituras, com os registros dela.`)) return

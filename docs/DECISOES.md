@@ -1207,3 +1207,4 @@ Ela não quis Materiais e Biblioteca iguais ao Fichário: viraram páginas comun
 - Os dois Diários entram na Rotina uma vez, ao abrir o Diário (`diario-rotinas.auto`). Se ela tirar, não voltam.
 - `DayPicker` (common) substitui o calendário do navegador onde ele aparecia quadrado.
 - Revisto no mesmo dia: dois botões grandes (`rv-two`, os das Avaliações) no lugar dos três; sem categoria, o nome indica Limpeza, Higiene, Lavanderia… (`homeCatOf`), sempre no geral da casa. As categorias se editam no ícone do Estoque.
+- A avaliação do livro se escreve só no Diário de leitura (`?escrever=true`); a página do livro ficou com o botão Diário de leitura. O “me lembra” busca em tudo o que dá para ligar no app (`useLinkables`) e guarda `refType` para abrir a página certa.

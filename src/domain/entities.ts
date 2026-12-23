@@ -713,6 +713,8 @@ export const reviewLinkSchema = z.object({
   kind: z.enum(REVIEW_LINK_KINDS).catch('outro'),
   label: z.string().max(200),
   refId: z.string().nullable().optional(),
+  /** o tipo da coisa no app (poema, meta, receita…), para abrir a página dela */
+  refType: z.string().max(40).nullable().optional(),
   url: z.string().max(2000).nullable().optional(),
   /** a etapa/pergunta onde a ligação foi feita */
   questionId: z.string().max(120).nullable().optional(),

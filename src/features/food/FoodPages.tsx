@@ -1071,6 +1071,19 @@ export function StockView({ food, scope, onOpen }: { food: Food; scope: 'aliment
   ]
   return (
     <>
+      {scope === 'tudo' && (
+        <div className="rv-two" role="group" aria-label="Tipo de produto">
+          {([['alimentacao', 'alimentos', 'o que se come e bebe'], ['casa', 'geral da casa', 'limpeza, higiene e o resto']] as const).map(([id, label, hint]) => (
+            <button key={id} type="button" aria-pressed={kind === id} onClick={() => (setKind(kind === id ? '' : id), setWhere(''))}>
+              <b>{food.items.filter((it) => inScope(it, id)).length}</b>
+              <span>
+                {label}
+                <small>{kind === id ? 'toque de novo para ver tudo' : hint}</small>
+              </span>
+            </button>
+          ))}
+        </div>
+      )}
       <div className="flex flex-wrap items-center gap-2">
         <ViewTabs label="Jeito de ver o estoque" options={STOCK_VIEWS} enabled={views.enabled} value={view} onChange={setPicked} />
         <span className="ml-auto flex flex-wrap items-center gap-2">
@@ -1087,19 +1100,6 @@ export function StockView({ food, scope, onOpen }: { food: Food; scope: 'aliment
         </Button>
         </span>
       </div>
-      {scope === 'tudo' && (
-        <div className="rv-two" role="group" aria-label="Tipo de produto">
-          {([['alimentacao', 'alimentos', 'o que se come e bebe'], ['casa', 'geral da casa', 'limpeza, higiene e o resto']] as const).map(([id, label, hint]) => (
-            <button key={id} type="button" aria-pressed={kind === id} onClick={() => (setKind(kind === id ? '' : id), setWhere(''))}>
-              <b>{food.items.filter((it) => inScope(it, id)).length}</b>
-              <span>
-                {label}
-                <small>{kind === id ? 'toque de novo para ver tudo' : hint}</small>
-              </span>
-            </button>
-          ))}
-        </div>
-      )}
       {view === 'cards' && (
         <>
           <div className="chips-plus">

@@ -1322,3 +1322,4 @@ Páginas inteiras sem buracos e sem nada na cor do fundo; Metas com contagem em 
 
 ## 23/12 (ajustes) ✔
 Casa: atrasadas, grandes e este mês em três blocos iguais; Estoque também na Casa, com Todos, Alimentos e Geral da casa. Tudo o que é comprado entra no estoque, até o que foi só digitado na lista. Campos e calendário arredondados (Montar prato, Gerar lista, Nova lista, Caderno). Diários na Rotina sozinhos, com o horário para escolher. Avaliação do livro escrita na própria página. Biblioteca: painel com a largura toda e mais baixo.
+- Estoque: Alimentos e Geral da casa em cima de tudo, em botões grandes, e categorias editáveis. Livro: a avaliação se escreve só no Diário de leitura, na largura da página. “Me lembra”: buscar e escolher entre o que já está no app.

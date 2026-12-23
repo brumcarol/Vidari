@@ -52,7 +52,7 @@ export function ReadingDiaryPage() {
       <PageHeader page={book ? { ...page, label: book.title } : page} />
       <div className="mx-auto flex max-w-[1240px] flex-col gap-5 px-4 pb-48 pt-6 tablet:px-8 tablet:pb-36">
         {book ? (
-          <BookDiaryPage book={book} entries={d.byBook.get(book.id) ?? []} onBack={back} backLabel={key === 'diario-leitura-meu' ? 'Meu diário' : key === 'diario-leitura-lendo' ? 'Lendo agora' : 'Diário de leitura'} />
+          <BookDiaryPage key={book.id} startWriting={search.escrever} book={book} entries={d.byBook.get(book.id) ?? []} onBack={back} backLabel={key === 'diario-leitura-meu' ? 'Meu diário' : key === 'diario-leitura-lendo' ? 'Lendo agora' : 'Diário de leitura'} />
         ) : key === 'diario-leitura-meu' ? (
           <MyDiary d={d} />
         ) : key === 'diario-leitura-lendo' ? (

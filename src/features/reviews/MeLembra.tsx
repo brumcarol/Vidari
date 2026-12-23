@@ -1,9 +1,11 @@
-import { useId, useState } from 'react'
+import { useState } from 'react'
 import { X } from 'lucide-react'
-import { useCollection } from '@/data/hooks'
 import { Button, PillGroup } from '@/design-system/components'
 import type { ReviewLink, ReviewLinkKind } from '@/domain/entities'
 import { newId } from '@/lib/id'
+import { fold } from '@/lib/search'
+import { useLinkables, useOpenRef, type Linkable } from '../links/useLinkables'
+import { Photo } from '../explore/PhotoField'
 import { usePeek } from '../item/peek'
 
 export const LINK_KINDS: { value: ReviewLinkKind; label: string; icon: string }[] = [
@@ -21,33 +23,14 @@ const iconOf = (k: ReviewLinkKind) => LINK_KINDS.find((x) => x.value === k)?.ico
 const labelOf = (k: ReviewLinkKind) => LINK_KINDS.find((x) => x.value === k)?.label ?? 'Outro'
 const http = (u: string) => /^https?:\/\//i.test(u)
 
-/** Os itens do app que dá para ligar, por tipo. */
-function useLinkables() {
-  const titles = useCollection('titles').data ?? []
-  const books = useCollection('books').data ?? []
-  const places = useCollection('places').data ?? []
-  const hobbies = useCollection('hobbies').data ?? []
-  const music = useCollection('music_links').data ?? []
-  const tracks = useCollection('music_tracks').data ?? []
-  const albums = useCollection('music_albums').data ?? []
-  return (k: ReviewLinkKind): { id: string; label: string; url?: string }[] => {
-    if (k === 'filme' || k === 'serie') return titles.filter((t) => t.kind === k).map((t) => ({ id: t.id, label: t.title }))
-    if (k === 'livro') return books.map((b) => ({ id: b.id, label: b.title }))
-    if (k === 'lugar') return places.map((p) => ({ id: p.id, label: p.name }))
-    if (k === 'hobby') return hobbies.map((h) => ({ id: h.id, label: h.name }))
-    if (k === 'playlist') return music.map((m) => ({ id: m.id, label: m.name, url: m.url ?? undefined }))
-    if (k === 'musica') return tracks.map((t) => ({ id: t.id, label: [t.title, t.artist].filter(Boolean).join(' · '), url: t.url ?? undefined }))
-    if (k === 'album') return albums.map((a) => ({ id: a.id, label: [a.title, a.artist].filter(Boolean).join(' · '), url: a.url ?? undefined }))
-    return []
-  }
-}
-
 /** As ligações "me lembra" já feitas, como etiquetas: tocar abre o item (ou o link); o × tira. */
 export function LinkChips({ links, onRemove }: { links: ReviewLink[]; onRemove?: (id: string) => void }) {
   const peek = usePeek((s) => s.open)
+  const openRef = useOpenRef()
   if (!links.length) return null
   // tocar abre a paginazinha da coisa; dentro dela, “Abrir página” leva para a página grande
   const open = (l: ReviewLink) => {
+    if (l.refId && l.refType) return openRef({ type: l.refType, id: l.refId })
     if (l.refId && (l.kind === 'filme' || l.kind === 'serie')) return peek({ tipo: 'titulo', id: l.refId })
     if (l.refId && (l.kind === 'livro' || l.kind === 'hobby')) return peek({ tipo: l.kind, id: l.refId })
     if (l.refId && (l.kind === 'lugar' || l.kind === 'musica' || l.kind === 'album' || l.kind === 'playlist')) return peek({ tipo: l.kind, id: l.refId })
@@ -79,72 +62,91 @@ export function LinkChips({ links, onRemove }: { links: ReviewLink[]; onRemove?:
   )
 }
 
-/** Escolher o que "me lembra": o tipo, o nome (com sugestões do que já está no app) e um link opcional. */
+const KIND_OF: Partial<Record<string, ReviewLinkKind>> = { livro: 'livro', musica: 'musica', album: 'album', playlist: 'playlist', lugar: 'lugar', hobby: 'hobby' }
+const kindOf = (o: Linkable): ReviewLinkKind => (o.type === 'titulo' ? (o.sub.startsWith('Série') ? 'serie' : 'filme') : (KIND_OF[o.type] ?? 'outro'))
+
+/** Escolher o que "me lembra" entre tudo o que já está no app: buscar, tocar e pronto. O que não está entra só pelo nome, com um link se quiser. */
 export function LinkPicker({ questionId, onAdd, onClose }: { questionId: string; onAdd: (l: ReviewLink) => void; onClose: () => void }) {
-  const id = useId()
-  const items = useLinkables()
-  const [kind, setKind] = useState<ReviewLinkKind>('musica')
+  const all = useLinkables().all
+  const [kind, setKind] = useState<ReviewLinkKind | 'tudo'>('tudo')
   const [label, setLabel] = useState('')
   const [url, setUrl] = useState('')
   const [error, setError] = useState<string | null>(null)
-  const options = items(kind)
+  const t = label.trim()
+  const words = fold(t).split(/\s+/).filter(Boolean)
+  const found = all.filter((o) => (kind === 'tudo' || kindOf(o) === kind) && words.every((w) => fold(`${o.title} ${o.sub}`).includes(w)))
+  const link = (o: Linkable) => {
+    onAdd({ id: newId().slice(0, 12), kind: kindOf(o), label: o.title.slice(0, 200), refId: o.id, refType: o.type, url: o.url ?? null, questionId })
+    onClose()
+  }
   const add = () => {
-    const t = label.trim().slice(0, 200)
     if (!t) return setError('Escreva o nome.')
     const u = url.trim()
     if (u && !http(u)) return setError('O link precisa começar com http:// ou https://')
-    const match = options.find((o) => o.label.toLowerCase() === t.toLowerCase())
-    onAdd({ id: newId().slice(0, 12), kind, label: match?.label ?? t, refId: match?.id ?? null, url: u || match?.url || null, questionId })
-    setLabel('')
-    setUrl('')
-    setError(null)
+    const same = found.find((o) => fold(o.title) === fold(t))
+    if (same && !u) return link(same)
+    onAdd({ id: newId().slice(0, 12), kind: kind === 'tudo' ? 'outro' : kind, label: t.slice(0, 200), refId: null, url: u || null, questionId })
     onClose()
   }
   return (
     <div className="link-picker" role="group" aria-label="Ligar a algo que me lembra">
+      <input
+        className="lp-find"
+        aria-label="Nome do que me lembra"
+        placeholder="Buscar no app: livro, música, lugar, poema…"
+        value={label}
+        maxLength={200}
+        autoFocus
+        onChange={(e) => (setLabel(e.target.value), setError(null))}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter') {
+            e.preventDefault()
+            if (found[0] && t) link(found[0])
+            else add()
+          }
+        }}
+      />
       <PillGroup active={kind} className="flex flex-wrap gap-1.5" role="radiogroup" aria-label="O que é">
-        {LINK_KINDS.map((k) => (
+        {[{ value: 'tudo' as const, label: 'Tudo' }, ...LINK_KINDS].map((k) => (
           <button key={k.value} type="button" role="radio" aria-checked={kind === k.value} className="chip" onClick={() => setKind(k.value)}>
             {k.label}
           </button>
         ))}
       </PillGroup>
-      <input
-        className="input"
-        aria-label="Nome do que me lembra"
-        placeholder={options.length ? `Escolha ou escreva (${labelOf(kind).toLowerCase()})` : `Nome (${labelOf(kind).toLowerCase()})`}
-        list={options.length ? `${id}-o` : undefined}
-        value={label}
-        maxLength={200}
-        onChange={(e) => setLabel(e.target.value)}
-        onKeyDown={(e) => {
-          if (e.key === 'Enter') {
-            e.preventDefault()
-            add()
-          }
-        }}
-      />
-      {options.length > 0 && (
-        <datalist id={`${id}-o`}>
-          {options.map((o) => (
-            <option key={o.id} value={o.label} />
+      {found.length > 0 ? (
+        <ul className="lp-list" aria-label="O que já está no app">
+          {found.slice(0, 40).map((o) => (
+            <li key={`${o.type}:${o.id}`}>
+              <button type="button" onClick={() => link(o)}>
+                {o.image ? <Photo src={o.image} alt="" className="lp-img" /> : <i style={{ background: o.color }} aria-hidden>{iconOf(kindOf(o))}</i>}
+                <span>
+                  <b>{o.title}</b>
+                  <small>{o.sub}</small>
+                </span>
+              </button>
+            </li>
           ))}
-        </datalist>
+        </ul>
+      ) : (
+        <p className="m-0 text-sm text-muted">{t ? 'Nada com esse nome no app.' : 'Nada deste tipo no app ainda.'}</p>
       )}
-      {!['filme', 'serie', 'livro', 'lugar', 'hobby'].includes(kind) && <input className="input" inputMode="url" aria-label="Link (opcional)" placeholder="Link do Spotify, YouTube… (opcional)" value={url} maxLength={2000} onChange={(e) => setUrl(e.target.value)} />}
+      {t && (
+        <div className="lp-free">
+          <small>Não está no app? Ligue só pelo nome:</small>
+          <input className="lp-find" inputMode="url" aria-label="Link (opcional)" placeholder="link (opcional)" value={url} maxLength={2000} onChange={(e) => setUrl(e.target.value)} />
+          <Button size="sm" onClick={add}>
+            Ligar
+          </Button>
+        </div>
+      )}
       {error && (
         <p role="alert" className="m-0 text-xs text-[color:var(--v-status-atrasado)]">
           {error}
         </p>
       )}
-      <div className="flex flex-wrap justify-end gap-2">
-        <Button size="sm" variant="secondary" onClick={onClose}>
-          Cancelar
-        </Button>
-        <Button size="sm" onClick={add}>
-          Ligar
-        </Button>
-      </div>
+      <Button size="sm" variant="secondary" className="self-end" onClick={onClose}>
+        Cancelar
+      </Button>
     </div>
   )
 }

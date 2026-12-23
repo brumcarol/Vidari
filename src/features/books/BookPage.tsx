@@ -2,7 +2,7 @@ import { SpinePalette } from './SpinePalette'
 import { Capsule } from '../common/Capsule'
 import { useState } from 'react'
 import { ArrowLeft, Pencil, Plus } from 'lucide-react'
-import { Link } from '@tanstack/react-router'
+import { Link, useNavigate } from '@tanstack/react-router'
 import { Button, PillGroup } from '@/design-system/components'
 import { useCollection, useUpdate } from '@/data/hooks'
 import { deletePhoto } from '@/data/media'
@@ -22,7 +22,6 @@ import { useInPeek, useInSide } from '../item/peek'
 import { LinksPanel, LinkStrip } from '../links/LinksPanel'
 import { LogPanel } from '../item/LogPanel'
 import { ReviewView } from '../watch/ReviewView'
-import { ReviewWriter, type WriterTarget } from '../watch/ReviewWriter'
 import { BookDialog } from './BookDialog'
 import { diaryQuotes, ReadingDiary, useBookEntries } from './ReadingDiary'
 import { SpineFace, useCoverColor, useSpineFonts } from './Spine'
@@ -49,7 +48,6 @@ export function BookPage({ book, onBack, onSaga }: { book: Book; onBack: () => v
     setTab('diario')
     setNewEntry(true)
   }
-  const [writer, setWriter] = useState<WriterTarget | null>(null)
   const today = todayISO()
   const { genre, sub } = genrePair(genres, book.genreIds)
   const saga = book.sagaId ? (sagas.find((x) => x.id === book.sagaId) ?? null) : null
@@ -61,7 +59,9 @@ export function BookPage({ book, onBack, onSaga }: { book: Book; onBack: () => v
   const perDay = pagesADay(book, today)
   const coverColor = useCoverColor(book.cover)
   const bc = coverColor ?? book.spine.color ?? genre?.color ?? spineLook(book).color
-  const write = () => setWriter({ ref: { targetType: 'livro', targetId: book.id }, label: book.title, kindLabel: 'Livro', poster: book.cover, finishedOn: book.finishedOn, ratingBookId: book.id })
+  const navigate = useNavigate()
+  // a avaliação se escreve no Diário de leitura, na página do livro (23/12)
+  const write = () => void navigate({ to: '/palavras/diario-de-leitura/meu-diario' as never, search: { livro: book.id, escrever: true } as never })
   const onPage = (p: number) => patch(logPage(book, p, today, newId().slice(0, 8)))
   const showAll = () => {
     setTab('review')
@@ -174,11 +174,6 @@ export function BookPage({ book, onBack, onSaga }: { book: Book; onBack: () => v
                   </option>
                 ))}
               </select>
-              {(book.status === 'lido' || review) && (
-                <button type="button" className="bk-btn" onClick={write}>
-                  {review ? (review.status === 'rascunho' ? 'Continuar a avaliação' : 'Editar a avaliação') : 'Escrever avaliação'}
-                </button>
-              )}
               <Link to={'/palavras/diario-de-leitura/meu-diario' as never} search={{ livro: book.id } as never} className="bk-btn">
                 Diário de leitura ›
               </Link>
@@ -283,7 +278,6 @@ export function BookPage({ book, onBack, onSaga }: { book: Book; onBack: () => v
       />
 
       <BookDialog book={book} open={editing} onOpenChange={setEditing} />
-      <ReviewWriter target={writer} onClose={() => setWriter(null)} />
     </ItemPage>
   )
 }
