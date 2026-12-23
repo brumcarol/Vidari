@@ -1153,3 +1153,6 @@ Ela não quis Materiais e Biblioteca iguais ao Fichário: viraram páginas comun
 - Caixa de entrada, Sons, Ambientes, Frequências, Playlists e Séries ganharam chave nova de visualizações. `usePageViews(..., oldKey)`: a visão nova abre primeiro e as que ela já tinha ligado continuam depois, com os ajustes. Ao redesenhar a visão principal de uma página, usar isto.
 - Caixa de entrada: nas outras visualizações, tocar abre a paginazinha; só o lápis edita.
 - Vela igual à da página principal em todas (sem cartão branco). Biblioteca: “Citações guardadas” com título e a capa do livro.
+
+## D279 — Barra das Avaliações (24/12)
+- Primeira linha: a régua dos tipos à esquerda; a busca e o olho à direita. Segunda linha, à esquerda: coração, Nota, Quando e os outros filtros. Vale em todas as páginas de Avaliações, inclusive Para escrever e Explorar.

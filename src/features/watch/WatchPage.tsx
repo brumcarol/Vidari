@@ -30,7 +30,8 @@ export function WatchPage() {
   const fc = titleCounts(films)
   const sc = titleCounts(series)
   const pending = toWrite(titles, franchises, reviews)
-  const written = reviews.filter((r) => r.status === 'feita' && r.targetType !== 'livro').length
+  // só o que é de Assistir e ainda existe (antes somava também lugares, álbuns e sagas)
+  const written = reviews.filter((r) => r.status === 'feita' && (r.targetType === 'franquia' ? franchises.some((f) => f.id === r.targetId) : ['filme', 'serie', 'temporada', 'episodio'].includes(r.targetType) && titles.some((t) => t.id === r.targetId))).length
   const watching = series.filter((t) => t.status === 'assistindo').sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
   const watchingFilms = films.filter((t) => t.status === 'assistindo')
   const year = today.slice(0, 4)

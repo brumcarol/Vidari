@@ -37,7 +37,7 @@ export function LibraryPage() {
   const sagaSt = sagas.map((sg) => ({ sg, st: sagaStatus(sg, sagaBooks(books, sg.id)) }))
   const sagaPending = sagaSt.filter(({ sg, st }) => st === 'completa' && !reviews.some((r) => r.targetType === 'saga' && r.targetId === sg.id && r.status === 'feita')).length
   const sagaReading = sagaSt.filter((x) => x.st === 'lendo').length
-  const written = reviews.filter((r) => r.status === 'feita' && (r.targetType === 'livro' || (r.targetType === 'saga' && sagas.some((x) => x.id === r.targetId)))).length
+  const written = reviews.filter((r) => r.status === 'feita' && ((r.targetType === 'livro' && books.some((b) => b.id === r.targetId)) || (r.targetType === 'saga' && sagas.some((x) => x.id === r.targetId)))).length
   const reading = books.filter((b) => b.status === 'lendo').sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
   const year = today.slice(0, 4)
   const ys = readingYear(books, year)

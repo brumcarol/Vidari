@@ -155,15 +155,17 @@ export function PlaceReviews() {
             </button>
           ))}
         </div>
-        <div className="ml-auto flex flex-wrap items-center gap-2">
+        <div className="xbar-find">
           <SearchBox className="tb-search" value={q} onChange={setQ} label="Buscar nas avaliações" />
-          {itemCats.length > 0 && part !== 'lugares' && part !== 'escrever' && <FilterSelect label="Categoria do item" value={cat} onChange={setCat} options={itemCats.map((c) => ({ value: c, label: c }))} />}
-          <FilterSelect label="Nota" value={stars} onChange={setStars} options={[5, 4, 3, 2, 1].map((n) => ({ value: String(n), label: n === 5 ? '5 estrelas' : `${n} ou mais` }))} />
-          <FilterSelect label="Quando" value={when} onChange={setWhen} options={[{ value: 'mes', label: 'Este mês' }, { value: 'ano', label: 'Este ano' }]} />
-          <FavFilter on={onlyFav} onChange={setOnlyFav} label="Só as favoritas" />
           <Button size="sm" onClick={() => setDraft({ placeId: null, status: 'experimentei' })}>
             <Plus /> Item
           </Button>
+        </div>
+        <div className="xbar-filters">
+          <FavFilter on={onlyFav} onChange={setOnlyFav} label="Só as favoritas" />
+          {itemCats.length > 0 && part !== 'lugares' && part !== 'escrever' && <FilterSelect label="Categoria do item" value={cat} onChange={setCat} options={itemCats.map((c) => ({ value: c, label: c }))} />}
+          <FilterSelect label="Nota" value={stars} onChange={setStars} options={[5, 4, 3, 2, 1].map((n) => ({ value: String(n), label: n === 5 ? '5 estrelas' : `${n} ou mais` }))} />
+          <FilterSelect label="Quando" value={when} onChange={setWhen} options={[{ value: 'mes', label: 'Este mês' }, { value: 'ano', label: 'Este ano' }]} />
         </div>
       </div>
       {nothing && <p className="item-empty">{part === 'escrever' && !pending.length ? 'Nada pendente. Quando você marcar um lugar como visitado, ele aparece aqui pedindo a avaliação.' : visited.length + tried.length ? 'Nada com esse filtro.' : 'Quando você registrar uma visita ou marcar um item como “Já experimentei”, aparece aqui com a sua nota.'}</p>}

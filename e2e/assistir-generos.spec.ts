@@ -284,3 +284,20 @@ test('Filmes: direção, elenco e "vi com" em etiquetas, com sugestão dos nomes
   await expect(credits.getByText('Atriz B', { exact: true })).toHaveCount(0)
   await expect(credits.getByRole('list', { name: 'Direção e roteiro' }).getByText('Diretora A', { exact: true })).toBeVisible()
 })
+
+test('Assistir: o cartão Avaliações conta só o que é de filmes e séries', async ({ page }) => {
+  await page.goto('/assistir')
+  await page.evaluate(() => {
+    const at = new Date().toISOString()
+    const base = { createdAt: at, updatedAt: at, position: 0 }
+    const id = crypto.randomUUID()
+    const review = (targetType: string, targetId: string) => ({ ...base, id: crypto.randomUUID(), targetType, targetId, status: 'feita', rating: 4, answers: {}, feelings: [], characters: [], ratings: {} })
+    localStorage.setItem('vidari:dev:titles', JSON.stringify([{ ...base, id, kind: 'filme', title: 'Filme de teste', status: 'finalizado', genreIds: [], seasons: [], characters: [], soundtrack: [], favorites: [], favorite: false }]))
+    localStorage.setItem('vidari:dev:reviews', JSON.stringify([review('filme', id), review('lugar', crypto.randomUUID()), review('album', crypto.randomUUID()), review('saga', crypto.randomUUID())]))
+  })
+  await page.reload()
+  const card = page.getByRole('navigation', { name: 'Partes de Assistir' }).getByRole('link', { name: /Avaliações/ })
+  await expect(card).toContainText('1 escrita')
+  await card.click()
+  await expect(page.getByRole('button', { name: 'Tudo · 1' })).toBeVisible()
+})

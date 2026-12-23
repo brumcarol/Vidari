@@ -428,3 +428,5 @@ Novo pedido: as outras páginas de Finanças parecidas com essas; os botões da 
 19. “Últimos que vi”, “O seu 2026” e “livros lidos em 2026”: ela achou feios. Prévia com opções A e B: https://claude.ai/artifact/9YSH4PuaCSHTWKPnipZLPz. Ela escolheu 1B, 2A e 3B. ✔
 20. Revisão dela depois da publicação: vela em todas as páginas; “Vendo agora” com o mesmo cartaz das outras prateleiras; painel de Ouvir menor; Sons abrindo na visão nova; explicar no formulário que a frequência não precisa de arquivo. ✔
 21. Caixa de entrada mais bonita: prévia em https://claude.ai/artifact/Es358TSECQjMYgBWhafdG9. Ela escolheu a A. ✔
+22. Avaliações: a busca e o olho à direita, o coração e os filtros à esquerda embaixo da régua (Escritas, Para escrever e as avaliações de cada área). ✔ Contagem de escritas em Assistir corrigida. ✔
+23. Avaliações de Assistir em duas partes, Poemas, Diário, Diário de leitura e Diário terapêutico, com as subpáginas: prévia mandada, esperando a aprovação dela.

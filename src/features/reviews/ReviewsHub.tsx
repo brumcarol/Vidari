@@ -481,8 +481,7 @@ export function ReviewsHub({ scope, emptyPending, withSummary = false, search: s
         </>
       )}
       {/* na Avaliações geral, Escritas e Para escrever são páginas inteiras (com o menu): sem as abas (09/12) */}
-      {/* 22/12: as duas réguas lado a lado; a busca e o olho à direita, na mesma linha */}
-      {/* 23/12: a mesma barra das avaliações dos lugares: o que mostrar, a busca e os filtros */}
+      {/* 24/12, pedido dela: a régua à esquerda e a busca com o olho à direita; embaixo da régua, à esquerda, o coração e os filtros */}
       {tab !== 'resumo' && (
         <div className="xbar">
           <div className="flex flex-wrap gap-1.5" role="group" aria-label={withSummary ? 'Tipo' : 'Mostrar'}>
@@ -506,25 +505,30 @@ export function ReviewsHub({ scope, emptyPending, withSummary = false, search: s
               </button>
             )}
           </div>
-          <div className="ml-auto flex flex-wrap items-center gap-2">
+          <div className="xbar-find">
             <SearchBox className="tb-search" label="Buscar nas reviews" value={search} onChange={setSearch} />
-            {showGenre && (tab === 'escrever' || !general) && <GenreFilter genres={genres} kind={genreKind} value={genreF} onChange={setGenreF} />}
+            {tab === 'escritas' ? (
+              <ViewsMenu pageLabel="Avaliações" options={OPTIONS} enabled={viewIds} onToggle={views.toggle} onMove={views.move} />
+            ) : (
+              <ViewsMenu pageLabel="Para escrever" options={OPTIONS} enabled={pViewIds} onToggle={pViews.toggle} onMove={pViews.move} />
+            )}
+          </div>
+          <div className="xbar-filters">
             {tab === 'escritas' ? (
               <>
-                <FilterSelect label="Nota" value={stars} onChange={setStars} options={[5, 4, 3, 2, 1].map((n) => ({ value: String(n), label: n === 5 ? '5 estrelas' : `${n} ou mais` }))} />
-                {!general && years.length > 0 && <FilterSelect label="Ano" value={year} onChange={setYear} options={years.map((y) => ({ value: y, label: y }))} />}
-                <FilterSelect label="Quando" value={when} onChange={setWhen} options={[{ value: 'mes', label: 'Este mês' }, { value: 'ano', label: 'Este ano' }]} />
                 {scope.some((k) => k !== 'lugar') && <FavFilter on={onlyFav} onChange={setOnlyFav} label="Só as favoritas" />}
-                <ViewsMenu pageLabel="Avaliações" options={OPTIONS} enabled={viewIds} onToggle={views.toggle} onMove={views.move} />
+                <FilterSelect label="Nota" value={stars} onChange={setStars} options={[5, 4, 3, 2, 1].map((n) => ({ value: String(n), label: n === 5 ? '5 estrelas' : `${n} ou mais` }))} />
+                <FilterSelect label="Quando" value={when} onChange={setWhen} options={[{ value: 'mes', label: 'Este mês' }, { value: 'ano', label: 'Este ano' }]} />
+                {!general && years.length > 0 && <FilterSelect label="Ano" value={year} onChange={setYear} options={years.map((y) => ({ value: y, label: y }))} />}
               </>
             ) : (
               <>
                 <FilterSelect label="Estado" value={pState} onChange={setPState} options={[{ value: 'comecadas', label: 'Começadas' }, { value: 'novas', label: 'Ainda não começadas' }]} />
-                {pYears.length > 0 && <FilterSelect label="Ano" value={year} onChange={setYear} options={pYears.map((y) => ({ value: y, label: y }))} />}
                 <FilterSelect label="Terminou" value={when} onChange={setWhen} options={[{ value: 'mes', label: 'Este mês' }, { value: 'ano', label: 'Este ano' }]} />
-                <ViewsMenu pageLabel="Para escrever" options={OPTIONS} enabled={pViewIds} onToggle={pViews.toggle} onMove={pViews.move} />
+                {pYears.length > 0 && <FilterSelect label="Ano" value={year} onChange={setYear} options={pYears.map((y) => ({ value: y, label: y }))} />}
               </>
             )}
+            {showGenre && (tab === 'escrever' || !general) && <GenreFilter genres={genres} kind={genreKind} value={genreF} onChange={setGenreF} />}
           </div>
         </div>
       )}
