@@ -133,6 +133,7 @@ export const CATALOG: Record<ViewTypeId, Omit<ViewOption, 'id'>> = {
   books: { label: 'Livros', icon: LibraryBig },
   stats: { label: 'Estatísticas', icon: ChartColumn },
   reviews: { label: 'Avaliações', icon: Star },
+  feature: { label: 'Página', icon: NotebookPen },
   entries: { label: 'Registros', icon: NotebookPen },
   quotes: { label: 'Frases', icon: Quote },
   notes: { label: 'Impressões', icon: MessageSquareText },

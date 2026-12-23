@@ -5,6 +5,7 @@
  * cada visualização salva guarda filtros, ordenação, agrupamento e opções próprias.
  */
 export type ViewTypeId =
+  | 'feature'
   | 'table'
   | 'list'
   | 'diary'

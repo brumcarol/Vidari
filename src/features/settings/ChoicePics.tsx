@@ -82,6 +82,36 @@ export function ChoicePic({ def, value }: { def: TokenDef; value: string }): Rea
       const look: CSSProperties = value === 'soft' ? { background: `color-mix(in srgb, ${brand} 18%, ${surface})`, color: brand } : value === 'outline' ? { boxShadow: `inset 0 0 0 1.5px ${brand}`, color: brand } : { background: brand, color: 'var(--v-brand-ink, #fff)' }
       return <b style={S({ ...box, inset: '18px 16%', borderRadius: 99, display: 'grid', placeItems: 'center', font: '700 11px/1 var(--font-body)', ...look })}>Salvar</b>
     }
+    case 'header.style': {
+      const bar = (style: CSSProperties) => <i style={S({ ...box, height: 5, borderRadius: 99, ...style })} />
+      const base = <i style={S({ ...box, inset: 6, borderRadius: 9, background: 'var(--v-bg)', boxShadow: `0 0 0 1px ${line}` })} />
+      if (value === 'simbolo')
+        return (
+          <>
+            {base}
+            <i style={S({ ...box, left: 14, top: 16, width: 22, height: 22, borderRadius: 7, background: brand })} />
+            {bar({ left: 43, top: 19, width: '38%', height: 7, background: ink })}
+            {bar({ left: 43, top: 31, width: '26%', background: line })}
+          </>
+        )
+      if (value === 'centro')
+        return (
+          <>
+            {base}
+            <i style={S({ ...box, left: 6, right: 6, top: 6, height: 17, borderRadius: '9px 9px 50% 50% / 9px 9px 9px 9px', background: brand })} />
+            <i style={S({ ...box, left: 'calc(50% - 9px)', top: 14, width: 18, height: 18, borderRadius: 99, background: surface, boxShadow: `inset 0 0 0 2px ${brand}` })} />
+            {bar({ left: '30%', right: '30%', top: 38, height: 7, background: ink })}
+          </>
+        )
+      return (
+        <>
+          {base}
+          <i style={S({ ...box, left: 6, right: 6, top: 6, height: 32, borderRadius: '9px 9px 0 0', background: brand })} />
+          {bar({ left: 14, top: 16, width: '40%', height: 7, background: '#fff' })}
+          {bar({ left: 14, top: 28, width: '28%', background: 'rgb(255 255 255 / .55)' })}
+        </>
+      )
+    }
     case 'hub.style':
       return HUB[value] ?? null
     case 'items.style':

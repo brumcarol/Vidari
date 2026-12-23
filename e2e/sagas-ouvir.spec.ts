@@ -60,7 +60,7 @@ test('Sagas: subpágina com filtros, saga nova com livros da Biblioteca na ordem
   await w.getByRole('button', { name: 'Concluir avaliação' }).click()
   await expect(saga.getByRole('region', { name: 'Minha avaliação da saga' }).getByText('Saga linda.')).toBeVisible()
   await page.goto('/biblioteca/avaliacoes')
-  await page.getByRole('tablist', { name: 'Partes das Avaliações' }).getByRole('tab', { name: /^Escritas/ }).click()
+  await page.getByRole('group', { name: 'Mostrar' }).getByRole('button', { name: /^Tudo/ }).click()
   await expect(page.getByRole('region', { name: 'Escritas' }).getByText('Saga Nova (exemplo)').first()).toBeVisible()
 })
 
@@ -124,7 +124,7 @@ test('Avaliação antiga do álbum passa sozinha para a avaliação guiada', asy
     localStorage.setItem('vidari:dev:preferences', JSON.stringify([{ ...base, id: '22222222-2222-4222-8222-222222222222', key: `avaliacao:album:${albumId}`, data: { phrase: 'Frase antiga (exemplo)', favorite: 'A segunda', felt: '', moment: '', feelings: ['leve'], links: [] } }]))
   }, albumId)
   await page.goto('/ouvir/avaliacoes')
-  await page.getByRole('tablist', { name: 'Partes das Avaliações' }).getByRole('tab', { name: /^Escritas/ }).click()
+  await page.getByRole('group', { name: 'Mostrar' }).getByRole('button', { name: /^Tudo/ }).click()
   await expect(page.getByRole('region', { name: 'Escritas' })).toContainText('Antigo (exemplo)')
   await page.goto(`/ver/album/${albumId}?aba=avaliacao`)
   await expect(page.getByRole('main').getByText('Frase antiga (exemplo)').first()).toBeVisible()

@@ -169,7 +169,7 @@ function Form({ book, onDone, onCreated }: { book: Book | null; onDone: () => vo
       <GenrePicker kind="livro" value={genreIds} onChange={setGenreIds} />
       <PosterField label="Capa" value={cover} onChange={setCover} folder="capas" onUploaded={(r) => uploaded.current.push(r)} />
 
-      <fieldset className="m-0 flex flex-col gap-3 rounded-[var(--v-radius-md)] border border-line p-3">
+      <fieldset className="m-0 flex flex-col gap-3 rounded-[var(--block-r)] border border-line p-3">
         <legend className="field-label px-1">O livro de verdade (para a Estante)</legend>
         <div className="grid grid-cols-1 gap-3 tablet:grid-cols-2">
           <SelectField label="Tamanho" value={size} onChange={(e) => setSize(e.target.value as BookSize)} options={BOOK_FORMATS.map((f) => ({ value: f, label: BOOK_SIZE_LABELS[f] }))} />
@@ -206,7 +206,7 @@ function Form({ book, onDone, onCreated }: { book: Book | null; onDone: () => vo
         </datalist>
         {seriesName.trim() && <TextField label="Número na saga" inputMode="numeric" value={seriesOrder} onChange={(e) => setSeriesOrder(e.target.value.replace(/\D/g, '').slice(0, 3))} />}
       </div>
-      <fieldset className="m-0 flex flex-col gap-3 rounded-[var(--v-radius-md)] border border-line p-3">
+      <fieldset className="m-0 flex flex-col gap-3 rounded-[var(--block-r)] border border-line p-3">
         <legend className="field-label px-1">Onde ler e ouvir</legend>
         <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Versões que eu tenho">
           <span className="text-sm text-muted">Tenho em:</span>

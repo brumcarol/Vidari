@@ -99,6 +99,11 @@ export const TOKENS: TokenDef[] = [
     options: [ { value: 'solid', label: 'Preenchido' }, { value: 'soft', label: 'Suave' }, { value: 'outline', label: 'Contorno' } ],
   },
   {
+    key: 'header.style', label: 'Topo das páginas', group: 'componentes', type: 'choice', cssVar: '--v-header-style', default: 'faixa', dataAttr: 'topo',
+    options: [ { value: 'faixa', label: 'Faixa colorida' }, { value: 'simbolo', label: 'Símbolo ao lado' }, { value: 'centro', label: 'Nome no centro' } ],
+    hint: 'O topo de todas as páginas: maior na página, mais leve na subpágina e em uma linha na de dentro. A cor e o símbolo são os de cada página.',
+  },
+  {
     key: 'hub.style', label: 'Cartões das subpáginas', group: 'componentes', type: 'choice', cssVar: '--v-hub-style', default: 'degrade', dataAttr: 'hub',
     options: [
       { value: 'degrade', label: 'Degradê' }, { value: 'bolinha', label: 'Branco com bolinha' }, { value: 'pastel', label: 'Pastel com desenho' }, { value: 'cheia', label: 'Cor cheia' },

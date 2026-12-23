@@ -1247,3 +1247,13 @@ Listas com data no Calendário; aviso de estoque da casa e dos gatos; dia de tre
 ## 23/12 — Explorar em ordem e o lado de dentro das Inspirações ✔
 - Explorar na ordem das outras páginas: Avaliações no topo, a próxima visita, os contadores no modelo do app, a barra, as categorias, os lugares e o painel. “Editar categorias” fica ao lado dos botões (as categorias não aparecem mais em dobro).
 - Inspirações: dentro de uma categoria, a busca e os favoritos também no desenho do mural; cada link numa linha que abre direto.
+
+## 23/12 — O topo de todas as páginas e os blocos arredondados ✔
+- Topo novo no site todo, diferente para página, subpágina e subpágina da subpágina, com três jeitos em Aparência › Blocos e cartões › Topo das páginas: Faixa colorida (padrão), Símbolo ao lado e Nome no centro.
+- Os blocos que ainda tinham canto reto (páginas das tarefas, hábitos e outros itens, Alimentação, Saúde, Finanças, Poemas) ficaram arredondados e com a sombra leve dos cartões.
+- Inspirações e Explorar com os blocos menores: quatro por linha no computador.
+
+## 23/12 — Avaliações todas iguais às dos lugares e filtros da Estante ✔
+- Assistir, Ouvir, Biblioteca e a página geral: cartão largo de cada avaliação e, embaixo, o que vem dentro (temporadas, filmes da franquia, livros da saga, músicas do álbum). As outras visualizações ficam no olho.
+- As músicas com nota entram nas Avaliações do Ouvir e também abrem na página de ler.
+- Estante: Todos, Lendo, Quero ler e Lidos em botões menores, com o período em que ela leu ao lado, valendo em todas as visualizações.

@@ -24,6 +24,12 @@ test('Avaliações: Para escrever com filtros e visualizações; cartões das ou
   await expect(page.getByRole('navigation', { name: 'Avaliações de cada página' }).getByRole('button', { name: /Explorar/ })).toBeVisible()
   await page.goto('/avaliacoes?aba=escrever')
   await expect(page.getByRole('combobox', { name: 'Estado:' })).toBeVisible()
+  await expect(page.getByRole('region', { name: 'Para escrever' }).getByRole('button', { name: /^Escrever: / }).first()).toBeVisible()
+  // as outras visualizações ficam no olho
+  await page.getByRole('button', { name: 'Escolher as visualizações desta página' }).click()
+  await page.getByRole('checkbox', { name: 'Cartões' }).check()
+  await page.getByRole('checkbox', { name: 'Tabela' }).check()
+  await page.keyboard.press('Escape')
   await page.getByRole('tab', { name: 'Cartões' }).click()
   await expect(page.getByRole('region', { name: 'Para escrever' }).getByRole('button', { name: 'Escrever' })).toBeVisible()
   // uma busca só (a da página), sem a busca da tabela

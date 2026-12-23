@@ -415,4 +415,9 @@ Novo pedido: as outras páginas de Finanças parecidas com essas; os botões da 
 6. Avaliações do Explorar: diminuir só um pouco o bloco largo do lugar.
 7. Calendário geral (Diário, Semanal e Mensal): em cada dia, os graus e um símbolo do tempo (sol, chuva, nublado).
 8. Todas as páginas: puxar a beirada (esquerda ou direita) para mudar a largura, abrindo os dois lados juntos. Alça invisível.
-9. Topo de todas as páginas, diferente para página, subpágina e subpágina da subpágina: prévia https://claude.ai/artifact/Xet3xRfuZemJJW1wqjNwKJ, esperando ela escolher A, B ou C.
+9. Topo de todas as páginas, diferente para página, subpágina e subpágina da subpágina: prévia https://claude.ai/artifact/Xet3xRfuZemJJW1wqjNwKJ; ela gostou das três: A é o padrão e as três ficam na Aparência. ✔
+10. Blocos quadradões arredondados e cards menores no Explorar e nas Inspirações. ✔
+11. Páginas principais de Assistir, Ouvir, Biblioteca e Gêneros, e as duas subpáginas de Gêneros: estão feias, melhorar (prévia antes).
+12. Avaliações de filmes, séries, músicas e sons iguais às dos lugares, com a visualização de ler. ✔ (faltam os sons: ainda não têm nota, precisa de SQL)
+13. Estante: livros mais reais (prévia antes); botões Todos, Lendo, Lido e Quero ler menores; filtro do período em que ela leu; os mesmos filtros nas outras visualizações da página. ✔ (faltam os livros mais reais)
+14. Sagas: manter as lombadas dos livros cadastrados e as visões Ordem de leitura e Coleções, tudo mais bonito, no mesmo estilo da Estante (prévia antes).

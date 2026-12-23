@@ -114,7 +114,7 @@ test('Diário de leitura: Lendo agora, registro, estrelinhas e frase que vai par
   // a antiga Biblioteca › Avaliações leva para o Diário de leitura, na parte das avaliações
   await page.goto('/biblioteca/avaliacoes')
   await expect(page).toHaveURL(/\/biblioteca\/diario-de-leitura\?parte=avaliacoes/)
-  await expect(page.getByRole('tablist', { name: 'Partes das Avaliações' })).toBeVisible()
+  await expect(page.getByRole('group', { name: 'Mostrar' })).toBeVisible()
 
   // estatísticas com período
   await page.goto('/palavras/diario-de-leitura?parte=stats')

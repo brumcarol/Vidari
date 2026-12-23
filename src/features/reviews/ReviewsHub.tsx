@@ -1,3 +1,5 @@
+import { ReviewFeature, ReviewSmall, type FeatureData } from './ReviewFeature'
+import { SEE, trackReadId, useSeeTarget } from './readTarget'
 import { HUB_DEFAULT_COLORS, PartsHub } from '../common/SubpageHub'
 import { useState } from 'react'
 import { useNavigate, useSearch } from '@tanstack/react-router'
@@ -7,8 +9,8 @@ import type { GItem } from '../catalog/ItemViews'
 import { allViewOptions, type AnyView } from '../catalog/options'
 import { usePageViews, ViewsMenu, ViewTabs } from '../common/PageViews'
 import { useCollection, useUpdate } from '@/data/hooks'
-import { Button, EmptyState, PillGroup } from '@/design-system/components'
-import type { Book, MusicAlbum, Place, Review, Saga, Title } from '@/domain/entities'
+import { Button, EmptyState } from '@/design-system/components'
+import type { Book, MusicAlbum, Place, Review, Saga, Title, MusicTrack } from '@/domain/entities'
 import { sagaBooks, sagaFinishedOn, sagaStatus } from '@/domain/sagas'
 import { HardBook, sagaAsBook, type HardLike } from '../books/HardBook'
 import { useMigrateAlbumReviews } from './migrateAlbumReviews'
@@ -51,6 +53,9 @@ const KIND_OF: Record<Review['targetType'], HubKind> = { filme: 'filme', franqui
 /** Sagas e Álbuns entraram depois: a chave das visualizações guardadas continua a mesma de antes deles. */
 const LATER_KINDS: HubKind[] = ['saga', 'album']
 /** O gênero de cada tipo (o filtro de gênero usa o dos livros para as sagas e o das músicas para os álbuns). */
+/** A cor do cartão de cada tipo (a mesma da página de ler) e os que têm capa em pé. */
+const KIND_HEX: Record<HubKind, string> = { filme: '#6b4c9a', serie: '#4a6fa8', livro: '#3f7d5e', saga: '#8a5a3c', lugar: '#b8486a', album: '#2c6a80' }
+const TALL: HubKind[] = ['filme', 'serie', 'livro', 'saga']
 const GENRE_KIND: Partial<Record<HubKind, 'filme' | 'serie' | 'livro' | 'musica'>> = { filme: 'filme', serie: 'serie', livro: 'livro', saga: 'livro', album: 'musica' }
 /** A capa de frente: livros e sagas de capa dura (pedido de 09/12); o resto em pôster. */
 function Front({ hard, poster, label, small }: { hard?: HardLike | null; poster: string | null | undefined; label: string; small?: boolean }) {
@@ -58,10 +63,12 @@ function Front({ hard, poster, label, small }: { hard?: HardLike | null; poster:
   return <Poster src={poster} title={label} className={small ? 'poster-sm' : undefined} />
 }
 const EMPTY: never[] = []
-const IDS = ['list', 'table', 'posters', 'cards'] as const
+const IDS = ['feature', 'list', 'table', 'posters', 'cards'] as const
 type RView = (typeof IDS)[number] | AnyView
-const OPTIONS = allViewOptions(IDS, {}, { cards: 'Cartões' }, { things: true })
-const DEFAULTS: RView[] = ['list', 'table', 'posters', 'cards']
+const OPTIONS = allViewOptions(IDS, {}, { feature: 'Página', cards: 'Cartões' }, { things: true })
+const DEFAULTS: RView[] = ['feature']
+/** O jeito dos lugares vem sempre primeiro, mesmo para quem já tinha escolhido outras visualizações (23/12). */
+const withFeature = (list: RView[]): RView[] => (list.includes('feature') ? list : ['feature', ...list])
 const isOwn = (v: RView) => (IDS as readonly string[]).includes(v)
 
 /** "terminou ontem", "terminou há 3 dias", "terminou em 2/11". */
@@ -144,11 +151,16 @@ export function ReviewsHub({ scope, emptyPending, withSummary = false, search: s
   const vkey = scope.filter((k) => !LATER_KINDS.includes(k)).join('-') || scope.join('-')
   const views = usePageViews(`avaliacoes-${vkey}`, 'reviews', OPTIONS, DEFAULTS)
   const [picked, setPicked] = useState<RView | null>(null)
-  const view: RView = picked && views.enabled.includes(picked) ? picked : (views.enabled[0] ?? 'list')
+  const viewIds = withFeature(views.enabled)
+  const view: RView = picked && viewIds.includes(picked) ? picked : viewIds[0]!
   // Para escrever tem as próprias visualizações (o olho), separadas das Escritas
   const pViews = usePageViews(`avaliacoes-${vkey}-escrever`, 'reviews', OPTIONS, DEFAULTS)
   const [pPicked, setPPicked] = useState<RView | null>(null)
-  const pView: RView = pPicked && pViews.enabled.includes(pPicked) ? pPicked : (pViews.enabled[0] ?? 'list')
+  const pViewIds = withFeature(pViews.enabled)
+  const pView: RView = pPicked && pViewIds.includes(pPicked) ? pPicked : pViewIds[0]!
+  const [onlyTracks, setOnlyTracks] = useState(false)
+  const see = useSeeTarget()
+  const tracks = useCollection('music_tracks').data ?? EMPTY
   const [pState, setPState] = useState('')
   const [kind, setKind] = useState<HubKind | ''>('')
   const [stars, setStars] = useState('')
@@ -282,6 +294,12 @@ export function ReviewsHub({ scope, emptyPending, withSummary = false, search: s
     .filter((d) => !gIds || d.genreIds.some((id) => gIds.has(id)))
     .filter((d) => matchesQuery(d.words, search))
     .sort((a, b) => (b.date ?? '').localeCompare(a.date ?? ''))
+  // músicas com nota (Ouvir): entram embaixo do álbum delas, como os itens de um lugar
+  const rated = scope.includes('album') && !withSummary ? tracks.filter((t) => t.rating && !t.deletedAt) : EMPTY
+  const ratedShown = rated
+    .filter((t) => (!stars || (t.rating ?? 0) >= Number(stars)) && (!onlyFav || t.favorite) && (!gIds || t.genreIds.some((id) => gIds.has(id))) && !year)
+    .filter((t) => !when || localDayOf(t.updatedAt).startsWith(when === 'mes' ? today.slice(0, 7) : today.slice(0, 4)))
+    .filter((t) => matchesQuery(deepText(t), search))
   const years = [...new Set(done.map((d) => (d.date ?? '').slice(0, 4)).filter(Boolean))].sort().reverse()
   const mediaKinds = [...new Set(scope.map((k) => GENRE_KIND[k]).filter((k): k is 'filme' | 'serie' | 'livro' | 'musica' => !!k))]
   const showGenre = mediaKinds.length > 0 && kind !== 'lugar'
@@ -299,6 +317,54 @@ export function ReviewsHub({ scope, emptyPending, withSummary = false, search: s
     group: { key: d.kind, label: KIND_LABELS[d.kind], color: KIND_COLOR[d.kind] },
     onOpen: () => read(d),
   })
+
+  const show = (k: HubKind | '', only: boolean) => {
+    setKind(k)
+    setOnlyTracks(only)
+    if (!withSummary && tab !== 'escritas') setTab('escritas')
+  }
+  const featureOf = (d: Done): FeatureData => ({
+    name: d.label,
+    kind: d.sub ? d.sub[0]!.toUpperCase() + d.sub.slice(1) : KIND_LABELS[d.kind],
+    color: KIND_HEX[d.kind],
+    image: d.poster,
+    tall: TALL.includes(d.kind),
+    rating: d.review.rating,
+    quote: d.review.answers.frase?.trim() || null,
+    meta: d.date ? `${verb(d.kind) === 'foi' ? 'fui' : d.kind === 'album' ? 'avaliei' : 'terminei'} em ${dayMonth(d.date)}` : undefined,
+  })
+  const trackCard = (t: MusicTrack) => (
+    <ReviewSmall
+      key={t.id}
+      d={{ name: t.title, kind: ['Música', t.artist].filter(Boolean).join(' · '), color: KIND_HEX.album, image: albums.find((a) => a.id === t.albumId)?.cover, rating: t.rating, quote: t.notes?.trim() || null }}
+      onRead={() => void navigate({ to: '/ver/$tipo/$id', params: { tipo: 'avaliacao', id: trackReadId(t.id) } } as never)}
+    />
+  )
+  // cada coisa com o que é dela embaixo: a série e as temporadas, a franquia e os filmes, a saga e os livros, o álbum e as músicas
+  const groups: { key: string; name: string; head: Done | null; list: Done[]; tracks: MusicTrack[] }[] = []
+  const headKey = (d: Done) => `${d.review.targetType}:${d.review.targetId}`
+  const heads = new Set(doneShown.map(headKey))
+  const parentKey = (d: Done): string | null => {
+    const t = d.review.targetType
+    if (t === 'temporada' || t === 'episodio') return `serie:${d.review.targetId}`
+    const up = t === 'filme' ? `franquia:${titleOf(d.review)?.franchiseId}` : t === 'livro' ? `saga:${bookOf(d.review.targetId)?.sagaId}` : null
+    return up && heads.has(up) ? up : null
+  }
+  const groupAt = (key: string, name: string) => {
+    let g = groups.find((x) => x.key === key)
+    if (!g) groups.push((g = { key, name, head: null, list: [], tracks: [] }))
+    return g
+  }
+  for (const d of doneShown) {
+    const up = parentKey(d)
+    if (up) groupAt(up, titleOf(d.review)?.title ?? d.label).list.push(d)
+    else Object.assign(groupAt(headKey(d), d.label), { head: d, name: d.label })
+  }
+  if (!kind)
+    for (const t of ratedShown) {
+      const al = albums.find((a) => a.id === t.albumId)
+      groupAt(al ? `album:${al.id}` : 'avulsas', al?.title ?? 'Músicas sem álbum').tracks.push(t)
+    }
 
   const reviewSheet = (layout: 'table' | 'list', stored: NotionSettings | undefined, onStore: (s: NotionSettings) => void) => (
     <NotionTable
@@ -416,64 +482,68 @@ export function ReviewsHub({ scope, emptyPending, withSummary = false, search: s
       )}
       {/* na Avaliações geral, Escritas e Para escrever são páginas inteiras (com o menu): sem as abas (09/12) */}
       {/* 22/12: as duas réguas lado a lado; a busca e o olho à direita, na mesma linha */}
+      {/* 23/12: a mesma barra das avaliações dos lugares: o que mostrar, a busca e os filtros */}
       {tab !== 'resumo' && (
-        <div className="page-toolbar">
-          {!withSummary && (
-            <PillGroup active={tab} className="view-tabs music-tabs" role="tablist" aria-label="Partes das Avaliações">
-              {REVIEW_SUBPAGES.map((t) => (
-                <button key={t.aba} type="button" role="tab" aria-selected={tab === t.aba} className="view-tab" onClick={() => setTab(t.aba)}>
-                  {t.label}
-                  <span className="text-muted"> · {t.aba === 'escritas' ? done.length : pending.length}</span>
+        <div className="xbar">
+          <div className="flex flex-wrap gap-1.5" role="group" aria-label={withSummary ? 'Tipo' : 'Mostrar'}>
+            <button type="button" className="chip" aria-pressed={(withSummary || tab === 'escritas') && !kind && !onlyTracks} onClick={() => show('', false)}>
+              Tudo · {withSummary && tab === 'escrever' ? pending.length : done.length + rated.length}
+            </button>
+            {(scope.length > 1 || rated.length > 0) &&
+              scope.map((k) => (
+                <button key={k} type="button" className="chip" aria-pressed={(withSummary || tab === 'escritas') && kind === k} onClick={() => show(k, false)}>
+                  {KIND_LABELS[k]} · {(withSummary && tab === 'escrever' ? pending : done).filter((d) => d.kind === k).length}
                 </button>
               ))}
-            </PillGroup>
-          )}
-          {tab === 'escritas' && <ViewTabs label="Jeito de ver as escritas" options={OPTIONS} enabled={views.enabled} value={view} onChange={setPicked} />}
-          {tab === 'escrever' && <ViewTabs label="Jeito de ver o que falta escrever" options={OPTIONS} enabled={pViews.enabled} value={pView} onChange={setPPicked} />}
+            {rated.length > 0 && (
+              <button type="button" className="chip" aria-pressed={tab === 'escritas' && onlyTracks} onClick={() => show('', true)}>
+                Músicas · {rated.length}
+              </button>
+            )}
+            {!withSummary && (
+              <button type="button" className="chip" aria-pressed={tab === 'escrever'} onClick={() => (setKind(''), setOnlyTracks(false), setTab('escrever'))}>
+                Para escrever · {pending.length}
+              </button>
+            )}
+          </div>
           <div className="ml-auto flex flex-wrap items-center gap-2">
             <SearchBox className="tb-search" label="Buscar nas reviews" value={search} onChange={setSearch} />
-            {tab === 'escritas' && <ViewsMenu pageLabel="Avaliações" options={OPTIONS} enabled={views.enabled} onToggle={views.toggle} onMove={views.move} />}
-            {tab === 'escrever' && <ViewsMenu pageLabel="Para escrever" options={OPTIONS} enabled={pViews.enabled} onToggle={pViews.toggle} onMove={pViews.move} />}
-          </div>
-        </div>
-      )}
-      {tab !== 'resumo' && (
-        <div className="filter-bar">
-            {scope.length > 1 && (
-              <PillGroup active={kind} className="flex flex-wrap gap-1.5" role="group" aria-label="Tipo">
-                <button type="button" className="chip" aria-pressed={!kind} onClick={() => setKind('')}>
-                  Tudo
-                </button>
-                {scope.map((k) => (
-                  <button key={k} type="button" className="chip" aria-pressed={kind === k} onClick={() => setKind(k)}>
-                    {KIND_LABELS[k]}
-                  </button>
-                ))}
-              </PillGroup>
-            )}
-            {tab === 'escritas' && (
+            {showGenre && (tab === 'escrever' || !general) && <GenreFilter genres={genres} kind={genreKind} value={genreF} onChange={setGenreF} />}
+            {tab === 'escritas' ? (
               <>
-                {showGenre && !general && <GenreFilter genres={genres} kind={genreKind} value={genreF} onChange={setGenreF} />}
                 <FilterSelect label="Nota" value={stars} onChange={setStars} options={[5, 4, 3, 2, 1].map((n) => ({ value: String(n), label: n === 5 ? '5 estrelas' : `${n} ou mais` }))} />
                 {!general && years.length > 0 && <FilterSelect label="Ano" value={year} onChange={setYear} options={years.map((y) => ({ value: y, label: y }))} />}
                 <FilterSelect label="Quando" value={when} onChange={setWhen} options={[{ value: 'mes', label: 'Este mês' }, { value: 'ano', label: 'Este ano' }]} />
-                {scope.some((k) => k !== 'lugar') && (
-                  <FavFilter on={onlyFav} onChange={setOnlyFav} label="Só as favoritas" />
-                )}
+                {scope.some((k) => k !== 'lugar') && <FavFilter on={onlyFav} onChange={setOnlyFav} label="Só as favoritas" />}
+                <ViewsMenu pageLabel="Avaliações" options={OPTIONS} enabled={viewIds} onToggle={views.toggle} onMove={views.move} />
               </>
-            )}
-            {tab === 'escrever' && (
+            ) : (
               <>
-                {showGenre && <GenreFilter genres={genres} kind={genreKind} value={genreF} onChange={setGenreF} />}
                 <FilterSelect label="Estado" value={pState} onChange={setPState} options={[{ value: 'comecadas', label: 'Começadas' }, { value: 'novas', label: 'Ainda não começadas' }]} />
                 {pYears.length > 0 && <FilterSelect label="Ano" value={year} onChange={setYear} options={pYears.map((y) => ({ value: y, label: y }))} />}
                 <FilterSelect label="Terminou" value={when} onChange={setWhen} options={[{ value: 'mes', label: 'Este mês' }, { value: 'ano', label: 'Este ano' }]} />
+                <ViewsMenu pageLabel="Para escrever" options={OPTIONS} enabled={pViewIds} onToggle={pViews.toggle} onMove={pViews.move} />
               </>
             )}
           </div>
+        </div>
       )}
+      {tab === 'escritas' && viewIds.length > 1 && <ViewTabs label="Jeito de ver as escritas" options={OPTIONS} enabled={viewIds} value={view} onChange={setPicked} />}
+      {tab === 'escrever' && pViewIds.length > 1 && <ViewTabs label="Jeito de ver o que falta escrever" options={OPTIONS} enabled={pViewIds} value={pView} onChange={setPPicked} />}
 
-      {tab === 'resumo' ? null : tab === 'escrever' ? (
+      {tab === 'resumo' ? null : tab === 'escrever' && pView === 'feature' && !rq.isLoading && pendingShown.length ? (
+        <section className="flex flex-col gap-4" aria-label="Para escrever">
+          {pendingShown.map((p) => (
+            <ReviewFeature
+              key={p.key}
+              d={{ name: p.label, kind: p.sub, color: KIND_HEX[p.kind], image: p.poster, tall: TALL.includes(p.kind), meta: p.draft ? 'começada' : (endedLabel(p.date, today, verb(p.kind)) ?? undefined) }}
+              onWrite={() => setWriter(p.target)}
+              draft={p.draft}
+              see={{ label: SEE[p.target.ref.targetType], go: () => see(p.target.ref) }}
+            />
+          ))}
+        </section>
+      ) : tab === 'escrever' ? (
         <PendingViews
           view={pView}
           views={pViews}
@@ -490,6 +560,27 @@ export function ReviewsHub({ scope, emptyPending, withSummary = false, search: s
         <ForeignView key={view} id={view} data={NO_DATES} today={today} options={views.optionsOf(view)} setOptions={(p) => views.setOptions(view, p)} items={doneShown.map(gItemOf)} />
       ) : rq.isLoading ? (
         <p className="m-0 text-sm text-muted">Carregando…</p>
+      ) : view === 'feature' && (doneShown.length > 0 || ratedShown.length > 0) ? (
+        <section className="flex flex-col gap-4" aria-label="Escritas">
+          {(onlyTracks ? [] : groups).map((g) => (
+            <section key={g.key} className="xgroup" aria-label={g.name}>
+              {g.head ? <ReviewFeature d={featureOf(g.head)} onRead={() => read(g.head!)} see={{ label: SEE[g.head.review.targetType], go: () => see(g.head!.review) }} /> : <h2 className="xgroup-h">{g.name}</h2>}
+              {(g.list.length > 0 || g.tracks.length > 0) && (
+                <ul className="xcards" aria-label={`Dentro de ${g.name}`}>
+                  {g.list.map((d) => (
+                    <ReviewSmall key={d.key} d={featureOf(d)} onRead={() => read(d)} />
+                  ))}
+                  {g.tracks.map(trackCard)}
+                </ul>
+              )}
+            </section>
+          ))}
+          {onlyTracks && (
+            <ul className="xcards" aria-label="Músicas avaliadas">
+              {ratedShown.map(trackCard)}
+            </ul>
+          )}
+        </section>
       ) : doneShown.length === 0 ? (
         <section className="card" aria-label="Escritas">
           <EmptyState title={done.length ? 'Nada com este filtro' : 'Nenhuma avaliação escrita ainda'}>

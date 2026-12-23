@@ -1,9 +1,14 @@
-import { Fragment, lazy, Suspense, type ReactNode } from 'react'
+import { Fragment, lazy, Suspense, type CSSProperties, type ReactNode } from 'react'
 import { Link } from '@tanstack/react-router'
 import { ChevronRight } from 'lucide-react'
-import { groupByKey, pageByKey, type PageDef } from '@/config/navigation'
-import { DuoIcon } from '@/design-system/icons/Icon'
-import { DECOR, iconOf, pageIconColor, useGlobalTokens } from '@/design-system/theme/decor'
+import { childrenOf, groupByKey, pageByKey, PAGES, type PageDef } from '@/config/navigation'
+import { Icon } from '@/design-system/icons/Icon'
+import { chosenPageColor, iconOf, pageIconColor, useGlobalTokens } from '@/design-system/theme/decor'
+import { hexToHsl } from '@/design-system/theme/engine'
+import { DEFAULT_TOKENS } from '@/design-system/tokens/definitions'
+import { cn } from '@/lib/cn'
+import { usePageOrder } from './pageOrder'
+import { HUB_DEFAULT_COLORS } from './SubpageHub'
 import { useCity } from '../weather/useWeather'
 import { StudyMenuButton, useInStudies } from '@/app/shell/StudyMenu'
 
@@ -11,16 +16,55 @@ import { StudyMenuButton, useInStudies } from '@/app/shell/StudyMenu'
 const WeatherTip = lazy(() => import('../weather/WeatherTip'))
 const WITH_TIP = ['calendario', 'rotina', 'montar-rotina', 'habitos', 'casa', 'casa-rotina', 'saude-treinos', 'beleza', 'beleza-rotina', 'guarda-roupa', 'alimentacao', 'explorar']
 
-/** Cabeçalho compartilhado das páginas (sem ornamento no canto, a pedido dela). Espiritualidade mantém o fundo próprio. */
-export function PageHeader({ page, children, bare }: { page: PageDef; children?: ReactNode; /** só o caminho e o título, para pôr ao lado dos botões (sem a faixa) */ bare?: boolean }) {
+/** Página, subpágina ou subpágina da subpágina: quantas páginas existem acima dela no caminho (1, 2 ou 3). */
+export const levelOf = (page: PageDef) => Math.min(3, crumbsOf(page).filter((c) => c.path && c.path !== '/').length + 1) as 1 | 2 | 3
+
+/** A cor do topo: a escolhida para a página; nas de dentro, a mesma do cartão dela na página-mãe. */
+function useHeaderColor(page: PageDef) {
   const tokens = useGlobalTokens()
-  const accent = page.pillar || tokens[DECOR.color(page.key)] ? pageIconColor(page, tokens) : 'var(--v-ornament)'
-  const special = page.key === 'espiritualidade'
+  const order = usePageOrder()
+  const chosen = chosenPageColor(page, tokens)
+  if (chosen) return chosen
+  if (page.parent) {
+    const i = order.sorted(page.parent, [...childrenOf(page.parent), ...PAGES.filter((p) => p.linkedTo === page.parent)]).findIndex((p) => p.key === page.key)
+    if (i >= 0) return HUB_DEFAULT_COLORS[i % HUB_DEFAULT_COLORS.length]!
+  }
+  // ela não gosta de amarelo: numa faixa inteira, a cor amarelada de um pilar (a da Saúde) vira o verde das subpáginas
+  if (page.pillar) {
+    const key = `pillar.${page.pillar}`
+    const [h, sat] = hexToHsl(tokens[key] ?? DEFAULT_TOKENS[key]!)
+    if (sat > 0.25 && h >= 32 && h <= 68) return HUB_DEFAULT_COLORS[2]
+  }
+  return pageIconColor(page, tokens)
+}
+
+/** A moldura do topo. O jeito (faixa, símbolo ou centro) vem da Aparência › Blocos e cartões, só por CSS (`data-topo`). */
+export function HeaderFrame({ level, color, icon, crumbs, children, className }: { level: 1 | 2 | 3; color: string; icon: string; crumbs: ReactNode; children: ReactNode; className?: string }) {
+  return (
+    <header className={cn('topo', `is-l${level}`, className)} style={{ '--c': color } as CSSProperties}>
+      <span className="topo-band" aria-hidden />
+      <div className="topo-in mx-auto max-w-[1240px]">
+        <span className="topo-ico" aria-hidden>
+          <Icon name={icon} />
+        </span>
+        <div className="topo-tx">
+          {crumbs}
+          {children}
+        </div>
+      </div>
+    </header>
+  )
+}
+
+/** Cabeçalho compartilhado das páginas (23/12): um só desenho no site todo, menor a cada nível. */
+export function PageHeader({ page, children, bare }: { page: PageDef; children?: ReactNode; /** só o símbolo, o caminho e o título, para pôr ao lado dos botões (sem a faixa) */ bare?: boolean }) {
+  const tokens = useGlobalTokens()
+  const color = useHeaderColor(page)
   const inStudies = useInStudies()
   const hasCity = useCity().value.lat != null
+  const level = levelOf(page)
   const crumbs = (
-    <nav className="page-crumbs" aria-label="Onde você está" style={{ color: accent }}>
-      <DuoIcon name={iconOf(page, tokens)} color={pageIconColor(page, tokens)} size="sm" />
+    <nav className="page-crumbs" aria-label="Onde você está">
       {crumbsOf(page).map((c, i) => (
         <Fragment key={i}>
           {i > 0 && <ChevronRight className="page-crumbs-sep" aria-hidden />}
@@ -37,39 +81,20 @@ export function PageHeader({ page, children, bare }: { page: PageDef; children?:
       )}
     </nav>
   )
-  if (bare)
-    return (
-      <header className="min-w-0">
-        {crumbs}
-        <h1 className="m-0 text-[clamp(1.75rem,3.4vw,2.15rem)] font-semibold leading-none">{page.label}</h1>
-      </header>
-    )
   return (
-    <header
-      className={
-        special
-          ? 'relative overflow-hidden border-b border-line bg-[linear-gradient(160deg,color-mix(in_srgb,var(--v-strong)_6%,var(--v-bg)),color-mix(in_srgb,var(--v-pillar-beleza)_12%,var(--v-bg))_60%,color-mix(in_srgb,var(--v-pillar-espiritualidade)_10%,var(--v-bg)))]'
-          : 'relative overflow-hidden border-b border-line'
-      }
-    >
-      <div className="relative mx-auto max-w-[1240px] px-4 py-6 tablet:px-8 tablet:py-7">
-        <div>
-          {crumbs}
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-            <h1 className="m-0 text-[clamp(1.75rem,3.4vw,2.15rem)] font-semibold leading-none">{page.label}</h1>
-            {inStudies && <StudyMenuButton />}
-          </div>
-          <p className="mb-0 mt-2 max-w-[60ch] text-sm text-muted">{page.summary}</p>
-          {hasCity && WITH_TIP.includes(page.key) && (
-            <Suspense fallback={null}>
-              <WeatherTip pageKey={page.key} />
-            </Suspense>
-          )}
-          {children}
-        </div>
+    <HeaderFrame level={bare ? 3 : level} color={color} icon={iconOf(page, tokens)} crumbs={crumbs} className={bare ? 'is-bare' : undefined}>
+      <div className="topo-row">
+        <h1>{page.label}</h1>
+        {inStudies && !bare && <StudyMenuButton />}
       </div>
-      {page.pillar && <div className="h-[3px]" style={{ background: accent }} />}
-    </header>
+      {!bare && level < 3 && <p className="topo-sum">{page.summary}</p>}
+      {!bare && hasCity && WITH_TIP.includes(page.key) && (
+        <Suspense fallback={null}>
+          <WeatherTip pageKey={page.key} />
+        </Suspense>
+      )}
+      {!bare && children}
+    </HeaderFrame>
   )
 }
 

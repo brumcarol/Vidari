@@ -1111,4 +1111,13 @@ Ela não quis Materiais e Biblioteca iguais ao Fichário: viraram páginas comun
 - Os contadores do Explorar voltam ao `StatStrip`, como no resto do app (os sublinhados da prévia saíram a pedido dela).
 - `CategoryMenu` ganhou `manage`: só edita e cria, para páginas em que as categorias já são botões.
 - A categoria aberta mostra os próprios links na capa (não vira mais um bloco repetido embaixo).
-- Topo das páginas: em prévia, com três opções; esperando a escolha.
+
+## D272 — Topo das páginas e canto dos blocos (23/12)
+- `header.style` é uma escolha da Aparência como as outras (`data-topo`): faixa (padrão), simbolo ou centro. Vale também por página, em “Página por página”.
+- `HeaderFrame` desenha a moldura; o nível vem de quantas páginas existem no caminho (`levelOf`). O Fichário usa a mesma moldura.
+- A cor é a da página; numa subpágina, a mesma do cartão dela na página-mãe. Ela não gosta de amarelo: a cor amarelada de um pilar vira o verde das subpáginas no topo.
+- `--block-r` é o canto dos blocos (o mesmo dos cartões); bloco novo usa essa medida, não `--v-radius`.
+
+## D273 — Um só jeito para as Avaliações (23/12)
+- `ReviewFeature` e `ReviewSmall` são os cartões dos lugares para qualquer tipo; a visualização `feature` vem sempre primeiro, mesmo para quem já tinha escolhido outras.
+- A avaliação de uma música é a nota e a anotação dela (`/ver/avaliacao/musica-<id>`). Sons ainda não têm nota: precisa de campo novo no banco (SQL para ela rodar).

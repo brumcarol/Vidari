@@ -6,6 +6,7 @@ import { AREA_ICONS, AREA_LABELS, languageTopics } from '@/domain/studies'
 import { LEVELS } from '@/domain/studies-catalog'
 import { cn } from '@/lib/cn'
 import { StudyMenuButton } from '@/app/shell/StudyMenu'
+import { HeaderFrame } from '../common/PageHeader'
 import { ResizeHandle, useStoredSize } from '../common/Resize'
 import type { StudyData } from './data'
 import { AREA_TAB_COLORS } from './parts'
@@ -170,29 +171,38 @@ export function StudyShell({ id, color, nodes, sel, onSel, treeLabel, rootLabel,
       <ResizeHandle label="Largura das divisórias" {...tree} className="fch-tree-rs" />
       <div className="fch-main">
         <div className="fch-head">
-          <nav className="page-crumbs fch-crumbs" aria-label="Onde você está">
-            {crumbs.map((c, i) => (
-              <Fragment key={i}>
-                {i > 0 && <ChevronRight className="page-crumbs-sep" aria-hidden />}
-                {i === crumbs.length - 1 ? (
-                  <span aria-current="page">{c.label}</span>
-                ) : c.to ? (
-                  <Link to={c.to as never}>{c.label}</Link>
-                ) : (
-                  <button type="button" className="fch-crumb" onClick={() => c.sel && onSel(c.sel)}>
-                    {c.label}
-                  </button>
-                )}
-              </Fragment>
-            ))}
-          </nav>
-          <div className="fch-title-row">
-            <button type="button" className="nb-tool fch-tree-btn" aria-expanded={treeOpen} onClick={() => setTreeOpen(!treeOpen)}>
-              <PanelLeft aria-hidden /> Divisórias
-            </button>
-            <h1 className="fch-title">{title}</h1>
-            <StudyMenuButton />
-          </div>
+          <HeaderFrame
+            className="is-inset"
+            level={crumbs.length > 3 ? 3 : 2}
+            color={color}
+            icon="archive"
+            crumbs={
+              <nav className="page-crumbs fch-crumbs" aria-label="Onde você está">
+                {crumbs.map((c, i) => (
+                  <Fragment key={i}>
+                    {i > 0 && <ChevronRight className="page-crumbs-sep" aria-hidden />}
+                    {i === crumbs.length - 1 ? (
+                      <span aria-current="page">{c.label}</span>
+                    ) : c.to ? (
+                      <Link to={c.to as never}>{c.label}</Link>
+                    ) : (
+                      <button type="button" className="fch-crumb" onClick={() => c.sel && onSel(c.sel)}>
+                        {c.label}
+                      </button>
+                    )}
+                  </Fragment>
+                ))}
+              </nav>
+            }
+          >
+            <div className="fch-title-row">
+              <button type="button" className="nb-tool fch-tree-btn" aria-expanded={treeOpen} onClick={() => setTreeOpen(!treeOpen)}>
+                <PanelLeft aria-hidden /> Divisórias
+              </button>
+              <h1 className="fch-title">{title}</h1>
+              <StudyMenuButton />
+            </div>
+          </HeaderFrame>
           {back}
           {tools && <div className="fch-tools">{tools}</div>}
         </div>

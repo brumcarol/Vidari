@@ -102,11 +102,20 @@ export function ShelfPage() {
           <ViewTabs label="Visualização da estante" options={OPTIONS} enabled={views.enabled} value={view} onChange={setPicked} />
           <div className="ml-auto flex flex-wrap items-center gap-2">
             <SearchBox label="Buscar na Estante" value={find} onChange={setFind} />
-            <PeriodPicker label="Lidos em" value={period} onChange={(p) => views.setOptions('board', { period: p })} years={years} />
             <ViewsMenu pageLabel="Estante" options={OPTIONS} enabled={views.enabled} onToggle={views.toggle} onMove={views.move} />
             <DrawButton kind="livro" />
             {view === 'board' && <ShelfTools wood={wood} onWood={setWood} onArrange={() => setArranging((v) => !v)} onOrnament={() => setOrn('novo')} />}
           </div>
+        </div>
+        <div className="filter-bar">
+          <PillGroup active={filter} className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Filtrar a estante">
+            {SHELF_FILTERS.map((f) => (
+              <button key={f} type="button" className="chip" aria-pressed={filter === f} onClick={() => views.setOptions('board', { shelfFilter: f })}>
+                {SHELF_FILTER_LABELS[f]} ({count(f)})
+              </button>
+            ))}
+          </PillGroup>
+          <PeriodPicker label="Lidos em" value={period} onChange={(p) => views.setOptions('board', { period: p })} years={years} />
         </div>
         {view !== 'board' ? (
           <ForeignView key={view} id={view} data={NO_DATES} today={todayISO()} options={views.optionsOf(view)} setOptions={(p) => views.setOptions(view, p)} items={books.map((b) => bookItem(b, genres, () => open(b), () => editItem('livro', b.id)))} />
@@ -125,13 +134,6 @@ export function ShelfPage() {
               <feColorMatrix values="0 0 0 0 .35  0 0 0 0 .22  0 0 0 0 .12  0 0 0 1.4 -.3" />
             </filter>
           </svg>
-          <div className="shelf-top" role="group" aria-label="Filtrar a estante">
-            {SHELF_FILTERS.map((f) => (
-              <button key={f} type="button" className="shelf-chip" aria-pressed={filter === f} onClick={() => views.setOptions('board', { shelfFilter: f })}>
-                {SHELF_FILTER_LABELS[f]} ({count(f)})
-              </button>
-            ))}
-          </div>
           {!books.length && <p className="shelf-empty">{!isAllTime(period) ? `Nenhum livro terminado em ${periodLabel(period)}.` : filter === 'todos' ? 'Os livros que você cadastrar em Livros aparecem aqui sozinhos.' : `Nenhum livro em “${SHELF_FILTER_LABELS[filter]}”.`}</p>}
           <div ref={ref} className="shelf-inner">
             {rows.map((row, r) => {

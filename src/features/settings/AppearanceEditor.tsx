@@ -21,7 +21,7 @@ type Part = 'paleta' | 'menu' | 'blocos' | 'coisas' | 'letras' | 'simbolos' | 'p
 const PARTS: { value: Part; label: string; icon: string; ask?: string[]; dots?: TokenGroup[]; free?: string[] }[] = [
   { value: 'paleta', label: 'Paleta', icon: 'palette', free: tokensInGroup('cores').map((t) => t.key) },
   { value: 'menu', label: 'Menu', icon: 'list-checks', ask: ['menu.style', 'menu.tone'], free: ['menu.bg', 'menu.ink', 'menu.active'] },
-  { value: 'blocos', label: 'Blocos e cartões', icon: 'layout-grid', ask: ['card.style', 'shape.radius', 'button.style', 'hub.style', 'density', 'ornaments', 'dashboard.clock'], free: ['card.bg', 'card.border'] },
+  { value: 'blocos', label: 'Blocos e cartões', icon: 'layout-grid', ask: ['header.style', 'card.style', 'shape.radius', 'button.style', 'hub.style', 'density', 'ornaments', 'dashboard.clock'], free: ['card.bg', 'card.border'] },
   { value: 'coisas', label: 'Cores das coisas', icon: 'droplet', ask: ['items.style', 'items.text'], dots: ['pilares', 'status'] },
   { value: 'letras', label: 'Letras', icon: 'pen-tool', ask: ['font.display', 'font.body', 'font.scale'] },
   { value: 'simbolos', label: 'Símbolos', icon: 'shapes' },

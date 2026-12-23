@@ -3,18 +3,18 @@ import { useNavigate } from '@tanstack/react-router'
 import { ArrowLeft } from 'lucide-react'
 import { Button } from '@/design-system/components'
 import { useCollection, useUpdate } from '@/data/hooks'
-import type { PlaceItem, Review } from '@/domain/entities'
+import type { MusicTrack, PlaceItem, Review } from '@/domain/entities'
 import { placeCatOf } from '@/domain/places'
 import { PlaceItemDialog } from '../explore/PlaceItemDialog'
 import { itemDiary, ITEM_COLOR } from '../explore/PlaceItemPage'
 import { usePlaceCats } from '../explore/usePlaceCats'
 import { ItemPage, useGoBack } from '../item/ItemShell'
-import { useOpenItem } from '../item/useOpenItem'
+import { useEditItem, useOpenItem } from '../item/useOpenItem'
 import { ReviewWriter, type WriterTarget } from '../watch/ReviewWriter'
+import { SEE, useSeeTarget } from './readTarget'
 import { ReviewDiary, useReviewDiary } from './ReviewDiary'
 
 const KIND_ONE: Record<Review['targetType'], string> = { filme: 'Filme', serie: 'Série', temporada: 'Temporada', episodio: 'Episódio', franquia: 'Franquia', livro: 'Livro', saga: 'Saga', lugar: 'Lugar', album: 'Álbum' }
-const SEE: Record<Review['targetType'], string> = { filme: 'Ver o filme', serie: 'Ver a série', temporada: 'Ver a série', episodio: 'Ver a série', franquia: 'Ver a franquia', livro: 'Ver o livro', saga: 'Ver a saga', lugar: 'Ver o lugar', album: 'Ver o álbum' }
 const COLOR: Record<Review['targetType'], string> = { filme: '#6b4c9a', serie: '#4a6fa8', temporada: '#4a6fa8', episodio: '#4a6fa8', franquia: '#6b4c9a', livro: '#3f7d5e', saga: '#8a5a3c', lugar: '#b8486a', album: '#2c6a80' }
 /** O endereço da leitura de um item de lugar (a avaliação dele mora no próprio item). */
 export const itemReadId = (id: string) => `item-${id}`
@@ -26,13 +26,16 @@ export function ReviewReadPage({ id }: { id: string }) {
   const reviews = useCollection('reviews')
   const items = useCollection('place_items')
   const item = id.startsWith('item-') ? items.data?.find((i) => i.id === id.slice(5)) : undefined
+  const tracks = useCollection('music_tracks')
+  const track = id.startsWith('musica-') ? tracks.data?.find((t) => t.id === id.slice(7)) : undefined
   const review = reviews.data?.find((r) => r.id === id)
   if (item) return <ItemRead item={item} back={back} />
+  if (track) return <TrackRead t={track} back={back} />
   if (review) return <TargetRead r={review} back={back} />
   return (
     <ItemPage color="var(--v-brand)" label="Não encontrado">
       <BackPill onClick={back} />
-      <p className="item-empty">{reviews.isLoading || items.isLoading ? 'Carregando…' : 'Esta avaliação não existe mais.'}</p>
+      <p className="item-empty">{reviews.isLoading || items.isLoading || tracks.isLoading ? 'Carregando…' : 'Esta avaliação não existe mais.'}</p>
     </ItemPage>
   )
 }
@@ -65,8 +68,28 @@ function ItemRead({ item, back }: { item: PlaceItem; back: () => void }) {
   )
 }
 
+/** Uma música com nota: a nota e a anotação dela, na mesma página de diário. */
+function TrackRead({ t, back }: { t: MusicTrack; back: () => void }) {
+  const album = useCollection('music_albums').data?.find((a) => a.id === t.albumId)
+  const open = useOpenItem()
+  const edit = useEditItem()
+  return (
+    <ItemPage color={COLOR.album} label={`Avaliação: ${t.title}`}>
+      <BackPill onClick={back} />
+      <ReviewDiary
+        d={{ label: `Avaliação de ${t.title}`, name: t.title, image: album?.cover, rating: t.rating, sub: ['Música', t.artist, album?.title].filter(Boolean).join(' · '), feelings: t.moods, qa: t.notes?.trim() ? [{ q: 'O que anotei', a: t.notes.trim() }] : [] }}
+        onEdit={() => edit('musica', t.id)}
+        actions={
+          <Button size="sm" variant="secondary" onClick={() => open('musica', t.id)}>
+            Ver a música
+          </Button>
+        }
+      />
+    </ItemPage>
+  )
+}
+
 function TargetRead({ r, back }: { r: Review; back: () => void }) {
-  const navigate = useNavigate()
   const open = useOpenItem()
   const diary = useReviewDiary()
   const { cats } = usePlaceCats()
@@ -77,12 +100,7 @@ function TargetRead({ r, back }: { r: Review; back: () => void }) {
   const d = diary(r, 'Avaliação')
   const k = r.targetType
   const place = k === 'lugar' ? places.find((p) => p.id === r.targetId) : undefined
-  const see = () => {
-    if (k === 'livro') return void navigate({ to: '/biblioteca/livros', search: { b: r.targetId } } as never)
-    if (k === 'franquia') return void navigate({ to: '/assistir/filmes', search: { f: r.targetId } } as never)
-    if (k === 'lugar' || k === 'saga' || k === 'album') return void navigate({ to: '/ver/$tipo/$id', params: { tipo: k, id: r.targetId } } as never)
-    void navigate({ to: k === 'filme' ? '/assistir/filmes' : '/assistir/series', search: { t: r.targetId } } as never)
-  }
+  const see = useSeeTarget()
   const edit = () =>
     setWriter({
       ref: { targetType: k, targetId: r.targetId, season: r.season ?? null, episode: r.episode ?? null },
@@ -107,7 +125,7 @@ function TargetRead({ r, back }: { r: Review; back: () => void }) {
         editLabel={r.status === 'rascunho' ? 'Continuar' : 'Editar'}
         onOpenItem={(iid) => open('item', iid)}
         actions={
-          <Button size="sm" variant="secondary" onClick={see}>
+          <Button size="sm" variant="secondary" onClick={() => see(r)}>
             {SEE[k]}
           </Button>
         }
