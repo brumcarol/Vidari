@@ -1610,7 +1610,6 @@ button.tag-chip-text:hover { text-decoration: underline; }
 @media (pointer: coarse) { .tag-chip, .tag-new input { min-height: 2rem; } .tag-chip-x { width: 1.5rem; height: 1.5rem; } }
 /* Vela flutuante: a mesma vela do castiçal, pequena, em cima do botão de música (centralizada com ele) */
 .floating-candle { display: flex; justify-content: center; width: 3rem; }
-.candle.is-small { width: 44px; height: 54px; border-radius: 14px; background: var(--v-surface); box-shadow: 0 4px 10px -4px color-mix(in srgb, var(--v-ink) 30%, transparent); }
 .dice-btn { display: grid; place-items: center; width: 2rem; height: 2rem; padding: 0; border: 0; border-radius: 10px; background: var(--v-surface); box-shadow: inset 0 0 0 1px var(--v-line); color: var(--v-ink); cursor: pointer; }
 .dice-btn:hover { background: color-mix(in srgb, var(--v-brand) 9%, var(--v-surface)); color: var(--v-brand); }
 .dice-btn svg { width: 1.05rem; height: 1.05rem; }
@@ -10889,11 +10888,6 @@ button.oitem:hover { box-shadow: inset 0 0 0 1.5px var(--c); }
 .obook-more button { display: flex; align-items: center; gap: .5rem; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
 .obook-more b { font-size: .9rem; max-width: 11rem; }
 .obook-more .poster { width: 2.1rem; }
-.big-quote { display: flex; flex-direction: column; gap: .7rem; padding: .6rem 1.2rem .6rem 0; }
-.big-quote blockquote { margin: 0; font: 500 calc(clamp(1.45rem, 4.6cqi, 2.15rem) * var(--dz, 1))/1.24 var(--font-display); overflow-wrap: anywhere; }
-.big-quote blockquote.is-long { font-size: calc(1.3rem * var(--dz, 1)); }
-.big-quote button { padding: 0; border: 0; background: none; color: var(--v-muted); font: 600 .88rem var(--font-body); text-align: left; cursor: pointer; }
-.big-quote button.text-brand { color: var(--v-brand); }
 .goal-pile { display: flex; align-items: flex-end; gap: 1.1rem; padding: 1.25rem; border-radius: 22px; background: color-mix(in srgb, #3c8a5c 17%, var(--v-surface)); }
 .goal-pile h3 { font-size: calc(1.85rem * var(--dz, 1)); }
 .goal-pile p { margin: 0; }
@@ -11446,3 +11440,11 @@ button.oitem:hover { box-shadow: inset 0 0 0 1.5px var(--c); }
   .ibx-places { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .ibx-places button { padding-inline: .55rem; gap: .4rem; font-size: .83rem; }
 }
+
+/* Biblioteca: a frase guardada, com a capa do livro de onde ela veio */
+.big-quote { display: grid; grid-template-columns: 5.5rem minmax(0, 1fr); align-items: center; gap: 1.2rem; padding: .1rem 0 .7rem .5rem; }
+.bq-cover { padding: 0; border: 0; background: none; cursor: pointer; }
+.big-quote p { display: flex; flex-wrap: wrap; gap: .1rem 1rem; margin: 0; font-size: .86rem; color: var(--v-muted); }
+.big-quote blockquote { margin: .3rem 0 .4rem; font: 500 calc(1.4rem * var(--dz, 1))/1.3 var(--font-display); overflow-wrap: anywhere; }
+.big-quote blockquote.is-long { font-size: calc(1.1rem * var(--dz, 1)); }
+.big-quote p button { padding: 0; border: 0; background: none; color: var(--v-brand); font: inherit; font-weight: 600; cursor: pointer; }

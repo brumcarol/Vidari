@@ -283,7 +283,7 @@ function PlaylistsTab({ openId, onClear }: { openId?: string; onClear: () => voi
   const [find, setFind] = useState('')
   const [onlyFav, setOnlyFav] = useState(false)
   const shown = lists.filter((l) => (!onlyFav || l.favorite) && (matchesItem(l, find) || playlistTracks(tracks, l).some((t) => matchesItem(t, find))))
-  const iv = useItemViews('musica-playlists', 'Playlists', 'a última que tocou e todas em capas', ['board', 'panel', 'sheet', 'covercards'], [{ id: 'panel', after: true }])
+  const iv = useItemViews('musica-playlists', 'Playlists', 'a última que tocou e todas em capas', ['board', 'panel', 'sheet', 'covercards'], [{ id: 'panel', after: true }], false, 'musica-playlists-v2')
   return (
     <div className="grid gap-5">
       <div className="flex min-w-0 flex-col gap-3">

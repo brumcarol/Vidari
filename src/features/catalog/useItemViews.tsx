@@ -25,7 +25,7 @@ export function useItemViews(pageKey: string, ownLabel: string, ownHint: string,
       { things: true, form: withForm },
     ),
   )
-  const views = usePageViews(viewsKey, viewsKey, options, defaults)
+  const views = usePageViews(viewsKey, viewsKey, options, defaults, viewsKey === pageKey ? undefined : pageKey)
   // “Minha ordem”: a ordem arrastada pelo ⋮⋮ vale nas visões gerais e nas próprias (use `order.apply`)
   const order = useMyOrder(pageKey)
   const [picked, setPicked] = useState<V | null>(null)

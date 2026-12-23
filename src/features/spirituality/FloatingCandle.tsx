@@ -7,8 +7,8 @@ import { SpiritualConnectionDialog } from './SpiritualConnectionDialog'
 import { useSpiritualDone } from './useSpiritualDone'
 
 /**
- * A vela fica acima dos botões redondos (22/12, escolha dela). Na página principal, sempre, apagada ou acesa;
- * nas outras páginas, pequena, também sempre (24/12: antes só aparecia depois de acesa).
+ * A vela fica acima dos botões redondos (22/12, escolha dela). Sempre, apagada ou acesa, e igual em
+ * todas as páginas (24/12); só na principal dá para esconder, em Personalizar.
  */
 export function FloatingCandle() {
   const matches = useMatches()
@@ -21,7 +21,7 @@ export function FloatingCandle() {
   return (
     <>
       <div className="floating-candle">
-        <Candle small={!home} lit={lit} onClick={() => setOpen(true)} />
+        <Candle lit={lit} onClick={() => setOpen(true)} />
       </div>
       <SpiritualConnectionDialog open={open} onOpenChange={setOpen} />
     </>

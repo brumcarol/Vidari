@@ -1148,3 +1148,8 @@ Ela não quis Materiais e Biblioteca iguais ao Fichário: viraram páginas comun
 - A anotação da vez aparece grande, com os lugares do lado; as outras ficam na fila e um toque põe na frente. Começa pela mais nova.
 - Pendências, Casa e os pilares: um toque já move, com Desfazer. “Projeto” e “Calendário” abrem a janela no ponto certo, porque falta escolher qual projeto ou que dia. “Com prazo e detalhes” abre a janela completa.
 - Busca, filtros, seleção de vários e as outras visualizações continuam.
+
+## D278 — Desenho novo abre primeiro, mesmo com abas salvas (24/12)
+- Caixa de entrada, Sons, Ambientes, Frequências, Playlists e Séries ganharam chave nova de visualizações. `usePageViews(..., oldKey)`: a visão nova abre primeiro e as que ela já tinha ligado continuam depois, com os ajustes. Ao redesenhar a visão principal de uma página, usar isto.
+- Caixa de entrada: nas outras visualizações, tocar abre a paginazinha; só o lápis edita.
+- Vela igual à da página principal em todas (sem cartão branco). Biblioteca: “Citações guardadas” com título e a capa do livro.

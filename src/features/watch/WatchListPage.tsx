@@ -81,7 +81,7 @@ export function WatchListPage({ kind }: { kind: TitleKind }) {  const order = us
   const [onlyFav, setOnlyFav] = useState(false)
   const [creating, setCreating] = useState(false)
   const opts = kind === 'serie' ? SERIE_OPTIONS : OPTIONS
-  const views = usePageViews(pageKey, 'titles', opts, kind === 'serie' ? SERIE_DEFAULTS : DEFAULTS)
+  const views = usePageViews(kind === 'serie' ? `${pageKey}-v2` : pageKey, 'titles', opts, kind === 'serie' ? SERIE_DEFAULTS : DEFAULTS, kind === 'serie' ? pageKey : undefined)
   const [picked, setPicked] = useState<WView | null>(null)
   const view: WView = picked && views.enabled.includes(picked) ? picked : (views.enabled[0] ?? 'posters')
 

@@ -27,29 +27,34 @@ export interface ViewOption<Id extends ViewTypeId = ViewTypeId> {
   group?: 'own' | 'other'
 }
 
-export function usePageViews<Id extends ViewTypeId>(pageKey: string, source: string, options: ViewOption<Id>[], defaults: Id[]) {
+export function usePageViews<Id extends ViewTypeId>(pageKey: string, source: string, options: ViewOption<Id>[], firstDefaults: Id[], /** a chave antiga da página, quando ela ganhou um desenho novo: a visão nova abre primeiro e as que ela já tinha ligado continuam depois */ oldKey?: string) {
   // a coleção inteira (já fica pronta na memória): ler só a desta página fazia as abas padrão aparecerem antes das escolhidas
   const q = useCollection('views')
-  const saved = useMemo(() => {
+  const [saved, old] = useMemo(() => {
     const has = (id: string) => options.some((o) => o.id === id)
     // "Mensal" e "Calendário" viraram um só: a escolha antiga continua valendo com o nome novo
     const same = (t: string) => (has(t) ? t : t === 'calendar' && has('month') ? 'month' : t === 'month' && has('calendar') ? 'calendar' : t)
-    return (q.data ?? []).filter((v) => v.pageKey === pageKey && !v.deletedAt).map((v) => (same(v.type) === v.type ? v : { ...v, type: same(v.type) as typeof v.type })).filter((v) => has(v.type))
-  }, [q.data, options, pageKey])
+    const rows = (key: string) => (q.data ?? []).filter((v) => v.pageKey === key && !v.deletedAt).map((v) => (same(v.type) === v.type ? v : { ...v, type: same(v.type) as typeof v.type })).filter((v) => has(v.type))
+    return [rows(pageKey), oldKey ? rows(oldKey).sort((a, b) => a.position - b.position) : []]
+  }, [q.data, options, pageKey, oldKey])
+  const defaults = useMemo(() => (old.length ? [...new Set([firstDefaults[0]!, ...old.map((v) => v.type as Id)])] : firstDefaults), [old, firstDefaults])
   // a ordem das abas (3.14): a `position` de cada registro; sem nada guardado, a ordem das opções. Só muda as abas, nunca os registros de dentro.
   const enabled = useMemo(() => {
+    if (!saved.length && old.length) return defaults
     if (!saved.length) return options.filter((o) => defaults.includes(o.id)).map((o) => o.id)
     const idx = (id: string) => options.findIndex((o) => o.id === id)
     const ids = [...new Set([...saved].sort((a, b) => a.position - b.position || idx(a.type) - idx(b.type)).map((v) => v.type as Id))]
     return ids.filter((id) => idx(id) >= 0)
-  }, [saved, defaults, options])
+  }, [saved, old, defaults, options])
 
-  const insert = (id: Id, config = emptyConfig(), position?: number) => {
+  /** o que ela já tinha ajustado na visão antiga vale na nova chave, menos na primeira, que recomeça no desenho novo */
+  const oldConfig = (id: Id) => (id === firstDefaults[0] ? undefined : old.find((v) => v.type === id)?.config)
+  const insert = (id: Id, config = oldConfig(id) ?? emptyConfig(), position?: number) => {
     const vid = newId()
     const now = nowISO()
     const label = options.find((o) => o.id === id)!.label
     // ligada depois: entra no fim das abas
-    const pos = position ?? (saved.length ? Math.max(...saved.map((v) => v.position)) + 1 : options.findIndex((o) => o.id === id))
+    const pos = position ?? (saved.length ? Math.max(...saved.map((v) => v.position)) + 1 : old.length ? (defaults.includes(id) ? defaults.indexOf(id) : defaults.length) : options.findIndex((o) => o.id === id))
     enqueue('views', 'insert', vid, { id: vid, pageKey, source, type: id, name: label, position: pos, config, createdAt: now, updatedAt: now })
   }
   /** Muda a ordem das abas: grava a posição de cada visualização ligada (as não guardadas são criadas já no lugar). */
@@ -62,7 +67,7 @@ export function usePageViews<Id extends ViewTypeId>(pageKey: string, source: str
     const now = nowISO()
     next.forEach((vid, i) => {
       const rows = saved.filter((v) => v.type === vid)
-      if (!rows.length) insert(vid, emptyConfig(), i)
+      if (!rows.length) insert(vid, undefined, i)
       for (const r of rows) if (r.position !== i) enqueue('views', 'update', r.id, { position: i, updatedAt: now })
     })
   }
@@ -89,7 +94,7 @@ export function usePageViews<Id extends ViewTypeId>(pageKey: string, source: str
   }
 
   /** opções guardadas numa visualização (ex.: horário do dia na visão diária) */
-  const optionsOf = (id: Id): Record<string, unknown> => saved.find((v) => v.type === id)?.config.options ?? {}
+  const optionsOf = (id: Id): Record<string, unknown> => (saved.length ? saved.find((v) => v.type === id)?.config : oldConfig(id))?.options ?? {}
   const setOptions = (id: Id, patch: Record<string, unknown>) => {
     const row: SavedView | undefined = saved.find((v) => v.type === id)
     if (row) {
@@ -97,7 +102,7 @@ export function usePageViews<Id extends ViewTypeId>(pageKey: string, source: str
       return
     }
     materialize(id)
-    insert(id, { ...emptyConfig(), options: patch })
+    insert(id, { ...emptyConfig(), options: { ...optionsOf(id), ...patch } })
   }
 
   return { enabled, toggle, move, optionsOf, setOptions, isLoading: q.isLoading }

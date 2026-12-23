@@ -1279,3 +1279,4 @@ Listas com data no Calendário; aviso de estoque da casa e dos gatos; dia de tre
 - O formulário de frequência explica que não precisa de arquivo nem link.
 - Conserto: nos cartazes e álbuns as estrelas apareciam sempre cheias.
 - Caixa de entrada nova: uma anotação de cada vez, com os lugares do lado e a fila embaixo.
+- Correções: Caixa de entrada, Sons, Ambientes, Frequências, Playlists e Séries abrem no desenho novo mesmo com abas salvas; vela sem o fundo branco; citação da Biblioteca com título e capa.

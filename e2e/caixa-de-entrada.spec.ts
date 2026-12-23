@@ -168,3 +168,20 @@ test('um toque no lugar manda a anotação e a próxima da fila vem para a frent
   await list(page).getByRole('button', { name: 'Projeto', exact: true }).click()
   await expect(page.getByRole('dialog', { name: 'Organizar' }).getByLabel('Vai para')).toHaveValue('projetos')
 })
+
+test('quem tinha outras visualizações salvas abre no desenho novo, e as antigas continuam nas abas', async ({ page }) => {
+  await page.goto('/caixa-de-entrada')
+  await capture(page, 'Regar as plantas')
+  await expect(list(page)).toBeVisible()
+  await page.evaluate(() => {
+    const at = new Date().toISOString()
+    const row = (type: string, position: number) => ({ id: crypto.randomUUID(), pageKey: 'inbox', source: 'tasks', type, name: type, position, config: { filters: [], sorts: [], options: {} }, createdAt: at, updatedAt: at })
+    localStorage.setItem('vidari:dev:views', JSON.stringify([row('cards', 0), { ...row('list', 1), config: { filters: [], sorts: [], options: { listStyle: 'notion' } } }]))
+  })
+  await page.reload()
+  await expect(list(page).locator('.ibx-title')).toHaveText('Regar as plantas')
+  // nas outras visualizações, tocar abre a paginazinha (não o editar), como no resto do app
+  await page.getByRole('tab', { name: 'Cards' }).click()
+  await page.getByRole('button', { name: 'Abrir Regar as plantas' }).click()
+  await expect(page.getByRole('dialog', { name: 'Paginazinha' })).toContainText('Regar as plantas')
+})

@@ -132,7 +132,7 @@ function MixesTab() {
   const [editing, setEditing] = useState<ShownMix | null>(null)
   const [creating, setCreating] = useState(false)
   const [confirm, setConfirm] = useState<string | null>(null)
-  const iv = useItemViews('ambientes', 'Cartões', 'cada ambiente uma cena, separados por clima', ['board', 'mixcovers', 'bymood', 'list'], [{ id: 'mixcovers', after: true }, { id: 'bymood', after: true }])
+  const iv = useItemViews('ambientes', 'Cartões', 'cada ambiente uma cena, separados por clima', ['board', 'mixcovers', 'bymood', 'list'], [{ id: 'mixcovers', after: true }, { id: 'bymood', after: true }], false, 'ambientes-v2')
   const all = [...own, ...ready]
   const list = iv.order.apply(all.filter((m) => (!onlyFav || m.favorite) && (filter === 'meus' ? m.own : filter === 'prontos' ? !m.own : true)), (m) => m.id)
   const favs = new Set(value.favorites ?? [])
@@ -250,7 +250,7 @@ function MixesTab() {
 function FrequenciesTab() {
   const [editing, setEditing] = useState<Frequency | null>(null)
   const [creating, setCreating] = useState<FreqCategory | 'nova' | null>(null)
-  const iv = useItemViews('frequencias', 'Cartões', 'a onda, o número e para que serve, por intenção', ['board', 'ruler', 'byintent', 'list'], [{ id: 'ruler', after: true }, { id: 'byintent', after: true }])
+  const iv = useItemViews('frequencias', 'Cartões', 'a onda, o número e para que serve, por intenção', ['board', 'ruler', 'byintent', 'list'], [{ id: 'ruler', after: true }, { id: 'byintent', after: true }], false, 'frequencias-v2')
   const all = useFrequencies()
   const { tones, toggleTone } = useMusic()
   return (

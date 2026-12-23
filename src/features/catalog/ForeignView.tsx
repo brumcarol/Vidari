@@ -69,6 +69,7 @@ export function ForeignView({
   options,
   setOptions,
   onOpenTask,
+  onEditTask,
   items,
   newItem,
   area = 'pendencias',
@@ -81,6 +82,8 @@ export function ForeignView({
   setOptions: (patch: Record<string, unknown>) => void
   /** abre a tarefa do jeito da página (ex.: Caixa de entrada edita sem organizar) */
   onOpenTask?: (id: string) => void
+  /** o lápis; sem isto, abre o editar de tarefa */
+  onEditTask?: (id: string) => void
   /** as coisas da página (filmes, livros, hobbies…), para Planilha, Cartão com capa, Pôsteres e as outras */
   items?: GItem[]
   /** o Formulário cria uma coisa da página (sem isso, cria uma tarefa em `area`) */
@@ -106,7 +109,7 @@ export function ForeignView({
   const openItem = (i: CalendarItem, iso: string) => (i.kind === 'task' && onOpenTask ? onOpenTask(i.id) : setTarget({ kind: i.kind, id: i.id, date: iso }))
   /** tocar abre a paginazinha; o lápis abre o editar (a Caixa de entrada tem o jeito dela de abrir) */
   const peekTask = (t: Task) => (onOpenTask ? onOpenTask(t.id) : setTarget({ kind: 'task', id: t.id, date: t.dueDate ?? today }))
-  const editTask = (t: Task) => (onOpenTask ? onOpenTask(t.id) : setEditing(t))
+  const editTask = (t: Task) => (onEditTask ? onEditTask(t.id) : setEditing(t))
   // só tarefas: as visualizações de tarefas funcionam por inteiro
   const taskOnly = data.tasks.length > 0 && !data.events.length && !data.routine.length && !data.habits.length
   const hasTasks = data.tasks.length > 0

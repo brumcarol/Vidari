@@ -43,7 +43,7 @@ export function InboxPage() {
   const [filter, setFilter] = useState<InboxFilter>('todos')
   const [search, setSearch] = useState('')
   const items = useMemo(() => filterInbox(all, filter, search, today), [all, filter, search, today])
-  const views = usePageViews('inbox', 'tasks', OPTIONS, DEFAULTS)
+  const views = usePageViews('inbox-v2', 'tasks', OPTIONS, DEFAULTS, 'inbox')
   const notionList = listStyleOf(views.optionsOf('list')) === 'notion'
   const [picked, setPicked] = useState<IView | null>(null)
   const view: IView = picked && views.enabled.includes(picked) ? picked : (views.enabled[0] ?? 'list')
@@ -127,7 +127,7 @@ export function InboxPage() {
         {(view !== 'list' || notionList) &&
           (items.length ? (
             <InboxChipsContext.Provider value={{ ids: new Set(all.map((t) => t.id)), onOrganize: (id) => (setPreset(undefined), setOrganizing(all.find((t) => t.id === id) ?? null)) }}>
-              <ForeignView key={view} id={view} notionList={notionList} data={viewData} today={today} options={views.optionsOf(view)} setOptions={(p) => views.setOptions(view, p)} onOpenTask={(id) => setEditing(all.find((t) => t.id === id) ?? null)} />
+              <ForeignView key={view} id={view} notionList={notionList} data={viewData} today={today} options={views.optionsOf(view)} setOptions={(p) => views.setOptions(view, p)} onOpenTask={(id) => peek({ tipo: 'tarefa', id })} onEditTask={(id) => setEditing(all.find((t) => t.id === id) ?? null)} />
             </InboxChipsContext.Provider>
           ) : (
             <Card>

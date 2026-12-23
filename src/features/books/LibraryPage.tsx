@@ -88,7 +88,6 @@ export function LibraryPage() {
               title: 'Citações guardadas',
               w: 1.75,
               fit: true,
-              bare: 'hero',
               body: <Quotes quotes={quotes} today={today} onOpen={open} />,
             },
             { id: 'meta', title: `Meta de ${year}`, label: 'Meta de leitura do ano', w: 1.25, fit: true, bare: 'hero', body: <ReadingGoal year={year} books={ys.done} done={ys.lidos} pages={ys.paginas} media={ys.media} /> },
@@ -263,26 +262,25 @@ function OpenBook({ list, today, onOpen }: { list: Book[]; today: string; onOpen
 function Quotes({ quotes, today, onOpen }: { quotes: { b: Book; q: Book['quotes'][number] }[]; today: string; onOpen: (b: Book) => void }) {
   const [step, setStep] = useState(0)
   if (!quotes.length)
-    return (
-      <div className="big-quote">
-        <PanelEmpty>As citações que você guardar na página de cada livro aparecem aqui.</PanelEmpty>
-      </div>
-    )
+    return <PanelEmpty>As frases que você guardar na página de cada livro aparecem aqui.</PanelEmpty>
   const { b, q } = quotes[(dayIndex(today, quotes.length) + step) % quotes.length]!
   return (
     <div className="big-quote">
-      <blockquote className={cn(q.text.length > 160 && 'is-long')}>“{q.text}”</blockquote>
-      <span className="flex flex-wrap items-center gap-x-4 gap-y-1">
-        <button type="button" onClick={() => onOpen(b)}>
-          {b.title}
-          {q.page ? `, página ${q.page}` : ''}
-        </button>
-        {quotes.length > 1 && (
-          <button type="button" className="text-brand" onClick={() => setStep((n) => n + 1)}>
-            outra citação ›
-          </button>
-        )}
-      </span>
+      <button type="button" className="bq-cover" onClick={() => onOpen(b)} aria-label={`Abrir ${b.title}`}>
+        <HardBook book={b} />
+      </button>
+      <div>
+        <p>Frase que você guardou de {b.title}</p>
+        <blockquote className={cn(q.text.length > 160 && 'is-long')}>“{q.text}”</blockquote>
+        <p>
+          {q.page ? <span>página {q.page}</span> : null}
+          {quotes.length > 1 && (
+            <button type="button" onClick={() => setStep((n) => n + 1)}>
+              ver outra frase ›
+            </button>
+          )}
+        </p>
+      </div>
     </div>
   )
 }
