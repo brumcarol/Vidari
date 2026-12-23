@@ -3,7 +3,7 @@ import type { Book, Saga } from '@/domain/entities'
 import { BOOK_STATUS_LABELS } from '@/domain/books'
 import { cn } from '@/lib/cn'
 import { usePeek } from '../item/peek'
-import { Poster } from '../watch/parts'
+import { Poster, Stars } from '../watch/parts'
 
 export type ReadOrderRow = { saga: Saga; vols: Book[]; total: number; read: number }
 
@@ -37,24 +37,26 @@ export function ReadOrderView({ rows, onOpen }: { rows: ReadOrderRow[]; onOpen: 
                   <button type="button" onClick={() => peek({ tipo: 'livro', id: b.id })} aria-label={`${b.seriesOrder ?? i + 1}. ${b.title}: ${b === next ? 'próximo' : BOOK_STATUS_LABELS[b.status]}`}>
                     <span className="ro-cover">
                       <Poster src={b.cover} title={b.title} />
-                      <span className="ro-n">{b.seriesOrder ?? i + 1}</span>
-                      {b.status === 'lido' && (
-                        <span className="ro-done" aria-hidden>
-                          <Check />
-                        </span>
-                      )}
+                    </span>
+                    <span className="ro-step">
+                      <span className="ro-n">{b.status === 'lido' ? <Check aria-hidden /> : (b.seriesOrder ?? i + 1)}</span>
                     </span>
                     <span className="ro-name">{b.title}</span>
-                    <span className="ro-state">{b === next ? (b.status === 'lendo' ? 'lendo agora' : 'próximo') : BOOK_STATUS_LABELS[b.status]}</span>
+                    <span className="ro-state">{b === next ? (b.status === 'lendo' ? 'lendo agora' : 'próximo') : BOOK_STATUS_LABELS[b.status]}{b.status === 'lendo' && b.currentPage ? `, página ${b.currentPage}` : ''}</span>
+                    {b.rating ? <Stars value={b.rating} className="stars-sm" /> : null}
                   </button>
                 </li>
               ))}
               {Array.from({ length: missing }, (_, i) => (
                 <li key={`falta-${i}`} className="ro-book is-missing" aria-label={`Volume ${r.vols.length + i + 1}: ainda não está na Biblioteca`}>
-                  <span className="ro-cover">
+                  <span className="ro-cover" aria-hidden>
+                    ?
+                  </span>
+                  <span className="ro-step">
                     <span className="ro-n">{r.vols.length + i + 1}</span>
                   </span>
-                  <span className="ro-state">falta</span>
+                  <span className="ro-name">Volume {r.vols.length + i + 1}</span>
+                  <span className="ro-state">ainda não está na Biblioteca</span>
                 </li>
               ))}
             </ol>

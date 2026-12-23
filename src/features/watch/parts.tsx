@@ -47,10 +47,12 @@ export function StarInput({ value, onChange, label = 'Nota', size }: { value: nu
 }
 
 /** Pôster (ou capa): a imagem enviada ou o link; sem imagem, um degradê com o nome. */
-export function Poster({ src, title, className, hue }: { src: string | null | undefined; title: string; className?: string; hue?: number }) {
+export function Poster({ src, title, className, hue, plain }: { src: string | null | undefined; title: string; className?: string; hue?: number; plain?: boolean }) {
+  // sem os tons de mostarda e oliva (ela não gosta de amarelo)
+  const h = hue ?? genreHue(title)
   return (
-    <span className={cn('poster', className)} style={{ '--h': hue ?? genreHue(title) } as React.CSSProperties}>
-      <Photo src={src} alt="" fallback={/poster-(xs|sm)/.test(className ?? '') ? null : <span className="poster-name" aria-hidden="true">{title}</span>} />
+    <span className={cn('poster', className)} style={{ '--h': hue === undefined && h >= 55 && h <= 125 ? (h + 230) % 360 : h } as React.CSSProperties}>
+      <Photo src={src} alt="" fallback={plain || /poster-(xs|sm)/.test(className ?? '') ? null : <span className="poster-name" aria-hidden="true">{title}</span>} />
     </span>
   )
 }

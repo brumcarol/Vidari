@@ -29,7 +29,10 @@ export function SpineFace({ book, w, h, lying = false }: { book: Book; w: number
   const ink = book.spine.ink ?? (book.spine.color || fromCover ? (isLight(look.color) ? '#2b2233' : '#f6ecd8') : look.ink)
   const f = look.font
   const thin = (lying ? h : w) < 11
-  const size = Math.max(6, Math.min(13, (lying ? h : w) * 0.56))
+  // a letra cabe no espaço do nome: entre as nervuras do couro, ou a lombada menos a autora e o selo
+  const room = lying ? w * 0.6 : look.finish === 'hard' ? h * 0.44 : h - 62
+  const wide = 'upper' in f && f.upper ? 0.95 : 0.6
+  const size = Math.max(6, Math.min(16, (lying ? h : w) * 0.52, room / (Math.max(8, book.title.length + 1) * wide)))
   const style = {
     '--spine': look.color,
     '--ink': ink,
@@ -47,12 +50,13 @@ export function SpineFace({ book, w, h, lying = false }: { book: Book; w: number
         <span className="spine-ao" />
       </span>
     )
-  const gold = isLight(look.color) ? ink : '#d8b25a'
+  const gold = isLight(look.color) ? ink : '#efe2d8'
   const author = !thin && book.author ? <span className="spine-author">{book.author.split(',')[0]}</span> : null
   return (
     <span className={cn('spine', `is-${look.finish}`, `is-${look.style}`, lying && 'is-lying')} style={{ ...style, '--gold': gold } as React.CSSProperties}>
       {look.style === 'art' && <span className="spine-band" aria-hidden />}
-      {look.style === 'cl' && !thin && (
+      {look.finish === 'hard' && !thin && <span className="spine-ribs" aria-hidden />}
+      {look.style === 'cl' && look.finish !== 'hard' && !thin && (
         <>
           <span className="spine-rule is-a" aria-hidden />
           <span className="spine-rule is-b" aria-hidden />

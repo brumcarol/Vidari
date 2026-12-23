@@ -1,15 +1,16 @@
+import { Check } from 'lucide-react'
 import { Link, useNavigate } from '@tanstack/react-router'
 import { pageByKey } from '@/config/navigation'
 import { useCollection, useUpdate } from '@/data/hooks'
-import { Button } from '@/design-system/components'
 import { topGenresOf } from '@/domain/genres'
 import { episodeLabel, episodeProgress, fmtRating, nextEpisode, titleCounts, toWrite, watchNext, yearStats } from '@/domain/watch'
+import { cn } from '@/lib/cn'
 import { dateShort, todayISO } from '@/lib/format'
 import { PageHeader } from '../common/PageHeader'
 import { SubpageHub } from '../common/SubpageHub'
 import { DrawButton } from '../draw/DrawDialog'
-import { HubPanel, PanelBars, PanelEmpty, PanelNums, PanelRow } from '../common/HubPanel'
-import { Poster } from './parts'
+import { HubPanel, PanelBars, PanelEmpty, PanelRow } from '../common/HubPanel'
+import { Poster, Stars } from './parts'
 import type { Title } from '@/domain/entities'
 
 const EMPTY: never[] = []
@@ -23,7 +24,6 @@ export function WatchPage() {
   const franchises = useCollection('franchises').data ?? EMPTY
   const reviews = useCollection('reviews').data ?? EMPTY
   const genres = useCollection('genres').data ?? EMPTY
-  const update = useUpdate('titles')
   const films = titles.filter((t) => t.kind === 'filme')
   const series = titles.filter((t) => t.kind === 'serie')
   const fc = titleCounts(films)
@@ -60,97 +60,98 @@ export function WatchPage() {
           pageLabel="Assistir"
           tools={<DrawButton kind="filme" />}
           blocks={[
+            { id: 'continuar', title: 'Continuar assistindo', size: 'g', fit: true, bare: 'hero', body: <NowPlaying list={[...watching, ...watchingFilms]} today={today} onOpen={open} /> },
             {
-              id: 'continuar',
-              title: 'Continuar assistindo',
-              size: 'm',
+              id: 'ultimos',
+              title: 'Últimos que vi',
+              w: 2,
+              fit: true,
+              bare: true,
+              action: (
+                <Link to="/assistir/filmes" className="text-brand">
+                  ver todos ›
+                </Link>
+              ),
+              body: last.length ? <PosterRail label="Últimos que vi" list={last} onOpen={open} dates /> : <PanelEmpty>Quando terminar um filme ou série, ele aparece aqui.</PanelEmpty>,
+            },
+            {
+              id: 'hoje',
+              title: 'Para hoje',
+              w: 1,
+              fit: true,
+              bare: 'hero',
               body: (
-                <>
-                  {watching.length === 0 && watchingFilms.length === 0 && <PanelEmpty>Nenhuma série ou filme em andamento. Quando marcar um como Assistindo, ele aparece aqui.</PanelEmpty>}
-                  {watching.map((t) => {
-                    const n = nextEpisode(t.seasons)
-                    const p = episodeProgress(t.seasons)
-                    const season = n?.season
-                    return (
-                      <div key={t.id} className="flex items-center gap-3">
-                        <button type="button" className="poster-btn" onClick={() => open(t)} aria-label={`Abrir ${t.title}`}>
-                          <Poster src={t.poster} title={t.title} className="poster-xs" />
-                        </button>
-                        <div className="flex min-w-0 flex-1 flex-col gap-1">
-                          <b className="truncate text-sm">{t.title}</b>
-                          <span className="text-xs text-muted">{[n ? `${episodeLabel(n.season.number, n.episode.number)} de ${season!.episodes.length}` : 'todos vistos', t.platform].filter(Boolean).join(' · ')}</span>
-                          <span className="goal-bar" style={{ '--p': 'var(--v-brand)' } as React.CSSProperties} aria-hidden>
-                            <i style={{ width: `${p.total ? (p.watched / p.total) * 100 : 0}%` }} />
-                          </span>
-                        </div>
-                        {n && (
-                          <Button size="sm" variant="secondary" onClick={() => update.mutate({ id: t.id, patch: watchNext(t, today)! })} aria-label={`Marcar ${episodeLabel(n.season.number, n.episode.number)} de ${t.title} como visto`}>
-                            +1 episódio
-                          </Button>
-                        )}
-                      </div>
-                    )
-                  })}
-                  {watchingFilms.map((t) => (
-                    <div key={t.id} className="flex items-center gap-3">
-                      <button type="button" className="poster-btn" onClick={() => open(t)} aria-label={`Abrir ${t.title}`}>
-                        <Poster src={t.poster} title={t.title} className="poster-xs" />
-                      </button>
-                      <div className="flex min-w-0 flex-1 flex-col">
-                        <b className="truncate text-sm">{t.title}</b>
-                        <span className="text-xs text-muted">Filme{t.platform ? ` · ${t.platform}` : ''}</span>
-                      </div>
-                      <Button size="sm" variant="secondary" onClick={() => update.mutate({ id: t.id, patch: { status: 'finalizado', finishedOn: t.finishedOn ?? today } })}>
-                        Terminei
-                      </Button>
-                    </div>
-                  ))}
-                </>
+                <div className="ticket">
+                  {suggestion && (
+                    <button type="button" className="ticket-img" onClick={() => open(suggestion)} aria-label={`Abrir ${suggestion.title}`}>
+                      <Poster src={suggestion.poster} title={suggestion.title} />
+                    </button>
+                  )}
+                  <div className="ticket-tx">
+                    <small>Para hoje</small>
+                    <h3>{suggestion?.title ?? 'Nada na lista ainda'}</h3>
+                    <p>{suggestion ? ['Da sua lista Quero ver', suggestion.platform, suggestion.minutes ? `${suggestion.minutes} min` : null].filter(Boolean).join(' · ') : 'Marque filmes e séries como Quero ver e um deles aparece aqui a cada dia.'}</p>
+                    {suggestion && <DrawButton kind={suggestion.kind} dice={false} variant="secondary" label="Sortear outro" />}
+                  </div>
+                </div>
               ),
             },
             {
               id: 'ano',
               title: `O seu ${year}`,
               label: 'O seu ano',
-              size: 'm',
+              size: 'g',
+              fit: true,
+              bare: 'hero',
               body: (
-                <>
-                  <PanelNums
-                    items={[
-                      { n: ys.filmes, label: ys.filmes === 1 ? 'filme visto' : 'filmes vistos' },
-                      { n: ys.series, label: ys.series === 1 ? 'série finalizada' : 'séries finalizadas' },
-                      { n: ys.media ? `${fmtRating(ys.media)}★` : '—', label: 'nota média' },
-                    ]}
-                  />
-                  <div className="panel-months" aria-hidden>
+                <div className="year-band">
+                  <div className="min-w-0">
+                    <h3>O seu {year}</h3>
+                    <p className="year-nums">
+                      <span>
+                        <b>{ys.filmes}</b> {ys.filmes === 1 ? 'filme visto' : 'filmes vistos'}
+                      </span>
+                      <span>
+                        <b>{ys.series}</b> {ys.series === 1 ? 'série finalizada' : 'séries finalizadas'}
+                      </span>
+                      <span>
+                        <b>{ys.media ? fmtRating(ys.media) : '—'}</b> de nota média
+                      </span>
+                    </p>
+                    <p className="year-more">
+                      {tops.length ? (
+                        <>
+                          Gêneros mais vistos: {tops.map((g) => `${g.genre.name} (${g.count})`).join(' · ')} · <Link to="/generos">ver Gêneros</Link>
+                        </>
+                      ) : (
+                        'Os gêneros mais vistos aparecem aqui quando você ligar gêneros aos títulos que terminou.'
+                      )}
+                    </p>
+                  </div>
+                  <div className="year-bars" role="img" aria-label={`Por mês: ${months.map((n, i) => `${MONTHS[i]} ${n}`).join(', ')}`}>
                     {months.map((n, i) => (
-                      <i key={i} style={{ height: `${maxMonth ? Math.max(4, (n / maxMonth) * 100) : 4}%` }} />
+                      <span key={i}>
+                        <i style={{ height: `${maxMonth ? (n / maxMonth) * 4.6 : 0}rem` }} />
+                        {MONTHS[i]![0]!.toUpperCase()}
+                      </span>
                     ))}
                   </div>
-                  <div className="panel-months-lab" aria-hidden>
-                    <span>jan</span>
-                    <span>jun</span>
-                    <span>dez</span>
-                  </div>
-                  <span className="text-xs text-muted">
-                    {tops.length ? (
-                      <>
-                        Gêneros mais vistos: {tops.map((g) => `${g.genre.name} (${g.count})`).join(' · ')} ·{' '}
-                        <Link to="/generos" className="text-brand">
-                          ver Gêneros
-                        </Link>
-                      </>
-                    ) : (
-                      'Os gêneros mais vistos aparecem aqui quando você ligar gêneros aos títulos que terminou.'
-                    )}
-                  </span>
-                </>
+                </div>
               ),
+            },
+            {
+              id: 'favoritos',
+              title: 'Favoritos',
+              size: 'g',
+              fit: true,
+              bare: true,
+              body: favs.length ? <PosterRail label="Favoritos de Assistir" list={favs} onOpen={open} /> : <PanelEmpty>Marque um filme ou série com a estrela para ele aparecer aqui.</PanelEmpty>,
             },
             {
               id: 'generos',
               title: 'Gêneros mais vistos',
-              size: 'p',
+              size: 'm',
+              fit: true,
               action: (
                 <Link to="/generos" className="text-brand">
                   ver todos ›
@@ -159,73 +160,127 @@ export function WatchPage() {
               body: allTops.length ? <PanelBars label="Gêneros mais vistos" rows={allTops.map((g) => ({ key: g.genre.id, label: g.genre.name, n: g.count, max: allTops[0]!.count, color: g.genre.color ?? undefined }))} /> : <PanelEmpty>Ligue gêneros aos títulos para ver quais você mais assiste.</PanelEmpty>,
             },
             {
-              id: 'hoje',
-              title: 'Para hoje',
-              size: 'p',
-              body: suggestion ? (
-                <>
-                  <PanelRow media={<Poster src={suggestion.poster} title={suggestion.title} className="poster-xs" />} title={suggestion.title} sub={[suggestion.kind === 'serie' ? 'Série' : 'Filme', suggestion.platform, suggestion.minutes ? `${suggestion.minutes} min` : null].filter(Boolean).join(' · ')} onOpen={() => open(suggestion)} />
-                  <span className="text-xs text-muted">Uma ideia da sua lista Quero ver, que muda todo dia. Quer outra? Sorteie.</span>
-                  <DrawButton kind={suggestion.kind} dice={false} variant="secondary" />
-                </>
-              ) : (
-                <PanelEmpty>Nada na lista Quero ver ainda.</PanelEmpty>
-              ),
-            },
-            {
               id: 'avaliacoes',
               title: 'Avaliações esperando',
-              size: 'p',
+              size: 'm',
+              fit: true,
               action: (
                 <Link to="/assistir/avaliacoes" className="text-brand">
                   abrir ›
                 </Link>
               ),
               body: pending.length ? (
-                pending.slice(0, 8).map((w) => <PanelRow key={`${w.ref.targetType}-${w.ref.targetId}`} title={w.label} sub={[w.kindLabel, w.draft ? 'rascunho' : null, w.date ? dateShort(w.date) : null].filter(Boolean).join(' · ')} onOpen={() => void navigate({ to: '/assistir/avaliacoes' })} />)
+                pending.slice(0, 5).map((w) => <PanelRow key={`${w.ref.targetType}-${w.ref.targetId}`} title={w.label} sub={[w.kindLabel, w.draft ? 'rascunho' : null, w.date ? dateShort(w.date) : null].filter(Boolean).join(' · ')} onOpen={() => void navigate({ to: '/assistir/avaliacoes' })} />)
               ) : (
                 <PanelEmpty>Nenhuma avaliação esperando. Tudo escrito!</PanelEmpty>
-              ),
-            },
-            {
-              id: 'ultimos',
-              title: 'Últimos que vi',
-              size: 'm',
-              body: last.length ? (
-                <div className="panel-posters" role="list" aria-label="Últimos que vi">
-                  {last.map((t) => (
-                    <button key={t.id} type="button" role="listitem" onClick={() => open(t)} aria-label={`Abrir ${t.title}`}>
-                      <Poster src={t.poster} title={t.title} />
-                      <small>{t.title}</small>
-                      <small className="text-muted">{[t.rating ? `${fmtRating(t.rating)}★` : null, t.finishedOn ? dateShort(t.finishedOn) : null].filter(Boolean).join(' · ')}</small>
-                    </button>
-                  ))}
-                </div>
-              ) : (
-                <PanelEmpty>Quando terminar um filme ou série, ele aparece aqui.</PanelEmpty>
-              ),
-            },
-            {
-              id: 'favoritos',
-              title: 'Favoritos',
-              size: 'm',
-              body: favs.length ? (
-                <div className="panel-posters" role="list" aria-label="Favoritos de Assistir">
-                  {favs.map((t) => (
-                    <button key={t.id} type="button" role="listitem" onClick={() => open(t)} aria-label={`Abrir ${t.title}`}>
-                      <Poster src={t.poster} title={t.title} />
-                      <small>{t.title}</small>
-                    </button>
-                  ))}
-                </div>
-              ) : (
-                <PanelEmpty>Marque um filme ou série com a estrela para ele aparecer aqui.</PanelEmpty>
               ),
             },
           ]}
         />
       </div>
     </>
+  )
+}
+
+const MONTHS = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez']
+
+/** A sala de cinema (23/12): o que ela vê agora na tela grande, com o próximo episódio a um toque; o resto em andamento ao lado. */
+function NowPlaying({ list, today, onOpen }: { list: Title[]; today: string; onOpen: (t: Title) => void }) {
+  const update = useUpdate('titles')
+  const first = list[0]
+  if (!first)
+    return (
+      <div className="cine is-empty">
+        <div className="cine-tx">
+          <small>Continuar assistindo</small>
+          <h3>Nada em andamento</h3>
+          <p>Nenhuma série ou filme em andamento. Quando marcar um como Assistindo, ele aparece aqui.</p>
+        </div>
+      </div>
+    )
+  const infoOf = (t: Title) => {
+    const n = t.kind === 'serie' ? nextEpisode(t.seasons) : null
+    const line = t.kind === 'filme' ? 'Filme' : n ? `${episodeLabel(n.season.number, n.episode.number)} de ${n.season.episodes.length}` : 'todos vistos'
+    return { n, line: [line, t.platform].filter(Boolean).join(' · ') }
+  }
+  const act = (t: Title, small?: boolean) => {
+    const { n } = infoOf(t)
+    const cls = small ? 'cine-go' : 'cine-btn'
+    if (n)
+      return (
+        <button type="button" className={cls} onClick={() => update.mutate({ id: t.id, patch: watchNext(t, today)! })} aria-label={`Marcar ${episodeLabel(n.season.number, n.episode.number)} de ${t.title} como visto`} title="Vi este episódio">
+          <Check aria-hidden /> {!small && 'Vi este episódio'}
+        </button>
+      )
+    if (t.kind === 'serie') return null
+    return (
+      <button type="button" className={cls} onClick={() => update.mutate({ id: t.id, patch: { status: 'finalizado', finishedOn: t.finishedOn ?? today } })} aria-label={`Terminei ${t.title}`} title="Terminei">
+        <Check aria-hidden /> {!small && 'Terminei'}
+      </button>
+    )
+  }
+  const { n, line } = infoOf(first)
+  const p = episodeProgress(first.seasons)
+  return (
+    <div className={cn('cine', list.length > 1 && 'has-more')}>
+      <div className="cine-screen">
+        <span className="cine-img" aria-hidden>
+          <Poster plain src={first.poster} title={first.title} />
+        </span>
+        <div className="cine-tx">
+          <small>Continuar assistindo</small>
+          <h3>{first.title}</h3>
+          {n && <p>{`Temporada ${n.season.number}, episódio ${n.episode.number}${n.episode.name ? `: “${n.episode.name}”` : ''}`}</p>}
+          {first.kind === 'serie' && p.total > 0 && (
+            <span className="cine-bar" role="img" aria-label={`${p.watched} de ${p.total} episódios vistos`}>
+              <i style={{ width: `${(p.watched / p.total) * 100}%` }} />
+            </span>
+          )}
+          <small>{line}</small>
+          <div className="cine-acts">
+            {act(first)}
+            <button type="button" className="cine-btn is-line" onClick={() => onOpen(first)} aria-label={`Abrir ${first.title}`}>
+              Abrir
+            </button>
+          </div>
+        </div>
+      </div>
+      {list.length > 1 && (
+        <ul className="cine-more" aria-label="Também em andamento">
+          <li className="cine-more-h" aria-hidden>
+            Também em andamento
+          </li>
+          {list.slice(1).map((t) => (
+            <li key={t.id}>
+              <button type="button" className="cine-row" onClick={() => onOpen(t)} aria-label={`Abrir ${t.title}`}>
+                <Poster src={t.poster} title={t.title} className="poster-xs" />
+                <span className="min-w-0">
+                  <b>{t.title}</b>
+                  <small>{infoOf(t).line}</small>
+                </span>
+              </button>
+              {act(t, true)}
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  )
+}
+
+/** Pôsteres lado a lado, com a nota. */
+function PosterRail({ label, list, onOpen, dates }: { label: string; list: Title[]; onOpen: (t: Title) => void; dates?: boolean }) {
+  return (
+    <div className="p-rail" role="list" aria-label={label}>
+      {list.map((t) => (
+        <button key={t.id} type="button" role="listitem" onClick={() => onOpen(t)} aria-label={`Abrir ${t.title}`}>
+          <Poster src={t.poster} title={t.title} />
+          <b>{t.title}</b>
+          {t.rating ? <Stars value={t.rating} className="stars-sm" /> : null}
+          {dates && t.finishedOn && <small>{dateShort(t.finishedOn)}</small>}
+        </button>
+      ))}
+    </div>
   )
 }
 

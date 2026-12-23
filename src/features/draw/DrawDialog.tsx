@@ -44,7 +44,7 @@ const PEEK: Partial<Record<DrawTarget, 'lugar' | 'musica' | 'album'>> = { lugar:
 const reduced = () => typeof window !== 'undefined' && !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
 
 /** O dadinho de sortear: em Filmes, Séries, Livros e Hobbies (já com o tipo) e na página principal (Geral). `dice={false}` volta ao botão com texto. */
-export function DrawButton({ kind = 'geral', size = 'sm', variant = 'ghost', dice = true }: { kind?: DrawKind; size?: 'sm'; variant?: 'ghost' | 'secondary'; /** só um dadinho, sem texto */ dice?: boolean }) {
+export function DrawButton({ kind = 'geral', size = 'sm', variant = 'ghost', dice = true, label = 'Sortear' }: { kind?: DrawKind; size?: 'sm'; variant?: 'ghost' | 'secondary'; /** só um dadinho, sem texto */ dice?: boolean ; label?: string }) {
   const [open, setOpen] = useState(false)
   return (
     <>
@@ -54,7 +54,7 @@ export function DrawButton({ kind = 'geral', size = 'sm', variant = 'ghost', dic
         </button>
       ) : (
       <Button size={size} variant={variant} className="draw-btn" onClick={() => setOpen(true)}>
-        <Sparkles /> Sortear
+        <Sparkles /> {label}
       </Button>
       )}
       <DrawDialog open={open} onOpenChange={setOpen} kind={kind} />

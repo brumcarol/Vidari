@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react'
 import { ArrowDown, ArrowUp, GripVertical, Pencil, Settings } from 'lucide-react'
 import { Button, ColorField, Dialog } from '@/design-system/components'
 import { cn } from '@/lib/cn'
@@ -29,6 +29,12 @@ export interface PanelBlock {
   /** nome para leitores de tela, quando é diferente do título (ex.: “Hoje na casa”) */
   label?: string
   size?: PanelSize
+  /** largura inicial fora do p/m/g (1 = um terço, 3 = a largura toda) */
+  w?: number
+  /** a altura acompanha o conteúdo (23/12), até ela puxar a borda de baixo */
+  fit?: boolean
+  /** sem a caixa branca: o bloco já tem desenho próprio. `hero`: também sem o título em cima (ele aparece dentro) */
+  bare?: boolean | 'hero'
   /** começa escondido (dá para ligar em Personalizar) */
   hidden?: boolean
   /** botãozinho do lado do título (ex.: “ver Gêneros ›”) */
@@ -37,17 +43,23 @@ export interface PanelBlock {
 }
 
 type Place = { w: number; h: number }
-type Prefs = { order: string[]; hidden: string[]; shown: string[]; sizes: Record<string, PanelSize>; places: Record<string, Place>; colors: Record<string, string>; titles: Record<string, string> } & Record<string, unknown>
-const EMPTY: Prefs = { order: [], hidden: [], shown: [], sizes: {}, places: {}, colors: {}, titles: {} }
+type Prefs = { order: string[]; hidden: string[]; shown: string[]; sizes: Record<string, PanelSize>; places: Record<string, Place>; order2: string[]; places2: Record<string, Place>; colors: Record<string, string>; titles: Record<string, string> } & Record<string, unknown>
+const EMPTY: Prefs = { order: [], hidden: [], shown: [], sizes: {}, places: {}, order2: [], places2: {}, colors: {}, titles: {} }
 
+/** Páginas redesenhadas em 23/12 (com blocos `fit`): a ordem e os tamanhos começam de novo, no desenho aprovado; o resto (o que aparece, cor e nome) fica. */
 /** A ordem, o que aparece, o tamanho (largura × altura), a cor e o nome de cada bloco, guardados para a página. */
 export function usePanelLayout(pageKey: string, blocks: PanelBlock[]) {
   const { value: raw, save } = usePreference<Prefs>(`painel:${pageKey}`, EMPTY)
   const value = { ...EMPTY, ...raw }
   const known = new Set(blocks.map((b) => b.id))
-  const order = [...value.order.filter((id) => known.has(id)), ...blocks.map((b) => b.id).filter((id) => !value.order.includes(id))]
+  const v2 = blocks.some((b) => b.fit)
+  const savedOrder = v2 ? value.order2 : value.order
+  const savedPlaces = v2 ? value.places2 : value.places
+  const order = [...savedOrder.filter((id) => known.has(id)), ...blocks.map((b) => b.id).filter((id) => !savedOrder.includes(id))]
+  const saveOrder = (next: string[]) => save(v2 ? { order2: next } : { order: next })
   const isOn = (b: PanelBlock) => (b.hidden ? value.shown.includes(b.id) : !value.hidden.includes(b.id))
-  const placeOf = (b: PanelBlock): Place => value.places[b.id] ?? { w: SIZE_W[value.sizes[b.id] ?? b.size ?? 'm'], h: H_DEFAULT }
+  // h 0 = a altura do conteúdo
+  const placeOf = (b: PanelBlock): Place => savedPlaces[b.id] ?? { w: b.w ?? SIZE_W[(v2 ? null : value.sizes[b.id]) ?? b.size ?? 'm'], h: b.fit ? 0 : H_DEFAULT }
   const colorOf = (b: PanelBlock) => value.colors[b.id] ?? null
   const titleOf = (b: PanelBlock) => value.titles[b.id]?.trim() || b.title
   const setOn = (b: PanelBlock, on: boolean) =>
@@ -58,7 +70,7 @@ export function usePanelLayout(pageKey: string, blocks: PanelBlock[]) {
     if (i < 0 || j < 0 || j >= order.length) return
     const next = [...order]
     ;[next[i], next[j]] = [next[j]!, next[i]!]
-    save({ order: next })
+    saveOrder(next)
   }
   return {
     order,
@@ -68,8 +80,8 @@ export function usePanelLayout(pageKey: string, blocks: PanelBlock[]) {
     titleOf,
     setOn,
     move,
-    setOrder: (next: string[]) => save({ order: next }),
-    setPlace: (id: string, pl: Place) => save({ places: { ...value.places, [id]: pl } }),
+    setOrder: saveOrder,
+    setPlace: (id: string, pl: Place) => save(v2 ? { places2: { ...savedPlaces, [id]: pl } } : { places: { ...savedPlaces, [id]: pl } }),
     setColor: (id: string, c: string | null) => {
       const colors = { ...value.colors }
       if (c) colors[id] = c
@@ -99,6 +111,10 @@ export function HubPanel({ pageKey, pageLabel, blocks, tools }: { pageKey: strin
   const cur = draft ?? { order: shown.map((b) => b.id), places }
   const live = useRef(cur)
   live.current = cur
+  // blocos `fit`: a altura medida do conteúdo
+  const [fits, setFits] = useState<Record<string, number>>({})
+  const onFit = useCallback((id: string, h: number) => setFits((f) => (f[id] === h ? f : { ...f, [id]: h })), [])
+  const realH = (id: string, h: number) => h || (fits[id] ?? H_DEFAULT)
   const drag = useRef<Drag | null>(null)
   const grid = useRef<HTMLDivElement>(null)
   const saved = useRef({ layout, shown })
@@ -182,7 +198,7 @@ export function HubPanel({ pageKey, pageLabel, blocks, tools }: { pageKey: strin
     if (!d) return
     e.preventDefault()
     const pl = places[id]!
-    layout.setPlace(id, axis === 'x' ? { ...pl, w: Math.max(0.5, Math.min(3, pl.w + d * 0.25)) } : { ...pl, h: Math.max(4 / ROWS, (rowsOf(pl.h) + d * 2) / ROWS) })
+    layout.setPlace(id, axis === 'x' ? { ...pl, w: Math.max(0.5, Math.min(3, pl.w + d * 0.25)) } : { ...pl, h: Math.max(4 / ROWS, (rowsOf(realH(id, pl.h)) + d * 2) / ROWS) })
   }
 
   return (
@@ -218,28 +234,31 @@ export function HubPanel({ pageKey, pageLabel, blocks, tools }: { pageKey: strin
             const pl = cur.places[id] ?? layout.placeOf(b)
             const color = layout.colorOf(b)
             const title = layout.titleOf(b)
-            const style = { '--span': span(pl.w), '--span-p': 2, '--rows': rowsOf(pl.h), ...(color ? { '--bc': color } : {}) } as CSSProperties
+            const fit = !!b.fit && !pl.h
+            const style = { '--span': span(pl.w), '--span-p': 2, '--rows': rowsOf(realH(id, pl.h)), ...(color ? { '--bc': color } : {}) } as CSSProperties
             return (
-              <div key={id} className={cn('dash-cell hub-cell', drag.current?.id === id && 'is-drag')} data-panel-block={id} style={style}>
-                <section className={cn('card hub-blk', color && 'has-color')} aria-label={b.label ?? title}>
-                  <h2 className="hub-blk-h">
-                    <span>{title}</span>
-                    {b.action}
-                  </h2>
-                  <div className="hub-blk-body">{b.body}</div>
+              <div key={id} className={cn('dash-cell hub-cell', b.fit && 'is-fit', drag.current?.id === id && 'is-drag')} data-panel-block={id} style={style}>
+                <section className={cn(b.bare ? 'hub-bare' : 'card', 'hub-blk', color && 'has-color', fit && 'is-auto')} aria-label={b.label ?? title}>
+                  <FitBox id={id} onFit={b.fit ? onFit : undefined}>
+                    <h2 className={cn('hub-blk-h', b.bare === 'hero' && 'sr-only')}>
+                      <span>{title}</span>
+                      {b.bare !== 'hero' && b.action}
+                    </h2>
+                    <div className="hub-blk-body">{b.body}</div>
+                  </FitBox>
                 </section>
                 {editing && (
                   <div className="dash-edit">
                     <span className="dash-tools">
                       <span className="dash-size" aria-hidden>
-                        {widthLabel(pl.w)} × {heightLabel(pl.h)}
+                        {widthLabel(pl.w)} × {heightLabel(realH(id, pl.h))}
                       </span>
                       <button type="button" className="dash-tool dash-move" aria-label={`Mover ${title} (setas mudam a ordem)`} onPointerDown={(e) => startMove(e, id)} onKeyDown={(e) => keyMove(e, id)}>
                         <GripVertical />
                       </button>
                     </span>
                     {!phone && <button type="button" className="dash-rx" aria-label={`Largura de ${title}: ${widthLabel(pl.w)}`} onPointerDown={(e) => startSize(e, id, 'x')} onKeyDown={(e) => keySize(e, id, 'x')} />}
-                    <button type="button" className="dash-ry" aria-label={`Altura de ${title}: ${heightLabel(pl.h)}`} onPointerDown={(e) => startSize(e, id, 'y')} onKeyDown={(e) => keySize(e, id, 'y')} />
+                    <button type="button" className="dash-ry" aria-label={`Altura de ${title}: ${heightLabel(realH(id, pl.h))}`} onPointerDown={(e) => startSize(e, id, 'y')} onKeyDown={(e) => keySize(e, id, 'y')} />
                     {!phone && <span className="dash-rxy" aria-hidden onPointerDown={(e) => startSize(e, id, 'xy')} />}
                   </div>
                 )}
@@ -293,6 +312,34 @@ export function HubPanel({ pageKey, pageLabel, blocks, tools }: { pageKey: strin
         </div>
       </Dialog>
     </>
+  )
+}
+
+/** Mede o conteúdo de um bloco `fit`, para a grade reservar a altura certa. */
+function FitBox({ id, onFit, children }: { id: string; onFit?: (id: string, h: number) => void; children: ReactNode }) {
+  const ref = useRef<HTMLDivElement>(null)
+  useLayoutEffect(() => {
+    const el = ref.current
+    if (!el || !onFit) return
+    const cell = el.closest<HTMLElement>('.dash-cell')!
+    const box = el.parentElement!
+    const measure = () => {
+      const rem = parseFloat(getComputedStyle(document.documentElement).fontSize)
+      const cs = getComputedStyle(box)
+      const extra = parseFloat(cs.paddingTop) + parseFloat(cs.paddingBottom) + parseFloat(cs.borderTopWidth) + parseFloat(cs.borderBottomWidth) + parseFloat(getComputedStyle(cell).paddingBottom)
+      onFit(id, Math.ceil((el.offsetHeight + extra) / rem) / ROWS)
+    }
+    measure()
+    const ro = new ResizeObserver(measure)
+    ro.observe(el)
+    return () => ro.disconnect()
+  }, [id, onFit])
+  return onFit ? (
+    <div ref={ref} className="hub-fit">
+      {children}
+    </div>
+  ) : (
+    <>{children}</>
   )
 }
 

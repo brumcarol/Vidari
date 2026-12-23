@@ -1,12 +1,12 @@
 import { Fragment, useState } from 'react'
-import { Plus, Star } from 'lucide-react'
+import { Clapperboard, Music, Pause, Play, Plus, Star } from 'lucide-react'
 import { Navigate, useSearch } from '@tanstack/react-router'
 import { pageByKey } from '@/config/navigation'
 import { useCollection, useInsert, useUpdate } from '@/data/hooks'
 import { Button, EmptyState, PillGroup } from '@/design-system/components'
 import type { CalendarData } from '@/domain/calendar'
-import { MEDIA_KIND_LABELS, type Genre, type MediaKind } from '@/domain/entities'
-import { appliesFromCode, countLine, genreColor, genreCount, isMusicGenre, STARTER_GENRES, subsOf, topGenres } from '@/domain/genres'
+import { MEDIA_KIND_LABELS, type Book, type Genre, type MediaKind, type Title } from '@/domain/entities'
+import { appliesFromCode, countLine, familyIds, genreColor, genreCount, isMusicGenre, STARTER_GENRES, subsOf, topGenres } from '@/domain/genres'
 import { fmtRating } from '@/domain/watch'
 import { cn } from '@/lib/cn'
 import { todayISO } from '@/lib/format'
@@ -23,7 +23,10 @@ import { usePeek } from '../item/peek'
 import { FavFilter } from '../common/FavFilter'
 import { SearchBox } from '../common/SearchBox'
 import { EditPencil } from '../common/EditPencil'
-import { BlockCard, BlockGrid } from '../common/BlockCard'
+import { BlockGrid } from '../common/BlockCard'
+import { Disc } from '../music/Disc'
+import { useMusic, type PlayRef } from '../music/store'
+import { Poster } from '../watch/parts'
 import { MyOrderScope, useMyOrder } from '../common/MyOrder'
 
 type Filter = 'tudo' | MediaKind
@@ -127,79 +130,89 @@ function GenresOverview() {
           </div>
         ) : (
           <>
-          {/* 22/12: os cartões das subpáginas no padrão do site; embaixo, o que mais aparece e os favoritos */}
-          <div className="gn-over">
             {SECTIONS.map((sec) => {
-              const sub = pageByKey(sec.type === 'musica' ? 'generos-musica' : 'generos-midia')!
+              const isMusic = sec.type === 'musica'
               const mine = tops.filter((g) => typeOf(g) === sec.type)
+              if (!mine.length) return null
               const score = (g: Genre) => {
                 const c = genreCount(all, g.id, titles, books, music)
-                return sec.type === 'musica' ? c.musicas : c.vistos.filmes + c.vistos.series + c.vistos.livros
+                return isMusic ? c.musicas : c.vistos.filmes + c.vistos.series + c.vistos.livros
               }
               const best = mine
-                .map((g) => ({ g, n: score(g) }))
+                .map((g) => ({ g, n: score(g), subs: subsOf(all, g.id).length }))
                 .filter((x) => x.n > 0)
                 .sort((a, b) => b.n - a.n)
-                .slice(0, 6)
+                .slice(0, 7)
               const favs = all.filter((g) => g.favorite && typeOf(g) === sec.type).slice(0, 8)
+              const see = (g: Genre) => peek({ tipo: 'genero', id: g.id })
+              const max = best[0]?.n ?? 1
               return (
-                <section key={sec.type} className="gn-over-card" aria-label={sec.title}>
-                  <header>
-                    <span className="gn-over-ic" aria-hidden>
-                      {sec.type === 'musica' ? '🎵' : '🎬'}
-                    </span>
-                    <div className="min-w-0">
-                      <h2>{sec.type === 'musica' ? 'Mais ouvidos' : 'Mais vistos e lidos'}</h2>
-                      <p>{sub.label}</p>
-                    </div>
+                <section key={sec.type} className="gx-sec" aria-label={sec.title}>
+                  <header className="gx-h">
+                    <h2>{isMusic ? 'Mais ouvidos' : 'Mais vistos e lidos'}</h2>
+                    {best.length > 1 && <span>{isMusic ? 'músicas e álbuns de cada gênero' : 'quanto maior o bloco, mais você viu ou leu'}</span>}
                   </header>
-                  {best.length ? (
-                    <ol className="gn-over-top">
-                      {best.map(({ g, n }) => (
-                        <li key={g.id} style={{ '--p': genreColor(all, g) } as React.CSSProperties}>
-                          <button type="button" onClick={() => peek({ tipo: 'genero', id: g.id })}>
-                            <span className="min-w-0 truncate">{g.name}</span>
-                            <small>{sec.type === 'musica' ? `${n} ${n === 1 ? 'música' : 'músicas'}` : `${n} ${n === 1 ? 'visto ou lido' : 'vistos ou lidos'}`}</small>
+                  {!best.length ? (
+                    <p className="m-0 text-sm text-muted">{isMusic ? 'Quando as músicas tiverem gênero, os mais ouvidos aparecem aqui.' : 'Quando os filmes, séries e livros vistos ou lidos tiverem gênero, os mais vistos aparecem aqui.'}</p>
+                  ) : isMusic ? (
+                    <ol className="gx-bars">
+                      {best.map(({ g, n, subs }) => (
+                        <li key={g.id} style={{ '--c': genreColor(all, g) } as React.CSSProperties}>
+                          <button type="button" onClick={() => see(g)}>
+                            <b>{g.name}</b>
+                            <span className="gx-bar" aria-hidden>
+                              <i style={{ width: `${(n / max) * 100}%` }} />
+                            </span>
+                            <small>
+                              {n} {n === 1 ? 'música ou álbum' : 'músicas e álbuns'} · {subsLabel(subs)}
+                            </small>
                           </button>
                         </li>
                       ))}
                     </ol>
                   ) : (
-                    <p className="m-0 text-sm text-muted">{sec.type === 'musica' ? 'Quando as músicas tiverem gênero, os mais ouvidos aparecem aqui.' : 'Quando os filmes, séries e livros vistos ou lidos tiverem gênero, os mais frequentes aparecem aqui.'}</p>
+                    <ol className={cn('gx-map', `is-n${best.length}`)}>
+                      {best.map(({ g, n, subs }, i) => (
+                        <li key={g.id} style={{ '--c': genreColor(all, g) } as React.CSSProperties}>
+                          <button type="button" onClick={() => see(g)}>
+                            <b>{g.name}</b>
+                            <small>
+                              {n} {n === 1 ? 'visto ou lido' : 'vistos ou lidos'}
+                            </small>
+                            <small>{subsLabel(subs)}</small>
+                            {i < 3 && <Fan covers={coversOf(all, g, titles, books)} />}
+                          </button>
+                        </li>
+                      ))}
+                    </ol>
                   )}
-                  {/* 22/12: todos os gêneros à mão, com quantos subgêneros cada um tem */}
-                  {mine.length > 0 && (
-                    <>
-                      <h3>Os gêneros</h3>
-                      <div className="flex flex-wrap gap-1.5">
-                        {mine.map((g) => {
-                          const subs = all.filter((x) => x.parentId === g.id).length
-                          return (
-                            <button key={g.id} type="button" className="chip chip-sm" style={{ '--p': genreColor(all, g) } as React.CSSProperties} onClick={() => peek({ tipo: 'genero', id: g.id })}>
-                              {g.name}
-                              {subs > 0 && <small className="text-muted"> · {subs}</small>}
-                            </button>
-                          )
-                        })}
-                      </div>
-                    </>
-                  )}
+                  {/* todos os gêneros à mão, com quantos subgêneros cada um tem */}
+                  <div className="gx-all">
+                    <h3>Todos os gêneros</h3>
+                    <div className="flex flex-wrap gap-1.5">
+                      {mine.map((g) => (
+                        <button key={g.id} type="button" className="chip chip-sm" style={{ '--p': genreColor(all, g) } as React.CSSProperties} onClick={() => see(g)}>
+                          {g.name}
+                          <small className="text-muted"> · {subsLabel(subsOf(all, g.id).length)}</small>
+                        </button>
+                      ))}
+                    </div>
+                  </div>
                   {favs.length > 0 && (
-                    <>
+                    <div className="gx-all">
                       <h3>Favoritos</h3>
                       <div className="flex flex-wrap gap-1.5">
                         {favs.map((g) => (
-                          <button key={g.id} type="button" className="chip chip-sm" style={{ '--p': genreColor(all, g) } as React.CSSProperties} onClick={() => peek({ tipo: 'genero', id: g.id })}>
+                          <button key={g.id} type="button" className="chip chip-sm" style={{ '--p': genreColor(all, g) } as React.CSSProperties} onClick={() => see(g)}>
                             ★ {g.name}
                           </button>
                         ))}
                       </div>
-                    </>
+                    </div>
                   )}
                 </section>
               )
             })}
-          </div>
           </>
         )}
       </div>
@@ -217,6 +230,8 @@ function GenresList({ type }: { type: GenreType }) {
   const titles = useCollection('titles').data ?? EMPTY
   const books = useCollection('books').data ?? EMPTY
   const music = useMusicItems()
+  const tracks = useCollection('music_tracks').data ?? EMPTY
+  const albums = useCollection('music_albums').data ?? EMPTY
   const update = useUpdate('genres')
   const seed = useSeedGenres(raw)
   const [filter, setFilter] = useState<Filter>('tudo')
@@ -346,21 +361,37 @@ function GenresList({ type }: { type: GenreType }) {
             return (
               <section key={sec.type} className="gn-board" aria-label={sec.label}>
                 {list.length ? (
-                  <BlockGrid label={sec.label} reorder>
+                  <BlockGrid label={sec.label} className={cn('gx-grid', type === 'musica' && 'is-music')} reorder>
                     {list.map((g) => {
                       const c = count(g)
                       const subs = subsOf(all, g.id)
                       const isMusic = sec.type === 'musica'
                       const total = isMusic ? 0 : c.filmes + c.series + c.livros
                       const seen = c.vistos.filmes + c.vistos.series + c.vistos.livros
-                      const color = genreColor(all, g)
-                      const kinds = g.appliesTo.filter((k) => k !== 'musica').map((k) => MEDIA_KIND_LABELS[k].toLowerCase())
+                      const ids = familyIds(all, g.id)
+                      const inGenre = (x: { genreIds: string[]; deletedAt?: string | null }) => !x.deletedAt && x.genreIds.some((i) => ids.has(i))
+                      const gAlbums = isMusic ? albums.filter(inGenre) : EMPTY
+                      const gTracks = isMusic ? tracks.filter(inGenre) : EMPTY
                       return (
-                        <BlockCard
+                        <GenreCard
                           key={g.id}
-                          color={color}
-                          kicker={isMusic ? 'Gênero · música' : `Gênero${kinds.length ? ` · ${kinds.length > 1 ? `${kinds.slice(0, -1).join(', ')} e ${kinds.at(-1)}` : kinds[0]}` : ''}`}
                           title={g.name}
+                          color={genreColor(all, g)}
+                          music={isMusic}
+                          covers={isMusic ? [gAlbums.find((a) => a.cover)?.cover ?? null] : coversOf(all, g, titles, books)}
+                          subs={subs.map((x) => x.name)}
+                          meta={[
+                            isMusic
+                              ? `${gTracks.length} ${gTracks.length === 1 ? 'música' : 'músicas'} · ${gAlbums.length} ${gAlbums.length === 1 ? 'álbum' : 'álbuns'}`
+                              : total
+                                ? `${seen} de ${total} ${seen === 1 ? 'visto ou lido' : 'vistos ou lidos'}`
+                                : countLine(c, g.appliesTo),
+                            c.media && !isMusic ? `média ${fmtRating(c.media)}★` : null,
+                          ]
+                            .filter(Boolean)
+                            .join(' · ')}
+                          bar={total ? seen / total : null}
+                          play={gAlbums.find((a) => a.url) ? `album:${gAlbums.find((a) => a.url)!.id}` : gTracks.find((t) => t.url) ? `track:${gTracks.find((t) => t.url)!.id}` : null}
                           onOpen={() => pick(g)}
                           actions={
                             <>
@@ -368,21 +399,7 @@ function GenresList({ type }: { type: GenreType }) {
                               <FavButton g={g} onFav={toggleFav} />
                             </>
                           }
-                          capsules={subs.slice(0, 4).map((x) => ({ text: x.name, color: x.color ?? color }))}
-                          meta={[
-                            isMusic ? countLine(c, ['musica']) : total ? `${seen} de ${total} ${seen === 1 ? 'visto ou lido' : 'vistos ou lidos'}` : countLine(c, g.appliesTo),
-                            c.media && !isMusic ? `média ${fmtRating(c.media)}★` : null,
-                            subs.length ? (subs.length > 4 ? `+${subs.length - 4} subgêneros` : null) : 'sem subgêneros',
-                          ]
-                            .filter(Boolean)
-                            .join(' · ')}
-                        >
-                          {total > 0 && (
-                            <span className="rich-card-bar" role="img" aria-label={`${seen} de ${total}`}>
-                              <i style={{ width: `${(seen / total) * 100}%` }} />
-                            </span>
-                          )}
-                        </BlockCard>
+                        />
                       )
                     })}
                   </BlockGrid>
@@ -431,6 +448,87 @@ function GenresList({ type }: { type: GenreType }) {
         }}
       />
     </MyOrderScope>
+  )
+}
+
+const subsLabel = (n: number) => (n === 0 ? 'sem subgêneros' : n === 1 ? '1 subgênero' : `${n} subgêneros`)
+
+type Cover = { src: string | null; title: string }
+/** Três capas do gênero: primeiro as que têm imagem e as mais novas. */
+function coversOf(all: Genre[], g: Genre, titles: Title[], books: Book[]): Cover[] {
+  const ids = familyIds(all, g.id)
+  return [...titles.map((t) => ({ x: t, src: t.poster ?? null, done: t.status === 'finalizado' })), ...books.map((b) => ({ x: b, src: b.cover ?? null, done: b.status === 'lido' }))]
+    .filter(({ x }) => !x.deletedAt && x.genreIds.some((i) => ids.has(i)))
+    .sort((a, b) => Number(!!b.src) - Number(!!a.src) || Number(b.done) - Number(a.done) || b.x.updatedAt.localeCompare(a.x.updatedAt))
+    .slice(0, 3)
+    .map(({ x, src }) => ({ src, title: x.title }))
+}
+
+function Fan({ covers }: { covers: Cover[] }) {
+  if (!covers.length) return null
+  return (
+    <span className="gx-fan" aria-hidden>
+      {covers.map((c, i) => (
+        <Poster key={i} src={c.src} title={c.title} />
+      ))}
+    </span>
+  )
+}
+
+/** O cartão de cada gênero (23/12): três capas dela em cima, ou o disco saindo da capa; embaixo os números, quantos subgêneros e quais. */
+function GenreCard({ title, color, music, covers, subs, meta, bar, play, onOpen, actions, lead, itemProps }: {
+  title: string
+  color: string
+  music: boolean
+  covers: (Cover | string | null)[]
+  subs: string[]
+  meta: string
+  bar: number | null
+  play: string | null
+  onOpen: () => void
+  actions: React.ReactNode
+  lead?: React.ReactNode
+  itemProps?: React.HTMLAttributes<HTMLElement> & { 'data-reorder-id'?: string }
+}) {
+  const { playing, play: start } = useMusic()
+  const on = !!play && playing === play
+  return (
+    <li {...itemProps} className={cn('gx-card', music && 'is-music', itemProps?.className)} style={{ '--c': color } as React.CSSProperties}>
+      {lead}
+      <button type="button" className="gx-open" onClick={onOpen} aria-label={`Abrir ${title}`}>
+        {music ? (
+          <Disc cover={covers[0] as string | null} color={color} glyph={<Music />} spin={on} />
+        ) : (
+          <span className="gx-top" aria-hidden>
+            {covers.length ? (covers as Cover[]).map((c, i) => <Poster key={i} src={c.src} title={c.title} />) : <Clapperboard className="gx-none" />}
+          </span>
+        )}
+        <span className="gx-name">{title}</span>
+      </button>
+      <span className="gx-acts">{actions}</span>
+      <div className="gx-body">
+        <small>{meta}</small>
+        {bar !== null && (
+          <span className="gx-prog" aria-hidden>
+            <i style={{ width: `${bar * 100}%` }} />
+          </span>
+        )}
+        <b className="gx-subs">{subsLabel(subs.length)}</b>
+        {subs.length > 0 && (
+          <span className="gx-chips">
+            {subs.slice(0, 4).map((x) => (
+              <span key={x}>{x}</span>
+            ))}
+            {subs.length > 4 && <span>+{subs.length - 4}</span>}
+          </span>
+        )}
+        {play && (
+          <button type="button" className="gx-play" aria-pressed={on} onClick={() => start(play as PlayRef)}>
+            {on ? <Pause aria-hidden /> : <Play aria-hidden />} {on ? 'Tocando' : 'Tocar o gênero'}
+          </button>
+        )}
+      </div>
+    </li>
   )
 }
 

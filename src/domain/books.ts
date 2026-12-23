@@ -134,7 +134,7 @@ export const SPINE_FONTS = [
 /** Cores de lombada de verdade (fundo, letras). */
 export const SPINE_COLORS: [string, string][] = [
   ['#6e1b3f', '#f3e3c3'], ['#efe6d2', '#2b2233'], ['#1f4a63', '#f1e2bd'], ['#2f5b36', '#f3e7c9'], ['#e5d4b8', '#3a2a1d'], ['#7d4b2a', '#f6e8cf'],
-  ['#2e2747', '#e9d9ff'], ['#9b2234', '#fff0e6'], ['#151519', '#e8d6a8'], ['#d6a530', '#2a1c06'], ['#4a1a31', '#f7d9e5'], ['#cfc0e0', '#2c2240'],
+  ['#2e2747', '#e9d9ff'], ['#9b2234', '#fff0e6'], ['#151519', '#e8d6a8'], ['#3f6fa8', '#f2ecf6'], ['#4a1a31', '#f7d9e5'], ['#cfc0e0', '#2c2240'],
   ['#1f3a2a', '#d9c27e'], ['#5c2f73', '#fbe9ff'], ['#c46b83', '#fff6f8'], ['#14324f', '#e6c97a'], ['#f4efe6', '#5a1f2e'], ['#33415f', '#f2ead8'],
   ['#8a2f5f', '#fde8f2'], ['#46623f', '#fbf2dc'], ['#b5562b', '#fff1e2'], ['#1c2633', '#c9d6e8'],
 ]

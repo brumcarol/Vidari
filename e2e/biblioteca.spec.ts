@@ -90,7 +90,7 @@ test('Livros: busca pelo ISBN, leitura, diário, citação e avaliação guiada'
   const reading = page.getByRole('region', { name: 'Lendo agora' })
   await reading.getByLabel('Página em que estou em O Livro de Teste').fill('160')
   await reading.getByRole('button', { name: 'Anotar' }).click()
-  await expect(reading.getByText('página 160 de 320 · 50%')).toBeVisible()
+  await expect(reading.getByText('de 320 páginas · 50%')).toBeVisible()
   await reading.getByRole('button', { name: 'Terminei' }).click()
   await expect(reading.getByText('Nenhum livro em andamento.', { exact: false })).toBeVisible()
 

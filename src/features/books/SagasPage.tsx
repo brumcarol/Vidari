@@ -8,6 +8,7 @@ import type { Book, Saga } from '@/domain/entities'
 import { findReview } from '@/domain/watch'
 import { SAGA_FILTER_LABELS, SAGA_FILTERS, SAGA_STATUS_LABELS, sagaBooks, sagaFinishedOn, sagaStats, sagaStatus, sagaTotal, type SagaFilter, type SagaStatus } from '@/domain/sagas'
 import { todayISO } from '@/lib/format'
+import { cn } from '@/lib/cn'
 import { matchesQuery } from '@/lib/search'
 import { PageHeader } from '../common/PageHeader'
 import { SearchBox } from '../common/SearchBox'
@@ -174,8 +175,11 @@ export function SagasPage() {
                     <b className="sg-card-title">{r.saga.name}</b>
                     <span className="text-xs text-muted">{[r.saga.author ?? r.vols.find((b) => b.author)?.author, r.genre].filter(Boolean).join(' · ') || 'sem autora'}</span>
                   </span>
-                  <span className="goal-bar" style={{ '--p': TONE[r.status] } as React.CSSProperties} aria-hidden>
-                    <i style={{ width: `${r.total ? (r.read / r.total) * 100 : 0}%` }} />
+                  <span className="sg-steps" aria-hidden>
+                    {Array.from({ length: Math.min(24, r.total) }, (_, i) => {
+                      const b = r.vols[i]
+                      return <i key={i} className={cn(b?.status === 'lido' && 'is-on', b?.status === 'lendo' && 'is-now')} />
+                    })}
                   </span>
                   <span className="sg-card-meta">
                     <span>
@@ -272,8 +276,8 @@ function SagaBox({ row }: { row: Row }) {
       )}
       {row.vols.slice(0, 10).map((b) => {
         const d = bookDims(b)
-        const w = Math.max(12, Math.round(d.t * 7))
-        const h = Math.min(118, Math.round(d.h * 4.6))
+        const w = Math.max(20, Math.round(d.t * 13))
+        const h = Math.min(182, Math.round(d.h * 8))
         return (
           <span key={b.id} className="sg-box-spine" style={{ width: w, height: h }}>
             <SpineFace book={b} w={w} h={h} />
@@ -281,7 +285,9 @@ function SagaBox({ row }: { row: Row }) {
         )
       })}
       {Array.from({ length: missing }, (_, i) => (
-        <span key={`f${i}`} className="sg-box-ghost" />
+        <span key={`f${i}`} className="sg-box-ghost">
+          <span>falta o {row.vols.length + i + 1}</span>
+        </span>
       ))}
     </span>
   )

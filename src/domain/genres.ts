@@ -138,7 +138,9 @@ export function genreColor(all: Genre[], g: Genre): string {
   if (g.color) return g.color
   const parent = g.parentId ? all.find((x) => x.id === g.parentId) : null
   if (parent?.color) return parent.color
-  return `oklch(.55 .09 ${genreHue(parent?.name ?? g.name)})`
+  // sem os tons de mostarda e oliva (ela não gosta de amarelo): viram roxos e rosas
+  const h = genreHue(parent?.name ?? g.name)
+  return `oklch(.55 .09 ${h >= 55 && h <= 125 ? (h + 230) % 360 : h})`
 }
 
 /* ---------- Página de cada gênero (14/12) ---------- */

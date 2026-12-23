@@ -1121,3 +1121,10 @@ Ela não quis Materiais e Biblioteca iguais ao Fichário: viraram páginas comun
 ## D273 — Um só jeito para as Avaliações (23/12)
 - `ReviewFeature` e `ReviewSmall` são os cartões dos lugares para qualquer tipo; a visualização `feature` vem sempre primeiro, mesmo para quem já tinha escolhido outras.
 - A avaliação de uma música é a nota e a anotação dela (`/ver/avaliacao/musica-<id>`). Sons ainda não têm nota: precisa de campo novo no banco (SQL para ela rodar).
+
+## D274 — Interesses no desenho aprovado em 23/12
+- `HubPanel`: um bloco pode ter `fit` (altura do conteúdo), `w` (largura própria) e `bare` (sem caixa; `'hero'` deixa o título só para leitor de tela). As páginas que usam `fit` guardam ordem e tamanhos novos (`order2`, `places2`): recomeçam no desenho aprovado, e os blocos escondidos, as cores e os nomes dela continuam.
+- Na Biblioteca, o livro da vez é o `HardBook` da página de cada livro.
+- As cores automáticas dos gêneros e das capas sem imagem não caem mais em mostarda ou oliva; as cores que ela escolheu ficam.
+- As lombadas não usam dourado: letras e frisos em creme.
+- Uma frequência por intenção no Ouvir: a que está tocando ou, sem nenhuma, a primeira da categoria.

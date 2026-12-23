@@ -1,4 +1,4 @@
-import { Disc3, ListMusic, Music } from 'lucide-react'
+import { Disc3, ListMusic, Music, Pause, Play } from 'lucide-react'
 import { Link } from '@tanstack/react-router'
 import { pageByKey } from '@/config/navigation'
 import { hourInBrasilia } from '@/lib/format'
@@ -8,11 +8,17 @@ import { DrawButton } from '../draw/DrawDialog'
 import { HubPanel, PanelEmpty } from '../common/HubPanel'
 import { SubpageHub } from '../common/SubpageHub'
 import { useCollection } from '@/data/hooks'
-import { MIX_MOODS, mixMood, type MixMood } from './mixes'
-import { IntentView } from './SoundViews'
+import { useCoverColor } from '../books/Spine'
+import { Photo } from '../explore/PhotoField'
+import { usePeek } from '../item/peek'
+import { Stars } from '../watch/parts'
+import { AMBIENT_SOUNDS, colorOfName, SOUND_GROUP_COLORS } from './ambient'
+import { Disc } from './Disc'
+import { FREQ_CATEGORIES, FREQ_COLORS } from './frequencies'
+import { MIX_MOODS, mixMood, type Mix, type MixMood } from './mixes'
 import { useSoundCounts } from './SoundsPage'
 import { useMusic, type PlayRef } from './store'
-import { useAlbums, useMixes, useMusicLinks, useTracks } from './useMusicData'
+import { useAlbums, useFrequencies, useMixes, useMusicLinks, useTracks } from './useMusicData'
 
 /** Ouvir: os cartões de Música e Sons (cada número abre a aba certa), o que tocou há pouco e os favoritos, em cartões. */
 export function ListenPage() {
@@ -32,14 +38,25 @@ export function ListenPage() {
   const moment = momentMood(hourInBrasilia())
   const forNow = [...mixes.filter((m) => mixMood(m) === moment.mood)].sort((a, b) => Number(!!b.favorite) - Number(!!a.favorite)).slice(0, 4)
   const recentItems = recent
-    .map((r) => {
+    .map((r): RecentItem | null => {
       const [kind, id] = r.split(':')
       if (kind === 'mix') {
         const m = mixes.find((x) => x.id === id)
-        return m ? { key: r, glyph: m.glyph ?? '★', label: m.name, sub: 'Ambiente', on: mixId === m.id, act: () => playMix(m) } : null
+        return m ? { key: r, glyph: m.glyph ?? '★', label: m.name, sub: 'Ambiente', on: mixId === m.id, act: () => playMix(m), color: mixColor(m) } : null
       }
-      const name = kind === 'track' ? tracks.find((x) => x.id === id)?.title : kind === 'album' ? albums.find((x) => x.id === id)?.title : links.find((x) => x.id === id)?.name
-      return name ? { key: r, glyph: kind === 'track' ? <Music /> : kind === 'album' ? <Disc3 /> : <ListMusic />, label: name, sub: kind === 'track' ? 'Música' : kind === 'album' ? 'Álbum' : 'Playlist', on: playing === r, act: () => play(r as PlayRef) } : null
+      const on = playing === r
+      const act = () => play(r as PlayRef)
+      if (kind === 'track') {
+        const t = tracks.find((x) => x.id === id)
+        const al = t?.albumId ? albums.find((x) => x.id === t.albumId) : null
+        return t ? { key: r, glyph: <Music />, label: t.title, sub: ['Música', t.artist].filter(Boolean).join(' · '), on, act, cover: al?.cover, rating: t.rating, see: { tipo: 'musica', id: t.id }, color: colorOfName(t.title) } : null
+      }
+      if (kind === 'album') {
+        const a = albums.find((x) => x.id === id)
+        return a ? { key: r, glyph: <Disc3 />, label: a.title, sub: ['Álbum', a.artist].filter(Boolean).join(' · '), on, act, cover: a.cover, rating: a.rating, see: { tipo: 'album', id: a.id }, color: colorOfName(a.title) } : null
+      }
+      const l = links.find((x) => x.id === id)
+      return l ? { key: r, glyph: <ListMusic />, label: l.name, sub: 'Playlist', on, act, cover: l.cover, see: { tipo: 'playlist', id: l.id }, color: colorOfName(l.name) } : null
     })
     .filter((x) => x !== null)
   return (
@@ -72,26 +89,87 @@ export function ListenPage() {
             pageLabel="Ouvir"
             tools={<DrawButton kind="musica" />}
             blocks={[
+              { id: 'denovo', title: 'Tocar de novo', label: 'Tocados há pouco', size: 'g', fit: true, bare: 'hero', body: <Turntable items={recentItems} /> },
               {
-                id: 'denovo',
-                title: 'Tocar de novo',
-                label: 'Tocados há pouco',
-                size: 'm',
-                body:
-                  recentItems.length === 0 ? (
-                    <PanelEmpty>O que você tocar (ambientes, músicas, álbuns e playlists) aparece aqui para tocar de novo com um toque.</PanelEmpty>
-                  ) : (
-                    <ul className="listen-tiles" aria-label="Tocados há pouco">
-                      {recentItems.map((r) => (
-                        <Tile key={r.key} glyph={r.glyph} label={r.label} sub={r.sub} on={r.on} onClick={r.act} />
-                      ))}
-                    </ul>
-                  ),
+                id: 'momento',
+                title: 'Para agora',
+                label: 'Ambiente do momento',
+                size: 'g',
+                fit: true,
+                bare: true,
+                action: (
+                  <span className="text-sm text-muted">
+                    {moment.when}: {MIX_MOODS.find((x) => x.key === moment.mood)!.label.toLowerCase()}
+                  </span>
+                ),
+                body: (
+                  <ul className="amb-tiles" aria-label="Ambientes para agora">
+                    {forNow.map((m) => (
+                      <li key={m.id}>
+                        <button type="button" className={cn('amb-tile', mixId === m.id && 'is-on')} style={{ '--c': mixColor(m) } as React.CSSProperties} aria-pressed={mixId === m.id} onClick={() => playMix(m)}>
+                          <span className="amb-tile-glyph" aria-hidden>
+                            {m.glyph ?? '★'}
+                          </span>
+                          <b>{m.name}</b>
+                          <small>{mixId === m.id ? 'tocando' : 'Ambiente'}</small>
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                ),
+              },
+              {
+                id: 'playlists',
+                title: 'Playlists',
+                w: 2,
+                fit: true,
+                bare: true,
+                action: (
+                  <Link to="/ouvir/musica" search={{ aba: 'playlists' }} className="text-brand">
+                    todas ›
+                  </Link>
+                ),
+                body: links.length ? (
+                  <ul className="pl-tiles" aria-label="Playlists">
+                    {links.slice(0, 8).map((l) => {
+                      const on = playing === `link:${l.id}`
+                      return (
+                        <li key={l.id}>
+                          <button type="button" className={cn('pl-tile', on && 'is-on')} style={{ '--dc': colorOfName(l.name) } as React.CSSProperties} aria-pressed={on} onClick={() => play(`link:${l.id}`)} disabled={!l.url}>
+                            <span className="pl-cover" aria-hidden>
+                              <Photo src={l.cover ?? null} alt="" fallback={<ListMusic />} />
+                              <i>{on ? <Pause /> : <Play />}</i>
+                            </span>
+                            <b>{l.name}</b>
+                            {l.favorite && <small>★ favorita</small>}
+                          </button>
+                        </li>
+                      )
+                    })}
+                  </ul>
+                ) : (
+                  <PanelEmpty>Guarde suas playlists em Música › Playlists para tocar daqui.</PanelEmpty>
+                ),
+              },
+              {
+                id: 'frequencias',
+                title: 'Frequências',
+                label: 'Frequências por intenção',
+                w: 1,
+                fit: true,
+                bare: true,
+                action: (
+                  <Link to="/ouvir/sons" search={{ aba: 'frequencias' }} className="text-brand">
+                    todas ›
+                  </Link>
+                ),
+                body: <FreqRows />,
               },
               {
                 id: 'favoritos',
                 title: 'Favoritos',
-                size: 'm',
+                w: 2,
+                fit: true,
                 body:
                   favMixes.length + favLinks.length + favTracks.length === 0 ? (
                     <PanelEmpty>Marque ★ nos ambientes, playlists e músicas que você mais ama para eles ficarem aqui.</PanelEmpty>
@@ -109,58 +187,93 @@ export function ListenPage() {
                     </ul>
                   ),
               },
-              {
-                id: 'momento',
-                title: 'Ambiente do momento',
-                size: 'm',
-                body: (
-                  <>
-                    <span className="text-xs text-muted">
-                      {moment.when}: {MIX_MOODS.find((x) => x.key === moment.mood)!.label.toLowerCase()}
-                    </span>
-                    <ul className="listen-tiles is-one" aria-label="Ambientes para agora">
-                      {forNow.map((m) => (
-                        <Tile key={m.id} glyph={m.glyph ?? '★'} label={m.name} sub="Ambiente" on={mixId === m.id} onClick={() => playMix(m)} />
-                      ))}
-                    </ul>
-                  </>
-                ),
-              },
-              {
-                id: 'playlists',
-                title: 'Playlists',
-                size: 'm',
-                action: (
-                  <Link to="/ouvir/musica" search={{ aba: 'playlists' }} className="text-brand">
-                    todas ›
-                  </Link>
-                ),
-                body: links.length ? (
-                  <ul className="listen-tiles is-one" aria-label="Playlists">
-                    {links.slice(0, 12).map((l) => (
-                      <Tile key={l.id} glyph={<ListMusic />} label={l.name} sub={l.favorite ? 'Playlist ★' : 'Playlist'} on={playing === `link:${l.id}`} onClick={() => play(`link:${l.id}`)} disabled={!l.url} />
-                    ))}
-                  </ul>
-                ) : (
-                  <PanelEmpty>Guarde suas playlists em Música › Playlists para tocar daqui.</PanelEmpty>
-                ),
-              },
-              {
-                id: 'frequencias',
-                title: 'Frequências por intenção',
-                size: 'g',
-                action: (
-                  <Link to="/ouvir/sons" search={{ aba: 'frequencias' }} className="text-brand">
-                    abrir ›
-                  </Link>
-                ),
-                body: <IntentView />,
-              },
             ]}
           />
         </div>
       </div>
     </>
+  )
+}
+
+type RecentItem = { key: string; glyph: React.ReactNode; label: string; sub: string; on: boolean; act: () => void; cover?: string | null; rating?: number | null; color: string; see?: { tipo: 'musica' | 'album' | 'playlist'; id: string } }
+
+/** A cor de um ambiente: a do grupo do primeiro som dele. */
+function mixColor(m: Pick<Mix, 'sounds' | 'name'>) {
+  const first = AMBIENT_SOUNDS.find((s) => s.id === Object.keys(m.sounds)[0])
+  return first ? SOUND_GROUP_COLORS[first.group] : colorOfName(m.name)
+}
+
+/** A vitrola (23/12): o último que tocou, pronto para tocar de novo; os outros de há pouco embaixo. */
+function Turntable({ items }: { items: RecentItem[] }) {
+  const peek = usePeek((x) => x.open)
+  const first = items[0]
+  const fromCover = useCoverColor(first?.cover)
+  return (
+    <div className="vinyl" style={{ '--vc': fromCover ?? first?.color ?? '#24687a' } as React.CSSProperties}>
+      <Disc cover={first?.cover} color={first?.color ?? '#24687a'} glyph={first?.glyph ?? <Music />} spin={first?.on} />
+      <div className="vinyl-tx">
+        <small>Tocar de novo</small>
+        <h3>{first?.label ?? 'Nada tocou ainda'}</h3>
+        {first ? <p>{first.sub}</p> : <p>O que você tocar (ambientes, músicas, álbuns e playlists) aparece aqui para tocar de novo com um toque.</p>}
+        {first?.rating ? <Stars value={first.rating} /> : null}
+        {first && (
+          <div className="cine-acts">
+            <button type="button" className="cine-btn" aria-pressed={first.on} onClick={first.act} aria-label={`${first.on ? 'Tocando' : 'Tocar'} ${first.label}`}>
+              {first.on ? <Pause aria-hidden /> : <Play aria-hidden />} {first.on ? 'Tocando' : 'Tocar'}
+            </button>
+            {first.see && (
+              <button type="button" className="cine-btn is-line" onClick={() => peek(first.see!)} aria-label={`Abrir ${first.label}`}>
+                Abrir
+              </button>
+            )}
+          </div>
+        )}
+        {items.length > 1 && (
+          <ul className="vinyl-more" aria-label="Tocados há pouco">
+            {items.slice(1, 7).map((r) => (
+              <li key={r.key}>
+                <button type="button" aria-pressed={r.on} onClick={r.act} title={r.sub}>
+                  <span className="vinyl-mini" style={{ '--dc': r.color } as React.CSSProperties} aria-hidden>
+                    <Photo src={r.cover ?? null} alt="" fallback={<>{r.glyph}</>} />
+                  </span>
+                  <b>{r.label}</b>
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+    </div>
+  )
+}
+
+/** Uma frequência de cada intenção (a que está tocando, senão a primeira), para ligar com um toque. */
+function FreqRows() {
+  const all = useFrequencies()
+  const { tones, toggleTone } = useMusic()
+  return (
+    <ul className="frq-rows" aria-label="Frequências por intenção">
+      {FREQ_CATEGORIES.map((c) => {
+        const mine = all.filter((f) => !f.own && f.category === c.key)
+        const f = mine.find((x) => tones.includes(x.id)) ?? mine[0]
+        if (!f) return null
+        const on = tones.includes(f.id)
+        return (
+          <li key={c.key} style={{ '--sc': FREQ_COLORS[c.key] } as React.CSSProperties}>
+            <button type="button" className={cn(on && 'is-on')} aria-pressed={on} onClick={() => toggleTone(f.id)} title={f.purpose}>
+              <span className="min-w-0">
+                <b>{c.label}</b>
+                <small>{f.name}</small>
+              </span>
+              <svg viewBox="0 0 120 20" preserveAspectRatio="none" aria-hidden>
+                <path d={`M0 10q5-${4 + (f.hz % 12)} 10 0${'t10 0'.repeat(11)}`} />
+              </svg>
+              {on ? <Pause aria-hidden /> : <Play aria-hidden />}
+            </button>
+          </li>
+        )
+      })}
+    </ul>
   )
 }
 

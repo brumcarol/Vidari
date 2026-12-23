@@ -9,14 +9,17 @@ import { topGenresOf } from '@/domain/genres'
 import { sagaBooks, sagaStatus } from '@/domain/sagas'
 import { fmtRating } from '@/domain/watch'
 import { dateShort, todayISO } from '@/lib/format'
+import { cn } from '@/lib/cn'
 import { newId } from '@/lib/id'
 import { PageHeader } from '../common/PageHeader'
 import { SubpageHub } from '../common/SubpageHub'
-import { Poster } from '../watch/parts'
+import { Poster, Stars } from '../watch/parts'
+import { dayIndex } from '../watch/WatchPage'
 import { DrawButton } from '../draw/DrawDialog'
 import { PeekPencil } from '../calendar/ItemPencil'
 import { HubPanel, PanelEmpty, PanelNums, PanelRow } from '../common/HubPanel'
 import { usePreference } from '../prefs/usePreference'
+import { HardBook } from './HardBook'
 import { SpineFace, useSpineFonts } from './Spine'
 
 const EMPTY: never[] = []
@@ -66,48 +69,45 @@ export function LibraryPage() {
           pageLabel="Biblioteca"
           tools={<DrawButton kind="livro" />}
           blocks={[
-            {
-              id: 'lendo',
-              title: 'Lendo agora',
-              size: 'm',
-              body: (
-                <>
-                  {reading.length === 0 && <PanelEmpty>Nenhum livro em andamento. Quando marcar um como Lendo, ele aparece aqui para você anotar a página.</PanelEmpty>}
-                  {reading.map((b) => (
-                    <Reading key={b.id} b={b} today={today} onOpen={() => open(b)} />
-                  ))}
-                </>
-              ),
-            },
-            {
-              id: 'meta',
-              title: `Meta de ${year}`,
-              label: 'Meta de leitura do ano',
-              size: 'm',
-              body: <ReadingGoal year={year} done={ys.lidos} pages={ys.paginas} media={ys.media} />,
-            },
+            { id: 'lendo', title: 'Lendo agora', size: 'g', fit: true, bare: 'hero', body: <OpenBook list={reading} today={today} onOpen={open} /> },
             {
               id: 'estante',
-              title: 'Estante',
-              size: 'm',
+              title: 'Últimos lidos',
+              label: 'Estante',
+              size: 'g',
+              fit: true,
+              bare: true,
               action: (
                 <Link to="/biblioteca/estante" className="text-brand">
-                  abrir ›
+                  abrir a Estante ›
                 </Link>
               ),
               body: shelf.length ? <ShelfBit books={shelf} onOpen={open} /> : <PanelEmpty>Os livros lidos aparecem aqui como lombadas.</PanelEmpty>,
             },
             {
+              id: 'citacoes',
+              title: 'Citações guardadas',
+              w: 1.75,
+              fit: true,
+              bare: 'hero',
+              body: <Quotes quotes={quotes} today={today} onOpen={open} />,
+            },
+            { id: 'meta', title: `Meta de ${year}`, label: 'Meta de leitura do ano', w: 1.25, fit: true, bare: 'hero', body: <ReadingGoal year={year} done={ys.lidos} pages={ys.paginas} media={ys.media} /> },
+            {
               id: 'ultimos',
-              title: 'Últimos lidos',
-              size: 'm',
+              title: 'As últimas notas',
+              label: 'Últimos lidos',
+              w: 1.75,
+              fit: true,
+              bare: true,
               body: last.length ? (
-                <div className="panel-posters" role="list" aria-label="Últimos lidos">
+                <div className="p-rail" role="list" aria-label="Últimos lidos">
                   {last.map((b) => (
                     <button key={b.id} type="button" role="listitem" onClick={() => open(b)} aria-label={`Abrir ${b.title}`}>
-                      <Poster src={b.cover} title={b.title} className="poster-sm" />
-                      <small>{b.title}</small>
-                      <small className="text-muted">{[b.rating ? `${fmtRating(b.rating)}★` : null, b.finishedOn ? dateShort(b.finishedOn) : null].filter(Boolean).join(' · ')}</small>
+                      <Poster src={b.cover} title={b.title} />
+                      <b>{b.title}</b>
+                      {b.rating ? <Stars value={b.rating} className="stars-sm" /> : null}
+                      {b.finishedOn && <small>{dateShort(b.finishedOn)}</small>}
                     </button>
                   ))}
                 </div>
@@ -116,36 +116,17 @@ export function LibraryPage() {
               ),
             },
             {
-              id: 'citacoes',
-              title: 'Citações guardadas',
-              size: 'm',
-              body: quotes.length ? (
-                <ul className="panel-quotes" aria-label="Citações guardadas">
-                  {quotes.map(({ b, q }) => (
-                    <li key={`${b.id}-${q.id}`}>
-                      <blockquote>“{q.text}”</blockquote>
-                      <button type="button" className="text-xs text-muted" onClick={() => open(b)}>
-                        {b.title}
-                        {q.page ? `, p. ${q.page}` : ''}
-                      </button>
-                    </li>
-                  ))}
-                </ul>
-              ) : (
-                <PanelEmpty>As citações que você guardar na página de cada livro aparecem aqui.</PanelEmpty>
-              ),
-            },
-            {
               id: 'avaliar',
               title: 'Para avaliar',
-              size: 'm',
+              w: 1.25,
+              fit: true,
               action: (
                 <Link to={"/biblioteca/diario-de-leitura" as never} search={{ parte: "avaliacoes" } as never} className="text-brand">
                   abrir ›
                 </Link>
               ),
               body: pending.length ? (
-                pending.slice(0, 8).map((x) => <PanelRow key={x.book.id} media={<Poster src={x.book.cover} title={x.book.title} className="poster-xs" />} title={x.book.title} sub={[x.draft ? 'rascunho' : 'para escrever', x.date ? dateShort(x.date) : null].filter(Boolean).join(' · ')} onOpen={() => void navigate({ to: '/biblioteca/diario-de-leitura' as never, search: { parte: 'avaliacoes' } as never })} />)
+                pending.slice(0, 5).map((x) => <PanelRow key={x.book.id} media={<Poster src={x.book.cover} title={x.book.title} className="poster-xs" />} title={x.book.title} sub={[x.draft ? 'rascunho' : 'para escrever', x.date ? dateShort(x.date) : null].filter(Boolean).join(' · ')} onOpen={() => void navigate({ to: '/biblioteca/diario-de-leitura' as never, search: { parte: 'avaliacoes' } as never })} />)
               ) : (
                 <PanelEmpty>Nenhuma avaliação esperando.</PanelEmpty>
               ),
@@ -155,6 +136,7 @@ export function LibraryPage() {
               title: `O seu ${year}`,
               label: 'O seu ano de leitura',
               size: 'p',
+              fit: true,
               hidden: true,
               body: (
                 <>
@@ -187,9 +169,22 @@ export function LibraryPage() {
   )
 }
 
-function Reading({ b, today, onOpen }: { b: Book; today: string; onOpen: () => void }) {
+/** O livro da vez aberto (23/12): numa página, o livro de capa dura de verdade; na outra, onde ela está, para anotar. */
+function OpenBook({ list, today, onOpen }: { list: Book[]; today: string; onOpen: (b: Book) => void }) {
   const update = useUpdate('books')
+  const [picked, setPicked] = useState<string | null>(null)
   const [page, setPage] = useState('')
+  const b = list.find((x) => x.id === picked) ?? list[0]
+  if (!b)
+    return (
+      <div className="obook is-empty">
+        <div className="obook-r">
+          <small>Lendo agora</small>
+          <h3>Nenhum livro aberto</h3>
+          <p>Nenhum livro em andamento. Quando marcar um como Lendo, ele aparece aqui para você anotar a página.</p>
+        </div>
+      </div>
+    )
   const pct = readingPct(b)
   const save = () => {
     const n = Number(page)
@@ -197,30 +192,95 @@ function Reading({ b, today, onOpen }: { b: Book; today: string; onOpen: () => v
     update.mutate({ id: b.id, patch: logPage(b, n, today, newId().slice(0, 8)) })
     setPage('')
   }
+  const others = list.filter((x) => x.id !== b.id)
   return (
-    <div className="flex flex-wrap items-center gap-3">
-      <button type="button" className="poster-btn" onClick={onOpen} aria-label={`Abrir ${b.title}`}>
-        <Poster src={b.cover} title={b.title} className="poster-xs" />
-      </button>
-      <div className="flex min-w-0 flex-1 flex-col gap-1">
-        <span className="flex min-w-0 items-center gap-1.5">
-          <b className="truncate text-sm">{b.title}</b>
+    <div className="obook">
+      <div className="obook-l">
+        <button type="button" className="obook-cover" onClick={() => onOpen(b)} aria-label={`Abrir ${b.title}`}>
+          <HardBook book={b} />
+        </button>
+      </div>
+      <div className="obook-r">
+        <small>Lendo agora</small>
+        <span className="flex min-w-0 items-start gap-1.5">
+          <h3>{b.title}</h3>
           <PeekPencil tipo="livro" id={b.id} title={b.title} />
         </span>
-        <span className="text-xs text-muted">{[b.currentPage ? `página ${b.currentPage}${b.pages ? ` de ${b.pages}` : ''}` : 'ainda sem página', pct !== null ? `${pct}%` : null].filter(Boolean).join(' · ')}</span>
-        <span className="goal-bar" style={{ '--p': 'var(--v-brand)' } as React.CSSProperties} aria-hidden>
+        {b.author && <p>{b.author}</p>}
+        <div className="obook-n">
+          {b.currentPage ? (
+            <>
+              <b>{b.currentPage}</b>
+              <span>{[b.pages ? `de ${b.pages} páginas` : 'páginas lidas', pct !== null ? `${pct}%` : null].filter(Boolean).join(' · ')}</span>
+            </>
+          ) : (
+            <span>ainda sem página anotada</span>
+          )}
+        </div>
+        <span className="obook-bar" aria-hidden>
           <i style={{ width: `${pct ?? 0}%` }} />
         </span>
+        <div className="flex flex-wrap items-center gap-2">
+          <input
+            className="input input-sm"
+            inputMode="numeric"
+            placeholder="página"
+            aria-label={`Página em que estou em ${b.title}`}
+            value={page}
+            onChange={(e) => setPage(e.target.value.replace(/\D/g, '').slice(0, 5))}
+            onKeyDown={(e) => e.key === 'Enter' && save()}
+          />
+          <Button size="sm" onClick={save} disabled={!page.trim()}>
+            Anotar
+          </Button>
+          <Button size="sm" variant="ghost" onClick={() => update.mutate({ id: b.id, patch: bookStatusPatch(b, 'lido', today) })}>
+            Terminei
+          </Button>
+        </div>
+        {others.length > 0 && (
+          <ul className="obook-more" aria-label="Também lendo">
+            <li aria-hidden>
+              <small>Também lendo</small>
+            </li>
+            {others.map((x) => (
+              <li key={x.id}>
+                <button type="button" onClick={() => (setPicked(x.id), setPage(''))} aria-label={`Abrir nas páginas: ${x.title}`}>
+                  <Poster src={x.cover} title={x.title} className="poster-xs" />
+                  <b>{x.title}</b>
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
       </div>
-      <div className="flex items-center gap-1.5">
-        <input className="input input-sm w-20" inputMode="numeric" placeholder="página" aria-label={`Página em que estou em ${b.title}`} value={page} onChange={(e) => setPage(e.target.value.replace(/\D/g, '').slice(0, 5))} onKeyDown={(e) => e.key === 'Enter' && (e.preventDefault(), save())} />
-        <Button size="sm" variant="secondary" onClick={save} disabled={!page.trim()}>
-          Anotar
-        </Button>
-        <Button size="sm" variant="ghost" onClick={() => update.mutate({ id: b.id, patch: bookStatusPatch(b, 'lido', today) })}>
-          Terminei
-        </Button>
+    </div>
+  )
+}
+
+/** Uma citação de cada vez, grande; a do dia primeiro, e “outra” passa para a próxima. */
+function Quotes({ quotes, today, onOpen }: { quotes: { b: Book; q: Book['quotes'][number] }[]; today: string; onOpen: (b: Book) => void }) {
+  const [step, setStep] = useState(0)
+  if (!quotes.length)
+    return (
+      <div className="big-quote">
+        <PanelEmpty>As citações que você guardar na página de cada livro aparecem aqui.</PanelEmpty>
       </div>
+    )
+  const { b, q } = quotes[(dayIndex(today, quotes.length) + step) % quotes.length]!
+  return (
+    <div className="big-quote">
+      <blockquote className={cn(q.text.length > 160 && 'is-long')}>“{q.text}”</blockquote>
+      <span className="flex flex-wrap items-center gap-x-4 gap-y-1">
+        <button type="button" onClick={() => onOpen(b)}>
+          {b.title}
+          {q.page ? `, página ${q.page}` : ''}
+        </button>
+        {quotes.length > 1 && (
+          <button type="button" className="text-brand" onClick={() => setStep((n) => n + 1)}>
+            outra citação ›
+          </button>
+        )}
+      </span>
     </div>
   )
 }
@@ -230,7 +290,6 @@ function ReadingGoal({ year, done, pages, media }: { year: string; done: number;
   const { value, save } = usePreference<{ goals: Record<string, number> }>('meta-leitura', { goals: {} })
   const goal = value.goals[year] ?? 0
   const [draft, setDraft] = useState('')
-  const pct = goal ? Math.min(100, Math.round((done / goal) * 100)) : 0
   const set = () => {
     const n = Number(draft)
     if (!draft.trim() || !Number.isFinite(n)) return
@@ -238,42 +297,49 @@ function ReadingGoal({ year, done, pages, media }: { year: string; done: number;
     setDraft('')
   }
   return (
-    <>
-      <div className="panel-goal">
-        <b>{done}</b>
-        <span>{goal ? `de ${goal} livros` : done === 1 ? 'livro lido' : 'livros lidos'}</span>
-      </div>
-      {goal > 0 && (
-        <span className="goal-bar" style={{ '--p': 'var(--bc, var(--v-brand))' } as React.CSSProperties} role="img" aria-label={`${pct}% da meta`}>
-          <i style={{ width: `${pct}%` }} />
+    <div className="goal-pile">
+      {done > 0 && (
+        <span className="pile" aria-hidden>
+          {Array.from({ length: Math.min(12, done) }, (_, i) => (
+            <i key={i} style={{ width: `${70 + ((i * 13) % 30)}%`, background: PILE[i % PILE.length] }} />
+          ))}
         </span>
       )}
-      <span className="text-xs text-muted">{[`${pages.toLocaleString('pt-BR')} páginas`, media ? `nota média ${fmtRating(media)}★` : null].filter(Boolean).join(' · ')}</span>
-      <div className="flex items-center gap-1.5">
+      <div className="flex min-w-0 flex-col gap-1">
+        <h3>{goal ? `${done} de ${goal}` : done}</h3>
+        <p>{goal ? `livros da sua meta de ${year}` : done === 1 ? `livro lido em ${year}` : `livros lidos em ${year}`}</p>
+        {goal > 0 && <p className="text-sm">{done >= goal ? 'Meta alcançada!' : `Faltam ${goal - done}.`}</p>}
+        <p className="text-sm">{[`${pages.toLocaleString('pt-BR')} páginas`, media ? `nota média ${fmtRating(media)}★` : null].filter(Boolean).join(' · ')}</p>
+        <div className="flex items-center gap-1.5">
         <input className="input input-sm w-20" inputMode="numeric" placeholder={goal ? String(goal) : 'meta'} aria-label={`Meta de livros em ${year}`} value={draft} onChange={(e) => setDraft(e.target.value.replace(/\D/g, '').slice(0, 4))} onKeyDown={(e) => e.key === 'Enter' && (e.preventDefault(), set())} />
         <Button size="sm" variant="secondary" onClick={set} disabled={!draft.trim()}>
           {goal ? 'Mudar meta' : 'Pôr meta'}
         </Button>
       </div>
-    </>
+      </div>
+    </div>
   )
 }
+
+const PILE = ['#24485a', '#7a2f3d', '#2f5a48', '#33305a', '#8fb3c7', '#5a3a2e', '#a9563f', '#4b2f56']
 
 /** Um pedacinho da Estante: as lombadas dos últimos lidos, em pé, do tamanho de verdade (em escala). */
 function ShelfBit({ books, onOpen }: { books: Book[]; onOpen: (b: Book) => void }) {
   useSpineFonts()
   return (
-    <div className="panel-spines" role="list" aria-label="Lombadas dos últimos lidos">
+    <div className="wood-case">
+    <div className="wood-row" role="list" aria-label="Lombadas dos últimos lidos">
       {books.map((b) => {
         const d = bookDims(b)
-        const w = Math.max(9, Math.round(d.t * 7))
-        const h = Math.round(d.h * 4.6)
+        const w = Math.max(15, Math.round(d.t * 13))
+        const h = Math.min(172, Math.round(d.h * 7))
         return (
           <button key={b.id} type="button" role="listitem" onClick={() => onOpen(b)} aria-label={`Abrir ${b.title}`} title={b.title} style={{ width: w, height: h }}>
             <SpineFace book={b} w={w} h={h} />
           </button>
         )
       })}
+    </div>
     </div>
   )
 }

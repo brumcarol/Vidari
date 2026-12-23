@@ -1257,3 +1257,10 @@ Listas com data no Calendário; aviso de estoque da casa e dos gatos; dia de tre
 - Assistir, Ouvir, Biblioteca e a página geral: cartão largo de cada avaliação e, embaixo, o que vem dentro (temporadas, filmes da franquia, livros da saga, músicas do álbum). As outras visualizações ficam no olho.
 - As músicas com nota entram nas Avaliações do Ouvir e também abrem na página de ler.
 - Estante: Todos, Lendo, Quero ler e Lidos em botões menores, com o período em que ela leu ao lado, valendo em todas as visualizações.
+
+## 23/12 — Interesses de cara nova: Assistir, Ouvir, Biblioteca, Gêneros, Estante e Sagas ✔
+- Assistir: o que está em andamento numa tela grande, com “Vi este episódio”; os últimos vistos em pôsteres; o “Para hoje” como um ingresso; o ano com as barrinhas de cada mês.
+- Ouvir: a vitrola com o último que tocou (e os outros de há pouco), os ambientes do momento, as playlists com capa e uma frequência de cada intenção.
+- Biblioteca: o livro da vez aberto, com o livro de capa dura de verdade de um lado e a página de onde ela parou do outro; os últimos lidos na madeira; a citação grande (com “outra citação”); a meta com a pilha de livros.
+- Gêneros: o mapa dos mais vistos e lidos, as barras dos mais ouvidos e todos os gêneros à mão. Nas duas subpáginas, cartões com as capas dela ou com o disco saindo da capa. Todo gênero mostra quantos subgêneros tem.
+- Estante e Sagas: lombadas de couro com nervuras, pano ou papel, em madeira escura, sem dourado; o título cabe na lombada. Nas Coleções, cada saga na sua prateleira com o lugar do livro que falta; a Ordem de leitura virou um caminho numerado.
