@@ -430,5 +430,5 @@ Novo pedido: as outras páginas de Finanças parecidas com essas; os botões da 
 21. Caixa de entrada mais bonita: prévia em https://claude.ai/artifact/Es358TSECQjMYgBWhafdG9. Ela escolheu a A. ✔
 22. Avaliações: a busca e o olho à direita, o coração e os filtros à esquerda embaixo da régua (Escritas, Para escrever e as avaliações de cada área). ✔ Contagem de escritas em Assistir corrigida. ✔
 23. Avaliações em duas partes (todas), Poemas, Diário, Diário de leitura e Diário terapêutico, com as subpáginas: prévias https://claude.ai/artifact/LJXSdknYoBxYyc8HjGDSuJ e https://claude.ai/artifact/EBeh5Ppbhgt7yewpRAMVtj aprovadas; Jornadas 1A com a 1B no olho; Arquivo 2A. ✔
-24. Hobbies: ela achou feia. Prévia antes (junto do item 17).
-25. Botões flutuantes da Caixa de entrada e de Sons, e as janelinhas que eles abrem: ela achou feios. Prévia antes.
+24. Hobbies: ela achou feia. Prévia https://claude.ai/artifact/JngC7saNnmYjFUiMCE3Ecg, esperando a aprovação dela.
+25. Botões flutuantes da Caixa de entrada e de Sons, e as janelinhas que eles abrem: ela achou feios. Mesma prévia do item 24 (botões 2A objetos ou 2B cápsula), esperando a escolha dela.
