@@ -1206,3 +1206,4 @@ Ela não quis Materiais e Biblioteca iguais ao Fichário: viraram páginas comun
 - Ao terminar a compra, item sem cadastro usa o produto de mesmo nome ou cria um (`stockItemOf`). Sem categoria, palavras de limpeza e higiene vão para o geral; o resto, para alimentos.
 - Os dois Diários entram na Rotina uma vez, ao abrir o Diário (`diario-rotinas.auto`). Se ela tirar, não voltam.
 - `DayPicker` (common) substitui o calendário do navegador onde ele aparecia quadrado.
+- Revisto no mesmo dia: dois botões grandes (`rv-two`, os das Avaliações) no lugar dos três; sem categoria, o nome indica Limpeza, Higiene, Lavanderia… (`homeCatOf`), sempre no geral da casa. As categorias se editam no ícone do Estoque.

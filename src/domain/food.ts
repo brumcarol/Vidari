@@ -47,7 +47,20 @@ export interface MarketCat { id: string; label: string; group: 'alimentacao' | '
 const mk = (group: MarketCat['group'], rows: string[][]): MarketCat[] => rows.map(([id, label, emoji]) => ({ id: id!, label: label!, emoji: emoji!, group }))
 export const DEFAULT_MARKET_CATS: MarketCat[] = [...mk('alimentacao', [
   ['proteinas', 'Proteínas', '🥩'], ['laticinios', 'Laticínios', '🥛'], ['frios', 'Frios', '🧀'], ['frutas', 'Frutas', '🍎'], ['verduras', 'Verduras e legumes', '🥦'], ['mercearia', 'Mercearia', '🥫'], ['massas', 'Massas', '🍝'], ['graos', 'Grãos e cereais', '🍚'], ['temperos', 'Temperos', '🧂'], ['molhos', 'Molhos', '🥣'], ['bebidas', 'Bebidas', '🧃'], ['doces', 'Sobremesas e ingredientes', '🍫'], ['padaria', 'Padaria', '🥖'],
-]), ...mk('casa', [['limpeza', 'Limpeza', '🧽'], ['banheiro', 'Banheiro e higiene', '🧻'], ['lavanderia', 'Lavanderia', '🧺'], ['casa', 'Produtos para casa', '🏠'], ['gatos', 'Gatos (ração e areia)', '🐈'], ['outros', 'Outros', '📦']])]
+]), ...mk('casa', [['limpeza', 'Limpeza', '🧽'], ['banheiro', 'Higiene', '🧻'], ['lavanderia', 'Lavanderia', '🧺'], ['casa', 'Produtos para casa', '🏠'], ['gatos', 'Gatos (ração e areia)', '🐈'], ['outros', 'Outros', '📦']])]
+
+const HOME_CATS: [RegExp, string][] = [
+  [/\b(amaciante|sabao em po|sabao liquido|alvejante|tira manchas|prendedor)/, 'lavanderia'],
+  [/\b(racao|petisco para gato|areia)/, 'gatos'],
+  [/\b(sabonete|shampoo|xampu|condicionador|pasta de dente|creme dental|escova de dente|fio dental|enxaguante|absorvente|desodorante|papel higienico|algodao|cotonete|lenco umedecido|aparelho de barbear)/, 'banheiro'],
+  [/\b(detergente|sabao|desinfetante|agua sanitaria|esponja|saco de lixo|sacos de lixo|limpador|limpa |multiuso|lustra|vassoura|rodo|pano|luva|alcool|inseticida|escova|cloro)/, 'limpeza'],
+  [/\b(papel toalha|papel aluminio|papel filme|guardanapo|lampada|pilha|vela|fosforo|isqueiro)/, 'casa'],
+]
+/** A categoria da casa que o nome indica (detergente → Limpeza, sabonete → Higiene); null quando parece comida. Só vale para o que está sem categoria. */
+export const homeCatOf = (name: string): string | null => {
+  const n = name.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
+  return HOME_CATS.find(([r]) => r.test(n))?.[1] ?? null
+}
 
 /** Categorias das Compras gerais (editáveis). */
 export const DEFAULT_SHOP_CATS = ['Beleza', 'Roupas', 'Acessórios', 'Casa', 'Eletrônicos', 'Organização', 'Estudos', 'Espiritualidade', 'Presentes', 'Gatos', 'Outros']

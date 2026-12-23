@@ -1,7 +1,7 @@
 import { useMemo } from 'react'
 import { useCollection, useInsert, useRemove, useUpdate } from '@/data/hooks'
 import type { FoodItem, FoodMeal, ShopItem, ShopList, ShopSource, StockMove } from '@/domain/entities'
-import { DEFAULT_FOOD_CATS, DEFAULT_MARKET_CATS, DEFAULT_SHOP_CATS, round, RECIPE_COLOR, recipeTypeOf, type Consolidated, type FoodCat, type MarketCat } from '@/domain/food'
+import { DEFAULT_FOOD_CATS, DEFAULT_MARKET_CATS, homeCatOf, DEFAULT_SHOP_CATS, round, RECIPE_COLOR, recipeTypeOf, type Consolidated, type FoodCat, type MarketCat } from '@/domain/food'
 import { todayISO } from '@/lib/format'
 import { toast } from '@/design-system/components/Toaster'
 import { usePreference } from '../prefs/usePreference'
@@ -11,9 +11,6 @@ import { usePreference } from '../prefs/usePreference'
  * receita, bebida, montagem e produto de casa; o estoque é dela; as compras (shop_items) e as listas (shop_lists)
  * servem às duas portas (Saúde › Alimentação › Mercado e Finanças › Compras › Mercado).
  */
-/** Palavras de limpeza, higiene e casa: o item sem categoria com uma delas entra no estoque geral, não no de comida. */
-const HOME_WORDS = /\b(detergente|sabao|sabonete|amaciante|desinfetante|agua sanitaria|alvejante|esponja|papel (higienico|toalha|aluminio)|guardanapo|saco|lixo|shampoo|condicionador|pasta de dente|creme dental|escova|fio dental|absorvente|desodorante|lampada|pilha|vela|fosforo|isqueiro|inseticida|limpador|multiuso|lustra|vassoura|rodo|pano|luva|racao|areia|filtro|algodao|cotonete|alcool)/i
-
 export function useFood() {
   const itemsQ = useCollection('food_items')
   const mealsQ = useCollection('food_meals')
@@ -61,6 +58,8 @@ export function useFood() {
     return foodCats.find((c) => c.id === id)
   }
   const marketCatOf = (id: string | null | undefined) => marketCats.find((c) => c.id === id)
+  /** a categoria no estoque: a que ela escolheu ou, sem nenhuma, a que o nome indica (limpeza, higiene…) */
+  const stockCatOf = (it: Pick<FoodItem, 'name' | 'marketCat'>) => marketCatOf(it.marketCat) ?? marketCatOf(homeCatOf(it.name))
   /** é de comida? (aparece no Mercado da Alimentação) */
   const isFood = (s: Pick<ShopItem, 'category' | 'itemId'>) => {
     const mc = marketCatOf(s.category)
@@ -80,9 +79,8 @@ export function useFood() {
   const stockItemOf = (s: ShopItem): FoodItem => {
     const same = (s.itemId ? byId.get(s.itemId) : undefined) ?? items.find((x) => (x.kind === 'ingrediente' || x.kind === 'produto') && x.name.trim().toLowerCase() === s.name.trim().toLowerCase())
     if (same) return same
-    const mc = marketCatOf(s.category)
-    const home = mc ? mc.group === 'casa' : HOME_WORDS.test(s.name.normalize('NFD').replace(/[\u0300-\u036f]/g, ''))
-    const data = { kind: home ? 'produto' : 'ingrediente', name: s.name, marketCat: mc?.id ?? null, unit: s.unit ?? null, ingredients: [], parts: [], steps: [], servings: 2, links: [], uses: [], favorite: false, position: Date.now() }
+    const mc = stockCatOf({ name: s.name, marketCat: s.category ?? null })
+    const data = { kind: mc?.group === 'casa' ? 'produto' : 'ingrediente', name: s.name, marketCat: mc?.id ?? null, unit: s.unit ?? null, ingredients: [], parts: [], steps: [], servings: 2, links: [], uses: [], favorite: false, position: Date.now() }
     const id = insertItem.mutate(data as never)
     updateShop.mutate({ id: s.id, patch: { itemId: id } })
     return { ...data, id, stock: 0 } as unknown as FoodItem
@@ -205,7 +203,7 @@ export function useFood() {
     saveMarketCats: (list: MarketCat[]) => mcats.save({ list }),
     saveShopCats: (list: string[]) => scats.save({ list }),
     insertItem, updateItem, removeItem, insertMeal, updateMeal, removeMeal, insertList, updateList, removeList, insertShop, updateShop, removeShop,
-    moveStock, stockItemOf, consume, addToMarket, addToMeal, addManyToMeals, nextList, setMealDone, mealHabitId: mealHabit.value.habitId, saveMealHabit: (habitId: string | null) => mealHabit.save({ habitId }), launchExpense, listTotals,
+    moveStock, stockItemOf, stockCatOf, consume, addToMarket, addToMeal, addManyToMeals, nextList, setMealDone, mealHabitId: mealHabit.value.habitId, saveMealHabit: (habitId: string | null) => mealHabit.save({ habitId }), launchExpense, listTotals,
   }
 }
 export type Food = ReturnType<typeof useFood>
