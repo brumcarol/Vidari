@@ -21,7 +21,7 @@ import { BookStatusChip } from '../catalog/StatusChips'
 import { useInPeek, useInSide } from '../item/peek'
 import { LinksPanel, LinkStrip } from '../links/LinksPanel'
 import { LogPanel } from '../item/LogPanel'
-import { ReviewView } from '../watch/ReviewView'
+import { BookDiaryPage } from '../reading/BookSpread'
 import { BookDialog } from './BookDialog'
 import { diaryQuotes, ReadingDiary, useBookEntries } from './ReadingDiary'
 import { SpineFace, useCoverColor, useSpineFonts } from './Spine'
@@ -261,14 +261,7 @@ export function BookPage({ book, onBack, onSaga }: { book: Book; onBack: () => v
               </Panel>
             )}
             {tab === 'review' && (
-              <ReviewView
-                type="livro"
-                review={review}
-                heading="Review do livro"
-                empty="Quando terminar, escreva com as perguntinhas guiadas: o que achou, como se sentiu, personagens, trecho favorito, notas por aspecto e mais. Você pode pular qualquer pergunta."
-                onWrite={write}
-                notYet={notYet}
-              />
+              <BookDiaryPage key={book.id} book={book} entries={entries} compact={inSide} onWriteOut={write} />
             )}
             {tab === 'diario' && <ReadingDiary book={book} patch={patch} openNew={newEntry} onOpenedNew={() => setNewEntry(false)} />}
             {tab === 'citacoes' && <QuotesTab book={book} patch={patch} diary={dq} onDiary={() => setTab('diario')} />}
@@ -294,10 +287,10 @@ function WhereToRead({ book, playlist, onEdit }: { book: Book; playlist: string 
   const empty = !versions.length && !book.kindle && !rows.length && !others.length
   return (
     <section className="bk-where" aria-label="Onde ler e ouvir">
-      <div className="flex items-baseline gap-2">
+      <div className="flex items-center gap-2">
         <h2 className="bk-h m-0">Onde ler e ouvir</h2>
-        <button type="button" className="link-btn ml-auto" onClick={onEdit}>
-          Editar
+        <button type="button" className="icon-btn icon-btn-sm ml-auto" aria-label="Editar onde ler e ouvir" title="Editar" onClick={onEdit}>
+          <Pencil aria-hidden />
         </button>
       </div>
       {empty ? (

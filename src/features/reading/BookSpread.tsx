@@ -18,6 +18,7 @@ import { EntryDialog, oldNotes, type EntryTarget } from '../books/ReadingDiary'
 import { EntryDialog as QuoteDialog, type Entry } from '../watch/EntryDialog'
 import { Photo } from '../explore/PhotoField'
 import { StarInput, Stars } from '../watch/parts'
+import { LinkChips } from '../reviews/MeLembra'
 import { reviewStepCount, Writer, type WriterTarget } from '../watch/ReviewWriter'
 import { hm, longDate, QUOTE_FIELDS, Readings } from './BookArea'
 import { quotesOf, type AnyQuote } from './data'
@@ -60,7 +61,7 @@ export type BookPager = { page: number; onPage: (p: number) => void; label: stri
  * Um livro no Diário de leitura (23/12): a faixa de cor com o livro fica à esquerda e a direita tem três páginas,
  * a avaliação, as frases (cada uma com o comentário dela) e o diário (os relatos de cada progresso).
  */
-export function BookDiaryPage({ startWriting, book, entries, onBack, backLabel = 'Diário de leitura', compact, pager }: { /** já abre escrevendo a avaliação */ startWriting?: boolean; book: Book; entries: ReadingEntry[]; onBack?: () => void; backLabel?: string; /** paginazinha: só o principal, sem editar */ compact?: boolean; pager?: BookPager }) {
+export function BookDiaryPage({ startWriting, onWriteOut, book, entries, onBack, backLabel = 'Diário de leitura', compact, pager }: { /** já abre escrevendo a avaliação */ startWriting?: boolean; /** na página do livro: só a avaliação pronta, igual aqui; escrever leva para o Diário de leitura */ onWriteOut?: () => void; book: Book; entries: ReadingEntry[]; onBack?: () => void; backLabel?: string; /** paginazinha: só o principal, sem editar */ compact?: boolean; pager?: BookPager }) {
   const reviews = useCollection('reviews').data ?? []
   const genresQ = useCollection('genres').data
   const update = useUpdate('books')
@@ -68,7 +69,7 @@ export function BookDiaryPage({ startWriting, book, entries, onBack, backLabel =
   const updateReview = useUpdate('reviews')
   const today = todayISO()
   // quem está lendo cai direto no diário, para registrar; nos terminados, na avaliação
-  const [own, setOwn] = useState(book.status === 'lido' || compact || startWriting ? 0 : 2)
+  const [own, setOwn] = useState(book.status === 'lido' || compact || startWriting || onWriteOut ? 0 : 2)
   const at = pager?.page ?? own
   const go = pager?.onPage ?? setOwn
   const [target, setTarget] = useState<EntryTarget | null>(null)
@@ -85,7 +86,7 @@ export function BookDiaryPage({ startWriting, book, entries, onBack, backLabel =
   const genreNames = useMemo(() => new Map((genresQ ?? []).map((g) => [g.id, g.name])), [genresQ])
   const [step, setStep] = useState(0)
   const steps = reviewStepCount('livro')
-  const write = () => (setStep(0), setWriter(mine))
+  const write = onWriteOut ?? (() => (setStep(0), setWriter(mine)))
   const n = currentReadingNumber(book)
   const reread = () => {
     if (!window.confirm(`Começar a ${n + 1}ª leitura de “${book.title}”? A leitura que terminou fica guardada em Releituras, com os registros dela.`)) return
@@ -118,7 +119,7 @@ export function BookDiaryPage({ startWriting, book, entries, onBack, backLabel =
 
   return (
     <article className={cn('rdb', compact && 'is-compact')} style={{ '--c': bc } as CSSProperties} aria-label={`Diário de leitura: ${book.title}`}>
-      {!compact && !pager && (
+      {!compact && !pager && !onWriteOut && (
         <div className="rdb-bar">
           {onBack && (
             <button type="button" className="jn-back" onClick={onBack}>
@@ -202,13 +203,13 @@ export function BookDiaryPage({ startWriting, book, entries, onBack, backLabel =
         <div className="rdiary-r">
           <header>
             <div className="rdb-pages" role="tablist" aria-label="Páginas deste livro">
-              {PAGES.map((p, i) => (
+              {(onWriteOut ? PAGES.slice(0, 1) : PAGES).map((p, i) => (
                 <button key={p} type="button" role="tab" aria-selected={at === i} onClick={() => go(i)}>
                   {p}
                 </button>
               ))}
             </div>
-            {!compact && at === 0 && (
+            {(!compact || onWriteOut) && at === 0 && (
               <button type="button" className="btn btn-sm btn-secondary ml-auto" onClick={writing ? () => setWriter(null) : write}>
                 <Pencil className="h-4 w-4" aria-hidden /> {writing ? 'Ver pronta' : !review ? 'Escrever' : review.status === 'rascunho' ? 'Continuar' : 'Editar'}
               </button>
@@ -216,11 +217,11 @@ export function BookDiaryPage({ startWriting, book, entries, onBack, backLabel =
           </header>
           <div className="rdb-body" key={at} role="tabpanel" aria-label={PAGES[at]}>
             {writing && <Writer key={book.id} target={writer} inline={{ step, onStep: setStep }} onClose={() => setWriter(null)} />}
-            {at === 0 && !writing && <ReviewPage review={review} criteria={criteria.list} valueOf={valueOf} onWrite={compact ? undefined : write} done={book.status === 'lido'} />}
+            {at === 0 && !writing && <ReviewPage review={review} criteria={criteria.list} valueOf={valueOf} onWrite={compact && !onWriteOut ? undefined : write} done={book.status === 'lido'} />}
             {at === 1 && <QuotesPage book={book} quotes={quotes} patch={compact ? undefined : patch} onEditEntry={(e) => setTarget({ entry: e })} />}
             {at === 2 && <LogPage book={book} entries={entries} patch={patch} onReread={reread} onEdit={compact ? undefined : setTarget} />}
           </div>
-          <footer className="rdb-foot" role="group" aria-label="Passar as páginas">
+          {!onWriteOut && <footer className="rdb-foot" role="group" aria-label="Passar as páginas">
             <button type="button" className="jn-round" onClick={prev} disabled={!prev} aria-label="Página anterior">
               <ChevronLeft aria-hidden />
             </button>
@@ -228,7 +229,7 @@ export function BookDiaryPage({ startWriting, book, entries, onBack, backLabel =
             <button type="button" className="jn-round" onClick={next} disabled={!next} aria-label="Próxima página">
               <ChevronRight aria-hidden />
             </button>
-          </footer>
+          </footer>}
         </div>
       </div>
       {!compact && (
@@ -248,7 +249,7 @@ function ReviewPage({ review, criteria, valueOf, onWrite, done }: { review: Revi
   // a frase que resume fica em destaque no topo; etapa que só tinha ela não deixa um título solto
   const blocks = all.filter((b) => b.key !== 'frase').filter((b, i, l) => !b.title || (l[i + 1] && !l[i + 1]!.title))
   const phrase = review?.answers.frase?.trim()
-  if (!all.length)
+  if (!all.length && !review?.links.length)
     return (
       <div className="rdb-none">
         <p>{done ? 'Aqui vai o que você achou do livro: personagens, enredo, o mundo, o final… Você pula o que quiser.' : 'Enquanto lê, guarde frases e relatos. A avaliação pode ficar para quando terminar.'}</p>
@@ -280,6 +281,12 @@ function ReviewPage({ review, criteria, valueOf, onWrite, done }: { review: Revi
             </section>
           )
         })}
+      {!!review?.links.length && (
+        <section>
+          <h4 className="rdb-q">Me lembra</h4>
+          <LinkChips links={review.links} />
+        </section>
+      )}
     </>
   )
 }

@@ -166,6 +166,10 @@ test('Página do livro: saga, links e a avaliação pequena', async ({ page }) =
   await expect(mine.getByText('A irmã mais nova.')).toBeVisible()
   await mine.getByRole('button', { name: 'Ver completa ›' }).click()
   await expect(page.getByRole('tab', { name: 'Avaliação completa' })).toHaveAttribute('aria-selected', 'true')
+  // a completa é a mesma do Diário de leitura, com o que ela ligou
+  const full = page.getByRole('article', { name: 'Diário de leitura: Livro da saga' })
+  await expect(full.getByText('A irmã mais nova.')).toBeVisible()
+  await expect(full.getByRole('list', { name: 'Me lembra' }).getByRole('button', { name: 'Livro da saga', exact: true })).toBeVisible()
 })
 
 async function setSaga(page: Page, saga: string, n: string) {
