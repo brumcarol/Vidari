@@ -29,19 +29,22 @@ function useHeaderColor(page: PageDef) {
     const i = order.sorted(page.parent, [...childrenOf(page.parent), ...PAGES.filter((p) => p.linkedTo === page.parent)]).findIndex((p) => p.key === page.key)
     if (i >= 0) return HUB_DEFAULT_COLORS[i % HUB_DEFAULT_COLORS.length]!
   }
-  // ela não gosta de amarelo: numa faixa inteira, a cor amarelada de um pilar (a da Saúde) vira o verde das subpáginas
-  if (page.pillar) {
-    const key = `pillar.${page.pillar}`
-    const [h, sat] = hexToHsl(tokens[key] ?? DEFAULT_TOKENS[key]!)
-    if (sat > 0.25 && h >= 32 && h <= 68) return HUB_DEFAULT_COLORS[2]
-  }
+  const key = `pillar.${page.pillar}`
+  if (page.pillar && DEFAULT_TOKENS[key]) return tokens[key] ?? DEFAULT_TOKENS[key]
   return pageIconColor(page, tokens)
+}
+
+/** Cor amarela (como a da Saúde): escurecida para letra branca ela vira marrom, então fica clara, com letra escura. */
+const isYellow = (color: string) => {
+  if (!/^#[0-9a-f]{6}$/i.test(color)) return false
+  const [h, s, l] = hexToHsl(color)
+  return h >= 32 && h <= 68 && s > 0.35 && l > 0.42
 }
 
 /** A moldura do topo. O jeito (faixa, símbolo ou centro) vem da Aparência › Blocos e cartões, só por CSS (`data-topo`). */
 export function HeaderFrame({ level, color, icon, crumbs, children, className }: { level: 1 | 2 | 3; color: string; icon: string; crumbs: ReactNode; children: ReactNode; className?: string }) {
   return (
-    <header className={cn('topo', `is-l${level}`, className)} style={{ '--c': color } as CSSProperties}>
+    <header className={cn('topo', `is-l${level}`, isYellow(color) && 'is-yellow', className)} style={{ '--c': color } as CSSProperties}>
       <span className="topo-band" aria-hidden />
       <div className="topo-in mx-auto max-w-[1240px]">
         <span className="topo-ico" aria-hidden>

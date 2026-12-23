@@ -1115,7 +1115,7 @@ Ela não quis Materiais e Biblioteca iguais ao Fichário: viraram páginas comun
 ## D272 — Topo das páginas e canto dos blocos (23/12)
 - `header.style` é uma escolha da Aparência como as outras (`data-topo`): faixa (padrão), simbolo ou centro. Vale também por página, em “Página por página”.
 - `HeaderFrame` desenha a moldura; o nível vem de quantas páginas existem no caminho (`levelOf`). O Fichário usa a mesma moldura.
-- A cor é a da página; numa subpágina, a mesma do cartão dela na página-mãe. Ela não gosta de amarelo: a cor amarelada de um pilar vira o verde das subpáginas no topo.
+- A cor é a da página; numa subpágina, a mesma do cartão dela na página-mãe. O amarelo da Saúde fica (ela confirmou em 23/12).
 - `--block-r` é o canto dos blocos (o mesmo dos cartões); bloco novo usa essa medida, não `--v-radius`.
 
 ## D273 — Um só jeito para as Avaliações (23/12)
