@@ -1,3 +1,4 @@
+import { useCreateFlow } from '../common/createFlow'
 import { useState } from 'react'
 import { Plus, X } from 'lucide-react'
 import { Button, Dialog, MoreDetails, SelectField, TextArea, TextField } from '@/design-system/components'
@@ -32,6 +33,7 @@ export function SpecialtyDialog({ spec, open, onOpenChange, onCreated }: { spec:
 }
 
 function SpecialtyForm({ spec, onDone, onCreated }: { spec: Specialty | null; onDone: () => void; onCreated?: (key: string) => void }) {
+  const flow = useCreateFlow(undefined)
   const insert = useInsert('health_specialties')
   const update = useUpdate('health_specialties')
   const remove = useRemove('health_specialties')
@@ -51,7 +53,7 @@ function SpecialtyForm({ spec, onDone, onCreated }: { spec: Specialty | null; on
     if (spec) save({ name: n, color, icon })
     else {
       const id = insert.mutate({ builtinKey: null, name: n, color, icon, hidden: false, position: Date.now() })
-      onCreated?.(id)
+      return flow.after(id, () => (onCreated?.(id), onDone()), 'Especialidade criada')
     }
     onDone()
   }
@@ -78,6 +80,7 @@ function SpecialtyForm({ spec, onDone, onCreated }: { spec: Specialty | null; on
       </div>
       <Err msg={error} />
       <Actions
+        flow={!spec && (onCreated ? { ...flow, kind: undefined } : flow)}
         onCancel={onDone}
         submit={spec ? 'Salvar' : 'Criar especialidade'}
         deleteLabel={spec?.builtin ? 'Esconder' : 'Excluir'}
@@ -112,6 +115,7 @@ export function ProDialog({ data, pro, draft, onOpenChange }: { data: HealthData
 }
 
 function ProForm({ data, pro, draft, onDone }: { data: HealthData; pro: HealthPro | null; draft: { specialty?: string | null }; onDone: () => void }) {
+  const flow = useCreateFlow('profissional')
   const insert = useInsert('health_pros')
   const update = useUpdate('health_pros')
   const remove = useRemove('health_pros')
@@ -146,7 +150,7 @@ function ProForm({ data, pro, draft, onDone }: { data: HealthData; pro: HealthPr
     const t = (s: string) => s.trim() || null
     const rec = { name, kind: f.kind as HealthPro['kind'], specialty: f.specialty || null, register: t(f.register), address: t(f.address), phone: t(f.phone), whatsapp: t(f.whatsapp), email: t(f.email), link: link || null, hours: t(f.hours), coverage: (f.coverage || null) as HealthPro['coverage'], planName: t(f.planName), price, rating: f.rating || null, notes: t(f.notes), files }
     if (pro) update.mutate({ id: pro.id, patch: rec })
-    else insert.mutate({ ...rec, favorite: false, position: Date.now() })
+    else return flow.after(insert.mutate({ ...rec, favorite: false, position: Date.now() }), onDone, 'Profissional cadastrado')
     onDone()
   }
   return (
@@ -182,6 +186,7 @@ function ProForm({ data, pro, draft, onDone }: { data: HealthData; pro: HealthPr
       <FilesField label="Fotos e documentos" value={files} onChange={setFiles} folder="saude" />
       <Err msg={error} />
       <Actions
+        flow={!pro && flow}
         onCancel={onDone}
         submit={pro ? 'Salvar' : 'Cadastrar'}
         onDelete={
@@ -211,6 +216,7 @@ export function HealthItemDialog({ data, item, draft, onOpenChange }: { data: He
 }
 
 function HealthItemForm({ data, item, draft, onDone }: { data: HealthData; item: HealthItem | null; draft: HealthItemDraft; onDone: () => void }) {
+  const flow = useCreateFlow('consulta')
   const insert = useInsert('health_items')
   const update = useUpdate('health_items')
   const remove = useRemove('health_items')
@@ -263,6 +269,7 @@ function HealthItemForm({ data, item, draft, onDone }: { data: HealthData; item:
     if (item) update.mutate({ id: item.id, patch: rec })
     else id = insert.mutate({ ...rec, position: Date.now() })
     if (becameDone && id) afterDone({ ...rec, id }, data, insert.mutate)
+    if (!item) return flow.after(id, onDone, 'Criado')
     onDone()
   }
   return (
@@ -297,6 +304,7 @@ function HealthItemForm({ data, item, draft, onDone }: { data: HealthData; item:
       <FilesField label="Fotos e documentos (pedidos, laudos, receitas)" value={files} onChange={setFiles} folder="saude" />
       <Err msg={error} />
       <Actions
+        flow={!item && flow}
         onCancel={onDone}
         submit={item ? 'Salvar' : 'Criar'}
         onDelete={
@@ -345,6 +353,7 @@ export function ExerciseDialog({ exercise, draft, onOpenChange, onCreated }: { e
 }
 
 function ExerciseForm({ exercise, draft, onDone, onCreated }: { exercise: FitExercise | null; draft: { modality?: string | null; name?: string }; onDone: () => void; onCreated?: (id: string) => void }) {
+  const flow = useCreateFlow('exercicio')
   const insert = useInsert('fit_exercises')
   const update = useUpdate('fit_exercises')
   const remove = useRemove('fit_exercises')
@@ -382,7 +391,7 @@ function ExerciseForm({ exercise, draft, onDone, onCreated }: { exercise: FitExe
     if (x) update.mutate({ id: x.id, patch: rec })
     else {
       const id = insert.mutate({ ...rec, favorite: false, position: Date.now() })
-      onCreated?.(id)
+      return flow.after(id, () => (onCreated?.(id), onDone()), 'Exercício criado')
     }
     onDone()
   }
@@ -433,6 +442,7 @@ function ExerciseForm({ exercise, draft, onDone, onCreated }: { exercise: FitExe
       <Datalists />
       <Err msg={error} />
       <Actions
+        flow={!x && (onCreated ? { ...flow, kind: undefined } : flow)}
         onCancel={onDone}
         submit={x ? 'Salvar' : 'Criar exercício'}
         onDelete={
@@ -479,6 +489,7 @@ export function SessionDialog({ data, session, draft, onOpenChange, onCreated }:
 }
 
 function SessionForm({ data, session, draft, onDone, onCreated }: { data: HealthData; session: FitSession | null; draft: SessionDraft; onDone: () => void; onCreated?: (id: string) => void }) {
+  const flow = useCreateFlow('treino')
   const insert = useInsert('fit_sessions')
   const update = useUpdate('fit_sessions')
   const remove = useRemove('fit_sessions')
@@ -517,7 +528,7 @@ function SessionForm({ data, session, draft, onDone, onCreated }: { data: Health
     if (s) update.mutate({ id: s.id, patch: rec })
     else {
       const id = insert.mutate({ ...rec, items: [], planOrder: {}, color: null, archived: false, position: Date.now() })
-      onCreated?.(id)
+      return flow.after(id, () => (onCreated?.(id), onDone()), 'Série criada')
     }
     onDone()
   }
@@ -552,6 +563,7 @@ function SessionForm({ data, session, draft, onDone, onCreated }: { data: Health
       <Datalists />
       <Err msg={error} />
       <Actions
+        flow={!s && (onCreated ? { ...flow, kind: undefined } : flow)}
         onCancel={onDone}
         submit={s ? 'Salvar' : 'Criar série'}
         onDelete={

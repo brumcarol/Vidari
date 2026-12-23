@@ -23,7 +23,7 @@ const EMPTY: never[] = []
 const COVER_TYPES: Record<string, string> = { titulo: 'Mandar o pôster para o Arquivo visual', livro: 'Mandar a capa para o Arquivo visual', album: 'Mandar a capa para o Arquivo visual', playlist: 'Mandar a capa para o Arquivo visual', hobby: 'Mandar a imagem para o Arquivo visual', desejo: 'Mandar a imagem para o Arquivo visual' }
 
 /** Os tipos no plural, para os títulos das seções. */
-const PLURAL: Partial<Record<LinkType, string>> = { titulo: 'Filmes e séries', livro: 'Livros', musica: 'Músicas', album: 'Álbuns', playlist: 'Playlists', lugar: 'Lugares', hobby: 'Hobbies', desejo: 'Wishlist', inspiracao: 'Inspirações', genero: 'Gêneros', meta: 'Metas', projeto: 'Projetos', poema: 'Poemas', fragmento: 'Fragmentos', peca: 'Peças do Guarda-roupa', look: 'Looks', referencia: 'Referências visuais', painel: 'Painéis', paleta: 'Paletas', combinacao: 'Combinações', produto: 'Produtos de beleza', diario: 'Registros do Diário', gasto: 'Gastos', profissional: 'Profissionais de saúde', consulta: 'Consultas, exames e procedimentos', treino: 'Treinos', exercicio: 'Exercícios', estudo: 'Tópicos de estudo', estudo_grupo: 'Estudos', habito: 'Hábitos', tarefa: 'Tarefas', atividade: 'Atividades da rotina', compromisso: 'Compromissos', situacao: 'Situações de saúde', episodio: 'Episódios de saúde' }
+const PLURAL: Partial<Record<LinkType, string>> = { titulo: 'Filmes e séries', livro: 'Livros', musica: 'Músicas', album: 'Álbuns', playlist: 'Playlists', lugar: 'Lugares', item: 'Itens dos lugares', hobby: 'Hobbies', desejo: 'Wishlist', inspiracao: 'Inspirações', genero: 'Gêneros', meta: 'Metas', projeto: 'Projetos', poema: 'Poemas', fragmento: 'Fragmentos', peca: 'Peças do Guarda-roupa', look: 'Looks', referencia: 'Referências visuais', painel: 'Painéis', paleta: 'Paletas', combinacao: 'Combinações', produto: 'Produtos de beleza', diario: 'Registros do Diário', gasto: 'Gastos', profissional: 'Profissionais de saúde', consulta: 'Consultas, exames e procedimentos', treino: 'Treinos', exercicio: 'Exercícios', estudo: 'Tópicos de estudo', estudo_grupo: 'Estudos', habito: 'Hábitos', tarefa: 'Tarefas', atividade: 'Atividades da rotina', compromisso: 'Compromissos', situacao: 'Situações de saúde', episodio: 'Episódios de saúde' }
 export const pluralOf = (t: string) => PLURAL[t as LinkType] ?? typeLabel(t)
 
 /** Uma ligação pronta para mostrar: a outra coisa, o motivo e de onde veio (você, a avaliação ou o próprio cadastro). */
@@ -145,7 +145,7 @@ type Shape = 'square' | 'book' | 'photo' | 'text' | 'money' | 'chip'
 function shapeOf(t: string): Shape {
   if (t === 'musica' || t === 'album' || t === 'playlist') return 'square'
   if (t === 'livro' || t === 'titulo') return 'book'
-  if (t === 'lugar' || t === 'peca' || t === 'look' || t === 'referencia' || t === 'hobby' || t === 'desejo' || t === 'produto') return 'photo'
+  if (t === 'lugar' || t === 'item' || t === 'peca' || t === 'look' || t === 'referencia' || t === 'hobby' || t === 'desejo' || t === 'produto') return 'photo'
   if (t === 'poema' || t === 'fragmento' || t === 'diario') return 'text'
   if (t === 'gasto') return 'money'
   return 'chip'

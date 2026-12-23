@@ -46,7 +46,7 @@ test('Diário integrado: escrever pela Identidade Visual, ver na Evolução e vi
   const errors: string[] = []
   page.on('pageerror', (e) => errors.push(e.message))
   await page.goto('/pilares/beleza/identidade-visual')
-  const criar = page.getByRole('list', { name: 'Criar' })
+  const criar = page.getByRole('list', { name: 'Criar', exact: true })
   await expect(criar.getByRole('listitem')).toHaveCount(6)
   await criar.getByRole('button', { name: /Escrever no Diário/ }).click()
   const d = page.getByRole('dialog', { name: 'Escrever no Diário' })

@@ -1,3 +1,4 @@
+import { FlowAnother, useCreateFlow } from '../common/createFlow'
 import { useMemo, useState, type CSSProperties } from 'react'
 import { Link, useNavigate, useSearch } from '@tanstack/react-router'
 import { ArrowDown, ArrowLeft, ArrowUp, FileDown, Pencil, Plus, Trash2, X } from 'lucide-react'
@@ -351,6 +352,7 @@ function CollectionDialog({ value, onClose }: { value: PoemCollection | 'nova' |
 }
 
 function CollectionForm({ value, onClose }: { value: PoemCollection | null; onClose: (openId?: string) => void }) {
+  const flow = useCreateFlow()
   const insert = useInsert('poem_collections')
   const update = useUpdate('poem_collections')
   const [name, setName] = useState(value?.name ?? '')
@@ -372,7 +374,7 @@ function CollectionForm({ value, onClose }: { value: PoemCollection | null; onCl
           onClose()
         } else {
           const id = insert.mutate({ ...patch, poemIds: [], dedication: null, opening: null, closing: null, favorite: false, position: Date.now() })
-          onClose(id)
+          flow.after(id, () => onClose(id), 'Coleção criada')
         }
       }}
     >
@@ -409,6 +411,7 @@ function CollectionForm({ value, onClose }: { value: PoemCollection | null; onCl
         </p>
       )}
       <div className="flex justify-end gap-2">
+        {!value && <FlowAnother flow={flow} />}
         <Button variant="secondary" onClick={() => onClose()}>
           Cancelar
         </Button>

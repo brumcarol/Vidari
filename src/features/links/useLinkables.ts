@@ -22,6 +22,7 @@ export function useLinkables() {
   const albums = useCollection('music_albums').data ?? EMPTY
   const playlists = useCollection('music_links').data ?? EMPTY
   const places = useCollection('places').data ?? EMPTY
+  const pItems = useCollection('place_items').data ?? EMPTY
   const hobbies = useCollection('hobbies').data ?? EMPTY
   const wishes = useCollection('wishlist_items').data ?? EMPTY
   const inspirations = useCollection('inspirations').data ?? EMPTY
@@ -65,6 +66,7 @@ export function useLinkables() {
       ...alive(albums).map((a) => ({ type: 'album' as const, id: a.id, title: a.title, sub: ['Álbum', a.artist].filter(Boolean).join(' · '), color: '#b0703a', image: a.cover, url: a.url ?? null, meta: joinMeta(a.year ? String(a.year) : null, countOf(tracks.filter((t) => !t.deletedAt && t.albumId === a.id).length, 'música', 'músicas')) })),
       ...alive(playlists).map((p) => ({ type: 'playlist' as const, id: p.id, title: p.name, sub: 'Playlist', color: '#8b6bb8', image: p.cover, url: p.url ?? null, meta: countOf(p.trackIds?.length ?? 0, 'música', 'músicas') })),
       ...alive(places).map((p) => ({ type: 'lugar' as const, id: p.id, title: p.name, sub: ['Lugar', p.kind, p.city].filter(Boolean).join(' · '), color: '#4f6fb0', image: p.photo, meta: joinMeta(PLACE_STATUS[p.status], stars(p.rating), countOf(p.visits?.length ?? 0, 'visita', 'visitas')) })),
+      ...alive(pItems).map((i) => ({ type: 'item' as const, id: i.id, title: i.name, sub: ['Item', places.find((p) => p.id === i.placeId)?.name].filter(Boolean).join(' · '), color: '#8d5a86', image: i.photo ?? null, meta: joinMeta(stars(i.rating)) })),
       ...hobbies.map((h) => ({ type: 'hobby' as const, id: h.id, title: h.name, sub: 'Hobby', color: h.pillar ? pillarVar(h.pillar) : '#3f8f8f', image: h.icon ?? h.cover })),
       ...wishes.map((w) => ({ type: 'desejo' as const, id: w.id, title: w.title, sub: 'Wishlist', color: '#8a6248', image: w.image })),
       ...inspirations.map((i) => ({ type: 'inspiracao' as const, id: i.id, title: i.name, sub: 'Inspiração', color: i.pillar ? pillarVar(i.pillar) : '#8b6bb8' })),
@@ -105,7 +107,7 @@ export function useLinkables() {
     ]
     const byKey = new Map(all.map((x) => [`${x.type}:${x.id}`, x]))
     return { all, find: (r: Ref) => byKey.get(`${r.type}:${r.id}`) ?? null }
-  }, [titles, books, tracks, albums, playlists, places, hobbies, wishes, inspirations, genres, goals, projects, poems, fragments, wItems, wLooks, wOpts, refs, panels, palettes, combos, products, diary, expenses, hPros, hItems, fSessions, fExercises, sTopics, sGroups, habits, tasks, blocks, events, situations, episodes])
+  }, [titles, books, tracks, albums, playlists, places, pItems, hobbies, wishes, inspirations, genres, goals, projects, poems, fragments, wItems, wLooks, wOpts, refs, panels, palettes, combos, products, diary, expenses, hPros, hItems, fSessions, fExercises, sTopics, sGroups, habits, tasks, blocks, events, situations, episodes])
 }
 
 export const typeLabel = (t: string) => LINK_TYPE_LABELS[t as LinkType] ?? 'Coisa'

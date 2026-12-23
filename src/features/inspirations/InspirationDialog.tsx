@@ -1,3 +1,4 @@
+import { AndOpenButton, FlowAnother, useCreateFlow } from '../common/createFlow'
 import { useState } from 'react'
 import { Plus, X } from 'lucide-react'
 import { Button, Dialog, SelectField, TextArea, TextField, Toggle } from '@/design-system/components'
@@ -22,6 +23,7 @@ export function InspirationDialog({ item, draft, categories, onOpenChange, onCre
 const http = (u: string) => !u.trim() || !!safeUrl(u)
 
 function Form({ item, draft, categories, onCreated, onDone }: { item: Inspiration | null; draft: InspirationDraft; categories: Inspiration[]; onCreated?: (id: string, isCategory: boolean) => void; onDone: () => void }) {
+  const flow = useCreateFlow('inspiracao')
   const insert = useInsert('inspirations')
   const update = useUpdate('inspirations')
   const remove = useRemove('inspirations')
@@ -66,6 +68,7 @@ function Form({ item, draft, categories, onCreated, onDone }: { item: Inspiratio
     } else {
       const id = insert.mutate({ ...data, position: Date.now() })
       onCreated?.(id, !data.parentId)
+      return flow.after(id, onDone, 'Inspiração criada')
     }
     onDone()
   }
@@ -131,9 +134,11 @@ function Form({ item, draft, categories, onCreated, onDone }: { item: Inspiratio
             Excluir
           </Button>
         )}
+        {!item && <FlowAnother flow={flow} />}
         <Button variant="secondary" onClick={onDone}>
           Cancelar
         </Button>
+        {!item && <AndOpenButton flow={flow} />}
         <Button type="submit">{item ? 'Salvar' : 'Criar'}</Button>
       </div>
     </form>

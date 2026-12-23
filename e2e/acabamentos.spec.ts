@@ -64,7 +64,7 @@ test('botões de status e prioridade: Editar opções… renomeia, cria, usa e e
   await dlg.getByLabel('Nome de Alta').press('Enter')
   await dlg.getByLabel('Nome da nova opção').fill('Quando der')
   await dlg.getByLabel('Nova opção conta como').selectOption('baixa')
-  await dlg.getByRole('button', { name: 'Criar' }).click()
+  await dlg.getByRole('button', { name: 'Criar', exact: true }).click()
   await expect(dlg.getByLabel('Nome de Quando der')).toBeVisible()
   await page.keyboard.press('Escape')
   await expect(chip).toHaveText(/Urgente/)

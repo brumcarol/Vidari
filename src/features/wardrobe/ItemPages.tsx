@@ -1,5 +1,5 @@
 import { useNavigate } from '@tanstack/react-router'
-import { Pencil } from 'lucide-react'
+import { Shirt, Pencil } from 'lucide-react'
 import { Button } from '@/design-system/components'
 import { useUpdate } from '@/data/hooks'
 import { itemTitle, optName, optColor } from '@/domain/wardrobe'
@@ -182,7 +182,7 @@ export function LookPage({ id }: { id: string }) {
         kind="Guarda-roupa · Look"
         title={look.name}
         subtitle={occ || undefined}
-        media={<ItemBadge>👗</ItemBadge>}
+        media={<ItemBadge><Shirt /></ItemBadge>}
         facts={[
           { k: 'Peças', v: String(pieces.length) },
           { k: 'Usado', v: vezes(u?.count ?? 0) },

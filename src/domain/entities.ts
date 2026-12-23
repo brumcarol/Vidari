@@ -416,6 +416,8 @@ export const placeVisitSchema = z.object({
   expenseId: z.string().uuid().nullable().optional(),
   /** os itens do cardápio que consumiu (place_items) */
   itemIds: z.array(z.string()).max(60).optional(),
+  /** cada item pedido ou comprado nesta visita, com a quantidade, o valor de um e a nota daquele dia (22/12) */
+  items: z.array(z.object({ id: z.string(), qty: z.number().min(1).max(99).default(1), price: z.number().min(0).nullable().optional(), rating: z.number().min(0).max(5).nullable().optional() })).max(60).optional(),
   photos: z.array(z.string()).max(12).optional(),
   /** como foi a experiência, em poucas palavras */
   experience: z.string().max(2000).nullable().optional(),

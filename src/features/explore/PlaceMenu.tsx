@@ -10,6 +10,7 @@ import { priceLabel } from '../house/WishDialog'
 import { Stars } from '../watch/parts'
 import { Photo } from './PhotoField'
 import { ItemFav } from './PlaceSections'
+import { useOpenItem } from '../item/useOpenItem'
 import { PlaceItemDialog, type PlaceItemDraft } from './PlaceItemDialog'
 
 const MAX_PAGES = 12
@@ -173,6 +174,7 @@ export function PlaceMenuViewer({ place, food }: { place: Place; food: boolean }
 export function PlaceWishSection({ place, items, food }: { place: Place; items: PlaceItem[]; food: boolean }) {
   const [kind, setKind] = useState<PlaceItemKind | 'todos'>('todos')
   const [open, setOpen] = useState<{ item: PlaceItem; tried?: boolean } | null>(null)
+  const openItem = useOpenItem()
   const [draft, setDraft] = useState<PlaceItemDraft | null>(null)
   const kindOf = (i: PlaceItem) => itemKindOf(i, food)
   const kinds = PLACE_ITEM_KINDS.filter((k) => items.some((i) => kindOf(i) === k))
@@ -201,11 +203,11 @@ export function PlaceWishSection({ place, items, food }: { place: Place; items: 
             const k = kindOf(it)
             return (
               <li key={it.id} className="pw-item">
-                <button type="button" className="pw-pic" onClick={() => setOpen({ item: it })} aria-label={`Abrir ${it.name}`}>
+                <button type="button" className="pw-pic" onClick={() => openItem('item', it.id)} aria-label={`Abrir ${it.name}`}>
                   <Photo src={it.photo} alt="" fallback={<span aria-hidden>{KIND_ICON[k]}</span>} />
                 </button>
                 <div className="pw-body">
-                  <button type="button" className="pw-name" onClick={() => setOpen({ item: it })}>
+                  <button type="button" className="pw-name" onClick={() => openItem('item', it.id)}>
                     {it.name}
                   </button>
                   <span className="pw-meta">
@@ -222,7 +224,7 @@ export function PlaceWishSection({ place, items, food }: { place: Place; items: 
                   </span>
                   <span className="pw-acts">
                     {it.status === 'experimentei' ? (
-                      <button type="button" className="pw-link" onClick={() => setOpen({ item: it })}>
+                      <button type="button" className="pw-link" onClick={() => openItem('item', it.id)}>
                         Ver avaliação →
                       </button>
                     ) : (

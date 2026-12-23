@@ -230,7 +230,7 @@ test('Montar a rotina (Casa): a tarefa “2 vezes na semana” vai para os dias 
   await dlg.getByLabel('Tarefa', { exact: true }).fill('Limpar a geladeira (teste)')
   await dlg.getByRole('radio', { name: 'Toda semana' }).click()
   await dlg.getByLabel('Quantas vezes na semana').fill('2')
-  await dlg.getByRole('button', { name: /Criar/ }).click()
+  await dlg.getByRole('button', { name: 'Criar tarefa' }).click()
   await expect(dlg).toBeHidden()
 
   await page.goto('/casa/rotina')

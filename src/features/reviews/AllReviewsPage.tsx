@@ -1,4 +1,4 @@
-import { ItemReviews, PlaceReviewCards } from '../explore/ItemReviews'
+import { PlaceReviews } from '../explore/PlaceReviews'
 import { ReviewsPageShell } from './ReviewsHub'
 
 /** Avaliações (Interesses): filmes, séries, livros, sagas, lugares e álbuns juntos, com as subpáginas Escritas e Para escrever. */
@@ -6,19 +6,14 @@ export function AllReviewsPage() {
   return <ReviewsPageShell pageKey="avaliacoes" scope={['filme', 'serie', 'livro', 'saga', 'lugar', 'album']} emptyPending="Nada pendente. Filmes, séries, livros e sagas terminados, lugares visitados e álbuns aparecem aqui pedindo a avaliação." />
 }
 
-/** Avaliações do Explorar: os lugares visitados e os itens e produtos juntos, sem filtro de categoria (pedido de 14/12). */
+/** Avaliações do Explorar: os lugares visitados e os itens e produtos juntos, cada lugar com o que ela pediu lá (prévia de 22/12). */
 export function PlaceReviewsPage() {
   return (
     <ReviewsPageShell
       pageKey="explorar-avaliacoes"
       scope={['lugar']}
-      emptyPending="Nada pendente. Quando você marcar um lugar como visitado, ele aparece aqui pedindo a avaliação."
-      before={
-        <>
-          <PlaceReviewCards />
-          <ItemReviews />
-        </>
-      }
+      emptyPending=""
+      replace={<PlaceReviews />}
     />
   )
 }

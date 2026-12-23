@@ -28,7 +28,7 @@ const ICONS: [RegExp, LucideIcon][] = [
 ]
 export const fieldIcon = (label: string): LucideIcon => ICONS.find(([r]) => r.test(label.trim()))?.[1] ?? PenLine
 /** "Nome" e "Título" viram o nome grande, sem caixa, no topo da janela. */
-const isTitleLabel = (label: string) => /^(nome|título|meta|hábito|compromisso)( d[ao] (franquia|música|paleta|playlist|ambiente|cômodo|hobby|livro|lugar|som|álbum))?$/i.test(label.trim())
+const isTitleLabel = (label: string) => /^((nome|título)( d[ao] [a-zà-ú]+)?( \(opcional\))?|meta|hábito|compromisso|tarefa|cuidado|atividade|o que você quer)$/i.test(label.trim())
 function FieldLabel({ label }: { label: string }) {
   const Icon = fieldIcon(label)
   return (

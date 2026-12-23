@@ -1,5 +1,6 @@
 import { PillGroup } from '@/design-system/components'
-import type { ReactNode } from 'react'
+import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
+import { createPortal } from 'react-dom'
 import { ArrowLeft, Plus } from 'lucide-react'
 import { useRouter } from '@tanstack/react-router'
 import { cn } from '@/lib/cn'
@@ -12,11 +13,35 @@ import { useInPeek, useInSide } from './peek'
  * embaixo, abas com o conteúdo e uma coluna do lado com os detalhes. No celular, uma coluna só.
  */
 export function ItemPage({ color, children, label, style }: { color: string; children: ReactNode; label: string; /** ex.: a largura escolhida nos Estudos */ style?: React.CSSProperties }) {
+  const [slot, setSlot] = useState<HTMLElement | null>(null)
+  const [filled, setFilled] = useState(0)
+  const fill = useCallback((n: 1 | -1) => setFilled((x) => x + n), [])
+  const about = useMemo(() => ({ slot, setSlot, filled: filled > 0, fill, title: aboutTitle(label) }), [slot, filled, fill, label])
   return (
-    <article className="item-page" style={{ '--c': color, ...style } as React.CSSProperties} aria-label={label}>
-      {children}
-    </article>
+    <AboutCtx.Provider value={about}>
+      <article className="item-page" style={{ '--c': color, ...style } as React.CSSProperties} aria-label={label}>
+        {children}
+      </article>
+    </AboutCtx.Provider>
   )
+}
+
+/**
+ * “Sobre…” (22/12, padrão da página dos livros): na página grande, o painel “Detalhes” ou “Resumo” de cada coisa
+ * sobe para baixo da faixa, em quadradinhos. Sem esse painel, entram os fatos da própria faixa.
+ */
+type About = { slot: HTMLElement | null; setSlot: (el: HTMLElement | null) => void; filled: boolean; fill: (n: 1 | -1) => void; title: string }
+const AboutCtx = createContext<About | null>(null)
+const ABOUT_NOUNS: [RegExp, string][] = [
+  [/^(Tarefa|Meta|Mini rotina|Rotina|Inspiração|Franquia|Paleta|Referência|Peça|Conta fixa|Entrada|Consulta|Playlist|Música|Refeição|Cirurgia|Vacina|Terapia)/, 'a'],
+  [/^(Hábito|Compromisso|Lugar|Projeto|Produto|Cuidado|Gasto|Investimento|Profissional|Exercício|Treino|Episódio|Look|Painel|Item|Exame|Procedimento|Retorno)/, 'o'],
+]
+function aboutTitle(label: string) {
+  for (const [re, art] of ABOUT_NOUNS) {
+    const m = re.exec(label)
+    if (m) return `Sobre ${art} ${m[1]!.toLowerCase()}`
+  }
+  return 'Sobre'
 }
 
 /** Volta para a página de antes; se abriu direto pelo endereço, vai para `fallback`. */
@@ -31,7 +56,7 @@ export function useGoBack(fallback: () => void) {
  */
 export type PeekInfo = { caps?: ReactNode; facts?: { k: string; v: ReactNode }[]; text?: string | null; extra?: ReactNode }
 
-export function ItemHero({ back, kind, title, subtitle, facts, media, actions, children, peekInfo }: { back: { label: string; onClick: () => void }; kind: ReactNode; title: string; subtitle?: ReactNode; facts?: { k: string; v: ReactNode }[]; media?: ReactNode; actions?: ReactNode; children?: ReactNode; peekInfo?: PeekInfo }) {
+export function ItemHero({ back, kind, title, subtitle, facts, media, actions, children, peekInfo, left, below }: { /** na página grande, embaixo da capa (ex.: a avaliação) */ left?: ReactNode; /** na página grande, embaixo do “Sobre…” */ below?: ReactNode; back: { label: string; onClick: () => void }; kind: ReactNode; title: string; subtitle?: ReactNode; facts?: { k: string; v: ReactNode }[]; media?: ReactNode; actions?: ReactNode; children?: ReactNode; peekInfo?: PeekInfo }) {
   const peek = useInPeek()
   const side = useInSide()
   if ((peek || side) && peekInfo) {
@@ -46,9 +71,9 @@ export function ItemHero({ back, kind, title, subtitle, facts, media, actions, c
             {subtitle && <p className="item-sub">{subtitle}</p>}
             {peekInfo.caps && <div className="ph-caps">{peekInfo.caps}</div>}
           </div>
+          {actions && <div className="item-acts">{actions}</div>}
         </div>
         <div className="ph-body">
-          {actions && <div className="item-acts">{actions}</div>}
           {peekInfo.extra}
           {rows.length > 0 && (
             <dl className="ph-facts">
@@ -66,6 +91,7 @@ export function ItemHero({ back, kind, title, subtitle, facts, media, actions, c
       </header>
     )
   }
+  if (!peek && !side) return <BigHero {...{ back, kind, title, subtitle, facts, media, actions, children, peekInfo, left, below }} />
   return (
     <header className={cn('item-hero', media && 'has-media')}>
       {!peek && (
@@ -96,6 +122,67 @@ export function ItemHero({ back, kind, title, subtitle, facts, media, actions, c
       </div>
       {children}
     </header>
+  )
+}
+
+type HeroProps = Parameters<typeof ItemHero>[0]
+
+/** A faixa escura com a capa sobreposta e o “Sobre…” em quadradinhos, igual à página dos livros. */
+function BigHero({ back, kind, title, subtitle, facts, media, actions, children, peekInfo, left, below }: HeroProps) {
+  const about = useContext(AboutCtx)
+  const full = (rows: HeroProps['facts']) => (rows ?? []).filter((r) => r.v !== null && r.v !== undefined && r.v !== false && r.v !== '' && r.v !== '—')
+  const own = full(peekInfo?.facts?.length ? peekInfo.facts : facts)
+  const line = full(facts)
+  // sem o painel “Detalhes”, os fatos vão para os quadradinhos (e não se repetem na faixa)
+  const showOwn = !about?.filled && own.length > 0
+  return (
+    <>
+      <header className={cn('item-hero is-big', media && 'has-media')}>
+        <button type="button" className="item-back" onClick={back.onClick}>
+          <ArrowLeft aria-hidden /> {back.label}
+        </button>
+        <div className="item-hero-in">
+          {media && <div className="item-media">{media}</div>}
+          <div className="item-hero-text">
+            <span className="ih-kind">{kind}</span>
+            <h1 className="item-hero-title">{title}</h1>
+            {subtitle && <p className="item-sub">{subtitle}</p>}
+            {line.length > 0 && (!showOwn || !!peekInfo) && (
+              <dl className="item-hero-facts">
+                {line.map((f) => (
+                  <div key={f.k}>
+                    <dt>{f.k}</dt>
+                    <dd>{f.v}</dd>
+                  </div>
+                ))}
+              </dl>
+            )}
+            {actions && <div className="item-acts">{actions}</div>}
+          </div>
+        </div>
+      </header>
+      <div className={cn('ih-about', !media && 'no-media', !left && 'no-left')} hidden={!left && !showOwn && !about?.filled && !children && !below}>
+        {media && <div className="ih-left">{left}</div>}
+        <div className="ih-right">
+          {children}
+          <div ref={about?.setSlot} className="contents" />
+          {showOwn && (
+            <section className="item-panel ih-panel" aria-label="Detalhes">
+              <h2 className="item-panel-title">{about?.title ?? 'Sobre'}</h2>
+              <dl className="item-props">
+                {own.map((r) => (
+                  <div key={r.k}>
+                    <dt>{r.k}</dt>
+                    <dd>{r.v}</dd>
+                  </div>
+                ))}
+              </dl>
+            </section>
+          )}
+          {below}
+        </div>
+      </div>
+    </>
   )
 }
 
@@ -136,11 +223,19 @@ export function ItemBody({ main, side }: { main: ReactNode; side?: ReactNode }) 
 }
 
 export function Panel({ title, children, className, count, action }: { title?: string; children: ReactNode; className?: string; count?: number; action?: { label: string; onClick: () => void } }) {
-  return (
-    <section className={cn('item-panel', className)} aria-label={title}>
+  const about = useContext(AboutCtx)
+  const up = (title === 'Detalhes' || title === 'Resumo') && !!about?.slot
+  const fill = about?.fill
+  useEffect(() => {
+    if (!up || !fill) return
+    fill(1)
+    return () => fill(-1)
+  }, [up, fill])
+  const box = (
+    <section className={cn('item-panel', up && 'ih-panel', className)} aria-label={title}>
       {title &&
         (count === undefined && !action ? (
-          <h2 className="item-panel-title">{title}</h2>
+          <h2 className="item-panel-title">{up ? about!.title : title}</h2>
         ) : (
           <div className="item-panel-head">
             <h2 className="item-panel-title">{title}</h2>
@@ -155,6 +250,7 @@ export function Panel({ title, children, className, count, action }: { title?: s
       {children}
     </section>
   )
+  return up ? createPortal(box, about!.slot!) : box
 }
 
 /** Símbolo de cada informação nas pílulas da paginazinha. */

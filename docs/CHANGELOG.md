@@ -1221,3 +1221,11 @@ Listas com data no Calendário; aviso de estoque da casa e dos gatos; dia de tre
 - Montar a rotina da Casa e da Beleza com o mesmo desenho, com Mini rotinas ao lado. O Mês continua, com os dias 1 a 31.
 - Criar e editar mini rotina numa janela no centro, no modelo das outras (passos numerados, “criar outro depois”, “Criar e abrir”).
 - Hábitos, Semanal: o cartão ocupa a página, com dois hábitos por linha no computador.
+
+## Segunda leva de 22/12 ✔
+- Explorar: o painel fica depois dos cartões e as categorias usam os botões do site.
+- Lugar: página grande nova, com avaliação ao lado, visitas e o que já provou. “Registrar visita” escolhe os itens cadastrados no lugar, com quantidade, valor e nota. Cada item tem página pequena, lateral e grande.
+- Avaliações do Explorar: lugar em cartão largo e os itens dele em cartões menores com foto. Todas as avaliações escritas do app abrem como página de diário em duas partes.
+- Páginas pequenas e laterais no modelo do hábito; páginas grandes no modelo dos livros (faixa escura, capa, quadradinhos), em todo o app.
+- Janelas de criar: as que faltavam ganharam “criar outro depois” e, quando a coisa tem página, “Criar e abrir”. O nome aparece grande no topo e as escolhas em cápsulas ocupam a linha.
+- Caixa de entrada: tocar no item abre a página da captura. Avaliação de lugar aparece no Calendário no dia da visita.

@@ -86,7 +86,7 @@ test('Gêneros: gênero de música novo tem a sua página com músicas', async (
   await dialog.getByLabel('Nome').fill('Bossa (exemplo)')
   await dialog.getByRole('textbox', { name: 'Exemplos de músicas, álbuns e artistas' }).fill('Garota de Ipanema')
   await page.keyboard.press('Enter')
-  await dialog.getByRole('button', { name: 'Criar' }).click()
+  await dialog.getByRole('button', { name: 'Criar', exact: true }).click()
   await page.goto('/generos/musicas')
   const songs = page.getByRole('list', { name: 'Gêneros de música' })
   await songs.getByRole('button', { name: /^Abrir Bossa/ }).click()

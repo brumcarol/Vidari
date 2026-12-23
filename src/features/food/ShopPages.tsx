@@ -1,3 +1,4 @@
+import { FlowAnother, useCreateFlow } from '../common/createFlow'
 import { useMemo, useState } from 'react'
 import { useNavigate, useRouterState, useSearch } from '@tanstack/react-router'
 import { CalendarDays, CalendarPlus, Columns3, ExternalLink, Gift, Heart, Image as ImageIcon, LayoutList, Link2, ListPlus, Minus, Pencil, Plus, ShoppingBasket, Store, Table2, Wallet } from 'lucide-react'
@@ -410,15 +411,31 @@ function BuyGeneral({ food, g, row, onClose }: { food: Food; g: General; row: GR
   return <BuyDialog food={food} s={s} onClose={onClose} extra={g.originUpdate(row)} />
 }
 
-function GeneralItemDialog({ food, g, row, onClose, onBuy }: { food: Food; g: General; row: GRow | null; onClose: () => void; onBuy: (r: GRow) => void }) {
+function GeneralItemDialog(props: { food: Food; g: General; row: GRow | null; onClose: () => void; onBuy: (r: GRow) => void }) {
+  const { row, onClose } = props
+  return (
+    <Dialog open onOpenChange={(o) => !o && onClose()} title={row ? row.name : 'Novo item de compra'} wide>
+      <GeneralItemDialogBody {...props} />
+    </Dialog>
+  )
+}
+
+function GeneralItemDialogBody({ food, g, row, onClose, onBuy }: Parameters<typeof GeneralItemDialog>[0]) {
   const s = row?.shop
   const [f, setF] = useState({ name: row?.name ?? '', category: row?.category ?? '', description: s?.description ?? '', qty: numIn(s?.qty ?? 1), price: numIn(row?.price), url: row?.url ?? '', store: row?.store ?? '', priority: row?.priority ?? '', due: row?.due ?? '', notes: row?.notes ?? '', status: row?.status ?? 'desejado', listId: row?.listId ?? '' })
   const [image, setImage] = useState<string[]>(row?.image ? [row.image] : [])
   const set = (k: keyof typeof f) => (e: { target: { value: string } }) => setF((x) => ({ ...x, [k]: e.target.value }))
   const fromOther = !!row && row.origin !== 'avulso'
+  const flow = useCreateFlow()
+  const save = () => {
+    const data: Partial<ShopItem> = { name: f.name.trim().slice(0, 200), category: f.category || null, description: f.description.trim() || null, qty: num(f.qty), priceEst: num(f.price), url: f.url.trim() || null, store: f.store.trim() || null, priority: (f.priority || null) as ShopItem['priority'], dueDate: f.due || null, notes: f.notes.trim() || null, status: f.status as ShopStatus, listId: f.listId || null, image: fromOther ? (row?.image ?? null) : (image[0] ?? null) }
+    if (row) g.patch(row, data)
+    else return flow.after(food.insertShop.mutate({ ...data, kind: 'geral', origin: f.category === 'Lavanderia' ? 'lavanderia' : 'avulso', sources: [], position: Date.now() } as never), onClose)
+    onClose()
+  }
   return (
-    <Dialog open onOpenChange={(o) => !o && onClose()} title={row ? row.name : 'Novo item de compra'} wide>
-      <div className="flex flex-col gap-3">
+    <>
+      <form className="flex flex-col gap-3" onSubmit={(e) => (e.preventDefault(), f.name.trim() && save())}>
         {fromOther && (
           <p className="m-0 text-sm text-muted">
             Este item é da {ORIGIN_LABEL[row!.origin]} (o mesmo registro, não uma cópia). {row!.wish ? `Status lá: ${g.wishStatus(row!.wish)}.` : ''}
@@ -439,8 +456,16 @@ function GeneralItemDialog({ food, g, row, onClose, onBuy }: { food: Food; g: Ge
         {!fromOther && <PhotoField label="Imagem" value={image} onChange={setImage} folder="compras" max={1} />}
         <TextArea label="Descrição" value={f.description} onChange={set('description')} rows={2} />
         <TextArea label="Observações" value={f.notes} onChange={set('notes')} rows={2} />
-        <div className="flex flex-wrap justify-between gap-2">
-          <span className="flex gap-2">
+        <div className="flex flex-wrap items-center justify-end gap-2">
+          {!row && (
+            <>
+              <FlowAnother flow={flow} />
+              <Button variant="secondary" onClick={onClose}>
+                Cancelar
+              </Button>
+            </>
+          )}
+          <span className={row ? 'mr-auto flex gap-2' : 'hidden'}>
             {row && row.status !== 'comprado' && (
               <Button variant="secondary" onClick={() => onBuy(row)}>
                 <ShoppingBasket aria-hidden className="h-4 w-4" /> Marcar comprado
@@ -452,20 +477,12 @@ function GeneralItemDialog({ food, g, row, onClose, onBuy }: { food: Food; g: Ge
               </Button>
             )}
           </span>
-          <Button
-            disabled={!f.name.trim()}
-            onClick={() => {
-              const data: Partial<ShopItem> = { name: f.name.trim().slice(0, 200), category: f.category || null, description: f.description.trim() || null, qty: num(f.qty), priceEst: num(f.price), url: f.url.trim() || null, store: f.store.trim() || null, priority: (f.priority || null) as ShopItem['priority'], dueDate: f.due || null, notes: f.notes.trim() || null, status: f.status as ShopStatus, listId: f.listId || null, image: fromOther ? (row?.image ?? null) : (image[0] ?? null) }
-              if (row) g.patch(row, data)
-              else food.insertShop.mutate({ ...data, kind: 'geral', origin: f.category === 'Lavanderia' ? 'lavanderia' : 'avulso', sources: [], position: Date.now() } as never)
-              onClose()
-            }}
-          >
-            Salvar
+          <Button type="submit" disabled={!f.name.trim()}>
+            {row ? 'Salvar' : 'Criar'}
           </Button>
         </div>
-      </div>
-    </Dialog>
+      </form>
+    </>
   )
 }
 

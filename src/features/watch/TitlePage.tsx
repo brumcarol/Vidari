@@ -109,10 +109,7 @@ export function TitlePage({ title, onBack, onFranchise }: { title: Title; onBack
         peek={{
           media: <Poster src={title.poster} title={title.title} className="poster-lg" />,
           subtitle: (
-            <>
-              {title.originalTitle && <i>{title.originalTitle} </i>}
-              {title.rating ? <Stars value={title.rating} /> : null}
-            </>
+            title.originalTitle ? <i>{title.originalTitle}</i> : null
           ),
           info: titlePeek(title, patch, today, franchise?.name),
           actions: (

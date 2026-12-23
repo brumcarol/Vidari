@@ -1,3 +1,4 @@
+import { AndOpenButton, FlowAnother, type CreateFlow } from '../common/createFlow'
 import { useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { ArrowDown, ArrowUp, FileText, Film, ImagePlus, Upload, X } from 'lucide-react'
 import { Button } from '@/design-system/components'
@@ -53,7 +54,7 @@ export function Err({ msg }: { msg: string | null }) {
   ) : null
 }
 
-export function Actions({ onCancel, submit, onDelete, deleteLabel = 'Excluir' }: { onCancel: () => void; submit: string; onDelete?: () => void; deleteLabel?: string }) {
+export function Actions({ onCancel, submit, onDelete, deleteLabel = 'Excluir', flow }: { onCancel: () => void; submit: string; onDelete?: () => void; deleteLabel?: string; /** só ao criar: “criar outro depois” e “Criar e abrir” */ flow?: CreateFlow | false }) {
   return (
     <div className="flex flex-wrap items-center justify-end gap-2">
       {onDelete && (
@@ -61,9 +62,11 @@ export function Actions({ onCancel, submit, onDelete, deleteLabel = 'Excluir' }:
           {deleteLabel}
         </Button>
       )}
+      {flow && <FlowAnother flow={flow} />}
       <Button variant="secondary" onClick={onCancel}>
         Cancelar
       </Button>
+      {flow && <AndOpenButton flow={flow} />}
       <Button type="submit">{submit}</Button>
     </div>
   )

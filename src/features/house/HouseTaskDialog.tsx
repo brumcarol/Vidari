@@ -1,3 +1,4 @@
+import { AndOpenButton, FlowAnother, useCreateFlow } from '../common/createFlow'
 import { useState } from 'react'
 import { Plus, X } from 'lucide-react'
 import { Button, Dialog, Segmented, SelectField, TextArea, TextField, Toggle } from '@/design-system/components'
@@ -32,6 +33,7 @@ export function HouseTaskDialog({ house, task, draft, onOpenChange }: { house: H
 }
 
 function Form({ house, task, draft, onDone }: { house: House; task: HouseTask | null; draft: HouseTaskDraft; onDone: () => void }) {
+  const flow = useCreateFlow('casa')
   const today = todayISO()
   const block = task ? blockOfTask(house.blocks, task.id) : null
   const [title, setTitle] = useState(task?.title ?? '')
@@ -100,6 +102,7 @@ function Form({ house, task, draft, onDone }: { house: House; task: HouseTask | 
       onRoutine,
     )
     rec.commit(savedId)
+    if (!task) return flow.after(savedId, onDone, 'Tarefa criada')
     onDone()
   }
 
@@ -235,9 +238,11 @@ function Form({ house, task, draft, onDone }: { house: House; task: HouseTask | 
             Excluir
           </Button>
         )}
+        {!task && <FlowAnother flow={flow} />}
         <Button variant="secondary" onClick={onDone}>
           Cancelar
         </Button>
+        {!task && <AndOpenButton flow={flow} />}
         <Button type="submit">{task ? 'Salvar' : 'Criar tarefa'}</Button>
       </div>
     </form>

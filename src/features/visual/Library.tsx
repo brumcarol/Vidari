@@ -1,3 +1,4 @@
+import { FlowAnother, useCreateFlow } from '../common/createFlow'
 import { lazy, Suspense, useMemo, useState } from 'react'
 import { ArrowLeft, Plus } from 'lucide-react'
 import { Button, Dialog, TextArea, TextField } from '@/design-system/components'
@@ -263,7 +264,7 @@ function StyleDialog({ open, onOpenChange, entry, onSaved }: { open: boolean; on
   }
   return (
     <Dialog open={open} onOpenChange={onOpenChange} title={entry ? 'Editar estilo' : 'Novo estilo'} description="Um estilo seu: dê nome, descreva, escolha as cores e os exemplos.">
-      <div className="flex flex-col gap-3">
+      <form className="flex flex-col gap-3" onSubmit={(e) => (e.preventDefault(), save())}>
         <TextField label="Nome" value={name} maxLength={120} onChange={(e) => setName(e.target.value)} />
         <TextArea label="Descrição" value={desc} maxLength={4000} onChange={(e) => setDesc(e.target.value)} />
         <TagInput label="Características" values={traits} onChange={setTraits} max={20} maxLength={200} />
@@ -291,14 +292,14 @@ function StyleDialog({ open, onOpenChange, entry, onSaved }: { open: boolean; on
         <TagInput label="Estilos parecidos" values={similar.map((k) => styleByKey(k)?.name ?? k)} suggestions={STYLES.map((s) => s.name)} onChange={(names) => setSimilar(names.map((n) => STYLES.find((s) => s.name === n)?.key ?? n))} />
         <TextArea label="Combinações" value={combos} maxLength={2000} onChange={(e) => setCombos(e.target.value)} />
         <div className="flex justify-end gap-2">
-          <Button variant="ghost" onClick={() => onOpenChange(false)}>
+          <Button variant="secondary" onClick={() => onOpenChange(false)}>
             Cancelar
           </Button>
-          <Button onClick={save} disabled={!name.trim()}>
-            Salvar
+          <Button type="submit" disabled={!name.trim()}>
+            {entry ? 'Salvar' : 'Criar estilo'}
           </Button>
         </div>
-      </div>
+      </form>
     </Dialog>
   )
 }
@@ -369,22 +370,32 @@ function Vocabulary({ v }: { v: Visual }) {
   )
 }
 
-function TermDialog({ entry, onClose }: { entry: VisualLibraryEntry | null; onClose: () => void }) {
+function TermDialog(props: { entry: VisualLibraryEntry | null; onClose: () => void }) {
+  const { entry, onClose } = props
+  return (
+    <Dialog open onOpenChange={(o) => !o && onClose()} title={entry ? 'Editar termo' : 'Novo termo'}>
+      <TermDialogBody {...props} />
+    </Dialog>
+  )
+}
+
+function TermDialogBody({ entry, onClose }: Parameters<typeof TermDialog>[0]) {
   const act = useVisualActions()
   const [name, setName] = useState(entry?.name ?? '')
   const [def, setDef] = useState(entry?.description ?? '')
   const [example, setExample] = useState((entry?.data.example as string) ?? '')
   const [group, setGroup] = useState((entry?.data.group as string) ?? 'Meus termos')
+  const flow = useCreateFlow()
   const save = () => {
     if (!name.trim()) return
     const data = { example, group: group.trim() || 'Meus termos' }
     if (entry) act.updateLib(entry.id, { name: name.trim(), description: def || null, data })
-    else act.insertLib({ kind: 'termo', builtinKey: null, name: name.trim(), description: def || null, data, mark: null, notes: null, tags: [], favorite: false, archived: false, position: Date.now() })
+    else return flow.after(act.insertLib({ kind: 'termo', builtinKey: null, name: name.trim(), description: def || null, data, mark: null, notes: null, tags: [], favorite: false, archived: false, position: Date.now() }), onClose, 'Termo criado')
     onClose()
   }
   return (
-    <Dialog open onOpenChange={(o) => !o && onClose()} title={entry ? 'Editar termo' : 'Novo termo'}>
-      <div className="flex flex-col gap-3">
+    <>
+      <form className="flex flex-col gap-3" onSubmit={(e) => (e.preventDefault(), save())}>
         <TextField label="Nome" value={name} maxLength={120} onChange={(e) => setName(e.target.value)} />
         <TextArea label="O que significa" value={def} maxLength={4000} onChange={(e) => setDef(e.target.value)} />
         <TextField label="Exemplo" value={example} maxLength={400} onChange={(e) => setExample(e.target.value)} />
@@ -395,14 +406,15 @@ function TermDialog({ entry, onClose }: { entry: VisualLibraryEntry | null; onCl
           ))}
         </datalist>
         <div className="flex justify-end gap-2">
-          <Button variant="ghost" onClick={onClose}>
+          {!entry && <FlowAnother flow={flow} />}
+          <Button variant="secondary" onClick={onClose}>
             Cancelar
           </Button>
-          <Button onClick={save} disabled={!name.trim()}>
-            Salvar
+          <Button type="submit" disabled={!name.trim()}>
+            {entry ? 'Salvar' : 'Criar termo'}
           </Button>
         </div>
-      </div>
-    </Dialog>
+      </form>
+    </>
   )
 }

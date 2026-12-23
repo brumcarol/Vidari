@@ -6,6 +6,7 @@ import { PLACE_ITEM_KIND_LABELS, PLACE_ITEM_KINDS, PLACE_ITEM_STATUS_LABELS, PLA
 import { todayISO } from '@/lib/format'
 import { itemKindOf } from '@/domain/places'
 import { parsePrice } from '../house/WishDialog'
+import { AndOpenButton, FlowAnother, useCreateFlow } from '../common/createFlow'
 import { StarInput } from '../watch/parts'
 import { PhotoField } from './PhotoField'
 
@@ -18,11 +19,11 @@ export const ITEM_CATEGORIES = ['Prato', 'Entrada', 'Bebida', 'Sobremesa', 'Lanc
  * Um item do cardápio (prato, bebida, sobremesa…) ou um produto, com a avaliação dele.
  * O preço do cardápio é só estimativa; o que ela pagou de verdade vai em “Paguei”.
  */
-export function PlaceItemDialog({ item, draft, onOpenChange, tried, food }: { item: PlaceItem | null; draft: PlaceItemDraft | null; onOpenChange: (o: boolean) => void; /** “Virar avaliação”: abre o mesmo item já como experimentado */ tried?: boolean; /** o lugar é de comer (para o tipo padrão) */ food?: boolean }) {
+export function PlaceItemDialog({ item, draft, onOpenChange, tried, food, onCreated }: { item: PlaceItem | null; draft: PlaceItemDraft | null; onOpenChange: (o: boolean) => void; /** quem abriu a janela quer usar o item novo (ex.: a visita) */ onCreated?: (id: string, price: number | null, rating: number | null) => void; /** “Virar avaliação”: abre o mesmo item já como experimentado */ tried?: boolean; /** o lugar é de comer (para o tipo padrão) */ food?: boolean }) {
   const open = !!item || !!draft
   return (
     <Dialog open={open} onOpenChange={onOpenChange} title={item ? (tried ? `Avaliar: ${item.name}` : item.name) : draft?.placeId ? 'Novo item do lugar' : 'Novo item ou produto'} eyebrow="Explorar">
-      {open && <Form key={(item?.id ?? 'novo') + (tried ? ':avaliar' : '')} item={item} draft={draft} tried={!!tried} food={!!food} onDone={() => onOpenChange(false)} />}
+      {open && <Form key={(item?.id ?? 'novo') + (tried ? ':avaliar' : '')} item={item} draft={draft} tried={!!tried} food={!!food} onCreated={onCreated} onDone={() => onOpenChange(false)} />}
     </Dialog>
   )
 }
@@ -30,13 +31,14 @@ export function PlaceItemDialog({ item, draft, onOpenChange, tried, food }: { it
 const money = (n: number | null | undefined) => (n == null ? '' : String(n).replace('.', ','))
 const yn = (v: string) => (v ? (v as YesMaybeNo) : null)
 
-function Form({ item, draft, onDone, tried: startTried, food }: { item: PlaceItem | null; draft: PlaceItemDraft | null; onDone: () => void; tried: boolean; food: boolean }) {
+function Form({ item, draft, onDone, tried: startTried, food, onCreated }: { onCreated?: (id: string, price: number | null, rating: number | null) => void; item: PlaceItem | null; draft: PlaceItemDraft | null; onDone: () => void; tried: boolean; food: boolean }) {
   const places = useCollection('places').data ?? []
   const all = useCollection('place_items').data ?? []
   const insert = useInsert('place_items')
   const update = useUpdate('place_items')
   const remove = useRemove('place_items')
   const original = [item?.photo, ...(item?.photos ?? [])].filter((x): x is string => !!x)
+  const flow = useCreateFlow(onCreated ? undefined : 'item')
   const uploaded = useRef<string[]>([])
   const [name, setName] = useState(item?.name ?? '')
   const [placeId, setPlaceId] = useState(item?.placeId ?? draft?.placeId ?? '')
@@ -98,7 +100,11 @@ function Form({ item, draft, onDone, tried: startTried, food }: { item: PlaceIte
     }
     for (const r of original) if (!photos.includes(r)) void deletePhoto(r)
     if (item) update.mutate({ id: item.id, patch: data })
-    else insert.mutate({ ...data, favorite: false, position: Date.now() })
+    else {
+      const id = insert.mutate({ ...data, favorite: false, position: Date.now() })
+      onCreated?.(id, data.pricePaid ?? data.price ?? null, data.rating)
+      return flow.after(id, onDone, 'Item criado')
+    }
     onDone()
   }
 
@@ -169,6 +175,7 @@ function Form({ item, draft, onDone, tried: startTried, food }: { item: PlaceIte
             Excluir
           </Button>
         )}
+        {!item && !onCreated && <FlowAnother flow={flow} />}
         <Button
           variant="secondary"
           onClick={() => {
@@ -178,6 +185,7 @@ function Form({ item, draft, onDone, tried: startTried, food }: { item: PlaceIte
         >
           Cancelar
         </Button>
+        {!item && <AndOpenButton flow={flow} />}
         <Button type="submit">{item ? 'Salvar' : 'Criar'}</Button>
       </div>
     </form>

@@ -1,3 +1,4 @@
+import { FlowAnother, useCreateFlow } from '../common/createFlow'
 import { useState, type CSSProperties, type ReactNode } from 'react'
 import { GroupByMenu, GroupedBodies, useTableGroups } from '../common/TableGroups'
 import { ExternalLink, FileText, Pencil, Plus, Star, Trash2 } from 'lucide-react'
@@ -310,6 +311,7 @@ export function NewTopicDialog({ open, onOpenChange, data, actions, area, groups
 }
 
 function NewTopicForm({ data, actions, area, groups, level0, group0, onDone }: { data: StudyData; actions: StudyActions; area: StudyArea; groups: StudyGroup[]; level0: StudyLevel | null; group0: string | null; onDone: (id: string | null) => void }) {
+  const flow = useCreateFlow()
   const [title, setTitle] = useState('')
   const [group, setGroup] = useState(group0 ?? groups[0]?.id ?? '')
   const [err, setErr] = useState<string | null>(null)
@@ -322,7 +324,7 @@ function NewTopicForm({ data, actions, area, groups, level0, group0, onDone }: {
         if (!title.trim()) return setErr('Escreva o nome.')
         const pos = data.topics.filter((t) => t.groupId === group && !t.parentId).reduce((m, t) => Math.max(m, t.position), -1) + 1
         const id = actions.addTopic({ area, title, groupId: group || null, level: g?.level ?? level0, kind: area === 'paises' ? 'pais' : 'topico', position: pos, info: area === 'paises' ? { flag: '🏳️' } : undefined })
-        onDone(id)
+        flow.after(id, () => onDone(id), 'Criado')
       }}
     >
       <TextField label="Nome" value={title} onChange={(e) => setTitle(e.target.value)} autoFocus maxLength={200} />
@@ -336,6 +338,7 @@ function NewTopicForm({ data, actions, area, groups, level0, group0, onDone }: {
       )}
       {err && <p className="m-0 text-sm text-[color:var(--v-status-atrasado)]">{err}</p>}
       <div className="flex justify-end gap-2">
+        <FlowAnother flow={flow} />
         <Button type="button" variant="ghost" onClick={() => onDone(null)}>
           Cancelar
         </Button>
@@ -362,6 +365,7 @@ export function GroupDialog({ group, draft, onOpenChange, data, actions }: { gro
 }
 
 function GroupForm({ group, draft, data, actions, onDone }: { group: StudyGroup | null; draft: GroupDraft | null; data: StudyData; actions: StudyActions; onDone: () => void }) {
+  const flow = useCreateFlow()
   const kind = group?.kind ?? draft!.kind
   const isLang = kind === 'idioma'
   const isLevelCat = !!(group?.parentId ?? draft?.parentId)
@@ -386,6 +390,7 @@ function GroupForm({ group, draft, data, actions, onDone }: { group: StudyGroup 
     else {
       const siblings = data.groups.filter((g) => g.area === draft!.area && (g.parentId ?? null) === (draft!.parentId ?? null) && g.kind === kind)
       actions.addGroup({ ...draft!, ...patch, name: patch.name, position: siblings.reduce((m, g) => Math.max(m, g.position), -1) + 1 })
+      return flow.after(null, onDone)
     }
     onDone()
   }
@@ -442,6 +447,7 @@ function GroupForm({ group, draft, data, actions, onDone }: { group: StudyGroup 
             </Button>
           ))}
         <span className="flex-1" />
+        {!group && <FlowAnother flow={flow} />}
         <Button type="button" variant="ghost" onClick={onDone}>
           Cancelar
         </Button>

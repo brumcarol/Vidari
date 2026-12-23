@@ -1,6 +1,6 @@
 import { useState, type CSSProperties } from 'react'
 import { useNavigate } from '@tanstack/react-router'
-import { Archive, ArchiveRestore, ArrowDown, ArrowUp, ExternalLink, MessageCircle, Pencil, Phone, Play, Plus, Star, X } from 'lucide-react'
+import { Stethoscope, Dumbbell, Archive, ArchiveRestore, ArrowDown, ArrowUp, ExternalLink, MessageCircle, Pencil, Phone, Play, Plus, Star, X } from 'lucide-react'
 import { Button } from '@/design-system/components'
 import { useInsert, useUpdate } from '@/data/hooks'
 import type { HealthStatus } from '@/domain/entities'
@@ -73,7 +73,7 @@ export function ExercisePage({ id }: { id: string }) {
         kind={['Exercício', ex.modality, ex.region].filter(Boolean).join(' · ')}
         title={ex.name}
         subtitle={ex.objective ?? undefined}
-        media={ex.media[0] ? <MediaView media={ex.media[0]} className="item-hero-photo" /> : <ItemBadge>🏋️</ItemBadge>}
+        media={ex.media[0] ? <MediaView media={ex.media[0]} className="item-hero-photo" /> : <ItemBadge><Dumbbell /></ItemBadge>}
         facts={[
           { k: 'Prescrição', v: prescriptionLabel(rx) || '—' },
           ...(ex.distance ? [{ k: 'Distância', v: ex.distance }] : []),
@@ -245,7 +245,7 @@ export function SessionPage({ id }: { id: string }) {
         kind={['Treino', s.modality, s.focus].filter(Boolean).join(' · ')}
         title={s.name}
         subtitle={s.objective ?? undefined}
-        media={rows[0]?.ex?.media[0] ? <MediaView media={rows[0].ex.media[0]} className="item-hero-photo" /> : <ItemBadge>🏋️</ItemBadge>}
+        media={rows[0]?.ex?.media[0] ? <MediaView media={rows[0].ex.media[0]} className="item-hero-photo" /> : <ItemBadge><Dumbbell /></ItemBadge>}
         facts={[
           { k: 'Dias', v: s.weekdays.length ? s.weekdays.map((d) => WEEKDAY_ABBR[d]).join(' · ') : 'sem dia fixo' },
           { k: 'Quando', v: [s.period, s.time].filter(Boolean).join(' · ') || '—' },
@@ -410,7 +410,7 @@ export function ProPage({ id }: { id: string }) {
         kind={[p.kind === 'clinica' ? 'Clínica' : 'Profissional', spec?.name].filter(Boolean).join(' · ')}
         title={p.name}
         subtitle={[p.register, coverage].filter(Boolean).join(' · ') || undefined}
-        media={photo ? <MediaView media={{ ref: photo, type: 'imagem' }} className="item-hero-photo" /> : <ItemBadge>{spec?.icon ?? '🩺'}</ItemBadge>}
+        media={photo ? <MediaView media={{ ref: photo, type: 'imagem' }} className="item-hero-photo" /> : <ItemBadge>{spec?.icon ? <span className="item-badge-emoji">{spec.icon}</span> : <Stethoscope />}</ItemBadge>}
         facts={[
           { k: 'Consulta', v: p.price != null ? formatCurrency(p.price) : '—' },
           { k: 'Última vez', v: last?.date ? since(last.date, today) : '—' },
@@ -529,7 +529,7 @@ export function HealthItemPage({ id }: { id: string }) {
         kind={[HEALTH_KIND_LABELS[i.kind], spec?.name].filter(Boolean).join(' · ')}
         title={i.name}
         subtitle={[pro?.name, i.place].filter(Boolean).join(' · ') || undefined}
-        media={<ItemBadge>{spec?.icon ?? '🩺'}</ItemBadge>}
+        media={<ItemBadge>{spec?.icon ? <span className="item-badge-emoji">{spec.icon}</span> : <Stethoscope />}</ItemBadge>}
         facts={[
           { k: 'Situação', v: <StatusPill status={i.status} /> },
           { k: i.status === 'realizado' ? 'Feito em' : 'Data', v: when ?? '—' },
@@ -537,7 +537,6 @@ export function HealthItemPage({ id }: { id: string }) {
           { k: i.paid != null ? 'Pago' : 'Estimado', v: i.paid != null ? formatCurrency(i.paid) : i.estimated != null ? formatCurrency(i.estimated) : '—' },
         ]}
         peekInfo={{
-          caps: <StatusPill status={i.status} />,
           facts: [
             { k: 'Data', v: when },
             { k: 'Prazo', v: i.deadline ? dateShort(i.deadline) : null },

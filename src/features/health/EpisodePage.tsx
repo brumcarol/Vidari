@@ -1,6 +1,6 @@
 import { useState, type CSSProperties } from 'react'
 import { useNavigate } from '@tanstack/react-router'
-import { AlertTriangle, Pencil } from 'lucide-react'
+import { Stethoscope, AlertTriangle, Pencil } from 'lucide-react'
 import { Button } from '@/design-system/components'
 import { toast } from '@/design-system/components/Toaster'
 import { useUpdate } from '@/data/hooks'
@@ -57,7 +57,7 @@ export function EpisodePage({ id }: { id: string }) {
         kind={`Episódio · ${sit.name}`}
         title={title}
         subtitle={status}
-        media={<ItemBadge>🩺</ItemBadge>}
+        media={<ItemBadge><Stethoscope /></ItemBadge>}
         facts={[
           { k: 'Duração', v: status },
           { k: 'Intensidade', v: range ?? '—' },

@@ -1,3 +1,4 @@
+import { AndOpenButton, FlowAnother, useCreateFlow } from '../common/createFlow'
 import { ExpandText } from '@/features/common/ExpandText'
 import { useRef, useState } from 'react'
 import { ArrowDown, ArrowLeft, ArrowUp, GripVertical, Pencil, Plus, X } from 'lucide-react'
@@ -448,6 +449,7 @@ export function SagaDialog({ saga, open, onOpenChange, onCreated }: { saga: Saga
 }
 
 function SagaForm({ saga, onDone, onCreated }: { saga: Saga | null; onDone: () => void; onCreated?: (id: string) => void }) {
+  const flow = useCreateFlow('saga')
   const all = (useCollection('books').data ?? []).filter((b) => !b.deletedAt)
   const insert = useInsert('sagas')
   const update = useUpdate('sagas')
@@ -492,7 +494,7 @@ function SagaForm({ saga, onDone, onCreated }: { saga: Saga | null; onDone: () =
       if (b.sagaId !== id || b.seriesOrder !== i + 1 || b.seriesName !== n) updateBook.mutate({ id: b.id, patch: { sagaId: id, seriesName: n, seriesOrder: i + 1 } })
     })
     for (const b of initial) if (!ids.includes(b.id)) updateBook.mutate({ id: b.id, patch: { sagaId: null, seriesName: null, seriesOrder: null } })
-    if (!saga) onCreated?.(id)
+    if (!saga) return flow.after(id, () => (onCreated?.(id), onDone()), 'Saga criada')
     onDone()
   }
   const del = () => {
@@ -590,9 +592,11 @@ function SagaForm({ saga, onDone, onCreated }: { saga: Saga | null; onDone: () =
             Excluir a saga
           </Button>
         )}
+        {!saga && <FlowAnother flow={flow} />}
         <Button variant="secondary" onClick={cancel}>
           Cancelar
         </Button>
+        {!saga && !onCreated && <AndOpenButton flow={flow} />}
         <Button type="submit">{saga ? 'Salvar' : 'Criar saga'}</Button>
       </div>
     </form>

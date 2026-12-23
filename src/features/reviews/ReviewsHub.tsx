@@ -1,6 +1,5 @@
 import { HUB_DEFAULT_COLORS, PartsHub } from '../common/SubpageHub'
 import { useState } from 'react'
-import { ReviewsSearchCtx } from './searchCtx'
 import { useNavigate, useSearch } from '@tanstack/react-router'
 import { ForeignView } from '../catalog/ForeignView'
 import { NO_DATES } from '../catalog/adapters'
@@ -162,16 +161,8 @@ export function ReviewsHub({ scope, emptyPending, withSummary = false, search: s
   const search = sharedSearch ?? ownSearch
   const setSearch = onSearch ?? setOwnSearch
   const [writer, setWriter] = useState<WriterTarget | null>(null)
-  /** Avaliação pronta: abre a página da coisa, na avaliação (temporada, episódio e franquia abrem para editar). */
-  const read = (t: WriterTarget) => {
-    const { targetType: k, targetId: id } = t.ref
-    if (k === 'filme' || k === 'serie') return void navigate({ to: k === 'filme' ? '/assistir/filmes' : '/assistir/series', search: { t: id } } as never)
-    if (k === 'livro') return void navigate({ to: '/biblioteca/livros', search: { b: id } } as never)
-    if (k === 'saga') return void navigate({ to: '/ver/$tipo/$id', params: { tipo: 'saga', id: id } } as never)
-    if (k === 'album') return void navigate({ to: '/ver/$tipo/$id', params: { tipo: 'album', id }, search: { aba: 'avaliacao' } } as never)
-    if (k === 'lugar') return void navigate({ to: '/ver/$tipo/$id', params: { tipo: 'lugar', id }, search: { aba: 'avaliacao' } } as never)
-    setWriter(t)
-  }
+  /** Avaliação pronta: abre a leitura dela, a página de diário em duas partes (22/12). */
+  const read = (d: Done) => void navigate({ to: '/ver/$tipo/$id', params: { tipo: 'avaliacao', id: d.review.id } } as never)
   const savePlaceRating = (id: string, rating: number | null) => updatePlace.mutate({ id, patch: { rating } })
   const saveAlbumRating = (id: string, rating: number | null) => updateAlbum.mutate({ id, patch: { rating } })
   const sagaTarget = (sg: Saga, finishedOn: string | null): WriterTarget => ({ ref: { targetType: 'saga', targetId: sg.id }, label: sg.name, kindLabel: 'Saga', poster: sg.cover ?? sagaBooks(books, sg.id)[0]?.cover, finishedOn })
@@ -306,7 +297,7 @@ export function ReviewsHub({ scope, emptyPending, withSummary = false, search: s
     status: d.review.rating ? { label: '★'.repeat(Math.round(d.review.rating)) } : null,
     facts: [{ label: 'Tipo', value: d.sub }, ...(d.date ? [{ label: 'Quando', value: dayMonth(d.date) }] : [])],
     group: { key: d.kind, label: KIND_LABELS[d.kind], color: KIND_COLOR[d.kind] },
-    onOpen: () => read(d.target),
+    onOpen: () => read(d),
   })
 
   const reviewSheet = (layout: 'table' | 'list', stored: NotionSettings | undefined, onStore: (s: NotionSettings) => void) => (
@@ -328,7 +319,7 @@ export function ReviewsHub({ scope, emptyPending, withSummary = false, search: s
           filter: undefined,
           cell: (d) => (
             <span className="flex items-center gap-1.5">
-              <button type="button" className="rv-open" onClick={() => read(d.target)}>
+              <button type="button" className="rv-open" onClick={() => read(d)}>
                 <Poster src={d.poster} title={d.label} className="poster-xs" />
                 <b>{d.label}</b>
               </button>
@@ -381,7 +372,7 @@ export function ReviewsHub({ scope, emptyPending, withSummary = false, search: s
                   .slice(0, 3)
                   .map((d) => (
                     <div key={d.key} className="flex items-center gap-1.5">
-                      <button type="button" className="review-row" onClick={() => read(d.target)}>
+                      <button type="button" className="review-row" onClick={() => read(d)}>
                         <Poster src={d.poster} title={d.label} className="poster-xs" />
                         <span className="flex min-w-0 flex-1 flex-col gap-0.5 text-left">
                           <span className="truncate text-sm">
@@ -511,7 +502,7 @@ export function ReviewsHub({ scope, emptyPending, withSummary = false, search: s
         <section className="rv-posters" aria-label="Escritas">
           {doneShown.map((d) => (
             <div key={d.key} className="relative">
-              <button type="button" className={d.hard ? 'rv-poster is-hard' : 'rv-poster'} onClick={() => read(d.target)}>
+              <button type="button" className={d.hard ? 'rv-poster is-hard' : 'rv-poster'} onClick={() => read(d)}>
                 <Front hard={d.hard} poster={d.poster} label={d.label} />
                 <b>{d.label}</b>
                 <Stars value={d.review.rating} className="stars-sm" />
@@ -524,7 +515,7 @@ export function ReviewsHub({ scope, emptyPending, withSummary = false, search: s
         <section className="rv-cards" aria-label="Escritas">
           {doneShown.map((d) => (
             <div key={d.key} className="relative">
-              <button type="button" className="rv-card" onClick={() => read(d.target)}>
+              <button type="button" className="rv-card" onClick={() => read(d)}>
                 <Front hard={d.hard} poster={d.poster} label={d.label} small />
                 <span className="flex min-w-0 flex-col gap-1 text-left">
                   <span className="text-[0.7rem] font-semibold uppercase tracking-wide text-muted">{d.sub}</span>
@@ -563,7 +554,7 @@ export function ReviewsHub({ scope, emptyPending, withSummary = false, search: s
               color={KIND_COLOR[d.kind]}
               title={d.label}
               cover={d.poster ?? null}
-              onOpen={() => read(d.target)}
+              onOpen={() => read(d)}
               chips={[d.sub, d.review.rating ? <span key="nota" className="c-row-chip"><Stars value={d.review.rating} className="stars-sm" /></span> : null, d.date ? dayMonth(d.date) : null, d.review.answers.frase ? `“${d.review.answers.frase}”` : null]}
               onEdit={() => setWriter(d.target)}
             />
@@ -695,7 +686,7 @@ const SUB_SUMMARY: Record<'escritas' | 'escrever', string> = {
 }
 
 /** Uma página de Avaliações. A geral abre no resumo, com Escritas e Para escrever como subpáginas; as outras abrem nas abas. */
-export function ReviewsPageShell({ pageKey, scope, emptyPending, top, before, replace }: { pageKey: string; scope: HubKind[]; emptyPending: string; top?: React.ReactNode; before?: React.ReactNode; replace?: React.ReactNode }) {
+export function ReviewsPageShell({ pageKey, scope, emptyPending, top, replace }: { pageKey: string; scope: HubKind[]; emptyPending: string; top?: React.ReactNode; replace?: React.ReactNode }) {
   const page = pageByKey(pageKey)!
   const rs = useSearch({ strict: false }) as ReviewSearch
   const withSummary = pageKey === 'avaliacoes'
@@ -709,7 +700,6 @@ export function ReviewsPageShell({ pageKey, scope, emptyPending, top, before, re
         {top}
         {replace ?? (
           <>
-            <ReviewsSearchCtx.Provider value={search}>{before}</ReviewsSearchCtx.Provider>
             <ReviewsHub scope={scope} emptyPending={emptyPending} withSummary={withSummary} search={search} onSearch={setSearch} />
           </>
         )}

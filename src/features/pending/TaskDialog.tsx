@@ -1,3 +1,4 @@
+import { AndOpenButton, FlowAnother, useCreateFlow } from '../common/createFlow'
 import { useState } from 'react'
 import { Button, Dialog, MoreDetails, Segmented, SelectField, TextArea, TextField } from '@/design-system/components'
 import { useInsert, useRemove, useUpdate } from '@/data/hooks'
@@ -53,6 +54,7 @@ export function TaskDialog({
 }
 
 function Form({ task, draft, occurrence, onDone }: { task: Task | null; draft: TaskDraft; occurrence: string | null; onDone: () => void }) {
+  const flow = useCreateFlow('tarefa')
   const insert = useInsert('tasks')
   const update = useUpdate('tasks')
   const remove = useRemove('tasks')
@@ -108,7 +110,9 @@ function Form({ task, draft, occurrence, onDone }: { task: Task | null; draft: T
         patch: { exdates: [...new Set([...(task.exdates ?? []), occurrence])] },
       })
     } else if (task) update.mutate({ id: task.id, patch: data })
-    rec.commit(task?.id ?? insert.mutate({ ...data, position: 0 }))
+    const id = task?.id ?? insert.mutate({ ...data, position: 0 })
+    rec.commit(id)
+    if (!task) return flow.after(id, onDone, 'Pendência criada')
     onDone()
   }
 
@@ -179,9 +183,11 @@ function Form({ task, draft, occurrence, onDone }: { task: Task | null; draft: T
             Excluir
           </Button>
         )}
+        {!task && <FlowAnother flow={flow} />}
         <Button variant="secondary" onClick={onDone}>
           Cancelar
         </Button>
+        {!task && <AndOpenButton flow={flow} />}
         <Button type="submit">{task ? 'Salvar' : 'Adicionar'}</Button>
       </div>
     </form>

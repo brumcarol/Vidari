@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useNavigate } from '@tanstack/react-router'
-import { Pencil, Plus } from 'lucide-react'
+import { Tags, Pencil, Plus } from 'lucide-react'
 import { Button, EmptyState, tagsFromText } from '@/design-system/components'
 import { useCollection, useUpdate } from '@/data/hooks'
 import type { Genre } from '@/domain/entities'
@@ -11,7 +11,7 @@ import { FavStar } from '../common/FavStar'
 import { Photo } from '../explore/PhotoField'
 import { LinksPanel } from '../links/LinksPanel'
 import { GenreMusicSection } from './GenreMusic'
-import { ItemHero, ItemPage, ItemTabs } from '../item/ItemShell'
+import { ItemBadge, ItemHero, ItemPage, ItemTabs } from '../item/ItemShell'
 import { useInPeek, useInSide, usePeek, type PeekKind } from '../item/peek'
 import { Poster, Stars } from '../watch/parts'
 import { GenreDialog, type GenreDraft } from './GenreDialog'
@@ -105,7 +105,7 @@ export function GenrePage({ id, onBack }: { id: string; onBack: () => void }) {
           kind={genreKindLabel(g)}
           title={g.name}
           subtitle={parent ? `de ${parent.name}` : undefined}
-          media={covers[0] ? <span className="gn-peek-cover"><Photo src={covers[0].src} alt="" /></span> : undefined}
+          media={covers[0] ? <span className="gn-peek-cover"><Photo src={covers[0].src} alt="" /></span> : <ItemBadge><Tags /></ItemBadge>}
           actions={
             <>
               <Button size="sm" variant="secondary" onClick={() => (setDraft(null), setEditing(g))} data-edit>

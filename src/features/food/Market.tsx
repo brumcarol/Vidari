@@ -1,3 +1,4 @@
+import { FlowAnother, useCreateFlow } from '../common/createFlow'
 import { useMemo, useState } from 'react'
 import { Check, History, ListPlus, Pencil, Plus, Sparkles, Trash2 } from 'lucide-react'
 import { Button, Dialog, SelectField, TextArea, TextField } from '@/design-system/components'
@@ -374,12 +375,31 @@ function CompleteListDialog({ food, list, onClose }: { food: Food; list: ShopLis
   )
 }
 
-export function ListDialog({ food, list, onClose, onCreated, onDeleted }: { food: Food; list: ShopList | null; onClose: () => void; onCreated?: (id: string) => void; onDeleted?: () => void }) {
-  const [f, setF] = useState({ name: list?.name ?? '', plannedFor: list?.plannedFor ?? '', category: list?.category ?? '', store: list?.store ?? '', notes: list?.notes ?? '' })
-  const set = (k: keyof typeof f) => (e: { target: { value: string } }) => setF((s) => ({ ...s, [k]: e.target.value }))
+export function ListDialog(props: { food: Food; list: ShopList | null; onClose: () => void; onCreated?: (id: string) => void; onDeleted?: () => void }) {
+  const { list, onClose } = props
   return (
     <Dialog open onOpenChange={(o) => !o && onClose()} title={list ? `Editar ${list.name}` : 'Nova lista'}>
-      <div className="flex flex-col gap-3">
+      <ListDialogBody {...props} />
+    </Dialog>
+  )
+}
+
+function ListDialogBody({ food, list, onClose, onCreated, onDeleted }: Parameters<typeof ListDialog>[0]) {
+  const [f, setF] = useState({ name: list?.name ?? '', plannedFor: list?.plannedFor ?? '', category: list?.category ?? '', store: list?.store ?? '', notes: list?.notes ?? '' })
+  const set = (k: keyof typeof f) => (e: { target: { value: string } }) => setF((s) => ({ ...s, [k]: e.target.value }))
+  const flow = useCreateFlow()
+  const save = () => {
+    const data = { name: f.name.trim().slice(0, 120), plannedFor: f.plannedFor || null, category: f.category.trim() || null, store: f.store.trim() || null, notes: f.notes.trim() || null }
+    if (list) food.updateList.mutate({ id: list.id, patch: data })
+    else {
+      const id = food.insertList.mutate({ ...data, status: 'aberta', position: Date.now() })
+      return flow.after(id, () => (onCreated?.(id), onClose()), 'Lista criada')
+    }
+    onClose()
+  }
+  return (
+    <>
+      <form className="flex flex-col gap-3" onSubmit={(e) => (e.preventDefault(), f.name.trim() && save())}>
         <TextField label="Nome" value={f.name} onChange={set('name')} autoFocus />
         {!list && (
           <div className="flex flex-wrap gap-1">
@@ -394,33 +414,39 @@ export function ListDialog({ food, list, onClose, onCreated, onDeleted }: { food
           <TextField label="Estabelecimento" value={f.store} onChange={set('store')} />
         </div>
         <TextArea label="Observações" value={f.notes} onChange={set('notes')} rows={2} />
-        <div className="flex flex-wrap justify-between gap-2">
+        <div className="flex flex-wrap items-center justify-end gap-2">
           {list ? (
-            <Button variant="ghost" onClick={() => (food.removeList.mutate(list, 'Lista excluída'), onDeleted?.(), onClose())}>
+            <Button variant="ghost" className="mr-auto" onClick={() => (food.removeList.mutate(list, 'Lista excluída'), onDeleted?.(), onClose())}>
               <Trash2 aria-hidden className="h-4 w-4" /> Excluir lista
             </Button>
           ) : (
-            <span />
+            <>
+              <FlowAnother flow={flow} />
+              <Button variant="secondary" onClick={onClose}>
+                Cancelar
+              </Button>
+            </>
           )}
-          <Button
-            disabled={!f.name.trim()}
-            onClick={() => {
-              const data = { name: f.name.trim().slice(0, 120), plannedFor: f.plannedFor || null, category: f.category.trim() || null, store: f.store.trim() || null, notes: f.notes.trim() || null }
-              if (list) food.updateList.mutate({ id: list.id, patch: data })
-              else onCreated?.(food.insertList.mutate({ ...data, status: 'aberta', position: Date.now() }))
-              onClose()
-            }}
-          >
-            Salvar
+          <Button type="submit" disabled={!f.name.trim()}>
+            {list ? 'Salvar' : 'Criar lista'}
           </Button>
         </div>
-      </div>
-    </Dialog>
+      </form>
+    </>
   )
 }
 
 /** Um item no Mercado: da Biblioteca (ingrediente ou produto, com estoque) ou avulso (só o nome). */
-function AddMarketItem({ food, scope, listId, onClose }: { food: Food; scope: 'alimentacao' | 'tudo'; listId: string | null; onClose: () => void }) {
+function AddMarketItem(props: { food: Food; scope: 'alimentacao' | 'tudo'; listId: string | null; onClose: () => void }) {
+  const { onClose } = props
+  return (
+    <Dialog open onOpenChange={(o) => !o && onClose()} title="Pôr no Mercado">
+      <AddMarketItemBody {...props} />
+    </Dialog>
+  )
+}
+
+function AddMarketItemBody({ food, scope, listId, onClose }: Parameters<typeof AddMarketItem>[0]) {
   const [pick, setPick] = useState(false)
   const [name, setName] = useState('')
   const [qty, setQty] = useState('1')
@@ -429,9 +455,16 @@ function AddMarketItem({ food, scope, listId, onClose }: { food: Food; scope: 'a
   const [price, setPrice] = useState('')
   const [keep, setKeep] = useState(true)
   const cats = food.marketCats.filter((c) => scope === 'tudo' || c.group === 'alimentacao')
+  const flow = useCreateFlow()
+  const save = () => {
+    const group = food.marketCatOf(cat)?.group
+    const itemId = keep ? food.insertItem.mutate({ kind: group === 'casa' ? 'produto' : 'ingrediente', name: name.trim(), marketCat: cat, unit: unit.trim() || null, priceEst: num(price), ingredients: [], parts: [], steps: [], servings: 2, links: [], uses: [], favorite: false, position: Date.now() } as never) : null
+    const id = food.insertShop.mutate({ kind: 'mercado', listId, itemId, name: name.trim().slice(0, 200), category: cat, qty: num(qty), unit: unit.trim() || null, priceEst: num(price), origin: 'avulso', sources: [], status: 'pendente', position: Date.now() })
+    flow.after(id, onClose, 'Item adicionado')
+  }
   return (
-    <Dialog open onOpenChange={(o) => !o && onClose()} title="Pôr no Mercado">
-      <div className="flex flex-col gap-3">
+    <>
+      <form className="flex flex-col gap-3" onSubmit={(e) => (e.preventDefault(), name.trim() && save())}>
         <Button variant="secondary" onClick={() => setPick(true)}>
           Escolher da Biblioteca / estoque
         </Button>
@@ -447,22 +480,15 @@ function AddMarketItem({ food, scope, listId, onClose }: { food: Food; scope: 'a
           <input type="checkbox" checked={keep} onChange={(e) => setKeep(e.target.checked)} /> Cadastrar também no estoque (para controlar quantidade e preço)
         </label>
         <div className="flex justify-end gap-2">
-          <Button variant="ghost" onClick={onClose}>
+          <FlowAnother flow={flow} />
+          <Button variant="secondary" onClick={onClose}>
             Cancelar
           </Button>
-          <Button
-            disabled={!name.trim()}
-            onClick={() => {
-              const group = food.marketCatOf(cat)?.group
-              const itemId = keep ? food.insertItem.mutate({ kind: group === 'casa' ? 'produto' : 'ingrediente', name: name.trim(), marketCat: cat, unit: unit.trim() || null, priceEst: num(price), ingredients: [], parts: [], steps: [], servings: 2, links: [], uses: [], favorite: false, position: Date.now() } as never) : null
-              food.insertShop.mutate({ kind: 'mercado', listId, itemId, name: name.trim().slice(0, 200), category: cat, qty: num(qty), unit: unit.trim() || null, priceEst: num(price), origin: 'avulso', sources: [], status: 'pendente', position: Date.now() })
-              onClose()
-            }}
-          >
+          <Button type="submit" disabled={!name.trim()}>
             Adicionar
           </Button>
         </div>
-      </div>
+      </form>
       <ItemPicker
         food={food}
         open={pick}
@@ -474,7 +500,7 @@ function AddMarketItem({ food, scope, listId, onClose }: { food: Food; scope: 'a
           onClose()
         }}
       />
-    </Dialog>
+    </>
   )
 }
 

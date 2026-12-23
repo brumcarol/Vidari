@@ -1,3 +1,4 @@
+import { FlowAnother, useCreateFlow } from '../common/createFlow'
 import { useMemo, useState, type CSSProperties } from 'react'
 import { ExternalLink, Plus, Trash2, X } from 'lucide-react'
 import { useNavigate } from '@tanstack/react-router'
@@ -225,6 +226,7 @@ export function StudySessionDialog({ open, onOpenChange, event, draft, occurrenc
 }
 
 function SessionForm({ event, draft, occurrence, onDone }: { event: CalendarEvent | null; draft: SessionDraft | null; occurrence?: string; onDone: () => void }) {
+  const flow = useCreateFlow()
   const data = useStudyData()
   const openFull = useOpenFullItem()
   const { logs } = useStudySessions()
@@ -268,7 +270,7 @@ function SessionForm({ event, draft, occurrence, onDone }: { event: CalendarEven
       studyGroupId: target.topicId ? null : target.groupId,
     }
     if (event) update.mutate({ id: event.id, patch: rec })
-    else insert.mutate(rec as never)
+    else return flow.after(insert.mutate(rec as never), onDone, 'Sessão criada')
     onDone()
   }
 
@@ -304,6 +306,7 @@ function SessionForm({ event, draft, occurrence, onDone }: { event: CalendarEven
           </Button>
         )}
         <span className="flex-1" />
+        {!event && <FlowAnother flow={flow} />}
         <Button type="button" variant="ghost" onClick={onDone}>
           Cancelar
         </Button>

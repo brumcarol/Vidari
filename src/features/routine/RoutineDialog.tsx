@@ -1,3 +1,4 @@
+import { AndOpenButton, FlowAnother, useCreateFlow } from '../common/createFlow'
 import { useState } from 'react'
 import { Button, Dialog, Segmented, SelectField, TextField, Toggle } from '@/design-system/components'
 import { useCollection, useInsert, useRemove, useUpdate } from '@/data/hooks'
@@ -41,6 +42,7 @@ export function RoutineDialog({ block, draft, occurrence, onOpenChange }: { bloc
 const dm = dayMonth
 
 function Form({ block, draft, occurrence, onDone }: { block: RoutineBlock | null; draft: RoutineDraft; occurrence: string | null; onDone: () => void }) {
+  const flow = useCreateFlow('atividade')
   const insert = useInsert('routine_blocks')
   const update = useUpdate('routine_blocks')
   const remove = useRemove('routine_blocks')
@@ -114,7 +116,9 @@ function Form({ block, draft, occurrence, onDone }: { block: RoutineBlock | null
       target: flexible ? n : null,
     }
     if (block) update.mutate({ id: block.id, patch: data })
-    rec.commit(block?.id ?? insert.mutate({ ...data, exdates: [], position: Date.now() }))
+    const id = block?.id ?? insert.mutate({ ...data, exdates: [], position: Date.now() })
+    rec.commit(id)
+    if (!block) return flow.after(id, onDone, 'Atividade criada')
     // atividade da Rotina da casa: o Catálogo de cômodos acompanha a mudança
     if (block?.houseTaskId)
       updateHouse.mutate({
@@ -206,9 +210,11 @@ function Form({ block, draft, occurrence, onDone }: { block: RoutineBlock | null
             Excluir
           </Button>
         )}
+        {!block && <FlowAnother flow={flow} />}
         <Button variant="secondary" onClick={onDone}>
           Cancelar
         </Button>
+        {!block && <AndOpenButton flow={flow} />}
         <Button type="submit">{block ? 'Salvar' : 'Criar atividade'}</Button>
       </div>
     </form>

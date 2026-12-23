@@ -123,7 +123,7 @@ export function AddDialog({ w, mode, onMode, onClose }: { w: Wardrobe; mode: 'ra
 
   return (
     <Dialog open onOpenChange={(o) => !o && onClose()} title="Cadastrar peça" description={mode === 'rapido' ? 'Foto e categoria. O resto você completa depois, se quiser.' : 'Passo a passo, tudo opcional.'}>
-      <div className="gr-add">
+      <form className="gr-add" onSubmit={(e) => (e.preventDefault(), canSave && !busy && void save(false))}>
         <Segmented label="Jeito de cadastrar" value={mode} onChange={onMode} options={[{ value: 'rapido', label: 'Rápido' }, { value: 'guiado', label: 'Guiado' }]} />
         {saved > 0 && (
           <p className="gr-ok" role="status">
@@ -210,11 +210,11 @@ export function AddDialog({ w, mode, onMode, onClose }: { w: Wardrobe; mode: 'ra
           <Button variant="secondary" disabled={!canSave || busy} onClick={() => void save(true)}>
             Salvar e cadastrar outra
           </Button>
-          <Button disabled={!canSave || busy} onClick={() => void save(false)}>
+          <Button type="submit" disabled={!canSave || busy}>
             {busy ? 'Salvando…' : 'Salvar'}
           </Button>
         </div>
-      </div>
+      </form>
     </Dialog>
   )
 }

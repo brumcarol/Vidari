@@ -149,6 +149,7 @@ export function AlbumDialog({ album, open, onOpenChange }: { album: MusicAlbum |
 }
 
 function AlbumForm({ album, onDone }: { album: MusicAlbum | null; onDone: () => void }) {
+  const flow = useCreateFlow('album')
   const tracks = useTracks()
   const albums = useAlbums()
   const insert = useInsert('music_albums')
@@ -188,7 +189,7 @@ function AlbumForm({ album, onDone }: { album: MusicAlbum | null; onDone: () => 
     if (album?.cover && album.cover !== cover) void deletePhoto(album.cover)
     const data = { title: t, artist: artist.trim() || null, year: y, cover, url: u || null, genreIds, moods, notes: notes.trim() || null, rating, favorite }
     if (album) update.mutate({ id: album.id, patch: data })
-    else insert.mutate({ ...data, position: Date.now() })
+    else return flow.after(insert.mutate({ ...data, position: Date.now() }), onDone, 'Álbum criado')
     onDone()
   }
   return (
@@ -246,9 +247,11 @@ function AlbumForm({ album, onDone }: { album: MusicAlbum | null; onDone: () => 
               Excluir
             </Button>
           )}
+          {!album && <FlowAnother flow={flow} />}
           <Button variant="secondary" onClick={cancel}>
             Cancelar
           </Button>
+          {!album && <AndOpenButton flow={flow} />}
           <Button type="submit">{album ? 'Salvar' : 'Pôr álbum'}</Button>
         </div>
       </form>
@@ -277,6 +280,7 @@ export function moveItem<T>(xs: T[], from: number, to: number): T[] {
 }
 
 function PlaylistForm({ playlist, onDone }: { playlist: MusicLink | null; onDone: () => void }) {
+  const flow = useCreateFlow('playlist')
   const tracks = useTracks()
   const insert = useInsert('music_links')
   const update = useUpdate('music_links')
@@ -312,7 +316,7 @@ function PlaylistForm({ playlist, onDone }: { playlist: MusicLink | null; onDone
     if (playlist?.cover && playlist.cover !== cover) void deletePhoto(playlist.cover)
     const data = { name: n, description: description.trim() || null, cover, url: u || null, moods, favorite, trackIds: items.map((t) => t.id) }
     if (playlist) update.mutate({ id: playlist.id, patch: data })
-    else insert.mutate({ ...data, position: Date.now() })
+    else return flow.after(insert.mutate({ ...data, position: Date.now() }), onDone, 'Playlist criada')
     onDone()
   }
   const move = (from: number, to: number) => setIds(moveItem(items.map((t) => t.id), from, to))
@@ -407,9 +411,11 @@ function PlaylistForm({ playlist, onDone }: { playlist: MusicLink | null; onDone
             Excluir
           </Button>
         )}
+        {!playlist && <FlowAnother flow={flow} />}
         <Button variant="secondary" onClick={cancel}>
           Cancelar
         </Button>
+        {!playlist && <AndOpenButton flow={flow} />}
         <Button type="submit">{playlist ? 'Salvar' : 'Criar playlist'}</Button>
       </div>
     </form>
@@ -462,6 +468,7 @@ export function FrequencyDialog({ freq, open, onOpenChange }: { freq: Frequency 
 }
 
 function FrequencyForm({ freq, onDone }: { freq: Frequency | null; onDone: () => void }) {
+  const flow = useCreateFlow()
   const { value, save } = useFreqPrefs()
   const { tones, toggleTone } = useMusic()
   const builtIn = !!freq && !freq.own
@@ -493,6 +500,7 @@ function FrequencyForm({ freq, onDone }: { freq: Frequency | null; onDone: () =>
     if (bad) return setError(bad)
     const f: Frequency = { id: freq?.id ?? `minha-${newId()}`, name: n.slice(0, 60), hz: h, beat: b, category, purpose: p }
     save({ own: freq ? value.own.map((x) => (x.id === freq.id ? f : x)) : [...value.own, f] })
+    if (!freq) return flow.after(f.id, onDone, 'Frequência criada')
     onDone()
   }
   return (
@@ -532,9 +540,11 @@ function FrequencyForm({ freq, onDone }: { freq: Frequency | null; onDone: () =>
             Voltar ao texto original
           </Button>
         )}
+        {!freq && <FlowAnother flow={flow} />}
         <Button variant="secondary" onClick={onDone}>
           Cancelar
         </Button>
+        {!freq && <AndOpenButton flow={flow} />}
         <Button type="submit">{freq ? 'Salvar' : 'Criar frequência'}</Button>
       </div>
     </form>
@@ -554,6 +564,7 @@ export function CustomSoundDialog({ sound, open, onOpenChange }: { sound: Custom
 }
 
 function CustomSoundForm({ sound, onDone }: { sound: CustomSound | null; onDone: () => void }) {
+  const flow = useCreateFlow()
   const { value, save } = useCustomSounds()
   const { sounds, toggleSound } = useMusic()
   const [name, setName] = useState(sound?.name ?? '')
@@ -574,6 +585,7 @@ function CustomSoundForm({ sound, onDone }: { sound: CustomSound | null; onDone:
       else {
         const ref = await uploadAudio(file!, 'sons')
         save({ sounds: [...value.sounds, { id: newId(), name: n.slice(0, 40), glyph, ref }] })
+        return flow.after(ref, onDone, 'Som guardado')
       }
       onDone()
     } catch (err) {
@@ -618,6 +630,7 @@ function CustomSoundForm({ sound, onDone }: { sound: CustomSound | null; onDone:
             Excluir
           </Button>
         )}
+        {!sound && <FlowAnother flow={flow} />}
         <Button variant="secondary" onClick={onDone}>
           Cancelar
         </Button>

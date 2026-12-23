@@ -104,7 +104,7 @@ function NewPanelDialog({ v, onClose }: { v: Visual; onClose: () => void }) {
   }
   return (
     <Dialog open onOpenChange={(o) => !o && onClose()} title="Novo painel" description="Os modelos usam a sua paleta favorita e as suas imagens favoritas, quando houver. Tudo pode ser mudado depois.">
-      <div className="flex flex-col gap-3">
+      <form className="flex flex-col gap-3" onSubmit={(e) => (e.preventDefault(), create())}>
         <TextField label="Nome" value={name} maxLength={160} onChange={(e) => setName(e.target.value)} />
         <div role="radiogroup" aria-label="Modelo" className="vi-tpl-grid">
           {TEMPLATES.map((t) => (
@@ -116,12 +116,12 @@ function NewPanelDialog({ v, onClose }: { v: Visual; onClose: () => void }) {
         </div>
         <SelectField label="Tamanho" value={size} onChange={(e) => setSize(e.target.value as typeof size)} options={SIZES.map((s) => ({ value: s.key, label: `${s.label} (${s.w} × ${s.h})` }))} />
         <div className="flex justify-end gap-2">
-          <Button variant="ghost" onClick={onClose}>
+          <Button variant="secondary" onClick={onClose}>
             Cancelar
           </Button>
-          <Button onClick={create}>Criar painel</Button>
+          <Button type="submit">Criar painel</Button>
         </div>
-      </div>
+      </form>
     </Dialog>
   )
 }

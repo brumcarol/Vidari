@@ -133,3 +133,21 @@ export function visitExpenses(placeId: string, expenses: Pick<FinExpense, 'id' |
   }
   return { of, spentOf }
 }
+
+/** Os itens de uma visita, com quantidade, valor e nota. As visitas antigas só guardavam quais foram. */
+export type VisitLine = NonNullable<PlaceVisit['items']>[number]
+export const visitLines = (v: PlaceVisit): VisitLine[] => v.items ?? (v.itemIds ?? []).map((id) => ({ id, qty: 1, price: null, rating: null }))
+export const linesTotal = (lines: Pick<VisitLine, 'qty' | 'price'>[]) => Math.round(lines.reduce((n, l) => n + (l.price ?? 0) * l.qty, 0) * 100) / 100
+
+/** Todas as vezes que ela pediu ou comprou um item, da mais nova para a mais antiga. */
+export type ItemTime = { key: string; date: string; qty: number; price: number | null; rating: number | null; withWhom: string | null }
+export function itemTimes(item: Pick<PlaceItem, 'id' | 'triedOn' | 'pricePaid' | 'rating'>, place: Pick<Place, 'visits'> | null): ItemTime[] {
+  const out: ItemTime[] = (place?.visits ?? []).flatMap((v) =>
+    visitLines(v)
+      .filter((l) => l.id === item.id)
+      .map((l) => ({ key: v.id, date: v.date, qty: l.qty, price: l.price ?? (item.triedOn === v.date ? (item.pricePaid ?? null) : null), rating: l.rating ?? null, withWhom: v.withWhom ?? null })),
+  )
+  // provou sem registrar uma visita: conta uma vez, com o que está no item
+  if (!out.length && item.triedOn) out.push({ key: 'item', date: item.triedOn, qty: 1, price: item.pricePaid ?? null, rating: item.rating ?? null, withWhom: null })
+  return out.sort((a, b) => b.date.localeCompare(a.date))
+}

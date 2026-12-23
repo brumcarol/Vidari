@@ -1,3 +1,4 @@
+import { AndOpenButton, FlowAnother, useCreateFlow, type CreateFlow } from '../common/createFlow'
 import { useState } from 'react'
 import { ArrowDown, ArrowUp, Plus, X } from 'lucide-react'
 import { Button, Dialog, Segmented, SelectField, TextArea, TextField, Toggle } from '@/design-system/components'
@@ -30,7 +31,7 @@ function Err({ msg }: { msg: string | null }) {
   ) : null
 }
 
-function Actions({ onCancel, submit, onDelete, deleteLabel = 'Excluir' }: { onCancel: () => void; submit: string; onDelete?: () => void; deleteLabel?: string }) {
+function Actions({ onCancel, submit, onDelete, deleteLabel = 'Excluir', flow }: { onCancel: () => void; submit: string; onDelete?: () => void; deleteLabel?: string; /** só ao criar: “criar outro depois” e “Criar e abrir” */ flow?: CreateFlow | false }) {
   return (
     <div className="flex flex-wrap items-center justify-end gap-2">
       {onDelete && (
@@ -38,9 +39,11 @@ function Actions({ onCancel, submit, onDelete, deleteLabel = 'Excluir' }: { onCa
           {deleteLabel}
         </Button>
       )}
+      {flow && <FlowAnother flow={flow} />}
       <Button variant="secondary" onClick={onCancel}>
         Cancelar
       </Button>
+      {flow && <AndOpenButton flow={flow} />}
       <Button type="submit">{submit}</Button>
     </div>
   )
@@ -66,6 +69,7 @@ export function BeautyTaskDialog({ beauty, task, draft, onOpenChange }: { beauty
 }
 
 function CareForm({ beauty, task, draft, onDone }: { beauty: Beauty; task: BeautyTask | null; draft: CareDraft; onDone: () => void }) {
+  const flow = useCreateFlow('beleza')
   const block = task ? beauty.blockOf(task) : null
   const [title, setTitle] = useState(task?.title ?? '')
   const [roomId, setRoomId] = useState(task?.roomId ?? draft.roomId ?? '')
@@ -133,6 +137,7 @@ function CareForm({ beauty, task, draft, onDone }: { beauty: Beauty; task: Beaut
       onRoutine,
     )
     rec.commit(savedId)
+    if (!task) return flow.after(savedId, onDone, 'Cuidado criado')
     onDone()
   }
 
@@ -243,6 +248,7 @@ function CareForm({ beauty, task, draft, onDone }: { beauty: Beauty; task: Beaut
       <Err msg={error} />
       <Actions
         onCancel={onDone}
+        flow={!task && flow}
         submit={task ? 'Salvar' : 'Criar cuidado'}
         onDelete={
           task
@@ -269,6 +275,7 @@ export function ProductDialog({ beauty, product, draft, onOpenChange }: { beauty
 }
 
 function ProductForm({ beauty, product, draft, onDone }: { beauty: Beauty; product: BeautyProduct | null; draft: { areaId?: string | null; status?: BeautyProductStatus }; onDone: () => void }) {
+  const flow = useCreateFlow('produto')
   const insert = useInsert('beauty_products')
   const update = useUpdate('beauty_products')
   const remove = useRemove('beauty_products')
@@ -306,6 +313,7 @@ function ProductForm({ beauty, product, draft, onDone }: { beauty: Beauty; produ
       const id = insert.mutate({ ...data, favorite: false, position: Date.now() })
       // a embalagem que ela já tem (só com as datas que ela disse)
       if (status !== 'quero' && (boughtOn || openedOn)) insertPack.mutate({ productId: id, price: p, boughtOn: boughtOn || null, store: store.trim() || null, size: size.trim() || null, openedOn: openedOn || null, finishedOn: null, notes: null })
+      return flow.after(id, onDone, 'Produto criado')
     }
     onDone()
   }
@@ -354,6 +362,7 @@ function ProductForm({ beauty, product, draft, onDone }: { beauty: Beauty; produ
       <Err msg={error} />
       <Actions
         onCancel={onDone}
+        flow={!product && flow}
         submit={product ? 'Salvar' : 'Criar produto'}
         onDelete={
           product

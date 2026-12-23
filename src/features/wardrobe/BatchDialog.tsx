@@ -76,7 +76,7 @@ export function BatchDialog({ w, onClose }: { w: Wardrobe; onClose: () => void }
 
   return (
     <Dialog open onOpenChange={(o) => !o && !busy && onClose()} title="Cadastrar várias peças" description="Cada foto vira uma peça. Junte as fotos da mesma peça, aplique o que é igual e salve tudo de uma vez.">
-      <div className="gr-batch">
+      <form className="gr-batch" onSubmit={(e) => e.preventDefault()}>
         <PhotoButtons busy={busy} onFiles={(f) => setGroups([...groups, ...toPending(f).map((p) => group([p]))])} labels={groups.length ? ['Tirar mais', 'Adicionar fotos'] : ['Tirar foto', 'Escolher várias fotos']} />
         {done > 0 && (
           <p className="gr-ok" role="status">
@@ -169,7 +169,7 @@ export function BatchDialog({ w, onClose }: { w: Wardrobe; onClose: () => void }
             {busy ? 'Salvando…' : `Salvar ${groups.length} ${groups.length === 1 ? 'peça' : 'peças'}`}
           </Button>
         </div>
-      </div>
+      </form>
     </Dialog>
   )
 }

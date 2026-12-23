@@ -1,6 +1,6 @@
 import { useMemo } from 'react'
 import { useNavigate } from '@tanstack/react-router'
-import { ExternalLink, Pencil } from 'lucide-react'
+import { LayoutDashboard, Image, Palette, ExternalLink, Pencil } from 'lucide-react'
 import { Button } from '@/design-system/components'
 import { enqueue } from '@/data/write-queue'
 import { PALETTE_ROLE_LABELS, PANEL_STATUS_LABELS } from '@/domain/entities'
@@ -46,7 +46,7 @@ export function PaletaPage({ id }: { id: string }) {
         kind="Identidade Visual · Paleta"
         title={p.name}
         subtitle={p.tags.join(', ') || undefined}
-        media={<ItemBadge>🎨</ItemBadge>}
+        media={<ItemBadge><Palette /></ItemBadge>}
         facts={[
           { k: 'Cores', v: String(p.colors.length) },
           { k: 'Principal', v: main ? (main.name ?? colorName(main.hex)) : '—' },
@@ -126,7 +126,7 @@ export function RefPage({ id }: { id: string }) {
         kind="Identidade Visual · Referência"
         title={r.title}
         subtitle={cats || undefined}
-        media={r.image ? <Photo src={r.image} alt="" className="vi-item-img" /> : <ItemBadge>🖼</ItemBadge>}
+        media={r.image ? <Photo src={r.image} alt="" className="vi-item-img" /> : <ItemBadge><Image /></ItemBadge>}
         facts={[
           { k: 'Data', v: r.date ? dateShort(r.date) : '—' },
           { k: 'Estilos', v: styles || '—' },
@@ -211,7 +211,7 @@ export function PainelPage({ id }: { id: string }) {
         kind="Identidade Visual · Painel"
         title={p.name}
         subtitle={PANEL_STATUS_LABELS[p.status]}
-        media={<ItemBadge>🖼</ItemBadge>}
+        media={<ItemBadge><LayoutDashboard /></ItemBadge>}
         facts={[
           { k: 'Status', v: PANEL_STATUS_LABELS[p.status] },
           { k: 'Elementos', v: String(p.elements.length) },

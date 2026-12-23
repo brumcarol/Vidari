@@ -49,13 +49,11 @@ export function MiniRoutinePage({ id, tab }: { id: string; tab?: string }) {
     <ItemPage color={color} label={mini ? `Mini rotina ${mini.title}` : 'Nova mini rotina'}>
       <ItemHero
         back={{ label: 'Voltar', onClick: back }}
-        kind={
-          <>
-            <ItemBadge>
-              <ListChecks aria-hidden />
-            </ItemBadge>{' '}
-            Mini rotina
-          </>
+        kind="Mini rotina"
+        media={
+          <ItemBadge>
+            <ListChecks />
+          </ItemBadge>
         }
         title={mini?.title ?? 'Nova mini rotina'}
         facts={

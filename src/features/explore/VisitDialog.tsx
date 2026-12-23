@@ -46,7 +46,7 @@ function Form({ place, visit, onDone }: { place: Place; visit: CalendarEvent | n
     if (visit) updateEvent.mutate({ id: visit.id, patch: data })
     else {
       const id = insertEvent.mutate(data)
-      updatePlace.mutate({ id: place.id, patch: { visitEventId: id, status: 'planejado' } })
+      updatePlace.mutate({ id: place.id, patch: { visitEventId: id, status: place.status === 'visitado' ? 'visitado' : 'planejado' } })
     }
     onDone()
   }
@@ -71,7 +71,7 @@ function Form({ place, visit, onDone }: { place: Place; visit: CalendarEvent | n
             className="mr-auto"
             onClick={() => {
               removeEvent.mutate(visit, 'Visita desmarcada')
-              updatePlace.mutate({ id: place.id, patch: { visitEventId: null, status: 'quero' } })
+              updatePlace.mutate({ id: place.id, patch: { visitEventId: null, status: place.status === 'visitado' ? 'visitado' : 'quero' } })
               onDone()
             }}
           >

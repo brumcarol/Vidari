@@ -1,3 +1,4 @@
+import { FlowAnother, useCreateFlow } from '../common/createFlow'
 import { useMemo, useState, type ReactNode } from 'react'
 import { Check, Minus, Plus, Search, Trash2, X } from 'lucide-react'
 import { Button, Dialog, SelectField, TextArea, TextField } from '@/design-system/components'
@@ -136,7 +137,17 @@ export function FoodItemDialog({ food, open, onClose, item, preset }: { food: Fo
   return open ? <FoodItemForm food={food} onClose={onClose} item={item ?? null} preset={preset ?? {}} /> : null
 }
 
-function FoodItemForm({ food, onClose, item, preset }: { food: Food; onClose: () => void; item: FoodItem | null; preset: Partial<FoodItem> }) {
+function FoodItemForm(props: { food: Food; onClose: () => void; item: FoodItem | null; preset: Partial<FoodItem> }) {
+  const { item, onClose } = props
+  return (
+    <Dialog open onOpenChange={(o) => !o && onClose()} title={item ? `Editar ${item.name}` : 'Novo na Biblioteca'} wide>
+      <FoodItemFormBody {...props} />
+    </Dialog>
+  )
+}
+
+function FoodItemFormBody({ food, onClose, item, preset }: Parameters<typeof FoodItemForm>[0]) {
+  const flow = useCreateFlow()
   const base = { ...preset, ...(item ?? {}) } as Partial<FoodItem>
   const [kind, setKind] = useState<FoodKind>(base.kind ?? 'preparo')
   const [f, setF] = useState({
@@ -200,7 +211,7 @@ function FoodItemForm({ food, onClose, item, preset }: { food: Food; onClose: ()
       // o estoque atual muda pelo histórico (− / + ou compra), não aqui; só no primeiro cadastro
       food.updateItem.mutate({ id: item.id, patch: data })
     } else {
-      food.insertItem.mutate({ ...data, stock: num(f.stock), parts: preset.parts ?? [], uses: [], favorite: false, position: Date.now() } as never)
+      return flow.after(food.insertItem.mutate({ ...data, stock: num(f.stock), parts: preset.parts ?? [], uses: [], favorite: false, position: Date.now() } as never), onClose)
     }
     onClose()
   }
@@ -212,8 +223,8 @@ function FoodItemForm({ food, onClose, item, preset }: { food: Food; onClose: ()
     setNewIng('')
   }
   return (
-    <Dialog open onOpenChange={(o) => !o && onClose()} title={item ? `Editar ${item.name}` : 'Novo na Biblioteca'} wide>
-      <div className="flex flex-col gap-3">
+    <>
+      <form className="flex flex-col gap-3" onSubmit={(e) => (e.preventDefault(), f.name.trim() && save())}>
         {!item && (
           <SelectField label="Tipo" value={kind} onChange={(e) => setKind(e.target.value as FoodKind)} options={(Object.keys(KIND_LABELS) as FoodKind[]).filter((k) => k !== 'montagem').map((k) => ({ value: k, label: KIND_LABELS[k] }))} />
         )}
@@ -275,16 +286,17 @@ function FoodItemForm({ food, onClose, item, preset }: { food: Food; onClose: ()
         )}
         <TextArea label="Observações" value={f.notes} onChange={set('notes')} rows={2} />
         <div className="flex justify-end gap-2">
-          <Button variant="ghost" onClick={onClose}>
+          {!item && <FlowAnother flow={flow} />}
+          <Button variant="secondary" onClick={onClose}>
             Cancelar
           </Button>
-          <Button onClick={save} disabled={!f.name.trim()}>
-            Salvar
+          <Button type="submit" disabled={!f.name.trim()}>
+            {item ? 'Salvar' : 'Criar'}
           </Button>
         </div>
-      </div>
+      </form>
       <ItemPicker food={food} open={picking} onClose={() => setPicking(false)} title="Ingredientes da Biblioteca" filter={(i) => i.id !== item?.id && i.kind !== 'montagem'} onPick={(ids) => setIngs((s) => [...s, ...ids.filter((id) => !s.some((x) => x.id === id)).map((id) => ({ id, qty: null, unit: food.byId.get(id)?.unit ?? null }))])} />
-    </Dialog>
+    </>
   )
 }
 

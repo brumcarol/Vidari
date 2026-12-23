@@ -19,7 +19,7 @@ test('fluxo real: ingrediente → receita → refeição → gerar lista → com
   await d.getByLabel('Unidade (g, kg, ml, L, un…)').fill('g')
   await d.getByLabel('Tenho agora').fill('100')
   await d.getByLabel('Mínimo').fill('500')
-  await d.getByRole('button', { name: 'Salvar' }).click()
+  await d.getByRole('button', { name: 'Criar', exact: true }).click()
   await expect(page.getByRole('button', { name: 'Arroz teste', exact: true })).toBeVisible()
 
   // 2) biblioteca: uma receita que usa o ingrediente
@@ -32,7 +32,7 @@ test('fluxo real: ingrediente → receita → refeição → gerar lista → com
   await pick.getByRole('button', { name: /Arroz teste/ }).click()
   await pick.getByRole('button', { name: /^Adicionar/ }).click()
   await d.getByLabel('Quantidade de Arroz teste').fill('200')
-  await d.getByRole('button', { name: 'Salvar' }).click()
+  await d.getByRole('button', { name: 'Criar', exact: true }).click()
   await expect(page.getByRole('button', { name: /Arroz soltinho/ }).first()).toBeVisible()
 
   // 3) início: pôr no almoço de hoje → aparece o alerta de falta
@@ -104,7 +104,7 @@ test('Compras gerais: item avulso, status e comprado; endereço antigo leva ao M
   const d = dialog(page, 'Novo item de compra')
   await d.getByLabel('Nome', { exact: true }).fill('Luminária teste')
   await d.getByLabel('Preço estimado (R$)').fill('80')
-  await d.getByRole('button', { name: 'Salvar' }).click()
+  await d.getByRole('button', { name: 'Criar', exact: true }).click()
   await expect(page.getByRole('button', { name: 'Luminária teste' })).toBeVisible()
   await shot(page, 'gerais')
   await page.getByRole('button', { name: 'Kanban' }).click()

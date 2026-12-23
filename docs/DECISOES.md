@@ -1083,3 +1083,13 @@ Ela não quis Materiais e Biblioteca iguais ao Fichário: viraram páginas comun
 ## D266 — Um só desenho para Montar a rotina (22/12)
 - `WeekPlanner` com mais de uma fonte serve o geral, a Casa e a Beleza (`filter` troca os filtros por Semana/Mês; `byItem` usa a cor do cômodo). As classes são `.rw-*` (`.pw-*` é dos produtos de Lugares).
 - A mini rotina é criada e editada em `MiniDialog` (no AppShell, aberta por `useMiniDialog`); `/ver/mini/nova` abre a janela.
+
+## D267 — Lugares, itens e leitura de avaliações (22/12)
+- O que ela pediu em cada visita fica em `places.visits[].items` (`{id, qty, price, rating}`), dentro do jsonb que já existia: sem migração. Visitas antigas, só com `itemIds`, continuam valendo e mostram “sem valor”.
+- `/ver/item/<id>` é a página do item. `/ver/avaliacao/<id>` é a leitura (`ReviewDiary`); a de um item usa `item-<id>`.
+- As Avaliações do Explorar têm um desenho só (`PlaceReviews`), sem as visualizações Lista, Tabela etc., com filtros por parte, nota, época e favoritas.
+- “Marcar visita” também vale para lugar já visitado, e a situação continua Visitado.
+
+## D268 — Páginas no mesmo molde (22/12)
+- `ItemHero` desenha a pequena e a lateral; `BigHero` a grande. O painel “Detalhes” sobe para baixo da faixa só na grande.
+- As janelas de criar são sempre `<form>` dentro de `Dialog` (o desenho vem do CSS por `form`), e `useCreateFlow` precisa ser chamado dentro da janela, não no componente que a desenha.

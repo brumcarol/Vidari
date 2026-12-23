@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useNavigate } from '@tanstack/react-router'
-import { ArrowDownLeft, ArrowUpRight, Check, LineChart, Pencil, Undo2 } from 'lucide-react'
+import { TrendingUp, ShoppingBag, ReceiptText, Wallet, ArrowDownLeft, ArrowUpRight, Check, LineChart, Pencil, Undo2 } from 'lucide-react'
 import { Button } from '@/design-system/components'
 import { useUpdate } from '@/data/hooks'
 import { billStatus, BILL_STATUS_LABEL, fmtBRL, incomeStatus, INCOME_STATUS_LABEL, investStateAt, describeFrequency } from '@/domain/finance'
@@ -69,7 +69,7 @@ export function IncomeItemPage({ id }: { id: string }) {
         kind="Finanças · Entrada"
         title={i.description}
         subtitle={c.name}
-        media={<ItemBadge>💰</ItemBadge>}
+        media={<ItemBadge><Wallet /></ItemBadge>}
         facts={facts}
         peekInfo={{ facts: rows, text: i.notes }}
         actions={
@@ -120,7 +120,7 @@ export function BillItemPage({ id }: { id: string }) {
         kind="Finanças · Conta fixa"
         title={b.name}
         subtitle={c.name}
-        media={<ItemBadge>🧾</ItemBadge>}
+        media={<ItemBadge><ReceiptText /></ItemBadge>}
         facts={facts}
         peekInfo={{ facts: rows, text: b.notes }}
         actions={
@@ -168,7 +168,7 @@ export function ExpenseItemPage({ id }: { id: string }) {
         kind="Finanças · Gasto"
         title={e.description}
         subtitle={c.name}
-        media={<ItemBadge>🛍️</ItemBadge>}
+        media={<ItemBadge><ShoppingBag /></ItemBadge>}
         facts={facts}
         peekInfo={{ facts: rows, text: e.notes }}
         actions={
@@ -210,7 +210,7 @@ export function InvestmentItemPage({ id }: { id: string }) {
         kind="Finanças · Investimento"
         title={inv.name}
         subtitle={[inv.category ? c.name : null, inv.institution].filter(Boolean).join(' · ') || undefined}
-        media={<ItemBadge>📈</ItemBadge>}
+        media={<ItemBadge><TrendingUp /></ItemBadge>}
         facts={facts}
         peekInfo={{ facts: rows, text: inv.notes }}
         actions={

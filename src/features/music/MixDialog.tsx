@@ -1,3 +1,4 @@
+import { FlowAnother, useCreateFlow } from '../common/createFlow'
 import { useState } from 'react'
 import { Play, RotateCcw, X } from 'lucide-react'
 import { Button, Dialog, TextArea, TextField, PillGroup } from '@/design-system/components'
@@ -22,6 +23,7 @@ export function MixDialog({ mix, open, onOpenChange }: { mix: (Mix & { own?: boo
 }
 
 function MixForm({ mix, onDone }: { mix: (Mix & { own?: boolean; changed?: boolean }) | null; onDone: () => void }) {
+  const flow = useCreateFlow()
   const infos = useSoundInfos()
   const freqs = useFrequencies()
   const { value, save } = useMixPrefs()
@@ -45,6 +47,7 @@ function MixForm({ mix, onDone }: { mix: (Mix & { own?: boolean; changed?: boole
     if (isReady) save({ edited: { ...(value.edited ?? {}), [m.id]: m } })
     else if (mix) save({ mixes: value.mixes.map((x) => (x.id === m.id ? m : x)) })
     else save({ mixes: [...value.mixes, m] })
+    if (!mix) return flow.after(m.id, onDone, 'Ambiente criado')
     onDone()
   }
   const restore = () => {
@@ -142,6 +145,7 @@ function MixForm({ mix, onDone }: { mix: (Mix & { own?: boolean; changed?: boole
             <RotateCcw /> Voltar ao original
           </Button>
         )}
+        {!mix && <FlowAnother flow={flow} />}
         <Button variant="secondary" onClick={onDone}>
           Cancelar
         </Button>

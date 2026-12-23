@@ -1,3 +1,4 @@
+import { FlowAnother, useCreateFlow } from '../common/createFlow'
 import { useState } from 'react'
 import { Button, ColorField, Dialog, TextField, PillGroup } from '@/design-system/components'
 import { useInsert, useRemove, useUpdate } from '@/data/hooks'
@@ -17,6 +18,7 @@ export function RoomDialog({ space, room, creating, taskCount, onOpenChange, onC
 }
 
 function Form({ space, room, taskCount, onDone, onCreated }: { space: Space; room: HouseRoom | null; taskCount: number; onDone: () => void; onCreated?: (id: string) => void }) {
+  const flow = useCreateFlow()
   const W = space.w
   const insert = useInsert(space.roomsCollection)
   const update = useUpdate(space.roomsCollection)
@@ -34,6 +36,7 @@ function Form({ space, room, taskCount, onDone, onCreated }: { space: Space; roo
     else {
       const id = insert.mutate({ name: n, icon, color, position: Date.now() })
       onCreated?.(id)
+      return flow.after(id, onDone)
     }
     onDone()
   }
@@ -75,6 +78,7 @@ function Form({ space, room, taskCount, onDone, onCreated }: { space: Space; roo
             Excluir {W.room}
           </Button>
         )}
+        {!room && <FlowAnother flow={flow} />}
         <Button variant="secondary" onClick={onDone}>
           Cancelar
         </Button>

@@ -1,3 +1,4 @@
+import { AndOpenButton, FlowAnother, useCreateFlow } from '../common/createFlow'
 import { useRef, useState } from 'react'
 import { Button, ColorField, Dialog, SelectField, TagInput, tagsFromText, tagsToText, TextArea, TextField } from '@/design-system/components'
 import { useCollection, useInsert, useRemove, useUpdate } from '@/data/hooks'
@@ -24,6 +25,7 @@ export function GenreDialog({ genre, draft, onOpenChange }: { genre: Genre | nul
 }
 
 function Form({ genre, parentId: initialParent, type: initialType, onDone }: { genre: Genre | null; parentId: string | null; type?: GenreType; onDone: () => void }) {
+  const flow = useCreateFlow('genero')
   const all = useCollection('genres').data ?? []
   const insert = useInsert('genres')
   const update = useUpdate('genres')
@@ -80,7 +82,7 @@ function Form({ genre, parentId: initialParent, type: initialType, onDone }: { g
     }
     for (const r of genre?.refs ?? []) if (!refs.includes(r)) void deletePhoto(r)
     if (genre) update.mutate({ id: genre.id, patch: data })
-    else insert.mutate({ ...data, vibe: [], favorite: false, position: Date.now() })
+    else return flow.after(insert.mutate({ ...data, vibe: [], favorite: false, position: Date.now() }), onDone, 'Gênero criado')
     onDone()
   }
 
@@ -166,6 +168,7 @@ function Form({ genre, parentId: initialParent, type: initialType, onDone }: { g
             Excluir
           </Button>
         )}
+        {!genre && <FlowAnother flow={flow} />}
         <Button
           variant="secondary"
           onClick={() => {
@@ -175,6 +178,7 @@ function Form({ genre, parentId: initialParent, type: initialType, onDone }: { g
         >
           Cancelar
         </Button>
+        {!genre && <AndOpenButton flow={flow} />}
         <Button type="submit">{genre ? 'Salvar' : 'Criar'}</Button>
       </div>
     </form>
