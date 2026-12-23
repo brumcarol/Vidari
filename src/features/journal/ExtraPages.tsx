@@ -1,6 +1,6 @@
 import { useState, type CSSProperties } from 'react'
 import * as Popover from '@radix-ui/react-popover'
-import { ArrowLeft, MoreHorizontal, Plus } from 'lucide-react'
+import { ArrowLeft, MoreHorizontal, Pencil, Plus } from 'lucide-react'
 import type { JournalPage } from '@/domain/entities'
 import { useAutosave } from '@/data/useAutosave'
 import { useFileUrl } from '@/data/media'
@@ -30,16 +30,7 @@ export function ExtraPagesGrid({ day, pages, onOpen }: { day: string; pages: Jou
     setPicking(false)
     onOpen(id)
   }
-  /** Um modelo novo dela: guarda o nome e abre a página em branco; o que ela montar nesta página vira o modelo (menu ⋯ › Salvar como modelo). */
-  const createTemplate = () => {
-    const label = window.prompt('Nome do modelo novo')?.trim().slice(0, 60)
-    if (!label) return
-    const pos = pages.length ? Math.max(...pages.map((p) => p.position)) + 1 : 0
-    const id = writer.create(day, label, null, templateOf('branco').make(), pos)
-    setPicking(false)
-    onOpen(id)
-    toast({ message: 'Monte a página do seu jeito e toque em “Salvar como modelo”, no topo.' })
-  }
+  const [tpl, setTpl] = useState<MyTemplate | null>(null)
   const create = (tplId: string) => {
     const t = templateOf(tplId)
     const pos = pages.length ? Math.max(...pages.map((p) => p.position)) + 1 : 0
@@ -66,6 +57,9 @@ export function ExtraPagesGrid({ day, pages, onOpen }: { day: string; pages: Jou
                   <Sticker id="branco" />
                   {t.label}
                 </button>
+                <button type="button" className="icon-btn icon-btn-sm" aria-label={`Editar o modelo ${t.label}`} onClick={() => (setPicking(false), setTpl(t))}>
+                  <Pencil aria-hidden />
+                </button>
                 <button type="button" className="icon-btn icon-btn-sm" aria-label={`Apagar o modelo ${t.label}`} onClick={() => window.confirm(`Apagar o modelo “${t.label}”? As páginas feitas com ele continuam.`) && mine.save(mine.list.filter((x) => x.id !== t.id))}>
                   ×
                 </button>
@@ -77,14 +71,47 @@ export function ExtraPagesGrid({ day, pages, onOpen }: { day: string; pages: Jou
                 {t.label}
               </button>
             ))}
-            <button type="button" className="jn-tpl-opt is-new" onClick={createTemplate}>
+            <button type="button" className="jn-tpl-opt is-new" onClick={() => (setPicking(false), setTpl({ id: '', label: '', blocks: [] as MyTemplate['blocks'] }))}>
               <Plus aria-hidden className="jn-stk" />
               Criar um modelo
             </button>
           </div>
         </Dialog>
       )}
+      {tpl && (
+        <TemplateDialog
+          tpl={tpl}
+          onClose={() => setTpl(null)}
+          onSave={(label, blocks) => {
+            mine.save(tpl.id ? mine.list.map((t) => (t.id === tpl.id ? { ...t, label, blocks } : t)) : [...mine.list, { id: newId().slice(0, 8), label, blocks }])
+            setTpl(null)
+            toast({ message: `Modelo “${label}” guardado. Ele aparece em Nova página.` })
+          }}
+        />
+      )}
     </section>
+  )
+}
+
+/** Criar ou mudar um modelo dela: o nome e o desenho da página, em blocos. */
+function TemplateDialog({ tpl, onClose, onSave }: { tpl: MyTemplate; onClose: () => void; onSave: (label: string, blocks: MyTemplate['blocks']) => void }) {
+  const [label, setLabel] = useState(tpl.label)
+  const [blocks, setBlocks] = useState<MyTemplate['blocks']>(tpl.id ? tpl.blocks : templateOf('branco').make())
+  return (
+    <Dialog open side wide onOpenChange={(o) => !o && onClose()} title={tpl.id ? 'Editar o modelo' : 'Criar um modelo'}>
+      <div className="flex flex-col gap-3">
+        <input className="jn-daytitle" value={label} placeholder="Nome do modelo" aria-label="Nome do modelo" maxLength={60} onChange={(e) => setLabel(e.target.value)} />
+        <NoteEditor blocks={blocks} onChange={setBlocks} label="Modelo" placeholder="Monte a página: digite “/” para títulos, perguntas, listas, fotos, colunas e mais." />
+        <div className="flex justify-end gap-2">
+          <Button variant="secondary" onClick={onClose}>
+            Cancelar
+          </Button>
+          <Button disabled={!label.trim()} onClick={() => onSave(label.trim(), blocks)}>
+            Salvar modelo
+          </Button>
+        </div>
+      </div>
+    </Dialog>
   )
 }
 

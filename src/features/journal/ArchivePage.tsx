@@ -74,12 +74,17 @@ export function JournalArchivePage() {
     const has = j.written.includes(d)
     const st = has ? j.statusOf(d).status : 'vazio'
     const mood = has && shownSet.has(d) ? dayMood(j.emotions.get(d)) : null
-    const cls = cn('jn-cal-day', mood && 'has-mood', !mood && has && shownSet.has(d) && 'is-written', has && !shownSet.has(d) && 'is-dim', !!j.pages.get(d)?.length && 'has-x', d === today && 'is-today')
+    const cls = cn('jn-cal-day', mood && 'has-mood', !mood && has && shownSet.has(d) && 'is-written', has && !shownSet.has(d) && 'is-dim', d === today && 'is-today')
     const label = `${longDay(d)}${has ? ` · ${st === 'vazio' ? 'só emocional ou páginas' : st}${j.pages.get(d)?.length ? ' · com páginas extras' : ''}${j.emotions.get(d)?.length ? ' · com emocional' : ''}` : ' · sem registro'}`
     return (
       <DayLink key={d} day={d} className={cls}>
         {mood && <i style={{ background: mood.color }} aria-hidden />}
         <span aria-hidden>{Number(d.slice(8))}</span>
+        <em aria-hidden>
+          {j.emotions.get(d)?.length ? <u className="is-e" /> : null}
+          {Object.values(j.days.get(d)?.answers ?? {}).some((v) => v.a.trim()) ? <u className="is-q" /> : null}
+          {j.days.get(d)?.freeText?.trim() ? <u className="is-l" /> : null}
+        </em>
         <span className="sr-only">{label}</span>
       </DayLink>
     )
@@ -220,7 +225,13 @@ function Legend() {
         <i className="is-part" /> escrito, sem registro emocional
       </span>
       <span>
-        <i className="is-x" /> com página extra
+        <u className="is-e" /> emocional
+      </span>
+      <span>
+        <u className="is-q" /> perguntas
+      </span>
+      <span>
+        <u className="is-l" /> escrita livre
       </span>
     </p>
   )

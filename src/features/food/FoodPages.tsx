@@ -1,5 +1,6 @@
+import { fold } from '@/lib/search'
 import { useCollection } from '@/data/hooks'
-import { Fragment, useMemo, useState } from 'react'
+import { Fragment, useMemo, useState, type CSSProperties } from 'react'
 import { useNavigate, useRouterState, useSearch } from '@tanstack/react-router'
 import { ArrowDown, ArrowUp, Check, ChefHat, ChevronLeft, ChevronRight, Copy, Pencil, Plus, Settings2, ShoppingBasket, Sparkles, Trash2, X } from 'lucide-react'
 import { Button, Dialog, SelectField, TextField } from '@/design-system/components'
@@ -18,7 +19,8 @@ import { RecipePage } from './RecipePage'
 import { RecipesView, StockIdeas, StockIdeasButton } from './Recipes'
 import { Dish, RecipeCover, StockShape } from './Shapes'
 import { CountChips } from '../common/Toolbar'
-import { ViewTabs, type ViewOption } from '../common/PageViews'
+import { SearchBox } from '../common/SearchBox'
+import { usePageViews, ViewsMenu, ViewTabs, type ViewOption } from '../common/PageViews'
 import { MarketView, GenerateDialog } from './Market'
 import { useFood, type Food } from './useFood'
 import type { FoodSearch } from './search'
@@ -217,16 +219,27 @@ function SlotCard({ food, day, slot, meal, onOpen, compact }: { food: Food; day:
   )
 }
 
-function DaySlots({ food, day, onOpen }: { food: Food; day: string; onOpen: (id: string) => void }) {
+function DaySlots({ food, day, onOpen, onCell }: { food: Food; day: string; onOpen: (id: string) => void; onCell: (slot: MealSlot) => void }) {
   const [extra, setExtra] = useState(false)
   const [name, setName] = useState('')
   const extras = food.meals.filter((m) => m.day === day && m.slot === 'extra')
   return (
     <>
+      <div className="wm-one" role="group" aria-label="Cardápio do dia">
+        {PLAN_SLOTS.map((s) => {
+          const m = food.meals.find((x) => x.day === day && x.slot === s)
+          const its = (m?.items ?? []).map((i) => food.byId.get(i.id)).filter((x): x is FoodItem => !!x)
+          return (
+            <button key={s} type="button" className={cn('wm-cell', !its.length && 'is-empty')} aria-label={`Editar ${MEAL_SLOT_LABELS[s]} de ${dm(day)}`} onClick={() => onCell(s)}>
+              <small>{MEAL_SLOT_LABELS[s]}</small>
+              {its.length ? <Dish food={food} it={its.find((i) => i.photo) ?? its[0]} /> : <Plus aria-hidden />}
+              <span>{its.length ? its.map((i) => i.name).join(', ') : 'escolher'}</span>
+              {m?.done && <i className="wm-ok" aria-label="feita"><Check aria-hidden /></i>}
+            </button>
+          )
+        })}
+      </div>
       <div className="fd-slots">
-        {PLAN_SLOTS.map((s) => (
-          <SlotCard key={s} food={food} day={day} slot={s} meal={food.meals.find((m) => m.day === day && m.slot === s)} onOpen={onOpen} />
-        ))}
         {extras.map((m) => (
           <SlotCard key={m.id} food={food} day={day} slot="extra" meal={m} onOpen={onOpen} />
         ))}
@@ -263,7 +276,7 @@ function MealHabitPick({ food }: { food: Food }) {
   return (
     <div className="flex flex-wrap items-center gap-2 text-sm text-muted">
       <span>Marcar um hábito quando todas as refeições do dia forem feitas:</span>
-      <select className="fd-sel" aria-label="Hábito ligado às refeições" value={food.mealHabitId ?? ''} onChange={(e) => food.saveMealHabit(e.target.value || null)}>
+      <select className="fd-sel is-pill" aria-label="Hábito ligado às refeições" value={food.mealHabitId ?? ''} onChange={(e) => food.saveMealHabit(e.target.value || null)}>
         <option value="">nenhum</option>
         {habits.map((h) => (
           <option key={h.id} value={h.id}>
@@ -485,7 +498,7 @@ function MealsPlan({ food, onOpen }: { food: Food; onOpen: (id: string) => void 
       </div>
       {mode === 'dia' ? (
         <>
-          <DaySlots food={food} day={anchor} onOpen={onOpen} />
+          <DaySlots food={food} day={anchor} onOpen={onOpen} onCell={(slot) => setCell({ day: anchor, slot })} />
           <div className="flex gap-2">
             <Button size="sm" variant="ghost" onClick={() => setCopy({ from: anchor })}>
               <Copy aria-hidden className="h-4 w-4" /> Copiar este dia
@@ -555,33 +568,43 @@ function WeekMenu({ food, days, onCell, onDay, onCopy }: { food: Food; days: str
   )
 }
 
+/** O mês no desenho do calendário geral: o número do dia e as refeições em linhas coloridas. */
 function MonthGrid({ food, ym, onDay }: { food: Food; ym: string; onDay: (d: string) => void }) {
-  const first = `${ym}-01`
-  const start = weekStart(first)
+  const start = weekStart(`${ym}-01`)
   const cells = Array.from({ length: 42 }, (_, i) => addDays(start, i)).filter((d, i) => i < 35 || d.slice(0, 7) === ym)
   return (
-    <div className="fd-month" role="grid" aria-label="Refeições do mês">
-      {WD.map((w) => (
-        <span key={w} className="fd-month-h">
-          {w}
-        </span>
-      ))}
-      {cells.map((d) => {
-        const ms = food.meals.filter((m) => m.day === d)
-        return (
-          <button key={d} type="button" className={cn('fd-mday', d.slice(0, 7) !== ym && 'is-out', d === todayISO() && 'is-today')} onClick={() => onDay(d)} aria-label={`Abrir ${dm(d)}`}>
-            <b>{Number(d.slice(8, 10))}</b>
-            <span className="fd-mpics">
-              {ms.flatMap((m) => m.items).slice(0, 4).map((mi, i) => {
-                const it = food.byId.get(mi.id)
-                return it ? <Dish key={i} food={food} it={it} /> : null
-              })}
-              {ms.flatMap((m) => m.items).length > 4 && <small>+{ms.flatMap((m) => m.items).length - 4}</small>}
-            </span>
-          </button>
-        )
-      })}
-    </div>
+    <section className="card min-w-0">
+      <div className="month-grid fd-cal" role="grid" aria-label="Refeições do mês">
+        {WD.map((w) => (
+          <span key={w} className="month-head" role="columnheader">
+            {w}
+          </span>
+        ))}
+        {cells.map((d) => {
+          const its = PLAN_SLOTS.concat('extra').flatMap((s) => food.meals.filter((m) => m.day === d && m.slot === s).flatMap((m) => m.items.map((mi) => ({ it: food.byId.get(mi.id), done: m.done })))).filter((x) => x.it)
+          return (
+            <div key={d} role="gridcell" className={cn('month-cell', d.slice(0, 7) !== ym && 'is-out', d === todayISO() && 'is-today')}>
+              <button type="button" className="month-day" onClick={() => onDay(d)} aria-label={`Abrir ${dm(d)}`}>
+                <span className="month-num">{Number(d.slice(8, 10))}</span>
+              </button>
+              <span className="month-items">
+                {its.slice(0, 4).map(({ it, done }, i) => (
+                  <span key={i} className={cn('month-item is-event', done && 'is-done')} style={{ '--p': catInfo(food, it!).color } as CSSProperties}>
+                    {it!.name}
+                  </span>
+                ))}
+                {its.length > 4 && <span className="month-more">+{its.length - 4} mais</span>}
+              </span>
+              <span className="month-dots" aria-hidden>
+                {its.slice(0, 5).map(({ it }, i) => (
+                  <i key={i} style={{ '--p': catInfo(food, it!).color } as CSSProperties} />
+                ))}
+              </span>
+            </div>
+          )
+        })}
+      </div>
+    </section>
   )
 }
 
@@ -616,7 +639,9 @@ function CopyDialog({ food, from, week, onClose }: { food: Food; from: string; w
 const LIB_VIEWS: ViewOption[] = [{ id: 'cards', label: 'Cartões' }, { id: 'table', label: 'Tabela' }]
 function Library({ food, onOpen }: { food: Food; onOpen: (id: string) => void }) {
   const [cat, setCat] = useState<string>('todas')
-  const [view, setView] = useState<'cards' | 'table'>('cards')
+  const views = usePageViews('comida-biblioteca', 'food', LIB_VIEWS, ['cards', 'table'])
+  const [picked, setPicked] = useState<ViewOption['id'] | null>(null)
+  const view = picked && views.enabled.includes(picked) ? picked : (views.enabled[0] ?? 'cards')
   const [q, setQ] = useState('')
   const [adding, setAdding] = useState<Partial<FoodItem> | null>(null)
   const [cats, setCats] = useState(false)
@@ -648,11 +673,10 @@ function Library({ food, onOpen }: { food: Food; onOpen: (id: string) => void })
   return (
     <>
       <div className="flex flex-wrap items-center gap-2">
-        <label className="fd-search">
-          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Buscar na Biblioteca" aria-label="Buscar na Biblioteca" />
-        </label>
-        <ViewTabs label="Visualização" options={LIB_VIEWS} enabled={['cards', 'table']} value={view} onChange={setView} />
-        <span className="ml-auto flex flex-wrap gap-2">
+        <ViewTabs label="Visualização" options={LIB_VIEWS} enabled={views.enabled} value={view} onChange={setPicked} />
+        <span className="ml-auto flex flex-wrap items-center gap-2">
+          <SearchBox className="tb-search" label="Buscar na Biblioteca" value={q} onChange={setQ} />
+          <ViewsMenu pageLabel="Biblioteca da Alimentação" options={LIB_VIEWS} enabled={views.enabled} onToggle={views.toggle} onMove={views.move} />
           <Button variant="secondary" onClick={() => setBuild(true)}>
             <ChefHat aria-hidden className="h-4 w-4" /> Montar prato
           </Button>
@@ -946,14 +970,17 @@ const STOCK_VIEWS: ViewOption[] = [{ id: 'cards', label: 'Prateleiras' }, { id: 
 export function StockView({ food, scope, onOpen }: { food: Food; scope: 'alimentacao' | 'casa' | 'tudo'; onOpen: (id: string) => void }) {
   const [adding, setAdding] = useState(false)
   const [ideas, setIdeas] = useState(false)
-  const [view, setView] = useState<'cards' | 'table'>('cards')
+  const views = usePageViews('comida-estoque', 'food', STOCK_VIEWS, ['cards', 'table'])
+  const [picked, setPicked] = useState<ViewOption['id'] | null>(null)
+  const view = picked && views.enabled.includes(picked) ? picked : (views.enabled[0] ?? 'cards')
+  const [q, setQ] = useState('')
   const [where, setWhere] = useState('')
   const inScope = (it: FoodItem) => {
     if (it.kind !== 'ingrediente' && it.kind !== 'produto') return false
     const g = food.marketCatOf(it.marketCat)?.group ?? (it.kind === 'produto' ? 'casa' : 'alimentacao')
     return scope === 'tudo' || g === scope
   }
-  const rows = food.items.filter(inScope)
+  const rows = food.items.filter((it) => inScope(it) && fold(it.name).includes(fold(q)))
   const low = rows.filter((i) => ['acabando', 'acabou'].includes(stockState(i)))
   const restock = rows.filter((i) => restockQty(i) > 0)
   const est = restock.reduce((t, i) => t + (avgUnitPrice(food.moves, i.id) ?? (i.priceEst ?? 0)) * restockQty(i), 0)
@@ -999,17 +1026,19 @@ export function StockView({ food, scope, onOpen }: { food: Food; scope: 'aliment
   return (
     <>
       <div className="flex flex-wrap items-center gap-2">
-        <Button onClick={() => setAdding(true)}>
-          <Plus aria-hidden className="h-4 w-4" /> Produto
-        </Button>
+        <ViewTabs label="Jeito de ver o estoque" options={STOCK_VIEWS} enabled={views.enabled} value={view} onChange={setPicked} />
+        <span className="ml-auto flex flex-wrap items-center gap-2">
+        <SearchBox className="tb-search" label="Buscar no estoque" value={q} onChange={setQ} />
+        <ViewsMenu pageLabel="Estoque" options={STOCK_VIEWS} enabled={views.enabled} onToggle={views.toggle} onMove={views.move} />
         {scope !== 'casa' && <StockIdeasButton onClick={() => setIdeas(true)} />}
         {restock.length > 0 && (
           <Button variant="secondary" onClick={() => food.addToMarket(restock.map((i) => ({ itemId: i.id, unit: i.unit ?? null, need: 0, buy: restockQty(i), sources: [{ t: 'estoque', id: i.id, label: 'reposição do mínimo' }] })), null)}>
             <ShoppingBasket aria-hidden className="h-4 w-4" /> Pôr a reposição no Mercado{est > 0 ? ` (${fmtMoney(est)})` : ''}
           </Button>
         )}
-        <span className="ml-auto">
-          <ViewTabs label="Jeito de ver o estoque" options={STOCK_VIEWS} enabled={['cards', 'table']} value={view} onChange={setView} />
+        <Button onClick={() => setAdding(true)}>
+          <Plus aria-hidden className="h-4 w-4" /> Produto
+        </Button>
         </span>
       </div>
       {view === 'cards' && (

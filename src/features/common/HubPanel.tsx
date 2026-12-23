@@ -1,3 +1,4 @@
+import { createPortal } from 'react-dom'
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react'
 import { ArrowDown, ArrowUp, GripVertical, Pencil, Settings } from 'lucide-react'
 import { Button, ColorField, Dialog } from '@/design-system/components'
@@ -39,6 +40,8 @@ export interface PanelBlock {
   hidden?: boolean
   /** botãozinho do lado do título (ex.: “ver Gêneros ›”) */
   action?: ReactNode
+  /** altura inicial fixa (mesma medida de H_DEFAULT), para blocos do mesmo tamanho */
+  h?: number
   body: ReactNode
 }
 
@@ -59,7 +62,7 @@ export function usePanelLayout(pageKey: string, blocks: PanelBlock[]) {
   const saveOrder = (next: string[]) => save(v2 ? { order2: next } : { order: next })
   const isOn = (b: PanelBlock) => (b.hidden ? value.shown.includes(b.id) : !value.hidden.includes(b.id))
   // h 0 = a altura do conteúdo
-  const placeOf = (b: PanelBlock): Place => savedPlaces[b.id] ?? { w: b.w ?? SIZE_W[(v2 ? null : value.sizes[b.id]) ?? b.size ?? 'm'], h: b.fit ? 0 : H_DEFAULT }
+  const placeOf = (b: PanelBlock): Place => savedPlaces[b.id] ?? { w: b.w ?? SIZE_W[(v2 ? null : value.sizes[b.id]) ?? b.size ?? 'm'], h: b.h ?? (b.fit ? 0 : H_DEFAULT) }
   const colorOf = (b: PanelBlock) => value.colors[b.id] ?? null
   const titleOf = (b: PanelBlock) => value.titles[b.id]?.trim() || b.title
   const setOn = (b: PanelBlock, on: boolean) =>
@@ -99,7 +102,7 @@ type Drag = { kind: 'move'; id: string } | { kind: 'size'; id: string; axis: 'x'
  * O painel: blocos numa grade igual à da página principal. A engrenagem abre o Personalizar (mostrar, ordem, cor, nome);
  * o lápis liga a edição: arrastar a alça move, puxar a borda direita ou a de baixo muda a largura e a altura.
  */
-export function HubPanel({ pageKey, pageLabel, blocks, tools }: { pageKey: string; pageLabel: string; blocks: PanelBlock[]; /** do lado dos botões (ex.: o dadinho) */ tools?: ReactNode }) {
+export function HubPanel({ pageKey, pageLabel, blocks, tools, slot }: { /** onde pôr a engrenagem e o lápis (ex.: ao lado do olho) */ slot?: HTMLElement | null; pageKey: string; pageLabel: string; blocks: PanelBlock[]; /** do lado dos botões (ex.: o dadinho) */ tools?: ReactNode }) {
   const layout = usePanelLayout(pageKey, blocks)
   const [customizing, setCustomizing] = useState(false)
   const [editing, setEditing] = useState(false)
@@ -201,22 +204,27 @@ export function HubPanel({ pageKey, pageLabel, blocks, tools }: { pageKey: strin
     layout.setPlace(id, axis === 'x' ? { ...pl, w: Math.max(0.5, Math.min(3, pl.w + d * 0.25)) } : { ...pl, h: Math.max(4 / ROWS, (rowsOf(realH(id, pl.h)) + d * 2) / ROWS) })
   }
 
+  const buttons = (
+    <span className="dash-split" role="group" aria-label={`Mudar o painel de ${pageLabel}`}>
+      <button type="button" aria-label="Personalizar" title="Personalizar" onClick={() => setCustomizing(true)}>
+        <Settings aria-hidden />
+      </button>
+      <button type="button" aria-label="Editar página" title="Editar página (mover e mudar o tamanho dos blocos)" aria-pressed={editing} onClick={() => setEditing((v) => !v)}>
+        <Pencil aria-hidden />
+      </button>
+    </span>
+  )
   return (
     <>
-      <div className="page-toolbar hub-panel-bar">
-        <span className="text-sm text-muted">{shown.length ? `Painel de ${pageLabel}` : 'Nenhum bloco ligado.'}</span>
-        <div className="ml-auto flex items-center gap-2">
-          {tools}
-          <span className="dash-split" role="group" aria-label={`Mudar o painel de ${pageLabel}`}>
-            <button type="button" aria-label="Personalizar" title="Personalizar" onClick={() => setCustomizing(true)}>
-              <Settings aria-hidden />
-            </button>
-            <button type="button" aria-label="Editar página" title="Editar página (mover e mudar o tamanho dos blocos)" aria-pressed={editing} onClick={() => setEditing((v) => !v)}>
-              <Pencil aria-hidden />
-            </button>
-          </span>
+      {slot ? createPortal(buttons, slot) : (
+        <div className="page-toolbar hub-panel-bar">
+          {!shown.length && <span className="text-sm text-muted">Nenhum bloco ligado.</span>}
+          <div className="ml-auto flex items-center gap-2">
+            {tools}
+            {buttons}
+          </div>
         </div>
-      </div>
+      )}
       {editing && (
         <div className="dash-banner" role="status">
           <Pencil aria-hidden />

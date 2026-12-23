@@ -14,7 +14,7 @@ import { AREA_LABELS, describeRepeat, taskDoneOn, taskOccursOn, taskShowsIn } fr
  * (Casa, Beleza, Finanças…), a rotina e os hábitos. Em qual visão cada um aparece segue a regra
  * automática de `calendar-rules.ts` (ou a escolha manual de tarefas e compromissos).
  */
-/** workout = treino do plano da semana (Saúde › Treinos), só na diária */
+/** workout = treino do plano da semana (Treinos): na diária, na semanal e no mês */
 /** meal = refeição planejada na Alimentação (23/12), só na diária, check = feita (sem baixa no estoque) */
 /** shop = lista de compras com data (só mostra; abre a lista) */
 export type CalendarItemKind = 'event' | 'task' | 'routine' | 'habit' | 'workout' | 'meal' | 'shop' | 'visit'
@@ -264,8 +264,8 @@ export function calendarItemsOn(data: CalendarData, iso: string, view: CalendarV
       })
     }
   }
-  if (view === 'dia' || view === null) out.push(...workoutItemsOn(data, iso), ...mealItemsOn(data, iso))
-  if (view === null || view === 'dia' || view === 'semana' || view === 'mes') out.push(...shopItemsOn(data, iso), ...visitItemsOn(data, iso))
+  if (view === 'dia' || view === null) out.push(...mealItemsOn(data, iso))
+  if (view === null || view === 'dia' || view === 'semana' || view === 'mes') out.push(...workoutItemsOn(data, iso), ...shopItemsOn(data, iso), ...visitItemsOn(data, iso))
   return out.sort((a, b) => (a.start ?? '').localeCompare(b.start ?? '') || a.title.localeCompare(b.title, 'pt-BR'))
 }
 

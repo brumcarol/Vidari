@@ -1,3 +1,4 @@
+import { useFitDays } from './fitDays'
 import { useState, type CSSProperties } from 'react'
 import { Check, Plus, Search } from 'lucide-react'
 import { Button, Dialog, TextField } from '@/design-system/components'
@@ -13,10 +14,10 @@ const itemId = () => newId().slice(0, 8)
 
 /** Os 7 dias como botões: tocar liga/desliga a série naquele dia (a série se repete toda semana nos dias ligados). */
 export function DayChips({ session, color, size = 'md' }: { session: FitSession; color?: string; size?: 'sm' | 'md' }) {
-  const update = useUpdate('fit_sessions')
+  const setDays = useFitDays()
   const toggle = (wd: number) => {
     const on = session.weekdays.includes(wd)
-    update.mutate({ id: session.id, patch: { weekdays: on ? session.weekdays.filter((d) => d !== wd) : [...session.weekdays, wd].sort() } })
+    setDays(session, on ? session.weekdays.filter((d) => d !== wd) : [...session.weekdays, wd])
   }
   return (
     <div className={cn('fit-days', size === 'sm' && 'is-sm')} role="group" aria-label={`Dias de ${session.name}`} style={{ '--m': color ?? session.color ?? modalityColor(session.modality) } as CSSProperties}>

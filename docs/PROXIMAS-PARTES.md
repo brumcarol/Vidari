@@ -473,3 +473,20 @@ Pedidos novos (prévia antes, menos onde a descrição já basta):
 - **Oficina:** gostou de Escrever; faltou mostrar “Revisar”, que ela acha feio; não gostou dos blocos coloridos do lado (talvez brancos com um destaque). **Mostrar prévia só disso.**
 - Cardápio, Alimentação, Mercado e o resto: aprovados como na prévia.
 - **Feito e publicado em 23/12**, menos a Oficina › Revisar (43), que espera a aprovação da prévia 3.
+
+## Pedidos de 23/12 (depois da entrega da Alimentação) ✔ feitos (D285)
+Marcar ✔ conforme publicar.
+45. Páginas inteiras de item (ex.: lugar): sem buraco entre a faixa e o conteúdo, “Minha avaliação” proporcional, seções em blocos brancos (nada na cor do fundo). Padrão em todas.
+46. Metas: o bloco de contagem em cima dos cards, como nas outras páginas. Ela não gostou de como os cards aparecem.
+47. Treinos: o dia escolhido no treino vale na rotina e vice-versa; tudo ligado ao calendário geral.
+48. Biblioteca da Alimentação: busca igual à do site. Montar o prato: opções menores.
+49. Cardápio: mês parecido com o calendário geral; o Dia mostra as coisas como a Semana; botão de sincronizar com o hábito arredondado.
+50. Estoque: visualizações à esquerda; à direita busca, olho, “O que posso fazer” e adicionar. O olho em todas as páginas.
+51. Mercado: a página abre nas listas pendentes (cartões); clicar abre a página da lista (a nota atual); criar lista já com itens; terminar manda para Finanças e para o Histórico (cartões com nome, resumo dos itens, foto, total e data). “Gerar lista” mais bonita e menos larga.
+52. Casa: engrenagem e lápis ao lado do olho, sem “Painel de Casa”; cômodos entre a régua e os blocos, sem as cores, com quantas há, feitas e atrasadas na semana (domingo a sábado); Hoje, Esta semana, Este mês e o quarto espaço do mesmo tamanho, sendo o quarto dividido em Próximas tarefas grandes e Tarefas atrasadas; depois a Wishlist.
+53. Diário de leitura: data e título menores.
+54. Diário: principal sem o caderno; “Esta semana” em cima, mais bonita, e um resumo. Hoje e Caderno viram uma coisa só: faixa à esquerda (o que há para preencher) e folha à direita, como nas Receitas: emocional primeiro (grava no Emocional), perguntas com as divisões, escrita livre; pergunta não respondida some depois. Próxima página: páginas extras (sem os quadrados coloridos, sem a faixa lateral), criar e configurar modelos. Caderno passa os dias, com abas de ano e mês. Arquivo: calendário marcando perguntas, escrita livre e emocional; o dia abre no caderno. Retrospectiva: tirar o quadrado marrom grande.
+55. Explorar: cartão do lugar mais bonito.
+56. Biblioteca (livros): painel menor; atualizar a página com comentário e campo mais bonito; “Últimas notas” sem a cor do fundo.
+57. Oficina: modelo A da prévia 3 com o círculo colorido do B (Revisar e Escrever).
+58. Conferir páginas e botões fora do padrão.

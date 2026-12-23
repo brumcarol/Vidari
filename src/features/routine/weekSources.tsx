@@ -1,3 +1,4 @@
+import { useFitDays } from '../health/fitDays'
 import { useCollection, useInsert, useRemove, useUpdate } from '@/data/hooks'
 import { PAGES } from '@/config/navigation'
 import { DECOR, pageIconColor, useGlobalTokens } from '@/design-system/theme/decor'
@@ -146,27 +147,25 @@ export function useMiniWeek(color: string): WeekSource {
 /** Treinos: cada treino nos dias da semana (o mesmo plano da página Treinos). */
 export function useFitWeek(color: string): WeekSource {
   const sessions = (useCollection('fit_sessions').data ?? EMPTY).filter((s) => !s.deletedAt && !s.archived)
-  const pref = usePreference<{ draft: Record<string, number[]> | null }>('montar-treinos', { draft: null })
-  const update = useUpdate('fit_sessions')
-  const draft = pref.value.draft ?? {}
+  // vale na hora: é o mesmo dia da semana da página Treinos, da Rotina e do Calendário (23/12)
+  const setDays = useFitDays()
   const items: WeekItem[] = sessions.map((s) => {
-    const days = draft[s.id] ?? s.weekdays
+    const days = s.weekdays
     return { id: s.id, title: s.name, sub: s.focus ?? s.modality ?? undefined, color: s.color ?? undefined, days, times: Math.max(s.weekdays.length, days.length, 1), minutes: s.durationMin ?? null }
   })
-  const changed = sessions.filter((s) => draft[s.id] && !same(draft[s.id]!, s.weekdays))
   return {
     key: 'treinos',
     label: 'Treinos',
     color,
     items,
-    setDays: (id, days) => pref.save({ draft: { ...draft, [id]: days } }),
-    dirty: changed.length,
-    hasDraft: !!pref.value.draft,
-    confirm: () => {
-      for (const s of changed) update.mutate({ id: s.id, patch: { weekdays: sorted(draft[s.id]!) } })
-      pref.save({ draft: null })
+    setDays: (id, days) => {
+      const s = sessions.find((x) => x.id === id)
+      if (s) setDays(s, days)
     },
-    reset: () => pref.save({ draft: null }),
+    dirty: 0,
+    hasDraft: false,
+    confirm: () => {},
+    reset: () => {},
     empty: 'Nenhum treino criado ainda.',
   }
 }

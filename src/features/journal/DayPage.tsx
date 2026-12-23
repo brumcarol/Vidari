@@ -1,9 +1,9 @@
 import { useCollection } from '@/data/hooks'
 import { useCalendarData } from '@/domain/calendar-hooks'
 import { calendarItemsOn } from '@/domain/calendar'
-import { useState } from 'react'
-import { Link, useNavigate, useSearch } from '@tanstack/react-router'
-import { Pencil, Plus, Settings2, Trash2 } from 'lucide-react'
+import { useEffect, useState } from 'react'
+import { useNavigate, useSearch } from '@tanstack/react-router'
+import { Check, ChevronLeft, ChevronRight, Pencil, Plus, Settings2, Trash2 } from 'lucide-react'
 import type { JournalDay, TherapyEntry } from '@/domain/entities'
 import { dayProgress, type JournalCat } from '@/domain/journal'
 import { Button } from '@/design-system/components'
@@ -15,87 +15,146 @@ import { EmotionForm, levelsOf } from '../diary/EmotionalPage'
 import { useDeleteEntry } from '../diary/ui'
 import { useDayWriter, useJournal } from './data'
 import { ExtraPageEditor, ExtraPagesGrid } from './ExtraPages'
-import { Answer, Book, DayTitle, FreeWriting, ReadLeaf } from './Leaf'
+import { Answer, DayTitle, FreeWriting } from './Leaf'
 import { QuestionsEditor } from './QuestionsEditor'
 import { WrittenDayWeather } from '../weather/JournalWeather'
-import { DayNav, EmotionChips, JournalFrame, longDay } from './ui'
+import { dayMonthLong, EmotionChips, isISODay, JournalFrame, longDay } from './ui'
+import { MONTHS_SHORT } from '@/domain/journal'
 import type { DaySearch } from './search'
 
-const TABS = [
-  { id: 'dia', label: 'Meu dia' },
-  { id: 'emocional', label: 'Meu emocional' },
-  { id: 'paginas', label: 'Páginas extras' },
-] as const
+const YEAR_ALL = (written: string[], today: string) => [...new Set([today.slice(0, 4), ...written.map((d) => d.slice(0, 4))])].sort().reverse()
 
-/** Diário › a página de um dia: Meu dia (as perguntas), Meu emocional e as Páginas extras. */
+/** Diário › Caderno (23/12): cada dia é uma página, com a faixa do que há para preencher e a folha de escrever; a página seguinte é a das páginas extras. */
 export function DayPage() {
   const search = useSearch({ strict: false }) as DaySearch
   const navigate = useNavigate()
   const today = todayISO()
   const day = search.d ?? today
-  const aba = search.aba ?? 'dia'
+  const extras = search.aba === 'paginas'
   const j = useJournal()
   const rec = j.days.get(day)
   const pages = j.pages.get(day) ?? []
-  const emos = j.emotions.get(day) ?? []
-  const go = (patch: DaySearch) => void navigate({ to: '/palavras/meu-diario/dia' as never, search: { d: day, aba, ...patch } as never, replace: true })
-  const goDay = (d: string) => void navigate({ to: '/palavras/meu-diario/dia' as never, search: { d, aba } as never })
+  const go = (patch: DaySearch, replace = false) => void navigate({ to: '/palavras/meu-diario/dia' as never, search: { d: day, ...patch } as never, replace })
   const open = pages.find((p) => p.id === search.pg)
-  const counts = { dia: dayProgress(rec, j.cats).n, emocional: emos.length, paginas: pages.length }
-  return (
-    <JournalFrame pageKey="diario-pessoal-dia" label={day === today ? 'Hoje' : longDay(day)}>
-      <DayNav day={day} onGo={goDay} arrows={aba !== 'dia'} />
-      <div className="jn-tabs" role="tablist" aria-label="Partes do dia">
-        {TABS.map((t) => (
-          <button key={t.id} type="button" role="tab" aria-selected={aba === t.id} className="jn-tab" onClick={() => go({ aba: t.id, pg: undefined })}>
-            {t.label}
-            {counts[t.id] > 0 && <small>{counts[t.id]}</small>}
-          </button>
-        ))}
-      </div>
-      {aba === 'dia' && <MyDay onGo={goDay} j={j} key={day} day={day} rec={rec} cats={j.cats} />}
-      {aba === 'emocional' && <MyEmotions key={day} day={day} entries={emos} />}
-      {aba === 'paginas' && (open ? <ExtraPageEditor key={open.id} page={open} onBack={() => go({ pg: undefined })} /> : <ExtraPagesGrid day={day} pages={pages} onOpen={(id) => go({ pg: id })} />)}
-    </JournalFrame>
-  )
-}
-
-/* ---------- Meu dia ---------- */
-
-function MyDay({ day, rec, cats, j, onGo }: { onGo: (d: string) => void; j: ReturnType<typeof useJournal>; day: string; rec: JournalDay | undefined; cats: JournalCat[] }) {
-  const writer = useDayWriter()
   const [editing, setEditing] = useState(false)
-  const [opened, setOpened] = useState<string[]>([])
-  const [cat, setCat] = useState<string | null>(null)
-  const cur = cats.find((c) => c.id === cat) ?? cats[0]
-  const prog = dayProgress(rec, cats)
-  // respostas a perguntas que saíram da lista continuam aparecendo (com a pergunta de então)
-  const known = new Set(cats.flatMap((c) => c.qs.map((q) => q.id)))
-  const orphans = Object.entries(rec?.answers ?? {}).filter(([id, v]) => !known.has(id) && v.a.trim())
-  const before = addDaysISO(day, -1)
-  const today = todayISO()
+  // ano e mês em abas: levam ao último dia escrito do período (ou ao dia 1)
+  const year = day.slice(0, 4)
+  const jump = (prefix: string) => {
+    if (today.startsWith(prefix)) return go({ d: today })
+    const last = j.written.filter((d) => d.startsWith(prefix)).sort().at(-1)
+    go({ d: last ?? `${prefix.length === 4 ? `${prefix}-01` : prefix}-01` })
+  }
+  const inMonth = (ym: string) => j.written.filter((d) => d.startsWith(ym)).length
   return (
-    <div className="flex flex-col gap-4">
+    <JournalFrame pageKey="diario-pessoal-dia">
       <div className="xbar">
-        <CountChips label="Categorias do dia" value={cur?.id ?? ''} onChange={setCat} options={prog.perCat.map((c) => ({ value: c.id, label: c.name, n: c.n || undefined }))} />
+        <CountChips label="Ano" value={year} onChange={jump} options={[...new Set([year, ...YEAR_ALL(j.written, today)])].sort().reverse().map((y) => ({ value: y, label: y }))} />
         <div className="xbar-find">
+          <label className="jn-goto">
+            <span className="sr-only">Ir para a data</span>
+            <input type="date" className="input input-sm" value={day} onChange={(e) => isISODay(e.target.value) && go({ d: e.target.value })} />
+          </label>
+          {day !== today && (
+            <Button size="sm" variant="secondary" onClick={() => go({ d: today })}>
+              Hoje
+            </Button>
+          )}
           <Button size="sm" variant="secondary" onClick={() => setEditing(true)}>
             <Settings2 aria-hidden /> Editar perguntas
           </Button>
         </div>
       </div>
-      <Book label="O caderno aberto" onPrev={() => onGo(before)} onNext={() => onGo(addDaysISO(day, 1))}>
-        <ReadLeaf day={before} rec={j.days.get(before)} />
-        <article className="jn-leaf" aria-label={`Meu dia: ${longDay(day)}`}>
-          <span className="jn-leaf-day">{day === today ? `hoje, ${longDay(day)}` : longDay(day)}</span>
-          <DayTitle day={day} rec={rec} />
-          <WrittenDayWeather day={day} j={j} />
-          <DaySummary day={day} />
-          {cur && (
-            <section aria-label={cur.name} id={`cat-${cur.id}`}>
-              {cur.qs.map((q) =>
-                rec?.answers[q.id]?.a.trim() || opened.includes(q.id) ? (
-                  <Answer key={q.id} label={q.text} value={rec?.answers[q.id]?.a ?? ''} autoFocus={opened.includes(q.id) && !rec?.answers[q.id]} onSave={(a) => writer.answer(day, rec, q.id, { q: q.text, c: cur.id, a })} />
+      <CountChips label="Mês" value={day.slice(0, 7)} onChange={jump} options={MONTHS_SHORT.map((m, i) => ({ value: `${year}-${String(i + 1).padStart(2, '0')}`, label: m, n: inMonth(`${year}-${String(i + 1).padStart(2, '0')}`) || undefined }))} />
+      {extras ? (
+        <section className="jd-sheet is-extras" aria-label={`Páginas extras: ${longDay(day)}`}>
+          <Turn onPrev={() => go({})} onNext={() => go({ d: addDaysISO(day, 1) })} prev="Voltar para a página do dia" next="Dia seguinte" label={longDay(day)} />
+          {open ? <ExtraPageEditor key={open.id} page={open} onBack={() => go({ aba: 'paginas' }, true)} /> : <ExtraPagesGrid day={day} pages={pages} onOpen={(id) => go({ aba: 'paginas', pg: id })} />}
+        </section>
+      ) : (
+        <MyDay key={day} day={day} j={j} rec={rec} toEmotion={search.aba === 'emocional'} onPrev={() => go({ d: addDaysISO(day, -1) })} onNext={() => go({ aba: 'paginas' })} />
+      )}
+      {editing && <QuestionsEditor onClose={() => setEditing(false)} />}
+    </JournalFrame>
+  )
+}
+
+/** As setas de passar a página, em cima da folha. */
+function Turn({ onPrev, onNext, prev, next, label }: { onPrev: () => void; onNext: () => void; prev: string; next: string; label: string }) {
+  return (
+    <div className="jd-turn">
+      <button type="button" className="icon-btn" onClick={onPrev} aria-label={prev} title={prev}>
+        <ChevronLeft aria-hidden />
+      </button>
+      <span>{label}</span>
+      <button type="button" className="icon-btn" onClick={onNext} aria-label={next} title={next}>
+        <ChevronRight aria-hidden />
+      </button>
+    </div>
+  )
+}
+
+/* ---------- A página do dia ---------- */
+
+function MyDay({ day, rec, j, toEmotion, onPrev, onNext }: { day: string; rec: JournalDay | undefined; j: ReturnType<typeof useJournal>; toEmotion: boolean; onPrev: () => void; onNext: () => void }) {
+  const writer = useDayWriter()
+  const today = todayISO()
+  const cats: JournalCat[] = j.cats
+  const [opened, setOpened] = useState<string[]>([])
+  // hoje as perguntas ficam à vista; num dia que passou, as não respondidas somem
+  const [all, setAll] = useState(day >= today)
+  const prog = dayProgress(rec, cats)
+  const emos = j.emotions.get(day) ?? []
+  const pages = j.pages.get(day) ?? []
+  const has = (id: string) => !!rec?.answers[id]?.a.trim()
+  // respostas a perguntas que saíram da lista continuam aparecendo (com a pergunta de então)
+  const known = new Set(cats.flatMap((c) => c.qs.map((q) => q.id)))
+  const orphans = Object.entries(rec?.answers ?? {}).filter(([id, v]) => !known.has(id) && v.a.trim())
+  const to = (id: string) => {
+    if (id.startsWith('jd-cat')) setAll(true)
+    setTimeout(() => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 60)
+  }
+  useEffect(() => {
+    if (toEmotion) document.getElementById('jd-emo')?.scrollIntoView({ block: 'start' })
+  }, [toEmotion])
+  const step = (id: string, label: string, done: boolean, n?: string) => (
+    <li key={id} className={done ? 'is-done' : undefined}>
+      <button type="button" onClick={() => (id === 'jd-pages' ? onNext() : to(id))}>
+        <i aria-hidden>{done && <Check />}</i>
+        <span>{label}</span>
+        {n && <small>{n}</small>}
+      </button>
+    </li>
+  )
+  return (
+    <div className="rp jd">
+      <aside className="rp-band jd-band" aria-label="O que há para preencher">
+        <small>{day === today ? 'hoje' : longDay(day).split(',')[0]}</small>
+        <h2>{dayMonthLong(day)}</h2>
+        <p className="rp-type">{prog.n ? `${prog.n} de ${prog.total} respondidas` : 'Responda só o que quiser.'}</p>
+        <ul>
+          {step('jd-emo', 'Meu emocional', emos.length > 0, emos.length > 1 ? String(emos.length) : undefined)}
+          {prog.perCat.map((c) => step(`jd-cat-${c.id}`, c.name, c.n > 0, `${c.n}/${cats.find((x) => x.id === c.id)?.qs.length ?? 0}`))}
+          {step('jd-free', 'Escrita livre', !!rec?.freeText?.trim())}
+          {step('jd-pages', 'Páginas extras', pages.length > 0, pages.length ? String(pages.length) : undefined)}
+        </ul>
+      </aside>
+      <article className="jd-sheet" aria-label={`Meu dia: ${longDay(day)}`}>
+        <Turn onPrev={onPrev} onNext={onNext} prev="Dia anterior" next="Próxima página: páginas extras" label={longDay(day)} />
+        <DayTitle day={day} rec={rec} />
+        <WrittenDayWeather day={day} j={j} />
+        <DaySummary day={day} />
+        <section id="jd-emo" aria-label="Meu emocional">
+          <h3>Como me senti</h3>
+          <MyEmotions day={day} entries={emos} start={toEmotion} />
+        </section>
+        {cats.map((c) => {
+          const qs = c.qs.filter((q) => all || has(q.id) || opened.includes(q.id))
+          return qs.length ? (
+            <section key={c.id} id={`jd-cat-${c.id}`} aria-label={c.name}>
+              <h3>{c.name}</h3>
+              {qs.map((q) =>
+                has(q.id) || opened.includes(q.id) ? (
+                  <Answer key={q.id} label={q.text} value={rec?.answers[q.id]?.a ?? ''} autoFocus={opened.includes(q.id) && !rec?.answers[q.id]} onSave={(a) => writer.answer(day, rec, q.id, { q: q.text, c: c.id, a })} />
                 ) : (
                   <button key={q.id} type="button" className="jn-qopen" onClick={() => setOpened((o) => [...o, q.id])}>
                     {q.text}
@@ -103,22 +162,30 @@ function MyDay({ day, rec, cats, j, onGo }: { onGo: (d: string) => void; j: Retu
                 ),
               )}
             </section>
-          )}
-          {orphans.length > 0 && (
-            <section aria-label="Respostas a perguntas antigas">
-              <small className="jn-ask">Perguntas que você mudou:</small>
-              {orphans.map(([id, v]) => (
-                <Answer key={id} label={v.q} value={v.a} onSave={(a) => writer.answer(day, rec, id, { ...v, a })} />
-              ))}
-            </section>
-          )}
+          ) : null
+        })}
+        {orphans.length > 0 && (
+          <section aria-label="Respostas a perguntas antigas">
+            <h3>Perguntas que você mudou</h3>
+            {orphans.map(([id, v]) => (
+              <Answer key={id} label={v.q} value={v.a} onSave={(a) => writer.answer(day, rec, id, { ...v, a })} />
+            ))}
+          </section>
+        )}
+        <section id="jd-free" aria-label="Escrever livremente">
+          <h3>Escrita livre</h3>
           <FreeWriting day={day} rec={rec} />
-          <span className="jn-leaf-pn">
-            {prog.n ? `${prog.n} de ${prog.total} respondidas · ` : ''}responda só o que quiser, tudo se salva sozinho
-          </span>
-        </article>
-      </Book>
-      {editing && <QuestionsEditor onClose={() => setEditing(false)} />}
+        </section>
+        <footer>
+          <Button size="sm" variant="secondary" onClick={() => (setAll((v) => !v), setOpened([]))}>
+            {all ? 'Esconder as que não respondi' : 'Mostrar todas as perguntas'}
+          </Button>
+          <span>tudo se salva sozinho</span>
+          <Button size="sm" onClick={onNext}>
+            Páginas extras <ChevronRight aria-hidden />
+          </Button>
+        </footer>
+      </article>
     </div>
   )
 }
@@ -145,19 +212,12 @@ function DaySummary({ day }: { day: string }) {
 
 /* ---------- Meu emocional (os registros do Diário emocional) ---------- */
 
-function MyEmotions({ day, entries }: { day: string; entries: TherapyEntry[] }) {
-  const [adding, setAdding] = useState(entries.length === 0)
+function MyEmotions({ day, entries, start }: { start: boolean; day: string; entries: TherapyEntry[] }) {
+  const [adding, setAdding] = useState(start && entries.length === 0)
   const [editing, setEditing] = useState<TherapyEntry | null>(null)
   const del = useDeleteEntry()
   return (
     <div className="jn-emo-wrap">
-      <p className="m-0 text-sm text-muted">
-        É o mesmo registro do{' '}
-        <Link to={'/palavras/diario/emocional' as never} className="text-brand">
-          Diário emocional
-        </Link>{' '}
-        (Diário terapêutico): o que você escrever aqui aparece lá, e o que escrever lá aparece aqui. É opcional.
-      </p>
       {entries.map((e) =>
         editing?.id === e.id ? (
           <EmotionForm key={e.id} entry={e} onDone={() => setEditing(null)} />
@@ -193,9 +253,9 @@ function MyEmotions({ day, entries }: { day: string; entries: TherapyEntry[] }) 
         <EmotionForm entry={null} defaultDay={day} title={entries.length ? 'Mais um registro' : 'Como você se sentiu?'} onDone={() => setAdding(false)} />
       ) : (
         <div>
-          <button type="button" className="btn btn-ghost" onClick={() => setAdding(true)}>
-            <Plus className="h-4 w-4" aria-hidden /> Registro emocional
-          </button>
+          <Button size="sm" variant="secondary" onClick={() => setAdding(true)}>
+            <Plus aria-hidden /> {entries.length ? 'Mais um registro' : 'Registrar como me senti'}
+          </Button>
         </div>
       )}
     </div>

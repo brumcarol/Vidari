@@ -77,10 +77,14 @@ export function RetroPage() {
         <>
           <section className="jn-ret" aria-label="O período">
             <h2>{tab === 'mes' ? `O seu ${MONTHS_LONG[Number(month.slice(5)) - 1]}${month.slice(0, 4) === today.slice(0, 4) ? '' : ` de ${month.slice(0, 4)}`}` : `O seu ${year}`}</h2>
-            <p>
-              <b>{s.written}</b> {s.written === 1 ? 'dia escrito' : 'dias escritos'} ({s.full} {s.full === 1 ? 'completo' : 'completos'}, {s.partial} {s.partial === 1 ? 'parcial' : 'parciais'}), <b>{s.pages}</b>{' '}
-              {s.pages === 1 ? 'página extra' : 'páginas extras'} e <b>{s.emotional}</b> {s.emotional === 1 ? 'registro emocional' : 'registros emocionais'}.
-            </p>
+            <dl className="jn-ret-n">
+              {([[s.written, s.written === 1 ? 'dia escrito' : 'dias escritos'], [s.full, s.full === 1 ? 'dia completo' : 'dias completos'], [s.pages, s.pages === 1 ? 'página extra' : 'páginas extras'], [s.emotional, s.emotional === 1 ? 'registro emocional' : 'registros emocionais']] as const).map(([n, l]) => (
+                <div key={l}>
+                  <dd>{n}</dd>
+                  <dt>{l}</dt>
+                </div>
+              ))}
+            </dl>
             {s.emotions.length > 0 ? (
               <ul className="jn-ret-emo" aria-label="Emoções mais registradas">
                 {s.emotions.slice(0, 8).map(([k, n]) => (

@@ -22,11 +22,11 @@ describe('treinos na Rotina do dia', () => {
     expect(xs).toHaveLength(1)
     expect(xs[0]).toMatchObject({ done: true, logId: 'l-A-2026-12-14' })
   })
-  it('só na diária (e na mini página do dia), não no mês nem na semana', () => {
+  it('na diária, na semana e no mês (23/12)', () => {
     const d = data([session('A', { weekdays: [1] })])
     expect(calendarItemsOn(d, '2026-12-14', 'dia').some((i) => i.kind === 'workout')).toBe(true)
     expect(calendarItemsOn(d, '2026-12-14', null).some((i) => i.kind === 'workout')).toBe(true)
-    expect(calendarItemsOn(d, '2026-12-14', 'semana').some((i) => i.kind === 'workout')).toBe(false)
-    expect(calendarItemsOn(d, '2026-12-14', 'mes').some((i) => i.kind === 'workout')).toBe(false)
+    expect(calendarItemsOn(d, '2026-12-14', 'semana').some((i) => i.kind === 'workout')).toBe(true)
+    expect(calendarItemsOn(d, '2026-12-14', 'mes').some((i) => i.kind === 'workout')).toBe(true)
   })
 })

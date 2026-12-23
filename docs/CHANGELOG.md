@@ -1316,3 +1316,6 @@ Listas com data no Calendário; aviso de estoque da casa e dos gatos; dia de tre
 - **Biblioteca** sem as receitas completas; editar categorias refeito; botões no padrão do site.
 - **Casa:** Hoje (todo dia e atrasadas), Esta semana com as coisas da semana, e um cartão por cômodo com a barra da semana, que abre o Catálogo nele.
 - **Diário:** folha dupla sem pauta, escrita na própria folha (cresce com o texto), setas de folhear na página, e páginas extras em folhinhas com desenhos no lugar dos símbolos.
+
+## 23/12 (noite) — Revisão geral ✔
+Páginas inteiras sem buracos e sem nada na cor do fundo; Metas com contagem em cima e cartões novos; Casa com cômodos e tarefas atrasadas; Treinos, Rotina e Calendário com os mesmos dias; Cardápio, Estoque e Biblioteca da Alimentação no padrão; Mercado por listas com histórico; Diário com o Caderno único, resumo e modelos; Oficina com Escrever e Revisar; Explorar e Biblioteca ajustados; comentário ao anotar a página do livro. Nada de SQL.

@@ -18,7 +18,8 @@ import { longDate } from '../reading/BookArea'
 import { useBeauty } from '../beauty/useBeauty'
 import { toBuy as beautyToBuy } from '../beauty/parts'
 import { Cap, num, numIn } from './parts'
-import { ViewTabs } from '../common/PageViews'
+import { SearchBox } from '../common/SearchBox'
+import { usePageViews, ViewsMenu, ViewTabs } from '../common/PageViews'
 import { CountChips } from '../common/Toolbar'
 import { BuyDialog, ListDialog, MarketView } from './Market'
 import { StockView } from './FoodPages'
@@ -148,7 +149,9 @@ const VIEWS: { id: GView; label: string; icon: typeof Table2 }[] = [
 ]
 
 function GeneralView({ food, g }: { food: Food; g: General }) {
-  const [view, setView] = useState<GView>('table')
+  const views = usePageViews('compras-gerais', 'food', VIEWS, VIEWS.map((v) => v.id))
+  const [picked, setView] = useState<GView | null>(null)
+  const view = picked && views.enabled.includes(picked) ? picked : (views.enabled[0] ?? 'table')
   const [edit, setEdit] = useState<GRow | 'new' | null>(null)
   const [openKey, setOpenKey] = useState<string | null>(null)
   const setOpen = (r: GRow) => setOpenKey(r.key)
@@ -198,16 +201,17 @@ function GeneralView({ food, g }: { food: Food; g: General }) {
   return (
     <>
       <div className="flex flex-wrap items-center gap-2">
-        <ViewTabs label="Visualização" options={VIEWS} enabled={VIEWS.map((v) => v.id)} value={view} onChange={setView} />
-        <Button className="ml-auto" onClick={() => setEdit('new')}>
-          <Plus aria-hidden className="h-4 w-4" /> Item
-        </Button>
+        <ViewTabs label="Visualização" options={VIEWS} enabled={views.enabled} value={view} onChange={setView} />
+        <div className="ml-auto flex flex-wrap items-center gap-2">
+          {view !== 'table' && view !== 'list' && <SearchBox className="tb-search" label="Buscar nas compras" value={q} onChange={setQ} />}
+          <ViewsMenu pageLabel="Compras gerais" options={VIEWS} enabled={views.enabled} onToggle={views.toggle} onMove={views.move} />
+          <Button size="sm" onClick={() => setEdit('new')}>
+            <Plus aria-hidden /> Item
+          </Button>
+        </div>
       </div>
       {view !== 'table' && view !== 'list' && (
         <div className="flex flex-wrap items-center gap-1">
-          <label className="fd-search">
-            <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Buscar por nome ou descrição" aria-label="Buscar nas compras" />
-          </label>
           {Object.keys(ORIGIN_LABEL).map((o) => (
             <Cap key={o} text={ORIGIN_LABEL[o]} color={ORIGIN_COLOR[o]} className={origin === o ? 'is-on' : undefined} onClick={() => setOrigin(origin === o ? null : o)} />
           ))}

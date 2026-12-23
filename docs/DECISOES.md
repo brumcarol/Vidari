@@ -1192,3 +1192,11 @@ Ela não quis Materiais e Biblioteca iguais ao Fichário: viraram páginas comun
 - “O que posso fazer” só sugere o que tem quantidade de tudo no estoque; unidades diferentes não são adivinhadas (g↔kg e ml↔L são convertidas).
 - Casa: as semanais ficam só em “Esta semana” (menos as atrasadas, que também aparecem em Hoje). O check da semana marca hoje; se hoje já foi, o último dia da semana ainda sem check.
 - Diário: `AutoText` ajusta a altura ao texto; `Book` tem as setas na própria página. A folha da esquerda, em Hoje, é a do dia anterior, só para ler.
+
+## D285 — Padrão das páginas inteiras, Mercado por listas, Caderno do Diário e Oficina (23/12)
+- **Páginas de item:** sem espaço vazio entre a faixa e o conteúdo; o bloco da esquerda some quando não tem nada, e sem ficha à direita ele ocupa a largura toda. Toda seção fica em bloco branco.
+- **Treinos:** os dias da semana ficam só em `fit_sessions.weekdays` e mudam por `useFitDays` (o hábito ligado acompanha). A montagem não guarda mais rascunho para treinos: vale na hora. No Calendário o treino entra também na semana e no mês.
+- **Mercado:** a página mostra as listas em cartões (Para comprar | Histórico); a lista abre a nota. Itens sem lista viram um cartão próprio. A lista nova já aceita itens. Terminar a compra leva ao Histórico.
+- **Diário:** Hoje e Caderno são uma página só (`/palavras/meu-diario/dia`; `/caderno` redireciona). Faixa com o que há para preencher, folha com emocional, perguntas e escrita livre; a página seguinte é a das páginas extras. Em dias passados, as perguntas sem resposta ficam escondidas. Modelos dela têm nome e desenho próprios.
+- **Oficina:** modelo A da prévia com o círculo colorido do B; reescrever acontece embaixo do verso. Escrever usa só o que é dela (poemas, fragmentos) e uma lista curta de palavras comuns para as rimas, sem IA.
+- O olho fica onde há jeitos de ver a mesma coisa. Abas que são partes de uma página (ex.: Rotina de treinos, Minha evolução) seguem sem ele.

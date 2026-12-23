@@ -1,3 +1,4 @@
+import { useFitDays } from './fitDays'
 import { useCreateFlow } from '../common/createFlow'
 import { useState } from 'react'
 import { Plus, X } from 'lucide-react'
@@ -507,6 +508,7 @@ function SessionForm({ data, session, draft, onDone, onCreated }: { data: Health
     notes: s?.notes ?? '',
     habitId: s?.habitId ?? '',
   })
+  const setDays = useFitDays()
   const [weekdays, setWeekdays] = useState<number[]>(s?.weekdays ?? (draft.weekday !== undefined ? [draft.weekday] : []))
   const [error, setError] = useState<string | null>(null)
   const set = (k: keyof typeof f) => (e: { target: { value: string } }) => setF({ ...f, [k]: e.target.value })
@@ -525,8 +527,10 @@ function SessionForm({ data, session, draft, onDone, onCreated }: { data: Health
       toast({ message: `Hábito “${name}” criado em Hábitos e ligado a este treino.` })
     }
     const rec = { name, modality: t(f.modality), focus: t(f.focus), objective: t(f.objective), description: t(f.description), weekdays: [...weekdays].sort(), period: t(f.period), time: f.time || null, durationMin: dur, notes: t(f.notes), habitId }
-    if (s) update.mutate({ id: s.id, patch: rec })
-    else {
+    if (s) {
+      update.mutate({ id: s.id, patch: rec })
+      if (habitId && String(rec.weekdays) !== String(s.weekdays)) setDays({ id: s.id, habitId }, rec.weekdays)
+    } else {
       const id = insert.mutate({ ...rec, items: [], planOrder: {}, color: null, archived: false, position: Date.now() })
       return flow.after(id, () => (onCreated?.(id), onDone()), 'Série criada')
     }

@@ -64,7 +64,7 @@ test('fluxo real: ingrediente → receita → refeição → gerar lista → com
   // 5) o mesmo item no Mercado de Compras (Finanças): peguei 2 pacotes × o preço de lá, e o total soma sozinho
   await page.goto('/pilares/financas/compras/mercado')
   await expect(page.getByRole('heading', { level: 1, name: 'Mercado' })).toBeVisible()
-  await page.getByRole('button', { name: 'Compra da semana' }).click()
+  await page.getByRole('button', { name: 'Abrir a lista Compra da semana' }).click()
   await page.getByRole('button', { name: 'Peguei: Arroz teste' }).click()
   await page.getByLabel('Preço de Arroz teste').fill('12,50')
   await page.getByLabel('Preço de Arroz teste').press('Enter')
@@ -82,8 +82,24 @@ test('fluxo real: ingrediente → receita → refeição → gerar lista → com
   await c.getByLabel('Estabelecimento').fill('Mercado do bairro')
   await expect(c.getByLabel('Valor (R$)')).toHaveValue('12,5')
   await c.getByRole('button', { name: 'Terminar', exact: true }).click()
-  await expect(page.getByText('lançada em Finanças')).toBeVisible()
-  await expect(page.getByRole('button', { name: 'Lançar em Finanças' })).toHaveCount(0)
+  // terminou: vai para o Histórico, com o total pago
+  const feita = page.getByRole('list', { name: 'Listas concluídas' }).getByRole('button', { name: 'Abrir a lista Compra da semana' })
+  await expect(feita).toContainText('em Finanças')
+  await expect(feita).toContainText('R$ 12,50')
+  // uma lista nova já nasce com itens e fica na página do Mercado
+  await page.getByRole('button', { name: 'Nova lista' }).click()
+  const nl = page.getByRole('dialog')
+  await nl.getByRole('textbox', { name: 'Nome', exact: true }).fill('Lista de teste')
+  await nl.getByLabel('Itens', { exact: true }).fill('leite (teste), pão (teste)')
+  await nl.getByRole('button', { name: 'Pôr', exact: true }).click()
+  await nl.getByRole('button', { name: 'Criar lista' }).click()
+  await expect(page.getByRole('group', { name: 'leite (teste)', exact: true })).toBeVisible()
+  await page.getByRole('button', { name: 'Listas', exact: true }).click()
+  await expect(page.getByRole('button', { name: 'Abrir a lista Lista de teste' })).toContainText('leite (teste), pão (teste)')
+  // e o que foi digitado aparece na lista também pela porta da Alimentação
+  await page.goto('/corpo/alimentacao/mercado')
+  await page.getByRole('button', { name: 'Abrir a lista Lista de teste' }).click()
+  await expect(page.getByRole('group', { name: 'pão (teste)', exact: true })).toBeVisible()
   await page.goto('/pilares/financas/despesas-variaveis')
   await expect(page.getByText('Compra da semana').first()).toBeVisible()
 

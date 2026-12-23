@@ -93,6 +93,15 @@ export function GoalsPage() {
     <MyOrderScope order={order}>
       <PageHeader page={page} />
       <div className="mx-auto flex max-w-[1240px] flex-col gap-5 px-4 pb-48 pt-6 tablet:px-8 tablet:pb-36">
+        <StatStrip
+          label="Resumo das metas"
+          items={[
+            { label: activeGoals.length === 1 ? 'Meta ativa' : 'Metas ativas', value: activeGoals.length },
+            { label: activeProjects.length === 1 ? 'Projeto em andamento' : 'Projetos em andamento', value: activeProjects.length },
+            { label: 'Progresso médio', value: `${avg}%`, pct: avg },
+            { label: lateSteps === 1 ? 'Etapa atrasada' : 'Etapas atrasadas', value: lateSteps, tone: 'late', pct: lateSteps ? 100 : 0 },
+          ]}
+        />
         <div className="page-toolbar">
           <ViewTabs label="Visualização das metas" options={OPTIONS} enabled={views.enabled} value={view} onChange={setPicked} />
           <div className="ml-auto flex flex-wrap items-center gap-2">
@@ -143,15 +152,6 @@ export function GoalsPage() {
             {view === 'table' && <Table entries={entries} today={today} onOpen={open} />}
           </>
         )}
-        <StatStrip
-          label="Resumo das metas"
-          items={[
-            { label: activeGoals.length === 1 ? 'Meta ativa' : 'Metas ativas', value: activeGoals.length },
-            { label: activeProjects.length === 1 ? 'Projeto em andamento' : 'Projetos em andamento', value: activeProjects.length },
-            { label: 'Progresso médio', value: `${avg}%`, pct: avg },
-            { label: lateSteps === 1 ? 'Etapa atrasada' : 'Etapas atrasadas', value: lateSteps, tone: 'late', pct: lateSteps ? 100 : 0 },
-          ]}
-        />
       </div>
 
       <GoalDialog
@@ -287,7 +287,7 @@ const kickerOf = (e: Entry) => [pillarOf(e) ? PILLARS[pillarOf(e)!].name : 'Sem 
 
 function GoalCard({ e, src, today, onOpen }: { e: GoalEntry; src: ListProps['src']; today: string; onOpen: () => void }) {
   return (
-    <article className="mgp-goal" aria-label={`Meta: ${titleOf(e)}`} style={{ '--p': colorOf(pillarOf(e)) } as React.CSSProperties}>
+    <article className="mgp-goal" aria-label={`Meta: ${titleOf(e)}`} style={{ '--p': colorOf(pillarOf(e)), '--n': Math.min(100, Math.max(0, pctOf(e))) } as React.CSSProperties}>
       <Ring e={e} />
       <div className="mgp-t">
         <span className="mgp-k">{kickerOf(e)}</span>

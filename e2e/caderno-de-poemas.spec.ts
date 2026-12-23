@@ -130,10 +130,12 @@ test('Poemas: Laboratório salva o exercício, Oficina analisa sem mudar e o Map
   await expect(page.getByText('Palavras para usar')).toBeVisible()
 
   await page.goto('/palavras/poemas/oficina')
-  await expect(page.getByRole('heading', { name: 'Repetições' })).toBeVisible()
-  await expect(page.getByText('“lembro” (2×)')).toBeVisible()
+  await expect(page.getByText('O que reparar')).toBeVisible()
+  await expect(page.getByText(/“lembro” 2 vezes/)).toBeVisible()
   await page.getByRole('button', { name: 'Reconstruir o verso: lembro da rua' }).click()
   await expect(page.getByLabel('Rascunho do verso')).toHaveValue('lembro da rua')
+  await page.getByRole('button', { name: 'Escrever', exact: true }).click()
+  await expect(page.getByRole('textbox', { name: 'Texto do poema' })).toHaveValue('lembro da rua\nlembro do pão (exemplo)')
 
   await page.goto('/palavras/poemas/mapa')
   const nums = page.locator('.pm-nums')

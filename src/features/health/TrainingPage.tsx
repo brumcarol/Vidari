@@ -1,3 +1,4 @@
+import { useFitDays } from './fitDays'
 import { useMemo, useState, type CSSProperties } from 'react'
 import { Link } from '@tanstack/react-router'
 import { ArrowDown, ArrowUp, CalendarCheck, CalendarDays, CalendarRange, Check, ChevronLeft, ChevronRight, Heart, History, ListChecks, Play, Plus, Search, TrendingUp, X } from 'lucide-react'
@@ -324,7 +325,7 @@ function TodayCard({ data, session: s, done }: { data: HealthData; session: FitS
 function WeekTab({ data, onNew }: { data: HealthData; onNew: (d: SessionDraft) => void }) {
   const today = todayISO()
   const ws = weekStart(today)
-  const update = useUpdate('fit_sessions')
+  const setDays = useFitDays()
   const openItem = useOpenItem()
   const [pick, setPick] = useState<{ wd: number; modality: string } | null>(null)
   const logsOf = (iso: string, id: string) => data.logs.filter((l) => l.date === iso && l.sessionId === id)
@@ -335,7 +336,7 @@ function WeekTab({ data, onNew }: { data: HealthData; onNew: (d: SessionDraft) =
       enqueue('fit_sessions', 'update', sid, { planOrder: { ...s.planOrder, [String(wd)]: order }, updatedAt: now })
     }
   }
-  const removeFromDay = (s: FitSession, wd: number) => update.mutate({ id: s.id, patch: { weekdays: s.weekdays.filter((d) => d !== wd) } })
+  const removeFromDay = (s: FitSession, wd: number) => setDays(s, s.weekdays.filter((d) => d !== wd))
   return (
     <section className="flex flex-col gap-3" aria-label="Plano da semana">
       <div className="tr-week">
@@ -444,7 +445,7 @@ function MonthTab({ data }: { data: HealthData }) {
 
 /** Escolher o treino de um dia (o mesmo treino pode estar em vários dias). */
 function DayPickDialog({ data, pick, onClose, onNew }: { data: HealthData; pick: { wd: number; modality: string } | null; onClose: () => void; onNew: (d: SessionDraft) => void }) {
-  const update = useUpdate('fit_sessions')
+  const setDays = useFitDays()
   const [modality, setModality] = useState('')
   const mods = weekModalities(data.sessions)
   const m = pick?.modality || modality
@@ -452,7 +453,7 @@ function DayPickDialog({ data, pick, onClose, onNew }: { data: HealthData; pick:
   const toggle = (s: FitSession) => {
     if (!pick) return
     const on = s.weekdays.includes(pick.wd)
-    update.mutate({ id: s.id, patch: { weekdays: on ? s.weekdays.filter((d) => d !== pick.wd) : [...s.weekdays, pick.wd].sort() } })
+    setDays(s, on ? s.weekdays.filter((d) => d !== pick.wd) : [...s.weekdays, pick.wd])
   }
   return (
     <Dialog open={!!pick} onOpenChange={(o) => !o && (onClose(), setModality(''))} title={pick ? `${WEEKDAY_LONG[pick.wd]}${m ? ` · ${m}` : ''}` : ''} eyebrow="Escolher o treino do dia">

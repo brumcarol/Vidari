@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Link, useNavigate } from '@tanstack/react-router'
 import { pageByKey } from '@/config/navigation'
-import { useCollection, useUpdate } from '@/data/hooks'
+import { useCollection, useInsert, useUpdate } from '@/data/hooks'
 import { Button } from '@/design-system/components'
 import type { Book } from '@/domain/entities'
 import { bookCounts, bookStatusPatch, booksToReview, logPage, readingPct, readingYear } from '@/domain/books'
@@ -75,7 +75,6 @@ export function LibraryPage() {
               label: 'Estante',
               size: 'g',
               fit: true,
-              bare: true,
               action: (
                 <Link to="/biblioteca/estante" className="text-brand">
                   abrir a Estante ›
@@ -97,7 +96,6 @@ export function LibraryPage() {
               label: 'Últimos lidos',
               w: 1.75,
               fit: true,
-              bare: true,
               body: last.length ? (
                 <div className="p-rail" role="list" aria-label="Últimos lidos">
                   {last.map((b) => (
@@ -175,6 +173,8 @@ function OpenBook({ list, today, onOpen }: { list: Book[]; today: string; onOpen
   const update = useUpdate('books')
   const [picked, setPicked] = useState<string | null>(null)
   const [page, setPage] = useState('')
+  const [note, setNote] = useState('')
+  const insertEntry = useInsert('reading_entries')
   const b = list.find((x) => x.id === picked) ?? list[0]
   if (!b)
     return (
@@ -191,7 +191,10 @@ function OpenBook({ list, today, onOpen }: { list: Book[]; today: string; onOpen
     const n = Number(page)
     if (!page.trim() || !Number.isFinite(n)) return
     update.mutate({ id: b.id, patch: logPage(b, n, today, newId().slice(0, 8)) })
+    // com comentário, vira também um registro no Diário de leitura
+    if (note.trim()) insertEntry.mutate({ bookId: b.id, date: today, page: Math.min(n, b.pages ?? n), pageFrom: b.currentPage ?? null, minutes: null, topic: null, chapter: null, body: note.trim(), feelings: [], liked: null, disliked: null, reflections: null, quotes: [], photos: [] })
     setPage('')
+    setNote('')
   }
   const others = list.filter((x) => x.id !== b.id)
   return (
@@ -221,9 +224,8 @@ function OpenBook({ list, today, onOpen }: { list: Book[]; today: string; onOpen
         <span className="obook-bar" aria-hidden>
           <i style={{ width: `${pct ?? 0}%` }} />
         </span>
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="obook-up">
           <input
-            className="input input-sm"
             inputMode="numeric"
             placeholder="página"
             aria-label={`Página em que estou em ${b.title}`}
@@ -231,6 +233,7 @@ function OpenBook({ list, today, onOpen }: { list: Book[]; today: string; onOpen
             onChange={(e) => setPage(e.target.value.replace(/\D/g, '').slice(0, 5))}
             onKeyDown={(e) => e.key === 'Enter' && save()}
           />
+          <input className="is-note" placeholder="um comentário (opcional)" aria-label={`Comentário sobre ${b.title}`} value={note} maxLength={4000} onChange={(e) => setNote(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && save()} />
           <Button size="sm" onClick={save} disabled={!page.trim()}>
             Anotar
           </Button>
@@ -245,7 +248,7 @@ function OpenBook({ list, today, onOpen }: { list: Book[]; today: string; onOpen
             </li>
             {others.map((x) => (
               <li key={x.id}>
-                <button type="button" onClick={() => (setPicked(x.id), setPage(''))} aria-label={`Abrir nas páginas: ${x.title}`}>
+                <button type="button" onClick={() => (setPicked(x.id), setPage(''), setNote(''))} aria-label={`Abrir nas páginas: ${x.title}`}>
                   <Poster src={x.cover} title={x.title} className="poster-xs" />
                   <b>{x.title}</b>
                 </button>

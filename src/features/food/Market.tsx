@@ -1,6 +1,8 @@
+import { StockShape } from './Shapes'
+import { fold } from '@/lib/search'
 import { FlowAnother, useCreateFlow } from '../common/createFlow'
 import { Fragment, useMemo, useState } from 'react'
-import { Check, ListPlus, Pencil, Plus, Sparkles, Trash2 } from 'lucide-react'
+import { Check, ChevronLeft, ListPlus, Pencil, Plus, ShoppingBasket, Sparkles, Trash2 } from 'lucide-react'
 import { Button, Dialog, SelectField, TextArea, TextField } from '@/design-system/components'
 import type { FoodMeal, MealSlot, ShopItem, ShopList } from '@/domain/entities'
 import { addDays, consolidate, convertQty, daysBetween, foodEmoji, fmtMoney, fmtQty, MEAL_SLOT_LABELS, needsOf, needsOfMeals, PLAN_SLOTS, restockQty, round, toBuy, weekStart, type Consolidated } from '@/domain/food'
@@ -15,7 +17,6 @@ import type { Food } from './useFood'
 
 const dm = (iso: string) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}`
 export const LIST_PRESETS = ['Compra do mês', 'Compra da semana', 'Reposição de casa', 'Alimentação', 'Beleza', 'Compras específicas', 'Compra rápida']
-const SOURCE_COLORS: Record<string, string> = { refeicao: '#4f6fb0', receita: '#4f6fb0', montagem: '#b0703a', estoque: '#8a8399', wishlist: '#c2577f', beleza: '#b0507a', avulso: '#7d7790', lavanderia: '#3f8f8f' }
 
 /** No carrinho: pegou, mas a compra ainda não terminou (só então entra no estoque). */
 export const inCart = (s: ShopItem) => s.status === 'selecionado' && s.boughtQty != null
@@ -50,7 +51,7 @@ export function MarketView({ food, scope, listId, onList, onOpen }: { food: Food
   const list = listId ? food.lists.find((l) => l.id === listId) : undefined
   const visible = (s: ShopItem) => (scope === 'tudo' ? s.kind === 'mercado' || !!s.listId : s.kind === 'mercado' && food.isFood(s))
   const open = food.lists.filter((l) => l.status === 'aberta')
-  const rows = food.shop.filter((s) => visible(s) && s.status !== 'cancelado' && (list ? s.listId === list.id : s.status !== 'comprado' || s.boughtOn === todayISO()))
+  const rows = food.shop.filter((s) => s.status !== 'cancelado' && (list ? s.listId === list.id : visible(s) && !s.listId && s.status !== 'comprado'))
   const sum = (l: ShopItem[], k: 'priceEst' | 'paid') => round(l.reduce((t, s) => t + (s[k] ?? 0), 0), 2)
   const cart = rows.filter(inCart)
   const got = rows.filter((s) => inCart(s) || s.status === 'comprado')
@@ -76,32 +77,53 @@ export function MarketView({ food, scope, listId, onList, onOpen }: { food: Food
     const unit = s.paid != null && countOf(s) ? s.paid / countOf(s) : null
     patch(s, { boughtQty: round(n * packOf(s), 3), paid: unit != null ? round(unit * n, 2) : null })
   }
-  const tab = hist ? 'hist' : (list?.id ?? '')
+  // sem lista escolhida, a página mostra as listas; os itens soltos (sem lista) viram um cartão
+  const [loose, setLoose] = useState(false)
+  const looseRows = food.shop.filter((x) => visible(x) && !x.listId && x.status !== 'cancelado' && x.status !== 'comprado')
+  const inside = !!list || loose
+  const leave = () => (setLoose(false), onList(null))
+  const created = (id: string, addNow = false) => {
+    setHist(false)
+    onList(id)
+    if (addNow) setAdd(true)
+  }
   return (
     <>
-      <div className="xbar">
-        <CountChips
-          label="Listas"
-          value={tab}
-          onChange={(v) => (setHist(v === 'hist'), v !== 'hist' && onList(v || null))}
-          options={[{ value: '', label: 'Tudo pendente' }, ...open.map((l) => ({ value: l.id, label: l.name })), ...(list && closed ? [{ value: list.id, label: `${list.name} (concluída)` }] : []), { value: 'hist', label: 'Histórico' }]}
-        />
-        <div className="xbar-find">
-          <Button size="sm" variant="secondary" onClick={() => setEditList('new')}>
-            <ListPlus aria-hidden className="h-4 w-4" /> Lista
+      <div className="page-toolbar">
+        {inside ? (
+          <Button size="sm" variant="secondary" onClick={leave}>
+            <ChevronLeft aria-hidden /> Listas
           </Button>
+        ) : (
+          <CountChips label="Listas de compras" value={hist ? 'hist' : 'abertas'} onChange={(v) => setHist(v === 'hist')} options={[{ value: 'abertas', label: 'Para comprar', n: open.length }, { value: 'hist', label: 'Histórico', n: food.lists.filter((l) => l.status === 'concluida').length }]} />
+        )}
+        <div className="ml-auto flex flex-wrap items-center gap-2">
           <Button size="sm" variant="secondary" onClick={() => setGen(true)}>
-            <Sparkles aria-hidden className="h-4 w-4" /> Gerar lista
+            <Sparkles aria-hidden /> Gerar lista
+          </Button>
+          <Button size="sm" onClick={() => setEditList('new')}>
+            <ListPlus aria-hidden /> Nova lista
           </Button>
         </div>
       </div>
-      {hist ? (
-        <MarketHistory food={food} scope={scope} onList={(id) => (setHist(false), onList(id))} onOpen={onOpen} />
+      {!inside && hist ? (
+        <MarketHistory food={food} scope={scope} onList={onList} onOpen={onOpen} />
+      ) : !inside ? (
+        open.length || looseRows.length ? (
+          <ul className="mk-lists" aria-label="Listas para comprar">
+            {open.map((l) => (
+              <ListCard key={l.id} food={food} name={l.name} sub={[l.plannedFor ? `para ${longDate(l.plannedFor)}` : null, l.store].filter(Boolean).join(' · ')} rows={food.shop.filter((x) => x.listId === l.id && x.status !== 'cancelado')} onOpen={() => onList(l.id)} />
+            ))}
+            {looseRows.length > 0 && <ListCard food={food} name="Itens sem lista" sub="o que você foi anotando" rows={looseRows} onOpen={() => setLoose(true)} />}
+          </ul>
+        ) : (
+          <div className="card fd-empty">Nenhuma lista para comprar. Crie uma em Nova lista ou monte pelo cardápio em Gerar lista.</div>
+        )
       ) : (
         <div className="mk-note">
-          <section aria-label={list ? `Lista ${list.name}` : 'Mercado'}>
+          <section aria-label={list ? `Lista ${list.name}` : 'Itens sem lista'}>
             <header>
-              <h2>{list ? list.name : 'Tudo pendente'}</h2>
+              <h2>{list ? list.name : 'Itens sem lista'}</h2>
               <small>{rows.length ? `${got.length} de ${rows.length} ${closed ? 'comprados' : 'no carrinho'}` : ''}</small>
               {list && (
                 <button type="button" className="icon-btn" aria-label="Editar lista" onClick={() => setEditList(list)}>
@@ -203,8 +225,8 @@ export function MarketView({ food, scope, listId, onList, onOpen }: { food: Food
       )}
       <GenerateDialog food={food} open={gen} onClose={() => setGen(false)} initial={{ mode: 'semana', from: weekStart(todayISO()), to: addDays(weekStart(todayISO()), 6) }} listId={list?.status === 'aberta' ? list.id : undefined} onCreated={onList} />
       {add && <AddMarketItem food={food} scope={scope} listId={list?.status === 'aberta' ? list.id : null} onClose={() => setAdd(false)} />}
-      {editList && <ListDialog food={food} list={editList === 'new' ? null : editList} onClose={() => setEditList(null)} onCreated={onList} onDeleted={() => onList(null)} />}
-      {done && <FinishDialog food={food} list={list ?? null} rows={rows} onClose={() => setDone(false)} />}
+      {editList && <ListDialog food={food} list={editList === 'new' ? null : editList} onClose={() => setEditList(null)} onCreated={(id, empty) => created(id, empty)} onDeleted={leave} />}
+      {done && <FinishDialog food={food} list={list ?? null} rows={rows} onClose={(ok) => (setDone(false), ok && (leave(), setHist(true)))} />}
       {edit && <EditMarketItem food={food} s={edit} onClose={() => setEdit(null)} onOpen={(id) => (setEdit(null), onOpen(id))} />}
     </>
   )
@@ -255,7 +277,34 @@ function EditMarketItem({ food, s, onClose, onOpen }: { food: Food; s: ShopItem;
 }
 
 /** Terminar a compra: o que está no carrinho vira comprado, entra no estoque com o preço e (se ela quiser) vai para Finanças, uma vez só. */
-function FinishDialog({ food, list, rows, onClose }: { food: Food; list: ShopList | null; rows: ShopItem[]; onClose: () => void }) {
+/** Uma lista em cartão: o nome, os desenhos dos itens, o resumo e o total. */
+function ListCard({ food, name, sub, rows, paid, onOpen }: { food: Food; name: string; sub: string; rows: ShopItem[]; paid?: number; onOpen: () => void }) {
+  const est = round(rows.reduce((t, r) => t + (r.priceEst ?? 0), 0), 2)
+  const got = rows.filter((r) => inCart(r) || r.status === 'comprado').length
+  return (
+    <li>
+      <button type="button" className="mk-list" onClick={onOpen} aria-label={`Abrir a lista ${name}`}>
+        <span className="mk-pics" aria-hidden>
+          {rows.slice(0, 4).map((r) => {
+            // o desenho sai do nome e da categoria; aqui sempre cheio, porque é o que vai ser comprado
+            const it = r.itemId ? food.byId.get(r.itemId) : undefined
+            return <span key={r.id}><StockShape it={{ ...it, name: r.name, marketCat: it?.marketCat ?? r.category, stock: 6, stockIdeal: 6 } as Parameters<typeof StockShape>[0]['it']} /></span>
+          })}
+          {!rows.length && <span><ShoppingBasket /></span>}
+        </span>
+        <b>{name}</b>
+        {sub && <small>{sub}</small>}
+        <span className="mk-sum">{rows.length ? rows.slice(0, 6).map((r) => r.name).join(', ') + (rows.length > 6 ? ` e mais ${rows.length - 6}` : '') : 'ainda sem itens'}</span>
+        <span className="mk-foot">
+          <small>{paid != null ? `${rows.length} ${rows.length === 1 ? 'item' : 'itens'}` : got ? `${got} de ${rows.length} no carrinho` : `${rows.length} ${rows.length === 1 ? 'item' : 'itens'}`}</small>
+          <b>{paid != null ? fmtMoney(paid) : est ? `previsto ${fmtMoney(est)}` : ''}</b>
+        </span>
+      </button>
+    </li>
+  )
+}
+
+function FinishDialog({ food, list, rows, onClose }: { food: Food; list: ShopList | null; rows: ShopItem[]; onClose: (ok?: boolean) => void }) {
   const today = todayISO()
   const cart = rows.filter(inCart)
   const got = list ? rows.filter((r) => inCart(r) || r.status === 'comprado') : cart
@@ -288,7 +337,7 @@ function FinishDialog({ food, list, rows, onClose }: { food: Food; list: ShopLis
     }
     if (keep && !closed) for (const s of left) food.updateShop.mutate({ id: s.id, patch: { listId: null } })
     if (launch && !target.expenseId) food.launchExpense({ kind: 'list', list: { ...target, doneOn: day, store: where } }, num(amount) ?? 0, cat)
-    onClose()
+    onClose(true)
   }
   return (
     <Dialog side open onOpenChange={(o) => !o && onClose()} title={closed ? `Lançar: ${list.name}` : 'Terminar compra'}>
@@ -324,7 +373,7 @@ function FinishDialog({ food, list, rows, onClose }: { food: Food; list: ShopLis
           </>
         )}
         <div className="flex justify-end gap-2">
-          <Button variant="secondary" onClick={onClose}>
+          <Button variant="secondary" onClick={() => onClose()}>
             Ainda não
           </Button>
           <Button type="submit">{closed ? 'Lançar' : 'Terminar'}</Button>
@@ -339,30 +388,17 @@ function MarketHistory({ food, scope, onList, onOpen }: { food: Food; scope: 'al
   const buys = food.moves.filter((m) => m.reason === 'compra' && (scope === 'tudo' || food.marketCatOf(food.byId.get(m.itemId)?.marketCat)?.group !== 'casa')).sort((a, b) => b.day.localeCompare(a.day)).slice(0, 200)
   return (
     <>
-      <h3 className="fd-h3">Listas concluídas</h3>
       {done.length ? (
-        <div className="nt-scroll">
-          <table className="nt-table" aria-label="Listas concluídas">
-            <thead><tr><th>Lista</th><th>Concluída</th><th>Itens</th><th>Pago</th><th>Finanças</th></tr></thead>
-            <tbody>
-              {done.map((l) => {
-                const t = food.listTotals(l.id)
-                return (
-                  <tr key={l.id}>
-                    <td><button type="button" className="fd-link font-semibold" onClick={() => onList(l.id)}>{l.name}</button></td>
-                    <td>{l.doneOn ? longDate(l.doneOn) : '—'}</td>
-                    <td>{t.rows.length}</td>
-                    <td>{t.paid ? fmtMoney(t.paid) : '—'}</td>
-                    <td>{l.expenseId ? <Cap text="lançada" color="#4e8a6a" /> : <Cap text="não lançada" color="#8a8399" />}</td>
-                  </tr>
-                )
-              })}
-            </tbody>
-          </table>
-        </div>
+        <ul className="mk-lists" aria-label="Listas concluídas">
+          {[...done].sort((x, y) => (y.doneOn ?? '').localeCompare(x.doneOn ?? '')).map((l) => {
+            const t = food.listTotals(l.id)
+            return <ListCard key={l.id} food={food} name={l.name} sub={[l.doneOn ? longDate(l.doneOn) : null, l.store, l.expenseId ? 'em Finanças' : 'fora de Finanças'].filter(Boolean).join(' · ')} rows={t.rows} paid={t.paid} onOpen={() => onList(l.id)} />
+          })}
+        </ul>
       ) : (
-        <p className="m-0 text-sm text-muted">Nenhuma lista concluída ainda.</p>
+        <div className="card fd-empty">Nenhuma compra terminada ainda.</div>
       )}
+      <section className="card min-w-0 flex flex-col gap-2">
       <h3 className="fd-h3">Compras registradas (preços)</h3>
       {buys.length ? (
         <div className="nt-scroll">
@@ -388,6 +424,7 @@ function MarketHistory({ food, scope, onList, onOpen }: { food: Food; scope: 'al
       ) : (
         <p className="m-0 text-sm text-muted">Ainda sem compras com preço. Ao marcar um item como comprado, o preço entra aqui.</p>
       )}
+      </section>
     </>
   )
 }
@@ -462,7 +499,7 @@ export function BuyDialog({ food, s, onClose, extra }: { food: Food; s: ShopItem
   )
 }
 
-export function ListDialog(props: { food: Food; list: ShopList | null; onClose: () => void; onCreated?: (id: string) => void; onDeleted?: () => void }) {
+export function ListDialog(props: { food: Food; list: ShopList | null; onClose: () => void; onCreated?: (id: string, empty: boolean) => void; onDeleted?: () => void }) {
   const { list, onClose } = props
   return (
     <Dialog open onOpenChange={(o) => !o && onClose()} title={list ? `Editar ${list.name}` : 'Nova lista'}>
@@ -475,12 +512,28 @@ function ListDialogBody({ food, list, onClose, onCreated, onDeleted }: Parameter
   const [f, setF] = useState({ name: list?.name ?? '', plannedFor: list?.plannedFor ?? '', category: list?.category ?? '', store: list?.store ?? '', notes: list?.notes ?? '' })
   const set = (k: keyof typeof f) => (e: { target: { value: string } }) => setF((s) => ({ ...s, [k]: e.target.value }))
   const flow = useCreateFlow()
+  const [items, setItems] = useState<string[]>([])
+  const [item, setItem] = useState('')
+  const addItem = () => {
+    const names = item.split(/[,;\n]/).map((x) => x.trim()).filter(Boolean)
+    if (names.length) setItems((l) => [...l, ...names.filter((n) => !l.some((x) => fold(x) === fold(n)))])
+    setItem('')
+  }
   const save = () => {
     const data = { name: f.name.trim().slice(0, 120), plannedFor: f.plannedFor || null, category: f.category.trim() || null, store: f.store.trim() || null, notes: f.notes.trim() || null }
     if (list) food.updateList.mutate({ id: list.id, patch: data })
     else {
       const id = food.insertList.mutate({ ...data, status: 'aberta', position: Date.now() })
-      return flow.after(id, () => (onCreated?.(id), onClose()), 'Lista criada')
+      const all = item.trim() ? [...items, item.trim()] : items
+      all.forEach((name, i) => {
+        // o que já existe no estoque vem com o cadastro; o resto entra só pelo nome
+        const it = food.items.find((x) => (x.kind === 'ingrediente' || x.kind === 'produto') && fold(x.name) === fold(name))
+        if (it) food.addToMarket([{ itemId: it.id, unit: it.unit ?? null, need: 0, buy: restockQty(it) || 1, sources: [{ t: 'avulso', id: null, label: 'escolhido' }] }], id)
+        else food.insertShop.mutate({ kind: 'mercado', listId: id, itemId: null, name: name.slice(0, 200), category: null, qty: 1, unit: null, priceEst: null, origin: 'avulso', sources: [], status: 'pendente', position: Date.now() + i } as never)
+      })
+      setItems([])
+      setItem('')
+      return flow.after(id, () => (onCreated?.(id, !all.length), onClose()), 'Lista criada')
     }
     onClose()
   }
@@ -493,6 +546,31 @@ function ListDialogBody({ food, list, onClose, onCreated, onDeleted }: Parameter
             {LIST_PRESETS.map((p) => (
               <Cap key={p} text={p} color="#8b6bb8" onClick={() => setF((s) => ({ ...s, name: p }))} />
             ))}
+          </div>
+        )}
+        {!list && (
+          <div className="mk-new">
+            <TextField label="Itens" list="mk-itens" value={item} onChange={(e) => setItem(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && item.trim() && (e.preventDefault(), addItem())} placeholder="ex.: arroz, leite, detergente" />
+            <Button variant="secondary" onClick={addItem} disabled={!item.trim()}>
+              <Plus aria-hidden /> Pôr
+            </Button>
+            <datalist id="mk-itens">
+              {food.items.filter((x) => x.kind === 'ingrediente' || x.kind === 'produto').map((x) => (
+                <option key={x.id} value={x.name} />
+              ))}
+            </datalist>
+            {items.length > 0 && (
+              <ul aria-label="Itens da lista nova">
+                {items.map((x) => (
+                  <li key={x}>
+                    {x}
+                    <button type="button" aria-label={`Tirar ${x}`} onClick={() => setItems((l) => l.filter((y) => y !== x))}>
+                      ×
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
           </div>
         )}
         <div className="grid gap-3 tablet:grid-cols-2">
@@ -652,8 +730,9 @@ function GenerateForm({ food, onClose, initial, listId, onCreated }: { food: Foo
     onClose()
   }
   return (
-    <Dialog open onOpenChange={(o) => !o && onClose()} title="Gerar lista" wide>
-      <div className="flex flex-col gap-3">
+    <Dialog side open onOpenChange={(o) => !o && onClose()} title="Gerar lista">
+      <div className="mk-gen">
+        <h3>Para quê?</h3>
         <CountChips label="De onde" value={mode} onChange={setMode} options={(Object.keys(GEN_LABELS) as GenMode[]).map((m) => ({ value: m, label: GEN_LABELS[m] }))} />
         {mode === 'receita' ? (
           <div className="flex flex-col gap-2">
@@ -699,26 +778,25 @@ function GenerateForm({ food, onClose, initial, listId, onCreated }: { food: Foo
           </label>
         )}
         {lines.length ? (
-          <div className="nt-scroll">
-            <table className="nt-table" aria-label="Lista gerada">
-              <thead><tr><th aria-label="Pôr" /><th>Item</th><th>Precisa</th><th>Tem</th><th>Comprar</th><th>De onde</th></tr></thead>
-              <tbody>
-                {lines.map((l) => {
-                  const st = state(l)
-                  return (
-                    <tr key={key(l.c)}>
-                      <td><input type="checkbox" aria-label={`Pôr ${l.it.name}`} checked={st.on} onChange={(e) => setEdits((x) => ({ ...x, [key(l.c)]: { ...st, on: e.target.checked } }))} /></td>
-                      <td className="font-semibold">{l.it.name}</td>
-                      <td className="tabular-nums">{l.c.need ? fmtQty(l.c.need, l.c.unit) : '—'}</td>
-                      <td className="tabular-nums">{l.it.stock == null ? '—' : fmtQty(l.it.stock, l.it.unit)}</td>
-                      <td><input className="fd-qty" aria-label={`Comprar de ${l.it.name}`} value={st.qty} inputMode="decimal" onChange={(e) => setEdits((x) => ({ ...x, [key(l.c)]: { on: true, qty: e.target.value } }))} /> <span className="text-xs text-muted">{l.c.unit ?? ''}</span></td>
-                      <td>{l.c.sources.slice(0, 3).map((s, i) => <Cap key={i} text={s.label} color={SOURCE_COLORS[s.t] ?? '#8a8399'} />)}{l.c.sources.length > 3 && <small className="text-muted"> +{l.c.sources.length - 3}</small>}</td>
-                    </tr>
-                  )
-                })}
-              </tbody>
-            </table>
-          </div>
+          <>
+            <h3>O que comprar</h3>
+            <ul className="mk-gl" aria-label="Lista gerada">
+              {lines.map((l) => {
+                const st = state(l)
+                return (
+                  <li key={key(l.c)} className={st.on ? 'is-on' : undefined}>
+                    <input type="checkbox" aria-label={`Pôr ${l.it.name}`} checked={st.on} onChange={(e) => setEdits((x) => ({ ...x, [key(l.c)]: { ...st, on: e.target.checked } }))} />
+                    <span>
+                      <b>{l.it.name}</b>
+                      <small>{[l.c.need ? `precisa ${fmtQty(l.c.need, l.c.unit)}` : null, l.it.stock == null ? null : `tem ${fmtQty(l.it.stock, l.it.unit)}`, l.c.sources.slice(0, 2).map((x) => x.label).join(', ')].filter(Boolean).join(' · ')}</small>
+                    </span>
+                    <input className="fd-qty" aria-label={`Comprar de ${l.it.name}`} value={st.qty} inputMode="decimal" onChange={(e) => setEdits((x) => ({ ...x, [key(l.c)]: { on: true, qty: e.target.value } }))} />
+                    <small>{l.c.unit ?? l.it.unit ?? 'un'}</small>
+                  </li>
+                )
+              })}
+            </ul>
+          </>
         ) : (
           <p className="m-0 text-sm text-muted">Nada para comprar nesse período (as refeições já feitas não entram; receitas sem ingredientes com quantidade também não).</p>
         )}
