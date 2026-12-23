@@ -1288,3 +1288,9 @@ Listas com data no Calendário; aviso de estoque da casa e dos gatos; dia de tre
 - Diário e subpáginas: caderno aberto e alto, com linhas; a cor do dia é a emoção; o Dia mostra um tema por vez.
 - Diário de leitura: o livro de agora em destaque; caderno do livro mais alto, com dados ao lado da capa, notas embaixo, avaliação guiada na folha ao lado e, nas próximas, as frases. Meu diário abre folheando.
 - Diário terapêutico: pergunta do dia, trilha da jornada, emoções em bolas de cor; Jornadas em portais (ou Sumário, no olho); Ferramentas e Revisões coloridas; Evolução com o antes e o agora; Arquivo como um livro por mês.
+
+## 23/12 (noite): Hobbies, cápsula flutuante, vela nova e janelinhas
+- Hobbies: o último praticado em destaque com os dias das duas últimas semanas; Praticando em quadros; Quero aprender com “Começar”; Em pausa; mural com as fotos mais novas. Sem foto, o hobby ganha um desenho do assunto.
+- Os botões de Sons e da Caixa de entrada viraram uma cápsula clara só. Tocando, o nome do som aparece ao lado.
+- Vela nova em todas as páginas, sem dourado; continua acendendo quando há prática espiritual no dia.
+- Janelinha da Caixa de entrada: papel com linhas e as guardadas por dia embaixo. Janelinha de Sons: o que toca em cima e os ambientes em cenas.

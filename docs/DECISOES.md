@@ -1163,3 +1163,9 @@ Ela não quis Materiais e Biblioteca iguais ao Fichário: viraram páginas comun
 - As frases do livro entram no caderno só para leitura; a fonte continua sendo `book.quotes` e os registros. Folha do caderno do livro: `LEAF = 1500` caracteres, 48rem de altura.
 - Na página inicial do Diário terapêutico saíram os números e a lista das 20 jornadas (estão em Jornadas e nas subpáginas), como na prévia aprovada.
 - `common/tones.ts` guarda as cinco cores usadas em folhas, bilhetes e jornadas; sem dourado.
+
+## D281 — Hobbies em Ateliê e cápsula flutuante (23/12)
+- Hobbies usa a chave de visualização `hobbies-2` (com `oldKey: 'hobbies'`). O destaque só sai da lista quando não há filtro. Trocar o status de quem está Praticando é na Tabela, no lápis ou na página do hobby. Os desenhos ficam em `hobbies/art.tsx`, escolhidos pelo nome e pela categoria.
+- A cápsula é só CSS: `.music-pill::before` desenha o fundo dos dois botões e `.fab` (Captura rápida) fica por cima, transparente. Mudar a altura de um pede mudar `.music-dock`, `.page-fabs` e o `::before` juntos.
+- `NowPlaying` com `panel` é a versão da janelinha, sem título nem “Parar tudo” (os dois estão no cabeçalho dela).
+- Testes: a pedido dela, em cada entrega rodam só os das partes que mudaram.

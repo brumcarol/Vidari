@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link } from '@tanstack/react-router'
-import { ExternalLink, Headphones, Music, Pause, Play, Plus, Star, Timer, Trash2, X } from 'lucide-react'
+import { ExternalLink, Headphones, Music, Pause, Play, Plus, Star, Timer, Trash2, Volume2, X } from 'lucide-react'
 import { useInsert, useRemove } from '@/data/hooks'
 import { Button, Segmented, TextField, PillGroup } from '@/design-system/components'
 import type { MusicLink } from '@/domain/entities'
@@ -11,6 +11,7 @@ import { embedUrl, sourceOf } from './embed'
 import { FREQ_CATEGORIES, FREQ_COLORS, needsHeadphones, type FreqCategory, type Frequency } from './frequencies'
 import type { Mix } from './mixes'
 import { levelOf, useMusic, volOf, type PanelTab, type SoundTab } from './store'
+import { Scene, sceneOf } from './art'
 import { customKey, useCustomSounds, useFrequencies, useMixes, useMixPrefs, useMusicLinks, usePlaying } from './useMusicData'
 
 const SOURCE_LABEL = { spotify: 'Spotify', youtube: 'YouTube', outro: 'Link' } as const
@@ -125,6 +126,7 @@ export function TimerControl() {
   const { timerEnd, setTimer } = useMusic()
   const [now, setNow] = useState(() => Date.now())
   const [custom, setCustom] = useState('')
+  const [chosen, setChosen] = useState<number | null>(null)
   useEffect(() => {
     if (!timerEnd) return
     const t = window.setInterval(() => setNow(Date.now()), 15_000)
@@ -137,7 +139,7 @@ export function TimerControl() {
         <Timer className="h-3.5 w-3.5" aria-hidden /> {left ? `Desliga em ${left} min` : 'Timer'}
       </span>
       {TIMERS.map((m) => (
-        <button key={m} type="button" className="chip chip-sm" aria-pressed={false} onClick={() => setTimer(m)}>
+        <button key={m} type="button" className="chip chip-sm" aria-pressed={!!timerEnd && chosen === m} onClick={() => (setChosen(m), setTimer(m))}>
           {m} min
         </button>
       ))}
@@ -169,8 +171,11 @@ export function TimerControl() {
   )
 }
 
-/** Tudo o que está tocando, com o volume de cada um, o timer, "Salvar ambiente" e "Parar tudo". */
-export function NowPlaying() {
+/**
+ * Tudo o que está tocando, com o volume de cada um, o timer, "Salvar ambiente" e "Parar tudo".
+ * `panel`: na janelinha de Sons, que já mostra em cima o nome do que toca e o botão de parar.
+ */
+export function NowPlaying({ panel }: { panel?: boolean } = {}) {
   const { sounds, tones, levels, vols, toneVols, loading, toggleSound, setLevel, setVol, toggleTone, setToneVol, volume, setVolume, stopAll, playing, play, open, setOpen } = useMusic()
   const infos = useSoundInfos()
   const freqs = useFrequencies()
@@ -179,9 +184,9 @@ export function NowPlaying() {
   const onTones = tones.map((id) => freqs.find((f) => f.id === id)).filter((f): f is Frequency => !!f)
   const any = on.length > 0 || onTones.length > 0 || !!current
   return (
-    <div className="amb-now">
-      <h3 className="amb-now-title">Tocando agora</h3>
-      {!any ? (
+    <div className={cn('amb-now', panel && 'is-panel')}>
+      {!panel && <h3 className="amb-now-title">Tocando agora</h3>}
+      {!any && panel ? null : !any ? (
         <p className="m-0 text-xs text-muted">Nada tocando. Toque num som, numa frequência ou num ambiente; dá para misturar vários.</p>
       ) : (
         <ul className="m-0 flex list-none flex-col gap-1.5 p-0" aria-label="Tocando agora">
@@ -235,16 +240,18 @@ export function NowPlaying() {
         </ul>
       )}
       <label className="flex items-center gap-2 text-xs text-muted">
-        Volume geral
+        {panel ? <Volume2 className="h-4 w-4" aria-hidden /> : 'Volume geral'}
         <input type="range" className="amb-volume" min={0} max={1} step={0.05} value={volume} onChange={(e) => setVolume(Number(e.target.value))} aria-label="Volume dos sons de ambiente" />
       </label>
       <TimerControl />
       {any && (
         <div className="flex flex-wrap items-center justify-end gap-2">
           {(on.length > 0 || onTones.length > 0) && <SaveMix />}
-          <Button size="sm" variant="secondary" onClick={stopAll}>
-            <Pause /> Parar tudo
-          </Button>
+          {!panel && (
+            <Button size="sm" variant="secondary" onClick={stopAll}>
+              <Pause /> Parar tudo
+            </Button>
+          )}
         </div>
       )}
     </div>
@@ -309,6 +316,24 @@ export function MixList({ showReady = true, removable, scroll }: { showReady?: b
               <Trash2 className="h-3.5 w-3.5" />
             </button>
           )}
+        </li>
+      ))}
+    </ul>
+  )
+}
+
+/** Os ambientes na janelinha: cada um uma cena, dois por linha; o que toca ganha a borda. */
+function MixTiles() {
+  const { ready, own } = useMixes()
+  const { mixId, playMix } = useMusic()
+  return (
+    <ul className="mp-tiles" aria-label="Ambientes">
+      {[...own, ...ready].map((m) => (
+        <li key={m.id}>
+          <button type="button" aria-pressed={mixId === m.id} onClick={() => playMix(m)} title={m.note}>
+            <Scene name={sceneOf(m)} />
+            <b>{m.name}</b>
+          </button>
         </li>
       ))}
     </ul>
@@ -478,12 +503,14 @@ const SOUND_TABS: { value: SoundTab; label: string }[] = [
 export function SoundTabs() {
   const { soundTab, setSoundTab } = useMusic()
   return (
-    <div className="flex flex-col gap-3">
+    <div className="mp-tabs">
       <Segmented label="Tipo de som" value={soundTab} onChange={setSoundTab} options={SOUND_TABS} />
-      {soundTab === 'ambientes' && <MixList scroll />}
-      {soundTab === 'sons' && <SoundGrid compact />}
-      {soundTab === 'frequencias' && <FrequencyGrid compact />}
-      <NowPlaying />
+      <div className="mp-pick">
+        {soundTab === 'ambientes' && <MixTiles />}
+        {soundTab === 'sons' && <SoundGrid compact />}
+        {soundTab === 'frequencias' && <FrequencyGrid compact />}
+      </div>
+      <NowPlaying panel />
       <Link to="/ouvir/sons" className="text-xs font-semibold text-brand">
         Abrir Sons ›
       </Link>

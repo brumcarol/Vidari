@@ -12,7 +12,7 @@ App pessoal de organização da vida (PWA). Leia antes de começar:
 
 ## Processo
 - Antes de criar ou mudar uma página, mostrar uma prévia visual (artefato) e esperar a aprovação. O que está em `docs/PROXIMAS-PARTES.md` já foi aprovado.
-- Depois: implementar, testar (`npx tsc -b`, `npx eslint src e2e`, `npx vitest run`, `npx playwright test --trace off` nos 3 tamanhos) e publicar direto na `main`. A `main` publica na Vercel (https://vidari-sigma.vercel.app).
+- Depois: implementar, testar (`npx tsc -b`, `npx eslint src e2e`, `npx vitest run`, `npx playwright test --trace off` nos 3 tamanhos, só os testes das partes que mudaram, a pedido dela em 23/12) e publicar direto na `main`. A `main` publica na Vercel (https://vidari-sigma.vercel.app).
 - Migração SQL nova: validar no Postgres local, mandar o SQL para ela rodar no Supabase (SQL Editor) e só fazer o push depois que ela confirmar "Success".
 - Qualidade acima de velocidade. Verificar a estrutura que já existe antes de mudar.
 - Não inventar funcionalidades nem descartar pedidos sem perguntar. Não mexer em páginas fora do escopo sem explicar.

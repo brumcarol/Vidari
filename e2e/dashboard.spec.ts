@@ -117,7 +117,7 @@ test('captura rápida em formato de chat salva na Caixa de entrada', async ({ pa
   await expect(chat.getByText('Ajustar o vestido')).toBeVisible()
   await expect(chat.getByText('Hoje')).toBeVisible()
   await input.fill('Comprar velas')
-  await chat.getByRole('button', { name: 'Enviar para a Caixa de entrada' }).click()
+  await chat.getByRole('button', { name: 'Guardar na Caixa de entrada' }).click()
   await expect(chat.getByText('Comprar velas')).toBeVisible()
   const inbox = await page.evaluate(() => (JSON.parse(localStorage.getItem('vidari:dev:tasks') ?? '[]') as { title: string; area: string; notes: string | null }[]).filter((t) => t.area === 'inbox'))
   expect(inbox).toEqual([expect.objectContaining({ title: 'Ligar para a costureira', notes: 'Ajustar o vestido' }), expect.objectContaining({ title: 'Comprar velas', notes: null })])

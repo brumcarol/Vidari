@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Music, Square, Timer, X } from 'lucide-react'
 import { cn } from '@/lib/cn'
+import { Scene, sceneOf } from './art'
 import { Photo } from '../explore/PhotoField'
 import { MusicPlayer, SoundTabs, useSoundInfos } from './MusicPanel'
 import { useMusic } from './store'
@@ -28,17 +29,35 @@ export function MusicDock() {
   const title = current ? current.name.split(' · ')[0]! : mix ? mix.name : first ? first.label : (tone?.name ?? '')
   const sub = current ? (current.name.split(' · ')[1] ?? KIND[current.kind]) : mix ? `ambiente · ${n} ${n === 1 ? 'som' : 'sons'}` : n > 1 ? `e mais ${n - 1}` : first ? 'som de ambiente' : 'frequência'
   const glyph = mix?.glyph ?? first?.glyph ?? (tone ? '∿' : '♪')
+  const names = sounds.map((k) => infos.find((s) => s.key === k)?.label).filter(Boolean)
+  /** “lareira, chuva e páginas”: o que tem na mistura */
+  const mixed = !current && n > 1 ? names.slice(0, 3).join(', ').toLowerCase() + (n > 3 ? ` e mais ${n - 3}` : '') : ''
+  const scene = mix ? sceneOf(mix) : sceneOf({ id: '', sounds: Object.fromEntries(sounds.map((k) => [k, [1, 1]])) })
   return (
     <div className="music-dock">
       <MusicBridge />
       <FloatingCandle />
-      <section className={cn('music-panel card', !open && 'is-closed')} aria-label="Música e sons de ambiente" aria-hidden={!open} inert={!open}>
-        <header className="flex items-center gap-2">
-          <h2 className="m-0 flex-1 text-lg font-semibold">Sons</h2>
-          <TimerBadge />
-          <button type="button" className="icon-btn icon-btn-sm" aria-label="Fechar música" onClick={() => setOpen(false)}>
-            <X className="h-4 w-4" />
-          </button>
+      <section className={cn('music-panel', !open && 'is-closed')} aria-label="Música e sons de ambiente" aria-hidden={!open} inert={!open}>
+        <header className="mp-now">
+          <span className="mp-now-pic" aria-hidden>
+            {current?.cover ? <Photo src={current.cover} alt="" /> : <Scene name={scene} />}
+          </span>
+          <div className="min-w-0">
+            <small>{playing ? 'Tocando agora' : 'Sons'}</small>
+            <h2>{playing ? title : 'Nada tocando'}</h2>
+            <small>{playing ? mixed || sub : 'escolha um ambiente para começar'}</small>
+            <TimerBadge />
+          </div>
+          <span className="mp-now-acts">
+            <button type="button" className="mp-x" aria-label="Fechar música" onClick={() => setOpen(false)}>
+              <X aria-hidden />
+            </button>
+            {playing && (
+              <button type="button" className="mp-stop" aria-label="Parar tudo" title="Parar tudo" onClick={stopAll}>
+                <Square aria-hidden />
+              </button>
+            )}
+          </span>
         </header>
         <SoundTabs />
         <MusicPlayer />

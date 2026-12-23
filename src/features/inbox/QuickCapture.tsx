@@ -1,9 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import * as RD from '@radix-ui/react-dialog'
 import { Link } from '@tanstack/react-router'
-import { ArrowUp, Feather, X } from 'lucide-react'
+import { Feather, X } from 'lucide-react'
 import { useCollection, useInsert } from '@/data/hooks'
-import { Grimoire } from '@/design-system/icons/ornaments'
 import { LOCALE } from '@/config/locale'
 import { addDaysISO, todayISO, toISODateInTZ } from '@/lib/format'
 import { isOpen } from '@/domain/hooks'
@@ -25,7 +24,7 @@ export function splitCapture(text: string): { title: string; notes: string | nul
 }
 
 /**
- * Captura rápida em formato de conversa: cada mensagem enviada vira um item
+ * Captura rápida: um papel com linhas para escrever (23/12, opção A); o que ela guarda vira um item
  * da Caixa de entrada (tarefa com área "inbox"), sem pedir categoria, página ou prazo.
  */
 export function QuickCapture() {
@@ -39,7 +38,7 @@ export function QuickCapture() {
       </RD.Trigger>
       <RD.Portal>
         <RD.Overlay className="chat-overlay" />
-        <RD.Content className="chat-panel" aria-describedby={undefined}>
+        <RD.Content className="chat-panel qc" aria-describedby={undefined}>
           {open && <Chat onClose={() => setOpen(false)} />}
         </RD.Content>
       </RD.Portal>
@@ -58,15 +57,15 @@ function Chat({ onClose }: { onClose: () => void }) {
     () =>
       (tasks ?? [])
         .filter((t) => t.area === 'inbox' && isOpen(t))
-        .sort((a, b) => a.createdAt.localeCompare(b.createdAt))
-        .slice(-40),
+        .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+        .slice(0, 40),
     [tasks],
   )
   const today = todayISO()
-  const dayLabel = (iso: string) => (iso === today ? 'Hoje' : iso === addDaysISO(today, -1) ? 'Ontem' : capitalize(dayFmt.format(new Date(iso + 'T12:00:00Z'))))
+  const dayLabel = (iso: string) => (iso === today ? 'Guardadas hoje' : iso === addDaysISO(today, -1) ? 'Ontem' : capitalize(dayFmt.format(new Date(iso + 'T12:00:00Z'))))
 
   useEffect(() => {
-    listRef.current?.scrollTo({ top: listRef.current.scrollHeight })
+    listRef.current?.scrollTo({ top: 0 })
   }, [items.length])
 
   // campo cresce conforme o texto
@@ -74,7 +73,7 @@ function Chat({ onClose }: { onClose: () => void }) {
     const el = inputRef.current
     if (!el) return
     el.style.height = 'auto'
-    el.style.height = `${Math.min(el.scrollHeight, 160)}px`
+    el.style.height = `${Math.min(el.scrollHeight, 288)}px`
   }, [text])
 
   const send = () => {
@@ -85,68 +84,32 @@ function Chat({ onClose }: { onClose: () => void }) {
     inputRef.current?.focus()
   }
 
-  let lastDay = ''
+  const days = [...new Set(items.map((t) => toISODateInTZ(new Date(t.createdAt))))]
   return (
     <>
-      <header className="flex items-center gap-3 border-b border-line px-4 py-3">
-        <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-brand text-brand-ink">
-          <Feather className="h-4 w-4" />
-        </span>
-        <div className="min-w-0 flex-1">
-          <RD.Title className="m-0 font-display text-xl font-semibold leading-tight">Captura rápida</RD.Title>
-          <Link to="/caixa-de-entrada" onClick={onClose} className="text-xs text-brand no-underline hover:underline">
-            Vai para a Caixa de entrada
-          </Link>
-        </div>
-        <RD.Close className="icon-btn" aria-label="Fechar">
-          <X className="h-4 w-4" />
-        </RD.Close>
-      </header>
-
-      <div ref={listRef} className="chat-list" aria-live="polite" aria-label="Capturas na Caixa de entrada">
-        {items.length === 0 ? (
-          <div className="m-auto flex flex-col items-center gap-1 px-6 text-center text-sm text-muted">
-            <Grimoire className="h-12 w-24 opacity-70" />
-            <p className="m-0 font-semibold text-ink">A caixa de entrada está vazia</p>
-            <p className="m-0">O que você não quer esquecer? Escreva aqui e organize depois.</p>
-          </div>
-        ) : (
-          items.map((t) => {
-            const day = toISODateInTZ(new Date(t.createdAt))
-            const sep = day !== lastDay
-            lastDay = day
-            return (
-              <div key={t.id} className="flex flex-col">
-                {sep && <div className="chat-day">{dayLabel(day)}</div>}
-                <div className="chat-bubble">
-                  <p className="m-0 font-semibold">{t.title}</p>
-                  {t.notes && <p className="m-0 mt-0.5 whitespace-pre-line opacity-90">{t.notes}</p>}
-                  <span className="chat-time">{timeFmt.format(new Date(t.createdAt))}</span>
-                </div>
-              </div>
-            )
-          })
-        )}
-      </div>
-
+      <RD.Title className="sr-only">Captura rápida</RD.Title>
       <form
-        className="chat-composer"
+        className="qc-paper"
         onSubmit={(e) => {
           e.preventDefault()
           send()
         }}
       >
-        <label htmlFor="captura-texto" className="sr-only">
-          O que você não quer esquecer?
-        </label>
+        <div className="flex items-start justify-between gap-3">
+          <label htmlFor="captura-texto" className="qc-title">
+            O que você não quer esquecer?
+          </label>
+          <RD.Close className="qc-x" aria-label="Fechar">
+            <X aria-hidden />
+          </RD.Close>
+        </div>
         <textarea
           id="captura-texto"
           ref={inputRef}
-          rows={1}
+          rows={4}
           value={text}
           maxLength={20000}
           autoFocus
-          placeholder="Escreva algo para não esquecer…"
           onChange={(e) => setText(e.target.value)}
           onKeyDown={(e) => {
             if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
@@ -154,13 +117,46 @@ function Chat({ onClose }: { onClose: () => void }) {
               send()
             }
           }}
-          className="chat-input"
+          className="qc-lines"
         />
-        <button type="submit" className="chat-send" aria-label="Enviar para a Caixa de entrada" disabled={!text.trim()}>
-          <ArrowUp className="h-4 w-4" />
-        </button>
+        <div className="flex items-center justify-between gap-3">
+          <small>A primeira linha vira o título. Enter guarda, Shift+Enter pula linha.</small>
+          <button type="submit" className="btn btn-primary btn-sm" aria-label="Guardar na Caixa de entrada" disabled={!text.trim()}>
+            Guardar
+          </button>
+        </div>
       </form>
-      <p className="m-0 px-4 pb-3 text-[0.6875rem] text-muted">A 1ª linha vira o título; as outras, a descrição. Enter envia · Shift+Enter pula linha.</p>
+
+      <div ref={listRef} className="qc-saved" role="region" aria-live="polite" aria-label="Capturas na Caixa de entrada">
+        <Link to="/caixa-de-entrada" onClick={onClose} className="qc-all">
+          abrir a Caixa ›
+        </Link>
+        {items.length === 0 && (
+          <>
+            <h3>A caixa de entrada está vazia</h3>
+            <p className="m-0 text-sm text-muted">O que você guardar aparece aqui, para organizar depois.</p>
+          </>
+        )}
+        {days.map((day) => (
+          <section key={day}>
+            <h3>{dayLabel(day)}</h3>
+            <ul>
+              {items
+                .filter((t) => toISODateInTZ(new Date(t.createdAt)) === day)
+                .map((t) => (
+                  <li key={t.id}>
+                    <Feather aria-hidden />
+                    <span>
+                      <span>{t.title}</span>
+                      {t.notes && <small className="line-clamp-2 whitespace-pre-line">{t.notes}</small>}
+                    </span>
+                    <time>{timeFmt.format(new Date(t.createdAt))}</time>
+                  </li>
+                ))}
+            </ul>
+          </section>
+        ))}
+      </div>
     </>
   )
 }

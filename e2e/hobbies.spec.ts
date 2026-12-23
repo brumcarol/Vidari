@@ -113,6 +113,11 @@ test('Hobbies: criar, diário, fotos com legenda e capa, wishlist, links, Calend
   await page.getByRole('group', { name: 'Categorias' }).getByRole('button', { name: /^Casa/ }).click()
   await expect(page.getByRole('region', { name: 'Hobby: Desenho' })).toHaveCount(0)
   await page.goto('/hobbies')
+  // o último praticado fica em destaque, com os dias; a foto entra no mural
+  const star = page.getByRole('region', { name: 'O último que você praticou' })
+  await expect(star).toContainText('1h30 este mês · 1 foto')
+  await expect(star.getByRole('img', { name: 'Nas últimas duas semanas: 1 dia de prática' })).toBeVisible()
+  await expect(page.getByRole('region', { name: 'O que você fez' }).getByRole('button', { name: /^Desenho: primeira rosa/ })).toBeVisible()
   await page.getByRole('button', { name: 'Abrir Desenho' }).click()
 
   // meta: dias praticando o hobby
@@ -148,6 +153,9 @@ test('Hobbies: contadores, tabela e status', async ({ page }) => {
   await expect(page.getByRole('article', { name: 'Jardinagem' })).toBeVisible()
   await expect(page.getByRole('article', { name: 'Crochê' })).toHaveCount(0)
   await stats.getByRole('button', { name: /Todos/ }).click()
+  // “Começar” passa para Praticando
+  await page.getByRole('button', { name: 'Começar: Crochê' }).click()
+  await expect(page.getByRole('region', { name: 'Praticando' }).getByRole('article', { name: 'Crochê' })).toBeVisible()
   await page.getByRole('tab', { name: 'Tabela' }).click()
   await page.getByRole('row', { name: /Crochê/ }).getByRole('button', { name: /^Status: / }).click()
   await page.getByRole('menuitemradio', { name: 'Pausado' }).click()
@@ -169,7 +177,7 @@ test('Sorteio: em Hobbies já vem só com hobbies; Bora! passa para Praticando; 
   await expect(d.getByText(/Acabaram as cartas|Nenhuma carta/)).toBeVisible()
   await expect(d.getByRole('list', { name: 'Últimos sorteios' })).toContainText('Bordado ✓')
   await page.keyboard.press('Escape')
-  await expect(page.getByRole('article', { name: 'Bordado' })).toContainText('Praticando')
+  await expect(page.getByRole('region', { name: 'Praticando' }).getByRole('article', { name: 'Bordado' })).toBeVisible()
 
   // um filme curto e um longo; na página principal (Geral), "até 2h" só deixa o curto
   for (const [name, min] of [
