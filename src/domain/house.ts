@@ -149,16 +149,22 @@ export interface LinkedLate<T extends Linked> {
  * (e sem check depois, no mesmo período). As de todo dia não acumulam.
  */
 export function houseLate<T extends Linked = HouseTask>(tasks: T[], blocks: RoutineBlock[], logs: RoutineLog[], today: string, key: LinkKey = 'houseTaskId'): LinkedLate<T>[] {
-  const out: LinkedLate<T>[] = []
+  return routineLate(blocks.filter((b) => !!b[key]), logs, today).flatMap((l) => {
+    const task = tasks.find((t) => t.id === l.block[key])
+    return task ? [{ task, ...l }] : []
+  })
+}
+
+/** As atrasadas de qualquer rotina (28/12): a mesma regra da Casa, para a rotina geral e a página inicial. */
+export function routineLate(blocks: RoutineBlock[], logs: RoutineLog[], today: string): { block: RoutineBlock; date: string }[] {
+  const out: { block: RoutineBlock; date: string }[] = []
   for (const b of blocks) {
-    if (!b[key] || b.onlyDate || (b.frequency !== 'semanal' && b.frequency !== 'mensal')) continue
-    const task = tasks.find((t) => t.id === b[key])
-    if (!task) continue
+    if (b.onlyDate || b.deletedAt || (b.frequency !== 'semanal' && b.frequency !== 'mensal')) continue
     const from = b.frequency === 'semanal' ? weekStartOf(today) : monthStartOf(today)
     const done = logs.filter((l) => l.routineBlockId === b.id && l.done && l.date >= from && l.date <= today).map((l) => l.date)
     let missed: string | null = null
     for (let d = from; d < today; d = addDaysISO(d, 1)) if (routineDueOn(b, d) && !done.some((x) => x >= d)) missed = d
-    if (missed) out.push({ task, block: b, date: missed })
+    if (missed) out.push({ block: b, date: missed })
   }
   return out.sort((a, b) => a.date.localeCompare(b.date))
 }

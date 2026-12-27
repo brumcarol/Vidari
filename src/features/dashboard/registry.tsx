@@ -13,11 +13,10 @@ import { blockLabel, genericPages, ownBlockOf, PageBlock } from './pageBlocks'
 import { isPillarGroup, pageByKey } from '@/config/navigation'
 import { EXTRA_BLOCKS } from './extra'
 
-/** Casa: só o de hoje — a Rotina da casa de hoje e, embaixo, as tarefas da área Casa com prazo hoje (as atrasadas ficam na página Casa). */
+/** Casa: só o de hoje — a Rotina da casa de hoje e, embaixo, as tarefas da área Casa com prazo hoje (as atrasadas aparecem no botão, 28/12). */
 function CasaWidget() {
   const house = useHouseToday()
-  const todayOnly = { ...house, late: [], count: house.items.length }
-  return <TaskListWidget title="Casa" icon="house" areas={['casa']} to="/casa" empty="Nada da casa para hoje" ornament="sprig" onlyToday top={<HouseToday data={todayOnly} />} topCount={todayOnly.count} />
+  return <TaskListWidget title="Casa" icon="house" areas={['casa']} to="/casa" empty="Nada da casa para hoje" ornament="sprig" onlyToday top={<HouseToday data={house} />} topCount={house.count} />
 }
 
 /** Beleza: só o de hoje — as atividades da rotina com o pilar Beleza e as tarefas da área Beleza com prazo hoje. */

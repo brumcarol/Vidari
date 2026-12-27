@@ -122,7 +122,7 @@ test('Finanças: entradas, contas, gastos, reserva e investimento fecham o mês 
   await page.getByRole('tablist', { name: 'Visualização das Despesas variáveis' }).getByRole('tab', { name: 'Painel do mês' }).click()
   const tiles = page.getByRole('group', { name: /^Resumo de / })
   await expect(tiles.locator('.fin-tile').filter({ hasText: 'Gastei no mês' })).toContainText(brl('530,00'))
-  await expect(tiles.locator('.fin-tile').filter({ hasText: 'Ainda posso gastar' })).toContainText('acima')
+  await expect(tiles.locator('.fin-tile').filter({ hasText: 'Falta para o limite' })).toContainText('acima')
   const quick = page.getByRole('form', { name: 'Anotar um gasto' })
   await quick.getByLabel('Valor').fill('0')
   await quick.getByLabel('O quê').fill('Teste zero (exemplo)')

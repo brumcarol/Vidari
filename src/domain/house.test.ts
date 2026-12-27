@@ -94,11 +94,11 @@ describe('Casa no Calendário principal: em quais visões aparece', () => {
       expect(on('2026-12-11', v)).not.toContain('Tarefa 12')
     }
   })
-  it('todo dia: só na Diária, todos os dias', () => {
+  it('todo dia: nas três visões, todos os dias (28/12)', () => {
     for (const d of ['2026-12-03', '2026-12-04', '2026-12-05']) {
       expect(on(d, 'dia')).toContain('Tarefa 13')
-      expect(on(d, 'semana')).not.toContain('Tarefa 13')
-      expect(on(d, 'mes')).not.toContain('Tarefa 13')
+      expect(on(d, 'semana')).toContain('Tarefa 13')
+      expect(on(d, 'mes')).toContain('Tarefa 13')
     }
   })
 })

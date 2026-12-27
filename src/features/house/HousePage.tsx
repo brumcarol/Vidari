@@ -19,6 +19,7 @@ import { effectiveStatus } from '@/domain/statuses'
 import { Button, Checkbox, EmptyState, Segmented, StatusBadge } from '@/design-system/components'
 import { formatShortDate, todayISO } from '@/lib/format'
 import { cn } from '@/lib/cn'
+import { LateToggle, useLateShown } from '../common/LateToggle'
 import { PickChip } from '../common/EditChips'
 import { HouseCheckItem, roomColor } from './HouseItem'
 import { useOpenItem } from '../item/useOpenItem'
@@ -62,7 +63,7 @@ export function HousePage() {
   const loose = sortTasksForDisplay(tasks.filter((t) => t.area === 'casa' && isOpen(t)), today)
 
   // Hoje: as de todo dia e as mensais do dia; as semanais ficam só em Esta semana (23/12)
-  const items = houseItemsOn(house.tasks, house.blocks, house.logs, today, true).filter((i) => i.task.frequency !== 'semanal')
+  const items = houseItemsOn(house.tasks, house.blocks, house.logs, today).filter((i) => i.task.frequency !== 'semanal')
   const late = houseLate(house.tasks, house.blocks, house.logs, today).filter((l) => !items.some((i) => i.block.id === l.block.id))
   const week = weekRange(today)
   const weekCount = houseCount(house.tasks, house.blocks, house.logs, week.from, week.to)
@@ -139,6 +140,7 @@ export function HousePage() {
   )
   const roomName = (t: HouseTask) => house.rooms.find((r) => r.id === t.roomId)?.name
   const lateRows = late.map((l) => line({ key: `late-${l.block.id}`, task: l.task, done: false, late: true, right: lateLabel(l), onToggle: (v) => house.toggle(l.block.id, today, null, v) }))
+  const [showLate, setShowLate] = useLateShown('casa')
   const lateList = (
     <ul className="hs-list" aria-label="Tarefas atrasadas">
       {lateRows}
@@ -149,7 +151,7 @@ export function HousePage() {
       {items.map((it) =>
         line({ key: it.block.id, task: it.task, done: it.done, right: [roomName(it.task), timesLabel(it.perDay, it.times)].filter(Boolean).join(' · '), onToggle: (v) => house.toggle(it.block.id, today, it.logId, v) }),
       )}
-      {lateRows}
+      {showLate && lateRows}
     </ul>
   )
   const weekRows = (only?: string | null) =>
@@ -177,7 +179,7 @@ export function HousePage() {
         .map((it) => (
           <HouseCheckItem key={it.block.id} task={it.task} color={roomColor(house.rooms, it.task)} done={it.done} times={{ done: it.times, per: it.perDay }} onToggle={(v) => house.toggle(it.block.id, today, it.logId, v)} onOpen={() => openTask(it.task)} meta={only === undefined ? roomLabel(house.rooms.find((r) => r.id === it.task.roomId)) : undefined} />
         ))}
-      {late
+      {(showLate ? late : [])
         .filter((l) => (only === undefined || (l.task.roomId ?? null) === only) && (!freq || l.task.frequency === freq))
         .map((l) => (
           <HouseCheckItem key={l.block.id} task={l.task} color={roomColor(house.rooms, l.task)} done={false} late onToggle={(v) => house.toggle(l.block.id, today, null, v)} onOpen={() => openTask(l.task)} meta={`atrasada · ${lateLabel(l)}`} />
@@ -239,7 +241,12 @@ export function HousePage() {
               size: 'm',
               fit: true,
               h: 1.6,
-              action: items.length ? <small className="text-muted">{doneToday} de {items.length}</small> : undefined,
+              action: (
+                <span className="flex items-center gap-2">
+                  <LateToggle count={late.length} shown={showLate} onChange={setShowLate} />
+                  {items.length > 0 && <small className="text-muted">{doneToday} de {items.length}</small>}
+                </span>
+              ),
               body:
                 items.length === 0 && late.length === 0 ? (
                   <PanelEmpty>

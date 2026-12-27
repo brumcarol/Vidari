@@ -2,6 +2,7 @@ import type { CSSProperties, ReactNode } from 'react'
 import { Link } from '@tanstack/react-router'
 import { Icon } from '@/design-system/icons/Icon'
 import { cn } from '@/lib/cn'
+import { DragHandle, useDragReorder } from './Reorder'
 import { useCounterStyle, type CounterStyle } from './counterStyles'
 
 export interface StatItem {
@@ -91,9 +92,17 @@ function Extras({ it, style }: { it: StatItem; style: CounterStyle }) {
  * Com `onClick`, cada contador vira um botão de filtro (aria-pressed); com `to`, um link.
  * `look` força um jeito (as miniaturas do Personalizar).
  */
-export function StatStrip({ label, items, buttons, look }: { label: string; items: StatItem[]; buttons?: boolean; look?: CounterStyle }) {
+export function StatStrip({ label, items, buttons, look, onOrder }: { label: string; items: StatItem[]; buttons?: boolean; look?: CounterStyle; /** editando: segurar o ⋮⋮ e arrastar muda a ordem */ onOrder?: (keys: string[]) => void }) {
   const saved = useCounterStyle().style
   const style = look ?? saved
+  const keys = items.map((it) => it.key ?? it.label)
+  const reorder = useDragReorder(null, keys.map((id, position) => ({ id, position })), {
+    onMove: (id, to) => {
+      const next = keys.filter((k) => k !== id)
+      next.splice(Math.max(0, Math.min(next.length, to)), 0, id)
+      onOrder?.(next)
+    },
+  })
   const body = (it: StatItem) => (
     <>
       {it.icon && (
@@ -120,10 +129,11 @@ export function StatStrip({ label, items, buttons, look }: { label: string; item
       </div>
     )
   return (
-    <ul className={cls} aria-label={label}>
+    <ul className={cn(cls, onOrder && 'is-ordering')} aria-label={label} {...(onOrder ? reorder.gridProps : {})}>
       {items.map((it) => (
-        <li key={it.key ?? it.label} className={cn('stat-item', it.tone === 'late' && 'is-late-tone')} style={css(it)}>
-          {it.to ? (
+        <li key={it.key ?? it.label} data-reorder-id={onOrder ? (it.key ?? it.label) : undefined} className={cn('stat-item', it.tone === 'late' && 'is-late-tone', onOrder && reorder.rowProps(it.key ?? it.label).className)} style={css(it)}>
+          {onOrder && <DragHandle {...reorder.handleProps(it.key ?? it.label, it.label)} className="stat-grip" />}
+          {it.to && !onOrder ? (
             <Link to={it.to} search={it.search} className="stat-link" aria-label={it.ariaLabel}>
               {body(it)}
             </Link>

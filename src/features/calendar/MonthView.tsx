@@ -16,6 +16,8 @@ import { DayWeatherMark } from '../weather/WeatherParts'
 
 const WEEK = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb']
 const MAX_ITEMS = 3
+/** o de todo dia vem por último: o que é só daquele dia aparece primeiro */
+const everydayLast = (items: CalendarItem[]) => [...items.filter((i) => !i.everyday), ...items.filter((i) => i.everyday)]
 
 /**
  * Visão mensal: os compromissos e tarefas marcados para o mensal, a Lua de cada dia
@@ -122,7 +124,7 @@ export function MonthView({
               {items.length > 0 && (
                 <span className="month-items">
                   <OrderedItems
-                    items={order.sort(items).slice(0, MAX_ITEMS)}
+                    items={everydayLast(order.sort(items)).slice(0, MAX_ITEMS)}
                     order={order}
                     className="contents"
                     row={(i, handle, rp) => (
@@ -142,7 +144,7 @@ export function MonthView({
               )}
               {items.length > 0 && (
                 <span className="month-dots" aria-hidden="true">
-                  {order.sort(items).slice(0, 4).map((i) => (
+                  {everydayLast(order.sort(items)).slice(0, 4).map((i) => (
                     <i key={i.key} style={itemStyle(i)} />
                   ))}
                 </span>

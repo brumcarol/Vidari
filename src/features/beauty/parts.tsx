@@ -5,6 +5,7 @@ import { areaLabel, durationLabel, isNearEnd, taskProductIds, type ProductStats 
 import { houseItemsOn, houseLate, lateLabel, type LinkedDayItem } from '@/domain/house'
 import { dateShort } from '@/lib/format'
 import { cn } from '@/lib/cn'
+import { LateToggle, useLateShown } from '../common/LateToggle'
 import { Photo } from '../explore/PhotoField'
 import { HouseCheckItem } from '../house/HouseItem'
 import { PeekPencil } from '../calendar/ItemPencil'
@@ -17,7 +18,7 @@ export const areaOf = (beauty: Pick<Beauty, 'areas'>, id: string | null | undefi
 export const areaColorOf = (beauty: Pick<Beauty, 'areas'>, id: string | null | undefined) => areaOf(beauty, id)?.color ?? BEAUTY_COLOR
 
 /** O que a Beleza pede num dia: os cuidados na rotina, com o check; e os atrasados. */
-export function beautyDay(beauty: Beauty, iso: string, flexible = true) {
+export function beautyDay(beauty: Beauty, iso: string, flexible = false) {
   const tasks: LinkedDayItem<BeautyTask>[] = houseItemsOn(beauty.tasks, beauty.blocks, beauty.logs, iso, flexible, 'beautyTaskId')
   const late = houseLate(beauty.tasks, beauty.blocks, beauty.logs, iso, 'beautyTaskId').filter((l) => !tasks.some((i) => i.block.id === l.block.id))
   return { tasks, late, total: tasks.length, done: tasks.filter((i) => i.done).length }
@@ -41,12 +42,18 @@ export const productNames = (beauty: Pick<Beauty, 'products'>, t: BeautyTask) =>
 /** A lista de hoje (ou de um dia): cuidados e atrasados, com check direto. */
 export function BeautyDayList({ beauty, iso, areaId, openTask, empty }: { beauty: Beauty; iso: string; areaId?: string | null; openTask: (t: BeautyTask) => void; empty?: ReactNode }) {
   const day = beautyDay(beauty, iso)
+  const [showLate, setShowLate] = useLateShown('beleza')
   const inArea = (t: BeautyTask) => areaId === undefined || (t.roomId ?? null) === areaId
   const tasks = day.tasks.filter((i) => inArea(i.task))
   const late = day.late.filter((l) => inArea(l.task))
   if (!tasks.length && !late.length) return <>{empty ?? <p className="m-0 text-sm text-muted">Nada de beleza para este dia.</p>}</>
   return (
     <div className="flex flex-col gap-1.5">
+      {late.length > 0 && (
+        <span className="self-end">
+          <LateToggle count={late.length} shown={showLate} onChange={setShowLate} word="atrasados" />
+        </span>
+      )}
       {tasks.map((i) => (
         <HouseCheckItem
           key={i.block.id}
@@ -60,7 +67,7 @@ export function BeautyDayList({ beauty, iso, areaId, openTask, empty }: { beauty
           meta={[i.task.timeOfDay, i.task.minutes ? `${i.task.minutes} min` : null, areaId === undefined && i.task.roomId ? areaLabel(areaOf(beauty, i.task.roomId)) : null, productNames(beauty, i.task).join(', ') || null].filter(Boolean).join(' · ')}
         />
       ))}
-      {late.map((l) => (
+      {(showLate ? late : []).map((l) => (
         <HouseCheckItem key={l.block.id} kind="beleza" task={l.task} done={false} late color={areaOf(beauty, l.task.roomId)?.color ?? BEAUTY_COLOR} onToggle={(v) => beauty.toggle(l.block.id, iso, null, v)} onOpen={() => openTask(l.task)} meta={`atrasado · ${lateLabel(l)}`} />
       ))}
     </div>

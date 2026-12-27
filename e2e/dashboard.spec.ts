@@ -32,7 +32,7 @@ test('indicadores vêm dos dados reais e atualizam ao concluir', async ({ page }
 
   await page.getByRole('checkbox', { name: 'Concluir: Estudos (exemplo)' }).click()
   await expect(indicator(page, 'Rotina')).toHaveAccessibleName(`Rotina: ${routineToday() - 1} pendentes`)
-  await page.getByRole('checkbox', { name: /^Leitura \(exemplo\), / }).and(page.locator('.is-today')).click()
+  await page.getByRole('checkbox', { name: 'Concluir: Leitura (exemplo)' }).click()
   await expect(indicator(page, 'Hábitos')).toHaveAccessibleName(`Hábitos: ${habitsToday() - 1} a fazer`)
   await page.locator('section.card', { has: page.getByRole('heading', { name: 'Casa' }) }).getByRole('checkbox', { name: 'Concluir: Regar as plantas (exemplo)' }).click()
   await expect(indicator(page, 'Casa')).toHaveAccessibleName(`Casa: ${casaToday() - 1} pendentes`)

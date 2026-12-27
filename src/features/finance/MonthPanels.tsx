@@ -17,6 +17,13 @@ const MONTHS = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', '
 const diffDays = (a: string, b: string) => Math.round((Date.parse(`${b}T12:00:00Z`) - Date.parse(`${a}T12:00:00Z`)) / 86400000)
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`
 
+/** Quanto já foi gasto nas categorias que têm limite. */
+function spentOnLimited(list: FinExpense[], settings: FinSettings) {
+  const cats = catsOf(settings, 'variavel')
+  const ids = new Set(cats.filter((c) => !c.parentId && c.limit).map((c) => c.id))
+  return sum(list.filter((e) => ids.has(topCatId(cats, e.category) ?? '')).map((e) => e.amount))
+}
+
 /**
  * A visualização nova que aparece primeiro numa página que já tinha as dela guardadas (22/12: “Painel do mês” das Despesas).
  * Liga uma vez só e põe na frente; se ela desligar depois, não volta.
@@ -92,7 +99,8 @@ export function ExpensesPanel({ data, settings, ym, onYm, today, onOpen, onAddDa
   const total = sum(list.map((e) => e.amount))
   const catLimitSum = sum(tops.map((c) => c.limit ?? 0))
   const limit = settings.monthlyLimit || catLimitSum || null
-  const gen = limit ? limitState(total, limit) : null
+  // o limite que é a soma das categorias só conta os gastos dessas categorias (28/12)
+  const gen = limit ? limitState(settings.monthlyLimit ? total : spentOnLimited(list, settings), limit) : null
   const left = daysInMonth(ym) - Number(today.slice(8)) + 1
   const todayList = list.filter((e) => e.date === today)
   const rows = tops
@@ -121,9 +129,9 @@ export function ExpensesPanel({ data, settings, ym, onYm, today, onOpen, onAddDa
       <div className="fin-tiles" role="group" aria-label={`Resumo de ${monthLabel(ym)}`}>
         <Tile label="Gastei no mês" value={fmtBRL(total)} sub={plural(list.length, 'gasto', 'gastos')} />
         {gen ? (
-          <Tile label="Ainda posso gastar" value={gen.left >= 0 ? fmtBRL(gen.left) : `${fmtBRL(-gen.left)} acima`} sub={`do limite de ${fmtBRL(gen.limit)}`} tone={gen.level === 'acima' ? 'bad' : gen.level === 'perto' ? 'warn' : 'good'} />
+          <Tile label="Falta para o limite" value={gen.left >= 0 ? fmtBRL(gen.left) : `${fmtBRL(-gen.left)} acima`} sub={`do limite de ${fmtBRL(gen.limit)}`} tone={gen.level === 'acima' ? 'bad' : gen.level === 'perto' ? 'warn' : 'good'} />
         ) : (
-          <Tile label="Ainda posso gastar" value="—" sub="sem limite: ponha em Categorias" />
+          <Tile label="Falta para o limite" value="—" sub="sem limite: ponha em Categorias" />
         )}
         {gen && isNow ? <Tile label="Por dia, até o fim do mês" value={gen.left > 0 ? fmtBRL(gen.left / left) : fmtBRL(0)} sub={gen.left > 0 ? 'para ficar no limite' : 'o limite já acabou'} /> : <Tile label="Média por dia" value={fmtBRL(total / (isNow ? Number(today.slice(8)) : daysInMonth(ym)))} sub={isNow ? 'até hoje' : 'no mês'} />}
         {isNow ? <Tile label="Hoje" value={fmtBRL(sum(todayList.map((e) => e.amount)))} sub={plural(todayList.length, 'gasto', 'gastos')} /> : <Tile label="Dias com gasto" value={String(days.length)} sub={`de ${daysInMonth(ym)}`} />}
@@ -370,7 +378,7 @@ export function OverviewPanel({ data, settings, ym, today, summary, available, r
   const vcats = catsOf(settings, 'variavel')
   const vtops = vcats.filter((c) => !c.parentId)
   const limit = settings.monthlyLimit || sum(vtops.map((c) => c.limit ?? 0)) || null
-  const gen = limit ? limitState(summary.variable, limit) : null
+  const gen = limit ? limitState(settings.monthlyLimit ? summary.variable : spentOnLimited(data.expenses.filter((e) => !e.deletedAt && e.date >= firstDay(ym) && e.date <= lastDay(ym)), settings), limit) : null
   const left = daysInMonth(ym) - Number(today.slice(8)) + 1
   const where = spendByCategory(data, settings, firstDay(ym), lastDay(ym))
   const top = where.slice(0, 5)
@@ -386,9 +394,13 @@ export function OverviewPanel({ data, settings, ym, today, summary, available, r
     const n = diffDays(today, d)
     return n < 0 ? `atrasada · ${brDate(d)}` : n === 0 ? 'hoje' : n === 1 ? 'amanhã' : brDate(d)
   }
-  // “ainda posso gastar”: o limite das variáveis, se ela pôs um; sem limite, o que entrou menos as contas do mês e os gastos
+  // “ainda posso gastar” (28/12): o dinheiro que ela tem agora menos as contas do mês que faltam pagar (e as atrasadas).
+  // O limite das variáveis só segura para menos: nunca mostra mais do que existe. Em outro mês, vale só o que entrou menos o que saiu.
   const fixed = sum(data.bills.filter((b) => !b.deletedAt && b.dueDate >= firstDay(ym) && b.dueDate <= lastDay(ym)).map((b) => b.amount))
-  const free = gen ? gen.left : sum([summary.received, -fixed, -summary.variable])
+  const toPay = sum(data.bills.filter((b) => !b.deletedAt && b.status !== 'paga' && b.dueDate <= lastDay(ym)).map((b) => b.amount))
+  const cash = isNow ? sum([available, -toPay]) : sum([summary.received, -fixed, -summary.variable])
+  const byLimit = !!gen && gen.left < cash
+  const free = byLimit ? gen.left : cash
   const max = Math.max(summary.received, fixed, summary.variable, 1)
   const month = monthLabel(ym).split(' ')[0]
   const biggest = rows[0]?.amount || 1
@@ -399,9 +411,14 @@ export function OverviewPanel({ data, settings, ym, today, summary, available, r
           <small>Ainda posso gastar em {month}</small>
           <strong className={cn(free < 0 && 'is-bad')}>{free >= 0 ? fmtBRL(free) : `${fmtBRL(-free)} acima`}</strong>
           <small>
-            {isNow && free > 0 ? `${fmtBRL(free / left)} por dia até o dia ${daysInMonth(ym)}` : gen ? 'do limite das despesas variáveis' : 'o que entrou menos as contas e os gastos'}
-            {gen && `, limite de ${fmtBRL(gen.limit)}`}
+            {isNow && free > 0 ? `${fmtBRL(free / left)} por dia até o dia ${daysInMonth(ym)}` : byLimit ? 'do limite das despesas variáveis' : isNow ? 'o que você tem menos as contas a pagar' : 'o que entrou menos as contas e os gastos'}
+            {byLimit && `, limite de ${fmtBRL(gen.limit)}`}
           </small>
+          {isNow && !byLimit && (
+            <small>
+              {fmtBRL(available)} de saldo − {fmtBRL(toPay)} em contas a pagar
+            </small>
+          )}
         </div>
         <div className="fin-flows">
           <FlowBar label="Entrou" value={summary.received} pct={(summary.received / max) * 100} color="#2f7a52" note={summary.expected ? `faltam ${fmtBRL(summary.expected)}` : undefined} />

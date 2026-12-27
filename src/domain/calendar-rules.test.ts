@@ -18,9 +18,10 @@ describe('regra automática do Calendário', () => {
   })
   it('rotina', () => {
     expect(routineViews({ frequency: 'mensal', weekdays: [] })).toEqual(['mes', 'semana', 'dia'])
-    expect(routineViews({ frequency: 'semanal', weekdays: [6] })).toEqual(['semana', 'dia'])
-    expect(routineViews({ frequency: 'diario', weekdays: [1, 3] })).toEqual(['semana', 'dia'])
-    expect(routineViews({ frequency: 'diario', weekdays: [] })).toEqual(['dia'])
+    // 28/12: tudo da rotina nas três visões
+    expect(routineViews({ frequency: 'semanal', weekdays: [6] })).toEqual(['mes', 'semana', 'dia'])
+    expect(routineViews({ frequency: 'diario', weekdays: [1, 3] })).toEqual(['mes', 'semana', 'dia'])
+    expect(routineViews({ frequency: 'diario', weekdays: [] })).toEqual(['mes', 'semana', 'dia'])
     expect(routineViews({ weekdays: [], onlyDate: '2026-12-03' })).toEqual(['mes', 'semana', 'dia'])
   })
 })

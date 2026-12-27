@@ -136,7 +136,7 @@ test('Casa: os exemplos aparecem no bloco Casa do Dashboard e abrem a tarefa', a
   await expect(page.getByRole('region', { name: 'Cuidados' })).toContainText('Fogão frio')
 })
 
-test('Casa no Calendário principal: semanal na Semanal e Diária; mensal nas 3; todo dia só na Diária', async ({ page }, info) => {
+test('Casa no Calendário principal: as de toda semana, de todo mês e de todo dia aparecem nas 3 visões', async ({ page }, info) => {
   const today = todayBR()
   const wd = new Date(today + 'T12:00:00Z').getUTCDay()
   const day = Number(today.slice(8))
@@ -157,12 +157,12 @@ test('Casa no Calendário principal: semanal na Semanal e Diária; mensal nas 3;
   await nova('Mensal da casa', 'Todo mês')
   await nova('Diária da casa', 'Todo dia')
 
-  // Semanal: no dia de hoje, a semanal e a mensal; a de todo dia não
+  // Semanal: no dia de hoje, a semanal, a mensal e a de todo dia
   await page.goto('/calendario?visao=semana')
   const col = page.getByRole('region', { name: new RegExp(`, dia ${day}$`) })
   await expect(col.getByText('Semanal da casa')).toBeVisible()
   await expect(col.getByText('Mensal da casa')).toBeVisible()
-  await expect(page.getByText('Diária da casa')).toHaveCount(0)
+  await expect(col.getByText('Diária da casa')).toBeVisible()
   // na semana que vem, a semanal volta no mesmo dia da semana
   await page.getByRole('button', { name: 'Próxima semana' }).click()
   await expect(page.getByRole('region', { name: new RegExp(`^${['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'][wd]}`) }).getByText('Semanal da casa')).toBeVisible()
@@ -172,12 +172,12 @@ test('Casa no Calendário principal: semanal na Semanal e Diária; mensal nas 3;
   const list = page.getByRole('region', { name: 'O dia em lista' })
   for (const t of ['Semanal da casa', 'Mensal da casa', 'Diária da casa']) await expect(list.getByText(t, { exact: true })).toBeVisible()
 
-  // Mensal: a mensal e a da semana, nos dias marcados; a de todo dia não (no celular, o mês mostra só os pontinhos)
+  // Mensal: a mensal e a da semana, nos dias marcados; a de todo dia em todos (no celular, o mês mostra só os pontinhos)
   if (info.project.name !== 'celular') {
     await page.goto('/calendario?visao=mes')
     await expect(page.getByRole('button', { name: 'Mensal da casa', exact: true })).toBeVisible()
     await expect(page.getByRole('button', { name: 'Semanal da casa', exact: true }).first()).toBeVisible()
-    await expect(page.getByText('Diária da casa')).toHaveCount(0)
+    await expect(page.getByRole('button', { name: 'Diária da casa', exact: true }).first()).toBeVisible()
   }
 })
 

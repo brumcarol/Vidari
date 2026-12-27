@@ -25,7 +25,7 @@ export const EXTRA_BLOCKS: ExtraDef[] = [
   x('beleza-hoje', 'beleza', 'Beleza', home('BelezaHoje')),
   x('acabando', 'casa-estoque', 'Acabando no estoque', home('AcabandoNoEstoque')),
   x('lendo', 'biblioteca', 'Lendo agora', home('Lendo')),
-  x('treinos', 'saude-treinos', 'Treinos de hoje', home('TreinosDeHoje')),
+  x('treinos', 'saude-treinos', 'Treino', home('TreinosDeHoje')),
   x('contas', 'financas', 'Próximas contas', home('ProximasContas')),
   x('estante-mes', 'biblioteca', 'Minha estante do mês', home('EstanteDoMes')),
   x('estudos', 'estudos', 'Estudos de hoje', home('EstudosDeHoje')),

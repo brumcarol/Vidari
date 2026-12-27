@@ -30,9 +30,7 @@ export function viewsOf(item: { views?: CalendarView[] | null; recurrence?: stri
 
 export const showsIn = (item: { views?: CalendarView[] | null; recurrence?: string | null }, view: CalendarView) => viewsOf(item).includes(view)
 
-/** Rotina: mensal e "só neste dia" em todas; dias da semana escolhidos na semanal e na diária; todo dia só na diária. */
-export function routineViews(b: Pick<RoutineBlock, 'frequency' | 'weekdays' | 'onlyDate'>): CalendarView[] {
-  if (b.onlyDate || b.frequency === 'mensal') return ALL
-  if (b.frequency === 'semanal' || b.weekdays.length) return WEEK
-  return DAY
+/** Rotina (28/12, pedido dela): tudo o que está na rotina aparece nas três visões, também o de todo dia. */
+export function routineViews(_b?: Pick<RoutineBlock, 'frequency' | 'weekdays' | 'onlyDate'>): CalendarView[] {
+  return ALL
 }

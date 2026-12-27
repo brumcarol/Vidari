@@ -17,6 +17,7 @@ import { houseItemsOn, weekRange } from '@/domain/house'
 import { addDaysISO, dateShort, dateWithWeekday, relativeDay, todayISO } from '@/lib/format'
 import { fold, matchesItem } from '@/lib/search'
 import { cn } from '@/lib/cn'
+import { LateToggle, useLateShown } from '../common/LateToggle'
 import { PageHeader } from '../common/PageHeader'
 import { NotionTable, textCol, type NCol } from '../common/NotionTable'
 import { SubpageHub } from '../common/SubpageHub'
@@ -241,11 +242,14 @@ export function BeautyHome() {
 function TodayCare({ beauty, openTask }: { beauty: Beauty; openTask: (t: BeautyTask) => void }) {
   const today = todayISO()
   const day = beautyDay(beauty, today)
+  const [showLate, setShowLate] = useLateShown('beleza')
   const rows = [
-    ...day.late.map((l) => ({ key: `l-${l.block.id}`, task: l.task, done: false, sub: `atrasado, era ${relativeDay(l.date, today) ?? dateShort(l.date)}`, go: () => beauty.toggle(l.block.id, today, null, true) })),
     ...day.tasks.map((i) => ({ key: i.block.id, task: i.task, done: i.done, sub: [i.task.timeOfDay, i.task.minutes ? `${i.task.minutes} min` : null, i.perDay > 1 ? `${i.times} de ${i.perDay} vezes` : null, productNames(beauty, i.task).join(', ')].filter(Boolean).join(' · '), go: () => beauty.toggle(i.block.id, today, i.logId, !i.done) })),
+    ...(showLate ? day.late : []).map((l) => ({ key: `l-${l.block.id}`, task: l.task, done: false, sub: `atrasado, era ${relativeDay(l.date, today) ?? dateShort(l.date)}`, go: () => beauty.toggle(l.block.id, today, null, true) })),
   ]
   return (
+    <>
+    <LateToggle count={day.late.length} shown={showLate} onChange={setShowLate} word="atrasados" />
     <ul className="fin-lines" aria-label="Cuidados de hoje">
       {rows.map((r) => (
         <li key={r.key} className={cn('fin-line', r.done && 'is-done')} style={{ '--c': areaOf(beauty, r.task.roomId)?.color ?? BEAUTY_COLOR } as CSSProperties}>
@@ -262,6 +266,7 @@ function TodayCare({ beauty, openTask }: { beauty: Beauty; openTask: (t: BeautyT
         </li>
       ))}
     </ul>
+    </>
   )
 }
 

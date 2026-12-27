@@ -5,6 +5,7 @@ import { useRecordAsk } from '@/domain/records'
 import { RecordPrompt } from '@/features/records/Records'
 import { useQueryClient } from '@tanstack/react-query'
 import { warmCollections } from '@/data/warm'
+import { createPortal } from 'react-dom'
 import { Outlet, useMatches } from '@tanstack/react-router'
 import { BootGate } from '../BootGate'
 import { useMediaQuery, BREAKPOINTS } from '@/lib/useMediaQuery'
@@ -33,7 +34,7 @@ import { useBeautyUses } from '@/domain/beauty-ask'
 import { useExpenseAsk } from '@/domain/expense-ask'
 import { useWorkoutRun } from '@/features/health/runStore'
 import { openSearch, useSearchBox, useSearchShortcut } from '@/features/search/searchStore'
-import { Search } from 'lucide-react'
+import { FoldHorizontal, Search, UnfoldHorizontal } from 'lucide-react'
 
 // Beleza: os usos dos produtos que vêm do check; o código só carrega quando há um check de um cuidado
 const BeautyAutoUses = lazy(() => import('@/features/beauty/UsePrompt').then((m) => ({ default: m.AutoUses })))
@@ -139,6 +140,7 @@ export function AppShell() {
         <div className="search-dock pointer-events-none fixed right-3 z-30 flex justify-end" style={{ top: 'max(0.5rem, env(safe-area-inset-top))' }}>
           <div className="pointer-events-auto flex items-start gap-2">
             <SaveStatus />
+            <span id="pagina-largura" className="contents" />
             <button type="button" className="search-fab" onClick={openSearch} aria-label="Buscar em tudo (Ctrl+K)" title="Buscar em tudo (Ctrl+K)">
               <Search className="h-3.5 w-3.5 shrink-0" aria-hidden />
               <span className="search-fab-text" aria-hidden>
@@ -237,8 +239,18 @@ function PageWidthHandle({ pageKey, els, def }: { pageKey: string; els: HTMLElem
     }
   }, [w.size, def, els])
   const limit = () => document.getElementById('conteudo')?.clientWidth ?? w.max
+  // o botão de cima (28/12): alarga a página de uma vez e volta à largura de sempre, com o menu aberto ou encolhido
+  const slot = document.getElementById('pagina-largura')
+  const wide = w.size > def || (def >= w.max && w.size === def)
   return (
     <>
+      {slot &&
+        createPortal(
+          <button type="button" className="search-fab is-icon" aria-pressed={wide} aria-label={wide ? 'Estreitar a página' : 'Alargar a página'} title={wide ? 'Voltar a página à largura de sempre' : 'Alargar a página para a tela toda'} onClick={() => w.setSize(wide ? (def >= w.max ? 1240 : def) : w.max)}>
+            {wide ? <FoldHorizontal className="h-3.5 w-3.5 shrink-0" aria-hidden /> : <UnfoldHorizontal className="h-3.5 w-3.5 shrink-0" aria-hidden />}
+          </button>,
+          slot,
+        )}
       <ResizeHandle label="Largura desta página (lado esquerdo)" {...w} factor={2} side="left" limit={limit} className="page-w-rs is-l" />
       <ResizeHandle label="Largura desta página (lado direito)" {...w} factor={2} limit={limit} className="page-w-rs" />
     </>

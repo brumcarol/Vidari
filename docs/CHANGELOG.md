@@ -1382,3 +1382,12 @@ Casa: atrasadas, grandes e este mês em três blocos iguais; Estoque também na 
 - Agrupar, Filtrar e Ordenar também nos cartões e listas de Receitas, Biblioteca da Alimentação, Estoque, Compras gerais (Galeria), Poemas, Sagas, Guarda-roupa, Avaliações, Músicas, Álbuns, Biblioteca de Estudos, Catálogo de exercícios e na lista colorida de todas as páginas. A escolha fica guardada.
 - Tarefa da casa ou da beleza com dia da semana marcado aparece também no mês (Calendário e Rotina delas), só nos dias marcados. As de todo dia continuam só na Diária.
 - Alimento cadastrado no Estoque é o mesmo registro da Biblioteca da Alimentação, então não duplica. Produto da casa (limpeza, higiene) aparecia na Biblioteca e saiu: fica só no Estoque.
+
+## 28/12 — Rotina, atrasadas, “Ainda posso gastar” e largura das páginas ✔
+- Rotina da casa: a Diária mostra só o que é do dia e, no fim, as atrasadas (escrito “atrasada”); Semanal e Mensal deixaram de ficar vazias. Tarefa sem dia marcado fica em “Ainda sem dia” e não aparece todo dia.
+- Tudo o que está na rotina (casa, beleza, estudos, treinos…) aparece no dia, na semana e no mês do Calendário; no mês, as de todo dia ficam por último.
+- Botão para esconder ou mostrar as atrasadas em todas as rotinas.
+- Tarefa diária que ficou de ontem não repete: é uma só, e marcar hoje marca os dois dias.
+- Página inicial: Rotina sem casa nem beleza, Hábitos só os de hoje, Casa e Beleza com as tarefas do dia, “Treino”, e em Editar página os números de cima mudam de ordem.
+- Finanças: “Ainda posso gastar” é o saldo disponível menos as contas a pagar (o limite só vale quando for menor), com a conta escrita embaixo. Saiu o “Hoje” ao lado de “Tudo” em Finanças e Compras.
+- Botão no alto para alargar ou estreitar qualquer página, também com o menu encolhido.

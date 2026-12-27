@@ -1,7 +1,7 @@
 import { useMemo } from 'react'
 import { useCollection, useInsert, useUpdate } from '@/data/hooks'
 import { occursOn } from '@/lib/recurrence'
-import { todayISO } from '@/lib/format'
+import { addDaysISO, todayISO, toISODateInTZ } from '@/lib/format'
 import type { CalendarEvent, CalendarView, RoutineBlock } from './entities'
 import { routineDueOn } from './routine'
 import { perDayOf, stepTimes, timesDone } from './house'
@@ -63,6 +63,19 @@ export function useRoutineForDay(iso: string = todayISO()) {
   return { items, isLoading: blocks.isLoading || logs.isLoading }
 }
 
+/**
+ * A de todo dia que ficou para trás ontem não vira outra linha: quem faz hoje marca os dois dias (28/12).
+ * Devolve ontem, se é o caso; null se não.
+ */
+export function dailyCatchUp(b: Pick<RoutineBlock, 'id' | 'frequency' | 'onlyDate' | 'exdates' | 'weekdays' | 'monthDays' | 'createdAt'> | undefined, logs: { routineBlockId: string; date: string; done: boolean }[], date: string) {
+  if (!b || b.onlyDate || (b.frequency ?? 'diario') !== 'diario' || date !== todayISO()) return null
+  const before = addDaysISO(date, -1)
+  if (!routineDueOn(b as RoutineBlock, before) || (b.createdAt && toISODateInTZ(new Date(b.createdAt)) > before)) return null
+  return logs.some((l) => l.routineBlockId === b.id && l.date === before && l.done) ? null : before
+}
+/** os dias de ontem marcados junto com hoje nesta visita: desmarcar hoje desfaz também */
+const caughtUp = new Set<string>()
+
 export function useToggleRoutine() {
   const insert = useInsert('routine_logs')
   const update = useUpdate('routine_logs')
@@ -87,6 +100,20 @@ export function useToggleRoutine() {
     const prev = existingLogId ? logs?.find((l) => l.id === existingLogId) : logs?.find((l) => l.routineBlockId === routineBlockId && l.date === date && !l.deletedAt)
     if (existingLogId) update.mutate({ id: existingLogId, patch: { done, ...extra } })
     else insert.mutate({ routineBlockId, date, done, ...extra })
+    const both = `${routineBlockId}:${date}`
+    if (done) {
+      const before = dailyCatchUp(block, logs ?? [], date)
+      if (before) {
+        const old = logs?.find((l) => l.routineBlockId === routineBlockId && l.date === before && !l.deletedAt)
+        const patch = { done: true, ...(per > 1 ? { times: per } : {}) }
+        if (old) update.mutate({ id: old.id, patch })
+        else insert.mutate({ routineBlockId, date: before, ...patch })
+        caughtUp.add(both)
+      }
+    } else if (caughtUp.delete(both)) {
+      const old = logs?.find((l) => l.routineBlockId === routineBlockId && l.date === addDaysISO(date, -1) && !l.deletedAt)
+      if (old) update.mutate({ id: old.id, patch: { done: false, ...(per > 1 ? { times: 0 } : {}) } })
+    }
     if (done) askRecord({ kind: 'routine', id: routineBlockId, date })
     // Beleza: cada check do cuidado conta 1 uso de cada produto dele; desmarcar tira
     usesAfterCheck(block, date, per > 1 ? (extra.times ?? 0) - timesDone(prev, per) : (done ? 1 : 0) - (prev?.done ? 1 : 0))

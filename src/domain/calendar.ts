@@ -6,7 +6,7 @@ import { eventsOn, routineAppliesOn } from './day'
 import { describeHabit, habitDueOn, isFlexible, periodOf, targetOf } from './habits'
 import { describeRoutine, describeRoutineFull, routineIsFlexible, routinePeriodOf, routineTargetOf } from './routine'
 import { routineViews } from './calendar-rules'
-import { perDayOf, timesDone, timesLabel } from './house'
+import { lateLabel, perDayOf, routineLate, timesDone, timesLabel } from './house'
 import { AREA_LABELS, describeRepeat, taskDoneOn, taskOccursOn, taskShowsIn } from './tasks'
 
 /**
@@ -24,6 +24,8 @@ export const isLinkedKind = (k: CalendarItemKind): k is LinkedKind => k === 'mea
 export const linkedRoute = (k: LinkedKind, id: string) => (k === 'visit' ? { to: '/ver/$tipo/$id', params: { tipo: 'lugar', id }, search: { aba: 'visitas' } } : k === 'meal' ? { to: '/corpo/alimentacao/refeicoes' } : { to: '/pilares/financas/compras/listas', search: { lista: id } })
 
 export interface CalendarItem {
+  /** rotina de todo dia: no mês fica por último em cada dia */
+  everyday?: boolean
   key: string
   kind: CalendarItemKind
   id: string
@@ -160,6 +162,27 @@ const withRule = (base: string, rule: string | null) => (rule ? `${base} · ${ru
 /** A página de onde vem a tarefa de cada área (para a cor dela no Calendário). */
 const AREA_PAGE: Partial<Record<Task['area'], string>> = { pendencias: 'pendencias', casa: 'casa', beleza: 'beleza', saude: 'saude', estudos: 'estudos', financas: 'financas', espiritualidade: 'espiritualidade', projetos: 'metas' }
 
+/** As atrasadas da rotina (semanais e mensais com dia marcado que passaram sem check), para o fim do dia de hoje (28/12). */
+export function lateItemsOn(data: CalendarData, today: string): (CalendarItem & { lateLabel: string })[] {
+  return routineLate(data.routine, data.routineLogs, today)
+    .filter((l) => !routineAppliesOn(l.block, today))
+    .map(({ block: b, date }) => ({
+      key: `l:${b.id}`,
+      kind: 'routine' as const,
+      id: b.id,
+      title: b.title,
+      pillar: b.pillar ?? null,
+      start: null,
+      end: null,
+      origin: b.houseTaskId ? 'Casa' : b.beautyTaskId ? 'Beleza' : 'Rotina',
+      checkable: true,
+      done: false,
+      logId: data.routineLogs.find((x) => x.routineBlockId === b.id && x.date === today)?.id ?? null,
+      color: originColor(b.houseTaskId ? 'casa' : b.beautyTaskId ? 'beleza' : 'rotina', b.pillar),
+      lateLabel: lateLabel({ block: b, date }),
+    }))
+}
+
 export function calendarItemsOn(data: CalendarData, iso: string, view: CalendarView | null): CalendarItem[] {
   const out: CalendarItem[] = []
   for (const e of eventsOn(data.events, iso, view ?? undefined)) {
@@ -209,17 +232,15 @@ export function calendarItemsOn(data: CalendarData, iso: string, view: CalendarV
   for (const b of data.routine) {
     const log = data.routineLogs.find((l) => l.routineBlockId === b.id && l.date === iso) ?? null
     // "X vezes na semana/no mês" (sem dia fixo): na diária, enquanto falta para a meta (ou se já foi feita neste dia)
-    if (view === 'dia' && routineIsFlexible(b) && !b.exdates?.includes(iso)) {
+    if (view === 'dia' && routineIsFlexible(b) && !b.houseTaskId && !b.beautyTaskId && !b.exdates?.includes(iso)) {
       const p = routinePeriodOf(b, iso)
       const count = data.routineLogs.filter((l) => l.routineBlockId === b.id && l.done && l.date >= p.from && l.date <= p.to).length
       if (log?.done || count < routineTargetOf(b))
         out.push({ key: `r:${b.id}`, kind: 'routine', id: b.id, title: b.title, pillar: b.pillar ?? null, start: b.startTime ?? null, end: b.endTime ?? null, origin: `${routineOrigin(b)} · ${count} de ${routineTargetOf(b)}`, checkable: true, done: !!log?.done, logId: log?.id ?? null, period: housePeriod(b), color: roomColor(b), position: b.position })
       continue
     }
-    // mensal: em todas; de dias da semana: semanal e diária; de todo dia: só na diária.
-    // As de Casa e Beleza com dia da semana marcado entram também no mês (27/12)
-    const inMonth = view === 'mes' && b.frequency === 'semanal' && (!!b.houseTaskId || !!b.beautyTaskId)
-    if (!routineAppliesOn(b, iso) || (view && !inMonth && !routineViews(b).includes(view))) continue
+    // as da Casa e da Beleza sem dia marcado não entram em dia nenhum: esperam em Montar a rotina (28/12)
+    if (!routineAppliesOn(b, iso) || (view && !routineViews(b).includes(view))) continue
     out.push({
       key: `r:${b.id}`,
       kind: 'routine',
@@ -235,6 +256,7 @@ export function calendarItemsOn(data: CalendarData, iso: string, view: CalendarV
       period: housePeriod(b),
       color: roomColor(b),
       position: b.position,
+      everyday: (b.frequency ?? 'diario') === 'diario' && !b.onlyDate && b.weekdays.length === 0,
     })
   }
   if (view !== 'mes') {

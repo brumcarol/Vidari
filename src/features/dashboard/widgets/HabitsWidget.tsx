@@ -1,82 +1,60 @@
 import { DragHandle, useDragReorder } from '@/features/common/Reorder'
 import { useMemo, useState } from 'react'
-import { Card, EmptyState } from '@/design-system/components'
+import { Card, Checkbox, EmptyState } from '@/design-system/components'
 import { ItemDialog, type ItemTarget } from '@/features/calendar/ItemDialog'
 import { useToggleHabit } from '@/domain/hooks'
 import { useCollection } from '@/data/hooks'
-import { doneDates, frequencyOf, habitDueOn, isFlexible, weekStartOf } from '@/domain/habits'
-import { addDaysISO, todayISO } from '@/lib/format'
+import { doneDates, habitDueOn, isFlexible, periodOf, targetOf } from '@/domain/habits'
+import type { Habit, HabitLog } from '@/domain/entities'
+import { todayISO } from '@/lib/format'
 import { cn } from '@/lib/cn'
 import { pillarStyle } from '@/features/calendar/shared'
 
-const LETTERS = ['D', 'S', 'T', 'Q', 'Q', 'S', 'S']
-const WD = ['domingo', 'segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado']
-
-/** Hábitos: a semana toda (domingo a sábado), um quadradinho por dia para marcar. O nome abre a mini página. */
+/** Hábitos de hoje (28/12, pedido dela): um por linha, com o quadradinho. A semana toda fica na página Hábitos. */
 export function HabitsWidget() {
   const today = todayISO()
   const habitsQ = useCollection('habits')
   const logsQ = useCollection('habit_logs')
   const toggle = useToggleHabit()
   const [target, setTarget] = useState<ItemTarget | null>(null)
-  const habits = useMemo(() => (habitsQ.data ?? []).filter((h) => !h.archived).sort((a, b) => a.position - b.position), [habitsQ.data])
   const logs = useMemo(() => logsQ.data ?? [], [logsQ.data])
-  const reorder = useDragReorder('habits', habits)
-  const start = weekStartOf(today)
-  const days = Array.from({ length: 7 }, (_, i) => addDaysISO(start, i))
-  const dueToday = habits.filter((h) => isFlexible(h) || habitDueOn(h, today))
-  const doneToday = dueToday.filter((h) => logs.some((l) => l.habitId === h.id && l.date === today && l.done)).length
+  const rows = useMemo(
+    () =>
+      (habitsQ.data ?? [])
+        .filter((h) => !h.archived)
+        .sort((a, b) => a.position - b.position)
+        .flatMap((h): { h: Habit; log: HabitLog | undefined; note: string | null }[] => {
+          const log = logs.find((l) => l.habitId === h.id && l.date === today)
+          if (!isFlexible(h)) return habitDueOn(h, today) ? [{ h, log, note: null }] : []
+          // “X vezes na semana”: aparece enquanto falta (ou se foi feito hoje)
+          const p = periodOf(h, today)
+          const count = [...doneDates(logs, h.id)].filter((d) => d >= p.from && d <= p.to).length
+          return log?.done || count < targetOf(h) ? [{ h, log, note: `${count} de ${targetOf(h)}` }] : []
+        }),
+    [habitsQ.data, logs, today],
+  )
+  const reorder = useDragReorder('habits', rows.map((r) => r.h))
+  const done = rows.filter((r) => r.log?.done).length
   return (
-    <Card icon="repeat" title={dueToday.length ? <>Hábitos <span className="card-count">{doneToday}/{dueToday.length} hoje</span></> : 'Hábitos'} action={{ label: 'Hábitos', to: '/habitos' }}>
+    <Card icon="repeat" title={rows.length ? <>Hábitos <span className="card-count">{done}/{rows.length} hoje</span></> : 'Hábitos'} action={{ label: 'Hábitos', to: '/habitos' }}>
       {habitsQ.isLoading ? (
         <p className="text-sm text-muted">Carregando…</p>
-      ) : habits.length === 0 ? (
-        <EmptyState ornament="fern" title="Nenhum hábito ainda" />
+      ) : rows.length === 0 ? (
+        <EmptyState ornament="fern" title="Nenhum hábito para hoje" />
       ) : (
-        <div className="hw-grid" role="table" aria-label="Hábitos da semana" {...reorder.listProps}>
-          <span />
-          {days.map((iso, i) => (
-            <span key={iso} className={cn('m-head', iso === today && 'is-today')} aria-label={WD[i]}>
-              {LETTERS[i]}
-            </span>
-          ))}
-          {habits.map((h) => {
-            const done = doneDates(logs, h.id)
-            const flex = isFlexible(h)
-            return (
-              <div key={h.id} className="contents" role="row">
-                <span data-reorder-id={h.id} className={cn('m-name has-handle', reorder.rowProps(h.id).className)} style={pillarStyle(h.pillar)}>
-                  <DragHandle {...reorder.handleProps(h.id, h.name)} />
-                  <span className="flex min-w-0 flex-col">
-                    <button type="button" className="pend-title truncate text-left text-xs" onClick={() => setTarget({ kind: 'habit', id: h.id, date: today })}>
-                      {h.name}
-                    </button>
-                    {frequencyOf(h) !== 'diario' && <span className="truncate text-[0.625rem] text-muted">{frequencyOf(h) === 'semanal' ? 'semanal' : 'mensal'}</span>}
-                  </span>
-                </span>
-                {days.map((iso, i) => {
-                  const due = flex || habitDueOn(h, iso)
-                  const isDone = done.has(iso)
-                  const log = logs.find((l) => l.habitId === h.id && l.date === iso)
-                  const state = isDone ? 'feito' : due ? 'não feito' : 'não é dia'
-                  return (
-                    <button
-                      key={iso}
-                      type="button"
-                      role="checkbox"
-                      aria-checked={isDone}
-                      disabled={iso > today}
-                      aria-label={`${h.name}, ${WD[i]}: ${state}`}
-                      title={`${h.name} · ${WD[i]} · ${state}`}
-                      className={cn('m-cell', isDone && 'is-on', !due && !isDone && 'is-off', iso > today && 'is-future', iso === today && 'is-today')}
-                      style={pillarStyle(h.pillar)}
-                      onClick={() => toggle(h.id, iso, log?.id ?? null, !isDone)}
-                    />
-                  )
-                })}
+        <div className="flex flex-col gap-1.5" role="group" aria-label="Hábitos de hoje" {...reorder.listProps}>
+          {rows.map(({ h, log, note }) => (
+            <div key={h.id} {...reorder.rowProps(h.id)} className={cn('week-item house-item rt-item', log?.done && 'is-done', reorder.rowProps(h.id).className)} style={pillarStyle(h.pillar)}>
+              <DragHandle {...reorder.handleProps(h.id, h.name)} />
+              <Checkbox checked={!!log?.done} onChange={(v) => toggle(h.id, today, log?.id ?? null, v)} label={`Concluir: ${h.name}`} />
+              <div className="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-2">
+                <button type="button" className="week-item-title text-left" onClick={() => setTarget({ kind: 'habit', id: h.id, date: today })}>
+                  {h.name}
+                </button>
+                {note && <span className="house-item-meta">{note}</span>}
               </div>
-            )
-          })}
+            </div>
+          ))}
         </div>
       )}
       <ItemDialog target={target} onClose={() => setTarget(null)} />

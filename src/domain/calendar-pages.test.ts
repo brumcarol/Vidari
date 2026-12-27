@@ -203,13 +203,13 @@ describe('Calendário junta tudo', () => {
     habitLogs: [],
   }
   it('regra automática: mensal = datas; semanal = + dias da semana; diária = tudo; a escolha manual vale', () => {
-    expect(calendarItemsOn(data, TODAY, 'mes').map((i) => i.id)).toEqual(['so-mes', 'aula'])
+    expect(calendarItemsOn(data, TODAY, 'mes').map((i) => i.id)).toEqual(['so-mes', 'alongar', 'aula'])
     // a diária tem também a rotina e os hábitos de todo dia
     expect(calendarItemsOn(data, TODAY, 'dia').map((i) => i.id)).toEqual(['academia', 'agua', 'alongar', 'aula', 'reuniao'])
-    // terça: hábito e tarefa de dia da semana; a rotina de todo dia fica só na diária
-    expect(calendarItemsOn(data, '2026-12-08', 'semana').map((i) => i.origin)).toEqual(['Hábito · ter, qui', 'Casa · toda terça'])
+    // terça: hábito e tarefa de dia da semana; a rotina de todo dia aparece também (28/12)
+    expect(calendarItemsOn(data, '2026-12-08', 'semana').map((i) => i.origin)).toEqual(['Hábito · ter, qui', 'Casa · toda terça', 'Rotina · todo dia'])
     // a tarefa de toda terça não aparece na mensal
-    expect(calendarItemsOn(data, '2026-12-08', 'mes').map((i) => i.id)).toEqual([])
+    expect(calendarItemsOn(data, '2026-12-08', 'mes').map((i) => i.id)).toEqual(['alongar'])
   })
   it('rotina do mês aparece na mensal; datas puladas somem; compromisso recebe check', () => {
     const faxina = {
@@ -236,7 +236,7 @@ describe('Calendário junta tudo', () => {
       ],
     }
     expect(calendarItemsOn(pulada, TODAY, 'mes').map((i) => i.id)).toContain('faxina')
-    expect(calendarItemsOn(pulada, TODAY, 'mes').map((i) => i.id)).not.toContain('alongar')
+    expect(calendarItemsOn(pulada, TODAY, 'mes').map((i) => i.id)).toContain('alongar')
     // dia 31 em mês de 30 dias cai no último dia
     expect(calendarItemsOn(pulada, '2026-11-30', 'mes').map((i) => i.id)).toContain('faxina')
     expect(calendarItemsOn(pulada, '2026-12-08', 'semana').map((i) => i.id)).not.toContain('cama')

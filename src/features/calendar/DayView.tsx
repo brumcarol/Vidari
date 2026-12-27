@@ -1,6 +1,6 @@
 import { useMemo, type CSSProperties } from 'react'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
-import { calendarItemsOn, conflictsOf, durationLabel, freeSlots, fromMinutes, layoutDay, type CalendarData, type CalendarItem } from '@/domain/calendar'
+import { calendarItemsOn, lateItemsOn, conflictsOf, durationLabel, freeSlots, fromMinutes, layoutDay, type CalendarData, type CalendarItem } from '@/domain/calendar'
 import { cn } from '@/lib/cn'
 import { addDaysISO, formatTime, toISODateInTZ } from '@/lib/format'
 import { moonDay, principalPhasesBetween } from '@/lib/moon'
@@ -11,6 +11,8 @@ import { DayLookCard } from '../wardrobe/DayLook'
 import { DayEmotionCard } from '../diary/DayEmotion'
 import { DayHealthCard } from '../health/DayHealth'
 import { ResizeHandle, useStoredSize } from '../common/Resize'
+import { Checkbox } from '@/design-system/components'
+import { LateToggle, useLateShown } from '../common/LateToggle'
 import { DayWeatherMark } from '../weather/WeatherParts'
 
 /**
@@ -45,6 +47,8 @@ export function DayView({
   onOpenItem: (item: CalendarItem, date: string) => void
 }) {
   const items = useMemo(() => calendarItemsOn(data, date, 'dia'), [data, date])
+  const late = useMemo(() => (date === today ? lateItemsOn(data, today) : []), [data, date, today])
+  const [showLate, setShowLate] = useLateShown('calendario')
   const timed = useMemo(() => layoutDay(items), [items])
   const conflicts = useMemo(() => conflictsOf(timed), [timed])
   const conflictWith = useMemo(() => {
@@ -103,6 +107,33 @@ export function DayView({
       )}
 
       <DayList items={items} data={data} date={date} today={today} conflictWith={conflictWith} onToggle={onToggle} onOpenItem={onOpenItem} />
+      {late.length > 0 && (
+        <section className="day-group mt-3" aria-label="Atrasadas">
+          <div className="mb-1.5 flex items-center gap-2">
+            <h3 className="day-group-title is-late m-0">Atrasadas</h3>
+            <span className="ml-auto">
+              <LateToggle count={late.length} shown={showLate} onChange={setShowLate} />
+            </span>
+          </div>
+          {showLate && (
+            <div className="flex flex-col gap-1.5">
+              {late.map((i) => (
+                <div key={i.key} className="week-item house-item is-late" style={{ '--p': i.color ?? 'var(--v-brand)' } as CSSProperties}>
+                  <Checkbox checked={false} onChange={(v) => onToggle(i, date, v)} label={`Concluir: ${i.title}`} />
+                  <div className="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-2 gap-y-0.5">
+                    <button type="button" className="week-item-title text-left" onClick={() => onOpenItem(i, date)}>
+                      {i.title}
+                    </button>
+                    <span className="house-item-meta">
+                      atrasada · {i.lateLabel} · {i.origin}
+                    </span>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </section>
+      )}
     </section>
 
     <ResizeHandle label="Largura dos quadros do dia" {...side} side="left" className="day-side-rs" />

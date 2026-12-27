@@ -1262,3 +1262,10 @@ Ela não quis Materiais e Biblioteca iguais ao Fichário: viraram páginas comun
 - `catalog/GroupList.tsx` põe a barra Agrupar/Filtrar/Ordenar (a mesma da `NotionTable`, `layout="cards"`) em cima do desenho próprio de cada página; a escolha fica em `agrupar:<página>`.
 - Kanban, Estante, Cabideiros, Prateleiras, Linha do tempo e Calendário não têm o botão: já são um agrupamento.
 - Muda a regra de 04/12: as semanais de Casa e Beleza (blocos com `houseTaskId`/`beautyTaskId`) entram no mês nos dias marcados. As semanais da Rotina comum continuam fora do mês. Sem dia marcado, a tarefa só aparece na Diária até ser feita.
+
+## D296 — Rotina nas três visões, atrasadas e o quanto posso gastar (28/12)
+- Muda a D295: `routineViews()` devolve sempre as três visões. Bloco de Casa/Beleza sem dia marcado não entra em dia nenhum (fica em “Ainda sem dia”).
+- Atrasada: `routineLate` (`domain/house.ts`) vale para qualquer rotina. `dailyCatchUp` (`domain/day.ts`): na diária, o check de hoje grava também o de ontem que ficou aberto.
+- `common/LateToggle.tsx` guarda a escolha por lugar (preferência `atrasadas`): na página inicial começam escondidas, nas páginas começam à mostra.
+- “Ainda posso gastar” = saldo disponível − contas a pagar do mês e atrasadas; o limite entra só se for menor. Limite por soma de categorias conta só os gastos dessas categorias.
+- Largura: o botão do topo usa a mesma medida da beirada que se arrasta (por página, no aparelho). O Fichário já ocupa a tela toda.

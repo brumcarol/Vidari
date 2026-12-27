@@ -2,7 +2,8 @@ import { Pentagram } from '@/design-system/icons/ornaments'
 import { useMemo, useState } from 'react'
 import { Check } from 'lucide-react'
 import { Card, Checkbox, EmptyState, Segmented } from '@/design-system/components'
-import { roomLabel } from '@/domain/house'
+import { lateLabel, roomLabel, routineLate } from '@/domain/house'
+import { LateToggle, useLateShown } from '@/features/common/LateToggle'
 import { calendarItemsOn, type CalendarData, type CalendarItem } from '@/domain/calendar'
 import { useCalendarData, useToggleCalendarItem } from '@/domain/calendar-hooks'
 import { isOwnModuleRoutine, useRoutineForDay, useToggleRoutine } from '@/domain/day'
@@ -142,6 +143,8 @@ export function RoutineWidget() {
   const [period, setPeriod] = useRoutinePeriod()
   const { data } = useCalendarData()
   const [target, setTarget] = useState<ItemTarget | null>(null)
+  const [showLate, setShowLate] = useLateShown('inicio-rotina', false)
+  const late = routineLate(data.routine.filter((b) => !isOwnModuleRoutine(b) && (filter === 'todas' || b.spiritual)), data.routineLogs, today).filter((l) => !items.some((i) => i.block.id === l.block.id))
   const now = formatTime(new Date())
   const periods = useDayPeriods()
   const keyed = (filter === 'espiritual' ? items.filter((i) => i.block.spiritual) : items).map((i) => ({ ...i, key: `r:${i.block.id}`, start: i.block.startTime ?? null, position: i.block.position }))
@@ -208,6 +211,22 @@ export function RoutineWidget() {
               </div>
             )
           })}
+        </div>
+      )}
+      {period === 'day' && <LateToggle count={late.length} shown={showLate} onChange={setShowLate} />}
+      {period === 'day' && showLate && (
+        <div className="mt-1.5 flex flex-col gap-1.5" role="group" aria-label="Atrasadas da rotina">
+          {late.map((l) => (
+            <div key={l.block.id} className="week-item house-item rt-item is-late" style={{ '--p': l.block.pillar ? pillarVar(l.block.pillar) : 'var(--v-brand)' } as React.CSSProperties}>
+              <Checkbox checked={false} onChange={(v) => toggle(l.block.id, today, null, v)} label={`Concluir: ${l.block.title}`} />
+              <div className="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-2 gap-y-0.5">
+                <button type="button" className="week-item-title text-left" onClick={() => setTarget({ kind: 'routine', id: l.block.id, date: today })}>
+                  {l.block.title}
+                </button>
+                <span className="house-item-meta">atrasada · {lateLabel(l)}</span>
+              </div>
+            </div>
+          ))}
         </div>
       )}
       <ItemDialog target={target} onClose={() => setTarget(null)} />

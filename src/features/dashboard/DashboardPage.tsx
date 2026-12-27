@@ -60,14 +60,14 @@ export function DashboardPage() {
 
         {counterIds.length > 0 && (
           <div className="dash-under">
-            <StatStrip label="Resumo do dia" items={counterIds.map((id) => byId.get(id)!)} />
+            <StatStrip label="Resumo do dia" items={counterIds.map((id) => byId.get(id)!)} onOrder={editing ? (ids) => dash.change({ counters: ids }) : undefined} />
           </div>
         )}
 
         {editing && (
           <div className="dash-banner" role="status">
             <Pencil aria-hidden />
-            <span className="flex-1">Editando: arraste a alça para mover, puxe a borda direita ou a de baixo para mudar o tamanho. O ⋯ tem mais opções.</span>
+            <span className="flex-1">Editando: arraste a alça para mover, puxe a borda direita ou a de baixo para mudar o tamanho. Os números de cima também mudam de lugar pelo ⋮⋮. O ⋯ tem mais opções.</span>
             <Button size="sm" variant="secondary" onClick={dash.undo} disabled={!dash.canUndo}>
               <Undo2 /> Desfazer
             </Button>

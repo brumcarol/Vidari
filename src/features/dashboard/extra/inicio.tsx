@@ -34,6 +34,9 @@ import { poemHref } from '@/features/poems/cards'
 import { chapterHref, lastJourney, useDiaryData } from '@/features/diary/data'
 import { useJournal } from '@/features/journal/data'
 import { XEmpty } from './shared'
+import { LateToggle } from '@/features/common/LateToggle'
+import { useBeautyDay } from '@/features/house/HouseToday'
+import { lateLabel } from '@/domain/house'
 
 /**
  * Os 12 blocos da página inicial (27/12, prévia aprovada). Todos do mesmo jeito: o quadradinho marca, o nome abre.
@@ -112,6 +115,9 @@ export function BelezaHoje() {
   const [target, setTarget] = useState<ItemTarget | null>(null)
   const list = items.filter((i) => !i.block.houseTaskId && (!!i.block.beautyTaskId || i.block.pillar === 'beleza'))
   const extra = tasks.filter((t) => t.area === 'beleza' && t.dueDate === today && t.status !== 'cancelado' && (!STATUSES[t.status].closed || (t.completedAt != null && toISODateInTZ(new Date(t.completedAt)) === today)))
+  const beauty = useBeautyDay()
+  const openItem = useOpenItem()
+  const toggle = useToggleRoutine()
   const done = list.filter((i) => i.log?.done).length + extra.filter((t) => STATUSES[t.status].closed).length
   return (
     <HomeCard page="beleza" title="Beleza" count={ofTotal(done, list.length + extra.length)}>
@@ -120,6 +126,8 @@ export function BelezaHoje() {
         <Li key={t.id} name={t.title} sub="tarefa de hoje" done={STATUSES[t.status].closed} onCheck={(v) => toggleTask(t, v)} onOpen={() => setTarget({ kind: 'task', id: t.id, date: today })} />
       ))}
       {!list.length && !extra.length && <XEmpty>Nenhum cuidado para hoje.</XEmpty>}
+      <LateToggle count={beauty.late.length} shown={beauty.shown} onChange={beauty.setShown} word="atrasados" />
+      {beauty.shown && beauty.late.map((l) => <Li key={`l-${l.block.id}`} name={l.task.title} sub={`atrasado · ${lateLabel(l)}`} done={false} onCheck={(v) => toggle(l.block.id, today, null, v)} onOpen={() => openItem('beleza', l.task.id)} />)}
       <ItemDialog target={target} onClose={() => setTarget(null)} />
     </HomeCard>
   )
@@ -133,7 +141,7 @@ export function TreinosDeHoje() {
   const list = sessionsOnWeekday(data.sessions, weekdayOfISO(today))
   const isDone = (id: string) => data.logs.some((l) => l.date === today && l.sessionId === id)
   return (
-    <HomeCard page="saude-treinos" title="Treinos de hoje" count={ofTotal(list.filter((s) => isDone(s.id)).length, list.length)}>
+    <HomeCard page="saude-treinos" title="Treino" count={ofTotal(list.filter((s) => isDone(s.id)).length, list.length)}>
       {list.map((s) => {
         const done = isDone(s.id)
         return (
