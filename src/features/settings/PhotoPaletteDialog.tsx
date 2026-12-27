@@ -1,3 +1,4 @@
+import type { TokenValues } from '@/design-system/tokens/definitions'
 import { useEffect, useMemo, useState } from 'react'
 import { ImagePlus } from 'lucide-react'
 import { Button, Dialog, TextField } from '@/design-system/components'
@@ -11,15 +12,15 @@ import { extractColors, paletteFromColors, type Swatch } from '@/lib/palette-fro
  * Criar paleta a partir de uma foto (ex.: uma paleta do Pinterest).
  * A imagem é lida só no aparelho; nada é enviado.
  */
-export function PhotoPaletteDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (o: boolean) => void }) {
+export function PhotoPaletteDialog({ open, onOpenChange, onUse }: { open: boolean; onOpenChange: (o: boolean) => void; /** só devolve as cores (na página de criar a paleta) */ onUse?: (t: TokenValues) => void }) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange} title="Paleta a partir de uma foto" description="Use a imagem de uma paleta (do Pinterest, por exemplo). As cores são lidas aqui no seu aparelho; a foto não é enviada nem guardada.">
-      {open && <Body onDone={() => onOpenChange(false)} />}
+      {open && <Body onDone={() => onOpenChange(false)} onUse={onUse} />}
     </Dialog>
   )
 }
 
-function Body({ onDone }: { onDone: () => void }) {
+function Body({ onDone, onUse }: { onDone: () => void; onUse?: (t: TokenValues) => void }) {
   const setMany = useAppearanceDraft((s) => s.setMany)
   const insert = useInsert('palettes')
   const [image, setImage] = useState<string | null>(null)
@@ -129,6 +130,12 @@ function Body({ onDone }: { onDone: () => void }) {
             </div>
             <p className="m-0 mt-1.5 text-xs text-muted">Os tons foram ajustados para o tema claro e para os textos ficarem legíveis. As cores dos pilares e dos status não mudam.</p>
           </div>
+          {onUse ? (
+            <Button className="self-end" onClick={() => (onUse(tokens), onDone())}>
+              Usar estas cores
+            </Button>
+          ) : (
+            <>
           <TextField label="Nome da paleta" value={name} maxLength={80} onChange={(e) => setName(e.target.value)} />
           <div className="flex flex-wrap justify-end gap-2">
             <Button
@@ -152,6 +159,8 @@ function Body({ onDone }: { onDone: () => void }) {
               Salvar em Minhas paletas
             </Button>
           </div>
+            </>
+          )}
         </>
       )}
     </div>

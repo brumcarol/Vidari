@@ -1366,3 +1366,8 @@ Casa: atrasadas, grandes e este mês em três blocos iguais; Estoque também na 
 - Identidade visual: quadro com as cores dela e “Até agora, o seu estilo parece…” (só do que ela respondeu ou aceitou); Nova paleta, Novo painel e Montar um look em destaque.
 - Guarda-roupa: o começo é o Armário, com cabideiros por categoria; Cartões e Lista continuam.
 - Cuidado novo: ligar a várias coisas (livro, álbum, filme…). Tarefa da casa: escolher produtos do Estoque; marcar desconta, desmarcar devolve.
+
+## 27/12 — Aparência e Configurações ✔
+- Aparência sem as sete abas: à esquerda as cores e uma lista curta (Menu, Blocos, Letras, Cores, Símbolos, Claro e escuro automático), em que cada linha abre as opções ali mesmo; à direita, uma página que muda na hora (Início, Calendário, Livros ou Finanças).
+- “O app todo” ou “Escolher páginas” no alto. Criar minha paleta virou uma página, com cada cor dizendo onde aparece, antes e depois e a partir de uma foto.
+- Configurações: situação da nuvem, baixar uma cópia de tudo, espaço das fotos, Lixeira, horário, semana, data e cidade do clima; e Sobre o aplicativo com versão, resposta do banco, itens em cada parte, memória, lentidão e copiar informações.

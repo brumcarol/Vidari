@@ -7,3 +7,5 @@ interface ImportMetaEnv {
   /** nome antigo, aceito por compatibilidade */
   readonly VITE_SUPABASE_ANON_KEY?: string
 }
+/** Quando esta versão foi publicada (ISO). */
+declare const __BUILD_DATE__: string

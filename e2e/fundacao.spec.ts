@@ -34,7 +34,7 @@ test('concluir tarefa no Dashboard persiste depois de recarregar', async ({ page
 
 test('personalização por página não afeta as outras', async ({ page }) => {
   await page.goto('/configuracoes?secao=aparencia&pagina=estudos')
-  await page.getByRole('tab', { name: 'Paleta', exact: true }).click()
+  await page.getByRole('button', { name: /^Ver as \d+/ }).click()
   await page.getByRole('searchbox', { name: 'Buscar paleta' }).fill('Jardim botânico')
   await page.getByRole('button', { name: /^Jardim botânico/ }).click()
   await page.getByRole('button', { name: 'Salvar', exact: true }).click()
@@ -52,10 +52,10 @@ test('personalização por página não afeta as outras', async ({ page }) => {
 
 test('paleta escura clareia os pilares e o modo automático liga e desliga', async ({ page }) => {
   await page.goto('/configuracoes?secao=aparencia')
-  await page.getByRole('tab', { name: 'Paleta', exact: true }).click()
+  await page.getByRole('button', { name: /^Ver as \d+/ }).click()
   await expect(page.getByRole('heading', { name: 'Paletas prontas' })).toBeVisible()
   await page.getByRole('searchbox', { name: 'Buscar paleta' }).fill('Noite de lua')
-  await page.getByRole('button', { name: /^Noite de lua/ }).click()
+  await page.getByRole('button', { name: /^Noite de lua/ }).last().click()
   await page.getByRole('button', { name: 'Salvar', exact: true }).click()
   await expect(page.getByRole('dialog')).toHaveCount(0)
   const scheme = () => page.evaluate(() => document.documentElement.dataset.scheme)
@@ -67,7 +67,8 @@ test('paleta escura clareia os pilares e o modo automático liga e desliga', asy
 
   // Automático: liga, escolhe as paletas e volta a desligar ao escolher uma paleta fixa
   await page.goto('/configuracoes?secao=aparencia')
-  await page.getByRole('tab', { name: 'Paleta', exact: true }).click()
+  await page.getByRole('button', { name: /^Ver as \d+/ }).click()
+  await page.getByRole('button', { name: 'Claro e escuro automático' }).click()
   await page.getByRole('switch', { name: /Desligado/ }).click()
   await expect(page.getByLabel('De dia')).toBeVisible()
   await page.getByLabel('De dia').selectOption('nuvem')
@@ -108,7 +109,7 @@ test('menu: grupos recolhem e lembram, Espiritualidade tem subpáginas em constr
 
 test('trocar o ícone de uma página', async ({ page }) => {
   await page.goto('/configuracoes?secao=aparencia&pagina=casa')
-  await page.getByRole('tab', { name: 'Símbolos' }).click()
+  await page.getByRole('button', { name: 'Símbolos e enfeites' }).click()
   await page.getByRole('button', { name: 'Trocar o ícone e a cor de Casa', exact: true }).click()
   await page.getByRole('dialog').getByRole('button', { name: 'Gato' }).click()
   await expect(page.getByRole('dialog')).toHaveCount(0)
@@ -124,7 +125,7 @@ test('Dashboard: relógio pode ser escondido', async ({ page }) => {
   await page.goto('/')
   await expect(page.getByText('horário de Brasília')).toBeVisible()
   await page.goto('/configuracoes?secao=aparencia')
-  await page.getByRole('tab', { name: 'Blocos e cartões' }).click()
+  await page.getByRole('button', { name: 'Blocos, cartões e botões' }).click()
   await page.getByRole('radio', { name: 'Esconder' }).click()
   await page.getByRole('button', { name: 'Salvar', exact: true }).click()
   await page.goto('/')

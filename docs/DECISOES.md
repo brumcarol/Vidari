@@ -1245,3 +1245,9 @@ Ela não quis Materiais e Biblioteca iguais ao Fichário: viraram páginas comun
 - A visão geral e o acervo do Guarda-roupa viram uma parte só, o Armário; `?parte=acervo` continua abrindo direto nos cartões.
 - O estilo “até agora” sai dos traços aceitos no perfil; sem eles, das hipóteses; sem nada, “Ainda em descoberta”. Nada é inventado.
 - O gasto do estoque numa tarefa da casa fica na tarefa (`stock_uses`), e o movimento guarda de qual tarefa veio, para desmarcar devolver o mesmo tanto.
+
+## D293 — Aparência em lista e página, Configurações com informações técnicas (27/12)
+- Criar ou editar paleta é `/sistema/aparencia?paleta=nova` (ou o id). A Aparência continua montada por baixo, para não perder o que estava sendo mudado.
+- A cópia de tudo é um JSON com todas as coleções; o Cofre sai como está guardado, embaralhado. As fotos não entram.
+- “Limpar temporários” apaga só letras e sons guardados para abrir rápido.
+- O cartão “Avisos” da prévia não entrou: o app não manda notificações, e a prévia dizia que ele só viria se ela pedisse.

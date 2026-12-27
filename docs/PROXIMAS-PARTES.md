@@ -501,8 +501,8 @@ Marcar ✔ conforme publicar.
 65. ✔ Lista: foto/ícone, nome, preço médio das últimas compras, marcar o que pegou, quantidade pega e preço dela, total embaixo. Comprar: Finanças (mercado) + Histórico (subpágina) + estoque atualizado, mostrado para conferir. Avaliar no Mercado só o que ela escolher.
 66. ✔ Estoque da casa e de comida: parecidos e mais bonitos; na Casa, subpágina Estoque com filtro geral/alimentos.
 67. ✔ Saúde (principal, Médicos, Ocorrências, Progresso) e Beleza (principal, Produtos, Identidade visual, Guarda-roupa) mais bonitas.
-68. Aparência: mudar totalmente a organização (sem as abas de cima), mantendo as opções; criar paleta mais bonita, com uma página de verdade mostrando tudo o que muda.
-69. Configurações: tudo o que for útil, inclusive informações técnicas.
+68. ✔ Aparência: mudar totalmente a organização (sem as abas de cima), mantendo as opções; criar paleta mais bonita, com uma página de verdade mostrando tudo o que muda.
+69. ✔ Configurações: tudo o que for útil, inclusive informações técnicas.
 Precisa de SQL (status “a caminho” na Wishlist e avaliação de compras).
 
 ### Ajustes dela ao aprovar essa prévia (fazer junto com 59–69)
@@ -513,7 +513,7 @@ Precisa de SQL (status “a caminho” na Wishlist e avaliação de compras).
 74. ✔ Médicos: tocar na especialidade abre a página dela; marcar consulta, exame ou procedimento.
 75. ✔ Progresso: escrito a que período se refere, trocar período e visualização.
 76. ✔ Beleza › Produtos: “Quero comprar” é a Wishlist; anotar usos, calcular quanto resta e mandar o que acaba para comprar.
-77. Identidade visual: melhorar também as partes de dentro. Configurações: mais coisas úteis.
+77. ✔ Identidade visual: melhorar também as partes de dentro. Configurações: mais coisas úteis.
 
 ## Pedidos de 27/12
 **Regra desta leva:** mandar junta a prévia de tudo o que tem prévia (P); enquanto ela analisa, fazer o que não precisa (sem marca). No fim ela revisa tudo e manda as melhorias finais. Só os testes necessários.

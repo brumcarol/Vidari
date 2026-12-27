@@ -1,10 +1,9 @@
 import { useEffect, useState } from 'react'
 import { useNavigate } from '@tanstack/react-router'
-import { RotateCcw } from 'lucide-react'
+import { ChevronRight, Plus, RotateCcw } from 'lucide-react'
 import { NAV_GROUPS, PAGES, pageByKey, type PageDef } from '@/config/navigation'
-import { Button, Card, PillGroup } from '@/design-system/components'
+import { Button } from '@/design-system/components'
 import { Icon } from '@/design-system/icons/Icon'
-import { cn } from '@/lib/cn'
 import { Segmented, SelectField } from '@/design-system/components/Field'
 import { toast } from '@/design-system/components/Toaster'
 import { contrastRatio, isDarkColor, menuColor } from '@/design-system/theme/engine'
@@ -13,33 +12,49 @@ import { useAppearanceDraft } from '@/design-system/theme/store'
 import { TOKEN_GROUPS, TOKEN_MAP, tokensInGroup, type TokenDef, type TokenGroup } from '@/design-system/tokens/definitions'
 import { fontChoices } from '@/design-system/tokens/fonts'
 import { ChoicePic } from './ChoicePics'
-import { EditingPaletteBar, PalettesPanel } from './PalettesPanel'
+import { AutoScheme, EditingPaletteBar, PalettesPanel, QuickPalettes } from './PalettesPanel'
+import { PagePreview } from './PagePreview'
+import { autoSettings } from '@/design-system/theme/auto-scheme'
+import { PRESETS } from '@/design-system/tokens/presets'
 import { IconsPanel, OrnamentsPanel } from './DecorPanels'
 
-type Part = 'paleta' | 'menu' | 'blocos' | 'coisas' | 'letras' | 'simbolos' | 'pagina'
-/** Cada aba: as perguntas (escolhas com desenho) e as cores que ficam guardadas em “Cor livre”. */
+type Part = 'menu' | 'blocos' | 'letras' | 'coisas' | 'simbolos' | 'auto'
+/** Cada linha: as perguntas (escolhas com desenho) e as cores que ficam guardadas em “Cor livre”. */
 const PARTS: { value: Part; label: string; icon: string; ask?: string[]; dots?: TokenGroup[]; free?: string[] }[] = [
-  { value: 'paleta', label: 'Paleta', icon: 'palette', free: tokensInGroup('cores').map((t) => t.key) },
   { value: 'menu', label: 'Menu', icon: 'list-checks', ask: ['menu.style', 'menu.tone'], free: ['menu.bg', 'menu.ink', 'menu.active'] },
-  { value: 'blocos', label: 'Blocos e cartões', icon: 'layout-grid', ask: ['header.style', 'card.style', 'shape.radius', 'button.style', 'hub.style', 'density', 'ornaments', 'dashboard.clock'], free: ['card.bg', 'card.border'] },
-  { value: 'coisas', label: 'Cores das coisas', icon: 'droplet', ask: ['items.style', 'items.text'], dots: ['pilares', 'status'] },
+  { value: 'blocos', label: 'Blocos, cartões e botões', icon: 'layout-grid', ask: ['header.style', 'card.style', 'shape.radius', 'button.style', 'hub.style', 'density', 'ornaments', 'dashboard.clock'], free: ['card.bg', 'card.border'] },
   { value: 'letras', label: 'Letras', icon: 'pen-tool', ask: ['font.display', 'font.body', 'font.scale'] },
-  { value: 'simbolos', label: 'Símbolos', icon: 'shapes' },
-  { value: 'pagina', label: 'Página por página', icon: 'folder' },
+  { value: 'coisas', label: 'Cores dos pilares e status', icon: 'droplet', ask: ['items.style', 'items.text'], dots: ['pilares', 'status'] },
+  { value: 'simbolos', label: 'Símbolos e enfeites', icon: 'shapes' },
+  { value: 'auto', label: 'Claro e escuro automático', icon: 'moon' },
 ]
 
+const optionLabel = (k: string, v: string) => TOKEN_MAP.get(k)?.options?.find((o) => o.value === v)?.label.toLowerCase()
+const fontName = (kind: 'title' | 'text', v: string) => fontChoices(kind, v).find((f) => f.value === v)?.label
+/** O que está escolhido agora, escrito embaixo do nome da linha. */
+function partNow(part: Part, t: Record<string, string>, auto: boolean) {
+  if (part === 'menu') return [optionLabel('menu.style', t['menu.style']!), `cor ${optionLabel('menu.tone', t['menu.tone']!)}`].join(', ')
+  if (part === 'blocos') return [`cantos: ${optionLabel('shape.radius', t['shape.radius']!)}`, `botões: ${optionLabel('button.style', t['button.style']!)}`].join(', ')
+  if (part === 'letras') return [fontName('title', t['font.display']!), fontName('text', t['font.body']!)].filter(Boolean).join(' e ')
+  if (part === 'coisas') return `${tokensInGroup('pilares').length} pilares, ${tokensInGroup('status').length} status`
+  if (part === 'simbolos') return 'símbolo e cor de cada página'
+  return auto ? 'ligado' : 'desligado'
+}
+
 /**
- * Aparência (opção A, aprovada): abas em cima, uma coluna, escolhas com desenho.
- * O próprio app é a prévia: o rascunho aparece na tela toda e só fica gravado no Salvar
- * (sem perguntas: na aparência geral vale para o app todo; em “Página por página”, só naquela página).
- * Sair sem salvar volta tudo como era; “Ver nas páginas” passeia pelo app ainda na prévia.
+ * Aparência (27/12): sem abas. À esquerda, as cores e uma lista curta em que cada linha abre as opções ali mesmo; à direita, uma página que muda na hora.
+ * O próprio app também é a prévia: o rascunho aparece na tela toda e só fica gravado no Salvar
+ * (em “O app todo” vale para tudo; em “Escolher páginas”, só naquelas). Sair sem salvar volta tudo como era.
  */
-export function AppearanceEditor({ initialPage }: { initialPage: string | null }) {
+export function AppearanceEditor({ initialPage, onManual }: { initialPage: string | null; onManual: (id: string) => void }) {
   const navigate = useNavigate()
   const { setToken, setDraftPage, setDraftPages, setTouring } = useAppearanceDraft()
   const { layers, preview, count, draftPage: basePage, draftPages, commit, reset } = useAppearanceDraftState()
   const resetLayer = useResetAppearance()
-  const [part, setPart] = useState<Part>(initialPage ? 'pagina' : 'paleta')
+  const [part, setPart] = useState<Part | null>(null)
+  const [all, setAll] = useState(false)
+  const [picking, setPicking] = useState(false)
+  const autoOn = autoSettings(layers.find((l) => l.scope === 'global')?.tokens ?? {}).on
 
   useEffect(() => {
     setTouring(false)
@@ -64,77 +79,86 @@ export function AppearanceEditor({ initialPage }: { initialPage: string | null }
   const names = draftPages.map(pageName).join(', ')
   const exceptions = layers.filter((l) => l.scope === 'page' && Object.keys(l.tokens).length > 0)
   const hasGlobal = Object.keys(layers.find((l) => l.scope === 'global')?.tokens ?? {}).length > 0
-  const current = PARTS.find((p) => p.value === part)!
+  const menuBg = menuColor(preview['card.bg']!, preview['color.ink']!, isDarkColor(preview['color.bg']!), preview['menu.tone'], preview['menu.bg'], preview['color.brand'])
 
   const warnings = [
     contrastRatio(preview['color.ink']!, preview['color.bg']!) < 4.5 && 'O texto está com pouco contraste sobre o fundo.',
     contrastRatio(preview['color.brandInk']!, preview['color.brand']!) < 3 && 'O texto dos botões principais está com pouco contraste.',
     preview['menu.tone'] !== 'escuro' &&
-    contrastRatio(preview['menu.ink']!, menuColor(preview['card.bg']!, preview['color.ink']!, isDarkColor(preview['color.bg']!), preview['menu.tone'], preview['menu.bg'], preview['color.brand'])) < 3 && 'O texto do menu está com pouco contraste.',
+    contrastRatio(preview['menu.ink']!, menuBg) < 3 && 'O texto do menu está com pouco contraste.',
   ].filter(Boolean) as string[]
 
   return (
     <div className="appearance">
-      <PillGroup active={part} className="appearance-nav" role="tablist" aria-label="Partes da aparência">
-        {PARTS.map((p) => (
-          <button key={p.value} type="button" role="tab" aria-selected={part === p.value} className="appearance-tab" onClick={() => setPart(p.value)}>
-            <Icon name={p.icon} className="h-4 w-4" /> {p.label}
+      <div className="ap-top" role="region" aria-label="Salvar aparência">
+        <span className="ap-where" role="group" aria-label="Onde vale">
+          <button type="button" className="chip" aria-pressed={!basePage && !picking} onClick={() => (setPicking(false), setPicked([]), basePage && setBasePage(null))}>
+            O app todo
           </button>
-        ))}
-      </PillGroup>
-
-      <EditingPaletteBar current={preview} />
-      {basePage && (
-        <p className="appearance-base" role="status">
-          {draftPages.length > 1 ? (
+          <button type="button" className="chip" aria-pressed={!!basePage || picking} onClick={() => setPicking((x) => !x || !basePage)}>
+            Escolher páginas
+          </button>
+        </span>
+        <span className="appearance-count text-sm">
+          {count ? (
             <>
-              Editando {draftPages.length} páginas: <b>{names}</b>. O Salvar vale só para elas.{' '}
+              <b>{count} {count === 1 ? 'mudança' : 'mudanças'}</b> sem salvar
             </>
           ) : (
-            <>
-              Editando só a página <b>{pageName(basePage)}</b>: o Salvar vale só para ela.{' '}
-            </>
+            'Nenhuma mudança'
           )}
-          <button type="button" className="link-btn" onClick={() => (setBasePage(null), setPicked([]))}>
-            Voltar para a aparência geral
-          </button>
-        </p>
-      )}
-      {warnings.map((w) => (
-        <p key={w} className="m-0 text-sm text-[color:var(--v-status-atrasado)]" role="alert">
-          {w}
-        </p>
-      ))}
-
-      <Card>
-        {part === 'paleta' && <PalettesPanel current={preview} />}
-        {current.ask && (
-          <div className="flex flex-col gap-6">
-            {current.ask.map((k) => (
-              <TokenAsk key={k} def={TOKEN_MAP.get(k)!} value={preview[k]!} onChange={(v) => setToken(k, v)} />
-            ))}
-          </div>
-        )}
-        {current.dots?.map((g) => (
-          <ColorDots key={g} group={g} values={preview} onChange={setToken} />
-        ))}
-        {current.free && <FreeColors keys={current.free} values={preview} onChange={(k, v) => (setToken(k, v), k === 'menu.bg' && setToken('menu.tone', 'livre'))} />}
-        {part === 'simbolos' && (
-          <div className="flex flex-col gap-6">
-            <section>
-              <h3 className="appearance-q">
-                Símbolo e cor de cada página<small>No menu e no cabeçalho.</small>
-              </h3>
-              <IconsPanel />
-            </section>
-            <section>
-              <h3 className="appearance-q">Enfeites</h3>
-              <OrnamentsPanel />
-            </section>
-          </div>
-        )}
-        {part === 'pagina' && (
-          <div className="flex flex-col gap-4">
+        </span>
+        <span className="appearance-actions ml-auto flex flex-wrap gap-2">
+          <Button
+            variant="ghost"
+            disabled={!count}
+            onClick={() => {
+              setTouring(true)
+              void navigate({ to: basePage ? (pageByKey(basePage)?.path ?? '/') : '/' })
+            }}
+          >
+            Ver nas páginas
+          </Button>
+          <Button variant="secondary" disabled={!count} onClick={reset} aria-label="Desfazer as mudanças">
+            Desfazer
+          </Button>
+          <Button
+            disabled={!count}
+            onClick={() => {
+              commit()
+              toast({ message: draftPages.length > 1 ? `Aparência salva em ${draftPages.length} páginas: ${names}.` : basePage ? `Aparência de ${pageName(basePage)} salva.` : 'Aparência salva para o app todo.' })
+            }}
+          >
+            Salvar
+          </Button>
+        </span>
+      </div>
+      <div className="ap-grid">
+        <div className="vi-card ap-left">
+          <EditingPaletteBar current={preview} />
+          {basePage && (
+            <p className="appearance-base" role="status">
+              {draftPages.length > 1 ? (
+                <>
+                  Editando {draftPages.length} páginas: <b>{names}</b>.{' '}
+                </>
+              ) : (
+                <>
+                  Editando só a página <b>{pageName(basePage)}</b>.{' '}
+                </>
+              )}
+              <button type="button" className="link-btn" onClick={() => setPicking(true)}>
+                Trocar
+              </button>
+            </p>
+          )}
+          {warnings.map((w) => (
+            <p key={w} className="m-0 text-sm text-[color:var(--v-status-atrasado)]" role="alert">
+              {w}
+            </p>
+          ))}
+          {picking && (
+            <div className="flex flex-col gap-4">
             <Segmented
               label="Quantas páginas"
               value={pickMode}
@@ -148,16 +172,11 @@ export function AppearanceEditor({ initialPage }: { initialPage: string | null }
               <>
                 <p className="m-0 text-sm text-muted">Toque numa página para deixar só ela diferente das outras. As mudanças aparecem na hora; o Salvar vale só para ela.</p>
                 <ul className="page-pick" aria-label="Páginas">
-                  <li>
-                    <button type="button" className="page-pick-btn" aria-pressed={!basePage} onClick={() => setBasePage(null)}>
-                      <Icon name="layout-grid" className="h-4 w-4" /> Aparência geral
-                    </button>
-                  </li>
                   {PAGES.map((p) => {
                     const own = exceptions.find((l) => l.pageKey === p.key)
                     return (
                       <li key={p.key}>
-                        <button type="button" className="page-pick-btn" aria-pressed={draftPages.length === 1 && basePage === p.key} onClick={() => setBasePage(p.key)}>
+                        <button type="button" className="page-pick-btn" aria-pressed={draftPages.length === 1 && basePage === p.key} onClick={() => (setBasePage(p.key), setPicking(false))}>
                           <Icon name={p.icon} className="h-4 w-4" /> {pickLabel(p)}
                           {own && <span className="page-pick-own">própria</span>}
                         </button>
@@ -168,7 +187,7 @@ export function AppearanceEditor({ initialPage }: { initialPage: string | null }
               </>
             ) : (
               <>
-                <p className="m-0 text-sm text-muted">Marque as páginas que vão ficar com a mesma aparência. Depois, as abas Paleta, Menu, Blocos… mudam só elas; a aparência geral e as outras páginas não mudam.</p>
+                <p className="m-0 text-sm text-muted">Marque as páginas que vão ficar com a mesma aparência. As mudanças valem só para elas; o resto do app não muda.</p>
                 <div className="page-multi">
                   {NAV_GROUPS.map((g) => {
                     const list = PAGES.filter((p) => (p.group ?? null) === g.key)
@@ -201,7 +220,7 @@ export function AppearanceEditor({ initialPage }: { initialPage: string | null }
                     onClick={() => {
                       reset()
                       setDraftPages(picked)
-                      setPart('paleta')
+                      setPicking(false)
                     }}
                   >
                     Editar a aparência {picked.length === 1 ? 'dela' : 'delas'}
@@ -234,44 +253,68 @@ export function AppearanceEditor({ initialPage }: { initialPage: string | null }
                 </ul>
               </section>
             )}
-          </div>
-        )}
-      </Card>
-
-      <div className={cn('appearance-bar', !count && 'is-empty')} role="region" aria-label="Salvar aparência">
-        <span className="appearance-count text-sm">
-          {count ? (
-            <>
-              Prévia · <b>{count} {count === 1 ? 'mudança' : 'mudanças'}</b> · o app todo já mostra como fica
-            </>
-          ) : (
-            'Nenhuma mudança'
+            </div>
           )}
-        </span>
-        <span className="appearance-actions ml-auto flex flex-wrap gap-2">
-          <Button
-            variant="ghost"
-            disabled={!count}
-            onClick={() => {
-              setTouring(true)
-              void navigate({ to: basePage ? (pageByKey(basePage)?.path ?? '/') : '/' })
-            }}
-          >
-            Ver nas páginas ›
-          </Button>
-          <Button variant="secondary" disabled={!count} onClick={reset} aria-label="Desfazer as mudanças">
-            Desfazer
-          </Button>
-          <Button
-            disabled={!count}
-            onClick={() => {
-              commit()
-              toast({ message: draftPages.length > 1 ? `Aparência salva em ${draftPages.length} páginas: ${names}.` : basePage ? `Aparência de ${pageName(basePage)} salva.` : 'Aparência salva para o app todo.' })
-            }}
-          >
-            Salvar
-          </Button>
-        </span>
+          <section className="ap-colors">
+            <h3>Cores</h3>
+            <QuickPalettes current={preview} />
+            <span className="flex flex-wrap gap-2">
+              <Button size="sm" variant="secondary" aria-expanded={all} onClick={() => setAll((x) => !x)}>
+                {all ? 'Fechar as paletas' : `Ver as ${PRESETS.length}`}
+              </Button>
+              <Button size="sm" variant="secondary" onClick={() => onManual('nova')}>
+                <Plus aria-hidden /> Criar a minha
+              </Button>
+            </span>
+            {all && (
+              <>
+                <PalettesPanel current={preview} onManual={onManual} />
+                <FreeColors keys={tokensInGroup('cores').map((t) => t.key)} values={preview} onChange={setToken} />
+              </>
+            )}
+          </section>
+          <ul className="ap-rows" aria-label="Partes da aparência">
+            {PARTS.map((p) => (
+              <li key={p.value}>
+                <button type="button" aria-label={p.label} aria-expanded={part === p.value} onClick={() => setPart(part === p.value ? null : p.value)}>
+                  <i aria-hidden>
+                    <Icon name={p.icon} />
+                  </i>
+                  <span>
+                    <b>{p.label}</b>
+                    <small>{partNow(p.value, preview, autoOn)}</small>
+                  </span>
+                  <ChevronRight aria-hidden />
+                </button>
+                {part === p.value && (
+                  <div className="ap-open">
+                    {p.ask?.map((k) => <TokenAsk key={k} def={TOKEN_MAP.get(k)!} value={preview[k]!} onChange={(v) => setToken(k, v)} />)}
+                    {p.dots?.map((g) => <ColorDots key={g} group={g} values={preview} onChange={setToken} />)}
+                    {p.free && <FreeColors keys={p.free} values={preview} onChange={(k, v) => (setToken(k, v), k === 'menu.bg' && setToken('menu.tone', 'livre'))} />}
+                    {p.value === 'auto' && <AutoScheme />}
+                    {p.value === 'simbolos' && (
+          <div className="flex flex-col gap-6">
+            <section>
+              <h3 className="appearance-q">
+                Símbolo e cor de cada página<small>No menu e no cabeçalho.</small>
+              </h3>
+              <IconsPanel />
+            </section>
+            <section>
+              <h3 className="appearance-q">Enfeites</h3>
+              <OrnamentsPanel />
+            </section>
+          </div>
+                    )}
+                  </div>
+                )}
+              </li>
+            ))}
+          </ul>
+        </div>
+        <div className="ap-side">
+          <PagePreview t={{ ...preview, 'menu.bg': menuBg, 'menu.active': `color-mix(in srgb, ${preview['color.brand']} 18%, ${menuBg})` }} label="Como fica" />
+        </div>
       </div>
     </div>
   )

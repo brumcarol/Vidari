@@ -2,7 +2,6 @@ import { useState } from 'react'
 import { Copy, Eye, ImagePlus, Palette, Pencil, Plus, Search, Trash2 } from 'lucide-react'
 import { FavStar } from '../common/FavStar'
 import { usePreference } from '../prefs/usePreference'
-import { ManualPaletteDialog, type ManualTarget } from './ManualPalette'
 import { PhotoPaletteDialog } from './PhotoPaletteDialog'
 import { Button, Dialog, TextField, PillGroup } from '@/design-system/components'
 import { toast } from '@/design-system/components/Toaster'
@@ -43,9 +42,8 @@ function Swatches({ tokens }: { tokens: TokenValues }) {
  * Paletas prontas + paletas próprias. Escolher uma paleta só muda o rascunho
  * (prévia); para gravar, a usuária usa "Aplicar…" e escolhe onde aplicar.
  */
-export function PalettesPanel({ current }: { current: TokenValues }) {
+export function PalettesPanel({ current, onManual }: { current: TokenValues; onManual: (id: string) => void }) {
   const { setMany } = useAppearanceDraft()
-  const [manual, setManual] = useState<ManualTarget | null>(null)
   const mine = useCollection('palettes')
   const insert = useInsert('palettes')
   const update = useUpdate('palettes')
@@ -57,15 +55,13 @@ export function PalettesPanel({ current }: { current: TokenValues }) {
 
   return (
     <div className="flex flex-col gap-6">
-      <AutoScheme />
-
       <ReadyPalettes onPick={setMany} marks={marks} mine={list} />
 
       <section>
         <div className="mb-1 flex flex-wrap items-center gap-2">
           <h3 className="m-0 mr-auto text-sm font-semibold">Minhas paletas</h3>
-          <Button size="sm" onClick={() => setManual({ mode: 'new' })}>
-            <Palette /> Criar minha própria paleta
+          <Button size="sm" onClick={() => onManual('nova')}>
+            <Palette /> Criar minha paleta
           </Button>
           <button type="button" className="chip chip-sm" onClick={() => setPhotoOpen(true)} title="Criar a partir de uma foto">
             <ImagePlus aria-hidden /> Da foto
@@ -90,7 +86,7 @@ export function PalettesPanel({ current }: { current: TokenValues }) {
                   <Button
                     size="sm"
                     variant="ghost"
-                    onClick={() => setManual({ mode: 'edit', id: p.id, name: p.name, tokens: p.tokens })}
+                    onClick={() => onManual(p.id)}
                     aria-label={`Editar ${p.name}`}
                   >
                     <Pencil /> Editar
@@ -109,7 +105,6 @@ export function PalettesPanel({ current }: { current: TokenValues }) {
       </section>
 
       <PhotoPaletteDialog open={photoOpen} onOpenChange={setPhotoOpen} />
-      <ManualPaletteDialog target={manual} onClose={() => setManual(null)} />
       <NameDialog
         state={naming}
         onClose={() => setNaming(null)}
@@ -162,7 +157,7 @@ function PresetGrid({ presets, onPick, marks }: { presets: PaletteCard[]; onPick
 }
 
 /** Modo Automático: paleta clara de dia e escura à noite (horário de Brasília). Vale para todas as páginas. */
-function AutoScheme() {
+export function AutoScheme() {
   const { layers } = useAppearanceLayers()
   const save = useSaveAppearance()
   const choices = usePaletteChoices()
@@ -173,8 +168,7 @@ function AutoScheme() {
   const opts = (scheme: 'light' | 'dark') => choices.filter((c) => c.scheme === scheme || c.id === (scheme === 'light' ? settings.day : settings.night)).map((c) => ({ value: c.id, label: c.mine ? `${c.name} (minha)` : c.name }))
 
   return (
-    <section className="rounded-[var(--block-r)] border border-line bg-surface-2 p-3">
-      <h3 className="mb-1 mt-0 text-sm font-semibold">Automático</h3>
+    <section aria-label="Automático">
       <p className="mt-0 text-sm text-muted">
         Clara de dia ({DAY_START}h às {NIGHT_START}h) e escura à noite, no horário de Brasília. Vale para todas as páginas. Escolher outra paleta para todas as páginas desliga o automático.
       </p>
@@ -254,6 +248,37 @@ function EditingBar({ current, editingPalette }: { current: TokenValues; editing
 }
 
 const fold = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
+
+/** As seis de fora: as dela e as favoritas primeiro; depois, algumas prontas bem diferentes entre si. */
+const FIRST = ['lavanda-e-ameixa', 'salvia', 'linho-e-vinho', 'noite-de-lua-escura', 'cacau', 'azul-porcelana']
+export function QuickPalettes({ current }: { current: TokenValues }) {
+  const { setMany } = useAppearanceDraft()
+  const marks = usePaletteMarks()
+  const mine = useCollection('palettes').data ?? []
+  const light = PRESETS.filter((p) => !marks.isHidden(p.id))
+  const pool: PaletteCard[] = [...mine.map((p) => ({ id: `minha:${p.id}`, name: p.name, tokens: p.tokens, mine: true })), ...light]
+  const same = (t: TokenValues) => ['color.bg', 'color.brand', 'color.ink'].every((k) => t[k]?.toLowerCase() === current[k]?.toLowerCase())
+  const rank = (p: PaletteCard) => (marks.isFav(p.id) ? 0 : p.mine ? 1 : FIRST.includes(p.id) ? 2 + FIRST.indexOf(p.id) / 10 : 3)
+  const sorted = [...pool].sort((a, b) => rank(a) - rank(b)).slice(0, 6)
+  const using = pool.find((p) => same(p.tokens))
+  const list = using && !sorted.includes(using) ? [using, ...sorted.slice(0, 5)] : sorted
+  return (
+    <ul className="ap-pals" aria-label="Paletas">
+      {list.map((p) => (
+        <li key={p.id}>
+          <button type="button" aria-pressed={p === using} onClick={() => setMany(p.tokens)}>
+            <span aria-hidden>
+              {['color.bg', 'card.bg', 'color.brand', 'color.ink'].map((k) => (
+                <i key={k} style={{ background: p.tokens[k] }} />
+              ))}
+            </span>
+            {p.name}
+          </button>
+        </li>
+      ))}
+    </ul>
+  )
+}
 
 /** Paletas prontas: grupos em botões, busca e 9 por vez (com "Ver mais"). */
 function ReadyPalettes({ onPick, marks, mine }: { onPick: (t: TokenValues) => void; marks: ReturnType<typeof usePaletteMarks>; mine: { id: string; name: string; tokens: TokenValues }[] }) {

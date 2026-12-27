@@ -11,7 +11,7 @@ test('o topo tem três jeitos e a escolha vale no site todo', async ({ page }) =
   await expect(page.locator('html')).toHaveAttribute('data-topo', 'faixa')
 
   await page.goto('/configuracoes?secao=aparencia')
-  await page.getByRole('main').getByText('Blocos e cartões', { exact: true }).click()
+  await page.getByRole('main').getByRole('button', { name: 'Blocos, cartões e botões' }).click()
   const pick = page.getByRole('radiogroup', { name: 'Topo das páginas' })
   await expect(pick.getByRole('radio')).toHaveCount(3)
   await pick.getByRole('radio', { name: 'Nome no centro' }).click()

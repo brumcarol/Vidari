@@ -42,6 +42,22 @@ test('Sistema: categoria do menu com Aparência, Configurações, Lixeira e Cofr
   await expect(page.getByRole('heading', { level: 1, name: 'Aparência' })).toBeVisible()
 })
 
+test('Configurações: baixar a cópia de tudo, contar os itens e copiar as informações', async ({ page }) => {
+  await page.goto('/')
+  await page.evaluate(() => localStorage.setItem('vidari:dev:books', JSON.stringify([{ id: '00000000-0000-4000-8000-000000000001', title: 'Livro (teste)', status: 'quero', position: 1, createdAt: new Date().toISOString(), updatedAt: new Date().toISOString() }])))
+  await page.goto('/sistema/configuracoes')
+  const [file] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Baixar', exact: true }).click()])
+  expect(file.suggestedFilename()).toMatch(/^vidari-copia-\d{4}-\d{2}-\d{2}\.json$/)
+  const copy = JSON.parse(await (await import('node:fs/promises')).readFile(await file.path(), 'utf8'))
+  expect(copy.dados.books[0].title).toBe('Livro (teste)')
+  await page.getByRole('button', { name: 'Contar' }).click()
+  await expect(page.getByRole('list', { name: 'Itens em cada parte' })).toContainText('Biblioteca 1')
+  await page.getByRole('button', { name: 'Testar' }).click()
+  await expect(page.getByText(/respondeu em \d+ ms/)).toBeVisible()
+  await page.getByRole('button', { name: 'Abrir a Lixeira' }).click()
+  await expect(page.getByRole('heading', { level: 1, name: 'Lixeira' })).toBeVisible()
+})
+
 test('Configurações: 12 horas, semana na segunda e data por extenso valem na hora e ficam salvas', async ({ page }) => {
   await page.goto('/sistema/configuracoes')
   await page.getByLabel('Formato de horário').selectOption('12')

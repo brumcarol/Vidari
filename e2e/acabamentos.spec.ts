@@ -42,7 +42,7 @@ test('Lista: troca entre linhas coloridas e o jeito Notion, e a escolha fica gua
 
 test('Aparência › Menu: cor do menu Branco, Lavanda, Escuro ou Cor livre', async ({ page }) => {
   await page.goto('/sistema?aba=aparencia')
-  await page.getByRole('tab', { name: 'Menu', exact: true }).click()
+  await page.getByRole('list', { name: 'Partes da aparência' }).getByRole('button', { name: 'Menu', exact: true }).click()
   const tone = page.getByRole('radiogroup', { name: 'Cor do menu' })
   await expect(tone.getByRole('radio', { name: 'Branco' })).toHaveAttribute('aria-checked', 'true')
   await tone.getByRole('radio', { name: 'Escuro' }).click()

@@ -1,27 +1,24 @@
 import { useState, useSyncExternalStore } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
-import { Button, Card } from '@/design-system/components'
-import { SPEED_SECONDS, speedState, speedSubscribe, startSpeedCheck } from '@/lib/speedcheck'
+import { Button } from '@/design-system/components'
+import { speedState, speedSubscribe, startSpeedCheck } from '@/lib/speedcheck'
 
 const useSpeed = () => useSyncExternalStore(speedSubscribe, speedState)
 
-/** Cartão em Sistema › Dados e conta: começar a medição e copiar o resultado. */
-export function SpeedCheckCard() {
+/** Em Configurações › Sobre o aplicativo: começar a medição e copiar o resultado. */
+export function SpeedCheck() {
   const qc = useQueryClient()
   const s = useSpeed()
   const [copied, setCopied] = useState(false)
   return (
-    <Card title="Medir lentidão">
-      <p className="mt-0 text-sm text-muted">
-        Se o app estiver travando: toque em “Começar”, e por {SPEED_SECONDS} segundos use o app do jeito que trava (role as páginas, abra outras). Depois volte aqui e copie o
-        resultado. Ele tem só números e o nome das páginas, nada do que você escreveu.
-      </p>
+    <>
       <div className="flex flex-wrap items-center gap-2">
-        <Button disabled={s.running} onClick={() => startSpeedCheck(qc)}>
+        <Button size="sm" variant="secondary" disabled={s.running} onClick={() => startSpeedCheck(qc)}>
           {s.running ? `Medindo… ${s.left} s` : 'Começar'}
         </Button>
         {s.result && !s.running && (
           <Button
+            size="sm"
             variant="secondary"
             onClick={async () => {
               try {
@@ -41,7 +38,7 @@ export function SpeedCheckCard() {
           {s.result}
         </pre>
       )}
-    </Card>
+    </>
   )
 }
 

@@ -251,7 +251,7 @@ test('Lua do dia e mini calendário', async ({ page }) => {
 
 test('paletas próprias: criar, editar, duplicar e excluir', async ({ page }) => {
   await page.goto('/configuracoes?secao=aparencia')
-  await page.getByRole('tab', { name: 'Paleta', exact: true }).click()
+  await page.getByRole('button', { name: /^Ver as \d+/ }).click()
   await page.getByRole('searchbox', { name: 'Buscar paleta' }).fill('Lavanda')
   await page.getByRole('button', { name: /^Lavanda Lilás/ }).click()
   await page.getByRole('button', { name: 'Com as cores atuais' }).click()
@@ -261,11 +261,11 @@ test('paletas próprias: criar, editar, duplicar e excluir', async ({ page }) =>
 
   // editar abre o editor à mão: cor por elemento, com antes e depois
   await page.getByRole('button', { name: 'Editar Minha lavanda' }).click()
-  const ed = page.getByRole('dialog', { name: 'Editar a paleta Minha lavanda' })
+  const ed = page.getByRole('region', { name: 'Editar a paleta Minha lavanda' })
   await ed.getByLabel('Código HEX de Destaque').fill('#7a3fa0')
   await ed.getByLabel('Nome da paleta').fill('Lavanda escura')
   await ed.getByRole('button', { name: 'Lado a lado' }).click()
-  await expect(ed.getByRole('figure', { name: 'Antes (a aparência de agora)' })).toBeVisible()
+  await expect(ed.getByRole('figure', { name: 'Antes' })).toBeVisible()
   await ed.getByRole('button', { name: 'Salvar', exact: true }).click()
   await expect(page.getByRole('button', { name: 'Ver a paleta Lavanda escura na prévia' })).toBeVisible()
   const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('vidari:dev:palettes') ?? '[]'))
@@ -281,9 +281,9 @@ test('paletas próprias: criar, editar, duplicar e excluir', async ({ page }) =>
 
 test('paleta à mão: criar do zero, ver o contraste e usar', async ({ page }) => {
   await page.goto('/configuracoes?secao=aparencia')
-  await page.getByRole('tab', { name: 'Paleta', exact: true }).click()
-  await page.getByRole('button', { name: 'Criar minha própria paleta' }).click()
-  const ed = page.getByRole('dialog', { name: 'Criar minha própria paleta' })
+  await page.getByRole('button', { name: /^Ver as \d+/ }).click()
+  await page.getByRole('button', { name: 'Criar a minha' }).click()
+  const ed = page.getByRole('region', { name: 'Criar minha paleta' })
   await ed.getByRole('button', { name: 'Salvar e usar' }).click()
   await expect(ed.getByText('Dê um nome para a paleta.')).toBeVisible()
   await ed.getByLabel('Nome da paleta').fill('Rosa antigo')
@@ -305,9 +305,9 @@ test('paleta à mão: criar do zero, ver o contraste e usar', async ({ page }) =
 
 test('minha própria paleta: Redefinir uma cor e Restaurar a original', async ({ page }) => {
   await page.goto('/sistema/aparencia')
-  await page.getByRole('tab', { name: 'Paleta', exact: true }).click()
-  await page.getByRole('button', { name: 'Criar minha própria paleta' }).click()
-  const ed = page.getByRole('dialog', { name: 'Criar minha própria paleta' })
+  await page.getByRole('button', { name: /^Ver as \d+/ }).click()
+  await page.getByRole('button', { name: 'Criar a minha' }).click()
+  const ed = page.getByRole('region', { name: 'Criar minha paleta' })
   const hex = ed.getByLabel('Código HEX de Destaque')
   const original = await hex.inputValue()
   await expect(ed.getByRole('button', { name: 'Redefinir Destaque' })).toBeDisabled()
@@ -325,13 +325,14 @@ test('minha própria paleta: Redefinir uma cor e Restaurar a original', async ({
 
 test('Página por página: várias páginas de uma vez, só elas mudam', async ({ page }) => {
   await page.goto('/sistema/aparencia')
-  await page.getByRole('tab', { name: 'Página por página' }).click()
+  await page.getByRole('button', { name: 'Escolher páginas' }).click()
   await page.getByRole('radio', { name: 'Várias páginas' }).click()
   await page.getByRole('checkbox', { name: 'Casa', exact: true }).check()
   await page.getByRole('checkbox', { name: 'Hábitos', exact: true }).check()
   await expect(page.getByText('2 selecionadas')).toBeVisible()
   await page.getByRole('button', { name: 'Editar a aparência delas' }).click()
   await expect(page.getByText('Editando 2 páginas:')).toBeVisible()
+  await page.getByRole('button', { name: /^Ver as \d+/ }).click()
   await page.getByRole('searchbox', { name: 'Buscar paleta' }).fill('Lavanda')
   await page.getByRole('button', { name: /^Lavanda Lilás/ }).click()
   await page.getByRole('region', { name: 'Salvar aparência' }).getByRole('button', { name: 'Salvar' }).click()
@@ -345,7 +346,7 @@ test('Página por página: várias páginas de uma vez, só elas mudam', async (
 
 test('paleta a partir de uma foto', async ({ page }) => {
   await page.goto('/configuracoes?secao=aparencia')
-  await page.getByRole('tab', { name: 'Paleta', exact: true }).click()
+  await page.getByRole('button', { name: /^Ver as \d+/ }).click()
   await page.getByRole('button', { name: 'Da foto' }).click()
   // imagem de teste com três faixas de cor, gerada no navegador
   const png = await page.evaluate(async () => {

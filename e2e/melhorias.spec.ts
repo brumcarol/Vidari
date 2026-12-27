@@ -137,7 +137,7 @@ test('Rotina da página principal: Diária, Semanal ou Mensal', async ({ page })
 
 test('paletas por tema, com busca', async ({ page }) => {
   await page.goto('/configuracoes?secao=aparencia')
-  await page.getByRole('tab', { name: 'Paleta', exact: true }).click()
+  await page.getByRole('button', { name: /^Ver as \d+/ }).click()
   const groups = page.getByRole('group', { name: 'Grupos de paletas' })
   for (const g of ['Místicos', 'Natureza', 'Roda do Ano', 'Whimsical', 'Estéticas']) await expect(groups.getByRole('button', { name: g })).toBeVisible()
   // 9 por vez, com "Ver mais"
