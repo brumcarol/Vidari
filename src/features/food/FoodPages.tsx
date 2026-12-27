@@ -1,3 +1,4 @@
+import { GroupList } from '../catalog/GroupList'
 import { newId } from '@/lib/id'
 import { DayPicker } from '../common/DayPicker'
 import { fold } from '@/lib/search'
@@ -652,7 +653,8 @@ function Library({ food, onOpen }: { food: Food; onOpen: (id: string) => void })
   const fold = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
   const inCat = (it: FoodItem) => (cat === 'todas' ? true : cat === 'montagens' ? it.kind === 'montagem' : cat === 'ing' ? it.kind === 'ingrediente' || it.kind === 'produto' : it.category === cat)
   // as receitas completas têm a página delas (23/12)
-  const lib = food.items.filter((it) => !isRecipe(it))
+  // só o que é de comer e beber: produto da casa fica no Estoque da casa (27/12)
+  const lib = food.items.filter((it) => !isRecipe(it) && (it.kind !== 'produto' || (food.stockCatOf(it)?.group ?? 'casa') !== 'casa'))
   const libCats = food.foodCats.filter((c) => c.id !== 'receitas')
   const shown = lib.filter((it) => inCat(it) && (!q || fold(`${it.name} ${it.description ?? ''}`).includes(fold(q))))
   const cur = food.foodCats.find((c) => c.id === cat)
@@ -710,8 +712,10 @@ function Library({ food, onOpen }: { food: Food; onOpen: (id: string) => void })
       )}
       {view === 'cards' ? (
         shown.length ? (
+          <GroupList id="alimentacao-biblioteca" items={shown} name={(it) => it.name} rowKey={(it) => it.id} count={['item', 'itens']} facts={[{ label: 'Categoria', of: (it) => catInfo(food, it).label }, { label: 'Marca', of: (it) => it.brand }, { label: 'Onde fica', of: (it) => it.location }]}>
+          {(rows) => (
           <div className="fd-gal">
-            {shown.map((it) => {
+            {rows.map((it) => {
               const c = catInfo(food, it)
               return (
                 <button key={it.id} type="button" className="fd-card" onClick={() => onOpen(it.id)}>
@@ -726,6 +730,8 @@ function Library({ food, onOpen }: { food: Food; onOpen: (id: string) => void })
               )
             })}
           </div>
+          )}
+          </GroupList>
         ) : (
           <p className="text-sm text-muted">Nada aqui ainda.</p>
         )
@@ -1113,15 +1119,19 @@ export function StockView({ food, scope, onOpen }: { food: Food; scope: 'aliment
         </>
       )}
       {view === 'list' && (
+        <GroupList id="estoque-lista" items={rows} name={(it) => it.name} rowKey={(it) => it.id} count={['produto', 'produtos']} facts={[{ label: 'Onde está', of: placeOf }, { label: 'Categoria', of: (it) => food.stockCatOf(it)?.label }, { label: 'Marca', of: (it) => it.brand }]}>
+        {(list) => (
         <ul className="shf-list" aria-label="Lista do estoque">
-          {rows.map((it) => (
+          {list.map((it) => (
             <ShelfRow key={it.id} {...lookOf(it)} place={placeOf(it)}>
               <StockStepper food={food} it={it} />
             </ShelfRow>
           ))}
-          {!rows.length && <li className="fd-empty">Nenhum produto no estoque ainda. Toque em + Produto.</li>}
         </ul>
+        )}
+        </GroupList>
       )}
+      {view === 'list' && !rows.length && <p className="fd-empty">Nenhum produto no estoque ainda. Toque em + Produto.</p>}
       {cats && <MarketCatsDialog food={food} onClose={() => setCats(false)} />}
       {ideas && <StockIdeas food={food} onClose={() => setIdeas(false)} onOpen={onOpen} />}
       {view === 'table' && <NotionTable label="Estoque" rows={rows} columns={columns} rowKey={(it) => it.id} searchText={(it) => `${it.name} ${it.location ?? ''}`} countLabel={(n) => `${n} produtos`} defaults={{ group: 'cat' }} empty="Nenhum produto no estoque ainda. Toque em + Produto." />}

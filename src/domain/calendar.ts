@@ -216,8 +216,10 @@ export function calendarItemsOn(data: CalendarData, iso: string, view: CalendarV
         out.push({ key: `r:${b.id}`, kind: 'routine', id: b.id, title: b.title, pillar: b.pillar ?? null, start: b.startTime ?? null, end: b.endTime ?? null, origin: `${routineOrigin(b)} · ${count} de ${routineTargetOf(b)}`, checkable: true, done: !!log?.done, logId: log?.id ?? null, period: housePeriod(b), color: roomColor(b), position: b.position })
       continue
     }
-    // mensal: em todas; de dias da semana: semanal e diária; de todo dia: só na diária
-    if (!routineAppliesOn(b, iso) || (view && !routineViews(b).includes(view))) continue
+    // mensal: em todas; de dias da semana: semanal e diária; de todo dia: só na diária.
+    // As de Casa e Beleza com dia da semana marcado entram também no mês (27/12)
+    const inMonth = view === 'mes' && b.frequency === 'semanal' && (!!b.houseTaskId || !!b.beautyTaskId)
+    if (!routineAppliesOn(b, iso) || (view && !inMonth && !routineViews(b).includes(view))) continue
     out.push({
       key: `r:${b.id}`,
       kind: 'routine',

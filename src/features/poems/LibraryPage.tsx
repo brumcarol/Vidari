@@ -1,3 +1,4 @@
+import { GroupList } from '../catalog/GroupList'
 import { useMemo, useState } from 'react'
 import { monthGroup } from '@/features/common/TableGroups'
 import { NotionTable, textCol, type NCol } from '@/features/common/NotionTable'
@@ -95,6 +96,11 @@ export function PoemLibraryPage() {
         <PoemRow key={p.id} poem={p} selected={sel.has(p.id)} onSelect={(on) => pick(p.id, on)} onFav={() => actions.toggleFav(p)} />
       ))}
     </ul>
+  )
+  const grouped = (render: (l: Poem[]) => React.ReactNode) => (
+    <GroupList id="poemas" items={list} name={poemName} rowKey={(p) => p.id} count={['poema', 'poemas']} facts={[{ label: 'Situação', of: (p) => (p.status === 'rascunho' ? 'Rascunho' : 'Pronto') }, { label: 'Categoria', of: (p) => p.category }, { label: 'Etiqueta', of: (p) => (p.tags[0] ? `#${p.tags[0]}` : null) }, { label: 'Ano', of: (p) => p.editedAt.slice(0, 4) }]}>
+      {render}
+    </GroupList>
   )
   const covers = (items: Poem[], label = 'Poemas') => (
     <ul className="pm-grid" aria-label={label}>
@@ -229,7 +235,7 @@ export function PoemLibraryPage() {
             )}
           </div>
         ) : v.view === 'list' ? (
-          rows(list)
+          grouped((l) => rows(l))
         ) : v.view === 'table' ? (
           <PoemTable poems={list} versionsOf={versionsOf} sel={sel} onSelect={pick} />
         ) : v.view === 'kanban' ? (
@@ -272,9 +278,9 @@ export function PoemLibraryPage() {
             </section>
           ))
         ) : v.view === 'covers' ? (
-          covers(list)
+          grouped((l) => covers(l))
         ) : (
-          sheets(list)
+          grouped((l) => sheets(l))
         )}
         {list.length > 0 && v.view !== 'kanban' && (
           <p className="pm-hint">

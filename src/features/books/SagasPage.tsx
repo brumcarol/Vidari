@@ -1,3 +1,4 @@
+import { GroupList } from '../catalog/GroupList'
 import { useState } from 'react'
 import { Plus } from 'lucide-react'
 import { Navigate, useNavigate, useSearch } from '@tanstack/react-router'
@@ -165,7 +166,9 @@ export function SagasPage() {
         ) : !isOwn(view) ? (
           <ForeignView key={view} id={view} data={NO_DATES} today={today} options={views.optionsOf(view)} setOptions={(p) => views.setOptions(view, p)} items={shown.map(gItem)} />
         ) : view === 'collections' ? (
-          <OwnGrid className="sg-grid" itemClass="sg-card" label="Sagas" items={shown.map((r) => ({ ...r, id: r.saga.id }))} name={(r) => r.saga.name}>
+          <GroupList id="sagas" items={shown} name={(r) => r.saga.name} rowKey={(r) => r.saga.id} count={['saga', 'sagas']} facts={[{ label: 'Status', of: (r) => SAGA_STATUS_LABELS[r.status] }, { label: 'Autora', of: (r) => r.saga.author ?? r.vols.find((b) => b.author)?.author }, { label: 'Gênero', of: (r) => r.genre }, { label: 'Nota', of: (r) => r.rating }]}>
+          {(list) => (
+          <OwnGrid className="sg-grid" itemClass="sg-card" label="Sagas" items={list.map((r) => ({ ...r, id: r.saga.id }))} name={(r) => r.saga.name}>
             {(r) => (
               <>
                 <button type="button" className="sg-card-open" onClick={() => open(r)} aria-label={`Abrir ${r.saga.name}`}>
@@ -202,12 +205,16 @@ export function SagasPage() {
               </>
             )}
           </OwnGrid>
+          )}
+          </GroupList>
         ) : view === 'readorder' ? (
           <ReadOrderView rows={shown} onOpen={(r) => peek({ tipo: 'saga', id: r.saga.id })} />
         ) : view === 'list' ? (
+          <GroupList id="sagas" items={shown} name={(r) => r.saga.name} rowKey={(r) => r.saga.id} count={['saga', 'sagas']} facts={[{ label: 'Status', of: (r) => SAGA_STATUS_LABELS[r.status] }, { label: 'Autora', of: (r) => r.saga.author ?? r.vols.find((b) => b.author)?.author }, { label: 'Gênero', of: (r) => r.genre }, { label: 'Nota', of: (r) => r.rating }]}>
+          {(list) => (
           <section aria-label="Sagas">
             <ColorList label="Sagas">
-              {shown.map((r) => (
+              {list.map((r) => (
                 <ColorRow
                   key={r.saga.id}
                   color={TONE[r.status]}
@@ -220,6 +227,8 @@ export function SagasPage() {
               ))}
             </ColorList>
           </section>
+          )}
+          </GroupList>
         ) : (
           <NotionTable
             props="saga"

@@ -282,7 +282,7 @@ function WeekHouse({ house, today, date, onDate, onOpen, onToggle, onOpenDay }: 
   )
 }
 
-/** Mensal: só as tarefas de todo mês (as de semana ficam na Semanal e na Diária). */
+/** Mensal: as de todo mês e as da semana, cada uma nos dias marcados (as de todo dia ficam na Diária). */
 function MonthHouse({ house, today, date, onDate, onOpen, onToggle, onOpenDay }: ViewProps & { onOpenDay: (iso: string) => void }) {
   const first = monthStartOf(date)
   const last = monthEndOf(date)
@@ -322,7 +322,7 @@ function MonthHouse({ house, today, date, onDate, onOpen, onToggle, onOpenDay }:
           ))}
           {Array.from({ length: weeks * 7 }, (_, i) => addDaysISO(gridStart, i)).map((iso) => {
             const inMonth = iso >= first && iso <= last
-            const items = inMonth ? houseItemsOn(house.tasks, house.blocks, house.logs, iso, false, house.link).filter((it) => it.task.frequency === 'mensal') : []
+            const items = inMonth ? houseItemsOn(house.tasks, house.blocks, house.logs, iso, false, house.link).filter((it) => it.task.frequency !== 'diario') : []
             return (
               <div key={iso} className={cn('month-cell', !inMonth && 'is-out', iso === today && 'is-today')} role="gridcell">
                 <button type="button" className="month-day" onClick={() => onOpenDay(iso)} aria-label={`${capitalize(longDayFmt.format(noon(iso)))}${items.length ? `, ${items.length} ${house.w.of}` : ''}. Abrir o dia`}>
@@ -331,7 +331,7 @@ function MonthHouse({ house, today, date, onDate, onOpen, onToggle, onOpenDay }:
                 {items.length > 0 && (
                   <span className="month-items">
                     {items.map((it) => (
-                      <span key={it.block.id} className={cn('month-item', it.done && 'is-done')} style={{ '--p': roomColor(house.rooms, it.task) ?? 'var(--v-no-pillar)' } as React.CSSProperties} title={`${it.task.title} · mensal`}>
+                      <span key={it.block.id} className={cn('month-item', it.done && 'is-done')} style={{ '--p': roomColor(house.rooms, it.task) ?? 'var(--v-no-pillar)' } as React.CSSProperties} title={`${it.task.title} · ${describeWhen(it.task)}`}>
                         <Checkbox checked={it.done} onChange={(v) => onToggle(it, iso, v)} label={`Concluir: ${it.task.title}`} />
                         <button type="button" className="month-item-title" onClick={() => onOpen(it.task)}>
                           {it.task.title}
@@ -354,7 +354,7 @@ function MonthHouse({ house, today, date, onDate, onOpen, onToggle, onOpenDay }:
         </div>
       </section>
       {monthly.length > 0 && list('Do mês', monthly)}
-      <p className="m-0 text-xs text-muted">Aqui só {house.g('as', 'os')} de todo mês. {house.g('As', 'Os')} de toda semana ficam na Semanal; tudo junto, na Diária.</p>
+      <p className="m-0 text-xs text-muted">Cada {house.g('uma', 'um')} nos dias marcados. {house.g('As', 'Os')} de todo dia ficam na Diária.</p>
     </div>
   )
 }

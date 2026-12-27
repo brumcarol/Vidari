@@ -1,3 +1,4 @@
+import { GroupList } from '../catalog/GroupList'
 import { ReviewFeature, ReviewMini, ReviewParts, ReviewWait, type FeatureData } from './ReviewFeature'
 import { SEE, trackReadId, useSeeTarget } from './readTarget'
 import { PartsHub } from '../common/SubpageHub'
@@ -679,8 +680,10 @@ export function ReviewsHub({ scope, emptyPending, withSummary = false, search: s
       ) : view === 'table' ? (
         reviewSheet('table', views.optionsOf('table').nt as NotionSettings | undefined, (nt) => views.setOptions('table', { nt }))
       ) : view === 'posters' ? (
+        <GroupList id="avaliacoes" items={doneShown} name={(d) => d.label} rowKey={(d) => d.key} count={['avaliação', 'avaliações']} facts={[{ label: 'Tipo', of: (d) => d.target.kindLabel }, { label: 'Nota', of: (d) => d.review.rating }, { label: 'Ano', of: (d) => d.date?.slice(0, 4) }]}>
+          {(list) => (
         <section className="rv-posters" aria-label="Escritas">
-          {doneShown.map((d) => (
+          {list.map((d) => (
             <div key={d.key} className="relative">
               <button type="button" className={d.hard ? 'rv-poster is-hard' : 'rv-poster'} onClick={() => read(d)}>
                 <Front hard={d.hard} poster={d.poster} label={d.label} />
@@ -691,9 +694,13 @@ export function ReviewsHub({ scope, emptyPending, withSummary = false, search: s
             </div>
           ))}
         </section>
+          )}
+        </GroupList>
       ) : view === 'cards' ? (
+        <GroupList id="avaliacoes" items={doneShown} name={(d) => d.label} rowKey={(d) => d.key} count={['avaliação', 'avaliações']} facts={[{ label: 'Tipo', of: (d) => d.target.kindLabel }, { label: 'Nota', of: (d) => d.review.rating }, { label: 'Ano', of: (d) => d.date?.slice(0, 4) }]}>
+          {(list) => (
         <section className="rv-cards" aria-label="Escritas">
-          {doneShown.map((d) => (
+          {list.map((d) => (
             <div key={d.key} className="relative">
               <button type="button" className="rv-card" onClick={() => read(d)}>
                 <Front hard={d.hard} poster={d.poster} label={d.label} small />
@@ -718,6 +725,8 @@ export function ReviewsHub({ scope, emptyPending, withSummary = false, search: s
             </div>
           ))}
         </section>
+          )}
+        </GroupList>
       ) : listStyleOf(views.optionsOf('list')) === 'notion' ? (
         <>
           <ListStyleSwitch value="notion" onChange={(v) => views.setOptions('list', { listStyle: v })} />

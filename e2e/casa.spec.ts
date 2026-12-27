@@ -172,11 +172,11 @@ test('Casa no Calendário principal: semanal na Semanal e Diária; mensal nas 3;
   const list = page.getByRole('region', { name: 'O dia em lista' })
   for (const t of ['Semanal da casa', 'Mensal da casa', 'Diária da casa']) await expect(list.getByText(t, { exact: true })).toBeVisible()
 
-  // Mensal: só a mensal (no celular, o mês mostra só os pontinhos)
+  // Mensal: a mensal e a da semana, nos dias marcados; a de todo dia não (no celular, o mês mostra só os pontinhos)
   if (info.project.name !== 'celular') {
     await page.goto('/calendario?visao=mes')
     await expect(page.getByRole('button', { name: 'Mensal da casa', exact: true })).toBeVisible()
-    await expect(page.getByText('Semanal da casa')).toHaveCount(0)
+    await expect(page.getByRole('button', { name: 'Semanal da casa', exact: true }).first()).toBeVisible()
     await expect(page.getByText('Diária da casa')).toHaveCount(0)
   }
 })

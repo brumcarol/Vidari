@@ -494,7 +494,7 @@ Marcar ✔ conforme publicar.
 ## Pedidos de 23/12 (noite) — Finanças, Wishlist, Compras, Saúde, Beleza e Aparência: prévia APROVADA inteira
 59. ✔ Finanças: cartões das subpáginas iguais aos do resto do app; página menos confusa. Entradas, Despesas fixas e Investimentos no estilo das Despesas variáveis (que ela aprovou), mais bonitas; a lógica dos investimentos fica.
 60. ✔ Wishlist: a página mais bonita de todas e muito completa. Coisas das outras páginas ligadas aparecem aqui; separar por categoria, prioridade (comprar agora), comprado esperando chegar, página de origem. Subpágina Avaliações no modelo das outras, que entra também nas Avaliações gerais.
-61. Agrupar (como a galeria do Notion) em todas as visualizações: Wishlist, Compras gerais, séries, filmes, livros e o resto. Nas Compras gerais também tabela com filtros.
+61. ✔ Agrupar (como a galeria do Notion) em todas as visualizações: Wishlist, Compras gerais, séries, filmes, livros e o resto. Nas Compras gerais também tabela com filtros.
 62. ✔ Compras: página inicial e as três subpáginas bem mais bonitas e úteis; nada na cor do fundo; régua, botões e tabelas no padrão; visualizações. Subpágina Avaliações.
 63. ✔ Compras gerais: o que ela precisa comprar agora, mais a Wishlist prioritária; origem clicável; comprado vira despesa variável e pode ser avaliado.
 64. ✔ Mercado: abre também pela Alimentação; Gerar lista bonita e no padrão: receita ou bebida, um dia, período (de/até), dias escolhidos (da semana, de qual semana; ou do mês, de qual mês), semana (escolhe o primeiro dia e calcula o último), mês (escolhe o último dia), só reposição. Escrever a lista à mão e pôr itens avulsos em qualquer lista.
@@ -531,12 +531,12 @@ Precisa de SQL (status “a caminho” na Wishlist e avaliação de compras).
 85. ✔ Comprar: escolher itens da Wishlist ou escrever. Comprado da Wishlist: despesa variável dizendo o que é, e marcado como comprado na Wishlist.
 86. ✔ Mercado: arrastar um item sem lista para dentro de uma lista. Tirar do Mercado as abas dos estoques.
 87. ✔ Estoque: “Adicionar ao cardápio” só em alimento; ingrediente tem “Criar prato”; limpeza e higiene não têm nada disso. Marca em todos os itens.
-88. Item cadastrado no Estoque entra na Biblioteca da Alimentação só se for alimento, sem duplicar. Dizer a ela qual preencher primeiro.
+88. ✔ Item cadastrado no Estoque entra na Biblioteca da Alimentação só se for alimento, sem duplicar. Dizer a ela qual preencher primeiro.
 
 ### Casa e Beleza
 89. ✔ Beleza: “Catálogo de áreas” passa a “Catálogo de beleza”. Novo cuidado: vincular mais de uma coisa (livro, álbum, filme). Cuidados com ícone, como as tarefas da casa.
 90. ✔ Casa: na tarefa de um cômodo, escolher o produto do estoque; cada uso desconta. O mesmo com os produtos de beleza.
-91. Tarefas de casa e de beleza aparecem na rotina geral, no calendário (dia, semana, mês) e na rotina delas só nos dias marcados. Organizar a rotina vale nas duas.
+91. ✔ Tarefas de casa e de beleza aparecem na rotina geral, no calendário (dia, semana, mês) e na rotina delas só nos dias marcados. Organizar a rotina vale nas duas.
 
 ### Calendários (todos: geral, casa, beleza, estudos, espiritualidade, bruxaria, Pombagira…)
 92. ✔ (P) Régua pequena em cima, no mês e na semana: mostrar só o mensal, mensal + semanal, ou mensal + semanal + diário. A visão diária mostra sempre as três.

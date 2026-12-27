@@ -1,3 +1,4 @@
+import { GroupList } from '../catalog/GroupList'
 import { useState } from 'react'
 import { ColorList, ColorRow } from '../common/ColorRow'
 import { usePeek } from '../item/peek'
@@ -167,6 +168,7 @@ function TracksTab({ openId, onClear }: { openId?: string; onClear: () => void }
   const iv = useItemViews('musica-musicas', 'Lista', 'as músicas com capa e botão de tocar', ['library', 'board', 'sheet', 'covercards'], [{ id: 'library' }], true)
   const albumsAll = useAlbums()
   const insertTrack = useInsert('music_tracks')
+  const genreNames = useGenreNames()
   const trackItem = (t: MusicTrack): GItem => {
     const al = albumsAll.find((a) => a.id === t.albumId)
     return { key: t.id, props: { scope: 'musica', id: t.id }, favorite: !!t.favorite, title: t.title, color: 'var(--v-brand)', image: al?.cover ?? null, status: t.rating ? { label: '★'.repeat(Math.round(t.rating)) } : null, facts: [...(t.artist ? [{ label: 'Artista', value: t.artist }] : []), ...(al ? [{ label: 'Álbum', value: al.title }] : []), ...(t.moods.length ? [{ label: 'Clima', value: t.moods.join(', ') }] : [])], note: t.notes ?? null, group: t.artist ? { key: t.artist, label: t.artist, color: 'var(--v-brand)' } : null, onOpen: () => open('musica', t.id) }
@@ -201,7 +203,11 @@ function TracksTab({ openId, onClear }: { openId?: string; onClear: () => void }
           iv.foreign(shown.map(trackItem), { title: 'Nova música', create: (v) => insertTrack.mutate({ title: v.title, genreIds: [], moods: [], favorite: false, position: 0 }) })
         ) : (
           <MyOrderScope order={iv.order}>
-            {iv.view === 'library' ? <TrackLibrary tracks={iv.order.apply(shown, (t) => t.id)} albums={albumsAll} /> : <TrackList tracks={iv.order.apply(shown, (t) => t.id)} onOpen={(t) => open('musica', t.id)} />}
+            {iv.view === 'library' ? (
+              <GroupList id="musicas" items={iv.order.apply(shown, (t) => t.id)} name={(t) => t.title} rowKey={(t) => t.id} count={['música', 'músicas']} facts={[{ label: 'Artista', of: (t) => t.artist }, { label: 'Álbum', of: (t) => albumsAll.find((a) => a.id === t.albumId)?.title }, { label: 'Gênero', of: (t) => genreNames(t.genreIds)[0]?.name }, { label: 'Nota', of: (t) => t.rating }]}>
+                {(list) => <TrackLibrary tracks={list} albums={albumsAll} />}
+              </GroupList>
+            ) : <TrackList tracks={iv.order.apply(shown, (t) => t.id)} onOpen={(t) => open('musica', t.id)} />}
           </MyOrderScope>
         )}
       </div>
@@ -257,9 +263,13 @@ function AlbumsTab({ openId, onClear }: { openId?: string; onClear: () => void }
           {iv.view === 'byyear' ? (
             <AlbumsByYear albums={iv.order.apply(shown, (a) => a.id)} tracks={tracks} />
           ) : (
-            <OwnGrid className="alb-grid" label="Álbuns" items={iv.order.apply(shown, (a) => a.id)} name={(a) => a.title}>
-              {(a) => <AlbumCard album={a} tracks={tracks} />}
-            </OwnGrid>
+            <GroupList id="albuns" items={iv.order.apply(shown, (a) => a.id)} name={(a) => a.title} rowKey={(a) => a.id} count={['álbum', 'álbuns']} facts={[{ label: 'Artista', of: (a) => a.artist }, { label: 'Ano', of: (a) => a.year }, { label: 'Nota', of: (a) => a.rating }]}>
+              {(list) => (
+                <OwnGrid className="alb-grid" label="Álbuns" items={list} name={(a) => a.title}>
+                  {(a) => <AlbumCard album={a} tracks={tracks} />}
+                </OwnGrid>
+              )}
+            </GroupList>
           )}
         </MyOrderScope>
       )}

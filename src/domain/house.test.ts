@@ -77,13 +77,14 @@ describe('Casa no Calendário principal: em quais visões aparece', () => {
   const data = { events: [], eventLogs: [], tasks: [], taskLogs: [], routine: blocks, routineLogs: [], habits: [], habitLogs: [], houseTasks: tasks }
   const on = (iso: string, view: 'mes' | 'semana' | 'dia') => calendarItemsOn(data, iso, view).map((i) => i.title)
 
-  it('toda quinta: na Semanal e na Diária, só às quintas (não na Mensal)', () => {
+  it('toda quinta: na Mensal, na Semanal e na Diária, só às quintas', () => {
     for (const qui of ['2026-12-03', '2026-12-10', '2026-12-17']) {
       expect(on(qui, 'semana')).toContain('Tarefa 11')
       expect(on(qui, 'dia')).toContain('Tarefa 11')
-      expect(on(qui, 'mes')).not.toContain('Tarefa 11')
+      expect(on(qui, 'mes')).toContain('Tarefa 11')
     }
     expect(on('2026-12-04', 'semana')).not.toContain('Tarefa 11')
+    expect(on('2026-12-04', 'mes')).not.toContain('Tarefa 11')
     expect(on('2026-12-04', 'dia')).not.toContain('Tarefa 11')
   })
   it('todo dia 10: na Mensal, na Semanal e na Diária, só no dia 10', () => {

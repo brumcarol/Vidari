@@ -1,4 +1,5 @@
-import { useMemo, useState, type CSSProperties } from 'react'
+import { GroupList } from '../catalog/GroupList'
+import { useMemo, useState, type CSSProperties, type ReactNode } from 'react'
 import { ChevronDown, Layers, LayoutGrid, Plus, SlidersHorizontal, X } from 'lucide-react'
 import { Button } from '@/design-system/components'
 import type { WardrobeItem, WardrobeOptionKind } from '@/domain/entities'
@@ -86,6 +87,11 @@ export function CollectionPart({ w, racks }: { w: Wardrobe; racks: boolean }) {
   const [moreOpen, setMoreOpen] = useState(false)
   const active = Object.values(f).filter(Boolean).length + (special !== 'todas' ? 1 : 0) + (q ? 1 : 0)
 
+  const grouped = (render: (l: typeof shown) => ReactNode) => (
+    <GroupList id="guarda-roupa" items={shown} name={(it) => itemTitle(it, w.o)} rowKey={(it) => it.id} count={['peça', 'peças']} facts={[{ label: 'Categoria', of: (it) => optName(w.o, 'categoria', it.category) }, { label: 'Cor', of: (it) => (it.colors[0] ? optName(w.o, 'cor', it.colors[0]) : null) }, { label: 'Marca', of: (it) => it.brand }, { label: 'Estado', of: (it) => (it.status ? optName(w.o, 'estado', it.status) : null) }, { label: 'Usos', of: (it) => w.usage.get(it.id)?.count ?? 0 }]}>
+      {render}
+    </GroupList>
+  )
   return (
     <div className="gr-collection">
       <ToolbarTop
@@ -185,16 +191,16 @@ export function CollectionPart({ w, racks }: { w: Wardrobe; racks: boolean }) {
             ))}
         </ul>
       ) : view === 'cards' ? (
-        <ul className="gr-grid" aria-label="Peças">
-          {shown.map((it) => (
+        grouped((rows) => <ul className="gr-grid" aria-label="Peças">
+          {rows.map((it) => (
             <li key={it.id}>
               <ItemCard item={it} o={w.o} uses={w.usage.get(it.id)?.count ?? 0} onOpen={() => ui.openItem(it.id)} extra={<FavStar className="gr-card-fav" on={it.favorite} label={itemTitle(it, w.o)} onChange={(v) => act.updateItem(it.id, { favorite: v })} />} />
             </li>
           ))}
-        </ul>
+        </ul>)
       ) : (
-        <ul className="gr-list" aria-label="Peças">
-          {shown.map((it) => {
+        grouped((rows) => <ul className="gr-list" aria-label="Peças">
+          {rows.map((it) => {
             const u = w.usage.get(it.id)
             return (
               <li key={it.id} className="gr-list-row">
@@ -223,7 +229,7 @@ export function CollectionPart({ w, racks }: { w: Wardrobe; racks: boolean }) {
               </li>
             )
           })}
-        </ul>
+        </ul>)
       )}
       <p className="sr-only" role="status">
         {shown.length} de {alive.length} {alive.length === 1 ? 'peça' : 'peças'}

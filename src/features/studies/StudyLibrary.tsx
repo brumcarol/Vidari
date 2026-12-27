@@ -1,3 +1,4 @@
+import { GroupList } from '../catalog/GroupList'
 import { NotionTable, textCol } from '../common/NotionTable'
 import { topicIn, type StudySel } from './StudyShell'
 import { useMemo, useState, type CSSProperties, type ReactNode } from 'react'
@@ -267,9 +268,13 @@ export function StudyLibrary({ sel, scope }: { sel?: StudySel; scope?: ReactNode
 function LibraryView({ view, list, card, openRef, openOrigin, toggleFav }: { view: LView; list: Entry[]; card: (e: Entry) => ReactNode; openRef: (e: Entry) => void; openOrigin: (o: Origin) => void; toggleFav: (e: Entry) => void }) {
   if (view === 'gallery' || view === 'list')
     return (
-      <ul className={view === 'gallery' ? 'es-lib-grid' : 'es-lib-list'} aria-label="Itens da Biblioteca de Estudos">
-        {list.map(card)}
-      </ul>
+      <GroupList id="estudos-biblioteca" items={list} name={(e) => e.item.title} rowKey={(e) => `${e.item.type}:${e.item.id}`} count={['item', 'itens']} facts={[{ label: 'Tipo', of: (e) => TYPE_LABEL[e.item.type] }, { label: 'Área', of: (e) => (e.origins[0] ? AREA_LABELS[e.origins[0].area] : null) }, { label: 'Tópico', of: (e) => e.origins[0]?.shelf }]}>
+        {(rows) => (
+          <ul className={view === 'gallery' ? 'es-lib-grid' : 'es-lib-list'} aria-label="Itens da Biblioteca de Estudos">
+            {rows.map(card)}
+          </ul>
+        )}
+      </GroupList>
     )
   if (view === 'board') {
     const shelves = new Map<string, { o: Origin; items: Entry[] }>()

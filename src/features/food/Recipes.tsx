@@ -1,3 +1,4 @@
+import { GroupList } from '../catalog/GroupList'
 import { useMemo, useState } from 'react'
 import { Heart, Plus, Wand2 } from 'lucide-react'
 import { Button, Dialog } from '@/design-system/components'
@@ -101,11 +102,15 @@ export function RecipesView({ food, onOpen }: { food: Food; onOpen: (id: string)
           }),
         )
       ) : shown.length ? (
+        <GroupList id="receitas" items={shown} name={(r) => r.name} rowKey={(r) => r.id} count={['receita', 'receitas']} facts={[{ label: 'Tipo', of: (r) => recipeTypeOf(r)?.groupLabel }, { label: 'Situação', of: (r) => (r.uses.length ? 'Já fiz' : 'Quero fazer') }, { label: 'Nota', of: recipeRating }, { label: 'Tempo', of: (r) => r.minutes }]}>
+        {(rows) => (
         <div className="rc-grid">
-          {shown.map((r) => (
+          {rows.map((r) => (
             <RecipeCard key={r.id} food={food} it={r} onClick={() => onOpen(r.id)} />
           ))}
         </div>
+        )}
+        </GroupList>
       ) : (
         <div className="fd-empty">
           <p>{all.length ? 'Nenhuma receita com esses filtros.' : 'Suas receitas vão aparecer aqui, com foto, vídeo, ingredientes e como ficou cada vez.'}</p>

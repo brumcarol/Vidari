@@ -13,7 +13,7 @@ import { useCalendarData } from '@/domain/calendar-hooks'
 import { calendarItemsOn } from '@/domain/calendar'
 import { PageHeader } from '../common/PageHeader'
 import { SubpageHub } from '../common/SubpageHub'
-import { NotionTable, textCol, type NCol } from '../common/NotionTable'
+import { NotionTable, textCol, type NCol, type NotionSettings } from '../common/NotionTable'
 import { Photo, PhotoField } from '../explore/PhotoField'
 import { longDate } from '../reading/BookArea'
 import { useBeauty } from '../beauty/useBeauty'
@@ -262,7 +262,7 @@ function GeneralView({ food, g }: { food: Food; g: General }) {
           ))}
         </div>
       ) : view === 'gallery' ? (
-        <div className="fd-ggal">{rows.map(card)}</div>
+        <NotionTable layout="cards" label="Galeria das compras" rows={rows} columns={columns} rowKey={(r) => r.key} searchText={(r) => r.name} countLabel={(n) => `${n} ${n === 1 ? 'item' : 'itens'}`} stored={views.optionsOf('gallery').nt as NotionSettings | undefined} onStore={(nt) => views.setOptions('gallery', { nt })} renderCards={(l) => <div className="fd-ggal">{l.map(card)}</div>} />
       ) : (
         <CalendarList rows={rows} onOpen={setOpen} />
       )}

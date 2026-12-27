@@ -171,7 +171,7 @@ export function NotionTable<T>({
 
   return (
     <PropsCtx.Provider value={cp}>
-    <div className="nt">
+    <div className={cn('nt', layout === 'cards' && 'is-cards')}>
       <div className="nt-bar" role="toolbar" aria-label={`Opções: ${label}`}>
         <Menu icon={Group} text={groupCol ? `Agrupar: ${groupCol.label.toLowerCase()}` : 'Agrupar'} on={!!groupCol} title="Agrupar">
           <MenuRadio checked={!groupCol} onClick={() => save({ group: null })}>

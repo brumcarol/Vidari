@@ -1377,3 +1377,8 @@ Casa: atrasadas, grandes e este mês em três blocos iguais; Estoque também na 
 - No fim do Catálogo de exercícios, “Já vêm prontos”: por tipo e por objetivo (ansiedade, dormir, flexibilidade, energia, cólica, costas). Só entra no catálogo o que ela guardar.
 - Exercício novo ganha animação, passo a passo e cuidados pelo nome. Sem reconhecer, mostra parecidos para escolher; dá para trocar ou tirar. Foto, GIF ou vídeo dela e os passos que ela escrever valem mais.
 - Vale no catálogo, na paginazinha, na página do exercício, nas miniaturas e no treino em andamento.
+
+## 27/12 — Agrupar nos cartões e tarefas da casa e da beleza no mês ✔
+- Agrupar, Filtrar e Ordenar também nos cartões e listas de Receitas, Biblioteca da Alimentação, Estoque, Compras gerais (Galeria), Poemas, Sagas, Guarda-roupa, Avaliações, Músicas, Álbuns, Biblioteca de Estudos, Catálogo de exercícios e na lista colorida de todas as páginas. A escolha fica guardada.
+- Tarefa da casa ou da beleza com dia da semana marcado aparece também no mês (Calendário e Rotina delas), só nos dias marcados. As de todo dia continuam só na Diária.
+- Alimento cadastrado no Estoque é o mesmo registro da Biblioteca da Alimentação, então não duplica. Produto da casa (limpeza, higiene) aparecia na Biblioteca e saiu: fica só no Estoque.

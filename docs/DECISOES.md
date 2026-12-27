@@ -1257,3 +1257,8 @@ Ela não quis Materiais e Biblioteca iguais ao Fichário: viraram páginas comun
 - `fit_exercises.movement`: vazio = reconhecido pelo nome; um id = escolhido por ela; `nenhum` = sem animação. Os textos do movimento não são copiados para o exercício reconhecido: aparecem onde ela não escreveu.
 - Quando o nome não é reconhecido, o app não inventa um movimento: oferece parecidos.
 - Só anima o que está na tela; com “menos movimento” no aparelho, começa parado.
+
+## D295 — Agrupar nos cartões próprios e o mês da casa e da beleza (27/12)
+- `catalog/GroupList.tsx` põe a barra Agrupar/Filtrar/Ordenar (a mesma da `NotionTable`, `layout="cards"`) em cima do desenho próprio de cada página; a escolha fica em `agrupar:<página>`.
+- Kanban, Estante, Cabideiros, Prateleiras, Linha do tempo e Calendário não têm o botão: já são um agrupamento.
+- Muda a regra de 04/12: as semanais de Casa e Beleza (blocos com `houseTaskId`/`beautyTaskId`) entram no mês nos dias marcados. As semanais da Rotina comum continuam fora do mês. Sem dia marcado, a tarefa só aparece na Diária até ser feita.

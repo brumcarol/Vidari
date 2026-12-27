@@ -297,7 +297,7 @@ export function ForeignView({
         return (
           <div className="flex flex-col gap-3">
             <ListStyleSwitch value={listStyleOf(options)} onChange={(v) => setOptions({ listStyle: v })} />
-            {listStyleOf(options) === 'notion' ? <SheetView layout="list" items={gItems} empty={emptyText} stored={options.ntl as NotionSettings | undefined} onStore={(ntl) => setOptions({ ntl })} /> : <ColorListView items={gItems} empty={emptyText} />}
+            {listStyleOf(options) === 'notion' ? <SheetView layout="list" items={gItems} empty={emptyText} stored={options.ntl as NotionSettings | undefined} onStore={(ntl) => setOptions({ ntl })} /> : cardsBar((l) => <ColorListView items={l} empty={emptyText} />)}
           </div>
         )
       case 'feed':

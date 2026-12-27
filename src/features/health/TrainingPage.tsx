@@ -1,3 +1,4 @@
+import { GroupList } from '../catalog/GroupList'
 import { movementOf } from '@/domain/movement/library'
 import { MoveStage, MoveStill } from './MoveStage'
 import { ReadyExercises } from './ReadyExercises'
@@ -667,8 +668,10 @@ function ExercisesTab({ data, onNew }: { data: HealthData; onNew: (modality: str
           })),
         )
       ) : list.length ? (
+        <GroupList id="treinos-exercicios" items={list} name={(e) => e.name} rowKey={(e) => e.id} count={['exercício', 'exercícios']} facts={[{ label: 'Modalidade', of: (e) => e.modality }, { label: 'Foco', of: (e) => e.region }, { label: 'Treinos', of: (e) => usedIn(e.id) }]}>
+        {(rows) => (
         <div className="fit-ex-grid">
-          {list.map((e) => (
+          {rows.map((e) => (
             <article key={e.id} className="fit-ex" style={{ '--m': modalityColor(e.modality) } as CSSProperties}>
               {!e.media[0] && movementOf(e) && <MoveStage m={movementOf(e)!} caption={false} />}
               <button type="button" className="fit-ex-main" onClick={() => openItem('exercicio', e.id)}>
@@ -688,6 +691,8 @@ function ExercisesTab({ data, onNew }: { data: HealthData; onNew: (modality: str
             </article>
           ))}
         </div>
+        )}
+        </GroupList>
       ) : (
         <EmptyState title={data.exercises.length ? 'Nenhum exercício com esses filtros' : 'O seu catálogo de exercícios está vazio'}>
           Cada exercício tem a demonstração (GIF, vídeo ou foto seus), a posição inicial, o passo a passo e os cuidados. Ele é reaproveitado em quantos treinos você quiser.
