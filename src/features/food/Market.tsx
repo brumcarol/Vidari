@@ -52,6 +52,15 @@ export function usualPrice(food: Food, s: ShopItem): number | null {
   return same.length ? round(same.reduce((t, x) => t + x.paid! / (countOf(x) || 1), 0) / same.length, 2) : null
 }
 
+/** Peguei ou devolvi: o preço já vem com o que costuma custar; ela troca pelo de lá. */
+export function toggleCart(food: Food, s: ShopItem) {
+  const patch = (p: Partial<ShopItem>) => food.updateShop.mutate({ id: s.id, patch: p })
+  if (inCart(s) || s.status === 'comprado') return patch({ status: 'pendente', boughtQty: null, paid: null })
+  const boughtQty = /^(g|ml|mg)$/i.test(s.unit ?? '') ? packOf(s) : s.qty || 1
+  const u = usualPrice(food, s)
+  patch({ status: 'selecionado', boughtQty, paid: u != null ? round(u * (boughtQty / packOf(s)), 2) : null })
+}
+
 /** A foto do produto (do item ou do cadastro) ou, sem foto, o desenho dele. */
 export function ShopPic({ food, s }: { food: Food; s: Pick<ShopItem, 'name' | 'itemId' | 'category' | 'image'> }) {
   const it = s.itemId ? food.byId.get(s.itemId) : undefined
@@ -191,15 +200,7 @@ export function MarketView({ food, scope, listId, onList, onOpen }: { food: Food
     return [...g.values()].sort((a, b) => a.order - b.order).map((x) => ({ ...x, rows: x.rows.sort((a, b) => a.name.localeCompare(b.name, 'pt-BR')) }))
   }, [rows, food])
   const patch = (s: ShopItem, p: Partial<ShopItem>) => food.updateShop.mutate({ id: s.id, patch: p })
-  const toggle = (s: ShopItem) => {
-    if (inCart(s) || s.status === 'comprado') patch(s, { status: 'pendente', boughtQty: null, paid: null })
-    else {
-      // o preço já vem com o que costuma custar; ela troca pelo de lá
-      const boughtQty = /^(g|ml|mg)$/i.test(s.unit ?? '') ? packOf(s) : s.qty || 1
-      const u = usualPrice(food, s)
-      patch(s, { status: 'selecionado', boughtQty, paid: u != null ? round(u * (boughtQty / packOf(s)), 2) : null })
-    }
-  }
+  const toggle = (s: ShopItem) => toggleCart(food, s)
   const setCount = (s: ShopItem, n: number) => {
     const unit = s.paid != null && countOf(s) ? s.paid / countOf(s) : null
     patch(s, { boughtQty: round(n * packOf(s), 3), paid: unit != null ? round(unit * n, 2) : null })

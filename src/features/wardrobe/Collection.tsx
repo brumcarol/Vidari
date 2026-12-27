@@ -191,7 +191,7 @@ export function CollectionPart({ w, racks }: { w: Wardrobe; racks: boolean }) {
             ))}
         </ul>
       ) : view === 'cards' ? (
-        grouped((rows) => <ul className="gr-grid" aria-label="Peças">
+        grouped((rows) => <ul className="gr-grid ph-grid" aria-label="Peças">
           {rows.map((it) => (
             <li key={it.id}>
               <ItemCard item={it} o={w.o} uses={w.usage.get(it.id)?.count ?? 0} onOpen={() => ui.openItem(it.id)} extra={<FavStar className="gr-card-fav" on={it.favorite} label={itemTitle(it, w.o)} onChange={(v) => act.updateItem(it.id, { favorite: v })} />} />

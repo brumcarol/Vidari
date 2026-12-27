@@ -117,7 +117,7 @@ test('Beleza: “Quero comprar” aparece na Wishlist e em Para comprar', async 
   await dlg.getByRole('button', { name: 'Criar produto' }).click()
   await expect(page.getByRole('button', { name: /^Máscara capilar \(teste\)/ })).toBeVisible()
   await page.goto('/pilares/financas/wishlist')
-  await page.getByRole('group', { name: 'Agrupar por' }).getByRole('button', { name: 'Categoria' }).click()
+  await page.getByLabel('Agrupar por').selectOption('cat')
   const sec = page.getByRole('region', { name: 'Beleza' })
   await expect(sec.getByRole('button', { name: 'Máscara capilar (teste)', exact: true })).toBeVisible()
 })

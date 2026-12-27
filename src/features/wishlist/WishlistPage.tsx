@@ -47,6 +47,8 @@ const BYS: { value: By; label: string }[] = [
 ]
 type StatusFilter = 'aberto' | WishStatus | 'tudo'
 const sum = (l: Wish[]) => l.reduce((s, w) => s + (wishOpen(w) ? (w.price ?? 0) : 0), 0)
+/** a bolinha de cada grupo, quando ele não tem cor própria */
+const GROUP_COLORS = ['#a8335f', '#6b4c9a', '#3f6799', '#2f7a55', '#805a43']
 const PicIcon = { desejo: Gift, produto: Sparkles, peca: Shirt }
 
 /** Wishlist (em Finanças): tudo o que ela quer, de todas as páginas do app, com o que está a caminho e as avaliações (prévia de 23/12). */
@@ -102,7 +104,6 @@ export function WishlistPage() {
   })
   const counts = Object.fromEntries(cats.map((c) => [c.id, all.filter((w) => w.status !== 'comprado' && w.cat.id === c.id).length]))
   const newArea = cat === 'tudo' ? null : wishAreaOfCat(cat)
-  const total = sum(open)
   const pics = [...open].filter((w) => w.image).sort((a, b) => Number(b.favorite) - Number(a.favorite) || WISH_PRIOS.findIndex((p) => p.value === a.prio) - WISH_PRIOS.findIndex((p) => p.value === b.prio)).slice(0, 4)
   const toggle = (w: Wish, done: boolean) => (done ? setBuying(w) : wishes.undo(w))
   const write = (w: Wish) => {
@@ -119,39 +120,39 @@ export function WishlistPage() {
   const card = (w: Wish) => {
     const Pic = PicIcon[w.src]
     const done = w.status === 'comprado'
-    const tag = done ? 'Comprado' : w.status === 'caminho' ? 'A caminho' : w.prio === 'agora' ? 'Comprar agora' : w.status === 'pesquisando' ? 'Pesquisando' : null
+    const tag = done ? 'comprado' : w.status === 'caminho' ? 'a caminho' : w.prio === 'agora' && by !== 'prio' ? 'comprar agora' : w.status === 'pesquisando' ? 'pesquisando' : null
     return (
       <li key={w.key} className={done ? 'wsh-card is-done' : 'wsh-card'} style={{ '--c': w.cat.color } as React.CSSProperties}>
-        <button type="button" className="wsh-pic" onClick={w.open} aria-label={`Abrir ${w.title}`}>
-          {w.image ? <Photo src={w.image} alt="" /> : <Pic aria-hidden />}
-        </button>
-        {tag && <span className={`wsh-tag is-${w.status === 'caminho' || done ? w.status : w.prio === 'agora' ? 'agora' : 'quero'}`}>{tag}</span>}
-        <button type="button" className="fd-heart is-sm" aria-pressed={w.favorite} aria-label={w.favorite ? `Tirar ${w.title} dos favoritos` : `Favoritar ${w.title}`} onClick={w.fav}>
-          <Heart aria-hidden className="h-4 w-4" fill={w.favorite ? 'currentColor' : 'none'} />
-        </button>
+        <div className="wsh-im">
+          <button type="button" className="wsh-pic" onClick={w.open} aria-label={`Abrir ${w.title}`}>
+            {w.image ? <Photo src={w.image} alt="" /> : <Pic aria-hidden />}
+          </button>
+          {w.price != null && <b className="wsh-price">{priceLabel(w.price)}</b>}
+          <button type="button" className="fd-heart is-sm" aria-pressed={w.favorite} aria-label={w.favorite ? `Tirar ${w.title} dos favoritos` : `Favoritar ${w.title}`} onClick={w.fav}>
+            <Heart aria-hidden className="h-4 w-4" fill={w.favorite ? 'currentColor' : 'none'} />
+          </button>
+          {w.status === 'caminho' ? (
+            <button type="button" className="wsh-act" onClick={() => wishes.arrived(w)} aria-label={`Chegou ${w.title}`}>
+              <PackageCheck aria-hidden /> Chegou
+            </button>
+          ) : done ? (
+            <button type="button" className="wsh-act" onClick={() => write(w)} aria-label={`${reviewOf(w)?.status === 'feita' ? 'Ver a avaliação de' : 'Avaliar'} ${w.title}`}>
+              <NotebookPen aria-hidden /> {reviewOf(w)?.status === 'feita' ? 'Avaliação' : 'Avaliar'}
+            </button>
+          ) : (
+            <button type="button" className="wsh-act" onClick={() => setBuying(w)} aria-label={`Comprei ${w.title}`}>
+              Comprei
+            </button>
+          )}
+        </div>
         <div className="wsh-body">
           <button type="button" className="wsh-name" onClick={w.open}>
             {w.title}
           </button>
           <button type="button" className="wsh-from" onClick={w.origin.go} aria-label={`${w.title}: abrir ${w.origin.label}`}>
-            {w.origin.label === 'Wishlist' ? w.cat.label : `veio de ${w.origin.label}`}
+            {[tag, w.origin.label === 'Wishlist' ? w.cat.label : `veio de ${w.origin.label}`, w.store, w.plannedFor ? `comprar em ${monthLabel(ymOf(w.plannedFor)).toLowerCase()}` : null].filter(Boolean).join(', ')}
           </button>
-          {(w.store || w.plannedFor) && <small>{[w.store, w.plannedFor ? `comprar em ${monthLabel(ymOf(w.plannedFor)).toLowerCase()}` : null].filter(Boolean).join(' · ')}</small>}
           <div className="wsh-foot">
-            {w.price != null && <b>{priceLabel(w.price)}</b>}
-            {w.status === 'caminho' ? (
-              <button type="button" className="wsh-act" onClick={() => wishes.arrived(w)} aria-label={`Chegou ${w.title}`}>
-                <PackageCheck aria-hidden /> Chegou
-              </button>
-            ) : done ? (
-              <button type="button" className="wsh-act" onClick={() => write(w)} aria-label={`${reviewOf(w)?.status === 'feita' ? 'Ver a avaliação de' : 'Avaliar'} ${w.title}`}>
-                <NotebookPen aria-hidden /> {reviewOf(w)?.status === 'feita' ? 'Avaliação' : 'Avaliar'}
-              </button>
-            ) : (
-              <button type="button" className="wsh-act" onClick={() => setBuying(w)} aria-label={`Comprei ${w.title}`}>
-                Comprei
-              </button>
-            )}
             <CardMenu label={`Mais opções de ${w.title}`}>
               <button type="button" className="card-menu-item" onClick={w.edit}>
                 <Pencil aria-hidden /> Editar
@@ -201,12 +202,8 @@ export function WishlistPage() {
   return (
     <MyOrderScope order={order}>
       <PageHeader page={{ ...page, summary: 'Tudo o que você quer, de todas as páginas do app.' }}>
-        <div className="wsh-top">
-          <p>
-            <b>{total.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}</b>
-            <small>{open.length === 1 ? '1 desejo em aberto' : `${open.length} desejos em aberto`}</small>
-          </p>
-          {pics.length > 0 && (
+        {pics.length > 0 && (
+          <div className="wsh-top">
             <div className="wsh-pics">
               {pics.map((w) => (
                 <button key={w.key} type="button" onClick={w.open} aria-label={`Ver ${w.title}`}>
@@ -214,8 +211,8 @@ export function WishlistPage() {
                 </button>
               ))}
             </div>
-          )}
-        </div>
+          </div>
+        )}
       </PageHeader>
       <div className="mx-auto flex max-w-[1240px] flex-col gap-5 px-4 pb-48 pt-6 tablet:px-8 tablet:pb-36">
         <PartsHub
@@ -260,16 +257,7 @@ export function WishlistPage() {
           </ToolbarTop>
         </div>
         <div className="wsh-bar">
-          {view === 'board' && (
-            <div className="wsh-by" role="group" aria-label="Agrupar por">
-              <span>Agrupar por</span>
-              {BYS.map((b) => (
-                <button key={b.value} type="button" aria-pressed={by === b.value} onClick={() => save({ by: b.value })}>
-                  {b.label}
-                </button>
-              ))}
-            </div>
-          )}
+          {view === 'board' && <PillSelect label="Agrupar por" value={by} onChange={(v) => save({ by: v })} options={BYS.map((b) => ({ value: b.value, label: b.label.toLowerCase() }))} />}
           <div className="wsh-filters">
             <PillSelect label="Categoria" value={cat} neutral="tudo" onChange={setCat} options={[{ value: 'tudo', label: 'todas' }, ...cats.map((c) => ({ value: c.id, label: counts[c.id] ? `${c.name} (${counts[c.id]})` : c.name }))]} />
             <CatsButton onClick={() => setCatsOpen(true)} />
@@ -301,12 +289,12 @@ export function WishlistPage() {
             </EmptyState>
           </div>
         ) : (
-          groups.map((g) => (
+          groups.map((g, i) => (
             <section key={g.key} className="wsh-group" aria-label={g.label}>
-              <header>
+              <header style={{ '--c': by === 'cat' ? g.rows[0]!.cat.color : GROUP_COLORS[i % GROUP_COLORS.length] } as React.CSSProperties}>
                 <h2>{g.label}</h2>
                 <small>
-                  {g.rows.length} {g.rows.length === 1 ? 'item' : 'itens'}
+                  {g.rows.length} {g.rows.length === 1 ? 'desejo' : 'desejos'}
                   {sum(g.rows) > 0 ? `, ${priceLabel(sum(g.rows))}` : ''}
                 </small>
                 {by === 'origem' && g.label !== 'Wishlist' && (

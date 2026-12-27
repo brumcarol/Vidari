@@ -5,10 +5,11 @@ import { fold } from '@/lib/search'
 import { useCollection } from '@/data/hooks'
 import { Fragment, useMemo, useState, type CSSProperties } from 'react'
 import { useNavigate, useRouterState, useSearch } from '@tanstack/react-router'
-import { ArrowDown, ArrowUp, Check, ChefHat, ChevronLeft, ChevronRight, Copy, Pencil, Plus, Settings2, ShoppingBasket, Sparkles, Trash2, X } from 'lucide-react'
+import { ArrowDown, ArrowUp, CalendarDays, Check, ChefHat, CookingPot, PackageOpen, Utensils, ChevronLeft, ChevronRight, Copy, Pencil, Plus, Settings2, ShoppingBasket, Sparkles, Trash2, X } from 'lucide-react'
 import { Button, Dialog, SelectField, TextField } from '@/design-system/components'
 import { pageByKey } from '@/config/navigation'
 import type { FoodItem, FoodMeal, MealItem, MealSlot } from '@/domain/entities'
+import { Block, Blocks, Line } from '../common/Blocks'
 import { CatsButton } from '../common/CatsEditor'
 import { addDays, consolidate, dishAsRecipe, isRecipe, DEFAULT_FOOD_CATS, fmtMoney, fmtQty, MEAL_SLOT_ICONS, MEAL_SLOT_LABELS, needsOf, needsOfMeals, PLAN_SLOTS, restockQty, SPLIT_SLOTS, STARTER_ITEMS, stockState, STOCK_STATE_COLORS, STOCK_STATE_LABELS, avgUnitPrice, purchasesOf, weekStart, type FoodCat } from '@/domain/food'
 import { todayISO } from '@/lib/format'
@@ -20,13 +21,13 @@ import { longDate } from '../reading/BookArea'
 import { Cap, catInfo, ConsumeDialog, FoodItemDialog, ItemPicker, StockStepper, Thumb } from './parts'
 import { FoodItemPage } from './ItemPage'
 import { RecipePage } from './RecipePage'
-import { RecipesView, StockIdeas, StockIdeasButton } from './Recipes'
+import { makeNow, RecipesView, StockIdeas, StockIdeasButton } from './Recipes'
 import { Dish, RecipeCover, stockLook, StockShape } from './Shapes'
 import { Shelf, ShelfItem, ShelfRow } from '../common/Shelf'
 import { CountChips } from '../common/Toolbar'
 import { SearchBox } from '../common/SearchBox'
 import { usePageViews, ViewsMenu, ViewTabs, type ViewOption } from '../common/PageViews'
-import { MarketView, GenerateDialog } from './Market'
+import { inCart, toggleCart, MarketView, GenerateDialog } from './Market'
 import { useFood, type Food } from './useFood'
 import type { FoodSearch } from './search'
 
@@ -303,37 +304,34 @@ function DayMenu({ food, day, onOpen, label }: { food: Food; day: string; onOpen
   const needs = consume ? consolidate(needsOfMeals([consume], food.byId)) : []
   return (
     <>
-      <ul className="dm" aria-label={label}>
+      <div role="group" aria-label={label}>
         {rows.map(({ key, slot: s, m }) => {
           const its = (m?.items ?? []).map((i) => food.byId.get(i.id)).filter((x): x is FoodItem => !!x)
           const t = m?.title || MEAL_SLOT_LABELS[s]
           return (
-            <li key={key} role="group" aria-label={`${t} ${dm(day)}`} className={cn(m?.done && 'is-done')}>
-              <button type="button" className="dm-open" onClick={() => (s === 'extra' ? its[0] && onOpen(its[0].id) : setSlot(s))} aria-label={its.length ? `Abrir ${t}` : `Escolher ${t}`}>
-                <Dish food={food} it={its.find((i) => i.photo) ?? its[0]} />
-                <span>
-                  <small>{t}</small>
-                  {its.length ? <b>{its.map((i) => i.name).join(', ')}</b> : <em>escolher</em>}
-                </span>
-              </button>
-              {m && its.length > 0 && (
-                <button
-                  type="button"
-                  className={cn('dm-ck', m.done && 'is-on')}
-                  aria-pressed={m.done}
-                  aria-label={`${m.done ? 'Desmarcar' : 'Marcar feita'}: ${t}`}
-                  onClick={() => {
-                    food.setMealDone(m, !m.done)
-                    if (!m.done && !m.stockDone && consolidate(needsOfMeals([m], food.byId)).length) setConsume(m)
-                  }}
-                >
-                  {m.done && <Check aria-hidden />}
-                </button>
-              )}
-            </li>
+            <Line
+              key={key}
+              role="group"
+              aria-label={`${t} ${dm(day)}`}
+              title={t}
+              sub={its.length ? its.map((i) => i.name).join(', ') : 'escolher'}
+              done={m?.done}
+              checkLabel={`${m?.done ? 'Desmarcar' : 'Marcar feita'}: ${t}`}
+              onCheck={
+                m && its.length > 0
+                  ? () => {
+                      food.setMealDone(m, !m.done)
+                      if (!m.done && !m.stockDone && consolidate(needsOfMeals([m], food.byId)).length) setConsume(m)
+                    }
+                  : undefined
+              }
+              media={its.length ? undefined : <Plus aria-hidden className="li-plus" />}
+              onOpen={() => (s === 'extra' ? its[0] && onOpen(its[0].id) : setSlot(s))}
+              openLabel={its.length ? `Abrir ${t}: ${its.map((i) => i.name).join(', ')}` : `Escolher ${t}`}
+            />
           )
         })}
-      </ul>
+      </div>
       {slot && (
         <Dialog side open onOpenChange={(o) => !o && setSlot(null)} title={`${MEAL_SLOT_LABELS[slot]} · ${wd(day)} ${dm(day)}`}>
           <SlotCard food={food} day={day} slot={slot} meal={food.meals.find((m) => m.day === day && m.slot === slot)} onOpen={(id) => (setSlot(null), onOpen(id))} />
@@ -367,7 +365,10 @@ function FoodHome({ food, onOpen }: { food: Food; onOpen: (id: string) => void }
     return it?.stock != null && it.stock < n.need
   })
   const low = food.items.filter((i) => (i.kind === 'ingrediente' || i.kind === 'produto') && !food.marketCatOf(i.marketCat)?.group?.startsWith('casa') && ['acabando', 'acabou'].includes(stockState(i)))
-  const pending = food.shop.filter((s) => s.kind === 'mercado' && food.isFood(s) && s.status !== 'comprado' && s.status !== 'cancelado').length
+  const toGet = food.shop.filter((s) => s.kind === 'mercado' && food.isFood(s) && s.status !== 'comprado' && s.status !== 'cancelado')
+  const pending = toGet.length
+  const cost = toGet.reduce((n, s) => n + (s.priceEst ?? 0), 0)
+  const ready = makeNow(food)
   const recipes = food.items.filter(isRecipe).length
   const td = food.meals.filter((m) => m.day === today && m.items.length)
   const week = food.meals.filter((m) => m.items.length && m.day >= weekStart(today) && m.day < addDays(weekStart(today), 7)).length
@@ -384,65 +385,78 @@ function FoodHome({ food, onOpen }: { food: Food; onOpen: (id: string) => void }
           'alimentacao-mercado': `${pending} para comprar`,
         }}
       />
-      <section className="fd-box" aria-label="Cardápio de hoje">
-        <header>
-          <h2>Cardápio de hoje</h2>
-          {td.length > 0 && (
-            <small>
-              {td.filter((m) => m.done).length} de {td.length} {td.length === 1 ? 'feita' : 'feitas'}
-            </small>
+      <Blocks>
+        <Block icon={Utensils} color="#a8760f" title="Hoje" label="Cardápio de hoje" note={td.length ? `${td.filter((m) => m.done).length} de ${td.length}` : undefined}>
+          <DayMenu food={food} day={today} onOpen={onOpen} label="Hoje" />
+          {missing.length > 0 && (
+            <p className="fd-note">
+              <span>
+                <b>
+                  {missing.length} {missing.length === 1 ? 'ingrediente faltando' : 'ingredientes faltando'}
+                </b>{' '}
+                para hoje e amanhã: {missing.map((m) => food.byId.get(m.itemId)?.name).join(', ')}
+              </span>
+              <Button size="sm" variant="secondary" onClick={() => setGen(true)}>
+                Pôr na lista
+              </Button>
+            </p>
           )}
-        </header>
-        <DayMenu food={food} day={today} onOpen={onOpen} label="Hoje" />
-        {missing.length > 0 && (
-          <p className="fd-note">
-            <span>
-              <b>
-                {missing.length} {missing.length === 1 ? 'ingrediente faltando' : 'ingredientes faltando'}
-              </b>{' '}
-              para hoje e amanhã: {missing.map((m) => food.byId.get(m.itemId)?.name).join(', ')}
-            </span>
-            <Button size="sm" variant="secondary" onClick={() => setGen(true)}>
-              Pôr na lista
-            </Button>
-          </p>
-        )}
-      </section>
-      <div className="fd-two">
-        <section className="fd-box" aria-label="Amanhã">
-          <header>
-            <h2>Amanhã</h2>
-            <small>{longDate(tomorrow)}</small>
-          </header>
+        </Block>
+        <Block icon={CalendarDays} color="#6b4c9a" title="Amanhã" note={dm(tomorrow)}>
           <DayMenu food={food} day={tomorrow} onOpen={onOpen} label="Amanhã" />
-        </section>
-        <section className="fd-box" aria-label="Acabando em casa">
-          <header>
-            <h2>Acabando em casa</h2>
-            <button type="button" className="lnk" onClick={() => void navigate({ to: '/corpo/alimentacao/estoque' as never })}>
-              ver estoque
-            </button>
-          </header>
+        </Block>
+        <Block icon={PackageOpen} color="#805a43" title="Acabando" label="Acabando em casa" note={low.length || undefined}>
           {low.length ? (
-            <ul className="fd-low">
-              {low.slice(0, 6).map((i) => (
-                <li key={i.id}>
-                  <button type="button" onClick={() => onOpen(i.id)}>
-                    <StockShape it={i} />
-                    <b>{i.name}</b>
-                    <small>{(i.stock ?? 0) <= 0 ? 'acabou' : fmtQty(i.stock, i.unit)}</small>
-                  </button>
-                </li>
-              ))}
-            </ul>
+            low.slice(0, 6).map((i) => (
+              <Line
+                key={i.id}
+                media={<StockShape it={i} />}
+                title={i.name}
+                sub={(i.stock ?? 0) <= 0 ? 'acabou' : `${(i.stock ?? 0) === 1 ? 'resta' : 'restam'} ${fmtQty(i.stock, i.unit)}`}
+                onOpen={() => onOpen(i.id)}
+                end={
+                  toGet.some((x) => x.itemId === i.id) ? (
+                    <small className="li-end">na lista</small>
+                  ) : (
+                    <button type="button" className="mini" aria-label={`Comprar ${i.name}`} onClick={() => food.addToMarket([{ itemId: i.id, unit: i.unit ?? null, need: 0, buy: restockQty(i) || 1, sources: [{ t: 'estoque', id: i.id, label: 'acabando em casa' }] }], null)}>
+                      comprar
+                    </button>
+                  )
+                }
+              />
+            ))
           ) : (
-            <p className="m-0 text-sm text-muted">Nada abaixo do mínimo.</p>
+            <p className="bl-empty">Nada abaixo do mínimo.</p>
           )}
-          <div className="mt-auto">
-            <StockIdeasButton onClick={() => setIdeas(true)} />
-          </div>
-        </section>
-      </div>
+          {low.length > 6 && (
+            <button type="button" className="bl-more" onClick={() => void navigate({ to: '/corpo/alimentacao/estoque' as never })}>
+              ver todos no Estoque
+            </button>
+          )}
+        </Block>
+        <Block icon={CookingPot} color="#3f6799" title="Dá para fazer agora" note="com o estoque">
+          {ready.slice(0, 4).map((r) => (
+            <Line key={r.id} media={<RecipeCover food={food} it={r} className="is-sm" />} title={r.name} sub={[r.minutes != null ? `${r.minutes} min` : null, 'tem tudo'].filter(Boolean).join(', ')} onOpen={() => onOpen(r.id)} />
+          ))}
+          {!ready.length && <p className="bl-empty">Nada inteiro com o que está no estoque agora. A conta usa as quantidades dos ingredientes.</p>}
+          {ready.length > 0 && (
+            <button type="button" className="bl-more" onClick={() => setIdeas(true)}>
+              escolher e pôr no cardápio
+            </button>
+          )}
+        </Block>
+        <Block icon={ShoppingBasket} color="#2f7a55" title="Mercado" note={cost ? fmtMoney(cost) : toGet.length || undefined}>
+          {toGet.slice(0, 5).map((x) => (
+            <Line key={x.id} done={inCart(x)} checkLabel={`${inCart(x) ? 'Tirar do carrinho' : 'Peguei'}: ${x.name}`} onCheck={() => toggleCart(food, x)} title={x.name} sub={x.qty ? fmtQty(x.qty, x.unit) : undefined} onOpen={() => void navigate({ to: '/corpo/alimentacao/mercado' as never })} />
+          ))}
+          {!toGet.length && <p className="bl-empty">Nada para comprar.</p>}
+          {toGet.length > 5 && (
+            <button type="button" className="bl-more" onClick={() => void navigate({ to: '/corpo/alimentacao/mercado' as never })}>
+              mais {toGet.length - 5} no Mercado
+            </button>
+          )}
+        </Block>
+      </Blocks>
       <MealHabitPick food={food} />
       <GenerateDialog food={food} open={gen} onClose={() => setGen(false)} initial={{ mode: 'dias', from: today, to: tomorrow }} />
       {ideas && <StockIdeas food={food} onClose={() => setIdeas(false)} onOpen={onOpen} />}
@@ -713,12 +727,12 @@ function Library({ food, onOpen }: { food: Food; onOpen: (id: string) => void })
         shown.length ? (
           <GroupList id="alimentacao-biblioteca" items={shown} name={(it) => it.name} rowKey={(it) => it.id} count={['item', 'itens']} facts={[{ label: 'Categoria', of: (it) => catInfo(food, it).label }, { label: 'Marca', of: (it) => it.brand }, { label: 'Onde fica', of: (it) => it.location }]}>
           {(rows) => (
-          <div className="fd-gal">
+          <div className="ph-grid">
             {rows.map((it) => {
               const c = catInfo(food, it)
               return (
-                <button key={it.id} type="button" className="fd-card" onClick={() => onOpen(it.id)}>
-                  {it.photo ? <Thumb it={it} className="is-big" /> : <RecipeCover food={food} it={it} className="is-lib" />}
+                <button key={it.id} type="button" className="ph-card" onClick={() => onOpen(it.id)}>
+                  <RecipeCover food={food} it={it} className="ph-pic" />
                   <b>{it.name}</b>
                   <span className="flex flex-wrap gap-1">
                     <Cap text={c.label} color={c.color} />

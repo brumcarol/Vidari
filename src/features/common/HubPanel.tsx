@@ -5,6 +5,7 @@ import { Button, ColorField, Dialog } from '@/design-system/components'
 import { cn } from '@/lib/cn'
 import { BREAKPOINTS, useMediaQuery } from '@/lib/useMediaQuery'
 import { usePreference } from '../prefs/usePreference'
+import { blockLook } from './Blocks'
 import { heightLabel, widthLabel } from '../dashboard/DashGrid'
 
 /**
@@ -243,12 +244,18 @@ export function HubPanel({ pageKey, pageLabel, blocks, tools, slot }: { /** onde
             const color = layout.colorOf(b)
             const title = layout.titleOf(b)
             const fit = !!b.fit && !pl.h
-            const style = { '--span': span(pl.w), '--span-p': 2, '--rows': rowsOf(realH(id, pl.h)), ...(color ? { '--bc': color } : {}) } as CSSProperties
+            const [Ic, own] = blockLook(id, layout.order.indexOf(id))
+            const style = { '--span': span(pl.w), '--span-p': 2, '--rows': rowsOf(realH(id, pl.h)), '--c': color ?? own, ...(color ? { '--bc': color } : {}) } as CSSProperties
             return (
               <div key={id} className={cn('dash-cell hub-cell', b.fit && 'is-fit', drag.current?.id === id && 'is-drag')} data-panel-block={id} style={style}>
                 <section className={cn(b.bare ? 'hub-bare' : 'card', 'hub-blk', color && 'has-color', fit && 'is-auto')} aria-label={b.label ?? title}>
                   <FitBox id={id} onFit={b.fit ? onFit : undefined}>
                     <h2 className={cn('hub-blk-h', b.bare === 'hero' && 'sr-only')}>
+                      {b.bare !== 'hero' && (
+                        <i className="bl-ic" aria-hidden>
+                          <Ic />
+                        </i>
+                      )}
                       <span>{title}</span>
                       {b.bare !== 'hero' && b.action}
                     </h2>

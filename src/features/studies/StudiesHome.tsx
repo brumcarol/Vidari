@@ -1,7 +1,8 @@
+import { BlockIcon } from '../common/Blocks'
 import { CoverStrip } from './PageCover'
 import { useMemo, useState, type CSSProperties } from 'react'
 import { Link, useNavigate } from '@tanstack/react-router'
-import { Play, RotateCcw } from 'lucide-react'
+import { CalendarCheck, ChartNoAxesColumn, FileText, History, Play, RotateCcw, TrendingUp } from 'lucide-react'
 import { pageByKey } from '@/config/navigation'
 import { Button } from '@/design-system/components'
 import type { CalendarEvent, StudyArea, StudyTopic } from '@/domain/entities'
@@ -69,6 +70,7 @@ export function StudiesHome() {
         <div className="esh-two">
           <section className="card" aria-label="Hoje">
             <div className="esh-head">
+              <BlockIcon icon={CalendarCheck} color="#6b4c9a" />
               <h2>Hoje</h2>
               <button type="button" className="esh-link" onClick={() => setDlg({ event: null })}>
                 Marcar sessão
@@ -83,6 +85,7 @@ export function StudiesHome() {
           <ToReview data={data} today={today} />
           <section className="card" aria-label="Quanto já andei">
             <div className="esh-head">
+              <BlockIcon icon={TrendingUp} color="#2f7a55" />
               <h2>Quanto já andei</h2>
             </div>
             <ul className="esh-bars">
@@ -151,7 +154,8 @@ function WeekBars({ byDay, today }: { byDay: Map<string, number>; today: string 
   return (
     <section className="card" aria-label="Minha semana">
       <div className="esh-head">
-        <h2>Minha semana</h2>
+        <BlockIcon icon={ChartNoAxesColumn} color="#3f6799" />
+              <h2>Minha semana</h2>
         <Link to={'/pilares/estudos/calendario' as never} className="esh-link">
           Calendário
         </Link>
@@ -174,7 +178,8 @@ function LastPages({ data, entries }: { data: StudyData; entries: ReturnType<typ
   return (
     <section className="card" aria-label="Últimas páginas do fichário">
       <div className="esh-head">
-        <h2>Últimas páginas do fichário</h2>
+        <BlockIcon icon={FileText} color="#805a43" />
+              <h2>Últimas páginas do fichário</h2>
         <Link to={'/pilares/estudos/fichario' as never} className="esh-link">
           Abrir o fichário
         </Link>
@@ -215,7 +220,8 @@ function ToReview({ data, today }: { data: StudyData; today: string }) {
   return (
     <section className="card" aria-label="Para revisar">
       <div className="esh-head">
-        <h2>Para revisar</h2>
+        <BlockIcon icon={History} color="#a8335f" />
+              <h2>Para revisar</h2>
         {list.length > 4 && (
           <button type="button" className="esh-link" onClick={() => setAll(!all)}>
             {all ? 'Ver menos' : `Ver todos (${list.length})`}

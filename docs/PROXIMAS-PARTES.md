@@ -583,14 +583,14 @@ O que ela gostou é para fazer IGUAL à prévia (`https://claude.ai/artifact/F6U
 120. ✔ (P) As páginas de rotina diária (casa, principal e todas as outras) estão feias e confusas.
 121. ✔ Tirar o “Hoje” ao lado de “Tudo” em Finanças e em Compras; fica a visão de tudo.
 122. ✔ “Ainda posso gastar”: conferir o cálculo, parece errado.
-123. (P) Wishlist: tirar o valor total do cabeçalho; Agrupar, títulos dos grupos, cartões e fotos mais bonitos. As fotos dos catálogos também.
+123. ✔ (P) Wishlist: tirar o valor total do cabeçalho; Agrupar, títulos dos grupos, cartões e fotos mais bonitos. As fotos dos catálogos também.
 124. ✔ O botão de categorias das Compras (e o jeito de editar nele) em todas as páginas que têm categorias.
 125. ✔ Compras: Kanban e Galeria com os mesmos filtros das outras visualizações.
 126. ✔ Listas de compras: escolher quanto e a unidade de medida (500 g, 2 kg…); o Estoque conta cada grama.
 127. ✔ Escrever lista: opções Limpeza e Espiritualidade também.
-128. (P) Alimentação: blocos iguais aos da página inicial.
+128. ✔ (P) Alimentação: blocos iguais aos da página inicial.
 129. Enquadrar a foto nas receitas e em todas as fotos que ela coloca. (Falta ainda nas fotos enviadas direto: caderno, capa das páginas e página do hobby.)
-130. (P) Receitas: lista nova (está na antiga), cartões mais bonitos e o mesmo botão de categorias.
+130. ✔ (P) Receitas: lista nova (está na antiga), cartões mais bonitos e o mesmo botão de categorias.
 131. ✔ Biblioteca da Alimentação: tirar a opção “Ingredientes e produtos”.
 132. ✔ Prato montado pode virar receita.
 133. (P) Treino: a animação não aparece na página do treino; iniciar, fazer e finalizar mais bonitos.
@@ -598,7 +598,7 @@ O que ela gostou é para fazer IGUAL à prévia (`https://claude.ai/artifact/F6U
 135. (P) Médicos: Profissionais e Especialidades viram subpáginas; a especialidade perde a aba Profissionais e se liga ao catálogo; Médicos fica com A fazer, Agendados e Realizados de todos. Botões alinhados, sem tanto espaço.
 136. ✔ Guarda-roupa: tirar o botão “Todas” (é a única opção).
 137. ✔ Gênero e subgênero: músicas que lembram e exemplos escolhidos entre os que ela tem no app; escrever sobre na própria página, não na lateral.
-138. (P) Blocos das páginas que ainda não estão no estilo da inicial.
+138. ✔ (P) Blocos das páginas que ainda não estão no estilo da inicial.
 139. (P) Músicas: outro jeito de mostrar, mais bonito.
 140. ✔ Álbum e playlist: escolher músicas que ela tem ou adicionar outras, que entram também em Músicas.
 141. ✔ Materiais (Hobbies) vão para lista de compras, ligados a Finanças.

@@ -1281,3 +1281,6 @@ Ela não quis Materiais e Biblioteca iguais ao Fichário: viraram páginas comun
 - `useOneDock` guarda qual painel do canto está aberto; os painéis não travam a página, para dar para clicar no botão ao lado.
 - As páginas de rotina que existem (geral, casa, beleza, estudos e treinos) seguem um padrão só.
 - `routine/RoutineDay.tsx` (`DayHead` e `DayBox`) é o desenho do dia de todas as rotinas; a de Espiritualidade nasce com ele. Dentro dos blocos a linha é branca e a cor fica no quadradinho, então a cor dos itens de Aparência não pinta essas linhas.
+
+## D299. Blocos com um desenho só (28/12)
+`common/Blocks.tsx` tem o bloco (`Block`), a linha (`Line`) e o desenho e a cor de cada bloco (`blockLook`, pelo nome interno). O `HubPanel` usa o mesmo mapa. As categorias de receita ficam na preferência `receitas-categorias`; `useFood` avisa o domínio (`applyRecipeCats`) e `recipeTypeOf` passa a devolver o nome e a cor dela em qualquer página. As prontas mudam de nome, cor e ordem, mas não saem.

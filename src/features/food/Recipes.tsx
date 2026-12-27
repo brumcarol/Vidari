@@ -1,13 +1,14 @@
 import { GroupList } from '../catalog/GroupList'
 import { useMemo, useState } from 'react'
-import { Heart, Plus, Wand2 } from 'lucide-react'
+import { Clock, Heart, Plus, Tags, Users, Wand2 } from 'lucide-react'
 import { Button, Dialog } from '@/design-system/components'
 import type { FoodItem, MealSlot } from '@/domain/entities'
-import { addDays, canMake, consolidate, convertQty, isRecipe, MEAL_SLOT_LABELS, needsOf, PLAN_SLOTS, recipeTypeOf, RECIPE_GROUPS, RECIPE_TYPES, slotsFor, weekStart } from '@/domain/food'
+import { addDays, canMake, consolidate, convertQty, isRecipe, MEAL_SLOT_LABELS, needsOf, PLAN_SLOTS, isBaseRecipeCat, recipeCats, recipeTypeOf, recipeTypes, slotsFor, weekStart } from '@/domain/food'
 import { cn } from '@/lib/cn'
 import { matchesQuery, deepText } from '@/lib/search'
 import { dayMonth, todayISO } from '@/lib/format'
-import { CountChips } from '../common/Toolbar'
+import { CatsEditor } from '../common/CatsEditor'
+import { CountChips, PillSelect, ToolbarTop } from '../common/Toolbar'
 import { FavFilter } from '../common/FavFilter'
 import { useThingViews } from '../common/useThingViews'
 import { SearchBox } from '../common/SearchBox'
@@ -21,24 +22,67 @@ const WD = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb']
 const dayLabel = (d: string, today: string) => (d === today ? 'Hoje' : d === addDays(today, 1) ? 'Amanhã' : `${WD[new Date(`${d}T12:00:00`).getDay()]} ${dayMonth(d)}`)
 const minutes = (n: number) => (n >= 60 ? `${Math.floor(n / 60)} h${n % 60 ? ` ${n % 60}` : ''}` : `${n} min`)
 
-/** O cartão de uma receita: a foto, o tipo, a nota e quantas vezes fez. */
+/** O cartão de uma receita (28/12, prévia aprovada): a foto com o tipo em cima, o tempo, para quantas pessoas e a nota. */
 export function RecipeCard({ food, it, onClick, on, note }: { food: Food; it: FoodItem; onClick: () => void; on?: boolean; note?: string }) {
   const rating = recipeRating(it)
   return (
     <button type="button" className={cn('rc-card', on && 'is-on')} aria-pressed={on} onClick={onClick}>
-      <RecipeCover food={food} it={it} />
+      <span className="rc-pic">
+        <RecipeCover food={food} it={it} />
+        <span className="rc-type">{recipeTypeOf(it)?.groupLabel ?? food.catOf(it.category)?.label ?? 'Receita'}</span>
+        {it.favorite && (
+          <i className="rc-heart" aria-label="favorita">
+            <Heart aria-hidden fill="currentColor" />
+          </i>
+        )}
+      </span>
       <span className="rc-card-b">
-        <small>{[recipeTypeOf(it)?.label ?? food.catOf(it.category)?.label ?? 'Receita', it.minutes != null ? minutes(it.minutes) : null].filter(Boolean).join(', ')}</small>
         <b>{it.name}</b>
+        <span className="rc-facts">
+          {it.minutes != null && (
+            <span>
+              <Clock aria-hidden /> {minutes(it.minutes)}
+            </span>
+          )}
+          <span>
+            <Users aria-hidden /> {it.servings || 2} {(it.servings || 2) === 1 ? 'pessoa' : 'pessoas'}
+          </span>
+        </span>
         <span className="rc-card-f">
           {rating ? <Stars value={rating} className="stars-sm" /> : null}
-          <small>{note ?? madeLabel(it.uses.length)}</small>
+          <small>{note ?? (it.uses.length ? madeLabel(it.uses.length) : 'quero fazer')}</small>
         </span>
       </span>
-      {it.favorite && <Heart aria-hidden className="rc-heart" fill="currentColor" />}
     </button>
   )
 }
+
+/** A lista nova (28/12): a foto pequena, o nome, o tipo com o tempo e a nota. */
+function RecipeRows({ food, rows, onOpen }: { food: Food; rows: FoodItem[]; onOpen: (id: string) => void }) {
+  return (
+    <ul className="rc-list" aria-label="Lista de receitas">
+      {rows.map((r) => {
+        const rating = recipeRating(r)
+        return (
+          <li key={r.id}>
+            <button type="button" onClick={() => onOpen(r.id)}>
+              <RecipeCover food={food} it={r} className="is-sm" />
+              <span>
+                <b>{r.name}</b>
+                <small>{[recipeTypeOf(r)?.label ?? 'Receita', r.minutes != null ? minutes(r.minutes) : null, r.uses.length ? madeLabel(r.uses.length) : null].filter(Boolean).join(', ')}</small>
+              </span>
+              {r.favorite && <Heart aria-label="favorita" className="rc-row-heart" fill="currentColor" />}
+              {rating ? <Stars value={rating} className="stars-sm" /> : <small>{r.uses.length ? 'sem nota' : 'quero fazer'}</small>}
+            </button>
+          </li>
+        )
+      })}
+    </ul>
+  )
+}
+
+/** Quantas coisas dá para fazer agora, inteiras, com o que está no estoque. */
+export const makeNow = (food: Food) => food.items.filter((it) => (it.kind === 'preparo' || it.kind === 'montagem') && (it.ingredients.length > 0 || it.parts.length > 0) && canMake(consolidate(needsOf(it, it.servings || 2, food.byId, { t: 'receita', id: it.id, label: it.name })), food.byId))
 
 /** Receitas: a galeria, com os tipos que ela pediu (Sobremesas e Cafés abrem em quentes e gelados). */
 export function RecipesView({ food, onOpen }: { food: Food; onOpen: (id: string) => void }) {
@@ -48,41 +92,40 @@ export function RecipesView({ food, onOpen }: { food: Food; onOpen: (id: string)
   const [fav, setFav] = useState(false)
   const [q, setQ] = useState('')
   const [adding, setAdding] = useState(false)
+  const [catsOpen, setCatsOpen] = useState(false)
   const v = useThingViews('comida-receitas', 'Receitas', 'cada receita num cartão, com a foto e a nota')
   const all = food.items.filter(isRecipe)
-  const subs = RECIPE_TYPES.filter((t) => t.group === group && t.sub)
+  const cats = recipeCats()
+  const types = recipeTypes()
+  const subs = types.filter((t) => t.group === group && t.sub)
   const shown = all
     .filter((r) => !group || recipeTypeOf(r)?.group === group)
     .filter((r) => !sub || recipeTypeOf(r)?.id === sub)
     .filter((r) => made === 'todas' || (made === 'fiz' ? r.uses.length > 0 : !r.uses.length))
     .filter((r) => !fav || r.favorite)
     .filter((r) => matchesQuery(`${deepText(r)} ${r.ingredients.map((g) => food.byId.get(g.id)?.name ?? '').join(' ')}`, q))
-  const type = RECIPE_TYPES.find((t) => t.id === sub) ?? RECIPE_TYPES.find((t) => t.group === group) ?? RECIPE_TYPES.find((t) => t.id === 'principal')!
+  const type = types.find((t) => t.id === sub) ?? types.find((t) => t.group === group) ?? types.find((t) => t.id === 'principal')!
   return (
     <>
-      <div className="xbar">
-        <div className="flex flex-wrap items-center gap-1.5">
-        {v.tabs}
-        <FavFilter on={fav} onChange={setFav} />
-        <CountChips label="Já fiz ou quero fazer" value={made} onChange={setMade} options={[{ value: 'todas', label: 'Todas', n: all.length }, { value: 'fiz', label: 'Já fiz', n: all.filter((r) => r.uses.length).length }, { value: 'quero', label: 'Quero fazer', n: all.filter((r) => !r.uses.length).length }]} />
+      <ToolbarTop tabs={v.tabs}>
+        <SearchBox className="tb-search" label="Buscar nas receitas" value={q} onChange={setQ} />
+        {v.menu}
+        <Button size="sm" onClick={() => setAdding(true)}>
+          <Plus aria-hidden className="h-4 w-4" /> Receita
+        </Button>
+      </ToolbarTop>
+      <div className="wsh-bar">
+        <CountChips label="Tipo de receita" value={group} onChange={(v) => (setGroup(v), setSub(''))} options={[{ value: '', label: 'Tudo', n: all.length }, ...cats.filter((c) => c.id === group || !isBaseRecipeCat(c.id) || all.some((r) => recipeTypeOf(r)?.group === c.id) || !all.length).map((c) => ({ value: c.id, label: c.label, n: all.filter((r) => recipeTypeOf(r)?.group === c.id).length }))]} />
+        <div className="wsh-filters">
+          <PillSelect label="Mostrar" value={made} neutral="todas" onChange={setMade} options={[{ value: 'todas', label: 'todas' }, { value: 'fiz', label: 'já fiz' }, { value: 'quero', label: 'quero fazer' }]} />
+          <FavFilter on={fav} onChange={setFav} />
+          <button type="button" className="filter-pill" onClick={() => setCatsOpen(true)}>
+            <Tags aria-hidden className="h-4 w-4" /> Categorias
+          </button>
         </div>
-        <div className="xbar-find">
-          <SearchBox className="tb-search" label="Buscar nas receitas" value={q} onChange={setQ} />
-          {v.menu}
-          <Button onClick={() => setAdding(true)}>
-            <Plus aria-hidden className="h-4 w-4" /> Receita
-          </Button>
-        </div>
-        <div className="xbar-filters">
-          <CountChips label="Tipo de receita" value={group} onChange={(v) => (setGroup(v), setSub(''))} options={[{ value: '', label: 'Tudo' }, ...RECIPE_GROUPS.map((g) => ({ value: g.id, label: g.label }))]} />
-        </div>
-        {subs.length > 0 && (
-          <div className="xbar-filters">
-            <CountChips label="Quente ou gelado" value={sub} onChange={setSub} options={[{ value: '', label: group === 'cafe' ? 'Todos os cafés' : 'Todas as sobremesas' }, ...subs.map((t) => ({ value: t.id, label: t.sub! }))]} />
-          </div>
-        )}
       </div>
-      {shown.length && v.view !== 'cards' ? (
+      {subs.length > 0 && <CountChips label="Quente ou gelado" value={sub} onChange={setSub} options={[{ value: '', label: group === 'cafe' ? 'Todos os cafés' : 'Todas as sobremesas' }, ...subs.map((t) => ({ value: t.id, label: t.sub ?? t.label }))]} />}
+      {shown.length && v.view !== 'cards' && v.view !== 'list' ? (
         v.body(
           shown.map((r) => {
             const t = recipeTypeOf(r)
@@ -103,7 +146,9 @@ export function RecipesView({ food, onOpen }: { food: Food; onOpen: (id: string)
         )
       ) : shown.length ? (
         <GroupList id="receitas" items={shown} name={(r) => r.name} rowKey={(r) => r.id} count={['receita', 'receitas']} facts={[{ label: 'Tipo', of: (r) => recipeTypeOf(r)?.groupLabel }, { label: 'Situação', of: (r) => (r.uses.length ? 'Já fiz' : 'Quero fazer') }, { label: 'Nota', of: recipeRating }, { label: 'Tempo', of: (r) => r.minutes }]}>
-        {(rows) => (
+        {(rows) => v.view === 'list' ? (
+          <RecipeRows food={food} rows={rows} onOpen={onOpen} />
+        ) : (
         <div className="rc-grid">
           {rows.map((r) => (
             <RecipeCard key={r.id} food={food} it={r} onClick={() => onOpen(r.id)} />
@@ -116,6 +161,16 @@ export function RecipesView({ food, onOpen }: { food: Food; onOpen: (id: string)
           <p>{all.length ? 'Nenhuma receita com esses filtros.' : 'Suas receitas vão aparecer aqui, com foto, vídeo, ingredientes e como ficou cada vez.'}</p>
           {!all.length && <Button onClick={() => setAdding(true)}>Criar a primeira receita</Button>}
         </div>
+      )}
+      {catsOpen && (
+        <CatsEditor
+          page="Receitas"
+          hint="As que já vêm prontas trocam de nome, cor e ordem. O que era de uma categoria sua que você tirar fica sem tipo."
+          rows={cats.map((c) => ({ id: c.id, name: c.label, color: c.color, locked: isBaseRecipeCat(c.id) }))}
+          count={(id) => { const n = all.filter((r) => recipeTypeOf(r)?.group === id).length; return `${n} ${n === 1 ? 'receita' : 'receitas'}` }}
+          onSave={(l) => (food.saveRecipeCats(l.map((r) => ({ id: r.id, label: r.name, color: r.color }))), !l.some((r) => r.id === group) && setGroup(''))}
+          onClose={() => setCatsOpen(false)}
+        />
       )}
       <FoodItemDialog food={food} open={adding} onClose={() => setAdding(false)} preset={{ kind: 'preparo', category: `receitas:${type.id}` }} />
     </>

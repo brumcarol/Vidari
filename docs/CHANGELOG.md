@@ -1412,3 +1412,9 @@ Casa: atrasadas, grandes e este mês em três blocos iguais; Estoque também na 
 - “Montar a rotina” de Treinos saiu do menu; fica no botão da Rotina de treinos.
 - Rotina do dia com um desenho só em todas as páginas: Geral, Casa, Beleza, Treinos e Estudos. Roda do que já foi feito, a semana para tocar e os blocos Manhã, Tarde e Noite com a faixa colorida. Na Casa e na Beleza dá para trocar entre período e cômodo ou área.
 - O menu Baixar do Fichário e do Caderno abre para cima quando não cabe embaixo.
+
+## 28/12 (4): Alimentação, Receitas, Wishlist e blocos num desenho só
+- Alimentação: Hoje, Amanhã, Acabando (com "comprar"), Dá para fazer agora e Mercado (com check) em blocos iguais aos da página inicial.
+- Receitas: cartão novo (foto grande, tipo em cima, tempo, pessoas e nota), lista nova e botão Categorias (nome, cor, ordem e categorias novas).
+- Wishlist: sem o valor total no cabeçalho; "Agrupar por" num botão só; foto em pé com o preço em cima; títulos com a bolinha da cor. Guarda-roupa e Biblioteca de alimentos com as fotos do mesmo jeito.
+- Blocos das outras páginas (Casa, Beleza, Biblioteca, Assistir, Explorar, Estudos, Saúde, Treinos...): desenho colorido no título e linhas na cor do bloco.

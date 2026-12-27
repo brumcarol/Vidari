@@ -18,7 +18,7 @@ export function FavoritesPart({ w }: { w: Wardrobe }) {
       <section className="vi-card">
         <VHead title="Peças favoritas" text="A estrela fica no cartão da peça e na ficha." level={3} />
         {items.length ? (
-          <ul className="gr-grid">
+          <ul className="gr-grid ph-grid">
             {items.map((it) => (
               <li key={it.id}>
                 <ItemCard item={it} o={w.o} uses={w.usage.get(it.id)?.count ?? 0} onOpen={() => ui.openItem(it.id)} extra={<FavStar className="gr-card-fav" on label={itemTitle(it, w.o)} onChange={(v) => act.updateItem(it.id, { favorite: v })} />} />

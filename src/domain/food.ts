@@ -81,6 +81,7 @@ export const fmtMoney = (n: number | null | undefined) => (n == null ? '—' : n
 /* ── Receitas (23/12): a página própria. O tipo fica na categoria (“receitas:sobremesa-gelada”), sem coluna nova. ── */
 
 export interface RecipeType { id: string; label: string; group: string; groupLabel: string; sub?: string; color: string; slots: MealSlot[]; drink?: boolean }
+export const RECIPE_COLOR = '#8a4a36'
 export const RECIPE_TYPES: RecipeType[] = [
   { id: 'entrada', label: 'Entrada', group: 'entrada', groupLabel: 'Entradas', color: '#7a5a34', slots: ['almoco', 'jantar'] },
   { id: 'principal', label: 'Prato principal', group: 'principal', groupLabel: 'Pratos principais', color: '#8a4a36', slots: ['almoco', 'jantar'] },
@@ -98,8 +99,23 @@ export const RECIPE_TYPES: RecipeType[] = [
 /** os filtros da página, sem repetir (Sobremesas e Cafés têm quentes e gelados dentro) */
 export const RECIPE_GROUPS = [...new Map(RECIPE_TYPES.map((t) => [t.group, { id: t.group, label: t.groupLabel }])).values()]
 export const isRecipe = (it: Pick<FoodItem, 'kind' | 'category'>) => it.kind === 'preparo' && !!it.category && (it.category === 'receitas' || it.category.startsWith('receitas:'))
-export const recipeTypeOf = (it: Pick<FoodItem, 'category'>) => RECIPE_TYPES.find((t) => `receitas:${t.id}` === it.category)
-export const RECIPE_COLOR = '#8a4a36'
+/** As categorias de receita do jeito dela (28/12): nome, cor, ordem e as novas. Fica na preferência `receitas-categorias`. */
+export type RecipeCat = { id: string; label: string; color?: string }
+const BASE_CATS: RecipeCat[] = RECIPE_GROUPS.map((g) => ({ ...g, color: RECIPE_TYPES.find((t) => t.group === g.id)!.color }))
+let ownCats: RecipeCat[] = []
+/** Quem lê a preferência avisa aqui; assim a cor e o nome valem em qualquer lugar que mostre uma receita. */
+export const applyRecipeCats = (list: RecipeCat[]) => void (ownCats = list)
+export const isBaseRecipeCat = (id: string) => BASE_CATS.some((b) => b.id === id)
+export const recipeCats = (): RecipeCat[] => (ownCats.length ? [...ownCats, ...BASE_CATS.filter((b) => !ownCats.some((o) => o.id === b.id))] : BASE_CATS)
+/** Os tipos para escolher: os prontos, com o nome e a cor que ela pôs, e os dela, na ordem das categorias. */
+export const recipeTypes = (): RecipeType[] =>
+  recipeCats().flatMap((c) => {
+    const base = RECIPE_TYPES.filter((t) => t.group === c.id)
+    if (!base.length) return [{ id: c.id, label: c.label, group: c.id, groupLabel: c.label, color: c.color ?? RECIPE_COLOR, slots: ['almoco', 'jantar'] }]
+    const was = BASE_CATS.find((b) => b.id === c.id)!
+    return base.map((t) => ({ ...t, groupLabel: c.label, label: c.label === was.label ? t.label : t.sub ? `${c.label}: ${t.sub.toLowerCase()}` : c.label, color: c.color && c.color !== was.color ? c.color : t.color }))
+  })
+export const recipeTypeOf = (it: Pick<FoodItem, 'category'>) => (it.category?.startsWith('receitas:') ? recipeTypes().find((t) => `receitas:${t.id}` === it.category) : undefined)
 
 /** 200 g para um produto guardado em kg: 0,2. Unidades que não conversam (g e xícara) voltam null. */
 export function convertQty(qty: number, from: string | null | undefined, to: string | null | undefined): number | null {

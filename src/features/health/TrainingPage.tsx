@@ -31,6 +31,7 @@ import { useThingViews } from '../common/useThingViews'
 import { SearchBox } from '../common/SearchBox'
 import { SubpageHub } from '../common/SubpageHub'
 import { toneAt } from '../common/tones'
+import { BlockIcon } from '../common/Blocks'
 import { DayHead } from '../routine/RoutineDay'
 import { useMiniBox } from '../routine/miniBox'
 import { WeekPlanner } from '../routine/WeekPlanner'
@@ -90,6 +91,7 @@ function WeekRings({ data }: { data: HealthData }) {
   return (
     <section className="tr-card" aria-label="Esta semana">
       <header>
+        <BlockIcon icon={CalendarDays} color="#3f6799" />
         <h2>Esta semana</h2>
         <small>
           {st.done} de {st.planned} feitos
@@ -126,6 +128,7 @@ function LoadGlance({ data }: { data: HealthData }) {
   return (
     <section className="tr-card" aria-label="Sua evolução">
       <header>
+        <BlockIcon icon={TrendingUp} color="#2f7a55" />
         <h2>Sua evolução</h2>
         {name && <small>{name}, maior carga</small>}
       </header>

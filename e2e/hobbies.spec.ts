@@ -108,7 +108,7 @@ test('Hobbies: criar, diário, fotos com legenda e capa, wishlist, links, Calend
   await page.getByRole('link', { name: 'ver na Wishlist ›' }).click()
   await expect(page.getByRole('heading', { level: 1, name: 'Wishlist' })).toBeVisible()
   await page.getByLabel('Status', { exact: true }).selectOption('tudo')
-  await page.getByRole('group', { name: 'Agrupar por' }).getByRole('button', { name: 'Categoria' }).click()
+  await page.getByLabel('Agrupar por').selectOption('cat')
   await expect(page.getByRole('region', { name: 'Hobby: Desenho' }).getByRole('button', { name: 'pincel chato', exact: true })).toBeVisible()
   await page.getByLabel('Categoria', { exact: true }).selectOption({ label: 'Casa' })
   await expect(page.getByRole('region', { name: 'Hobby: Desenho' })).toHaveCount(0)

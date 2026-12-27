@@ -3,7 +3,7 @@ import { useMemo, useState, type ReactNode } from 'react'
 import { Check, Minus, Plus, Search, Trash2, X } from 'lucide-react'
 import { Button, Dialog, SelectField, TextArea, TextField } from '@/design-system/components'
 import type { FoodIngredient, FoodItem, FoodKind } from '@/domain/entities'
-import { fmtQty, intoStock, isRecipe, RECIPE_TYPES, round, videoOf } from '@/domain/food'
+import { fmtQty, intoStock, isRecipe, recipeTypes, round, videoOf } from '@/domain/food'
 import { todayISO } from '@/lib/format'
 import { cn } from '@/lib/cn'
 import { Photo, PhotoField } from '../explore/PhotoField'
@@ -250,7 +250,7 @@ function FoodItemFormBody({ food, onClose, item, preset }: Parameters<typeof Foo
               label={recipe ? 'Tipo de receita' : 'Categoria da Biblioteca'}
               value={f.category}
               onChange={set('category')}
-              options={recipe ? [...(f.category === 'receitas' ? [{ value: 'receitas', label: 'Escolha o tipo' }] : []), ...RECIPE_TYPES.map((t) => ({ value: `receitas:${t.id}`, label: t.label }))] : [{ value: '', label: '—' }, ...food.foodCats.filter((c) => c.id !== 'receitas').map((c) => ({ value: c.id, label: c.label })), ...RECIPE_TYPES.map((t) => ({ value: `receitas:${t.id}`, label: `Receita: ${t.label}` }))]}
+              options={recipe ? [...(f.category === 'receitas' ? [{ value: 'receitas', label: 'Escolha o tipo' }] : []), ...recipeTypes().map((t) => ({ value: `receitas:${t.id}`, label: t.label }))] : [{ value: '', label: '—' }, ...food.foodCats.filter((c) => c.id !== 'receitas').map((c) => ({ value: c.id, label: c.label })), ...recipeTypes().map((t) => ({ value: `receitas:${t.id}`, label: `Receita: ${t.label}` }))]}
             />
           )}
           {!recipe && <SelectField label="Categoria no Mercado" value={f.marketCat} onChange={set('marketCat')} options={[{ value: '', label: '—' }, ...food.marketCats.map((c) => ({ value: c.id, label: `${c.emoji} ${c.label}` }))]} />}

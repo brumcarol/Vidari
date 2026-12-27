@@ -13204,3 +13204,75 @@ button.hb-go:hover b { text-decoration: underline; }
   .rd-d { flex: 1 1 0; min-width: 0; max-width: 46px; }
   .rd-box > div { padding-inline: .85rem; }
 }
+
+/* ---------- 28/12 (5): blocos iguais aos da inicial, Wishlist, Receitas e catálogos com foto (prévia aprovada) ---------- */
+.bl-ic { display: grid; place-items: center; flex: none; width: 34px; height: 34px; border-radius: 11px; background: color-mix(in srgb, var(--c, var(--v-brand)) 15%, var(--v-surface)); color: var(--c, var(--v-brand)); }
+.bl-ic svg { width: 18px; height: 18px; }
+[data-scheme='dark'] .bl-ic { color: color-mix(in srgb, var(--c, var(--v-brand)) 55%, #fff); }
+.bls { columns: 3 300px; column-gap: 16px; }
+.bl { break-inside: avoid; margin: 0 0 16px; padding: 16px; border-radius: 20px; background: var(--v-surface); min-width: 0; }
+.bl > header { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+.bl > header h2 { margin: 0; font: 500 calc(1.25rem * var(--dz, 1))/1.2 var(--font-display); }
+.bl > header small { margin-left: auto; font-size: .84rem; color: var(--v-muted); text-align: right; }
+.li { display: flex; align-items: center; gap: 10px; padding: 9px 11px; margin-top: 7px; border-radius: 12px; background: color-mix(in srgb, var(--c) 13%, var(--v-surface)); min-width: 0; }
+.li-tx { display: flex; flex: 1; flex-direction: column; min-width: 0; padding: 0; border: 0; background: none; color: var(--v-ink); font: inherit; text-align: left; }
+button.li-tx { cursor: pointer; } button.li-tx:hover b { text-decoration: underline; text-underline-offset: 3px; }
+.li-tx b { font-weight: 600; line-height: 1.3; overflow-wrap: anywhere; } .li-tx small, .li-end { font-size: .84rem; line-height: 1.35; color: color-mix(in srgb, var(--c) 30%, var(--v-ink)); }
+.li-plus { width: 1.1rem; height: 1.1rem; flex: none; margin-inline: 3px; }
+.li .sq { width: 24px; height: 24px; flex: none; display: grid; place-items: center; padding: 0; border: 2px solid var(--c); border-radius: 7px; background: var(--v-surface); color: transparent; cursor: pointer; }
+.li .sq svg { width: 15px; stroke-width: 3; } .li .sq[aria-pressed='true'] { background: var(--c); color: #fff; }
+.li .mini { flex: none; padding: 5px 12px; border: 0; border-radius: 99px; background: var(--v-surface); color: color-mix(in srgb, var(--c) 70%, var(--v-ink)); font: 600 .82rem var(--font-body); cursor: pointer; }
+.li .st-shape { width: 2.4rem; flex: none; } .li .rc-cover.is-sm { width: 2.9rem; }
+.bl-empty { margin: 0; font-size: .88rem; color: var(--v-muted); }
+.bl-more { margin: 10px 0 0; padding: 0; border: 0; background: none; color: var(--v-brand); font: 600 .84rem var(--font-body); cursor: pointer; } .bl-more:hover { text-decoration: underline; }
+.bl .fd-note { margin: 10px 0 0; }
+/* painel das páginas: mesmo cabeçalho e as linhas na cor do bloco */
+.hub-blk .hub-blk-h { gap: 10px; font: 500 calc(1.25rem * var(--dz, 1))/1.2 var(--font-display); }
+.hub-blk .hub-blk-h::after { display: none; }
+.hub-blk.card { border-radius: 20px; }
+.hub-blk-body .panel-row { padding: 9px 11px; border-radius: 12px; background: color-mix(in srgb, var(--c) 13%, var(--v-surface)); }
+.hub-blk-body .hs-it, .hub-blk-body .hs-it + .hs-it { padding: 8px 11px; margin-top: 7px; border: 0; border-radius: 12px; background: color-mix(in srgb, var(--c, var(--v-brand)) 12%, var(--v-surface)); }
+.esh-head:has(> .bl-ic) { align-items: center; justify-content: flex-start; gap: 10px; } .esh-head > .bl-ic ~ :last-child:not(h2) { margin-left: auto; }
+.tr-card > header:has(> .bl-ic) { align-items: center; justify-content: flex-start; gap: 10px; } .tr-card > header > .bl-ic ~ small { margin-left: auto; }
+.esh-rev li, .esh-rev li + li { padding: 9px 11px; margin-top: 7px; border: 0; border-radius: 12px; background: color-mix(in srgb, #a8335f 10%, var(--v-surface)); }
+/* Wishlist: a foto em pé, solta no fundo, com o preço em cima dela */
+.wsh-cards { grid-template-columns: repeat(auto-fill, minmax(min(100%, 205px), 1fr)); gap: 1.4rem 1rem; }
+.wsh-card { display: grid; align-content: start; gap: .6rem; padding: 0; border-radius: 0; background: none; box-shadow: none; }
+.wsh-im { position: relative; }
+.wsh-pic { width: 100%; height: auto; aspect-ratio: 4 / 5; border-radius: 22px; } .wsh-pic svg { width: 2.6rem; height: 2.6rem; }
+.wsh-pic img { width: 100%; height: 100%; object-fit: cover; }
+.wsh-im > .fd-heart { position: absolute; right: 10px; top: 10px; width: 36px; height: 36px; display: grid; place-items: center; border-radius: 50%; background: #fffffff0; }
+.wsh-price { position: absolute; left: 10px; bottom: 10px; padding: 5px 13px; border-radius: 99px; background: #fffffff2; color: #231a30; font: 600 .92rem var(--font-body); font-variant-numeric: tabular-nums; pointer-events: none; }
+.wsh-im > .wsh-act { position: absolute; right: 10px; bottom: 10px; min-height: 32px; padding: 5px 12px; border: 0; border-radius: 99px; background: #fffffff2; color: #4d3377; box-shadow: none; }
+.wsh-body { display: block; padding: 0 2rem 0 2px; } .wsh-name { display: block; padding: 0; font: 500 1.14rem/1.25 var(--font-display); } .wsh-from { font-size: .84rem; color: var(--v-muted); }
+.wsh-foot { padding: 0; margin: 0; } .wsh-foot > .card-menu { top: -2px; right: -2px; }
+.wsh-group { gap: 1rem; } .wsh-group > header { align-items: center; gap: 12px; }
+.wsh-group > header::before { content: ''; width: 12px; height: 12px; flex: none; border-radius: 50%; background: var(--c); }
+.wsh-group > header::after { content: ''; flex: 1; height: 1px; background: color-mix(in srgb, var(--v-brand) 35%, var(--v-bg)); }
+.wsh-group > header h2 { font-size: calc(1.55rem * var(--dz, 1)); } .wsh-group > header button { order: 9; margin: 0; }
+button.filter-pill { cursor: pointer; gap: .4rem; padding-inline: .8rem; }
+/* catálogos com foto: guarda-roupa e biblioteca de alimentos, do mesmo jeito */
+.ph-grid, .gr-grid.ph-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 190px), 1fr)); gap: 1.4rem 1rem; }
+.ph-grid .gr-card { border: 0; border-radius: 0; background: none; box-shadow: none; overflow: visible; } .ph-grid .gr-card:hover { transform: none; box-shadow: none; }
+.ph-grid .gr-card-pic { aspect-ratio: 4 / 5; border-radius: 22px; overflow: hidden; background: color-mix(in srgb, var(--v-brand) 9%, var(--v-surface)); }
+.ph-grid .gr-card-body { padding: .6rem 2px 0; } .ph-grid .gr-card-body b { font: 500 1.14rem/1.25 var(--font-display); white-space: normal; } .ph-grid .gr-card-body small { font-size: .84rem; }
+.ph-grid .gr-card-fav { left: auto; right: 10px; top: 10px; background: #fffffff0; }
+.ph-card { display: grid; align-content: start; gap: .5rem; padding: 0; border: 0; background: none; color: var(--v-ink); font: inherit; text-align: left; cursor: pointer; min-width: 0; }
+.ph-card > b { font: 500 1.14rem/1.25 var(--font-display); } .ph-card:hover > b { text-decoration: underline; text-underline-offset: 3px; }
+.rc-cover.ph-pic { aspect-ratio: 4 / 5; border-radius: 22px; }
+/* Receitas */
+.rc-grid:not(.is-pick) { grid-template-columns: repeat(auto-fill, minmax(min(100%, 270px), 1fr)); }
+.rc-card { border-radius: 24px; } .rc-pic { position: relative; display: block; } .rc-pic .rc-cover { aspect-ratio: 16 / 11; }
+.rc-type { position: absolute; left: 12px; top: 12px; padding: 4px 12px; border-radius: 99px; background: #fffffff2; color: #231a30; font: 600 .8rem var(--font-body); }
+.rc-pic .rc-heart { top: 10px; right: 10px; display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: #fffffff0; color: #b8395f; filter: none; } .rc-heart svg { width: 16px; height: 16px; }
+.rc-card-b { gap: 7px; padding: 14px 18px 18px; } .rc-card-b > b { font: 500 1.3rem/1.2 var(--font-display); }
+.rc-facts { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: .86rem; color: var(--v-muted); } .rc-facts > span { display: inline-flex; align-items: center; gap: 5px; } .rc-facts svg { width: 15px; height: 15px; }
+.is-pick .rc-type { left: 7px; top: 7px; padding: 2px 8px; font-size: .7rem; } .is-pick .rc-card-b { padding: 10px 12px 12px; } .is-pick .rc-card-b > b { font-size: 1.05rem; }
+.rc-list { margin: 0; padding: 12px; border-radius: 22px; background: var(--v-surface); list-style: none; }
+.rc-list button { display: grid; grid-template-columns: 50px minmax(0, 1fr) auto auto; align-items: center; gap: 14px; width: 100%; padding: 9px 12px; border: 0; border-radius: 16px; background: none; color: var(--v-ink); font: inherit; text-align: left; cursor: pointer; }
+.rc-list button:hover { background: var(--v-surface-2); } .rc-list .rc-cover.is-sm { width: 50px; } .rc-list b { display: block; font-weight: 600; line-height: 1.3; } .rc-list small { color: var(--v-muted); font-size: .86rem; } .rc-row-heart { width: 1rem; height: 1rem; color: #b8395f; } .rc-list button > :last-child { grid-column: 4; }
+@media (max-width: 760px) {
+  .wsh-cards, .ph-grid, .gr-grid.ph-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.2rem .75rem; } .wsh-pic { height: auto; }
+  .wsh-im > .wsh-act { bottom: auto; top: 10px; right: auto; left: 10px; } .wsh-price { font-size: .84rem; padding: 4px 10px; }
+  .rc-list { padding: 6px; } .rc-list button { grid-template-columns: 50px minmax(0, 1fr) auto; gap: 11px; padding: 8px; } .rc-list button > :last-child { grid-column: 2; } .rc-list button > .rc-cover { grid-row: 1 / span 2; }
+}
