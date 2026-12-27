@@ -142,14 +142,17 @@ test('Diário de leitura: Lendo agora, registro, estrelinhas e frase que vai par
 
   // o caderno é um só: o fichário passa as páginas, e as capas mostram o que já tem
   await page.goto('/palavras/diario-de-leitura')
+  // o caderno mora na subpágina dele (28/12)
+  await page.getByRole('button', { name: /Abrir o caderno/ }).click()
   const caderno = page.getByRole('region', { name: 'Meu caderno' })
   await expect(caderno.getByRole('tabpanel', { name: 'Dia a dia' })).toBeVisible()
   await caderno.getByRole('button', { name: 'Próxima página' }).click()
   await expect(caderno.getByRole('tabpanel', { name: 'Avaliação' })).toBeVisible()
   await caderno.getByRole('tab', { name: 'O livro' }).click()
   await expect(caderno.getByRole('button', { name: 'Escolher os dados' })).toBeVisible()
-  await caderno.getByRole('tab', { name: 'Capas' }).click()
-  await expect(caderno.getByRole('button', { name: 'Abrir Livro do Diário (teste) no Diário de leitura' })).toContainText('1 dia anotado, 1 frase')
+  // as capas ficam na página do Diário, fora do caderno
+  await page.goto('/palavras/diario-de-leitura?parte=capas')
+  await expect(page.getByRole('region', { name: 'Minhas leituras' }).getByRole('button', { name: 'Abrir Livro do Diário (teste) no Diário de leitura' })).toContainText('1 dia anotado, 1 frase')
   // o endereço antigo do Meu diário leva para o caderno
   await page.goto('/palavras/diario-de-leitura/meu-diario')
   await expect(page).toHaveURL(/\/palavras\/diario-de-leitura(\?|$)/)

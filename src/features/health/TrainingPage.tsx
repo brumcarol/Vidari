@@ -31,6 +31,7 @@ import { useThingViews } from '../common/useThingViews'
 import { SearchBox } from '../common/SearchBox'
 import { SubpageHub } from '../common/SubpageHub'
 import { toneAt } from '../common/tones'
+import { DayHead } from '../routine/RoutineDay'
 import { useMiniBox } from '../routine/miniBox'
 import { WeekPlanner } from '../routine/WeekPlanner'
 import { useFitWeek } from '../routine/weekSources'
@@ -165,7 +166,7 @@ export function TrainingRoutinePage() {
           </Link>
         </ToolbarTop>
         {tab === 'semana' && <WeekTab data={data} onNew={setDraft} />}
-        {tab === 'hoje' && <TodayTab data={data} />}
+        {tab === 'hoje' && <TodayTab data={data} head />}
         {tab === 'mes' && <MonthTab data={data} />}
       </div>
       {draft && <SessionDialog data={data} session={null} draft={draft} onOpenChange={(o) => !o && setDraft(null)} onCreated={(id) => openFull('treino', id)} />}
@@ -253,8 +254,10 @@ export function SessionCard({ data, session, date, done, actions, compact }: { d
 
 /* ---------- Hoje ---------- */
 
-function TodayTab({ data }: { data: HealthData }) {
-  const today = todayISO()
+function TodayTab({ data, head }: { data: HealthData; /** com o alto do dia, igual às outras rotinas */ head?: boolean }) {
+  const now = todayISO()
+  const [date, setDate] = useState(now)
+  const today = head ? date : now
   const wd = weekdayOfISO(today)
   const list = sessionsOnWeekday(data.sessions, wd)
   const logs = data.logs.filter((l) => l.date === today)
@@ -263,6 +266,11 @@ function TodayTab({ data }: { data: HealthData }) {
   const runningSession = running ? data.sessions.find((s) => s.id === running.sessionId) : null
   return (
     <section className="flex flex-col gap-3" aria-label="Treinos de hoje">
+      {head && (
+        <DayHead date={date} today={now} done={list.filter((s) => logs.some((l) => l.sessionId === s.id)).length} total={list.length} onDate={setDate} has={(iso) => sessionsOnWeekday(data.sessions, weekdayOfISO(iso)).length > 0}>
+          {list.length ? list.map((s) => s.name).join(', ') : 'sem treino neste dia'}
+        </DayHead>
+      )}
       {runningSession && (
         <div className="fit-resume" role="status">
           <span>
@@ -274,17 +282,17 @@ function TodayTab({ data }: { data: HealthData }) {
         </div>
       )}
       {list.length ? (
-        list.map((s) => <TodayCard key={s.id} data={data} session={s} done={logs.some((l) => l.sessionId === s.id)} />)
+        list.map((s) => <TodayCard key={s.id} data={data} session={s} done={logs.some((l) => l.sessionId === s.id)} date={today} />)
       ) : (
         <div className="tr-card">
-          <EmptyState title="Nenhum treino marcado para hoje">
+          <EmptyState title={today === now ? 'Nenhum treino marcado para hoje' : 'Nenhum treino neste dia'}>
             {WEEKDAY_LONG[wd]}, {dateShort(today)}. Em Montar a rotina você escolhe o treino de cada dia.
           </EmptyState>
         </div>
       )}
       {extra.length > 0 && (
         <p className="m-0 text-sm text-muted">
-          Também feito hoje: {extra.map((l) => l.sessionName).join(', ')}
+          {today === now ? 'Também feito hoje' : 'Também feito'}: {extra.map((l) => l.sessionName).join(', ')}
         </p>
       )}
     </section>
@@ -292,19 +300,22 @@ function TodayTab({ data }: { data: HealthData }) {
 }
 
 /** O treino de hoje: à esquerda o nome e o Iniciar; à direita os exercícios na ordem. */
-function TodayCard({ data, session: s, done }: { data: HealthData; session: FitSession; done: boolean }) {
+function TodayCard({ data, session: s, done, date }: { data: HealthData; session: FitSession; done: boolean; date: string }) {
+  const isToday = date === todayISO()
   const openItem = useOpenItem()
   return (
     <article className="tr-today" style={{ '--m': colorOf(data, s) } as CSSProperties} aria-label={s.name}>
       <div>
-        <small>{done ? 'Feito hoje' : 'Treino de hoje'}</small>
+        <small>{isToday ? (done ? 'Feito hoje' : 'Treino de hoje') : done ? 'Feito' : 'Treino do dia'}</small>
         <button type="button" className="tr-today-name" onClick={() => openItem('treino', s.id)}>
           {s.name}
         </button>
         <p>{[s.items.length ? `${s.items.length} ${s.items.length === 1 ? 'exercício' : 'exercícios'}` : 'sem exercícios ainda', s.period, s.time, s.durationMin ? `${s.durationMin} min` : null].filter(Boolean).join(' · ')}</p>
-        <button type="button" className="tr-today-go" onClick={() => startWorkout(s.id, todayISO())} aria-label={`Iniciar treino: ${s.name}`}>
-          <Play aria-hidden /> {loadRun()?.sessionId === s.id ? 'Continuar' : done ? 'Fazer de novo' : 'Iniciar treino'}
-        </button>
+        {isToday && (
+          <button type="button" className="tr-today-go" onClick={() => startWorkout(s.id, todayISO())} aria-label={`Iniciar treino: ${s.name}`}>
+            <Play aria-hidden /> {loadRun()?.sessionId === s.id ? 'Continuar' : done ? 'Fazer de novo' : 'Iniciar treino'}
+          </button>
+        )}
       </div>
       {s.items.length > 0 && (
         <ol>

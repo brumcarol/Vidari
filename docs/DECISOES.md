@@ -1280,3 +1280,4 @@ Ela não quis Materiais e Biblioteca iguais ao Fichário: viraram páginas comun
 - Ela rejeitou as versões 3D e escolheu a evolução do desenho de perfil. `domain/movement/figure.js` (tipos em `figure.d.ts`) desenha tudo em SVG a partir das mesmas poses; `animate` cuida do peso (molas), da respiração, do piscar e do passo contínuo.
 - `useOneDock` guarda qual painel do canto está aberto; os painéis não travam a página, para dar para clicar no botão ao lado.
 - As páginas de rotina que existem (geral, casa, beleza, estudos e treinos) seguem um padrão só.
+- `routine/RoutineDay.tsx` (`DayHead` e `DayBox`) é o desenho do dia de todas as rotinas; a de Espiritualidade nasce com ele. Dentro dos blocos a linha é branca e a cor fica no quadradinho, então a cor dos itens de Aparência não pinta essas linhas.

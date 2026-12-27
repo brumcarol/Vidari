@@ -1,10 +1,10 @@
 import { useMemo, type CSSProperties } from 'react'
-import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { calendarItemsOn, lateItemsOn, conflictsOf, durationLabel, freeSlots, fromMinutes, layoutDay, type CalendarData, type CalendarItem } from '@/domain/calendar'
 import { cn } from '@/lib/cn'
-import { addDaysISO, formatTime, toISODateInTZ } from '@/lib/format'
+import { formatTime, toISODateInTZ } from '@/lib/format'
 import { moonDay, principalPhasesBetween } from '@/lib/moon'
-import { capitalize, longDayFmt, MoonMark, noon } from './shared'
+import { MoonMark } from './shared'
+import { DayBox, DayHead } from '../routine/RoutineDay'
 import { DayHabits, DayList } from './DayList'
 import { FolgaToggle } from './Folga'
 import { DayLookCard } from '../wardrobe/DayLook'
@@ -72,51 +72,20 @@ export function DayView({
   const timedCount = listed.filter((i) => i.start).length
 
   return (
-    <div className="day-layout" style={{ '--side-w': `${side.size}px` } as CSSProperties}>
-    <section className="card day-card min-w-0" aria-label="O dia em lista">
-      <div className="cal-nav">
-        <button type="button" className="icon-btn" onClick={() => onDate(addDaysISO(date, -1))} aria-label="Dia anterior">
-          <ChevronLeft className="h-5 w-5" />
-        </button>
-        <h2 className="cal-title" aria-live="polite">
-          {capitalize(longDayFmt.format(noon(date)))}
-        </h2>
-        <button type="button" className="icon-btn" onClick={() => onDate(addDaysISO(date, 1))} aria-label="Próximo dia">
-          <ChevronRight className="h-5 w-5" />
-        </button>
-        <span className="cal-nav-extra inline-flex items-center gap-1.5 text-xs font-semibold text-muted">
-          <DayWeatherMark date={date} full big />
-          <MoonMark moon={moon} size="md" onOpen={() => onOpenMoon(moon.exact?.at ?? new Date(date + 'T12:00:00-03:00'))} />
-          {moon.exact ? `${moon.exact.name} às ${formatTime(moon.exact.at)}` : moon.name} · {moon.illumination}%
-        </span>
-        {date !== today && (
-          <button type="button" className="btn btn-secondary btn-sm" onClick={() => onDate(today)}>
-            Hoje
-          </button>
-        )}
-      </div>
-
-      <div className="flex flex-wrap items-center justify-end gap-2">
+    <div className="flex min-w-0 flex-col gap-4">
+      <DayHead date={date} today={today} done={doneCount} total={checkable.length} onDate={onDate} has={(iso) => calendarItemsOn(data, iso, 'dia').some((x) => x.kind !== 'habit')}>
+        <DayWeatherMark date={date} full big />
+        <MoonMark moon={moon} size="md" onOpen={() => onOpenMoon(moon.exact?.at ?? new Date(date + 'T12:00:00-03:00'))} />
+        {moon.exact ? `${moon.exact.name} às ${formatTime(moon.exact.at)}` : moon.name} · {moon.illumination}%
         <FolgaToggle date={date} />
-      </div>
-
-      {checkable.length > 0 && (
-        <div className="day-progress" role="progressbar" aria-label="Feitas do dia" aria-valuemin={0} aria-valuemax={checkable.length} aria-valuenow={doneCount} aria-valuetext={`${doneCount} de ${checkable.length} feitos`}>
-          <i style={{ width: `${Math.round((doneCount / checkable.length) * 100)}%` }} />
-        </div>
-      )}
-
+      </DayHead>
+    <div className="day-layout" style={{ '--side-w': `${side.size}px` } as CSSProperties}>
+    <section className="rday min-w-0" aria-label="O dia em lista">
       <DayList items={items} data={data} date={date} today={today} conflictWith={conflictWith} onToggle={onToggle} onOpenItem={onOpenItem} />
       {late.length > 0 && (
-        <section className="day-group mt-3" aria-label="Atrasadas">
-          <div className="mb-1.5 flex items-center gap-2">
-            <h3 className="day-group-title is-late m-0">Atrasadas</h3>
-            <span className="ml-auto">
-              <LateToggle count={late.length} shown={showLate} onChange={setShowLate} />
-            </span>
-          </div>
+        <DayBox slot="late" label="Atrasadas" tools={<LateToggle count={late.length} shown={showLate} onChange={setShowLate} />}>
           {showLate && (
-            <div className="flex flex-col gap-1.5">
+            <div className="flex flex-col">
               {late.map((i) => (
                 <div key={i.key} className="week-item house-item is-late" style={{ '--p': i.color ?? 'var(--v-brand)' } as CSSProperties}>
                   <Checkbox checked={false} onChange={(v) => onToggle(i, date, v)} label={`Concluir: ${i.title}`} />
@@ -132,7 +101,7 @@ export function DayView({
               ))}
             </div>
           )}
-        </section>
+        </DayBox>
       )}
     </section>
 
@@ -166,6 +135,7 @@ export function DayView({
         </>
       )}
     </aside>
+    </div>
     </div>
   )
 }

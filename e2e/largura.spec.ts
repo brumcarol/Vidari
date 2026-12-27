@@ -20,6 +20,7 @@ test('Largura: arrastar a beirada da página e dos quadros do dia (computador)',
   await side.dblclick()
   await expect.poll(async () => Math.round((await card.boundingBox())!.width)).toBe(Math.round(before))
   // a página: as alças nas duas beiradas do conteúdo; estreitar pela direita e ver que fica guardado
+  await page.evaluate(() => scrollTo(0, 0))
   const edge = page.getByRole('separator', { name: 'Largura desta página (lado direito)' })
   const eb = (await edge.boundingBox())!
   await page.mouse.move(eb.x + 5, eb.y + 300)

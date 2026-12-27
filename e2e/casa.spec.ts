@@ -64,9 +64,9 @@ test('Casa: cômodos, catálogo com o "quando", rotina da casa e Calendário', a
   await page.goto('/casa/rotina')
   await page.getByRole('tab', { name: 'Diária' }).click()
   const hoje = page.getByRole('region', { name: 'O dia da casa' })
-  await expect(hoje.getByText('0 de 2 feitas')).toBeVisible()
+  await expect(hoje.getByRole('progressbar', { name: 'Feitas do dia' })).toHaveAttribute('aria-valuetext', '0 de 2 feitas')
   await hoje.getByRole('checkbox', { name: 'Concluir: Lavar a louça' }).click()
-  await expect(hoje.getByText('1 de 2 feitas')).toBeVisible()
+  await expect(hoje.getByRole('progressbar', { name: 'Feitas do dia' })).toHaveAttribute('aria-valuetext', '1 de 2 feitas')
 
   // e no Calendário geral: a louça na Noite, vinda da Casa
   await page.goto('/calendario?visao=dia')

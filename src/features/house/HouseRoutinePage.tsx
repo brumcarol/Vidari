@@ -23,6 +23,7 @@ import { matchesItem } from '@/lib/search'
 import { SearchBox } from '../common/SearchBox'
 import { PeekPencil } from '../calendar/ItemPencil'
 import { DragHandle, useDragReorder } from '../common/Reorder'
+import { DayBox, DayHead } from '../routine/RoutineDay'
 
 const IDS = ['day', 'week', 'month', 'plan', 'chain', 'list'] as const
 type RView = (typeof IDS)[number] | AnyView
@@ -149,7 +150,7 @@ function Nav({ title, onPrev, onNext, prevLabel, nextLabel, showToday, onToday, 
 
 /** Diária: agrupada por cômodo (ou por período), com as atrasadas no fim. */
 function DayHouse({ house, today, date, onDate, onOpen, onToggle }: ViewProps) {
-  const [by, setBy] = useState<'comodo' | 'periodo'>('comodo')
+  const [by, setBy] = useState<'comodo' | 'periodo'>('periodo')
   const [showLate, setShowLate] = useLateShown(house.key)
   const items = houseItemsOn(house.tasks, house.blocks, house.logs, date, false, house.link)
   const late = date === today ? houseLate(house.tasks, house.blocks, house.logs, today, house.link).filter((l) => !items.some((i) => i.block.id === l.block.id)) : []
@@ -171,61 +172,42 @@ function DayHouse({ house, today, date, onDate, onOpen, onToggle }: ViewProps) {
     }
   }
   return (
-    <section className="card day-card min-w-0" aria-label={`O dia ${house.w.of}`}>
-      <Nav
-        title={capitalize(longDayFmt.format(noon(date)))}
-        onPrev={() => onDate(addDaysISO(date, -1))}
-        onNext={() => onDate(addDaysISO(date, 1))}
-        prevLabel="Dia anterior"
-        nextLabel="Próximo dia"
-        showToday={date !== today}
-        onToday={() => onDate(today)}
-        todayLabel="Hoje"
+    <section className="rday min-w-0" aria-label={`O dia ${house.w.of}`}>
+      <DayHead date={date} today={today} done={done} total={items.length} onDate={onDate} has={(iso) => houseItemsOn(house.tasks, house.blocks, house.logs, iso, false, house.link).length > 0}>
+        {[minutes > 0 && `≈ ${durationLabel(minutes)}`, late.length > 0 && genderize(house, late.length === 1 ? '1 atrasada' : `${late.length} atrasadas`)].filter(Boolean).join(', ') || `${items.length} ${items.length === 1 ? house.w.task : house.w.tasks} no dia`}
+      </DayHead>
+      <Segmented
+        label="Agrupar por"
+        value={by}
+        onChange={setBy}
+        options={[
+          { value: 'periodo', label: 'Por período' },
+          { value: 'comodo', label: `Por ${house.w.room}` },
+        ]}
       />
-      <div className="mb-3 flex flex-wrap items-center gap-2">
-        <ul className="day-tags m-0" aria-label="Resumo do dia">
-          <li className="day-tag">
-            {done} de {items.length} {genderize(house, items.length === 1 ? 'feita' : 'feitas')}
-          </li>
-          {minutes > 0 && <li className="day-tag">≈ {durationLabel(minutes)}</li>}
-          {late.length > 0 && <li className="day-tag is-conflict">{genderize(house, late.length === 1 ? '1 atrasada' : `${late.length} atrasadas`)}</li>}
-        </ul>
-        <div className="ml-auto flex flex-wrap items-center gap-2">
-          <LateToggle count={late.length} shown={showLate} onChange={setShowLate} word={house.g('atrasadas', 'atrasados')} />
-          <Segmented
-            label="Agrupar por"
-            value={by}
-            onChange={setBy}
-            options={[
-              { value: 'comodo', label: `Por ${house.w.room}` },
-              { value: 'periodo', label: 'Por período' },
-            ]}
-          />
-        </div>
-      </div>
-      {items.length === 0 && (!showLate || late.length === 0) && <p className="m-0 text-sm text-muted">Nada {house.w.of} neste dia.</p>}
-      <NoDay house={house} />
-      <div className="flex flex-col gap-3">
+      {items.length === 0 && <p className="m-0 text-sm text-muted">Nada {house.w.of} neste dia.</p>}
+      <div className="rd-grid">
         {groups.map((g) => (
-          <section key={g.key} className="day-group" aria-label={g.label}>
-            <h3 className="day-group-title">{g.label}</h3>
+          <DayBox key={g.key} slot={g.key} label={g.label} color={by === 'comodo' ? roomColor(house.rooms, g.items[0]!.task) : null} note={`${g.items.length} ${g.items.length === 1 ? house.w.task : house.w.tasks}`}>
             <SortableHouse items={g.items} render={(it, handle, row) => (
-              <HouseCheckItem key={it.block.id} kind={house.itemKind} task={it.task} color={roomColor(house.rooms, it.task)} done={it.done} times={{ done: it.times, per: it.perDay }} onToggle={(v) => onToggle(it, date, v)} onOpen={() => onOpen(it.task)} meta={metaOf(house, it.task, by === 'periodo' ? roomLabel(house.rooms.find((r) => r.id === it.task.roomId), house.w.noRoom) : null)} handle={handle} row={row} />
+              <HouseCheckItem key={it.block.id} kind={house.itemKind} task={it.task} color={roomColor(house.rooms, it.task)} done={it.done} times={{ done: it.times, per: it.perDay }} onToggle={(v) => onToggle(it, date, v)} onOpen={() => onOpen(it.task)} meta={metaOf(house, it.task, by === 'periodo' ? (house.rooms.find((r) => r.id === it.task.roomId)?.name ?? null) : null)} handle={handle} row={row} lead={iconOf(house, it.task)} />
             )} />
-          </section>
+          </DayBox>
         ))}
-        {showLate && late.length > 0 && (
-          <section className="day-group" aria-label={house.g('Atrasadas', 'Atrasados')}>
-            <h3 className="day-group-title is-late">{house.g('Atrasadas', 'Atrasados')}</h3>
-            <div className="flex flex-col gap-1.5">
+      </div>
+      <NoDay house={house} />
+      {late.length > 0 && (
+        <DayBox slot="late" label={house.g('Atrasadas', 'Atrasados')} tools={<LateToggle count={late.length} shown={showLate} onChange={setShowLate} word={house.g('atrasadas', 'atrasados')} />}>
+          {showLate && (
+            <div className="flex flex-col">
               {late.map((l) => (
                 // marcar hoje conta para o período (semana ou mês) e tira das atrasadas
-                <HouseCheckItem key={l.block.id} kind={house.itemKind} task={l.task} color={roomColor(house.rooms, l.task)} done={false} late onToggle={(v) => onToggle({ task: l.task, block: l.block, done: false, logId: null, times: 0, perDay: 1 }, today, v)} onOpen={() => onOpen(l.task)} meta={`${house.g('atrasada', 'atrasado')} · ${lateLabel(l)}`} />
+                <HouseCheckItem key={l.block.id} kind={house.itemKind} task={l.task} color={roomColor(house.rooms, l.task)} done={false} late lead={iconOf(house, l.task)} onToggle={(v) => onToggle({ task: l.task, block: l.block, done: false, logId: null, times: 0, perDay: 1 }, today, v)} onOpen={() => onOpen(l.task)} meta={`${house.g('atrasada', 'atrasado')} · ${lateLabel(l)}`} />
               ))}
             </div>
-          </section>
-        )}
-      </div>
+          )}
+        </DayBox>
+      )}
     </section>
   )
 }
@@ -236,11 +218,14 @@ function SortableHouse({ items, render }: { items: SpaceDayItem[]; render: (it: 
   const list = sorted.map((it) => ({ id: it.block.id, position: it.block.position }))
   const reorder = useDragReorder('routine_blocks', list)
   return (
-    <div className="flex flex-col gap-1.5" {...reorder.listProps}>
+    <div className="flex flex-col" {...reorder.listProps}>
       {sorted.map((it) => render(it, <DragHandle {...reorder.handleProps(it.block.id, it.task.title)} />, reorder.rowProps(it.block.id)))}
     </div>
   )
 }
+
+/** O quadradinho da linha: o ícone do cômodo (ou da área) ou, sem ele, a primeira letra. */
+const iconOf = (space: Space, t: SpaceTask) => space.rooms.find((r) => r.id === t.roomId)?.icon || t.title.slice(0, 1).toUpperCase()
 
 function metaOf(space: Space, t: SpaceTask, extra: string | null) {
   const products = space.key === 'beleza' ? space.productsOf(t).join(', ') : null

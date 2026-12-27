@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
+import { homeWith } from './home'
 import { openFullPage } from './peek'
 
 /** Testes da Caixa de entrada no modo local (cada teste começa com o navegador vazio). */
@@ -103,10 +104,11 @@ test('organizar como tarefa e como compromisso aparece no Dashboard', async ({ p
   await expect(page.getByText('Tudo organizado')).toBeVisible()
 
   await page.goto('/')
-  await expect(page.locator('section.card', { has: page.getByRole('heading', { name: 'Casa' }) }).getByText('Trocar a lâmpada da sala')).toBeVisible()
+  await expect(page.getByRole('link', { name: /^Casa: 1 pendente/ })).toBeVisible()
   // o compromisso de hoje conta no resumo do dia (o bloco Agenda saiu da página principal)
   await expect(page.getByRole('link', { name: /^Agenda: 1 compromisso$/ })).toBeVisible()
-  // o mini calendário (visão mensal) marca o dia
+  // o mini calendário (visão mensal), ligado como bloco, marca o dia
+  await homeWith(page, [['minicalendario', 1, 2]])
   await expect(page.locator('section.card', { has: page.getByRole('heading', { name: 'Calendário' }) }).locator('.minical-day.is-today')).toHaveAttribute('aria-label', /com compromissos/)
 
   // a página da tarefa conta de onde ela veio

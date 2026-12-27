@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
+import { homeWith } from './home'
 
 /** Melhorias de 03/12/2026, no modo local com os exemplos. */
 async function withDemo(page: Page, path = '/') {
@@ -120,6 +121,7 @@ test('Kanban sem a coluna Pausado: a pausada fica em Pendente com etiqueta', asy
 
 test('Rotina da página principal: Diária, Semanal ou Mensal', async ({ page }) => {
   await withDemo(page)
+  await homeWith(page, [['rotina', 1.5, 2]])
   const card = (name: RegExp) => page.locator('section.card', { has: page.getByRole('heading', { name }) })
   await expect(card(/^Rotina/).getByRole('radio', { name: 'Diária' })).toBeChecked()
   await card(/^Rotina/).getByRole('radio', { name: 'Semanal' }).click()

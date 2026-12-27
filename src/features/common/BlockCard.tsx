@@ -62,7 +62,7 @@ export function BlockCard({
   return (
     <Tag {...rest} aria-label={label} className={cn('card bcard', done && 'is-done', extraClass, className)} style={{ '--p': color, ...style } as CSSProperties}>
       {lead}
-      <button type="button" className={cn('bcard-cover', image && 'has-image', icon && 'has-icon')} onClick={onOpen} aria-label={`Abrir ${title}`}>
+      <button type="button" className={cn('bcard-cover', image && 'has-image', icon && 'has-icon')} onClick={onOpen} aria-label={`Abrir ${label && title.endsWith(label) ? label : title}`}>
         {image && <Photo src={image} alt="" className="bcard-img" />}
         {icon && <span className="bcard-icon">{icon}</span>}
         {kicker && <span className="bcard-kicker">{kicker}</span>}

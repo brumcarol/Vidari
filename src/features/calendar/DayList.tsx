@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react'
 import { formatHM } from '@/lib/format'
-import { ChevronDown, GripVertical, Play } from 'lucide-react'
+import { CalendarDays, ChevronDown, Dumbbell, GripVertical, ListChecks, MapPin, Play, Repeat, ShoppingBasket, Sun, Utensils } from 'lucide-react'
 import { toast } from '@/design-system/components/Toaster'
 import { useCollection } from '@/data/hooks'
 import { Checkbox } from '@/design-system/components'
@@ -15,6 +15,7 @@ import { cn } from '@/lib/cn'
 import { leafCount, leafDoneCount, StepsChecklist } from '../routine/StepsChecklist'
 import { itemStyle, nowMinutes, pillarStyle } from './shared'
 import { ItemPencil } from './ItemPencil'
+import { DayBox } from '../routine/RoutineDay'
 import { startWorkout } from '../health/runStore'
 import { Link } from '@tanstack/react-router'
 import { useJournalRoutineLink } from '../journal/routine'
@@ -100,6 +101,7 @@ export function DayList({
     return (
       <div key={it.key} {...at} className={cn('week-item day-list-item rt-item', it.done && 'is-done', conflictWith.has(it.key) && 'is-conflict', cls)} style={itemStyle(it)}>
         {handle}
+        <Lead it={it} />
         {it.checkable ? <Checkbox checked={it.done} onChange={(v) => onToggle(it, date, v)} label={`Concluir: ${it.title}`} /> : <span className="week-item-dot" aria-hidden="true" />}
         <span className="day-list-line">
           <button type="button" className="week-item-title text-left" onClick={() => onOpenItem(it, date)}>
@@ -126,26 +128,37 @@ export function DayList({
   }
 
   return (
-    <div className="flex flex-col gap-3" ref={drag.ref}>
+    <div className="rd-grid" ref={drag.ref}>
       {groups.map((g) => (
-        <section key={g.slot} className={cn('day-group', drag.over === g.slot && 'is-drop')} aria-label={g.label} data-slot={g.slot}>
-          <h3 className="day-group-title">
-            {g.label}
-            {drag.active && g.slot !== 'sem' && <span className="day-group-count">{g.items.length}</span>}
-          </h3>
-          <div className="flex flex-col gap-1.5">
+        <DayBox key={g.slot} slot={g.slot} label={g.label} className={cn(drag.over === g.slot && 'is-drop')} data-slot={g.slot} note={`${g.items.length} ${g.items.length === 1 ? 'coisa' : 'coisas'}`}>
+          <div className="flex flex-col">
             {g.items.flatMap((it) => [it.key === marks?.before ? nowLine : null, row(it), it.key === marks?.after ? nowLine : null])}
             {drag.active && !g.items.length && <div className="day-dropzone">solte aqui</div>}
           </div>
-        </section>
+        </DayBox>
       ))}
     </div>
   )
 }
 
-/** As informações curtas ao lado do nome (como na Rotina da página principal): o horário e de onde veio. */
+const KIND_ICON: Record<CalendarItem['kind'], typeof Sun> = { event: CalendarDays, task: ListChecks, routine: Sun, habit: Repeat, workout: Dumbbell, meal: Utensils, shop: ShoppingBasket, visit: MapPin }
+
+/** O começo da linha, como na prévia: a hora e o quadradinho com o desenho, na cor da atividade. */
+function Lead({ it }: { it: CalendarItem }) {
+  const Ic = KIND_ICON[it.kind]
+  return (
+    <>
+      <time className="rd-t">{it.start ? formatHM(it.start) : ''}</time>
+      <span className="rd-e" aria-hidden>
+        <Ic />
+      </span>
+    </>
+  )
+}
+
+/** As informações curtas embaixo do nome: até que horas e de onde veio. */
 function metaOf(it: CalendarItem) {
-  return [it.start ? (it.end ? `${formatHM(it.start)} até ${formatHM(it.end)}` : formatHM(it.start)) : null, it.origin].filter(Boolean).join(' · ')
+  return [it.start ? (it.end ? `até ${formatHM(it.end)}` : null) : null, it.origin].filter(Boolean).join(' · ')
 }
 
 /** A alça das atividades com horário: igual às outras, mas só explica que elas seguem o relógio. */
@@ -193,13 +206,13 @@ function useDayDrag(items: CalendarItem[], chosen: Record<string, DayPeriod>, af
   const ref = useRef<HTMLDivElement | null>(null)
   const [drag, setDrag] = useState<{ key: string; slot: DaySlot | null; index: number; mark: { key: string; side: 'before' | 'after' } | null } | null>(null)
 
-  const dropAt = (y: number, key: string) => {
+  const dropAt = (x: number, y: number, key: string) => {
     const sections = Array.from(ref.current?.querySelectorAll<HTMLElement>('section[data-slot]') ?? [])
     if (!sections.length) return null
     // o período debaixo do dedo (ou o mais perto)
     const dist = (el: HTMLElement) => {
       const r = el.getBoundingClientRect()
-      return y < r.top ? r.top - y : y > r.bottom ? y - r.bottom : 0
+      return (y < r.top ? r.top - y : y > r.bottom ? y - r.bottom : 0) + (x < r.left ? r.left - x : x > r.right ? x - r.right : 0)
     }
     const sec = sections.reduce((a, b) => (dist(b) < dist(a) ? b : a))
     const slot = sec.dataset.slot as DaySlot
@@ -223,7 +236,7 @@ function useDayDrag(items: CalendarItem[], chosen: Record<string, DayPeriod>, af
     },
     onPointerMove: (e: PointerEvent<HTMLButtonElement>) => {
       if (drag?.key !== it.key) return
-      const at = dropAt(e.clientY, it.key)
+      const at = dropAt(e.clientX, e.clientY, it.key)
       if (at && (at.slot !== drag.slot || at.index !== drag.index || at.mark?.key !== drag.mark?.key || at.mark?.side !== drag.mark?.side)) setDrag({ key: it.key, ...at })
     },
     onPointerUp: () => {
@@ -306,6 +319,7 @@ function RoutineRow({
     <div {...rowAttrs} className={cn('week-item day-list-item rt-item has-steps', isDone && 'is-done', conflict && 'is-conflict', className)} style={itemStyle(it)}>
       <div className="day-list-head">
         {handle}
+        <Lead it={it} />
         <Checkbox checked={isDone} disabled={disabled} onChange={(v) => onToggle(v, v ? leafKeys(nodes) : [])} label={`Feito: ${b.title}`} />
         <span className="day-list-line day-list-main">
           <button type="button" className="week-item-title text-left" onClick={onOpen}>

@@ -1410,3 +1410,5 @@ Casa: atrasadas, grandes e este mês em três blocos iguais; Estoque também na 
 - Explorar: Quero conhecer numa fileira sem barra, Já fui, Para avaliar e o “+ categoria”.
 - Botões do canto (música, gasto e captura): abrir um fecha o outro.
 - “Montar a rotina” de Treinos saiu do menu; fica no botão da Rotina de treinos.
+- Rotina do dia com um desenho só em todas as páginas: Geral, Casa, Beleza, Treinos e Estudos. Roda do que já foi feito, a semana para tocar e os blocos Manhã, Tarde e Noite com a faixa colorida. Na Casa e na Beleza dá para trocar entre período e cômodo ou área.
+- O menu Baixar do Fichário e do Caderno abre para cima quando não cabe embaixo.

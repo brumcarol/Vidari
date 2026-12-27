@@ -34,7 +34,10 @@ export function DownloadMenu({ title, options, build, className }: { title: stri
     const min = (aside && aside.width && aside.right < window.innerWidth / 2 ? aside.right : 0) + 8
     const max = window.innerWidth - 8
     const dx = r.left < min ? min - r.left : r.right > max ? max - r.right : 0
-    if (dx) el.style.transform = `translateX(${dx}px)`
+    // não cabe embaixo: abre para cima do botão
+    const btn = ref.current!.getBoundingClientRect()
+    const dy = r.bottom > window.innerHeight - 90 && btn.top - r.height > 8 ? btn.top - r.height - 6 - r.top : 0
+    if (dx || dy) el.style.transform = `translate(${dx}px, ${dy}px)`
   }, [open])
   const chosen = options.some((o) => o.key === pick) ? pick : (options[0]?.key ?? '')
   useEffect(() => {

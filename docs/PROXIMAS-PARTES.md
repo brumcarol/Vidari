@@ -580,7 +580,7 @@ O que ela gostou é para fazer IGUAL à prévia (`https://claude.ai/artifact/F6U
 117. ✔ Rotina da casa: só nos dias em que a tarefa foi colocada. No dia, só as coisas do dia e, no fim, as atrasadas com “atrasada” escrito.
 118. ✔ Bloco Casa da página inicial: tarefas do dia da casa, com ordem que ela muda.
 119. ✔ Tarefas de todo dia e as organizadas em Montar a rotina aparecem no Calendário, na Rotina da casa e na rotina geral. Montar a rotina e o Catálogo organizam as outras páginas. Hoje a semanal e a mensal da casa não mostram nada.
-120. (P) As páginas de rotina diária (casa, principal e todas as outras) estão feias e confusas.
+120. ✔ (P) As páginas de rotina diária (casa, principal e todas as outras) estão feias e confusas.
 121. ✔ Tirar o “Hoje” ao lado de “Tudo” em Finanças e em Compras; fica a visão de tudo.
 122. ✔ “Ainda posso gastar”: conferir o cálculo, parece errado.
 123. (P) Wishlist: tirar o valor total do cabeçalho; Agrupar, títulos dos grupos, cartões e fotos mais bonitos. As fotos dos catálogos também.

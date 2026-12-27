@@ -17,10 +17,15 @@ export function FreqTag({ frequency }: { frequency: HouseTask['frequency'] }) {
 }
 
 /** Uma tarefa da casa com check (Casa e Rotina da casa). O nome abre a mini página da tarefa. */
-export function HouseCheckItem({ task, done, late, meta, color, onToggle, onOpen, compact, handle, row, times, kind = 'casa' }: { kind?: 'casa' | 'beleza'; task: Pick<HouseTask, 'id' | 'title' | 'frequency'>; done: boolean; late?: boolean; meta?: ReactNode; times?: { done: number; per: number }; color?: string | null; onToggle: (v: boolean) => void; onOpen: () => void; compact?: boolean; handle?: ReactNode; row?: { 'data-reorder-id': string; className: string | false | undefined } }) {
+export function HouseCheckItem({ task, done, late, meta, color, onToggle, onOpen, compact, handle, row, times, lead, kind = 'casa' }: { /** o desenho no quadradinho (o ícone do cômodo) */ lead?: React.ReactNode; kind?: 'casa' | 'beleza'; task: Pick<HouseTask, 'id' | 'title' | 'frequency'>; done: boolean; late?: boolean; meta?: ReactNode; times?: { done: number; per: number }; color?: string | null; onToggle: (v: boolean) => void; onOpen: () => void; compact?: boolean; handle?: ReactNode; row?: { 'data-reorder-id': string; className: string | false | undefined } }) {
   return (
     <div data-reorder-id={row?.['data-reorder-id']} className={cn('week-item house-item', done && 'is-done', late && 'is-late', compact && 'is-compact', row?.className)} style={color ? ({ '--p': color } as React.CSSProperties) : HOUSE_STYLE}>
       {handle}
+      {lead && (
+        <span className="rd-e" aria-hidden>
+          {lead}
+        </span>
+      )}
       <Checkbox checked={done} onChange={onToggle} label={`Concluir: ${task.title}`} />
       <div className="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-2 gap-y-0.5">
         <button type="button" className="week-item-title text-left" onClick={onOpen}>
