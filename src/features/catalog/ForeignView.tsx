@@ -275,23 +275,24 @@ export function ForeignView({
     insertTask.mutate({ title: v.title, area, pillar: v.pillar, status: 'pendente', priority: null, dueDate: v.date, dueTime: null, recurrence: null, views: [...CALENDAR_VIEWS], notes: null, completedAt: null, position: 0 })
   /** visões que, numa página de coisas (filmes, livros…), usam as coisas dela */
   const ON_ITEMS: readonly string[] = ['table', 'cards', 'blocks', 'gallery', 'moodboard', 'list', 'kanban', 'pillars', 'agenda']
+  const cardsBar = (render: (l: typeof gItems) => React.ReactNode) => <SheetView layout="cards" items={gItems} empty={emptyText} stored={options.ntc as NotionSettings | undefined} onStore={(ntc) => setOptions({ ntc })} renderCards={render} />
   const itemBody = (): React.ReactNode => {
     switch (id) {
       case 'sheet':
       case 'table':
         return <SheetView items={gItems} empty={emptyText} stored={options.nt as NotionSettings | undefined} onStore={(nt) => setOptions({ nt })} />
       case 'covercards':
-        return <CoverCardsView items={gItems} empty={emptyText} />
+        return cardsBar((l) => <CoverCardsView items={l} empty={emptyText} />)
       case 'posters':
-        return <PostersGrid items={gItems} empty={emptyText} />
+        return cardsBar((l) => <PostersGrid items={l} empty={emptyText} />)
       case 'gallery':
-        return <GalleryGrid items={gItems} empty={emptyText} />
+        return cardsBar((l) => <GalleryGrid items={l} empty={emptyText} />)
       case 'posterfull':
-        return <PosterFullView items={gItems} empty={emptyText} />
+        return cardsBar((l) => <PosterFullView items={l} empty={emptyText} />)
       case 'covers':
-        return <CoversView items={gItems} empty={emptyText} />
+        return cardsBar((l) => <CoversView items={l} empty={emptyText} />)
       case 'moodboard':
-        return <MoodView items={gItems} empty={emptyText} />
+        return cardsBar((l) => <MoodView items={l} empty={emptyText} />)
       case 'list':
         return (
           <div className="flex flex-col gap-3">
@@ -301,7 +302,7 @@ export function ForeignView({
         )
       case 'feed':
       case 'agenda':
-        return <FeedView items={gItems} empty={emptyText} />
+        return cardsBar((l) => <FeedView items={l} empty={emptyText} />)
       case 'donut':
         return <DonutView items={gItems} empty={emptyText} unit={items ? 'itens' : 'coisas'} />
       case 'form':
@@ -309,9 +310,9 @@ export function ForeignView({
         if (items && !newItem) return <p className="m-0 py-6 text-center text-sm text-muted">Use o botão de criar desta página.</p>
         return <FormView title={newItem?.title ?? `Nova pendência (${AREA_LABELS[area]})`} withDate={newItem?.withDate ?? true} onCreate={newItem?.create ?? createTask} />
       case 'cards':
-        return <RichCards items={gItems} empty={emptyText} />
+        return cardsBar((l) => <RichCards items={l} empty={emptyText} />)
       case 'blocks':
-        return <GBlocks items={gItems} empty={emptyText} />
+        return cardsBar((l) => <GBlocks items={l} empty={emptyText} />)
       case 'kanban':
         return <GroupLanes items={gItems} by="status" empty={emptyText} />
       case 'pillars':

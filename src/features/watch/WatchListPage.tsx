@@ -17,6 +17,7 @@ import { todayISO } from '@/lib/format'
 import { PageHeader } from '../common/PageHeader'
 import { StatStrip } from '../common/StatStrip'
 import { ForeignView } from '../catalog/ForeignView'
+import { GroupedCards } from '../catalog/ItemViews'
 import { allViewOptions, type AnyView } from '../catalog/options'
 import { titleItem } from '../catalog/adapters'
 import { usePageViews, ViewsMenu, ViewTabs } from '../common/PageViews'
@@ -183,16 +184,19 @@ export function WatchListPage({ kind }: { kind: TitleKind }) {  const order = us
         ) : view === 'seasons' ? (
           <SeasonsView titles={shown} onOpen={openTitle} />
         ) : view === 'posters' ? (
+          <GroupedCards items={shown} toItem={(t) => titleItem(t, genres, kind, () => openTitle(t))} {...views.grouping(view)} render={(l) => (
           <TitleShelves
             kind={kind}
-            titles={shown}
+            titles={l}
             genres={genres}
-            franchises={show === 'todos' && !find && !genre && !platform ? kindFranchises.map((f) => ({ f, films: titles.filter((t) => t.franchiseId === f.id).sort((a, b) => (a.franchiseOrder ?? 0) - (b.franchiseOrder ?? 0)) })) : []}
+            franchises={l.length === shown.length && show === 'todos' && !find && !genre && !platform ? kindFranchises.map((f) => ({ f, films: titles.filter((t) => t.franchiseId === f.id).sort((a, b) => (a.franchiseOrder ?? 0) - (b.franchiseOrder ?? 0)) })) : []}
             onOpen={openTitle}
             onFranchise={(id) => go({ f: id })}
           />
+          )} />
         ) : view === 'gallery' ? (
-          <OwnGrid className="poster-gallery" label={`Galeria de ${L.many.toLowerCase()}`} items={shown} name={(t) => t.title}>
+          <GroupedCards items={shown} toItem={(t) => titleItem(t, genres, kind, () => openTitle(t))} {...views.grouping(view)} render={(l) => (
+          <OwnGrid className="poster-gallery" label={`Galeria de ${L.many.toLowerCase()}`} items={l} name={(t) => t.title}>
             {(t) => (
               <>
                 <button type="button" className="poster-gallery-item" onClick={() => openTitle(t)}>
@@ -205,6 +209,7 @@ export function WatchListPage({ kind }: { kind: TitleKind }) {  const order = us
               </>
             )}
           </OwnGrid>
+          )} />
         ) : view === 'kanban' ? (
           <ItemKanban
             label="Kanban por status"

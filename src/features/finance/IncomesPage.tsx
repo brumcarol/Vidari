@@ -17,8 +17,9 @@ import { ChartBox, DonutList } from './charts'
 import { IncomesPanel, useIntroduceView } from './MonthPanels'
 import { IncomeDialog, SeriesDialog } from './dialogs'
 import { brDate, EvolutionChart, FinMonthGrid, FinRow, MonthlyHistory, monthsFrom, RepeatTag, S1 } from './shared'
-import { CategoriesButton, CatTag, catMatches, catOf, FIN_STATUS_LABEL, FinBadge, FinEmpty, FinFilters, initialFilters, Money } from './ui'
-import { GroupByMenu, GroupedBodies, monthGroup, useTableGroups } from '@/features/common/TableGroups'
+import { CatCap, CategoriesButton, CatTag, catMatches, catOf, FIN_STATUS_LABEL, FinBadge, FinEmpty, FinFilters, initialFilters, Money } from './ui'
+import { monthGroup } from '@/features/common/TableGroups'
+import { NotionTable, textCol, type NotionSettings } from '@/features/common/NotionTable'
 import { useOpenItem } from '../item/useOpenItem'
 import { useFinData, useFinSettings, useFinSync } from './useFinance'
 
@@ -63,13 +64,6 @@ export function IncomesPage() {
         .sort((a, b) => dateOf(b).localeCompare(dateOf(a))),
     [data.incomes, filters, cats, q, today],
   )
-  const tg = useTableGroups('financas-entradas', shown, [
-    { key: 'mes', label: 'Mês', get: (i) => monthGroup(dateOf(i)) },
-    { key: 'categoria', label: 'Categoria', get: (i) => catOf(settings, 'entrada', i.category).name },
-    { key: 'origem', label: 'Origem', get: (i) => i.source },
-    { key: 'tipo', label: 'Tipo', get: (i) => i.incomeType },
-    { key: 'status', label: 'Status', get: (i) => FIN_STATUS_LABEL[incomeStatus(i, today)] ?? incomeStatus(i, today) },
-  ])
   const received = sum(shown.filter((i) => i.status === 'recebido').map((i) => i.amount))
   const expected = sum(shown.filter((i) => incomeStatus(i, today) === 'previsto').map((i) => i.amount))
   const late = shown.filter((i) => incomeStatus(i, today) === 'atrasado')
@@ -191,44 +185,26 @@ export function IncomesPage() {
                 </aside>
               </div>
             ) : view === 'table' ? (
-              <div className="fin-table-wrap card">
-                <div className="tg-bar">
-                  <GroupByMenu g={tg} />
-                </div>
-                <table className="fin-table">
-                  <thead>
-                    <tr>
-                      {['Descrição', 'Categoria', 'Origem', 'Tipo', 'Prevista', 'Recebida', 'Status', 'Valor'].map((h) => (
-                        <th key={h} scope="col">
-                          {h}
-                        </th>
-                      ))}
-                    </tr>
-                  </thead>
-                  <GroupedBodies
-                    g={tg}
-                    span={8}
-                    render={(i) => (
-                      <tr key={i.id}>
-                        <th scope="row">
-                          <button type="button" className="fin-link" onClick={() => openItem('entrada', i.id)}>
-                            {i.description}
-                          </button>
-                        </th>
-                        <td>{(() => { const c = catOf(settings, 'entrada', i.category); return <span className="cap-n" style={{ '--c': c.color } as React.CSSProperties}>{c.name}</span> })()}</td>
-                        <td>{i.source ?? '—'}</td>
-                        <td>{i.incomeType ?? '—'}</td>
-                        <td>{brDate(i.expectedDate)}</td>
-                        <td>{brDate(i.receivedDate)}</td>
-                        <td>
-                          <FinBadge status={incomeStatus(i, today)} />
-                        </td>
-                        <td>{fmtBRL(i.amount)}</td>
-                      </tr>
-                    )}
-                  />
-                </table>
-              </div>
+              <NotionTable
+                label="Entradas"
+                rows={shown}
+                columns={[
+                  { key: 'nome', label: 'Descrição', fixed: true, sort: (i) => i.description.toLocaleLowerCase('pt-BR'), cell: (i) => <button type="button" className="fin-link" onClick={() => openItem('entrada', i.id)}>{i.description}</button> },
+                  { ...textCol<FinIncome>('categoria', 'Categoria', (i) => catOf(settings, 'entrada', i.category).name), cell: (i) => <CatCap c={catOf(settings, 'entrada', i.category)} /> },
+                  { ...textCol<FinIncome>('origem', 'Origem', (i) => i.source) },
+                  { ...textCol<FinIncome>('tipo', 'Tipo', (i) => i.incomeType) },
+                  { key: 'prevista', label: 'Prevista', sort: (i) => i.expectedDate, group: (i) => monthGroup(dateOf(i)) ?? { key: '—', label: 'Sem data' }, cell: (i) => brDate(i.expectedDate) },
+                  { key: 'recebida', label: 'Recebida', sort: (i) => i.receivedDate ?? '', cell: (i) => brDate(i.receivedDate) },
+                  { ...textCol<FinIncome>('status', 'Status', (i) => FIN_STATUS_LABEL[incomeStatus(i, today)] ?? incomeStatus(i, today)), cell: (i) => <FinBadge status={incomeStatus(i, today)} /> },
+                  { key: 'valor', label: 'Valor', sort: (i) => i.amount, cell: (i) => fmtBRL(i.amount), footer: (l) => fmtBRL(sum(l.map((i) => i.amount))) },
+                ]}
+                rowKey={(i) => i.id}
+                rowStyle={(i) => ({ '--c': catOf(settings, 'entrada', i.category).color }) as React.CSSProperties}
+                searchText={(i) => `${i.description} ${i.source ?? ''}`}
+                countLabel={(n) => (n === 1 ? '1 entrada' : `${n} entradas`)}
+                stored={views.optionsOf('table').nt as NotionSettings | undefined}
+                onStore={(nt) => views.setOptions('table', { nt })}
+              />
             ) : (
               <ForeignView
                 key={view}

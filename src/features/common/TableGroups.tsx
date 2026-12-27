@@ -1,6 +1,6 @@
 import { useMemo, useState, type ReactNode } from 'react'
 import * as Popover from '@radix-ui/react-popover'
-import { ChevronDown, LayoutList } from 'lucide-react'
+import { ChevronDown, Group } from 'lucide-react'
 import { cn } from '@/lib/cn'
 
 /**
@@ -80,7 +80,7 @@ export function GroupByMenu<T>({ g, className }: { g: TableGroups<T>; className?
     <Popover.Root>
       <Popover.Trigger asChild>
         <button type="button" className={cn('nt-tool', g.grouped && 'is-on', className)}>
-          <LayoutList aria-hidden /> {g.label ? `Agrupar: ${g.label.toLowerCase()}` : 'Agrupar'}
+          <Group aria-hidden /> {g.label ? `Agrupar: ${g.label.toLowerCase()}` : 'Agrupar'}
         </button>
       </Popover.Trigger>
       <Popover.Portal>

@@ -1,3 +1,4 @@
+import { NotionTable, textCol, type NotionSettings } from '../common/NotionTable'
 import { useMemo, useState } from 'react'
 import { useNavigate, useSearch } from '@tanstack/react-router'
 import { ArrowDownLeft, ArrowUpRight, ExternalLink, LineChart, Pencil, Plus, Settings2, SlidersHorizontal } from 'lucide-react'
@@ -16,7 +17,7 @@ import { allViewOptions, type AnyView } from '../catalog/options'
 import { BarsChart, ChartBox, DonutList, Legend, Meter } from './charts'
 import { InvestMoveDialog, InvestmentDialog, ReserveDialog, ReserveMoveDialog } from './dialogs'
 import { brDate, EvolutionChart, Fold, S1, S2, S3 } from './shared'
-import { CategoriesButton, CatTag, catOf, FinEmpty, Money } from './ui'
+import { CatCap, CategoriesButton, CatTag, catOf, FinEmpty, Money } from './ui'
 import { useOpenItem } from '../item/useOpenItem'
 import { useFinData, useFinSettings, useFinSync } from './useFinance'
 
@@ -190,48 +191,27 @@ function InvestmentsTab() {
               </aside>
             </div>
           ) : view === 'table' ? (
-            <div className="fin-table-wrap card">
-              <table className="fin-table">
-                <thead>
-                  <tr>
-                    {['Investimento', 'Tipo', 'Instituição', 'Aportado', 'Resgatado', 'Investido', 'Valor atual', 'Ganho/perda', 'Valor de'].map((h) => (
-                      <th key={h} scope="col">
-                        {h}
-                      </th>
-                    ))}
-                  </tr>
-                </thead>
-                <tbody>
-                  {states.map(({ inv, st }) => (
-                    <tr key={inv.id}>
-                      <th scope="row">
-                        <button type="button" className="fin-link" onClick={() => openItem('investimento', inv.id)}>
-                          {inv.name}
-                        </button>
-                      </th>
-                      <td>{catOf(settings, 'investimento', inv.category).name}</td>
-                      <td>{inv.institution ?? '—'}</td>
-                      <td>{fmtBRL(st.contributed)}</td>
-                      <td>{fmtBRL(st.redeemed)}</td>
-                      <td>{fmtBRL(st.invested)}</td>
-                      <td>{fmtBRL(st.current)}</td>
-                      <td className={cn(st.gain > 0 && 'is-good', st.gain < 0 && 'is-bad')}>{fmtBRL(st.gain)}</td>
-                      <td>{brDate(st.valueDate)}</td>
-                    </tr>
-                  ))}
-                  <tr className="is-total">
-                    <th scope="row">Total</th>
-                    <td colSpan={2} />
-                    <td>{fmtBRL(totals.contributed)}</td>
-                    <td>{fmtBRL(totals.redeemed)}</td>
-                    <td>{fmtBRL(totals.invested)}</td>
-                    <td>{fmtBRL(totals.current)}</td>
-                    <td>{fmtBRL(totals.gain)}</td>
-                    <td />
-                  </tr>
-                </tbody>
-              </table>
-            </div>
+            <NotionTable
+              label="Investimentos"
+              rows={states}
+              columns={[
+                { key: 'nome', label: 'Investimento', fixed: true, sort: (r) => r.inv.name.toLocaleLowerCase('pt-BR'), cell: (r) => <button type="button" className="fin-link" onClick={() => openItem('investimento', r.inv.id)}>{r.inv.name}</button> },
+                { ...textCol<(typeof states)[number]>('tipo', 'Tipo', (r) => catOf(settings, 'investimento', r.inv.category).name), cell: (r) => <CatCap c={catOf(settings, 'investimento', r.inv.category)} /> },
+                { ...textCol<(typeof states)[number]>('instituicao', 'Instituição', (r) => r.inv.institution) },
+                { key: 'aportado', label: 'Aportado', sort: (r) => r.st.contributed, cell: (r) => fmtBRL(r.st.contributed), footer: (l) => fmtBRL(sum(l.map((r) => r.st.contributed))) },
+                { key: 'resgatado', label: 'Resgatado', sort: (r) => r.st.redeemed, cell: (r) => fmtBRL(r.st.redeemed), footer: (l) => fmtBRL(sum(l.map((r) => r.st.redeemed))) },
+                { key: 'investido', label: 'Investido', sort: (r) => r.st.invested, cell: (r) => fmtBRL(r.st.invested), footer: (l) => fmtBRL(sum(l.map((r) => r.st.invested))) },
+                { key: 'atual', label: 'Valor atual', sort: (r) => r.st.current, cell: (r) => fmtBRL(r.st.current), footer: (l) => fmtBRL(sum(l.map((r) => r.st.current))) },
+                { key: 'ganho', label: 'Ganho/perda', sort: (r) => r.st.gain, cell: (r) => <span className={cn(r.st.gain > 0 && 'is-good', r.st.gain < 0 && 'is-bad')}>{fmtBRL(r.st.gain)}</span>, footer: (l) => fmtBRL(sum(l.map((r) => r.st.gain))) },
+                { key: 'valorde', label: 'Valor de', sort: (r) => r.st.valueDate ?? '', cell: (r) => brDate(r.st.valueDate) },
+              ]}
+              rowKey={(r) => r.inv.id}
+              rowStyle={(r) => ({ '--c': catOf(settings, 'investimento', r.inv.category).color }) as React.CSSProperties}
+              searchText={(r) => `${r.inv.name} ${r.inv.institution ?? ''}`}
+              countLabel={(n) => (n === 1 ? '1 investimento' : `${n} investimentos`)}
+              stored={views.optionsOf('table').nt as NotionSettings | undefined}
+              onStore={(nt) => views.setOptions('table', { nt })}
+            />
           ) : view === 'history' ? (
             <div className="flex flex-col gap-4">
               <EvolutionChart

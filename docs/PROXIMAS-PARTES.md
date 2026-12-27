@@ -506,9 +506,9 @@ Marcar ✔ conforme publicar.
 Precisa de SQL (status “a caminho” na Wishlist e avaliação de compras).
 
 ### Ajustes dela ao aprovar essa prévia (fazer junto com 59–69)
-70. A tabela das Compras gerais da prévia vale para todas as páginas, com os 4 botões Agrupar, Filtrar, Ordenar e Colunas, e desenho em cada linha. Tocar no item abre a paginazinha, a lateral e a página grande.
-71. O mesmo botão Agrupar na Wishlist, Compras gerais, filmes, séries, livros e nas outras visualizações em cartão.
-72. Escrever lista no estilo de Gerar lista e Conferir o estoque. Só reposição: só alimentação ou alimentação + casa. Qualquer lista aceita mais itens depois.
+70. ✔ A tabela das Compras gerais da prévia vale para todas as páginas, com os 4 botões Agrupar, Filtrar, Ordenar e Colunas, e desenho em cada linha. Tocar no item abre a paginazinha, a lateral e a página grande.
+71. ✔ O mesmo botão Agrupar na Wishlist, Compras gerais, filmes, séries, livros e nas outras visualizações em cartão.
+72. ✔ Escrever lista no estilo de Gerar lista e Conferir o estoque. Só reposição: só alimentação ou alimentação + casa. Qualquer lista aceita mais itens depois.
 73. Saúde › Semana: deixar claro o que cada dia mostra (vem do que está registrado; legenda; tocar no dia abre).
 74. Médicos: tocar na especialidade abre a página dela; marcar consulta, exame ou procedimento.
 75. Progresso: escrito a que período se refere, trocar período e visualização.
@@ -525,11 +525,11 @@ Precisa de SQL (status “a caminho” na Wishlist e avaliação de compras).
 
 ### Compras, Mercado e Estoque
 81. Botão do olho (visualizações) nas Listas de compras, Mercado, Receitas, Catálogo de exercícios e Catálogo de treinos. Catálogo de treinos também sem busca: pôr. Finanças: busca em todas as páginas.
-82. Compras: tirar o botão “Mercado” ao lado de “Lista” embaixo (já há o cartão em cima).
-83. Compras gerais: todo item, de qualquer origem, pode ser excluído na página lateral, e mostra de onde vem.
+82. ✔ Compras: tirar o botão “Mercado” ao lado de “Lista” embaixo (já há o cartão em cima).
+83. ✔ Compras gerais: todo item, de qualquer origem, pode ser excluído na página lateral, e mostra de onde vem.
 84. (P) Editar categorias em Compras: escolher quais vão para o Mercado e quais para Compras gerais. Mercado = cardápio, alimentação, limpeza (à mão) e estoque (casa e alimentos; eles só se dividem no Estoque). Compras gerais = Wishlist, à mão, Beleza e outras páginas.
-85. Comprar: escolher itens da Wishlist ou escrever. Comprado da Wishlist: despesa variável dizendo o que é, e marcado como comprado na Wishlist.
-86. Mercado: arrastar um item sem lista para dentro de uma lista. Tirar do Mercado as abas dos estoques.
+85. ✔ Comprar: escolher itens da Wishlist ou escrever. Comprado da Wishlist: despesa variável dizendo o que é, e marcado como comprado na Wishlist.
+86. ✔ Mercado: arrastar um item sem lista para dentro de uma lista. Tirar do Mercado as abas dos estoques.
 87. Estoque: “Adicionar ao cardápio” só em alimento; ingrediente tem “Criar prato”; limpeza e higiene não têm nada disso. Marca em todos os itens.
 88. Item cadastrado no Estoque entra na Biblioteca da Alimentação só se for alimento, sem duplicar. Dizer a ela qual preencher primeiro.
 
@@ -565,6 +565,6 @@ O que ela gostou é para fazer IGUAL à prévia (`https://claude.ai/artifact/F6U
 106. Página do tópico de estudo: perfeita, fazer igual.
 107. Calendário: a segunda régua (mensal, semanal, diário) vira um botão pequeno de filtro, com o símbolo de dois traços com uma bolinha em cada (lucide `Settings2`).
 108. Exercícios: muito bom, mas a animação precisa ser melhor.
-109. Compras integradas: comprar qualquer coisa que exista no estoque da casa ou nos Produtos de beleza é reconhecido e vinculado. Ex.: hidratante de rosto comprado na lista → o produto é atualizado no catálogo (começar outro), entra no estoque de produtos e em Finanças.
+109. ✔ Compras integradas: comprar qualquer coisa que exista no estoque da casa ou nos Produtos de beleza é reconhecido e vinculado. Ex.: hidratante de rosto comprado na lista → o produto é atualizado no catálogo (começar outro), entra no estoque de produtos e em Finanças.
 110. Beleza › Produtos: igual à página do Estoque da casa, com várias prateleiras (rosto, cabelo, unhas…), adaptada e bonita. As páginas da Casa e da Beleza têm de ser bem iguais; só muda o que é da casa e o que é dela.
 111. Diário de leitura: “Meu diário” e “Avaliações” são uma coisa só, um caderno. Cada livro reúne o acompanhamento de quando foi lendo, a avaliação e as outras coisas que ela tem dele.

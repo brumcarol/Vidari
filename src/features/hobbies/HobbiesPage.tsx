@@ -9,6 +9,7 @@ import { HOBBY_STATUSES, type Hobby, type HobbyStatus } from '@/domain/entities'
 import { agoLabel, categoryTree, fmtMinutes, HOBBY_STATUS_LABELS, hobbyCounts, hobbyStatusPatch, minutesInMonth, photosInOrder, splitCategory } from '@/domain/hobbies'
 import { addDaysISO, dayMonth, todayISO } from '@/lib/format'
 import { ForeignView } from '../catalog/ForeignView'
+import { GroupedCards } from '../catalog/ItemViews'
 import { hobbyItem } from '../catalog/adapters'
 import { allViewOptions, type AnyView } from '../catalog/options'
 import { PageHeader } from '../common/PageHeader'
@@ -105,6 +106,8 @@ export function HobbiesPage() {
   const filtering = show !== 'todos' || !!category || onlyFav || !!find.trim()
   const subs = cats.find((x) => x.cat === category)?.subs ?? []
 
+  const rest = filtering ? shown : shown.filter((h) => h.id !== star?.id)
+  const atelier = (l: Hobby[]) => <Atelier tone={tone} list={l} all={filtering ? shown : hobbies} today={today} onOpen={open} onStatus={setStatus} onGallery={views.enabled.includes('photos') ? () => setPicked('photos') : undefined} />
   return (
     <MyOrderScope order={order}>
       <PageHeader page={page} />
@@ -151,9 +154,16 @@ export function HobbiesPage() {
             </EmptyState>
           </div>
         ) : view === 'cards' ? (
-          <Atelier tone={tone} list={filtering ? shown : shown.filter((h) => h.id !== star?.id)} all={filtering ? shown : hobbies} today={today} onOpen={open} onStatus={setStatus} onGallery={views.enabled.includes('photos') ? () => setPicked('photos') : undefined} />
+          // só com o hobby em destaque (sem outros), o ateliê ainda mostra o que ela fez
+          !rest.length ? (
+            atelier(rest)
+          ) : (
+            <GroupedCards items={rest} toItem={(h) => hobbyItem(h, () => open(h))} {...views.grouping(view)} render={atelier} />
+          )
         ) : view === 'photos' ? (
-          <Gallery hobbies={shown} onOpen={open} />
+          <GroupedCards items={shown} toItem={(h) => hobbyItem(h, () => open(h))} {...views.grouping(view)} render={(l) => (
+          <Gallery hobbies={l} onOpen={open} />
+          )} />
         ) : (
           <NotionTable
             props="hobby"

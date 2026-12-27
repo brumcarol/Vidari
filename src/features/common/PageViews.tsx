@@ -1,3 +1,4 @@
+import type { NotionSettings } from './NotionTable'
 import { useMemo, type ReactNode } from 'react'
 import * as Popover from '@radix-ui/react-popover'
 import { Eye } from 'lucide-react'
@@ -105,7 +106,9 @@ export function usePageViews<Id extends ViewTypeId>(pageKey: string, source: str
     insert(id, { ...emptyConfig(), options: { ...optionsOf(id), ...patch } })
   }
 
-  return { enabled, toggle, move, optionsOf, setOptions, isLoading: q.isLoading }
+  /** Agrupar, Filtrar e Ordenar dos cartões, guardados em cada visualização */
+  const grouping = (id: Id) => ({ stored: optionsOf(id).ntc as NotionSettings | undefined, onStore: (ntc: NotionSettings) => setOptions(id, { ntc }) })
+  return { enabled, toggle, move, optionsOf, setOptions, grouping, isLoading: q.isLoading }
 }
 
 /** Abas com as visualizações ligadas. */

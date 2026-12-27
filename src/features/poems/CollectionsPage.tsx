@@ -1,3 +1,4 @@
+import { NotionTable, textCol } from '../common/NotionTable'
 import { FlowAnother, useCreateFlow } from '../common/createFlow'
 import { useMemo, useState, type CSSProperties } from 'react'
 import { Link, useNavigate, useSearch } from '@tanstack/react-router'
@@ -92,36 +93,22 @@ export function PoemCollectionsPage() {
                   ))}
                 </ul>
               ) : v.view === 'table' ? (
-                <div className="card std-table-wrap">
-                  <table className="std-table" aria-label="Coleções">
-                    <thead>
-                      <tr>
-                        <th>Coleção</th>
-                        <th>Situação</th>
-                        <th>Poemas</th>
-                        <th>Criada</th>
-                        <th>Editada</th>
-                        <th>♥</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {cols.map((c) => (
-                        <tr key={c.id}>
-                          <td>
-                            <button type="button" className="pend-title flex items-center gap-2 text-left" onClick={() => go(c.id)}>
-                              <i className="room-dot" style={{ background: colorOf(c) }} aria-hidden /> {c.name}
-                            </button>
-                          </td>
-                          <td>{c.status === 'concluida' ? 'concluída' : 'em andamento'}</td>
-                          <td className="tabular-nums">{countOf(c)}</td>
-                          <td>{fmtDate(c.createdAt)}</td>
-                          <td>{whenText(c.updatedAt)}</td>
-                          <td>{c.favorite ? '♥' : ''}</td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
+                <NotionTable
+                  label="Coleções"
+                  rows={cols}
+                  columns={[
+                    { key: 'nome', label: 'Coleção', fixed: true, sort: (c) => c.name.toLocaleLowerCase('pt-BR'), cell: (c) => <button type="button" className="pend-title" onClick={() => go(c.id)}>{c.name}</button> },
+                    { ...textCol<(typeof cols)[number]>('situacao', 'Situação', (c) => (c.status === 'concluida' ? 'Concluída' : 'Em andamento')) },
+                    { key: 'poemas', label: 'Poemas', sort: (c) => countOf(c), cell: (c) => countOf(c) },
+                    { key: 'criada', label: 'Criada', sort: (c) => c.createdAt, cell: (c) => fmtDate(c.createdAt) },
+                    { key: 'editada', label: 'Editada', sort: (c) => c.updatedAt, cell: (c) => whenText(c.updatedAt) },
+                    { ...textCol<(typeof cols)[number]>('favorita', 'Favorita', (c) => (c.favorite ? 'Favoritas' : 'Outras')), cell: (c) => (c.favorite ? '♥' : '') },
+                  ]}
+                  rowKey={(c) => c.id}
+                  rowStyle={(c) => ({ '--c': colorOf(c) }) as CSSProperties}
+                  searchText={(c) => c.name}
+                  countLabel={(n) => (n === 1 ? '1 coleção' : `${n} coleções`)}
+                />
               ) : (
                 <ul className="pm-cols" aria-label="Coleções">
                   {cols.map((c) => {

@@ -18,8 +18,9 @@ import { BillDialog, SeriesDialog } from './dialogs'
 import { BillsPanel, useIntroduceView } from './MonthPanels'
 import { SeriesList } from './IncomesPage'
 import { brDate, dayTitle, FinMonthGrid, FinRow, MonthlyHistory, monthsFrom, RepeatTag } from './shared'
-import { CategoriesButton, CatTag, catMatches, catOf, FIN_STATUS_LABEL, FinBadge, FinEmpty, FinFilters, initialFilters, Money, MonthNav, type FilterState } from './ui'
-import { GroupByMenu, GroupedBodies, monthGroup, useTableGroups } from '@/features/common/TableGroups'
+import { CatCap, CategoriesButton, CatTag, catMatches, catOf, FIN_STATUS_LABEL, FinBadge, FinEmpty, FinFilters, initialFilters, Money, MonthNav, type FilterState } from './ui'
+import { monthGroup } from '@/features/common/TableGroups'
+import { NotionTable, textCol, type NotionSettings } from '@/features/common/NotionTable'
 import { useOpenItem } from '../item/useOpenItem'
 import { useFinData, useFinSettings, useFinSync } from './useFinance'
 
@@ -60,12 +61,6 @@ export function BillsPage() {
   const ofMonth = useMemo(() => data.bills.filter((b) => b.dueDate >= firstDay(ym) && b.dueDate <= lastDay(ym)), [data.bills, ym])
   const monthShown = ofMonth.filter(match).sort((a, b) => a.dueDate.localeCompare(b.dueDate) || a.name.localeCompare(b.name))
   const periodShown = data.bills.filter((b) => b.dueDate >= filters.period.from && b.dueDate <= filters.period.to && match(b)).sort((a, b) => b.dueDate.localeCompare(a.dueDate))
-  const tg = useTableGroups('financas-fixas', periodShown, [
-    { key: 'mes', label: 'Mês', get: (b) => monthGroup(b.dueDate) },
-    { key: 'categoria', label: 'Categoria', get: (b) => catOf(settings, 'fixa', b.category).name },
-    { key: 'forma', label: 'Forma', get: (b) => b.paymentMethod },
-    { key: 'status', label: 'Status', get: (b) => FIN_STATUS_LABEL[billStatus(b, today)] ?? billStatus(b, today) },
-  ])
   const total = sum(ofMonth.map((b) => b.amount))
   const paid = ofMonth.filter((b) => b.status === 'paga')
   const pending = ofMonth.filter((b) => b.status !== 'paga')
@@ -208,50 +203,25 @@ export function BillsPage() {
             {!periodShown.length ? (
               <FinEmpty title="Nada com estes filtros">Mude o período ou limpe os filtros.</FinEmpty>
             ) : view === 'table' ? (
-              <div className="fin-table-wrap card">
-                <div className="tg-bar">
-                  <GroupByMenu g={tg} />
-                </div>
-                <table className="fin-table">
-                  <thead>
-                    <tr>
-                      {['Conta', 'Categoria', 'Vencimento', 'Pagamento', 'Forma', 'Status', 'Valor'].map((h) => (
-                        <th key={h} scope="col">
-                          {h}
-                        </th>
-                      ))}
-                    </tr>
-                  </thead>
-                  <GroupedBodies
-                    g={tg}
-                    span={7}
-                    render={(b) => (
-                      <tr key={b.id}>
-                        <th scope="row">
-                          <button type="button" className="fin-link" onClick={() => openItem('conta', b.id)}>
-                            {b.name}
-                          </button>
-                        </th>
-                        <td>{(() => { const c = catOf(settings, 'fixa', b.category); return <span className="cap-n" style={{ '--c': c.color } as React.CSSProperties}>{c.name}</span> })()}</td>
-                        <td>{brDate(b.dueDate)}</td>
-                        <td>{brDate(b.paidDate)}</td>
-                        <td>{b.paymentMethod ?? '—'}</td>
-                        <td>
-                          <FinBadge status={billStatus(b, today)} />
-                        </td>
-                        <td>{fmtBRL(b.amount)}</td>
-                      </tr>
-                    )}
-                  />
-                  <tbody>
-                    <tr className="is-total">
-                      <th scope="row">Total</th>
-                      <td colSpan={5} />
-                      <td>{fmtBRL(sum(periodShown.map((b) => b.amount)))}</td>
-                    </tr>
-                  </tbody>
-                </table>
-              </div>
+              <NotionTable
+                label="Despesas fixas"
+                rows={periodShown}
+                columns={[
+                  { key: 'nome', label: 'Conta', fixed: true, sort: (b) => b.name.toLocaleLowerCase('pt-BR'), cell: (b) => <button type="button" className="fin-link" onClick={() => openItem('conta', b.id)}>{b.name}</button> },
+                  { ...textCol<FinBill>('categoria', 'Categoria', (b) => catOf(settings, 'fixa', b.category).name), cell: (b) => <CatCap c={catOf(settings, 'fixa', b.category)} /> },
+                  { key: 'vence', label: 'Vencimento', sort: (b) => b.dueDate, group: (b) => monthGroup(b.dueDate) ?? { key: '—', label: 'Sem data' }, cell: (b) => brDate(b.dueDate) },
+                  { key: 'pago', label: 'Pagamento', sort: (b) => b.paidDate ?? '', cell: (b) => brDate(b.paidDate) },
+                  { ...textCol<FinBill>('forma', 'Forma', (b) => b.paymentMethod) },
+                  { ...textCol<FinBill>('status', 'Status', (b) => FIN_STATUS_LABEL[billStatus(b, today)] ?? billStatus(b, today)), cell: (b) => <FinBadge status={billStatus(b, today)} /> },
+                  { key: 'valor', label: 'Valor', sort: (b) => b.amount, cell: (b) => fmtBRL(b.amount), footer: (l) => fmtBRL(sum(l.map((b) => b.amount))) },
+                ]}
+                rowKey={(b) => b.id}
+                rowStyle={(b) => ({ '--c': catOf(settings, 'fixa', b.category).color }) as React.CSSProperties}
+                searchText={(b) => b.name}
+                countLabel={(n) => (n === 1 ? '1 conta' : `${n} contas`)}
+                stored={views.optionsOf('table').nt as NotionSettings | undefined}
+                onStore={(nt) => views.setOptions('table', { nt })}
+              />
             ) : (
               <ForeignView
                 key={view}

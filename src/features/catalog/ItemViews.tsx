@@ -6,6 +6,7 @@ import { FavStar } from '../common/FavStar'
 import { PILLAR_KEYS, PILLARS, pillarVar, type PillarKey } from '@/domain/pillars'
 import { cn } from '@/lib/cn'
 import { Photo } from '../explore/PhotoField'
+import { formatCurrency } from '@/lib/format'
 import { EditPencil } from '../common/EditPencil'
 import { ItemBlocks } from '../common/ItemBlocks'
 import { BlockCard, BlockGrid } from '../common/BlockCard'
@@ -97,8 +98,20 @@ function Check({ i, light }: { i: GItem; light?: boolean }) {
   )
 }
 
+/** Os preços já escritos (R$ 1.234,50) somados, para o título do grupo. */
+const priceSum = (rows: GItem[]) => {
+  const n = rows.reduce((t, i) => t + (parseFloat((i.facts.find((f) => f.label === 'Preço')?.value ?? '').replace(/[^\d,]/g, '').replace(',', '.')) || 0), 0)
+  return n > 0 && formatCurrency(n)
+}
+
+/** Os cartões próprios de uma página (capas, pôsteres, galeria…) com Agrupar, Filtrar e Ordenar em cima, iguais aos da tabela (23/12). */
+export function GroupedCards<T extends { id: string }>({ items, toItem, render, empty = 'Nada por aqui.', stored, onStore }: { items: T[]; toItem: (x: T) => GItem; render: (list: T[]) => ReactNode; empty?: string; stored?: NotionSettings; onStore?: (s: NotionSettings) => void }) {
+  const by = new Map(items.map((x) => [x.id, x]))
+  return <SheetView layout="cards" items={items.map((x) => ({ ...toItem(x), key: x.id }))} empty={empty} stored={stored} onStore={onStore} renderCards={(l) => render(l.map((i) => by.get(i.key)!))} />
+}
+
 /** Planilha (a tabela de Filmes): cada linha clarinha na cor da coisa, com o nome e o status na cor. */
-export function SheetView({ items, empty, stored, onStore, layout }: { items: GItem[]; empty: string; stored?: NotionSettings; onStore?: (s: NotionSettings) => void; layout?: 'table' | 'list' }) {
+export function SheetView({ items, empty, stored, onStore, layout, renderCards }: { items: GItem[]; empty: string; stored?: NotionSettings; onStore?: (s: NotionSettings) => void; layout?: 'table' | 'list' | 'cards'; renderCards?: (rows: GItem[]) => ReactNode }) {
   if (!items.length) return <Empty text={empty} />
   const labels: string[] = []
   for (const i of items) for (const f of i.facts) if (!labels.includes(f.label) && labels.length < 5) labels.push(f.label)
@@ -126,6 +139,7 @@ export function SheetView({ items, empty, stored, onStore, layout }: { items: GI
         group: (i) => ({ key: fact(i, l) || '—', label: fact(i, l) || 'Sem ' + l.toLowerCase() }),
         filter: (i) => ({ key: fact(i, l) || '—', label: fact(i, l) || '—' }),
         cell: (i) => fact(i, l) || '—',
+        groupFoot: l === 'Preço' ? priceSum : undefined,
       }),
     ),
   ]
@@ -153,7 +167,9 @@ export function SheetView({ items, empty, stored, onStore, layout }: { items: GI
       props={items.every((i) => i.props && i.props.scope === items[0]!.props!.scope) ? items[0]!.props!.scope : undefined}
       propId={(i) => i.props?.id ?? i.key}
       layout={layout}
-      label={layout === 'list' ? 'Lista' : 'Planilha'}
+      renderCards={renderCards}
+      icon={(i) => (i.image ? <Photo src={i.image} alt="" /> : undefined)}
+      label={layout === 'list' ? 'Lista' : layout === 'cards' ? 'Cartões' : 'Planilha'}
       rows={items}
       columns={columns}
       rowKey={(i) => i.key}

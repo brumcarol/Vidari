@@ -1209,3 +1209,9 @@ Ela não quis Materiais e Biblioteca iguais ao Fichário: viraram páginas comun
 - Revisto no mesmo dia: dois botões grandes (`rv-two`, os das Avaliações) no lugar dos três; sem categoria, o nome indica Limpeza, Higiene, Lavanderia… (`homeCatOf`), sempre no geral da casa. As categorias se editam no ícone do Estoque.
 - A avaliação do livro se escreve só no Diário de leitura (`?escrever=true`); a página do livro ficou com o botão Diário de leitura. O “me lembra” busca em tudo o que dá para ligar no app (`useLinkables`) e guarda `refType` para abrir a página certa.
 - Página do livro: a “Avaliação completa” é a mesma folha do Diário de leitura (`BookDiaryPage` com `onWriteOut`), agora com as etiquetas do “me lembra”; Sinopse e Onde ler e ouvir em cartão branco.
+
+## D287 — Uma tabela só e compra reconhecida (27/12)
+- `NotionTable` + `TableGroups` valem para todas as páginas com planilha; Fechamentos segue com a `.fin-table` própria.
+- Nas Compras gerais só entra sozinho o desejo de prioridade alta; o resto ela escolhe em “Item › Escolher da Wishlist”. Tirar das Compras não apaga na origem.
+- `usePurchase` decide para onde a compra vai: vínculo já existente, nome igual, nome parecido (`sameProduct`: todas as palavras do nome menor, no mínimo duas). Ela pode trocar em “Onde guardar”.
+- Comprar um produto de beleza cria a embalagem em `beauty_packs`, com o gasto ligado; a anterior só termina se ela marcar “Já comecei a usar”.

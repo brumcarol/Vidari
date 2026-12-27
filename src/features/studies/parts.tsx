@@ -1,6 +1,6 @@
 import { FlowAnother, useCreateFlow } from '../common/createFlow'
 import { useState, type CSSProperties, type ReactNode } from 'react'
-import { GroupByMenu, GroupedBodies, useTableGroups } from '../common/TableGroups'
+import { NotionTable, textCol, type NCol } from '../common/NotionTable'
 import { ExternalLink, FileText, Heart, Pencil, Plus, Trash2 } from 'lucide-react'
 import { Button, ColorField, Dialog, FormMore, FormSection, SelectField, TextArea, TextField } from '@/design-system/components'
 import { toast } from '@/design-system/components/Toaster'
@@ -90,7 +90,6 @@ export function TopicTable({ data, actions, topics, opts }: { data: StudyData; a
   const [group, setGroup] = useState<string>('')
   const [lang, setLang] = useState<string>('')
   const [status, setStatus] = useState<string>('')
-  const [more, setMore] = useState(1)
   const groupOf = (t: StudyTopic) => (t.groupId ? data.groupById.get(t.groupId) : undefined)
   const langOf = (t: StudyTopic) => {
     const g = groupOf(t)
@@ -106,15 +105,28 @@ export function TopicTable({ data, actions, topics, opts }: { data: StudyData; a
     if (lang && langOf(t)?.id !== lang) return false
     return !q.trim() || matchesQuery(`${t.title} ${groupOf(t)?.name ?? ''} ${t.description ?? ''}`, q)
   })
-  const shown = rows.slice(0, 120 * more)
-  const tg = useTableGroups(`estudos-${opts.label}`, shown, [
-    { key: 'status', label: 'Status', get: (t) => ({ key: t.status, label: STATUS_LABELS[t.status], order: STATUS_ORDER.indexOf(t.status) }) },
-    ...(opts.showLang ? [{ key: 'idioma', label: 'Idioma', get: (t: StudyTopic) => langOf(t)?.name }] : []),
-    ...(opts.showLevel ? [{ key: 'nivel', label: 'Nível', get: (t: StudyTopic) => (t.level ? { key: t.level, label: t.level === 'C' ? 'C1/C2' : t.level, order: LEVELS.findIndex((l) => l.key === t.level) } : null) }] : []),
-    ...(opts.showGroup ? [{ key: 'grupo', label: opts.groupLabel ?? 'Categoria', get: (t: StudyTopic) => groupOf(t)?.name }] : []),
-    { key: 'estudei', label: 'Estudei', get: (t) => (t.studied ? { key: 's', label: 'Estudei', order: 0 } : { key: 'n', label: 'Ainda não estudei', order: 1 }) },
-  ])
-  const span = 5 + (opts.showLang ? 1 : 0) + (opts.showLevel ? 1 : 0) + (opts.showGroup ? 1 : 0) + 1
+  const columns: NCol<StudyTopic>[] = [
+    {
+      key: 'nome',
+      label: 'Tópico',
+      fixed: true,
+      sort: (t) => t.title.toLocaleLowerCase('pt-BR'),
+      cell: (t) => (
+        <>
+          <button type="button" className="es-link" onClick={() => openFull('estudo', t.id)}>
+            {t.title}
+          </button>
+          {t.favorite && <Heart className="ml-1 inline h-3 w-3 fill-current text-[color:var(--v-brand)]" aria-label="favorito" />}
+        </>
+      ),
+    },
+    ...(opts.showLang ? [{ ...textCol<StudyTopic>('idioma', 'Idioma', (t) => langOf(t)?.name) }] : []),
+    ...(opts.showLevel ? [{ ...textCol<StudyTopic>('nivel', 'Nível', (t) => (t.level === 'C' ? 'C1/C2' : t.level)) }] : []),
+    ...(opts.showGroup ? [{ ...textCol<StudyTopic>('grupo', opts.groupLabel ?? 'Categoria', (t) => groupOf(t)?.name) }] : []),
+    { key: 'status', label: 'Status', sort: (t) => STATUS_ORDER.indexOf(t.status), group: (t) => ({ key: t.status, label: STATUS_LABELS[t.status], order: STATUS_ORDER.indexOf(t.status) }), filter: (t) => ({ key: t.status, label: STATUS_LABELS[t.status] }), cell: (t) => <StatusSelect topic={t} actions={actions} compact /> },
+    ...MARKERS.map((m): NCol<StudyTopic> => ({ key: m.key, label: m.key === 'studied' ? 'Estudei' : m.key === 'reviewed' ? 'Revisei' : 'Exercícios', sort: (t) => (t[m.key] ? 0 : 1), filter: (t) => (t[m.key] ? { key: 's', label: 'Sim' } : { key: 'n', label: 'Não' }), group: (t) => (t[m.key] ? { key: 's', label: 'Sim', order: 0 } : { key: 'n', label: 'Não', order: 1 }), cell: (t) => <MarkBox topic={t} k={m.key} actions={actions} label="" /> })),
+    { key: 'atualizado', label: 'Atualizado', sort: (t) => lastUpdate(t, data.noteOf.get(t.id)) ?? '', cell: (t) => (t.status === 'nao_iniciei' && !data.noteOf.get(t.id) ? '—' : updatedLabel(lastUpdate(t, data.noteOf.get(t.id)))) },
+  ]
   return (
     <div className="flex flex-col gap-3">
       <div className="filter-bar toolbar-row" role="group" aria-label={`Filtros: ${opts.label}`}>
@@ -123,64 +135,20 @@ export function TopicTable({ data, actions, topics, opts }: { data: StudyData; a
         {opts.showLevel && <PillSelect label="Nível" value={level} neutral="" onChange={setLevel} options={[{ value: '', label: 'Todos' }, ...LEVELS.map((l) => ({ value: l.key, label: l.name }))]} />}
         {opts.showGroup && groupNames.length > 1 && <PillSelect label={opts.groupLabel ?? 'Categoria'} value={group} neutral="" onChange={setGroup} options={[{ value: '', label: 'Todas' }, ...groupNames.map((n) => ({ value: n, label: n }))]} />}
         <PillSelect label="Status" value={status} neutral="" onChange={setStatus} options={[{ value: '', label: 'Todos' }, ...STATUS_ORDER.map((s) => ({ value: s, label: STATUS_LABELS[s] }))]} />
-        <GroupByMenu g={tg} />
         <span className="text-xs text-muted">{rows.length === 1 ? '1 tópico' : `${rows.length} tópicos`}</span>
       </div>
       {rows.length === 0 ? (
         <p className="item-empty">{main.length ? 'Nenhum tópico com esses filtros.' : (opts.empty ?? 'Nenhum tópico ainda.')}</p>
       ) : (
-        <div className="es-table-wrap">
-          <table className="es-table" aria-label={opts.label}>
-            <thead>
-              <tr>
-                <th>Tópico</th>
-                {opts.showLang && <th>Idioma</th>}
-                {opts.showLevel && <th>Nível</th>}
-                {opts.showGroup && <th>{opts.groupLabel ?? 'Categoria'}</th>}
-                <th>Status</th>
-                <th className="text-center">Estudei</th>
-                <th className="text-center">Exercícios</th>
-                <th className="text-center">Revisei</th>
-                <th>Atualizado</th>
-              </tr>
-            </thead>
-            <GroupedBodies
-              g={tg}
-              span={span}
-              render={(t) => {
-                const l = langOf(t)
-                return (
-                  <tr key={t.id}>
-                    <td>
-                      <button type="button" className="es-link" onClick={() => openFull('estudo', t.id)}>
-                        {t.kind === 'pais' && <span aria-hidden>{t.info.flag} </span>}
-                        {t.title}
-                      </button>
-                      {t.favorite && <Heart className="ml-1 inline h-3 w-3 fill-current text-[color:var(--v-brand)]" aria-label="favorito" />}
-                    </td>
-                    {opts.showLang && <td>{l ? `${(l.meta.flag as string) ?? ''} ${l.name}` : '—'}</td>}
-                    {opts.showLevel && <td>{t.level ? (levelOf(t.level)?.key === 'C' ? 'C1/C2' : t.level) : '—'}</td>}
-                    {opts.showGroup && <td className="text-muted">{groupOf(t)?.name ?? '—'}</td>}
-                    <td>
-                      <StatusSelect topic={t} actions={actions} compact />
-                    </td>
-                    {MARKERS.map((m) => (
-                      <td key={m.key} className="text-center">
-                        <MarkBox topic={t} k={m.key} actions={actions} label="" />
-                      </td>
-                    ))}
-                    <td className="whitespace-nowrap text-muted">{t.status === 'nao_iniciei' && !data.noteOf.get(t.id) ? '—' : updatedLabel(lastUpdate(t, data.noteOf.get(t.id)))}</td>
-                  </tr>
-                )
-              }}
-            />
-          </table>
-        </div>
-      )}
-      {rows.length > shown.length && (
-        <Button size="sm" variant="secondary" className="self-start" onClick={() => setMore((m) => m + 1)}>
-          Mostrar mais ({rows.length - shown.length})
-        </Button>
+        <NotionTable
+          label={opts.label}
+          rows={rows}
+          columns={columns}
+          rowKey={(t) => t.id}
+          icon={(t) => (t.kind === 'pais' ? String(t.info.flag ?? '') || undefined : undefined)}
+          searchText={(t) => t.title}
+          countLabel={(n) => (n === 1 ? '1 tópico' : `${n} tópicos`)}
+        />
       )}
     </div>
   )

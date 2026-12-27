@@ -10,7 +10,7 @@ import { addDaysISO, dateShort, dateWithWeekday, relativeDay, todayISO } from '@
 import { matchesItem } from '@/lib/search'
 import { cn } from '@/lib/cn'
 import { PageHeader } from '../common/PageHeader'
-import { GroupByMenu, GroupedBodies, useTableGroups } from '../common/TableGroups'
+import { NotionTable, textCol, type NCol } from '../common/NotionTable'
 import { SubpageHub } from '../common/SubpageHub'
 import { StatStrip } from '../common/StatStrip'
 import { HubPanel, PanelBars, PanelEmpty } from '../common/HubPanel'
@@ -430,51 +430,15 @@ function ProductBigCard({ product: p, beauty, onOpen }: { product: BeautyProduct
 
 /** A visão Tabela dos produtos. */
 function ProductTable({ items, beauty, onOpen }: { items: BeautyProduct[]; beauty: Beauty; onOpen: (p: BeautyProduct) => void }) {
-  const tg = useTableGroups('beleza-produtos', items, [
-    { key: 'area', label: 'Área', get: (p) => areaLabel(areaOf(beauty, p.areaId)) },
-    { key: 'status', label: 'Status', get: (p) => BEAUTY_PRODUCT_STATUS_LABELS[p.status] },
-    { key: 'onde', label: 'Onde', get: (p) => p.store || (p.url ? hostOf(p.url) : null) },
-  ])
-  return (
-    <div className="card std-table-wrap">
-      <div className="tg-bar">
-        <GroupByMenu g={tg} />
-      </div>
-      <table className="std-table">
-        <thead>
-          <tr>
-            <th>Produto</th>
-            <th>Área</th>
-            <th>Status</th>
-            <th>Preço</th>
-            <th>Onde</th>
-            <th>Usos</th>
-            <th>Acaba</th>
-          </tr>
-        </thead>
-        <GroupedBodies
-          g={tg}
-          span={7}
-          render={(p) => {
-            const s = beauty.stats.get(p.id)
-            return (
-              <tr key={p.id}>
-                <td>
-                  <button type="button" className="pend-title" onClick={() => onOpen(p)}>
-                    {p.name}
-                  </button>
-                </td>
-                <td>{areaLabel(areaOf(beauty, p.areaId))}</td>
-                <td>{BEAUTY_PRODUCT_STATUS_LABELS[p.status]}</td>
-                <td>{p.price != null ? brl.format(p.price) : '—'}</td>
-                <td>{p.store || (p.url ? hostOf(p.url) : '—')}</td>
-                <td>{s?.uses ?? 0}</td>
-                <td>{p.status === 'em_uso' && s?.endsOn ? dateShort(s.endsOn) : '—'}</td>
-              </tr>
-            )
-          }}
-        />
-      </table>
-    </div>
-  )
+  const store = (p: BeautyProduct) => p.store || (p.url ? hostOf(p.url) : null)
+  const columns: NCol<BeautyProduct>[] = [
+    { key: 'nome', label: 'Produto', fixed: true, sort: (p) => p.name.toLocaleLowerCase('pt-BR'), cell: (p) => <button type="button" className="pend-title" onClick={() => onOpen(p)}>{p.name}</button> },
+    { ...textCol<BeautyProduct>('area', 'Área', (p) => areaLabel(areaOf(beauty, p.areaId))) },
+    { ...textCol<BeautyProduct>('status', 'Status', (p) => BEAUTY_PRODUCT_STATUS_LABELS[p.status]) },
+    { key: 'preco', label: 'Preço', sort: (p) => p.price ?? 0, cell: (p) => (p.price != null ? brl.format(p.price) : '—') },
+    { ...textCol<BeautyProduct>('onde', 'Onde', store) },
+    { key: 'usos', label: 'Usos', sort: (p) => beauty.stats.get(p.id)?.uses ?? 0, cell: (p) => beauty.stats.get(p.id)?.uses ?? 0 },
+    { key: 'acaba', label: 'Acaba', sort: (p) => beauty.stats.get(p.id)?.endsOn ?? '9', cell: (p) => { const s = beauty.stats.get(p.id); return p.status === 'em_uso' && s?.endsOn ? dateShort(s.endsOn) : '—' } },
+  ]
+  return <NotionTable label="Produtos de beleza" rows={items} columns={columns} rowKey={(p) => p.id} icon={(p) => (p.photo ? <img src={p.photo} alt="" /> : undefined)} searchText={(p) => `${p.name} ${store(p) ?? ''}`} countLabel={(n) => (n === 1 ? '1 produto' : `${n} produtos`)} />
 }

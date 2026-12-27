@@ -1,5 +1,5 @@
 import type { BodyCheckin, FitLog, HealthItem } from './entities'
-import { healthGroup, type Specialty, weekStart } from './health'
+import { healthGroup, saturdayOf, type Specialty, weekStart } from './health'
 import { addDaysISO } from '@/lib/format'
 
 /**
@@ -16,8 +16,11 @@ export const PERIOD_LABELS: Record<ProgressPeriod, string> = { mes: 'Este mês',
  */
 export function periodRange(p: ProgressPeriod, today: string): { from: string; to: string } {
   const ym = today.slice(0, 7)
-  if (p === 'ano') return { from: `${today.slice(0, 4)}-01-01`, to: `${today.slice(0, 4)}-12-31` }
-  const to = addDaysISO(`${addMonths(ym, 1)}-01`, -1)
+  // o registro da semana fica no sábado dela: na virada do mês (ou do ano) esse sábado também conta
+  const sat = saturdayOf(today)
+  const upTo = (end: string) => (sat > end ? sat : end)
+  if (p === 'ano') return { from: `${today.slice(0, 4)}-01-01`, to: upTo(`${today.slice(0, 4)}-12-31`) }
+  const to = upTo(addDaysISO(`${addMonths(ym, 1)}-01`, -1))
   return { from: p === 'mes' ? `${ym}-01` : `${addMonths(ym, -2)}-01`, to }
 }
 

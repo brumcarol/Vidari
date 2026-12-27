@@ -1,12 +1,12 @@
 import { FlowAnother, useCreateFlow } from '../common/createFlow'
 import { useMemo, useState } from 'react'
 import { useNavigate, useRouterState, useSearch } from '@tanstack/react-router'
-import { CalendarDays, CalendarPlus, Columns3, ExternalLink, Gift, Heart, Image as ImageIcon, LayoutList, Link2, ListPlus, Minus, Pencil, Plus, ShoppingBasket, Store, Table2, Wallet } from 'lucide-react'
+import { ArrowUpRight, CalendarDays, CalendarPlus, Columns3, ExternalLink, Gift, Heart, Image as ImageIcon, LayoutList, Link2, Minus, Pencil, Plus, ShoppingBasket, Sparkles, Store, Table2, Trash2, Wallet } from 'lucide-react'
 import { Button, Dialog, SelectField, TextArea, TextField } from '@/design-system/components'
 import { pageByKey } from '@/config/navigation'
 import { useCollection, useUpdate } from '@/data/hooks'
 import { SHOP_STATUSES, SHOP_STATUS_LABELS, WISH_STATUS_LABELS, type BeautyProduct, type ShopItem, type ShopStatus, type WishlistItem } from '@/domain/entities'
-import { fmtMoney, round } from '@/domain/food'
+import { fmtMoney, restockQty, round, weekStart } from '@/domain/food'
 import { addDaysISO, todayISO } from '@/lib/format'
 import { useCalendarData } from '@/domain/calendar-hooks'
 import { calendarItemsOn } from '@/domain/calendar'
@@ -21,8 +21,10 @@ import { Cap, num, numIn } from './parts'
 import { SearchBox } from '../common/SearchBox'
 import { usePageViews, ViewsMenu, ViewTabs } from '../common/PageViews'
 import { CountChips } from '../common/Toolbar'
-import { BuyDialog, ListDialog, MarketView } from './Market'
-import { StockView } from './FoodPages'
+import { BuyDialog, GenerateDialog, ListCard, ListDialog, MarketView, ShopPic, useListViews } from './Market'
+import { useOpenFullItem } from '../item/useOpenItem'
+import { fold as searchFold } from '@/lib/search'
+import { toast } from '@/design-system/components/Toaster'
 import type { FoodSearch } from './search'
 import { FoodItemPage } from './ItemPage'
 import { useFood, type Food } from './useFood'
@@ -55,23 +57,13 @@ export function ShopPage() {
         ) : key === 'compras-gerais' ? (
           <GeneralView food={food} g={general} />
         ) : key === 'compras-mercado' ? (
-          <MarketTabs food={food} listId={search.lista} onList={onList} onOpen={open} />
+          <MarketView food={food} scope="tudo" listId={search.lista} onList={onList} onOpen={open} />
         ) : key === 'compras-listas' ? (
           search.lista ? <MarketView food={food} scope="tudo" listId={search.lista} onList={onList} onOpen={open} /> : <ListsView food={food} onList={onList} />
         ) : (
           <ShopHome food={food} g={general} />
         )}
       </div>
-    </>
-  )
-}
-
-function MarketTabs({ food, listId, onList, onOpen }: { food: Food; listId?: string; onList: (id: string | null) => void; onOpen: (id: string) => void }) {
-  const [tab, setTab] = useState<'lista' | 'casa' | 'comida'>('lista')
-  return (
-    <>
-      <CountChips label="Parte do Mercado" value={tab} onChange={setTab} options={[{ value: 'lista', label: 'Listas e itens' }, { value: 'casa', label: 'Estoque da casa' }, { value: 'comida', label: 'Estoque da comida' }]} />
-      {tab === 'lista' ? <MarketView food={food} scope="tudo" listId={listId} onList={onList} onOpen={onOpen} /> : <StockView food={food} scope={tab === 'casa' ? 'casa' : 'alimentacao'} onOpen={onOpen} />}
     </>
   )
 }
@@ -100,20 +92,21 @@ export interface GRow {
 function useGeneral(food: Food) {
   const wishQ = useCollection('wishlist_items')
   const updateWish = useUpdate('wishlist_items')
-  const updateBeauty = useUpdate('beauty_products')
   const beauty = useBeauty()
   const rows = useMemo<GRow[]>(() => {
     const refs = new Set(food.shop.filter((s) => s.originId).map((s) => `${s.origin}:${s.originId}`))
     const wishes = wishQ.data ?? []
     const out: GRow[] = food.shop
-      .filter((s) => s.kind === 'geral')
+      // o que ela tirou das Compras mas continua na página de origem não aparece aqui
+      .filter((s) => s.kind === 'geral' && !(s.originId && s.status === 'cancelado'))
       .map((s) => {
         const wish = s.origin === 'wishlist' ? wishes.find((w) => w.id === s.originId) : undefined
         const bp = s.origin === 'beleza' ? beauty.products.find((p) => p.id === s.originId) : undefined
         return { key: s.id, name: wish?.title ?? bp?.name ?? s.name, category: s.category ?? null, origin: s.origin ?? 'avulso', status: s.status, priority: s.priority ?? null, price: s.priceEst ?? wish?.price ?? bp?.price ?? null, due: s.dueDate ?? null, listId: s.listId ?? null, image: s.image ?? wish?.image ?? bp?.photo ?? null, url: s.url ?? wish?.url ?? bp?.url ?? null, store: s.store ?? wish?.store ?? bp?.store ?? null, notes: s.notes ?? null, shop: s, wish, beauty: bp }
       })
     for (const w of wishes) {
-      if (w.status === 'comprado' || refs.has(`wishlist:${w.id}`)) continue
+      // da Wishlist entra sozinho só o que é prioridade alta (comprar agora); o resto ela escolhe em + Item
+      if (w.status === 'comprado' || w.priority !== 'alta' || refs.has(`wishlist:${w.id}`)) continue
       out.push({ key: `w:${w.id}`, name: w.title, category: w.area ?? null, origin: 'wishlist', status: 'desejado', priority: w.priority === 'alta' ? 'alta' : w.priority === 'baixa' ? 'baixa' : w.priority ? 'media' : null, price: w.price ?? null, due: w.plannedFor ?? null, listId: null, image: w.image ?? null, url: w.url ?? null, store: w.store ?? null, notes: w.notes ?? null, wish: w })
     }
     for (const p of beautyToBuy(beauty)) {
@@ -134,8 +127,24 @@ function useGeneral(food: Food) {
   }
   /** Ao comprar: atualizar o registro de origem (com a confirmação dela, no quadro de compra). */
   const originUpdate = (r: GRow) =>
-    r.wish ? { label: `Marcar “${r.wish.title}” como comprado na Wishlist`, run: () => updateWish.mutate({ id: r.wish!.id, patch: { status: 'comprado' } }) } : r.beauty ? { label: `Marcar “${r.beauty.name}” como em uso na Beleza`, run: () => updateBeauty.mutate({ id: r.beauty!.id, patch: { status: 'em_uso' } }) } : undefined
-  return { rows, ensure, patch, originUpdate, wishStatus: (w: WishlistItem) => WISH_STATUS_LABELS[w.status] }
+    r.wish ? { label: `Marcar “${r.wish.title}” como comprado na Wishlist`, run: () => updateWish.mutate({ id: r.wish!.id, patch: { status: 'comprado' } }) } : undefined
+  /** Excluir: o item avulso é apagado; o que vem de outra página só sai das Compras (lá ele continua). */
+  const drop = (r: GRow) => {
+    const from = r.wish || r.beauty
+    if (!from) return r.shop && food.removeShop.mutate(r.shop, `${r.name} excluído`)
+    const before = r.status
+    patch(r, { status: 'cancelado', listId: null })
+    toast({ message: `${r.name} saiu das Compras (continua na ${ORIGIN_LABEL[r.origin]})`, action: { label: 'Desfazer', onClick: () => patch(r, { status: before }) } })
+  }
+  /** Trazer da Wishlist para as Compras (o mesmo registro, sem copiar). */
+  const bring = (w: WishlistItem) => {
+    const old = food.shop.find((s) => s.origin === 'wishlist' && s.originId === w.id && s.status !== 'comprado')
+    if (old) food.updateShop.mutate({ id: old.id, patch: { status: 'pendente' } })
+    else food.insertShop.mutate({ kind: 'geral', name: w.title, category: null, image: w.image ?? null, priceEst: w.price ?? null, url: w.url ?? null, store: w.store ?? null, priority: w.priority === 'alta' || w.priority === 'baixa' ? w.priority : w.priority ? 'media' : null, dueDate: w.plannedFor ?? null, origin: 'wishlist', originId: w.id, sources: [], status: 'pendente', position: Date.now() } as never)
+  }
+  const inShop = new Set(rows.filter((r) => r.wish).map((r) => r.wish!.id))
+  const wishes = (wishQ.data ?? []).filter((w) => w.status !== 'comprado' && !inShop.has(w.id))
+  return { rows, ensure, patch, drop, bring, wishes, originUpdate, wishStatus: (w: WishlistItem) => WISH_STATUS_LABELS[w.status] }
 }
 type General = ReturnType<typeof useGeneral>
 
@@ -165,9 +174,9 @@ function GeneralView({ food, g }: { food: Food; g: General }) {
   const setSt = (r: GRow, s: ShopStatus) => (s === 'comprado' ? setBuy(r) : g.patch(r, { status: s }))
   const lists = food.lists.filter((l) => l.status === 'aberta')
   const columns: NCol<GRow>[] = [
-    { key: 'name', label: 'Item', fixed: true, cell: (r) => <button type="button" className="fd-link font-semibold" onClick={() => setEdit(r)}>{r.name}</button>, sort: (r) => r.name.toLowerCase() },
+    { key: 'name', label: 'Item', fixed: true, cell: (r) => <button type="button" className="fd-link font-semibold" onClick={() => setOpen(r)}>{r.name}</button>, sort: (r) => r.name.toLowerCase() },
     textCol('cat', 'Categoria', (r) => r.category, { pick: { options: () => [{ value: null, label: '—' }, ...food.shopCats.map((c) => ({ value: c, label: c }))], value: (r) => r.category, onPick: (r, v) => g.patch(r, { category: v }) } }),
-    textCol('origin', 'Origem', (r) => ORIGIN_LABEL[r.origin] ?? r.origin, { chipColor: (r) => ORIGIN_COLOR[r.origin] }),
+    textCol('origin', 'Origem', (r) => ORIGIN_LABEL[r.origin] ?? r.origin, { chipColor: (r) => ORIGIN_COLOR[r.origin], cell: (r) => <OriginChip row={r} /> }),
     textCol('status', 'Status', (r) => SHOP_STATUS_LABELS[r.status], { chipColor: (r) => STATUS_COLORS[r.status], pick: { options: () => SHOP_STATUSES.map((s) => ({ value: s, label: SHOP_STATUS_LABELS[s] })), value: (r) => r.status, onPick: (r, v) => v && setSt(r, v as ShopStatus) } }),
     textCol('prio', 'Prioridade', (r) => (r.priority ? PRIO_LABEL[r.priority] : null), { chipColor: (r) => (r.priority ? PRIO_COLOR[r.priority] : null), pick: { options: () => [{ value: null, label: '—' }, { value: 'baixa', label: 'Baixa' }, { value: 'media', label: 'Média' }, { value: 'alta', label: 'Alta' }], value: (r) => r.priority, onPick: (r, v) => g.patch(r, { priority: (v as GRow['priority']) ?? null }) } }),
     { key: 'qty', label: 'Qtd.', cell: (r) => <span className="tabular-nums">{r.shop?.qty ?? 1}</span>, sort: (r) => r.shop?.qty ?? 1 },
@@ -175,6 +184,7 @@ function GeneralView({ food, g }: { food: Food; g: General }) {
     textCol('due', 'Data planejada', (r) => (r.due ? longDate(r.due) : null)),
     textCol('list', 'Lista', (r) => food.lists.find((l) => l.id === r.listId)?.name ?? null, { pick: { options: () => [{ value: null, label: '—' }, ...lists.map((l) => ({ value: l.id, label: l.name }))], value: (r) => r.listId, onPick: (r, v) => g.patch(r, { listId: v }) } }),
   ]
+  columns.push({ key: 'buy', label: 'Comprar', cell: (r) => (r.status === 'comprado' ? <span className="text-muted">comprado</span> : <button type="button" className="chip chip-sm" aria-label={`Comprei ${r.name}`} onClick={() => setBuy(r)}>Comprei</button>) })
   const card = (r: GRow) => (
     <article key={r.key} className="fd-gcard">
       <button type="button" className="fd-gcard-ph" onClick={() => setOpen(r)} aria-label={`Abrir ${r.name}`}>
@@ -220,7 +230,7 @@ function GeneralView({ food, g }: { food: Food; g: General }) {
         </div>
       )}
       {view === 'table' || view === 'list' ? (
-        <NotionTable layout={view} label="Compras gerais" rows={g.rows} columns={columns} rowKey={(r) => r.key} searchText={(r) => `${r.name} ${r.notes ?? ''} ${r.shop?.description ?? ''}`} countLabel={(n) => `${n} itens`} defaults={{ filters: { status: ['Desejado', 'Pendente', 'Selecionado'] } }} />
+        <NotionTable layout={view} icon={(r) => <ShopPic food={food} s={{ name: r.name, image: r.image, category: r.category, itemId: null }} />} label="Compras gerais" rows={g.rows} columns={columns} rowKey={(r) => r.key} searchText={(r) => `${r.name} ${r.notes ?? ''} ${r.shop?.description ?? ''}`} countLabel={(n) => `${n} itens`} defaults={{ filters: { status: ['Desejado', 'Pendente', 'Selecionado'] } }} />
       ) : view === 'kanban' ? (
         <div className="fd-kan">
           {SHOP_STATUSES.map((s) => (
@@ -248,10 +258,25 @@ function GeneralView({ food, g }: { food: Food; g: General }) {
       ) : (
         <CalendarList rows={rows} onOpen={setOpen} />
       )}
-      {opened && <ProductSheet food={food} g={g} row={opened} onClose={() => setOpenKey(null)} onEdit={(r) => (setOpenKey(null), setEdit(r))} onBuy={(r) => (setOpenKey(null), setBuy(r))} />}
+      {opened && <ProductSheet food={food} g={g} row={opened} onClose={() => setOpenKey(null)} onEdit={(r) => (setOpenKey(null), setEdit(r))} onBuy={(r) => (setOpenKey(null), setBuy(r))} onDrop={(r) => (setOpenKey(null), g.drop(r))} />}
       {edit && <GeneralItemDialog food={food} g={g} row={edit === 'new' ? null : edit} onClose={() => setEdit(null)} onBuy={(r) => (setEdit(null), setBuy(r))} />}
       {buy && <BuyGeneral food={food} g={g} row={buy} onClose={() => setBuy(null)} />}
     </>
+  )
+}
+
+/** De onde veio: a cápsula abre a página de origem (o item da Wishlist, a Beleza, o Calendário). */
+function OriginChip({ row, long }: { row: GRow; long?: boolean }) {
+  const openFull = useOpenFullItem()
+  const navigate = useNavigate()
+  const label = ORIGIN_LABEL[row.origin] ?? row.origin
+  const go = row.wish ? () => openFull('desejo', row.wish!.id) : row.beauty ? () => void navigate({ to: '/corpo/beleza/produtos' as never }) : row.origin === 'aniversario' ? () => void navigate({ to: '/calendario' as never }) : null
+  const color = ORIGIN_COLOR[row.origin] ?? '#8a8399'
+  if (!go) return <Cap text={long ? 'Escrito por você' : label} color={color} />
+  return (
+    <button type="button" className="orig-chip" style={{ '--c': color } as React.CSSProperties} aria-label={`Abrir ${row.name} na ${label}`} onClick={go}>
+      {long ? `Veio da ${label}` : label} <ArrowUpRight aria-hidden />
+    </button>
   )
 }
 
@@ -264,7 +289,7 @@ const PTABS: { id: PTab; label: string }[] = [
 ]
 
 /** Página do produto (prévia aprovada em 23/12): foto grande, fatos com ícone, − 1 +, Selecionar para o mês e Comprei. */
-function ProductSheet({ food, g, row, onClose, onEdit, onBuy }: { food: Food; g: General; row: GRow; onClose: () => void; onEdit: (r: GRow) => void; onBuy: (r: GRow) => void }) {
+function ProductSheet({ food, g, row, onClose, onEdit, onBuy, onDrop }: { food: Food; g: General; row: GRow; onClose: () => void; onEdit: (r: GRow) => void; onBuy: (r: GRow) => void; onDrop: (r: GRow) => void }) {
   const [tab, setTab] = useState<PTab>('detalhes')
   const qty = row.shop?.qty ?? 1
   const fold = (x: string) => x.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim()
@@ -276,8 +301,9 @@ function ProductSheet({ food, g, row, onClose, onEdit, onBuy }: { food: Food; g:
     { I: Heart, v: row.priority ? PRIO_LABEL[row.priority] : '—', l: 'prioridade' },
   ]
   const usage = row.beauty?.notes ?? row.notes
+  const fromOther = !!(row.wish || row.beauty)
   return (
-    <Dialog open onOpenChange={(o) => !o && onClose()} title={row.name} wide>
+    <Dialog side open onOpenChange={(o) => !o && onClose()} title={row.name}>
       <div className="fd-prod is-sheet" style={{ '--c': ORIGIN_COLOR[row.origin] } as React.CSSProperties}>
         <div className="fd-prod-pic is-contain">
           <Photo src={row.image} alt="" className="fd-prod-img" fallback={<span className="fd-prod-img is-empty">🛍</span>} />
@@ -287,10 +313,11 @@ function ProductSheet({ food, g, row, onClose, onEdit, onBuy }: { food: Food; g:
         </div>
         <div className="fd-prod-inf">
           <p className="fd-kind">
-            {[row.category, ORIGIN_LABEL[row.origin]].filter(Boolean).join(' · ')}
+            {row.category ?? 'Compras gerais'}
           </p>
           <div className="flex flex-wrap gap-1">
             <Cap text={SHOP_STATUS_LABELS[row.status]} color={STATUS_COLORS[row.status]} />
+            <OriginChip row={row} long />
           </div>
           <div className="fd-facts">
             {facts.map((f) => (
@@ -312,7 +339,7 @@ function ProductSheet({ food, g, row, onClose, onEdit, onBuy }: { food: Food; g:
           </div>
           <div className="text-sm" role="tabpanel">
             {tab === 'detalhes' ? (
-              <p className="m-0 whitespace-pre-line">{row.shop?.description || row.wish?.notes || 'Sem descrição. Toque em Editar para pôr.'}</p>
+              <p className="m-0 whitespace-pre-line">{row.shop?.description || row.wish?.notes || 'Sem descrição. Toque no lápis para pôr.'}</p>
             ) : tab === 'uso' ? (
               <p className="m-0 whitespace-pre-line">{usage || 'Sem instruções anotadas.'}</p>
             ) : tab === 'preco' ? (
@@ -362,9 +389,12 @@ function ProductSheet({ food, g, row, onClose, onEdit, onBuy }: { food: Food; g:
                 <ShoppingBasket aria-hidden className="h-4 w-4" /> Comprei
               </Button>
             )}
-            <Button variant="ghost" onClick={() => onEdit(row)}>
-              <Pencil aria-hidden className="h-4 w-4" /> Editar
-            </Button>
+            <button type="button" className="icon-btn" aria-label="Editar" title="Editar" onClick={() => onEdit(row)}>
+              <Pencil aria-hidden className="h-4 w-4" />
+            </button>
+            <button type="button" className="icon-btn" aria-label={fromOther ? 'Tirar das Compras' : `Excluir ${row.name}`} title={fromOther ? 'Tirar das Compras' : 'Excluir'} onClick={() => onDrop(row)}>
+              <Trash2 aria-hidden className="h-4 w-4" />
+            </button>
           </div>
         </div>
       </div>
@@ -404,7 +434,7 @@ function BuyGeneral({ food, g, row, onClose }: { food: Food; g: General; row: GR
 function GeneralItemDialog(props: { food: Food; g: General; row: GRow | null; onClose: () => void; onBuy: (r: GRow) => void }) {
   const { row, onClose } = props
   return (
-    <Dialog open onOpenChange={(o) => !o && onClose()} title={row ? row.name : 'Novo item de compra'} wide>
+    <Dialog side open onOpenChange={(o) => !o && onClose()} title={row ? row.name : 'Novo item de compra'}>
       <GeneralItemDialogBody {...props} />
     </Dialog>
   )
@@ -417,15 +447,53 @@ function GeneralItemDialogBody({ food, g, row, onClose, onBuy }: Parameters<type
   const set = (k: keyof typeof f) => (e: { target: { value: string } }) => setF((x) => ({ ...x, [k]: e.target.value }))
   const fromOther = !!row && row.origin !== 'avulso'
   const flow = useCreateFlow()
+  const [how, setHow] = useState<'escrever' | 'wish'>('escrever')
+  const [wq, setWq] = useState('')
+  const [sel, setSel] = useState<string[]>([])
+  const wishes = g.wishes.filter((w) => !wq || searchFold(w.title).includes(searchFold(wq)))
   const save = () => {
     const data: Partial<ShopItem> = { name: f.name.trim().slice(0, 200), category: f.category || null, description: f.description.trim() || null, qty: num(f.qty), priceEst: num(f.price), url: f.url.trim() || null, store: f.store.trim() || null, priority: (f.priority || null) as ShopItem['priority'], dueDate: f.due || null, notes: f.notes.trim() || null, status: f.status as ShopStatus, listId: f.listId || null, image: fromOther ? (row?.image ?? null) : (image[0] ?? null) }
     if (row) g.patch(row, data)
     else return flow.after(food.insertShop.mutate({ ...data, kind: 'geral', origin: f.category === 'Lavanderia' ? 'lavanderia' : 'avulso', sources: [], position: Date.now() } as never), onClose)
     onClose()
   }
+  const how2 = !row && <CountChips label="Como pôr" value={how} onChange={setHow} options={[{ value: 'escrever', label: 'Escrever' }, { value: 'wish', label: 'Escolher da Wishlist', n: g.wishes.length }]} />
+  if (!row && how === 'wish')
+    return (
+      <div className="mk-gen">
+        {how2}
+        <SearchBox label="Buscar na Wishlist" value={wq} onChange={setWq} />
+        {wishes.length ? (
+          <ul className="mk-gl" aria-label="Desejos da Wishlist">
+            {wishes.map((w) => (
+              <li key={w.id} className={sel.includes(w.id) ? 'is-on' : undefined}>
+                <ShopPic food={food} s={{ name: w.title, image: w.image ?? null, category: null, itemId: null }} />
+                <input type="checkbox" aria-label={`Pôr ${w.title}`} checked={sel.includes(w.id)} onChange={(e) => setSel((l) => (e.target.checked ? [...l, w.id] : l.filter((x) => x !== w.id)))} />
+                <span>
+                  <b>{w.title}</b>
+                  <small>{[w.store, w.priority ? `prioridade ${PRIO_LABEL[w.priority as keyof typeof PRIO_LABEL]?.toLowerCase() ?? w.priority}` : null].filter(Boolean).join(' · ')}</small>
+                </span>
+                <small className="tabular-nums">{w.price != null ? fmtMoney(w.price) : ''}</small>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="m-0 text-sm text-muted">{g.wishes.length ? 'Nenhum desejo com esse nome.' : 'Tudo o que está na Wishlist já está nas Compras.'}</p>
+        )}
+        <div className="flex justify-end gap-2">
+          <Button variant="secondary" onClick={onClose}>
+            Cancelar
+          </Button>
+          <Button disabled={!sel.length} onClick={() => (g.wishes.filter((w) => sel.includes(w.id)).forEach(g.bring), onClose())}>
+            Pôr nas Compras ({sel.length})
+          </Button>
+        </div>
+      </div>
+    )
   return (
     <>
       <form className="flex flex-col gap-3" onSubmit={(e) => (e.preventDefault(), f.name.trim() && save())}>
+        {how2}
         {fromOther && (
           <p className="m-0 text-sm text-muted">
             Este item é da {ORIGIN_LABEL[row!.origin]} (o mesmo registro, não uma cópia). {row!.wish ? `Status lá: ${g.wishStatus(row!.wish)}.` : ''}
@@ -462,7 +530,7 @@ function GeneralItemDialogBody({ food, g, row, onClose, onBuy }: Parameters<type
               </Button>
             )}
             {s && (
-              <Button variant="ghost" onClick={() => (food.removeShop.mutate(s, 'Item tirado das Compras'), onClose())}>
+              <Button variant="ghost" onClick={() => (g.drop(row!), onClose())}>
                 {fromOther ? 'Tirar das Compras' : 'Excluir'}
               </Button>
             )}
@@ -480,6 +548,9 @@ function GeneralItemDialogBody({ food, g, row, onClose, onBuy }: Parameters<type
 
 function ListsView({ food, onList }: { food: Food; onList: (id: string) => void }) {
   const [add, setAdd] = useState(false)
+  const [gen, setGen] = useState(false)
+  const lv = useListViews('compras-listas', 'Listas')
+  const lists = food.lists.filter(lv.match(food))
   type LRow = (typeof food.lists)[number]
   const columns: NCol<LRow>[] = [
     { key: 'name', label: 'Lista', fixed: true, cell: (l) => <button type="button" className="fd-link font-semibold" onClick={() => onList(l.id)}>{l.name}</button>, sort: (l) => l.name.toLowerCase() },
@@ -495,12 +566,46 @@ function ListsView({ food, onList }: { food: Food; onList: (id: string) => void 
   ]
   return (
     <>
-      <div>
-        <Button onClick={() => setAdd(true)}>
-          <ListPlus aria-hidden className="h-4 w-4" /> Nova lista
-        </Button>
+      <div className="page-toolbar">
+        {lv.tabs}
+        <div className="ml-auto flex flex-wrap items-center gap-2">
+          {lv.tools}
+          <Button size="sm" variant="secondary" onClick={() => setGen(true)}>
+            <Sparkles aria-hidden /> Gerar lista
+          </Button>
+          <Button size="sm" onClick={() => setAdd(true)}>
+            <Plus aria-hidden /> Lista
+          </Button>
+        </div>
       </div>
-      <NotionTable label="Listas de compras" rows={food.lists} columns={columns} rowKey={(l) => l.id} searchText={(l) => `${l.name} ${l.notes ?? ''}`} countLabel={(n) => `${n} listas`} empty="Nenhuma lista ainda." />
+      {!lists.length ? (
+        <div className="card fd-empty">{lv.q ? 'Nenhuma lista com esse nome.' : 'Nenhuma lista ainda.'}</div>
+      ) : lv.view === 'cards' ? (
+        [
+          ['Abertas', lists.filter((l) => l.status === 'aberta')] as const,
+          ['Compradas', lists.filter((l) => l.status !== 'aberta')] as const,
+        ].map(
+          ([label, ls]) =>
+            ls.length > 0 && (
+              <section key={label} className="flex flex-col gap-3">
+                <h2 className="mk-h">
+                  {label} <small>{ls.length}</small>
+                </h2>
+                <ul className="mk-lists" aria-label={`Listas ${label.toLowerCase()}`}>
+                  {ls.map((l) => {
+                    const t = food.listTotals(l.id)
+                    return <ListCard key={l.id} food={food} name={l.name} sub={[l.doneOn ? longDate(l.doneOn) : l.plannedFor ? `para ${longDate(l.plannedFor)}` : null, l.store].filter(Boolean).join(' · ')} rows={t.rows} paid={l.status === 'concluida' ? t.paid : undefined} onOpen={() => onList(l.id)} />
+                  })}
+                </ul>
+              </section>
+            ),
+        )
+      ) : lv.view === 'sheet' ? (
+        <NotionTable icon={(l) => { const f = food.shop.find((x) => x.listId === l.id); return f ? <ShopPic food={food} s={f} /> : null }} label="Listas de compras" rows={lists} columns={columns} rowKey={(l) => l.id} searchText={(l) => `${l.name} ${l.notes ?? ''}`} countLabel={(n) => `${n} listas`} empty="Nenhuma lista ainda." />
+      ) : (
+        lv.body(food, lists, onList)
+      )}
+      <GenerateDialog food={food} open={gen} onClose={() => setGen(false)} initial={{ mode: 'semana', from: weekStart(todayISO()), to: addDaysISO(weekStart(todayISO()), 6) }} onCreated={onList} />
       {add && <ListDialog food={food} list={null} onClose={() => setAdd(false)} onCreated={onList} />}
     </>
   )
@@ -548,64 +653,123 @@ function GiftsAhead({ food }: { food: Food }) {
 function ShopHome({ food, g }: { food: Food; g: General }) {
   const navigate = useNavigate()
   const [list, setList] = useState(false)
+  const [buy, setBuy] = useState<GRow | null>(null)
+  const [openRow, setOpenRow] = useState<GRow | null>(null)
+  const go = (to: string, search?: object) => void navigate({ to: to as never, search: (search ?? {}) as never })
   const ym = todayISO().slice(0, 7)
-  const pend = g.rows.filter((r) => r.status === 'desejado' || r.status === 'pendente')
-  const sel = g.rows.filter((r) => r.status === 'selecionado')
+  const pend = g.rows.filter((r) => r.status !== 'comprado' && r.status !== 'cancelado')
+  const total = (l: GRow[]) => round(l.reduce((t, r) => t + (r.price ?? 0) * (r.shop?.qty ?? 1), 0), 2)
+  // comprar agora: o selecionado, a prioridade alta e o que tem prazo mais perto
+  const rank = (r: GRow) => (r.status === 'selecionado' ? 0 : r.priority === 'alta' ? 1 : r.due ? 2 : 3)
+  const now = [...pend].sort((a, b) => rank(a) - rank(b) || (a.due ?? '9').localeCompare(b.due ?? '9')).slice(0, 5)
   const market = food.shop.filter((s) => s.kind === 'mercado' && s.status !== 'comprado' && s.status !== 'cancelado')
   const open = food.lists.filter((l) => l.status === 'aberta')
-  const boughtMonth = round(food.shop.filter((s) => s.status === 'comprado' && s.boughtOn?.startsWith(ym)).reduce((t, s) => t + (s.paid ?? 0), 0), 2)
+  const bought = food.shop.filter((s) => s.status === 'comprado' && s.boughtOn?.startsWith(ym))
+  const boughtMonth = round(bought.reduce((t, s) => t + (s.paid ?? 0), 0), 2)
+  const waiting = new Set(market.map((s) => s.itemId).filter(Boolean))
+  const low = food.items.filter((i) => (i.kind === 'ingrediente' || i.kind === 'produto') && restockQty(i) > 0)
+  const cur = openRow ? g.rows.find((r) => r.key === openRow.key || (r.wish && r.wish.id === openRow.wish?.id) || (r.beauty && r.beauty.id === openRow.beauty?.id)) : undefined
   return (
     <>
       <SubpageHub parent="mercado" label="Partes de Compras" info={{ 'compras-gerais': `${pend.length} pendentes`, 'compras-mercado': `${market.length} para comprar`, 'compras-listas': `${open.length} abertas` }} />
-      <div className="fd-stats">
-        <div className="fd-stat"><small>Quero comprar</small><b>{pend.length}</b></div>
-        <div className="fd-stat"><small>Selecionados</small><b>{sel.length}{sel.length ? ` · ${fmtMoney(round(sel.reduce((t, r) => t + (r.price ?? 0), 0)))}` : ''}</b></div>
-        <div className="fd-stat"><small>Mercado (listas abertas)</small><b>{fmtMoney(round(open.reduce((t, l) => t + food.listTotals(l.id).est, 0)))}</b></div>
-        <div className="fd-stat"><small>Comprado neste mês</small><b>{fmtMoney(boughtMonth)}</b><small>valores pagos registrados</small></div>
+      <div className="cp-nums" role="group" aria-label="Resumo das compras">
+        <div><small>Para comprar</small><b>{fmtMoney(total(pend))}</b><small>{pend.length} {pend.length === 1 ? 'item' : 'itens'}</small></div>
+        <div><small>No mercado</small><b>{fmtMoney(round(open.reduce((t, l) => t + food.listTotals(l.id).est, 0), 2))}</b><small>{open.length} {open.length === 1 ? 'lista aberta' : 'listas abertas'}</small></div>
+        <div><small>Comprei no mês</small><b>{fmtMoney(boughtMonth)}</b><small>{bought.length} {bought.length === 1 ? 'item' : 'itens'}</small></div>
+        <div><small>Acabando em casa</small><b>{low.length}</b><small>{low.length === 1 ? 'produto abaixo do mínimo' : 'produtos abaixo do mínimo'}</small></div>
       </div>
+      <div className="cp-two">
+        <section className="card cp-card" aria-label="Comprar agora">
+          <header>
+            <h2>Comprar agora</h2>
+            <button type="button" className="mk-more" onClick={() => go('/pilares/financas/compras/gerais')}>
+              compras gerais
+            </button>
+          </header>
+          {now.length ? (
+            <ul className="cp-rows">
+              {now.map((r) => (
+                <li key={r.key}>
+                  <ShopPic food={food} s={{ name: r.name, image: r.image, category: r.category, itemId: null }} />
+                  <button type="button" className="cp-name" onClick={() => setOpenRow(r)} aria-label={`Abrir ${r.name}`}>
+                    <b>{r.name}</b>
+                    <small>{[r.origin === 'avulso' ? r.category : `da ${ORIGIN_LABEL[r.origin] ?? r.origin}`, r.due ? longDate(r.due) : null].filter(Boolean).join(' · ') || 'escrito por você'}</small>
+                  </button>
+                  <span className="tabular-nums">{r.price != null ? fmtMoney(r.price) : ''}</span>
+                  <Button size="sm" variant="secondary" onClick={() => setBuy(r)} aria-label={`Comprei ${r.name}`}>
+                    Comprei
+                  </Button>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="m-0 text-sm text-muted">Nada para comprar agora.</p>
+          )}
+        </section>
+        <section className="card cp-card" aria-label="Listas abertas">
+          <header>
+            <h2>Listas abertas</h2>
+            <button type="button" className="mk-more" onClick={() => setList(true)}>
+              + lista
+            </button>
+            <button type="button" className="mk-more" onClick={() => go('/pilares/financas/compras/listas')}>
+              todas
+            </button>
+          </header>
+          {open.length ? (
+            <ul className="cp-lists">
+              {open.slice(0, 4).map((l) => {
+                const t = food.listTotals(l.id)
+                return (
+                  <li key={l.id}>
+                    <button type="button" onClick={() => go('/pilares/financas/compras/listas', { lista: l.id })} aria-label={`Abrir a lista ${l.name}`}>
+                      <span className="mk-pics is-sm" aria-hidden>
+                        {t.rows.slice(0, 4).map((x) => (
+                          <ShopPic key={x.id} food={food} s={x} />
+                        ))}
+                      </span>
+                      <b>{l.name}</b>
+                      <small>{t.done} de {t.rows.length} no carrinho{t.est ? `, cerca de ${fmtMoney(t.est)}` : ''}</small>
+                      <span className="fd-bar" aria-hidden><b style={{ width: `${t.rows.length ? (t.done / t.rows.length) * 100 : 0}%` }} /></span>
+                    </button>
+                  </li>
+                )
+              })}
+            </ul>
+          ) : (
+            <p className="m-0 text-sm text-muted">Nenhuma lista aberta.</p>
+          )}
+        </section>
+      </div>
+      {low.length > 0 && (
+        <section className="card cp-card" aria-label="Acabando em casa">
+          <header>
+            <h2>Acabando em casa</h2>
+            <button type="button" className="mk-more" onClick={() => go('/casa/estoque')}>
+              estoque
+            </button>
+          </header>
+          <ul className="cp-low">
+            {low.slice(0, 14).map((i) => (
+              <li key={i.id}>
+                <ShopPic food={food} s={{ name: i.name, itemId: i.id, category: i.marketCat ?? null, image: null }} />
+                {i.name}
+                {waiting.has(i.id) ? (
+                  <small>já está no Mercado</small>
+                ) : (
+                  <button type="button" className="chip chip-sm" aria-label={`Pôr ${i.name} no Mercado`} onClick={() => food.addToMarket([{ itemId: i.id, unit: i.unit ?? null, need: 0, buy: restockQty(i), sources: [{ t: 'estoque', id: i.id, label: 'reposição do mínimo' }] }], open.length === 1 ? open[0]!.id : null)}>
+                    + lista
+                  </button>
+                )}
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
       <GiftsAhead food={food} />
-      <div className="flex flex-wrap gap-2">
-        <Button onClick={() => void navigate({ to: '/pilares/financas/compras/gerais' as never })}>
-          <Plus aria-hidden className="h-4 w-4" /> Item
-        </Button>
-        <Button variant="secondary" onClick={() => setList(true)}>
-          <ListPlus aria-hidden className="h-4 w-4" /> Lista
-        </Button>
-        <Button variant="secondary" onClick={() => void navigate({ to: '/pilares/financas/compras/mercado' as never })}>
-          <ShoppingBasket aria-hidden className="h-4 w-4" /> Mercado
-        </Button>
-      </div>
-      <section className="fd-sec">
-        <h3>Listas abertas</h3>
-        {open.length ? (
-          <div className="fd-lists">
-            {open.map((l) => {
-              const t = food.listTotals(l.id)
-              return (
-                <button key={l.id} type="button" className="fd-listcard" onClick={() => void navigate({ to: '/pilares/financas/compras/listas' as never, search: { lista: l.id } as never })}>
-                  <b>{l.name}</b>
-                  <span className="text-sm text-muted">{[l.plannedFor ? longDate(l.plannedFor) : null, l.store].filter(Boolean).join(' · ') || 'sem data'}</span>
-                  <span className="fd-bar" aria-hidden><b style={{ width: `${t.rows.length ? (t.done / t.rows.length) * 100 : 0}%` }} /></span>
-                  <span className="text-sm">{t.done}/{t.rows.length} · estimado {fmtMoney(t.est)}</span>
-                </button>
-              )
-            })}
-          </div>
-        ) : (
-          <p className="m-0 text-sm text-muted">Nenhuma lista aberta.</p>
-        )}
-      </section>
-      <section className="fd-sec">
-        <h3>Selecionados para comprar</h3>
-        {sel.length ? (
-          <div className="flex flex-wrap gap-1">
-            {sel.map((r) => <Cap key={r.key} text={`${r.name}${r.price != null ? ` · ${fmtMoney(r.price)}` : ''}`} color={ORIGIN_COLOR[r.origin]} />)}
-          </div>
-        ) : (
-          <p className="m-0 text-sm text-muted">Nada selecionado. Em Compras gerais, mude o status para “Selecionado”.</p>
-        )}
-      </section>
-      {list && <ListDialog food={food} list={null} onClose={() => setList(false)} onCreated={(id) => void navigate({ to: '/pilares/financas/compras/listas' as never, search: { lista: id } as never })} />}
+      {cur && <ProductSheet food={food} g={g} row={cur} onClose={() => setOpenRow(null)} onEdit={() => (setOpenRow(null), go('/pilares/financas/compras/gerais'))} onBuy={(r) => (setOpenRow(null), setBuy(r))} onDrop={(r) => (setOpenRow(null), g.drop(r))} />}
+      {buy && <BuyGeneral food={food} g={g} row={buy} onClose={() => setBuy(null)} />}
+      {list && <ListDialog food={food} list={null} onClose={() => setList(false)} onCreated={(id) => go('/pilares/financas/compras/listas', { lista: id })} />}
     </>
   )
 }

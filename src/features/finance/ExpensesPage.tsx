@@ -16,10 +16,11 @@ import { ChartBox, DonutList, Meter } from './charts'
 import { ExpenseDialog } from './dialogs'
 import { ExpensesPanel, useIntroduceView } from './MonthPanels'
 import { brDate, dayTitle, EvolutionChart, FinMonthGrid, FinRow, Fold, MonthlyHistory, monthsFrom, S2 } from './shared'
-import { CategoriesButton, CatTag, catMatches, catOf, FinEmpty, FinFilters, FinSettingsDialog, initialFilters, Money, periodOf, type FilterState, type PeriodKey } from './ui'
+import { CatCap, CategoriesButton, CatTag, catMatches, catOf, FinEmpty, FinFilters, FinSettingsDialog, initialFilters, Money, periodOf, type FilterState, type PeriodKey } from './ui'
 import { useOpenItem } from '../item/useOpenItem'
 import { useFinData, useFinSettings, useFinSync } from './useFinance'
-import { GroupByMenu, GroupedBodies, monthGroup, useTableGroups } from '@/features/common/TableGroups'
+import { monthGroup } from '@/features/common/TableGroups'
+import { NotionTable, textCol, type NotionSettings } from '@/features/common/NotionTable'
 
 const IDS = ['panel', 'list', 'table', 'month', 'history'] as const
 type EView = (typeof IDS)[number] | AnyView
@@ -56,11 +57,6 @@ export function ExpensesPage() {
     [data.expenses, filters, cats, q],
   )
   const total = sum(shown.map((e) => e.amount))
-  const tg = useTableGroups('financas-variaveis', shown, [
-    { key: 'mes', label: 'Mês', get: (e) => monthGroup(e.date) },
-    { key: 'categoria', label: 'Categoria', get: (e) => catOf(settings, 'variavel', e.category).name },
-    { key: 'forma', label: 'Forma', get: (e) => e.paymentMethod },
-  ])
   const days = useMemo(() => {
     const map = new Map<string, FinExpense[]>()
     for (const e of shown) map.set(e.date, [...(map.get(e.date) ?? []), e])
@@ -183,46 +179,24 @@ export function ExpensesPage() {
                     </Fold>
                   ))
                 ) : view === 'table' ? (
-                  <div className="fin-table-wrap card">
-                    <div className="tg-bar">
-                      <GroupByMenu g={tg} />
-                    </div>
-                    <table className="fin-table">
-                      <thead>
-                        <tr>
-                          {['Data', 'Descrição', 'Categoria', 'Forma', 'Valor'].map((h) => (
-                            <th key={h} scope="col">
-                              {h}
-                            </th>
-                          ))}
-                        </tr>
-                      </thead>
-                      <GroupedBodies
-                        g={tg}
-                        span={5}
-                        render={(e) => (
-                          <tr key={e.id}>
-                            <td>{brDate(e.date)}</td>
-                            <th scope="row">
-                              <button type="button" className="fin-link" onClick={() => openItem('gasto', e.id)}>
-                                {e.description}
-                              </button>
-                            </th>
-                            <td>{(() => { const c = catOf(settings, 'variavel', e.category); return <span className="cap-n" style={{ '--c': c.color } as React.CSSProperties}>{c.name}</span> })()}</td>
-                            <td>{e.paymentMethod ?? '—'}</td>
-                            <td>{fmtBRL(e.amount)}</td>
-                          </tr>
-                        )}
-                      />
-                      <tbody>
-                        <tr className="is-total">
-                          <th scope="row">Total</th>
-                          <td colSpan={3} />
-                          <td>{fmtBRL(total)}</td>
-                        </tr>
-                      </tbody>
-                    </table>
-                  </div>
+                  <NotionTable
+                    label="Despesas variáveis"
+                    rows={shown}
+                    columns={[
+                      { key: 'nome', label: 'Descrição', fixed: true, sort: (e) => e.description.toLocaleLowerCase('pt-BR'), cell: (e) => <button type="button" className="fin-link" onClick={() => openItem('gasto', e.id)}>{e.description}</button> },
+                      { key: 'data', label: 'Data', sort: (e) => e.date, group: (e) => monthGroup(e.date) ?? { key: '—', label: 'Sem data' }, cell: (e) => brDate(e.date) },
+                      { ...textCol<FinExpense>('categoria', 'Categoria', (e) => catOf(settings, 'variavel', e.category).name), cell: (e) => <CatCap c={catOf(settings, 'variavel', e.category)} /> },
+                      { ...textCol<FinExpense>('forma', 'Forma', (e) => e.paymentMethod) },
+                      { key: 'valor', label: 'Valor', sort: (e) => e.amount, cell: (e) => fmtBRL(e.amount), footer: (l) => fmtBRL(sum(l.map((e) => e.amount))) },
+                    ]}
+                    rowKey={(e) => e.id}
+                    rowStyle={(e) => ({ '--c': catOf(settings, 'variavel', e.category).color }) as React.CSSProperties}
+                    icon={(e) => (e.receipt ? <img src={e.receipt} alt="" /> : undefined)}
+                    searchText={(e) => `${e.description}`}
+                    countLabel={(n) => (n === 1 ? '1 gasto' : `${n} gastos`)}
+                    stored={views.optionsOf('table').nt as NotionSettings | undefined}
+                    onStore={(nt) => views.setOptions('table', { nt })}
+                  />
                 ) : (
                   <ForeignView
                     key={view}

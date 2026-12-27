@@ -18,6 +18,7 @@ import { HubPanel, PanelBars, PanelEmpty, PanelRow } from '../common/HubPanel'
 import { SubpageHub } from '../common/SubpageHub'
 import { CountChips } from '../common/Toolbar'
 import { ForeignView } from '../catalog/ForeignView'
+import { GroupedCards } from '../catalog/ItemViews'
 import { placeItem } from '../catalog/adapters'
 import { allViewOptions, type AnyView } from '../catalog/options'
 import { usePageViews, ViewsMenu, ViewTabs } from '../common/PageViews'
@@ -138,13 +139,19 @@ export function ExplorePage() {
             </EmptyState>
           </div>
         ) : view === 'cards' ? (
-          <OwnGrid className="xw" label="Lugares" items={shown.map((r) => ({ ...r, id: r.p.id }))} name={(r) => r.p.name}>
+          <GroupedCards items={shown.map((r) => ({ ...r, id: r.p.id }))} toItem={(r) => placeItem(r.p, () => actions.onOpen(r))} {...views.grouping(view)} render={(l) => (
+          <OwnGrid className="xw" label="Lugares" items={l} name={(r) => r.p.name}>
             {(r) => <PlaceCard r={r} {...actions} />}
           </OwnGrid>
+          )} />
         ) : view === 'gallery' ? (
-          <PlaceGallery rows={shown} onOpen={actions.onOpen} />
+          <GroupedCards items={shown.map((r) => ({ ...r, id: r.p.id }))} toItem={(r) => placeItem(r.p, () => actions.onOpen(r))} {...views.grouping(view)} render={(l) => (
+          <PlaceGallery rows={l} onOpen={actions.onOpen} />
+          )} />
         ) : view === 'moodboard' ? (
-          <PlaceMoodboard rows={shown} onOpen={actions.onOpen} />
+          <GroupedCards items={shown.map((r) => ({ ...r, id: r.p.id }))} toItem={(r) => placeItem(r.p, () => actions.onOpen(r))} {...views.grouping(view)} render={(l) => (
+          <PlaceMoodboard rows={l} onOpen={actions.onOpen} />
+          )} />
         ) : view === 'list' ? (
           <StyledList
             options={views.optionsOf('list')}

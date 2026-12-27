@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react'
+import { useState, type CSSProperties, type ReactNode } from 'react'
 import * as Popover from '@radix-ui/react-popover'
 import { ArrowDown, ArrowUp, ChevronLeft, ChevronRight, ListFilter, Pencil, Plus, Settings2, Trash2 } from 'lucide-react'
 import { Button, ColorField, Dialog, SelectField, TextField } from '@/design-system/components'
@@ -36,6 +36,9 @@ export function Money({ value, className, sign }: { value: number; className?: s
 const TONE: Record<string, string> = { recebido: 'ok', paga: 'ok', previsto: 'wait', pendente: 'wait', atrasado: 'late', atrasada: 'late' }
 export const FIN_STATUS_LABEL: Record<string, string> = { recebido: 'Recebido', paga: 'Paga', previsto: 'Previsto', pendente: 'Pendente', atrasado: 'Atrasado', atrasada: 'Atrasada' }
 /** Selo de status com texto (nunca só a cor). */
+/** A categoria numa cápsula na cor dela. */
+export const CatCap = ({ c }: { c: { name: string; color: string } }) => <span className="cap-n" style={{ '--c': c.color } as CSSProperties}>{c.name}</span>
+
 export function FinBadge({ status }: { status: string }) {
   return <span className={cn('fin-badge', `is-${TONE[status] ?? 'wait'}`)}>{FIN_STATUS_LABEL[status] ?? status}</span>
 }

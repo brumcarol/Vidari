@@ -17,6 +17,7 @@ import { DrawButton } from '../draw/DrawDialog'
 import { PageHeader } from '../common/PageHeader'
 import { StatStrip } from '../common/StatStrip'
 import { ForeignView } from '../catalog/ForeignView'
+import { GroupedCards } from '../catalog/ItemViews'
 import { bookItem, genreText } from '../catalog/adapters'
 import { ColorList, ColorRow } from '../common/ColorRow'
 import { PickChip } from '../common/EditChips'
@@ -163,23 +164,26 @@ export function BooksPage() {  const order = useMyOrder('livros')
             </EmptyState>
           </div>
         ) : view === 'covers' ? (
-          <>
+          <GroupedCards items={shown} toItem={(b) => bookItem(b, genres, () => openBook(b))} {...views.grouping(view)} render={(l) => (
             <OwnGrid
               className="book-covers"
               label="Capas"
-              items={shown}
+              items={l}
               name={(b) => b.title}
               tail={
+                l.length === shown.length && (
                 <button type="button" className="book-add" onClick={() => setCreating(true)}>
                   <Plus aria-hidden /> livro
                 </button>
+                )
               }
             >
               {(b) => <CoverItem b={b} onOpen={openBook} />}
             </OwnGrid>
-          </>
+          )} />
         ) : view === 'hardbook' ? (
-          <OwnGrid className="hb-grid" label="Livros de capa dura" items={shown} name={(b) => b.title}>
+          <GroupedCards items={shown} toItem={(b) => bookItem(b, genres, () => openBook(b))} {...views.grouping(view)} render={(l) => (
+          <OwnGrid className="hb-grid" label="Livros de capa dura" items={l} name={(b) => b.title}>
             {(b) => (
               <div className="hb-item">
                 <button type="button" className="hb-open" onClick={() => openBook(b)} aria-label={`Abrir ${b.title}`}>
@@ -190,6 +194,7 @@ export function BooksPage() {  const order = useMyOrder('livros')
               </div>
             )}
           </OwnGrid>
+          )} />
         ) : view === 'list' && listStyleOf(views.optionsOf('list')) === 'notion' ? (
           <>
             <ListStyleSwitch value="notion" onChange={(v) => views.setOptions('list', { listStyle: v })} />

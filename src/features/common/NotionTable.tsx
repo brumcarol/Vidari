@@ -1,7 +1,8 @@
 import { PillGroup } from '@/design-system/components'
+import * as React from 'react'
 import { Fragment, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import * as Popover from '@radix-ui/react-popover'
-import { ArrowDown, ArrowDownUp, ArrowUp, ChevronDown, Columns3, Filter, LayoutList, Pencil, Plus, Search, Trash2, X, type LucideIcon } from 'lucide-react'
+import { ArrowDown, ArrowDownUp, ArrowUp, ChevronDown, Columns3, Group, ListFilter, Pencil, Plus, Search, Trash2, X, type LucideIcon } from 'lucide-react'
 import { PROP_TYPES, PropEditor, PropsCtx, propKey, propText, useCustomProps, type CustomProps, type PropType } from './customProps'
 import { cn } from '@/lib/cn'
 import { matchesQuery } from '@/lib/search'
@@ -28,6 +29,8 @@ export interface NCol<T> {
   filter?: (row: T) => { key: string; label: string }
   /** conta no rodapé (ex.: "2 altas") */
   footer?: (rows: T[]) => string
+  /** nos cartões agrupados, vai ao lado do nome do grupo (ex.: o total em R$) */
+  groupFoot?: (rows: T[]) => string | false
   /** a coluna do nome: não some */
   fixed?: boolean
   /** começa escondida */
@@ -78,6 +81,8 @@ export function NotionTable<T>({
   newLabel = 'Novo',
   empty = 'Nada por aqui com esses filtros.',
   layout = 'table',
+  renderCards,
+  icon,
   props,
   propId,
 }: {
@@ -86,7 +91,11 @@ export function NotionTable<T>({
   /** id da coisa de cada linha (padrão: rowKey) */
   propId?: (row: T) => string
   /** 'list' = Lista Notion: a mesma barra, uma linha fina por coisa, com as outras colunas como etiquetas */
-  layout?: 'table' | 'list'
+  layout?: 'table' | 'list' | 'cards'
+  /** 'cards': a mesma barra (Agrupar, Filtrar, Ordenar) em cima dos cartões da página */
+  renderCards?: (rows: T[]) => ReactNode
+  /** a fotinho ou o desenho de cada linha (sem ele, a primeira letra na cor da linha) */
+  icon?: (row: T) => ReactNode
   label: string
   rows: T[]
   columns: NCol<T>[]
@@ -164,29 +173,7 @@ export function NotionTable<T>({
     <PropsCtx.Provider value={cp}>
     <div className="nt">
       <div className="nt-bar" role="toolbar" aria-label={`Opções: ${label}`}>
-        <Menu icon={ArrowDownUp} text={sortCol ? `Classificar: ${sortCol.label.toLowerCase()}${s.sort!.dir === -1 ? ' ↓' : ''}` : 'Classificar'} on={!!sortCol} title="Classificar">
-          <MenuRadio checked={!sortCol} onClick={() => save({ sort: null })}>
-            Sem classificar
-          </MenuRadio>
-          {columns
-            .filter((c) => c.sort)
-            .map((c) => (
-              <MenuRadio key={c.key} checked={sortCol?.key === c.key} onClick={() => save({ sort: { key: c.key, dir: sortCol?.key === c.key ? s.sort!.dir : 1 } })}>
-                {c.label}
-              </MenuRadio>
-            ))}
-          {sortCol && (
-            <PillGroup active={s.sort!.dir} className="nt-dir" role="group" aria-label="Direção">
-              <button type="button" className="chip" aria-pressed={s.sort!.dir === 1} onClick={() => save({ sort: { key: sortCol.key, dir: 1 } })}>
-                ↑ Crescente
-              </button>
-              <button type="button" className="chip" aria-pressed={s.sort!.dir === -1} onClick={() => save({ sort: { key: sortCol.key, dir: -1 } })}>
-                ↓ Decrescente
-              </button>
-            </PillGroup>
-          )}
-        </Menu>
-        <Menu icon={LayoutList} text={groupCol ? `Agrupar: ${groupCol.label.toLowerCase()}` : 'Agrupar'} on={!!groupCol} title="Agrupar">
+        <Menu icon={Group} text={groupCol ? `Agrupar: ${groupCol.label.toLowerCase()}` : 'Agrupar'} on={!!groupCol} title="Agrupar">
           <MenuRadio checked={!groupCol} onClick={() => save({ group: null })}>
             Sem agrupar
           </MenuRadio>
@@ -200,7 +187,7 @@ export function NotionTable<T>({
           {groupCol && groups.length > 1 && <GroupAllToggle g={{ groups, isOpen: (k) => !closed.has(k), openAll: () => setClosed(new Set()), closeAll: () => setClosed(new Set(groups.map((x) => x.key))) }} />}
         </Menu>
         {columns.some((c) => c.filter) && (
-          <Menu icon={Filter} text={activeFilters ? `Filtro · ${activeFilters}` : 'Filtro'} on={activeFilters > 0} title="Filtro">
+          <Menu icon={ListFilter} text={activeFilters ? `Filtrar · ${activeFilters}` : 'Filtrar'} on={activeFilters > 0} title="Filtrar">
             {columns
               .filter((c) => c.filter)
               .map((c) => {
@@ -224,7 +211,29 @@ export function NotionTable<T>({
             )}
           </Menu>
         )}
-        <Menu icon={Columns3} text="Propriedades" title="Propriedades">
+        <Menu icon={ArrowDownUp} text={sortCol ? `Ordenar: ${sortCol.label.toLowerCase()}${s.sort!.dir === -1 ? ' ↓' : ''}` : 'Ordenar'} on={!!sortCol} title="Ordenar">
+          <MenuRadio checked={!sortCol} onClick={() => save({ sort: null })}>
+            Sem ordenar
+          </MenuRadio>
+          {columns
+            .filter((c) => c.sort)
+            .map((c) => (
+              <MenuRadio key={c.key} checked={sortCol?.key === c.key} onClick={() => save({ sort: { key: c.key, dir: sortCol?.key === c.key ? s.sort!.dir : 1 } })}>
+                {c.label}
+              </MenuRadio>
+            ))}
+          {sortCol && (
+            <PillGroup active={s.sort!.dir} className="nt-dir" role="group" aria-label="Direção">
+              <button type="button" className="chip" aria-pressed={s.sort!.dir === 1} onClick={() => save({ sort: { key: sortCol.key, dir: 1 } })}>
+                ↑ Crescente
+              </button>
+              <button type="button" className="chip" aria-pressed={s.sort!.dir === -1} onClick={() => save({ sort: { key: sortCol.key, dir: -1 } })}>
+                ↓ Decrescente
+              </button>
+            </PillGroup>
+          )}
+        </Menu>
+        {layout !== 'cards' && <Menu icon={Columns3} text="Colunas" title="Colunas">
           <PropsMenu
             columns={columns}
             cp={cp}
@@ -235,7 +244,7 @@ export function NotionTable<T>({
                 : save({ hidden: isHidden(c) ? (s.hidden ?? []).filter((k) => k !== c.key) : [...(s.hidden ?? []), c.key] })
             }
           />
-        </Menu>
+        </Menu>}
         {!pageSearch && <label className="nt-search">
           <Search aria-hidden />
           <input type="search" placeholder="Buscar" aria-label={`Pesquisar em ${label}`} value={q} onChange={(e) => setQ(e.target.value)} />
@@ -247,7 +256,26 @@ export function NotionTable<T>({
         </label>}
       </div>
 
-      {layout === 'list' ? (
+      {layout === 'cards' ? (
+        groupCol ? (
+          groups.map((g) => {
+            const isClosed = closed.has(g.key)
+            return (
+              <section key={g.key} className="ntc-group" aria-label={g.label}>
+                <h3>
+                  <button type="button" aria-expanded={!isClosed} onClick={() => setClosed((x) => (x.has(g.key) ? new Set([...x].filter((k) => k !== g.key)) : new Set(x).add(g.key)))}>
+                    {g.label} <small>{[countLabel(g.rows.length), ...columns.map((c) => c.groupFoot?.(g.rows)).filter(Boolean)].join(', ')}</small>
+                    <ChevronDown className={cn('h-4 w-4 transition-transform', isClosed && '-rotate-90')} aria-hidden />
+                  </button>
+                </h3>
+                {!isClosed && renderCards?.(g.rows)}
+              </section>
+            )
+          })
+        ) : (
+          shownRows.length > 0 && renderCards?.(shownRows)
+        )
+      ) : layout === 'list' ? (
         <>
           <ul className="n-list" aria-label={label} {...drag?.listProps}>
             {groups.map((g, gi) => {
@@ -360,8 +388,17 @@ export function NotionTable<T>({
                         {drag && <td className="nt-grip">{grip(r)}</td>}
                         {lead && <td className="nt-lead">{lead(r)}</td>}
                         {visible.map((c, i) => (
-                          <td key={c.key} className={cn(c.className, i === 0 && 'nt-name')}>
-                            {c.cell(r)}
+                          <td key={c.key} className={cn(c.className, i === 0 && 'nt-name')} onClick={i === 0 ? openName : undefined}>
+                            {i === 0 ? (
+                              <div className="nt-namein">
+                                <span className="nt-ic" aria-hidden>
+                                  {icon?.(r) ?? (searchText(r).trim()[0] ?? '·').toUpperCase()}
+                                </span>
+                                <div>{c.cell(r)}</div>
+                              </div>
+                            ) : (
+                              c.cell(r)
+                            )}
                           </td>
                         ))}
                       </tr>
@@ -386,6 +423,12 @@ export function NotionTable<T>({
     </div>
     </PropsCtx.Provider>
   )
+}
+
+/** Tocar em qualquer lugar da célula do nome abre a coisa (o botão do nome). */
+const openName = (e: React.MouseEvent<HTMLElement>) => {
+  if ((e.target as HTMLElement).closest('button, a, input, select, label')) return
+  e.currentTarget.querySelector<HTMLElement>('button, a')?.click()
 }
 
 /** As colunas que ela criou, depois das do app; os nomes trocados e a ordem escolhida valem para todas. */

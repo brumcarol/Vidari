@@ -8,7 +8,8 @@ import { addDaysISO, dateShort, formatCurrency, inWeekOrder, startOfWeekISO, tod
 import { cn } from '@/lib/cn'
 import { catalogOptions } from '../catalog/options'
 import { useOpenItem } from '../item/useOpenItem'
-import { GroupByMenu, GroupedBodies, monthGroup, useTableGroups } from '../common/TableGroups'
+import { monthGroup } from '../common/TableGroups'
+import { NotionTable, textCol, type NCol } from '../common/NotionTable'
 import { afterDone } from './dialogs'
 import { StatusPill, type HealthData } from './parts'
 
@@ -82,59 +83,19 @@ export function DocCards({ data, items, showSpec }: { data: HealthData; items: H
 export function DocTable({ data, items, showSpec }: { data: HealthData; items: HealthItem[]; showSpec: boolean }) {
   const openItem = useOpenItem()
   const setStatus = useSetStatus(data)
-  const tg = useTableGroups('saude-medicos', items, [
-    { key: 'situacao', label: 'Situação', get: (i) => ({ key: i.status, label: HEALTH_STATUS_LABELS[i.status], order: HEALTH_STATUSES.indexOf(i.status) }) },
-    { key: 'tipo', label: 'Tipo', get: (i) => HEALTH_KIND_LABELS[i.kind] },
-    { key: 'especialidade', label: 'Especialidade', get: (i) => data.specialties.find((s) => s.key === i.specialty)?.name },
-    { key: 'profissional', label: 'Profissional', get: (i) => data.pros.find((p) => p.id === i.proId)?.name },
-    { key: 'mes', label: 'Mês', get: (i) => monthGroup(i.date ?? i.deadline) },
-  ])
-  return (
-    <div className="doc-table-wrap">
-      <div className="tg-bar">
-        <GroupByMenu g={tg} />
-      </div>
-      <table className="doc-table">
-        <thead>
-          <tr>
-            <th>Tipo</th>
-            <th>Nome</th>
-            {showSpec && <th>Especialidade</th>}
-            <th>Profissional</th>
-            <th>Situação</th>
-            <th>Data</th>
-            <th>Prazo</th>
-            <th className="text-right">Valor</th>
-          </tr>
-        </thead>
-        <GroupedBodies
-          g={tg}
-          span={showSpec ? 8 : 7}
-          render={(i) => {
-            const spec = data.specialties.find((s) => s.key === i.specialty)
-            return (
-              <tr key={i.id}>
-                <td>{HEALTH_KIND_LABELS[i.kind]}</td>
-                <td>
-                  <button type="button" className="doc-link" onClick={() => openItem('consulta', i.id)}>
-                    {i.name}
-                  </button>
-                </td>
-                {showSpec && <td>{spec ? `${spec.icon} ${spec.name}` : '—'}</td>}
-                <td>{data.pros.find((p) => p.id === i.proId)?.name ?? '—'}</td>
-                <td>
-                  <StatusSelect item={i} onChange={(s) => setStatus(i, s)} />
-                </td>
-                <td>{whenOf(i) ?? '—'}</td>
-                <td>{i.deadline ? dateShort(i.deadline) : '—'}</td>
-                <td className="text-right">{moneyOf(i) ?? '—'}</td>
-              </tr>
-            )
-          }}
-        />
-      </table>
-    </div>
-  )
+  const spec = (i: HealthItem) => data.specialties.find((s) => s.key === i.specialty)
+  const pro = (i: HealthItem) => data.pros.find((p) => p.id === i.proId)?.name
+  const columns: NCol<HealthItem>[] = [
+    { key: 'nome', label: 'Nome', fixed: true, sort: (i) => i.name.toLocaleLowerCase('pt-BR'), cell: (i) => <button type="button" className="doc-link" onClick={() => openItem('consulta', i.id)}>{i.name}</button> },
+    { ...textCol<HealthItem>('tipo', 'Tipo', (i) => HEALTH_KIND_LABELS[i.kind]) },
+    { ...textCol<HealthItem>('especialidade', 'Especialidade', (i) => spec(i)?.name), hiddenByDefault: !showSpec },
+    { ...textCol<HealthItem>('profissional', 'Profissional', pro) },
+    { key: 'situacao', label: 'Situação', sort: (i) => HEALTH_STATUSES.indexOf(i.status), group: (i) => ({ key: i.status, label: HEALTH_STATUS_LABELS[i.status], order: HEALTH_STATUSES.indexOf(i.status) }), filter: (i) => ({ key: i.status, label: HEALTH_STATUS_LABELS[i.status] }), cell: (i) => <StatusSelect item={i} onChange={(s) => setStatus(i, s)} /> },
+    { key: 'data', label: 'Data', sort: (i) => i.date ?? '', group: (i) => monthGroup(i.date ?? i.deadline) ?? { key: '—', label: 'Sem data' }, cell: (i) => whenOf(i) ?? '—' },
+    { key: 'prazo', label: 'Prazo', sort: (i) => i.deadline ?? '', cell: (i) => (i.deadline ? dateShort(i.deadline) : '—') },
+    { key: 'valor', label: 'Valor', cell: (i) => moneyOf(i) ?? '—' },
+  ]
+  return <NotionTable label="Consultas, exames e procedimentos" rows={items} columns={columns} rowKey={(i) => i.id} icon={(i) => spec(i)?.icon} searchText={(i) => [i.name, spec(i)?.name, pro(i)].filter(Boolean).join(' ')} countLabel={(n) => (n === 1 ? '1 item' : `${n} itens`)} />
 }
 
 /** Quadro: uma coluna por situação. Arrastar o cartão (ou trocar no seletor) muda a situação. */

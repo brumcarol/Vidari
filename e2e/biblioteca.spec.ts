@@ -329,7 +329,7 @@ test('Livros: visualizações, colunas da tabela e meta que conta livros lidos',
   await expect(hard.getByRole('listitem').filter({ hasText: 'Livro B' }).locator('.hc-rib')).toHaveCount(1)
 
   await page.getByRole('tab', { name: 'Planilha' }).click()
-  await page.getByRole('button', { name: 'Propriedades' }).click()
+  await page.getByRole('button', { name: 'Colunas' }).click()
   await page.getByRole('checkbox', { name: 'Editora' }).check()
   await expect(page.getByRole('columnheader', { name: 'Editora' })).toBeVisible()
 

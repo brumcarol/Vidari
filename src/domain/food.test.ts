@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { FoodItem, FoodMeal, StockMove } from './entities'
-import { avgUnitPrice, canMake, consolidate, convertQty, isRecipe, needsOf, needsOfMeals, restockQty, scaleQty, stockState, toBuy, videoOf, weekStart } from './food'
+import { avgUnitPrice, canMake, consolidate, convertQty, isRecipe, needsOf, needsOfMeals, restockQty, scaleQty, stockState, toBuy, videoOf, weekStart, sameProduct } from './food'
 
 let n = 0
 const id = () => `00000000-0000-4000-8000-${String(++n).padStart(12, '0')}`
@@ -85,5 +85,14 @@ describe('receitas (23/12)', () => {
     expect(videoOf('https://www.tiktok.com/@alguem/video/7234567890123456789')).not.toBeNull()
     expect(videoOf('https://exemplo.com/video')).toBeNull()
     expect(videoOf('javascript:alert(1)')).toBeNull()
+  })
+})
+
+describe('reconhecer o produto comprado', () => {
+  it('mesmo produto com outras palavras, sem confundir os parecidos', () => {
+    expect(sameProduct('Hidratante de rosto', 'Hidratante para o rosto Marca X')).toBe(true)
+    expect(sameProduct('Sabão em pó', 'sabao em po')).toBe(true)
+    expect(sameProduct('Leite', 'Leite de coco')).toBe(false)
+    expect(sameProduct('Creme de leite', 'Creme de cabelo')).toBe(false)
   })
 })

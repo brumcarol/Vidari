@@ -289,3 +289,11 @@ export const daysBetween = (from: string, to: string) => {
 
 /** A página de um item: as receitas ficam em Receitas; o resto, na Biblioteca. */
 export const foodPath = (it: Pick<FoodItem, 'kind' | 'category'>) => (isRecipe(it) ? '/corpo/alimentacao/receitas' : '/corpo/alimentacao/biblioteca')
+
+const LITTLE = new Set(['com', 'para', 'dos', 'das', 'pro', 'uma', 'por'])
+const words = (n: string) => n.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().split(/[^a-z0-9]+/).filter((w) => w.length > 2 && !LITTLE.has(w))
+/** O mesmo produto escrito de outro jeito: todas as palavras do nome menor (duas ou mais) estão no maior. “Leite” não vira “Leite de coco”. */
+export function sameProduct(a: string, b: string): boolean {
+  const [x, y] = [words(a), words(b)].sort((m, n) => m.length - n.length) as [string[], string[]]
+  return x.length >= 2 ? x.every((w) => y.includes(w)) : x.length === 1 && y.length === 1 && x[0] === y[0]
+}

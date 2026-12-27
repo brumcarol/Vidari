@@ -1324,3 +1324,8 @@ Páginas inteiras sem buracos e sem nada na cor do fundo; Metas com contagem em 
 Casa: atrasadas, grandes e este mês em três blocos iguais; Estoque também na Casa, com Todos, Alimentos e Geral da casa. Tudo o que é comprado entra no estoque, até o que foi só digitado na lista. Campos e calendário arredondados (Montar prato, Gerar lista, Nova lista, Caderno). Diários na Rotina sozinhos, com o horário para escolher. Avaliação do livro escrita na própria página. Biblioteca: painel com a largura toda e mais baixo.
 - Estoque: Alimentos e Geral da casa em cima de tudo, em botões grandes, e categorias editáveis. Livro: a avaliação se escreve só no Diário de leitura, na largura da página. “Me lembra”: buscar e escolher entre o que já está no app.
 - Página do livro: Sinopse e Onde ler e ouvir em cartão branco, editar com o lápis, e a avaliação completa igual à do Diário de leitura.
+
+## 27/12 (parte 1) — Tabela única e Compras ✔
+- Tabela, Agrupar, Filtrar, Ordenar e Colunas iguais em Compras gerais, Finanças, Livros, Assistir, Explorar, Hobbies, Beleza, Médicos, Poemas e Estudos.
+- Compras: página principal nova, Escrever e Gerar lista no mesmo estilo, itens arrastados para dentro das listas, conferir o estoque, repetir uma compra, Desfazer ao tirar um item e a origem de cada item à vista.
+- Compra reconhecida: se o produto já existe no Estoque ou nos Produtos de beleza, a compra atualiza aquele produto (embalagem nova, preço, loja) e entra em Finanças uma vez.

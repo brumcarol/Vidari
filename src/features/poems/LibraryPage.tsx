@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react'
-import { GroupByMenu, GroupedBodies, monthGroup, useTableGroups } from '@/features/common/TableGroups'
+import { monthGroup } from '@/features/common/TableGroups'
+import { NotionTable, textCol, type NCol } from '@/features/common/NotionTable'
 import { Link } from '@tanstack/react-router'
 import { Archive, Copy, FolderPlus, PenLine, Tag, Tags, Trash2, X } from 'lucide-react'
 import { pageByKey } from '@/config/navigation'
@@ -289,54 +290,25 @@ export function PoemLibraryPage() {
 }
 
 function PoemTable({ poems, versionsOf, sel, onSelect }: { poems: Poem[]; versionsOf: (id: string) => number; sel: Set<string>; onSelect: (id: string, on: boolean) => void }) {
-  const tg = useTableGroups('poemas-biblioteca', poems, [
-    { key: 'situacao', label: 'Situação', get: (p) => (p.status === 'rascunho' ? 'Rascunho' : 'Pronto') },
-    { key: 'etiqueta', label: 'Etiqueta', get: (p) => (p.tags[0] ? `#${p.tags[0]}` : null) },
-    { key: 'mes', label: 'Mês da edição', get: (p) => monthGroup(p.editedAt) },
-    { key: 'favorito', label: 'Favoritos', get: (p) => (p.favorite ? { key: 'fav', label: 'Favoritos', order: 0 } : { key: 'outros', label: 'Outros', order: 1 }) },
-  ])
+  const columns: NCol<Poem>[] = [
+    { key: 'nome', label: 'Poema', fixed: true, sort: (p) => poemName(p).toLocaleLowerCase('pt-BR'), cell: (p) => <Link to={poemHref(p.id) as never} className="pend-title">{poemName(p)}</Link> },
+    { ...textCol<Poem>('situacao', 'Situação', (p) => (p.status === 'rascunho' ? 'Rascunho' : 'Pronto')) },
+    { key: 'versos', label: 'Versos', sort: (p) => verses(p.body).length, cell: (p) => verses(p.body).length },
+    { key: 'versoes', label: 'Versões', sort: (p) => versionsOf(p.id), cell: (p) => versionsOf(p.id) || '—' },
+    { ...textCol<Poem>('etiquetas', 'Etiquetas', (p) => (p.tags[0] ? `#${p.tags[0]}` : null)), cell: (p) => (p.tags.length ? p.tags.slice(0, 3).map((t) => `#${t}`).join(' ') : '—') },
+    { key: 'editado', label: 'Editado', sort: (p) => p.editedAt ?? '', group: (p) => monthGroup(p.editedAt) ?? { key: '—', label: 'Sem data' }, cell: (p) => whenText(p.editedAt) },
+    { ...textCol<Poem>('favorito', 'Favorito', (p) => (p.favorite ? 'Favoritos' : 'Outros')), cell: (p) => (p.favorite ? '♥' : '') },
+  ]
   return (
-    <div className="card std-table-wrap">
-      <div className="tg-bar">
-        <GroupByMenu g={tg} />
-      </div>
-      <table className="std-table" aria-label="Poemas">
-        <thead>
-          <tr>
-            <th aria-label="Selecionar" />
-            <th>Poema</th>
-            <th>Situação</th>
-            <th>Versos</th>
-            <th>Versões</th>
-            <th>Etiquetas</th>
-            <th>Editado</th>
-            <th>♥</th>
-          </tr>
-        </thead>
-        <GroupedBodies
-          g={tg}
-          span={8}
-          render={(p) => (
-            <tr key={p.id}>
-              <td>
-                <input type="checkbox" checked={sel.has(p.id)} aria-label={`Selecionar ${poemName(p)}`} onChange={(e) => onSelect(p.id, e.target.checked)} />
-              </td>
-              <td>
-                <Link to={poemHref(p.id) as never} className="pend-title">
-                  {poemName(p)}
-                </Link>
-              </td>
-              <td>{p.status === 'rascunho' ? 'rascunho' : 'pronto'}</td>
-              <td className="tabular-nums">{verses(p.body).length}</td>
-              <td className="tabular-nums">{versionsOf(p.id) || '—'}</td>
-              <td>{p.tags.length ? p.tags.slice(0, 3).map((t) => `#${t}`).join(' ') : '—'}</td>
-              <td>{whenText(p.editedAt)}</td>
-              <td>{p.favorite ? '♥' : ''}</td>
-            </tr>
-          )}
-        />
-      </table>
-    </div>
+    <NotionTable
+      label="Poemas"
+      rows={poems}
+      columns={columns}
+      rowKey={(p) => p.id}
+      lead={(p) => <input type="checkbox" checked={sel.has(p.id)} aria-label={`Selecionar ${poemName(p)}`} onChange={(e) => onSelect(p.id, e.target.checked)} />}
+      searchText={(p) => `${poemName(p)} ${p.tags.join(' ')}`}
+      countLabel={(n) => (n === 1 ? '1 poema' : `${n} poemas`)}
+    />
   )
 }
 

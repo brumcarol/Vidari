@@ -1,3 +1,4 @@
+import { NotionTable, textCol } from '../common/NotionTable'
 import { topicIn, type StudySel } from './StudyShell'
 import { useMemo, useState, type CSSProperties, type ReactNode } from 'react'
 import { useNavigate } from '@tanstack/react-router'
@@ -324,32 +325,17 @@ function LibraryView({ view, list, card, openRef, openOrigin, toggleFav }: { vie
       </div>
     )
   return (
-    <div className="ntb-scroll es-lib-table-wrap">
-      <table className="es-lib-table" aria-label="Itens da Biblioteca de Estudos">
-        <thead>
-          <tr>
-            <th>Título</th>
-            <th>Tipo</th>
-            <th>Status</th>
-            <th>Progresso</th>
-            <th>Estudos</th>
-            <th>
-              <span className="sr-only">Favorito</span>
-            </th>
-          </tr>
-        </thead>
-        <tbody>
-          {list.map((e) => (
-            <tr key={`${e.item.type}:${e.item.id}`}>
-              <td>
-                <button type="button" className="es-link text-left" onClick={() => openRef(e)}>
-                  {e.item.title}
-                </button>
-              </td>
-              <td>{TYPE_LABEL[e.item.type] ?? e.item.sub}</td>
-              <td>{e.status ?? '—'}</td>
-              <td>{e.progressLabel ?? (e.progress != null ? `${Math.round(e.progress * 100)}%` : '—')}</td>
-              <td>
+    <NotionTable
+      label="Itens da Biblioteca de Estudos"
+      rows={list}
+      columns={[
+        { key: 'nome', label: 'Título', fixed: true, sort: (e) => e.item.title.toLocaleLowerCase('pt-BR'), cell: (e) => <button type="button" className="es-link text-left" onClick={() => openRef(e)}>{e.item.title}</button> },
+        { ...textCol<(typeof list)[number]>('tipo', 'Tipo', (e) => TYPE_LABEL[e.item.type] ?? e.item.sub) },
+        { ...textCol<(typeof list)[number]>('status', 'Status', (e) => e.status) },
+        { key: 'progresso', label: 'Progresso', sort: (e) => e.progress ?? -1, cell: (e) => e.progressLabel ?? (e.progress != null ? `${Math.round(e.progress * 100)}%` : '—') },
+        {
+          ...textCol<(typeof list)[number]>('estudos', 'Estudos', (e) => e.origins[0]?.label),
+          cell: (e) => (
                 <div className="flex flex-wrap gap-1">
                   {e.origins.map((o) => (
                     <button key={o.linkId} type="button" className="es-origin-mini" style={{ '--c': o.color } as CSSProperties} onClick={() => openOrigin(o)}>
@@ -357,17 +343,21 @@ function LibraryView({ view, list, card, openRef, openOrigin, toggleFav }: { vie
                     </button>
                   ))}
                 </div>
-              </td>
-              <td>
+          ),
+        },
+        {
+          ...textCol<(typeof list)[number]>('favorito', 'Favorito', (e) => (e.favorite ? 'Favoritos' : 'Outros')),
+          cell: (e) => (
                 <button type="button" className="icon-btn icon-btn-sm" aria-pressed={e.favorite} aria-label={e.favorite ? `Tirar ${e.item.title} dos favoritos` : `Favoritar ${e.item.title}`} onClick={() => toggleFav(e)}>
                   <Heart className={cn('h-4 w-4', e.favorite && 'fill-current')} />
                 </button>
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
+          ),
+        },
+      ]}
+      rowKey={(e) => `${e.item.type}:${e.item.id}`}
+      searchText={(e) => e.item.title}
+      countLabel={(n) => (n === 1 ? '1 item' : `${n} itens`)}
+    />
   )
 }
 
