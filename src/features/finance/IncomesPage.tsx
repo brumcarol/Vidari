@@ -17,7 +17,7 @@ import { ChartBox, DonutList } from './charts'
 import { IncomesPanel, useIntroduceView } from './MonthPanels'
 import { IncomeDialog, SeriesDialog } from './dialogs'
 import { brDate, EvolutionChart, FinMonthGrid, FinRow, MonthlyHistory, monthsFrom, RepeatTag, S1 } from './shared'
-import { CatCap, CategoriesButton, CatTag, catMatches, catOf, FIN_STATUS_LABEL, FinBadge, FinEmpty, FinFilters, initialFilters, Money } from './ui'
+import { CatCap, CategoriesButton, CatTag, catMatches, catOf, FIN_STATUS_LABEL, FinBadge, FinEmpty, FinFilters, initialFilters, Money, periodOf } from './ui'
 import { monthGroup } from '@/features/common/TableGroups'
 import { NotionTable, textCol, type NotionSettings } from '@/features/common/NotionTable'
 import { useOpenItem } from '../item/useOpenItem'
@@ -53,6 +53,14 @@ export function IncomesPage() {
   const recOf = (i: FinIncome) => (i.recurrenceId ? recs.find((r) => r.id === i.recurrenceId) : undefined)
   const dateOf = (i: FinIncome) => i.receivedDate ?? i.expectedDate
   const q = search.trim().toLowerCase()
+  // procurar no painel, no calendário ou no histórico leva para a lista, com todo o período
+  const find = (v: string) => {
+    setSearch(v)
+    if (v.trim() && (view === 'panel' || view === 'month' || view === 'history')) {
+      setPicked(views.enabled.includes('list') ? 'list' : 'table')
+      setFilters({ ...filters, period: periodOf('tudo') })
+    }
+  }
   const shown = useMemo(
     () =>
       data.incomes
@@ -121,6 +129,7 @@ export function IncomesPage() {
         <div className="page-toolbar">
           <ViewTabs label="Visualização das Entradas" options={OPTIONS} enabled={views.enabled} value={view} onChange={setPicked} />
           <div className="ml-auto flex flex-wrap items-center gap-2">
+            <SearchBox className="tb-search" label="Buscar nas entradas" value={search} onChange={find} />
             <ViewsMenu pageLabel="Entradas" options={OPTIONS} enabled={views.enabled} onToggle={views.toggle} onMove={views.move} />
             <CategoriesButton kind="entrada" />
             <Button size="sm" onClick={() => setEditing('nova')}>
@@ -132,7 +141,6 @@ export function IncomesPage() {
           <div className="filter-bar">
             <FinFilters value={filters} onChange={setFilters} kind="entrada" settings={settings} statuses={STATUSES} withMethod={false} />
             <span className="text-sm text-muted">{filters.period.key === 'tudo' ? 'Todo o período' : `${brDate(filters.period.from)} a ${brDate(filters.period.to)}`}</span>
-            <SearchBox className="ml-auto" label="Buscar nas entradas" value={search} onChange={setSearch} />
           </div>
         )}
 

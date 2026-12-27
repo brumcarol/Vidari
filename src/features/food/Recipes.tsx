@@ -8,6 +8,7 @@ import { matchesQuery, deepText } from '@/lib/search'
 import { dayMonth, todayISO } from '@/lib/format'
 import { CountChips } from '../common/Toolbar'
 import { FavFilter } from '../common/FavFilter'
+import { useThingViews } from '../common/useThingViews'
 import { SearchBox } from '../common/SearchBox'
 import { Stars } from '../watch/parts'
 import { FoodItemDialog } from './parts'
@@ -46,6 +47,7 @@ export function RecipesView({ food, onOpen }: { food: Food; onOpen: (id: string)
   const [fav, setFav] = useState(false)
   const [q, setQ] = useState('')
   const [adding, setAdding] = useState(false)
+  const v = useThingViews('comida-receitas', 'Receitas', 'cada receita num cartão, com a foto e a nota')
   const all = food.items.filter(isRecipe)
   const subs = RECIPE_TYPES.filter((t) => t.group === group && t.sub)
   const shown = all
@@ -59,11 +61,13 @@ export function RecipesView({ food, onOpen }: { food: Food; onOpen: (id: string)
     <>
       <div className="xbar">
         <div className="flex flex-wrap items-center gap-1.5">
+        {v.tabs}
         <FavFilter on={fav} onChange={setFav} />
         <CountChips label="Já fiz ou quero fazer" value={made} onChange={setMade} options={[{ value: 'todas', label: 'Todas', n: all.length }, { value: 'fiz', label: 'Já fiz', n: all.filter((r) => r.uses.length).length }, { value: 'quero', label: 'Quero fazer', n: all.filter((r) => !r.uses.length).length }]} />
         </div>
         <div className="xbar-find">
           <SearchBox className="tb-search" label="Buscar nas receitas" value={q} onChange={setQ} />
+          {v.menu}
           <Button onClick={() => setAdding(true)}>
             <Plus aria-hidden className="h-4 w-4" /> Receita
           </Button>
@@ -77,7 +81,26 @@ export function RecipesView({ food, onOpen }: { food: Food; onOpen: (id: string)
           </div>
         )}
       </div>
-      {shown.length ? (
+      {shown.length && v.view !== 'cards' ? (
+        v.body(
+          shown.map((r) => {
+            const t = recipeTypeOf(r)
+            const rating = recipeRating(r)
+            const color = t?.color ?? '#8a4a36'
+            return {
+              key: r.id,
+              title: r.name,
+              color,
+              image: r.photo ?? null,
+              status: r.uses.length ? { label: madeLabel(r.uses.length), color: '#4e8a6a' } : { label: 'Quero fazer', color: '#8a8399' },
+              facts: [{ label: 'Tipo', value: t?.label ?? 'Receita' }, { label: 'Tempo', value: r.minutes != null ? minutes(r.minutes) : '—' }, { label: 'Porções', value: String(r.servings || 2) }, { label: 'Nota', value: rating ? String(rating).replace('.', ',') : '—' }],
+              note: r.description ?? null,
+              group: { key: t?.group ?? '', label: t?.groupLabel ?? 'Sem tipo', color },
+              onOpen: () => onOpen(r.id),
+            }
+          }),
+        )
+      ) : shown.length ? (
         <div className="rc-grid">
           {shown.map((r) => (
             <RecipeCard key={r.id} food={food} it={r} onClick={() => onOpen(r.id)} />

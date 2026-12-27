@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test'
+import { homeWith, OLD_BLOCKS } from './home'
 import { openFullPage } from './peek'
 
 const todayBR = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' }).format(new Date())
@@ -126,6 +127,7 @@ test('Casa: os exemplos aparecem no bloco Casa do Dashboard e abrem a tarefa', a
   await page.getByRole('button', { name: 'Carregar exemplos' }).click()
   await page.getByRole('button', { name: 'Apagar exemplos' }).waitFor()
   await page.goto('/')
+  await homeWith(page, OLD_BLOCKS)
   const casa = page.getByRole('group', { name: 'Rotina da casa de hoje' })
   await expect(casa.getByRole('checkbox', { name: 'Concluir: Limpar o fogão (exemplo)' })).toBeVisible()
   await casa.getByRole('button', { name: 'Limpar o fogão (exemplo)', exact: true }).click()

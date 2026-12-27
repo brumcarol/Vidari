@@ -1,4 +1,4 @@
-import type { Hobby, WishlistItem } from './entities'
+import { wishOpen, type Hobby, type WishlistItem } from './entities'
 
 /**
  * Wishlist: um item só, em várias páginas. A área diz de onde ele é:
@@ -49,7 +49,7 @@ export function wishGroups(items: WishlistItem[], hobbies: Pick<Hobby, 'id' | 'n
     if (!map.has(g.key)) map.set(g.key, { ...g, items: [], toBuy: 0 })
     const x = map.get(g.key)!
     x.items.push(w)
-    if (w.status !== 'comprado') x.toBuy += w.price ?? 0
+    if (wishOpen(w)) x.toBuy += w.price ?? 0
   }
   // na ordem das categorias (a dos hobbies entra no lugar de Hobbies); dentro de Hobbies, pelo nome
   const rank = (g: WishGroup) => cats.findIndex((c) => c.id === wishCatIdOf(g))

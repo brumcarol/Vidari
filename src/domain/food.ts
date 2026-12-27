@@ -43,7 +43,7 @@ export const STARTER_ITEMS: { cat: string; names: string[] }[] = [
 ]
 
 /** Categorias do Mercado (editáveis): Alimentação aparece nas duas portas; Casa só em Finanças › Compras. */
-export interface MarketCat { id: string; label: string; group: 'alimentacao' | 'casa'; emoji: string }
+export interface MarketCat { id: string; label: string; group: 'alimentacao' | 'casa'; emoji: string; /** as compras dela vão para Compras gerais (no estoque ela continua) */ gerais?: boolean }
 const mk = (group: MarketCat['group'], rows: string[][]): MarketCat[] => rows.map(([id, label, emoji]) => ({ id: id!, label: label!, emoji: emoji!, group }))
 export const DEFAULT_MARKET_CATS: MarketCat[] = [...mk('alimentacao', [
   ['proteinas', 'Proteínas', '🥩'], ['laticinios', 'Laticínios', '🥛'], ['frios', 'Frios', '🧀'], ['frutas', 'Frutas', '🍎'], ['verduras', 'Verduras e legumes', '🥦'], ['mercearia', 'Mercearia', '🥫'], ['massas', 'Massas', '🍝'], ['graos', 'Grãos e cereais', '🍚'], ['temperos', 'Temperos', '🧂'], ['molhos', 'Molhos', '🥣'], ['bebidas', 'Bebidas', '🧃'], ['doces', 'Sobremesas e ingredientes', '🍫'], ['padaria', 'Padaria', '🥖'],
@@ -63,6 +63,8 @@ export const homeCatOf = (name: string): string | null => {
 }
 
 /** Categorias das Compras gerais (editáveis). */
+/** O desenho das categorias que já vêm prontas. */
+export const SHOP_CAT_EMOJI: Record<string, string> = { Beleza: '💄', Roupas: '👗', Acessórios: '👜', Casa: '🛋️', Eletrônicos: '💻', Organização: '🗂️', Estudos: '📚', Espiritualidade: '🕯️', Presentes: '🎁', Gatos: '🐈', Outros: '🛍️' }
 export const DEFAULT_SHOP_CATS = ['Beleza', 'Roupas', 'Acessórios', 'Casa', 'Eletrônicos', 'Organização', 'Estudos', 'Espiritualidade', 'Presentes', 'Gatos', 'Outros']
 
 export const round = (n: number, d = 2) => Math.round(n * 10 ** d) / 10 ** d

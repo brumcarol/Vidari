@@ -147,6 +147,8 @@ export function useReviewDiary(): (r: Review, heading?: string) => DiaryData {
   const albums = useCollection('music_albums').data ?? EMPTY
   const places = useCollection('places').data ?? EMPTY
   const items = useCollection('place_items').data ?? EMPTY
+  const wishes = useCollection('wishlist_items').data ?? EMPTY
+  const shop = useCollection('shop_items').data ?? EMPTY
   return (r, heading) => {
     const qa = answeredList(r.targetType, r.answers)
     const lead = qa.find((x) => x.a === r.answers.frase) ?? qa.find((x) => x.a.length <= 180) ?? null
@@ -157,7 +159,7 @@ export function useReviewDiary(): (r: Review, heading?: string) => DiaryData {
     let ordered: DiaryItem[] | undefined
     let by: string | null | undefined
     let rating = r.rating
-    const tall = !['lugar', 'album'].includes(r.targetType)
+    const tall = !['lugar', 'album', 'desejo', 'compra'].includes(r.targetType)
     if (r.targetType === 'livro') {
       const b = books.find((x) => x.id === r.targetId)
       name = b?.title ?? 'Livro'
@@ -173,6 +175,16 @@ export function useReviewDiary(): (r: Review, heading?: string) => DiaryData {
       name = a?.title ?? 'Álbum'
       image = a?.cover
       by = a?.artist
+    } else if (r.targetType === 'desejo') {
+      const w = wishes.find((x) => x.id === r.targetId)
+      name = w?.title ?? 'Desejo'
+      image = w?.image
+      by = w?.store
+    } else if (r.targetType === 'compra') {
+      const c = shop.find((x) => x.id === r.targetId)
+      name = c?.name ?? 'Compra'
+      image = c?.image
+      by = c?.boughtStore ?? c?.store
     } else if (r.targetType === 'lugar') {
       const p = places.find((x) => x.id === r.targetId)
       name = p?.name ?? 'Lugar'

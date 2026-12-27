@@ -49,6 +49,14 @@ export function ExpensesPage() {
 
   const cats = catsOf(settings, 'variavel')
   const q = search.trim().toLowerCase()
+  // procurar no painel, no calendário ou no histórico leva para a lista, com todo o período
+  const find = (v: string) => {
+    setSearch(v)
+    if (v.trim() && (view === 'panel' || view === 'month' || view === 'history')) {
+      setPicked(views.enabled.includes('list') ? 'list' : 'table')
+      setFilters({ ...filters, period: periodOf('tudo') })
+    }
+  }
   const shown = useMemo(
     () =>
       data.expenses
@@ -105,6 +113,7 @@ export function ExpensesPage() {
         <div className="page-toolbar">
           <ViewTabs label="Visualização das Despesas variáveis" options={OPTIONS} enabled={views.enabled} value={view} onChange={setPicked} />
           <div className="ml-auto flex flex-wrap items-center gap-2">
+            <SearchBox className="tb-search" label="Buscar nos gastos" value={search} onChange={find} />
             <ViewsMenu pageLabel="Despesas variáveis" options={OPTIONS} enabled={views.enabled} onToggle={views.toggle} onMove={views.move} />
             <CategoriesButton kind="variavel" />
             <Button size="sm" onClick={() => add()}>
@@ -122,7 +131,6 @@ export function ExpensesPage() {
               ))}
             </PillGroup>
             <FinFilters value={filters} onChange={setFilters} kind="variavel" settings={settings} />
-            <SearchBox className="ml-auto" label="Buscar nos gastos" value={search} onChange={setSearch} />
           </div>
         )}
 

@@ -24,7 +24,7 @@ test('menu: o nome do pilar abre o painel e a setinha mostra as páginas', async
   const toggle = nav.getByRole('button', { name: /as páginas de Finanças/ })
   if ((await toggle.getAttribute('aria-expanded')) === 'false') await toggle.click()
   await expect(nav.getByRole('link', { name: 'Entradas' })).toBeVisible()
-  await expect(nav.getByRole('link', { name: 'Wishlist' })).toBeVisible()
+  await expect(nav.getByRole('link', { name: 'Wishlist', exact: true })).toBeVisible()
   // a setinha só recolhe, sem sair da página
   await toggle.click()
   await expect(nav.getByRole('link', { name: 'Entradas' })).toHaveCount(0)
@@ -64,8 +64,7 @@ test('Finanças: entradas, contas, gastos, reserva e investimento fecham o mês 
   // 22/12: o Painel do mês vem primeiro, com “Recebi”
   await expect(page.getByRole('button', { name: 'Recebi Salário' })).toHaveCount(1)
   await page.getByRole('button', { name: 'Recebi Salário' }).click()
-  await expect(page.getByRole('heading', { name: 'Recebidas' })).toBeVisible()
-  await expect(stat(page, 'Recebido')).toContainText(brl('3.000,00'))
+  await expect(stat(page, 'Já recebi')).toContainText(brl('3.000,00'))
   // tocar na entrada abre a paginazinha (não mais direto o editar)
   await page.getByRole('region', { name: 'Entradas do mês' }).getByRole('button', { name: /^Salário/ }).click()
   await expect(page.getByRole('dialog', { name: 'Paginazinha' })).toContainText('Recebido')
@@ -81,9 +80,9 @@ test('Finanças: entradas, contas, gastos, reserva e investimento fecham o mês 
   await d.getByRole('button', { name: 'Adicionar conta' }).click()
   // 22/12: o Painel do mês vem primeiro: “✓ Paguei” leva a conta para Pagas
   const panelF = page.getByRole('group', { name: /^Despesas fixas de / })
-  await expect(panelF).toContainText('Contas do mês')
+  await expect(panelF).toContainText('Próxima')
   await page.getByRole('button', { name: 'Paguei Aluguel' }).click()
-  await expect(page.getByRole('heading', { name: 'Pagas' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Aluguel: paga. Desfazer' })).toBeVisible()
   await expect(page.getByText(/paga em/).first()).toBeVisible()
   await expect(panelF.locator('.fin-tile').filter({ hasText: 'Já paguei' })).toContainText(brl('1.200,00'))
   await page.getByRole('tablist', { name: 'Visualização das Despesas fixas' }).getByRole('tab', { name: 'Do mês', exact: true }).click()
@@ -162,11 +161,21 @@ test('Finanças: entradas, contas, gastos, reserva e investimento fecham o mês 
   await expect(stat(page, 'Guardado no mês')).toContainText(brl('1.300,00'))
   // 22/12: o painel novo mostra o que ainda dá para gastar e a reserva perto da meta
   await expect(page.getByRole('region', { name: 'Ainda posso gastar' })).toContainText('acima')
-  await expect(page.getByRole('region', { name: 'Vence nos próximos dias' })).toContainText(/Reserva de emergência: R\$\s300,00 de R\$\s6\.000,00/)
-  await expect(page.getByRole('region', { name: 'Para onde foi' }).locator('tr').filter({ hasText: 'Contas sem categoria' })).toContainText('69%')
+  await expect(stat(page, '5% de')).toContainText(/R\$\s300,00\s*5% de R\$\s6\.000,00/)
+  await expect(page.getByRole('region', { name: 'Onde foi o dinheiro' }).locator('.fin-flow').filter({ hasText: 'Contas sem categoria' })).toContainText('69%')
+  await page.getByText('Comparar com o mês passado e ver os gráficos').click()
   // patrimônio = 970 + 300 + 1.010
   await expect(page.getByRole('region', { name: /^Resumo de/ }).getByRole('row', { name: /Patrimônio no fim do mês/ })).toContainText(brl('2.280,00'))
   await expect(page.getByRole('region', { name: 'Entradas × saídas' })).toBeVisible()
+
+  // 27/12: “Tudo” junta investimentos e reserva, e a busca de Finanças acha qualquer lançamento
+  await page.getByLabel('Buscar nas Finanças').fill('aluguel')
+  await expect(page.getByText('Aluguel').first()).toBeVisible()
+  await expect(page.getByRole('region', { name: 'Ainda posso gastar' })).toHaveCount(0)
+  await page.goto('/pilares/financas/investimentos-e-reservas')
+  await expect(stat(page, 'Guardado')).toContainText(brl('1.310,00'))
+  await expect(page.getByRole('region', { name: 'Carteira' })).toContainText('Tesouro Selic')
+  await page.goto('/pilares/financas')
 
   // 8) fechamentos: o mês aparece com o saldo final
   await page.getByRole('tab', { name: 'Fechamentos' }).click()

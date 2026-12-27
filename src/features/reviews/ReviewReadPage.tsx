@@ -14,8 +14,8 @@ import { ReviewWriter, type WriterTarget } from '../watch/ReviewWriter'
 import { SEE, useSeeTarget } from './readTarget'
 import { ReviewDiary, useReviewDiary } from './ReviewDiary'
 
-const KIND_ONE: Record<Review['targetType'], string> = { filme: 'Filme', serie: 'Série', temporada: 'Temporada', episodio: 'Episódio', franquia: 'Coleção', livro: 'Livro', saga: 'Saga', lugar: 'Lugar', album: 'Álbum' }
-const COLOR: Record<Review['targetType'], string> = { filme: '#6b4c9a', serie: '#4a6fa8', temporada: '#4a6fa8', episodio: '#4a6fa8', franquia: '#6b4c9a', livro: '#3f7d5e', saga: '#8a5a3c', lugar: '#b8486a', album: '#2c6a80' }
+const KIND_ONE: Record<Review['targetType'], string> = { filme: 'Filme', serie: 'Série', temporada: 'Temporada', episodio: 'Episódio', franquia: 'Coleção', livro: 'Livro', saga: 'Saga', lugar: 'Lugar', album: 'Álbum', desejo: 'Desejo', compra: 'Compra' }
+const COLOR: Record<Review['targetType'], string> = { filme: '#6b4c9a', serie: '#4a6fa8', temporada: '#4a6fa8', episodio: '#4a6fa8', franquia: '#6b4c9a', livro: '#3f7d5e', saga: '#8a5a3c', lugar: '#b8486a', album: '#2c6a80', desejo: '#9a3560', compra: '#9a3560' }
 /** O endereço da leitura de um item de lugar (a avaliação dele mora no próprio item). */
 export const itemReadId = (id: string) => `item-${id}`
 

@@ -167,6 +167,7 @@ function FoodItemFormBody({ food, onClose, item, preset }: Parameters<typeof Foo
     stock: numIn(base.stock),
     stockMin: numIn(base.stockMin),
     stockIdeal: numIn(base.stockIdeal),
+    brand: base.brand ?? '',
     location: base.location ?? '',
     priceEst: numIn(base.priceEst),
     servings: numIn(base.servings ?? 2),
@@ -197,6 +198,7 @@ function FoodItemFormBody({ food, onClose, item, preset }: Parameters<typeof Foo
       unit: f.unit.trim() || null,
       stockMin: num(f.stockMin),
       stockIdeal: num(f.stockIdeal),
+      ...(stocky ? { brand: f.brand.trim().slice(0, 120) || null } : {}),
       location: f.location.trim() || null,
       priceEst: num(f.priceEst),
       servings: num(f.servings) && num(f.servings)! > 0 ? num(f.servings)! : 2,
@@ -257,6 +259,7 @@ function FoodItemFormBody({ food, onClose, item, preset }: Parameters<typeof Foo
         <TextArea label="Descrição" value={f.description} onChange={set('description')} rows={2} />
         {stocky ? (
           <div className="grid gap-3 tablet:grid-cols-3">
+            <TextField label="Marca" value={f.brand} onChange={set('brand')} />
             <TextField label="Unidade (g, kg, ml, L, un…)" value={f.unit} onChange={set('unit')} />
             {!item && <TextField label="Tenho agora" value={f.stock} onChange={set('stock')} inputMode="decimal" />}
             <TextField label="Mínimo" value={f.stockMin} onChange={set('stockMin')} inputMode="decimal" />

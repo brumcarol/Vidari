@@ -1,4 +1,6 @@
 import { NotionTable, textCol, type NotionSettings } from '../common/NotionTable'
+import { matchesQuery } from '@/lib/search'
+import { SearchBox } from '../common/SearchBox'
 import { useMemo, useState } from 'react'
 import { useNavigate, useSearch } from '@tanstack/react-router'
 import { ArrowDownLeft, ArrowUpRight, ExternalLink, LineChart, Pencil, Plus, Settings2, SlidersHorizontal } from 'lucide-react'
@@ -9,7 +11,7 @@ import { addMonthsYM, catsOf, fmtBRL, monthSummary, investStateAt, investTotalsA
 import { todayISO } from '@/lib/format'
 import { cn } from '@/lib/cn'
 import { PageHeader } from '../common/PageHeader'
-import { Tile } from './MonthPanels'
+import { Tile, FinLine } from './MonthPanels'
 import { usePageViews, ViewsMenu, ViewTabs } from '../common/PageViews'
 import { ForeignView } from '../catalog/ForeignView'
 import { NO_DATES } from '../catalog/adapters'
@@ -25,7 +27,7 @@ const IDS = ['cards', 'table', 'history'] as const
 type VView = (typeof IDS)[number] | AnyView
 const OPTIONS = allViewOptions(IDS, { cards: 'um cartão por investimento, com as movimentações', history: 'todas as movimentações e a evolução' }, { cards: 'Carteira', history: 'Histórico' }, { things: true })
 const DEFAULTS: VView[] = ['cards', 'table', 'history']
-type Tab = 'investimentos' | 'reserva'
+type Tab = 'tudo' | 'investimentos' | 'reserva'
 
 /**
  * Finanças › Investimentos e reservas: duas abas. Aportes e depósitos saem do saldo disponível e entram aqui (não são gastos);
@@ -36,21 +38,118 @@ export function InvestmentsPage() {
   const page = pageByKey('financas-investimentos')!
   const search = useSearch({ strict: false }) as { aba?: string }
   const navigate = useNavigate()
-  const tab: Tab = search.aba === 'reserva' ? 'reserva' : 'investimentos'
-  const setTab = (t: Tab) => void navigate({ to: '.', search: t === 'reserva' ? { aba: 'reserva' } : {}, replace: true } as never)
+  const tab: Tab = search.aba === 'reserva' || search.aba === 'investimentos' ? search.aba : 'tudo'
+  const setTab = (t: Tab) => void navigate({ to: '.', search: t === 'tudo' ? {} : { aba: t }, replace: true } as never)
   return (
     <>
       <PageHeader page={page} />
       <div className="fin-page mx-auto flex max-w-[1240px] flex-col gap-4 px-4 pb-48 pt-6 tablet:px-8 tablet:pb-36">
         <PillGroup active={tab} className="view-tabs self-start" role="tablist" aria-label="Investimentos ou reserva">
-          {(['investimentos', 'reserva'] as const).map((t) => (
+          {(['tudo', 'investimentos', 'reserva'] as const).map((t) => (
             <button key={t} type="button" role="tab" aria-selected={tab === t} className="view-tab" onClick={() => setTab(t)}>
-              {t === 'reserva' ? 'Reserva de emergência' : 'Investimentos'}
+              {t === 'tudo' ? 'Tudo' : t === 'reserva' ? 'Reserva' : 'Investimentos'}
             </button>
           ))}
         </PillGroup>
-        {tab === 'investimentos' ? <InvestmentsTab /> : <ReserveTab />}
+        {tab === 'tudo' ? <AllTab onTab={setTab} /> : tab === 'investimentos' ? <InvestmentsTab /> : <ReserveTab />}
       </div>
+    </>
+  )
+}
+
+/* ---------- tudo (prévia de 27/12) ---------- */
+
+/** O guardado numa olhada: quanto tem, quanto rendeu, a reserva perto da meta e a carteira. As contas são as mesmas das outras abas. */
+function AllTab({ onTab }: { onTab: (t: Tab) => void }) {
+  const { data, loading } = useFinData()
+  const { settings } = useFinSettings()
+  const openItem = useOpenItem()
+  const today = todayISO()
+  const [q, setQ] = useState('')
+  const [adding, setAdding] = useState(false)
+  const [newRes, setNewRes] = useState(false)
+  const totals = investTotalsAt(data, today)
+  const reserves = [...data.reserves].sort((a, b) => a.position - b.position || a.createdAt.localeCompare(b.createdAt)).map((r) => ({ r, p: reserveProgress(r, data, settings, today) }))
+  const saved = sum(reserves.map((x) => x.p.balance))
+  const now = ymOf(today)
+  const inOf = (m: string) => sum([...data.investMoves.filter((x) => x.kind === 'aporte' && ymOf(x.date) === m).map((x) => x.amount), ...data.reserveMoves.filter((x) => x.kind === 'deposito' && ymOf(x.date) === m).map((x) => x.amount)])
+  const fixed = sum(data.bills.filter((b) => ymOf(b.dueDate) === now).map((b) => b.amount))
+  const list = data.investments.filter((i) => matchesQuery(`${i.name} ${i.institution ?? ''} ${catOf(settings, 'investimento', i.category).name}`, q)).map((inv) => ({ inv, st: investStateAt(inv, data.investMoves, today) }))
+  // o ritmo da reserva: a média dos depósitos menos as retiradas nos últimos 3 meses
+  const pace = (id: string) => sum(data.reserveMoves.filter((m) => m.reserveId === id && m.kind !== 'ajuste' && ymOf(m.date) >= addMonthsYM(now, -2)).map((m) => (m.kind === 'retirada' ? -m.amount : m.amount))) / 3
+  if (loading) return <p className="m-0 text-sm text-muted">Carregando…</p>
+  return (
+    <>
+      <div className="fin-alltools flex flex-wrap items-center gap-2">
+        <SearchBox className="tb-search" label="Buscar investimento" value={q} onChange={setQ} />
+        <CategoriesButton kind="investimento" />
+        <Button size="sm" onClick={() => setAdding(true)}>
+          <Plus aria-hidden /> Novo investimento
+        </Button>
+      </div>
+      <div className="fin-tiles" role="group" aria-label="O que está guardado">
+        <Tile label="Guardado" value={fmtBRL(sum([totals.current, saved]))} sub="investimentos e reserva" />
+        <Tile label={totals.gain >= 0 ? 'Rendeu' : 'Perdeu'} value={fmtBRL(Math.abs(totals.gain))} sub="desde o começo" tone={totals.gain < 0 ? 'bad' : undefined} />
+        <Tile label="Neste mês" value={fmtBRL(inOf(now))} sub="aportes e depósitos" />
+        <Tile label="Reserva" value={fixed > 0 && saved > 0 ? `${(saved / fixed).toFixed(1).replace('.', ',').replace(',0', '')} meses` : fmtBRL(saved)} sub={fixed > 0 && saved > 0 ? 'das contas fixas' : 'guardado'} />
+      </div>
+      <div className="fin-two">
+        {(reserves.length ? reserves : [null]).map((x) => {
+          if (!x)
+            return (
+              <section key="sem" className="card fin-card" aria-label="Reserva de emergência">
+                <header>
+                  <h2>Reserva de emergência</h2>
+                </header>
+                <p className="m-0 mb-3 text-sm text-muted">Um valor ou alguns meses das suas contas, guardado para imprevistos.</p>
+                <Button size="sm" variant="secondary" onClick={() => setNewRes(true)}>
+                  Criar a reserva
+                </Button>
+              </section>
+            )
+          const m = pace(x.r.id)
+          const months = m > 0 && x.p.left ? Math.ceil(x.p.left / m) : null
+          return (
+            <section key={x.r.id} className="card fin-card" aria-label={x.r.name}>
+              <header>
+                <h2>{x.r.name}</h2>
+                <button type="button" onClick={() => onTab('reserva')}>
+                  abrir
+                </button>
+              </header>
+              <div className="fin-ring-box">
+                <span className="fin-ring" style={{ '--p': `${Math.min(100, x.p.pct ?? 0)}%` } as React.CSSProperties}>
+                  <b>{x.p.pct != null ? `${Math.round(x.p.pct)}%` : '—'}</b>
+                </span>
+                <span>
+                  {fmtBRL(x.p.balance)}
+                  {x.p.goal != null && ` de ${fmtBRL(x.p.goal)}`}
+                </span>
+                <small>{x.p.goal == null ? 'sem meta ainda' : !x.p.left ? 'meta alcançada' : months ? `com ${fmtBRL(m)} por mês, você chega lá em ${months} ${months === 1 ? 'mês' : 'meses'}` : `faltam ${fmtBRL(x.p.left)}`}</small>
+              </div>
+            </section>
+          )
+        })}
+        <section className="card fin-card" aria-label="Carteira">
+          <header>
+            <h2>Carteira</h2>
+            <button type="button" onClick={() => onTab('investimentos')}>
+              ver tudo
+            </button>
+          </header>
+          {list.length ? (
+            <ul className="fin-lines">
+              {list.map(({ inv, st }) => (
+                <FinLine key={inv.id} cat={catOf(settings, 'investimento', inv.category)} title={inv.name} sub={st.valueDate ? `atualizado em ${brDate(st.valueDate)}` : 'pelo que foi aportado'} value={st.current} onOpen={() => openItem('investimento', inv.id)} />
+              ))}
+            </ul>
+          ) : (
+            <p className="m-0 text-sm text-muted">{q ? 'Nenhum investimento com esse nome.' : 'Nenhum investimento ainda.'}</p>
+          )}
+        </section>
+      </div>
+      <InvestmentDialog open={adding} investment={null} onClose={() => setAdding(false)} />
+      <ReserveDialog open={newRes} reserve={null} onClose={() => setNewRes(false)} />
     </>
   )
 }
@@ -68,9 +167,10 @@ function InvestmentsTab() {
   const views = usePageViews('financas-investimentos', 'fin_investments', OPTIONS, DEFAULTS)
   const [picked, setPicked] = useState<VView | null>(null)
   const view: VView = picked && views.enabled.includes(picked) ? picked : (views.enabled[0] ?? 'cards')
+  const [q, setQ] = useState('')
   const list = useMemo(() => [...data.investments].sort((a, b) => a.position - b.position || a.name.localeCompare(b.name)), [data.investments])
   const totals = investTotalsAt(data, today)
-  const states = list.map((inv) => ({ inv, st: investStateAt(inv, data.investMoves, today) }))
+  const states = list.filter((i) => matchesQuery(`${i.name} ${i.institution ?? ''} ${i.rate ?? ''} ${i.notes ?? ''} ${catOf(settings, 'investimento', i.category).name}`, q)).map((inv) => ({ inv, st: investStateAt(inv, data.investMoves, today) }))
   const year = lastMonths(ymOf(today), 12)
   const evo = useMemo(() => year.map((m) => investTotalsAt(data, lastDay(m) < today ? lastDay(m) : today)), [data, year.join(), today]) // eslint-disable-line react-hooks/exhaustive-deps
   const byType = useMemo(() => {
@@ -87,6 +187,7 @@ function InvestmentsTab() {
       <div className="page-toolbar">
         <ViewTabs label="Visualização dos Investimentos" options={OPTIONS} enabled={views.enabled} value={view} onChange={setPicked} />
         <div className="ml-auto flex flex-wrap items-center gap-2">
+          <SearchBox className="tb-search" label="Buscar investimento" value={q} onChange={setQ} />
           <ViewsMenu pageLabel="Investimentos" options={OPTIONS} enabled={views.enabled} onToggle={views.toggle} onMove={views.move} />
           <CategoriesButton kind="investimento" />
           <Button size="sm" onClick={() => setEditing('novo')}>

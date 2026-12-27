@@ -18,7 +18,7 @@ import { BillDialog, SeriesDialog } from './dialogs'
 import { BillsPanel, useIntroduceView } from './MonthPanels'
 import { SeriesList } from './IncomesPage'
 import { brDate, dayTitle, FinMonthGrid, FinRow, MonthlyHistory, monthsFrom, RepeatTag } from './shared'
-import { CatCap, CategoriesButton, CatTag, catMatches, catOf, FIN_STATUS_LABEL, FinBadge, FinEmpty, FinFilters, initialFilters, Money, MonthNav, type FilterState } from './ui'
+import { CatCap, CategoriesButton, CatTag, catMatches, catOf, FIN_STATUS_LABEL, FinBadge, FinEmpty, FinFilters, initialFilters, Money, MonthNav, type FilterState, periodOf } from './ui'
 import { monthGroup } from '@/features/common/TableGroups'
 import { NotionTable, textCol, type NotionSettings } from '@/features/common/NotionTable'
 import { useOpenItem } from '../item/useOpenItem'
@@ -56,6 +56,14 @@ export function BillsPage() {
   const recs = data.recurrences.filter((r) => r.kind === 'fixa')
   const recOf = (b: FinBill) => (b.recurrenceId ? recs.find((r) => r.id === b.recurrenceId) : undefined)
   const q = search.trim().toLowerCase()
+  // procurar no painel, no calendário ou no histórico leva para a lista, com todo o período
+  const find = (v: string) => {
+    setSearch(v)
+    if (v.trim() && (view === 'panel' || view === 'month' || view === 'history' || view === 'list')) {
+      setPicked(views.enabled.includes('table') ? 'table' : 'table')
+      setFilters({ ...filters, period: periodOf('tudo') })
+    }
+  }
   const match = (b: FinBill) => catMatches(cats, filters.cat, b.category) && (!filters.method || b.paymentMethod === filters.method) && (!filters.status || billStatus(b, today) === filters.status) && (!q || `${b.name} ${b.notes ?? ''}`.toLowerCase().includes(q))
   // a lista do mês usa o mês escolhido; a tabela e as outras, o período dos filtros
   const ofMonth = useMemo(() => data.bills.filter((b) => b.dueDate >= firstDay(ym) && b.dueDate <= lastDay(ym)), [data.bills, ym])
@@ -113,6 +121,7 @@ export function BillsPage() {
         <div className="page-toolbar">
           <ViewTabs label="Visualização das Despesas fixas" options={OPTIONS} enabled={views.enabled} value={view} onChange={setPicked} />
           <div className="ml-auto flex flex-wrap items-center gap-2">
+            <SearchBox className="tb-search" label="Buscar nas contas" value={search} onChange={find} />
             <ViewsMenu pageLabel="Despesas fixas" options={OPTIONS} enabled={views.enabled} onToggle={views.toggle} onMove={views.move} />
             <CategoriesButton kind="fixa" />
             <Button size="sm" onClick={() => setEditing('nova')}>
@@ -147,7 +156,6 @@ export function BillsPage() {
               <MonthNav ym={ym} onChange={setYm} />
               <div className="ml-auto flex flex-wrap items-center gap-2">
                 <FinFilters value={filters} onChange={setFilters} kind="fixa" settings={settings} statuses={STATUSES} periods={[]} />
-                <SearchBox label="Buscar nas contas" value={search} onChange={setSearch} />
               </div>
             </div>
             <StatStrip
@@ -198,7 +206,6 @@ export function BillsPage() {
             <div className="filter-bar">
               <FinFilters value={filters} onChange={setFilters} kind="fixa" settings={settings} statuses={STATUSES} />
               <span className="text-sm text-muted">{filters.period.key === 'tudo' ? 'Todo o período' : `${brDate(filters.period.from)} a ${brDate(filters.period.to)}`}</span>
-              <SearchBox className="ml-auto" label="Buscar nas contas" value={search} onChange={setSearch} />
             </div>
             {!periodShown.length ? (
               <FinEmpty title="Nada com estes filtros">Mude o período ou limpe os filtros.</FinEmpty>

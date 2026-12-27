@@ -9,10 +9,10 @@ import type { GItem } from '../catalog/ItemViews'
 import { allViewOptions, type AnyView } from '../catalog/options'
 import { usePageViews, ViewsMenu, ViewTabs } from '../common/PageViews'
 import { useCollection, useUpdate } from '@/data/hooks'
-import { isRecipe, RECIPE_COLOR, recipeTypeOf } from '@/domain/food'
+import { fmtMoney, isRecipe, RECIPE_COLOR, recipeTypeOf } from '@/domain/food'
 import { phraseOf, usesInOrder } from '../food/recipeUses'
 import { Button, EmptyState } from '@/design-system/components'
-import type { Book, MusicAlbum, Place, Review, Saga, Title, MusicTrack } from '@/domain/entities'
+import type { Book, MusicAlbum, Place, Review, Saga, Title, MusicTrack, ShopItem, WishlistItem } from '@/domain/entities'
 import { sagaBooks, sagaFinishedOn, sagaStatus } from '@/domain/sagas'
 import { HardBook, sagaAsBook, type HardLike } from '../books/HardBook'
 import { useMigrateAlbumReviews } from './migrateAlbumReviews'
@@ -46,17 +46,18 @@ const OTHER_HUBS: { key: string; label: string; path: string; icon: string; colo
   { key: 'biblioteca', label: 'Biblioteca', path: '/biblioteca/diario-de-leitura', icon: 'library', color: '#7a5338', kinds: ['livro', 'saga'] },
   { key: 'explorar', label: 'Explorar', path: '/explorar/avaliacoes', icon: 'compass', color: '#8a4a7a', kinds: ['lugar'] },
   { key: 'ouvir', label: 'Ouvir', path: '/ouvir/avaliacoes', icon: 'headphones', color: '#2c6a80', kinds: ['album'] },
+  { key: 'compras', label: 'Compras', path: '/pilares/financas/compras/avaliacoes', icon: 'shopping-basket', color: '#9a3560', kinds: ['desejo', 'compra'] },
 ]
 
 /** Os tipos de avaliação que uma página de Avaliações mostra. */
-export type HubKind = 'filme' | 'serie' | 'livro' | 'saga' | 'lugar' | 'album'
-const KIND_LABELS: Record<HubKind, string> = { filme: 'Filmes', serie: 'Séries', livro: 'Livros', saga: 'Sagas', lugar: 'Lugares', album: 'Álbuns' }
-const KIND_OF: Record<Review['targetType'], HubKind> = { filme: 'filme', franquia: 'filme', serie: 'serie', temporada: 'serie', episodio: 'serie', livro: 'livro', lugar: 'lugar', saga: 'saga', album: 'album' }
+export type HubKind = 'filme' | 'serie' | 'livro' | 'saga' | 'lugar' | 'album' | 'desejo' | 'compra'
+const KIND_LABELS: Record<HubKind, string> = { filme: 'Filmes', serie: 'Séries', livro: 'Livros', saga: 'Sagas', lugar: 'Lugares', album: 'Álbuns', desejo: 'Wishlist', compra: 'Compras' }
+const KIND_OF: Record<Review['targetType'], HubKind> = { filme: 'filme', franquia: 'filme', serie: 'serie', temporada: 'serie', episodio: 'serie', livro: 'livro', lugar: 'lugar', saga: 'saga', album: 'album', desejo: 'desejo', compra: 'compra' }
 /** Sagas e Álbuns entraram depois: a chave das visualizações guardadas continua a mesma de antes deles. */
-const LATER_KINDS: HubKind[] = ['saga', 'album']
+const LATER_KINDS: HubKind[] = ['saga', 'album', 'desejo', 'compra']
 /** O gênero de cada tipo (o filtro de gênero usa o dos livros para as sagas e o das músicas para os álbuns). */
 /** A cor do cartão de cada tipo (a mesma da página de ler) e os que têm capa em pé. */
-const KIND_HEX: Record<HubKind, string> = { filme: '#6b4c9a', serie: '#4a6fa8', livro: '#3f7d5e', saga: '#8a5a3c', lugar: '#b8486a', album: '#2c6a80' }
+const KIND_HEX: Record<HubKind, string> = { filme: '#6b4c9a', serie: '#4a6fa8', livro: '#3f7d5e', saga: '#8a5a3c', lugar: '#b8486a', album: '#2c6a80', desejo: '#9a3560', compra: '#9a3560' }
 const TALL: HubKind[] = ['filme', 'serie', 'livro', 'saga']
 const GENRE_KIND: Partial<Record<HubKind, 'filme' | 'serie' | 'livro' | 'musica'>> = { filme: 'filme', serie: 'serie', livro: 'livro', saga: 'livro', album: 'musica' }
 /** A capa de frente: livros e sagas de capa dura (pedido de 09/12); o resto em pôster. */
@@ -105,6 +106,10 @@ export function albumTarget(a: MusicAlbum, updateAlbum: (id: string, rating: num
   return { ref: { targetType: 'album', targetId: a.id }, label: a.title, kindLabel: 'Álbum', poster: a.cover, finishedOn: null, onSaved: (d, status) => status === 'feita' && updateAlbum(a.id, d.rating ?? null) }
 }
 
+/** O alvo da escrita guiada de um desejo que chegou e de uma compra (as mesmas perguntas). */
+export const wishTarget = (w: Pick<WishlistItem, 'id' | 'title' | 'image'>): WriterTarget => ({ ref: { targetType: 'desejo', targetId: w.id }, label: w.title, kindLabel: 'Wishlist', poster: w.image, finishedOn: null })
+export const purchaseTarget = (s: Pick<ShopItem, 'id' | 'name' | 'image' | 'boughtOn'>): WriterTarget => ({ ref: { targetType: 'compra', targetId: s.id }, label: s.name, kindLabel: 'Compra', poster: s.image, finishedOn: s.boughtOn ?? null })
+
 /** O alvo da escrita guiada de um lugar do Explorar (a nota vai também para o lugar). */
 export function placeTarget(p: Place, updatePlace: (id: string, rating: number | null) => void): WriterTarget {
   return { ref: { targetType: 'lugar', targetId: p.id }, label: p.name, kindLabel: 'Lugar', poster: p.photo, finishedOn: p.visitedOn ?? null, onSaved: (d, status) => status === 'feita' && updatePlace(p.id, d.rating ?? null) }
@@ -123,6 +128,10 @@ export function ReviewsHub({ scope, emptyPending, withSummary = false, search: s
   const plq = useCollection('places')
   const sgq = useCollection('sagas')
   const alq = useCollection('music_albums')
+  const wq = useCollection('wishlist_items')
+  const shq = useCollection('shop_items')
+  const wishes = wq.data ?? EMPTY
+  const shop = shq.data ?? EMPTY
   const sagas = sgq.data ?? EMPTY
   const albums = (alq.data ?? EMPTY).filter((a) => !a.deletedAt)
   const updateAlbum = useUpdate('music_albums')
@@ -139,6 +148,8 @@ export function ReviewsHub({ scope, emptyPending, withSummary = false, search: s
     if (r.targetType === 'livro') return has(bq.data)
     if (r.targetType === 'saga') return has(sgq.data)
     if (r.targetType === 'album') return has(alq.data)
+    if (r.targetType === 'desejo') return has(wq.data)
+    if (r.targetType === 'compra') return has(shq.data)
     if (r.targetType === 'lugar') return has(plq.data)
     if (r.targetType === 'franquia') return has(fq.data)
     return has(tq.data)
@@ -218,6 +229,22 @@ export function ReviewsHub({ scope, emptyPending, withSummary = false, search: s
       if (r?.status === 'feita') continue
       pending.push({ key: `album:${a.id}`, kind: 'album', genreIds: a.genreIds, label: a.title, sub: a.artist ? `Álbum · ${a.artist}` : 'Álbum', poster: a.cover, date: (r ? localDayOf(r.updatedAt) : localDayOf(a.createdAt)), draft: r?.status === 'rascunho', target: albumTarget(a, saveAlbumRating) })
     }
+  // o que chegou da Wishlist e o que foi comprado em Compras gerais; do Mercado, só o que ela escolher (a estrela no Histórico)
+  if (scope.includes('desejo'))
+    for (const w of wishes) {
+      if (w.deletedAt || w.status !== 'comprado') continue
+      const r = all.find((x) => x.targetType === 'desejo' && x.targetId === w.id)
+      if (r?.status === 'feita') continue
+      pending.push({ key: `desejo:${w.id}`, kind: 'desejo', genreIds: [], label: w.title, sub: ['Wishlist', w.price != null ? fmtMoney(w.price) : null].filter(Boolean).join(' · '), poster: w.image, date: localDayOf(w.updatedAt), draft: r?.status === 'rascunho', target: wishTarget(w) })
+    }
+  if (scope.includes('compra'))
+    for (const s of shop) {
+      if (s.deletedAt || s.status !== 'comprado') continue
+      const r = all.find((x) => x.targetType === 'compra' && x.targetId === s.id)
+      // o que veio da Wishlist é avaliado lá, uma vez só
+      if (r ? r.status === 'feita' : s.kind !== 'geral' || s.origin === 'wishlist') continue
+      pending.push({ key: `compra:${s.id}`, kind: 'compra', genreIds: [], label: s.name, sub: [s.kind === 'geral' ? 'Compras gerais' : 'Mercado', s.paid != null ? fmtMoney(s.paid) : null].filter(Boolean).join(' · '), poster: s.image, date: s.boughtOn ?? localDayOf(s.updatedAt), draft: r?.status === 'rascunho', target: purchaseTarget(s) })
+    }
   if (scope.includes('lugar'))
     for (const p of places) {
       if (p.status !== 'visitado') continue
@@ -248,6 +275,16 @@ export function ReviewsHub({ scope, emptyPending, withSummary = false, search: s
         const target: WriterTarget = a ? albumTarget(a, saveAlbumRating) : { ref: { targetType: 'album', targetId: r.targetId }, label, kindLabel: 'Álbum', finishedOn: null }
         return { ...base, label, sub: a?.artist ? `álbum · ${a.artist}` : 'álbum', poster: a?.cover, genreIds: a?.genreIds ?? [], words: [label, deepText(a), ...words].join(' '), target }
       }
+      if (r.targetType === 'desejo') {
+        const w = wishes.find((x) => x.id === r.targetId)
+        const label = w?.title ?? 'Desejo excluído'
+        return { ...base, label, sub: ['Wishlist', w?.price != null ? fmtMoney(w.price) : null].filter(Boolean).join(' · '), poster: w?.image, genreIds: [], words: [label, deepText(w), ...words].join(' '), target: w ? wishTarget(w) : { ref: { targetType: 'desejo', targetId: r.targetId }, label, kindLabel: 'Wishlist' } }
+      }
+      if (r.targetType === 'compra') {
+        const s = shop.find((x) => x.id === r.targetId)
+        const label = s?.name ?? 'Compra excluída'
+        return { ...base, label, sub: [s?.kind === 'geral' ? 'Compras gerais' : 'Mercado', s?.paid != null ? fmtMoney(s.paid) : null].filter(Boolean).join(' · '), poster: s?.image, genreIds: [], words: [label, deepText(s), ...words].join(' '), target: s ? purchaseTarget(s) : { ref: { targetType: 'compra', targetId: r.targetId }, label, kindLabel: 'Compra' } }
+      }
       if (k === 'livro') {
         const b = bookOf(r.targetId)
         const label = b?.title ?? 'Livro excluído'
@@ -276,7 +313,7 @@ export function ReviewsHub({ scope, emptyPending, withSummary = false, search: s
 
   // ★ Favoritas: o filme, a série ou o livro marcado com a estrelinha
   const favOf = (d: Done) =>
-    d.kind === 'livro' ? !!bookOf(d.review.targetId)?.favorite : d.kind === 'saga' ? !!sagas.find((x) => x.id === d.review.targetId)?.favorite : d.kind === 'album' ? !!albums.find((x) => x.id === d.review.targetId)?.favorite : d.kind === 'lugar' ? false : !!titles.find((x) => x.id === d.review.targetId)?.favorite
+    d.kind === 'livro' ? !!bookOf(d.review.targetId)?.favorite : d.kind === 'saga' ? !!sagas.find((x) => x.id === d.review.targetId)?.favorite : d.kind === 'album' ? !!albums.find((x) => x.id === d.review.targetId)?.favorite : d.kind === 'desejo' ? !!wishes.find((x) => x.id === d.review.targetId)?.favorite : d.kind === 'lugar' || d.kind === 'compra' ? false : !!titles.find((x) => x.id === d.review.targetId)?.favorite
   // a página geral (todos os tipos) não tem gênero nem ano: não valem para tudo
   const general = scope.length > 2
   const genre = genreFilterId(genreF)
@@ -309,7 +346,7 @@ export function ReviewsHub({ scope, emptyPending, withSummary = false, search: s
   const showGenre = mediaKinds.length > 0 && kind !== 'lugar'
   const genreKind = kind ? (GENRE_KIND[kind] ?? mediaKinds) : mediaKinds
   const verb = (k: HubKind) => (k === 'lugar' ? 'foi' : 'terminou')
-  const KIND_COLOR: Record<HubKind, string> = { filme: 'var(--v-brand)', serie: 'var(--v-status-em-andamento)', livro: 'var(--v-status-concluido)', saga: '#8a5a3c', lugar: 'var(--v-status-pendente)', album: '#2c6a80' }
+  const KIND_COLOR: Record<HubKind, string> = { filme: 'var(--v-brand)', serie: 'var(--v-status-em-andamento)', livro: 'var(--v-status-concluido)', saga: '#8a5a3c', lugar: 'var(--v-status-pendente)', album: '#2c6a80', desejo: '#9a3560', compra: '#9a3560' }
   const gItemOf = (d: Done): GItem => ({
     key: d.key,
     props: { scope: 'avaliacao', id: d.key },
@@ -335,7 +372,7 @@ export function ReviewsHub({ scope, emptyPending, withSummary = false, search: s
     tall: TALL.includes(d.kind),
     rating: d.review.rating,
     quote: d.review.answers.frase?.trim() || null,
-    meta: d.date ? `${verb(d.kind) === 'foi' ? 'fui' : d.kind === 'album' ? 'avaliei' : 'terminei'} em ${dayMonth(d.date)}` : undefined,
+    meta: d.date ? `${verb(d.kind) === 'foi' ? 'fui' : d.kind === 'album' || d.kind === 'desejo' || d.kind === 'compra' ? 'avaliei' : 'terminei'} em ${dayMonth(d.date)}` : undefined,
   })
   const trackCard = (t: MusicTrack) => (
     <ReviewMini

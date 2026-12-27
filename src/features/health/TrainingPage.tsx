@@ -1,7 +1,7 @@
 import { useFitDays } from './fitDays'
 import { useMemo, useState, type CSSProperties } from 'react'
 import { Link } from '@tanstack/react-router'
-import { ArrowDown, ArrowUp, CalendarCheck, CalendarDays, CalendarRange, Check, ChevronLeft, ChevronRight, Heart, History, ListChecks, Play, Plus, Search, TrendingUp, X } from 'lucide-react'
+import { ArrowDown, ArrowUp, CalendarCheck, CalendarDays, CalendarRange, Check, ChevronLeft, ChevronRight, Heart, History, ListChecks, Play, Plus, TrendingUp, X } from 'lucide-react'
 import { pageByKey } from '@/config/navigation'
 import { Button, Dialog, EmptyState } from '@/design-system/components'
 import { enqueue } from '@/data/write-queue'
@@ -23,6 +23,8 @@ import { MediaView, NoDemo, useHabitFromWorkout, useHealthData, type HealthData 
 import { loadRun, startWorkout } from './runStore'
 import { AddToSeriesDialog, DayChips, ExercisesPickerDialog, useSessionItems } from './series'
 import { FavFilter } from '../common/FavFilter'
+import { useThingViews } from '../common/useThingViews'
+import { SearchBox } from '../common/SearchBox'
 import { SubpageHub } from '../common/SubpageHub'
 import { toneAt } from '../common/tones'
 import { useMiniBox } from '../routine/miniBox'
@@ -505,14 +507,25 @@ function SeriesTab({ data, onNew }: { data: HealthData; onNew: (d: SessionDraft)
   const [mod, setMod] = useState('')
   const [picking, setPicking] = useState<FitSession | null>(null)
   const update = useUpdate('fit_sessions')
+  const openItem = useOpenItem()
+  const v = useThingViews('treinos-catalogo', 'Catálogo de treinos', 'cada treino num cartão, com os exercícios e os dias')
+  const [q, setQ] = useState('')
   const pool = data.sessions.filter((s) => s.archived === showArchived)
   const mods = weekModalities(data.sessions).filter((m) => pool.some((s) => sameModality(s.modality, m)))
-  const list = pool.filter((s) => !mod || sameModality(s.modality, mod))
+  const exNames = (s: FitSession) => s.items.map((it) => data.exercises.find((e) => e.id === it.exerciseId)?.name).filter((x): x is string => !!x)
+  const list = pool.filter((s) => (!mod || sameModality(s.modality, mod)) && (!q.trim() || fold(`${s.name} ${s.modality ?? ''} ${s.focus ?? ''} ${exNames(s).join(' ')}`).includes(fold(q.trim()))))
   const archived = data.sessions.filter((s) => s.archived).length
   const pickingNow = picking ? data.sessions.find((s) => s.id === picking.id) : undefined
   const items = useSessionItems(pickingNow)
   return (
     <section className="flex flex-col gap-4" aria-label="Catálogo de treinos">
+      <ToolbarTop tabs={v.tabs}>
+        <SearchBox className="tb-search" label="Buscar treino" value={q} onChange={setQ} />
+        {v.menu}
+        <Button size="sm" onClick={() => onNew({ modality: mod || null })}>
+          <Plus /> Treino
+        </Button>
+      </ToolbarTop>
       <ToolbarRow label="Filtros dos treinos">
         <CountChips label="Modalidade" value={mod} options={[{ value: '', label: 'Todos', n: pool.length }, ...mods.map((m) => ({ value: m, label: m, n: pool.filter((s) => sameModality(s.modality, m)).length }))]} onChange={setMod} />
         {(archived > 0 || showArchived) && (
@@ -520,11 +533,21 @@ function SeriesTab({ data, onNew }: { data: HealthData; onNew: (d: SessionDraft)
             Arquivados {archived}
           </button>
         )}
-        <Button size="sm" className="ml-auto" onClick={() => onNew({ modality: mod || null })}>
-          <Plus /> Treino
-        </Button>
       </ToolbarRow>
-      {list.length ? (
+      {list.length && v.view !== 'cards' ? (
+        v.body(
+          list.map((s) => ({
+            key: s.id,
+            title: s.name,
+            color: colorOf(data, s),
+            status: s.modality ? { label: s.modality, color: colorOf(data, s) } : null,
+            facts: [{ label: 'Foco', value: s.focus ?? '—' }, { label: 'Tempo', value: s.durationMin ? `${s.durationMin} min` : '—' }, { label: 'Exercícios', value: String(s.items.length) }],
+            note: exNames(s).join(', ') || null,
+            group: { key: s.modality ?? '', label: s.modality ?? 'Sem modalidade', color: modalityColor(s.modality) },
+            onOpen: () => openItem('treino', s.id),
+          })),
+        )
+      ) : list.length ? (
         <div className="tr-cat">
           {list.map((s) => (
             <SeriesCard key={s.id} data={data} session={s} onAdd={() => setPicking(s)} />
@@ -532,7 +555,7 @@ function SeriesTab({ data, onNew }: { data: HealthData; onNew: (d: SessionDraft)
         </div>
       ) : (
         <div className="tr-card">
-          <EmptyState title={showArchived ? 'Nenhum treino arquivado' : 'Nenhum treino ainda'}>Crie um treino e escolha os exercícios dele no Catálogo de exercícios. Depois é só pôr na rotina.</EmptyState>
+          <EmptyState title={q.trim() || mod ? 'Nenhum treino com esses filtros' : showArchived ? 'Nenhum treino arquivado' : 'Nenhum treino ainda'}>Crie um treino e escolha os exercícios dele no Catálogo de exercícios. Depois é só pôr na rotina.</EmptyState>
         </div>
       )}
       {showArchived && list.length > 0 && (
@@ -589,6 +612,7 @@ function ExercisesTab({ data, onNew }: { data: HealthData; onNew: (modality: str
   const [mod, setMod] = useState('')
   const [region, setRegion] = useState('')
   const [onlyFav, setOnlyFav] = useState(false)
+  const v = useThingViews('treinos-exercicios', 'Catálogo de exercícios', 'cada exercício num cartão, com a demonstração')
   const [put, setPut] = useState<FitExercise | null>(null)
   const mods = [...new Set(data.exercises.map((e) => e.modality?.trim()).filter((x): x is string => !!x))]
   const regions = [...new Set(data.exercises.filter((e) => !mod || sameModality(e.modality, mod)).map((e) => e.region?.trim()).filter((x): x is string => !!x))].sort()
@@ -598,12 +622,15 @@ function ExercisesTab({ data, onNew }: { data: HealthData; onNew: (modality: str
   const usedIn = (id: string) => data.sessions.filter((s) => s.items.some((it) => it.exerciseId === id)).length
   return (
     <section className="flex flex-col gap-3" aria-label="Catálogo de exercícios">
+      <ToolbarTop tabs={v.tabs}>
+        <SearchBox className="tb-search" label="Buscar exercício" value={q} onChange={setQ} />
+        {v.menu}
+        <Button size="sm" onClick={() => onNew(mod || null)}>
+          <Plus /> Exercício
+        </Button>
+      </ToolbarTop>
       <ToolbarRow label="Filtros dos exercícios">
         <CountChips label="Modalidade" value={mod} options={[{ value: '', label: 'Todas', n: data.exercises.length }, ...mods.map((m) => ({ value: m, label: m, n: data.exercises.filter((e) => sameModality(e.modality, m)).length, color: modalityColor(m) }))]} onChange={(v) => { setMod(v); setRegion('') }} />
-        <label className="fit-search ml-auto">
-          <Search className="h-4 w-4" aria-hidden />
-          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Buscar exercício" aria-label="Buscar exercício" />
-        </label>
       </ToolbarRow>
       <div className="flex flex-wrap items-center gap-2">
         {regions.length > 0 && (
@@ -620,12 +647,23 @@ function ExercisesTab({ data, onNew }: { data: HealthData; onNew: (modality: str
           </label>
         )}
         <FavFilter on={onlyFav} onChange={setOnlyFav} />
-        <Button size="sm" className="order-last ml-auto" onClick={() => onNew(mod || null)}>
-          <Plus /> Exercício
-        </Button>
         {noDemo > 0 && <small className="text-muted">{noDemo} sem demonstração</small>}
       </div>
-      {list.length ? (
+      {list.length && v.view !== 'cards' ? (
+        v.body(
+          list.map((e) => ({
+            key: e.id,
+            title: e.name,
+            color: modalityColor(e.modality),
+            image: e.media.find((m) => m.type !== 'video')?.ref ?? null,
+            status: e.region ? { label: e.region, color: modalityColor(e.modality) } : null,
+            facts: [{ label: 'Modalidade', value: e.modality ?? '—' }, { label: 'Prescrição', value: prescriptionLabel(prescription({ id: 'x', exerciseId: e.id }, e)) || '—' }, { label: 'Treinos', value: String(usedIn(e.id)) }],
+            note: e.description ?? null,
+            group: { key: e.modality ?? '', label: e.modality ?? 'Sem modalidade', color: modalityColor(e.modality) },
+            onOpen: () => openItem('exercicio', e.id),
+          })),
+        )
+      ) : list.length ? (
         <div className="fit-ex-grid">
           {list.map((e) => (
             <article key={e.id} className="fit-ex" style={{ '--m': modalityColor(e.modality) } as CSSProperties}>

@@ -1345,3 +1345,11 @@ Casa: atrasadas, grandes e este mês em três blocos iguais; Estoque também na 
 - Consertos: o menu de Estudos não falha mais ao abrir e encolher tópico; no celular, os botões de Hobbies não ficam mais embaixo do quadro.
 - Assistir: cartaz na frente em “Continue assistindo”, “Para hoje” com vários cartazes, Coleções (página, bloco e criar escolhendo os filmes) e “Parei em __ min” na página do filme e da série.
 - Blocos brancos das páginas principais com margem por dentro; o cartaz não cobre mais o quadro “Sobre”.
+
+## 27/12 — Wishlist, Compras e Finanças ✔
+- Wishlist igual à prévia: valor total e fotos no alto, “Esperando chegar” com “Chegou”, Agrupar por categoria, prioridade, status ou de onde veio, e “Comprei” com régua “Já está comigo / Está a caminho”, data de chegada e Despesas variáveis.
+- Avaliações da Wishlist e das Compras (qualidade, preço, beleza e uso), também em Avaliações gerais; no Histórico do Mercado dá para avaliar só o que quiser.
+- Compras: “Categorias” decide o que é do Mercado e o que é das Compras gerais; o que já está para comprar muda junto. Número “A caminho”.
+- Estoque: marca em cada item (também na tabela e na busca).
+- Botão do olho nas Receitas, no Catálogo de treinos (agora com busca) e no de exercícios.
+- Finanças: principal com “Ainda posso gastar”, para pagar e onde foi o dinheiro; comparação e gráficos ficam recolhidos; “Anotar” junta os cinco botões. Entradas, Despesas fixas e Investimentos (aba Tudo) no mesmo estilo. Busca em todas.

@@ -218,7 +218,7 @@ test('Compras gerais: da Wishlist (só o que é prioridade entra sozinho), tirar
   await page.goto('/pilares/financas/despesas-variaveis')
   await expect(page.getByText('Bota teste').first()).toBeVisible()
   await page.goto('/pilares/financas/wishlist')
-  await page.getByRole('radiogroup', { name: 'Status' }).getByRole('radio', { name: 'Comprado' }).click()
+  await page.getByLabel('Status', { exact: true }).selectOption('comprado')
   await expect(page.getByRole('button', { name: 'Bota teste', exact: true })).toBeVisible()
 })
 
@@ -268,4 +268,18 @@ test('Compra reconhecida: um produto de beleza comprado nas Compras vira embalag
   await page.goto('/pilares/beleza/produtos')
   await page.getByText('Hidratante de rosto teste').first().click()
   await expect(page.getByText(/R\$\s?46,00/).first()).toBeVisible()
+})
+
+test('Compras: ela escolhe o que é do Mercado e o que é das Compras gerais', async ({ page }) => {
+  await page.goto('/pilares/financas/compras')
+  await page.getByRole('button', { name: 'Categorias', exact: true }).click()
+  let d = page.getByRole('dialog', { name: 'Editar categorias' })
+  await d.getByRole('group', { name: 'Para onde vai Limpeza' }).getByRole('button', { name: 'Compras gerais' }).click()
+  await d.getByRole('button', { name: 'Salvar' }).click()
+  await expect(d).toBeHidden()
+  await page.goto('/pilares/financas/compras/gerais')
+  await page.getByRole('button', { name: 'Editar categorias' }).click()
+  d = page.getByRole('dialog', { name: 'Editar categorias' })
+  await expect(d.getByRole('group', { name: 'Para onde vai Limpeza' }).getByRole('button', { name: 'Compras gerais' })).toHaveAttribute('aria-pressed', 'true')
+  await expect(d.getByRole('group', { name: 'Para onde vai Frutas' }).getByRole('button', { name: 'Mercado' })).toHaveAttribute('aria-pressed', 'true')
 })

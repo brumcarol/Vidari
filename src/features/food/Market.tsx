@@ -1,9 +1,12 @@
 import type { FoodItem } from '@/domain/entities'
+import { useCollection } from '@/data/hooks'
+import { ReviewWriter, type WriterTarget } from '../watch/ReviewWriter'
+import { purchaseTarget } from '../reviews/ReviewsHub'
 import { StockShape } from './Shapes'
 import { fold } from '@/lib/search'
 import { FlowAnother, useCreateFlow } from '../common/createFlow'
 import { Fragment, useMemo, useRef, useState, type PointerEvent } from 'react'
-import { CalendarCheck, CalendarDays, CalendarRange, Check, ChefHat, ChevronLeft, ChevronRight, GripVertical, PackageOpen, Pencil, Plus, Repeat, ShoppingBasket, Sparkles, StickyNote, Sun, Trash2, type LucideIcon } from 'lucide-react'
+import { CalendarCheck, CalendarDays, CalendarRange, Check, ChefHat, ChevronLeft, ChevronRight, GripVertical, NotebookPen, PackageOpen, Pencil, Plus, Repeat, ShoppingBasket, Sparkles, StickyNote, Sun, Trash2, type LucideIcon } from 'lucide-react'
 import { Button, Dialog, SelectField, TextArea, TextField } from '@/design-system/components'
 import type { FoodMeal, MealSlot, ShopItem, ShopList } from '@/domain/entities'
 import { addDays, avgUnitPrice, consolidate, convertQty, daysBetween, fmtMoney, fmtQty, MEAL_SLOT_LABELS, needsOf, needsOfMeals, PLAN_SLOTS, restockQty, round, toBuy, weekStart, type Consolidated } from '@/domain/food'
@@ -439,7 +442,7 @@ function EditMarketItem({ food, s, onClose, onOpen }: { food: Food; s: ShopItem;
           <TextField label="Unidade" value={f.unit} onChange={set('unit')} placeholder="un, kg, L…" />
         </div>
         <TextField label="Quanto acho que vai custar (R$)" value={f.priceEst} onChange={set('priceEst')} inputMode="decimal" />
-        {s.kind === 'mercado' && <SelectField label="Categoria" value={f.category} onChange={set('category')} options={[{ value: '', label: '—' }, ...food.marketCats.map((c) => ({ value: c.id, label: `${c.emoji} ${c.label}` }))]} />}
+        {s.kind === 'mercado' && <SelectField label="Categoria" value={f.category} onChange={set('category')} options={[{ value: '', label: '—' }, ...food.marketCats.filter((c) => !c.gerais).map((c) => ({ value: c.id, label: `${c.emoji} ${c.label}` }))]} />}
         <SelectField label="Lista" value={f.listId} onChange={set('listId')} options={[{ value: '', label: 'Sem lista' }, ...food.lists.filter((l) => l.status === 'aberta' || l.id === s.listId).map((l) => ({ value: l.id, label: l.name }))]} />
         {s.sources.length > 0 && <p className="m-0 text-sm text-muted">Para: {s.sources.map((x) => x.label).join(', ')}</p>}
         <div className="flex flex-wrap gap-2">
@@ -642,8 +645,11 @@ const MONTHS = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', '
 function MarketHistory({ food, scope, onList, onOpen, onRepeat }: { food: Food; scope: 'alimentacao' | 'tudo'; onList: (id: string) => void; onOpen: (id: string) => void; onRepeat: (l: ShopList) => void }) {
   const done = food.lists.filter((l) => l.status === 'concluida')
   const buys = food.moves.filter((m) => m.reason === 'compra' && (scope === 'tudo' || food.marketCatOf(food.byId.get(m.itemId)?.marketCat)?.group !== 'casa')).sort((a, b) => b.day.localeCompare(a.day)).slice(0, 200)
+  const reviews = useCollection('reviews').data ?? []
+  const [writer, setWriter] = useState<WriterTarget | null>(null)
   return (
     <>
+      <ReviewWriter target={writer} onClose={() => setWriter(null)} />
       {done.length ? (
         <ul className="mk-hist" aria-label="Listas concluídas">
           {[...done].sort((x, y) => (y.doneOn ?? '').localeCompare(x.doneOn ?? '')).map((l) => {
@@ -681,10 +687,11 @@ function MarketHistory({ food, scope, onList, onOpen, onRepeat }: { food: Food; 
       {buys.length ? (
         <div className="nt-scroll">
           <table className="nt-table" aria-label="Compras registradas">
-            <thead><tr><th>Data</th><th>Produto</th><th>Quantidade</th><th>Pago</th><th>Preço por unidade</th><th>Onde</th></tr></thead>
+            <thead><tr><th>Data</th><th>Produto</th><th>Quantidade</th><th>Pago</th><th>Preço por unidade</th><th>Onde</th><th>Avaliação</th></tr></thead>
             <tbody>
               {buys.map((m) => {
                 const it = food.byId.get(m.itemId)
+                const s = m.ref?.startsWith('shop:') ? food.shop.find((x) => x.id === m.ref!.slice(5)) : undefined
                 return (
                   <tr key={m.id}>
                     <td>{dm(m.day)}</td>
@@ -693,6 +700,15 @@ function MarketHistory({ food, scope, onList, onOpen, onRepeat }: { food: Food; 
                     <td>{m.price != null ? fmtMoney(m.price) : '—'}</td>
                     <td>{m.price != null && m.delta > 0 ? `${fmtMoney(round(m.price / m.delta, 4))}/${it?.unit ?? 'un'}` : '—'}</td>
                     <td>{m.store ? <Cap text={m.store} color="#8a8399" /> : '—'}</td>
+                    <td>
+                      {s ? (
+                        <button type="button" className="chip chip-sm" aria-label={`Avaliar ${s.name}`} onClick={() => setWriter(purchaseTarget(s))}>
+                          <NotebookPen aria-hidden /> {reviews.some((r) => r.targetType === 'compra' && r.targetId === s.id && r.status === 'feita') ? 'Ver' : 'Avaliar'}
+                        </button>
+                      ) : (
+                        '—'
+                      )}
+                    </td>
                   </tr>
                 )
               })}

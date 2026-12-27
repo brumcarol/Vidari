@@ -6,7 +6,7 @@ import { ChevronDown, Pencil, Plus, ShoppingBag } from 'lucide-react'
 import { pageByKey } from '@/config/navigation'
 import { useInsert } from '@/data/hooks'
 import { Button, EmptyState, PillGroup, Segmented } from '@/design-system/components'
-import type { HouseRoom, HouseTask, RoutineFrequency, WishlistItem } from '@/domain/entities'
+import { wishOpen, type HouseRoom, type HouseTask, type RoutineFrequency, type WishlistItem } from '@/domain/entities'
 import { describeWhen, houseItemsOn, houseTaskStatus, roomLabel, weekRange, type HouseTaskStatus } from '@/domain/house'
 import { priceLabel, WishDialog } from './WishDialog'
 import { addDaysISO, todayISO } from '@/lib/format'
@@ -99,7 +99,7 @@ export function SpaceCatalog({ space: house, renderDialog, withWishes, roomExtra
   const inPick = pick === ALL ? house.tasks : pick === NONE ? orphans : house.tasks.filter((t) => t.roomId === pick)
   const shown = inPick.filter((t) => matchesItem(t, find))
   // o que falta comprar ou repor: os desejos da Casa ligados ao cômodo, ainda não comprados
-  const wishes = (useCollection('wishlist_items').data ?? []).filter((x) => withWishes && x.area === 'casa' && x.status !== 'comprado').sort((a, b) => a.position - b.position)
+  const wishes = (useCollection('wishlist_items').data ?? []).filter((x) => withWishes && x.area === 'casa' && wishOpen(x)).sort((a, b) => a.position - b.position)
   const selectedRoom = house.rooms.find((r) => r.id === pick) ?? null
   const draftRoom = selectedRoom?.id ?? null
   // ⋮⋮ dos cômodos: a ordem fica no próprio cômodo e vale no app todo (Casa, Rotina da casa, Wishlist)

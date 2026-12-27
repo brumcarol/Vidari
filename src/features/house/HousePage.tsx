@@ -3,7 +3,7 @@ import { Link } from '@tanstack/react-router'
 import { ExternalLink, Plus } from 'lucide-react'
 import { pageByKey } from '@/config/navigation'
 import { useCollection, useUpdate } from '@/data/hooks'
-import { PRIORITY_LABELS, TASK_PRIORITIES, WISH_STATUS_LABELS, WISH_STATUSES, type HouseTask, type RoutineFrequency, type WishlistItem } from '@/domain/entities'
+import { wishOpen, PRIORITY_LABELS, TASK_PRIORITIES, WISH_STATUS_LABELS, WISH_STATUSES, type HouseTask, type RoutineFrequency, type WishlistItem } from '@/domain/entities'
 import { describeWhen, houseCount, houseItemsOn, houseLate, houseWeek, lateLabel, monthRange, roomLabel, timesLabel, weekCheckDay, weekRange, type HouseWeekItem } from '@/domain/house'
 import { LowStockAlert } from '../food/LowStockAlert'
 import { PageHeader } from '../common/PageHeader'
@@ -517,7 +517,7 @@ function WishTable({ wishes, house, onOpen }: { wishes: WishlistItem[]; house: R
       filter: undefined,
       cell: (w) => priceLabel(w.price) || <span className="text-muted">—</span>,
       footer: (rows) => {
-        const sum = rows.filter((w) => w.status !== 'comprado').reduce((n, w) => n + (w.price ?? 0), 0)
+        const sum = rows.filter(wishOpen).reduce((n, w) => n + (w.price ?? 0), 0)
         return sum ? `${priceLabel(sum)} a comprar` : ''
       },
     }),

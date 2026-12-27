@@ -1,7 +1,7 @@
 import { useMemo } from 'react'
 import { useCollection, useInsert, useRemove, useUpdate } from '@/data/hooks'
 import type { FoodItem, FoodMeal, ShopItem, ShopList, ShopSource, StockMove } from '@/domain/entities'
-import { DEFAULT_FOOD_CATS, DEFAULT_MARKET_CATS, homeCatOf, DEFAULT_SHOP_CATS, round, RECIPE_COLOR, recipeTypeOf, type Consolidated, type FoodCat, type MarketCat } from '@/domain/food'
+import { DEFAULT_FOOD_CATS, DEFAULT_MARKET_CATS, homeCatOf, DEFAULT_SHOP_CATS, SHOP_CAT_EMOJI, round, RECIPE_COLOR, recipeTypeOf, type Consolidated, type FoodCat, type MarketCat } from '@/domain/food'
 import { todayISO } from '@/lib/format'
 import { toast } from '@/design-system/components/Toaster'
 import { usePreference } from '../prefs/usePreference'
@@ -19,7 +19,7 @@ export function useFood() {
   const shopQ = useCollection('shop_items')
   const cats = usePreference<{ list: FoodCat[] }>('alimentacao-categorias', { list: DEFAULT_FOOD_CATS })
   const mcats = usePreference<{ list: MarketCat[] }>('mercado-categorias', { list: DEFAULT_MARKET_CATS })
-  const scats = usePreference<{ list: string[] }>('compras-categorias', { list: DEFAULT_SHOP_CATS })
+  const scats = usePreference<{ list: string[]; emoji?: Record<string, string> }>('compras-categorias', { list: DEFAULT_SHOP_CATS })
   /** hábito ligado às refeições (opt-in, 23/12): marca o hábito do dia quando todas as refeições planejadas estão feitas */
   const mealHabit = usePreference<{ habitId: string | null }>('alimentacao-habito', { habitId: null })
   const habitLogs = useCollection('habit_logs').data
@@ -49,7 +49,9 @@ export function useFood() {
   const shop = shopQ.data ?? []
   const foodCats = cats.value.list?.length ? cats.value.list : DEFAULT_FOOD_CATS
   const marketCats = mcats.value.list?.length ? mcats.value.list : DEFAULT_MARKET_CATS
-  const shopCats = scats.value.list?.length ? scats.value.list : DEFAULT_SHOP_CATS
+  const ownShopCats = scats.value.list?.length ? scats.value.list : DEFAULT_SHOP_CATS
+  const shopCats = [...new Set([...ownShopCats, ...marketCats.filter((c) => c.gerais).map((c) => c.label)])]
+  const shopCatEmoji = (label: string) => scats.value.emoji?.[label] ?? marketCats.find((c) => c.label === label)?.emoji ?? SHOP_CAT_EMOJI[label] ?? '🛍️'
   /** a categoria da Biblioteca ou, nas receitas, o tipo (com a cor e se é de beber) */
   const catOf = (id: string | null | undefined): FoodCat | undefined => {
     const t = id?.startsWith('receitas:') ? recipeTypeOf({ category: id }) : undefined
@@ -116,7 +118,7 @@ export function useFood() {
         for (const s of sources) if (!merged.some((m) => m.t === s.t && m.id === s.id && m.label === s.label)) merged.push(s)
         updateShop.mutate({ id: same.id, patch: { qty: round((same.qty ?? 0) + r.buy, 3), sources: merged.slice(0, 60) } })
       } else {
-        insertShop.mutate({ kind: 'mercado', listId, itemId: it.id, name: it.name, category: it.marketCat ?? null, image: it.photo ?? null, qty: r.buy, unit: r.unit ?? it.unit ?? null, priceEst: it.priceEst ?? null, origin: sources[0]?.t ?? 'estoque', sources: sources.slice(0, 60), status: 'pendente', position: Date.now() + n })
+        insertShop.mutate({ kind: marketCatOf(it.marketCat)?.gerais ? 'geral' : 'mercado', listId, itemId: it.id, name: it.name, category: marketCatOf(it.marketCat)?.gerais ? marketCatOf(it.marketCat)!.label : (it.marketCat ?? null), image: it.photo ?? null, qty: r.buy, unit: r.unit ?? it.unit ?? null, priceEst: it.priceEst ?? null, origin: sources[0]?.t ?? 'estoque', sources: sources.slice(0, 60), status: 'pendente', position: Date.now() + n })
       }
       n++
     }
@@ -201,7 +203,23 @@ export function useFood() {
     foodCats, marketCats, shopCats, catOf, marketCatOf, isFood,
     saveFoodCats: (list: FoodCat[]) => cats.save({ list }),
     saveMarketCats: (list: MarketCat[]) => mcats.save({ list }),
-    saveShopCats: (list: string[]) => scats.save({ list }),
+    ownShopCats, shopCatEmoji,
+    /** quais categorias são do Mercado e quais das Compras gerais; o que já está para comprar muda junto */
+    saveBuyCats: (market: MarketCat[], general: string[], emoji: Record<string, string>) => {
+      const isGeneral = (c: MarketCat | undefined) => !!c?.gerais
+      for (const s of shop) {
+        if (s.status === 'comprado' || s.status === 'cancelado' || s.originId || !s.category) continue
+        if (s.kind === 'mercado') {
+          const c = market.find((x) => x.id === s.category)
+          if (isGeneral(c)) updateShop.mutate({ id: s.id, patch: { kind: 'geral', category: c!.label } })
+        } else {
+          const c = market.find((x) => x.label === s.category && !x.gerais)
+          if (c && !general.includes(s.category)) updateShop.mutate({ id: s.id, patch: { kind: 'mercado', category: c.id } })
+        }
+      }
+      mcats.save({ list: market })
+      scats.save({ list: general, emoji })
+    },
     insertItem, updateItem, removeItem, insertMeal, updateMeal, removeMeal, insertList, updateList, removeList, insertShop, updateShop, removeShop,
     moveStock, stockItemOf, stockCatOf, consume, addToMarket, addToMeal, addManyToMeals, nextList, setMealDone, mealHabitId: mealHabit.value.habitId, saveMealHabit: (habitId: string | null) => mealHabit.save({ habitId }), launchExpense, listTotals,
   }

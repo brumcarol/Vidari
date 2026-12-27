@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import { Link } from '@tanstack/react-router'
-import { AlertTriangle, ArrowDownLeft, PiggyBank, Receipt, Settings2, ShoppingBag, TrendingUp } from 'lucide-react'
+import { AlertTriangle, ArrowDownLeft, PiggyBank, Plus, Receipt, Settings2, ShoppingBag, TrendingUp } from 'lucide-react'
 import { pageByKey } from '@/config/navigation'
 import { Button } from '@/design-system/components'
 import { cn } from '@/lib/cn'
@@ -13,6 +13,7 @@ import {
   firstDay,
   fmtBRL,
   lastDay,
+  investTotalsAt,
   lastMonths,
   monthLabel,
   monthShort,
@@ -25,6 +26,8 @@ import {
   ymOf,
 } from '@/domain/finance'
 import { PageHeader } from '../common/PageHeader'
+import { SearchBox } from '../common/SearchBox'
+import { matchesQuery } from '@/lib/search'
 import { SubpageHub } from '../common/SubpageHub'
 import { useCollection } from '@/data/hooks'
 import { usePageViews, ViewsMenu, ViewTabs } from '../common/PageViews'
@@ -32,7 +35,7 @@ import { ForeignView } from '../catalog/ForeignView'
 import { NO_DATES } from '../catalog/adapters'
 import { allViewOptions, type AnyView } from '../catalog/options'
 import type { GItem } from '../catalog/ItemViews'
-import type { FinBill, FinExpense, FinIncome } from '@/domain/entities'
+import { wishOpen, type FinBill, type FinExpense, type FinIncome } from '@/domain/entities'
 import type { FinData, FinSettings } from '@/domain/finance'
 import { BarsChart, ChartBox, DonutList, Legend } from './charts'
 import { BillDialog, ExpenseDialog, IncomeDialog } from './dialogs'
@@ -65,6 +68,7 @@ export function FinanceOverviewPage() {
   const [adding, setAdding] = useState<'entrada' | 'fixa' | 'gasto' | null>(null)
   const [edit, setEdit] = useState<{ income?: FinIncome; bill?: FinBill; expense?: FinExpense } | null>(null)
   const wish = useCollection('wishlist_items').data
+  const openLists = (useCollection('shop_lists').data ?? []).filter((l) => l.status === 'aberta').length
   const views = usePageViews('financas', 'financas', OPTIONS, DEFAULTS)
   const [picked, setPicked] = useState<OView | null>(null)
   const view: OView = picked && views.enabled.includes(picked) ? picked : (views.enabled[0] ?? 'dashboard')
@@ -87,65 +91,72 @@ export function FinanceOverviewPage() {
     const alive = <T extends { deletedAt?: string | null }>(l: T[]) => l.filter((x) => !x.deletedAt)
     const inMonth = (iso: string | null | undefined) => !!iso && iso >= from && iso <= to
     const incomes = alive(data.incomes)
-    const got = incomes.filter((i) => i.status === 'recebido' && inMonth(i.receivedDate)).length
-    const waiting = incomes.filter((i) => i.status !== 'recebido' && inMonth(i.expectedDate)).length
+    const got = incomes.filter((i) => i.status === 'recebido' && inMonth(i.receivedDate))
     const bills = alive(data.bills).filter((b) => inMonth(b.dueDate))
     const toPay = bills.filter((b) => b.status !== 'paga').length
     const lateBills = bills.filter((b) => b.status !== 'paga' && b.dueDate < today).length
-    const spent = alive(data.expenses).filter((e) => inMonth(e.date)).length
-    const invs = alive(data.investments).length
-    const reserves = alive(data.reserves).length
-    const wishes = (wish ?? []).filter((w) => !w.deletedAt && w.status !== 'comprado').length
-    // 22/12: números em cápsulas, como nas outras páginas (Ouvir); só o Mercado continua com texto
-    const st = (n: number, one: string, many: string, search?: Record<string, string>) => ({ n, label: n === 1 ? one : many, search })
+    const spent = alive(data.expenses).filter((e) => inMonth(e.date))
+    const wishes = (wish ?? []).filter((w) => !w.deletedAt && wishOpen(w)).length
+    // 27/12: valores nos cartões, como na prévia aprovada
+    const total = (l: { amount: number }[]) => fmtBRL(l.reduce((s, x) => s + x.amount, 0))
     return {
-      stats: {
-        'financas-entradas': [st(got, 'recebida', 'recebidas'), st(waiting, 'prevista', 'previstas')],
-        'financas-fixas': [st(toPay, 'a pagar', 'a pagar'), ...(lateBills ? [st(lateBills, 'atrasada', 'atrasadas')] : [])],
-        'financas-variaveis': [st(spent, 'gasto no mês', 'gastos no mês')],
-        'financas-investimentos': [st(invs, 'investimento', 'investimentos'), st(reserves, 'reserva', 'reservas', { aba: 'reserva' })],
-        wishlist: [st(wishes, 'desejo', 'desejos')],
-      },
+      'financas-entradas': got.length ? `${total(got)} recebidos` : 'nada recebido ainda',
+      'financas-fixas': `${toPay} a pagar${lateBills ? `, ${lateBills} ${lateBills === 1 ? 'atrasada' : 'atrasadas'}` : ''}`,
+      'financas-variaveis': `${total(spent)} no mês`,
+      'financas-investimentos': `${fmtBRL(investTotalsAt(data, today).current + alive(data.reserves).reduce((s, r) => s + reserveProgress(r, data, settings, today).balance, 0))} guardados`,
+      wishlist: `${wishes} ${wishes === 1 ? 'desejo' : 'desejos'}`,
+      mercado: `${openLists} ${openLists === 1 ? 'lista aberta' : 'listas abertas'}`,
     }
-  }, [data, today, wish])
+  }, [data, settings, today, wish, openLists])
 
-  const shortcuts = (
-    <div className="fin-shortcuts" role="group" aria-label="Registrar">
-      <button type="button" className="fin-shortcut" onClick={() => setAdding('entrada')}>
-        <ArrowDownLeft aria-hidden /> Entrada
-      </button>
-      <button type="button" className="fin-shortcut" onClick={() => setAdding('gasto')}>
-        <ShoppingBag aria-hidden /> Gasto
-      </button>
-      <button type="button" className="fin-shortcut" onClick={() => setAdding('fixa')}>
-        <Receipt aria-hidden /> Conta fixa
-      </button>
-      <Link to="/pilares/financas/investimentos-e-reservas" search={{ aba: 'reserva' } as never} className="fin-shortcut">
-        <PiggyBank aria-hidden /> Reserva
-      </Link>
-      <Link to="/pilares/financas/investimentos-e-reservas" className="fin-shortcut">
-        <TrendingUp aria-hidden /> Investimento
-      </Link>
-    </div>
-  )
+  const [menu, setMenu] = useState(false)
+  const [search, setSearch] = useState('')
+  const add = (k: 'entrada' | 'fixa' | 'gasto') => (setMenu(false), setAdding(k))
 
   return (
     <>
       <PageHeader page={page} />
       <div className="fin-page mx-auto flex max-w-[1240px] flex-col gap-4 px-4 pb-48 pt-6 tablet:px-8 tablet:pb-36">
-        <SubpageHub parent="financas" label="Partes de Finanças" stats={hubInfo.stats} />
+        <SubpageHub parent="financas" label="Partes de Finanças" info={hubInfo} />
         <div className="page-toolbar">
           <ViewTabs label="Visualização das Finanças" options={OPTIONS} enabled={views.enabled} value={view} onChange={setPicked} />
           <div className="ml-auto flex flex-wrap items-center gap-2">
+            <SearchBox className="tb-search" label="Buscar nas Finanças" value={search} onChange={setSearch} />
             <ViewsMenu pageLabel="Finanças" options={OPTIONS} enabled={views.enabled} onToggle={views.toggle} onMove={views.move} />
             <Button size="sm" variant="secondary" onClick={() => setSetup(true)}>
               <Settings2 aria-hidden /> Ajustes
             </Button>
+            <div className="card-menu" onKeyDown={(e) => e.key === 'Escape' && setMenu(false)} onBlur={(e) => !e.currentTarget.contains(e.relatedTarget) && setMenu(false)}>
+              <Button size="sm" aria-expanded={menu} onClick={() => setMenu(!menu)}>
+                <Plus aria-hidden /> Anotar
+              </Button>
+              {menu && (
+                <div className="card-menu-pop" role="group" aria-label="Registrar">
+                  <button type="button" onClick={() => add('gasto')}>
+                    <ShoppingBag aria-hidden /> Gasto
+                  </button>
+                  <button type="button" onClick={() => add('entrada')}>
+                    <ArrowDownLeft aria-hidden /> Entrada
+                  </button>
+                  <button type="button" onClick={() => add('fixa')}>
+                    <Receipt aria-hidden /> Conta fixa
+                  </button>
+                  <Link to="/pilares/financas/investimentos-e-reservas" search={{ aba: 'reserva' } as never}>
+                    <PiggyBank aria-hidden /> Reserva
+                  </Link>
+                  <Link to="/pilares/financas/investimentos-e-reservas" search={{ aba: 'investimentos' } as never}>
+                    <TrendingUp aria-hidden /> Investimento
+                  </Link>
+                </div>
+              )}
+            </div>
           </div>
         </div>
 
         {loading ? (
           <p className="m-0 text-sm text-muted">Carregando…</p>
+        ) : search.trim() ? (
+          <ForeignView id="list" data={NO_DATES} today={today} options={{}} setOptions={() => {}} items={movementItems(data, settings, null, setEdit).filter((i) => matchesQuery([i.title, ...i.facts.map((f) => f.value), i.note].join(' '), search))} />
         ) : view === 'dashboard' ? (
           empty ? (
             <FinEmpty
@@ -163,15 +174,17 @@ export function FinanceOverviewPage() {
             </FinEmpty>
           ) : (
             <>
-              <div className="flex flex-wrap items-center gap-2">
-                <MonthNav ym={ym} onChange={setYm} />
-                {shortcuts}
-              </div>
+              <MonthNav ym={ym} onChange={setYm} />
               <OverviewPanel data={data} settings={settings} ym={ym} today={today} summary={m} available={available} reserve={mainReserve} onOpenBill={(b) => openItem('conta', b.id)} onOpenIncome={(i) => openItem('entrada', i.id)} />
               {m.warnings.length > 0 && <Warnings list={m.warnings} />}
               <PlansBlock ym={ym} currentYm={ymOf(today)} available={available} />
-              <MonthCompare m={m} prev={prev} />
-              <Charts ym={ym} />
+              <details className="fin-more">
+                <summary>Comparar com o mês passado e ver os gráficos</summary>
+                <div className="mt-3 flex flex-col gap-4">
+                  <MonthCompare m={m} prev={prev} />
+                  <Charts ym={ym} />
+                </div>
+              </details>
             </>
           )
         ) : view === 'history' ? (
@@ -316,9 +329,9 @@ function Charts({ ym }: { ym: YM }) {
 }
 
 /** Para as visualizações "Outras do app": todas as movimentações do mês, cada uma na cor da categoria. */
-function movementItems(data: FinData, settings: FinSettings, ym: YM, open: (x: { income?: FinIncome; bill?: FinBill; expense?: FinExpense }) => void): GItem[] {
-  const from = firstDay(ym)
-  const to = lastDay(ym)
+function movementItems(data: FinData, settings: FinSettings, ym: YM | null, open: (x: { income?: FinIncome; bill?: FinBill; expense?: FinExpense }) => void): GItem[] {
+  const from = ym ? firstDay(ym) : '0000'
+  const to = ym ? lastDay(ym) : '9999'
   const inM = (d: string | null | undefined) => !!d && d >= from && d <= to
   const out: GItem[] = []
   const grp = (key: string, label: string, color: string) => ({ key, label, color })

@@ -1,5 +1,6 @@
-import { useEffect, useMemo, useState, type CSSProperties } from 'react'
-import { Check } from 'lucide-react'
+import { useEffect, useMemo, useState, type CSSProperties, type ReactNode } from 'react'
+import { Icon } from '@/design-system/icons/Icon'
+import type { FinCat } from '@/domain/finance'
 import { useInsert, useUpdate } from '@/data/hooks'
 import { Button } from '@/design-system/components'
 import { toast } from '@/design-system/components/Toaster'
@@ -7,6 +8,7 @@ import type { FinBill, FinExpense, FinIncome } from '@/domain/entities'
 import { addMonthsYM, billStatus, catById, catsOf, daysInMonth, firstDay, fmtBRL, lastDay, limitState, monthLabel, parseMoney, spendByCategory, sum, topCatId, ymOf, type FinData, type FinSettings, type YM } from '@/domain/finance'
 import { addDaysISO } from '@/lib/format'
 import { cn } from '@/lib/cn'
+import { Link } from '@tanstack/react-router'
 import { usePreference } from '../prefs/usePreference'
 import { brDate, dayTitle } from './shared'
 import { MonthNav } from './ui'
@@ -45,6 +47,37 @@ export function Bar({ pct, color }: { pct: number; color: string }) {
     <span className="fin-pb" aria-hidden>
       <i style={{ width: `${Math.max(0, Math.min(100, pct))}%`, background: color }} />
     </span>
+  )
+}
+
+/** Uma linha de dinheiro (prévia de 27/12): desenho da categoria, nome, quando, valor e o botão de marcar. */
+export function FinLine({ cat, title, sub, value, tone, late, onOpen, children }: { cat: FinCat; title: string; sub: string; value: number; tone?: 'ok'; late?: boolean; onOpen: () => void; children?: ReactNode }) {
+  return (
+    <li className={cn('fin-line', late && 'is-late')} style={{ '--c': cat.color } as CSSProperties}>
+      <span className="fin-dot" aria-hidden>
+        <Icon name={cat.icon ?? 'wallet'} />
+      </span>
+      <button type="button" className="fin-soon-main" onClick={onOpen}>
+        <b>{title}</b>
+        <small>{sub}</small>
+      </button>
+      <b className={cn('fin-line-v', tone && `is-${tone}`)}>{fmtBRL(value)}</b>
+      {children}
+    </li>
+  )
+}
+
+/** Barra com nome e valor em cima (Entrou, Contas fixas, Mercado…). */
+function FlowBar({ label, value, pct, color, note }: { label: string; value: number; pct: number; color: string; note?: string }) {
+  return (
+    <div className="fin-flow">
+      <span>
+        {label}
+        {note && <small> {note}</small>}
+      </span>
+      <b>{fmtBRL(value)}</b>
+      <Bar pct={pct} color={color} />
+    </div>
   )
 }
 
@@ -259,28 +292,30 @@ export function BillsPanel({ data, settings, ym, onYm, today, onOpen, setPaid }:
     const d = diffDays(today, b.dueDate)
     return d < 0 ? `venceu há ${plural(-d, 'dia', 'dias')}` : d === 0 ? 'vence hoje' : d === 1 ? 'vence amanhã' : `em ${d} dias`
   }
-  const bill = (b: FinBill, tone?: 'late' | 'paid') => {
+  const month = monthLabel(ym).split(' ')[0]
+  const isLate = (b: FinBill) => late.includes(b)
+  const card = (b: FinBill) => {
     const c = catById(cats, b.category)
     return (
-      <li key={b.id} className={cn('fin-bill', tone && `is-${tone}`)} style={{ '--c': c.color } as CSSProperties}>
-        <span className="fin-bill-d" aria-hidden>
-          <b>{b.dueDate.slice(8)}</b>
-          <small>{MONTHS[Number(b.dueDate.slice(5, 7)) - 1]}</small>
+      <li key={b.id} className={cn('fin-bcard', b.status === 'paga' && 'is-paid', isLate(b) && 'is-late')} style={{ '--c': c.color } as CSSProperties}>
+        <span className="fin-dot" aria-hidden>
+          <Icon name={c.icon ?? 'receipt'} />
         </span>
-        <button type="button" className="fin-bill-main" onClick={() => onOpen(b)}>
+        <button type="button" className="fin-soon-main" onClick={() => onOpen(b)}>
           <b>{b.name}</b>
           <small>
-            {c.name} · {when(b)}
+            dia {Number(b.dueDate.slice(8))}
+            {b.dueDate < firstDay(ym) ? ` de ${MONTHS[Number(b.dueDate.slice(5, 7)) - 1]}` : ''} · {when(b)}
           </small>
         </button>
-        <b className="fin-bill-v">{fmtBRL(b.amount)}</b>
+        <b className="fin-bcard-v">{fmtBRL(b.amount)}</b>
         {b.status === 'paga' ? (
-          <button type="button" className="chip chip-sm fin-bill-paid" onClick={() => setPaid(b, false)} aria-label={`${b.name}: paga. Desfazer`} title="Desfazer">
-            <Check aria-hidden /> paga
+          <button type="button" className="fin-ok" onClick={() => setPaid(b, false)} aria-label={`${b.name}: paga. Desfazer`} title="Desfazer">
+            Paga
           </button>
         ) : (
-          <Button size="sm" variant={tone === 'late' ? 'primary' : 'secondary'} onClick={() => setPaid(b, true)} aria-label={`Paguei ${b.name}`}>
-            <Check aria-hidden /> Paguei
+          <Button size="sm" variant={isLate(b) ? 'primary' : 'secondary'} onClick={() => setPaid(b, true)} aria-label={`Paguei ${b.name}`}>
+            Paguei
           </Button>
         )}
       </li>
@@ -290,72 +325,34 @@ export function BillsPanel({ data, settings, ym, onYm, today, onOpen, setPaid }:
     <div className="fin-panel flex flex-col gap-4">
       <MonthNav ym={ym} onChange={onYm} />
       <div className="fin-tiles" role="group" aria-label={`Despesas fixas de ${monthLabel(ym)}`}>
-        <Tile label="Contas do mês" value={fmtBRL(total)} sub={plural(ofMonth.length, 'conta', 'contas')} />
-        <Tile label="Já paguei" value={fmtBRL(sum(paid.map((b) => b.amount)))} sub={plural(paid.length, 'conta', 'contas')} tone="good" />
-        <Tile label="Falta pagar" value={fmtBRL(sum(open.map((b) => b.amount)))} sub={late.length ? `${plural(late.length, 'atrasada', 'atrasadas')}` : plural(open.length, 'conta', 'contas')} tone={late.length ? 'bad' : undefined} />
-        <Tile label="Próximo vencimento" value={next ? brDate(next.dueDate) : '—'} sub={next ? next.name : 'nada pendente'} />
+        <Tile label="Já paguei" value={fmtBRL(sum(paid.map((b) => b.amount)))} sub={plural(paid.length, 'conta', 'contas')} />
+        <Tile label="Falta pagar" value={fmtBRL(sum(open.map((b) => b.amount)))} sub={plural(open.length, 'conta', 'contas')} />
+        <Tile label="Próxima" value={next ? next.name : '—'} sub={next ? dayTitle(next.dueDate).toLowerCase() : 'nada pendente'} />
+        <Tile label="Atrasadas" value={String(late.length)} sub={late.length ? fmtBRL(sum(late.map((b) => b.amount))) : 'tudo em dia'} tone={late.length ? 'bad' : undefined} />
       </div>
-      <div className="fin-panel-cols is-bills">
-        <div className="flex flex-col gap-1">
-          {!ofMonth.length && !late.length && <p className="card m-0 text-sm text-muted">Nenhum vencimento em {monthLabel(ym)}.</p>}
-          {late.length > 0 && (
-            <>
-              <h3 className="fin-gh is-late">Atrasada{late.length > 1 ? 's' : ''}</h3>
-              <ul className="fin-bills">{late.map((b) => bill(b, 'late'))}</ul>
-            </>
-          )}
-          {upcoming.length > 0 && (
-            <>
-              <h3 className="fin-gh">Próximos</h3>
-              <ul className="fin-bills">{upcoming.map((b) => bill(b))}</ul>
-            </>
-          )}
-          {paid.length > 0 && (
-            <>
-              <h3 className="fin-gh">Pagas</h3>
-              <ul className="fin-bills">{paid.map((b) => bill(b, 'paid'))}</ul>
-            </>
-          )}
-        </div>
-        {byCat.length > 0 && (
-          <section className="card" aria-label="Por categoria">
-            <h2 className="m-0 mb-2 font-display text-lg font-semibold">Por categoria</h2>
-            <div className="fin-table-wrap">
-              <table className="fin-ctab">
-                <thead>
-                  <tr>
-                    <th scope="col">Categoria</th>
-                    <th scope="col" className="r">
-                      Do mês
-                    </th>
-                    <th scope="col">
-                      <span className="sr-only">Quanto já foi pago</span>
-                    </th>
-                    <th scope="col" className="r">
-                      Falta
-                    </th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {byCat.map(({ c, all, paid: p }) => (
-                    <tr key={c.id || 'sem'}>
-                      <th scope="row">
-                        <i className="fin-cdot" style={{ background: c.color }} aria-hidden /> {c.name}
-                      </th>
-                      <td className="r">{fmtBRL(all)}</td>
-                      <td className="w-[32%]">
-                        <Bar pct={all ? (p / all) * 100 : 0} color={c.color} />
-                      </td>
-                      <td className={cn('r', all - p <= 0 && 'is-ok')}>{all - p <= 0 ? 'tudo pago' : fmtBRL(all - p)}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-            <p className="m-0 mt-2 text-xs text-muted">A barra mostra quanto da categoria já foi pago no mês.</p>
-          </section>
-        )}
-      </div>
+      <section className="card fin-card" aria-label={`Contas de ${month}`}>
+        <header>
+          <h2>Contas de {month}</h2>
+          <span>
+            {plural(ofMonth.length, 'conta', 'contas')}, {fmtBRL(total)}
+          </span>
+        </header>
+        {!ofMonth.length && !late.length && <p className="m-0 text-sm text-muted">Nenhum vencimento em {monthLabel(ym)}.</p>}
+        <ul className="fin-bcards">{[...late, ...upcoming, ...paid].map(card)}</ul>
+      </section>
+      {byCat.length > 0 && (
+        <section className="card fin-card" aria-label="Por categoria">
+          <header>
+            <h2>Por categoria</h2>
+            <span>a barra mostra quanto já foi pago</span>
+          </header>
+          <div className="fin-flows">
+            {byCat.map(({ c, all, paid: done }) => (
+              <FlowBar key={c.id || 'sem'} label={c.name} value={all} pct={all ? (done / all) * 100 : 0} color={c.color} />
+            ))}
+          </div>
+        </section>
+      )}
     </div>
   )
 }
@@ -389,112 +386,76 @@ export function OverviewPanel({ data, settings, ym, today, summary, available, r
     const n = diffDays(today, d)
     return n < 0 ? `atrasada · ${brDate(d)}` : n === 0 ? 'hoje' : n === 1 ? 'amanhã' : brDate(d)
   }
+  // “ainda posso gastar”: o limite das variáveis, se ela pôs um; sem limite, o que entrou menos as contas do mês e os gastos
+  const fixed = sum(data.bills.filter((b) => !b.deletedAt && b.dueDate >= firstDay(ym) && b.dueDate <= lastDay(ym)).map((b) => b.amount))
+  const free = gen ? gen.left : sum([summary.received, -fixed, -summary.variable])
+  const max = Math.max(summary.received, fixed, summary.variable, 1)
+  const month = monthLabel(ym).split(' ')[0]
+  const biggest = rows[0]?.amount || 1
   return (
     <div className="fin-panel flex flex-col gap-4">
-      <div className="fin-tiles" role="group" aria-label={`Resumo de ${monthLabel(ym)}`}>
-        <Tile label={isNow ? 'Saldo disponível hoje' : 'Saldo disponível'} value={fmtBRL(available)} sub="entrou − saiu até hoje" tone={available < 0 ? 'bad' : 'good'} />
-        <Tile label="Entrou no mês" value={fmtBRL(summary.received)} sub={summary.expected ? `${fmtBRL(sum([summary.received, summary.expected]))} previstos` : 'nada previsto em aberto'} />
-        <Tile label="Saiu no mês" value={fmtBRL(summary.consumption)} sub={`fixas ${fmtBRL(summary.fixedPaid)} · variáveis ${fmtBRL(summary.variable)}`} />
-        <Tile label="Guardado no mês" value={fmtBRL(summary.saved)} sub="reserva + investimentos" />
-      </div>
-      <section className="card fin-left" aria-label="Ainda posso gastar">
-        <div className="flex flex-wrap items-baseline justify-between gap-2">
-          <b className="text-sm">Ainda posso gastar {isNow ? 'este mês' : `em ${monthLabel(ym)}`}</b>
-          {gen ? (
-            <span className="text-sm">
-              <b className={cn(`is-${gen.level}`)}>{gen.left >= 0 ? fmtBRL(gen.left) : `${fmtBRL(-gen.left)} acima`}</b> <span className="text-muted">de {fmtBRL(gen.limit)} nas variáveis</span>
-            </span>
-          ) : (
-            <span className="text-sm text-muted">sem limite: ponha em Categorias, nas Despesas variáveis</span>
-          )}
+      <section className="card fin-hero" aria-label="Ainda posso gastar">
+        <div>
+          <small>Ainda posso gastar em {month}</small>
+          <strong className={cn(free < 0 && 'is-bad')}>{free >= 0 ? fmtBRL(free) : `${fmtBRL(-free)} acima`}</strong>
+          <small>
+            {isNow && free > 0 ? `${fmtBRL(free / left)} por dia até o dia ${daysInMonth(ym)}` : gen ? 'do limite das despesas variáveis' : 'o que entrou menos as contas e os gastos'}
+            {gen && `, limite de ${fmtBRL(gen.limit)}`}
+          </small>
         </div>
-        {gen && <Bar pct={gen.pct} color={gen.level === 'acima' ? 'var(--v-status-atrasado)' : gen.level === 'perto' ? '#b27a12' : 'var(--v-pillar-financas)'} />}
-        {gen && isNow && gen.left > 0 && <small className="text-muted">{left === 1 ? 'Último dia do mês' : `Faltam ${left} dias`} · dá uns {fmtBRL(gen.left / left)} por dia</small>}
+        <div className="fin-flows">
+          <FlowBar label="Entrou" value={summary.received} pct={(summary.received / max) * 100} color="#2f7a52" note={summary.expected ? `faltam ${fmtBRL(summary.expected)}` : undefined} />
+          <FlowBar label="Contas fixas" value={fixed} pct={(fixed / max) * 100} color="#3f659c" />
+          <FlowBar label="Gastos do dia a dia" value={summary.variable} pct={(summary.variable / max) * 100} color="#ab325c" />
+        </div>
       </section>
-      <div className="fin-panel-cols">
-        <section className="card" aria-label="Para onde foi">
-          <h2 className="m-0 mb-2 font-display text-lg font-semibold">Para onde foi</h2>
-          {rows.length ? (
-            <div className="fin-table-wrap">
-              <table className="fin-ctab">
-                <thead>
-                  <tr>
-                    <th scope="col">Categoria</th>
-                    <th scope="col" className="r">
-                      Gastei
-                    </th>
-                    <th scope="col">
-                      <span className="sr-only">Parte do mês</span>
-                    </th>
-                    <th scope="col" className="r">
-                      % do mês
-                    </th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {rows.map((r) => {
-                    const pct = total ? (r.amount / total) * 100 : 0
-                    return (
-                      <tr key={`${r.kind}-${r.id}`}>
-                        <th scope="row">
-                          <i className="fin-cdot" style={{ background: r.cat.color }} aria-hidden /> {r.kind === 'fixa' && !r.cat.id ? 'Contas sem categoria' : r.cat.name}
-                          {r.kind === 'fixa' && r.id !== 'outras' && r.cat.id && <small className="text-muted"> fixa</small>}
-                        </th>
-                        <td className="r">{fmtBRL(r.amount)}</td>
-                        <td className="w-[32%]">
-                          <Bar pct={pct} color={r.cat.color} />
-                        </td>
-                        <td className="r">{Math.round(pct)}%</td>
-                      </tr>
-                    )
-                  })}
-                </tbody>
-              </table>
-            </div>
-          ) : (
-            <p className="m-0 text-sm text-muted">Nenhum gasto em {monthLabel(ym)}.</p>
-          )}
-        </section>
-        <section className="card" aria-label="Vence nos próximos dias">
-          <h2 className="m-0 mb-2 font-display text-lg font-semibold">Vence nos próximos dias</h2>
+      <div className="fin-tiles" role="group" aria-label={`Resumo de ${monthLabel(ym)}`}>
+        <Tile label={isNow ? 'Saldo disponível hoje' : 'Saldo disponível'} value={fmtBRL(available)} sub="entrou − saiu até hoje" tone={available < 0 ? 'bad' : undefined} />
+        <Tile label="Saiu no mês" value={fmtBRL(summary.consumption)} sub={`contas pagas ${fmtBRL(summary.fixedPaid)}`} />
+        <Tile label="Guardado no mês" value={fmtBRL(summary.saved)} sub="reserva e investimentos" />
+        <Tile label="Reserva" value={reserve ? fmtBRL(reserve.balance) : '—'} sub={reserve?.goal != null ? `${Math.round(reserve.pct ?? 0)}% de ${fmtBRL(reserve.goal)}` : reserve ? 'sem meta ainda' : 'nenhuma ainda'} />
+      </div>
+      <div className="fin-two">
+        <section className="card fin-card" aria-label="Para pagar e receber">
+          <header>
+            <h2>Para pagar</h2>
+            <Link to={'/pilares/financas/despesas-fixas' as never}>ver todas</Link>
+          </header>
           {!soon.length ? (
             <p className="m-0 text-sm text-muted">Nada vencendo nos próximos 10 dias.</p>
           ) : (
-            <ul className="fin-soon">
+            <ul className="fin-lines">
               {soon.slice(0, 8).map((x) =>
                 x.kind === 'bill' ? (
-                  <li key={x.b.id} className={cn(x.date < today && 'is-late')}>
-                    <button type="button" className="fin-soon-main" onClick={() => onOpenBill(x.b)}>
-                      <b>{x.b.name}</b>
-                      <small>conta fixa · {when(x.date)}</small>
-                    </button>
-                    <b>{fmtBRL(x.b.amount)}</b>
+                  <FinLine key={x.b.id} cat={catById(catsOf(settings, 'fixa'), x.b.category)} title={x.b.name} sub={x.date < today ? when(x.date) : `vence ${when(x.date)}`} value={x.b.amount} late={x.date < today} onOpen={() => onOpenBill(x.b)}>
                     <Button size="sm" variant="secondary" onClick={() => updBill.mutate({ id: x.b.id, patch: { status: 'paga', paidDate: today } })} aria-label={`Paguei ${x.b.name}`}>
-                      <Check aria-hidden /> Paguei
+                      Paguei
                     </Button>
-                  </li>
+                  </FinLine>
                 ) : (
-                  <li key={x.i.id}>
-                    <button type="button" className="fin-soon-main" onClick={() => onOpenIncome(x.i)}>
-                      <b>{x.i.description}</b>
-                      <small>entrada prevista · {when(x.date)}</small>
-                    </button>
-                    <b className="is-ok">{fmtBRL(x.i.amount)}</b>
+                  <FinLine key={x.i.id} cat={catById(catsOf(settings, 'entrada'), x.i.category)} title={x.i.description} sub={`a receber, ${when(x.date)}`} value={x.i.amount} tone="ok" onOpen={() => onOpenIncome(x.i)}>
                     <Button size="sm" variant="secondary" onClick={() => updInc.mutate({ id: x.i.id, patch: { status: 'recebido', receivedDate: today } })} aria-label={`Recebi ${x.i.description}`}>
-                      <Check aria-hidden /> Recebi
+                      Recebi
                     </Button>
-                  </li>
+                  </FinLine>
                 ),
               )}
             </ul>
           )}
-          {reserve && reserve.goal != null && (
-            <div className="mt-3">
-              <small className="text-muted">
-                Reserva de emergência: <b className="text-[color:var(--v-ink)]">{fmtBRL(reserve.balance)}</b> de {fmtBRL(reserve.goal)} ({Math.round(reserve.pct ?? 0)}%)
-              </small>
-              <Bar pct={reserve.pct ?? 0} color="#b27a12" />
+        </section>
+        <section className="card fin-card" aria-label="Onde foi o dinheiro">
+          <header>
+            <h2>Onde foi o dinheiro</h2>
+            <Link to={'/pilares/financas/despesas-variaveis' as never}>despesas variáveis</Link>
+          </header>
+          {rows.length ? (
+            <div className="fin-flows">
+              {rows.map((r) => (
+                <FlowBar key={`${r.kind}-${r.id}`} label={r.kind === 'fixa' && !r.cat.id ? 'Contas sem categoria' : r.cat.name} value={r.amount} pct={(r.amount / biggest) * 100} color={r.cat.color} note={total ? `${Math.round((r.amount / total) * 100)}%` : undefined} />
+              ))}
             </div>
+          ) : (
+            <p className="m-0 text-sm text-muted">Nenhum gasto em {monthLabel(ym)}.</p>
           )}
         </section>
       </div>
@@ -515,95 +476,58 @@ export function IncomesPanel({ data, settings, ym, onYm, today, onOpen, onReceiv
   const planned = sum([received, toGet])
   const prevYm = addMonthsYM(ym, -1)
   const prev = sum(data.incomes.filter((i) => i.status === 'recebido' && inM(i.receivedDate, prevYm)).map((i) => i.amount))
-  const diff = sum([received, -prev])
-  const byCat = (() => {
-    const map = new Map<string, { got: number; all: number }>()
-    for (const i of [...got, ...waiting]) {
-      const id = topCatId(cats, i.category)
-      const cur = map.get(id) ?? { got: 0, all: 0 }
-      map.set(id, { got: sum([cur.got, i.status === 'recebido' ? i.amount : 0]), all: sum([cur.all, i.amount]) })
-    }
-    return [...map.entries()].map(([id, v]) => ({ c: catById(cats, id), ...v })).sort((a, b) => b.all - a.all)
-  })()
+  const diff = sum([planned, -prev])
+  const prevName = monthLabel(prevYm).split(' ')[0]
+  const months = Array.from({ length: 6 }, (_, n) => addMonthsYM(ym, n - 5))
+  const byMonth = months.map((m) => ({ m, v: sum(data.incomes.filter((i) => (i.status === 'recebido' ? inM(i.receivedDate, m) : m === ym && inM(i.expectedDate, m))).map((i) => i.amount)) }))
+  const top = Math.max(...byMonth.map((x) => x.v), 1)
+  const withValue = byMonth.filter((x) => x.v > 0)
+  const avg = withValue.length ? sum(withValue.map((x) => x.v)) / withValue.length : 0
   const item = (i: FinIncome) => {
-    const c = catById(cats, i.category)
-    const late = i.status !== 'recebido' && i.expectedDate < today
+    const done = i.status === 'recebido'
+    const late = !done && i.expectedDate < today
     return (
-      <li key={i.id} className={cn(late && 'is-late')}>
-        <button type="button" className="fin-soon-main" onClick={() => onOpen(i)}>
-          <b>{i.description}</b>
-          <small>
-            {i.status === 'recebido' ? brDate(i.receivedDate) : `${late ? 'atrasada · era para ' : 'prevista para '}${brDate(i.expectedDate)}`} · {c.name}
-          </small>
-        </button>
-        <b className={cn(i.status === 'recebido' && 'is-ok')}>{fmtBRL(i.amount)}</b>
-        {i.status !== 'recebido' && (
+      <FinLine key={i.id} cat={catById(cats, i.category)} title={i.description} sub={done ? `recebido em ${brDate(i.receivedDate)}` : `${late ? 'atrasada, era para ' : 'previsto para '}${brDate(i.expectedDate)}`} value={i.amount} late={late} onOpen={() => onOpen(i)}>
+        {done ? (
+          <span className="fin-ok">Recebi</span>
+        ) : (
           <Button size="sm" variant="secondary" onClick={() => onReceived(i)} aria-label={`Recebi ${i.description}`}>
-            <Check aria-hidden /> Recebi
+            Recebi
           </Button>
         )}
-      </li>
+      </FinLine>
     )
   }
   return (
     <div className="fin-panel flex flex-col gap-4">
       <MonthNav ym={ym} onChange={onYm} />
       <div className="fin-tiles" role="group" aria-label={`Entradas de ${monthLabel(ym)}`}>
-        <Tile label="Recebido" value={fmtBRL(received)} sub={plural(got.length, 'entrada', 'entradas')} tone="good" />
+        <Tile label="Já recebi" value={fmtBRL(received)} sub={plural(got.length, 'entrada', 'entradas')} />
         <Tile label="Falta receber" value={fmtBRL(toGet)} sub={plural(waiting.length, 'prevista', 'previstas')} tone={waiting.some((i) => i.expectedDate < today) ? 'bad' : undefined} />
-        <Tile label="Previsto no mês" value={fmtBRL(planned)} sub={planned ? `${Math.round((received / planned) * 100)}% já entrou` : 'nada previsto'} />
-        <Tile label={`Comparado a ${monthLabel(prevYm).split(' ')[0]}`} value={diff === 0 ? 'igual' : `${diff > 0 ? '+ ' : '− '}${fmtBRL(Math.abs(diff))}`} sub={`${monthLabel(prevYm).split(' ')[0]}: ${fmtBRL(prev)}`} tone={diff > 0 ? 'good' : diff < 0 ? 'warn' : undefined} />
+        <Tile label="Total do mês" value={fmtBRL(planned)} sub={diff === 0 ? `igual a ${prevName}` : `${fmtBRL(Math.abs(diff))} a ${diff > 0 ? 'mais' : 'menos'} que ${prevName}`} />
+        <Tile label="Média" value={fmtBRL(avg)} sub="últimos 6 meses" />
       </div>
-      {planned > 0 && <Bar pct={(received / planned) * 100} color="var(--v-pillar-financas)" />}
-      <div className="fin-panel-cols">
-        <section className="card" aria-label="De onde veio">
-          <h2 className="m-0 mb-2 font-display text-lg font-semibold">De onde veio</h2>
-          {byCat.length ? (
-            <div className="fin-table-wrap">
-              <table className="fin-ctab">
-                <thead>
-                  <tr>
-                    <th scope="col">Categoria</th>
-                    <th scope="col" className="r">
-                      Recebido
-                    </th>
-                    <th scope="col" className="r">
-                      Previsto
-                    </th>
-                    <th scope="col">
-                      <span className="sr-only">Quanto já entrou</span>
-                    </th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {byCat.map(({ c, got: g, all }) => (
-                    <tr key={c.id || 'sem'}>
-                      <th scope="row">
-                        <i className="fin-cdot" style={{ background: c.color }} aria-hidden /> {c.name}
-                      </th>
-                      <td className="r">{fmtBRL(g)}</td>
-                      <td className="r">{fmtBRL(all)}</td>
-                      <td className="w-[30%]">
-                        <Bar pct={all ? (g / all) * 100 : 0} color={c.color} />
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          ) : (
-            <p className="m-0 text-sm text-muted">Nenhuma entrada em {monthLabel(ym)}.</p>
-          )}
+      <div className="fin-two">
+        <section className="card fin-card" aria-label="Entradas do mês">
+          <header>
+            <h2>Neste mês</h2>
+          </header>
+          {got.length + waiting.length ? <ul className="fin-lines">{[...waiting, ...got].map(item)}</ul> : <p className="m-0 text-sm text-muted">Nenhuma entrada em {monthLabel(ym)}.</p>}
         </section>
-        <section className="card" aria-label="Entradas do mês">
-          {waiting.length > 0 && (
-            <>
-              <h2 className="m-0 mb-2 font-display text-lg font-semibold">A receber</h2>
-              <ul className="fin-soon">{waiting.map(item)}</ul>
-            </>
-          )}
-          <h2 className={cn('m-0 mb-2 font-display text-lg font-semibold', waiting.length > 0 && 'mt-3')}>Recebidas</h2>
-          {got.length ? <ul className="fin-soon">{got.map(item)}</ul> : <p className="m-0 text-sm text-muted">Nada recebido em {monthLabel(ym)} ainda.</p>}
+        <section className="card fin-card" aria-label="Últimos 6 meses">
+          <header>
+            <h2>Últimos 6 meses</h2>
+          </header>
+          <ul className="fin-cols6">
+            {byMonth.map(({ m, v }) => (
+              <li key={m} className={cn(m === ym && 'is-now')}>
+                <button type="button" onClick={() => onYm(m)} aria-label={`${monthLabel(m)}: ${fmtBRL(v)}`} title={fmtBRL(v)}>
+                  <i style={{ height: `${Math.max(2, (v / top) * 100)}%` }} />
+                </button>
+                <small>{MONTHS[Number(m.slice(5, 7)) - 1]}</small>
+              </li>
+            ))}
+          </ul>
         </section>
       </div>
     </div>

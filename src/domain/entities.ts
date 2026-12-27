@@ -369,9 +369,11 @@ export const houseTaskSchema = baseSchema.extend({
 })
 export type HouseTask = z.infer<typeof houseTaskSchema>
 
-export const WISH_STATUSES = ['quero', 'pesquisando', 'comprado'] as const
+export const WISH_STATUSES = ['quero', 'pesquisando', 'caminho', 'comprado'] as const
 export type WishStatus = (typeof WISH_STATUSES)[number]
-export const WISH_STATUS_LABELS: Record<WishStatus, string> = { quero: 'Quero', pesquisando: 'Pesquisando', comprado: 'Comprado' }
+export const WISH_STATUS_LABELS: Record<WishStatus, string> = { quero: 'Quero', pesquisando: 'Pesquisando', caminho: 'A caminho', comprado: 'Comprado' }
+/** Ainda falta comprar (o que já foi comprado e o que está a caminho não somam no valor da Wishlist). */
+export const wishOpen = (w: { status: WishStatus }) => w.status === 'quero' || w.status === 'pesquisando'
 
 /** Item da Wishlist (a Casa mostra só os de área "casa"). */
 export const wishlistItemSchema = baseSchema.extend({
@@ -383,6 +385,8 @@ export const wishlistItemSchema = baseSchema.extend({
   url: z.string().max(2000).nullable().optional(),
   store: z.string().max(120).nullable().optional(),
   status: z.enum(WISH_STATUSES),
+  /** comprado e a caminho: até quando chega */
+  arrivesOn: isoDate.nullable().optional(),
   /** quero comprar em (1º dia do mês): aparece como previsto em Finanças */
   plannedFor: isoDate.nullable().optional(),
   image: z.string().max(2000).nullable().optional(),
@@ -703,7 +707,7 @@ export const titleSchema = baseSchema.extend({
 export type Title = z.infer<typeof titleSchema>
 
 /* ---------- Avaliações (escrita guiada) ---------- */
-export const REVIEW_TARGETS = ['filme', 'serie', 'temporada', 'episodio', 'franquia', 'livro', 'lugar', 'saga', 'album'] as const
+export const REVIEW_TARGETS = ['filme', 'serie', 'temporada', 'episodio', 'franquia', 'livro', 'lugar', 'saga', 'album', 'desejo', 'compra'] as const
 export type ReviewTarget = (typeof REVIEW_TARGETS)[number]
 export const REVIEW_LINK_KINDS = ['filme', 'serie', 'livro', 'lugar', 'hobby', 'playlist', 'album', 'musica', 'outro'] as const
 export type ReviewLinkKind = (typeof REVIEW_LINK_KINDS)[number]
@@ -2051,6 +2055,7 @@ export const foodItemSchema = baseSchema.extend({
   name: z.string().min(1).max(200),
   category: z.string().max(60).nullable().optional(),
   marketCat: z.string().max(60).nullable().optional(),
+  brand: z.string().max(120).nullable().optional(),
   photo: z.string().max(2000).nullable().optional(),
   description: z.string().max(4000).nullable().optional(),
   unit: z.string().max(20).nullable().optional(),

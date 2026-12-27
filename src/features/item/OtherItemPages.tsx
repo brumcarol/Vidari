@@ -2,10 +2,10 @@ import { Capsule } from '../common/Capsule'
 import { PlaceStatusChip, WishStatusChip } from '../catalog/StatusChips'
 import { useState } from 'react'
 import { useNavigate } from '@tanstack/react-router'
-import { CalendarPlus, Check, ChefHat, ExternalLink, Gift, MapPin, PenLine, Pencil, Shirt, Sparkles, Trash2 } from 'lucide-react'
+import { CalendarPlus, Check, ChefHat, ExternalLink, Gift, MapPin, PackageCheck, PenLine, Pencil, Shirt, Sparkles, Trash2 } from 'lucide-react'
 import { useCollection, useInsert, useRemove, useUpdate } from '@/data/hooks'
 import { Button } from '@/design-system/components'
-import { PLACE_AGAIN_LABELS, PLACE_STATUS_LABELS, PRIORITY_LABELS, WISH_STATUS_LABELS, WISH_STATUSES } from '@/domain/entities'
+import { PLACE_AGAIN_LABELS, PLACE_STATUS_LABELS, PRIORITY_LABELS, WISH_STATUS_LABELS, WISH_STATUSES, wishOpen } from '@/domain/entities'
 import { genreHue } from '@/domain/genres'
 import { citiesOf, isFoodPlace, kindsOf, mapLink, placeCatOf, placeScore, placeState } from '@/domain/places'
 import type { Inspiration } from '@/domain/entities'
@@ -13,13 +13,16 @@ import { PlaceMoneySection, PlaceVisitsSection } from '../explore/PlaceSections'
 import { usePlaceCats } from '../explore/usePlaceCats'
 import { PlaceFav, PlaceKindTag } from '../explore/ExplorePage'
 import { findReview } from '@/domain/watch'
-import { todayISO } from '@/lib/format'
+import { dayMonth, todayISO } from '@/lib/format'
 import { roomLabel } from '@/domain/house'
 import { categoriesOf, childrenOf, groupLabel, groupOf } from '@/domain/inspirations'
 import { pillarVar, PILLARS } from '@/domain/pillars'
 import { wishCatIdOf, wishGroupOf } from '@/domain/wishlist'
 import { FavStar } from '../common/FavStar'
 import { useWishCats } from '../wishlist/useWishCats'
+import { useWishes } from '../wishlist/useWishes'
+import { WishBuyDialog } from '../wishlist/WishBuyDialog'
+import { wishTarget } from '../reviews/ReviewsHub'
 import { cn } from '@/lib/cn'
 import { Photo } from '../explore/PhotoField'
 import { PlaceDialog } from '../explore/PlaceDialog'
@@ -28,6 +31,7 @@ import { shortDate, visitLabel } from '../explore/visit'
 import { placeTarget } from '../reviews/ReviewsHub'
 import { ReviewView } from '../watch/ReviewView'
 import { ReviewWriter, type WriterTarget } from '../watch/ReviewWriter'
+import { ReviewMini } from '../reviews/ReviewMini'
 import { Stars } from '../watch/parts'
 import { priceLabel, WishDialog } from '../house/WishDialog'
 import { InspirationDialog } from '../inspirations/InspirationDialog'
@@ -66,6 +70,11 @@ export function WishPage({ id }: { id: string }) {
   const back = useGoBack(() => navigate({ to: '/pilares/financas/wishlist' } as never))
   const { cats } = useWishCats()
   const [editing, setEditing] = useState(false)
+  const [buying, setBuying] = useState(false)
+  const [writer, setWriter] = useState<WriterTarget | null>(null)
+  const wishes = useWishes()
+  const me = wishes.list.find((w) => w.src === 'desejo' && w.id === id) ?? null
+  const review = findReview(useCollection('reviews').data ?? [], { targetType: 'desejo', targetId: id })
   if (!item) return <NotFound kind="Wishlist" loading={q.isLoading} back={back} />
   const g = wishGroupOf(item.area, hobbies, cats)
   const room = item.roomId ? rooms.find((r) => r.id === item.roomId) : null
@@ -108,16 +117,27 @@ export function WishPage({ id }: { id: string }) {
           ...(item.price != null ? [{ k: 'Valor', v: priceLabel(item.price) }] : []),
           ...(item.store ? [{ k: 'Onde comprar', v: item.store }] : []),
           ...(item.plannedFor && item.status !== 'comprado' ? [{ k: 'Quero comprar em', v: monthLabel(item.plannedFor.slice(0, 7) as YM) }] : []),
+          ...(item.status === 'caminho' && item.arrivesOn ? [{ k: 'Chega até', v: dayMonth(item.arrivesOn) }] : []),
         ]}
         actions={
           <>
             <FavStar on={!!item.favorite} label={item.title} onChange={(v) => update.mutate({ id: item.id, patch: { favorite: v } })} />
+            {me && wishOpen(item) && (
+              <Button size="sm" onClick={() => setBuying(true)}>
+                <Check /> Comprei
+              </Button>
+            )}
+            {me && item.status === 'caminho' && (
+              <Button size="sm" onClick={() => wishes.arrived(me)}>
+                <PackageCheck /> Chegou
+              </Button>
+            )}
             {item.url && (
-              <Button size="sm" onClick={() => window.open(item.url!, '_blank', 'noopener,noreferrer')}>
+              <Button size="sm" variant="secondary" onClick={() => window.open(item.url!, '_blank', 'noopener,noreferrer')}>
                 <ExternalLink /> Abrir na loja{item.store ? ` · ${item.store}` : ''}
               </Button>
             )}
-            <Button size="sm" variant={item.url ? 'secondary' : 'primary'} onClick={() => setEditing(true)} data-edit>
+            <Button size="sm" variant="secondary" onClick={() => setEditing(true)} data-edit>
               <Pencil /> Editar
             </Button>
             {item.status === 'comprado' && !!item.price && <ExpenseButton me={{ type: 'desejo', id: item.id }} kind="compras" description={[item.title, item.store].filter(Boolean).join(' · ')} amount={item.price} />}
@@ -151,6 +171,9 @@ export function WishPage({ id }: { id: string }) {
               </ol>
             </Panel>
             <SpentHere me={{ type: 'desejo', id: item.id }} />
+            {(item.status === 'comprado' || review) && (
+              <ReviewMini review={review} onAll={review?.status === 'feita' ? () => void navigate({ to: '/ver/$tipo/$id', params: { tipo: 'avaliacao', id: review.id } } as never) : undefined} onWrite={() => setWriter(wishTarget(item))} />
+            )}
             {item.image && (
               <Panel title="Foto">
                 <Photo src={item.image} alt={item.title} className="item-photo" />
@@ -192,6 +215,8 @@ export function WishPage({ id }: { id: string }) {
         }
       />
       <WishDialog item={editing ? item : null} creating={false} onOpenChange={(o) => !o && setEditing(false)} />
+      <WishBuyDialog wish={buying ? me : null} wishes={wishes} onClose={() => setBuying(false)} />
+      <ReviewWriter target={writer} onClose={() => setWriter(null)} />
     </ItemPage>
   )
 }

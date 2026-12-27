@@ -1228,3 +1228,10 @@ Ela não quis Materiais e Biblioteca iguais ao Fichário: viraram páginas comun
 - **Tipos de coluna e de propriedade são os mesmos:** texto, número, cápsulas, várias cápsulas, status, data, arquivo, caixinha e link.
 - **O Calendário tem um botão pequeno** (`Settings2`) no lugar da segunda régua: só o mensal, mensal e semanal, ou os três. Guardado em cada visão.
 - **Coleções de filmes são as antigas “franquias”** (mesma tabela `franchises`), com página própria em Assistir. A coleção escolhe e ordena os filmes já cadastrados. “Parei em __ min” fica na preferência `onde-parei` e aparece em Assistir e no Início.
+
+## D290 — Wishlist “a caminho”, categorias de Compras e Finanças (27/12)
+- **“A caminho” é um status do desejo** (`caminho`, com `arrivesOn`). Produto de beleza e peça de roupa guardam isso na preferência `a-caminho`. O gasto entra em Finanças na hora da compra, não na chegada.
+- **Avaliação de compra** usa a tabela `reviews` com os alvos `desejo` e `compra`.
+- **Categorias:** as do Mercado ganharam `gerais` (as compras dela vão para Compras gerais; no Estoque ela continua). O que vem da Wishlist e de Beleza aparece sempre nas Compras gerais.
+- **“Ainda posso gastar”:** com limite das variáveis, é o que falta do limite; sem limite, o que entrou menos as contas fixas do mês e os gastos.
+- **Investimentos:** a aba Tudo só junta os números das outras duas; as contas não mudaram.

@@ -29,8 +29,8 @@ export const PLACE_FEELINGS = ['acolhida', 'feliz', 'em paz', 'animada', 'inspir
 export const CUSTOM_PREFIX = 'q:'
 
 /** Grupo de perguntas próprias e escondidas (guardadas nas preferências). */
-export type ReviewGroup = 'filme' | 'serie' | 'livro' | 'lugar' | 'album'
-export const groupOf = (t: ReviewTarget): ReviewGroup => (t === 'album' ? 'album' : t === 'livro' || t === 'saga' ? 'livro' : t === 'lugar' ? 'lugar' : t === 'filme' || t === 'franquia' ? 'filme' : 'serie')
+export type ReviewGroup = 'filme' | 'serie' | 'livro' | 'lugar' | 'album' | 'compra'
+export const groupOf = (t: ReviewTarget): ReviewGroup => (t === 'desejo' || t === 'compra' ? 'compra' : t === 'album' ? 'album' : t === 'livro' || t === 'saga' ? 'livro' : t === 'lugar' ? 'lugar' : t === 'filme' || t === 'franquia' ? 'filme' : 'serie')
 
 const isBook = (t: ReviewTarget) => t === 'livro' || t === 'saga'
 
@@ -42,6 +42,13 @@ export function aspectsFor(t: ReviewTarget): { id: string; label: string }[] {
       { id: 'qualidade', label: 'Comida ou experiência' },
       { id: 'preco', label: 'Preço' },
       { id: 'localizacao', label: 'Localização' },
+    ]
+  if (t === 'desejo' || t === 'compra')
+    return [
+      { id: 'qualidade', label: 'Qualidade' },
+      { id: 'preco', label: 'Preço' },
+      { id: 'beleza', label: 'Beleza' },
+      { id: 'uso', label: 'Uso' },
     ]
   if (isBook(t))
     return [
@@ -120,7 +127,20 @@ function albumSteps(): Step[] {
   ]
 }
 
+/** A avaliação guiada do que ela comprou (prévia de 23/12): valeu o preço, a qualidade, se usa de verdade e se compraria de novo. */
+function purchaseSteps(): Step[] {
+  return [
+    { key: 'impressao', label: 'Primeira impressão', questions: [{ id: 'nota', label: 'Sua nota', type: 'rating' }, short('frase', 'Em uma frase: o que achou?'), long('por_que', 'Por que você quis comprar?')] },
+    { key: 'qualidade', label: 'Qualidade', questions: [choice('expectativa', 'A qualidade é o que você esperava?', ['Melhor', 'Igual', 'Pior']), long('gostou', 'O que mais gostou?'), long('nao_gostou', 'O que não gostou?')] },
+    { key: 'uso', label: 'Uso', questions: [choice('usa', 'Usa de verdade?', ['Sempre', 'Às vezes', 'Quase nunca']), long('como_usa', 'Como e quando você usa?')] },
+    { key: 'preco', label: 'Preço', questions: [choice('vale', 'Valeu o preço?', ['Valeu muito', 'Valeu', 'Caro para o que é']), short('loja', 'Onde comprou? Voltaria a comprar lá?')] },
+    { key: 'me_lembra', label: 'Me lembra', questions: [{ id: 'me_lembra', label: 'Te lembra o quê?', type: 'links', hint: 'Músicas, filmes, livros, lugares.' }] },
+    { key: 'fechamento', label: 'Fechamento', questions: [choice('compraria', 'Compraria de novo?', YES), choice('recomendaria', 'Recomendaria?', YES), short('para_quem', 'Para quem?'), { id: 'aspectos', label: 'Notas por aspecto', type: 'aspects' }] },
+  ]
+}
+
 export function stepsFor(t: ReviewTarget): Step[] {
+  if (t === 'desejo' || t === 'compra') return purchaseSteps()
   if (t === 'lugar') return placeSteps()
   if (t === 'album') return albumSteps()
   const book = isBook(t)

@@ -39,6 +39,7 @@ export function FoodItemPage({ food, it, onBack, onOpen }: { food: Food; it: Foo
             {it.difficulty && <Cap text={it.difficulty} color="#4e8a6a" />}
             {it.yieldText && <Cap text={it.yieldText} color="#8a6248" />}
             {it.glasses != null && <Cap text={`${it.glasses} copos`} color="#8b6bb8" />}
+            {stocky && it.brand && <Cap text={it.brand} color="#7a5a86" />}
             {stocky && it.location && <Cap text={it.location} color="#3f8f8f" />}
           </div>
           {it.description && <p className="m-0 text-sm text-muted">{it.description}</p>}

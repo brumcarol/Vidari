@@ -17,7 +17,7 @@ export function plannedPurchases(ym: string, currentYm: string, wishes: Pick<Wis
   }
   const out: PlannedPurchase[] = []
   for (const w of wishes) {
-    if (w.deletedAt || w.status === 'comprado') continue
+    if (w.deletedAt || w.status === 'comprado' || w.status === 'caminho') continue
     const t = take(w.plannedFor)
     if (t) out.push({ key: `w:${w.id}`, kind: 'desejo', id: w.id, title: w.title, price: w.price ?? null, plannedFor: w.plannedFor!, late: t.late })
   }

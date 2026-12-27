@@ -3,7 +3,7 @@ import { Card, Checkbox, ItemRow, StatusBadge } from '@/design-system/components
 import { iconOf, pageIconColor, useGlobalTokens } from '@/design-system/theme/decor'
 import { PAGES, pageByKey, type PageDef } from '@/config/navigation'
 import type { Task } from '@/domain/entities'
-import { PANEL_STATUS_LABELS, PLACE_STATUS_LABELS, WISH_STATUS_LABELS } from '@/domain/entities'
+import { wishOpen, PANEL_STATUS_LABELS, PLACE_STATUS_LABELS, WISH_STATUS_LABELS } from '@/domain/entities'
 import { cn } from '@/lib/cn'
 import { isOpen, sortTasksForDisplay, TASK_ORDER_OUTSIDE, taskOrderGroup, useTasks, useToggleTask } from '@/domain/hooks'
 import { DragHandle, useDragReorder } from '../common/Reorder'
@@ -71,7 +71,7 @@ export function pageSummary(key: string, d: SummaryData, today: string): PageSum
   ]
   switch (key) {
     case 'wishlist': {
-      const open = wish.filter((w) => w.status !== 'comprado')
+      const open = wish.filter(wishOpen)
       return s(open.length, open.length === 1 ? 'desejo' : 'desejos', open.map((w) => ({ id: w.id, title: w.title, meta: w.price != null ? money(w.price) : WISH_STATUS_LABELS[w.status] })))
     }
     case 'explorar': {

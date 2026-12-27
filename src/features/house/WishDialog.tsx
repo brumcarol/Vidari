@@ -54,6 +54,7 @@ function Form({ item, area: newArea, roomId: newRoom, onDone }: { item: Wishlist
   const [notes, setNotes] = useState(item?.notes ?? '')
   const [image, setImage] = useState(item?.image ?? '')
   const [favorite, setFavorite] = useState(!!item?.favorite)
+  const [arrives, setArrives] = useState(item?.arrivesOn ?? '')
   const [month, setMonth] = useState(item?.plannedFor?.slice(0, 7) ?? '')
   const [error, setError] = useState<string | null>(null)
   const uploaded = useRef<string[]>([])
@@ -73,7 +74,7 @@ function Form({ item, area: newArea, roomId: newRoom, onDone }: { item: Wishlist
     if (link && !/^https?:\/\//i.test(link)) return setError('O link precisa começar com http:// ou https://')
     const img = image.trim()
     if (img && !/^(https?:\/\/|midia:|data:image\/)/i.test(img)) return setError('O link da foto precisa começar com http:// ou https://')
-    const data = { title: t, area: area || null, roomId: area === 'casa' ? roomId || null : null, priority: (priority || null) as TaskPriority | null, status, price: p, url: link || null, store: store.trim() || null, notes: notes.trim() || null, image: img || null, favorite, plannedFor: /^\d{4}-\d{2}$/.test(month) ? `${month}-01` : null }
+    const data = { title: t, area: area || null, roomId: area === 'casa' ? roomId || null : null, priority: (priority || null) as TaskPriority | null, status, arrivesOn: status === 'caminho' ? arrives || null : null, price: p, url: link || null, store: store.trim() || null, notes: notes.trim() || null, image: img || null, favorite, plannedFor: /^\d{4}-\d{2}$/.test(month) ? `${month}-01` : null }
     if (item) update.mutate({ id: item.id, patch: data })
     else return flow.after(insert.mutate({ ...data, position: Date.now() }), () => close(true), 'Desejo criado')
     close(true)
@@ -106,6 +107,7 @@ function Form({ item, area: newArea, roomId: newRoom, onDone }: { item: Wishlist
         <TextField label="Valor (R$)" inputMode="decimal" value={price} onChange={(e) => setPrice(e.target.value)} hint="Opcional" />
         <TextField label="Loja" value={store} onChange={(e) => setStore(e.target.value)} maxLength={120} hint="Opcional" />
         <SelectField label="Status" value={status} onChange={(e) => setStatus(e.target.value as WishStatus)} options={WISH_STATUSES.map((k) => ({ value: k, label: WISH_STATUS_LABELS[k] }))} />
+        {status === 'caminho' && <TextField label="Chega até" type="date" value={arrives} onChange={(e) => setArrives(e.target.value)} />}
       </div>
       <div className="grid grid-cols-1 gap-3 tablet:grid-cols-[2fr_1fr]">
         <TextField label="Link de onde comprar" type="url" value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://" maxLength={2000} />

@@ -1023,7 +1023,7 @@ export function StockView({ food, scope, onOpen }: { food: Food; scope: 'aliment
   const rows = food.items.filter((it) => {
     if (it.kind !== 'ingrediente' && it.kind !== 'produto') return false
     const g = food.stockCatOf(it)?.group ?? (it.kind === 'produto' ? 'casa' : 'alimentacao')
-    return (scope === 'tudo' || g === scope) && fold(it.name).includes(fold(q))
+    return (scope === 'tudo' || g === scope) && fold(`${it.name} ${it.brand ?? ''}`).includes(fold(q))
   })
   const low = rows.filter((i) => ['acabando', 'acabou'].includes(stockState(i)))
   const restock = rows.filter((i) => restockQty(i) > 0)
@@ -1045,6 +1045,7 @@ export function StockView({ food, scope, onOpen }: { food: Food; scope: 'aliment
   const columns: NCol<FoodItem>[] = [
     { key: 'name', label: 'Produto', fixed: true, cell: (it) => <button type="button" className="fd-link font-semibold" onClick={() => onOpen(it.id)}>{it.name}</button>, sort: (it) => it.name.toLowerCase() },
     textCol('cat', 'Categoria', (it) => food.stockCatOf(it)?.label ?? null, { group: (it) => { const c = food.stockCatOf(it); return { key: c?.id ?? '—', label: c ? `${c.emoji} ${c.label}` : 'Sem categoria', order: c ? food.marketCats.indexOf(c) : 999 } } }),
+    textCol('brand', 'Marca', (it) => it.brand ?? null),
     textCol('loc', 'Local', (it) => it.location ?? null),
     {
       key: 'tem',

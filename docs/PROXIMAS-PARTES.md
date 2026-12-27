@@ -492,13 +492,13 @@ Marcar ✔ conforme publicar.
 58. Conferir páginas e botões fora do padrão.
 
 ## Pedidos de 23/12 (noite) — Finanças, Wishlist, Compras, Saúde, Beleza e Aparência: prévia APROVADA inteira
-59. Finanças: cartões das subpáginas iguais aos do resto do app; página menos confusa. Entradas, Despesas fixas e Investimentos no estilo das Despesas variáveis (que ela aprovou), mais bonitas; a lógica dos investimentos fica.
-60. Wishlist: a página mais bonita de todas e muito completa. Coisas das outras páginas ligadas aparecem aqui; separar por categoria, prioridade (comprar agora), comprado esperando chegar, página de origem. Subpágina Avaliações no modelo das outras, que entra também nas Avaliações gerais.
+59. ✔ Finanças: cartões das subpáginas iguais aos do resto do app; página menos confusa. Entradas, Despesas fixas e Investimentos no estilo das Despesas variáveis (que ela aprovou), mais bonitas; a lógica dos investimentos fica.
+60. ✔ Wishlist: a página mais bonita de todas e muito completa. Coisas das outras páginas ligadas aparecem aqui; separar por categoria, prioridade (comprar agora), comprado esperando chegar, página de origem. Subpágina Avaliações no modelo das outras, que entra também nas Avaliações gerais.
 61. Agrupar (como a galeria do Notion) em todas as visualizações: Wishlist, Compras gerais, séries, filmes, livros e o resto. Nas Compras gerais também tabela com filtros.
-62. Compras: página inicial e as três subpáginas bem mais bonitas e úteis; nada na cor do fundo; régua, botões e tabelas no padrão; visualizações. Subpágina Avaliações.
-63. Compras gerais: o que ela precisa comprar agora, mais a Wishlist prioritária; origem clicável; comprado vira despesa variável e pode ser avaliado.
-64. Mercado: abre também pela Alimentação; Gerar lista bonita e no padrão: receita ou bebida, um dia, período (de/até), dias escolhidos (da semana, de qual semana; ou do mês, de qual mês), semana (escolhe o primeiro dia e calcula o último), mês (escolhe o último dia), só reposição. Escrever a lista à mão e pôr itens avulsos em qualquer lista.
-65. Lista: foto/ícone, nome, preço médio das últimas compras, marcar o que pegou, quantidade pega e preço dela, total embaixo. Comprar: Finanças (mercado) + Histórico (subpágina) + estoque atualizado, mostrado para conferir. Avaliar no Mercado só o que ela escolher.
+62. ✔ Compras: página inicial e as três subpáginas bem mais bonitas e úteis; nada na cor do fundo; régua, botões e tabelas no padrão; visualizações. Subpágina Avaliações.
+63. ✔ Compras gerais: o que ela precisa comprar agora, mais a Wishlist prioritária; origem clicável; comprado vira despesa variável e pode ser avaliado.
+64. ✔ Mercado: abre também pela Alimentação; Gerar lista bonita e no padrão: receita ou bebida, um dia, período (de/até), dias escolhidos (da semana, de qual semana; ou do mês, de qual mês), semana (escolhe o primeiro dia e calcula o último), mês (escolhe o último dia), só reposição. Escrever a lista à mão e pôr itens avulsos em qualquer lista.
+65. ✔ Lista: foto/ícone, nome, preço médio das últimas compras, marcar o que pegou, quantidade pega e preço dela, total embaixo. Comprar: Finanças (mercado) + Histórico (subpágina) + estoque atualizado, mostrado para conferir. Avaliar no Mercado só o que ela escolher.
 66. ✔ Estoque da casa e de comida: parecidos e mais bonitos; na Casa, subpágina Estoque com filtro geral/alimentos.
 67. Saúde (principal, Médicos, Ocorrências, Progresso) e Beleza (principal, Produtos, Identidade visual, Guarda-roupa) mais bonitas.
 68. Aparência: mudar totalmente a organização (sem as abas de cima), mantendo as opções; criar paleta mais bonita, com uma página de verdade mostrando tudo o que muda.
@@ -524,13 +524,13 @@ Precisa de SQL (status “a caminho” na Wishlist e avaliação de compras).
 80. ✔ (P) Filmes: Coleções, para pôr as sagas (como Livros tem Sagas).
 
 ### Compras, Mercado e Estoque
-81. Botão do olho (visualizações) nas Listas de compras, Mercado, Receitas, Catálogo de exercícios e Catálogo de treinos. Catálogo de treinos também sem busca: pôr. Finanças: busca em todas as páginas.
+81. ✔ Botão do olho (visualizações) nas Listas de compras, Mercado, Receitas, Catálogo de exercícios e Catálogo de treinos. Catálogo de treinos também sem busca: pôr. Finanças: busca em todas as páginas.
 82. ✔ Compras: tirar o botão “Mercado” ao lado de “Lista” embaixo (já há o cartão em cima).
 83. ✔ Compras gerais: todo item, de qualquer origem, pode ser excluído na página lateral, e mostra de onde vem.
-84. (P) Editar categorias em Compras: escolher quais vão para o Mercado e quais para Compras gerais. Mercado = cardápio, alimentação, limpeza (à mão) e estoque (casa e alimentos; eles só se dividem no Estoque). Compras gerais = Wishlist, à mão, Beleza e outras páginas.
+84. ✔ (P) Editar categorias em Compras: escolher quais vão para o Mercado e quais para Compras gerais. Mercado = cardápio, alimentação, limpeza (à mão) e estoque (casa e alimentos; eles só se dividem no Estoque). Compras gerais = Wishlist, à mão, Beleza e outras páginas.
 85. ✔ Comprar: escolher itens da Wishlist ou escrever. Comprado da Wishlist: despesa variável dizendo o que é, e marcado como comprado na Wishlist.
 86. ✔ Mercado: arrastar um item sem lista para dentro de uma lista. Tirar do Mercado as abas dos estoques.
-87. Estoque: “Adicionar ao cardápio” só em alimento; ingrediente tem “Criar prato”; limpeza e higiene não têm nada disso. Marca em todos os itens.
+87. ✔ Estoque: “Adicionar ao cardápio” só em alimento; ingrediente tem “Criar prato”; limpeza e higiene não têm nada disso. Marca em todos os itens.
 88. Item cadastrado no Estoque entra na Biblioteca da Alimentação só se for alimento, sem duplicar. Dizer a ela qual preencher primeiro.
 
 ### Casa e Beleza

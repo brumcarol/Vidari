@@ -18,6 +18,7 @@ const EMPTY: never[] = []
 export const NO_DATES: CalendarData = { events: EMPTY, eventLogs: EMPTY, tasks: EMPTY, taskLogs: EMPTY, routine: EMPTY, routineLogs: EMPTY, habits: EMPTY, habitLogs: EMPTY }
 
 const STATUS_COLOR: Record<string, string> = {
+  caminho: 'var(--v-status-em-andamento)',
   quero: 'var(--v-status-pendente)',
   assistindo: 'var(--v-status-em-andamento)',
   lendo: 'var(--v-status-em-andamento)',

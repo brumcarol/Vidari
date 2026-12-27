@@ -1,97 +1,280 @@
-import { lazy, Suspense, useState } from 'react'
-import { Check, ExternalLink, Gift, Heart, Pencil, Plus, Trash2 } from 'lucide-react'
+import { useRef, useState } from 'react'
+import { useNavigate } from '@tanstack/react-router'
+import { ChevronRight, ExternalLink, Gift, Heart, NotebookPen, PackageCheck, Pencil, Plus, Shirt, Sparkles, Trash2 } from 'lucide-react'
 import { pageByKey } from '@/config/navigation'
-import { useCollection, useInsert, useRemove, useUpdate } from '@/data/hooks'
-import { Button, EmptyState, Segmented } from '@/design-system/components'
-import { WISH_STATUS_LABELS, WISH_STATUSES, type WishStatus } from '@/domain/entities'
-import { isBuiltinWishCat, wishAreaOfCat, wishCatIdOf, wishGroupOf, wishGroups } from '@/domain/wishlist'
-import { FavFilter } from '../common/FavFilter'
-import { PageHeader } from '../common/PageHeader'
-import { priceLabel, WishDialog } from '../house/WishDialog'
-import { WishItemDialog } from './WishItemDialog'
-import { matchesItem } from '@/lib/search'
+import { useCollection, useInsert, useUpdate } from '@/data/hooks'
+import { Button, EmptyState } from '@/design-system/components'
+import { WISH_STATUS_LABELS, WISH_STATUSES, wishOpen, type WishStatus } from '@/domain/entities'
+import { monthLabel, ymOf } from '@/domain/finance'
+import { findReview } from '@/domain/watch'
+import { isBuiltinWishCat, wishAreaOfCat } from '@/domain/wishlist'
+import { dayMonth, todayISO } from '@/lib/format'
+import { matchesQuery } from '@/lib/search'
 import { ForeignView } from '../catalog/ForeignView'
 import { NO_DATES, wishItem } from '../catalog/adapters'
+import type { GItem } from '../catalog/ItemViews'
 import { allViewOptions, type AnyView } from '../catalog/options'
-import { usePageViews, ViewsMenu, ViewTabs } from '../common/PageViews'
-import { CategoryDialog, CategoryMenu, type Category } from '../common/CategoryDialog'
 import { CardMenu } from '../common/CardMenu'
-import { monthLabel, ymOf } from '@/domain/finance'
-import { Photo } from '../explore/PhotoField'
-import { todayISO } from '@/lib/format'
-import { useWishCats } from './useWishCats'
-import { useEditItem } from '../item/useOpenItem'
-import { SearchBox } from '../common/SearchBox'
+import { CategoryDialog, CategoryMenu, type Category } from '../common/CategoryDialog'
+import { FavFilter } from '../common/FavFilter'
 import { MyOrderScope, useMyOrder } from '../common/MyOrder'
-import { offerExpense } from '../links/ExpenseButton'
+import { PageHeader } from '../common/PageHeader'
+import { usePageViews, ViewsMenu, ViewTabs } from '../common/PageViews'
+import { SearchBox } from '../common/SearchBox'
+import { PartsHub } from '../common/SubpageHub'
+import { groupRows } from '../common/TableGroups'
+import { PillSelect, ToolbarTop } from '../common/Toolbar'
+import { Photo } from '../explore/PhotoField'
+import { priceLabel, WishDialog } from '../house/WishDialog'
+import { usePreference } from '../prefs/usePreference'
+import { wishTarget } from '../reviews/ReviewsHub'
+import { ReviewWriter, type WriterTarget } from '../watch/ReviewWriter'
+import { useWishCats } from './useWishCats'
+import { useWishes, WISH_PRIOS, type Wish } from './useWishes'
+import { WishBuyDialog } from './WishBuyDialog'
 
-const EMPTY: never[] = []
-// Beleza: os produtos "Quero comprar" (carrega só na Wishlist)
-const BeautyWishSection = lazy(() => import('./BeautyWish').then((m) => ({ default: m.BeautyWishSection })))
-const WardrobeWishSection = lazy(() => import('./WardrobeWish').then((m) => ({ default: m.WardrobeWishSection })))
-const IDS = ['board'] as const
+const IDS = ['board', 'moodboard', 'list', 'sheet', 'kanban'] as const
 type WView = (typeof IDS)[number] | AnyView
-const OPTIONS = allViewOptions(IDS, { board: 'um bloco por categoria, com foto, valor e loja' }, { board: 'Por categoria' }, { things: true, form: true })
-const DEFAULTS: WView[] = ['board', 'sheet', 'covercards']
+const OPTIONS = allViewOptions(IDS, { board: 'com foto, valor e de onde veio' }, { board: 'Galeria', moodboard: 'Mural', sheet: 'Tabela', kanban: 'Quadro' }, { things: true, form: true })
+const DEFAULTS: WView[] = [...IDS]
 
-/** Wishlist (em Finanças): tudo o que você quer comprar, nas suas categorias. Tocar num item abre a página dele. */
+type By = 'cat' | 'prio' | 'status' | 'origem'
+const BYS: { value: By; label: string }[] = [
+  { value: 'cat', label: 'Categoria' },
+  { value: 'prio', label: 'Prioridade' },
+  { value: 'status', label: 'Status' },
+  { value: 'origem', label: 'De onde veio' },
+]
+type StatusFilter = 'aberto' | WishStatus | 'tudo'
+const sum = (l: Wish[]) => l.reduce((s, w) => s + (wishOpen(w) ? (w.price ?? 0) : 0), 0)
+const PicIcon = { desejo: Gift, produto: Sparkles, peca: Shirt }
+
+/** Wishlist (em Finanças): tudo o que ela quer, de todas as páginas do app, com o que está a caminho e as avaliações (prévia de 23/12). */
 export function WishlistPage() {
-  const editItem = useEditItem()
   const page = pageByKey('wishlist')!
-  const q = useCollection('wishlist_items')
-  const items = q.data ?? EMPTY
-  const hobbies = useCollection('hobbies').data ?? EMPTY
+  const navigate = useNavigate()
+  const wishes = useWishes()
+  const hobbies = useCollection('hobbies').data ?? []
+  const reviews = useCollection('reviews').data ?? []
   const update = useUpdate('wishlist_items')
   const insert = useInsert('wishlist_items')
-  const remove = useRemove('wishlist_items')
   const { cats, add, edit, remove: removeCat } = useWishCats()
-  const [status, setStatus] = useState<WishStatus | 'tudo'>('quero')
+  const { value: pref, save } = usePreference<{ by: By } & Record<string, unknown>>('wishlist-agrupar', { by: 'prio' })
+  const by = BYS.some((b) => b.value === pref.by) ? pref.by : 'prio'
+  const [status, setStatus] = useState<StatusFilter>('aberto')
   const [cat, setCat] = useState('tudo')
   const [search, setSearch] = useState('')
   const [onlyFav, setOnlyFav] = useState(false)
-  const [openId, setOpenId] = useState<string | null>(null)
   const [creating, setCreating] = useState(false)
+  const [buying, setBuying] = useState<Wish | null>(null)
+  const [writer, setWriter] = useState<WriterTarget | null>(null)
   const [editingCat, setEditingCat] = useState<Category | 'nova' | null>(null)
   const views = usePageViews('wishlist', 'wishlist_items', OPTIONS, DEFAULTS)
   const [picked, setPicked] = useState<WView | null>(null)
   const view: WView = picked && views.enabled.includes(picked) ? picked : (views.enabled[0] ?? 'board')
+  const listRef = useRef<HTMLDivElement>(null)
 
-  const catOf = (area: string | null | undefined) => wishCatIdOf(wishGroupOf(area, hobbies, cats))
-  const colorOf = (area: string | null | undefined) => cats.find((c) => c.id === catOf(area))?.color ?? 'var(--v-brand)'
+  const all = wishes.list
+  const open = wishes.open
+  const coming = all.filter((w) => w.status === 'caminho').sort((a, b) => (a.arrivesOn ?? '9').localeCompare(b.arrivesOn ?? '9'))
+  const reviewOf = (w: Wish) => (w.src === 'desejo' ? findReview(reviews, { targetType: 'desejo', targetId: w.id }) : null)
+  const bought = all.filter((w) => w.src === 'desejo' && w.status === 'comprado')
+  const written = bought.filter((w) => reviewOf(w)?.status === 'feita').length
   const order = useMyOrder('desejos')
-  const shownBase = items.filter((w) => (status === 'tudo' || w.status === status) && (!onlyFav || w.favorite) && matchesItem(w, search))
-  const shown = order.apply(shownBase, (w) => w.id)
-  const groups = wishGroups(shown, hobbies, cats).filter((g) => cat === 'tudo' || wishCatIdOf(g) === cat)
-  const counts = Object.fromEntries(cats.map((c) => [c.id, items.filter((w) => w.status !== 'comprado' && catOf(w.area) === c.id).length]))
-  const toBuy = groups.reduce((s, g) => s + g.toBuy, 0)
+  const shown = order.apply(
+    all
+      .filter((w) => (status === 'tudo' || (status === 'aberto' ? w.status !== 'comprado' : w.status === status)) && (cat === 'tudo' || w.cat.id === cat) && (!onlyFav || w.favorite) && matchesQuery([w.title, w.store, w.notes, w.cat.label, w.origin.label].filter(Boolean).join(' '), search))
+      .sort((a, b) => (a.wish?.position ?? 0) - (b.wish?.position ?? 0)),
+    (w) => w.id,
+  )
+  const catRank = (id: string) => (id === 'beleza' ? 98 : id === 'roupas' ? 99 : cats.findIndex((c) => c.id === id))
+  const groups = groupRows(shown, {
+    key: by,
+    label: BYS.find((b) => b.value === by)!.label,
+    get: (w) =>
+      by === 'cat'
+        ? { key: w.cat.key, label: w.cat.label, order: catRank(w.cat.id) }
+        : by === 'prio'
+          ? { key: w.prio, label: WISH_PRIOS.find((p) => p.value === w.prio)!.label, order: WISH_PRIOS.findIndex((p) => p.value === w.prio) }
+          : by === 'status'
+            ? { key: w.status, label: WISH_STATUS_LABELS[w.status], order: WISH_STATUSES.indexOf(w.status) }
+            : w.origin.label,
+  })
+  const counts = Object.fromEntries(cats.map((c) => [c.id, all.filter((w) => w.status !== 'comprado' && w.cat.id === c.id).length]))
   const newArea = cat === 'tudo' ? null : wishAreaOfCat(cat)
-  const toggle = (id: string, done: boolean) => {
-    update.mutate({ id, patch: { status: done ? 'comprado' : 'quero' } })
-    const w = items.find((x) => x.id === id)
-    // M1: comprado com preço → oferece lançar o gasto (ela confere antes)
-    if (done && w) offerExpense(`${w.title}: comprado.`, { description: [w.title, w.store].filter(Boolean).join(' · '), amount: w.price, kind: 'compras', from: { type: 'desejo', id: w.id } })
+  const total = sum(open)
+  const pics = [...open].filter((w) => w.image).sort((a, b) => Number(b.favorite) - Number(a.favorite) || WISH_PRIOS.findIndex((p) => p.value === a.prio) - WISH_PRIOS.findIndex((p) => p.value === b.prio)).slice(0, 4)
+  const toggle = (w: Wish, done: boolean) => (done ? setBuying(w) : wishes.undo(w))
+  const write = (w: Wish) => {
+    const r = reviewOf(w)
+    if (r?.status === 'feita') return void navigate({ to: '/ver/$tipo/$id', params: { tipo: 'avaliacao', id: r.id } } as never)
+    setWriter(wishTarget(w))
+  }
+  const gItem = (w: Wish): GItem => {
+    if (w.wish) return wishItem(w.wish, hobbies, w.open, (done) => toggle(w, done), cats, w.edit)
+    const facts = [w.price != null ? { label: 'Preço', value: priceLabel(w.price) } : null, w.store ? { label: 'Loja', value: w.store } : null, { label: 'De onde', value: w.origin.label }]
+    return { key: w.key, title: w.title, color: w.cat.color, image: w.image, status: { label: WISH_STATUS_LABELS[w.status] }, facts: facts.filter((f) => !!f), note: w.notes, group: w.cat, done: false, onToggle: (done) => toggle(w, done), onOpen: w.open, onEdit: w.edit }
+  }
+
+  const card = (w: Wish) => {
+    const Pic = PicIcon[w.src]
+    const done = w.status === 'comprado'
+    const tag = done ? 'Comprado' : w.status === 'caminho' ? 'A caminho' : w.prio === 'agora' ? 'Comprar agora' : w.status === 'pesquisando' ? 'Pesquisando' : null
+    return (
+      <li key={w.key} className={done ? 'wsh-card is-done' : 'wsh-card'} style={{ '--c': w.cat.color } as React.CSSProperties}>
+        <button type="button" className="wsh-pic" onClick={w.open} aria-label={`Abrir ${w.title}`}>
+          {w.image ? <Photo src={w.image} alt="" /> : <Pic aria-hidden />}
+        </button>
+        {tag && <span className={`wsh-tag is-${w.status === 'caminho' || done ? w.status : w.prio === 'agora' ? 'agora' : 'quero'}`}>{tag}</span>}
+        <button type="button" className="fd-heart is-sm" aria-pressed={w.favorite} aria-label={w.favorite ? `Tirar ${w.title} dos favoritos` : `Favoritar ${w.title}`} onClick={w.fav}>
+          <Heart aria-hidden className="h-4 w-4" fill={w.favorite ? 'currentColor' : 'none'} />
+        </button>
+        <div className="wsh-body">
+          <button type="button" className="wsh-name" onClick={w.open}>
+            {w.title}
+          </button>
+          <button type="button" className="wsh-from" onClick={w.origin.go} aria-label={`${w.title}: abrir ${w.origin.label}`}>
+            {w.origin.label === 'Wishlist' ? w.cat.label : `veio de ${w.origin.label}`}
+          </button>
+          {(w.store || w.plannedFor) && <small>{[w.store, w.plannedFor ? `comprar em ${monthLabel(ymOf(w.plannedFor)).toLowerCase()}` : null].filter(Boolean).join(' · ')}</small>}
+          <div className="wsh-foot">
+            {w.price != null && <b>{priceLabel(w.price)}</b>}
+            {w.status === 'caminho' ? (
+              <button type="button" className="wsh-act" onClick={() => wishes.arrived(w)} aria-label={`Chegou ${w.title}`}>
+                <PackageCheck aria-hidden /> Chegou
+              </button>
+            ) : done ? (
+              <button type="button" className="wsh-act" onClick={() => write(w)} aria-label={`${reviewOf(w)?.status === 'feita' ? 'Ver a avaliação de' : 'Avaliar'} ${w.title}`}>
+                <NotebookPen aria-hidden /> {reviewOf(w)?.status === 'feita' ? 'Avaliação' : 'Avaliar'}
+              </button>
+            ) : (
+              <button type="button" className="wsh-act" onClick={() => setBuying(w)} aria-label={`Comprei ${w.title}`}>
+                Comprei
+              </button>
+            )}
+            <CardMenu label={`Mais opções de ${w.title}`}>
+              <button type="button" className="card-menu-item" onClick={w.edit}>
+                <Pencil aria-hidden /> Editar
+              </button>
+              {w.url && (
+                <a className="card-menu-item" href={w.url} target="_blank" rel="noopener noreferrer">
+                  <ExternalLink aria-hidden /> Abrir o link
+                </a>
+              )}
+              {!wishOpen(w) && (
+                <button type="button" className="card-menu-item" onClick={() => wishes.undo(w)}>
+                  <Gift aria-hidden /> Voltar para Quero
+                </button>
+              )}
+              {w.wish && (
+                <>
+                  <span className="text-xs font-semibold text-muted">Prioridade</span>
+                  <div className="flex flex-wrap gap-1">
+                    {WISH_PRIOS.filter((p) => p.value !== w.prio).map((p) => (
+                      <button key={p.value} type="button" className="chip chip-sm" onClick={() => update.mutate({ id: w.id, patch: { priority: p.value === 'agora' ? 'alta' : p.value === 'umdia' ? 'baixa' : 'media' } })}>
+                        {p.label}
+                      </button>
+                    ))}
+                  </div>
+                  <span className="text-xs font-semibold text-muted">Mover para</span>
+                  <div className="flex flex-wrap gap-1">
+                    {cats
+                      .filter((c) => c.id !== 'hobby' && c.id !== w.cat.id)
+                      .map((c) => (
+                        <button key={c.id} type="button" className="chip chip-sm" onClick={() => update.mutate({ id: w.id, patch: { area: wishAreaOfCat(c.id) } })}>
+                          {c.name}
+                        </button>
+                      ))}
+                  </div>
+                  <button type="button" className="card-menu-item is-danger" onClick={() => wishes.remove(w)}>
+                    <Trash2 aria-hidden /> Excluir
+                  </button>
+                </>
+              )}
+            </CardMenu>
+          </div>
+        </div>
+      </li>
+    )
   }
 
   return (
     <MyOrderScope order={order}>
-      <PageHeader page={page} />
-      <div className="mx-auto flex max-w-[1240px] flex-col gap-4 px-4 pb-48 pt-6 tablet:px-8 tablet:pb-36">
-        <div className="page-toolbar">
-          <ViewTabs label="Visualização da Wishlist" options={OPTIONS} enabled={views.enabled} value={view} onChange={setPicked} />
-          <div className="ml-auto flex flex-wrap items-center gap-2">
+      <PageHeader page={{ ...page, summary: 'Tudo o que você quer, de todas as páginas do app.' }}>
+        <div className="wsh-top">
+          <p>
+            <b>{total.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}</b>
+            <small>{open.length === 1 ? '1 desejo em aberto' : `${open.length} desejos em aberto`}</small>
+          </p>
+          {pics.length > 0 && (
+            <div className="wsh-pics">
+              {pics.map((w) => (
+                <button key={w.key} type="button" onClick={w.open} aria-label={`Ver ${w.title}`}>
+                  <Photo src={w.image!} alt="" />
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+      </PageHeader>
+      <div className="mx-auto flex max-w-[1240px] flex-col gap-5 px-4 pb-48 pt-6 tablet:px-8 tablet:pb-36">
+        <PartsHub
+          label="Partes da Wishlist"
+          parts={[
+            { key: 'desejos', label: 'Desejos', icon: 'gift', color: 'var(--v-brand)', info: `${open.length} em aberto`, onOpen: () => listRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }) },
+            { key: 'avaliacoes', label: 'Avaliações', icon: 'notebook-pen', color: '#9a3560', info: `${written} ${written === 1 ? 'escrita' : 'escritas'}, ${bought.length - written} para escrever`, onOpen: () => void navigate({ to: '/pilares/financas/wishlist/avaliacoes' } as never) },
+          ]}
+        />
+        {coming.length > 0 && (
+          <section className="card wsh-way" aria-label="Esperando chegar">
+            <header>
+              <h2>Esperando chegar</h2>
+              <small>{coming.length} a caminho</small>
+            </header>
+            <ul>
+              {coming.map((w) => {
+                const Pic = PicIcon[w.src]
+                return (
+                  <li key={w.key}>
+                    <span className="wsh-mini" style={{ '--c': w.cat.color } as React.CSSProperties}>{w.image ? <Photo src={w.image} alt="" /> : <Pic aria-hidden />}</span>
+                    <button type="button" className="wsh-line" onClick={w.open}>
+                      <b>{w.title}</b>
+                      <small className={w.arrivesOn && w.arrivesOn < todayISO() ? 'is-late' : undefined}>{[w.boughtOn ? `comprado dia ${dayMonth(w.boughtOn)}` : null, w.arrivesOn ? (w.arrivesOn < todayISO() ? `era para chegar até ${dayMonth(w.arrivesOn)}` : `chega até ${dayMonth(w.arrivesOn)}`) : null].filter(Boolean).join(', ') || 'sem data para chegar'}</small>
+                    </button>
+                    <Button size="sm" onClick={() => wishes.arrived(w)} aria-label={`${w.title} chegou`}>
+                      <PackageCheck aria-hidden /> Chegou
+                    </Button>
+                  </li>
+                )
+              })}
+            </ul>
+          </section>
+        )}
+        <div ref={listRef} className="scroll-mt-20">
+          <ToolbarTop tabs={<ViewTabs label="Visualização da Wishlist" options={OPTIONS} enabled={views.enabled} value={view} onChange={setPicked} />}>
             <SearchBox label="Buscar na Wishlist" value={search} onChange={setSearch} />
             <ViewsMenu pageLabel="Wishlist" options={OPTIONS} enabled={views.enabled} onToggle={views.toggle} onMove={views.move} />
             <Button size="sm" onClick={() => setCreating(true)}>
               <Plus /> Novo desejo
             </Button>
-          </div>
+          </ToolbarTop>
         </div>
-        {/* 22/12 (prévia aprovada): categoria num menu, status numa régua, favoritos com nome e o total à direita */}
-        <div className="filter-bar wish-filters">
-          <CategoryMenu cats={cats} value={cat} onChange={setCat} onEdit={(c) => setEditingCat(c)} onNew={() => setEditingCat('nova')} counts={counts} />
-          <Segmented label="Status" value={status} onChange={setStatus} options={[...WISH_STATUSES.map((s) => ({ value: s, label: WISH_STATUS_LABELS[s] })), { value: 'tudo' as const, label: 'Todos' }]} />
-          <FavFilter on={onlyFav} onChange={setOnlyFav} />
-          {toBuy > 0 && <span className="ml-auto text-sm font-semibold text-muted">{priceLabel(toBuy)} a comprar</span>}
+        <div className="wsh-bar">
+          {view === 'board' && (
+            <div className="wsh-by" role="group" aria-label="Agrupar por">
+              <span>Agrupar por</span>
+              {BYS.map((b) => (
+                <button key={b.value} type="button" aria-pressed={by === b.value} onClick={() => save({ by: b.value })}>
+                  {b.label}
+                </button>
+              ))}
+            </div>
+          )}
+          <div className="wsh-filters">
+            <CategoryMenu cats={cats} value={cat} onChange={setCat} onEdit={(c) => setEditingCat(c)} onNew={() => setEditingCat('nova')} counts={counts} />
+            <PillSelect label="Status" value={status} neutral="aberto" onChange={setStatus} options={[{ value: 'aberto', label: 'em aberto' }, ...WISH_STATUSES.map((s) => ({ value: s, label: WISH_STATUS_LABELS[s].toLowerCase() })), { value: 'tudo', label: 'todos' }]} />
+            <FavFilter on={onlyFav} onChange={setOnlyFav} />
+          </div>
         </div>
 
         {view !== 'board' ? (
@@ -102,104 +285,43 @@ export function WishlistPage() {
             today={todayISO()}
             options={views.optionsOf(view)}
             setOptions={(p) => views.setOptions(view, p)}
-            items={groups.flatMap((g) => g.items).map((w) => wishItem(w, hobbies, () => setOpenId(w.id), (done) => toggle(w.id, done), cats, () => editItem('desejo', w.id)))}
+            items={shown.map(gItem)}
             newItem={{ title: 'Novo desejo', withDate: false, create: (v) => insert.mutate({ title: v.title, status: 'quero', area: newArea, position: 0 }) }}
           />
-        ) : q.isLoading ? (
+        ) : wishes.loading ? (
           <p className="m-0 text-sm text-muted">Carregando…</p>
-        ) : groups.length === 0 ? (
+        ) : shown.length === 0 ? (
           <div className="card">
-            <EmptyState title={items.length ? 'Nada aqui com este filtro' : 'Nenhum desejo ainda'}>
-              <p className="m-0">Anote o que você quer comprar, com foto, valor, loja e link. Os da Casa e dos Hobbies aparecem também nas páginas deles.</p>
+            <EmptyState title={all.length ? 'Nada aqui com este filtro' : 'Nenhum desejo ainda'}>
+              <p className="m-0">Anote o que você quer comprar, com foto, valor, loja e link. O que você marcar em “Quero comprar” na Beleza e no Guarda-roupa aparece aqui sozinho.</p>
               <Button className="mt-3" onClick={() => setCreating(true)}>
                 Adicionar desejo
               </Button>
             </EmptyState>
           </div>
         ) : (
-          <div className="flex flex-col gap-5">
-            {groups.map((g) => {
-              const color = colorOf(g.items[0]?.area)
-              return (
-                <section key={g.key} className="wish-section" style={{ '--c': color } as React.CSSProperties} aria-label={g.kind === 'hobby' ? `Hobby: ${g.label}` : g.label}>
-                  <div className="wish-section-head">
-                    <i className="cat-dot" aria-hidden />
-                    <h2>{g.kind === 'hobby' ? `Hobby · ${g.label}` : g.label}</h2>
-                    <span className="text-xs text-muted">
-                      {g.items.length} {g.items.length === 1 ? 'item' : 'itens'}
-                      {g.toBuy > 0 ? ` · ${priceLabel(g.toBuy)}` : ''}
-                    </span>
-                  </div>
-                  <ul className="wish-cards">
-                    {g.items.map((w) => (
-                      <li key={w.id} className={w.status === 'comprado' ? 'wish-card is-done' : 'wish-card'}>
-                        <button type="button" className="wish-card-photo" onClick={() => setOpenId(w.id)} aria-label={`Abrir ${w.title}`}>
-                          {w.image ? <Photo src={w.image} alt="" /> : <Gift aria-hidden />}
-                        </button>
-                        <span className={`wish-card-status is-${w.status}`}>{WISH_STATUS_LABELS[w.status]}</span>
-                        <button type="button" className="fd-heart is-sm" aria-pressed={!!w.favorite} aria-label={w.favorite ? `Tirar ${w.title} dos favoritos` : `Favoritar ${w.title}`} onClick={() => update.mutate({ id: w.id, patch: { favorite: !w.favorite } })}>
-                          <Heart aria-hidden className="h-4 w-4" fill={w.favorite ? 'currentColor' : 'none'} />
-                        </button>
-                        <div className="wish-card-body">
-                          <button type="button" className="wish-row-title text-left" onClick={() => setOpenId(w.id)}>
-                            {w.title}
-                          </button>
-                          {(w.store || w.plannedFor) && <small className="wish-card-meta">{[w.store, w.plannedFor ? `comprar em ${monthLabel(ymOf(w.plannedFor)).toLowerCase()}` : null].filter(Boolean).join(' · ')}</small>}
-                          <div className="wish-card-foot">
-                            {w.price != null && <b className="wish-price">{priceLabel(w.price)}</b>}
-                            {w.url && (
-                              <a className="wish-link" href={w.url} target="_blank" rel="noopener noreferrer" aria-label={`Abrir o link de ${w.title}`}>
-                                <ExternalLink aria-hidden />
-                              </a>
-                            )}
-                            <span className="ml-auto" />
-                            {w.status === 'comprado' ? (
-                              <button type="button" className="chip chip-sm" onClick={() => toggle(w.id, false)} aria-label={`Desfazer: comprei ${w.title}`}>
-                                ✓ Comprado
-                              </button>
-                            ) : (
-                              <Button size="sm" variant="secondary" onClick={() => toggle(w.id, true)} aria-label={`Comprei ${w.title}`}>
-                                <Check aria-hidden /> Comprei
-                              </Button>
-                            )}
-                            <CardMenu label={`Mais opções de ${w.title}`}>
-                              <button type="button" className="card-menu-item" onClick={() => editItem('desejo', w.id)}>
-                                <Pencil aria-hidden /> Editar
-                              </button>
-                              <span className="text-xs font-semibold text-muted">Mover para</span>
-                              <div className="flex flex-wrap gap-1">
-                                {cats
-                                  .filter((c) => c.id !== 'hobby' && c.id !== catOf(w.area))
-                                  .map((c) => (
-                                    <button key={c.id} type="button" className="chip chip-sm" onClick={() => update.mutate({ id: w.id, patch: { area: wishAreaOfCat(c.id) } })}>
-                                      {c.name}
-                                    </button>
-                                  ))}
-                              </div>
-                              <button type="button" className="card-menu-item is-danger" onClick={() => remove.mutate(w, 'Desejo excluído')}>
-                                <Trash2 aria-hidden /> Excluir
-                              </button>
-                            </CardMenu>
-                          </div>
-                        </div>
-                      </li>
-                    ))}
-                  </ul>
-                </section>
-              )
-            })}
-          </div>
-        )}
-        {/* Beleza: os produtos "Quero comprar" (sem duplicar: o registro é o do produto) */}
-        {view === 'board' && (status === 'quero' || status === 'tudo') && cat === 'tudo' && (
-          <Suspense fallback={null}>
-            <BeautyWishSection search={search} onlyFav={onlyFav} />
-            <WardrobeWishSection search={search} onlyFav={onlyFav} />
-          </Suspense>
+          groups.map((g) => (
+            <section key={g.key} className="wsh-group" aria-label={g.label}>
+              <header>
+                <h2>{g.label}</h2>
+                <small>
+                  {g.rows.length} {g.rows.length === 1 ? 'item' : 'itens'}
+                  {sum(g.rows) > 0 ? `, ${priceLabel(sum(g.rows))}` : ''}
+                </small>
+                {by === 'origem' && g.label !== 'Wishlist' && (
+                  <button type="button" onClick={g.rows[0]!.origin.go}>
+                    abrir <ChevronRight aria-hidden />
+                  </button>
+                )}
+              </header>
+              <ul className="wsh-cards">{g.rows.map(card)}</ul>
+            </section>
+          ))
         )}
       </div>
-      <WishItemDialog itemId={openId} onClose={() => setOpenId(null)} />
       <WishDialog item={null} creating={creating} area={newArea} onOpenChange={(o) => !o && setCreating(false)} />
+      <WishBuyDialog wish={buying} wishes={wishes} onClose={() => setBuying(null)} />
+      <ReviewWriter target={writer} onClose={() => setWriter(null)} />
       <CategoryDialog
         open={!!editingCat}
         cat={editingCat === 'nova' ? null : editingCat}
