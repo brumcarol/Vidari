@@ -1220,3 +1220,11 @@ Ela não quis Materiais e Biblioteca iguais ao Fichário: viraram páginas comun
 - Início: `HOME_BLOCKS` (12 blocos `x:*`) é a arrumação padrão até ela mexer; arrumações salvas antes ficam na lista e não trocam sozinhas. Os blocos dispensados por ela saíram do código. Altura 0 = do conteúdo.
 - `common/Shelf.tsx` (`Shelf`, `ShelfItem`, `ShelfRow`, `Vessel`) é a peça única do Estoque e dos Produtos de beleza. O nível do estoque vem de quantidade ÷ ideal (ou 2× o mínimo); o do produto de beleza, dos usos da embalagem aberta. Sem dado, a barra fica vazia e o desenho, cheio.
 - Diário de leitura: `/lendo-agora` e `/meu-diario` levam para `/palavras/diario-de-leitura`. `Folder` passa as páginas (Dia a dia, Avaliação, Frases, O livro) e segue para o próximo livro. “Para avaliar” (com as sagas) fica no olho, desligado, e abre pelo endereço antigo das avaliações.
+
+## D289 — Fichário como o Notion, principal de Estudos e filtro do Calendário (27/12)
+- **Uma página do Fichário é o caderno do tópico.** Capa, largura e propriedades ficam em `study_notes.page` (SQL `20270109000000`); o ícone, o status e o “Revisado” são os do próprio tópico, então mudam em Estudos também. Sem capa escolhida, cada página já vem com um degradê, sempre o mesmo.
+- **A principal do Fichário mostra só o que foi escrito.** Os tópicos vazios ficam na coluna do lado (e aparecem na busca, para abrir e escrever). “Abertas há pouco” é do aparelho.
+- **O caderno ganhou** Título 1 a 4, títulos que encolhem, 2 a 5 colunas com linha vertical, mover a linha para outra página, e a tabela que vira quadro ou galeria (é a mesma tabela, com os mesmos dados). “Folhear” saiu.
+- **Tipos de coluna e de propriedade são os mesmos:** texto, número, cápsulas, várias cápsulas, status, data, arquivo, caixinha e link.
+- **O Calendário tem um botão pequeno** (`Settings2`) no lugar da segunda régua: só o mensal, mensal e semanal, ou os três. Guardado em cada visão.
+- **Coleções de filmes são as antigas “franquias”** (mesma tabela `franchises`), com página própria em Assistir. A coleção escolhe e ordena os filmes já cadastrados. “Parei em __ min” fica na preferência `onde-parei` e aparece em Assistir e no Início.

@@ -18,7 +18,7 @@ test('Estudos: as páginas abrem sem erro e a estrutura inicial é criada', asyn
     ['/pilares/estudos/paises', 'Países'],
     ['/pilares/estudos/biblioteca', 'Biblioteca'],
     ['/pilares/estudos/materiais', 'Materiais'],
-    ['/pilares/estudos/fichario', 'Fichário Geral'],
+    ['/pilares/estudos/fichario', 'Fichário'],
     ['/pilares/estudos/calendario', 'Calendário de Estudos'],
   ]) {
     await page.goto(path)
@@ -51,12 +51,17 @@ test('Caderno: escrever num tópico, mudar status e marcadores, e achar no Fich�
 
   await page.goto('/pilares/estudos/fichario')
   const notes = page.getByLabel('Anotações')
+  await page.getByRole('button', { name: 'Lista', exact: true }).click()
   await expect(notes.getByText(/As letras com som diferente/)).toBeVisible()
-  await page.getByRole('searchbox').first().fill('letras com som')
+  const colBtn = page.getByRole('button', { name: 'Divisórias', exact: true })
+  if (await colBtn.isVisible()) await colBtn.click()
+  await page.getByRole('searchbox', { name: 'Buscar no fichário' }).fill('letras com som')
   await expect(notes.getByText(/As letras com som diferente/)).toBeVisible()
 
+  // a principal: de onde parou, a última página do fichário e o que falta revisar
   await page.goto('/pilares/estudos')
-  await expect(page.getByText('Alfabeto').first()).toBeVisible()
+  await expect(page.getByRole('region', { name: 'Continue de onde parou' })).toContainText('Alfabeto')
+  await expect(page.getByRole('region', { name: 'Últimas páginas do fichário' })).toContainText('Alfabeto')
   expect(errors).toEqual([])
 })
 
@@ -105,21 +110,8 @@ test('Caderno em página inteira: páginas dentro de páginas, largura e folhear
   await page.getByRole('button', { name: 'Largura da página' }).click()
   await page.getByRole('menuitemradio', { name: 'Larga' }).click()
   await expect(page.getByRole('button', { name: 'Largura da página' })).toBeVisible()
-  // folhear: setas, teclas, miniaturas e Esc (dá para escrever na folha)
-  await page.getByRole('button', { name: 'Folhear' }).click()
-  const book = page.getByRole('dialog', { name: /Folhear/ })
-  await expect(book).toBeVisible()
-  await expect(book.getByRole('heading', { level: 2, name: first })).toBeVisible()
-  // livro aberto: a folha do lado mostra a próxima; tocar nela passa a escrever ali
-  const side = book.getByRole('button', { name: 'Escrever em Sons longos' })
-  if (await side.isVisible()) await side.click()
-  else await book.getByRole('button', { name: 'Próximas folhas' }).click()
-  await expect(book.getByRole('article', { name: 'Sons longos' })).toBeVisible()
-  await expect(book.getByRole('textbox').first()).toBeVisible()
-  await book.getByRole('button', { name: `Ir para ${first}` }).click()
-  await expect(book.getByRole('heading', { level: 2, name: first })).toBeVisible()
-  await page.keyboard.press('Escape')
-  await expect(book).toHaveCount(0)
+  // o Folhear saiu (27/12, pedido dela)
+  await expect(page.getByRole('button', { name: 'Folhear' })).toHaveCount(0)
   expect(errors).toEqual([])
 })
 
@@ -137,7 +129,15 @@ test('Calendário de Estudos: as visualizações do Calendário geral, criar uma
   const done = page.getByRole('checkbox', { name: 'Concluir: Alfabeto' }).first()
   await done.check()
   await expect(done).toBeChecked()
-  await expect(page.getByRole('group', { name: 'Resumo do período' })).toContainText('1 feita')
+  // o filtro pequeno: no mês só o mensal; a escolha fica guardada, e a diária não tem o botão (mostra sempre os três)
+  await expect(page.getByRole('button', { name: /^O que mostrar/ })).toHaveCount(0)
+  await page.getByRole('tab', { name: 'Mensal' }).click()
+  await page.getByRole('button', { name: 'O que mostrar: só o mensal' }).click()
+  await page.getByRole('radio', { name: /^Mensal, semanal e diário/ }).click()
+  await page.keyboard.press('Escape')
+  await page.reload()
+  await expect(page.getByRole('button', { name: 'O que mostrar: mensal, semanal e diário' })).toBeVisible()
+  await page.getByRole('tab', { name: 'Diária' }).click()
   // clicar na sessão abre a ficha da sessão de estudo
   await page.getByRole('button', { name: 'Alfabeto', exact: false }).filter({ hasText: 'Alfabeto' }).first().click()
   await expect(page.getByRole('dialog', { name: /sessão de estudo/i })).toBeVisible()
@@ -240,29 +240,51 @@ test('Fichário em pasta: divisórias, “Para revisar”, ficha aberta e atalho
   await page.getByRole('group', { name: 'Materiais e fichário' }).getByRole('link', { name: /Fichário/ }).click()
   await expect(page).toHaveURL(/\/pilares\/estudos\/fichario\?a=idiomas&g=/)
   const notes = page.getByLabel('Anotações')
+  await page.getByRole('button', { name: 'Lista', exact: true }).click()
   await expect(notes.getByText('Notas de Inglês (exemplo)')).toBeVisible()
   await expect(notes.getByText('Notas de Espanhol (exemplo)')).toHaveCount(0)
-  // é a página de Inglês: nome próprio, Inglês marcado nas divisórias (que mostram todos os tópicos, até os vazios), e Voltar leva ao idioma
-  await expect(page.getByRole('heading', { level: 1, name: 'Fichário de Inglês' })).toBeVisible()
-  await expect(page.getByRole('navigation', { name: 'Onde você está' }).getByRole('button', { name: 'Fichário Geral' })).toBeVisible()
-  await expect(notes.getByText('Ainda sem anotação').first()).toBeVisible()
+  // é a página de Inglês: só o que foi escrito, Inglês marcado na coluna (que mostra todos os tópicos, até os vazios), e Voltar leva ao idioma
+  await expect(page.getByRole('heading', { level: 1, name: 'Inglês' })).toBeVisible()
+  await expect(page.getByText('1 página escrita')).toBeVisible()
+  await expect(page.getByRole('navigation', { name: 'Onde você está' }).getByRole('button', { name: 'Fichário' })).toBeVisible()
   const tabs = page.getByRole('navigation', { name: 'Divisórias do fichário' })
-  if (await page.getByRole('button', { name: 'Divisórias' }).isVisible()) await page.getByRole('button', { name: 'Divisórias' }).click()
+  if (await page.getByRole('button', { name: 'Divisórias', exact: true }).isVisible()) await page.getByRole('button', { name: 'Divisórias', exact: true }).click()
   await expect(tabs.getByRole('button', { name: /^Inglês( \d+)?$/ })).toHaveAttribute('aria-pressed', 'true')
   await expect(tabs.getByRole('button', { name: 'Abrir A1 · Iniciante Absoluto' })).toBeVisible()
   await page.getByRole('button', { name: 'Voltar para Inglês' }).click()
   await expect(page.getByLabel('Mapa de estudos de Inglês')).toBeVisible()
-  // o Fichário Geral tem tudo; “Para revisar” filtra
+  // o Fichário tem tudo; “Para revisar” filtra
   await page.goto('/pilares/estudos/fichario')
   await expect(notes.getByText('Notas de Espanhol (exemplo)')).toBeVisible()
-  await page.getByRole('button', { name: 'Para revisar 1' }).click()
+  await page.getByRole('button', { name: 'Filtrar' }).click()
+  await page.getByRole('checkbox', { name: 'Para revisar 1' }).click()
+  await page.keyboard.press('Escape')
   await expect(notes.getByText('Notas de Espanhol (exemplo)')).toHaveCount(0)
   await notes.getByRole('button').first().click()
   const ficha = page.getByRole('article', { name: 'Ficha: Alfabeto' })
+  await expect(ficha.getByRole('heading', { level: 1, name: 'Alfabeto' })).toBeVisible()
   await expect(ficha).toContainText('Notas de Inglês (exemplo)')
+  // capa, página larga e uma propriedade nova com cápsulas, guardadas
+  await ficha.getByRole('button', { name: 'Trocar capa' }).click()
+  await page.getByRole('button', { name: 'Capa 3' }).click()
+  await ficha.getByRole('button', { name: 'Página larga' }).click()
+  await ficha.getByRole('button', { name: 'Nova propriedade' }).click()
+  await page.getByRole('dialog', { name: 'Nova propriedade' }).getByRole('button', { name: 'Várias cápsulas' }).click()
+  await ficha.getByRole('button', { name: /^Várias cápsulas: vazio/ }).click()
+  for (const cap of ['Sons (exemplo)', 'Letras (exemplo)']) {
+    await page.getByLabel('Procurar ou criar uma opção').fill(cap)
+    await page.getByLabel('Procurar ou criar uma opção').press('Enter')
+  }
+  await page.keyboard.press('Escape')
+  await page.waitForTimeout(900)
+  await page.reload()
+  await expect(ficha.getByRole('button', { name: /^Várias cápsulas: Sons \(exemplo\); Letras \(exemplo\)/ })).toBeVisible()
+  await expect(ficha.getByRole('button', { name: 'Página larga' })).toHaveAttribute('aria-pressed', 'true')
   await ficha.getByRole('button', { name: 'Marcar como revisada' }).click()
+  await expect(ficha.getByRole('checkbox', { name: 'Revisado: Alfabeto' })).toBeChecked()
   await ficha.getByRole('button', { name: /Voltar às fichas/ }).click()
-  await expect(page.getByRole('button', { name: 'Para revisar 0' })).toBeVisible()
+  await page.getByRole('button', { name: 'Filtrar' }).click()
+  await expect(page.getByRole('checkbox', { name: 'Para revisar 0' })).toBeVisible()
   // o atalho Materiais abre a página de Materiais filtrada
   await page.goto('/pilares/estudos/idiomas')
   await page.getByRole('group', { name: 'Materiais e fichário' }).getByRole('link', { name: /Materiais/ }).click()

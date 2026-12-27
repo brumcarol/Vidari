@@ -1,7 +1,7 @@
 import { useNavigate } from '@tanstack/react-router'
 import type { Review } from '@/domain/entities'
 
-export const SEE: Record<Review['targetType'], string> = { filme: 'Ver o filme', serie: 'Ver a série', temporada: 'Ver a série', episodio: 'Ver a série', franquia: 'Ver a franquia', livro: 'Ver o livro', saga: 'Ver a saga', lugar: 'Ver o lugar', album: 'Ver o álbum' }
+export const SEE: Record<Review['targetType'], string> = { filme: 'Ver o filme', serie: 'Ver a série', temporada: 'Ver a série', episodio: 'Ver a série', franquia: 'Ver a coleção', livro: 'Ver o livro', saga: 'Ver a saga', lugar: 'Ver o lugar', album: 'Ver o álbum' }
 /** O endereço da leitura de uma música com nota (a avaliação mora na própria música). */
 export const trackReadId = (id: string) => `musica-${id}`
 

@@ -73,7 +73,7 @@ export function hasContent(blocks: NoteBlock[]): boolean {
     if (b.type === 'table') return (b.rows ?? []).some((r) => r.some((c) => c.trim()))
     if (b.type === 'image' || b.type === 'page') return !!(b.ref || b.url)
     if (b.type === 'link') return !!(b.url || b.text.trim())
-    if ((b.type === 'h1' || b.type === 'h2' || b.type === 'h3') && COUNTRY_SECTIONS.includes(b.text.trim())) return false
+    if ((b.type === 'h1' || b.type === 'h2' || b.type === 'h3' || b.type === 'h4') && COUNTRY_SECTIONS.includes(b.text.trim())) return false
     return !!(b.text.trim() || b.body?.trim())
   })
 }
@@ -81,7 +81,7 @@ export function hasContent(blocks: NoteBlock[]): boolean {
 /** O trecho para mostrar no Fichário (começo do texto, sem os títulos). */
 export function excerpt(blocks: NoteBlock[], max = 180): string {
   const text = flatBlocks(blocks)
-    .filter((b) => !['h1', 'h2', 'h3', 'divider', 'image', 'page', 'table', 'sheet'].includes(b.type))
+    .filter((b) => !['h1', 'h2', 'h3', 'h4', 'divider', 'image', 'page', 'table', 'sheet'].includes(b.type))
     .map((b) => b.text.trim())
     .filter(Boolean)
     .join(' · ')
@@ -238,6 +238,8 @@ export const newTable = (): Pick<NoteBlock, 'rows' | 'cols'> => ({ rows: [['Colu
 let blockSeq = 0
 export const newBlockId = () => `b${Date.now().toString(36)}${(blockSeq++).toString(36)}${Math.random().toString(36).slice(2, 6)}`
 
+/** Um quadro ou uma galeria que já nasce com nome, status e data (dá para mudar tudo). */
+export const boardTable = (v: 'quadro' | 'galeria'): Pick<NoteBlock, 'rows' | 'cols' | 'tview'> => ({ rows: [['Nome', 'Status', 'Data'], ['', 'Para fazer', ''], ['', 'Fazendo', '']], cols: ['texto', 'status', 'data'], tview: { v } })
 /** O caderno novo de um país já vem com os títulos das seções (ela escreve embaixo de cada um). */
 export function countryTemplate(): NoteBlock[] {
   return COUNTRY_SECTIONS.flatMap((s) => [

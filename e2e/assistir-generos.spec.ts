@@ -204,7 +204,7 @@ test('Séries: temporadas e episódios, continuar assistindo e avaliação guiad
   await expect(page.getByRole('link', { name: 'Avaliações: 2 para escrever' })).toBeVisible()
 })
 
-test('Filmes: nota com meia estrela, personagens, franquia e kanban', async ({ page }) => {
+test('Filmes: nota com meia estrela, personagens, coleção e kanban', async ({ page }) => {
   await page.goto('/assistir/filmes')
   for (const [name, order] of [
     ['Filme Um', '1'],
@@ -214,9 +214,9 @@ test('Filmes: nota com meia estrela, personagens, franquia e kanban', async ({ p
     const d = page.getByRole('dialog')
     await d.getByLabel('Nome do filme').fill(name)
     await d.getByLabel('Status').selectOption('finalizado')
-    await d.getByLabel('Faz parte de uma franquia?').selectOption(order === '1' ? 'nova' : { label: 'Saga X' })
-    if (order === '1') await d.getByLabel('Nome da franquia').fill('Saga X')
-    await d.getByLabel('Ordem na franquia').fill(order)
+    await d.getByLabel('Faz parte de uma coleção?').selectOption(order === '1' ? 'nova' : { label: 'Saga X' })
+    if (order === '1') await d.getByLabel('Nome da coleção').fill('Saga X')
+    await d.getByLabel('Ordem na coleção').fill(order)
     await d.getByRole('button', { name: 'Criar filme' }).click()
     await expect(page.getByRole('heading', { level: 1, name })).toBeVisible()
     if (order === '1') {
@@ -237,9 +237,9 @@ test('Filmes: nota com meia estrela, personagens, franquia e kanban', async ({ p
   }
 
   // a franquia: os dois filmes na ordem e a review geral (vista inteira → pede avaliação)
-  await page.getByRole('group', { name: 'Franquias' }).getByRole('button', { name: 'Saga X ›' }).click()
+  await page.getByRole('group', { name: 'Coleções' }).getByRole('button', { name: 'Saga X ›' }).click()
   await expect(page.getByRole('heading', { level: 1, name: 'Saga X' })).toBeVisible()
-  const order = page.getByRole('list', { name: 'Filmes da franquia' })
+  const order = page.getByRole('list', { name: 'Filmes da coleção' })
   await expect(order.getByRole('listitem').first()).toContainText('Filme Um')
   await expect(order.getByRole('listitem').nth(1)).toContainText('Filme Dois')
   await page.getByRole('button', { name: 'Escrever a review geral' }).click()

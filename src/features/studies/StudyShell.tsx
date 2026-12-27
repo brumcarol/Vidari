@@ -1,12 +1,11 @@
 import { Fragment, useMemo, useState, type CSSProperties, type ReactNode } from 'react'
 import { Link } from '@tanstack/react-router'
-import { ChevronDown, ChevronRight, FileText, PanelLeft, GraduationCap, BookOpen } from 'lucide-react'
+import { Archive, ChevronDown, ChevronRight, FileText, PanelLeft, GraduationCap, BookOpen, Plus } from 'lucide-react'
 import { STUDY_AREAS, type StudyArea, type StudyGroup, type StudyTopic } from '@/domain/entities'
 import { AREA_ICONS, AREA_LABELS, languageTopics } from '@/domain/studies'
 import { LEVELS } from '@/domain/studies-catalog'
 import { cn } from '@/lib/cn'
-import { StudyMenuButton } from '@/app/shell/StudyMenu'
-import { HeaderFrame } from '../common/PageHeader'
+import { SearchBox } from '../common/SearchBox'
 import { ResizeHandle, useStoredSize } from '../common/Resize'
 import type { StudyData } from './data'
 import { AREA_TAB_COLORS } from './parts'
@@ -98,7 +97,7 @@ export function topicIn(t: StudyTopic, sel: StudySel, data: StudyData): boolean 
 }
 
 /** A árvore do lado (as divisórias). */
-function Tree({ nodes, sel, onSel, label, rootLabel, rootCount, color }: { nodes: TreeNode[]; sel: StudySel; onSel: (s: StudySel) => void; label: string; rootLabel: string; rootCount: number; color: string }) {
+function Tree({ nodes, sel, onSel, label }: { nodes: TreeNode[]; sel: StudySel; onSel: (s: StudySel) => void; label: string }) {
   const onPath = useMemo(() => new Set(pathTo(nodes, sel).map((n) => n.key)), [nodes, sel])
   // aberto: o caminho da parte escolhida e o que ela abriu; fechado: o que ela fechou
   const [opened, setOpened] = useState<string[]>([])
@@ -120,7 +119,7 @@ function Tree({ nodes, sel, onSel, label, rootLabel, rootCount, color }: { nodes
               {open ? <ChevronDown aria-hidden /> : <ChevronRight aria-hidden />}
             </button>
           ) : (
-            <span className="nbp-caret" aria-hidden />
+            <span className="nbp-caret fch-dot" aria-hidden />
           )}
           <button
             type="button"
@@ -143,13 +142,6 @@ function Tree({ nodes, sel, onSel, label, rootLabel, rootCount, color }: { nodes
   return (
     <nav className="fch-tree-nav" aria-label={label}>
       <ul className="nbp-list">
-        <li className={cn('fch-row is-area', !sel.a && 'is-on')} style={{ '--d': 0, '--c': color } as CSSProperties}>
-          <span className="nbp-caret" aria-hidden />
-          <button type="button" className="fch-name" aria-pressed={!sel.a} onClick={() => onSel({})}>
-            <span className="truncate">{rootLabel}</span>
-            {rootCount > 0 && <small>{rootCount}</small>}
-          </button>
-        </li>
         {nodes.map((n) => row(n, 0))}
       </ul>
     </nav>
@@ -157,62 +149,79 @@ function Tree({ nodes, sel, onSel, label, rootLabel, rootCount, color }: { nodes
 }
 
 /**
- * A página em tela inteira com a árvore do lado (como a página inteira do caderno, que ela amou):
- * caminho no topo, título, ferramentas e o conteúdo. A árvore e a página mudam de largura arrastando a beirada.
+ * O Fichário em tela inteira (prévia de 27/12): a coluna clara do lado, com a busca, as favoritas, as divisórias e “+ Nova página”,
+ * e a página branca à direita. No celular a coluna abre pelo botão “Divisórias”.
  */
-export function StudyShell({ id, color, nodes, sel, onSel, treeLabel, rootLabel, rootCount, crumbs, title, tools, back, children }: { id: string; color: string; nodes: TreeNode[]; sel: StudySel; onSel: (s: StudySel) => void; treeLabel: string; rootLabel: string; rootCount: number; crumbs: { label: string; sel?: StudySel; to?: string }[]; title: ReactNode; tools?: ReactNode; back?: ReactNode; children: ReactNode }) {
-  const tree = useStoredSize(`${id}-arvore`, 272, 200, 480)
-  const [treeOpen, setTreeOpen] = useState(false)
+export function StudyShell({ color, nodes, sel, onSel, q, onQ, favorites, onNew, open, onOpen, children }: { color: string; nodes: TreeNode[]; sel: StudySel; onSel: (s: StudySel) => void; q: string; onQ: (v: string) => void; favorites: TreeNode[]; onNew: () => void; open: boolean; onOpen: (o: boolean) => void; children: ReactNode }) {
+  const tree = useStoredSize('fichario-arvore', 264, 200, 480)
+  const go = (s: StudySel) => (onSel(s), onOpen(false))
   return (
     <div className="fch" style={{ '--c': color, '--tree-w': `${tree.size}px` } as CSSProperties}>
-      <aside className={cn('fch-tree', treeOpen && 'is-open')}>
-        <Tree nodes={nodes} sel={sel} onSel={(s) => (onSel(s), setTreeOpen(false))} label={treeLabel} rootLabel={rootLabel} rootCount={rootCount} color={color} />
+      <aside className={cn('fch-tree', open && 'is-open')} aria-label="Coluna do fichário">
+        <button type="button" className={cn('fch-home', !sel.a && 'is-on')} aria-pressed={!sel.a} onClick={() => go({})}>
+          <Archive aria-hidden /> Fichário
+        </button>
+        <SearchBox value={q} onChange={onQ} label="Buscar no fichário" placeholder="Buscar" />
+        {favorites.length > 0 && (
+          <nav aria-label="Páginas favoritas">
+            <p className="fch-k">Favoritas</p>
+            <ul className="nbp-list">
+              {favorites.map((n) => (
+                <li key={n.key} className={cn('fch-row', sameSel(n.sel, sel) && 'is-on')} style={{ '--d': 0 } as CSSProperties}>
+                  <span className="nbp-caret fch-dot" aria-hidden />
+                  <button type="button" className="fch-name" onClick={() => go(n.sel)}>
+                    {n.mark ? <span className="fch-mark" aria-hidden>{n.mark}</span> : <FileText aria-hidden />}
+                    <span className="truncate">{n.label}</span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </nav>
+        )}
+        <p className="fch-k">Divisórias</p>
+        <Tree nodes={nodes} sel={sel} onSel={go} label="Divisórias do fichário" />
+        <button type="button" className="fch-new" onClick={onNew}>
+          <Plus aria-hidden /> Nova página
+        </button>
       </aside>
       <ResizeHandle label="Largura das divisórias" {...tree} className="fch-tree-rs" />
-      <div className="fch-main">
-        <div className="fch-head">
-          <HeaderFrame
-            className="is-inset"
-            level={crumbs.length > 3 ? 3 : 2}
-            color={color}
-            icon="archive"
-            crumbs={
-              <nav className="page-crumbs fch-crumbs" aria-label="Onde você está">
-                {crumbs.map((c, i) => (
-                  <Fragment key={i}>
-                    {i > 0 && <ChevronRight className="page-crumbs-sep" aria-hidden />}
-                    {i === crumbs.length - 1 ? (
-                      <span aria-current="page">{c.label}</span>
-                    ) : c.to ? (
-                      <Link to={c.to as never}>{c.label}</Link>
-                    ) : (
-                      <button type="button" className="fch-crumb" onClick={() => c.sel && onSel(c.sel)}>
-                        {c.label}
-                      </button>
-                    )}
-                  </Fragment>
-                ))}
-              </nav>
-            }
-          >
-            <div className="fch-title-row">
-              <button type="button" className="nb-tool fch-tree-btn" aria-expanded={treeOpen} onClick={() => setTreeOpen(!treeOpen)}>
-                <PanelLeft aria-hidden /> Divisórias
-              </button>
-              <h1 className="fch-title">{title}</h1>
-              <StudyMenuButton />
-            </div>
-          </HeaderFrame>
-          {back}
-          {tools && <div className="fch-tools">{tools}</div>}
-        </div>
-        {children}
-      </div>
+      <div className="fch-main">{children}</div>
     </div>
   )
 }
 
-/** O nome da parte escolhida (para o título: “Fichário de Inglês”). */
+/** O botão que abre a coluna no celular. */
+export function TreeButton({ open, onOpen }: { open: boolean; onOpen: (o: boolean) => void }) {
+  return (
+    <button type="button" className="nb-tool fch-tree-btn" aria-expanded={open} onClick={() => onOpen(!open)}>
+      <PanelLeft aria-hidden /> Divisórias
+    </button>
+  )
+}
+
+/** Onde você está. */
+export function ShellCrumbs({ crumbs, onSel }: { crumbs: { label: string; to?: string; sel?: StudySel }[]; onSel: (s: StudySel) => void }) {
+  return (
+    <nav className="page-crumbs fch-crumbs" aria-label="Onde você está">
+      {crumbs.map((c, i) => (
+        <Fragment key={i}>
+          {i > 0 && <ChevronRight className="page-crumbs-sep" aria-hidden />}
+          {i === crumbs.length - 1 ? (
+            <span aria-current="page">{c.label}</span>
+          ) : c.to ? (
+            <Link to={c.to as never}>{c.label}</Link>
+          ) : (
+            <button type="button" className="fch-crumb" onClick={() => c.sel && onSel(c.sel)}>
+              {c.label}
+            </button>
+          )}
+        </Fragment>
+      ))}
+    </nav>
+  )
+}
+
+/** O nome da parte escolhida (para o título: “Inglês”). */
 export function selName(nodes: TreeNode[], sel: StudySel, data: StudyData): string | null {
   if (!sel.a) return null
   const p = pathTo(nodes, sel).filter((n) => !n.sel.t)

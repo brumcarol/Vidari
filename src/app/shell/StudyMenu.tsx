@@ -1,4 +1,4 @@
-import { useMemo, type CSSProperties, type ReactNode } from 'react'
+import { useEffect, useMemo, type CSSProperties, type ReactNode } from 'react'
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
 import { Link, useRouterState } from '@tanstack/react-router'
@@ -21,9 +21,16 @@ import { groupGlyph, topicGlyph } from '@/features/studies/StudyIcons'
  * “Menu geral” volta para o menu de sempre.
  */
 
-/** O que ela abriu ou fechou no menu de Estudos (o resto segue o padrão: áreas abertas, o caminho do tópico aberto). */
-const useStudyMenuState = create<{ flipped: string[]; flip: (k: string) => void }>()(
-  persist((set) => ({ flipped: [], flip: (k) => set((s) => ({ flipped: s.flipped.includes(k) ? s.flipped.filter((x) => x !== k) : [...s.flipped, k] })) }), { name: 'vidari:menu-estudos' }),
+/** O que ela abriu (true) ou fechou (false) no menu de Estudos; o resto segue o padrão: áreas abertas e o caminho do tópico aberto. */
+const useStudyMenuState = create<{ seen: Record<string, boolean>; set: (k: string, open: boolean) => void; reveal: (keys: string[]) => void }>()(
+  persist(
+    (set) => ({
+      seen: {},
+      set: (k, open) => set((s) => ({ seen: { ...s.seen, [k]: open } })),
+      reveal: (keys) => set((s) => (keys.some((k) => s.seen[k] === false) ? { seen: Object.fromEntries(Object.entries(s.seen).filter(([k, v]) => v || !keys.includes(k))) } : s)),
+    }),
+    { name: 'vidari:menu-estudos-2' },
+  ),
 )
 
 const STUDY_PAGES = ['estudos-fichario', 'estudos-materiais', 'estudos-biblioteca', 'estudos-calendario']
@@ -42,7 +49,9 @@ export function StudyMenu({ onNavigate, className }: { onNavigate?: () => void; 
   const topicsQ = useCollection('study_topics')
   const iconOf = usePageIcon()
   const tokens = useGlobalTokens()
-  const { flipped, flip } = useStudyMenuState()
+  const seen = useStudyMenuState((x) => x.seen)
+  const setSeen = useStudyMenuState((x) => x.set)
+  const reveal = useStudyMenuState((x) => x.reveal)
   const path = useRouterState({ select: (s) => s.location.pathname })
   const home = pageByKey('estudos')!
   const groups = useMemo(() => (groupsQ.data ?? []).filter((g) => !g.deletedAt && !g.hidden).sort(byPosition), [groupsQ.data])
@@ -68,7 +77,12 @@ export function StudyMenu({ onNavigate, className }: { onNavigate?: () => void; 
     }
     return keys
   }, [currentId, topics, groups])
-  const isOpen = (key: string, def: boolean) => (flipped.includes(key) ? !def : def || onPath.has(key))
+  // ao abrir outro tópico, o caminho dele aparece, mesmo que ela tenha fechado antes
+  useEffect(() => {
+    if (onPath.size) reveal([...onPath])
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [currentId, onPath.size])
+  const isOpen = (key: string, def: boolean) => seen[key] ?? (def || onPath.has(key))
 
   const topicNode = (t: StudyTopic): Node => ({
     key: `t:${t.id}`,
@@ -130,14 +144,14 @@ export function StudyMenu({ onNavigate, className }: { onNavigate?: () => void; 
         <div className="flex items-center gap-0.5">
           <div className="min-w-0 flex-1">
             {n.link ?? (
-              <button type="button" className="nav-item is-sub study-nav-level w-full border-0 bg-transparent" aria-expanded={open} aria-controls={id} onClick={() => flip(n.key)}>
+              <button type="button" className="nav-item is-sub study-nav-level w-full border-0 bg-transparent" aria-expanded={open} aria-controls={id} onClick={() => setSeen(n.key, !open)}>
                 {n.key.startsWith('l:') && <GraduationCap className="study-nav-page" aria-hidden />}
                 <span className="truncate">{n.label}</span>
               </button>
             )}
           </div>
           {kids.length > 0 && (
-            <button type="button" className="nav-sub-toggle" aria-expanded={open} aria-controls={id} aria-label={`${open ? 'Esconder' : 'Mostrar'} o que tem dentro de ${n.label}`} onClick={() => flip(n.key)}>
+            <button type="button" className="nav-sub-toggle" aria-expanded={open} aria-controls={id} aria-label={`${open ? 'Esconder' : 'Mostrar'} o que tem dentro de ${n.label}`} onClick={() => setSeen(n.key, !open)}>
               {open ? <ChevronDown aria-hidden="true" /> : <ChevronRight aria-hidden="true" />}
             </button>
           )}
@@ -177,7 +191,7 @@ export function StudyMenu({ onNavigate, className }: { onNavigate?: () => void; 
                   </Link>
                 </div>
                 {scoped && (
-                  <button type="button" className="nav-sub-toggle" aria-expanded={open} aria-controls={id} aria-label={`${open ? 'Esconder' : 'Mostrar'} as partes de ${p!.label}`} onClick={() => flip(key)}>
+                  <button type="button" className="nav-sub-toggle" aria-expanded={open} aria-controls={id} aria-label={`${open ? 'Esconder' : 'Mostrar'} as partes de ${p!.label}`} onClick={() => setSeen(key, !open)}>
                     {open ? <ChevronDown aria-hidden="true" /> : <ChevronRight aria-hidden="true" />}
                   </button>
                 )}
@@ -231,7 +245,7 @@ export function StudyMenu({ onNavigate, className }: { onNavigate?: () => void; 
                 {AREA_LABELS[area]}
               </Link>
               <span className="nav-section-line" aria-hidden="true" />
-              <button type="button" className="nav-sub-toggle" aria-expanded={open} aria-controls={id} aria-label={`${open ? 'Esconder' : 'Mostrar'} ${AREA_LABELS[area]}`} onClick={() => flip(key)}>
+              <button type="button" className="nav-sub-toggle" aria-expanded={open} aria-controls={id} aria-label={`${open ? 'Esconder' : 'Mostrar'} ${AREA_LABELS[area]}`} onClick={() => setSeen(key, !open)}>
                 {open ? <ChevronDown aria-hidden="true" /> : <ChevronRight aria-hidden="true" />}
               </button>
             </div>

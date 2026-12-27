@@ -13,7 +13,7 @@ type Base = { genres: Genre[]; onOpen: (t: Title) => void }
 
 /**
  * Filmes e Séries › Pôsteres (23/12): prateleiras. O que ela está vendo em cima (com o botão do próximo
- * episódio ou de terminar), depois o que quer ver, o que já viu (com a nota e a data), o que parou e as franquias. Todas com o mesmo cartaz (24/12). O ⋮⋮ muda a ordem dentro de cada prateleira.
+ * episódio ou de terminar), depois o que quer ver, o que já viu (com a nota e a data), o que parou e as coleções. Todas com o mesmo cartaz (24/12). O ⋮⋮ muda a ordem dentro de cada prateleira.
  */
 export function TitleShelves({ kind, titles, franchises, onFranchise, ...rest }: Base & { kind: TitleKind; titles: Title[]; franchises: { f: Franchise; films: Title[] }[]; onFranchise: (id: string) => void }) {
   const serie = kind === 'serie'
@@ -36,8 +36,8 @@ export function TitleShelves({ kind, titles, franchises, onFranchise, ...rest }:
         </section>
       ))}
       {franchises.length > 0 && (
-        <section role="group" aria-label="Franquias">
-          <ShelfHead title="Franquias" />
+        <section role="group" aria-label="Coleções">
+          <ShelfHead title="Coleções" />
           <div className="fr-grid">
             {franchises.map(({ f, films }) => {
               const seen = films.filter((t) => t.status === 'finalizado').length

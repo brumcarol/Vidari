@@ -1336,3 +1336,12 @@ Casa: atrasadas, grandes e este mês em três blocos iguais; Estoque também na 
 - Estoque da casa em prateleiras por lugar, sem a divisão alimentos/geral; “abrir” mostra só aquele lugar; a embalagem aparece cheia até onde ainda tem. Produtos de beleza é a mesma página, com uma prateleira por área.
 - Diário de leitura: o que está lendo em cima, para atualizar, e um caderno só, que é um fichário (divisórias do lado, argolas, passa de um livro para o outro) ou se vê pelas capas.
 - Só alimento tem “Pôr no cardápio”; ingrediente tem “Criar prato”; limpeza e higiene não têm nenhum dos dois.
+
+## 27/12 — Estudos, Fichário e Calendário ✔
+- Estudos: principal nova (continue de onde parou, hoje, minha semana, últimas páginas, para revisar, quanto já andei) e a página do tópico em blocos brancos, com objetivo e sessões marcadas.
+- Fichário refeito igual à prévia: coluna do lado com busca, favoritas e divisórias; página com capa, ícone, propriedades e “Página larga”; galeria, tabela e lista com Filtrar e Ordenar.
+- Caderno: títulos 1 a 4, listas e títulos que encolhem, até 5 colunas, linha vertical, quadro e galeria, cápsulas com ordem. “Folhear” saiu.
+- Calendário: o que mostrar virou um botão pequeno de filtro, em todos os calendários.
+- Consertos: o menu de Estudos não falha mais ao abrir e encolher tópico; no celular, os botões de Hobbies não ficam mais embaixo do quadro.
+- Assistir: cartaz na frente em “Continue assistindo”, “Para hoje” com vários cartazes, Coleções (página, bloco e criar escolhendo os filmes) e “Parei em __ min” na página do filme e da série.
+- Blocos brancos das páginas principais com margem por dentro; o cartaz não cobre mais o quadro “Sobre”.

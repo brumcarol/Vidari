@@ -1,19 +1,16 @@
 import { FlowAnother, useCreateFlow } from '../common/createFlow'
 import { useMemo, useState, type CSSProperties } from 'react'
 import { ExternalLink, Plus, Trash2, X } from 'lucide-react'
-import { useNavigate } from '@tanstack/react-router'
 import { Button, Dialog, SelectField, TextArea, TextField } from '@/design-system/components'
 import { useCollection, useInsert, useRemove, useUpdate } from '@/data/hooks'
 import type { CalendarEvent, EventLog } from '@/domain/entities'
-import { eventsOn } from '@/domain/day'
 import { buildRepeat, describeRepeat, readRepeat, REPEAT_OPTIONS, type RepeatKind } from '@/domain/tasks'
 import { AREA_LABELS, STUDY_COLOR } from '@/domain/studies'
-import { addDaysISO, dateWithWeekday, startOfWeekISO, todayISO, formatHM } from '@/lib/format'
+import { dateWithWeekday, todayISO, formatHM } from '@/lib/format'
 import { matchesQuery } from '@/lib/search'
 import { cn } from '@/lib/cn'
 import { WeekdayPicker } from '../common/WeekdayPicker'
 import { useOpenFullItem } from '../item/useOpenItem'
-import { hoursLabel, sessionMinutes } from '@/domain/study-progress'
 import { useStudyData, type StudyData } from './data'
 import { CalendarBoard, type CalendarScope } from '../calendar/CalendarPage'
 import type { CalendarData } from '@/domain/calendar'
@@ -70,22 +67,8 @@ export const studyOnly = (d: CalendarData): CalendarData => ({
   fitSessions: [],
 })
 
-/** Os dias que o resumo conta, conforme a visualização. */
-const summaryDays = (view: string, date: string): string[] => {
-  if (view === 'week' || view === 'weekhours') {
-    const ws = startOfWeekISO(date)
-    return Array.from({ length: 7 }, (_, i) => addDaysISO(ws, i))
-  }
-  if (view === 'day') return [date]
-  const m0 = `${date.slice(0, 7)}-01`
-  return Array.from({ length: 31 }, (_, i) => addDaysISO(m0, i)).filter((d) => d.slice(0, 7) === date.slice(0, 7))
-}
-
 /** Calendário de Estudos: as mesmas visualizações do Calendário geral, só com o que é de estudo. */
 export function StudyCalendarView() {
-  const data = useStudyData()
-  const { logs } = useStudySessions()
-  const today = todayISO()
   const [dlg, setDlg] = useState<{ event: CalendarEvent | null; date: string; occurrence?: string } | null>(null)
   const [view, setView] = useState<'cal' | 'montar'>('cal')
   const events = useCollection('events').data ?? EMPTY
@@ -106,12 +89,8 @@ export function StudyCalendarView() {
         setDlg({ event: e, date, occurrence: date })
         return true
       },
-      top: (view, date, cal) => {
-        const sessions = cal.events.filter(isStudySession)
-        return <CalSummary days={summaryDays(view, date)} on={(iso) => eventsOn(sessions, iso)} logs={logs} data={data} today={today} />
-      },
     }),
-    [events, logs, data, today],
+    [events],
   )
   return (
     <div className="flex flex-col gap-5">
@@ -126,49 +105,6 @@ export function StudyCalendarView() {
 function StudyPlanner() {
   const src = useStudyWeek()
   return <WeekPlanner sources={[src]} label="Montar a rotina de estudos" note="Ao confirmar, cada tópico vira uma sessão de estudo que se repete nesses dias (no Calendário de Estudos e no Calendário geral). Se mudar depois, a sessão antiga termina ontem e o que já foi feito continua no histórico." />
-}
-
-/** Resumo do período: feitas, planejadas, horas, as cores (legenda) e as fichas que esperam revisão. */
-function CalSummary({ days, on, logs, data, today }: { days: string[]; on: (iso: string) => CalendarEvent[]; logs: EventLog[]; data: StudyData; today: string }) {
-  const navigate = useNavigate()
-  let done = 0
-  let planned = 0
-  let minutes = 0
-  const legend = new Map<string, string>()
-  for (const iso of days)
-    for (const e of on(iso)) {
-      const ok = !!logs.find((l) => l.eventId === e.id && l.date === iso && !l.deletedAt)?.done
-      if (ok) {
-        done++
-        minutes += sessionMinutes(e)
-      } else if (iso >= today) planned++
-      const tg = sessionTarget(e, data)
-      if (tg) legend.set(tg.label.split(' › ')[0]!, tg.color)
-    }
-  const review = data.topics.filter((t) => t.status === 'concluido' && !t.reviewed && data.noteOf.get(t.id)).length
-  return (
-    <div className="es-cal-sum" role="group" aria-label="Resumo do período">
-      <span>
-        <b>{done}</b> {done === 1 ? 'feita' : 'feitas'}
-      </span>
-      <span>
-        <b>{planned}</b> {planned === 1 ? 'planejada' : 'planejadas'}
-      </span>
-      <span>
-        <b>{hoursLabel(minutes)}</b> estudadas
-      </span>
-      {[...legend.entries()].map(([label, c]) => (
-        <span key={label} className="es-cal-key" style={{ '--c': c } as CSSProperties}>
-          <i aria-hidden /> {label}
-        </span>
-      ))}
-      {review > 0 && (
-        <button type="button" className="chip chip-sm es-cal-review" onClick={() => void navigate({ to: '/pilares/estudos/fichario' } as never)}>
-          {review === 1 ? '1 ficha para revisar' : `${review} fichas para revisar`} ›
-        </button>
-      )}
-    </div>
-  )
 }
 
 /** As sessões de um dia, com check (para a visão do dia e o bloco da visão geral). */

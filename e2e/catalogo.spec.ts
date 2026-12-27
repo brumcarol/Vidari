@@ -17,7 +17,7 @@ async function openView(page: Page, label: string) {
 
 test('cada página lista todas as visualizações do app, primeiro as que combinam', async ({ page }) => {
   const expected: [string, string[], number][] = [
-    ['/calendario', ['Calendário', 'Semanal', 'Diária', 'Lista do mês', 'Semana em horas', 'Linha do tempo', 'Agenda corrida', 'Ano inteiro', 'Roda lunar', 'Contagem regressiva', 'Lista', 'Tabela'], 34],
+    ['/calendario', ['Mensal', 'Semanal', 'Diária', 'Lista do mês', 'Semana em horas', 'Linha do tempo', 'Agenda corrida', 'Ano inteiro', 'Roda lunar', 'Contagem regressiva', 'Lista', 'Tabela'], 34],
     ['/habitos', ['Diária', 'Semanal', 'Mensal', 'Evolução', 'Mapa de calor', 'Corrente', 'Ano inteiro', 'Equilíbrio dos pilares', 'Tabela', 'Cards'], 32],
   ]
   for (const [path, labels, total] of expected) {

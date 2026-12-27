@@ -75,7 +75,7 @@ function Form({ kind, title, onDone, onCreated }: { kind: TitleKind; title: Titl
     let fid: string | null = franchiseId === 'nova' ? null : franchiseId || null
     if (kind === 'filme' && franchiseId === 'nova') {
       const fn = newFranchise.trim()
-      if (!fn) return setError('Dê um nome à franquia nova.')
+      if (!fn) return setError('Dê um nome à coleção nova.')
       fid = insertFranchise.mutate({ name: fn, position: Date.now() })
     }
     const today = todayISO()
@@ -147,13 +147,13 @@ function Form({ kind, title, onDone, onCreated }: { kind: TitleKind; title: Titl
       {kind === 'filme' && (
         <div className="grid grid-cols-1 gap-3 tablet:grid-cols-[2fr_1fr]">
           <SelectField
-            label="Faz parte de uma franquia?"
+            label="Faz parte de uma coleção?"
             value={franchiseId}
             onChange={(e) => setFranchiseId(e.target.value)}
-            options={[{ value: '', label: 'Não' }, ...franchises.map((f) => ({ value: f.id, label: f.name })), { value: 'nova', label: '+ Franquia nova…' }]}
+            options={[{ value: '', label: 'Não' }, ...franchises.map((f) => ({ value: f.id, label: f.name })), { value: 'nova', label: '+ Coleção nova…' }]}
           />
-          {franchiseId && <TextField label="Ordem na franquia" inputMode="numeric" value={order} onChange={(e) => setOrder(e.target.value.replace(/\D/g, '').slice(0, 3))} placeholder="ex.: 2" />}
-          {franchiseId === 'nova' && <TextField label="Nome da franquia" value={newFranchise} onChange={(e) => setNewFranchise(e.target.value)} maxLength={200} />}
+          {franchiseId && <TextField label="Ordem na coleção" inputMode="numeric" value={order} onChange={(e) => setOrder(e.target.value.replace(/\D/g, '').slice(0, 3))} placeholder="ex.: 2" />}
+          {franchiseId === 'nova' && <TextField label="Nome da coleção" value={newFranchise} onChange={(e) => setNewFranchise(e.target.value)} maxLength={200} />}
         </div>
       )}
       {error && (

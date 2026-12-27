@@ -1,12 +1,19 @@
 import { ColResize } from '../common/NotionTable'
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
-import { ArrowDownAZ, ArrowLeft, ArrowRight, Filter, GripVertical, ListTree, MoreHorizontal, Pencil, Plus, Trash2, X } from 'lucide-react'
+import { ArrowDownAZ, ArrowLeft, ArrowRight, ExternalLink, Filter, GripVertical, LayoutGrid, ListTree, MoreHorizontal, Paperclip, Plus, SquareKanban, Table2, Trash2, X } from 'lucide-react'
 import { NOTE_COL_TYPES, type NoteBlock, type NoteColType, type NoteOpt } from '@/domain/entities'
 import { cn } from '@/lib/cn'
+import { MediaError, uploadFile, useFileUrl } from '@/data/media'
+import { toast } from '@/design-system/components/Toaster'
 import { ColorDots } from '../common/Capsule'
 
-export const COL_TYPE_LABELS: Record<NoteColType, string> = { texto: 'Texto', numero: 'Número', data: 'Data', caixa: 'Caixinha', etiqueta: 'Cápsulas' }
+export const COL_TYPE_LABELS: Record<NoteColType, string> = { texto: 'Texto', numero: 'Número', etiqueta: 'Cápsulas', multi: 'Várias cápsulas', status: 'Status', data: 'Data', arquivo: 'Arquivo', caixa: 'Caixinha', link: 'Link' }
+/** Tipos que mostram cápsulas com opções. */
+export const isCap = (t: NoteColType) => t === 'etiqueta' || t === 'multi' || t === 'status'
+export const STATUS_OPTS: NoteOpt[] = [{ l: 'Para fazer', c: '#8a8698' }, { l: 'Fazendo', c: '#4778d0' }, { l: 'Feito', c: '#3f8f5a' }]
+/** As cápsulas de um valor (várias ficam separadas por “; ”). */
+export const capsOf = (type: NoteColType, v: string) => (type === 'multi' ? v.split(';').map((x) => x.trim()).filter(Boolean) : v.trim() ? [v.trim()] : [])
 const MAX_COLS = 30
 const MAX_ROWS = 200
 
@@ -43,7 +50,17 @@ export function colOptions(saved: NoteOpt[] | null | undefined, values: string[]
 }
 
 /** O nome que aparece de um valor (caixinha: marcada ou não; vazio: “Vazio”). */
-const valueName = (type: NoteColType, v: string) => (type === 'caixa' ? (v ? 'Marcada' : 'Sem marcar') : v.trim() || 'Vazio')
+const valueName = (type: NoteColType, v: string) => (type === 'caixa' ? (v ? 'Marcada' : 'Sem marcar') : (type === 'arquivo' ? fileName(v) : v.trim()) || 'Vazio')
+/** Várias cápsulas contam uma por uma; o resto é um valor só. */
+const keysOf = (type: NoteColType, v: string) => {
+  const caps = type === 'multi' ? capsOf(type, v).map((x) => x.toLowerCase()) : []
+  return caps.length ? caps : [valueKey(type, v)]
+}
+const renameCap = (type: NoteColType, v: string, r: { from: string; to: string | null }) =>
+  capsOf(type, v)
+    .map((x) => (x.toLowerCase() === r.from.toLowerCase() ? r.to : x))
+    .filter(Boolean)
+    .join('; ')
 const valueKey = (type: NoteColType, v: string) => (type === 'caixa' ? (v ? '1' : '') : v.trim().toLowerCase())
 
 /** A tabela do caderno: cabeçalho, linhas, tipos de coluna (com cápsulas coloridas), filtrar, agrupar, ordenar e arrastar. */
@@ -55,7 +72,8 @@ export function TableBlock({ block, onPatch }: { block: NoteBlock; onPatch: (p: 
   const copts = Array.from({ length: width }, (_, i) => block.copts?.[i] ?? null)
   const view = block.tview ?? {}
   const filter = view.f && view.f.c < width ? view.f : null
-  const group = view.g != null && view.g < width ? view.g : null
+  const ownGroup = view.g != null && view.g < width ? view.g : null
+  const group = ownGroup ?? (view.v === 'quadro' ? ([cols.indexOf('status'), cols.findIndex(isCap)].find((i) => i >= 0) ?? null) : null)
   const [colMenu, setColMenu] = useState<number | null>(null)
   const [drag, setDrag] = useState<{ from: number; over: number | null } | null>(null)
   const [tool, setTool] = useState<'f' | 'g' | null>(null)
@@ -70,7 +88,18 @@ export function TableBlock({ block, onPatch }: { block: NoteBlock; onPatch: (p: 
     const next = cw.map((x, j) => (j === c ? w : x))
     onPatch({ cw: next.some((x) => x != null) ? next : undefined })
   }
-  const setView = (v: NoteBlock['tview']) => onPatch({ tview: v && (v.f || v.g != null) ? v : undefined })
+  const mode = view.v ?? null
+  const setView = (v: NoteBlock['tview']) => {
+    const next = { v: mode, ...v }
+    onPatch({ tview: next.f || next.g != null || next.v ? next : undefined })
+  }
+  // no quadro, as colunas são os valores do agrupar; sem escolha, a primeira coluna de status ou de cápsulas
+  const firstCap = [cols.indexOf('status'), cols.findIndex(isCap)].find((i) => i >= 0)
+  const setMode = (v: 'quadro' | 'galeria' | null) => {
+    if (v === 'quadro' && firstCap === undefined && width < MAX_COLS)
+      return onPatch({ rows: grid.map((row, i) => [...row, i === 0 ? 'Status' : '']), cols: [...cols, 'status'], copts: [...copts, STATUS_OPTS], cw: undefined, tview: { ...view, v } })
+    setView({ f: filter, g: ownGroup, v })
+  }
   const cell = (r: number, c: number, v: string) => set(grid.map((row, i) => (i === r ? row.map((x, j) => (j === c ? v.slice(0, 2000) : x)) : row)))
   const addRow = () => {
     if (grid.length > MAX_ROWS) return
@@ -84,7 +113,7 @@ export function TableBlock({ block, onPatch }: { block: NoteBlock; onPatch: (p: 
   const delCol = (c: number) => {
     if (width <= 1) return
     set(grid.map((row) => row.filter((_, j) => j !== c)), cols.filter((_, j) => j !== c), copts.filter((_, j) => j !== c), cw.filter((_, j) => j !== c))
-    if (filter?.c === c || group === c) setView({ f: filter?.c === c ? null : filter, g: group === c ? null : group })
+    if (filter?.c === c || group === c) setView({ f: filter?.c === c ? null : filter, g: ownGroup === c ? null : group })
   }
   const moveCol = (c: number, d: -1 | 1) => {
     const t = c + d
@@ -101,10 +130,10 @@ export function TableBlock({ block, onPatch }: { block: NoteBlock; onPatch: (p: 
     next.splice(to, 0, r!)
     set(next)
   }
-  const optsOf = (c: number) => colOptions(copts[c], grid.slice(1).map((r) => r[c] ?? ''))
+  const optsOf = (c: number) => colOptions(copts[c] ?? (cols[c] === 'status' ? STATUS_OPTS : null), grid.slice(1).flatMap((r) => capsOf(cols[c]!, r[c] ?? '')))
   // muda as opções de uma coluna de cápsulas (e, ao renomear ou apagar, as linhas que usam a opção)
   const editOpts = (c: number, next: NoteOpt[], rename?: { from: string; to: string | null }) => {
-    const nextGrid = rename ? grid.map((row, i) => (i === 0 ? row : row.map((x, j) => (j === c && x.trim().toLowerCase() === rename.from.toLowerCase() ? (rename.to ?? '') : x)))) : grid
+    const nextGrid = rename ? grid.map((row, i) => (i === 0 ? row : row.map((x, j) => (j === c ? renameCap(cols[c]!, x, rename) : x)))) : grid
     set(nextGrid, cols, copts.map((o, j) => (j === c ? next : o)))
   }
   const head = grid[0]!
@@ -115,25 +144,26 @@ export function TableBlock({ block, onPatch }: { block: NoteBlock; onPatch: (p: 
 
   // linhas que aparecem (filtro) e em que grupo (agrupar)
   const body = grid.map((row, r) => ({ row, r })).slice(1)
-  const shown = filter ? body.filter(({ row }) => filter.v.includes(valueKey(cols[filter.c]!, row[filter.c] ?? ''))) : body
+  const shown = filter ? body.filter(({ row }) => keysOf(cols[filter.c]!, row[filter.c] ?? '').some((k) => filter.v.includes(k))) : body
   const groups: { key: string; name: string; color?: string; items: typeof shown }[] = []
   if (group != null) {
     const t = cols[group]!
-    const order = t === 'etiqueta' ? optsOf(group).map((o) => o.l.toLowerCase()) : []
-    for (const it of shown) {
-      const k = valueKey(t, it.row[group] ?? '')
-      let g = groups.find((x) => x.key === k)
-      if (!g) {
-        const opt = t === 'etiqueta' ? optsOf(group).find((o) => o.l.toLowerCase() === k) : undefined
-        g = { key: k, name: valueName(t, it.row[group] ?? ''), color: opt?.c, items: [] }
-        groups.push(g)
+    const order = isCap(t) ? optsOf(group).map((o) => o.l.toLowerCase()) : []
+    for (const it of shown)
+      for (const k of keysOf(t, it.row[group] ?? '')) {
+        let g = groups.find((x) => x.key === k)
+        if (!g) {
+          const opt = isCap(t) ? optsOf(group).find((o) => o.l.toLowerCase() === k) : undefined
+          g = { key: k, name: opt?.l ?? valueName(t, it.row[group] ?? ''), color: opt?.c, items: [] }
+          groups.push(g)
+        }
+        g.items.push(it)
       }
-      g.items.push(it)
-    }
     const rank = (k: string) => (k === '' ? 1e6 : order.includes(k) ? order.indexOf(k) : 1e5)
     groups.sort((a, b) => rank(a.key) - rank(b.key) || a.name.localeCompare(b.name, 'pt-BR', { numeric: true }))
   }
 
+  const field = (r: number, c: number, v: string) => <ValueField type={cols[c]!} value={v} options={optsOf(c)} label={`${head[c] || `Coluna ${c + 1}`}, linha ${r}`} onChange={(x) => cell(r, c, x)} onOptions={(next, rename) => editOpts(c, next, rename)} />
   const rowEl = ({ row, r }: { row: string[]; r: number }) => (
     <tr
       key={r}
@@ -161,11 +191,7 @@ export function TableBlock({ block, onPatch }: { block: NoteBlock; onPatch: (p: 
       </td>
       {row.map((v, c) => (
         <td key={c} className={`is-${cols[c]}`}>
-          {cols[c] === 'etiqueta' ? (
-            <CapsuleCell value={v} options={optsOf(c)} label={`${head[c] || `Coluna ${c + 1}`}, linha ${r}`} onChange={(x) => cell(r, c, x)} onOptions={(next, rename) => editOpts(c, next, rename)} />
-          ) : (
-            <Cell type={cols[c]!} value={v} label={`${head[c] || `Coluna ${c + 1}`}, linha ${r}`} onChange={(x) => cell(r, c, x)} />
-          )}
+          {field(r, c, v)}
         </td>
       ))}
     </tr>
@@ -175,11 +201,18 @@ export function TableBlock({ block, onPatch }: { block: NoteBlock; onPatch: (p: 
   return (
     <div className="ntb-wrap">
       <div ref={toolsRef} className="ntb-tools">
+        <span className="ntb-modes" role="group" aria-label="Ver a tabela como">
+          {([[null, 'Tabela', Table2], ['quadro', 'Quadro', SquareKanban], ['galeria', 'Galeria', LayoutGrid]] as const).map(([v, label, Ico]) => (
+            <button key={label} type="button" aria-pressed={mode === v} onClick={() => setMode(v)}>
+              <Ico aria-hidden /> {label}
+            </button>
+          ))}
+        </span>
         <button type="button" className={cn('ntb-tool', filter && 'is-on')} aria-expanded={tool === 'f'} onClick={() => setTool(tool === 'f' ? null : 'f')}>
           <Filter aria-hidden /> {filter ? `${colName(filter.c)}: ${filter.v.length}` : 'Filtrar'}
         </button>
         {filter && (
-          <button type="button" className="ntb-tool-x" aria-label="Tirar o filtro" onClick={() => setView({ f: null, g: group })}>
+          <button type="button" className="ntb-tool-x" aria-label="Tirar o filtro" onClick={() => setView({ f: null, g: ownGroup })}>
             <X />
           </button>
         )}
@@ -194,7 +227,7 @@ export function TableBlock({ block, onPatch }: { block: NoteBlock; onPatch: (p: 
         {tool && (
           <Floating anchor={toolsRef} onClose={() => setTool(null)} label={tool === 'f' ? 'Filtrar a tabela' : 'Agrupar a tabela'}>
             {tool === 'f' ? (
-              <FilterMenu head={head} cols={cols} grid={grid} optsOf={optsOf} value={filter} onChange={(f) => setView({ f, g: group })} />
+              <FilterMenu head={head} cols={cols} grid={grid} optsOf={optsOf} value={filter} onChange={(f) => setView({ f, g: ownGroup })} />
             ) : (
               <>
                 <p className="note-menu-k">Agrupar por</p>
@@ -212,7 +245,8 @@ export function TableBlock({ block, onPatch }: { block: NoteBlock; onPatch: (p: 
           </Floating>
         )}
       </div>
-      <div className="ntb-scroll">
+      {mode && <CardsView board={mode === 'quadro' && group != null} rows={shown} groups={groups} head={head} cols={cols} group={group} opts={group != null ? optsOf(group) : []} field={field} onDel={delRow} onMove={(r, l) => group != null && cell(r, group, l)} onAdd={(l) => set([...grid, Array.from({ length: width }, (_, i) => (i === group && l ? l : ''))])} />}
+      {!mode && <div className="ntb-scroll">
         <table className="ntb">
           <thead>
             <tr>
@@ -234,7 +268,7 @@ export function TableBlock({ block, onPatch }: { block: NoteBlock; onPatch: (p: 
                         first={c === 0}
                         last={c === width - 1}
                         only={width === 1}
-                        onType={(t) => after(() => set(grid, cols.map((x, j) => (j === c ? t : x)), t === 'etiqueta' ? copts.map((o, j) => (j === c ? optsOf(c) : o)) : copts))}
+                        onType={(t) => after(() => set(grid, cols.map((x, j) => (j === c ? t : x)), isCap(t) ? copts.map((o, j) => (j === c ? optsOf(c) : o)) : copts))}
                         onSort={() => after(() => set(sortRows(grid, c, cols[c]!)))}
                         onLeft={() => after(() => moveCol(c, -1))}
                         onRight={() => after(() => moveCol(c, 1))}
@@ -257,7 +291,7 @@ export function TableBlock({ block, onPatch }: { block: NoteBlock; onPatch: (p: 
               : groups.map((g) => [
                   <tr key={`g-${g.key}`} className="ntb-group">
                     <td colSpan={width + 1}>
-                      {cols[group] === 'etiqueta' && g.key ? (
+                      {isCap(cols[group]!) && g.key ? (
                         <span className="ntb-cap" style={{ '--t': g.color } as React.CSSProperties}>
                           {g.name}
                         </span>
@@ -278,15 +312,15 @@ export function TableBlock({ block, onPatch }: { block: NoteBlock; onPatch: (p: 
             )}
           </tbody>
         </table>
-      </div>
-      <div className="ntb-foot">
+      </div>}
+      {!mode && <div className="ntb-foot">
         <button type="button" className="ntb-add" onClick={addRow} disabled={grid.length > MAX_ROWS}>
           <Plus aria-hidden /> linha
         </button>
         <button type="button" className="ntb-add" onClick={addCol} disabled={width >= MAX_COLS}>
           <Plus aria-hidden /> coluna
         </button>
-      </div>
+      </div>}
     </div>
   )
 }
@@ -308,6 +342,133 @@ function ColHead({ name, index, type, open, onOpen, onName, menu, onClose }: { n
   )
 }
 
+type RowAt = { row: string[]; r: number }
+/** A tabela em cartões: o quadro (arrastar de uma coluna para a outra troca a cápsula) e a galeria. Tudo se escreve no próprio cartão. */
+function CardsView({ board, rows, groups, head, cols, group, opts, field, onDel, onMove, onAdd }: { board: boolean; rows: RowAt[]; groups: { key: string; name: string; color?: string; items: RowAt[] }[]; head: string[]; cols: NoteColType[]; group: number | null; opts: NoteOpt[]; field: (r: number, c: number, v: string) => ReactNode; onDel: (r: number) => void; onMove: (r: number, label: string) => void; onAdd: (label?: string) => void }) {
+  const [drag, setDrag] = useState<number | null>(null)
+  const [over, setOver] = useState<string | null>(null)
+  const card = ({ row, r }: RowAt) => (
+    <li key={r} className={cn('ntb-card', drag === r && 'is-drag')} draggable={board} onDragStart={() => setDrag(r)} onDragEnd={() => (setDrag(null), setOver(null))}>
+      {!board && <i className="ntb-card-top" aria-hidden style={{ '--t': tagColor(row[0] || String(r)) } as React.CSSProperties} />}
+      <div className="ntb-card-name">
+        {field(r, 0, row[0] ?? '')}
+        <button type="button" className="ntb-icon" aria-label={`Apagar o cartão ${row[0] || r}`} onClick={() => onDel(r)}>
+          <Trash2 />
+        </button>
+      </div>
+      {row.slice(1).map((v, i) => (
+        <div key={i} className="ntb-card-f">
+          <small>{head[i + 1]?.trim() || `Coluna ${i + 2}`}</small>
+          {field(r, i + 1, v)}
+        </div>
+      ))}
+    </li>
+  )
+  if (!board)
+    return (
+      <ul className="ntb-gal" aria-label="Galeria">
+        {rows.map(card)}
+        <li>
+          <button type="button" className="ntb-card-new" onClick={() => onAdd()}>
+            <Plus aria-hidden /> Novo cartão
+          </button>
+        </li>
+      </ul>
+    )
+  const t = cols[group!]!
+  const all = [...opts.map((o) => ({ key: o.l.toLowerCase(), label: o.l, color: o.c as string | undefined })), ...groups.filter((g) => !opts.some((o) => o.l.toLowerCase() === g.key)).map((g) => ({ key: g.key, label: g.key ? g.name : '', color: undefined }))]
+  return (
+    <div className="ntb-board" role="group" aria-label="Quadro">
+      {all.map((c) => {
+        const items = groups.find((g) => g.key === c.key)?.items ?? []
+        return (
+          <section
+            key={c.key}
+            className={cn(over === c.key && 'is-over')}
+            aria-label={c.label || 'Vazio'}
+            style={{ '--t': c.color ?? 'var(--v-muted)' } as React.CSSProperties}
+            onDragOver={(e) => (e.preventDefault(), setOver(c.key))}
+            onDrop={(e) => {
+              e.preventDefault()
+              if (drag != null) onMove(drag, t === 'caixa' ? c.key : c.label)
+              setDrag(null)
+              setOver(null)
+            }}
+          >
+            <header>
+              <span className="ntb-cap">{c.label || 'Vazio'}</span>
+              <small>{items.length}</small>
+            </header>
+            <ul>{items.map(card)}</ul>
+            <button type="button" className="ntb-card-new" onClick={() => onAdd(c.label)} aria-label={`Novo cartão em ${c.label || 'Vazio'}`}>
+              <Plus aria-hidden /> Novo
+            </button>
+          </section>
+        )
+      })}
+    </div>
+  )
+}
+
+/** Um valor de qualquer tipo, para escrever no lugar (tabela, cartões e propriedades da página). */
+export function ValueField({ type, value, options, label, onChange, onOptions }: { type: NoteColType; value: string; options: NoteOpt[]; label: string; onChange: (v: string) => void; onOptions: (next: NoteOpt[], rename?: { from: string; to: string | null }) => void }) {
+  if (isCap(type)) return <CapsuleCell type={type} value={value} options={options} label={label} onChange={onChange} onOptions={onOptions} />
+  if (type === 'arquivo') return <FileCell value={value} label={label} onChange={onChange} />
+  return (
+    <span className="ntb-val">
+      <Cell type={type} value={value} label={label} onChange={onChange} />
+      {type === 'link' && /^(https?:\/\/|www\.)\S+$/i.test(value.trim()) && (
+        <a className="ntb-icon" href={/^https?:/i.test(value.trim()) ? value.trim() : `https://${value.trim()}`} target="_blank" rel="noreferrer" aria-label={`Abrir ${value}`} title="Abrir">
+          <ExternalLink />
+        </a>
+      )}
+    </span>
+  )
+}
+
+/** Arquivo guardado como “endereço|nome”. */
+const fileName = (v: string) => v.split('|').slice(1).join('|') || v.trim()
+function FileCell({ value, label, onChange }: { value: string; label: string; onChange: (v: string) => void }) {
+  const [busy, setBusy] = useState(false)
+  const url = useFileUrl(value ? value.split('|')[0] : null)
+  if (value)
+    return (
+      <span className="ntb-val">
+        <a href={url ?? undefined} target="_blank" rel="noreferrer" className="ntb-file" aria-label={`${label}: abrir ${fileName(value)}`}>
+          <Paperclip aria-hidden /> {fileName(value)}
+        </a>
+        <button type="button" className="ntb-icon" aria-label={`${label}: tirar o arquivo`} onClick={() => onChange('')}>
+          <X />
+        </button>
+      </span>
+    )
+  return (
+    <label className="ntb-file is-empty">
+      <Paperclip aria-hidden /> {busy ? 'Enviando…' : 'Pôr arquivo'}
+      <input
+        type="file"
+        className="sr-only"
+        accept="image/*,video/*,application/pdf"
+        aria-label={label}
+        disabled={busy}
+        onChange={async (e) => {
+          const f = e.target.files?.[0]
+          e.target.value = ''
+          if (!f) return
+          setBusy(true)
+          try {
+            onChange(`${(await uploadFile(f, 'estudos')).ref}|${f.name.replace(/\|/g, ' ').slice(0, 120)}`)
+          } catch (err) {
+            toast({ message: err instanceof MediaError ? err.message : 'Não deu para enviar o arquivo.' })
+          } finally {
+            setBusy(false)
+          }
+        }}
+      />
+    </label>
+  )
+}
+
 function Cell({ type, value, label, onChange }: { type: NoteColType; value: string; label: string; onChange: (v: string) => void }) {
   if (type === 'caixa') return <input type="checkbox" className="ntb-check" checked={!!value} aria-label={label} onChange={(e) => onChange(e.target.checked ? '1' : '')} />
   if (type === 'data') return <input type="date" className="ntb-in" value={/^\d{4}-\d{2}-\d{2}$/.test(value) ? value : ''} aria-label={label} onChange={(e) => onChange(e.target.value)} />
@@ -318,15 +479,30 @@ function Cell({ type, value, label, onChange }: { type: NoteColType; value: stri
  * Célula de cápsula, como no Notion (pedido de 21/12): tocar abre as opções para escolher ou criar;
  * passar o mouse numa opção mostra um lápis pequeno para mudar o nome e a cor (com o círculo de qualquer cor) ou apagar.
  */
-function CapsuleCell({ value, options, label, onChange, onOptions }: { value: string; options: NoteOpt[]; label: string; onChange: (v: string) => void; onOptions: (next: NoteOpt[], rename?: { from: string; to: string | null }) => void }) {
+function CapsuleCell({ type, value, options, label, onChange, onOptions }: { type: NoteColType; value: string; options: NoteOpt[]; label: string; onChange: (v: string) => void; onOptions: (next: NoteOpt[], rename?: { from: string; to: string | null }) => void }) {
   const [open, setOpen] = useState(false)
   const [q, setQ] = useState('')
   const [edit, setEdit] = useState<number | null>(null)
   const ref = useRef<HTMLDivElement>(null)
-  const cur = options.find((o) => o.l.toLowerCase() === value.trim().toLowerCase())
+  const many = type === 'multi'
+  const caps = capsOf(type, value)
+  const has = (l: string) => caps.some((x) => x.toLowerCase() === l.toLowerCase())
+  const colorOf = (l: string) => options.find((o) => o.l.toLowerCase() === l.toLowerCase())?.c ?? tagColor(l)
+  const [dragOpt, setDragOpt] = useState<number | null>(null)
+  const moveOpt = (from: number, to: number) => {
+    if (from === to || to < 0 || to >= options.length) return
+    const next = [...options]
+    next.splice(to, 0, ...next.splice(from, 1))
+    onOptions(next)
+  }
   const found = options.filter((o) => !q.trim() || o.l.toLowerCase().includes(q.trim().toLowerCase()))
   const exact = options.some((o) => o.l.toLowerCase() === q.trim().toLowerCase())
   const pick = (l: string) => {
+    if (many && l) {
+      onChange((has(l) ? caps.filter((x) => x.toLowerCase() !== l.toLowerCase()) : [...caps, l.replace(/;/g, ',')]).join('; '))
+      setQ('')
+      return
+    }
     onChange(l)
     setOpen(false)
     setQ('')
@@ -345,10 +521,12 @@ function CapsuleCell({ value, options, label, onChange, onOptions }: { value: st
   return (
     <div ref={ref} className="ntb-capcell">
       <button type="button" className="ntb-capbtn" aria-label={`${label}: ${value.trim() || 'vazio'} (tocar para trocar)`} aria-expanded={open} onClick={() => setOpen(!open)}>
-        {value.trim() ? (
-          <span className="ntb-cap" style={{ '--t': cur?.c ?? tagColor(value) } as React.CSSProperties}>
-            {value.trim()}
-          </span>
+        {caps.length ? (
+          caps.map((l) => (
+            <span key={l} className="ntb-cap" style={{ '--t': colorOf(l) } as React.CSSProperties}>
+              {l}
+            </span>
+          ))
         ) : (
           <span className="ntb-cap-empty">Escolher</span>
         )}
@@ -395,14 +573,30 @@ function CapsuleCell({ value, options, label, onChange, onOptions }: { value: st
                 {found.map((o) => {
                   const i = options.indexOf(o)
                   return (
-                    <div key={o.l} className="ntb-opt">
-                      <button type="button" role="option" aria-selected={o === cur} className="ntb-opt-pick" onClick={() => pick(o.l)}>
+                    <div key={o.l} className={cn('ntb-opt', dragOpt === i && 'is-drag')} onDragOver={(e) => dragOpt != null && e.preventDefault()} onDrop={(e) => (e.preventDefault(), dragOpt != null && moveOpt(dragOpt, i), setDragOpt(null))}>
+                      <button
+                        type="button"
+                        className="ntb-opt-grip"
+                        draggable
+                        aria-label={`Mudar a ordem: ${o.l} (setas para cima e para baixo)`}
+                        title="Arraste para mudar a ordem"
+                        onDragStart={() => setDragOpt(i)}
+                        onDragEnd={() => setDragOpt(null)}
+                        onKeyDown={(e) => {
+                          if (e.key !== 'ArrowUp' && e.key !== 'ArrowDown') return
+                          e.preventDefault()
+                          moveOpt(i, i + (e.key === 'ArrowUp' ? -1 : 1))
+                        }}
+                      >
+                        <GripVertical />
+                      </button>
+                      <button type="button" role="option" aria-selected={has(o.l)} className="ntb-opt-pick" onClick={() => pick(o.l)}>
                         <span className="ntb-cap" style={{ '--t': o.c } as React.CSSProperties}>
                           {o.l}
                         </span>
                       </button>
-                      <button type="button" className="ntb-opt-pen" aria-label={`Editar a opção ${o.l}`} title="Mudar o nome ou a cor" onClick={() => setEdit(i)}>
-                        <Pencil />
+                      <button type="button" className="ntb-opt-pen" aria-label={`Editar a opção ${o.l}`} title="Nome, cor e excluir" onClick={() => setEdit(i)}>
+                        <MoreHorizontal />
                       </button>
                     </div>
                   )
@@ -460,14 +654,13 @@ function OptEditor({ opt, onBack, onSave, onDelete }: { opt: NoteOpt; onBack: ()
 }
 
 function FilterMenu({ head, cols, grid, optsOf, value, onChange }: { head: string[]; cols: NoteColType[]; grid: string[][]; optsOf: (c: number) => NoteOpt[]; value: { c: number; v: string[] } | null; onChange: (f: { c: number; v: string[] } | null) => void }) {
-  const [c, setC] = useState(value?.c ?? Math.max(0, cols.indexOf('etiqueta')))
+  const [c, setC] = useState(value?.c ?? Math.max(0, cols.findIndex(isCap)))
   const t = cols[c]!
   // os valores que dá para escolher: as opções (cápsulas) ou o que está escrito nas linhas
   const values: { key: string; name: string; color?: string }[] = []
-  if (t === 'etiqueta') for (const o of optsOf(c)) values.push({ key: o.l.toLowerCase(), name: o.l, color: o.c })
+  if (isCap(t)) for (const o of optsOf(c)) values.push({ key: o.l.toLowerCase(), name: o.l, color: o.c })
   for (const row of grid.slice(1)) {
-    const k = valueKey(t, row[c] ?? '')
-    if (!values.some((x) => x.key === k)) values.push({ key: k, name: valueName(t, row[c] ?? '') })
+    for (const k of keysOf(t, row[c] ?? '')) if (!values.some((x) => x.key === k)) values.push({ key: k, name: valueName(t, row[c] ?? '') })
   }
   if (t === 'caixa') for (const k of ['1', '']) if (!values.some((x) => x.key === k)) values.push({ key: k, name: valueName(t, k) })
   const sel = value?.c === c ? value.v : []
@@ -512,7 +705,7 @@ function FilterMenu({ head, cols, grid, optsOf, value, onChange }: { head: strin
 }
 
 /** Um menu solto por cima da página (fora da rolagem da tabela), embaixo do que foi tocado. */
-function Floating({ anchor, onClose, label, wide, children }: { anchor: React.RefObject<HTMLElement | null>; onClose: () => void; label: string; wide?: boolean; children: ReactNode }) {
+export function Floating({ anchor, onClose, label, wide, children }: { anchor: React.RefObject<HTMLElement | null>; onClose: () => void; label: string; wide?: boolean; children: ReactNode }) {
   const ref = useRef<HTMLDivElement>(null)
   const [pos, setPos] = useState<{ left: number; top: number } | null>(null)
   useLayoutEffect(() => {

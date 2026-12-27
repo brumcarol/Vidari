@@ -45,7 +45,7 @@ const IDS = ['posters', 'table', 'kanban', 'gallery'] as const
 /** As Séries têm também Temporadas (3.13). */
 const SERIE_IDS = ['posters', 'seasons', 'table', 'kanban', 'gallery'] as const
 type WView = (typeof SERIE_IDS)[number] | AnyView
-const HINTS = { posters: 'em prateleiras: vendo agora, quero ver, já vi e franquias', kanban: 'por status', gallery: 'só os pôsteres', seasons: 'o andamento de cada temporada e o próximo episódio' }
+const HINTS = { posters: 'em prateleiras: vendo agora, quero ver, já vi e coleções', kanban: 'por status', gallery: 'só os pôsteres', seasons: 'o andamento de cada temporada e o próximo episódio' }
 const LABELS = { posters: 'Pôsteres', table: 'Planilha' }
 const OPTIONS = allViewOptions<WView>(IDS, HINTS, LABELS, { things: true, form: true })
 const SERIE_OPTIONS = allViewOptions<WView>(SERIE_IDS, HINTS, LABELS, { things: true, form: true })
@@ -58,7 +58,7 @@ const NO_DATES: CalendarData = { events: EMPTY, eventLogs: EMPTY, tasks: EMPTY, 
 export type WatchSearch = { t?: string; f?: string }
 export const validateWatchSearch = (s: Record<string, unknown>): WatchSearch => ({ t: typeof s.t === 'string' ? s.t : undefined, f: typeof s.f === 'string' ? s.f : undefined })
 
-/** Filmes ou Séries: contadores, pôsteres e as outras visualizações. Com ?t= abre a página do título; com ?f=, a da franquia. */
+/** Filmes ou Séries: contadores, pôsteres e as outras visualizações. Com ?t= abre a página do título; com ?f=, a da coleção. */
 export function WatchListPage({ kind }: { kind: TitleKind }) {  const order = useMyOrder(kind === 'serie' ? 'series' : 'filmes')
   const editItem = useEditItem()
   const pageKey = kind === 'filme' ? 'assistir-filmes' : 'assistir-series'
@@ -141,8 +141,8 @@ export function WatchListPage({ kind }: { kind: TitleKind }) {  const order = us
             <GenreFilter genres={genres} kind={kind} value={genreF} onChange={setGenreF} />
             {platformsOf(titles).length > 0 && <FilterSelect label="Plataforma" value={platform} onChange={setPlatform} options={platformsOf(titles).map((p) => ({ value: p, label: p }))} />}
             {kindFranchises.length > 0 && view !== 'posters' && (
-              <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Franquias">
-                <span className="text-xs font-semibold text-muted">Franquias</span>
+              <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Coleções">
+                <span className="text-xs font-semibold text-muted">Coleções</span>
                 {kindFranchises.map((f) => (
                   <button key={f.id} type="button" className="chip" onClick={() => go({ f: f.id })}>
                     {f.favorite ? '♥ ' : ''}
@@ -174,7 +174,7 @@ export function WatchListPage({ kind }: { kind: TitleKind }) {  const order = us
               <p className="m-0">
                 {kind === 'serie'
                   ? 'Guarde as séries que quer ver, as que está vendo e as que já viu. Cada série tem temporadas e episódios com check, e review da série, de cada temporada e de cada episódio.'
-                  : 'Guarde os filmes que quer ver e os que já viu, com pôster, gênero, onde assistir e a sua review. Filmes de uma mesma franquia ficam juntos.'}
+                  : 'Guarde os filmes que quer ver e os que já viu, com pôster, gênero, onde assistir e a sua review. Filmes de uma mesma coleção ficam juntos.'}
               </p>
               <Button className="mt-3" onClick={() => setCreating(true)}>
                 {kind === 'serie' ? 'Adicionar série' : 'Adicionar filme'}

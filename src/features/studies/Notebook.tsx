@@ -1,5 +1,5 @@
 import { Fragment, useEffect, useRef, useState, type ReactNode } from 'react'
-import { ArrowLeft, ArrowRight, BookOpen, ChevronDown, ChevronRight, FileText, FolderInput, IndentDecrease, IndentIncrease, Maximize2, MoreHorizontal, Palette, PanelLeft, PenLine, Plus, Trash2 } from 'lucide-react'
+import { ArrowLeft, ArrowRight, ChevronDown, ChevronRight, FileText, FolderInput, IndentDecrease, IndentIncrease, Maximize2, MoreHorizontal, Palette, PanelLeft, PenLine, Plus, Trash2 } from 'lucide-react'
 import { DownloadMenu } from './DownloadMenu'
 import type { ExportDoc } from './exportNotes'
 import { toast } from '@/design-system/components/Toaster'
@@ -9,7 +9,7 @@ import { cn } from '@/lib/cn'
 import { ResizeHandle, useStoredSize } from '../common/Resize'
 import { usePreference } from '../prefs/usePreference'
 import { NoteEditor } from './NoteEditor'
-import { Flipbook, LookDrawer, lookProps, PaperEdge, useNotebookLook, WidthButton, type NotebookLook } from './NotebookLook'
+import { LookDrawer, lookProps, PaperEdge, useNotebookLook, WidthButton, type NotebookLook } from './NotebookLook'
 
 export const NOTEBOOK_STYLES = [
   { id: 'a', label: 'Folha solta', hint: 'papel creme, cantos suaves' },
@@ -64,7 +64,6 @@ export function Notebook({ blocks, onChange, label, color, extras, download, bar
   const sections = pageSections(page.blocks)
   const [menu, setMenu] = useState(false)
   const [renaming, setRenaming] = useState(false)
-  const [flip, setFlip] = useState(false)
   const [drawer, setDrawer] = useState(false)
   const lk = useNotebookLook(lookKey)
 
@@ -229,11 +228,6 @@ export function Notebook({ blocks, onChange, label, color, extras, download, bar
       <Palette aria-hidden /> <span className="nb-tool-t">Aparência</span>
     </button>
   )
-  const flipBtn = (
-    <button type="button" className="nb-tool" onClick={() => setFlip(true)} aria-label="Folhear" title="Ver o caderno folha por folha (dá para escrever)">
-      <BookOpen aria-hidden /> <span className="nb-tool-t">Folhear</span>
-    </button>
-  )
   const jeito = !bare && layout === 'inline' && (
     <>
       <p className="nb-drawer-k">Jeito de ver (todos os cadernos)</p>
@@ -259,6 +253,8 @@ export function Notebook({ blocks, onChange, label, color, extras, download, bar
       onCreatePage={async () => ({ id: PAGE_REF + newBlockId(), title: 'Nova página' })}
       pageTitle={(ref) => (ref.startsWith(PAGE_REF) ? (pages[pageOf(ref)]?.title ?? null) : (extras?.pageTitle?.(ref) ?? null))}
       onOpenPage={(ref) => (ref.startsWith(PAGE_REF) ? pageOf(ref) >= 0 && select(pageOf(ref)) : extras?.onOpenPage?.(ref))}
+      moveTo={pages.length > 1 ? pages.map((p, i) => ({ id: p.id, title: p.title, current: i === cur })) : undefined}
+      onMoveBlock={(b, to) => setPages(pages.map((p, i) => (i === cur ? { ...p, blocks: p.blocks.filter((x) => x.id !== b.id) } : p.id === to ? { ...p, blocks: [...p.blocks, b] } : p)))}
       onPageToTopic={extras?.makeSubtopic ? (ref) => pageOf(ref) >= 0 && toSubtopic(pageOf(ref)) : undefined}
     />
   )
@@ -276,7 +272,6 @@ export function Notebook({ blocks, onChange, label, color, extras, download, bar
   )
   const reader = (
     <>
-      {flip && !(bare && layout !== 'page') && <Flipbook title={download?.title ?? label} pages={pages} cur={cur} onPage={select} onClose={() => setFlip(false)} look={lk.look} editor={editor} />}
       {drawer && <LookDrawer look={lk.look} own={lk.own} hasKey={!!lookKey} onChange={lk.set} onDefault={lk.makeDefault} onReset={lk.reset} onClose={() => setDrawer(false)} jeito={jeito} />}
     </>
   )
@@ -306,13 +301,12 @@ export function Notebook({ blocks, onChange, label, color, extras, download, bar
           <>
             <WidthButton look={lk.look} onChange={lk.set} />
             {lookBtn}
-            {flipBtn}
             {downloadMenu}
             {optionsMenu}
           </>
         }
         sections={sectionsBar}
-        editor={flip ? null : editor}
+        editor={editor}
         reader={reader}
       />
     )
@@ -343,7 +337,6 @@ export function Notebook({ blocks, onChange, label, color, extras, download, bar
         {tabs}
         <div className="nb-tools">
           {lookBtn}
-          {flipBtn}
           {optionsMenu}
           {downloadMenu}
           {!bare && onOpenFull && (
@@ -355,15 +348,11 @@ export function Notebook({ blocks, onChange, label, color, extras, download, bar
       </div>
       {estilo === 'c' && !bare && <div className="nb-band" aria-hidden />}
       <div className="nb-body">
-        {flip && bare ? (
-          <Flipbook inline title={download?.title ?? label} pages={pages} cur={cur} onPage={select} onClose={() => setFlip(false)} look={lk.look} editor={editor} />
-        ) : (
-          <div className={cn('nb-sheet', look.className)} style={look.style}>
-            {renaming ? <PageName title={page.title} onSave={(v) => (v.trim() && rename(v.trim()), setRenaming(false))} /> : null}
-            {sectionsBar}
-            {flip ? null : editor}
-          </div>
-        )}
+  <div className={cn('nb-sheet', look.className)} style={look.style}>
+          {renaming ? <PageName title={page.title} onSave={(v) => (v.trim() && rename(v.trim()), setRenaming(false))} /> : null}
+          {sectionsBar}
+          {editor}
+        </div>
       </div>
       {reader}
     </section>

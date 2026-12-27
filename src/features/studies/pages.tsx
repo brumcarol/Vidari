@@ -5,15 +5,14 @@ import { pageByKey } from '@/config/navigation'
 import { Button, Dialog, TextField } from '@/design-system/components'
 import { type StudyArea, type StudyGroup, type StudyLevel, type StudyTopic } from '@/domain/entities'
 import { LEVELS } from '@/domain/studies-catalog'
-import { AREA_ICONS, AREA_LABELS, AREA_PATHS, binderEntries, countryTopics, currentLevel, isStarted, languageTopics, STATUS_LABELS, STATUS_ORDER, STUDY_COLOR, topicStats } from '@/domain/studies'
+import { AREA_LABELS, AREA_PATHS, binderEntries, countryTopics, currentLevel, isStarted, languageTopics, STATUS_LABELS, STATUS_ORDER, STUDY_COLOR, topicStats } from '@/domain/studies'
 import { eventsOn } from '@/domain/day'
 import { todayISO } from '@/lib/format'
 import { matchesQuery } from '@/lib/search'
 import { cn } from '@/lib/cn'
 import { PageHeader } from '../common/PageHeader'
-import { SubpageHub } from '../common/SubpageHub'
 import { StatStrip } from '../common/StatStrip'
-import { HubPanel, PanelBars, PanelEmpty, PanelRow } from '../common/HubPanel'
+import { HubPanel, PanelEmpty, PanelRow } from '../common/HubPanel'
 import { ToolbarTop, PillSelect } from '../common/Toolbar'
 import { ViewTabs } from '../common/PageViews'
 import { SearchBox } from '../common/SearchBox'
@@ -87,144 +86,6 @@ function useGoGroup(area: StudyArea) {
   return (g: string | null) => navigate({ to: AREA_PATHS[area], search: g ? { g } : {} } as never)
 }
 
-
-/* =================== Visão geral =================== */
-
-export function StudiesHome() {
-  const page = pageByKey('estudos')!
-  const data = useStudyData()
-  const { sessions, logs } = useStudySessions()
-  const openFull = useOpenFullItem()
-  const [dlg, setDlg] = useState<CalendarEvent | null>(null)
-  const today = todayISO()
-  const todays = eventsOn(sessions, today)
-  const doing = data.topics.filter((t) => t.status === 'em_andamento' || t.status === 'ja_iniciei').sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
-  const notes = useMemo(() => binderEntries(data.groups, data.topics, data.notes), [data.groups, data.topics, data.notes])
-  const byArea = (a: StudyArea) => (a === 'paises' ? countryTopics(data.topics) : data.topics.filter((t) => t.area === a))
-  const all = topicStats(data.topics)
-  const langs = data.groups.filter((g) => g.kind === 'idioma')
-  const doneToday = todays.filter((e) => logs.some((l) => l.eventId === e.id && l.date === today && l.done && !l.deletedAt)).length
-  const info = (a: StudyArea) => {
-    const s = topicStats(byArea(a))
-    return s.started ? `${s.started} de ${s.total} iniciados` : `${s.total} tópicos`
-  }
-  return (
-    <>
-      <PageHeader page={page} />
-      <div className={WRAP}>
-        <SubpageHub
-          parent="estudos"
-          label="Partes de Estudos"
-          info={{
-            'estudos-idiomas': langs.length === 1 ? '1 idioma' : `${langs.length} idiomas`,
-            'estudos-pessoais': info('pessoais'),
-            'estudos-curiosidades': info('curiosidades'),
-            'estudos-paises': info('paises'),
-            'estudos-materiais': data.materials.length === 1 ? '1 material' : `${data.materials.length} materiais`,
-            'estudos-fichario': notes.length === 1 ? '1 anotação' : `${notes.length} anotações`,
-            'estudos-calendario': todays.length ? `hoje: ${doneToday} de ${todays.length}` : 'nada hoje',
-          }}
-        />
-        <StatStrip
-          label="Resumo dos estudos"
-          items={[
-            { label: 'Estudando agora', value: doing.length },
-            { label: 'Concluídos', value: `${all.done} de ${all.total}`, pct: all.pct },
-            { label: 'Anotações', value: notes.length, to: '/pilares/estudos/fichario' },
-            { label: 'Sessões de hoje', value: `${doneToday} de ${todays.length}`, pct: todays.length ? (doneToday / todays.length) * 100 : 0, to: '/pilares/estudos/calendario' },
-          ]}
-        />
-        <HubPanel
-          pageKey="estudos"
-          pageLabel="Estudos"
-          blocks={[
-            {
-              id: 'agora',
-              title: 'Estudando agora',
-              size: 'm',
-              body: doing.length ? (
-                <div className="flex flex-col gap-1">
-                  {doing.slice(0, 8).map((t) => (
-                    <PanelRow key={t.id} media={<span aria-hidden>{t.kind === 'pais' ? t.info.flag : AREA_ICONS[t.area]}</span>} title={t.title} sub={`${AREA_LABELS[t.area]} · ${STATUS_LABELS[t.status]}`} end={<span className="text-xs text-muted">{updatedLabel(t.updatedAt)}</span>} onOpen={() => openFull('estudo', t.id)} />
-                  ))}
-                </div>
-              ) : (
-                <PanelEmpty>Nenhum tópico em andamento. Mude o status de um tópico para “Já iniciei” ou “Em andamento”.</PanelEmpty>
-              ),
-            },
-            {
-              id: 'hoje',
-              title: 'Sessões de hoje',
-              size: 'm',
-              action: (
-                <Link to={'/pilares/estudos/calendario' as never} className="text-brand">
-                  calendário ›
-                </Link>
-              ),
-              body: <DayList iso={today} sessions={todays} logs={logs} data={data} onOpen={setDlg} empty="Nenhuma sessão de estudo hoje." />,
-            },
-            {
-              id: 'anotacoes',
-              title: 'Anotações recentes',
-              size: 'm',
-              action: (
-                <Link to={'/pilares/estudos/fichario' as never} className="text-brand">
-                  fichário ›
-                </Link>
-              ),
-              body: notes.length ? (
-                <div className="flex flex-col gap-1">
-                  {notes.slice(0, 6).map((e) => (
-                    <PanelRow key={e.note.id} media={<FileText className="h-4 w-4" aria-hidden />} title={e.topic.title} sub={e.excerpt || e.path.map((p) => p.label).join(' › ')} end={<span className="text-xs text-muted">{updatedLabel(e.updatedAt)}</span>} onOpen={() => openFull('estudo', e.topic.id)} />
-                  ))}
-                </div>
-              ) : (
-                <PanelEmpty>Quando você escrever no caderno de um tópico, a anotação aparece aqui.</PanelEmpty>
-              ),
-            },
-            {
-              id: 'progresso',
-              title: 'Progresso por parte',
-              size: 'p',
-              body: (
-                <PanelBars
-                  label="Tópicos concluídos por parte"
-                  rows={(['idiomas', 'pessoais', 'curiosidades', 'paises'] as StudyArea[]).map((a) => {
-                    const s = topicStats(byArea(a))
-                    return { key: a, label: AREA_LABELS[a], n: s.done, max: s.total || 1, color: STUDY_COLOR, tail: `${s.done} de ${s.total}` }
-                  })}
-                />
-              ),
-            },
-            {
-              id: 'idiomas',
-              title: 'Idiomas',
-              size: 'p',
-              action: (
-                <Link to={'/pilares/estudos/idiomas' as never} className="text-brand">
-                  idiomas ›
-                </Link>
-              ),
-              body: langs.length ? (
-                <PanelBars
-                  label="Progresso dos idiomas"
-                  rows={langs.map((l) => {
-                    const s = topicStats(languageTopics(l, data.groups, data.topics))
-                    const lv = currentLevel(l, languageTopics(l, data.groups, data.topics))
-                    return { key: l.id, label: `${(l.meta.flag as string) ?? ''} ${l.name}`, n: s.done, max: s.total || 1, color: l.color ?? STUDY_COLOR, tail: lv ? `nível ${lv === 'C' ? 'C1/C2' : lv}` : 'não iniciado' }
-                  })}
-                />
-              ) : (
-                <PanelEmpty>Nenhum idioma.</PanelEmpty>
-              ),
-            },
-          ]}
-        />
-      </div>
-      <StudySessionDialog open={!!dlg} onOpenChange={(o) => !o && setDlg(null)} event={dlg} draft={null} occurrence={today} />
-    </>
-  )
-}
 
 /* =================== Idiomas =================== */
 
@@ -647,7 +508,7 @@ export function CountriesPage() {
   )
 }
 
-/* =================== Fichário Geral, Biblioteca e Calendário =================== */
+/* =================== Fichário, Biblioteca e Calendário =================== */
 
 export function StudyCalendarPage() {
   const page = pageByKey('estudos-calendario')!

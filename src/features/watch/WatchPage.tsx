@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { Check } from 'lucide-react'
 import { Link, useNavigate } from '@tanstack/react-router'
 import { pageByKey } from '@/config/navigation'
@@ -11,7 +12,9 @@ import { SubpageHub } from '../common/SubpageHub'
 import { DrawButton } from '../draw/DrawDialog'
 import { HubPanel, PanelEmpty, WaitRail } from '../common/HubPanel'
 import { GenreTiles } from '../genres/tiles'
+import { CollectionCards, CollectionDialog } from './Collections'
 import { Poster, Stars } from './parts'
+import { minutesLabel, useWatchStops } from './stops'
 import type { Title } from '@/domain/entities'
 
 const EMPTY: never[] = []
@@ -40,12 +43,16 @@ export function WatchPage() {
   const last = titles.filter((t) => t.status === 'finalizado' && t.finishedOn).sort((a, b) => b.finishedOn!.localeCompare(a.finishedOn!)).slice(0, 5)
   const favs = titles.filter((t) => t.favorite)
   const want = titles.filter((t) => t.status === 'quero')
-  const suggestion = want.length ? want[dayIndex(today, want.length)]! : null
+  const from = want.length ? dayIndex(today, want.length) : 0
+  const picks = [...want.slice(from), ...want.slice(0, from)].slice(0, 5)
+  const [newCol, setNewCol] = useState(false)
+  const openCol = (id: string) => void navigate({ to: '/assistir/colecoes', search: { f: id } } as never)
   const open = (t: Title) => void navigate({ to: t.kind === 'serie' ? '/assistir/series' : '/assistir/filmes', search: { t: t.id } })
 
   const info = {
     'assistir-filmes': `${fc.todos} ${fc.todos === 1 ? 'título' : 'títulos'} · ${fc.quero} para ver`,
     'assistir-series': `${sc.todos} ${sc.todos === 1 ? 'título' : 'títulos'} · assistindo ${sc.assistindo}`,
+    'assistir-colecoes': franchises.length === 1 ? '1 coleção' : `${franchises.length} coleções`,
     'assistir-avaliacoes': `${pending.length} para escrever · ${written} ${written === 1 ? 'escrita' : 'escritas'}`,
   }
 
@@ -63,7 +70,7 @@ export function WatchPage() {
             {
               id: 'ultimos',
               title: 'Últimos que vi',
-              w: 2,
+              size: 'g',
               fit: true,
               bare: true,
               action: (
@@ -76,24 +83,30 @@ export function WatchPage() {
             {
               id: 'hoje',
               title: 'Para hoje',
-              w: 1,
+              size: 'g',
               fit: true,
-              bare: 'hero',
-              body: (
-                <div className="ticket">
-                  {suggestion && (
-                    <button type="button" className="ticket-img" onClick={() => open(suggestion)} aria-label={`Abrir ${suggestion.title}`}>
-                      <Poster src={suggestion.poster} title={suggestion.title} />
-                    </button>
-                  )}
-                  <div className="ticket-tx">
-                    <small>Para hoje</small>
-                    <h3>{suggestion?.title ?? 'Nada na lista ainda'}</h3>
-                    <p>{suggestion ? ['Da sua lista Quero ver', suggestion.platform, suggestion.minutes ? `${suggestion.minutes} min` : null].filter(Boolean).join(' · ') : 'Marque filmes e séries como Quero ver e um deles aparece aqui a cada dia.'}</p>
-                    {suggestion && <DrawButton kind={suggestion.kind} dice={false} variant="secondary" label="Sortear outro" />}
-                  </div>
+              action: (
+                <div className="flex flex-none items-center gap-3 whitespace-nowrap">
+                  {want.length > 0 && <DrawButton kind={want[from]!.kind} dice={false} variant="secondary" label="Sortear" />}
+                  <Link to="/assistir/filmes" className="text-brand">
+                    ver todos ›
+                  </Link>
                 </div>
               ),
+              body: picks.length ? <PosterRail label="Para hoje" list={picks} onOpen={open} sub={(t) => (t.kind === 'serie' ? 'série' : t.minutes ? minutesLabel(t.minutes) : 'filme')} /> : <PanelEmpty>Marque filmes e séries como Quero ver e alguns deles aparecem aqui a cada dia.</PanelEmpty>,
+            },
+            {
+              id: 'colecoes',
+              title: 'Coleções',
+              size: 'g',
+              fit: true,
+              bare: true,
+              action: (
+                <button type="button" className="esh-link" onClick={() => setNewCol(true)}>
+                  Nova coleção
+                </button>
+              ),
+              body: franchises.length ? <CollectionCards list={[...franchises].sort((a, b) => Number(!!b.favorite) - Number(!!a.favorite) || b.updatedAt.localeCompare(a.updatedAt)).slice(0, 4)} titles={titles} onOpen={openCol} /> : <PanelEmpty>Junte os filmes de uma saga em Nova coleção.</PanelEmpty>,
             },
             {
               id: 'ano',
@@ -152,6 +165,7 @@ export function WatchPage() {
           ]}
         />
       </div>
+      {newCol && <CollectionDialog onClose={() => setNewCol(false)} onCreated={openCol} />}
     </>
   )
 }
@@ -161,6 +175,7 @@ const MONTHS = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', '
 /** A sala de cinema (23/12): o que ela vê agora na tela grande, com o próximo episódio a um toque; o resto em andamento ao lado. */
 function NowPlaying({ list, today, onOpen }: { list: Title[]; today: string; onOpen: (t: Title) => void }) {
   const update = useUpdate('titles')
+  const { stopOf } = useWatchStops()
   const first = list[0]
   if (!first)
     return (
@@ -195,22 +210,27 @@ function NowPlaying({ list, today, onOpen }: { list: Title[]; today: string; onO
   }
   const { n, line } = infoOf(first)
   const p = episodeProgress(first.seasons)
+  const stop = stopOf(first.id, n?.episode.id)
+  const pct = first.kind === 'serie' ? (p.total > 0 ? (p.watched / p.total) * 100 : null) : stop && first.minutes ? Math.min(100, (stop / first.minutes) * 100) : null
   return (
     <div className={cn('cine', list.length > 1 && 'has-more')}>
-      <div className="cine-screen">
-        <span className="cine-img" aria-hidden>
-          <Poster plain src={first.poster} title={first.title} />
+      <div className="esh-go is-cine">
+        <span className="esh-go-pic" aria-hidden>
+          <Poster src={first.poster} title={first.title} />
         </span>
-        <div className="cine-tx">
-          <small>Continuar assistindo</small>
-          <h3>{first.title}</h3>
-          {n && <p>{`Temporada ${n.season.number}, episódio ${n.episode.number}${n.episode.name ? `: “${n.episode.name}”` : ''}`}</p>}
-          {first.kind === 'serie' && p.total > 0 && (
-            <span className="cine-bar" role="img" aria-label={`${p.watched} de ${p.total} episódios vistos`}>
-              <i style={{ width: `${(p.watched / p.total) * 100}%` }} />
+        <div>
+          <small>Continue assistindo</small>
+          <h2>{first.title}</h2>
+          <p>
+            {n ? `Temporada ${n.season.number}, episódio ${n.episode.number}${n.episode.name ? `: “${n.episode.name}”` : ''}.` : first.kind === 'filme' ? 'Filme.' : 'Todos os episódios vistos.'}
+            {stop ? ` Parei em ${minutesLabel(stop)}.` : ''}
+          </p>
+          {pct != null && (
+            <span className="esh-go-bar" role="img" aria-label={first.kind === 'serie' ? `${p.watched} de ${p.total} episódios vistos` : `${stop} de ${first.minutes} minutos`}>
+              <u style={{ width: `${pct}%` }} />
             </span>
           )}
-          <small>{line}</small>
+          <small className="cine-line">{line}</small>
           <div className="cine-acts">
             {act(first)}
             <button type="button" className="cine-btn is-line" onClick={() => onOpen(first)} aria-label={`Abrir ${first.title}`}>
@@ -321,14 +341,14 @@ function YearWall({ year, done, films, series, media, onOpen }: { year: string; 
 }
 
 /** Pôsteres lado a lado, com a nota. */
-function PosterRail({ label, list, onOpen }: { label: string; list: Title[]; onOpen: (t: Title) => void }) {
+function PosterRail({ label, list, onOpen, sub }: { label: string; list: Title[]; onOpen: (t: Title) => void; sub?: (t: Title) => string }) {
   return (
     <div className="p-rail" role="list" aria-label={label}>
       {list.map((t) => (
         <button key={t.id} type="button" role="listitem" onClick={() => onOpen(t)} aria-label={`Abrir ${t.title}`}>
           <Poster src={t.poster} title={t.title} />
           <b>{t.title}</b>
-          {t.rating ? <Stars value={t.rating} className="stars-sm" /> : null}
+          {sub ? <small>{sub(t)}</small> : t.rating ? <Stars value={t.rating} className="stars-sm" /> : null}
         </button>
       ))}
     </div>

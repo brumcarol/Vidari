@@ -1,7 +1,7 @@
 import type { ReviewTarget } from './entities'
 
 /**
- * A escrita guiada: 12 etapas de perguntas (filme, série, temporada, franquia e livro), uma versão curta para
+ * A escrita guiada: 12 etapas de perguntas (filme, série, temporada, coleção e livro), uma versão curta para
  * episódio e uma própria para lugares do Explorar. Todas podem ser puladas ou escondidas.
  * As perguntas criadas por ela ficam nas preferências e as respostas em answers com a chave "q:<pergunta>".
  * Os ids antigos (frase, sentimentos, expectativa, sobre, gostou…) continuam, para as avaliações já escritas.
@@ -125,7 +125,7 @@ export function stepsFor(t: ReviewTarget): Step[] {
   if (t === 'album') return albumSteps()
   const book = isBook(t)
   const serie = t === 'serie' || t === 'temporada'
-  const what = t === 'saga' ? 'a saga' : book ? 'o livro' : t === 'franquia' ? 'a franquia' : t === 'temporada' ? 'a temporada' : serie ? 'a série' : 'o filme'
+  const what = t === 'saga' ? 'a saga' : book ? 'o livro' : t === 'franquia' ? 'a coleção' : t === 'temporada' ? 'a temporada' : serie ? 'a série' : 'o filme'
   const again = book ? 'Leria de novo?' : 'Assistiria de novo?'
   if (t === 'episodio')
     return [
@@ -136,7 +136,7 @@ export function stepsFor(t: ReviewTarget): Step[] {
     ]
   const historia: Question[] =
     t === 'franquia'
-      ? [long('sobre', 'Do que se trata a franquia (sem spoiler)?'), long('melhor', 'Qual filme é o melhor? E o pior?'), long('gostou', 'O que mais gostou na franquia?'), long('nao_gostou', 'O que não gostou?'), long('evolucao', 'A história melhorou ou piorou ao longo dos filmes?')]
+      ? [long('sobre', 'Do que se trata a coleção (sem spoiler)?'), long('melhor', 'Qual filme é o melhor? E o pior?'), long('gostou', 'O que mais gostou na coleção?'), long('nao_gostou', 'O que não gostou?'), long('evolucao', 'A história melhorou ou piorou ao longo dos filmes?')]
       : [
           long('sobre', t === 'temporada' ? 'O que aconteceu nesta temporada (sem spoiler)?' : 'Do que se trata (sem spoiler)?'),
           long('prendeu', 'O que te prendeu?', 'O mistério, um personagem, o clima…'),

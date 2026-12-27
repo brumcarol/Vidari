@@ -33,7 +33,7 @@ export function ItemPage({ color, children, label, style }: { color: string; chi
 type About = { slot: HTMLElement | null; setSlot: (el: HTMLElement | null) => void; filled: boolean; fill: (n: 1 | -1) => void; title: string }
 const AboutCtx = createContext<About | null>(null)
 const ABOUT_NOUNS: [RegExp, string][] = [
-  [/^(Tarefa|Meta|Mini rotina|Rotina|Inspiração|Franquia|Paleta|Referência|Peça|Conta fixa|Entrada|Consulta|Playlist|Música|Refeição|Cirurgia|Vacina|Terapia)/, 'a'],
+  [/^(Tarefa|Meta|Mini rotina|Rotina|Inspiração|Coleção|Paleta|Referência|Peça|Conta fixa|Entrada|Consulta|Playlist|Música|Refeição|Cirurgia|Vacina|Terapia)/, 'a'],
   [/^(Hábito|Compromisso|Lugar|Projeto|Produto|Cuidado|Gasto|Investimento|Profissional|Exercício|Treino|Episódio|Look|Painel|Item|Exame|Procedimento|Retorno)/, 'o'],
 ]
 function aboutTitle(label: string) {

@@ -271,7 +271,7 @@ function Watching({ kind, page, title, empty }: { kind: Title['kind']; page: str
             name={t.title}
             sub={next ? `T${next.season.number}, episódio ${next.episode.number}, ${where}` : where}
             pic={
-              <span className="hb-pic">
+              <span className="hbk-pic">
                 <Poster src={t.poster} title={t.title} className="poster-fill" plain />
               </span>
             }
@@ -300,11 +300,11 @@ export function Lendo() {
           sub={
             <>
               {pageOf(b)}
-              {b.pages ? <i className="hb-bar" style={{ '--v': `${readingPct(b) ?? 0}%` } as CSSProperties} aria-hidden /> : null}
+              {b.pages ? <i className="hbk-bar" style={{ '--v': `${readingPct(b) ?? 0}%` } as CSSProperties} aria-hidden /> : null}
             </>
           }
           pic={
-            <span className="hb-pic is-book" aria-hidden>
+            <span className="hbk-pic is-book" aria-hidden>
               <HardBook book={b} />
             </span>
           }

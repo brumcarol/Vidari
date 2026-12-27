@@ -1,8 +1,8 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
-import { ChevronRight, CopyPlus, FileText, GripVertical, ImagePlus, Link2, Plus, Trash2, ArrowUp, ArrowDown, Highlighter, Eraser, Columns2, Columns3, Rows3 } from 'lucide-react'
+import { ChevronRight, CopyPlus, FileText, GripVertical, ImagePlus, Link2, Plus, Trash2, ArrowUp, ArrowDown, Highlighter, Eraser, Rows3, SeparatorVertical } from 'lucide-react'
 import type { NoteBlock, NoteBlockType } from '@/domain/entities'
-import { applyMark, clearMarks, joinMarks, markRuns, newBlockId, newTable, shiftMarks, splitMarks, styleAt, type MarkStyle } from '@/domain/studies'
+import { applyMark, clearMarks, joinMarks, markRuns, newBlockId, boardTable, newTable, shiftMarks, splitMarks, styleAt, type MarkStyle } from '@/domain/studies'
 import { TableBlock } from './TableBlock'
 import { ColorDots } from '../common/Capsule'
 import { MediaError, uploadFile, uploadPhoto, useFileUrl, usePhotoUrl } from '@/data/media'
@@ -19,29 +19,36 @@ import { cn } from '@/lib/cn'
 type Opt = { type: NoteBlockType; label: string; hint: string; keys: string; n?: number }
 export const BLOCK_OPTIONS: Opt[] = [
   { type: 'p', label: 'Texto', hint: 'Um parágrafo', keys: 'texto paragrafo p' },
-  { type: 'h1', label: 'Título', hint: 'Título grande', keys: 'titulo h1 #' },
-  { type: 'h2', label: 'Subtítulo', hint: 'Título médio', keys: 'subtitulo h2 ##' },
-  { type: 'h3', label: 'Título pequeno', hint: 'Título menor', keys: 'titulo pequeno h3 ###' },
-  { type: 'ul', label: 'Lista', hint: 'Lista com marcadores', keys: 'lista marcadores -' },
+  { type: 'h1', label: 'Título 1', hint: 'Título grande', keys: 'titulo h1 #' },
+  { type: 'h2', label: 'Título 2', hint: 'Título médio', keys: 'subtitulo h2 ##' },
+  { type: 'h3', label: 'Título 3', hint: 'Título menor', keys: 'titulo pequeno h3 ###' },
+  { type: 'h4', label: 'Título 4', hint: 'O menor dos títulos', keys: 'titulo pequeno h4 ####' },
+  { type: 'ul', label: 'Lista com bolinhas', hint: 'Uma coisa por linha', keys: 'lista marcadores -' },
   { type: 'ol', label: 'Lista numerada', hint: '1, 2, 3…', keys: 'lista numerada numeros 1.' },
-  { type: 'todo', label: 'Checklist', hint: 'Caixinhas para marcar', keys: 'checklist tarefa caixa todo []' },
+  { type: 'todo', label: 'Lista de tarefas', hint: 'Caixinhas para marcar', keys: 'checklist tarefa caixa todo []' },
   { type: 'callout', label: 'Destaque', hint: 'Caixa colorida com ícone', keys: 'destaque callout aviso dica' },
   { type: 'quote', label: 'Citação', hint: 'Trecho com barra ao lado', keys: 'citacao quote >' },
-  { type: 'toggle', label: 'Alternador', hint: 'Abre e fecha o texto de dentro', keys: 'alternador toggle esconder' },
+  { type: 'toggle', label: 'Lista que encolhe', hint: 'Abre e fecha o texto de dentro', keys: 'alternador toggle esconder recolhivel lista encolhe' },
+  ...[1, 2, 3, 4].map((n) => ({ type: 'toggle' as const, n, label: `Título ${n} que encolhe`, hint: 'O título abre e fecha o que está dentro', keys: `titulo toggle recolhivel encolhe h${n}` })),
   { type: 'image', label: 'Imagem', hint: 'Foto do aparelho ou endereço', keys: 'imagem foto figura' },
   { type: 'gallery', label: 'Galeria', hint: 'Várias fotos ou GIFs lado a lado', keys: 'galeria fotos colagem imagens gif mosaico' },
   { type: 'video', label: 'Vídeo ou GIF', hint: 'Vídeo curto enviado, GIF ou link do YouTube', keys: 'video gif youtube filme animacao' },
   { type: 'link', label: 'Link', hint: 'Endereço com nome', keys: 'link endereco site url' },
-  { type: 'divider', label: 'Separador', hint: 'Uma linha', keys: 'separador linha divisor ---' },
-  { type: 'table', label: 'Tabela', hint: 'Linhas e colunas, como no Notion', keys: 'tabela planilha colunas linhas grade table' },
+  { type: 'divider', label: 'Linha horizontal', hint: 'Separa as partes', keys: 'separador horizontal linha divisor ---' },
+  { type: 'table', label: 'Tabela', hint: 'Linhas e colunas, com cápsulas, datas e filtros', keys: 'tabela planilha linhas grade table' },
+  { type: 'table', n: 2, label: 'Quadro', hint: 'Cartões em colunas por status', keys: 'quadro kanban status cartoes' },
+  { type: 'table', n: 3, label: 'Galeria de cartões', hint: 'Um cartão para cada linha', keys: 'galeria cartoes tabela' },
   { type: 'columns', n: 2, label: '2 colunas', hint: 'Lado a lado; arraste o meio para mudar a largura', keys: 'colunas lado a lado duas 2' },
   { type: 'columns', n: 3, label: '3 colunas', hint: 'Três lado a lado', keys: 'colunas lado a lado tres 3' },
+  { type: 'columns', n: 4, label: '4 colunas', hint: 'Quatro lado a lado', keys: 'colunas lado a lado quatro 4' },
+  { type: 'columns', n: 5, label: '5 colunas', hint: 'Cinco lado a lado', keys: 'colunas lado a lado cinco 5' },
+  { type: 'columns', n: 1, label: 'Linha vertical', hint: 'Dois lados com uma linha no meio', keys: 'linha vertical divisor lado' },
   { type: 'page', label: 'Página', hint: 'Uma página nova do caderno, com aba em cima', keys: 'pagina interna subtopico subpagina nova aba' },
 ]
-const TEXT_TYPES: NoteBlockType[] = ['p', 'h1', 'h2', 'h3', 'ul', 'ol', 'todo', 'callout', 'quote', 'toggle']
+const TEXT_TYPES: NoteBlockType[] = ['p', 'h1', 'h2', 'h3', 'h4', 'ul', 'ol', 'todo', 'callout', 'quote', 'toggle']
 const LISTS: NoteBlockType[] = ['ul', 'ol', 'todo']
 const CALLOUT_COLORS = ['#4778d0', '#3f8f5a', '#d9a21b', '#c0642c', '#c2577f', '#7a4fa0', '#8a8698']
-const PLACEHOLDER: Partial<Record<NoteBlockType, string>> = { h1: 'Título', h2: 'Subtítulo', h3: 'Título pequeno', ul: 'Item da lista', ol: 'Item', todo: 'Coisa para fazer', callout: 'Escreva o destaque', quote: 'Citação', toggle: 'Título do alternador' }
+const PLACEHOLDER: Partial<Record<NoteBlockType, string>> = { h1: 'Título 1', h2: 'Título 2', h3: 'Título 3', h4: 'Título 4', ul: 'Item da lista', ol: 'Item', todo: 'Coisa para fazer', callout: 'Escreva o destaque', quote: 'Citação', toggle: 'O que aparece fechado' }
 /** Cores do texto e do marca-texto (pedido de 21/12), como no Notion; o círculo do fim escolhe qualquer outra. */
 export const TEXT_COLORS = [['#8a8698', 'Cinza'], ['#9a6a4a', 'Marrom'], ['#c0642c', 'Laranja'], ['#b8901a', 'Amarelo'], ['#3f8f5a', 'Verde'], ['#4778d0', 'Azul'], ['#7a4fa0', 'Roxo'], ['#c2577f', 'Rosa'], ['#c0433a', 'Vermelho']] as const
 export const HIGHLIGHTS = [['#ecebe7', 'Cinza'], ['#f1e4d8', 'Marrom'], ['#fbe1cc', 'Laranja'], ['#fbf0b4', 'Amarelo'], ['#d9efdc', 'Verde'], ['#d8e6f8', 'Azul'], ['#e9ddf3', 'Roxo'], ['#f8dbe6', 'Rosa'], ['#f8d7d3', 'Vermelho']] as const
@@ -51,6 +58,7 @@ const SHORTCUTS: [RegExp, NoteBlockType, Partial<NoteBlock>?][] = [
   [/^#\s$/, 'h1'],
   [/^##\s$/, 'h2'],
   [/^###\s$/, 'h3'],
+  [/^####\s$/, 'h4'],
   [/^[-*]\s$/, 'ul'],
   [/^1[.)]\s$/, 'ol'],
   [/^\[\s?\]\s$/, 'todo', { checked: false }],
@@ -58,7 +66,7 @@ const SHORTCUTS: [RegExp, NoteBlockType, Partial<NoteBlock>?][] = [
   [/^---$/, 'divider'],
 ]
 
-type EditorProps = { blocks: NoteBlock[]; onChange: (b: NoteBlock[]) => void; /** cria o subtópico e devolve o id */ onCreatePage?: () => Promise<{ id: string; title: string } | null>; pageTitle?: (id: string) => string | null; onOpenPage?: (id: string) => void; /** a página citada vira subtópico */ onPageToTopic?: (ref: string) => void; label?: string; placeholder?: string; /** dentro de uma coluna (sem colunas dentro de colunas) */ nested?: boolean }
+type EditorProps = { /** as páginas do caderno, para mover a linha */ moveTo?: { id: string; title: string; current: boolean }[]; onMoveBlock?: (b: NoteBlock, pageId: string) => void; blocks: NoteBlock[]; onChange: (b: NoteBlock[]) => void; /** cria o subtópico e devolve o id */ onCreatePage?: () => Promise<{ id: string; title: string } | null>; pageTitle?: (id: string) => string | null; onOpenPage?: (id: string) => void; /** a página citada vira subtópico */ onPageToTopic?: (ref: string) => void; label?: string; placeholder?: string; /** dentro de uma coluna (sem colunas dentro de colunas) */ nested?: boolean }
 
 export function NoteEditor(props: EditorProps) {
   const { blocks, onChange, onCreatePage, pageTitle, onOpenPage, onPageToTopic, label = 'Caderno', placeholder = 'Escreva aqui. Digite “/” para títulos, listas, checklist, imagem, link e mais.', nested } = props
@@ -105,7 +113,7 @@ export function NoteEditor(props: EditorProps) {
     commit(next)
   }
 
-  const turnInto = async (id: string, type: NoteBlockType, n = 2) => {
+  const turnInto = async (id: string, type: NoteBlockType, n?: number) => {
     setSlash(null)
     setMenu(null)
     const b = list.find((x) => x.id === id)
@@ -121,15 +129,15 @@ export function NoteEditor(props: EditorProps) {
     if (type === 'table') {
       const nb: NoteBlock = { id: newBlockId(), type: 'p', text: '' }
       const i = list.findIndex((x) => x.id === id)
-      commit([...list.slice(0, i), { id, type: 'table', text: '', ...newTable() }, nb, ...list.slice(i + 1)])
+      commit([...list.slice(0, i), { id, type: 'table', text: '', ...(n ? boardTable(n === 2 ? 'quadro' : 'galeria') : newTable()) }, nb, ...list.slice(i + 1)])
       return
     }
     if (type === 'columns') {
       const nb: NoteBlock = { id: newBlockId(), type: 'p', text: '' }
       const i = list.findIndex((x) => x.id === id)
       const first: NoteBlock = { id: newBlockId(), type: 'p', text, ...(text && text === b.text && b.marks ? { marks: b.marks } : {}) }
-      const kids = Array.from({ length: n }, (_, k) => (k === 0 ? [first] : [{ id: newBlockId(), type: 'p' as const, text: '' }]))
-      commit([...list.slice(0, i), { id, type: 'columns', text: '', kids }, nb, ...list.slice(i + 1)])
+      const kids = Array.from({ length: Math.max(2, n ?? 2) }, (_, k) => (k === 0 ? [first] : [{ id: newBlockId(), type: 'p' as const, text: '' }]))
+      commit([...list.slice(0, i), { id, type: 'columns', text: '', kids, ...(n === 1 ? { rule: true } : {}) }, nb, ...list.slice(i + 1)])
       return
     }
     if (type === 'divider') {
@@ -139,7 +147,7 @@ export function NoteEditor(props: EditorProps) {
       setFocus({ id: nb.id, pos: 0 })
       return
     }
-    const extra: Partial<NoteBlock> = type === 'todo' ? { checked: false } : type === 'callout' ? { color: b.color ?? CALLOUT_COLORS[0] } : {}
+    const extra: Partial<NoteBlock> = type === 'todo' ? { checked: false } : type === 'callout' ? { color: b.color ?? CALLOUT_COLORS[0] } : type === 'toggle' ? { ...(n ? { lvl: n } : {}), ...(b.type === 'toggle' ? { body: b.body, checked: b.checked } : {}) } : {}
     const keep = TEXT_TYPES.includes(type) && text === b.text && b.marks ? { marks: b.marks } : {}
     commit(list.map((x) => (x.id === id ? { id, type, text: TEXT_TYPES.includes(type) ? text : '', ...keep, ...extra, ...(type === 'image' || type === 'link' || type === 'video' ? { url: '' } : {}), ...(type === 'gallery' ? { refs: [] } : {}) } : x)))
     if (TEXT_TYPES.includes(type)) setFocus({ id, pos: 'end' })
@@ -341,7 +349,11 @@ export function NoteEditor(props: EditorProps) {
           }}
         >
           <div className="note-gutter">
-            <button type="button" className="note-g-btn" aria-label="Adicionar bloco abaixo" title="Adicionar bloco abaixo" onClick={() => insertAfter(b.id, { id: newBlockId(), type: 'p', text: '' })}>
+            <button type="button" className="note-g-btn" aria-label="Adicionar bloco abaixo" title="Adicionar bloco abaixo" onClick={() => {
+                const nid = newBlockId()
+                insertAfter(b.id, { id: nid, type: 'p', text: '' })
+                setSlash({ id: nid, index: 0 })
+              }}>
               <Plus />
             </button>
             <button
@@ -375,7 +387,7 @@ export function NoteEditor(props: EditorProps) {
             )}
             {TEXT_TYPES.includes(b.type) && (
               <div className={cn('min-w-0 flex-1', b.type === 'callout' && 'note-callout')} style={b.type === 'callout' ? ({ '--c': b.color ?? CALLOUT_COLORS[0] } as React.CSSProperties) : undefined}>
-                {textArea(b, cn(b.type === 'todo' && b.checked && 'is-checked', b.marks?.length && 'has-marks') || undefined)}
+                {textArea(b, cn(b.type === 'todo' && b.checked && 'is-checked', b.marks?.length && 'has-marks', b.type === 'toggle' && b.lvl && `is-lvl${b.lvl}`) || undefined)}
                 {b.type === 'toggle' && b.checked && <AutoText className="note-text note-toggle-body" value={b.body ?? ''} placeholder="O que fica dentro (escreva aqui)" aria-label="Texto de dentro do alternador" onChange={(v) => patch(b.id, { body: v })} />}
               </div>
             )}
@@ -414,7 +426,9 @@ export function NoteEditor(props: EditorProps) {
               last={i === list.length - 1}
               canPage={!!onCreatePage}
               onClose={() => setMenu(null)}
-              onTurn={(t) => void turnInto(b.id, t)}
+              onTurn={(t, n) => void turnInto(b.id, t, n)}
+              onRule={() => patch(b.id, { rule: !b.rule })}
+              moveTo={props.moveTo?.filter((x) => !x.current).map((x) => ({ title: x.title, go: () => props.onMoveBlock?.(b, x.id) }))}
               onUp={() => move(b.id, i - 1)}
               onDown={() => move(b.id, i + 1)}
               onDuplicate={() => insertAfter(b.id, { ...b, id: newBlockId(), ...(b.type === 'page' ? { type: 'p' as const, ref: undefined } : {}) }, false)}
@@ -490,6 +504,17 @@ function FormatBubble({ x, y, style, onToggle, onStyle, onClose }: { x: number; 
       document.removeEventListener('mousedown', out)
     }
   }, [onClose])
+  // cabe sempre na tela: ao abrir as cores (mais altas), o menu sobe ou anda para o lado; no celular, acima da barra de baixo
+  useLayoutEffect(() => {
+    const el = box.current
+    if (!el) return
+    el.style.transform = ''
+    const r = el.getBoundingClientRect()
+    const floor = window.innerHeight - (window.innerWidth < 760 ? 84 : 12)
+    const dx = Math.min(0, window.innerWidth - 8 - r.right) || Math.max(0, 8 - r.left)
+    const dy = Math.max(Math.min(0, floor - r.bottom), 8 - r.top)
+    if (dx || dy) el.style.transform = `translate(${dx}px, ${dy}px)`
+  }, [pal, x, y])
   const keep = (e: React.MouseEvent) => !(e.target as HTMLElement).closest('input') && e.preventDefault()
   const top = y < 70 ? y + 30 : y - 44
   return createPortal(
@@ -540,7 +565,7 @@ function setColumnCount(b: NoteBlock, n: number): Partial<NoteBlock> {
   return { kids: kept, ratios: undefined }
 }
 
-/** Bloco de colunas (2 ou 3) com o meio arrastável para mudar a largura (pedido de 21/12). */
+/** Bloco de colunas (2 a 5) com o meio arrastável para mudar a largura (pedido de 21/12). */
 function ColumnsBlock({ block, onPatch, editor }: { block: NoteBlock; onPatch: (p: Partial<NoteBlock>) => void; editor: EditorProps }) {
   const kids = block.kids?.length ? block.kids : [[], []]
   const saved = block.ratios?.length === kids.length ? block.ratios : kids.map(() => 1 / kids.length)
@@ -549,7 +574,7 @@ function ColumnsBlock({ block, onPatch, editor }: { block: NoteBlock; onPatch: (
   const box = useRef<HTMLDivElement>(null)
   const resize = (i: number, delta: number, base = ratios) => {
     const next = [...base]
-    const min = 0.15
+    const min = Math.min(0.15, 0.6 / kids.length)
     const d = Math.max(min - next[i]!, Math.min(next[i + 1]! - min, delta))
     next[i] = next[i]! + d
     next[i + 1] = next[i + 1]! - d
@@ -577,7 +602,7 @@ function ColumnsBlock({ block, onPatch, editor }: { block: NoteBlock; onPatch: (
   }
   const template = ratios.flatMap((r, i) => (i ? ['1.4rem', `minmax(0, ${r}fr)`] : [`minmax(0, ${r}fr)`])).join(' ')
   return (
-    <div ref={box} className="note-cols" style={{ gridTemplateColumns: template }}>
+    <div ref={box} className={cn('note-cols', block.rule && 'has-rule')} style={{ gridTemplateColumns: template }}>
       {kids.map((k, i) => [
         i > 0 && (
           <div
@@ -641,7 +666,7 @@ function SlashMenu({ options, index, onPick }: { options: Opt[]; index: number; 
   )
 }
 
-function BlockMenu({ block, first, last, canPage, onClose, onTurn, onUp, onDown, onDuplicate, onDelete, onCols, onUnwrap }: { block: NoteBlock; first: boolean; last: boolean; canPage: boolean; onClose: () => void; onTurn: (t: NoteBlockType) => void; onUp: () => void; onDown: () => void; onDuplicate: () => void; onDelete: () => void; onCols: (n: number) => void; onUnwrap: () => void }) {
+function BlockMenu({ block, first, last, canPage, onClose, onTurn, onUp, onDown, onDuplicate, onDelete, onCols, onUnwrap, onRule, moveTo }: { block: NoteBlock; first: boolean; last: boolean; canPage: boolean; onClose: () => void; onRule: () => void; moveTo?: { title: string; go: () => void }[]; onTurn: (t: NoteBlockType, n?: number) => void; onUp: () => void; onDown: () => void; onDuplicate: () => void; onDelete: () => void; onCols: (n: number) => void; onUnwrap: () => void }) {
   const ref = useRef<HTMLDivElement>(null)
   useEffect(() => {
     const off = (e: MouseEvent) => {
@@ -678,11 +703,15 @@ function BlockMenu({ block, first, last, canPage, onClose, onTurn, onUp, onDown,
       {block.type === 'columns' && (
         <>
           <p className="note-menu-k">Colunas</p>
-          <button type="button" role="menuitem" className={cn('note-menu-opt is-icon', block.kids?.length === 2 && 'is-on')} onClick={act(() => onCols(2))}>
-            <b><Columns2 aria-hidden /> 2 colunas</b>
-          </button>
-          <button type="button" role="menuitem" className={cn('note-menu-opt is-icon', block.kids?.length === 3 && 'is-on')} onClick={act(() => onCols(3))}>
-            <b><Columns3 aria-hidden /> 3 colunas</b>
+          <div className="note-menu-row" role="group" aria-label="Quantas colunas">
+            {[2, 3, 4, 5].map((n) => (
+              <button key={n} type="button" role="menuitem" className={cn('note-menu-n', block.kids?.length === n && 'is-on')} aria-label={`${n} colunas`} onClick={act(() => onCols(n))}>
+                {n}
+              </button>
+            ))}
+          </div>
+          <button type="button" role="menuitemcheckbox" aria-checked={!!block.rule} className={cn('note-menu-opt is-icon', block.rule && 'is-on')} onClick={act(onRule)}>
+            <b><SeparatorVertical aria-hidden /> Linha vertical no meio</b>
           </button>
           <button type="button" role="menuitem" className="note-menu-opt is-icon" onClick={act(onUnwrap)}>
             <b><Rows3 aria-hidden /> Desfazer as colunas</b>
@@ -693,8 +722,18 @@ function BlockMenu({ block, first, last, canPage, onClose, onTurn, onUp, onDown,
         <>
           <p className="note-menu-k">Transformar em</p>
           {BLOCK_OPTIONS.filter((o) => TEXT_TYPES.includes(o.type) || (o.type === 'page' && canPage && !block.text) || (o.type === 'table' && !block.text)).map((o) => (
-            <button key={o.type} type="button" role="menuitem" className={cn('note-menu-opt', o.type === block.type && 'is-on')} onClick={() => onTurn(o.type)}>
+            <button key={o.label} type="button" role="menuitem" className={cn('note-menu-opt', o.type === block.type && (o.n ?? 0) === (block.lvl ?? 0) && 'is-on')} onClick={() => onTurn(o.type, o.n)}>
               <b>{o.label}</b>
+            </button>
+          ))}
+        </>
+      )}
+      {!!moveTo?.length && (
+        <>
+          <p className="note-menu-k">Mover para</p>
+          {moveTo.slice(0, 12).map((m, k) => (
+            <button key={k} type="button" role="menuitem" className="note-menu-opt" onClick={act(m.go)}>
+              <b>{m.title}</b>
             </button>
           ))}
         </>

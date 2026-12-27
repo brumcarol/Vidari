@@ -1,4 +1,5 @@
 import { useMemo } from 'react'
+import type { CalendarView } from '@/domain/entities'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { calendarItemsOn, type CalendarData, type CalendarItem } from '@/domain/calendar'
 import { Checkbox } from '@/design-system/components'
@@ -22,6 +23,7 @@ const MAX_ITEMS = 3
  */
 export function MonthView({
   data,
+  level = 'mes',
   date,
   today,
   onDate,
@@ -31,6 +33,8 @@ export function MonthView({
   onOpenItem,
 }: {
   data: CalendarData
+  /** o que mostrar: só o mensal, até o semanal ou tudo (null) */
+  level?: CalendarView | null
   date: string
   today: string
   onDate: (iso: string) => void
@@ -55,10 +59,10 @@ export function MonthView({
           iso,
           inMonth,
           moon: moonDay(iso, exact),
-          items: inMonth ? calendarItemsOn(data, iso, 'mes') : [],
+          items: inMonth ? calendarItemsOn(data, iso, level) : [],
         }
       }),
-    [weeks, gridStart, first, last, exact, data],
+    [weeks, gridStart, first, last, exact, data, level],
   )
   const shift = (delta: number) => {
     const [y, m] = first.split('-').map(Number) as [number, number]

@@ -1,4 +1,5 @@
 import { useMemo } from 'react'
+import type { CalendarView } from '@/domain/entities'
 import { CalendarSearch, ChevronLeft, ChevronRight } from 'lucide-react'
 import { Checkbox } from '@/design-system/components'
 import { calendarItemsOn, type CalendarData, type CalendarItem } from '@/domain/calendar'
@@ -32,6 +33,7 @@ const rangeFmt = new Intl.DateTimeFormat('pt-BR', {
  */
 export function WeekView({
   data,
+  level = 'semana',
   date,
   today,
   onDate,
@@ -41,6 +43,8 @@ export function WeekView({
   onOpenItem,
 }: {
   data: CalendarData
+  /** o que mostrar: só o mensal, até o semanal ou tudo (null) */
+  level?: CalendarView | null
   date: string
   today: string
   onDate: (iso: string) => void
@@ -61,10 +65,10 @@ export function WeekView({
         return {
           iso,
           moon: moonDay(iso, exact),
-          items: calendarItemsOn(data, iso, 'semana'),
+          items: calendarItemsOn(data, iso, level),
         }
       }),
-    [start, exact, data],
+    [start, exact, data, level],
   )
   const fmt = (iso: string) => rangeFmt.format(new Date(iso + 'T12:00:00Z')).replace('.', '')
 

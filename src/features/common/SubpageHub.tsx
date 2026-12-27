@@ -75,12 +75,12 @@ export function PartsHub({ parts, label }: { parts: HubPart[]; label: string }) 
   )
 }
 
-export function SubpageHub({ parent, info, stats, label }: { parent: string; info?: Record<string, ReactNode>; stats?: Record<string, HubStat[]>; label: string }) {
+export function SubpageHub({ parent, info, stats, label, hide }: { parent: string; hide?: string[]; info?: Record<string, ReactNode>; stats?: Record<string, HubStat[]>; label: string }) {
   const tokens = useGlobalTokens()
   const [editing, setEditing] = useState<PageDef | null>(null)
   const order = usePageOrder()
   // as páginas de outra categoria ligadas a este pilar (Corpo → Saúde, 22/12) aparecem junto
-  const pages = order.sorted(parent, [...childrenOf(parent), ...PAGES.filter((p) => p.linkedTo === parent)])
+  const pages = order.sorted(parent, [...childrenOf(parent), ...PAGES.filter((p) => p.linkedTo === parent)]).filter((p) => !hide?.includes(p.key))
   if (!pages.length) return null
   return (
     <>

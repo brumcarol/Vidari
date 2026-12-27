@@ -520,8 +520,8 @@ Precisa de SQL (status “a caminho” na Wishlist e avaliação de compras).
 
 ### Leitura e Assistir
 78. ✔ Diário de leitura: a principal está vazia. Tirar “Lendo agora” como parte separada: o conteúdo dela vai para a principal do Diário de leitura. Manter “Meu diário”.
-79. (P) Assistir: os textos escritos nos blocos estão feios.
-80. (P) Filmes: Coleções, para pôr as sagas (como Livros tem Sagas).
+79. ✔ (P) Assistir: os textos escritos nos blocos estão feios.
+80. ✔ (P) Filmes: Coleções, para pôr as sagas (como Livros tem Sagas).
 
 ### Compras, Mercado e Estoque
 81. Botão do olho (visualizações) nas Listas de compras, Mercado, Receitas, Catálogo de exercícios e Catálogo de treinos. Catálogo de treinos também sem busca: pôr. Finanças: busca em todas as páginas.
@@ -539,15 +539,15 @@ Precisa de SQL (status “a caminho” na Wishlist e avaliação de compras).
 91. Tarefas de casa e de beleza aparecem na rotina geral, no calendário (dia, semana, mês) e na rotina delas só nos dias marcados. Organizar a rotina vale nas duas.
 
 ### Calendários (todos: geral, casa, beleza, estudos, espiritualidade, bruxaria, Pombagira…)
-92. (P) Régua pequena em cima, no mês e na semana: mostrar só o mensal, mensal + semanal, ou mensal + semanal + diário. A visão diária mostra sempre as três.
-93. Todos os calendários funcionam como um: o geral tem tudo, o de cada página só o dela.
-94. Estudos: tirar “feitas, planejadas e estudadas” debaixo da régua; a régua é Mensal, Semanal, Diária. A sessão marcada fica ligada ao tópico e aparece nos calendários e na rotina do dia.
+92. ✔ (P) Régua pequena em cima, no mês e na semana: mostrar só o mensal, mensal + semanal, ou mensal + semanal + diário. A visão diária mostra sempre as três.
+93. ✔ Todos os calendários funcionam como um: o geral tem tudo, o de cada página só o dela.
+94. ✔ Estudos: tirar “feitas, planejadas e estudadas” debaixo da régua; a régua é Mensal, Semanal, Diária. A sessão marcada fica ligada ao tópico e aparece nos calendários e na rotina do dia.
 
 ### Estudos e Fichário
-95. (P) Tópico: a foto não pode cobrir “não iniciei, estudei, fiz exercício, revisei”; com emoji, o quadrado fica enorme e o emoji minúsculo: corrigir. Lateral (subtópicos, materiais, datas, ligações) e objetivo não podem ficar na cor do fundo.
-96. Menu de Estudos: às vezes dá erro ao abrir ou encolher um tópico.
-97. (P) Fichário: tirar “Folhear”; tirar o título “Fichário de …” com o símbolo; manter o caminho (Início › Estudos › …), “voltar para”, ícone, nome, botões laterais, situação e anotações (ela ama). Página inteira mais inteira. Dentro de cada tópico há um caderno e o botão para o fichário.
-98. (P) Página do fichário igual à do Notion (ela vai mandar print): capa, caminho e busca em cima, ícone, nome, propriedades (texto, número, seleção, multisseleção, status, data, arquivo, caixinha, link…); + e ⋮⋮ em cada linha; transformar em texto, título 1 a 4, página, lista com bolinhas, numerada, tarefas, recolhível (também com títulos), citação, destaque, 2 a 5 colunas; cor da letra e do marca-texto; linha horizontal e vertical; duplicar. Cápsulas com ⋮⋮ para mudar a ordem e ⋯ para nome, cor e excluir. Tabela, quadro e galeria iguais aos do Notion. A tabela vale para o app todo.
+95. ✔ (P) Tópico: a foto não pode cobrir “não iniciei, estudei, fiz exercício, revisei”; com emoji, o quadrado fica enorme e o emoji minúsculo: corrigir. Lateral (subtópicos, materiais, datas, ligações) e objetivo não podem ficar na cor do fundo.
+96. ✔ Menu de Estudos: às vezes dá erro ao abrir ou encolher um tópico.
+97. ✔ (P) Fichário: tirar “Folhear”; tirar o título “Fichário de …” com o símbolo; manter o caminho (Início › Estudos › …), “voltar para”, ícone, nome, botões laterais, situação e anotações (ela ama). Página inteira mais inteira. Dentro de cada tópico há um caderno e o botão para o fichário.
+98. ✔ (P) Página do fichário igual à do Notion (ela vai mandar print): capa, caminho e busca em cima, ícone, nome, propriedades (texto, número, seleção, multisseleção, status, data, arquivo, caixinha, link…); + e ⋮⋮ em cada linha; transformar em texto, título 1 a 4, página, lista com bolinhas, numerada, tarefas, recolhível (também com títulos), citação, destaque, 2 a 5 colunas; cor da letra e do marca-texto; linha horizontal e vertical; duplicar. Cápsulas com ⋮⋮ para mudar a ordem e ⋯ para nome, cor e excluir. Tabela, quadro e galeria iguais aos do Notion. A tabela vale para o app todo.
 
 ### Página inicial
 99. ✔ (P) Blocos que ficam: rotina, hábitos, pendências, casa, refeições, beleza (corrigir: mostrar a rotina de beleza), calendário, meu ano em livros, continuar minha jornada. Tirar os outros da lista de blocos.
@@ -561,9 +561,9 @@ Precisa de SQL (status “a caminho” na Wishlist e avaliação de compras).
 O que ela gostou é para fazer IGUAL à prévia (`https://claude.ai/artifact/F6UCUaWuwNA3efiRLnKr62`).
 103. ✔ Início: ativos só os 12 blocos novos mostrados. Dos que já existem, ficam na lista somente rotina, hábitos, pendências, casa, refeições, calendário e meu ano em livros.
 104. ✔ Botões de gasto rápido e Caixa de entrada: ela amou, mas o cabeçalho deles tem de ficar igual ao do botão de sons.
-105. Fichário: aprovado (“perfeito, bem igual ao Notion”). Falta: o botãozinho de deixar a página larga; trocar a capa e o ícone do mesmo jeito que no Notion; ver o menu do fichário e o menu principal de Estudos.
-106. Página do tópico de estudo: perfeita, fazer igual.
-107. Calendário: a segunda régua (mensal, semanal, diário) vira um botão pequeno de filtro, com o símbolo de dois traços com uma bolinha em cada (lucide `Settings2`).
+105. ✔ Fichário: aprovado (“perfeito, bem igual ao Notion”). Falta: o botãozinho de deixar a página larga; trocar a capa e o ícone do mesmo jeito que no Notion; ver o menu do fichário e o menu principal de Estudos.
+106. ✔ Página do tópico de estudo: perfeita, fazer igual.
+107. ✔ Calendário: a segunda régua (mensal, semanal, diário) vira um botão pequeno de filtro, com o símbolo de dois traços com uma bolinha em cada (lucide `Settings2`).
 108. Exercícios: muito bom, mas a animação precisa ser melhor.
 109. ✔ Compras integradas: comprar qualquer coisa que exista no estoque da casa ou nos Produtos de beleza é reconhecido e vinculado. Ex.: hidratante de rosto comprado na lista → o produto é atualizado no catálogo (começar outro), entra no estoque de produtos e em Finanças.
 110. ✔ Beleza › Produtos: igual à página do Estoque da casa, com várias prateleiras (rosto, cabelo, unhas…), adaptada e bonita. As páginas da Casa e da Beleza têm de ser bem iguais; só muda o que é da casa e o que é dela.

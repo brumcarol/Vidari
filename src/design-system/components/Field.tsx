@@ -23,7 +23,7 @@ const ICONS: [RegExp, LucideIcon][] = [
   [/^(artista|autor|direção|elenco|vi com)/i, User],
   [/^(etiqueta|gênero)/i, Tag],
   [/^(número|ordem|temporadas|páginas|tamanho)/i, Hash],
-  [/^(série|franquia|álbum)/i, FolderOpen],
+  [/^(série|coleção|álbum)/i, FolderOpen],
   [/^(observa|notas|notinha|descrição|sinopse|reflex|por que|para quê|o que)/i, AlignLeft],
 ]
 export const fieldIcon = (label: string): LucideIcon => ICONS.find(([r]) => r.test(label.trim()))?.[1] ?? PenLine

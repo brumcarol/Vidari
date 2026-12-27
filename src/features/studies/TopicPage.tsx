@@ -1,14 +1,17 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate } from '@tanstack/react-router'
-import { CalendarPlus, Check, ChevronLeft, ChevronRight, ExternalLink, Heart, Paperclip, PenLine, Trash2, Upload } from 'lucide-react'
+import { CalendarPlus, Check, ChevronLeft, ChevronRight, ExternalLink, Heart, NotebookText, Paperclip, PenLine, Trash2, Upload } from 'lucide-react'
 import { Button, Dialog, SelectField, TextArea, TextField } from '@/design-system/components'
 import { toast } from '@/design-system/components/Toaster'
 import { useAutosave } from '@/data/useAutosave'
 import { useInsert, useRemove, useUpdate } from '@/data/hooks'
 import { MediaError, uploadFile, useFileUrl } from '@/data/media'
-import { STUDY_MATERIAL_KINDS, type StudyGroup, type StudyMaterial, type StudyMaterialKind, type StudyTopic } from '@/domain/entities'
+import { STUDY_MATERIAL_KINDS, type CalendarEvent, type StudyGroup, type StudyMaterial, type StudyMaterialKind, type StudyTopic } from '@/domain/entities'
 import { COUNTRY_INFO } from '@/domain/studies-catalog'
 import { AREA_PATHS, blocksToPlain, CONTINENT_TOPIC_TITLE, isContinentTopic, sectionsToPages, lastUpdate, splitPages, STATUS_LABELS, STUDY_COLOR, topicPath } from '@/domain/studies'
+import { nextEventDate } from '@/domain/catalog'
+import { hoursLabel, sessionMinutes } from '@/domain/study-progress'
+import { dateWithWeekday, formatHM, todayISO } from '@/lib/format'
 import { cn } from '@/lib/cn'
 import { LinksPanel } from '../links/LinksPanel'
 import { Empty, ItemBadge, ItemBody, ItemHero, ItemPage, Panel, useGoBack } from '../item/ItemShell'
@@ -20,7 +23,7 @@ import { Notebook, type NotebookPageInfo } from './Notebook'
 import { noteSection } from './DownloadMenu'
 import { noteIdOf, useStudyActions, useStudyData, useStudyNote, type StudyActions, type StudyData } from './data'
 import { MARKERS, MarkBox, MATERIAL_ICONS, MATERIAL_LABELS, StatusDot, StatusSelect, updatedLabel } from './parts'
-import { StudySessionDialog } from './StudyCalendar'
+import { StudySessionDialog, useStudySessions, useToggleDone } from './StudyCalendar'
 import { StudyMenuButton } from '@/app/shell/StudyMenu'
 import { useStudyWidth } from './NotebookLook'
 import { groupGlyph, IconPicker, topicGlyph } from './StudyIcons'
@@ -104,7 +107,6 @@ function TopicView({ t, data, actions, goBack }: { t: StudyTopic; data: StudyDat
           caps: <span className="cap">{STATUS_LABELS[t.status]}</span>,
           facts: [
             { k: 'Início', v: t.startedOn ? updatedLabel(t.startedOn) : null },
-            { k: 'Atualizado', v: updatedLabel(lastUpdate(t, note)) },
           ],
           text: t.objective,
         }}
@@ -143,7 +145,6 @@ function TopicView({ t, data, actions, goBack }: { t: StudyTopic; data: StudyDat
           ))}
         </div>
         {isCountry && <CountryInfo t={t} actions={actions} continent={group?.name ?? ''} />}
-        <TopicBrief t={t} actions={actions} />
         {t.parentId && siblings.length > 1 && (
           <nav className="es-subnav" aria-label="Outros subtópicos">
             <button type="button" className="es-subnav-btn" disabled={!prev} onClick={() => prev && openFull('estudo', prev.id)} aria-label={prev ? `Anterior: ${prev.title}` : 'Não há anterior'}>
@@ -161,21 +162,33 @@ function TopicView({ t, data, actions, goBack }: { t: StudyTopic; data: StudyDat
       <ItemBody
         main={
           <>
+            <Panel title="Meu objetivo">
+              <TopicBrief t={t} actions={actions} />
+            </Panel>
+            <section className="card es-note-card" aria-label="Anotações do tópico">
+            <div className="es-note-head">
+              <h2>Anotações</h2>
+              <Button size="sm" onClick={() => navigate({ to: '/pilares/estudos/fichario', search: { a: t.area, t: t.id } } as never)}>
+                <NotebookText /> Abrir no fichário
+              </Button>
+            </div>
             <TopicNotebook t={t} data={data} actions={actions} color={color} path={path} onOpenFull={(pg) => navigate({ to: '/pilares/estudos/caderno/$id', params: { id: t.id }, search: pg !== 'p0' ? { p: pg } : {} } as never)} />
+            </section>
           </>
         }
         side={
           <>
+            <SessionsPanel t={t} onNew={() => setSession(true)} />
             <SubtopicsPanel subs={subs} onOpen={(id) => openFull('estudo', id)} onAdd={() => setSubDlg(true)} />
             <Materials t={t} data={data} />
-            <Panel title="Datas" className="is-light">
+            <Panel title="Datas">
               <DateRow label="Início" value={t.startedOn ?? ''} onChange={(v) => actions.patchTopic(t.id, { startedOn: v || null })} />
               <p className="m-0 text-sm">
                 <span className="text-muted">Última atualização:</span> {updatedLabel(lastUpdate(t, note))}
               </p>
               <DateRow label="Conclusão" value={t.completedOn ?? ''} onChange={(v) => actions.patchTopic(t.id, { completedOn: v || null })} />
             </Panel>
-            <Panel title="Da Biblioteca e ligações" className="is-light">
+            <Panel title="Da Biblioteca e ligações">
               <LinksPanel me={{ type: 'estudo', id: t.id }} name={`“${t.title}”`} />
             </Panel>
           </>
@@ -254,11 +267,52 @@ export function TopicNotebook({ t, data, actions, color, path, layout, info, onO
   )
 }
 
+/** As sessões marcadas deste tópico: a próxima de cada uma, para marcar como feita, e as últimas feitas. */
+function SessionsPanel({ t, onNew }: { t: StudyTopic; onNew: () => void }) {
+  const { sessions, logs } = useStudySessions()
+  const toggle = useToggleDone(logs)
+  const [open, setOpen] = useState<{ e: CalendarEvent; day: string } | null>(null)
+  const today = todayISO()
+  const mine = sessions.filter((e) => e.studyTopicId === t.id)
+  const doneOn = (e: CalendarEvent, day: string) => logs.some((l) => l.eventId === e.id && l.date === day && l.done && !l.deletedAt)
+  const next = mine.flatMap((e) => {
+    const day = nextEventDate(e, today)
+    return day && !doneOn(e, day) ? [{ e, day, done: false }] : []
+  })
+  const past = logs
+    .filter((l) => l.done && !l.deletedAt && l.date <= today)
+    .flatMap((l) => {
+      const e = mine.find((x) => x.id === l.eventId)
+      return e ? [{ e, day: l.date, done: true }] : []
+    })
+  const rows = [...next.sort((a, b) => a.day.localeCompare(b.day)).slice(0, 4), ...past.sort((a, b) => b.day.localeCompare(a.day)).slice(0, 3)]
+  return (
+    <Panel title="Sessões marcadas" action={{ label: 'Marcar sessão', onClick: onNew }}>
+      {rows.length === 0 ? (
+        <Empty>Nenhuma ainda. O que você marcar aqui aparece no calendário e na rotina do dia.</Empty>
+      ) : (
+        <ul className="es-sess" aria-label="Sessões deste tópico">
+          {rows.map(({ e, day, done }) => (
+            <li key={`${e.id}${day}${done}`} className={cn(done && 'is-done')}>
+              <input type="checkbox" checked={done} onChange={() => toggle(e, day, !done)} aria-label={`Feita: ${e.title}, ${dateWithWeekday(day)}`} />
+              <button type="button" onClick={() => setOpen({ e, day })}>
+                <b>{[dateWithWeekday(day), e.startTime && formatHM(e.startTime)].filter(Boolean).join(', ')}</b>
+                <small>{[done ? 'feita' : null, e.startTime && e.endTime ? hoursLabel(sessionMinutes(e)) : null, done ? null : 'no calendário e na rotina'].filter(Boolean).join(', ')}</small>
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+      <StudySessionDialog open={!!open} onOpenChange={(o) => !o && setOpen(null)} event={open?.e ?? null} draft={null} occurrence={open?.day} />
+    </Panel>
+  )
+}
+
 /** Os subtópicos: segurar o ⋮⋮ e arrastar muda a ordem (no teclado, setas ↑ ↓). */
 function SubtopicsPanel({ subs, onOpen, onAdd }: { subs: StudyTopic[]; onOpen: (id: string) => void; onAdd: () => void }) {
   const d = useDragReorder('study_topics', subs)
   return (
-    <Panel title="Subtópicos" className="is-light" count={subs.length} action={{ label: 'Novo subtópico', onClick: onAdd }}>
+    <Panel title="Subtópicos" count={subs.length} action={{ label: 'Novo subtópico', onClick: onAdd }}>
       {subs.length === 0 ? (
         <Empty>Nenhum ainda. O + cria uma página igual a esta, dentro deste tópico.</Empty>
       ) : (
@@ -357,7 +411,7 @@ function Materials({ t, data }: { t: StudyTopic; data: StudyData }) {
   const remove = useRemove('study_materials')
   const [dlg, setDlg] = useState<StudyMaterial | 'new' | null>(null)
   return (
-    <Panel title="Materiais" className="is-light" count={list.length} action={{ label: 'Novo material', onClick: () => setDlg('new') }}>
+    <Panel title="Materiais" count={list.length} action={{ label: 'Novo material', onClick: () => setDlg('new') }}>
       {list.length === 0 ? (
         <Empty>Nenhum ainda. O + guarda vídeos, aulas, links e PDFs deste tópico.</Empty>
       ) : (

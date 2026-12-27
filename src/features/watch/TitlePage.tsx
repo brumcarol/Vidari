@@ -15,6 +15,7 @@ import { EntryDialog, type Entry, type EntryField } from './EntryDialog'
 import { Poster, StarInput, Stars } from './parts'
 import { ReviewView } from './ReviewView'
 import { ReviewWriter, type WriterTarget } from './ReviewWriter'
+import { StopField } from './StopField'
 import { makeSeasons, TitleDialog } from './TitleDialog'
 import { ItemBody, ItemPage, ItemTabs, Panel, Props, SumCard } from '../item/ItemShell'
 import { HeroProgress, ShelfHero } from '../item/ShelfHero'
@@ -89,6 +90,7 @@ export function TitlePage({ title, onBack, onFranchise }: { title: Title; onBack
                 Vi o {episodeLabel(next.season.number, next.episode.number)} ✓
               </button>
             )}
+            <StopField title={title} ep={next?.episode.id} />
             {title.status === 'finalizado' && (
               <button type="button" className="bk-btn" onClick={() => setTab('review')}>
                 Minha avaliação
@@ -96,7 +98,7 @@ export function TitlePage({ title, onBack, onFranchise }: { title: Title; onBack
             )}
             {franchise && (
               <button type="button" className="bk-btn" onClick={() => onFranchise(franchise.id)}>
-                Franquia: {franchise.name}
+                Coleção: {franchise.name}
                 {title.franchiseOrder ? ` (${title.franchiseOrder}º)` : ''}
               </button>
             )}
@@ -114,13 +116,14 @@ export function TitlePage({ title, onBack, onFranchise }: { title: Title; onBack
           info: titlePeek(title, patch, today, franchise?.name),
           actions: (
             <>
+              <StopField title={title} ep={next?.episode.id} />
               <FavStar on={!!title.favorite} label={title.title} onChange={(favorite) => patch({ favorite })} />
               <Button size="sm" onClick={() => setEditing(true)} data-edit>
                 <Pencil /> Editar
               </Button>
               {franchise && (
                 <Button size="sm" variant="secondary" onClick={() => onFranchise(franchise.id)}>
-                  Franquia: {franchise.name}
+                  Coleção: {franchise.name}
                   {title.franchiseOrder ? ` (${title.franchiseOrder}º)` : ''}
                 </Button>
               )}
@@ -543,7 +546,7 @@ function titlePeek(t: Title, patch: (p: Partial<Title>) => void, today: string, 
       { k: 'Temporadas', v: t.kind === 'serie' && t.seasons.length ? String(t.seasons.length) : null },
       { k: t.kind === 'serie' ? 'Terminei' : 'Vi em', v: t.finishedOn ? `${dayMonth(t.finishedOn)}${t.watchedWith ? ` · com ${peopleOf(t.watchedWith).join(', ')}` : ''}` : null },
       { k: 'Comecei', v: t.kind === 'serie' && t.startedOn && !t.finishedOn ? dayMonth(t.startedOn) : null },
-      { k: 'Franquia', v: franchise ?? null },
+      { k: 'Coleção', v: franchise ?? null },
     ],
     text: t.synopsis,
   }

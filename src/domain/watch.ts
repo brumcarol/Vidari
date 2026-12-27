@@ -4,7 +4,7 @@ import type { Episode, Franchise, Review, ReviewTarget, Season, Title, TitleKind
  * Assistir: filmes e séries.
  * - Séries guardam as temporadas e os episódios dentro do próprio título.
  * - Marcar o primeiro episódio passa a série para "Assistindo"; marcar o último, para "Finalizada".
- * - Quando algo termina (filme, série, temporada, franquia inteira), aparece em "Para escrever" nas Avaliações.
+ * - Quando algo termina (filme, série, temporada, coleção inteira), aparece em "Para escrever" nas Avaliações.
  */
 
 export const TITLE_KIND_LABELS: Record<TitleKind, { one: string; many: string; novo: string }> = {
@@ -82,7 +82,7 @@ export const findReview = (reviews: Review[], ref: ReviewRef) => reviews.find((r
 /** Item que pede avaliação (ou uma avaliação começada e não terminada). */
 export interface ToWrite {
   ref: ReviewRef
-  /** título, franquia ou livro de onde vem o pôster */
+  /** título, coleção ou livro de onde vem o pôster */
   source: Title | Franchise
   label: string
   kindLabel: string
@@ -93,7 +93,7 @@ export interface ToWrite {
 
 /**
  * O que falta escrever: filmes e séries finalizados, temporadas vistas inteiras (em séries com 2 ou mais temporadas)
- * e franquias com todos os filmes vistos, sem avaliação concluída. As começadas (rascunho) também aparecem.
+ * e coleções com todos os filmes vistos, sem avaliação concluída. As começadas (rascunho) também aparecem.
  */
 export function toWrite(titles: Title[], franchises: Franchise[], reviews: Review[], kind?: TitleKind): ToWrite[] {
   const out: ToWrite[] = []
@@ -123,7 +123,7 @@ export function toWrite(titles: Title[], franchises: Franchise[], reviews: Revie
       const ref = { targetType: 'franquia' as const, targetId: f.id }
       const p = pending(ref)
       const last = films.map((t) => t.finishedOn ?? '').sort().pop() || null
-      if (p.open) out.push({ ref, source: f, label: f.name, kindLabel: 'Franquia inteira', date: last, draft: p.draft })
+      if (p.open) out.push({ ref, source: f, label: f.name, kindLabel: 'Coleção inteira', date: last, draft: p.draft })
     }
   // episódios começados também aparecem, para terminar
   for (const r of reviews)
@@ -134,11 +134,11 @@ export function toWrite(titles: Title[], franchises: Franchise[], reviews: Revie
   return out.sort((a, b) => Number(b.draft) - Number(a.draft) || (b.date ?? '').localeCompare(a.date ?? ''))
 }
 
-/** Rótulo de uma avaliação: "[Série A] · T1 E6", "[Franquia]"… */
+/** Rótulo de uma avaliação: "[Série A] · T1 E6", "[Coleção]"… */
 export function reviewLabel(r: Review, titles: Title[], franchises: Franchise[]): { label: string; kind: string; source: Title | Franchise | null } {
   if (r.targetType === 'franquia') {
     const f = franchises.find((x) => x.id === r.targetId) ?? null
-    return { label: f?.name ?? 'Franquia', kind: 'franquia inteira', source: f }
+    return { label: f?.name ?? 'Coleção', kind: 'coleção inteira', source: f }
   }
   const t = titles.find((x) => x.id === r.targetId) ?? null
   const name = t?.title ?? '(título apagado)'
@@ -147,7 +147,7 @@ export function reviewLabel(r: Review, titles: Title[], franchises: Franchise[])
   if (r.targetType === 'serie') return { label: name, kind: 'série inteira', source: t }
   if (t?.franchiseId) {
     const films = titles.filter((x) => x.franchiseId === t.franchiseId).sort(byFranchiseOrder)
-    return { label: name, kind: `filme ${films.findIndex((x) => x.id === t.id) + 1} de ${films.length} da franquia`, source: t }
+    return { label: name, kind: `filme ${films.findIndex((x) => x.id === t.id) + 1} de ${films.length} da coleção`, source: t }
   }
   return { label: name, kind: 'filme', source: t }
 }

@@ -1789,9 +1789,9 @@ export const studyTopicSchema = baseSchema.extend({
 export type StudyTopic = z.infer<typeof studyTopicSchema>
 
 /** Tipos de coluna da tabela do caderno. */
-export const NOTE_COL_TYPES = ['texto', 'numero', 'data', 'caixa', 'etiqueta'] as const
+export const NOTE_COL_TYPES = ['texto', 'numero', 'etiqueta', 'multi', 'status', 'data', 'arquivo', 'caixa', 'link'] as const
 export type NoteColType = (typeof NOTE_COL_TYPES)[number]
-export const NOTE_BLOCK_TYPES = ['h1', 'h2', 'h3', 'p', 'ul', 'ol', 'todo', 'callout', 'quote', 'image', 'link', 'divider', 'toggle', 'page', 'table', 'sheet', 'columns', 'gallery', 'video'] as const
+export const NOTE_BLOCK_TYPES = ['h1', 'h2', 'h3', 'h4', 'p', 'ul', 'ol', 'todo', 'callout', 'quote', 'image', 'link', 'divider', 'toggle', 'page', 'table', 'sheet', 'columns', 'gallery', 'video'] as const
 export type NoteBlockType = (typeof NOTE_BLOCK_TYPES)[number]
 /** Um pedaço do texto com cor, marca-texto, negrito, itálico, sublinhado ou riscado (de `s` até antes de `e`). */
 export const noteMarkSchema = z.object({ s: z.number().int().min(0), e: z.number().int().min(0), c: z.string().max(30).optional(), h: z.string().max(30).optional(), b: z.boolean().optional(), i: z.boolean().optional(), u: z.boolean().optional(), x: z.boolean().optional() })
@@ -1817,7 +1817,11 @@ type NoteBlockShape = {
   refs?: string[]
   ratios?: number[]
   copts?: (NoteOpt[] | null)[]
-  tview?: { f?: { c: number; v: string[] } | null; g?: number | null }
+  tview?: { f?: { c: number; v: string[] } | null; g?: number | null; v?: 'quadro' | 'galeria' | null }
+  /** título que encolhe: 1 a 4 */
+  lvl?: number
+  /** colunas com a linha vertical entre elas */
+  rule?: boolean
   cw?: (number | null)[]
 }
 export const noteBlockSchema: z.ZodType<NoteBlockShape, z.ZodTypeDef, unknown> = z.object({
@@ -1841,25 +1845,35 @@ export const noteBlockSchema: z.ZodType<NoteBlockShape, z.ZodTypeDef, unknown> =
   /** cores e estilos de pedaços do texto */
   marks: z.array(noteMarkSchema).max(500).optional().catch(undefined),
   /** colunas: os blocos de cada coluna (sem colunas dentro de colunas) */
-  kids: z.lazy(() => z.array(z.array(noteBlockSchema).max(400)).max(4)).optional().catch(undefined),
+  kids: z.lazy(() => z.array(z.array(noteBlockSchema).max(400)).max(5)).optional().catch(undefined),
   /** galeria: as imagens (midia:…, imagem local ou link) */
   refs: z.array(z.string().max(3000000)).max(24).optional().catch(undefined),
   /** colunas: a largura de cada uma (frações que somam 1) */
-  ratios: z.array(z.number()).max(4).optional().catch(undefined),
+  ratios: z.array(z.number()).max(5).optional().catch(undefined),
   /** tabela: as opções de cada coluna de cápsulas */
   copts: z.array(z.array(noteOptSchema).max(60).nullable()).max(30).optional().catch(undefined),
   /** tabela: filtro e agrupamento escolhidos */
-  tview: z.object({ f: z.object({ c: z.number(), v: z.array(z.string()) }).nullable().optional(), g: z.number().nullable().optional() }).optional().catch(undefined),
+  tview: z.object({ f: z.object({ c: z.number(), v: z.array(z.string()) }).nullable().optional(), g: z.number().nullable().optional(), v: z.enum(['quadro', 'galeria']).nullable().optional().catch(null) }).optional().catch(undefined),
+  lvl: z.number().int().min(1).max(4).optional().catch(undefined),
+  rule: z.boolean().optional().catch(undefined),
   /** tabela: a largura de cada coluna em px (arrastar a beirada do título); null = automática */
   cw: z.array(z.number().min(40).max(1200).nullable()).max(30).optional().catch(undefined),
 }) as never
 export type NoteBlock = NoteBlockShape
+
+/** Propriedade de uma página do Fichário (texto, número, seleção, data, link…), com as opções das cápsulas. */
+export const notePropSchema = z.object({ id: z.string(), name: z.string().max(80), type: z.enum(NOTE_COL_TYPES).catch('texto'), value: z.string().max(4000).default(''), opts: z.array(noteOptSchema).max(60).optional().catch(undefined) })
+export type NoteProp = z.infer<typeof notePropSchema>
+/** A página do Fichário: capa (um degradê pronto, uma foto ou um link), a altura da capa, larga ou não e as propriedades. */
+export const notePageSchema = z.object({ cover: z.string().max(3000000).nullable().optional(), y: z.number().min(0).max(100).optional(), wide: z.boolean().optional(), props: z.array(notePropSchema).max(40).optional() })
+export type NotePageLook = z.infer<typeof notePageSchema>
 
 /** O caderno de um tópico (um por tópico). O Fichário lê estes mesmos registros. */
 export const studyNoteSchema = baseSchema.extend({
   topicId: z.string().uuid(),
   blocks: z.array(noteBlockSchema).catch([]),
   plain: z.string().nullable().optional(),
+  page: notePageSchema.optional().catch(undefined),
 })
 export type StudyNote = z.infer<typeof studyNoteSchema>
 

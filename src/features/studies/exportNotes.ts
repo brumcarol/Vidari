@@ -104,6 +104,7 @@ export async function notesPdf(d: ExportDoc): Promise<Uint8Array> {
           lines(serif, 13.5, b.text, INK, 1.35)
           break
         case 'h3':
+        case 'h4':
           y -= 2
           lines(sansB, 11, b.text, INK, 1.45)
           break
@@ -227,6 +228,7 @@ function docxBody(d: ExportDoc): string {
             out.push(para(b.text, 'Heading3'))
             break
           case 'h3':
+          case 'h4':
             out.push(para(b.text, undefined, { rpr: '<w:b/>' }))
             break
           case 'ul':

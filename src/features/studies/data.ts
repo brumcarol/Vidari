@@ -4,7 +4,7 @@ import { getAdapter } from '@/data'
 import { supabase } from '@/data/supabase-client'
 import { useCollection, useInsert, useUpdate } from '@/data/hooks'
 import { useAutosave } from '@/data/useAutosave'
-import type { NoteBlock, StudyArea, StudyGroup, StudyLevel, StudyNote, StudyStatus, StudyTopic } from '@/domain/entities'
+import type { NoteBlock, NotePageLook, StudyArea, StudyGroup, StudyLevel, StudyNote, StudyStatus, StudyTopic } from '@/domain/entities'
 import { blocksToPlain, byPosition, countryTemplate, SEED_VERSION, seedRows, stableId, statusPatch } from '@/domain/studies'
 import { todayISO } from '@/lib/format'
 import { usePreference } from '../prefs/usePreference'
@@ -92,6 +92,23 @@ export function useStudyNote(topic: StudyTopic | undefined, note: StudyNote | un
     [topic?.id, note?.id],
   )
   return useAutosave<NoteBlock[]>(server, save, 700)
+}
+
+/** A página do Fichário (capa, largura e propriedades), guardada junto com o caderno do tópico. */
+export function useNotePage(topic: StudyTopic, note: StudyNote | undefined): [NotePageLook, (p: Partial<NotePageLook>) => void] {
+  const insert = useInsert('study_notes')
+  const update = useUpdate('study_notes')
+  const server = useMemo(() => note?.page ?? {}, [note?.page])
+  const [page, setPage] = useAutosave<NotePageLook>(
+    server,
+    (v) => {
+      if (note) return update.mutate({ id: note.id, patch: { page: v } })
+      const blocks = topic.kind === 'pais' ? countryTemplate() : []
+      insert.mutate({ id: noteIdOf(topic.id), topicId: topic.id, blocks, plain: blocksToPlain(blocks), page: v } as never)
+    },
+    500,
+  )
+  return [page, (p) => setPage({ ...page, ...p })]
 }
 
 /* ---------- Ações ---------- */

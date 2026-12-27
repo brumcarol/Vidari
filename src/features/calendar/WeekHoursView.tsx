@@ -1,4 +1,5 @@
 import { useMemo } from 'react'
+import type { CalendarView } from '@/domain/entities'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { LOCALE } from '@/config/locale'
 import { calendarItemsOn, layoutDay, type CalendarData, type CalendarItem } from '@/domain/calendar'
@@ -24,6 +25,7 @@ const HOUR = 3
  */
 export function WeekHoursView({
   data,
+  level = 'semana',
   date,
   today,
   dayStart,
@@ -34,6 +36,8 @@ export function WeekHoursView({
   onOpenItem,
 }: {
   data: CalendarData
+  /** o que mostrar: só o mensal, até o semanal ou tudo (null) */
+  level?: CalendarView | null
   date: string
   today: string
   dayStart: number
@@ -53,10 +57,10 @@ export function WeekHoursView({
     () =>
       Array.from({ length: 7 }, (_, i) => {
         const iso = addDaysISO(start, i)
-        const items = calendarItemsOn(data, iso, 'semana')
+        const items = calendarItemsOn(data, iso, level)
         return { iso, untimed: items.filter((it) => !it.start), timed: layoutDay(items) }
       }),
-    [data, start],
+    [data, start, level],
   )
   const fmt = (iso: string) => rangeFmt.format(new Date(iso + 'T12:00:00Z')).replace('.', '')
   const top = (m: number) => `${((Math.max(m, from) - from) / 60) * HOUR}rem`

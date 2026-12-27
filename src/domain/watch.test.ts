@@ -62,8 +62,8 @@ describe('Avaliações: o que falta escrever', () => {
     expect(findReview(rs, { targetType: 'episodio', targetId: s.id, season: 1, episode: 2 })).toBe(rs[1])
     expect(findReview(rs, { targetType: 'episodio', targetId: s.id, season: 1, episode: 1 })).toBeNull()
   })
-  it('rótulo diz a posição na franquia', () => {
-    expect(reviewLabel(review({ targetId: f1.id }), [s, f1, f2], [fr]).kind).toBe('filme 2 de 2 da franquia')
+  it('rótulo diz a posição na coleção', () => {
+    expect(reviewLabel(review({ targetId: f1.id }), [s, f1, f2], [fr]).kind).toBe('filme 2 de 2 da coleção')
     expect(reviewLabel(review({ targetType: 'episodio', targetId: s.id, season: 1, episode: 2 }), [s], []).label).toBe('T1 · T1 E2')
   })
   it('o seu ano: vistos e nota média', () => {

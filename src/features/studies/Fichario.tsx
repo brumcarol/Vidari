@@ -1,28 +1,31 @@
-import { useMemo, useState, type CSSProperties } from 'react'
-import { useNavigate, useSearch } from '@tanstack/react-router'
-import { ArrowLeft, Heart, Maximize2 } from 'lucide-react'
-import { Button } from '@/design-system/components'
-import type { StudyNote, StudyTopic } from '@/domain/entities'
-import { AREA_LABELS, AREA_PATHS, excerpt, hasContent, STATUS_COLORS, STATUS_LABELS, STATUS_ORDER, STUDY_COLOR, topicPath, type Crumb } from '@/domain/studies'
+import { useEffect, useMemo, useState, type CSSProperties, type ReactNode } from 'react'
+import { Link, useNavigate, useSearch } from '@tanstack/react-router'
+import * as Popover from '@radix-ui/react-popover'
+import { ArrowLeft, ArrowUpDown, Calendar, Check, CircleDot, FolderTree, Heart, ListFilter, MoveHorizontal, Plus, Search, Type } from 'lucide-react'
+import { Button, Dialog } from '@/design-system/components'
+import { STUDY_AREAS, type NoteProp, type StudyArea, type StudyNote, type StudyTopic } from '@/domain/entities'
+import { AREA_ICONS, AREA_LABELS, AREA_PATHS, excerpt, hasContent, STATUS_COLORS, STATUS_LABELS, STATUS_ORDER, STUDY_COLOR, topicPath, type Crumb } from '@/domain/studies'
 import { matchesQuery } from '@/lib/search'
 import { cn } from '@/lib/cn'
+import { StudyMenuButton } from '@/app/shell/StudyMenu'
+import { pageByKey } from '@/config/navigation'
+import { usePreference } from '../prefs/usePreference'
+import { CardMenu } from '../common/CardMenu'
 import { PillSelect } from '../common/Toolbar'
 import { PageHeader } from '../common/PageHeader'
-import { pageByKey } from '@/config/navigation'
-import { SearchBox } from '../common/SearchBox'
-import { ResizeHandle, useStoredSize } from '../common/Resize'
 import { useOpenFullItem } from '../item/useOpenItem'
-import { useStudyActions, useStudyData, useStudyNote, type StudyData } from './data'
-import { WidthButton } from './NotebookLook'
+import { useNotePage, useStudyActions, useStudyData, useStudyNote, type StudyData } from './data'
 import { DownloadMenu, noteSection } from './DownloadMenu'
 import { Notebook } from './Notebook'
-import { AREA_TAB_COLORS, MaterialsOverview, updatedLabel, WRAP } from './parts'
+import { CoverStrip, PageCover } from './PageCover'
+import { PageProps } from './PageProps'
+import { AREA_TAB_COLORS, MaterialsOverview, NewTopicDialog, updatedLabel, WRAP } from './parts'
 import { StudyLibrary } from './StudyLibrary'
-import { buildStudyTree, pathTo, selName, StudyShell, topicIn, type StudySel, type TreeNode } from './StudyShell'
-import { groupGlyph, topicGlyph } from './StudyIcons'
-import { FavFilter } from '../common/FavFilter'
+import { buildStudyTree, pathTo, selName, ShellCrumbs, StudyShell, topicIn, TreeButton, type StudySel, type TreeNode } from './StudyShell'
+import { groupGlyph, IconPicker, topicGlyph } from './StudyIcons'
 
 type Sort = 'atualizadas' | 'criadas' | 'az'
+type View = 'galeria' | 'tabela' | 'lista'
 type Ficha = { topic: StudyTopic; note?: StudyNote; has: boolean; path: Crumb[]; excerpt: string; updatedAt: string }
 const toReview = (f: Ficha) => f.has && f.topic.status === 'concluido' && !f.topic.reviewed
 const PAGE = 60
@@ -44,213 +47,414 @@ const findNode = (nodes: TreeNode[], key: string): TreeNode | undefined => {
   return undefined
 }
 
-/** Caminho do topo: Início › Estudos › Fichário Geral › a parte escolhida, nível por nível. */
+/** Caminho do topo: Início › Estudos › Fichário › a parte escolhida, nível por nível. */
 export function shellCrumbs(nodes: TreeNode[], sel: StudySel, general: string) {
   const p = pathTo(nodes, sel)
   return [{ label: 'Início', to: '/' }, { label: 'Estudos', to: '/pilares/estudos' }, { label: general, sel: {} }, ...p.map((n) => ({ label: n.label, sel: n.sel }))]
 }
 
+/** As páginas abertas há pouco, neste aparelho (as mais novas primeiro). */
+const RECENT = 'vidari:fichario-abertas'
+const recentIds = (): string[] => {
+  try {
+    const v = JSON.parse(localStorage.getItem(RECENT) ?? '[]')
+    return Array.isArray(v) ? v.filter((x) => typeof x === 'string') : []
+  } catch {
+    return []
+  }
+}
+const markOpened = (id: string) => {
+  try {
+    localStorage.setItem(RECENT, JSON.stringify([id, ...recentIds().filter((x) => x !== id)].slice(0, 24)))
+  } catch {
+    /* sem espaço no aparelho: segue sem guardar */
+  }
+}
+
 /**
- * Fichário (21/12): a página geral e a de cada parte, em tela inteira, como a página inteira do caderno.
- * A árvore do lado mostra todos os tópicos (até os sem anotação, mais apagadinhos) e os subtópicos;
- * escolher uma parte mostra as fichas dela, e escolher um tópico abre a ficha, que é o próprio caderno (dá para escrever ali).
+ * Fichário (refeito em 27/12, igual à prévia): a coluna do lado tem todos os tópicos (os vazios mais apagados) e as favoritas;
+ * a página principal mostra só o que ela escreveu: abertas há pouco, divisórias e as páginas em galeria, tabela ou lista.
+ * Escolher um tópico abre a página dele, que é o próprio caderno.
  */
 export function FicharioPage() {
   const data = useStudyData()
+  const actions = useStudyActions()
   const [sel, setSel] = useStudySel('/pilares/estudos/fichario')
+  const [q, setQ] = useState('')
+  const [open, setOpen] = useState(false)
+  const [creating, setCreating] = useState(false)
   const nodes = useMemo(() => buildStudyTree(data, { topics: true, count: (t) => (hasContent(data.noteOf.get(t.id)?.blocks ?? []) ? 1 : 0), hasNote: (t) => hasContent(data.noteOf.get(t.id)?.blocks ?? []) }), [data])
-  const name = selName(nodes, sel, data)
-  const title = name ? `Fichário de ${name}` : 'Fichário Geral'
-  const color = sel.a ? AREA_TAB_COLORS[sel.a] : STUDY_COLOR
-  const rootCount = nodes.reduce((s, n) => s + n.count, 0)
+  const favorites = useMemo(() => data.topics.filter((t) => t.favorite).flatMap((t) => findNode(nodes, `t:${t.id}`) ?? []), [data.topics, nodes])
   const topic = sel.t ? data.topicById.get(sel.t) : undefined
+  // aberta por um link curto (só o tópico): a coluna mostra o caminho inteiro
+  const at = (topic && findNode(nodes, `t:${topic.id}`)?.sel) || sel
+  const go = (s: StudySel) => {
+    setQ('')
+    setSel(s)
+  }
+  const search = () => {
+    setOpen(true)
+    requestAnimationFrame(() => document.querySelector<HTMLInputElement>('.fch-tree input')?.focus())
+  }
+  const column = <TreeButton open={open} onOpen={setOpen} />
   return (
-    <StudyShell
-      id="fichario"
-      color={color}
-      nodes={nodes}
-      sel={sel}
-      onSel={setSel}
-      treeLabel="Divisórias do fichário"
-      rootLabel="Fichário Geral"
-      rootCount={rootCount}
-      crumbs={shellCrumbs(nodes, sel, 'Fichário Geral')}
-      title={title}
-      back={<AreaBack sel={sel} data={data} />}
-    >
-      {data.loading ? <p className="nbp-status">Abrindo o fichário…</p> : topic ? <FichaPage key={topic.id} t={topic} data={data} nodes={nodes} sel={sel} setSel={setSel} /> : <Fichas data={data} nodes={nodes} sel={sel} setSel={setSel} title={title} />}
+    <StudyShell color={sel.a ? AREA_TAB_COLORS[sel.a] : STUDY_COLOR} nodes={nodes} sel={at} onSel={go} q={q} onQ={setQ} favorites={favorites} onNew={() => setCreating(true)} open={open} onOpen={setOpen}>
+      {data.loading ? (
+        <p className="nbp-status">Abrindo o fichário…</p>
+      ) : topic && !q.trim() ? (
+        <FichaPage key={topic.id} t={topic} data={data} nodes={nodes} sel={sel} setSel={go} column={column} onSearch={search} />
+      ) : (
+        <Fichas data={data} nodes={nodes} sel={topic ? {} : sel} setSel={go} q={q} column={column} onNew={() => setCreating(true)} />
+      )}
+      {creating && <NewPage data={data} actions={actions} sel={sel} onClose={() => setCreating(false)} onCreated={(t) => go(t)} />}
     </StudyShell>
   )
 }
 
-/** As fichas da parte escolhida, em cartões, com busca, filtros e baixar. */
-function Fichas({ data, nodes, sel, setSel, title }: { data: StudyData; nodes: TreeNode[]; sel: StudySel; setSel: (s: StudySel) => void; title: string }) {
-  const [q, setQ] = useState('')
-  const [sort, setSort] = useState<Sort>('atualizadas')
+/** Página nova: é um tópico novo de Estudos (aparece lá também). Sem divisória escolhida, pergunta onde guardar. */
+function NewPage({ data, actions, sel, onClose, onCreated }: { data: StudyData; actions: ReturnType<typeof useStudyActions>; sel: StudySel; onClose: () => void; onCreated: (s: StudySel) => void }) {
+  const [area, setArea] = useState<StudyArea | null>(sel.a ?? null)
+  if (!area)
+    return (
+      <Dialog open onOpenChange={(o) => !o && onClose()} title="Nova página" accent={STUDY_COLOR}>
+        <p className="m-0 mb-3 text-muted">Em qual divisória ela fica?</p>
+        <div className="fch-areas">
+          {STUDY_AREAS.map((a) => (
+            <button key={a} type="button" onClick={() => setArea(a)} style={{ '--c': AREA_TAB_COLORS[a] } as CSSProperties}>
+              <span aria-hidden>{AREA_ICONS[a]}</span> {AREA_LABELS[a]}
+            </button>
+          ))}
+        </div>
+      </Dialog>
+    )
+  const mine = data.groups.filter((g) => g.area === area && (!sel.g || g.id === sel.g || g.parentId === sel.g))
+  // nos idiomas, o nome do idioma vai junto, para não confundir as categorias iguais
+  const groups = mine.map((g) => (g.parentId && data.groupById.get(g.parentId) && !sel.g ? { ...g, name: `${data.groupById.get(g.parentId)!.name} › ${g.name}` } : g))
+  return <NewTopicDialog open onOpenChange={(o) => !o && onClose()} data={data} actions={actions} area={area} groups={groups} group={sel.g ?? null} onCreated={(id) => onCreated({ a: area, t: id })} />
+}
+
+/** Botão com um menuzinho (Filtrar, Ordenar). */
+function BarMenu({ label, icon, on, children }: { label: string; icon: ReactNode; on?: boolean; children: ReactNode }) {
+  return (
+    <Popover.Root>
+      <Popover.Trigger asChild>
+        <button type="button" className={cn('btn btn-secondary btn-sm fch-barbtn', on && 'is-on')}>
+          {icon} {label}
+        </button>
+      </Popover.Trigger>
+      <Popover.Portal>
+        <Popover.Content className="level-pop" align="end" sideOffset={6} collisionPadding={12} aria-label={label}>
+          {children}
+        </Popover.Content>
+      </Popover.Portal>
+    </Popover.Root>
+  )
+}
+function MenuOpt({ on, onClick, children, radio }: { on: boolean; onClick: () => void; children: ReactNode; radio?: boolean }) {
+  return (
+    <button type="button" role={radio ? 'radio' : 'checkbox'} aria-checked={on} className="level-opt" onClick={onClick}>
+      <span>{children}</span>
+      {on && <Check aria-hidden />}
+    </button>
+  )
+}
+
+/** A página principal de uma divisória (ou do Fichário todo). */
+function Fichas({ data, nodes, sel, setSel, q, column, onNew }: { data: StudyData; nodes: TreeNode[]; sel: StudySel; setSel: (s: StudySel) => void; q: string; column: ReactNode; onNew: () => void }) {
+  const pref = usePreference<{ view: View; sort: Sort }>('fichario', { view: 'tabela', sort: 'atualizadas' })
+  const { view, sort } = pref.value
+  const setView = (v: View) => pref.save({ view: v })
+  const setSort = (v: Sort) => pref.save({ sort: v })
   const [favs, setFavs] = useState(false)
   const [recent, setRecent] = useState(false)
-  const [statusF, setStatusF] = useState('')
+  const [statusF, setStatusF] = useState<StudyTopic['status'] | ''>('')
   const [review, setReview] = useState(false)
   const [more, setMore] = useState(1)
-  const all = useMemo<Ficha[]>(
+  const title = selName(nodes, sel, data) ?? 'Fichário'
+  const written = useMemo<Ficha[]>(
     () =>
-      data.topics
-        .filter((t) => topicIn(t, sel, data))
-        .map((t) => {
-          const note = data.noteOf.get(t.id)
-          const has = !!note && hasContent(note.blocks)
-          return { topic: t, note, has, path: topicPath(t, data.groups, data.topics), excerpt: has ? excerpt(note!.blocks) : '', updatedAt: has ? note!.updatedAt : t.updatedAt }
-        }),
+      data.topics.flatMap((t) => {
+        const note = data.noteOf.get(t.id)
+        if (!note || !hasContent(note.blocks) || !topicIn(t, sel, data)) return []
+        return [{ topic: t, note, has: true, path: topicPath(t, data.groups, data.topics), excerpt: excerpt(note.blocks), updatedAt: note.updatedAt }]
+      }),
     [data, sel],
   )
   const weekAgo = new Date(Date.now() - 7 * 864e5).toISOString()
-  const reviewN = all.filter(toReview).length
-  const list = all
+  const reviewN = written.filter(toReview).length
+  const where = (f: Ficha) => f.path.map((p) => p.label).join(', ')
+  const query = q.trim()
+  const list = written
     .filter((f) => {
       if (favs && !f.topic.favorite) return false
-      if (recent && (!f.has || f.updatedAt < weekAgo)) return false
+      if (recent && f.updatedAt < weekAgo) return false
       if (statusF && f.topic.status !== statusF) return false
       if (review && !toReview(f)) return false
-      return !q.trim() || matchesQuery(`${f.topic.title} ${f.note?.plain ?? ''} ${f.path.map((p) => p.label).join(' ')}`, q)
+      return !query || matchesQuery(`${f.topic.title} ${f.note?.plain ?? ''} ${where(f)}`, query)
     })
-    .sort((a, b) => Number(b.has) - Number(a.has) || (sort === 'az' ? a.topic.title.localeCompare(b.topic.title, 'pt-BR') : sort === 'criadas' ? (b.note?.createdAt ?? '').localeCompare(a.note?.createdAt ?? '') : b.updatedAt.localeCompare(a.updatedAt)))
+    .sort((a, b) => (sort === 'az' ? a.topic.title.localeCompare(b.topic.title, 'pt-BR') : sort === 'criadas' ? (b.note?.createdAt ?? '').localeCompare(a.note?.createdAt ?? '') : b.updatedAt.localeCompare(a.updatedAt)))
   const shown = list.slice(0, PAGE * more)
-  const written = all.filter((f) => f.has)
-  const open = (t: StudyTopic) => setSel(findNode(nodes, `t:${t.id}`)?.sel ?? { a: t.area, t: t.id })
+  // buscando, os tópicos ainda vazios com esse nome também aparecem, para abrir e escrever
+  const blank = query ? data.topics.filter((t) => topicIn(t, sel, data) && !written.some((f) => f.topic.id === t.id) && matchesQuery(t.title, query)).slice(0, 12) : []
+  const latest = useMemo(() => {
+    const ids = recentIds()
+    const at = (f: Ficha) => (ids.includes(f.topic.id) ? ids.indexOf(f.topic.id) : 99)
+    return [...written].sort((a, b) => at(a) - at(b) || b.updatedAt.localeCompare(a.updatedAt)).slice(0, 4)
+  }, [written])
+  const here = sel.a ? pathTo(nodes, sel).at(-1) : undefined
+  const parts = (here ? here.kids : nodes).filter((n) => !n.key.startsWith('t:'))
+  const go = (t: StudyTopic) => findNode(nodes, `t:${t.id}`)?.sel ?? { a: t.area, t: t.id }
+  const status = (f: Ficha) => (
+    <span className="ntb-cap" style={{ '--t': toReview(f) ? '#a83a62' : STATUS_COLORS[f.topic.status] } as CSSProperties}>
+      {toReview(f) ? 'Para revisar' : STATUS_LABELS[f.topic.status]}
+    </span>
+  )
+  const card = (f: Ficha) => (
+    <li key={f.topic.id}>
+      <button type="button" onClick={() => setSel(go(f.topic))}>
+        <CoverStrip page={f.note?.page} seed={f.topic.id} />
+        <span aria-hidden>{fichaGlyph(data, f.topic)}</span>
+        <b>{f.topic.title}</b>
+        <small>{where(f)}</small>
+        <small>{updatedLabel(f.updatedAt)}</small>
+      </button>
+    </li>
+  )
+  const filtering = favs || recent || review || !!statusF
   return (
-    <div className="fch-body">
-      <div className="filter-bar toolbar-row" role="group" aria-label="Filtros do fichário">
-        <DownloadMenu
-          className="es-fold-dl"
-          title="Baixar do fichário"
-          options={[{ key: 'todo', label: sel.a ? 'Estas fichas todas' : 'O fichário todo', hint: `${written.length === 1 ? '1 ficha' : `${written.length} fichas`} com anotação, com as divisórias como capítulos` }]}
-          build={() => {
-            const chap = (f: Ficha) => f.path.map((p) => p.label).join(' › ')
-            const src = [...written].sort((a, b) => chap(a).localeCompare(chap(b), 'pt-BR') || a.topic.title.localeCompare(b.topic.title, 'pt-BR'))
-            return { title, sub: src.length === 1 ? '1 ficha' : `${src.length} fichas`, sections: src.map((f) => noteSection(f.topic.title, f.note!.blocks, { chapter: chap(f), status: STATUS_LABELS[f.topic.status] })) }
-          }}
-        />
-        <SearchBox value={q} onChange={setQ} label="Buscar nas anotações" placeholder={sel.a ? 'Buscar nestas fichas' : 'Buscar no fichário todo'} />
-        <PillSelect label="Ordem" value={sort} onChange={setSort} options={[{ value: 'atualizadas', label: 'Atualizadas' }, { value: 'criadas', label: 'Criadas' }, { value: 'az', label: 'A–Z' }]} />
-        <PillSelect label="Status" value={statusF} neutral="" onChange={setStatusF} options={[{ value: '', label: 'Todos' }, ...STATUS_ORDER.map((s) => ({ value: s, label: STATUS_LABELS[s] }))]} />
-        <button type="button" className="chip chip-sm" aria-pressed={review} onClick={() => setReview((v) => !v)}>
-          Para revisar {reviewN}
-        </button>
-        <button type="button" className="chip chip-sm" aria-pressed={recent} onClick={() => setRecent((v) => !v)}>
-          Recentes (7 dias)
-        </button>
-        <FavFilter on={favs} onChange={setFavs} />
+    <div className="fch-home-page">
+      <div className="fch-bar">
+        {column}
+        <ShellCrumbs crumbs={shellCrumbs(nodes, sel, 'Fichário')} onSel={setSel} />
+        <StudyMenuButton />
       </div>
-      <p className="fch-sum">
-        {all.length === 1 ? '1 tópico' : `${all.length} tópicos`} · {written.length === 1 ? '1 com anotação' : `${written.length} com anotação`}
-      </p>
-      {list.length === 0 ? (
-        <p className="item-empty">Nenhuma ficha com esses filtros.</p>
-      ) : (
-        <ul className="es-fold-cards fch-cards" aria-label="Anotações">
-          {shown.map((f) => (
-            <li key={f.topic.id}>
-              <button type="button" className={cn('es-fcard fch-fcard', !f.has && 'is-empty')} onClick={() => open(f.topic)} style={{ '--c': fichaColor(data, f.topic) } as CSSProperties}>
-                <span className="fch-ic" aria-hidden>
-                  {fichaGlyph(data, f.topic)}
-                </span>
-                <span className="fch-body">
-                <span className="es-fcard-top">
-                  <b>
-                    {f.topic.title}
-                  </b>
-                  {f.has && <small>{updatedLabel(f.updatedAt)}</small>}
-                </span>
-                <span className="es-crumb">{f.path.map((p) => p.label).join(' › ')}</span>
-                {f.has ? <span className="es-note-ex">{f.excerpt}</span> : <span className="es-note-ex is-empty">Ainda sem anotação</span>}
-                <span className="es-fcard-chips">
-                  <span className="es-tag" style={{ '--c': STATUS_COLORS[f.topic.status] } as CSSProperties}>
-                    {STATUS_LABELS[f.topic.status]}
-                  </span>
-                  {toReview(f) && <span className="es-tag is-review">Revisar</span>}
-                  {f.topic.favorite && <Heart className="h-3.5 w-3.5 fill-current text-[color:var(--v-brand)]" aria-label="favorita" />}
-                </span>
-                </span>
+      <AreaBack sel={sel} data={data} />
+      <header>
+        <h1 className="fch-title">{title}</h1>
+        <p className="fch-sum">{written.length === 1 ? '1 página escrita' : `${written.length} páginas escritas`}</p>
+      </header>
+      {!query && latest.length > 0 && (
+        <section aria-label="Abertas há pouco">
+          <h2 className="fch-h2">Abertas há pouco</h2>
+          <ul className="esh-pages">{latest.map(card)}</ul>
+        </section>
+      )}
+      {!query && parts.length > 0 && (
+        <section aria-label="Divisórias">
+          <h2 className="fch-h2">Divisórias</h2>
+          <ul className="fch-parts">
+            {parts.map((n) => (
+              <li key={n.key}>
+                <button type="button" onClick={() => setSel(n.sel)} style={{ '--c': n.color ?? here?.color ?? (sel.a ? AREA_TAB_COLORS[sel.a] : STUDY_COLOR) } as CSSProperties}>
+                  <span aria-hidden>{n.mark}</span>
+                  <b>{n.label}</b>
+                  <small>{n.count === 0 ? 'sem páginas ainda' : n.count === 1 ? '1 página' : `${n.count} páginas`}</small>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+      <section aria-label="Páginas escritas" className="fch-list">
+        <div className="fch-listbar">
+          <div className="ntb-modes" role="group" aria-label="Como ver as páginas">
+            {(['galeria', 'tabela', 'lista'] as const).map((v) => (
+              <button key={v} type="button" aria-pressed={view === v} onClick={() => setView(v)}>
+                {v === 'galeria' ? 'Galeria' : v === 'tabela' ? 'Tabela' : 'Lista'}
               </button>
-            </li>
-          ))}
-        </ul>
-      )}
-      {list.length > shown.length && (
-        <Button variant="secondary" className="self-center" onClick={() => setMore((m) => m + 1)}>
-          Mostrar mais ({list.length - shown.length})
-        </Button>
-      )}
-      {review && reviewN > 0 && <p className="fch-sum">Abra a ficha para ler e marcar como revisada.</p>}
+            ))}
+          </div>
+          <DownloadMenu
+            className="es-fold-dl"
+            title="Baixar do fichário"
+            options={[{ key: 'todo', label: sel.a ? 'Estas páginas todas' : 'O fichário todo', hint: `${written.length === 1 ? '1 página' : `${written.length} páginas`}, com as divisórias como capítulos` }]}
+            build={() => {
+              const chap = (f: Ficha) => f.path.map((p) => p.label).join(' › ')
+              const src = [...written].sort((a, b) => chap(a).localeCompare(chap(b), 'pt-BR') || a.topic.title.localeCompare(b.topic.title, 'pt-BR'))
+              return { title: sel.a ? `Fichário de ${title}` : title, sub: src.length === 1 ? '1 página' : `${src.length} páginas`, sections: src.map((f) => noteSection(f.topic.title, f.note!.blocks, { chapter: chap(f), status: STATUS_LABELS[f.topic.status] })) }
+            }}
+          />
+          <BarMenu label="Filtrar" icon={<ListFilter aria-hidden />} on={filtering}>
+            <MenuOpt on={review} onClick={() => setReview(!review)}>
+              Para revisar <small>{reviewN}</small>
+            </MenuOpt>
+            <MenuOpt on={favs} onClick={() => setFavs(!favs)}>
+              Favoritas
+            </MenuOpt>
+            <MenuOpt on={recent} onClick={() => setRecent(!recent)}>
+              Dos últimos 7 dias
+            </MenuOpt>
+            <div role="radiogroup" aria-label="Status" className="fch-pop-group">
+              {(['', ...STATUS_ORDER] as const).map((s) => (
+                <MenuOpt key={s || 'todos'} radio on={statusF === s} onClick={() => setStatusF(s)}>
+                  {s ? STATUS_LABELS[s] : 'Todos os status'}
+                </MenuOpt>
+              ))}
+            </div>
+          </BarMenu>
+          <BarMenu label="Ordenar" icon={<ArrowUpDown aria-hidden />}>
+            <div role="radiogroup" aria-label="Ordenar">
+              {([['atualizadas', 'Mexidas por último'], ['criadas', 'Criadas por último'], ['az', 'De A a Z']] as const).map(([v, l]) => (
+                <MenuOpt key={v} radio on={sort === v} onClick={() => setSort(v)}>
+                  {l}
+                </MenuOpt>
+              ))}
+            </div>
+          </BarMenu>
+          <Button size="sm" onClick={onNew}>
+            <Plus /> Página
+          </Button>
+        </div>
+        {list.length === 0 ? (
+          <p className="item-empty">{written.length === 0 ? 'Nenhuma página escrita aqui ainda. Escolha um tópico na coluna do lado ou crie uma página.' : 'Nenhuma página com essa busca ou filtro.'}</p>
+        ) : view === 'galeria' ? (
+          <ul className="esh-pages" aria-label="Anotações">
+            {shown.map(card)}
+          </ul>
+        ) : view === 'lista' ? (
+          <ul className="fch-lines" aria-label="Anotações">
+            {shown.map((f) => (
+              <li key={f.topic.id}>
+                <button type="button" onClick={() => setSel(go(f.topic))}>
+                  <span aria-hidden>{fichaGlyph(data, f.topic)}</span>
+                  <span>
+                    <b>{f.topic.title}</b>
+                    <small>{f.excerpt || where(f)}</small>
+                  </span>
+                  <small>{updatedLabel(f.updatedAt)}</small>
+                </button>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <table className="fch-table" aria-label="Anotações">
+            <thead>
+              <tr>
+                <th><Type aria-hidden /> Página</th>
+                <th className="is-where"><FolderTree aria-hidden /> Onde está</th>
+                <th><CircleDot aria-hidden /> Status</th>
+                <th><Calendar aria-hidden /> Mexi em</th>
+              </tr>
+            </thead>
+            <tbody>
+              {shown.map((f) => (
+                <tr key={f.topic.id}>
+                  <td>
+                    <button type="button" onClick={() => setSel(go(f.topic))}>
+                      <span aria-hidden>{fichaGlyph(data, f.topic)}</span> <b>{f.topic.title}</b>
+                    </button>
+                  </td>
+                  <td className="is-where">{where(f)}</td>
+                  <td>{status(f)}</td>
+                  <td>{updatedLabel(f.updatedAt)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
+        {list.length > shown.length && (
+          <Button variant="secondary" className="self-center" onClick={() => setMore((m) => m + 1)}>
+            Mostrar mais ({list.length - shown.length})
+          </Button>
+        )}
+        {blank.length > 0 && (
+          <div>
+            <p className="fch-k">Tópicos ainda vazios</p>
+            <ul className="fch-lines" aria-label="Tópicos ainda vazios">
+              {blank.map((t) => (
+                <li key={t.id}>
+                  <button type="button" onClick={() => setSel(go(t))}>
+                    <span aria-hidden>{fichaGlyph(data, t)}</span>
+                    <span>
+                      <b>{t.title}</b>
+                      <small>{topicPath(t, data.groups, data.topics).map((p) => p.label).join(', ')}</small>
+                    </span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+      </section>
     </div>
   )
 }
 
-/** A ficha aberta: o caderno do tópico, numa página larga (arraste a beirada para alargar). */
-function FichaPage({ t, data, nodes, sel, setSel }: { t: StudyTopic; data: StudyData; nodes: TreeNode[]; sel: StudySel; setSel: (s: StudySel) => void }) {
+/** A página aberta: capa, ícone, propriedades e o caderno do tópico. */
+function FichaPage({ t, data, nodes, sel, setSel, column, onSearch }: { t: StudyTopic; data: StudyData; nodes: TreeNode[]; sel: StudySel; setSel: (s: StudySel) => void; column: ReactNode; onSearch: () => void }) {
   const actions = useStudyActions()
   const openFull = useOpenFullItem()
   const navigate = useNavigate()
   const note = data.noteOf.get(t.id)
   const [blocks, setBlocks] = useStudyNote(t, note)
-  const paper = useStoredSize('ficha', 860, 520, 2400)
-  const group = t.groupId ? data.groupById.get(t.groupId) : undefined
-  const parentGroup = group?.parentId ? data.groupById.get(group.parentId) : undefined
-  const color = t.kind === 'pais' ? (t.info.c1 ?? group?.color ?? STUDY_COLOR) : (parentGroup?.color ?? group?.color ?? AREA_TAB_COLORS[t.area])
-  const icon = topicGlyph(t) ?? ((group ?? parentGroup) && groupGlyph((group ?? parentGroup)!, 'continent-shape is-hero')) ?? '📘'
-  const has = !!note && hasContent(note.blocks)
-  const f: Ficha = { topic: t, note, has, path: [], excerpt: '', updatedAt: note?.updatedAt ?? t.updatedAt }
+  const [page, setPage] = useNotePage(t, note)
+  const own = findNode(nodes, `t:${t.id}`)?.sel ?? sel
+  const f: Ficha = { topic: t, note, has: !!note && hasContent(note.blocks), path: [], excerpt: '', updatedAt: note?.updatedAt ?? t.updatedAt }
   const subs = data.topics.filter((x) => x.parentId === t.id)
-  const up = pathTo(nodes, sel).slice(-2, -1)[0]
+  const up = pathTo(nodes, own).slice(-2, -1)[0]
+  useEffect(() => markOpened(t.id), [t.id])
+  // as propriedades que ela já usou em outras páginas (uma de cada nome), com as cápsulas delas
+  const known = useMemo(() => {
+    const seen = new Map<string, NoteProp>()
+    for (const n of data.noteOf.values()) if (n.topicId !== t.id) for (const p of n.page?.props ?? []) if (!seen.has(`${p.name.toLowerCase()}|${p.type}`)) seen.set(`${p.name.toLowerCase()}|${p.type}`, p)
+    return [...seen.values()]
+  }, [data.noteOf, t.id])
   return (
-    <article className="fch-paper" aria-label={`Ficha: ${t.title}`} style={{ '--c': color, '--paper-w': `${paper.size}px` } as CSSProperties}>
-      <ResizeHandle label="Largura da página" {...paper} factor={2} className="fch-paper-rs" />
-      <div className="fch-paper-top">
-        <button type="button" className="es-fold-back" onClick={() => setSel(up?.sel ?? { a: t.area })}>
-          ← Voltar às fichas{up ? ` de ${up.label}` : ''}
+    <article className={cn('pg', page.wide && 'is-wide')} aria-label={`Ficha: ${t.title}`} style={{ '--c': fichaColor(data, t) } as CSSProperties}>
+      <div className="fch-bar">
+        {column}
+        <button type="button" className="icon-btn icon-btn-sm" aria-label={`Voltar às fichas${up ? ` de ${up.label}` : ''}`} title="Voltar" onClick={() => setSel(up?.sel ?? { a: t.area })}>
+          <ArrowLeft className="h-4 w-4" />
         </button>
-        <span className="fch-paper-acts">
-          <WidthButton
-            look={{ width: paper.size === 720 ? 'estreita' : paper.size === 1040 ? 'larga' : paper.size >= 2400 ? 'inteira' : 'livre' }}
-            onChange={(p) => paper.setSize(p.width === 'estreita' ? 720 : p.width === 'larga' ? 1040 : 2400)}
-          />
-          <DownloadMenu title="Baixar esta ficha" options={[{ key: 'ficha', label: 'Só esta ficha', hint: `${t.title}, com todas as páginas` }]} build={() => ({ title: t.title, sub: topicPath(t, data.groups, data.topics).map((c) => c.label).join(' › '), sections: [noteSection(t.title, blocks, { status: STATUS_LABELS[t.status] })] })} />
+        <ShellCrumbs crumbs={shellCrumbs(nodes, own, 'Fichário')} onSel={setSel} />
+        <span className="fch-acts">
+          <button type="button" className="icon-btn icon-btn-sm" aria-label="Buscar no fichário" title="Buscar" onClick={onSearch}>
+            <Search className="h-4 w-4" />
+          </button>
           <button type="button" className="icon-btn icon-btn-sm" aria-pressed={t.favorite} aria-label={t.favorite ? `Tirar ${t.title} dos favoritos` : `Favoritar ${t.title}`} onClick={() => actions.toggle(t, 'favorite')}>
             <Heart className={cn('h-4 w-4', t.favorite && 'fill-current text-[color:var(--v-brand)]')} />
           </button>
-          <Button size="sm" variant="ghost" onClick={() => navigate({ to: '/pilares/estudos/caderno/$id', params: { id: t.id } } as never)}>
-            <Maximize2 /> Caderno em página inteira
+          <DownloadMenu className="is-icon" title="Baixar esta ficha" options={[{ key: 'ficha', label: 'Só esta ficha', hint: `${t.title}, com todas as páginas` }]} build={() => ({ title: t.title, sub: topicPath(t, data.groups, data.topics).map((c) => c.label).join(' › '), sections: [noteSection(t.title, blocks, { status: STATUS_LABELS[t.status] })] })} />
+          <button type="button" className="pg-wide" aria-pressed={!!page.wide} aria-label="Página larga" title="Página larga" onClick={() => setPage({ wide: !page.wide })}>
+            <MoveHorizontal aria-hidden /> <span>Página larga</span>
+          </button>
+          <CardMenu label="Mais opções da página">
+            <button type="button" className="card-menu-item" onClick={() => openFull('estudo', t.id)}>
+              Abrir a página do tópico
+            </button>
+            <button type="button" className="card-menu-item" onClick={() => navigate({ to: '/pilares/estudos/caderno/$id', params: { id: t.id } } as never)}>
+              Caderno em página inteira
+            </button>
+          </CardMenu>
+        </span>
+      </div>
+      <PageCover page={page} seed={t.id} onChange={setPage} />
+      <div className="pg-in">
+        <IconPicker value={t.info.icon} label={`Ícone de ${t.title}`} onPick={(v) => actions.patchTopic(t.id, { info: v ? { ...t.info, icon: v } : Object.fromEntries(Object.entries(t.info).filter(([k]) => k !== 'icon')) })}>
+          <button type="button" className="pg-icon" aria-label={`Mudar o ícone de ${t.title}`} title="Trocar o ícone">
+            {fichaGlyph(data, t)}
+          </button>
+        </IconPicker>
+        <h1 className="pg-title">{t.title}</h1>
+        <PageProps t={t} props={page.props ?? []} known={known} actions={actions} onChange={(props) => setPage({ props })} />
+        {subs.length > 0 && (
+          <ul className="nbp-kids" aria-label="Subtópicos">
+            {subs.map((s) => (
+              <li key={s.id}>
+                <button type="button" className="nbp-kid" onClick={() => setSel(findNode(nodes, `t:${s.id}`)?.sel ?? { a: s.area, t: s.id })}>
+                  {s.title}
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+        <Notebook bare lookKey={t.id} blocks={blocks} onChange={setBlocks} color={fichaColor(data, t)} label={`Anotação de ${t.title}`} extras={{ pageTitle: (ref) => data.topicById.get(ref)?.title ?? null, onOpenPage: (ref) => openFull('estudo', ref) }} />
+        <div className="es-fold-actions">
+          {toReview(f) && <Button onClick={() => actions.toggle(t, 'reviewed')}>Marcar como revisada</Button>}
+          <Button variant="secondary" onClick={() => openFull('estudo', t.id)}>
+            Abrir a página do tópico
           </Button>
-        </span>
-      </div>
-      <div className="nbp-icon" aria-hidden>
-        {icon}
-      </div>
-      <h2 className="fch-ficha-title">{t.title}</h2>
-      <span className="es-fcard-chips">
-        <span className="es-tag" style={{ '--c': STATUS_COLORS[t.status] } as CSSProperties}>
-          {STATUS_LABELS[t.status]}
-        </span>
-        {toReview(f) && <span className="es-tag is-review">Revisar</span>}
-        <small className="text-muted">{has ? `atualizada ${updatedLabel(f.updatedAt)}` : 'ainda sem anotação: é só escrever aqui'}</small>
-      </span>
-      {subs.length > 0 && (
-        <ul className="nbp-kids" aria-label="Subtópicos">
-          {subs.map((s) => (
-            <li key={s.id}>
-              <button type="button" className="nbp-kid" onClick={() => setSel(findNode(nodes, `t:${s.id}`)?.sel ?? { a: s.area, t: s.id })}>
-                {s.title}
-              </button>
-            </li>
-          ))}
-        </ul>
-      )}
-      <Notebook bare lookKey={t.id} blocks={blocks} onChange={setBlocks} color={color} label={`Anotação de ${t.title}`} extras={{ pageTitle: (ref) => data.topicById.get(ref)?.title ?? null, onOpenPage: (ref) => openFull('estudo', ref) }} />
-      <div className="es-fold-actions">
-        {toReview(f) && <Button onClick={() => actions.toggle(t, 'reviewed')}>Marcar como revisada</Button>}
-        <Button variant="secondary" onClick={() => openFull('estudo', t.id)}>
-          Abrir a página do tópico
-        </Button>
+        </div>
       </div>
     </article>
   )
@@ -332,7 +536,12 @@ export function BibliotecaPage() {
     <>
       <PageHeader page={pageByKey('estudos-biblioteca')!} />
       <div className={WRAP}>
-        <AreaBack sel={sel} data={data} />
+        <div className="flex flex-wrap items-center gap-2">
+          <AreaBack sel={sel} data={data} />
+          <Link to={'/pilares/estudos/materiais' as never} search={sel as never} className="btn btn-secondary btn-sm ml-auto">
+            Materiais {data.materials.length || ''}
+          </Link>
+        </div>
         {/* 22/12: a busca, o tipo, os favoritos e a contagem sobem para a linha da escolha da parte */}
         <StudyLibrary key={JSON.stringify(sel)} sel={sel} scope={<ScopePick nodes={nodes} sel={sel} onSel={setSel} />} />
       </div>
@@ -360,12 +569,12 @@ function fichaGroups(data: StudyData, t: StudyTopic) {
   const parent = group?.parentId ? data.groupById.get(group.parentId) : undefined
   return { group, parent }
 }
-function fichaGlyph(data: StudyData, t: StudyTopic) {
+export function fichaGlyph(data: StudyData, t: StudyTopic) {
   const { group, parent } = fichaGroups(data, t)
   const parentTopic = t.parentId ? data.topicById.get(t.parentId) : undefined
   return topicGlyph(t) || (parentTopic && topicGlyph(parentTopic)) || (group && groupGlyph(group, 'continent-shape')) || (parent && groupGlyph(parent, 'continent-shape')) || '📘'
 }
-function fichaColor(data: StudyData, t: StudyTopic) {
+export function fichaColor(data: StudyData, t: StudyTopic) {
   const { group, parent } = fichaGroups(data, t)
   return t.kind === 'pais' ? (t.info.c1 ?? group?.color ?? STUDY_COLOR) : (parent?.color ?? group?.color ?? STUDY_COLOR)
 }
