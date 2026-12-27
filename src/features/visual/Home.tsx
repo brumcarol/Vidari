@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState, type CSSProperties } from 'react'
+import { useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { ArrowRight, Camera, ImagePlus, LayoutDashboard, NotebookPen, Palette, Shirt } from 'lucide-react'
 import { Button } from '@/design-system/components'
 import { useInsert } from '@/data/hooks'
@@ -6,7 +6,6 @@ import { matches } from '@/domain/visual'
 import { cn } from '@/lib/cn'
 import { Photo } from '../explore/PhotoField'
 import { SearchBox } from '../common/SearchBox'
-import { PARTS } from './meta'
 import { Empty, HypothesisCard, PaletteStrip, useImportImages, useVisualNav, VHead } from './parts'
 import { DiaryWriteDialog } from '../links/DiaryWrite'
 import { styleItems, termItems, useAnswerMap, useHypotheses, useVisualActions, type Visual } from './useVisual'
@@ -22,59 +21,96 @@ import { useOpenItem } from '../item/useOpenItem'
 
 /** Meu universo visual: o início da Identidade Visual (15/12: sem o seletor Descoberta/Criação, as duas partes juntas). */
 export function VisualHome({ v }: { v: Visual }) {
-  const nav = useVisualNav()
   const [q, setQ] = useState('')
-  const map = useAnswerMap(v.answers)
-  const totals = journeyTotals(map)
-  const info: Record<string, string> = {
-    jornada: `${totals.stagesDone} de ${totals.stages} etapas`,
-    sobre: aboutInfo(map),
-    biblioteca: `${styleItems(v.library).length} estilos · ${termItems(v.library).length} termos`,
-    laboratorio: `${v.looks.filter((l) => !l.archived).length} combinações`,
-    estilo: `${v.traits.filter((t) => t.status === 'aceita').length} itens no perfil`,
-    arquivo: `${v.refs.filter((r) => !r.archived).length} referências`,
-    paineis: `${v.panels.filter((p) => !p.archived).length} painéis`,
-    evolucao: `${v.snapshots.length} ${v.snapshots.length === 1 ? 'momento' : 'momentos'}`,
-  }
   return (
     <div className="flex flex-col gap-6">
-      <section className="vi-hero">
-        <div className="min-w-0 flex-1">
-          <h2 className="vi-h1">Meu universo visual</h2>
-          <p className="vi-lead">Uma jornada sem fim para descobrir do que você gosta. O app ensina, mostra referências e propõe experiências; o que aparece sobre você são hipóteses que você aceita, edita ou recusa.</p>
-        </div>
-      </section>
-      <div className="flex flex-wrap items-center gap-3">
-        <SearchBox value={q} onChange={setQ} label="Buscar em toda a Identidade Visual" className="vi-search" />
-      </div>
+      <StyleHero v={v} search={<SearchBox value={q} onChange={setQ} label="Buscar em toda a Identidade Visual" className="tb-search" />} />
       {q.trim() ? (
         <SearchResults v={v} q={q} />
       ) : (
         <>
-          <ul className="vi-parts">
-            {PARTS.filter((p) => p.key !== 'inicio').map((p) => (
-              <li key={p.key}>
-                <button type="button" className="vi-part" style={{ '--c': p.color } as CSSProperties} onClick={() => nav.go(p.key)}>
-                  <span className="vi-part-ico">
-                    <p.icon aria-hidden />
-                  </span>
-                  <b>{p.label}</b>
-                  <small>{info[p.key]}</small>
-                </button>
-              </li>
-            ))}
-          </ul>
+          <CreateCards v={v} />
           <section className="flex flex-col gap-3" aria-label="Descobrir do que eu gosto">
-            <VHead title="Descobrir do que eu gosto" text="Responder a Jornada, olhar as hipóteses e conhecer você melhor em Sobre mim." />
             <Discovery v={v} />
           </section>
-          <section className="flex flex-col gap-3" aria-label="Criar">
-            <VHead title="Criar" text="Paletas, painéis, combinações e referências, sem precisar terminar a Jornada." />
+          <section className="flex flex-col gap-3" aria-label="O que você já criou">
             <Creation v={v} />
           </section>
         </>
       )}
     </div>
+  )
+}
+
+const EMPTY_COLORS = ['var(--v-brand)', 'color-mix(in srgb, var(--v-brand) 55%, var(--v-surface))', 'color-mix(in srgb, var(--v-brand) 30%, var(--v-surface))', 'color-mix(in srgb, var(--v-brand) 18%, var(--v-surface))', 'color-mix(in srgb, var(--v-brand) 75%, var(--v-ink))']
+
+/** O alto da página: as cores dela (da paleta favorita ou da mais recente) e o que o estilo parece até agora, sempre das respostas dela. */
+function StyleHero({ v, search }: { v: Visual; search: ReactNode }) {
+  const nav = useVisualNav()
+  const openItem = useOpenItem()
+  const map = useAnswerMap(v.answers)
+  const totals = journeyTotals(map)
+  const next = nextStep(map)
+  const hyps = useHypotheses(v)
+  const profile = v.traits.filter((t) => t.side === 'perfil' && t.status === 'aceita').map((t) => t.text)
+  const words = (profile.length ? profile : hyps.map((h) => h.text)).slice(0, 3).map((t, i) => (i ? t.charAt(0).toLowerCase() + t.slice(1) : t))
+  const pal = v.palettes.filter((p) => !p.archived && p.colors.length).sort((a, b) => Number(b.favorite) - Number(a.favorite))[0]
+  const colors = pal ? pal.colors.map((c) => c.hex) : EMPTY_COLORS
+  const about = aboutInfo(map)
+  return (
+    <section className="vi-card vi-style" aria-label="Até agora, o seu estilo">
+      <button type="button" className="vi-style-colors" onClick={() => (pal ? openItem('paleta', pal.id) : nav.go('biblioteca', { aba: 'paletas' }))} aria-label={pal ? `Abrir a paleta ${pal.name}` : 'Criar a primeira paleta'}>
+        {Array.from({ length: 5 }, (_, i) => (
+          <i key={i} style={{ background: colors[i % colors.length] }} />
+        ))}
+      </button>
+      <div>
+        {search}
+        <small>{words.length ? 'Até agora, o seu estilo parece' : 'O seu estilo'}</small>
+        <h2>{words.length ? `${words.slice(0, -1).join(', ')}${words.length > 1 ? ' e ' : ''}${words[words.length - 1]}` : 'Ainda em descoberta'}</h2>
+        <small>{profile.length ? 'do que você aceitou no seu perfil' : words.length ? 'hipóteses das suas respostas; você aceita ou recusa' : 'responda a Jornada e as hipóteses aparecem aqui'}</small>
+        <small>
+          {totals.stagesDone} de {totals.stages} etapas da jornada{about ? ` · ${about}` : ''}
+        </small>
+        <span>
+          <Button onClick={() => nav.go('jornada', next ? { aba: next.stage.key } : {})}>{totals.stagesDone || map.size ? 'Continuar a jornada' : 'Começar a jornada'}</Button>
+          <Button variant="secondary" onClick={() => nav.go('estilo', { aba: 'perfil' })}>
+            Ver hipóteses
+          </Button>
+        </span>
+      </div>
+    </section>
+  )
+}
+
+function CreateCards({ v }: { v: Visual }) {
+  const nav = useVisualNav()
+  const insPal = useInsert('visual_palettes')
+  const insLook = useInsert('visual_looks')
+  return (
+    <ul className="create-blocks is-3 vi-create" aria-label="Criar">
+      <li>
+        <button type="button" className="create-block" style={{ '--c': '#6b4a9a' } as CSSProperties} onClick={() => nav.go('biblioteca', { aba: 'paletas', id: insPal.mutate(newPalette(v.palettes.length)) })}>
+          <span className="create-block-icon"><Palette aria-hidden /></span>
+          <b>Nova paleta</b>
+          <small>Escolher cores, dar nomes e papéis.</small>
+        </button>
+      </li>
+      <li>
+        <button type="button" className="create-block" style={{ '--c': '#a8335f' } as CSSProperties} onClick={() => nav.go('paineis', { aba: 'novo' })}>
+          <span className="create-block-icon"><LayoutDashboard aria-hidden /></span>
+          <b>Novo painel</b>
+          <small>Colar referências, com modelo ou livre.</small>
+        </button>
+      </li>
+      <li>
+        <button type="button" className="create-block" style={{ '--c': '#3f6799' } as CSSProperties} onClick={() => nav.go('laboratorio', { id: insLook.mutate({ name: `Combinação ${v.looks.length + 1}`, parts: {}, baseId: null, notes: null, tags: [], favorite: false, archived: false, position: Date.now() }) })}>
+          <span className="create-block-icon"><Shirt aria-hidden /></span>
+          <b>Montar um look</b>
+          <small>No Laboratório, com as suas cores.</small>
+        </button>
+      </li>
+    </ul>
   )
 }
 
@@ -156,8 +192,6 @@ function Discovery({ v }: { v: Visual }) {
 function Creation({ v }: { v: Visual }) {
   const openItem = useOpenItem()
   const nav = useVisualNav()
-  const insPal = useInsert('visual_palettes')
-  const insLook = useInsert('visual_looks')
   const [diary, setDiary] = useState(false)
   const refMap = useMemo(() => new Map(v.refs.map((r) => [r.id, r])), [v.refs])
   const lookMap = useMemo(() => new Map(v.looks.map((l) => [l.id, l])), [v.looks])
@@ -166,28 +200,7 @@ function Creation({ v }: { v: Visual }) {
   const refs = v.refs.filter((r) => !r.archived).slice(0, 8)
   return (
     <div className="flex flex-col gap-5">
-      <ul className="create-blocks is-3" aria-label="Criar">
-        <li>
-          <button type="button" className="create-block" style={{ '--c': '#8a3f8f' } as CSSProperties} onClick={() => nav.go('biblioteca', { aba: 'paletas', id: insPal.mutate(newPalette(v.palettes.length)) })}>
-            <span className="create-block-icon"><Palette aria-hidden /></span>
-            <b>Nova paleta</b>
-            <small>Escolha cores, dê nomes e papéis.</small>
-          </button>
-        </li>
-        <li>
-          <button type="button" className="create-block" style={{ '--c': '#4f5fb0' } as CSSProperties} onClick={() => nav.go('paineis', { aba: 'novo' })}>
-            <span className="create-block-icon"><LayoutDashboard aria-hidden /></span>
-            <b>Novo painel</b>
-            <small>Comece por um modelo ou pelo editor livre.</small>
-          </button>
-        </li>
-        <li>
-          <button type="button" className="create-block" style={{ '--c': '#a83a5a' } as CSSProperties} onClick={() => nav.go('laboratorio', { id: insLook.mutate({ name: `Combinação ${v.looks.length + 1}`, parts: {}, baseId: null, notes: null, tags: [], favorite: false, archived: false, position: Date.now() }) })}>
-            <span className="create-block-icon"><Shirt aria-hidden /></span>
-            <b>Nova combinação</b>
-            <small>Monte um look no Laboratório.</small>
-          </button>
-        </li>
+      <ul className="create-blocks is-3" aria-label="Guardar e registrar">
         <li>
           <ImportBlock onDone={() => nav.go('arquivo')} />
         </li>
@@ -319,7 +332,7 @@ function aboutInfo(map: Map<string, VisualAnswer>) {
   const season = seasonByKey(map.get('coloracao-resultado')?.choice === 'faz-sentido' ? (map.get('coloracao-resultado')?.data.season as string) : null)
   const shape = map.get('corpo-formato')
   const parts = [season?.name, shape?.choice && shape.choice !== 'nao' ? BODY_SHAPE_LABELS[shape.data.shape as BodyShape] : null].filter(Boolean)
-  return parts.length ? parts.join(' · ') : 'Coloração e Meu corpo'
+  return parts.length ? parts.join(' · ') : ''
 }
 
 /** Bloco “Importar imagens”: o bloco inteiro abre a escolha de fotos (várias de uma vez). */

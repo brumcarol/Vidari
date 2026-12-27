@@ -37,11 +37,14 @@ import { Search } from 'lucide-react'
 
 // Beleza: os usos dos produtos que vêm do check; o código só carrega quando há um check de um cuidado
 const BeautyAutoUses = lazy(() => import('@/features/beauty/UsePrompt').then((m) => ({ default: m.AutoUses })))
+const HouseAutoUses = lazy(() => import('@/features/house/StockUses').then((m) => ({ default: m.HouseAutoUses })))
 function BeautyAsk() {
-  const pending = useBeautyUses((s) => s.queue.length > 0)
-  return pending ? (
+  const beauty = useBeautyUses((s) => s.queue.some((e) => e.beautyTaskId))
+  const house = useBeautyUses((s) => s.queue.some((e) => e.houseTaskId))
+  return beauty || house ? (
     <Suspense fallback={null}>
-      <BeautyAutoUses />
+      {beauty && <BeautyAutoUses />}
+      {house && <HouseAutoUses />}
     </Suspense>
   ) : null
 }

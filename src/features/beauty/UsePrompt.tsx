@@ -8,11 +8,10 @@ import { useBeauty } from './useBeauty'
  * Não mostra nada. Produtos descartados ou finalizados não contam.
  */
 export function AutoUses() {
-  const queue = useBeautyUses((s) => s.queue)
+  const next = useBeautyUses((s) => s.queue.find((e) => e.beautyTaskId))
   const take = useBeautyUses((s) => s.take)
   const beauty = useBeauty()
   const ready = !beauty.isLoading
-  const next = queue[0]
   useEffect(() => {
     if (!ready || !next) return
     const task = beauty.tasks.find((t) => t.id === next.beautyTaskId)

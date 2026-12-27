@@ -358,6 +358,8 @@ export const houseTaskSchema = baseSchema.extend({
   description: z.string().max(4000).nullable().optional(),
   steps: z.array(houseStepSchema).default([]),
   products: z.array(z.string().max(120)).default([]),
+  /** produtos do Estoque e quanto cada vez gasta (27/12) */
+  stockUses: z.array(z.object({ id: z.string().min(1).max(40), qty: z.number().min(0).max(1000000) })).max(40).optional().catch(undefined),
   cautions: z.string().max(2000).nullable().optional(),
   tips: z.string().max(2000).nullable().optional(),
   lastDone: isoDate.nullable().optional(),

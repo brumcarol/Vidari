@@ -500,7 +500,7 @@ Marcar ✔ conforme publicar.
 64. ✔ Mercado: abre também pela Alimentação; Gerar lista bonita e no padrão: receita ou bebida, um dia, período (de/até), dias escolhidos (da semana, de qual semana; ou do mês, de qual mês), semana (escolhe o primeiro dia e calcula o último), mês (escolhe o último dia), só reposição. Escrever a lista à mão e pôr itens avulsos em qualquer lista.
 65. ✔ Lista: foto/ícone, nome, preço médio das últimas compras, marcar o que pegou, quantidade pega e preço dela, total embaixo. Comprar: Finanças (mercado) + Histórico (subpágina) + estoque atualizado, mostrado para conferir. Avaliar no Mercado só o que ela escolher.
 66. ✔ Estoque da casa e de comida: parecidos e mais bonitos; na Casa, subpágina Estoque com filtro geral/alimentos.
-67. Saúde (principal, Médicos, Ocorrências, Progresso) e Beleza (principal, Produtos, Identidade visual, Guarda-roupa) mais bonitas.
+67. ✔ Saúde (principal, Médicos, Ocorrências, Progresso) e Beleza (principal, Produtos, Identidade visual, Guarda-roupa) mais bonitas.
 68. Aparência: mudar totalmente a organização (sem as abas de cima), mantendo as opções; criar paleta mais bonita, com uma página de verdade mostrando tudo o que muda.
 69. Configurações: tudo o que for útil, inclusive informações técnicas.
 Precisa de SQL (status “a caminho” na Wishlist e avaliação de compras).
@@ -512,7 +512,7 @@ Precisa de SQL (status “a caminho” na Wishlist e avaliação de compras).
 73. ✔ Saúde › Semana: deixar claro o que cada dia mostra (vem do que está registrado; legenda; tocar no dia abre).
 74. ✔ Médicos: tocar na especialidade abre a página dela; marcar consulta, exame ou procedimento.
 75. ✔ Progresso: escrito a que período se refere, trocar período e visualização.
-76. Beleza › Produtos: “Quero comprar” é a Wishlist; anotar usos, calcular quanto resta e mandar o que acaba para comprar.
+76. ✔ Beleza › Produtos: “Quero comprar” é a Wishlist; anotar usos, calcular quanto resta e mandar o que acaba para comprar.
 77. Identidade visual: melhorar também as partes de dentro. Configurações: mais coisas úteis.
 
 ## Pedidos de 27/12
@@ -534,8 +534,8 @@ Precisa de SQL (status “a caminho” na Wishlist e avaliação de compras).
 88. Item cadastrado no Estoque entra na Biblioteca da Alimentação só se for alimento, sem duplicar. Dizer a ela qual preencher primeiro.
 
 ### Casa e Beleza
-89. Beleza: “Catálogo de áreas” passa a “Catálogo de beleza”. Novo cuidado: vincular mais de uma coisa (livro, álbum, filme). Cuidados com ícone, como as tarefas da casa.
-90. Casa: na tarefa de um cômodo, escolher o produto do estoque; cada uso desconta. O mesmo com os produtos de beleza.
+89. ✔ Beleza: “Catálogo de áreas” passa a “Catálogo de beleza”. Novo cuidado: vincular mais de uma coisa (livro, álbum, filme). Cuidados com ícone, como as tarefas da casa.
+90. ✔ Casa: na tarefa de um cômodo, escolher o produto do estoque; cada uso desconta. O mesmo com os produtos de beleza.
 91. Tarefas de casa e de beleza aparecem na rotina geral, no calendário (dia, semana, mês) e na rotina delas só nos dias marcados. Organizar a rotina vale nas duas.
 
 ### Calendários (todos: geral, casa, beleza, estudos, espiritualidade, bruxaria, Pombagira…)

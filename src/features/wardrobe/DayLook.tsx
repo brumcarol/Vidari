@@ -7,6 +7,7 @@ import { planState, PLAN_STATE_LABELS, type PlanState } from '@/domain/wardrobe'
 import { addDaysISO, todayISO } from '@/lib/format'
 import { usePreference } from '../prefs/usePreference'
 import { LookCanvas } from './lookView'
+import { ItemPhoto } from './parts'
 import { WARDROBE_PATH } from './search'
 import { useWardrobe, useWardrobeActions } from './useWardrobe'
 
@@ -153,6 +154,48 @@ export function DayLookCard({ date, today }: { date: string; today: string }) {
         )}
       </Dialog>
     </section>
+  )
+}
+
+/** Look de hoje na Beleza: as peças em fotos, com “Usei”; sem look, leva a escolher. */
+export function TodayLook() {
+  const today = todayISO()
+  const { list, w } = useDayLooks(today)
+  const act = useWardrobeActions()
+  const navigate = useNavigate()
+  const it = list[0]
+  const plan = it && w.plans.find((p) => p.id === it.id)
+  const pieces = (it?.look?.itemIds ?? []).map((id) => w.itemById.get(id)).filter((x) => !!x)
+  if (!it)
+    return (
+      <div className="flex flex-col items-start gap-3">
+        <p className="m-0 text-sm text-muted">Nenhum look planejado para hoje.</p>
+        <Button size="sm" variant="secondary" onClick={() => openWardrobeDay(navigate, today)}>
+          <Shirt /> Escolher um look
+        </Button>
+      </div>
+    )
+  return (
+    <div className="bh-look">
+      <ul aria-label={`Peças de ${it.name}`}>
+        {pieces.slice(0, 5).map((p) => (
+          <li key={p.id}>
+            <ItemPhoto item={p} o={w.o} />
+          </li>
+        ))}
+      </ul>
+      <p>
+        <button type="button" className="pend-title" onClick={() => openWardrobeDay(navigate, today)}>
+          {it.name}
+        </button>
+        <small>{[it.period, it.purpose, it.look?.climates[0], it.stateLabel.toLowerCase()].filter(Boolean).join(' · ')}</small>
+        {plan && it.state !== 'usado' && (
+          <Button size="sm" variant="secondary" onClick={() => act.confirmPlan(plan, it.look, w.wears, new Set(w.items.map((i) => i.id)))}>
+            <Check /> Usei
+          </Button>
+        )}
+      </p>
+    </div>
   )
 }
 

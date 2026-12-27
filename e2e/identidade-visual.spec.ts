@@ -8,7 +8,7 @@ test('Identidade Visual: as 9 partes abrem sem erro', async ({ page }) => {
   page.on('pageerror', (e) => errors.push(e.message))
   await page.goto(BASE)
   await expect(page.getByRole('heading', { level: 1, name: 'Identidade Visual' })).toBeVisible()
-  await expect(page.getByRole('heading', { name: 'Meu universo visual' })).toBeVisible()
+  await expect(page.getByRole('region', { name: 'Até agora, o seu estilo' })).toBeVisible()
   const tabs = page.getByRole('navigation', { name: 'Partes da Identidade Visual' })
   for (const [tab, heading] of [
     ['Jornada', 'Meus gostos'],

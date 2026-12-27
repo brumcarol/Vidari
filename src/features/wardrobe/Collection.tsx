@@ -1,15 +1,17 @@
 import { useMemo, useState, type CSSProperties } from 'react'
-import { Camera, ChevronDown, Layers, SlidersHorizontal, X } from 'lucide-react'
-import { Button, Segmented } from '@/design-system/components'
+import { ChevronDown, Layers, LayoutGrid, Plus, SlidersHorizontal, X } from 'lucide-react'
+import { Button } from '@/design-system/components'
 import type { WardrobeItem, WardrobeOptionKind } from '@/domain/entities'
 import { fold, itemText, itemTitle, optName, SORT_LABELS, SORTS, sortItems, type Sort } from '@/domain/wardrobe'
 import { dateShort } from '@/lib/format'
 import { cn } from '@/lib/cn'
-import { CountChips, PillSelect, ToolbarTop } from '../common/Toolbar'
+import { CountChips, PillSelect, ToolbarTop, useOwnViews } from '../common/Toolbar'
+import { ViewTabs } from '../common/PageViews'
+import { catalogOptions } from '../catalog/options'
 import { SearchBox } from '../common/SearchBox'
 import { FavStar } from '../common/FavStar'
 import { Empty, ItemCard, ItemPhoto, KIND_ONE } from './parts'
-import { useWardrobeActions, type Wardrobe } from './useWardrobe'
+import { useWardrobeActions, useWardrobeNav, type Wardrobe } from './useWardrobe'
 import { useWardrobeUI } from './ui'
 import { FavFilter } from '../common/FavFilter'
 
@@ -31,6 +33,9 @@ const has = (it: WardrobeItem, field: keyof WardrobeItem, key: string) => {
   return Array.isArray(v) ? (v as string[]).includes(key) : v === key
 }
 
+const VIEWS = ['gallery', 'cards', 'list'] as const
+const VIEW_OPTIONS = catalogOptions(VIEWS, {}, { gallery: 'Cabideiros', cards: 'Cartões' })
+
 type Special = 'todas' | 'favoritas' | 'completar' | 'nunca' | 'sem-foto'
 const SPECIAL: { value: Special; label: string }[] = [
   { value: 'todas', label: 'Todas' },
@@ -40,7 +45,8 @@ const SPECIAL: { value: Special; label: string }[] = [
 ]
 
 /** Meu acervo: catálogo por foto com busca em tudo, filtros combinados, ordem e grade ou lista. */
-export function CollectionPart({ w }: { w: Wardrobe }) {
+export function CollectionPart({ w, racks }: { w: Wardrobe; racks: boolean }) {
+  const nav = useWardrobeNav()
   const ui = useWardrobeUI()
   const act = useWardrobeActions()
   const [q, setQ] = useState('')
@@ -48,7 +54,9 @@ export function CollectionPart({ w }: { w: Wardrobe }) {
   const [f, setF] = useState<Partial<Record<WardrobeOptionKind, string>>>({})
   const [special, setSpecial] = useState<Special>('todas')
   const [sort, setSort] = useState<Sort>('recentes')
-  const [view, setView] = useState<'grade' | 'lista'>('grade')
+  const views = useOwnViews('guarda-roupa', 'Armário', VIEWS, { labels: { gallery: 'Cabideiros', cards: 'Cartões' } })
+  const [direct, setDirect] = useState(!racks)
+  const view = direct ? 'cards' : views.view
   const alive = useMemo(() => w.items.filter((i) => !i.archived), [w.items])
   const texts = useMemo(() => new Map(alive.map((i) => [i.id, itemText(i, w.o)])), [alive, w.o])
   const base = useMemo(() => {
@@ -81,24 +89,28 @@ export function CollectionPart({ w }: { w: Wardrobe }) {
   return (
     <div className="gr-collection">
       <ToolbarTop
-        tabs={<Segmented label="Jeito de ver" value={view} onChange={setView} options={[{ value: 'grade', label: 'Grade' }, { value: 'lista', label: 'Lista' }]} />}
+        tabs={<ViewTabs label="Jeito de ver" options={VIEW_OPTIONS as never} enabled={views.enabled} value={view} onChange={(v) => (setDirect(false), views.setView(v))} />}
       >
+        <SearchBox value={q} onChange={(x) => (setQ(x), x && view === 'gallery' && views.setView('cards'))} label="Buscar no acervo" className="tb-search" />
+        {views.menu}
         <Button size="sm" variant="secondary" onClick={() => ui.openBatch()}>
           <Layers aria-hidden /> Em lote
         </Button>
-        <Button size="sm" onClick={() => ui.openAdd('rapido')}>
-          <Camera aria-hidden /> Cadastrar peça
+        <Button size="sm" variant="secondary" onClick={() => nav.go('looks')}>
+          <LayoutGrid aria-hidden /> Montar look
+        </Button>
+        <Button size="sm" aria-label="Cadastrar peça" onClick={() => ui.openAdd('rapido')}>
+          <Plus aria-hidden /> Peça
         </Button>
       </ToolbarTop>
       <div className="page-toolbar gr-row2">
         <CountChips
           label="Categorias"
           value={cat}
-          onChange={setCat}
+          onChange={(c) => (setCat(c), c !== 'todas' && view === 'gallery' && views.setView('cards'))}
           className="chip-scroll"
           options={[{ value: 'todas', label: 'Todas', n: base.length }, ...cats.map((c) => ({ value: c.key, label: c.name, n: base.filter((i) => i.category === c.key).length, color: c.color })).filter((c) => c.n > 0 || c.value === cat)]}
         />
-        <SearchBox value={q} onChange={setQ} label="Buscar no acervo" className="ml-auto" />
       </div>
       <div className="gr-filters" role="group" aria-label="Filtros">
         <FavFilter on={special === 'favoritas'} onChange={(on) => setSpecial(on ? 'favoritas' : 'todas')} />
@@ -152,7 +164,27 @@ export function CollectionPart({ w }: { w: Wardrobe }) {
         <Empty action={<Button onClick={() => ui.openAdd('rapido')}>Cadastrar a primeira peça</Button>}>Seu acervo ainda está vazio. Tire uma foto da peça (ou escolha da galeria) e diga a categoria: o resto é opcional.</Empty>
       ) : shown.length === 0 ? (
         <Empty>Nenhuma peça com esses filtros.</Empty>
-      ) : view === 'grade' ? (
+      ) : view === 'gallery' ? (
+        <ul className="gr-racks" aria-label="Armário">
+          {[...cats.map((c) => ({ key: c.key, name: c.name, items: shown.filter((i) => i.category === c.key) })), { key: '', name: 'Sem categoria', items: shown.filter((i) => !cats.some((c) => c.key === i.category)) }]
+            .filter((r) => r.items.length)
+            .map((r) => (
+              <li key={r.key || 'sem'}>
+                <button type="button" className="vi-card" aria-label={`Abrir ${r.name}`} onClick={() => (r.key && setCat(r.key), views.setView('cards'))}>
+                  <span className="gr-rack">
+                    {r.items.slice(0, 3).map((i) => (
+                      <ItemPhoto key={i.id} item={i} o={w.o} />
+                    ))}
+                  </span>
+                  <b>{r.name}</b>
+                  <small>
+                    {r.items.length} {r.items.length === 1 ? 'peça' : 'peças'}
+                  </small>
+                </button>
+              </li>
+            ))}
+        </ul>
+      ) : view === 'cards' ? (
         <ul className="gr-grid" aria-label="Peças">
           {shown.map((it) => (
             <li key={it.id}>
@@ -193,7 +225,7 @@ export function CollectionPart({ w }: { w: Wardrobe }) {
           })}
         </ul>
       )}
-      <p className="gr-count text-sm text-muted">
+      <p className="sr-only" role="status">
         {shown.length} de {alive.length} {alive.length === 1 ? 'peça' : 'peças'}
       </p>
     </div>

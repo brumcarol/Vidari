@@ -57,7 +57,7 @@ test('Guarda-roupa: as partes abrem sem erro', async ({ page }) => {
   await expect(page.getByRole('heading', { level: 1, name: 'Guarda-roupa' })).toBeVisible()
   const nav = page.getByRole('navigation', { name: 'Partes do Guarda-roupa' })
   for (const [tab, text] of [
-    ['Meu acervo', 'Seu acervo ainda está vazio'],
+    ['Armário', 'Seu acervo ainda está vazio'],
     ['Looks', 'Escolha a peça principal'],
     ['Calendário', 'Nenhum look neste dia'],
     ['Favoritos', 'Peças favoritas'],

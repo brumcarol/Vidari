@@ -10,6 +10,7 @@ import { WeekdayPicker } from '../common/WeekdayPicker'
 import { MonthDayPicker } from '../routine/RoutineDialog'
 import { RecordSpecEditor, useSpecDraft } from '../records/Records'
 import type { House } from './useHouse'
+import { StockUsesField } from './StockUses'
 
 const FREQ: { value: RoutineFrequency; label: string }[] = [
   { value: 'diario', label: 'Todo dia' },
@@ -50,6 +51,7 @@ function Form({ house, task, draft, onDone }: { house: House; task: HouseTask | 
   const [description, setDescription] = useState(task?.description ?? '')
   const [steps, setSteps] = useState<HouseStep[]>(task?.steps ?? [])
   const [products, setProducts] = useState<string[]>(task?.products ?? [])
+  const [stockUses, setStockUses] = useState(task?.stockUses ?? [])
   const [product, setProduct] = useState('')
   const [cautions, setCautions] = useState(task?.cautions ?? '')
   const [tips, setTips] = useState(task?.tips ?? '')
@@ -95,6 +97,7 @@ function Form({ house, task, draft, onDone }: { house: House; task: HouseTask | 
         description: description.trim() || null,
         steps: steps.filter((s) => s.title.trim()).map((s) => ({ ...s, title: s.title.trim() })),
         products: pending,
+        stockUses,
         cautions: cautions.trim() || null,
         tips: tips.trim() || null,
         position: task?.position ?? Date.now(),
@@ -182,8 +185,9 @@ function Form({ house, task, draft, onDone }: { house: House; task: HouseTask | 
         </Button>
       </fieldset>
 
+      <StockUsesField value={stockUses} onChange={setStockUses} />
       <fieldset className="m-0 flex flex-col gap-1.5 border-0 p-0">
-        <legend className="field-label mb-1">Produtos usados</legend>
+        <legend className="field-label mb-1">Outros produtos (só o nome)</legend>
         {products.length > 0 && (
           <ul className="m-0 flex list-none flex-wrap gap-1.5 p-0" aria-label="Produtos">
             {products.map((p) => (

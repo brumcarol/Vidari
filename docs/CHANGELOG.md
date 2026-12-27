@@ -1359,3 +1359,10 @@ Casa: atrasadas, grandes e este mês em três blocos iguais; Estoque também na 
 - Médicos: as especialidades são cartões e cada uma tem a sua página, com + Consulta, + Exame e + Procedimento.
 - Ocorrências: sem crise há, episódios, duração e o que mais ajudou, e a Linha do ano (com gasto e intensidade média).
 - Progresso: quatro anéis (ou números), abas numa régua só e o período escrito por extenso.
+
+## 27/12 — Beleza ✔
+- Principal: Cuidados de hoje (com ícone e “Fiz”), Look de hoje com as fotos e Perto de acabar com “Comprar” (vai para as Compras gerais) e “Já comprei”.
+- Produtos: Penteadeira, Cartões, Lista e Tabela; Em uso, Acabando, Quero comprar e Finalizados; agrupar por área, categoria ou marca.
+- Identidade visual: quadro com as cores dela e “Até agora, o seu estilo parece…” (só do que ela respondeu ou aceitou); Nova paleta, Novo painel e Montar um look em destaque.
+- Guarda-roupa: o começo é o Armário, com cabideiros por categoria; Cartões e Lista continuam.
+- Cuidado novo: ligar a várias coisas (livro, álbum, filme…). Tarefa da casa: escolher produtos do Estoque; marcar desconta, desmarcar devolve.

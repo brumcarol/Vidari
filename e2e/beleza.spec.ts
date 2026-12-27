@@ -109,17 +109,41 @@ test('Montar a rotina (Beleza): escolher, pôr nos dias e confirmar', async ({ p
 
 test('Beleza: “Quero comprar” aparece na Wishlist e em Para comprar', async ({ page }) => {
   await page.goto('/pilares/beleza/produtos')
-  await page.getByRole('button', { name: 'Filtros e áreas' }).click()
   await page.getByRole('button', { name: /Quero comprar/ }).click()
   await page.getByRole('button', { name: 'Produto', exact: true }).click()
   const dlg = page.getByRole('dialog', { name: 'Novo produto' })
   await dlg.getByLabel('Nome', { exact: true }).fill('Máscara capilar (teste)')
   await expect(dlg.getByLabel('Status')).toHaveValue('quero')
   await dlg.getByRole('button', { name: 'Criar produto' }).click()
-  await page.getByRole('button', { name: /Para comprar/ }).click()
   await expect(page.getByRole('button', { name: /^Máscara capilar \(teste\)/ })).toBeVisible()
   await page.goto('/pilares/financas/wishlist')
   await page.getByRole('group', { name: 'Agrupar por' }).getByRole('button', { name: 'Categoria' }).click()
   const sec = page.getByRole('region', { name: 'Beleza' })
   await expect(sec.getByRole('button', { name: 'Máscara capilar (teste)', exact: true })).toBeVisible()
+})
+
+test('Beleza: cuidado com várias ligações; produto acabando vai para as Compras', async ({ page }) => {
+  await page.goto('/pilares/beleza')
+  await page.evaluate(() => {
+    const t = new Date().toISOString()
+    const id = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`
+    const b = { createdAt: t, updatedAt: t, position: 1 }
+    localStorage.setItem('vidari:dev:books', JSON.stringify(['Livro A (teste)', 'Livro B (teste)'].map((title, i) => ({ ...b, id: id(i + 1), title, status: 'quero' }))))
+    localStorage.setItem('vidari:dev:beauty_areas', JSON.stringify([{ ...b, id: id(8), name: 'Corpo (teste)', icon: '🧴' }]))
+    localStorage.setItem('vidari:dev:beauty_products', JSON.stringify([{ ...b, id: id(9), name: 'Sérum (teste)', status: 'em_uso', yieldUses: 2, favorite: false }]))
+    localStorage.setItem('vidari:dev:beauty_packs', JSON.stringify([{ ...b, id: id(10), productId: id(9), openedOn: t.slice(0, 10) }]))
+    localStorage.setItem('vidari:dev:beauty_uses', JSON.stringify([{ ...b, id: id(11), productId: id(9), packId: id(10), date: t.slice(0, 10) }]))
+  })
+  await page.reload()
+  await page.getByRole('button', { name: 'Comprar Sérum (teste)' }).click()
+  await expect(page.getByRole('link', { name: 'Nas Compras' })).toBeVisible()
+  await page.goto('/pilares/beleza/catalogo')
+  await page.getByRole('button', { name: 'Novo cuidado', exact: true }).first().click()
+  const d = page.getByRole('dialog', { name: 'Novo cuidado' })
+  await d.getByLabel('Cuidado', { exact: true }).fill('Banho longo (teste)')
+  await d.getByRole('button', { name: 'Ligar', exact: true }).click()
+  for (const n of ['Livro A (teste)', 'Livro B (teste)']) await d.getByRole('button', { name: n }).click()
+  await d.getByRole('button', { name: 'Criar cuidado' }).click()
+  await expect(d).toBeHidden()
+  await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('vidari:dev:entity_links') ?? '[]').length)).toBe(2)
 })

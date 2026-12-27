@@ -72,11 +72,11 @@ export function WardrobePage() {
     <WardrobeUICtx.Provider value={ui}>
       <PageHeader page={page} />
       <div className="vi-wrap gr-wrap">
-        <PartsRuler label="Partes do Guarda-roupa" parts={PARTS} value={nav.part} onChange={(k) => nav.go(k)} />
+        <PartsRuler label="Partes do Guarda-roupa" parts={PARTS} value={nav.part === 'acervo' ? 'inicio' : nav.part} onChange={(k) => nav.go(k)} />
         <LoadState loading={w.loading} error={w.error} onRetry={w.refetch}>
           <Suspense fallback={<p className="vi-loading">Carregando…</p>}>
-            {nav.part === 'inicio' && <WardrobeHome w={w} />}
-            {nav.part === 'acervo' && <Collection w={w} />}
+            {(nav.part === 'inicio' || nav.part === 'acervo') && <Collection key={nav.part} w={w} racks={nav.part === 'inicio'} />}
+            {nav.part === 'inicio' && w.items.length > 0 && <WardrobeHome w={w} />}
             {nav.part === 'looks' && <Looks w={w} />}
             {nav.part === 'calendario' && <Calendar w={w} />}
             {nav.part === 'favoritos' && <Favorites w={w} />}

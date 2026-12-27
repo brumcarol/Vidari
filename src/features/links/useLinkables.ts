@@ -50,6 +50,7 @@ export function useLinkables() {
   const habits = useCollection('habits').data ?? EMPTY
   const tasks = useCollection('tasks').data ?? EMPTY
   const blocks = useCollection('routine_blocks').data ?? EMPTY
+  const cares = useCollection('beauty_tasks').data ?? EMPTY
   const events = useCollection('events').data ?? EMPTY
   const situations = useCollection('health_situations').data ?? EMPTY
   const episodes = useCollection('health_episodes').data ?? EMPTY
@@ -101,13 +102,14 @@ export function useLinkables() {
       ...alive(habits).map((h) => ({ type: 'habito' as const, id: h.id, title: h.name, sub: h.archived ? 'Hábito · arquivado' : 'Hábito', color: h.pillar ? pillarVar(h.pillar) : '#6b4ea0' })),
       ...alive(tasks).map((t) => ({ type: 'tarefa' as const, id: t.id, title: t.title, sub: ['Tarefa', t.dueDate ? t.dueDate.split('-').reverse().join('/') : null].filter(Boolean).join(' · '), color: t.pillar ? pillarVar(t.pillar) : '#6b4ea0' })),
       ...alive(blocks).map((b) => ({ type: 'atividade' as const, id: b.id, title: b.title, sub: b.beautyTaskId ? 'Rotina · Beleza' : b.houseTaskId ? 'Rotina · Casa' : 'Atividade da rotina', color: b.pillar ? pillarVar(b.pillar) : '#6b4ea0' })),
+      ...alive(cares).map((c) => ({ type: 'beleza' as const, id: c.id, title: c.title, sub: 'Cuidado de beleza', color: '#a8335f' })),
       ...alive(situations).map((x) => ({ type: 'situacao' as const, id: x.id, title: x.name, sub: 'Saúde · Ocorrência', color: x.color ?? SAUDE, meta: countOf(episodes.filter((e) => !e.deletedAt && e.situationId === x.id).length, 'episódio', 'episódios') })),
       ...alive(episodes).map((e) => ({ type: 'episodio' as const, id: e.id, title: `${situations.find((x) => x.id === e.situationId)?.name ?? 'Episódio'} · ${e.startDate.split('-').reverse().join('/')}`, sub: 'Episódio de saúde', color: SAUDE, meta: e.intensity != null ? `intensidade ${e.intensity}` : null })),
       ...alive(events).map((e) => ({ type: 'compromisso' as const, id: e.id, title: e.title, sub: `Compromisso · ${e.date.split('-').reverse().join('/')}`, color: e.color ?? (e.pillar ? pillarVar(e.pillar) : '#6b4ea0') })),
     ]
     const byKey = new Map(all.map((x) => [`${x.type}:${x.id}`, x]))
     return { all, find: (r: Ref) => byKey.get(`${r.type}:${r.id}`) ?? null }
-  }, [titles, books, tracks, albums, playlists, places, pItems, hobbies, wishes, inspirations, genres, goals, projects, poems, fragments, wItems, wLooks, wOpts, refs, panels, palettes, combos, products, diary, expenses, hPros, hItems, fSessions, fExercises, sTopics, sGroups, habits, tasks, blocks, events, situations, episodes])
+  }, [titles, books, tracks, albums, playlists, places, pItems, hobbies, wishes, inspirations, genres, goals, projects, poems, fragments, wItems, wLooks, wOpts, refs, panels, palettes, combos, products, diary, expenses, hPros, hItems, fSessions, fExercises, sTopics, sGroups, habits, tasks, blocks, cares, events, situations, episodes])
 }
 
 export const typeLabel = (t: string) => LINK_TYPE_LABELS[t as LinkType] ?? 'Coisa'
@@ -145,6 +147,7 @@ const PAGE_OF: Partial<Record<LinkType, (id: string) => { to: string; params?: R
   gasto: () => ({ to: '/pilares/financas/despesas-variaveis' }),
   habito: (id) => ({ to: '/ver/$tipo/$id', params: { tipo: 'habito', id } }),
   tarefa: (id) => ({ to: '/ver/$tipo/$id', params: { tipo: 'tarefa', id } }),
+  beleza: (id) => ({ to: '/ver/$tipo/$id', params: { tipo: 'beleza', id } }),
   atividade: (id) => ({ to: '/ver/$tipo/$id', params: { tipo: 'atividade', id } }),
   compromisso: (id) => ({ to: '/ver/$tipo/$id', params: { tipo: 'compromisso', id } }),
   situacao: (id) => ({ to: '/pilares/saude/ocorrencias', search: { id } }),

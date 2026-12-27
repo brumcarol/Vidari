@@ -1,4 +1,5 @@
 import { AndOpenButton, FlowAnother, useCreateFlow, type CreateFlow } from '../common/createFlow'
+import { DraftLinksField, useDraftLinks } from '../links/DraftLinks'
 import { useState } from 'react'
 import { ArrowDown, ArrowUp, Plus, X } from 'lucide-react'
 import { Button, Dialog, Segmented, SelectField, TextArea, TextField, Toggle } from '@/design-system/components'
@@ -89,6 +90,7 @@ function CareForm({ beauty, task, draft, onDone }: { beauty: Beauty; task: Beaut
   const [onRoutine, setOnRoutine] = useState(task ? !!block : true)
   const [error, setError] = useState<string | null>(null)
   const rec = useSpecDraft('beleza', task?.id)
+  const links = useDraftLinks('beleza', task?.id)
   const products = beauty.products.filter((p) => p.status !== 'descartado' || productIds.includes(p.id) || steps.some((s) => s.productId === p.id))
   const productOptions = [{ value: '', label: 'Sem produto' }, ...products.map((p) => ({ value: p.id, label: [p.name, p.brand].filter(Boolean).join(' · ') }))]
   const setStep = (id: string, p: Partial<BeautyCareStep>) => setSteps(steps.map((s) => (s.id === id ? { ...s, ...p } : s)))
@@ -137,6 +139,7 @@ function CareForm({ beauty, task, draft, onDone }: { beauty: Beauty; task: Beaut
       onRoutine,
     )
     rec.commit(savedId)
+    links.commit(savedId)
     if (!task) return flow.after(savedId, onDone, 'Cuidado criado')
     onDone()
   }
@@ -242,6 +245,7 @@ function CareForm({ beauty, task, draft, onDone }: { beauty: Beauty; task: Beaut
         </Button>
       </fieldset>
 
+      <DraftLinksField draft={links} legend="Para fazer junto" hint="Um livro, um álbum, um filme… quantos quiser. Aparecem nas Ligações do cuidado e do outro lado também." not={task ? `beleza:${task.id}` : undefined} />
       <TextArea label="Descrição" value={description} onChange={(e) => setDescription(e.target.value)} maxLength={4000} />
       <TextArea label="Observações" value={notes} onChange={(e) => setNotes(e.target.value)} maxLength={4000} />
       <RecordSpecEditor value={rec.spec} onChange={rec.setSpec} title={title} />

@@ -365,6 +365,7 @@ export function BeautyTaskPage({ id }: { id: string }) {
                   <p className="item-prose">{task.notes}</p>
                 </Panel>
               )}
+              <LinksPanel me={{ type: 'beleza', id }} name={`“${task.title}”`} />
             </>
           ) : tab === 'registros' && block ? (
             <RecordsHistory items={[{ kind: 'routine', id: block.id }]} title={task.title} spec={specs.get({ kind: 'beleza', id })} />

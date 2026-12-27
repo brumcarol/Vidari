@@ -1240,3 +1240,8 @@ Ela não quis Materiais e Biblioteca iguais ao Fichário: viraram páginas comun
 - **Semana:** não guarda nada novo; lê treinos feitos e marcados, refeições, consultas e registro do corpo.
 - **Especialidade** abre no mesmo endereço (sem lembrar a última); os blocos antigos da principal ficam em Personalizar.
 - **Anel do Registro de sábado:** conta os sábados do período até esta semana; registro em qualquer dia da semana vale.
+
+## D292 — Beleza em armário, penteadeira e quadro de estilo (27/12)
+- A visão geral e o acervo do Guarda-roupa viram uma parte só, o Armário; `?parte=acervo` continua abrindo direto nos cartões.
+- O estilo “até agora” sai dos traços aceitos no perfil; sem eles, das hipóteses; sem nada, “Ainda em descoberta”. Nada é inventado.
+- O gasto do estoque numa tarefa da casa fica na tarefa (`stock_uses`), e o movimento guarda de qual tarefa veio, para desmarcar devolver o mesmo tanto.

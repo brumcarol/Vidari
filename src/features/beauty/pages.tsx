@@ -1,9 +1,17 @@
 import { useState, type CSSProperties } from 'react'
+import { careEmoji } from '@/domain/careEmoji'
+import { useCollection, useInsert, useUpdate } from '@/data/hooks'
+import { toast } from '@/design-system/components/Toaster'
+import { usePreference } from '../prefs/usePreference'
+import { Photo } from '../explore/PhotoField'
+import { TodayLook } from '../wardrobe/DayLook'
+import { useAnswerMap } from '../visual/useVisual'
+import { journeyTotals } from '../visual/journeyState'
 import { Link } from '@tanstack/react-router'
-import { Plus, Settings2, ShoppingBag, ShoppingBasket } from 'lucide-react'
+import { Check, Plus, ShoppingBag, ShoppingBasket } from 'lucide-react'
 import { pageByKey } from '@/config/navigation'
 import { Button, EmptyState } from '@/design-system/components'
-import { BEAUTY_PRODUCT_STATUS_LABELS, BEAUTY_PRODUCT_STATUSES, type BeautyProduct, type BeautyProductStatus, type BeautyTask } from '@/domain/entities'
+import { BEAUTY_PRODUCT_STATUS_LABELS, type BeautyProduct, type BeautyProductStatus, type BeautyTask } from '@/domain/entities'
 import { areaLabel, durationLabel, isNearEnd, type ProductStats } from '@/domain/beauty'
 import { houseItemsOn, weekRange } from '@/domain/house'
 import { addDaysISO, dateShort, dateWithWeekday, relativeDay, todayISO } from '@/lib/format'
@@ -12,20 +20,20 @@ import { cn } from '@/lib/cn'
 import { PageHeader } from '../common/PageHeader'
 import { NotionTable, textCol, type NCol } from '../common/NotionTable'
 import { SubpageHub } from '../common/SubpageHub'
-import { StatStrip } from '../common/StatStrip'
 import { HubPanel, PanelBars, PanelEmpty } from '../common/HubPanel'
 import { SearchBox } from '../common/SearchBox'
-import { CountChips, PillSelect, ToolbarRow, ToolbarTop, useOwnViews, type CountOption } from '../common/Toolbar'
-import { Shelf, ShelfItem, ShelfRow, Vessel, type VesselShape } from '../common/Shelf'
+import { CountChips, PillSelect, ToolbarRow, ToolbarTop, useOwnViews } from '../common/Toolbar'
+import { LevelBar, Shelf, ShelfItem, ShelfRow, Vessel, type VesselShape } from '../common/Shelf'
 import { useOpenItem } from '../item/useOpenItem'
 import { SpaceCatalog } from '../house/CatalogPage'
 import { SpaceRoutine } from '../house/HouseRoutinePage'
 import { RoomDialog } from '../house/RoomDialog'
 import { useBeautySpace } from '../house/space'
-import { BeautyTaskDialog, PackDialog, ProductDialog } from './dialogs'
-import { areaOf, BEAUTY_COLOR, BeautyDayList, beautyDay, NearEndRow, nearEnd, productTail, toBuy } from './parts'
+import { BeautyTaskDialog, PackDialog, ProductDialog, UseDialog } from './dialogs'
+import { areaOf, BEAUTY_COLOR, beautyDay, nearEnd, productNames, productTail, toBuy } from './parts'
 import type { Beauty } from './useBeauty'
 
+const NONE: never[] = []
 const WRAP = 'mx-auto flex max-w-[1240px] flex-col gap-5 px-4 pb-48 pt-6 tablet:px-8 tablet:pb-36'
 
 /** Quantas vezes os cuidados pediam e quantas foram feitas, de `from` até `to`. */
@@ -51,7 +59,9 @@ export function BeautyHome() {
   const [buying, setBuying] = useState<BeautyProduct | null>(null)
   const day = beautyDay(beauty, today)
   const week = weekRange(today)
-  const weekCount = countRange(beauty, week.from, week.to)
+  const totals = journeyTotals(useAnswerMap(useCollection('visual_answers').data ?? NONE))
+  const journey = { done: totals.stagesDone, all: totals.stages }
+  const pieces = (useCollection('wardrobe_items').data ?? []).filter((i) => !i.archived && !i.deletedAt).length
   const near = nearEnd(beauty)
   const openTask = (t: BeautyTask) => openItem('beleza', t.id)
 
@@ -80,16 +90,9 @@ export function BeautyHome() {
             'beleza-catalogo': `${beauty.areas.length} ${beauty.areas.length === 1 ? 'área' : 'áreas'} · ${beauty.tasks.length} ${beauty.tasks.length === 1 ? 'cuidado' : 'cuidados'}`,
             'beleza-rotina': `hoje ${day.done} de ${day.total}`,
             'beleza-produtos': `${beauty.products.filter((p) => p.status === 'em_uso').length} em uso${near.length ? ` · ${near.length} acabando` : ''}`,
+            'identidade-visual': `${journey.done} de ${journey.all} etapas`,
+            'guarda-roupa': `${pieces} ${pieces === 1 ? 'peça' : 'peças'}`,
           }}
-        />
-        <StatStrip
-          label="Resumo da beleza"
-          items={[
-            { label: 'Feitos hoje', value: `${day.done} de ${day.total}`, pct: day.total ? (day.done / day.total) * 100 : 0 },
-            { label: 'Feitos na semana', value: `${weekCount.done} de ${weekCount.total}`, pct: weekCount.total ? (weekCount.done / weekCount.total) * 100 : 0 },
-            { label: day.late.length === 1 ? 'Atrasado' : 'Atrasados', value: day.late.length, tone: 'late', pct: day.late.length ? 100 : 0 },
-            { label: 'Produtos acabando', value: near.length, to: '/pilares/beleza/produtos' },
-          ]}
         />
         <HubPanel
           pageKey="beleza"
@@ -97,30 +100,75 @@ export function BeautyHome() {
           blocks={[
             {
               id: 'hoje',
-              title: 'Hoje',
+              title: 'Cuidados de hoje',
               label: 'Hoje na beleza',
-              size: 'p',
-              body: (
-                <BeautyDayList
-                  beauty={beauty}
-                  iso={today}
-                  openTask={openTask}
-                  empty={
-                    <PanelEmpty>
-                      Nada de beleza para hoje.{' '}
-                      {!beauty.tasks.length ? (
-                        <Link to={'/pilares/beleza/catalogo' as never} className="font-semibold text-brand">
-                          Crie o primeiro cuidado.
-                        </Link>
-                      ) : null}
-                    </PanelEmpty>
-                  }
-                />
+              size: 'm',
+              fit: true,
+              action: (
+                <Link to={'/pilares/beleza/rotina' as never} className="text-brand">
+                  rotina
+                </Link>
+              ),
+              body: day.tasks.length || day.late.length ? (
+                <TodayCare beauty={beauty} openTask={openTask} />
+              ) : (
+                <PanelEmpty>
+                  Nada de beleza para hoje.{' '}
+                  {!beauty.tasks.length ? (
+                    <Link to={'/pilares/beleza/catalogo' as never} className="font-semibold text-brand">
+                      Crie o primeiro cuidado.
+                    </Link>
+                  ) : null}
+                </PanelEmpty>
+              ),
+            },
+            {
+              id: 'look',
+              title: 'Look de hoje',
+              size: 'm',
+              fit: true,
+              action: (
+                <Link to={'/pilares/beleza/guarda-roupa' as never} className="text-brand">
+                  guarda-roupa
+                </Link>
+              ),
+              body: <TodayLook />,
+            },
+            {
+              id: 'acabando',
+              title: 'Perto de acabar',
+              size: 'g',
+              fit: true,
+              body: near.length ? (
+                <ul className="bh-near" aria-label="Produtos perto de acabar">
+                  {near.slice(0, 8).map((p) => {
+                    const look = beautyLook(p, beauty.stats.get(p.id))
+                    return (
+                      <li key={p.id}>
+                        <button type="button" className="bh-near-main" onClick={() => openItem('produto', p.id)}>
+                          <span className="shf-pic">{p.photo ? <Photo src={p.photo} alt="" className="shf-photo" fallback={look.pic} /> : look.pic}</span>
+                          <b>{p.name}</b>
+                        </button>
+                        <LevelBar level={look.level} color={look.color} low />
+                        <small>{endsLabel(p, beauty.stats.get(p.id))}</small>
+                        <span className="flex flex-wrap gap-1.5">
+                          <BuyButton p={p} />
+                          <Button size="sm" variant="ghost" onClick={() => setBuying(p)}>
+                            Já comprei
+                          </Button>
+                        </span>
+                      </li>
+                    )
+                  })}
+                </ul>
+              ) : (
+                <PanelEmpty>A previsão vem dos usos (cada check de um cuidado conta) e das embalagens que já terminaram. Sem dados, o app não chuta.</PanelEmpty>
               ),
             },
             {
               id: 'proximos',
               title: 'Próximos',
+              hidden: true,
               size: 'p',
               body: next.length ? (
                 <ul className="m-0 flex list-none flex-col gap-1 p-0" aria-label="Próximos cuidados">
@@ -138,37 +186,9 @@ export function BeautyHome() {
               ),
             },
             {
-              id: 'acabando',
-              title: 'Perto de acabar',
-              size: 'p',
-              action: (
-                <Link to={'/pilares/beleza/produtos' as never} className="text-brand">
-                  produtos ›
-                </Link>
-              ),
-              body: near.length ? (
-                <div className="flex flex-col gap-1.5">
-                  {near.slice(0, 6).map((p) => (
-                    <NearEndRow
-                      key={p.id}
-                      product={p}
-                      stats={beauty.stats.get(p.id)!}
-                      onOpen={() => openItem('produto', p.id)}
-                      action={
-                        <Button size="sm" variant="secondary" onClick={() => setBuying(p)}>
-                          Comprei
-                        </Button>
-                      }
-                    />
-                  ))}
-                </div>
-              ) : (
-                <PanelEmpty>A previsão vem dos usos (cada check de um cuidado conta) e das embalagens que já terminaram. Sem dados, o app não chuta.</PanelEmpty>
-              ),
-            },
-            {
               id: 'areas',
               title: 'Áreas',
+              hidden: true,
               size: 'm',
               action: (
                 <Link to={'/pilares/beleza/catalogo' as never} className="text-brand">
@@ -189,6 +209,7 @@ export function BeautyHome() {
             {
               id: 'recentes',
               title: 'Últimos usos',
+              hidden: true,
               size: 'm',
               body: recent.length ? (
                 <ul className="m-0 flex list-none flex-col gap-1 p-0" aria-label="Últimos usos">
@@ -213,6 +234,62 @@ export function BeautyHome() {
       </div>
       <PackDialog beauty={beauty} product={buying} onOpenChange={(o) => !o && setBuying(null)} />
     </>
+  )
+}
+
+/** Os cuidados de hoje, um por linha, com “Fiz”. Tocar no nome abre o cuidado. */
+function TodayCare({ beauty, openTask }: { beauty: Beauty; openTask: (t: BeautyTask) => void }) {
+  const today = todayISO()
+  const day = beautyDay(beauty, today)
+  const rows = [
+    ...day.late.map((l) => ({ key: `l-${l.block.id}`, task: l.task, done: false, sub: `atrasado, era ${relativeDay(l.date, today) ?? dateShort(l.date)}`, go: () => beauty.toggle(l.block.id, today, null, true) })),
+    ...day.tasks.map((i) => ({ key: i.block.id, task: i.task, done: i.done, sub: [i.task.timeOfDay, i.task.minutes ? `${i.task.minutes} min` : null, i.perDay > 1 ? `${i.times} de ${i.perDay} vezes` : null, productNames(beauty, i.task).join(', ')].filter(Boolean).join(' · '), go: () => beauty.toggle(i.block.id, today, i.logId, !i.done) })),
+  ]
+  return (
+    <ul className="fin-lines" aria-label="Cuidados de hoje">
+      {rows.map((r) => (
+        <li key={r.key} className={cn('fin-line', r.done && 'is-done')} style={{ '--c': areaOf(beauty, r.task.roomId)?.color ?? BEAUTY_COLOR } as CSSProperties}>
+          <span className="fin-dot" aria-hidden>
+            {careEmoji(r.task.title, 'beleza')}
+          </span>
+          <button type="button" className="fin-soon-main" onClick={() => openTask(r.task)}>
+            <b>{r.task.title}</b>
+            <small>{r.sub || areaLabel(areaOf(beauty, r.task.roomId))}</small>
+          </button>
+          <Button size="sm" variant={r.done ? 'primary' : 'secondary'} role="checkbox" aria-checked={r.done} aria-label={`Concluir: ${r.task.title}`} onClick={r.go}>
+            <Check aria-hidden /> {r.done ? 'Feito' : 'Fiz'}
+          </Button>
+        </li>
+      ))}
+    </ul>
+  )
+}
+
+/** Põe o produto nas Compras gerais (o mesmo registro, ligado à Beleza); se já está lá, leva até ele. */
+function BuyButton({ p }: { p: BeautyProduct }) {
+  const shop = useCollection('shop_items').data ?? NONE
+  const insert = useInsert('shop_items')
+  const update = useUpdate('shop_items')
+  const old = shop.find((s) => !s.deletedAt && s.origin === 'beleza' && s.originId === p.id && s.status !== 'comprado')
+  if (old && old.status !== 'cancelado')
+    return (
+      <Link to={'/pilares/financas/compras/gerais' as never} className="btn btn-secondary btn-sm no-underline">
+        <Check aria-hidden /> Nas Compras
+      </Link>
+    )
+  return (
+    <Button
+      size="sm"
+      variant="secondary"
+      aria-label={`Comprar ${p.name}`}
+      onClick={() => {
+        if (old) update.mutate({ id: old.id, patch: { status: 'pendente' } })
+        else insert.mutate({ kind: 'geral', name: p.name, category: 'Beleza', image: p.photo ?? null, priceEst: p.price ?? null, url: p.url ?? null, store: p.store ?? null, priority: null, dueDate: null, origin: 'beleza', originId: p.id, sources: [], status: 'pendente', position: Date.now() } as never)
+        toast({ message: `${p.name} está nas Compras gerais.` })
+      }}
+    >
+      <ShoppingBasket aria-hidden /> Comprar
+    </Button>
   )
 }
 
@@ -259,8 +336,9 @@ export function BeautyRoutinePage() {
 /* ================= Produtos ================= */
 
 type ProdSort = 'acabando' | 'nome' | 'usos' | 'preco'
-type ProdFilter = BeautyProductStatus | 'todos' | 'comprar'
-const PROD_VIEWS = ['cards', 'table', 'list'] as const
+type ProdFilter = BeautyProductStatus | 'acabando' | 'guardado' | 'todos'
+type ProdGroup = 'area' | 'category' | 'brand' | 'nada'
+const PROD_VIEWS = ['gallery', 'cards', 'list', 'table'] as const
 const brl = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' })
 const hostOf = (url: string) => {
   try {
@@ -280,17 +358,16 @@ export function BeautyProductsPage() {
   const [areaId, setAreaId] = useState(startArea ?? 'todas')
   const [sort, setSort] = useState<ProdSort>('acabando')
   const [find, setFind] = useState('')
-  const [near, setNear] = useState(false)
-  const [filters, setFilters] = useState(false)
   const [creating, setCreating] = useState(false)
   const [newArea, setNewArea] = useState(false)
-  const v = useOwnViews('beleza-produtos', 'Produtos', PROD_VIEWS, { labels: { cards: 'Prateleiras' } })
-  const buy = toBuy(beauty)
-  const counts = Object.fromEntries(BEAUTY_PRODUCT_STATUSES.map((k) => [k, beauty.products.filter((p) => p.status === k).length])) as Record<BeautyProductStatus, number>
+  const [using, setUsing] = useState<BeautyProduct | null>(null)
+  const by = usePreference('beleza-produtos:agrupar', { by: 'area' as ProdGroup })
+  const v = useOwnViews('beleza-penteadeira', 'Produtos', PROD_VIEWS, { labels: { gallery: 'Penteadeira', cards: 'Cartões' } })
   const isNear = (p: BeautyProduct) => { const s = beauty.stats.get(p.id); return !!s && isNearEnd(p, s) }
-  const inStatus = (status === 'comprar' ? buy : beauty.products).filter((p) => status === 'todos' || status === 'comprar' || p.status === status)
-  const list = inStatus
-    .filter((p) => (!near || isNear(p)) && (areaId === 'todas' || (areaId === 'sem' ? !areaOf(beauty, p.areaId) : p.areaId === areaId)) && matchesItem(p, find))
+  const spareIds = new Set(beauty.packs.filter((k) => !k.finishedOn && !k.openedOn).map((k) => k.productId))
+  const inStatus = (p: BeautyProduct, k: ProdFilter) => (k === 'todos' ? true : k === 'acabando' ? isNear(p) : k === 'guardado' ? spareIds.has(p.id) : p.status === k)
+  const list = beauty.products
+    .filter((p) => inStatus(p, status) && (areaId === 'todas' || (areaId === 'sem' ? !areaOf(beauty, p.areaId) : p.areaId === areaId)) && matchesItem(p, find))
     .sort((a, b) => {
       const sa = beauty.stats.get(a.id)!
       const sb = beauty.stats.get(b.id)!
@@ -299,115 +376,97 @@ export function BeautyProductsPage() {
       if (sort === 'preco') return (b.price ?? -1) - (a.price ?? -1)
       return (sa.daysLeft ?? 9999) - (sb.daysLeft ?? 9999) || a.position - b.position
     })
-  const groups = [...beauty.areas.map((a) => ({ key: a.id, label: areaLabel(a), color: a.color, items: list.filter((p) => p.areaId === a.id) })), { key: 'sem', label: 'Sem área', color: null as string | null | undefined, items: list.filter((p) => !areaOf(beauty, p.areaId)) }].filter((g) => g.items.length)
+  const group = by.value.by
+  const groups =
+    group === 'area'
+      ? [...beauty.areas.map((a) => ({ key: a.id, label: areaLabel(a), items: list.filter((p) => p.areaId === a.id) })), { key: 'sem', label: 'Sem área', items: list.filter((p) => !areaOf(beauty, p.areaId)) }].filter((g) => g.items.length)
+      : group === 'nada'
+        ? [{ key: 'todos', label: 'Todos', items: list }]
+        : [...new Set(list.map((p) => p[group] || ''))].sort((a, b) => (a ? (b ? a.localeCompare(b, 'pt-BR') : -1) : 1)).map((k) => ({ key: k || 'sem', label: k || (group === 'brand' ? 'Sem marca' : 'Sem categoria'), items: list.filter((p) => (p[group] || '') === k) }))
   const open = (p: BeautyProduct) => openItem('produto', p.id)
-  const spare = beauty.packs.filter((k) => !k.finishedOn && !k.openedOn && beauty.products.some((p) => p.id === k.productId)).length
   const lookOf = (p: BeautyProduct) => ({ name: p.name, photo: p.photo, ...beautyLook(p, beauty.stats.get(p.id)), sub: endsLabel(p, beauty.stats.get(p.id)), low: isNear(p), onOpen: () => open(p) })
-  const where = near ? '!' : areaId
-  const setWhere = (x: string) => (setNear(x === '!'), setAreaId(x === '!' ? 'todas' : x))
-  const statusChips: CountOption<ProdFilter>[] = [
-    { value: 'em_uso', label: 'Em uso', n: counts.em_uso },
-    { value: 'comprar', label: 'Para comprar', n: buy.length },
-    { value: 'quero', label: 'Quero comprar', n: counts.quero },
-    { value: 'pausado', label: 'Pausados', n: counts.pausado },
-    { value: 'finalizado', label: 'Finalizados', n: counts.finalizado },
-    ...(counts.descartado ? [{ value: 'descartado' as const, label: 'Descartados', n: counts.descartado }] : []),
-    { value: 'todos', label: 'Todos', n: beauty.products.length },
-  ]
+  const chips = ([['em_uso', 'Em uso'], ['acabando', 'Acabando'], ['quero', 'Quero comprar'], ['finalizado', 'Finalizados'], ['guardado', 'Guardados'], ['pausado', 'Pausados'], ['descartado', 'Descartados'], ['todos', 'Todos']] as [ProdFilter, string][])
+    .map(([value, label]) => ({ value, label, n: beauty.products.filter((p) => inStatus(p, value)).length }))
+    .filter((o, i) => i < 4 || o.n > 0)
+  const act = (p: BeautyProduct) => (
+    <span className="flex flex-wrap justify-center gap-1.5">
+      {p.status === 'em_uso' && (
+        <Button size="sm" variant="secondary" aria-label={`Usei ${p.name}`} onClick={() => setUsing(p)}>
+          Usei
+        </Button>
+      )}
+      {(isNear(p) || p.status === 'quero') && <BuyButton p={p} />}
+    </span>
+  )
   return (
     <>
       <PageHeader page={page} />
       <div className={WRAP}>
-        <dl className="shf-duo">
-          <div>
-            <dt>{counts.em_uso}</dt>
-            <dd>
-              em uso<small>abertos agora</small>
-            </dd>
-          </div>
-          <div>
-            <dt>{spare}</dt>
-            <dd>
-              guardados<small>fechados, esperando a vez</small>
-            </dd>
-          </div>
-        </dl>
         <ToolbarTop tabs={v.tabs}>
           <SearchBox className="tb-search" label="Buscar produtos" value={find} onChange={setFind} />
           {v.menu}
-          {buy.length > 0 && (
-            <Link to={'/pilares/financas/compras/gerais' as never} className="btn btn-secondary btn-sm no-underline">
-              <ShoppingBasket aria-hidden /> Ver nas Compras o que acaba
-            </Link>
-          )}
           <Button size="sm" onClick={() => setCreating(true)}>
             <Plus /> Produto
           </Button>
         </ToolbarTop>
-        <div className="chips-plus">
-          <CountChips
-            label="Área"
-            value={where}
-            onChange={setWhere}
-            options={[
-              { value: 'todas', label: 'Tudo', n: inStatus.length },
-              { value: '!', label: 'Acabando', n: inStatus.filter(isNear).length },
-              ...beauty.areas.map((a) => ({ value: a.id, label: areaLabel(a), n: inStatus.filter((p) => p.areaId === a.id).length })),
-              ...(inStatus.some((p) => !areaOf(beauty, p.areaId)) ? [{ value: 'sem', label: 'Sem área', n: inStatus.filter((p) => !areaOf(beauty, p.areaId)).length }] : []),
-            ]}
-          />
-          <button type="button" className="chip chip-ico" aria-label="Filtros e áreas" title="Filtros e áreas" aria-expanded={filters} onClick={() => setFilters(!filters)}>
-            <Settings2 aria-hidden />
-          </button>
-        </div>
-        {(filters || status !== 'em_uso') && (
-          <ToolbarRow>
-            <CountChips label="Status dos produtos" value={status} onChange={setStatus} options={statusChips} />
-            <PillSelect
-              label="Ordem"
-              value={sort}
-              onChange={setSort}
-              options={[
-                { value: 'acabando', label: 'acaba antes' },
-                { value: 'nome', label: 'nome' },
-                { value: 'usos', label: 'mais usados' },
-                { value: 'preco', label: 'preço' },
-              ]}
-            />
-            <button type="button" className="chip chip-dashed" onClick={() => setNewArea(true)}>
+        <ToolbarRow>
+          <CountChips label="Status dos produtos" value={status} onChange={setStatus} options={chips} />
+          <span className="flex flex-wrap items-center gap-2">
+            <PillSelect label="Agrupar" value={group} onChange={(x) => by.save({ by: x })} options={[{ value: 'area', label: 'área' }, { value: 'category', label: 'categoria' }, { value: 'brand', label: 'marca' }, { value: 'nada', label: 'sem agrupar' }]} />
+            {beauty.areas.length > 0 && <PillSelect label="Área" neutral="todas" value={areaId} onChange={setAreaId} options={[{ value: 'todas', label: 'todas' }, ...beauty.areas.map((a) => ({ value: a.id, label: areaLabel(a) })), { value: 'sem', label: 'Sem área' }]} />}
+            <PillSelect label="Ordem" value={sort} onChange={setSort} options={[{ value: 'acabando', label: 'acaba antes' }, { value: 'nome', label: 'nome' }, { value: 'usos', label: 'mais usados' }, { value: 'preco', label: 'preço' }]} />
+            <button type="button" className="chip" onClick={() => setNewArea(true)}>
               + Área
             </button>
-          </ToolbarRow>
-        )}
-        {status === 'comprar' && <p className="m-0 text-sm text-muted">Os que estão perto de acabar e os “Quero comprar”. Os “Quero comprar” também aparecem na Wishlist; quando a página Mercado existir, esta lista vai para lá.</p>}
+          </span>
+        </ToolbarRow>
         {!list.length ? (
           <section className="card">
             <EmptyState title={beauty.products.length ? 'Nenhum produto aqui' : 'Nenhum produto ainda'}>
-              <p className="m-0">{status === 'quero' ? 'Os produtos “Quero comprar” aparecem também na Wishlist (Beleza).' : 'Cadastre cada produto uma vez, com onde comprar, o valor e o link. Os cuidados escolhem daqui, e cada uso e embalagem fica guardado.'}</p>
+              <p className="m-0">{status === 'quero' ? 'O “Quero comprar” é o mesmo registro da Wishlist: aparece aqui, lá e nas Compras gerais.' : 'Cadastre cada produto uma vez, com onde comprar, o valor e o link. Os cuidados da rotina escolhem daqui, e cada check conta um uso.'}</p>
             </EmptyState>
           </section>
-        ) : v.view === 'list' ? (
-          <ul className="shf-list" aria-label="Lista de produtos">
-            {list.map((p) => (
-              <ShelfRow key={p.id} {...lookOf(p)} place={[p.brand, areaLabel(areaOf(beauty, p.areaId))].filter(Boolean).join(' · ')} />
-            ))}
-          </ul>
         ) : v.view === 'table' ? (
           <ProductTable items={list} beauty={beauty} onOpen={open} />
-        ) : (
+        ) : v.view === 'gallery' ? (
           <div className={cn('shfs', groups.length === 1 && 'is-one')}>
             {groups.map((g) => (
-              <Shelf key={g.key} title={g.label} count={g.items.length} open={areaId === g.key} onOpen={() => setWhere(areaId === g.key ? 'todas' : g.key)}>
+              <Shelf key={g.key} title={g.label} count={g.items.length} open={group === 'area' && areaId === g.key} onOpen={() => (by.save({ by: 'area' }), group === 'area' && setAreaId(areaId === g.key ? 'todas' : g.key))}>
                 {g.items.map((p) => (
                   <ShelfItem key={p.id} {...lookOf(p)} />
                 ))}
               </Shelf>
             ))}
           </div>
+        ) : (
+          groups.map((g) => (
+            <section key={g.key} className="flex flex-col gap-3" aria-label={g.label}>
+              {group !== 'nada' && (
+                <h2 className="bp-group">
+                  {g.label} <small>{g.items.length}</small>
+                </h2>
+              )}
+              {v.view === 'list' ? (
+                <ul className="shf-list" aria-label="Lista de produtos">
+                  {g.items.map((p) => (
+                    <ShelfRow key={p.id} {...lookOf(p)} place={[p.brand, areaLabel(areaOf(beauty, p.areaId))].filter(Boolean).join(' · ')} />
+                  ))}
+                </ul>
+              ) : (
+                <ul className="bp-cards" aria-label="Produtos">
+                  {g.items.map((p) => (
+                    <ShelfItem key={p.id} {...lookOf(p)}>
+                      {act(p)}
+                    </ShelfItem>
+                  ))}
+                </ul>
+              )}
+            </section>
+          ))
         )}
-        {status === 'em_uso' && list.some((p) => productTail(p, beauty.stats.get(p.id)) === 'sem previsão ainda') && <p className="m-0 text-xs text-muted">“Sem previsão ainda”: os usos vêm dos checks dos cuidados; quando uma embalagem acabar, a conta aparece (ou diga quanto ela rende).</p>}
       </div>
-      <ProductDialog beauty={beauty} product={null} draft={creating ? { areaId: areaId !== 'todas' && areaId !== 'sem' ? areaId : null, status: status === 'todos' || status === 'comprar' ? 'em_uso' : status } : null} onOpenChange={(o) => !o && setCreating(false)} />
+      <ProductDialog beauty={beauty} product={null} draft={creating ? { areaId: areaId !== 'todas' && areaId !== 'sem' ? areaId : null, status: status === 'quero' || status === 'pausado' || status === 'finalizado' || status === 'descartado' ? status : 'em_uso' } : null} onOpenChange={(o) => !o && setCreating(false)} />
+      <UseDialog beauty={beauty} product={using} onOpenChange={(o) => !o && setUsing(null)} />
       <RoomDialog space={space} room={null} creating={newArea} taskCount={0} onCreated={(id) => setAreaId(id)} onOpenChange={(o) => !o && setNewArea(false)} />
     </>
   )

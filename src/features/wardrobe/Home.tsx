@@ -1,5 +1,5 @@
 import { useMemo, type CSSProperties } from 'react'
-import { CalendarPlus, Camera, Layers, LayoutGrid, ListChecks } from 'lucide-react'
+import { CalendarPlus, ListChecks } from 'lucide-react'
 import { Button } from '@/design-system/components'
 import { dateWithWeekday, todayISO } from '@/lib/format'
 import { defaultStatus, insights, isAvailable, itemTitle, planState, PLAN_STATE_LABELS, recurringPairs } from '@/domain/wardrobe'
@@ -9,7 +9,7 @@ import { LookCanvas } from './lookView'
 import { useWardrobeActions, useWardrobeNav, type Wardrobe } from './useWardrobe'
 import { useWardrobeUI } from './ui'
 
-/** Visão geral: números, o look de hoje, estados, últimos looks usados e o que está na lavanderia. */
+/** Embaixo do Armário: o look de hoje, estados, últimos looks usados e o que está na lavanderia. */
 export function WardrobeHome({ w }: { w: Wardrobe }) {
   const ui = useWardrobeUI()
   const nav = useWardrobeNav()
@@ -32,56 +32,17 @@ export function WardrobeHome({ w }: { w: Wardrobe }) {
       }
     return out.slice(0, 4)
   }, [w.plans, w.wears, w.lookById])
-  const todo = alive.filter((i) => i.incomplete).length
   const tips = useMemo(() => insights({ items: w.items, usage: w.usage, inLooks: w.inLooks, pairs: recurringPairs(w.plans, w.looks), o: w.o }), [w])
-  const favLooks = w.looks.filter((l) => l.favorite).length
 
   return (
     <div className="gr-home">
-      <ul className="create-blocks is-4" aria-label="Atalhos do Guarda-roupa">
-        <li>
-          <button type="button" className="create-block" style={{ '--c': '#a8506e' } as CSSProperties} onClick={() => ui.openAdd('rapido')}>
-            <span className="create-block-icon"><Camera aria-hidden /></span>
-            <b>Cadastrar peça</b>
-            <small>Foto e categoria; o resto depois.</small>
-          </button>
-        </li>
-        <li>
-          <button type="button" className="create-block" style={{ '--c': '#4f5fb0' } as CSSProperties} onClick={() => ui.openBatch()}>
-            <span className="create-block-icon"><Layers aria-hidden /></span>
-            <b>Cadastrar várias</b>
-            <small>Muitas fotos de uma vez, em lote.</small>
-          </button>
-        </li>
-        <li>
-          <button type="button" className="create-block" style={{ '--c': '#8a3f8f' } as CSSProperties} onClick={() => nav.go('looks')}>
-            <span className="create-block-icon"><LayoutGrid aria-hidden /></span>
-            <b>Montar look</b>
-            <small>Escolha uma peça e veja o que combina.</small>
-          </button>
-        </li>
-        <li>
-          <button type="button" className="create-block" style={{ '--c': '#3f8a64' } as CSSProperties} onClick={() => ui.openWear()}>
-            <span className="create-block-icon"><ListChecks aria-hidden /></span>
-            <b>Registrar uso</b>
-            <small>O que você vestiu em um dia.</small>
-          </button>
-        </li>
-      </ul>
-
-      <div className="gr-kpis">
-        <button type="button" className="vi-card gr-kpi" onClick={() => nav.go('acervo')}>
-          <span className="gr-label">Peças</span>
-          <b>{alive.length}</b>
-          <small>{todo ? `${todo} para completar a ficha` : 'no acervo'}</small>
-        </button>
-        <button type="button" className="vi-card gr-kpi" onClick={() => nav.go('looks', { aba: 'meus' })}>
-          <span className="gr-label">Looks salvos</span>
-          <b>{w.looks.length}</b>
-          <small>{favLooks ? `${favLooks} ${favLooks === 1 ? 'favorito' : 'favoritos'}` : 'nenhum favorito ainda'}</small>
-        </button>
+      <div className="gr-home-grid">
         <section className="vi-card gr-today" aria-label="Hoje">
-          <span className="gr-label">Hoje · {dateWithWeekday(today)}</span>
+          <VHead title="Look de hoje" level={3}>
+            <Button size="sm" variant="ghost" onClick={() => ui.openWear()}>
+              <ListChecks aria-hidden /> Registrar uso
+            </Button>
+          </VHead>
           {todayPlans.length === 0 && (
             <>
               <p className="m-0 text-sm text-muted">Nenhum look planejado para hoje.</p>
@@ -109,7 +70,7 @@ export function WardrobeHome({ w }: { w: Wardrobe }) {
           })}
         </section>
         <section className="vi-card gr-kpi-states" aria-label="Peças por estado">
-          <span className="gr-label">Peças por estado</span>
+          <VHead title="Peças por estado" level={3} />
           {alive.length ? (
             <>
               <div className="gr-stack" aria-hidden>
@@ -131,21 +92,6 @@ export function WardrobeHome({ w }: { w: Wardrobe }) {
           )}
         </section>
       </div>
-
-      {alive.length === 0 && (
-        <div className="vi-card gr-welcome">
-          <VHead title="Comece pelo que você mais usa" text="Uma foto e a categoria já bastam: o resto da ficha é opcional e pode ser completado depois. Para fotografar muitas peças de uma vez, use o cadastro em lote." />
-          <div className="flex flex-wrap gap-2">
-            <Button onClick={() => ui.openAdd('rapido')}>Cadastro rápido</Button>
-            <Button variant="secondary" onClick={() => ui.openAdd('guiado')}>
-              Cadastro guiado
-            </Button>
-            <Button variant="secondary" onClick={() => ui.openBatch()}>
-              Em lote
-            </Button>
-          </div>
-        </div>
-      )}
 
       <div className="gr-home-grid">
         <section className="vi-card">

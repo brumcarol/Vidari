@@ -1,4 +1,5 @@
 import { useCollection, useUpdate } from '@/data/hooks'
+import { careEmoji } from '@/domain/careEmoji'
 import { BlockCard } from '../common/BlockCard'
 import { useState, type ReactNode } from 'react'
 import { useSearch } from '@tanstack/react-router'
@@ -429,6 +430,9 @@ function TaskRow({ task, house, status, showRoom, handle, onOpen, onEdit }: { ta
   return (
     <article className={cn('cr', status.state === 'feita' && 'is-done')} style={{ '--p': room?.color ?? 'var(--v-no-pillar)' } as React.CSSProperties}>
       {handle}
+      <span className="cr-emo" aria-hidden>
+        {careEmoji(task.title, house.key)}
+      </span>
       <span className="cr-main">
         <span className="cr-name">
           <button type="button" className="pend-title text-left" onClick={onOpen}>
@@ -487,7 +491,7 @@ function TaskCard({ task, house, status, showRoom, card, handle, onOpen, onEdit 
         label={task.title}
         color={room?.color ?? 'var(--v-no-pillar, var(--v-brand))'}
         kicker={[showRoom && room ? roomLabel(room) : null, when].filter(Boolean).join(' · ')}
-        title={task.title}
+        title={`${careEmoji(task.title, house.key)} ${task.title}`}
         onOpen={onOpen}
         lead={handle}
         actions={<EditPencil title={task.title} onClick={onEdit} />}
