@@ -16,6 +16,8 @@ test('Saúde: as páginas abrem sem erro, na cor amarela', async ({ page }) => {
   expect(color).toBe('#d9a21b')
   for (const [path, title] of [
     ['/pilares/saude/medicos', 'Médicos'],
+    ['/pilares/saude/medicos/profissionais', 'Profissionais'],
+    ['/pilares/saude/medicos/especialidades', 'Especialidades'],
     ['/corpo/treinos', 'Treinos'],
     ['/corpo/treinos/rotina', 'Rotina de treinos'],
     ['/corpo/treinos/catalogo-de-treinos', 'Catálogo de treinos'],
@@ -32,11 +34,11 @@ test('Saúde: as páginas abrem sem erro, na cor amarela', async ({ page }) => {
 
 test('Médicos: especialidade, profissional e consulta que vira realizada', async ({ page }) => {
   const errors = await noErrors(page)
-  await page.goto('/pilares/saude/medicos')
+  await page.goto('/pilares/saude/medicos/especialidades')
   const specs = page.getByRole('group', { name: 'Especialidades' })
   await expect(specs.getByRole('button', { name: /Dentista/ })).toBeVisible()
 
-  await specs.getByRole('button', { name: 'Especialidade' }).click()
+  await page.getByRole('button', { name: 'Especialidade', exact: true }).click()
   let dlg = page.getByRole('dialog', { name: 'Nova especialidade' })
   await dlg.getByLabel('Nome').fill('Dermatologista (exemplo)')
   await dlg.getByRole('button', { name: 'Criar especialidade' }).click()
@@ -48,8 +50,10 @@ test('Médicos: especialidade, profissional e consulta que vira realizada', asyn
   await page.getByRole('button', { name: 'Profissional', exact: true }).click()
   dlg = page.getByRole('dialog', { name: 'Novo profissional ou clínica' })
   await dlg.getByLabel('Nome', { exact: true }).fill('Dra. Exemplo')
+  await dlg.getByRole('group', { name: 'Outras especialidades' }).getByRole('button', { name: /Dentista/ }).click()
   await dlg.getByRole('button', { name: 'Cadastrar' }).click()
   await expect(dlg).toBeHidden()
+  await expect(page.getByRole('group', { name: 'Profissionais' }).getByRole('button', { name: /Dra. Exemplo/ })).toBeVisible()
 
   await page.getByRole('button', { name: 'Consulta', exact: true }).click()
   dlg = page.getByRole('dialog', { name: 'Nova consulta, exame ou procedimento' })
@@ -63,10 +67,13 @@ test('Médicos: especialidade, profissional e consulta que vira realizada', asyn
   // marcar como realizada: sai de “A fazer” e aparece em “Realizados”
   await row.getByLabel('Situação de Consulta de rotina (exemplo)').selectOption('realizado')
   await expect(row).toBeHidden()
-  await page.getByRole('tablist', { name: 'Partes de Médicos' }).getByRole('tab', { name: 'Realizados' }).click()
+  await page.getByRole('group', { name: 'Partes de Médicos' }).getByRole('button', { name: /Realizados/ }).click()
   await expect(page.getByRole('list', { name: 'Consultas, exames e procedimentos' }).getByText('Consulta de rotina (exemplo)', { exact: true })).toBeVisible()
   await page.getByRole('button', { name: 'Todas as especialidades' }).click()
   await expect(specs.getByRole('button', { name: /Dermatologista \(exemplo\)/ })).toContainText('última hoje')
+  // o catálogo mostra as duas especialidades da mesma pessoa
+  await page.goto('/pilares/saude/medicos/profissionais')
+  await expect(page.getByRole('group', { name: 'Profissionais' }).getByRole('button', { name: /Dra. Exemplo/ })).toContainText('Dermatologista (exemplo), Dentista')
   // a semana da Saúde mostra no dia o que foi registrado
   await page.goto('/pilares/saude')
   await expect(page.getByRole('group', { name: 'Dias da semana' }).getByRole('button', { pressed: true })).toHaveAccessibleName(/algo feito/)
@@ -135,7 +142,7 @@ test('Treinos: exercício com movimento, série em todos os dias, Iniciar treino
   await run.getByRole('button', { name: 'Salvar treino' }).click()
   await expect(run).toBeHidden()
 
-  await page.getByRole('tablist', { name: 'Treinos' }).getByRole('tab', { name: 'Evolução' }).click()
+  await page.goto('/corpo/treinos/evolucao')
   await expect(page.getByRole('region', { name: 'Histórico de treinos' }).getByRole('button', { name: /Musculação · Pernas/ })).toBeVisible()
   expect(errors).toEqual([])
 })
@@ -143,15 +150,31 @@ test('Treinos: exercício com movimento, série em todos os dias, Iniciar treino
 test('Exercícios em movimento: os prontos, guardar, e o nome que não é reconhecido', async ({ page }) => {
   const errors = await noErrors(page)
   await page.goto('/corpo/treinos/catalogo-de-exercicios')
-  const ready = page.getByRole('region', { name: 'Exercícios prontos' })
-  await ready.getByRole('button', { name: /^Yoga/ }).click()
-  await ready.getByRole('combobox', { name: 'Para' }).selectOption('dormir')
-  const child = ready.getByRole('article', { name: 'Postura da criança' })
+  const cat = page.getByRole('region', { name: 'Catálogo de exercícios' })
+  const kinds = cat.getByRole('group', { name: 'Tipo' })
+  // os músculos só aparecem na musculação, e ela escolhe quais ficam
+  await expect(cat.getByRole('group', { name: 'Músculos' })).toHaveCount(0)
+  await kinds.getByRole('button', { name: /^Musculação/ }).click()
+  await cat.getByRole('group', { name: 'Músculos' }).getByRole('button', { name: 'Panturrilhas' }).click()
+  await expect(cat.getByRole('article', { name: /panturrilha/i }).first()).toBeVisible()
+  await expect(cat.getByRole('article', { name: 'Agachamento' })).toHaveCount(0)
+  await cat.getByRole('button', { name: 'Escolher músculos' }).click()
+  await page.getByRole('group', { name: 'Músculos dos filtros' }).getByRole('button', { name: 'Peito' }).click()
+  await page.getByRole('button', { name: 'Pronto' }).click()
+  await expect(cat.getByRole('button', { name: 'Peito', exact: true })).toHaveCount(0)
+  await kinds.getByRole('button', { name: /^Pilates/ }).click()
+  await expect(cat.getByRole('article', { name: 'Tesoura' })).toBeVisible()
+
+  await kinds.getByRole('button', { name: /^Yoga/ }).click()
+  await cat.getByRole('combobox', { name: 'Para' }).selectOption('dormir')
+  const child = cat.getByRole('article', { name: 'Postura da criança' })
   await expect(child.getByRole('img', { name: 'Animação: Postura da criança' })).toBeVisible()
   await child.getByRole('button', { name: 'Pausar Postura da criança' }).click()
   await expect(child.getByRole('button', { name: 'Tocar Postura da criança' })).toBeVisible()
-  await child.getByRole('button', { name: 'Guardar Postura da criança no catálogo' }).click()
-  await expect(child.getByText('No seu catálogo')).toBeVisible()
+  // pôr num treino já guarda o exercício pronto como dela
+  await child.getByRole('button', { name: 'pôr num treino' }).click()
+  await page.getByRole('dialog', { name: /Postura da criança/ }).getByRole('button', { name: 'Pronto' }).click()
+  await expect(child.getByRole('button', { name: 'Favoritar Postura da criança' })).toBeVisible()
 
   await page.getByRole('button', { name: 'Exercício', exact: true }).click()
   const dlg = page.getByRole('dialog', { name: 'Novo exercício' })
@@ -234,7 +257,7 @@ test('Rotina do dia: o treino do plano entra sozinho, com check e Iniciar', asyn
   await expect(page.getByRole('button', { name: 'Iniciar treino: Alongamento (exemplo)' })).toHaveCount(0)
 
   await page.goto('/corpo/treinos')
-  await page.getByRole('tablist', { name: 'Treinos' }).getByRole('tab', { name: 'Evolução' }).click()
+  await page.goto('/corpo/treinos/evolucao')
   await expect(page.getByRole('region', { name: 'Histórico de treinos' }).getByRole('button', { name: /Alongamento \(exemplo\)/ })).toBeVisible()
 
   // tirar o check apaga o registro rápido
@@ -252,7 +275,7 @@ test('Médicos: as visualizações do olho (cartões, tabela, quadro e calendár
   await dlg.getByLabel('Nome', { exact: true }).fill('Ultrassom (exemplo)')
   await dlg.getByRole('button', { name: 'Criar', exact: true }).click()
   await expect(dlg).toBeHidden()
-  await page.getByRole('tablist', { name: 'Partes de Médicos' }).getByRole('tab', { name: 'A fazer' }).click()
+  await page.getByRole('group', { name: 'Partes de Médicos' }).getByRole('button', { name: /A fazer/ }).click()
   const views = page.getByRole('tablist', { name: 'Visualização de Médicos' })
   for (const v of ['Lista', 'Cartões', 'Tabela', 'Quadro', 'Calendário']) await expect(views.getByRole('tab', { name: v })).toBeVisible()
   await views.getByRole('tab', { name: 'Cartões' }).click()
@@ -317,5 +340,28 @@ test('Busca geral: lupa e Ctrl+K, acha páginas e o texto do Diário sem acento'
   await expect(box.getByText('Nada encontrado')).toBeVisible()
   await page.keyboard.press('Escape')
   await expect(box).toBeHidden()
+  expect(errors).toEqual([])
+})
+
+test('Evolução: registrar a semana, comparar e escolher as medidas', async ({ page }) => {
+  const errors = await noErrors(page)
+  await page.goto('/corpo/treinos/evolucao')
+  for (const [date, peso, cintura] of [['2026-01-03', '64', '74'], ['2026-01-17', '62', '70']] as const) {
+    await page.getByRole('button', { name: /^(Semana|Registrar esta semana)$/ }).last().click()
+    const dlg = page.getByRole('dialog', { name: 'Registro da semana' })
+    await dlg.getByLabel('Data').fill(date)
+    await dlg.getByLabel('Peso (kg)').fill(peso)
+    await dlg.getByLabel('Cintura').fill(cintura)
+    await dlg.getByRole('button', { name: 'Registrar' }).click()
+    await expect(dlg).toBeHidden()
+  }
+  const box = page.getByRole('region', { name: 'Medidas' })
+  await expect(box.getByRole('listitem').filter({ hasText: 'Peso' })).toContainText('−2 kg')
+  await expect(box.getByRole('listitem').filter({ hasText: 'Cintura' })).toContainText('−4 cm')
+  await expect(page.getByRole('button', { name: 'Comparar com a semana 3' })).toHaveAttribute('aria-pressed', 'true')
+  await box.getByRole('button', { name: 'Escolher as medidas' }).click()
+  await page.getByRole('group', { name: 'Escolher as medidas' }).getByRole('button', { name: 'Peso' }).click()
+  await page.getByRole('button', { name: 'Pronto' }).click()
+  await expect(box.getByRole('listitem').filter({ hasText: 'Peso' })).toHaveCount(0)
   expect(errors).toEqual([])
 })

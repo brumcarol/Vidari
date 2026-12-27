@@ -174,6 +174,25 @@ export function numberIn(t: string | null | undefined): number | null {
   return m ? Number(m[0]) : null
 }
 
+/** O resumo do fim do treino: séries feitas, kg no total (vezes × carga) e quanto a carga subiu desde a última vez. */
+export function runSummary(run: RunEntry[], before: FitLog[]) {
+  let sets = 0
+  let kg = 0
+  let up: { name: string; kg: number } | null = null
+  const old = [...before].filter((l) => !l.deletedAt).sort((a, b) => b.date.localeCompare(a.date) || b.createdAt.localeCompare(a.createdAt))
+  for (const e of run) {
+    const done = e.sets.filter((s) => s.done)
+    sets += done.length
+    const loads = done.map((s) => numberIn(s.load || e.rx.load)).filter((n): n is number => n !== null)
+    for (const s of done) kg += (numberIn(s.load || e.rx.load) ?? 0) * (numberIn(s.reps || e.rx.reps) ?? 0)
+    const last = old.flatMap((l) => l.entries).find((x) => x.exerciseId === e.exerciseId && x.sets.some((s) => numberIn(s.load) !== null))
+    if (!last || !loads.length) continue
+    const diff = Math.round((Math.max(...loads) - Math.max(...last.sets.map((s) => numberIn(s.load) ?? 0))) * 10) / 10
+    if (diff > 0 && diff > (up?.kg ?? 0)) up = { name: e.name, kg: diff }
+  }
+  return { sets, kg: Math.round(kg), up }
+}
+
 /** A evolução de um exercício: em cada treino feito, a maior carga e o total de repetições. */
 export function exerciseEvolution(logs: FitLog[], exerciseId: string): { date: string; load: number | null; reps: number; sets: number }[] {
   const out: { date: string; load: number | null; reps: number; sets: number }[] = []

@@ -14,6 +14,7 @@ import { ToolbarTop } from '../common/Toolbar'
 import { ViewTabs } from '../common/PageViews'
 import { ChartBox, LinesChart } from '../finance/charts'
 import { usePreference } from '../prefs/usePreference'
+import { CropButton } from '../common/CropButton'
 import { TrainingEvolution } from './TrainingPage'
 import { PeriodPill, PeriodText, ProgressDoctors, ProgressFood, ProgressGeneral } from './ProgressOverview'
 import type { ProgressPeriod } from '@/domain/health-progress'
@@ -136,7 +137,7 @@ function CheckinList({ data, measures, onOpen }: { data: HealthData; measures: {
 
 /* ---------- Registro (sábado) ---------- */
 
-function CheckinDialog({ data, state, measures, customMeasures, onAddMeasure, onClose }: { data: HealthData; state: { checkin: BodyCheckin | null; date: string } | null; measures: { key: string; label: string }[]; customMeasures: string[]; onAddMeasure: (m: string) => void; onClose: () => void }) {
+export function CheckinDialog({ data, state, measures, customMeasures, onAddMeasure, onClose }: { data: HealthData; state: { checkin: BodyCheckin | null; date: string } | null; measures: { key: string; label: string }[]; customMeasures: string[]; onAddMeasure: (m: string) => void; onClose: () => void }) {
   return (
     <Dialog open={!!state} onOpenChange={(o) => !o && onClose()} title={state?.checkin ? `Registro de ${dateShort(state.checkin.date)}` : 'Registro da semana'} eyebrow="Progresso" accent="var(--v-pillar-saude)" side>
       {state && <CheckinForm key={state.checkin?.id ?? state.date} data={data} checkin={state.checkin} date={state.date} measures={measures} customMeasures={customMeasures} onAddMeasure={onAddMeasure} onDone={onClose} />}
@@ -230,6 +231,7 @@ function CheckinForm({ data, checkin, date: initialDate, measures, customMeasure
             <figure key={p.ref.slice(-40) + i} className="photo-thumb">
               <MediaView media={{ ref: p.ref, type: 'imagem' }} />
               <figcaption>{angleLabel(p.angle)}</figcaption>
+              <CropButton icon src={p.ref} folder="progresso" label={`Enquadrar a foto ${i + 1}`} className="photo-act photo-act-left" onDone={(ref) => setPhotos(photos.map((x, j) => (j === i ? { ...x, ref } : x)))} />
               <button type="button" className="photo-act" aria-label={`Tirar a foto ${i + 1} (${angleLabel(p.angle)})`} onClick={() => setPhotos(photos.filter((_, j) => j !== i))}>
                 <X className="h-3.5 w-3.5" />
               </button>

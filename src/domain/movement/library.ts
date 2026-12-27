@@ -2,7 +2,7 @@ import type { Limb, Muscle, Pose, Prop, Pt, TrailKey } from './figure'
 
 /** Uma etapa: a pose, quanto demora para chegar nela (ms) e o que fazer, por escrito. */
 export type Frame = [Pose, number, string]
-export type MoveGroup = 'Academia' | 'Yoga' | 'Postura e coluna' | 'Alongamento'
+export type MoveGroup = 'Academia' | 'Yoga' | 'Pilates' | 'Postura e coluna' | 'Alongamento'
 export type MoveAim = 'ansiedade' | 'dormir' | 'flexibilidade' | 'energia' | 'cólica' | 'costas'
 export interface Movement {
   id: string
@@ -242,6 +242,37 @@ export const MOVEMENTS: Movement[] = [
     id: 'pinca', name: 'Pinça sentada', group: 'Alongamento', modality: 'Alongamento', region: 'Posteriores de coxa', works: 'Coxas (atrás) e costas', muscles: ['post', 'lombar'], mat: true, aims: ['flexibilidade', 'dormir'], arrow: ['s', 0, -34],
     words: ['pinca', 'paschimottanasana', 'alongamento posterior', 'alongamento de posterior', 'tocar os pes', 'isquiotibiais'], rx: { sets: 2, duration: '40 s' }, care: 'Pode dobrar um pouco os joelhos. O importante é dobrar no quadril.',
     frames: [[P([100, 185], 0, -2, 0, s([108, 76], [182, 192], { f: -78 })), 1300, 'Sentada, pernas esticadas, braços para o alto.'], [P([100, 185], 52, 5, 4, s([184, 170], [182, 192], { f: -78 })), 1800, 'Solte o ar e leve o peito na direção dos pés.'], [P([100, 185], 58, 7, 8, s([186, 174], [182, 192], { f: -78 })), 2000, 'Respire: a cada vez que soltar o ar, desça mais um pouquinho.'], [P([100, 185], 0, -2, 0, s([108, 130], [182, 192], { f: -78 })), 1500, 'Volte devagar, enrolando a coluna.']],
+  },
+  /* ---------- Pilates ---------- */
+  {
+    id: 'pilates-cem', name: 'O cem', group: 'Pilates', modality: 'Pilates', region: 'Abdômen', works: 'Abdômen e fôlego', muscles: ['abdomen'], mat: true, aims: ['energia'],
+    words: ['o cem', 'hundred', 'pilates cem'], rx: { sets: 1, reps: '100 batidas' }, care: 'Se o pescoço cansar, apoie a cabeça. A lombar fica no chão.',
+    frames: [[P([146, 187], -90, 0, 0, s([136, 194], [186, 194], { e: 1 })), 1100, 'Deitada, joelhos dobrados, braços ao lado do corpo.'], [P([146, 185], -62, 7, 12, s([164, 166], [222, 137], { f: -100 })), 1200, 'Suba a cabeça e os ombros e estique as pernas no alto.'], ...[0, 1, 2].flatMap((): Frame[] => [[P([146, 185], -62, 7, 12, s([164, 155], [222, 137], { f: -100 })), 260, 'Bata os braços, curtinho: puxe o ar por 5 e solte por 5.'], [P([146, 185], -62, 7, 12, s([164, 167], [222, 137], { f: -100 })), 260, 'Bata os braços, curtinho: puxe o ar por 5 e solte por 5.']]), [P([146, 187], -90, 0, 0, s([136, 194], [186, 194], { e: 1 })), 1400, 'Dobre os joelhos e desça a cabeça devagar.']],
+  },
+  {
+    id: 'pilates-rolar', name: 'Rolar para cima', group: 'Pilates', modality: 'Pilates', region: 'Abdômen', works: 'Abdômen e coluna', muscles: ['abdomen', 'post'], mat: true, aims: ['flexibilidade', 'costas'],
+    words: ['rolar para cima', 'roll up', 'rolamento'], rx: { sets: 1, reps: '6 a 8' }, care: 'Um pedacinho das costas de cada vez. Se travar, dobre um pouco os joelhos.',
+    frames: [[P([150, 187], -90, 0, 0, s([40, 184], [240, 191], { f: -78 })), 1200, 'Deitada e comprida, braços para trás da cabeça.'], [P([150, 187], -48, 9, 16, s([146, 122], [240, 191], { f: -78 })), 1000, 'Leve os braços para a frente e comece a subir.'], [P([150, 187], 4, 8, 12, s([206, 146], [240, 191], { f: -78 })), 900, 'Suba enrolando a coluna até sentar.'], [P([150, 187], 42, 9, 10, s([226, 176], [240, 191], { f: -78 })), 1400, 'Passe do meio e alcance os pés.'], [P([150, 187], -48, 9, 16, s([146, 122], [240, 191], { f: -78 })), 1200, 'Volte desenrolando, sem cair.'], [P([150, 187], -90, 0, 0, s([40, 184], [240, 191], { f: -78 })), 1200, 'Encoste a cabeça por último.']],
+  },
+  {
+    id: 'pilates-uma-perna', name: 'Esticar uma perna', group: 'Pilates', modality: 'Pilates', region: 'Abdômen', works: 'Abdômen e coxas (frente)', muscles: ['abdomen', 'quad'], mat: true,
+    words: ['esticar uma perna', 'single leg stretch', 'alongamento de uma perna'], rx: { sets: 2, reps: '8 de cada lado' }, care: 'O quadril não balança quando as pernas trocam.',
+    frames: [[P([146, 185], -62, 7, 12, s([160, 142], [180, 146], { f: -50 }), s([160, 142], [234, 163], { f: -80 })), 1200, 'Ombros fora do chão, mãos num joelho e a outra perna esticada.'], [P([146, 185], -62, 7, 12, s([160, 142], [234, 163], { f: -80 }), s([160, 142], [180, 146], { f: -50 })), 1200, 'Troque as pernas soltando o ar.'], [P([146, 185], -62, 7, 12, s([160, 142], [180, 146], { f: -50 }), s([160, 142], [234, 163], { f: -80 })), 1200, 'Continue trocando, barriga firme.']],
+  },
+  {
+    id: 'pilates-duas-pernas', name: 'Esticar as duas pernas', group: 'Pilates', modality: 'Pilates', region: 'Abdômen', works: 'Abdômen', muscles: ['abdomen'], mat: true,
+    words: ['esticar as duas pernas', 'double leg stretch', 'alongamento das duas pernas'], rx: { sets: 2, reps: '8' }, care: 'Quanto mais baixas as pernas, mais difícil. Suba se a lombar sair do chão.',
+    frames: [[P([146, 185], -62, 7, 12, s([164, 142], [182, 148], { f: -50 })), 1100, 'Abrace os joelhos, com os ombros fora do chão.'], [P([146, 185], -62, 7, 12, s([62, 112], [227, 146], { f: -95 })), 1300, 'Puxe o ar e estique braços e pernas para longe.'], [P([146, 185], -62, 7, 12, s([164, 142], [182, 148], { f: -50 })), 1300, 'Solte o ar e abrace os joelhos de novo.']],
+  },
+  {
+    id: 'pilates-tesoura', name: 'Tesoura', group: 'Pilates', modality: 'Pilates', region: 'Abdômen', works: 'Abdômen e coxas (atrás)', muscles: ['abdomen', 'post'], mat: true, aims: ['flexibilidade'],
+    words: ['tesoura', 'scissors', 'scissor'], rx: { sets: 2, reps: '8 de cada lado' }, care: 'Segure atrás da coxa ou da canela, nunca no joelho.',
+    frames: [[P([146, 185], -62, 7, 12, s([150, 134], [154, 95], { f: -165 }), s([150, 134], [234, 166], { f: -80 })), 1300, 'Uma perna no alto, a outra pertinho do chão.'], [P([146, 185], -62, 7, 12, s([150, 134], [234, 166], { f: -80 }), s([150, 134], [154, 95], { f: -165 })), 1300, 'Troque as pernas no ar, como uma tesoura.'], [P([146, 185], -62, 7, 12, s([150, 134], [154, 95], { f: -165 }), s([150, 134], [234, 166], { f: -80 })), 1300, 'Pernas bem compridas, sem pressa.']],
+  },
+  {
+    id: 'pilates-v', name: 'Equilíbrio em V', group: 'Pilates', modality: 'Pilates', region: 'Abdômen', works: 'Abdômen e coxas (frente)', muscles: ['abdomen', 'quad'], mat: true, aims: ['energia'],
+    words: ['equilibrio em v', 'teaser', 'v no ar'], rx: { sets: 1, reps: '5' }, care: 'Pode deixar os joelhos dobrados. O peito fica aberto.',
+    frames: [[P([146, 187], -90, 0, 0, s([42, 184], [211, 124], { f: -120 })), 1300, 'Deitada, pernas no alto e braços para trás.'], [P([146, 186], -28, 2, 4, s([178, 122], [211, 123], { f: -120 })), 1300, 'Suba o tronco levando as mãos na direção dos pés.'], [P([146, 186], -26, 0, 2, s([180, 121], [211, 123], { f: -120 })), 1700, 'Equilibre, com o corpo em V.'], [P([146, 187], -90, 0, 0, s([42, 184], [211, 124], { f: -120 })), 1700, 'Desça devagar, uma parte das costas de cada vez.']],
   },
   /* ---------- Yoga ---------- */
   {

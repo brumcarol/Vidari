@@ -7,6 +7,7 @@ import { TableBlock } from './TableBlock'
 import { ColorDots } from '../common/Capsule'
 import { MediaError, uploadFile, uploadPhoto, useFileUrl, usePhotoUrl } from '@/data/media'
 import { embedUrl } from '../music/embed'
+import { CropButton } from '../common/CropButton'
 import { toast } from '@/design-system/components/Toaster'
 import { cn } from '@/lib/cn'
 
@@ -827,18 +828,22 @@ function ImageBlock({ block, onPatch }: { block: NoteBlock; onPatch: (p: Partial
     )
   return (
     <figure className="note-figure">
-      <img src={src} alt={block.text || 'Imagem do caderno'} loading="lazy" />
+      <span className="note-figure-pic">
+        <img src={src} alt={block.text || 'Imagem do caderno'} loading="lazy" />
+        <CropButton icon src={block.ref} folder="estudos" label="Enquadrar a imagem" className="note-crop" onDone={(ref) => onPatch({ ref })} />
+      </span>
       <AutoText className="note-text note-caption" value={block.text} placeholder="Legenda (opcional)" aria-label="Legenda da imagem" onChange={(v) => onPatch({ text: v })} />
     </figure>
   )
 }
 
 /** Uma foto da galeria (as guardadas na pasta privada abrem com link temporário). */
-function GalleryItem({ src, onRemove, alt }: { src: string; onRemove: () => void; alt: string }) {
+function GalleryItem({ src, onRemove, onCrop, alt }: { src: string; onRemove: () => void; onCrop: (ref: string) => void; alt: string }) {
   const url = useFileUrl(src)
   return (
     <span className="note-gallery-item">
       {url ? <img src={url} alt={alt} loading="lazy" /> : <span className="note-gallery-wait" aria-hidden />}
+      <CropButton icon src={src} folder="diario" label={`Enquadrar ${alt}`} className="note-gallery-x is-crop" onDone={onCrop} />
       <button type="button" className="note-gallery-x" aria-label={`Tirar ${alt}`} onClick={onRemove}>
         <Trash2 aria-hidden />
       </button>
@@ -871,7 +876,7 @@ function GalleryBlock({ block, onPatch }: { block: NoteBlock; onPatch: (p: Parti
     <figure className="note-gallery-wrap">
       <div className={cn('note-gallery', refs.length === 1 && 'is-one', refs.length === 2 && 'is-two')}>
         {refs.map((r, i) => (
-          <GalleryItem key={`${i}-${r.slice(-16)}`} src={r} alt={`imagem ${i + 1} da galeria`} onRemove={() => onPatch({ refs: refs.filter((_, j) => j !== i) })} />
+          <GalleryItem key={`${i}-${r.slice(-16)}`} src={r} alt={`imagem ${i + 1} da galeria`} onRemove={() => onPatch({ refs: refs.filter((_, j) => j !== i) })} onCrop={(ref) => onPatch({ refs: refs.map((x, j) => (j === i ? ref : x)) })} />
         ))}
         {refs.length < 24 && (
           <button type="button" className="note-gallery-add" disabled={busy} onClick={() => input.current?.click()}>

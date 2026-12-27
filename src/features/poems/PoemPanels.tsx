@@ -1,3 +1,4 @@
+import { CropButton } from '../common/CropButton'
 import { useRef, useState } from 'react'
 import { ExternalLink, ImagePlus, Pencil, Play, Plus, Trash2, X } from 'lucide-react'
 import type { Poem, PoemCollection, PoemCover, PoemRef, PoemRefKind, PoemStyle, PoemVersion } from '@/domain/entities'
@@ -156,6 +157,7 @@ function CoverForm({ value, fallbackTitle, folder, onDone }: { value: PoemCover 
               <Button size="sm" variant="secondary" onClick={() => input.current?.click()} disabled={busy}>
                 <ImagePlus /> {busy ? 'Enviando…' : c.image ? 'Trocar a foto' : 'Escolher foto'}
               </Button>
+              <CropButton src={c.image} folder={folder} className="btn btn-ghost btn-sm" onDone={(image) => (uploaded.current.push(image), set({ image }))} />
               <label className="flex items-center gap-2 text-sm">
                 Escurecer
                 <input type="range" min={0} max={0.8} step={0.05} value={c.shade ?? 0.35} aria-label="Escurecer a foto" onChange={(e) => set({ shade: Number(e.target.value) })} />

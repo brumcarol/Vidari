@@ -575,7 +575,7 @@ O que ela gostou é para fazer IGUAL à prévia (`https://claude.ai/artifact/F6U
 
 ### Pedidos de 27/12 (3), item por item. (P) = precisa de prévia aprovada antes
 114. ✔ (P) Exercícios: boneca mais bonita e movimentos melhores.
-115. (P) Catálogo de exercícios único: os prontos e os dela juntos. Filtros Musculação, Yoga, Postura, Alongamento e Pilates; em Musculação filtra por músculo e ela escolhe quais músculos aparecem no filtro.
+115. ✔ (P) Catálogo de exercícios único: os prontos e os dela juntos. Filtros Musculação, Yoga, Postura, Alongamento e Pilates; em Musculação filtra por músculo e ela escolhe quais músculos aparecem no filtro.
 116. ✔ Exercício novo: o app cria a animação no mesmo modelo dos outros.
 117. ✔ Rotina da casa: só nos dias em que a tarefa foi colocada. No dia, só as coisas do dia e, no fim, as atrasadas com “atrasada” escrito.
 118. ✔ Bloco Casa da página inicial: tarefas do dia da casa, com ordem que ela muda.
@@ -589,20 +589,20 @@ O que ela gostou é para fazer IGUAL à prévia (`https://claude.ai/artifact/F6U
 126. ✔ Listas de compras: escolher quanto e a unidade de medida (500 g, 2 kg…); o Estoque conta cada grama.
 127. ✔ Escrever lista: opções Limpeza e Espiritualidade também.
 128. ✔ (P) Alimentação: blocos iguais aos da página inicial.
-129. Enquadrar a foto nas receitas e em todas as fotos que ela coloca. (Falta ainda nas fotos enviadas direto: caderno, capa das páginas e página do hobby.)
+129. ✔ Enquadrar a foto nas receitas e em todas as fotos que ela coloca.
 130. ✔ (P) Receitas: lista nova (está na antiga), cartões mais bonitos e o mesmo botão de categorias.
 131. ✔ Biblioteca da Alimentação: tirar a opção “Ingredientes e produtos”.
 132. ✔ Prato montado pode virar receita.
-133. (P) Treino: a animação não aparece na página do treino; iniciar, fazer e finalizar mais bonitos.
-134. (P) Treinos: sai a aba Evolução e entra a subpágina Evolução, com medidas e foto toda semana, para comparar.
-135. (P) Médicos: Profissionais e Especialidades viram subpáginas; a especialidade perde a aba Profissionais e se liga ao catálogo; Médicos fica com A fazer, Agendados e Realizados de todos. Botões alinhados, sem tanto espaço.
+133. ✔ (P) Treino: a animação não aparece na página do treino; iniciar, fazer e finalizar mais bonitos.
+134. ✔ (P) Treinos: sai a aba Evolução e entra a subpágina Evolução, com medidas e foto toda semana, para comparar.
+135. ✔ (P) Médicos: Profissionais e Especialidades viram subpáginas; a especialidade perde a aba Profissionais e se liga ao catálogo; Médicos fica com A fazer, Agendados e Realizados de todos. Botões alinhados, sem tanto espaço.
 136. ✔ Guarda-roupa: tirar o botão “Todas” (é a única opção).
 137. ✔ Gênero e subgênero: músicas que lembram e exemplos escolhidos entre os que ela tem no app; escrever sobre na própria página, não na lateral.
 138. ✔ (P) Blocos das páginas que ainda não estão no estilo da inicial.
-139. (P) Músicas: outro jeito de mostrar, mais bonito.
+139. ✔ (P) Músicas: outro jeito de mostrar, mais bonito.
 140. ✔ Álbum e playlist: escolher músicas que ela tem ou adicionar outras, que entram também em Músicas.
 141. ✔ Materiais (Hobbies) vão para lista de compras, ligados a Finanças.
-142. (P) Hobbies: a visualização ficou feia.
+142. ✔ (P) Hobbies: a visualização ficou feia.
 143. ✔ (P) Explorar: ficou tudo um bloco só; ela não gostou.
 144. ✔ Botão de esconder atrasadas em todos os lugares de rotina.
 145. ✔ Beleza, casa, estudos e as outras entram na rotina geral.

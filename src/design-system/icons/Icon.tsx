@@ -5,7 +5,7 @@ import {
   Film, Flame, Flower2, Gamepad2, Gem, Gift, GraduationCap, HandHeart, Headphones, Heart, HeartPulse, Hourglass, House, Inbox, Infinity as InfinityIcon, KeyRound,
   LayoutDashboard, LayoutGrid, Leaf, Library, Lightbulb, ListChecks, ListTodo, Lock, Map, MessageCircleQuestion, Moon, MoonStar, Mountain, Music, NotebookPen, Orbit,
   Palette, PawPrint, PiggyBank, Pill, Plane, Popcorn, Rainbow, Receipt, Repeat, Scissors, Settings, Shell, Shield, Shirt, ShoppingBasket, Smile, Snowflake, Sparkle,
-  Sparkles, Sprout, Star, Stethoscope, Sun, Sunrise, Sunset, Tags, Target, Ticket, TreePine, TriangleAlert, Tv, Umbrella, Utensils, Wallet, WandSparkles,
+  Sparkles, Sprout, Star, Stethoscope, Users, Sun, Sunrise, Sunset, Tags, Target, Ticket, TreePine, TriangleAlert, Tv, Umbrella, Utensils, Wallet, WandSparkles,
   type LucideProps,
 } from 'lucide-react'
 import { cn } from '@/lib/cn'
@@ -52,7 +52,7 @@ const BASE_ICONS: { name: string; label: string; C: IconComponent }[] = [
   { name: 'sunrise', label: 'Nascer do sol', C: Sunrise }, { name: 'sunset', label: 'Pôr do sol', C: Sunset }, { name: 'cloud', label: 'Nuvem', C: Cloud }, { name: 'snowflake', label: 'Floco de neve', C: Snowflake },
   { name: 'droplet', label: 'Gota', C: Droplet }, { name: 'umbrella', label: 'Guarda-chuva', C: Umbrella }, { name: 'mountain', label: 'Montanha', C: Mountain }, { name: 'map', label: 'Mapa', C: Map },
   { name: 'plane', label: 'Avião', C: Plane }, { name: 'car', label: 'Carro', C: Car }, { name: 'bike', label: 'Bicicleta', C: Bike }, { name: 'anchor', label: 'Âncora', C: Anchor },
-  { name: 'heart-pulse', label: 'Batimento', C: HeartPulse }, { name: 'activity', label: 'Atividade', C: Activity }, { name: 'stethoscope', label: 'Estetoscópio', C: Stethoscope }, { name: 'pill', label: 'Remédio', C: Pill },
+  { name: 'heart-pulse', label: 'Batimento', C: HeartPulse }, { name: 'activity', label: 'Atividade', C: Activity }, { name: 'users', label: 'Pessoas', C: Users }, { name: 'stethoscope', label: 'Estetoscópio', C: Stethoscope }, { name: 'pill', label: 'Remédio', C: Pill },
   { name: 'dumbbell', label: 'Haltere', C: Dumbbell }, { name: 'apple', label: 'Maçã', C: Apple }, { name: 'utensils', label: 'Talheres', C: Utensils }, { name: 'coffee', label: 'Café', C: Coffee },
   { name: 'cake', label: 'Bolo', C: Cake }, { name: 'piggy-bank', label: 'Cofrinho', C: PiggyBank }, { name: 'coins', label: 'Moedas', C: Coins }, { name: 'credit-card', label: 'Cartão', C: CreditCard },
   { name: 'receipt', label: 'Recibo', C: Receipt }, { name: 'briefcase', label: 'Maleta', C: Briefcase }, { name: 'graduation-cap', label: 'Capelo', C: GraduationCap }, { name: 'book', label: 'Livro', C: Book },

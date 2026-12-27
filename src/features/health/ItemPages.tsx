@@ -417,7 +417,7 @@ export function ProPage({ id }: { id: string }) {
     <ItemPage color={spec?.color ?? HEALTH_COLOR} label={`Profissional: ${p.name}`}>
       <ItemHero
         back={{ label: 'Voltar', onClick: goBack }}
-        kind={[p.kind === 'clinica' ? 'Clínica' : 'Profissional', spec?.name].filter(Boolean).join(' · ')}
+        kind={[p.kind === 'clinica' ? 'Clínica' : 'Profissional', data.specsOf(p).map((k) => data.specialties.find((s) => s.key === k)?.name).filter(Boolean).join(', ')].filter(Boolean).join(' · ')}
         title={p.name}
         subtitle={[p.register, coverage].filter(Boolean).join(' · ') || undefined}
         media={photo ? <MediaView media={{ ref: photo, type: 'imagem' }} className="item-hero-photo" /> : <ItemBadge>{spec?.icon ? <span className="item-badge-emoji">{spec.icon}</span> : <Stethoscope />}</ItemBadge>}

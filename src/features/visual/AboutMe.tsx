@@ -8,6 +8,7 @@ import { confirmDelete, Empty, useVisualNav, VHead } from './parts'
 import { useAnswerMap, useVisualActions, type Visual } from './useVisual'
 import { seasonByKey } from './content/seasons'
 import { BODY_SHAPE_LABELS, FACE_SHAPE_LABELS, SCALE_LABELS, type BodyShape, type FaceShape, type Scale } from '@/domain/aboutMe'
+import { CropButton } from '../common/CropButton'
 
 const Coloring = lazy(() => import('./Coloring').then((m) => ({ default: m.ColoringModule })))
 const Body = lazy(() => import('./Body').then((m) => ({ default: m.BodyModule })))
@@ -172,6 +173,7 @@ export function OnePhoto({ value, onChange, label }: { value: string | null; onC
       <Button size="sm" disabled={busy} onClick={() => input.current?.click()}>
         <Camera aria-hidden /> {busy ? 'Enviando…' : value ? 'Trocar a foto' : label}
       </Button>
+      <CropButton src={value} folder="identidade-visual" className="btn btn-ghost btn-sm" onDone={onChange} />
       {value && (
         <Button size="sm" variant="ghost" onClick={() => onChange(null)}>
           Tirar a foto

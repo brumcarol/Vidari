@@ -15,6 +15,7 @@ import { useCollection, useInsert, useRemove } from '@/data/hooks'
 import { cn } from '@/lib/cn'
 import { deletePhoto, MediaError, uploadPhoto } from '@/data/media'
 import { Photo } from '../explore/PhotoField'
+import { CropButton } from '../common/CropButton'
 
 const pageLabel = (p: PageDef) => (p.parent ? `${pageByKey(p.parent)?.label} › ${p.label}` : p.label)
 
@@ -120,6 +121,7 @@ function CardPhoto({ page }: { page: PageDef }) {
         <Button size="sm" variant="secondary" disabled={busy} onClick={() => input.current?.click()}>
           <ImagePlus /> {busy ? 'Enviando…' : ref ? 'Trocar a foto' : 'Escolher uma foto'}
         </Button>
+        <CropButton src={ref} folder="paginas" className="btn btn-ghost btn-sm" onDone={(r) => saveDecor({ [key]: r })} />
         {ref && (
           <Button size="sm" variant="ghost" onClick={() => (saveDecor({ [key]: '' }), void deletePhoto(ref))}>
             <Trash2 /> Tirar

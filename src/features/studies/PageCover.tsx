@@ -5,6 +5,7 @@ import { Button } from '@/design-system/components'
 import { MediaError, uploadPhoto, usePhotoUrl } from '@/data/media'
 import type { NotePageLook } from '@/domain/entities'
 import { cn } from '@/lib/cn'
+import { CropButton } from '../common/CropButton'
 
 /** As capas prontas das páginas do Fichário (prévia aprovada em 27/12). */
 const COVERS = ['linear-gradient(115deg,#51356f,#a35d86 55%,#e6b7a5)', 'linear-gradient(120deg,#1f4a55,#5c9a92)', 'linear-gradient(120deg,#2d3f73,#8fa6d6)', 'linear-gradient(120deg,#6d3a4c,#d9a0a9)', 'linear-gradient(120deg,#3a4a2f,#a9bf8c)', 'linear-gradient(#e7dff1,#e7dff1)', 'linear-gradient(#dfe8e4,#dfe8e4)', 'linear-gradient(#efe0dc,#efe0dc)']
@@ -69,6 +70,7 @@ export function PageCover({ page, seed, onChange }: { page: NotePageLook; seed: 
         ) : (
           <>
             <CoverPicker none={none} onPick={(cover) => onChange({ cover, y: 50 })} />
+            {!none && page.cover && !/^g\d$/.test(page.cover) && <CropButton src={page.cover} folder="estudos" onDone={(cover) => onChange({ cover })} />}
             {!none && (
               <button type="button" onClick={() => setMoving(true)}>
                 Reposicionar

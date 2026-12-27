@@ -1418,3 +1418,12 @@ Casa: atrasadas, grandes e este mês em três blocos iguais; Estoque também na 
 - Receitas: cartão novo (foto grande, tipo em cima, tempo, pessoas e nota), lista nova e botão Categorias (nome, cor, ordem e categorias novas).
 - Wishlist: sem o valor total no cabeçalho; "Agrupar por" num botão só; foto em pé com o preço em cima; títulos com a bolinha da cor. Guarda-roupa e Biblioteca de alimentos com as fotos do mesmo jeito.
 - Blocos das outras páginas (Casa, Beleza, Biblioteca, Assistir, Explorar, Estudos, Saúde, Treinos...): desenho colorido no título e linhas na cor do bloco.
+
+## 28/12 (5): Médicos, Músicas, Hobbies, Exercícios, Treino e Evolução ✔
+- Médicos: subpáginas Especialidades e Profissionais; consultas em A fazer, Agendados e Realizados. Um profissional pode ter mais de uma especialidade.
+- Músicas: o começo mostra o que tocou por último, as mais amadas, os álbuns com o disco e as músicas por clima.
+- Hobbies: cartão com até 3 fotos, a semana em risquinhos e “Registrar prática”.
+- Catálogo de exercícios num lugar só: os prontos e os dela juntos, por tipo (6 de Pilates novos). Em Musculação, filtros de músculo que ela escolhe. O pronto entra no catálogo dela quando vai para um treino ou quando ela toca em “Deixar do meu jeito”. Escolher exercícios de um treino também mostra os prontos.
+- Treino: cartão grande para começar; fazendo, a animação grande, as séries em bolinhas, carga e vezes e “Terminei a série”; no fim, tempo, séries, kg no total e quanto a carga subiu.
+- Evolução virou subpágina de Treinos: duas semanas lado a lado, medidas com a linha miúda, semana a semana, cargas dos exercícios, os gráficos e o histórico.
+- “Enquadrar” nas fotos do caderno, da galeria, da capa das páginas, dos poemas, do hobby, do cartão das páginas, dos registros e da demonstração dos exercícios.

@@ -7,15 +7,15 @@ import { Button, EmptyState } from '@/design-system/components'
 import type { CalendarData } from '@/domain/calendar'
 import { HOBBY_STATUSES, type Hobby, type HobbyStatus } from '@/domain/entities'
 import { CatsButton, CatsEditor } from '../common/CatsEditor'
-import { agoLabel, categoryTree, fmtMinutes, HOBBY_STATUS_LABELS, hobbyCounts, hobbyStatusPatch, minutesInMonth, photosInOrder, splitCategory } from '@/domain/hobbies'
-import { addDaysISO, dayMonth, todayISO } from '@/lib/format'
+import { agoLabel, categoryTree, coverOf, fmtMinutes, HOBBY_STATUS_LABELS, hobbyCounts, hobbyStatusPatch, minutesInMonth, photosInOrder, splitCategory } from '@/domain/hobbies'
+import { addDaysISO, dayMonth, startOfWeekISO, todayISO } from '@/lib/format'
 import { ForeignView } from '../catalog/ForeignView'
 import { GroupedCards } from '../catalog/ItemViews'
 import { hobbyItem } from '../catalog/adapters'
 import { allViewOptions, type AnyView } from '../catalog/options'
 import { PageHeader } from '../common/PageHeader'
 import { usePageViews, ViewsMenu, ViewTabs } from '../common/PageViews'
-import { CountChips } from '../common/Toolbar'
+import { CountChips, ToolbarTop } from '../common/Toolbar'
 import { DrawButton } from '../draw/DrawDialog'
 import { Photo } from '../explore/PhotoField'
 import { FilterSelect } from '../watch/parts'
@@ -100,36 +100,29 @@ export function HobbiesPage() {
   ]
   const setStatus = (h: Hobby, s: HobbyStatus) => update.mutate({ id: h.id, patch: hobbyStatusPatch(h, s, today) })
   const cats = categoryTree(hobbies)
-  // o destaque é o que ela praticou por último; com filtro ligado ele também aparece na lista, para o filtro não esconder nada
-  const star = hobbies.filter((h) => h.status === 'praticando' && h.lastPracticed).sort((a, b) => b.lastPracticed!.localeCompare(a.lastPracticed!))[0]
   // cada hobby com a sua cor, pela ordem em que ela criou: vizinhos não repetem
   const born = [...hobbies].sort((a, b) => a.createdAt.localeCompare(b.createdAt)).map((h) => h.id)
   const tone = (h: Hobby) => toneAt(born.indexOf(h.id))
   const filtering = show !== 'todos' || !!category || onlyFav || !!find.trim()
   const subs = cats.find((x) => x.cat === category)?.subs ?? []
 
-  const rest = filtering ? shown : shown.filter((h) => h.id !== star?.id)
-  const atelier = (l: Hobby[]) => <Atelier tone={tone} list={l} all={filtering ? shown : hobbies} today={today} onOpen={open} onStatus={setStatus} onGallery={views.enabled.includes('photos') ? () => setPicked('photos') : undefined} />
+  const atelier = (l: Hobby[]) => <Atelier tone={tone} list={l} all={filtering ? shown : hobbies} today={today} onOpen={open} onLog={(h) => go({ h: h.id })} onStatus={setStatus} onGallery={views.enabled.includes('photos') ? () => setPicked('photos') : undefined} />
   return (
     <MyOrderScope order={order}>
       <PageHeader page={page} />
       <div className="mx-auto flex max-w-[1240px] flex-col gap-5 px-4 pb-48 pt-6 tablet:px-8 tablet:pb-36">
-        {view === 'cards' && star && <Star h={star} c={tone(star)} today={today} onOpen={() => open(star)} onLog={() => go({ h: star.id })} />}
         <div className="flex flex-col gap-2.5">
-          <div className="hb-bar">
-            <CountChips label="Contadores" value={show} onChange={setShow} options={STATS.map((st) => ({ value: st.key, label: st.label, n: st.n }))} />
-            <div className="hb-bar-end">
-              {hobbies.length > 0 && <SearchBox label="Buscar em Hobbies" value={find} onChange={setFind} />}
-              <ViewsMenu pageLabel="Hobbies" options={OPTIONS} enabled={views.enabled} onToggle={views.toggle} onMove={views.move} />
-              <DrawButton kind="hobby" />
-              <Button size="sm" onClick={() => setCreating(true)}>
-                <Plus /> Novo hobby
-              </Button>
-            </div>
-          </div>
+          <ToolbarTop tabs={<ViewTabs label="Visualização dos hobbies" options={OPTIONS} enabled={views.enabled} value={view} onChange={setPicked} />}>
+            {hobbies.length > 0 && <SearchBox className="tb-search" label="Buscar em Hobbies" value={find} onChange={setFind} />}
+            <ViewsMenu pageLabel="Hobbies" options={OPTIONS} enabled={views.enabled} onToggle={views.toggle} onMove={views.move} />
+            <DrawButton kind="hobby" />
+            <Button size="sm" onClick={() => setCreating(true)}>
+              <Plus /> Novo hobby
+            </Button>
+          </ToolbarTop>
           <div className="filter-bar">
+            <CountChips label="Contadores" value={show} onChange={setShow} options={STATS.map((st) => ({ value: st.key, label: st.label, n: st.n }))} />
             {hobbies.length > 0 && <FavFilter on={onlyFav} onChange={setOnlyFav} label="Só os hobbies favoritos" />}
-            <ViewTabs label="Visualização dos hobbies" options={OPTIONS} enabled={views.enabled} value={view} onChange={setPicked} />
             {cats.length > 0 && <FilterSelect label="Categoria" value={category} onChange={(v) => (setCategory(v), setSubcat(''))} options={cats.map((x) => ({ value: x.cat, label: x.cat }))} />}
             {cats.length > 0 && <CatsButton onClick={() => setCatsOpen(true)} />}
             {catsOpen && (
@@ -176,12 +169,7 @@ export function HobbiesPage() {
             </EmptyState>
           </div>
         ) : view === 'cards' ? (
-          // só com o hobby em destaque (sem outros), o ateliê ainda mostra o que ela fez
-          !rest.length ? (
-            atelier(rest)
-          ) : (
-            <GroupedCards items={rest} toItem={(h) => hobbyItem(h, () => open(h))} {...views.grouping(view)} render={atelier} />
-          )
+          <GroupedCards items={shown} toItem={(h) => hobbyItem(h, () => open(h))} {...views.grouping(view)} render={atelier} />
         ) : view === 'photos' ? (
           <GroupedCards items={shown} toItem={(h) => hobbyItem(h, () => open(h))} {...views.grouping(view)} render={(l) => (
           <Gallery hobbies={l} onOpen={open} />
@@ -242,47 +230,8 @@ export function HobbiesPage() {
   )
 }
 
-const FORTNIGHT = Array.from({ length: 14 }, (_, i) => i - 13)
-
-/** O que ela praticou por último: a foto (ou o desenho), o mês e os dias das duas últimas semanas. */
-function Star({ h, c, today, onOpen, onLog }: { h: Hobby; c: string; today: string; onOpen: () => void; onLog: () => void }) {
-  const m = minutesInMonth(h.journal, today.slice(0, 7))
-  const days = new Set(h.journal.map((l) => l.date))
-  const n = FORTNIGHT.filter((i) => days.has(addDaysISO(today, i))).length
-  const facts = [m ? `${fmtMinutes(m)} este mês` : null, h.photos.length ? photosLabel(h) : null].filter(Boolean).join(' · ')
-  return (
-    <section className="hb-star" style={{ '--c': c } as CSSProperties} aria-label="O último que você praticou">
-      <button type="button" className="hb-star-pic" onClick={onOpen} tabIndex={-1} aria-hidden="true">
-        <HobbyPicture h={h} c={c} />
-      </button>
-      <div className="hb-star-tx">
-        <small>O último que você praticou, {agoLabel(h.lastPracticed, today)}</small>
-        <h2>{h.name}</h2>
-        {facts && <p>{facts}</p>}
-        <div className="hb-dots" role="img" aria-label={`Nas últimas duas semanas: ${n} ${n === 1 ? 'dia' : 'dias'} de prática`}>
-          {FORTNIGHT.map((i) => (
-            <i key={i} className={days.has(addDaysISO(today, i)) ? 'is-on' : undefined} />
-          ))}
-        </div>
-        <div className="hb-star-acts">
-          <button type="button" className="hb-btn is-main" onClick={onLog}>
-            Registrar prática
-          </button>
-          <button type="button" className="hb-btn" onClick={onOpen} aria-label={`Abrir ${h.name}`}>
-            Abrir
-          </button>
-          <HobbyFav h={h} />
-          <PeekPencil tipo="hobby" id={h.id} title={h.name} />
-        </div>
-      </div>
-    </section>
-  )
-}
-
-const photosLabel = (h: Hobby) => `${h.photos.length} ${h.photos.length === 1 ? 'foto' : 'fotos'}`
-
 /** Praticando em quadros; Quero aprender e Em pausa em linhas; as fotos mais novas num mural. */
-function Atelier({ tone, list, all, today, onOpen, onStatus, onGallery }: { tone: (h: Hobby) => string; list: Hobby[]; all: Hobby[]; today: string; onOpen: (h: Hobby) => void; onStatus: (h: Hobby, s: HobbyStatus) => void; onGallery?: () => void }) {
+function Atelier({ tone, list, all, today, onOpen, onLog, onStatus, onGallery }: { tone: (h: Hobby) => string; list: Hobby[]; all: Hobby[]; today: string; onOpen: (h: Hobby) => void; onLog: (h: Hobby) => void; onStatus: (h: Hobby, s: HobbyStatus) => void; onGallery?: () => void }) {
   const by = (s: HobbyStatus) => list.filter((h) => h.status === s)
   const now = by('praticando')
   const want = by('quero')
@@ -293,8 +242,8 @@ function Atelier({ tone, list, all, today, onOpen, onStatus, onGallery }: { tone
       {now.length > 0 && (
         <section aria-label="Praticando">
           <h2 className="hb-h">Praticando</h2>
-          <OwnGrid className="hb-grid" label="Praticando" items={now} name={(h) => h.name}>
-            {(h) => <HobbyCard h={h} c={tone(h)} today={today} onOpen={() => onOpen(h)} />}
+          <OwnGrid className="hbk" label="Praticando" items={now} name={(h) => h.name}>
+            {(h) => <HobbyCard h={h} c={tone(h)} today={today} onOpen={() => onOpen(h)} onLog={() => onLog(h)} />}
           </OwnGrid>
         </section>
       )}
@@ -349,25 +298,46 @@ function Atelier({ tone, list, all, today, onOpen, onStatus, onGallery }: { tone
   )
 }
 
-function HobbyCard({ h, c, today, onOpen }: { h: Hobby; c: string; today: string; onOpen: () => void }) {
+/** Um hobby que ela pratica (28/12, prévia aprovada): até três fotos, a semana em risquinhos e o registrar. */
+function HobbyCard({ h, c, today, onOpen, onLog }: { h: Hobby; c: string; today: string; onOpen: () => void; onLog: () => void }) {
   const m = minutesInMonth(h.journal, today.slice(0, 7))
-  const meta = [agoLabel(h.lastPracticed, today) ?? 'ainda sem dia anotado', m ? `${fmtMinutes(m)} este mês` : null].filter(Boolean).join(' · ')
+  const start = startOfWeekISO(today)
+  const week = Array.from({ length: 7 }, (_, i) => addDaysISO(start, i))
+  const done = new Set(h.journal.map((l) => l.date))
+  const n = week.filter((d) => done.has(d)).length
+  const cover = coverOf(h)
+  const pics = [...(cover ? [cover] : []), ...photosInOrder(h.photos).map((p) => p.ref).filter((r) => r !== cover)].slice(0, 3)
+  const since = h.startedOn ? `praticando desde ${MONTHS[Number(h.startedOn.slice(5, 7)) - 1]}${h.startedOn.slice(0, 4) === today.slice(0, 4) ? '' : ` de ${h.startedOn.slice(0, 4)}`}` : (h.category ?? 'praticando')
+  const meta = [n ? `${n} ${n === 1 ? 'dia' : 'dias'} nesta semana` : h.lastPracticed ? `última vez ${agoLabel(h.lastPracticed, today)}` : 'ainda sem dia anotado', m ? `${fmtMinutes(m)} este mês` : null].filter(Boolean).join(', ')
   return (
-    <article className="hb-card" aria-label={h.name}>
-      <button type="button" className="hb-card-open" onClick={onOpen} aria-label={`Abrir ${h.name}`}>
-        <span className="hb-pic">
-          <HobbyPicture h={h} c={c} />
+    <article className="hb1" style={{ '--c': c } as CSSProperties} aria-label={h.name}>
+      <button type="button" className="hb1-open" onClick={onOpen} aria-label={`Abrir ${h.name}`}>
+        <span className={`hb1-m is-${Math.max(1, pics.length)}`} aria-hidden="true">
+          {pics.length > 1 ? pics.map((r) => <Photo key={r.slice(-40)} src={r} alt="" />) : <HobbyPicture h={h} c={c} />}
         </span>
-        <b>{h.name}</b>
-        <small>{meta}</small>
+        <span className="hb1-b">
+          <b>{h.name}</b>
+          <small>{since}</small>
+          <span className="hb1-dots" role="img" aria-label={`Nesta semana: ${n} ${n === 1 ? 'dia' : 'dias'} de prática`}>
+            {week.map((d) => (
+              <i key={d} className={done.has(d) ? 'is-on' : undefined} />
+            ))}
+          </span>
+          <small>{meta}</small>
+        </span>
       </button>
-      <span className="hb-card-acts">
+      <span className="hb1-acts">
         <HobbyFav h={h} />
         <PeekPencil tipo="hobby" id={h.id} title={h.name} />
       </span>
+      <button type="button" className="hb1-log" onClick={onLog} aria-label={`Registrar prática: ${h.name}`}>
+        <Plus aria-hidden /> Registrar prática
+      </button>
     </article>
   )
 }
+
+const MONTHS = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro']
 
 function HobbyRow({ h, c, sub, act, onAct, onOpen }: { h: Hobby; c: string; sub?: string | null; act: string; onAct: () => void; onOpen: () => void }) {
   return (

@@ -29,6 +29,7 @@ import { WriteQ, WritingArea, WritingStyleToggle } from '../reviews/WritingBox'
 import { LinksPanel, SpentHere } from '../links/LinksPanel'
 import { useWritingStyle } from '../reviews/writing'
 import { PrefNotes } from '../common/SectionedNote'
+import { CropButton } from '../common/CropButton'
 import { MaterialsToBuy } from './MaterialsToBuy'
 
 const sid = () => newId().slice(0, 8)
@@ -272,6 +273,7 @@ function Journal({ hobby, patch, today }: { hobby: Hobby; patch: (p: Partial<Hob
               <Button size="sm" variant="secondary" onClick={() => input.current?.click()} disabled={busy}>
                 <ImagePlus /> {busy ? 'Enviando…' : photo ? 'Trocar a foto' : 'Pôr uma foto'}
               </Button>
+              <CropButton src={photo} folder="hobbies" className="btn btn-ghost btn-sm" onDone={setPhoto} />
               {photo && (
                 <Button size="sm" variant="ghost" onClick={() => (void deletePhoto(photo), setPhoto(null))}>
                   Tirar
@@ -422,6 +424,15 @@ function PhotoForm({ hobby, photo, onDone, patch }: { hobby: Hobby; photo: Hobby
         >
           Tirar a foto
         </Button>
+        <CropButton
+          src={photo.ref}
+          folder="hobbies"
+          className="btn btn-secondary btn-md"
+          onDone={(ref) => {
+            patch({ photos: photos().map((p) => (p.id === photo.id ? { ...p, ref } : p)), ...(isCover ? { cover: ref } : {}) })
+            onDone()
+          }}
+        />
         <Button variant="secondary" onClick={() => (patch({ photos: photos(), cover: isCover ? null : photo.ref }), onDone())}>
           {isCover ? 'Deixar de ser a capa' : 'Usar como capa'}
         </Button>

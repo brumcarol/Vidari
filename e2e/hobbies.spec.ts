@@ -57,6 +57,12 @@ test('Hobbies: criar, diário, fotos com legenda e capa, wishlist, links, Calend
   await pd.getByLabel('Legenda').fill('primeira rosa')
   await pd.getByRole('button', { name: 'Usar como capa' }).click()
   await expect(page.getByRole('button', { name: /Foto 1 de .*: primeira rosa/ })).toHaveClass(/is-cover/)
+  // enquadrar troca a foto e ela continua sendo a capa
+  await page.getByRole('button', { name: /Foto 1 de .*: primeira rosa/ }).click()
+  await pd.getByRole('button', { name: 'Enquadrar' }).click()
+  await page.getByRole('button', { name: 'Aplicar' }).click()
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+  await expect(page.getByRole('button', { name: /Foto 1 de .*: primeira rosa/ })).toHaveClass(/is-cover/)
 
   // wishlist e link para aprender
   await page.getByRole('tab', { name: 'Materiais e wishlist' }).click()
@@ -113,10 +119,10 @@ test('Hobbies: criar, diário, fotos com legenda e capa, wishlist, links, Calend
   await page.getByLabel('Categoria', { exact: true }).selectOption({ label: 'Casa' })
   await expect(page.getByRole('region', { name: 'Hobby: Desenho' })).toHaveCount(0)
   await page.goto('/hobbies')
-  // o último praticado fica em destaque, com os dias; a foto entra no mural
-  const star = page.getByRole('region', { name: 'O último que você praticou' })
-  await expect(star).toContainText('1h30 este mês · 1 foto')
-  await expect(star.getByRole('img', { name: 'Nas últimas duas semanas: 1 dia de prática' })).toBeVisible()
+  // o cartão mostra a semana e o tempo do mês; a foto entra no mural
+  const star = page.getByRole('article', { name: 'Desenho' })
+  await expect(star).toContainText('1h30 este mês')
+  await expect(star.getByRole('img', { name: /^Nesta semana: [01] dias? de prática/ })).toBeVisible()
   await expect(page.getByRole('region', { name: 'O que você fez' }).getByRole('button', { name: /^Desenho: primeira rosa/ })).toBeVisible()
   await page.getByRole('button', { name: 'Abrir Desenho' }).click()
 

@@ -1,3 +1,4 @@
+import { usePreference } from '../prefs/usePreference'
 import { MoveField } from './MoveField'
 import { useFitDays } from './fitDays'
 import { useCreateFlow } from '../common/createFlow'
@@ -138,6 +139,8 @@ function ProForm({ data, pro, draft, onDone }: { data: HealthData; pro: HealthPr
     rating: pro?.rating ?? 0,
     notes: pro?.notes ?? '',
   })
+  const more = usePreference<Record<string, string[]>>('medicos-outras-especialidades', {})
+  const [others, setOthers] = useState<string[]>(pro ? data.specsOf(pro).filter((k) => k !== pro.specialty) : [])
   const [files, setFiles] = useState<string[]>(pro?.files ?? [])
   const [error, setError] = useState<string | null>(null)
   const set = (k: keyof typeof f) => (e: { target: { value: string } }) => setF({ ...f, [k]: e.target.value })
@@ -151,8 +154,11 @@ function ProForm({ data, pro, draft, onDone }: { data: HealthData; pro: HealthPr
     if (link && !/^https?:\/\//i.test(link)) return setError('O link precisa começar com http:// ou https://')
     const t = (s: string) => s.trim() || null
     const rec = { name, kind: f.kind as HealthPro['kind'], specialty: f.specialty || null, register: t(f.register), address: t(f.address), phone: t(f.phone), whatsapp: t(f.whatsapp), email: t(f.email), link: link || null, hours: t(f.hours), coverage: (f.coverage || null) as HealthPro['coverage'], planName: t(f.planName), price, rating: f.rating || null, notes: t(f.notes), files }
+    const id = pro?.id ?? insert.mutate({ ...rec, favorite: false, position: Date.now() })
+    const extra = rec.specialty ? others.filter((k) => k !== rec.specialty) : []
+    if (extra.join() !== (more.value[id] ?? []).join()) more.save({ ...more.value, [id]: extra })
     if (pro) update.mutate({ id: pro.id, patch: rec })
-    else return flow.after(insert.mutate({ ...rec, favorite: false, position: Date.now() }), onDone, 'Profissional cadastrado')
+    else return flow.after(id, onDone, 'Profissional cadastrado')
     onDone()
   }
   return (
@@ -166,6 +172,20 @@ function ProForm({ data, pro, draft, onDone }: { data: HealthData; pro: HealthPr
         <TextField label="WhatsApp" value={f.whatsapp} onChange={set('whatsapp')} maxLength={60} inputMode="tel" />
         <TextField label="E-mail" value={f.email} onChange={set('email')} maxLength={200} type="email" />
       </div>
+      {f.specialty && data.specialties.length > 1 && (
+        <div className="field">
+          <span className="field-label">Outras especialidades dele</span>
+          <div className="count-chips" role="group" aria-label="Outras especialidades">
+            {data.specialties
+              .filter((s) => s.key !== f.specialty && (!s.hidden || others.includes(s.key)))
+              .map((s) => (
+                <button key={s.key} type="button" className="chip count-chip" aria-pressed={others.includes(s.key)} onClick={() => setOthers((l) => (l.includes(s.key) ? l.filter((k) => k !== s.key) : [...l, s.key]))}>
+                  {s.icon} {s.name}
+                </button>
+              ))}
+          </div>
+        </div>
+      )}
       <TextField label="Endereço ou local" value={f.address} onChange={set('address')} maxLength={400} />
       <TextField label="Site ou link para agendar" value={f.link} onChange={set('link')} maxLength={1000} placeholder="https://" />
       <TextField label="Dias e horários de atendimento" value={f.hours} onChange={set('hours')} maxLength={400} placeholder="ex.: seg a sex, 8h às 18h" />
@@ -247,7 +267,7 @@ function HealthItemForm({ data, item, draft, onDone }: { data: HealthData; item:
   const [files, setFiles] = useState<string[]>(item?.files ?? [])
   const [error, setError] = useState<string | null>(null)
   const set = (k: keyof typeof f) => (e: { target: { value: string } }) => setF({ ...f, [k]: e.target.value })
-  const pros = data.pros.filter((p) => !f.specialty || !p.specialty || p.specialty === f.specialty)
+  const pros = data.pros.filter((p) => !f.specialty || !p.specialty || data.specsOf(p).includes(f.specialty))
   const pickPro = (id: string) => {
     const p = data.pros.find((x) => x.id === id)
     setF({ ...f, proId: id, specialty: f.specialty || p?.specialty || '', place: f.place || p?.address || '', estimated: f.estimated || (p?.price != null ? String(p.price).replace('.', ',') : '') })

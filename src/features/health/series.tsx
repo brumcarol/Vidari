@@ -1,3 +1,7 @@
+import { catalogRows, readyRecord } from '@/domain/exercises'
+import { MOVEMENTS, movementOf } from '@/domain/movement/library'
+import { MoveStill } from './MoveStage'
+import { useKeepReady } from './keepReady'
 import { useFitDays } from './fitDays'
 import { useState, type CSSProperties } from 'react'
 import { Check, Plus, Search } from 'lucide-react'
@@ -66,12 +70,14 @@ export function ExercisesPickerDialog({ data, open, title, modality, already = [
 function PickerBody({ data, modality, already, onAdd, onClose }: { data: HealthData; modality: string; already: string[]; onAdd: (ids: string[]) => void; onClose: () => void }) {
   const insert = useInsert('fit_exercises')
   const [q, setQ] = useState('')
-  const hasMod = (m: string) => data.exercises.some((e) => sameModality(e.modality, m))
+  const hasMod = (m: string) => [...data.exercises, ...MOVEMENTS].some((e) => sameModality(e.modality, m))
   const [mod, setMod] = useState(modality && hasMod(modality) ? modality : '')
   const [region, setRegion] = useState('')
   const [picked, setPicked] = useState<string[]>([])
   const [created, setCreated] = useState<FitExercise[]>([])
-  const all = [...data.exercises, ...created.filter((c) => !data.exercises.some((e) => e.id === c.id))]
+  const keep = useKeepReady()
+  const ready = catalogRows(data.exercises).filter((r) => !r.ex)
+  const all = [...data.exercises, ...created.filter((c) => !data.exercises.some((e) => e.id === c.id)), ...ready.map((r) => ({ ...readyRecord(r.m!), id: r.id, createdAt: '', updatedAt: '' }) as FitExercise)]
   const mods = [...new Set([...MAIN_MODALITIES.filter(hasMod), ...all.map((e) => e.modality?.trim()).filter((x): x is string => !!x)])]
   const regions = [...new Set(all.filter((e) => !mod || sameModality(e.modality, mod)).map((e) => e.region?.trim()).filter((x): x is string => !!x))].sort((a, b) => a.localeCompare(b, 'pt-BR'))
   const fq = fold(q.trim())
@@ -133,7 +139,7 @@ function PickerBody({ data, modality, already, onAdd, onClose }: { data: HealthD
                 <span className="fit-pick-check" aria-hidden>
                   {on && <Check />}
                 </span>
-                {e.media[0] ? <MediaView media={e.media[0]} className="fit-mini" /> : <NoDemo compact className="fit-mini fit-mini-nodemo" />}
+                {e.media[0] ? <MediaView media={e.media[0]} className="fit-mini" /> : movementOf(e) ? <MoveStill m={movementOf(e)!} className="fit-mini" /> : <NoDemo compact className="fit-mini fit-mini-nodemo" />}
                 <span className="min-w-0 flex-1 text-left">
                   <b className="block truncate">{e.name}</b>
                   <small className="text-muted">{[e.modality, e.region, inside ? 'já está neste treino' : null].filter(Boolean).join(' · ') || 'sem modalidade'}</small>
@@ -157,7 +163,8 @@ function PickerBody({ data, modality, already, onAdd, onClose }: { data: HealthD
         <Button
           disabled={!picked.length}
           onClick={() => {
-            onAdd(picked)
+            // o pronto escolhido entra no catálogo dela agora
+            onAdd(picked.map((id) => ready.find((r) => r.id === id)?.m).map((m, i) => (m ? keep(m).id : picked[i]!)))
             onClose()
           }}
         >

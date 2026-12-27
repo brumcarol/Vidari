@@ -1,9 +1,9 @@
 import { GroupList } from '../catalog/GroupList'
-import { useState } from 'react'
+import { useState, type CSSProperties } from 'react'
 import { ColorList, ColorRow } from '../common/ColorRow'
 import { usePeek } from '../item/peek'
 import { Navigate, useNavigate, useSearch } from '@tanstack/react-router'
-import { Heart, Pause, Play, Plus } from 'lucide-react'
+import { Heart, Music, Pause, Play, Plus, Shuffle } from 'lucide-react'
 import { pageByKey } from '@/config/navigation'
 import { useCollection, useInsert, useUpdate } from '@/data/hooks'
 import { useItemViews } from '../catalog/useItemViews'
@@ -16,7 +16,8 @@ import { playlistTracks } from './Tracks'
 import { cn } from '@/lib/cn'
 import { familyIds } from '@/domain/genres'
 import { PageHeader } from '../common/PageHeader'
-import { FilterSelect, genreFilterId, GenreFilter, NO_GENRE, type GenreFilterValue } from '../watch/parts'
+import { FilterSelect, Poster, genreFilterId, GenreFilter, NO_GENRE, type GenreFilterValue } from '../watch/parts'
+import { colorOfName } from './ambient'
 import { embedUrl } from './embed'
 import { AlbumDialog, PlaylistDialog, TrackDialog, useGenreNames } from './MusicDialogs'
 import { useMusic, type PlayRef } from './store'
@@ -64,7 +65,7 @@ export function MusicPage() {
             </button>
           ))}
         </PillGroup>
-        {tab === 'musicas' && <TracksTab openId={search.item} onClear={() => go({})} />}
+        {tab === 'musicas' && <TracksTab openId={search.item} onClear={() => go({})} onAlbums={() => go({ aba: 'albuns' })} />}
         {tab === 'albuns' && <AlbumsTab openId={search.item} onClear={() => go({ aba: 'albuns' })} />}
         {tab === 'playlists' && <PlaylistsTab openId={search.item} onClear={() => go({ aba: 'playlists' })} />}
       </div>
@@ -81,6 +82,124 @@ function useCounts(): Record<MusicTab, number> {
 }
 
 /* ---------- Músicas ---------- */
+
+const Songs = ({ n }: { n: number }) => <small>{n} {n === 1 ? 'música' : 'músicas'}</small>
+
+/** Música (28/12, prévia aprovada): a última que ela ouviu em destaque, as mais amadas, os álbuns com o disco e por clima. */
+function MusicHome({ tracks, onMood, onAlbums }: { tracks: MusicTrack[]; onMood: (m: string) => void; onAlbums: () => void }) {
+  const albums = useAlbums()
+  const open = useOpenItem()
+  const { playing, recent, play } = useMusic()
+  const canPlay = (t: MusicTrack) => !!t.url && !!embedUrl(t.url)
+  const cover = (t: MusicTrack) => albums.find((a) => a.id === t.albumId)?.cover
+  const heard = [playing, ...recent].map((r) => (r?.startsWith('track:') ? tracks.find((t) => t.id === r.slice(6)) : undefined)).find(Boolean)
+  const now = heard ?? tracks.find((t) => t.favorite && canPlay(t)) ?? tracks.find(canPlay)
+  const loved = [...tracks].filter((t) => t.favorite || (t.rating ?? 0) >= 4).sort((a, b) => Number(b.favorite) - Number(a.favorite) || (b.rating ?? 0) - (a.rating ?? 0)).slice(0, 5)
+  const moods = [...new Set(tracks.flatMap((t) => t.moods))].map((m) => ({ m, list: tracks.filter((t) => t.moods.includes(m)) })).sort((a, b) => b.list.length - a.list.length).slice(0, 8)
+  const toggle = (t: MusicTrack) => play(playing === `track:${t.id}` ? null : `track:${t.id}`)
+  const album = now && albums.find((a) => a.id === now.albumId)
+  const draw = () => {
+    const l = tracks.filter((t) => canPlay(t) && t.id !== now?.id)
+    if (l.length) play(`track:${l[Math.floor(Math.random() * l.length)]!.id}`)
+  }
+  return (
+    <>
+      {now && (
+        <section className="now" aria-label={heard ? 'Última que você ouviu' : 'Para ouvir'}>
+          <button type="button" className="now-cv" tabIndex={-1} aria-label={`Ver ${now.title}`} onClick={() => open('musica', now.id)}>
+            <Poster src={cover(now)} title={album?.title ?? now.title} />
+          </button>
+          <div>
+            <small>{heard ? 'Última que você ouviu' : 'Para ouvir agora'}</small>
+            <h2>{now.title}</h2>
+            <small>{[now.artist, album ? `no álbum ${album.title}` : null].filter(Boolean).join(', ')}</small>
+            <div className="now-acts">
+              {canPlay(now) && (
+                <button type="button" onClick={() => toggle(now)} aria-label={playing === `track:${now.id}` ? 'Parar a música em destaque' : 'Tocar a música em destaque'}>
+                  {playing === `track:${now.id}` ? <Pause aria-hidden /> : <Play aria-hidden />} {playing === `track:${now.id}` ? 'Parar' : 'Tocar'}
+                </button>
+              )}
+              {tracks.filter(canPlay).length > 1 && (
+                <button type="button" onClick={draw}>
+                  <Shuffle aria-hidden /> Sortear uma
+                </button>
+              )}
+            </div>
+          </div>
+        </section>
+      )}
+      {(loved.length > 0 || albums.length > 0) && (
+        <div className="mus-two">
+          {loved.length > 0 && (
+            <section className="mus-box" aria-label="As mais amadas">
+              <h2>As mais amadas</h2>
+              <ol>
+                {loved.map((t, i) => (
+                  <li key={t.id} className="tk">
+                    <small>{i + 1}</small>
+                    <Poster src={cover(t)} title={t.title} />
+                    <button type="button" className="tk-tx" onClick={() => open('musica', t.id)}>
+                      <b>{t.title}</b>
+                      <small>{t.artist || 'sem artista'}</small>
+                    </button>
+                    {t.moods[0] ? <span className="tk-mood">{t.moods[0]}</span> : <span />}
+                    {canPlay(t) ? (
+                      <button type="button" className="tk-play" aria-label={playing === `track:${t.id}` ? `Parar ${t.title}, das mais amadas` : `Ouvir ${t.title}, das mais amadas`} onClick={() => toggle(t)}>
+                        {playing === `track:${t.id}` ? <Pause aria-hidden /> : <Play aria-hidden />}
+                      </button>
+                    ) : (
+                      <span />
+                    )}
+                  </li>
+                ))}
+              </ol>
+            </section>
+          )}
+          {albums.length > 0 && (
+            <section className="mus-box" aria-label="Álbuns em destaque">
+              <h2>
+                Álbuns
+                <button type="button" onClick={onAlbums}>
+                  ver todos
+                </button>
+              </h2>
+              <div className="mus-al">
+                {[...albums].sort((a, b) => Number(b.favorite) - Number(a.favorite) || b.createdAt.localeCompare(a.createdAt)).slice(0, 4).map((a) => (
+                  <button key={a.id} type="button" className="al" onClick={() => open('album', a.id)} style={{ '--c': colorOfName(a.title) } as CSSProperties}>
+                    <span className="al-vn" aria-hidden />
+                    <span className="al-cv">
+                      <Poster src={a.cover} title={a.title} />
+                    </span>
+                    <b>{a.title}</b>
+                    <Songs n={tracks.filter((t) => t.albumId === a.id).length} />
+                  </button>
+                ))}
+              </div>
+            </section>
+          )}
+        </div>
+      )}
+      {moods.length > 0 && (
+        <section className="mus-moods" aria-label="Por clima">
+          <h2>Por clima</h2>
+          <div>
+            {moods.map(({ m, list }) => (
+              <button key={m} type="button" onClick={() => onMood(m)} style={{ '--c': colorOfName(m) } as CSSProperties}>
+                <span className="mood-im" aria-hidden>
+                  {[...new Set(list.map(cover).filter((x): x is string => !!x))].slice(0, 1).map((src) => <Poster key={src} src={src} title={m} />)}
+                  {!list.some(cover) && <Music aria-hidden />}
+                </span>
+                <b>{m}</b>
+                <Songs n={list.length} />
+              </button>
+            ))}
+          </div>
+        </section>
+      )}
+      {(now || loved.length > 0) && <h2 className="mus-all">Todas as músicas</h2>}
+    </>
+  )
+}
 
 function TrackList({ tracks, onOpen }: { tracks: MusicTrack[]; onOpen: (t: MusicTrack) => void }) {
   const albums = useAlbums()
@@ -154,13 +273,13 @@ function useFilters<T extends MusicTrack | MusicAlbum>(xs: T[]) {
     </div>
   )
   const search = (what: string) => <SearchBox label={`Buscar ${what}`} value={q} onChange={setQ} />
-  return { shown, bar, search }
+  return { shown, bar, search, pickMood: setMood, filtering: !!(fav || gid || artist || mood || q.trim()) }
 }
 
-function TracksTab({ openId, onClear }: { openId?: string; onClear: () => void }) {
+function TracksTab({ openId, onClear, onAlbums }: { openId?: string; onClear: () => void; onAlbums: () => void }) {
   const q = useCollection('music_tracks')
   const tracks = useTracks()
-  const { shown, bar, search } = useFilters(tracks)
+  const { shown, bar, search, pickMood, filtering } = useFilters(tracks)
   const open = useOpenItem()
   const [creating, setCreating] = useState(false)
   const linked = openId ? (tracks.find((t) => t.id === openId) ?? null) : null
@@ -175,6 +294,7 @@ function TracksTab({ openId, onClear }: { openId?: string; onClear: () => void }
   }
   return (
     <div className="grid gap-5">
+      {!filtering && <MusicHome tracks={tracks} onMood={pickMood} onAlbums={onAlbums} />}
       <div className="flex min-w-0 flex-col gap-3">
         <div className="page-toolbar">
           {iv.tabs}

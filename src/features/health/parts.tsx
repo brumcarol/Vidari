@@ -1,10 +1,12 @@
+import { usePreference } from '../prefs/usePreference'
 import { AndOpenButton, FlowAnother, type CreateFlow } from '../common/createFlow'
+import { CropButton } from '../common/CropButton'
 import { useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { ArrowDown, ArrowUp, FileText, Film, ImagePlus, Upload, X } from 'lucide-react'
 import { Button } from '@/design-system/components'
 import { useCollection, useInsert, useUpdate } from '@/data/hooks'
 import { fileKindOf, MediaError, mediaUrl, uploadFile, useFileUrl, type FileKind } from '@/data/media'
-import type { FitLog, FitMedia, FitSession, HealthStatus } from '@/domain/entities'
+import type { FitLog, FitMedia, FitSession, HealthPro, HealthStatus } from '@/domain/entities'
 import { allSpecialties, habitOnFinish, habitOnLogRemoved, HEALTH_STATUS_COLORS, HEALTH_STATUS_LABELS } from '@/domain/health'
 import { cn } from '@/lib/cn'
 
@@ -26,9 +28,14 @@ export function useHealthData() {
   const checkins = useCollection('body_checkins').data ?? EMPTY
   const habits = useCollection('habits').data ?? EMPTY
   const specData = specRows.data ?? EMPTY
+  // as outras especialidades de cada profissional (a principal fica no cadastro dele)
+  const more = usePreference<Record<string, string[]>>('medicos-outras-especialidades', {})
+  const others = more.value
   return useMemo(
     () => ({
       loading: specRows.isLoading,
+      /** todas as especialidades de um profissional, a principal primeiro */
+      specsOf: (p: Pick<HealthPro, 'id' | 'specialty'>) => [...new Set([p.specialty, ...(others[p.id] ?? [])].filter((x): x is string => !!x))],
       /** a biblioteca de exercícios ainda carregando (o treino guiado espera por ela) */
       exLoading: exQuery.isLoading,
       specialties: allSpecialties(specData),
@@ -41,7 +48,7 @@ export function useHealthData() {
       checkins: alive(checkins).sort((a, b) => b.date.localeCompare(a.date)),
       habits: alive(habits).filter((h) => !h.archived),
     }),
-    [specRows.isLoading, exQuery.isLoading, specData, pros, items, exercises, sessions, logs, checkins, habits],
+    [others, specRows.isLoading, exQuery.isLoading, specData, pros, items, exercises, sessions, logs, checkins, habits],
   )
 }
 export type HealthData = ReturnType<typeof useHealthData>
@@ -180,6 +187,7 @@ export function MediaField({ value, onChange, folder, max = 12 }: { value: FitMe
                   <ArrowDown className="h-3.5 w-3.5" />
                 </button>
               </div>
+              {m.type === 'imagem' && <CropButton icon src={m.ref} folder={folder} label={`Enquadrar a demonstração ${i + 1}`} className="icon-btn" onDone={(ref) => onChange(value.map((x, j) => (j === i ? { ...x, ref } : x)))} />}
               <button type="button" className="icon-btn" aria-label={`Tirar a demonstração ${i + 1}`} onClick={() => onChange(value.filter((_, j) => j !== i))}>
                 <X className="h-4 w-4" />
               </button>

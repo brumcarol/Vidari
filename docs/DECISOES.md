@@ -1284,3 +1284,12 @@ Ela não quis Materiais e Biblioteca iguais ao Fichário: viraram páginas comun
 
 ## D299. Blocos com um desenho só (28/12)
 `common/Blocks.tsx` tem o bloco (`Block`), a linha (`Line`) e o desenho e a cor de cada bloco (`blockLook`, pelo nome interno). O `HubPanel` usa o mesmo mapa. As categorias de receita ficam na preferência `receitas-categorias`; `useFood` avisa o domínio (`applyRecipeCats`) e `recipeTypeOf` passa a devolver o nome e a cor dela em qualquer página. As prontas mudam de nome, cor e ordem, mas não saem.
+
+## D300. Médicos em subpáginas (28/12)
+`saude-especialidades` (com `?esp=`) e `saude-profissionais` são filhas de `saude-medicos`. As outras especialidades de um profissional ficam na preferência `medicos-outras-especialidades` ({proId: [chaves]}), sem mudar o banco.
+
+## D301. Exercícios: um catálogo só (28/12)
+`domain/exercises.ts` junta `fit_exercises` com `MOVEMENTS` (`catalogRows`): o pronto que ela já guardou não aparece repetido, e o que ela ainda não usou não vai para o banco. `readyRecord`/`useKeepReady` guardam um pronto. A modalidade que ela escreveu manda no filtro; sem ela, vale a do movimento. Os músculos do filtro ficam na preferência `treinos-musculos`.
+
+## D302. Treino e Evolução (28/12)
+A Evolução (`treinos-evolucao`) usa os mesmos `body_checkins` do Progresso, então o que ela registra num lugar aparece no outro. As medidas e os exercícios da lista ficam na preferência `treinos-evolucao` (null = todos com registro). O resumo do fim é `runSummary`: só séries marcadas, vezes × carga, e a maior alta em relação ao último treino com carga. `CropButton` é o “Enquadrar” de qualquer foto enviada; GIF e link de fora não têm o botão.
