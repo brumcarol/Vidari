@@ -491,7 +491,7 @@ Marcar ✔ conforme publicar.
 57. Oficina: modelo A da prévia 3 com o círculo colorido do B (Revisar e Escrever).
 58. Conferir páginas e botões fora do padrão.
 
-## Pedidos de 23/12 (noite) — Finanças, Wishlist, Compras, Saúde, Beleza e Aparência (prévia mandada, esperando aprovação)
+## Pedidos de 23/12 (noite) — Finanças, Wishlist, Compras, Saúde, Beleza e Aparência: prévia APROVADA inteira
 59. Finanças: cartões das subpáginas iguais aos do resto do app; página menos confusa. Entradas, Despesas fixas e Investimentos no estilo das Despesas variáveis (que ela aprovou), mais bonitas; a lógica dos investimentos fica.
 60. Wishlist: a página mais bonita de todas e muito completa. Coisas das outras páginas ligadas aparecem aqui; separar por categoria, prioridade (comprar agora), comprado esperando chegar, página de origem. Subpágina Avaliações no modelo das outras, que entra também nas Avaliações gerais.
 61. Agrupar (como a galeria do Notion) em todas as visualizações: Wishlist, Compras gerais, séries, filmes, livros e o resto. Nas Compras gerais também tabela com filtros.
@@ -504,3 +504,55 @@ Marcar ✔ conforme publicar.
 68. Aparência: mudar totalmente a organização (sem as abas de cima), mantendo as opções; criar paleta mais bonita, com uma página de verdade mostrando tudo o que muda.
 69. Configurações: tudo o que for útil, inclusive informações técnicas.
 Precisa de SQL (status “a caminho” na Wishlist e avaliação de compras).
+
+### Ajustes dela ao aprovar essa prévia (fazer junto com 59–69)
+70. A tabela das Compras gerais da prévia vale para todas as páginas, com os 4 botões Agrupar, Filtrar, Ordenar e Colunas, e desenho em cada linha. Tocar no item abre a paginazinha, a lateral e a página grande.
+71. O mesmo botão Agrupar na Wishlist, Compras gerais, filmes, séries, livros e nas outras visualizações em cartão.
+72. Escrever lista no estilo de Gerar lista e Conferir o estoque. Só reposição: só alimentação ou alimentação + casa. Qualquer lista aceita mais itens depois.
+73. Saúde › Semana: deixar claro o que cada dia mostra (vem do que está registrado; legenda; tocar no dia abre).
+74. Médicos: tocar na especialidade abre a página dela; marcar consulta, exame ou procedimento.
+75. Progresso: escrito a que período se refere, trocar período e visualização.
+76. Beleza › Produtos: “Quero comprar” é a Wishlist; anotar usos, calcular quanto resta e mandar o que acaba para comprar.
+77. Identidade visual: melhorar também as partes de dentro. Configurações: mais coisas úteis.
+
+## Pedidos de 27/12
+**Regra desta leva:** mandar junta a prévia de tudo o que tem prévia (P); enquanto ela analisa, fazer o que não precisa (sem marca). No fim ela revisa tudo e manda as melhorias finais. Só os testes necessários.
+
+### Leitura e Assistir
+78. Diário de leitura: a principal está vazia. Tirar “Lendo agora” como parte separada: o conteúdo dela vai para a principal do Diário de leitura. Manter “Meu diário”.
+79. (P) Assistir: os textos escritos nos blocos estão feios.
+80. (P) Filmes: Coleções, para pôr as sagas (como Livros tem Sagas).
+
+### Compras, Mercado e Estoque
+81. Botão do olho (visualizações) nas Listas de compras, Mercado, Receitas, Catálogo de exercícios e Catálogo de treinos. Catálogo de treinos também sem busca: pôr. Finanças: busca em todas as páginas.
+82. Compras: tirar o botão “Mercado” ao lado de “Lista” embaixo (já há o cartão em cima).
+83. Compras gerais: todo item, de qualquer origem, pode ser excluído na página lateral, e mostra de onde vem.
+84. (P) Editar categorias em Compras: escolher quais vão para o Mercado e quais para Compras gerais. Mercado = cardápio, alimentação, limpeza (à mão) e estoque (casa e alimentos; eles só se dividem no Estoque). Compras gerais = Wishlist, à mão, Beleza e outras páginas.
+85. Comprar: escolher itens da Wishlist ou escrever. Comprado da Wishlist: despesa variável dizendo o que é, e marcado como comprado na Wishlist.
+86. Mercado: arrastar um item sem lista para dentro de uma lista. Tirar do Mercado as abas dos estoques.
+87. Estoque: “Adicionar ao cardápio” só em alimento; ingrediente tem “Criar prato”; limpeza e higiene não têm nada disso. Marca em todos os itens.
+88. Item cadastrado no Estoque entra na Biblioteca da Alimentação só se for alimento, sem duplicar. Dizer a ela qual preencher primeiro.
+
+### Casa e Beleza
+89. Beleza: “Catálogo de áreas” passa a “Catálogo de beleza”. Novo cuidado: vincular mais de uma coisa (livro, álbum, filme). Cuidados com ícone, como as tarefas da casa.
+90. Casa: na tarefa de um cômodo, escolher o produto do estoque; cada uso desconta. O mesmo com os produtos de beleza.
+91. Tarefas de casa e de beleza aparecem na rotina geral, no calendário (dia, semana, mês) e na rotina delas só nos dias marcados. Organizar a rotina vale nas duas.
+
+### Calendários (todos: geral, casa, beleza, estudos, espiritualidade, bruxaria, Pombagira…)
+92. (P) Régua pequena em cima, no mês e na semana: mostrar só o mensal, mensal + semanal, ou mensal + semanal + diário. A visão diária mostra sempre as três.
+93. Todos os calendários funcionam como um: o geral tem tudo, o de cada página só o dela.
+94. Estudos: tirar “feitas, planejadas e estudadas” debaixo da régua; a régua é Mensal, Semanal, Diária. A sessão marcada fica ligada ao tópico e aparece nos calendários e na rotina do dia.
+
+### Estudos e Fichário
+95. (P) Tópico: a foto não pode cobrir “não iniciei, estudei, fiz exercício, revisei”; com emoji, o quadrado fica enorme e o emoji minúsculo: corrigir. Lateral (subtópicos, materiais, datas, ligações) e objetivo não podem ficar na cor do fundo.
+96. Menu de Estudos: às vezes dá erro ao abrir ou encolher um tópico.
+97. (P) Fichário: tirar “Folhear”; tirar o título “Fichário de …” com o símbolo; manter o caminho (Início › Estudos › …), “voltar para”, ícone, nome, botões laterais, situação e anotações (ela ama). Página inteira mais inteira. Dentro de cada tópico há um caderno e o botão para o fichário.
+98. (P) Página do fichário igual à do Notion (ela vai mandar print): capa, caminho e busca em cima, ícone, nome, propriedades (texto, número, seleção, multisseleção, status, data, arquivo, caixinha, link…); + e ⋮⋮ em cada linha; transformar em texto, título 1 a 4, página, lista com bolinhas, numerada, tarefas, recolhível (também com títulos), citação, destaque, 2 a 5 colunas; cor da letra e do marca-texto; linha horizontal e vertical; duplicar. Cápsulas com ⋮⋮ para mudar a ordem e ⋯ para nome, cor e excluir. Tabela, quadro e galeria iguais aos do Notion. A tabela vale para o app todo.
+
+### Página inicial
+99. (P) Blocos que ficam: rotina, hábitos, pendências, casa, refeições, beleza (corrigir: mostrar a rotina de beleza), calendário, meu ano em livros, continuar minha jornada. Tirar os outros da lista de blocos.
+100. (P) Blocos novos: estudos do dia; rotina da espiritualidade; acabando no estoque (nome, quanto comprar, valor, marcar comprado → Finanças); treinos de hoje (tipo, qual, minutos, iniciar, marcar feito); continue assistindo de filmes e de séries, separados (pôster, nome, episódio, onde parou); lendo; estante do mês; poema: continuar escrevendo; diário terapêutico e diário (começar o dia); contas dos próximos 15 dias. O bloco Rotina mostra só a rotina (espiritualidade aparece nos dois).
+101. (P) Botão de gasto rápido entre o de música e o da Caixa de entrada: escrever valor, onde e o que foi, e vai para Despesas variáveis. Caixa de entrada no estilo do botão de música.
+
+### Treinos
+102. (P) Animações dos exercícios bonitas, feitas por mim: mostrar o músculo e a execução certa, também por escrito. Lista: exercícios comuns de academia, ioga (saudação ao sol; ansiedade, dormir, flexibilidade…), postura/coluna e alongamento lombar. Exercício novo que ela cadastrar recebe animação e instruções sozinho.
