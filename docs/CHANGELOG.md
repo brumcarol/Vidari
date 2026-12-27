@@ -1371,3 +1371,9 @@ Casa: atrasadas, grandes e este mês em três blocos iguais; Estoque também na 
 - Aparência sem as sete abas: à esquerda as cores e uma lista curta (Menu, Blocos, Letras, Cores, Símbolos, Claro e escuro automático), em que cada linha abre as opções ali mesmo; à direita, uma página que muda na hora (Início, Calendário, Livros ou Finanças).
 - “O app todo” ou “Escolher páginas” no alto. Criar minha paleta virou uma página, com cada cor dizendo onde aparece, antes e depois e a partir de uma foto.
 - Configurações: situação da nuvem, baixar uma cópia de tudo, espaço das fotos, Lixeira, horário, semana, data e cidade do clima; e Sobre o aplicativo com versão, resposta do banco, itens em cada parte, memória, lentidão e copiar informações.
+
+## 27/12 — Exercícios em movimento ✔
+- 51 exercícios desenhados e animados aqui: academia, yoga, postura e coluna, alongamento. O músculo fica em rosa, cada etapa aparece por escrito, com Devagar e pausa.
+- No fim do Catálogo de exercícios, “Já vêm prontos”: por tipo e por objetivo (ansiedade, dormir, flexibilidade, energia, cólica, costas). Só entra no catálogo o que ela guardar.
+- Exercício novo ganha animação, passo a passo e cuidados pelo nome. Sem reconhecer, mostra parecidos para escolher; dá para trocar ou tirar. Foto, GIF ou vídeo dela e os passos que ela escrever valem mais.
+- Vale no catálogo, na paginazinha, na página do exercício, nas miniaturas e no treino em andamento.

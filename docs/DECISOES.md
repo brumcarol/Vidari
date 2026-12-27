@@ -1251,3 +1251,9 @@ Ela não quis Materiais e Biblioteca iguais ao Fichário: viraram páginas comun
 - A cópia de tudo é um JSON com todas as coleções; o Cofre sai como está guardado, embaralhado. As fotos não entram.
 - “Limpar temporários” apaga só letras e sons guardados para abrir rápido.
 - O cartão “Avisos” da prévia não entrou: o app não manda notificações, e a prévia dizia que ele só viria se ela pedisse.
+
+## D294 — Exercícios em movimento (27/12)
+- O boneco é desenhado em SVG por `domain/movement/figure.ts` e as poses ficam em `domain/movement/library.ts` (cada etapa: pose, tempo, texto). Nada vem de fora do app.
+- `fit_exercises.movement`: vazio = reconhecido pelo nome; um id = escolhido por ela; `nenhum` = sem animação. Os textos do movimento não são copiados para o exercício reconhecido: aparecem onde ela não escreveu.
+- Quando o nome não é reconhecido, o app não inventa um movimento: oferece parecidos.
+- Só anima o que está na tela; com “menos movimento” no aparelho, começa parado.

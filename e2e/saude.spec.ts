@@ -74,7 +74,7 @@ test('Médicos: especialidade, profissional e consulta que vira realizada', asyn
   expect(errors).toEqual([])
 })
 
-test('Treinos: exercício sem demonstração, série em todos os dias, Iniciar treino e histórico', async ({ page }) => {
+test('Treinos: exercício com movimento, série em todos os dias, Iniciar treino e histórico', async ({ page }) => {
   const errors = await noErrors(page)
   page.on('dialog', (d) => void d.accept())
   await page.goto('/corpo/treinos/catalogo-de-exercicios')
@@ -88,7 +88,8 @@ test('Treinos: exercício sem demonstração, série em todos os dias, Iniciar t
   await expect(dlg).toBeHidden()
 
   const card = page.getByRole('article').filter({ hasText: 'Agachamento (exemplo)' })
-  await expect(card.getByText('Sem demonstração')).toBeVisible()
+  // o nome é reconhecido: o exercício já vem com a animação
+  await expect(card.getByRole('img', { name: 'Animação: Agachamento' })).toBeVisible()
 
   await page.goto('/corpo/treinos/catalogo-de-treinos')
   await page.getByRole('button', { name: 'Treino', exact: true }).click()
@@ -136,6 +137,33 @@ test('Treinos: exercício sem demonstração, série em todos os dias, Iniciar t
 
   await page.getByRole('tablist', { name: 'Treinos' }).getByRole('tab', { name: 'Evolução' }).click()
   await expect(page.getByRole('region', { name: 'Histórico de treinos' }).getByRole('button', { name: /Musculação · Pernas/ })).toBeVisible()
+  expect(errors).toEqual([])
+})
+
+test('Exercícios em movimento: os prontos, guardar, e o nome que não é reconhecido', async ({ page }) => {
+  const errors = await noErrors(page)
+  await page.goto('/corpo/treinos/catalogo-de-exercicios')
+  const ready = page.getByRole('region', { name: 'Exercícios prontos' })
+  await ready.getByRole('button', { name: /^Yoga/ }).click()
+  await ready.getByRole('combobox', { name: 'Para' }).selectOption('dormir')
+  const child = ready.getByRole('article', { name: 'Postura da criança' })
+  await expect(child.getByRole('img', { name: 'Animação: Postura da criança' })).toBeVisible()
+  await child.getByRole('button', { name: 'Pausar Postura da criança' }).click()
+  await expect(child.getByRole('button', { name: 'Tocar Postura da criança' })).toBeVisible()
+  await child.getByRole('button', { name: 'Guardar Postura da criança no catálogo' }).click()
+  await expect(child.getByText('No seu catálogo')).toBeVisible()
+
+  await page.getByRole('button', { name: 'Exercício', exact: true }).click()
+  const dlg = page.getByRole('dialog', { name: 'Novo exercício' })
+  await dlg.getByLabel('Nome', { exact: true }).fill('Natação (exemplo)')
+  const field = dlg.getByRole('region', { name: 'Movimento' })
+  await expect(field.getByText('Não reconheci esse nome')).toBeVisible()
+  await field.getByLabel('Escolher o movimento').selectOption({ label: 'Super-homem' })
+  await expect(field.getByRole('img', { name: 'Animação: Super-homem' })).toBeVisible()
+  await field.getByLabel('Escolher o movimento').selectOption({ label: 'Sem animação' })
+  await dlg.getByRole('button', { name: 'Criar exercício' }).click()
+  await expect(dlg).toBeHidden()
+  await expect(page.getByRole('article').filter({ hasText: 'Natação (exemplo)' }).getByText('Sem demonstração')).toBeVisible()
   expect(errors).toEqual([])
 })
 

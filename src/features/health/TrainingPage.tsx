@@ -1,3 +1,6 @@
+import { movementOf } from '@/domain/movement/library'
+import { MoveStage, MoveStill } from './MoveStage'
+import { ReadyExercises } from './ReadyExercises'
 import { useFitDays } from './fitDays'
 import { useMemo, useState, type CSSProperties } from 'react'
 import { Link } from '@tanstack/react-router'
@@ -232,7 +235,7 @@ export function SessionCard({ data, session, date, done, actions, compact }: { d
         </small>
         {!compact && thumbs.length > 0 && (
           <span className="fit-card-thumbs" aria-hidden>
-            {thumbs.slice(0, 5).map((e) => (e.media[0] ? <MediaView key={e.id} media={e.media[0]} className="fit-mini" /> : <span key={e.id} className="fit-mini fit-mini-empty" title={e.name} />))}
+            {thumbs.slice(0, 5).map((e) => (e.media[0] ? <MediaView key={e.id} media={e.media[0]} className="fit-mini" /> : movementOf(e) ? <MoveStill key={e.id} m={movementOf(e)!} className="fit-mini" /> : <span key={e.id} className="fit-mini fit-mini-empty" title={e.name} />))}
           </span>
         )}
         {isDone && <span className="fit-card-done">✓ feito {done!.length > 1 ? `${done!.length}×` : ''}</span>}
@@ -309,7 +312,7 @@ function TodayCard({ data, session: s, done }: { data: HealthData; session: FitS
             return (
               <li key={it.id}>
                 <i aria-hidden>{i + 1}</i>
-                {e?.media[0] && <MediaView media={e.media[0]} className="fit-mini" />}
+                {e?.media[0] ? <MediaView media={e.media[0]} className="fit-mini" /> : e && movementOf(e) ? <MoveStill m={movementOf(e)!} className="fit-mini" /> : null}
                 <b>{e?.name ?? 'Exercício'}</b>
                 {e && <small>{prescriptionLabel(prescription(it, e))}</small>}
               </li>
@@ -618,7 +621,7 @@ function ExercisesTab({ data, onNew }: { data: HealthData; onNew: (modality: str
   const regions = [...new Set(data.exercises.filter((e) => !mod || sameModality(e.modality, mod)).map((e) => e.region?.trim()).filter((x): x is string => !!x))].sort()
   const fq = fold(q.trim())
   const list = data.exercises.filter((e) => (!mod || sameModality(e.modality, mod)) && (!region || fold(e.region ?? '') === fold(region)) && (!onlyFav || e.favorite) && (!fq || fold(`${e.name} ${e.region ?? ''} ${e.description ?? ''} ${e.objective ?? ''}`).includes(fq)))
-  const noDemo = data.exercises.filter((e) => !e.media.length).length
+  const noDemo = data.exercises.filter((e) => !e.media.length && !movementOf(e)).length
   const usedIn = (id: string) => data.sessions.filter((s) => s.items.some((it) => it.exerciseId === id)).length
   return (
     <section className="flex flex-col gap-3" aria-label="Catálogo de exercícios">
@@ -667,8 +670,9 @@ function ExercisesTab({ data, onNew }: { data: HealthData; onNew: (modality: str
         <div className="fit-ex-grid">
           {list.map((e) => (
             <article key={e.id} className="fit-ex" style={{ '--m': modalityColor(e.modality) } as CSSProperties}>
+              {!e.media[0] && movementOf(e) && <MoveStage m={movementOf(e)!} caption={false} />}
               <button type="button" className="fit-ex-main" onClick={() => openItem('exercicio', e.id)}>
-                {e.media[0] ? <MediaView media={e.media[0]} className="fit-ex-media" /> : <NoDemo compact className="fit-ex-media" />}
+                {e.media[0] ? <MediaView media={e.media[0]} className="fit-ex-media" /> : !movementOf(e) && <NoDemo compact className="fit-ex-media" />}
                 <span className="fit-ex-text">
                   <b>{e.name}</b>
                   <small>{[e.modality, e.region].filter(Boolean).join(' · ') || 'sem modalidade'}</small>
@@ -689,6 +693,7 @@ function ExercisesTab({ data, onNew }: { data: HealthData; onNew: (modality: str
           Cada exercício tem a demonstração (GIF, vídeo ou foto seus), a posição inicial, o passo a passo e os cuidados. Ele é reaproveitado em quantos treinos você quiser.
         </EmptyState>
       )}
+      <ReadyExercises mine={data.exercises} />
       {put && <AddToSeriesDialog data={data} exercise={put} open onClose={() => setPut(null)} />}
     </section>
   )

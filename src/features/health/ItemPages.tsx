@@ -1,3 +1,5 @@
+import { howToDo, movementOf } from '@/domain/movement/library'
+import { MoveStage, MoveStill, MuscleLine } from './MoveStage'
 import { useState, type CSSProperties } from 'react'
 import { useNavigate } from '@tanstack/react-router'
 import { Archive, ArchiveRestore, ArrowDown, ArrowUp, Dumbbell, ExternalLink, Heart, MessageCircle, Pencil, Phone, Play, Plus, Stethoscope, X } from 'lucide-react'
@@ -45,6 +47,8 @@ export function ExercisePage({ id }: { id: string }) {
   const evo = exerciseEvolution(data.logs, ex.id)
   const lastLoad = [...evo].reverse().find((p) => p.load !== null)
   const color = modalityColor(ex.modality)
+  const move = movementOf(ex)
+  const todo = howToDo(ex)
   const how = (
     <div className="flex flex-col gap-2 text-sm">
       {ex.startPosition && (
@@ -52,16 +56,16 @@ export function ExercisePage({ id }: { id: string }) {
           <b>Posição inicial:</b> {ex.startPosition}
         </p>
       )}
-      {ex.steps.length > 0 && (
+      {todo.steps.length > 0 && (
         <ol className="run-steps">
-          {ex.steps.map((s, i) => (
+          {todo.steps.map((s, i) => (
             <li key={i}>{s}</li>
           ))}
         </ol>
       )}
-      {ex.guidance && (
+      {todo.care && (
         <p className="m-0">
-          <b>Cuidados:</b> {ex.guidance}
+          <b>Cuidados:</b> {todo.care}
         </p>
       )}
     </div>
@@ -73,7 +77,7 @@ export function ExercisePage({ id }: { id: string }) {
         kind={['Exercício', ex.modality, ex.region].filter(Boolean).join(' · ')}
         title={ex.name}
         subtitle={ex.objective ?? undefined}
-        media={ex.media[0] ? <MediaView media={ex.media[0]} className="item-hero-photo" /> : <ItemBadge><Dumbbell /></ItemBadge>}
+        media={ex.media[0] ? <MediaView media={ex.media[0]} className="item-hero-photo" /> : move ? <MoveStill m={move} className="item-hero-photo" /> : <ItemBadge><Dumbbell /></ItemBadge>}
         facts={[
           { k: 'Prescrição', v: prescriptionLabel(rx) || '—' },
           ...(ex.distance ? [{ k: 'Distância', v: ex.distance }] : []),
@@ -83,7 +87,7 @@ export function ExercisePage({ id }: { id: string }) {
         peekInfo={{
           caps: (
             <>
-              {!ex.media.length && <span className="cap">sem demonstração</span>}
+              {!ex.media.length && !move && <span className="cap">sem demonstração</span>}
               {ex.favorite && <span className="cap" aria-label="favorito">♥</span>}
             </>
           ),
@@ -93,7 +97,7 @@ export function ExercisePage({ id }: { id: string }) {
             { k: 'Em treinos', v: inSessions.length ? inSessions.map((s) => s.name).join(', ') : null },
           ],
           text: ex.description,
-          extra: ex.startPosition || ex.steps.length || ex.guidance ? <div className="ph-how">{how}</div> : null,
+          extra: ex.startPosition || todo.steps.length || todo.care ? <div className="ph-how">{move && !ex.media.length && <MoveStage m={move} caption={false} className="mv-peek" />}{how}</div> : null,
         }}
         actions={
           <>
@@ -116,10 +120,16 @@ export function ExercisePage({ id }: { id: string }) {
         main={
           <>
             <Panel title="Demonstração">
-              <MediaGallery media={ex.media} className="item-gallery" />
+              {move && (
+                <div className="mv-page">
+                  <MoveStage m={move} />
+                  <MuscleLine m={move} />
+                </div>
+              )}
+              {(ex.media.length > 0 || !move) && <MediaGallery media={ex.media} className="item-gallery" />}
             </Panel>
             <Panel title="Como executar">
-              {ex.startPosition || ex.steps.length || ex.guidance ? how : <Empty>Ainda sem explicação. Em “Editar”, escreva a posição inicial, o passo a passo e os cuidados.</Empty>}
+              {ex.startPosition || todo.steps.length || todo.care ? how : <Empty>Ainda sem explicação. Em “Editar”, escreva a posição inicial, o passo a passo e os cuidados.</Empty>}
             </Panel>
             {(ex.description || ex.adaptations || ex.notes) && (
               <Panel title="Sobre">

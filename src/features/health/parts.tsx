@@ -196,7 +196,7 @@ export function MediaField({ value, onChange, folder, max = 12 }: { value: FitMe
         </button>
       )}
       <input ref={input} type="file" accept={MEDIA_ACCEPT} multiple hidden aria-label="Enviar demonstração" onChange={(e) => void pick(e.target.files)} />
-      <p className="m-0 text-xs text-muted">Use um arquivo seu (até 20 MB). O app não coloca demonstrações genéricas: sem arquivo, o exercício mostra “Sem demonstração”.</p>
+      <p className="m-0 text-xs text-muted">Use um arquivo seu (até 20 MB). Ele aparece no lugar da animação do app.</p>
       {error && (
         <p role="alert" className="m-0 text-xs text-[color:var(--v-status-atrasado)]">
           {error}

@@ -1,0 +1,45 @@
+import { MOVEMENTS, movementOf, similarMovements } from '@/domain/movement/library'
+import { MoveStage, MoveStill, MuscleLine } from './MoveStage'
+
+/** No cadastro do exercício: o movimento reconhecido pelo nome já aparece; se não reconhecer, os parecidos para tocar. '' = automático, 'nenhum' = sem animação. */
+export function MoveField({ name, region, modality, value, onChange }: { name: string; region: string; modality: string; value: string; onChange: (v: string) => void }) {
+  const m = movementOf({ name, movement: value || null })
+  if (!name.trim() && !value) return null
+  return (
+    <section className="mv-field" aria-label="Movimento">
+      <span className="field-label">Movimento</span>
+      {m ? (
+        <>
+          <MoveStage m={m} />
+          <MuscleLine m={m} />
+          <small>{value ? `Usando “${m.name}”.` : `Reconhecido pelo nome: “${m.name}”.`} O passo a passo já vem junto; escreva o seu só se quiser trocar.</small>
+        </>
+      ) : value === 'nenhum' ? (
+        <small>Sem animação.</small>
+      ) : (
+        <>
+          <small>Não reconheci esse nome. Algum destes é parecido?</small>
+          <span className="mv-like">
+            {similarMovements(region, modality)
+              .slice(0, 6)
+              .map((x) => (
+                <button key={x.id} type="button" onClick={() => onChange(x.id)}>
+                  <MoveStill m={x} />
+                  {x.name}
+                </button>
+              ))}
+          </span>
+        </>
+      )}
+      <select className="input" aria-label="Escolher o movimento" value={value} onChange={(e) => onChange(e.target.value)}>
+        <option value="">Reconhecer pelo nome</option>
+        <option value="nenhum">Sem animação</option>
+        {MOVEMENTS.map((x) => (
+          <option key={x.id} value={x.id}>
+            {x.name}
+          </option>
+        ))}
+      </select>
+    </section>
+  )
+}

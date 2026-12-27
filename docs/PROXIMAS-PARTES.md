@@ -555,7 +555,7 @@ Precisa de SQL (status “a caminho” na Wishlist e avaliação de compras).
 101. ✔ (P) Botão de gasto rápido entre o de música e o da Caixa de entrada: escrever valor, onde e o que foi, e vai para Despesas variáveis. Caixa de entrada no estilo do botão de música.
 
 ### Treinos
-102. (P) Animações dos exercícios bonitas, feitas por mim: mostrar o músculo e a execução certa, também por escrito. Lista: exercícios comuns de academia, ioga (saudação ao sol; ansiedade, dormir, flexibilidade…), postura/coluna e alongamento lombar. Exercício novo que ela cadastrar recebe animação e instruções sozinho.
+102. ✔ (P) Animações dos exercícios bonitas, feitas por mim: mostrar o músculo e a execução certa, também por escrito. Lista: exercícios comuns de academia, ioga (saudação ao sol; ansiedade, dormir, flexibilidade…), postura/coluna e alongamento lombar. Exercício novo que ela cadastrar recebe animação e instruções sozinho.
 
 ### Resposta dela à prévia 2 (27/12): aprovada, com estes ajustes
 O que ela gostou é para fazer IGUAL à prévia (`https://claude.ai/artifact/F6UCUaWuwNA3efiRLnKr62`).
@@ -564,7 +564,7 @@ O que ela gostou é para fazer IGUAL à prévia (`https://claude.ai/artifact/F6U
 105. ✔ Fichário: aprovado (“perfeito, bem igual ao Notion”). Falta: o botãozinho de deixar a página larga; trocar a capa e o ícone do mesmo jeito que no Notion; ver o menu do fichário e o menu principal de Estudos.
 106. ✔ Página do tópico de estudo: perfeita, fazer igual.
 107. ✔ Calendário: a segunda régua (mensal, semanal, diário) vira um botão pequeno de filtro, com o símbolo de dois traços com uma bolinha em cada (lucide `Settings2`).
-108. Exercícios: muito bom, mas a animação precisa ser melhor.
+108. ✔ Exercícios: muito bom, mas a animação precisa ser melhor.
 109. ✔ Compras integradas: comprar qualquer coisa que exista no estoque da casa ou nos Produtos de beleza é reconhecido e vinculado. Ex.: hidratante de rosto comprado na lista → o produto é atualizado no catálogo (começar outro), entra no estoque de produtos e em Finanças.
 110. ✔ Beleza › Produtos: igual à página do Estoque da casa, com várias prateleiras (rosto, cabelo, unhas…), adaptada e bonita. As páginas da Casa e da Beleza têm de ser bem iguais; só muda o que é da casa e o que é dela.
 111. ✔ Diário de leitura: “Meu diário” e “Avaliações” são uma coisa só, um caderno. Cada livro reúne o acompanhamento de quando foi lendo, a avaliação e as outras coisas que ela tem dele.

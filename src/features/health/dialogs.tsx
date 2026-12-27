@@ -1,3 +1,4 @@
+import { MoveField } from './MoveField'
 import { useFitDays } from './fitDays'
 import { useCreateFlow } from '../common/createFlow'
 import { useState } from 'react'
@@ -375,6 +376,7 @@ function ExerciseForm({ exercise, draft, onDone, onCreated }: { exercise: FitExe
     rest: x?.restSec != null ? String(x.restSec) : '',
     notes: x?.notes ?? '',
     adaptations: x?.adaptations ?? '',
+    movement: x?.movement ?? '',
   })
   const [steps, setSteps] = useState<string[]>(x?.steps.length ? x.steps : [''])
   const [media, setMedia] = useState<FitMedia[]>(x?.media ?? [])
@@ -388,7 +390,7 @@ function ExerciseForm({ exercise, draft, onDone, onCreated }: { exercise: FitExe
     const rest = f.rest.trim() ? Number(f.rest) : null
     if ((sets !== null && (!Number.isInteger(sets) || sets < 0 || sets > 100)) || (rest !== null && (!Number.isInteger(rest) || rest < 0 || rest > 3600))) return setError('Séries e descanso precisam ser números inteiros (descanso em segundos).')
     const t = (s: string) => s.trim() || null
-    const rec = { name, modality: t(f.modality), region: t(f.region), description: t(f.description), objective: t(f.objective), startPosition: t(f.startPosition), guidance: t(f.guidance), steps: steps.map((s) => s.trim()).filter(Boolean), sets, reps: t(f.reps), load: t(f.load), duration: t(f.duration), distance: t(f.distance), restSec: rest, notes: t(f.notes), adaptations: t(f.adaptations), media }
+    const rec = { name, movement: t(f.movement), modality: t(f.modality), region: t(f.region), description: t(f.description), objective: t(f.objective), startPosition: t(f.startPosition), guidance: t(f.guidance), steps: steps.map((s) => s.trim()).filter(Boolean), sets, reps: t(f.reps), load: t(f.load), duration: t(f.duration), distance: t(f.distance), restSec: rest, notes: t(f.notes), adaptations: t(f.adaptations), media }
     if (x) update.mutate({ id: x.id, patch: rec })
     else {
       const id = insert.mutate({ ...rec, favorite: false, position: Date.now() })
@@ -403,6 +405,7 @@ function ExerciseForm({ exercise, draft, onDone, onCreated }: { exercise: FitExe
         <TextField label="Modalidade" value={f.modality} onChange={set('modality')} maxLength={60} list="fit-modalities" />
         <TextField label="Grupo muscular ou região" value={f.region} onChange={set('region')} maxLength={80} list="fit-focus" />
       </div>
+      <MoveField name={f.name} region={f.region} modality={f.modality} value={f.movement} onChange={(movement) => setF({ ...f, movement })} />
       <MediaField value={media} onChange={setMedia} folder="treinos" />
       <TextArea label="Descrição" value={f.description} onChange={set('description')} maxLength={4000} />
       <TextField label="Objetivo" value={f.objective} onChange={set('objective')} maxLength={1000} placeholder="ex.: fortalecer glúteos, alongar a cadeia posterior" />

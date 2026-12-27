@@ -1664,6 +1664,8 @@ export const fitExerciseSchema = baseSchema.extend({
   restSec: z.number().int().nullable().optional(),
   notes: z.string().max(4000).nullable().optional(),
   adaptations: z.string().max(4000).nullable().optional(),
+  /** o movimento animado: vazio = reconhecido pelo nome, 'nenhum' = sem animação (27/12) */
+  movement: z.string().max(60).nullable().optional(),
   favorite: z.boolean().default(false),
   position: z.number().default(0),
 })

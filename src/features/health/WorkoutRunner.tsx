@@ -1,3 +1,5 @@
+import { howToDo, movementOf } from '@/domain/movement/library'
+import { MoveStage } from './MoveStage'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import * as RD from '@radix-ui/react-dialog'
 import { Check, ChevronLeft, ChevronRight, Pause, Play, SkipForward, Timer, X } from 'lucide-react'
@@ -199,7 +201,7 @@ function WorkoutRunner({ sessionId, date, onClose }: { sessionId: string; date: 
           <h3 className="run-name">{cur.name}</h3>
           {prescriptionLabel(cur.rx) && <p className="run-rx">{prescriptionLabel(cur.rx)}</p>}
           <div className="run-main">
-            <MediaGallery media={ex?.media ?? []} className="run-media" />
+            {ex && !ex.media.length && movementOf(ex) ? <MoveStage m={movementOf(ex)!} className="run-media" /> : <MediaGallery media={ex?.media ?? []} className="run-media" />}
             <div className="run-how">
               <button type="button" className="run-how-toggle" aria-expanded={showHow} onClick={() => setShowHow(!showHow)}>
                 Como fazer {showHow ? '▴' : '▾'}
@@ -211,16 +213,16 @@ function WorkoutRunner({ sessionId, date, onClose }: { sessionId: string; date: 
                       <b>Posição inicial:</b> {ex.startPosition}
                     </p>
                   )}
-                  {ex?.steps.length ? (
+                  {ex && howToDo(ex).steps.length ? (
                     <ol className="run-steps">
-                      {ex.steps.map((s, i) => (
+                      {howToDo(ex).steps.map((s, i) => (
                         <li key={i}>{s}</li>
                       ))}
                     </ol>
                   ) : null}
-                  {ex?.guidance && (
+                  {ex && howToDo(ex).care && (
                     <p className="m-0">
-                      <b>Cuidados:</b> {ex.guidance}
+                      <b>Cuidados:</b> {howToDo(ex).care}
                     </p>
                   )}
                   {ex?.adaptations && (
