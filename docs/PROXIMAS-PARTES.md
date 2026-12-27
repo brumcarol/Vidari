@@ -589,7 +589,7 @@ O que ela gostou é para fazer IGUAL à prévia (`https://claude.ai/artifact/F6U
 126. ✔ Listas de compras: escolher quanto e a unidade de medida (500 g, 2 kg…); o Estoque conta cada grama.
 127. ✔ Escrever lista: opções Limpeza e Espiritualidade também.
 128. (P) Alimentação: blocos iguais aos da página inicial.
-129. ✔ Enquadrar a foto nas receitas e em todas as fotos que ela coloca.
+129. Enquadrar a foto nas receitas e em todas as fotos que ela coloca. (Falta ainda nas fotos enviadas direto: caderno, capa das páginas e página do hobby.)
 130. (P) Receitas: lista nova (está na antiga), cartões mais bonitos e o mesmo botão de categorias.
 131. ✔ Biblioteca da Alimentação: tirar a opção “Ingredientes e produtos”.
 132. ✔ Prato montado pode virar receita.
