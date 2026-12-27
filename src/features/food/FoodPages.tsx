@@ -19,7 +19,8 @@ import { Cap, catInfo, ConsumeDialog, FoodItemDialog, ItemPicker, StockStepper, 
 import { FoodItemPage } from './ItemPage'
 import { RecipePage } from './RecipePage'
 import { RecipesView, StockIdeas, StockIdeasButton } from './Recipes'
-import { Dish, RecipeCover, StockShape } from './Shapes'
+import { Dish, RecipeCover, stockLook, StockShape } from './Shapes'
+import { Shelf, ShelfItem, ShelfRow } from '../common/Shelf'
 import { CountChips } from '../common/Toolbar'
 import { SearchBox } from '../common/SearchBox'
 import { usePageViews, ViewsMenu, ViewTabs, type ViewOption } from '../common/PageViews'
@@ -971,7 +972,7 @@ function Builder({ food, onClose, onOpen }: { food: Food; onClose: () => void; o
 
 /* ─────────────────────────────── Estoque ─────────────────────────────── */
 
-const STOCK_VIEWS: ViewOption[] = [{ id: 'cards', label: 'Prateleiras' }, { id: 'table', label: 'Tabela' }]
+const STOCK_VIEWS: ViewOption[] = [{ id: 'cards', label: 'Prateleiras' }, { id: 'table', label: 'Tabela' }, { id: 'list', label: 'Lista' }]
 /** As categorias do estoque e do mercado: nome, desenho e se é comida ou coisa da casa. Vale também na hora de comprar. */
 function MarketCatsDialog({ food, onClose }: { food: Food; onClose: () => void }) {
   const [list, setList] = useState(food.marketCats)
@@ -1014,19 +1015,16 @@ export function StockView({ food, scope, onOpen }: { food: Food; scope: 'aliment
   const [adding, setAdding] = useState(false)
   const [ideas, setIdeas] = useState(false)
   const [cats, setCats] = useState(false)
-  const views = usePageViews('comida-estoque', 'food', STOCK_VIEWS, ['cards', 'table'])
+  const views = usePageViews('comida-estoque', 'food', STOCK_VIEWS, ['cards', 'table', 'list'])
   const [picked, setPicked] = useState<ViewOption['id'] | null>(null)
   const view = picked && views.enabled.includes(picked) ? picked : (views.enabled[0] ?? 'cards')
   const [q, setQ] = useState('')
   const [where, setWhere] = useState('')
-  // comida ou coisas da casa: só na página do Estoque (a mesma na Alimentação e na Casa)
-  const [kind, setKind] = useState<'' | 'alimentacao' | 'casa'>('')
-  const inScope = (it: FoodItem, only: typeof kind = '') => {
+  const rows = food.items.filter((it) => {
     if (it.kind !== 'ingrediente' && it.kind !== 'produto') return false
     const g = food.stockCatOf(it)?.group ?? (it.kind === 'produto' ? 'casa' : 'alimentacao')
-    return scope === 'tudo' ? !only || g === only : g === scope
-  }
-  const rows = food.items.filter((it) => inScope(it, kind) && fold(it.name).includes(fold(q)))
+    return (scope === 'tudo' || g === scope) && fold(it.name).includes(fold(q))
+  })
   const low = rows.filter((i) => ['acabando', 'acabou'].includes(stockState(i)))
   const restock = rows.filter((i) => restockQty(i) > 0)
   const est = restock.reduce((t, i) => t + (avgUnitPrice(food.moves, i.id) ?? (i.priceEst ?? 0)) * restockQty(i), 0)
@@ -1040,6 +1038,10 @@ export function StockView({ food, scope, onOpen }: { food: Food; scope: 'aliment
   }
   const shelves = [...byPlace.entries()].sort((a, b) => b[1].length - a[1].length)
   const shown = shelves.map(([l, x]) => [l, where === '!' ? x.filter((i) => low.includes(i)) : x] as const).filter(([l, x]) => x.length && (!where || where === '!' || l === where))
+  const lookOf = (it: FoodItem) => {
+    const st = stockState(it)
+    return { name: it.name, photo: it.photo, ...stockLook(it), sub: it.stock == null ? 'sem controle' : st === 'acabou' ? 'acabou' : fmtQty(it.stock, it.unit), low: st === 'acabando' || st === 'acabou', onOpen: () => onOpen(it.id) }
+  }
   const columns: NCol<FoodItem>[] = [
     { key: 'name', label: 'Produto', fixed: true, cell: (it) => <button type="button" className="fd-link font-semibold" onClick={() => onOpen(it.id)}>{it.name}</button>, sort: (it) => it.name.toLowerCase() },
     textCol('cat', 'Categoria', (it) => food.stockCatOf(it)?.label ?? null, { group: (it) => { const c = food.stockCatOf(it); return { key: c?.id ?? '—', label: c ? `${c.emoji} ${c.label}` : 'Sem categoria', order: c ? food.marketCats.indexOf(c) : 999 } } }),
@@ -1071,19 +1073,6 @@ export function StockView({ food, scope, onOpen }: { food: Food; scope: 'aliment
   ]
   return (
     <>
-      {scope === 'tudo' && (
-        <div className="rv-two" role="group" aria-label="Tipo de produto">
-          {([['alimentacao', 'alimentos', 'o que se come e bebe'], ['casa', 'geral da casa', 'limpeza, higiene e o resto']] as const).map(([id, label, hint]) => (
-            <button key={id} type="button" aria-pressed={kind === id} onClick={() => (setKind(kind === id ? '' : id), setWhere(''))}>
-              <b>{food.items.filter((it) => inScope(it, id)).length}</b>
-              <span>
-                {label}
-                <small>{kind === id ? 'toque de novo para ver tudo' : hint}</small>
-              </span>
-            </button>
-          ))}
-        </div>
-      )}
       <div className="flex flex-wrap items-center gap-2">
         <ViewTabs label="Jeito de ver o estoque" options={STOCK_VIEWS} enabled={views.enabled} value={view} onChange={setPicked} />
         <span className="ml-auto flex flex-wrap items-center gap-2">
@@ -1092,7 +1081,7 @@ export function StockView({ food, scope, onOpen }: { food: Food; scope: 'aliment
         {scope !== 'casa' && <StockIdeasButton onClick={() => setIdeas(true)} />}
         {restock.length > 0 && (
           <Button variant="secondary" onClick={() => food.addToMarket(restock.map((i) => ({ itemId: i.id, unit: i.unit ?? null, need: 0, buy: restockQty(i), sources: [{ t: 'estoque', id: i.id, label: 'reposição do mínimo' }] })), null)}>
-            <ShoppingBasket aria-hidden className="h-4 w-4" /> Pôr a reposição no Mercado{est > 0 ? ` (${fmtMoney(est)})` : ''}
+            <ShoppingBasket aria-hidden className="h-4 w-4" /> Pôr o que acaba nas Compras{est > 0 ? ` (${fmtMoney(est)})` : ''}
           </Button>
         )}
         <Button onClick={() => setAdding(true)}>
@@ -1108,33 +1097,34 @@ export function StockView({ food, scope, onOpen }: { food: Food; scope: 'aliment
               <Settings2 aria-hidden />
             </button>
           </div>
-          {shown.map(([l, list]) => (
-            <section key={l} className="prat" aria-label={l}>
-              <h2>{l}</h2>
-              <ul>
-                {list.map((it) => {
-                  const st = stockState(it)
-                  return (
-                    <li key={it.id}>
-                      <button type="button" className="prat-it" onClick={() => onOpen(it.id)} aria-label={it.name}>
-                        <StockShape it={it} />
-                        <b>{it.name}</b>
-                      </button>
-                      <small className={cn(['acabando', 'acabou'].includes(st) && 'is-low')}>{it.stock == null ? 'sem controle' : it.stock <= 0 ? 'acabou' : fmtQty(it.stock, it.unit)}</small>
-                      <StockStepper food={food} it={it} />
-                    </li>
-                  )
-                })}
-              </ul>
-            </section>
-          ))}
+          <div className={cn('shfs', where && where !== '!' && 'is-one')}>
+            {shown.map(([l, list]) => (
+              <Shelf key={l} title={l} count={list.length} open={where === l} onOpen={() => setWhere(where === l ? '' : l)}>
+                {list.map((it) => (
+                  <ShelfItem key={it.id} {...lookOf(it)}>
+                    <StockStepper food={food} it={it} />
+                  </ShelfItem>
+                ))}
+              </Shelf>
+            ))}
+          </div>
           {!rows.length && <p className="fd-empty">Nenhum produto no estoque ainda. Toque em + Produto.</p>}
         </>
+      )}
+      {view === 'list' && (
+        <ul className="shf-list" aria-label="Lista do estoque">
+          {rows.map((it) => (
+            <ShelfRow key={it.id} {...lookOf(it)} place={placeOf(it)}>
+              <StockStepper food={food} it={it} />
+            </ShelfRow>
+          ))}
+          {!rows.length && <li className="fd-empty">Nenhum produto no estoque ainda. Toque em + Produto.</li>}
+        </ul>
       )}
       {cats && <MarketCatsDialog food={food} onClose={() => setCats(false)} />}
       {ideas && <StockIdeas food={food} onClose={() => setIdeas(false)} onOpen={onOpen} />}
       {view === 'table' && <NotionTable label="Estoque" rows={rows} columns={columns} rowKey={(it) => it.id} searchText={(it) => `${it.name} ${it.location ?? ''}`} countLabel={(n) => `${n} produtos`} defaults={{ group: 'cat' }} empty="Nenhum produto no estoque ainda. Toque em + Produto." />}
-      <FoodItemDialog food={food} open={adding} onClose={() => setAdding(false)} preset={{ kind: scope === 'casa' || kind === 'casa' ? 'produto' : 'ingrediente' }} />
+      <FoodItemDialog food={food} open={adding} onClose={() => setAdding(false)} preset={{ kind: scope === 'casa' ? 'produto' : 'ingrediente', ...(where && where !== '!' ? { location: where } : {}) }} />
     </>
   )
 }

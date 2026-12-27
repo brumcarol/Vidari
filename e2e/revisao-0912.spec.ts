@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test'
+import { homeWith, OLD_BLOCKS } from './home'
 
 /* Pedidos de 09/12: Pendências em Todas, Sem prazo na página principal, Casa por cômodo e por frequência,
    avaliação de livro excluído, + livro do tamanho de uma capa, Avaliações sem abas nas subpáginas e blocos sem faixa no meio. */
@@ -15,6 +16,7 @@ test('Pendências abre em Todas, e a página principal filtra Sem prazo', async 
   await expect(page.getByText('Sem prazo (exemplo)').first()).toBeVisible()
 
   await page.goto('/')
+  await homeWith(page, OLD_BLOCKS)
   const seg = page.getByRole('radiogroup', { name: 'Filtrar Pendências' })
   await seg.getByRole('radio', { name: 'Sem prazo' }).click()
   await expect(page.getByText('Sem prazo (exemplo)').first()).toBeVisible()

@@ -499,7 +499,7 @@ Marcar ✔ conforme publicar.
 63. Compras gerais: o que ela precisa comprar agora, mais a Wishlist prioritária; origem clicável; comprado vira despesa variável e pode ser avaliado.
 64. Mercado: abre também pela Alimentação; Gerar lista bonita e no padrão: receita ou bebida, um dia, período (de/até), dias escolhidos (da semana, de qual semana; ou do mês, de qual mês), semana (escolhe o primeiro dia e calcula o último), mês (escolhe o último dia), só reposição. Escrever a lista à mão e pôr itens avulsos em qualquer lista.
 65. Lista: foto/ícone, nome, preço médio das últimas compras, marcar o que pegou, quantidade pega e preço dela, total embaixo. Comprar: Finanças (mercado) + Histórico (subpágina) + estoque atualizado, mostrado para conferir. Avaliar no Mercado só o que ela escolher.
-66. Estoque da casa e de comida: parecidos e mais bonitos; na Casa, subpágina Estoque com filtro geral/alimentos.
+66. ✔ Estoque da casa e de comida: parecidos e mais bonitos; na Casa, subpágina Estoque com filtro geral/alimentos.
 67. Saúde (principal, Médicos, Ocorrências, Progresso) e Beleza (principal, Produtos, Identidade visual, Guarda-roupa) mais bonitas.
 68. Aparência: mudar totalmente a organização (sem as abas de cima), mantendo as opções; criar paleta mais bonita, com uma página de verdade mostrando tudo o que muda.
 69. Configurações: tudo o que for útil, inclusive informações técnicas.
@@ -519,7 +519,7 @@ Precisa de SQL (status “a caminho” na Wishlist e avaliação de compras).
 **Regra desta leva:** mandar junta a prévia de tudo o que tem prévia (P); enquanto ela analisa, fazer o que não precisa (sem marca). No fim ela revisa tudo e manda as melhorias finais. Só os testes necessários.
 
 ### Leitura e Assistir
-78. Diário de leitura: a principal está vazia. Tirar “Lendo agora” como parte separada: o conteúdo dela vai para a principal do Diário de leitura. Manter “Meu diário”.
+78. ✔ Diário de leitura: a principal está vazia. Tirar “Lendo agora” como parte separada: o conteúdo dela vai para a principal do Diário de leitura. Manter “Meu diário”.
 79. (P) Assistir: os textos escritos nos blocos estão feios.
 80. (P) Filmes: Coleções, para pôr as sagas (como Livros tem Sagas).
 
@@ -550,21 +550,25 @@ Precisa de SQL (status “a caminho” na Wishlist e avaliação de compras).
 98. (P) Página do fichário igual à do Notion (ela vai mandar print): capa, caminho e busca em cima, ícone, nome, propriedades (texto, número, seleção, multisseleção, status, data, arquivo, caixinha, link…); + e ⋮⋮ em cada linha; transformar em texto, título 1 a 4, página, lista com bolinhas, numerada, tarefas, recolhível (também com títulos), citação, destaque, 2 a 5 colunas; cor da letra e do marca-texto; linha horizontal e vertical; duplicar. Cápsulas com ⋮⋮ para mudar a ordem e ⋯ para nome, cor e excluir. Tabela, quadro e galeria iguais aos do Notion. A tabela vale para o app todo.
 
 ### Página inicial
-99. (P) Blocos que ficam: rotina, hábitos, pendências, casa, refeições, beleza (corrigir: mostrar a rotina de beleza), calendário, meu ano em livros, continuar minha jornada. Tirar os outros da lista de blocos.
-100. (P) Blocos novos: estudos do dia; rotina da espiritualidade; acabando no estoque (nome, quanto comprar, valor, marcar comprado → Finanças); treinos de hoje (tipo, qual, minutos, iniciar, marcar feito); continue assistindo de filmes e de séries, separados (pôster, nome, episódio, onde parou); lendo; estante do mês; poema: continuar escrevendo; diário terapêutico e diário (começar o dia); contas dos próximos 15 dias. O bloco Rotina mostra só a rotina (espiritualidade aparece nos dois).
-101. (P) Botão de gasto rápido entre o de música e o da Caixa de entrada: escrever valor, onde e o que foi, e vai para Despesas variáveis. Caixa de entrada no estilo do botão de música.
+99. ✔ (P) Blocos que ficam: rotina, hábitos, pendências, casa, refeições, beleza (corrigir: mostrar a rotina de beleza), calendário, meu ano em livros, continuar minha jornada. Tirar os outros da lista de blocos.
+100. ✔ (P) Blocos novos: estudos do dia; rotina da espiritualidade; acabando no estoque (nome, quanto comprar, valor, marcar comprado → Finanças); treinos de hoje (tipo, qual, minutos, iniciar, marcar feito); continue assistindo de filmes e de séries, separados (pôster, nome, episódio, onde parou); lendo; estante do mês; poema: continuar escrevendo; diário terapêutico e diário (começar o dia); contas dos próximos 15 dias. O bloco Rotina mostra só a rotina (espiritualidade aparece nos dois).
+101. ✔ (P) Botão de gasto rápido entre o de música e o da Caixa de entrada: escrever valor, onde e o que foi, e vai para Despesas variáveis. Caixa de entrada no estilo do botão de música.
 
 ### Treinos
 102. (P) Animações dos exercícios bonitas, feitas por mim: mostrar o músculo e a execução certa, também por escrito. Lista: exercícios comuns de academia, ioga (saudação ao sol; ansiedade, dormir, flexibilidade…), postura/coluna e alongamento lombar. Exercício novo que ela cadastrar recebe animação e instruções sozinho.
 
 ### Resposta dela à prévia 2 (27/12): aprovada, com estes ajustes
 O que ela gostou é para fazer IGUAL à prévia (`https://claude.ai/artifact/F6UCUaWuwNA3efiRLnKr62`).
-103. Início: ativos só os 12 blocos novos mostrados. Dos que já existem, ficam na lista somente rotina, hábitos, pendências, casa, refeições, calendário e meu ano em livros.
-104. Botões de gasto rápido e Caixa de entrada: ela amou, mas o cabeçalho deles tem de ficar igual ao do botão de sons.
+103. ✔ Início: ativos só os 12 blocos novos mostrados. Dos que já existem, ficam na lista somente rotina, hábitos, pendências, casa, refeições, calendário e meu ano em livros.
+104. ✔ Botões de gasto rápido e Caixa de entrada: ela amou, mas o cabeçalho deles tem de ficar igual ao do botão de sons.
 105. Fichário: aprovado (“perfeito, bem igual ao Notion”). Falta: o botãozinho de deixar a página larga; trocar a capa e o ícone do mesmo jeito que no Notion; ver o menu do fichário e o menu principal de Estudos.
 106. Página do tópico de estudo: perfeita, fazer igual.
 107. Calendário: a segunda régua (mensal, semanal, diário) vira um botão pequeno de filtro, com o símbolo de dois traços com uma bolinha em cada (lucide `Settings2`).
 108. Exercícios: muito bom, mas a animação precisa ser melhor.
 109. ✔ Compras integradas: comprar qualquer coisa que exista no estoque da casa ou nos Produtos de beleza é reconhecido e vinculado. Ex.: hidratante de rosto comprado na lista → o produto é atualizado no catálogo (começar outro), entra no estoque de produtos e em Finanças.
-110. Beleza › Produtos: igual à página do Estoque da casa, com várias prateleiras (rosto, cabelo, unhas…), adaptada e bonita. As páginas da Casa e da Beleza têm de ser bem iguais; só muda o que é da casa e o que é dela.
-111. Diário de leitura: “Meu diário” e “Avaliações” são uma coisa só, um caderno. Cada livro reúne o acompanhamento de quando foi lendo, a avaliação e as outras coisas que ela tem dele.
+110. ✔ Beleza › Produtos: igual à página do Estoque da casa, com várias prateleiras (rosto, cabelo, unhas…), adaptada e bonita. As páginas da Casa e da Beleza têm de ser bem iguais; só muda o que é da casa e o que é dela.
+111. ✔ Diário de leitura: “Meu diário” e “Avaliações” são uma coisa só, um caderno. Cada livro reúne o acompanhamento de quando foi lendo, a avaliação e as outras coisas que ela tem dele.
+
+### Resposta dela à prévia 2 atualizada (27/12): tudo aprovado (“pode fazer exatamente dessa forma”), com estes ajustes
+112. ✔ Estoque da casa: sem a divisão “alimentos” e “geral da casa”. Só as prateleiras por lugar (armário, geladeira, lavanderia, banheiro…), que vão aparecendo conforme ela põe coisas. À direita do nome de cada uma, um “abrir” que mostra só aquele lugar, inteiro.
+113. ✔ Diário de leitura: “Lendo agora” para atualizar está ótimo. O caderno fica com as divisórias do lado (como na prévia) no caderno que já existe hoje, misturando os dois: o lado esquerdo de uma cor e o resto de outra (como hoje), um lado um pouco maior que o outro. O caderno é um FICHÁRIO: ela vai passando as páginas e vê também as dos outros livros. Além do fichário, ver pelas capas.

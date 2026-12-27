@@ -26,7 +26,7 @@ export const validateItemSearch = (s: Record<string, unknown>): ItemSearch => ({
 // Beleza: as páginas carregam só quando abrem (14/12)
 const ProductPage = lazy(() => import('../beauty/ItemPages').then((m) => ({ default: m.ProductPage })))
 const BeautyTaskPage = lazy(() => import('../beauty/ItemPages').then((m) => ({ default: m.BeautyTaskPage })))
-// 'cuidado' ficou como apelido de 'beleza' (links antigos): o cuidado agora é o item do Catálogo de áreas
+// 'cuidado' ficou como apelido de 'beleza' (links antigos): o cuidado agora é o item do Catálogo de beleza
 const BEAUTY = { cuidado: BeautyTaskPage, produto: ProductPage, beleza: BeautyTaskPage } as const
 
 // Saúde: as páginas grandes de profissional, consulta, treino e exercício (17/12)

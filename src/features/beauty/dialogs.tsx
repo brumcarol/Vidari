@@ -57,12 +57,12 @@ const areaOptions = (b: Beauty) => [{ value: '', label: 'Sem área' }, ...b.area
 export type CareDraft = { roomId?: string | null; frequency?: RoutineFrequency }
 type When = 'horario' | DayPeriod | 'livre'
 
-/** Criar ou editar um cuidado do Catálogo de áreas: o mesmo "quando" da tarefa da Casa, com os produtos de Produtos. */
+/** Criar ou editar um cuidado do Catálogo de beleza: o mesmo "quando" da tarefa da Casa, com os produtos de Produtos. */
 export function BeautyTaskDialog({ beauty, task, draft, onOpenChange }: { beauty: Beauty; task: BeautyTask | null; draft: CareDraft | null; onOpenChange: (o: boolean) => void }) {
   const open = !!task || !!draft
   const area = task ? beauty.areas.find((a) => a.id === task.roomId) : null
   return (
-    <Dialog open={open} onOpenChange={onOpenChange} title={task ? task.title : 'Novo cuidado'} eyebrow={task ? `${areaLabel(area)} · ${describeWhen(task)}` : 'Catálogo de áreas'} accent={ACCENT}>
+    <Dialog open={open} onOpenChange={onOpenChange} title={task ? task.title : 'Novo cuidado'} eyebrow={task ? `${areaLabel(area)} · ${describeWhen(task)}` : 'Catálogo de beleza'} accent={ACCENT}>
       {open && <CareForm key={task?.id ?? 'novo'} beauty={beauty} task={task} draft={draft ?? {}} onDone={() => onOpenChange(false)} />}
     </Dialog>
   )

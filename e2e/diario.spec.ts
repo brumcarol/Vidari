@@ -56,27 +56,3 @@ test('Diário emocional: registrar uma emoção e ver no histórico', async ({ p
   await expect(page.getByText('Registro emocional guardado.')).toBeVisible()
   await expect(page.getByRole('button', { name: 'Excluir registro' })).toHaveCount(1)
 })
-
-test('blocos D1–D3 do Diário: ligar no Personalizar e fazer um check-in', async ({ page }) => {
-  await page.goto('/')
-  await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
-  await page.getByRole('button', { name: 'Personalizar', exact: true }).click()
-  const panel = page.getByRole('dialog', { name: 'Personalizar' })
-  await panel.getByRole('tab', { name: 'Blocos' }).click()
-  for (const name of ['Um momento para você', 'Continuar minha jornada', 'Como estou agora']) {
-    const btn = panel.getByRole('button', { name: `${name}: bloco`, exact: true })
-    await btn.click()
-    await expect(btn).toHaveAttribute('aria-pressed', 'true')
-  }
-  await panel.getByRole('button', { name: 'Pronto' }).click()
-  await expect(page.locator('[data-block^="x:"]')).toHaveCount(3)
-
-  const d3 = page.locator('[data-block="x:como-estou-agora"]')
-  await d3.scrollIntoViewIfNeeded()
-  const reg = d3.getByRole('button', { name: 'Registrar' })
-  await expect(reg).toBeDisabled()
-  await d3.getByRole('group', { name: 'Emoções de agora' }).getByRole('button').first().click()
-  await reg.click()
-  await expect(page.getByText('Check-in guardado no Diário emocional.')).toBeVisible()
-  await expect(page.locator('[data-block="x:continuar-jornada"]')).toBeVisible()
-})

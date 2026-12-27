@@ -113,8 +113,10 @@ test('fluxo real: ingrediente → receita → refeição → gerar lista → com
   await dialog(page, 'Conferir o estoque').getByRole('button', { name: 'Está certo' }).click()
   await page.goto('/casa/estoque')
   await expect(page.getByRole('button', { name: 'pão (teste)', exact: true })).toBeVisible()
-  await page.getByRole('group', { name: 'Tipo de produto' }).getByRole('button', { name: /geral da casa/ }).click()
-  await expect(page.getByRole('button', { name: 'pão (teste)', exact: true })).toHaveCount(0)
+  // cada lugar é uma prateleira; “abrir” mostra só ela
+  await page.getByRole('button', { name: /^Abrir / }).first().click()
+  await expect(page.locator('.shf')).toHaveCount(1)
+  await page.getByRole('button', { name: 'Ver todas as prateleiras' }).click()
   await page.getByRole('button', { name: 'Editar categorias' }).click()
   await dialog(page, 'Editar categorias').getByLabel('Nome da categoria Higiene').fill('Higiene e banho')
   await dialog(page, 'Editar categorias').getByRole('button', { name: 'Salvar' }).click()

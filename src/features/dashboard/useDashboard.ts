@@ -1,8 +1,7 @@
-import { useEffect, useRef, useState } from 'react'
+import { useRef, useState } from 'react'
 import { useMediaQuery } from '@/lib/useMediaQuery'
-import { blockById } from './registry'
-import { fromLegacy, pickArrangement, refitExtras, sizeFor, useDashPrefs, type Arrangement, type BlockPlace, type DashPrefs } from './prefs'
-import { useDashboardLayout } from './useDashboardLayout'
+import { homeBlock } from './registry'
+import { homeArrangements, pickArrangement, sizeFor, useDashPrefs, type Arrangement, type BlockPlace, type DashPrefs } from './prefs'
 
 export const PHONE_QUERY = '(max-width: 47.99rem)'
 
@@ -12,18 +11,11 @@ export const PHONE_QUERY = '(max-width: 47.99rem)'
  */
 export function useDashboard(now: Date) {
   const { value: prefs, save } = useDashPrefs()
-  const legacy = useDashboardLayout()
   const phone = useMediaQuery(PHONE_QUERY)
-  const arrangements: Arrangement[] = prefs.arrangements.length ? prefs.arrangements : [fromLegacy(legacy.widgets)]
-  // uma vez só: os blocos a mais com a altura padrão antiga ficam do tamanho do que mostram (13/12)
-  const needsFit = !prefs.xfit && prefs.arrangements.length > 0
-  useEffect(() => {
-    if (needsFit) save({ arrangements: refitExtras(prefs.arrangements), xfit: true })
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [needsFit])
-  const current = pickArrangement(arrangements, prefs.active, prefs.auto, now)
+  const arrangements: Arrangement[] = homeArrangements(prefs)
+  const current = prefs.home27 ? pickArrangement(arrangements, prefs.active, prefs.auto, now) : arrangements[0]!
   const phoneMode = phone && prefs.phoneOwn
-  const blocks = (phoneMode ? (current.phone ?? current.blocks) : current.blocks).filter((b) => blockById(b.id))
+  const blocks = (phoneMode ? (current.phone ?? current.blocks) : current.blocks).filter((b) => homeBlock(b.id))
 
   // Desfazer: guarda como estava antes de cada mudança (até 30 passos, só nesta visita)
   const history = useRef<Partial<DashPrefs>[]>([])
@@ -32,7 +24,8 @@ export function useDashboard(now: Date) {
     const before = Object.fromEntries(Object.keys(patch).map((k) => [k, k === 'arrangements' ? arrangements : prefs[k]])) as Partial<DashPrefs>
     history.current = [...history.current.slice(-29), before]
     setCanUndo(true)
-    save(patch)
+    // a primeira mudança já grava os blocos novos como dela
+    save(prefs.home27 ? patch : { arrangements, active: 'principal', auto: false, phoneOwn: false, ...patch, home27: true })
   }
   const undo = () => {
     const prev = history.current.pop()

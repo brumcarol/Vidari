@@ -1,13 +1,13 @@
 import { useState, type CSSProperties } from 'react'
 import { Link } from '@tanstack/react-router'
-import { Plus, ShoppingBag } from 'lucide-react'
+import { Plus, Settings2, ShoppingBag, ShoppingBasket } from 'lucide-react'
 import { pageByKey } from '@/config/navigation'
 import { Button, EmptyState } from '@/design-system/components'
 import { BEAUTY_PRODUCT_STATUS_LABELS, BEAUTY_PRODUCT_STATUSES, type BeautyProduct, type BeautyProductStatus, type BeautyTask } from '@/domain/entities'
 import { areaLabel, durationLabel, isNearEnd, type ProductStats } from '@/domain/beauty'
 import { houseItemsOn, weekRange } from '@/domain/house'
 import { addDaysISO, dateShort, dateWithWeekday, relativeDay, todayISO } from '@/lib/format'
-import { matchesItem } from '@/lib/search'
+import { fold, matchesItem } from '@/lib/search'
 import { cn } from '@/lib/cn'
 import { PageHeader } from '../common/PageHeader'
 import { NotionTable, textCol, type NCol } from '../common/NotionTable'
@@ -16,15 +16,14 @@ import { StatStrip } from '../common/StatStrip'
 import { HubPanel, PanelBars, PanelEmpty } from '../common/HubPanel'
 import { SearchBox } from '../common/SearchBox'
 import { CountChips, PillSelect, ToolbarRow, ToolbarTop, useOwnViews, type CountOption } from '../common/Toolbar'
-import { PeekPencil } from '../calendar/ItemPencil'
-import { Photo } from '../explore/PhotoField'
+import { Shelf, ShelfItem, ShelfRow, Vessel, type VesselShape } from '../common/Shelf'
 import { useOpenItem } from '../item/useOpenItem'
 import { SpaceCatalog } from '../house/CatalogPage'
 import { SpaceRoutine } from '../house/HouseRoutinePage'
 import { RoomDialog } from '../house/RoomDialog'
 import { useBeautySpace } from '../house/space'
 import { BeautyTaskDialog, PackDialog, ProductDialog } from './dialogs'
-import { areaOf, BEAUTY_COLOR, BeautyDayList, beautyDay, NearEndRow, nearEnd, ProductCard, productTail, toBuy } from './parts'
+import { areaOf, BEAUTY_COLOR, BeautyDayList, beautyDay, NearEndRow, nearEnd, productTail, toBuy } from './parts'
 import type { Beauty } from './useBeauty'
 
 const WRAP = 'mx-auto flex max-w-[1240px] flex-col gap-5 px-4 pb-48 pt-6 tablet:px-8 tablet:pb-36'
@@ -182,7 +181,7 @@ export function BeautyHome() {
                 <PanelEmpty>
                   Nenhuma área ainda.{' '}
                   <Link to={'/pilares/beleza/catalogo' as never} className="font-semibold text-brand">
-                    Criar no Catálogo de áreas
+                    Criar no Catálogo de beleza
                   </Link>
                 </PanelEmpty>
               ),
@@ -217,7 +216,7 @@ export function BeautyHome() {
   )
 }
 
-/* ================= Catálogo de áreas ================= */
+/* ================= Catálogo de beleza ================= */
 
 export function BeautyCatalogPage() {
   const space = useBeautySpace()
@@ -261,7 +260,7 @@ export function BeautyRoutinePage() {
 
 type ProdSort = 'acabando' | 'nome' | 'usos' | 'preco'
 type ProdFilter = BeautyProductStatus | 'todos' | 'comprar'
-const PROD_VIEWS = ['cards', 'list', 'byarea', 'table'] as const
+const PROD_VIEWS = ['cards', 'table', 'list'] as const
 const brl = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' })
 const hostOf = (url: string) => {
   try {
@@ -281,13 +280,17 @@ export function BeautyProductsPage() {
   const [areaId, setAreaId] = useState(startArea ?? 'todas')
   const [sort, setSort] = useState<ProdSort>('acabando')
   const [find, setFind] = useState('')
+  const [near, setNear] = useState(false)
+  const [filters, setFilters] = useState(false)
   const [creating, setCreating] = useState(false)
   const [newArea, setNewArea] = useState(false)
-  const v = useOwnViews('beleza-produtos', 'Produtos', PROD_VIEWS, { labels: { cards: 'Cartões' } })
+  const v = useOwnViews('beleza-produtos', 'Produtos', PROD_VIEWS, { labels: { cards: 'Prateleiras' } })
   const buy = toBuy(beauty)
   const counts = Object.fromEntries(BEAUTY_PRODUCT_STATUSES.map((k) => [k, beauty.products.filter((p) => p.status === k).length])) as Record<BeautyProductStatus, number>
-  const list = (status === 'comprar' ? buy : beauty.products)
-    .filter((p) => (status === 'todos' || status === 'comprar' || p.status === status) && (areaId === 'todas' || (areaId === 'sem' ? !areaOf(beauty, p.areaId) : p.areaId === areaId)) && matchesItem(p, find))
+  const isNear = (p: BeautyProduct) => { const s = beauty.stats.get(p.id); return !!s && isNearEnd(p, s) }
+  const inStatus = (status === 'comprar' ? buy : beauty.products).filter((p) => status === 'todos' || status === 'comprar' || p.status === status)
+  const list = inStatus
+    .filter((p) => (!near || isNear(p)) && (areaId === 'todas' || (areaId === 'sem' ? !areaOf(beauty, p.areaId) : p.areaId === areaId)) && matchesItem(p, find))
     .sort((a, b) => {
       const sa = beauty.stats.get(a.id)!
       const sb = beauty.stats.get(b.id)!
@@ -298,13 +301,10 @@ export function BeautyProductsPage() {
     })
   const groups = [...beauty.areas.map((a) => ({ key: a.id, label: areaLabel(a), color: a.color, items: list.filter((p) => p.areaId === a.id) })), { key: 'sem', label: 'Sem área', color: null as string | null | undefined, items: list.filter((p) => !areaOf(beauty, p.areaId)) }].filter((g) => g.items.length)
   const open = (p: BeautyProduct) => openItem('produto', p.id)
-  const bigCards = (items: BeautyProduct[]) => (
-    <div className="prod-cards">
-      {items.map((p) => (
-        <ProductBigCard key={p.id} product={p} beauty={beauty} onOpen={() => open(p)} />
-      ))}
-    </div>
-  )
+  const spare = beauty.packs.filter((k) => !k.finishedOn && !k.openedOn && beauty.products.some((p) => p.id === k.productId)).length
+  const lookOf = (p: BeautyProduct) => ({ name: p.name, photo: p.photo, ...beautyLook(p, beauty.stats.get(p.id)), sub: endsLabel(p, beauty.stats.get(p.id)), low: isNear(p), onOpen: () => open(p) })
+  const where = near ? '!' : areaId
+  const setWhere = (x: string) => (setNear(x === '!'), setAreaId(x === '!' ? 'todas' : x))
   const statusChips: CountOption<ProdFilter>[] = [
     { value: 'em_uso', label: 'Em uso', n: counts.em_uso },
     { value: 'comprar', label: 'Para comprar', n: buy.length },
@@ -318,33 +318,67 @@ export function BeautyProductsPage() {
     <>
       <PageHeader page={page} />
       <div className={WRAP}>
+        <dl className="shf-duo">
+          <div>
+            <dt>{counts.em_uso}</dt>
+            <dd>
+              em uso<small>abertos agora</small>
+            </dd>
+          </div>
+          <div>
+            <dt>{spare}</dt>
+            <dd>
+              guardados<small>fechados, esperando a vez</small>
+            </dd>
+          </div>
+        </dl>
         <ToolbarTop tabs={v.tabs}>
+          <SearchBox className="tb-search" label="Buscar produtos" value={find} onChange={setFind} />
           {v.menu}
+          {buy.length > 0 && (
+            <Link to={'/pilares/financas/compras/gerais' as never} className="btn btn-secondary btn-sm no-underline">
+              <ShoppingBasket aria-hidden /> Ver nas Compras o que acaba
+            </Link>
+          )}
           <Button size="sm" onClick={() => setCreating(true)}>
             <Plus /> Produto
           </Button>
         </ToolbarTop>
-        <ToolbarRow>
-          <CountChips label="Status dos produtos" value={status} onChange={setStatus} options={statusChips} />
-          <SearchBox label="Buscar produtos" value={find} onChange={setFind} />
-        </ToolbarRow>
-        <ToolbarRow>
-          <PillSelect label="Área" value={areaId} onChange={setAreaId} neutral="todas" options={[{ value: 'todas', label: 'todas' }, ...beauty.areas.map((a) => ({ value: a.id, label: areaLabel(a) })), { value: 'sem', label: 'Sem área' }]} />
-          <PillSelect
-            label="Ordem"
-            value={sort}
-            onChange={setSort}
+        <div className="chips-plus">
+          <CountChips
+            label="Área"
+            value={where}
+            onChange={setWhere}
             options={[
-              { value: 'acabando', label: 'acaba antes' },
-              { value: 'nome', label: 'nome' },
-              { value: 'usos', label: 'mais usados' },
-              { value: 'preco', label: 'preço' },
+              { value: 'todas', label: 'Tudo', n: inStatus.length },
+              { value: '!', label: 'Acabando', n: inStatus.filter(isNear).length },
+              ...beauty.areas.map((a) => ({ value: a.id, label: areaLabel(a), n: inStatus.filter((p) => p.areaId === a.id).length })),
+              ...(inStatus.some((p) => !areaOf(beauty, p.areaId)) ? [{ value: 'sem', label: 'Sem área', n: inStatus.filter((p) => !areaOf(beauty, p.areaId)).length }] : []),
             ]}
           />
-          <button type="button" className="chip chip-dashed" onClick={() => setNewArea(true)}>
-            + Área
+          <button type="button" className="chip chip-ico" aria-label="Filtros e áreas" title="Filtros e áreas" aria-expanded={filters} onClick={() => setFilters(!filters)}>
+            <Settings2 aria-hidden />
           </button>
-        </ToolbarRow>
+        </div>
+        {(filters || status !== 'em_uso') && (
+          <ToolbarRow>
+            <CountChips label="Status dos produtos" value={status} onChange={setStatus} options={statusChips} />
+            <PillSelect
+              label="Ordem"
+              value={sort}
+              onChange={setSort}
+              options={[
+                { value: 'acabando', label: 'acaba antes' },
+                { value: 'nome', label: 'nome' },
+                { value: 'usos', label: 'mais usados' },
+                { value: 'preco', label: 'preço' },
+              ]}
+            />
+            <button type="button" className="chip chip-dashed" onClick={() => setNewArea(true)}>
+              + Área
+            </button>
+          </ToolbarRow>
+        )}
         {status === 'comprar' && <p className="m-0 text-sm text-muted">Os que estão perto de acabar e os “Quero comprar”. Os “Quero comprar” também aparecem na Wishlist; quando a página Mercado existir, esta lista vai para lá.</p>}
         {!list.length ? (
           <section className="card">
@@ -352,25 +386,24 @@ export function BeautyProductsPage() {
               <p className="m-0">{status === 'quero' ? 'Os produtos “Quero comprar” aparecem também na Wishlist (Beleza).' : 'Cadastre cada produto uma vez, com onde comprar, o valor e o link. Os cuidados escolhem daqui, e cada uso e embalagem fica guardado.'}</p>
             </EmptyState>
           </section>
-        ) : v.view === 'byarea' ? (
-          groups.map((g) => (
-            <section key={g.key} className="flex flex-col gap-2" aria-label={g.label}>
-              <h2 className="group-label m-0 flex items-center gap-2">
-                <i className="room-dot" style={{ background: g.color ?? BEAUTY_COLOR }} aria-hidden /> {g.label} <span className="text-xs font-normal text-muted">{g.items.length}</span>
-              </h2>
-              {bigCards(g.items)}
-            </section>
-          ))
         ) : v.view === 'list' ? (
-          <div className="beauty-prods">
+          <ul className="shf-list" aria-label="Lista de produtos">
             {list.map((p) => (
-              <ProductCard key={p.id} product={p} stats={beauty.stats.get(p.id)} area={areaOf(beauty, p.areaId)} onOpen={() => open(p)} />
+              <ShelfRow key={p.id} {...lookOf(p)} place={[p.brand, areaLabel(areaOf(beauty, p.areaId))].filter(Boolean).join(' · ')} />
             ))}
-          </div>
+          </ul>
         ) : v.view === 'table' ? (
           <ProductTable items={list} beauty={beauty} onOpen={open} />
         ) : (
-          bigCards(list)
+          <div className={cn('shfs', groups.length === 1 && 'is-one')}>
+            {groups.map((g) => (
+              <Shelf key={g.key} title={g.label} count={g.items.length} open={areaId === g.key} onOpen={() => setWhere(areaId === g.key ? 'todas' : g.key)}>
+                {g.items.map((p) => (
+                  <ShelfItem key={p.id} {...lookOf(p)} />
+                ))}
+              </Shelf>
+            ))}
+          </div>
         )}
         {status === 'em_uso' && list.some((p) => productTail(p, beauty.stats.get(p.id)) === 'sem previsão ainda') && <p className="m-0 text-xs text-muted">“Sem previsão ainda”: os usos vêm dos checks dos cuidados; quando uma embalagem acabar, a conta aparece (ou diga quanto ela rende).</p>}
       </div>
@@ -387,45 +420,22 @@ function endsLabel(p: BeautyProduct, s: ProductStats | undefined) {
   return s?.perPack == null ? 'sem previsão ainda' : 'em uso'
 }
 
-/** O cartão grande (visão Cartões): foto, nome, área, preço e loja, usos e quando acaba, com a barra da embalagem. */
-function ProductBigCard({ product: p, beauty, onOpen }: { product: BeautyProduct; beauty: Beauty; onOpen: () => void }) {
-  const s = beauty.stats.get(p.id)
-  const area = areaOf(beauty, p.areaId)
-  const near = !!s && isNearEnd(p, s)
-  const pct = s?.perPack ? Math.min(100, Math.round((s.usesInCurrent / s.perPack) * 100)) : null
-  return (
-    <article className={cn('prod-card', near && 'is-near', `is-${p.status}`)} style={{ '--c': area?.color ?? BEAUTY_COLOR } as CSSProperties}>
-      <button type="button" className="prod-card-main" onClick={onOpen}>
-        <span className="beauty-prod-photo" aria-hidden>
-          <Photo src={p.photo} alt="" fallback={<span>{area?.icon ?? '🧴'}</span>} />
-        </span>
-        <span className="flex min-w-0 flex-1 flex-col">
-          <b className="truncate">{p.name}</b>
-          <small className="truncate text-muted">{[p.brand, p.category].filter(Boolean).join(' · ') || areaLabel(area)}</small>
-        </span>
-      </button>
-      <PeekPencil tipo="produto" id={p.id} title={p.name} className="pencil-over" />
-      <div className="prod-card-info">
-        {p.price != null && <span className="prod-price">{brl.format(p.price)}</span>}
-        {p.url ? (
-          <a href={p.url} target="_blank" rel="noreferrer" className="prod-store">
-            {p.store || hostOf(p.url)} ↗
-          </a>
-        ) : (
-          p.store && <span className="prod-store">{p.store}</span>
-        )}
-      </div>
-      <div className="prod-card-foot">
-        <span>{s?.uses ?? 0} {(s?.uses ?? 0) === 1 ? 'uso' : 'usos'}</span>
-        <span className={cn('prod-ends', near && 'is-near')}>{endsLabel(p, s)}</span>
-      </div>
-      {pct !== null && p.status === 'em_uso' && (
-        <span className="prod-bar" role="img" aria-label={`Embalagem atual: ${pct}% usada`}>
-          <i style={{ width: `${pct}%` }} />
-        </span>
-      )}
-    </article>
-  )
+/** A embalagem de um produto de beleza: a forma pelo nome e categoria, uma cor por produto e o nível pelo que resta da embalagem aberta. */
+const BEAUTY_SHAPES: [RegExp, VesselShape][] = [
+  [/esmalte|base de unha|top coat/, 'esmalte'],
+  [/protetor|pasta|bisnaga|creme de maos|creme para as maos|esfoliante|gloss|base\b|primer/, 'bisnaga'],
+  [/sabonete em barra|lenco|algodao|cotonete|sabonete$|paleta|lamina/, 'caixa'],
+  [/mascara|pote|manteiga|balm|hidratante de rosto|creme facial|po\b/, 'pote'],
+  [/sabonete|hidratante|pentear|leave|locao|gel/, 'bomba'],
+]
+const TINTS = ['#a8335f', '#3f6799', '#6b4c9a', '#b7603c', '#1f6d73', '#805a43', '#2f7a55']
+function beautyLook(p: BeautyProduct, s: ProductStats | undefined) {
+  const n = fold(`${p.name} ${p.category ?? ''}`.trim())
+  const shape = BEAUTY_SHAPES.find(([r]) => r.test(n))?.[1] ?? 'frasco'
+  const color = TINTS[[...p.name].reduce((t, c) => t + c.charCodeAt(0), 0) % TINTS.length]!
+  // sem previsão ainda: a embalagem aparece cheia, sem barra marcada
+  const level = p.status !== 'em_uso' || !s?.perPack || !s.current ? null : Math.round(100 - Math.min(100, (s.usesInCurrent / s.perPack) * 100))
+  return { color, level, pic: <Vessel shape={shape} color={color} level={level ?? 85} /> }
 }
 
 /** A visão Tabela dos produtos. */

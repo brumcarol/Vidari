@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
+import { homeWith, OLD_BLOCKS } from './home'
 
 /** Testes do Dashboard no modo local, com os exemplos de demonstração (só existem no modo local). */
 async function withDemo(page: Page) {
@@ -6,6 +7,7 @@ async function withDemo(page: Page) {
   await page.getByRole('button', { name: 'Carregar exemplos' }).click()
   await page.getByRole('button', { name: 'Apagar exemplos' }).waitFor()
   await page.goto('/')
+  await homeWith(page, OLD_BLOCKS)
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
 }
 const indicator = (page: Page, label: string) => page.getByRole('link', { name: new RegExp(`^${label}:`) })
@@ -95,6 +97,19 @@ test('registrar conexão espiritual atualiza o indicador e aparece no dia', asyn
   await expect(page.getByRole('dialog').getByRole('option', { name: 'Banho de ervas' })).toHaveCount(1)
 })
 
+test('gasto rápido: escreve do seu jeito e vai para Despesas variáveis', async ({ page }) => {
+  await page.goto('/')
+  await page.getByRole('button', { name: 'Gasto rápido' }).click()
+  const d = page.getByRole('dialog', { name: 'Gasto rápido' })
+  await d.getByLabel('Escreva o gasto').fill('mercado da esquina, pão e leite, 23,50 pix')
+  await expect(d.getByText('Onde: Mercado da esquina')).toBeVisible()
+  await expect(d.getByLabel('Categoria')).toHaveValue('alimentacao')
+  await d.getByRole('button', { name: 'Guardar em Despesas variáveis' }).click()
+  await expect(d).toHaveCount(0)
+  const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('vidari:dev:fin_expenses') ?? '[]') as Record<string, unknown>[])
+  expect(saved).toEqual([expect.objectContaining({ description: 'Pão e leite', amount: 23.5, notes: 'Mercado da esquina', paymentMethod: 'Pix' })])
+})
+
 test('captura rápida em formato de chat salva na Caixa de entrada', async ({ page }) => {
   await withDemo(page)
   const fab = page.getByRole('button', { name: 'Captura rápida' })
@@ -160,22 +175,24 @@ test('editar página: mudar o tamanho e a ordem de um bloco, e desfazer', async 
   expect((await habits.boundingBox())!.height).toBeGreaterThan(190)
 })
 
-test('Personalizar: bloco de qualquer página, números, jeito dos números e botão redondo', async ({ page }) => {
+test('Personalizar: ligar um bloco, números, jeito dos números e botão redondo', async ({ page }) => {
   await withDemo(page)
   await page.getByRole('button', { name: 'Personalizar', exact: true }).click()
   const panel = page.getByRole('dialog', { name: 'Personalizar' })
-  await panel.getByRole('searchbox', { name: 'Buscar página' }).or(panel.getByRole('textbox', { name: 'Buscar página' })).fill('wish')
-  await panel.getByRole('button', { name: 'Wishlist: bloco' }).click()
-  await panel.getByRole('button', { name: 'Wishlist: número no topo' }).click()
-  await panel.getByRole('button', { name: 'Wishlist: botão redondo' }).click()
+  // só os 12 novos, o Meu ano em livros e os seis de antes
+  await expect(panel.getByRole('button', { name: /: bloco$/ })).toHaveCount(19)
+  await panel.getByRole('button', { name: 'Meu ano em livros: bloco' }).click()
   await panel.getByRole('tab', { name: 'Números' }).click()
+  await panel.getByLabel('Pôr um número').selectOption({ label: 'Finanças › Wishlist' })
   await panel.getByRole('radio', { name: /Selos/ }).click()
   await panel.getByRole('button', { name: 'Tirar Agenda' }).click()
+  await panel.getByRole('tab', { name: 'Botões' }).click()
+  await panel.getByRole('combobox').first().selectOption({ label: 'Finanças › Wishlist' })
   await panel.getByRole('button', { name: 'Pronto' }).click()
   await expect(page.locator('.stat-strip.st-selos').first()).toBeVisible()
   await expect(page.getByRole('link', { name: /^Agenda:/ })).toHaveCount(0)
-  await expect(page.getByRole('link', { name: 'Wishlist: 1 desejo' })).toBeVisible()
-  await expect(page.locator('[data-block="page:wishlist"]').getByText('Organizador de gaveta (exemplo)')).toBeVisible()
+  await expect(page.getByRole('link', { name: /Wishlist: 1 desejo/ })).toBeVisible()
+  await expect(page.locator('[data-block="x:ano-leitura"]')).toContainText('nota média')
   // o botão redondo aparece em outra página e abre a mini página
   await page.goto('/pendencias')
   await page.getByRole('button', { name: 'Abrir a mini página de Wishlist' }).click()
@@ -354,24 +371,42 @@ test('paleta a partir de uma foto', async ({ page }) => {
   expect(saved[0].tokens['color.brand']).toBe('#3c6e52')
 })
 
-test('blocos a mais das páginas: começam desligados e ligam no Personalizar', async ({ page }) => {
-  await withDemo(page)
-  await expect(page.locator('[data-block^="x:"]')).toHaveCount(0)
-  await page.getByRole('button', { name: 'Personalizar', exact: true }).click()
-  const panel = page.getByRole('dialog', { name: 'Personalizar' })
-  await panel.getByRole('tab', { name: 'Blocos' }).click()
-  await expect(panel.getByText('Bloco a mais de Calendário').first()).toBeVisible()
-  for (const name of ['Agenda de hoje', 'Semana dos hábitos', 'Atrasadas e hoje', 'Sortear um passeio']) {
-    const btn = panel.getByRole('button', { name: `${name}: bloco` })
-    await btn.click()
-    await expect(btn).toHaveAttribute('aria-pressed', 'true')
-  }
-  await panel.getByRole('button', { name: 'Pronto' }).click()
-  await expect(page.locator('[data-block^="x:"]')).toHaveCount(4)
-  const agenda = page.locator('[data-block="x:agenda-hoje"]')
-  await agenda.scrollIntoViewIfNeeded()
-  await expect(agenda.getByText('Aula on-line (exemplo)')).toBeVisible()
-  const habitos = page.locator('[data-block="x:semana-habitos"]')
-  await habitos.scrollIntoViewIfNeeded()
-  await expect(habitos.getByRole('heading', { name: 'Semana dos hábitos' })).toBeVisible()
+test('a página inicial começa com os 12 blocos: marcar treino, conta e o que acaba no estoque', async ({ page }) => {
+  await page.goto('/')
+  await expect(page.locator('[data-block]')).toHaveCount(12)
+  await page.evaluate(() => {
+    const now = new Date()
+    const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' }).format(now)
+    const day = new Date(`${today}T12:00:00Z`)
+    const base = (n: number) => ({ id: `00000000-0000-4000-8000-00000000000${n}`, createdAt: now.toISOString(), updatedAt: now.toISOString(), position: n })
+    const put = (c: string, rows: object[]) => localStorage.setItem(`vidari:dev:${c}`, JSON.stringify(rows))
+    const due = new Date(day.getTime() + 3 * 86400000).toISOString().slice(0, 10)
+    const far = new Date(day.getTime() + 20 * 86400000).toISOString().slice(0, 10)
+    put('routine_blocks', [{ ...base(1), title: 'Rotina de beleza (teste)', frequency: 'diario', pillar: 'beleza', steps: [{ id: 'a', text: 'Lavar o rosto', miniId: 'm' }], weekdays: [] }])
+    put('fit_sessions', [{ ...base(2), name: 'Abdômen (teste)', modality: 'Musculação', weekdays: [day.getUTCDay()], durationMin: 35, items: [] }])
+    put('fin_bills', [{ ...base(3), name: 'Internet (teste)', amount: 99.9, dueDate: due, status: 'pendente' }, { ...base(4), name: 'Longe (teste)', amount: 10, dueDate: far, status: 'pendente' }])
+    put('food_items', [{ ...base(5), kind: 'ingrediente', name: 'Arroz (teste)', unit: 'kg', stock: 0.5, stockMin: 1, stockIdeal: 2.5, priceEst: 13.8, ingredients: [], parts: [], steps: [], servings: 2, links: [], uses: [], favorite: false }])
+  })
+  await page.reload()
+  const rows = (c: string) => page.evaluate((k) => JSON.parse(localStorage.getItem(`vidari:dev:${k}`) ?? '[]') as Record<string, unknown>[], c)
+  const block = (id: string) => page.locator(`[data-block="x:${id}"]`)
+
+  // a rotina de beleza com mini rotina também aparece
+  await block('beleza-hoje').getByRole('checkbox', { name: 'Concluir: Rotina de beleza (teste)' }).click()
+  await expect(block('beleza-hoje')).toContainText('1 de 1')
+  await block('treinos').getByRole('checkbox', { name: 'Concluir: Musculação: Abdômen (teste)' }).click()
+  await expect(block('treinos')).toContainText('1 de 1')
+  await expect(block('contas')).toContainText('vence em 3 dias')
+  await expect(block('contas')).not.toContainText('Longe (teste)')
+  await block('contas').getByRole('checkbox', { name: 'Internet (teste): paga' }).click()
+  await expect(block('contas')).toContainText('paga hoje')
+
+  // o que acaba: marcar abre a compra já preenchida, lança em Finanças e volta ao estoque
+  await expect(block('acabando')).toContainText('comprar 2 kg')
+  await block('acabando').getByRole('checkbox', { name: 'Comprei: Arroz (teste)' }).click()
+  await page.getByRole('dialog', { name: 'Comprado: Arroz (teste)' }).getByRole('button', { name: 'Marcar comprado' }).click()
+  await expect(block('acabando')).toContainText('Nada acabando')
+  expect(await rows('food_items')).toEqual([expect.objectContaining({ stock: 2.5 })])
+  expect(await rows('fin_expenses')).toEqual([expect.objectContaining({ description: 'Arroz (teste)', amount: 13.8 })])
+  expect(await rows('shop_items')).toEqual([expect.objectContaining({ status: 'comprado', paid: 13.8 })])
 })

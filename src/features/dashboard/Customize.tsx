@@ -1,6 +1,6 @@
-import { Fragment, useState, type CSSProperties } from 'react'
+import { useState, type CSSProperties } from 'react'
 import { Link } from '@tanstack/react-router'
-import { ArrowDown, ArrowUp, CircleDot, Hash, LayoutDashboard, LayoutGrid, Palette, Plus, Search, Trash2, X } from 'lucide-react'
+import { ArrowDown, ArrowUp, CircleDot, Hash, LayoutDashboard, LayoutGrid, Palette, Plus, Trash2, X } from 'lucide-react'
 import { Button, Dialog, PillGroup } from '@/design-system/components'
 import { Segmented, TextField, Toggle } from '@/design-system/components/Field'
 import { Icon } from '@/design-system/icons/Icon'
@@ -8,7 +8,8 @@ import { iconOf, pageIconColor, useGlobalTokens, useSaveDecor } from '@/design-s
 import { cn } from '@/lib/cn'
 import { COUNTER_STYLES, useCounterStyle } from '@/features/common/counterStyles'
 import { StatStrip } from '@/features/common/StatStrip'
-import { BLOCKS, blockById, extrasOfPage, pageOfBlock, type BlockDef } from './registry'
+import { HOME_BLOCKS } from './extra'
+import { BLOCKS, HOME_LIST, pageOfBlock, type BlockDef } from './registry'
 import { heightLabel, widthLabel } from './DashGrid'
 import { DEFAULT_BLOCKS, describeWhen, MAX_FABS, newArrangement, sizeFor, WHEN_PRESETS, type Arrangement, type ArrangementWhen, type SkyImage } from './prefs'
 import { PhotoField } from '../explore/PhotoField'
@@ -63,18 +64,16 @@ function useLook() {
 }
 
 function BlocksTab({ dash, counters, counterIds }: { dash: DashState; counters: Map<string, Counter>; counterIds: string[] }) {
-  const [q, setQ] = useState('')
   const look = useLook()
   const { blocks, prefs } = dash
-  const query = q.trim().toLowerCase()
   const setCounter = (id: string, on: boolean) => dash.change({ counters: on ? [...counterIds.filter((c) => c !== id), id] : counterIds.filter((c) => c !== id) })
   const setFab = (page: string, on: boolean) => dash.change({ fabs: on ? [...prefs.fabs, page].slice(0, MAX_FABS) : prefs.fabs.filter((f) => f !== page) })
+  const groups = [
+    { label: 'Os blocos da página', list: HOME_LIST.filter((b) => HOME_BLOCKS.includes(b.id)) },
+    { label: 'Também dá para ligar', list: HOME_LIST.filter((b) => !HOME_BLOCKS.includes(b.id)) },
+  ]
   return (
     <>
-      <label className="cz-search">
-        <Search aria-hidden />
-        <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Buscar página" aria-label="Buscar página" />
-      </label>
       <p className="cz-legend">
         <span>
           <LayoutGrid aria-hidden /> Bloco
@@ -86,70 +85,47 @@ function BlocksTab({ dash, counters, counterIds }: { dash: DashState; counters: 
           <CircleDot aria-hidden /> Botão redondo
         </span>
       </p>
-      {(['Dia a dia', 'Pilares e casa', 'Interesses'] as const).map((g) => {
-        const hit = (b: BlockDef) => b.label.toLowerCase().includes(query)
-        const list = BLOCKS.filter((b) => b.group === g && !b.extra && (hit(b) || (!!b.page && extrasOfPage(b.page).some(hit))))
-        if (!list.length) return null
-        return (
-          <section key={g} className="cz-sec" aria-label={g}>
-            <h3>{g}</h3>
-            {list.map((b) => {
-              const { icon, color } = look(b)
-              const extras = b.page ? extrasOfPage(b.page).filter((x) => hit(b) || hit(x)) : []
-              const place = blocks.find((x) => x.id === b.id)
-              const hasCounter = counters.has(b.id)
-              const counted = counterIds.includes(b.id)
-              const fab = !!b.page && prefs.fabs.includes(b.page)
-              const fabFull = !fab && prefs.fabs.length >= MAX_FABS
-              const info = [place ? `Bloco ${widthLabel(place.w)} × ${heightLabel(place.h)}` : 'Sem bloco', counted && 'número', fab && 'botão'].filter(Boolean).join(' · ')
-              return (
-                <Fragment key={b.id}>
-                <div className="cz-row" style={{ '--c': color } as CSSProperties}>
-                  <span className="cz-pic" aria-hidden>
-                    <Icon name={icon} />
-                  </span>
-                  <span className="cz-name">
-                    {b.label}
-                    <small>{info}</small>
-                  </span>
-                  <span className="cz-toggles">
-                    <button type="button" aria-pressed={!!place} aria-label={`${b.label}: bloco`} title="Bloco" onClick={() => dash.toggleBlock(b.id, !place)}>
-                      <LayoutGrid />
-                    </button>
-                    <button type="button" aria-pressed={counted} aria-label={`${b.label}: número no topo`} title={hasCounter ? 'Número no topo' : 'Esta página não tem número'} disabled={!hasCounter} onClick={() => setCounter(b.id, !counted)}>
-                      <Hash />
-                    </button>
-                    <button type="button" aria-pressed={fab} aria-label={`${b.label}: botão redondo`} title={!b.page ? 'Sem página para abrir' : fabFull ? 'Já tem 4 botões' : 'Botão redondo'} disabled={!b.page || fabFull} onClick={() => setFab(b.page!, !fab)}>
-                      <CircleDot />
-                    </button>
-                  </span>
-                </div>
-                {extras.map((x) => {
-                  const xp = blocks.find((y) => y.id === x.id)
-                  return (
-                    <div key={x.id} className="cz-row is-extra" style={{ '--c': color } as CSSProperties}>
-                      <span className="cz-pic" aria-hidden>
-                        <LayoutGrid />
-                      </span>
-                      <span className="cz-name">
-                        {x.label}
-                        <small>{xp ? `Bloco ${widthLabel(xp.w)} × ${heightLabel(xp.h)}` : `Bloco a mais de ${pageOfBlock(b)?.label ?? b.label}`}</small>
-                      </span>
-                      <span className="cz-toggles">
-                        <button type="button" aria-pressed={!!xp} aria-label={`${x.label}: bloco`} title="Bloco" onClick={() => dash.toggleBlock(x.id, !xp)}>
-                          <LayoutGrid />
-                        </button>
-                      </span>
-                    </div>
-                  )
-                })}
-                </Fragment>
-              )
-            })}
-          </section>
-        )
-      })}
-      <p className="m-0 mt-3 text-xs text-muted">Toda página nova entra nesta lista sozinha, com os blocos dela. Embaixo de cada página ficam os blocos a mais dela (ligue os que quiser). O que você marca como feito some da página principal. O ⋯ de cada bloco (com o lápis ligado) muda o jeito, a cor do fundo e recolhe.</p>
+      {groups.map((g) => (
+        <section key={g.label} className="cz-sec" aria-label={g.label}>
+          <h3>{g.label}</h3>
+          {g.list.map((b) => {
+            const { icon, color } = look(b)
+            const place = blocks.find((x) => x.id === b.id)
+            const hasCounter = counters.has(b.id)
+            const counted = counterIds.includes(b.id)
+            const fab = !b.extra && !!b.page && prefs.fabs.includes(b.page)
+            const fabFull = !fab && prefs.fabs.length >= MAX_FABS
+            const info = [place ? (place.h ? `Bloco ${widthLabel(place.w)} × ${heightLabel(place.h)}` : 'Ligado') : 'Desligado', counted && 'número', fab && 'botão'].filter(Boolean).join(' · ')
+            return (
+              <div key={b.id} className="cz-row" style={{ '--c': color } as CSSProperties}>
+                <span className="cz-pic" aria-hidden>
+                  <Icon name={icon} />
+                </span>
+                <span className="cz-name">
+                  {b.label}
+                  <small>{info}</small>
+                </span>
+                <span className="cz-toggles">
+                  <button type="button" aria-pressed={!!place} aria-label={`${b.label}: bloco`} title="Bloco" onClick={() => dash.toggleBlock(b.id, !place)}>
+                    <LayoutGrid />
+                  </button>
+                  {!b.extra && (
+                    <>
+                      <button type="button" aria-pressed={counted} aria-label={`${b.label}: número no topo`} title={hasCounter ? 'Número no topo' : 'Esta página não tem número'} disabled={!hasCounter} onClick={() => setCounter(b.id, !counted)}>
+                        <Hash />
+                      </button>
+                      <button type="button" aria-pressed={fab} aria-label={`${b.label}: botão redondo`} title={!b.page ? 'Sem página para abrir' : fabFull ? 'Já tem 4 botões' : 'Botão redondo'} disabled={!b.page || fabFull} onClick={() => b.page && setFab(b.page, !fab)}>
+                        <CircleDot />
+                      </button>
+                    </>
+                  )}
+                </span>
+              </div>
+            )
+          })}
+        </section>
+      ))}
+      <p className="m-0 mt-3 text-xs text-muted">Os números do topo e os botões redondos das outras páginas ficam em Números e em Botões.</p>
     </>
   )
 }
@@ -450,9 +426,9 @@ function LayoutsTab({ dash }: { dash: DashState }) {
         <div className="cz-switch">
           <span>
             Voltar à arrumação inicial
-            <small>Os blocos de sempre, nos tamanhos de sempre (nesta arrumação).</small>
+            <small>Os 12 blocos, cada um com a altura do que mostra (nesta arrumação).</small>
           </span>
-          <Button size="sm" variant="secondary" onClick={() => dash.setBlocks(DEFAULT_BLOCKS.filter((id) => blockById(id)).map((id) => ({ id, w: sizeFor(id)[0], h: sizeFor(id)[1] })))}>
+          <Button size="sm" variant="secondary" onClick={() => dash.setBlocks(DEFAULT_BLOCKS.map((id) => ({ id, w: sizeFor(id)[0], h: sizeFor(id)[1] })))}>
             Voltar
           </Button>
         </div>

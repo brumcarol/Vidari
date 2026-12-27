@@ -88,7 +88,7 @@ export function PeekDialog() {
     if (t.tipo === 'titulo') {
       const kind = titles?.find((x) => x.id === t.id)?.kind
       void navigate({ to: kind === 'serie' ? '/assistir/series' : '/assistir/filmes', search: { t: t.id } } as never)
-    } else if (t.tipo === 'leitura') void navigate({ to: '/palavras/diario-de-leitura/meu-diario', search: { livro: t.id } } as never)
+    } else if (t.tipo === 'leitura') void navigate({ to: '/palavras/diario-de-leitura', search: { livro: t.id } } as never)
     else if (t.tipo === 'livro') void navigate({ to: '/biblioteca/livros', search: { b: t.id } } as never)
     else if (t.tipo === 'hobby') void navigate({ to: '/hobbies', search: { h: t.id } } as never)
     else void navigate({ to: '/ver/$tipo/$id', params: { tipo: t.tipo, id: t.id }, search: { ...(t.data ? { data: t.data } : {}), ...(t.aba ? { aba: t.aba } : {}) } } as never)

@@ -3,6 +3,7 @@ import type { FoodItem } from '@/domain/entities'
 import { foodEmoji, isRecipe, recipeTypeOf } from '@/domain/food'
 import { cn } from '@/lib/cn'
 import { Photo } from '../explore/PhotoField'
+import { Vessel, type VesselShape } from '../common/Shelf'
 import { catInfo } from './parts'
 import type { Food } from './useFood'
 
@@ -53,6 +54,25 @@ const TINTS: [RegExp, string][] = [
 ]
 const POOL = ['#3f6b9e', '#a8446c', '#2f7a55', '#8a5140', '#2b6f7a', '#6b4c9a']
 const O = '#cfc5de'
+
+/** Na prateleira: as embalagens têm o desenho da prévia de 27/12, cheio até onde tem; ovos, frutas, verduras e queijo continuam com o desenho deles. */
+const VESSEL: Partial<Record<Shape, VesselShape>> = { leite: 'caixa', saco: 'saco', frasco: 'frasco', lata: 'pote', pote: 'pote', jarra: 'frasco' }
+const VESSEL_BY_NAME: [RegExp, VesselShape][] = [
+  [/papel higienico|papel toalha|rolo/, 'rolo'],
+  [/detergente|sabonete liquido|limpador|spray|creme de pentear/, 'bomba'],
+  [/pasta de dente|creme dental|tira.?manchas|pomada|bisnaga/, 'bisnaga'],
+  [/esponja|sabonete|fosforo|pano|macarrao|cereal|biscoito|bolacha|cha\b/, 'caixa'],
+]
+/** o que falta para o desenho e para a barra: forma, cor e quanto resta (null = sem controle de quantidade) */
+export function stockLook(it: FoodItem) {
+  const n = plain(it.name)
+  const shape = SHAPES.find(([r]) => r.test(n))?.[1] ?? BY_CAT[it.marketCat ?? ''] ?? 'pote'
+  const color = TINTS.find(([r]) => r.test(n))?.[1] ?? POOL[[...n].reduce((t, c) => t + c.charCodeAt(0), 0) % POOL.length]!
+  const ideal = it.stockIdeal ?? (it.stockMin != null ? it.stockMin * 2 : null)
+  const level = it.stock == null ? null : it.stock <= 0 ? 0 : ideal ? Math.max(6, Math.min(100, (it.stock / ideal) * 100)) : 70
+  const vessel = VESSEL_BY_NAME.find(([r]) => r.test(n))?.[1] ?? VESSEL[shape]
+  return { color, level, pic: vessel ? <Vessel shape={vessel} color={color} level={level ?? 70} /> : <StockShape it={it} /> }
+}
 
 /** O produto na prateleira, na forma do que ele é (pote, saco, bandeja de ovos, jarra, caixa…) e cheio até onde tem. */
 export function StockShape({ it }: { it: FoodItem }) {

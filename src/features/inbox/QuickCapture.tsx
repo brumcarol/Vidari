@@ -1,11 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import * as RD from '@radix-ui/react-dialog'
 import { Link } from '@tanstack/react-router'
-import { Feather, X } from 'lucide-react'
+import { Check, Feather } from 'lucide-react'
+import { Button } from '@/design-system/components'
 import { useCollection, useInsert } from '@/data/hooks'
 import { LOCALE } from '@/config/locale'
 import { addDaysISO, todayISO, toISODateInTZ } from '@/lib/format'
 import { isOpen } from '@/domain/hooks'
+import { DockPanel, NotebookArt } from './DockPanel'
 
 const timeFmt = new Intl.DateTimeFormat(LOCALE.language, { hour: '2-digit', minute: '2-digit', hourCycle: LOCALE.hourCycle, timeZone: LOCALE.timeZone })
 const dayFmt = new Intl.DateTimeFormat(LOCALE.language, { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' })
@@ -24,28 +25,33 @@ export function splitCapture(text: string): { title: string; notes: string | nul
 }
 
 /**
- * Captura rápida: um papel com linhas para escrever (23/12, opção A); o que ela guarda vira um item
+ * Captura rápida: o mesmo cabeçalho do botão de Sons (27/12); o que ela guarda vira um item
  * da Caixa de entrada (tarefa com área "inbox"), sem pedir categoria, página ou prazo.
  */
 export function QuickCapture() {
   const [open, setOpen] = useState(false)
+  const n = (useCollection('tasks').data ?? []).filter((t) => t.area === 'inbox' && isOpen(t)).length
   return (
-    <RD.Root open={open} onOpenChange={setOpen}>
-      <RD.Trigger asChild>
+    <DockPanel
+      open={open}
+      onOpenChange={setOpen}
+      name="Captura rápida"
+      art={<NotebookArt />}
+      eyebrow="Caixa de entrada"
+      title="O que está na sua cabeça?"
+      sub={n ? `${n} ${n === 1 ? 'anotação esperando' : 'anotações esperando'} você organizar` : 'guarde agora, organize depois'}
+      trigger={
         <button type="button" aria-label="Captura rápida" title="Captura rápida" className="fab fixed right-4 z-40 bottom-[calc(5.25rem+env(safe-area-inset-bottom))] tablet:bottom-6 tablet:right-6">
           <Feather className="h-5 w-5" />
         </button>
-      </RD.Trigger>
-      <RD.Portal>
-        <RD.Overlay className="chat-overlay" />
-        <RD.Content className="chat-panel qc" aria-describedby={undefined}>
-          {open && <Chat onClose={() => setOpen(false)} />}
-        </RD.Content>
-      </RD.Portal>
-    </RD.Root>
+      }
+    >
+      <Chat onClose={() => setOpen(false)} />
+    </DockPanel>
   )
 }
 
+const KINDS = ['Ideia', 'Tarefa', 'Lembrar']
 function Chat({ onClose }: { onClose: () => void }) {
   const tasks = useCollection('tasks').data
   const insert = useInsert('tasks')
@@ -76,6 +82,12 @@ function Chat({ onClose }: { onClose: () => void }) {
     el.style.height = `${Math.min(el.scrollHeight, 288)}px`
   }, [text])
 
+  /** Ideia, Tarefa ou Lembrar: vai na frente do texto, para saber do que se trata na hora de organizar */
+  const mark = (k: string) => {
+    const bare = text.replace(new RegExp(`^(${KINDS.join('|')}): `), '')
+    setText(text.startsWith(`${k}: `) ? bare : `${k}: ${bare}`)
+    inputRef.current?.focus()
+  }
   const send = () => {
     const parsed = splitCapture(text)
     if (!parsed) return
@@ -87,29 +99,21 @@ function Chat({ onClose }: { onClose: () => void }) {
   const days = [...new Set(items.map((t) => toISODateInTZ(new Date(t.createdAt))))]
   return (
     <>
-      <RD.Title className="sr-only">Captura rápida</RD.Title>
       <form
-        className="qc-paper"
+        className="dk-body"
         onSubmit={(e) => {
           e.preventDefault()
           send()
         }}
       >
-        <div className="flex items-start justify-between gap-3">
-          <label htmlFor="captura-texto" className="qc-title">
-            O que você não quer esquecer?
-          </label>
-          <RD.Close className="qc-x" aria-label="Fechar">
-            <X aria-hidden />
-          </RD.Close>
-        </div>
         <textarea
-          id="captura-texto"
+          aria-label="O que você não quer esquecer?"
           ref={inputRef}
-          rows={4}
+          rows={2}
           value={text}
           maxLength={20000}
           autoFocus
+          placeholder="escreva e guarde, organiza depois"
           onChange={(e) => setText(e.target.value)}
           onKeyDown={(e) => {
             if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
@@ -117,13 +121,17 @@ function Chat({ onClose }: { onClose: () => void }) {
               send()
             }
           }}
-          className="qc-lines"
+          className="dk-in"
         />
-        <div className="flex items-center justify-between gap-3">
-          <small>A primeira linha vira o título. Enter guarda, Shift+Enter pula linha.</small>
-          <button type="submit" className="btn btn-primary btn-sm" aria-label="Guardar na Caixa de entrada" disabled={!text.trim()}>
-            Guardar
-          </button>
+        <div className="flex flex-wrap items-center gap-2">
+          {KINDS.map((k) => (
+            <button key={k} type="button" className="chip" aria-pressed={text.startsWith(`${k}: `)} onClick={() => mark(k)}>
+              {k}
+            </button>
+          ))}
+          <Button type="submit" className="ml-auto" aria-label="Guardar na Caixa de entrada" disabled={!text.trim()}>
+            <Check aria-hidden className="h-4 w-4" /> Guardar
+          </Button>
         </div>
       </form>
 

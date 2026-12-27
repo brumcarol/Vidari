@@ -1,11 +1,12 @@
 import { expect, test } from '@playwright/test'
+import { homeWith, OLD_BLOCKS } from './home'
 
 test('abre o Dashboard sem erros e sem rolagem lateral', async ({ page }) => {
   const errors: string[] = []
   page.on('pageerror', (e) => errors.push(String(e)))
   await page.goto('/')
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
-  await expect(page.getByRole('heading', { name: 'Música', exact: true })).toBeVisible()
+  await expect(page.locator('.dash-cell')).toHaveCount(12)
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
   expect(errors).toEqual([])
 })
@@ -23,6 +24,7 @@ test('concluir tarefa no Dashboard persiste depois de recarregar', async ({ page
   await page.getByRole('button', { name: 'Carregar exemplos' }).click()
   await page.getByRole('button', { name: 'Apagar exemplos' }).waitFor()
   await page.goto('/')
+  await homeWith(page, OLD_BLOCKS)
   const box = page.getByRole('checkbox', { name: /Concluir: Marcar exame/ })
   await box.click()
   await expect(box).toHaveAttribute('aria-checked', 'true')

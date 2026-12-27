@@ -1215,3 +1215,8 @@ Ela não quis Materiais e Biblioteca iguais ao Fichário: viraram páginas comun
 - Nas Compras gerais só entra sozinho o desejo de prioridade alta; o resto ela escolhe em “Item › Escolher da Wishlist”. Tirar das Compras não apaga na origem.
 - `usePurchase` decide para onde a compra vai: vínculo já existente, nome igual, nome parecido (`sameProduct`: todas as palavras do nome menor, no mínimo duas). Ela pode trocar em “Onde guardar”.
 - Comprar um produto de beleza cria a embalagem em `beauty_packs`, com o gasto ligado; a anterior só termina se ela marcar “Já comecei a usar”.
+
+## D288 — Início, prateleiras e fichário de leitura (27/12)
+- Início: `HOME_BLOCKS` (12 blocos `x:*`) é a arrumação padrão até ela mexer; arrumações salvas antes ficam na lista e não trocam sozinhas. Os blocos dispensados por ela saíram do código. Altura 0 = do conteúdo.
+- `common/Shelf.tsx` (`Shelf`, `ShelfItem`, `ShelfRow`, `Vessel`) é a peça única do Estoque e dos Produtos de beleza. O nível do estoque vem de quantidade ÷ ideal (ou 2× o mínimo); o do produto de beleza, dos usos da embalagem aberta. Sem dado, a barra fica vazia e o desenho, cheio.
+- Diário de leitura: `/lendo-agora` e `/meu-diario` levam para `/palavras/diario-de-leitura`. `Folder` passa as páginas (Dia a dia, Avaliação, Frases, O livro) e segue para o próximo livro. “Para avaliar” (com as sagas) fica no olho, desligado, e abre pelo endereço antigo das avaliações.

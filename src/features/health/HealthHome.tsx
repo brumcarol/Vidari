@@ -39,7 +39,6 @@ export function HealthHome() {
           label="Partes da Saúde"
           info={{
             'saude-medicos': next[0] ? `próxima: ${dateShort(next[0].date!)}` : `${todo.length} a fazer`,
-            alimentacao: 'em construção',
             'saude-treinos': `semana: ${st.done} de ${st.planned}`,
             'saude-progresso': thisWeek ? 'registro da semana feito' : `próximo: ${dateShort(sat)}`,
           }}

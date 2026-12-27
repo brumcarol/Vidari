@@ -708,7 +708,7 @@ function MarketHistory({ food, scope, onList, onOpen, onRepeat }: { food: Food; 
 }
 
 /** Marcar comprado: quanto veio, quanto pagou, onde e quando; somar ao estoque e atualizar a origem (com a confirmação dela). */
-export function BuyDialog({ food, s, onClose, extra }: { food: Food; s: ShopItem; onClose: () => void; extra?: { label: string; run: () => void } }) {
+export function BuyDialog({ food, s, onClose, extra, fresh, launchFirst }: { food: Food; s: ShopItem; onClose: () => void; extra?: { label: string; run: () => void }; /** ainda não está nas Compras: entra já como comprado */ fresh?: boolean; /** já vem marcado para lançar em Finanças */ launchFirst?: boolean }) {
   const list = s.listId ? food.lists.find((l) => l.id === s.listId) : undefined
   const buy = usePurchase(food)
   const [target, setTarget] = useState(() => buy.targetOf(s))
@@ -723,7 +723,7 @@ export function BuyDialog({ food, s, onClose, extra }: { food: Food; s: ShopItem
   const [origin, setOrigin] = useState(!!extra)
   const { settings } = useFinSettings()
   const cats = catsOf(settings, 'variavel')
-  const [launch, setLaunch] = useState(s.kind === 'geral')
+  const [launch, setLaunch] = useState(launchFirst || s.kind === 'geral')
   const [cat, setCat] = useState((target.startsWith('b:') ? cats.find((c) => c.id === 'beleza')?.id : undefined) ?? cats.find((c) => c.id === 'casa' || c.id === 'compras')?.id ?? cats[0]?.id ?? '')
   const stock = food.items.filter((x) => x.kind === 'ingrediente' || x.kind === 'produto')
   return (
@@ -795,7 +795,8 @@ export function BuyDialog({ food, s, onClose, extra }: { food: Food; s: ShopItem
             const q = num(qty)
             const p = num(paid)
             const patch = { status: 'comprado' as const, boughtQty: q, paid: p, boughtOn: day, boughtStore: store.trim() || null }
-            food.updateShop.mutate({ id: s.id, patch })
+            if (fresh) food.insertShop.mutate({ ...s, ...patch })
+            else food.updateShop.mutate({ id: s.id, patch })
             const where = store.trim() || null
             const expenseId = launch && p && p > 0 ? food.launchExpense({ kind: 'item', item: { ...s, ...patch } }, p, cat) : null
             if (beauty) buy.receiveBeauty(target, s, { qty: q || 1, paid: p, store: where, day, expenseId, start })

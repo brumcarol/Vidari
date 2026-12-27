@@ -100,11 +100,11 @@ test('Diário de leitura: Lendo agora, registro, estrelinhas e frase que vai par
   await d.getByRole('button', { name: 'Criar livro' }).click()
   await expect(page.getByRole('heading', { level: 1, name: 'Livro do Diário (teste)' })).toBeVisible()
 
-  // Lendo agora: capa dura, registro e a página do livro no diário
+  // Lendo agora, em cima do Diário de leitura (o endereço antigo leva para lá): registro e a página do livro no caderno
   await page.goto('/palavras/diario-de-leitura/lendo-agora')
-  await expect(page.getByRole('heading', { level: 1, name: 'Lendo agora' })).toBeVisible()
+  await expect(page.getByRole('heading', { level: 1, name: 'Diário de leitura' })).toBeVisible()
   const now = page.getByRole('region', { name: 'Lendo agora' })
-  await now.getByRole('button', { name: 'Registrar Livro do Diário (teste)' }).click()
+  await now.getByRole('button', { name: 'Registrar leitura' }).click()
   const f = page.getByRole('dialog')
   await f.getByLabel('Da página').fill('10')
   await f.getByLabel('Até a página').fill('40')
@@ -139,6 +139,20 @@ test('Diário de leitura: Lendo agora, registro, estrelinhas e frase que vai par
   await page.goto('/biblioteca/avaliacoes')
   await expect(page).toHaveURL(/\/biblioteca\/diario-de-leitura\?parte=avaliacoes/)
   await expect(page.getByRole('group', { name: 'Mostrar' })).toBeVisible()
+
+  // o caderno é um só: o fichário passa as páginas, e as capas mostram o que já tem
+  await page.goto('/palavras/diario-de-leitura')
+  const caderno = page.getByRole('region', { name: 'Meu caderno' })
+  await expect(caderno.getByRole('tabpanel', { name: 'Dia a dia' })).toBeVisible()
+  await caderno.getByRole('button', { name: 'Próxima página' }).click()
+  await expect(caderno.getByRole('tabpanel', { name: 'Avaliação' })).toBeVisible()
+  await caderno.getByRole('tab', { name: 'O livro' }).click()
+  await expect(caderno.getByRole('button', { name: 'Escolher os dados' })).toBeVisible()
+  await caderno.getByRole('tab', { name: 'Capas' }).click()
+  await expect(caderno.getByRole('button', { name: 'Abrir Livro do Diário (teste) no Diário de leitura' })).toContainText('1 dia anotado, 1 frase')
+  // o endereço antigo do Meu diário leva para o caderno
+  await page.goto('/palavras/diario-de-leitura/meu-diario')
+  await expect(page).toHaveURL(/\/palavras\/diario-de-leitura(\?|$)/)
 
   // estatísticas com período
   await page.goto('/palavras/diario-de-leitura?parte=stats')

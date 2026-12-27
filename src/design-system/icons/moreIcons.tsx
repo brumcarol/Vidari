@@ -2,6 +2,7 @@ import type { SVGProps } from 'react'
 import {
   Accessibility, AlarmClock, Amphora, Annoyed, Aperture, Archive, Armchair, Atom, AudioLines, AudioWaveform, Award, Backpack, BadgeDollarSign, Banana, Bandage, Banknote, Bath, Bed, BedDouble, BedSingle, Beer, Binoculars, Biohazard, Bird, Bone, BookAudio, BookOpenCheck, BrainCircuit, Bug, Bus, Calculator, CalendarCheck, CalendarClock, CalendarDays, CalendarHeart, Cannabis, Carrot, Castle, ChartColumn, ChartLine, ChartPie, ChefHat, Cherry, Church, Cigarette, CircleDollarSign, CircleDot, Citrus, ClipboardCheck, ClipboardList, CloudFog, CloudLightning, CloudMoon, CloudRain, CloudSnow, CloudSun, Clover, Club, Cookie, CookingPot, Croissant, Cross, CupSoda, Diamond, Dice5, Disc3, DoorOpen, Drama, Drill, Droplets, Drum, Ear, Earth, Eclipse, Egg, EggFried, EyeClosed, Fan, FerrisWheel, FileText, Fish, Flag, FlaskConical, FlaskRound, Flower, Folder, FolderHeart, Footprints, Frown, Gamepad2, Ghost, GlassWater, Glasses, Globe, Grape, Guitar, Hammer, Hand, HandCoins, HandMetal, HandPlatter, Haze, HeartHandshake, Heater, Hexagon, Highlighter, IceCreamCone, Image, Images, Joystick, Kanban, Key as KeyIcon, Keyboard, Lamp, LampDesk, LampFloor, Landmark, Languages, Laptop, Laugh, LeafyGreen, ListTodo, Luggage, Mail, MapPin, Mars, Medal, Meh, Mic, MicVocal, Microscope, Microwave, Milk, Monitor, MountainSnow, Music2, Music4, Newspaper, Notebook, NotebookTabs, NotepadText, Origami, PaintRoller, Paintbrush, PartyPopper, Pen, PenTool, Pencil, Pentagon, Percent, PersonStanding, Piano, Pizza, Plug, Presentation, Puzzle, Rabbit, Radiation, Radio, ReceiptText, Refrigerator, Rocket, Sailboat, Salad, Sandwich, Scale, School, Scroll, ScrollText, Send, Shapes, Ship, ShoppingBag, ShoppingCart, ShowerHead, Shrub, Skull, SmilePlus, Snail, Sofa, Soup, Spade, SprayCan, Squirrel, Stamp, StarHalf, Sticker, Store, SunMoon, Sword, Swords, Syringe, Tag, Telescope, Tent, TestTube, Theater, Thermometer, ThermometerSun, TicketsPlane, Timer, Tornado, TrainFront, Trash2, TreeDeciduous, TreePalm, Trees, TrendingUp, Triangle, Trophy, Turtle, UtensilsCrossed, Vault, Venus, VenusAndMars, WalletCards, Wand, WashingMachine, Watch, Waves, Wheat, Wind, Wine, Worm, Wrench, Zap,
   type LucideProps,
+  PackageOpen,
 } from 'lucide-react'
 
 type IconComponent = React.ComponentType<LucideProps>
@@ -238,6 +239,7 @@ export const MORE_ICONS: { name: string; label: string; C: IconComponent; group:
   { name: 'folder', label: 'Pasta', C: Folder, group: 'Trabalho e estudo' },
   { name: 'folder-heart', label: 'Pasta com coração', C: FolderHeart, group: 'Trabalho e estudo' },
   { name: 'archive', label: 'Arquivo', C: Archive, group: 'Trabalho e estudo' },
+  { name: 'package-open', label: 'Caixa aberta', C: PackageOpen, group: 'Trabalho e estudo' },
   { name: 'calculator', label: 'Calculadora', C: Calculator, group: 'Trabalho e estudo' },
   { name: 'chart-pie', label: 'Gráfico de pizza', C: ChartPie, group: 'Trabalho e estudo' },
   { name: 'chart-column', label: 'Gráfico de barras', C: ChartColumn, group: 'Trabalho e estudo' },

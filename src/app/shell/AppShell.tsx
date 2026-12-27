@@ -22,6 +22,7 @@ import { MusicDock } from '@/features/music/MusicDock'
 import { PeekDialog } from '@/features/item/PeekDialog'
 import { MiniDialog } from '@/features/routine/MiniDialog'
 import { QuickCapture } from '@/features/inbox/QuickCapture'
+import { QuickExpense } from '@/features/finance/QuickExpense'
 import { PageFabs } from '@/features/dashboard/PageFabs'
 import { CapsuleColors } from '@/features/common/Capsule'
 import { SpeedCheckBadge } from '@/features/settings/SpeedCheck'
@@ -160,6 +161,7 @@ export function AppShell() {
       {!isTablet && <MobileNav />}
       {/* botões flutuantes em todas as páginas: captura rápida embaixo, música logo acima, os das páginas por cima (ou do lado esquerdo) */}
       <QuickCapture />
+      <QuickExpense />
       <MusicDock />
       <PeekDialog />
       <MiniDialog />

@@ -61,7 +61,7 @@ export function BookPage({ book, onBack, onSaga }: { book: Book; onBack: () => v
   const bc = coverColor ?? book.spine.color ?? genre?.color ?? spineLook(book).color
   const navigate = useNavigate()
   // a avaliação se escreve no Diário de leitura, na página do livro (23/12)
-  const write = () => void navigate({ to: '/palavras/diario-de-leitura/meu-diario' as never, search: { livro: book.id, escrever: true } as never })
+  const write = () => void navigate({ to: '/palavras/diario-de-leitura' as never, search: { livro: book.id, escrever: true } as never })
   const onPage = (p: number) => patch(logPage(book, p, today, newId().slice(0, 8)))
   const showAll = () => {
     setTab('review')
@@ -174,7 +174,7 @@ export function BookPage({ book, onBack, onSaga }: { book: Book; onBack: () => v
                   </option>
                 ))}
               </select>
-              <Link to={'/palavras/diario-de-leitura/meu-diario' as never} search={{ livro: book.id } as never} className="bk-btn">
+              <Link to={'/palavras/diario-de-leitura' as never} search={{ livro: book.id } as never} className="bk-btn">
                 Diário de leitura ›
               </Link>
               {book.status !== 'lido' && (

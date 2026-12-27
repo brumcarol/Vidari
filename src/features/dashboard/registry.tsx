@@ -1,5 +1,5 @@
 import { lazy, Suspense, type ComponentType } from 'react'
-import type { WidgetPlacement, WidgetSize } from './types'
+import type { WidgetSize } from './types'
 import { GoalsWidget } from './widgets/GoalsWidget'
 import { HabitsWidget } from './widgets/HabitsWidget'
 import { MiniCalendarWidget } from './widgets/MiniCalendarWidget'
@@ -52,13 +52,6 @@ export const WIDGETS: WidgetDef[] = [
   { id: 'pilares', label: 'Pilares da vida', width: 'full', component: PillarsWidget },
   { id: 'refeicoes', label: 'Refeições', width: 'half', component: (() => <MealsWidget />) as ComponentType },
 ]
-
-/** Ordem padrão: 1ª linha rotina+hábitos · 2ª pendências · 3ª casa+beleza+metas · 4ª mini calendário. */
-export const DEFAULT_LAYOUT: WidgetPlacement[] = WIDGETS.map((w) => ({
-  widgetId: w.id,
-  visible: true,
-  size: w.width,
-}))
 
 /** Conexões (M11): o código só baixa quando o bloco aparece. */
 const ConnectionsLazy = lazy(() => import('./widgets/ConnectionsWidget').then((m) => ({ default: m.ConnectionsWidget })))
@@ -118,8 +111,10 @@ export const BLOCKS: BlockDef[] = [
   }),
 ]
 export const blockById = (id: string) => BLOCKS.find((b) => b.id === id)
+/** Os blocos que a página inicial pode mostrar (27/12): os novos e, dos antigos, só estes. Os outros continuam nos botões redondos. */
+const KEPT = ['rotina', 'habitos', 'pendencias', 'casa', 'refeicoes', 'minicalendario']
+export const HOME_LIST: BlockDef[] = [...EXTRA_BLOCKS.map((x) => blockById(x.id)!), ...KEPT.map((id) => blockById(id)!)]
+export const homeBlock = (id: string) => HOME_LIST.find((b) => b.id === id)
 /** O bloco que representa uma página (o próprio, se tiver). */
 export const blockOfPage = (pageKey: string) => blockById(ownBlockOf(pageKey) ?? `page:${pageKey}`)
-/** Os blocos a mais de uma página. */
-export const extrasOfPage = (pageKey: string) => BLOCKS.filter((b) => b.extra && b.page === pageKey)
 export const pageOfBlock = (b: BlockDef) => (b.page ? pageByKey(b.page) : undefined)

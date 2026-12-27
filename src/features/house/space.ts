@@ -68,7 +68,7 @@ const BELEZA: SpaceWords = {
   Task: 'Cuidado',
   newTask: 'Novo cuidado',
   taskOf: 'cuidado de beleza',
-  catalog: 'Catálogo de áreas',
+  catalog: 'Catálogo de beleza',
   routine: 'Rotina de beleza',
   of: 'de beleza',
   fem: false,

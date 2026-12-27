@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
+import { homeWith, OLD_BLOCKS } from './home'
 
 /** Página Sistema, a paginazinha e o Calendário (folgas, compromisso × atividade, Lista do mês e Semana em horas). */
 async function withDemo(page: Page) {
@@ -176,6 +177,7 @@ test('Calendário: folga fixa e de um dia só, compromisso cheio e atividade lev
 test('a ordem vale nos dois lados: mudar no bloco da página principal muda na página Hábitos', async ({ page }) => {
   await withDemo(page)
   await page.goto('/')
+  await homeWith(page, OLD_BLOCKS)
   const block = page.getByRole('table', { name: 'Hábitos da semana' })
   const names = () => block.locator('.m-name .pend-title').allTextContents()
   await expect.poll(async () => (await names()).length).toBeGreaterThan(1)

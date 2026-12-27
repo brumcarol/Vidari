@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { ChevronLeft, Clock, ExternalLink, Heart, Pencil, Plus, Repeat, ShoppingBasket, Star, Users, Utensils, Wallet } from 'lucide-react'
+import { ChefHat, ChevronLeft, Clock, ExternalLink, Heart, Pencil, Plus, Repeat, ShoppingBasket, Star, Users, Utensils, Wallet } from 'lucide-react'
 import { Button, Dialog, TextArea, TextField } from '@/design-system/components'
 import { MEAL_SLOTS, type FoodItem, type MealSlot } from '@/domain/entities'
 import { avgUnitPrice, consolidate, MEAL_SLOT_LABELS, fmtMoney, fmtQty, needsOf, purchasesOf, restockQty, round, slotsFor, stockState, STOCK_STATE_COLORS, STOCK_STATE_LABELS, toBuy } from '@/domain/food'
@@ -15,6 +15,9 @@ export function FoodItemPage({ food, it, onBack, onOpen }: { food: Food; it: Foo
   const [put, setPut] = useState(false)
   const c = catInfo(food, it)
   const stocky = it.kind === 'ingrediente' || it.kind === 'produto'
+  // o que se come vira prato; limpeza, higiene e o resto da casa não têm nada de cardápio
+  const eats = stocky && food.isFood({ category: it.marketCat ?? null, itemId: it.id } as never)
+  const [dish, setDish] = useState(false)
   return (
     <article className="fd-page" aria-label={it.name}>
       <button type="button" className="fd-back" onClick={onBack}>
@@ -42,12 +45,19 @@ export function FoodItemPage({ food, it, onBack, onOpen }: { food: Food; it: Foo
           <ProdFacts food={food} it={it} stocky={stocky} />
           {!stocky && <IngChips food={food} it={it} onOpen={onOpen} />}
           <div className="fd-prod-act">
-            <Button onClick={() => setPut(true)}>
-              <Utensils aria-hidden className="h-4 w-4" /> Pôr no cardápio
-            </Button>
-            <Button variant="secondary" onClick={() => setEdit(true)}>
-              <Pencil aria-hidden className="h-4 w-4" /> Editar
-            </Button>
+            {!stocky && (
+              <Button onClick={() => setPut(true)}>
+                <Utensils aria-hidden className="h-4 w-4" /> Pôr no cardápio
+              </Button>
+            )}
+            {eats && (
+              <Button onClick={() => setDish(true)}>
+                <ChefHat aria-hidden className="h-4 w-4" /> Criar prato
+              </Button>
+            )}
+            <button type="button" className="fd-pen" aria-label={`Editar ${it.name}`} title="Editar" onClick={() => setEdit(true)}>
+              <Pencil aria-hidden className="h-4 w-4" />
+            </button>
             <DeleteButton
               label={`Excluir ${it.name}`}
               onClick={() => {
@@ -66,6 +76,7 @@ export function FoodItemPage({ food, it, onBack, onOpen }: { food: Food; it: Foo
         </section>
       )}
       <FoodItemDialog food={food} open={edit} onClose={() => setEdit(false)} item={it} />
+      <FoodItemDialog food={food} open={dish} onClose={() => setDish(false)} preset={{ kind: 'preparo', ingredients: [{ id: it.id }] as FoodItem['ingredients'] }} />
       {put && <PutInMeal food={food} it={it} onClose={() => setPut(false)} />}
     </article>
   )

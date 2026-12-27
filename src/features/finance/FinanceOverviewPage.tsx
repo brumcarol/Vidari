@@ -106,7 +106,6 @@ export function FinanceOverviewPage() {
         'financas-investimentos': [st(invs, 'investimento', 'investimentos'), st(reserves, 'reserva', 'reservas', { aba: 'reserva' })],
         wishlist: [st(wishes, 'desejo', 'desejos')],
       },
-      info: { mercado: 'em construção' },
     }
   }, [data, today, wish])
 
@@ -134,7 +133,7 @@ export function FinanceOverviewPage() {
     <>
       <PageHeader page={page} />
       <div className="fin-page mx-auto flex max-w-[1240px] flex-col gap-4 px-4 pb-48 pt-6 tablet:px-8 tablet:pb-36">
-        <SubpageHub parent="financas" label="Partes de Finanças" info={hubInfo.info} stats={hubInfo.stats} />
+        <SubpageHub parent="financas" label="Partes de Finanças" stats={hubInfo.stats} />
         <div className="page-toolbar">
           <ViewTabs label="Visualização das Finanças" options={OPTIONS} enabled={views.enabled} value={view} onChange={setPicked} />
           <div className="ml-auto flex flex-wrap items-center gap-2">

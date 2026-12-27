@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 import { openFullPage } from './peek'
+import { homeWith, OLD_BLOCKS } from './home'
 
 /** As páginas completas de cada coisa (abrem no lugar da página, com “← Voltar” e endereço próprio). */
 async function withDemo(page: Page) {
@@ -82,6 +83,7 @@ test('Wishlist e Inspirações: o item abre a página dele', async ({ page }) =>
 test('Hábito: a página mostra a semana e o mapa do ano', async ({ page }) => {
   await withDemo(page)
   await page.goto('/')
+  await homeWith(page, OLD_BLOCKS)
   await page.locator('section.card', { has: page.getByRole('heading', { name: 'Hábitos' }) }).getByRole('button', { name: 'Beber 2 L de água (exemplo)', exact: true }).first().click()
   await openFullPage(page)
   await expect(page).toHaveURL(/\/ver\/habito\//)
@@ -93,6 +95,7 @@ test('Hábito: a página mostra a semana e o mapa do ano', async ({ page }) => {
 test('Página principal: o título grande das páginas não vaza para as tarefas dos blocos', async ({ page }) => {
   await withDemo(page)
   await page.goto('/')
+  await homeWith(page, OLD_BLOCKS)
   const title = page.locator('section.card', { has: page.getByRole('heading', { name: 'Pendências' }) }).getByText('Marcar exame (exemplo)')
   await expect(title).toBeVisible()
   expect(await title.evaluate((el) => parseFloat(getComputedStyle(el).fontSize))).toBeLessThan(18)

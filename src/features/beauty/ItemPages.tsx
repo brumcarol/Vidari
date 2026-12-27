@@ -218,7 +218,7 @@ export function ProductPage({ id }: { id: string }) {
   )
 }
 
-/* ---------- Cuidado (o item do Catálogo de áreas) ---------- */
+/* ---------- Cuidado (o item do Catálogo de beleza) ---------- */
 
 type TaskTab = 'resumo' | 'registros' | 'historico'
 

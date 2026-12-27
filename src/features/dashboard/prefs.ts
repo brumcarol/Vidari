@@ -1,15 +1,14 @@
 import { usePreference } from '@/features/prefs/usePreference'
 import { newId } from '@/lib/id'
-import type { WidgetPlacement } from './types'
-import { extraById, oldExtraSize } from './extra'
+import { extraById, HOME_BLOCKS } from './extra'
 
 /**
  * Página principal: a grade, as arrumações salvas, os números do topo e os botões redondos.
- * Tudo fica na preferência `dashboard` (sem tabela nova). A arrumação antiga (`dashboard_layouts`) vira a "Principal".
+ * Tudo fica na preferência `dashboard` (sem tabela nova). Em 27/12 a "Principal" passou a ter os 12 blocos novos (ver `home27`).
  */
 /** Largura em terços da página, em passos de ¼ (de ½ até 3 = a largura toda). */
 export type BlockW = number
-/** Altura em "andares" de 11rem; qualquer valor a partir de ⅓ (sem limite para baixo). */
+/** Altura em "andares" de 11rem; qualquer valor a partir de ⅓ (sem limite para baixo). 0 = a altura do conteúdo. */
 export type BlockH = number
 export const W_STEP = 0.25
 export const W_MIN = 0.5
@@ -64,8 +63,8 @@ export interface DashPrefs extends Record<string, unknown> {
   /** a imagem do topo: a Lua da fase de hoje, o tempo lá fora ou uma foto dela (22/12) */
   sky?: SkyImage
   skyPhoto?: string | null
-  /** já ajustou a altura dos blocos a mais que estavam com o tamanho padrão antigo (13/12) */
-  xfit?: boolean
+  /** já está com os blocos de 27/12 (os 12 novos ligados na Principal) */
+  home27?: boolean
 }
 
 export const DASH_PREFS: DashPrefs = { arrangements: [], active: 'principal', auto: true, phoneOwn: false, counters: null, fabs: [], fabSide: 'direita', fabSize: 'm', doneMode: 'riscadas', showGreeting: true, showMoon: true }
@@ -84,34 +83,17 @@ export const DEFAULT_SIZES: Record<string, [BlockW, BlockH]> = {
   inbox: [1, 2],
 }
 export const sizeFor = (id: string): [BlockW, BlockH] => DEFAULT_SIZES[id] ?? extraById(id)?.size ?? [1, 1]
-export const DEFAULT_BLOCKS = ['rotina', 'habitos', 'pendencias', 'casa', 'beleza', 'metas', 'minicalendario', 'musica', 'pilares']
+export const DEFAULT_BLOCKS = HOME_BLOCKS
+const homePlaces = (): BlockPlace[] => HOME_BLOCKS.map((id) => ({ id, w: sizeFor(id)[0], h: sizeFor(id)[1] }))
 
-const LEGACY_W: Record<string, BlockW> = { third: 1, half: 1.5, wide: 2, full: 3 }
-
-/** A arrumação "Principal" a partir da arrumação antiga (quais blocos, ordem e largura). */
-export function fromLegacy(widgets: WidgetPlacement[] | undefined): Arrangement {
-  const list = widgets?.length ? widgets.filter((w) => w.visible).map((w) => w.widgetId) : DEFAULT_BLOCKS
-  return {
-    id: 'principal',
-    name: 'Principal',
-    blocks: list.map((id) => {
-      const legacy = widgets?.find((w) => w.widgetId === id)?.size
-      const [w, h] = sizeFor(id)
-      return { id, w: (legacy && LEGACY_W[legacy]) || w, h }
-    }),
-  }
-}
-
-/** Blocos a mais ainda com o tamanho padrão antigo (que ela não mexeu) passam a ter o tamanho novo, medido para o conteúdo. */
-export function refitExtras(list: Arrangement[]): Arrangement[] {
-  const fit = (bs: BlockPlace[]) =>
-    bs.map((b) => {
-      const def = extraById(b.id)
-      if (!def) return b
-      const [ow, oh] = oldExtraSize(b.id)
-      return b.w === ow && b.h === oh ? { ...b, h: def.size[1] } : b
-    })
-  return list.map((a) => ({ ...a, blocks: fit(a.blocks), ...(a.phone ? { phone: fit(a.phone) } : {}) }))
+/**
+ * As arrumações que valem. Até ela mexer na página nova, a "Principal" tem os 12 blocos aprovados em 27/12;
+ * as outras arrumações que ela tinha salvo continuam na lista, para escolher à mão.
+ */
+export function homeArrangements(prefs: Pick<DashPrefs, 'arrangements' | 'home27'>): Arrangement[] {
+  if (prefs.home27 && prefs.arrangements.length) return prefs.arrangements
+  const main: Arrangement = { id: 'principal', name: 'Principal', blocks: homePlaces() }
+  return [main, ...prefs.arrangements.filter((a) => a.id !== 'principal')]
 }
 
 /** A arrumação que vale agora: com "Trocar sozinho", a primeira cujo horário/dia bate; senão a escolhida. */

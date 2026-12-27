@@ -25,7 +25,8 @@ export const widthLabel = (w: BlockW) => {
   const frac = FRAC[String(Math.round((w - whole) * 4) / 4)] ?? ''
   return `${whole || !frac ? whole : ''}${frac}`
 }
-export const heightLabel = (h: number) => String(Math.round(h * 10) / 10).replace('.', ',')
+/** 0 = a altura do conteúdo */
+export const heightLabel = (h: number) => (h ? String(Math.round(h * 10) / 10).replace('.', ',') : 'a do conteúdo')
 
 type Drag = { kind: 'move'; id: string } | { kind: 'size'; id: string; axis: 'x' | 'y' | 'xy'; x: number; y: number; w0: number; h0: number; colW: number; cols: number }
 
@@ -131,7 +132,11 @@ export function DashGrid({ dash, editing, counters }: { dash: DashState; editing
     if (axis === 'x') {
       const w = phone ? (d > 0 ? 3 : 1) : Math.max(W_MIN, Math.min(W_MAX, Math.round((b.w + d * W_STEP) * 4) / 4))
       dash.patchBlock(b.id, { w })
-    } else dash.patchBlock(b.id, { h: Math.max(H_MIN, (rowsOf(b.h) + d * 2) / ROWS) })
+    } else {
+      const rem = parseFloat(getComputedStyle(document.documentElement).fontSize)
+      const rows = b.h ? rowsOf(b.h) : Math.round((e.currentTarget as HTMLElement).closest<HTMLElement>('[data-block]')!.offsetHeight / rem)
+      dash.patchBlock(b.id, { h: Math.max(H_MIN, (rows + d * 2) / ROWS) })
+    }
   }
 
   return (
@@ -144,6 +149,36 @@ export function DashGrid({ dash, editing, counters }: { dash: DashState; editing
       <BlockOptions dash={dash} id={options} counters={counters} onClose={() => setOptions(null)} />
     </>
   )
+}
+
+/** Bloco com a altura do conteúdo: mede o cartão (que pode chegar depois, quando o código baixa) e devolve em linhas da grade. */
+function useAutoRows(on: boolean) {
+  const ref = useRef<HTMLDivElement>(null)
+  const [rows, setRows] = useState(12)
+  useEffect(() => {
+    const cell = ref.current
+    if (!on || !cell) return
+    const measure = () => {
+      const card = cell.querySelector<HTMLElement>(':scope > .card')
+      if (!card) return
+      const rem = parseFloat(getComputedStyle(document.documentElement).fontSize)
+      setRows(Math.max(4, Math.ceil((card.offsetHeight + parseFloat(getComputedStyle(cell).paddingBottom)) / rem)))
+    }
+    const ro = new ResizeObserver(measure)
+    const watch = () => {
+      ro.disconnect()
+      const card = cell.querySelector(':scope > .card')
+      if (card) ro.observe(card)
+    }
+    const mo = new MutationObserver(watch)
+    mo.observe(cell, { childList: true })
+    watch()
+    return () => {
+      ro.disconnect()
+      mo.disconnect()
+    }
+  }, [on])
+  return { ref, rows }
 }
 
 function Cell({ b, i, editing, counters, phone, phoneOwn, onMove, onSize, onKeyMove, onKeySize, onOptions, dragging }: {
@@ -167,9 +202,11 @@ function Cell({ b, i, editing, counters, phone, phoneOwn, onMove, onSize, onKeyM
   const C = def.component
   const counter = counters.get(b.id)
   const tint = b.tint === 'pagina' ? color : b.tint
-  const style = { '--span': span(b.w), '--span-p': phoneOwn ? phoneSpan(b.w) : 2, '--rows': rowsOf(b.h), ...(tint ? { '--tint': tint } : {}) } as CSSProperties
+  const auto = !b.h
+  const { ref, rows } = useAutoRows(auto)
+  const style = { '--span': span(b.w), '--span-p': phoneOwn ? phoneSpan(b.w) : 2, '--rows': auto ? rows : rowsOf(b.h), ...(tint ? { '--tint': tint } : {}) } as CSSProperties
   return (
-    <div className={cn('dash-cell', dragging && 'is-drag', tint && 'has-tint')} data-block={b.id} style={style}>
+    <div ref={ref} className={cn('dash-cell', auto && 'is-auto-h', dragging && 'is-drag', tint && 'has-tint')} data-block={b.id} style={style}>
       {b.mode === 'numero' && counter && !def.id.startsWith('page:') ? (
         <Card icon={page ? iconOf(page, tokens) : undefined} title={def.label} action={page ? { label: 'Abrir', to: page.path } : undefined}>
           <BigNumber value={counter.count} unit={counter.unit} color={color} />

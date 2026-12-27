@@ -1329,3 +1329,10 @@ Casa: atrasadas, grandes e este mês em três blocos iguais; Estoque também na 
 - Tabela, Agrupar, Filtrar, Ordenar e Colunas iguais em Compras gerais, Finanças, Livros, Assistir, Explorar, Hobbies, Beleza, Médicos, Poemas e Estudos.
 - Compras: página principal nova, Escrever e Gerar lista no mesmo estilo, itens arrastados para dentro das listas, conferir o estoque, repetir uma compra, Desfazer ao tirar um item e a origem de cada item à vista.
 - Compra reconhecida: se o produto já existe no Estoque ou nos Produtos de beleza, a compra atualiza aquele produto (embalagem nova, preço, loja) e entra em Finanças uma vez.
+
+## 27/12 (parte 2) — Início, prateleiras e o fichário de leitura ✔
+- Página inicial com os 12 blocos novos: beleza, acabando no estoque (com comprar), lendo, treinos, contas, estante, estudos, continue a série e o filme, poema, espiritualidade e escrever hoje. No Personalizar ficam só esses, o Meu ano em livros e os seis de antes.
+- Botão de gasto rápido entre o de sons e o da Caixa de entrada: escreve do seu jeito e vai para Despesas variáveis. Os três têm o mesmo cabeçalho.
+- Estoque da casa em prateleiras por lugar, sem a divisão alimentos/geral; “abrir” mostra só aquele lugar; a embalagem aparece cheia até onde ainda tem. Produtos de beleza é a mesma página, com uma prateleira por área.
+- Diário de leitura: o que está lendo em cima, para atualizar, e um caderno só, que é um fichário (divisórias do lado, argolas, passa de um livro para o outro) ou se vê pelas capas.
+- Só alimento tem “Pôr no cardápio”; ingrediente tem “Criar prato”; limpeza e higiene não têm nenhum dos dois.
