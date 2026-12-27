@@ -18,8 +18,23 @@ for m,w in(('averagemuscle',1-mus),('maxmuscle',mus)):
         T(f'macrodetails/height/female-young-{m}-{g}-maxheight',k*.12)
         try:T(f'breast/female-young-{m}-{g}-averagecup-maxfirmness',k*.6)
         except KeyError: pass
-for n,w in [('head/head-oval',.5),('head/head-scale-horiz-decr',.12),('cheek/r-cheek-bones-incr',.3),('cheek/l-cheek-bones-incr',.3),('eyes/r-eye-scale-incr',.35),('eyes/l-eye-scale-incr',.35),('eyes/r-eye-corner2-up',.35),('eyes/l-eye-corner2-up',.35),('nose/nose-scale-horiz-decr',.35),('nose/nose-point-up',.3),('nose/nose-volume-decr',.3),('mouth/mouth-upperlip-volume-incr',.45),('mouth/mouth-lowerlip-volume-incr',.4),('mouth/mouth-angles-up',.35),('chin/chin-width-decr',.3),('head/head-age-decr',.25),('expression/units/caucasian/mouth-corner-puller',.34)]:
+for n,w in [('head/head-oval',.55),('head/head-invertedtriangular',.12),('head/head-scale-horiz-decr',.3),('head/head-age-decr',.35),('forehead/forehead-scale-vert-decr',.18),('forehead/forehead-trans-backward',.1),
+  ('hip/hip-scale-horiz-incr',.6),('measure/measure-waist-circ-decr',.3),('measure/measure-thigh-circ-incr',.35),('measure/measure-upperarm-circ-decr',.35),('stomach/stomach-tone-incr',.2),('buttocks/buttocks-volume-incr',.45),
+  *[(f'{a}/{s_}-{b}',w) for s_ in'rl' for a,b,w in(('cheek','cheek-bones-incr',.3),('cheek','cheek-volume-decr',.12),('eyes','eye-scale-incr',.6),('eyes','eye-height2-incr',.02),('eyes','eye-height1-incr',.02),('eyes','eye-corner2-up',.3),('eyes','eye-bag-decr',.5),('eyes','eye-push1-out',.12))],
+  ('nose/nose-scale-horiz-decr',.45),('nose/nose-scale-vert-decr',.25),('nose/nose-point-up',.35),('nose/nose-volume-decr',.35),('nose/nose-point-width-decr',.4),('nose/nose-width2-decr',.35),('nose/nose-width3-decr',.4),('nose/nose-hump-decr',.3),
+  ('mouth/mouth-upperlip-volume-incr',.3),('mouth/mouth-lowerlip-volume-incr',.12),('mouth/mouth-upperlip-height-incr',.25),('mouth/mouth-cupidsbow-incr',.25),('mouth/mouth-scale-horiz-incr',.12),('mouth/mouth-angles-up',.4),
+  ('chin/chin-width-decr',.35),('neck/neck-scale-horiz-decr',.45),('neck/neck-scale-depth-decr',.25),('chin/chin-prominent-incr',.18),('expression/units/caucasian/mouth-corner-puller',.12)]:
     T(n,w)
+V0=V.copy()
+# ---- estilo desenho animado: olhos grandes, nariz pequeno, bochecha cheia, cabeça maior
+def joint(n):return V[md['joint_pos_idxs'][n]].mean(0)
+hd_=V[:,1]>6.05
+def fall(c,r,p=1):
+    d=np.linalg.norm((V-c)/np.array(r),axis=1);return (np.exp(-(d**2)**p)*hd_)[:,None]
+E0=joint('eye.L____head');front=(V[:,2]>.35)
+# pescoço fino, cabeça grande
+nk_=np.exp(-((V[:,1]-6.05)/.42)**2)*(abs(V[:,0])<.75);cz=joint('neck02____head')[2]
+V[:,0]*=1-.17*nk_;V[:,2]=cz+(V[:,2]-cz)*(1-.12*nk_)
 mats=[m['DbgName'] for m in J['materials']]
 def faces(j):
     f=j['faces'];i=0;out=[]
@@ -159,13 +174,17 @@ dv=np.array(json.load(open(D+'proxies/clothes/shoes05/shoes05.json'))['metadata'
 vi,uvv,tri=pack(V,body,np.array(J['uvs'][0]).reshape(-1,2),None)
 _,ix,ww=skin(J)
 UV=np.array(J['uvs'][0]).reshape(-1,2)
-add('body',V,Nn,body,UV,ix,ww,RG)
+hj=np.array(JP['head____head']);nk=np.array(JP['neck02____head']);print('cab',hj,nk)
+cz_=nk[2]+(V[:,1]-nk[1])*((hj[2]-nk[2])/(hj[1]-nk[1]));hi=V[:,1]>hj[1]+.5
+rr_=np.hypot(V[:,0],V[:,2]-cz_);lim=.62;sq=(V[:,1]>nk[1]-.25)&(rr_>lim);wq=np.clip((V[:,1]-nk[1]+.25)/.45,0,1);f_=np.where(sq,1+wq*(lim/np.maximum(rr_,1e-6)-1),1);V[:,0]*=f_;V[:,2]=cz_+(V[:,2]-cz_)*f_
+Nn=normals(V,body)
+add('body',V,Nn,[(v,u) for v,u in body if not hi[np.array(v)].any()],UV,ix,ww,RG)
 json.dump(out,open('part.json','w'))
 np.savez('st.npz',V=V,Nn=Nn,W=W,vi=vi,uvv=uvv,tri=tri,bust=bust,hipY=hipY,shY=shY,nav=nav)
 # ---------- textura: pele + roupa pintada pela posição
 S=1536
 sk=Image.open(D+'skins/young_caucasian_female/textures/young_lightskinned_female_diffuse.png').convert('RGB').resize((S,S),Image.LANCZOS)
-px=np.zeros((S,S,3));cov=np.zeros((S,S),bool);nr=np.zeros((S,S,3));aw=np.zeros((S,S))
+px=np.zeros((S,S,3));p0=np.zeros((S,S,3));cov=np.zeros((S,S),bool);nr=np.zeros((S,S,3));aw=np.zeros((S,S))
 arm=wsum(*[b for b in keep if re.match('upperarm|lowerarm|wrist|finger',b)])
 hd=wsum('head','neck03')
 for a,b,c in tri:
@@ -178,24 +197,53 @@ for a,b,c in tri:
     e=-.12;m=(l0>=e)&(l1>=e)&(l2>=e)
     if not m.any():continue
     yy=(gy-.5).astype(int)[m];xx=(gx-.5).astype(int)[m];L=np.stack([l0[m],l1[m],l2[m]],1);t=vi[[a,b,c]]
-    px[yy,xx]=L@V[t];nr[yy,xx]=L@Nn[t];aw[yy,xx]=L@arm[t];cov[yy,xx]=True
-np.savez_compressed('tex.npz',px=px.astype('f4'),nr=nr.astype('f4'),aw=aw.astype('f4'),cov=cov);sk.save('skin.png')
+    px[yy,xx]=L@V[t];p0[yy,xx]=L@V0[t];nr[yy,xx]=L@Nn[t];aw[yy,xx]=L@arm[t];cov[yy,xx]=True
+np.savez_compressed('tex.npz',px=px.astype('f4'),p0=p0.astype('f4'),nr=nr.astype('f4'),aw=aw.astype('f4'),cov=cov);sk.save('skin.png')
 # ---------- peças
-i_=len(bones);tie=None
-def pony(P,ix,ww):
-    # onde o rabo prende: atrás da cabeça
-    global tie
-    hb=JP['head____head'];b=P[P[:,2]<P[:,2].min()+1.2];tie=np.array([0,b[:,1].max()-.35,b[b[:,1]>b[:,1].max()-.9][:,2].mean()+.45])
-    bones.append({'n':'pony','p':K['head'],'h':tie.round(4).tolist(),'t':(tie+[0,-3,0]).round(4).tolist()})
-    d=np.clip((tie[1]-.1-P[:,1])/1.5,0,1)*(P[:,2]<tie[2]+.35);w=d*d*(3-2*d)
-    print('rabo',tie,P.min(0),P.max(0),(w>.5).sum())
-    ix[:]=np.array([K['head'],i_,0,0]);ww[:]=np.stack([1-w,w,w*0,w*0],1)
+i_=len(bones);HB=['cabE','cabD','cabT']
+def curls(cap):
+    rg=np.random.default_rng(7);cap=cap[(cap[:,1]>joint('head____head')[1]+.5)&((cap[:,2]<.9)|(cap[:,1]>cap[:,1].max()-1.2))];hcen=np.array([0,cap[:,1].max()-1.25,cap[:,2].mean()-.05]);rad=np.array([1.22,1.28,1.45])
+    pick=[cap[0]]
+    d=np.full(len(cap),9.)
+    for _ in range(169):
+        d=np.minimum(d,np.linalg.norm(cap-pick[-1],axis=1));pick.append(cap[d.argmax()])
+    for n,x,z_ in(('cabE',.7,-.1),('cabD',-.7,-.1),('cabT',0,-.8)):
+        h=hcen+[x,.55,z_];bones.append({'n':n,'p':K['head'],'h':h.round(4).tolist(),'t':(h-[0,3,0]).round(4).tolist()})
+    ST=[];MT_=[];y_sh=joint('upperarm01.L____head')[1]
+    for c,r0 in enumerate(pick):
+        n=(r0-hcen)/rad;n/=np.linalg.norm(n);top=n[1];sgn=np.sign(r0[0]) if abs(r0[0])>.05 else (1 if c%2 else -1)
+        fr=max(0,n[2]);L=rg.uniform(3.5,4.4)*(1-.12*max(0,top))*(.82 if fr>.6 else 1);seg=48;st=L/seg
+        p=r0-n*.05;dr=n*.9+np.array([sgn*.75*fr,.35*(1-top)*.6,-.35*fr]);dr/=np.linalg.norm(dr);path=[];puff=rg.uniform(.75,1.25)
+        for k in range(seg+1):
+            path.append(p.copy());t=k/seg;g=np.array([0,-1.,0]);ou=np.array([n[0]+.25*sgn,0,n[2]*.6-.25])*puff
+            dr=dr+g*st*(1.5+1.6*t)+ou*st*.62*(1-t)
+            q=p+dr*st;e=(q-hcen)/(rad*1.05);m=np.linalg.norm(e)
+            if m<1:dr=dr+e/m*(1-m)*4
+            # deixa o rosto livre
+            if p[2]>hcen[2]+.35 and p[1]<hcen[1]+.75:
+                lim=1.02+.22*min(1,max(0,hcen[1]+.75-p[1]));
+                if abs(p[0])<lim:dr=dr+np.array([sgn*(lim-abs(p[0]))*3.2,0,-.25])
+            # não entra no ombro
+            if p[1]<y_sh+1.05 and abs(p[0])<2.1 and -1.0<p[2]<1.3:dr=dr+np.array([sgn*.25,.75,.45 if p[2]>.1 else -.75])*st*4
+            dr/=np.linalg.norm(dr);p=p+dr*st
+        ps=np.array(path)[::3];side=0 if r0[0]>.45 else 1 if r0[0]<-.45 else 2
+        dp=np.clip(np.linalg.norm((ps-hcen)/rad,axis=1)-1,0,1.4)/1.4
+        ST.append(np.c_[ps,dp]);MT_.append([side,rg.uniform(0,6.28),rg.choice([-1,1])*rg.uniform(4.4,6.2),rg.uniform(.13,.2),rg.uniform(.115,.15),rg.uniform(.8,1.2)])
+    out['curls']={'n':len(ST),'k':len(ST[0]),'p':b64(np.array(ST).astype('<f4')),'m':b64(np.array(MT_).astype('<f4')),'b':i_,'h':K['head']}
 def proxy(path,name,mat=0,grow=0):
     k=json.load(open(D+'proxies/'+path+'.json'));m=k['metadata']
     w=np.array(m['weights'],float);r=np.array(m['ref_vIdxs']);o=np.array(m['offsets'],float)
     P=(V[r]*w[:,:,None]).sum(1)+o
     fc=[(v,u) for v,u,_ in faces(k)];Nr=normals(P,fc);uv=np.array(k['uvs'][0]).reshape(-1,2);_,i,q=skin(k)
-    if name=='hair':pony(P,i,q)
+    if name=='hair':
+        im=np.asarray(Image.open(D+'proxies/hair/ponytail01/textures/ponytail01_diffuse.png').convert('RGBA'),float);uvv={}
+        for v,u in fc:
+            for a,b in zip(v,u):uvv[a]=uv[b]
+        al=np.array([im[int((1-uvv[a][1])%1*(im.shape[0]-1)),int(uvv[a][0]%1*(im.shape[1]-1)),3] if a in uvv else 0 for a in range(len(P))])
+        hb=joint('head____head');tail=(P[:,2]<P[P[:,1]>hb[1]+1.2][:,2].min()+.12)&(P[:,1]<P[:,1].max()-.2)
+        cap=P[(al>150)&~tail];np.save('hairp.npy',cap);curls(cap);fc=[(v,u) for v,u in fc if not tail[v].any()]
     add(name,P,Nr,fc,uv,i,q)
-proxy('hair/ponytail01/ponytail01','hair');proxy('eyes/HighPolyEyes/HighPolyEyes','eyes');proxy('eyelashes/eyelashes02/eyelashes02','lash');proxy('eyebrows/eyebrow001/eyebrow001','brow');proxy('clothes/shoes05/shoes05','shoes')
+proxy('clothes/shoes05/shoes05','shoes')
+np.savez('face.npz',mouth=JP.get('special03____head',V[used].mean(0)),head=JP['head____head'],eye=JP['eye.L____head'] if 'eye.L____head' in JP else [.6,7.3,1.2])
+print({k:v.round(2).tolist() for k,v in JP.items() if re.match('eye|oris|special|levator|risorius',k) and 'head' in k})
 json.dump(out,open('model.json','w'))

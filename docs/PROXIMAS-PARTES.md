@@ -621,4 +621,5 @@ O que ela gostou é para fazer IGUAL à prévia (`https://claude.ai/artifact/F6U
 - 148: o caderno fica como o fichário que ela já usa (visualização da folha igual); entra só o menu para ir a outros livros, como na prévia, sem mexer no resto.
 - 152: a página de blocos das divisórias é a que ela não gostou; blocos mais bonitos.
 - Resposta à prévia nova (28/12): divisórias (152) aprovadas; caderno (148) aprovado, com o menu “Meus livros” encolhido, que abre ao passar a seta. Boneca (114): ela não gosta de nenhuma das desenhadas; quer outra, bonita, com movimento mais natural, mantendo o rosa no músculo que trabalha.
-- Boneca nova na prévia (28/12): mulher em 3D, com aparelhos em 3D; fontes em `tools/boneca`. Falta a aprovação dela.
+- Boneca (114), 28/12: ela mandou três fotos e quer igual à foto 1 (rosto, corpo e jeito), com o cabelo ondulado e suave no lugar do cacheado; a roupa pode mudar. Feita na prévia: rosto da foto 1, cabelo em ondas, corpo em 3D, top lilás e legging escura com listra, rosa no músculo. Espera ela ver antes de entrar no app. Fontes em `tools/boneca`.
+- O resto da prévia (28/12) está aprovado: “de resto pode fazer”. Implementar igual à prévia.
