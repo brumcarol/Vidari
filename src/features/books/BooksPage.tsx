@@ -15,7 +15,7 @@ import { familyIds, genrePair } from '@/domain/genres'
 import { dayMonth, todayISO } from '@/lib/format'
 import { DrawButton } from '../draw/DrawDialog'
 import { PageHeader } from '../common/PageHeader'
-import { StatStrip } from '../common/StatStrip'
+import { CountChips } from '../common/Toolbar'
 import { ForeignView } from '../catalog/ForeignView'
 import { GroupedCards } from '../catalog/ItemViews'
 import { bookItem, genreText } from '../catalog/adapters'
@@ -128,7 +128,7 @@ export function BooksPage() {  const order = useMyOrder('livros')
     <MyOrderScope order={order}>
       <PageHeader page={page} />
       <div className="mx-auto flex max-w-[1240px] flex-col gap-5 px-4 pb-48 pt-6 tablet:px-8 tablet:pb-36">
-        <StatStrip label="Contadores" buttons items={STATS.map((st) => ({ key: st.key, label: st.label, value: st.n, pct: counts.todos ? (st.n / counts.todos) * 100 : 0, pressed: show === st.key, onClick: () => setShow(st.key) }))} />
+        <CountChips label="Contadores" value={show} options={STATS.map((st) => ({ value: st.key, label: st.label, n: st.n }))} onChange={setShow} />
 
         <div className="page-toolbar">
           <ViewTabs label="Visualização dos livros" options={OPTIONS} enabled={views.enabled} value={view} onChange={setPicked} />

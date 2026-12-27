@@ -1,5 +1,5 @@
 /** O endereço do Diário de leitura (leve: o roteador lê antes de carregar a página). */
-export const READING_PARTS = ['lendo', 'livros', 'linha', 'stats', 'avaliacoes'] as const
+export const READING_PARTS = ['lendo', 'capas', 'livros', 'linha', 'stats', 'avaliacoes'] as const
 export type ReadingPart = (typeof READING_PARTS)[number]
 export type ReadingSearch = { parte?: ReadingPart; livro?: string; /** abre já escrevendo a avaliação do livro */ escrever?: boolean; aba?: 'escrever' | 'escritas'; cat?: 'itens' }
 

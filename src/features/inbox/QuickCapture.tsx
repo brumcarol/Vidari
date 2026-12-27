@@ -7,6 +7,7 @@ import { LOCALE } from '@/config/locale'
 import { addDaysISO, todayISO, toISODateInTZ } from '@/lib/format'
 import { isOpen } from '@/domain/hooks'
 import { DockPanel, NotebookArt } from './DockPanel'
+import { useOneDock } from '@/features/common/useOneDock'
 
 const timeFmt = new Intl.DateTimeFormat(LOCALE.language, { hour: '2-digit', minute: '2-digit', hourCycle: LOCALE.hourCycle, timeZone: LOCALE.timeZone })
 const dayFmt = new Intl.DateTimeFormat(LOCALE.language, { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' })
@@ -30,6 +31,7 @@ export function splitCapture(text: string): { title: string; notes: string | nul
  */
 export function QuickCapture() {
   const [open, setOpen] = useState(false)
+  useOneDock('captura', open, () => setOpen(false))
   const n = (useCollection('tasks').data ?? []).filter((t) => t.area === 'inbox' && isOpen(t)).length
   return (
     <DockPanel

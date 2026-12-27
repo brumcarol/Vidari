@@ -10,6 +10,7 @@ import { toast } from '@/design-system/components/Toaster'
 import { PillSelect } from '../common/Toolbar'
 import { DockPanel, PurseArt } from '../inbox/DockPanel'
 import { useFinSettings } from './useFinance'
+import { useOneDock } from '@/features/common/useOneDock'
 
 const EMPTY: never[] = []
 const money = (n: number) => n.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })
@@ -17,6 +18,7 @@ const money = (n: number) => n.toLocaleString('pt-BR', { style: 'currency', curr
 /** Gasto rápido (27/12): o botão entre o de música e o da Caixa de entrada. Ela escreve do jeito dela e o app separa. */
 export function QuickExpense() {
   const [open, setOpen] = useState(false)
+  useOneDock('gasto', open, () => setOpen(false))
   return (
     <DockPanel
       open={open}

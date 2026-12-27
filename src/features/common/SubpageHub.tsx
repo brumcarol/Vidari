@@ -80,7 +80,7 @@ export function SubpageHub({ parent, info, stats, label, hide }: { parent: strin
   const [editing, setEditing] = useState<PageDef | null>(null)
   const order = usePageOrder()
   // as páginas de outra categoria ligadas a este pilar (Corpo → Saúde, 22/12) aparecem junto
-  const pages = order.sorted(parent, [...childrenOf(parent), ...PAGES.filter((p) => p.linkedTo === parent)]).filter((p) => !hide?.includes(p.key))
+  const pages = order.sorted(parent, [...childrenOf(parent), ...PAGES.filter((p) => p.linkedTo === parent)]).filter((p) => !p.hidden && !hide?.includes(p.key))
   if (!pages.length) return null
   return (
     <>

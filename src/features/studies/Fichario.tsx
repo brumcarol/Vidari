@@ -21,6 +21,7 @@ import { CoverStrip, PageCover } from './PageCover'
 import { PageProps } from './PageProps'
 import { AREA_TAB_COLORS, MaterialsOverview, NewTopicDialog, updatedLabel, WRAP } from './parts'
 import { StudyLibrary } from './StudyLibrary'
+import { Pastas } from './Pastas'
 import { buildStudyTree, pathTo, selName, ShellCrumbs, StudyShell, topicIn, TreeButton, type StudySel, type TreeNode } from './StudyShell'
 import { groupGlyph, IconPicker, topicGlyph } from './StudyIcons'
 
@@ -242,17 +243,18 @@ function Fichas({ data, nodes, sel, setSel, q, column, onNew }: { data: StudyDat
       {!query && parts.length > 0 && (
         <section aria-label="Divisórias">
           <h2 className="fch-h2">Divisórias</h2>
-          <ul className="fch-parts">
-            {parts.map((n) => (
-              <li key={n.key}>
-                <button type="button" onClick={() => setSel(n.sel)} style={{ '--c': n.color ?? here?.color ?? (sel.a ? AREA_TAB_COLORS[sel.a] : STUDY_COLOR) } as CSSProperties}>
-                  <span aria-hidden>{n.mark}</span>
-                  <b>{n.label}</b>
-                  <small>{n.count === 0 ? 'sem páginas ainda' : n.count === 1 ? '1 página' : `${n.count} páginas`}</small>
-                </button>
-              </li>
-            ))}
-          </ul>
+          <Pastas
+            label="Divisórias"
+            items={parts.map((n) => ({
+              key: n.key,
+              label: n.label,
+              mark: n.mark,
+              color: n.color ?? here?.color ?? (sel.a ? AREA_TAB_COLORS[sel.a] : STUDY_COLOR),
+              info: n.count === 0 ? 'sem páginas ainda' : n.count === 1 ? '1 página' : `${n.count} páginas`,
+              papers: written.filter((f) => topicIn(f.topic, n.sel, data)).sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)).slice(0, 2).map((f) => f.topic.title),
+              onOpen: () => setSel(n.sel),
+            }))}
+          />
         </section>
       )}
       <section aria-label="Páginas escritas" className="fch-list">

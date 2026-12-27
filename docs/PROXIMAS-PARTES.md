@@ -574,7 +574,7 @@ O que ela gostou é para fazer IGUAL à prévia (`https://claude.ai/artifact/F6U
 113. ✔ Diário de leitura: “Lendo agora” para atualizar está ótimo. O caderno fica com as divisórias do lado (como na prévia) no caderno que já existe hoje, misturando os dois: o lado esquerdo de uma cor e o resto de outra (como hoje), um lado um pouco maior que o outro. O caderno é um FICHÁRIO: ela vai passando as páginas e vê também as dos outros livros. Além do fichário, ver pelas capas.
 
 ### Pedidos de 27/12 (3), item por item. (P) = precisa de prévia aprovada antes
-114. (P) Exercícios: boneca mais bonita e movimentos melhores.
+114. ✔ (P) Exercícios: boneca mais bonita e movimentos melhores.
 115. (P) Catálogo de exercícios único: os prontos e os dela juntos. Filtros Musculação, Yoga, Postura, Alongamento e Pilates; em Musculação filtra por músculo e ela escolhe quais músculos aparecem no filtro.
 116. ✔ Exercício novo: o app cria a animação no mesmo modelo dos outros.
 117. ✔ Rotina da casa: só nos dias em que a tarefa foi colocada. No dia, só as coisas do dia e, no fim, as atrasadas com “atrasada” escrito.
@@ -603,16 +603,16 @@ O que ela gostou é para fazer IGUAL à prévia (`https://claude.ai/artifact/F6U
 140. ✔ Álbum e playlist: escolher músicas que ela tem ou adicionar outras, que entram também em Músicas.
 141. ✔ Materiais (Hobbies) vão para lista de compras, ligados a Finanças.
 142. (P) Hobbies: a visualização ficou feia.
-143. (P) Explorar: ficou tudo um bloco só; ela não gostou.
+143. ✔ (P) Explorar: ficou tudo um bloco só; ela não gostou.
 144. ✔ Botão de esconder atrasadas em todos os lugares de rotina.
 145. ✔ Beleza, casa, estudos e as outras entram na rotina geral.
 146. ✔ Página inicial: Rotina = a de hoje, sem casa nem beleza; Hábitos = os de hoje; Casa e Beleza = as tarefas do dia, com o botão mostrar atrasadas; Espiritualidade = a rotina do dia; “Treinos de hoje” vira “Treino”. Tarefa diária atrasada não repete: aparece uma só e o check vale para os dois dias.
-147. (P) Livros: ficou muito grande e com um bloco no fundo.
-148. (P) Diário de leitura: subpágina Caderno (o fichário na página toda, com menu entre os livros e folheando). No Diário, cartão para o Caderno, blocos de pilha do mês e do ano com filtro de datas e, embaixo, capas, linha do tempo e estatísticas. A paginazinha e a lateral dos livros no caderno estão estranhas.
+147. ✔ (P) Livros: ficou muito grande e com um bloco no fundo.
+148. ✔ (P) Diário de leitura: subpágina Caderno (o fichário na página toda, com menu entre os livros e folheando). No Diário, cartão para o Caderno, blocos de pilha do mês e do ano com filtro de datas e, embaixo, capas, linha do tempo e estatísticas. A paginazinha e a lateral dos livros no caderno estão estranhas.
 149. ✔ Fichário: divisórias proporcionais à página.
 150. ✔ Poder alargar todas as páginas, também com o menu encolhido.
 151. ✔ Blocos de contagem da página inicial: poder mudar a ordem.
-152. (P) Estudos: os tópicos também têm as divisórias dos subtópicos; todas as divisórias (fichário de Estudos e caderno do Diário de leitura) mais bonitas.
+152. ✔ (P) Estudos: os tópicos também têm as divisórias dos subtópicos; todas as divisórias (fichário de Estudos e caderno do Diário de leitura) mais bonitas.
 
 **Resposta dela à prévia de 27/12 (28/12), a refazer na prévia antes de ir para o app:**
 - 114: a boneca ainda mais bonita (a da prévia ficou feia e esquisita); o movimento está bom, mas com mais naturalidade.
@@ -623,3 +623,9 @@ O que ela gostou é para fazer IGUAL à prévia (`https://claude.ai/artifact/F6U
 - Resposta à prévia nova (28/12): divisórias (152) aprovadas; caderno (148) aprovado, com o menu “Meus livros” encolhido, que abre ao passar a seta. Boneca (114): ela não gosta de nenhuma das desenhadas; quer outra, bonita, com movimento mais natural, mantendo o rosa no músculo que trabalha.
 - Boneca (114), 28/12: ela mandou três fotos e quer igual à foto 1 (rosto, corpo e jeito), com o cabelo ondulado e suave no lugar do cacheado; a roupa pode mudar. Feita na prévia: rosto da foto 1, cabelo em ondas, corpo em 3D, top lilás e legging escura com listra, rosa no músculo. Espera ela ver antes de entrar no app. Fontes em `tools/boneca`.
 - O resto da prévia (28/12) está aprovado: “de resto pode fazer”. Implementar igual à prévia.
+
+### Respostas dela (28/12)
+- 114: aprovada a boneca desenhada, evolução da foto que ela mandou (perfil, rabo de cavalo ondulado, rosa no músculo). Fontes em `tools/boneca/desenhada/`. A 3D foi descartada.
+- 120: um padrão só (o desenho da Rotina do dia da prévia) para TODAS as páginas de rotina que já existem: geral, casa, beleza, estudos e treinos. A de espiritualidade nasce no mesmo padrão, com a página dela.
+- “Montar a rotina” de Treinos não é subpágina do menu: é um botão na página Rotina de treinos.
+- Livros (e outras páginas) não ficam dentro de um bloco por causa de Agrupar/Filtrar/Ordenar. Os botões do canto abrem um por vez.

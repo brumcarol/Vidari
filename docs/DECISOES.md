@@ -1275,3 +1275,8 @@ Ela não quis Materiais e Biblioteca iguais ao Fichário: viraram páginas comun
 - `UnitSelect` e `UNITS` valem para listas, compras e estoque; `intoStock` converte só entre medidas compatíveis (kg/g, L/ml).
 - `composeMovement` monta a animação do exercício que não é reconhecido, a partir de um gesto e dos músculos da região; o que ela escolher à mão ganha.
 - Materiais do hobby nas Compras são o mesmo item por `entity_links`: o gasto só entra em Finanças ao marcar comprado.
+
+## D298 — A boneca é desenhada, não 3D (28/12)
+- Ela rejeitou as versões 3D e escolheu a evolução do desenho de perfil. `domain/movement/figure.js` (tipos em `figure.d.ts`) desenha tudo em SVG a partir das mesmas poses; `animate` cuida do peso (molas), da respiração, do piscar e do passo contínuo.
+- `useOneDock` guarda qual painel do canto está aberto; os painéis não travam a página, para dar para clicar no botão ao lado.
+- As páginas de rotina que existem (geral, casa, beleza, estudos e treinos) seguem um padrão só.

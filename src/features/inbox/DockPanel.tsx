@@ -5,11 +5,10 @@ import { X } from 'lucide-react'
 /** O painel dos botões do canto (27/12): o mesmo cabeçalho do botão de Sons, com desenho, título e o x redondo. */
 export function DockPanel({ open, onOpenChange, trigger, name, art, eyebrow, title, sub, children }: { open: boolean; onOpenChange: (o: boolean) => void; trigger: ReactNode; /** o nome lido pelo leitor de tela */ name: string; art: ReactNode; eyebrow: string; title: string; sub: string; children: ReactNode }) {
   return (
-    <RD.Root open={open} onOpenChange={onOpenChange}>
+    <RD.Root open={open} onOpenChange={onOpenChange} modal={false}>
       <RD.Trigger asChild>{trigger}</RD.Trigger>
       <RD.Portal>
-        <RD.Overlay className="chat-overlay" />
-        <RD.Content className="chat-panel qc" aria-describedby={undefined}>
+        <RD.Content className="chat-panel qc" aria-describedby={undefined} onFocusOutside={(e) => e.preventDefault()}>
           <RD.Title className="sr-only">{name}</RD.Title>
           <header className="mp-now">
             <span className="mp-now-pic" aria-hidden>

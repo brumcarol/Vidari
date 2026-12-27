@@ -1401,3 +1401,12 @@ Casa: atrasadas, grandes e este mês em três blocos iguais; Estoque também na 
 - Gêneros: criar só com o básico e escrever o resto na própria página, com exemplos e músicas escolhidos do app.
 - Playlists e álbuns escolhem músicas que já existem ou criam na hora. Materiais de hobby vão para as Compras.
 - Fichário: divisórias e coluna proporcionais à tela.
+
+## 28/12 (3) — Boneca nova, pastas, caderno e Explorar ✔
+- Exercícios: a boneca nova (de perfil, com rosto, rabo de cavalo ondulado e roupa de academia), com o músculo que trabalha em rosa. O corpo tem peso: respira, pisca, o cabelo balança, e andar, correr e pedalar são contínuos.
+- Fichário e tópicos: as divisórias e os subtópicos são pastas coloridas, com as últimas páginas aparecendo.
+- Diário de leitura: cartão do Caderno, pilha do mês e do ano, leituras em capas, livros, linha do tempo e estatísticas. O caderno ficou igual, com o menu “Meus livros” encolhido ao lado.
+- Livros: contadores em pílulas e capas soltas no fundo, sem bloco em volta.
+- Explorar: Quero conhecer numa fileira sem barra, Já fui, Para avaliar e o “+ categoria”.
+- Botões do canto (música, gasto e captura): abrir um fecha o outro.
+- “Montar a rotina” de Treinos saiu do menu; fica no botão da Rotina de treinos.

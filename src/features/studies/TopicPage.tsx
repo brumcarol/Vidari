@@ -26,6 +26,7 @@ import { MARKERS, MarkBox, MATERIAL_ICONS, MATERIAL_LABELS, StatusDot, StatusSel
 import { StudySessionDialog, useStudySessions, useToggleDone } from './StudyCalendar'
 import { StudyMenuButton } from '@/app/shell/StudyMenu'
 import { useStudyWidth } from './NotebookLook'
+import { Pastas } from './Pastas'
 import { groupGlyph, IconPicker, topicGlyph } from './StudyIcons'
 
 /** A página de um tópico (ou país): o próprio caderno, com status, marcadores, datas, materiais, Biblioteca e subtópicos. */
@@ -165,6 +166,26 @@ function TopicView({ t, data, actions, goBack }: { t: StudyTopic; data: StudyDat
             <Panel title="Meu objetivo">
               <TopicBrief t={t} actions={actions} />
             </Panel>
+            {subs.length > 0 && !peek && (
+              <section aria-label="Subtópicos em pastas">
+                <Pastas
+                  label="Subtópicos"
+                  items={subs.map((x, i) => {
+                    const inside = data.topics.filter((y) => y.parentId === x.id)
+                    const pages = splitPages(data.noteOf.get(x.id)?.blocks ?? []).filter((pg) => pg.title.trim())
+                    return {
+                      key: x.id,
+                      label: x.title,
+                      mark: topicGlyph(x),
+                      color: SUB_COLORS[i % SUB_COLORS.length]!,
+                      info: inside.length ? `${inside.length} ${inside.length === 1 ? 'subtópico' : 'subtópicos'}` : data.noteOf.get(x.id)?.plain?.trim() ? STATUS_LABELS[x.status] : 'em branco',
+                      papers: [...pages.map((pg) => pg.title), ...inside.map((y) => y.title)],
+                      onOpen: () => openFull('estudo', x.id),
+                    }
+                  })}
+                />
+              </section>
+            )}
             <section className="card es-note-card" aria-label="Anotações do tópico">
             <div className="es-note-head">
               <h2>Anotações</h2>
@@ -200,6 +221,9 @@ function TopicView({ t, data, actions, goBack }: { t: StudyTopic; data: StudyDat
     </ItemPage>
   )
 }
+
+/** As cores das pastas dos subtópicos, na ordem. */
+const SUB_COLORS = ['#3c5fa8', '#2f7a55', '#a83d68', '#7a4a3a', '#1f7077', '#6b4c9a']
 
 /** Um subtópico novo dentro do tópico, no fim da lista. */
 export function newSubtopic(t: StudyTopic, data: StudyData, actions: StudyActions, title: string) {

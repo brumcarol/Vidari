@@ -1,10 +1,11 @@
 import { useState } from 'react'
 import { useNavigate, useRouterState, useSearch } from '@tanstack/react-router'
-import { BookOpen, CalendarRange, ChartColumn, LayoutGrid, Star } from 'lucide-react'
+import { BookOpen, CalendarRange, ChartColumn, LayoutGrid, NotebookPen, Star } from 'lucide-react'
 import { pageByKey } from '@/config/navigation'
 import type { Book } from '@/domain/entities'
-import { readingPct } from '@/domain/books'
-import { inPeriod, isAllTime, periodYears, type PeriodSel } from '@/domain/journal'
+import { cn } from '@/lib/cn'
+import { BOOK_STATUS_LABELS, readingPct } from '@/domain/books'
+import { inPeriod, isAllTime, MONTHS_LONG, periodYears, type PeriodSel } from '@/domain/journal'
 import { todayISO } from '@/lib/format'
 import { PageHeader } from '../common/PageHeader'
 import { PeriodPicker } from '../common/PeriodPicker'
@@ -19,7 +20,8 @@ import { findReview } from '@/domain/watch'
 import { useReadingData } from './data'
 import { BookDiaryPage, firstPage, LAST_PAGE } from './BookSpread'
 import type { ReadingPart, ReadingSearch } from './search'
-import { Stars } from '../watch/parts'
+import { Poster, Stars } from '../watch/parts'
+import { Piles } from './Piles'
 import { activityDates, quotesOf } from './data'
 import { QUOTE_FIELDS } from './BookArea'
 import { EntryDialog as QuoteDialog } from '../watch/EntryDialog'
@@ -53,10 +55,12 @@ export function ReadingDiaryPage() {
   const books = inNotebook(d)
   return (
     <>
-      <PageHeader page={book ? { ...page, label: book.title } : page} />
+      <PageHeader page={book ? { ...page, label: book.title } : search.parte === 'lendo' ? { ...page, label: 'Caderno' } : page} />
       <div className="mx-auto flex max-w-[1240px] flex-col gap-5 px-4 pb-48 pt-6 tablet:px-8 tablet:pb-36">
         {book ? (
           <Folder d={d} books={books.some((b) => b.id === book.id) ? books : [book, ...books]} current={book.id} onCurrent={(id) => void navigate({ to: path as never, search: { livro: id } as never, replace: true })} startWriting={search.escrever} onBack={back} />
+        ) : search.parte === 'lendo' ? (
+          <Notebook d={d} books={books} onBack={back} />
         ) : (
           <Home d={d} part={search.parte} onPart={(parte) => void navigate({ to: path as never, search: { parte } as never })} />
         )}
@@ -65,7 +69,35 @@ export function ReadingDiaryPage() {
   )
 }
 
-/** O fichário: as páginas de um livro e, depois da última, as do próximo. A fileira de capas pula direto para outro livro. */
+/** A subpágina Caderno (28/12): o fichário na página toda, com a busca e o período para achar um livro. */
+function Notebook({ d, books: all, onBack }: { d: D; books: Book[]; onBack: () => void }) {
+  const [at, setAt] = useState<string>()
+  const f = useBookFilter(d)
+  const books = all.filter(f.match)
+  return (
+    <section className="flex flex-col gap-4" aria-label="Meu caderno">
+      <ToolbarTop>
+        <SearchBox className="tb-search" label="Buscar no caderno" value={f.q} onChange={f.setQ} />
+        <PeriodPicker value={f.period} onChange={f.setPeriod} years={f.years} />
+      </ToolbarTop>
+      {books.length ? <Folder d={d} books={books} current={at} onCurrent={setAt} onBack={onBack} /> : <NoBooks any={all.length > 0} />}
+    </section>
+  )
+}
+
+const NoBooks = ({ any }: { any: boolean }) => <p className="card m-0 p-4 text-sm text-muted">{any ? 'Nenhum livro com estes filtros.' : 'Quando você começar um livro (status “Lendo”), ele entra no caderno sozinho.'}</p>
+
+/** A busca e o período dos livros do diário (o mesmo no caderno e nas capas). */
+function useBookFilter(d: D) {
+  const [period, setPeriod] = useState<PeriodSel>({})
+  const [q, setQ] = useState('')
+  const years = periodYears(d.entries.map((e) => e.date).concat(d.books.flatMap((b) => [b.startedOn, b.finishedOn].filter((x): x is string => !!x))), todayISO())
+  const inTime = (b: Book) => isAllTime(period) || activityDates(b, d.byBook.get(b.id) ?? []).some((x) => inPeriod(x, period))
+  const match = (b: Book) => inTime(b) && (!q.trim() || fold(`${b.title} ${b.author ?? ''} ${b.seriesName ?? ''}`).includes(fold(q.trim())))
+  return { period, setPeriod, q, setQ, years, inTime, match }
+}
+
+/** O fichário: as páginas de um livro e, depois da última, as do próximo. O menu “Meus livros” fica encolhido do lado e abre ao passar a seta (no celular, a fileira de capas em cima). */
 function Folder({ d, books, current, onCurrent, startWriting, onBack }: { d: D; books: Book[]; current?: string; onCurrent: (id: string) => void; startWriting?: boolean; onBack?: () => void }) {
   const i = Math.max(0, books.findIndex((b) => b.id === current))
   const shown = books[i]
@@ -75,15 +107,20 @@ function Folder({ d, books, current, onCurrent, startWriting, onBack }: { d: D; 
   const prev = books[i - 1]
   const next = books[i + 1]
   return (
-    <>
+    <div className={cn('cdn', books.length < 2 && 'is-one')}>
       {books.length > 1 && (
-        <div className="rdb-strip" role="group" aria-label="Livros do fichário">
+        <aside className="cdn-menu" role="group" aria-label="Livros do fichário">
+          <small>Meus livros</small>
           {books.map((b) => (
             <button key={b.id} type="button" aria-pressed={b.id === shown.id} aria-label={`Ir para ${b.title}`} title={b.title} onClick={() => go(b, firstPage(b))}>
               <HardBook book={b} />
+              <span>
+                <b>{b.title}</b>
+                <small>{b.status === 'lendo' ? ['lendo', readingPct(b) != null && `${readingPct(b)}%`].filter(Boolean).join(', ') : b.finishedOn ? `lido em ${MONTHS_LONG[Number(b.finishedOn.slice(5, 7)) - 1]}` : BOOK_STATUS_LABELS[b.status]}</small>
+              </span>
             </button>
           ))}
-        </div>
+        </aside>
       )}
       <BookDiaryPage
         key={shown.id}
@@ -99,68 +136,73 @@ function Folder({ d, books, current, onCurrent, startWriting, onBack }: { d: D; 
           onNextBook: next && (() => go(next, 0)),
         }}
       />
-    </>
+    </div>
   )
 }
 
-type HV = 'diary' | 'hardbook' | 'timeline' | 'dashboard' | 'summary'
+type HV = 'covers' | 'hardbook' | 'timeline' | 'dashboard' | 'summary'
 const HOME_VIEWS: ViewOption<HV>[] = [
-  { id: 'diary', label: 'Fichário', icon: BookOpen },
-  { id: 'hardbook', label: 'Capas', icon: LayoutGrid },
+  { id: 'covers', label: 'Capas', icon: LayoutGrid },
+  { id: 'hardbook', label: 'Livro', icon: BookOpen },
   { id: 'timeline', label: 'Linha do tempo', icon: CalendarRange },
   { id: 'dashboard', label: 'Estatísticas', icon: ChartColumn },
   { id: 'summary', label: 'Para avaliar', icon: Star, hint: 'O que falta avaliar, com as sagas' },
 ]
-const PART: Record<ReadingPart, HV> = { lendo: 'diary', livros: 'hardbook', linha: 'timeline', stats: 'dashboard', avaliacoes: 'summary' }
-const PART_BY: Record<HV, ReadingPart> = { diary: 'lendo', hardbook: 'livros', timeline: 'linha', dashboard: 'stats', summary: 'avaliacoes' }
+const PART: Record<ReadingPart, HV> = { lendo: 'covers', capas: 'covers', livros: 'hardbook', linha: 'timeline', stats: 'dashboard', avaliacoes: 'summary' }
+const PART_BY: Record<HV, ReadingPart> = { covers: 'capas', hardbook: 'livros', timeline: 'linha', dashboard: 'stats', summary: 'avaliacoes' }
 
-/** A página: o que está lendo agora e, embaixo, o caderno com todos os livros. */
+/** A página (28/12): o cartão do Caderno, o que está lendo agora, as pilhas do mês e do ano e, embaixo, as leituras em capas, livros, linha do tempo e estatísticas. */
 function Home({ d, part, onPart }: { d: D; part?: ReadingPart; onPart: (p: ReadingPart) => void }) {
-  const today = todayISO()
   const open = usePeek((s) => s.open)
   const navigate = useNavigate()
   const path = useRouterState({ select: (s) => s.location.pathname })
-  const views = usePageViews<HV>('diario-leitura-caderno', 'books', HOME_VIEWS, ['diary', 'hardbook', 'timeline', 'dashboard'])
+  const views = usePageViews<HV>('diario-leitura-2812', 'books', HOME_VIEWS, ['covers', 'hardbook', 'timeline', 'dashboard'])
   const wanted = part ? PART[part] : null
   // um endereço que pede uma parte desligada no olho mostra essa parte assim mesmo
   const enabled = wanted && !views.enabled.includes(wanted) ? [...views.enabled, wanted] : views.enabled
   const cur = wanted ?? enabled[0]!
-  const [period, setPeriod] = useState<PeriodSel>({})
-  const [q, setQ] = useState('')
-  const [at, setAt] = useState<string>()
-  const years = periodYears(d.entries.map((e) => e.date).concat(d.books.flatMap((b) => [b.startedOn, b.finishedOn].filter((x): x is string => !!x))), today)
-  const inTime = (b: Book) => isAllTime(period) || activityDates(b, d.byBook.get(b.id) ?? []).some((x) => inPeriod(x, period))
+  const f = useBookFilter(d)
   const all = inNotebook(d)
-  const books = all.filter((b) => inTime(b) && (!q.trim() || fold(`${b.title} ${b.author ?? ''} ${b.seriesName ?? ''}`).includes(fold(q.trim()))))
+  const books = all.filter(f.match)
+  const notes = all.reduce((n, b) => n + (d.byBook.get(b.id)?.length ?? 0), 0)
   const toBook = (b: Book) => void navigate({ to: path as never, search: { livro: b.id } as never })
   return (
     <>
+      <button type="button" className="cad" onClick={() => onPart('lendo')}>
+        <NotebookPen aria-hidden />
+        <span>
+          <small>
+            {all.length} {all.length === 1 ? 'livro' : 'livros'}
+            {notes > 0 && `, ${notes} ${notes === 1 ? 'anotação' : 'anotações'}`}
+          </small>
+          <b>Caderno</b>
+          <small>as folhas de cada leitura, para escrever e folhear</small>
+        </span>
+        <em>Abrir o caderno</em>
+      </button>
       <NowReading d={d} onOpen={toBook} />
-      <section className="flex flex-col gap-4" aria-label="Meu caderno">
-        <h2 className="rdb-h2">Meu caderno</h2>
-        <ToolbarTop tabs={<ViewTabs options={HOME_VIEWS} enabled={enabled} value={cur} onChange={(v) => onPart(PART_BY[v])} label="Jeito de ver o Meu caderno" />}>
-          {(cur === 'diary' || cur === 'hardbook') && <SearchBox className="tb-search" label="Buscar no caderno" value={q} onChange={setQ} />}
-          {cur !== 'summary' && <PeriodPicker value={period} onChange={setPeriod} years={years} />}
+      <Piles d={d} onOpen={toBook} />
+      <section className="flex flex-col gap-4" aria-label="Minhas leituras">
+        <ToolbarTop tabs={<ViewTabs options={HOME_VIEWS} enabled={enabled} value={cur} onChange={(v) => onPart(PART_BY[v])} label="Jeito de ver as leituras" />}>
+          {(cur === 'covers' || cur === 'hardbook') && <SearchBox className="tb-search" label="Buscar nas leituras" value={f.q} onChange={f.setQ} />}
+          {cur !== 'summary' && <PeriodPicker value={f.period} onChange={f.setPeriod} years={f.years} />}
           <ViewsMenu pageLabel="Diário de leitura" options={HOME_VIEWS} enabled={views.enabled} onToggle={views.toggle} onMove={views.move} />
         </ToolbarTop>
-        {(cur === 'diary' || cur === 'hardbook') && !books.length && (
-          <p className="card m-0 p-4 text-sm text-muted">{all.length ? 'Nenhum livro com estes filtros.' : 'Quando você começar um livro (status “Lendo”), ele entra no caderno sozinho.'}</p>
-        )}
-        {cur === 'diary' && books.length > 0 && <Folder d={d} books={books} current={at} onCurrent={setAt} />}
-        {cur === 'hardbook' && books.length > 0 && <Covers d={d} books={books} onOpen={(b) => open({ tipo: 'leitura', id: b.id })} />}
-        {cur === 'timeline' && <AllTimeline books={d.diaryBooks.filter(inTime)} d={d} period={period} onOpen={toBook} />}
-        {cur === 'dashboard' && <Stats d={d} books={d.diaryBooks.filter(inTime)} period={period} years={years} onOpen={toBook} />}
+        {(cur === 'covers' || cur === 'hardbook') && !books.length && <NoBooks any={all.length > 0} />}
+        {(cur === 'covers' || cur === 'hardbook') && books.length > 0 && <Covers d={d} books={books} hard={cur === 'hardbook'} onOpen={(b) => open({ tipo: 'leitura', id: b.id })} />}
+        {cur === 'timeline' && <AllTimeline books={d.diaryBooks.filter(f.inTime)} d={d} period={f.period} onOpen={toBook} />}
+        {cur === 'dashboard' && <Stats d={d} books={d.diaryBooks.filter(f.inTime)} period={f.period} years={f.years} onOpen={toBook} />}
         {cur === 'summary' && <ReviewsHub scope={['livro', 'saga']} emptyPending="Nada pendente. Quando você marcar um livro como Lido, ou terminar todos os livros de uma saga, ele aparece aqui pedindo a avaliação." />}
       </section>
     </>
   )
 }
 
-/** As capas do caderno: nota, se está lendo e o que já tem escrito de cada livro. */
-function Covers({ d, books, onOpen }: { d: D; books: Book[]; onOpen: (b: Book) => void }) {
+/** As capas (ou os livros de capa dura) das leituras: nota, se está lendo e o que já tem escrito de cada livro. */
+function Covers({ d, books, hard, onOpen }: { d: D; books: Book[]; hard: boolean; onOpen: (b: Book) => void }) {
   const reviews = useCollection('reviews').data ?? []
   return (
-    <div className="rdb-covers">
+    <div className={cn('rdb-covers', hard && 'is-hard')}>
       {books.map((b) => {
         const entries = d.byBook.get(b.id) ?? []
         const days = new Set(entries.map((e) => e.date)).size
@@ -169,7 +211,7 @@ function Covers({ d, books, onOpen }: { d: D; books: Book[]; onOpen: (b: Book) =
         const facts = [days && `${days} ${days === 1 ? 'dia anotado' : 'dias anotados'}`, phrases && `${phrases} ${phrases === 1 ? 'frase' : 'frases'}`, b.status === 'lido' && review?.status !== 'feita' && 'avaliação por escrever'].filter(Boolean)
         return (
           <button key={b.id} type="button" className="rdb-covercard" onClick={() => onOpen(b)} aria-label={`Abrir ${b.title} no Diário de leitura`}>
-            <HardBook book={b} />
+            {hard ? <HardBook book={b} /> : <Poster src={b.cover} title={b.title} className="poster-fill book-cover" />}
             <b>{b.title}</b>
             {b.rating != null && <Stars value={b.rating} />}
             {b.status === 'lendo' && <em>Lendo</em>}

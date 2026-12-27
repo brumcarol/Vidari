@@ -7,6 +7,7 @@ import { MusicPlayer, SoundTabs, useSoundInfos } from './MusicPanel'
 import { useMusic } from './store'
 import { MusicBridge, useFrequencies, useMixes, usePlaying } from './useMusicData'
 import { FloatingCandle } from '../spirituality/FloatingCandle'
+import { useOneDock } from '@/features/common/useOneDock'
 
 const KIND = { track: 'música', album: 'álbum', link: 'playlist' } as const
 
@@ -18,6 +19,7 @@ const KIND = { track: 'música', album: 'álbum', link: 'playlist' } as const
 export function MusicDock() {
   const { open, setOpen, sounds, tones, playing: ref, mixId, stopAll } = useMusic()
   const current = usePlaying(ref)
+  useOneDock('musica', open, () => setOpen(false))
   const mixes = useMixes()
   const infos = useSoundInfos()
   const freqs = useFrequencies()

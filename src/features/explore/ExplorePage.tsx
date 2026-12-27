@@ -62,7 +62,7 @@ export function ExplorePage() {
   const reviewsDone = placeReviews.filter((r) => r.status === 'feita').length
   const reviewsToWrite = places.filter((p) => p.status === 'visitado' && !placeReviews.some((r) => r.targetId === p.id && r.status === 'feita')).length
   const [writer, setWriter] = useState<WriterTarget | null>(null)
-  const [show, setShow] = useState<Show>('quero')
+  const [show, setShow] = useState<Show>('todos')
   const views = usePageViews('explorar', 'places', OPTIONS, DEFAULTS)
   const [picked, setPicked] = useState<EView | null>(null)
   const view: EView = picked && views.enabled.includes(picked) ? picked : (views.enabled[0] ?? 'cards')
@@ -139,11 +139,15 @@ export function ExplorePage() {
             </EmptyState>
           </div>
         ) : view === 'cards' ? (
-          <GroupedCards items={shown.map((r) => ({ ...r, id: r.p.id }))} toItem={(r) => placeItem(r.p, () => actions.onOpen(r))} {...views.grouping(view)} render={(l) => (
-          <OwnGrid className="xw" label="Lugares" items={l} name={(r) => r.p.name}>
-            {(r) => <PlaceCard r={r} {...actions} />}
-          </OwnGrid>
-          )} />
+          <GroupedCards items={shown.map((r) => ({ ...r, id: r.p.id }))} toItem={(r) => placeItem(r.p, () => actions.onOpen(r))} {...views.grouping(view)} render={(l) =>
+            show === 'todos' && l.length === shown.length ? (
+              <Sections rows={l} {...actions} />
+            ) : (
+              <OwnGrid className="xw" label="Lugares" items={l} name={(r) => r.p.name}>
+                {(r) => <PlaceCard r={r} {...actions} />}
+              </OwnGrid>
+            )
+          } />
         ) : view === 'gallery' ? (
           <GroupedCards items={shown.map((r) => ({ ...r, id: r.p.id }))} toItem={(r) => placeItem(r.p, () => actions.onOpen(r))} {...views.grouping(view)} render={(l) => (
           <PlaceGallery rows={l} onOpen={actions.onOpen} />
@@ -194,6 +198,9 @@ export function ExplorePage() {
                   <Icon name={c.icon} className="h-3.5 w-3.5" aria-hidden /> {c.name} {c.n}
                 </button>
               ))}
+            <button type="button" className="chip chip-add" onClick={() => setCatsOpen(true)}>
+              <Plus className="h-3.5 w-3.5" aria-hidden /> categoria
+            </button>
           </PillGroup>
           <FavFilter on={onlyFav} onChange={setOnlyFav} label="Só os lugares favoritos" />
           <span className="ml-auto">
@@ -207,10 +214,14 @@ export function ExplorePage() {
           pageKey="explorar"
           pageLabel="Explorar"
           blocks={[
+            // em Todos, Já fui e Para avaliar já aparecem em cima
+            ...(view === 'cards' && show === 'todos'
+              ? []
+              : [
             {
               id: 'visitados',
               title: 'Últimos visitados',
-              size: 'p',
+              size: 'p' as const,
               body: visited.length ? (
                 visited.map((r) => <PanelRow key={r.p.id} media={<PlaceThumb p={r.p} />} title={r.p.name} sub={[r.p.visitedOn ? shortDate(r.p.visitedOn) : null, r.p.city].filter(Boolean).join(' · ')} onOpen={() => openItem('lugar', r.p.id)} end={r.p.rating ? <span className="text-xs text-brand" aria-label={`nota ${r.p.rating}`}>{stars(r.p.rating)}</span> : undefined} />)
               ) : (
@@ -220,13 +231,14 @@ export function ExplorePage() {
             {
               id: 'avaliar',
               title: 'Para avaliar',
-              size: 'p',
+              size: 'p' as const,
               body: toReview.length ? (
                 toReview.map((r) => <PanelRow key={r.p.id} media={<PlaceThumb p={r.p} />} title={r.p.name} sub={reviewOf(r.p)?.status === 'rascunho' ? 'rascunho' : 'para escrever'} onOpen={() => openItem('lugar', r.p.id)} end={<Button size="sm" onClick={() => review(r.p)}>Avaliar</Button>} />)
               ) : (
                 <PanelEmpty>Nenhum lugar esperando avaliação.</PanelEmpty>
               ),
             },
+                ]),
             {
               id: 'andei',
               title: 'Por onde andei',
@@ -444,6 +456,72 @@ function NextVisit({ r, onOpen, onSchedule, onVisited }: { r: Row } & Actions) {
         </div>
       </div>
     </section>
+  )
+}
+
+/** Em Todos (28/12): Quero conhecer numa fileira que rola, Já fui com o que ela achou e Para avaliar. */
+function Sections({ rows, ...a }: { rows: Row[] } & Actions) {
+  const want = rows.filter((r) => r.s.status !== 'visitado')
+  const been = rows.filter((r) => r.s.status === 'visitado')
+  const rated = been.filter((r) => a.reviewStatus(r.p) === 'feita' || r.p.rating || r.p.review.liked || r.p.review.text)
+  const wait = been.filter((r) => !rated.includes(r))
+  const n = (k: number) => `${k} ${k === 1 ? 'lugar' : 'lugares'}`
+  return (
+    <>
+      {want.length > 0 && (
+        <section aria-label="Quero conhecer" className="xs">
+          <h2>
+            Quero conhecer <small>{n(want.length)}</small>
+          </h2>
+          <OwnGrid className="xs-row" label="Lugares que quero conhecer" items={want.map((r) => ({ ...r, id: r.p.id }))} name={(r) => r.p.name}>
+            {(r) => <PlaceCard r={r} {...a} />}
+          </OwnGrid>
+        </section>
+      )}
+      {rated.length > 0 && (
+        <section aria-label="Já fui" className="xs">
+          <h2>
+            Já fui <small>{n(rated.length)}</small>
+          </h2>
+          <ul className="xs-been">
+            {rated.map((r) => (
+              <li key={r.p.id}>
+                <button type="button" onClick={() => a.onOpen(r)} aria-label={`Abrir ${r.p.name}`}>
+                  <PlaceCover p={r.p} />
+                  <span>
+                    <b>{r.p.name}</b>
+                    {r.p.rating ? <span className="xs-stars" aria-label={`nota ${r.p.rating} de 5`}>{stars(r.p.rating)}</span> : null}
+                    <small>{r.p.review.liked || r.p.review.text || [r.p.visitedOn && shortDate(r.p.visitedOn), r.p.city].filter(Boolean).join(', ')}</small>
+                  </span>
+                </button>
+                <PlaceFav p={r.p} />
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+      {wait.length > 0 && (
+        <section aria-label="Para avaliar" className="xs">
+          <h2>
+            Para avaliar <small>{n(wait.length)}</small>
+          </h2>
+          <ul className="xs-been">
+            {wait.map((r) => (
+              <li key={r.p.id}>
+                <button type="button" onClick={() => a.onOpen(r)} aria-label={`Abrir ${r.p.name}`}>
+                  <PlaceCover p={r.p} />
+                  <span>
+                    <b>{r.p.name}</b>
+                    <small>{r.p.visitedOn ? `você foi em ${shortDate(r.p.visitedOn)}` : 'você já foi'}</small>
+                  </span>
+                </button>
+                <PlaceActions r={r} {...a} />
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+    </>
   )
 }
 
