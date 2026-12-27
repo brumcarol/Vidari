@@ -1,4 +1,12 @@
-import { type CSSProperties } from 'react'
+import { useState, type CSSProperties } from 'react'
+import { Apple, CalendarPlus, Dumbbell, FileText, Stethoscope } from 'lucide-react'
+import { useCollection, useUpdate } from '@/data/hooks'
+import { MEAL_SLOT_LABELS } from '@/domain/food'
+import { checkups } from '@/domain/health-progress'
+import type { HealthItem } from '@/domain/entities'
+import { HealthItemDialog, type HealthItemDraft } from './dialogs'
+import { HealthWeek, useMealNames } from './HealthWeek'
+import { startWorkout } from './runStore'
 import { Link } from '@tanstack/react-router'
 import { pageByKey } from '@/config/navigation'
 import { Button } from '@/design-system/components'
@@ -7,7 +15,6 @@ import { addDaysISO, dateShort, dateWithWeekday, relativeDay, todayISO, weekdayO
 import { cn } from '@/lib/cn'
 import { PageHeader } from '../common/PageHeader'
 import { SubpageHub } from '../common/SubpageHub'
-import { StatStrip } from '../common/StatStrip'
 import { HubPanel, PanelEmpty } from '../common/HubPanel'
 import { useOpenItem } from '../item/useOpenItem'
 import { since, specSummary } from './DoctorsPage'
@@ -25,10 +32,10 @@ export function HealthHome() {
   const st = trainingStats(data.sessions, data.logs, ws, addDaysISO(ws, 6))
   const next = nextAppointments(data.items, today)
   const todo = data.items.filter((i) => healthGroup(i.status) === 'afazer')
-  const late = todo.filter((i) => isOverdue(i, today))
-  const waiting = data.items.filter((i) => i.status === 'aguardando_retorno')
   const sat = saturdayOf(today)
   const thisWeek = data.checkins.find((c) => c.date > addDaysISO(sat, -7) && c.date <= sat)
+  const ongoing = (useCollection('health_episodes').data ?? []).filter((e) => !e.deletedAt && !e.endDate).length
+  const mealsToday = useMealNames().meals.filter((m) => m.day === today).length
   const weights = measureSeries(data.checkins, 'peso', 'semana')
   return (
     <>
@@ -38,37 +45,28 @@ export function HealthHome() {
           parent="saude"
           label="Partes da Saúde"
           info={{
-            'saude-medicos': next[0] ? `próxima: ${dateShort(next[0].date!)}` : `${todo.length} a fazer`,
-            'saude-treinos': `semana: ${st.done} de ${st.planned}`,
-            'saude-progresso': thisWeek ? 'registro da semana feito' : `próximo: ${dateShort(sat)}`,
+            'saude-medicos': todo.length ? `${todo.length} a agendar` : next[0] ? `próxima: ${dateShort(next[0].date!)}` : 'tudo em dia',
+            'saude-ocorrencias': ongoing ? `${ongoing} em andamento` : 'tudo calmo',
+            'saude-progresso': thisWeek ? 'registro da semana feito' : `sábado, ${Number(sat.slice(8))}`,
+            alimentacao: `${mealsToday} ${mealsToday === 1 ? 'refeição' : 'refeições'} hoje`,
+            'saude-treinos': `${st.done} de ${st.planned} na semana`,
           }}
         />
-        <StatStrip
-          label="Resumo da saúde"
-          items={[
-            { label: 'Próxima consulta', value: next[0] ? `${dateShort(next[0].date!)}${next[0].time ? ` ${next[0].time}` : ''}` : '—', to: '/pilares/saude/medicos' },
-            { label: 'Para agendar ou pesquisar', value: todo.length, to: '/pilares/saude/medicos' },
-            { label: 'Treinos da semana', value: `${st.done} de ${st.planned}`, pct: st.planned ? Math.min(100, (st.done / st.planned) * 100) : 0, to: '/corpo/treinos' },
-            { label: 'Registro de sábado', value: thisWeek ? 'feito' : 'falta', to: '/pilares/saude/progresso' },
-          ]}
-        />
+        <TodayRow data={data} />
         <HubPanel
           pageKey="saude"
           pageLabel="Saúde"
           blocks={[
-            { id: 'treinos-hoje', title: 'Treinos de hoje', size: 'm', action: <Link to={'/corpo/treinos' as never} className="text-brand">treinos ›</Link>, body: <TodayWorkouts data={data} /> },
-            { id: 'consultas', title: 'Próximas consultas', size: 'm', body: <NextList data={data} /> },
-            {
-              id: 'pendencias',
-              title: 'Para resolver',
-              size: 'p',
-              body: todo.length || waiting.length ? <TodoList data={data} /> : <PanelEmpty>Nada para pesquisar, agendar ou esperar.</PanelEmpty>,
-            },
-            { id: 'especialidades', title: 'Especialidades', size: 'p', action: <Link to={'/pilares/saude/medicos' as never} className="text-brand">médicos ›</Link>, body: <SpecRows data={data} /> },
+            { id: 'semana', title: 'Semana', size: 'm', fit: true, body: <HealthWeek data={data} /> },
+            { id: 'pendencias', title: 'Para resolver', size: 'm', fit: true, body: <TodoList data={data} /> },
+            { id: 'treinos-hoje', title: 'Treinos de hoje', size: 'm', hidden: true, action: <Link to={'/corpo/treinos' as never} className="text-brand">treinos ›</Link>, body: <TodayWorkouts data={data} /> },
+            { id: 'consultas', title: 'Próximas consultas', size: 'm', hidden: true, body: <NextList data={data} /> },
+            { id: 'especialidades', title: 'Especialidades', size: 'p', hidden: true, action: <Link to={'/pilares/saude/medicos' as never} className="text-brand">médicos ›</Link>, body: <SpecRows data={data} /> },
             {
               id: 'progresso',
               title: 'Progresso',
               size: 'p',
+              hidden: true,
               action: <Link to={'/pilares/saude/progresso' as never} className="text-brand">progresso ›</Link>,
               body: data.checkins.length ? (
                 <div className="flex flex-col gap-1 text-sm">
@@ -88,7 +86,6 @@ export function HealthHome() {
             },
           ]}
         />
-        {late.length > 0 && <p className="m-0 text-sm text-[color:var(--v-status-atrasado)]">{late.length === 1 ? '1 item passou do prazo' : `${late.length} itens passaram do prazo`} em Médicos.</p>}
       </div>
     </>
   )
@@ -132,26 +129,121 @@ export function NextList({ data, max = 6 }: { data: HealthData; max?: number }) 
   )
 }
 
+/** Hoje: o treino, a próxima refeição e a próxima consulta, cada um com o seu botão. */
+function TodayRow({ data }: { data: HealthData }) {
+  const today = todayISO()
+  const openItem = useOpenItem()
+  const { meals, nameOf } = useMealNames()
+  const plan = sessionsOnWeekday(data.sessions, weekdayOfISO(today))
+  const left = plan.filter((s) => !data.logs.some((l) => l.date === today && l.sessionId === s.id))
+  const train = left[0]
+  const order = Object.keys(MEAL_SLOT_LABELS)
+  const meal = [...meals].filter((m) => m.day === today && !m.done).sort((a, b) => order.indexOf(a.slot) - order.indexOf(b.slot))[0]
+  const appt = nextAppointments(data.items, today)[0]
+  return (
+    <section className="card hh-today" aria-label="Hoje na Saúde">
+      <div style={{ '--c': '#6b4a9a' } as CSSProperties}>
+        <span className="fin-dot" aria-hidden>
+          <Dumbbell />
+        </span>
+        <small>Treino de hoje</small>
+        <b>{train ? [train.name, train.durationMin ? `${train.durationMin} min` : null].filter(Boolean).join(', ') : plan.length ? 'Tudo feito' : 'Dia de descanso'}</b>
+        {train ? (
+          <Button size="sm" variant="secondary" onClick={() => startWorkout(train.id)}>
+            Começar
+          </Button>
+        ) : (
+          <Link to={'/corpo/treinos' as never} className="btn btn-secondary btn-sm">
+            Ver treinos
+          </Link>
+        )}
+      </div>
+      <div style={{ '--c': '#2f7a52' } as CSSProperties}>
+        <span className="fin-dot" aria-hidden>
+          <Apple />
+        </span>
+        <small>Próxima refeição</small>
+        <b>{meal ? `${MEAL_SLOT_LABELS[meal.slot]}: ${nameOf(meal)}` : 'Nada planejado'}</b>
+        <Link to={'/corpo/alimentacao' as never} className="btn btn-secondary btn-sm">
+          {meal ? 'Ver' : 'Planejar'}
+        </Link>
+      </div>
+      <div style={{ '--c': '#3f659c' } as CSSProperties}>
+        <span className="fin-dot" aria-hidden>
+          <Stethoscope />
+        </span>
+        <small>Próxima consulta</small>
+        <b>{appt ? `${appt.name}, ${relativeDay(appt.date!, today) ?? dateShort(appt.date!)}${appt.time ? ` ${formatHM(appt.time)}` : ''}` : 'Nenhuma marcada'}</b>
+        {appt ? (
+          <Button size="sm" variant="secondary" onClick={() => openItem('consulta', appt.id)}>
+            Abrir
+          </Button>
+        ) : (
+          <Link to={'/pilares/saude/medicos' as never} className="btn btn-secondary btn-sm">
+            Marcar
+          </Link>
+        )}
+      </div>
+    </section>
+  )
+}
+
+/** Para resolver: o que falta pesquisar ou agendar, resultados para buscar e check-ups que passaram da hora, com o botão de cada um. */
 function TodoList({ data }: { data: HealthData }) {
   const openItem = useOpenItem()
+  const update = useUpdate('health_items')
   const today = todayISO()
-  const xs = [...data.items.filter((i) => healthGroup(i.status) === 'afazer'), ...data.items.filter((i) => i.status === 'aguardando_retorno')]
-    .sort((a, b) => (a.deadline ?? '9999').localeCompare(b.deadline ?? '9999'))
-    .slice(0, 8)
+  const [dlg, setDlg] = useState<{ item: HealthItem | null; draft: HealthItemDraft | null } | null>(null)
+  const xs = [...data.items.filter((i) => healthGroup(i.status) === 'afazer'), ...data.items.filter((i) => i.status === 'aguardando_retorno')].sort((a, b) => (a.deadline ?? '9999').localeCompare(b.deadline ?? '9999')).slice(0, 8)
+  const due = checkups(data.items, data.specialties, today).filter((c) => (c.status === 'atrasado' || c.status === 'vence_logo') && !xs.some((i) => i.specialty === c.specialty.key))
   return (
-    <ul className="m-0 flex list-none flex-col gap-1 p-0" aria-label="Para resolver">
-      {xs.map((i) => {
-        const late = isOverdue(i, today)
-        return (
-          <li key={i.id} className={cn('pend-row', late && 'is-late')} style={{ '--p': late ? 'var(--v-status-atrasado)' : 'var(--v-pillar-saude)' } as CSSProperties}>
-            <button type="button" className="pend-title flex-1 text-left" onClick={() => openItem('consulta', i.id)}>
-              {i.name}
-            </button>
-            <span className="text-xs text-muted">{i.status === 'aguardando_retorno' ? 'aguardando retorno' : i.deadline ? `${late ? 'vencido' : 'até'} ${dateShort(i.deadline)}` : i.status === 'preciso_agendar' ? 'agendar' : 'pesquisar'}</span>
-          </li>
-        )
-      })}
-    </ul>
+    <>
+      {xs.length + due.length ? (
+        <ul className="fin-lines" aria-label="Para resolver">
+          {xs.map((i) => {
+            const late = isOverdue(i, today)
+            const waiting = i.status === 'aguardando_retorno'
+            return (
+              <li key={i.id} className={cn('fin-line', late && 'is-late')} style={{ '--c': waiting ? '#3f659c' : '#ab325c' } as CSSProperties}>
+                <span className="fin-dot" aria-hidden>
+                  {waiting ? <FileText /> : <CalendarPlus />}
+                </span>
+                <button type="button" className="fin-soon-main" onClick={() => openItem('consulta', i.id)}>
+                  <b>{i.name}</b>
+                  <small>{waiting ? 'aguardando retorno' : i.deadline ? `${late ? 'vencido' : 'até'} ${dateShort(i.deadline)}` : i.status === 'preciso_agendar' ? 'agendar' : 'pesquisar'}</small>
+                </button>
+                {waiting ? (
+                  <Button size="sm" variant="secondary" aria-label={`Peguei: ${i.name}`} onClick={() => update.mutate({ id: i.id, patch: { status: 'realizado', date: i.date ?? today } })}>
+                    Peguei
+                  </Button>
+                ) : (
+                  <Button size="sm" variant="secondary" aria-label={`Agendar ${i.name}`} onClick={() => setDlg({ item: i, draft: null })}>
+                    Agendar
+                  </Button>
+                )}
+              </li>
+            )
+          })}
+          {due.map((c) => (
+            <li key={c.specialty.key} className="fin-line" style={{ '--c': c.specialty.color } as CSSProperties}>
+              <span className="fin-dot" aria-hidden>
+                {c.specialty.icon}
+              </span>
+              <span className="fin-soon-main">
+                <b>{c.specialty.name}</b>
+                <small>último foi {since(c.last!, today)}</small>
+              </span>
+              <Button size="sm" variant="secondary" aria-label={`Agendar ${c.specialty.name}`} onClick={() => setDlg({ item: null, draft: { specialty: c.specialty.key, kind: 'consulta', status: 'agendado', name: c.specialty.name } })}>
+                Agendar
+              </Button>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <PanelEmpty>Nada para pesquisar, agendar ou esperar.</PanelEmpty>
+      )}
+      {dlg && <HealthItemDialog data={data} item={dlg.item} draft={dlg.draft} onOpenChange={(o) => !o && setDlg(null)} />}
+    </>
   )
 }
 

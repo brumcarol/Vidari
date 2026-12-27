@@ -15,7 +15,7 @@ import { ViewTabs } from '../common/PageViews'
 import { ChartBox, LinesChart } from '../finance/charts'
 import { usePreference } from '../prefs/usePreference'
 import { TrainingEvolution } from './TrainingPage'
-import { PeriodPill, ProgressDoctors, ProgressFood, ProgressGeneral } from './ProgressOverview'
+import { PeriodPill, PeriodText, ProgressDoctors, ProgressFood, ProgressGeneral } from './ProgressOverview'
 import type { ProgressPeriod } from '@/domain/health-progress'
 import { Actions, Err, MediaView, useHealthData, type HealthData } from './parts'
 
@@ -32,9 +32,10 @@ const TABS_AREAS = [
 const TABS_BODY = [
   { id: 'registros', label: 'Registros', icon: ClipboardList },
   { id: 'fotos', label: 'Fotos', icon: GalleryHorizontal },
-  { id: 'medidas', label: 'Medidas', icon: LineChart },
+  { id: 'medidas', label: 'Corpo', icon: LineChart },
 ] as const
-const AREA_IDS = TABS_AREAS.map((t) => t.id) as Tab[]
+const ALL_TABS = [TABS_AREAS[0], TABS_BODY[2], TABS_BODY[1], TABS_BODY[0], ...TABS_AREAS.slice(1)]
+const ALL_IDS = ALL_TABS.map((t) => t.id) as Tab[]
 const BODY_IDS = TABS_BODY.map((t) => t.id) as Tab[]
 
 /** Progresso: o geral da Saúde (Médicos, Alimentação, Treinos e Corpo) e o registro de sábado (peso, medidas e fotos). */
@@ -66,15 +67,9 @@ export function ProgressPage() {
           <Button onClick={() => open(thisWeek ?? null, sat)}>{thisWeek ? <Pencil /> : <Plus />} {thisWeek ? 'Editar' : 'Registrar'}</Button>
         </div>
         <ToolbarTop
-          tabs={
-            <div className="tabs-pair">
-              <ViewTabs label="Áreas da Saúde" options={TABS_AREAS as never} enabled={AREA_IDS} value={tab} onChange={setTab} />
-              <span className="tabs-sep" aria-hidden />
-              <ViewTabs label="Registro de sábado" options={TABS_BODY as never} enabled={BODY_IDS} value={tab} onChange={setTab} />
-            </div>
-          }
+          tabs={<ViewTabs label="Partes do Progresso" options={ALL_TABS as never} enabled={ALL_IDS} value={tab} onChange={setTab} />}
         >
-          {(tab === 'geral' || tab === 'medicos') && <PeriodPill value={period} onChange={setPeriod} />}
+          {(tab === 'geral' || tab === 'medicos' || tab === 'alimentacao') && <PeriodPill value={period} onChange={setPeriod} />}
           {isBody && (
             <Button size="sm" variant="secondary" onClick={() => open(null, today)}>
               <Plus /> Registro em outra data
@@ -92,7 +87,8 @@ export function ProgressPage() {
             ]}
           />
         )}
-        {tab === 'geral' && <ProgressGeneral data={data} period={period} onOpenCheckin={(c) => open(c)} />}
+        {(tab === 'geral' || tab === 'medicos' || tab === 'alimentacao') && <PeriodText period={period} />}
+        {tab === 'geral' && <ProgressGeneral data={data} period={period} onTab={setTab} onOpenCheckin={(c) => open(c)} />}
         {tab === 'medicos' && <ProgressDoctors data={data} period={period} />}
         {tab === 'alimentacao' && <ProgressFood period={period} />}
         {tab === 'treinos' && <TrainingEvolution data={data} />}

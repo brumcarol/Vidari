@@ -13,7 +13,7 @@ import { dateShort, formatCurrency, todayISO } from '@/lib/format'
 import { newId } from '@/lib/id'
 import { cn } from '@/lib/cn'
 import { PageHeader } from '../common/PageHeader'
-import { StatStrip } from '../common/StatStrip'
+import { Tile } from '../finance/MonthPanels'
 import { ViewTabs } from '../common/PageViews'
 import { usePreference } from '../prefs/usePreference'
 import { PhotoField } from '../explore/PhotoField'
@@ -102,15 +102,29 @@ export function OccurrencesPage() {
         <p className="occ-care" role="note">
           <AlertTriangle aria-hidden /> O app só organiza o que você anota: não dá diagnóstico nem diz a causa. Em caso de sinais de alerta, procure atendimento médico.
         </p>
-        <div className="spec-row" role="group" aria-label="Situações">
-          {situations.map((s) => (
-            <button key={s.id} type="button" className={cn('spec-chip', sit?.id === s.id && 'is-on', s.archived && 'opacity-60')} aria-pressed={sit?.id === s.id} style={{ '--sc': s.color ?? 'var(--v-pillar-saude)' } as CSSProperties} onClick={() => go({ id: s.id })}>
-              {s.name} <span className="count-chip-n">{episodes.filter((e) => e.situationId === s.id).length}</span>
-            </button>
-          ))}
-          <button type="button" className="spec-chip is-add" onClick={() => setSitDlg({ s: null })}>
-            <Plus className="h-3.5 w-3.5" aria-hidden /> Situação
-          </button>
+        <div className="page-toolbar">
+          <div className="view-tabs" role="group" aria-label="Situações">
+            {situations.map((s) => (
+              <button key={s.id} type="button" className={cn('view-tab', s.archived && 'opacity-60')} aria-pressed={sit?.id === s.id} onClick={() => go({ id: s.id })}>
+                {s.name}
+              </button>
+            ))}
+          </div>
+          <div className="ml-auto flex flex-wrap items-center gap-2">
+            {sit && (
+              <button type="button" className="icon-btn" aria-label={`Editar a situação ${sit.name}`} title="Editar a situação" onClick={() => setSitDlg({ s: sit })}>
+                <Pencil className="h-4 w-4" />
+              </button>
+            )}
+            <Button size="sm" variant="secondary" onClick={() => setSitDlg({ s: null })}>
+              <Plus /> Situação
+            </Button>
+            {sit && (
+              <Button size="sm" onClick={() => setEpDlg({ ep: null })}>
+                <Plus /> Novo episódio
+              </Button>
+            )}
+          </div>
         </div>
 
         {loading ? (
@@ -126,27 +140,9 @@ export function OccurrencesPage() {
           </div>
         ) : (
           <>
-            <div className="spec-head" style={{ '--sc': sit.color ?? 'var(--v-pillar-saude)' } as CSSProperties}>
-              <h2>{sit.name}</h2>
-              <button type="button" className="icon-btn" aria-label={`Editar a situação ${sit.name}`} onClick={() => setSitDlg({ s: sit })}>
-                <Pencil className="h-4 w-4" />
-              </button>
-              <Button size="sm" className="ml-auto" onClick={() => setEpDlg({ ep: null })}>
-                <Plus /> Novo episódio
-              </Button>
-            </div>
-            {sit.description && <p className="m-0 -mt-2 whitespace-pre-line text-sm text-muted">{sit.description}</p>}
+            {sit.description && <p className="m-0 whitespace-pre-line text-sm text-muted">{sit.description}</p>}
             <NowPanel sit={sit} episodes={episodes} today={today} onOpenEp={(ep) => openItem('episodio', ep.id)} onPast={() => setEpDlg({ ep: null })} />
-            <StatStrip
-              label={`Resumo: ${sit.name}`}
-              items={[
-                { label: 'Episódios', value: sum.count },
-                { label: 'Em andamento', value: sum.ongoing, tone: sum.ongoing ? 'late' : undefined },
-                { label: 'Duração média', value: sum.avgDays != null ? days(Math.round(sum.avgDays)) : '—' },
-                { label: 'Intensidade média', value: sum.avgIntensity != null ? fmt1(sum.avgIntensity) : '—' },
-                { label: 'Gasto com remédios', value: formatCurrency(sum.total) },
-              ]}
-            />
+            <SituationYear sit={sit} list={sum.list} avg={sum.avgDays} intensity={sum.avgIntensity} spent={sum.total} today={today} onCompare={() => setTab('comparar')} />
             <ViewTabs label="Partes da situação" options={TABS as never} enabled={TABS.map((t) => t.id) as Tab[]} value={tab} onChange={setTab} />
             {tab === 'episodios' && <EpisodeList sit={sit} list={sum.list} today={today} amountOf={amountOf} onOpen={(ep) => openItem('episodio', ep.id)} onNew={() => setEpDlg({ ep: null })} />}
             {tab === 'comparar' && <Compare sit={sit} list={sum.list} today={today} amountOf={amountOf} />}
@@ -169,6 +165,62 @@ export function OccurrencesPage() {
           onClose={() => setEpDlg(null)}
         />
       )}
+    </>
+  )
+}
+
+/** Os números da situação e a linha do ano: em que meses aconteceu e por quantos dias. Só conta o que está anotado. */
+function SituationYear({ sit, list, avg, intensity, spent, today, onCompare }: { sit: HealthSituation; list: HealthEpisode[]; avg: number | null; intensity: number | null; spent: number; today: string; onCompare: () => void }) {
+  const year = today.slice(0, 4)
+  const gap = (a: string, b: string) => Math.max(0, Math.round((Date.parse(b) - Date.parse(a)) / 864e5))
+  const inYear = list.filter((e) => e.startDate.startsWith(year) || (e.endDate ?? today).startsWith(year))
+  const open = list.some((e) => !e.endDate)
+  const last = list[0]
+  // a lista vem do mais novo para o mais antigo: a pausa vai do fim de um ao começo do seguinte
+  const pauses = list.slice(0, -1).map((e, i) => gap(list[i + 1]!.endDate ?? list[i + 1]!.startDate, e.startDate))
+  const since = last && !open ? gap(last.endDate ?? last.startDate, today) : null
+  const count = new Map<string, number>()
+  for (const e of list) for (const h of new Set(whatHelped(e))) count.set(h, (count.get(h) ?? 0) + 1)
+  const best = [...count].sort((a, b) => b[1] - a[1])[0]
+  const months = MONTHS.map((label, i) => {
+    const ym = `${year}-${String(i + 1).padStart(2, '0')}`
+    let n = 0
+    for (let d = 1; d <= new Date(Number(year), i + 1, 0).getDate(); d++) {
+      const iso = `${ym}-${String(d).padStart(2, '0')}`
+      if (iso <= today && list.some((e) => e.startDate <= iso && (e.endDate ?? today) >= iso)) n++
+    }
+    return { label, n }
+  })
+  const max = Math.max(...months.map((m) => m.n), 1)
+  return (
+    <>
+      <div className="fin-panel fin-tiles" role="group" aria-label={`Resumo: ${sit.name}`}>
+        <Tile label="Sem crise há" value={open ? 'agora' : since != null ? days(since) : '—'} sub={open ? 'está acontecendo' : pauses.length ? `a maior pausa foi de ${Math.max(...pauses)}` : list.length ? 'desde o último' : 'nada anotado'} />
+        <Tile label="Episódios" value={String(inYear.length)} sub={`neste ano${list.length > inYear.length ? `, ${list.length} ao todo` : ''}`} />
+        <Tile label="Duração média" value={avg != null ? days(Math.round(avg)) : '—'} sub={avg != null ? 'dos que já acabaram' : 'nenhum terminou ainda'} />
+        <Tile label="O que mais ajudou" value={best ? best[0] : '—'} sub={best ? `em ${best[1]} de ${list.length}` : 'anote o que fez efeito'} />
+      </div>
+      <section className="card fin-card" aria-label="Linha do ano">
+        <header>
+          <h2>Linha do ano</h2>
+          <button type="button" onClick={onCompare}>
+            comparar
+          </button>
+        </header>
+        <ul className="fin-cols6 occ-year" style={{ '--sc': sit.color ?? 'var(--v-pillar-saude)' } as CSSProperties}>
+          {months.map((m) => (
+            <li key={m.label} title={m.n ? `${m.label}: ${days(m.n)}` : `${m.label}: nenhum dia`}>
+              <span role="img" aria-label={`${m.label}: ${m.n ? days(m.n) : 'nenhum dia'}`}>
+                <i style={{ height: `${Math.max(4, (m.n / max) * 100)}%` }} />
+              </span>
+              <small>{m.label}</small>
+            </li>
+          ))}
+        </ul>
+        <p className="m-0 text-sm text-muted">
+          Intensidade média: <b className="text-ink">{intensity != null ? fmt1(intensity) : '—'}</b> · Gasto com remédios: <b className="text-ink">{formatCurrency(spent)}</b>
+        </p>
+      </section>
     </>
   )
 }

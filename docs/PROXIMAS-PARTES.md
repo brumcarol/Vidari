@@ -509,9 +509,9 @@ Precisa de SQL (status “a caminho” na Wishlist e avaliação de compras).
 70. ✔ A tabela das Compras gerais da prévia vale para todas as páginas, com os 4 botões Agrupar, Filtrar, Ordenar e Colunas, e desenho em cada linha. Tocar no item abre a paginazinha, a lateral e a página grande.
 71. ✔ O mesmo botão Agrupar na Wishlist, Compras gerais, filmes, séries, livros e nas outras visualizações em cartão.
 72. ✔ Escrever lista no estilo de Gerar lista e Conferir o estoque. Só reposição: só alimentação ou alimentação + casa. Qualquer lista aceita mais itens depois.
-73. Saúde › Semana: deixar claro o que cada dia mostra (vem do que está registrado; legenda; tocar no dia abre).
-74. Médicos: tocar na especialidade abre a página dela; marcar consulta, exame ou procedimento.
-75. Progresso: escrito a que período se refere, trocar período e visualização.
+73. ✔ Saúde › Semana: deixar claro o que cada dia mostra (vem do que está registrado; legenda; tocar no dia abre).
+74. ✔ Médicos: tocar na especialidade abre a página dela; marcar consulta, exame ou procedimento.
+75. ✔ Progresso: escrito a que período se refere, trocar período e visualização.
 76. Beleza › Produtos: “Quero comprar” é a Wishlist; anotar usos, calcular quanto resta e mandar o que acaba para comprar.
 77. Identidade visual: melhorar também as partes de dentro. Configurações: mais coisas úteis.
 

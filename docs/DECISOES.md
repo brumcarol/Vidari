@@ -1235,3 +1235,8 @@ Ela não quis Materiais e Biblioteca iguais ao Fichário: viraram páginas comun
 - **Categorias:** as do Mercado ganharam `gerais` (as compras dela vão para Compras gerais; no Estoque ela continua). O que vem da Wishlist e de Beleza aparece sempre nas Compras gerais.
 - **“Ainda posso gastar”:** com limite das variáveis, é o que falta do limite; sem limite, o que entrou menos as contas fixas do mês e os gastos.
 - **Investimentos:** a aba Tudo só junta os números das outras duas; as contas não mudaram.
+
+## D291 — Saúde: semana, especialidades e anéis (27/12)
+- **Semana:** não guarda nada novo; lê treinos feitos e marcados, refeições, consultas e registro do corpo.
+- **Especialidade** abre no mesmo endereço (sem lembrar a última); os blocos antigos da principal ficam em Personalizar.
+- **Anel do Registro de sábado:** conta os sábados do período até esta semana; registro em qualquer dia da semana vale.

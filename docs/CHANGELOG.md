@@ -1353,3 +1353,9 @@ Casa: atrasadas, grandes e este mês em três blocos iguais; Estoque também na 
 - Estoque: marca em cada item (também na tabela e na busca).
 - Botão do olho nas Receitas, no Catálogo de treinos (agora com busca) e no de exercícios.
 - Finanças: principal com “Ainda posso gastar”, para pagar e onde foi o dinheiro; comparação e gráficos ficam recolhidos; “Anotar” junta os cinco botões. Entradas, Despesas fixas e Investimentos (aba Tudo) no mesmo estilo. Busca em todas.
+
+## 27/12 — Saúde ✔
+- Principal igual à prévia: treino, refeição e consulta de hoje com botão; Semana em que cada dia mostra o que está registrado (tocar no dia abre a lista; verde = fez, ponto azul = marcado); Para resolver com Agendar e Peguei.
+- Médicos: as especialidades são cartões e cada uma tem a sua página, com + Consulta, + Exame e + Procedimento.
+- Ocorrências: sem crise há, episódios, duração e o que mais ajudou, e a Linha do ano (com gasto e intensidade média).
+- Progresso: quatro anéis (ou números), abas numa régua só e o período escrito por extenso.

@@ -1,5 +1,7 @@
 import { useState, type CSSProperties } from 'react'
-import { CalendarCheck, Clock, Eye, History, ListTodo, Pencil, Plus, Search, Users } from 'lucide-react'
+import { SearchBox } from '../common/SearchBox'
+import { checkups, type CheckupStatus } from '@/domain/health-progress'
+import { ChevronLeft, LayoutGrid, CalendarCheck, Clock, Eye, History, ListTodo, Pencil, Plus, Users } from 'lucide-react'
 import { pageByKey } from '@/config/navigation'
 import { Button, EmptyState } from '@/design-system/components'
 import { useInsert, useUpdate } from '@/data/hooks'
@@ -11,17 +13,17 @@ import { fold } from '@/lib/search'
 import { cn } from '@/lib/cn'
 import { PageHeader } from '../common/PageHeader'
 import { StatStrip } from '../common/StatStrip'
-import { ToolbarRow, ToolbarTop } from '../common/Toolbar'
+import { ToolbarTop } from '../common/Toolbar'
 import { usePageViews, ViewsMenu, ViewTabs } from '../common/PageViews'
 import { DocCards, DocKanban, DocMonth, DocTable, DOC_VIEW_IDS, DOC_VIEW_OPTIONS, type DocView } from './DoctorViews'
 import { useOpenItem } from '../item/useOpenItem'
-import { usePreference } from '../prefs/usePreference'
 import { afterDone, HealthItemDialog, ProDialog, SpecialtyDialog, type HealthItemDraft } from './dialogs'
 import { MediaView, StatusPill, useHealthData, type HealthData } from './parts'
 
 const WRAP = 'mx-auto flex max-w-[1240px] flex-col gap-5 px-4 pb-48 pt-6 tablet:px-8 tablet:pb-36'
-type Tab = HealthGroup | 'profissionais'
+type Tab = HealthGroup | 'profissionais' | 'especialidades'
 const TABS = [
+  { id: 'especialidades', label: 'Especialidades', icon: LayoutGrid },
   { id: 'afazer', label: 'A fazer', icon: ListTodo },
   { id: 'agendados', label: 'Agendados', icon: CalendarCheck },
   { id: 'historico', label: 'Realizados', icon: History },
@@ -45,16 +47,17 @@ export function DoctorsPage() {
   const page = pageByKey('saude-medicos')!
   const data = useHealthData()
   const today = todayISO()
-  const pref = usePreference<{ spec: string }>('saude:especialidade', { spec: 'todas' })
-  const [specKey, setSpecKeyState] = useState<string | null>(null)
+  const [specKey, setSpecKey] = useState<string | null>(null)
   const visible = data.specialties.filter((s) => !s.hidden)
-  const cur = specKey ?? pref.value.spec
-  const spec = visible.find((s) => s.key === cur) ?? null
-  const setSpec = (k: string) => {
-    setSpecKeyState(k)
-    pref.save({ spec: k })
+  const spec = visible.find((s) => s.key === specKey) ?? null
+  const [tab, setTab] = useState<Tab>('especialidades')
+  // tocar na especialidade abre a página dela, já na parte que tem alguma coisa
+  const openSpec = (k: string) => {
+    const r = specSummary(data, k, today)
+    setSpecKey(k)
+    setTab(r.todo ? 'afazer' : r.next ? 'agendados' : r.last ? 'historico' : 'afazer')
   }
-  const [tab, setTab] = useState<Tab>('afazer')
+  const add = (kind?: HealthItem['kind']) => setItemDlg({ item: null, draft: { specialty: spec?.key ?? null, kind } })
   const views = usePageViews<DocView>('saude-medicos', 'health_items', DOC_VIEW_OPTIONS, [...DOC_VIEW_IDS])
   const [picked, setPicked] = useState<DocView | null>(null)
   const view: DocView = picked && views.enabled.includes(picked) ? picked : (views.enabled[0] ?? 'list')
@@ -80,20 +83,11 @@ export function DoctorsPage() {
     <>
       <PageHeader page={page} />
       <div className={WRAP}>
-        <div className="spec-row" role="group" aria-label="Especialidades">
-          <button type="button" className={cn('spec-chip', !spec && 'is-on')} aria-pressed={!spec} onClick={() => setSpec('todas')}>
-            Todas <span className="count-chip-n">{data.items.length}</span>
+        {spec && (
+          <button type="button" className="fd-back self-start" onClick={() => (setSpecKey(null), setTab('especialidades'))}>
+            <ChevronLeft aria-hidden className="h-4 w-4" /> Todas as especialidades
           </button>
-          {visible.map((s) => (
-            <button key={s.key} type="button" className={cn('spec-chip', spec?.key === s.key && 'is-on')} aria-pressed={spec?.key === s.key} style={{ '--sc': s.color } as CSSProperties} onClick={() => setSpec(s.key)}>
-              <span aria-hidden>{s.icon}</span> {s.name} <span className="count-chip-n">{data.items.filter((i) => i.specialty === s.key && healthGroup(i.status) !== 'historico').length}</span>
-            </button>
-          ))}
-          <button type="button" className="spec-chip is-add" onClick={() => setSpecDlg({ spec: null })}>
-            <Plus className="h-3.5 w-3.5" aria-hidden /> Especialidade
-          </button>
-        </div>
-
+        )}
         {spec && (
           <div className="spec-head" style={{ '--sc': spec.color } as CSSProperties}>
             <span className="spec-head-icon" aria-hidden>
@@ -106,39 +100,42 @@ export function DoctorsPage() {
           </div>
         )}
 
-        <StatStrip
-          label={`Resumo${spec ? `: ${spec.name}` : ''}`}
-          items={[
-            { label: 'Próxima consulta', value: next ? `${dateShort(next.date!)}${next.time ? ` ${formatHM(next.time)}` : ''}` : '—' },
-            { label: 'A fazer', value: todo.length },
-            { label: late.length === 1 ? 'Prazo vencido' : 'Prazos vencidos', value: late.length, tone: 'late', pct: late.length ? 100 : 0 },
-            { label: 'Última realizada', value: last ? since(last.date!, today) : '—' },
-            { label: 'Total pago', value: formatCurrency(totalPaid(items)) },
-          ]}
-        />
+        {spec && (
+          <StatStrip
+            label={`Resumo${spec ? `: ${spec.name}` : ''}`}
+            items={[
+              { label: 'Próxima consulta', value: next ? `${dateShort(next.date!)}${next.time ? ` ${formatHM(next.time)}` : ''}` : '—' },
+              { label: 'A fazer', value: todo.length },
+              { label: late.length === 1 ? 'Prazo vencido' : 'Prazos vencidos', value: late.length, tone: 'late', pct: late.length ? 100 : 0 },
+              { label: 'Última realizada', value: last ? since(last.date!, today) : '—' },
+              { label: 'Total pago', value: formatCurrency(totalPaid(items)) },
+            ]}
+          />
+        )}
 
-        <ToolbarTop tabs={<ViewTabs label="Partes de Médicos" options={TABS as never} enabled={TAB_IDS} value={tab} onChange={setTab} />}>
+        <ToolbarTop tabs={<ViewTabs label="Partes de Médicos" options={TABS as never} enabled={spec ? TAB_IDS.filter((t) => t !== 'especialidades') : TAB_IDS} value={tab} onChange={setTab} />}>
+          <SearchBox className="tb-search" label="Buscar em Médicos" value={q} onChange={setQ} />
+          {tab !== 'profissionais' && tab !== 'especialidades' && <ViewsMenu pageLabel="Médicos" options={DOC_VIEW_OPTIONS} enabled={views.enabled} onToggle={views.toggle} onMove={views.move} />}
           <Button size="sm" variant="secondary" onClick={() => setProDlg({ pro: null, draft: { specialty: spec?.key ?? null } })}>
             <Plus /> Profissional
           </Button>
-          <Button size="sm" onClick={() => setItemDlg({ item: null, draft: { specialty: spec?.key ?? null } })}>
-            <Plus /> Consulta, exame ou procedimento
-          </Button>
-        </ToolbarTop>
-        <ToolbarRow>
-          {tab !== 'profissionais' && (
-            <>
-              <ViewTabs label="Visualização de Médicos" options={DOC_VIEW_OPTIONS} enabled={views.enabled} value={view} onChange={setPicked} />
-              <ViewsMenu pageLabel="Médicos" options={DOC_VIEW_OPTIONS} enabled={views.enabled} onToggle={views.toggle} onMove={views.move} />
-            </>
+          {spec ? (
+            (['procedimento', 'exame', 'consulta'] as const).map((k) => (
+              <Button key={k} size="sm" variant={k === 'consulta' ? 'primary' : 'secondary'} onClick={() => add(k)}>
+                <Plus /> {HEALTH_KIND_LABELS[k]}
+              </Button>
+            ))
+          ) : (
+            <Button size="sm" aria-label="Consulta, exame ou procedimento" onClick={() => add()}>
+              <Plus /> Consulta
+            </Button>
           )}
-          <label className="fit-search ml-auto">
-            <Search className="h-4 w-4" aria-hidden />
-            <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Buscar" aria-label="Buscar em Médicos" />
-          </label>
-        </ToolbarRow>
+        </ToolbarTop>
+        {tab !== 'profissionais' && tab !== 'especialidades' && <ViewTabs label="Visualização de Médicos" options={DOC_VIEW_OPTIONS} enabled={views.enabled} value={view} onChange={setPicked} />}
 
-        {tab === 'profissionais' ? (
+        {tab === 'especialidades' ? (
+          <SpecGallery data={data} list={visible.filter((s) => !fq || fold(s.name).includes(fq))} onOpen={openSpec} onNew={() => setSpecDlg({ spec: null })} />
+        ) : tab === 'profissionais' ? (
           <ProsList data={data} pros={pros.filter((p) => !fq || fold(`${p.name} ${p.address ?? ''} ${p.notes ?? ''}`).includes(fq))} showSpec={!spec} onNew={() => setProDlg({ pro: null, draft: { specialty: spec?.key ?? null } })} />
         ) : (
           (() => {
@@ -176,8 +173,38 @@ export function DoctorsPage() {
       </div>
       {itemDlg && <HealthItemDialog data={data} item={itemDlg.item} draft={itemDlg.draft} onOpenChange={(o) => !o && setItemDlg(null)} />}
       {proDlg && <ProDialog data={data} pro={proDlg.pro} draft={proDlg.draft} onOpenChange={(o) => !o && setProDlg(null)} />}
-      <SpecialtyDialog spec={specDlg?.spec ?? null} open={!!specDlg} onOpenChange={(o) => !o && setSpecDlg(null)} onCreated={(k) => setSpec(k)} />
+      <SpecialtyDialog spec={specDlg?.spec ?? null} open={!!specDlg} onOpenChange={(o) => !o && setSpecDlg(null)} onCreated={openSpec} />
     </>
+  )
+}
+
+const CHECK_TONE: Record<CheckupStatus, string> = { em_dia: 'ok', agendado: 'info', vence_logo: 'late', atrasado: 'late', sem_prazo: 'ok', sem_registro: 'none' }
+const CHECK_TEXT: Record<CheckupStatus, string> = { em_dia: 'em dia', agendado: 'agendada', vence_logo: 'agendar', atrasado: 'agendar', sem_prazo: 'feita', sem_registro: 'nada ainda' }
+
+/** As especialidades em cartões: a última ou a próxima vez e como está. Tocar abre a página dela. */
+function SpecGallery({ data, list, onOpen, onNew }: { data: HealthData; list: Specialty[]; onOpen: (k: string) => void; onNew: () => void }) {
+  const today = todayISO()
+  const ups = checkups(data.items, list, today)
+  return (
+    <div className="spec-gal" role="group" aria-label="Especialidades">
+      {list.map((s) => {
+        const r = specSummary(data, s.key, today)
+        const c = ups.find((x) => x.specialty.key === s.key)
+        const st = c?.status ?? 'sem_registro'
+        const todo = st !== 'agendado' && st !== 'atrasado' && st !== 'vence_logo' && r.todo > 0
+        return (
+          <button key={s.key} type="button" className="card" style={{ '--sc': s.color } as CSSProperties} onClick={() => onOpen(s.key)}>
+            <span aria-hidden>{s.icon}</span>
+            <b>{s.name}</b>
+            <small>{r.next ? `${dateShort(r.next.date!)}${r.next.time ? `, ${formatHM(r.next.time)}` : ''}` : r.last ? `última ${since(r.last.date!, today)}` : 'nenhuma registrada'}</small>
+            <i className={`hp-st is-${todo ? 'late' : CHECK_TONE[st]}`}>{todo ? `${r.todo} a fazer` : CHECK_TEXT[st]}</i>
+          </button>
+        )
+      })}
+      <button type="button" className="card is-add" onClick={onNew}>
+        <Plus aria-hidden /> Especialidade
+      </button>
+    </div>
   )
 }
 

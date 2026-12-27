@@ -1,11 +1,12 @@
 import type { CSSProperties } from 'react'
 import { Link } from '@tanstack/react-router'
 import { Apple, Dumbbell, Ruler, Stethoscope } from 'lucide-react'
-import { EmptyState } from '@/design-system/components'
+import { EmptyState, Segmented } from '@/design-system/components'
+import { usePreference } from '../prefs/usePreference'
 import { useCollection } from '@/data/hooks'
 import type { BodyCheckin } from '@/domain/entities'
-import { dateShort, formatCurrency, todayISO } from '@/lib/format'
-import { num, trainingStats } from '@/domain/health'
+import { addDaysISO, dateShort, formatCurrency, todayISO } from '@/lib/format'
+import { num, saturdayOf, trainingStats } from '@/domain/health'
 import { CHECKUP_LABELS, checkups, doctorBySpecialty, doctorMonths, doctorSummary, healthTimeline, PERIOD_LABELS, periodRange, trainingStreak, weightInPeriod, type CheckupStatus, type ProgressPeriod, type TimelineEvent } from '@/domain/health-progress'
 import { ChartBox, BarsChart } from '../finance/charts'
 import { useOpenItem } from '../item/useOpenItem'
@@ -32,9 +33,33 @@ export function PeriodPill({ value, onChange }: { value: ProgressPeriod; onChang
   )
 }
 
+/** Por escrito, os dias que entram na conta (75). */
+export function PeriodText({ period }: { period: ProgressPeriod }) {
+  const { from, to } = periodRange(period, todayISO())
+  const long = (d: string) => `${Number(d.slice(8))} de ${new Date(`${d}T12:00:00`).toLocaleDateString('pt-BR', { month: 'long' })}`
+  return (
+    <p className="hp-period">
+      {PERIOD_LABELS[period]}: de {long(from)} a {long(to)} de {to.slice(0, 4)}.
+    </p>
+  )
+}
+
+function Ring({ label, done, total, sub, color, onClick }: { label: string; done: number; total: number; sub: string; color: string; onClick: () => void }) {
+  const pct = total ? Math.min(100, Math.round((done / total) * 100)) : null
+  return (
+    <button type="button" className="card hp-ring" onClick={onClick}>
+      <span className="fin-ring" style={{ '--p': `${pct ?? 0}%`, '--r': color } as CSSProperties}>
+        <b>{pct == null ? '—' : `${pct}%`}</b>
+      </span>
+      <b>{label}</b>
+      <small>{total ? sub : 'nada marcado no período'}</small>
+    </button>
+  )
+}
+
 /* ---------- Geral ---------- */
 
-export function ProgressGeneral({ data, period, onOpenCheckin }: { data: HealthData; period: ProgressPeriod; onOpenCheckin: (c: BodyCheckin) => void }) {
+export function ProgressGeneral({ data, period, onTab, onOpenCheckin }: { data: HealthData; period: ProgressPeriod; onTab: (t: 'treinos' | 'alimentacao' | 'medicos' | 'registros') => void; onOpenCheckin: (c: BodyCheckin) => void }) {
   const today = todayISO()
   const { from, to } = periodRange(period, today)
   const doc = doctorSummary(data.items, from, to, today)
@@ -46,9 +71,36 @@ export function ProgressGeneral({ data, period, onOpenCheckin }: { data: HealthD
   const ups = checkups(data.items, data.specialties, today)
   const timeline = healthTimeline(data, from, to)
   const per = PERIOD_LABELS[period].toLowerCase()
+  const look = usePreference('progresso-ver', { como: 'aneis' as 'aneis' | 'numeros' })
+  const food = useFoodStats(from, to)
+  const withDate = ups.filter((u) => u.status !== 'sem_registro')
+  const okUps = withDate.filter((u) => u.status !== 'atrasado')
+  // os sábados do período até esta semana: um registro em qualquer dia da semana já vale
+  const sats: string[] = []
+  for (let d = saturdayOf(from); d <= saturdayOf(today) && d <= to; d = addDaysISO(d, 7)) sats.push(d)
+  const kept = sats.filter((d) => data.checkins.some((c) => c.date > addDaysISO(d, -7) && c.date <= d)).length
   return (
     <section className="flex flex-col gap-4" aria-label="Progresso geral da saúde">
-      <div className="hp-tiles">
+      <div className="flex justify-end">
+        <Segmented
+          label="Ver o Progresso em"
+          value={look.value.como}
+          onChange={(v) => look.save({ como: v })}
+          options={[
+            { value: 'aneis', label: 'Anéis' },
+            { value: 'numeros', label: 'Números' },
+          ]}
+        />
+      </div>
+      {look.value.como === 'aneis' && (
+        <div className="hp-tiles">
+          <Ring label="Treinos" done={tr.done} total={tr.planned || tr.done} sub={tr.planned ? (tr.done > tr.planned ? `${tr.done} feitos, ${tr.planned} marcados` : `${tr.done} de ${tr.planned}`) : `${tr.done} feitos`} color="#6b4a9a" onClick={() => onTab('treinos')} />
+          <Ring label="Refeições" done={food.done} total={food.planned} sub={`${food.done} de ${food.planned}`} color="#2f7a52" onClick={() => onTab('alimentacao')} />
+          <Ring label="Consultas" done={okUps.length} total={withDate.length} sub={`${okUps.length} de ${withDate.length} em dia`} color="#3f659c" onClick={() => onTab('medicos')} />
+          <Ring label="Registro de sábado" done={kept} total={sats.length} sub={`${kept} de ${sats.length}`} color="#c08a1b" onClick={() => onTab('registros')} />
+        </div>
+      )}
+      {look.value.como === 'numeros' && <div className="hp-tiles">
         <Link to={'/pilares/saude/medicos' as never} className="hp-tile">
           <span className="hp-tile-k">
             <Stethoscope aria-hidden /> Médicos
@@ -74,7 +126,7 @@ export function ProgressGeneral({ data, period, onOpenCheckin }: { data: HealthD
           <span>{weight ? (weight.change ? 'de diferença no peso no período' : 'último peso do período') : 'sem peso no período'}</span>
           <small className="text-muted">{lastCk ? `último registro: ${dateShort(lastCk.date)}` : 'nenhum registro de sábado ainda'}</small>
         </div>
-      </div>
+      </div>}
       <div className="grid grid-cols-1 gap-4 desktop:grid-cols-2">
         <section className="hp-panel" aria-label="Check-ups em dia">
           <h3>Check-ups em dia</h3>

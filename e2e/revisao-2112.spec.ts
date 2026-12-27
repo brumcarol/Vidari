@@ -32,7 +32,7 @@ test('Ocorrências: situações iniciais, episódio com remédio que vai para Fi
   await expect(eps).toContainText('em andamento')
   await expect(eps).toContainText('Lado: Esquerdo')
   await expect(eps).toContainText('ajudou: Anti-inflamatório (exemplo)')
-  await expect(page.getByRole('region', { name: 'Resumo: Bartolinite' }).or(page.getByLabel('Resumo: Bartolinite'))).toContainText('R$ 32,50')
+  await expect(page.getByRole('region', { name: 'Linha do ano' })).toContainText('R$ 32,50')
 
   // 22/12: tocar no cartão abre a paginazinha (não a janela de editar); “Editar” é um botão; “Abrir página” leva à página grande
   await eps.getByRole('button').first().click()
