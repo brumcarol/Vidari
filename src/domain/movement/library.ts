@@ -328,8 +328,73 @@ export function guessMovement(name: string): Movement | undefined {
     }
   return best?.m
 }
-/** O movimento de um exercício: o que ela escolheu, ou o reconhecido pelo nome. 'nenhum' = ela tirou. */
-export const movementOf = (ex: { name: string; movement?: string | null }) => (ex.movement === 'nenhum' ? undefined : (movementById(ex.movement) ?? guessMovement(ex.name)))
+/** O gesto pela palavra do nome: serve para montar a animação de um exercício que não está na biblioteca. */
+const GESTURES: [RegExp, string][] = [
+  [/agach|sumo|squat|pistol|sissy/, 'agachamento'],
+  [/passada|afundo|bulgaro|step ?up|subida|degrau|lunge/, 'avanco'],
+  [/stiff|deadlift|good morning|bom dia|kettlebell|swing/, 'terra'],
+  [/gemeo|soleo|ponta do pe|panturr/, 'panturrilha'],
+  [/extensor/, 'cadeira-extensora'],
+  [/flexora/, 'mesa-flexora'],
+  [/abdutor|adutor|abducao|coice|kickback|gluteo/, 'coice'],
+  [/elevacao pelvica|quadril alto|hip thrust|ponte/, 'ponte'],
+  [/crucifixo|peck|voador|crossover|supino|chest press/, 'supino'],
+  [/push ?up|flexoes|diamante/, 'flexao'],
+  [/serrote|cavalinho|remo|remada|row/, 'remada'],
+  [/pulldown|pulley|pullover|puxa/, 'puxada'],
+  [/pull ?up|chin ?up|muscle ?up/, 'barra-fixa'],
+  [/arnold|militar|press de ombro|overhead/, 'desenvolvimento'],
+  [/lateral|frontal|encolhimento|ombro/, 'elevacao-frontal'],
+  [/rosca|curl|martelo|biceps|scott/, 'rosca'],
+  [/mergulho|paralela|dips/, 'triceps-banco'],
+  [/testa|frances|corda|triceps/, 'triceps'],
+  [/infra|perna estendida|leg raise|vela|tesoura/, 'elevacao-pernas'],
+  [/obliquo|russian|twist|bicicleta no ar|criss/, 'bicicleta-abdominal'],
+  [/crunch|sit ?up|abdominal|hundred|cem|roll ?up/, 'abdominal'],
+  [/plank|isometr|prancha/, 'prancha'],
+  [/polichinelo|salto|pular|jump|burpee/, 'burpee'],
+  [/mountain|escalada/, 'escalador'],
+  [/sprint|trote|esteira|correr/, 'corrida'],
+  [/marcha|andar|caminhar/, 'caminhada'],
+  [/spinning|pedal|ergometrica|bike/, 'bicicleta'],
+  [/swimming|natacao no solo|superman|lombar|swan/, 'extensao-lombar'],
+  [/quatro apoios|bird/, 'perdigueiro'],
+  [/borboleta|sapo/, 'bebe-feliz'],
+]
+const REGION_MUSCLES: [RegExp, Muscle[]][] = [
+  [/quadri|coxa|perna/, ['quad']],
+  [/poster|isquio/, ['post']],
+  [/pantur|gemeo/, ['pant']],
+  [/glut|bumbum/, ['gluteo']],
+  [/peit/, ['peito']],
+  [/costa|dorsa/, ['costas']],
+  [/ombr|delto/, ['ombro']],
+  [/bicep/, ['biceps']],
+  [/tricep/, ['triceps']],
+  [/abdom|core|barriga/, ['abdomen']],
+  [/lomba|coluna/, ['lombar']],
+]
+/**
+ * Exercício que não está na biblioteca (28/12): monta a animação no mesmo modelo, com o gesto que o nome conta, o peso que ele cita
+ * e o músculo que ela escolheu aceso. Sem gesto no nome, vale o movimento mais próximo do músculo; sem nada disso, não inventa.
+ */
+export function composeMovement(ex: { name: string; region?: string | null; modality?: string | null }): Movement | undefined {
+  const n = fold(ex.name).replace(/[^a-z0-9]+/g, ' ').trim()
+  const r = fold(ex.region ?? '')
+  if (n.length < 3) return undefined
+  const gesture = movementById(GESTURES.find(([re]) => re.test(n))?.[1])
+  const near = r ? MOVEMENTS.filter((m) => fold(`${m.region} ${m.works}`).includes(r)) : []
+  const mod = fold(ex.modality ?? '')
+  const base = gesture ?? near.find((m) => mod && fold(m.modality) === mod) ?? near[0]
+  if (!base) return undefined
+  const muscles = r ? REGION_MUSCLES.filter(([re]) => re.test(r)).flatMap(([, m]) => m) : []
+  const prop: Prop | undefined = /halter|kettlebell|caneleira|peso/.test(n) ? 'halter' : /\bbarra\b/.test(n) && base.id !== 'barra-fixa' ? 'barra' : base.prop
+  return { ...base, id: `novo:${base.id}`, name: ex.name.trim(), region: ex.region || base.region, works: ex.region || base.works, muscles: muscles.length ? muscles : base.muscles, prop }
+}
+/** O movimento de um exercício: o que ela escolheu, o reconhecido pelo nome ou o montado para ele. 'nenhum' = ela tirou. */
+export const movementOf = (ex: { name: string; movement?: string | null; region?: string | null; modality?: string | null }) => (ex.movement === 'nenhum' ? undefined : (movementById(ex.movement) ?? guessMovement(ex.name) ?? composeMovement(ex)))
+/** Montado pelo app (e não um dos prontos): o texto do passo a passo é o do gesto parecido, então não entra sozinho. */
+export const isComposed = (m: Movement) => m.id.startsWith('novo:')
 /** Parecidos, para quando o nome não foi reconhecido: os do mesmo músculo primeiro, depois os da mesma modalidade. */
 export function similarMovements(region: string, modality: string): Movement[] {
   const r = fold(region)
@@ -339,6 +404,7 @@ export function similarMovements(region: string, modality: string): Movement[] {
 }
 /** Como fazer: o que ela escreveu; onde ela não escreveu, o texto do movimento. */
 export const howToDo = (ex: { name: string; movement?: string | null; steps: string[]; guidance?: string | null }) => {
-  const m = movementOf(ex)
+  const found = movementOf(ex)
+  const m = found && !isComposed(found) ? found : undefined
   return { steps: ex.steps.length ? ex.steps : m ? movementSteps(m) : [], care: ex.guidance || m?.care || null }
 }

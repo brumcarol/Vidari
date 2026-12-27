@@ -168,10 +168,15 @@ function AlbumForm({ album, onDone }: { album: MusicAlbum | null; onDone: () => 
   const [rating, setRating] = useState<number | null>(album?.rating ?? null)
   const [favorite, setFavorite] = useState(album?.favorite ?? false)
   const [error, setError] = useState<string | null>(null)
-  const [adding, setAdding] = useState(false)
+  const [picking, setPicking] = useState(false)
+  const updateTrack = useUpdate('music_tracks')
+  const [ids, setIds] = useState<string[]>(() => (album ? tracks.filter((t) => t.albumId === album.id).map((t) => t.id) : []))
   const ref = album ? (`album:${album.id}` as const) : null
   const canPlay = !!album?.url && !!embedUrl(album.url)
-  const own = album ? tracks.filter((t) => t.albumId === album.id) : []
+  const own = ids.map((id) => tracks.find((t) => t.id === id)).filter((t): t is MusicTrack => !!t)
+  const linkTracks = (albumId: string) => {
+    for (const t of tracks) if (ids.includes(t.id) ? t.albumId !== albumId : t.albumId === albumId) updateTrack.mutate({ id: t.id, patch: { albumId: ids.includes(t.id) ? albumId : null } })
+  }
 
   const cancel = () => {
     for (const r of uploaded.current) void deletePhoto(r)
@@ -188,8 +193,14 @@ function AlbumForm({ album, onDone }: { album: MusicAlbum | null; onDone: () => 
     if (bad) return setError(bad)
     if (album?.cover && album.cover !== cover) void deletePhoto(album.cover)
     const data = { title: t, artist: artist.trim() || null, year: y, cover, url: u || null, genreIds, moods, notes: notes.trim() || null, rating, favorite }
-    if (album) update.mutate({ id: album.id, patch: data })
-    else return flow.after(insert.mutate({ ...data, position: Date.now() }), onDone, 'Álbum criado')
+    if (album) {
+      update.mutate({ id: album.id, patch: data })
+      linkTracks(album.id)
+    } else {
+      const id = insert.mutate({ ...data, position: Date.now() })
+      linkTracks(id)
+      return flow.after(id, onDone, 'Álbum criado')
+    }
     onDone()
   }
   return (
@@ -217,21 +228,23 @@ function AlbumForm({ album, onDone }: { album: MusicAlbum | null; onDone: () => 
         <StarInput value={rating} onChange={setRating} />
         <Toggle checked={favorite} onChange={setFavorite} label="Favorito" />
         <TextArea label="Notinha" value={notes} onChange={(e) => setNotes(e.target.value)} maxLength={4000} />
-        {album && (
-          <section className="flex flex-col gap-1.5" aria-label="Músicas do álbum">
-            <span className="field-label">Músicas do álbum · {own.length}</span>
-            {own.length > 0 && (
-              <ol className="m-0 flex flex-col gap-1 pl-5 text-sm">
-                {own.map((t) => (
-                  <li key={t.id}>{t.title}</li>
-                ))}
-              </ol>
-            )}
-            <button type="button" className="music-add" onClick={() => setAdding(true)}>
-              <Plus className="h-4 w-4" /> Música neste álbum
+        <section className="flex flex-col gap-1.5" aria-label="Músicas do álbum">
+          <span className="field-label">Músicas do álbum · {own.length}</span>
+          {own.length > 0 && (
+            <ol className="m-0 flex flex-col gap-1 pl-5 text-sm">
+              {own.map((t) => (
+                <li key={t.id}>{t.title}</li>
+              ))}
+            </ol>
+          )}
+          {picking ? (
+            <TrackPicker chosen={ids} artist={artist.trim()} onToggle={(id) => setIds((cur) => (cur.includes(id) ? cur.filter((x) => x !== id) : [...cur, id]))} onClose={() => setPicking(false)} />
+          ) : (
+            <button type="button" className="music-add" onClick={() => setPicking(true)}>
+              <Plus className="h-4 w-4" aria-hidden /> Escolher ou adicionar músicas
             </button>
-          </section>
-        )}
+          )}
+        </section>
         <Err msg={error} />
         <div className="flex flex-wrap items-center justify-end gap-2">
           {album && (
@@ -255,7 +268,6 @@ function AlbumForm({ album, onDone }: { album: MusicAlbum | null; onDone: () => 
           <Button type="submit">{album ? 'Salvar' : 'Pôr álbum'}</Button>
         </div>
       </form>
-      {album && <TrackDialog track={null} open={adding} onOpenChange={setAdding} albumId={album.id} />}
     </>
   )
 }
@@ -390,7 +402,7 @@ function PlaylistForm({ playlist, onDone }: { playlist: MusicLink | null; onDone
           />
         ) : (
           <button type="button" className="music-add" onClick={() => setPicking(true)}>
-            <Plus className="h-4 w-4" /> Pôr música
+            <Plus className="h-4 w-4" /> Escolher ou adicionar músicas
           </button>
         )}
         {items.length > 1 && <p className="m-0 text-xs text-muted">Arraste pelo ⋮⋮ (ou use ↑ ↓) para mudar a ordem.</p>}
@@ -422,19 +434,45 @@ function PlaylistForm({ playlist, onDone }: { playlist: MusicLink | null; onDone
   )
 }
 
-/** Escolher músicas da lista dela para a playlist. */
-export function TrackPicker({ chosen, onToggle, onClose }: { chosen: string[]; onToggle: (id: string) => void; onClose: () => void }) {
+/** Escolher entre as músicas que ela tem ou escrever uma nova (28/12): a nova entra também em Músicas. */
+export function TrackPicker({ chosen, onToggle, onClose, albumId, artist }: { chosen: string[]; onToggle: (id: string) => void; onClose: () => void; /** a nova já nasce neste álbum */ albumId?: string; artist?: string | null }) {
   const tracks = useTracks()
+  const insert = useInsert('music_tracks')
   const [q, setQ] = useState('')
   const shown = tracks.filter((t) => matchesItem(t, q))
+  const name = q.trim()
+  const exists = tracks.some((t) => t.title.trim().toLowerCase() === name.toLowerCase())
+  const create = () => {
+    if (!name) return
+    const id = insert.mutate({ title: name.slice(0, 200), artist: artist || null, albumId: albumId ?? null, url: null, durationSec: null, lyrics: null, genreIds: [], moods: [], notes: null, rating: null, favorite: false, position: Date.now() })
+    if (!albumId) onToggle(id)
+    setQ('')
+  }
   return (
     <div className="flex flex-col gap-2 rounded-xl border border-[color:var(--v-line)] p-2">
       <label className="inspo-search">
         <Search className="h-4 w-4 text-muted" aria-hidden />
-        <input type="search" aria-label="Buscar música" placeholder="Buscar música" value={q} onChange={(e) => setQ(e.target.value)} />
+        <input
+          type="search"
+          aria-label="Buscar música"
+          placeholder="Buscar nas suas ou escrever uma nova"
+          value={q}
+          maxLength={200}
+          onChange={(e) => setQ(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key !== 'Enter') return
+            e.preventDefault()
+            if (!shown.length && !exists) create()
+          }}
+        />
       </label>
+      {name && !exists && (
+        <button type="button" className="music-add" onClick={create}>
+          <Plus className="h-4 w-4" aria-hidden /> Adicionar “{name}” <small className="text-muted">entra em Músicas também</small>
+        </button>
+      )}
       {tracks.length === 0 ? (
-        <p className="m-0 text-sm text-muted">Você ainda não pôs músicas. Ponha na aba Músicas e volte aqui.</p>
+        !name && <p className="m-0 text-sm text-muted">Você ainda não pôs músicas. Escreva o nome de uma para adicionar.</p>
       ) : (
         <ul className="pick-list" aria-label="Suas músicas">
           {shown.map((t) => (

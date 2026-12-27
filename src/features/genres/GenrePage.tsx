@@ -1,12 +1,11 @@
 import { useState } from 'react'
 import { useNavigate } from '@tanstack/react-router'
 import { Tags, Pencil, Plus } from 'lucide-react'
-import { Button, EmptyState, tagsFromText } from '@/design-system/components'
+import { Button, EmptyState, tagsFromText, tagsToText } from '@/design-system/components'
 import { useCollection, useUpdate } from '@/data/hooks'
 import type { Genre } from '@/domain/entities'
-import { genreColor, genreItems, genreKindLabel, GENRE_QUESTIONS, isMusicGenre, matchExamples, subsOf } from '@/domain/genres'
+import { genreColor, genreItems, genreKindLabel, isMusicGenre, matchExamples, subsOf } from '@/domain/genres'
 import { fmtRating } from '@/domain/watch'
-import { ExpandText } from '../common/ExpandText'
 import { FavStar } from '../common/FavStar'
 import { Photo } from '../explore/PhotoField'
 import { LinksPanel } from '../links/LinksPanel'
@@ -14,6 +13,8 @@ import { GenreMusicSection } from './GenreMusic'
 import { ItemBadge, ItemHero, ItemPage, ItemTabs } from '../item/ItemShell'
 import { useInPeek, useInSide, usePeek, type PeekKind } from '../item/peek'
 import { Poster, Stars } from '../watch/parts'
+import { GenreWriting } from './GenreWriting'
+import { PickNames } from './PickNames'
 import { GenreDialog, type GenreDraft } from './GenreDialog'
 
 const EMPTY: never[] = []
@@ -96,7 +97,6 @@ export function GenrePage({ id, onBack }: { id: string; onBack: () => void }) {
   const examples = matchExamples(tagsFromText(g.examples), pool)
   // mosaico: as fotos dela primeiro, depois as capas do que é do gênero
   const covers = [...g.refs.map((r) => ({ key: r, src: r, photo: true })), ...[...films, ...series, ...bookThings, ...albumThings].filter((x) => x.cover).map((x) => ({ key: x.key, src: x.cover!, photo: false }))].slice(0, 7)
-  const answers = GENRE_QUESTIONS.filter((q) => g.answers?.[q.id])
   const links = g.links ?? []
 
   const compactHero = (
@@ -243,45 +243,23 @@ export function GenrePage({ id, onBack }: { id: string; onBack: () => void }) {
       )}
 
       <div className="gn-top">
-        <section className="card gn-about" aria-label="Sobre">
-          <h2>Sobre</h2>
-          {g.about ? <ExpandText text={g.about} lines={6} className="gn-about-text" /> : null}
-          {g.description ? <p className="gn-desc">{g.description}</p> : null}
-          {!g.about && !g.description && <p className="item-empty">Escreva em Editar, com as suas palavras: de onde vem, o que tem de típico, por que você gosta.</p>}
-          {answers.length > 0 && (
-            <>
-              <h3>Como eu sinto {g.parentId ? 'esse subgênero' : 'esse gênero'}</h3>
-              <dl className="gn-answers">
-                {answers.map((q) => (
-                  <div key={q.id}>
-                    <dt>{q.q}</dt>
-                    <dd>{g.answers[q.id]}</dd>
-                  </div>
-                ))}
-              </dl>
-            </>
-          )}
-        </section>
+        <GenreWriting g={g} />
         <section className="card gn-side" aria-label="Exemplos e referências">
           <h2>Exemplos</h2>
-          {examples.length ? (
+          {examples.some((e) => e.match) && (
             <ul className="gn-chips" aria-label="Exemplos">
-              {examples.map((e) => (
-                <li key={e.name}>
-                  {e.match ? (
+              {examples
+                .filter((e) => e.match)
+                .map((e) => (
+                  <li key={e.name}>
                     <button type="button" className="gn-chip is-link" onClick={() => open(e.match!.tipo, e.match!.id)}>
-                      <span aria-hidden>{e.match.icon}</span> {e.name} ›
+                      <span aria-hidden>{e.match!.icon}</span> {e.name} ›
                     </button>
-                  ) : (
-                    <span className="gn-chip">{e.name}</span>
-                  )}
-                </li>
-              ))}
+                  </li>
+                ))}
             </ul>
-          ) : (
-            <p className="item-empty">Escreva exemplos em Editar ({music ? 'músicas, álbuns, artistas' : 'filmes, séries, livros'}).</p>
           )}
-          {examples.some((e) => !e.match) && <small className="text-muted">Os que já estão no VIDARI viram link; os outros ficam como texto até você pôr {music ? 'na Música' : 'em Assistir ou na Biblioteca'}.</small>}
+          <PickNames label={music ? 'Escolher músicas e álbuns' : 'Escolher filmes, séries e livros'} kind={music ? 'musica' : 'midia'} value={tagsFromText(g.examples)} onChange={(v) => update.mutate({ id: g.id, patch: { examples: tagsToText(v) } })} max={60} />
           {!music && <GenreMusicSection g={g} />}
           <h2>Referências</h2>
           {links.length ? (

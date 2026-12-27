@@ -3,13 +3,14 @@ import { useCollection } from '@/data/hooks'
 import { ReviewWriter, type WriterTarget } from '../watch/ReviewWriter'
 import { purchaseTarget } from '../reviews/ReviewsHub'
 import { StockShape } from './Shapes'
+import { UnitField, UnitSelect } from './UnitSelect'
 import { fold } from '@/lib/search'
 import { FlowAnother, useCreateFlow } from '../common/createFlow'
 import { Fragment, useMemo, useRef, useState, type PointerEvent } from 'react'
-import { CalendarCheck, CalendarDays, CalendarRange, Check, ChefHat, ChevronLeft, ChevronRight, GripVertical, NotebookPen, PackageOpen, Pencil, Plus, Repeat, ShoppingBasket, Sparkles, StickyNote, Sun, Trash2, type LucideIcon } from 'lucide-react'
+import { CalendarCheck, CalendarDays, CalendarRange, Check, ChefHat, ChevronLeft, ChevronRight, GripVertical, NotebookPen, PackageOpen, Pencil, Plus, Repeat, ShoppingBasket, Sparkles, SprayCan, Flame, StickyNote, Sun, Trash2, type LucideIcon } from 'lucide-react'
 import { Button, Dialog, SelectField, TextArea, TextField } from '@/design-system/components'
 import type { FoodMeal, MealSlot, ShopItem, ShopList } from '@/domain/entities'
-import { addDays, avgUnitPrice, consolidate, convertQty, daysBetween, fmtMoney, fmtQty, MEAL_SLOT_LABELS, needsOf, needsOfMeals, PLAN_SLOTS, restockQty, round, toBuy, weekStart, type Consolidated } from '@/domain/food'
+import { addDays, avgUnitPrice, consolidate, convertQty, daysBetween, fmtMoney, fmtQty, intoStock, MEAL_SLOT_LABELS, needsOf, needsOfMeals, PLAN_SLOTS, restockQty, round, toBuy, weekStart, type Consolidated } from '@/domain/food'
 import { catsOf } from '@/domain/finance'
 import { todayISO } from '@/lib/format'
 import { cn } from '@/lib/cn'
@@ -30,8 +31,8 @@ import { Cap, ItemPicker, num, numIn } from './parts'
 import type { Food } from './useFood'
 
 const dm = (iso: string) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}`
-const PRESET_ICONS: Record<string, LucideIcon> = { 'Compra do mês': CalendarDays, 'Compra da semana': CalendarRange, 'Reposição de casa': PackageOpen, Alimentação: ChefHat, Beleza: Sparkles, 'Compras específicas': StickyNote, 'Compra rápida': ShoppingBasket }
-export const LIST_PRESETS = ['Compra do mês', 'Compra da semana', 'Reposição de casa', 'Alimentação', 'Beleza', 'Compras específicas', 'Compra rápida']
+const PRESET_ICONS: Record<string, LucideIcon> = { 'Compra do mês': CalendarDays, 'Compra da semana': CalendarRange, 'Reposição de casa': PackageOpen, Alimentação: ChefHat, Limpeza: SprayCan, Beleza: Sparkles, Espiritualidade: Flame, 'Compras específicas': StickyNote, 'Compra rápida': ShoppingBasket }
+export const LIST_PRESETS = ['Compra do mês', 'Compra da semana', 'Reposição de casa', 'Alimentação', 'Limpeza', 'Beleza', 'Espiritualidade', 'Compras específicas', 'Compra rápida']
 
 /** No carrinho: pegou, mas a compra ainda não terminou (só então entra no estoque). */
 export const inCart = (s: ShopItem) => s.status === 'selecionado' && s.boughtQty != null
@@ -439,7 +440,7 @@ function EditMarketItem({ food, s, onClose, onOpen }: { food: Food; s: ShopItem;
         {!s.itemId && <TextField label="Nome" value={f.name} onChange={set('name')} />}
         <div className="grid grid-cols-2 gap-3">
           <TextField label="Quantidade" value={f.qty} onChange={set('qty')} inputMode="decimal" />
-          <TextField label="Unidade" value={f.unit} onChange={set('unit')} placeholder="un, kg, L…" />
+          <UnitField value={f.unit} onChange={(unit) => setF((x) => ({ ...x, unit }))} />
         </div>
         <TextField label="Quanto acho que vai custar (R$)" value={f.priceEst} onChange={set('priceEst')} inputMode="decimal" />
         {s.kind === 'mercado' && <SelectField label="Categoria" value={f.category} onChange={set('category')} options={[{ value: '', label: '—' }, ...food.marketCats.filter((c) => !c.gerais).map((c) => ({ value: c.id, label: `${c.emoji} ${c.label}` }))]} />}
@@ -583,13 +584,15 @@ function FinishDialog({ food, list, rows, onClose }: { food: Food; list: ShopLis
       }
       const key = s.itemId ?? fold(s.name.trim())
       const it = seen.get(key) ?? food.stockItemOf(s)
-      const q = convertQty(s.boughtQty ?? 0, s.unit, it.unit) ?? s.boughtQty ?? 0
+      const into = intoStock(s.boughtQty ?? 0, s.unit, it, countOf(s))
+      const q = into.qty
+      if (into.unit && q > 0) food.updateItem.mutate({ id: it.id, patch: { unit: into.unit } })
       if (q > 0) {
         food.moveStock(it, q, 'compra', { price: s.paid ?? null, store: where, day, ref: `shop:${s.id}` })
         const c = check.get(it.id)
-        check.set(it.id, { id: it.id, name: it.name, before: c?.before ?? it.stock ?? 0, bought: round((c?.bought ?? 0) + q, 3), unit: it.unit ?? null, house: food.stockCatOf(it)?.group === 'casa', s })
+        check.set(it.id, { id: it.id, name: it.name, before: c?.before ?? it.stock ?? 0, bought: round((c?.bought ?? 0) + q, 3), unit: into.unit ?? it.unit ?? null, house: food.stockCatOf(it)?.group === 'casa', s })
       }
-      seen.set(key, { ...it, stock: (it.stock ?? 0) + q })
+      seen.set(key, { ...it, unit: into.unit ?? it.unit, stock: (it.stock ?? 0) + q })
     }
     if (keep && !closed) for (const s of left) food.updateShop.mutate({ id: s.id, patch: { listId: null } })
     if (launch && !target.expenseId) food.launchExpense({ kind: 'list', list: { ...target, doneOn: day, store: where } }, num(amount) ?? 0, cat)
@@ -734,6 +737,8 @@ export function BuyDialog({ food, s, onClose, extra, fresh, launchFirst }: { foo
   const [start, setStart] = useState(false)
   const [qty, setQty] = useState(numIn(s.qty ?? 1))
   const [paid, setPaid] = useState(numIn(s.priceEst))
+  const [unit, setUnit] = useState(s.unit ?? it?.unit ?? '')
+  const into = (item: FoodItem, n: number) => intoStock(n, unit, item, countOf({ ...s, unit, qty: s.qty, boughtQty: n }))
   const [store, setStore] = useState(list?.store ?? s.store ?? '')
   const [day, setDay] = useState(todayISO())
   const [origin, setOrigin] = useState(!!extra)
@@ -745,7 +750,10 @@ export function BuyDialog({ food, s, onClose, extra, fresh, launchFirst }: { foo
   return (
     <Dialog side open onOpenChange={(o) => !o && onClose()} title={`Comprado: ${s.name}`}>
       <div className="grid gap-3 tablet:grid-cols-2">
-        <TextField label={`Quantidade que veio${s.unit ? ` (${s.unit})` : ''}`} value={qty} onChange={(e) => setQty(e.target.value)} inputMode="decimal" autoFocus />
+        <div className="grid grid-cols-2 gap-3">
+          <TextField label="Quantidade que veio" value={qty} onChange={(e) => setQty(e.target.value)} inputMode="decimal" autoFocus />
+          {!beauty && <UnitField value={unit} onChange={setUnit} />}
+        </div>
         <TextField label="Preço pago (R$)" value={paid} onChange={(e) => setPaid(e.target.value)} inputMode="decimal" />
         <TextField label="Estabelecimento" value={store} onChange={(e) => setStore(e.target.value)} />
         <TextField label="Data" type="date" value={day} onChange={(e) => setDay(e.target.value)} />
@@ -776,7 +784,7 @@ export function BuyDialog({ food, s, onClose, extra, fresh, launchFirst }: { foo
               </optgroup>
             )}
           </select>
-          <small>{it ? `tem ${fmtQty(it.stock, it.unit)}; entra ${qty || '0'} ${it.unit ?? 'un'}` : old ? 'entra uma embalagem nova nesse produto' : target ? 'vira um produto novo, já com esta compra' : 'não entra em nenhum estoque'}</small>
+          <small>{it ? `tem ${fmtQty(it.stock, it.unit)}; entra ${fmtQty(into(it, num(qty) ?? 0).qty, into(it, 0).unit ?? it.unit ?? 'un')}` : old ? 'entra uma embalagem nova nesse produto' : target ? 'vira um produto novo, já com esta compra' : 'não entra em nenhum estoque'}</small>
         </label>
         {old && (
           <label className="flex items-center gap-2">
@@ -810,13 +818,18 @@ export function BuyDialog({ food, s, onClose, extra, fresh, launchFirst }: { foo
           onClick={() => {
             const q = num(qty)
             const p = num(paid)
-            const patch = { status: 'comprado' as const, boughtQty: q, paid: p, boughtOn: day, boughtStore: store.trim() || null }
+            const patch = { status: 'comprado' as const, boughtQty: q, unit: unit || null, paid: p, boughtOn: day, boughtStore: store.trim() || null }
             if (fresh) food.insertShop.mutate({ ...s, ...patch })
             else food.updateShop.mutate({ id: s.id, patch })
             const where = store.trim() || null
             const expenseId = launch && p && p > 0 ? food.launchExpense({ kind: 'item', item: { ...s, ...patch } }, p, cat) : null
             if (beauty) buy.receiveBeauty(target, s, { qty: q || 1, paid: p, store: where, day, expenseId, start })
-            else if (target && q && q > 0) food.moveStock(it ?? food.stockItemOf({ ...s, itemId: null, category: s.category ?? 'casa' }), q, 'compra', { price: p, store: where, day, ref: `shop:${s.id}` })
+            else if (target && q && q > 0) {
+              const stockIt = it ?? food.stockItemOf({ ...s, unit: unit || null, itemId: null, category: s.category ?? 'casa' })
+              const n = into(stockIt, q)
+              if (n.unit) food.updateItem.mutate({ id: stockIt.id, patch: { unit: n.unit } })
+              food.moveStock(stockIt, n.qty, 'compra', { price: p, store: where, day, ref: `shop:${s.id}` })
+            }
             if (extra && origin) extra.run()
             onClose()
           }}
@@ -841,7 +854,7 @@ function ListDialogBody({ food, list, onClose, onCreated, onDeleted }: Parameter
   const [f, setF] = useState({ name: list?.name ?? '', plannedFor: list?.plannedFor ?? '', category: list?.category ?? '', store: list?.store ?? '', notes: list?.notes ?? '' })
   const set = (k: keyof typeof f) => (e: { target: { value: string } }) => setF((s) => ({ ...s, [k]: e.target.value }))
   const flow = useCreateFlow()
-  const [items, setItems] = useState<{ name: string; qty: number }[]>([])
+  const [items, setItems] = useState<{ name: string; qty: number; unit?: string }[]>([])
   const [item, setItem] = useState('')
   const stockOf = (name: string) => food.items.find((x) => (x.kind === 'ingrediente' || x.kind === 'produto') && fold(x.name) === fold(name))
   const addNames = (txt: string) => {
@@ -856,12 +869,12 @@ function ListDialogBody({ food, list, onClose, onCreated, onDeleted }: Parameter
     if (list) food.updateList.mutate({ id: list.id, patch: data })
     else {
       const id = food.insertList.mutate({ ...data, status: 'aberta', position: Date.now() })
-      const all = item.trim() ? [...items, { name: item.trim(), qty: 1 }] : items
-      all.forEach(({ name, qty }, i) => {
+      const all = item.trim() ? [...items, { name: item.trim(), qty: 1, unit: undefined }] : items
+      all.forEach(({ name, qty, unit }, i) => {
         // o que já existe no estoque vem com o cadastro; o resto entra só pelo nome
         const it = stockOf(name)
-        if (it) food.addToMarket([{ itemId: it.id, unit: it.unit ?? null, need: 0, buy: qty, sources: [{ t: 'avulso', id: null, label: 'escolhido' }] }], id)
-        else food.insertShop.mutate({ kind: 'mercado', listId: id, itemId: null, name: name.slice(0, 200), category: null, qty, unit: null, priceEst: null, origin: 'avulso', sources: [], status: 'pendente', position: Date.now() + i } as never)
+        if (it) food.addToMarket([{ itemId: it.id, unit: unit ?? it.unit ?? null, need: 0, buy: qty, sources: [{ t: 'avulso', id: null, label: 'escolhido' }] }], id)
+        else food.insertShop.mutate({ kind: 'mercado', listId: id, itemId: null, name: name.slice(0, 200), category: null, qty, unit: unit ?? null, priceEst: null, origin: 'avulso', sources: [], status: 'pendente', position: Date.now() + i } as never)
       })
       setItems([])
       setItem('')
@@ -919,7 +932,7 @@ function ListDialogBody({ food, list, onClose, onCreated, onDeleted }: Parameter
                         {it && <small>{it.stock == null ? 'está no seu estoque' : `tem ${fmtQty(it.stock, it.unit)} em casa`}</small>}
                       </span>
                       <input aria-label={`Quantidade de ${x.name}`} inputMode="decimal" defaultValue={numIn(x.qty)} onBlur={(e) => { const v = num(e.target.value); setItems((l) => l.map((y) => (y.name === x.name ? { ...y, qty: v && v > 0 ? v : 1 } : y))) }} />
-                      <small>{it?.unit ?? 'un'}</small>
+                      <UnitSelect label={`Medida de ${x.name}`} value={x.unit ?? it?.unit} onChange={(unit) => setItems((l) => l.map((y) => (y.name === x.name ? { ...y, unit } : y)))} />
                       <button type="button" className="icon-btn-sm" aria-label={`Tirar ${x.name}`} onClick={() => setItems((l) => l.filter((y) => y.name !== x.name))}>
                         ×
                       </button>
@@ -1006,7 +1019,7 @@ function AddMarketItemBody({ food, scope, listId, onClose }: Parameters<typeof A
         <TextField label="Nome" value={name} onChange={(e) => setName(e.target.value)} placeholder="ex.: Detergente, Papel higiênico, Leite" />
         <div className="grid gap-3 tablet:grid-cols-2">
           <TextField label="Quantidade" value={qty} onChange={(e) => setQty(e.target.value)} inputMode="decimal" />
-          <TextField label="Unidade" value={unit} onChange={(e) => setUnit(e.target.value)} placeholder="un, kg, L…" />
+          <UnitField value={unit} onChange={setUnit} />
           <SelectField label="Categoria" value={cat} onChange={(e) => setCat(e.target.value)} options={cats.map((c) => ({ value: c.id, label: `${c.emoji} ${c.label}` }))} />
           <TextField label="Preço estimado (R$)" value={price} onChange={(e) => setPrice(e.target.value)} inputMode="decimal" />
         </div>

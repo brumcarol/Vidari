@@ -1,12 +1,13 @@
 import { AndOpenButton, FlowAnother, useCreateFlow } from '../common/createFlow'
 import { useRef, useState } from 'react'
-import { Button, ColorField, Dialog, SelectField, TagInput, tagsFromText, tagsToText, TextArea, TextField } from '@/design-system/components'
+import { Button, ColorField, Dialog, SelectField, tagsFromText, tagsToText, TextField } from '@/design-system/components'
 import { useCollection, useInsert, useRemove, useUpdate } from '@/data/hooks'
 import { deletePhoto } from '@/data/media'
 import { MEDIA_KIND_LABELS, MEDIA_KINDS, type Genre, type MediaKind } from '@/domain/entities'
-import { GENRE_QUESTIONS, isMusicGenre, topGenres } from '@/domain/genres'
+import { isMusicGenre, topGenres } from '@/domain/genres'
 import { cleanLinks, LinkListField, type NamedLink } from '../common/LinkListField'
 import { PhotoField } from '../explore/PhotoField'
+import { PickNames } from './PickNames'
 
 /** De que tipo é o gênero: de filmes, séries e livros, ou de música. Os dois não se misturam. */
 export type GenreType = 'midia' | 'musica'
@@ -38,13 +39,10 @@ function Form({ genre, parentId: initialParent, type: initialType, onDone }: { g
   const [type, setType] = useState<GenreType>(base ? (isMusicGenre(base) ? 'musica' : 'midia') : (initialType ?? 'midia'))
   const startApplies = (genre?.appliesTo ?? parent?.appliesTo ?? []).filter((k) => k !== 'musica')
   const [applies, setApplies] = useState<MediaKind[]>(startApplies.length ? startApplies : ['filme', 'serie', 'livro'])
-  const [about, setAbout] = useState(genre?.about ?? '')
   const [links, setLinks] = useState<NamedLink[]>(genre?.links ?? [])
-  const [description, setDescription] = useState(genre?.description ?? '')
   const [music, setMusic] = useState<string[]>(genre?.music ?? [])
   const [examples, setExamples] = useState<string[]>(tagsFromText(genre?.examples))
   const [color, setColor] = useState<string | null>(genre?.color ?? null)
-  const [answers, setAnswers] = useState<Record<string, string>>(genre?.answers ?? {})
   const [refs, setRefs] = useState<string[]>(genre?.refs ?? [])
   const [error, setError] = useState<string | null>(null)
   const hasSubs = !!genre && all.some((g) => g.parentId === genre.id)
@@ -71,18 +69,15 @@ function Form({ genre, parentId: initialParent, type: initialType, onDone }: { g
       name: n,
       parentId: parentId || null,
       appliesTo: isMusic ? (['musica'] as MediaKind[]) : applies,
-      description: description.trim() || null,
-      about: about.trim() || null,
       links: ln.links,
       music: isMusic ? [] : music.slice(0, 40),
       examples: tagsToText(examples),
       color,
-      answers: Object.fromEntries(Object.entries(answers).map(([k, v]) => [k, v.trim()]).filter(([, v]) => v)),
       refs,
     }
     for (const r of genre?.refs ?? []) if (!refs.includes(r)) void deletePhoto(r)
     if (genre) update.mutate({ id: genre.id, patch: data })
-    else return flow.after(insert.mutate({ ...data, vibe: [], favorite: false, position: Date.now() }), onDone, 'Gênero criado')
+    else return flow.after(insert.mutate({ ...data, description: null, about: null, answers: {}, vibe: [], favorite: false, position: Date.now() }), onDone, 'Gênero criado')
     onDone()
   }
 
@@ -130,24 +125,9 @@ function Form({ genre, parentId: initialParent, type: initialType, onDone }: { g
         <span className="field-label">Cor</span>
         <ColorField label={`Cor de ${name || 'gênero'}`} value={color} onChange={setColor} allowNone noneLabel={isSubForm ? 'A cor do gênero principal' : 'Cor automática'} />
       </div>
-      <TextArea label="Descrição" value={description} onChange={(e) => setDescription(e.target.value)} maxLength={4000} placeholder="Do que se trata, com as suas palavras." />
-      <TextArea label="Sobre" value={about} onChange={(e) => setAbout(e.target.value)} maxLength={20000} rows={4} placeholder="Mais informações: de onde veio, como é, o que marca." />
-      {!isMusic && <TagInput label="Música que lembra" values={music} onChange={setMusic} max={40} maxLength={200} placeholder="música, álbum, artista e Enter" />}
-      <TagInput
-        label={isMusic ? 'Exemplos de músicas, álbuns e artistas' : 'Exemplos de títulos'}
-        values={examples}
-        onChange={setExamples}
-        max={60}
-        placeholder={isMusic ? 'música, álbum ou artista e Enter' : 'filme, série ou livro e Enter'}
-      />
-      <details className="genre-questions" open={Object.keys(answers).length > 0 || undefined}>
-        <summary>Perguntas para descrever {isSubForm ? 'o subgênero' : 'o gênero'}</summary>
-        <div className="flex flex-col gap-2.5 pt-2">
-          {GENRE_QUESTIONS.map((q) => (
-            <TextArea key={q.id} label={q.q} value={answers[q.id] ?? ''} rows={2} maxLength={2000} onChange={(e) => setAnswers({ ...answers, [q.id]: e.target.value })} />
-          ))}
-        </div>
-      </details>
+      {!isMusic && <PickNames label="Música que lembra" kind="musica" value={music} onChange={setMusic} max={40} />}
+      <PickNames label={isMusic ? 'Exemplos de músicas e álbuns' : 'Exemplos de títulos'} kind={isMusic ? 'musica' : 'midia'} value={examples} onChange={setExamples} max={60} />
+      <p className="m-0 text-sm text-muted">A descrição, o sobre e as perguntas você escreve na própria página {isSubForm ? 'do subgênero' : 'do gênero'}.</p>
       <PhotoField label="Fotos e referências visuais" value={refs} onChange={setRefs} folder="generos" onUploaded={(r) => uploaded.current.push(r)} />
       <LinkListField label="Referências (links para ler, ver ou ouvir mais)" value={links} onChange={setLinks} max={50} />
       {error && (

@@ -255,7 +255,7 @@ export function SessionPage({ id }: { id: string }) {
         kind={['Treino', s.modality, s.focus].filter(Boolean).join(' · ')}
         title={s.name}
         subtitle={s.objective ?? undefined}
-        media={rows[0]?.ex?.media[0] ? <MediaView media={rows[0].ex.media[0]} className="item-hero-photo" /> : <ItemBadge><Dumbbell /></ItemBadge>}
+        media={rows[0]?.ex?.media[0] ? <MediaView media={rows[0].ex.media[0]} className="item-hero-photo" /> : rows[0]?.ex && movementOf(rows[0].ex) ? <MoveStage m={movementOf(rows[0].ex)!} caption={false} bare className="item-hero-photo" /> : <ItemBadge><Dumbbell /></ItemBadge>}
         facts={[
           { k: 'Dias', v: s.weekdays.length ? s.weekdays.map((d) => WEEKDAY_ABBR[d]).join(' · ') : 'sem dia fixo' },
           { k: 'Quando', v: [s.period, s.time].filter(Boolean).join(' · ') || '—' },
@@ -323,7 +323,7 @@ export function SessionPage({ id }: { id: string }) {
                       <span className="fit-step-n">{i + 1}</span>
                       <div className="sess-ex">
                         <button type="button" className="sess-ex-open" onClick={() => ex && openItem('exercicio', ex.id)}>
-                          {ex?.media[0] ? <MediaView media={ex.media[0]} className="sess-ex-media" /> : <NoDemo compact className="sess-ex-media fit-mini-nodemo" />}
+                          {ex?.media[0] ? <MediaView media={ex.media[0]} className="sess-ex-media" /> : ex && movementOf(ex) ? <MoveStage m={movementOf(ex)!} caption={false} bare className="sess-ex-media mv-mini" /> : <NoDemo compact className="sess-ex-media fit-mini-nodemo" />}
                           <span className="min-w-0 flex-1 text-left">
                             <b className="block">{ex?.name ?? 'Exercício excluído'}</b>
                             {ex?.region && <small className="block text-muted">{ex.region}</small>}

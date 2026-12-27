@@ -1,9 +1,9 @@
-import { MOVEMENTS, movementOf, similarMovements } from '@/domain/movement/library'
+import { isComposed, movementById, MOVEMENTS, movementOf, similarMovements } from '@/domain/movement/library'
 import { MoveStage, MoveStill, MuscleLine } from './MoveStage'
 
 /** No cadastro do exercício: o movimento reconhecido pelo nome já aparece; se não reconhecer, os parecidos para tocar. '' = automático, 'nenhum' = sem animação. */
 export function MoveField({ name, region, modality, value, onChange }: { name: string; region: string; modality: string; value: string; onChange: (v: string) => void }) {
-  const m = movementOf({ name, movement: value || null })
+  const m = movementOf({ name, movement: value || null, region, modality })
   if (!name.trim() && !value) return null
   return (
     <section className="mv-field" aria-label="Movimento">
@@ -12,7 +12,7 @@ export function MoveField({ name, region, modality, value, onChange }: { name: s
         <>
           <MoveStage m={m} />
           <MuscleLine m={m} />
-          <small>{value ? `Usando “${m.name}”.` : `Reconhecido pelo nome: “${m.name}”.`} O passo a passo já vem junto; escreva o seu só se quiser trocar.</small>
+          <small>{isComposed(m) ? `Animação criada para este exercício, com o gesto de “${movementById(m.id.slice(5))?.name}”. Se não for assim, escolha outro gesto aqui embaixo.` : value ? `Usando “${m.name}”.` : `Reconhecido pelo nome: “${m.name}”.`}{isComposed(m) ? '' : ' O passo a passo já vem junto; escreva o seu só se quiser trocar.'}</small>
         </>
       ) : value === 'nenhum' ? (
         <small>Sem animação.</small>

@@ -6,6 +6,7 @@ import { useCollection, useUpdate, useInsert } from '@/data/hooks'
 import { Button, EmptyState } from '@/design-system/components'
 import type { CalendarData } from '@/domain/calendar'
 import { HOBBY_STATUSES, type Hobby, type HobbyStatus } from '@/domain/entities'
+import { CatsButton, CatsEditor } from '../common/CatsEditor'
 import { agoLabel, categoryTree, fmtMinutes, HOBBY_STATUS_LABELS, hobbyCounts, hobbyStatusPatch, minutesInMonth, photosInOrder, splitCategory } from '@/domain/hobbies'
 import { addDaysISO, dayMonth, todayISO } from '@/lib/format'
 import { ForeignView } from '../catalog/ForeignView'
@@ -62,6 +63,7 @@ export function HobbiesPage() {
   const insertHobby = useInsert('hobbies')
   const [show, setShow] = useState<Show>('todos')
   const [category, setCategory] = useState('')
+  const [catsOpen, setCatsOpen] = useState(false)
   const [subcat, setSubcat] = useState('')
   const [find, setFind] = useState('')
   const [onlyFav, setOnlyFav] = useState(false)
@@ -129,6 +131,26 @@ export function HobbiesPage() {
             {hobbies.length > 0 && <FavFilter on={onlyFav} onChange={setOnlyFav} label="Só os hobbies favoritos" />}
             <ViewTabs label="Visualização dos hobbies" options={OPTIONS} enabled={views.enabled} value={view} onChange={setPicked} />
             {cats.length > 0 && <FilterSelect label="Categoria" value={category} onChange={(v) => (setCategory(v), setSubcat(''))} options={cats.map((x) => ({ value: x.cat, label: x.cat }))} />}
+            {cats.length > 0 && <CatsButton onClick={() => setCatsOpen(true)} />}
+            {catsOpen && (
+              <CatsEditor
+                page="Hobbies"
+                canAdd={false}
+                hint="Os hobbies acompanham o nome novo. Uma categoria nova aparece aqui quando você a escolhe num hobby."
+                rows={cats.map((x) => ({ id: x.cat, name: x.cat }))}
+                count={(id) => ((n) => `${n} ${n === 1 ? 'hobby' : 'hobbies'}`)(hobbies.filter((x) => splitCategory(x.category).cat === id).length)}
+                onSave={(l) => {
+                  for (const x of hobbies) {
+                    const c = splitCategory(x.category)
+                    const now = l.find((r) => r.id === c.cat)?.name
+                    if (c.cat && now !== c.cat) update.mutate({ id: x.id, patch: { category: now ? [now, c.sub].filter(Boolean).join(' · ') : null } })
+                  }
+                  setCategory('')
+                  setSubcat('')
+                }}
+                onClose={() => setCatsOpen(false)}
+              />
+            )}
             {subs.length > 0 && (
               <>
                 <span className="text-muted" aria-hidden="true">

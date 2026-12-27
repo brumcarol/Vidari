@@ -63,7 +63,7 @@ test('Lista padrão e editar pela cápsula: Pendências Notion com a barra; stat
   await withDemo(page)
   await page.goto('/pendencias')
   await page.getByRole('group', { name: 'Jeito da lista' }).getByRole('button', { name: 'Notion' }).click()
-  await expect(page.getByRole('button', { name: /^Classificar/ })).toBeVisible()
+  await expect(page.getByRole('button', { name: /^Ordenar/ })).toBeVisible()
   await expect(page.getByRole('button', { name: /^Agrupar/ })).toBeVisible()
   await expect(page.locator('.nt-foot')).toContainText('pendência')
   // Explorar: a cápsula “Quero conhecer” troca o status ali mesmo
@@ -165,9 +165,9 @@ test('Páginas principais como painel: blocos, Personalizar (mostrar, ordem), l�
   const edge = page.getByRole('button', { name: /^Largura de Para hoje/ })
   if (await edge.isVisible()) {
     await edge.focus()
-    await page.keyboard.press('ArrowRight')
-    await page.keyboard.press('ArrowRight')
-    await expect.poll(async () => (await hoje.boundingBox())!.width).toBeGreaterThan(w0 + 10)
+    await page.keyboard.press('ArrowLeft')
+    await page.keyboard.press('ArrowLeft')
+    await expect.poll(async () => (await hoje.boundingBox())!.width).toBeLessThan(w0 - 10)
   }
   await page.getByRole('button', { name: 'Pronto' }).click()
   const order = await page.locator('.hub-blk').evaluateAll((els) => els.map((e) => e.getAttribute('aria-label')))

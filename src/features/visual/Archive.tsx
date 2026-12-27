@@ -4,6 +4,7 @@ import { Button, ColorField, Dialog, SelectField, TextArea, TextField } from '@/
 import { TagInput } from '@/design-system/components/TagInput'
 import { useInsert, useRemove, useUpdate } from '@/data/hooks'
 import { enqueue } from '@/data/write-queue'
+import { CatsButton, CatsEditor } from '../common/CatsEditor'
 import type { VisualCategory, VisualRef } from '@/domain/entities'
 import { colorName, matches } from '@/domain/visual'
 import { usePhotoUrl } from '@/data/media'
@@ -32,6 +33,9 @@ export function ArchivePart({ v }: { v: Visual }) {
   const [q, setQ] = useState('')
   const [f, setF] = useState<F>('todas')
   const [tag, setTag] = useState('')
+  const updateCat = useUpdate('visual_categories')
+  const removeCat = useRemove('visual_categories')
+  const [catsOpen, setCatsOpen] = useState(false)
   const [catEdit, setCatEdit] = useState<VisualCategory | 'nova' | null>(null)
   const cat = nav.aba ?? ''
   const catMap = useMemo(() => new Map(v.categories.map((c) => [c.id, c])), [v.categories])
@@ -85,6 +89,24 @@ export function ArchivePart({ v }: { v: Visual }) {
           <Button size="sm" variant="ghost" onClick={() => setCatEdit(catMap.get(cat)!)}>
             Editar categoria
           </Button>
+        )}
+        {v.categories.length > 0 && <CatsButton onClick={() => setCatsOpen(true)} />}
+        {catsOpen && (
+          <CatsEditor
+            page="Arquivo visual"
+            canAdd={false}
+            hint="Tirar uma categoria nunca apaga as imagens."
+            rows={v.categories.filter((c) => !c.archived).map((c) => ({ id: c.id, name: c.name }))}
+            count={(id) => ((n) => `${n} ${n === 1 ? 'imagem' : 'imagens'}`)(v.refs.filter((r) => r.categoryIds.includes(id)).length)}
+            onSave={(l) => {
+              for (const c of v.categories.filter((x) => !x.archived)) {
+                const now = l.find((r) => r.id === c.id)
+                if (!now) removeCat.mutate(c, 'Categoria excluída')
+                else if (now.name !== c.name) updateCat.mutate({ id: c.id, patch: { name: now.name } })
+              }
+            }}
+            onClose={() => setCatsOpen(false)}
+          />
         )}
       </ToolbarRow>
       {!list.length ? (

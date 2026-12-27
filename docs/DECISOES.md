@@ -1269,3 +1269,9 @@ Ela não quis Materiais e Biblioteca iguais ao Fichário: viraram páginas comun
 - `common/LateToggle.tsx` guarda a escolha por lugar (preferência `atrasadas`): na página inicial começam escondidas, nas páginas começam à mostra.
 - “Ainda posso gastar” = saldo disponível − contas a pagar do mês e atrasadas; o limite entra só se for menor. Limite por soma de categorias conta só os gastos dessas categorias.
 - Largura: o botão do topo usa a mesma medida da beirada que se arrasta (por página, no aparelho). O Fichário já ocupa a tela toda.
+
+## D297 — Um editor de categorias, medidas de compra e exercícios animados sozinhos (28/12)
+- `common/CatsEditor` é o único editor de categorias das páginas (o `CategoryDialog` saiu). Tirar uma categoria nunca apaga os itens.
+- `UnitSelect` e `UNITS` valem para listas, compras e estoque; `intoStock` converte só entre medidas compatíveis (kg/g, L/ml).
+- `composeMovement` monta a animação do exercício que não é reconhecido, a partir de um gesto e dos músculos da região; o que ela escolher à mão ganha.
+- Materiais do hobby nas Compras são o mesmo item por `entity_links`: o gasto só entra em Finanças ao marcar comprado.

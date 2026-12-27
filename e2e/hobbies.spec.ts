@@ -110,8 +110,7 @@ test('Hobbies: criar, diário, fotos com legenda e capa, wishlist, links, Calend
   await page.getByLabel('Status', { exact: true }).selectOption('tudo')
   await page.getByRole('group', { name: 'Agrupar por' }).getByRole('button', { name: 'Categoria' }).click()
   await expect(page.getByRole('region', { name: 'Hobby: Desenho' }).getByRole('button', { name: 'pincel chato', exact: true })).toBeVisible()
-  await page.getByRole('button', { name: /^Categoria:/ }).click()
-  await page.getByRole('group', { name: 'Categorias' }).getByRole('button', { name: /^Casa/ }).click()
+  await page.getByLabel('Categoria', { exact: true }).selectOption({ label: 'Casa' })
   await expect(page.getByRole('region', { name: 'Hobby: Desenho' })).toHaveCount(0)
   await page.goto('/hobbies')
   // o último praticado fica em destaque, com os dias; a foto entra no mural

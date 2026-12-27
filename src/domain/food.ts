@@ -112,6 +112,21 @@ export function convertQty(qty: number, from: string | null | undefined, to: str
   return null
 }
 
+/** As medidas para escolher (28/12). */
+export const UNITS = ['un', 'g', 'kg', 'ml', 'L', 'pacote', 'caixa', 'lata', 'garrafa', 'dúzia', 'maço']
+
+/**
+ * Quanto uma compra soma no Estoque, na medida em que ele conta (500 g num produto em kg = 0,5).
+ * Produto ainda sem medida e sem quantidade passa a contar na medida da compra; medidas que não conversam (500 g num que conta em pacote) somam as embalagens.
+ */
+export function intoStock(qty: number, unit: string | null | undefined, item: Pick<FoodItem, 'unit' | 'stock'>, packs = 1): { qty: number; unit?: string } {
+  const u = (unit ?? '').trim()
+  if (!u) return { qty }
+  if (!item.unit && !((item.stock ?? 0) > 0)) return { qty, unit: u }
+  const c = convertQty(qty, u, item.unit || 'un')
+  return { qty: c ?? (/^(mg|g|kg|ml|l)$/i.test(u) ? packs : qty) }
+}
+
 /** Uma necessidade: quanto de uma coisa e para quê. */
 export interface Need { itemId: string; qty: number; unit: string | null; source: { t: string; id: string | null; label: string } }
 
@@ -138,6 +153,18 @@ export function needsOf(item: FoodItem, servings: number, byId: Map<string, Food
     const own = it.unit ? convertQty(qty, ing.unit, it.unit) : null
     return [own != null ? { itemId: it.id, qty: own, unit: it.unit ?? null, source } : { itemId: it.id, qty, unit: ing.unit ?? it.unit ?? null, source }]
   })
+}
+
+/** O prato montado como receita (28/12): cada parte vira um ingrediente, com as porções dela, e o preparo junta o de cada uma. */
+export function dishAsRecipe(it: Pick<FoodItem, 'parts' | 'steps'>, byId: Map<string, FoodItem>): Pick<FoodItem, 'kind' | 'category' | 'parts' | 'ingredients' | 'steps'> {
+  const parts = it.parts.map((p) => byId.get(p.id)).filter((p): p is FoodItem => !!p)
+  return {
+    kind: 'preparo',
+    category: 'receitas:principal',
+    parts: [],
+    ingredients: parts.map((p) => ({ id: p.id, qty: p.servings || 2, unit: 'porções' })),
+    steps: it.steps.length ? it.steps : parts.flatMap((p) => p.steps.map((s) => `${p.name}: ${s}`)),
+  }
 }
 
 /** Dá para fazer com o que tem? Só diz que sim quando a quantidade de tudo está no Estoque; o que não tem controle não é adivinhado. */

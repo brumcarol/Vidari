@@ -1,7 +1,8 @@
 import { useRef, useState } from 'react'
-import { ImagePlus, Star, X } from 'lucide-react'
+import { Crop, ImagePlus, Star, X } from 'lucide-react'
 import { MediaError, uploadPhoto, usePhotoUrl } from '@/data/media'
 import { cn } from '@/lib/cn'
+import { PhotoEditor } from '../wardrobe/PhotoEditor'
 
 /** Mostra uma foto guardada (pasta privada, modo local ou link). */
 export function Photo({ src, alt, className, fallback }: { src: string | null | undefined; alt: string; className?: string; fallback?: React.ReactNode }) {
@@ -20,6 +21,7 @@ export function PhotoField({ label, value, onChange, folder, max = 8, onUploaded
   const input = useRef<HTMLInputElement>(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [crop, setCrop] = useState<number | null>(null)
   const pick = async (files: FileList | null) => {
     if (!files?.length) return
     setBusy(true)
@@ -52,6 +54,9 @@ export function PhotoField({ label, value, onChange, folder, max = 8, onUploaded
                 <Star className="h-3.5 w-3.5" />
               </button>
             )}
+            <button type="button" className="photo-act photo-act-crop" aria-label={`Enquadrar a foto ${i + 1}`} title="Enquadrar a foto" onClick={() => setCrop(i)}>
+              <Crop className="h-3.5 w-3.5" />
+            </button>
             <button type="button" className="photo-act" aria-label={`Tirar a foto ${i + 1}`} onClick={() => onChange(value.filter((_, j) => j !== i))}>
               <X className="h-3.5 w-3.5" />
             </button>
@@ -65,6 +70,18 @@ export function PhotoField({ label, value, onChange, folder, max = 8, onUploaded
         )}
       </div>
       <input ref={input} type="file" accept="image/*" multiple hidden aria-label={`Enviar ${label.toLowerCase()}`} onChange={(e) => void pick(e.target.files)} />
+      {crop !== null && value[crop] && (
+        <PhotoEditor
+          open
+          onOpenChange={(o) => !o && setCrop(null)}
+          src={value[crop]!}
+          onApply={async (file) => {
+            const ref = await uploadPhoto(file, folder)
+            onUploaded?.(ref)
+            onChange(value.map((p, j) => (j === crop ? ref : p)))
+          }}
+        />
+      )}
       {error && (
         <p role="alert" className="m-0 text-xs text-[color:var(--v-status-atrasado)]">
           {error}

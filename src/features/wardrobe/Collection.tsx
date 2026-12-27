@@ -113,9 +113,9 @@ export function CollectionPart({ w, racks }: { w: Wardrobe; racks: boolean }) {
         <CountChips
           label="Categorias"
           value={cat}
-          onChange={(c) => (setCat(c), c !== 'todas' && view === 'gallery' && views.setView('cards'))}
+          onChange={(v) => { const c = v === cat ? 'todas' : v; return (setCat(c), c !== 'todas' && view === 'gallery' && views.setView('cards')) }}
           className="chip-scroll"
-          options={[{ value: 'todas', label: 'Todas', n: base.length }, ...cats.map((c) => ({ value: c.key, label: c.name, n: base.filter((i) => i.category === c.key).length, color: c.color })).filter((c) => c.n > 0 || c.value === cat)]}
+          options={[...cats.map((c) => ({ value: c.key, label: c.name, n: base.filter((i) => i.category === c.key).length, color: c.color })).filter((c) => c.n > 0 || c.value === cat)]}
         />
       </div>
       <div className="gr-filters" role="group" aria-label="Filtros">

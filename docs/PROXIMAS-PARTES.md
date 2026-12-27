@@ -576,7 +576,7 @@ O que ela gostou é para fazer IGUAL à prévia (`https://claude.ai/artifact/F6U
 ### Pedidos de 27/12 (3), item por item. (P) = precisa de prévia aprovada antes
 114. (P) Exercícios: boneca mais bonita e movimentos melhores.
 115. (P) Catálogo de exercícios único: os prontos e os dela juntos. Filtros Musculação, Yoga, Postura, Alongamento e Pilates; em Musculação filtra por músculo e ela escolhe quais músculos aparecem no filtro.
-116. Exercício novo: o app cria a animação no mesmo modelo dos outros.
+116. ✔ Exercício novo: o app cria a animação no mesmo modelo dos outros.
 117. ✔ Rotina da casa: só nos dias em que a tarefa foi colocada. No dia, só as coisas do dia e, no fim, as atrasadas com “atrasada” escrito.
 118. ✔ Bloco Casa da página inicial: tarefas do dia da casa, com ordem que ela muda.
 119. ✔ Tarefas de todo dia e as organizadas em Montar a rotina aparecem no Calendário, na Rotina da casa e na rotina geral. Montar a rotina e o Catálogo organizam as outras páginas. Hoje a semanal e a mensal da casa não mostram nada.
@@ -584,24 +584,24 @@ O que ela gostou é para fazer IGUAL à prévia (`https://claude.ai/artifact/F6U
 121. ✔ Tirar o “Hoje” ao lado de “Tudo” em Finanças e em Compras; fica a visão de tudo.
 122. ✔ “Ainda posso gastar”: conferir o cálculo, parece errado.
 123. (P) Wishlist: tirar o valor total do cabeçalho; Agrupar, títulos dos grupos, cartões e fotos mais bonitos. As fotos dos catálogos também.
-124. O botão de categorias das Compras (e o jeito de editar nele) em todas as páginas que têm categorias.
-125. Compras: Kanban e Galeria com os mesmos filtros das outras visualizações.
-126. Listas de compras: escolher quanto e a unidade de medida (500 g, 2 kg…); o Estoque conta cada grama.
-127. Escrever lista: opções Limpeza e Espiritualidade também.
+124. ✔ O botão de categorias das Compras (e o jeito de editar nele) em todas as páginas que têm categorias.
+125. ✔ Compras: Kanban e Galeria com os mesmos filtros das outras visualizações.
+126. ✔ Listas de compras: escolher quanto e a unidade de medida (500 g, 2 kg…); o Estoque conta cada grama.
+127. ✔ Escrever lista: opções Limpeza e Espiritualidade também.
 128. (P) Alimentação: blocos iguais aos da página inicial.
-129. Enquadrar a foto nas receitas e em todas as fotos que ela coloca.
+129. ✔ Enquadrar a foto nas receitas e em todas as fotos que ela coloca.
 130. (P) Receitas: lista nova (está na antiga), cartões mais bonitos e o mesmo botão de categorias.
-131. Biblioteca da Alimentação: tirar a opção “Ingredientes e produtos”.
-132. Prato montado pode virar receita.
+131. ✔ Biblioteca da Alimentação: tirar a opção “Ingredientes e produtos”.
+132. ✔ Prato montado pode virar receita.
 133. (P) Treino: a animação não aparece na página do treino; iniciar, fazer e finalizar mais bonitos.
 134. (P) Treinos: sai a aba Evolução e entra a subpágina Evolução, com medidas e foto toda semana, para comparar.
 135. (P) Médicos: Profissionais e Especialidades viram subpáginas; a especialidade perde a aba Profissionais e se liga ao catálogo; Médicos fica com A fazer, Agendados e Realizados de todos. Botões alinhados, sem tanto espaço.
-136. Guarda-roupa: tirar o botão “Todas” (é a única opção).
-137. Gênero e subgênero: músicas que lembram e exemplos escolhidos entre os que ela tem no app; escrever sobre na própria página, não na lateral.
+136. ✔ Guarda-roupa: tirar o botão “Todas” (é a única opção).
+137. ✔ Gênero e subgênero: músicas que lembram e exemplos escolhidos entre os que ela tem no app; escrever sobre na própria página, não na lateral.
 138. (P) Blocos das páginas que ainda não estão no estilo da inicial.
 139. (P) Músicas: outro jeito de mostrar, mais bonito.
-140. Álbum e playlist: escolher músicas que ela tem ou adicionar outras, que entram também em Músicas.
-141. Materiais (Hobbies) vão para lista de compras, ligados a Finanças.
+140. ✔ Álbum e playlist: escolher músicas que ela tem ou adicionar outras, que entram também em Músicas.
+141. ✔ Materiais (Hobbies) vão para lista de compras, ligados a Finanças.
 142. (P) Hobbies: a visualização ficou feia.
 143. (P) Explorar: ficou tudo um bloco só; ela não gostou.
 144. ✔ Botão de esconder atrasadas em todos os lugares de rotina.
@@ -609,7 +609,15 @@ O que ela gostou é para fazer IGUAL à prévia (`https://claude.ai/artifact/F6U
 146. ✔ Página inicial: Rotina = a de hoje, sem casa nem beleza; Hábitos = os de hoje; Casa e Beleza = as tarefas do dia, com o botão mostrar atrasadas; Espiritualidade = a rotina do dia; “Treinos de hoje” vira “Treino”. Tarefa diária atrasada não repete: aparece uma só e o check vale para os dois dias.
 147. (P) Livros: ficou muito grande e com um bloco no fundo.
 148. (P) Diário de leitura: subpágina Caderno (o fichário na página toda, com menu entre os livros e folheando). No Diário, cartão para o Caderno, blocos de pilha do mês e do ano com filtro de datas e, embaixo, capas, linha do tempo e estatísticas. A paginazinha e a lateral dos livros no caderno estão estranhas.
-149. Fichário: divisórias proporcionais à página.
+149. ✔ Fichário: divisórias proporcionais à página.
 150. ✔ Poder alargar todas as páginas, também com o menu encolhido.
 151. ✔ Blocos de contagem da página inicial: poder mudar a ordem.
 152. (P) Estudos: os tópicos também têm as divisórias dos subtópicos; todas as divisórias (fichário de Estudos e caderno do Diário de leitura) mais bonitas.
+
+**Resposta dela à prévia de 27/12 (28/12), a refazer na prévia antes de ir para o app:**
+- 114: a boneca ainda mais bonita (a da prévia ficou feia e esquisita); o movimento está bom, mas com mais naturalidade.
+- 143: em Explorar falta o botão de categorias; sem barra de rolagem à vista, com a rolagem natural.
+- 148: no Diário de leitura as capas estão boas; pôr também a visualização Livro (a que já fizemos).
+- 148: o caderno fica como o fichário que ela já usa (visualização da folha igual); entra só o menu para ir a outros livros, como na prévia, sem mexer no resto.
+- 152: a página de blocos das divisórias é a que ela não gostou; blocos mais bonitos.
+- Resposta à prévia nova (28/12): divisórias (152) aprovadas; caderno (148) aprovado, com o menu “Meus livros” encolhido, que abre ao passar a seta. Boneca (114): ela não gosta de nenhuma das desenhadas; quer outra, bonita, com movimento mais natural, mantendo o rosa no músculo que trabalha.

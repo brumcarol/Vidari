@@ -32,4 +32,13 @@ describe('exercícios em movimento', () => {
       }
     }
   })
+  it('exercício que não está na biblioteca: monta a animação pelo gesto, pelo peso e pelo músculo', () => {
+    const m = movementOf({ name: 'Swing com kettlebell', region: 'Glúteos', modality: 'Musculação' })!
+    expect(m.id).toBe('novo:terra')
+    expect([m.name, m.prop, m.muscles]).toEqual(['Swing com kettlebell', 'halter', ['gluteo']])
+    expect(movementOf({ name: 'Inventado por mim', region: 'Ombros', modality: 'Musculação' })?.region).toBe('Ombros')
+    expect(movementOf({ name: 'Natação' })).toBeUndefined()
+    // o texto é do gesto parecido: não entra sozinho no passo a passo
+    expect(howToDo({ name: 'Swing com kettlebell', steps: [] })).toEqual({ steps: [], care: null })
+  })
 })

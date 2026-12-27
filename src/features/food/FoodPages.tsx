@@ -9,7 +9,8 @@ import { ArrowDown, ArrowUp, Check, ChefHat, ChevronLeft, ChevronRight, Copy, Pe
 import { Button, Dialog, SelectField, TextField } from '@/design-system/components'
 import { pageByKey } from '@/config/navigation'
 import type { FoodItem, FoodMeal, MealItem, MealSlot } from '@/domain/entities'
-import { addDays, consolidate, isRecipe, DEFAULT_FOOD_CATS, fmtMoney, fmtQty, MEAL_SLOT_ICONS, MEAL_SLOT_LABELS, needsOf, needsOfMeals, PLAN_SLOTS, restockQty, SPLIT_SLOTS, STARTER_ITEMS, stockState, STOCK_STATE_COLORS, STOCK_STATE_LABELS, avgUnitPrice, purchasesOf, weekStart, type FoodCat } from '@/domain/food'
+import { CatsButton } from '../common/CatsEditor'
+import { addDays, consolidate, dishAsRecipe, isRecipe, DEFAULT_FOOD_CATS, fmtMoney, fmtQty, MEAL_SLOT_ICONS, MEAL_SLOT_LABELS, needsOf, needsOfMeals, PLAN_SLOTS, restockQty, SPLIT_SLOTS, STARTER_ITEMS, stockState, STOCK_STATE_COLORS, STOCK_STATE_LABELS, avgUnitPrice, purchasesOf, weekStart, type FoodCat } from '@/domain/food'
 import { todayISO } from '@/lib/format'
 import { cn } from '@/lib/cn'
 import { PageHeader } from '../common/PageHeader'
@@ -651,7 +652,7 @@ function Library({ food, onOpen }: { food: Food; onOpen: (id: string) => void })
   const [cats, setCats] = useState(false)
   const [build, setBuild] = useState(false)
   const fold = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
-  const inCat = (it: FoodItem) => (cat === 'todas' ? true : cat === 'montagens' ? it.kind === 'montagem' : cat === 'ing' ? it.kind === 'ingrediente' || it.kind === 'produto' : it.category === cat)
+  const inCat = (it: FoodItem) => (cat === 'todas' ? true : cat === 'montagens' ? it.kind === 'montagem' : it.category === cat)
   // as receitas completas têm a página delas (23/12)
   // só o que é de comer e beber: produto da casa fica no Estoque da casa (27/12)
   const lib = food.items.filter((it) => !isRecipe(it) && (it.kind !== 'produto' || (food.stockCatOf(it)?.group ?? 'casa') !== 'casa'))
@@ -685,7 +686,7 @@ function Library({ food, onOpen }: { food: Food; onOpen: (id: string) => void })
           <Button variant="secondary" onClick={() => setBuild(true)}>
             <ChefHat aria-hidden className="h-4 w-4" /> Montar prato
           </Button>
-          <Button onClick={() => setAdding(cat === 'ing' ? { kind: 'ingrediente' } : cur ? { kind: cur.kind, category: cur.kind === 'preparo' ? cur.id : null } : { kind: 'preparo' })}>
+          <Button onClick={() => setAdding(cur ? { kind: cur.kind, category: cur.kind === 'preparo' ? cur.id : null } : { kind: 'preparo' })}>
             <Plus aria-hidden className="h-4 w-4" /> Novo{cur ? ` em ${cur.label}` : ''}
           </Button>
         </span>
@@ -695,11 +696,9 @@ function Library({ food, onOpen }: { food: Food; onOpen: (id: string) => void })
           label="Categorias"
           value={cat}
           onChange={setCat}
-          options={[{ value: 'todas', label: 'Todas', n: lib.length }, ...libCats.map((c) => ({ value: c.id, label: c.label, n: lib.filter((i) => i.category === c.id).length })), { value: 'montagens', label: 'Montagens', n: lib.filter((i) => i.kind === 'montagem').length }, { value: 'ing', label: 'Ingredientes e produtos', n: lib.filter((i) => i.kind === 'ingrediente' || i.kind === 'produto').length }]}
+          options={[{ value: 'todas', label: 'Todas', n: lib.length }, ...libCats.map((c) => ({ value: c.id, label: c.label, n: lib.filter((i) => i.category === c.id).length })), { value: 'montagens', label: 'Montagens', n: lib.filter((i) => i.kind === 'montagem').length }]}
         />
-        <button type="button" className="chip chip-ico" aria-label="Editar categorias" title="Editar categorias" onClick={() => setCats(true)}>
-          <Settings2 aria-hidden />
-        </button>
+        <CatsButton onClick={() => setCats(true)} />
       </div>
       {!food.items.length && !food.loading && (
         <div className="fd-alert">
@@ -878,7 +877,8 @@ function Builder({ food, onClose, onOpen }: { food: Food; onClose: () => void; o
     const it = food.byId.get(n.itemId)
     return it?.stock != null && it.stock < n.need
   })
-  const save = () => food.insertItem.mutate({ ...montagem, name: (name.trim() || auto || 'Montagem').slice(0, 200), category: null } as never)
+  const [asRecipe, setAsRecipe] = useState(false)
+  const save = () => food.insertItem.mutate(asRecipe ? ({ ...montagem, ...dishAsRecipe(montagem, food.byId), name: (name.trim() || auto || 'Meu prato').slice(0, 200) } as never) : { ...montagem, name: (name.trim() || auto || 'Montagem').slice(0, 200), category: null } as never)
   return (
     <Dialog side open onOpenChange={(o) => !o && onClose()} title="Montar prato" wide>
       <div className="fd-pills mb-3" role="group" aria-label="Tipo de prato">
@@ -947,8 +947,11 @@ function Builder({ food, onClose, onOpen }: { food: Food; onClose: () => void; o
             Nome da montagem
             <input value={name} maxLength={200} onChange={(e) => setName(e.target.value)} placeholder={auto || 'ex.: Frango com arroz'} />
           </label>
+          <label className="mt-2 flex items-center gap-2 text-sm">
+            <input type="checkbox" checked={asRecipe} onChange={(e) => setAsRecipe(e.target.checked)} /> Guardar como receita
+          </label>
           <Button className="mt-2 w-full" disabled={!ok} onClick={() => (save(), onClose())}>
-            Salvar montagem
+            {asRecipe ? 'Salvar receita' : 'Salvar montagem'}
           </Button>
           <div className="fd-when">
             <DayPicker label="Dia" value={day} onChange={setDay} text={`${wd(day)}, ${dm(day)}`} />

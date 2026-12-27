@@ -15,7 +15,7 @@ import { NO_DATES, wishItem } from '../catalog/adapters'
 import type { GItem } from '../catalog/ItemViews'
 import { allViewOptions, type AnyView } from '../catalog/options'
 import { CardMenu } from '../common/CardMenu'
-import { CategoryDialog, CategoryMenu, type Category } from '../common/CategoryDialog'
+import { CatsButton, CatsEditor } from '../common/CatsEditor'
 import { FavFilter } from '../common/FavFilter'
 import { MyOrderScope, useMyOrder } from '../common/MyOrder'
 import { PageHeader } from '../common/PageHeader'
@@ -58,7 +58,7 @@ export function WishlistPage() {
   const reviews = useCollection('reviews').data ?? []
   const update = useUpdate('wishlist_items')
   const insert = useInsert('wishlist_items')
-  const { cats, add, edit, remove: removeCat } = useWishCats()
+  const { cats, saveAll } = useWishCats()
   const { value: pref, save } = usePreference<{ by: By } & Record<string, unknown>>('wishlist-agrupar', { by: 'prio' })
   const by = BYS.some((b) => b.value === pref.by) ? pref.by : 'prio'
   const [status, setStatus] = useState<StatusFilter>('aberto')
@@ -68,7 +68,7 @@ export function WishlistPage() {
   const [creating, setCreating] = useState(false)
   const [buying, setBuying] = useState<Wish | null>(null)
   const [writer, setWriter] = useState<WriterTarget | null>(null)
-  const [editingCat, setEditingCat] = useState<Category | 'nova' | null>(null)
+  const [catsOpen, setCatsOpen] = useState(false)
   const views = usePageViews('wishlist', 'wishlist_items', OPTIONS, DEFAULTS)
   const [picked, setPicked] = useState<WView | null>(null)
   const view: WView = picked && views.enabled.includes(picked) ? picked : (views.enabled[0] ?? 'board')
@@ -271,7 +271,8 @@ export function WishlistPage() {
             </div>
           )}
           <div className="wsh-filters">
-            <CategoryMenu cats={cats} value={cat} onChange={setCat} onEdit={(c) => setEditingCat(c)} onNew={() => setEditingCat('nova')} counts={counts} />
+            <PillSelect label="Categoria" value={cat} neutral="tudo" onChange={setCat} options={[{ value: 'tudo', label: 'todas' }, ...cats.map((c) => ({ value: c.id, label: counts[c.id] ? `${c.name} (${counts[c.id]})` : c.name }))]} />
+            <CatsButton onClick={() => setCatsOpen(true)} />
             <PillSelect label="Status" value={status} neutral="aberto" onChange={setStatus} options={[{ value: 'aberto', label: 'em aberto' }, ...WISH_STATUSES.map((s) => ({ value: s, label: WISH_STATUS_LABELS[s].toLowerCase() })), { value: 'tudo', label: 'todos' }]} />
             <FavFilter on={onlyFav} onChange={setOnlyFav} />
           </div>
@@ -322,15 +323,16 @@ export function WishlistPage() {
       <WishDialog item={null} creating={creating} area={newArea} onOpenChange={(o) => !o && setCreating(false)} />
       <WishBuyDialog wish={buying} wishes={wishes} onClose={() => setBuying(null)} />
       <ReviewWriter target={writer} onClose={() => setWriter(null)} />
-      <CategoryDialog
-        open={!!editingCat}
-        cat={editingCat === 'nova' ? null : editingCat}
-        eyebrow="Wishlist"
-        taken={cats.map((c) => c.name)}
-        onSave={(c) => (editingCat === 'nova' ? setCat(add(c)) : editingCat && edit(editingCat.id, c))}
-        onDelete={editingCat && editingCat !== 'nova' && !isBuiltinWishCat(editingCat.id) ? () => (removeCat(editingCat.id), setCat('tudo')) : undefined}
-        onClose={() => setEditingCat(null)}
-      />
+      {catsOpen && (
+        <CatsEditor
+          page="Wishlist"
+          hint="O que era de uma categoria que você tirar vai para Outros."
+          rows={cats.map((c) => ({ ...c, locked: isBuiltinWishCat(c.id) }))}
+          count={(id) => `${counts[id] ?? 0} ${counts[id] === 1 ? 'desejo' : 'desejos'}`}
+          onSave={(l) => (saveAll(l.map((r) => ({ id: r.id, name: r.name, color: r.color ?? '#8b6bb8' }))), !l.some((r) => r.id === cat) && setCat('tudo'))}
+          onClose={() => setCatsOpen(false)}
+        />
+      )}
     </MyOrderScope>
   )
 }

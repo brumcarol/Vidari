@@ -29,6 +29,7 @@ import { WriteQ, WritingArea, WritingStyleToggle } from '../reviews/WritingBox'
 import { LinksPanel, SpentHere } from '../links/LinksPanel'
 import { useWritingStyle } from '../reviews/writing'
 import { PrefNotes } from '../common/SectionedNote'
+import { MaterialsToBuy } from './MaterialsToBuy'
 
 const sid = () => newId().slice(0, 8)
 type HobbyTab = 'diario' | 'notas' | 'fotos' | 'materiais' | 'aprender' | 'ligacoes'
@@ -136,6 +137,7 @@ export function HobbyPage({ hobby, onBack }: { hobby: Hobby; onBack: () => void 
               <>
                 <section className="card flex flex-col gap-2" aria-label="Materiais">
                   <TagInput label="Materiais" values={materialsOf(hobby.materials)} onChange={(v) => patch({ materials: materialsToText(v) })} max={80} maxLength={200} placeholder="+ material e Enter" />
+                  <MaterialsToBuy hobby={hobby} />
                 </section>
                 <Wishlist hobby={hobby} />
               </>

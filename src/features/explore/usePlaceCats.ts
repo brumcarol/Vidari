@@ -27,5 +27,14 @@ export function usePlaceCats() {
     if (old) for (const p of places) if (placeCatOf([old], p.kind)) update.mutate({ id: p.id, patch: { kind: null } })
     save({ list: cats.filter((x) => x.id !== id) })
   }
-  return { cats, add, edit, remove }
+  /** O editor de categorias (28/12): a lista inteira de uma vez; os lugares acompanham o nome novo, e os de uma tirada ficam sem categoria. */
+  const saveAll = (list: PlaceCat[]) => {
+    for (const old of cats) {
+      const now = list.find((x) => x.id === old.id)
+      if (now?.name === old.name) continue
+      for (const p of places) if (placeCatOf([old], p.kind)) update.mutate({ id: p.id, patch: { kind: now?.name ?? null } })
+    }
+    save({ list })
+  }
+  return { cats, add, edit, remove, saveAll }
 }

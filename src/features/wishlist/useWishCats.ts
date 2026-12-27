@@ -23,5 +23,11 @@ export function useWishCats() {
     for (const w of items) if (w.area === `c:${id}`) update.mutate({ id: w.id, patch: { area: null } })
     save({ list: cats.filter((x) => x.id !== id) })
   }
-  return { cats, add, edit, remove }
+  /** O editor de categorias (28/12): a lista inteira de uma vez. O que era de uma categoria tirada vai para Outros. */
+  const saveAll = (list: WishCat[]) => {
+    const gone = cats.filter((c) => !isBuiltinWishCat(c.id) && !list.some((x) => x.id === c.id))
+    for (const w of items) if (gone.some((c) => w.area === `c:${c.id}`)) update.mutate({ id: w.id, patch: { area: null } })
+    save({ list })
+  }
+  return { cats, add, edit, remove, saveAll }
 }

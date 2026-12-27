@@ -8,7 +8,7 @@ import type { CalendarData } from '@/domain/calendar'
 import { PLACE_AGAIN_LABELS, PLACE_STATUS_LABELS, type Place } from '@/domain/entities'
 import { citiesOf, kindsOf, mapLink, placeCatOf, placeCounts, placeMoney, placeScore, placeState, stars, visitExpenses, type PlaceState } from '@/domain/places'
 import { priceLabel } from '../house/WishDialog'
-import { CategoryDialog, CategoryMenu, type Category } from '../common/CategoryDialog'
+import { CatsButton, CatsEditor } from '../common/CatsEditor'
 import { usePlaceCats } from './usePlaceCats'
 import { DuoIcon, Icon } from '@/design-system/icons/Icon'
 import { todayISO } from '@/lib/format'
@@ -67,8 +67,8 @@ export function ExplorePage() {
   const [picked, setPicked] = useState<EView | null>(null)
   const view: EView = picked && views.enabled.includes(picked) ? picked : (views.enabled[0] ?? 'cards')
   const [kind, setKind] = useState('tudo')
-  const { cats, add, edit, remove } = usePlaceCats()
-  const [editingCat, setEditingCat] = useState<Category | 'nova' | null>(null)
+  const { cats, saveAll } = usePlaceCats()
+  const [catsOpen, setCatsOpen] = useState(false)
   const [find, setFind] = useState('')
   const [onlyFav, setOnlyFav] = useState(false)
   const [openId, setOpenId] = useState<string | null>(null)
@@ -197,7 +197,7 @@ export function ExplorePage() {
           </PillGroup>
           <FavFilter on={onlyFav} onChange={setOnlyFav} label="Só os lugares favoritos" />
           <span className="ml-auto">
-            <CategoryMenu manage cats={cats} value={kind} onChange={setKind} onEdit={(c) => setEditingCat(c)} onNew={() => setEditingCat('nova')} counts={Object.fromEntries(cats.map((c) => [c.id, places.filter((p) => placeCatOf(cats, p.kind)?.id === c.id).length]))} />
+            <CatsButton onClick={() => setCatsOpen(true)} />
           </span>
         </div>
 
@@ -293,16 +293,17 @@ export function ExplorePage() {
       />
       <VisitDialog place={visiting?.p ?? null} visit={visiting?.s.visit ?? null} onOpenChange={(o) => !o && setVisitId(null)} />
       <ReviewWriter target={writer} onClose={() => setWriter(null)} />
-      <CategoryDialog
-        open={!!editingCat}
-        cat={editingCat === 'nova' ? null : editingCat}
-        eyebrow="Explorar"
-        withIcon
-        taken={cats.map((c) => c.name)}
-        onSave={(c) => (editingCat === 'nova' ? setKind(add({ ...c, icon: c.icon ?? 'map-pin' })) : editingCat && edit(editingCat.id, { ...c, icon: c.icon ?? 'map-pin' }))}
-        onDelete={editingCat && editingCat !== 'nova' ? () => (remove(editingCat.id), setKind('tudo')) : undefined}
-        onClose={() => setEditingCat(null)}
-      />
+      {catsOpen && (
+        <CatsEditor
+          page="Explorar"
+          withIcon
+          hint="Os lugares acompanham o nome novo. Os de uma categoria que você tirar ficam sem categoria."
+          rows={cats}
+          count={(id) => ((n) => `${n} ${n === 1 ? 'lugar' : 'lugares'}`)(places.filter((p) => placeCatOf(cats, p.kind)?.id === id).length)}
+          onSave={(l) => (saveAll(l.map((r) => ({ id: r.id, name: r.name, color: r.color ?? '#8b6bb8', icon: r.icon ?? 'map-pin' }))), !l.some((r) => r.id === kind) && setKind('tudo'))}
+          onClose={() => setCatsOpen(false)}
+        />
+      )}
     </MyOrderScope>
   )
 }

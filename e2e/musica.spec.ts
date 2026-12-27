@@ -75,14 +75,14 @@ test('Música: abas no topo (igual Sons), músicas com gênero e clima, tocar, f
   await openFullPage(page)
   await expect(page.getByRole('heading', { level: 1, name: 'Álbum (exemplo)' })).toBeVisible()
   await page.getByRole('button', { name: 'Editar', exact: true }).click()
-  await page.getByRole('dialog').getByRole('button', { name: 'Música neste álbum' }).click()
-  const d2 = page.getByRole('dialog', { name: 'Nova música' })
-  await d2.getByLabel('Nome da música').fill('Faixa 1 (exemplo)')
-  await d2.getByRole('button', { name: 'Pôr música' }).click()
+  await page.getByRole('dialog').getByRole('button', { name: 'Escolher ou adicionar músicas' }).click()
+  // uma que ainda não está em Músicas: escreve e adiciona; entra em Músicas também
+  await page.getByRole('dialog').getByLabel('Buscar música').fill('Faixa 1 (exemplo)')
+  await page.getByRole('dialog').getByRole('button', { name: /^Adicionar “Faixa 1/ }).click()
   await expect(page.getByRole('region', { name: 'Músicas do álbum' })).toContainText('Faixa 1 (exemplo)')
 
   // a página do álbum lista a música
-  await page.keyboard.press('Escape')
+  await page.getByRole('dialog').getByRole('button', { name: 'Salvar' }).click()
   await expect(page.getByRole('list', { name: 'Músicas' })).toContainText('Faixa 1 (exemplo)')
   // o resumo conta e mostra gêneros e artistas
   await page.getByRole('button', { name: 'Voltar' }).click()
@@ -107,7 +107,7 @@ test('Música: playlist com as músicas dela, na ordem escolhida', async ({ page
   await page.getByRole('button', { name: 'Nova playlist', exact: true }).click()
   const d = page.getByRole('dialog')
   await d.getByLabel('Nome da playlist').fill('Para estudar (exemplo)')
-  await d.getByRole('button', { name: 'Pôr música' }).click()
+  await d.getByRole('button', { name: 'Escolher ou adicionar músicas' }).click()
   for (const n of ['Primeira (exemplo)', 'Segunda (exemplo)', 'Terceira (exemplo)']) await d.getByRole('list', { name: 'Suas músicas' }).getByLabel(new RegExp(n.replace(/[()]/g, '\\$&'))).check()
   await d.getByRole('button', { name: 'Pronto' }).click()
   const order = d.getByRole('list', { name: 'Ordem das músicas' })

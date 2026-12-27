@@ -171,11 +171,6 @@ function GeneralView({ food, g }: { food: Food; g: General }) {
   const setOpen = (r: GRow) => setOpenKey(r.key)
   const opened = openKey ? g.rows.find((r) => r.key === openKey || (r.shop && (r.shop.originId ? `${r.origin === 'wishlist' ? 'w' : 'b'}:${r.shop.originId}` : '') === openKey)) : undefined
   const [buy, setBuy] = useState<GRow | null>(null)
-  const [origin, setOrigin] = useState<string | null>(null)
-  const [status, setStatus] = useState<ShopStatus | null>(null)
-  const [q, setQ] = useState('')
-  const fold = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
-  const rows = g.rows.filter((r) => (!origin || r.origin === origin) && (!status || r.status === status) && (!q || fold(`${r.name} ${r.notes ?? ''} ${r.shop?.description ?? ''}`).includes(fold(q))))
   const setSt = (r: GRow, s: ShopStatus) => (s === 'comprado' ? setBuy(r) : g.patch(r, { status: s }))
   const lists = food.lists.filter((l) => l.status === 'aberta')
   const columns: NCol<GRow>[] = [
@@ -213,12 +208,34 @@ function GeneralView({ food, g }: { food: Food; g: General }) {
       </div>
     </article>
   )
+  const kanban = (rows: GRow[]) => (
+    <div className="fd-kan">
+      {SHOP_STATUSES.map((s) => (
+        <section key={s} aria-label={SHOP_STATUS_LABELS[s]}>
+          <h3>
+            <Cap text={SHOP_STATUS_LABELS[s]} color={STATUS_COLORS[s]} /> <span className="text-muted">{rows.filter((r) => r.status === s).length}</span>
+          </h3>
+          {rows.filter((r) => r.status === s).map((r) => (
+            <div key={r.key} className="fd-kcard">
+              {card(r)}
+              <select className="fd-sel" aria-label={`Mover ${r.name}`} value={r.status} onChange={(e) => setSt(r, e.target.value as ShopStatus)}>
+                {SHOP_STATUSES.map((x) => (
+                  <option key={x} value={x}>
+                    {SHOP_STATUS_LABELS[x]}
+                  </option>
+                ))}
+              </select>
+            </div>
+          ))}
+        </section>
+      ))}
+    </div>
+  )
   return (
     <>
       <div className="flex flex-wrap items-center gap-2">
         <ViewTabs label="Visualização" options={VIEWS} enabled={views.enabled} value={view} onChange={setView} />
         <div className="ml-auto flex flex-wrap items-center gap-2">
-          {view !== 'table' && view !== 'list' && <SearchBox className="tb-search" label="Buscar nas compras" value={q} onChange={setQ} />}
           <ViewsMenu pageLabel="Compras gerais" options={VIEWS} enabled={views.enabled} onToggle={views.toggle} onMove={views.move} />
           <button type="button" className="icon-btn" aria-label="Editar categorias" title="Editar categorias" onClick={() => setCats(true)}>
             <Tags aria-hidden className="h-4 w-4" />
@@ -228,43 +245,10 @@ function GeneralView({ food, g }: { food: Food; g: General }) {
           </Button>
         </div>
       </div>
-      {view !== 'table' && view !== 'list' && (
-        <div className="flex flex-wrap items-center gap-1">
-          {Object.keys(ORIGIN_LABEL).map((o) => (
-            <Cap key={o} text={ORIGIN_LABEL[o]} color={ORIGIN_COLOR[o]} className={origin === o ? 'is-on' : undefined} onClick={() => setOrigin(origin === o ? null : o)} />
-          ))}
-          {view !== 'kanban' &&
-            SHOP_STATUSES.map((s) => <Cap key={s} text={SHOP_STATUS_LABELS[s]} color={STATUS_COLORS[s]} className={status === s ? 'is-on' : undefined} onClick={() => setStatus(status === s ? null : s)} />)}
-        </div>
-      )}
       {view === 'table' || view === 'list' ? (
         <NotionTable layout={view} icon={(r) => <ShopPic food={food} s={{ name: r.name, image: r.image, category: r.category, itemId: null }} />} label="Compras gerais" rows={g.rows} columns={columns} rowKey={(r) => r.key} searchText={(r) => `${r.name} ${r.notes ?? ''} ${r.shop?.description ?? ''}`} countLabel={(n) => `${n} itens`} defaults={{ filters: { status: ['Desejado', 'Pendente', 'Selecionado'] } }} />
-      ) : view === 'kanban' ? (
-        <div className="fd-kan">
-          {SHOP_STATUSES.map((s) => (
-            <section key={s} aria-label={SHOP_STATUS_LABELS[s]}>
-              <h3>
-                <Cap text={SHOP_STATUS_LABELS[s]} color={STATUS_COLORS[s]} /> <span className="text-muted">{rows.filter((r) => r.status === s).length}</span>
-              </h3>
-              {rows.filter((r) => r.status === s).map((r) => (
-                <div key={r.key} className="fd-kcard">
-                  {card(r)}
-                  <select className="fd-sel" aria-label={`Mover ${r.name}`} value={r.status} onChange={(e) => setSt(r, e.target.value as ShopStatus)}>
-                    {SHOP_STATUSES.map((x) => (
-                      <option key={x} value={x}>
-                        {SHOP_STATUS_LABELS[x]}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-              ))}
-            </section>
-          ))}
-        </div>
-      ) : view === 'gallery' ? (
-        <NotionTable layout="cards" label="Galeria das compras" rows={rows} columns={columns} rowKey={(r) => r.key} searchText={(r) => r.name} countLabel={(n) => `${n} ${n === 1 ? 'item' : 'itens'}`} stored={views.optionsOf('gallery').nt as NotionSettings | undefined} onStore={(nt) => views.setOptions('gallery', { nt })} renderCards={(l) => <div className="fd-ggal">{l.map(card)}</div>} />
       ) : (
-        <CalendarList rows={rows} onOpen={setOpen} />
+        <NotionTable key={view} layout="cards" label={view === 'gallery' ? 'Galeria das compras' : view === 'kanban' ? 'Kanban das compras' : 'Calendário das compras'} rows={g.rows} columns={columns} rowKey={(r) => r.key} searchText={(r) => `${r.name} ${r.notes ?? ''} ${r.shop?.description ?? ''}`} countLabel={(n) => `${n} ${n === 1 ? 'item' : 'itens'}`} defaults={view === 'kanban' ? undefined : { filters: { status: ['Desejado', 'Pendente', 'Selecionado'] } }} stored={views.optionsOf(view).nt as NotionSettings | undefined} onStore={(nt) => views.setOptions(view, { nt })} renderCards={(l) => (view === 'gallery' ? <div className="fd-ggal">{l.map(card)}</div> : view === 'kanban' ? kanban(l) : <CalendarList rows={l} onOpen={setOpen} />)} />
       )}
       {opened && <ProductSheet food={food} g={g} row={opened} onClose={() => setOpenKey(null)} onEdit={(r) => (setOpenKey(null), setEdit(r))} onBuy={(r) => (setOpenKey(null), setBuy(r))} onDrop={(r) => (setOpenKey(null), g.drop(r))} />}
       {cats && <BuyCatsDialog food={food} onClose={() => setCats(false)} />}

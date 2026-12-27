@@ -2,9 +2,11 @@ import { useState } from 'react'
 import { ChefHat, ChevronLeft, Clock, ExternalLink, Heart, Pencil, Plus, Repeat, ShoppingBasket, Star, Users, Utensils, Wallet } from 'lucide-react'
 import { Button, Dialog, TextArea, TextField } from '@/design-system/components'
 import { MEAL_SLOTS, type FoodItem, type MealSlot } from '@/domain/entities'
-import { avgUnitPrice, consolidate, MEAL_SLOT_LABELS, fmtMoney, fmtQty, needsOf, purchasesOf, restockQty, round, slotsFor, stockState, STOCK_STATE_COLORS, STOCK_STATE_LABELS, toBuy } from '@/domain/food'
+import { avgUnitPrice, consolidate, dishAsRecipe, MEAL_SLOT_LABELS, fmtMoney, fmtQty, needsOf, purchasesOf, restockQty, round, slotsFor, stockState, STOCK_STATE_COLORS, STOCK_STATE_LABELS, toBuy } from '@/domain/food'
 import { longDate } from '../reading/BookArea'
 import { todayISO } from '@/lib/format'
+import { toast } from '@/design-system/components/Toaster'
+import { useNavigate } from '@tanstack/react-router'
 import { Photo, PhotoField } from '../explore/PhotoField'
 import { Cap, catInfo, ConsumeDialog, DeleteButton, FoodItemDialog, KIND_LABELS, PurchaseDialog, StockStepper } from './parts'
 import type { Food } from './useFood'
@@ -18,6 +20,7 @@ export function FoodItemPage({ food, it, onBack, onOpen }: { food: Food; it: Foo
   // o que se come vira prato; limpeza, higiene e o resto da casa não têm nada de cardápio
   const eats = stocky && food.isFood({ category: it.marketCat ?? null, itemId: it.id } as never)
   const [dish, setDish] = useState(false)
+  const navigate = useNavigate()
   return (
     <article className="fd-page" aria-label={it.name}>
       <button type="button" className="fd-back" onClick={onBack}>
@@ -59,6 +62,20 @@ export function FoodItemPage({ food, it, onBack, onOpen }: { food: Food; it: Foo
             <button type="button" className="fd-pen" aria-label={`Editar ${it.name}`} title="Editar" onClick={() => setEdit(true)}>
               <Pencil aria-hidden className="h-4 w-4" />
             </button>
+            {it.kind === 'montagem' && (
+              <Button
+                size="sm"
+                variant="secondary"
+                onClick={() => {
+                  const before = { kind: it.kind, category: it.category ?? null, parts: it.parts, ingredients: it.ingredients, steps: it.steps }
+                  food.updateItem.mutate({ id: it.id, patch: dishAsRecipe(it, food.byId) })
+                  toast({ message: `${it.name} agora é uma receita.`, action: { label: 'Desfazer', onClick: () => food.updateItem.mutate({ id: it.id, patch: before }) } })
+                  void navigate({ to: '/corpo/alimentacao/receitas' as never, search: { item: it.id } as never })
+                }}
+              >
+                <ChefHat aria-hidden /> Virar receita
+              </Button>
+            )}
             <DeleteButton
               label={`Excluir ${it.name}`}
               onClick={() => {

@@ -3,12 +3,13 @@ import { useMemo, useState, type ReactNode } from 'react'
 import { Check, Minus, Plus, Search, Trash2, X } from 'lucide-react'
 import { Button, Dialog, SelectField, TextArea, TextField } from '@/design-system/components'
 import type { FoodIngredient, FoodItem, FoodKind } from '@/domain/entities'
-import { fmtQty, isRecipe, RECIPE_TYPES, round, videoOf } from '@/domain/food'
+import { fmtQty, intoStock, isRecipe, RECIPE_TYPES, round, videoOf } from '@/domain/food'
 import { todayISO } from '@/lib/format'
 import { cn } from '@/lib/cn'
 import { Photo, PhotoField } from '../explore/PhotoField'
 import { CountChips } from '../common/Toolbar'
 import { RecipeCover, symbolOf } from './Shapes'
+import { UnitField } from './UnitSelect'
 import type { Food } from './useFood'
 
 const fold = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
@@ -260,7 +261,7 @@ function FoodItemFormBody({ food, onClose, item, preset }: Parameters<typeof Foo
         {stocky ? (
           <div className="grid gap-3 tablet:grid-cols-3">
             <TextField label="Marca" value={f.brand} onChange={set('brand')} />
-            <TextField label="Unidade (g, kg, ml, L, un…)" value={f.unit} onChange={set('unit')} />
+            <UnitField label="Conta em" value={f.unit} onChange={(unit) => setF((s) => ({ ...s, unit }))} />
             {!item && <TextField label="Tenho agora" value={f.stock} onChange={set('stock')} inputMode="decimal" />}
             <TextField label="Mínimo" value={f.stockMin} onChange={set('stockMin')} inputMode="decimal" />
             <TextField label="Ideal" value={f.stockIdeal} onChange={set('stockIdeal')} inputMode="decimal" />
@@ -390,6 +391,7 @@ export function StockStepper({ food, it }: { food: Food; it: FoodItem }) {
 /** Registrar uma compra de verdade (vai para o histórico de preços e soma ao estoque). */
 export function PurchaseDialog({ food, it, open, onClose }: { food: Food; it: FoodItem; open: boolean; onClose: () => void }) {
   const [qty, setQty] = useState('')
+  const [unit, setUnit] = useState(it.unit ?? '')
   const [price, setPrice] = useState('')
   const [store, setStore] = useState('')
   const [day, setDay] = useState(todayISO())
@@ -397,7 +399,10 @@ export function PurchaseDialog({ food, it, open, onClose }: { food: Food; it: Fo
   return (
     <Dialog open onOpenChange={(o) => !o && onClose()} title={`Compra de ${it.name}`}>
       <div className="grid gap-3 tablet:grid-cols-2">
-        <TextField label={`Quantidade (${it.unit ?? 'un'})`} value={qty} onChange={(e) => setQty(e.target.value)} inputMode="decimal" autoFocus />
+        <div className="grid grid-cols-2 gap-3">
+          <TextField label="Quantidade" value={qty} onChange={(e) => setQty(e.target.value)} inputMode="decimal" autoFocus />
+          <UnitField value={unit} onChange={setUnit} />
+        </div>
         <TextField label="Valor pago (R$)" value={price} onChange={(e) => setPrice(e.target.value)} inputMode="decimal" />
         <TextField label="Estabelecimento" value={store} onChange={(e) => setStore(e.target.value)} />
         <TextField label="Data" type="date" value={day} onChange={(e) => setDay(e.target.value)} />
@@ -409,7 +414,9 @@ export function PurchaseDialog({ food, it, open, onClose }: { food: Food; it: Fo
         <Button
           disabled={!(num(qty) && num(qty)! > 0)}
           onClick={() => {
-            food.moveStock(it, num(qty)!, 'compra', { price: num(price), store: store.trim() || null, day })
+            const n = intoStock(num(qty)!, unit, it)
+            if (n.unit) food.updateItem.mutate({ id: it.id, patch: { unit: n.unit } })
+            food.moveStock(it, n.qty, 'compra', { price: num(price), store: store.trim() || null, day })
             onClose()
           }}
         >

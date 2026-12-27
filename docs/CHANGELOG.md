@@ -1391,3 +1391,13 @@ Casa: atrasadas, grandes e este mês em três blocos iguais; Estoque também na 
 - Página inicial: Rotina sem casa nem beleza, Hábitos só os de hoje, Casa e Beleza com as tarefas do dia, “Treino”, e em Editar página os números de cima mudam de ordem.
 - Finanças: “Ainda posso gastar” é o saldo disponível menos as contas a pagar (o limite só vale quando for menor), com a conta escrita embaixo. Saiu o “Hoje” ao lado de “Tudo” em Finanças e Compras.
 - Botão no alto para alargar ou estreitar qualquer página, também com o menu encolhido.
+
+## 28/12 (2) — Categorias, unidades, receitas e exercícios novos animados ✔
+- Editar categorias num botão só, no jeito das Compras: Wishlist, Explorar, Hobbies, Arquivo visual e Alimentação.
+- Compras gerais: Quadro, Galeria e Calendário com os mesmos Agrupar, Filtrar e Ordenar da lista.
+- Quanto comprar: a quantidade e a medida (kg, g, L, ml, pacote, unidade…) nas listas e no Estoque, com a conta feita ao comprar.
+- Botão “Enquadrar a foto” no campo de foto; “Virar receita” na página da refeição e “Guardar como receita” no Montar prato.
+- Exercício novo ganha animação sozinho (pelo nome e pela região) e dá para trocar o movimento; a animação aparece na página do treino.
+- Gêneros: criar só com o básico e escrever o resto na própria página, com exemplos e músicas escolhidos do app.
+- Playlists e álbuns escolhem músicas que já existem ou criam na hora. Materiais de hobby vão para as Compras.
+- Fichário: divisórias e coluna proporcionais à tela.

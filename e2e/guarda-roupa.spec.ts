@@ -98,7 +98,7 @@ test('Guarda-roupa: cadastrar, combinar, planejar, usar e ver os números', asyn
   // filtro por categoria e busca
   await page.getByRole('group', { name: 'Categorias' }).getByRole('button', { name: /Sapatos/ }).click()
   await expect(page.getByText('2 de 4 peças')).toBeVisible()
-  await page.getByRole('group', { name: 'Categorias' }).getByRole('button', { name: /Todas/ }).click()
+  await page.getByRole('group', { name: 'Categorias' }).getByRole('button', { name: /Sapatos/ }).click()
   await page.getByLabel('Buscar no acervo').fill('camisa')
   await expect(page.getByText('1 de 4 peças')).toBeVisible()
   await page.getByLabel('Buscar no acervo').fill('')

@@ -36,7 +36,7 @@ export function MoveStill({ m, className }: { m: Movement; className?: string })
  * O exercício em movimento (igual à prévia de 27/12): músculo em rosa, setinha do caminho, um risquinho por etapa, Devagar e pausa.
  * Só anima enquanto está na tela, a uns 30 quadros por segundo; quem prefere menos movimento vê parado, com o botão de tocar.
  */
-export function MoveStage({ m, className, caption = true }: { m: Movement; className?: string; caption?: boolean }) {
+export function MoveStage({ m, className, caption = true, bare }: { m: Movement; className?: string; caption?: boolean; /** só o desenho mexendo, sem botões (miniaturas) */ bare?: boolean }) {
   const c = moveColor(m)
   const root = useRef<HTMLDivElement>(null)
   const body = useRef<SVGGElement>(null)
@@ -118,7 +118,7 @@ export function MoveStage({ m, className, caption = true }: { m: Movement; class
           )}
           <g ref={body} />
         </svg>
-        <span className="mv-bars" aria-hidden>
+        {!bare && <><span className="mv-bars" aria-hidden>
           {m.frames.map((_, i) => (
             <i key={i}>
               <u ref={(el) => void (bars.current[i] = el)} />
@@ -132,7 +132,7 @@ export function MoveStage({ m, className, caption = true }: { m: Movement; class
           <button type="button" className="is-round" aria-label={on ? `Pausar ${m.name}` : `Tocar ${m.name}`} onClick={() => setOn((x) => !x)}>
             {on ? <Pause aria-hidden /> : <Play aria-hidden />}
           </button>
-        </span>
+        </span></>}
       </div>
       {caption && (
         <p className="mv-cap" aria-hidden>

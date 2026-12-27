@@ -454,7 +454,7 @@ export function AlbumPage({ id, tab: initialTab }: { id: string; tab?: string })
                     </Button>
                     {mine.length > 1 && <span className="mu-hint">arraste para mudar a ordem</span>}
                   </div>
-                  {picking && <TrackPicker chosen={mine.map((t) => t.id)} onToggle={(tid) => updateTrack.mutate({ id: tid, patch: mine.some((t) => t.id === tid) ? { albumId: null } : { albumId: a.id, position: Date.now() } })} onClose={() => setPicking(false)} />}
+                  {picking && <TrackPicker albumId={a.id} artist={a.artist} chosen={mine.map((t) => t.id)} onToggle={(tid) => updateTrack.mutate({ id: tid, patch: mine.some((t) => t.id === tid) ? { albumId: null } : { albumId: a.id, position: Date.now() } })} onClose={() => setPicking(false)} />}
                 </Panel>
                 <RemindedPanel items={reminded} />
               </>
