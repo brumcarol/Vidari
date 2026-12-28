@@ -137,7 +137,7 @@ function DayContent({ date }: { date: string }) {
           ))}
         </Section>
       )}
-      <DayMarkList date={date} />
+      <DayMarkList date={date} listed={['espiritual']} />
       <Link to="/calendario" search={{ visao: 'dia', data: date }} className="self-end text-sm text-brand no-underline hover:underline">
         Abrir no Calendário
       </Link>
