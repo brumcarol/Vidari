@@ -1,6 +1,6 @@
 import type { EventKind } from './entities'
 import { kindColor, kindLabel } from './eventKinds'
-import type { CalendarEvent, CalendarView, DayPeriod, EventLog, FitLog, FitSession, FoodItem, FoodMeal, ShopList, Habit, HabitLog, HouseRoom, HouseTask, Place, RoutineBlock, RoutineLog, Task, TaskLog } from './entities'
+import type { EntityLink, HealthItem, CalendarEvent, CalendarView, DayPeriod, EventLog, FitLog, FitSession, FoodItem, FoodMeal, ShopList, Habit, HabitLog, HouseRoom, HouseTask, Place, RoutineBlock, RoutineLog, Task, TaskLog } from './entities'
 import { originColor, type PillarKey } from './pillars'
 import { eventsOn, routineAppliesOn } from './day'
 import { describeHabit, habitDueOn, isFlexible, periodOf, targetOf } from './habits'
@@ -16,12 +16,13 @@ import { AREA_LABELS, describeRepeat, taskDoneOn, taskOccursOn, taskShowsIn } fr
  */
 /** workout = treino do plano da semana (Treinos): na diária, na semanal e no mês */
 /** meal = refeição planejada na Alimentação (23/12), só na diária, check = feita (sem baixa no estoque) */
+/** care = consulta, exame ou procedimento com data (28/12): fica em Saúde; aqui só aparece */
 /** shop = lista de compras com data (só mostra; abre a lista) */
-export type CalendarItemKind = 'event' | 'task' | 'routine' | 'habit' | 'workout' | 'meal' | 'shop' | 'visit'
+export type CalendarItemKind = 'event' | 'task' | 'routine' | 'habit' | 'workout' | 'meal' | 'shop' | 'visit' | 'care'
 /** Os tipos que moram em outra página (abrem lá, sem paginazinha nem lápis). */
-export type LinkedKind = 'meal' | 'shop' | 'visit'
-export const isLinkedKind = (k: CalendarItemKind): k is LinkedKind => k === 'meal' || k === 'shop' || k === 'visit'
-export const linkedRoute = (k: LinkedKind, id: string) => (k === 'visit' ? { to: '/ver/$tipo/$id', params: { tipo: 'lugar', id }, search: { aba: 'visitas' } } : k === 'meal' ? { to: '/corpo/alimentacao/refeicoes' } : { to: '/pilares/financas/compras/listas', search: { lista: id } })
+export type LinkedKind = 'meal' | 'shop' | 'visit' | 'care'
+export const isLinkedKind = (k: CalendarItemKind): k is LinkedKind => k === 'meal' || k === 'shop' || k === 'visit' || k === 'care'
+export const linkedRoute = (k: LinkedKind, id: string) => (k === 'care' ? { to: '/ver/$tipo/$id', params: { tipo: 'consulta', id } } : k === 'visit' ? { to: '/ver/$tipo/$id', params: { tipo: 'lugar', id }, search: { aba: 'visitas' } } : k === 'meal' ? { to: '/corpo/alimentacao/refeicoes' } : { to: '/pilares/financas/compras/listas', search: { lista: id } })
 
 export interface CalendarItem {
   /** rotina de todo dia: no mês fica por último em cada dia */
@@ -72,6 +73,10 @@ export interface CalendarData {
   shopLists?: ShopList[]
   /** os lugares visitados e avaliados: ficam de registro no dia em que ela foi (22/12) */
   places?: Place[]
+  /** consultas, exames e procedimentos marcados */
+  healthItems?: HealthItem[]
+  /** qual lista vai em cada ida ao mercado (compromisso → lista) */
+  tripLinks?: EntityLink[]
 }
 
 const FIT_PERIOD: Record<string, DayPeriod> = { manha: 'manha', 'manhã': 'manha', tarde: 'tarde', noite: 'noite' }
@@ -155,6 +160,17 @@ export function visitItemsOn(data: CalendarData, iso: string): CalendarItem[] {
       return [{ key: `v:${p.id}`, kind: 'visit' as const, id: p.id, title: p.name, pillar: null, start: visit?.time || null, end: null, origin: `Visita · ${stars(rating)}`, checkable: false, done: false, logId: null, color: 'var(--v-page-explorar, var(--v-brand))' }]
     })
 }
+
+/** As consultas, exames e procedimentos marcados, no dia e na hora deles. */
+export function careItemsOn(data: CalendarData, iso: string): CalendarItem[] {
+  return (data.healthItems ?? [])
+    .filter((h) => !h.deletedAt && h.date === iso && h.status !== 'cancelado')
+    .map((h) => ({ key: `c:${h.id}`, kind: 'care' as const, id: h.id, title: h.name, pillar: 'saude' as PillarKey, start: h.time || null, end: null, origin: ['Saúde', h.specialty, h.place].filter(Boolean).join(' · '), checkable: false, done: h.status === 'realizado', logId: null, color: originColor('saude', 'saude' as PillarKey) }))
+}
+
+export const TRIP_RELATION = 'mercado'
+/** A lista ligada a uma ida ao mercado (28/12). */
+export const tripListId = (links: EntityLink[] | undefined, eventId: string) => (links ?? []).find((l) => !l.deletedAt && l.relation === TRIP_RELATION && l.fromId === eventId)?.toId ?? null
 
 const withRule = (base: string, rule: string | null) => (rule ? `${base} · ${rule}` : base)
 
@@ -289,7 +305,7 @@ export function calendarItemsOn(data: CalendarData, iso: string, view: CalendarV
     }
   }
   if (view === 'dia' || view === null) out.push(...mealItemsOn(data, iso))
-  if (view === null || view === 'dia' || view === 'semana' || view === 'mes') out.push(...workoutItemsOn(data, iso), ...shopItemsOn(data, iso), ...visitItemsOn(data, iso))
+  if (view === null || view === 'dia' || view === 'semana' || view === 'mes') out.push(...workoutItemsOn(data, iso), ...shopItemsOn(data, iso).filter((s) => !out.some((o) => o.kind === 'event' && o.eventKind === 'mercado' && tripListId(data.tripLinks, o.id) === s.id)), ...visitItemsOn(data, iso), ...careItemsOn(data, iso))
   return out.sort((a, b) => (a.start ?? '').localeCompare(b.start ?? '') || a.title.localeCompare(b.title, 'pt-BR'))
 }
 

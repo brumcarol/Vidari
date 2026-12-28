@@ -1,3 +1,4 @@
+import { todayISO } from '@/lib/format'
 import { useNavigate } from '@tanstack/react-router'
 import { Shirt, Pencil } from 'lucide-react'
 import { Button } from '@/design-system/components'
@@ -174,6 +175,7 @@ export function LookPage({ id }: { id: string }) {
   const pieces = look.itemIds.map((i) => w.itemById.get(i)).filter((x) => !!x)
   const occ = look.occasions.map((k) => optName(w.o, 'ocasiao', k)).filter(Boolean).join(', ')
   const styles = look.styles.map((k) => optName(w.o, 'estilo', k)).filter(Boolean).join(', ')
+  const nextPlan = w.plans.filter((x) => x.lookId === look.id && x.status === 'planejado' && x.date >= todayISO()).map((x) => x.date).sort()[0]
   const edit = () => navigate({ to: WARDROBE_PATH, search: { parte: 'looks', look: look.id } } as never)
   return (
     <ItemPage color={COLOR} label={`Look: ${look.name}`}>
@@ -193,6 +195,9 @@ export function LookPage({ id }: { id: string }) {
           facts: [
             { k: 'Peças', v: String(pieces.length) },
             { k: 'Usado', v: vezes(u?.count ?? 0) },
+            { k: 'Quais', v: pieces.map((x) => itemTitle(x, w.o)).join(', ') || null },
+            { k: 'Última vez', v: u?.last ? dateShort(u.last) : null },
+            { k: 'Próxima', v: nextPlan ? dateShort(nextPlan) : null },
             { k: 'Ocasiões', v: occ || null },
             { k: 'Estilo', v: styles || null },
           ],

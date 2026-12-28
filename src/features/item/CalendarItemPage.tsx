@@ -14,7 +14,7 @@ import { itemDays, monthStats, sinceCreated, streakOf } from '@/domain/item-days
 import { measureOf } from '@/domain/goals'
 import { describeRoutine, routineRepeats } from '@/domain/routine'
 import { pillarVar, PILLARS } from '@/domain/pillars'
-import { STATUSES } from '@/domain/statuses'
+import { STATUSES, effectiveStatus } from '@/domain/statuses'
 import { AREA_LABELS, isRecurring } from '@/domain/tasks'
 import { addDaysISO, dateWithWeekday, dayMonth, relativeDay, todayISO, formatHM } from '@/lib/format'
 import { parseRule } from '@/lib/recurrence'
@@ -32,12 +32,14 @@ import { LinksPanel } from '../links/LinksPanel'
 import { recordsOf } from '@/domain/records'
 import type { CheckRecord } from '@/domain/entities'
 import { EventStepsBox, ProjectStepsBox } from './StepsBoxes'
+import { TripListBox } from '../food/TripListBox'
+import { useInPeek, useInSide } from './peek'
 import { SectionedNote } from '../common/SectionedNote'
 import { Empty, HeatDots, ItemBadge, ItemBody, ItemHero, ItemPage, ItemTabs, Panel, Props, Stats, useGoBack, WeekDots, YearDots } from './ItemShell'
 
 const EMPTY_RECORDS: CheckRecord[] = []
 const LINK_KIND_OF = { habit: 'habito', task: 'tarefa', routine: 'atividade', event: 'compromisso' } as const
-const KIND_LABEL: Record<CalendarItemKind, string> = { event: 'Compromisso', task: 'Tarefa', routine: 'Rotina', habit: 'Hábito', workout: 'Treino', meal: 'Refeição', shop: 'Lista de compras', visit: 'Visita' }
+const KIND_LABEL: Record<CalendarItemKind, string> = { event: 'Compromisso', task: 'Tarefa', routine: 'Rotina', habit: 'Hábito', workout: 'Treino', meal: 'Refeição', shop: 'Lista de compras', visit: 'Visita', care: 'Saúde' }
 const KIND_ICON = { event: CalendarDays, task: CheckSquare, routine: Sun, habit: Repeat, workout: Repeat }
 const monthName = new Intl.DateTimeFormat(LOCALE.language, { month: 'long', timeZone: 'UTC' })
 const viewsText = (item: { views?: CalendarView[] | null; recurrence?: string | null }) =>
@@ -66,6 +68,9 @@ function ItemPageBody({ kind, id, date: dateParam }: { kind: Exclude<CalendarIte
   const navigate = useNavigate()
   const { data, isLoading } = useCalendarData()
   const goals = useCollection('goals').data ?? []
+  const projects = useCollection('projects').data ?? []
+  const inSide = useInSide()
+  const inPeek = useInPeek()
   const toggle = useToggleCalendarItem(data.tasks)
   const updEvent = useUpdate('events')
   const updTask = useUpdate('tasks')
@@ -81,7 +86,9 @@ function ItemPageBody({ kind, id, date: dateParam }: { kind: Exclude<CalendarIte
   const recItems = useMemo(() => (recKind ? [{ kind: recKind, id }] : []), [recKind, id])
   const [step, setStep] = useState<Step>(null)
   const today = todayISO()
-  const date = dateParam ?? today
+  // compromisso de um dia só: sem o dia no endereço, vale o dia dele (28/12)
+  const single = kind === 'event' ? data.events.find((e) => e.id === id && !e.recurrence)?.date : undefined
+  const date = dateParam ?? single ?? today
   const fallback: Record<Exclude<CalendarItemKind, LinkedKind>, () => void> = {
     routine: () => navigate({ to: '/calendario', search: { visao: 'dia' } as never }),
     event: () => navigate({ to: '/calendario' }),
@@ -121,10 +128,32 @@ function ItemPageBody({ kind, id, date: dateParam }: { kind: Exclude<CalendarIte
   const Icon = KIND_ICON[kind]
   const ms = monthStats(days, today)
   const streak = streakOf(days, today)
+  const lastDay = days.filter((d) => d.state === 'done').at(-1)?.date ?? null
   const counts = goals.filter((g) => !g.deletedAt && ((kind === 'habit' && measureOf(g).kind === 'habito') || (kind === 'routine' && measureOf(g).kind === 'rotina')) && measureOf(g).refId === id)
   const when = item?.start ? `${formatHM(item.start)}${item.end ? `–${formatHM(item.end)}` : ''}` : event?.allDay ? 'dia todo' : null
   const repeatText = habit ? describeHabit(habit) : block ? describeRoutine(block) : item ? (item.origin.split(' · ').slice(1).join(' · ') || null) : null
   const dueText = task?.dueDate ? [dateWithWeekday(task.dueDate), relativeDay(task.dueDate, today)].filter(Boolean).join(' · ') : task ? 'sem prazo' : null
+
+  const detailRows = [
+    { k: 'Horário', v: when },
+    { k: 'Repete', v: repeatText },
+    { k: 'Prazo', v: task ? dueText : null },
+    { k: 'Pilar', v: pillar ? <span className="item-dot-label"><i style={{ background: pillarVar(pillar) }} />{PILLARS[pillar].name}</span> : 'Sem pilar' },
+    { k: 'Página', v: task ? AREA_LABELS[task.area] : block ? (block.houseTaskId ? 'Rotina da casa' : block.beautyTaskId ? 'Tarefas de beleza' : 'Rotina') : habit ? 'Hábitos' : 'Calendário' },
+    { k: 'Status', v: task ? STATUSES[task.status].label : null },
+    { k: 'Veio de', v: task && origins[task.id] ? `Caixa de entrada · ${dayMonth(origins[task.id]!)}` : task?.area === 'inbox' ? 'Caixa de entrada' : null },
+    { k: 'Prioridade', v: task?.priority ? PRIORITY_LABELS[task.priority] : null },
+    { k: 'Local', v: event?.location ?? null },
+    { k: 'Aparece em', v: event || task ? viewsText((event ?? task)!) : null },
+  ]
+  // o resumo certo de cada um (28/12): a paginazinha mostra o principal; a lateral, tudo
+  const project = task?.projectId ? projects.find((x) => x.id === task.projectId) : null
+  const goalOf = task?.goalId ? goals.find((g) => g.id === task.goalId) : null
+  const peekFacts = event
+    ? [{ k: 'Quando', v: [dateWithWeekday(date), relativeDay(date, today)].filter(Boolean).join(' · ') }, { k: 'Horário', v: when }, { k: 'Onde', v: event.location ?? null }, { k: 'Etapas', v: event.steps?.length ? `${event.steps.length}` : null }, { k: 'Repete', v: repeatText }, { k: 'Aparece em', v: viewsText(event) }]
+    : task
+      ? [{ k: 'Prazo', v: repeats ? null : dueText }, { k: 'Horário', v: when }, { k: 'Prioridade', v: task.priority ? PRIORITY_LABELS[task.priority] : null }, { k: 'Leva', v: task.minutes ? `${task.minutes} min` : null }, { k: 'Projeto', v: project?.title ?? null }, { k: 'Meta', v: goalOf?.title ?? null }, { k: 'Repete', v: repeatText }, { k: 'Página', v: AREA_LABELS[task.area] }]
+      : [{ k: 'Repete', v: repeatText }, { k: 'Horário', v: when }, { k: 'Sequência', v: streak ? `${streak} ${streak === 1 ? 'dia' : 'dias'}` : 'começa hoje' }, { k: 'Neste mês', v: `${ms.done} ${ms.done === 1 ? 'vez' : 'vezes'} · ${ms.pct}%` }, { k: 'Última vez', v: lastDay ? [dateWithWeekday(lastDay), relativeDay(lastDay, today)].filter(Boolean).join(' · ') : 'ainda não' }, { k: 'Passos', v: block?.steps?.length ? `${block.steps.length}` : null }, { k: 'Conta para', v: counts.map((g) => g.title).join(', ') || null }]
 
   const editing = step && 'edit' in step ? step.edit : null
   const occurrence = editing === 'day' ? date : null
@@ -173,6 +202,12 @@ function ItemPageBody({ kind, id, date: dateParam }: { kind: Exclude<CalendarIte
           ...(repeats && streak ? [{ k: 'Sequência', v: `${streak} ${streak === 1 ? 'dia' : 'dias'}` }] : []),
           ...(dueText && !repeats ? [{ k: 'Prazo', v: dueText }] : []),
         ]}
+        peekInfo={{
+          caps: habit || (block && repeats) ? undefined : task ? <span className="ph-cap is-main">{STATUSES[effectiveStatus(task, today)].label}</span> : event ? <span className="ph-cap is-main">{kindLabel(event.kind)}</span> : undefined,
+          facts: peekFacts,
+          extra: habit ? <WeekDots days={weekDays} /> : undefined,
+          text: event?.notes ?? task?.notes ?? null,
+        }}
         actions={
           <>
             <Button size="sm" onClick={onEdit} data-edit>
@@ -215,7 +250,7 @@ function ItemPageBody({ kind, id, date: dateParam }: { kind: Exclude<CalendarIte
             <small>{item.done ? 'feito ✓' : 'toque para marcar'}</small>
           </span>
         </label>
-      ) : (
+      ) : (inPeek || inSide) && task && !repeats ? null : (
         <p className="item-empty">{task && !task.dueDate ? 'Sem prazo: fica em “Quando der”.' : task && !repeats ? `O prazo é ${dueText}.` : `Não é dia ${kind === 'habit' ? 'deste hábito' : 'desta atividade'} em ${dayMonth(date)}.`}</p>
       )}
 
@@ -223,6 +258,7 @@ function ItemPageBody({ kind, id, date: dateParam }: { kind: Exclude<CalendarIte
       {block && <RoutineStepsPanel blockId={block.id} date={date} />}
       {task?.projectId && <ProjectStepsBox projectId={task.projectId} current={task.id} />}
       {event && <EventStepsBox eventId={event.id} date={date} />}
+      {event?.kind === 'mercado' && <TripListBox eventId={event.id} />}
 
       <ItemTabs tabs={tabs} value={tab} onChange={setTab} label={`Partes de ${title}`} />
 
@@ -270,22 +306,11 @@ function ItemPageBody({ kind, id, date: dateParam }: { kind: Exclude<CalendarIte
         }
         side={
           <>
-            <Panel title="Detalhes">
-              <Props
-                rows={[
-                  { k: 'Horário', v: when },
-                  { k: 'Repete', v: repeatText },
-                  { k: 'Prazo', v: task ? dueText : null },
-                  { k: 'Pilar', v: pillar ? <span className="item-dot-label"><i style={{ background: pillarVar(pillar) }} />{PILLARS[pillar].name}</span> : 'Sem pilar' },
-                  { k: 'Página', v: task ? AREA_LABELS[task.area] : block ? (block.houseTaskId ? 'Rotina da casa' : block.beautyTaskId ? 'Tarefas de beleza' : 'Rotina') : habit ? 'Hábitos' : 'Calendário' },
-                  { k: 'Status', v: task ? STATUSES[task.status].label : null },
-                  { k: 'Veio de', v: task && origins[task.id] ? `Caixa de entrada · ${dayMonth(origins[task.id]!)}` : task?.area === 'inbox' ? 'Caixa de entrada' : null },
-                  { k: 'Prioridade', v: task?.priority ? PRIORITY_LABELS[task.priority] : null },
-                  { k: 'Local', v: event?.location ?? null },
-                  { k: 'Aparece em', v: event || task ? viewsText((event ?? task)!) : null },
-                ]}
-              />
-            </Panel>
+            {!inSide && (
+              <Panel title="Detalhes">
+                <Props rows={detailRows} />
+              </Panel>
+            )}
             {recKind && (
               <Panel title="Registro ao concluir">
                 <RecordSpecPanel owner={specs.ownerOf(recKind, id)} title={title} />

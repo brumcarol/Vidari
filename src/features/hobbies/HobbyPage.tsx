@@ -46,6 +46,7 @@ export function HobbyPage({ hobby, onBack }: { hobby: Hobby; onBack: () => void 
   const month = minutesInMonth(hobby.journal, today.slice(0, 7))
   const ago = agoLabel(hobby.lastPracticed, today)
 
+  const lastLog = [...hobby.journal].sort((a, b) => b.date.localeCompare(a.date))[0]
   const tabs: { id: HobbyTab; label: string }[] = [
     { id: 'diario', label: 'Diário' },
     { id: 'notas', label: 'Notas' },
@@ -103,6 +104,8 @@ export function HobbyPage({ hobby, onBack }: { hobby: Hobby; onBack: () => void 
           ),
           facts: [
             { k: 'Última vez', v: ago },
+            { k: 'Da última vez', v: lastLog?.note || null },
+            { k: 'Continuar com', v: lastLog?.next || null },
             { k: 'Este mês', v: month ? fmtMinutes(month) : null },
             { k: 'Comecei', v: hobby.startedOn ? dayMonth(hobby.startedOn) : null },
             { k: 'Fotos', v: hobby.photos.length ? String(hobby.photos.length) : null },

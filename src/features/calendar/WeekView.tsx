@@ -6,6 +6,8 @@ import { WEEK_LEVELS, type CalLevel } from '@/domain/calendar-rules'
 import { weekStartOf } from '@/domain/habits'
 import { addDaysISO, formatTime, toISODateInTZ, formatHM } from '@/lib/format'
 import { moonDay, principalPhasesBetween } from '@/lib/moon'
+import type { DayMark } from '@/domain/day-marks'
+import { DayMarkIcons } from './DayMarks'
 import { cn } from '@/lib/cn'
 import { MoonMark, itemStyle, WEEKDAY_NAMES } from './shared'
 import { FolgaMark } from './Folga'
@@ -41,6 +43,7 @@ export function WeekView({
   onOpenMoon,
   onToggle,
   onOpenItem,
+  marks,
 }: {
   data: CalendarData
   /** o que mostrar: mensal, semanal e diário, cada um ligado ou não */
@@ -52,6 +55,7 @@ export function WeekView({
   onOpenMoon: (at: Date) => void
   onToggle: (item: CalendarItem, date: string, done: boolean) => void
   onOpenItem: (item: CalendarItem, date: string) => void
+  marks?: (iso: string) => DayMark[]
 }) {
   const folga = useFolga()
   const order = useCalendarOrder('semana')
@@ -142,6 +146,7 @@ export function WeekView({
                 {moon.exact.name} · {formatTime(moon.exact.at)}
               </span>
             )}
+            {marks && <DayMarkIcons marks={marks(iso)} max={9} />}
             {items.length === 0 && <p className="m-0 text-xs text-muted">Nada marcado.</p>}
             <OrderedItems
               items={order.sort(items)}

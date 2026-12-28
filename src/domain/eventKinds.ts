@@ -16,6 +16,7 @@ export const DEFAULT_EVENT_KINDS: EventKindDef[] = [
   { key: 'evento', label: 'Evento', color: '#c0392b' },
   { key: 'viagem', label: 'Viagem', color: '#2e8b57' },
   { key: 'encontro', label: 'Encontro', color: '#e67e22' },
+  { key: 'mercado', label: 'Mercado', color: '#3f8f6b' },
   { key: 'estudo', label: 'Estudo', color: '#4778d0' },
 ]
 

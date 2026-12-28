@@ -13512,3 +13512,78 @@ li:hover > .cdz-ed, .cdz-ed:focus-visible { opacity: 1; } @media (hover: none) {
 .trn-go { grid-column: 1 / -1; display: inline-flex; align-items: center; justify-content: center; gap: .45rem; min-height: 2.6rem; border: 0; border-radius: 99px; background: color-mix(in srgb, var(--p) 78%, #1a1020); color: #fff; font: 600 .9rem var(--font-body); cursor: pointer; } .trn-go svg { width: .95rem; height: .95rem; fill: currentColor; } .trn-go:hover { filter: brightness(1.08); }
 .trn.is-other { padding: .65rem .8rem; } .trn.is-other .trn-ico { width: 2.2rem; height: 2.2rem; } .trn.is-other .trn-ico svg { width: 1.05rem; height: 1.05rem; } .trn.is-done { opacity: .7; } .trn.is-done .trn-t button { text-decoration: line-through; }
 @media (prefers-reduced-motion: reduce) { .cp-disc { animation: none !important; } .hb-nb, .cdz-b, .est-b { transition: none; } }
+
+/* ---------- 28/12 (11): paisagem viva, ícones do dia, resumo por tipo ---------- */
+.sky { min-height: 13rem; background: #241f52; }
+.sky::before { background: linear-gradient(90deg, rgb(16 12 40 / .5), rgb(16 12 40 / .12) 42%, transparent 60%, rgb(16 12 40 / .38)); }
+.sky .sky-hi, .sky-date, .sky .dash-clock-time, .sky .dash-clock-tz { text-shadow: 0 1px 10px rgb(16 12 40 / .55); }
+.sc * { transform-box: view-box; }
+.sc-star { animation: sc-twinkle 4.5s ease-in-out infinite; }
+.sc-shoot { opacity: 0; animation: sc-shoot 13s ease-in infinite; }
+.sc-glow { transform-box: fill-box; transform-origin: center; animation: sc-breathe 7s ease-in-out infinite; }
+.sc-rays { transform-origin: 0 0; animation: sc-spin 80s linear infinite; }
+.sc-birds { animation: sc-fly-by 34s linear infinite; }
+.sc-cloud { animation: sc-drift 60s ease-in-out infinite alternate; transform-box: fill-box; }
+.sc-tree { animation: sc-sway 6s ease-in-out infinite; }
+.sc-tree.is-2 { animation-duration: 7.5s; animation-delay: -3s; }
+.is-windy .sc-tree { animation-duration: 1.8s; }
+.sc-flowers g { animation: sc-sway 4s ease-in-out infinite; }
+.sc-water path { transform-box: fill-box; transform-origin: center; animation: sc-ripple 3.4s ease-in-out infinite; }
+.sc-smoke { opacity: 0; animation: sc-smoke 5s ease-out infinite; }
+.sc-window { animation: sc-lamp 5s ease-in-out infinite; }
+.sc-fly { animation: sc-firefly 7s ease-in-out infinite; }
+.sc-drop { animation: sc-rain 1s linear infinite; }
+.sc-flake { animation: sc-snow 8s linear infinite; }
+.sc-fog { opacity: .5; animation: sc-fog 18s ease-in-out infinite alternate; }
+.sc-bolt { opacity: 0; animation: sc-bolt 9s linear infinite; }
+@keyframes sc-twinkle { 0%, 100% { opacity: .9; } 50% { opacity: .25; } }
+@keyframes sc-shoot { 0%, 92% { opacity: 0; transform: translate(420px, 18px); } 93% { opacity: 1; } 97%, 100% { opacity: 0; transform: translate(640px, 88px); } }
+@keyframes sc-breathe { 50% { transform: scale(1.12); } }
+@keyframes sc-spin { to { transform: rotate(360deg); } }
+@keyframes sc-fly-by { from { transform: translate(-60px, 92px); } 50% { transform: translate(540px, 58px); } to { transform: translate(1160px, 84px); } }
+@keyframes sc-drift { from { translate: -45px 0; } to { translate: 75px 0; } }
+@keyframes sc-sway { 0%, 100% { transform: rotate(-1.4deg); } 50% { transform: rotate(1.8deg); } }
+@keyframes sc-ripple { 50% { transform: scaleX(.55); opacity: .5; } }
+@keyframes sc-smoke { 0% { opacity: .5; transform: translate(0, 0); } 100% { opacity: 0; transform: translate(16px, -44px); } }
+@keyframes sc-lamp { 50% { opacity: .8; } }
+@keyframes sc-firefly { 0%, 100% { opacity: 0; transform: translate(0, 0); } 30% { opacity: 1; } 50% { opacity: .2; transform: translate(12px, -14px); } 75% { opacity: 1; transform: translate(-6px, -22px); } }
+@keyframes sc-rain { to { transform: translate(-28px, 280px); } }
+@keyframes sc-snow { 50% { transform: translate(22px, 125px); } to { transform: translate(-6px, 256px); } }
+@keyframes sc-fog { from { transform: translateX(-70px); } to { transform: translateX(80px); } }
+@keyframes sc-bolt { 0%, 91%, 93.5%, 100% { opacity: 0; } 92%, 94% { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .sc * { animation: none !important; } }
+@media (max-width: 40rem) { .sc-wide { display: none; } .sky { min-height: 15rem; } .sky > svg { left: 0; width: 100%; } }
+
+.day-marks { position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: 3px; margin-top: auto; padding-top: 2px; pointer-events: none; }
+.day-marks i { display: grid; place-items: center; width: 1.2rem; height: 1.2rem; border-radius: 50%; color: color-mix(in srgb, var(--mk) 82%, var(--v-ink)); background: color-mix(in srgb, var(--mk) 17%, var(--v-surface)); }
+.day-marks svg { width: .72rem; height: .72rem; stroke-width: 2.1; }
+.day-marks small { font-size: .625rem; font-weight: 700; color: var(--v-muted); }
+.month-cell > .day-marks { padding-left: 1px; }
+.week-col > .day-marks { margin: 0 0 .1rem; }
+.mark-list { display: grid; gap: .15rem; margin: 0; padding: 0; list-style: none; }
+.mark-list button { display: flex; align-items: center; gap: .6rem; width: 100%; padding: .32rem .35rem; border: 0; border-radius: 12px; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.mark-list button:hover { background: color-mix(in srgb, var(--mk) 9%, transparent); }
+.mark-list i { display: grid; flex: none; place-items: center; width: 1.9rem; height: 1.9rem; border-radius: 50%; color: color-mix(in srgb, var(--mk) 82%, var(--v-ink)); background: color-mix(in srgb, var(--mk) 16%, var(--v-surface)); }
+.mark-list i svg { width: 1rem; height: 1rem; }
+.mark-list span { display: grid; min-width: 0; }
+.mark-list b { overflow: hidden; font-size: .875rem; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+.mark-list small { overflow: hidden; color: var(--v-muted); font-size: .75rem; text-overflow: ellipsis; white-space: nowrap; }
+@media (max-width: 47.99rem) {
+  .month-cell > .day-marks { gap: 1px; justify-content: center; margin-bottom: 1.05rem; }
+  .month-cell > .day-marks i { width: .8rem; height: .8rem; background: none; }
+  .month-cell > .day-marks svg { width: .68rem; height: .68rem; }
+}
+
+.ph-pct { display: grid; gap: .35rem; font-size: .8125rem; color: var(--v-muted); }
+.ph-pct b { color: var(--v-ink); font-size: 1rem; }
+.ph-pct > div { height: .5rem; overflow: hidden; border-radius: 99px; background: color-mix(in srgb, var(--c) 16%, var(--v-surface-2)); }
+.ph-pct i { display: block; height: 100%; border-radius: inherit; background: var(--c); }
+.trip-box header { display: flex; flex-wrap: wrap; align-items: center; gap: .15rem .5rem; }
+.trip-box header svg { width: 1.1rem; height: 1.1rem; color: var(--c); }
+.trip-box header small { flex-basis: 100%; color: var(--v-muted); font-size: .78rem; }
+.trip-box ul { display: flex; flex-wrap: wrap; gap: .3rem; margin: .6rem 0; padding: 0; list-style: none; }
+.trip-box li { padding: .15rem .6rem; border-radius: 99px; background: color-mix(in srgb, var(--c) 11%, var(--v-surface)); font-size: .78rem; }
+.fin-past { display: grid; margin: 0; padding: 0; list-style: none; }
+.fin-past button { display: grid; grid-template-columns: 6.5rem 1fr auto; align-items: center; gap: .6rem; width: 100%; padding: .45rem .4rem; border: 0; border-radius: 10px; background: none; color: inherit; font: inherit; font-size: .85rem; text-align: left; cursor: pointer; }
+.fin-past button:hover { background: color-mix(in srgb, var(--c) 8%, transparent); }
+.fin-past small { color: var(--v-muted); }

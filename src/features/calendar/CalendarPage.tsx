@@ -15,6 +15,8 @@ import { nextEventDate } from '@/domain/catalog'
 import { AREA_LABELS, describeRepeat, nextOccurrence } from '@/domain/tasks'
 import { useCalendarData, useToggleCalendarItem } from '@/domain/calendar-hooks'
 import { todayISO } from '@/lib/format'
+import { TripDialog } from '../food/TripDialog'
+import { useDayMarks } from './useDayMarks'
 import { CityInvite } from '../weather/WeatherParts'
 import { PageHeader } from '../common/PageHeader'
 import { usePageViews, ViewsMenu, ViewTabs } from '../common/PageViews'
@@ -118,6 +120,8 @@ export function CalendarBoard({ scope }: { scope?: CalendarScope } = {}) {
     } as never)
 
   const { data: rawData } = useCalendarData()
+  const marks = useDayMarks()
+  const [trip, setTrip] = useState(false)
   const filter = scope?.filter
   const allData = useMemo(() => (filter ? filter(rawData) : rawData), [rawData, filter])
   const [find, setFind] = useState('')
@@ -191,6 +195,7 @@ export function CalendarBoard({ scope }: { scope?: CalendarScope } = {}) {
               scope.create(newDate)
             ) : (
               <NewMenu
+                onTrip={() => setTrip(true)}
                 onEvent={() => setDraft({ date: newDate })}
                 onTask={() => setTaskDraft({ dueDate: newDate })}
                 onRoutine={() => setRoutineDraft({ frequency: view === 'month' ? 'mensal' : view === 'week' ? 'semanal' : 'diario' })}
@@ -200,8 +205,8 @@ export function CalendarBoard({ scope }: { scope?: CalendarScope } = {}) {
         </div>
         {!scope && <CityInvite />}
 
-        {view === 'month' && <MonthView data={data} levels={levels} date={date} today={today} onDate={(d) => go({ date: d })} onOpenDay={setOpenDay} onOpenMoon={setMoonAt} onToggle={toggle} onOpenItem={openItem} />}
-        {view === 'week' && <WeekView data={data} levels={levels} date={date} today={today} onDate={(d) => go({ date: d })} onOpenDay={setOpenDay} onOpenMoon={setMoonAt} onToggle={toggle} onOpenItem={openItem} />}
+        {view === 'month' && <MonthView data={data} levels={levels} date={date} today={today} onDate={(d) => go({ date: d })} onOpenDay={setOpenDay} onOpenMoon={setMoonAt} onToggle={toggle} onOpenItem={openItem} marks={scope ? undefined : marks} />}
+        {view === 'week' && <WeekView data={data} levels={levels} date={date} today={today} onDate={(d) => go({ date: d })} onOpenDay={setOpenDay} onOpenMoon={setMoonAt} onToggle={toggle} onOpenItem={openItem} marks={scope ? undefined : marks} />}
         {view === 'day' && (
           <DayView
             data={data}
@@ -270,6 +275,7 @@ export function CalendarBoard({ scope }: { scope?: CalendarScope } = {}) {
         {!isOwn(view) && <ForeignView key={view} id={view} data={foreignData} today={today} options={views.optionsOf(view)} setOptions={(p) => views.setOptions(view, p)} />}
       <DayDialog date={openDay} onOpenChange={(o) => !o && setOpenDay(null)} />
       {moonAt && <MoonDialog open onOpenChange={(o) => !o && setMoonAt(null)} date={moonAt} />}
+      <TripDialog open={trip} onOpenChange={setTrip} day={newDate} />
       <EventDialog event={null} draft={draft} onOpenChange={(o) => !o && setDraft(null)} />
       <TaskDialog task={null} draft={taskDraft} onOpenChange={(o) => !o && setTaskDraft(null)} />
       <RoutineDialog
@@ -288,7 +294,7 @@ export function CalendarBoard({ scope }: { scope?: CalendarScope } = {}) {
 }
 
 /** "+ Novo": compromisso, tarefa ou atividade da rotina. */
-function NewMenu({ onEvent, onTask, onRoutine }: { onEvent: () => void; onTask: () => void; onRoutine: () => void }) {
+function NewMenu({ onEvent, onTask, onRoutine, onTrip }: { onTrip: () => void; onEvent: () => void; onTask: () => void; onRoutine: () => void }) {
   const [open, setOpen] = useState(false)
   const item = (label: string, hint: string, fn: () => void) => (
     <button
@@ -313,6 +319,7 @@ function NewMenu({ onEvent, onTask, onRoutine }: { onEvent: () => void; onTask: 
       <Popover.Portal>
         <Popover.Content className="new-menu-list" role="menu" aria-label="Criar no calendário" align="end" sideOffset={6} collisionPadding={12}>
           {item('Compromisso', 'consulta, aula, aniversário…', onEvent)}
+          {item('Ida ao mercado', 'com o dia, a hora e a lista', onTrip)}
           {item('Tarefa', 'com prazo; escolha a página', onTask)}
           {item('Atividade da rotina', 'todo dia, dias da semana ou do mês', onRoutine)}
         </Popover.Content>

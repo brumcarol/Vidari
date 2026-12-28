@@ -13,6 +13,7 @@ import { addDaysISO, formatTime, todayISO, toISODateInTZ, formatHM } from '@/lib
 import { moonDay, moonDayLabel, principalPhasesBetween } from '@/lib/moon'
 import type { ReactNode } from 'react'
 import { ItemDialog, type ItemTarget } from '../calendar/ItemDialog'
+import { DayMarkList } from '../calendar/DayMarks'
 import { FolgaToggle } from '../calendar/Folga'
 import { OrderedItems, useCalendarOrder } from '../calendar/CalendarOrder'
 
@@ -136,6 +137,7 @@ function DayContent({ date }: { date: string }) {
           ))}
         </Section>
       )}
+      <DayMarkList date={date} />
       <Link to="/calendario" search={{ visao: 'dia', data: date }} className="self-end text-sm text-brand no-underline hover:underline">
         Abrir no Calendário
       </Link>

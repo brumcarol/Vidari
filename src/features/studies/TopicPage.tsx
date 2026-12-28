@@ -109,9 +109,15 @@ function TopicView({ t, data, actions, goBack }: { t: StudyTopic; data: StudyDat
         peekInfo={{
           caps: <span className="cap">{STATUS_LABELS[t.status]}</span>,
           facts: [
+            { k: 'Onde', v: path.slice(0, -1).map((c) => c.label).join(' › ') || null },
+            { k: 'Estudei', v: t.studied ? 'sim' : null },
+            { k: 'Exercícios', v: t.exercised ? 'feitos' : null },
+            { k: 'Revisei', v: t.reviewed ? 'sim' : null },
+            { k: 'Subtópicos', v: subs.length ? `${subs.filter((x) => x.status === 'concluido').length} de ${subs.length} prontos` : null },
+            { k: 'Caderno', v: note?.plain?.trim() ? `atualizado ${updatedLabel(note.updatedAt)}` : 'ainda vazio' },
             { k: 'Início', v: t.startedOn ? updatedLabel(t.startedOn) : null },
           ],
-          text: t.objective,
+          text: t.objective || t.description || note?.plain?.trim().slice(0, 220) || null,
         }}
         actions={
           <>

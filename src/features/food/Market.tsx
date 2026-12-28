@@ -26,6 +26,7 @@ import type { GItem } from '../catalog/ItemViews'
 import { PartsHub } from '../common/SubpageHub'
 import { Photo } from '../explore/PhotoField'
 import { toast } from '@/design-system/components/Toaster'
+import { TripDialog } from './TripDialog'
 import { usePurchase } from './purchase'
 import { Cap, ItemPicker, num, numIn } from './parts'
 import type { Food } from './useFood'
@@ -173,6 +174,7 @@ function useDropOnList(onDrop: (id: string, listId: string) => void) {
  */
 export function MarketView({ food, scope, listId, onList, onOpen }: { food: Food; scope: 'alimentacao' | 'tudo'; listId?: string; onList: (id: string | null) => void; onOpen: (id: string) => void }) {
   const [gen, setGen] = useState(false)
+  const [trip, setTrip] = useState(false)
   const [add, setAdd] = useState(false)
   const [editList, setEditList] = useState<ShopList | 'new' | null>(null)
   const [done, setDone] = useState(false)
@@ -227,6 +229,7 @@ export function MarketView({ food, scope, listId, onList, onOpen }: { food: Food
   }
   return (
     <>
+      <TripDialog open={trip} onOpenChange={setTrip} listId={list && !closed ? list.id : null} />
       {!inside && (
         <PartsHub
           label="Partes do Mercado"
@@ -248,6 +251,9 @@ export function MarketView({ food, scope, listId, onList, onOpen }: { food: Food
         )}
         <div className="ml-auto flex flex-wrap items-center gap-2">
           {!inside && !hist && lv.tools}
+          <Button size="sm" variant="secondary" onClick={() => setTrip(true)}>
+            <CalendarDays aria-hidden /> Agendar ida
+          </Button>
           <Button size="sm" variant="secondary" onClick={() => setEditList('new')}>
             <Pencil aria-hidden /> Escrever lista
           </Button>

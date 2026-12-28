@@ -61,8 +61,8 @@ export function ItemHero({ back, kind, title, subtitle, facts, media, actions, c
   const side = useInSide()
   if ((peek || side) && peekInfo) {
     const all = (peekInfo.facts ?? []).filter((r) => r.v !== null && r.v !== undefined && r.v !== false && r.v !== '')
-    // a paginazinha é um resumo (23/12): só os quatro primeiros fatos; o resto fica na lateral e na página inteira
-    const rows = peek ? all.slice(0, 4) : all
+    // a paginazinha é um resumo (23/12): só os seis primeiros fatos (28/12); o resto fica na lateral e na página inteira
+    const rows = peek ? all.slice(0, 6) : all
     return (
       <header className="item-hero ph">
         <div className="ph-head">

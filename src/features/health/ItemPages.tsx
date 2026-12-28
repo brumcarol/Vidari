@@ -586,7 +586,7 @@ export function HealthItemPage({ id }: { id: string }) {
         main={
           <>
             {(i.description || i.reason || i.prep || i.result) && (
-              <Panel title="Detalhes">
+              <Panel title="Motivo e preparo">
                 <Props
                   rows={[
                     { k: 'Descrição', v: <Multiline text={i.description} /> },
@@ -623,7 +623,7 @@ export function HealthItemPage({ id }: { id: string }) {
                   { k: 'Valor pago', v: i.paid != null ? formatCurrency(i.paid) : null },
                   { k: 'Retorno', v: i.returnOn ? dateShort(i.returnOn) : null },
                   { k: 'Repetir', v: i.repeatMonths ? `a cada ${i.repeatMonths} ${i.repeatMonths === 1 ? 'mês' : 'meses'}` : null },
-                  { k: 'Observações', v: <Multiline text={i.notes} /> },
+                  { k: 'Observações', v: i.notes ? <Multiline text={i.notes} /> : null },
                 ]}
               />
             </Panel>

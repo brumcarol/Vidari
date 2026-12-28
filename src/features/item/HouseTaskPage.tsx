@@ -79,6 +79,20 @@ export function HouseTaskPage({ id }: { id: string }) {
           { k: 'Última vez', v: when(last, today) ?? 'ainda não' },
           ...(next ? [{ k: 'Próxima', v: when(next, today)! }] : []),
         ]}
+        peekInfo={{
+          facts: [
+            { k: 'Próxima', v: next ? when(next, today) : null },
+            { k: 'Última vez', v: when(last, today) ?? 'ainda não' },
+            { k: 'Quando', v: describeWhen(task) },
+            { k: 'Leva', v: task.minutes ? `${task.minutes} min` : null },
+            { k: 'Passos', v: task.steps?.length ? `${task.steps.length}` : null },
+            { k: 'Produtos', v: task.products?.join(', ') || null },
+            { k: 'Neste mês', v: block ? `${ms.done} ${ms.done === 1 ? 'vez' : 'vezes'}` : null },
+            { k: 'Sequência', v: streak > 1 ? `${streak} dias` : null },
+            { k: 'Cuidado', v: task.cautions || null },
+          ],
+          text: task.description || task.tips || null,
+        }}
         actions={
           <>
             <Button size="sm" onClick={() => setEditing(true)} data-edit>

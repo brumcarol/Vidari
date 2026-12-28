@@ -461,7 +461,7 @@ function LookTab({ dash, onClose }: { dash: DashState; onClose: () => void }) {
       </section>
       <section className="cz-sec" aria-label="Imagem do topo">
         <h3>Imagem do topo</h3>
-        <Segmented<SkyImage> label="Imagem do topo" value={prefs.sky ?? 'lua'} onChange={(sky) => dash.change({ sky })} options={[{ value: 'lua', label: 'Lua de hoje' }, { value: 'tempo', label: 'Tempo lá fora' }, { value: 'foto', label: 'Minha foto' }]} />
+        <Segmented<SkyImage> label="Imagem do topo" value={prefs.sky === 'foto' ? 'foto' : 'lua'} onChange={(sky) => dash.change({ sky })} options={[{ value: 'lua', label: 'Paisagem viva' }, { value: 'foto', label: 'Minha foto' }]} />
         {prefs.sky === 'foto' && <PhotoField label="Foto do topo" value={prefs.skyPhoto ? [prefs.skyPhoto] : []} onChange={(v) => dash.change({ skyPhoto: v[0] ?? null })} folder="topo" max={1} />}
       </section>
       <section className="cz-sec" aria-label="Cores">

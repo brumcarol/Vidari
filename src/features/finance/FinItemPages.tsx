@@ -4,10 +4,11 @@ import { TrendingUp, ShoppingBag, ReceiptText, Wallet, ArrowDownLeft, ArrowUpRig
 import { Button } from '@/design-system/components'
 import { useUpdate } from '@/data/hooks'
 import { billStatus, BILL_STATUS_LABEL, fmtBRL, incomeStatus, INCOME_STATUS_LABEL, investStateAt, describeFrequency } from '@/domain/finance'
-import { todayISO } from '@/lib/format'
+import { relativeDay, todayISO } from '@/lib/format'
+import { useOpenItem } from '../item/useOpenItem'
 import { FavStar } from '../common/FavStar'
 import { ItemBadge, ItemBody, ItemHero, ItemPage, Panel, Props, useGoBack } from '../item/ItemShell'
-import { useInPeek } from '../item/peek'
+import { useInPeek, useInSide } from '../item/peek'
 import { BillDialog, ExpenseDialog, IncomeDialog, InvestMoveDialog, InvestmentDialog } from './dialogs'
 import { brDate } from './shared'
 import { catOf } from './ui'
@@ -43,12 +44,34 @@ function EditButton({ onClick }: { onClick: () => void }) {
   )
 }
 
+/** As outras vezes da mesma conta, entrada ou gasto (28/12): dá para comparar os valores. */
+function PastList({ rows, tipo }: { rows: { id: string; date: string; amount: number; note: string }[]; tipo: 'conta' | 'entrada' | 'gasto' }) {
+  const open = useOpenItem()
+  if (!rows.length) return null
+  return (
+    <Panel title="Outras vezes">
+      <ul className="fin-past">
+        {rows.slice(0, 12).map((r) => (
+          <li key={r.id}>
+            <button type="button" onClick={() => open(tipo, r.id)}>
+              <span>{brDate(r.date)}</span>
+              <small>{r.note}</small>
+              <b>{fmtBRL(r.amount)}</b>
+            </button>
+          </li>
+        ))}
+      </ul>
+    </Panel>
+  )
+}
+
 export function IncomeItemPage({ id }: { id: string }) {
   const { data, loading } = useFinData()
   const { settings } = useFinSettings()
   const update = useUpdate('fin_incomes')
   const back = useBack('entrada')
   const peek = useInPeek()
+  const side = useInSide()
   const [editing, setEditing] = useState(false)
   const today = todayISO()
   const i = data.incomes.find((x) => x.id === id && !x.deletedAt)
@@ -61,14 +84,15 @@ export function IncomeItemPage({ id }: { id: string }) {
     { k: 'Status', v: INCOME_STATUS_LABEL[st] },
     { k: i.status === 'recebido' ? 'Recebido em' : 'Previsto para', v: brDate(i.status === 'recebido' ? i.receivedDate : i.expectedDate) },
   ]
-  const rows = [...facts, { k: 'Categoria', v: c.name }, { k: 'Origem', v: i.source ?? null }, { k: 'Tipo', v: i.incomeType ?? null }, { k: 'Repete', v: rec ? describeFrequency(rec) : null }]
+  const past = data.incomes.filter((x) => !x.deletedAt && x.id !== i.id && (i.recurrenceId ? x.recurrenceId === i.recurrenceId : x.description.toLowerCase() === i.description.toLowerCase())).sort((x, y) => y.expectedDate.localeCompare(x.expectedDate))
+  const rows = [...facts, { k: 'Quando', v: i.status === 'recebido' ? null : relativeDay(i.expectedDate, today) }, { k: 'Categoria', v: i.category ? c.name : null }, { k: 'Origem', v: i.source ?? null }, { k: 'Tipo', v: i.incomeType ?? null }, { k: 'Repete', v: rec ? describeFrequency(rec) : null }]
   return (
     <ItemPage color={c.color} label={`Entrada: ${i.description}`}>
       <ItemHero
         back={{ label: 'Voltar', onClick: back }}
         kind="Finanças · Entrada"
         title={i.description}
-        subtitle={c.name}
+        subtitle={i.category ? c.name : undefined}
         media={<ItemBadge><Wallet /></ItemBadge>}
         facts={facts}
         peekInfo={{ facts: rows, text: i.notes }}
@@ -88,7 +112,7 @@ export function IncomeItemPage({ id }: { id: string }) {
           </>
         }
       />
-      {!peek && <ItemBody main={<Panel title="Detalhes"><Props rows={rows.filter((r) => r.v)} />{i.notes && <p className="m-0 mt-3 whitespace-pre-line text-sm">{i.notes}</p>}</Panel>} />}
+      {!peek && <ItemBody main={<>{!side && <Panel title="Detalhes"><Props rows={rows.filter((r) => r.v)} />{i.notes && <p className="m-0 mt-3 whitespace-pre-line text-sm">{i.notes}</p>}</Panel>}<PastList rows={past.map((x) => ({ id: x.id, date: x.expectedDate, amount: x.amount, note: INCOME_STATUS_LABEL[incomeStatus(x, today)] }))} tipo="entrada" /></>} />}
       <IncomeDialog open={editing} income={i} onClose={() => setEditing(false)} />
     </ItemPage>
   )
@@ -100,6 +124,7 @@ export function BillItemPage({ id }: { id: string }) {
   const update = useUpdate('fin_bills')
   const back = useBack('conta')
   const peek = useInPeek()
+  const side = useInSide()
   const [editing, setEditing] = useState(false)
   const today = todayISO()
   const b = data.bills.find((x) => x.id === id && !x.deletedAt)
@@ -112,14 +137,16 @@ export function BillItemPage({ id }: { id: string }) {
     { k: 'Status', v: BILL_STATUS_LABEL[st] },
     { k: 'Vencimento', v: brDate(b.dueDate) },
   ]
-  const rows = [...facts, { k: 'Paga em', v: b.paidDate ? brDate(b.paidDate) : null }, { k: 'Categoria', v: c.name }, { k: 'Forma', v: b.paymentMethod ?? null }, { k: 'Repete', v: rec ? describeFrequency(rec) : null }]
+  const past = data.bills.filter((x) => !x.deletedAt && x.id !== b.id && (b.recurrenceId ? x.recurrenceId === b.recurrenceId : x.name.toLowerCase() === b.name.toLowerCase())).sort((x, y) => y.dueDate.localeCompare(x.dueDate))
+  const lastPaid = past.find((x) => x.status === 'paga')
+  const rows = [...facts, { k: 'Quando', v: b.status === 'paga' ? null : relativeDay(b.dueDate, today) }, { k: 'Da última vez', v: lastPaid ? `${fmtBRL(lastPaid.amount)} em ${brDate(lastPaid.dueDate)}` : null }, { k: 'Paga em', v: b.paidDate ? brDate(b.paidDate) : null }, { k: 'Categoria', v: b.category ? c.name : null }, { k: 'Forma', v: b.paymentMethod ?? null }, { k: 'Repete', v: rec ? describeFrequency(rec) : null }]
   return (
     <ItemPage color={c.color} label={`Conta fixa: ${b.name}`}>
       <ItemHero
         back={{ label: 'Voltar', onClick: back }}
         kind="Finanças · Conta fixa"
         title={b.name}
-        subtitle={c.name}
+        subtitle={b.category ? c.name : undefined}
         media={<ItemBadge><ReceiptText /></ItemBadge>}
         facts={facts}
         peekInfo={{ facts: rows, text: b.notes }}
@@ -139,7 +166,7 @@ export function BillItemPage({ id }: { id: string }) {
           </>
         }
       />
-      {!peek && <ItemBody main={<Panel title="Detalhes"><Props rows={rows.filter((r) => r.v)} />{b.notes && <p className="m-0 mt-3 whitespace-pre-line text-sm">{b.notes}</p>}</Panel>} />}
+      {!peek && <ItemBody main={<>{!side && <Panel title="Detalhes"><Props rows={rows.filter((r) => r.v)} />{b.notes && <p className="m-0 mt-3 whitespace-pre-line text-sm">{b.notes}</p>}</Panel>}<PastList rows={past.map((x) => ({ id: x.id, date: x.dueDate, amount: x.amount, note: BILL_STATUS_LABEL[billStatus(x, today)] }))} tipo="conta" /></>} />}
       <BillDialog open={editing} bill={b} onClose={() => setEditing(false)} />
     </ItemPage>
   )
@@ -151,6 +178,7 @@ export function ExpenseItemPage({ id }: { id: string }) {
   const update = useUpdate('fin_expenses')
   const back = useBack('gasto')
   const peek = useInPeek()
+  const side = useInSide()
   const [editing, setEditing] = useState(false)
   const e = data.expenses.find((x) => x.id === id && !x.deletedAt)
   if (!e) return <Missing kind="Finanças · Gasto" loading={loading} back={back} />
@@ -158,16 +186,18 @@ export function ExpenseItemPage({ id }: { id: string }) {
   const facts = [
     { k: 'Valor', v: fmtBRL(e.amount) },
     { k: 'Data', v: brDate(e.date) },
-    { k: 'Categoria', v: c.name },
+    { k: 'Categoria', v: e.category ? c.name : null },
   ]
-  const rows = [...facts, { k: 'Forma', v: e.paymentMethod ?? null }, { k: 'Comprovante', v: e.receipt ? 'anexado' : null }]
+  const same = data.expenses.filter((x) => !x.deletedAt && x.date.slice(0, 7) === e.date.slice(0, 7) && x.category === e.category)
+  const past = data.expenses.filter((x) => !x.deletedAt && x.id !== e.id && x.description.toLowerCase() === e.description.toLowerCase()).sort((x, y) => y.date.localeCompare(x.date))
+  const rows = [...facts, { k: 'Na categoria, no mês', v: same.length > 1 ? `${fmtBRL(same.reduce((t, x) => t + x.amount, 0))} em ${same.length} gastos` : null }, { k: 'Forma', v: e.paymentMethod ?? null }, { k: 'Comprovante', v: e.receipt ? 'anexado' : null }]
   return (
     <ItemPage color={c.color} label={`Gasto: ${e.description}`}>
       <ItemHero
         back={{ label: 'Voltar', onClick: back }}
         kind="Finanças · Gasto"
         title={e.description}
-        subtitle={c.name}
+        subtitle={e.category ? c.name : undefined}
         media={<ItemBadge><ShoppingBag /></ItemBadge>}
         facts={facts}
         peekInfo={{ facts: rows, text: e.notes }}
@@ -178,7 +208,7 @@ export function ExpenseItemPage({ id }: { id: string }) {
           </>
         }
       />
-      {!peek && <ItemBody main={<Panel title="Detalhes"><Props rows={rows.filter((r) => r.v)} />{e.notes && <p className="m-0 mt-3 whitespace-pre-line text-sm">{e.notes}</p>}</Panel>} />}
+      {!peek && <ItemBody main={<>{!side && <Panel title="Detalhes"><Props rows={rows.filter((r) => r.v)} />{e.notes && <p className="m-0 mt-3 whitespace-pre-line text-sm">{e.notes}</p>}</Panel>}<PastList rows={past.map((x) => ({ id: x.id, date: x.date, amount: x.amount, note: c.name }))} tipo="gasto" /></>} />}
       <ExpenseDialog open={editing} expense={e} onClose={() => setEditing(false)} />
     </ItemPage>
   )

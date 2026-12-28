@@ -12,7 +12,7 @@ import { StepsChecklist } from '../routine/StepsChecklist'
 
 export type ItemTarget = { kind: CalendarItemKind; id: string; date: string; edit?: boolean }
 
-export const ITEM_SLUG: Record<CalendarItemKind, string> = { event: 'compromisso', task: 'tarefa', routine: 'atividade', habit: 'habito', workout: 'treino', meal: 'refeicao', shop: 'lista', visit: 'lugar' }
+export const ITEM_SLUG: Record<CalendarItemKind, string> = { event: 'compromisso', task: 'tarefa', routine: 'atividade', habit: 'habito', workout: 'treino', meal: 'refeicao', shop: 'lista', visit: 'lugar', care: 'consulta' }
 
 /**
  * Tocar num item do Calendário (compromisso, tarefa, rotina ou hábito) abre a paginazinha dele;
@@ -26,6 +26,10 @@ export function ItemDialog({ target, onClose }: { target: ItemTarget | null; onC
     // refeição: a página dela é a de Refeições da Alimentação
     if (target.kind === 'visit') {
       open({ tipo: 'lugar', id: target.id, aba: 'visitas' })
+      return onClose()
+    }
+    if (target.kind === 'care') {
+      open({ tipo: 'consulta', id: target.id })
       return onClose()
     }
     if (isLinkedKind(target.kind)) {

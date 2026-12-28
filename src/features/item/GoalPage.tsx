@@ -48,6 +48,7 @@ export function GoalPage({ id }: { id: string }) {
   const linked = projects.filter((x) => x.goalId === goal.id && !x.deletedAt)
   const manual = measureOf(goal).kind === 'manual' && !!goal.target
   const ms = [...(goal.milestones ?? [])].sort((a, b) => a.value - b.value)
+  const nextStop = ms.find((m) => m.value > (p.current ?? 0))
   const tabs: { id: GoalTab; label: string }[] = [
     { id: 'resumo', label: 'Resumo' },
     { id: 'projetos', label: `Projetos${linked.length ? ` · ${linked.length}` : ''}` },
@@ -65,6 +66,20 @@ export function GoalPage({ id }: { id: string }) {
           </ItemBadge>
         }
         facts={[{ k: 'Progresso', v: p.label }, ...(goal.targetDate ? [{ k: 'Prazo', v: fmtDate(goal.targetDate, today) }] : []), { k: 'Status', v: STATUSES[goal.status].label }]}
+        peekInfo={{
+          extra: <PctBar pct={p.pct} label={p.label} name={goal.title} />,
+          facts: [
+            { k: 'Falta', v: p.target ? `${Math.max(0, p.target - (p.current ?? 0)).toLocaleString('pt-BR')}${goal.unit ? ` ${goal.unit}` : ''}` : null },
+            { k: 'Prazo', v: fmtDate(goal.targetDate, today) },
+            { k: 'Ritmo', v: pace },
+            { k: 'Próxima parada', v: nextStop ? `${nextStop.value}${goal.unit ? ` ${goal.unit}` : ''}${nextStop.label ? ` · ${nextStop.label}` : ''}` : null },
+            { k: 'Projetos', v: linked.length ? linked.map((x) => x.title).join(', ') : null },
+            { k: 'Status', v: STATUSES[goal.status].label },
+            { k: 'Como conta', v: describeMeasure(goal, src) },
+            { k: 'Início', v: goal.startDate ? dateWithWeekday(goal.startDate) : null },
+          ],
+          text: goal.why ?? goal.notes,
+        }}
         actions={
           <>
             {manual && (
@@ -189,6 +204,20 @@ export function GoalPage({ id }: { id: string }) {
   )
 }
 
+/** A barra do caminho no resumo (meta e projeto). */
+function PctBar({ pct, label, name }: { pct: number; label: string; name: string }) {
+  return (
+    <div className="ph-pct">
+      <span>
+        <b>{pct}%</b> {label}
+      </span>
+      <div role="progressbar" aria-label={`Progresso de ${name}`} aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100}>
+        <i style={{ width: `${pct}%` }} />
+      </div>
+    </div>
+  )
+}
+
 type ProjectTab = 'etapas' | 'notas'
 
 /** Página completa do projeto: as etapas (pendências de verdade), o progresso, a meta ligada e as notas. */
@@ -219,6 +248,19 @@ export function ProjectPage({ id }: { id: string }) {
           </ItemBadge>
         }
         facts={[{ k: 'Etapas', v: `${pp.done} de ${pp.total}` }, ...(project.dueDate ? [{ k: 'Prazo', v: fmtDate(project.dueDate, today) }] : []), { k: 'Status', v: STATUSES[project.status].label }]}
+        peekInfo={{
+          extra: pp.total ? <PctBar pct={pp.pct} label={`${pp.done} de ${pp.total} etapas`} name={project.title} /> : undefined,
+          facts: [
+            { k: 'Próxima etapa', v: pp.next?.title ?? null },
+            { k: 'Faltam', v: pp.total ? `${pp.total - pp.done} ${pp.total - pp.done === 1 ? 'etapa' : 'etapas'}` : null },
+            { k: 'Atrasadas', v: pp.late || null },
+            { k: 'Prazo', v: fmtDate(project.dueDate, today) },
+            { k: 'Meta', v: goal?.title ?? null },
+            { k: 'Status', v: STATUSES[project.status].label },
+            { k: 'Início', v: project.startDate ? dateWithWeekday(project.startDate) : null },
+          ],
+          text: project.notes,
+        }}
         actions={
           <Button size="sm" onClick={() => setEditing(true)} data-edit>
             <Pencil /> Editar

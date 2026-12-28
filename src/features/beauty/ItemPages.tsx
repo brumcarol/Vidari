@@ -269,6 +269,17 @@ export function BeautyTaskPage({ id }: { id: string }) {
           { k: 'Última vez', v: when(last, today) ?? 'ainda não' },
           ...(next ? [{ k: 'Próxima', v: when(next, today)! }] : []),
         ]}
+        peekInfo={{
+          facts: [
+            { k: 'Próxima', v: next ? when(next, today) : null },
+            { k: 'Última vez', v: when(last, today) ?? 'ainda não' },
+            { k: 'Quando', v: describeWhen(task) },
+            { k: 'Leva', v: task.minutes ? `${task.minutes} min` : null },
+            { k: 'Produtos', v: taskProductIds(task).map((x) => beauty.products.find((p) => p.id === x)?.name).filter(Boolean).join(', ') || null },
+            { k: 'Passos', v: task.steps?.length ? `${task.steps.length}` : null },
+          ],
+          text: task.description || task.notes || null,
+        }}
         actions={
           <>
             <Button size="sm" onClick={() => setEditing(true)} data-edit>

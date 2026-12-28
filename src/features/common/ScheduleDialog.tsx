@@ -1,4 +1,5 @@
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
+import type { CalendarEvent } from '@/domain/entities'
 import { Button, Dialog, TextField, PillGroup } from '@/design-system/components'
 import { useInsert } from '@/data/hooks'
 import { addDaysISO, todayISO, weekdayOfISO } from '@/lib/format'
@@ -11,10 +12,10 @@ const DAY_NAMES = ['domingo', 'segunda', 'terça', 'quarta', 'quinta', 'sexta', 
  * Pôr algo no Calendário: cria um compromisso (aparece nas 3 visões).
  * Com `repeat`, dá para repetir: só uma vez, em dias da semana, a cada N dias ou todo mês, com horário e "até".
  */
-export function ScheduleDialog({ open, onOpenChange, title, notes, eyebrow, repeat, onCreated }: { open: boolean; onOpenChange: (o: boolean) => void; title: string; notes: string; eyebrow: string; repeat?: boolean; onCreated?: (eventId: string) => void }) {
+export function ScheduleDialog({ open, onOpenChange, title, notes, eyebrow, repeat, onCreated, heading, day, extra, more }: { open: boolean; onOpenChange: (o: boolean) => void; title: string; notes: string; eyebrow: string; repeat?: boolean; onCreated?: (eventId: string, date: string, rule: string | null) => void; /** o título da janela */ heading?: string; day?: string; /** mais campos do compromisso (tipo, lugar) */ extra?: Partial<CalendarEvent>; /** o que vem antes do dia */ more?: ReactNode }) {
   return (
-    <Dialog open={open} onOpenChange={onOpenChange} title={`Pôr no Calendário: ${title.replace(/^[^:]+: /, '')}`} eyebrow={eyebrow}>
-      {open && <Form title={title} notes={notes} repeat={repeat} onCreated={onCreated} onDone={() => onOpenChange(false)} />}
+    <Dialog open={open} onOpenChange={onOpenChange} title={heading ?? `Pôr no Calendário: ${title.replace(/^[^:]+: /, '')}`} eyebrow={eyebrow}>
+      {open && <Form title={title} notes={notes} repeat={repeat} onCreated={onCreated} day={day} extra={extra} more={more} onDone={() => onOpenChange(false)} />}
     </Dialog>
   )
 }
@@ -26,9 +27,9 @@ const REPEATS: { value: RepeatMode; label: string }[] = [
   { value: 'mes', label: 'Todo mês' },
 ]
 
-function Form({ title, notes, repeat, onCreated, onDone }: { title: string; notes: string; repeat?: boolean; onCreated?: (id: string) => void; onDone: () => void }) {
+function Form({ title, notes, repeat, onCreated, onDone, day, extra, more }: { title: string; notes: string; repeat?: boolean; onCreated?: (id: string, date: string, rule: string | null) => void; onDone: () => void; day?: string; extra?: Partial<CalendarEvent>; more?: ReactNode }) {
   const insert = useInsert('events')
-  const [date, setDate] = useState(addDaysISO(todayISO(), 1))
+  const [date, setDate] = useState(day ?? addDaysISO(todayISO(), 1))
   const [start, setStart] = useState('')
   const [end, setEnd] = useState('')
   const [mode, setMode] = useState<RepeatMode>('uma')
@@ -52,12 +53,13 @@ function Form({ title, notes, repeat, onCreated, onDone }: { title: string; note
     // semanal: o primeiro dia precisa ser um dos dias escolhidos
     let first = date
     if (mode === 'semana') while (!weekdays.includes(weekdayOfISO(first))) first = addDaysISO(first, 1)
-    const id = insert.mutate({ title, date: first, startTime: start || null, endTime: end || null, allDay: !start, notes, recurrence: rule })
-    onCreated?.(id)
+    const id = insert.mutate({ title, date: first, startTime: start || null, endTime: end || null, allDay: !start, notes, recurrence: rule, ...extra })
+    onCreated?.(id, first, rule)
     onDone()
   }
   return (
     <form onSubmit={submit} className="flex flex-col gap-3">
+      {more}
       <TextField label={repeat && mode !== 'uma' ? 'Começa em' : 'Dia'} type="date" value={date} onChange={(e) => setDate(e.target.value)} required />
       <div className="grid grid-cols-2 gap-3">
         <TextField label="Início" type="time" value={start} onChange={(e) => setStart(e.target.value)} hint="Opcional" />

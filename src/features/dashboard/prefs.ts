@@ -60,7 +60,7 @@ export interface DashPrefs extends Record<string, unknown> {
   doneMode: 'somem' | 'riscadas'
   showGreeting: boolean
   showMoon: boolean
-  /** a imagem do topo: a Lua da fase de hoje, o tempo lá fora ou uma foto dela (22/12) */
+  /** a imagem do topo: a paisagem viva (hora, tempo e Lua juntos; “lua” e “tempo” viraram uma só em 28/12) ou uma foto dela */
   sky?: SkyImage
   skyPhoto?: string | null
   /** já está com os blocos de 27/12 (os 12 novos ligados na Principal) */

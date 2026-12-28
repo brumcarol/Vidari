@@ -80,13 +80,3 @@ export const MOOD_SKY_LABELS: Record<MoodSky, string> = { sol: 'Dias de sol', nu
 /** O clima guardado de um dia: [código, máxima, mínima]. */
 export type SavedDay = [number, number, number]
 export const moodSky = ([code, max]: SavedDay): MoodSky => (['chuva', 'temporal'].includes(skyKind(code)) ? 'chuva' : max <= COLD + 2 ? 'frio' : skyKind(code) === 'sol' || skyKind(code) === 'nuvens' ? 'sol' : 'nublado')
-
-/** As cores do céu pela hora e pelo tempo (faixa do topo da página inicial). */
-export function skyColors(hourNow: number, kind: SkyKind | null): [string, string, string] {
-  const wet = kind === 'chuva' || kind === 'temporal'
-  if (hourNow >= 19 || hourNow < 5) return wet ? ['#1d2036', '#343a5c', '#555b7d'] : ['#241c47', '#3f3170', '#7a5a94']
-  if (wet) return ['#465572', '#667795', '#8d9ab0']
-  if (hourNow < 8) return ['#5a5a9e', '#a06f9c', '#cf8f94']
-  if (hourNow >= 17) return ['#3a2a63', '#7d4f8f', '#c4778f']
-  return kind === 'nublado' || kind === 'neblina' ? ['#51698c', '#6f86a6', '#8f9fb8'] : ['#2f5f9e', '#4a7dbb', '#7098c6']
-}

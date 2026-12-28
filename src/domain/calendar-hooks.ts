@@ -4,7 +4,7 @@ import { enqueue } from '@/data/write-queue'
 import { toast } from '@/design-system/components/Toaster'
 import { nowISO } from '@/lib/id'
 import { habitOnFinish, habitOnLogRemoved } from './health'
-import type { CalendarData, CalendarItem } from './calendar'
+import { TRIP_RELATION, type CalendarData, type CalendarItem } from './calendar'
 import type { Task } from './entities'
 import { useToggleRoutine } from './day'
 import { useToggleHabit, useToggleTask } from './hooks'
@@ -31,6 +31,9 @@ export function useCalendarData(): { data: CalendarData; isLoading: boolean } {
   const foodItems = useCollection('food_items')
   const shopLists = useCollection('shop_lists')
   const places = useCollection('places')
+  const healthItems = useCollection('health_items')
+  const links = useCollection('entity_links')
+  const tripLinks = useMemo(() => (links.data ?? EMPTY).filter((l) => l.relation === TRIP_RELATION), [links.data])
   const data = useMemo(
     () => ({
       events: events.data ?? EMPTY,
@@ -51,8 +54,10 @@ export function useCalendarData(): { data: CalendarData; isLoading: boolean } {
       foodItems: foodItems.data ?? EMPTY,
       shopLists: shopLists.data ?? EMPTY,
       places: places.data ?? EMPTY,
+      healthItems: healthItems.data ?? EMPTY,
+      tripLinks,
     }),
-    [events.data, eventLogs.data, tasks.data, taskLogs.data, routine.data, routineLogs.data, habits.data, habitLogs.data, houseTasks.data, houseRooms.data, fitSessions.data, fitLogs.data, foodMeals.data, foodItems.data, shopLists.data, places.data],
+    [events.data, eventLogs.data, tasks.data, taskLogs.data, routine.data, routineLogs.data, habits.data, habitLogs.data, houseTasks.data, houseRooms.data, fitSessions.data, fitLogs.data, foodMeals.data, foodItems.data, shopLists.data, places.data, healthItems.data, tripLinks],
   )
   return {
     data,

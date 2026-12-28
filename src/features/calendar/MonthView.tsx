@@ -6,6 +6,9 @@ import { Checkbox } from '@/design-system/components'
 import { monthEndOf, monthStartOf } from '@/domain/habits'
 import { addDaysISO, formatTime, inWeekOrder, startOfWeekISO, toISODateInTZ, weekdayOfISO, weekLead, formatHM } from '@/lib/format'
 import { moonDay, principalPhasesBetween } from '@/lib/moon'
+import type { DayMark } from '@/domain/day-marks'
+import { useMediaQuery } from '@/lib/useMediaQuery'
+import { DayMarkIcons } from './DayMarks'
 import { cn } from '@/lib/cn'
 import { capitalize, longDayFmt, monthFmt, MoonMark, noon, itemStyle } from './shared'
 import { FolgaMark } from './Folga'
@@ -33,6 +36,7 @@ export function MonthView({
   onOpenMoon,
   onToggle,
   onOpenItem,
+  marks,
 }: {
   data: CalendarData
   /** o que mostrar: mensal, semanal e diário, cada um ligado ou não */
@@ -44,7 +48,10 @@ export function MonthView({
   onOpenMoon: (at: Date) => void
   onToggle: (item: CalendarItem, date: string, done: boolean) => void
   onOpenItem: (item: CalendarItem, date: string) => void
+  /** os ícones do que o dia tem (só no Calendário geral) */
+  marks?: (iso: string) => DayMark[]
 }) {
+  const phone = useMediaQuery('(max-width: 47.99rem)')
   const folga = useFolga()
   const order = useCalendarOrder('mes')
   const first = monthStartOf(date)
@@ -149,6 +156,7 @@ export function MonthView({
                   ))}
                 </span>
               )}
+              {inMonth && marks && <DayMarkIcons marks={marks(iso)} max={phone ? 6 : 7} />}
             </div>
             )
           })}

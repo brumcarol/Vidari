@@ -23,6 +23,7 @@ import { Cap, num, numIn } from './parts'
 import { SearchBox } from '../common/SearchBox'
 import { usePageViews, ViewsMenu, ViewTabs } from '../common/PageViews'
 import { CountChips } from '../common/Toolbar'
+import { TripDialog } from './TripDialog'
 import { BuyDialog, GenerateDialog, ListCard, ListDialog, MarketView, ShopPic, useListViews } from './Market'
 import { useOpenFullItem } from '../item/useOpenItem'
 import { fold as searchFold } from '@/lib/search'
@@ -541,6 +542,7 @@ function GeneralItemDialogBody({ food, g, row, onClose, onBuy }: Parameters<type
 
 function ListsView({ food, onList }: { food: Food; onList: (id: string) => void }) {
   const [add, setAdd] = useState(false)
+  const [trip, setTrip] = useState(false)
   const [gen, setGen] = useState(false)
   const lv = useListViews('compras-listas', 'Listas')
   const lists = food.lists.filter(lv.match(food))
@@ -563,6 +565,9 @@ function ListsView({ food, onList }: { food: Food; onList: (id: string) => void 
         {lv.tabs}
         <div className="ml-auto flex flex-wrap items-center gap-2">
           {lv.tools}
+          <Button size="sm" variant="secondary" onClick={() => setTrip(true)}>
+            <CalendarDays aria-hidden /> Agendar ida
+          </Button>
           <Button size="sm" variant="secondary" onClick={() => setGen(true)}>
             <Sparkles aria-hidden /> Gerar lista
           </Button>
@@ -600,6 +605,7 @@ function ListsView({ food, onList }: { food: Food; onList: (id: string) => void 
       )}
       <GenerateDialog food={food} open={gen} onClose={() => setGen(false)} initial={{ mode: 'semana', from: weekStart(todayISO()), to: addDaysISO(weekStart(todayISO()), 6) }} onCreated={onList} />
       {add && <ListDialog food={food} list={null} onClose={() => setAdd(false)} onCreated={onList} />}
+      <TripDialog open={trip} onOpenChange={setTrip} />
     </>
   )
 }

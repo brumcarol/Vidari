@@ -6,6 +6,7 @@ import { moonDay, principalPhasesBetween } from '@/lib/moon'
 import { MoonMark } from './shared'
 import { DayBox, DayHead } from '../routine/RoutineDay'
 import { DayHabits, DayList } from './DayList'
+import { DayMarkList } from './DayMarks'
 import { FolgaToggle } from './Folga'
 import { DayLookCard } from '../wardrobe/DayLook'
 import { DayEmotionCard } from '../diary/DayEmotion'
@@ -129,6 +130,7 @@ export function DayView({
       </section>
       {!onlyDay && (
         <>
+          <DayMarkList date={date} card listed={['consulta', 'look', 'refeicao']} />
           <DayHealthCard date={date} today={today} />
           <DayLookCard date={date} today={today} />
           <DayEmotionCard date={date} today={today} />
