@@ -55,3 +55,11 @@ export function moonPlace(hour: number, span: number, mid = 550) {
   const t = ((hour - 18.2 + 24) % 24) / 11.6
   return arc(0.12 + Math.min(1, t) * 0.76, span, mid)
 }
+
+export type Season = 'primavera' | 'verao' | 'outono' | 'inverno'
+/** A estação de um dia (AAAA-MM-DD), pelas datas aproximadas dos solstícios e equinócios. */
+export function seasonOf(iso: string, south = true): Season {
+  const md = iso.slice(5)
+  const i = md < '03-20' || md >= '12-21' ? 0 : md < '06-21' ? 1 : md < '09-22' ? 2 : 3
+  return (south ? ['verao', 'outono', 'inverno', 'primavera'] : ['inverno', 'primavera', 'verao', 'outono'])[i] as Season
+}
