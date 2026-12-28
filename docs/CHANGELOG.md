@@ -1433,3 +1433,12 @@ Casa: atrasadas, grandes e este mês em três blocos iguais; Estoque também na 
 - Página inicial: o bloco Rotina só tem o que não é de Casa, Beleza ou Espiritualidade; saiu o botão do pentagrama. Os números de cima mudam de lugar arrastando (no celular, segurar e arrastar).
 - Especialidades: tocar numa abre embaixo dos cartões, na mesma página; nome e conteúdo centralizados, sem setinha.
 - Músicas: saiu o bloco grande de álbuns.
+
+## 28/12 (7): blocos da inicial, estantes, cadernos, compactos e rotina em duas partes
+- Página inicial: Casa, Beleza, Espiritualidade e Treinos no mesmo desenho do bloco Rotina. Diária mostra tudo do dia; Semanal, o que é da semana e do mês; Mensal, só o que é do mês. As três na mesma lista (saíram os quadradinhos e o mini calendário).
+- Treinos na inicial: cartão na cor da modalidade, com os exercícios e “Iniciar o treino”.
+- Escrever hoje: dois caderninhos (Diário e Diário terapêutico).
+- Rotina do dia: de um lado o que tem horário (Manhã, Tarde, Noite), do outro o Sem horário.
+- Estudos: divisórias menores; os tópicos são cadernos dentro da pasta; o lápis muda nome, ícone e cor de divisórias e cadernos; o menu do Fichário encolhe.
+- Diário de leitura: a pilha virou a Estante do mês e a do ano, com os livros em pé. O caderno cresce enquanto escreve e o lado de escrever ficou mais largo.
+- Músicas: na Biblioteca, cada música é um disquinho com a capa do álbum no meio, que gira.

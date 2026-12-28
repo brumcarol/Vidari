@@ -1299,3 +1299,9 @@ A Evolução (`treinos-evolucao`) usa os mesmos `body_checkins` do Progresso, en
 
 ## D304. Página inicial: cada coisa num bloco só (28/12)
 `hasOwnBlock`/`inBeautyBlock`/`inSpiritBlock` (`domain/day.ts`) decidem o bloco. Muda a D de 13/12: a rotina matinal de beleza com mini rotina fica só no bloco Beleza. `useHoldOrder` arrasta o próprio cartão do número; o toque simples continua abrindo a página.
+
+## D305. Blocos de rotina da página inicial (28/12)
+`AreaRoutine` (`dashboard/widgets/RoutineWidget.tsx`) serve Rotina, Casa, Beleza, Espiritualidade e Treinos; muda só a área. O filtro fica em `views` (`dashboard-<área>`). Semanal e Mensal usam os níveis da D303 (`WEEK_LEVELS`, `MONTH_LEVELS`), uma linha por dia em que a coisa cai; as “X vezes” entram uma vez só. Os treinos são por dia da semana, então o Mensal deles fica vazio.
+
+## D306. Personalizar divisórias e cadernos (28/12)
+Tópico: ícone e cor em `info` (sem SQL). Categoria: `icon`/`color` (idioma: `meta.flag`). Áreas e níveis, que não são de tabela nenhuma: preferência `estudos-divisorias`. O menu encolhido fica na preferência `fichario-menu`, só no computador (no tablet e no celular ele já é uma gaveta).

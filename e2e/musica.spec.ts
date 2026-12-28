@@ -140,7 +140,6 @@ test('Música: Biblioteca com capa, artista, álbum e duração; a ♥ e o ⋮�
   await newTrack(page, 'Rápida (exemplo)', 'Banda Dois')
   await expect(page.getByRole('tab', { name: 'Biblioteca' })).toHaveAttribute('aria-selected', 'true')
   const lib = page.getByRole('region', { name: 'Biblioteca de músicas' })
-  await expect(lib).toContainText('2 músicas')
   const rows = lib.getByRole('list', { name: 'Músicas' }).getByRole('listitem')
   await expect(rows).toHaveCount(2)
   await expect(rows.first()).toContainText('Banda')

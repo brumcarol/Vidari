@@ -392,9 +392,15 @@ test('a página inicial começa com os 12 blocos: marcar treino, conta e o que a
 
   // a rotina de beleza com mini rotina também aparece
   await block('beleza-hoje').getByRole('checkbox', { name: 'Concluir: Rotina de beleza (teste)' }).click()
-  await expect(block('beleza-hoje')).toContainText('1 de 1')
-  await block('treinos').getByRole('checkbox', { name: 'Concluir: Musculação: Abdômen (teste)' }).click()
-  await expect(block('treinos')).toContainText('1 de 1')
+  await expect(block('beleza-hoje')).toContainText('1/1')
+  await block('treinos').getByRole('checkbox', { name: 'Concluir: Abdômen (teste)' }).click()
+  await expect(block('treinos')).toContainText('1/1')
+  // 28/12: no Semanal, o treino da semana na mesma lista; no Mensal, só o que é do mês (e o filtro fica guardado)
+  await block('treinos').getByRole('radio', { name: 'Semanal' }).click()
+  await expect(block('treinos').getByRole('checkbox', { name: 'Concluir: Abdômen (teste), hoje' })).toHaveAttribute('aria-checked', 'true')
+  await block('treinos').getByRole('radio', { name: 'Mensal' }).click()
+  await expect(block('treinos')).toContainText('Nenhum treino mensal neste mês')
+  await expect(block('beleza-hoje').getByRole('radio', { name: 'Diária' })).toHaveAttribute('aria-checked', 'true')
   await expect(block('contas')).toContainText('vence em 3 dias')
   await expect(block('contas')).not.toContainText('Longe (teste)')
   await block('contas').getByRole('checkbox', { name: 'Internet (teste): paga' }).click()
