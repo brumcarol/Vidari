@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { climateKeyOf, isOutdoor, isRainy, isWater, moodSky, nowLabel, parseWeather, rainBetween } from './weather'
+import { agreeNow, climateKeyOf, fixedCode, isOutdoor, isRainy, isWater, moodSky, nowLabel, parseWeather, rainBetween } from './weather'
 
 const hours = Array.from({ length: 24 }, (_, i) => `2026-12-22T${String(i).padStart(2, '0')}:00`)
 const raw = (code: number, wet: (h: number) => boolean) => ({
@@ -40,5 +40,25 @@ describe('clima', () => {
     expect(moodSky([3, 17, 10])).toBe('frio')
     expect(climateKeyOf({ max: 31, code: 0, rain: 0 })).toBe('calor')
     expect(isRainy({ code: 61, rain: 20 })).toBe(false)
+  })
+})
+
+describe('o céu de agora (várias previsões)', () => {
+  const r = (code: number, cloud: number | null, rain: number | null) => ({ code, cloud, rain })
+  it('só é chuva se a maioria vê chuva caindo', () => {
+    expect(agreeNow([r(61, 90, 0.8), r(1, 20, 0), r(0, 10, 0)])).toBe(0)
+    expect(agreeNow([r(61, 90, 0.8), r(80, 95, 1), r(0, 10, 0)])).toBe(61)
+    expect(agreeNow([r(51, 40, 0), r(51, 45, 0), r(51, 50, 0)])).toBe(2)
+    expect(agreeNow([r(95, 90, 3), r(61, 90, 1), r(3, 90, 0)])).toBe(61)
+  })
+  it('sem chuva, vale a nuvem do meio', () => {
+    expect(agreeNow([r(3, 100, 0), r(3, 95, 0), r(0, 0, 0)])).toBe(3)
+    expect(agreeNow([r(0, 0, 0), r(2, 50, 0)])).toBe(0)
+    expect(agreeNow([])).toBeNull()
+  })
+  it('a correção dela vale por 3 horas', () => {
+    expect(fixedCode({ kind: 'chuva', at: 1000 }, 1000 + 2 * 3600_000)).toBe(61)
+    expect(fixedCode({ kind: 'chuva', at: 1000 }, 1000 + 4 * 3600_000)).toBeNull()
+    expect(fixedCode({ kind: null, at: 0 }, 5)).toBeNull()
   })
 })

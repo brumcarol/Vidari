@@ -139,8 +139,9 @@ export function HousePage() {
     </li>
   )
   const roomName = (t: HouseTask) => house.rooms.find((r) => r.id === t.roomId)?.name
-  const lateRows = late.map((l) => line({ key: `late-${l.block.id}`, task: l.task, done: false, late: true, right: lateLabel(l), onToggle: (v) => house.toggle(l.block.id, today, null, v) }))
   const [showLate, setShowLate] = useLateShown('casa')
+  const lateToggle = <LateToggle count={late.length} shown={showLate} onChange={setShowLate} />
+  const lateRows = late.map((l) => line({ key: `late-${l.block.id}`, task: l.task, done: false, late: true, right: lateLabel(l), onToggle: (v) => house.toggle(l.block.id, today, null, v) }))
   const lateList = (
     <ul className="hs-list" aria-label="Tarefas atrasadas">
       {lateRows}
@@ -156,7 +157,7 @@ export function HousePage() {
   )
   const weekRows = (only?: string | null) =>
     weekly
-      .filter((w) => only === undefined || (w.task.roomId ?? null) === only)
+      .filter((w) => (only === undefined || (w.task.roomId ?? null) === only) && (showLate || !w.late || w.done >= w.total))
       .map((w) =>
         line({
           key: w.block.id,
@@ -205,6 +206,7 @@ export function HousePage() {
         <div className="page-toolbar">
           <ViewTabs label="Visualização da casa" options={OPTIONS} enabled={views.enabled} value={view} onChange={setPicked} />
           <div className="ml-auto flex flex-wrap items-center gap-2">
+            {view !== 'summary' && lateToggle}
             <SearchBox className="tb-search" label="Buscar na Casa" value={find} onChange={setFind} />
             <ViewsMenu pageLabel="Casa" options={OPTIONS} enabled={views.enabled} onToggle={views.toggle} onMove={views.move} />
             <span ref={setTools} className="contents" />
@@ -223,7 +225,7 @@ export function HousePage() {
                   <span role="img" aria-label={`Semana: ${c.done} de ${c.total}`}>
                     <u style={{ width: `${c.total ? Math.round((c.done / c.total) * 100) : 0}%` }} />
                   </span>
-                  {nLate > 0 && <em>{nLate === 1 ? '1 atrasada' : `${nLate} atrasadas`}</em>}
+                  {showLate && nLate > 0 && <em>{nLate === 1 ? '1 atrasada' : `${nLate} atrasadas`}</em>}
                 </Link>
               </li>
             ))}
@@ -243,7 +245,7 @@ export function HousePage() {
               h: 1.6,
               action: (
                 <span className="flex items-center gap-2">
-                  <LateToggle count={late.length} shown={showLate} onChange={setShowLate} />
+                  {lateToggle}
                   {items.length > 0 && <small className="text-muted">{doneToday} de {items.length}</small>}
                 </span>
               ),
@@ -277,7 +279,7 @@ export function HousePage() {
               fit: true,
               h: 1.6,
               action: late.length ? <small className="text-muted">{late.length}</small> : undefined,
-              body: late.length ? lateList : <PanelEmpty>Nada atrasado.</PanelEmpty>,
+              body: late.length && !showLate ? <PanelEmpty>Escondidas. Toque em Mostrar atrasadas para ver.</PanelEmpty> : late.length ? lateList : <PanelEmpty>Nada atrasado.</PanelEmpty>,
             },
             {
               id: 'casa-grandes',

@@ -12,7 +12,7 @@ import { durationLabel } from '@/domain/calendar'
 import { addDaysISO, dateShort, inWeekOrder, startOfWeekISO, todayISO, weekLead } from '@/lib/format'
 import { routineIsFlexible } from '@/domain/routine'
 import { cn } from '@/lib/cn'
-import { LateToggle, useLateShown } from '../common/LateToggle'
+import { isPastUndone, LateToggle, useLateShown } from '../common/LateToggle'
 import { PageHeader } from '../common/PageHeader'
 import { capitalize, longDayFmt, monthFmt, noon, WEEKDAY_NAMES } from '../calendar/shared'
 import { useOpenItem } from '../item/useOpenItem'
@@ -74,9 +74,11 @@ export function SpaceRoutine({ space: houseAll }: { space: Space }) {
     if (iso > today) return
     house.toggle(it.block.id, iso, it.logId, v)
   }
+  const [showLate, setShowLate] = useLateShown(house.key)
+  const lateNow = houseLate(house.tasks, house.blocks, house.logs, today, house.link).filter((l) => !houseItemsOn(house.tasks, house.blocks, house.logs, today, false, house.link).some((i) => i.block.id === l.block.id)).length
   const leveled = view === 'week' || view === 'month'
   const levels = levelsIn(views.optionsOf(view), CAL_LEVELS)
-  const common = { house, today, date, onDate: setDate, onOpen: openTask, onToggle: toggleItem }
+  const common = { house, today, date, onDate: setDate, onOpen: openTask, onToggle: toggleItem, showLate }
 
   return (
     <>
@@ -85,6 +87,7 @@ export function SpaceRoutine({ space: houseAll }: { space: Space }) {
         <div className="page-toolbar">
           <ViewTabs label={`Visão da ${W.routine.toLowerCase()}`} options={OPTIONS} enabled={views.enabled.filter((v) => v !== 'plan')} value={view} onChange={setPicked} />
           <div className="ml-auto flex flex-wrap items-center gap-2">
+            {view !== 'plan' && <LateToggle count={lateNow} shown={showLate} onChange={setShowLate} word={house.g('atrasadas', 'atrasados')} />}
             <SearchBox className="tb-search" label={`Buscar na ${W.routine}`} value={find} onChange={setFind} />
             {leveled && <LevelMenu value={levels} onChange={(v) => views.setOptions(view, { levels: v })} />}
             <ViewsMenu pageLabel={W.routine} options={OPTIONS.filter((o) => o.id !== 'plan')} enabled={views.enabled.filter((v) => v !== 'plan')} onToggle={views.toggle} onMove={views.move} />
@@ -130,7 +133,7 @@ export function SpaceRoutine({ space: houseAll }: { space: Space }) {
 }
 
 type SpaceDayItem = LinkedDayItem<SpaceTask>
-type ViewProps = { house: Space; today: string; date: string; onDate: (iso: string) => void; onOpen: (t: SpaceTask) => void; onToggle: (it: SpaceDayItem, iso: string, v: boolean) => void }
+type ViewProps = { showLate: boolean; house: Space; today: string; date: string; onDate: (iso: string) => void; onOpen: (t: SpaceTask) => void; onToggle: (it: SpaceDayItem, iso: string, v: boolean) => void }
 
 function Nav({ title, onPrev, onNext, prevLabel, nextLabel, showToday, onToday, todayLabel }: { title: string; onPrev: () => void; onNext: () => void; prevLabel: string; nextLabel: string; showToday: boolean; onToday: () => void; todayLabel: string }) {
   return (
@@ -154,9 +157,8 @@ function Nav({ title, onPrev, onNext, prevLabel, nextLabel, showToday, onToday, 
 }
 
 /** Diária: agrupada por cômodo (ou por período), com as atrasadas no fim. */
-function DayHouse({ house, today, date, onDate, onOpen, onToggle }: ViewProps) {
+function DayHouse({ showLate, house, today, date, onDate, onOpen, onToggle }: ViewProps) {
   const [by, setBy] = useState<'comodo' | 'periodo'>('periodo')
-  const [showLate, setShowLate] = useLateShown(house.key)
   const items = houseItemsOn(house.tasks, house.blocks, house.logs, date, false, house.link)
   const late = date === today ? houseLate(house.tasks, house.blocks, house.logs, today, house.link).filter((l) => !items.some((i) => i.block.id === l.block.id)) : []
   const done = items.filter((i) => i.done).length
@@ -179,7 +181,7 @@ function DayHouse({ house, today, date, onDate, onOpen, onToggle }: ViewProps) {
   return (
     <section className="rday min-w-0" aria-label={`O dia ${house.w.of}`}>
       <DayHead date={date} today={today} done={done} total={items.length} onDate={onDate} has={(iso) => houseItemsOn(house.tasks, house.blocks, house.logs, iso, false, house.link).length > 0}>
-        {[minutes > 0 && `≈ ${durationLabel(minutes)}`, late.length > 0 && genderize(house, late.length === 1 ? '1 atrasada' : `${late.length} atrasadas`)].filter(Boolean).join(', ') || `${items.length} ${items.length === 1 ? house.w.task : house.w.tasks} no dia`}
+        {[minutes > 0 && `≈ ${durationLabel(minutes)}`, showLate && late.length > 0 && genderize(house, late.length === 1 ? '1 atrasada' : `${late.length} atrasadas`)].filter(Boolean).join(', ') || `${items.length} ${items.length === 1 ? house.w.task : house.w.tasks} no dia`}
       </DayHead>
       <Segmented
         label="Agrupar por"
@@ -201,16 +203,14 @@ function DayHouse({ house, today, date, onDate, onOpen, onToggle }: ViewProps) {
         ))}
       </div>
       <NoDay house={house} />
-      {late.length > 0 && (
-        <DayBox slot="late" label={house.g('Atrasadas', 'Atrasados')} tools={<LateToggle count={late.length} shown={showLate} onChange={setShowLate} word={house.g('atrasadas', 'atrasados')} />}>
-          {showLate && (
-            <div className="flex flex-col">
-              {late.map((l) => (
-                // marcar hoje conta para o período (semana ou mês) e tira das atrasadas
-                <HouseCheckItem key={l.block.id} kind={house.itemKind} task={l.task} color={roomColor(house.rooms, l.task)} done={false} late lead={iconOf(house, l.task)} onToggle={(v) => onToggle({ task: l.task, block: l.block, done: false, logId: null, times: 0, perDay: 1 }, today, v)} onOpen={() => onOpen(l.task)} meta={`${house.g('atrasada', 'atrasado')} · ${lateLabel(l)}`} />
-              ))}
-            </div>
-          )}
+      {showLate && late.length > 0 && (
+        <DayBox slot="late" label={house.g('Atrasadas', 'Atrasados')}>
+          <div className="flex flex-col">
+            {late.map((l) => (
+              // marcar hoje conta para o período (semana ou mês) e tira das atrasadas
+              <HouseCheckItem key={l.block.id} kind={house.itemKind} task={l.task} color={roomColor(house.rooms, l.task)} done={false} late lead={iconOf(house, l.task)} onToggle={(v) => onToggle({ task: l.task, block: l.block, done: false, logId: null, times: 0, perDay: 1 }, today, v)} onOpen={() => onOpen(l.task)} meta={`${house.g('atrasada', 'atrasado')} · ${lateLabel(l)}`} />
+            ))}
+          </div>
         </DayBox>
       )}
     </section>
@@ -257,7 +257,7 @@ function NoDay({ house }: { house: Space }) {
 }
 
 /** Semanal: os 7 dias com tudo o que está na rotina, também o de todo dia (28/12). */
-function WeekHouse({ house, today, date, onDate, onOpen, onToggle, onOpenDay, levels }: ViewProps & { onOpenDay: (iso: string) => void; levels: CalLevel[] }) {
+function WeekHouse({ showLate, house, today, date, onDate, onOpen, onToggle, onOpenDay, levels }: ViewProps & { onOpenDay: (iso: string) => void; levels: CalLevel[] }) {
   const start = weekStartOf(date)
   const end = addDaysISO(start, 6)
   const days = useMemo(() => Array.from({ length: 7 }, (_, i) => addDaysISO(start, i)).map((iso) => ({ iso, items: houseItemsOn(house.tasks, house.blocks, house.logs, iso, false, house.link) })), [start, house.tasks, house.blocks, house.logs, house.link])
@@ -276,7 +276,7 @@ function WeekHouse({ house, today, date, onDate, onOpen, onToggle, onOpenDay, le
       <div className="week-grid">
         {days.map(({ iso, items }, i) => {
           // as de todo dia vêm depois das que são só daquele dia
-          const fixed = dailyLast(items.filter((it) => levels.includes(routineLevel(it.block))))
+          const fixed = dailyLast(items.filter((it) => levels.includes(routineLevel(it.block)) && (showLate || !isPastUndone(iso, it.done, today))))
           return (
             <section key={iso} className={cn('week-col', iso === today && 'is-today')} aria-label={`${WEEKDAY_NAMES[i]}, dia ${Number(iso.slice(8))}`}>
               <header className="week-head">
@@ -298,7 +298,7 @@ function WeekHouse({ house, today, date, onDate, onOpen, onToggle, onOpenDay, le
 }
 
 /** Mensal: tudo nos dias marcados; o de todo dia vem por último em cada dia (28/12). */
-function MonthHouse({ house, today, date, onDate, onOpen, onToggle, onOpenDay, levels }: ViewProps & { onOpenDay: (iso: string) => void; levels: CalLevel[] }) {
+function MonthHouse({ showLate, house, today, date, onDate, onOpen, onToggle, onOpenDay, levels }: ViewProps & { onOpenDay: (iso: string) => void; levels: CalLevel[] }) {
   const first = monthStartOf(date)
   const last = monthEndOf(date)
   const gridStart = startOfWeekISO(first)
@@ -337,7 +337,7 @@ function MonthHouse({ house, today, date, onDate, onOpen, onToggle, onOpenDay, l
           ))}
           {Array.from({ length: weeks * 7 }, (_, i) => addDaysISO(gridStart, i)).map((iso) => {
             const inMonth = iso >= first && iso <= last
-            const items = inMonth ? dailyLast(houseItemsOn(house.tasks, house.blocks, house.logs, iso, false, house.link).filter((it) => levels.includes(routineLevel(it.block)))) : []
+            const items = inMonth ? dailyLast(houseItemsOn(house.tasks, house.blocks, house.logs, iso, false, house.link).filter((it) => levels.includes(routineLevel(it.block)) && (showLate || !isPastUndone(iso, it.done, today)))) : []
             return (
               <div key={iso} className={cn('month-cell', !inMonth && 'is-out', iso === today && 'is-today')} role="gridcell">
                 <button type="button" className="month-day" onClick={() => onOpenDay(iso)} aria-label={`${capitalize(longDayFmt.format(noon(iso)))}${items.length ? `, ${items.length} ${house.w.of}` : ''}. Abrir o dia`}>

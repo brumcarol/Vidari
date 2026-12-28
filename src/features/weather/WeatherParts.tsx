@@ -1,7 +1,7 @@
 import { cn } from '@/lib/cn'
 import { useState, type FormEvent } from 'react'
 import { MapPin, Cloud, CloudFog, CloudLightning, CloudRain, CloudSun, Moon, Snowflake, Sun, type LucideIcon } from 'lucide-react'
-import { Button, Dialog } from '@/design-system/components'
+import { Button, Dialog, PillGroup } from '@/design-system/components'
 import { SKY_LABELS, skyKind, type SkyKind } from '@/domain/weather'
 import { hourInBrasilia, todayISO } from '@/lib/format'
 import { findCities, NO_CITY, useCity, useWeather, type CityHit } from './useWeather'
@@ -137,7 +137,7 @@ export function CityPicker({ onPicked }: { onPicked?: () => void }) {
 
 /** Tocar no clima: as próximas horas, os próximos dias e a troca da cidade. */
 export function WeatherDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (o: boolean) => void }) {
-  const { weather, city, hasCity, failed, retry } = useWeather()
+  const { weather, corrected, correct, city, hasCity, failed, retry } = useWeather()
   const [changing, setChanging] = useState(false)
   const today = todayISO()
   const now = `${String(hourInBrasilia()).padStart(2, '0')}:00`
@@ -160,6 +160,24 @@ export function WeatherDialog({ open, onOpenChange }: { open: boolean; onOpenCha
         </div>
       ) : (
         <div className="flex flex-col gap-4">
+          <div className="flex flex-col gap-1.5">
+            <span className="text-sm font-semibold">Como está agora</span>
+            <PillGroup active={skyKind(weather.code)} className="flex flex-wrap gap-1.5" role="radiogroup" aria-label="Como está o céu agora">
+              {(['sol', 'nuvens', 'nublado', 'chuva', 'temporal', 'neblina'] as const).map((k) => (
+                <button key={k} type="button" role="radio" aria-checked={skyKind(weather.code) === k} className="chip" onClick={() => correct(k)}>
+                  {SKY_LABELS[k]}
+                </button>
+              ))}
+            </PillGroup>
+            <small className="text-muted">
+              {corrected ? 'Você corrigiu. Vale por 3 horas e muda a paisagem também. ' : 'Se não for isso que você vê na janela, toque no certo.'}
+              {corrected && (
+                <button type="button" className="link-btn text-xs" onClick={() => correct(null)}>
+                  Voltar para a previsão
+                </button>
+              )}
+            </small>
+          </div>
           <ul className="wx-hours" aria-label="Próximas horas">
             {hours.map((h, i) => (
               <li key={i}>

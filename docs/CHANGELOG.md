@@ -1455,3 +1455,8 @@ Casa: atrasadas, grandes e este mês em três blocos iguais; Estoque também na 
 - Calendário: ícones do que teve em cada dia (look, diários, leitura, filme, série, hobby, treino, lugar, consulta, mercado, contas, gastos, beleza, refeição, poema e mais). No dia, “Também neste dia” abre cada coisa. Do diário terapêutico aparece só que tem registro.
 - Consultas e exames marcados aparecem no Calendário nas três visões.
 - Mini página, lateral e página grande: o resumo de cada tipo de coisa. Conta, entrada e gasto mostram as outras vezes.
+
+## 28/12 (10): atrasadas em Casa e Beleza, clima e chalé de perto ✔
+- Mostrar ou esconder as atrasadas: o botão aparece sempre, na página inicial (Diária, Semanal e Mensal) e em todas as páginas de Casa e Beleza (principal, Rotina e Catálogo). A escolha fica guardada.
+- Clima: o céu de agora junta quatro previsões e só mostra chuva quando a maioria vê chuva caindo. Na janela do clima, “Como está agora” deixa corrigir na hora (vale 3 horas e muda a paisagem).
+- Paisagem: o chalé e o altar vieram para perto, com luz de vela à noite; a faixa ficou um pouco mais alta.

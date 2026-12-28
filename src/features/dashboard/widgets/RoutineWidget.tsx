@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react'
 import { Dumbbell, Play } from 'lucide-react'
 import { Card, Checkbox, EmptyState, Segmented } from '@/design-system/components'
 import { lateLabel, perDayOf, roomLabel, routineLate, timesDone, timesLabel } from '@/domain/house'
-import { LateToggle, useLateShown } from '@/features/common/LateToggle'
+import { isPastUndone, LateToggle, useLateShown } from '@/features/common/LateToggle'
 import { calendarItemsAt, calendarItemsOn, type CalendarData, type CalendarItem } from '@/domain/calendar'
 import { MONTH_LEVELS, routineLevel, WEEK_LEVELS } from '@/domain/calendar-rules'
 import { routineIsFlexible, routinePeriodOf } from '@/domain/routine'
@@ -146,7 +146,8 @@ function AreaRoutine({ area, title, icon, to, search, empty, emptyWeek, emptyMon
   const list = sortPlaced(items, periods.after)
   const currentIdx = list.findLastIndex((i) => !!i.start && i.start <= now && !i.done)
   const span = useMemo(() => (period === 'day' ? [] : areaSpan(data, today, area, period)), [data, today, area, period])
-  const rows: Row[] = period === 'day' ? list.map((i) => ({ i, date: today })) : span
+  const rows: Row[] = period === 'day' ? list.map((i) => ({ i, date: today })) : span.filter((r) => showLate || !isPastUndone(r.date, r.i.done, today))
+  const lateCount = period === 'day' ? late.length : span.filter((r) => isPastUndone(r.date, r.i.done, today)).length
   const done = rows.filter((r) => r.i.done).length
   const reorder = useDragReorder('routine_blocks', list.map((i) => ({ id: i.id, position: i.position ?? 0 })), {
     onMove: (id, to) => {
@@ -186,6 +187,7 @@ function AreaRoutine({ area, title, icon, to, search, empty, emptyWeek, emptyMon
       tools={
         <div className="filter-seg flex flex-wrap items-center gap-1.5">
           <Segmented<Period> label={`Período: ${title}`} value={period} onChange={setPeriod} options={PERIODS} />
+          {!isLoading && <LateToggle count={lateCount} shown={showLate} onChange={setShowLate} word={area === 'beleza' ? 'atrasados' : undefined} />}
         </div>
       }
     >
@@ -219,8 +221,7 @@ function AreaRoutine({ area, title, icon, to, search, empty, emptyWeek, emptyMon
           })}
         </div>
       )}
-      {period === 'day' && <LateToggle count={late.length} shown={showLate} onChange={setShowLate} word={area === 'beleza' ? 'atrasados' : undefined} />}
-      {period === 'day' && showLate && (
+      {period === 'day' && showLate && late.length > 0 && (
         <div className="mt-1.5 flex flex-col gap-1.5" role="group" aria-label={`Atrasadas: ${title}`}>
           {late.map((l) => (
             <div key={l.block.id} className="week-item house-item rt-item is-late" style={{ '--p': l.block.pillar ? pillarVar(l.block.pillar) : 'var(--v-brand)' } as React.CSSProperties}>

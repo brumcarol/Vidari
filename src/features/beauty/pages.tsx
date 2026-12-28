@@ -59,6 +59,7 @@ export function BeautyHome() {
   const today = todayISO()
   const [buying, setBuying] = useState<BeautyProduct | null>(null)
   const day = beautyDay(beauty, today)
+  const [showLate, setShowLate] = useLateShown('beleza')
   const week = weekRange(today)
   const totals = journeyTotals(useAnswerMap(useCollection('visual_answers').data ?? NONE))
   const journey = { done: totals.stagesDone, all: totals.stages }
@@ -68,7 +69,7 @@ export function BeautyHome() {
 
   // próximos 7 dias: cuidados com dia marcado (os atrasados primeiro)
   const next: { key: string; title: string; date: string; late?: boolean; open: () => void }[] = []
-  for (const l of day.late) next.push({ key: `l-${l.block.id}`, title: l.task.title, date: l.date, late: true, open: () => openTask(l.task) })
+  for (const l of showLate ? day.late : []) next.push({ key: `l-${l.block.id}`, title: l.task.title, date: l.date, late: true, open: () => openTask(l.task) })
   for (let i = 1; i <= 7; i++) {
     const d = addDaysISO(today, i)
     for (const it of houseItemsOn(beauty.tasks, beauty.blocks, beauty.logs, d, false, 'beautyTaskId')) if (it.task.frequency !== 'diario' && !next.some((n) => n.key === `t-${it.task.id}`)) next.push({ key: `t-${it.task.id}`, title: it.task.title, date: d, open: () => openTask(it.task) })
@@ -106,12 +107,15 @@ export function BeautyHome() {
               size: 'm',
               fit: true,
               action: (
-                <Link to={'/pilares/beleza/rotina' as never} className="text-brand">
-                  rotina
-                </Link>
+                <span className="flex items-center gap-2">
+                  <LateToggle count={day.late.length} shown={showLate} onChange={setShowLate} word="atrasados" />
+                  <Link to={'/pilares/beleza/rotina' as never} className="text-brand">
+                    rotina
+                  </Link>
+                </span>
               ),
               body: day.tasks.length || day.late.length ? (
-                <TodayCare beauty={beauty} openTask={openTask} />
+                <TodayCare showLate={showLate} beauty={beauty} openTask={openTask} />
               ) : (
                 <PanelEmpty>
                   Nada de beleza para hoje.{' '}
@@ -239,17 +243,14 @@ export function BeautyHome() {
 }
 
 /** Os cuidados de hoje, um por linha, com “Fiz”. Tocar no nome abre o cuidado. */
-function TodayCare({ beauty, openTask }: { beauty: Beauty; openTask: (t: BeautyTask) => void }) {
+function TodayCare({ beauty, openTask, showLate }: { showLate: boolean; beauty: Beauty; openTask: (t: BeautyTask) => void }) {
   const today = todayISO()
   const day = beautyDay(beauty, today)
-  const [showLate, setShowLate] = useLateShown('beleza')
   const rows = [
     ...day.tasks.map((i) => ({ key: i.block.id, task: i.task, done: i.done, sub: [i.task.timeOfDay, i.task.minutes ? `${i.task.minutes} min` : null, i.perDay > 1 ? `${i.times} de ${i.perDay} vezes` : null, productNames(beauty, i.task).join(', ')].filter(Boolean).join(' · '), go: () => beauty.toggle(i.block.id, today, i.logId, !i.done) })),
     ...(showLate ? day.late : []).map((l) => ({ key: `l-${l.block.id}`, task: l.task, done: false, sub: `atrasado, era ${relativeDay(l.date, today) ?? dateShort(l.date)}`, go: () => beauty.toggle(l.block.id, today, null, true) })),
   ]
   return (
-    <>
-    <LateToggle count={day.late.length} shown={showLate} onChange={setShowLate} word="atrasados" />
     <ul className="fin-lines" aria-label="Cuidados de hoje">
       {rows.map((r) => (
         <li key={r.key} className={cn('fin-line', r.done && 'is-done')} style={{ '--c': areaOf(beauty, r.task.roomId)?.color ?? BEAUTY_COLOR } as CSSProperties}>
@@ -266,7 +267,6 @@ function TodayCare({ beauty, openTask }: { beauty: Beauty; openTask: (t: BeautyT
         </li>
       ))}
     </ul>
-    </>
   )
 }
 

@@ -4,11 +4,46 @@ import { fold } from '@/lib/search'
 export type SkyKind = 'sol' | 'nuvens' | 'nublado' | 'neblina' | 'chuva' | 'temporal' | 'neve'
 export interface HourWeather { time: string; temp: number; rain: number; code: number }
 export interface DayWeather { date: string; code: number; max: number; min: number; rain: number; uv: number | null; hours: HourWeather[] }
-export interface Weather { temp: number; code: number; isDay: boolean; days: DayWeather[] }
+export interface Weather { temp: number; code: number; isDay: boolean; days: DayWeather[]; /** a que horas o serviço mediu (AAAA-MM-DDTHH:MM) */ at?: string }
 export interface City extends Record<string, unknown> { name: string | null; region: string | null; lat: number | null; lon: number | null }
 
 export const skyKind = (code: number): SkyKind =>
   code <= 1 ? 'sol' : code === 2 ? 'nuvens' : code === 3 ? 'nublado' : code === 45 || code === 48 ? 'neblina' : (code >= 71 && code <= 77) || code === 85 || code === 86 ? 'neve' : code >= 95 ? 'temporal' : 'chuva'
+/** O que cada serviço de previsão diz de agora: nuvens (%) e chuva (mm). */
+export interface NowReading { code: number; cloud: number | null; rain: number | null }
+/** O código do céu a partir das nuvens. */
+const cloudCode = (pct: number) => (pct < 30 ? 0 : pct < 75 ? 2 : 3)
+/**
+ * O céu de agora (28/12: um serviço só errava). Junta as leituras: só é chuva se a maioria vê chuva de verdade caindo;
+ * temporal, neve e neblina também pedem maioria; no resto vale a cobertura de nuvens do meio.
+ */
+export function agreeNow(list: NowReading[]): number | null {
+  if (!list.length) return null
+  const half = list.length / 2
+  const kinds = list.map((r) => ({ ...r, kind: skyKind(r.code) }))
+  const wet = kinds.filter((r) => ['chuva', 'temporal', 'neve'].includes(r.kind) && (r.rain == null || r.rain >= 0.1))
+  if (wet.length > half) {
+    const by = (k: SkyKind) => wet.filter((r) => r.kind === k)
+    const top = by('temporal').length > half ? by('temporal') : by('neve').length > half ? by('neve') : by('chuva')
+    return top[0]?.code ?? 61
+  }
+  const fog = kinds.filter((r) => r.kind === 'neblina')
+  if (fog.length > half) return fog[0]!.code
+  const clouds = kinds.map((r) => r.cloud ?? (r.kind === 'sol' ? 10 : r.kind === 'nuvens' ? 50 : 95)).sort((a, b) => a - b)
+  return cloudCode(clouds.length % 2 ? clouds[(clouds.length - 1) / 2]! : (clouds[clouds.length / 2 - 1]! + clouds[clouds.length / 2]!) / 2)
+}
+export function parseNow(raw: unknown): NowReading | null {
+  const c = (raw as { current?: Record<string, unknown> } | null)?.current
+  const code = num(c?.weather_code)
+  return code == null ? null : { code, cloud: num(c?.cloud_cover), rain: num(c?.precipitation) }
+}
+
+/** A correção dela: “agora está assim”. Vale por 3 horas. */
+export interface SkyFix extends Record<string, unknown> { kind: SkyKind | null; at: number }
+export const KIND_CODE: Record<SkyKind, number> = { sol: 0, nuvens: 2, nublado: 3, neblina: 45, chuva: 61, temporal: 95, neve: 73 }
+export const FIX_HOURS = 3
+export const fixedCode = (fix: SkyFix, now: number) => (fix.kind && now - fix.at < FIX_HOURS * 3600_000 && now >= fix.at - 60_000 ? KIND_CODE[fix.kind] : null)
+
 export const SKY_LABELS: Record<SkyKind, string> = { sol: 'sol', nuvens: 'sol com nuvens', nublado: 'nublado', neblina: 'neblina', chuva: 'chuva', temporal: 'temporal', neve: 'neve' }
 
 /** A partir de quanto (chance em %) uma hora conta como de chuva. */
@@ -43,7 +78,7 @@ export function parseWeather(raw: unknown): Weather | null {
     if (typeof d !== 'string' || max == null || min == null) return []
     return [{ date: d, code: at('weather_code', i) ?? 0, max: Math.round(max), min: Math.round(min), rain: at('precipitation_probability_max', i) ?? 0, uv: at('uv_index_max', i), hours: hours.get(d) ?? [] }]
   })
-  return days.length ? { temp: Math.round(temp), code, isDay: r?.current?.is_day !== 0, days } : null
+  return days.length ? { temp: Math.round(temp), code, isDay: r?.current?.is_day !== 0, days, at: typeof r?.current?.time === 'string' ? r.current.time : undefined } : null
 }
 
 const isWet = (h: HourWeather) => h.rain >= RAIN_AT
@@ -55,6 +90,7 @@ export function nowLabel(w: Weather, today: string, now: string): string {
   const raining = ['chuva', 'temporal'].includes(skyKind(w.code))
   if (raining) {
     const stop = rest.slice(1).find((h) => !isWet(h))
+    if (stop && rest[1] === stop) return SKY_LABELS[skyKind(w.code)]
     return stop ? `chuva até as ${hour(stop.time)}` : 'chuva pelo resto do dia'
   }
   const start = rest.slice(1).find(isWet)

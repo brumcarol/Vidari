@@ -1310,7 +1310,7 @@ Tópico: ícone e cor em `info` (sem SQL). Categoria: `icon`/`color` (idioma: `m
 Sem cartão “Avisos” nas Configurações. Citações guardadas no Diário de leitura (`reading/SavedQuotes.tsx`). Sem avaliação escrita para sons, ambientes e frequências. Boneca dos exercícios aprovada.
 
 ## D308. Paisagem viva (28/12)
-`dashboard/sky-paint.ts` pinta num canvas: as partes paradas uma vez por hora, tempo e estação; a cada quadro só o que se mexe (até 30 por segundo; descansa fora da tela e com “reduzir movimento”). Tema escolhido por ela: bruxa wicca, natural e realista, nada caricato; vale como referência para a página Espiritualidade. `scenePhase` não mostra as Luas fininhas na paisagem; no resto do app a fase é a de verdade.
+`dashboard/sky-paint.ts` pinta num canvas: as partes paradas uma vez por hora, tempo e estação; a cada quadro só o que se mexe (até 30 por segundo; descansa fora da tela e com “reduzir movimento”). Tema: chalé de bruxa na floresta, natural e realista, nada caricato; vale como referência para a página Espiritualidade. `scenePhase` não mostra as Luas fininhas na paisagem; no resto do app a fase é a de verdade.
 
 ## D309. Ida ao mercado (28/12)
 É um compromisso `kind: 'mercado'` ligado à lista por `entity_links` (relação `mercado`), sem tabela nova. A lista ligada não aparece duas vezes no dia.
@@ -1320,3 +1320,9 @@ Sem cartão “Avisos” nas Configurações. Citações guardadas no Diário de
 
 ## D311. Resumo por tipo (28/12)
 Cada página passa `peekInfo` com o que importa nela; a mini mostra até 6 informações, a lateral todas. Boneca dos exercícios: fica a que já estava.
+
+## D312. O céu de agora (28/12)
+Um serviço só errava. `agreeNow` (`domain/weather.ts`) decide por maioria entre os modelos europeu, americano e alemão do Open-Meteo; se eles falham, vale o principal. A correção dela fica na preferência `clima-agora` e vence depois de 3 horas.
+
+## D313. Atrasadas (28/12)
+`LateToggle` aparece mesmo com zero. Escondidas, também somem da semana e do mês os dias que passaram sem fazer. Casa e Beleza têm uma escolha cada; o Catálogo tem a dele, para nada sumir de lá por causa da Rotina.

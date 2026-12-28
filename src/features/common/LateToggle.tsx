@@ -9,11 +9,14 @@ export function useLateShown(place: string, start = true): [boolean, (v: boolean
   return [pref.value[place] ?? start, (v) => pref.save({ [place]: v })]
 }
 
+/** O que já passou e ficou sem fazer (numa semana ou num mês). */
+export const isPastUndone = (iso: string, done: boolean, today: string) => iso < today && !done
+
+/** O botão aparece sempre, mesmo sem nada atrasado, para a escolha ficar pronta. */
 export function LateToggle({ count, shown, onChange, word = 'atrasadas' }: { count: number; shown: boolean; onChange: (v: boolean) => void; word?: string }) {
-  if (!count) return null
   return (
     <button type="button" className="late-toggle" aria-pressed={shown} onClick={() => onChange(!shown)}>
-      {shown ? `Esconder ${word}` : `Mostrar ${word}`} <b>{count}</b>
+      {shown ? `Esconder ${word}` : `Mostrar ${word}`} {count > 0 && <b>{count}</b>}
     </button>
   )
 }

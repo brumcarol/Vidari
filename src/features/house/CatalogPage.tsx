@@ -18,6 +18,7 @@ import { allViewOptions, type AnyView } from '../catalog/options'
 import { usePageViews, ViewsMenu, ViewTabs } from '../common/PageViews'
 import { HouseTaskDialog, type HouseTaskDraft } from './HouseTaskDialog'
 import { RoomDialog } from './RoomDialog'
+import { LateToggle, useLateShown } from '../common/LateToggle'
 import { useOpenItem } from '../item/useOpenItem'
 import { genderize, useHouseSpace, useSpaceViewData, type Space, type SpaceTask } from './space'
 import { useHouse } from './useHouse'
@@ -98,7 +99,10 @@ export function SpaceCatalog({ space: house, renderDialog, withWishes, roomExtra
   )
   const statusOf = (t: SpaceTask) => status.get(t.id)!
   const inPick = pick === ALL ? house.tasks : pick === NONE ? orphans : house.tasks.filter((t) => t.roomId === pick)
-  const shown = inPick.filter((t) => matchesItem(t, find))
+  const isLate = (t: SpaceTask) => statusOf(t).state === 'atrasada'
+  const [showLate, setShowLate] = useLateShown(`${house.key}-catalogo`)
+  const visible = (t: SpaceTask) => matchesItem(t, find) && (showLate || !isLate(t))
+  const shown = inPick.filter(visible)
   // o que falta comprar ou repor: os desejos da Casa ligados ao cômodo, ainda não comprados
   const wishes = (useCollection('wishlist_items').data ?? []).filter((x) => withWishes && x.area === 'casa' && wishOpen(x)).sort((a, b) => a.position - b.position)
   const selectedRoom = house.rooms.find((r) => r.id === pick) ?? null
@@ -107,8 +111,8 @@ export function SpaceCatalog({ space: house, renderDialog, withWishes, roomExtra
   const roomDrag = useDragReorder(house.roomsCollection, house.rooms)
   const roomsMove = pick === ALL
   const allGroups: RoomGroup[] = [
-    ...house.rooms.map((r, i) => ({ id: r.id as string | null, label: roomLabel(r), name: r.name, icon: r.icon ?? null, color: r.color ?? SPARE_COLORS[i % SPARE_COLORS.length]!, all: house.tasks.filter((t) => t.roomId === r.id), items: house.tasks.filter((t) => t.roomId === r.id && matchesItem(t, find)), wishes: wishes.filter((w) => w.roomId === r.id) })),
-    ...(orphans.length ? [{ id: null, label: W.noRoom, name: W.noRoom, icon: null, color: null, all: orphans, items: orphans.filter((t) => matchesItem(t, find)), wishes: [] as WishlistItem[] }] : []),
+    ...house.rooms.map((r, i) => ({ id: r.id as string | null, label: roomLabel(r), name: r.name, icon: r.icon ?? null, color: r.color ?? SPARE_COLORS[i % SPARE_COLORS.length]!, all: house.tasks.filter((t) => t.roomId === r.id), items: house.tasks.filter((t) => t.roomId === r.id && visible(t)), wishes: wishes.filter((w) => w.roomId === r.id) })),
+    ...(orphans.length ? [{ id: null, label: W.noRoom, name: W.noRoom, icon: null, color: null, all: orphans, items: orphans.filter(visible), wishes: [] as WishlistItem[] }] : []),
   ]
   const freqGroups: RoomGroup[] = COLUMNS.map((c) => ({ id: c.freq, freq: c.freq, label: c.label, name: c.label, icon: FREQ_ICON[c.freq], color: FREQ_COLOR[c.freq], all: inPick.filter((t) => t.frequency === c.freq), items: shown.filter((t) => t.frequency === c.freq), wishes: [] }))
   const byFreq = by === 'freq'
@@ -189,6 +193,7 @@ export function SpaceCatalog({ space: house, renderDialog, withWishes, roomExtra
               />
               <ViewTabs label="Visualização do catálogo" options={OPTIONS} enabled={views.enabled} value={view} onChange={setPicked} />
               <div className="ml-auto flex flex-wrap items-center gap-2">
+                <LateToggle count={house.tasks.filter(isLate).length} shown={showLate} onChange={setShowLate} word={house.g('atrasadas', 'atrasados')} />
                 <ViewsMenu pageLabel={W.catalog} options={OPTIONS} enabled={views.enabled} onToggle={views.toggle} onMove={views.move} />
                 {selectedRoom && (
                   <Button variant="secondary" size="sm" onClick={() => setEditingRoom(selectedRoom)}>
