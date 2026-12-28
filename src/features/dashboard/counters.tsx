@@ -4,7 +4,7 @@ import { iconOf, pageIconColor, useGlobalTokens } from '@/design-system/theme/de
 import { pageByKey } from '@/config/navigation'
 import { effectiveStatus } from '@/domain/statuses'
 import { isOpen, useHabitsForDay } from '@/domain/hooks'
-import { isOwnModuleRoutine, useEventsForDay, useRoutineForDay, useSpiritualForDay } from '@/domain/day'
+import { hasOwnBlock, useEventsForDay, useRoutineForDay, useSpiritualForDay } from '@/domain/day'
 import type { TaskArea } from '@/domain/entities'
 import { addDaysISO, todayISO, toISODateInTZ } from '@/lib/format'
 import { useHouseToday } from '@/features/house/HouseToday'
@@ -34,8 +34,8 @@ export function useDashCounters() {
   const data = useSummaryData()
   const { tasks } = data
   const routineAll = useRoutineForDay(today)
-  // a Rotina geral não conta a Rotina da casa nem a de beleza (elas contam nos números da Casa e da Beleza)
-  const routine = { items: routineAll.items.filter((i) => !isOwnModuleRoutine(i.block)) }
+  // a Rotina geral só conta o que não tem bloco próprio (casa, beleza e espiritualidade contam nos números delas)
+  const routine = { items: routineAll.items.filter((i) => !hasOwnBlock(i.block)) }
   const routineBlocks = useCollection('routine_blocks').data ?? []
   const { events } = useEventsForDay(today)
   const { items: habits } = useHabitsForDay(today)
@@ -94,7 +94,7 @@ export function useDashCounters() {
       done: rDone,
       total: routine.items.length,
       pct: routine.items.length ? (rDone / routine.items.length) * 100 : 0,
-      week: weekOf((iso) => routineLogs.filter((l) => l.date === iso && l.done && !routineBlocks.some((b) => b.id === l.routineBlockId && isOwnModuleRoutine(b))).length),
+      week: weekOf((iso) => routineLogs.filter((l) => l.date === iso && l.done && !routineBlocks.some((b) => b.id === l.routineBlockId && hasOwnBlock(b))).length),
     }),
     make('minicalendario', 'calendario', 'Agenda', events.length, events.length === 1 ? 'compromisso' : 'compromissos', null),
     taskCounter('pendencias', 'pendencias', 'Pendências'),

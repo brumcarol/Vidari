@@ -1293,3 +1293,9 @@ Ela não quis Materiais e Biblioteca iguais ao Fichário: viraram páginas comun
 
 ## D302. Treino e Evolução (28/12)
 A Evolução (`treinos-evolucao`) usa os mesmos `body_checkins` do Progresso, então o que ela registra num lugar aparece no outro. As medidas e os exercícios da lista ficam na preferência `treinos-evolucao` (null = todos com registro). O resumo do fim é `runSummary`: só séries marcadas, vezes × carga, e a maior alta em relação ao último treino com carga. `CropButton` é o “Enquadrar” de qualquer foto enviada; GIF e link de fora não têm o botão.
+
+## D303. O filtro das visões é por nível, não por visão (28/12)
+`CalLevel` (mensal, semanal, diario) em `calendar-rules.ts`; `itemLevel` diz o nível de cada coisa e `calendarItemsAt(data, dia, níveis)` filtra. A escolha fica em `options.levels` da visão (a antiga `level` ainda vale). No Calendário o mês começa só com o mensal e a semana com mensal e semanal; na Casa e na Beleza, com tudo. `routineViews` (D296) continua valendo para a regra das visões, mas o filtro manda.
+
+## D304. Página inicial: cada coisa num bloco só (28/12)
+`hasOwnBlock`/`inBeautyBlock`/`inSpiritBlock` (`domain/day.ts`) decidem o bloco. Muda a D de 13/12: a rotina matinal de beleza com mini rotina fica só no bloco Beleza. `useHoldOrder` arrasta o próprio cartão do número; o toque simples continua abrindo a página.

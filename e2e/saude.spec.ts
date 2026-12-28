@@ -43,7 +43,7 @@ test('Médicos: especialidade, profissional e consulta que vira realizada', asyn
   await dlg.getByLabel('Nome').fill('Dermatologista (exemplo)')
   await dlg.getByRole('button', { name: 'Criar especialidade' }).click()
   await expect(dlg).toBeHidden()
-  // a especialidade nova abre a página dela, com consulta, exame e procedimento
+  // a especialidade nova abre na mesma página, embaixo dos cartões, com consulta, exame e procedimento
   await expect(page.getByRole('heading', { name: 'Dermatologista (exemplo)' })).toBeVisible()
   await expect(page.getByRole('button', { name: 'Exame', exact: true })).toBeVisible()
 
@@ -69,8 +69,10 @@ test('Médicos: especialidade, profissional e consulta que vira realizada', asyn
   await expect(row).toBeHidden()
   await page.getByRole('group', { name: 'Partes de Médicos' }).getByRole('button', { name: /Realizados/ }).click()
   await expect(page.getByRole('list', { name: 'Consultas, exames e procedimentos' }).getByText('Consulta de rotina (exemplo)', { exact: true })).toBeVisible()
-  await page.getByRole('button', { name: 'Todas as especialidades' }).click()
+  // os cartões continuam ali; tocar de novo tira o filtro
   await expect(specs.getByRole('button', { name: /Dermatologista \(exemplo\)/ })).toContainText('última hoje')
+  await specs.getByRole('button', { name: /Dermatologista \(exemplo\)/ }).click()
+  await expect(page.getByRole('region', { name: 'Dermatologista (exemplo)' })).toHaveCount(0)
   // o catálogo mostra as duas especialidades da mesma pessoa
   await page.goto('/pilares/saude/medicos/profissionais')
   await expect(page.getByRole('group', { name: 'Profissionais' }).getByRole('button', { name: /Dra. Exemplo/ })).toContainText('Dermatologista (exemplo), Dentista')

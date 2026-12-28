@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Checkbox, ItemRow } from '@/design-system/components'
-import { isBeautyRoutine, useRoutineForDay, useToggleRoutine } from '@/domain/day'
+import { inBeautyBlock, useRoutineForDay, useToggleRoutine } from '@/domain/day'
 import { todayISO, formatHM } from '@/lib/format'
 import { ItemDialog, type ItemTarget } from '@/features/calendar/ItemDialog'
 
@@ -8,7 +8,7 @@ import { ItemDialog, type ItemTarget } from '@/features/calendar/ItemDialog'
 export function useBeautyToday() {
   const today = todayISO()
   const { items } = useRoutineForDay(today)
-  const list = items.filter((i) => isBeautyRoutine(i.block))
+  const list = items.filter((i) => inBeautyBlock(i.block))
   return { today, items: list, count: list.length }
 }
 

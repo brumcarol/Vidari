@@ -1,7 +1,7 @@
 import { useMemo } from 'react'
-import type { CalendarView } from '@/domain/entities'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
-import { calendarItemsOn, type CalendarData, type CalendarItem } from '@/domain/calendar'
+import { calendarItemsAt, type CalendarData, type CalendarItem } from '@/domain/calendar'
+import { MONTH_LEVELS, type CalLevel } from '@/domain/calendar-rules'
 import { Checkbox } from '@/design-system/components'
 import { monthEndOf, monthStartOf } from '@/domain/habits'
 import { addDaysISO, formatTime, inWeekOrder, startOfWeekISO, toISODateInTZ, weekdayOfISO, weekLead, formatHM } from '@/lib/format'
@@ -25,7 +25,7 @@ const everydayLast = (items: CalendarItem[]) => [...items.filter((i) => !i.every
  */
 export function MonthView({
   data,
-  level = 'mes',
+  levels = MONTH_LEVELS,
   date,
   today,
   onDate,
@@ -35,8 +35,8 @@ export function MonthView({
   onOpenItem,
 }: {
   data: CalendarData
-  /** o que mostrar: só o mensal, até o semanal ou tudo (null) */
-  level?: CalendarView | null
+  /** o que mostrar: mensal, semanal e diário, cada um ligado ou não */
+  levels?: CalLevel[]
   date: string
   today: string
   onDate: (iso: string) => void
@@ -61,10 +61,10 @@ export function MonthView({
           iso,
           inMonth,
           moon: moonDay(iso, exact),
-          items: inMonth ? calendarItemsOn(data, iso, level) : [],
+          items: inMonth ? calendarItemsAt(data, iso, levels) : [],
         }
       }),
-    [weeks, gridStart, first, last, exact, data, level],
+    [weeks, gridStart, first, last, exact, data, levels],
   )
   const shift = (delta: number) => {
     const [y, m] = first.split('-').map(Number) as [number, number]

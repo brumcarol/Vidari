@@ -65,7 +65,7 @@ export function MusicPage() {
             </button>
           ))}
         </PillGroup>
-        {tab === 'musicas' && <TracksTab openId={search.item} onClear={() => go({})} onAlbums={() => go({ aba: 'albuns' })} />}
+        {tab === 'musicas' && <TracksTab openId={search.item} onClear={() => go({})} />}
         {tab === 'albuns' && <AlbumsTab openId={search.item} onClear={() => go({ aba: 'albuns' })} />}
         {tab === 'playlists' && <PlaylistsTab openId={search.item} onClear={() => go({ aba: 'playlists' })} />}
       </div>
@@ -86,7 +86,7 @@ function useCounts(): Record<MusicTab, number> {
 const Songs = ({ n }: { n: number }) => <small>{n} {n === 1 ? 'música' : 'músicas'}</small>
 
 /** Música (28/12, prévia aprovada): a última que ela ouviu em destaque, as mais amadas, os álbuns com o disco e por clima. */
-function MusicHome({ tracks, onMood, onAlbums }: { tracks: MusicTrack[]; onMood: (m: string) => void; onAlbums: () => void }) {
+function MusicHome({ tracks, onMood }: { tracks: MusicTrack[]; onMood: (m: string) => void }) {
   const albums = useAlbums()
   const open = useOpenItem()
   const { playing, recent, play } = useMusic()
@@ -128,9 +128,8 @@ function MusicHome({ tracks, onMood, onAlbums }: { tracks: MusicTrack[]; onMood:
           </div>
         </section>
       )}
-      {(loved.length > 0 || albums.length > 0) && (
+      {loved.length > 0 && (
         <div className="mus-two">
-          {loved.length > 0 && (
             <section className="mus-box" aria-label="As mais amadas">
               <h2>As mais amadas</h2>
               <ol>
@@ -154,29 +153,6 @@ function MusicHome({ tracks, onMood, onAlbums }: { tracks: MusicTrack[]; onMood:
                 ))}
               </ol>
             </section>
-          )}
-          {albums.length > 0 && (
-            <section className="mus-box" aria-label="Álbuns em destaque">
-              <h2>
-                Álbuns
-                <button type="button" onClick={onAlbums}>
-                  ver todos
-                </button>
-              </h2>
-              <div className="mus-al">
-                {[...albums].sort((a, b) => Number(b.favorite) - Number(a.favorite) || b.createdAt.localeCompare(a.createdAt)).slice(0, 4).map((a) => (
-                  <button key={a.id} type="button" className="al" onClick={() => open('album', a.id)} style={{ '--c': colorOfName(a.title) } as CSSProperties}>
-                    <span className="al-vn" aria-hidden />
-                    <span className="al-cv">
-                      <Poster src={a.cover} title={a.title} />
-                    </span>
-                    <b>{a.title}</b>
-                    <Songs n={tracks.filter((t) => t.albumId === a.id).length} />
-                  </button>
-                ))}
-              </div>
-            </section>
-          )}
         </div>
       )}
       {moods.length > 0 && (
@@ -276,7 +252,7 @@ function useFilters<T extends MusicTrack | MusicAlbum>(xs: T[]) {
   return { shown, bar, search, pickMood: setMood, filtering: !!(fav || gid || artist || mood || q.trim()) }
 }
 
-function TracksTab({ openId, onClear, onAlbums }: { openId?: string; onClear: () => void; onAlbums: () => void }) {
+function TracksTab({ openId, onClear }: { openId?: string; onClear: () => void }) {
   const q = useCollection('music_tracks')
   const tracks = useTracks()
   const { shown, bar, search, pickMood, filtering } = useFilters(tracks)
@@ -294,7 +270,7 @@ function TracksTab({ openId, onClear, onAlbums }: { openId?: string; onClear: ()
   }
   return (
     <div className="grid gap-5">
-      {!filtering && <MusicHome tracks={tracks} onMood={pickMood} onAlbums={onAlbums} />}
+      {!filtering && <MusicHome tracks={tracks} onMood={pickMood} />}
       <div className="flex min-w-0 flex-col gap-3">
         <div className="page-toolbar">
           {iv.tabs}

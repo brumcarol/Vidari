@@ -162,6 +162,11 @@ test('Casa no Calendário principal: as de toda semana, de todo mês e de todo d
   const col = page.getByRole('region', { name: new RegExp(`, dia ${day}$`) })
   await expect(col.getByText('Semanal da casa')).toBeVisible()
   await expect(col.getByText('Mensal da casa')).toBeVisible()
+  // a de todo dia só entra ligando “Diário” no filtro (28/12)
+  await expect(col.getByText('Diária da casa')).toHaveCount(0)
+  await page.getByRole('button', { name: 'O que mostrar: mensal e semanal' }).click()
+  await page.getByRole('checkbox', { name: /^Diário/ }).click()
+  await page.keyboard.press('Escape')
   await expect(col.getByText('Diária da casa')).toBeVisible()
   // na semana que vem, a semanal volta no mesmo dia da semana
   await page.getByRole('button', { name: 'Próxima semana' }).click()
@@ -176,6 +181,13 @@ test('Casa no Calendário principal: as de toda semana, de todo mês e de todo d
   if (info.project.name !== 'celular') {
     await page.goto('/calendario?visao=mes')
     await expect(page.getByRole('button', { name: 'Mensal da casa', exact: true })).toBeVisible()
+    // só o mensal de começo; a semanal e a de todo dia entram pelo filtro
+    await expect(page.getByRole('button', { name: 'Semanal da casa', exact: true })).toHaveCount(0)
+    await expect(page.getByRole('button', { name: 'Diária da casa', exact: true })).toHaveCount(0)
+    await page.getByRole('button', { name: 'O que mostrar: só o mensal' }).click()
+    await page.getByRole('checkbox', { name: /^Semanal/ }).click()
+    await page.getByRole('checkbox', { name: /^Diário/ }).click()
+    await page.keyboard.press('Escape')
     await expect(page.getByRole('button', { name: 'Semanal da casa', exact: true }).first()).toBeVisible()
     await expect(page.getByRole('button', { name: 'Diária da casa', exact: true }).first()).toBeVisible()
   }

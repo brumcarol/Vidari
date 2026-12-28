@@ -1,8 +1,8 @@
-import { useState, type CSSProperties, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { useNavigate, useSearch } from '@tanstack/react-router'
 import { SearchBox } from '../common/SearchBox'
 import { checkups, type CheckupStatus } from '@/domain/health-progress'
-import { ChevronLeft, ChevronRight, Clock, Eye, Pencil, Phone, Plus } from 'lucide-react'
+import { Clock, Eye, Pencil, Phone, Plus } from 'lucide-react'
 import { pageByKey } from '@/config/navigation'
 import { Button, EmptyState } from '@/design-system/components'
 import { useInsert, useUpdate } from '@/data/hooks'
@@ -114,13 +114,13 @@ export function DoctorsPage() {
 
 export const validateSpecSearch = (s: Record<string, unknown>): { esp?: string } => (typeof s.esp === 'string' ? { esp: s.esp } : {})
 
-/** Médicos › Especialidades: todas em cartões; com ?esp= a página de uma, com os profissionais do catálogo e as consultas dela. */
+/** Médicos › Especialidades: todas em cartões; tocar numa filtra ali mesmo (?esp=), com os profissionais e as consultas dela embaixo. */
 export function SpecialtiesPage() {
   const page = pageByKey('saude-especialidades')!
   const data = useHealthData()
   const navigate = useNavigate()
   const { esp } = useSearch({ strict: false }) as { esp?: string }
-  const go = (k?: string) => void navigate({ to: page.path, search: k ? { esp: k } : {} } as never)
+  const go = (k?: string) => void navigate({ to: page.path, search: k && k !== esp ? { esp: k } : {}, replace: true, resetScroll: false } as never)
   const visible = data.specialties.filter((s) => !s.hidden)
   const hidden = data.specialties.filter((s) => s.hidden)
   const spec = data.specialties.find((s) => s.key === esp)
@@ -132,17 +132,14 @@ export function SpecialtiesPage() {
     <>
       <PageHeader page={page} />
       <div className={WRAP}>
-        {spec ? (
-          <SpecDetail key={spec.key} data={data} spec={spec} onBack={() => go()} onEdit={() => setSpecDlg({ spec })} />
-        ) : (
-          <>
             <ToolbarTop tabs={<small className="text-muted">{visible.length} {visible.length === 1 ? 'especialidade' : 'especialidades'}</small>}>
               <SearchBox className="tb-search" label="Buscar nas especialidades" value={q} onChange={setQ} />
               <Button size="sm" onClick={() => setSpecDlg({ spec: null })}>
                 <Plus /> Especialidade
               </Button>
             </ToolbarTop>
-            <SpecGallery data={data} list={visible.filter((s) => !fq || fold(s.name).includes(fq))} onOpen={go} />
+            <SpecGallery data={data} list={visible.filter((s) => !fq || fold(s.name).includes(fq))} onOpen={go} on={esp} />
+            {spec && <SpecDetail key={spec.key} data={data} spec={spec} onEdit={() => setSpecDlg({ spec })} />}
             {hidden.length > 0 && (
               <div className="text-sm text-muted">
                 <button type="button" className="inline-flex items-center gap-1 underline" onClick={() => setShowHidden(!showHidden)}>
@@ -159,15 +156,14 @@ export function SpecialtiesPage() {
                 )}
               </div>
             )}
-          </>
-        )}
       </div>
       <SpecialtyDialog spec={specDlg?.spec ?? null} open={!!specDlg} onOpenChange={(o) => !o && setSpecDlg(null)} onCreated={go} />
     </>
   )
 }
 
-function SpecDetail({ data, spec, onBack, onEdit }: { data: HealthData; spec: Specialty; onBack: () => void; onEdit: () => void }) {
+/** Uma especialidade, embaixo dos cartões: os números, os profissionais e as consultas só dela. */
+function SpecDetail({ data, spec, onEdit }: { data: HealthData; spec: Specialty; onEdit: () => void }) {
   const today = todayISO()
   const items = data.items.filter((i) => i.specialty === spec.key)
   const pros = data.pros.filter((p) => data.specsOf(p).includes(spec.key))
@@ -176,11 +172,11 @@ function SpecDetail({ data, spec, onBack, onEdit }: { data: HealthData; spec: Sp
   const todo = items.filter((i) => healthGroup(i.status) === 'afazer')
   const late = todo.filter((i) => isOverdue(i, today))
   const [adding, setAdding] = useState(false)
+  // no celular os cartões ocupam a tela: a página desce até o que ela abriu
+  const ref = useRef<HTMLElement>(null)
+  useEffect(() => ref.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' }), [])
   return (
-    <>
-      <button type="button" className="fd-back self-start" onClick={onBack}>
-        <ChevronLeft aria-hidden className="h-4 w-4" /> Todas as especialidades
-      </button>
+    <section ref={ref} className="spec-in" aria-label={spec.name}>
       <div className="spec-head" style={{ '--sc': spec.color } as CSSProperties}>
         <span className="spec-head-icon" aria-hidden>
           {spec.icon}
@@ -212,7 +208,7 @@ function SpecDetail({ data, spec, onBack, onEdit }: { data: HealthData; spec: Sp
         }
       />
       {adding && <ProDialog data={data} pro={null} draft={{ specialty: spec.key }} onOpenChange={(o) => !o && setAdding(false)} />}
-    </>
+    </section>
   )
 }
 
@@ -246,17 +242,17 @@ const CHECK_TONE: Record<CheckupStatus, string> = { em_dia: 'ok', agendado: 'inf
 const CHECK_TEXT: Record<CheckupStatus, string> = { em_dia: 'em dia', agendado: 'agendada', vence_logo: 'agendar', atrasado: 'agendar', sem_prazo: 'feita', sem_registro: 'nada ainda' }
 
 /** As especialidades em cartões (prévia de 28/12): o símbolo, o nome e a próxima ou a última vez. */
-function SpecGallery({ data, list, onOpen }: { data: HealthData; list: Specialty[]; onOpen: (k: string) => void }) {
+function SpecGallery({ data, list, onOpen, on }: { data: HealthData; list: Specialty[]; onOpen: (k: string) => void; /** a especialidade aberta (tocar de novo fecha) */ on?: string }) {
   const today = todayISO()
   const ups = checkups(data.items, list, today)
   return (
-    <div className="ds-grid" role="group" aria-label="Especialidades">
+    <div className="ds-grid is-specs" role="group" aria-label="Especialidades">
       {list.map((s) => {
         const r = specSummary(data, s.key, today)
         const st = ups.find((x) => x.specialty.key === s.key)?.status ?? 'sem_registro'
         const todo = st !== 'agendado' && st !== 'atrasado' && st !== 'vence_logo' && r.todo > 0
         return (
-          <button key={s.key} type="button" className="ds" style={{ '--sc': s.color } as CSSProperties} onClick={() => onOpen(s.key)}>
+          <button key={s.key} type="button" className="ds" aria-pressed={on === s.key} style={{ '--sc': s.color } as CSSProperties} onClick={() => onOpen(s.key)}>
             <span className="ds-av" aria-hidden>
               {s.icon}
             </span>
@@ -265,7 +261,6 @@ function SpecGallery({ data, list, onOpen }: { data: HealthData; list: Specialty
               <small>{r.next ? `${dateShort(r.next.date!)}${r.next.time ? `, ${formatHM(r.next.time)}` : ''}` : r.last ? `última ${since(r.last.date!, today)}` : 'nada marcado'}</small>
             </span>
             {(todo || CHECK_TONE[st] === 'late') && <i className="hp-st is-late">{todo ? `${r.todo} a fazer` : CHECK_TEXT[st]}</i>}
-            <ChevronRight aria-hidden />
           </button>
         )
       })}
@@ -367,7 +362,7 @@ export function ProsList({ data, pros, showSpec, onNew }: { data: HealthData; pr
       </EmptyState>
     )
   return (
-    <div className="ds-grid" role="group" aria-label="Profissionais">
+    <div className="ds-grid is-specs" role="group" aria-label="Profissionais">
       {pros.map((p) => {
         const specs = data.specsOf(p).map((k) => data.specialties.find((s) => s.key === k)).filter((x): x is Specialty => !!x)
         const mine = data.items.filter((i) => i.proId === p.id)

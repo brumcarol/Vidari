@@ -1,8 +1,8 @@
 import { useMemo } from 'react'
-import type { CalendarView } from '@/domain/entities'
 import { CalendarSearch, ChevronLeft, ChevronRight } from 'lucide-react'
 import { Checkbox } from '@/design-system/components'
-import { calendarItemsOn, type CalendarData, type CalendarItem } from '@/domain/calendar'
+import { calendarItemsAt, type CalendarData, type CalendarItem } from '@/domain/calendar'
+import { WEEK_LEVELS, type CalLevel } from '@/domain/calendar-rules'
 import { weekStartOf } from '@/domain/habits'
 import { addDaysISO, formatTime, toISODateInTZ, formatHM } from '@/lib/format'
 import { moonDay, principalPhasesBetween } from '@/lib/moon'
@@ -33,7 +33,7 @@ const rangeFmt = new Intl.DateTimeFormat('pt-BR', {
  */
 export function WeekView({
   data,
-  level = 'semana',
+  levels = WEEK_LEVELS,
   date,
   today,
   onDate,
@@ -43,8 +43,8 @@ export function WeekView({
   onOpenItem,
 }: {
   data: CalendarData
-  /** o que mostrar: só o mensal, até o semanal ou tudo (null) */
-  level?: CalendarView | null
+  /** o que mostrar: mensal, semanal e diário, cada um ligado ou não */
+  levels?: CalLevel[]
   date: string
   today: string
   onDate: (iso: string) => void
@@ -65,10 +65,10 @@ export function WeekView({
         return {
           iso,
           moon: moonDay(iso, exact),
-          items: calendarItemsOn(data, iso, level),
+          items: calendarItemsAt(data, iso, levels),
         }
       }),
-    [start, exact, data, level],
+    [start, exact, data, levels],
   )
   const fmt = (iso: string) => rangeFmt.format(new Date(iso + 'T12:00:00Z')).replace('.', '')
 

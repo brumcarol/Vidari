@@ -6,7 +6,7 @@ import { iconOf, pageIconColor, useGlobalTokens } from '@/design-system/theme/de
 import { pageByKey } from '@/config/navigation'
 import { useCollection, useUpdate } from '@/data/hooks'
 import type { Book, RoutineBlock, RoutineLog, ShopItem, Title } from '@/domain/entities'
-import { eventsOn, useRoutineForDay, useToggleRoutine } from '@/domain/day'
+import { eventsOn, inBeautyBlock, inSpiritBlock, useRoutineForDay, useToggleRoutine } from '@/domain/day'
 import { useToggleEvent, useToggleWorkout } from '@/domain/calendar-hooks'
 import { useTasks, useToggleTask } from '@/domain/hooks'
 import { STATUSES } from '@/domain/statuses'
@@ -113,7 +113,7 @@ export function BelezaHoje() {
   const { tasks } = useTasks()
   const toggleTask = useToggleTask()
   const [target, setTarget] = useState<ItemTarget | null>(null)
-  const list = items.filter((i) => !i.block.houseTaskId && (!!i.block.beautyTaskId || i.block.pillar === 'beleza'))
+  const list = items.filter((i) => inBeautyBlock(i.block))
   const extra = tasks.filter((t) => t.area === 'beleza' && t.dueDate === today && t.status !== 'cancelado' && (!STATUSES[t.status].closed || (t.completedAt != null && toISODateInTZ(new Date(t.completedAt)) === today)))
   const beauty = useBeautyDay()
   const openItem = useOpenItem()
@@ -191,11 +191,11 @@ export function EstudosDeHoje() {
   )
 }
 
-/** A parte espiritual da rotina de hoje (ela continua também no bloco Rotina). */
+/** A parte espiritual da rotina de hoje (só aqui, não no bloco Rotina). */
 export function EspiritualidadeHoje() {
   const today = todayISO()
   const { items } = useRoutineForDay(today)
-  const list = items.filter((i) => i.block.spiritual || i.block.pillar === 'espiritualidade')
+  const list = items.filter((i) => inSpiritBlock(i.block))
   return (
     <HomeCard page="espiritualidade" title="Espiritualidade" count={ofTotal(list.filter((i) => i.log?.done).length, list.length)}>
       <RoutineRows items={list} today={today} />

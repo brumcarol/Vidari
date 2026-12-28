@@ -41,7 +41,8 @@ import { usePeek } from '../item/peek'
 import { SearchBox } from '../common/SearchBox'
 import { matchesItem } from '@/lib/search'
 import { FolgaMenu } from './Folga'
-import { LevelMenu, LEVEL_VIEW, type CalLevel } from './LevelMenu'
+import { LevelMenu, levelsIn } from './LevelMenu'
+import { MONTH_LEVELS, WEEK_LEVELS } from '@/domain/calendar-rules'
 
 const IDS = ['month', 'week', 'day', 'monthlist', 'weekhours', 'timeline', 'agenda', 'year', 'moonwheel', 'countdown', 'list', 'table'] as const
 type OwnView = (typeof IDS)[number]
@@ -173,10 +174,9 @@ export function CalendarBoard({ scope }: { scope?: CalendarScope } = {}) {
   const dayStart = typeof dayOpts.dayStart === 'number' ? dayOpts.dayStart : DAY_START
   const dayEnd = typeof dayOpts.dayEnd === 'number' ? dayOpts.dayEnd : DAY_END
 
-  // mês e semana: só o mensal, até o semanal ou tudo (a escolha fica em cada visão); a diária mostra sempre os três
+  // mês e semana: mensal, semanal e diário, cada um ligado ou não (a escolha fica em cada visão); a diária mostra sempre os três
   const leveled = view === 'month' || view === 'monthlist' || view === 'week' || view === 'weekhours'
-  const saved = views.optionsOf(view).level as CalLevel | undefined
-  const level: CalLevel = saved && saved in LEVEL_VIEW ? saved : view === 'week' || view === 'weekhours' ? 'semanal' : 'mensal'
+  const levels = levelsIn(views.optionsOf(view), view === 'week' || view === 'weekhours' ? WEEK_LEVELS : MONTH_LEVELS)
 
   return (
     <>
@@ -184,7 +184,7 @@ export function CalendarBoard({ scope }: { scope?: CalendarScope } = {}) {
           <ViewTabs label={scope ? `Visão do ${scope.label}` : 'Visão do calendário'} options={OPTIONS} enabled={views.enabled} value={view} onChange={(v) => go({ view: v })} />
           <div className="ml-auto flex flex-wrap items-center gap-2">
             <SearchBox className="tb-search" label={`Buscar no ${scope?.label ?? 'Calendário'}`} value={find} onChange={setFind} />
-            {leveled && <LevelMenu value={level} onChange={(v) => views.setOptions(view, { level: v })} />}
+            {leveled && <LevelMenu value={levels} onChange={(v) => views.setOptions(view, { levels: v })} />}
             <ViewsMenu pageLabel={scope?.label ?? 'Calendário'} options={OPTIONS} enabled={views.enabled} onToggle={views.toggle} onMove={views.move} />
             {!scope && <FolgaMenu date={date} />}
             {scope?.create ? (
@@ -200,8 +200,8 @@ export function CalendarBoard({ scope }: { scope?: CalendarScope } = {}) {
         </div>
         {!scope && <CityInvite />}
 
-        {view === 'month' && <MonthView data={data} level={LEVEL_VIEW[level]} date={date} today={today} onDate={(d) => go({ date: d })} onOpenDay={setOpenDay} onOpenMoon={setMoonAt} onToggle={toggle} onOpenItem={openItem} />}
-        {view === 'week' && <WeekView data={data} level={LEVEL_VIEW[level]} date={date} today={today} onDate={(d) => go({ date: d })} onOpenDay={setOpenDay} onOpenMoon={setMoonAt} onToggle={toggle} onOpenItem={openItem} />}
+        {view === 'month' && <MonthView data={data} levels={levels} date={date} today={today} onDate={(d) => go({ date: d })} onOpenDay={setOpenDay} onOpenMoon={setMoonAt} onToggle={toggle} onOpenItem={openItem} />}
+        {view === 'week' && <WeekView data={data} levels={levels} date={date} today={today} onDate={(d) => go({ date: d })} onOpenDay={setOpenDay} onOpenMoon={setMoonAt} onToggle={toggle} onOpenItem={openItem} />}
         {view === 'day' && (
           <DayView
             data={data}
@@ -217,8 +217,8 @@ export function CalendarBoard({ scope }: { scope?: CalendarScope } = {}) {
             onlyDay={!!scope}
           />
         )}
-        {view === 'monthlist' && <MonthListView data={data} level={LEVEL_VIEW[level]} date={date} today={today} onDate={(d) => go({ date: d })} onOpenDay={setOpenDay} onToggle={toggle} onOpenItem={openItem} />}
-        {view === 'weekhours' && <WeekHoursView data={data} level={LEVEL_VIEW[level]} date={date} today={today} dayStart={dayStart} dayEnd={dayEnd} onDate={(d) => go({ date: d })} onOpenDay={setOpenDay} onToggle={toggle} onOpenItem={openItem} />}
+        {view === 'monthlist' && <MonthListView data={data} levels={levels} date={date} today={today} onDate={(d) => go({ date: d })} onOpenDay={setOpenDay} onToggle={toggle} onOpenItem={openItem} />}
+        {view === 'weekhours' && <WeekHoursView data={data} levels={levels} date={date} today={today} dayStart={dayStart} dayEnd={dayEnd} onDate={(d) => go({ date: d })} onOpenDay={setOpenDay} onToggle={toggle} onOpenItem={openItem} />}
         {view === 'timeline' && <TimelineView itemsOn={itemsOn} date={date} today={today} onDate={(d) => go({ date: d })} onOpenItem={openItem} onOpenDay={setOpenDay} onToggle={toggle} />}
         {view === 'agenda' && <AgendaView data={data} itemsOn={itemsOn} today={today} onToggle={toggle} onOpenItem={openItem} onOpenDay={setOpenDay} onOpenMoon={setMoonAt} />}
         {view === 'year' && (

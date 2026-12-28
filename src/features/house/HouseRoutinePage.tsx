@@ -24,6 +24,8 @@ import { SearchBox } from '../common/SearchBox'
 import { PeekPencil } from '../calendar/ItemPencil'
 import { DragHandle, useDragReorder } from '../common/Reorder'
 import { DayBox, DayHead } from '../routine/RoutineDay'
+import { CAL_LEVELS, routineLevel, type CalLevel } from '@/domain/calendar-rules'
+import { LevelMenu, levelsIn } from '../calendar/LevelMenu'
 
 const IDS = ['day', 'week', 'month', 'plan', 'chain', 'list'] as const
 type RView = (typeof IDS)[number] | AnyView
@@ -72,6 +74,8 @@ export function SpaceRoutine({ space: houseAll }: { space: Space }) {
     if (iso > today) return
     house.toggle(it.block.id, iso, it.logId, v)
   }
+  const leveled = view === 'week' || view === 'month'
+  const levels = levelsIn(views.optionsOf(view), CAL_LEVELS)
   const common = { house, today, date, onDate: setDate, onOpen: openTask, onToggle: toggleItem }
 
   return (
@@ -82,6 +86,7 @@ export function SpaceRoutine({ space: houseAll }: { space: Space }) {
           <ViewTabs label={`Visão da ${W.routine.toLowerCase()}`} options={OPTIONS} enabled={views.enabled.filter((v) => v !== 'plan')} value={view} onChange={setPicked} />
           <div className="ml-auto flex flex-wrap items-center gap-2">
             <SearchBox className="tb-search" label={`Buscar na ${W.routine}`} value={find} onChange={setFind} />
+            {leveled && <LevelMenu value={levels} onChange={(v) => views.setOptions(view, { levels: v })} />}
             <ViewsMenu pageLabel={W.routine} options={OPTIONS.filter((o) => o.id !== 'plan')} enabled={views.enabled.filter((v) => v !== 'plan')} onToggle={views.toggle} onMove={views.move} />
             {!houseAll.paths.plan && (
               <button type="button" className="btn btn-secondary btn-sm" aria-pressed={view === 'plan'} onClick={() => setPicked(view === 'plan' ? null : 'plan')}>
@@ -112,8 +117,8 @@ export function SpaceRoutine({ space: houseAll }: { space: Space }) {
         ) : (
           <>
             {view === 'day' && <DayHouse {...common} />}
-            {view === 'week' && <WeekHouse {...common} onOpenDay={openDay} />}
-            {view === 'month' && <MonthHouse {...common} onOpenDay={openDay} />}
+            {view === 'week' && <WeekHouse {...common} levels={levels} onOpenDay={openDay} />}
+            {view === 'month' && <MonthHouse {...common} levels={levels} onOpenDay={openDay} />}
             {view === 'plan' && <RoutinePlanner space={houseAll} />}
             {!OWN_DRAWN.includes(view) && <ForeignView key={view} id={view} data={viewData} today={today} options={views.optionsOf(view)} setOptions={(p) => views.setOptions(view, p)} />}
           </>
@@ -252,7 +257,7 @@ function NoDay({ house }: { house: Space }) {
 }
 
 /** Semanal: os 7 dias com tudo o que está na rotina, também o de todo dia (28/12). */
-function WeekHouse({ house, today, date, onDate, onOpen, onToggle, onOpenDay }: ViewProps & { onOpenDay: (iso: string) => void }) {
+function WeekHouse({ house, today, date, onDate, onOpen, onToggle, onOpenDay, levels }: ViewProps & { onOpenDay: (iso: string) => void; levels: CalLevel[] }) {
   const start = weekStartOf(date)
   const end = addDaysISO(start, 6)
   const days = useMemo(() => Array.from({ length: 7 }, (_, i) => addDaysISO(start, i)).map((iso) => ({ iso, items: houseItemsOn(house.tasks, house.blocks, house.logs, iso, false, house.link) })), [start, house.tasks, house.blocks, house.logs, house.link])
@@ -271,7 +276,7 @@ function WeekHouse({ house, today, date, onDate, onOpen, onToggle, onOpenDay }: 
       <div className="week-grid">
         {days.map(({ iso, items }, i) => {
           // as de todo dia vêm depois das que são só daquele dia
-          const fixed = dailyLast(items)
+          const fixed = dailyLast(items.filter((it) => levels.includes(routineLevel(it.block))))
           return (
             <section key={iso} className={cn('week-col', iso === today && 'is-today')} aria-label={`${WEEKDAY_NAMES[i]}, dia ${Number(iso.slice(8))}`}>
               <header className="week-head">
@@ -293,7 +298,7 @@ function WeekHouse({ house, today, date, onDate, onOpen, onToggle, onOpenDay }: 
 }
 
 /** Mensal: tudo nos dias marcados; o de todo dia vem por último em cada dia (28/12). */
-function MonthHouse({ house, today, date, onDate, onOpen, onToggle, onOpenDay }: ViewProps & { onOpenDay: (iso: string) => void }) {
+function MonthHouse({ house, today, date, onDate, onOpen, onToggle, onOpenDay, levels }: ViewProps & { onOpenDay: (iso: string) => void; levels: CalLevel[] }) {
   const first = monthStartOf(date)
   const last = monthEndOf(date)
   const gridStart = startOfWeekISO(first)
@@ -332,7 +337,7 @@ function MonthHouse({ house, today, date, onDate, onOpen, onToggle, onOpenDay }:
           ))}
           {Array.from({ length: weeks * 7 }, (_, i) => addDaysISO(gridStart, i)).map((iso) => {
             const inMonth = iso >= first && iso <= last
-            const items = inMonth ? dailyLast(houseItemsOn(house.tasks, house.blocks, house.logs, iso, false, house.link)) : []
+            const items = inMonth ? dailyLast(houseItemsOn(house.tasks, house.blocks, house.logs, iso, false, house.link).filter((it) => levels.includes(routineLevel(it.block)))) : []
             return (
               <div key={iso} className={cn('month-cell', !inMonth && 'is-out', iso === today && 'is-today')} role="gridcell">
                 <button type="button" className="month-day" onClick={() => onOpenDay(iso)} aria-label={`${capitalize(longDayFmt.format(noon(iso)))}${items.length ? `, ${items.length} ${house.w.of}` : ''}. Abrir o dia`}>

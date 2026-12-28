@@ -14,9 +14,9 @@ const indicator = (page: Page, label: string) => page.getByRole('link', { name: 
 /** Dia da semana de hoje no fuso do app (0 = domingo). A "Academia (exemplo)" é seg, qua e sex. */
 const weekdayBR = () => ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].indexOf(new Intl.DateTimeFormat('en-US', { weekday: 'short', timeZone: 'America/Sao_Paulo' }).format(new Date()))
 const habitsToday = () => 3 + ([1, 3, 5].includes(weekdayBR()) ? 1 : 0)
-/** Rotina de hoje: as 3 diárias + a "Feira (exemplo)", que é aos sábados. */
-// 4 diárias (a Rotina matinal tem mini rotina, então fica na Rotina mesmo sendo de Beleza) + a de sábado. A Rotina da casa fica só no bloco Casa (13/12).
-const routineToday = () => 4 + (weekdayBR() === 6 ? 1 : 0)
+/** Rotina de hoje: as 2 diárias + a "Feira (exemplo)", que é aos sábados. */
+// a matinal fica no bloco Beleza, a espiritual no da Espiritualidade e a da casa no bloco Casa (28/12)
+const routineToday = () => 2 + (weekdayBR() === 6 ? 1 : 0)
 /** Casa (só o de hoje): regar as plantas + a roupa de cama se hoje for terça + 2 da Rotina da casa de hoje. Nada atrasado de outros dias. */
 const casaToday = () => 3 + (weekdayBR() === 2 ? 1 : 0)
 
@@ -26,7 +26,7 @@ test('indicadores vêm dos dados reais e atualizam ao concluir', async ({ page }
   await expect(indicator(page, 'Agenda')).toHaveAccessibleName(/Agenda: 3 compromissos/) // aula e reunião de hoje + terapia semanal
   await expect(indicator(page, 'Pendências')).toHaveAccessibleName('Pendências: 3 pendentes')
   await expect(indicator(page, 'Casa')).toHaveAccessibleName(`Casa: ${casaToday()} pendentes`)
-  await expect(indicator(page, 'Beleza')).toHaveAccessibleName('Beleza: 1 pendentes')
+  await expect(indicator(page, 'Beleza')).toHaveAccessibleName('Beleza: 2 pendentes')
   await expect(indicator(page, 'Hábitos')).toHaveAccessibleName(`Hábitos: ${habitsToday()} a fazer`)
   await expect(indicator(page, 'Conexão espiritual')).toHaveAccessibleName('Conexão espiritual: 0 registros hoje')
 
@@ -45,11 +45,9 @@ test('indicadores vêm dos dados reais e atualizam ao concluir', async ({ page }
 test('filtros da rotina e das pendências', async ({ page }) => {
   await withDemo(page)
   const routine = page.locator('section.card', { has: page.getByRole('heading', { name: /^Rotina/ }) })
-  await routine.getByRole('button', { name: 'Espiritual', exact: true }).click()
-  await expect(routine.getByText('Momento espiritual (exemplo)')).toBeVisible()
-  await expect(routine.getByText('Estudos (exemplo)')).toHaveCount(0)
-  await routine.getByRole('button', { name: 'Espiritual', exact: true }).click()
+  // cada coisa só no seu bloco (28/12): a espiritual fica no bloco Espiritualidade
   await expect(routine.getByText('Estudos (exemplo)')).toBeVisible()
+  await expect(routine.getByText('Momento espiritual (exemplo)')).toHaveCount(0)
 
   const pend = page.locator('section.card', { has: page.getByRole('heading', { name: 'Pendências' }) })
   await pend.getByRole('radio', { name: 'Atrasadas' }).click()

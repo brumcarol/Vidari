@@ -1,37 +1,49 @@
 import * as Popover from '@radix-ui/react-popover'
 import { Check, Settings2 } from 'lucide-react'
-import type { CalendarView } from '@/domain/entities'
+import { CAL_LEVELS, type CalLevel } from '@/domain/calendar-rules'
 
-export type CalLevel = 'mensal' | 'semanal' | 'diario'
+const LEVELS: Record<CalLevel, { label: string; hint: string }> = {
+  mensal: { label: 'Mensal', hint: 'o que tem data marcada no mês' },
+  semanal: { label: 'Semanal', hint: 'o que é de dias da semana' },
+  diario: { label: 'Diário', hint: 'o que é de todo dia' },
+}
 
-/** O que o Calendário pede em cada escolha: null = tudo do dia. */
-export const LEVEL_VIEW: Record<CalLevel, CalendarView | null> = { mensal: 'mes', semanal: 'semana', diario: null }
+/** A escolha guardada na visão (a de antes, `level`, juntava os níveis: continua valendo). */
+export function levelsIn(saved: Record<string, unknown>, fallback: CalLevel[]): CalLevel[] {
+  if (Array.isArray(saved.levels)) {
+    const l = CAL_LEVELS.filter((x) => (saved.levels as unknown[]).includes(x))
+    if (l.length) return l
+  }
+  if (saved.level === 'mensal') return ['mensal']
+  if (saved.level === 'semanal') return ['mensal', 'semanal']
+  return saved.level === 'diario' ? CAL_LEVELS : fallback
+}
 
-const LEVELS: { id: CalLevel; label: string; hint: string }[] = [
-  { id: 'mensal', label: 'Só o mensal', hint: 'o que tem data marcada no mês' },
-  { id: 'semanal', label: 'Mensal e semanal', hint: 'mais o que é de um dia da semana' },
-  { id: 'diario', label: 'Mensal, semanal e diário', hint: 'mais o que é de todo dia' },
-]
+const say = (v: CalLevel[]) => (v.length === 3 ? 'mensal, semanal e diário' : v.length === 1 ? `só o ${LEVELS[v[0]!].label.toLowerCase()}` : v.map((x) => LEVELS[x].label.toLowerCase()).join(' e '))
 
-/** O botão pequeno de filtro do Calendário (27/12): o que aparece nesta visão. A escolha fica guardada em cada visão. */
-export function LevelMenu({ value, onChange }: { value: CalLevel; onChange: (v: CalLevel) => void }) {
+/** O filtro das rotinas e do Calendário (28/12): mensal, semanal e diário, cada um liga e desliga sozinho. Fica guardado em cada visão. */
+export function LevelMenu({ value, onChange }: { value: CalLevel[]; onChange: (v: CalLevel[]) => void }) {
+  const flip = (l: CalLevel) => {
+    const next = CAL_LEVELS.filter((x) => (x === l ? !value.includes(l) : value.includes(x)))
+    if (next.length) onChange(next)
+  }
   return (
     <Popover.Root>
       <Popover.Trigger asChild>
-        <button type="button" className="views-eye" aria-label={`O que mostrar: ${LEVELS.find((l) => l.id === value)!.label.toLowerCase()}`} title="O que mostrar">
+        <button type="button" className="views-eye" aria-label={`O que mostrar: ${say(value)}`} title={`Mostrando ${say(value)}`}>
           <Settings2 aria-hidden />
         </button>
       </Popover.Trigger>
       <Popover.Portal>
         <Popover.Content className="level-pop" aria-label="O que mostrar nesta visão" align="end" sideOffset={6} collisionPadding={12}>
-          <div role="radiogroup" aria-label="O que mostrar">
-            {LEVELS.map((l) => (
-              <button key={l.id} type="button" role="radio" aria-checked={value === l.id} className="level-opt" onClick={() => onChange(l.id)}>
+          <div role="group" aria-label="O que mostrar">
+            {CAL_LEVELS.map((l) => (
+              <button key={l} type="button" role="checkbox" aria-checked={value.includes(l)} className="level-opt" onClick={() => flip(l)}>
                 <span>
-                  <b>{l.label}</b>
-                  <small>{l.hint}</small>
+                  <b>{LEVELS[l].label}</b>
+                  <small>{LEVELS[l].hint}</small>
                 </span>
-                {value === l.id && <Check aria-hidden />}
+                {value.includes(l) && <Check aria-hidden />}
               </button>
             ))}
           </div>

@@ -60,7 +60,7 @@ export function DashboardPage() {
 
         {counterIds.length > 0 && (
           <div className="dash-under">
-            <StatStrip label="Resumo do dia" items={counterIds.map((id) => byId.get(id)!)} onOrder={editing ? (ids) => dash.change({ counters: ids }) : undefined} />
+            <StatStrip label="Resumo do dia" items={counterIds.map((id) => byId.get(id)!)} onOrder={editing ? (ids) => dash.change({ counters: ids }) : undefined} onHold={(ids) => dash.change({ counters: ids })} />
           </div>
         )}
 

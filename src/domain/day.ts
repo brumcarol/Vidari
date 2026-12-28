@@ -45,6 +45,11 @@ export const routineAppliesOn = (b: RoutineBlock, iso: string) => routineDueOn(b
 export const isBeautyRoutine = (b: Pick<RoutineBlock, 'houseTaskId' | 'pillar' | 'steps' | 'beautyTaskId'>) => !!b.beautyTaskId || (!b.houseTaskId && b.pillar === 'beleza' && !b.steps?.some((st) => !!st.miniId))
 export const isOwnModuleRoutine = (b: Pick<RoutineBlock, 'houseTaskId' | 'pillar' | 'steps' | 'beautyTaskId'>) => !!b.houseTaskId || isBeautyRoutine(b)
 
+/** Na página inicial, cada coisa só no seu bloco (28/12): Casa, Beleza, Espiritualidade e Treinos não entram no bloco Rotina. */
+export const inBeautyBlock = (b: Pick<RoutineBlock, 'houseTaskId' | 'pillar' | 'beautyTaskId'> & { spiritual?: boolean }) => !b.houseTaskId && (!!b.beautyTaskId || b.pillar === 'beleza')
+export const inSpiritBlock = (b: Pick<RoutineBlock, 'houseTaskId' | 'pillar' | 'beautyTaskId' | 'spiritual'>) => !b.houseTaskId && !inBeautyBlock(b) && (!!b.spiritual || b.pillar === 'espiritualidade')
+export const hasOwnBlock = (b: Pick<RoutineBlock, 'houseTaskId' | 'pillar' | 'beautyTaskId' | 'spiritual'>) => !!b.houseTaskId || inBeautyBlock(b) || inSpiritBlock(b)
+
 /** Atividades da rotina de uma data, com o registro de conclusão daquele dia. */
 export function useRoutineForDay(iso: string = todayISO()) {
   const blocks = useCollection('routine_blocks')

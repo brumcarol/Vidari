@@ -34,3 +34,22 @@ export const showsIn = (item: { views?: CalendarView[] | null; recurrence?: stri
 export function routineViews(_b?: Pick<RoutineBlock, 'frequency' | 'weekdays' | 'onlyDate'>): CalendarView[] {
   return ALL
 }
+
+/** De que tamanho é a repetição (28/12): é o que o filtro “O que mostrar” liga e desliga. */
+export type CalLevel = 'mensal' | 'semanal' | 'diario'
+export const CAL_LEVELS: CalLevel[] = ['mensal', 'semanal', 'diario']
+/** O que cada visão mostra enquanto ela não escolher. */
+export const MONTH_LEVELS: CalLevel[] = ['mensal']
+export const WEEK_LEVELS: CalLevel[] = ['mensal', 'semanal']
+
+/** Compromisso ou tarefa: a primeira visão em que aparece diz o nível. */
+export function levelOf(item: { views?: CalendarView[] | null; recurrence?: string | null }): CalLevel {
+  const v = viewsOf(item)
+  return v.includes('mes') ? 'mensal' : v.includes('semana') ? 'semanal' : 'diario'
+}
+
+/** Atividade da rotina: de um dia só ou de todo mês, de dias da semana, ou de todo dia. */
+export function routineLevel(b: Pick<RoutineBlock, 'frequency' | 'weekdays' | 'onlyDate'>): CalLevel {
+  if (b.onlyDate || b.frequency === 'mensal') return 'mensal'
+  return b.frequency === 'semanal' || b.weekdays.length > 0 ? 'semanal' : 'diario'
+}

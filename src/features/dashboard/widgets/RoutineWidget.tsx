@@ -1,4 +1,3 @@
-import { Pentagram } from '@/design-system/icons/ornaments'
 import { useMemo, useState } from 'react'
 import { Check } from 'lucide-react'
 import { Card, Checkbox, EmptyState, Segmented } from '@/design-system/components'
@@ -6,7 +5,7 @@ import { lateLabel, roomLabel, routineLate } from '@/domain/house'
 import { LateToggle, useLateShown } from '@/features/common/LateToggle'
 import { calendarItemsOn, type CalendarData, type CalendarItem } from '@/domain/calendar'
 import { useCalendarData, useToggleCalendarItem } from '@/domain/calendar-hooks'
-import { isOwnModuleRoutine, useRoutineForDay, useToggleRoutine } from '@/domain/day'
+import { hasOwnBlock, useRoutineForDay, useToggleRoutine } from '@/domain/day'
 import { monthEndOf, monthStartOf, weekStartOf } from '@/domain/habits'
 import { pillarVar } from '@/domain/pillars'
 import { useCollection } from '@/data/hooks'
@@ -22,7 +21,6 @@ import { useDayPeriods } from '@/features/calendar/useDayPeriods'
 import { placeAt, slotOfAnchor, sortPlaced } from '@/domain/day-order'
 import { toast } from '@/design-system/components/Toaster'
 
-type Filter = 'todas' | 'espiritual'
 type Period = 'day' | 'week' | 'month'
 const PERIODS: { value: Period; label: string }[] = [
   { value: 'day', label: 'Diária' },
@@ -46,21 +44,21 @@ function useRoutinePeriod(): [Period, (p: Period) => void] {
   return [value, set]
 }
 
-/** Só a rotina geral do Calendário (a Rotina da casa fica no bloco Casa). */
-function routineOn(data: CalendarData, iso: string, filter: Filter) {
+/** Só a rotina geral: a da casa, a de beleza, a da espiritualidade e a de treinos ficam cada uma no seu bloco (28/12). */
+function routineOn(data: CalendarData, iso: string) {
   return calendarItemsOn(data, iso, null).filter((i) => {
     if (i.kind !== 'routine') return false
     const b = data.routine.find((x) => x.id === i.id)
-    return !!b && !isOwnModuleRoutine(b) && (filter === 'todas' || b.spiritual)
+    return !!b && !hasOwnBlock(b)
   })
 }
 
 /** Semanal: uma linha por atividade, um quadradinho por dia (com check até hoje). */
-function RoutineWeek({ data, filter, today }: { data: CalendarData; filter: Filter; today: string }) {
+function RoutineWeek({ data, today }: { data: CalendarData; today: string }) {
   const toggle = useToggleCalendarItem(data.tasks)
   const start = weekStartOf(today)
   const days = Array.from({ length: 7 }, (_, i) => addDaysISO(start, i))
-  const byDay = useMemo(() => days.map((d) => routineOn(data, d, filter)), [data, filter, start]) // eslint-disable-line react-hooks/exhaustive-deps
+  const byDay = useMemo(() => days.map((d) => routineOn(data, d)), [data, start]) // eslint-disable-line react-hooks/exhaustive-deps
   const rows: { id: string; title: string; pillar: CalendarItem['pillar']; color?: string | null }[] = []
   for (const list of byDay) for (const it of list) if (!rows.some((r) => r.id === it.id)) rows.push({ id: it.id, title: it.title, pillar: it.pillar, color: it.color })
   if (!rows.length) return <EmptyState title="Nada na rotina desta semana" />
@@ -98,14 +96,14 @@ function RoutineWeek({ data, filter, today }: { data: CalendarData; filter: Filt
 }
 
 /** Mensal: o mês em quadradinhos; quanto mais da rotina feita, mais forte a cor. Tocar abre o dia. */
-function RoutineMonth({ data, filter, today }: { data: CalendarData; filter: Filter; today: string }) {
+function RoutineMonth({ data, today }: { data: CalendarData; today: string }) {
   const [open, setOpen] = useState<string | null>(null)
   const first = monthStartOf(today)
   const last = monthEndOf(today)
   const lead = new Date(first + 'T12:00:00Z').getUTCDay()
   const days: string[] = []
   for (let d = first; d <= last; d = addDaysISO(d, 1)) days.push(d)
-  const stats = useMemo(() => days.map((d) => { const l = routineOn(data, d, filter); return { total: l.length, done: l.filter((x) => x.done).length } }), [data, filter, first]) // eslint-disable-line react-hooks/exhaustive-deps
+  const stats = useMemo(() => days.map((d) => { const l = routineOn(data, d); return { total: l.length, done: l.filter((x) => x.done).length } }), [data, first]) // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <>
       <div className="rt-month" aria-label="Rotina do mês">
@@ -137,17 +135,16 @@ export function RoutineWidget() {
   const today = todayISO()
   const { items: dayItems, isLoading } = useRoutineForDay(today)
   // a Rotina da casa aparece no bloco Casa, não aqui
-  const items = dayItems.filter((i) => !isOwnModuleRoutine(i.block))
+  const items = dayItems.filter((i) => !hasOwnBlock(i.block))
   const toggle = useToggleRoutine()
-  const [filter, setFilter] = useState<Filter>('todas')
   const [period, setPeriod] = useRoutinePeriod()
   const { data } = useCalendarData()
   const [target, setTarget] = useState<ItemTarget | null>(null)
   const [showLate, setShowLate] = useLateShown('inicio-rotina', false)
-  const late = routineLate(data.routine.filter((b) => !isOwnModuleRoutine(b) && (filter === 'todas' || b.spiritual)), data.routineLogs, today).filter((l) => !items.some((i) => i.block.id === l.block.id))
+  const late = routineLate(data.routine.filter((b) => !hasOwnBlock(b)), data.routineLogs, today).filter((l) => !items.some((i) => i.block.id === l.block.id))
   const now = formatTime(new Date())
   const periods = useDayPeriods()
-  const keyed = (filter === 'espiritual' ? items.filter((i) => i.block.spiritual) : items).map((i) => ({ ...i, key: `r:${i.block.id}`, start: i.block.startTime ?? null, position: i.block.position }))
+  const keyed = items.map((i) => ({ ...i, key: `r:${i.block.id}`, start: i.block.startTime ?? null, position: i.block.position }))
   // a mesma ordem da Diária do Calendário: as sem horário ficam onde você arrastou, entre as com horário
   const list = sortPlaced(keyed, periods.after)
   const currentIdx = list.findLastIndex((i) => !!i.block.startTime && i.block.startTime <= now && !i.log?.done)
@@ -178,25 +175,22 @@ export function RoutineWidget() {
       tools={
         <div className="filter-seg flex flex-wrap items-center gap-1.5">
           <Segmented<Period> label="Período da rotina" value={period} onChange={setPeriod} options={PERIODS} />
-          <button type="button" className="chip chip-icon" aria-pressed={filter === 'espiritual'} aria-label="Espiritual" title="Espiritual" onClick={() => setFilter(filter === 'espiritual' ? 'todas' : 'espiritual')}>
-            <Pentagram className="h-4 w-4" />
-          </button>
         </div>
       }
     >
       {period === 'week' ? (
-        <RoutineWeek data={data} filter={filter} today={today} />
+        <RoutineWeek data={data} today={today} />
       ) : period === 'month' ? (
-        <RoutineMonth data={data} filter={filter} today={today} />
+        <RoutineMonth data={data} today={today} />
       ) : isLoading ? (
         <p className="text-sm text-muted">Carregando…</p>
       ) : list.length === 0 ? (
-        <EmptyState ornament={filter === 'espiritual' ? 'moon' : 'laurel'} title={filter === 'espiritual' ? 'Nenhuma atividade espiritual na rotina de hoje' : 'Nenhuma atividade na rotina de hoje'} />
+        <EmptyState ornament="laurel" title="Nenhuma atividade na rotina de hoje" />
       ) : (
         <div className="flex flex-col gap-1.5" {...reorder.listProps}>
           {list.map(({ block, log }, i) => {
             const room = roomOf(block.houseTaskId)
-            const meta = [block.startTime, room && roomLabel(room), block.spiritual && filter === 'todas' ? '✦ espiritual' : null].filter(Boolean).join(' · ')
+            const meta = [block.startTime, room && roomLabel(room)].filter(Boolean).join(' · ')
             return (
               <div key={block.id} data-reorder-id={block.id} className={cn('week-item house-item rt-item', !!log?.done && 'is-done', i === currentIdx && 'is-now', reorder.rowProps(block.id).className)} style={{ '--p': room?.color ?? (block.pillar ? pillarVar(block.pillar) : 'var(--v-no-pillar)'), ...(block.pillar ? { '--pc': pillarVar(block.pillar) } : {}) } as React.CSSProperties}>
                 <DragHandle {...reorder.handleProps(block.id, block.title)} />

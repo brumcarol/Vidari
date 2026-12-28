@@ -1,8 +1,8 @@
 import { useMemo } from 'react'
-import type { CalendarView } from '@/domain/entities'
 import { ChevronLeft, ChevronRight, MapPin } from 'lucide-react'
 import { LOCALE } from '@/config/locale'
-import { calendarItemsOn, type CalendarData, type CalendarItem } from '@/domain/calendar'
+import { calendarItemsAt, type CalendarData, type CalendarItem } from '@/domain/calendar'
+import { MONTH_LEVELS, type CalLevel } from '@/domain/calendar-rules'
 import { Checkbox, PillGroup } from '@/design-system/components'
 import { monthEndOf, monthStartOf } from '@/domain/habits'
 import { PILLARS } from '@/domain/pillars'
@@ -31,7 +31,7 @@ const shiftMonth = (first: string, delta: number) => {
  */
 export function MonthListView({
   data,
-  level = 'mes',
+  levels = MONTH_LEVELS,
   date,
   today,
   onDate,
@@ -40,8 +40,8 @@ export function MonthListView({
   onOpenItem,
 }: {
   data: CalendarData
-  /** o que mostrar: só o mensal, até o semanal ou tudo (null) */
-  level?: CalendarView | null
+  /** o que mostrar: mensal, semanal e diário, cada um ligado ou não */
+  levels?: CalLevel[]
   date: string
   today: string
   onDate: (iso: string) => void
@@ -54,9 +54,9 @@ export function MonthListView({
   const last = monthEndOf(date)
   const days = useMemo(() => {
     const out: { iso: string; items: CalendarItem[] }[] = []
-    for (let iso = first; iso <= last; iso = addDaysISO(iso, 1)) out.push({ iso, items: calendarItemsOn(data, iso, level) })
+    for (let iso = first; iso <= last; iso = addDaysISO(iso, 1)) out.push({ iso, items: calendarItemsAt(data, iso, levels) })
     return out
-  }, [data, first, last, level])
+  }, [data, first, last, levels])
   const locationOf = (id: string) => data.events.find((e) => e.id === id)?.location ?? null
   const months = [-1, 0, 1, 2].map((d) => shiftMonth(first, d))
 

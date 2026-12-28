@@ -5,7 +5,7 @@ import { originColor, type PillarKey } from './pillars'
 import { eventsOn, routineAppliesOn } from './day'
 import { describeHabit, habitDueOn, isFlexible, periodOf, targetOf } from './habits'
 import { describeRoutine, describeRoutineFull, routineIsFlexible, routinePeriodOf, routineTargetOf } from './routine'
-import { routineViews } from './calendar-rules'
+import { levelOf, routineLevel, routineViews, type CalLevel } from './calendar-rules'
 import { lateLabel, perDayOf, routineLate, timesDone, timesLabel } from './house'
 import { AREA_LABELS, describeRepeat, taskDoneOn, taskOccursOn, taskShowsIn } from './tasks'
 
@@ -292,6 +292,23 @@ export function calendarItemsOn(data: CalendarData, iso: string, view: CalendarV
   if (view === null || view === 'dia' || view === 'semana' || view === 'mes') out.push(...workoutItemsOn(data, iso), ...shopItemsOn(data, iso), ...visitItemsOn(data, iso))
   return out.sort((a, b) => (a.start ?? '').localeCompare(b.start ?? '') || a.title.localeCompare(b.title, 'pt-BR'))
 }
+
+/** O nível de um item do dia: mensal (data marcada), semanal (dias da semana) ou diário. */
+export function itemLevel(i: CalendarItem, data: CalendarData): CalLevel {
+  if (i.kind === 'routine') {
+    const b = data.routine.find((x) => x.id === i.id)
+    return b ? routineLevel(b) : 'diario'
+  }
+  if (i.kind === 'event' || i.kind === 'task') {
+    const src = i.kind === 'event' ? data.events.find((x) => x.id === i.id) : data.tasks.find((x) => x.id === i.id)
+    return src ? levelOf(src) : 'mensal'
+  }
+  if (i.kind === 'habit') return data.habits.find((x) => x.id === i.id)?.weekdays.length ? 'semanal' : 'diario'
+  return i.kind === 'workout' ? 'semanal' : i.kind === 'meal' ? 'diario' : 'mensal'
+}
+
+/** O dia só com os níveis escolhidos no filtro “O que mostrar”. */
+export const calendarItemsAt = (data: CalendarData, iso: string, levels: readonly CalLevel[]) => calendarItemsOn(data, iso, null).filter((i) => levels.includes(itemLevel(i, data)))
 
 /* ---------- Visão diária: horários ---------- */
 

@@ -1427,3 +1427,9 @@ Casa: atrasadas, grandes e este mês em três blocos iguais; Estoque também na 
 - Treino: cartão grande para começar; fazendo, a animação grande, as séries em bolinhas, carga e vezes e “Terminei a série”; no fim, tempo, séries, kg no total e quanto a carga subiu.
 - Evolução virou subpágina de Treinos: duas semanas lado a lado, medidas com a linha miúda, semana a semana, cargas dos exercícios, os gráficos e o histórico.
 - “Enquadrar” nas fotos do caderno, da galeria, da capa das páginas, dos poemas, do hobby, do cartão das páginas, dos registros e da demonstração dos exercícios.
+
+## 28/12 (6): consertos da lista 153–163
+- Calendário, Rotina da casa e Rotina de beleza: no botão “O que mostrar”, Mensal, Semanal e Diário ligam e desligam cada um sozinho, na visão mensal e na semanal. Só o mensal mostra mesmo só o mensal.
+- Página inicial: o bloco Rotina só tem o que não é de Casa, Beleza ou Espiritualidade; saiu o botão do pentagrama. Os números de cima mudam de lugar arrastando (no celular, segurar e arrastar).
+- Especialidades: tocar numa abre embaixo dos cartões, na mesma página; nome e conteúdo centralizados, sem setinha.
+- Músicas: saiu o bloco grande de álbuns.

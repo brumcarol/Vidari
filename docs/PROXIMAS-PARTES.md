@@ -629,3 +629,18 @@ O que ela gostou é para fazer IGUAL à prévia (`https://claude.ai/artifact/F6U
 - 120: um padrão só (o desenho da Rotina do dia da prévia) para TODAS as páginas de rotina que já existem: geral, casa, beleza, estudos e treinos. A de espiritualidade nasce no mesmo padrão, com a página dela.
 - “Montar a rotina” de Treinos não é subpágina do menu: é um botão na página Rotina de treinos.
 - Livros (e outras páginas) não ficam dentro de um bloco por causa de Agrupar/Filtrar/Ordenar. Os botões do canto abrem um por vez.
+
+## Pedidos de 28/12 (depois da lista 114–152)
+(P) = vai na prévia e espera a aprovação dela. Sem (P) = conserto, pode fazer direto.
+
+153. (P) Página inicial: os blocos Casa, Beleza, Espiritualidade e Treinos no mesmo estilo do bloco Rotina, com os filtros diário, semanal e mensal.
+154. (P) Página inicial, Escrever hoje: as duas partes (diário e diário terapêutico) mais bonitas.
+155. ✔ Especialidades: tocar em uma (ex.: Ginecologia) abre na mesma página, como um filtro, com o bloco do jeito que está; sem a setinha, nome e conteúdo centralizados.
+156. (P) Músicas: tirar o cartão gigante de álbuns; as músicas da biblioteca com um cartão próprio e bonito (como álbuns e playlists já têm).
+157. (P) Estudos: divisórias bem menores e mais delicadas (todas); o menu do fichário com a opção de encolher; a pasta do tópico com os subtópicos dentro (os cadernos), sem ficar vazia; personalizar os tópicos.
+158. (P) Diário de leitura: Pilha do mês e do ano viram Estante do mês e do ano, livros em pé, lombada realista, mexendo ao passar a seta e abrindo ao tocar (como a estante da página inicial).
+159. (P) Caderno de leitura: a página cresce enquanto ela escreve e pode ficar mais larga. Expandir e o menu dos livros estão bons.
+160. ✔ Calendários, no semanal e no mensal: o filtro “só do mês” / “só da semana” mostra coisas de outras frequências. Consertar, pôr no semanal também e em todas as rotinas.
+161. (P) Rotina principal do dia: de um lado Manhã, Tarde e Noite (o que tem horário), do outro Sem horário (diários, casa, beleza, estudos, espiritualidade, treinos). Tudo das outras rotinas entra nela. Espiritualidade, exercícios e estudos aparecem no lado que corresponder (com ou sem horário).
+162. ✔ Página inicial: cada coisa só no seu bloco. O bloco Rotina não mostra o que é das outras, e sai o filtro do pentagrama (espiritualidade fica no bloco dela).
+163. ✔ Página inicial: arrastar os blocos de números (Agenda, Pendências, Casa, Beleza…) para mudar a ordem.
