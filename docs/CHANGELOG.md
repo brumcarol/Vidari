@@ -1443,3 +1443,8 @@ Casa: atrasadas, grandes e este mês em três blocos iguais; Estoque também na 
 - Diário de leitura: a pilha virou a Estante do mês e a do ano, com os livros em pé. O caderno cresce enquanto escreve e o lado de escrever ficou mais largo.
 - Músicas: na Biblioteca, cada música é um disquinho com a capa do álbum no meio, que gira.
 - Citações guardadas: saíram da Biblioteca e ficam no Diário de leitura (também as frases dos registros do dia a dia).
+
+## 28/12 (8): consertos de conexão
+- Página inicial: o bloco Espiritualidade leva para a página Espiritualidade. Compras: o produto de beleza que está acabando leva para Produtos.
+- O endereço de um filme, série, livro ou hobby abre a página grande dele (dava “Página não encontrada”).
+- Tarefa com prazo em outro dia: diz qual é o prazo, em vez de “não é dia desta atividade”.

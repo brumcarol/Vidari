@@ -11,6 +11,7 @@ import { HobbyPage } from '../hobbies/HobbyPage'
 import { ItemView } from './ItemRoute'
 import { CustomPropsPanel, WithItemProps } from '../common/customProps'
 import { PeekContext, SideContext, usePeek, type PeekTarget } from './peek'
+import { shelfRoute } from './shelf-route'
 import { useOpenModes } from './openMode'
 
 const noop = () => {}
@@ -85,12 +86,7 @@ export function PeekDialog() {
   }, [editKey, close])
   const openFull = (t: PeekTarget) => {
     close()
-    if (t.tipo === 'titulo') {
-      const kind = titles?.find((x) => x.id === t.id)?.kind
-      void navigate({ to: kind === 'serie' ? '/assistir/series' : '/assistir/filmes', search: { t: t.id } } as never)
-    } else if (t.tipo === 'leitura') void navigate({ to: '/palavras/diario-de-leitura', search: { livro: t.id } } as never)
-    else if (t.tipo === 'livro') void navigate({ to: '/biblioteca/livros', search: { b: t.id } } as never)
-    else if (t.tipo === 'hobby') void navigate({ to: '/hobbies', search: { h: t.id } } as never)
+    if (t.tipo === 'titulo' || t.tipo === 'leitura' || t.tipo === 'livro' || t.tipo === 'hobby') void navigate(shelfRoute(t.tipo, t.id, titles?.find((x) => x.id === t.id)?.kind) as never)
     else void navigate({ to: '/ver/$tipo/$id', params: { tipo: t.tipo, id: t.id }, search: { ...(t.data ? { data: t.data } : {}), ...(t.aba ? { aba: t.aba } : {}) } } as never)
   }
   // “Página grande”: vai direto para ela

@@ -1,4 +1,5 @@
-import { lazy, Suspense } from 'react'
+import { lazy, Suspense, useEffect } from 'react'
+import { useCollection } from '@/data/hooks'
 import { useParams, useSearch } from '@tanstack/react-router'
 import { CalendarItemPage } from './CalendarItemPage'
 import { GoalPage, ProjectPage } from './GoalPage'
@@ -12,6 +13,7 @@ import { useNavigate } from '@tanstack/react-router'
 import { SagaPage } from '../books/SagaPage'
 import { PlaceItemPage } from '../explore/PlaceItemPage'
 import { ReviewReadPage } from '../reviews/ReviewReadPage'
+import { shelfRoute } from './shelf-route'
 import { GenrePage } from '../genres/GenrePage'
 
 /** Os tipos de página completa que abrem em /ver/<tipo>/<id>. */
@@ -130,8 +132,21 @@ function ItemViewInner({ tipo, id, search }: { tipo: string; id: string; search:
       </Suspense>
     )
   }
+  if (tipo === 'titulo' || tipo === 'livro' || tipo === 'leitura' || tipo === 'hobby') return <ShelfRedirect tipo={tipo} id={id} />
   if (tipo === 'mini') return <MiniRoutinePage key={id} id={id} tab={search.aba} />
   return <Unknown />
+}
+
+/** Filmes, séries, livros e hobbies têm a página grande dentro da estante deles: o endereço /ver leva para lá (28/12). */
+function ShelfRedirect({ tipo, id }: { tipo: 'titulo' | 'livro' | 'leitura' | 'hobby'; id: string }) {
+  const navigate = useNavigate()
+  const titles = useCollection('titles').data
+  const kind = titles?.find((x) => x.id === id)?.kind
+  const wait = tipo === 'titulo' && !titles
+  useEffect(() => {
+    if (!wait) void navigate({ ...shelfRoute(tipo, id, kind), replace: true } as never)
+  }, [wait, navigate, tipo, id, kind])
+  return <p className="item-empty">Carregando…</p>
 }
 
 /** A página grande da saga: “← Voltar” leva de volta para onde ela estava (ou para Sagas). */

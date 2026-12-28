@@ -216,7 +216,7 @@ function ItemPageBody({ kind, id, date: dateParam }: { kind: Exclude<CalendarIte
           </span>
         </label>
       ) : (
-        <p className="item-empty">{task && !task.dueDate ? 'Sem prazo: fica em “Quando der”.' : `Não é dia ${kind === 'habit' ? 'deste hábito' : 'desta atividade'} em ${dayMonth(date)}.`}</p>
+        <p className="item-empty">{task && !task.dueDate ? 'Sem prazo: fica em “Quando der”.' : task && !repeats ? `O prazo é ${dueText}.` : `Não é dia ${kind === 'habit' ? 'deste hábito' : 'desta atividade'} em ${dayMonth(date)}.`}</p>
       )}
 
       {/* as etapas logo em cima, com a caixinha (paginazinha e página grande) */}

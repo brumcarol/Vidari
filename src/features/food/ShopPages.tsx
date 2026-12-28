@@ -263,7 +263,7 @@ function OriginChip({ row, long }: { row: GRow; long?: boolean }) {
   const openFull = useOpenFullItem()
   const navigate = useNavigate()
   const label = ORIGIN_LABEL[row.origin] ?? row.origin
-  const go = row.wish ? () => openFull('desejo', row.wish!.id) : row.beauty ? () => void navigate({ to: '/corpo/beleza/produtos' as never }) : row.origin === 'aniversario' ? () => void navigate({ to: '/calendario' as never }) : null
+  const go = row.wish ? () => openFull('desejo', row.wish!.id) : row.beauty ? () => void navigate({ to: '/pilares/beleza/produtos' as never }) : row.origin === 'aniversario' ? () => void navigate({ to: '/calendario' as never }) : null
   const color = ORIGIN_COLOR[row.origin] ?? '#8a8399'
   if (!go) return <Cap text={long ? 'Escrito por você' : label} color={color} />
   return (

@@ -644,3 +644,10 @@ O que ela gostou é para fazer IGUAL à prévia (`https://claude.ai/artifact/F6U
 161. ✔ (P) Rotina principal do dia: de um lado Manhã, Tarde e Noite (o que tem horário), do outro Sem horário (diários, casa, beleza, estudos, espiritualidade, treinos). Tudo das outras rotinas entra nela. Espiritualidade, exercícios e estudos aparecem no lado que corresponder (com ou sem horário).
 162. ✔ Página inicial: cada coisa só no seu bloco. O bloco Rotina não mostra o que é das outras, e sai o filtro do pentagrama (espiritualidade fica no bloco dela).
 163. ✔ Página inicial: arrastar os blocos de números (Agenda, Pendências, Casa, Beleza…) para mudar a ordem.
+
+## Pedido de 28/12 (noite)
+
+164. (P) Página principal: o desenho do topo sempre muda com a hora, o clima e a fase da Lua, com as coisas se mexendo, bonito.
+165. (P) Agendar a ida ao mercado (aparece nas 3 visões do Calendário); no mensal, ícones de tudo do dia (look, cada diário preenchido, filme, série, livro, hobby e mais), com várias conexões no Calendário.
+166. (P) Mini página com o resumo certo de cada coisa; a lateral com mais informações; a página grande completa, sempre conforme o que a coisa é.
+167. Erros de conexão: todas as páginas conectadas e funcionando.
