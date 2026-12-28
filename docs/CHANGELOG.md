@@ -1448,3 +1448,10 @@ Casa: atrasadas, grandes e este mês em três blocos iguais; Estoque também na 
 - Página inicial: o bloco Espiritualidade leva para a página Espiritualidade. Compras: o produto de beleza que está acabando leva para Produtos.
 - O endereço de um filme, série, livro ou hobby abre a página grande dele (dava “Página não encontrada”).
 - Tarefa com prazo em outro dia: diz qual é o prazo, em vez de “não é dia desta atividade”.
+
+## 28/12 (9): paisagem viva, ida ao mercado, ícones do dia e resumos por tipo ✔
+- Página inicial: a paisagem do topo é um chalé de bruxa na floresta, pintado. Muda com a hora, a estação, o clima e a fase da Lua, e tudo se mexe devagar. A foto dela continua como opção em Personalizar.
+- Agendar ida ao mercado (Compras, Mercado e “+” do Calendário): lista, lugar, dia, hora e repetição. Aparece no mensal, no semanal e na diária, com a lista dentro.
+- Calendário: ícones do que teve em cada dia (look, diários, leitura, filme, série, hobby, treino, lugar, consulta, mercado, contas, gastos, beleza, refeição, poema e mais). No dia, “Também neste dia” abre cada coisa. Do diário terapêutico aparece só que tem registro.
+- Consultas e exames marcados aparecem no Calendário nas três visões.
+- Mini página, lateral e página grande: o resumo de cada tipo de coisa. Conta, entrada e gasto mostram as outras vezes.

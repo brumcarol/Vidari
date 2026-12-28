@@ -63,3 +63,6 @@ export function seasonOf(iso: string, south = true): Season {
   const i = md < '03-20' || md >= '12-21' ? 0 : md < '06-21' ? 1 : md < '09-22' ? 2 : 3
   return (south ? ['verao', 'outono', 'inverno', 'primavera'] : ['inverno', 'primavera', 'verao', 'outono'])[i] as Season
 }
+
+/** A Lua que aparece na paisagem: sem as duas fininhas (pedido dela, 28/12). Nos dias delas, mostra o quarto do mesmo lado. */
+export const scenePhase = (phase: number) => (phase < 1 / 16 || phase >= 15 / 16 ? 0 : phase < 3 / 16 ? 0.25 : phase >= 13 / 16 ? 0.75 : phase)

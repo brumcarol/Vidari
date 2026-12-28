@@ -1308,3 +1308,15 @@ Tópico: ícone e cor em `info` (sem SQL). Categoria: `icon`/`color` (idioma: `m
 
 ## D307. Respostas dela (28/12)
 Sem cartão “Avisos” nas Configurações. Citações guardadas no Diário de leitura (`reading/SavedQuotes.tsx`). Sem avaliação escrita para sons, ambientes e frequências. Boneca dos exercícios aprovada.
+
+## D308. Paisagem viva (28/12)
+`dashboard/sky-paint.ts` pinta num canvas: as partes paradas uma vez por hora, tempo e estação; a cada quadro só o que se mexe (até 30 por segundo; descansa fora da tela e com “reduzir movimento”). Tema escolhido por ela: bruxa wicca, natural e realista, nada caricato; vale como referência para a página Espiritualidade. `scenePhase` não mostra as Luas fininhas na paisagem; no resto do app a fase é a de verdade.
+
+## D309. Ida ao mercado (28/12)
+É um compromisso `kind: 'mercado'` ligado à lista por `entity_links` (relação `mercado`), sem tabela nova. A lista ligada não aparece duas vezes no dia.
+
+## D310. Ícones do dia (28/12)
+`domain/day-marks.ts` calcula na hora, a partir do que cada página já guarda; nada é copiado. Muda a D183: os looks planejados aparecem também no Calendário principal, como ícone. O terapêutico nunca leva conteúdo. Consultas com data entram como tipo `care`.
+
+## D311. Resumo por tipo (28/12)
+Cada página passa `peekInfo` com o que importa nela; a mini mostra até 6 informações, a lateral todas. Boneca dos exercícios: fica a que já estava.

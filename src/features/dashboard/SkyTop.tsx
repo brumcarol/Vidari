@@ -10,7 +10,7 @@ import { SkyIcon, WeatherDialog } from '../weather/WeatherParts'
 import { useWeather } from '../weather/useWeather'
 import type { SkyImage } from './prefs'
 import { SkyScene } from './SkyScene'
-import { seasonOf } from './sky-colors'
+import { scenePhase, seasonOf } from './sky-colors'
 
 const formatHM24 = (now: Date) => new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone: LOCALE.timeZone }).format(now).split(':').map(Number) as [number, number]
 
@@ -27,7 +27,7 @@ export function SkyTop({ now, moon, showGreeting, showMoon, image = 'lua', photo
   const hm = `${String(hour).padStart(2, '0')}:00`
   return (
     <div className="sky">
-      {!(image === 'foto' && photo) && <SkyScene hour={at} kind={weather ? skyKind(weather.code) : null} phase={moon.phase} season={seasonOf(today, LOCALE.southernHemisphere)} />}
+      {!(image === 'foto' && photo) && <SkyScene hour={at} kind={weather ? skyKind(weather.code) : null} phase={scenePhase(moon.phase)} season={seasonOf(today, LOCALE.southernHemisphere)} />}
       {image === 'foto' && photo && <Photo src={photo} alt="" className="sky-photo" />}
       <div className="sky-main">
         {showGreeting && <p className="sky-date">{formatLongDate(now)}</p>}
